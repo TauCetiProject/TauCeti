@@ -28,12 +28,14 @@ In particular, let `u : α × ℝ → V` have period `c > 0` in its second varia
 along a filter `l` in `s`. By periodicity the convergence is uniform on all of `ℝ`, so `u` converges
 to `x t` jointly in `(s, t)` along `l ×ˢ 𝓝 t` (`TauCeti.tendsto_prod_of_tendstoUniformlyOn_Icc`).
 
-On the whole plane, maps `w_n : ℝ × ℝ → W` of period one in `t` that converge locally uniformly
-and are eventually uniformly close to fixed loops near both ends `s → ±∞` converge uniformly
-(`TauCeti.tendstoUniformly_of_forall_exists_eventually_norm_sub_le`).
-
 This is how a Floer cylinder `u : ℝ × S¹ → V`, lifted to a map of period one in `t`, converging
 uniformly to periodic orbits at its ends, is seen to converge to them along the ends of the plane.
+
+On the whole plane, maps `w_n : ℝ × ℝ → W` of period one in `t` that converge locally uniformly
+and are eventually uniformly close to fixed loops near both ends `s → ±∞` converge uniformly
+(`TauCeti.tendstoUniformly_of_forall_exists_eventually_norm_sub_le`). This is how a sequence of
+Floer cylinders that converges locally uniformly, with no breaking at the ends, is seen to converge
+uniformly on the whole cylinder.
 -/
 
 public section

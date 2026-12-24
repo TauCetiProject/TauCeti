@@ -284,8 +284,8 @@ uniformly in `t ∈ [0, 1]`: the derivatives of the translates of `u` converge t
 the stationary cylinder `(s, t) ↦ x(t)`. -/
 theorem tendstoUniformlyOn_sliceDefect_of_tendstoUniformly {ω : SymplecticForm V}
     {u : ℝ × ℝ → V} {H : ℝ → V → ℝ} {Je : ℝ → V → AlmostComplexStructure V}
-    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
-    (hJe : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hH : ContDiff ℝ 2 (uncurry H))
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hu : ContDiff ℝ (⊤ : ℕ∞) u) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M) {l : Filter ℝ}
     [l.IsCountablyGenerated] (hl : ∀ a, Tendsto (· + a) l l)
     (hF : ∀ᶠ s₀ in l, ∀ z : ℝ × ℝ, z.1 ∈ Ioo (s₀ - 1) (s₀ + 1) →
@@ -296,7 +296,7 @@ theorem tendstoUniformlyOn_sliceDefect_of_tendstoUniformly {ω : SymplecticForm 
     TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 l
       (Icc 0 1) := by
   refine tendstoUniformlyOn_sliceDefect_of_fderiv
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (hH.of_le (by simp))).continuous hx
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (hH.of_le one_le_two)).continuous hx
     hlim.tendstoUniformlyOn (tendstoUniformlyOn_iff_seq_tendstoUniformlyOn.2 fun σ hσ ↦ ?_)
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hσ.eventually hF)
   -- The translates `w_n = u(· + (σ_{n + N}, 0))` solve one equation on the window `|s| < 1`.
@@ -306,8 +306,8 @@ theorem tendstoUniformlyOn_sliceDefect_of_tendstoUniformly {ω : SymplecticForm 
   have hconv := (ω.tendstoLocallyUniformlyOn_fderiv_of_floer (Ks := fun _ _ ↦ 0)
     (Kt := fun w ↦ H w.2) (J := fun w ↦ Je w.2) (W := univ) (Ω := Ioo (-1 : ℝ) 1 ×ˢ univ)
     (u := w) (v := fun z ↦ x z.2) isOpen_univ contDiffOn_const
-    (contDiff_uncurry_cylindrical (hH.of_le (by simp))).contDiffOn
-    ((hJe.of_le (by simp)).comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
+    (contDiff_uncurry_cylindrical hH).contDiffOn
+    (hJe.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
     (isOpen_Ioo.prod isOpen_univ) (fun _ _ ↦ mem_univ _)
     (fun n ↦ (hu.comp (contDiff_id.add contDiff_const)).contDiffOn) (fun n z hz ↦ ?_)
     (fun C _ _ ↦ ⟨M, fun n z _ ↦ (hdw n z).symm ▸ hM _⟩) fun z _ ↦ ?_).2.1

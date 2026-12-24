@@ -610,8 +610,8 @@ theorem tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet
   obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_pos hJ hKt
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
-  exact tendstoUniformlyOn_sliceDefect_of_tendstoUniformly hH hJe
-    (contDiff_of_mem_floerCylinderSet hu)
+  exact tendstoUniformlyOn_sliceDefect_of_tendstoUniformly (hH.of_le (by simp))
+    (hJe.of_le (by simp)) (contDiff_of_mem_floerCylinderSet hu)
     (hM u hu) (fun a ↦ tendsto_atTop_add_const_right _ a tendsto_id)
     ((eventually_ge_atTop (R + 1)).mono fun s hs z hz ↦
       (floer_pos hcyl hu (by linarith [hz.1])).1) hx hlim
@@ -628,8 +628,8 @@ theorem tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet
   obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_neg hJ hKt
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
-  exact tendstoUniformlyOn_sliceDefect_of_tendstoUniformly hH hJe
-    (contDiff_of_mem_floerCylinderSet hu)
+  exact tendstoUniformlyOn_sliceDefect_of_tendstoUniformly (hH.of_le (by simp))
+    (hJe.of_le (by simp)) (contDiff_of_mem_floerCylinderSet hu)
     (hM u hu) (fun a ↦ tendsto_atBot_add_const_right _ a tendsto_id)
     ((eventually_le_atBot (-(R + 1))).mono fun s hs z hz ↦
       (floer_neg hcyl hu (by linarith [hz.2])).1) hx hlim
@@ -657,7 +657,7 @@ private theorem exists_integrableOn_norm_sub_sq_pos {L : ℝ≥0}
     (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x atTop) :
     ∃ T₀, ∀ T ≥ T₀, IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (Ioi T ×ˢ Icc 0 1) := by
   have hH := (hcyl.contDiff_endData_pos hJ hKt).2
-  obtain ⟨A, hA, h⟩ := exists_mem_forall_integrableOn_norm_sub_sq hH hL
+  obtain ⟨A, hA, h⟩ := exists_mem_forall_integrableOn_norm_sub_sq (hH.of_le (by simp)) hL
     (contDiff_of_mem_floerCylinderSet hu) (periodic_of_mem_floerCylinderSet hu) hx hnd hlim
   obtain ⟨T₁, hT₁⟩ := mem_atTop_sets.1 hA
   refine ⟨max T₁ R, fun T hT ↦ h _ (fun s hs ↦ hT₁ s ?_) measurableSet_Ioi ?_⟩
@@ -674,7 +674,7 @@ private theorem exists_integrableOn_norm_sub_sq_neg {L : ℝ≥0}
     (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x atBot) :
     ∃ T₀, ∀ T ≥ T₀, IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (Iio (-T) ×ˢ Icc 0 1) := by
   have hH := (hcyl.contDiff_endData_neg hJ hKt).2
-  obtain ⟨A, hA, h⟩ := exists_mem_forall_integrableOn_norm_sub_sq hH hL
+  obtain ⟨A, hA, h⟩ := exists_mem_forall_integrableOn_norm_sub_sq (hH.of_le (by simp)) hL
     (contDiff_of_mem_floerCylinderSet hu) (periodic_of_mem_floerCylinderSet hu) hx hnd hlim
   obtain ⟨T₁, hT₁⟩ := mem_atBot_sets.1 hA
   refine ⟨max (-T₁) R, fun T hT ↦ h _ (fun s hs ↦ hT₁ s ?_) measurableSet_Iio ?_⟩

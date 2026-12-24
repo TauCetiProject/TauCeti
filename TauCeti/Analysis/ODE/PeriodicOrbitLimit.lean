@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
@@ -32,7 +33,12 @@ solving `x' = X(t, x)` by the *defect* `∂_t u(s, t) - X(t, u(s, t))` (`TauCeti
 Along each loop, `u(s, t₂) - u(s, t₁)` is the integral of `X(t, u(s, t))` plus the integral of the
 defect (`TauCeti.sub_eq_integral_add_integral_sliceDefect`). The defect only involves the
 `t`-derivative of `u`, so the reflected map `(s, t) ↦ u(-s, t)` has the same loops and the same
-squared defect integral (`TauCeti.setLIntegral_norm_sq_sliceDefect_comp_neg_fst`).
+squared defect integral (`TauCeti.setLIntegral_norm_sq_sliceDefect_comp_neg_fst`), and a bound on
+the derivative of `u` holds for it as well (`TauCeti.norm_fderiv_comp_neg_fst_le`).
+
+If the distance of each loop to a fixed loop `x` is at most a constant times the `L¹` norm of its
+defect, then `u - x` is square integrable wherever the defect is
+(`TauCeti.integrableOn_norm_sub_sq_of_forall_norm_sub_le_mul_integral`).
 
 This file contains the defect, its basic API and its asymptotics along an end. The accumulation
 of loops with square-integrable defect at periodic orbits (at both ends) is in
@@ -275,6 +281,15 @@ theorem contDiffOn_comp_neg_fst {n : WithTop ℕ∞} {T : Set ℝ} (hu : ContDif
   hu.comp ((negFst ℝ ℝ ℝ).contDiff.contDiffOn.congr fun w _ ↦
     (LinearIsometryEquiv.negFst_apply ℝ ℝ ℝ w).symm) fun _ hw ↦ ⟨neg_lt.1 hw.1, hw.2⟩
 
+/-- A bound on the derivative of a map on the half-cylinder `(-∞, a) × T` holds for the reflected
+map `(s, t) ↦ u(-s, t)` on `(-a, ∞) × T`: the reflection is an isometry of `ℝ × ℝ`. -/
+theorem norm_fderiv_comp_neg_fst_le {C : ℝ} {T : Set ℝ}
+    (hC : ∀ z ∈ Iio a ×ˢ T, ‖fderiv ℝ u z‖ ≤ C) :
+    ∀ z ∈ Ioi (-a) ×ˢ T, ‖fderiv ℝ (fun w ↦ u (-w.1, w.2)) z‖ ≤ C := fun z hz ↦ by
+  rw [fderiv_comp_neg_fst]
+  exact (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ (negFst ℝ ℝ ℝ)).trans_le
+    (hC _ ⟨neg_lt.1 hz.1, hz.2⟩)
+
 /-- Reflecting the `s`-coordinate does not change the `t`-slices: the defect of
 `(s, t) ↦ u(-s, t)` at `z` is the defect of `u` at `(-z.1, z.2)`. -/
 @[simp]
@@ -302,6 +317,53 @@ theorem setLIntegral_norm_sq_sliceDefect_comp_neg_fst :
     (fun z ↦ ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2)) _
 
 end Reflection
+
+section SquareIntegrable
+
+/-- **Square integrability from a slicewise estimate.** Let `S × [0, 1]` be a part of the cylinder
+on which the defect `∂t u - X_t(u)` is square integrable, and suppose that each loop `u(s, ·)` with
+`s ∈ S` is at distance at most `C ∫₀¹ ‖∂t u - X_t(u)‖ dt` from the loop `x`. Then `u - x` is square
+integrable on `S × [0, 1]`. -/
+theorem integrableOn_norm_sub_sq_of_forall_norm_sub_le_mul_integral
+    {X : ℝ → V → V} (hX : Continuous (uncurry X)) (hu : ContDiff ℝ 1 u) {x : ℝ → V}
+    (hx : Continuous x) {S : Set ℝ} (hS : MeasurableSet S) {C : ℝ}
+    (h : ∀ s ∈ S, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (s, t) - x t‖ ≤ C * ∫ τ in (0 : ℝ)..1, ‖sliceDefect X u (s, τ)‖)
+    (hD : ∫⁻ z in S ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤) :
+    IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (S ×ˢ Icc 0 1) := by
+  have hDc : Continuous (sliceDefect X u) :=
+    continuousOn_univ.1 (continuousOn_sliceDefect isOpen_univ hu.contDiffOn hX)
+  have hc : Continuous fun z : ℝ × ℝ ↦ ‖u z - x z.2‖ ^ 2 :=
+    ((hu.continuous.sub (hx.comp continuous_snd)).norm).pow 2
+  have hmD : Measurable fun z ↦ ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) :=
+    (hDc.norm.pow 2).measurable.ennreal_ofReal
+  refine ⟨hc.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal
+    (.of_forall fun z ↦ sq_nonneg _)).2 (lt_of_le_of_lt ?_
+      (ENNReal.mul_lt_top (ENNReal.ofReal_lt_top (r := C ^ 2)) hD.lt_top))⟩
+  -- On each slice, the Cauchy–Schwarz inequality bounds `‖u - x‖²` by `C² ∫₀¹ ‖∂t u - X(u)‖²`.
+  have hslice (s : ℝ) (hs : s ∈ S) : ∫⁻ t in Icc (0 : ℝ) 1, ENNReal.ofReal (‖u (s, t) - x t‖ ^ 2) ≤
+      ENNReal.ofReal (C ^ 2) *
+        ∫⁻ t in Icc (0 : ℝ) 1, ENNReal.ofReal (‖sliceDefect X u (s, t)‖ ^ 2) := by
+    have hDs : Continuous fun t ↦ ‖sliceDefect X u (s, t)‖ :=
+      (hDc.comp (Continuous.prodMk_right s)).norm
+    have hint : IntegrableOn (fun t ↦ ‖sliceDefect X u (s, t)‖ ^ 2) (Icc 0 1) :=
+      (hDs.pow 2).continuousOn.integrableOn_compact isCompact_Icc
+    have hCS := sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := volume)
+      (fun t ↦ ‖sliceDefect X u (s, t)‖) (Icc 0 1) (by simp) hint
+    rw [Real.volume_real_Icc_of_le zero_le_one, sub_zero, one_mul, integral_Icc_eq_integral_Ioc,
+      ← intervalIntegral.integral_of_le zero_le_one] at hCS
+    rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun t ↦ sq_nonneg _),
+      ← ENNReal.ofReal_mul (sq_nonneg C)]
+    refine (setLIntegral_mono measurable_const fun t ht ↦ ENNReal.ofReal_le_ofReal
+      (((pow_le_pow_left₀ (norm_nonneg _) (h s hs t ht) 2).trans_eq (mul_pow _ _ 2)).trans
+        (mul_le_mul_of_nonneg_left hCS (sq_nonneg C)))).trans ?_
+    simp
+  rw [Measure.volume_eq_prod, setLIntegral_prod _ hc.measurable.ennreal_ofReal.aemeasurable,
+    setLIntegral_prod _ hmD.aemeasurable,
+    ← lintegral_const_mul _ (hmD.lintegral_prod_right' (ν := volume.restrict (Icc 0 1)))]
+  exact setLIntegral_mono' hS hslice
+
+end SquareIntegrable
 
 section Segment
 

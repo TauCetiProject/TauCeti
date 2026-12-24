@@ -10,7 +10,6 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.UniformSpace.CompactConvergence
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.ContinuousMap.Ascoli.Lipschitz
@@ -174,8 +173,6 @@ form a connected set, so if the chords are isolated from each other in the unifo
 is only one, and the paths converge to it. -/
 
 section Convergence
-
-open LinearIsometryEquiv (negFst)
 
 variable {C : ℝ≥0} {b : ℝ}
 
@@ -369,20 +366,14 @@ theorem exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atBot
     ∃ x : ℝ → V, x 0 ∈ L₀ ∧ x 1 ∈ L₁ ∧ (∀ t ∈ Icc (0 : ℝ) 1, x t ∈ K) ∧
       (∀ t ∈ Icc (0 : ℝ) 1, HasDerivWithinAt x (X t (x t)) (Icc 0 1) t) ∧
       TendstoUniformlyOn (fun s t ↦ u (s, t)) x atBot (Icc 0 1) := by
-  -- Apply the statement at the positive end to the reflected map `(s, t) ↦ u(-s, t)`; the
-  -- reflection is an isometry of `ℝ × ℝ`, so it preserves the bound on the derivative.
+  -- Apply the statement at the positive end to the reflected map `(s, t) ↦ u(-s, t)`.
   have hneg (s : ℝ) (hs : -a < s) : -s < a := by linarith
-  have hC' : ∀ z ∈ Ioi (-a) ×ˢ Icc 0 1, ‖fderiv ℝ (fun w : ℝ × ℝ ↦ u (-w.1, w.2)) z‖ ≤ C := by
-    intro z hz
-    rw [fderiv_comp_neg_fst]
-    exact (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ (negFst ℝ ℝ ℝ)).trans_le
-      (hC _ ⟨hneg _ hz.1, hz.2⟩)
   obtain ⟨x, hx₀, hx₁, hxK, hx, hux⟩ :=
     exists_mem_mem_hasDerivWithinAt_tendstoUniformlyOn_atTop
       (u := fun w ↦ u (-w.1, w.2)) (a := -a) (by simpa using contDiffOn_comp_neg_fst hu) hX hK
       (fun s hs ↦ huK (-s) (hneg s hs)) hL₀ hL₁ (fun s hs ↦ hu₀ (-s) (hneg s hs))
       (fun s hs ↦ hu₁ (-s) (hneg s hs)) (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst])
-      hC' hiso
+      (norm_fderiv_comp_neg_fst_le hC) hiso
   refine ⟨x, hx₀, hx₁, hxK, hx, Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_⟩
   simpa only [neg_neg] using
     tendsto_neg_atBot_atTop.eventually (Metric.tendstoUniformlyOn_iff.1 hux ε hε)

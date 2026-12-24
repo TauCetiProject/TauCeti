@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Strip
 import TauCeti.Analysis.ODE.Regularity
 import Mathlib.Topology.DiscreteSubset
@@ -367,23 +366,12 @@ end Convergence
 
 section NegativeEnd
 
-open LinearIsometryEquiv (negFst)
-
 /-! ### Negative ends
 
 The defect only involves the `t`-derivative of `u`, so it is unchanged by the reflection
 `(s, t) ↦ (-s, t)` of the cylinder. The loops of `u` on the half-cylinder `s < a` are the loops of
 the reflected map `(s, t) ↦ u(-s, t)` on the half-cylinder `s > -a`, with the same defects, and the
 convergence result above transfers to the negative end `s → -∞`. -/
-
-/-- A derivative bound on the half-cylinder `s < a` holds for the reflected map
-`(s, t) ↦ u(-s, t)` on `s > -a`: the reflection is an isometry of `ℝ × ℝ`. -/
-private theorem norm_fderiv_comp_neg_fst_le {C : ℝ} (hC : ∀ z ∈ Iio a ×ˢ univ, ‖fderiv ℝ u z‖ ≤ C) :
-    ∀ z ∈ Ioi (-a) ×ˢ univ, ‖fderiv ℝ (fun z ↦ u (-z.1, z.2)) z‖ ≤ C := by
-  intro z hz
-  rw [fderiv_comp_neg_fst]
-  exact (ContinuousLinearMap.opNorm_comp_linearIsometryEquiv _ (negFst ℝ ℝ ℝ)).trans_le
-    (hC _ ⟨neg_lt.1 hz.1, trivial⟩)
 
 /-- **Convergence of the loops to an isolated periodic solution at the negative end.** Let `X` be
 a continuous, `1`-periodic time-dependent vector field and let `u` be `C¹` on the half-cylinder
