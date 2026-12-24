@@ -146,6 +146,7 @@ theorem constantCoeff_zetaSeries (hF : IsFunctionField k F) :
 
 /-- **The effective divisors of degree one are the rational places**: `A_1 = B_1`, since every
 place of a function field has positive degree. -/
+@[simp]
 theorem effectiveDivisorCount_one (hF : IsFunctionField k F) :
     effectiveDivisorCount k F 1 = placeCount k F 1 := by
   have h : {D : Divisor k F | 0 ≤ D ∧ Divisor.degree D = ((1 : ℕ) : ℤ)} =

@@ -20,6 +20,11 @@ multiplication by a nonzero function `z` is a `k`-linear isomorphism `L(A) ≅ L
 so that `ℓ` depends only on the linear equivalence class of a divisor.  It is Stichtenoth,
 *Algebraic Function Fields and Codes*, 2nd ed., Definition 1.4.4 and Lemma 1.4.6.
 
+## Main definitions
+
+* `TauCeti.Divisor.dimClass`: the dimension `ℓ(c)` of a divisor class, the dimension of the
+  Riemann–Roch space of any of its divisors.
+
 ## Main results
 
 * `TauCeti.mem_riemannRochSpace_units_iff`: `z ∈ L(D)` is `div z + D ≥ 0`, the divisor form of
@@ -27,7 +32,7 @@ so that `ℓ` depends only on the linear equivalence class of a divisor.  It is 
 * `TauCeti.riemannRochSpaceEquivSubPrincipal`: **Stichtenoth, Lemma 1.4.6** —
   multiplication by `z` is a `k`-linear isomorphism `L(A) ≅ L(A - div z)`; hence
   `TauCeti.Divisor.dim_eq_of_linearlyEquivalent`, `ℓ` is an invariant of the linear equivalence
-  class of a divisor.
+  class of a divisor, and `TauCeti.Divisor.dimClass_divisorClass` computes `ℓ` of a divisor class.
 * `TauCeti.Divisor.dim_principal`: the dimension of a principal divisor is the degree of the
   full constant field over `k`.
 * `TauCeti.Divisor.eq_of_linearlyEquivalent_of_dim_eq_dim_zero`: a divisor class with
@@ -134,6 +139,21 @@ theorem Divisor.dim_eq_of_linearlyEquivalent (hF : IsFunctionField k F) {A B : D
   obtain ⟨z, hz⟩ := (Divisor.linearlyEquivalent_iff hF).mp h
   have hB : B = A - Divisor.principal hF z := by rw [hz]; abel
   rw [hB, Divisor.dim_sub_principal]
+
+/-- The **dimension `ℓ(c)` of a divisor class** `c`: the dimension of the Riemann–Roch space of
+any divisor in `c` (`TauCeti.Divisor.dimClass_divisorClass`), which depends only on the class by
+`TauCeti.Divisor.dim_eq_of_linearlyEquivalent`. -/
+noncomputable def Divisor.dimClass (hF : IsFunctionField k F)
+    (c : (Place.orderSystem hF).ClassGroup) : ℕ :=
+  Divisor.dim (Quotient.out c)
+
+/-- The dimension of a divisor class is the dimension of any of its divisors. -/
+@[simp]
+theorem Divisor.dimClass_divisorClass (hF : IsFunctionField k F) (D : Divisor k F) :
+    Divisor.dimClass hF ((Place.orderSystem hF).divisorClass D) = Divisor.dim D :=
+  Divisor.dim_eq_of_linearlyEquivalent hF <| by
+    rw [← WeilDivisor.OrderSystem.divisorClass_eq_iff, WeilDivisor.OrderSystem.divisorClass_eq_mk',
+      QuotientAddGroup.mk'_apply, QuotientAddGroup.out_eq']
 
 /-- The Riemann–Roch dimension of a principal divisor is the degree of the full constant field. -/
 @[simp]

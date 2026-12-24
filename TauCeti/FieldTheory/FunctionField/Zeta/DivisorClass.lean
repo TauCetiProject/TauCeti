@@ -8,6 +8,8 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.Index
 public import TauCeti.FieldTheory.FunctionField.Elliptic.Basic
 public import TauCeti.FieldTheory.FunctionField.Zeta.Basic
+-- Proof-only: a finite disjoint union is counted by the sum of the counts.
+import Mathlib.Data.Set.Card.Arithmetic
 -- Proof-only: a divisor of degree one forces exact constants.
 import TauCeti.FieldTheory.FunctionField.Divisor.ConstantField
 
@@ -78,25 +80,18 @@ many divisor classes of degree `n`, of the number of effective divisors in each 
 theorem effectiveDivisorCount_eq_finsum (hF : IsFunctionField k F) [Finite k] (n : ℕ) :
     effectiveDivisorCount k F n = ∑ᶠ c ∈ ⇑(degreeClass hF) ⁻¹' {(n : ℤ)},
       {E : Divisor k F | 0 ≤ E ∧ (Place.orderSystem hF).divisorClass E = c}.ncard := by
-  classical
   have hcls := finite_preimage_degreeClass_singleton hF (finite_ker_degreeClass hF) n
   have heff := (finite_setOf_nonneg_degree_le hF n).subset
     (t := {D : Divisor k F | 0 ≤ D ∧ degree D = (n : ℤ)}) fun _ hD ↦ ⟨hD.1, hD.2.le⟩
-  rw [finsum_mem_eq_finite_toFinset_sum _ hcls, effectiveDivisorCount_def,
-    ← heff.coe_toFinset, Set.ncard_coe_finset,
-    Finset.card_eq_sum_card_fiberwise (f := (Place.orderSystem hF).divisorClass)
-      (t := hcls.toFinset) fun D hD ↦ by
-        rw [Set.Finite.coe_toFinset] at hD
-        simpa using hD.2]
-  refine Finset.sum_congr rfl fun c hc ↦ ?_
-  rw [Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_singleton_iff] at hc
-  rw [← Set.ncard_coe_finset, Finset.coe_filter]
-  congr 1
-  ext E
-  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  -- A divisor in a class of degree `n` has degree `n`.
-  refine ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦ ⟨⟨h.1, ?_⟩, h.2⟩⟩
-  rw [← hc, ← h.2, degreeClass_divisorClass]
+  have hunion : {D : Divisor k F | 0 ≤ D ∧ degree D = (n : ℤ)} =
+      ⋃ c ∈ ⇑(degreeClass hF) ⁻¹' {(n : ℤ)},
+        {E : Divisor k F | 0 ≤ E ∧ (Place.orderSystem hF).divisorClass E = c} := by
+    ext D
+    simp [and_comm]
+  rw [effectiveDivisorCount_def, hunion]
+  rw [hunion] at heff
+  exact hcls.ncard_biUnion (fun c hc ↦ heff.subset fun _ hE ↦ Set.mem_biUnion hc hE)
+    fun _ _ _ _ hne ↦ Set.disjoint_left.mpr fun _ h h' ↦ hne (h.2.symm.trans h'.2)
 
 /-- **Effective divisor counts as a sum over divisor classes**: with `q` and `q'` the numbers of
 elements of `k` and of the full constant field,
@@ -110,10 +105,8 @@ theorem natCard_algebraicClosure_sub_one_mul_effectiveDivisorCount (hF : IsFunct
     (Nat.card (algebraicClosure k F) - 1) * effectiveDivisorCount k F n =
       ∑ᶠ c ∈ ⇑(degreeClass hF) ⁻¹' {(n : ℤ)}, (Nat.card k ^ dimClass hF c - 1) := by
   rcases finite_or_infinite k with hk | hk
-  · have hcls := finite_preimage_degreeClass_singleton hF (finite_ker_degreeClass hF) n
-    rw [effectiveDivisorCount_eq_finsum hF, finsum_mem_eq_finite_toFinset_sum _ hcls,
-      finsum_mem_eq_finite_toFinset_sum _ hcls, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun c _ ↦ (natCard_pow_dimClass_sub_one hF c).symm
+  · rw [effectiveDivisorCount_eq_finsum hF, mul_finsum_mem]
+    exact finsum_mem_congr rfl fun c _ ↦ (natCard_pow_dimClass_sub_one hF c).symm
   · have : Infinite (algebraicClosure k F) :=
       Infinite.of_injective _ (algebraMap k (algebraicClosure k F)).injective
     rw [Nat.card_eq_zero_of_infinite (α := algebraicClosure k F), Nat.card_eq_zero_of_infinite,
@@ -135,16 +128,7 @@ theorem natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le
     (hn : 2 * (genus k F : ℤ) - 1 ≤ n) (hdvd : (index k F : ℤ) ∣ n) :
     (Nat.card k - 1) * effectiveDivisorCount k F n =
       classNumber hF * (Nat.card k ^ (n + 1 - genus k F) - 1) := by
-  rcases finite_or_infinite k with hk | hk
-  swap
-  · rw [Nat.card_eq_zero_of_infinite, zero_tsub, zero_mul,
-      Nat.sub_eq_zero_of_le (zero_pow_le_one _), mul_zero]
-  have hcls := finite_preimage_degreeClass_singleton hF (finite_ker_degreeClass hF) n
   obtain ⟨D, hD⟩ := (index_dvd_iff_exists_degree_eq hF).mp hdvd
-  have hq : Nat.card (algebraicClosure k F) = Nat.card k := by
-    have := hF.finiteDimensional_algebraicClosure
-    rw [Module.natCard_eq_pow_finrank (K := k),
-      isIntegrallyClosedIn_iff_finrank_algebraicClosure_eq_one.mp hex, pow_one]
   have hdim : ∀ c ∈ ⇑(degreeClass hF) ⁻¹' {(n : ℤ)}, dimClass hF c = n + 1 - genus k F := by
     intro c hc
     obtain ⟨E, rfl⟩ := (Place.orderSystem hF).divisorClass_surjective c
@@ -153,12 +137,12 @@ theorem natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le
       (D := E) (by rw [hc]; exact hn)
     rw [dimClass_divisorClass]
     omega
-  have hsum := natCard_algebraicClosure_sub_one_mul_effectiveDivisorCount hF n
-  rw [hq] at hsum
-  rw [hsum, finsum_mem_congr rfl fun c hc ↦ by rw [hdim c hc],
-    finsum_mem_eq_finite_toFinset_sum _ hcls, Finset.sum_const, smul_eq_mul,
-    ← Set.ncard_eq_toFinset_card _ hcls, ← Nat.card_coe_set_eq,
-    natCard_preimage_degreeClass_singleton hF hD]
+  rw [← natCard_algebraicClosure_eq_of_isIntegrallyClosedIn hex,
+    natCard_algebraicClosure_sub_one_mul_effectiveDivisorCount hF,
+    natCard_algebraicClosure_eq_of_isIntegrallyClosedIn hex,
+    ← natCard_preimage_degreeClass_singleton hF hD, Nat.card_coe_set_eq, ← finsum_one,
+    finsum_mem_mul]
+  exact finsum_mem_congr rfl fun c hc ↦ by rw [hdim c hc, one_mul]
 
 /-- **Effective divisor counts of an elliptic function field**: for `n ≥ 1`,
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.WeilDivisor.LinearSystem.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.BoundedDegree
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
 -- Proof-only: a preimage under a surjective homomorphism is counted by the set and the kernel.
@@ -55,8 +56,6 @@ proved here to the ideal class group of an arbitrary affine model.
 
 * `TauCeti.Divisor.classNumber`: `h_F = #Cl⁰(F)`, the cardinality of the degree-zero divisor
   class group.
-* `TauCeti.Divisor.dimClass`: the dimension `ℓ(c)` of a divisor class, the dimension of the
-  Riemann–Roch space of any of its divisors.
 
 ## Main results
 
@@ -68,9 +67,6 @@ proved here to the ideal class group of an arbitrary affine model.
   `TauCeti.Divisor.classNumber_pos` recording that the class number is then positive.
 * `TauCeti.Divisor.finite_preimage_degreeClass`: whenever `Cl⁰(F)` is finite, only finitely many
   divisor classes have degree in a given finite set of integers.
-* `TauCeti.natCard_riemannRochSpace`: `#L(D) = q ^ ℓ(D)`.
-* `TauCeti.Divisor.natCard_ker_principalHom`: the functions with trivial divisor are the nonzero
-  constants, `q' - 1` of them.
 * `TauCeti.natCard_riemannRochSpace_sub_one`: **the complete linear system of `D` has
   `(q ^ ℓ(D) - 1) / (q' - 1)` elements**, written as `#L(D) - 1 = (q' - 1) · #|D|`.
 * `TauCeti.Divisor.natCard_pow_dimClass_sub_one`: the same count for a divisor class.
@@ -239,35 +235,6 @@ end Divisor
 
 /-! ### Counting complete linear systems -/
 
-namespace Divisor
-
-/-- **The functions with trivial divisor are the nonzero constants**: the kernel of
-`div : Fˣ → Div(F)` has one element fewer than the full constant field of `F`. -/
-theorem natCard_ker_principalHom (hF : IsFunctionField k F) :
-    Nat.card (principalHom hF).ker = Nat.card (algebraicClosure k F) - 1 := by
-  rw [← Nat.card_units]
-  exact Nat.card_congr
-    { toFun z := Units.mk0 ⟨((Additive.toMul (z : Additive Fˣ) : Fˣ) : F),
-          (principal_eq_zero_iff_mem_algebraicClosure hF _).mp <| by
-            rw [← principalHom_apply]
-            exact z.property⟩
-        (Units.ne_zero _ ∘ congrArg Subtype.val)
-      invFun u := ⟨Additive.ofMul (Units.map (algebraMap (algebraicClosure k F) F : _ →* F) u), by
-          rw [AddMonoidHom.mem_ker, principalHom_ofMul,
-            principal_eq_zero_iff_mem_algebraicClosure]
-          exact (u : algebraicClosure k F).property⟩
-      left_inv z := by ext; simp
-      right_inv u := by ext; simp }
-
-end Divisor
-
-/-- **A Riemann–Roch space has `q ^ ℓ(D)` elements**, where `q` is the number of elements of the
-constant field `k`. -/
-theorem natCard_riemannRochSpace (hF : IsFunctionField k F) (D : Divisor k F) :
-    Nat.card (riemannRochSpace D) = Nat.card k ^ Divisor.dim D :=
-  have := finiteDimensional_riemannRochSpace hF D
-  Divisor.dim_def D ▸ Module.natCard_eq_pow_finrank
-
 /-- **Counting a complete linear system**: the effective divisors linearly equivalent to `D` number
 `(#L(D) - 1) / (q' - 1)`, where `q'` is the number of elements of the full constant field
 `algebraicClosure k F`. The nonzero `f ∈ L(D)` are exactly the functions with `div f + D`
@@ -279,63 +246,44 @@ infinite one both sides are zero. -/
 theorem natCard_riemannRochSpace_sub_one (hF : IsFunctionField k F) (D : Divisor k F) :
     Nat.card (riemannRochSpace D) - 1 =
       (Nat.card (algebraicClosure k F) - 1) *
-        {E : Divisor k F | 0 ≤ E ∧ (Place.orderSystem hF).LinearlyEquivalent E D}.ncard := by
+        ((Place.orderSystem hF).completeLinearSystem D).ncard := by
   set f := Divisor.principalHom hF
-  set t : Set f.range := {P | 0 ≤ (P : Divisor k F) + D}
-  have hcard := f.rangeRestrict.natCard_preimage_of_surjective f.rangeRestrict_surjective t
-  rw [AddMonoidHom.ker_rangeRestrict, Divisor.natCard_ker_principalHom hF] at hcard
-  -- The preimage of `t` consists of the nonzero elements of `L(D)`.
-  have hpre : Nat.card (f.rangeRestrict ⁻¹' t) = Nat.card {x : riemannRochSpace D // x ≠ 0} :=
-    Nat.card_congr
-      { toFun z := ⟨⟨((Additive.toMul (z : Additive Fˣ) : Fˣ) : F),
-          (mem_riemannRochSpace_units_iff hF).mpr <| by
-            simpa [t, f, Divisor.principalHom_apply] using z.property⟩,
-          fun h ↦ Units.ne_zero _ (congrArg Subtype.val h)⟩
-        invFun x := ⟨Additive.ofMul (Units.mk0 (x : F) fun h ↦ x.property (Subtype.ext h)), by
-          simpa [t, f, Divisor.principalHom_ofMul] using
-            (mem_riemannRochSpace_units_iff hF (z := Units.mk0 (x : F) _)).mp x.val.property⟩
-        left_inv z := by ext; simp
-        right_inv x := by ext; simp }
-  have hne : Nat.card {x : riemannRochSpace D // x ≠ 0} = Nat.card (riemannRochSpace D) - 1 := by
-    classical
-    rw [eq_comm, ← Nat.card_congr (Equiv.sumCompl (· = (0 : riemannRochSpace D)))]
-    rcases finite_or_infinite {x : riemannRochSpace D // x ≠ 0}
-    · rw [Nat.card_sum, Nat.card_unique, add_tsub_cancel_left]
-    · rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, zero_tsub]
-  -- Translation by `D` identifies `t` with the complete linear system of `D`.
-  have ht : Nat.card t =
-      {E : Divisor k F | 0 ≤ E ∧ (Place.orderSystem hF).LinearlyEquivalent E D}.ncard := by
-    rw [← Nat.card_coe_set_eq]
-    exact Nat.card_congr
-      { toFun P := ⟨(P : Divisor k F) + D, P.property, by
-          obtain ⟨z, hz⟩ := (P : f.range).property
-          refine (Divisor.linearlyEquivalent_iff hF).mpr ⟨Additive.toMul z, ?_⟩
-          rw [← Divisor.principalHom_apply, add_sub_cancel_right]
-          exact hz⟩
-        invFun E := ⟨⟨E - D, by
-            obtain ⟨z, hz⟩ := (Divisor.linearlyEquivalent_iff hF).mp E.property.2
-            exact ⟨Additive.ofMul z, by rw [Divisor.principalHom_ofMul, hz]⟩⟩, by
-          simpa [t] using E.property.1⟩
-        left_inv P := by ext; simp
-        right_inv E := by ext; simp }
-  rw [← hne, ← hpre, hcard, ht, mul_comm]
+  -- `v` views a nonzero function as an element of `F`, and `τ` translates a principal divisor by
+  -- `D`. Both are injective.
+  let v : Additive Fˣ → F := fun z ↦ ((Additive.toMul z : Fˣ) : F)
+  let τ : f.range → Divisor k F := fun P ↦ P + D
+  have hv : (v ⁻¹' (riemannRochSpace D \ {0})).ncard = Nat.card (riemannRochSpace D) - 1 := by
+    have hinj : v.Injective := Units.val_injective.comp Additive.toMul.injective
+    have hrange : (riemannRochSpace D : Set F) \ {0} ⊆ Set.range v :=
+      fun x hx ↦ ⟨Additive.ofMul (Units.mk0 x hx.2), rfl⟩
+    rw [Set.ncard_preimage_of_injective_subset_range hinj hrange,
+      Set.ncard_sdiff_singleton_of_mem (zero_mem _), ← Nat.card_coe_set_eq, SetLike.coe_sort_coe]
+  have hτ : (τ ⁻¹' (Place.orderSystem hF).completeLinearSystem D).ncard =
+      ((Place.orderSystem hF).completeLinearSystem D).ncard := by
+    refine Set.ncard_preimage_of_injective_subset_range
+      ((add_left_injective D).comp Subtype.val_injective) fun E hE ↦ ?_
+    obtain ⟨-, g, rfl⟩ :=
+      (Place.orderSystem hF).mem_completeLinearSystem_iff_exists_principalDivisor.mp hE
+    exact ⟨f.rangeRestrict g, by
+      simp [τ, f, Divisor.principalHom_apply, Divisor.principalDivisor_eq, add_comm]⟩
+  -- `div z + D` lies in the complete linear system of `D` exactly when `z ∈ L(D)`.
+  have hpre : f.rangeRestrict ⁻¹' (τ ⁻¹' (Place.orderSystem hF).completeLinearSystem D) =
+      v ⁻¹' (riemannRochSpace D \ {0}) := by
+    ext z
+    have hz : (f.rangeRestrict z : Divisor k F) = Divisor.principal hF (Additive.toMul z) := by
+      rw [AddMonoidHom.coe_rangeRestrict, Divisor.principalHom_apply]
+    simp only [Set.mem_preimage, τ, v, hz, Set.mem_sdiff, SetLike.mem_coe,
+      mem_riemannRochSpace_units_iff hF, Set.mem_singleton_iff, Units.ne_zero, not_false_eq_true,
+      and_true, WeilDivisor.OrderSystem.mem_completeLinearSystem_iff_exists_principalDivisor,
+      and_iff_left_iff_imp]
+    exact fun _ ↦ ⟨z, by rw [Divisor.principalDivisor_eq, add_comm]⟩
+  have hcard := f.rangeRestrict.natCard_preimage_of_surjective f.rangeRestrict_surjective
+    (τ ⁻¹' (Place.orderSystem hF).completeLinearSystem D)
+  rw [AddMonoidHom.ker_rangeRestrict, Divisor.natCard_ker_principalHom hF, hpre,
+    Nat.card_coe_set_eq, Nat.card_coe_set_eq, hv, hτ] at hcard
+  rw [hcard, mul_comm]
 
 namespace Divisor
-
-/-- The **dimension `ℓ(c)` of a divisor class** `c`: the dimension of the Riemann–Roch space of
-any divisor in `c` (`TauCeti.Divisor.dimClass_divisorClass`), which depends only on the class by
-`TauCeti.Divisor.dim_eq_of_linearlyEquivalent`. -/
-noncomputable def dimClass (hF : IsFunctionField k F) (c : (Place.orderSystem hF).ClassGroup) :
-    ℕ :=
-  dim (Quotient.out c)
-
-/-- The dimension of a divisor class is the dimension of any of its divisors. -/
-@[simp]
-theorem dimClass_divisorClass (hF : IsFunctionField k F) (D : Divisor k F) :
-    dimClass hF ((Place.orderSystem hF).divisorClass D) = dim D :=
-  dim_eq_of_linearlyEquivalent hF <| by
-    rw [← WeilDivisor.OrderSystem.divisorClass_eq_iff, WeilDivisor.OrderSystem.divisorClass_eq_mk',
-      QuotientAddGroup.mk'_apply, QuotientAddGroup.out_eq']
 
 /-- **Counting the effective divisors in a divisor class**: a class `c` contains
 `(q ^ ℓ(c) - 1) / (q' - 1)` effective divisors, where `q` and `q'` are the numbers of elements of
@@ -345,8 +293,11 @@ theorem natCard_pow_dimClass_sub_one (hF : IsFunctionField k F)
     Nat.card k ^ dimClass hF c - 1 = (Nat.card (algebraicClosure k F) - 1) *
       {E : Divisor k F | 0 ≤ E ∧ (Place.orderSystem hF).divisorClass E = c}.ncard := by
   obtain ⟨D, rfl⟩ := (Place.orderSystem hF).divisorClass_surjective c
-  simp only [dimClass_divisorClass, ← natCard_riemannRochSpace hF,
-    WeilDivisor.OrderSystem.divisorClass_eq_iff, natCard_riemannRochSpace_sub_one hF]
+  rw [dimClass_divisorClass, ← natCard_riemannRochSpace hF, natCard_riemannRochSpace_sub_one hF]
+  congr 2
+  ext E
+  rw [WeilDivisor.OrderSystem.mem_completeLinearSystem_iff_divisorClass, eq_comm,
+    Set.mem_ofPred_eq]
 
 /-- **There are `h_F` divisor classes of each attained degree**: the divisor classes of degree
 `deg D` form a coset of `Cl⁰(F)`. -/
