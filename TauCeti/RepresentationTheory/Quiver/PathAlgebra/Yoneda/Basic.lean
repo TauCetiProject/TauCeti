@@ -109,11 +109,12 @@ variable (i j : Q)
 generators of the summands of the arrows `i ⟶ j`, as multiples of the generator of `Sⱼ`.
 
 The shift `Sⱼ{1}` changes only the grading, so its elements are those of `Sⱼ`, with the same module
-structure. The proofs about these coordinates use this to apply lemmas about `Sⱼ` to `Sⱼ{1}`; they
-do so by `exact`, since `rw` does not see through the shift. -/
+structure. -/
 private def arrowSumHomCoord :
     (gradedArrowSum k Q i ⟶ (gradedVertexSimple k Q j).shiftObj 1) →ₗ[k] ((i ⟶ j) → k) :=
   letI := Classical.decEq ((l : Q) × (i ⟶ l))
+  -- Lemmas about `Sⱼ` are applied to elements of `Sⱼ{1}` by `exact`, here and in the proofs below:
+  -- `rw` does not see through the shift.
   { toFun f a := gradedVertexSimpleEquiv k Q j
       (f.hom (DirectSum.of (fun b => (gradedArrowSummand k Q i b : Type (max u v w))) ⟨j, a⟩
         (gradedVertexProjectiveGenerator k Q j)))
@@ -201,11 +202,12 @@ theorem arrowSummandProjectionBasis_repr_apply [Finite (i ⟶ j)]
 
 end Basis
 
-/-- The arrow projection on the first resolution term is a cocycle. -/
-theorem d_comp_gradedVertexResolutionFirst_comp_arrowSummandProjection {i j : Q}
-    [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
+/-- Every graded map out of the first resolution term `⨁_{a : i ⟶ l} (kQ eₗ){1}` is a cocycle, since
+the second term is zero. -/
+theorem d_comp_gradedVertexResolutionFirst_comp {i : Q} [Finite ((l : Q) × (i ⟶ l))]
+    {M : GradedModuleCat.{max u v w} (integerGrade k Q)} (f : gradedArrowSum k Q i ⟶ M) :
     (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.complex.d 2 1 ≫
-      (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) = 0 := by
+      (gradedVertexResolutionFirst k Q i ≫ f) = 0 := by
   rw [GradedProjectiveResolution.toProjectiveResolution_complex_d,
     gradedVertexSimpleProjectiveResolution_differential_succ]
   simp
@@ -218,14 +220,14 @@ def gradedArrowExtClass {i j : Q} [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) 
     Ext.{t} (gradedVertexSimple k Q i) ((gradedVertexSimple k Q j).shiftObj 1) 1 :=
   (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.extMk
     (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) 2 rfl
-    (d_comp_gradedVertexResolutionFirst_comp_arrowSummandProjection k a)
+    (d_comp_gradedVertexResolutionFirst_comp k _)
 
 /-- The arrow class is represented by the arrow projection on the first resolution term. -/
 theorem gradedArrowExtClass_eq_extMk {i j : Q} [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
     gradedArrowExtClass k a =
       (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.extMk
         (gradedVertexResolutionFirst k Q i ≫ arrowSummandProjection k a) 2 rfl
-        (d_comp_gradedVertexResolutionFirst_comp_arrowSummandProjection k a) :=
+        (d_comp_gradedVertexResolutionFirst_comp k _) :=
   (rfl)
 
 section Basis
@@ -238,6 +240,8 @@ coboundary. -/
 def gradedArrowSumHomEquivExt :
     (gradedArrowSum k Q i ⟶ (gradedVertexSimple k Q j).shiftObj 1) ≃ₗ[k]
       Ext.{t} (gradedVertexSimple k Q i) ((gradedVertexSimple k Q j).shiftObj 1) 1 :=
+  -- `extLinearEquivShiftObj` at `0` is stated for the shift by `(0 : ℕ) + 1` and for `Ext` in degree
+  -- `0 + 1`; both numbers evaluate to `1`.
   (Linear.homCongr k (eqToIso (gradedVertexSimpleProjectiveResolution_termObj_one k Q i).symm)
     (Iso.refl _)).trans
     ((isLinear_gradedVertexSimpleProjectiveResolution k Q i).extLinearEquivShiftObj
@@ -245,15 +249,23 @@ def gradedArrowSumHomEquivExt :
 
 variable {i j}
 
+/-- The class of a graded map out of the first resolution term is represented by that map. -/
+theorem gradedArrowSumHomEquivExt_apply
+    (f : gradedArrowSum k Q i ⟶ (gradedVertexSimple k Q j).shiftObj 1) :
+    gradedArrowSumHomEquivExt k i j f =
+      (gradedVertexSimpleProjectiveResolution k Q i).toProjectiveResolution.extMk
+        (gradedVertexResolutionFirst k Q i ≫ f) 2 rfl
+        (d_comp_gradedVertexResolutionFirst_comp k f) := by
+  simp only [gradedArrowSumHomEquivExt, LinearEquiv.trans_apply, Linear.homCongr_apply,
+    gradedVertexResolutionFirst_def, Category.assoc, Iso.refl_hom, Category.comp_id, eqToIso.inv]
+  -- The lemma is stated for the shift by `(0 : ℕ) + 1`, so it applies up to evaluating this number.
+  exact GradedProjectiveResolution.IsLinear.extLinearEquivShiftObj_apply ..
+
 /-- The arrow class is the class of the arrow projection. -/
 @[simp]
 theorem gradedArrowSumHomEquivExt_arrowSummandProjection (a : i ⟶ j) :
     gradedArrowSumHomEquivExt k i j (arrowSummandProjection k a) = gradedArrowExtClass k a := by
-  simp only [gradedArrowSumHomEquivExt, LinearEquiv.trans_apply, Linear.homCongr_apply,
-    gradedArrowExtClass_eq_extMk, gradedVertexResolutionFirst_def, Category.assoc, Iso.refl_hom,
-    Category.comp_id, eqToIso.inv]
-  -- The lemma is stated for the shift by `(0 : ℕ) + 1`, so it applies up to evaluating this number.
-  exact GradedProjectiveResolution.IsLinear.extLinearEquivShiftObj_apply ..
+  rw [gradedArrowSumHomEquivExt_apply, gradedArrowExtClass_eq_extMk]
 
 variable (i j) in
 /-- **The arrow classes form a basis of `Ext¹(Sᵢ, Sⱼ{1})`**, indexed by the arrows `i ⟶ j`. -/

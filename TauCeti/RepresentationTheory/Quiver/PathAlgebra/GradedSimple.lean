@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.Resolution
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.GradedProjective
 public import TauCeti.Algebra.Module.LinearMap.SMul
+public import TauCeti.RepresentationTheory.Quiver.Representation.VertexSimpleModule
 
 /-!
 # Graded vertex simples of a path algebra and their first-arrow resolution
@@ -72,6 +73,8 @@ coordinates are the idempotent graded dimensions.
 * `TauCeti.PathAlgebra.simple_gradedVertexSimple` and
   `TauCeti.PathAlgebra.isExhaustiveGradedSimpleFamily_gradedVertexSimple`: the `Sᵢ` are simple,
   and for a finite acyclic quiver every simple finite graded module is a shift of one of them.
+* `TauCeti.PathAlgebra.nonempty_iso_toModuleCat_gradedVertexSimple`: the module underlying the
+  graded vertex simple is the vertex simple `TauCeti.vertexSimpleModule`.
 
 ## References
 
@@ -355,6 +358,7 @@ theorem finrank_gradedVertexSimple (i : Q) :
 
 variable {k Q} in
 /-- Two graded maps out of `Sᵢ` agree when they agree on its generator. -/
+@[ext]
 theorem gradedVertexSimple_hom_ext {i : Q} {M : GradedModuleCat.{max u v w} (integerGrade k Q)}
     {f g : gradedVertexSimple k Q i ⟶ M}
     (h : f.hom (gradedVertexSimpleGenerator k Q i) =
@@ -364,7 +368,7 @@ theorem gradedVertexSimple_hom_ext {i : Q} {M : GradedModuleCat.{max u v w} (int
       LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, h]
 
 /-- There are no nonzero `kQ`-linear maps between distinct vertex simples, graded or not. -/
-theorem subsingleton_gradedVertexSimple_linearMap_of_ne {i j : Q} (hij : i ≠ j) :
+theorem subsingleton_linearMap_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j) :
     Subsingleton (gradedVertexSimple k Q i →ₗ[pathAlgebra k Q] gradedVertexSimple k Q j) :=
   -- `eᵢ` acts by `1` on `Sᵢ` and by `0` on `Sⱼ`.
   subsingleton_linearMap_of_smul_eq_of_isSMulRegular (z := vertexIdempotent k i) (μ := (1 : k))
@@ -375,9 +379,9 @@ theorem subsingleton_gradedVertexSimple_linearMap_of_ne {i j : Q} (hij : i ≠ j
     (by rw [sub_zero]; exact IsSMulRegular.one _)
 
 /-- There are no nonzero graded maps between distinct graded vertex simples. -/
-theorem subsingleton_gradedVertexSimple_hom_of_ne {i j : Q} (hij : i ≠ j) :
+theorem subsingleton_hom_gradedVertexSimple_of_ne {i j : Q} (hij : i ≠ j) :
     Subsingleton (gradedVertexSimple k Q i ⟶ gradedVertexSimple k Q j) :=
-  have := subsingleton_gradedVertexSimple_linearMap_of_ne k Q hij
+  have := subsingleton_linearMap_gradedVertexSimple_of_ne k Q hij
   ⟨fun _ _ => GradedModuleCat.hom_ext (Subsingleton.elim _ _)⟩
 
 private theorem bijective_toSpanSingleton_id_gradedVertexSimple (i : Q) :
@@ -488,6 +492,7 @@ instance projective_gradedArrowSum : Projective (gradedArrowSum k Q i) :=
 variable {k Q i} in
 /-- Two graded maps out of `⨁_{a : i ⟶ j} (kQ eⱼ){1}` agree when they agree on the generator of
 each summand. -/
+@[ext]
 theorem gradedArrowSum_hom_ext [DecidableEq ((j : Q) × (i ⟶ j))]
     {M : GradedModuleCat.{max u v w} (integerGrade k Q)} {f g : gradedArrowSum k Q i ⟶ M}
     (h : ∀ a : (j : Q) × (i ⟶ j),
@@ -925,5 +930,28 @@ theorem gradedVertexSimpleClassBasis_repr_apply
   gradedIdempotentHeadBasis_repr_apply _ _ _ _ _ x i
 
 end Field
+
+section VertexSimpleModule
+
+variable (k : Type (max u v)) [Field k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
+
+/-- **The module underlying the graded vertex simple is the vertex simple.** -/
+theorem nonempty_iso_toModuleCat_gradedVertexSimple (i : Q) :
+    Nonempty (GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i) ≅
+      vertexSimpleModule k Q i) := by
+  refine nonempty_iso_vertexSimpleModule_of_generator
+    (M := GradedModuleCat.toModuleCat.obj (gradedVertexSimple k Q i))
+    (gradedVertexSimpleGenerator k Q i) (gradedVertexSimpleGenerator_ne_zero k Q i)
+    (vertexIdempotent_smul_gradedVertexSimpleGenerator_self k Q i)
+    (fun y => ⟨gradedVertexSimpleEquiv k Q i y, ?_⟩) fun a => ?_
+  · -- The scalars act on an object of `ModuleCat (pathAlgebra k Q)` through the algebra map.
+    exact (algebraMap_smul (pathAlgebra k Q) _ (gradedVertexSimpleGenerator k Q i)).trans
+      (gradedVertexSimpleEquiv_smul_gradedVertexSimpleGenerator k Q i y)
+  · -- `toModuleCat.obj M` has the same underlying module as `M`.
+    refine (smul_gradedVertexSimpleGenerator k Q i (ofArrow a)).trans ?_
+    rw [trivialCoeff_ofArrow, Pi.zero_apply]
+    exact zero_smul k (gradedVertexSimpleGenerator k Q i)
+
+end VertexSimpleModule
 
 end TauCeti.PathAlgebra

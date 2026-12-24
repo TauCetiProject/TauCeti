@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.FiveLemma
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
-public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Category.GradedModuleCat.Projective
 public import TauCeti.Algebra.DirectSum.Exact
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.ForgetGrading.Basic
@@ -269,12 +268,14 @@ theorem gradedExtForget_comp_lmap_postcomp_extClass {S : ShortComplex (GradedMod
 /-- **Dimension shifting for the comparison.** Let `0 → X₁ → X₂ → X₃ → 0` be a short exact sequence
 of graded modules with `X₂` projective. If the comparison in degree `n` is bijective for `X₁` and
 surjective for `X₂`, then the comparison in degree `n + 1` is bijective for `X₃`. -/
-theorem gradedExtForget_bijective_of_shortExact [GradedAlgebra 𝒜]
+theorem gradedExtForget_bijective_of_shortExact [DirectSum.Decomposition 𝒜]
     {S : ShortComplex (GradedModuleCat.{uA} 𝒜)} (hS : S.ShortExact) [Module.Projective A S.X₂]
     (Y : GradedModuleCat.{uA} 𝒜) (n : ℕ)
     (h₁ : Function.Bijective (gradedExtForget.{w, w'} 𝒜 S.X₁ Y n))
     (h₂ : Function.Surjective (gradedExtForget.{w, w'} 𝒜 S.X₂ Y n)) :
     Function.Bijective (gradedExtForget.{w, w'} 𝒜 S.X₃ Y (n + 1)) := by
+  -- By definition `(S.map toModuleCat).X₂` is `toModuleCat.obj S.X₂`; instance search does not see
+  -- this.
   have : Projective (S.map toModuleCat).X₂ :=
     inferInstanceAs (Projective (toModuleCat.obj S.X₂))
   have hS' := hS.map_of_exact toModuleCat

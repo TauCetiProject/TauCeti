@@ -219,6 +219,7 @@ theorem gradedVertexProjectiveClass_eq (i : Q) :
 theorem isGeneratedInDegree_zero_gradedVertexProjective (i : Q) :
     (gradedVertexProjective k Q i).grading.IsGeneratedInDegree (pathAlgebra k Q) 0 := by
   let _ := integerGradedAlgebra k Q
+  rw [gradedVertexProjective_def]
   exact GradedModuleCat.isGeneratedInDegree_ofIdeal_span_singleton
     (vertexIdempotent_mem_integerGrade_zero k Q i)
 
