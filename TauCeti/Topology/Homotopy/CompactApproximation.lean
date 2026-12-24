@@ -440,29 +440,18 @@ theorem IsCoherentCompactApprox.precompose {F' : J ⥤ TopCat.{w}} (hc : c.IsCoh
     (ConcreteCategory.congr_hom (ι.naturality f) x.val).symm
   let H₁ := ((ContinuousMap.Homotopy.refl s).comp H).compContinuousMap ρ
   let H₂ := S'.compContinuousMap ((F'.map f).hom.comp (ContinuousMap.subtypeVal K))
-  let H' := H₁.trans (H₂.cast (ContinuousMap.ext fun x ↦ congrArg s (hι x).symm) rfl)
-  refine ⟨k, f ≫ g, s.comp e, G', H'.cast rfl (by rw [F'.map_comp]; rfl), fun x ↦ ?_⟩
+  refine ⟨k, f ≫ g, s.comp e, G', H₁.trans (H₂.cast
+    (ContinuousMap.ext fun x ↦ congrArg s (hι x).symm) (by rw [F'.map_comp]; rfl)), fun x ↦ ?_⟩
   -- Both paths are sides of the square of `T` along the path traced by `H` at `x`.
   refine Path.Homotopic.of_coe_eq ?_ ?_
     ((Path.Homotopic.map_trans_evalAt T (H.evalAt (ρ x))).trans
       ((Path.Homotopic.refl _).hcomp (hGH (ρ x))))
-  -- The legs of the new cocone are `c.ι.app k ∘ ι.app k` by definition, so the two concatenated
-  -- homotopies are evaluated by explicit terms, on each half of the interval.
-  · funext t
-    rw [Path.trans_apply]
-    split_ifs with ht
-    · exact congrArg (fun y ↦ c.ι.app k (ι.app k y))
-        ((ContinuousMap.Homotopy.trans_apply H₁ _ (t, x)).trans (dite_eq_left ht))
-    · exact (congrArg (fun y ↦ c.ι.app k (ι.app k y))
-        ((ContinuousMap.Homotopy.trans_apply H₁ _ (t, x)).trans (dite_eq_right ht))).trans
-          (congrArg (c.ι.app k) ((hS _).trans
-            (congrArg (fun y ↦ S (_, y)) (hι x).symm)))
-  · funext t
-    rw [Path.trans_apply]
-    split_ifs with ht
-    · exact (ContinuousMap.Homotopy.trans_apply (T.compContinuousMap e) G _).trans
-        (dite_eq_left ht)
-    · exact (ContinuousMap.Homotopy.trans_apply (T.compContinuousMap e) G _).trans
-        (dite_eq_right ht)
+  -- The legs of the new cocone are `c.ι.app k ∘ ι.app k` by definition. The trace of `H₁` is that
+  -- of `H`, and the trace of `H₂` is that of `T` since `ι` is natural.
+  · exact (congrArg DFunLike.coe ((congrArg (Path.map · _) (H₁.evalAt_trans _ x)).trans
+      (Path.map_trans _ _ _))).trans (Path.coe_trans_congr rfl (funext fun t ↦
+        congrArg (c.ι.app k) ((hS _).trans (congrArg (fun y ↦ S (_, y)) (hι x).symm))))
+  · exact (Path.cast_coe _ _ _).trans
+      (congrArg DFunLike.coe ((T.compContinuousMap e).evalAt_trans G _))
 
 end CategoryTheory.Limits.Cocone
