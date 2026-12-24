@@ -518,8 +518,8 @@ theorem bijective_fiberMap_biproduct_π {J : Type*} [Finite J] (F : J → Finite
     rw [Finset.sum_eq_single k] <;> simp +contextual
 
 /-- **Recognizing finite biproducts on fibres.** Bundle maps `f j : F j ⟶ E` exhibit `E` as the
-biproduct of the `F j` when, on every fibre, each vector of `E` is a sum `∑ j, f j (w j)` for exactly
-one family `w`. -/
+biproduct of the `F j` when, on every fibre, each vector of `E` is a sum `∑ j, f j (w j)` for
+exactly one family `w`. -/
 theorem isIso_biproductDesc_of_bijective {J : Type*} [Fintype J] {F : J → FiniteRankAtlas 𝕜 X}
     {E : FiniteRankAtlas 𝕜 X} (f : ∀ j, F j ⟶ E)
     (hf : ∀ x, Function.Bijective fun w : ∀ j, (F j).Fiber x ↦ ∑ j, (f j).fiberMap x (w j)) :
