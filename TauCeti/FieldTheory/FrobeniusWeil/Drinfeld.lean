@@ -216,26 +216,27 @@ private theorem map_acl_eq (f : Ω ≃ₐ[k] Ω) {S : Set Ω} (h : ∀ s ∈ S, 
 
 omit [Finite k] in
 /-- The elements algebraic over the image of a field `K` are the integral ones. -/
-private theorem mem_acl_range_iff {K : Type*} [Field K] [Algebra k K] (f : K →ₐ[k] Ω) {x : Ω} :
-    x ∈ acl k (Set.range f) ↔ (f : K →+* Ω).IsIntegralElem x := by
-  have h : adjoin k (Set.range f) = f.fieldRange := by
-    rw [← AlgHom.coe_fieldRange, adjoin_self]
-  let _ : Algebra K Ω := (f : K →+* Ω).toAlgebra
+private theorem mem_acl_range_iff {K : Type*} [Field K] [Algebra k K] [Algebra K Ω]
+    [IsScalarTower k K Ω] {x : Ω} :
+    x ∈ acl k (Set.range (algebraMap K Ω)) ↔ IsIntegral K x := by
+  let f : K →ₐ[k] Ω := IsScalarTower.toAlgHom k K Ω
+  have h : adjoin k (Set.range (algebraMap K Ω)) = f.fieldRange := by
+    rw [← IsScalarTower.coe_toAlgHom' k K Ω, ← AlgHom.coe_fieldRange, adjoin_self]
   rw [mem_acl, h]
   let g : K →+* f.fieldRange := (f : K →+* Ω).rangeRestrictField
-  have hg (y : K) : (g y : Ω) = f y := (f : K →+* Ω).coe_rangeRestrictField y
-  exact ⟨fun hx ↦ (hx.of_ringHom_of_comp_eq g (RingHom.id Ω) (by rintro ⟨_, y, rfl⟩; exact ⟨y, rfl⟩)
-      injective_id (RingHom.ext fun _ ↦ by simp [hg, RingHom.algebraMap_toAlgebra])).isIntegral,
-    fun hx ↦ (IsIntegral.isAlgebraic (R := K) hx).ringHom_of_comp_eq g (RingHom.id Ω) g.injective
-      (RingHom.ext fun _ ↦ by simp [hg, RingHom.algebraMap_toAlgebra])⟩
+  have hg (y : K) : (g y : Ω) = algebraMap K Ω y := (f : K →+* Ω).coe_rangeRestrictField y
+  exact ⟨fun hx ↦ (hx.of_ringHom_of_comp_eq g (RingHom.id Ω)
+      (f : K →+* Ω).rangeRestrictField_bijective.surjective injective_id
+        (RingHom.ext hg)).isIntegral,
+    fun hx ↦ hx.isAlgebraic.ringHom_of_comp_eq g (RingHom.id Ω) g.injective
+      (RingHom.ext hg)⟩
 
 omit [Finite k] in
 /-- An algebraically closed subfield is relatively algebraically closed. -/
 private theorem mem_range_of_mem_acl {κ : Type*} [Field κ] [IsAlgClosed κ] [Algebra k κ]
     [Algebra κ Ω] [IsScalarTower k κ Ω] {x : Ω} (hx : x ∈ acl k (Set.range (algebraMap κ Ω))) :
     x ∈ Set.range (algebraMap κ Ω) :=
-  (IsAlgClosed.isIntegral_iff_mem_range (K := κ)).1 <|
-    (mem_acl_range_iff (IsScalarTower.toAlgHom k κ Ω)).1 hx
+  IsAlgClosed.isIntegral_iff_mem_range.1 (mem_acl_range_iff.1 hx)
 
 section Family
 
@@ -461,24 +462,30 @@ omit [Fintype k] [Finite ι] [IsFractionRing ((⨂[k] i, F i) ⊗[k] κ) Q] [IsA
 /-- The elements of `Ω` algebraic over `F i` are those of `E i`. -/
 private theorem coe_acl_coord (L : CoordinateLift k F κ Q Ω E) (i : ι) :
     (acl k (coord k F κ Q Ω i) : Set Ω) = Set.range (L.toRingHom i) := by
-  let f : E i →ₐ[k] Ω := { L.toRingHom i with
-    commutes' := fun c ↦ by
-      simpa [← IsScalarTower.algebraMap_apply] using L.toRingHom_algebraMap_base i c }
-  have hle : coord k F κ Q Ω i ⊆ Set.range f := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨algebraMap (F i) (E i) x, L.toRingHom_algebraMap i x⟩
+  let _ : Algebra (E i) Ω := (L.toRingHom i).toAlgebra
+  have hL (y : E i) : algebraMap (E i) Ω y = L.toRingHom i y := by
+    rw [RingHom.algebraMap_toAlgebra]
+  let _ : Algebra (F i) Ω := ((L.toRingHom i).comp (algebraMap (F i) (E i))).toAlgebra
+  have hF (x : F i) : algebraMap (F i) Ω x = L.toRingHom i (algebraMap (F i) (E i) x) := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
+  have : IsScalarTower (F i) (E i) Ω := .of_algebraMap_eq fun x ↦ by rw [hF, hL]
+  have : IsScalarTower k (E i) Ω := .of_algebraMap_eq fun c ↦ by
+    rw [hL, L.toRingHom_algebraMap_base, ← IsScalarTower.algebraMap_apply]
+  have : IsScalarTower k (F i) Ω := .of_algebraMap_eq fun c ↦ by
+    rw [IsScalarTower.algebraMap_apply k (E i) Ω, IsScalarTower.algebraMap_apply k (F i) (E i),
+      ← IsScalarTower.algebraMap_apply (F i) (E i) Ω]
+  have hcoord : coord k F κ Q Ω i = Set.range (algebraMap (F i) Ω) := by
+    rw [coord]
+    exact congrArg Set.range (funext fun x ↦ by rw [hF, L.toRingHom_algebraMap])
+  have hrange : Set.range (L.toRingHom i) = Set.range (algebraMap (E i) Ω) :=
+    congrArg Set.range (funext fun y ↦ (hL y).symm)
+  rw [hcoord, hrange]
   refine subset_antisymm (fun x hx ↦ ?_) ?_
-  · have h := (mem_acl_range_iff f).1 (acl_mono hle hx)
-    let _ : Algebra (E i) Ω := (f : E i →+* Ω).toAlgebra
-    exact (IsAlgClosed.isIntegral_iff_mem_range (K := E i)).1 h
+  · refine mem_range_of_mem_acl (acl_mono ?_ hx)
+    rintro _ ⟨x, rfl⟩
+    exact ⟨algebraMap (F i) (E i) x, (IsScalarTower.algebraMap_apply (F i) (E i) Ω x).symm⟩
   · rintro _ ⟨y, rfl⟩
-    let g : F i →ₐ[k] Ω := f.comp (IsScalarTower.toAlgHom k (F i) (E i))
-    have hg : coord k F κ Q Ω i = Set.range g :=
-      congrArg Set.range (funext fun x ↦ (L.toRingHom_algebraMap i x).symm)
-    rw [hg, SetLike.mem_coe, mem_acl_range_iff]
-    let _ : Algebra (F i) Ω := (g : F i →+* Ω).toAlgebra
-    exact (Algebra.IsIntegral.isIntegral (R := F i) y).map_of_comp_eq (RingHom.id _)
-      (f : E i →+* Ω) (RingHom.ext fun _ ↦ by simp [g, RingHom.algebraMap_toAlgebra])
+    exact mem_acl_range_iff.2 ((Algebra.IsIntegral.isIntegral (R := F i) y).algebraMap)
 
 omit [Finite ι] [IsFractionRing ((⨂[k] i, F i) ⊗[k] κ) Q] [IsAlgClosed κ] in
 /-- The composite of an automorphism of `E i` of Weil degree `n` with the `n`-th power of the
@@ -510,7 +517,7 @@ private theorem exists_extension_of_hasWeilDegree (L : CoordinateLift k F κ Q �
       (FiniteField.frobeniusAlgEquivFieldRange_apply k κ Ω) (L.toRingHom i) _ (w y)
   · obtain ⟨y, rfl⟩ := (coe_acl_coord L i).le (acl_mono (Set.empty_subset _) hx)
     have hy : IsIntegral k y := (isIntegral_algebraMap_iff (B := Ω)).1 <|
-      (mem_acl_range_iff (Algebra.ofId k Ω)).1 (acl_mono (Set.empty_subset _) hx)
+      (mem_acl_range_iff (k := k) (K := k)).1 (acl_mono (Set.empty_subset _) hx)
     have hw := hasWeilDegree_def.1 hn ⟨y, mem_algebraicClosure_iff.2 hy.isAlgebraic⟩
     have h0 := FiniteField.map_zpow_apply_of_forall_apply_eq_pow
       (FiniteField.frobeniusAlgEquivOfAlgebraic_apply k (algebraicClosure k (E i))) hφ
