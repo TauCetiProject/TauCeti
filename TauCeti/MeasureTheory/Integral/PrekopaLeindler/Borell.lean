@@ -15,7 +15,9 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 
 A measure `μ` with the Prékopa–Leindler property at a weight `θ ∈ [0, 1]` satisfies Borell's
 inequality `μ A ^ (1 - θ) * μ B ^ θ ≤ μ ((1 - θ) • A + θ • B)` for nonempty null-measurable sets
-`A`, `B`: apply the Prékopa–Leindler property to their indicator functions. This covers every
+`A`, `B`: apply the Prékopa–Leindler property to their indicator functions
+(`MeasureTheory.Measure.HasPrekopaLeindler.measure_rpow_mul_measure_rpow_le`, proved in
+`TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic`). This covers every
 measure with a log-concave density relative to a Haar measure, such as the uniform measure of a
 convex body (`MeasureTheory.Measure.HasLogConcaveDensity.hasPrekopaLeindler`), and also every
 multivariate Gaussian measure, including degenerate ones
@@ -37,8 +39,6 @@ and to uniform moment estimates for log-concave probability measures.
 
 ## Main results
 
-* `MeasureTheory.Measure.HasPrekopaLeindler.measure_rpow_mul_measure_rpow_le`: Borell's
-  inequality for sets.
 * `MeasureTheory.Measure.HasPrekopaLeindler.measure_compl_smul_le`: Borell's lemma.
 * `Seminorm.measure_setOf_mul_eLpNorm_lt_le`: the exponential tail of a seminorm, relative to its
   `L^q` norm.
@@ -59,35 +59,6 @@ open scoped ENNReal Pointwise
 namespace MeasureTheory.Measure
 
 variable {E : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E] {μ : Measure E}
-
-/-- **Borell's inequality.** A measure with the Prékopa–Leindler property at a weight
-`θ ∈ [0, 1]` satisfies `μ A ^ (1 - θ) * μ B ^ θ ≤ μ ((1 - θ) • A + θ • B)` for nonempty
-null-measurable sets `A` and `B`. The combination `(1 - θ) • A + θ • B` need not be measurable;
-its outer measure appears on the right. -/
-theorem HasPrekopaLeindler.measure_rpow_mul_measure_rpow_le {θ : ℝ}
-    (hμ : μ.HasPrekopaLeindler θ) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) {A B : Set E}
-    (hA : NullMeasurableSet A μ) (hB : NullMeasurableSet B μ) (hAne : A.Nonempty)
-    (hBne : B.Nonempty) :
-    μ A ^ (1 - θ) * μ B ^ θ ≤ μ ((1 - θ) • A + θ • B) := by
-  rcases hθ₀.eq_or_lt with rfl | hθ₀
-  · simp [zero_smul_set hBne]
-  rcases hθ₁.eq_or_lt with rfl | hθ₁
-  · simp [zero_smul_set hAne]
-  set C := (1 - θ) • A + θ • B
-  have hC := measurableSet_toMeasurable μ C
-  have key := hμ.lintegral hθ₀.le hθ₁.le (f := A.indicator 1) (g := B.indicator 1)
-    (measurable_one.indicator hC).aemeasurable fun x y ↦ ?_
-  · rwa [lintegral_indicator_one₀ hA, lintegral_indicator_one₀ hB, lintegral_indicator_one hC,
-      measure_toMeasurable] at key
-  by_cases hxy : x ∈ A ∧ y ∈ B
-  · have hmem : (1 - θ) • x + θ • y ∈ toMeasurable μ C :=
-      subset_toMeasurable μ C
-        (add_mem_add (smul_mem_smul_set hxy.1) (smul_mem_smul_set hxy.2))
-    simp [hxy.1, hxy.2, hmem]
-  · have h1θ : 0 < 1 - θ := sub_pos.2 hθ₁
-    rcases not_and_or.1 hxy with hx | hy
-    · simp [hx, ENNReal.zero_rpow_of_pos h1θ]
-    · simp [hy, ENNReal.zero_rpow_of_pos hθ₀]
 
 /-- **Borell's lemma.** Let `μ` have the Prékopa–Leindler property at the weight
 `(t - 1) / (t + 1)`, where `t ≥ 1`. If `A` is convex and symmetric with `0 < μ A < ∞`, then
