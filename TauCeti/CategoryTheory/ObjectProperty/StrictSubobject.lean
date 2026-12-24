@@ -94,7 +94,8 @@ lemma mem_strictSubobjects_iff {A : Subobject X} :
   Iff.rfl
 
 /-- A subobject which is strict for `P` is strict for every larger property. -/
-lemma strictSubobjects_mono (X : C) : Monotone fun P : ObjectProperty C ↦ P.strictSubobjects X :=
+lemma strictSubobjects_monotone (X : C) :
+    Monotone fun P : ObjectProperty C ↦ P.strictSubobjects X :=
   fun _ _ h _ hA ↦ ⟨h _ hA.1, h _ hA.2⟩
 
 /-- For `P` closed under isomorphisms, the subobject of `X` given by a monomorphism `f : Y ⟶ X` is
@@ -137,7 +138,7 @@ lemma strictFiniteLength_iff :
 theorem strictFiniteLength_antitone :
     Antitone (strictFiniteLength : ObjectProperty C → ObjectProperty C) := by
   intro P Q h X ⟨_, _⟩
-  have hf : StrictMono (Set.inclusion (strictSubobjects_mono X h)) := fun _ _ hab ↦ hab
+  have hf : StrictMono (Set.inclusion (strictSubobjects_monotone X h)) := fun _ _ hab ↦ hab
   exact ⟨hf.wellFoundedLT, hf.wellFoundedGT⟩
 
 /-- For `P` closed under isomorphisms, finite length relative to `P` is invariant under

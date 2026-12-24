@@ -25,9 +25,9 @@ For strict subobjects `A ≤ B` of `E`, the quotient `B / A` is again in `P((t -
 subobjects is itself one of these short exact sequences.
 
 If the condition holds for `η`, it holds for every smaller `η`
-(`TauCeti.Slicing.IsLocallyFinite.exists_forall_le`), and the objects of each slice `P(φ)` have
-finite length with respect to the short exact sequences of the heart with terms in `P(φ)`
-(`TauCeti.Slicing.IsLocallyFinite.strictFiniteLength_P`).
+(`TauCeti.Slicing.IsLocallyFinite.exists_forall_le_strictFiniteLength`), and the objects of each
+slice `P(φ)` have finite length with respect to the short exact sequences of the heart with terms in
+`P(φ)` (`TauCeti.Slicing.IsLocallyFinite.strictFiniteLength_P`).
 
 ## Main definitions
 
@@ -35,7 +35,8 @@ finite length with respect to the short exact sequences of the heart with terms 
 
 ## Main results
 
-* `TauCeti.Slicing.IsLocallyFinite.exists_forall_le`: the condition for all small `η`.
+* `TauCeti.Slicing.IsLocallyFinite.exists_forall_le_strictFiniteLength`: the condition for all
+  small `η`.
 * `TauCeti.Slicing.IsLocallyFinite.strictFiniteLength_P`: finite length in the slices.
 
 ## Implementation notes
@@ -46,7 +47,7 @@ short exact sequences. By his Lemma 4.3 these are the short exact sequences of t
 the heart, so that it does not need the quasi-abelian structure. It asks for `η < 1/2`, so that
 `P((t - η, t + η))` lies in the heart `P((t - 1/2, t + 1/2])`; how small `η` is does not matter,
 since the condition passes to every smaller `η`
-(`TauCeti.Slicing.IsLocallyFinite.exists_forall_le`).
+(`TauCeti.Slicing.IsLocallyFinite.exists_forall_le_strictFiniteLength`).
 
 ## References
 
@@ -99,7 +100,7 @@ namespace IsLocallyFinite
 
 /-- For a locally finite slicing the finite length condition holds for all sufficiently small `η`,
 and for all objects of the hearts. -/
-theorem exists_forall_le (h : s.IsLocallyFinite) :
+theorem exists_forall_le_strictFiniteLength (h : s.IsLocallyFinite) :
     ∃ η₀ ∈ Ioo (0 : ℝ) (1 / 2), ∀ η ≤ η₀,
       ∀ (t : ℝ) (E : (s.tStructure (t - 1 / 2)).heart.FullSubcategory),
         ((s.interval (Ioo (t - η) (t + η))).inverseImage
@@ -117,7 +118,7 @@ holds for the other objects of the heart, which are in no such sequence as the m
 theorem strictFiniteLength_P (h : s.IsLocallyFinite) (φ : ℝ)
     (E : (s.tStructure (φ - 1 / 2)).heart.FullSubcategory) :
     ((s.P φ).inverseImage (s.tStructure (φ - 1 / 2)).heart.ι).strictFiniteLength E := by
-  obtain ⟨η, ⟨hη, -⟩, h⟩ := h.exists_forall_le
+  obtain ⟨η, ⟨hη, -⟩, h⟩ := h.exists_forall_le_strictFiniteLength
   have hφ : φ ∈ Ioo (φ - η) (φ + η) := ⟨sub_lt_self φ hη, lt_add_of_pos_right φ hη⟩
   rw [← s.interval_singleton φ]
   exact strictFiniteLength_interval_of_subset (singleton_subset_iff.2 hφ) (h η le_rfl φ E)
