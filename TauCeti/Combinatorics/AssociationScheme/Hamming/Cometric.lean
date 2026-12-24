@@ -13,54 +13,53 @@ import TauCeti.InformationTheory.Hamming
 /-!
 # The Hamming scheme is cometric
 
-The two eigenmatrices coincide, so the Krein parameters are the intersection numbers.
-The cometric conditions then follow by changing one letter at a time.
+The two eigenmatrices of the Hamming scheme coincide, so its Krein parameters are its intersection
+numbers. The number `p^k_1j` counts the words at distance `1` from `x` and `j` from `y`, for `x` and
+`y` at distance `k`. By the triangle inequality there is none when `k > j + 1`, and changing one
+letter of `x` to that of `y` gives one when `k = j + 1`.
+
+## Main results
+
+* `TauCeti.kreinParam_hammingRel`: the Krein parameters of the Hamming scheme are its intersection
+  numbers.
+* `TauCeti.isCometric_hamming`: the Hamming scheme over an alphabet with at least two letters is
+  cometric for the standard order of its idempotents.
+
+## References
+
+* W. J. Martin and H. Tanaka, *Commutative association schemes*, European J. Combin. 30 (2009),
+  1497–1525, §4.
+* C. Godsil, *Association Schemes*, lecture notes, University of Waterloo, 2010, §2.4.
 -/
 
 public section
 
 namespace TauCeti
 
-open Finset
+variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α] [Nontrivial α]
 
-variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α] [DecidableEq α]
+/-- The Krein parameters of the Hamming scheme are its intersection numbers. -/
+theorem kreinParam_hammingRel (i j k : Fin (Fintype.card ι + 1)) :
+    kreinParam (hammingRel (ι := ι) (α := α)) hammingIdempotent i j k =
+      intersectionNumber (hammingRel (ι := ι) (α := α)) i j k :=
+  kreinParam_eq_intersectionNumber isAssocScheme_hammingRel isPrimitiveIdempotents_hammingIdempotent
+    (by ext i j; rw [eigenmatrix_hammingRel, dualEigenmatrix_hammingRel]) i j k
 
-/-- The Hamming scheme is cometric in the standard Krawtchouk order
-(Martin–Tanaka, *Commutative association schemes*, §4). -/
-theorem isCometric_hamming [Nontrivial α] :
+/-- **The Hamming scheme is cometric** for the order `TauCeti.hammingIdempotent` of its primitive
+idempotents, over an alphabet with at least two letters. -/
+theorem isCometric_hamming :
     IsCometric (hammingRel (ι := ι) (α := α)) hammingIdempotent := by
   have h := isAssocScheme_hammingRel (ι := ι) (α := α)
-  have hE := isPrimitiveIdempotents_hammingIdempotent (ι := ι) (α := α)
-  have hPQ : eigenmatrix (hammingRel (ι := ι) (α := α)) hammingIdempotent =
-      dualEigenmatrix (hammingRel (ι := ι) (α := α)) hammingIdempotent := by
-    ext i j
-    rw [eigenmatrix_hammingRel, dualEigenmatrix_hammingRel]
-  have hq (i j k : Fin (Fintype.card ι + 1)) :
-      kreinParam (hammingRel (α := α)) hammingIdempotent i j k =
-        intersectionNumber (hammingRel (α := α)) i j k := by
-    have hp := fun l ↦ eigenmatrix_apply_mul_eigenmatrix_apply h hE l i j
-    simp only [hPQ] at hp
-    rw [kreinParam_def, div_eq_iff (mul_ne_zero h.natCast_card_ne_zero (hE.trace_ne_zero k))]
-    simp_rw [mul_assoc (valency _ _) (dualEigenmatrix _ _ _ i) (dualEigenmatrix _ _ _ j),
-      hp, Finset.mul_sum, Finset.sum_mul]
-    rw [sum_comm]
-    simp_rw [← mul_assoc, mul_comm (valency _ _) (intersectionNumber _ _ _ _),
-      mul_assoc (intersectionNumber _ _ _ _), ← Finset.mul_sum,
-      sum_valency_mul_dualEigenmatrix_apply_mul_dualEigenmatrix_apply h hE]
-    simp
-  unfold IsCometric
-  simp_rw [hq]
-  constructor
-  · intro j k hjk
-    obtain ⟨x, y, rfl⟩ := h.exists_rel_eq k
+  simp_rw [isCometric_iff, kreinParam_hammingRel]
+  refine ⟨fun j k hjk ↦ ?_, fun j k hjk ↦ ?_⟩
+  · obtain ⟨x, y, rfl⟩ := h.exists_rel_eq k
     by_contra hn
     obtain ⟨z, hx, hy⟩ := h.intersectionNumber_ne_zero_iff.mp hn
     have ht := hammingDist_triangle x z y
     rw [← hammingRel_val, ← hammingRel_val, ← hammingRel_val, hx, hy,
       Fin.val_one_of_two_le (by have := (hammingRel x y).isLt; omega)] at ht
     omega
-  · intro j k hjk
-    obtain ⟨x, y, rfl⟩ := h.exists_rel_eq k
+  · obtain ⟨x, y, rfl⟩ := h.exists_rel_eq k
     have hxy : x ≠ y := fun he ↦ by simp [he] at hjk
     obtain ⟨a, ha⟩ := Function.ne_iff.mp hxy
     refine h.intersectionNumber_ne_zero_iff.mpr ⟨Function.update x a (y a), ?_, ?_⟩
