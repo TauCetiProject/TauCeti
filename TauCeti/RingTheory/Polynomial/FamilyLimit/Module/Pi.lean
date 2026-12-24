@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module.Digits
 import TauCeti.Algebra.Polynomial.Module.DegreeLT
-import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
 # Products and direct sums in limits of polynomial module quotients
@@ -72,7 +72,7 @@ maps.
 public section
 
 open Polynomial PolynomialModule
-open scoped Topology DirectSum
+open scoped DirectSum
 
 namespace TauCeti.PolyFamilyLimitModule
 
@@ -176,26 +176,23 @@ theorem continuous_piEquiv_symm_iff (hdeg : ∃ n, 0 < (p n).natDegree) :
   refine ⟨fun h ↦ ?_, continuous_piEquiv_symm hp⟩
   obtain ⟨n, hn⟩ := hdeg
   obtain ⟨i, hi⟩ := hp.exists_chain_dvd n
-  have hU : {y | proj i ((piEquiv (M := M) hp).symm y) = 0} ∈ 𝓝 0 :=
-    ((isOpen_ker_proj i).preimage h).mem_nhds (by simp)
-  rw [nhds_pi, Filter.mem_pi] at hU
-  obtain ⟨I, hI, t, ht, hsub⟩ := hU
-  refine hI.subset fun k (hk : Nontrivial (M k)) ↦ by_contra fun hkI ↦ ?_
-  -- The family concentrated at `k ∉ I` with the constant vector `m ≠ 0` as its value lies in the
-  -- neighborhood, so `m` vanishes modulo `p n`, which has positive degree.
-  obtain ⟨m, hm⟩ := exists_ne (0 : M k)
-  have hmem : Pi.single k (of g _ (single R 0 m)) ∈ I.pi t := fun l hl ↦ by
-    rw [Pi.single_eq_of_ne (ne_of_mem_of_not_mem hl hkI)]
-    exact mem_of_mem_nhds (ht l)
-  have h0 := hsub hmem
-  rw [Set.mem_ofPred_eq, piEquiv_symm_single] at h0
-  have h1 := congrArg (proj i) (map_proj_piEquiv_symm hp (Pi.single k (of g _ (single R 0 m))) k)
-  rw [piEquiv_symm_single, proj_map, h0, _root_.map_zero, Pi.single_eq_same, proj_of] at h1
-  have hmem' := Submodule.ideal_span_singleton_smul_le_of_dvd hi ⊤
-    ((Submodule.Quotient.mk_eq_zero _).1 h1.symm)
+  have hm (k : κ) : ∃ m : M k, Nontrivial (M k) → m ≠ 0 := by
+    cases subsingleton_or_nontrivial (M k)
+    · exact ⟨0, fun hk ↦ (not_nontrivial _ hk).elim⟩
+    · exact (exists_ne 0).imp fun _ hm _ ↦ hm
+  choose m hm using hm
+  -- The families concentrated at `k` with the constant vector `m k` as their value tend to `0`, so
+  -- all but finitely many of the `m k` vanish modulo `p n`, which has positive degree.
+  have hU := (tendsto_single_cofinite fun k ↦ of g _ (single R 0 (m k))).eventually
+    (((isOpen_ker_proj i).preimage h).mem_nhds (by simp))
+  refine (Filter.eventually_cofinite.1 hU).subset fun k hk h0 ↦ hm k hk ?_
+  have h1 : single R 0 (Pi.single k (m k)) ∈
+      (Ideal.span {g i} • ⊤ : Submodule R[X] (PolynomialModule R (∀ k, M k))) := by
+    simpa using h0
   have hsingle := Submodule.disjoint_def.1 (isCompl_degreeLT_span_smul_top (hp.monic n)).disjoint _
-    (single_mem_degreeLT hn m) ((Submodule.restrictScalars_mem R _ _).2 hmem')
-  exact hm (by simpa using congr($(hsingle).coeff 0))
+    (single_mem_degreeLT hn _) ((Submodule.restrictScalars_mem R _ _).2
+      (Submodule.ideal_span_singleton_smul_le_of_dvd hi ⊤ h1))
+  simpa using congr($(hsingle).coeff 0)
 
 end Pi
 
@@ -230,14 +227,11 @@ theorem map_component_ofDirectSum
   induction x using DirectSum.induction_on with
   | zero => simp
   | of l z =>
-    rw [← DirectSum.lof_eq_of (PolyFamilyLimit g), ofDirectSum_lof, ← LinearMap.comp_apply,
-      ← map_comp, ← mapLinear_comp]
+    simp only [← DirectSum.lof_eq_of (PolyFamilyLimit g), ofDirectSum_lof]
+    simp only [← LinearMap.comp_apply, ← map_comp, ← mapLinear_comp]
     obtain rfl | hkl := eq_or_ne l k
-    · rw [DirectSum.component_comp_lof_same, mapLinear_id, map_id, LinearMap.id_apply,
-        DirectSum.lof_apply]
-    · rw [DirectSum.component_comp_lof, dite_eq_right hkl, mapLinear_zero,
-        PolyFamilyLimitModule.map_zero, LinearMap.zero_apply, DirectSum.lof_eq_of,
-        DirectSum.of_eq_of_ne _ _ _ hkl.symm]
+    · simp
+    · simp [DirectSum.component_comp_lof, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne, hkl, hkl.symm]
   | add x y hx hy => simp only [map_add, hx, hy, DirectSum.add_apply]
 
 /-- The direct sum comparison is natural in the modules `M k`. -/
@@ -250,9 +244,8 @@ theorem map_ofDirectSum {M' : κ → Type*} [∀ k, AddCommGroup (M' k)] [∀ k,
   induction x using DirectSum.induction_on with
   | zero => simp
   | of k z =>
-    rw [← DirectSum.lof_eq_of (PolyFamilyLimit g), ofDirectSum_lof, DirectSum.lmap_lof,
-      ofDirectSum_lof, ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← map_comp, ← map_comp,
-      ← mapLinear_comp, ← mapLinear_comp]
+    simp only [← DirectSum.lof_eq_of (PolyFamilyLimit g), ofDirectSum_lof, DirectSum.lmap_lof]
+    simp only [← LinearMap.comp_apply, ← map_comp, ← mapLinear_comp]
     congr 3
     ext
     simp
@@ -279,9 +272,8 @@ theorem ext_component {x y : PolyFamilyLimitModule g (PolynomialModule R (⨁ k,
   refine Submodule.sum_mem _ fun k _ ↦ ?_
   rw [← mapLinear_apply, mapLinear_comp, LinearMap.comp_apply]
   refine Submodule.smul_top_le_comap_smul_top _ _ ?_
-  have hk := congrArg (proj i) (h k)
-  rwa [proj_map, proj_map, ← hv, ← hw, Submodule.mapQ_apply, Submodule.mapQ_apply,
-    Submodule.Quotient.eq, ← _root_.map_sub] at hk
+  simpa only [proj_map, ← hv, ← hw, Submodule.mapQ_apply, Submodule.Quotient.eq,
+    ← _root_.map_sub] using congrArg (proj i) (h k)
 
 /-- **The image of the direct sum comparison** consists of the elements with only finitely many
 nonzero components. -/

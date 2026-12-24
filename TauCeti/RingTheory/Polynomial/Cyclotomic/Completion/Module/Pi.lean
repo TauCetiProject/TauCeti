@@ -43,6 +43,8 @@ general, an element lies in its image exactly when only finitely many of its com
   `TauCeti.CycloCompletionModule.continuous_piEquiv_symm_iff`: its topology.
 * `TauCeti.CycloCompletionModule.map_ofDirectSum`,
   `TauCeti.CycloCompletionModule.restrict_ofDirectSum`: naturality of the direct sum comparison.
+* `TauCeti.CycloCompletionModule.ext_component`: an element of the completion for a direct sum is
+  determined by its components.
 * `TauCeti.CycloCompletionModule.mem_range_ofDirectSum_iff`: the image of the direct sum comparison.
 
 ## References
@@ -58,7 +60,7 @@ open scoped DirectSum
 
 namespace TauCeti.CycloCompletionModule
 
-open PolyFamilyLimitModule (of ofDirectSum ofDirectSum_lof)
+open PolyFamilyLimitModule (of ofDirectSum)
 
 variable {R : Type*} [CommRing R] {S : Set ℕ} {κ : Type*}
   {M : κ → Type*} [∀ k, AddCommGroup (M k)] [∀ k, Module R (M k)]
@@ -135,7 +137,23 @@ theorem continuous_piEquiv_symm_iff (hS : ∃ n ∈ S, 0 < n) :
 
 /-! ### The direct sum comparison -/
 
+/-- An element of the completion for a direct sum is determined by its components. -/
+theorem ext_component {x y : CycloCompletionModule R S (⨁ k, M k)}
+    (h : ∀ k, map (DirectSum.component R κ M k) x = map (DirectSum.component R κ M k) y) : x = y :=
+  PolyFamilyLimitModule.ext_component (by simpa only [map_def] using h)
+
 variable [DecidableEq κ]
+
+/-- On the summand at `k`, the direct sum comparison is the map induced by the inclusion of
+`M k`. It has high priority as a simp lemma, so that it is preferred to the general
+`PolyFamilyLimitModule.ofDirectSum_lof`, whose right-hand side is not in terms of
+`CycloCompletionModule.map`. -/
+@[simp high]
+theorem ofDirectSum_lof (k : κ) (z : CycloCompletionModule R S (M k)) :
+    ofDirectSum (fun f : cycloIndex R S ↦ (f : R[X])) M
+      (DirectSum.lof (CycloCompletion R S) κ (fun k ↦ CycloCompletionModule R S (M k)) k z) =
+      map (DirectSum.lof R κ M k) z := by
+  rw [map_def, PolyFamilyLimitModule.ofDirectSum_lof]
 
 /-- The component at `k` of the image of `x` is the component of `x` at `k`. -/
 @[simp]
@@ -160,9 +178,9 @@ theorem restrict_ofDirectSum {T : Set ℕ} (hTS : T ⊆ S)
   induction x using DirectSum.induction_on with
   | zero => simp
   | of k z =>
-    rw [DirectSum.map_of, ← DirectSum.lof_eq_of (CycloCompletion R S),
-      ← DirectSum.lof_eq_of (CycloCompletion R T), ofDirectSum_lof, ofDirectSum_lof, ← map_def,
-      ← map_def, restrict_map, LinearMap.toAddMonoidHom_coe]
+    simp only [DirectSum.map_of, LinearMap.toAddMonoidHom_coe]
+    simp only [← DirectSum.lof_eq_of (CycloCompletion R S),
+      ← DirectSum.lof_eq_of (CycloCompletion R T), ofDirectSum_lof, restrict_map]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **The image of the direct sum comparison** `⨁ k, M k[q]^S → (⨁ k, M k)[q]^S` consists of the

@@ -7,6 +7,7 @@ module
 
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Module.Pi
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
 # Products and direct sums of completed polynomial modules: checks
@@ -63,20 +64,15 @@ example :
     IsOpen U ∧ ¬IsOpen (CycloCompletionModule.piEquiv ℤ {1} (fun _ : ℕ ↦ ℤ) '' U) := by
   refine ⟨isOpen_ker_proj _, fun h ↦ ?_⟩
   have h0 := h.mem_nhds ⟨0, map_zero _, map_zero _⟩
-  rw [nhds_pi, Filter.mem_pi] at h0
-  obtain ⟨I, hI, t, ht, hsub⟩ := h0
-  -- A family concentrated at a coordinate `k` outside `I`, with the value `1` there.
-  obtain ⟨k, hk⟩ := hI.infinite_compl.nonempty
-  obtain ⟨x, hx, hxk⟩ := hsub (a := Pi.single k (of _ _ (single ℤ 0 1))) fun l hl ↦ by
-    rw [Pi.single_eq_of_ne (ne_of_mem_of_not_mem hl hk)]
-    exact mem_of_mem_nhds (ht l)
-  have h1 := congrArg
-    (proj ⟨cyclotomic 1 ℤ, cyclotomic_mem_cycloIndex (Set.mem_singleton 1)⟩) (congrFun hxk k)
-  rw [CycloCompletionModule.piEquiv_apply, CycloCompletionModule.proj_map, hx.out, map_zero,
-    Pi.single_eq_same, proj_of, eq_comm, Submodule.Quotient.mk_eq_zero,
-    Submodule.mem_span_singleton_smul_top_iff] at h1
-  obtain ⟨y, hy⟩ := h1
-  simpa using congrArg (fun v ↦ (equivPolynomialSelf v).eval 1) hy
+  -- For almost all `k` the family concentrated at `k` with the value `1` there is in the image.
+  obtain ⟨k, x, hx, hxk⟩ :=
+    ((tendsto_single_cofinite fun _ : ℕ ↦ of _ _ (single ℤ 0 1)).eventually h0).exists
+  rw [← LinearEquiv.eq_symm_apply, CycloCompletionModule.piEquiv_symm_single] at hxk
+  subst hxk
+  obtain ⟨y, hy⟩ : ∃ y, cyclotomic 1 ℤ • y = single ℤ 0 (Pi.single k 1) := by
+    simpa [Submodule.mem_span_singleton_smul_top_iff] using hx
+  simpa [PolynomialModule.map_smul] using
+    congr((equivPolynomialSelf (map ℤ (LinearMap.proj k) $hy)).eval 1)
 
 /-- The completed vector `∑ P_n • e_n` is not in the image of `⨁ n, ℤ[q]^{n > 0}`. -/
 example : ∃ x : CycloCompletionModule ℤ {n | 0 < n} (⨁ _ : ℕ, ℤ),
