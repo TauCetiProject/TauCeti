@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 import TauCeti.Algebra.Category.CommAlgCat.Quotient
 import TauCeti.CategoryTheory.Sites.Subsheaf
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Zariski covers by open subfunctors, and covers detected at fields
@@ -112,13 +113,10 @@ theorem isZariskiLocallyTop_iSup_of_isField {ι : Type*} {U : ι → Subfunctor 
   have hK : IsField (A ⧸ m') := (Ideal.Quotient.maximal_ideal_iff_isField_quotient m').1 hm
   obtain ⟨i, hi⟩ := h (of R (A ⧸ m')) hK (F.map (quotientMk m').op.op x)
   obtain ⟨I, hI⟩ := (isOpenSubfunctor_iff _).1 (hU i) A x
-  obtain ⟨a, haI, ham⟩ : ∃ a ∈ I, a ∉ m' := by
-    by_contra! H
-    have : Nontrivial (A ⧸ m') := hK.nontrivial
-    have hbot : I.map ((quotientMk m').hom : A →+* of R (A ⧸ m')) = ⊥ := by
-      rw [hom_quotientMk]
-      exact Ideal.map_mk_eq_bot_of_le H
-    exact bot_ne_top (hbot.symm.trans ((hI _ _).1 hi))
+  have hIm := (hI _ _).1 hi
+  rw [hom_quotientMk] at hIm
+  have : m'.IsMaximal := hm
+  obtain ⟨a, haI, ham⟩ := Set.not_subset.1 (Ideal.map_mk_eq_top_iff_not_le.1 hIm)
   refine ⟨a, ham, fun B φ hφ ↦ (Subfunctor.mem_whiskerLeft_iSup_obj_iff _ U _).2
     ⟨i, (hI B φ).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ haI) hφ)⟩⟩
 

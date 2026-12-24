@@ -72,7 +72,8 @@ theorem isLocallyCorepresentable_wittDemazureFunctor {ι : Type*} [Fintype ι] (
     refine .of_isFiber (π := wittDemazureToGrassmannian p μ Q)
       ((Grassmannian.isLocallyRepresentable (R := 𝕎 R) (M := Q) (k := _))
         |>.isLocallyCorepresentable_perfect p WittVector.constantCoeff) fun S g ↦ ?_
-    obtain ⟨K, _, _, j, hj, _⟩ := exists_isFiber_wittDemazureToGrassmannian S g
+    obtain ⟨K, _, hK, j, hj, _⟩ := exists_isFiber_wittDemazureToGrassmannian S g
+    have := hK inferInstance
     exact ⟨_, j, hj, ih (μ - 1) K fun i ↦ Nat.sub_le_iff_le_add.2 (hn i)⟩
 
 end TauCeti.AffineGrassmannian

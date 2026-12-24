@@ -26,6 +26,8 @@ chart of `F` corepresented by `E` as an `R`-algebra.
 
 ## Main results
 
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_app_eq`: a point of `F(A)` over the extension of
+  `g` along `θ : S ⟶ A` comes from the fibre over `g`.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.isOpenChart`: open charts of the fibre over an open chart
   are open charts of the total space.
 * `TauCeti.FunctorOfPoints.Perfect.isSheaf_of_isFiber`: a functor over a sheaf whose fibres are
@@ -84,7 +86,7 @@ theorem app_map_app (hj : IsFiber π g j) {T : PerfectFpAlgCat.{u} p S.obj} (z :
 
 /-- A point `y ∈ F(A)` whose image in `G` is the extension of `g` along `θ : S ⟶ A` comes from a
 point of the fibre over `g`, when `A` is read as a perfect `S`-algebra through `θ`. -/
-private theorem exists_app_eq (hj : IsFiber π g j) {A : PerfectFpAlgCat.{u} p R} {y : F.obj A}
+theorem exists_app_eq (hj : IsFiber π g j) {A : PerfectFpAlgCat.{u} p R} {y : F.obj A}
     {θ : S ⟶ A} (hy : π.app A y = G.map θ g) :
     ∃ (T : PerfectFpAlgCat.{u} p S.obj)
       (e : A ≅ (perfectRestrictScalars (algebraMap R S.obj)).obj T) (z : H.obj T),

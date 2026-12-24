@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Quotient.Defs
 public import TauCeti.RingTheory.Perfect.Colimit
 import TauCeti.Algebra.Category.Ring.Perfect
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.Localization
 
@@ -199,9 +200,7 @@ theorem map_toResidueField_eq_top_iff {I : Ideal A.obj} :
     I.map ((A.toResidueField m).hom.hom : A.obj →+* (A.residueField m).obj) = ⊤ ↔ ¬ I ≤ m := by
   have hmk : ((A.toResidueField m).hom.hom : A.obj →+* A.obj ⧸ m) = Ideal.Quotient.mk m :=
     congrArg (AlgHom.toRingHom (R := R)) (hom_quotientMk (R := R) m)
-  rw [hmk, Ideal.map_mk_eq_top_iff, sup_comm]
-  exact ⟨fun h hle ↦ hm.ne_top ((sup_eq_left.2 hle).symm.trans h),
-    fun h ↦ hm.out.2 _ (left_lt_sup.2 h)⟩
+  rw [hmk, Ideal.map_mk_eq_top_iff_not_le]
 
 end PerfectFpAlgCat
 
@@ -261,7 +260,7 @@ theorem perfectStructureMap_hom_hom_apply (T : PerfectFpAlgCat.{w} p S.obj) (s :
   structureMap_hom_apply T.obj s
 
 /-- Structure maps are natural. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem perfectStructureMap_comp_map {T T' : PerfectFpAlgCat.{w} p S.obj} (φ : T ⟶ T') :
     perfectStructureMap T ≫ (perfectRestrictScalars (algebraMap R S.obj)).map φ =
       perfectStructureMap T' :=

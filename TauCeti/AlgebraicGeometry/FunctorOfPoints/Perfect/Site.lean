@@ -29,8 +29,8 @@ on perfect `R`-algebras. Here `R₀` is an arbitrary ring; for instance `f` may 
 ## Main results
 
 * `TauCeti.CommAlgCat.mem_perfectZariskiTopology_iff`: covering sieves in terms of maximal ideals.
-* `TauCeti.CommAlgCat.isContinuous_perfectFpAlgebra_restrictScalars`: restriction of scalars from
-  perfect `R`-algebras to `R₀`-algebras is continuous.
+* `TauCeti.CommAlgCat.isContinuous_isPerfectFpAlgebra_ι_comp_restrictScalars_op`: restriction
+  of scalars from perfect `R`-algebras to `R₀`-algebras is continuous.
 
 ## References
 
@@ -95,7 +95,7 @@ variable {R₀ : Type u} [CommRing R₀] (f : R₀ →+* R)
 variable (p) in
 /-- Restriction of scalars along `f : R₀ → R`, from perfect `R`-algebras of characteristic `p` to
 all `R₀`-algebras, sends covering sieves to covering sieves. -/
-theorem coverPreserving_perfectFpAlgebra_restrictScalars :
+theorem coverPreserving_isPerfectFpAlgebra_ι_comp_restrictScalars_op :
     CoverPreserving (perfectZariskiTopology p R) (zariskiTopology R₀)
       ((isPerfectFpAlgebra.{u} (R := R) p).ι ⋙ restrictScalars f).op where
   cover_preserve {A S} hS := by
@@ -112,7 +112,7 @@ theorem coverPreserving_perfectFpAlgebra_restrictScalars :
 /-- Restriction of scalars along `f : R₀ → R`, from perfect `R`-algebras of characteristic `p` to
 all `R₀`-algebras, preserves compatible families: a family of points of a Zariski sheaf on
 `R₀`-algebras which is compatible on perfect `R`-algebras is compatible on all `R₀`-algebras. -/
-theorem compatiblePreserving_perfectFpAlgebra_restrictScalars :
+theorem compatiblePreserving_isPerfectFpAlgebra_ι_comp_restrictScalars_op :
     CompatiblePreserving (zariskiTopology R₀)
       ((isPerfectFpAlgebra.{u} (R := R) p).ι ⋙ restrictScalars f).op where
   compatible F A S x hx B C D g h φ ψ hφ hψ H := by
@@ -159,12 +159,12 @@ theorem compatiblePreserving_perfectFpAlgebra_restrictScalars :
 
 /-- Restriction of scalars along `f : R₀ → R` is a continuous functor from perfect `R`-algebras of
 characteristic `p` to `R₀`-algebras. -/
-instance isContinuous_perfectFpAlgebra_restrictScalars :
+instance isContinuous_isPerfectFpAlgebra_ι_comp_restrictScalars_op :
     ((isPerfectFpAlgebra.{u} (R := R) p).ι ⋙ restrictScalars f).op.IsContinuous
       (perfectZariskiTopology p R) (zariskiTopology R₀) :=
   Functor.isContinuous_of_coverPreserving
-    (compatiblePreserving_perfectFpAlgebra_restrictScalars f)
-    (coverPreserving_perfectFpAlgebra_restrictScalars p f)
+    (compatiblePreserving_isPerfectFpAlgebra_ι_comp_restrictScalars_op f)
+    (coverPreserving_isPerfectFpAlgebra_ι_comp_restrictScalars_op p f)
 
 end Continuous
 
