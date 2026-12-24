@@ -29,6 +29,7 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.coeffZ f k`: the coefficient of `f` at an integer index, zero at negative indices.
 * `PowerSeries.lowerConvolution`: the strictly lower part of a Cauchy product coefficient.
 * `PowerSeries.constantCoeffAlgHom A`: the constant coefficient `S⟦X⟧ →ₐ[A] S`.
+* `PowerSeries.mapEquiv σ`: the isomorphism `R⟦X⟧ ≃+* S⟦X⟧` induced by `σ : R ≃+* S`.
 
 ## Main results
 
@@ -44,11 +45,15 @@ coefficients `map f` acts on the constant coefficient.
   inclusion of constants.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
+* `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
 * `PowerSeries.instCharZero`: power series over a semiring of characteristic zero have
   characteristic zero.
+* `PowerSeries.invertibleOfNat`, `PowerSeries.invOf_ofNat`: a numeral that is invertible in the
+  coefficients is invertible in the power series, with the constant series of its inverse as
+  inverse.
 * `PowerSeries.coeff_mul_of_ne_zero`: for `k ≠ 0`, the `Xᵏ`-coefficient of `f * g` is
   `f₀ * gₖ + fₖ * g₀ + Σ_{0 < i < k} fᵢ * g_{k - i}`.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
@@ -68,6 +73,11 @@ coefficients `map f` acts on the constant coefficient.
   `R`-module.
 * `PowerSeries.algebraMap_polynomial_powerSeries`: `algebraMap R[X] R⟦X⟧` is the canonical
   polynomial-to-power-series coercion.
+* `PowerSeries.algebraMap_X`, `PowerSeries.algebraMap_C`, `PowerSeries.X_smul_eq_X_mul`,
+  `PowerSeries.C_smul_C`: for an `A`-algebra `S`, the values of `algebraMap A⟦X⟧ S⟦X⟧` on the
+  variable and on constants, the action of the variable of `A⟦X⟧` on `S⟦X⟧`, and the action of the
+  constants of `A⟦X⟧` on those of `S⟦X⟧`.
+* `PowerSeries.algHom_X`: homomorphisms of `A⟦X⟧`-algebras between power series rings fix `X`.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
@@ -223,6 +233,33 @@ theorem map_smul_eq_smul_map (f : R →+* S) (r : R) (φ : R⟦X⟧) :
     map f (r • φ) = f r • map f φ := by
   simp only [smul_eq_C_mul, map_mul, map_C]
 
+/-- Changing coefficients by an equivalence and then by its inverse restores the series. -/
+@[simp]
+theorem map_symm_map (σ : R ≃+* S) (f : R⟦X⟧) :
+    map (σ.symm : S →+* R) (map (σ : R →+* S) f) = f := by
+  ext
+  simp
+
+/-- Inverse changes of coefficients also cancel in the opposite order. -/
+@[simp]
+theorem map_map_symm (σ : R ≃+* S) (f : S⟦X⟧) :
+    map (σ : R →+* S) (map (σ.symm : S →+* R) f) = f := by
+  simpa only [RingEquiv.symm_symm] using map_symm_map σ.symm f
+
+/-- An isomorphism of coefficient semirings induces an isomorphism of power series semirings. -/
+noncomputable def mapEquiv (σ : R ≃+* S) : R⟦X⟧ ≃+* S⟦X⟧ :=
+  RingEquiv.ofRingHom (map (σ : R →+* S)) (map (σ.symm : S →+* R))
+    (RingHom.ext (map_map_symm σ)) (RingHom.ext (map_symm_map σ))
+
+@[simp]
+theorem mapEquiv_apply (σ : R ≃+* S) (f : R⟦X⟧) : mapEquiv σ f = map (σ : R →+* S) f :=
+  RingEquiv.ofRingHom_apply ..
+
+@[simp]
+theorem mapEquiv_symm_apply (σ : R ≃+* S) (f : S⟦X⟧) :
+    (mapEquiv σ).symm f = map (σ.symm : S →+* R) f :=
+  RingEquiv.ofRingHom_symm_apply ..
+
 end Map
 
 section OneSubX
@@ -258,6 +295,17 @@ variable {R : Type*} [Semiring R]
 constant embedding `C` is injective. -/
 instance [CharZero R] : CharZero R⟦X⟧ :=
   charZero_of_injective_ringHom C_injective
+
+/-- A numeral that is invertible in the coefficients is invertible in the power series, with inverse
+the constant series of its inverse. -/
+noncomputable instance invertibleOfNat (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
+    Invertible (ofNat(n) : R⟦X⟧) :=
+  (Invertible.map (C : R →+* R⟦X⟧) ofNat(n)).copy _ (map_ofNat C n).symm
+
+/-- The inverse of a numeral in the power series is the constant series of its inverse. -/
+@[simp]
+theorem invOf_ofNat (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
+    ⅟(ofNat(n) : R⟦X⟧) = C ⅟(ofNat(n) : R) := (rfl)
 
 /-- For `k ≠ 0`, the `Xᵏ`-coefficient of `f * g` splits into the two end terms `f₀ * gₖ` and
 `fₖ * g₀` and the terms `fᵢ * g_{k - i}` with `0 < i < k`. -/
@@ -375,6 +423,39 @@ end CoeffRing
 theorem algebraMap_polynomial_powerSeries {R : Type*} [CommSemiring R] (p : Polynomial R) :
     algebraMap (Polynomial R) R⟦X⟧ p = (p : R⟦X⟧) := by
   simp [PowerSeries.algebraMap_apply']
+
+section AlgebraMap
+
+variable {A S T : Type*} [CommSemiring A] [CommSemiring S] [CommSemiring T] [Algebra A S]
+  [Algebra A T]
+
+/-- The structure map `A⟦X⟧ → S⟦X⟧` of an `A`-algebra `S` sends the variable to the variable. -/
+@[simp]
+theorem algebraMap_X : algebraMap A⟦X⟧ S⟦X⟧ X = X := by
+  rw [algebraMap_apply'', map_X]
+
+/-- The structure map `A⟦X⟧ → S⟦X⟧` of an `A`-algebra `S` is the structure map of `S` on constant
+series. -/
+@[simp]
+theorem algebraMap_C (a : A) : algebraMap A⟦X⟧ S⟦X⟧ (C a) = C (algebraMap A S a) := by
+  rw [algebraMap_apply'', map_C]
+
+/-- The variable of `A⟦X⟧` acts on `S⟦X⟧` as multiplication by the variable of `S⟦X⟧`. -/
+theorem X_smul_eq_X_mul (f : S⟦X⟧) : (X : A⟦X⟧) • f = X * f := by
+  rw [Algebra.smul_def, algebraMap_X]
+
+/-- A constant series of `A⟦X⟧` acts on the constant series of `S⟦X⟧` through the action of `A` on
+`S`. -/
+@[simp]
+theorem C_smul_C (a : A) (s : S) : (C a : A⟦X⟧) • (C s : S⟦X⟧) = C (a • s) := by
+  rw [Algebra.smul_def, algebraMap_C, ← map_mul, ← Algebra.smul_def]
+
+/-- A homomorphism of `A⟦X⟧`-algebras between power series rings fixes the variable. -/
+@[simp]
+theorem algHom_X (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) : f X = X := by
+  simpa using f.commutes X
+
+end AlgebraMap
 
 /-- Over a nontrivial commutative ring `R`, the power series `R⟦X⟧` are not finite as an
 `R`-module: the monomials `X ^ n` are linearly independent. This is the power-series analogue of
