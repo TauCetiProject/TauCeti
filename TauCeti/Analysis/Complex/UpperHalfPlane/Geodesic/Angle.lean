@@ -23,8 +23,8 @@ velocities by multiplication by the nonzero complex number `smulDeriv`, the angl
 under the action (`geodesicAngle_mul`): this is the conformality of `PSL(2, ℝ)`.
 
 `GeodesicPerpendicularAt` expresses a right angle at a common point of two complete geodesics.
-It is symmetric and invariant under Möbius transformations. It depends only on the images
-of the two geodesic lines (`geodesicPerpendicularAt_congr_range`).
+It is symmetric (`geodesicPerpendicularAt_comm`) and invariant under Möbius transformations.
+It depends only on the images of the two geodesic lines (`geodesicPerpendicularAt_congr_range`).
 
 Source: Katok, *Fuchsian groups, geodesic flows…*, Clay Math. Proc. 10 (2010): the definition of
 the angle between geodesics as the angle between tangent vectors, §2 p. 7; Theorem 5.1 and
@@ -229,6 +229,11 @@ theorem GeodesicPerpendicularAt.symm {g h : PSL(2, ℝ)} {p : ℍ}
   rw [geodesicAngle_comm] at hangle
   exact geodesicPerpendicularAt_def.2 ⟨t, s, ht, hs, hangle⟩
 
+/-- Swapping the two geodesics preserves perpendicularity at the same point. -/
+theorem geodesicPerpendicularAt_comm (g h : PSL(2, ℝ)) (p : ℍ) :
+    GeodesicPerpendicularAt g h p ↔ GeodesicPerpendicularAt h g p :=
+  ⟨GeodesicPerpendicularAt.symm, GeodesicPerpendicularAt.symm⟩
+
 /-- Applying the same Möbius transformation to both geodesics and their intersection preserves
 perpendicularity. -/
 @[simp]
@@ -280,9 +285,9 @@ theorem geodesicPerpendicularAt_mul_pslS_left_iff (g h : PSL(2, ℝ)) (p : ℍ) 
 /-- Reversing the second geodesic preserves perpendicularity at the same point. -/
 @[simp]
 theorem geodesicPerpendicularAt_mul_pslS_right_iff (g h : PSL(2, ℝ)) (p : ℍ) :
-    GeodesicPerpendicularAt g (h * pslS) p ↔ GeodesicPerpendicularAt g h p :=
-  ⟨fun hp ↦ ((geodesicPerpendicularAt_mul_pslS_left_iff h g p).1 hp.symm).symm,
-    fun hp ↦ ((geodesicPerpendicularAt_mul_pslS_left_iff h g p).2 hp.symm).symm⟩
+    GeodesicPerpendicularAt g (h * pslS) p ↔ GeodesicPerpendicularAt g h p := by
+  rw [geodesicPerpendicularAt_comm g (h * pslS) p, geodesicPerpendicularAt_comm g h p,
+    geodesicPerpendicularAt_mul_pslS_left_iff]
 
 /-- Shifting the parameter of the first geodesic preserves perpendicularity at the same point. -/
 @[simp]
@@ -297,9 +302,9 @@ theorem geodesicPerpendicularAt_mul_dilation_left_iff (g h : PSL(2, ℝ)) (p : �
 /-- Shifting the parameter of the second geodesic preserves perpendicularity at the same point. -/
 @[simp]
 theorem geodesicPerpendicularAt_mul_dilation_right_iff (g h : PSL(2, ℝ)) (p : ℍ) (u : ℝ) :
-    GeodesicPerpendicularAt g (h * ↑(dilation u)) p ↔ GeodesicPerpendicularAt g h p :=
-  ⟨fun hp ↦ ((geodesicPerpendicularAt_mul_dilation_left_iff h g p u).1 hp.symm).symm,
-    fun hp ↦ ((geodesicPerpendicularAt_mul_dilation_left_iff h g p u).2 hp.symm).symm⟩
+    GeodesicPerpendicularAt g (h * ↑(dilation u)) p ↔ GeodesicPerpendicularAt g h p := by
+  rw [geodesicPerpendicularAt_comm g (h * ↑(dilation u)) p, geodesicPerpendicularAt_comm g h p,
+    geodesicPerpendicularAt_mul_dilation_left_iff]
 
 /-- Perpendicularity at a point depends only on the images of the two geodesic lines. -/
 theorem geodesicPerpendicularAt_congr_range {g g' h h' : PSL(2, ℝ)} {p : ℍ}

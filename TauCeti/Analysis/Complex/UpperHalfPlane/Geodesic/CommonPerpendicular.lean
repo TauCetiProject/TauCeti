@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Angle
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle
 import TauCeti.Analysis.Complex.Inner
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Semicircle.Tangent
 
 /-!
 # Common perpendicular to the imaginary axis and a semicircle
@@ -20,6 +19,8 @@ perpendicular exactly when the Euclidean radii are perpendicular, which fixes th
 
 ## Main declarations
 
+* `TauCeti.UpperHalfPlane.geodesicPerpendicularAt_one_iff_circleCenter_eq_zero` characterizes
+  perpendicularity to the imaginary axis at a point on a semicircular geodesic.
 * `TauCeti.UpperHalfPlane.exists_commonPerpendicular_imaginaryAxis` constructs the common
   perpendicular and its two feet.
 * `TauCeti.UpperHalfPlane.im_eq_sqrt_mul_of_commonPerpendicular_imaginaryAxis` gives the height of
@@ -42,9 +43,10 @@ open scoped MatrixGroups OnePoint
 
 namespace TauCeti.UpperHalfPlane
 
-/-- The imaginary axis meets a semicircular geodesic at right angles exactly when the circle
-has center zero. -/
-private theorem geodesicPerpendicularAt_one_iff_circleCenter_eq_zero {g : PSL(2, ℝ)} {p q : ℍ}
+/-- A geodesic through `p` on the imaginary axis is perpendicular to the axis there exactly
+when its center is zero. The geodesic is semicircular because it also passes through `q`
+with `p.re ≠ q.re`. -/
+theorem geodesicPerpendicularAt_one_iff_circleCenter_eq_zero {g : PSL(2, ℝ)} {p q : ℍ}
     (hpre : p.re = 0) (hp : p ∈ Set.range (geodesicLine g))
     (hq : q ∈ Set.range (geodesicLine g)) (hpq : p.re ≠ q.re) :
     GeodesicPerpendicularAt 1 g p ↔ circleCenter p q = 0 := by
@@ -71,21 +73,21 @@ private theorem geodesicPerpendicularAt_iff_normSq_eq {n g : PSL(2, ℝ)}
     Complex.ofReal_zero, sub_zero, real_inner_smul_left, real_inner_smul_right,
     Complex.inner_mul_mul_of_norm_eq_one Complex.norm_I]
   simp only [mul_eq_zero, or_iff_right hμ, or_iff_right hν]
-  rw [← inner_eq_norm_sq_left_iff, Complex.sq_norm, ← real_inner_comm (q : ℂ),
-    ← mul_one (↑((a + b) / 2 : ℝ) : ℂ), ← Complex.real_smul, real_inner_smul_left,
-    Complex.real_inner_one_left, UpperHalfPlane.coe_re, eq_comm]
+  have hinner (z : ℂ) (c : ℝ) : inner ℝ z (z - c) = Complex.normSq z - c * z.re := by
+    simp only [Complex.inner, Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.sub_re,
+      Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im, sub_zero, Complex.normSq_apply]
+    ring
+  rw [hinner, UpperHalfPlane.coe_re, sub_eq_zero]
 
 /-- The real coordinate `x` of the second foot is nonzero and gives positive height on the
 radius-`r` semicircle. Its product with the center `c` of the given semicircle is `r ^ 2`. -/
-private theorem commonPerpendicular_imaginaryAxis_foot_re {a b : ℝ}
-    (hab : a ≠ b) (hprod : 0 < a * b) :
-    let r := Real.sqrt (a * b)
-    let c := (a + b) / 2
-    let x := r ^ 2 / c
-    x ≠ 0 ∧ 0 < r ^ 2 - x ^ 2 ∧ c * x = r ^ 2 := by
-  intro r c x
-  have hr : 0 < r := Real.sqrt_pos.2 hprod
-  have hr_sq : r ^ 2 = a * b := Real.sq_sqrt hprod.le
+private theorem commonPerpendicular_imaginaryAxis_foot_re {a b r : ℝ}
+    (hab : a ≠ b) (hr : 0 < r) (hr_sq : r ^ 2 = a * b) :
+    r ^ 2 / ((a + b) / 2) ≠ 0 ∧
+      0 < r ^ 2 - (r ^ 2 / ((a + b) / 2)) ^ 2 ∧
+      (a + b) / 2 * (r ^ 2 / ((a + b) / 2)) = r ^ 2 := by
+  let c := (a + b) / 2
+  let x := r ^ 2 / c
   have hrc : r < |c| := (sq_lt_sq₀ hr.le (abs_nonneg c)).1 (by
     rw [hr_sq, sq_abs]
     dsimp only [c]
@@ -117,7 +119,7 @@ theorem exists_commonPerpendicular_imaginaryAxis {a b : ℝ} {g : PSL(2, ℝ)}
   have hr : 0 < r := Real.sqrt_pos.2 hprod
   have hr_sq : r ^ 2 = a * b := Real.sq_sqrt hprod.le
   obtain ⟨hx, hy, hcx⟩ : x ≠ 0 ∧ 0 < r ^ 2 - x ^ 2 ∧ c * x = r ^ 2 :=
-    commonPerpendicular_imaginaryAxis_foot_re hab hprod
+    commonPerpendicular_imaginaryAxis_foot_re hab hr hr_sq
   -- Build the axis foot at height r and the second foot at real coordinate x.
   let p : ℍ := UpperHalfPlane.mk ⟨0, r⟩ hr
   let q : ℍ := UpperHalfPlane.mk ⟨x, Real.sqrt (r ^ 2 - x ^ 2)⟩ (Real.sqrt_pos.2 hy)
