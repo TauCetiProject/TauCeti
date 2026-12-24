@@ -146,6 +146,13 @@ noncomputable def dualOrbitGermSet (rho : Representation k G V)
     Set (Filter.Germ (𝓝 z₀) k) :=
   Set.range fun g ↦ componentGermMap z₀ F (rho.dual g ell)
 
+/-- The algebraic dual orbit is the range of the group-indexed component germs. -/
+theorem dualOrbitGermSet_eq_range (rho : Representation k G V)
+    (ell : Module.Dual k V) (z₀ : X) (F : X → V) :
+    dualOrbitGermSet rho ell z₀ F =
+      Set.range (fun g ↦ componentGermMap z₀ F (rho.dual g ell)) :=
+  (rfl)
+
 
 /-- An abstract zero-germ criterion identifies the restricted germ-map kernel with
 an annihilator. Analytic identity theorems instantiate the hypothesis below. -/

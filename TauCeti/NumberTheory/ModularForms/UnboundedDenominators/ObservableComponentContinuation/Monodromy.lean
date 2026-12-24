@@ -196,7 +196,7 @@ theorem range_endpointGerm_loop_compTendsto [PathConnectedSpace E]
     Set.range (fun γ : FundamentalGroup B y ↦
       (endpointGerm hp.isCoveringMap γ.asHom τ (fun z ↦ ell (F z))).compTendsto p
         (hp.continuous.tendsto' _ _ τ.property)) = dualOrbitGermSet rho ell (τ : E) F := by
-  simp only [endpointGerm_loop_compTendsto hp rho F hF, dualOrbitGermSet]
+  simp only [endpointGerm_loop_compTendsto hp rho F hF, dualOrbitGermSet_eq_range]
   exact ((MulEquiv.inv' G).symm.surjective.comp
     (hp.fundamentalGroupToMulOpposite_surjective τ)).range_comp
       (fun g ↦ componentGermMap (τ : E) F (rho.dual g ell))
