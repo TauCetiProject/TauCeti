@@ -23,7 +23,7 @@ equivalences to move coactions between their underlying modules.
 * `TauCeti.Comodule.transportHom`: transport a comodule morphism across linear equivalences on
   source and target.
 * `TauCeti.Comodule.instShrink`: the transported comodule structure on the copy `Shrink M` of a
-  comodule `M` in a smaller universe.
+  comodule `M` in a smaller universe, with coaction computed by `TauCeti.Comodule.shrink_coact`.
 * `TauCeti.Comodule.toShrink`: the canonical morphism from `M` to `Shrink M`, which is bijective
   (`TauCeti.Comodule.bijective_toShrink`).
 * `TauCeti.Comodule.ofShrink`: the canonical morphism from `Shrink M` to `M`, inverse to
@@ -280,6 +280,21 @@ variable (R C M) [Small.{y} M]
 /-- The copy `Shrink M` of a comodule `M` in a smaller universe is a comodule, by transport. -/
 noncomputable instance instShrink : Comodule R C (Shrink.{y} M) :=
   Transport (R := R) (C := C) (Shrink.linearEquiv R M).symm
+
+/-- The coaction on `Shrink M` is transported from that on `M`. -/
+@[simp]
+theorem shrink_coact :
+    coact (R := R) (C := C) (M := Shrink.{y} M) =
+      transportCoact (R := R) (C := C) (Shrink.linearEquiv R M).symm :=
+  transport_coact _
+
+/-- Pointwise form of `shrink_coact`. -/
+@[simp↓]
+theorem shrink_coact_apply (x : Shrink.{y} M) :
+    coact (R := R) (C := C) x =
+      TensorProduct.map (Shrink.linearEquiv R M).symm.toLinearMap LinearMap.id
+        (coact (R := R) (C := C) (Shrink.linearEquiv R M x)) :=
+  transport_coact_apply _ x
 
 /-- The canonical morphism from a comodule to its copy in a smaller universe. It is an isomorphism
 by `TauCeti.Comodule.bijective_toShrink`. -/

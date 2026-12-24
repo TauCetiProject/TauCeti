@@ -75,8 +75,7 @@ on the target is involved. -/
 @[to_additive /-- An additive homomorphism from a topological additive group with discrete kernel is
 locally injective. No topology on the target is involved. -/]
 theorem isLocallyInjective_of_isDiscrete_ker [IsTopologicalGroup G] {M : Type*} [MulOneClass M]
-    (f : G →* M)
-    (hf : IsDiscrete (f.ker : Set G)) : IsLocallyInjective f := by
+    (f : G →* M) (hf : IsDiscrete (f.ker : Set G)) : IsLocallyInjective f := by
   obtain ⟨U, hU, -, hinj⟩ := hf.exists_nhds_eq_one_of_image_mulLeft_inter_nonempty f.ker
   refine isLocallyInjective_iff_nhds.2 fun x ↦
     ⟨(· * x⁻¹) ⁻¹' U, (continuous_mul_const x⁻¹).continuousAt (by simpa using hU),

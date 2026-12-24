@@ -372,7 +372,6 @@ theorem inr_hom_snd :
   simpa only [pointMulEquiv_right, SemidirectProduct.right_inr, Category.id_comp] using h
 
 /-- On generalized points, the canonical projection is `SemidirectProduct.rightHom`. -/
-@[simp]
 theorem comp_rightHom {X : C} (x : X ⟶ N ⊗ G) :
     letI := A.semidirectProductGrpObj
     x ≫ A.rightHom.hom.hom = SemidirectProduct.rightHom (A.pointMulEquiv X x) := by
@@ -382,6 +381,7 @@ theorem comp_rightHom {X : C} (x : X ⟶ N ⊗ G) :
 
 /-- On underlying products, the canonical projection to the acting factor is the second
 projection. -/
+@[simp]
 theorem rightHom_hom_hom : A.rightHom.hom.hom = snd N G := by
   have h := A.comp_rightHom (𝟙 (N ⊗ G))
   rw [Category.id_comp] at h
@@ -455,7 +455,7 @@ theorem inr_comp_map (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
 theorem map_comp_rightHom (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
     map h ≫ A'.rightHom = A.rightHom ≫ Grp.ofHom α := by
   apply Grp.hom_ext
-  simp [A.rightHom_hom_hom]
+  simp
 
 /-- The identities of the factors induce the identity of the semidirect product. -/
 @[simp]

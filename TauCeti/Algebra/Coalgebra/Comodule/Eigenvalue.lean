@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.LinearAlgebra.Charpoly.Dual
+import TauCeti.LinearAlgebra.Eigenspace.BaseChange
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -27,8 +29,8 @@ inverses of the eigenvalues of the point on the comodule.
 
 ## Main declarations
 
-* `TauCeti.Comodule.hasEigenvalue_endOfPoint_comp`: eigenvalues persist under extension of the field
-  of values.
+* `TauCeti.Comodule.hasEigenvalue_endOfPoint_comp_iff`: extending the field of values preserves and
+  reflects eigenvalues.
 * `TauCeti.Comodule.exists_hasEigenvector_endOfPoint_regular`: an eigenvalue of a point on any
   comodule has an eigenvector for right translation on which the counit does not vanish.
 * `TauCeti.Comodule.hasEigenvalue_endOfPoint_regular`: an eigenvalue of a point on any comodule is
@@ -51,30 +53,33 @@ namespace TauCeti.Comodule
 
 section Coalgebra
 
-/-- Eigenvalues of a point on a comodule persist when the field of values is extended. -/
-theorem hasEigenvalue_endOfPoint_comp {k H Ω Ω' W : Type*} [CommRing k] [Semiring H] [Algebra k H]
-    [Coalgebra k H] [Field Ω] [Algebra k Ω] [Field Ω'] [Algebra k Ω'] [AddCommGroup W] [Module k W]
-    [Comodule k H W] (g : H →ₐ[k] Ω) (f : Ω →ₐ[k] Ω') {ν : Ω}
-    (hν : Module.End.HasEigenvalue (endOfPoint W g) ν) :
-    Module.End.HasEigenvalue (endOfPoint W (f.comp g)) (f ν) := by
-  obtain ⟨x, hx⟩ := hν.exists_hasEigenvector
-  let F := f.toLinearMap.rTensor W
-  -- `f` has an `Ω`-linear retraction, so `F` is injective
-  have hinj : Function.Injective F := by
-    let : Algebra Ω Ω' := f.toRingHom.toAlgebra
-    have : IsScalarTower k Ω Ω' := .of_algebraMap_eq' f.comp_algebraMap.symm
-    obtain ⟨r, hr⟩ := (Algebra.linearMap Ω Ω').exists_leftInverse_of_injective
-      (LinearMap.ker_eq_bot.2 f.injective)
-    refine Function.LeftInverse.injective (g := (r.restrictScalars k).rTensor W) fun y ↦ ?_
-    have hrf : r.restrictScalars k ∘ₗ f.toLinearMap = .id :=
-      LinearMap.ext fun a ↦ LinearMap.congr_fun hr a
-    rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hrf, LinearMap.rTensor_id,
-      LinearMap.id_apply]
-  refine Module.End.hasEigenvalue_of_hasEigenvector (x := F x)
-    ⟨Module.End.mem_eigenspace_iff.2 ?_, (map_ne_zero_iff _ hinj).2 hx.2⟩
-  have h := LinearMap.congr_fun (rTensor_comp_endOfPoint (V := W) f g) x
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hx.apply_eq_smul] at h
-  exact h.symm.trans (f.rTensor_toLinearMap_apply_smul ν x)
+/-- Extending the field of values of a point preserves and reflects its eigenvalues on a comodule
+that lie in the smaller field. -/
+@[simp]
+theorem hasEigenvalue_endOfPoint_comp_iff {k H Ω Ω' W : Type*} [CommRing k] [Semiring H]
+    [Algebra k H] [Coalgebra k H] [Field Ω] [Algebra k Ω] [Field Ω'] [Algebra k Ω']
+    [AddCommGroup W] [Module k W] [Comodule k H W] (g : H →ₐ[k] Ω) (f : Ω →ₐ[k] Ω') {ν : Ω} :
+    Module.End.HasEigenvalue (endOfPoint W (f.comp g)) (f ν) ↔
+      Module.End.HasEigenvalue (endOfPoint W g) ν := by
+  let : Algebra Ω Ω' := f.toRingHom.toAlgebra
+  have : IsScalarTower k Ω Ω' := .of_algebraMap_eq' f.comp_algebraMap.symm
+  have hf : IsScalarTower.toAlgHom k Ω Ω' = f := AlgHom.ext fun a ↦ by
+    rw [IsScalarTower.toAlgHom_apply, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom]
+  -- the action of `f ∘ g` is the scalar extension of the action of `g`
+  let e := AlgebraTensorModule.cancelBaseChange k Ω Ω' Ω' W
+  have he (z : Ω' ⊗[Ω] (Ω ⊗[k] W)) :
+      e ((endOfPoint W g).baseChange Ω' z) = endOfPoint W (f.comp g) (e z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul b x =>
+      have h := LinearMap.congr_fun (rTensor_comp_endOfPoint (V := W) f g) x
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+        LinearMap.restrictScalars_apply] at h
+      rw [LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
+        AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, map_smul, hf, h]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [← hasEigenvalue_iff_of_intertwine he, ← hf, IsScalarTower.toAlgHom_apply,
+    Module.End.hasEigenvalue_baseChange_algebraMap_iff]
 
 variable {k H Ω : Type*} [Field k] [Semiring H] [Algebra k H] [Coalgebra k H] [Field Ω]
   [Algebra k Ω]

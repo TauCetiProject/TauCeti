@@ -119,14 +119,10 @@ theorem exists_pow_hasEigenvalue_endOfPoint_mapDomain {φ : H₁ →ₐc[k] H₂
       Module.End.HasEigenvalue (endOfPoint N (BialgHom.mapDomain φ g).ofConv) (c ^ n) := by
   let f := IsScalarTower.toAlgHom k Ω (AlgebraicClosure Ω)
   obtain ⟨n, hn, N, hN, h⟩ := exists_pow_hasEigenvalue_endOfPoint_mapDomain_of_isAlgClosed hφ
-    (toConv (f.comp g.ofConv)) (hasEigenvalue_endOfPoint_comp g.ofConv f hc)
-  have : Module.Finite k N := hN
-  -- the eigenvalues of a matrix over `Ω` that lie in `Ω` can be found over a larger field
+    (toConv (f.comp g.ofConv)) ((hasEigenvalue_endOfPoint_comp_iff g.ofConv f).2 hc)
   refine ⟨n, hn, N, hN, ?_⟩
-  rw [BialgHom.mapDomain_apply, ofConv_toConv, ofConv_toConv, AlgHom.comp_assoc, ← map_pow,
-    Module.End.hasEigenvalue_iff_isRoot_charpoly, charpoly_endOfPoint_comp] at h
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, BialgHom.mapDomain_apply, ofConv_toConv]
-  exact Polynomial.IsRoot.of_map h f.injective
+  rw [BialgHom.mapDomain_apply, ofConv_toConv] at h ⊢
+  rwa [ofConv_toConv, AlgHom.comp_assoc, ← map_pow, hasEigenvalue_endOfPoint_comp_iff] at h
 
 end Comodule
 
