@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
-public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
@@ -30,7 +29,8 @@ of complexes with quasi-coherent cohomology sheaves.
 When `P` is closed under isomorphisms, contains zero and is closed under kernels, cokernels and
 extensions (a weak Serre subcategory), `homologyIn P` is a triangulated subcategory of `D(C)`: it
 is stable under shifts, and the long exact homology sequence of a distinguished triangle shows
-that it is closed under extensions. If the homology functors preserve colimits of some shape and
+that it is closed under extensions. If `P` is stable under retracts, then so is `homologyIn P`.
+If the homology functors preserve colimits of some shape and
 `P` is closed under them, then so is `homologyIn P`; this applies to coproducts in a category with
 exact coproducts, for instance a Grothendieck abelian category. An object placed in one degree
 lies in `homologyIn P` exactly when it satisfies `P`, an object represented by a complex whose
@@ -91,6 +91,11 @@ theorem homologyIn_iff (K : DerivedCategory C) :
 instance [P.IsClosedUnderIsomorphisms] : (homologyIn P).IsClosedUnderIsomorphisms where
   of_iso e hK n := P.prop_of_iso ((homologyFunctor C n).mapIso e) (hK n)
 
+/-- If `P` is stable under retracts, then so is `homologyIn P`. -/
+instance [P.IsStableUnderRetracts] : (homologyIn P).IsStableUnderRetracts where
+  of_retract r hK := (homologyIn_iff _).2 fun n ↦
+    P.prop_of_retract (r.map (homologyFunctor C n)) ((homologyIn_iff _).1 hK n)
+
 instance [P.IsClosedUnderIsomorphisms] : (homologyIn P).IsStableUnderShift ℤ where
   isStableUnderShiftBy a := ⟨fun K hK n ↦
     P.prop_of_iso (((homologyFunctor C 0).shiftIso a n (a + n) rfl).app K).symm (hK (a + n))⟩
@@ -141,9 +146,7 @@ theorem homologyIn_singleFunctor_obj_iff [P.IsClosedUnderIsomorphisms] [P.Contai
   · subst hmn
     exact P.prop_of_iso ((singleFunctorCompHomologyFunctorIso C m).app A).symm h
   · -- in the other degrees the homology vanishes
-    exact P.prop_of_isZero ((HomologicalComplex.isZero_single_obj_homology _ _ A m hmn).of_iso
-      ((homologyFunctor C m).mapIso ((singleFunctorIsoCompQ C n).app A) ≪≫
-        (homologyFunctorFactors C m).app _))
+    exact P.prop_of_isZero (isZero_homologyFunctor_obj_singleFunctor_obj A hmn)
 
 /-- The functor on derived categories induced by an exact functor `F` sends objects with homology
 in `P` to objects with homology in `P'`, as soon as `F` sends objects satisfying `P` to objects

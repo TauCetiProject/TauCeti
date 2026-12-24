@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
-public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
+public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Space
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.BoundedVariation.Simplex
 import TauCeti.Analysis.Convex.Combination
@@ -31,9 +30,10 @@ facets are null sets, this does not matter. For the same reason it makes no diff
 cells are taken open or closed.
 
 The case of polynomial fields (`TauCeti.SimplicialMesh.hasWeakDivergenceOn_of_normalComp_eq`)
-computes the divergence as the formal divergence of the polynomials. It is what makes finite element
-spaces with continuous normal components, such as the global Raviart–Thomas spaces, conforming in
-`H(div)`, so that their members serve as discrete fluxes in mixed methods. Compare
+computes the divergence as the formal divergence of the polynomials. In particular the global
+Raviart–Thomas spaces `TauCeti.SimplicialMesh.rtFamilies` are conforming in `H(div)`
+(`TauCeti.SimplicialMesh.hasWeakDivergenceOn_of_mem_rtFamilies`), so that their members serve as
+discrete fluxes in mixed methods. Compare
 `TauCeti.SimplicialMesh.exists_W1p_of_lipschitzOnWith` for conformity in `W^{1,p}`, which needs the
 whole function to be continuous.
 
@@ -149,8 +149,7 @@ private theorem hasWeakDivergenceOn_of_dim_eq_one (hd : d = 1)
   -- The glued field and its classical derivative agree with `g` and `h` inside almost every cell.
   have hae : ∀ᵐ x ∂volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))),
       G x = g x ∧ LinearMap.trace ℝ (EuclideanSpace ℝ (Fin d)) (fderiv ℝ G x) = h x := by
-    rw [M.restrict_domainOpens, M.restrict_domain, Measure.ae_sum_iff]
-    intro i
+    refine M.ae_restrict_domainOpens_iff.2 fun i ↦ ?_
     have hi := (M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume
     filter_upwards [hg i, hh i, hi ▸ ae_restrict_mem isOpen_interior.measurableSet]
       with x hgx hhx hx
@@ -238,6 +237,19 @@ theorem hasWeakDivergenceOn_of_normalComp_eq {v : Fin M.numCells → Fin d → M
   · rw [hnormal, hnormal, hn i a j hj hx]
   · simp only [trace_fderiv_eq_sum_fderiv_apply_single ((hw i).differentiable one_ne_zero x), w,
       fderiv_polynomialEvalₗ_single, polyDivergence_apply, map_sum, Finset.sum_apply]
+
+/-- **The global Raviart–Thomas space is conforming in `H(div)`.** If `g` equals `v i` almost
+everywhere on each cell `i` for a member `v` of the global Raviart–Thomas space, and `h` equals the
+polynomial `div (v i)` almost everywhere on each cell `i`, then `h` is the weak divergence of `g` on
+the open mesh domain. -/
+theorem hasWeakDivergenceOn_of_mem_rtFamilies {k : ℕ}
+    {v : Fin M.numCells → Fin d → MvPolynomial (Fin d) ℝ} (hv : v ∈ M.rtFamilies k)
+    (hg : ∀ i, ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior,
+      ∀ l, g x l = polynomialEvalₗ (Fin d) (v i l) x)
+    (hh : ∀ i, h =ᵐ[volume.restrict (M.cell i).closedInterior]
+      polynomialEvalₗ (Fin d) (polyDivergence (v i))) :
+    HasWeakDivergenceOn volume M.domainOpens g h :=
+  M.hasWeakDivergenceOn_of_normalComp_eq (M.mem_rtFamilies.1 hv).2 hg hh
 
 end SimplicialMesh
 
