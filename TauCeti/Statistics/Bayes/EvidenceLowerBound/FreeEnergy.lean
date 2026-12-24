@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
 public import TauCeti.Statistics.MissingData.EM
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -72,6 +71,15 @@ namespace MeasureTheory.Measure
 
 variable {E Z : Type*} [MeasurableSpace Z] {ρ q : Measure Z} {f : E → Z → ℝ} {θ : E}
 
+/-- The logarithm of the total mass of the joint measure `p_θ = ρ.withDensity (f θ)` is the
+observed-data log-likelihood `log L(θ)`. -/
+private theorem log_measureReal_withDensity_ofReal_univ (h0 : 0 ≤ᵐ[ρ] f θ)
+    (hi : Integrable (f θ) ρ) :
+    Real.log ((ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)).real Set.univ) =
+      ρ.obsLogLikelihood f θ := by
+  rw [measureReal_def, withDensity_ofReal_apply_univ h0 hi,
+    ENNReal.toReal_ofReal (obsLikelihood_nonneg h0), obsLogLikelihood_def]
+
 /-- **The E-step identity.** Let `f θ` be an integrable and almost everywhere nonnegative
 complete-data density, `p_θ = ρ.withDensity (f θ)` the joint measure, and `q ≪ p_θ` a probability
 measure with `log (dp_θ/dq)` integrable under `q`. Then the evidence lower bound `F(q, θ)` of `q`
@@ -87,8 +95,7 @@ theorem elbo_withDensity_add_toReal_klDiv_missingLaw [IsProbabilityMeasure q]
         (klDiv q (ρ.missingLaw f θ)).toReal = ρ.obsLogLikelihood f θ := by
   have := isFiniteMeasure_withDensity_ofReal hi.2
   rw [missingLaw_eq_inv_smul_withDensity h0 hi, elbo_add_toReal_klDiv_eq_log hqp hlog,
-    TauCeti.MeasureTheory.measureReal_withDensity_ofReal (s := Set.univ) (by simpa using h0) .univ
-      (by simpa using hi.aemeasurable), setIntegral_univ, obsLogLikelihood_def, obsLikelihood_def]
+    log_measureReal_withDensity_ofReal_univ h0 hi]
 
 /-- **The evidence lower bound of the joint measure lies below the observed-data
 log-likelihood**: `F(q, θ) ≤ log L(θ)` under the hypotheses of the E-step identity
@@ -100,10 +107,7 @@ theorem elbo_withDensity_le_obsLogLikelihood [IsProbabilityMeasure q]
       (fun z ↦ Real.log (isWeight (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) q z)) q) :
     elbo (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) q ≤ ρ.obsLogLikelihood f θ := by
   have := isFiniteMeasure_withDensity_ofReal hi.2
-  rw [obsLogLikelihood_def, obsLikelihood_def, ← setIntegral_univ,
-    ← TauCeti.MeasureTheory.measureReal_withDensity_ofReal (s := Set.univ) (by simpa using h0) .univ
-      (by simpa using hi.aemeasurable)]
-  exact elbo_le_log hqp hlog
+  exact (elbo_le_log hqp hlog).trans_eq (log_measureReal_withDensity_ofReal_univ h0 hi)
 
 /-- Under the hypotheses of the E-step identity, the evidence lower bound `F(q, θ)` of the joint
 measure equals the observed-data log-likelihood exactly when `q` is the conditional law of the
@@ -117,8 +121,7 @@ theorem elbo_withDensity_eq_obsLogLikelihood_iff [IsProbabilityMeasure q]
       q = ρ.missingLaw f θ := by
   have := isFiniteMeasure_withDensity_ofReal hi.2
   rw [missingLaw_eq_inv_smul_withDensity h0 hi, ← elbo_eq_log_iff hqp hlog,
-    TauCeti.MeasureTheory.measureReal_withDensity_ofReal (s := Set.univ) (by simpa using h0) .univ
-      (by simpa using hi.aemeasurable), setIntegral_univ, obsLogLikelihood_def, obsLikelihood_def]
+    log_measureReal_withDensity_ofReal_univ h0 hi]
 
 /-- At the conditional law `q = missingLaw ρ f θ` of the missing part, the evidence lower bound of
 the joint measure `p_θ = ρ.withDensity (f θ)` is the observed-data log-likelihood,
@@ -145,8 +148,7 @@ theorem elbo_withDensity_missingLaw (h0 : 0 ≤ᵐ[ρ] f θ) :
     filter_upwards [llr_inv_smul_ae_eq (AbsolutelyContinuous.refl p), llr_self p] with z hz hz'
     rw [hz, hz', Pi.zero_apply, sub_zero]
   rw [elbo_eq_integral_llr, integral_congr_ae hconst]
-  simp [p, measureReal_def, withDensity_ofReal_apply_univ h0 hi,
-    ENNReal.toReal_ofReal (obsLikelihood_nonneg h0), obsLogLikelihood_def]
+  simpa using log_measureReal_withDensity_ofReal_univ h0 hi
 
 section Finite
 
