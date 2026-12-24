@@ -221,7 +221,7 @@ theorem genus_fixedField_zpowers_coverReflection_mul (hm : Odd m) (ζ : rootsOfU
   have hmap : Subgroup.zpowers (MulAut.conj (ρ η⁻¹) w) =
       (Subgroup.zpowers w).map (MulAut.conj (ρ η⁻¹) : (L ≃ₐ[F] L) →* (L ≃ₐ[F] L)) :=
     (MonoidHom.map_zpowers (MulAut.conj (ρ η⁻¹) : (L ≃ₐ[F] L) →* (L ≃ₐ[F] L)) w).symm
-  rw [← hconj, hmap, genus_fixedField_map_conj]
+  rw [← hconj, hmap, Subgroup.genus_fixedField_map_conj]
 
 /-- **The reflection subgroups have order two**: each reflection `w u_η` is an involution other
 than the identity. -/

@@ -99,8 +99,8 @@ theorem sum_card_inf_add_one_eq {ι : Type*} [Fintype ι] (H : ι → Subgroup G
   -- identity `|ι|` times.
   have h1 (i : ι) : Nat.card ↥(H i ⊓ K) = #{g : K | (g : G) ∈ H i} := by
     -- `H i ⊓ K` is the image of `(H i).subgroupOf K`, whose membership is that of `H i`.
-    rw [← subgroupOf_map_subtype, card_subtype, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card]
-    rfl
+    rw [← subgroupOf_map_subtype, card_subtype]
+    exact Nat.subtype_card _ fun g ↦ by rw [mem_filter_univ, mem_subgroupOf]
   have h2 (g : K) : #{i | (g : G) ∈ H i} = if g = 1 then Fintype.card ι else 1 := by
     split_ifs with hg
     · simp [hg]
@@ -108,9 +108,10 @@ theorem sum_card_inf_add_one_eq {ι : Type*} [Fintype ι] (H : ι → Subgroup G
   simp_rw [h1, Finset.card_filter]
   rw [Finset.sum_comm]
   simp_rw [← Finset.card_filter, h2]
-  simp [Finset.sum_ite, Finset.filter_eq', Finset.filter_ne', Finset.card_erase_of_mem]
-  have := Fintype.card_pos (α := K)
-  omega
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (1 : K)), ite_eq_left rfl,
+    Finset.sum_congr rfl fun g hg ↦ ite_eq_right (Finset.ne_of_mem_erase hg), Finset.sum_const,
+    smul_eq_mul, mul_one, add_assoc, Finset.card_erase_add_one (Finset.mem_univ _),
+    Finset.card_univ, Nat.card_eq_fintype_card, add_comm]
 
 /-- An injective homomorphism `f` carrying a subgroup `H` into a finite subgroup `K` of the same
 order carries `H` onto `K`. -/

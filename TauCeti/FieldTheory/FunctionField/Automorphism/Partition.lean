@@ -30,7 +30,7 @@ subgroups `H i ∩ I_Q` partition `G ∩ I_Q`, so `∑ i, (|H i ∩ I_Q| - 1) = 
 (`TauCeti.two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent`) eliminates them.
 
 The relation computes the genus of one quotient from the others. Conjugate subgroups have
-isomorphic fixed fields, hence the same genus (`TauCeti.genus_fixedField_map_conj`); for instance
+isomorphic fixed fields, hence the same genus (`Subgroup.genus_fixedField_map_conj`); for instance
 the dihedral group of order `2m`, `m` odd, is partitioned by its rotation subgroup and its `m`
 reflection subgroups, which are all conjugate.
 

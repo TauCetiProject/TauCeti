@@ -16,7 +16,7 @@ import TauCeti.FieldTheory.Galois.FixedField
 A field isomorphism carrying one constant field onto another identifies places and divisors,
 preserves residue-weighted degrees, and induces semilinear isomorphisms of Riemann–Roch spaces.
 Consequently it preserves the genus and the index of specialty. In particular conjugate groups of
-automorphisms have fixed fields of the same genus (`TauCeti.genus_fixedField_map_conj`).
+automorphisms have fixed fields of the same genus (`Subgroup.genus_fixedField_map_conj`).
 Semilinearity is essential for Frobenius: over perfect constants Frobenius is an automorphism of
 the constants, not generally their identity.
 
@@ -124,7 +124,7 @@ theorem Divisor.indexOfSpecialty_domCongr_equivOfRingEquiv (D : Divisor k F) :
 /-- **Conjugate groups of automorphisms have fixed fields of the same genus**: for a group `H` of
 automorphisms of `F` over `k` and `σ ∈ Aut(F / k)`, the fixed fields of `σ H σ⁻¹` and of `H` have
 the same genus. -/
-theorem genus_fixedField_map_conj (H : Subgroup (F ≃ₐ[k] F)) (σ : F ≃ₐ[k] F) :
+theorem _root_.Subgroup.genus_fixedField_map_conj (H : Subgroup (F ≃ₐ[k] F)) (σ : F ≃ₐ[k] F) :
     genus k (IntermediateField.fixedField
         (H.map (MulAut.conj σ : (F ≃ₐ[k] F) →* (F ≃ₐ[k] F)))) =
       genus k (IntermediateField.fixedField H) := by
