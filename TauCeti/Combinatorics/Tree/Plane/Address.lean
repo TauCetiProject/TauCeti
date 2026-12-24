@@ -256,24 +256,32 @@ theorem size_le_size_of_fringe?_eq_some {t s : PlaneTree α} {u : List ℕ}
       exact (ih hs).trans (size_lt_size_of_mem (List.mem_of_getElem? ht')).le
 
 /-- Reading the fringe subtrees of `node a ts` at the addresses of the forest `ts`, which are
-numbered from `1`, gives the fringe subtrees of its trees, one tree after another. -/
-theorem map_fringe?_verticesFrom (a : α) (ts : PlaneForest α) :
-    (PlaneForest.verticesFrom ts 1).map (node a ts).fringe? =
-      ts.flatMap fun t ↦ t.vertices.map t.fringe? := by
+numbered from `1`, whose length satisfies `p` gives the fringe subtrees of its trees at the
+addresses whose length plus one satisfies `p`, one tree after another. -/
+theorem map_fringe?_filter_verticesFrom (p : ℕ → Bool) (a : α) (ts : PlaneForest α) :
+    ((PlaneForest.verticesFrom ts 1).filter fun u ↦ p u.length).map (node a ts).fringe? =
+      ts.flatMap fun t ↦ (t.vertices.filter fun v ↦ p (v.length + 1)).map t.fringe? := by
   -- Generalize over the trees `ps` preceding `ts`, which shift the numbering of `ts`.
-  suffices ∀ ps : PlaneForest α, (PlaneForest.verticesFrom ts (ps.length + 1)).map
-      (node a (ps ++ ts)).fringe? = ts.flatMap fun t ↦ t.vertices.map t.fringe? by
+  suffices ∀ ps : PlaneForest α,
+      ((PlaneForest.verticesFrom ts (ps.length + 1)).filter fun u ↦ p u.length).map
+        (node a (ps ++ ts)).fringe? =
+          ts.flatMap fun t ↦ (t.vertices.filter fun v ↦ p (v.length + 1)).map t.fringe? by
     simpa using this []
   induction ts with
   | nil => simp
   | cons t ts ih =>
     intro ps
     have hps : ps.length + 1 + 1 = (ps ++ [t]).length + 1 := by simp
-    rw [PlaneForest.verticesFrom_cons, List.map_append, List.map_map, hps,
-      show ps ++ t :: ts = (ps ++ [t]) ++ ts by simp, ih, List.flatMap_cons]
-    congr 1
-    refine List.map_congr_left fun v _ ↦ ?_
-    simp
+    rw [PlaneForest.verticesFrom_cons, List.filter_append, List.map_append, List.filter_map,
+      List.map_map, hps, show ps ++ t :: ts = (ps ++ [t]) ++ ts by simp, ih, List.flatMap_cons]
+    simp [Function.comp_def]
+
+/-- Reading the fringe subtrees of `node a ts` at the addresses of the forest `ts`, which are
+numbered from `1`, gives the fringe subtrees of its trees, one tree after another. -/
+theorem map_fringe?_verticesFrom (a : α) (ts : PlaneForest α) :
+    (PlaneForest.verticesFrom ts 1).map (node a ts).fringe? =
+      ts.flatMap fun t ↦ t.vertices.map t.fringe? := by
+  simpa using map_fringe?_filter_verticesFrom (fun _ ↦ true) a ts
 
 /-! ### Degrees -/
 
@@ -281,6 +289,10 @@ theorem map_fringe?_verticesFrom (a : α) (ts : PlaneForest α) :
 vertex. -/
 def degreeAt (t : PlaneTree α) (u : List ℕ) : ℕ :=
   ((t.fringe? u).map fun s ↦ s.children.length).getD 0
+
+/-- The defining formula of `TauCeti.PlaneTree.degreeAt`. -/
+theorem degreeAt_def (t : PlaneTree α) (u : List ℕ) :
+    t.degreeAt u = ((t.fringe? u).map fun s ↦ s.children.length).getD 0 := (rfl)
 
 /-- The degree of a vertex is the number of children of the root of its fringe subtree. -/
 theorem degreeAt_eq_of_fringe?_eq_some {t s : PlaneTree α} {u : List ℕ}
@@ -315,21 +327,28 @@ theorem append_singleton_mem_vertices_iff {t : PlaneTree α} {u : List ℕ} {j :
     | zero => simp
     | succ j => simp [Nat.lt_iff_add_one_le]
 
+/-- The degrees of `node a ts` at the vertices whose depth satisfies `p`, in depth-first order: the
+number of children of the root when `p 0` holds, followed, for each child, by its degrees at the
+vertices whose depth plus one satisfies `p`. -/
+theorem map_degreeAt_filter_vertices_node (p : ℕ → Bool) (a : α) (ts : PlaneForest α) :
+    ((node a ts).vertices.filter fun u ↦ p u.length).map (node a ts).degreeAt =
+      (if p 0 then [ts.length] else []) ++
+        ts.flatMap fun t ↦ (t.vertices.filter fun v ↦ p (v.length + 1)).map t.degreeAt := by
+  have hd (t : PlaneTree α) :
+      t.degreeAt = (fun o ↦ (o.map fun s ↦ s.children.length).getD 0) ∘ t.fringe? :=
+    funext t.degreeAt_def
+  have h := congrArg (List.map fun o : Option (PlaneTree α) ↦
+    (o.map fun s ↦ s.children.length).getD 0) (map_fringe?_filter_verticesFrom p a ts)
+  simp only [List.map_map, List.map_flatMap, ← hd] at h
+  rw [vertices_node, List.filter_cons, List.length_nil, ← h]
+  split <;> simp
+
 /-- The depth-first list of degrees of `node a ts` is the number of children of the root,
 followed by the depth-first lists of degrees of its children. -/
 theorem map_degreeAt_vertices_node (a : α) (ts : PlaneForest α) :
     (node a ts).vertices.map (node a ts).degreeAt =
       ts.length :: ts.flatMap fun t ↦ t.vertices.map t.degreeAt := by
-  have hd (t : PlaneTree α) :
-      t.degreeAt = fun u ↦ ((t.fringe? u).map fun s ↦ s.children.length).getD 0 := by
-    funext u
-    rw [degreeAt]
-  have h := congrArg (List.map fun o : Option (PlaneTree α) ↦
-    (o.map fun s ↦ s.children.length).getD 0) (map_fringe?_verticesFrom a ts)
-  simp only [List.map_map, List.map_flatMap, Function.comp_def] at h
-  simp only [vertices_node, List.map_cons, hd, fringe?_nil, Option.map_some, Option.getD_some,
-    children_node]
-  exact congrArg (ts.length :: ·) h
+  simpa using map_degreeAt_filter_vertices_node (fun _ ↦ true) a ts
 
 /-- The degrees determine an unlabelled plane tree: two trees with the same number of children
 at every address are equal. -/
@@ -484,16 +503,18 @@ theorem generationSize_eq_zero_of_height_lt {t : PlaneTree α} {h : ℕ} (hh : t
   simp only [decide_eq_true_eq]
   omega
 
+/-- The first `n` generation sizes add up to the number of vertices of depth less than `n`. -/
+theorem sum_range_generationSize_eq_countP (t : PlaneTree α) (n : ℕ) :
+    ∑ h ∈ Finset.range n, t.generationSize h = t.vertices.countP (·.length < n) := by
+  simp only [generationSize]
+  induction t.vertices with
+  | nil => simp
+  | cons u L ih => simp [List.countP_cons, Finset.sum_add_distrib, Finset.sum_ite_eq, ih]
+
 /-- The generation sizes add up to the number of vertices. -/
 theorem sum_range_generationSize (t : PlaneTree α) :
     ∑ h ∈ Finset.range (t.height + 1), t.generationSize h = t.size := by
-  have key : ∀ (L : List (List ℕ)) (N : ℕ),
-      ∑ h ∈ Finset.range N, L.countP (·.length = h) = L.countP (·.length < N) := by
-    intro L N
-    induction L with
-    | nil => simp
-    | cons u L ih => simp [List.countP_cons, Finset.sum_add_distrib, Finset.sum_ite_eq, ih]
-  simp only [generationSize, key, ← length_vertices]
+  rw [sum_range_generationSize_eq_countP, ← length_vertices]
   exact List.countP_eq_length.2 fun u hu ↦ by simpa [Nat.lt_succ_iff] using length_le_height hu
 
 /-! ### Depth-first order -/
