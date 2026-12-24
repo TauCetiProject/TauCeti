@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Basic
 
 import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Relative group homology as the homology of a quotient complex
@@ -85,7 +86,9 @@ def quotientπIsCokernel :
   cokernelIsCokernel _
 
 -- The body is exposed because the statement of `quotientδ_eq` identifies the terms of this short
--- complex with the three chain complexes.
+-- complex with the three chain complexes. For the same reason it is not defined as
+-- `ShortComplex.cokernelSequence`: its last term would be the cokernel itself, which the statement
+-- cannot identify with `quotientChains`, whose body is not exposed.
 /-- The short complex `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)`. -/
 @[expose, simps]
 def quotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) where
@@ -97,12 +100,10 @@ variable {f} in
 /-- If `f` and `φ` are injective, `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)` is a short exact
 sequence of complexes. -/
 theorem quotientShortComplex_shortExact (hf : Function.Injective f) [Mono φ] :
-    (quotientShortComplex f φ).ShortExact where
-  exact := ShortComplex.exact_of_g_is_cokernel _ (quotientπIsCokernel f φ)
-  mono_f :=
-    have := chainsMap_f_map_mono f φ hf
-    mono_of_mono_f _ this
-  epi_g := inferInstanceAs (Epi (quotientπ f φ))
+    (quotientShortComplex f φ).ShortExact :=
+  have := mono_of_mono_f _ (chainsMap_f_map_mono f φ hf)
+  -- `quotientChains f φ` and `quotientπ f φ` are the cokernel and its projection by definition.
+  cokernelSequence_shortExact (chainsMap f φ)
 
 variable {f} in
 /-- The connecting map `H_(n+1)(C_*(H; B) / C_*(G; A)) ⟶ H_n(G; A)` of the short exact sequence

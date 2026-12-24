@@ -20,8 +20,9 @@ coefficient map `φ : A ⟶ Res_f B`, this file forms the quotient complex `C_*(
 this convention and shows that the involution `[g₁|…|gₙ] ⊗ x ↦ [gₙ⁻¹|…|g₁⁻¹] ⊗ x` descends to an
 isomorphism with the quotient complex `TauCeti.relativeGroupHomology.quotientChains` in Mathlib's
 convention. For injective `f` and `φ`, its homology is therefore the relative group homology
-`H_n(H, G; B, A)`, compatibly with the long exact sequences. The quotient complex is functorial in
-commutative squares of groups and coefficients, and its connecting map is natural in them.
+`H_n(H, G; B, A)`, compatibly with the long exact sequences up to a sign on the connecting map. The
+quotient complex is functorial in commutative squares of groups and coefficients, and its connecting
+map is natural in them.
 
 ## Main definitions
 
@@ -42,7 +43,7 @@ commutative squares of groups and coefficients, and its connecting map is natura
   are both given by reversing and inverting bars.
 * `TauCeti.relativeGroupHomology.leftQuotientδ_comp_homologyLeftInhomogeneousChainsIso_hom`,
   `TauCeti.relativeGroupHomology.leftQuotientHomologyIso_hom_comp_δ`: comparison of the connecting
-  maps.
+  map with that of the quotient of Mathlib's chains, and, up to sign, with that of the mapping cone.
 * `TauCeti.relativeGroupHomology.leftQuotientδ_naturality`: the connecting map is natural in
   the pair.
 
@@ -146,7 +147,7 @@ lemma isZero_leftQuotientChains_X_of_surjective (hf : Function.Surjective f)
 /-! ### The short exact sequence -/
 
 -- The body is exposed because the statement of `leftQuotientδ_eq` identifies the terms of this
--- short complex with the three chain complexes.
+-- short complex with the three chain complexes, as for `quotientShortComplex`.
 /-- The short complex `C_*(G; A) ⟶ C_*(H; B) ⟶ C_*(H; B) / C_*(G; A)` of left-action chains. -/
 @[expose, simps]
 def leftQuotientShortComplex : ShortComplex (ChainComplex (ModuleCat k) ℕ) where
