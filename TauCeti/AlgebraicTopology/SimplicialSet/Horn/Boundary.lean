@@ -64,6 +64,7 @@ def horn.vertex (n : ℕ) (i : Fin (n + 2)) : (Λ[n + 1, i] : SSet.{u}) _⦋0⦌
     rw [mem_horn_iff_notMem_range]
     refine ⟨j, hj, ?_⟩
     rintro ⟨k, hk⟩
+    rw [stdSimplex.obj₀Equiv_symm_apply, stdSimplex.const_apply] at hk
     exact hj hk.symm⟩
 
 /-- The underlying vertex of `SSet.horn.vertex n i` is the vertex `i` of `Δ[n + 1]`. -/

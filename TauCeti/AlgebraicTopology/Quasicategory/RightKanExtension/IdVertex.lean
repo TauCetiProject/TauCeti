@@ -144,6 +144,8 @@ lemma rlp_map_toCoslice [Quasicategory B] [Quasicategory C] [Mono i] {b : B _⦋
     rw [← coslice.homEquiv_comp_coe, Category.comp_id]
   let c : (slice (coslice.π (const b : Δ[0] ⟶ B) ≫ G)) _⦋0⦌ :=
     slice.objEquiv.symm ⟨θ ≫ G, by rw [reassoc_of% hθ]⟩
+  have hcθ : (slice.objEquiv c).val = θ ≫ G :=
+    congrArg Subtype.val (Equiv.apply_symm_apply slice.objEquiv _)
   -- It is a limit cone, since its edge at the initial vertex of the coslice is an identity.
   have hc : slice.IsLimit _ c := by
     rw [(coslice.isInitialVertex_idVertex b).isLimit_iff_isEquivalence_edge]
@@ -154,9 +156,8 @@ lemma rlp_map_toCoslice [Quasicategory B] [Quasicategory C] [Mono i] {b : B _⦋
   have hr : join.inr _ _ ≫ join.map (𝟙 _) (toCoslice i b) ≫ θ ≫ G = π i b ≫ i ≫ G := by
     rw [join.inr_map_assoc, reassoc_of% hθ, reassoc_of% hπ]
   rw [slice.isLimit_iff_rlp_map_inr] at hc hG
-  have h₁ := (slice.rlp_map_iff_of_eq (q' := coslice.π _ ≫ G) _ _
-    (Equiv.apply_symm_apply slice.objEquiv _ ▸ rfl : _ = θ ≫ G) _
-      (by rw [Category.comp_id, reassoc_of% hθ])).1 hc
+  have h₁ := (slice.rlp_map_iff_of_eq (q' := coslice.π _ ≫ G) _ _ hcθ _
+    (by rw [Category.comp_id, reassoc_of% hθ])).1 hc
   have h₂ := (slice.rlp_map_iff_of_eq (p' := join.map (𝟙 _) (toCoslice i b) ≫ θ ≫ G)
     (q' := π i b ≫ i ≫ G) _ _ (by
       rw [objEquiv_pointwiseCone_coe, reassoc_of% hθ', homEquiv_toCoslice]) _

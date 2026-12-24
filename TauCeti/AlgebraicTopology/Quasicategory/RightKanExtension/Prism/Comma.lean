@@ -194,8 +194,11 @@ private lemma range_π_le_unionProd {x : X _⦋0⦌} {j : Fin (n + 2)} (hj : j �
   have e := (coslice.edge c (stdSimplex.obj₀Equiv.symm 0)).map (snd X Δ[n + 1])
   have he : (snd X Δ[n + 1]).app _ ((coslice.π _).app _ c) = stdSimplex.obj₀Equiv.symm 0 := by
     rw [NatTrans.naturality_apply, NatTrans.naturality_apply]
-    ext l
-    exact congrArg Fin.val hk
+    refine stdSimplex.ext _ _ fun l ↦ ?_
+    rw [stdSimplex.obj_map_apply, Quiver.Hom.unop_op, SimplexCategory.const_apply,
+      stdSimplex.obj₀Equiv_symm_apply (0 : Fin (n + 2)), stdSimplex.const_apply]
+    -- The projection `snd` sends a simplex of the product to its second component.
+    exact hk
   rw [he] at e
   exact hj (Fin.le_zero_iff.1 ((stdSimplex.nonempty_edge_iff _ _).1 ⟨e⟩))
 

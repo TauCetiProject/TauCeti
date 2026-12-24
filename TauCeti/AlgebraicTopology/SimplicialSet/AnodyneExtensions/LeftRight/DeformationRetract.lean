@@ -106,7 +106,8 @@ theorem leftAnodyneExtensions_const_horn_vertex_zero (n : ℕ) :
     obtain ⟨j, hj, hjx⟩ := hx
     refine ⟨j, hj, ?_⟩
     rintro ⟨k, hk⟩
-    replace hk := (stdSimplex.contraction_h_app_apply (x.val, t) k).symm.trans hk
+    rw [NatTrans.comp_app_apply, Monoidal.whiskerRight_app, SSet.whiskerRight_app_apply,
+      Subfunctor.ι_app, stdSimplex.contraction_h_app_apply] at hk
     split_ifs at hk with h
     · exact hj hk.symm
     · exact hjx ⟨k, hk⟩

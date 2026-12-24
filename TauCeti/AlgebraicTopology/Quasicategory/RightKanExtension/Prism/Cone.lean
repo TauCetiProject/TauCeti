@@ -168,7 +168,9 @@ theorem slice.rlp_map_unionProd_boundary_ι (n : ℕ) (Φ : P ⊗ Δ[n] ⟶ C)
       (preimage_fstStdSimplexZeroIso_hom (S := S))
     have he : e.hom ≫ (unionProd S ∂Δ[0]).ι = S.ι ≫ prismLast P 0 := by
       rw [Subcomplex.isoOfPreimageEq_hom_ι, Iso.symm_hom, fstStdSimplexZeroIso_inv_eq_prismLast]
-    have : IsIso (prismLast P 0) := fstStdSimplexZeroIso_inv_eq_prismLast (P := P) ▸ inferInstance
+    have : IsIso (prismLast P 0) := by
+      rw [← fstStdSimplexZeroIso_inv_eq_prismLast]
+      infer_instance
     refine slice.rlp_map_of_comp_right (i := e.hom) (r := S.ι ≫ prismLast P 0 ≫ Φ) _
       (by simp [reassoc_of% he]) (by simp [reassoc_of% he])
       (rlp_of_isIso _ _) ?_
