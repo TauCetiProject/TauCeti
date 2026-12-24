@@ -51,6 +51,8 @@ theorem functorPushforward_opensToEtale_mem_iff (Y : Scheme.{u}) {U : Y.Opens} (
     obtain ⟨W, g, w, ⟨V, a, b, ha, rfl⟩, hw⟩ :=
       (mem_smallEtaleTopology_iff _).mp h ⟨x, hx⟩
     refine ⟨V, a, ha, ?_⟩
+    -- `rw` cannot match `Comma.comp_left` through `Y.Etale` and `MorphismProperty.Over`.
+    -- The underlying scheme of `Y.opensToEtale.obj V` is `V.toScheme`, so `b.left w` lies in V.
     erw [MorphismProperty.Comma.comp_left, Hom.comp_apply, opensToEtale_map_left] at hw
     have he : (b.left w).val = x :=
       (Y.homOfLE_apply a.le (b.left w)).symm.trans (congrArg Subtype.val hw)
@@ -67,6 +69,7 @@ theorem Etale.coverByImage_opensToEtale_mem_iff (V : Y.Etale) :
   refine forall_congr' fun x ↦ ?_
   constructor
   · rintro ⟨W, g, w, ⟨⟨U, a, b, rfl⟩⟩, hw⟩
+    -- As above, `erw` unfolds `Y.Etale` to match composition in `MorphismProperty.Over`.
     erw [MorphismProperty.Comma.comp_left, Hom.comp_apply] at hw
     exact ⟨U, b.left, MorphismProperty.Over.w b, a.left w, hw⟩
   · rintro ⟨U, s, hs, u, hu⟩
