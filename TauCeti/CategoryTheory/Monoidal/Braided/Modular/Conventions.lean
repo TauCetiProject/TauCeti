@@ -85,7 +85,7 @@ end HopfLink
 section Comparison
 
 variable {k : Type w} [Field k] [IsAlgClosed k]
-variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
+variable {C : Type u} [Category.{v} C] [Abelian C] [MonoidalCategory C]
   [RigidCategory C] [Linear k C] [PivotalCategory C] [BraidedCategory C]
   [Simple (𝟙_ C)] [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
 
