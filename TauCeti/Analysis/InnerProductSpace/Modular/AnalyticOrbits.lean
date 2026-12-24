@@ -16,10 +16,17 @@ import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Differentiabil
 /-!
 # Analytic continuation of regularized modular orbits
 
-For a positive contraction `P`, put `W = P (1 - P)`. On the range of `W`, the extra factor
-in each power extends the spectral formula holomorphically to a larger strip, even
-when zero or one belongs to the spectrum. Contractivity on the original strip gives
-uniform convergence of these extensions as the starting vectors approach any vector.
+Let `P` be a positive contraction with `W = P (1 - P)` of dense range. Suppose the unitaries
+`U t` satisfy `U t (W y) = cfc (regularizedMultiplier t) P y` for all `y`. Then
+`IsSelfAdjoint.hasRegularizedStripExtension_of_cfc` extends the orbit `t ↦ U t (P x)`
+to a bounded continuous function on `-1 ≤ im z ≤ 0`, holomorphic in the interior.
+Its values at `t - i/2` and `t - i` are `U t ((√W) x)` and `U t (x - P x)`, respectively.
+The midline supplies the square-root term in the modular integral formula.
+
+For `0 < p < 1`, the spectral multiplier is `p^(1 - i z) (1 - p)^(i z)`. On vectors `W y`,
+the extra factor `p (1 - p)` gives `p^(2 - i z) (1 - p)^(1 + i z)`, holomorphic on
+`-2 < im z < 1` even at the spectral endpoints. Contractivity on the closed unit strip
+makes approximation by range vectors uniform there.
 
 This is the strip argument for the product of powers in Rieffel and van Daele,
 *A bounded operator approach to Tomita–Takesaki theory*, §3. Their Lemma 3.6 treats
@@ -51,24 +58,23 @@ private theorem stripSymbol_eq {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1)
   · subst x
     simp [stripSymbol, zero_cpow (ne_zero_of_re_pos hr)]
   have hq := sub_pos.mpr h'
-  have he : Real.log ‖(1 - (x : ℂ)) / (x : ℂ)‖ = Real.log (1 - x) - Real.log x := by
-    rw [← ofReal_one, ← ofReal_sub, ← ofReal_div, norm_real,
-      Real.norm_of_nonneg (div_nonneg hq.le h.le), Real.log_div hq.ne' h.ne']
-  rw [stripSymbol, regularizedMultiplier_apply, vertical, ofReal_re, he,
-    cpow_def_of_ne_zero (by exact_mod_cast h.ne'),
-    cpow_def_of_ne_zero (by exact_mod_cast hq.ne'),
-    ← ofReal_log h.le, ← ofReal_log hq.le]
-  rw [Real.rpow_def_of_pos h, Real.rpow_def_of_pos hq]
-  conv_rhs =>
-    lhs; lhs
-    rw [← ofReal_one, ← ofReal_sub, ← ofReal_mul, ← Real.exp_log (mul_pos h hq),
-      Real.log_mul h.ne' hq.ne', ofReal_exp]
-  simp only [ofReal_exp, ← exp_add, ofReal_mul, ofReal_sub, ofReal_add, ofReal_neg, ofReal_one]
-  congr 1
-  conv_lhs => rw [← re_add_im z]
-  ring_nf
-  simp [I_sq]
-  ring
+  let lx : ℂ := Real.log x
+  let lq : ℂ := Real.log (1 - x)
+  have he : (Real.log ‖(1 - (x : ℂ)) / (x : ℂ)‖ : ℂ) = lq - lx := by
+    rw [← ofReal_one, ← ofReal_sub, ← ofReal_div, Complex.norm_of_nonneg (div_nonneg hq.le h.le)]
+    simp only [Real.log_div hq.ne' h.ne', ofReal_sub, lx, lq]
+  have hw : (x : ℂ) * (1 - x) = exp (lx + lq) := by
+    simp [lx, lq, exp_add, ← ofReal_exp, Real.exp_log h, Real.exp_log hq]
+  have hzI : z * I = z.re * I - z.im := by apply Complex.ext <;> simp
+  have hexp : lx * (2 - z * I) + lq * (1 + z * I) =
+      (lx + lq + z.re * (lq - lx) * I) + (lx * (1 + z.im) + lq * (-z.im)) := by
+    linear_combination (lq - lx) * hzI
+  rw [stripSymbol, regularizedMultiplier_apply, vertical, ofReal_re, hw]
+  simpa only [cpow_def_of_ne_zero (ofReal_ne_zero.mpr h.ne'),
+    cpow_def_of_ne_zero (ofReal_ne_zero.mpr hq.ne'), ← ofReal_log h.le, ← ofReal_log hq.le,
+    Real.rpow_def_of_pos h, Real.rpow_def_of_pos hq, ofReal_mul, ofReal_exp, ofReal_add,
+    ofReal_one, ofReal_neg, he, ← exp_add]
+    using congrArg exp hexp
 
 private theorem differentiableOn_cfc_stripSymbol {A : Type*} [NormedRing A] [StarRing A]
     [NormedAlgebra ℂ A] {p : A → Prop} [ContinuousFunctionalCalculus ℂ A p] (a : A) :
@@ -177,12 +183,12 @@ Let `P` be a positive contraction with `P (1 - P)` of dense range. If `U` acts o
 range by the regularized modular multiplier, the orbit of `P x` extends continuously
 and boundedly to the strip of depths zero to one, holomorphically in the interior.
 Its values at depths one half and one are the orbits of `√(P (1 - P)) x` and `x - P x`. -/
-public theorem IsSelfAdjoint.regularizedOrbits_of_cfc
+public theorem IsSelfAdjoint.hasRegularizedStripExtension_of_cfc
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     {P : H →L[ℂ] H} (hP : IsSelfAdjoint P) (hs : spectrum ℝ P ⊆ Icc 0 1)
     (hW : DenseRange (P * (1 - P) : H →L[ℂ] H)) {U : ℝ → H ≃ₗᵢ[ℂ] H}
     (hU : ∀ t x, U t (P (x - P x)) = cfc (regularizedMultiplier t) P x) :
-    RegularizedOrbits U P (cfc (fun p : ℝ => Real.sqrt (p * (1 - p))) P) := by
+    HasRegularizedStripExtension U P (cfc (fun p : ℝ => Real.sqrt (p * (1 - p))) P) := by
   have hspec : ∀ p ∈ spectrum ℂ P, p.re ∈ Icc (0 : ℝ) 1 :=
     fun _ hp => hs (hP.spectrumRestricts.apply_mem hp)
   have top : cfc (vertical 0) P = P := by
