@@ -81,15 +81,9 @@ theorem condExp_exp_mul_le_exp_of_ae_le {m : MeasurableSpace Ω} {X : Ω → ℝ
     · linarith [one_le_exp (show 0 ≤ t + t * X ω by nlinarith), sq_nonneg (X ω)]
     · nlinarith [exp_pos (t + t * X ω)]
   have hXi : Integrable X μ := hX.integrable one_le_two
-  rcases eq_zero_or_neZero μ with rfl | _
-  · simp [EventuallyLE]
-  have hb0 : 0 ≤ b := by
-    have h := integral_mono_ae hXi (integrable_const b) hb
-    rw [← integral_condExp hm, integral_congr_ae hmean, integral_const, smul_eq_mul] at h
-    simpa using h
   set k : ℝ := t ^ 2 / (2 * (1 - t * b / 3))
   have hpt : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2 :=
-    hb.mono fun ω hω ↦ exp_mul_le_one_add_mul_add_mul_sq_of_le hω hb0 ht htb
+    hb.mono fun ω hω ↦ exp_mul_le_one_add_mul_add_mul_sq_of_le hω ht htb
   have hint₁ : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add (hXi.const_mul t)
   have hint : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ := hint₁.add (hX2.const_mul k)
   have h1 := condExp_mono (m := m) hexp hint hpt
