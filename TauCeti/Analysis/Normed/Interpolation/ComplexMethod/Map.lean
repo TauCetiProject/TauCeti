@@ -634,6 +634,37 @@ theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.i
   le_antisymm ((norm_ofInter_le_rpow_mul_rpow ⟨zero_le_one, le_rfl⟩ x).trans_eq (by simp))
     ((congrArg norm (toSnd_ofInter x)).symm.trans_le (norm_toSnd_le _))
 
+/-- If `X₀ = 0`, then `[X₀, X₁]_θ = 0` for every `θ < 1`: the identity of the couple has endpoint
+bounds `0` and `1`, so it has norm `0 ^ (1 - θ) = 0` on `[X₀, X₁]_θ`. -/
+theorem subsingleton_of_subsingleton_fst [Subsingleton X₀] {θ : ℝ} (hθ : θ < 1) :
+    Subsingleton (C.ComplexMethodSpace θ) := by
+  refine subsingleton_of_forall_eq 0 fun u => ?_
+  by_cases hθ₀ : θ ∈ Icc 0 1
+  · have hid (x : C.inter) : C.fstToSum (ContinuousLinearMap.id ℂ X₀ (C.interFst x)) =
+        C.sndToSum (ContinuousLinearMap.id ℂ X₁ (C.interSnd x)) := C.fstToSum_interFst x
+    have h := norm_map_le (ContinuousLinearMap.id ℂ X₀) (ContinuousLinearMap.id ℂ X₁) hid hθ₀
+      le_rfl zero_le_one
+      (fun x => by simp [Subsingleton.elim x 0]) (fun x => by simp) u
+    rw [map_id hid, ContinuousLinearMap.id_apply, Real.zero_rpow (by linarith), zero_mul,
+      zero_mul] at h
+    exact norm_le_zero_iff.1 h
+  · exact eq_zero_of_notMem hθ₀ u
+
+/-- If `X₁ = 0`, then `[X₀, X₁]_θ = 0` for every `θ > 0`: the identity of the couple has endpoint
+bounds `1` and `0`, so it has norm `0 ^ θ = 0` on `[X₀, X₁]_θ`. -/
+theorem subsingleton_of_subsingleton_snd [Subsingleton X₁] {θ : ℝ} (hθ : 0 < θ) :
+    Subsingleton (C.ComplexMethodSpace θ) := by
+  refine subsingleton_of_forall_eq 0 fun u => ?_
+  by_cases hθ₁ : θ ∈ Icc 0 1
+  · have hid (x : C.inter) : C.fstToSum (ContinuousLinearMap.id ℂ X₀ (C.interFst x)) =
+        C.sndToSum (ContinuousLinearMap.id ℂ X₁ (C.interSnd x)) := C.fstToSum_interFst x
+    have h := norm_map_le (ContinuousLinearMap.id ℂ X₀) (ContinuousLinearMap.id ℂ X₁) hid hθ₁
+      zero_le_one le_rfl
+      (fun x => by simp) (fun x => by simp [Subsingleton.elim x 0]) u
+    rw [map_id hid, ContinuousLinearMap.id_apply, Real.zero_rpow hθ.ne', mul_zero, zero_mul] at h
+    exact norm_le_zero_iff.1 h
+  · exact eq_zero_of_notMem hθ₁ u
+
 end ComplexMethodSpace
 
 /-! ### Retracts and isomorphisms of couples -/

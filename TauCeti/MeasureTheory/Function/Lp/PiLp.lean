@@ -46,7 +46,10 @@ the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its 
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
 norms before taking the seminorms.
 The counting-measure seminorm of a finite family is its `PiLp` norm
-(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`); for a sigma-indexed family, the `ℓᵖ` norm of
+(`MeasureTheory.eLpNorm_count_eq_enorm_toLp`), and that of a multiple `c • count` is
+`c ^ (1 / p)` times it (`MeasureTheory.eLpNorm_smul_count_eq_rpow_mul_enorm_toLp`), so linear
+bounds for `c • count` with `0 < c < ∞` are bounds in `PiLp` norms
+(`MeasureTheory.eLpNorm_smul_count_le_mul_iff`); for a sigma-indexed family, the `ℓᵖ` norm of
 its row norms is its `ℓᵖ` norm over all entries
 (`MeasureTheory.eLpNorm_count_enorm_toLp_sigma`). The counting-measure seminorm does not
 increase as the exponent increases, including `∞`
@@ -282,6 +285,28 @@ theorem eLpNorm_count_enorm_toLp_sigma {ι E : Type*} {κ : ι → Type*} [Finty
     _ = _ := by
       simpa only [LinearIsometryEquiv.piLpCurry_apply, WithLp.ofLp_toLp, Sigma.curry.eq_unfold]
         using (LinearIsometryEquiv.piLpCurry ℤ p (fun _ _ ↦ E)).eNorm_map (WithLp.toLp p x)
+
+/-- For a nonzero multiple `c • count` of the counting measure, the seminorm of a finite family
+is `c ^ (1 / p)` times its finite-product norm. -/
+theorem eLpNorm_smul_count_eq_rpow_mul_enorm_toLp {ι E : Type*} [Fintype ι]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [SeminormedAddCommGroup E] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] {c : ℝ≥0∞} (hc : c ≠ 0) (f : ι → E) :
+    eLpNorm f p (c • Measure.count) = c ^ (1 / p).toReal * ‖WithLp.toLp p f‖ₑ := by
+  rw [eLpNorm_smul_measure_of_ne_zero hc, eLpNorm_count_eq_enorm_toLp, smul_eq_mul]
+
+/-- For a multiple `c • count` of the counting measures with `c ≠ 0, ∞`, a linear bound between
+the seminorms of finite families is the same bound between their finite-product norms. -/
+theorem eLpNorm_smul_count_le_mul_iff {ι κ E : Type*} [Fintype ι] [Fintype κ]
+    [MeasurableSpace ι] [MeasurableSingletonClass ι] [MeasurableSpace κ]
+    [MeasurableSingletonClass κ] [SeminormedAddCommGroup E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) {M : NNReal} {f : κ → E} {x : ι → E} :
+    eLpNorm f p (c • Measure.count) ≤ M * eLpNorm x p (c • Measure.count) ↔
+      ‖WithLp.toLp p f‖ ≤ M * ‖WithLp.toLp p x‖ := by
+  rw [eLpNorm_smul_count_eq_rpow_mul_enorm_toLp hc₀, eLpNorm_smul_count_eq_rpow_mul_enorm_toLp hc₀,
+    mul_left_comm, ENNReal.mul_le_mul_iff_right (ENNReal.rpow_pos (pos_iff_ne_zero.2 hc₀) hc).ne'
+      (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg hc),
+    ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul M.coe_nonneg,
+    ENNReal.ofReal_le_ofReal_iff (by positivity)]
 
 /-- On a finite index type, the counting-measure seminorm does not increase when the
 exponent increases. The comparison includes the essential-supremum endpoint. -/
