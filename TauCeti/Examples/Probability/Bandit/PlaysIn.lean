@@ -68,10 +68,7 @@ theorem playsIn_avoidFirstArm (π : Policy ι) [NullSingletonClass π.first] :
     π.PlaysIn avoidFirstArm := by
   refine Policy.playsIn_iff.2 ⟨fun ω ↦ ?_, fun n ω ↦ by simp⟩
   rw [avoidFirstArm_zero]
-  refine le_antisymm prob_le_one ?_
-  calc (1 : ℝ≥0∞) = π.first ({(ω 0).1} ∪ {(ω 0).1}ᶜ) := by simp
-    _ ≤ π.first {(ω 0).1} + π.first {(ω 0).1}ᶜ := measure_union_le _ _
-    _ = π.first {(ω 0).1}ᶜ := by simp
+  exact (prob_compl_eq_one_iff₀ (.of_null (measure_singleton _))).2 (measure_singleton _)
 
 /-- The arm of round `0` never lies in its set `avoidFirstArm 0 ω`, so under no policy and no
 environment do the arms lie in their sets `avoidFirstArm t ω` almost surely. -/
@@ -89,8 +86,15 @@ def uniformFirst : Policy ℝ where
   isProbabilityMeasure_first := ⟨by simp⟩
   isMarkovKernel_next _ := inferInstance
 
-instance : NullSingletonClass uniformFirst.first :=
-  inferInstanceAs (NullSingletonClass (volume.restrict (Icc (0 : ℝ) 1)))
+@[simp]
+theorem uniformFirst_first : uniformFirst.first = volume.restrict (Icc 0 1) := (rfl)
+
+@[simp]
+theorem uniformFirst_next (n : ℕ) : uniformFirst.next n = Kernel.const _ (Measure.dirac 0) :=
+  (rfl)
+
+instance : NullSingletonClass uniformFirst.first := by
+  rw [uniformFirst_first]; infer_instance
 
 -- For real arms and the uniform first arm, every set `avoidFirstArm 0 ω` has probability one
 -- under the law of the first arm, but the arm of round `0` lies outside it for every trajectory:
@@ -139,11 +143,10 @@ theorem mem_of_measurableSet_of_forall_snd_eq (hm : m = ⊥) {T : Set (ℕ → �
   have hle : (MeasurableSpace.pi : MeasurableSpace (ℕ → ι × ℝ)) ≤
       MeasurableSpace.comap R MeasurableSpace.pi := by
     refine iSup_le fun n ↦ measurable_iff_comap_le.1 ?_
-    refine Measurable.prodMk (f := fun ω ↦ (ω n).1) (fun s hs ↦ ?_)
+    refine Measurable.prodMk (f := fun ω ↦ (ω n).1) (measurable_iff_comap_le.2 ?_)
       ((measurable_pi_apply n).comp (comap_measurable R))
-    rcases MeasurableSpace.measurableSet_bot_iff.1 (hm ▸ hs) with rfl | rfl
-    exacts [(MeasurableSpace.comap R _).measurableSet_empty,
-      @MeasurableSet.univ _ (MeasurableSpace.comap R _)]
+    rw [hm, MeasurableSpace.comap_bot]
+    exact bot_le
   obtain ⟨T', -, hT'⟩ := MeasurableSpace.measurableSet_comap.1 (hle T hT)
   have hR : R ω = R ω' := funext h
   rw [← hT'] at hω ⊢
