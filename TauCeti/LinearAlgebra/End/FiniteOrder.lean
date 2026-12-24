@@ -66,6 +66,8 @@ on endomorphisms.
   including `n = 0`, without a finite-dimensionality or semisimplicity hypothesis.
 * `Module.End.pow_eq_one_of_hasEigenvalue`: for a torsion-free module over an integral domain, the
   eigenvalues of an endomorphism of finite order `n` are `n`-th roots of unity.
+* `Module.End.not_hasEigenvalue_of_pow_eq_one_of_one_lt`: over an ordered domain, an endomorphism of
+  finite order has no eigenvalue greater than one.
 * `Module.End.pow_eq_one_of_isRoot_charpoly`: for a finite free module over an integral domain, the
   roots of the characteristic polynomial of an endomorphism of finite order `n` are `n`-th roots of
   unity.
@@ -128,6 +130,13 @@ theorem pow_eq_one_of_hasEigenvalue [IsTorsionFree R M] {f : End R M} {n : ℕ} 
   have h := hx.pow_apply n
   rw [hf, one_apply_eq_self] at h
   exact smul_left_injective R hx.2 (h.symm.trans (one_smul R x).symm)
+
+/-- Over an ordered domain, an endomorphism `f` with `f ^ n = 1` and `n ≠ 0` has no eigenvalue
+greater than one. -/
+theorem not_hasEigenvalue_of_pow_eq_one_of_one_lt [LinearOrder R] [IsStrictOrderedRing R]
+    [IsTorsionFree R M] {f : End R M} {n : ℕ} (hn : n ≠ 0) (hf : f ^ n = 1) {μ : R} (hμ : 1 < μ) :
+    ¬ f.HasEigenvalue μ := fun he ↦
+  (one_lt_pow₀ hμ hn).ne' (pow_eq_one_of_hasEigenvalue hf he)
 
 /-- Every root of the characteristic polynomial of an endomorphism `f` with `f ^ n = 1` is an
 `n`-th root of unity. -/

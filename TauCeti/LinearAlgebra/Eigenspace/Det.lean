@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import TauCeti.LinearAlgebra.FixedSubmodule
 
 /-!
 # Eigenvalues and the determinant
@@ -24,6 +25,8 @@ continuity arguments, since the determinant of an operator depends continuously 
   `det (f - μ • 1) = 0`.
 * `Module.End.det_smul_one_sub_ne_zero_iff`: the `μ`-eigenspace of `f` is trivial if and only if
   `det (μ • 1 - f) ≠ 0`.
+* `LinearMap.det_one_sub_ne_zero_iff_forall_eq_zero`: `det (1 - f) ≠ 0` if and only if `f` has no
+  nonzero fixed vector.
 * `Matrix.hasEigenvalue_toLin'_iff_det_smul_one_sub_eq_zero`: the same criterion for a square
   matrix `M`, which has the eigenvalue `μ` if and only if `det (μ • 1 - M) = 0`.
 * `Module.End.map_det_eq_one_of_hasEigenvalue`: over an algebraically closed field, a
@@ -51,6 +54,14 @@ theorem det_smul_one_sub_ne_zero_iff (f : End R M) (μ : R) :
     eigenspace_def]
 
 end Module.End
+
+/-- The determinant of `1 - f` is nonzero exactly when `f` has no nonzero fixed vector. -/
+theorem LinearMap.det_one_sub_ne_zero_iff_forall_eq_zero {R M : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] (f : M →ₗ[R] M) :
+    LinearMap.det (1 - f) ≠ 0 ↔ ∀ v, f v = v → v = 0 := by
+  rw [← one_smul R (1 : Module.End R M), Module.End.det_smul_one_sub_ne_zero_iff,
+    Module.End.eigenspace_one_eq_fixedSubmodule, Submodule.eq_bot_iff]
+  simp only [mem_fixedSubmodule_iff]
 
 namespace Matrix
 
