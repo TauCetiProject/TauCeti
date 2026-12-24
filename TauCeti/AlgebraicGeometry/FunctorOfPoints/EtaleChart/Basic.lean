@@ -72,6 +72,9 @@ not treated in this file.
 * `TauCeti.FunctorOfPoints.EtaleChart.map`: a chart pushed forward along an open immersion;
   and `TauCeti.FunctorOfPoints.EtaleChart.isChartingSubfunctor_top`: a presheaf with a chart étale
   over a torus whose locus is everything is charting in itself.
+* `TauCeti.FunctorOfPoints.EtaleChart.formallyEtale_aeval_coordULift`: the coordinates of a
+  chart, indexed by `ULift (Fin d)` (`TauCeti.FunctorOfPoints.EtaleChart.coordULift`), are
+  formally étale.
 
 ## References
 
@@ -345,6 +348,22 @@ abbrev tensorInr : b.R ⟶ CommAlgCat.of k (a.R ⊗[k] b.R) :=
   (CommAlgCat.binaryCofan a.R b.R).inr
 
 end tensor
+
+/-- The coordinates of a chart, indexed by `ULift (Fin d)` so that the index lives in `Type u`,
+as `TauCeti.CommAlgCat.HodgePair.univPoint` asks. -/
+abbrev coordULift : ULift.{u} (Fin d) → c.R := c.coord ∘ ULift.down
+
+/-- The coordinates `TauCeti.FunctorOfPoints.EtaleChart.coordULift` of a chart are formally
+étale. -/
+lemma formallyEtale_aeval_coordULift :
+    (MvPolynomial.aeval (R := k) c.coordULift).toRingHom.FormallyEtale := by
+  have h : MvPolynomial.aeval (R := k) c.coordULift =
+      (MvPolynomial.aeval c.coord).comp (MvPolynomial.renameEquiv k Equiv.ulift).toAlgHom :=
+    MvPolynomial.algHom_ext fun i ↦ by simp
+  rw [h]
+  exact RingHom.FormallyEtale.comp
+    (RingHom.Etale.of_bijective (MvPolynomial.renameEquiv k Equiv.ulift).bijective).formallyEtale
+    c.etale_aeval.formallyEtale
 
 end EtaleChart
 
