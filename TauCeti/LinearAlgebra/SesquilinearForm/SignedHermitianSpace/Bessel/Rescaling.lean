@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Bessel.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.RelevantPair.Rescaling
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Simultaneous rescaling of the forms in a Bessel datum
@@ -21,6 +22,11 @@ description of `RelevantFrame.besselEmbedding`. The construction follows the Bes
 data of Gan, Gross and Prasad, *Symplectic local root numbers, central critical
 L-values, and restriction problems in the representation theory of classical groups*,
 §§12 and 18 (arXiv:0909.2999v1).
+
+The rescaling constructions and proofs adapt the framed isometry transport in
+`Bessel/Transport.lean` at Tau Ceti revision `60d20a3f9e61779462285003ca03dae654693043`,
+including `RelevantFrame.besselUnipotentCongr`, `RelevantFrame.unitaryEmbedding_isometryGroupCongr`
+and `RelevantFrame.besselSubgroupCongr`.
 -/
 
 public section
@@ -42,7 +48,7 @@ variable (f : RelevantFrame HW HV i r) (c : Kˣ)
 theorem flagStabilizer_rescale :
     (f.rescale c hW hV).flagStabilizer =
       f.flagStabilizer.map (MulEquiv.subgroupCongr
-        (isometryGroup_eq_of_form_eq_mul c hV)) := by
+        (HV.isometryGroup_eq_of_form_eq_mul c hV)) := by
   ext g
   rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap]
   simp [mem_flagStabilizer_iff]
@@ -51,7 +57,7 @@ theorem flagStabilizer_rescale :
 theorem besselUnipotent_rescale :
     (f.rescale c hW hV).besselUnipotent =
       f.besselUnipotent.map (MulEquiv.subgroupCongr
-        (isometryGroup_eq_of_form_eq_mul c hV)) := by
+        (HV.isometryGroup_eq_of_form_eq_mul c hV)) := by
   ext n
   rw [Subgroup.map_equiv_eq_comap_symm, Subgroup.mem_comap]
   simp [mem_besselUnipotent_iff, hV]
@@ -63,13 +69,13 @@ def besselUnipotentRescale : f.besselUnipotent ≃* (f.rescale c hW hV).besselUn
 @[simp]
 theorem coe_besselUnipotentRescale_apply (n : f.besselUnipotent) :
     (f.besselUnipotentRescale c hW hV n : HV'.form.isometryGroup) =
-      MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hV) n :=
+      MulEquiv.subgroupCongr (HV.isometryGroup_eq_of_form_eq_mul c hV) n :=
   Subgroup.coe_congrOfMapEq_apply _ _ n
 
 @[simp]
 theorem coe_besselUnipotentRescale_symm_apply (n : (f.rescale c hW hV).besselUnipotent) :
     ((f.besselUnipotentRescale c hW hV).symm n : HV.form.isometryGroup) =
-      (MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hV)).symm n :=
+      (MulEquiv.subgroupCongr (HV.isometryGroup_eq_of_form_eq_mul c hV)).symm n :=
   Subgroup.coe_congrOfMapEq_symm_apply _ _ n
 
 /-- All vectors on which the coordinate evaluates a unipotent element are unchanged. -/
@@ -101,8 +107,8 @@ variable [RingHomInvPair σ σ]
 @[simp]
 theorem unitaryEmbedding_rescale (g : HW.form.isometryGroup) :
     (f.rescale c hW hV).unitaryEmbedding
-        (MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hW) g) =
-      MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hV) (f.unitaryEmbedding g) := by
+        (MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW) g) =
+      MulEquiv.subgroupCongr (HV.isometryGroup_eq_of_form_eq_mul c hV) (f.unitaryEmbedding g) := by
   refine Subtype.ext (LinearEquiv.ext fun v ↦ ?_)
   obtain ⟨p, rfl⟩ : ∃ p, f.isometryEquiv p = v :=
     ⟨_, f.isometryEquiv.apply_symm_apply v⟩
@@ -119,7 +125,7 @@ noncomputable def besselSubgroupRescale :
       (f.rescale c hW hV).besselUnipotent ⋊[(f.rescale c hW hV).besselAction]
         HW'.form.isometryGroup :=
   SemidirectProduct.congr (f.besselUnipotentRescale c hW hV)
-    (MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hW)) fun g ↦
+    (MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW)) fun g ↦
       MulEquiv.ext fun n ↦ Subtype.ext <| by simp [unitaryEmbedding_rescale f c hW hV]
 
 variable (p : f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup)
@@ -132,7 +138,7 @@ theorem besselSubgroupRescale_left :
 @[simp]
 theorem besselSubgroupRescale_right :
     (f.besselSubgroupRescale c hW hV p).right =
-      MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hW) p.right :=
+      MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW) p.right :=
   (rfl)
 
 variable (q : (f.rescale c hW hV).besselUnipotent ⋊[(f.rescale c hW hV).besselAction]
@@ -147,14 +153,15 @@ theorem besselSubgroupRescale_symm_left :
 @[simp]
 theorem besselSubgroupRescale_symm_right :
     ((f.besselSubgroupRescale c hW hV).symm q).right =
-      (MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hW)).symm q.right :=
+      (MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW)).symm q.right :=
   (rfl)
 
 /-- The embedding into the product of unitary groups commutes with rescaling. -/
 theorem besselEmbedding_besselSubgroupRescale :
     (f.rescale c hW hV).besselEmbedding (f.besselSubgroupRescale c hW hV p) =
-      Prod.map (MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hV))
-        (MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hW)) (f.besselEmbedding p) := by
+      Prod.map (MulEquiv.subgroupCongr (HV.isometryGroup_eq_of_form_eq_mul c hV))
+        (MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW))
+        (f.besselEmbedding p) := by
   simp [unitaryEmbedding_rescale f c hW hV]
 
 /-- The rescaled character pulls back to the original character for the same `ψ`. -/
@@ -168,15 +175,11 @@ theorem besselCharacter_besselSubgroupRescale {A : Type*} [Monoid A] (ψ : AddCh
 /-- The embedded Bessel subgroups coincide after identifying both ambient unitary groups. -/
 theorem range_besselEmbedding_rescale :
     (f.rescale c hW hV).besselEmbedding.range = f.besselEmbedding.range.map
-      ((MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hV)).toMonoidHom.prodMap
-        (MulEquiv.subgroupCongr (isometryGroup_eq_of_form_eq_mul c hW)).toMonoidHom) := by
-  ext x
-  constructor
-  · rintro ⟨q, rfl⟩
-    obtain ⟨p, rfl⟩ := (f.besselSubgroupRescale c hW hV).surjective q
-    exact ⟨_, ⟨p, rfl⟩, (f.besselEmbedding_besselSubgroupRescale c hW hV p).symm⟩
-  · rintro ⟨_, ⟨p, rfl⟩, rfl⟩
-    exact ⟨_, f.besselEmbedding_besselSubgroupRescale c hW hV p⟩
+      ((MulEquiv.subgroupCongr (HV.isometryGroup_eq_of_form_eq_mul c hV)).toMonoidHom.prodMap
+        (MulEquiv.subgroupCongr (HW.isometryGroup_eq_of_form_eq_mul c hW)).toMonoidHom) := by
+  rw [MonoidHom.map_range, ← MonoidHom.range_comp_of_surjective _
+    (f.besselSubgroupRescale c hW hV).toMonoidHom (f.besselSubgroupRescale c hW hV).surjective]
+  exact congrArg MonoidHom.range (MonoidHom.ext (f.besselEmbedding_besselSubgroupRescale c hW hV))
 
 /-- Reindexing a subgroup element along an equality of frames preserves its image. -/
 private theorem besselEmbedding_cast {g : RelevantFrame HW HV i r} (h : f = g) :
