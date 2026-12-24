@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
+import TauCeti.RingTheory.Ideal.CodimensionOne
 
 /-!
 # The quotient by the augmentation ideal
@@ -84,10 +85,8 @@ has rank `1`. -/
 @[simp] theorem finrank_quotient_augmentation {R : Type u} [CommRing R]
     (A : _root_.CommHopfAlgCat.{v} R) :
     Module.finrank R (_root_.CommHopfAlgCat.quotient A (augmentation R A)) = 1 := by
-  rw [augmentation_def]
-  exact (kerLiftBialgEquiv (Bialgebra.counitBialgHom R A)
-    Bialgebra.counit_surjective).toAlgEquiv.toLinearEquiv.finrank_eq.trans
-      (CommSemiring.finrank_self R)
+  change Module.finrank R (A ⧸ (augmentation R A).toIdeal) = 1
+  rw [augmentation_toIdeal, AlgHom.finrank_quotient_ker]
 
 end HopfIdeal
 
