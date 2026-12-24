@@ -32,7 +32,7 @@ public section
 open MeasureTheory Set
 open scoped ENNReal Manifold
 
-namespace TauCeti.IsLocallyLipschitzMap
+namespace TauCeti.ContMDiffHolder
 
 variable {E H M F G N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -42,7 +42,7 @@ variable {E H M F G N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The preferred representative is locally Lipschitz on the open domain used to test weak
 differentiability. -/
-theorem locallyLipschitzOn_writtenInExtChartAt (hf : IsLocallyLipschitzMap I J f) (x : M) :
+theorem locallyLipschitzOn_writtenInExtChartAt (hf : ContMDiffHolder I J 0 1 f) (x : M) :
     LocallyLipschitzOn (chartDomain I J f x) (writtenInExtChartAt I J x f) := by
   rw [coe_chartDomain, extChartAt_source]
   exact (hf.locallyLipschitzOn_extend_comp_extend_symm (IsManifold.chart_mem_maximalAtlas x)
@@ -52,13 +52,13 @@ variable [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E]
   [(volume : Measure E).IsAddHaarMeasure] [FiniteDimensional ℝ F]
 
 /-- A map locally Lipschitz in charts is locally Sobolev for every exponent. -/
-theorem isSobolevMap {p : ℝ≥0∞} (hf : IsLocallyLipschitzMap I J f) :
+theorem isSobolevMap {p : ℝ≥0∞} (hf : ContMDiffHolder I J 0 1 f) :
     IsSobolevMap I J p f :=
-  isSobolevMap_iff.mpr ⟨hf.continuous, fun x ↦
+  isSobolevMap_iff.mpr ⟨hf.contMDiff.continuous, fun x ↦
     (hf.locallyLipschitzOn_writtenInExtChartAt x).memW1pLoc⟩
 
 /-- The classical differential of a map locally Lipschitz in charts is a weak differential. -/
-theorem hasWeakMFDerivMap_mfderiv (hf : IsLocallyLipschitzMap I J f) :
+theorem hasWeakMFDerivMap_mfderiv (hf : ContMDiffHolder I J 0 1 f) :
     HasWeakMFDerivMap I J f (fun x ↦ mfderiv I J f x) := by
   refine hasWeakMFDerivMap_iff.mpr fun x ↦
     (hf.locallyLipschitzOn_writtenInExtChartAt x).hasWeakFDerivOn_fderiv.congr_ae_deriv
@@ -74,10 +74,10 @@ theorem hasWeakMFDerivMap_mfderiv (hf : IsLocallyLipschitzMap I J f) :
 
 /-- Every weak differential of a map locally Lipschitz in charts agrees with its classical
 differential almost everywhere. -/
-theorem ae_eq_mfderiv (hf : IsLocallyLipschitzMap I J f)
+theorem ae_eq_mfderiv (hf : ContMDiffHolder I J 0 1 f)
     {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
     (hDf : HasWeakMFDerivMap I J f Df) :
     ∀ᶠ x in Manifold.ae I M, Df x = mfderiv I J f x :=
-  hDf.ae_eq hf.continuous hf.hasWeakMFDerivMap_mfderiv
+  hDf.ae_eq hf.contMDiff.continuous hf.hasWeakMFDerivMap_mfderiv
 
-end TauCeti.IsLocallyLipschitzMap
+end TauCeti.ContMDiffHolder

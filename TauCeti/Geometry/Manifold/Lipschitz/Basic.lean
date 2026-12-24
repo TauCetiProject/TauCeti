@@ -5,20 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.ContMDiff.Defs
 public import Mathlib.Topology.EMetricSpace.Lipschitz
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import TauCeti.Topology.EMetricSpace.Lipschitz
+public import TauCeti.Geometry.Manifold.ContMDiff.Holder
+import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Geometry.Manifold.ContMDiff.Holder.ChartRange
+import TauCeti.Geometry.Manifold.ContMDiff.Holder.MaximalAtlas
 
 /-!
 # Locally Lipschitz maps between manifolds
 
-Local Lipschitz continuity in charts needs no choice of metric on either manifold. To establish
-it, one can work near each point in the preferred charts at that point and its image. For instance,
-a piecewise smooth map may admit a Lipschitz estimate on a small neighbourhood meeting only
-finitely many pieces.
+Local Lipschitz continuity in charts is the order-zero, exponent-one case of
+`TauCeti.ContMDiffHolder`. It needs no metric on either manifold. By
+`TauCeti.contMDiffHolder_zero_one_iff`, one can work near each point in the preferred charts
+at that point and its image. For instance, a piecewise smooth map may admit a Lipschitz estimate
+on a small neighbourhood meeting only finitely many pieces.
 
-`TauCeti.isLocallyLipschitzMap_iff_forall_mem_maximalAtlas` gives the resulting property on the
+`TauCeti.contMDiffHolder_zero_one_iff_forall_mem_maximalAtlas` gives the resulting property on the
 whole domain of every representative in the maximal C¹ atlases. Neighbourhoods are relative to
 the range of the model, so the estimates extend to boundary points and corners.
 -/
@@ -35,45 +38,41 @@ variable {E H M F G N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
   [TopologicalSpace N] [ChartedSpace G N] {f : M → N}
 
-variable (I J) in
-/-- A continuous map is locally Lipschitz in charts if, near each point, its representative in
-the preferred charts is Lipschitz within the range of the source model. -/
-def IsLocallyLipschitzMap (f : M → N) : Prop :=
-  Continuous f ∧ ∀ x, ∃ K : ℝ≥0, ∃ s ∈ 𝓝[range I] (extChartAt I x x),
-    LipschitzOnWith K (writtenInExtChartAt I J x f) s
-
 /-- The preferred-chart criterion for local Lipschitz continuity. -/
-theorem isLocallyLipschitzMap_iff :
-    IsLocallyLipschitzMap I J f ↔ Continuous f ∧
+theorem contMDiffHolder_zero_one_iff :
+    ContMDiffHolder I J 0 1 f ↔ Continuous f ∧
       ∀ x, ∃ K : ℝ≥0, ∃ s ∈ 𝓝[range I] (extChartAt I x x),
-        LipschitzOnWith K (writtenInExtChartAt I J x f) s :=
-  Iff.rfl
-
-/-- A map locally Lipschitz in charts is continuous. -/
-theorem IsLocallyLipschitzMap.continuous (hf : IsLocallyLipschitzMap I J f) : Continuous f :=
-  hf.1
+        LipschitzOnWith K (writtenInExtChartAt I J x f) s := by
+  constructor
+  · intro hf
+    refine ⟨hf.contMDiff.continuous, fun x ↦ ?_⟩
+    have hx := contMDiffHolder_iff.mp hf x
+    obtain ⟨s, hs, K, hK⟩ := (contMDiffHolderAt_iff_exists_mem_nhds hx.contMDiffAt).mp hx
+    rw [holderOnWith_iteratedFDerivWithin_zero_iff, holderOnWith_one] at hK
+    exact ⟨K, s ∩ range I, mem_nhdsWithin_iff_exists_mem_nhds_inter.mpr ⟨s, hs, le_rfl⟩, hK⟩
+  · rintro ⟨hc, h⟩
+    refine contMDiffHolder_iff.mpr fun x ↦ ?_
+    obtain ⟨K, t, ht, hK⟩ := h x
+    obtain ⟨s, hs, hst⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp ht
+    refine (contMDiffHolderAt_iff_exists_mem_nhds (k := 0) (contMDiff_zero_iff.mpr hc x)).mpr
+      ⟨s, hs, K, ?_⟩
+    rw [holderOnWith_iteratedFDerivWithin_zero_iff, holderOnWith_one]
+    exact hK.mono hst
 
 /-- On normed spaces the chart condition is ordinary local Lipschitz continuity. -/
 @[simp]
-theorem isLocallyLipschitzMap_modelSpace_iff {f : E → F} :
-    IsLocallyLipschitzMap 𝓘(ℝ, E) 𝓘(ℝ, F) f ↔ LocallyLipschitz f := by
-  simp only [isLocallyLipschitzMap_iff, writtenInExtChartAt, extChartAt_model_space_eq_id,
-    PartialEquiv.refl_coe, PartialEquiv.refl_symm, Function.id_comp, Function.comp_id, id_eq,
+theorem contMDiffHolder_zero_one_modelSpace_iff {f : E → F} :
+    ContMDiffHolder 𝓘(ℝ, E) 𝓘(ℝ, F) 0 1 f ↔ LocallyLipschitz f := by
+  simp only [contMDiffHolder_zero_one_iff, writtenInExtChartAt_model_space,
     ModelWithCorners.range_eq_univ, nhdsWithin_univ]
   exact ⟨And.right, fun h ↦ ⟨h.continuous, h⟩⟩
 
-/-- Every C¹ map is locally Lipschitz in charts. -/
-theorem _root_.ContMDiff.isLocallyLipschitzMap (hf : ContMDiff I J 1 f) :
-    IsLocallyLipschitzMap I J f :=
-  ⟨hf.continuous, fun x ↦ (contMDiffAt_iff.mp (hf x)).2.exists_lipschitzOnWith I.convex_range⟩
-
-variable [IsManifold I 1 M] [IsManifold J 1 N]
-  {e : OpenPartialHomeomorph M H} {e' : OpenPartialHomeomorph N G}
+variable {e : OpenPartialHomeomorph M H} {e' : OpenPartialHomeomorph N G}
 
 /-- A locally Lipschitz map is locally Lipschitz on the full overlap of any two charts
 in the maximal C¹ atlases. -/
-theorem IsLocallyLipschitzMap.locallyLipschitzOn_extend_comp_extend_symm
-    (hf : IsLocallyLipschitzMap I J f) (he : e ∈ IsManifold.maximalAtlas I 1 M)
+theorem ContMDiffHolder.locallyLipschitzOn_extend_comp_extend_symm
+    (hf : ContMDiffHolder I J 0 1 f) (he : e ∈ IsManifold.maximalAtlas I 1 M)
     (he' : e' ∈ IsManifold.maximalAtlas J 1 N) :
     LocallyLipschitzOn ((e.extend I).target ∩ (e.extend I).symm ⁻¹' (f ⁻¹' e'.source))
       (e'.extend J ∘ f ∘ (e.extend I).symm) := by
@@ -83,47 +82,32 @@ theorem IsLocallyLipschitzMap.locallyLipschitzOn_extend_comp_extend_symm
     rw [← e.extend_source (I := I)]
     exact (e.extend I).map_target hy.1
   have hfx : f x ∈ e'.source := hy.2
-  have hxy : e.extend I x = y := (e.extend I).right_inv hy.1
-  -- Take Lipschitz bounds for the two changes of coordinates and the preferred representative.
-  obtain ⟨A, s, hs, hA⟩ := (I.contDiffWithinAt_extendCoordChange' he
-    (IsManifold.chart_mem_maximalAtlas x) hx (mem_chart_source H x)).exists_lipschitzOnWith
-      I.convex_range
-  obtain ⟨K, t, ht, hK⟩ := hf.2 x
-  obtain ⟨B, u, hu, hB⟩ := (J.contDiffWithinAt_extendCoordChange'
-    (IsManifold.chart_mem_maximalAtlas (f x)) he' (mem_chart_source G (f x))
-      hfx).exists_lipschitzOnWith J.convex_range
-  -- Pull all three bounds back to the same neighbourhood in the new coordinates.
-  let V := (chartAt H x).source ∩ (extChartAt I x ⁻¹' t) ∩
-    f ⁻¹' ((chartAt G (f x)).source ∩ (extChartAt J (f x) ⁻¹' u))
-  have hV : V ∈ 𝓝 x :=
-    inter_mem (inter_mem (chart_source_mem_nhds H x)
-      (extChartAt_preimage_mem_nhds_of_mem_nhdsWithin (mem_extChartAt_source x) ht))
-      (hf.continuous.continuousAt.preimage_mem_nhds (inter_mem (chart_source_mem_nhds G (f x))
-        (extChartAt_preimage_mem_nhds_of_mem_nhdsWithin (mem_extChartAt_source (f x)) hu)))
-  have hW := inter_mem hs (mem_nhdsWithin_of_mem_nhds (e.extend_preimage_mem_nhds hx hV))
-  rw [hxy] at hW
-  refine ⟨B * (K * A), _, nhdsWithin_mono y
-    (inter_subset_left.trans e.extend_target_subset_range) hW, ?_⟩
-  -- Cancel the intermediate charts one at a time on the common neighbourhood.
-  rw [ModelWithCorners.extendCoordChange, PartialEquiv.coe_trans] at hA hB
-  have h₁ : LipschitzOnWith (K * A) (extChartAt J (f x) ∘ f ∘ (e.extend I).symm)
-      (s ∩ (e.extend I).symm ⁻¹' V) := by
-    have hA' := hA.mono (inter_subset_left (t := (e.extend I).symm ⁻¹' V))
-    refine (hK.comp hA' (fun _ hz ↦ hz.2.1.2)).congr fun z hz ↦ ?_
-    simp only [Function.comp_apply, writtenInExtChartAt, extChartAt,
-      OpenPartialHomeomorph.extend_left_inv _ hz.2.1.1]
-  refine (hB.comp h₁ (fun _ hz ↦ hz.2.2.2)).congr fun z hz ↦ ?_
-  simp only [Function.comp_apply, extChartAt, OpenPartialHomeomorph.extend_left_inv _ hz.2.2.1]
+  have hxy : extChartAt I (e x) (e x) = y := by
+    rw [extChartAt_self_apply]
+    exact (e.extend I).right_inv hy.1
+  have h := (contMDiffHolderAt_iff_of_mem_maximalAtlas (k := 0) le_rfl he he' hx hfx).mp
+    (contMDiffHolder_iff.mp hf x)
+  obtain ⟨-, r, hr, K, -, -, hK⟩ := contMDiffHolderAt_iff.mp h.2
+  rw [holderOnWith_iteratedFDerivWithin_zero_iff, holderOnWith_one] at hK
+  have hrep : writtenInExtChartAt I J (e x) (e' ∘ f ∘ e.symm) =
+      e'.extend J ∘ f ∘ (e.extend I).symm := by
+    simp only [mfld_simps, Function.comp_assoc]
+  rw [hrep, hxy] at hK
+  refine ⟨K, _, nhdsWithin_mono y (inter_subset_left.trans e.extend_target_subset_range) ?_, hK⟩
+  exact inter_mem_nhdsWithin _ (Metric.ball_mem_nhds _ hr)
+
+variable [IsManifold I 1 M] [IsManifold J 1 N]
 
 /-- Local Lipschitz continuity is equivalent to continuity and local Lipschitz continuity of
 every representative in the maximal C¹ atlases. -/
-theorem isLocallyLipschitzMap_iff_forall_mem_maximalAtlas :
-    IsLocallyLipschitzMap I J f ↔ Continuous f ∧
+theorem contMDiffHolder_zero_one_iff_forall_mem_maximalAtlas :
+    ContMDiffHolder I J 0 1 f ↔ Continuous f ∧
       ∀ e ∈ IsManifold.maximalAtlas I 1 M, ∀ e' ∈ IsManifold.maximalAtlas J 1 N,
         LocallyLipschitzOn ((e.extend I).target ∩ (e.extend I).symm ⁻¹' (f ⁻¹' e'.source))
           (e'.extend J ∘ f ∘ (e.extend I).symm) := by
-  refine ⟨fun hf ↦ ⟨hf.continuous, fun _ he _ he' ↦
-    hf.locallyLipschitzOn_extend_comp_extend_symm he he'⟩, fun ⟨hc, h⟩ ↦ ⟨hc, fun x ↦ ?_⟩⟩
+  refine ⟨fun hf ↦ ⟨hf.contMDiff.continuous, fun _ he _ he' ↦
+    hf.locallyLipschitzOn_extend_comp_extend_symm he he'⟩, fun ⟨hc, h⟩ ↦
+    contMDiffHolder_zero_one_iff.mpr ⟨hc, fun x ↦ ?_⟩⟩
   have hs := inter_mem (extChartAt_target_mem_nhdsWithin (I := I) x)
     (mem_nhdsWithin_of_mem_nhds (extChartAt_preimage_mem_nhds (I := I)
       (hc.continuousAt.preimage_mem_nhds (chart_source_mem_nhds G (f x)))))

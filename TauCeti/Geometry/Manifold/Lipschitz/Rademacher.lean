@@ -45,10 +45,11 @@ variable {E H M F G N : Type*}
 
 /-- **Rademacher's theorem.** A map locally Lipschitz in charts is differentiable almost
 everywhere, including for models with boundary or corners. -/
-theorem IsLocallyLipschitzMap.ae_mdifferentiableAt (hf : IsLocallyLipschitzMap I J f) :
+theorem ContMDiffHolder.ae_mdifferentiableAt (hf : ContMDiffHolder I J 0 1 f) :
     ∀ᶠ x in Manifold.ae I M, MDifferentiableAt I J f x := by
   refine Manifold.ae_iff.mpr <| isNullSet_of_forall_ae_extChartAt_symm_notMem
-    (H' := G) (subset_univ _) isOpen_univ hf.continuous.continuousOn Measure.addHaar fun a b ↦ ?_
+    (H' := G) (subset_univ _) isOpen_univ hf.contMDiff.continuous.continuousOn
+      Measure.addHaar fun a b ↦ ?_
   rw [univ_inter, ae_restrict_iff' isOpen_interior.measurableSet]
   have hL := hf.locallyLipschitzOn_extend_comp_extend_symm
     (IsManifold.chart_mem_maximalAtlas a) (IsManifold.chart_mem_maximalAtlas b)
@@ -58,7 +59,7 @@ theorem IsLocallyLipschitzMap.ae_mdifferentiableAt (hf : IsLocallyLipschitzMap I
   have hb : f ((extChartAt I a).symm z) ∈ (chartAt G b).source := h.2
   refine not_not.mpr ((mdifferentiableAt_iff_of_mem_source
     (extChartAt_symm_mem_chart_source h.1) hb).mpr
-      ⟨hf.continuous.continuousAt, ?_⟩)
+      ⟨hf.contMDiff.continuous.continuousAt, ?_⟩)
   rw [(extChartAt I a).right_inv h.1]
   exact (hz hzmem).differentiableWithinAt
 

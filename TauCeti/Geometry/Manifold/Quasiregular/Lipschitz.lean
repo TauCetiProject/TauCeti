@@ -44,7 +44,7 @@ variable {E H M F G N : Type*}
 
 /-- A map locally Lipschitz in charts is `K`-quasiregular exactly when `K ≥ 1` and
 `‖df‖ⁿ ≤ K J(df)` holds almost everywhere for its classical differential. -/
-theorem IsLocallyLipschitzMap.isKQuasiregularMap_iff (hf : IsLocallyLipschitzMap I J f) :
+theorem ContMDiffHolder.isKQuasiregularMap_iff (hf : ContMDiffHolder I J 0 1 f) :
     IsKQuasiregularMap oM oN K f ↔ 1 ≤ K ∧ ∀ᶠ x in Manifold.ae I M,
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
