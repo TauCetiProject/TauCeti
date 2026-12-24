@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Action
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Pullback
 import TauCeti.Algebra.AlgebraicGroup.Trivial
-import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # The loop Grassmannian as the fpqc quotient of loops by positive loops
@@ -234,7 +233,7 @@ trivial group, with coordinate Hopf algebra `k`, is the base point. -/
 theorem eq_loopGrassmannianBasePoint_self (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     (z : (loopGrassmannian k k).obj.obj A) : z = loopGrassmannianBasePoint k k A := by
   have : (CommAlgCat.fpqcTopology k).WEqualsLocallyBijective (Type (u + 1)) :=
-    GrothendieckTopology.wEqualsLocallyBijective_type_max.{0} _
+    CommAlgCat.wEqualsLocallyBijective_fpqcTopology.{u, 0} k
   refine cosetSheaf.eq_of_forall_map_eq_π.{u + 1, u} (CommAlgCat.fpqcTopology k)
     (positiveLoopToLoopPresheaf k k) (loopGrassmannian k k) z fun B f g hg ↦ ?_
   rw [hg, loopGrassmannian_map_basePoint, WithConv.convPoint_eq_one g]

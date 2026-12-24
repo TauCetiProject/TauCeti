@@ -35,7 +35,9 @@ over `k` and over `K`, as in `TauCeti.HopfAlgebra.loopGroup`.
   the inclusion of positive loops into loops.
 * `TauCeti.HopfAlgebra.loopGroupBaseChangeIso_hom_app_mem_range_iff`: a loop of `G` is positive
   exactly when the corresponding loop of `G_K` is.
-* `CommHopfAlgCat.Hom.loopGroupBaseChangeIso_hom_app_loopGroupFunctor_map_app`: naturality in `G`.
+* `CommHopfAlgCat.Hom.loopGroupBaseChangeIso_hom_app_loopGroupFunctor_map_app` and
+  `CommHopfAlgCat.Hom.positiveLoopGroupBaseChangeIso_hom_app_positiveLoopGroupFunctor_map_app`:
+  naturality in `G`.
 -/
 
 public section
@@ -93,8 +95,12 @@ noncomputable def positiveLoopGroupBaseChangeIso :
       let : Algebra k S := Algebra.compHom S (algebraMap k K)
       have : IsScalarTower k K S := .of_algebraMap_eq' rfl
       ext g
-      exact (AlgHom.mapValue_baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := R⟦X⟧)
-        (S := S⟦X⟧) (PowerSeries.mapAlgHom f.hom) g).symm
+      have hf : (PowerSeries.mapAlgHom f.hom).restrictScalars k =
+          PowerSeries.mapAlgHom (f.hom.restrictScalars k) := by
+        ext; simp [PowerSeries.mapAlgHom_apply]
+      exact (congrArg (fun φ ↦ AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue φ g)) hf).symm.trans
+        (AlgHom.mapValue_baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := R⟦X⟧)
+          (S := S⟦X⟧) (PowerSeries.mapAlgHom f.hom) g).symm
 
 -- The four evaluation lemmas below spell out the source and target of the component `app R`:
 -- `simp` rewrites the objects of the composite functors in its type by `Functor.comp_obj`, so
@@ -163,10 +169,13 @@ theorem loopGroupBaseChangeIso_hom_app_positiveLoopToLoop_app (R : CommAlgCat.{m
         ((positiveLoopGroupBaseChangeIso k K H).hom.app R g) := by
   let : Algebra k R := Algebra.compHom R (algebraMap k K)
   have : IsScalarTower k K R := .of_algebraMap_eq' rfl
-  exact ((congrArg _ (positiveLoopToLoop_app_apply k H _ g)).trans
-    (AlgHom.mapValue_baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := R⟦X⟧)
-      (S := R⸨X⸩) (HahnSeries.ofPowerSeriesAlg ℤ K) g).symm).trans
-      (positiveLoopToLoop_app_apply K (K ⊗[k] H) R _).symm
+  have hι : (HahnSeries.ofPowerSeriesAlg (A := R) ℤ K).restrictScalars k =
+      HahnSeries.ofPowerSeriesAlg ℤ k := by ext; simp
+  exact (((congrArg _ (positiveLoopToLoop_app_apply k H _ g)).trans
+    (congrArg (fun φ ↦ AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue φ g)) hι).symm).trans
+      (AlgHom.mapValue_baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := R⟦X⟧)
+        (S := R⸨X⸩) (HahnSeries.ofPowerSeriesAlg ℤ K) g).symm).trans
+        (positiveLoopToLoop_app_apply K (K ⊗[k] H) R _).symm
 
 /-- A loop of `G` is positive exactly when the corresponding loop of `G_K` is. -/
 theorem loopGroupBaseChangeIso_hom_app_mem_range_iff (R : CommAlgCat.{max u' w} K)
@@ -206,5 +215,22 @@ theorem loopGroupBaseChangeIso_hom_app_loopGroupFunctor_map_app {k : Type u} [Co
   let : Algebra k R := Algebra.compHom R (algebraMap k K)
   have : IsScalarTower k K R := .of_algebraMap_eq' rfl
   exact BialgHom.baseChangePointsMulEquiv_mapDomain (K := K) (R := R⸨X⸩) φ.hom g
+
+/-- The base change isomorphism of positive loop groups is natural in the group: for a morphism
+`φ : H ⟶ L` of commutative Hopf algebras, it intertwines composition of positive loops with `φ` and
+with the scalar extension of `φ`. -/
+theorem positiveLoopGroupBaseChangeIso_hom_app_positiveLoopGroupFunctor_map_app {k : Type u}
+    [CommRing k] {K : Type u'} [CommRing K] [Algebra k K] {H L : CommHopfAlgCat.{v} k} (φ : H ⟶ L)
+    (R : CommAlgCat.{max u' w} K)
+    (g : (positiveLoopGroup k L).obj (CommAlgCat.restrictScalarsObj (algebraMap k K) R)) :
+    (positiveLoopGroupBaseChangeIso k K H).hom.app R
+        (((TauCeti.CommHopfAlgCat.positiveLoopGroupFunctor k).map φ.op).app
+          (CommAlgCat.restrictScalarsObj (algebraMap k K) R) g) =
+      ((TauCeti.CommHopfAlgCat.positiveLoopGroupFunctor K).map
+        (TauCeti.CommHopfAlgCat.baseChangeMap (K := K) φ).op).app R
+          ((positiveLoopGroupBaseChangeIso k K L).hom.app R g) := by
+  let : Algebra k R := Algebra.compHom R (algebraMap k K)
+  have : IsScalarTower k K R := .of_algebraMap_eq' rfl
+  exact BialgHom.baseChangePointsMulEquiv_mapDomain (K := K) (R := R⟦X⟧) φ.hom g
 
 end CommHopfAlgCat.Hom

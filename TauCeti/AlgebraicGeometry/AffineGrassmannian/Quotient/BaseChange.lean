@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.BaseChange
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.RestrictScalars
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Restriction
-import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # The loop Grassmannian and extension of the base ring
@@ -44,7 +43,8 @@ The fpqc topologies fix the universe of the test algebras to be that of the base
 * `TauCeti.HopfAlgebra.loopGrassmannianBaseChangeIso_hom_app_projection_app`,
   `TauCeti.HopfAlgebra.loopGrassmannianBaseChangeIso_hom_app_basePoint` and
   `TauCeti.HopfAlgebra.loopGrassmannianBaseChangeIso_hom_app_smul`: the isomorphism is compatible
-  with the projections from the loop groups, the base points and the actions of loops.
+  with the projections from the loop groups, the base points and the actions of loops. The
+  corresponding statements for its inverse have `inv` in place of `hom`.
 * `CommHopfAlgCat.Hom.map_loopGrassmannianMap_comp_loopGrassmannianBaseChangeIso_hom`: it is natural
   in the group `G`.
 
@@ -69,11 +69,6 @@ noncomputable section
 
 variable (k : Type u) [CommRing k] (K : Type u) [CommRing K] [Algebra k K]
   (H : Type v) [Semiring H] [_root_.HopfAlgebra k H]
-
--- Instance search does not find the universe `v` in `wEqualsLocallyBijective_type_max`.
-private instance wEqualsLocallyBijective_fpqcTopology (L : Type u) [CommRing L] :
-    (CommAlgCat.fpqcTopology L).WEqualsLocallyBijective (Type (max (u + 1) v)) :=
-  GrothendieckTopology.wEqualsLocallyBijective_type_max.{v} _
 
 /-- **The loop Grassmannian commutes with extension of the base ring.** The restriction of `Gr_G` to
 commutative `K`-algebras is the loop Grassmannian of the base change `G_K`. -/
@@ -118,17 +113,36 @@ theorem loopGrassmannianBaseChangeIso_inv_app_projection_app (A : ((CommAlgCat.{
 
 /-- **The base change isomorphism is equivariant.** It intertwines the action of a loop `x` of `G`
 with the action of the corresponding loop of `G_K`. -/
+@[simp]
 theorem loopGrassmannianBaseChangeIso_hom_app_smul (A : ((CommAlgCat.{u} K)ᵒᵖ)ᵒᵖ)
     (x : (loopGroup k H).obj
       ((CommAlgCat.restrictScalars.{u} (algebraMap k K)).op.op.obj A).unop.unop)
     (z : (loopGrassmannian k H).obj.obj
       ((CommAlgCat.restrictScalars.{u} (algebraMap k K)).op.op.obj A)) :
-    (loopGrassmannianBaseChangeIso k K H).hom.hom.app A (x • z) =
+    dsimp% (loopGrassmannianBaseChangeIso k K H).hom.hom.app A (x • z) =
       HSMul.hSMul (α := (loopGroup K (K ⊗[k] H)).obj A.unop.unop)
         (β := (loopGrassmannian K (K ⊗[k] H)).obj.obj A)
         ((loopGroupBaseChangeIso k K H).hom.app A.unop.unop x)
         ((loopGrassmannianBaseChangeIso k K H).hom.hom.app A z) :=
   cosetSheaf.restrictIso_hom_app_smul.{u + 1, max u v}
+    (CommAlgCat.restrictScalars.{u} (algebraMap k K)).op _ _
+    (i := positiveLoopToLoopPresheaf k H) (i' := positiveLoopToLoopPresheaf K (K ⊗[k] H)) _ _ A x z
+
+/-- The inverse of the base change isomorphism intertwines the action of a loop `x` of `G_K` with
+the action of the corresponding loop of `G`. -/
+@[simp]
+theorem loopGrassmannianBaseChangeIso_inv_app_smul (A : ((CommAlgCat.{u} K)ᵒᵖ)ᵒᵖ)
+    (x : (loopGroup K (K ⊗[k] H)).obj A.unop.unop)
+    (z : (loopGrassmannian K (K ⊗[k] H)).obj.obj A) :
+    dsimp% (loopGrassmannianBaseChangeIso k K H).inv.hom.app A (x • z) =
+      HSMul.hSMul
+        (α := (loopGroup k H).obj
+          ((CommAlgCat.restrictScalars.{u} (algebraMap k K)).op.op.obj A).unop.unop)
+        (β := (loopGrassmannian k H).obj.obj
+          ((CommAlgCat.restrictScalars.{u} (algebraMap k K)).op.op.obj A))
+        ((loopGroupBaseChangeIso k K H).inv.app A.unop.unop x)
+        ((loopGrassmannianBaseChangeIso k K H).inv.hom.app A z) :=
+  cosetSheaf.restrictIso_inv_app_smul.{u + 1, max u v}
     (CommAlgCat.restrictScalars.{u} (algebraMap k K)).op _ _
     (i := positiveLoopToLoopPresheaf k H) (i' := positiveLoopToLoopPresheaf K (K ⊗[k] H)) _ _ A x z
 
@@ -142,6 +156,19 @@ theorem loopGrassmannianBaseChangeIso_hom_app_basePoint (A : ((CommAlgCat.{u} K)
   rw [← loopGrassmannianProjection_app_one, ← loopGrassmannianProjection_app_one]
   refine (loopGrassmannianBaseChangeIso_hom_app_projection_app k K H A 1).trans ?_
   exact congrArg (fun g ↦ (loopGrassmannianProjection K (K ⊗[k] H)).app A (ULift.up g))
+    (map_one _)
+
+/-- The inverse of the base change isomorphism preserves base points. -/
+@[simp]
+theorem loopGrassmannianBaseChangeIso_inv_app_basePoint (A : ((CommAlgCat.{u} K)ᵒᵖ)ᵒᵖ) :
+    (loopGrassmannianBaseChangeIso k K H).inv.hom.app A
+        (loopGrassmannianBasePoint K (K ⊗[k] H) A) =
+      loopGrassmannianBasePoint k H
+        (op (op (CommAlgCat.restrictScalarsObj (algebraMap k K) A.unop.unop))) := by
+  rw [← loopGrassmannianProjection_app_one, ← loopGrassmannianProjection_app_one]
+  refine (loopGrassmannianBaseChangeIso_inv_app_projection_app k K H A 1).trans ?_
+  exact congrArg (fun g ↦ (loopGrassmannianProjection k H).app
+    (op (op (CommAlgCat.restrictScalarsObj (algebraMap k K) A.unop.unop))) (ULift.up g))
     (map_one _)
 
 end

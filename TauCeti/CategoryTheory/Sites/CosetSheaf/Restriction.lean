@@ -137,9 +137,10 @@ variable [(J.W (A := Type (max w w'))).IsMonoidal] [(K.W (A := Type (max w w')))
 
 /-- The inverse of the restriction isomorphism intertwines the left action on `G'/N'` of a section
 `x` of `G'` over `X` with the action on `G/N` of the corresponding section of `G` over `F(X)`. -/
+@[simp]
 theorem restrictIso_inv_app_smul (X : Cᵒᵖ) (x : G'.obj X)
     (z : (cosetSheaf.{w'} J i').obj.obj X) :
-    (restrictIso.{w'} F J K e h).inv.hom.app X (x • z) =
+    dsimp% (restrictIso.{w'} F J K e h).inv.hom.app X (x • z) =
       HSMul.hSMul (α := G.obj (F.op.obj X)) (β := (cosetSheaf.{w'} K i).obj.obj (F.op.obj X))
         (e.inv.app X x) ((restrictIso.{w'} F J K e h).inv.hom.app X z) := by
   -- It is enough to compare the two sides after restrictions `f` along which `z` becomes the class
@@ -164,9 +165,10 @@ theorem restrictIso_inv_app_smul (X : Cᵒᵖ) (x : G'.obj X)
 
 /-- **Equivariance of the restriction isomorphism.** It intertwines the left action on `G/N` of a
 section `x` of `G` over `F(X)` with the action on `G'/N'` of the corresponding section of `G'`. -/
+@[simp]
 theorem restrictIso_hom_app_smul (X : Cᵒᵖ) (x : G.obj (F.op.obj X))
     (z : (cosetSheaf.{w'} K i).obj.obj (F.op.obj X)) :
-    (restrictIso.{w'} F J K e h).hom.hom.app X (x • z) =
+    dsimp% (restrictIso.{w'} F J K e h).hom.hom.app X (x • z) =
       HSMul.hSMul (α := G'.obj X) (β := (cosetSheaf.{w'} J i').obj.obj X) (e.hom.app X x)
         ((restrictIso.{w'} F J K e h).hom.hom.app X z) := by
   let α := (sheafToPresheaf J _).mapIso (restrictIso.{w'} F J K e h)
