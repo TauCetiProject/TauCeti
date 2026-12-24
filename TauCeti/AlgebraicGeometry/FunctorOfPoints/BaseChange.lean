@@ -210,4 +210,3 @@ theorem relativelyRepresentable_unitLocus_ι (I : Set R) :
         implies_true, true_and]⟩
 
 end CategoryTheory.Functor
-

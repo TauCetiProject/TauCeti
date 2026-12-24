@@ -179,5 +179,3 @@ theorem isAcyclicOver_of_bijective {Y : CommRingCat.{u} ⥤ Type (max w u)} (B :
   rw [locallyConstantClass_apply, locallyConstantFreeHom_eq]
 
 end TauCeti.TestRingCat
-
-

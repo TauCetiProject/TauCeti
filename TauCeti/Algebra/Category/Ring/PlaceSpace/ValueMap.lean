@@ -458,5 +458,3 @@ theorem isAcyclicOver_uliftValueMap (hZ : Z.IsSeparated (𝟭 CommRingCat.{u}))
 end Cohomology
 
 end TauCeti.ResiduePlace
-
-

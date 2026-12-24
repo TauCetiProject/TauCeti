@@ -326,4 +326,3 @@ theorem exists_valuationSubring_eq_finiteValueSubring {Z : CommRingCat.{u} ⥤ T
     exact h_nonunit ((isUnit_map_iff φ _).mp h2)
 
 end TauCeti.ResiduePlace
-

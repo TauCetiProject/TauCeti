@@ -332,4 +332,3 @@ theorem placeSpaceMap_app_mk (Z : CommRingCat.{u} ⥤ Type u) (α : D →+* P)
 end ResiduePlace
 
 end TauCeti
-
