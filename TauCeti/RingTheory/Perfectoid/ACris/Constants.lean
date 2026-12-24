@@ -176,6 +176,10 @@ variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
 def unramifiedConstants : K(p, k) →+* BCrisPlus p ξ :=
   Localization.awayUnramifiedConstants p (ACris p ξ) ι
 
+theorem unramifiedConstants_def :
+    unramifiedConstants p ξ ι = Localization.awayUnramifiedConstants p (ACris p ξ) ι :=
+  (rfl)
+
 @[simp]
 theorem unramifiedConstants_algebraMap (x : _root_.WittVector p k) :
     unramifiedConstants p ξ ι (algebraMap (_root_.WittVector p k) K(p, k) x) =
@@ -220,7 +224,8 @@ theorem unramifiedConstants_injective (hξ : _root_.WittVector.fontaineTheta R p
   let θ := (_root_.WittVector.fontaineTheta R p).augmentPeriodPDEnvelopeCompletion hξ hp
   have : Nontrivial R := not_subsingleton_iff_nontrivial.mp fun h ↦
     (Fact.out : ¬IsUnit (p : R)) (isUnit_of_subsingleton _)
-  have : Nontrivial (BCrisPlus p ξ) := Localization.nontrivial_away_of_map p θ hp
+  have : Nontrivial (BCrisPlus p ξ) :=
+    Localization.nontrivial_away_of_map p θ fun ⟨n, hn⟩ ↦ (hp.pow n).ne_zero hn
   exact (unramifiedConstants p ξ ι).injective
 
 end BCrisPlus

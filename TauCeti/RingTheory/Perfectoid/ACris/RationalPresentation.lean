@@ -112,6 +112,12 @@ theorem rationalPresentation_algebraMap_padic (hξ : I = Ideal.span {ξ}) (q : �
       algebraMap ℚ_[p] (Localization.Away (p : P)) q :=
   (rationalPresentationPadic p hξ).commutes q
 
+@[simp]
+theorem rationalPresentation_symm_algebraMap_padic (hξ : I = Ideal.span {ξ}) (q : ℚ_[p]) :
+    (rationalPresentation p hξ).symm (algebraMap ℚ_[p] (Localization.Away (p : P)) q) =
+      algebraMap ℚ_[p] (Localization.Away (p : D)) q :=
+  (rationalPresentationPadic p hξ).symm.commutes q
+
 end Presentation
 
 section Frobenius
@@ -144,6 +150,16 @@ theorem rationalFrobenius_algebraMap_wittVector (w : _root_.WittVector p T) :
       algebraMap (_root_.WittVector p T) B (_root_.WittVector.frobenius w) := by
   rw [IsScalarTower.algebraMap_apply _ D B, rationalFrobenius_algebraMap,
     frobeniusLift_algebraMap, ← IsScalarTower.algebraMap_apply]
+
+@[simp]
+theorem rationalFrobenius_algebraMap_padic (q : ℚ_[p]) :
+    rationalFrobenius p I (algebraMap ℚ_[p] B q) = algebraMap ℚ_[p] B q := by
+  have h (z : ℤ_[p]) : rationalFrobenius p I (algebraMap ℤ_[p] B z) = algebraMap ℤ_[p] B z := by
+    rw [IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p T) B,
+      rationalFrobenius_algebraMap_wittVector, TauCeti.WittVector.algebraMap_eq_padicConstants,
+      TauCeti.WittVector.frobenius_padicConstants]
+  let g : B →ₐ[ℤ_[p]] B := { rationalFrobenius p I with commutes' := h }
+  exact (g.extendScalarsOfIsLocalization ℚ_[p] (Submonoid.powers (p : ℤ_[p]))).commutes q
 
 /-- The principal presentation intertwines the two rational Frobenius maps. -/
 theorem rationalPresentation_wittFrobenius {I : Ideal (_root_.WittVector p T)}
@@ -220,14 +236,12 @@ theorem rationalMap_algebraMap (f : R →+* S) (w : W) :
 @[simp]
 theorem rationalMap_algebraMap_padic (f : R →+* S) (q : ℚ_[p]) :
     rationalMap p f (algebraMap ℚ_[p] B q) = algebraMap ℚ_[p] B' q := by
-  have h : (rationalMap p f).comp (algebraMap ℚ_[p] B) = algebraMap ℚ_[p] B' := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p]))
-    ext z
-    simp only [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p]]
+  have h (z : ℤ_[p]) : rationalMap p f (algebraMap ℤ_[p] B z) = algebraMap ℤ_[p] B' z := by
     rw [IsScalarTower.algebraMap_apply ℤ_[p] W B, rationalMap_algebraMap,
       IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt S p)) B']
     exact congrArg _ (TauCeti.WittVector.map_padicIntHom p (PreTilt.map p f) z)
-  exact RingHom.congr_fun h q
+  let g : B →ₐ[ℤ_[p]] B' := { rationalMap p f with commutes' := h }
+  exact (g.extendScalarsOfIsLocalization ℚ_[p] (Submonoid.powers (p : ℤ_[p]))).commutes q
 
 /-- Maps of untilts intertwine rational Frobenius without choosing kernel generators. -/
 theorem rationalMap_rationalFrobenius (f : R →+* S) (x : B) :
@@ -323,14 +337,10 @@ theorem rationalPresentation_rationalUnramifiedConstants (hξ : Iθ = Ideal.span
     (x : K(p, k)) :
     rationalPresentation p hξ (rationalUnramifiedConstants p ι x) =
       BCrisPlus.unramifiedConstants p ξ ι x := by
-  have he : (rationalPresentation p hξ).toRingHom.comp
-      (rationalUnramifiedConstants p ι) = BCrisPlus.unramifiedConstants p ξ ι := by
-    apply IsLocalization.ringHom_ext (Submonoid.powers (p : _root_.WittVector p k))
-    apply RingHom.ext
-    intro w
-    simp [ACris.unramifiedConstants_apply, IsScalarTower.algebraMap_apply W (ACris p ξ)
-      (BCrisPlus p ξ)]
-  exact RingHom.congr_fun he x
+  rw [BCrisPlus.unramifiedConstants_def]
+  refine Localization.map_awayUnramifiedConstants p D ι (ACris p ξ) (RingHom.id R)
+    (rationalPresentation p hξ).toRingHom (fun w ↦ ?_) x
+  simp
 
 @[simp]
 theorem rationalPresentation_symm_unramifiedConstants (hξ : Iθ = Ideal.span {ξ}) (x : K(p, k)) :
@@ -356,7 +366,8 @@ theorem nontrivial_rationalEnvelope (hp : IsRegular (p : R)) : Nontrivial B := b
   let g := map p θ (J := ⊥) (I := Iθ) (Ideal.ker_le_comap θ)
   let e := presentation p (Ideal.span_singleton_eq_bot.mpr (rfl : (0 : R) = 0)).symm
   let a := (RingHom.id R).augmentPeriodPDEnvelopeCompletion (p := p) (map_zero _) hp
-  exact Localization.nontrivial_away_of_map p (a.comp (e.toRingHom.comp g)) hp
+  exact Localization.nontrivial_away_of_map p (a.comp (e.toRingHom.comp g))
+    fun ⟨n, hn⟩ ↦ (hp.pow n).ne_zero hn
 
 /-- The unramified field embeds for every p-torsion-free untilt. -/
 theorem rationalUnramifiedConstants_injective (hp : IsRegular (p : R)) :

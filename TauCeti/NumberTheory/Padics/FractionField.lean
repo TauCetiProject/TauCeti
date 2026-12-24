@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!
@@ -103,9 +104,8 @@ section PadicScalars
 variable (p) (X : Type*) [CommSemiring X] [Algebra ℤ_[p] X]
 
 local instance : IsLocalization (Algebra.algebraMapSubmonoid X (Submonoid.powers (p : ℤ_[p])))
-    (Localization.Away (p : X)) := by
-  rw [Algebra.algebraMapSubmonoid_powers, map_natCast]
-  infer_instance
+    (Localization.Away (p : X)) :=
+  Localization.isLocalization_algebraMapSubmonoid_powers_natCast p (algebraMap ℤ_[p] X)
 
 /-- Extend integral scalars after inverting p. Kept explicit since X may already
 have rational scalars, which also induce an algebra on its localization. -/
