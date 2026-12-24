@@ -140,6 +140,8 @@ theorem mk_smul (x : X) {b : B} (p : P b) (g : G) :
     mk ρ hρ x (op g • p) = op (ρ x g) • mk ρ hρ x p := by
   have := nonempty_fiber_of_nonempty G P
   rw [mk_def, mk_def]
+  -- The fibre of `pr_B^* P` over `(x, b)` is by definition `P b`, so the transformation rule of
+  -- the class `[p, 1]` of the fibrewise extension applies to `p`.
   exact FiberwiseExtend.mk_smul_one (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) _ _ (b := (x, b))
     p g
 
@@ -215,6 +217,8 @@ theorem principalEquivOfEquivariant_unique {Q : X × B → Type*}
     (hψ : ∀ x {b} (p : P b), ψ.toEquiv (x, b) (mk ρ hρ x p) = φ x p) :
     ψ = principalEquivOfEquivariant ρ hρ φ hφ hφc :=
   haveI := nonempty_fiber_of_nonempty G P
+  -- By `mk_def`, `mk ρ hρ q.1 p` is the class `[p, 1]` of the fibrewise extension over
+  -- `(q.1, q.2)`, which is `q`; so `hψ` is the hypothesis of the fibrewise universal property.
   FiberwiseExtend.principalEquivOfEquivariant_unique
     (P := ⇑(ContinuousMap.snd : C(X × B, B)) *ᵖ P) (Q := Q) _ _ (fun q p ↦ φ q.1 p)
     (fun q p g ↦ hφ q.1 p g) _ ψ fun q p ↦ hψ q.1 (b := q.2) p
@@ -368,7 +372,7 @@ variable {ρ hρ} in
 theorem mk_eq_mk_iff {x : X} {b : B} {p q : P b} {z w : ℂ} :
     mk ρ hρ x p z = mk ρ hρ x q w ↔ z = ρ x (division G p q) • w := by
   conv_lhs => rw [← smul_division (G := G) p q, mk_smul]
-  exact (AssociatedBundle.mk_bijective _).injective.eq_iff
+  exact (mk_bijective ρ hρ x p).injective.eq_iff
 
 /-- The inverse of the identification of `ℂ` with a fibre given by `p` reads the class `[x, q, z]`
 as `ρ x g • z`, where `g` is the element of `G` with `p • g = q`. -/
@@ -431,6 +435,45 @@ theorem isOpenQuotientMap_totalSpaceMk_mk :
     (p := fun y ↦ y.1.2.snd) (continuous_fst.comp continuous_fst)
     (continuous_snd.comp continuous_fst) continuous_snd)
 
+section Comparison
+
+/-! The lines of the naturality and slice identifications are both the line of a principal
+equivalence `ψ` into a pullback `f *ᵖ Q`, followed by the comparison of the line of `f *ᵖ Q` with
+the pullback of the line of `Q`. -/
+
+variable {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
+  {P' : Y → Type*} [TopologicalSpace (TotalSpace Circle P')] [∀ y, TopologicalSpace (P' y)]
+  [FiberBundle Circle P'] [∀ y, MulAction Circleᵐᵒᵖ (P' y)] [PrincipalBundle Circle P']
+  {Q : Z → Type*} [TopologicalSpace (TotalSpace Circle Q)] [∀ z, TopologicalSpace (Q z)]
+  [FiberBundle Circle Q] [∀ z, Nonempty (Q z)] [∀ z, MulAction Circleᵐᵒᵖ (Q z)]
+  [PrincipalBundle Circle Q] (f : C(Y, Z)) (ψ : PrincipalBundle.Equiv Circle P' (⇑f *ᵖ Q))
+
+/-- The line of a principal equivalence into a pullback, followed by the pullback comparison,
+sends `[p, z]` to `[ψ p, z]`. -/
+private theorem associatedContinuousLinearEquiv_trans_pullback_mk {y : Y} (p : P' y) (z : ℂ) :
+    ((ψ.associatedContinuousLinearEquiv ℂ ℂ y).trans
+        (AssociatedBundle.pullbackContinuousLinearEquiv ℂ f y)) (AssociatedBundle.mk Circle p z) =
+      (AssociatedBundle.mk Circle (ψ.toEquiv y p : Q (f y)) z :
+        AssociatedBundle Circle Q ℂ (f y)) := by
+  rw [ContinuousLinearEquiv.trans_apply, PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
+    AssociatedBundle.pullbackContinuousLinearEquiv_apply]
+  -- The fibre of `f *ᵖ Q` over `y` is by definition `Q (f y)`, which contains `ψ p`.
+  exact AssociatedBundle.pullbackEquiv_mk f y (ψ.toEquiv y p : Q (f y)) z
+
+/-- The line of a principal equivalence into a pullback, followed by the pullback comparison, is
+continuous on total spaces. -/
+private theorem continuous_associatedContinuousLinearEquiv_trans_pullback :
+    Continuous fun v : TotalSpace ℂ (AssociatedBundle Circle P' ℂ) ↦
+      TotalSpace.mk' ℂ (E := ⇑f *ᵖ (AssociatedBundle Circle Q ℂ)) v.proj
+        (((ψ.associatedContinuousLinearEquiv ℂ ℂ v.proj).trans
+          (AssociatedBundle.pullbackContinuousLinearEquiv ℂ f v.proj)) v.snd) := by
+  refine ((AssociatedBundle.pullbackHomeomorph (F := ℂ) f).continuous.comp
+    (ψ.continuous_associatedContinuousLinearEquiv (𝕜 := ℂ) (F := ℂ))).congr fun v ↦ ?_
+  simp only [Function.comp_apply, AssociatedBundle.pullbackHomeomorph_apply,
+    ContinuousLinearEquiv.trans_apply, AssociatedBundle.pullbackContinuousLinearEquiv_apply]
+
+end Comparison
+
 section Naturality
 
 /-! ### Naturality and slices -/
@@ -455,16 +498,13 @@ theorem pullbackContinuousLinearEquiv_mk (x : X') {b : B'} (p : P (k b)) (z : �
     pullbackContinuousLinearEquiv ρ hρ f k (x, b)
         (mk (P := ⇑k *ᵖ P) (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id)) x p z) =
       mk ρ hρ (f x) p z := by
-  rw [pullbackContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply]
+  rw [pullbackContinuousLinearEquiv]
   -- By `mk_def`, the class is `[[x, p], z]`; `rw` cannot see `p : P (k b)` in the fibre of
-  -- `k *ᵖ P` over `b`, so the first step is applied with `congrArg`.
-  refine (congrArg (AssociatedBundle.pullbackContinuousLinearEquiv ℂ (f.prodMap k) (x, b))
-    (PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk _ (UniversalCircle.mk (P := ⇑k *ᵖ P)
-      (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id)) x p) z)).trans ?_
-  rw [UniversalCircle.pullbackPrincipalEquiv_mk,
-    AssociatedBundle.pullbackContinuousLinearEquiv_apply]
-  -- The fibre of the pullback over `(x, b)` is the fibre over `(f x, k b)`.
-  exact AssociatedBundle.pullbackEquiv_mk (f.prodMap k) (x, b) (UniversalCircle.mk ρ hρ (f x) p) z
+  -- `k *ᵖ P` over `b`, so the class formula of the comparison is applied with `Eq.trans`.
+  refine (associatedContinuousLinearEquiv_trans_pullback_mk _ _ (UniversalCircle.mk (P := ⇑k *ᵖ P)
+    (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id)) x p) z).trans ?_
+  rw [UniversalCircle.pullbackPrincipalEquiv_mk]
+  exact (mk_def ρ hρ (f x) p z).symm
 
 /-- The naturality equivalence of the universal line is continuous on total spaces. -/
 theorem continuous_pullbackContinuousLinearEquiv :
@@ -472,12 +512,8 @@ theorem continuous_pullbackContinuousLinearEquiv :
         (UniversalLine (⇑k *ᵖ P) (fun x ↦ ρ (f x)) (hρ.comp (f.continuous.prodMap continuous_id))) ↦
       TotalSpace.mk' ℂ (E := ⇑(f.prodMap k) *ᵖ (UniversalLine P ρ hρ)) v.proj
         (pullbackContinuousLinearEquiv ρ hρ f k v.proj v.snd) := by
-  refine ((AssociatedBundle.pullbackHomeomorph (F := ℂ) (f.prodMap k)).continuous.comp
-    ((UniversalCircle.pullbackPrincipalEquiv ρ hρ f k).continuous_associatedContinuousLinearEquiv
-      (𝕜 := ℂ) (F := ℂ))).congr fun v ↦ ?_
-  simp only [Function.comp_apply, AssociatedBundle.pullbackHomeomorph_apply,
-    pullbackContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply,
-    AssociatedBundle.pullbackContinuousLinearEquiv_apply]
+  unfold pullbackContinuousLinearEquiv
+  exact continuous_associatedContinuousLinearEquiv_trans_pullback _ _
 
 omit [∀ b, Nonempty (P b)] in
 /-- **The universal line over a slice.** Its restriction to `{x₀} × B` is the line of the extension
@@ -498,12 +534,10 @@ theorem sliceContinuousLinearEquiv_mk_inl (x₀ : X) {b : B} (p : P b) (z : ℂ)
         (AssociatedBundle.mk Circle
           (Extend.inl (ρ x₀ : G →* Circle) (map_continuous (ρ x₀)) p) z) =
       mk ρ hρ x₀ p z := by
-  rw [sliceContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply,
-    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk,
-    UniversalCircle.slicePrincipalEquiv_inl, AssociatedBundle.pullbackContinuousLinearEquiv_apply]
-  -- The fibre of the pullback over `b` is the fibre over `(x₀, b)`.
-  exact AssociatedBundle.pullbackEquiv_mk ((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) b
-    (UniversalCircle.mk ρ hρ x₀ p) z
+  rw [sliceContinuousLinearEquiv, associatedContinuousLinearEquiv_trans_pullback_mk,
+    UniversalCircle.slicePrincipalEquiv_inl]
+  -- The class `[[x₀, p], z]` of the line over `(x₀, b)` is `[x₀, p, z]` by `mk_def`.
+  exact (mk_def ρ hρ x₀ p z).symm
 
 omit [∀ b, Nonempty (P b)] in
 /-- The identification of the universal line over a slice is continuous on total spaces. -/
@@ -513,13 +547,8 @@ theorem continuous_sliceContinuousLinearEquiv (x₀ : X) :
       TotalSpace.mk' ℂ
         (E := ⇑((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B)) *ᵖ (UniversalLine P ρ hρ))
         v.proj (sliceContinuousLinearEquiv ρ hρ x₀ v.proj v.snd) := by
-  refine ((AssociatedBundle.pullbackHomeomorph (F := ℂ)
-    ((ContinuousMap.const B x₀).prodMk (ContinuousMap.id B))).continuous.comp
-    ((UniversalCircle.slicePrincipalEquiv ρ hρ x₀).continuous_associatedContinuousLinearEquiv
-      (𝕜 := ℂ) (F := ℂ))).congr fun v ↦ ?_
-  simp only [Function.comp_apply, AssociatedBundle.pullbackHomeomorph_apply,
-    sliceContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply,
-    AssociatedBundle.pullbackContinuousLinearEquiv_apply]
+  unfold sliceContinuousLinearEquiv
+  exact continuous_associatedContinuousLinearEquiv_trans_pullback _ _
 
 end Naturality
 
