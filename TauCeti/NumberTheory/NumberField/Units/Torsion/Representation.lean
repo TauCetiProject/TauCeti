@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RepresentationTheory.TorsionBy
 import TauCeti.Algebra.Module.Torsion.Int
-import TauCeti.NumberTheory.NumberField.Units.Torsion
+import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 
 /-!
 # The Galois action on the torsion units modulo `p`

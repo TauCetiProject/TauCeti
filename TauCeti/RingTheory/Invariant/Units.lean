@@ -13,9 +13,9 @@ import TauCeti.Algebra.Group.Units.Basic
 # The invariant units of an invariant extension
 
 Let a group `G` act on a commutative ring `B` with invariant ring `A`, that is, `A → B` is injective
-and every element of `B` fixed by `G` comes from `A` (`Algebra.IsInvariant A B G`). Then the units of
-`B` fixed by `G` are the units of `A`: a fixed unit and its inverse both come from `A`. In terms of
-the representation of `G` on the `ℤ`-module `Bˣ`, the map `Aˣ → Bˣ` is an isomorphism onto the
+and every element of `B` fixed by `G` comes from `A` (`Algebra.IsInvariant A B G`). Then the units
+of `B` fixed by `G` are the units of `A`: a fixed unit and its inverse both come from `A`. In terms
+of the representation of `G` on the `ℤ`-module `Bˣ`, the map `Aˣ → Bˣ` is an isomorphism onto the
 invariants.
 
 This applies to a Galois extension `L/F` of fields, and to the rings of integers `𝓞 F → 𝓞 L` of a

@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
 public import TauCeti.NumberTheory.NumberField.Units.PowerClassAction
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.NumberTheory.NumberField.Units.Torsion
+import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Basic
 

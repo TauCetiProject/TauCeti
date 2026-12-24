@@ -13,7 +13,6 @@ import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
-import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # The inverse cyclotomic eigenspace in the units of `F(ζ_p)`
@@ -59,14 +58,6 @@ namespace TauCeti.NumberField.Units
 variable {F L : Type*} [Field F] [NumberField F] [Field L] [NumberField L] [Algebra F L] {p : ℕ}
   [Fact p.Prime] [IsCyclotomicExtension {p} F L] {ζ : L}
 
-omit [Algebra F L] [IsCyclotomicExtension {p} F L] in
-/-- The field `F(ζ_p)` is totally complex if `F` has no primitive `p`-th root of unity, because `p`
-is then odd. -/
-private theorem isTotallyComplex_of_not_exists (hζ : IsPrimitiveRoot ζ p)
-    (hF : ¬ ∃ x : F, IsPrimitiveRoot x p) : IsTotallyComplex L :=
-  hζ.isTotallyComplex <| lt_of_le_of_ne (Fact.out : p.Prime).two_le
-    (ne_two_of_not_exists_isPrimitiveRoot two_ne_zero hF).symm
-
 open IsLocalRing in
 /-- **The free rank of the inverse cyclotomic eigenspace in the units of `F(ζ_p)`.** Let `p` be a
 prime, `F` a number field without a primitive `p`-th root of unity, and `L = F(ζ_p)`. Let `O` be
@@ -82,7 +73,8 @@ theorem finrank_charEigenspace_units_teichmullerCharacter_inv
           ZMod p →* ResidueField O)).comp (hζ.autToPow F))⁻¹)) =
       nrComplexPlaces F := by
   have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
-  have : IsTotallyComplex L := isTotallyComplex_of_not_exists hζ hF
+  have : IsTotallyComplex L :=
+    hζ.isTotallyComplex_of_not_exists_isPrimitiveRoot (Fact.out : p.Prime).one_lt hF
   have : Nontrivial Gal(L/F) := hζ.nontrivial_aut_of_not_exists_isPrimitiveRoot hF
   refine finrank_charEigenspace_units_eq_nrComplexPlaces_of_injective ?_
   rw [← MonoidHom.ker_eq_bot_iff, ker_teichmullerCharacter, MonoidHom.ker_eq_bot_iff]
@@ -104,7 +96,8 @@ theorem finrank_charEigenspace_units_inv_autToPow (hζ : IsPrimitiveRoot ζ p)
       nrComplexPlaces F + if finrank F L = 2 then 1 else 0 := by
   classical
   have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
-  have : IsTotallyComplex L := isTotallyComplex_of_not_exists hζ hF
+  have : IsTotallyComplex L :=
+    hζ.isTotallyComplex_of_not_exists_isPrimitiveRoot (Fact.out : p.Prime).one_lt hF
   have : Nontrivial Gal(L/F) := hζ.nontrivial_aut_of_not_exists_isPrimitiveRoot hF
   have hmap : Function.Injective (Units.map (algebraMap (ZMod p) k : ZMod p →* k)) :=
     Units.map_injective (algebraMap (ZMod p) k).injective
