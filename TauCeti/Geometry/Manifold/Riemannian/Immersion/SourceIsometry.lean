@@ -140,7 +140,7 @@ theorem _root_.IsLocalDiffeomorphAt.immersionSecondFundamentalFormAt_comp
   · rw [immersionSecondFundamentalFormAt_of_not_contMDiffAt hf,
       immersionSecondFundamentalFormAt_of_not_contMDiffAt (f := f ∘ ψ)
         ((hψ.contMDiffAt_comp_iff le_rfl).not.2 hf)]
-    rfl
+    simp only [zero_apply]
 
 /-! ### Restriction of the second fundamental form to an open subset -/
 
