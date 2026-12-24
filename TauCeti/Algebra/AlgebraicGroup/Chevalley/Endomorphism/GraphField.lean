@@ -132,10 +132,12 @@ group is parametrized by the unitary subgroup of the Heisenberg group
   subgroup of the fixed root `γ` do not form a twisted root group of their own: they are the
   centre and the derived subgroup of the twisted root group of the class `{α, ρ α, γ}`.
 
-The root group `x_γ(𝔽_q)` of a root `γ` fixed by `ρ` lies in a commutator subgroup of fixed points
-whenever `γ` is the sum of two roots fixed by `ρ`, over every ring and for every `φ`. Unlike the
-commutators of a twisted root group with the fixed points of the torus, this needs no element
-`s` of the field with `s² ≠ 1`, so it covers the fields with two and three elements:
+In a simply laced type, if the nodes of each cycle of `σ` are pairwise non-adjacent, the
+`F`-fixed points of the root subgroup of a root `γ` fixed by `ρ` lie in a commutator subgroup of
+fixed points whenever `γ` is the sum of two roots fixed by `ρ`, over every ring and for every
+`φ`. Unlike the commutators of a twisted root group with the fixed points of the torus, this
+needs no element `s` of the field with `s² ≠ 1`, so it covers the fields with two and three
+elements:
 
 * `fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator`: in a
   simply laced type, if `σ` has pairwise non-adjacent node cycles and `γ = α + β` with `α` and
@@ -147,9 +149,9 @@ commutators of a twisted root group with the fixed points of the torus, this nee
   subgroup of the group of `F`-fixed points.
 * `fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self_D`
   and `fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator_self_E6`:
-  the condition on the nodes holds in type `Dₙ` for `σ` of order at most two and in type `E₆`.
-  It fails for the chain reversal of type `A₃`, where two roots fixed by `ρ` are equal, opposite
-  or orthogonal.
+  all these conditions hold in type `Dₙ` for `σ` of order at most two and in type `E₆`. The
+  condition on the nodes fails for the chain reversal of type `A₃`, where two roots fixed by `ρ`
+  are equal, opposite or orthogonal.
 
 ## References
 
@@ -804,12 +806,12 @@ variable (hs : t.IsSimplyLaced)
   (horth : ∀ i j, σ.SameCycle i j → i ≠ j → t.cartanMatrix i j = 0)
 include hs horth
 
-/-- **The root group of a sum of two fixed roots lies in a commutator subgroup.** Let
-`F = γ_σ ∘ G(φ)` in a simply laced type, where the nodes of each cycle of the diagram symmetry
-`σ` are pairwise non-adjacent, and let `γ = α + β` be a root with `α` and `β` fixed by the
-permutation of the roots induced by `σ`. Then the `F`-fixed points of the root subgroup of `γ`
-lie in the commutator of the `F`-fixed points of the root subgroups of `α` and `β`. No hypothesis
-is made on the ring `A` or on `φ`. -/
+/-- **The fixed points of the root group of a sum of two fixed roots lie in a commutator
+subgroup.** Let `F = γ_σ ∘ G(φ)` in a simply laced type, where the nodes of each cycle of the
+diagram symmetry `σ` are pairwise non-adjacent, and let `γ = α + β` be a root with `α` and `β`
+fixed by the permutation of the roots induced by `σ`. Then the `F`-fixed points of the root
+subgroup of `γ` lie in the commutator of the `F`-fixed points of the root subgroups of `α` and
+`β`. No hypothesis is made on the ring `A` or on `φ`. -/
 theorem fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le_commutator
     {α β γ : Fin t.numRoots} (hα : t.diagramRootPerm ht hσ α = α)
     (hβ : t.diagramRootPerm ht hσ β = β)
@@ -845,7 +847,7 @@ theorem fixedSubgroup_chevalleyGraphAut_comp_map_inf_range_rootSubgroupPoints_le
       chevalleyDiagramSign_eq_one_of_diagramRootPerm_eq ht hσ horth hβ]
     simp
 
-/-- **The root groups of the fixed roots lie in the derived subgroup of the fixed points.** Let
+/-- **The fixed points of the root groups of the fixed roots lie in the derived subgroup.** Let
 `F = γ_σ ∘ G(φ)` in a simply laced type, where the nodes of each cycle of the diagram symmetry
 `σ` are pairwise non-adjacent, and suppose that the simple root of every node fixed by `σ` has
 Cartan pairing `-1` with some root fixed by the permutation `ρ` of the roots induced by `σ`. Then

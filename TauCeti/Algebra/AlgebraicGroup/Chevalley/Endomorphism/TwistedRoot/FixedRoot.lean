@@ -20,14 +20,13 @@ endomorphism of the points of `D` over `A` that maps the root subgroup `X_α` in
 fixes an element `x_β(v)` with `v` a unit.
 
 This file proves that, when `N` is a unit of `A`, the `F`-fixed points of `X_γ` lie in the
-commutator subgroup of the `F`-fixed points of `X_α` and the `F`-fixed points of `X_β`; the proof
-writes each of them as a single commutator of an `F`-fixed point of `X_α` with `x_β(v)`. For an
-endomorphism `F` that stabilizes the root subgroups of `α` and `β` and fixes `x_β(1)`, such as a
-graph–field endomorphism of a simply laced group at two roots fixed by the graph symmetry, this
-places the `F`-fixed points of `X_γ` in the derived subgroup of the group of fixed points. No
-element of the torus is used, in contrast with the commutators of a root group with the torus,
-which need a ring element `s` with `s² - 1` invertible; so the statement applies over the fields
-with two and three elements.
+commutator subgroup of the `F`-fixed points of `X_α` and the `F`-fixed points of `X_β`, and so in
+the derived subgroup of the group of `F`-fixed points. The hypotheses hold with `v = 1` for a
+graph–field endomorphism of a simply laced group whose graph symmetry has pairwise non-adjacent
+node cycles, at two roots `α` and `β` fixed by that symmetry whose sum is a root. No element of
+the torus is used, in contrast with the commutators of a root group with the torus, which need a
+ring element `s` with `s² - 1` invertible; so the statement applies over the fields with two and
+three elements.
 
 ## Main results
 
@@ -35,8 +34,8 @@ with two and three elements.
   if `x_β(v)` and the commutator `⁅x_α(u), x_β(v)⁆` are fixed by `F`, with `N v` not a zero
   divisor, then `x_α(u)` is fixed by `F`.
 * `TauCeti.DynkinType.ChevalleyDatum.fixedSubgroup_inf_range_rootSubgroupPoints_le_commutator`:
-  the `F`-fixed points of `X_γ` lie in the commutator of the `F`-fixed points of `X_α` and of
-  `X_β`.
+  when `N` is a unit of `A`, the `F`-fixed points of `X_γ` lie in the commutator of the `F`-fixed
+  points of `X_α` and of `X_β`.
 
 ## References
 
@@ -91,9 +90,7 @@ subgroup.** Let `γ = α + β` be a root while `2α + β` and `α + 2β` are not
 constant `N_{α,β}` a unit of `A`, and let `F` be an endomorphism of the points of `D` over `A`
 that maps the root subgroup of `α` into itself and fixes `x_β(v)` for a unit `v`. Then the
 `F`-fixed points of the root subgroup of `γ` lie in the commutator subgroup of the `F`-fixed
-points of the root subgroup of `α` and the `F`-fixed points of the root subgroup of `β`. The
-proof writes each of them as a single commutator of an `F`-fixed point of the root subgroup of
-`α` with `x_β(v)`. -/
+points of the root subgroup of `α` and the `F`-fixed points of the root subgroup of `β`. -/
 theorem fixedSubgroup_inf_range_rootSubgroupPoints_le_commutator
     (hN : IsUnit ((t.structureConstant ht α β : ℤ) : A)) {v : A} (hv : IsUnit v)
     (hFv : D.rootSubgroupPoints β A (ofAdd v) ∈ fixedSubgroup F) :

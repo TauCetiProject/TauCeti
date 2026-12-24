@@ -14,10 +14,11 @@ import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorp
 # Roots fixed by a diagram symmetry as sums of fixed roots
 
 Let `σ` be a symmetry of the Dynkin diagram of a valid Dynkin type and `ρ` the permutation of the
-roots it induces (`TauCeti.DynkinType.diagramRootPerm`). The roots fixed by `ρ` are the roots of
-the twisted groups whose root groups are parametrized by the small field. This file decides when
-such a root `γ` is the sum of two roots fixed by `ρ`, which is what makes the root group of `γ` a
-group of commutators.
+roots it induces (`TauCeti.DynkinType.diagramRootPerm`). When the nodes of each cycle of `σ` are
+pairwise non-adjacent, the roots fixed by `ρ` are the roots of the twisted groups whose root
+groups are parametrized by the small field. This file gives a sufficient condition for a root `γ`
+fixed by `ρ` to be the sum of two roots fixed by `ρ`, which is the root-system input for placing
+the fixed points of the root group of `γ` in a commutator subgroup.
 
 A root `γ` is the sum of the roots `s_β γ = γ + β` and `-β` as soon as `β` is a root with Cartan
 pairing `⟨γ, β^∨⟩ = -1`, and all three are fixed by `ρ` when `γ` and `β` are. In a simply laced
@@ -25,9 +26,8 @@ type whose symmetry `σ` has pairwise non-adjacent node cycles, every positive r
 the image of a simple root fixed by `σ` under an element of the Weyl group commuting with `σ`
 (`RootPairing.exists_weylGroup_comm_and_mem_support_of_isPos`), and such an element preserves
 both the set of roots fixed by `ρ` and the Cartan pairing. So a partner `β` exists for every root
-fixed by `ρ` once it exists for the simple roots fixed by `σ`. For a node fixed by `σ` that is
-joined in the Dynkin diagram to another node fixed by `σ`, the simple root of that node is a
-partner.
+fixed by `ρ` once it exists for the simple roots fixed by `σ`. For a node joined by a simple bond
+of the Dynkin diagram to a node fixed by `σ`, the simple root of the latter node is a partner.
 
 In type `Dₙ` with `n ≥ 4` and `σ` of order at most two, and in type `E₆`, every node fixed by `σ`
 is joined to a node fixed by `σ`
@@ -39,9 +39,9 @@ roots.
 
 ## Main results
 
-* `TauCeti.DynkinType.exists_diagramRootPerm_eq_and_pairing_eq_neg_one`: if every simple root
-  fixed by `σ` has Cartan pairing `-1` with some root fixed by `ρ`, then so has every root fixed
-  by `ρ`.
+* `TauCeti.DynkinType.exists_diagramRootPerm_eq_and_pairing_eq_neg_one`: in a simply laced type
+  whose symmetry `σ` has pairwise non-adjacent node cycles, if every simple root fixed by `σ` has
+  Cartan pairing `-1` with some root fixed by `ρ`, then so has every root fixed by `ρ`.
 * `TauCeti.DynkinType.exists_diagramRootPerm_eq_and_root_eq_add_of_pairing_eq_neg_one`: a root
   fixed by `ρ` with Cartan pairing `-1` with a root fixed by `ρ` is the sum of two roots fixed by
   `ρ`.
