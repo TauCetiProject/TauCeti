@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import TauCeti.RingTheory.HahnSeries.Map
+public import Mathlib.RingTheory.Ideal.Quotient.Defs
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.Nilpotent.Basic
@@ -46,6 +49,11 @@ def laurentCoeffZero : Matrix m n R⸨X⸩ →+ Matrix m n R :=
     (map_zero _) (by simp)
 
 end
+
+@[simp] theorem laurentCoeffZero_smul [Semiring R] (c : R) (F : Matrix m n R⸨X⸩) :
+    laurentCoeffZero (c • F) = c • laurentCoeffZero F := by
+  ext i j
+  simp [HahnSeries.coeff_smul]
 
 section
 variable [NonAssocSemiring R]
@@ -100,12 +108,49 @@ namespace TauCeti.LaurentSeries
 open Matrix
 variable {R : Type*} [CommRing R] {I : Ideal R} {q : Rˣ} {m n l : Type*}
 
+/-- Laurent series vanishing after reduction modulo an ideal. -/
+noncomputable def coeffIdeal (I : Ideal R) : Ideal R⸨X⸩ :=
+  RingHom.ker (HahnSeries.mapRingHom (Γ := ℤ) (Ideal.Quotient.mk I))
+
+@[simp] theorem mem_coeffIdeal_iff {f : R⸨X⸩} :
+    f ∈ coeffIdeal I ↔ ∀ k, f.coeff k ∈ I := by
+  rw [coeffIdeal, RingHom.mem_ker]
+  constructor
+  · intro h k
+    simpa [Ideal.Quotient.eq_zero_iff_mem] using congrArg (fun x ↦ x.coeff k) h
+  · intro h
+    ext k
+    simp [Ideal.Quotient.eq_zero_iff_mem, h]
+
+@[simp] theorem coeffIdeal_bot : coeffIdeal (⊥ : Ideal R) = ⊥ := by
+  refine eq_bot_iff.mpr fun f hf ↦ ?_
+  rw [Ideal.mem_bot]
+  ext k
+  simpa using mem_coeffIdeal_iff.mp hf k
+
+theorem coeffIdeal_mul_le (I J : Ideal R) :
+    coeffIdeal I * coeffIdeal J ≤ coeffIdeal (I * J) := by
+  refine Ideal.mul_le.mpr fun f hf g hg ↦ mem_coeffIdeal_iff.mpr fun k ↦ ?_
+  rw [coeff_mul]
+  exact (I * J).sum_mem fun _ _ ↦
+    Ideal.mul_mem_mul (mem_coeffIdeal_iff.mp hf _) (mem_coeffIdeal_iff.mp hg _)
+
+theorem coeffIdeal_pow_le (I : Ideal R) (d : ℕ) :
+    coeffIdeal I ^ d ≤ coeffIdeal (I ^ d) := by
+  induction d with
+  | zero =>
+    rw [pow_zero, pow_zero, Ideal.one_eq_top, Ideal.one_eq_top]
+    exact fun _ _ ↦ mem_coeffIdeal_iff.mpr fun _ ↦ Submodule.mem_top
+  | succ d ih =>
+    rw [pow_succ, pow_succ]
+    exact (Ideal.mul_mono ih le_rfl).trans (coeffIdeal_mul_le _ _)
+
 /-- Matrices with every Laurent coefficient in a fixed ideal form an additive subgroup. -/
-def coeffMatrixSubgroup (I : Ideal R) : AddSubgroup (Matrix m n R⸨X⸩) :=
-  (⨅ k : ℤ, I.toAddSubgroup.comap (HahnSeries.coeff.addMonoidHom k : R⸨X⸩ →+ R)).matrix
+noncomputable def coeffMatrixSubgroup (I : Ideal R) : AddSubgroup (Matrix m n R⸨X⸩) :=
+  (coeffIdeal I).toAddSubgroup.matrix
 
 /-- All coefficients of each matrix entry belong to the ideal. -/
-def CoeffsIn (I : Ideal R) (E : Matrix m n R⸨X⸩) : Prop := E ∈ coeffMatrixSubgroup I
+def CoeffsIn (I : Ideal R) (E : Matrix m n R⸨X⸩) : Prop := ∀ i j, E i j ∈ coeffIdeal I
 
 variable {E : Matrix m n R⸨X⸩} {F : Matrix n l R⸨X⸩}
 
@@ -113,13 +158,12 @@ variable {E : Matrix m n R⸨X⸩} {F : Matrix n l R⸨X⸩}
     E ∈ coeffMatrixSubgroup I ↔ CoeffsIn I E := Iff.rfl
 
 theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
-  -- Membership in the matrix subgroup is entrywise membership in the intersection.
-  change (∀ i j, E i j ∈ (⨅ k : ℤ, I.toAddSubgroup.comap
-    (HahnSeries.coeff.addMonoidHom k : R⸨X⸩ →+ R))) ↔ _
-  simp only [AddSubgroup.mem_iInf, AddSubgroup.mem_comap]
-  -- The additive subgroup of an ideal and the coefficient homomorphism have
-  -- definitionally the same membership and evaluation as the unbundled expressions.
-  rfl
+  simp only [CoeffsIn, mem_coeffIdeal_iff]
+
+theorem CoeffsIn.smul (h : CoeffsIn I E) (c : R) : CoeffsIn I (c • E) := by
+  refine coeffsIn_iff.mpr fun i j k ↦ ?_
+  rw [Matrix.smul_apply, HahnSeries.coeff_smul, smul_eq_mul]
+  exact I.mul_mem_left c (coeffsIn_iff.mp h i j k)
 
 theorem CoeffsIn.mono {J : Ideal R} (h : CoeffsIn I E) (hIJ : I ≤ J) : CoeffsIn J E :=
   coeffsIn_iff.mpr fun i j k ↦ hIJ (coeffsIn_iff.mp h i j k)
@@ -173,44 +217,36 @@ theorem CoeffsIn.map_C_laurentCoeffZero (h : CoeffsIn I E) :
 /-- Laurent matrix multiplication sends coefficients in two ideals into their product. -/
 theorem CoeffsIn.mul [Fintype n] {J : Ideal R} (h : CoeffsIn I E) (g : CoeffsIn J F) :
     CoeffsIn (I * J) (E * F) := by
-  rw [coeffsIn_iff]
-  intro i j k
-  rw [Matrix.mul_apply, coeff_sum]
-  refine (I * J).sum_mem fun b _ ↦ ?_
-  rw [coeff_mul]
-  exact (I * J).sum_mem fun _ _ ↦
-    Ideal.mul_mem_mul (coeffsIn_iff.mp h i b _) (coeffsIn_iff.mp g b j _)
+  exact fun i j ↦ coeffIdeal_mul_le _ _ (Matrix.mul_apply_mem_mul h g i j)
 
 /-- Two matrices with coefficients in a square-zero ideal multiply to zero. -/
 theorem CoeffsIn.mul_eq_zero [Fintype n]
     (h : CoeffsIn I E) (g : CoeffsIn I F) (hI : I ^ 2 = ⊥) :
     E * F = 0 := by
-  simpa only [← pow_two, hI, coeffsIn_bot_iff] using h.mul g
+  apply Matrix.mul_eq_zero_of_mul_eq_bot _ h g
+  simpa only [← pow_two, hI, coeffIdeal_bot, le_bot_iff] using coeffIdeal_mul_le I I
 
 theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X⸩) :
     CoeffsIn I (E * F) := by
-  simpa using h.mul (coeffsIn_top F)
+  exact Matrix.mul_apply_mem_right h F
 
 theorem CoeffsIn.mul_left [Fintype n] (h : CoeffsIn I F) (E : Matrix m n R⸨X⸩) :
     CoeffsIn I (E * F) := by
-  simpa using (coeffsIn_top E).mul h
+  exact Matrix.mul_apply_mem_left h E
 
 section
 variable [Fintype n] [DecidableEq n] {A G : Matrix n n R⸨X⸩}
 
 /-- The coefficients of a matrix power lie in the corresponding ideal power. -/
 theorem CoeffsIn.pow (ha : CoeffsIn I A) (d : ℕ) : CoeffsIn (I ^ d) (A ^ d) := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    rw [pow_succ, pow_succ]
-    exact ih.mul ha
+  exact fun i j ↦ coeffIdeal_pow_le _ d (Matrix.pow_apply_mem_pow ha d i j)
 
 /-- A Laurent matrix with coefficients in a nilpotent ideal is nilpotent. -/
 theorem CoeffsIn.isNilpotent (ha : CoeffsIn I A) (hI : IsNilpotent I) : IsNilpotent A := by
   obtain ⟨d, hd⟩ := hI
+  apply Matrix.isNilpotent_of_forall_apply_mem _ ha
   refine ⟨d, ?_⟩
-  simpa only [hd, Ideal.zero_eq_bot, coeffsIn_bot_iff] using ha.pow d
+  simpa only [hd, Ideal.zero_eq_bot, coeffIdeal_bot, le_bot_iff] using coeffIdeal_pow_le I d
 
 /-- Adding a matrix with coefficients in a nilpotent ideal preserves invertibility. -/
 theorem CoeffsIn.isUnit_add

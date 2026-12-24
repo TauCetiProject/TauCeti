@@ -35,6 +35,13 @@ open scoped LaurentSeries DualNumber
 open Matrix HahnSeries
 namespace TauCeti.LaurentSeries.SquareZero
 
+/-- If all nonzero powers of the rescaling parameter differ from one by units,
+their differences from one act injectively modulo every ideal. -/
+private theorem cancel_mod_of_isUnit {R : Type*} [CommRing R] {q : Rˣ} (I : Ideal R)
+    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1)) :
+    ∀ k : ℤ, k ≠ 0 → ∀ x : R, ((↑(q ^ k) : R) - 1) * x ∈ I → x ∈ I :=
+  fun k hk _ ↦ (I.unit_mul_mem_iff_mem (hq k hk)).mp
+
 variable {R : Type*} [CommRing R] {I : Ideal R} {q : Rˣ}
 
 -- The rescaling automorphism uses the coefficientwise algebra structure.
