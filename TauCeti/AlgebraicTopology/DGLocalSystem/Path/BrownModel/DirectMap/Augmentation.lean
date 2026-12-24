@@ -87,7 +87,9 @@ no homotopy as input.
   maps in homology are independent of the cocycle and functorial.
 * `TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq`:
   under this condition, the direct map of a commutative square is the map of total spaces under
-  the isomorphisms of Brown's theorem.
+  the isomorphisms of Brown's theorem, and
+  `TauCeti.BrownModel.homologyMap_directMap_fibrationHomologyIsoOfCocycleEq_hom_of_augmentation_eq`
+  for cocycles equal to those of the models.
 * `TauCeti.BrownModel.nonempty_rowFiniteParametrizedCocycle_of_augmentation_eq`,
   `TauCeti.BrownModel.nonempty_homotopy_directMap_of_augmentation_eq`: continuation cocycles with
   the same augmentations are joined by a parametrized cocycle, and have homotopic direct maps.
@@ -623,6 +625,41 @@ theorem homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h)) n := by
   obtain ⟨k, hk_mem, hk⟩ := M.exists_homotopy_of_augmentation_eq N ν hε
   exact M.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom N ν hk_mem hk h hsq n
+
+/-- **Direct maps preserving augmentations are maps of total spaces**, for cocycles equal to those
+of the models: for a continuation cocycle `ν` over `φ : (B, b) → (B', b')` preserving the
+augmentations of the generators of index zero, the map induced by a commutative square
+`p' ∘ h = φ ∘ p` on the coefficients, followed by the direct map of `ν`, is `h_*` under Brown's
+isomorphisms. This is
+`TauCeti.BrownModel.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq`
+for cocycles `m = M.cocycle` and `m' = N.cocycle` given up to equations, as the Barraud–Cornea
+cocycles of Morse functions are. -/
+theorem homologyMap_directMap_fibrationHomologyIsoOfCocycleEq_hom_of_augmentation_eq
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind}
+    {m' : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B' b' R)
+      (cubicalChainGrading (MooreLoopSpace B' b') R)
+      (cubicalChainDifferential (MooreLoopSpace B' b') R) Q indQ}
+    {M : BrownModel B b H R P ind} (hm : M.cocycle = m) {N : BrownModel B' b' H R Q indQ}
+    (hm' : N.cocycle = m')
+    (ν : RowFiniteContinuationCocycle (m.map (loopChainMap R φ hb)) m')
+    (hε : ∀ x, ind x = 0 →
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H R (M.comparison x) =
+        cubicalChainModuleAugmentation (MoorePathFrom B' b') H R
+          (linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x)))
+    (h : C(E, E')) (hsq : p'.comp h = φ.comp p)
+    [QuasiIso (M.projFibrationComparisonCochainMap p)]
+    [QuasiIso (N.projFibrationComparisonCochainMap p')] (n : ℕ) :
+    homologyMap (m.coefficientCochainComplexMap _ _ (fibrationLocalSystemSquareMap R h φ hsq hb) ≫
+        ν.directMap (fibrationLocalSystem R p' b')) (-n) ≫
+        (fibrationHomologyIsoOfCocycleEq hm' p' n).hom =
+      (fibrationHomologyIsoOfCocycleEq hm p n).hom ≫
+        homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom h)) n := by
+  subst hm hm'
+  rw [fibrationHomologyIsoOfCocycleEq_rfl, fibrationHomologyIsoOfCocycleEq_rfl,
+    ← RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap]
+  exact M.homologyMap_fibrationDirectMap_fibrationHomologyIso_hom_of_augmentation_eq N ν hε h hsq n
 
 end TotalSpace
 
