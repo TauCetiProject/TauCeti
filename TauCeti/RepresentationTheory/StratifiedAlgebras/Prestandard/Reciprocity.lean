@@ -15,13 +15,13 @@ import TauCeti.RingTheory.Length.Free
 /-!
 # Weighted reciprocity for prestandard stratifications
 
-A standard flag of `M` computes the length of `Hom(M, ∇̄(j))`. The only contributing
+A standard flag of `M` computes the length of `Hom(M, properCostandard ι j)`. The only contributing
 factor is `Δ(j)`, and its contribution is the length of the endomorphism ring of
 the simple `L(j)`. Over an Artin algebra this weight is finite and positive, so
 the number of occurrences of each label is independent of the flag.
 
 For a projective cover `P(i)`, computing the same length along a composition
-series of `∇̄(j)` gives weighted BGG reciprocity. The two weights need not be equal.
+series of `properCostandard ι j` gives weighted BGG reciprocity. The two weights need not be equal.
 The proof keeps distinct labels in a common stratum.
 
 ## References
