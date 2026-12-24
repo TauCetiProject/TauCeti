@@ -49,6 +49,10 @@ The generic stalk morphism used below is defined in
   reducedness or irreducibility assumptions.
 * `AlgebraicGeometry.Scheme.Hom.exists_specializes_of_isDominant`: every point of the target of a
   quasi-compact dominant morphism is a specialization of a point of the image.
+* `AlgebraicGeometry.Scheme.Hom.dense_preimage_range_of_generalizingMap` and
+  `AlgebraicGeometry.IsDominant.of_isPullback_of_generalizingMap`: the inverse image along a
+  generalizing morphism of the image of a quasi-compact dominant morphism is dense, so the base
+  change of a quasi-compact dominant morphism along a generalizing morphism is dominant.
 * `AlgebraicGeometry.Scheme.Hom.dense_preimage_of_generalizingMap`: the inverse image along a
   generalizing morphism of a dense open with quasi-compact inclusion is dense.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_isOpenMap`: a morphism with open underlying map
@@ -176,18 +180,35 @@ theorem Scheme.Hom.exists_specializes_of_isDominant {X Y : Scheme.{u}} (f : X �
   rw [hφ, Scheme.Hom.comp_apply] at hsp
   exact hsp.map j.continuous
 
+/-- The inverse image along a generalizing morphism of the image of a quasi-compact dominant
+morphism is dense. -/
+theorem Scheme.Hom.dense_preimage_range_of_generalizingMap {X Y S : Scheme.{u}} (f : X ⟶ S)
+    (g : Y ⟶ S) [QuasiCompact f] [IsDominant f] (hg : GeneralizingMap g) :
+    Dense (g ⁻¹' Set.range f) := fun y ↦ by
+  -- `g y` is a specialization of a point of the image, which lifts to a generization of `y`.
+  obtain ⟨x, hx⟩ := f.exists_specializes_of_isDominant (g y)
+  obtain ⟨y', hy', hgy'⟩ := hg hx
+  exact hy'.mem_closed isClosed_closure (subset_closure ⟨x, hgy'.symm⟩)
+
+open CategoryTheory.Limits in
+/-- Base change of a quasi-compact dominant morphism along a generalizing morphism (for instance a
+flat morphism) is dominant, for any cartesian square. -/
+theorem IsDominant.of_isPullback_of_generalizingMap {P X Y S : Scheme.{u}} {fst : P ⟶ X}
+    {snd : P ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S} (H : IsPullback fst snd f g) [QuasiCompact f]
+    [IsDominant f] (hg : GeneralizingMap g) : IsDominant snd := by
+  rw [← H.isoPullback_hom_snd]
+  have : IsDominant (pullback.snd f g) := by
+    rw [isDominant_iff, DenseRange, Scheme.Pullback.range_snd]
+    exact f.dense_preimage_range_of_generalizingMap g hg
+  infer_instance
+
 /-- The inverse image along a generalizing morphism `g : X' ⟶ X` of a dense open `U` of `X` is
 dense, if the inclusion of `U` is quasi-compact (for instance, if `X` is locally Noetherian). -/
 theorem Scheme.Hom.dense_preimage_of_generalizingMap {X X' : Scheme.{u}} (g : X' ⟶ X)
     (hg : GeneralizingMap g) {U : X.Opens} [QuasiCompact U.ι] (hU : Dense (U : Set X)) :
-    Dense (g ⁻¹ᵁ U : Set X') := fun x' ↦ by
-  -- `g x'` is a specialization of a point of `U`, which lifts to a generization of `x'`.
+    Dense (g ⁻¹ᵁ U : Set X') := by
   have := Opens.isDominant_ι hU
-  obtain ⟨x, hx⟩ := U.ι.exists_specializes_of_isDominant (g x')
-  obtain ⟨y', hy', hgy'⟩ := hg hx
-  refine hy'.mem_closed isClosed_closure (subset_closure ?_)
-  rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, hgy']
-  exact x.property
+  simpa using U.ι.dense_preimage_range_of_generalizingMap g hg
 
 /-- The target of a dominant morphism from an irreducible scheme is irreducible. -/
 theorem Scheme.Hom.irreducibleSpace_of_isDominant {X Y : Scheme.{u}} [IrreducibleSpace X]

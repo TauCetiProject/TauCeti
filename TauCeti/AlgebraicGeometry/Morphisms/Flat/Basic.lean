@@ -29,8 +29,9 @@ source to map to the generic point of the target, since the generic point of the
 generizes the image of the generic point of the source, and the generic point of the source has no
 proper generization. This is the dominance of a flat morphism between irreducible schemes, for
 instance of a flat model of a curve over a discrete valuation ring, whose generic point lies in
-the generic fibre. It also follows that the inverse image along a flat morphism of a dense open
-with quasi-compact inclusion is dense.
+the generic fibre. It also follows that the base change of a quasi-compact dominant morphism along a
+flat morphism is dominant, and that the inverse image along a flat morphism of a dense open with
+quasi-compact inclusion is dense.
 
 ## Main results
 
@@ -50,6 +51,8 @@ with quasi-compact inclusion is dense.
   then `f` is flat.
 * `AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_flat`: a flat morphism between irreducible
   schemes sends the generic point to the generic point.
+* `AlgebraicGeometry.IsDominant.of_isPullback_of_flat`: the base change of a quasi-compact dominant
+  morphism along a flat morphism is dominant.
 * `AlgebraicGeometry.Scheme.Hom.dense_preimage_of_flat`: the inverse image along a flat morphism of
   a dense open with quasi-compact inclusion is dense.
 
@@ -98,6 +101,13 @@ end TauCeti
 namespace AlgebraicGeometry.Scheme.Hom
 
 open CategoryTheory
+
+/-- Base change of a quasi-compact dominant morphism along a flat morphism is dominant, for any
+cartesian square. -/
+theorem _root_.AlgebraicGeometry.IsDominant.of_isPullback_of_flat {P X Y S : Scheme.{u}}
+    {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S} (H : IsPullback fst snd f g)
+    [QuasiCompact f] [IsDominant f] [Flat g] : IsDominant snd :=
+  .of_isPullback_of_generalizingMap H (Flat.generalizingMap g)
 
 /-- The inverse image along a flat morphism `g : X' ⟶ X` of a dense open `U` of `X` is dense, if
 the inclusion of `U` is quasi-compact (for instance, if `X` is locally Noetherian). -/
