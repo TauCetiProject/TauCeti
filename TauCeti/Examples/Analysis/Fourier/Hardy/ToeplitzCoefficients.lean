@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Analysis.Matrix.DiscreteHilbert
 import TauCeti.Analysis.Matrix.EntrywiseOpNorm
 import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
@@ -24,7 +25,8 @@ A Toeplitz matrix has entries `c_{j - i}` depending only on the difference of th
 defines a bounded operator on `ℓ²(ℕ)` exactly when `c` is the Fourier coefficient sequence of an
 essentially bounded function on the circle, so boundedness depends on cancellation in the
 coefficients, not on their size alone. This file works out two square-summable sequences of the
-same size `1 / (|k| + 1)`, one on each side of this line.
+same size `1 / (|k| + 1)`: the sections of the first are unbounded, while those of the second are
+uniformly bounded.
 
 The even sequence `c_k = 1 / (|k| + 1)` has positive coefficients. The entries of its `n × n`
 section add up to `2 (n + 1) H_n - 3n`, where `H_n` is the `n`-th harmonic number, so testing the
@@ -36,7 +38,9 @@ bounded.
 The odd sequence `c₀ = 0`, `c_k = sgn k / (|k| + 1)` differs from the kernel `1 / k` of the discrete
 Hilbert transform by a summable sequence of absolute sum `2 ∑_{n ≥ 1} 1 / (n (n + 1)) = 2`. The
 Hilbert sections have norm at most `π` and the difference has absolute row and column sums at most
-`2`, so by Schur's test the sections of the odd matrix have norm at most `π + 2`.
+`2`, so by Schur's test (`Matrix.l2_opNorm_of_sub_le_of_hasSum`) the sections of the odd matrix have
+norm at most `π + 2`. Only these finite-section bounds are proved here: the file constructs neither
+a bounded operator on `ℓ²(ℕ)` with this matrix nor an essentially bounded symbol for it.
 
 ## Main results
 
@@ -53,7 +57,7 @@ Hilbert sections have norm at most `π` and the difference has absolute row and 
   coefficients `1 / (|n| + 1)` exists and is not essentially bounded.
 * `TauCeti.hasSum_abs_sign_div_abs_add_one_sub_inv`: `∑_k |sgn k / (|k| + 1) - 1 / k| = 2`.
 * `TauCeti.norm_toEuclideanCLM_sign_sub_div_abs_sub_add_one_le`: the sections of the odd Toeplitz
-  matrix have norm at most `π + 2`.
+  matrix have norm at most `π + 2`. This does not construct a bounded operator on `ℓ²(ℕ)`.
 
 ## References
 
@@ -146,12 +150,8 @@ theorem two_mul_log_add_one_sub_three_le_norm_of_inner_eq {n : ℕ} {v : Fin n �
       sum_range_sum_range_inv_abs_sub_add_one]
     norm_cast
   have hle : 2 * (n + 1) * (harmonic n : ℝ) - 3 * n ≤ n * ‖T‖ := by
-    have h := (re_inner_le_norm (𝕜 := 𝕜) u (T u)).trans
-      (mul_le_mul_of_nonneg_left (T.le_opNorm u) (norm_nonneg u))
-    rw [hinner, RCLike.ofReal_re] at h
-    have hT' : ‖u‖ * (‖T‖ * ‖u‖) = n * ‖T‖ := by
-      rw [mul_left_comm, ← sq, hu, mul_comm]
-    linarith
+    have h := le_of_abs_le (T.abs_re_inner_map_self_le_opNorm u)
+    rwa [inner_re_symm, hinner, RCLike.ofReal_re, hu, mul_comm ‖T‖] at h
   have hlog : Real.log (n + 1) ≤ harmonic n := by exact_mod_cast log_add_one_le_harmonic n
   have hH : (0 : ℝ) ≤ harmonic n := by exact_mod_cast harmonic_nonneg n
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
@@ -226,10 +226,12 @@ theorem exists_fourierCoeff_eq_inv_abs_add_one :
       rw [norm_inv, Complex.norm_intCast]
       push_cast
       rw [abs_of_pos (by positivity)]
-    rw [ENNReal.toReal_ofNat, Real.rpow_two, e, norm_pow, Real.norm_eq_abs,
-      abs_of_pos (inv_pos.2 (by positivity)), one_div, ← sq_abs (n : ℝ), ← inv_pow]
-    gcongr
-    linarith
+    have hle : ((|(n : ℝ)| + 1)⁻¹) ^ 2 ≤ 1 / (n : ℝ) ^ 2 := by
+      rw [one_div, ← sq_abs (n : ℝ), ← inv_pow]
+      gcongr
+      linarith
+    simpa only [ENNReal.toReal_ofNat, Real.rpow_two, e, norm_pow, norm_inv, norm_div, norm_one,
+      Real.norm_eq_abs, abs_abs, abs_of_pos (by positivity : (0 : ℝ) < |(n : ℝ)| + 1)] using hle
   let c : lp (fun _ : ℤ ↦ ℂ) 2 := ⟨fun n ↦ ((|n| + 1 : ℤ) : ℂ)⁻¹, memℓp_gen hsum⟩
   refine ⟨(AddCircle.fourierBasis (T := T)).repr.symm c, fun n ↦ ?_⟩
   rw [← AddCircle.fourierBasis_repr, LinearIsometryEquiv.apply_symm_apply]
@@ -297,17 +299,10 @@ theorem norm_toEuclideanCLM_sign_sub_div_abs_sub_add_one_le (n : ℕ) :
   -- norm at most `π`, plus the section of the `ℓ¹` difference `d` of the kernel from `1 / k`.
   -- By Schur's test the latter has norm at most `∑ₖ |d k| = 2`.
   set d : ℤ → ℝ := fun k ↦ (Int.sign k : ℝ) / ((|k| + 1 : ℤ) : ℝ) - (k : ℝ)⁻¹
-  have hd := hasSum_abs_sign_div_abs_add_one_sub_inv
-  have hsum (g : Fin n → ℤ) (hg : Function.Injective g) : ∑ j, ‖((d (g j) : ℝ) : 𝕜)‖ ≤ 2 := by
-    simp only [RCLike.norm_ofReal]
-    rw [← sum_image (f := fun k ↦ |d k|) hg.injOn]
-    exact sum_le_hasSum _ (fun _ _ ↦ abs_nonneg _) hd
   set D : Matrix (Fin n) (Fin n) 𝕜 := of fun i j ↦ ((d (((j : ℕ) : ℤ) - (i : ℕ)) : ℝ) : 𝕜)
-  have hD : ‖D‖ ≤ 2 := by
-    have h := D.l2_opNorm_le_sqrt_mul_of_row_col_sum_le
-      (fun i ↦ hsum _ fun j₁ j₂ h ↦ Fin.ext (by simpa using h))
-      (fun j ↦ hsum _ fun i₁ i₂ h ↦ Fin.ext (by simpa using h))
-    rwa [show (2 : ℝ) * 2 = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two] at h
+  have hd : HasSum (fun k ↦ ‖((d k : ℝ) : 𝕜)‖) 2 := by
+    simpa only [RCLike.norm_ofReal] using hasSum_abs_sign_div_abs_add_one_sub_inv
+  have hD : ‖D‖ ≤ 2 := l2_opNorm_of_sub_le_of_hasSum hd n
   have hsplit : (of fun i j : Fin n ↦
       (Int.sign (((j : ℕ) : ℤ) - (i : ℕ)) : 𝕜) / ((|((j : ℕ) : ℤ) - (i : ℕ)| + 1 : ℤ) : 𝕜)) =
       D - of fun i j : Fin n ↦ (((i : ℕ) : 𝕜) - (j : ℕ))⁻¹ := by

@@ -27,6 +27,8 @@ constant `n * ε`. The bounds include matrices with empty row or column types.
   (`Matrix.l2_opNorm_le_card_mul_of_norm_apply_le`).
 * `Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le`: the finite Schur test, and its form
   `Matrix.norm_toEuclideanLin_apply_le_sqrt_mul_of_row_col_sum_le` on a single vector.
+* `Matrix.l2_opNorm_of_sub_le_of_hasSum`: the finite sections `d (j - i)` of a Toeplitz kernel
+  `d : ℤ → 𝕜` have operator norm at most `∑ₖ ‖d k‖`.
 * `Matrix.norm_star_dotProduct_mulVec_le_l2_opNorm`: the sesquilinear form of a matrix is bounded
   by its Euclidean operator norm.
 * `Matrix.norm_sum_sq_le_l2_opNorm_mul_of_inner_le`: vectors whose pairwise inner products are
@@ -253,6 +255,19 @@ theorem norm_toEuclideanLin_apply_le_sqrt_mul_of_row_col_sum_le (A : Matrix m n 
   (A.l2_opNorm_mulVec x).trans <| by
     gcongr
     exact A.l2_opNorm_le_sqrt_mul_of_row_col_sum_le hrow hcol
+
+/-- **Schur's test for Toeplitz sections.** If the kernel `d : ℤ → 𝕜` is absolutely summable,
+with `∑ₖ ‖d k‖ = S`, then every `N × N` section with entries `d (j - i)` has Euclidean operator
+norm at most `S`: each of its rows and columns picks distinct values of `d`. -/
+theorem l2_opNorm_of_sub_le_of_hasSum {d : ℤ → 𝕜} {S : ℝ} (hd : HasSum (fun k ↦ ‖d k‖) S)
+    (N : ℕ) : ‖(of fun i j : Fin N ↦ d ((j : ℕ) - (i : ℕ)) : Matrix (Fin N) (Fin N) 𝕜)‖ ≤ S := by
+  have hsum (g : Fin N → ℤ) (hg : Function.Injective g) : ∑ j, ‖d (g j)‖ ≤ S := by
+    rw [← Finset.sum_image (f := fun k ↦ ‖d k‖) hg.injOn]
+    exact sum_le_hasSum _ (fun _ _ ↦ norm_nonneg _) hd
+  rw [← Real.sqrt_mul_self (hd.nonneg fun _ ↦ norm_nonneg _)]
+  exact l2_opNorm_le_sqrt_mul_of_row_col_sum_le _
+    (fun i ↦ hsum _ fun j₁ j₂ h ↦ Fin.ext (by simpa using h))
+    (fun j ↦ hsum _ fun i₁ i₂ h ↦ Fin.ext (by simpa using h))
 
 /-- For a Hermitian matrix, an upper bound on the absolute row sums bounds the Euclidean
 operator norm. Nonnegativity of the bound also covers the empty matrix. -/
