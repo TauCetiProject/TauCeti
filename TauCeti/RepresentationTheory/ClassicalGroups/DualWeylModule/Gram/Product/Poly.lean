@@ -35,8 +35,9 @@ with these coordinates. For one place it is `TauCeti.DualWeylModule.gramPoly`.
   Schur action `ξ ↦ kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ ξ` of rectangular matrices
   `z τ` into the substitution `prodMvPolynomialMulLeft (fun τ ↦ (z τ)ᵀ)`.
 * `TauCeti.DualWeylModule.range_prodGramPoly_of_isUnit` and
-  `TauCeti.DualWeylModule.range_prodGramPoly_complex`: when `prodGramMatrix R N μ` is invertible,
-  for instance over `ℂ`, the range of `prodGramPoly` is the multi-place dual Weyl module.
+  `TauCeti.DualWeylModule.range_prodGramPoly`: when `prodGramMatrix R N μ` is invertible, for
+  instance over any commutative `ℚ`-algebra, the range of `prodGramPoly` is the multi-place dual
+  Weyl module.
 
 ## Provenance
 
@@ -117,13 +118,16 @@ theorem range_prodGramPoly_of_isUnit (μ : Φ → YoungDiagram)
       mulVec_surjective_iff_isUnit.mpr hG ((multiStandardBasis R N hμ).equivFun ⟨x, hx⟩)
     exact ⟨ξ, by simp [prodGramPoly_def, hξ]⟩
 
-open scoped ComplexOrder in
-/-- Over `ℂ`, the range of `prodGramPoly` is the multi-place dual Weyl module, since the
-multi-place Gram matrix is positive definite (`posDef_prodGramMatrix_complex`). -/
-theorem range_prodGramPoly_complex (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
-    LinearMap.range (prodGramPoly ℂ N μ hμ) =
-      multiDualWeylModule (n := n) ℂ N fun τ s ↦ (μ τ).rowLen s := by
+/-- Over any commutative `ℚ`-algebra, in particular over any field of characteristic zero, the range
+of `prodGramPoly` is the multi-place dual Weyl module, since the rational multi-place Gram matrix is
+positive definite, hence invertible. -/
+theorem range_prodGramPoly [Algebra ℚ R] (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
+    LinearMap.range (prodGramPoly R N μ hμ) =
+      multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s := by
   classical
-  exact range_prodGramPoly_of_isUnit μ hμ (posDef_prodGramMatrix_complex μ).isUnit
+  have hG : IsUnit (prodGramMatrix ℚ N μ) :=
+    (posDef_prodGramMatrix μ fun _ hx ↦ mul_self_pos.mpr hx).isUnit
+  exact range_prodGramPoly_of_isUnit μ hμ
+    (by simpa using hG.map (algebraMap ℚ R).mapMatrix)
 
 end TauCeti.DualWeylModule

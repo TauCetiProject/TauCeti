@@ -14,7 +14,6 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiP
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Poly
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Expansion
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.WeylEquiv
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
 import TauCeti.RepresentationTheory.Irreducible
@@ -289,7 +288,6 @@ end MultiPlace
 section PolynomialModule
 
 open MvPolynomial
-open scoped ComplexOrder
 
 /-- **Unitary irreducibility of multi-place dual Weyl modules.** Assuming `(μ τ).colLen 0 ≤ n τ`
 at every place `τ`, for every nonzero polynomial
@@ -305,14 +303,14 @@ theorem span_range_prodMvPolynomialMulLeft_eq_multiDualWeylModule {Φ : Type*} [
       multiDualWeylModule ℂ N (fun τ s ↦ (μ τ).rowLen s) := by
   classical
   have := Fintype.ofFinite Φ
-  -- `prodGramPoly` maps vectors onto the module (`range_prodGramPoly_complex`) and turns the left
-  -- Schur action `v ↦ kroneckerPi (schurMatrix μ u) *ᵥ v` into the substitution by `uᵀ`
+  -- `prodGramPoly` maps vectors onto the module (`range_prodGramPoly`) and turns the left Schur
+  -- action `v ↦ kroneckerPi (schurMatrix μ u) *ᵥ v` into the substitution by `uᵀ`
   -- (`prodGramPoly_kroneckerPi_schurMatrix_mulVec`).
   refine le_antisymm (Submodule.span_le.mpr ?_) fun g hg ↦ ?_
   · rintro _ ⟨u, rfl⟩
     exact prodMvPolynomialMulLeft_mem_multiDualWeylModule _ hf
-  · obtain ⟨v, rfl⟩ := LinearMap.mem_range.mp ((range_prodGramPoly_complex μ hμ).ge hf)
-    obtain ⟨w, rfl⟩ := LinearMap.mem_range.mp ((range_prodGramPoly_complex μ hμ).ge hg)
+  · obtain ⟨v, rfl⟩ := LinearMap.mem_range.mp ((range_prodGramPoly μ hμ).ge hf)
+    obtain ⟨w, rfl⟩ := LinearMap.mem_range.mp ((range_prodGramPoly μ hμ).ge hg)
     have hw := (span_range_kroneckerPi_schurMatrix_mulVec_eq_top (N := N) (μ := μ) (v := v)
       (fun h ↦ hf_ne (by rw [h, map_zero]))).symm.le (Submodule.mem_top : w ∈ ⊤)
     refine Submodule.span_mono ?_
