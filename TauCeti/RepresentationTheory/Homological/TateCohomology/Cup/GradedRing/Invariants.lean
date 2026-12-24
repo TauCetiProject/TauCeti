@@ -13,7 +13,6 @@ import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Power.Basic
 import TauCeti.Algebra.Ring.Action.Invariant
-import TauCeti.FieldTheory.Finite.PowNeOne
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.MulAut
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Automorphism
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
@@ -26,9 +25,10 @@ automorphism group of `G` acts on the ring `Ĥ*(G, ℤ/n) = ℤ/n[t, t⁻¹] �
 The automorphism `g ↦ g ^ c` is the substitution `t ↦ c t`, `e ↦ e`
 (`TauCeti.TateCohomology.zmodTateRingEquiv_smul`).
 
-If `G` has prime order `p`, then for every ring `R` with trivial action an element of `Ĥ*(G, R)`
-is invariant if and only if its nonzero components have degrees `r` such that `p - 1` divides
-`⌈r/2⌉` (`TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_card_eq`). For `R = 𝔽_p`, with `p`
+For a prime `p` and a ring `R` with trivial action, an element of `Ĥ*(G, R)` killed by `p` is
+invariant if and only if its nonzero components have degrees `r` such that `p - 1` divides `⌈r/2⌉`
+(`TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero`). If `G` has order `p`, this
+applies to every element (`TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_card_eq`). For `R = 𝔽_p`, with `p`
 an odd prime divisor of the order of the cyclic group `G`, the invariants are the subring
 
 `Ĥ*(G, 𝔽_p)^{Aut G} = 𝔽_p[t^(p-1), t^(1-p)] ⊗ Λ(e)`
@@ -49,8 +49,9 @@ invariants of the Weyl group of `G` in `Σ_p`.
 ## Main results
 
 * `TauCeti.TateCohomology.zmodTateRingEquiv_smul`: the action of an automorphism in coordinates.
-* `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_card_eq`: the invariants for an arbitrary
-  coefficient ring, degree by degree.
+* `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero`,
+  `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_card_eq`: the invariants killed by `p`,
+  and all invariants if `G` has order `p`, for an arbitrary coefficient ring, degree by degree.
 * `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_mem_range`: the invariants with
   coefficients in `𝔽_p`, as the image of the substitution `t ↦ t ^ (p - 1)`.
 * `TauCeti.TateCohomology.TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators`,
@@ -103,6 +104,16 @@ section Prime
 
 variable {p : ℕ} [Fact p.Prime]
 
+/-- **The invariants of `Ĥ*(G, R)` killed by a prime `p`**, for a cyclic group `G` and a ring `R` with
+trivial action: an element `x` with `p x = 0` is fixed by every automorphism of `G` if and only if
+its component of degree `r` is zero unless `p - 1` divides `⌈r/2⌉`. -/
+theorem mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero {G : Type} [Group G] [Fintype G] [IsCyclic G]
+    {R : Type} [Ring R] {x : TateRing ℤ G R} (hx : p • x = 0) :
+    x ∈ FixedPoints.subring (TateRing ℤ G R) (MulAut G) ↔
+      ∀ r : ℤ, x r = 0 ∨ ((p : ℤ) - 1) ∣ (r + 1) / 2 :=
+  (mem_fixedPoints_tateRing_iff x).trans (forall_congr' fun r ↦
+    forall_map_trivial_eq_self_iff R (by rw [← DFinsupp.smul_apply, hx, DFinsupp.zero_apply]))
+
 /-- **The invariants of `Ĥ*(G, R)` for a group `G` of prime order `p`** and a ring `R` with trivial
 action: an element is fixed by every automorphism of `G` if and only if its component of degree `r`
 is zero unless `p - 1` divides `⌈r/2⌉`. -/
@@ -110,8 +121,9 @@ theorem mem_fixedPoints_tateRing_iff_of_card_eq {G : Type} [Group G] [Fintype G]
     [Ring R] (hG : Nat.card G = p) (x : TateRing ℤ G R) :
     x ∈ FixedPoints.subring (TateRing ℤ G R) (MulAut G) ↔
       ∀ r : ℤ, x r = 0 ∨ ((p : ℤ) - 1) ∣ (r + 1) / 2 :=
-  (mem_fixedPoints_tateRing_iff x).trans
-    (forall_congr' fun r ↦ forall_map_trivial_eq_self_iff R hG (x r))
+  have : IsCyclic G := isCyclic_of_prime_card hG
+  mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero <| DFinsupp.ext fun r ↦ by
+    rw [DFinsupp.smul_apply, ← hG, natCard_nsmul_eq_zero, DFinsupp.zero_apply]
 
 variable {G : Type} [CommGroup G] [Fintype G] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g)
   (hn : p ∣ Nat.card G) (hodd : Odd p)
@@ -124,30 +136,24 @@ theorem mem_fixedPoints_tateRing_iff_mem_range (x : TateRing ℤ G (ZMod p)) :
       zmodTateRingEquiv hg hn hodd x ∈
         (AddMonoidAlgebra.mapDomainAlgHom (ZMod p) (ZMod p)
           (AddMonoidHom.mulRight ((p : ℤ) - 1))).dualNumberMap.range := by
-  have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
-  -- Every unit of `ℤ/p` is the reduction of a unit of `ℤ/|G|`, so the automorphisms act as the
-  -- substitutions `t ↦ d t` for all units `d` of `ℤ/p`.
-  have hfix : x ∈ FixedPoints.subring (TateRing ℤ G (ZMod p)) (MulAut G) ↔
-      ∀ d : (ZMod p)ˣ, (rescale (ZMod p) d).dualNumberMap (zmodTateRingEquiv hg hn hodd x) =
-        zmodTateRingEquiv hg hn hodd x := by
-    rw [FixedPoints.mem_subring]
-    refine ⟨fun h d ↦ ?_, fun h α ↦ ?_⟩
-    · obtain ⟨c, rfl⟩ := ZMod.unitsMap_surjective hn d
-      obtain ⟨α, hα⟩ := MulEquiv.exists_forall_apply_eq_pow_val c
-      rw [← zmodTateRingEquiv_smul hg hn hodd α c (hα g), h]
-    · obtain ⟨c, hc⟩ := MulEquiv.exists_units_apply_eq_pow_val α hg
-      apply (zmodTateRingEquiv hg hn hodd).injective
-      rw [zmodTateRingEquiv_smul hg hn hodd α c hc, h]
-  have key (m : ℤ) (a : ZMod p) :
-      a = 0 ∨ (p : ℤ) - 1 ∣ m ↔ ∀ d : (ZMod p)ˣ, ((d ^ m : (ZMod p)ˣ) : ZMod p) * a = a := by
-    simpa [Units.smul_def] using (FiniteField.forall_zpow_smul_eq_self_iff (F := ZMod p) m a).symm
-  rw [hfix, AlgHom.mem_range_dualNumberMap,
-    LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff,
+  have : IsCyclic G := ⟨g, hg⟩
+  rw [mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero 
+      (TateRing.nsmul_eq_zero (CharP.cast_eq_zero _ p) x),
+    AlgHom.mem_range_dualNumberMap, LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff,
     LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff]
-  simp only [key, TrivSqZeroExt.ext_iff, LaurentPolynomial.ext_iff, AlgHom.dualNumberMap_fst,
-    AlgHom.dualNumberMap_snd, LaurentPolynomial.coeff_rescale]
-  exact ⟨fun h ↦ ⟨fun m d ↦ (h d).1 m, fun m d ↦ (h d).2 m⟩,
-    fun h d ↦ ⟨fun m ↦ h.1 m d, fun m ↦ h.2 m d⟩⟩
+  simp only [coeff_fst_zmodTateRingEquiv, coeff_snd_zmodTateRingEquiv, LinearEquiv.map_eq_zero_iff]
+  -- The coefficients of `t ^ m` and `t ^ m e` are the components of degrees `-2m` and `-2m - 1`.
+  refine ⟨fun h ↦ ⟨fun m ↦ (h (-2 * m)).imp_right fun hm ↦ ?_,
+    fun m ↦ (h (-2 * m - 1)).imp_right fun hm ↦ ?_⟩, fun h r ↦ ?_⟩
+  · rwa [show (-2 * m + 1) / 2 = -m by omega, dvd_neg] at hm
+  · rwa [show (-2 * m - 1 + 1) / 2 = -m by omega, dvd_neg] at hm
+  · obtain ⟨m, hm | hm⟩ := Int.even_or_odd' (-r)
+    · obtain rfl : r = -2 * m := by omega
+      rw [show (-2 * m + 1) / 2 = -m by omega, dvd_neg]
+      exact h.1 m
+    · obtain rfl : r = -2 * m - 1 := by omega
+      rw [show (-2 * m - 1 + 1) / 2 = -m by omega, dvd_neg]
+      exact h.2 m
 
 /-- **The invariant subring of `Ĥ*(G, 𝔽_p)`, for `G` cyclic and `p` an odd prime divisor of its
 order, is a Laurent polynomial ring tensored with an exterior algebra**: the Laurent variable is
@@ -207,9 +213,9 @@ theorem TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators {g' : G}
     (hg' : ∀ x, x ∈ Subgroup.zpowers g') :
     TateRing.of (-2) (zmodPeriodicityClassInv (n := p) hg) ^ (p - 1) =
       TateRing.of (-2) (zmodPeriodicityClassInv (n := p) hg') ^ (p - 1) := by
-  -- `p` is zero in the Tate ring, which is therefore an `𝔽_p`-vector space.
-  let := AddCommGroup.zmodModule (n := p) (G := TateRing ℤ G (ZMod p)) fun x ↦ by
-    rw [nsmul_eq_mul, TateRing.natCast_eq_zero (CharP.cast_eq_zero _ p), zero_mul]
+  -- `p` kills the Tate ring, which is therefore an `𝔽_p`-vector space.
+  let := AddCommGroup.zmodModule (TateRing.nsmul_eq_zero (k := ℤ) (G := G) (R := ZMod p)
+    (CharP.cast_eq_zero _ p))
   by_cases hn : p ∣ Nat.card G
   · -- `g' = g ^ c` for a unit `c`, so the class of `g'` is `c t`, and `c ^ (p - 1) = 1`.
     obtain ⟨c, hc⟩ := (mulEquivOfOrderOfEq hg hg' (by

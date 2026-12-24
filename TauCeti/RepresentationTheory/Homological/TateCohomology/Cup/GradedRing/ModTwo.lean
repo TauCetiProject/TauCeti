@@ -35,7 +35,7 @@ the image of `x` is the coordinate of the component of `x` of degree `-m`.
 
 ## References
 
-* A. Hatcher, *Algebraic Topology*, §3.E.
+* A. Hatcher, *Algebraic Topology*, §3.2, for the cohomology ring of `ℝP^∞`.
 * T. Nikolaus and P. Scholze, *On topological cyclic homology*, Acta Math. 221 (2018), §IV.1.
 -/
 

@@ -45,7 +45,7 @@ on `G` by conjugation.
 
 * `TauCeti.TateCohomology.TateRing.of_cupMul`: the product of homogeneous classes is `cupMul`.
 * `TauCeti.TateCohomology.TateRing.of_mul_comm`: graded commutativity.
-* `TauCeti.TateCohomology.TateRing.natCast_eq_zero`: a natural number that is zero in `R` is zero in
+* `TauCeti.TateCohomology.TateRing.nsmul_eq_zero`: a natural number that is zero in `R` kills
   `Ĥ*(G, R)`.
 * `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff`: the invariants of `MulAut G`, degree by
   degree.
@@ -176,13 +176,13 @@ theorem TateRing.algebraMap_apply (c : k) :
     algebraMap k (TateRing k G R) c = TateRing.of 0 (c • trivialOne R) := by
   rw [DirectSum.algebraMap_apply, trivialGAlgebra_toFun]
 
-/-- A natural number that is zero in the coefficients `R` is zero in the Tate cohomology ring. In
-particular `Ĥ*(G, 𝔽_p)` is killed by `p`. -/
-theorem TateRing.natCast_eq_zero {n : ℕ} (hn : (n : R) = 0) : (n : TateRing k G R) = 0 := by
+/-- A natural number that is zero in the coefficients `R` kills the Tate cohomology ring. In
+particular `p` kills `Ĥ*(G, 𝔽_p)`. -/
+theorem TateRing.nsmul_eq_zero {n : ℕ} (hn : (n : R) = 0) (x : TateRing k G R) : n • x = 0 := by
   have h : n • (⟨1, fun _ ↦ rfl⟩ : (Rep.trivial k G R).ρ.invariants) = 0 :=
     Subtype.ext (by simpa using hn)
-  rw [← nsmul_one, ← TateRing.of_trivialOne, ← map_nsmul, trivialOne_def, ← map_nsmul, h, map_zero,
-    map_zero]
+  rw [← one_mul x, ← smul_mul_assoc, ← TateRing.of_trivialOne, ← map_nsmul, trivialOne_def,
+    ← map_nsmul, h, map_zero, map_zero, zero_mul]
 
 /-! ### Functoriality along isomorphisms of groups -/
 
