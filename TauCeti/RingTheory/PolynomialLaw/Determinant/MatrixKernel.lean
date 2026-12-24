@@ -85,12 +85,12 @@ theorem ker_algHomDet_id : (algHomDet (AlgHom.id A (Matrix ι ι A))).ker = ⊥ 
   have hmem : Matrix.single i i (x i j) ∈ (algHomDet (AlgHom.id A (Matrix ι ι A))).ker := by
     simpa using TwoSidedIdeal.mul_mem_right _ _ (Matrix.single j i 1)
       (TwoSidedIdeal.mul_mem_left _ (Matrix.single i i 1) _ hx)
+  have hdet (c : A) : (1 + Matrix.single i i c).det = 1 + c := by
+    rw [← Matrix.diagonal_single, ← Matrix.diagonal_one, Matrix.diagonal_add, Matrix.det_diagonal]
+    simp [Finset.prod_eq_single i, Pi.single_apply]
   have h := (algHomDet (AlgHom.id A (Matrix ι ι A))).apply_eq_of_sub_mem_ker
     (x := 1 + Matrix.single i i (x i j)) (y := 1) (by simpa using hmem)
-  rw [algHomDet_apply, algHomDet_apply, AlgHom.id_apply, AlgHom.id_apply, Matrix.det_one,
-    ← Matrix.diagonal_single, ← Matrix.diagonal_one, Matrix.diagonal_add, Matrix.det_diagonal,
-    Finset.prod_eq_single i (fun b _ hb ↦ by simp [hb]) (by simp)] at h
-  simpa using h
+  simpa [algHomDet_apply, hdet] using h
 
 /-- For a surjective algebra map `ρ : R → M_ι(A)`, the kernel of `det ∘ ρ` is the kernel of `ρ`. -/
 theorem ker_algHomDet_of_surjective (hρ : Function.Surjective ρ) :

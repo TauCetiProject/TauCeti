@@ -29,12 +29,17 @@ representations whose reductions `G →* GL_n(κ)` are absolutely irreducible. W
 * The kernel of `(ρ, ρ')` is `Ker(det ∘ ρ) ∩ Ker(det ∘ ρ')`, the intersection of the kernels of the
   determinants `TauCeti.Determinant.algHomDet` of the two representations
   (`MonoidHom.ker_lift_prod_lift_eq_inf_ker_algHomDet`): the determinant of `M_n(A)` is faithful.
+  This needs neither the non-equivalence hypothesis nor a common dimension: `ρ'` may take values
+  in `GL_m(A)`.
 
 No completeness or Henselian hypothesis on `A` is needed. The non-equivalence hypothesis cannot be
 dropped from the second statement: for `ρ = ρ'` the image is the diagonal copy of `M_n(A)`.
 
-These are the surjectivity and kernel assertions of Chenevier's Theorem 2.22 for a residually
-multiplicity-free pair of representations.
+The second statement is the surjectivity assertion of Chenevier's Theorem 2.22(i)–(ii) for a
+residually multiplicity-free pair of representations, and the third identifies the kernel of
+`(ρ, ρ')` with `Ker(det ∘ ρ) ∩ Ker(det ∘ ρ')`. Chenevier's identification of the kernel of a
+`2n`-dimensional determinant `D` on `A[G]`, with `A[G]/ker D ≅ M_n(A) × M_n(A)`, is not proved
+here.
 
 ## References
 
@@ -53,16 +58,6 @@ namespace MonoidHom
 
 variable {A G n : Type*} [CommRing A] [IsLocalRing A] [Monoid G] [Fintype n] [DecidableEq n]
 
-omit [IsLocalRing A] in
-/-- The action of `A[G]` through `ofGL ρ` is matrix multiplication by the lift of `ρ`. -/
-private theorem toLin'_lift_apply (ρ : G →* GL n A) (a : MonoidAlgebra A G) :
-    Matrix.toLin' (MonoidAlgebra.lift A (Matrix n n A) G ((Units.coeHom _).comp ρ) a) =
-      (Representation.ofGL ρ).asAlgebraHom a := by
-  induction a using MonoidAlgebra.induction_on with
-  | of g => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | smul r x hx => simp only [map_smul, hx]
-
 /-- **A residually absolutely irreducible matrix representation exhausts the matrix algebra.** If
 the reduction of `ρ : G →* GL_n(A)` to the residue field of the local ring `A` is absolutely
 irreducible, then the `A`-algebra map `A[G] → M_n(A)` extending `ρ` is surjective. -/
@@ -76,7 +71,7 @@ theorem lift_surjective_of_isAbsolutelyIrreducible_ofGL_map (ρ : G →* GL n A)
       (ι := Unit) (fun _ ↦ Representation.ofGL ρ)
       (fun _ ↦ (Representation.baseChangeOfGLEquiv ρ).isAbsolutelyIrreducible_iff.mpr hρ)
       (fun i j hij ↦ (hij (Subsingleton.elim i j)).elim) fun _ ↦ Matrix.toLin' X
-  exact ⟨a, Matrix.toLin'.injective ((toLin'_lift_apply ρ a).trans (ha ()))⟩
+  exact ⟨a, Matrix.toLin'.injective ((Representation.asAlgebraHom_ofGL ρ a).symm.trans (ha ()))⟩
 
 /-- **The image of a residually multiplicity-free pair.** Let `ρ, ρ' : G →* GL_n(A)` be matrix
 representations over a local ring `A` whose reductions to the residue field are absolutely
@@ -111,25 +106,27 @@ theorem lift_prod_lift_surjective_of_isAbsolutelyIrreducible_ofGL_map (ρ ρ' : 
       (fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp_all)
       ![Matrix.toLin' X.1, Matrix.toLin' X.2]
   refine ⟨a, Prod.ext (Matrix.toLin'.injective ?_) (Matrix.toLin'.injective ?_)⟩
-  · rw [AlgHom.prod_apply, toLin'_lift_apply]
+  · rw [AlgHom.prod_apply, ← Representation.asAlgebraHom_ofGL]
     simpa using ha 0
-  · rw [AlgHom.prod_apply, toLin'_lift_apply]
+  · rw [AlgHom.prod_apply, ← Representation.asAlgebraHom_ofGL]
     simpa using ha 1
 
 /-- **The kernel of a residually absolutely irreducible pair is cut out by determinants.** If the
-reductions of `ρ, ρ' : G →* GL_n(A)` to the residue field of the local ring `A` are absolutely
-irreducible, the kernel of `(ρ, ρ') : A[G] → M_n(A) × M_n(A)` is `Ker(det ∘ ρ) ∩ Ker(det ∘ ρ')`. -/
-theorem ker_lift_prod_lift_eq_inf_ker_algHomDet (ρ ρ' : G →* GL n A)
+reductions of `ρ : G →* GL_n(A)` and `ρ' : G →* GL_m(A)` to the residue field of the local ring
+`A` are absolutely irreducible, the kernel of `(ρ, ρ') : A[G] → M_n(A) × M_m(A)` is
+`Ker(det ∘ ρ) ∩ Ker(det ∘ ρ')`. -/
+theorem ker_lift_prod_lift_eq_inf_ker_algHomDet {m : Type*} [Fintype m] [DecidableEq m]
+    (ρ : G →* GL n A) (ρ' : G →* GL m A)
     (hρ : (Representation.ofGL
       ((GeneralLinearGroup.map (algebraMap A (ResidueField A))).comp ρ)).IsAbsolutelyIrreducible)
     (hρ' : (Representation.ofGL
       ((GeneralLinearGroup.map (algebraMap A (ResidueField A))).comp ρ')).IsAbsolutelyIrreducible) :
     TwoSidedIdeal.ker ((MonoidAlgebra.lift A (Matrix n n A) G ((Units.coeHom _).comp ρ)).prod
-      (MonoidAlgebra.lift A (Matrix n n A) G ((Units.coeHom _).comp ρ'))) =
+      (MonoidAlgebra.lift A (Matrix m m A) G ((Units.coeHom _).comp ρ'))) =
       (TauCeti.Determinant.algHomDet
           (MonoidAlgebra.lift A (Matrix n n A) G ((Units.coeHom _).comp ρ))).ker ⊓
         (TauCeti.Determinant.algHomDet
-          (MonoidAlgebra.lift A (Matrix n n A) G ((Units.coeHom _).comp ρ'))).ker :=
+          (MonoidAlgebra.lift A (Matrix m m A) G ((Units.coeHom _).comp ρ'))).ker :=
   TauCeti.Determinant.ker_prod_eq_inf_ker_algHomDet _
     (lift_surjective_of_isAbsolutelyIrreducible_ofGL_map ρ hρ)
     (lift_surjective_of_isAbsolutelyIrreducible_ofGL_map ρ' hρ')
