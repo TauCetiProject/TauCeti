@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Data.EReal.Basic
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # The hyperbolic tangent of an extended real number
@@ -33,8 +35,6 @@ coordinates.
 -/
 
 public section
-
-open Filter Topology
 
 namespace EReal
 
@@ -64,20 +64,8 @@ theorem tanh_neg (d : EReal) : tanh (-d) = -tanh d := by
   | top => simp
   | coe x => rw [← coe_neg, tanh_coe, tanh_coe, Real.tanh_neg]
 
-theorem tanh_strictMono : StrictMono tanh := by
-  intro d e h
-  induction d using EReal.rec with
-  | top => exact absurd h not_top_lt
-  | bot =>
-    induction e using EReal.rec with
-    | bot => exact absurd h (lt_irrefl _)
-    | top => norm_num
-    | coe y => simpa using Real.neg_one_lt_tanh y
-  | coe x =>
-    induction e using EReal.rec with
-    | bot => exact absurd h not_lt_bot
-    | top => simpa using Real.tanh_lt_one x
-    | coe y => simpa using Real.tanh_strictMono (EReal.coe_lt_coe_iff.1 h)
+theorem tanh_strictMono : StrictMono tanh :=
+  strictMono_rec Real.tanh_strictMono Real.neg_one_lt_tanh Real.tanh_lt_one
 
 theorem tanh_le_one (d : EReal) : tanh d ≤ 1 :=
   tanh_top ▸ tanh_strictMono.monotone le_top
@@ -135,23 +123,7 @@ theorem tanh_nonpos_iff : tanh d ≤ 0 ↔ d ≤ 0 := by
 end Order
 
 @[fun_prop]
-theorem continuous_tanh : Continuous tanh := by
-  refine continuous_iff_continuousAt.2 fun d ↦ ?_
-  induction d using EReal.rec with
-  | coe x =>
-    rw [ContinuousAt, nhds_coe, tendsto_map'_iff]
-    exact Real.continuous_tanh.continuousAt
-  | top =>
-    refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ .of_forall fun e ↦ (tanh_le_one e).trans_lt
-      ha⟩
-    obtain ⟨x, hx⟩ := (Real.tendsto_tanh_atTop.eventually_const_lt ha).exists
-    filter_upwards [lt_mem_nhds (coe_lt_top x)] with e he
-    exact hx.trans (tanh_strictMono he)
-  | bot =>
-    refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun e ↦ ha.trans_le (neg_one_le_tanh e),
-      fun a ha ↦ ?_⟩
-    obtain ⟨x, hx⟩ := (Real.tendsto_tanh_atBot.eventually_lt_const ha).exists
-    filter_upwards [gt_mem_nhds (bot_lt_coe x)] with e he
-    exact (tanh_strictMono he).trans hx
+theorem continuous_tanh : Continuous tanh :=
+  continuous_rec Real.continuous_tanh Real.tendsto_tanh_atBot Real.tendsto_tanh_atTop
 
 end EReal

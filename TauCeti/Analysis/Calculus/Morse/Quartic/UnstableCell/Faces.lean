@@ -193,8 +193,9 @@ private theorem blockSeparationMatrix_chainRank_mem_separationStratum (s : Set (
       separationStratum (chainRank s) :=
   blockSeparationMatrix_mem_separationStratum_of_mem_range fun _ ↦ Set.mem_range_self _
 
-/-- For a chain `s` whose members specialize to `σ`, with no unnecessary nonzero coordinates in `σ`,
-the point `σ` with the matrix of the ranks of the coordinates lies in the compactified cell. -/
+/-- For a chain `s` and a sign vector `σ` whose support is the union of the supports of the members
+of `s`, the point `σ` with the matrix of the ranks of the coordinates lies in the compactified
+cell. -/
 private theorem coe_blockSeparationMatrix_chainRank_mem_quarticCompactifiedCell
     (hs : IsChain SignSpecializes s) {σ : ι → SignType} (hσ₀ : ∀ i, σ i ≠ 0 ↔ ∃ r ∈ s, r i ≠ 0) :
     ((fun i ↦ (σ i : ℝ)), blockSeparationMatrix (chainRank s) (fun _ ↦ separationMatrix 0)) ∈
@@ -226,8 +227,8 @@ private theorem coe_blockSeparationMatrix_chainRank_mem_quarticCompactifiedCell
       exact hrank' hj hi
     · tauto
 
-/-- A nonempty set of coordinates which is separated from its complement by the ranks of a chain `s`
-is the support of a member of `s`. -/
+/-- A nonempty set of coordinates, each nonzero in some member of the chain `s`, which is separated
+from its complement by the ranks of `s`, is the support of a member of `s`. -/
 private theorem exists_mem_forall_ne_zero_iff (hs : IsChain SignSpecializes s) {T : Set ι}
     (hT₀ : T.Nonempty) (hT : ∀ j ∈ T, ∀ k ∉ T, chainRank s k < chainRank s j)
     (hTs : ∀ i ∈ T, ∃ r ∈ s, r i ≠ 0) : ∃ r ∈ s, ∀ j, j ∈ T ↔ r j ≠ 0 := by

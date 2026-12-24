@@ -10,7 +10,9 @@ public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Data.SignType.Specializes
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Tactic.FinCases
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Data.SignType.Basic
 import TauCeti.Data.SignType.Sum
 
@@ -89,14 +91,11 @@ theorem card_mul_two_mul_card_sub_card_pos {S : Finset ι} (hS : S.Nonempty) :
 
 variable (ι) in
 theorem convex_omnitruncatedCube : Convex ℝ (omnitruncatedCube ι) := by
-  intro a ha b hb s t hs ht hst S
-  calc ∑ i ∈ S, |(s • a + t • b) i|
-      ≤ ∑ i ∈ S, (s * |a i| + t * |b i|) := sum_le_sum fun i _ ↦ by
-        simpa [abs_mul, abs_of_nonneg hs, abs_of_nonneg ht] using abs_add_le (s * a i) (t * b i)
-    _ = s * ∑ i ∈ S, |a i| + t * ∑ i ∈ S, |b i| := by rw [sum_add_distrib, mul_sum, mul_sum]
-    _ ≤ s * (#S * (2 * Fintype.card ι - #S)) + t * (#S * (2 * Fintype.card ι - #S)) :=
-        add_le_add (mul_le_mul_of_nonneg_left (ha S) hs) (mul_le_mul_of_nonneg_left (hb S) ht)
-    _ = #S * (2 * Fintype.card ι - #S) := by rw [← add_mul, hst, one_mul]
+  rw [omnitruncatedCube, Set.ofPred_forall]
+  exact convex_iInter fun S ↦ by
+    simpa using (convexOn_sum (t := S) convex_univ fun i _ ↦
+      convexOn_univ_norm.comp_linearMap (LinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i)).convex_le
+        (#S * (2 * Fintype.card ι - #S))
 
 variable (ι) in
 theorem isClosed_omnitruncatedCube : IsClosed (omnitruncatedCube ι) := by

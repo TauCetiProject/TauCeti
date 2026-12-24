@@ -345,8 +345,10 @@ private theorem pairSum_mono (hx : x ∈ quarticCompactifiedCell ι)
   convert this using 2 <;> ring
 
 /-- **Comparison of two points.** Let the coordinates in `S` be no larger in absolute value at `x`
-than at `x'`, and their separations from the others no larger. If the truncation maps have the same
-sum of absolute values over `S`, all these quantities agree. -/
+than at `x'`, and their separations from the others no larger. If the sum over `S` of the absolute
+values of the truncation map at `x'` is at most the one at `x`, then for `i ∈ S` the absolute values
+`|y i|` at `x` and `x'` agree, and so do the products `|y i| (1 + tanh (D i j))` for `j ∉ S`; the
+separations `D i j` themselves then agree where `y i ≠ 0`. -/
 private theorem eq_of_sum_abs_quarticTruncationMap_le (hx : x ∈ quarticCompactifiedCell ι)
     (hx' : x' ∈ quarticCompactifiedCell ι) {S : Finset ι} (hS : ∀ i ∈ S, |x.1 i| ≤ |x'.1 i|)
     (hSc : ∀ i ∈ S, ∀ j ∉ S, x.2 i j ≤ x'.2 i j)
