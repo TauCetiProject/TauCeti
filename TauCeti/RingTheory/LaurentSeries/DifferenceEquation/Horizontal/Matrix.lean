@@ -35,6 +35,21 @@ def IsHorizontal (q : Rˣ) (B : Matrix n n R⸨X⸩) (A : Matrix m m R⸨X⸩)
 theorem isHorizontal_iff (G : Matrix m n R⸨X⸩) :
     IsHorizontal q B A G ↔ G.map (rescale q) * (B) = (A) * G := Iff.rfl
 
+@[simp] theorem isHorizontal_zero : IsHorizontal q B A 0 := by
+  rw [isHorizontal_iff, Matrix.map_zero _ (map_zero _), Matrix.zero_mul, Matrix.mul_zero]
+
+theorem IsHorizontal.add {G H : Matrix m n R⸨X⸩}
+    (hg : IsHorizontal q B A G) (hh : IsHorizontal q B A H) :
+    IsHorizontal q B A (G + H) := by
+  rw [isHorizontal_iff, show (G + H).map (rescale q) = G.map (rescale q) + H.map (rescale q)
+    by ext; simp, Matrix.add_mul, Matrix.mul_add, (isHorizontal_iff G).mp hg,
+    (isHorizontal_iff H).mp hh]
+
+theorem IsHorizontal.smul {G : Matrix m n R⸨X⸩} (hg : IsHorizontal q B A G) (c : R) :
+    IsHorizontal q B A (c • G) := by
+  rw [isHorizontal_iff, show (c • G).map (rescale q) = c • G.map (rescale q)
+    by ext; simp, Matrix.smul_mul, Matrix.mul_smul, (isHorizontal_iff G).mp hg]
+
 /-- Identity matrices are horizontal. -/
 @[simp] theorem isHorizontal_one [DecidableEq m] (q : Rˣ) (A : Matrix m m R⸨X⸩) :
     IsHorizontal q A A 1 := by
@@ -65,6 +80,20 @@ theorem isHorizontal_iff_mem_horizontalIsos (q : Rˣ) (ha : IsUnit A)
 end
 
 open Matrix HahnSeries
+section
+variable {R : Type*} [CommRing R] {q : Rˣ} {m n : Type*} [Fintype m] [Fintype n]
+  {A : Matrix m m R⸨X⸩} {B : Matrix n n R⸨X⸩} {G H : Matrix m n R⸨X⸩}
+
+theorem IsHorizontal.neg (hg : IsHorizontal q B A G) : IsHorizontal q B A (-G) := by
+  simpa only [neg_one_smul] using hg.smul (-1 : R)
+
+theorem IsHorizontal.sub (hg : IsHorizontal q B A G) (hh : IsHorizontal q B A H) :
+    IsHorizontal q B A (G - H) := by
+  rw [sub_eq_add_neg]
+  exact hg.add hh.neg
+
+end
+
 variable {R : Type*} [CommRing R] {q : Rˣ} {m n : Type*}
   [Fintype n] [DecidableEq n] {A B G : Matrix n n R⸨X⸩}
 

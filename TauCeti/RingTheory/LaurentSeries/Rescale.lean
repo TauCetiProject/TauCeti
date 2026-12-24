@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.HahnSeries.Twist
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 import TauCeti.RingTheory.HahnSeries.Map
-public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Rescaling formal Laurent series
@@ -326,12 +325,5 @@ theorem exists_rescale_sub_eq_of_coeff_zero_eq_zero
   exact hy
 
 end
-
-/-- If all nonzero powers of the rescaling parameter differ from one by units,
-their differences from one act injectively modulo every ideal. -/
-theorem cancel_mod_of_isUnit {R : Type*} [CommRing R] {q : Rˣ} (I : Ideal R)
-    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1)) :
-    ∀ k : ℤ, k ≠ 0 → ∀ x : R, ((↑(q ^ k) : R) - 1) * x ∈ I → x ∈ I :=
-  fun k hk _ ↦ (I.unit_mul_mem_iff_mem (hq k hk)).mp
 
 end TauCeti.LaurentSeries

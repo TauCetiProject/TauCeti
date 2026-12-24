@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 public import Mathlib.Data.Matrix.Mul
+public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
@@ -120,6 +121,9 @@ theorem coeffsIn_iff : CoeffsIn I E ↔ ∀ i j k, (E i j).coeff k ∈ I := by
   -- definitionally the same membership and evaluation as the unbundled expressions.
   rfl
 
+theorem CoeffsIn.mono {J : Ideal R} (h : CoeffsIn I E) (hIJ : I ≤ J) : CoeffsIn J E :=
+  coeffsIn_iff.mpr fun i j k ↦ hIJ (coeffsIn_iff.mp h i j k)
+
 @[simp] theorem CoeffsIn.zero : CoeffsIn I (0 : Matrix m n R⸨X⸩) :=
   (coeffMatrixSubgroup I).zero_mem
 
@@ -139,8 +143,12 @@ theorem CoeffsIn.laurentCoeffZero_mem (h : CoeffsIn I E) (i : m) (j : n) :
   rw [laurentCoeffZero_apply]
   exact coeffsIn_iff.mp h i j 0
 
-theorem CoeffsIn.map_C_of_mem {U : Matrix m n R} (h : ∀ i j, U i j ∈ I) :
-    CoeffsIn I (U.map (C (Γ := ℤ))) := by
+@[simp] theorem coeffsIn_map_C_iff {U : Matrix m n R} :
+    CoeffsIn I (U.map (C (Γ := ℤ))) ↔ ∀ i j, U i j ∈ I := by
+  constructor
+  · intro h
+    simpa only [laurentCoeffZero_map_C] using h.laurentCoeffZero_mem
+  intro h
   rw [coeffsIn_iff]
   intro i j k
   by_cases hk : k = 0
@@ -149,7 +157,7 @@ theorem CoeffsIn.map_C_of_mem {U : Matrix m n R} (h : ∀ i j, U i j ∈ I) :
 
 theorem CoeffsIn.map_C_laurentCoeffZero (h : CoeffsIn I E) :
     CoeffsIn I ((laurentCoeffZero E).map C) :=
-  CoeffsIn.map_C_of_mem h.laurentCoeffZero_mem
+  coeffsIn_map_C_iff.mpr h.laurentCoeffZero_mem
 
 @[simp] theorem coeffsIn_top (E : Matrix m n R⸨X⸩) : CoeffsIn ⊤ E :=
   coeffsIn_iff.mpr fun _ _ _ ↦ Submodule.mem_top
