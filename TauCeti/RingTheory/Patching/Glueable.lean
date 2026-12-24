@@ -14,7 +14,6 @@ import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.FormalGlueing.Torsion
-import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Flat.Stability
 import Mathlib.RingTheory.LocalRing.Module
@@ -60,8 +59,8 @@ torsion, for instance every module on which `f` acts injectively or every module
   `R_f`, `M` is glueable if and only if it is recovered from its canonical patching datum.
 * `TauCeti.GlueingPair.isGlueable_of_flat`: flat modules are glueable (Stacks, Remark 15.92.11).
 * `TauCeti.isGlueable_of_isSMulRegular`: a module on which `f` acts injectively is glueable.
-* `TauCeti.GlueingPair.flat_iff_of_isGlueable`: for a glueing pair, a glueable module `M` is flat
-  if and only if `R' ⊗[R] M` is flat over `R'` and `M_f` is flat over `R_f`.
+* `TauCeti.GlueingPair.flat_iff`: for a glueing pair, an `R`-module `M` is flat if and only if
+  `R' ⊗[R] M` is flat over `R'` and `M_f` is flat over `R_f`.
 
 ## References
 
@@ -193,33 +192,6 @@ end Recovery
 
 section Flat
 
-/-- Let `g : A → B` and `p : B → C` be exact with `p` surjective and `C` flat. If `P ⊗ ker g`
-vanishes, then `P ⊗ A → P ⊗ B` is injective. -/
-private theorem lTensor_injective_of_forall_tensor_ker_eq_zero {S : Type*} [CommRing S]
-    {A : Type*} [AddCommGroup A] [Module S A] {B : Type*} [AddCommGroup B] [Module S B]
-    {C : Type*} [AddCommGroup C] [Module S C] [Module.Flat S C] {g : A →ₗ[S] B} {p : B →ₗ[S] C}
-    (hex : Function.Exact g p) (hp : Function.Surjective p) (P : Type*) [AddCommGroup P]
-    [Module S P] (hT : ∀ y : P ⊗[S] LinearMap.ker g, y = 0) :
-    Function.Injective (g.lTensor P) := by
-  have : Module.Flat S (B ⧸ LinearMap.range g) :=
-    Module.Flat.of_linearEquiv (hex.linearEquivOfSurjective hp)
-  have hexT := LinearMap.exact_lTensor_of_flat_quotient_range P (LinearMap.exact_subtype_ker_map g)
-  rw [injective_iff_map_eq_zero]
-  intro y hy
-  obtain ⟨z, rfl⟩ := (hexT y).mp hy
-  rw [hT z, map_zero]
-
-/-- Every module `M` has a presentation `0 → K → F → M → 0` with `F` flat. -/
-private theorem exists_flat_presentation (S : Type u) [CommRing S] (M : Type w) [AddCommGroup M]
-    [Module S M] :
-    ∃ (K F : Type (max u w)) (_ : AddCommGroup K) (_ : Module S K) (_ : AddCommGroup F)
-      (_ : Module S F) (_ : Module.Flat S F) (i : K →ₗ[S] F) (π : F →ₗ[S] M),
-      Function.Injective i ∧ Function.Exact i π ∧ Function.Surjective π := by
-  let π : (M →₀ S) →ₗ[S] M := Finsupp.linearCombination S id
-  exact ⟨LinearMap.ker π, M →₀ S, inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, (LinearMap.ker π).subtype, π, Submodule.injective_subtype _,
-    LinearMap.exact_subtype_ker_map π, Finsupp.linearCombination_id_surjective S M⟩
-
 variable {R : Type u} {R' : Type v} [CommRing R] [CommRing R'] [Algebra R R'] {f : R}
 
 /-- For a glueing pair, an `R`-module killed by a power of `f` is its own base change to
@@ -230,9 +202,87 @@ private theorem GlueingPair.mk_bijective_of_pow_smul_eq_zero (h : GlueingPair R'
   tensorProduct_mk_bijective_of_isTorsionBySet (h.quotientMap_bijective n)
     ((Module.isTorsionBySet_span_singleton_iff _).mpr hN)
 
+/-- For a glueing pair, a module in which every element is killed by a power of `f` maps
+injectively to its base change to `R'`. -/
+private theorem GlueingPair.mk_injective_of_forall_exists_pow_smul_eq_zero (h : GlueingPair R' f)
+    {T : Type*} [AddCommGroup T] [Module R T] (hT : ∀ t : T, ∃ n : ℕ, f ^ n • t = 0) :
+    Function.Injective (TensorProduct.mk R R' T 1) := by
+  rw [injective_iff_map_eq_zero]
+  intro t ht
+  -- `t ⊗ 1` already vanishes over a finitely generated submodule, which one power of `f` kills
+  let t' : Submodule.span R {t} := ⟨t, Submodule.mem_span_singleton_self t⟩
+  have h0 : (Submodule.span R {t}).subtype.rTensor R' (t' ⊗ₜ 1) =
+      (Submodule.span R {t}).subtype.rTensor R' 0 := by
+    have := congrArg (TensorProduct.comm R R' T) ht
+    rwa [TensorProduct.mk_apply, TensorProduct.comm_tmul, map_zero,
+      show (0 : T ⊗[R] R') = (Submodule.span R {t}).subtype.rTensor R' 0 by rw [map_zero]] at this
+  obtain ⟨N, hNfg, hle, hN⟩ :=
+    Submodule.FG.exists_rTensor_fg_inclusion_eq (Submodule.fg_span_singleton t) h0
+  obtain ⟨s, rfl⟩ := hNfg
+  choose n hn using hT
+  have hkill (x : Submodule.span R (s : Set T)) : f ^ s.sup n • x = 0 := by
+    have hspan : Submodule.span R (s : Set T) ≤ Submodule.torsionBy R T (f ^ s.sup n) := by
+      refine Submodule.span_le.mpr fun y hy ↦ (Submodule.mem_torsionBy_iff _ _).mpr ?_
+      obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (Finset.le_sup (f := n) hy)
+      rw [hk, add_comm, pow_add, mul_smul, hn, smul_zero]
+    exact Subtype.ext ((Submodule.mem_torsionBy_iff _ _).mp (hspan x.property))
+  have hx : Submodule.inclusion hle t' = 0 := by
+    refine (h.mk_bijective_of_pow_smul_eq_zero hkill).injective ?_
+    have := congrArg (TensorProduct.comm R _ R') hN
+    rw [map_zero, map_zero, LinearMap.rTensor_tmul, TensorProduct.comm_tmul] at this
+    rw [map_zero]
+    exact this
+  exact congrArg Subtype.val hx
+
 variable {M : Type*} [AddCommGroup M] [Module R M] [Module.Flat R' (R' ⊗[R] M)]
   {K F : Type*} [AddCommGroup K] [Module R K] [AddCommGroup F] [Module R F] [Module.Flat R F]
   {i : K →ₗ[R] F} {π : F →ₗ[R] M}
+
+omit [Module.Flat R' (R' ⊗[R] M)] [Module.Flat R F] in
+/-- Over an exact square, let `0 → K → F → M → 0` be exact and `M` glueable. If
+`a : R' ⊗[R] K` and `b : R_f ⊗[R] K` have images in `F` which agree on the overlap, then these
+images come from a single `k : K`. -/
+private theorem ExactSquare.exists_eq_one_tmul_of_patchingDifference_eq_zero
+    {R₂ L : Type*} [CommRing R₂] [CommRing L] [Algebra R R₂] [Algebra R L] [Algebra R' L]
+    [Algebra R₂ L] [IsScalarTower R R' L] [IsScalarTower R R₂ L] [Module.Flat R R₂]
+    (hsq : ExactSquare R R' R₂ L) (hM : Function.Injective (patchingDiagonal R R' R₂ M))
+    (hi : Function.Injective i) (hex : Function.Exact i π) {a : R' ⊗[R] K} {b : R₂ ⊗[R] K}
+    (hab : patchingDifference R R' R₂ L F (i.baseChange R' a, i.baseChange R₂ b) = 0) :
+    ∃ k : K, i.baseChange R' a = 1 ⊗ₜ i k ∧ b = 1 ⊗ₜ k := by
+  obtain ⟨x, hx⟩ := (hsq.exact_patchingDiagonal_patchingDifference F _).mp hab
+  rw [patchingDiagonal_apply, Prod.mk.injEq] at hx
+  have hπ : π x = 0 := by
+    refine hM ?_
+    have hπi : π ∘ₗ i = 0 := hex.linearMap_comp_eq_zero
+    rw [map_zero, patchingDiagonal_apply, Prod.mk_eq_zero]
+    constructor
+    · rw [← LinearMap.baseChange_tmul, hx.1, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
+        hπi, LinearMap.baseChange_zero, LinearMap.zero_apply]
+    · rw [← LinearMap.baseChange_tmul, hx.2, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
+        hπi, LinearMap.baseChange_zero, LinearMap.zero_apply]
+  obtain ⟨k, rfl⟩ := (hex x).mp hπ
+  refine ⟨k, hx.1.symm, Module.Flat.lTensor_preserves_injective_linearMap (M := R₂) i hi ?_⟩
+  rw [LinearMap.lTensor_tmul, ← LinearMap.baseChange_eq_lTensor]
+  exact hx.2.symm
+
+/-- Over an exact square, let `i : K → F` be injective with `F` flat. An element of `R' ⊗[R] K`
+which vanishes both in `R' ⊗[R] F` and over the overlap is zero. -/
+private theorem ExactSquare.eq_zero_of_baseChange_eq_zero_of_rTensor_eq_zero
+    {R₂ L : Type*} [CommRing R₂] [CommRing L] [Algebra R R₂] [Algebra R L] [Algebra R' L]
+    [Algebra R₂ L] [IsScalarTower R R' L] [IsScalarTower R R₂ L]
+    (hsq : ExactSquare R R' R₂ L) (hi : Function.Injective i) {z : R' ⊗[R] K}
+    (hzF : i.baseChange R' z = 0)
+    (hzL : (IsScalarTower.toAlgHom R R' L).toLinearMap.rTensor K z = 0) : z = 0 := by
+  obtain ⟨k, hk⟩ := (hsq.exact_patchingDiagonal_patchingDifference K (z, 0)).mp (by
+    rw [patchingDifference_apply, map_zero, sub_zero]
+    exact hzL)
+  rw [patchingDiagonal_apply, Prod.mk.injEq] at hk
+  have hik : i k = 0 := by
+    refine hsq.injective_patchingDiagonal F ?_
+    rw [map_zero, patchingDiagonal_apply, ← LinearMap.baseChange_tmul,
+      ← LinearMap.baseChange_tmul, hk.1, hk.2, hzF, map_zero, Prod.mk_zero_zero]
+  rw [(injective_iff_map_eq_zero i).mp hi k hik, tmul_zero] at hk
+  exact hk.1.symm
 
 omit [Module.Flat R' (R' ⊗[R] M)] in
 /-- Let `0 → K → F → M → 0` be exact with `F` flat and `M` glueable. Then every element of the
@@ -250,7 +300,7 @@ private theorem GlueingPair.exists_smul_eq_of_baseChange_eq_zero (h : GlueingPai
     rw [← IsScalarTower.algebraMap_apply] at this
     exact this.exists_right_inv
   obtain ⟨⟨a, b⟩, hab⟩ := hsq.surjective_patchingDifference K (c • φ K t)
-  -- the images of `a` and `b` in `F` agree over the overlap, so they come from `x : F`
+  -- the images of `a` and `b` in `F` agree over the overlap
   have hF : patchingDifference R R' R₂ L F (i.baseChange R' a, i.baseChange R₂ b) = 0 := by
     have key := congr(i.baseChange L $hab)
     have hφ : i.baseChange L (φ K t) = 0 := by
@@ -260,43 +310,19 @@ private theorem GlueingPair.exists_smul_eq_of_baseChange_eq_zero (h : GlueingPai
     dsimp only
     simp only [LinearMap.rTensor_baseChange]
     exact key
-  obtain ⟨x, hx⟩ := (hsq.exact_patchingDiagonal_patchingDifference F _).mp hF
-  rw [patchingDiagonal_apply, Prod.mk.injEq] at hx
-  have hπ : π x = 0 := by
-    refine (isGlueable_iff_injective_patchingDiagonal R₂).mp hM ?_
-    have hπi : π ∘ₗ i = 0 := hex.linearMap_comp_eq_zero
-    rw [map_zero, patchingDiagonal_apply, Prod.mk_eq_zero]
-    constructor
-    · rw [← LinearMap.baseChange_tmul, hx.1, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
-        hπi, LinearMap.baseChange_zero, LinearMap.zero_apply]
-    · rw [← LinearMap.baseChange_tmul, hx.2, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
-        hπi, LinearMap.baseChange_zero, LinearMap.zero_apply]
-  obtain ⟨k, rfl⟩ := (hex x).mp hπ
-  have hb : b = 1 ⊗ₜ k := by
-    refine Module.Flat.lTensor_preserves_injective_linearMap (M := R₂) i hi ?_
-    exact hx.2.symm
+  obtain ⟨k, ha, hb⟩ := hsq.exists_eq_one_tmul_of_patchingDifference_eq_zero
+    ((isGlueable_iff_injective_patchingDiagonal R₂).mp hM) hi hex hF
   have hau : i.baseChange R' (a - 1 ⊗ₜ k) = 0 := by
-    rw [map_sub, LinearMap.baseChange_tmul, hx.1, sub_self]
+    rw [map_sub, LinearMap.baseChange_tmul, ha, sub_self]
   refine ⟨a - 1 ⊗ₜ k, hau, ?_⟩
-  have hz : i.baseChange R' (f • (a - 1 ⊗ₜ k) - t) = 0 := by
-    rw [map_sub, LinearMap.map_smul_of_tower, hau, ht, smul_zero, sub_zero]
-  have hφz : φ K (f • (a - 1 ⊗ₜ k) - t) = 0 := by
-    have hu : φ K (a - 1 ⊗ₜ k) = c • φ K t := by
-      rw [← hab, hb, patchingDifference_apply, map_sub]
-      simp [φ]
-    rw [map_sub, map_smul, hu, ← algebraMap_smul L f, smul_smul, hc, one_smul, sub_self]
-  -- so `f • u - t` comes from an element of `K` which vanishes in both pieces
-  obtain ⟨k₀, hk₀⟩ := (hsq.exact_patchingDiagonal_patchingDifference K
-    (f • (a - 1 ⊗ₜ k) - t, 0)).mp (by
-      rw [patchingDifference_apply, map_zero, sub_zero]
-      exact hφz)
-  rw [patchingDiagonal_apply, Prod.mk.injEq] at hk₀
-  have hik : i k₀ = 0 := by
-    refine hsq.injective_patchingDiagonal F ?_
-    rw [map_zero, patchingDiagonal_apply, ← LinearMap.baseChange_tmul,
-      ← LinearMap.baseChange_tmul, hk₀.1, hk₀.2, hz, map_zero, Prod.mk_zero_zero]
-  rw [(injective_iff_map_eq_zero i).mp hi k₀ hik, tmul_zero] at hk₀
-  exact sub_eq_zero.mp hk₀.1.symm
+  -- `f • u - t` vanishes in `F` and over the overlap
+  refine sub_eq_zero.mp (hsq.eq_zero_of_baseChange_eq_zero_of_rTensor_eq_zero hi ?_ ?_)
+  · rw [map_sub, LinearMap.map_smul_of_tower, hau, ht, smul_zero, sub_zero]
+  have hu : φ K (a - 1 ⊗ₜ k) = c • φ K t := by
+    rw [← hab, hb, patchingDifference_apply, map_sub]
+    simp [φ]
+  change φ K (f • (a - 1 ⊗ₜ k) - t) = 0
+  rw [map_sub, map_smul, hu, ← algebraMap_smul L f, smul_smul, hc, one_smul, sub_self]
 
 /-- Let `0 → K → F → M → 0` be exact with `F` flat, `M` glueable and `R' ⊗[R] M` flat over `R'`.
 Then `N ⊗[R] K → N ⊗[R] F` is injective for every `N` killed by a power of `f`. -/
@@ -307,32 +333,33 @@ private theorem GlueingPair.lTensor_injective_of_pow_smul_eq_zero (h : GlueingPa
   -- first for a module `P` over `R'`
   have key (P : Type (max v _)) [AddCommGroup P] [Module R P] [Module R' P]
       [IsScalarTower R R' P] (hP : ∀ p : P, f ^ n • p = 0) : Function.Injective (i.lTensor P) := by
-    let i' := i.baseChange R'
-    have hdiv (m : ℕ) (t : R' ⊗[R] K) (ht : i' t = 0) : ∃ u, i' u = 0 ∧ f ^ m • u = t := by
+    have hdiv (m : ℕ) (t : R' ⊗[R] K) (ht : i.baseChange R' t = 0) :
+        ∃ u, i.baseChange R' u = 0 ∧ f ^ m • u = t := by
       induction m generalizing t with
       | zero => exact ⟨t, ht, by rw [pow_zero, one_smul]⟩
       | succ m ih =>
         obtain ⟨u, hu, rfl⟩ := h.exists_smul_eq_of_baseChange_eq_zero hM hi hex ht
         obtain ⟨w, hw, rfl⟩ := ih u hu
         exact ⟨w, hw, by rw [pow_succ', mul_smul]⟩
-    have hT (y : P ⊗[R'] LinearMap.ker i') : y = 0 := by
+    have : Subsingleton (P ⊗[R'] LinearMap.ker (i.baseChange R')) := by
       have hPI : Module.IsTorsionBySet R' P (Ideal.span {algebraMap R R' (f ^ n)}) :=
         (Module.isTorsionBySet_span_singleton_iff _).mpr fun p ↦ by
           rw [algebraMap_smul]; exact hP p
       have htop : Ideal.span {algebraMap R R' (f ^ n)} •
-          (⊤ : Submodule R' (LinearMap.ker i')) = ⊤ := by
+          (⊤ : Submodule R' (LinearMap.ker (i.baseChange R'))) = ⊤ := by
         refine eq_top_iff.mpr fun t _ ↦ ?_
         obtain ⟨u, hu, htu⟩ := hdiv n t.val t.property
-        have : t = algebraMap R R' (f ^ n) • (⟨u, hu⟩ : LinearMap.ker i') :=
+        have : t = algebraMap R R' (f ^ n) • (⟨u, hu⟩ : LinearMap.ker (i.baseChange R')) :=
           Subtype.ext (by rw [Submodule.coe_smul, algebraMap_smul]; exact htu.symm)
         rw [this]
         exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) trivial
-      have := subsingleton_tensorProduct_of_isTorsionBySet_left hPI htop
-      exact Subsingleton.elim _ _
-    have hexπ : Function.Exact i' (π.baseChange R') := lTensor_exact R' hex hπ
-    have hπ' : Function.Surjective (π.baseChange R') := LinearMap.lTensor_surjective R' hπ
-    have hinj : Function.Injective (i'.lTensor P) :=
-      lTensor_injective_of_forall_tensor_ker_eq_zero hexπ hπ' P hT
+      exact subsingleton_tensorProduct_of_isTorsionBySet_left hPI htop
+    have hexπ : Function.Exact (i.baseChange R') (π.baseChange R') := by
+      simpa only [LinearMap.baseChange_eq_lTensor] using lTensor_exact R' hex hπ
+    have hπ' : Function.Surjective (π.baseChange R') := by
+      simpa only [LinearMap.baseChange_eq_lTensor] using LinearMap.lTensor_surjective R' hπ
+    have hinj : Function.Injective ((i.baseChange R').lTensor P) :=
+      LinearMap.lTensor_injective_of_subsingleton_tensor_ker hexπ hπ' P
     exact (i.injective_lTensor_baseChange_iff R' P).mp hinj
   have hP : Function.Injective (i.lTensor (R' ⊗[R] N)) :=
     key _ fun p ↦ isTorsionBy_tensorProduct_right (R := R) (S := R) (r := f ^ n) hN (x := p)
@@ -348,13 +375,21 @@ of `f` maps `A` into the submodule `J`, then `M ⊗[R] J → M ⊗[R] A` is inje
 private theorem GlueingPair.lTensor_subtype_injective_of_pow_smul_mem (h : GlueingPair R' f)
     (hM : IsGlueable R' f M) {A : Type*} [AddCommGroup A] [Module R A] (J : Submodule R A) {n : ℕ}
     (hJ : ∀ x : A, f ^ n • x ∈ J) : Function.Injective (J.subtype.lTensor M) := by
-  obtain ⟨K, F, _, _, _, _, _, i, π, hi, hex, hπ⟩ := exists_flat_presentation R M
+  -- a presentation `0 → K → F → M → 0` with `F` free
+  let π : (M →₀ R) →ₗ[R] M := Finsupp.linearCombination R id
+  let i : LinearMap.ker π →ₗ[R] (M →₀ R) := (LinearMap.ker π).subtype
+  have hi : Function.Injective i := Submodule.injective_subtype _
+  have hex : Function.Exact i π := LinearMap.exact_subtype_ker_map π
+  have hπ : Function.Surjective π := Finsupp.linearCombination_id_surjective R M
   have hC (x : A ⧸ J) : f ^ n • x = 0 :=
     (Module.isTorsionBy_quotient_iff J _).mpr hJ (x := x)
-  exact lTensor_injective_of_exact_of_exact_of_rTensor_injective hex hπ
-    (LinearMap.exact_subtype_mkQ J) J.mkQ_surjective
-    ((LinearMap.lTensor_inj_iff_rTensor_inj _ i).mp
-      (h.lTensor_injective_of_pow_smul_eq_zero hM hi hex hπ hC))
+  have hL : Function.Injective (i.lTensor (A ⧸ J)) :=
+    h.lTensor_injective_of_pow_smul_eq_zero (K := LinearMap.ker π) (F := M →₀ R) hM hi hex hπ hC
+  have hK : Function.Injective (i.rTensor (A ⧸ J)) :=
+    (LinearMap.lTensor_inj_iff_rTensor_inj _ i).mp hL
+  exact lTensor_injective_of_exact_of_exact_of_rTensor_injective
+    (M₁ := LinearMap.ker π) (M₂ := M →₀ R) hex hπ
+    (LinearMap.exact_subtype_mkQ J) J.mkQ_surjective hK
     (Module.Flat.lTensor_preserves_injective_linearMap _ J.injective_subtype)
 
 /-- For a glueing pair with `R' ⊗[R] M` flat over `R'`, an injective linear map `c : N → R` from a
@@ -393,13 +428,9 @@ private theorem GlueingPair.rTensor_injective_of_pow_smul_eq_zero (h : GlueingPa
 
 variable (R₂ : Type*) [CommRing R₂] [Algebra R R₂] [IsLocalization.Away f R₂]
 
-omit [Module.Flat R' (R' ⊗[R] M)] in
-/-- **Flatness is detected on the two pieces of a glueing pair** (Beauville–Laszlo). For a
-glueing pair `(R → R', f)` and a glueable `R`-module `M`, the module `M` is flat over `R` if and
-only if `R' ⊗[R] M` is flat over `R'` and `R_f ⊗[R] M` is flat over `R_f`. -/
-theorem GlueingPair.flat_iff_of_isGlueable (h : GlueingPair R' f) (hM : IsGlueable R' f M) :
-    Module.Flat R M ↔ Module.Flat R' (R' ⊗[R] M) ∧ Module.Flat R₂ (R₂ ⊗[R] M) := by
-  refine ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ ?_⟩
+/-- For a glueing pair, a glueable module which is flat on both pieces is flat. -/
+private theorem GlueingPair.flat_of_isGlueable (h : GlueingPair R' f) (hM : IsGlueable R' f M)
+    [Module.Flat R₂ (R₂ ⊗[R] M)] : Module.Flat R M := by
   have : Module.Flat R R₂ := IsLocalization.flat R₂ (Submonoid.powers f)
   have : Module.Flat R (R₂ ⊗[R] M) := Module.Flat.trans R R₂ _
   refine Module.Flat.iff_lTensor_injective'.mpr fun I ↦ ?_
@@ -409,14 +440,18 @@ theorem GlueingPair.flat_iff_of_isGlueable (h : GlueingPair R' f) (hM : IsGlueab
   obtain ⟨n, hn⟩ : ∃ n : ℕ, f ^ n • y = 0 := by
     have h0 : (TensorProduct.mk R R₂ M 1).rTensor I y = 0 :=
       Module.Flat.rTensor_apply_eq_zero_of_lTensor_apply_eq_zero _ I.injective_subtype hy
+    have h1 : AlgebraTensorModule.rTensor R I (TensorProduct.mk R R₂ M 1) y = 0 := by
+      rw [AlgebraTensorModule.coe_rTensor]
+      exact h0
     have := (IsLocalizedModule.eq_zero_iff (Submonoid.powers f)
-      (AlgebraTensorModule.rTensor R I (TensorProduct.mk R R₂ M 1))).mp h0
+      (AlgebraTensorModule.rTensor R I (TensorProduct.mk R R₂ M 1))).mp h1
     obtain ⟨⟨_, n, rfl⟩, hn⟩ := this
     exact ⟨n, hn⟩
   let μ : I →ₗ[R] I := f ^ n • LinearMap.id
+  have hμ_apply (x : I) : μ x = f ^ n • x := by simp [μ]
   have hμ : μ.rangeRestrict.lTensor M y = 0 := by
     refine h.lTensor_subtype_injective_of_pow_smul_mem hM (LinearMap.range μ) (n := n)
-      (fun x ↦ ⟨x, rfl⟩) ?_
+      (fun x ↦ ⟨x, hμ_apply x⟩) ?_
     rw [map_zero, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
       LinearMap.subtype_comp_codRestrict, LinearMap.lTensor_smul, LinearMap.lTensor_id]
     exact hn
@@ -424,13 +459,92 @@ theorem GlueingPair.flat_iff_of_isGlueable (h : GlueingPair R' f) (hM : IsGlueab
     μ.surjective_rangeRestrict y).mp hμ
   -- `z` lives on the `f ^ n`-torsion `P` of `I`, where `R'` computes the tensor product
   suffices z = 0 by rw [this, map_zero]
-  have hP (x : LinearMap.ker μ) : f ^ n • x = 0 := Subtype.ext x.property
+  have hP (x : LinearMap.ker μ) : f ^ n • x = 0 := Subtype.ext <| by
+    rw [Submodule.coe_smul, ZeroMemClass.coe_zero, ← hμ_apply, LinearMap.mem_ker.mp x.property]
   let c : LinearMap.ker μ →ₗ[R] R := I.subtype ∘ₗ (LinearMap.ker μ).subtype
   have hc : Function.Injective c := I.injective_subtype.comp (Submodule.injective_subtype _)
   have hcM : Function.Injective (c.rTensor M) := h.rTensor_injective_of_pow_smul_eq_zero hP hc
   have hz : c.lTensor M z = 0 := by
     rw [LinearMap.lTensor_comp, LinearMap.comp_apply, hy]
   refine (injective_iff_map_eq_zero _).mp ((LinearMap.lTensor_inj_iff_rTensor_inj M c).mpr hcM) z hz
+
+/-- If `1 ⊗ t = 0` in `S ⊗[R] M` for every `t ∈ T`, then `M` and `M ⧸ T` have the same base change
+to `S`. -/
+private theorem baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero {R S M : Type*} [CommRing R]
+    [CommRing S] [Algebra R S] [AddCommGroup M] [Module R M] (T : Submodule R M)
+    (hT : ∀ t ∈ T, (1 : S) ⊗ₜ[R] t = 0) : Function.Bijective (T.mkQ.baseChange S) := by
+  have h0 : T.subtype.lTensor S = 0 :=
+    TensorProduct.ext' fun r t ↦ by
+      rw [LinearMap.lTensor_tmul, LinearMap.zero_apply, Submodule.subtype_apply,
+        ← mul_one r, ← smul_eq_mul, ← smul_tmul', hT t t.property, smul_zero]
+  rw [LinearMap.baseChange_eq_lTensor]
+  refine ⟨?_, LinearMap.lTensor_surjective S T.mkQ_surjective⟩
+  rw [← LinearMap.ker_eq_bot,
+    LinearMap.exact_iff.mp (lTensor_exact S (LinearMap.exact_subtype_mkQ T) T.mkQ_surjective),
+    h0, LinearMap.range_zero]
+
+omit [Module.Flat R' (R' ⊗[R] M)] in
+/-- The quotient of `M` by the kernel of the diagonal `M → (R' ⊗[R] M) × M_f` is glueable. -/
+private theorem isGlueable_quotient_ker_patchingDiagonal :
+    IsGlueable R' f (M ⧸ LinearMap.ker (patchingDiagonal R R' R₂ M)) := by
+  let T : Submodule R M := LinearMap.ker (patchingDiagonal R R' R₂ M)
+  have hT (t : M) (ht : t ∈ T) : (1 : R') ⊗ₜ[R] t = 0 ∧ (1 : R₂) ⊗ₜ[R] t = 0 := by
+    rwa [LinearMap.mem_ker, patchingDiagonal_apply, Prod.mk_eq_zero] at ht
+  have hb := baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero (S := R') T fun t ht ↦ (hT t ht).1
+  have hb₂ := baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero (S := R₂) T
+    fun t ht ↦ (hT t ht).2
+  rw [isGlueable_iff_injective_patchingDiagonal R₂, injective_iff_map_eq_zero]
+  intro q hq
+  obtain ⟨m, rfl⟩ := T.mkQ_surjective q
+  rw [patchingDiagonal_apply, Prod.mk_eq_zero] at hq
+  refine (Submodule.Quotient.mk_eq_zero T).mpr (LinearMap.mem_ker.mpr ?_)
+  rw [patchingDiagonal_apply, Prod.mk_eq_zero]
+  exact ⟨hb.injective (by rw [LinearMap.baseChange_tmul, map_zero]; exact hq.1),
+    hb₂.injective (by rw [LinearMap.baseChange_tmul, map_zero]; exact hq.2)⟩
+
+omit [Module.Flat R' (R' ⊗[R] M)] in
+/-- **Flatness is detected on the two pieces of a glueing pair** (Beauville–Laszlo). For a
+glueing pair `(R → R', f)`, an `R`-module `M` is flat over `R` if and only if `R' ⊗[R] M` is flat
+over `R'` and `R_f ⊗[R] M` is flat over `R_f`. The module need not be glueable. -/
+theorem GlueingPair.flat_iff (h : GlueingPair R' f) :
+    Module.Flat R M ↔ Module.Flat R' (R' ⊗[R] M) ∧ Module.Flat R₂ (R₂ ⊗[R] M) := by
+  refine ⟨fun _ ↦ ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ ↦ ?_⟩
+  -- `T` is the obstruction to glueability, and `M ⧸ T` is flat on both pieces and glueable
+  let T : Submodule R M := LinearMap.ker (patchingDiagonal R R' R₂ M)
+  have hT (t : T) : (1 : R') ⊗ₜ[R] (t : M) = 0 ∧ (1 : R₂) ⊗ₜ[R] (t : M) = 0 := by
+    have := LinearMap.mem_ker.mp t.property
+    rwa [patchingDiagonal_apply, Prod.mk_eq_zero] at this
+  have hbT := baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero (S := R') T
+    fun t ht ↦ (hT ⟨t, ht⟩).1
+  have hbT₂ := baseChange_mkQ_bijective_of_forall_one_tmul_eq_zero (S := R₂) T
+    fun t ht ↦ (hT ⟨t, ht⟩).2
+  have : Module.Flat R' (R' ⊗[R] (M ⧸ T)) :=
+    Module.Flat.of_linearEquiv (LinearEquiv.ofBijective _ hbT).symm
+  have : Module.Flat R₂ (R₂ ⊗[R] (M ⧸ T)) :=
+    Module.Flat.of_linearEquiv (LinearEquiv.ofBijective _ hbT₂).symm
+  have : Module.Flat R (M ⧸ T) :=
+    h.flat_of_isGlueable R₂ (isGlueable_quotient_ker_patchingDiagonal R₂)
+  -- since `M ⧸ T` is flat, `R' ⊗ T` embeds into `R' ⊗ M`, so it vanishes
+  have hsub : Subsingleton (R' ⊗[R] T) := by
+    have hTR := LinearMap.lTensor_injective_of_exact_of_flat T.mkQ T.mkQ_surjective T.subtype
+      T.injective_subtype (LinearMap.exact_subtype_mkQ T) R'
+    have h0 : T.subtype.lTensor R' = 0 := LinearMap.ext fun x ↦ by
+      refine hbT.injective ?_
+      rw [LinearMap.zero_apply, map_zero, LinearMap.baseChange_eq_lTensor,
+        ← LinearMap.lTensor_comp_apply, (LinearMap.exact_subtype_mkQ T).linearMap_comp_eq_zero,
+        LinearMap.lTensor_zero, LinearMap.zero_apply]
+    rw [h0] at hTR
+    exact ⟨fun x y ↦ hTR rfl⟩
+  have hbot : T = ⊥ := by
+    refine (Submodule.eq_bot_iff T).mpr fun t ht ↦ ?_
+    have htor (x : T) : ∃ n : ℕ, f ^ n • x = 0 := by
+      obtain ⟨⟨_, n, rfl⟩, hn⟩ := (IsLocalizedModule.eq_zero_iff (Submonoid.powers f)
+        (TensorProduct.mk R R₂ M 1)).mp (hT x).2
+      exact ⟨n, Subtype.ext hn⟩
+    have h0 : (⟨t, ht⟩ : T) = 0 :=
+      h.mk_injective_of_forall_exists_pow_smul_eq_zero htor (Subsingleton.elim _ _)
+    exact congrArg Subtype.val h0
+  exact Module.Flat.of_linearEquiv (Submodule.quotEquivOfEqBot T hbot).symm
 
 end Flat
 
