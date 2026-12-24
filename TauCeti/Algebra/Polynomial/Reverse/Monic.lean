@@ -36,6 +36,14 @@ theorem monicReciprocal_def (f : K[X]) :
 theorem monicReciprocal_zero : (0 : K[X]).monicReciprocal = 0 := by
   simp [monicReciprocal_def]
 
+@[simp]
+theorem monicReciprocal_C {a : K} (ha : a ≠ 0) : (C a).monicReciprocal = 1 := by
+  rw [monicReciprocal_def, coeff_C_zero, reverse_C, ← C_mul, inv_mul_cancel₀ ha, C_1]
+
+@[simp]
+theorem monicReciprocal_one : (1 : K[X]).monicReciprocal = 1 := by
+  simpa only [C_1] using monicReciprocal_C (one_ne_zero : (1 : K) ≠ 0)
+
 /-- The normalized reciprocal reads coefficients in reverse order and scales
 them by the inverse constant term. -/
 theorem coeff_monicReciprocal (f : K[X]) (n : ℕ) :

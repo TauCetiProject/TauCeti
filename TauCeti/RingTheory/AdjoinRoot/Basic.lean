@@ -490,6 +490,13 @@ theorem isUnit_root_of_isUnit_coeff_zero {f : R[X]} (hf : IsUnit (f.coeff 0)) :
     rw [mul_neg, neg_eq_iff_add_eq_zero, h_eq]
   exact isUnit_of_mul_isUnit_left (h_root ▸ hf.map _)
 
+/-- The distinguished root as a unit when the constant coefficient is a unit. -/
+noncomputable def rootUnit {f : R[X]} (h : IsUnit (f.coeff 0)) : (AdjoinRoot f)ˣ :=
+  (isUnit_root_of_isUnit_coeff_zero h).unit
+
+@[simp]
+theorem coe_rootUnit {f : R[X]} (h : IsUnit (f.coeff 0)) : ↑(rootUnit h) = root f := by rfl
+
 /-- The basis `1, root, …, root ^ (n - 1)` of `AdjoinRoot g` for `g` monic of degree `n`, indexed
 by `Fin n`: Mathlib's power basis `AdjoinRoot.powerBasis'`, reindexed along `natDegree g = n`.
 Choosing `n` lets the index type be a literal such as `Fin 2`. -/
