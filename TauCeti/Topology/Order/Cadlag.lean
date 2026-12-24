@@ -20,7 +20,9 @@ map (`IsCadlag.comp_monotone`) and, for preorders, with a continuous strictly in
 domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
 a time `s`, following the first one before `s` and the second one restarted at `s`
 (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
-also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
+also preserves right continuity (`IsRightContinuous.comp_monotone`). A function that agrees on every
+lower ray `(-∞, b]` with some càdlàg function is càdlàg
+(`TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). Every monotone right-continuous
 function into a conditionally complete linear order with the order topology is càdlàg
 (`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
 there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
@@ -120,6 +122,21 @@ theorem isRightContinuous_of_forall_lt {X Y : Type*} [TopologicalSpace X] [Preor
   · simp [ht.Ioi_eq, ContinuousWithinAt]
   · obtain ⟨T, hT⟩ := not_isMax_iff.1 ht
     exact h hT
+
+/-- A function that agrees on every lower ray `(-∞, b]` with some càdlàg function, which may depend
+on `b`, is càdlàg. -/
+theorem isCadlag_of_forall_exists_eqOn_Iic {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [ClosedIciTopology X] [TopologicalSpace Y] {f : X → Y}
+    (h : ∀ b, ∃ g, IsCadlag g ∧ EqOn f g (Iic b)) : IsCadlag f where
+  isRightContinuous := isRightContinuous_of_forall_lt fun a b hab ↦ by
+    obtain ⟨g, hg, hfg⟩ := h b
+    exact (hg.isRightContinuous a).congr_of_eventuallyEq
+      (mem_nhdsWithin_of_mem_nhds (mem_of_superset (Iic_mem_nhds hab) hfg)) (hfg hab.le)
+  tendsto_nhdsLT a := by
+    obtain ⟨g, hg, hfg⟩ := h a
+    obtain ⟨l, hl⟩ := hg.tendsto_nhdsLT a
+    exact ⟨l, hl.congr' (eventually_nhdsWithin_of_forall fun x hx ↦
+      (hfg (mem_Iio.mp hx).le).symm)⟩
 
 end TauCeti
 
