@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Preserves.Finite
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.GradedObject.FiniteSupport.Basic
-public import TauCeti.CategoryTheory.Limits.Preserves.Finite
 import TauCeti.CategoryTheory.GradedObject.Monoidal
 
 /-!
@@ -73,8 +73,9 @@ variable [∀ A : C, PreservesFiniteCoproducts (tensorLeft A)]
 
 section Hypotheses
 
-/-! The conditions under which Mathlib constructs the associator and proves the coherence laws, for
-finitely supported objects. The assumption of finite support is found by instance search. -/
+/-! The conditions under which Mathlib constructs the associator and proves the coherence laws hold
+for finitely supported objects, by the lemmas in `GradedObject/FiniteSupport/Basic.lean`. Here they
+are local instances, and instance search finds the assumption of finite support. -/
 
 variable (X Y Z W : GradedObject I C) [hX : Fact X.HasFiniteSupport] [hY : Fact Y.HasFiniteSupport]
   [hZ : Fact Z.HasFiniteSupport] [hW : Fact W.HasFiniteSupport]
@@ -89,23 +90,16 @@ private theorem fact_tensorObj : Fact (Monoidal.tensorObj X Y).HasFiniteSupport 
 attribute [local instance] fact_tensorObj
 
 omit hZ in
-private theorem hasGoodTensor₁₂Tensor_of_fact : HasGoodTensor₁₂Tensor X Y Z := fun _ _ ↦
-  preservesColimit_of_finite_setOf_not_isZero _ _
-    ((hX.out.mapBifunctor (curriedTensor C) hY.out).finite_setOf_not_isZero_comp
-      Subtype.val_injective)
+private theorem hasGoodTensor₁₂Tensor_of_fact : HasGoodTensor₁₂Tensor X Y Z :=
+  hX.out.hasGoodTensor₁₂Tensor hY.out Z
 
 omit hX in
-private theorem hasGoodTensorTensor₂₃_of_fact : HasGoodTensorTensor₂₃ X Y Z := fun _ _ ↦
-  preservesColimit_of_finite_setOf_not_isZero _ _
-    ((hY.out.mapBifunctor (curriedTensor C) hZ.out).finite_setOf_not_isZero_comp
-      Subtype.val_injective)
+private theorem hasGoodTensorTensor₂₃_of_fact : HasGoodTensorTensor₂₃ X Y Z :=
+  hY.out.hasGoodTensorTensor₂₃ hZ.out X
 
 omit hX in
-private theorem hasTensor₄ObjExt_of_fact : HasTensor₄ObjExt X Y Z W := fun _ _ ↦
-  preservesColimit_of_finite_setOf_not_isZero _ _
-    ((hY.out.mapBifunctor (curriedTensor C)
-      (hZ.out.mapBifunctor (curriedTensor C) hW.out)).finite_setOf_not_isZero_comp
-        Subtype.val_injective)
+private theorem hasTensor₄ObjExt_of_fact : HasTensor₄ObjExt X Y Z W :=
+  hY.out.hasTensor₄ObjExt hZ.out hW.out X
 
 attribute [local instance] hasGoodTensor₁₂Tensor_of_fact hasGoodTensorTensor₂₃_of_fact
   hasTensor₄ObjExt_of_fact
