@@ -47,8 +47,6 @@ coordinates.
 
 ## Main results
 
-* `TauCeti.QuaternionAlgebra.star_mem_of_isIntegral`: an integral element of a subalgebra has its
-  conjugate in the subalgebra.
 * `TauCeti.IntegralOrder.IsOrder.star_mem`: orders are stable under quaternion conjugation.
 * `TauCeti.IntegralOrder.IsOrder.two_mul_re_add_mul_imI_mem_range` and
   `TauCeti.IntegralOrder.IsOrder.normForm_mem_range`: elements of an order have reduced trace and
@@ -91,30 +89,6 @@ open scoped Quaternion
 namespace TauCeti.QuaternionAlgebra
 
 variable {R F : Type*} [CommRing R] [Field F] [Algebra R F] {c₁ c₂ c₃ : F}
-
-section IsOrder
-
-variable [IsFractionRing R F] [IsIntegrallyClosed R]
-
-/-- **Orders are stable under conjugation.** Let `R` be integrally closed with fraction field `F`.
-For an `R`-algebra structure compatible with `F`, if `x` lies in an `R`-subalgebra `Λ` of
-`ℍ[F,c₁,c₂,c₃]` and is integral over `R`, then so does `star x = trd(x) - x`, as the reduced
-trace of `x` lies in `R`. In particular every `R`-order is stable under conjugation, since its
-elements are integral
-(`TauCeti.IntegralOrder.IsOrder.star_mem`). -/
-theorem star_mem_of_isIntegral [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
-    [tower : @IsScalarTower R F ℍ[F,c₁,c₂,c₃] _ _ alg.toSMul]
-    {Λ : Subalgebra R ℍ[F,c₁,c₂,c₃]} {x : ℍ[F,c₁,c₂,c₃]}
-    (hint : IsIntegral R x) (hx : x ∈ Λ) :
-    star x ∈ Λ := by
-  obtain ⟨⟨t, ht⟩, -⟩ := isIntegral_iff_mem_range.1 hint
-  have hstar : star x = algebraMap R ℍ[F,c₁,c₂,c₃] t - x := by
-    rw [IsScalarTower.algebraMap_apply R F, ht, coe_algebraMap, ← self_add_star',
-      add_sub_cancel_left]
-  rw [hstar]
-  exact Λ.sub_mem (Λ.algebraMap_mem t) hx
-
-end IsOrder
 
 end TauCeti.QuaternionAlgebra
 

@@ -84,6 +84,7 @@ of the quiver are the unit east steps `(x, y) ⟶ (x + 1, y)` and the unit north
   x : ℤ
   /-- The vertical coordinate. -/
   y : ℤ
+  deriving DecidableEq
 
 namespace LatticeQuiver
 

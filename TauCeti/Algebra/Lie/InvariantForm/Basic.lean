@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.TraceForm
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.Algebra.Lie.Dual
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
@@ -59,6 +61,7 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 * `LinearMap.BilinForm.lieInvariant.compl₁₂`: pullback along a Lie homomorphism preserves
   invariance.
 * `LinearMap.BilinMap.compl₁₂_lieInvariant`: the same for bilinear maps with values in a module.
+* `LinearMap.BilinForm.lieInvariant.baseChange`: extension of scalars preserves invariance.
 * `LinearMap.BilinForm.lieInvariant_of_isTrivial`: every form on a trivial Lie module is
   invariant.
 * `LinearMap.BilinForm.lieInvariant.apply_lie_cyclic`: a symmetric invariant form satisfies
@@ -136,6 +139,25 @@ theorem LinearMap.BilinForm.lieInvariant_of_isTrivial {R L M : Type*} [CommRing 
     [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule.IsTrivial L M]
     (Φ : LinearMap.BilinForm R M) : Φ.lieInvariant L := fun x y z ↦ by
   rw [trivial_lie_zero, trivial_lie_zero, map_zero, LinearMap.zero_apply, map_zero, neg_zero]
+
+open scoped TensorProduct in
+/-- Extension of scalars preserves invariance of a bilinear form. -/
+theorem LinearMap.BilinForm.lieInvariant.baseChange {R L M : Type*} (S : Type*) [CommRing R]
+    [CommRing S] [Algebra R S] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
+    [LieRingModule L M] [LieModule R L M] {B : LinearMap.BilinForm R M}
+    (hB : B.lieInvariant L) :
+    (LinearMap.BilinForm.baseChange S B).lieInvariant (S ⊗[R] L) := fun x y z ↦ by
+  induction x using TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [add_lie, map_add, LinearMap.add_apply, hx, hx', neg_add]
+  | tmul s x =>
+  induction y using TensorProduct.inductionOn with
+  | add y y' hy hy' => simp only [lie_add, map_add, LinearMap.add_apply, hy, hy', neg_add]
+  | tmul t y =>
+  induction z using TensorProduct.inductionOn with
+  | add z z' hz hz' => simp only [lie_add, map_add, hz, hz', neg_add]
+  | tmul u z =>
+  simp only [LieAlgebra.ExtendScalars.bracket_tmul, LinearMap.BilinForm.baseChange_tmul, hB x y z,
+    neg_smul, mul_left_comm t s u, mul_assoc]
 
 open Module (Dual finrank)
 
