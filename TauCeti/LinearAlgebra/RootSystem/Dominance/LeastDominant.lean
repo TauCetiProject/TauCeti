@@ -168,8 +168,7 @@ theorem rootLE_dominantRepresentative {x : M} (hint : x ∈ P.flip.coweightLatti
 lattice. -/
 theorem dominantRepresentative_sub_self_mem_rootSpan {x : M} (hint : x ∈ P.flip.coweightLattice) :
     P.dominantRepresentative b x - x ∈ P.rootSpan ℤ :=
-  (P.exists_rootLE_and_rootLE_iff b).mp
-    ⟨_, P.rootLE_refl b _, rootLE_dominantRepresentative b hint⟩
+  P.sub_mem_rootSpan_of_rootLE b (rootLE_dominantRepresentative b hint)
 
 end DominantRepresentative
 
@@ -257,7 +256,7 @@ theorem leastDominant_leastDominant (x : M) :
 /-- The least dominant weight above `x` differs from `x` by an element of the root lattice. -/
 theorem leastDominant_sub_self_mem_rootSpan (x : M) :
     P.leastDominant b x - x ∈ P.rootSpan ℤ :=
-  (P.exists_rootLE_and_rootLE_iff b).mp ⟨_, P.rootLE_refl b _, P.rootLE_leastDominant b x⟩
+  P.sub_mem_rootSpan_of_rootLE b (P.rootLE_leastDominant b x)
 
 variable {P b} in
 /-- **The least dominant weight stays in every lattice containing the simple roots**, such as the

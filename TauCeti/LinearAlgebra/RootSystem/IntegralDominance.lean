@@ -121,8 +121,7 @@ theorem exists_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan ℤ) :
     ∃ x ∈ dominantChamber P b, Submodule.Quotient.mk x = q := by
   obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
   obtain ⟨y, hy, hxy⟩ := P.exists_mem_dominantChamber_rootLE b x
-  exact ⟨y, hy, (Submodule.Quotient.eq _).mpr
-    ((P.exists_rootLE_and_rootLE_iff b).mp ⟨y, P.rootLE_refl b y, hxy⟩)⟩
+  exact ⟨y, hy, (Submodule.Quotient.eq _).mpr (P.sub_mem_rootSpan_of_rootLE b hxy)⟩
 
 /-- **The dominant weights in one class modulo the root lattice are directed for integral root
 dominance**: any two of them lie below a third one in the same class. With `Directed.finset_le`, so
@@ -132,8 +131,7 @@ theorem directedOn_rootLE_setOf_mem_dominantChamber_mk_eq (q : M ⧸ P.rootSpan 
   rintro x ⟨-, rfl⟩ y ⟨-, hy⟩
   obtain ⟨z, hz, hxz, hyz⟩ := (P.exists_mem_dominantChamber_rootLE_and_rootLE_iff b).mpr
     ((Submodule.Quotient.eq _).mp hy.symm)
-  exact ⟨z, ⟨hz, (Submodule.Quotient.eq _).mpr
-    ((P.exists_rootLE_and_rootLE_iff b).mp ⟨z, P.rootLE_refl b z, hxz⟩)⟩, hxz, hyz⟩
+  exact ⟨z, ⟨hz, (Submodule.Quotient.eq _).mpr (P.sub_mem_rootSpan_of_rootLE b hxz)⟩, hxz, hyz⟩
 
 end Archimedean
 
