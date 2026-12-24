@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.SplitFormClass
 public import TauCeti.Geometry.Symplectic.Manifold.TransverseRulings
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
 
@@ -131,10 +132,8 @@ private theorem integralTopForm_mpullback_pos_of_tames (hΩ : Ω.Tames J)
     SmoothAlmostComplexStructure.orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold
       (N := OnePoint ℂ) ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)
   have hhol := isPseudoholomorphic_iff.1 huJ
-  refine integralTopForm_mpullback_pos hu ho hhol (fun z ↦ SmoothTwoForm.tames_iff.1 hΩ (u z))
-    (c := OnePoint.infty) fun h0 ↦ one_ne_zero (α := ℂ) (hinj OnePoint.infty ?_)
-  rw [h0]
-  rfl
+  exact integralTopForm_mpullback_pos hu ho hhol (fun z ↦ SmoothTwoForm.tames_iff.1 hΩ (u z))
+    (mfderiv_ne_zero_of_injective (hinj OnePoint.infty))
 
 /-- **Recognition of `S² × S²` with a split Fubini–Study form.** Let `Ω` be a closed form taming
 `J` on `X`, let the leaves of two transverse rulings be `J`-complex, and let the seeds `u` and `v`

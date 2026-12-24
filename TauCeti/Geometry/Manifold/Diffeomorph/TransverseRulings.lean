@@ -357,10 +357,7 @@ theorem intersectionDiffeomorph_symm_apply (x : X) :
     (h.intersectionDiffeomorph hu hv hn).symm x =
       ((h.leafDiffeomorph hu hn).symm (q x), (h.swap.leafDiffeomorph hv hn).symm (p x)) := by
   refine (h.intersectionDiffeomorph hu hv hn).injective ?_
-  -- `Diffeomorph.injective` states the goal through the coercion of the underlying `Equiv`;
-  -- restate it with the diffeomorphism's own coercion, the form `apply_symm_apply` rewrites.
-  change h.intersectionDiffeomorph hu hv hn _ = h.intersectionDiffeomorph hu hv hn _
-  rw [Diffeomorph.apply_symm_apply, h.eq_intersectionDiffeomorph_iff,
+  rw [Diffeomorph.coe_toEquiv, Diffeomorph.apply_symm_apply, h.eq_intersectionDiffeomorph_iff,
     ← h.leafDiffeomorph_apply hu hn, ← h.swap.leafDiffeomorph_apply hv hn]
   exact ⟨(Diffeomorph.apply_symm_apply _ _).symm, (Diffeomorph.apply_symm_apply _ _).symm⟩
 
