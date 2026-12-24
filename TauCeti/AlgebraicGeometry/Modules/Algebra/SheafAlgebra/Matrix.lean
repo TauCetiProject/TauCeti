@@ -125,8 +125,8 @@ theorem pullbackIntMatrixIso_hom_comp_matrixSpecIso_hom (R : Type u) [CommRing R
     (pullbackIntMatrixIso n (Spec.map (CommRingCat.ofHom (algebraMap (ULift.{u} ℤ) R)))).hom ≫
         (matrixSpecIso n R).hom =
       (pullbackOfAlgebraIso (ULift.{u} ℤ) R (Matrix n n (ULift.{u} ℤ))).hom ≫
-        (ofAlgebraIso (Algebra.matrixBaseChangeAlgEquiv (ULift.{u} ℤ) R n)).hom :=
-  Iso.hom_inv_id_assoc _ _
+        (ofAlgebraIso (Algebra.matrixBaseChangeAlgEquiv (ULift.{u} ℤ) R n)).hom := by
+  simp [matrixSpecIso]
 
 variable {m n} in
 /-- A bijection between the index types induces an isomorphism of matrix algebras. -/

@@ -140,8 +140,7 @@ theorem LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi {A : Type*} [CommRin
   classical
   have := Fintype.ofFinite ι
   have hpi : Function.Bijective (LinearMap.piMap fun i ↦ f.rTensor (P i)) :=
-    Function.Bijective.piMap fun i ↦ ⟨(f.lTensor_inj_iff_rTensor_inj _).mp (h i).1,
-      (f.lTensor_surj_iff_rTensor_surj _).mp (h i).2⟩
+    Function.Bijective.piMap fun i ↦ (f.lTensor_bij_iff_rTensor_bij _).mp (h i)
   -- Tensoring with the product is the product of the maps obtained by tensoring with the factors.
   have hr : Function.Bijective (f.rTensor (∀ i, P i)) := by
     refine ((TensorProduct.piRight A A N P).bijective.of_comp_iff' _).mp ?_
@@ -152,4 +151,4 @@ theorem LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi {A : Type*} [CommRin
     rw [hN, ← LinearMap.coe_comp, TensorProduct.piRightHom_comp_rTensor, LinearMap.coe_comp, ← hM]
     exact hpi.comp (TensorProduct.piRight A A M P).bijective
   rw [← Module.FaithfullyFlat.lTensor_bijective_iff_bijective A (∀ i, P i)]
-  exact ⟨(f.lTensor_inj_iff_rTensor_inj _).mpr hr.1, (f.lTensor_surj_iff_rTensor_surj _).mpr hr.2⟩
+  exact (f.lTensor_bij_iff_rTensor_bij _).mpr hr
