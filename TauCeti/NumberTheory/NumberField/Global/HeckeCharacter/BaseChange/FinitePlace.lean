@@ -81,11 +81,9 @@ theorem finiteComponent_baseChange_of_finrank_eq_one (x : (w.adicCompletion E)ˣ
     (baseChange L χ).finiteComponent u
         (Units.map (adicCompletionExtension E L w u).toMonoidHom x) =
       χ.finiteComponent w x := by
-  rw [finiteComponent_baseChange (w := w), ← algebraMap_adicCompletionExtensionAlgebra]
   -- the local norm inverts `E_w → L_u`, the norm of a scalar being its `[L_u : E_w]`-th power
-  rw [show Algebra.normUnits (w.adicCompletion E)
-      (Units.map (algebraMap (w.adicCompletion E) (u.adicCompletion L)).toMonoidHom x) = x from
-    (Algebra.normUnits_unitsMap_algebraMap _ x).trans (by rw [h1, pow_one])]
+  rw [finiteComponent_baseChange (w := w), ← algebraMap_adicCompletionExtensionAlgebra,
+    RingHom.toMonoidHom_eq_coe, Algebra.normUnits_unitsMap_algebraMap, h1, pow_one]
 
 /-- With local degree one, the conductor exponent at `u` of a base change is the conductor exponent
 at `w`. -/

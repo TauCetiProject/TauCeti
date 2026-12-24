@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.InertiaDegree
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
-public import TauCeti.RingTheory.RamificationInertia.Inertia
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegersExtension
 
 /-!
 # The local degree of a completion is `e · f`
@@ -32,7 +32,7 @@ of Dedekind domains evaluates as the global degree `[L : K]`.
 * `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_eq_of_finrank_eq_one`,
   `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension_of_finrank_eq_one`: when
   `[L_w : K_v] = 1`, the residue fields of `w` and `v` have the same order and `K_v → L_w`
-  preserves the valuation.
+  preserves the valuation. The results on local degree one need no finiteness of residue fields.
 
 ## References
 
@@ -72,26 +72,49 @@ theorem finrank_adicCompletion :
 
 /-! ### Completions of local degree one -/
 
+omit [Finite (B ⧸ w.asIdeal)] in
 /-- With local degree `[L_w : K_v] = 1`, the prime `w` is unramified over `v`. -/
 theorem ramificationIdx_eq_one_of_finrank_eq_one
     (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
-    w.asIdeal.ramificationIdx R = 1 :=
-  (mul_eq_one.1 ((finrank_adicCompletion v w).symm.trans h1)).1
+    w.asIdeal.ramificationIdx R = 1 := by
+  -- a uniformizer of `L_w` comes from `K_v`, so its valuation `exp (-1)` is an `e`-th power
+  obtain ⟨y, hy⟩ := w.valuedAdicCompletion_surjective L (WithZero.exp (-1))
+  obtain ⟨x, rfl⟩ := (adicCompletionExtension_bijective_of_finrank_eq_one v w h1).2 y
+  rw [valued_adicCompletionExtension] at hy
+  have hlog := congrArg WithZero.log hy
+  rw [WithZero.log_pow, WithZero.log_exp, nsmul_eq_mul] at hlog
+  have := Int.eq_one_or_neg_one_of_mul_eq_neg_one hlog
+  lia
 
+omit [Finite (B ⧸ w.asIdeal)] in
 /-- With local degree `[L_w : K_v] = 1`, the inertia degree of `w` over `v` is one. -/
 theorem inertiaDeg_eq_one_of_finrank_eq_one
     (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
-    w.asIdeal.inertiaDeg R = 1 :=
-  (mul_eq_one.1 ((finrank_adicCompletion v w).symm.trans h1)).2
+    w.asIdeal.inertiaDeg R = 1 := by
+  -- `K_v → L_w` is surjective, hence so are `𝒪_v → 𝒪_w` and the map of residue fields
+  have hsurj : Function.Surjective
+      (algebraMap (v.adicCompletionIntegers K) (w.adicCompletionIntegers L)) := by
+    rw [algebraMap_adicCompletionIntegersExtensionAlgebra]
+    exact adicCompletionIntegersExtension_surjective_of_surjective K L v w
+      (adicCompletionExtension_bijective_of_finrank_eq_one v w h1).2
+  rw [← finrank_residueField_adicCompletionIntegers (K := K) (L := L) v w]
+  refine Module.finrank_of_bijective_algebraMap ⟨FaithfulSMul.algebraMap_injective _ _, fun z ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective z
+  obtain ⟨x, rfl⟩ := hsurj y
+  exact ⟨IsLocalRing.residue _ x, IsLocalRing.ResidueField.algebraMap_residue x⟩
 
+omit [Finite (B ⧸ w.asIdeal)] in
 /-- With local degree `[L_w : K_v] = 1`, the residue fields of `w` and `v` have the same order. -/
 theorem natCard_quotient_eq_of_finrank_eq_one
     (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
     Nat.card (B ⧸ w.asIdeal) = Nat.card (R ⧸ v.asIdeal) := by
-  rw [← Submodule.cardQuot_apply, ← Submodule.cardQuot_apply,
-    ← Ideal.cardQuot_pow_inertiaDeg_of_finite v.asIdeal w.asIdeal,
-    inertiaDeg_eq_one_of_finrank_eq_one v w h1, pow_one]
+  have hf := inertiaDeg_eq_one_of_finrank_eq_one v w h1
+  rw [Ideal.inertiaDeg_eq_of_isMaximal v.asIdeal w.asIdeal] at hf
+  let _ : Field (R ⧸ v.asIdeal) := Ideal.Quotient.field _
+  have hbij := Algebra.finrank_eq_one_iff_bijective_algebraMap.1 hf
+  exact (Nat.card_congr (.ofBijective _ hbij)).symm
 
+omit [Finite (B ⧸ w.asIdeal)] in
 /-- With local degree `[L_w : K_v] = 1`, the canonical map `K_v → L_w` preserves the
 valuation. -/
 theorem valued_adicCompletionExtension_of_finrank_eq_one
