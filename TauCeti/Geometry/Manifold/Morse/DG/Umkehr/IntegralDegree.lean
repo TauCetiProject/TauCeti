@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Degree.Continuous
 public import TauCeti.Geometry.Manifold.Morse.Boundary.DualOrientation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.FundamentalChain
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ExtremeIndex
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.DirectMap
 import TauCeti.Geometry.Manifold.Degree.Continuous.RegularValue
 import TauCeti.Geometry.Manifold.Morse.Boundary.DualOrientation.ExtremeIndex
