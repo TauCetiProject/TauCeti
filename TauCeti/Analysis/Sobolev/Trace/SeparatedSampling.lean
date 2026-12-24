@@ -43,7 +43,7 @@ theorem sum_norm_sq_le_integral_of_separated {ι E : Type*} [NormedAddCommGroup 
   have hsum := Finset.sum_le_sum hlocal
   simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
   have hf₀ := (hf.continuousOn.norm.pow 2).integrableOn_Icc (μ := volume)
-  have hf₁ := hf.integrableOn_Icc_comp_deriv le_rfl (continuous_norm.pow 2)
+  have hf₁ := hf.integrableOn_Icc_comp_deriv le_rfl (continuous_norm.pow 2) (μ := volume)
   have hbound : _ ≤ 2 * (∫ t in Set.Icc a (b + δ), ‖f t‖ ^ 2) +
       2 * δ ^ 2 * (∫ t in Set.Icc a (b + δ), ‖deriv f t‖ ^ 2) :=
     hsum.trans (add_le_add

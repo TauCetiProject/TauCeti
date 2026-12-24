@@ -89,6 +89,8 @@ original number; this builds unit parameters from positive reals.
 
 * `Real.image_sub_sq_Icc`, `Real.mapsTo_sub_sq_Icc`: for `0 ≤ b`, the map `s ↦ T - s²`
   sends `[0, b]` onto `[T - b², T]`.
+* `Real.mapsTo_sub_sq_Icc_neg_self`: the image of the symmetric interval `[-b, b]` is
+  contained in `[T - b², T]`.
 * `Real.forall_Ioo_sub_sq_of_forall_Icc`: a predicate holding on `[T - τ, T]` holds at
   `T - s²` for `s ∈ (0, √τ)`.
 * `Real.inv_sqrt_mul_sq`, `Real.div_sqrt_sq`: `((√a)⁻¹ * x) ^ 2 = x ^ 2 / a` and
@@ -195,6 +197,10 @@ original number; this builds unit parameters from positive reals.
 
 ## References
 
+Sources for the reduced-action development:
+[LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and the
+[Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
+
 `Real.abs_sqrt_sub_one_le_abs_sub_one` and `Real.abs_one_sub_inv_sqrt_le_abs_sub_one` come from
 the [AIQ DKPS formalization](https://github.com/AIQ-Kitware/aiq-dkps-formalization),
 `ForTauCeti/Analysis/SpecialFunctions/Sqrt.lean`.
@@ -231,6 +237,14 @@ open Set in
 theorem mapsTo_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
     MapsTo (fun s : ℝ ↦ T - s ^ 2) (Icc 0 b) (Icc (T - b ^ 2) T) := by
   rw [mapsTo_iff_image_subset, image_sub_sq_Icc hb]
+
+open Set in
+/-- The map `s ↦ T - s ^ 2` sends the symmetric slab `[-b, b]` into `[T - b ^ 2, T]`. -/
+theorem mapsTo_sub_sq_Icc_neg_self {T b : ℝ} :
+    MapsTo (fun s : ℝ ↦ T - s ^ 2) (Icc (-b) b) (Icc (T - b ^ 2) T) := by
+  intro s hs
+  have h : |s| ∈ Icc 0 b := ⟨abs_nonneg _, abs_le.mpr hs⟩
+  simpa only [sq_abs] using mapsTo_sub_sq_Icc (T := T) (h.1.trans h.2) h
 
 open Set in
 /-- The map `s ↦ T - s ^ 2` takes values in `(T - b², T)` on `(0, b)`. -/
