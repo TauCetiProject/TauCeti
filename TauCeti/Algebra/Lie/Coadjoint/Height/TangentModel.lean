@@ -214,32 +214,20 @@ need not be separating. -/
 theorem lieAnnihilator_le_lieAnnihilator (hD : IsRootPlaneDecomposition B t α E J)
     (hB : B.lieInvariant L) {p q : t} (hpq : ∀ i, α i p = 0 → α i q = 0) :
     lieAnnihilator R L (B p) ≤ lieAnnihilator R L (B q) := by
-  -- Write `x = H + Σ v_i` with `H ∈ t` and `v_i ∈ E_i`. Each `v_i` has `α_i(p) = 0` or `v_i = 0`,
-  -- and in either case `⁅v_i, q⁆ = -(α_i(q) • J v_i) = 0`.
   intro x hx
   rw [hB.mem_lieAnnihilator_iff] at hx ⊢
-  obtain ⟨H, hH, v, hv, rfl⟩ := Submodule.mem_sup.mp (hD.sup_eq_top.ge (Submodule.mem_top (x := x)))
-  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp hv
-  obtain ⟨a, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E v).mp hs
-  -- The bracket with `r ∈ t` rotates each component within its plane.
-  have hlie (r : t) :
-      ⁅H + ∑ i ∈ s, (a i : L), (r : L)⁆ = -∑ i ∈ s, α i r • (J i (a i) : L) := by
-    rw [add_lie, hD.lie_eq_zero hH r.property, zero_add, sum_lie, ← Finset.sum_neg_distrib]
-    exact Finset.sum_congr rfl fun i _ ↦ (hD.isRootPlane i).lie_left (a i) r
-  have hzero (k : ι) (hk : k ∈ s) : α k q • (J k (a k) : L) = 0 := by
-    -- Pairing `⁅x, p⁆` with `J v_k` leaves the term `α_k(p) B(v_k, v_k)`.
-    have hk' : α k p * B (a k) (a k) = 0 := by
-      have := congrArg (fun f ↦ -f (J k (a k) : L)) hx
-      simp only [hlie, map_neg, LinearMap.neg_apply, neg_neg, LinearMap.zero_apply, neg_zero,
-        map_sum, LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul] at this
-      rwa [Finset.sum_eq_single k (fun i _ hik ↦ by
-        rw [hD.apply_eq_zero hik (J i (a i)).property (J k (a k)).property, mul_zero])
-        (fun h ↦ absurd hk h), (hD.isRootPlane k).apply_map_map] at this
-    rcases mul_eq_zero.mp hk' with hp | ha
-    · rw [hpq k hp, zero_smul]
-    · rw [Submodule.coe_eq_zero.mp (hD.eq_zero_of_apply_self_eq_zero (a k).property ha), map_zero,
-        Submodule.coe_zero, smul_zero]
-  rw [hlie, Finset.sum_eq_zero hzero, neg_zero, map_zero]
+  have hxp : ⁅x, (p : L)⁆ = 0 := by
+    rw [← lie_skew, map_neg, neg_eq_zero, hD.apply_lie_eq_zero_iff] at hx
+    rw [← lie_skew, hx, neg_zero]
+  -- `x` centralizes `p`, so it lies in the kernel of the Hessian `h_(q,p)`. By `hpq` that kernel is
+  -- the centralizer of `q`.
+  have hker : x ∈ LinearMap.ker (B.heightHessian q p) := by
+    ext C
+    rw [heightHessian_apply, hB.apply_lie_lie_comm (hD.lie_eq_zero p.property q.property), hxp]
+    simp
+  rw [(hD.ker_heightHessian_eq_ker_ad_iff q p).mpr fun i _ hq hp ↦ hq (hpq i hp),
+    LinearMap.mem_ker, LieAlgebra.ad_apply] at hker
+  rw [← lie_skew, hker, neg_zero, map_zero]
 
 variable [Fintype ι]
 
