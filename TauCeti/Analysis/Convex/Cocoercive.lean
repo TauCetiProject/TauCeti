@@ -11,7 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.MeanValue.InnerProduct
-import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.Convex.Strong
 
@@ -273,15 +273,11 @@ constant on `s` when `M ≤ 0`). -/
 theorem lipschitzOnWith_of_hasFDerivWithinAt_of_isPositive (hs : Convex ℝ s)
     (hH : ∀ x ∈ s, HasFDerivWithinAt g (H x) s x) (hpos : ∀ x ∈ s, (H x).IsPositive)
     (hM : ∀ x ∈ s, ∀ v, ⟪H x v, v⟫_ℝ ≤ M * ‖v‖ ^ 2) : LipschitzOnWith M.toNNReal g s := by
-  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
-  rw [dist_eq_norm, dist_eq_norm, Real.coe_toNNReal']
-  -- Cocoercivity with the nonnegative constant `max M 0` bounds `‖g x - g y‖` by Cauchy–Schwarz.
-  have hc := hs.norm_sub_sq_le_mul_inner_sub_of_hasFDerivWithinAt (M := max M 0) hH hpos
+  -- Cocoercivity with the nonnegative constant `max M 0 = M.toNNReal` gives the Lipschitz bound.
+  refine TauCeti.lipschitzOnWith_of_norm_sub_sq_le_mul_inner_sub fun x hx y hy ↦ ?_
+  rw [Real.coe_toNNReal']
+  exact hs.norm_sub_sq_le_mul_inner_sub_of_hasFDerivWithinAt hH hpos
     (fun z hz v ↦ (hM z hz v).trans
       (mul_le_mul_of_nonneg_right (le_max_left M 0) (sq_nonneg _))) hx hy
-  have h := TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (𝕜 := ℝ) (c := 1)
-    (x := g x - g y) (y := max M 0 • (x - y)) (by
-      rwa [one_mul, RCLike.re_to_real, real_inner_smul_left, real_inner_comm])
-  rwa [one_mul, norm_smul, Real.norm_of_nonneg (le_max_right M 0)] at h
 
 end Convex
