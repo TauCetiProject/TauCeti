@@ -15,11 +15,13 @@ public import Mathlib.Probability.Moments.Variance
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.Limit
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Sum.Real
+import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -61,6 +63,18 @@ centred Gaussian coefficients `a k` of variances `c k`, the sum is therefore a G
 `{t | |t| < R}` with covariance `∑ k, c k (s t) ^ k`
 (`TauCeti.Probability.randomPowerSeries_isGaussianProcess`). Random power series of this kind are
 the Gaussian random functions whose mean number of real zeros is computed by Edelman and Kostlan.
+
+Counting zeros needs the derivatives of the sum as well:
+
+* `TauCeti.Probability.ae_analyticOnNhd_tsum_mul_pow`: under the same moment condition, almost
+  surely the sum `F(t) = ∑' k, a k t ^ k` is analytic on `{t | |t| < R}`;
+* `TauCeti.Probability.ae_hasSum_iteratedDeriv_tsum_mul_pow`: almost surely, each derivative
+  `F⁽ʲ⁾(t)` is the sum of the termwise differentiated series;
+* `TauCeti.Probability.isGaussianProcess_iteratedDeriv_randomPowerSeries`: for independent
+  centred Gaussian coefficients, the derivatives `F⁽ʲ⁾(t)` of all orders `j` at all points
+  `|t| < R` are jointly Gaussian;
+* `TauCeti.Probability.hasSum_covariance_iteratedDeriv_randomPowerSeries`: their covariances are
+  the series of the covariances of the termwise derivatives.
 
 ## References
 
@@ -226,6 +240,81 @@ theorem randomPowerSeries_isGaussianProcess {a : ℕ → Ω → ℝ} {c : ℕ �
   refine ((hasSum_covariance_tsum_mul hG hind (h1.mono fun ω hω ↦ hω s hs)
     (h1.mono fun ω hω ↦ hω t ht)).tsum_eq.symm).trans (tsum_congr fun k ↦ ?_)
   rw [(ha k).variance_gaussianReal, mul_pow]
+
+variable {a : ℕ → Ω → ℝ} {R : ℝ≥0∞}
+
+/-- **Random power series are analytic.** If the second moments of real random variables `a k`
+satisfy `∑ k, E[a k ²] r ^ (2 k) < ∞` for every `r < R`, then almost surely the sum
+`t ↦ ∑' k, a k ω * t ^ k` is analytic on `{t | |t| < R}`. Neither independence nor Gaussianity
+is needed. -/
+theorem ae_analyticOnNhd_tsum_mul_pow (ha : ∀ k, MemLp (a k) 2 P)
+    (hR : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k)) :
+    ∀ᵐ ω ∂P, AnalyticOnNhd ℝ (fun t ↦ ∑' k, a k ω * t ^ k) {t | ENNReal.ofReal |t| < R} := by
+  filter_upwards [ae_summable_mul_pow ha hR] with ω hω t ht
+  have hR' := FormalMultilinearSeries.le_radius_ofScalars_of_summable (fun k ↦ a k ω)
+    fun z _ hz ↦ hω z (by rwa [← Real.eNorm_eq_ofReal_abs])
+  exact (hasFPowerSeriesOnBall_tsum_mul_pow _ (zero_le.trans_lt ht) hR').analyticOnNhd t
+    (by rwa [Metric.mem_eball, edist_zero_right, Real.eNorm_eq_ofReal_abs])
+
+/-- **Termwise derivatives of random power series.** If the second moments of real random
+variables `a k` satisfy `∑ k, E[a k ²] r ^ (2 k) < ∞` for every `r < R`, then almost surely, for
+every `j` and every `|t| < R`, the `j`-th termwise derivative series
+`∑ k, a k ω * (k (k - 1) ⋯ (k - j + 1) t ^ (k - j))` converges to the `j`-th derivative at `t` of
+the sum `s ↦ ∑' k, a k ω * s ^ k`. -/
+theorem ae_hasSum_iteratedDeriv_tsum_mul_pow (ha : ∀ k, MemLp (a k) 2 P)
+    (hR : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k)) :
+    ∀ᵐ ω ∂P, ∀ j : ℕ, ∀ t : ℝ, ENNReal.ofReal |t| < R →
+      HasSum (fun k ↦ a k ω * (k.descFactorial j * t ^ (k - j)))
+        (iteratedDeriv j (fun s ↦ ∑' k, a k ω * s ^ k) t) := by
+  filter_upwards [ae_summable_mul_pow ha hR] with ω hω j t ht
+  have hR' := FormalMultilinearSeries.le_radius_ofScalars_of_summable (fun k ↦ a k ω)
+    fun z _ hz ↦ hω z (by rwa [← Real.eNorm_eq_ofReal_abs])
+  exact hasSum_iteratedDeriv_tsum_mul_pow _ ((Real.eNorm_eq_ofReal_abs t ▸ ht).trans_le hR') j
+
+/-- **The derivatives of a Gaussian random power series are jointly Gaussian.** Let `a k` be
+independent with laws `N(0, c k)`, and let `R ∈ [0, ∞]` be such that `∑ k, c k r ^ (2 k) < ∞`
+for every `r < R`. Then the iterated derivatives `F⁽ʲ⁾(t)` of the sum `F(t) = ∑' k, a k t ^ k`,
+indexed by `j ∈ ℕ` and `|t| < R`, form a Gaussian process. -/
+theorem isGaussianProcess_iteratedDeriv_randomPowerSeries {c : ℕ → ℝ≥0}
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k)) :
+    IsGaussianProcess (fun (p : ℕ × {t : ℝ // ENNReal.ofReal |t| < R}) ω ↦
+      iteratedDeriv p.1 (fun s ↦ ∑' k, a k ω * s ^ k) (p.2 : ℝ)) P := by
+  have hG (k : ℕ) : HasGaussianLaw (a k) P := (ha k).hasGaussianLaw
+  have hsq (k : ℕ) : ∫ ω, a k ω ^ 2 ∂P = c k := by simpa using (ha k).integral_sq_gaussianReal
+  have h := ae_hasSum_iteratedDeriv_tsum_mul_pow (fun k ↦ (hG k).memLp_two)
+    (by simpa only [hsq] using hc)
+  refine IsGaussianProcess.congr (X := fun (p : ℕ × {t : ℝ // ENNReal.ofReal |t| < R}) ω ↦
+      ∑' k, a k ω * (k.descFactorial p.1 * (p.2 : ℝ) ^ (k - p.1)))
+    ((hind.isGaussianProcess_of_hasGaussianLaw hG).tsum_mul
+      fun p ↦ h.mono fun ω hω ↦ (hω p.1 p.2 p.2.property).summable) fun p ↦ ?_
+  filter_upwards [h] with ω hω using (hω p.1 p.2 p.2.property).tsum_eq
+
+/-- **The covariances of the derivatives of a Gaussian random power series.** Let `a k` be
+independent with laws `N(0, c k)`, and let `R ∈ [0, ∞]` be such that `∑ k, c k r ^ (2 k) < ∞`
+for every `r < R`. For `|s|, |t| < R`, the covariance of the derivatives `F⁽ⁱ⁾(s)` and `F⁽ʲ⁾(t)`
+of the sum `F(x) = ∑' k, a k x ^ k` is the sum of the series
+`∑ k, c k (k (k - 1) ⋯ (k - i + 1) s ^ (k - i)) (k (k - 1) ⋯ (k - j + 1) t ^ (k - j))`, which
+converges. -/
+theorem hasSum_covariance_iteratedDeriv_randomPowerSeries {c : ℕ → ℝ≥0}
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
+    (i j : ℕ) {s t : ℝ} (hs : ENNReal.ofReal |s| < R) (ht : ENNReal.ofReal |t| < R) :
+    HasSum (fun k ↦ (c k : ℝ) *
+        ((k.descFactorial i * s ^ (k - i)) * (k.descFactorial j * t ^ (k - j))))
+      cov[fun ω ↦ iteratedDeriv i (fun x ↦ ∑' k, a k ω * x ^ k) s,
+        fun ω ↦ iteratedDeriv j (fun x ↦ ∑' k, a k ω * x ^ k) t; P] := by
+  have hG (k : ℕ) : HasGaussianLaw (a k) P := (ha k).hasGaussianLaw
+  have hsq (k : ℕ) : ∫ ω, a k ω ^ 2 ∂P = c k := by simpa using (ha k).integral_sq_gaussianReal
+  have h := ae_hasSum_iteratedDeriv_tsum_mul_pow (fun k ↦ (hG k).memLp_two)
+    (by simpa only [hsq] using hc)
+  rw [TauCeti.covariance_congr_ae (h.mono fun ω hω ↦ (hω i s hs).tsum_eq.symm)
+    (h.mono fun ω hω ↦ (hω j t ht).tsum_eq.symm)]
+  refine (hasSum_covariance_tsum_mul hG hind (h.mono fun ω hω ↦ (hω i s hs).summable)
+    (h.mono fun ω hω ↦ (hω j t ht).summable)).congr_fun fun k ↦ ?_
+  rw [(ha k).variance_gaussianReal]
 
 end PowerSeries
 
