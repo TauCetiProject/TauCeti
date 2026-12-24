@@ -167,6 +167,12 @@ def lift (α : C(X, A)) (β : C(X, C)) (H : (f.comp α).Homotopy (g.comp β)) :
 @[simp] theorem snd_comp_lift (α : C(X, A)) (β : C(X, C)) (H : (f.comp α).Homotopy (g.comp β)) :
     (snd f g).comp (lift α β H) = β := by ext : 1; rfl
 
+/-- The two projections of `HomotopyPullback f g` recover the two maps of a lift. -/
+@[simp] theorem prodMk_fst_snd_comp_lift (α : C(X, A)) (β : C(X, C))
+    (H : (f.comp α).Homotopy (g.comp β)) :
+    ((fst f g).prodMk (snd f g)).comp (lift α β H) = α.prodMk β := by
+  ext <;> simp
+
 @[simp] theorem homotopy_comp_lift (α : C(X, A)) (β : C(X, C))
     (H : (f.comp α).Homotopy (g.comp β)) :
     ((homotopy f g).compContinuousMap (lift α β H)).cast
