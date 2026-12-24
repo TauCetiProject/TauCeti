@@ -14,7 +14,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Galois.Basic
 A morphism `f : W₁ → W₂` of elliptic curves is additive on points, so it induces a `ℤ_ℓ`-linear
 map `T_ℓ f : T_ℓ W₁ → T_ℓ W₂` of Tate modules, applying `f` to every level `W₁[ℓ ^ n]`. The
 construction is additive and functorial, so the endomorphism ring of `W` acts on `T_ℓ W` through
-the ring homomorphism `TauCeti.Isogeny.Hom.tateModuleRepresentation`.
+the ring homomorphism `TauCeti.Isogeny.Hom.tateModuleMapRingHom`.
 
 For curves `W₁` and `W₂` over `F` and an extension `K / F`, the morphisms `f : W₁⁄K → W₂⁄K` need not
 commute with the Galois actions on `T_ℓ (W₁⁄K)` and `T_ℓ (W₂⁄K)`; instead the action of an
@@ -28,7 +28,7 @@ defined over `F`.
 
 * `TauCeti.Isogeny.Hom.tateModuleMap`: the `ℤ_ℓ`-linear map of Tate modules induced by a morphism.
 * `TauCeti.Isogeny.Hom.tateModuleMapAddHom`: the additive map `f ↦ T_ℓ f`.
-* `TauCeti.Isogeny.Hom.tateModuleRepresentation`: the action of the endomorphism ring on the
+* `TauCeti.Isogeny.Hom.tateModuleMapRingHom`: the action of the endomorphism ring on the
   Tate module.
 
 ## Main results
@@ -134,7 +134,7 @@ theorem tateModuleMap_comp [W₃.IsElliptic] (g : Hom W₂ W₃) (f : Hom W₁ W
     tateModuleMap]
 
 /-- **The action of the endomorphism ring on the Tate module**, `f ↦ T_ℓ f`. -/
-def tateModuleRepresentation (W : WeierstrassCurve.Affine K) [W.IsElliptic] :
+def tateModuleMapRingHom (W : WeierstrassCurve.Affine K) [W.IsElliptic] :
     Hom W W →+* Module.End ℤ_[ℓ] (TateModule ℓ W.Point) where
   toFun f := f.tateModuleMap ℓ
   map_zero' := tateModuleMap_zero ℓ
@@ -143,8 +143,8 @@ def tateModuleRepresentation (W : WeierstrassCurve.Affine K) [W.IsElliptic] :
   map_mul' f g := by rw [mul_def, Module.End.mul_eq_comp, tateModuleMap_comp]
 
 @[simp]
-theorem tateModuleRepresentation_apply (W : WeierstrassCurve.Affine K) [W.IsElliptic]
-    (f : Hom W W) : tateModuleRepresentation ℓ W f = f.tateModuleMap ℓ :=
+theorem tateModuleMapRingHom_apply (W : WeierstrassCurve.Affine K) [W.IsElliptic]
+    (f : Hom W W) : tateModuleMapRingHom ℓ W f = f.tateModuleMap ℓ :=
   (rfl)
 
 end Field

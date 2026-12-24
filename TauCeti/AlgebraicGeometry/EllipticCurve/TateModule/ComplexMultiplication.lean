@@ -108,10 +108,10 @@ theorem isCompl_eigenspace_baseChange_tateModuleMap [CommRing L] [Algebra ℤ_[�
   refine End.isCompl_eigenspace_of_sub_smul_one_mul_eq_zero ?_ ?_
   · have hT : u.tateModuleMap ℓ * u.tateModuleMap ℓ =
         -((u.degree : ℤ) • (1 : End ℤ_[ℓ] (TateModule ℓ W.toAffine.Point))) := by
-      have h := congrArg (Hom.tateModuleRepresentation ℓ W.toAffine)
+      have h := congrArg (Hom.tateModuleMapRingHom ℓ W.toAffine)
         (Hom.mul_self_eq_neg_degree_of_dual_eq_neg hu)
       simpa only [_root_.map_mul, _root_.map_neg, _root_.map_zsmul, _root_.map_one,
-        Hom.tateModuleRepresentation_apply] using h
+        Hom.tateModuleMapRingHom_apply] using h
     refine (sub_smul_one_mul_sub_smul_one_eq_zero_iff (R := L)
       (A := End L (TensorProduct ℤ_[ℓ] L (TateModule ℓ W.toAffine.Point)))).mpr ?_
     rw [← LinearMap.baseChange_mul, hT]
