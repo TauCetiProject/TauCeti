@@ -44,6 +44,8 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
   `log_p max(|κ|, 1) + 1`.
+* `TauCeti.multiplicity_prod_factorial`: `v_p(∏ᵢ κᵢ!) = ∑ᵢ v_p(κᵢ!)`, the conversion between the
+  valuation of a factorial product and coordinatewise sums.
 * `TauCeti.multiplicity_prod_factorial_le_degree_div`: Legendre's upper bound for a multi-index,
   `v_p(∏ₓ νₓ!) ≤ |ν| / (p - 1)`.
 * `TauCeti.norm_prod_factorial_eq_rpow`: `‖∏ₓ νₓ!‖ = p ^ (-v_p(∏ₓ νₓ!))` in a seminormed
@@ -181,7 +183,7 @@ theorem div_sub_ceil_logb_le_multiplicity_factorial (p : ℕ) [Fact p.Prime] (n 
   exact (sub_le_sub_left hceil _).trans (div_sub_log_le_multiplicity_factorial p n)
 
 /-- The `p`-adic valuation of `∏ᵢ κᵢ!` is the sum of those of the `κᵢ!`. -/
-private theorem multiplicity_prod_factorial (p : ℕ) [Fact p.Prime] {ι : Type*} (κ : ι →₀ ℕ) :
+theorem multiplicity_prod_factorial (p : ℕ) [Fact p.Prime] {ι : Type*} (κ : ι →₀ ℕ) :
     multiplicity p (κ.prod fun _ k ↦ k.factorial) =
       ∑ i ∈ κ.support, multiplicity p (κ i).factorial := by
   classical

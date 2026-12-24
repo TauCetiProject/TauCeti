@@ -16,8 +16,10 @@ import TauCeti.NumberTheory.Padics.Factorial
 
 Let `Θ` be a power series over a normed field `K` whose rescaling has the exponential normal form
 `Θ(ϖ z) = W exp(κ Ξ)`, with `W` an integral unit, `1 < ‖κ‖` and `Ξ` the coupling series of
-`MvPowerSeries.couplingSum`, and let a product of rescalings `Θ(δ_c ϖ z)` be integral. For a
-lowest-exponent coupling family with multiplicities `j`, the sharp coefficient of
+`MvPowerSeries.couplingSum`, and let a product of rescalings `Θ(δ_c ϖ z)`, with `‖δ_c‖ ≤ 1` and
+`‖δ_c₀‖ = 1` for some `c₀`, be integral. For a lowest-exponent coupling family with
+multiplicities `j` and unit coefficients `l (e i) 0` of `Ξ` at the positive multiplicities, the
+sharp coefficient of
 `TauCeti.IsCouplingFamily.norm_prod_factorial_mul_norm_coeff_prod_copySubst_couplingSubst`, read
 back in one copy of the variables, is a coefficient witness for `Θ` at the source plus partner
 degree `ν = ν' + ν''`, of product at least `‖κ‖ ^ |j| / (‖ϖ‖ ^ |ν| ‖ν''!‖)`
@@ -31,7 +33,7 @@ Inside a normed `ℚ_p`-algebra, with `κ = ϖ ^ (p + 1) / p`, `‖ϖ‖ = p ^ (
 Here `v_p(ν!)` is `multiplicity p (ν.prod fun _ k ↦ k !)`, and `val_n(ν)` is the least valuation
 of `n` copies at `ν`: the infimum of the `c` such that `n` copies have a coefficient witness at
 `ν` (`MvPowerSeries.HasCoeffNormProductGE T n ν`) of product at least `p ^ (-c)`. So a witness of
-product at least `p ^ (-c)` says exactly `val_n(ν) ≤ c`, and the theorems state these witnesses.
+product at least `p ^ (-c)` gives `val_n(ν) ≤ c`, and the theorems state these witnesses.
 
 Adapted from `New.CMLattice.leastValLE_partnerDegree_of_isCouplingFamily`,
 `New.CMLattice.leastValLE_six_of_isCouplingFamily` and the private

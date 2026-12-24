@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finsupp.Order
 public import Mathlib.Data.Finsupp.Weight
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Data.Finsupp.Order

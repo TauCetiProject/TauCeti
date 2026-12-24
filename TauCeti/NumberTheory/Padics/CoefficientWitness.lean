@@ -112,13 +112,13 @@ end PowerSeries
 namespace MvPowerSeries
 
 variable {K σ : Type*} [SeminormedCommRing K] {Θ : MvPowerSeries σ K}
-  {T : Set (MvPowerSeries σ K)} {n : ℕ} {p : ℕ} [Fact p.Prime]
+  {T : Set (MvPowerSeries σ K)} {n : ℕ} {p : ℕ}
 
 /-- **The rate in powers of `p`.** If `‖ϖ‖ = p ^ (-ρ)`, a witness of product at least
 `(p ^ (-1 / (p - 1)) / ‖ϖ‖) ^ |d| / ‖d!‖`, the bound of
 `PowerSeries.hasCoeffNormProductGE_of_padic_rescale_coeff`, is a witness of product at least
 `p ^ (-((1 / (p - 1) - ρ) |d| - v_p(d!)))`. -/
-theorem HasCoeffNormProductGE.rpow_of_rate [NormOneClass K] [NormedAlgebra ℚ_[p] K]
+theorem HasCoeffNormProductGE.rpow_of_rate [Fact p.Prime] [NormOneClass K] [NormedAlgebra ℚ_[p] K]
     {d : σ →₀ ℕ} {ϖ : K} {ρ : ℝ} (hϖ : ‖ϖ‖ = (p : ℝ) ^ (-ρ))
     (h : Θ.HasCoeffNormProductGE T n d ((((p : ℝ) ^ (-1 / ((p : ℝ) - 1)) / ‖ϖ‖) ^ d.degree /
       ‖d.prod fun _ k ↦ (k ! : K)‖).toNNReal)) :
@@ -136,8 +136,8 @@ theorem HasCoeffNormProductGE.rpow_of_rate [NormOneClass K] [NormedAlgebra ℚ_[
 norm at least one in degree `0`, then for every `R ≥ γ |L|` the `n + m` copies have witnesses at
 `L` of product at least `p ^ (-(R - v_p(L!)))`. With `γ = 0` (the rate with `ρ = 1 / (p - 1)`,
 as at a split prime) this holds for every `R ≥ 0`. -/
-theorem HasCoeffNormProductGE.add_zero_of_mul_degree_le {m : ℕ} {L : σ →₀ ℕ} {γ R : ℝ}
-    (h : Θ.HasCoeffNormProductGE T n L
+theorem HasCoeffNormProductGE.add_zero_of_mul_degree_le (hp : 1 ≤ p) {m : ℕ} {L : σ →₀ ℕ}
+    {γ R : ℝ} (h : Θ.HasCoeffNormProductGE T n L
       ((p : ℝ) ^ (-(γ * L.degree - multiplicity p (L.prod fun _ k ↦ k !)))).toNNReal)
     (h0 : Θ.HasCoeffNormProductGE T m 0 1) (hR : γ * L.degree ≤ R) :
     Θ.HasCoeffNormProductGE T (n + m) L
@@ -145,7 +145,7 @@ theorem HasCoeffNormProductGE.add_zero_of_mul_degree_le {m : ℕ} {L : σ →₀
   have h' := h.add h0
   rw [add_zero, mul_one] at h'
   refine h'.mono (Real.toNNReal_le_toNNReal ?_)
-  refine Real.rpow_le_rpow_of_exponent_le (mod_cast (Fact.out : p.Prime).one_lt.le) ?_
+  refine Real.rpow_le_rpow_of_exponent_le (mod_cast hp) ?_
   linarith
 
 end MvPowerSeries
