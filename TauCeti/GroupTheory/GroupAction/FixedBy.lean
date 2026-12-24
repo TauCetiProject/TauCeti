@@ -32,7 +32,7 @@ theorem exists_natCard_fixedBy_pow_eq_add_mul {M α : Type*} [Monoid M] [MulActi
   let f : α → α := (g • ·)
   have hpow : ptsOfPeriod f p = fixedBy α (g ^ p) := by
     ext x
-    simp only [mem_ptsOfPeriod, IsPeriodicPt, IsFixedPt, mem_fixedBy, f, smul_iterate_apply]
+    simp only [mem_ptsOfPeriod, f, isPeriodicPt_smul_iff, mem_fixedBy]
   have hone : {x | minimalPeriod f x = 1} = fixedBy α g := by
     ext x
     rw [Set.mem_ofPred_eq, minimalPeriod_eq_one_iff_isFixedPt, IsFixedPt, mem_fixedBy]
