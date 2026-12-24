@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
+import TauCeti.MeasureTheory.Integral.Lebesgue.Variation
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 import TauCeti.Topology.MetricSpace.Arclength.Basic
 
@@ -54,37 +55,6 @@ public section
 open MeasureTheory Set
 open scoped ENNReal
 
-namespace eVariationOn
-
-/-- An integral density with respect to any measure that controls distances along a curve also
-controls its total variation. -/
-theorem le_lintegral_of_edist_le_lintegral {X : Type*} [TopologicalSpace X]
-    [WeakPseudoEMetricSpace X] {γ : ℝ → X} {m : ℝ → ℝ≥0∞} {a b : ℝ} {μ : Measure ℝ}
-    (h : ∀ s ∈ Icc a b, ∀ u ∈ Icc a b, edist (γ s) (γ u) ≤ ∫⁻ t in uIoc s u, m t ∂μ) :
-    eVariationOn γ (Icc a b) ≤ ∫⁻ t in Ioc a b, m t ∂μ := by
-  let L (s u : ℝ) := ∫⁻ t in Ioc s u, m t ∂μ
-  have hadd {s u v : ℝ} (hsu : s ≤ u) (huv : u ≤ v) : L s u + L u v = L s v := by
-    dsimp [L]
-    rw [← lintegral_union measurableSet_Ioc (Ioc_disjoint_Ioc_of_le le_rfl),
-      Ioc_union_Ioc_eq_Ioc hsu huv]
-  apply iSup_le
-  rintro ⟨n, u, hu, hus⟩
-  have hsegment (i : ℕ) : edist (γ (u (i + 1))) (γ (u i)) ≤ L (u i) (u (i + 1)) := by
-    rw [edist_comm]
-    simpa only [L, uIoc_of_le (hu (Nat.le_succ i))] using h _ (hus i) _ (hus (i + 1))
-  have hsum (k : ℕ) : ∑ i ∈ Finset.range k, L (u i) (u (i + 1)) = L (u 0) (u k) := by
-    induction k with
-    | zero => simp [L]
-    | succ k ih =>
-      rw [Finset.sum_range_succ, ih, hadd (hu (Nat.zero_le k)) (hu (Nat.le_succ k))]
-  calc
-    ∑ i ∈ Finset.range n, edist (γ (u (i + 1))) (γ (u i)) ≤
-        ∑ i ∈ Finset.range n, L (u i) (u (i + 1)) := Finset.sum_le_sum fun i _ ↦ hsegment i
-    _ = L (u 0) (u n) := hsum n
-    _ ≤ ∫⁻ t in Ioc a b, m t ∂μ := lintegral_mono_set (Ioc_subset_Ioc (hus 0).1 (hus n).2)
-
-end eVariationOn
-
 namespace AbsolutelyContinuousOnInterval
 
 variable {X : Type*} [PseudoMetricSpace X] {γ : ℝ → X} {a b : ℝ}
@@ -94,8 +64,9 @@ variation from above. -/
 theorem eVariationOn_le_lintegral_metricDerivative (hγ : AbsolutelyContinuousOnInterval γ a b) :
     eVariationOn γ (uIcc a b) ≤ ∫⁻ t in uIoc a b, TauCeti.metricDerivative γ t := by
   rw [uIcc, uIoc]
-  apply eVariationOn.le_lintegral_of_edist_le_lintegral
-  exact fun s hs u hu ↦ hγ.edist_le_lintegral_metricDerivative hs hu
+  refine eVariationOn.le_lintegral_of_edist_le_lintegral fun s u hs hsu hu ↦ ?_
+  rw [← uIoc_of_le hsu]
+  exact hγ.edist_le_lintegral_metricDerivative ⟨hs, hsu.trans hu⟩ ⟨hs.trans hsu, hu⟩
 
 /-- The cumulative total variation of an absolutely continuous metric-valued curve is an
 absolutely continuous real function. -/

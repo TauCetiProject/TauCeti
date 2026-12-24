@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 public import TauCeti.Probability.Process.SimpleProcess.Basic
-import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
+import TauCeti.MeasureTheory.Integral.Lebesgue.Variation
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
@@ -43,7 +43,7 @@ variation `|X| = variationOnFromTo (X · ω) univ ⊥`.
 
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral`: the elementary integral is the integral
   for a vector measure with the increments of `X`;
-  `TauCeti.SimpleProcess.integral_sub_eq_setIntegral` is the version for the increments of the
+  `TauCeti.SimpleProcess.integral_apply_sub_eq_setIntegral` is the version for the increments of the
   integral.
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral_stieltjesMeasureOfMono`: the case of a
   monotone right-continuous path.
@@ -102,7 +102,7 @@ variable [MeasurableSpace ι] [TopologicalSpace ι] [ClosedIicTopology ι] [Open
 vector measure `μ` has finite variation on `(s, t]` and gives mass `X v ω - X u ω` to the intervals
 `(u, v]` with `s ≤ u ≤ v ≤ t`, then
 `(V ●[B] X) t ω - (V ●[B] X) s ω = ∫_{(s, t]} B (V u ω) dμ(u)`. -/
-theorem integral_sub_eq_setIntegral [CompleteSpace G] (V : SimpleProcess E 𝓕) (hst : s ≤ t)
+theorem integral_apply_sub_eq_setIntegral [CompleteSpace G] (V : SimpleProcess E 𝓕) (hst : s ≤ t)
     {μ : VectorMeasure ι F} (hμ_fin : μ.variation (Ioc s t) ≠ ∞)
     (hμ : ∀ ⦃u v⦄, s ≤ u → u ≤ v → v ≤ t → μ (Ioc u v) = X v ω - X u ω) :
     (V ●[B] X) t ω - (V ●[B] X) s ω = ∫ᵛ u in Ioc s t, V u ω ∂[B; μ] := by
@@ -130,7 +130,8 @@ theorem integral_apply_eq_setIntegral [CompleteSpace G] (V : SimpleProcess E �
     {μ : VectorMeasure ι F} (hμ_fin : μ.variation (Ioc ⊥ t) ≠ ∞)
     (hμ : ∀ ⦃u v⦄, u ≤ v → v ≤ t → μ (Ioc u v) = X v ω - X u ω) :
     (V ●[B] X) t ω = ∫ᵛ u in Ioc ⊥ t, V u ω ∂[B; μ] := by
-  simpa using V.integral_sub_eq_setIntegral (B := B) bot_le hμ_fin fun u v _ ↦ hμ (u := u) (v := v)
+  simpa using V.integral_apply_sub_eq_setIntegral (B := B) bot_le hμ_fin
+    fun u v _ ↦ hμ (u := u) (v := v)
 
 end Agreement
 
@@ -188,7 +189,7 @@ variable [MeasurableSpace ι] [TopologicalSpace ι] [OpensMeasurableSpace ι] {m
 
 /-- If `s ≤ t` and a measure `m` dominates the increments of `X` within `[s, t]`, the increment of
 the elementary integral satisfies `‖(V ●[B] X) t - (V ●[B] X) s‖ ≤ ‖B‖ ∫_{(s, t]} ‖V‖ dm`. -/
-theorem eNorm_integral_sub_le_lintegral [ClosedIicTopology ι] (V : SimpleProcess E 𝓕)
+theorem eNorm_integral_apply_sub_le_lintegral [ClosedIicTopology ι] (V : SimpleProcess E 𝓕)
     (B : E →L[ℝ] F →L[ℝ] G) (hst : s ≤ t)
     (hm : ∀ ⦃u v⦄, s ≤ u → u ≤ v → v ≤ t → ‖X v ω - X u ω‖ₑ ≤ m (Ioc u v)) :
     ‖(V ●[B] X) t ω - (V ●[B] X) s ω‖ₑ ≤ ‖B‖ₑ * ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ∂m := by
@@ -216,28 +217,23 @@ the elementary integral on `[s, t]` is at most `‖B‖ ∫_{(s, t]} ‖V‖ dm`
 theorem eVariationOn_integral_le_lintegral (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
     (hm : ∀ ⦃u v⦄, s ≤ u → u ≤ v → v ≤ t → ‖X v ω - X u ω‖ₑ ≤ m (Ioc u v)) :
     eVariationOn ((V ●[B] X) · ω) (Icc s t) ≤ ‖B‖ₑ * ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ∂m := by
-  refine iSup_le fun ⟨n, u, hu, hut⟩ ↦ ?_
-  calc ∑ i ∈ Finset.range n, edist ((V ●[B] X) (u (i + 1)) ω) ((V ●[B] X) (u i) ω)
-      ≤ ∑ i ∈ Finset.range n, ‖B‖ₑ * ∫⁻ r in Ioc (u i) (u (i + 1)), ‖V r ω‖ₑ ∂m := by
-        refine Finset.sum_le_sum fun i _ ↦ ?_
-        rw [eDist_eq_eNorm_sub]
-        exact V.eNorm_integral_sub_le_lintegral B (hu i.le_succ)
-          fun a b ha hab hb ↦ hm ((hut i).1.trans ha) hab (hb.trans (hut _).2)
-    _ = ‖B‖ₑ * ∫⁻ r in Ioc (u 0) (u n), ‖V r ω‖ₑ ∂m := by
-        rw [← Finset.mul_sum, sum_setLIntegral_Ioc_adjacent_intervals hu]
-    _ ≤ ‖B‖ₑ * ∫⁻ r in Ioc s t, ‖V r ω‖ₑ ∂m := by gcongr; exacts [(hut 0).1, (hut n).2]
+  rw [← lintegral_const_mul' _ _ eNorm_ne_top]
+  refine eVariationOn.le_lintegral_of_edist_le_lintegral fun u v hu huv hv ↦ ?_
+  rw [lintegral_const_mul' _ _ eNorm_ne_top, edist_comm, eDist_eq_eNorm_sub]
+  exact V.eNorm_integral_apply_sub_le_lintegral B huv
+    fun a b ha hab hb ↦ hm (hu.trans ha) hab (hb.trans hv)
 
 /-- If `s ≤ t` and a measure `m` dominates the increments of `X` within `[s, t]`, the increment of
 the elementary integral satisfies
 `‖(V ●[B] X) t - (V ●[B] X) s‖² ≤ ‖B‖² m((s, t]) ∫_{(s, t]} ‖V‖² dm`. -/
-theorem eNorm_integral_sub_sq_le_lintegral (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
+theorem eNorm_integral_apply_sub_sq_le_lintegral (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[ℝ] G)
     (hst : s ≤ t)
     (hm : ∀ ⦃u v⦄, s ≤ u → u ≤ v → v ≤ t → ‖X v ω - X u ω‖ₑ ≤ m (Ioc u v)) :
     ‖(V ●[B] X) t ω - (V ●[B] X) s ω‖ₑ ^ 2 ≤
       ‖B‖ₑ ^ 2 * m (Ioc s t) * ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ^ 2 ∂m := by
   calc ‖(V ●[B] X) t ω - (V ●[B] X) s ω‖ₑ ^ 2
       ≤ (‖B‖ₑ * ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ∂m) ^ 2 := by
-        gcongr; exact V.eNorm_integral_sub_le_lintegral B hst hm
+        gcongr; exact V.eNorm_integral_apply_sub_le_lintegral B hst hm
     _ ≤ ‖B‖ₑ ^ 2 * (m (Ioc s t) * ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ^ 2 ∂m) := by
         rw [mul_pow]
         gcongr
@@ -304,7 +300,7 @@ theorem eNorm_integral_sq_le (V : SimpleProcess E 𝓕) (B : E →L[ℝ] F →L[
       ‖B‖ₑ ^ 2 * ENNReal.ofReal (variationOnFromTo (X · ω) univ ⊥ t) *
         ∫⁻ u in Ioc ⊥ t, ‖V u ω‖ₑ ^ 2
           ∂stieltjesMeasureOfMono (variationOnFromTo (X · ω) univ ⊥) := by
-  have h := V.eNorm_integral_sub_sq_le_lintegral B (bot_le (a := t)) fun _ _ _ huv _ ↦
+  have h := V.eNorm_integral_apply_sub_sq_le_lintegral B (bot_le (a := t)) fun _ _ _ huv _ ↦
     eNorm_sub_le_stieltjesMeasureOfMono hX hX_rc huv
   rwa [hX.stieltjesMeasureOfMono_variationOnFromTo_Ioc hX_rc, variationOnFromTo.self, sub_zero,
     integral_bot, Pi.zero_apply, sub_zero] at h
