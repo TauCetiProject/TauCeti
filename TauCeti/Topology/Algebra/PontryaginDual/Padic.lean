@@ -211,7 +211,7 @@ noncomputable def padicIntDualEquiv :
     PontryaginDual (Multiplicative ℤ_[p]) ≃ₜ* Multiplicative D :=
   (padicQuotientDualEquiv p).pontryaginDual.trans
     (IsMulTorsion.pontryaginDualEvalEquivOfDiscrete
-      (IsAddTorsion.toMultiplicative
+      (isMulTorsion_multiplicative_iff.mpr
         ((isAddPGroup_padicQuotient p).isAddTorsion (Fact.out : p.Prime).ne_zero))).symm
 
 /-- The two duality isomorphisms respect the evaluation pairing. -/
