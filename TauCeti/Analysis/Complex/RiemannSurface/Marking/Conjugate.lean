@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Conjugate
 public import TauCeti.Analysis.Complex.RiemannSurface.Marking
+public import TauCeti.Geometry.Manifold.Orientation.ReversingInverse
 import TauCeti.Geometry.Diffeomorphism.Composition
 import TauCeti.Geometry.Manifold.Complex.Diffeomorph
 import TauCeti.Geometry.Manifold.SmoothAmbientIsotopic.Composition
@@ -28,9 +29,12 @@ ambient isotopy of markings.
 * `TauCeti.MarkedRiemannSurface.pullbackComplexStructure_precompReversing` computes the structure
   realized by the new marking as the negative of the pullback.
 * `TauCeti.MarkedRiemannSurface.Equivalent.precompReversing` transports marked equivalence.
-* `Diffeomorph.changeReferenceReversing` is the induced map on marked classes.
+* `Diffeomorph.changeReferenceReversing` is the induced equivalence of marked classes.
+* `Diffeomorph.changeReferenceReversing_symm` identifies its inverse with the change along `φ.symm`.
+* `TauCeti.MarkedRiemannSurface.precompReversing_equivalent_precompReversing_iff` characterizes
+  equivalence after a common reversing change of reference.
 * `Diffeomorph.changeReferenceReversing_eq_of_smoothAmbientIsotopic` shows that smoothly ambient
-  isotopic reversing diffeomorphisms induce the same map on marked classes.
+  isotopic reversing diffeomorphisms induce the same equivalence of marked classes.
 * `Diffeomorph.changeReferenceReversing_changeReferenceReversing` composes two reversing changes.
 * `Diffeomorph.changeReference_changeReferenceReversing` and
   `Diffeomorph.changeReferenceReversing_changeReference` compose changes of opposite orientations.
@@ -64,6 +68,8 @@ variable {E H S E' H' S' : Type*}
   [TopologicalSpace S'] [ChartedSpace H' S']
   {o : Manifold.Orientation I S (Fin 2)} {o' : Manifold.Orientation I' S' (Fin 2)}
 
+section
+
 variable [IsManifold I 1 S] [IsManifold I' 1 S']
 
 /-- Precompose the marking by an orientation-reversing diffeomorphism and conjugate the target. -/
@@ -96,6 +102,8 @@ theorem precompReversing_marking_apply (X : MarkedRiemannSurface.{v} o) (φ : S'
   simp only [Diffeomorph.coe_ofRestrictScalarsSelfModel, Diffeomorph.coe_trans,
     Diffeomorph.coe_toRestrictScalarsSelfModel, Function.comp_apply]
 
+end
+
 /-- Reversing change of reference pulls back the realized structure and negates it. -/
 @[simp]
 theorem pullbackComplexStructure_precompReversing [IsManifold I ∞ S] [IsManifold I' ∞ S']
@@ -109,6 +117,8 @@ theorem pullbackComplexStructure_precompReversing [IsManifold I ∞ S] [IsManifo
   rw [Diffeomorph.toRestrictScalarsSelfModel_ofRestrictScalarsSelfModel,
     pullback_trans, pullback_trans, Conjugate.pullback_toConjDiffeomorph_ofComplexManifold,
     Diffeomorph.pullback_neg, φ.pullback_neg _]
+
+variable [IsManifold I 1 S] [IsManifold I' 1 S']
 
 /-- A common orientation-reversing change of reference preserves smooth marked equivalence. -/
 theorem Equivalent.precompReversing {X Y : MarkedRiemannSurface.{v} o} (h : X.Equivalent Y)
@@ -142,42 +152,12 @@ theorem Equivalent.precompReversing {X Y : MarkedRiemannSurface.{v} o} (h : X.Eq
       Diffeomorph.coe_ofRestrictScalarsSelfModel, Diffeomorph.coe_ofRestrictScalarsSelfModel_symm,
       Diffeomorph.symm_symm]
 
-/-- An orientation-reversing reference diffeomorphism gives a map on marked classes by
-precomposing markings and conjugating their targets. -/
-def _root_.Diffeomorph.changeReferenceReversing (φ : S' ≃ₘ⟮I', I⟯ S)
+private def changeReferenceReversingMap (φ : S' ≃ₘ⟮I', I⟯ S)
     (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) :
     Quotient (setoid.{v} o) → Quotient (setoid.{v} o') :=
   Quotient.map (fun X ↦ X.precompReversing φ hφ) (by
     intro X Y h
     exact setoid_r_iff.mpr ((setoid_r_iff.mp h).precompReversing φ hφ))
-
-/-- On representatives, reversing change of reference takes the class of the marking obtained
-by precomposition and conjugation. -/
-@[simp]
-theorem _root_.Diffeomorph.changeReferenceReversing_mk (φ : S' ≃ₘ⟮I', I⟯ S)
-    (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) (X : MarkedRiemannSurface.{v} o) :
-    φ.changeReferenceReversing hφ (Quotient.mk (setoid o) X) =
-      Quotient.mk (setoid o') (X.precompReversing φ hφ) := by
-  rw [Diffeomorph.changeReferenceReversing, Quotient.map_mk]
-
-/-- Smoothly ambient isotopic reversing reference diffeomorphisms induce the same map on marked
-classes. -/
-theorem _root_.Diffeomorph.changeReferenceReversing_eq_of_smoothAmbientIsotopic
-    (φ ψ : S' ≃ₘ⟮I', I⟯ S)
-    (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) (hψ : ∀ x, o'.IsOrientationReversingAt o ψ x)
-    (h : SmoothAmbientIsotopic φ.toContMDiffMap ψ.toContMDiffMap) :
-    Diffeomorph.changeReferenceReversing.{v} φ hφ = ψ.changeReferenceReversing hψ :=
-  funext fun q ↦ Quotient.inductionOn q fun X ↦ by
-    rw [Diffeomorph.changeReferenceReversing_mk, Diffeomorph.changeReferenceReversing_mk]
-    apply Quotient.sound
-    refine setoid_r_iff.mpr (equivalent_iff.mpr
-      ⟨Diffeomorph.refl 𝓘(ℂ, ℂ) (Conjugate X.carrier) ∞, ?_⟩)
-    dsimp (config := { instances := true }) only [precompReversing]
-    simpa only [Diffeomorph.restrictScalars_refl, Diffeomorph.trans_refl,
-      Diffeomorph.ofRestrictScalarsSelfModel_trans, Diffeomorph.trans_assoc,
-      ← Diffeomorph.toContMDiffMap_trans] using
-      h.postcomp (X.marking.toRestrictScalarsSelfModel.trans
-        ((Conjugate.toConjDiffeomorph X.carrier).ofRestrictScalarsSelfModel ℂ))
 
 variable {E'' H'' S'' : Type*}
   [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
@@ -185,19 +165,16 @@ variable {E'' H'' S'' : Type*}
   [TopologicalSpace S''] [ChartedSpace H'' S''] [IsManifold I'' 1 S'']
   {o'' : Manifold.Orientation I'' S'' (Fin 2)}
 
-/-- Two reversing changes of reference give the preserving change along the composite. -/
-@[simp]
-theorem _root_.Diffeomorph.changeReferenceReversing_changeReferenceReversing
+private theorem changeReferenceReversingMap_comp
     (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
     (hφ : ∀ x, o'.IsOrientationReversingAt o φ x)
     (hψ : ∀ x, o''.IsOrientationReversingAt o' ψ x)
     (q : Quotient (setoid.{v} o)) :
-    ψ.changeReferenceReversing hψ (φ.changeReferenceReversing hφ q) =
+    changeReferenceReversingMap ψ hψ (changeReferenceReversingMap φ hφ q) =
       (ψ.trans φ).changeReference (by
         simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x)) q :=
   Quotient.inductionOn q fun X ↦ by
-    rw [Diffeomorph.changeReferenceReversing_mk, Diffeomorph.changeReferenceReversing_mk,
-      Diffeomorph.changeReference_mk]
+    simp only [changeReferenceReversingMap, Quotient.map_mk, Diffeomorph.changeReference_mk]
     -- The composite of the two conjugations is a biholomorphism from the original target.
     let c := Conjugate.toConjDiffeomorph X.carrier
     let c' := Conjugate.toConjDiffeomorph (Conjugate X.carrier)
@@ -212,10 +189,115 @@ theorem _root_.Diffeomorph.changeReferenceReversing_changeReferenceReversing
       ((X.precompReversing φ hφ).precompReversing ψ hψ).marking.toContMDiffMap using 1
     exact ContMDiffMap.ext fun x ↦ by
       simp only [Diffeomorph.coe_coe, precomp_marking, precompReversing_marking_apply]
+      -- Reduce the carrier, topology and atlas projections so the twice-conjugated markings
+      -- can be compared pointwise in the same target.
       dsimp (config := { instances := true }) only [precomp, precompReversing]
       simp only [Diffeomorph.coe_trans, Function.comp_apply,
         Diffeomorph.coe_restrictScalars, Diffeomorph.coe_ofComplexStructurePullback,
         c, c']
+
+/-- An orientation-reversing reference diffeomorphism gives an equivalence of marked classes by
+precomposing markings and conjugating their targets. -/
+def _root_.Diffeomorph.changeReferenceReversing (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) :
+    Quotient (setoid.{v} o) ≃ Quotient (setoid.{v} o') :=
+  let hφ_symm : ∀ x, o.IsOrientationReversingAt o' φ.symm x :=
+    fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)
+  { toFun := changeReferenceReversingMap φ hφ
+    invFun := changeReferenceReversingMap φ.symm hφ_symm
+    left_inv := fun q ↦ by
+      simp only [changeReferenceReversingMap_comp, Diffeomorph.symm_trans_self,
+        Diffeomorph.changeReference_refl, Equiv.refl_apply]
+    right_inv := fun q ↦ by
+      simp only [changeReferenceReversingMap_comp, Diffeomorph.self_trans_symm,
+        Diffeomorph.changeReference_refl, Equiv.refl_apply] }
+
+/-- On representatives, reversing change of reference takes the class of the marking obtained
+by precomposition and conjugation. -/
+@[simp]
+theorem _root_.Diffeomorph.changeReferenceReversing_mk (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) (X : MarkedRiemannSurface.{v} o) :
+    φ.changeReferenceReversing hφ (Quotient.mk (setoid o) X) =
+      Quotient.mk (setoid o') (X.precompReversing φ hφ) := by
+  -- Reduce the forward map of the equivalence so the quotient constructor rule applies.
+  change changeReferenceReversingMap φ hφ (Quotient.mk (setoid o) X) = _
+  rw [changeReferenceReversingMap, Quotient.map_mk]
+
+/-- The inverse equivalence changes reference along the inverse diffeomorphism. -/
+@[simp]
+theorem _root_.Diffeomorph.changeReferenceReversing_symm (φ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) :
+    (Diffeomorph.changeReferenceReversing.{v} φ hφ).symm =
+      φ.symm.changeReferenceReversing (fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)) :=
+  Equiv.ext fun _ ↦ rfl
+
+/-- A common reversing change of reference preserves and reflects smooth marked equivalence. -/
+@[simp]
+theorem precompReversing_equivalent_precompReversing_iff (X Y : MarkedRiemannSurface.{v} o)
+    (φ : S' ≃ₘ⟮I', I⟯ S) (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) :
+    (X.precompReversing φ hφ).Equivalent (Y.precompReversing φ hφ) ↔ X.Equivalent Y := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.precompReversing φ hφ⟩
+  apply setoid_r_iff.mp (Quotient.exact _)
+  apply (φ.changeReferenceReversing hφ).injective
+  simpa only [Diffeomorph.changeReferenceReversing_mk] using Quotient.sound (setoid_r_iff.mpr h)
+
+/-- Smoothly ambient isotopic reversing reference diffeomorphisms induce the same equivalence
+of marked classes. -/
+theorem _root_.Diffeomorph.changeReferenceReversing_eq_of_smoothAmbientIsotopic
+    (φ ψ : S' ≃ₘ⟮I', I⟯ S)
+    (hφ : ∀ x, o'.IsOrientationReversingAt o φ x) (hψ : ∀ x, o'.IsOrientationReversingAt o ψ x)
+    (h : SmoothAmbientIsotopic φ.toContMDiffMap ψ.toContMDiffMap) :
+    Diffeomorph.changeReferenceReversing.{v} φ hφ = ψ.changeReferenceReversing hψ :=
+  Equiv.ext fun q ↦ Quotient.inductionOn q fun X ↦ by
+    rw [Diffeomorph.changeReferenceReversing_mk, Diffeomorph.changeReferenceReversing_mk]
+    apply Quotient.sound
+    refine setoid_r_iff.mpr (equivalent_iff.mpr
+      ⟨Diffeomorph.refl 𝓘(ℂ, ℂ) (Conjugate X.carrier) ∞, ?_⟩)
+    -- Reduce the carrier, topology and atlas projections to express both markings in the
+    -- conjugate target before simplifying the identity biholomorphism.
+    dsimp (config := { instances := true }) only [precompReversing]
+    simpa only [Diffeomorph.restrictScalars_refl, Diffeomorph.trans_refl,
+      Diffeomorph.ofRestrictScalarsSelfModel_trans, Diffeomorph.trans_assoc,
+      ← Diffeomorph.toContMDiffMap_trans] using
+      h.postcomp (X.marking.toRestrictScalarsSelfModel.trans
+        ((Conjugate.toConjDiffeomorph X.carrier).ofRestrictScalarsSelfModel ℂ))
+
+/-- Two reversing changes of reference give the preserving change along the composite. -/
+@[simp]
+theorem _root_.Diffeomorph.changeReferenceReversing_changeReferenceReversing
+    (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
+    (hφ : ∀ x, o'.IsOrientationReversingAt o φ x)
+    (hψ : ∀ x, o''.IsOrientationReversingAt o' ψ x)
+    (q : Quotient (setoid.{v} o)) :
+    ψ.changeReferenceReversing hψ (φ.changeReferenceReversing hφ q) =
+      (ψ.trans φ).changeReference (by
+        simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp (hψ x)) q :=
+  changeReferenceReversingMap_comp φ ψ hφ hψ q
+
+private theorem precompReversing_precomp (X : MarkedRiemannSurface.{v} o)
+    (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
+    (hφ : ∀ x, o'.IsOrientationReversingAt o φ x)
+    (hψ : ∀ x, o''.IsOrientationPreservingAt o' ψ x) :
+    (X.precompReversing φ hφ).precomp ψ hψ =
+      X.precompReversing (ψ.trans φ) (by
+        simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp_preserving (hψ x)) := by
+  -- Expose the topology and atlas of the common conjugate carrier before reassociating markings.
+  delta precomp precompReversing
+  simp (config := { instances := true }) only [Diffeomorph.ofRestrictScalarsSelfModel_trans,
+    Diffeomorph.trans_assoc]
+
+private theorem precomp_precompReversing (X : MarkedRiemannSurface.{v} o)
+    (φ : S' ≃ₘ⟮I', I⟯ S) (ψ : S'' ≃ₘ⟮I'', I'⟯ S')
+    (hφ : ∀ x, o'.IsOrientationPreservingAt o φ x)
+    (hψ : ∀ x, o''.IsOrientationReversingAt o' ψ x) :
+    (X.precomp φ hφ).precompReversing ψ hψ =
+      X.precompReversing (ψ.trans φ) (by
+        simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp_reversing (hψ x)) := by
+  -- Expose the projections of `X.precomp φ hφ` so that conjugation uses the carrier, topology
+  -- and atlas of `X` on both sides.
+  delta precomp precompReversing
+  simp (config := { instances := true }) only [Diffeomorph.toRestrictScalarsSelfModel_trans,
+    Diffeomorph.trans_assoc]
 
 /-- A preserving change after a reversing change gives the reversing change along the composite. -/
 @[simp]
@@ -228,11 +310,8 @@ theorem _root_.Diffeomorph.changeReference_changeReferenceReversing
       (ψ.trans φ).changeReferenceReversing (by
         simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp_preserving (hψ x)) q :=
   Quotient.inductionOn q fun X ↦ by
-    rw [Diffeomorph.changeReferenceReversing_mk, Diffeomorph.changeReference_mk,
-      Diffeomorph.changeReferenceReversing_mk]
-    delta precomp precompReversing
-    simp (config := { instances := true }) only [Diffeomorph.ofRestrictScalarsSelfModel_trans,
-      Diffeomorph.trans_assoc]
+    simp only [Diffeomorph.changeReferenceReversing_mk, Diffeomorph.changeReference_mk,
+      precompReversing_precomp]
 
 /-- A reversing change after a preserving change gives the reversing change along the composite. -/
 @[simp]
@@ -245,10 +324,7 @@ theorem _root_.Diffeomorph.changeReferenceReversing_changeReference
       (ψ.trans φ).changeReferenceReversing (by
         simpa only [Diffeomorph.coe_trans] using fun x ↦ (hφ (ψ x)).comp_reversing (hψ x)) q :=
   Quotient.inductionOn q fun X ↦ by
-    rw [Diffeomorph.changeReference_mk, Diffeomorph.changeReferenceReversing_mk,
-      Diffeomorph.changeReferenceReversing_mk]
-    delta precomp precompReversing
-    simp (config := { instances := true }) only [Diffeomorph.toRestrictScalarsSelfModel_trans,
-      Diffeomorph.trans_assoc]
+    simp only [Diffeomorph.changeReference_mk, Diffeomorph.changeReferenceReversing_mk,
+      precomp_precompReversing]
 
 end TauCeti.MarkedRiemannSurface
