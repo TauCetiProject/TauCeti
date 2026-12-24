@@ -22,6 +22,7 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 
 /-!
 # Variants of Hölder's inequality
@@ -631,14 +632,6 @@ theorem sq_lintegral_le {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {f g h 
     _ ≤ (∫⁻ x, f x ∂μ) ^ (2 : ℝ)⁻¹ * (∫⁻ x, g x ∂μ) ^ (2 : ℝ)⁻¹ :=
         ENNReal.lintegral_mul_norm_pow_le hf hg (by positivity) (by positivity) (by norm_num)
 
-/-- If `f` vanishes almost everywhere outside `N`, its lower integral is at most its lower integral
-over `N`. Neither `f` nor `N` needs to be measurable. -/
-private theorem lintegral_le_setLIntegral_of_ae_support_subset {Z : Type*} [MeasurableSpace Z]
-    {μ : Measure Z} {N : Set Z} {f : Z → ℝ≥0∞} (hsupp : ∀ᵐ x ∂μ, f x ≠ 0 → x ∈ N) :
-    ∫⁻ x, f x ∂μ ≤ ∫⁻ x in N, f x ∂μ :=
-  (lintegral_mono_ae (hsupp.mono fun x hx ↦ by by_cases h : f x = 0 <;> simp [h, hx])).trans
-    (lintegral_indicator_le f N)
-
 /-- Support-restricted weighted Cauchy–Schwarz inequality for Lebesgue integrals: if `f` vanishes
 almost everywhere outside `N`, `u` and `v` are a.e. measurable with respect to `μ.restrict N`,
 `f x ^ 2 ≤ u x * v x` for almost every `x ∈ N`, and `∫⁻ x in N, u x ∂μ ≤ K`, then
@@ -653,8 +646,8 @@ theorem sq_lintegral_le_of_ae_support_subset {Z : Type*} [MeasurableSpace Z] {μ
     (h_mass : ∫⁻ x in N, u x ∂μ ≤ K) (h_bound : ∀ᵐ x ∂μ.restrict N, f x ^ 2 ≤ u x * v x) :
     (∫⁻ x, f x ∂μ) ^ 2 ≤ K * ∫⁻ x, v x ∂μ := by
   calc (∫⁻ x, f x ∂μ) ^ 2
-    _ ≤ (∫⁻ x in N, f x ∂μ) ^ 2 :=
-      pow_le_pow_left (lintegral_le_setLIntegral_of_ae_support_subset hsupp) 2
+    _ = (∫⁻ x in N, f x ∂μ) ^ 2 := by
+      rw [setLIntegral_eq_lintegral_of_ae_compl_eq_zero (hsupp.mono fun _ ↦ not_imp_comm.1)]
     _ ≤ (∫⁻ x in N, u x ∂μ) * ∫⁻ x in N, v x ∂μ := sq_lintegral_le hu hv h_bound
     _ ≤ K * ∫⁻ x, v x ∂μ := mul_le_mul' h_mass (setLIntegral_le_lintegral N v)
 
@@ -674,8 +667,8 @@ theorem sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset {Z : Type*} [Measu
   rw [Measure.restrict_apply_univ, show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one] at h
   simp_rw [ENNReal.rpow_two] at h
   calc (∫⁻ x, f x ∂μ) ^ 2
-    _ ≤ (∫⁻ x in N, f x ∂μ) ^ 2 :=
-      pow_le_pow_left (lintegral_le_setLIntegral_of_ae_support_subset hsupp) 2
+    _ = (∫⁻ x in N, f x ∂μ) ^ 2 := by
+      rw [setLIntegral_eq_lintegral_of_ae_compl_eq_zero (hsupp.mono fun _ ↦ not_imp_comm.1)]
     _ ≤ μ N * ∫⁻ x in N, f x ^ 2 ∂μ := h
     _ ≤ K * ∫⁻ x, f x ^ 2 ∂μ := mul_le_mul' h_mass (setLIntegral_le_lintegral N _)
 
