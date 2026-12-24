@@ -9,8 +9,9 @@ public import TauCeti.Algebra.Lie.Current.Derivation
 public import TauCeti.RingTheory.Poisson.LaurentCoordinateAlgebra
 public import TauCeti.RingTheory.Poisson.LiePoisson
 public import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.DualNumber.Map
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
-import TauCeti.LinearAlgebra.Dual.Rank
+import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
@@ -38,8 +39,8 @@ The bracket is built from the Lie–Poisson bracket of the polynomial currents w
 cocycle, in the basis `t^(-1-j) ⊗ b i`. It extends to the completion because the Lie bracket adds
 orders, and the residue cocycle vanishes on currents of positive total order. No finiteness of `L`
 and no assumption on the characteristic of `k` is needed. If `κ` identifies `L` with its dual, which
-forces `L` to have finite rank, then connections are exactly the continuous characters of the
-coordinate algebra.
+forces `L` to have finite rank, then connections are exactly the characters of the coordinate
+algebra which are continuous for the discrete topology on `k`.
 
 ## Main definitions
 
@@ -59,9 +60,10 @@ coordinate algebra.
 * `TauCeti.CurrentAlgebra.evalConnection_hamiltonian`: `H_x(A) = Res κ(A, x) dt`.
 * `TauCeti.CurrentAlgebra.evalConnection_affinePoisson_hamiltonian_hamiltonian`: the bracket at a
   connection.
-* `TauCeti.CurrentAlgebra.evalFirstOrder_covariantDerivative`: the Hamiltonian vector field of
-  `H_x`.
-* `TauCeti.CurrentAlgebra.bijective_evalConnection`: connections are the continuous characters.
+* `TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie`: the Hamiltonian vector
+  field of `H_x`.
+* `TauCeti.CurrentAlgebra.evalConnection_bijective`: connections are the continuous characters, for
+  the discrete topology on `k`.
 
 ## References
 
@@ -295,17 +297,13 @@ theorem affinePoisson_coord_coord (i i' : ι) (j j' : ℤ) :
     affinePoisson b hκ hκs (coord i j) (coord i' j') =
       hamiltonian b (HahnSeries.single (-2 - j - j') 1 ⊗ₜ ⁅b i, b i'⁆) +
         algebraMap k _ (if j + j' = -2 then ((1 + j' : ℤ) : k) * κ (b i) (b i') else 0) := by
+  have hj : (-1 - j : ℤ) + (-1 - j') = -2 - j - j' := by ring
   rw [← hamiltonian_single_tmul b, ← hamiltonian_single_tmul b,
-    affinePoisson_hamiltonian_hamiltonian,
-    LieAlgebra.ExtendScalars.bracket_tmul, residuePairing_tmul, LaurentSeries.residuePairing_single,
-    HahnSeries.single_mul_single, one_mul, show (-1 - j : ℤ) + (-1 - j') = -2 - j - j' by ring,
-    sub_eq_add_neg, ← map_neg]
+    affinePoisson_hamiltonian_hamiltonian, sub_eq_add_neg, ← map_neg]
+  simp only [LieAlgebra.ExtendScalars.bracket_tmul, residuePairing_tmul,
+    LaurentSeries.residuePairing_single, HahnSeries.single_mul_single, mul_one, hj]
   congr 2
-  by_cases h : j + j' = -2
-  · rw [ite_eq_left h, ite_eq_left (by omega)]
-    push_cast
-    ring
-  · rw [ite_eq_right h, ite_eq_right (by omega), zero_mul, neg_zero]
+  split_ifs <;> first | omega | (push_cast; ring)
 
 /-- The affine Poisson bracket is the only jointly continuous Poisson bracket with
 `{H_x, H_y} = H_[x,y] - Res κ(x dy)`. -/
@@ -338,8 +336,7 @@ theorem coeff_connectionCoordinates (A : currentAlgebra k L) (i : ι) (j : ℤ) 
   induction A using TensorProduct.inductionOn with
   | add A A' h h' => simp only [map_add, LinearMap.add_apply, HahnSeries.coeff_add, h, h']
   | tmul f x =>
-    rw [LinearMap.BilinForm.baseChange_tmul, mul_one, HahnSeries.coeff_smul, coeff_tmul, map_smul,
-      LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, mul_comm]
+    simp [LinearMap.BilinForm.baseChange_tmul, mul_comm]
 
 /-- A current of order at least `-N` has coordinates with poles of order at most `N`. -/
 theorem isPoleBound_connectionCoordinates {A : currentAlgebra k L} {N : ℕ}
@@ -385,17 +382,18 @@ theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
       residueProductPairing k L κ A ∘ₗ
         (ofLoop k L : LieAlgebra.loopAlgebra k ℤ L →ₗ[k] currentAlgebra k L) := by
     refine (modeBasis b).ext fun p ↦ ?_
-    simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, AlgHom.toLinearMap_apply]
-    rw [hamiltonian_ofLoop, Basis.constr_basis, ofMvPolynomial_X, evalConnection_coord,
-      modeBasis_apply, ofLoop_tmul, LaurentPolynomial.toLaurentSeries_single,
-      residueProductPairing_single_tmul_right, one_mul, sub_sub_cancel]
+    simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, AlgHom.toLinearMap_apply,
+      hamiltonian_ofLoop, Basis.constr_basis, ofMvPolynomial_X, evalConnection_coord]
+    simp [residueProductPairing_single_tmul_right]
   -- Both sides kill the currents of order at least `N`.
   have hx := sub_ofLoop_trunc_mem_orderSubmodule k L N x
-  rw [← sub_add_cancel x (ofLoop k L (trunc k L N x)), map_add, map_add, map_add,
-    residueProductPairing_eq_zero_of_mem_orderSubmodule k L κ hN hx (by omega), evalConnection,
-    eval_eq_zero_of_proj_eq_zero _ (isPoleBound_connectionCoordinates b κ hN)
+  have hx₀ : evalConnection b κ A (hamiltonian b (x - ofLoop k L (trunc k L N x))) = 0 := by
+    rw [evalConnection, eval_eq_zero_of_proj_eq_zero _ (isPoleBound_connectionCoordinates b κ hN)
       (proj_hamiltonian_eq_zero b hx)]
-  exact congrArg (0 + ·) (LinearMap.congr_fun hloop (trunc k L N x))
+  rw [← sub_add_cancel x (ofLoop k L (trunc k L N x)), map_add, map_add, map_add, hx₀,
+    residueProductPairing_eq_zero_of_mem_orderSubmodule k L κ hN hx (by omega), zero_add, zero_add]
+  simpa only [LinearMap.comp_apply, LieHom.coe_toLinearMap, AlgHom.toLinearMap_apply] using
+    LinearMap.congr_fun hloop (trunc k L N x)
 
 variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
@@ -407,10 +405,11 @@ theorem evalConnection_affinePoisson_hamiltonian_hamiltonian (A x y : currentAlg
   have h₂ := residuePairing_eq_neg_swap k L hκs x y
   rw [residuePairing_eq_residueProductPairing κ y,
     (isSymm_residueProductPairing k L hκs).eq] at h₂
-  rw [affinePoisson_hamiltonian_hamiltonian, map_sub, AlgHom.commutes, evalConnection_hamiltonian,
-    Algebra.algebraMap_self_apply, ← lie_skew A x, h₂, map_add, map_neg, LinearMap.add_apply,
-    LinearMap.neg_apply, h₁]
-  ring
+  have h₃ : residueProductPairing k L κ ⁅x, A⁆ y = -residueProductPairing k L κ ⁅A, x⁆ y := by
+    rw [← lie_skew, map_neg, LinearMap.neg_apply]
+  simp only [affinePoisson_hamiltonian_hamiltonian, map_sub, map_add, LinearMap.add_apply,
+    AlgHom.commutes, Algebra.algebraMap_self_apply, evalConnection_hamiltonian]
+  linear_combination h₁ - h₂ - h₃
 
 variable (κ) in
 /-- Evaluation at the first-order deformation `d + (A + ε B) dt` of the connection `d + A dt`, with
@@ -441,27 +440,14 @@ theorem continuous_evalFirstOrder [tk : TopologicalSpace (DualNumber k)]
     haveI : DiscreteTopology (DualNumber k) := ⟨rfl⟩
     continuous_eval _
 
-/-- The algebra map `f ↦ χ f + ε χ (D f)` attached to a character `χ` and a derivation `D`. -/
-private def firstOrderHom {A : Type*} [CommRing A] [Algebra k A] (χ : A →ₐ[k] k)
-    (D : Derivation k A A) : A →ₐ[k] DualNumber k :=
-  letI : Module A k := Module.compHom k χ.toRingHom
-  (LinearMap.compDer
-    ({ toFun := χ, map_add' := map_add χ, map_smul' := map_mul χ } : A →ₗ[A] k) D).liftTrivSqZeroExt
-    χ (fun _ _ ↦ rfl) fun a m ↦ mul_comm m (χ a)
-
-private theorem firstOrderHom_apply {A : Type*} [CommRing A] [Algebra k A] (χ : A →ₐ[k] k)
-    (D : Derivation k A A) (f : A) : firstOrderHom χ D f = inl (χ f) + inr (χ (D f)) :=
-  letI : Module A k := Module.compHom k χ.toRingHom
-  Derivation.liftTrivSqZeroExt_apply ..
-
-/-- **The Hamiltonian vector field of `H_x` is the infinitesimal gauge transformation.** For every
+/-- **The Hamiltonian vector field of `H_x` is the covariant derivative of `x`.** For every
 function `f` on connections,
 
 `f(A + ε (x' + [A, x])) = f(A) + ε {H_x, f}(A)`,
 
 so that the derivation `{H_x, ·}` is the derivative along the vector field `A ↦ x' + [A, x]`, the
-covariant derivative of `x`. -/
-theorem evalFirstOrder_covariantDerivative (A x : currentAlgebra k L)
+covariant derivative of `x`. It is minus the infinitesimal left gauge action of `x`. -/
+theorem evalFirstOrder_vectorFieldDerivation_add_lie (A x : currentAlgebra k L)
     (f : LaurentCoordinateAlgebra ι k) :
     evalFirstOrder b κ A (vectorFieldDerivation k L 1 x + ⁅A, x⁆) f =
       inl (evalConnection b κ A f) +
@@ -476,9 +462,15 @@ theorem evalFirstOrder_covariantDerivative (A x : currentAlgebra k L)
     rw [← hamiltonian_single_tmul b, evalConnection_affinePoisson_hamiltonian_hamiltonian,
       residueProductPairing_single_tmul_right, one_mul, sub_sub_cancel]
   -- Both sides are continuous characters, so it suffices to compare them on the coordinates.
-  let ψ := firstOrderHom (evalConnection b κ A) (affinePoisson b hκ hκs (hamiltonian b x))
+  let ψ : LaurentCoordinateAlgebra ι k →ₐ[k] DualNumber k :=
+    (evalConnection b κ A).dualNumberMap.comp <|
+      (affinePoisson b hκ hκs (hamiltonian b x)).liftTrivSqZeroExt (AlgHom.id k _)
+        (fun _ _ ↦ by rw [AlgHom.id_apply]) fun _ _ ↦ by rw [AlgHom.id_apply, op_smul_eq_smul]
+  have hψ_apply (f : LaurentCoordinateAlgebra ι k) : ψ f = inl (evalConnection b κ A f) +
+      inr (evalConnection b κ A (affinePoisson b hκ hκs (hamiltonian b x) f)) := by
+    ext <;> simp [ψ]
   have hψ : Continuous ψ := by
-    simp only [ψ, _root_.funext (firstOrderHom_apply _ _)]
+    rw [_root_.funext hψ_apply]
     exact (continuous_of_discreteTopology
       (f := fun p : k × k ↦ (inl p.1 + inr p.2 : DualNumber k))).comp
         ((continuous_evalConnection b κ A).prodMk ((continuous_evalConnection b κ A).comp
@@ -489,13 +481,14 @@ theorem evalFirstOrder_covariantDerivative (A x : currentAlgebra k L)
   refine (AlgHom.congr_fun (algHom_ext_of_proj_eq_zero (ψ := ψ) (N := max M N)
     (fun f hf ↦ hN f (proj_eq_zero_of_le (le_max_right M N) hf))
     (fun f hf ↦ hM f (proj_eq_zero_of_le (le_max_left M N) hf)) fun i j ↦ ?_) f).trans
-    (firstOrderHom_apply ..)
-  rw [evalFirstOrder_coord, ← hx, ← evalConnection_coord, firstOrderHom_apply]
+    (hψ_apply f)
+  rw [evalFirstOrder_coord, ← hx, ← evalConnection_coord, hψ_apply]
 
 /-- **Connections are the continuous characters.** If `κ` identifies `L` with its dual, then
-`A ↦ eval_A` is a bijection from the connections `d + A dt` onto the continuous characters of the
-coordinate algebra. The hypothesis on `κ` forces `L` to have finite rank. -/
-theorem bijective_evalConnection [TopologicalSpace k] [DiscreteTopology k]
+`A ↦ eval_A` is a bijection from the connections `d + A dt` onto the characters of the coordinate
+algebra which are continuous for the discrete topology on `k`. The hypothesis on `κ` forces `L` to
+have finite rank. -/
+theorem evalConnection_bijective [TopologicalSpace k] [DiscreteTopology k]
     (hκb : Function.Bijective κ) :
     Function.Bijective fun A : currentAlgebra k L ↦
       (⟨evalConnection b κ A, continuous_evalConnection b κ A⟩ :

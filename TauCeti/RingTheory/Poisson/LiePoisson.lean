@@ -26,7 +26,7 @@ that is, a 2-cocycle with trivial coefficients, gives the Poisson bracket with
 
 (`TauCeti.PoissonBracket.liePoisson`). For `ω = 0` it is the Lie–Poisson bracket of `L`. In general
 it is the restriction of the Lie–Poisson bracket of the central extension `L ⊕ R K` defined by `ω`
-to the hyperplane `K = 1` in the dual of the extension.
+to the hyperplane `K = 1` in the dual of the extension; that description is not proved here.
 
 ## Main definitions
 

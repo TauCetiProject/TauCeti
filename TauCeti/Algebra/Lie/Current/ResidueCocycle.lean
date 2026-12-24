@@ -236,7 +236,7 @@ theorem residueProductPairing_single_tmul_right (u : currentAlgebra R L) (n : â„
   | tmul f y =>
     have h := HahnSeries.coeff_mul_single_add (r := r) (x := f) (a := -1 - n) (b := n)
     rw [sub_add_cancel] at h
-    rw [residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply, h, coeff_tmul,
+    simp only [residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply, h, coeff_tmul,
       map_smul, LinearMap.smul_apply, smul_eq_mul]
     ring
 
