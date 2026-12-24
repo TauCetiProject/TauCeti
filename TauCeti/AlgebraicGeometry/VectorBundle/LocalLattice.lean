@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
@@ -431,6 +432,12 @@ private theorem restrictScalars_inv_eq (x : X) :
   simp only [LinearEquiv.restrictScalars_toLinearMap, Iso.toLinearMap_toLinearEquiv,
     Functor.mapIso_hom, Iso.symm_hom, ObjectProperty.ι_map]
 
+/-- The modified lattice remains full in the original generic fiber. -/
+instance isFullLattice_modifiedLattice (x : X) :
+    (modifiedLattice g x).IsFullLattice X.functionField := by
+  rw [modifiedLattice_def, restrictScalars_inv_eq, LinearEquiv.restrictScalars_toLinearMap]
+  exact Submodule.IsFullLattice.map _ _
+
 @[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
     v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
   rw [modifiedLattice_def, restrictScalars_inv_eq, Submodule.mem_map_equiv]
@@ -481,6 +488,15 @@ theorem existsUnique_genericFiber_mapIso_eq_iff_modifiedLattice_eq :
       ∀ x : X, modifiedLattice g x = modifiedLattice k x := by
   rw [existsUnique_genericFiber_mapIso_eq_iff_forall_point]
   exact forall_congr' (map_localLattice_eq_iff_modifiedLattice_eq g k)
+
+/-- In dimension at most one the comparison extends uniquely if and only if the
+modified lattices agree at every codimension-one point. -/
+theorem existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint_modifiedLattice_eq
+    (hX : ∀ y : X, Order.coheight y ≤ 1) :
+    (∃! φ : F ≅ H, (genericFiber X).mapIso φ = g.symm ≪≫ k) ↔
+      ∀ p : CodimensionOnePoint X, modifiedLattice g p = modifiedLattice k p := by
+  rw [existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint hX]
+  exact forall_congr' fun p ↦ map_localLattice_eq_iff_modifiedLattice_eq g k p
 
 /-- Changes supported on disjoint sets commute up to the unique regular isomorphism
 inducing the rational comparison. The hypotheses describe the two orders of replacement

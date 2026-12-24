@@ -465,6 +465,11 @@ def WithRationalHom.fiberIso {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     (WithRationalHom.fiberIso e).inv = WithRationalHom.fiberMap e.inv := (rfl)
 
+@[simp] theorem WithRationalHom.fiberIso_refl (E : RationalDifferenceConnection σ) :
+    WithRationalHom.fiberIso (Iso.refl ((toWithRationalHom σ).obj E)) = Iso.refl _ := by
+  unfold WithRationalHom.fiberIso
+  apply Functor.mapIso_refl
+
 @[simp] theorem WithRationalHom.fiberIso_symm {E F : RationalDifferenceConnection σ}
     (e : (toWithRationalHom σ).obj E ≅ (toWithRationalHom σ).obj F) :
     WithRationalHom.fiberIso e.symm = (WithRationalHom.fiberIso e).symm := by

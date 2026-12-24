@@ -114,6 +114,19 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_modifiedLattice_eq
     fiberIso_modifyIso_symm_trans]
   exact existsUnique_genericFiber_mapIso_eq_iff_modifiedLattice_eq g h
 
+/-- In dimension at most one the rational comparison extends to a unique regular
+horizontal isomorphism iff the modified lattices agree at codimension-one points. -/
+theorem existsUnique_toWithRationalHom_mapIso_eq_iff_forall_codimensionOnePoint_modifiedLattice_eq
+    (h : (genericFiber X).obj E.bundle ≅ (genericFiber X).obj H)
+    (hX : ∀ y : X, Order.coheight y ≤ 1) :
+    (∃! φ : E.modify g ≅ E.modify h,
+      (toWithRationalHom σ).mapIso φ = (E.modifyIso g).symm ≪≫ E.modifyIso h) ↔
+      ∀ p : CodimensionOnePoint X, modifiedLattice g p = modifiedLattice h p := by
+  rw [existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq,
+    fiberIso_modifyIso_symm_trans]
+  exact existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint_modifiedLattice_eq
+    g h hX
+
 /-- Changes supported on disjoint sets commute up to the unique regular isomorphism
 inducing the rational comparison. The hypotheses describe the two orders of replacement
 in the fixed generic fiber, for any choices of bundles realizing those replacements. -/
