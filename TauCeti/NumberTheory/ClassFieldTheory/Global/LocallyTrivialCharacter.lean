@@ -16,7 +16,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.TrivialAction
 /-!
 # Locally trivial characters of the absolute Galois group of a number field
 
-Let `K` be a number field. A continuous homomorphism from `G_K` to a discrete group that is
+Let `K` be a number field. A continuous homomorphism from `G_K` to a discrete monoid that is
 trivial on the decomposition groups at almost all finite places is trivial. In cohomological terms,
 `Sha¹(K, A) = 0` for every discrete abelian group `A` with trivial action of `G_K`, for example for
 `A = ℤ/n`.
@@ -33,12 +33,12 @@ The localization maps are those of Mathlib's `ContinuousCohomology.tateShafarevi
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.eq_one_of_forall_absoluteGaloisGroup_map_eq_one`: a continuous
-  homomorphism from `G_K` to a discrete group that is trivial on almost all decomposition
+* `ContinuousMonoidHom.eq_one_of_forall_absoluteGaloisGroup_map_eq_one`: a continuous
+  homomorphism from `G_K` to a discrete monoid that is trivial on almost all decomposition
   groups is trivial.
-* `TauCeti.ClassFieldTheory.tateShafarevich_one_eq_bot_of_notMem`: a class in `H¹(G_K, A)`, for the
+* `TopRep.tateShafarevich_one_eq_bot_of_notMem`: a class in `H¹(G_K, A)`, for the
   trivial action on a discrete `A`, that vanishes at almost all finite places is zero.
-* `TauCeti.ClassFieldTheory.tateShafarevich_one_eq_bot`: the case of all finite places.
+* `TopRep.tateShafarevich_one_eq_bot`: the case of all finite places.
 * `TauCeti.ClassFieldTheory.tateShafarevich_one_zmod_eq_bot`: `Sha¹(K, ℤ/n) = 0`.
 
 ## References
@@ -60,11 +60,11 @@ universe u
 variable {K : Type u} [Field K] [NumberField K]
 
 /-- **A homomorphism that is trivial on almost all decomposition groups is trivial.** Let `χ` be a
-continuous homomorphism from the absolute Galois group of a number field `K` to a discrete
-group, for example a character of finite order. If `χ` is trivial on the image of `G_{K_v}` for
-every finite place `v` outside a finite set `S`, then `χ` is trivial. -/
-theorem eq_one_of_forall_absoluteGaloisGroup_map_eq_one {A : Type*} [Group A]
-    [TopologicalSpace A] [DiscreteTopology A] (χ : Field.absoluteGaloisGroup K →ₜ* A)
+continuous homomorphism from the absolute Galois group of a number field `K` to a discrete monoid,
+for example the multiplicative monoid of a discrete ring. If `χ` is trivial on the image of
+`G_{K_v}` for every finite place `v` outside a finite set `S`, then `χ` is trivial. -/
+theorem _root_.ContinuousMonoidHom.eq_one_of_forall_absoluteGaloisGroup_map_eq_one {A : Type*}
+    [Monoid A] [TopologicalSpace A] [DiscreteTopology A] (χ : Field.absoluteGaloisGroup K →ₜ* A)
     (S : Finset (HeightOneSpectrum (𝓞 K)))
     (hχ : ∀ v ∉ S, ∀ g : Field.absoluteGaloisGroup (v.adicCompletion K),
       χ (Field.absoluteGaloisGroup.map (algebraMap K (v.adicCompletion K)) g) = 1) : χ = 1 := by
@@ -91,7 +91,7 @@ theorem eq_one_of_forall_absoluteGaloisGroup_map_eq_one {A : Type*} [Group A]
     obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (R := 𝓞 K) (B := 𝓞 E) v
     have : w.asIdeal.LiesOver v.asIdeal := HeightOneSpectrum.under_eq_iff_liesOver.1 hw
     exact (NumberField.ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot K E v.asIdeal w.asIdeal).2
-      (HeightOneSpectrum.stabilizer_eq_bot_of_algHom_adicCompletion (w := w) j)
+      (j.stabilizer_eq_bot_of_algHom_adicCompletion (w := w))
   have hker : ψ.ker = ⊤ := by
     rw [← hE, le_bot_iff.1 hbot, IntermediateField.fixingSubgroup_bot]
   exact ContinuousMonoidHom.toMonoidHom_injective (MonoidHom.ker_eq_top_iff.1 hker)
@@ -109,7 +109,7 @@ include htriv
 field `K` and a discrete abelian group `A` with trivial action of `G_K`: the kernel of the
 localization maps `H¹(G_K, A) → H¹(G_{K_v}, A)` at the finite places `v` outside a finite set `S` is
 zero. -/
-theorem tateShafarevich_one_eq_bot_of_notMem (S : Finset (HeightOneSpectrum (𝓞 K))) :
+theorem _root_.TopRep.tateShafarevich_one_eq_bot_of_notMem (S : Finset (HeightOneSpectrum (𝓞 K))) :
     tateShafarevich (fun v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S} ↦ v.val.adicCompletion K)
       A 1 = ⊥ :=
   (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦
@@ -117,16 +117,16 @@ theorem tateShafarevich_one_eq_bot_of_notMem (S : Finset (HeightOneSpectrum (�
       (fun v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S} ↦
         Field.absoluteGaloisGroup.map (algebraMap K (v.val.adicCompletion K)))
       (fun χ hχ ↦
-        eq_one_of_forall_absoluteGaloisGroup_map_eq_one χ S fun v hv g ↦ hχ ⟨v, hv⟩ g)
+        χ.eq_one_of_forall_absoluteGaloisGroup_map_eq_one S fun v hv g ↦ hχ ⟨v, hv⟩ g)
       htriv x ((mem_tateShafarevich _ A 1 x).1 hx)
 
 /-- **`Sha¹(K, A) = 0` for a trivial action**: for a number field `K` and a discrete abelian group
 `A` with trivial action of `G_K`, a class in `H¹(G_K, A)` whose localizations at all finite places
 vanish is zero. -/
-theorem tateShafarevich_one_eq_bot :
+theorem _root_.TopRep.tateShafarevich_one_eq_bot :
     tateShafarevich (fun v : HeightOneSpectrum (𝓞 K) ↦ v.adicCompletion K) A 1 = ⊥ :=
   (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦
-    (AddSubgroup.eq_bot_iff_forall _).1 (tateShafarevich_one_eq_bot_of_notMem A htriv ∅) x <|
+    (AddSubgroup.eq_bot_iff_forall _).1 (A.tateShafarevich_one_eq_bot_of_notMem htriv ∅) x <|
       (mem_tateShafarevich _ A 1 x).2 fun v ↦ (mem_tateShafarevich _ A 1 x).1 hx v.val
 
 end Cohomology
@@ -140,6 +140,6 @@ theorem tateShafarevich_one_zmod_eq_bot (K : Type) [Field K] [NumberField K] (n 
   have : DiscreteTopology
       (TopRep.of (ContRepresentation.trivial ℤ (Field.absoluteGaloisGroup K) (ZMod n))).V :=
     inferInstanceAs (DiscreteTopology (ZMod n))
-  tateShafarevich_one_eq_bot _ fun g a ↦ ContRepresentation.trivial_apply g a
+  _root_.TopRep.tateShafarevich_one_eq_bot _ fun g a ↦ ContRepresentation.trivial_apply g a
 
 end TauCeti.ClassFieldTheory

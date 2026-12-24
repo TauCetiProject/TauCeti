@@ -80,7 +80,7 @@ available in the `AdicCompletionExtension` scope.
   group is trivial when `L` is generated over `K` by elements whose images in `L_w` come from
   `K_v`; for `L/K` Galois the local degree is then one
   (`IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_one_of_adjoin_eq_top`).
-* `IsDedekindDomain.HeightOneSpectrum.stabilizer_eq_bot_of_algHom_adicCompletion`: if the normal
+* `AlgHom.stabilizer_eq_bot_of_algHom_adicCompletion`: if the normal
   extension `L/K` embeds into `K_v` over `K`, then its decomposition groups above `v` are trivial.
 * `IsDedekindDomain.HeightOneSpectrum.finrank_adicCompletion_eq_one_of_stabilizer_eq_bot`,
   `IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension_bijective_of_stabilizer_eq_bot`, and
@@ -366,7 +366,8 @@ theorem stabilizer_eq_bot_of_adjoin_eq_top {s : Set L} (hs : IntermediateField.a
 /-- **An extension that embeds into `K_v` splits completely at `v`.** If the normal extension `L/K`
 has a `K`-embedding `L → K_v`, then the decomposition group of every place `w` of `L` above `v` is
 trivial. -/
-theorem stabilizer_eq_bot_of_algHom_adicCompletion [Normal K L] (j : L →ₐ[K] v.adicCompletion K) :
+theorem _root_.AlgHom.stabilizer_eq_bot_of_algHom_adicCompletion [Normal K L]
+    (j : L →ₐ[K] v.adicCompletion K) :
     MulAction.stabilizer (L ≃ₐ[K] L) w.asIdeal = ⊥ := by
   -- The embeddings of `L` into `L_w` through `K_v` and through `L` differ by an automorphism.
   obtain ⟨h, hh⟩ :=
