@@ -232,6 +232,15 @@ private theorem stabilizer_conjMulAction (δ : B) :
     @MulAction.stabilizer B B _ (conjMulAction B) δ = Subgroup.centralizer {δ} :=
   Subgroup.ext fun _ ↦ Subgroup.mem_centralizer_singleton_iff_mul_mul_inv_eq.symm
 
+/-- For `δ` fixed by `G`, the element `b⁻¹ * g • b` centralizes `δ` exactly when `g` fixes
+`b * δ * b⁻¹`. -/
+theorem inv_mul_smul_mem_centralizer_singleton_iff {δ : B} (hδ : ∀ g : G, g • δ = δ) (b : B)
+    (g : G) : b⁻¹ * g • b ∈ Subgroup.centralizer {δ} ↔ g • (b * δ * b⁻¹) = b * δ * b⁻¹ := by
+  let _ := conjMulAction B
+  have := smulDistribClass_conjMulAction (G := G) (B := B)
+  rw [← stabilizer_conjMulAction]
+  exact inv_mul_smul_mem_stabilizer_iff hδ b g
+
 /-- Under conjugation, `fixedConjClass G δ` is the `G`-fixed points of the orbit of `δ`. -/
 private theorem mem_fixedConjClass_iff_mem_fixedOrbit {δ δ' : B} :
     δ' ∈ fixedConjClass G δ ↔ δ' ∈ @fixedOrbit G B B _ _ (conjMulAction B) _ δ :=
@@ -429,7 +438,26 @@ section FixedConjClass
 variable {G A B : Type*} [Group G] [Group A] [TopologicalSpace A] [Group B] [TopologicalSpace B]
   [MulDistribMulAction G B] {i : A →ₜ* B} {δ : B} (hδ : ∀ g : G, g • δ = δ)
   (hrange : (i : A →* B).range = Subgroup.centralizer {δ})
-  [TopologicalSpace G] [MulDistribMulAction G A] [ContinuousMul B] [ContinuousSMul G B]
+
+include hδ hrange in
+/-- If `G` fixes `b * δ * b⁻¹`, then `g ↦ b⁻¹ * g • b` takes values in the range of `i`. -/
+theorem inv_mul_smul_mem_range_of_smul_mul_mul_inv_eq {b : B}
+    (hb : ∀ g : G, g • (b * δ * b⁻¹) = b * δ * b⁻¹) (g : G) : b⁻¹ * g • b ∈ Set.range i :=
+  let _ := conjMulAction B
+  have := smulDistribClass_conjMulAction (G := G) (B := B)
+  inv_mul_smul_mem_range_of_smul_eq (X := B) hδ (hrange.trans (stabilizer_conjMulAction δ).symm)
+    hb g
+
+include hδ hrange in
+/-- If `g ↦ b⁻¹ * g • b` takes values in the range of `i`, then `G` fixes `b * δ * b⁻¹`. -/
+theorem smul_mul_mul_inv_eq_of_inv_mul_smul_mem_range {b : B}
+    (hb : ∀ g : G, b⁻¹ * g • b ∈ Set.range i) (g : G) : g • (b * δ * b⁻¹) = b * δ * b⁻¹ :=
+  let _ := conjMulAction B
+  have := smulDistribClass_conjMulAction (G := G) (B := B)
+  smul_eq_of_inv_mul_smul_mem_range (X := B) hδ (hrange.trans (stabilizer_conjMulAction δ).symm)
+    hb g
+
+variable [TopologicalSpace G] [MulDistribMulAction G A] [ContinuousMul B] [ContinuousSMul G B]
   (h : ∀ (g : G) (a : A), i (ContinuousMonoidHom.id G g • a) = g • i a) (hi : IsEmbedding i)
 
 /-- The **invariant** `inv(δ, δ') ∈ H¹(G, A)` of an element `δ'` fixed by `G` and conjugate to
@@ -444,7 +472,8 @@ noncomputable def conjInvariant (δ' : fixedConjClass G δ) : NonabelianH1 G A :
     ⟨δ', mem_fixedConjClass_iff_mem_fixedOrbit.mp δ'.property⟩
 
 /-- **The invariant on a representative**: if `δ' = b * δ * b⁻¹`, then `inv(δ, δ')` is the class
-of the connecting cocycle `g ↦ b⁻¹ * g • b`. -/
+of the connecting cocycle `g ↦ b⁻¹ * g • b`. The hypothesis `hb'` follows from `hb` by
+`TauCeti.NonabelianH1.inv_mul_smul_mem_range_of_smul_mul_mul_inv_eq`. -/
 theorem conjInvariant_eq_mk_connecting {δ' : fixedConjClass G δ} {b : B} (hb : b * δ * b⁻¹ = δ')
     (hb' : ∀ g : G, b⁻¹ * g • b ∈ Set.range i) :
     conjInvariant hδ hrange h hi δ' = mk (Cocycle.connecting h hi b hb') :=
