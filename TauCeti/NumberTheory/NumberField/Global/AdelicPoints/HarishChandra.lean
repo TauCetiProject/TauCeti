@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
-public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.LogHom
+public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
 
 /-!

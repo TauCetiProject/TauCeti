@@ -15,9 +15,10 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 The continuous crossed cocycles are the subtype cut out by continuity of the underlying map.
 Restriction along a continuous homomorphism, continuous equivariant change of coefficients and
-continuous central twists preserve this subtype. When every action orbit map on the coefficient group is continuous,
-the subtype is stable under gauge and inherits the gauge action. If the action factors through a
-discrete group, gauge also preserves the crossed cocycles that are trivial on an open subgroup.
+continuous central twists preserve this subtype. When every action orbit map on the coefficient
+group is continuous, the subtype is stable under gauge and inherits the gauge action. If the action
+factors through a discrete group, gauge also preserves the crossed cocycles that are trivial on an
+open subgroup.
 -/
 
 public section

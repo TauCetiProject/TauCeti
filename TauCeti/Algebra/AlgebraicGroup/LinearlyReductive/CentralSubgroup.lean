@@ -46,6 +46,8 @@ when it is a torus, and this file says nothing about the center there.
   linearly reductive affine group is of multiplicative type.
 * `TauCeti.reductiveCommHopfAlgProperty.multiplicativeType_center`: the center of a reductive
   group over a field of characteristic zero is of multiplicative type.
+* `TauCeti.reductiveCommHopfAlgProperty.span_groupLike_quotient_centerDefiningIdeal_eq_top`: over
+  an algebraically closed field of characteristic zero it is diagonalizable.
 
 ## References
 
@@ -127,5 +129,16 @@ theorem reductiveCommHopfAlgProperty.multiplicativeType_center {k : Type u} [Fie
     multiplicativeTypeCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient H (CommHopfAlgCat.centerDefiningIdeal H.obj)) :=
   hH.linearlyReductive.multiplicativeType_center
+
+/-- **The center of a reductive group over an algebraically closed field of characteristic zero is
+diagonalizable**: its coordinate algebra is spanned by its characters. -/
+theorem reductiveCommHopfAlgProperty.span_groupLike_quotient_centerDefiningIdeal_eq_top {k : Type u}
+    [Field k] [CharZero k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : reductiveCommHopfAlgProperty k H) :
+    Submodule.span k (Set.range (GroupLike.val (R := k)
+      (A := CommHopfAlgCat.quotient H.obj (CommHopfAlgCat.centerDefiningIdeal H.obj)))) = ⊤ :=
+  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1
+    ((CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).groupLikeSetSpan_quotient_eq_top
+      hH.linearlyReductive)
 
 end TauCeti

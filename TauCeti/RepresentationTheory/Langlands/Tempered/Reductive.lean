@@ -15,11 +15,11 @@ import TauCeti.Topology.Algebra.PointTopology.Separation
 
 Let `G = Spec H` be a connected reductive group over `ℂ` and let `W` act on `G` by automorphisms.
 Continuous crossed cocycles `c : W → G(ℂ)` are the continuous L-homomorphisms `W → G(ℂ) ⋊ W`, for
-instance those of the L-group of a reductive group over a local field, with `W` its Weil group.
-Langlands parameters are those which moreover have semisimple values; that condition is not needed
-here. This file proves the central-twist criterion: `c` is relatively compact modulo the centre of
-`G(ℂ)` if and only if some continuous crossed cocycle `a` with values in that centre makes `a * c`
-relatively compact. The quotient of `G(ℂ)` here is by its centre as an abstract group.
+instance those of the L-group of a reductive group over a local field, with `W` its Weil group. The
+restriction to `W` of a Langlands parameter is one of these, with semisimple values; that condition
+is not needed here. This file proves the central-twist criterion: `c` is relatively compact modulo
+the centre of `G(ℂ)` if and only if some continuous crossed cocycle `a` with values in that centre
+makes `a * c` relatively compact. The quotient of `G(ℂ)` here is by its centre as an abstract group.
 
 The projection required by
 `TauCeti.CrossedCocycle.isEssentiallyTempered_iff_exists_isTempered_centralTwist` is

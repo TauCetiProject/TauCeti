@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The real vector space of rational characters
@@ -247,14 +248,13 @@ theorem map_bijective_of_forall_exists_pow {k H H' : Type*} [CommSemiring k] [Co
   · have h : b (e (χ * ψ) ^ (n χ * n ψ)) =
         b ((e χ ^ n ψ * e ψ ^ n χ) ^ n (χ * ψ)) := hb <| by
       simp only [map_pow, map_mul, he]
-      simp only [← pow_mul, mul_pow]
-      ring_nf
+      simp only [← pow_mul, mul_pow, mul_comm]
     simp only [apply_pow, apply_mul, Nat.cast_mul] at h
     have h₁ := (Nat.cast_ne_zero (R := ℝ)).2 (hn χ).ne'
     have h₂ := (Nat.cast_ne_zero (R := ℝ)).2 (hn ψ).ne'
     have h₃ := (Nat.cast_ne_zero (R := ℝ)).2 (hn (χ * ψ)).ne'
-    field_simp
-    linarith
+    rw [div_add_div _ _ h₁ h₂, div_eq_div_iff h₃ (mul_ne_zero h₁ h₂)]
+    linear_combination h
   · have h := hb ((he (φ.mapGroupLike χ')).trans (map_pow _ _ _).symm)
     have h₁ := (Nat.cast_ne_zero (R := ℝ)).2 (hn (φ.mapGroupLike χ')).ne'
     rw [map_apply, mk_apply, h, apply_pow, mul_div_cancel_left₀ _ h₁]

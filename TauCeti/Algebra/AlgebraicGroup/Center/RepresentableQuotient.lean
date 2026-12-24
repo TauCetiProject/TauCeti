@@ -86,8 +86,8 @@ noncomputable def centerQuotientι : H.centerQuotient.obj ⟶ H.obj :=
 theorem mem_range_centerQuotientι_iff {x : H.obj} :
     x ∈ Set.range H.centerQuotientι.hom ↔
       x ∈ (CommHopfAlgCat.centerDefiningIdeal H.obj).coinvariants :=
-  SetLike.ext_iff.1 (CommHopfAlgCat.range_hopfSubalgebraι (CommHopfAlgCat.isCentral_centerDefiningIdeal
-    H.obj).isNormal.isHopfSubalgebra_coinvariants) x
+  SetLike.ext_iff.1 (CommHopfAlgCat.range_hopfSubalgebraι
+    (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal.isHopfSubalgebra_coinvariants) x
 
 /-- The represented center-quotient projection is faithfully flat. -/
 theorem faithfullyFlat_centerQuotientι :

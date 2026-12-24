@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.LogNorm
+public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.Norm
 
 /-!
 # The projection to the positive part of a diagonalizable subgroup
@@ -101,7 +101,8 @@ theorem map_logNorm_positiveProjection (x : WithConv (H →ₐ[k] K)) :
 theorem expPoint_logNorm_positiveProjection (x : WithConv (H →ₐ[k] K)) :
     expPoint K hC (logNorm k C K (positiveProjection K hC hpow hker x)) =
       positiveProjection K hC hpow hker x := by
-  have h := positiveProjection_eq_expPoint hC hpow hker (map_logNorm_positiveProjection hC hpow hker x)
+  have h := positiveProjection_eq_expPoint hC hpow hker
+    (map_logNorm_positiveProjection hC hpow hker x)
   rw [ofAdd_toAdd] at h
   exact h.symm
 

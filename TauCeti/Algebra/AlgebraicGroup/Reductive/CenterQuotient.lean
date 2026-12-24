@@ -43,8 +43,6 @@ dimension.
 
 * `TauCeti.reductiveCommHopfAlgProperty.mapGroupLike_mkQuotient_centerDefiningIdeal_injective`:
   a character of `G` is determined by its restriction to the center.
-* `TauCeti.reductiveCommHopfAlgProperty.span_groupLike_quotient_centerDefiningIdeal_eq_top`:
-  the center of `G` is diagonalizable, over an algebraically closed field.
 * `TauCeti.reductiveCommHopfAlgProperty.exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow`:
   a positive power of every character of the center extends to `G`, over an algebraically closed
   field.
@@ -107,16 +105,6 @@ theorem isOfFinOrder_of_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_one
     (hχ : (CommHopfAlgCat.mkQuotient G.obj
       (CommHopfAlgCat.centerDefiningIdeal G.obj)).hom.mapGroupLike χ = 1) : IsOfFinOrder χ :=
   (map_eq_one_iff _ hG.mapGroupLike_mkQuotient_centerDefiningIdeal_injective).1 hχ ▸ .one
-
-/-- **The center of a reductive group is diagonalizable**, over an algebraically closed field of
-characteristic zero: its coordinate algebra is spanned by its characters. -/
-theorem span_groupLike_quotient_centerDefiningIdeal_eq_top [IsAlgClosed k]
-    (hG : reductiveCommHopfAlgProperty k G) :
-    Submodule.span k (Set.range (GroupLike.val (R := k)
-      (A := CommHopfAlgCat.quotient G.obj (CommHopfAlgCat.centerDefiningIdeal G.obj)))) = ⊤ :=
-  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1
-    ((CommHopfAlgCat.isCentral_centerDefiningIdeal G.obj).groupLikeSetSpan_quotient_eq_top
-      hG.linearlyReductive)
 
 /-- **A positive power of every character of the center of a reductive group extends to the
 group**, over an algebraically closed field of characteristic zero. -/

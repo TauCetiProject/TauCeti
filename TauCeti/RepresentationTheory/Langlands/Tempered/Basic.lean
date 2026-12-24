@@ -19,9 +19,10 @@ import TauCeti.Topology.Separation.Hausdorff
 Let `W` act on a topological group `G` through `α`. A homomorphism `W → G ⋊ W` over `W` is the
 same as a crossed cocycle `c : W → G`, its `G`-coordinate. For the Weil group `W` of a local field
 acting on the complex points `G` of a dual group, `G ⋊ W` is the L-group and the continuous
-crossed cocycles are the continuous L-homomorphisms `W → ᴸG`. Langlands parameters are those which
-moreover have semisimple values. The definitions and results here do not need that condition, so
-they are stated for crossed cocycles.
+crossed cocycles are the continuous L-homomorphisms `W → ᴸG`. A Langlands parameter of an
+archimedean field is such a homomorphism with semisimple values. For a nonarchimedean field it is a
+homomorphism from `W × SL₂(ℂ)`, and the conditions below are imposed on its restriction to `W`, not
+on `SL₂(ℂ)`. Semisimplicity is not needed here, so everything is stated for crossed cocycles.
 
 A crossed cocycle `c` is **tempered** if its values are relatively compact in `G`, and
 **essentially tempered** if their images are relatively compact in `G ⧸ Z(G)`. A crossed cocycle
@@ -128,6 +129,19 @@ theorem IsTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsTempered) (f : Δ �
   rw [isTempered_iff, funext (comap_apply c f)]
   exact hc.closure_of_subset ((range_comp_subset_range f c).trans subset_closure)
 
+/-- Essential temperedness is preserved by a continuous equivariant change of coefficients which
+maps the centre into the centre, for instance by a surjective one. -/
+theorem IsEssentiallyTempered.map {K : Type*} [Group K] [TopologicalSpace K]
+    [IsTopologicalGroup K] {β : Γ →* MulAut K} (hc : c.IsEssentiallyTempered) {u : H →* K}
+    (hu : ∀ γ x, u (α γ x) = β γ (u x)) (hu' : Continuous u)
+    (hZ : Subgroup.center H ≤ (Subgroup.center K).comap u) :
+    (c.map u hu).IsEssentiallyTempered := by
+  have hcont : Continuous (QuotientGroup.map _ _ u hZ) :=
+    QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
+      (QuotientGroup.continuous_mk.comp hu')
+  rw [isEssentiallyTempered_iff]
+  simpa only [Function.comp_def, QuotientGroup.map_mk, map_apply] using hc.closure_range_comp hcont
+
 /-- Essential temperedness is preserved by restriction along a homomorphism. -/
 theorem IsEssentiallyTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsEssentiallyTempered)
     (f : Δ →* Γ) : (c.comap f).IsEssentiallyTempered := by
@@ -209,8 +223,8 @@ section Criterion
 variable [WeaklyLocallyCompactSpace H] {e : H →* Subgroup.center H}
 
 /-- Let `H` be weakly locally compact and let `e : H → Z(H)` be a continuous equivariant
-homomorphism which is idempotent on the centre and has compact kernel there. Twisting an essentially tempered crossed cocycle `c` by
-`γ ↦ (e (c γ))⁻¹` gives a tempered one. -/
+homomorphism which is idempotent on the centre and has compact kernel there. Twisting an
+essentially tempered crossed cocycle `c` by `γ ↦ (e (c γ))⁻¹` gives a tempered one. -/
 theorem IsEssentiallyTempered.isTempered_centralTwist_inv_map (hc : c.IsEssentiallyTempered)
     (he : Continuous e) (heα : ∀ γ x, e (α γ x) = centerAction α γ (e x))
     (hee : ∀ z : Subgroup.center H, e (e z) = e z)
@@ -226,10 +240,10 @@ theorem IsEssentiallyTempered.isTempered_centralTwist_inv_map (hc : c.IsEssentia
   have hz : c γ = g * z := (mul_inv_cancel_left g (c γ)).symm
   refine ⟨_, mem_image_of_mem _ hg, _, mem_image_of_mem _ (x := (e z)⁻¹ * z) ?_, ?_⟩
   · simp [hee]
-  · have hzg : (e z : H)⁻¹ * g = g * (e z : H)⁻¹ := ((e z)⁻¹).property.comm g
+  · have hzg : Commute (e z : H)⁻¹ g := ((e z)⁻¹).property.comm g
     simp only [centralTwist_apply, inv_apply, map_apply, hz, map_mul, mul_inv, Subgroup.coe_mul,
       Subgroup.coe_inv]
-    rw [mul_assoc, mul_assoc, ← mul_assoc g, ← hzg, mul_assoc]
+    simp only [mul_assoc, hzg.left_comm]
 
 /-- **Essential temperedness and central twists.** Suppose that `H` is weakly locally compact and
 that `e : H → Z(H)` is a continuous

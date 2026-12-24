@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.ProperSpace
-public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.LogHom
-public import TauCeti.Topology.Algebra.PointTopology.Group
+public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 

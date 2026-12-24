@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.CentralSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.PositiveProjection
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
 import TauCeti.Algebra.AlgebraicGroup.Center.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Center.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
 # The positive part of the centre of a complex reductive group
