@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.GameTheory.FairDivision.Garment.Basic
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Data.Fintype.Order
 import Mathlib.Topology.Instances.Real.Lemmas
 /-!
 # Uniqueness of the garment-consistent division
@@ -25,12 +26,11 @@ theorem IsGarmentConsistent.eq_of_sum_eq (hx : IsGarmentConsistent d x)
   have key : ∀ x y : ι → ℝ, IsGarmentConsistent d x → IsGarmentConsistent d y →
       ∑ i, x i = ∑ i, y i → ∀ i, x i ≤ y i := fun x y hx hy hs i ↦ le_of_not_gt fun hlt ↦ by
     have hle : ∀ j, y j ≤ x j := fun j ↦ le_of_not_gt fun hj ↦ by
-      have hij : i ≠ j := fun e ↦ by subst e; linarith
       rcases le_total (x i + x j) (y i + y j) with h | h
       · have := garmentShare_monotone (d i) (d j) h
-        rw [← hx.eq hij, ← hy.eq hij] at this; linarith
+        rw [← hx.eq i j, ← hy.eq i j] at this; linarith
       · have := garmentShare_monotone (d j) (d i) (show y j + y i ≤ x j + x i by linarith)
-        rw [← hy.eq hij.symm, ← hx.eq hij.symm] at this; linarith
+        rw [← hy.eq j i, ← hx.eq j i] at this; linarith
     linarith [Finset.sum_lt_sum (fun j _ ↦ hle j) ⟨i, Finset.mem_univ i, hlt⟩]
   exact funext fun i ↦ le_antisymm (key x y hx hy hs i) (key y x hy hx hs.symm i)
 /-- A Talmud allocation is garment-consistent. -/
@@ -47,13 +47,11 @@ theorem IsTalmudAllocation.unique (hx : IsTalmudAllocation d E x)
 /-- An estate `E` between `0` and the total claim has a Talmud allocation. -/
 theorem exists_isTalmudAllocation (hE : 0 ≤ E) (hED : E ≤ ∑ i, d i) :
     ∃ x, IsTalmudAllocation d E x := by
-  have htop : ∀ i, d i / 2 ≤ ∑ j, |d j| := fun i ↦ le_trans
-    (by linarith [le_abs_self (d i), neg_le_abs (d i)])
-    (Finset.single_le_sum (f := fun j ↦ |d j|) (fun j _ ↦ abs_nonneg _) (Finset.mem_univ i))
+  obtain ⟨M, htop⟩ := Finite.exists_le fun i ↦ d i / 2
   obtain ⟨l, hl⟩ := mem_range_of_exists_le_of_exists_ge (f := fun l ↦ ∑ i, min (d i / 2) l)
     (c := min E ((∑ i, d i) - E)) (by fun_prop)
       ⟨0, (Finset.sum_nonpos fun i _ ↦ min_le_right _ _).trans (le_min hE (sub_nonneg.2 hED))⟩
-      ⟨∑ j, |d j|, by
+      ⟨M, by
         rw [Finset.sum_congr rfl fun i _ ↦ min_eq_left (htop i), ← Finset.sum_div]
         linarith [min_le_left E ((∑ i, d i) - E), min_le_right E ((∑ i, d i) - E)]⟩
   refine ⟨fun i ↦ if 2 * E ≤ ∑ j, d j then min (d i / 2) l else d i - min (d i / 2) l,
