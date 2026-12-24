@@ -49,7 +49,8 @@ quadratic character of `K` (`TauCeti.LFunctions.dedekindZetaC_neg_one`), the for
   continued Dedekind zeta function.
 * `TauCeti.HilbertModular.dedekindZeta_neg_one_eq_siegel`: Siegel's formula for any meromorphic
   continuation of the Dirichlet series that is analytic at `-1`.
-* `TauCeti.HilbertModular.dedekindZeta_two`: the value `ζ_K(2) = π⁴ S / (15 D ^ (3 / 2))`.
+* `TauCeti.HilbertModular.dedekindZeta_two_eq_siegelDivisorSum`: the value
+  `ζ_K(2) = π⁴ S / (15 D ^ (3 / 2))`.
 * `TauCeti.HilbertModular.generalizedBernoulli_two_eq_mul_siegelZetaMinusOne`: the value
   `B₂,χ_D = 2 S / 5`, for a fundamental discriminant `D > 1`.
 
@@ -110,7 +111,7 @@ private theorem rpow_mul_dedekindZeta_two_re (hK : Module.finrank ℚ K = 2) :
 discriminant `D`, then `ζ_K(2) = π⁴ S / (15 D ^ (3 / 2))`, where `S = ∑ σ₁((D - b²) / 4)` is
 Siegel's divisor sum, over the integers `b` with `b² < D` and `b ≡ D mod 2`. For `K = ℚ(√5)` the
 value is `2 π⁴ / (75 √5)`. -/
-theorem dedekindZeta_two (hK : Module.finrank ℚ K = 2) :
+theorem dedekindZeta_two_eq_siegelDivisorSum (hK : Module.finrank ℚ K = 2) :
     dedekindZeta K 2 = π ^ 4 * siegelDivisorSum (discr K).natAbs /
       (15 * ((discr K).natAbs : ℂ) ^ (3 / 2 : ℂ)) := by
   have hD : ((discr K).natAbs : ℂ) ^ (3 / 2 : ℂ) ≠ 0 := by
@@ -131,7 +132,7 @@ theorem dedekindZetaC_neg_one_eq_siegelZetaMinusOne (hK : Module.finrank ℚ K =
   have hD : ((discr K).natAbs : ℂ) ^ (3 / 2 : ℂ) ≠ 0 := by
     simp [Complex.cpow_eq_zero_iff, discr_ne_zero]
   rw [LFunctions.dedekindZetaC_neg_one_of_isTotallyReal, hK, Int.abs_eq_natAbs, Int.cast_natCast,
-    dedekindZeta_two hK, siegelZetaMinusOne_def]
+    dedekindZeta_two_eq_siegelDivisorSum hK, siegelZetaMinusOne_def]
   push_cast
   field
 
