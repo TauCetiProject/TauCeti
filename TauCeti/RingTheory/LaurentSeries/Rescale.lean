@@ -326,4 +326,11 @@ theorem exists_rescale_sub_eq_of_coeff_zero_eq_zero
 
 end
 
+/-- If all nonzero powers of the rescaling parameter differ from one by units,
+their differences from one act injectively modulo every ideal. -/
+theorem cancel_mod_of_isUnit {R : Type*} [CommRing R] {q : Rˣ} (I : Ideal R)
+    (hq : ∀ k : ℤ, k ≠ 0 → IsUnit ((↑(q ^ k) : R) - 1)) :
+    ∀ k : ℤ, k ≠ 0 → ∀ x : R, ((↑(q ^ k) : R) - 1) * x ∈ I → x ∈ I :=
+  fun k hk _ ↦ (I.unit_mul_mem_iff_mem (hq k hk)).mp
+
 end TauCeti.LaurentSeries

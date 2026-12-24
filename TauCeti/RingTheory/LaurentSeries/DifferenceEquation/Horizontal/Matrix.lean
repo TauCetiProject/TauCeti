@@ -41,14 +41,14 @@ theorem isHorizontal_iff (G : Matrix m n R⸨X⸩) :
 theorem IsHorizontal.add {G H : Matrix m n R⸨X⸩}
     (hg : IsHorizontal q B A G) (hh : IsHorizontal q B A H) :
     IsHorizontal q B A (G + H) := by
-  rw [isHorizontal_iff, show (G + H).map (rescale q) = G.map (rescale q) + H.map (rescale q)
-    by ext; simp, Matrix.add_mul, Matrix.mul_add, (isHorizontal_iff G).mp hg,
+  rw [isHorizontal_iff, Matrix.map_add _ (map_add _),
+    Matrix.add_mul, Matrix.mul_add, (isHorizontal_iff G).mp hg,
     (isHorizontal_iff H).mp hh]
 
 theorem IsHorizontal.smul {G : Matrix m n R⸨X⸩} (hg : IsHorizontal q B A G) (c : R) :
     IsHorizontal q B A (c • G) := by
-  rw [isHorizontal_iff, show (c • G).map (rescale q) = c • G.map (rescale q)
-    by ext; simp, Matrix.smul_mul, Matrix.mul_smul, (isHorizontal_iff G).mp hg]
+  rw [isHorizontal_iff, Matrix.map_smul (rescale q) c (map_smul (rescale q) c),
+    Matrix.smul_mul, Matrix.mul_smul, (isHorizontal_iff G).mp hg]
 
 /-- Identity matrices are horizontal. -/
 @[simp] theorem isHorizontal_one [DecidableEq m] (q : Rˣ) (A : Matrix m m R⸨X⸩) :

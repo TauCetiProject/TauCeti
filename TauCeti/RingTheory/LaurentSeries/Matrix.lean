@@ -162,6 +162,14 @@ theorem CoeffsIn.map_C_laurentCoeffZero (h : CoeffsIn I E) :
 @[simp] theorem coeffsIn_top (E : Matrix m n R⸨X⸩) : CoeffsIn ⊤ E :=
   coeffsIn_iff.mpr fun _ _ _ ↦ Submodule.mem_top
 
+@[simp] theorem coeffsIn_bot_iff : CoeffsIn ⊥ E ↔ E = 0 := by
+  constructor
+  · intro h
+    ext i j k
+    simpa using coeffsIn_iff.mp h i j k
+  · rintro rfl
+    exact CoeffsIn.zero
+
 /-- Laurent matrix multiplication sends coefficients in two ideals into their product. -/
 theorem CoeffsIn.mul [Fintype n] {J : Ideal R} (h : CoeffsIn I E) (g : CoeffsIn J F) :
     CoeffsIn (I * J) (E * F) := by
@@ -177,10 +185,7 @@ theorem CoeffsIn.mul [Fintype n] {J : Ideal R} (h : CoeffsIn I E) (g : CoeffsIn 
 theorem CoeffsIn.mul_eq_zero [Fintype n]
     (h : CoeffsIn I E) (g : CoeffsIn I F) (hI : I ^ 2 = ⊥) :
     E * F = 0 := by
-  have hp := h.mul g
-  rw [← pow_two, hI, coeffsIn_iff] at hp
-  ext i j k
-  simpa using hp i j k
+  simpa only [← pow_two, hI, coeffsIn_bot_iff] using h.mul g
 
 theorem CoeffsIn.mul_right [Fintype n] (h : CoeffsIn I E) (F : Matrix n l R⸨X⸩) :
     CoeffsIn I (E * F) := by
@@ -205,10 +210,7 @@ theorem CoeffsIn.pow (ha : CoeffsIn I A) (d : ℕ) : CoeffsIn (I ^ d) (A ^ d) :=
 theorem CoeffsIn.isNilpotent (ha : CoeffsIn I A) (hI : IsNilpotent I) : IsNilpotent A := by
   obtain ⟨d, hd⟩ := hI
   refine ⟨d, ?_⟩
-  have hp := ha.pow d
-  rw [hd, coeffsIn_iff] at hp
-  ext i j k
-  simpa using hp i j k
+  simpa only [hd, Ideal.zero_eq_bot, coeffsIn_bot_iff] using ha.pow d
 
 /-- Adding a matrix with coefficients in a nilpotent ideal preserves invertibility. -/
 theorem CoeffsIn.isUnit_add
