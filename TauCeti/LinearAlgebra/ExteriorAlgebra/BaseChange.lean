@@ -28,7 +28,8 @@ action on exterior basis vectors (`ExteriorAlgebra.baseChangeEquiv_tmul_basis`).
 compatible with base change along a tower (`ExteriorAlgebra.map_baseChangeEquiv_trans`) and along
 the identity (`ExteriorAlgebra.map_baseChangeEquiv_self`). Finally, the file packages
 `x ↦ baseChangeEquiv R M A (1 ⊗ₜ[R] x)` as the `R`-algebra map `ExteriorAlgebra.baseChangeHom`,
-recording its values on scalars and generators and its commutation with `CliffordAlgebra.involute`.
+recording its values on scalars and generators, its commutation with `CliffordAlgebra.involute`,
+and that it preserves the exterior degree.
 No flatness or freeness assumption is needed for the basis-free comparisons.
 -/
 
@@ -219,5 +220,19 @@ theorem baseChangeHom_involute (x : ExteriorAlgebra R M) :
   | ι m => simp
   | mul x y ihx ihy => simp [map_mul, ihx, ihy]
   | add x y ihx ihy => simp [map_add, ihx, ihy]
+
+/-- `baseChangeHom` preserves the exterior degree: it carries `⋀[R]^n M` into
+`⋀[A]^n (A ⊗[R] M)`. -/
+theorem baseChangeHom_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^n M) :
+    baseChangeHom R A M x ∈ ⋀[A]^n (A ⊗[R] M) := by
+  induction hx using Submodule.pow_induction_on_left' with
+  | algebraMap r =>
+    rw [baseChangeHom_algebraMap, exteriorPower, pow_zero]
+    exact Submodule.algebraMap_mem _
+  | add x y i _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | mem_mul m hm i x _ hx =>
+    obtain ⟨v, rfl⟩ := hm
+    rw [map_mul, baseChangeHom_ι, exteriorPower, pow_succ']
+    exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ _) hx
 
 end ExteriorAlgebra

@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.Derivation.Lie
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Pullback discrepancy homotopy for algebraic de Rham Lie derivatives
@@ -50,6 +52,13 @@ map f (L_{δS} x) - L_{δT} (map f x) = d_T (K x) + K (d_S x).
   `Derivation.pullbackContract_ι_D`, `Derivation.involute_pullbackContract`,
   `Derivation.pullbackContract_mul`: characteristic evaluation, parity, and twisted Leibniz rules
   for `Δ.pullbackContract`.
+* `Derivation.pullbackContract_smul`, `Derivation.pullbackContract_mem_exteriorPower`:
+  semilinearity along `S → T`, and the degree shift `Ω^{n+1} → Ω^n`.
+* `Derivation.pullbackContract_zero`, `Derivation.pullbackContract_add`,
+  `Derivation.pullbackContract_neg`, `Derivation.pullbackContract_sub`,
+  `Derivation.pullbackContract_smul_derivation`: `T`-linearity in `Δ`.
+* `Derivation.pullbackContract_eq_contractLeft`: for `T = S`, `Δ.pullbackContract` is the interior
+  product with `Δ.liftKaehlerDifferential`.
 * `Derivation.map_deRhamLieDeriv_sub_eq_extDeriv_pullbackContract_add`: general pullback
   discrepancy homotopy for plain derivations with discrepancy `Δ`.
 * `Derivation.Compatible.map_deRhamLieDeriv_sub_eq_extDeriv_pullbackContract_add`: specialization
@@ -58,8 +67,9 @@ map f (L_{δS} x) - L_{δT} (map f x) = d_T (K x) + K (d_S x).
   with `(Derivation.Compatible.pullbackDiscrepancy P Q h).pullbackContract`.
 * `AlgHom.pullbackContract_algebraMap`, `AlgHom.pullbackContract_ι_D`,
   `AlgHom.involute_pullbackContract`, `AlgHom.pullbackContract_mul`,
-  `AlgHom.map_deRhamLieDeriv_sub_eq_extDeriv_pullbackContract_add`: evaluation API, parity, and
-  explicit pullback discrepancy homotopy for an arbitrary `R`-algebra homomorphism `f : S →ₐ[R] T`.
+  `AlgHom.pullbackContract_smul`, `AlgHom.pullbackContract_mem_exteriorPower`,
+  `AlgHom.map_deRhamLieDeriv_sub_eq_extDeriv_pullbackContract_add`: evaluation API, parity,
+  semilinearity, degree shift, and explicit pullback discrepancy homotopy for an arbitrary `R`-algebra homomorphism `f : S →ₐ[R] T`.
 
 ## References
 
@@ -162,6 +172,86 @@ theorem pullbackContract_mul (Δ : Derivation R S T) (x y : ExteriorAlgebra S Ω
   simp only [pullbackContract_apply, map_mul, contractLeft_mul, map_add,
     TauCeti.KaehlerDeRham.map_mapBaseChange_baseChangeHom, ExteriorAlgebra.map_involute]
 
+/-- `Δ.pullbackContract` is semilinear along `S → T`. -/
+@[simp]
+theorem pullbackContract_smul (Δ : Derivation R S T) (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
+    Δ.pullbackContract (s • x) = algebraMap S T s • Δ.pullbackContract x := by
+  rw [Algebra.smul_def, pullbackContract_mul, pullbackContract_algebraMap, zero_mul, zero_add,
+    TauCeti.KaehlerDeRham.map_algebraMap, AlgHom.commutes, IsScalarTower.coe_toAlgHom',
+    ← Algebra.smul_def]
+
+/-- `Δ.pullbackContract` lowers the exterior degree by one. -/
+theorem pullbackContract_mem_exteriorPower (Δ : Derivation R S T) {n : ℕ}
+    {x : ExteriorAlgebra S Ω[S⁄R]} (hx : x ∈ ⋀[S]^(n + 1) Ω[S⁄R]) :
+    Δ.pullbackContract x ∈ ⋀[T]^n Ω[T⁄R] := by
+  rw [pullbackContract_apply]
+  exact LinearMap.exteriorAlgebra_map_mem_exteriorPower _
+    (TauCeti.ExteriorAlgebra.contractLeft_mem_exteriorPower _
+      (ExteriorAlgebra.baseChangeHom_mem_exteriorPower T hx))
+
+/-- The zero derivation has zero contraction operator. -/
+@[simp]
+theorem pullbackContract_zero : (0 : Derivation R S T).pullbackContract = 0 := by
+  ext x
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap s => simp
+  | ι_D s => rw [pullbackContract_ι_D]; simp
+  | mul x y ihx ihy => simp_all [pullbackContract_mul]
+  | add x y ihx ihy => rw [map_add, ihx, ihy, map_add]
+
+/-- `pullbackContract` is additive in the derivation. -/
+theorem pullbackContract_add (Δ₁ Δ₂ : Derivation R S T) :
+    (Δ₁ + Δ₂).pullbackContract = Δ₁.pullbackContract + Δ₂.pullbackContract := by
+  ext x
+  rw [LinearMap.add_apply]
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap s => simp
+  | ι_D s => simp only [pullbackContract_ι_D, _root_.add_apply, map_add]
+  | mul x y ihx ihy =>
+    simp only [pullbackContract_mul, ihx, ihy, add_mul, mul_add]
+    abel
+  | add x y ihx ihy =>
+    simp only [map_add, ihx, ihy]
+    abel
+
+/-- `pullbackContract` is `T`-linear in the derivation. -/
+theorem pullbackContract_smul_derivation (t : T) (Δ : Derivation R S T)
+    (x : ExteriorAlgebra S Ω[S⁄R]) :
+    (t • Δ).pullbackContract x = t • Δ.pullbackContract x := by
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap s => simp
+  | ι_D s =>
+    simp only [pullbackContract_ι_D, _root_.smul_apply, smul_eq_mul, map_mul, Algebra.smul_def]
+  | mul x y ihx ihy =>
+    simp only [pullbackContract_mul, ihx, ihy, smul_add, smul_mul_assoc, mul_smul_comm]
+  | add x y ihx ihy => simp only [map_add, ihx, ihy, smul_add]
+
+/-- `pullbackContract` respects negation of the derivation. -/
+theorem pullbackContract_neg (Δ : Derivation R S T) :
+    (-Δ).pullbackContract = -Δ.pullbackContract :=
+  eq_neg_of_add_eq_zero_left <| by
+    rw [← pullbackContract_add, neg_add_cancel, pullbackContract_zero]
+
+/-- `pullbackContract` respects subtraction of derivations. -/
+theorem pullbackContract_sub (Δ₁ Δ₂ : Derivation R S T) :
+    (Δ₁ - Δ₂).pullbackContract = Δ₁.pullbackContract - Δ₂.pullbackContract := by
+  rw [sub_eq_add_neg, pullbackContract_add, pullbackContract_neg, ← sub_eq_add_neg]
+
+/-- For a derivation of `S` into itself, `Δ.pullbackContract` is the interior product with
+`Δ.liftKaehlerDifferential`. -/
+theorem pullbackContract_eq_contractLeft (Δ : Derivation R S S) (x : ExteriorAlgebra S Ω[S⁄R]) :
+    Δ.pullbackContract x =
+      contractLeft (Q := (0 : QuadraticForm S Ω[S⁄R])) Δ.liftKaehlerDifferential x := by
+  have hid (y : ExteriorAlgebra S Ω[S⁄R]) :
+      TauCeti.KaehlerDeRham.map (IsScalarTower.toAlgHom R S S) y = y := by
+    rw [show IsScalarTower.toAlgHom R S S = AlgHom.id R S from AlgHom.ext fun _ ↦ rfl,
+      TauCeti.KaehlerDeRham.map_id, TauCeti.DGAlgHom.id_apply]
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap s => rw [pullbackContract_algebraMap, contractLeft_algebraMap]
+  | ι_D s => simp
+  | mul x y ihx ihy => rw [pullbackContract_mul, contractLeft_mul, hid, hid, ihx, ihy]
+  | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+
 end PullbackContract
 
 section PullbackHomotopy
@@ -256,40 +346,24 @@ noncomputable def pullbackContract (f : S →ₐ[R] T) (P : Derivation.couple k 
   have _ : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
   (Derivation.Compatible.pullbackDiscrepancy P Q h).pullbackContract
 
--- Under the `f.toRingHom.toAlgebra` instance, `f.pullbackContract P Q h` unfolds to the tower
--- version `(Compatible.pullbackDiscrepancy P Q h).pullbackContract`; both use the exact same
--- `f.toRingHom.toAlgebra` and `IsScalarTower.of_algebraMap_eq` instances.
-private theorem pullbackContract_eq (f : S →ₐ[R] T) (P : Derivation.couple k R S)
+-- For any tower `R → S → T` whose algebra map `S → T` is `f`, the `Algebra S T` instance is
+-- `f.toRingHom.toAlgebra`, and `f.pullbackContract P Q h` is the tower operator.
+private theorem pullbackContract_eq (f : S →ₐ[R] T) [inst : Algebra S T] [IsScalarTower R S T]
+    (hf : ∀ s, algebraMap S T s = f s) (P : Derivation.couple k R S)
     (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) :
-    letI : Algebra S T := f.toRingHom.toAlgebra
-    haveI : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
     f.pullbackContract P Q h =
-      (Derivation.Compatible.pullbackDiscrepancy P Q h).pullbackContract :=
+      (Derivation.Compatible.pullbackDiscrepancy P Q h).pullbackContract := by
+  obtain rfl : inst = f.toRingHom.toAlgebra := Algebra.algebra_ext _ _ hf
   rfl
 
 /-- In a tower `R → S → T`, `(IsScalarTower.toAlgHom R S T).pullbackContract P Q h` agrees with
 the tower operator `(Derivation.Compatible.pullbackDiscrepancy P Q h).pullbackContract`. -/
 @[simp]
-theorem pullbackContract_toAlgHom [inst : Algebra S T] [ht : IsScalarTower R S T]
+theorem pullbackContract_toAlgHom [Algebra S T] [IsScalarTower R S T]
     (P : Derivation.couple k R S) (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) :
     (IsScalarTower.toAlgHom R S T).pullbackContract P Q h =
-      (Derivation.Compatible.pullbackDiscrepancy P Q h).pullbackContract := by
-  have hAlg : (IsScalarTower.toAlgHom R S T).toRingHom.toAlgebra = inst :=
-    Algebra.algebra_ext _ _ fun _ ↦ rfl
-  have aux : ∀ (inst' : Algebra S T) [ht' : IsScalarTower R S T], inst' = inst →
-      @Derivation.pullbackContract R S T _ _ _ _ _ inst' ht'
-        (@Derivation.Compatible.pullbackDiscrepancy k R S T _ _ _ _ _ _ _ _ _ _ inst' ht' _
-          P Q h) =
-      @Derivation.pullbackContract R S T _ _ _ _ _ inst ht
-        (@Derivation.Compatible.pullbackDiscrepancy k R S T _ _ _ _ _ _ _ _ _ _ inst ht _
-          P Q h) := by
-    rintro _ ht' rfl
-    cases Subsingleton.elim ht' ht
-    rfl
-  let _ : Algebra S T := (IsScalarTower.toAlgHom R S T).toRingHom.toAlgebra
-  have _ : IsScalarTower R S T :=
-    IsScalarTower.of_algebraMap_eq fun r ↦ ((IsScalarTower.toAlgHom R S T).commutes r).symm
-  exact (pullbackContract_eq (IsScalarTower.toAlgHom R S T) P Q h).trans (aux _ hAlg)
+      (Derivation.Compatible.pullbackDiscrepancy P Q h).pullbackContract :=
+  pullbackContract_eq (IsScalarTower.toAlgHom R S T) (fun _ ↦ by simp) P Q h
 
 /-- `f.pullbackContract P Q h` vanishes on functions (`0`-forms). -/
 @[simp]
@@ -298,7 +372,8 @@ theorem pullbackContract_algebraMap (f : S →ₐ[R] T) (P : Derivation.couple k
     f.pullbackContract P Q h (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s) = 0 := by
   let _ : Algebra S T := f.toRingHom.toAlgebra
   have _ : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
-  rw [pullbackContract_eq]
+  have hmap (s : S) : algebraMap S T s = f s := by simp [RingHom.algebraMap_toAlgebra]
+  rw [pullbackContract_eq f hmap]
   exact Derivation.pullbackContract_algebraMap (Derivation.Compatible.pullbackDiscrepancy P Q h) s
 
 /-- `f.pullbackContract P Q h` evaluates an exact one-form `d s` to
@@ -310,9 +385,8 @@ theorem pullbackContract_ι_D (f : S →ₐ[R] T) (P : Derivation.couple k R S)
       algebraMap T (ExteriorAlgebra T Ω[T⁄R]) (f (P.val.1 s) - Q.val.1 (f s)) := by
   let _ : Algebra S T := f.toRingHom.toAlgebra
   have _ : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
-  have hmap : ∀ x : S, algebraMap S T x = f x :=
-    fun _ ↦ RingHom.algebraMap_toAlgebra f.toRingHom ▸ rfl
-  rw [pullbackContract_eq]
+  have hmap (s : S) : algebraMap S T s = f s := by simp [RingHom.algebraMap_toAlgebra]
+  rw [pullbackContract_eq f hmap]
   simpa only [Derivation.Compatible.pullbackDiscrepancy_apply, hmap] using
     Derivation.pullbackContract_ι_D (Derivation.Compatible.pullbackDiscrepancy P Q h) s
 
@@ -323,7 +397,8 @@ theorem involute_pullbackContract (f : S →ₐ[R] T) (P : Derivation.couple k R
       -f.pullbackContract P Q h (involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x) := by
   let _ : Algebra S T := f.toRingHom.toAlgebra
   have _ : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
-  rw [pullbackContract_eq]
+  have hmap (s : S) : algebraMap S T s = f s := by simp [RingHom.algebraMap_toAlgebra]
+  rw [pullbackContract_eq f hmap]
   exact Derivation.involute_pullbackContract (Derivation.Compatible.pullbackDiscrepancy P Q h) x
 
 /-- Twisted Leibniz rule for `f.pullbackContract P Q h` along `TauCeti.KaehlerDeRham.map f`. -/
@@ -335,11 +410,34 @@ theorem pullbackContract_mul (f : S →ₐ[R] T) (P : Derivation.couple k R S)
           f.pullbackContract P Q h y := by
   let _ : Algebra S T := f.toRingHom.toAlgebra
   have _ : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
-  have hf : IsScalarTower.toAlgHom R S T = f :=
-    AlgHom.ext fun x ↦ by simp [IsScalarTower.coe_toAlgHom', RingHom.algebraMap_toAlgebra]
-  rw [pullbackContract_eq]
+  have hmap (s : S) : algebraMap S T s = f s := by simp [RingHom.algebraMap_toAlgebra]
+  have hf : IsScalarTower.toAlgHom R S T = f := AlgHom.ext hmap
+  rw [pullbackContract_eq f hmap]
   simpa only [hf] using
     Derivation.pullbackContract_mul (Derivation.Compatible.pullbackDiscrepancy P Q h) x y
+
+/-- `f.pullbackContract P Q h` is `f`-semilinear. -/
+@[simp]
+theorem pullbackContract_smul (f : S →ₐ[R] T) (P : Derivation.couple k R S)
+    (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) (s : S) (x : ExteriorAlgebra S Ω[S⁄R]) :
+    f.pullbackContract P Q h (s • x) = f s • f.pullbackContract P Q h x := by
+  let _ : Algebra S T := f.toRingHom.toAlgebra
+  have _ : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
+  have hmap (s : S) : algebraMap S T s = f s := by simp [RingHom.algebraMap_toAlgebra]
+  rw [pullbackContract_eq f hmap]
+  simpa only [hmap] using
+    Derivation.pullbackContract_smul (Derivation.Compatible.pullbackDiscrepancy P Q h) s x
+
+/-- `f.pullbackContract P Q h` lowers the exterior degree by one. -/
+theorem pullbackContract_mem_exteriorPower (f : S →ₐ[R] T) (P : Derivation.couple k R S)
+    (Q : Derivation.couple k R T) (h : P.val.2 = Q.val.2) {n : ℕ}
+    {x : ExteriorAlgebra S Ω[S⁄R]} (hx : x ∈ ⋀[S]^(n + 1) Ω[S⁄R]) :
+    f.pullbackContract P Q h x ∈ ⋀[T]^n Ω[T⁄R] := by
+  let _ : Algebra S T := f.toRingHom.toAlgebra
+  have _ : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
+  have hmap (s : S) : algebraMap S T s = f s := by simp [RingHom.algebraMap_toAlgebra]
+  rw [pullbackContract_eq f hmap]
+  exact Derivation.pullbackContract_mem_exteriorPower _ hx
 
 /-- For an arbitrary `R`-algebra homomorphism `f : S →ₐ[R] T` and compatible lifts `P, Q` of the
 same base derivation (`P.val.2 = Q.val.2`), `f.pullbackContract P Q h` satisfies the pullback
@@ -355,9 +453,9 @@ theorem map_deRhamLieDeriv_sub_eq_extDeriv_pullbackContract_add (f : S →ₐ[R]
       f.pullbackContract P Q h (extDeriv R S x) := by
   let _ : Algebra S T := f.toRingHom.toAlgebra
   have _ : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun r ↦ (f.commutes r).symm
-  have hf : IsScalarTower.toAlgHom R S T = f :=
-    AlgHom.ext fun x ↦ by simp [IsScalarTower.coe_toAlgHom', RingHom.algebraMap_toAlgebra]
-  rw [pullbackContract_eq]
+  have hmap (s : S) : algebraMap S T s = f s := by simp [RingHom.algebraMap_toAlgebra]
+  have hf : IsScalarTower.toAlgHom R S T = f := AlgHom.ext hmap
+  rw [pullbackContract_eq f hmap]
   simpa only [hf] using
     Derivation.Compatible.map_deRhamLieDeriv_sub_eq_extDeriv_pullbackContract_add P Q h x
 
