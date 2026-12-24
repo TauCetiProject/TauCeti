@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ExteriorPower
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.StalkRank
+public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.Lambda
 public import TauCeti.RingTheory.LambdaRing.LocallyConstant
 public import Mathlib.RingTheory.PicardGroup
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
@@ -121,104 +122,38 @@ theorem splitK0_of_exteriorPower_one (P : (finiteProjectiveModules R).FullSubcat
     SplitK0.of.{u} (exteriorPower P 1) = SplitK0.of.{u} P :=
   SplitK0.of_congr (ObjectProperty.isoMk _ (_root_.exteriorPower.oneEquiv R P.obj).toModuleIso)
 
-/-! ### The total exterior operation on classes of modules -/
+/-! ### The exterior pre-λ structure -/
 
-/-- The series `∑ₙ [⋀ⁿ P] tⁿ` of the classes of the exterior powers of `P`. -/
-private def exteriorSeries (P : (finiteProjectiveModules R).FullSubcategory) :
-    (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory)⟦X⟧ :=
-  PowerSeries.mk fun n ↦ SplitK0.of.{u} (exteriorPower P n)
-
-private theorem constantCoeff_exteriorSeries (P : (finiteProjectiveModules R).FullSubcategory) :
-    constantCoeff (exteriorSeries R P) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, exteriorSeries, coeff_mk, splitK0_of_exteriorPower_zero]
-
-private theorem coeff_one_exteriorSeries (P : (finiteProjectiveModules R).FullSubcategory) :
-    coeff 1 (exteriorSeries R P) = SplitK0.of.{u} P := by
-  rw [exteriorSeries, coeff_mk, splitK0_of_exteriorPower_one]
-
-/-- The sum formula: `∑ₙ [⋀ⁿ (P ⊕ Q)] tⁿ = (∑ₙ [⋀ⁿ P] tⁿ) (∑ₙ [⋀ⁿ Q] tⁿ)`. -/
-private theorem exteriorSeries_biprod (P Q : (finiteProjectiveModules R).FullSubcategory) :
-    exteriorSeries R (P ⊞ Q) = exteriorSeries R P * exteriorSeries R Q := by
-  refine PowerSeries.ext fun n ↦ ?_
+/-- The sum formula: `[⋀ⁿ (P ⊕ Q)] = ∑ i + j = n, [⋀ⁱ P] [⋀ʲ Q]`. -/
+private theorem splitK0_of_exteriorPower_biprod (n : ℕ)
+    (P Q : (finiteProjectiveModules R).FullSubcategory) :
+    SplitK0.of.{u} (exteriorPower (P ⊞ Q) n) = ∑ p ∈ Finset.antidiagonal n,
+      SplitK0.of.{u} (exteriorPower P p.1) * SplitK0.of.{u} (exteriorPower Q p.2) := by
   -- `⋀ⁿ (P × Q) ≃ ⨁ i ≤ n, ⋀ⁱ P ⊗ ⋀ⁿ⁻ⁱ Q`, and the class of the sum is the sum of the classes.
   let e : (exteriorPower (P ⊞ Q) n).obj ≃ₗ[R]
       ∀ i : Fin (n + 1), (exteriorPower P i ⊗ exteriorPower Q (n - i)).obj :=
     ((biprodLinearEquiv P Q).exteriorPower n).trans
       ((TauCeti.exteriorPower.prodEquivTensor R P.obj Q.obj n).trans
         (DirectSum.linearEquivFunOnFintype R _ _))
-  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j ↦ coeff i (exteriorSeries R P) * coeff j (exteriorSeries R Q)),
-    ← Fin.sum_univ_eq_sum_range]
-  simp only [exteriorSeries, coeff_mk]
-  rw [SplitK0.of_eq_sum_of_linearEquiv_pi _ e]
-  simp [SplitK0.of_mul_of]
-
-private theorem isUnit_exteriorSeries (P : (finiteProjectiveModules R).FullSubcategory) :
-    IsUnit (exteriorSeries R P) :=
-  isUnit_iff_constantCoeff.2 (by rw [constantCoeff_exteriorSeries]; exact isUnit_one)
-
-/-- The total exterior operation on the classes of modules, as a biproduct-additive invariant
-with values in the units of `K₀(R)⟦t⟧`, written additively. -/
-private def exteriorInvariant :
-    SplitK0.AdditiveInvariant (finiteProjectiveModules R).FullSubcategory
-      (Additive (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory)⟦X⟧ˣ) where
-  obj P := Additive.ofMul (isUnit_exteriorSeries R P).unit
-  map_iso P Q e := by
-    refine congrArg Additive.ofMul (Units.ext (PowerSeries.ext fun n ↦ ?_))
-    simp only [IsUnit.unit_spec, exteriorSeries, coeff_mk]
-    exact SplitK0.of_congr (ObjectProperty.isoMk _
-      ((((finiteProjectiveModules R).ι.mapIso e).toLinearEquiv.exteriorPower n).toModuleIso))
-  map_biprod P Q := by
-    rw [← ofMul_mul]
-    exact congrArg Additive.ofMul (Units.ext (exteriorSeries_biprod R P Q))
-
-/-- The total exterior operation `x ↦ λ_t x` on `K₀(R)`, as a monoid homomorphism from the
-additive group of `K₀(R)`, written multiplicatively. -/
-private def exteriorTotalHom :
-    Multiplicative (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) →*
-      (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory)⟦X⟧ :=
-  (Units.coeHom _).comp
-    (AddMonoidHom.toMultiplicativeLeft (SplitK0.lift.{u} (exteriorInvariant R)))
-
-private theorem exteriorTotalHom_of (P : (finiteProjectiveModules R).FullSubcategory) :
-    exteriorTotalHom R (Multiplicative.ofAdd (SplitK0.of.{u} P)) = exteriorSeries R P := by
-  simp [exteriorTotalHom, exteriorInvariant]
-
-private theorem constantCoeff_exteriorTotalHom
-    (x : Multiplicative (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory)) :
-    constantCoeff (exteriorTotalHom R x) = 1 := by
-  -- The constant coefficient of the total operation is a homomorphism, trivial on generators.
-  have h : (constantCoeff.toMonoidHom.comp (exteriorTotalHom R)).toAdditiveRight = 0 :=
-    SplitK0.hom_ext fun P ↦ by simp [exteriorTotalHom_of, constantCoeff_exteriorSeries]
-  exact congrArg Additive.toMul (DFunLike.congr_fun h x.toAdd)
-
-private theorem coeff_one_exteriorTotalHom
-    (x : Multiplicative (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory)) :
-    coeff 1 (exteriorTotalHom R x) = x.toAdd := by
-  -- Both sides are additive in `x`, since the series have constant coefficient `1`.
-  let c : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory →+
-      SplitK0.{u} (finiteProjectiveModules R).FullSubcategory :=
-    AddMonoidHom.mk' (fun x ↦ coeff 1 (exteriorTotalHom R (.ofAdd x))) fun a b ↦ by
-      rw [ofAdd_add, map_mul, coeff_one_mul, constantCoeff_exteriorTotalHom,
-        constantCoeff_exteriorTotalHom, mul_one, mul_one, add_comm]
-  have hc : c = AddMonoidHom.id _ := SplitK0.hom_ext fun P ↦ by
-    simp [c, exteriorTotalHom_of, coeff_one_exteriorSeries]
-  exact DFunLike.congr_fun hc x.toAdd
-
-/-! ### The exterior pre-λ structure -/
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j ↦ SplitK0.of.{u} (exteriorPower P i) * SplitK0.of.{u} (exteriorPower Q j)),
+    ← Fin.sum_univ_eq_sum_range, SplitK0.of_eq_sum_of_linearEquiv_pi _ e]
+  simp only [SplitK0.of_mul_of]
 
 /-- **The exterior pre-λ structure on projective `K₀`**: `λⁿ [P] = [⋀ⁿ P]` on the class of a
 finitely generated projective module `P`, extended to virtual classes by the sum law
 `λ_t (x + y) = λ_t x λ_t y`. -/
 def exteriorLambda : PreLambdaStructure (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) :=
-  PreLambdaStructure.ofTotalHom (exteriorTotalHom R) (constantCoeff_exteriorTotalHom R)
-    (coeff_one_exteriorTotalHom R)
+  SplitK0.preLambda.{u} (fun n P ↦ SplitK0.of.{u} (exteriorPower P n))
+    (fun n _ _ e ↦ SplitK0.of_congr.{u} (ObjectProperty.isoMk _
+      ((((finiteProjectiveModules R).ι.mapIso e).toLinearEquiv.exteriorPower n).toModuleIso)))
+    splitK0_of_exteriorPower_zero splitK0_of_exteriorPower_one (splitK0_of_exteriorPower_biprod R)
 
 /-- The exterior operations on the class of a module are the classes of its exterior powers. -/
 @[simp]
 theorem exteriorLambda_lambda_of (n : ℕ) (P : (finiteProjectiveModules R).FullSubcategory) :
-    (exteriorLambda R).lambda n (SplitK0.of.{u} P) = SplitK0.of.{u} (exteriorPower P n) := by
-  simp [exteriorLambda, exteriorTotalHom_of, exteriorSeries]
+    (exteriorLambda R).lambda n (SplitK0.of.{u} P) = SplitK0.of.{u} (exteriorPower P n) :=
+  SplitK0.preLambda_lambda_of.{u} _ _ _ _ _ n P
 
 /-- The total exterior operation on the class of a module: `λ_t [P] = ∑ₙ [⋀ⁿ P] tⁿ`. -/
 theorem totalSeries_exteriorLambda_of (P : (finiteProjectiveModules R).FullSubcategory) :
@@ -233,11 +168,8 @@ theorem eq_exteriorLambda
     {Λ : PreLambdaStructure (SplitK0.{u} (finiteProjectiveModules R).FullSubcategory)}
     (h : ∀ n (P : (finiteProjectiveModules R).FullSubcategory),
       Λ.lambda n (SplitK0.of.{u} P) = SplitK0.of.{u} (exteriorPower P n)) :
-    Λ = exteriorLambda R := by
-  refine PreLambdaStructure.ext_of_closure SplitK0.closure_range_of ?_
-  rintro _ ⟨P, rfl⟩
-  ext n
-  simp [h]
+    Λ = exteriorLambda R :=
+  SplitK0.eq_preLambda.{u} _ _ _ _ _ h
 
 variable {R}
 

@@ -35,6 +35,9 @@ near each point, by a single matrix in the charts at that point
 transition matrices are simultaneously conjugate to block-diagonal ones, such as the realification
 of a complexification.
 
+More generally, bundle maps `F j ⟶ E` from a finite family exhibit `E` as the biproduct of the `F j`
+as soon as they do so on every fibre (`TauCeti.FiniteRankAtlas.isIso_biproductDesc_of_bijective`).
+
 ## References
 
 * M. F. Atiyah, *K-Theory*, §1.1–1.2.
@@ -134,6 +137,19 @@ theorem whitneySumFiberEquiv_fiberCLM_whitneyMap {A A' D D' : FiniteRankAtlas �
     whitneySumFiberEquiv_apply]
   exact splitCoords_fiberMap_whitneyMap f g x v
 
+/-- The two inclusions into a Whitney sum jointly invert the splitting `whitneySumFiberEquiv` of
+its fibres. -/
+theorem fiberCLM_whitneyInl_coprod_fiberCLM_whitneyInr (A D : FiniteRankAtlas 𝕜 X) (x : X) :
+    ((whitneyInl A D).fiberCLM x).coprod ((whitneyInr A D).fiberCLM x) =
+      ((whitneySumFiberEquiv A D x).symm : A.Fiber x × D.Fiber x →L[𝕜] _) := by
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [ContinuousLinearMap.coprod_apply, Hom.fiberCLM_apply, Hom.fiberCLM_apply,
+    fiberMap_whitneyInl, fiberMap_whitneyInr]
+  refine (map_add (splitCoords (𝕜 := 𝕜) (M := 𝕜) (A.rank x) (D.rank x)).symm (v.1, 0)
+    (0, v.2)).symm.trans ?_
+  rw [Prod.fst_add_snd]
+  exact (whitneySumFiberEquiv_symm_apply A D x v).symm
+
 /-! ### Recognizing Whitney sums in charts -/
 
 section Recognition
@@ -203,6 +219,37 @@ theorem comp_isoWhitneySumOfChart_hom (e' : ∀ x, E'.Fiber x ≃L[𝕜] A'.Fibe
     ContinuousLinearMap.comp_apply, whitneySumFiberEquiv_fiberCLM_whitneyMap]
   simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
     ContinuousLinearEquiv.apply_symm_apply, hk]
+
+open Limits in
+/-- **Recognizing finite Whitney sums.** Bundle maps `f j : F j ⟶ E` exhibit `E` as the direct sum
+of the `F j` when, on every fibre, each vector of `E` is a sum `∑ j, f j (w j)` for exactly one
+family `w`. -/
+theorem isIso_biproductDesc_of_bijective {J : Type*} [Fintype J] {F : J → FiniteRankAtlas 𝕜 X}
+    (f : ∀ j, F j ⟶ E)
+    (hf : ∀ x, Function.Bijective fun w : ∀ j, (F j).Fiber x ↦ ∑ j, (f j).fiberMap x (w j)) :
+    IsIso (biproduct.desc f) := by
+  classical
+  refine (isIso_iff_bijective _).2 fun x ↦ ?_
+  -- A vector of the biproduct is the family of its components.
+  have hπ : Function.Bijective fun (v : (⨁ F).Fiber x) j ↦ (biproduct.π F j).fiberMap x v := by
+    refine Function.bijective_iff_has_inverse.2
+      ⟨fun w ↦ ∑ j, (biproduct.ι F j).fiberMap x (w j), fun v ↦ ?_, fun w ↦ funext fun k ↦ ?_⟩
+    · have h := LinearMap.congr_fun
+        (congrArg (fun g : ⨁ F ⟶ ⨁ F ↦ g.fiberMap x) (biproduct.total (f := F))) v
+      simpa only [fiberMap_sum, LinearMap.sum_apply, fiberMap_comp, LinearMap.comp_apply,
+        fiberMap_id, LinearMap.id_apply] using h
+    · have h (j) : (biproduct.π F k).fiberMap x ((biproduct.ι F j).fiberMap x (w j)) =
+          (biproduct.ι F j ≫ biproduct.π F k).fiberMap x (w j) := by
+        rw [fiberMap_comp, LinearMap.comp_apply]
+      dsimp only
+      rw [map_sum, Finset.sum_eq_single k, h, biproduct.ι_π_self, fiberMap_id, LinearMap.id_apply]
+      · intro j _ hj
+        rw [h, biproduct.ι_π_ne F hj, fiberMap_zero, LinearMap.zero_apply]
+      · exact fun hk ↦ (hk (Finset.mem_univ k)).elim
+  convert (hf x).comp hπ using 1
+  funext v
+  rw [biproduct.desc_eq]
+  simp [fiberMap_comp, LinearMap.sum_apply]
 
 end Recognition
 
