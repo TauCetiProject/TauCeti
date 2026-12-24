@@ -34,6 +34,13 @@ transitive on the cosets. Hence `T` is a scalar.
 * `ContRepresentation.exists_eq_smul_one_of_commute_induced`: under the disjointness hypothesis the
   operators commuting with `induced π` are the scalars.
 * `ContRepresentation.isTopologicallyIrreducible_induced`: Mackey's criterion.
+
+## References
+
+* G. W. Mackey, *On induced representations of groups*, American Journal of Mathematics 73 (1951),
+  576–592.
+* J.-P. Serre, *Linear Representations of Finite Groups*, §7.4, Proposition 23 and its corollary,
+  for finite groups.
 -/
 
 public section

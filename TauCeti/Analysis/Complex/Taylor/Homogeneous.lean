@@ -59,7 +59,8 @@ theorem iteratedDeriv_eq_zero_of_forall_exp_mul [CompleteSpace E] (hr : 0 < r)
   have hgen : (j : ℂ) * I = l * I := eq_of_forall_exp_smul_eq fun θ ↦ by
     have hθ := smul_left_injective ℂ h0 (hcoeff θ)
     rw [← exp_natCast_mul] at hθ
-    rw [← exp_eq_exp_ℂ, real_smul, real_smul, mul_left_comm, hθ, mul_left_comm, mul_assoc]
+    rw [← exp_eq_exp_ℂ, real_smul, real_smul]
+    convert hθ using 2 <;> ring
   exact hj (by exact_mod_cast mul_right_cancel₀ I_ne_zero hgen)
 
 /-- A holomorphic function on `B(0, r)` with `f (e^{iθ} z) = e^{ijθ} f z`, `j` a natural number, is

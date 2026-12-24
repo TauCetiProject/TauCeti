@@ -209,10 +209,7 @@ theorem discreteSeriesWeightVector_ne_zero (hn : 2 ≤ n) (j : ℕ) :
   let τ : UpperHalfPlane := ⟨2 * I, by simp⟩
   have h1 := representative_discreteSeriesWeightVector hn j τ
   rw [h, WeightedBergmanSpace.representative_zero (mem_upperHalfPlaneOpens.2 τ.im_pos)] at h1
-  have h2 : (τ : ℂ) - I ≠ 0 := by
-    -- the coercion of `τ` is `2 * I` by definition
-    change 2 * I - I ≠ 0
-    simp [two_mul]
+  have h2 : (τ : ℂ) - I ≠ 0 := by simp [τ, two_mul]
   exact mul_ne_zero (pow_ne_zero j h2)
     (inv_ne_zero (pow_ne_zero _ (add_I_ne_zero_of_im_nonneg τ.im_pos.le))) h1.symm
 
