@@ -120,7 +120,10 @@ private theorem comp_mk₀_lhLC (c : TestRingOver.{v} A)
   rw [(Functor.CorepresentableBy.uliftCoyoneda.{w} c).mk₀_comp_totalExtAddEquiv _
     (Functor.CorepresentableBy.uliftCoyoneda.{w} _)]
   congr 1
-  rw [Functor.CorepresentableBy.uliftCoyoneda_homEquiv_symm_map_app_homEquiv_id]
+  simp only [Functor.CorepresentableBy.uliftCoyoneda_homEquiv_apply,
+    Functor.CorepresentableBy.uliftCoyoneda_homEquiv_symm_apply]
+  -- the remaining morphism is the image of `𝟙` under `uliftCoyoneda.map`, that is
+  -- `c.toResidueField P ≫ 𝟙 _`, which `locallyConstant_map_toResidueField` accepts by definition
   exact locallyConstant_map_toResidueField Λ c P (m i)
 
 omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})] in
