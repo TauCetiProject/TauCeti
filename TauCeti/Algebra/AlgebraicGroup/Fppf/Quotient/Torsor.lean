@@ -68,45 +68,34 @@ open TauCeti TauCeti.CommHopfAlgCat
 
 variable {R : Type u} [CommRing R]
 
-/-- The inclusion of the points of the closed subgroup represented by `H / I` into the ambient
-points, as a morphism of presheaves of groups. -/
-noncomputable def quotientSubgroupPointsPresheafGrpInclusion
-    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
-    pointsPresheafGrp (quotient H I) ⟶ pointsPresheafGrp H :=
-  Functor.toGrpObjectMap <| Functor.whiskerRight
-    (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
-      (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I)))
-    GrpCat.uliftFunctor.{u + 1, u}
-
-/-- On points, translation along the closed subgroup is `(g, n) ↦ gn`. -/
+/-- On points, translation along the homomorphism `φ` of affine groups induced by a morphism
+`f : H ⟶ K` of commutative Hopf algebras is `(g, n) ↦ g * φ n`. -/
 @[simp]
-theorem rightTranslationAlong_quotientSubgroupPointsPresheafGrpInclusion_app
-    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
-    (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
-    (rightTranslationAlong (quotientSubgroupPointsPresheafGrpInclusion H I).hom.hom).app A =
-      (↾fun p : ULift (HopfAlgebra.points (R := R) (H := H) A.unop.unop) ×
-        ULift (HopfAlgebra.points (R := R) (H := quotient H I) A.unop.unop) =>
-          ULift.up (p.1.down * quotientPointsHom H I A.unop.unop p.2.down)) := by
+theorem rightTranslationAlong_pointsPresheafGrpMap_app {H K : _root_.CommHopfAlgCat.{u} R}
+    (f : H ⟶ K) (A : ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ) :
+    (rightTranslationAlong (pointsPresheafGrpMap f).hom.hom).app A =
+      (↾fun p : ULift ((HopfAlgebra.pointsFunctor (R := R) (H := H)).obj A.unop.unop) ×
+        ULift ((HopfAlgebra.pointsFunctor (R := R) (H := K)).obj A.unop.unop) =>
+          ULift.up (p.1.down * (mapPointsFunctor f).app A.unop.unop p.2.down)) := by
   rw [rightTranslationAlong_def]
   -- Reduce the cartesian lift, group-object multiplication, whiskering, and `ULift` wrappers;
   -- these constructions expose no single application lemma for the resulting composite.
   rfl
 
-/-- Translation along the closed subgroup, `(g, n) ↦ gn`, is right multiplication by its points. -/
-theorem rightTranslationAlong_quotientSubgroupPointsPresheafGrpInclusion_eq_mulRight
-    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
-    rightTranslationAlong (quotientSubgroupPointsPresheafGrpInclusion H I).hom.hom =
+/-- Translation along the map of points induced by a morphism `f` of commutative Hopf algebras is
+right multiplication by the images of points. -/
+theorem rightTranslationAlong_pointsPresheafGrpMap_eq_mulRight
+    {H K : _root_.CommHopfAlgCat.{u} R} (f : H ⟶ K) :
+    rightTranslationAlong (pointsPresheafGrpMap f).hom.hom =
       TauCeti.CategoryTheory.cosetPresheaf.mulRight.{u + 1}
-        (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
-          (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I))) := by
+        (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R)) (mapPointsFunctor f)) := by
   ext A ⟨⟨g⟩, ⟨n⟩⟩
-  rw [rightTranslationAlong_quotientSubgroupPointsPresheafGrpInclusion_app, quotientPointsHom]
-  -- The left side is now `ULift.up (g * φ n)`, where `φ` is the map of points induced by
-  -- `mkQuotient H I` at `A.unop.unop`. This is by definition the component at `A` of the
-  -- whiskered map, which `mulRight_app` uses.
+  rw [rightTranslationAlong_pointsPresheafGrpMap_app]
+  -- The left side is now `ULift.up (g * φ n)`, where `φ` is the map of points induced by `f` at
+  -- `A.unop.unop`. This is by definition the component at `A` of the whiskered map, which
+  -- `mulRight_app` uses.
   exact (TauCeti.CategoryTheory.cosetPresheaf.mulRight_app
-    (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
-      (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I))) A g n).symm
+    (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R)) (mapPointsFunctor f)) A g n).symm
 
 end CommHopfAlgCat
 
@@ -121,7 +110,7 @@ theorem isPullback_pointwiseQuotientTorsor
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal) :
     IsPullback
       (CartesianMonoidalCategory.fst _ _)
-      (rightTranslationAlong (quotientSubgroupPointsPresheafGrpInclusion H I).hom.hom)
+      (rightTranslationAlong (pointsPresheafGrpMap (mkQuotient H I)).hom.hom)
       (pointwiseQuotientPresheafGrpProjection H I hI).hom.hom
       (pointwiseQuotientPresheafGrpProjection H I hI).hom.hom := by
   let q : (pointsPresheafGrp H).X ⟶
@@ -133,9 +122,9 @@ theorem isPullback_pointwiseQuotientTorsor
           GrpCat.uliftFunctor.{u + 1, u}) (forget GrpCat.{u + 1})
   have hq : IsPullback
       (CartesianMonoidalCategory.fst _ _)
-      (rightTranslationAlong (quotientSubgroupPointsPresheafGrpInclusion H I).hom.hom) q q := by
+      (rightTranslationAlong (pointsPresheafGrpMap (mkQuotient H I)).hom.hom) q q := by
     -- The projection to the pointwise quotient identifies the points in the same coset.
-    rw [rightTranslationAlong_quotientSubgroupPointsPresheafGrpInclusion_eq_mulRight]
+    rw [rightTranslationAlong_pointsPresheafGrpMap_eq_mulRight]
     refine CategoryTheory.cosetPresheaf.isPullback_fst_mulRight
       (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
         (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I)))
@@ -197,17 +186,6 @@ noncomputable def fppfQuotientTorsorProductIso
       (presheafToSheaf (CommAlgCat.fppfTopology R) (Type (u + 1)))
       (pointsPresheafGrp H).X (pointsPresheafGrp (quotient H I)).X).symm
 
-/-- The inclusion of the closed subgroup represented by `H / I` into the ambient fppf group. -/
-noncomputable def quotientSubgroupPointsFppfGrpInclusion
-    (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
-    pointsFppfGroupObject (quotient H I) ⟶ pointsFppfGroupObject H := by
-  let _ : (presheafToSheaf
-      (CommAlgCat.fppfTopology R) (Type (u + 1))).Monoidal :=
-    Functor.Monoidal.ofChosenFiniteProducts _
-  exact (presheafToSheaf
-    (CommAlgCat.fppfTopology R) (Type (u + 1))).mapGrp.map
-      (quotientSubgroupPointsPresheafGrpInclusion H I)
-
 end TauCeti.CommHopfAlgCat
 
 namespace CommHopfAlgCat
@@ -246,13 +224,13 @@ theorem sheafify_pointwiseQuotientTorsorFst
 /-- Sheafification identifies translation along the closed subgroup on points with translation along
 the inclusion of fppf group sheaves. -/
 @[reassoc (attr := simp)]
-theorem sheafify_rightTranslationAlong_quotientSubgroupPointsPresheafGrpInclusion
+theorem sheafify_rightTranslationAlong_pointsPresheafGrpMap_mkQuotient
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
     (fppfQuotientTorsorProductIso H I).hom ≫
         (presheafToSheaf (CommAlgCat.fppfTopology R) (Type (u + 1))).map
-          (rightTranslationAlong (quotientSubgroupPointsPresheafGrpInclusion H I).hom.hom) ≫
+          (rightTranslationAlong (pointsPresheafGrpMap (mkQuotient H I)).hom.hom) ≫
       eqToHom (pointsFppfGroupObject_X_eq H).symm =
-        rightTranslationAlong (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom := by
+        rightTranslationAlong (pointsFppfGroupObjectMap (mkQuotient H I)).hom.hom := by
   let F := presheafToSheaf (CommAlgCat.fppfTopology R) (Type (u + 1))
   let _ : F.Monoidal := Functor.Monoidal.ofChosenFiniteProducts _
   let _ : IsMonHom (pointsFppfGroupObjectCarrierIso H).hom := by
@@ -271,10 +249,10 @@ theorem sheafify_rightTranslationAlong_quotientSubgroupPointsPresheafGrpInclusio
         (CartesianMonoidalCategory.prodComparisonIso F
           (pointsPresheafGrp H).X (pointsPresheafGrp (quotient H I)).X).inv ≫
         F.map (CartesianMonoidalCategory.snd _ _ ≫
-          (quotientSubgroupPointsPresheafGrpInclusion H I).hom.hom) ≫
+          (pointsPresheafGrpMap (mkQuotient H I)).hom.hom) ≫
         (pointsFppfGroupObjectCarrierIso H).hom =
       CartesianMonoidalCategory.snd _ _ ≫
-        (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom
+        (pointsFppfGroupObjectMap (mkQuotient H I)).hom.hom
     rw [← Functor.Monoidal.μ_of_cartesianMonoidalCategory, Functor.map_comp]
     simp only [Category.assoc]
     rw [Functor.Monoidal.μ_snd_assoc,
@@ -294,7 +272,7 @@ theorem isPullback_fppfQuotientTorsor
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) (hI : I.IsNormal) :
     IsPullback
       (CartesianMonoidalCategory.fst _ _)
-      (rightTranslationAlong (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom)
+      (rightTranslationAlong (pointsFppfGroupObjectMap (mkQuotient H I)).hom.hom)
       (fppfQuotientProjection H I hI).hom.hom
       (fppfQuotientProjection H I hI).hom.hom := by
   let F := presheafToSheaf (CommAlgCat.fppfTopology R) (Type (u + 1))
@@ -311,7 +289,7 @@ theorem isPullback_fppfQuotientTorsor
   · apply (cancel_epi (fppfQuotientTorsorProductIso H I).hom).1
     simpa only [Category.assoc, Iso.symm_hom, Iso.hom_inv_id_assoc,
       pointsFppfGroupObjectCarrierIso_hom] using
-      sheafify_rightTranslationAlong_quotientSubgroupPointsPresheafGrpInclusion H I
+      sheafify_rightTranslationAlong_pointsPresheafGrpMap_mkQuotient H I
   · rw [fppfQuotientProjection_hom]
     rfl
   · rw [fppfQuotientProjection_hom]

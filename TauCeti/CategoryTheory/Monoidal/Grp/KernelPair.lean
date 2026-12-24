@@ -100,16 +100,17 @@ and only if the first projection and translation along `i` form one. -/
 theorem isPullback_mul_inv_iff_isKernelPair_rightTranslationAlong {X : C} (i : K ⟶ G) (q : G ⟶ X) :
     IsPullback (snd K G * (fst K G ≫ i)⁻¹) (snd K G) q q ↔
       IsKernelPair q (fst G K) (rightTranslationAlong i) := by
-  let e : K ⊗ G ≅ G ⊗ K :=
-    { hom := lift (snd K G * (fst K G ≫ i)⁻¹) (fst K G)
-      inv := lift (snd G K) (rightTranslationAlong i)
-      hom_inv_id := by ext <;> simp
-      inv_hom_id := by ext <;> simp [MonObj.comp_mul, GrpObj.comp_inv, rightTranslationAlong_def] }
+  let _ : BraidedCategory C := .ofCartesianMonoidalCategory
+  let e : K ⊗ G ≅ G ⊗ K := β_ K G ≪≫ (rightTranslationProd i).symm
+  have hfst : e.hom ≫ fst G K = snd K G * (fst K G ≫ i)⁻¹ := by
+    simp [e, rightTranslationAlong_def, MonObj.comp_mul, GrpObj.comp_inv]
+  have hsnd : e.hom ≫ rightTranslationAlong i = snd K G := by
+    simp [e, ← rightTranslationProd_hom_fst, -rightTranslationProd_inv]
   constructor <;> intro h
-  · exact h.of_iso e (.refl _) (.refl _) (.refl _) (by simp [e]) (by simp [e])
+  · exact h.of_iso e (.refl _) (.refl _) (.refl _) (by simp [hfst]) (by simp [hsnd])
       (by simp) (by simp)
-  · exact h.of_iso e.symm (.refl _) (.refl _) (.refl _)
-      (by simp [e, MonObj.comp_mul, GrpObj.comp_inv, rightTranslationAlong_def]) (by simp [e])
+  · exact h.of_iso e.symm (.refl _) (.refl _) (.refl _) (by simp [Iso.eq_inv_comp, hfst])
+      (by simpa [Iso.eq_inv_comp] using hsnd)
       (by simp) (by simp)
 
 end TauCeti

@@ -44,9 +44,9 @@ variable {R : Type u} [CommRing R]
 /-- The subgroup inclusion and quotient projection form a cokernel cofork. -/
 noncomputable abbrev fppfQuotientCokernelCofork (H : _root_.CommHopfAlgCat.{u} R)
     (I : HopfIdeal R H) (hI : I.IsNormal) :
-    CokernelCofork (quotientSubgroupPointsFppfGrpInclusion H I) :=
+    CokernelCofork (pointsFppfGroupObjectMap (mkQuotient H I)) :=
   CokernelCofork.ofπ (fppfQuotientProjection H I hI)
-    (quotientSubgroupPointsFppfGrpInclusion_comp_fppfQuotientProjection H I hI)
+    (pointsFppfGroupObjectMap_mkQuotient_comp_fppfQuotientProjection H I hI)
 
 /-- The projection of the cokernel cofork is the canonical fppf quotient projection. -/
 @[simp]
@@ -72,7 +72,7 @@ noncomputable def isColimitFppfQuotientCokernel
     have : Epi ((fppfQuotientSheaf H I hI).X ◁ q) := (tensorLeft _).map_epi q
     infer_instance
   apply Grp.isColimitCokernelCoforkOfTorsor
-    (quotientSubgroupPointsFppfGrpInclusion H I) (fppfQuotientProjection H I hI)
+    (pointsFppfGroupObjectMap (mkQuotient H I)) (fppfQuotientProjection H I hI)
   exact isPullback_fppfQuotientTorsor H I hI
 
 end TauCeti.CommHopfAlgCat
