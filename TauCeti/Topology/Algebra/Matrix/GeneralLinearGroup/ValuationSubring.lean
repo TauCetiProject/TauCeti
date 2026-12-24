@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.Order.Filter.Pi
+import TauCeti.Topology.Algebra.ValuationSubring
 
 /-!
 # `GL_n` of the valuation subring of a valued field
@@ -26,14 +27,8 @@ is compact.
 
 ## Main results
 
-* `ValuationSubring.isOpen_range_generalLinearGroup_map`,
-  `ValuationSubring.isCompact_range_generalLinearGroup_map`: `GL_n(O)` is open in `GL_n(K)` for an
-  open valuation subring `O` of a topological field `K`, and compact for a compact one.
 * `Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪) → GL_n(K)` is an
-  open embedding.
-* `Valued.isOpen_range_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪)` is open in `GL_n(K)`.
-* `Valued.isCompact_range_generalLinearGroup_map_valuationSubring`: `GL_n(𝒪)` is compact when `𝒪`
-  is.
+  open embedding. So its range `GL_n(𝒪)` is open, and compact when `𝒪` is.
 * `TauCeti.mem_map_ker_residue_iff_valued`: membership in `ker (GL_m(𝒪) → GL_m(k))` inside
   `GL_m(K)` via `Valued.v`.
 * `TauCeti.isOpen_map_ker_residue`: `ker (GL_m(𝒪) → GL_m(k))` is open in `GL_m(K)`.
@@ -55,26 +50,6 @@ public section
 
 open Matrix Topology
 
-namespace ValuationSubring
-
-variable {K : Type*} [Field K] [TopologicalSpace K] (O : ValuationSubring K) (ι : Type*)
-  [Fintype ι] [DecidableEq ι]
-
-/-- For an open valuation subring `O` of a topological field `K`, `GL_n(O)` is open in `GL_n(K)`. -/
-theorem isOpen_range_generalLinearGroup_map (hO : IsOpen (O : Set K)) :
-    IsOpen (Set.range (GeneralLinearGroup.map (n := ι) O.subtype)) :=
-  (IsOpenEmbedding.generalLinearGroup_map hO.isOpenEmbedding_subtypeVal).isOpen_range
-
-/-- For a compact valuation subring `O` of a topological field `K`, `GL_n(O)` is compact in
-`GL_n(K)`. -/
-theorem isCompact_range_generalLinearGroup_map [IsTopologicalRing K] [T2Space K] [CompactSpace O] :
-    IsCompact (Set.range (GeneralLinearGroup.map (n := ι) O.subtype)) :=
-  have : IsTopologicalRing O := Subring.instIsTopologicalRing O.toSubring
-  have : CompactSpace (Matrix ι ι O) := Pi.compactSpace
-  isCompact_range (Continuous.generalLinearGroup_map (f := O.subtype) continuous_subtypeVal)
-
-end ValuationSubring
-
 namespace Valued
 
 variable {K : Type*} [Field K] {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀]
@@ -85,20 +60,6 @@ theorem isOpenEmbedding_generalLinearGroup_map_valuationSubring :
     IsOpenEmbedding
       (GeneralLinearGroup.map (n := ι) (Valued.v (R := K)).valuationSubring.subtype) :=
   IsOpenEmbedding.generalLinearGroup_map (isOpen_valuationSubring K).isOpenEmbedding_subtypeVal
-
-/-- `GL_n(𝒪)` is open in `GL_n(K)`. -/
-theorem isOpen_range_generalLinearGroup_map_valuationSubring :
-    IsOpen (Set.range (GeneralLinearGroup.map (n := ι)
-      (Valued.v (R := K)).valuationSubring.subtype)) :=
-  (Valued.v (R := K)).valuationSubring.isOpen_range_generalLinearGroup_map ι
-    (isOpen_valuationSubring K)
-
-/-- `GL_n(𝒪)` is compact in `GL_n(K)` when `𝒪` is compact. -/
-theorem isCompact_range_generalLinearGroup_map_valuationSubring
-    [CompactSpace (Valued.v (R := K)).valuationSubring] :
-    IsCompact (Set.range (GeneralLinearGroup.map (n := ι)
-      (Valued.v (R := K)).valuationSubring.subtype)) :=
-  (Valued.v (R := K)).valuationSubring.isCompact_range_generalLinearGroup_map ι
 
 end Valued
 
@@ -151,7 +112,8 @@ theorem isCompact_map_comap_residue [CompactSpace (Valued.v (R := K)).valuationS
   have hmap : algebraMap (Valued.v (R := K)).valuationSubring K =
       (Valued.v (R := K)).valuationSubring.subtype :=
     RingHom.ext fun x ↦ ValuationSubring.algebraMap_apply _ x
-  refine (Valued.isCompact_range_generalLinearGroup_map_valuationSubring m).of_isClosed_subset
+  refine IsCompact.of_isClosed_subset (isCompact_range
+      (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring m).continuous)
     (Subgroup.isClosed_of_isOpen _ (isOpen_map_comap_residue H)) ?_
   rintro _ ⟨g, -, rfl⟩
   exact ⟨g, congrArg (fun f ↦ GeneralLinearGroup.map f g) hmap.symm⟩

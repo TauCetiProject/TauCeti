@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LocalField.Basic
-public import TauCeti.NumberTheory.HeckeRing.Commensurated
-public import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
-public import TauCeti.RingTheory.DiscreteValuationRing.Basic
+public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
-import TauCeti.NumberTheory.LocalField.Topology
 
 /-!
 # `GL_n` over the ring of integers of a nonarchimedean local field
@@ -42,13 +39,11 @@ variable (F : Type*) [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
   (n : Type u) [Fintype n] [DecidableEq n]
 
 /-- `GL_n(𝒪[F])` is open in `GL_n(F)` for a nonarchimedean local field `F`. -/
-theorem isOpen_integralGL_integer : IsOpen (integralGL 𝒪[F] F n : Set (GL n F)) := by
-  rw [(valuation F).integralGL_integer_eq]
-  exact (valuation F).valuationSubring.isOpen_integralGL n (valuation F).isOpen_valuationSubring
+theorem isOpen_integralGL_integer : IsOpen (integralGL 𝒪[F] F n : Set (GL n F)) :=
+  isOpen_integralGL n (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal
 
 /-- `GL_n(𝒪[F])` is compact for a nonarchimedean local field `F`. -/
-instance compactSpace_integralGL_integer : CompactSpace (integralGL 𝒪[F] F n) := by
-  rw [(valuation F).integralGL_integer_eq]
-  infer_instance
+instance compactSpace_integralGL_integer : CompactSpace (integralGL 𝒪[F] F n) :=
+  compactSpace_integralGL n continuous_subtypeVal
 
 end HeckeRing.GLn

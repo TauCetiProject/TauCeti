@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Complex.Cardinality
+public import TauCeti.NumberTheory.HeckeRing.Commensurated
+public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
+public import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.GeneralLinear
+public import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
 # Examples for the spherical line of `GL_n`

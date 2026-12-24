@@ -7,22 +7,25 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
-public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-public import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
+public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import TauCeti.NumberTheory.HeckeRing.Commensurated
+import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
+import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.ValuationSubring
 
 /-!
 # The spherical line of an irreducible representation of `GL_n`
 
 Let `F` be a nonarchimedean local field with ring of integers `𝒪`, and `k` an algebraically closed
 field of characteristic zero. The Hecke algebra of `(GL_n(F), GL_n(𝒪))` is commutative by Gelfand's
-trick (`ValuationSubring.isMulCommutative_heckeAlgebraLevel_integralGL`), so the
+trick (`Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`), so the
 `GL_n(𝒪)`-invariants of an irreducible smooth representation of `GL_n(F)` over `k` have dimension at
 most one as soon as they are finite-dimensional
 (`TauCeti.HeckeAlgebraLevel.finrank_invariants_le_one`). This is the case for an admissible
@@ -75,8 +78,10 @@ infinite-dimensional case `Module.finrank` is `0` and the bound says nothing. -/
 theorem finrank_invariants_integralGL_le_one (hO : IsOpen (O : Set F))
     (hU : HasUnitProOrder k (integralGL O F n)) :
     Module.finrank k (invariants (ρ.comp (integralGL O F n).subtype)) ≤ 1 :=
-  have := O.isHeckeTriple_integralGL n hO
-  HeckeAlgebraLevel.finrank_invariants_le_one (O.isOpen_integralGL n hO) hU
+  have := compactSpace_integralGL (R := O) (K := F) n continuous_subtypeVal
+  have := isHeckeTriple_integralGL (R := O) (K := F) n hO.isOpenEmbedding_subtypeVal
+  HeckeAlgebraLevel.finrank_invariants_le_one
+    (isOpen_integralGL n hO.isOpenEmbedding_subtypeVal) hU
 
 /-- **The spherical line for `GL_n`, uncountable field.** Over an uncountable algebraically closed
 field, and for a second countable field `F`, the bound of
@@ -85,10 +90,12 @@ representation, with no finiteness assumed. -/
 theorem rank_invariants_integralGL_le_one_of_uncountable [SecondCountableTopology F] [Uncountable k]
     (hO : IsOpen (O : Set F)) (hU : HasUnitProOrder k (integralGL O F n)) :
     Module.rank k (invariants (ρ.comp (integralGL O F n).subtype)) ≤ 1 :=
-  have := O.isHeckeTriple_integralGL n hO
+  have := compactSpace_integralGL (R := O) (K := F) n continuous_subtypeVal
+  have := isHeckeTriple_integralGL (R := O) (K := F) n hO.isOpenEmbedding_subtypeVal
   have : SecondCountableTopology (Matrix n n F) :=
     inferInstanceAs (SecondCountableTopology (n → n → F))
-  HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable (O.isOpen_integralGL n hO) hU
+  HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable
+    (isOpen_integralGL n hO.isOpenEmbedding_subtypeVal) hU
     fun _ hW ↦ QuotientGroup.countable_of_isOpen hW
 
 end HeckeRing.GLn
@@ -107,19 +114,23 @@ Only smoothness is assumed. The invariants are finite-dimensional if the represe
 admissible (`Representation.IsAdmissible`); if they were infinite-dimensional, `Module.finrank`
 would be `0` and the bound would say nothing. -/
 theorem finrank_spherical_le_one [IsSmooth ρ] :
-    Module.finrank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 := by
-  have hU : HasUnitProOrder k (integralGL 𝒪[F] F n) := hasUnitProOrder_of_algebra ℚ
-  rw [(valuation F).integralGL_integer_eq] at hU ⊢
-  exact finrank_invariants_integralGL_le_one (valuation F).isOpen_valuationSubring hU
+    Module.finrank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 :=
+  have := isHeckeTriple_integralGL (R := 𝒪[F]) (K := F) n
+    (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal
+  HeckeAlgebraLevel.finrank_invariants_le_one (isOpen_integralGL_integer F n)
+    (hasUnitProOrder_of_algebra ℚ)
 
 /-- **The spherical line for `GL_n` of a local field, without admissibility.** Let `F` be a
 nonarchimedean local field and `k` an uncountable algebraically closed field of characteristic zero,
 such as `ℂ`. The `GL_n(𝒪[F])`-invariants of every irreducible smooth representation of `GL_n(F)`
 over `k` have dimension at most one, so in particular they are finite-dimensional. -/
 theorem rank_spherical_le_one_of_uncountable [Uncountable k] [IsSmooth ρ] :
-    Module.rank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 := by
-  have hU : HasUnitProOrder k (integralGL 𝒪[F] F n) := hasUnitProOrder_of_algebra ℚ
-  rw [(valuation F).integralGL_integer_eq] at hU ⊢
-  exact rank_invariants_integralGL_le_one_of_uncountable (valuation F).isOpen_valuationSubring hU
+    Module.rank k (invariants (ρ.comp (integralGL 𝒪[F] F n).subtype)) ≤ 1 :=
+  have := isHeckeTriple_integralGL (R := 𝒪[F]) (K := F) n
+    (valuation F).isOpen_integer.isOpenEmbedding_subtypeVal
+  have : SecondCountableTopology (Matrix n n F) :=
+    inferInstanceAs (SecondCountableTopology (n → n → F))
+  HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable (isOpen_integralGL_integer F n)
+    (hasUnitProOrder_of_algebra ℚ) fun _ hW ↦ QuotientGroup.countable_of_isOpen hW
 
 end Representation

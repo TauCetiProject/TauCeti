@@ -5,60 +5,59 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Ring.Basic
+public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
+import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.NumberTheory.HeckeRing.Commensurated
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The topology of the integral points of `GL_n`
 
-Let `O` be a valuation subring of a topological field `F`. This file records when the subgroup
-`HeckeRing.GLn.integralGL O F n` of `GL n F` is open, compact, and commensurated by `GL n F`.
+Let `R → K` be an algebra of topological commutative rings, such as the inclusion of a subring.
+This file records when the subgroup `HeckeRing.GLn.integralGL R K n` of `GL n K` is open, compact,
+and commensurated by `GL n K`.
 
 ## Main results
 
-* `ValuationSubring.isOpen_integralGL`: `integralGL O F n` is open when `O` is.
-* `ValuationSubring.compactSpace_integralGL`: `integralGL O F n` is compact when `O` is.
-* `ValuationSubring.isHeckeTriple_integralGL`: `integralGL O F n` is commensurated by `GL n F`
-  when `O` is compact and open.
+* `HeckeRing.GLn.isOpen_integralGL`: `integralGL R K n` is open when `R → K` is an open embedding.
+* `HeckeRing.GLn.compactSpace_integralGL`: `integralGL R K n` is compact when `R` is compact and
+  `R → K` is continuous.
+* `HeckeRing.GLn.isHeckeTriple_integralGL`: `integralGL R K n` is commensurated by `GL n K` when
+  `R` is compact and `R → K` is an open embedding.
 -/
 
 public section
 
-open Matrix HeckeRing.GLn
+open Matrix Topology
 
-namespace ValuationSubring
+namespace HeckeRing.GLn
 
-variable {F : Type*} [Field F] (O : ValuationSubring F) (n : Type*) [Fintype n] [DecidableEq n]
+variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] [TopologicalSpace R]
+  [TopologicalSpace K] (n : Type*) [Fintype n] [DecidableEq n]
 
-/-- The integral points `integralGL O F n` are the range of the entrywise inclusion
-`GL_n(O) → GL_n(F)`. -/
-theorem coe_integralGL :
-    (integralGL O F n : Set (GL n F)) = Set.range (GeneralLinearGroup.map (n := n) O.subtype) := by
-  have h : algebraMap O F = O.subtype := RingHom.ext O.algebraMap_apply
-  rw [MonoidHom.coe_range, h]
+/-- `GL_n(R)` is open in `GL_n(K)` when `R → K` is an open embedding. -/
+theorem isOpen_integralGL (h : IsOpenEmbedding (algebraMap R K)) :
+    IsOpen (integralGL R K n : Set (GL n K)) := by
+  rw [MonoidHom.coe_range]
+  exact h.generalLinearGroup_map.isOpen_range
 
-variable [TopologicalSpace F]
+variable [IsTopologicalRing R] [T2Space R] [CompactSpace R]
 
-/-- `GL_n(O)` is open in `GL_n(F)` when `O` is an open valuation subring of `F`. -/
-theorem isOpen_integralGL (hO : IsOpen (O : Set F)) :
-    IsOpen (integralGL O F n : Set (GL n F)) := by
-  rw [coe_integralGL]
-  exact O.isOpen_range_generalLinearGroup_map n hO
-
-variable [IsTopologicalRing F] [T2Space F] [CompactSpace O]
-
-/-- `GL_n(O)` is a compact group when `O` is a compact valuation subring of `F`. -/
-instance compactSpace_integralGL : CompactSpace (integralGL O F n) := by
+/-- The image of `GL_n(R)` in `GL_n(K)` is compact when `R` is a compact Hausdorff ring and `R → K`
+is continuous. -/
+theorem compactSpace_integralGL (h : Continuous (algebraMap R K)) :
+    CompactSpace (integralGL R K n) := by
   refine isCompact_iff_compactSpace.1 ?_
-  rw [coe_integralGL]
-  exact O.isCompact_range_generalLinearGroup_map n
+  rw [MonoidHom.coe_range]
+  exact isCompact_range h.generalLinearGroup_map
 
-/-- `GL_n(O)` is commensurated by `GL_n(F)` when `O` is a compact open valuation subring of `F`, so
-every double coset of it is a finite union of left cosets. -/
-theorem isHeckeTriple_integralGL (hO : IsOpen (O : Set F)) :
-    IsHeckeTriple (⊤ : Submonoid (GL n F)) (integralGL O F n) (integralGL O F n) :=
-  .top_of_isCompact_of_isOpen (isCompact_iff_compactSpace.2 (O.compactSpace_integralGL n))
-    (O.isOpen_integralGL n hO)
+/-- `GL_n(R)` is commensurated by `GL_n(K)` when `R` is a compact Hausdorff ring and `R → K` is an
+open embedding, so every double coset of it is a finite union of left cosets. -/
+theorem isHeckeTriple_integralGL [IsTopologicalRing K] (h : IsOpenEmbedding (algebraMap R K)) :
+    IsHeckeTriple (⊤ : Submonoid (GL n K)) (integralGL R K n) (integralGL R K n) :=
+  .top_of_isCompact_of_isOpen
+    (isCompact_iff_compactSpace.2 (compactSpace_integralGL n h.continuous)) (isOpen_integralGL n h)
 
-end ValuationSubring
+end HeckeRing.GLn
