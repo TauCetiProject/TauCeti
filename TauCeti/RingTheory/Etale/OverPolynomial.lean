@@ -7,15 +7,14 @@ module
 
 public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.RingTheory.RingHom.Etale
-public import TauCeti.RingTheory.Etale.Coordinates
-public import Mathlib.RingTheory.Etale.Kaehler
-public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.Kaehler.Polynomial
 public import Mathlib.RingTheory.Localization.Integral
-public import Mathlib.RingTheory.Unramified.Field
 public import Mathlib.RingTheory.DualNumber
-public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.RingTheory.Etale.Locus
+public import TauCeti.RingTheory.Kaehler.FormallyEtale
+public import TauCeti.RingTheory.TotallySplit
+public import TauCeti.RingTheory.Unramified.DualNumber
 
 /-!
 # Algebras étale over a polynomial ring
@@ -31,12 +30,13 @@ in `d` variables (`(MvPolynomial.aeval x).Etale`).
 * `TauCeti.kaehlerBasisOfEtale`: the differentials `dx_l` are a basis of `Ω[A⁄k]`
   (`kaehlerBasisOfEtale_apply`), so the number of étale coordinates of a nonzero `A` is determined
   (`eq_of_etale_aeval`).
-* The fibre `A ⧸ (x - q)` over `q : Fin d → k` (`fibreIdeal`) has no differentials, so it is
-  unramified and finite over `k` (`finite_quotient_fibreIdeal`). Over an algebraically closed `k`,
-  a map `ψ : A → K` to a domain with `ψ ∘ x = q` factors through a `k`-point of `A`
-  (`exists_eq_ofId_comp`), there are finitely many `k`-points with `φ ∘ x = q`
+* The fibre `A ⧸ (x - q)` over `q : Fin d → k` (`fibreIdeal`) is étale over `k`
+  (`etale_quotient_fibreIdeal`, from `Module.Basis.etale_quotient_span_range`), so it is finite
+  over `k` (`finite_quotient_fibreIdeal`). Over an algebraically closed `k`, a map `ψ : A → K` to a
+  domain with `ψ ∘ x = q` factors through a `k`-point of `A` (`exists_eq_ofId_comp`, since the
+  fibre is totally split), there are finitely many `k`-points with `φ ∘ x = q`
   (`finite_setOf_algHom_coord_eq`), and a map `A → k[ε]` with `ψ ∘ x = q` factors through `k`
-  (`eq_ofId_comp_fstHom_comp`, from `RingHom.FormallyUnramified.algHom_ext_aeval`).
+  (`eq_ofId_comp_fstHom_comp`).
 
 ## References
 
@@ -68,18 +68,15 @@ theorem exists_etale_away_of_isAlgebraic {S A : Type u} [CommRing S] [IsDomain S
     [Algebra.FinitePresentation k A] [Algebra S A] [IsScalarTower k S A] [FaithfulSMul S A]
     (h_alg : Algebra.IsAlgebraic S A) : ∃ δ ≠ (0 : A), Algebra.Etale S (Localization.Away δ) := by
   have : Algebra.FinitePresentation S A := .of_restrict_scalars_finitePresentation k ..
-  have : Algebra.IsEtaleAt S (⊥ : Ideal A) := by
-    -- The localization at `⊥` is the fraction field, which is separable over that of `S`.
-    have : Algebra.IsAlgebraic (FractionRing S) (FractionRing A) :=
-      IsFractionRing.comap_isAlgebraic_iff.mp
-        ((IsFractionRing.isAlgebraic_iff' S A (FractionRing A)).mp h_alg)
-    have : Algebra.FormallyEtale (FractionRing S) (FractionRing A) :=
-      Algebra.FormallyEtale.of_isSeparable _ _
-    -- `IsEtaleAt S ⊥` is by definition formal étaleness of the localization at `⊥`
-    change Algebra.FormallyEtale S (Localization (⊥ : Ideal A).primeCompl)
-    rw [Ideal.primeCompl_bot]
-    exact .comp S (FractionRing S) (FractionRing A)
-  simpa only [Ideal.mem_bot] using Algebra.exists_etale_of_isEtaleAt (R := S) (A := A) ⊥
+  -- The extension of fraction fields is separable, hence formally étale.
+  have : Algebra.IsAlgebraic (FractionRing S) (FractionRing A) :=
+    IsFractionRing.comap_isAlgebraic_iff.mp
+      ((IsFractionRing.isAlgebraic_iff' S A (FractionRing A)).mp h_alg)
+  have : Algebra.FormallyEtale (FractionRing S) (FractionRing A) :=
+    .of_isSeparable _ _
+  have : Algebra.FormallyEtale S (FractionRing S) := .of_isLocalization (nonZeroDivisors S)
+  have : Algebra.FormallyEtale S (FractionRing A) := .comp S (FractionRing S) _
+  exact Algebra.exists_etale_away_of_formallyEtale (FractionRing A)
 
 /-- If `x : Fin n → A` makes `A` étale over the polynomial ring in `n` variables, the
 differentials `dx₁, …, dxₙ` are a basis of `Ω[A⁄k]`. -/
@@ -90,8 +87,8 @@ noncomputable def kaehlerBasisOfEtale {A : Type u} [CommRing A] [Algebra k A] {n
   have : IsScalarTower k (MvPolynomial (Fin n) k) A :=
     IsScalarTower.of_algHom (MvPolynomial.aeval (R := k) x)
   have : Algebra.Etale (MvPolynomial (Fin n) k) A := RingHom.etale_algebraMap.1 hx
-  ((KaehlerDifferential.mvPolynomialBasis k (Fin n)).baseChange A).map
-    (KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale k (MvPolynomial (Fin n) k) A)
+  kaehlerBasisOfFormallyEtale k (MvPolynomial (Fin n) k) A
+    (KaehlerDifferential.mvPolynomialBasis k (Fin n))
 
 /-- The basis of `Ω[A⁄k]` given by étale coordinates `x` consists of the differentials `dx_l`. -/
 theorem kaehlerBasisOfEtale_apply {A : Type u} [CommRing A] [Algebra k A] {n : ℕ}
@@ -101,15 +98,9 @@ theorem kaehlerBasisOfEtale_apply {A : Type u} [CommRing A] [Algebra k A] {n : �
   have : IsScalarTower k (MvPolynomial (Fin n) k) A :=
     IsScalarTower.of_algHom (MvPolynomial.aeval (R := k) x)
   have : Algebra.Etale (MvPolynomial (Fin n) k) A := RingHom.etale_algebraMap.1 hx
-  have hb : KaehlerDifferential.mvPolynomialBasis k (Fin n) l =
-      KaehlerDifferential.D k _ (MvPolynomial.X l) :=
-    (KaehlerDifferential.mvPolynomialBasis k (Fin n)).repr.injective (by
-      rw [Module.Basis.repr_self, KaehlerDifferential.mvPolynomialBasis_repr_D_X])
-  have hx' : algebraMap (MvPolynomial (Fin n) k) A (MvPolynomial.X l) = x l :=
-    MvPolynomial.aeval_X x l
-  rw [kaehlerBasisOfEtale, Module.Basis.map_apply, Module.Basis.baseChange_apply, hb, ← hx',
-    ← KaehlerDifferential.tensorKaehlerEquivOfFormallyEtale_symm_D_algebraMap,
-    LinearEquiv.apply_symm_apply]
+  rw [kaehlerBasisOfEtale, kaehlerBasisOfFormallyEtale_apply,
+    KaehlerDifferential.mvPolynomialBasis_apply, KaehlerDifferential.map_D]
+  exact congrArg _ (MvPolynomial.aeval_X x l)
 
 /-- Two families of coordinates that make a nonzero algebra `A` étale over a polynomial ring have
 the same length: both give bases of `Ω[A⁄k]`. -/
@@ -139,53 +130,35 @@ theorem algHom_fibreIdeal_eq_zero {B : Type*} [CommRing B] [Algebra k B] (ψ : A
   simp [hψ]
 
 include hx in
-/-- The fibre `A ⧸ (x - q)` has no Kähler differentials: they are spanned by the images of
-the `dx_l`, which vanish. -/
-theorem subsingleton_kaehler_quotient_fibreIdeal :
-    Subsingleton Ω[A ⧸ fibreIdeal x q⁄k] := by
-  let B := A ⧸ fibreIdeal x q
-  let φ : Ω[A⁄k] →ₗ[A] Ω[B⁄k] := KaehlerDifferential.map k k A B
-  have hφ : ∀ ω, φ ω = 0 := by
-    intro ω
-    refine (Submodule.span_le (p := LinearMap.ker φ)).2 ?_ ((kaehlerBasisOfEtale x hx).mem_span ω)
-    rintro _ ⟨l, rfl⟩
-    have hl : (Ideal.Quotient.mk (fibreIdeal x q) (x l)) = algebraMap k B (q l) := by
-      rw [← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq]
-      exact Ideal.subset_span ⟨l, rfl⟩
-    -- membership in `LinearMap.ker φ` means `φ` sends the basis vector to zero
-    change φ _ = 0
-    rw [kaehlerBasisOfEtale_apply, KaehlerDifferential.map_D]
-    -- `algebraMap A B` is the quotient map by the fibre ideal
-    change D k B (Ideal.Quotient.mk _ (x l)) = 0
-    rw [hl, Derivation.map_algebraMap]
-  refine subsingleton_of_forall_eq 0 fun ω ↦ ?_
-  have hω : ω ∈ Submodule.span B (Set.range (D k B)) := by
-    rw [KaehlerDifferential.span_range_derivation]; trivial
-  refine (Submodule.span_le (p := (⊥ : Submodule B Ω[B⁄k]))).2 ?_ hω
-  rintro _ ⟨b, rfl⟩
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective b
-  have := hφ (D k A a)
-  rw [KaehlerDifferential.map_D] at this
-  exact this
+/-- The fibre `A ⧸ (x - q)` is étale over `k`: `A` is smooth over `k` and the differentials of
+`x - q` are the basis `dx_l` of `Ω[A⁄k]`. -/
+theorem etale_quotient_fibreIdeal : Algebra.Etale k (A ⧸ fibreIdeal x q) := by
+  let : Algebra (MvPolynomial (Fin d) k) A := (MvPolynomial.aeval (R := k) x).toRingHom.toAlgebra
+  have : IsScalarTower k (MvPolynomial (Fin d) k) A :=
+    IsScalarTower.of_algHom (MvPolynomial.aeval (R := k) x)
+  have : Algebra.Etale (MvPolynomial (Fin d) k) A := RingHom.etale_algebraMap.1 hx
+  have : Algebra.Smooth k A := .comp k (MvPolynomial (Fin d) k) A
+  refine (kaehlerBasisOfEtale x hx).etale_quotient_span_range fun l ↦ ?_
+  rw [kaehlerBasisOfEtale_apply, map_sub, Derivation.map_algebraMap, sub_zero]
 
 include hx in
 /-- The fibre `A ⧸ (x - q)` is formally unramified over `k`. -/
 theorem formallyUnramified_quotient_fibreIdeal :
     Algebra.FormallyUnramified k (A ⧸ fibreIdeal x q) :=
-  ⟨subsingleton_kaehler_quotient_fibreIdeal hx q⟩
+  have := etale_quotient_fibreIdeal hx q
+  inferInstance
+
+include hx in
+/-- The fibre `A ⧸ (x - q)` has no Kähler differentials. -/
+theorem subsingleton_kaehler_quotient_fibreIdeal :
+    Subsingleton Ω[A ⧸ fibreIdeal x q⁄k] :=
+  (formallyUnramified_quotient_fibreIdeal hx q).subsingleton_kaehlerDifferential
 
 include hx in
 /-- The fibre `A ⧸ (x - q)` is finite over `k`. -/
-theorem finite_quotient_fibreIdeal : Module.Finite k (A ⧸ fibreIdeal x q) := by
-  have := formallyUnramified_quotient_fibreIdeal hx q
-  let : Algebra (MvPolynomial (Fin d) k) A := (MvPolynomial.aeval (R := k) x).toRingHom.toAlgebra
-  have : IsScalarTower k (MvPolynomial (Fin d) k) A :=
-    IsScalarTower.of_algHom (MvPolynomial.aeval (R := k) x)
-  have : Algebra.Etale (MvPolynomial (Fin d) k) A := RingHom.etale_algebraMap.1 hx
-  have : Algebra.FinitePresentation k A := Algebra.FinitePresentation.trans k
-    (MvPolynomial (Fin d) k) A
-  have : Algebra.EssFiniteType k (A ⧸ fibreIdeal x q) := inferInstance
-  exact Algebra.FormallyUnramified.finite_of_free k _
+theorem finite_quotient_fibreIdeal : Module.Finite k (A ⧸ fibreIdeal x q) :=
+  have := etale_quotient_fibreIdeal hx q
+  Algebra.FormallyUnramified.finite_of_free k _
 
 /-- The map `A ⧸ (x - q) → B` induced by `ψ : A → B` with `ψ ∘ x = q`. -/
 noncomputable abbrev fibreLift {B : Type*} [CommRing B] [Algebra k B] (ψ : A →ₐ[k] B)
@@ -204,22 +177,13 @@ through a `k`-point of `A`. -/
 theorem exists_eq_ofId_comp [IsAlgClosed k] {K : Type*} [CommRing K] [IsDomain K] [Algebra k K]
     (ψ : A →ₐ[k] K) (hψ : ∀ l, ψ (x l) = algebraMap k K (q l)) :
     ∃ φ : A →ₐ[k] k, (∀ l, φ (x l) = q l) ∧ ψ = (Algebra.ofId k K).comp φ := by
-  have := finite_quotient_fibreIdeal hx q
-  let ψ' := fibreLift q ψ hψ
-  have : Algebra.IsIntegral k ψ'.range := ⟨fun ⟨_, b, rfl⟩ ↦
-    (isIntegral_algHom_iff ψ'.range.val Subtype.val_injective).1
-      ((Algebra.IsIntegral.isIntegral b).map ψ')⟩
-  let e := AlgEquiv.ofBijective (Algebra.ofId k ψ'.range)
-    (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := k) (K := ψ'.range))
-  have he (a : A) : algebraMap k K (((e.symm.toAlgHom.comp ψ'.rangeRestrict).comp
-      (Ideal.Quotient.mkₐ k _)) a) = ψ a := by
-    -- `algebraMap k K` factors as `e` followed by the inclusion of `ψ'.range`
-    change ((e (e.symm _) : ψ'.range) : K) = _
-    rw [AlgEquiv.apply_symm_apply]
-    exact fibreLift_mk q ψ hψ a
-  refine ⟨(e.symm.toAlgHom.comp ψ'.rangeRestrict).comp (Ideal.Quotient.mkₐ k _),
-    fun l ↦ (algebraMap k K).injective ?_, AlgHom.ext fun a ↦ (he a).symm⟩
-  rw [he, hψ]
+  have := etale_quotient_fibreIdeal hx q
+  obtain ⟨φ, hφ⟩ := AlgHom.exists_eq_ofId_comp_of_isFiniteSplit (fibreLift q ψ hψ)
+  have he (a : A) : algebraMap k K (φ (Ideal.Quotient.mk _ a)) = ψ a := by
+    rw [← fibreLift_mk q ψ hψ, hφ, AlgHom.comp_apply, Algebra.ofId_apply]
+  refine ⟨φ.comp (Ideal.Quotient.mkₐ k _), fun l ↦ (algebraMap k K).injective ?_,
+    AlgHom.ext fun a ↦ (he a).symm⟩
+  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, he, hψ]
 
 include hx in
 /-- There are finitely many `k`-points of `A` with `φ ∘ x = q`. -/
@@ -236,26 +200,16 @@ theorem finite_setOf_algHom_coord_eq :
   have := Finite.of_injective f hf
   exact Set.toFinite _
 
-/-- The kernel of `k[ε] → k` squares to zero. -/
-theorem isNilpotent_ker_fstHom :
-    IsNilpotent (RingHom.ker (TrivSqZeroExt.fstHom k k k : DualNumber k →+* k)) := by
-  refine ⟨2, le_bot_iff.1 ?_⟩
-  rw [Submodule.pow_succ, Submodule.pow_one]
-  refine Ideal.mul_le.2 fun a ha b hb ↦ ?_
-  have ha : a.fst = 0 := ha
-  have hb : b.fst = 0 := hb
-  rw [Ideal.mem_bot]
-  ext <;> simp [ha, hb]
-
 include hx in
 /-- A map `ψ : A → k[ε]` with `ψ ∘ x = q` is constant: the fibre `A ⧸ (x - q)` is unramified. -/
 theorem eq_ofId_comp_fstHom_comp (ψ : A →ₐ[k] DualNumber k)
     (hψ : ∀ l, ψ (x l) = algebraMap k _ (q l)) :
     ψ = ((Algebra.ofId k _).comp (TrivSqZeroExt.fstHom k k k)).comp ψ := by
-  refine RingHom.FormallyUnramified.algHom_ext_aeval hx.formallyUnramified
-    (π := TrivSqZeroExt.fstHom k k k) isNilpotent_ker_fstHom (AlgHom.ext fun a ↦ ?_) fun l ↦ ?_
-  · simp
-  · simp [hψ]
+  have := formallyUnramified_quotient_fibreIdeal hx q
+  have h := AlgHom.eq_ofId_comp_fstHom_comp_of_formallyUnramified (fibreLift q ψ hψ)
+  refine AlgHom.ext fun a ↦ ?_
+  have ha := AlgHom.congr_fun h (Ideal.Quotient.mk _ a)
+  rwa [fibreLift_mk] at ha
 
 end Fibre
 

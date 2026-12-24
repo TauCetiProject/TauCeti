@@ -67,10 +67,9 @@ theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.ap
     [Field K] [Algebra k K] (κ : c.R →ₐ[k] K) (M : IntermediateField k K)
     (hM : ∀ j, κ (w j) ∈ M) (r : c.R) : κ r ∈ M := by
   let κ' : c.R ⟶ _root_.CommAlgCat.of k K := _root_.CommAlgCat.ofHom κ
-  have hg : Ideal.span (Set.range (κ'.hom ∘ w)) = ⊤ := by
-    rw [Set.range_comp, ← RingHom.coe_coe κ'.hom, ← Ideal.map_span]
-    exact (congrArg (Ideal.map (κ'.hom : c.R →+* K)) hw).trans (Ideal.map_top _)
-  obtain ⟨j, hj⟩ := exists_isUnit_of_span_eq_top hg
+  have hg : Ideal.span (Set.range (κ'.hom ∘ w)) = ⊤ := Ideal.span_range_comp_eq_top κ'.hom hw
+  obtain ⟨j, hj⟩ := Module.isUnimodular_iff_exists_isUnit.mp
+    (Module.isUnimodular_pi_iff_span_range_eq_top.mpr hg)
   have hη := app_map_eq_mk i κ' hw hpt hg
   obtain ⟨P, -, -, hPg, hspread⟩ := exists_isHomogeneous_mem_of_isOpenSubfunctor hi hcl
     c.isOpenSubfunctor_locus hg hη (c.mem_locus_obj_iff.2 ⟨κ', rfl⟩)
@@ -122,32 +121,24 @@ theorem EtaleChart.isAlgebraic_of_isNoetherNormalization (hi : ∀ A, Function.I
   let : Algebra S K := (κ.comp y).toRingHom.toAlgebra
   have : IsScalarTower S c.R K := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower k S K := IsScalarTower.of_algebraMap_eq fun a ↦ ((κ.comp y).commutes a).symm
-  -- `T` is the image of `S` in `K`; the coordinates `κ (w j)` are integral over it.
-  let f : Fin n → K := fun l ↦ ∑ j, Λ l.succ j • (κ ∘ w) j
-  let T : Subalgebra k K := Algebra.adjoin k (Set.range f)
-  have hf : κ.comp y = MvPolynomial.aeval f := by
-    rw [MvPolynomial.comp_aeval]
-    congr 1
-    funext l
-    simp only [f, Function.comp_apply, map_sum, map_smul]
-  have hT : T = (MvPolynomial.aeval f).range := Algebra.adjoin_range_eq_range_aeval k f
-  let φ : S →ₐ[k] T := (MvPolynomial.aeval f).codRestrict T fun s ↦ hT ▸ ⟨s, rfl⟩
-  let : Algebra S T := φ.toRingHom.toAlgebra
-  have : IsScalarTower S T K := IsScalarTower.of_algebraMap_eq fun s ↦ DFunLike.congr_fun hf s
-  have : Algebra.IsIntegral S T := Algebra.isIntegral_of_surjective fun x ↦ by
-    obtain ⟨s, hs⟩ : (x : K) ∈ (MvPolynomial.aeval f).range := by
-      rw [← hT]
-      exact x.prop
-    exact ⟨s, Subtype.ext hs⟩
   have hκΛ : ∑ j, Λ 0 j • (κ ∘ w) j = 1 := by
     simp only [Function.comp_apply, ← map_smul, ← map_sum, hΛ₀, map_one]
+  -- The values of the forms at `κ ∘ w` come from `S`: `1` for `Λ 0` and `X l` for `Λ l.succ`.
+  have hmem (l : Fin (n + 1)) :
+      ∑ j, Λ l j • (κ ∘ w) j ∈ (IsScalarTower.toAlgHom k S K).range := by
+    cases l using Fin.cases with
+    | zero => exact ⟨1, by rw [map_one, hκΛ]⟩
+    | succ l =>
+      refine ⟨MvPolynomial.X l, ?_⟩
+      -- `algebraMap S K` is `κ` composed with `evalTail Λ w`
+      change κ (MvPolynomial.aeval (fun l ↦ ∑ j, Λ l.succ j • w j) (MvPolynomial.X l)) = _
+      simp only [MvPolynomial.aeval_X, map_sum, map_smul, Function.comp_apply]
   -- `M`, the algebraic closure of `S` in `K`, contains the coordinates, hence every `κ r`.
   let M : IntermediateField k K :=
     { (Subalgebra.algebraicClosure S K).restrictScalars k with
       inv_mem' := fun _ hx ↦ IsAlgebraic.inv_iff.2 hx }
   have hM (j : Fin (N + 1)) : κ (w j) ∈ M :=
-    (isIntegral_trans (R := S) (A := T) _
-      (hΛ.isIntegral_adjoin_succ (liesOnCone_refl _) hκΛ j)).isAlgebraic
+    (hΛ.isIntegral_of_mem_range (R := S) (liesOnCone_refl _) hmem j).isAlgebraic
   exact ⟨fun r ↦ (isAlgebraic_algebraMap_iff (A := K) hκ).1
     (c.apply_mem_of_coords_mem hi hcl hw hpt κ M hM r)⟩
 
@@ -259,13 +250,13 @@ theorem exists_etale_projection [CharZero k] (hi : ∀ A, Function.Injective (i.
   let U := c.away δ z hz
   -- The point of `c` over `K` lies in `U`, as `κ δ ≠ 0`.
   let κ' : c.R ⟶ _root_.CommAlgCat.of k K := _root_.CommAlgCat.ofHom κ
-  have hg := span_range_comp_eq_top κ' hw
+  have hg : Ideal.span (Set.range (κ'.hom ∘ w)) = ⊤ := Ideal.span_range_comp_eq_top κ'.hom hw
   have hηU : X.map κ'.op.op c.pt ∈ U.locus.obj _ := (c.mem_locus_away_obj_iff δ z hz).2
     ⟨κ', Ne.isUnit fun h ↦ hδ (hκ (h.trans (map_zero κ).symm)), rfl⟩
   obtain ⟨q, hq⟩ := exists_fiber_mem_of_isOpenSubfunctor (A := c.R) hi hcl hΛ₀
     (fun l ↦ MvPolynomial.aeval_X _ l) halg hκ hg (app_map_eq_mk i κ' hw hpt hg)
     U.isOpenSubfunctor_locus hηU
-  have hw' : Ideal.span (Set.range w') = ⊤ := span_range_comp_eq_top ι₀ hw
+  have hw' : Ideal.span (Set.range w') = ⊤ := Ideal.span_range_comp_eq_top ι₀.hom hw
   refine ⟨rfl, U, w', hw', q,
     app_map_eq_mk i ι₀ hw hpt hw', ?_, ?_, fun _ ↦ rfl, hq⟩
   · exact (liesOnCone_refl (k := k) (κ ∘ w)).of_ker (φ := κ) ι₀.hom fun r hr ↦ by

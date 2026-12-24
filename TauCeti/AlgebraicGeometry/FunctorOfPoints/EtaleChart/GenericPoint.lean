@@ -92,8 +92,9 @@ theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖ�
   | h w₀ hw₀ => ?_
   replace hw₀ : Ideal.span (Set.range (w₀ : Fin (N + 1) → c₀.R)) = ⊤ := hw₀
   -- `ζ ∘ w₀` is unimodular in `k`, so some `w₀ j` is outside `ker ζ`.
-  have hv : Ideal.span (Set.range (ζ.hom ∘ w₀)) = ⊤ := span_range_comp_eq_top ζ hw₀
-  obtain ⟨j₀, hj₀⟩ := exists_isUnit_of_span_eq_top (K := k) hv
+  have hv : Ideal.span (Set.range (ζ.hom ∘ w₀)) = ⊤ := Ideal.span_range_comp_eq_top ζ.hom hw₀
+  obtain ⟨j₀, hj₀⟩ := Module.isUnimodular_iff_exists_isUnit.mp
+    (Module.isUnimodular_pi_iff_span_range_eq_top.mpr hv)
   -- A minimal prime `q` below `ker ζ`: a component of the algebra of `c₀` through `z₀`.
   have := RingHom.ker_isPrime ζ.hom.toRingHom
   obtain ⟨q, hq, hqζ⟩ :=
@@ -105,9 +106,8 @@ theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖ�
   let ι₀ := _root_.CommAlgCat.principalLocalizationMap c₀.R β
   have hι₀ (j : Fin (N + 1)) : ι₀.hom (w₀ j) = u * w j :=
     (_root_.CommAlgCat.principalLocalizationMap_hom_apply c₀.R β (w₀ j)).trans (hu j)
-  have hwa : Ideal.span (Set.range (algebraMap c₀.R (Localization.Away β) ∘ w₀)) = ⊤ := by
-    rw [Set.range_comp, ← Ideal.map_span]
-    exact (congrArg (Ideal.map (algebraMap c₀.R (Localization.Away β))) hw₀).trans (Ideal.map_top _)
+  have hwa : Ideal.span (Set.range (algebraMap c₀.R (Localization.Away β) ∘ w₀)) = ⊤ :=
+    Ideal.span_range_comp_eq_top _ hw₀
   have hw : Ideal.span (Set.range w) = ⊤ := by
     refine eq_top_iff.2 (hwa.symm.le.trans (Ideal.span_le.2 ?_))
     rintro _ ⟨j, rfl⟩

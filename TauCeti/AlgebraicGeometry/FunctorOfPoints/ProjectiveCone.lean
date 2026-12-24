@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
 public import TauCeti.RingTheory.NoetherNormalization.AffineChart
 public import TauCeti.RingTheory.NoetherNormalization.Constant
+public import TauCeti.RingTheory.Ideal.Maps
+public import TauCeti.LinearAlgebra.Unimodular
 
 /-!
 # Points on the cone of a point of a projectively embedded functor
@@ -64,21 +66,6 @@ theorem app_map_eq_mk {A B : _root_.CommAlgCat.{u} k} (κ : A ⟶ B) {y : X.obj 
   (NatTrans.naturality_apply i _ y).trans ((congrArg _ hy).trans (projSpace.map_mk κ w hw))
 
 end Coordinates
-
-/-- The image of a unimodular tuple under a map of algebras is unimodular. -/
-theorem span_range_comp_eq_top {A B : _root_.CommAlgCat.{u} k} (f : A ⟶ B) {w : Fin (N + 1) → A}
-    (hw : Ideal.span (Set.range w) = ⊤) : Ideal.span (Set.range (f.hom ∘ w)) = ⊤ := by
-  rw [Set.range_comp, ← RingHom.coe_coe f.hom, ← Ideal.map_span]
-  exact (congrArg (Ideal.map (f.hom : A →+* B)) hw).trans (Ideal.map_top _)
-
-omit [Field k] in
-/-- A unimodular tuple over a field has a unit entry. -/
-theorem exists_isUnit_of_span_eq_top {K : Type*} [Field K] {g : Fin (N + 1) → K}
-    (hg : Ideal.span (Set.range g) = ⊤) : ∃ j, IsUnit (g j) := by
-  by_contra! h
-  refine bot_ne_top ((Ideal.span_eq_bot.2 ?_).symm.trans hg)
-  rintro _ ⟨j, rfl⟩
-  exact not_not.1 fun hj ↦ h j (Ne.isUnit hj)
 
 /-- The universal coordinates of the affine chart `X j = 1` of the cone of `g` are unimodular. -/
 theorem span_range_coneAffineChart_coord {K : Type u} [Field K] [Algebra k K]
@@ -160,7 +147,8 @@ theorem exists_isHomogeneous_mem_of_isOpenSubfunctor
       ∀ (C : _root_.CommAlgCat.{u} k) (w : Fin (N + 1) → C) (hw : Ideal.span (Set.range w) = ⊤),
         LiesOnCone k g w → IsUnit (MvPolynomial.aeval w P) →
           ∃ z ∈ V.obj (op (op C)), i.app _ z = projSpace.mk w hw := by
-  obtain ⟨j, hj⟩ := exists_isUnit_of_span_eq_top hg
+  obtain ⟨j, hj⟩ := Module.isUnimodular_iff_exists_isUnit.mp
+    (Module.isUnimodular_pi_iff_span_range_eq_top.mpr hg)
   obtain ⟨y, hy⟩ := exists_app_eq_mk_coneAffineChart hcl hx hj
   let D := _root_.CommAlgCat.of k (ConeAffineChart k g hj)
   let ψ : D ⟶ _root_.CommAlgCat.of k K :=
@@ -254,7 +242,7 @@ theorem exists_app_eq_algebraMap_of_liesOnCone (hi : ∀ A, Function.Injective (
       -- unfold the reindexing through `ULift` and the coercion of `φ'` to `φ`
       change coneValue i f D (φ' ∘ (w ∘ ULift.up)) = φ (coneValue i f C (w ∘ ULift.up))
       rw [coneValue_eq hi f (C := .of k C) x _ hw hx, coneValue_eq hi f (C := .of k D) _ _ _
-        (app_map_eq_mk i φ' hw hx (span_range_comp_eq_top φ' hw))]
+        (app_map_eq_mk i φ' hw hx (Ideal.span_range_comp_eq_top φ'.hom hw))]
       exact NatTrans.naturality_apply f φ'.op.op x)
     (fun {C} _ _ a w ha hcone hwu ↦ by
       rcases subsingleton_or_nontrivial C with hC | hC
