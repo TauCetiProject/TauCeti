@@ -27,8 +27,8 @@ provides the `R`-module structure on horizontal sections and horizontal maps:
 
 ## Main results
 
-* `TauCeti.ModuleConnection.IsHorizontal.zero`, `.add`, `.neg`, `.sub`, `.smul`: `R`-module
-  closure of horizontal maps.
+* `TauCeti.ModuleConnection.isHorizontal_zero`, `TauCeti.ModuleConnection.IsHorizontal.add`,
+  `.neg`, `.sub`, `.smul`: `R`-module closure of horizontal maps.
 * `TauCeti.ModuleConnection.IsHorizontal.map_mem_horizontalSections`: horizontal maps preserve
   horizontal sections.
 * `TauCeti.ModuleConnection.IsHorizontal.of_comp_injective`, `.of_comp_surjective`: cancellation
@@ -137,11 +137,9 @@ variable {R A Ω : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 /-- The negation of a horizontal map is horizontal. -/
 theorem IsHorizontal.neg {c : ModuleConnection d M} {c' : ModuleConnection d N}
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) : c.IsHorizontal c' (-f) :=
-  -- Both sides are additive inverses of `c' (f m)`.
-  (isHorizontal_iff ..).mpr fun m ↦ left_neg_eq_right_neg (a := c' (f m))
-    (by rw [← map_add, LinearMap.neg_apply, neg_add_cancel, map_zero])
-    (by rw [(isHorizontal_iff ..).mp hf m, ← LinearMap.add_apply, ← LinearMap.rTensor_add,
-      add_neg_cancel, LinearMap.rTensor_zero, LinearMap.zero_apply])
+  (isHorizontal_iff ..).mpr fun m ↦ by
+    rw [LinearMap.neg_apply, map_neg, (isHorizontal_iff ..).mp hf m, LinearMap.rTensor_neg,
+      LinearMap.neg_apply]
 
 /-- The difference of two horizontal maps is horizontal. -/
 theorem IsHorizontal.sub {c : ModuleConnection d M} {c' : ModuleConnection d N}
