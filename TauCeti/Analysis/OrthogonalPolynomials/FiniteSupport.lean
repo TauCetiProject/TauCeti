@@ -28,11 +28,11 @@ recurrence:
   `charpoly_orthonormalJacobiMatrix_of_le_encard` it is then also the characteristic polynomial of
   the symmetric Jacobi matrix `orthonormalJacobiMatrix μ n`.
 
-For an orthogonality measure (infinite support) these are `monic_add_two` and
-`monic_eq_monicThreeTerm`. The three-term recurrence is proved without the expansion of `x p_n` in
-the orthogonal basis, which needs a support of more than `n + 1` points: the difference of the two
-sides has degree at most `n < g` and is orthogonal to every polynomial of degree at most `n`, so it
-vanishes.
+For an orthogonality measure (infinite support) these hold in every degree, and give
+`beta_pos`, `monic_add_two` and `monic_eq_monicThreeTerm`. The three-term recurrence is proved
+without the expansion of `x p_n` in the orthogonal basis, which needs a support of more than
+`n + 1` points: the right-hand side is monic of degree `n + 1 ≤ g` and orthogonal to every
+polynomial of degree at most `n`, so it is `p_{n+1}` by uniqueness (`eq_monic`).
 
 ## Main results
 
@@ -42,13 +42,20 @@ vanishes.
 * `beta_pos_of_lt_encard`: `β_{n+1} > 0` for `n + 1 < g`.
 * `monic_succ_of_lt_encard`: the finite three-term recurrence.
 * `monic_eq_monicThreeTerm_of_le_encard`: `p_n` is the recurrence polynomial for `n ≤ g`.
+* `beta_pos`, `monic_one_eq_X_sub_C_alpha`, `monic_add_two`, `monic_eq_monicThreeTerm`,
+  `orthonormal_one`: the case of an orthogonality measure.
 
 ## References
 
+* T. S. Chihara, *An Introduction to Orthogonal Polynomials*, Gordon and Breach, 1978, Ch. I,
+  Theorem 4.1, p. 18.
+* M. E. H. Ismail, *Classical and Quantum Orthogonal Polynomials in One Variable*, Cambridge
+  University Press, 2005, Theorem 2.2.1, p. 22.
 * G. Meurant, Z. Strakoš, *The Lanczos and conjugate gradient algorithms in finite precision
   arithmetic*, Acta Numerica 15 (2006), 471–542, (2.4)–(2.5), pp. 480–482.
 * W. Gautschi, *Orthogonal Polynomials: Computation and Approximation*, Oxford University Press,
   2004, §1.1 and Theorem 1.27.
+* *NIST Digital Library of Mathematical Functions*, §18.2(iv), 18.2.11_4–18.2.11_6.
 -/
 
 public section
@@ -57,7 +64,11 @@ open MeasureTheory Polynomial
 
 namespace TauCeti.OrthogonalPolynomials
 
-variable {μ : Measure ℝ} (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
+variable {μ : Measure ℝ}
+
+section FiniteMoments
+
+variable (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ)
 include hint
 
 /-! ## The squared norms and the junk values -/
@@ -117,18 +128,16 @@ theorem monic_succ_of_lt_encard {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard
       (X - C (alpha μ n)) * monic μ n - C (beta μ n) * monic μ (n - 1) := by
   have hp := isOrthogonal_monic hint
   have hpos : 0 < normSq μ (monic μ) n := (normSq_monic_pos_iff hint).2 hn
-  set D := monic μ (n + 1) - ((X - C (alpha μ n)) * monic μ n - C (beta μ n) * monic μ (n - 1))
-  -- `D` has degree at most `n`, as the leading terms of the two monic sides cancel
-  have hdeg : D.natDegree < n + 1 := by
-    refine IsMonicOfDegree.natDegree_sub_lt n.succ_ne_zero
-      ⟨natDegree_monic μ _, monic_monic μ _⟩ (IsMonicOfDegree.sub ?_ ?_)
+  set R := (X - C (alpha μ n)) * monic μ n - C (beta μ n) * monic μ (n - 1)
+  -- `R` is monic of degree `n + 1`
+  have hR : IsMonicOfDegree R (n + 1) := by
+    refine IsMonicOfDegree.sub ?_ ?_
     · simpa [add_comm] using (isMonicOfDegree_X_sub_one (alpha μ n)).mul
         ⟨natDegree_monic μ n, monic_monic μ n⟩
     · exact (natDegree_C_mul_le _ _).trans_lt (by rw [natDegree_monic]; omega)
-  -- `D` is orthogonal to `monic μ k` for every `k ≤ n`
-  have horth (k : ℕ) (hk : k < n + 1) : pairing μ D (monic μ k) = 0 := by
-    simp only [D, sub_mul, pairing_sub_left hint, pairing_C_mul_left,
-      pairing_monic_monic_eq_zero hint hk, zero_sub]
+  -- `R` is orthogonal to `monic μ k` for every `k ≤ n`
+  have horth (k : ℕ) (hk : k < n + 1) : pairing μ R (monic μ k) = 0 := by
+    simp only [R, sub_mul, pairing_sub_left hint, pairing_C_mul_left]
     rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | rfl
     · rw [hp.pairing_eq_zero_of_natDegree_lt hint (q := monic μ k) (by simpa using hk), mul_zero,
         sub_zero]
@@ -142,8 +151,7 @@ theorem monic_succ_of_lt_encard {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard
         have hpos' : 0 < normSq μ (monic μ) k :=
           (normSq_monic_pos_iff hint).2 ((Nat.cast_le.2 k.le_succ).trans_lt hn)
         rw [hp.pairing_X_mul_pred hint, recA_monic, one_mul, Nat.add_sub_cancel, ← normSq_def,
-          beta_succ, div_mul_cancel₀ _ hpos'.ne']
-        ring
+          beta_succ, div_mul_cancel₀ _ hpos'.ne', sub_self]
     · -- `k = n`: `⟨x p_n, p_n⟩ = h'_n = α_n h_n`
       have hlow : beta μ k * pairing μ (monic μ (k - 1)) (monic μ k) = 0 := by
         rcases k with _ | m
@@ -151,16 +159,12 @@ theorem monic_succ_of_lt_encard {n : ℕ} (hn : (n : ℕ∞) < μ.support.encard
         · rw [Nat.add_sub_cancel, pairing_comm, pairing_monic_monic_eq_zero hint m.lt_succ_self,
             mul_zero]
       rw [hlow, sub_zero, ← normSqX_eq_pairing, ← normSq_def, alpha_def,
-        div_mul_cancel₀ _ hpos.ne', sub_self, neg_zero]
-  -- hence `⟨D, D⟩ = 0`, and `D`, of degree less than the size of the support, vanishes
-  have hmem : D ∈ Submodule.span ℝ (monic μ '' Set.Iio (n + 1)) := by
-    rw [hp.span_image_Iio, mem_degreeLT]
-    exact degree_le_natDegree.trans_lt (by exact_mod_cast hdeg)
-  have hDD : pairing μ D D = 0 :=
-    pairing_eq_zero_of_mem_span hint (fun k hk ↦ horth k (Set.mem_Iio.1 hk)) hmem
-  by_contra hne
-  exact (pairing_self_pos_of_natDegree_lt hint (sub_ne_zero.2 hne)
-    ((Nat.cast_le.2 (Nat.lt_succ_iff.1 hdeg)).trans_lt hn)).ne' hDD
+        div_mul_cancel₀ _ hpos.ne', sub_self]
+  -- so `R` is orthogonal to every polynomial of degree at most `n`, and is `monic μ (n + 1)`
+  refine (eq_monic hint (by exact_mod_cast Order.add_one_le_of_lt hn) hR.monic hR.natDegree_eq
+    fun q hq ↦ pairing_eq_zero_of_mem_span hint (fun k hk ↦ horth k (Set.mem_Iio.1 hk)) ?_).symm
+  rw [hp.span_image_Iio, mem_degreeLT]
+  exact degree_le_natDegree.trans_lt (by exact_mod_cast hq)
 
 /-- **The monic orthogonal polynomials of a finite support are recurrence polynomials.** For a
 measure with finite moments whose support has at least `n` points,
@@ -178,5 +182,45 @@ theorem monic_eq_monicThreeTerm_of_le_encard {n : ℕ} (hn : (n : ℕ∞) ≤ μ
       (Nat.cast_lt.2 (n + 1).lt_succ_self).trans_le hn
     rw [monic_succ_of_lt_encard hint hlt, Nat.add_sub_cancel, monicThreeTerm_add_two,
       ih₁ hlt.le, ih₀ ((Nat.cast_le.2 n.le_succ).trans hlt.le)]
+
+end FiniteMoments
+
+/-! ## Orthogonality measures
+
+An orthogonality measure has finite moments and infinite support, so the finite-support results
+apply in every degree. -/
+
+/-- **Positivity of `β_n`** (DLMF 18.2.11_6). For an orthogonality measure, `β_{n+1} > 0`. -/
+theorem beta_pos (hμ : IsOrthogonalityMeasure μ) (n : ℕ) : 0 < beta μ (n + 1) :=
+  beta_pos_of_lt_encard hμ.integrable_pow (by simp [hμ.encard_support])
+
+/-- For an orthogonality measure, `p_1 = x - α_0`. -/
+theorem monic_one_eq_X_sub_C_alpha (hμ : IsOrthogonalityMeasure μ) :
+    monic μ 1 = X - C (alpha μ 0) := by
+  simpa using monic_succ_of_lt_encard hμ.integrable_pow (n := 0) (by simp [hμ.encard_support])
+
+/-- **The monic recurrence** (DLMF 18.2.11_5). For an orthogonality measure,
+`p_{n+2} = (x - α_{n+1}) p_{n+1} - β_{n+1} p_n`. -/
+theorem monic_add_two (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
+    monic μ (n + 2) = (X - C (alpha μ (n + 1))) * monic μ (n + 1) -
+      C (beta μ (n + 1)) * monic μ n :=
+  monic_succ_of_lt_encard hμ.integrable_pow (by simp [hμ.encard_support])
+
+/-- **The monic orthogonal polynomials are recurrence polynomials** (Chihara, Ch. I,
+Theorem 4.1; Ismail, Theorem 2.2.1; Gautschi, Theorem 1.27; DLMF 18.2.11_4–18.2.11_5). For an
+orthogonality measure, `monic μ = monicThreeTerm (alpha μ) (beta μ)`, and `β_n > 0` for `n ≥ 1`
+by `beta_pos`. -/
+theorem monic_eq_monicThreeTerm (hμ : IsOrthogonalityMeasure μ) :
+    monic μ = monicThreeTerm (alpha μ) (beta μ) :=
+  funext fun n ↦
+    monic_eq_monicThreeTerm_of_le_encard hμ.integrable_pow (hμ.natCast_le_encard_support n)
+
+/-- For an orthogonality measure, the orthonormal polynomial of degree `1` is
+`q_1 = (x - α_0) / √(h_0 β_1)`. -/
+theorem orthonormal_one (hμ : IsOrthogonalityMeasure μ) :
+    orthonormal μ 1 =
+      C (√(normSq μ (monic μ) 0 * beta μ 1))⁻¹ * (X - C (alpha μ 0)) := by
+  rw [orthonormal_def, monic_one_eq_X_sub_C_alpha hμ, beta_succ,
+    mul_div_cancel₀ _ (hμ.normSq_pos (monic_ne_zero μ 0)).ne']
 
 end TauCeti.OrthogonalPolynomials

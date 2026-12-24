@@ -37,7 +37,7 @@ recurrence, which would divide by `β_g = 0`; the recurrence is a theorem.
 
 ## Main results
 
-* `Matrix.IsHermitian.lanczosVec_eq_aeval_orthonormal`: `q_j = orthonormal μ j (A) b`.
+* `Matrix.IsHermitian.lanczosVec_eq_aeval_orthonormal_mulVec`: `q_j = orthonormal μ j (A) b`.
 * `Matrix.IsHermitian.aeval_monic_mulVec_eq_smul_lanczosVec`: `monic μ j (A) b = √h_j q_j`, with
   `h_j` the squared norm of `monic μ j`.
 * `Matrix.IsHermitian.mulVec_lanczosVec`: the Lanczos relation
@@ -74,6 +74,21 @@ private theorem norm_toLp_aeval_mulVec (hA : A.IsHermitian) (b : ι → 𝕜) (p
     ‖WithLp.toLp 2 (aeval A p *ᵥ b)‖ = √(pairing (hA.vectorSpectralMeasure b) p p) := by
   rw [← hA.norm_sq_aeval_mulVec, Real.sqrt_sq (norm_nonneg _)]
 
+/-- **The Gram–Schmidt coefficient under the isometry `p ↦ p(A) b`.** By the moment identity,
+the coefficient `⟪p(A) b, Aⁿ b⟫ / ‖p(A) b‖²` of Gram–Schmidt is the real ratio
+`⟨p, xⁿ⟩_μ / ⟨p, p⟩_μ`. -/
+private theorem inner_div_norm_sq_toLp_aeval_mulVec (hA : A.IsHermitian) (b : ι → 𝕜) (p : ℝ[X])
+    (n : ℕ) :
+    inner 𝕜 (WithLp.toLp 2 (aeval A p *ᵥ b) : EuclideanSpace 𝕜 ι) (WithLp.toLp 2 ((A ^ n) *ᵥ b)) /
+        (‖WithLp.toLp 2 (aeval A p *ᵥ b)‖ : 𝕜) ^ 2 =
+      ((pairing (hA.vectorSpectralMeasure b) p (X ^ n) /
+        pairing (hA.vectorSpectralMeasure b) p p : ℝ) : 𝕜) := by
+  have h := hA.pairing_vectorSpectralMeasure b p (X ^ n)
+  rw [aeval_X_pow] at h
+  rw [EuclideanSpace.inner_toLp_toLp, dotProduct_comm, ← h, ← hA.norm_sq_aeval_mulVec]
+  push_cast
+  rfl
+
 /-- **Gram–Schmidt commutes with the isometry `p ↦ p(A) b`.** The `n`-th Gram–Schmidt vector of
 the Krylov sequence `b, A b, A² b, …` is `monic μ n (A) b`. -/
 private theorem gramSchmidt_pow_mulVec (hA : A.IsHermitian) (b : ι → 𝕜) (n : ℕ) :
@@ -87,21 +102,19 @@ private theorem gramSchmidt_pow_mulVec (hA : A.IsHermitian) (b : ι → 𝕜) (n
     rw [eq_sub_of_add_eq h.symm, monic_def μ n, map_sub, sub_mulVec, map_sum, sum_mulVec,
       aeval_X_pow, WithLp.toLp_sub, WithLp.toLp_sum, Nat.Iio_eq_range, Finset.sum_range]
     refine congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_)
-    -- the Gram–Schmidt coefficient is the real coefficient of `monic μ n`, by the moment identity
-    rw [ih k k.isLt, smul_eq_C_mul, aeval_C_mul_mulVec, WithLp.toLp_smul,
-      RCLike.real_smul_eq_coe_smul (K := 𝕜), EuclideanSpace.inner_toLp_toLp, dotProduct_comm,
-      ← aeval_X_pow (R := ℝ), ← hA.pairing_vectorSpectralMeasure, norm_toLp_aeval_mulVec,
-      ← RCLike.ofReal_pow, Real.sq_sqrt (pairing_self_nonneg _ _), ← RCLike.ofReal_div,
-      pairing_comm]
+    -- the Gram–Schmidt coefficient is the real coefficient of `monic μ n`
+    rw [ih k k.isLt, hA.inner_div_norm_sq_toLp_aeval_mulVec, pairing_comm, smul_eq_C_mul,
+      aeval_C_mul_mulVec]
+    simp [μ, RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
 /-- **The Lanczos vectors are the orthonormal polynomials of the spectral measure** applied to
 `b`: `q_j = orthonormal μ j (A) b` for every `j`, with `μ` the scalar spectral measure of `A` at
 `b`. Past the grade of `b` both sides are `0`. -/
-theorem lanczosVec_eq_aeval_orthonormal (hA : A.IsHermitian) (b : ι → 𝕜) (j : ℕ) :
+theorem lanczosVec_eq_aeval_orthonormal_mulVec (hA : A.IsHermitian) (b : ι → 𝕜) (j : ℕ) :
     lanczosVec A b j = aeval A (orthonormal (hA.vectorSpectralMeasure b) j) *ᵥ b := by
-  rw [lanczosVec_def, gramSchmidtNormed, gramSchmidt_pow_mulVec, norm_toLp_aeval_mulVec,
-    orthonormal_def, aeval_C_mul_mulVec, WithLp.ofLp_smul, WithLp.ofLp_toLp,
-    RCLike.real_smul_eq_coe_smul (K := 𝕜), RCLike.ofReal_inv, normSq_def]
+  rw [lanczosVec_def, gramSchmidtNormed, hA.gramSchmidt_pow_mulVec, hA.norm_toLp_aeval_mulVec,
+    orthonormal_def, aeval_C_mul_mulVec]
+  simp [normSq_def, RCLike.real_smul_eq_coe_smul (K := 𝕜)]
 
 /-- `monic μ j (A) b = √h_j q_j`, where `h_j` is the squared norm of `monic μ j` for the scalar
 spectral measure `μ` of `A` at `b`. -/
@@ -109,7 +122,7 @@ theorem aeval_monic_mulVec_eq_smul_lanczosVec (hA : A.IsHermitian) (b : ι → �
     aeval A (monic (hA.vectorSpectralMeasure b) j) *ᵥ b =
       √(normSq (hA.vectorSpectralMeasure b) (monic (hA.vectorSpectralMeasure b)) j) •
         lanczosVec A b j := by
-  rw [hA.lanczosVec_eq_aeval_orthonormal b, orthonormal_def, aeval_C_mul_mulVec, smul_smul]
+  rw [hA.lanczosVec_eq_aeval_orthonormal_mulVec b, orthonormal_def, aeval_C_mul_mulVec, smul_smul]
   rcases eq_or_ne (√(normSq (hA.vectorSpectralMeasure b) (monic (hA.vectorSpectralMeasure b)) j))
     0 with h | h
   · -- if `h_j = 0`, then `‖monic μ j (A) b‖² = h_j = 0`
@@ -167,7 +180,7 @@ theorem mulVec_lanczosVec (hA : A.IsHermitian) (b : ι → 𝕜) (j : ℕ) :
       rw [mulVec_mulVec, hmul, hX, map_add, map_add, add_mulVec, add_mulVec, aeval_C_mul_mulVec,
         aeval_C_mul_mulVec]
     have hq : lanczosVec A b j = (√(h j))⁻¹ • (aeval A (monic μ j) *ᵥ b) := by
-      rw [hA.lanczosVec_eq_aeval_orthonormal b, orthonormal_def, aeval_C_mul_mulVec]
+      rw [hA.lanczosVec_eq_aeval_orthonormal_mulVec b, orthonormal_def, aeval_C_mul_mulVec]
     -- the coefficients: `√h_(j+1)/√h_j = √β_(j+1)` and `β_j √h_(j−1)/√h_j = √β_j`
     have c₁ : (√(h j))⁻¹ * √(h (j + 1)) = √(beta μ (j + 1)) := by
       rw [beta_succ, Real.sqrt_div (normSq_nonneg _ _ _), inv_mul_eq_div]
@@ -184,9 +197,10 @@ theorem mulVec_lanczosVec (hA : A.IsHermitian) (b : ι → 𝕜) (j : ℕ) :
   · -- from the grade on, `q_j`, `q_(j+1)`, `α_j` and `β_j` all vanish
     rw [not_lt] at hj
     have hj' : μ.support.encard ≤ (j + 1 : ℕ) := hj.trans (Nat.cast_le.2 j.le_succ)
-    rw [lanczosVec_eq_aeval_orthonormal hA b j, lanczosVec_eq_aeval_orthonormal hA b (j + 1),
-      orthonormal_eq_zero_of_encard_le hint hj, orthonormal_eq_zero_of_encard_le hint hj',
-      alpha_eq_zero_of_encard_le hint hj, beta_eq_zero_of_encard_le hint hj]
+    rw [lanczosVec_eq_aeval_orthonormal_mulVec hA b j,
+      lanczosVec_eq_aeval_orthonormal_mulVec hA b (j + 1), orthonormal_eq_zero_of_encard_le hint hj,
+      orthonormal_eq_zero_of_encard_le hint hj', alpha_eq_zero_of_encard_le hint hj,
+      beta_eq_zero_of_encard_le hint hj]
     simp
 
 /-- For `i` below the grade, `q_i* q_l = δ_il`. -/

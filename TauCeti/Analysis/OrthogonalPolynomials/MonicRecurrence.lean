@@ -19,14 +19,12 @@ For the monic orthogonal polynomials `p_n = monic μ n` of a measure `μ` on `�
 
   `α_n = h'_n / h_n`, `β_0 = 0` and `β_n = h_n / h_{n-1}` for `n ≥ 1`.
 
-For an orthogonality measure, the second form of the recurrence (`X_mul_eq_recurrence`) of the
-monic system has `a_n = 1`, `b_n = α_n` and `c_n = β_n`, so `monic μ` is the sequence of monic
-recurrence polynomials `Polynomial.monicThreeTerm (alpha μ) (beta μ)`:
-
-  `p_0 = 1`, `p_1 = x - α_0`, `p_{n+2} = (x - α_{n+1}) p_{n+1} - β_{n+1} p_n`,
-
-with `β_n > 0` for `n ≥ 1` (DLMF 18.2.11_4–18.2.11_6), so that the algebra of three-term
-recurrences over a commutative ring applies to the orthogonal polynomials of a measure. Telescoping
+The second form of the recurrence (`X_mul_eq_recurrence`) of the monic system has `a_n = 1`,
+`b_n = α_n` and `c_n = β_n`. That `monic μ` is the sequence of monic recurrence polynomials
+`Polynomial.monicThreeTerm (alpha μ) (beta μ)`, with `β_n > 0` for `n ≥ 1`, is proved in
+`TauCeti.Analysis.OrthogonalPolynomials.FiniteSupport` for every measure with finite moments, up to
+the size of its support. For an arbitrary orthogonal system of an orthogonality measure, the
+monic polynomials `p_n / k_n` are recurrence polynomials as well. Telescoping
 `β_n = h_n / h_{n-1}` gives `h_n = h_0 β_1 ⋯ β_n`.
 
 The orthonormal polynomials `q_n = h_n^{-1/2} p_n` satisfy the symmetric recurrence
@@ -47,17 +45,13 @@ of `orthonormal μ n` is the `n`-th normalized Gram–Schmidt vector.
 
 * `recA_monic`, `recB_monic`, `recC_monic`: the second-form coefficients of the monic system are
   `1`, `α_n` and `β_n`.
-* `beta_pos`: `β_{n+1} > 0` for an orthogonality measure.
-* `monic_one_eq_X_sub_C_alpha`, `monic_add_two`: the monic recurrence.
-* `monic_eq_monicThreeTerm`: `monic μ = monicThreeTerm (alpha μ) (beta μ)`.
 * `IsOrthogonal.eq_C_leadingCoeff_mul_monicThreeTerm`: for any orthogonal system `p` with leading
   coefficients `k_n` and recurrence coefficients `a_n`, `b_n`, `c_n`, `p_n / k_n` is the
   recurrence polynomial with coefficients `α_k = b_k` and `β_k = a_{k-1} c_k`.
 * `normSq_monic_eq_mul_prod`: `h_n = h_0 β_1 ⋯ β_n`.
 * `recA_orthonormal`, `recB_orthonormal`, `recC_orthonormal`: the second-form coefficients of the
   orthonormal system are `√β_{n+1}`, `α_n` and `√β_n`.
-* `X_mul_orthonormal`: the recurrence of the orthonormal polynomials, and `orthonormal_one`:
-  `q_1 = (x - α_0) / √(h_0 β_1)`.
+* `X_mul_orthonormal`: the recurrence of the orthonormal polynomials.
 * `inner_polynomialEvalLp`: the `L²` inner product of two polynomials is their pairing.
 * `polynomialEvalLp_monic`, `polynomialEvalLp_orthonormal`: the classes of `monic μ n` and
   `orthonormal μ n` in `L²(μ)` are `InnerProductSpace.gramSchmidt` and
@@ -131,40 +125,7 @@ theorem beta_succ (μ : Measure ℝ) (n : ℕ) :
     beta μ (n + 1) = normSq μ (monic μ) (n + 1) / normSq μ (monic μ) n := by
   rw [← recC_monic, recC_succ, recA_monic, one_mul]
 
-/-- **Positivity of `β_n`** (DLMF 18.2.11_6). For an orthogonality measure, `β_{n+1} > 0`. -/
-theorem beta_pos (hμ : IsOrthogonalityMeasure μ) (n : ℕ) : 0 < beta μ (n + 1) := by
-  rw [beta_succ]
-  exact div_pos (hμ.normSq_pos (monic_ne_zero μ _)) (hμ.normSq_pos (monic_ne_zero μ _))
-
 /-! ## The monic recurrence -/
-
-/-- For an orthogonality measure, `p_1 = x - α_0`. -/
-theorem monic_one_eq_X_sub_C_alpha (hμ : IsOrthogonalityMeasure μ) :
-    monic μ 1 = X - C (alpha μ 0) := by
-  have h := (X_mul_eq_recurrence hμ (isOrthogonal_monic hμ.integrable_pow) 0).1
-  simp only [monic_zero, recA_monic, recB_monic, C_1, one_mul, mul_one] at h
-  linear_combination -h
-
-/-- **The monic recurrence** (DLMF 18.2.11_5). For an orthogonality measure,
-`p_{n+2} = (x - α_{n+1}) p_{n+1} - β_{n+1} p_n`. -/
-theorem monic_add_two (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
-    monic μ (n + 2) = (X - C (alpha μ (n + 1))) * monic μ (n + 1) -
-      C (beta μ (n + 1)) * monic μ n := by
-  have h := (X_mul_eq_recurrence hμ (isOrthogonal_monic hμ.integrable_pow) n).2
-  simp only [recA_monic, recB_monic, recC_monic, C_1, one_mul] at h
-  linear_combination -h
-
-/-- **The monic orthogonal polynomials are recurrence polynomials** (Chihara, Ch. I,
-Theorem 4.1; Ismail, Theorem 2.2.1; Gautschi, Theorem 1.27; DLMF 18.2.11_4–18.2.11_5). For an
-orthogonality measure, `monic μ = monicThreeTerm (alpha μ) (beta μ)`, and `β_n > 0` for `n ≥ 1`
-by `beta_pos`. -/
-theorem monic_eq_monicThreeTerm (hμ : IsOrthogonalityMeasure μ) :
-    monic μ = monicThreeTerm (alpha μ) (beta μ) := by
-  funext n
-  induction n using Nat.twoStepInduction with
-  | zero => rw [monic_zero, monicThreeTerm_zero]
-  | one => rw [monic_one_eq_X_sub_C_alpha hμ, monicThreeTerm_one]
-  | more n ih₀ ih₁ => rw [monic_add_two hμ, ih₀, ih₁, monicThreeTerm_add_two]
 
 /-- **The monic form of the recurrence of an orthogonal system.** For an orthogonal system `p` of
 an orthogonality measure, with leading coefficients `k_n` and recurrence coefficients `a_n`,
@@ -253,14 +214,6 @@ theorem X_mul_orthonormal (hμ : IsOrthogonalityMeasure μ) (n : ℕ) :
         C (alpha μ (n + 1)) * orthonormal μ (n + 1) + C √(beta μ (n + 1)) * orthonormal μ n := by
   simpa only [recA_orthonormal, recB_orthonormal, recC_orthonormal hμ] using
     X_mul_eq_recurrence hμ (orthonormal_spec hμ).1 n
-
-/-- For an orthogonality measure, the orthonormal polynomial of degree `1` is
-`q_1 = (x - α_0) / √(h_0 β_1)`. -/
-theorem orthonormal_one (hμ : IsOrthogonalityMeasure μ) :
-    orthonormal μ 1 =
-      C (√(normSq μ (monic μ) 0 * beta μ 1))⁻¹ * (X - C (alpha μ 0)) := by
-  rw [orthonormal_def, monic_one_eq_X_sub_C_alpha hμ, beta_succ,
-    mul_div_cancel₀ _ (hμ.normSq_pos (monic_ne_zero μ 0)).ne']
 
 /-! ## Comparison with Gram–Schmidt in `L²(μ)` -/
 
