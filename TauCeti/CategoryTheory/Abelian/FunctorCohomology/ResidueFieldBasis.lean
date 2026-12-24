@@ -10,8 +10,6 @@ public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Corepresentable
 public import TauCeti.Topology.LocallyConstant.DirectSum
 
-import TauCeti.CategoryTheory.Yoneda
-
 /-!
 # Leray–Hirsch bases from residue fields
 
@@ -120,10 +118,8 @@ private theorem comp_mk₀_lhLC (c : TestRingOver.{v} A)
   rw [(Functor.CorepresentableBy.uliftCoyoneda.{w} c).mk₀_comp_totalExtAddEquiv _
     (Functor.CorepresentableBy.uliftCoyoneda.{w} _)]
   congr 1
-  simp only [Functor.CorepresentableBy.uliftCoyoneda_homEquiv_apply,
-    Functor.CorepresentableBy.uliftCoyoneda_homEquiv_symm_apply]
-  -- the remaining morphism is the image of `𝟙` under `uliftCoyoneda.map`, that is
-  -- `c.toResidueField P ≫ 𝟙 _`, which `locallyConstant_map_toResidueField` accepts by definition
+  rw [Functor.CorepresentableBy.uliftCoyoneda_map_app_homEquiv, Equiv.symm_apply_apply,
+    Category.comp_id]
   exact locallyConstant_map_toResidueField Λ c P (m i)
 
 omit [HasExt.{t} (TestRingOver.{v} A ⥤ AddCommGrpCat.{max v w})] in
