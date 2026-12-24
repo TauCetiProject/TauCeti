@@ -52,7 +52,8 @@ prime `𝔩` of `Λ`, exponents and charges together cost one per column of heig
   `J 𝔩`, `𝔩 ∈ Λ`, has at most `r` indices and every label of `Φ(Λ)`
   has at most `a` columns of height one, and none outside the a-places, then the exponents plus
   charges of the boxes of fillings with injective columns add up to at most
-  `∑_{𝔩 ∈ Λ} A_𝔩 + r ·` the number of columns of height other than one at the labels of `Φ(Λ)`.
+  `∑_{𝔩 ∈ Λ} A_𝔩 + r ·` the number of columns of height greater than one at the labels of
+  `Φ(Λ)`.
 
 ## Provenance
 
@@ -227,7 +228,8 @@ theorem neighborExponent_add_neighborCharge_of_mem {Λ : Finset (HeightOneSpectr
 
 /-- At any label `σ`, if `#(J w_σ) ≤ r` when the induced prime `w_σ` lies in `Λ`, the exponents
 plus charges of the boxes of a family of columns with injective fillings cost at most `1` per column
-of height one and at most `r` per other column. -/
+of height one and at most `r` per column of height greater than one; the empty columns of height
+zero cost nothing. -/
 theorem sum_columns_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype C]
     {Λ : Finset (HeightOneSpectrum (𝓞 E))}
     {J : HeightOneSpectrum (𝓞 E) → Finset n} {r : ℕ} {σ : (ZMod (P.q₁ (22 * D.e)))ˣ}
@@ -235,31 +237,38 @@ theorem sum_columns_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype 
     (ht : C → ℕ) (fill : (c : C) → Fin (ht c) → n) (hfill : ∀ c, Injective (fill c)) :
     ∑ c : C, ∑ b : Fin (ht c), (D.neighborExponent p ι Λ J σ (fill c b) +
         D.neighborCharge p ι Λ J σ (ht c) (fill c b) : ℤ) ≤
-      #{c | ht c = 1} + r * #{c | ht c ≠ 1} := by
+      #{c | ht c = 1} + r * #{c | 1 < ht c} := by
   classical
   by_cases hσ : P.hostPadicPrime (22 * D.e) p ι σ ∈ Λ
   swap
   · simp only [D.neighborExponent_add_neighborCharge_eq_zero hσ, sum_const_zero]
     positivity
-  -- A column of height one costs exactly `1`; another costs its number of marked boxes.
+  -- Height one costs `1`; greater height costs its number of marked boxes; height zero costs `0`.
   have hcol (c : C) : ∑ b, (D.neighborExponent p ι Λ J σ (fill c b) +
-      D.neighborCharge p ι Λ J σ (ht c) (fill c b) : ℤ) ≤ if ht c = 1 then 1 else (r : ℤ) := by
+      D.neighborCharge p ι Λ J σ (ht c) (fill c b) : ℤ) ≤
+      (if ht c = 1 then 1 else 0) + if 1 < ht c then (r : ℤ) else 0 := by
     simp only [D.neighborExponent_add_neighborCharge_of_mem hσ]
-    split_ifs with h1
-    · simp [h1]
-    · simp only [h1, or_false, sum_boole]
+    rcases lt_trichotomy (ht c) 1 with h | h | h
+    · -- Height zero: the column is empty.
+      have : IsEmpty (Fin (ht c)) := by rw [show ht c = 0 by omega]; infer_instance
+      rw [Finset.univ_eq_empty, sum_empty]
+      positivity
+    · -- Height one: every box costs `1`.
+      simp [h]
+    · -- Greater height: the cost is the number of marked boxes.
+      have hne : ht c ≠ 1 := by omega
+      simp only [hne, h, or_false, sum_boole, reduceIte, zero_add]
       exact_mod_cast (card_le_card_of_injOn (fill c) (by simp [Set.MapsTo])
         (hfill c).injOn).trans (hJ hσ)
   refine (sum_le_sum fun c _ ↦ hcol c).trans_eq ?_
-  rw [sum_ite]
-  simp [mul_comm]
+  rw [sum_add_distrib, sum_boole, ← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
 
 /-- **Neighbour exponents and charges are bounded by the scaling exponents and the columns of height
-other than one.** Suppose that each `J 𝔩`, `𝔩 ∈ Λ`, has at most `r` indices, and that at each
+greater than one.** Suppose that each `J 𝔩`, `𝔩 ∈ Λ`, has at most `r` indices, and that at each
 label `σ` of `Φ(Λ)` the fillings of the columns are injective and there are at most `a = x · b`
 columns of height one, and none unless `σ` is an a-place. Then the exponents plus the charges of all
 boxes, over all labels, add up to at most `∑_{𝔩 ∈ Λ} A_𝔩` plus `r` times the number of columns of
-height other than one at the labels of `Φ(Λ)`. -/
+height greater than one at the labels of `Φ(Λ)`. -/
 theorem sum_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype C]
     {Λ : Finset (HeightOneSpectrum (𝓞 E))}
     {J : HeightOneSpectrum (𝓞 E) → Finset n} {r : ℕ}
@@ -272,7 +281,7 @@ theorem sum_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype C]
       (D.neighborExponent p ι Λ J σ (fill σ c b) +
         D.neighborCharge p ι Λ J σ (ht σ c) (fill σ c b) : ℤ) ≤
       ∑ l ∈ Λ, D.heckeScalingExponent p ι l +
-        r * ∑ σ ∈ D.placesInducing p ι Λ, #{c | ht σ c ≠ 1} := by
+        r * ∑ σ ∈ D.placesInducing p ι Λ, #{c | 1 < ht σ c} := by
   classical
   have h_count : ∑ l ∈ Λ, D.heckeScalingExponent p ι l =
       ∑ σ ∈ D.placesInducing p ι Λ, if σ ∈ D.aPlaces then x * D.b else 0 := by
@@ -280,11 +289,11 @@ theorem sum_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype C]
   rw [← sum_subset (subset_univ (D.placesInducing p ι Λ)) fun σ _ hσ ↦ by
     simp [D.neighborExponent_add_neighborCharge_eq_zero (D.mem_placesInducing.not.1 hσ)]]
   calc _ ≤ ∑ σ ∈ D.placesInducing p ι Λ,
-        ((#{c | ht σ c = 1} : ℤ) + r * #{c | ht σ c ≠ 1}) :=
+        ((#{c | ht σ c = 1} : ℤ) + r * #{c | 1 < ht σ c}) :=
         sum_le_sum fun σ hσ ↦ D.sum_columns_neighborExponent_add_neighborCharge_le
           (hJ _) (ht σ) (fill σ) (hfill σ hσ)
     _ ≤ ∑ σ ∈ D.placesInducing p ι Λ,
-        (((if σ ∈ D.aPlaces then x * D.b else 0 : ℕ) : ℤ) + r * #{c | ht σ c ≠ 1}) := by
+        (((if σ ∈ D.aPlaces then x * D.b else 0 : ℕ) : ℤ) + r * #{c | 1 < ht σ c}) := by
         gcongr with σ hσ
         exact_mod_cast hone σ hσ
     _ = _ := by simp [h_count, sum_add_distrib, mul_sum]
