@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # The strict Cauchy-Schwarz inequality for a positive definite matrix
@@ -16,8 +17,8 @@ Mathlib's `Matrix.PosDef.star_dotProduct_mulVec_mul_le` is the Cauchy-Schwarz in
 `star (x* A y) * (x* A y) ≤ (x* A x) * (y* A y)` for a positive definite matrix `A`. This file
 proves that the inequality is strict when `x` and `y` are linearly independent.
 
-For a positive definite `S` over an ordered field with trivial star, such as `ℝ` or `ℚ`,
-applying the inequality to `x` and `S⁻¹ *ᵥ y` bounds the squared dot product `(x ⬝ᵥ y) ^ 2` by
+For a positive definite `S` over an ordered field, such as `ℝ` or `ℚ`, applying the inequality
+to `x` and `S⁻¹ *ᵥ y` bounds the squared dot product `(x ⬝ᵥ y) ^ 2` by
 `(x ⬝ᵥ S *ᵥ x) * (y ⬝ᵥ S⁻¹ *ᵥ y)`; when `y ≠ 0`, equality holds exactly on the multiples of
 `S⁻¹ *ᵥ y`. This computes the largest value of the generalised Rayleigh
 quotient `(x ⬝ᵥ y) ^ 2 / (x ⬝ᵥ S *ᵥ x)` of a rank-one form, as in Fisher's linear discriminant.
@@ -62,23 +63,29 @@ end OrderedRing
 section Field
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K] [LinearOrder K]
-  [IsStrictOrderedRing K] [StarRing K] [TrivialStar K] {S : Matrix n n K}
+  [IsStrictOrderedRing K] [StarRing K] {S : Matrix n n K}
 
 /-- The **Cauchy-Schwarz inequality with the inverse matrix**: for a positive definite `S` over
-an ordered field with trivial star, `(x ⬝ᵥ y) ^ 2 ≤ (x ⬝ᵥ S *ᵥ x) * (y ⬝ᵥ S⁻¹ *ᵥ y)`. It is the
-Cauchy-Schwarz inequality in the inner product given by `S`, applied to `x` and `S⁻¹ *ᵥ y`. -/
+an ordered field, `(x ⬝ᵥ y) ^ 2 ≤ (x ⬝ᵥ S *ᵥ x) * (y ⬝ᵥ S⁻¹ *ᵥ y)`. It is the Cauchy-Schwarz
+inequality in the inner product given by `S`, applied to `x` and `S⁻¹ *ᵥ y`. -/
 theorem dotProduct_sq_le_mul_inv (hS : S.PosDef) (x y : n → K) :
     (x ⬝ᵥ y) ^ 2 ≤ (x ⬝ᵥ S *ᵥ x) * (y ⬝ᵥ S⁻¹ *ᵥ y) := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [dotProduct, Finset.univ_eq_empty]
+  have := hS.trivialStar
   have h := hS.star_dotProduct_mulVec_mul_le x (S⁻¹ *ᵥ y)
   simp only [star_trivial,
     mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det S).mp hS.isUnit)] at h
   rwa [dotProduct_comm (S⁻¹ *ᵥ y) y, ← sq] at h
 
 /-- **Equality in the Cauchy-Schwarz inequality with the inverse matrix**: for a positive
-definite `S` over an ordered field with trivial star and `y ≠ 0`,
+definite `S` over an ordered field and `y ≠ 0`,
 `(x ⬝ᵥ y) ^ 2 = (x ⬝ᵥ S *ᵥ x) * (y ⬝ᵥ S⁻¹ *ᵥ y)` exactly when `x` is a multiple of `S⁻¹ *ᵥ y`. -/
 theorem dotProduct_sq_eq_mul_inv_iff (hS : S.PosDef) (x : n → K) {y : n → K} (hy : y ≠ 0) :
     (x ⬝ᵥ y) ^ 2 = (x ⬝ᵥ S *ᵥ x) * (y ⬝ᵥ S⁻¹ *ᵥ y) ↔ ∃ c : K, x = c • (S⁻¹ *ᵥ y) := by
+  rcases isEmpty_or_nonempty n with hn | hn
+  · exact absurd (Subsingleton.elim y 0) hy
+  have := hS.trivialStar
   have hSu := mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det S).mp hS.isUnit) y
   constructor
   · intro h
