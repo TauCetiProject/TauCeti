@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
@@ -25,9 +24,10 @@ of the principal submatrices of `M` obtained by deleting the row and the column 
 `χ_M' = ∑_v χ_{M[V∖v]}`. For the adjacency matrix of a graph this reads `χ_G' = ∑_v χ_{G - v}`.
 
 At `X = 0` this expresses the coefficient of `X` in `χ_M` through the trace of the adjugate of `M`,
-the sum of its principal minors of order `n - 1`, as Mathlib's `Matrix.det_eq_sign_charpoly_coeff`
-expresses the constant coefficient through the determinant. When `det M = 0` and `χ_M` splits, the
-trace of the adjugate is the product of the eigenvalues with one copy of `0` removed.
+the sum over `v` of the principal minors `det M[V∖v]`, as Mathlib's
+`Matrix.det_eq_sign_charpoly_coeff` expresses the constant coefficient through the determinant.
+When `det M = 0` and `χ_M` splits, the trace of the adjugate is the product of the eigenvalues with
+one copy of `0` removed.
 
 ## Main results
 
@@ -82,8 +82,9 @@ theorem derivative_charpoly (M : Matrix n n R) :
   rw [derivative_charpoly_eq_trace_adjugate, trace]
   exact sum_congr rfl fun v _ ↦ (charpoly_submatrix_ne M v).symm
 
-/-- The trace of the adjugate of an `n × n` matrix, the sum of its principal minors of order
-`n - 1`, is `(-1) ^ (n - 1)` times the coefficient of `X` in its characteristic polynomial. -/
+/-- The trace of the adjugate of an `n × n` matrix, the sum over the indices `v` of the principal
+minors obtained by deleting row and column `v`, is `(-1) ^ (n - 1)` times the coefficient of `X` in
+its characteristic polynomial. -/
 theorem trace_adjugate_eq_sign_charpoly_coeff (M : Matrix n n R) :
     M.adjugate.trace = (-1) ^ (Fintype.card n - 1) * M.charpoly.coeff 1 := by
   -- The coefficient of `X` is the value at `0` of `χ_M' = ∑_v χ_{M[V∖v]}`.

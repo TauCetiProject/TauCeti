@@ -17,8 +17,9 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Derivative
 Let `L` be the out-degree Laplacian of directed weights on a finite vertex type with `n` elements.
 The sum of the arborescence sums over all roots is the trace of the adjugate of `L`, by the
 directed matrix-tree theorem, and so it can be read off the characteristic polynomial of `L`: it is
-`(-1) ^ (n - 1)` times the coefficient of `X`. Since `det L = 0`, it is also the product of the
-eigenvalues of `L` with one copy of `0` removed, whenever the characteristic polynomial splits.
+`(-1) ^ (n - 1)` times the coefficient of `X`. If there is at least one vertex, then `det L = 0`,
+and the sum is also the product of the eigenvalues of `L` with one copy of `0` removed, whenever
+the characteristic polynomial splits.
 
 For balanced weights, those whose total incoming and outgoing weights agree at each vertex, the
 arborescence sum does not depend on the root, so both formulas compute `n` times the arborescence
@@ -61,12 +62,6 @@ namespace TauCeti
 
 variable {V R : Type*} [Fintype V] [DecidableEq V] [CommRing R]
 
-/-- The trace of the adjugate of the out-degree Laplacian is the sum of the arborescence sums over
-all roots. -/
-theorem trace_adjugate_outLaplacian (w : V → V → R) :
-    (outLaplacian w).adjugate.trace = ∑ r, arborescenceSum w r := by
-  simp [trace, adjugate_outLaplacian]
-
 /-- The sum of the arborescence sums over all roots is `(-1) ^ (n - 1)` times the coefficient of
 `X` in the characteristic polynomial of the out-degree Laplacian, `n` being the number of
 vertices. -/
@@ -86,9 +81,9 @@ theorem card_mul_arborescenceSum_eq_coeff_charpoly {w : V → V → R}
 
 variable [IsDomain R] [DecidableEq R]
 
-/-- If the characteristic polynomial of the out-degree Laplacian splits, the sum of the
-arborescence sums over all roots is the product of the eigenvalues of the Laplacian, counted with
-multiplicity, with one copy of `0` removed. -/
+/-- If the vertex type is nonempty and the characteristic polynomial of the out-degree Laplacian
+splits, the sum of the arborescence sums over all roots is the product of the eigenvalues of the
+Laplacian, counted with multiplicity, with one copy of `0` removed. -/
 theorem sum_arborescenceSum_eq_prod_roots [Nonempty V] {w : V → V → R}
     (hsplit : (outLaplacian w).charpoly.Splits) :
     ∑ r, arborescenceSum w r = ((outLaplacian w).charpoly.roots.erase 0).prod := by
