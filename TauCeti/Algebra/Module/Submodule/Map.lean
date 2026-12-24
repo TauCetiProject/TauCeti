@@ -31,9 +31,12 @@ inverse image identifies the target's submodules with the source's submodules co
 kernel, including when the scalar homomorphism is a surjection rather than an isomorphism. For a
 scalar tower `k`-`A`-`M` and any `k`-submodule `I` of `A`, every `A`-linear map sends the scalar
 product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
+The image under scalar multiplication is the pointwise scalar multiple, so formulas for
+images of submodules also apply to `a • N`.
 
 ## Main results
 
+* `Submodule.map_lsmul_eq_smul`: the image of `N` under `LinearMap.lsmul A M a` is `a • N`.
 * `LinearMap.subtype_comp_submoduleMap`: the map to the image commutes with the inclusions
   of the submodule and its image.
 * `LinearMap.submoduleComapOrderIsoOfSurjective`: submodule correspondence along a surjection.
