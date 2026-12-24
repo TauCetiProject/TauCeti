@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.Distribution.TestFunction.Lp
 public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 public import TauCeti.Analysis.ODE.CenterEquation.Longitudinal.Projection
+import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 
 /-!
 # The weighted spaces of a degenerate end
@@ -93,6 +94,8 @@ loops, so `W^{1,q}` measures the derivative in `s` only.
   of `W_u` and `L_u`.
 * `TauCeti.DegenerateEndWeight.weightedSobolevEmbedding_injective`,
   `TauCeti.DegenerateEndWeight.weightedLpEmbedding_injective`: these norms are norms.
+* `TauCeti.DegenerateEndWeight.injective_weightedSobolev_apply_zero`: `W_u` embeds in `L^q(ℝ, E)`,
+  since the other two components of an element are weak derivatives computed from the first.
 * `TauCeti.DegenerateEndWeight.norm_weightedLpEmbedding_lineDerivOp_le`: the derivative is bounded
   from `W_u` to `L_u`; `TauCeti.DegenerateEndWeight.derivCLM_toWeightedSobolev` and
   `TauCeti.DegenerateEndWeight.opNorm_derivCLM_le` for its extension.
@@ -157,6 +160,10 @@ theorem sq_sqrt_weight (s : ℝ) : √(w.weight s) ^ 2 = w.weight s :=
 theorem contDiff_weight : ContDiff ℝ ∞ w.weight := by
   have h := w.contDiff_sqrt_weight.pow 2
   rwa [funext w.sq_sqrt_weight] at h
+
+/-- The inverse square root `σ^{-1/2}` of the weight is smooth. -/
+theorem contDiff_inv_sqrt_weight : ContDiff ℝ ∞ fun s ↦ (√(w.weight s))⁻¹ :=
+  w.contDiff_sqrt_weight.inv fun s ↦ (w.sqrt_weight_pos s).ne'
 
 /-! ### The embeddings of the test functions -/
 
@@ -400,6 +407,113 @@ theorem denseRange_toWeightedLp : DenseRange (w.toWeightedLp q) := by
   intro x hx
   rw [← Set.range_comp]
   exact (w.mem_weightedLp_iff q).1 hx
+
+/-! ### The embedding of `W_u` in `L^q` -/
+
+/-- The spaces `L^q(ℝ, E)` that contain the components of elements of `W_u`. -/
+local notation:max "Lqℝ" => Lp E q (volume : Measure ℝ)
+
+section Complete
+
+variable [CompleteSpace E]
+
+/-- An identity between integrals of two components against compactly supported families of
+operators holds on `W_u` when it holds for the test functions. -/
+private theorem integral_apply_eq_of_forall_testFunction {A C : 𝓓((⊤ : Opens ℝ), E →L[ℝ] E)}
+    {i j : Fin 3} (h : ∀ ξ : 𝓓ℝ, ∫ s, A s (w.weightedSobolevEmbedding q ξ i s) =
+      ∫ s, C s (w.weightedSobolevEmbedding q ξ j s)) (x : w.weightedSobolev q) :
+    ∫ s, A s ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) i s) =
+      ∫ s, C s ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) j s) := by
+  let pairing := TestFunction.lpPairingCLM (Ω := (⊤ : Opens ℝ)) (n := ⊤)
+    (ContinuousLinearMap.id ℝ (E →L[ℝ] E)) q volume
+  have key := congrFun ((w.denseRange_toWeightedSobolev q).equalizer
+    (g := fun x : w.weightedSobolev q ↦ pairing A ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) i))
+    (h := fun x : w.weightedSobolev q ↦ pairing C ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) j))
+    ((pairing A).continuous.comp
+      ((PiLp.continuous_apply 1 _ i).comp continuous_subtypeVal))
+    ((pairing C).continuous.comp
+      ((PiLp.continuous_apply 1 _ j).comp continuous_subtypeVal))
+    (funext fun ξ ↦ by simpa [pairing] using h ξ)) x
+  simpa [pairing] using key
+
+/-- The second component of an element of `W_u` is the weak derivative of the first. -/
+private theorem integral_smul_apply_one_eq (x : w.weightedSobolev q) {ζ : ℝ → ℝ}
+    (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ) :
+    ∫ s, ζ s • (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 1 s =
+      ∫ s, (-deriv ζ s) • (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 s := by
+  have h := w.integral_apply_eq_of_forall_testFunction q (i := 1) (j := 0)
+    (A := ⟨fun s ↦ ζ s • ContinuousLinearMap.id ℝ E, hζ.smul contDiff_const,
+      hζc.smul_right, by simp⟩)
+    (C := ⟨fun s ↦ (-deriv ζ s) • ContinuousLinearMap.id ℝ E,
+      (contDiff_infty_iff_deriv.1 hζ).2.neg.smul contDiff_const, hζc.deriv.neg.smul_right,
+      by simp⟩) (fun ξ ↦ ?_) x
+  · simpa using h
+  have hibp := integral_smul_deriv_eq_neg_integral_deriv_smul_of_hasCompactSupport
+    (fun _ _ ↦ (hζ.of_le (by simp)).contDiffAt) ((w.sqrtWeightSMul ξ).contDiff.of_le (by simp))
+    (w.sqrtWeightSMul ξ).hasCompactSupport
+  rw [← integral_neg] at hibp
+  refine Eq.trans (integral_congr_ae ?_) (hibp.trans (integral_congr_ae ?_))
+  · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+      (∂ₛ (w.sqrtWeightSMul ξ))] with s hs
+    rw [weightedSobolevEmbedding_apply_one, hs, lineDerivOpCLM_apply,
+      TestFunction.lineDerivOp_one_apply_eq_deriv]
+    simp
+  · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+      (w.sqrtWeightSMul ξ)] with s hs
+    simp [hs, smul_comm (deriv ζ s)]
+
+/-- The third component `σ (P ξ)'` of an element of `W_u` is determined weakly by the first. -/
+private theorem exists_integral_smul_apply_two_eq {ζ : ℝ → ℝ} (hζ : ContDiff ℝ ∞ ζ)
+    (hζc : HasCompactSupport ζ) : ∃ C : ℝ → E →L[ℝ] E, ∀ x : w.weightedSobolev q,
+      ∫ s, ζ s • (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 2 s =
+        ∫ s, C s ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 s) := by
+  have hσ := hζ.mul w.contDiff_weight
+  have hσc : HasCompactSupport fun s ↦ ζ s * w.weight s := hζc.mul_right
+  refine ⟨fun s ↦ (-(deriv (fun s ↦ ζ s * w.weight s) s * (√(w.weight s))⁻¹)) • w.proj s,
+    fun x ↦ ?_⟩
+  have h := w.integral_apply_eq_of_forall_testFunction q (i := 2) (j := 0)
+    (A := ⟨fun s ↦ ζ s • ContinuousLinearMap.id ℝ E, hζ.smul contDiff_const,
+      hζc.smul_right, by simp⟩)
+    (C := ⟨fun s ↦ (-(deriv (fun s ↦ ζ s * w.weight s) s * (√(w.weight s))⁻¹)) • w.proj s,
+      ((contDiff_infty_iff_deriv.1 hσ).2.mul w.contDiff_inv_sqrt_weight).neg.smul w.contDiff_proj,
+      hσc.deriv.mul_right.neg.smul_right, by simp⟩) (fun ξ ↦ ?_) x
+  · simpa using h
+  have hibp := integral_smul_deriv_eq_neg_integral_deriv_smul_of_hasCompactSupport
+    (fun _ _ ↦ (hσ.of_le (by simp)).contDiffAt) ((w.projApply ξ).contDiff.of_le (by simp))
+    (w.projApply ξ).hasCompactSupport
+  rw [← integral_neg] at hibp
+  refine Eq.trans (integral_congr_ae ?_) (hibp.trans (integral_congr_ae ?_))
+  · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+      (w.weightSMul (∂ₛ (w.projApply ξ)))] with s hs
+    rw [weightedSobolevEmbedding_apply_two, hs, weightSMul_apply, lineDerivOpCLM_apply,
+      TestFunction.lineDerivOp_one_apply_eq_deriv]
+    simp [smul_smul, mul_comm]
+  · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+      (w.sqrtWeightSMul ξ)] with s hs
+    rw [weightedSobolevEmbedding_apply_zero, hs, sqrtWeightSMul_apply, projApply_apply]
+    simp only [TestFunction.coe_mk]
+    rw [smul_apply, map_smul, smul_smul, neg_mul, mul_assoc,
+      inv_mul_cancel₀ (w.sqrt_weight_pos s).ne', mul_one, neg_smul]
+
+/-- **`W_u` embeds in `L^q(ℝ, E)`.** An element of `W_u` is determined by its first component
+`σ^{1/2} ξ`: the other two, `(σ^{1/2} ξ)'` and `σ (P ξ)'`, are weak derivatives computed from it. -/
+theorem injective_weightedSobolev_apply_zero : Function.Injective
+    fun x : w.weightedSobolev q ↦ (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 := by
+  suffices h : ∀ x : w.weightedSobolev q, (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 = 0 → x = 0 from
+    fun x y hxy ↦ sub_eq_zero.1 (h (x - y) (by simpa [sub_eq_zero] using hxy))
+  intro x hx
+  have h0 : ∀ᵐ s, (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 s = 0 := Lp.eq_zero_iff_ae_eq_zero.1 hx
+  refine Subtype.ext (PiLp.ext fun i ↦ ?_)
+  fin_cases i
+  · exact hx
+  · refine Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero fun ζ ↦ ?_
+    exact (w.integral_smul_apply_one_eq q x ζ.contDiff ζ.hasCompactSupport).trans
+      (integral_eq_zero_of_ae (h0.mono fun s hs ↦ by simp [hs]))
+  · refine Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero fun ζ ↦ ?_
+    obtain ⟨C, hC⟩ := w.exists_integral_smul_apply_two_eq q ζ.contDiff ζ.hasCompactSupport
+    exact (hC x).trans (integral_eq_zero_of_ae (h0.mono fun s hs ↦ by simp [hs]))
+
+end Complete
 
 /-! ### The derivative from `W_u` to `L_u` -/
 

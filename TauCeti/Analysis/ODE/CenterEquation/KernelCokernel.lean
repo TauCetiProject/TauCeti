@@ -7,14 +7,11 @@ module
 
 public import TauCeti.Analysis.Fredholm.ClosedRange
 public import TauCeti.Analysis.ODE.CenterEquation.LinearizedOperator
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.ODE.CompactlySupportedSolution
-import TauCeti.Analysis.ODE.DysonSeries.ContDiff
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Topology.Algebra.Module.FiniteDimension.DenseRange
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 
 /-!
 # The kernel and cokernel of the linearized operator of a degenerate end
@@ -22,9 +19,9 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 Let `W_u` and `L_u` be the weighted spaces of a degenerate end
 (`TauCeti.DegenerateEndWeight.weightedSobolev`, `TauCeti.DegenerateEndWeight.weightedLp`) for
 sections with values in a finite-dimensional space `E`, and let `B` be a smooth family of operators
-on `E`. This file bounds the kernel and the cokernel of the linearized operator
-`D = ∂_s + B : W_u → L_u` by the dimension of `E`, for every weight and without any hypothesis on
-the behaviour of `B` at the two ends:
+on `E`. This file bounds the dimension of the kernel and the codimension of the closure of the
+range of the linearized operator `D = ∂_s + B : W_u → L_u` by the dimension of `E`, for every weight
+and without any hypothesis on the behaviour of `B` at the two ends:
 
 * the kernel of `D` has dimension at most `dim E`;
 * the closure of the range of `D` has codimension at most `dim E`.
@@ -54,7 +51,6 @@ formula, in particular along a trajectory with a degenerate end.
 
 ## Main results
 
-* `TauCeti.DegenerateEndWeight.injective_weightedSobolev_apply_zero`: `W_u` embeds in `L^q(ℝ, E)`.
 * `TauCeti.DegenerateEndWeight.finiteDimensional_ker_of_apply_toWeightedSobolev`,
   `TauCeti.DegenerateEndWeight.finrank_ker_le_of_apply_toWeightedSobolev`: the kernel has dimension
   at most `dim E`.
@@ -95,7 +91,7 @@ local notation:max "𝓓ℝ" => 𝓓((⊤ : Opens ℝ), E)
 /-- The spaces `L^q(ℝ, E)` that contain the components of elements of `W_u` and `L_u`. -/
 local notation:max "Lqℝ" => Lp E q (volume : Measure ℝ)
 
-section Pairing
+section Complete
 
 variable [CompleteSpace E]
 
@@ -103,129 +99,7 @@ variable [CompleteSpace E]
 private abbrev operatorPairing (A : 𝓓((⊤ : Opens ℝ), E →L[ℝ] E)) : Lqℝ →L[ℝ] E :=
   TestFunction.lpPairingCLM (ContinuousLinearMap.id ℝ (E →L[ℝ] E)) q volume A
 
-/-- An identity between integrals of two components against compactly supported families of
-operators holds on `W_u` when it holds for the test functions. -/
-private theorem integral_apply_eq_of_forall_testFunction {A C : 𝓓((⊤ : Opens ℝ), E →L[ℝ] E)}
-    {i j : Fin 3} (h : ∀ ξ : 𝓓ℝ, ∫ s, A s (w.weightedSobolevEmbedding q ξ i s) =
-      ∫ s, C s (w.weightedSobolevEmbedding q ξ j s)) (x : w.weightedSobolev q) :
-    ∫ s, A s ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) i s) =
-      ∫ s, C s ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) j s) := by
-  have key := congrFun ((w.denseRange_toWeightedSobolev q).equalizer
-    (g := fun x : w.weightedSobolev q ↦ operatorPairing q A ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) i))
-    (h := fun x : w.weightedSobolev q ↦ operatorPairing q C ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) j))
-    ((operatorPairing q A).continuous.comp
-      ((PiLp.continuous_apply 1 _ i).comp continuous_subtypeVal))
-    ((operatorPairing q C).continuous.comp
-      ((PiLp.continuous_apply 1 _ j).comp continuous_subtypeVal))
-    (funext fun ξ ↦ by simpa using h ξ)) x
-  simpa using key
-
-omit [CompleteSpace E] in
-/-- Integration by parts for a smooth real function and a test function. -/
-private theorem integral_smul_deriv_eq_neg {ζ : ℝ → ℝ} (hζ : ContDiff ℝ ∞ ζ) (φ : 𝓓ℝ) :
-    ∫ s, ζ s • deriv φ s = -∫ s, deriv ζ s • φ s := by
-  simpa using integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport (μ := volume)
-    (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] E →L[ℝ] E)
-    (fun x _ ↦ (hζ.of_le (by simp)).contDiffAt) (φ.contDiff.of_le (by simp)) φ.hasCompactSupport 1
-
-end Pairing
-
-/-- The inverse square root `σ^{-1/2}` of the weight is smooth. -/
-private theorem contDiff_inv_sqrt_weight : ContDiff ℝ ∞ fun s ↦ (√(w.weight s))⁻¹ :=
-  w.contDiff_sqrt_weight.inv fun s ↦ (w.sqrt_weight_pos s).ne'
-
-section Complete
-
-variable [CompleteSpace E]
-
-/-- The second component of an element of `W_u` is the weak derivative of the first. -/
-private theorem integral_smul_apply_one_eq (x : w.weightedSobolev q) {ζ : ℝ → ℝ}
-    (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ) :
-    ∫ s, ζ s • (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 1 s =
-      ∫ s, (-deriv ζ s) • (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 s := by
-  have h := w.integral_apply_eq_of_forall_testFunction q (i := 1) (j := 0)
-    (A := ⟨fun s ↦ ζ s • ContinuousLinearMap.id ℝ E, hζ.smul contDiff_const,
-      hζc.smul_right, by simp⟩)
-    (C := ⟨fun s ↦ (-deriv ζ s) • ContinuousLinearMap.id ℝ E,
-      (contDiff_infty_iff_deriv.1 hζ).2.neg.smul contDiff_const, hζc.deriv.neg.smul_right,
-      by simp⟩) (fun ξ ↦ ?_) x
-  · simpa using h
-  have hibp := integral_smul_deriv_eq_neg hζ (w.sqrtWeightSMul ξ)
-  rw [← integral_neg] at hibp
-  refine Eq.trans (integral_congr_ae ?_) (hibp.trans (integral_congr_ae ?_))
-  · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
-      (lineDerivOpCLM ℝ 𝓓ℝ (1 : ℝ) (w.sqrtWeightSMul ξ))] with s hs
-    rw [weightedSobolevEmbedding_apply_one, hs, lineDerivOpCLM_apply,
-      TestFunction.lineDerivOp_one_apply_eq_deriv]
-    simp
-  · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
-      (w.sqrtWeightSMul ξ)] with s hs
-    simp [hs, smul_comm (deriv ζ s)]
-
-/-- The third component `σ (P ξ)'` of an element of `W_u` is determined weakly by the first. -/
-private theorem exists_integral_smul_apply_two_eq {ζ : ℝ → ℝ} (hζ : ContDiff ℝ ∞ ζ)
-    (hζc : HasCompactSupport ζ) : ∃ C : ℝ → E →L[ℝ] E, ∀ x : w.weightedSobolev q,
-      ∫ s, ζ s • (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 2 s =
-        ∫ s, C s ((x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 s) := by
-  have hσ := hζ.mul w.contDiff_weight
-  have hσc : HasCompactSupport fun s ↦ ζ s * w.weight s := hζc.mul_right
-  refine ⟨fun s ↦ (-(deriv (fun s ↦ ζ s * w.weight s) s * (√(w.weight s))⁻¹)) • w.proj s,
-    fun x ↦ ?_⟩
-  have h := w.integral_apply_eq_of_forall_testFunction q (i := 2) (j := 0)
-    (A := ⟨fun s ↦ ζ s • ContinuousLinearMap.id ℝ E, hζ.smul contDiff_const,
-      hζc.smul_right, by simp⟩)
-    (C := ⟨fun s ↦ (-(deriv (fun s ↦ ζ s * w.weight s) s * (√(w.weight s))⁻¹)) • w.proj s,
-      ((contDiff_infty_iff_deriv.1 hσ).2.mul w.contDiff_inv_sqrt_weight).neg.smul w.contDiff_proj,
-      hσc.deriv.mul_right.neg.smul_right, by simp⟩) (fun ξ ↦ ?_) x
-  · simpa using h
-  have hibp := integral_smul_deriv_eq_neg hσ (w.projApply ξ)
-  rw [← integral_neg] at hibp
-  refine Eq.trans (integral_congr_ae ?_) (hibp.trans (integral_congr_ae ?_))
-  · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
-      (w.weightSMul (lineDerivOpCLM ℝ 𝓓ℝ (1 : ℝ) (w.projApply ξ)))] with s hs
-    rw [weightedSobolevEmbedding_apply_two, hs, weightSMul_apply, lineDerivOpCLM_apply,
-      TestFunction.lineDerivOp_one_apply_eq_deriv]
-    simp [smul_smul, mul_comm]
-  · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
-      (w.sqrtWeightSMul ξ)] with s hs
-    rw [weightedSobolevEmbedding_apply_zero, hs, sqrtWeightSMul_apply, projApply_apply]
-    change _ = (-(deriv (fun s ↦ ζ s * w.weight s) s * (√(w.weight s))⁻¹) • w.proj s)
-      (√(w.weight s) • ξ s)
-    rw [smul_apply, map_smul, smul_smul, neg_mul, mul_assoc,
-      inv_mul_cancel₀ (w.sqrt_weight_pos s).ne', mul_one, neg_smul]
-
-/-- **`W_u` embeds in `L^q(ℝ, E)`.** An element of `W_u` is determined by its first component
-`σ^{1/2} ξ`: the other two, `(σ^{1/2} ξ)'` and `σ (P ξ)'`, are weak derivatives computed from it. -/
-theorem injective_weightedSobolev_apply_zero : Function.Injective
-    fun x : w.weightedSobolev q ↦ (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 := by
-  suffices h : ∀ x : w.weightedSobolev q, (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 = 0 → x = 0 from
-    fun x y hxy ↦ sub_eq_zero.1 (h (x - y) (by simpa [sub_eq_zero] using hxy))
-  intro x hx
-  have h0 : ∀ᵐ s, (x : PiLp 1 fun _ : Fin 3 ↦ Lqℝ) 0 s = 0 := Lp.eq_zero_iff_ae_eq_zero.1 hx
-  refine Subtype.ext (PiLp.ext fun i ↦ ?_)
-  fin_cases i
-  · exact hx
-  · refine Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero fun ζ ↦ ?_
-    exact (w.integral_smul_apply_one_eq q x ζ.contDiff ζ.hasCompactSupport).trans
-      (integral_eq_zero_of_ae (h0.mono fun s hs ↦ by simp [hs]))
-  · refine Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero fun ζ ↦ ?_
-    obtain ⟨C, hC⟩ := w.exists_integral_smul_apply_two_eq q ζ.contDiff ζ.hasCompactSupport
-    exact (hC x).trans (integral_eq_zero_of_ae (h0.mono fun s hs ↦ by simp [hs]))
-
 variable {q} {T : w.weightedSobolev q →L[ℝ] w.weightedLp q}
-
-/-- On test functions, `∫ ψ' Ψ ξ = -∫ ψ Ψ (ξ' + B ξ)` for the Dyson series `Ψ` of `B`. -/
-private theorem integral_deriv_smul_dysonSeries_testFunction (hB : ContDiff ℝ ∞ B) {ψ : ℝ → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (ξ : 𝓓ℝ) :
-    ∫ s, deriv ψ s • dysonSeries B s (ξ s) = -∫ s, ψ s • dysonSeries B s
-      ((∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ) s) := by
-  have hΨ : ContDiff ℝ ∞ (dysonSeries B) := by simpa using contDiff_dysonSeries (n := ⊤) hB
-  have h := integral_smul_deriv_eq_neg hψ
-    (TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hΨ ξ)
-  have hd (s : ℝ) := (hasDerivAt_dysonSeries_apply hB.continuous
-    ((ξ.contDiff.differentiable (by simp)) s).hasDerivAt).deriv
-  simp only [TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.apply_apply, hd] at h
-  simp only [lineDerivOp_add_bilinLeftCLM_apply, h, neg_neg]
 
 /-- An element of the kernel of `∂_s + B : W_u → L_u` is a weak solution: `Ψ σ^{-1/2} x₀` has weak
 derivative zero, for the Dyson series `Ψ` of `B` and the first component `x₀ = σ^{1/2} ξ`. -/
@@ -264,7 +138,7 @@ private theorem integral_deriv_smul_dysonSeries_eq_zero (hB : ContDiff ℝ ∞ B
     simp only [Function.comp_apply, hT, coe_toWeightedSobolev, coe_toWeightedLp,
       weightedSobolevEmbedding_apply_zero, weightedLpEmbedding_apply_zero, hL, hM]
     refine Eq.trans (integral_congr_ae ?_)
-      ((integral_deriv_smul_dysonSeries_testFunction hB hψ ξ).trans
+      ((integral_deriv_smul_dysonSeries_eq_neg hB (hψ.of_le (by simp)) ξ).trans
         (congrArg Neg.neg (integral_congr_ae ?_)))
     · filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
         (w.sqrtWeightSMul ξ)] with s hs
@@ -300,25 +174,16 @@ private theorem exists_clm_injective_on_ker (hB : ContDiff ℝ ∞ B)
   have hloc : LocallyIntegrable fun s ↦ (√(w.weight s))⁻¹ • dysonSeries B s (f s) :=
     (((Lp.memLp f).locallyIntegrable Fact.out).continuous_clm_apply hΨ.continuous).continuous_smul
       hρ.continuous
-  have hzero : ∀ᵐ s, (√(w.weight s))⁻¹ • dysonSeries B s (f s) = 0 := by
-    refine ae_eq_zero_of_integral_contDiff_smul_eq_zero hloc fun g hg hgc ↦ ?_
-    -- `g - (∫ g) φ` is the derivative of a test function
-    obtain ⟨R, hR⟩ := (hgc.isCompact.union φ.hasCompactSupport.isCompact).isBounded.subset_ball 0
-    rw [Real.ball_eq_Ioo, union_subset_iff] at hR
-    obtain ⟨ψ, hψ, hψs, hψd⟩ := hg.exists_contDiff_deriv_eq_sub_integral_mul (n := ⊤) hR.1
-      φ.contDiff hR.2 hφ
-    have h := w.integral_deriv_smul_dysonSeries_eq_zero hB hT hx (by simpa using hψ)
-      (isCompact_Icc.of_isClosed_subset (isClosed_tsupport ψ) (hψs.trans Ioo_subset_Icc_self))
-    have hi (u : ℝ → ℝ) (hu : Continuous u) (huc : HasCompactSupport u) :
-        Integrable fun s ↦ u s • (√(w.weight s))⁻¹ • dysonSeries B s (f s) :=
-      hloc.integrable_smul_left_of_hasCompactSupport hu huc
-    simp only [hψd, sub_smul, mul_smul, ← hf] at h
-    have hiφ : Integrable fun s ↦
-        (∫ y, g y) • φ s • (√(w.weight s))⁻¹ • dysonSeries B s (f s) :=
-      (hi φ φ.continuous φ.hasCompactSupport).smul (∫ y, g y)
-    rwa [integral_sub (hi g hg.continuous hgc) hiφ, integral_smul, hLf, smul_zero, sub_zero] at h
-  refine Lp.eq_zero_iff_ae_eq_zero.2 (hzero.mono fun s hs ↦ ?_)
-  have h := (smul_eq_zero.1 hs).resolve_left (inv_ne_zero (w.sqrt_weight_pos s).ne')
+  -- by the du Bois-Reymond lemma `Ψ σ^{-1/2} x₀` is constant, and its average against `φ` is zero
+  obtain ⟨c, hc⟩ := hloc.exists_ae_eq_exp_smul_of_integral_deriv_add_mul_smul_eq_zero 0
+    fun ψ hψ hψc ↦ by simpa using w.integral_deriv_smul_dysonSeries_eq_zero hB hT hx hψ hψc
+  simp only [zero_mul, Real.exp_zero, one_smul] at hc
+  have hc0 : c = 0 := by
+    rw [integral_congr_ae (hc.mono fun s hs ↦ congrArg (φ s • ·) hs), integral_smul_const, hφ,
+      one_smul] at hLf
+    exact hLf
+  refine Lp.eq_zero_iff_ae_eq_zero.2 (hc.mono fun s hs ↦ ?_)
+  have h := (smul_eq_zero.1 (hs.trans hc0)).resolve_left (inv_ne_zero (w.sqrt_weight_pos s).ne')
   have hinv : dysonSeriesLeft (-B) s * dysonSeries B s = 1 := by
     simpa using dysonSeriesLeft_mul_dysonSeries_neg hB.continuous.neg s
   simpa [h] using (DFunLike.congr_fun hinv (f s)).symm

@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.ODE.DysonSeries
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.Analysis.ODE.DysonSeries.ContDiff
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
@@ -26,11 +25,14 @@ Conversely, if the integral vanishes then `Ψ η` has a compactly supported prim
 
 So the image of `ξ ↦ ξ' + B ξ` on test functions is cut out by the single `E`-valued condition
 `∫ Ψ η = 0`: when `E` is finite dimensional it has codimension at most `dim E`, whatever the
-behaviour of `B` at infinity. This bounds the cokernel of the operator between any completions of
-the test functions.
+behaviour of `B` at infinity. This bounds the codimension of the closure of the range of any
+continuous extension of the operator to completions of the test functions
+(`TauCeti.DegenerateEndWeight.finrank_quotient_closure_range_le_of_apply_toWeightedSobolev`).
 
 ## Main results
 
+* `TauCeti.integral_deriv_smul_dysonSeries_eq_neg`: `∫ ψ' Ψ ξ = -∫ ψ Ψ (ξ' + B ξ)` for a `C¹`
+  function `ψ`.
 * `TauCeti.integral_dysonSeries_lineDerivOp_add_eq_zero`: `∫ Ψ (ξ' + B ξ) = 0`.
 * `TauCeti.exists_lineDerivOp_add_bilinLeftCLM_eq_iff`: the criterion for a compactly supported
   solution.
@@ -52,17 +54,25 @@ theorem lineDerivOp_add_bilinLeftCLM_apply (hB : ContDiff ℝ ∞ B) (ξ : 𝓓(
     (s : ℝ) :
     (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ) s =
       deriv ξ s + B s (ξ s) := by
-  rw [add_apply, TestFunction.lineDerivOp_one_apply_eq_deriv, TestFunction.bilinLeftCLM_apply]
-  rfl
+  simp only [add_apply, TestFunction.lineDerivOp_one_apply_eq_deriv,
+    TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.apply_apply]
 
 variable [CompleteSpace E]
 
-/-- The Dyson series `Ψ` of `B` is an integrating factor for `ξ' + B ξ`: `(Ψ ξ)' = Ψ (ξ' + B ξ)`. -/
-theorem hasDerivAt_dysonSeries_apply (hB : Continuous B) {ξ : ℝ → E} {ξ' : E} {s : ℝ}
-    (hξ : HasDerivAt ξ ξ' s) :
-    HasDerivAt (fun t ↦ dysonSeries B t (ξ t)) (dysonSeries B s (ξ' + B s (ξ s))) s :=
-  ((hasDerivAt_dysonSeries hB s).clm_apply hξ).congr_deriv (by
-    rw [map_add, add_comm, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply])
+/-- **Integration by parts against the Dyson series** `Ψ` of `B`: since `(Ψ ξ)' = Ψ (ξ' + B ξ)`,
+`∫ ψ' Ψ ξ = -∫ ψ Ψ (ξ' + B ξ)` for a test function `ξ` and a `C¹` function `ψ`. -/
+theorem integral_deriv_smul_dysonSeries_eq_neg (hB : ContDiff ℝ ∞ B) {ψ : ℝ → ℝ}
+    (hψ : ContDiff ℝ 1 ψ) (ξ : 𝓓((⊤ : Opens ℝ), E)) :
+    ∫ s, deriv ψ s • dysonSeries B s (ξ s) = -∫ s, ψ s • dysonSeries B s
+      ((∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ) s) := by
+  have hΨ : ContDiff ℝ ∞ (dysonSeries B) := by simpa using contDiff_dysonSeries (n := ⊤) hB
+  have hd (s : ℝ) := (hasDerivAt_dysonSeries_apply hB.continuous
+    ((ξ.contDiff.differentiable (by simp)) s).hasDerivAt).deriv
+  have h := integral_smul_deriv_eq_neg_integral_deriv_smul_of_hasCompactSupport
+    (fun _ _ ↦ hψ.contDiffAt) ((hΨ.clm_apply ξ.contDiff).of_le (by simp))
+    (ξ.hasCompactSupport.mono fun s hs h0 ↦ hs (by simp [h0]))
+  simp only [hd] at h
+  simp only [lineDerivOp_add_bilinLeftCLM_apply, h, neg_neg]
 
 /-- **The equation `ξ' + B ξ = η` forces `∫ Ψ η = 0` when `ξ` has compact support**, for the
 Dyson series `Ψ` of `B`. -/
@@ -70,13 +80,7 @@ theorem integral_dysonSeries_lineDerivOp_add_eq_zero (hB : ContDiff ℝ ∞ B)
     (ξ : 𝓓((⊤ : Opens ℝ), E)) :
     ∫ s, dysonSeries B s
       ((∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ) s) = 0 := by
-  have hΨ : ContDiff ℝ ∞ (dysonSeries B) := by simpa using contDiff_dysonSeries (n := ⊤) hB
-  have hd (s : ℝ) := hasDerivAt_dysonSeries_apply hB.continuous
-    ((ξ.contDiff.differentiable (by simp)) s).hasDerivAt
-  have h := integral_fderiv_apply_eq_zero_of_hasCompactSupport (μ := (volume : Measure ℝ))
-    ((hΨ.clm_apply ξ.contDiff).of_le (by simp)) (ξ.hasCompactSupport.mono fun s hs h0 ↦
-      hs (by simp [h0])) 1
-  simpa only [lineDerivOp_add_bilinLeftCLM_apply, fderiv_apply_one_eq_deriv, (hd _).deriv] using h
+  simpa using integral_deriv_smul_dysonSeries_eq_neg hB (contDiff_const (c := (1 : ℝ))) ξ
 
 /-- **Compactly supported solutions of a linear equation on the line.** For a smooth family `B` of
 bounded operators with Dyson series `Ψ` (`Ψ' = Ψ B`, `Ψ(0) = 1`) and a test function `η`, the

@@ -6,20 +6,15 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Analysis.ODE.DysonSeries
-import TauCeti.Analysis.ODE.Regularity
 import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
-# Smoothness of the Dyson series
+# Smooth parameter dependence of the Dyson series
 
 A jointly Cⁿ family of coefficient paths in a real Banach algebra has a left Dyson solution
 which is jointly Cⁿ in its parameter and time, of the same order. The statement includes
 continuity at order zero and smoothness at order infinity. No uniform coefficient bound is needed.
-
-For a single path the Dyson series gains one derivative, as the solution of `Γ' t = Γ t * p t`
-(`TauCeti.contDiff_dysonSeries`); `TauCeti.contDiff_dysonSeriesLeft` is the same for the left Dyson
-series.
 
 ## References
 
@@ -84,13 +79,5 @@ theorem contDiff_parametric_dysonSeriesLeft {n : ℕ∞}
   have hs' : ContDiff ℝ n (fun q : X × ℝ ↦ γ q.1 q.2) := by
     simpa only [Function.comp_def, heq] using hs
   exact hs'.snd.snd
-
-/-- The Dyson series of a `Cⁿ` path is `Cⁿ⁺¹`, for `n` finite or infinite: it solves the linear
-equation `Γ' t = Γ t * p t`. -/
-theorem contDiff_dysonSeries {n : ℕ∞} {p : ℝ → B} (hp : ContDiff ℝ n p) :
-    ContDiff ℝ (n + 1) (dysonSeries p) :=
-  contDiff_succ_of_hasDerivAt_clm_apply
-    ((ContinuousLinearMap.mul ℝ B).flip.contDiff.comp hp) fun t ↦ by
-      simpa using hasDerivAt_dysonSeries hp.continuous t
 
 end TauCeti
