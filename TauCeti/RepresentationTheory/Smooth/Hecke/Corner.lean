@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Level
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 import TauCeti.RepresentationTheory.Subrepresentation.Core
+import TauCeti.RepresentationTheory.Subrepresentation.Map
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
@@ -407,15 +408,12 @@ private theorem apply_eq_zero_of_apply_eq_zero [ρ.IsIrreducible]
     {σ : Representation k G W} [IsSmooth σ] (f : τ.IntertwiningMap ρ) (h : τ.IntertwiningMap σ)
     (hh : ∀ x ∈ invariants (τ.comp U.subtype), h x = 0 → x = 0) {x : X} (hx : h x = 0) :
     f x = 0 := by
-  let S : Subrepresentation ρ :=
-    ⟨(LinearMap.ker h.toLinearMap).map f.toLinearMap, fun g v ⟨z, hz, hzv⟩ ↦
-      ⟨τ g z, by simp_all [IntertwiningMap.isIntertwining]⟩⟩
+  let S : Subrepresentation ρ := h.ker.map f
   have hS : S ≠ ⊤ := fun hS ↦ by
     obtain ⟨w, hw⟩ := exists_ne (0 : invariants (ρ.comp U.subtype))
     have hwS : (w : V) ∈ S := hS ▸ Subrepresentation.mem_top
-    obtain ⟨z, hz, hzw⟩ := Submodule.mem_map.1 (Subrepresentation.mem_toSubmodule.2 hwS)
-    rw [LinearMap.mem_ker, IntertwiningMap.toLinearMap_apply] at hz
-    rw [IntertwiningMap.toLinearMap_apply] at hzw
+    obtain ⟨z, hz, hzw⟩ := Subrepresentation.mem_map.1 hwS
+    rw [IntertwiningMap.mem_ker] at hz
     refine hw (Subtype.ext ?_)
     have hez : smoothAverage (τ.comp U.subtype) hU z = 0 := by
       refine hh _ (smoothAverage_apply_mem_invariants _ hU z) ?_
@@ -425,8 +423,7 @@ private theorem apply_eq_zero_of_apply_eq_zero [ρ.IsIrreducible]
     simp only [IntertwiningMap.coe_res, hez, map_zero] at this
     rw [ZeroMemClass.coe_zero, ← smoothAverage_apply_of_mem_invariants _ hU w.property, ← hzw]
     exact this.symm
-  have hx' : f x ∈ S := Subrepresentation.mem_toSubmodule.1 (Submodule.mem_map.2
-    ⟨x, LinearMap.mem_ker.2 hx, IntertwiningMap.toLinearMap_apply _ _ f x⟩)
+  have hx' : f x ∈ S := Subrepresentation.mem_map.2 ⟨x, (IntertwiningMap.mem_ker _ _ h x).2 hx, rfl⟩
   rwa [(IsSimpleOrder.eq_bot_or_eq_top S).resolve_right hS, Subrepresentation.mem_bot] at hx'
 
 include hUo hU in
