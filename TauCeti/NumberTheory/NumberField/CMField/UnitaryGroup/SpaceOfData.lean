@@ -222,7 +222,9 @@ theorem innerSL_dataVacuum (s : n → ℤˣ) (u : W.spaceOfData s) :
 theorem dataVacuum_ne_zero (s : n → ℤˣ) : W.dataVacuum s ≠ 0 :=
   ReproducingModel.vacuum_ne_zero
 
+-- High priority, so that it fires before `dataVacuum_apply` rewrites to `W.adelicVacuum n 0`.
 /-- The vacuum vector of the space of data takes the value `1` at `0`. -/
+@[simp high]
 theorem dataVacuum_apply_zero (s : n → ℤˣ) : W.dataVacuum s 0 = 1 := by
   rw [dataVacuum_eq]
   exact ReproducingModel.vacuum_apply_zero

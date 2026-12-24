@@ -37,6 +37,7 @@ For `α ∈ E` the **norm phase** `x ↦ ψ(z (x* x − α) / 2)` on adelic vect
 * `TauCeti.gramChar_add`, `TauCeti.gramChar_zero_left`: the Gram phase is a character of `z`.
 * `TauCeti.gramChar_map_algebraMap`: at a rational matrix `ξ` with `tr(ξ* ξ) = c ∈ E⁺`, the Gram
   phase is `z ↦ ψ(zc/2)`.
+* `TauCeti.normPhase_add`, `TauCeti.normPhase_zero`: the norm phase is a character of `z`.
 * `TauCeti.normPhase_eq_gramChar_mul`: for `α ∈ E⁺` the norm phase is the Gram phase times
   `ψ(-zα/2)`.
 
@@ -76,7 +77,7 @@ theorem infiniteAdeleAddChar_half_trace_smul_one {n' p : Type*} [Fintype n'] [Fi
     Complex.re_ofReal_mul, Complex.ofReal_re]
 
 /-- **The finite character at a scalar**:
-`ψ_f(½ tr(c Xᴴ X)) = ψ_f(2⁻¹ c ∑_{i,j} X*_{ij} X_{ij})`. -/
+`ψ_f(½ tr(c Xᴴ X)) = ψ_f(2⁻¹ c ∑_{i,j} star(X_{ij}) X_{ij})`. -/
 theorem finiteAdeleAddChar_half_trace_smul_one {n' p : Type*} [Fintype n'] [Fintype p]
     [DecidableEq p] (c : 𝔸ᶠ[E]) (X : Matrix n' p 𝔸ᶠ[E]) :
     finiteAdeleAddChar E (⅟2 * ((c • (1 : Matrix p p _)) * (Xᴴ * X)).trace) =
@@ -130,6 +131,14 @@ theorem gramChar_zero_right {n' p : Type*} [Fintype n'] [Fintype p] [DecidableEq
     gramChar (n' := n') (p := p) z 0 = 1 := by
   simp [gramChar_def]
 
+/-- The Gram phase has absolute value one. -/
+@[simp]
+theorem norm_gramChar {n' p : Type*} [Fintype n'] [Fintype p] [DecidableEq p]
+    (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E])
+    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
+    ‖gramChar z X‖ = 1 := by
+  simp [gramChar_def]
+
 /-- **The Gram phase at a rational matrix with Gram trace `c`** is `z ↦ ψ(zc/2)`. -/
 theorem gramChar_map_algebraMap {n' p : Type*} [Fintype n'] [Fintype p] [DecidableEq p]
     (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) (ξ : Matrix n' p E)
@@ -162,11 +171,28 @@ theorem normPhase_def {ι : Type*} [Fintype ι] (α : E)
           ((2 : E)⁻¹ • ((z.2 : 𝔸ᶠ[E]) * (star x.2 ⬝ᵥ x.2 - algebraMap E 𝔸ᶠ[E] α))) :=
   (rfl)
 
+/-- The norm phase is multiplicative in the self-adjoint adele. -/
+theorem normPhase_add {ι : Type*} [Fintype ι] (α : E)
+    (z w : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E])
+    (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
+    normPhase α (z + w) x = normPhase α z x * normPhase α w x := by
+  simp only [normPhase_def, Prod.fst_add, Prod.snd_add, Pi.add_apply, AddMemClass.coe_add, add_mul,
+    Finset.sum_add_distrib, neg_add, smul_add, AddChar.map_add_eq_mul, Circle.coe_mul]
+  ring
+
 /-- The norm phase of the zero adele is one. -/
 @[simp]
 theorem normPhase_zero {ι : Type*} [Fintype ι] (α : E)
     (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
     normPhase α 0 x = 1 := by
+  simp [normPhase_def]
+
+/-- The norm phase has absolute value one. -/
+@[simp]
+theorem norm_normPhase {ι : Type*} [Fintype ι] (α : E)
+    (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E])
+    (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
+    ‖normPhase α z x‖ = 1 := by
   simp [normPhase_def]
 
 /-- For `α ∈ E⁺`, the norm phase is the Gram phase times `ψ(-zα/2)`. -/
