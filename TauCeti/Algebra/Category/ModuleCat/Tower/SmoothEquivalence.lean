@@ -66,6 +66,9 @@ counit of the equivalence are identity maps on carriers
   discrete module is recovered from its restriction to `A`.
 * `TauCeti.ModuleTower.limSmul_restrictScalars`: the action of the completion on a smooth module
   with scalars restricted along a ring homomorphism with a continuous extension to the completions.
+* `TauCeti.ModuleTower.linear_smoothModulesToDiscrete`,
+  `TauCeti.ModuleTower.linear_discreteModulesToSmooth`: when `A` is an `R`-algebra, the two functors
+  of `TauCeti.ModuleTower.smoothModulesEquivalence` are `R`-linear.
 * `TauCeti.ModuleTower.smoothModulesToDiscreteRestrictScalarsIso`,
   `TauCeti.ModuleTower.discreteModulesToSmoothRestrictScalarsIso`: the two functors of
   `TauCeti.ModuleTower.smoothModulesEquivalence` commute with restriction of scalars.
@@ -221,6 +224,55 @@ theorem discreteModulesToSmooth_map_hom_apply :
       (m : ((discreteModulesToSmooth hJr).obj M).obj),
       ((discreteModulesToSmooth hJr).map f).hom m = f.hom m :=
   fun _ _ ↦ (rfl)
+
+/-- Extension of smooth modules to the completion is additive. -/
+instance additive_smoothModulesToDiscrete :
+    letI := limRing (hJ := hJ) hJr
+    (smoothModulesToDiscrete.{u, w} (hJ := hJ) hJr).Additive :=
+  letI := limRing (hJ := hJ) hJr
+  -- The functor does not change the underlying maps, on which addition is defined pointwise.
+  { map_add := by intros; ext m; rfl }
+
+/-- Restriction of discrete modules from the completion is additive. -/
+instance additive_discreteModulesToSmooth :
+    letI := limRing (hJ := hJ) hJr
+    (discreteModulesToSmooth.{u, w} (hJ := hJ) hJr).Additive :=
+  letI := limRing (hJ := hJ) hJr
+  -- The functor is defined as `ObjectProperty.lift` of restriction of scalars.
+  inferInstanceAs (ObjectProperty.lift _ _ _).Additive
+
+section Linear
+
+variable (R : Type*) [CommSemiring R] [Algebra R A]
+
+open ModuleCat.Algebra in
+/-- For an `R`-algebra `A`, extension of smooth modules to the completion is `R`-linear. -/
+instance linear_smoothModulesToDiscrete :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    (smoothModulesToDiscrete.{u, w} (hJ := hJ) hJr).Linear R :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  -- By definition `R` acts on morphisms through `A`, respectively through the completion.
+  { map_smul {M N} f r := by
+      ext m
+      exact (limSmul_algebraMap hJr N.property r (f.hom m)).symm }
+
+open ModuleCat.Algebra in
+/-- For an `R`-algebra `A`, restriction of discrete modules from the completion is `R`-linear. -/
+instance linear_discreteModulesToSmooth :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    (discreteModulesToSmooth.{u, w} (hJ := hJ) hJr).Linear R :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  -- By definition `R` acts on morphisms through the completion, respectively through `A`.
+  { map_smul {M N} f r := by
+      ext m
+      exact (congrArg (· • f.hom m) (limAlgebra_algebraMap_apply hJr r)).trans
+        (discreteModulesToSmooth_obj_smul hJr N (algebraMap R A r) (f.hom m)).symm }
+
+end Linear
 
 /-- **Smooth modules are the discrete modules over the completion.** For a decreasing family of
 left ideals `Jₙ` of `A` with the right-shift estimate, extending the action of `A` to

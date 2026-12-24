@@ -21,7 +21,7 @@ an additional `R`-module structure on a bundled `A`-module. This is equivalent t
 that every element of `ker χ` annihilate the module. Restriction through the inverse of an
 algebra equivalence transports this property to the character precomposed with the inverse
 center equivalence; `discreteCentralCharacterTwist` lifts this functor to the discrete fibers,
-where it preserves finite limits, finite colimits and direct sums.
+where it is `R`-linear and preserves finite limits, finite colimits and direct sums.
 
 The property is closed under subobjects, quotients, all limits and all colimits. Its native
 full subcategory is therefore abelian. Intersecting with `discreteModules A` gives
@@ -246,6 +246,22 @@ theorem discreteCentralCharacterTwist_comp_ι (e : A ≃ₐ[R] B) (he : Continuo
     discreteCentralCharacterTwist.{v} χ e he ⋙ (discreteCentralCharacterModules _).ι =
       (discreteCentralCharacterModules χ).ι ⋙ ModuleCat.restrictScalars e.symm.toRingHom :=
   rfl
+
+/-- Twisting strict discrete character fibers is additive. -/
+instance additive_discreteCentralCharacterTwist (e : A ≃ₐ[R] B) (he : Continuous e.symm) :
+    (discreteCentralCharacterTwist.{v} χ e he).Additive :=
+  -- The twist is defined as `ObjectProperty.lift` of restriction of scalars.
+  inferInstanceAs (ObjectProperty.lift _ _ _).Additive
+
+open ModuleCat.Algebra in
+/-- Twisting strict discrete character fibers is linear over the coefficient ring. -/
+instance linear_discreteCentralCharacterTwist (e : A ≃ₐ[R] B) (he : Continuous e.symm) :
+    (discreteCentralCharacterTwist.{v} χ e he).Linear R :=
+  -- The twist is defined as `ObjectProperty.lift` of restriction of scalars along the algebra
+  -- homomorphism `e.symm`.
+  ObjectProperty.lift_linear _ R
+    ((discreteCentralCharacterModules χ).ι ⋙
+      ModuleCat.restrictScalars e.symm.toAlgHom.toRingHom) _
 
 /-- Twisting strict discrete character fibers preserves finite limits, in particular kernels. -/
 instance preservesFiniteLimits_discreteCentralCharacterTwist (e : A ≃ₐ[R] B)

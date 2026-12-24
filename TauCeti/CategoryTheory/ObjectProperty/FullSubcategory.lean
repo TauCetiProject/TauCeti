@@ -43,8 +43,10 @@ The objects in the range of the inclusion are exactly those satisfying the prope
 * `CategoryTheory.ObjectProperty.FullSubcategory.isGroupoid`: a full subcategory of a groupoid is a
   groupoid, and `CategoryTheory.ObjectProperty.FullSubcategory.groupoid` equips it with the
   ambient inverses.
-* `CategoryTheory.ObjectProperty.ιOfLE_additive`: the inclusion of a smaller property into a
-  larger one is additive.
+* `CategoryTheory.ObjectProperty.lift_linear`: a lift of a scalar-linear functor through a full
+  subcategory is scalar-linear.
+* `CategoryTheory.ObjectProperty.ιOfLE_additive`, `CategoryTheory.ObjectProperty.ιOfLE_linear`: the
+  inclusion of a smaller property into a larger one is additive, and scalar-linear.
 * `CategoryTheory.ObjectProperty.ιOfLE_preimage_hom`: the preimage of a morphism under that
   inclusion is the same morphism of the ambient category.
 * `CategoryTheory.ObjectProperty.fullyFaithfulCancelRight_ιOfLE_hom_app_hom`,
@@ -323,10 +325,21 @@ instance iteratedFullSubcategoryEquivalence_functor_additive :
     (P.iteratedFullSubcategoryEquivalence Q).functor.Additive :=
   inferInstanceAs ((P ⊓ Q).lift ((Q.inverseImage P.ι).ι ⋙ P.ι) _).Additive
 
+/-- A lift through a full subcategory of a scalar-linear functor is scalar-linear. -/
+instance lift_linear (R : Type*) [Semiring R] [Linear R C] {E : Type*} [Category* E]
+    [Preadditive E] [Linear R E] (F : E ⥤ C) [F.Linear R] (hF : ∀ X, P (F.obj X)) :
+    (P.lift F hF).Linear R where
+  map_smul f r := hom_ext _ (F.map_smul r f)
+
+variable {P Q} in
+/-- The inclusion of a smaller object property into a larger one is scalar-linear. -/
+instance ιOfLE_linear (R : Type*) [Semiring R] [Linear R C] (h : P ≤ Q) : (ιOfLE h).Linear R where
+  map_smul f r := hom_ext _ (P.ι.map_smul r f)
+
 /-- The comparison between successive restrictions and the intersection is scalar-linear. -/
 instance iteratedFullSubcategoryEquivalence_functor_linear (R : Type*) [Semiring R]
-    [Linear R C] : (P.iteratedFullSubcategoryEquivalence Q).functor.Linear R where
-  map_smul f r := by ext; rfl
+    [Linear R C] : (P.iteratedFullSubcategoryEquivalence Q).functor.Linear R :=
+  inferInstanceAs (((P ⊓ Q).lift ((Q.inverseImage P.ι).ι ⋙ P.ι) _).Linear R)
 
 end Linear
 

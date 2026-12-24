@@ -34,7 +34,7 @@ their twists may be computed in either presentation.
   `TauCeti.ModuleTower.smoothCentralCharacterTwistInverseIso`). These restrict to the character
   fibers the isomorphisms `TauCeti.ModuleTower.smoothModulesToDiscreteRestrictScalarsIso` and
   `TauCeti.ModuleTower.discreteModulesToSmoothRestrictScalarsIso` for all smooth modules. The twist
-  preserves finite limits, finite colimits and direct sums.
+  is `R`-linear and preserves finite limits, finite colimits and direct sums.
 * **An action preserving the character.** If a monoid `H` acts on `A` and `Â` by compatible
   automorphisms, with continuous inverses on `Â`, and preserves `χ`, for instance because it fixes
   the center of `Â` pointwise (`Subalgebra.comp_centerCongr_symm_of_forall_apply_eq`), then it acts
@@ -157,6 +157,19 @@ theorem smoothCentralCharacterTwist_comp_ι :
         (smoothCentralCharacterModules hIr _).ι =
       (smoothCentralCharacterModules hJr χ).ι ⋙ ModuleCat.restrictScalars f.toRingHom :=
   rfl
+
+/-- Twisting smooth modules with a central character is additive. -/
+instance additive_smoothCentralCharacterTwist :
+    (smoothCentralCharacterTwist.{w} hJr χ hIr f β hfβ hβ).Additive :=
+  -- The twist is defined as `ObjectProperty.lift` of restriction of scalars.
+  inferInstanceAs (ObjectProperty.lift _ _ _).Additive
+
+open ModuleCat.Algebra in
+/-- Twisting smooth modules with a central character is linear over the coefficient ring. -/
+instance linear_smoothCentralCharacterTwist :
+    (smoothCentralCharacterTwist.{w} hJr χ hIr f β hfβ hβ).Linear R :=
+  -- The twist is defined as `ObjectProperty.lift` of restriction of scalars.
+  inferInstanceAs ((ObjectProperty.lift _ _ _).Linear R)
 
 /-- Twisting smooth modules with a central character preserves finite limits, in particular
 kernels. -/

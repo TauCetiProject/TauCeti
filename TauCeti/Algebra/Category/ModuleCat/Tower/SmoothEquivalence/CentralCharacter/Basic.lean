@@ -42,6 +42,8 @@ categories, preserves them.
 * `TauCeti.ModuleTower.discreteCentralCharacterModules_smoothModulesToDiscrete_obj_iff`,
   `TauCeti.ModuleTower.smoothCentralCharacterModules_discreteModulesToSmooth_obj_iff`: the two
   functors of `TauCeti.ModuleTower.smoothModulesEquivalence` preserve and detect the character.
+* `TauCeti.ModuleTower.linear_smoothCentralCharacterModulesEquivalence_functor`: the equivalence of
+  character fibers is `R`-linear.
 
 ## References
 
@@ -269,6 +271,33 @@ theorem smoothCentralCharacterModulesEquivalence_inverse_comp_ιOfLE :
   -- which do not change the underlying modules and maps, with `smoothModulesEquivalence`. So by
   -- definition both sides are `discreteModulesToSmooth` on underlying modules and maps.
   (rfl)
+
+/-- The equivalence of character fibers is additive, and so is its inverse
+(`CategoryTheory.Equivalence.inverse_additive`). -/
+instance additive_smoothCentralCharacterModulesEquivalence_functor :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    (smoothCentralCharacterModulesEquivalence.{w} hJr χ).functor.Additive :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  -- The functor does not change the underlying maps, on which addition is defined pointwise.
+  { map_add := by intros; ext m; rfl }
+
+open ModuleCat.Algebra in
+/-- The equivalence of character fibers is linear over the coefficient ring, and so is its inverse
+(`CategoryTheory.Equivalence.inverseLinear`). -/
+instance linear_smoothCentralCharacterModulesEquivalence_functor :
+    letI := limRing (hJ := hJ) hJr
+    letI := limAlgebra (hJ := hJ) hJr R
+    (smoothCentralCharacterModulesEquivalence.{w} hJr χ).functor.Linear R :=
+  letI := limRing (hJ := hJ) hJr
+  letI := limAlgebra (hJ := hJ) hJr R
+  -- `smoothCentralCharacterModulesEquivalence` is a composite of comparisons of full subcategories
+  -- with `smoothModulesEquivalence`. By definition its functor is the lift of the composite below.
+  ObjectProperty.lift_linear _ R
+    (ObjectProperty.ιOfLE (smoothCentralCharacterModules_le_smoothModules.{w} hJr χ) ⋙
+      smoothModulesToDiscrete.{u, w} hJr ⋙ (discreteModules _).ι)
+    fun M ↦ ((smoothCentralCharacterModulesEquivalence hJr χ).functor.obj M).property
 
 /-! The formulas below for the module structures, the morphisms, the unit and the counit hold by
 definition for the same reason: apart from `TauCeti.ModuleTower.smoothModulesEquivalence`, every
