@@ -12,8 +12,9 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Complex.Modulus
 # The projection difference of a standard real subspace
 
 For a standard real subspace `K` admitting orthogonal projection, the difference of the projections
-onto `K` and `iK` is injective. In a Hilbert space its modulus is injective with dense
-range. These properties give an antiunitary polar factor on the whole space.
+onto `K` and `iK` is injective. In a Hilbert space this condition characterizes standardness.
+Both the modulus of the difference and the regularizer formed from the average of the
+projections have dense range.
 
 ## References
 
@@ -46,6 +47,39 @@ public theorem injective_starProjection_sub_starProjection_mulI :
 end
 
 variable [CompleteSpace H]
+
+/-- In a Hilbert space, injectivity of the projection difference characterizes standardness. -/
+public theorem _root_.ClosedSubmodule.injective_starProjection_sub_starProjection_mulI_iff
+    (K : ClosedSubmodule ℝ H) :
+    Function.Injective (K.toSubmodule.starProjection - K.mulI.toSubmodule.starProjection) ↔
+      K ⊓ K.mulI = ⊥ ∧ K ⊔ K.mulI = ⊤ := by
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.ker_eq_bot,
+    Submodule.ker_starProjection_sub_starProjection, sup_eq_bot_iff]
+  simp only [← toSubmodule_orthogonal_eq, ← toSubmodule_inf, ← toSubmodule_bot,
+    toSubmodule_inj, inf_orthogonal]
+  rw [← orthogonal_eq_top_iff (K ⊔ K.mulI)ᗮ, orthogonal_orthogonal_eq]
+
+/-- For the projection average `P` of a standard subspace, `P * (1 - P)` has dense range. -/
+public theorem denseRange_half_projectionSum_mul_one_sub :
+    let P := (2 : ℝ)⁻¹ • S.toClosedSubmodule.projectionSum
+    DenseRange ⇑(P * (1 - P)) := by
+  intro P
+  let K := S.toClosedSubmodule
+  have hp : IsSelfAdjoint P :=
+    IsSelfAdjoint.smul (IsSelfAdjoint.all _) K.projectionSum_nonneg.isSelfAdjoint
+  have hi := smul_right_injective H (inv_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0))
+  have hd : DenseRange P := by
+    rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange, hp.adjoint_eq]
+    exact hi.comp (K.injective_projectionSum S.IsCyclic)
+  have hd' : DenseRange ⇑(1 - P) := by
+    have h' : 1 - P = (2 : ℝ)⁻¹ • ((2 : H →L[ℂ] H) - K.projectionSum) := by
+      rw [smul_sub]
+      congr 1
+      rw [eq_inv_smul_iff₀ two_ne_zero, two_smul, one_add_one_eq_two]
+    rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange,
+      ((IsSelfAdjoint.one _).sub hp).adjoint_eq, h']
+    exact hi.comp (K.injective_two_sub_projectionSum S.IsSeparating)
+  exact hd.comp hd' P.continuous
 
 /-- The complex-linear modulus of a standard subspace is injective. -/
 public theorem injective_projectionSubModulus :
