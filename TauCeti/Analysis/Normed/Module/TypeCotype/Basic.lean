@@ -29,9 +29,10 @@ every coefficient law; this gives the trivial lower bounds in the same generalit
 At matching sequence and random exponents, decreasing the type exponent or increasing the
 cotype exponent cannot increase the optimal constant. A uniform comparison of random moments
 transports optimal type and cotype constants with the same multiplier, in opposite directions.
+Type transport allows zero multipliers; cotype transport requires a finite nonzero multiplier.
 The coefficient laws may live on different scalar fields acting on the same space.
 For real or complex coefficients, an admissible `TauCeti.MomentBound` supplies this
-comparison directly, at arbitrary extended random moments.
+comparison directly, at arbitrary extended random moments; cotype transport requires `K ≠ 0`.
 
 The supremum-of-ratios construction parallels `ContinuousLinearMap.summingENorm` for absolutely
 summing operators. The definitions and their finite-test API adapt an earlier formalization by
