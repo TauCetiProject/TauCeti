@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Pasting
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Suspension
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.PullbackEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 
 /-!

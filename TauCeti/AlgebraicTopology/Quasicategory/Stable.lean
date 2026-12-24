@@ -423,6 +423,26 @@ lemma isPushoutSquare_iff_isPullbackSquare_op (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
   rw [← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ b, ← hw,
     cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
 
+/-- The edges of a square in the first direction, after passage to the opposite and reversal of both
+coordinates: reversal interchanges the two edges, and each becomes its opposite. -/
+lemma edgeFst_opIso_inv_comp_opFunctor_map_edge (σ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) :
+    (edgeFst ((prodStdSimplex.opIso 1 1).inv ≫ opFunctor.map σ) b).edge =
+      opObjEquiv.symm (edgeFst σ b.rev).edge := by
+  have h : lift (𝟙 Δ[1]) (const (stdSimplex.const 1 b _)) ≫ (prodStdSimplex.opIso.{u} 1 1).inv =
+      (stdSimplex.opIso ⦋1⦌).inv ≫
+        opFunctor.map (lift (𝟙 Δ[1]) (const (stdSimplex.const 1 b.rev _))) := by
+    rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+    refine CartesianMonoidalCategory.hom_ext _ _ ?_ ?_
+    · simp only [Category.assoc, prodStdSimplex.opIso_hom_fst, lift_fst, Category.comp_id,
+        ← Functor.map_comp_assoc, CategoryTheory.Functor.map_id, Category.id_comp]
+    · simp only [Category.assoc, prodStdSimplex.opIso_hom_snd, lift_snd,
+        ← Functor.map_comp_assoc]
+      -- Both sides are constant, at the vertex `b`.
+      ext n x
+      fin_cases b <;> rfl
+  rw [edgeFst_edge, edgeFst_edge, reassoc_of% h, ← Functor.map_comp,
+    stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map]
+
 /-- An isomorphism of simplicial sets preserves and reflects pullback squares. -/
 lemma isPullbackSquare_comp_iff {D : SSet.{u}} (σ : Δ[1] ⊗ Δ[1] ⟶ C)
     (f : C ⟶ D) [IsIso f] :

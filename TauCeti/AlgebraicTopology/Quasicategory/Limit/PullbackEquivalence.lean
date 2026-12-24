@@ -29,6 +29,11 @@ every cospan whose edge from `1` to `2` is an equivalence is the cospan of a pul
 (`SSet.exists_isPullbackSquare_of_isEquivalence`). In other words, pullbacks along equivalences
 exist and are equivalences.
 
+Dually, a square whose edge from `(0, 0)` to `(1, 0)` is an equivalence is a pushout square exactly
+when the opposite edge, from `(0, 1)` to `(1, 1)`, is an equivalence
+(`SSet.square.isPushoutSquare_iff_isEquivalence`). In particular a square which is constant in the
+first direction is a pushout square (`SSet.square.isPushoutSquare_snd_comp`).
+
 ## References
 
 * J. Lurie, *Higher Topos Theory*, Proposition 1.2.4.3, §1.2.13 and §4.4.2.
@@ -38,7 +43,7 @@ public section
 
 universe u
 
-open CategoryTheory Limits MonoidalCategory MorphismProperty Simplicial
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MorphismProperty Simplicial
 
 namespace SSet
 
@@ -110,6 +115,30 @@ theorem isPullbackSquare_iff_isEquivalence (σ : Δ[1] ⊗ Δ[1] ⟶ C)
     (Edge.isEquivalence_iff_of_edge_eq (by simp [edgeFst_edge])).2 hσ
   rw [isPullbackSquare_iff, slice.isLimit_iff_isEquivalence_edge_of_isEquivalence _ hq,
     Edge.isEquivalence_iff_of_edge_eq (edge_cone_horn_const_zero σ)]
+
+/-- **Pushout squares along an equivalence.** A square whose edge from `(0, 0)` to `(1, 0)` is an
+equivalence is a pushout square exactly when its edge from `(0, 1)` to `(1, 1)` is an
+equivalence. -/
+theorem isPushoutSquare_iff_isEquivalence (σ : Δ[1] ⊗ Δ[1] ⟶ C)
+    (hσ : (edgeFst σ 0).IsEquivalence) :
+    IsPushoutSquare σ ↔ (edgeFst σ 1).IsEquivalence := by
+  have h (b : Fin 2) :
+      (edgeFst ((prodStdSimplex.opIso 1 1).inv ≫ opFunctor.map σ) b).IsEquivalence ↔
+        (edgeFst σ b.rev).IsEquivalence :=
+    (Edge.isEquivalence_iff_of_edge_eq
+      (by simp [edgeFst_opIso_inv_comp_opFunctor_map_edge])).trans
+        (Edge.isEquivalence_opEquiv_iff _)
+  rw [isPushoutSquare_iff_isPullbackSquare_op, isPullbackSquare_iff_isEquivalence _ ((h 1).2 hσ)]
+  exact h 0
+
+/-- **A square in a quasicategory which is constant in the first direction is a pushout square.** -/
+theorem isPushoutSquare_snd_comp (g : Δ[1] ⟶ C) : IsPushoutSquare (snd Δ[1] Δ[1] ≫ g) := by
+  -- The edges in the first direction are degenerate.
+  have h (b : Fin 2) : (edgeFst (snd Δ[1] Δ[1] ≫ g) b).IsEquivalence :=
+    (Edge.isEquivalence_iff_of_edge_eq (e' := Edge.id (g.app _ (stdSimplex.const 1 b _))) (by
+      rw [edgeFst_edge, lift_snd_assoc, const_comp, Edge.id_edge, σ_zero_eq_yonedaEquiv_const])).2
+      (Edge.isEquivalence_id _)
+  exact (isPushoutSquare_iff_isEquivalence _ (h 0)).2 (h 1)
 
 end square
 

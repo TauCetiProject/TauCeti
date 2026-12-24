@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Triangulated.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.HomotopyCategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.NaturalTransformation
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.SquareHomotopy
-import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 
 /-!
 # The cofibre triangle of an edge of a stable quasicategory
