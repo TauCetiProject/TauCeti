@@ -27,15 +27,15 @@ bundles. The real-linear statement for fibres with real inner products is
 
 Consequently `P` and its formal adjoint `Q` are patched, modulo order `-∞`, from chart
 quantizations over the same charts and cutoffs, whose principal symbols are `θᵢ σ_m(P)` and
-`θᵢ σ_m(P)†` for the same partition of unity `θᵢ`
-(`TauCeti.exists_sub_sum_sectionChartQuantization_mem_and_formalAdjoint`).
+`θᵢ σ_m(P)†` for the same partition of unity `θᵢ`; see
+`exists_sub_sum_mem_sectionSmoothingPseudodifferentialOperators_of_forall_integral_inner_eq`.
 
 ## Main results
 
 * `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolAdjoint_of_forall_integral_inner_eq`:
   the principal symbol of a formal adjoint is the fibrewise adjoint.
-* `TauCeti.exists_sub_sum_sectionChartQuantization_mem_and_formalAdjoint`: an operator and its
-  formal adjoint as sums of chart quantizations over common charts.
+* `exists_sub_sum_mem_sectionSmoothingPseudodifferentialOperators_of_forall_integral_inner_eq`:
+  an operator and its formal adjoint as sums of chart quantizations over common charts.
 -/
 
 public section
@@ -86,7 +86,7 @@ positive density. If `P : Γ(E) → Γ(F)` is a classical pseudodifferential ope
 `Q : Γ(F) → Γ(E)` is a formal adjoint of `P`, then `P` and `Q` are sums of chart quantizations
 modulo order `-∞`, over the same charts, trivializations and cutoffs, whose terms have principal
 symbols `θᵢ σ_m(P)` and `θᵢ σ_m(P)†` for the same weights `θᵢ ≥ 0` adding up to `1`. -/
-theorem exists_sub_sum_sectionChartQuantization_mem_and_formalAdjoint
+theorem exists_sub_sum_mem_sectionSmoothingPseudodifferentialOperators_of_forall_integral_inner_eq
     [CompactSpace M] [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M}
     [IsFiniteMeasureOnCompacts μ] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hgE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)

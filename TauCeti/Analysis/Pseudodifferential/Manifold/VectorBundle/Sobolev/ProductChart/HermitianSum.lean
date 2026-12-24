@@ -534,9 +534,11 @@ private theorem IsSectionClassicalElliptic.exists_blockLinearMap_norm_sub_lt
                           (HermitianSum.toProd p v))⟫_ℂ := by
   -- Common charts, cutoffs and weights for `P` and `P'` on `M`, and for `Q` and `Q'` on `N`.
   choose S e he hE₀ hE₁ φ ψ θ a a' hθ₀ hθ hφθ haP haP' ha ha' using
-    exists_sub_sum_sectionChartQuantization_mem_and_formalAdjoint hμ hgE₀ hgE₁ hP hPP'
+    exists_sub_sum_mem_sectionSmoothingPseudodifferentialOperators_of_forall_integral_inner_eq
+      hμ hgE₀ hgE₁ hP hPP'
   choose S' e' he' hF₀ hF₁ φ' ψ' ϑ b b' hϑ₀ hϑ hφϑ hbQ hbQ' hb hb' using
-    exists_sub_sum_sectionChartQuantization_mem_and_formalAdjoint hν hgF₀ hgF₁ hQ hQQ'
+    exists_sub_sum_mem_sectionSmoothingPseudodifferentialOperators_of_forall_integral_inner_eq
+      hν hgF₀ hgF₁ hQ hQQ'
   obtain ⟨X₁₁, X₁₂, X₂₁, X₂₂, h₁₁, h₁₂, h₂₁, h₂₂, hcl, hpos⟩ :=
     exists_blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_norm_sub_lt
       hgE₀ hgE₁ hgF₀ hgF₁ rfl rfl rfl rfl hm he he' hE₀ hE₁ hF₀ hF₁ φ ψ φ' ψ' hθ₀ hθ hφθ hϑ₀ hϑ
