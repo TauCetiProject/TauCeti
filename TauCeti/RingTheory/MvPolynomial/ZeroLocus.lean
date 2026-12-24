@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.Jacobson.FiniteType
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
@@ -21,7 +23,10 @@ implicit-function charts are built.
 Let `k` be a field and `K` a field that is a `k`-algebra. The level-set zero locus in `K^σ` of a
 family of polynomials over `k` is Mathlib's `MvPolynomial.zeroLocus` of the ideal the family
 generates, so the two presentations of an affine algebraic set agree. The points of an ideal `I`
-of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I` to `K`.
+of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I` to `K`. So an ideal
+with finite-dimensional quotient has finitely many points, and for finitely many variables and `K`
+algebraically closed the converse holds: the quotient, an algebra of finite type, is
+finite-dimensional once it has finitely many `k`-algebra maps to `K`.
 
 In one variable, the points of a principal ideal `(f)` over an extension `L` are the roots of
 the univariate polynomial `uniqueAlgEquiv K σ f`.
@@ -44,6 +49,9 @@ the zero set of a product `P Q` exactly when it lies in the zero set of `P` or i
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
+* `Ideal.moduleFinite_quotient_iff_finite_zeroLocus`: for finitely many variables, an ideal has a
+  finite-dimensional quotient exactly when it has finitely many points over an algebraically closed
+  field.
 * `MvPolynomial.zeroLocus_span_singleton`: in one variable, the points of `(f)` over an
   extension `L` are the roots of `uniqueAlgEquiv K σ f`.
 * `Ideal.zeroLocus_comap_linearSubst`, `Ideal.card_zeroLocus_comap_linearSubst`: after an
@@ -169,6 +177,20 @@ finitely many (`Finite.algHom`). -/
 theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k))
     [Module.Finite k (MvPolynomial σ k ⧸ I)] : (zeroLocus K I).Finite :=
   Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
+
+variable (K) in
+/-- **Finitely many points force finite dimension.** For finitely many variables, the quotient of
+`MvPolynomial σ k` by an ideal `I` is finite-dimensional over `k` if and only if `I` has finitely
+many points over an algebraically closed field `K` containing `k`. Algebraic closedness is needed:
+`(x ^ 2 + y ^ 2)` in `ℝ[x, y]` has the single real point `(0, 0)` and an infinite-dimensional
+quotient. -/
+theorem moduleFinite_quotient_iff_finite_zeroLocus [Finite σ] [IsAlgClosed K]
+    (I : Ideal (MvPolynomial σ k)) :
+    Module.Finite k (MvPolynomial σ k ⧸ I) ↔ (zeroLocus K I).Finite := by
+  have : Algebra.FiniteType k (MvPolynomial σ k ⧸ I) :=
+    .of_surjective (Ideal.Quotient.mkₐ k I) (Ideal.Quotient.mkₐ_surjective k I)
+  rw [TauCeti.moduleFinite_iff_finite_algHom k _ K, ← Set.finite_coe_iff]
+  exact (zeroLocusEquivAlgHom I).finite_iff.symm
 
 section LinearSubst
 
