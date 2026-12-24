@@ -41,6 +41,8 @@ All in the namespace `TauCeti.NumberField.QuadraticForm`:
 * `equivalent_sumTwoSquaresSubThreeSq_sumTwoSquaresSubSq_atRealPlace`,
   `not_equivalent_sumTwoSquaresSubThreeSq_sumTwoSquaresSubSq`: `⟨1, 1, -3⟩` and `⟨1, 1, -1⟩` are
   isometric at every real place but not over `ℚ`.
+* `not_equivalent_sumTwoSquaresSubThreeSq_sumTwoSquaresSubSq_atFinitePlace`: they are not
+  isometric at the finite places above `2` and `3`.
 
 ## References
 
@@ -87,6 +89,15 @@ theorem sumTwoSquaresSubSq_apply (x : Fin 3 → ℚ) :
 theorem nondegenerate_sumTwoSquaresSubSq : sumTwoSquaresSubSq.Nondegenerate := by
   rw [sumTwoSquaresSubSq_def]
   exact nondegenerate_weightedSumSquares_iff.mpr fun i =>
+    isRegular_iff_ne_zero.mpr (by fin_cases i <;> simp)
+
+/-- The form `⟨1, 1, -1⟩` is isotropic over `ℚ`: `(1, 0, 1)` is a zero. -/
+theorem not_anisotropic_sumTwoSquaresSubSq : ¬ sumTwoSquaresSubSq.Anisotropic := fun h => by
+  simpa using congrFun (h ![1, 0, 1] (by simp)) 0
+
+/-- `⟨1, 1, -3⟩` is nondegenerate. -/
+theorem nondegenerate_sumTwoSquaresSubThreeSq : sumTwoSquaresSubThreeSq.Nondegenerate :=
+  nondegenerate_weightedSumSquares_iff.mpr fun i =>
     isRegular_iff_ne_zero.mpr (by fin_cases i <;> simp)
 
 /-- The form `⟨1, 1, -3⟩` is isotropic at every real place of `ℚ`: `(√3, 0, 1)` is a zero. -/
@@ -173,10 +184,19 @@ theorem equivalent_sumTwoSquaresSubThreeSq_sumTwoSquaresSubSq_atRealPlace
 /-- `⟨1, 1, -3⟩` and `⟨1, 1, -1⟩` are not isometric over `ℚ`, although they are isometric at every
 real place: the second is isotropic and the first is not. -/
 theorem not_equivalent_sumTwoSquaresSubThreeSq_sumTwoSquaresSubSq :
-    ¬ sumTwoSquaresSubThreeSq.Equivalent sumTwoSquaresSubSq := by
-  intro h
-  have hani := h.anisotropic_iff.mp anisotropic_sumTwoSquaresSubThreeSq
-  have h0 := hani ![1, 0, 1] (by simp)
-  simpa using congrFun h0 0
+    ¬ sumTwoSquaresSubThreeSq.Equivalent sumTwoSquaresSubSq := fun h =>
+  not_anisotropic_sumTwoSquaresSubSq (h.anisotropic_iff.mp anisotropic_sumTwoSquaresSubThreeSq)
+
+/-- At the finite places of `ℚ` above `2` and `3`, the forms `⟨1, 1, -3⟩` and `⟨1, 1, -1⟩` are not
+isometric: there the first is anisotropic and the second is not. -/
+theorem not_equivalent_sumTwoSquaresSubThreeSq_sumTwoSquaresSubSq_atFinitePlace
+    (v : HeightOneSpectrum (𝓞 ℚ))
+    (hv : (Rat.HeightOneSpectrum.primesEquiv v).val = 2 ∨
+      (Rat.HeightOneSpectrum.primesEquiv v).val = 3) :
+    ¬ (sumTwoSquaresSubThreeSq.atFinitePlace v).Equivalent (sumTwoSquaresSubSq.atFinitePlace v) :=
+  fun h => ((_root_.QuadraticForm.isLocallyIsotropic_iff _).mp
+    (_root_.QuadraticForm.isLocallyIsotropic_of_not_anisotropic _
+      not_anisotropic_sumTwoSquaresSubSq)).1 v
+    (h.anisotropic_iff.mp ((anisotropic_sumTwoSquaresSubThreeSq_atFinitePlace_iff v).mpr hv))
 
 end TauCeti.NumberField.QuadraticForm

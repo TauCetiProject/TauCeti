@@ -36,7 +36,8 @@ computation behind the coproduct of the quantum Serre relations.
   `[n]_(qᵢ)!` times the quantum Serre combination has the signed quantum binomials
   `(-1)^r [n choose r]_(qᵢ)` as coefficients.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_add`: additivity on `q`-commuting families.
-* `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded`: homogeneity.
+* `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded`, `serreSum_mem_graded`:
+  homogeneity.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_serreLength`: the twisted commutator string of
   length `D.serreLength i j` (that is, `1 - aᵢⱼ` for `i ≠ j`) is the quantum Serre combination up
   to sign.
@@ -430,6 +431,16 @@ theorem serreSumWithCoefficients_mem_graded {R A Γ S : Type*} [CommRing R] [Sem
   exact hdeg ▸ SetLike.mul_mem_graded
     (SetLike.mul_mem_graded (SMulMemClass.smul_mem _ (SetLike.pow_mem_graded r hxi)) hxj)
     (SMulMemClass.smul_mem _ (SetLike.pow_mem_graded _ hxi))
+
+/-- The quantum Serre combination of homogeneous elements of degrees `cx` and `cy` is homogeneous
+of degree `D.serreLength i j • cx + cy`. -/
+theorem serreSum_mem_graded {A Γ S : Type*} [Semiring A] [Algebra K A] [AddCommMonoid Γ]
+    [SetLike S A] [AddSubmonoidClass S A] [SMulMemClass S K A] {𝒜 : Γ → S}
+    [SetLike.GradedMonoid 𝒜] (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι} {cx cy : Γ}
+    (hxi : x i ∈ 𝒜 cx) (hxj : x j ∈ 𝒜 cy) :
+    serreSum D q x i j ∈ 𝒜 (D.serreLength i j • cx + cy) := by
+  rw [serreSum_eq_serreSumWithCoefficients]
+  exact serreSumWithCoefficients_mem_graded D _ hxi hxj
 
 /-- The Serre polynomial in homogeneous direct-sum injections is the injection of the
 underlying polynomial into its multidegree. -/

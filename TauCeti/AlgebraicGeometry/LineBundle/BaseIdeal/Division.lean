@@ -133,10 +133,7 @@ theorem exists_idealTwistInclusion_app_eq_iff (hI : I.IsEffectiveCartier) (s : �
     (L.obj.unitHomEquivTop.symm s))
   constructor
   · rintro ⟨t, rfl⟩
-    refine ⟨H.obj.unitHomEquivTop.symm t, L.obj.unitHomEquivTop.injective ?_⟩
-    exact (unitHomEquivTop_comp H.obj _ _).trans
-      ((congrArg _ (H.obj.unitHomEquivTop.apply_symm_apply t)).trans
-        (L.obj.unitHomEquivTop.apply_symm_apply _).symm)
+    exact ⟨H.obj.unitHomEquivTop.symm t, unitHomEquivTop_symm_comp (M := H.obj) t _⟩
   · rintro ⟨g, hg⟩
     refine ⟨H.obj.unitHomEquivTop g, ?_⟩
     exact (unitHomEquivTop_comp H.obj g _).symm.trans
