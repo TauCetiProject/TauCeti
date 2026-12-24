@@ -408,8 +408,10 @@ theorem IsLocalBasis.ord_det_eq_zero {r : ℕ} {c c' : Basis (Fin r) F E.right}
     (hc : E.IsLocalBasis P c) (hc' : E.IsLocalBasis P c') : P.ord (c.det c') = 0 := by
   have key {c c' : Basis (Fin r) F E.right} (hc : E.IsLocalBasis P c)
       (hc' : E.IsLocalBasis P c') : 0 ≤ P.ord (c.det c') := by
-    rw [← P.mem_integers_iff_ord_nonneg, Basis.det_apply]
-    refine Subalgebra.det_mem (S := subalgebraOfSubring P.integers.toSubring) fun i j ↦ ?_
+    rw [← P.mem_integers_iff_ord_nonneg, Basis.det_apply, ← ValuationSubring.mem_toSubring,
+      ← mem_subalgebraOfSubring]
+    refine Subalgebra.det_mem (Subalgebra.mem_matrix.mpr fun i j ↦ ?_)
+    rw [mem_subalgebraOfSubring, ValuationSubring.mem_toSubring, Basis.toMatrix_apply]
     exact (hc _).mp ((hc' _).mpr fun l ↦ by
       rw [c'.repr_self, Finsupp.single_apply]; split_ifs <;> simp [one_mem, zero_mem]) i
   have h := P.ord_mul (c.isUnit_det c').ne_zero (c'.isUnit_det c).ne_zero
@@ -430,8 +432,8 @@ theorem HasLatticeDegree.unique (hF : IsFunctionField k F) {r r' : ℕ} {d d' : 
   have hfin {b : Basis (Fin r) F E.right} {c : Place k F → Basis (Fin r) F E.right}
       (h : ∀ᶠ P in cofinite, c P = b) :
       (support fun P : Place k F ↦ P.ord (b.det (c P)) * (P.degree : ℤ)).Finite :=
-    h.subset fun P hP hP' ↦ hP (by
-      simp only [show c P = b from hP', b.det_self, P.ord_one, zero_mul])
+    (eventually_cofinite.mp h).subset fun P hP (hP' : c P = b) ↦ hP (by
+      simp only [hP', b.det_self, P.ord_one, zero_mul])
   let z : Fˣ := (b.isUnit_det b').unit
   have hz : (support fun P : Place k F ↦ P.ord (z : F) * (P.degree : ℤ)).Finite :=
     (Place.finite_setOf_ord_ne_zero hF (z : F)).subset fun P hP ↦ left_ne_zero_of_mul hP

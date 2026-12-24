@@ -91,9 +91,8 @@ theorem natCard_hom_ofTorsion (hE : vectorBundleOfDegree k F r d E)
         ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ hinj P <| by
           rw [(hc P).coord_eq_zero_iff.mp hx, map_zero], (hc P).coord_surjective⟩
       rw [← Nat.card_congr ((Basis.ofEquivFun e).constr ℕ).toEquiv, Nat.card_fun,
-        natCard_eq_pow_of_length_eq (hν P), show Nat.card (IsLocalRing.ResidueField P.integers) =
-          Nat.card k ^ P.degree from P.natCard_residueField, Nat.card_eq_fintype_card (α := Fin r),
-        Fintype.card_fin]
+        natCard_eq_pow_of_length_eq (hν P), P.natCard_residueField,
+        Nat.card_eq_fintype_card (α := Fin r), Fintype.card_fin]
       ring
   rw [Nat.card_congr (homOfTorsionEquiv E T),
     Nat.card_congr (Equiv.piCongrRight fun P ↦ ModuleCat.homEquiv),

@@ -73,7 +73,7 @@ classes. -/
 theorem groupoidEMass_eq_tsum_out :
     groupoidEMass C = ∑' c : _root_.Quotient (isIsomorphicSetoid C),
       (ENat.card (Aut c.out) : ℝ≥0∞)⁻¹ :=
-  groupoidEMass_eq_tsum Quotient.out (by convert bijective_id; exact Quotient.out_eq _)
+  groupoidEMass_eq_tsum Quotient.out (mk_out_bijective C)
 
 /-- For a category with finitely many isomorphism classes, the extended mass is the mass. -/
 theorem groupoidEMass_eq_ofReal [Finite (_root_.Quotient (isIsomorphicSetoid C))] :
@@ -137,11 +137,7 @@ variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 
 /-- Equivalent categories have the same extended mass. -/
 theorem groupoidEMass_eq (e : C ≌ D) : groupoidEMass C = groupoidEMass D := by
-  have hs : Bijective fun c : _root_.Quotient (isIsomorphicSetoid C) ↦
-      (⟦e.functor.obj c.out⟧ : _root_.Quotient (isIsomorphicSetoid D)) := by
-    convert e.isomorphismClassesEquiv.bijective with c
-    rw [← isomorphismClassesEquiv_mk, Quotient.out_eq]
-  rw [groupoidEMass_eq_tsum _ hs, groupoidEMass_eq_tsum_out]
+  rw [groupoidEMass_eq_tsum _ e.mk_functor_obj_out_bijective, groupoidEMass_eq_tsum_out]
   exact tsum_congr fun c ↦ by rw [e.fullyFaithfulFunctor.enatCard_aut_obj]
 
 end CategoryTheory.Equivalence
