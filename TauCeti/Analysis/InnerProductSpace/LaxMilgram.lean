@@ -41,12 +41,12 @@ both real variational spectral/semigroup theory and complex/real closed-form rep
   `StrongDual 𝕜 V →L⋆[𝕜] V` of norm at most `c⁻¹` solving `B u v = ℓ v`;
 * `InnerProductSpace.formSolutionMap` and `InnerProductSpace.formSolutionOperator`: for a
   continuous linear map `j : V →L[𝕜] H` into a seminormed inner-product space `H`, the `𝕜`-linear
-  `H`-forcing map `H →L[𝕜] V` solving `B u v = ⟪h, j v⟫_𝕜`, which has dense range on a Hilbert
-  space `H` whenever `j` is injective, and the induced bounded operator
+  `H`-forcing map `H →L[𝕜] V` solving `B u v = ⟪h, j v⟫_𝕜`, which has dense range
+  whenever `j` is injective, and the induced bounded operator
   `j ∘ formSolutionMap : H →L[𝕜] H`, which is compact when `j` is compact, symmetric (and
   self-adjoint when `H` is a Hilbert space) when `B` is Hermitian, has nonnegative real quadratic
-  form when `0 ≤ re (B u u)` (so `1 + S` is a unit on a Hilbert space `H`), has dense range on a
-  Hilbert space `H` whenever `j` is injective with dense range, and under diagonal nondegeneracy
+  form when `0 ≤ re (B u u)` (so `1 + S` is a unit on a Hilbert space `H`), has dense range
+  whenever `j` is injective with dense range, and under diagonal nondegeneracy
   `∀ u, B u u = 0 → u = 0` has kernel `(range j)ᗮ`, is nonzero when `j ≠ 0` and injective when `j`
   has dense range (on normed `H`), and has dense range on a Hilbert space `H`.
 
@@ -662,22 +662,37 @@ theorem formSolutionMap_eq_comp_adjoint [CompleteSpace H] (B : V →L⋆[𝕜] V
       rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
         apply_continuousLinearEquivOfBilin_symm, ContinuousLinearMap.adjoint_inner_left]).symm
 
-/-- On a Hilbert space `H`, the solution map `formSolutionMap B hB j : H →L[𝕜] V` has dense range
-whenever `j` is injective, without requiring dense range of `j` or Hermiticity of `B`. -/
-theorem denseRange_formSolutionMap [CompleteSpace H] (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+/-- The solution map `formSolutionMap B hB j : H →L[𝕜] V` has dense range whenever `j` is
+injective, without requiring dense range of `j`, Hermiticity of `B` or completeness of `H`. -/
+theorem denseRange_formSolutionMap (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hB : IsUnit (continuousLinearMapOfBilin B)) {j : V →L[𝕜] H} (hj : Function.Injective j) :
     DenseRange (formSolutionMap B hB j) := by
-  -- The orthogonal complement of the range of `j†` is the kernel of `j`.
-  have hadj : DenseRange j.adjoint :=
-    ContinuousLinearMap.adjoint_injective_iff_denseRange.1 <| by
-      rwa [ContinuousLinearMap.adjoint_adjoint]
+  -- The Fréchet--Riesz operator `B♯` sends the range of the solution map onto the Riesz
+  -- representatives of the functionals `v ↦ ⟪h, j v⟫_𝕜`, whose common orthogonal is
+  -- `ker j`.
   let e := continuousLinearEquivOfBilin B hB
-  rw [formSolutionMap_eq_comp_adjoint, ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe]
-  exact e.symm.surjective.denseRange.comp hadj e.symm.continuous
+  have hdense : DenseRange ((e : V →L[𝕜] V) ∘ formSolutionMap B hB j) := by
+    rw [DenseRange,
+      ← LinearMap.coe_range
+        ((e : V →L[𝕜] V) ∘ₗ (formSolutionMap B hB j : H →ₗ[𝕜] V)),
+      Submodule.dense_iff_topologicalClosure_eq_top, Submodule.topologicalClosure_eq_top_iff,
+      Submodule.eq_bot_iff]
+    intro w hw
+    have hjw : ∀ h, ⟪h, j w⟫_𝕜 = 0 := fun h => by
+      have h0 : ⟪w, e (formSolutionMap B hB j h)⟫_𝕜 = 0 :=
+        Submodule.inner_left_of_mem_orthogonal (LinearMap.mem_range_self _ h) hw
+      rwa [inner_eq_zero_symm, continuousLinearEquivOfBilin_apply, apply_formSolutionMap] at h0
+    exact hj ((inner_self_eq_zero (𝕜 := 𝕜)).1 (hjw (j w)))
+  have hcomp := e.symm.surjective.denseRange.comp hdense e.symm.continuous
+  have heq : ⇑(e.symm : V →L[𝕜] V) ∘ ⇑(e : V →L[𝕜] V) ∘ formSolutionMap B hB j =
+      formSolutionMap B hB j := by
+    funext h
+    simp
+  rwa [heq] at hcomp
 
-/-- On a Hilbert space `H`, `formSolutionOperator` has dense range whenever `j` is injective with
-dense range, without requiring diagonal nondegeneracy or Hermiticity of `B`. -/
-theorem denseRange_formSolutionOperator_of_injective [CompleteSpace H] (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
+/-- `formSolutionOperator` has dense range whenever `j` is injective with dense range, without
+requiring diagonal nondegeneracy, Hermiticity of `B` or completeness of `H`. -/
+theorem denseRange_formSolutionOperator_of_injective (B : V →L⋆[𝕜] V →L[𝕜] 𝕜)
     (hB : IsUnit (continuousLinearMapOfBilin B)) {j : V →L[𝕜] H}
     (hj : Function.Injective j) (hdense : DenseRange j) :
     DenseRange (formSolutionOperator B hB j) :=

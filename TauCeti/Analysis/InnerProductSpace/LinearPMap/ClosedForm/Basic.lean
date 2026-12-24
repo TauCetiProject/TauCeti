@@ -39,15 +39,16 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
 * whenever the shifted form `q_α` has invertible Fréchet--Riesz operator, its `H`-forcing
   Lax--Milgram solution operator `S_α` (`InnerProductSpace.formSolutionOperator`) inverts `A + α I`
   on `H`, placing `-α` in the resolvent set of `A` with `A.resolvent (-α) = -S_α` and making `A`
-  closed (even without completeness of `H`), densely defined (when `H` is complete), and of compact
+  closed (even without completeness of `H`), densely defined (even without completeness of `H`),
+  and of compact
   resolvent whenever `j` is a compact operator (all without assuming `q` is Hermitian); the
   inversion and resolvent statements hold more generally for any scalar shift `z : 𝕜` whose form
   `q + ⟪z • j ·, j ·⟫_𝕜` (`ContinuousLinearMap.scalarShiftedForm`) has invertible Fréchet--Riesz
   operator, placing `-z` in the resolvent set of `A`;
-* under the same invertibility of a shifted form and when `V` and `H` are complete, the vectors
+* under the same invertibility of a shifted form and when `V` is complete, the vectors
   `u : V` with `j u` in the domain of `A` are dense in `V`
-  (`ContinuousLinearMap.dense_preimage_closedFormDomain`) and the adjoint form
-  `(u, v) ↦ star (q v u)` represents the adjoint of `A`
+  (`ContinuousLinearMap.dense_preimage_closedFormDomain`), and when `H` is complete as well the
+  adjoint form `(u, v) ↦ star (q v u)` represents the adjoint of `A`
   (`ContinuousLinearMap.adjoint_closedFormOperator`);
 * when `q` is Hermitian (`∀ u v, q u v = star (q v u)`), `q` is its own adjoint form, so `A` is
   self-adjoint, and
@@ -114,10 +115,10 @@ of all pairs `(x, h) ∈ H × H` for which some `u : V` satisfies `j u = x` and
   normal forms (the real cases of the scalar-shift lemmas), resolvent, closedness, density, and
   compact resolvent of `closedFormOperator` for any invertible real shift without assuming `q` is
   Hermitian.
-* `ContinuousLinearMap.dense_preimage_closedFormDomain` and
-  `ContinuousLinearMap.adjoint_closedFormOperator`: for complete `V` and `H` and an invertible
-  scalar shift, the operator domain is a form core and the adjoint of `closedFormOperator` is the
-  operator of the adjoint form.
+* `ContinuousLinearMap.dense_preimage_closedFormDomain`: for complete `V` and an invertible scalar
+  shift, the operator domain is a form core.
+* `ContinuousLinearMap.adjoint_closedFormOperator`: for complete `V` and `H` and an invertible
+  scalar shift, the adjoint of `closedFormOperator` is the operator of the adjoint form.
 * `ContinuousLinearMap.isSelfAdjoint_closedFormOperator` and
   `ContinuousLinearMap.existsUnique_selfAdjoint_of_closed_form`: self-adjointness and unique
   operator representation for Hermitian closed forms.
@@ -834,12 +835,9 @@ theorem hasCompactResolvent_closedFormOperator (j : V →L[𝕜] H) (hj : Functi
   rw [resolvent_closedFormOperator_neg_ofReal j hj hdense q hunit]
   exact (InnerProductSpace.isCompactOperator_formSolutionOperator _ hunit hcompact).neg
 
-section CompleteTarget
-
-variable [CompleteSpace H]
-
-/-- **The operator domain is a form core.** For Hilbert spaces `V` and `H`, if `j` is injective and
-some scalar shift `scalarShiftedForm j q z` has invertible Fréchet--Riesz operator, the vectors
+/-- **The operator domain is a form core.** For a complete inner-product space `V` and an
+inner-product space `H`, if `j` is injective and some scalar shift `scalarShiftedForm j q z` has
+invertible Fréchet--Riesz operator, the vectors
 `u : V` with `j u` in `closedFormDomain j q` are dense in the form domain `V` (without assuming that
 `q` is Hermitian or that `j` has dense range). For semibounded Hermitian forms see
 `TauCeti.SemiboundedForm.denseRange_toFormSpace_domain_operator`. -/
@@ -853,7 +851,7 @@ theorem dense_preimage_closedFormDomain (j : V →L[𝕜] H) (hj : Function.Inje
         ← range_formSolutionOperator_scalarShiftedForm j q hunit]
       exact LinearMap.mem_range_self _ h
 
-/-- **Dense domain of `closedFormOperator`.** On a Hilbert space `H`, whenever some real shift
+/-- **Dense domain of `closedFormOperator`.** Whenever some real shift
 `shiftedForm j q α` has invertible Fréchet--Riesz operator, `closedFormOperator` is densely defined
 (without assuming Hermiticity or coercivity of `q`). -/
 theorem dense_domain_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective j)
@@ -863,6 +861,10 @@ theorem dense_domain_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Inje
   (InnerProductSpace.denseRange_formSolutionOperator_of_injective (shiftedForm j q α) hunit
     hj hdense).mono
     (Set.range_subset_iff.mpr (formSolutionOperator_shiftedForm_mem_domain j hj hdense q hunit))
+
+section CompleteTarget
+
+variable [CompleteSpace H]
 
 /-- **The adjoint of `closedFormOperator` is the operator of the adjoint form.** For Hilbert spaces
 `V` and `H`, if some scalar shift `scalarShiftedForm j q z` has invertible Fréchet--Riesz operator
@@ -876,21 +878,24 @@ theorem adjoint_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective
   refine (isFormalAdjoint_closedFormOperator_of_eq_star j hj hdense q q'
     hq).adjoint_eq_of_smul_sub_surjective (c := -z)
     (isResolventAt_closedFormOperator_neg j hj hdense q hunit).smul_sub_surjective fun h ↦ ?_
-  -- With `B` the Fréchet--Riesz operator of the shift of `q` by `z`, solve `B† u = -j† h`. Then
-  -- `u` represents `-h` for the shift of `q'` by `conj z`, the adjoint form of that shift.
-  obtain ⟨u, hu⟩ := (isUnit_iff_bijective.1 (isUnit_adjoint_iff.2 hunit)).surjective
-    (ContinuousLinearMap.adjoint j (-h))
-  have hrep (v : V) : q' u v = ⟪-h - starRingEnd 𝕜 z • j u, j v⟫_𝕜 := by
-    have hadj : ⟪u, InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z) v⟫_𝕜 =
-        ⟪-h, j v⟫_𝕜 := by
-      rw [← ContinuousLinearMap.adjoint_inner_left, hu, ContinuousLinearMap.adjoint_inner_left]
-    rw [← inner_conj_symm, InnerProductSpace.continuousLinearMapOfBilin_apply, ← RCLike.star_def,
-      ← scalarShiftedForm_eq_star j hq, scalarShiftedForm_apply] at hadj
-    rw [inner_sub_left, ← hadj, add_sub_cancel_right]
-  refine ⟨⟨j u, apply_mem_domain_closedFormOperator j hj hdense q' hrep⟩, ?_⟩
-  dsimp only
-  rw [closedFormOperator_apply_eq j hj hdense q' rfl hrep, map_neg, neg_smul]
-  abel
+  -- The Fréchet--Riesz operator of the shift of `q'` by `conj z` is the adjoint of the one of the
+  -- shift of `q` by `z`, hence a unit, so `-conj z` is in the resolvent set of the operator of
+  -- `q'`.
+  have hunit' : IsUnit (InnerProductSpace.continuousLinearMapOfBilin
+      (scalarShiftedForm j q' (starRingEnd 𝕜 z))) := by
+    have hadj : ContinuousLinearMap.adjoint
+        (InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z)) =
+        InnerProductSpace.continuousLinearMapOfBilin
+          (scalarShiftedForm j q' (starRingEnd 𝕜 z)) := by
+      ext u
+      refine (InnerProductSpace.unique_continuousLinearMapOfBilin fun v => ?_).symm
+      rw [ContinuousLinearMap.adjoint_inner_left, ← inner_conj_symm,
+        InnerProductSpace.continuousLinearMapOfBilin_apply, ← RCLike.star_def,
+        scalarShiftedForm_eq_star j hq]
+    rw [← hadj]
+    exact ContinuousLinearMap.isUnit_adjoint_iff.2 hunit
+  simpa only [map_neg] using
+    (isResolventAt_closedFormOperator_neg j hj hdense q' hunit').smul_sub_surjective
 
 /-- **First representation theorem: self-adjointness.** For Hilbert spaces `V` and `H` and a
 Hermitian bounded sesquilinear form `q` with an invertible real shift `shiftedForm j q α`,
