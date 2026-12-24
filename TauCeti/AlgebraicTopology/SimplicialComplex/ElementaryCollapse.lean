@@ -165,7 +165,8 @@ theorem exists_pair_faces (h : ElementaryCollapsesTo K L) :
   obtain ⟨σ, τ, hfree, _, hmem⟩ := h.exists_pair
   refine ⟨σ, τ, hfree, ?_⟩
   ext ω
-  simpa only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] using hmem ω
+  simpa only [mem_faces, Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+    using hmem ω
 
 end ElementaryCollapsesTo
 
