@@ -26,6 +26,8 @@ weakly increasing wherever the first ones agree lists the pairs in lexicographic
 
 ## Main results
 
+* `Tuple.ofFn_comp_sort`: the increasing rearrangement, as a list, is the merge sort of the list of
+  entries.
 * `Tuple.comp_sort_eq_comp_sort_of_range_eq`: injective tuples with the same set of entries have
   the same increasing rearrangement.
 * `Tuple.val_sort_symm_apply`: the position of an entry `b k` that occurs only once in the
@@ -74,6 +76,21 @@ theorem strictMono_comp_perm_iff_sort_eq {b : Fin m → β} (hb : Function.Injec
 /-- Rearranging a tuple does not change its set of entries. -/
 theorem range_comp_sort (b : Fin m → β) : Set.range (b ∘ sort b) = Set.range b :=
   (sort b).surjective.range_comp b
+
+/-- The increasing rearrangement of a tuple, as a list, is the merge sort of its list of entries. -/
+theorem ofFn_comp_sort (b : Fin m → β) :
+    List.ofFn (b ∘ sort b) = (List.ofFn b).mergeSort (· ≤ ·) :=
+  (((sort b).ofFn_comp_perm b).trans (List.mergeSort_perm _ _).symm).eq_of_sortedLE
+    (monotone_sort b).sortedLE_ofFn List.sortedLE_mergeSort
+
+/-- The `k`-th entry of the merge sort of a list is read off at the position where the stable sort
+of its entries sends `k`. -/
+theorem _root_.List.getElem_mergeSort (l : List β) (k : ℕ)
+    (hk : k < (l.mergeSort (· ≤ ·)).length) :
+    (l.mergeSort (· ≤ ·))[k] = l.get (sort l.get ⟨k, by simpa using hk⟩) := by
+  have h := ofFn_comp_sort l.get
+  rw [List.ofFn_get] at h
+  simp [← h]
 
 /-- The increasing rearrangement of an injective tuple only depends on its set of entries. -/
 theorem comp_sort_eq_comp_sort_of_range_eq {b b' : Fin m → β} (hb : Function.Injective b)
