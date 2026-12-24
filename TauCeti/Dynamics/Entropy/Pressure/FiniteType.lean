@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Eigentriple
 import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
@@ -125,12 +126,12 @@ private theorem exists_birkhoffSum_sub_le [Finite α] (φ : C(sftOneSided A, ℝ
   have hsub (z : sftOneSided A) : birkhoffSum (sftShift A) (φ - ψ) n z =
       birkhoffSum (sftShift A) φ n z - birkhoffSum (sftShift A) ψ n z := by
     simp [birkhoffSum]
-  have h1 := (abs_le.1 (abs_birkhoffSum_sftShift_le (φ - ψ) n x)).2
-  have h2 := (abs_le.1 (abs_birkhoffSum_sftShift_le (φ - ψ) n y)).1
+  have h1 := (abs_le.1 (abs_birkhoffSum_le_nsmul (φ - ψ).norm_coe_le_norm (sftShift A) n x)).2
+  have h2 := (abs_le.1 (abs_birkhoffSum_le_nsmul (φ - ψ).norm_coe_le_norm (sftShift A) n y)).1
   have h3 := (abs_le.1 (abs_birkhoffSum_sftShift_sub_le (by norm_num) hK n 0
     (by simpa using hxy))).2
   have h4 : n * ‖φ - ψ‖ ≤ n * (ε / 2) := by gcongr
-  rw [hsub] at h1 h2
+  rw [hsub, nsmul_eq_mul] at h1 h2
   rw [pow_zero, mul_one] at h3
   linarith
 
@@ -166,7 +167,9 @@ private theorem sum_exp_le_of_forall_apply_eq {E : ℝ}
         Real.exp (birkhoffSum (sftShift A) φ (n + c) (g x)) := by
     rw [← Real.exp_add, Real.exp_le_exp, birkhoffSum_add_right_apply]
     have h1 := hφ x (g x) fun i hi ↦ ((hg x hx).1 i (by omega)).symm
-    have h2 := (abs_le.1 (abs_birkhoffSum_sftShift_le φ c ((sftShift A)^[n] (g x)))).1
+    have h2 := (abs_le.1
+      (abs_birkhoffSum_le_nsmul φ.norm_coe_le_norm (sftShift A) c ((sftShift A)^[n] (g x)))).1
+    rw [nsmul_eq_mul] at h2
     linarith
   calc _ ≤ ∑ x ∈ s, Real.exp (E + c * ‖φ‖) *
         Real.exp (birkhoffSum (sftShift A) φ (n + c) (g x)) := Finset.sum_le_sum hterm

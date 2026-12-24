@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Primitive
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 
@@ -48,7 +50,7 @@ is, `∫ f dν` for a probability `ν`. It is an eigenmeasure for `r = ∫ L 1 d
 * `TauCeti.IsRuelleEigentriple.unique`: uniqueness.
 * `TauCeti.IsRuelleEigentriple.eigenvalue_eq_of_forall_pos` and
   `TauCeti.IsRuelleEigentriple.eq_integral_smul_of_ruelleOperator_eq_smul`: `r` is the only
-  eigenvalue with a strictly positive eigenfunction, and it is simple.
+  eigenvalue with a strictly positive eigenfunction, and its eigenspace is spanned by `h`.
 * `TauCeti.IsRuelleEigentriple.mem_sftLipschitz`: the eigenfunction is Lipschitz for `d_θ`.
 * `TauCeti.IsRuelleEigentriple.tendsto_inv_pow_smul_ruelleOperator_pow`: uniform convergence of
   `r^(-n) L^n f` to `(∫ f dν) h`.
@@ -76,13 +78,6 @@ variable {α : Type*} [TopologicalSpace α] [DiscreteTopology α] {A : α → α
 
 /-! ### Growth of the iterates on the constant function -/
 
-/-- An eigenfunction of the Ruelle operator is an eigenfunction of its iterates. -/
-theorem ruelleOperator_pow_eq_smul_of_eq_smul (hf : ruelleOperator A φ f = r • f) (n : ℕ) :
-    (ruelleOperator A φ ^ n) f = r ^ n • f := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ, mul_apply_eq_comp, hf, map_smul, ih, smul_smul, pow_succ']
-
 /-- The eigenvalue of a strictly positive eigenfunction of the Ruelle operator is positive. -/
 theorem eigenvalue_pos_of_ruelleOperator_eq_smul [Nonempty (sftOneSided A)] (hpos : ∀ x, 0 < h x)
     (hh : ruelleOperator A φ h = r • h) : 0 < r := by
@@ -100,7 +95,8 @@ theorem exists_mul_pow_le_ruelleOperator_pow_one (hpos : ∀ x, 0 < h x)
   rcases isEmpty_or_nonempty (sftOneSided A) with hX | hX
   · exact ⟨1, 1, one_pos, one_pos, fun _ x ↦ hX.elim x⟩
   have hr := eigenvalue_pos_of_ruelleOperator_eq_smul hpos hh
-  have hpow := ruelleOperator_pow_eq_smul_of_eq_smul hh
+  have hpow (n : ℕ) : (ruelleOperator A φ ^ n) h = r ^ n • h :=
+    mod_cast Module.End.pow_apply_of_eq_smul (S := (ruelleOperator A φ).toLinearMap) hh n
   -- `m ≤ h ≤ H` for the minimum `m` and the norm `H` of `h`.
   obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty h.continuous.continuousOn
   set m := h x₀
@@ -152,10 +148,9 @@ theorem exists_norm_ruelleOperator_pow_one_le [DecidableEq α]
   have key (n : ℕ) (x z : sftOneSided A) : u n z ≤ a * b * u n x := by
     obtain ⟨y, hy, hyz⟩ := hN 0 x z
     have h1 : u n z ≤ a * u n y := by
-      have := (abs_le.1 (abs_ruelleOperator_pow_sub_le_of_apply_zero_eq (f := 1) (M := 0) hθ₀ hθ₁ hK
-        (by simp) n 0 (hyz 0 le_rfl) (by simp))).1
-      simp only [mul_zero, zero_add, norm_one, mul_one, pow_zero] at this
-      change -(u n y * (D * Real.exp D)) ≤ u n y - u n z at this
+      have : -(u n y * (D * Real.exp D)) ≤ u n y - u n z := by
+        simpa [u, D] using (abs_le.1 (abs_ruelleOperator_pow_sub_le_of_apply_zero_eq (f := 1)
+          (M := 0) hθ₀ hθ₁ hK (by simp) n 0 (hyz 0 le_rfl) (by simp))).1
       rw [one_add_mul]
       linarith
     have h2 : Real.exp (-(N * ‖φ‖)) * u n y ≤ (ruelleOperator A φ ^ N) (u n) x :=
@@ -323,7 +318,7 @@ variable [DecidableEq α]
 `δ > 0` in the averages defining `L^(N+n) f / L^(N+n) 1`, uniformly in `n`. -/
 private theorem exists_mul_pow_one_le (hA : (sftTransitionMatrix ℝ A).IsPrimitive)
     (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ) (N : ℕ) :
-    ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧ ∀ (n : ℕ) (x y : sftOneSided A),
+    ∃ δ : ℝ, 0 < δ ∧ ∀ (n : ℕ) (x y : sftOneSided A),
       δ * (ruelleOperator A φ ^ (N + n)) 1 x ≤
         Real.exp (-(N * ‖φ‖)) * (ruelleOperator A φ ^ n) 1 y := by
   obtain ⟨C, hC, hCu⟩ := exists_norm_ruelleOperator_pow_one_le hA hθ₁ hφ
@@ -331,7 +326,7 @@ private theorem exists_mul_pow_one_le (hA : (sftTransitionMatrix ℝ A).IsPrimit
   have : 0 ≤ a := by positivity
   set e := Real.exp (-(N * ‖φ‖))
   have : 0 < e := Real.exp_pos _
-  refine ⟨min 1 (e / (a + 1)), lt_min one_pos (by positivity), min_le_left _ _, fun n x y ↦ ?_⟩
+  refine ⟨e / (a + 1), by positivity, fun n x y ↦ ?_⟩
   have hy : 0 ≤ (ruelleOperator A φ ^ n) 1 y := ruelleOperator_pow_one_apply_nonneg φ n y
   have hu : (ruelleOperator A φ ^ (N + n)) 1 x ≤ a * (ruelleOperator A φ ^ n) 1 y := by
     calc (ruelleOperator A φ ^ (N + n)) 1 x
@@ -345,8 +340,6 @@ private theorem exists_mul_pow_one_le (hA : (sftTransitionMatrix ℝ A).IsPrimit
       _ = _ := by ring
   calc _ ≤ e / (a + 1) * (a * (ruelleOperator A φ ^ n) 1 y) := by
         gcongr
-        · exact ruelleOperator_pow_one_apply_nonneg φ (N + n) x
-        · exact min_le_right _ _
     _ = e * (ruelleOperator A φ ^ n) 1 y * (a / (a + 1)) := by ring
     _ ≤ e * (ruelleOperator A φ ^ n) 1 y :=
         mul_le_of_le_one_right (by positivity) (div_le_one_of_le₀ (by linarith) (by positivity))
@@ -359,20 +352,13 @@ private theorem exists_abs_ratio_sub_le (hA : (sftTransitionMatrix ℝ A).IsPrim
       (∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ M * θ ^ m) →
       ∀ x x', |ratio φ n f x - ratio φ n f x'| ≤ ε * M := by
   obtain ⟨K, hK⟩ := mem_sftLipschitz_iff.1 hφ
-  have hσ := surjective_sftShift_of_isPrimitive hA
+  have hσ := sftShift_surjective_of_isPrimitive hA
   obtain ⟨N, hN⟩ := exists_forall_exists_sftShift_iterate_eq hA
   set D := 1 + 2 * (K / (1 - θ) * Real.exp (K / (1 - θ)))
   -- Points agreeing on `k` coordinates give nearly the same value of the quotients.
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, D * θ ^ k ≤ ε / 2 := by
-    have := (tendsto_pow_atTop_nhds_zero_of_lt_one hθ₀ hθ₁).const_mul D
-    rw [mul_zero] at this
-    exact (this.eventually_le_const (half_pos hε)).exists
-  obtain ⟨δ, hδ₀, hδ₁, hδ⟩ := exists_mul_pow_one_le hA hθ₁ hφ (N + k)
-  obtain ⟨j, hj⟩ : ∃ j : ℕ, 2 * (1 - δ) ^ j ≤ ε / 2 := by
-    have := (tendsto_pow_atTop_nhds_zero_of_lt_one (sub_nonneg.2 hδ₁)
-      (sub_lt_self 1 hδ₀)).const_mul 2
-    rw [mul_zero] at this
-    exact (this.eventually_le_const (half_pos hε)).exists
+  obtain ⟨k, hk⟩ := exists_mul_pow_lt D hθ₁ (half_pos hε)
+  obtain ⟨δ, hδ₀, hδ⟩ := exists_mul_pow_one_le hA hθ₁ hφ (N + k)
+  obtain ⟨j, hj⟩ := exists_mul_pow_lt 2 (sub_lt_self 1 hδ₀) (half_pos hε)
   refine ⟨j * (N + k), fun f M hfM hf ↦ ?_⟩
   have hM : 0 ≤ M := (norm_nonneg f).trans hfM
   have hosc (i : ℕ) : ∀ x x', |ratio φ (i * (N + k)) f x - ratio φ (i * (N + k)) f x'| ≤
@@ -393,7 +379,7 @@ private theorem exists_abs_ratio_sub_le (hA : (sftTransitionMatrix ℝ A).IsPrim
         have hyy (l : ℕ) (hl : l ≤ k) : y.val l = y'.val l := (hyx l hl).trans (hyx' l hl).symm
         have ht := (le_abs_self _).trans <| (abs_ratio_sub_le hσ hθ₀ hθ₁ hK hfM hf
           (i * (N + k)) k (hyy 0 k.zero_le) fun l hl ↦ hyy l hl.le).trans
-          (mul_le_mul_of_nonneg_right hk hM)
+          (mul_le_mul_of_nonneg_right hk.le hM)
         rw [add_one_mul, add_comm (i * (N + k))]
         refine (ratio_add_sub_le hσ hδ₀.le ih (hδ _) hy hy' ht).trans_eq ?_
         ring
@@ -405,7 +391,7 @@ private theorem exists_abs_ratio_sub_le_of_continuous
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1)
     (hφ : φ ∈ sftLipschitz A θ) (f : C(sftOneSided A, ℝ)) {ε : ℝ} (hε : 0 < ε) :
     ∃ n : ℕ, ∀ x x', |ratio φ n f x - ratio φ n f x'| ≤ ε := by
-  have hσ := surjective_sftShift_of_isPrimitive hA
+  have hσ := sftShift_surjective_of_isPrimitive hA
   -- Approximate `f` by a Lipschitz function `g` for `d_η`, where `η > 0`.
   set η := max θ (1 / 2)
   have hη₀ : 0 < η := lt_max_of_lt_right (by norm_num)
@@ -441,7 +427,7 @@ private theorem exists_isProbabilityMeasure_abs_ratio_sub_le [Nonempty (sftOneSi
       ∀ (n : ℕ) (f : C(sftOneSided A, ℝ)) (s : ℝ),
         (∀ x x', |ratio φ n f x - ratio φ n f x'| ≤ s) →
           ∀ x, |ratio φ n f x - ∫ z, f z ∂ν| ≤ s := by
-  have hσ := surjective_sftShift_of_isPrimitive hA
+  have hσ := sftShift_surjective_of_isPrimitive hA
   let x₀ : sftOneSided A := Classical.arbitrary _
   have hlim (f : C(sftOneSided A, ℝ)) : ∃ l, Tendsto (fun n ↦ ratio φ n f x₀) atTop (𝓝 l) := by
     refine cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_)
@@ -562,7 +548,8 @@ variable {ν : Measure (sftOneSided A)}
 /-- The eigenfunction equation for the iterates: `L^n h = r^n h`. -/
 theorem ruelleOperator_pow_eigenfunction (H : IsRuelleEigentriple φ r h ν) (n : ℕ) :
     (ruelleOperator A φ ^ n) h = r ^ n • h :=
-  ruelleOperator_pow_eq_smul_of_eq_smul H.ruelleOperator_eigenfunction n
+  mod_cast Module.End.pow_apply_of_eq_smul (S := (ruelleOperator A φ).toLinearMap)
+    H.ruelleOperator_eigenfunction n
 
 /-- The eigenmeasure equation for the iterates: `∫ L^n f dν = r^n ∫ f dν`. -/
 theorem integral_ruelleOperator_pow (H : IsRuelleEigentriple φ r h ν) (n : ℕ)
@@ -622,7 +609,7 @@ private theorem exists_tendsto_inv_pow_smul_pow_one [Nonempty (sftOneSided A)]
       (∀ x x', |ratio φ n f x - ratio φ n f x'| ≤ s) → ∀ x, |ratio φ n f x - ∫ z, f z ∂ν| ≤ s) :
     ∃ h : C(sftOneSided A, ℝ),
       Tendsto (fun n : ℕ ↦ (r ^ n)⁻¹ • (ruelleOperator A φ ^ n) 1) atTop (𝓝 h) := by
-  have hσ := surjective_sftShift_of_isPrimitive hA
+  have hσ := sftShift_surjective_of_isPrimitive hA
   obtain ⟨K, hK⟩ := mem_sftLipschitz_iff.1 hφ
   set v : ℕ → C(sftOneSided A, ℝ) := fun n ↦ (r ^ n)⁻¹ • (ruelleOperator A φ ^ n) 1
   have hC₀ : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
@@ -719,7 +706,7 @@ private theorem exists_isRuelleEigentriple_aux [Nonempty α]
           |f x - f y| ≤ M * θ ^ m) →
         ‖(r ^ n)⁻¹ • (ruelleOperator A φ ^ n) f - (∫ x, f x ∂ν) • h‖ ≤ ε * M := by
   have := nonempty_sftOneSided_of_isPrimitive hA
-  have hσ := surjective_sftShift_of_isPrimitive hA
+  have hσ := sftShift_surjective_of_isPrimitive hA
   obtain ⟨C, hC₀, hC⟩ := exists_norm_ruelleOperator_pow_one_le hA hθ₁ hφ
   obtain ⟨ν, hνP, hν, hosc⟩ := exists_isProbabilityMeasure_abs_ratio_sub_le hA hθ₁ hφ
   set r := ∫ x, ruelleOperator A φ 1 x ∂ν
@@ -789,20 +776,12 @@ namespace IsRuelleEigentriple
 variable [MeasurableSingletonClass α] {ν ν' : Measure (sftOneSided A)} {r' : ℝ}
   {h' : C(sftOneSided A, ℝ)}
 
-omit [Fintype α] in
-/-- The integral of a strictly positive continuous function against a probability is positive. -/
-private theorem integral_pos_of_forall_pos [Finite α] [IsProbabilityMeasure ν] (hf : ∀ x, 0 < f x) :
-    0 < ∫ x, f x ∂ν := by
-  refine (integral_pos_iff_support_of_nonneg (fun x ↦ (hf x).le) (f.integrable ν)).2 ?_
-  rw [Function.support_eq_univ fun x ↦ (hf x).ne', measure_univ]
-  exact one_pos
-
 /-- The eigenvalue of an eigentriple is the only eigenvalue of the Ruelle operator with a strictly
 positive eigenfunction. -/
 theorem eigenvalue_eq_of_forall_pos (H : IsRuelleEigentriple φ r h ν) (hpos : ∀ x, 0 < f x)
     (hf : ruelleOperator A φ f = r' • f) : r' = r := by
   have := H.isProbabilityMeasure
-  refine mul_right_cancel₀ (integral_pos_of_forall_pos (ν := ν) hpos).ne' ?_
+  refine mul_right_cancel₀ (f.continuous.integral_pos_of_forall_pos (μ := ν) hpos).ne' ?_
   rw [← H.integral_ruelleOperator, hf]
   simp only [smul_apply, smul_eq_mul, integral_const_mul]
 
@@ -838,16 +817,31 @@ private theorem eq_of_tendsto (H : IsRuelleEigentriple φ r h ν)
 
 variable [DecidableEq α]
 
+/-- The properties of the eigentriple constructed in `exists_isRuelleEigentriple_aux` hold for every
+eigentriple. -/
+private theorem mem_sftLipschitz_and_tendsto (H : IsRuelleEigentriple φ r h ν)
+    (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₀ : 0 ≤ θ) (hθ₁ : θ < 1)
+    (hφ : φ ∈ sftLipschitz A θ) :
+    h ∈ sftLipschitz A θ ∧
+      (∀ f : C(sftOneSided A, ℝ), Tendsto (fun n : ℕ ↦ (r ^ n)⁻¹ • (ruelleOperator A φ ^ n) f)
+        atTop (𝓝 ((∫ x, f x ∂ν) • h))) ∧
+      ∀ ε > 0, ∃ n₀ : ℕ, ∀ n ≥ n₀, ∀ (f : C(sftOneSided A, ℝ)) (M : ℝ), ‖f‖ ≤ M →
+        (∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
+          |f x - f y| ≤ M * θ ^ m) →
+        ‖(r ^ n)⁻¹ • (ruelleOperator A φ ^ n) f - (∫ x, f x ∂ν) • h‖ ≤ ε * M := by
+  have : Nonempty α := H.nonempty.map fun x ↦ x.val 0
+  obtain ⟨r₀, h₀, ν₀, H₀, hprop⟩ := exists_isRuelleEigentriple_aux hA hθ₀ hθ₁ hφ
+  obtain ⟨rfl, rfl, rfl⟩ := eq_of_tendsto H₀ hprop.2.1 H
+  exact hprop
+
 /-- **Ruelle–Perron–Frobenius theorem, uniqueness.** If the transition matrix is primitive, a
 potential that is Lipschitz for `d_θ`, `θ < 1`, has at most one eigentriple. -/
 theorem unique (H : IsRuelleEigentriple φ r h ν) (H' : IsRuelleEigentriple φ r' h' ν')
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ)
     : r = r' ∧ h = h' ∧ ν = ν' := by
-  have : Nonempty α := H.nonempty.map fun x ↦ x.val 0
   obtain ⟨_, hη₀, hη₁, hφ⟩ := exists_nonneg_mem_sftLipschitz hθ₁ hφ
-  obtain ⟨r₀, h₀, ν₀, H₀, -, hlim, -⟩ := exists_isRuelleEigentriple_aux hA hη₀ hη₁ hφ
-  obtain ⟨rfl, rfl, rfl⟩ := eq_of_tendsto H₀ hlim H
-  obtain ⟨rfl, rfl, rfl⟩ := eq_of_tendsto H₀ hlim H'
+  obtain ⟨rfl, rfl, rfl⟩ :=
+    eq_of_tendsto H (H.mem_sftLipschitz_and_tendsto hA hη₀ hη₁ hφ).2.1 H'
   exact ⟨rfl, rfl, rfl⟩
 
 /-- The eigenfunction of a potential that is Lipschitz for `d_θ`, `0 ≤ θ`, is Lipschitz for `d_θ`.
@@ -856,10 +850,7 @@ theorem mem_sftLipschitz (H : IsRuelleEigentriple φ r h ν)
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₀ : 0 ≤ θ) (hφ : φ ∈ sftLipschitz A θ) :
     h ∈ sftLipschitz A θ := by
   rcases lt_or_ge θ 1 with hθ₁ | hθ₁
-  · have : Nonempty α := H.nonempty.map fun x ↦ x.val 0
-    obtain ⟨r₀, h₀, ν₀, H₀, hmem, hlim, -⟩ := exists_isRuelleEigentriple_aux hA hθ₀ hθ₁ hφ
-    obtain ⟨rfl, rfl, rfl⟩ := eq_of_tendsto H₀ hlim H
-    exact hmem
+  · exact (H.mem_sftLipschitz_and_tendsto hA hθ₀ hθ₁ hφ).1
   · -- For `1 ≤ θ` every continuous function is Lipschitz.
     refine mem_sftLipschitz_iff.2 ⟨2 * ‖h‖, fun m x y _ ↦ ?_⟩
     rw [← Real.dist_eq]
@@ -874,22 +865,22 @@ theorem tendsto_inv_pow_smul_ruelleOperator_pow (H : IsRuelleEigentriple φ r h 
     (f : C(sftOneSided A, ℝ)) :
     Tendsto (fun n : ℕ ↦ (r ^ n)⁻¹ • (ruelleOperator A φ ^ n) f) atTop
       (𝓝 ((∫ x, f x ∂ν) • h)) := by
-  have : Nonempty α := H.nonempty.map fun x ↦ x.val 0
   obtain ⟨_, hη₀, hη₁, hφ⟩ := exists_nonneg_mem_sftLipschitz hθ₁ hφ
-  obtain ⟨r₀, h₀, ν₀, H₀, -, hlim, -⟩ := exists_isRuelleEigentriple_aux hA hη₀ hη₁ hφ
-  obtain ⟨rfl, rfl, rfl⟩ := eq_of_tendsto H₀ hlim H
-  exact hlim f
+  exact (H.mem_sftLipschitz_and_tendsto hA hη₀ hη₁ hφ).2.1 f
 
-/-- **The leading eigenvalue is simple.** If the transition matrix is primitive and the potential is
-Lipschitz for `d_θ`, `θ < 1`, every continuous eigenfunction `f` of the Ruelle operator for the
-eigenvalue `r` of the eigentriple is the multiple `(∫ f dν) h` of the eigenfunction `h`. -/
+/-- **The leading eigenvalue is geometrically simple.** If the transition matrix is primitive and
+the potential is Lipschitz for `d_θ`, `θ < 1`, every continuous eigenfunction `f` of the Ruelle
+operator for the eigenvalue `r` of the eigentriple is the multiple `(∫ f dν) h` of the eigenfunction
+`h`. -/
 theorem eq_integral_smul_of_ruelleOperator_eq_smul (H : IsRuelleEigentriple φ r h ν)
     (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (hθ₁ : θ < 1) (hφ : φ ∈ sftLipschitz A θ)
     (hf : ruelleOperator A φ f = r • f) :
     f = (∫ x, f x ∂ν) • h := by
   refine tendsto_nhds_unique (tendsto_const_nhds.congr fun n ↦ ?_)
     (H.tendsto_inv_pow_smul_ruelleOperator_pow hA hθ₁ hφ f)
-  rw [ruelleOperator_pow_eq_smul_of_eq_smul hf, inv_smul_smul₀ (pow_ne_zero n H.eigenvalue_pos.ne')]
+  have hpow : (ruelleOperator A φ ^ n) f = r ^ n • f :=
+    mod_cast Module.End.pow_apply_of_eq_smul (S := (ruelleOperator A φ).toLinearMap) hf n
+  rw [hpow, inv_smul_smul₀ (pow_ne_zero n H.eigenvalue_pos.ne')]
 
 /-- The convergence of `r^(-n) L^n f` to `(∫ f dν) h` is uniform over the functions `f` with norm
 and Lipschitz constant for `d_θ` at most `M`. -/
@@ -905,10 +896,7 @@ theorem exists_norm_inv_pow_smul_ruelleOperator_pow_sub_le (H : IsRuelleEigentri
     refine ⟨0, fun n _ f M hfM hf ↦ ?_⟩
     obtain ⟨rfl, rfl⟩ := eq_zero_of_abs_sub_le_mul_pow_of_neg hθ₀ hfM hf
     simp
-  have : Nonempty α := H.nonempty.map fun x ↦ x.val 0
-  obtain ⟨r₀, h₀, ν₀, H₀, -, hlim, huni⟩ := exists_isRuelleEigentriple_aux hA hθ₀ hθ₁ hφ
-  obtain ⟨rfl, rfl, rfl⟩ := eq_of_tendsto H₀ hlim H
-  exact huni ε hε
+  exact (H.mem_sftLipschitz_and_tendsto hA hθ₀ hθ₁ hφ).2.2 ε hε
 
 end IsRuelleEigentriple
 

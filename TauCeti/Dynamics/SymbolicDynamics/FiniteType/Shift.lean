@@ -17,7 +17,8 @@ The shift `σ` restricts to a map `TauCeti.sftShift A` of the one-sided subshift
 `sftOneSided A`. A point `x` has one preimage `(i, x 0, x 1, …)` for every symbol `i` that may
 precede `x 0` (`TauCeti.sftCons`, `TauCeti.sftShift_eq_iff`), so over a finite alphabet the fibres
 of `σ` and of every iterate of `σ` are finite (`TauCeti.finite_preimage_sftShift`,
-`TauCeti.finite_preimage_sftShift_iterate`).
+`TauCeti.finite_preimage_sftShift_iterate`). If every symbol has a predecessor, `σ` is surjective
+(`TauCeti.sftShift_surjective`).
 
 More generally a point `y` and a point `x` with `y n = x 0` can be spliced to the point
 `(y 0, …, y (n - 1), x 0, x 1, …)` (`TauCeti.sftSplice`), which `σ^n` maps to `x`. If `x` and `x'`
@@ -120,6 +121,12 @@ theorem sftShift_eq_iff {x y : sftOneSided A} :
     exact ⟨_, _, sftCons_sftShift y⟩
   · rintro ⟨i, h, rfl⟩
     exact sftShift_sftCons i x h
+
+/-- If every symbol has a predecessor, the shift of the one-sided subshift of finite type is
+surjective. -/
+theorem sftShift_surjective (hcol : ∀ j, ∃ i, A i j) : Function.Surjective (sftShift A) := fun x ↦
+  let ⟨i, hi⟩ := hcol (x.val 0)
+  ⟨sftCons i x hi, sftShift_sftCons i x hi⟩
 
 /-- Over a finite alphabet, every fibre of every iterate of the shift is finite. -/
 theorem finite_preimage_sftShift_iterate [Finite α] (n : ℕ) (x : sftOneSided A) :

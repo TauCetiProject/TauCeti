@@ -13,6 +13,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.LinearAlgebra.Matrix.Irreducible.PositiveEntries
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Convergence
 
@@ -251,14 +252,6 @@ theorem exp_birkhoffSum_mul_le_ruelleOperator_pow_apply (n : ℕ) {f : C(sftOneS
     (f := fun y ↦ Real.exp (birkhoffSum (sftShift A) φ n y) * f y)
     (fun z _ ↦ mul_nonneg (Real.exp_pos _).le (hf z)) (by simpa using hy)
 
-omit [DiscreteTopology α] [Fintype α] in
-/-- The Birkhoff sums over `n` steps of a continuous potential are bounded by `n ‖φ‖`. -/
-theorem abs_birkhoffSum_sftShift_le [CompactSpace (sftOneSided A)] (n : ℕ) (y : sftOneSided A) :
-    |birkhoffSum (sftShift A) φ n y| ≤ n * ‖φ‖ := by
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  refine (Finset.sum_le_card_nsmul _ _ ‖φ‖ fun k _ ↦ φ.norm_coe_le_norm _).trans_eq ?_
-  rw [Finset.card_range, nsmul_eq_mul]
-
 /-- For `f ≥ 0`, the value `(L^n f) x` is at least `exp (-n ‖φ‖) f y` for every preimage `y` of `x`
 under the `n`-th iterate of the shift. -/
 theorem exp_neg_mul_norm_mul_le_ruelleOperator_pow_apply (n : ℕ) {f : C(sftOneSided A, ℝ)}
@@ -266,7 +259,8 @@ theorem exp_neg_mul_norm_mul_le_ruelleOperator_pow_apply (n : ℕ) {f : C(sftOne
     Real.exp (-(n * ‖φ‖)) * f y ≤ (ruelleOperator A φ ^ n) f x := by
   refine le_trans ?_ (exp_birkhoffSum_mul_le_ruelleOperator_pow_apply φ n hf hy)
   exact mul_le_mul_of_nonneg_right
-    (Real.exp_le_exp.2 (abs_le.1 (abs_birkhoffSum_sftShift_le φ n y)).1) (hf y)
+    (Real.exp_le_exp.2 (abs_le.1 (by
+      simpa using abs_birkhoffSum_le_nsmul φ.norm_coe_le_norm (sftShift A) n y)).1) (hf y)
 
 /-- If `x` has a preimage under the `n`-th iterate of the shift, then `(L^n f) x > 0` for every
 strictly positive `f`. -/

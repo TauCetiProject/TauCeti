@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Eigentriple
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -106,10 +107,7 @@ private theorem exists_half (H : IsRuelleEigentriple φ r h ν)
   have : 0 < C := one_pos.trans_le hC1
   obtain ⟨n₀, hn₀⟩ := H.exists_norm_inv_pow_smul_ruelleOperator_pow_sub_le hA hθ₁ hφ
     (ε := 1 / (4 * C)) (by positivity)
-  obtain ⟨a, ha⟩ : ∃ a : ℕ, 2 * C ^ 2 * θ ^ a ≤ 1 / 4 := by
-    have := (tendsto_pow_atTop_nhds_zero_of_lt_one hθ₀ hθ₁).const_mul (2 * C ^ 2)
-    rw [mul_zero] at this
-    exact (this.eventually_le_const (by norm_num)).exists
+  obtain ⟨a, ha⟩ := exists_mul_pow_lt (2 * C ^ 2) hθ₁ (ε := 1 / 4) (by norm_num)
   refine ⟨a + (n₀ + 1), by omega, fun f M hf₀ hfM hf ↦ ?_⟩
   have hM : 0 ≤ M := (norm_nonneg f).trans hfM
   have hsmall (n : ℕ) (hn : n₀ ≤ n) : ‖(r ^ n)⁻¹ • (ruelleOperator A φ ^ n) f‖ ≤

@@ -191,7 +191,8 @@ theorem mem_sftLipschitz_of_forall_eq (hθ : 0 < θ) {f : C(sftOneSided A, ℝ)}
     positivity
 
 /-- For `0 < θ`, the Lipschitz functions for `d_θ` are dense in the continuous functions. For
-`θ = 0` they are the functions of the first coordinate, and the statement fails. -/
+`θ = 0` they are the functions of the first coordinate, and the statement fails as soon as two
+distinct points have the same first symbol. -/
 theorem dense_sftLipschitz (hθ : 0 < θ) :
     Dense (sftLipschitz A θ : Set C(sftOneSided A, ℝ)) := by
   classical

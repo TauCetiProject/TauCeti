@@ -20,8 +20,9 @@ then `x` has a preimage under `σ^n` whose first symbol is `i`
 Hence, if `M` is primitive, there is an `N` such that for every `k` and all points `x` and `z` some
 preimage of `x` under `σ^(N + k)` agrees with `z` on the coordinates `0, …, k`
 (`TauCeti.exists_forall_exists_sftShift_iterate_eq`). So the fibres of the iterates of `σ` come
-close to every point, at a rate that does not depend on the base point. In particular the shift is
-surjective (`TauCeti.surjective_sftShift_of_isPrimitive`).
+close to every point, at a rate that does not depend on the base point. Every symbol has a
+predecessor (`TauCeti.exists_rel_pred_of_isPrimitive`), so the shift is surjective
+(`TauCeti.sftShift_surjective_of_isPrimitive`).
 -/
 
 public section
@@ -58,6 +59,16 @@ theorem exists_rel_of_isPrimitive (hA : (sftTransitionMatrix ℝ A).IsPrimitive)
   obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
   exact ⟨j, by_contra fun hij ↦ left_ne_zero_of_mul hj (by simp [hij])⟩
 
+/-- If the transition matrix is primitive, every symbol has a predecessor. -/
+theorem exists_rel_pred_of_isPrimitive (hA : (sftTransitionMatrix ℝ A).IsPrimitive) (j : α) :
+    ∃ i, A i j := by
+  obtain ⟨-, k, hk, hpos⟩ := hA
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  have h := (hpos j j).ne'
+  rw [Nat.succ_eq_add_one, pow_succ, Matrix.mul_apply] at h
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨i, by_contra fun hij ↦ right_ne_zero_of_mul hi (by simp [hij])⟩
+
 /-- A one-sided subshift of finite type with primitive transition matrix, over a nonempty alphabet,
 is nonempty. -/
 theorem nonempty_sftOneSided_of_isPrimitive [Nonempty α]
@@ -85,11 +96,8 @@ theorem exists_forall_exists_sftShift_iterate_eq
 
 /-- If the transition matrix is primitive, the shift of the one-sided subshift of finite type is
 surjective. -/
-theorem surjective_sftShift_of_isPrimitive (hA : (sftTransitionMatrix ℝ A).IsPrimitive) :
-    Function.Surjective (sftShift A) := by
-  obtain ⟨N, hN⟩ := exists_forall_exists_sftShift_iterate_eq hA
-  intro x
-  obtain ⟨y, hy, -⟩ := hN 1 x x
-  exact ⟨(sftShift A)^[N] y, (Function.iterate_succ_apply' _ N y).symm.trans hy⟩
+theorem sftShift_surjective_of_isPrimitive (hA : (sftTransitionMatrix ℝ A).IsPrimitive) :
+    Function.Surjective (sftShift A) :=
+  sftShift_surjective (exists_rel_pred_of_isPrimitive hA)
 
 end TauCeti
