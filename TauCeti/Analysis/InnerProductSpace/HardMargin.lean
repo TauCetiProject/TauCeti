@@ -36,6 +36,8 @@ theorem, stated here with its converse and for arbitrary real labels.
 
 ## Main results
 
+* `TauCeti.IsMarginMultiplier.sum_eq_norm_sq`: the weights of a multiplier vector of `p` sum to
+  `‖p.1‖ ^ 2`.
 * `TauCeti.IsMarginMultiplier.isHardMarginSolution`: a feasible pair with a multiplier vector
   solves the hard-margin problem.
 * `TauCeti.IsHardMarginSolution.exists_isMarginMultiplier`: the support-vector theorem, every
@@ -111,6 +113,14 @@ theorem mem_marginSet [Fintype ι] {x : ι → E} {y : ι → ℝ} {p : E × ℝ
     i ∈ marginSet x y p ↔ y i * (inner ℝ p.1 (x i) + p.2) = 1 := by
   simp [marginSet]
 
+/-- With `∑ i, α i * y i = 0`, the `α`-weighted sum of the constraint values
+`y i * (⟪w, x i⟫ + b)` of a pair `(w, b)` is `⟪w, ∑ i, (α i * y i) • x i⟫`. -/
+theorem sum_mul_constraint [Fintype ι] (x : ι → E) {y : ι → ℝ} {α : ι → ℝ}
+    (hα : ∑ i, α i * y i = 0) (p : E × ℝ) :
+    ∑ i, α i * (y i * (inner ℝ p.1 (x i) + p.2)) = inner ℝ p.1 (∑ i, (α i * y i) • x i) := by
+  simp only [← mul_assoc]
+  rw [sum_mul_inner_add, hα, mul_zero, add_zero]
+
 end Seminormed
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
@@ -150,25 +160,27 @@ theorem isMarginMultiplier_iff {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {�
       ∑ i, α i * y i = 0 ∧ p.1 = ∑ i, (α i * y i) • x i :=
   Iff.rfl
 
+/-- The weights of a multiplier vector of `p` sum to `‖p.1‖ ^ 2`. -/
+theorem IsMarginMultiplier.sum_eq_norm_sq {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {α : ι → ℝ}
+    (h : IsMarginMultiplier x y p α) : ∑ i, α i = ‖p.1‖ ^ 2 := by
+  obtain ⟨-, hαm, hαy, hw⟩ := isMarginMultiplier_iff.1 h
+  have hm (i : ι) : α i * (y i * (inner ℝ p.1 (x i) + p.2)) = α i := by
+    rcases eq_or_ne (α i) 0 with h | h
+    · rw [h, zero_mul]
+    · rw [mem_marginSet.mp (hαm i h), mul_one]
+  rw [← real_inner_self_eq_norm_sq, ← sum_congr rfl fun i _ ↦ hm i, sum_mul_constraint x hαy p,
+    ← hw]
+
 /-- A feasible pair with a multiplier vector solves the hard-margin problem. -/
 theorem IsMarginMultiplier.isHardMarginSolution {x : ι → E} {y : ι → ℝ} {p : E × ℝ}
     {α : ι → ℝ} (hα : IsMarginMultiplier x y p α) (hp : p ∈ hardFeasible x y) :
     IsHardMarginSolution x y p := by
-  obtain ⟨hα₀, hαm, hαy, hw⟩ := hα
+  obtain ⟨hα₀, -, hαy, hw⟩ := isMarginMultiplier_iff.1 hα
   refine ⟨hp, fun q hq ↦ ?_⟩
   -- `‖w‖² = ∑ α i` and `∑ α i ≤ ⟪w', w⟫`, from the margin of `p` and the feasibility of `q`.
-  have h₀ (r : E × ℝ) : ∑ i, α i * (y i * (inner ℝ r.1 (x i) + r.2)) = inner ℝ r.1 p.1 := by
-    simp only [← mul_assoc]
-    rw [sum_mul_inner_add, ← hw, hαy, mul_zero, add_zero]
-  have h₁ := h₀ p
-  have hm : ∀ i, α i * (y i * (inner ℝ p.1 (x i) + p.2)) = α i * 1 := fun i ↦ by
-    rcases eq_or_ne (α i) 0 with h | h
-    · rw [h, zero_mul, zero_mul]
-    · rw [mem_marginSet.mp (hαm i h)]
-  have hle : ∑ i, α i * 1 ≤ ∑ i, α i * (y i * (inner ℝ q.1 (x i) + q.2)) :=
-    sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hq i) (hα₀ i)
-  simp only [hm] at h₁
-  rw [h₁, h₀ q, real_inner_self_eq_norm_sq] at hle
+  have hle : ∑ i, α i ≤ ∑ i, α i * (y i * (inner ℝ q.1 (x i) + q.2)) :=
+    sum_le_sum fun i _ ↦ le_mul_of_one_le_right (hα₀ i) (hq i)
+  rw [hα.sum_eq_norm_sq, sum_mul_constraint x hαy q, ← hw] at hle
   have := hle.trans (real_inner_le_norm q.1 p.1)
   rcases (norm_nonneg p.1).eq_or_lt with h | h
   · rw [← h]

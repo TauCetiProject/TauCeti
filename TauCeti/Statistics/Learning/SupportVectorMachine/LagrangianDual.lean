@@ -7,13 +7,11 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HardMargin
 
--- Proof-only: the convex hull of a finite family as affine combinations, its compactness, the
--- inner product of the `L²` product, the expansion of weighted sums of affine functions, and the
--- maximum homogeneous margin.
-import Mathlib.Analysis.Convex.Combination
+-- Proof-only: the closedness of the convex hull of a finite set, the inner product of the `L²`
+-- product, the convex hull of a family as convex combinations, and the maximum homogeneous margin.
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Analysis.InnerProductSpace.LinearCombination
+import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.Analysis.InnerProductSpace.Margin
 
 /-!
@@ -48,8 +46,6 @@ in `dualFeasible y` along which the dual objective is unbounded.
 
 * `TauCeti.norm_sq_div_two_sub_dualObjective`: the duality-gap identity.
 * `TauCeti.dualObjective_le_of_mem_hardFeasible`: weak duality.
-* `TauCeti.IsMarginMultiplier.sum_eq_norm_sq`: the weights of a multiplier vector of `p` sum to
-  `‖p.1‖ ^ 2`.
 * `TauCeti.dualObjective_eq_iff_isMarginMultiplier`: at a primal feasible `p`, a dual feasible
   `α` has the value `‖p.1‖ ^ 2 / 2` exactly when it is a multiplier vector of `p`.
 * `TauCeti.bddAbove_dualObjective_iff`: the dual objective is bounded above on `dualFeasible y`
@@ -114,13 +110,6 @@ theorem smul_mem_dualFeasible (hα : α ∈ dualFeasible y) {t : ℝ} (ht : 0 �
   refine ⟨fun i ↦ mul_nonneg ht (hα.1 i), ?_⟩
   simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, ← mul_sum, hα.2, mul_zero]
 
-/-- With `∑ i, α i * y i = 0`, the `α`-weighted sum of the constraint values
-`y i * (⟪w, x i⟫ + b)` of a pair `(w, b)` is `⟪w, ∑ i, (α i * y i) • x i⟫`. -/
-private theorem sum_mul_constraint (x : ι → E) (hα : ∑ i, α i * y i = 0) (p : E × ℝ) :
-    ∑ i, α i * (y i * (inner ℝ p.1 (x i) + p.2)) = inner ℝ p.1 (∑ i, (α i * y i) • x i) := by
-  simp only [← mul_assoc]
-  rw [sum_mul_inner_add, hα, mul_zero, add_zero]
-
 /-- **The duality-gap identity.** For `α` with `∑ i, α i * y i = 0` and a pair `p = (w, b)`,
 the gap `‖w‖ ^ 2 / 2 - dualObjective x y α` is `‖w - v‖ ^ 2 / 2` plus the `α`-weighted sum of the
 constraint slacks `y i * (⟪w, x i⟫ + b) - 1`, where `v = ∑ i, (α i * y i) • x i`. -/
@@ -132,8 +121,8 @@ theorem norm_sq_div_two_sub_dualObjective (x : ι → E) (hα : ∑ i, α i * y 
     norm_sub_sq_real]
   ring
 
-/-- Both terms of the duality-gap identity are nonnegative on the primal and dual feasible
-sets. -/
+/-- For a primal feasible `p = (w, b)` and a dual feasible `α`, each weighted slack
+`α i * (y i * (⟪w, x i⟫ + b) - 1)` is nonnegative. -/
 private theorem slack_nonneg (hp : p ∈ hardFeasible x y) (hα : α ∈ dualFeasible y) (i : ι) :
     0 ≤ α i * (y i * (inner ℝ p.1 (x i) + p.2) - 1) :=
   mul_nonneg (mem_dualFeasible.1 hα |>.1 i) (sub_nonneg.2 (mem_hardFeasible.1 hp i))
@@ -157,17 +146,6 @@ theorem IsMarginMultiplier.mem_dualFeasible (h : IsMarginMultiplier x y p α) :
     α ∈ dualFeasible y :=
   let ⟨h₀, _, hy, _⟩ := isMarginMultiplier_iff.1 h
   ⟨h₀, hy⟩
-
-/-- The weights of a multiplier vector of `p` sum to `‖p.1‖ ^ 2`. -/
-theorem IsMarginMultiplier.sum_eq_norm_sq (h : IsMarginMultiplier x y p α) :
-    ∑ i, α i = ‖p.1‖ ^ 2 := by
-  obtain ⟨-, hαm, hαy, hw⟩ := isMarginMultiplier_iff.1 h
-  have hm (i : ι) : α i * (y i * (inner ℝ p.1 (x i) + p.2)) = α i := by
-    rcases eq_or_ne (α i) 0 with h | h
-    · rw [h, zero_mul]
-    · rw [mem_marginSet.mp (hαm i h), mul_one]
-  rw [← real_inner_self_eq_norm_sq, ← sum_congr rfl fun i _ ↦ hm i, sum_mul_constraint x hαy p,
-    ← hw]
 
 /-- At a multiplier vector of `p` the dual objective takes the value `‖p.1‖ ^ 2 / 2`. -/
 theorem IsMarginMultiplier.dualObjective_eq (h : IsMarginMultiplier x y p α) :
@@ -229,45 +207,40 @@ private theorem inner_liftedPoint (x : ι → E) (y : ι → ℝ) (i : ι) (u : 
   ring
 
 omit [Fintype ι] in
-/-- If the origin is not in the convex hull of the lifted points, the maximum homogeneous margin
-of these points is positive, and a direction attaining it, rescaled, is primal feasible. -/
+/-- If the origin is not in the convex hull of the lifted points, the hard-margin problem is
+feasible. -/
 private theorem hardFeasible_nonempty_of_zero_notMem [Finite ι] [Nonempty ι]
     (h : (0 : WithLp 2 (E × ℝ)) ∉ convexHull ℝ (Set.range (liftedPoint x y))) :
     (hardFeasible x y).Nonempty := by
   have := Fintype.ofFinite ι
+  -- The maximum homogeneous margin `γ` of the lifted points is positive, and a direction
+  -- attaining it, rescaled by `γ⁻¹`, has margin `1`.
   set γ := Metric.infDist 0 (convexHull ℝ (Set.range (liftedPoint x y)))
   have hK : IsClosed (convexHull ℝ (Set.range (liftedPoint x y))) :=
-    ((Set.finite_range _).isCompact_convexHull (𝕜 := ℝ)).isClosed
+    (Set.finite_range _).isClosed_convexHull ℝ
   have hγ := (hK.notMem_iff_infDist_pos (Set.range_nonempty _).convexHull).1 h
   obtain ⟨u, -, hu⟩ := (isGreatest_margin (liftedPoint x y)).1.1
-  refine ⟨γ⁻¹ • WithLp.ofLp u, mem_hardFeasible.2 fun i ↦ ?_⟩
-  have hi := le_margin_iff.1 hu.ge i
-  rw [inner_liftedPoint] at hi
-  calc (1 : ℝ) = γ⁻¹ * γ := (inv_mul_cancel₀ hγ.ne').symm
-    _ ≤ _ := mul_le_mul_of_nonneg_left hi (inv_nonneg.2 hγ.le)
-    _ = _ := by
-      simp only [Prod.smul_fst, Prod.smul_snd, real_inner_smul_left, smul_eq_mul]
-      ring
+  have h1 : margin (liftedPoint x y) (γ⁻¹ • u) = 1 := by
+    rw [margin_smul_of_nonneg _ _ (inv_nonneg.2 hγ.le), hu, inv_mul_cancel₀ hγ.ne']
+  refine ⟨WithLp.ofLp (γ⁻¹ • u), mem_hardFeasible.2 fun i ↦ ?_⟩
+  have hi := le_margin_iff.1 h1.ge i
+  rwa [inner_liftedPoint] at hi
 
-/-- If the origin is in the convex hull of the lifted points, its convex weights give a ray in
-the dual feasible set along which the dual objective is unbounded. -/
+/-- If the origin is in the convex hull of the lifted points, the dual objective is not bounded
+above on the dual feasible set. -/
 private theorem not_bddAbove_of_zero_mem
     (h : (0 : WithLp 2 (E × ℝ)) ∈ convexHull ℝ (Set.range (liftedPoint x y))) :
     ¬BddAbove (dualObjective x y '' dualFeasible y) := by
-  classical
-  rw [convexHull_range_eq_exists_affineCombination] at h
-  obtain ⟨s, w, hw₀, hw₁, hs⟩ := h
-  rw [Finset.affineCombination_eq_linear_combination s _ w hw₁] at hs
-  set l : ι → ℝ := fun i ↦ if i ∈ s then w i else 0 with hl
-  have hl₀ : ∀ i, 0 ≤ l i := fun i ↦ by
-    by_cases hi : i ∈ s
-    · simpa [hl, hi] using hw₀ i hi
-    · simp [hl, hi]
+  -- The convex weights `l` of the origin give a ray `t • l` in the dual feasible set along which
+  -- the dual objective is `t`.
+  rw [← Set.image_univ] at h
+  obtain ⟨w, -, hs⟩ := mem_convexHull_image_iff_exists_stdSimplex.1 h
+  set l : ι → ℝ := ⇑w.weights
+  have hl₀ : ∀ i, 0 ≤ l i := w.weights_nonneg
   have hl₁ : ∑ i, l i = 1 := by
-    rw [hl, sum_ite_mem, univ_inter, hw₁]
+    rw [← w.total, Finsupp.sum_fintype _ _ fun _ ↦ rfl]
   have hla : ∑ i, l i • liftedPoint x y i = 0 := by
-    simp only [hl, ite_smul, zero_smul]
-    rw [sum_ite_mem, univ_inter, hs]
+    rwa [Finsupp.sum_fintype _ _ fun i ↦ zero_smul ℝ (liftedPoint x y i)] at hs
   have hv : ∑ i, (l i * y i) • x i = 0 := by
     simpa [WithLp.ofLp_sum, Prod.fst_sum, liftedPoint, smul_smul] using
       congrArg (fun z ↦ (WithLp.ofLp z).1) hla
