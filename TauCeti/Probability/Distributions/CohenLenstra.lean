@@ -98,17 +98,12 @@ variable {p : ℕ}
 private theorem cohenLenstraConstant_one (u : ℕ) : cohenLenstraConstant 1 u = 0 :=
   tprod_of_exists_eq_zero ⟨0, by simp⟩
 
-private theorem norm_natCast_inv_lt_one (hp : p ≠ 1) : ‖(p : ℝ)⁻¹‖ < 1 := by
-  rcases Nat.lt_or_gt_of_ne hp with h | h
-  · simp [Nat.lt_one_iff.1 h]
-  · exact RCLike.norm_natCast_inv_lt_one h
-
 /-- For `p ≠ 1`, `c_{p,u}⁻¹ = ∑_n (p⁻¹ ^ (u + 1)) ^ n / (p⁻¹; p⁻¹)_n`: this is Euler's expansion
 `1 / (z; q)_∞ = ∑_n z ^ n / (q; q)_n` at `z = p⁻¹ ^ (u + 1)` and `q = p⁻¹`. -/
 theorem hasSum_inv_cohenLenstraConstant (hp : p ≠ 1) (u : ℕ) :
     HasSum (fun n ↦ ((p : ℝ)⁻¹ ^ (u + 1)) ^ n / qPochhammer (p : ℝ)⁻¹ (p : ℝ)⁻¹ n)
       (cohenLenstraConstant p u)⁻¹ := by
-  have hq := norm_natCast_inv_lt_one hp
+  have hq := RCLike.norm_natCast_inv_lt_one_of_ne_one (K := ℝ) hp
   have hz : ‖(p : ℝ)⁻¹ ^ (u + 1)‖ < 1 := by
     rw [norm_pow]
     exact pow_lt_one₀ (norm_nonneg _) hq u.succ_ne_zero
@@ -148,7 +143,7 @@ theorem cohenLenstraConstant_lt_one (hp : p ≠ 0) (u : ℕ) : cohenLenstraConst
   have h := sum_le_hasSum (Finset.range 2) (fun n _ ↦ pow_div_qPochhammer_nonneg p u n)
     (hasSum_inv_cohenLenstraConstant hp₁ u)
   have hq : (p : ℝ)⁻¹ < 1 := by
-    simpa using (norm_natCast_inv_lt_one hp₁ : ‖(p : ℝ)⁻¹‖ < 1)
+    simpa using RCLike.norm_natCast_inv_lt_one_of_ne_one (K := ℝ) hp₁
   have hpos : 0 < (p : ℝ)⁻¹ ^ (u + 1) / (1 - (p : ℝ)⁻¹) :=
     div_pos (by positivity) (sub_pos.2 hq)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, qPochhammer_zero,
@@ -161,7 +156,7 @@ theorem cohenLenstraConstant_eq_mul (p u : ℕ) :
   have hm : Multipliable fun j : ℕ ↦ 1 - (p : ℝ)⁻¹ ^ (j + 1 + u + 1) := by
     rcases eq_or_ne p 1 with rfl | hp
     · exact multipliable_of_exists_eq_zero ⟨0, by simp⟩
-    · exact (multipliable_one_sub_mul_pow (norm_natCast_inv_lt_one hp)
+    · exact (multipliable_one_sub_mul_pow (RCLike.norm_natCast_inv_lt_one_of_ne_one hp)
         ((p : ℝ)⁻¹ ^ (u + 2))).congr fun j ↦ by ring
   rw [cohenLenstraConstant_def, tprod_eq_zero_mul' hm, cohenLenstraConstant_def]
   congr 1
