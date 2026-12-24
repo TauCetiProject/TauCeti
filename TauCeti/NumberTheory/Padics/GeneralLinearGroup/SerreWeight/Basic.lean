@@ -11,9 +11,9 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Data.Nat.Factorial.NatCast
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.NumberTheory.Padics.PrimitiveRootModEq
 import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Unitriangular
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
@@ -31,8 +31,9 @@ induced action (`TauCeti.symPowerRepEquivPolynomialRep`), and they have dimensio
 
 For `0 ≤ n ≤ ℓ - 1` and `m` modulo `ℓ - 1`, the `ℓ (ℓ - 1)` representations `σ_{n,m}` are the
 irreducible smooth representations of `GL₂(ℤ_ℓ)` over an algebraic closure of `𝔽_ℓ` (BCDT, §1.3).
-They are the weights from which the mod `ℓ` representations of `GL₂(ℚ_ℓ)` are compactly induced.
-This file constructs them and proves:
+Irreducible smooth mod `ℓ` representations of `GL₂(ℚ_ℓ)` with a central character are quotients of
+compact inductions of these weights, extended to `GL₂(ℤ_ℓ)` times the centre. This file constructs
+the weights and proves:
 
 * they factor through `GL₂(𝔽_ℓ)`: the first congruence subgroup, the kernel of reduction modulo
   `ℓ`, acts trivially (`TauCeti.serreWeight_apply_eq_one`);
@@ -46,7 +47,7 @@ This file constructs them and proves:
   non-isomorphic.
 
 That every irreducible smooth representation is some `σ_{n,m}` is
-`TauCeti.exists_nonempty_equiv_serreWeight`, in
+`Representation.IsIrreducible.exists_nonempty_equiv_serreWeight`, in
 `TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.Classification`.
 
 ## Main definitions
@@ -202,28 +203,24 @@ private theorem modEq_of_linearEquiv {n : ℕ} (hn : n < ℓ) {m m' : ℤ}
     have hfix : serreWeight ℓ k n m g v₀ = v₀ := Subtype.ext <| by
       simp [v₀, coe_serreWeight_apply_of_map_eq_transvection hg, transvection, Matrix.one_apply]
     rw [← coe_serreWeight_apply_of_map_eq_transvection (m := m') hg, ← hF, hfix]
-  -- A matrix reducing to `diag(a, 1)`, with `a` reducing to a generator `a₀` of `𝔽_ℓ^×`.
-  obtain ⟨a₀, ha₀⟩ := IsCyclic.exists_generator (α := (ZMod ℓ)ˣ)
-  set r := (a₀ : ZMod ℓ).val
-  have hr : ((r : ℕ) : ZMod ℓ) = a₀ := ZMod.natCast_zmod_val _
-  have hru : IsUnit ((r : ℕ) : ℤ_[ℓ]) := PadicInt.isUnit_iff.mpr <|
-    PadicInt.norm_natCast_eq_one_iff.mpr ((ZMod.isUnit_iff_coprime r ℓ).mp (hr ▸ a₀.isUnit)).symm
-  set u : kˣ := Units.map (ZMod.castHom dvd_rfl k : ZMod ℓ →* k) a₀
-  set g := GeneralLinearGroup.diagonal ![hru.unit, 1]
+  -- A matrix `diag(a, 1)`, with `a` a unit whose image `u` in `k` is a primitive `(ℓ - 1)`-st root
+  -- of unity.
+  obtain ⟨a, ha⟩ := PadicInt.exists_unit_isPrimitiveRoot_toZMod ℓ
+  set u : kˣ := Units.map ((ZMod.castHom dvd_rfl k).comp PadicInt.toZMod : ℤ_[ℓ] →* k) a
+  have hprim : IsPrimitiveRoot u (ℓ - 1) :=
+    IsPrimitiveRoot.coe_units_iff.mp (ha.map_of_injective (ZMod.castHom dvd_rfl k).injective)
+  set g := GeneralLinearGroup.diagonal ![a, 1]
   have hg : (GeneralLinearGroup.map (ZMod.castHom dvd_rfl k) (GeneralLinearGroup.map
       PadicInt.toZMod g) : Matrix (Fin 2) (Fin 2) k) = diagonal ![(u : k), 1] := by
     rw [map_diagGL, map_diagGL, GeneralLinearGroup.coe_diagonal_apply]
-    simp [u, ← hr]
+    simp [u]
   -- Comparing the two eigenvalues of `g` on the line of `F v₀`.
   have hcomp := hF g v₀
   rw [coe_serreWeight_apply_of_map_eq_diagonal hg (c := 1) (one_smul k _).symm, map_smul,
     coe_serreWeight_apply_of_map_eq_diagonal hg hc] at hcomp
   have hu : u ^ m = u ^ m' := Units.ext <|
     mul_right_cancel₀ (pow_ne_zero n u.ne_zero) (smul_left_injective k hv₀ hcomp)
-  rw [← map_zpow, ← map_zpow] at hu
-  have hord : orderOf a₀ = ℓ - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers ha₀, Nat.card_eq_fintype_card, ZMod.card_units]
-  exact hord ▸ zpow_eq_zpow_iff_modEq.mp (Units.map_injective (ZMod.castHom dvd_rfl k).injective hu)
+  rwa [zpow_eq_zpow_iff_modEq, ← hprim.eq_orderOf] at hu
 
 /-- **Classification of isomorphisms between Serre weights**: for `n < ℓ`, the Serre weights
 `σ_{n,m}` and `σ_{n',m'}` are isomorphic exactly when `n = n'` and `m ≡ m' [ZMOD ℓ - 1]`. Thus

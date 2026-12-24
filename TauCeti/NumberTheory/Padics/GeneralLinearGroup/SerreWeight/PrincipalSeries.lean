@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.Basic
 import TauCeti.FieldTheory.Finite.ChevalleyWarning
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
@@ -83,9 +84,10 @@ theorem mem_homogeneousFunctions_iff {n : ℕ} {f : (Fin 2 → ZMod ℓ) → k} 
   Iff.rfl
 
 variable (ℓ k) in
-/-- **The mod `ℓ` principal series of `GL₂(𝔽_ℓ)` on homogeneous functions**, as a representation of
-`GL₂(ℤ_ℓ)`: with `r(g)` the reduction of `g` modulo `ℓ`, `g` sends a homogeneous function `f` to
-`x ↦ det(r(g))^m f(r(g)ᵀ x)`. -/
+/-- **The representation of `GL₂(ℤ_ℓ)` on the functions `𝔽_ℓ² → k` homogeneous of degree `n`**,
+twisted by `det^m`: with `r(g)` the reduction of `g` modulo `ℓ`, `g` sends a homogeneous function
+`f` to `x ↦ det(r(g))^m f(r(g)ᵀ x)`. For `0 < n` it is a mod `ℓ` principal series of `GL₂(𝔽_ℓ)`; for
+`n = 0` its functions are the constants. -/
 noncomputable def homogeneousFunctionsRep (n : ℕ) (m : ℤ) :
     Representation k (GL (Fin 2) ℤ_[ℓ]) (homogeneousFunctions ℓ k n) where
   toFun g :=
@@ -129,13 +131,6 @@ theorem finrank_homogeneousFunctions_le (n : ℕ) :
       rw [this, f.property, h1, mul_zero, ZeroMemClass.coe_zero, Pi.zero_apply]
   simpa using LinearMap.finrank_le_finrank_of_injective hT
 
-/-- `gᵀ J (g y) = det g • J y` for the quarter turn `J y = (-y₁, y₀)`. -/
-private theorem transpose_mulVec_quarterTurn (g : Matrix (Fin 2) (Fin 2) (ZMod ℓ))
-    (y : Fin 2 → ZMod ℓ) :
-    gᵀ *ᵥ ![-(g *ᵥ y) 1, (g *ᵥ y) 0] = g.det • ![-y 1, y 0] := by
-  ext i
-  fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two, det_fin_two] <;> ring
-
 variable {V : Type*} [AddCommGroup V] [Module k V] {ρ : Representation k (GL (Fin 2) ℤ_[ℓ]) V}
 
 /-- **Intertwining maps out of the homogeneous functions.** A family of vectors `u y` of a
@@ -161,7 +156,7 @@ noncomputable def homogeneousFunctionsLift {n : ℕ} {m : ℤ} (u : (Fin 2 → Z
       map_smul, hu]
     rw [← hγ.sum_comp]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [transpose_mulVec_quarterTurn, f.property, smul_smul, zpow_add₀ hdet, zpow_natCast]
+    rw [transpose_mulVec_quarterTurn_mulVec, f.property, smul_smul, zpow_add₀ hdet, zpow_natCast]
     congr 1
     rw [GeneralLinearGroup.val_det_apply]
     ring
@@ -359,10 +354,13 @@ theorem homogeneousFunctionsToSerreWeight_surjective {n : ℕ} (hn : 0 < n) (hn�
   exact (Representation.IsIrreducible.surjective_or_eq_zero _).resolve_right
     (homogeneousFunctionsToSerreWeight_ne_zero hn hnℓ m)
 
-/-- **The mod `ℓ` principal series is an extension of two Serre weights**: for `n < ℓ` the sequence
-`σ_{n,m} → homogeneous functions of degree n → σ_{ℓ-1-n,m+n}` is exact in the middle. The first map
-is injective (`TauCeti.serreWeightToHomogeneousFunctions_injective`), and for `0 < n` the second is
-surjective (`TauCeti.homogeneousFunctionsToSerreWeight_surjective`). -/
+/-- **Exactness in the middle**: for `n < ℓ` the sequence
+`σ_{n,m} → homogeneous functions of degree n → σ_{ℓ-1-n,m+n}` is exact at the homogeneous functions.
+For `0 < n < ℓ` the first map is also injective
+(`TauCeti.serreWeightToHomogeneousFunctions_injective`) and the second surjective
+(`TauCeti.homogeneousFunctionsToSerreWeight_surjective`), so the mod `ℓ` principal series is an
+extension of two Serre weights. For `n = 0` the homogeneous functions are the constants, all of them
+values of forms of degree `0`, and the second map is zero. -/
 theorem range_serreWeightToHomogeneousFunctions {n : ℕ} (hnℓ : n < ℓ) (m : ℤ) :
     LinearMap.range (serreWeightToHomogeneousFunctions ℓ k n m).toLinearMap =
       LinearMap.ker (homogeneousFunctionsToSerreWeight ℓ k n m).toLinearMap := by

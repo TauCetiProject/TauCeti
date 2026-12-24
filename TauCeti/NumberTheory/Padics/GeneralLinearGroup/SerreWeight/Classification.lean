@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Iwahori.Classification
 import TauCeti.NumberTheory.Padics.GeneralLinearGroup.SerreWeight.PrincipalSeries
@@ -20,24 +21,25 @@ import TauCeti.RepresentationTheory.Irreducible.Extension
 Let `ℓ` be a prime and `k` a field of characteristic `ℓ`, not necessarily algebraically closed.
 This file proves that the Serre weights `σ_{n,m} = Sym^n k² ⊗ det^m` (`TauCeti.serreWeight`) with
 `0 ≤ n ≤ ℓ - 1` and `m` modulo `ℓ - 1` are all the irreducible smooth representations of `GL₂(ℤ_ℓ)`
-over `k` (BCDT, §1.3). There are `ℓ (ℓ - 1)` of them. They are the weights from which the smooth
-mod `ℓ` representations of `GL₂(ℚ_ℓ)` are compactly induced.
+over `k` (BCDT, §1.3). There are `ℓ (ℓ - 1)` of them. Irreducible smooth mod `ℓ` representations of
+`GL₂(ℚ_ℓ)` with a central character are quotients of compact inductions of these weights, extended
+to `GL₂(ℤ_ℓ)` times the centre.
 
 The argument starts from a nonzero vector `v` of an irreducible smooth representation `V` on which
 the Iwahori subgroup `U₀(ℓ)` acts by a character `χ_{m₁,m₂}`
-(`TauCeti.exists_ne_zero_forall_apply_eq_iwahoriCharacter_smul`). Its translates make `V` a quotient
-of the functions on `𝔽_ℓ²` homogeneous of degree `n`, twisted by a power of the determinant, for the
-`n` with `0 < n < ℓ` and `n ≡ m₂ - m₁` modulo `ℓ - 1`. These functions are an extension of the Serre
-weight `σ_{ℓ-1-n,m₂}` by `σ_{n,m₂-n}` (`TauCeti.range_serreWeightToHomogeneousFunctions`), so `V` is
-one of the two.
+(`Representation.exists_ne_zero_forall_apply_eq_iwahoriCharacter_smul`). Its translates make `V` a
+quotient of the functions on `𝔽_ℓ²` homogeneous of degree `n`, twisted by a power of the
+determinant, for the `n` with `0 < n < ℓ` and `n ≡ m₂ - m₁` modulo `ℓ - 1`. These functions are an
+extension of the Serre weight `σ_{ℓ-1-n,m₂}` by `σ_{n,m₂-n}`
+(`TauCeti.range_serreWeightToHomogeneousFunctions`), so `V` is one of the two.
 
 ## Main results
 
 * `TauCeti.isSmooth_serreWeight`: Serre weights are smooth.
-* `TauCeti.exists_nonempty_equiv_serreWeight`: every irreducible smooth representation of
-  `GL₂(ℤ_ℓ)` in characteristic `ℓ` is a Serre weight `σ_{n,m}` with `n < ℓ`.
-* `TauCeti.existsUnique_nonempty_equiv_serreWeight`: the pair `(n, m)` is unique when moreover
-  `0 ≤ m < ℓ - 1`.
+* `Representation.IsIrreducible.exists_nonempty_equiv_serreWeight`: every irreducible smooth
+  representation of `GL₂(ℤ_ℓ)` in characteristic `ℓ` is a Serre weight `σ_{n,m}` with `n < ℓ`.
+* `Representation.IsIrreducible.existsUnique_nonempty_equiv_serreWeight`: the pair `(n, m)` is
+  unique when moreover `0 ≤ m < ℓ - 1`.
 
 ## References
 
@@ -146,10 +148,10 @@ private theorem family_apply_eq_zpow_smul {m₁ m₂ : ℤ} {v : V}
         u ((GeneralLinearGroup.map PadicInt.toZMod g : Matrix (Fin 2) (Fin 2) (ZMod ℓ)) *ᵥ y))
     {r : ℕ} (hr : m₁ - m₂ ≡ r [ZMOD (ℓ - 1 : ℕ)]) {a : ZMod ℓ} (ha : a ≠ 0) :
     u ![a, 0] = ZMod.castHom dvd_rfl k a ^ r • v := by
-  obtain ⟨x, hx⟩ := ZMod.ringHom_surjective (PadicInt.toZMod (p := ℓ)) a
-  have hxu : IsUnit x := (isUnit_map_iff PadicInt.toZMod x).mp (hx ▸ ha.isUnit)
-  have hca : ZMod.castHom dvd_rfl k a ≠ 0 := (map_ne_zero _).mpr ha
-  set g : GL (Fin 2) ℤ_[ℓ] := GeneralLinearGroup.diagonal ![hxu.unit, 1]
+  obtain ⟨x, hx⟩ := IsLocalRing.surjective_units_map_of_local_ringHom PadicInt.toZMod
+    (ZMod.ringHom_surjective _) inferInstance (Units.mk0 a ha)
+  have hx : PadicInt.toZMod (x : ℤ_[ℓ]) = a := by simpa using congrArg Units.val hx
+  set g : GL (Fin 2) ℤ_[ℓ] := GeneralLinearGroup.diagonal ![x, 1]
   have h1 := hv ⟨g, diagGL_mem_upperTriangularCongruenceSubgroup _⟩
   have hdet : (GeneralLinearGroup.det (GeneralLinearGroup.map PadicInt.toZMod g) : ZMod ℓ) = a := by
     simp [g, hx]
@@ -160,39 +162,36 @@ private theorem family_apply_eq_zpow_smul {m₁ m₂ : ℤ} {v : V}
   rw [hu1, h1, hdet, hg, coe_iwahoriCharacter_apply] at h2
   have h3 : ZMod.castHom dvd_rfl k a ^ m₁ • v = ZMod.castHom dvd_rfl k a ^ m₂ • u ![a, 0] := by
     simpa [g, hx] using h2
+  -- Powers of `a` only depend on the exponent modulo `ℓ - 1`, so `a ^ m₁ = a ^ m₂ * a ^ r`.
+  have hca : ZMod.castHom dvd_rfl k a ≠ 0 := (map_ne_zero _).mpr ha
   have hpow : ZMod.castHom dvd_rfl k a ^ (ℓ - 1) = 1 := by
     rw [← map_pow, ZMod.pow_card_sub_one_eq_one ha, map_one]
-  obtain ⟨q, hq⟩ := hr.dvd
-  have hr' : (r : ℤ) = (ℓ - 1 : ℕ) * q + (-m₂ + m₁) := by linear_combination hq
-  rw [← zpow_natCast, hr', zpow_add₀ hca, _root_.zpow_mul, zpow_natCast, hpow,
-    _root_.one_zpow, one_mul, zpow_add₀ hca, mul_smul, h3, smul_smul, _root_.zpow_neg,
-    inv_mul_cancel₀ (zpow_ne_zero _ hca), one_smul]
+  have hm : ZMod.castHom dvd_rfl k a ^ m₁ =
+      ZMod.castHom dvd_rfl k a ^ m₂ * ZMod.castHom dvd_rfl k a ^ r := by
+    rw [← zpow_natCast, ← zpow_eq_zpow_of_modEq hpow hr, ← zpow_add₀ hca, add_sub_cancel]
+  rw [hm, mul_smul] at h3
+  exact (smul_right_injective V (zpow_ne_zero m₂ hca) h3).symm
+
 /-- **Every irreducible smooth representation of `GL₂(ℤ_ℓ)` in characteristic `ℓ` is a Serre
 weight.** Let `k` be a field of characteristic `ℓ`, not necessarily algebraically closed. An
 irreducible smooth representation of `GL₂(ℤ_ℓ)` over `k` is equivalent to
 `σ_{n,m} = Sym^n k² ⊗ det^m` for some `n < ℓ` and `m : ℤ`. -/
-theorem exists_nonempty_equiv_serreWeight [ρ.IsSmooth] (hρ : ρ.IsIrreducible) :
-    ∃ n < ℓ, ∃ m : ℤ, Nonempty (ρ.Equiv (serreWeight ℓ k n m)) := by
+theorem _root_.Representation.IsIrreducible.exists_nonempty_equiv_serreWeight [ρ.IsSmooth]
+    (hρ : ρ.IsIrreducible) : ∃ n < ℓ, ∃ m : ℤ, Nonempty (ρ.Equiv (serreWeight ℓ k n m)) := by
   have := hρ.nontrivial
   have h2 := (Fact.out : ℓ.Prime).two_le
   -- An eigenvector `v` of `U₀(ℓ)`, and the family of vectors indexed by `𝔽_ℓ²` which it generates.
-  obtain ⟨m₁, m₂, v, hv0, hv⟩ := exists_ne_zero_forall_apply_eq_iwahoriCharacter_smul
+  obtain ⟨m₁, m₂, v, hv0, hv⟩ := Representation.exists_ne_zero_forall_apply_eq_iwahoriCharacter_smul
     (ℓ := ℓ) (ρ.comp (iwahori (Fin 2) ℤ_[ℓ]).subtype)
   obtain ⟨u, hu1, hu⟩ := exists_family_of_eigenvector hv
-  obtain ⟨n, hn, hnℓ, hmod⟩ : ∃ n : ℕ, 0 < n ∧ n < ℓ ∧
-      m₁ - m₂ ≡ (ℓ - 1 - n : ℕ) [ZMOD (ℓ - 1 : ℕ)] := by
-    have hpos : (0 : ℤ) < (ℓ - 1 : ℕ) := by omega
-    have h0 := Int.emod_nonneg (m₁ - m₂) hpos.ne'
-    have h1 := Int.emod_lt_of_pos (m₁ - m₂) hpos
-    refine ⟨ℓ - 1 - ((m₁ - m₂) % (ℓ - 1 : ℕ)).toNat, by omega, by omega, ?_⟩
-    have : ((ℓ - 1 - (ℓ - 1 - ((m₁ - m₂) % (ℓ - 1 : ℕ)).toNat) : ℕ) : ℤ) =
-      (m₁ - m₂) % (ℓ - 1 : ℕ) := by omega
-    rw [this]
-    exact (Int.mod_modEq _ _).symm
+  -- The degree `n = ℓ - 1 - r`, for the residue `r` of `m₁ - m₂` modulo `ℓ - 1`.
+  obtain ⟨r, hrℓ, hmod⟩ := Int.existsUnique_equiv_nat (m₁ - m₂) (b := (ℓ - 1 : ℕ)) (by omega)
+  obtain ⟨n, hn, hnℓ, rfl⟩ : ∃ n, 0 < n ∧ n < ℓ ∧ ℓ - 1 - n = r :=
+    ⟨ℓ - 1 - r, by omega, by omega, by omega⟩
   have hua (a : ZMod ℓ) (ha : a ≠ 0) :
       u ![a, 0] = ZMod.castHom dvd_rfl k a ^ (ℓ - 1 - n) • u ![1, 0] := by
     rw [hu1]
-    exact family_apply_eq_zpow_smul hv hu1 hu hmod ha
+    exact family_apply_eq_zpow_smul hv hu1 hu hmod.symm ha
   -- The resulting map from the homogeneous functions of degree `n` to `V` is nonzero.
   have hu' (g y) : ρ g (u y) = ZMod.castHom dvd_rfl k
       (GeneralLinearGroup.det (GeneralLinearGroup.map PadicInt.toZMod g) : ZMod ℓ) ^ (m₂ - n + n) •
@@ -210,17 +209,13 @@ theorem exists_nonempty_equiv_serreWeight [ρ.IsSmooth] (hρ : ρ.IsIrreducible)
 `ℓ`**: each of them is equivalent to `σ_{n,m} = Sym^n k² ⊗ det^m` for exactly one pair `(n, m)` with
 `0 ≤ n ≤ ℓ - 1` and `0 ≤ m < ℓ - 1`. Conversely these `ℓ (ℓ - 1)` representations are irreducible
 (`TauCeti.isIrreducible_serreWeight`) and smooth (`TauCeti.isSmooth_serreWeight`). -/
-theorem existsUnique_nonempty_equiv_serreWeight [ρ.IsSmooth] (hρ : ρ.IsIrreducible) :
+theorem _root_.Representation.IsIrreducible.existsUnique_nonempty_equiv_serreWeight [ρ.IsSmooth]
+    (hρ : ρ.IsIrreducible) :
     ∃! a : Fin ℓ × Fin (ℓ - 1), Nonempty (ρ.Equiv (serreWeight ℓ k a.1 (a.2 : ℕ))) := by
-  obtain ⟨n, hn, m, ⟨e⟩⟩ := exists_nonempty_equiv_serreWeight hρ
+  obtain ⟨n, hn, m, ⟨e⟩⟩ := hρ.exists_nonempty_equiv_serreWeight
   have h2 := (Fact.out : ℓ.Prime).two_le
-  have hpos : (0 : ℤ) < (ℓ - 1 : ℕ) := by omega
-  have h0 := Int.emod_nonneg m hpos.ne'
-  have h1 := Int.emod_lt_of_pos m hpos
-  have hm : ((m % (ℓ - 1 : ℕ)).toNat : ℤ) ≡ m [ZMOD (ℓ - 1 : ℕ)] := by
-    rw [Int.toNat_of_nonneg h0]
-    exact Int.mod_modEq _ _
-  refine ⟨(⟨n, hn⟩, ⟨(m % (ℓ - 1 : ℕ)).toNat, by omega⟩), ?_, fun ⟨n', m'⟩ ⟨e'⟩ ↦ ?_⟩
+  obtain ⟨r, hr, hm⟩ := Int.existsUnique_equiv_nat m (b := (ℓ - 1 : ℕ)) (by omega)
+  refine ⟨(⟨n, hn⟩, ⟨r, by omega⟩), ?_, fun ⟨n', m'⟩ ⟨e'⟩ ↦ ?_⟩
   · exact ⟨e.trans ((nonempty_equiv_serreWeight_iff hn).mpr ⟨rfl, hm.symm⟩).some⟩
   · obtain ⟨hnn, hmm⟩ := (nonempty_equiv_serreWeight_iff hn).mp ⟨e.symm.trans e'⟩
     have := (Int.natCast_modEq_iff.mp (hm.trans hmm)).eq_of_lt_of_lt (by omega) m'.isLt

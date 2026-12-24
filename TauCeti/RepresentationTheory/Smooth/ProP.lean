@@ -59,20 +59,13 @@ theorem invariants_ne_bot_of_isProP [CommRing k] [CharP k p] [Module k V] [Compa
     fun h ↦ hw0 (Subtype.ext h)⟩
 
 /-- **A normal compact pro-`p` subgroup acts trivially on every irreducible smooth representation
-in characteristic `p`.** Its invariants are a nonzero subrepresentation. The finite case is
+in characteristic `p`.** The finite case is
 `Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`. -/
 theorem IsIrreducible.apply_eq_one_of_isProP [Field k] [CharP k p] [Module k V]
     {ρ : Representation k G V} [IsSmooth ρ] (hρ : ρ.IsIrreducible) (N : Subgroup G) [N.Normal]
     [CompactSpace N] (hN : IsProP p N) {g : G} (hg : g ∈ N) : ρ g = 1 := by
   have := hρ.nontrivial
-  let W : Subrepresentation ρ :=
-    ⟨invariants (ρ.comp N.subtype), ρ.le_comap_invariants N⟩
-  have hW : W = ⊤ := (hρ.eq_bot_or_eq_top W).resolve_left fun h ↦
-    invariants_ne_bot_of_isProP hN (ρ.comp N.subtype) (congrArg Subrepresentation.toSubmodule h)
-  refine LinearMap.ext fun v ↦ ?_
-  have hv : v ∈ W.toSubmodule := by
-    rw [hW]
-    exact Submodule.mem_top
-  exact hv ⟨g, hg⟩
+  exact DFunLike.congr_fun (hρ.comp_eq_trivial_of_invariants_ne_bot N
+    (invariants_ne_bot_of_isProP hN (ρ.comp N.subtype))) ⟨g, hg⟩
 
 end Representation

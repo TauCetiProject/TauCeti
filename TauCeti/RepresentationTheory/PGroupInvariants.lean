@@ -58,6 +58,8 @@ corollary here requires finiteness only of the subgroup.
   finite monoid over a semiring of characteristic `p`, whose elements act with `p`-power order,
   has a nonzero fixed vector**, with `Representation.invariants_ne_bot_of_forall_pow_eq_one` its
   invariant-submodule form over a commutative ring.
+* `Representation.IsIrreducible.comp_eq_trivial_of_invariants_ne_bot`: in any characteristic, a
+  normal subgroup with a nonzero invariant vector acts trivially on an irreducible representation.
 * `Representation.IsIrreducible.comp_eq_trivial_of_isPGroup`: a finite normal `p`-subgroup
   acts trivially on an irreducible representation in characteristic `p`, with
   `IsPGroup.of_smul_eq_self_of_isSimpleModule` its form for simple group-algebra modules and
@@ -204,26 +206,29 @@ section NormalSubgroup
 variable {k : Type u} {G : Type v} {V : Type w} [Field k] [Group G]
   [AddCommGroup V] [Module k V] (p : ℕ) [Fact p.Prime] [CharP k p]
 
+/-- **A normal subgroup with a nonzero invariant vector acts trivially on an irreducible
+representation.** No finiteness or characteristic is assumed. The case of the whole group is
+`Representation.IsIrreducible.eq_trivial_of_invariants_ne_bot`. -/
+theorem IsIrreducible.comp_eq_trivial_of_invariants_ne_bot {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (N : Subgroup G) [N.Normal]
+    (hN : invariants (ρ.comp N.subtype) ≠ ⊥) : ρ.comp N.subtype = trivial k N V := by
+  let W : Subrepresentation ρ := ⟨invariants (ρ.comp N.subtype), ρ.le_comap_invariants N⟩
+  have hW : W = ⊤ := (hρ.eq_bot_or_eq_top W).resolve_left fun h ↦
+    hN (congrArg Subrepresentation.toSubmodule h)
+  ext g v
+  have hv : v ∈ W.toSubmodule := by rw [hW]; exact Submodule.mem_top
+  exact hv g
+
 /-- A finite normal `p`-subgroup acts trivially on every irreducible representation in
 characteristic `p`. The ambient group and the representation need not be finite. -/
 theorem IsIrreducible.comp_eq_trivial_of_isPGroup {ρ : Representation k G V}
     (hρ : ρ.IsIrreducible) (N : Subgroup G) [N.Normal] [Finite N]
     (hN : IsPGroup p N) : ρ.comp N.subtype = trivial k N V := by
   have := hρ.nontrivial
-  let W : Subrepresentation ρ :=
-    ⟨Representation.invariants (ρ.comp N.subtype), ρ.le_comap_invariants N⟩
-  have hW : W ≠ ⊥ := by
-    intro h
-    apply invariants_ne_bot_of_forall_pow_eq_one p (ρ.comp N.subtype)
-      (fun g ↦ by
-        obtain ⟨n, hn⟩ := hN g
-        exact ⟨n, by rw [← map_pow, hn, map_one]⟩)
-    exact congrArg Subrepresentation.toSubmodule h
-  let := hρ
-  have htop : W = ⊤ := (IsSimpleOrder.eq_bot_or_eq_top W).resolve_left hW
-  ext g v
-  have hv : v ∈ W.toSubmodule := by rw [htop]; trivial
-  exact hv g
+  refine hρ.comp_eq_trivial_of_invariants_ne_bot N
+    (invariants_ne_bot_of_forall_pow_eq_one p (ρ.comp N.subtype) fun g ↦ ?_)
+  obtain ⟨n, hn⟩ := hN g
+  exact ⟨n, by rw [← map_pow, hn, map_one]⟩
 
 end NormalSubgroup
 

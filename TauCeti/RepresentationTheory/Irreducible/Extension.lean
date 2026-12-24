@@ -35,8 +35,8 @@ variable {k G A I C V : Type*} [Field k] [Monoid G] [AddCommGroup A] [Module k A
 
 /-- **The irreducible quotients of an extension of irreducible representations.** Let `i : A → I`
 and `q : I → C` be intertwining maps with `A` and `C` irreducible and `ker q ≤ range i`. Then an
-irreducible representation receiving a nonzero intertwining map `π` from `I` is equivalent to `A`,
-if `π` is nonzero on the image of `A`, or to `C`. -/
+irreducible representation receiving a nonzero intertwining map `π` from `I` is equivalent to `A`
+or to `C`. -/
 theorem IsIrreducible.nonempty_equiv_or_nonempty_equiv_of_ker_le_range [ρA.IsIrreducible]
     [ρC.IsIrreducible] [ρ.IsIrreducible] (i : ρA.IntertwiningMap ρI) (q : ρI.IntertwiningMap ρC)
     (hiq : LinearMap.ker q.toLinearMap ≤ LinearMap.range i.toLinearMap)
@@ -51,14 +51,8 @@ theorem IsIrreducible.nonempty_equiv_or_nonempty_equiv_of_ker_le_range [ρA.IsIr
       ext x
       exact hker (by simp [hq])
     -- `π` factors through the surjection `q`.
-    let ψ : C →ₗ[k] V := (LinearMap.ker q.toLinearMap).liftQ π.toLinearMap hker ∘ₗ
-      (q.toLinearMap.quotKerEquivOfSurjective hq).symm.toLinearMap
-    have hψ (x : I) : ψ (q x) = π x := by
-      have : (q.toLinearMap.quotKerEquivOfSurjective hq).symm (q x) =
-          (LinearMap.ker q.toLinearMap).mkQ x := by
-        rw [LinearEquiv.symm_apply_eq, Submodule.mkQ_apply,
-          LinearMap.quotKerEquivOfSurjective_apply_mk, IntertwiningMap.toLinearMap_apply]
-      simp [ψ, this]
+    let ψ : C →ₗ[k] V := q.toLinearMap.liftOfSurjective hq ⟨π.toLinearMap, hker⟩
+    have hψ (x : I) : ψ (q x) = π x := LinearMap.equivOfSurjective_apply hq hker
     let Ψ : ρC.IntertwiningMap ρ := ψ.intertwiningMap_of_isIntertwiningMap _ _ fun g c ↦ by
       obtain ⟨x, rfl⟩ := hq c
       rw [← q.isIntertwining, hψ, hψ, π.isIntertwining]
@@ -67,4 +61,5 @@ theorem IsIrreducible.nonempty_equiv_or_nonempty_equiv_of_ker_le_range [ρA.IsIr
       simpa [hψ] using (hψ x).symm.trans (DFunLike.congr_fun h0 (q x))
     exact (nonempty_equiv_of_ne_zero Ψ hΨ).map (·.symm)
   · exact .inl ((nonempty_equiv_of_ne_zero _ h).map (·.symm))
+
 end Representation

@@ -8,9 +8,10 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.NumberTheory.Padics.PrimitiveRootModEq
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # Characters of the Iwahori subgroup `U₀(ℓ)` of `GL₂(ℤ_ℓ)`
@@ -64,10 +65,8 @@ where `r(a)` and `r(d)` are the reductions modulo `ℓ` of its diagonal entries,
 noncomputable def iwahoriCharacter (m₁ m₂ : ℤ) : iwahori (Fin 2) ℤ_[ℓ] →* kˣ :=
   let r : (ResidueField ℤ_[ℓ])ˣ →* kˣ :=
     Units.map ((ZMod.castHom dvd_rfl k).comp PadicInt.residueField.toRingHom).toMonoidHom
-  let δ : iwahori (Fin 2) ℤ_[ℓ] →* (Fin 2 → (ResidueField ℤ_[ℓ])ˣ) :=
-    (iwahoriQuotientEquiv (Fin 2) ℤ_[ℓ]).toMonoidHom.comp (QuotientGroup.mk' _)
-  (zpowGroupHom m₁).comp (r.comp ((Pi.evalMonoidHom _ 0).comp δ)) *
-    (zpowGroupHom m₂).comp (r.comp ((Pi.evalMonoidHom _ 1).comp δ))
+  (zpowGroupHom m₁).comp (r.comp ((Pi.evalMonoidHom _ 0).comp (iwahoriDiag (Fin 2) ℤ_[ℓ]))) *
+    (zpowGroupHom m₂).comp (r.comp ((Pi.evalMonoidHom _ 1).comp (iwahoriDiag (Fin 2) ℤ_[ℓ])))
 
 variable {ℓ k}
 
@@ -95,12 +94,9 @@ entries are congruent to `1` modulo `ℓ` lies in the kernel of every `χ_{m₁,
 theorem iwahoriCharacter_apply_of_mem_iwahoriOne {m₁ m₂ : ℤ} {g : iwahori (Fin 2) ℤ_[ℓ]}
     (hg : (g : GL (Fin 2) ℤ_[ℓ]) ∈ iwahoriOne (Fin 2) ℤ_[ℓ]) :
     iwahoriCharacter ℓ k m₁ m₂ g = 1 := by
-  have h1 : (g : iwahori (Fin 2) ℤ_[ℓ] ⧸ (iwahoriOne (Fin 2) ℤ_[ℓ]).subgroupOf _) = 1 :=
-    (QuotientGroup.eq_one_iff g).mpr hg
-  have hd (i : Fin 2) : residue ℤ_[ℓ] ((g : GL (Fin 2) ℤ_[ℓ]) i i) = 1 := by
-    rw [← iwahoriQuotientEquiv_mk_apply_val, h1, map_one, Pi.one_apply, Units.val_one]
-  refine Units.ext ?_
-  simp [PadicInt.toZMod_eq_residueField_comp_residue, hd]
+  have h : iwahoriDiag (Fin 2) ℤ_[ℓ] g = 1 := by
+    rwa [← MonoidHom.mem_ker, ker_iwahoriDiag, Subgroup.mem_subgroupOf]
+  simp [iwahoriCharacter, h]
 
 /-- A unit of the residue field of `ℤ_ℓ`, viewed in `k`, has order dividing `ℓ - 1`. -/
 private theorem unitsMap_residue_pow_sub_one (u : (ResidueField ℤ_[ℓ])ˣ) :
@@ -129,28 +125,19 @@ theorem iwahoriCharacter_eq_iwahoriCharacter_iff {m₁ m₂ m₁' m₂' : ℤ} :
     iwahoriCharacter ℓ k m₁ m₂ = iwahoriCharacter ℓ k m₁' m₂' ↔
       m₁ ≡ m₁' [ZMOD (ℓ - 1 : ℕ)] ∧ m₂ ≡ m₂' [ZMOD (ℓ - 1 : ℕ)] := by
   refine ⟨fun h ↦ ?_, fun h ↦ iwahoriCharacter_eq_of_modEq h.1 h.2⟩
-  -- A unit `u` of `ℤ_ℓ` reducing to a generator `a₀` of `𝔽_ℓ^×`.
-  obtain ⟨a₀, ha₀⟩ := IsCyclic.exists_generator (α := (ZMod ℓ)ˣ)
-  set r := (a₀ : ZMod ℓ).val
-  have hr : ((r : ℕ) : ZMod ℓ) = a₀ := ZMod.natCast_zmod_val _
-  have hru : IsUnit ((r : ℕ) : ℤ_[ℓ]) :=
-    PadicInt.isUnit_iff.mpr <| PadicInt.norm_natCast_eq_one_iff.mpr
-      ((ZMod.isUnit_iff_coprime _ ℓ).mp (hr ▸ a₀.isUnit)).symm
-  have hv : orderOf (Units.map (ZMod.castHom dvd_rfl k : ZMod ℓ →* k) a₀) = ℓ - 1 := by
-    refine (orderOf_injective _ (Units.map_injective (f := (ZMod.castHom dvd_rfl k : ZMod ℓ →* k))
-      (ZMod.castHom dvd_rfl k).injective) a₀).trans ?_
-    rw [orderOf_eq_card_of_forall_mem_zpowers ha₀, Nat.card_eq_fintype_card, ZMod.card_units]
-  set v : kˣ := Units.map (ZMod.castHom dvd_rfl k : ZMod ℓ →* k) a₀
+  -- A unit `u` of `ℤ_ℓ` whose image in `k` is a primitive `(ℓ - 1)`-st root of unity.
+  obtain ⟨u, hu⟩ := PadicInt.exists_unit_isPrimitiveRoot_toZMod ℓ
+  have hv := hu.map_of_injective (ZMod.castHom dvd_rfl k).injective
+  have hℓ : ℓ - 1 ≠ 0 := Nat.sub_ne_zero_of_lt (Fact.out : ℓ.Prime).one_lt
   -- Evaluating at `diag(u, 1)` and `diag(1, u)` isolates one exponent at a time.
-  have key {n n' : ℤ} (hn : (v : k) ^ n = (v : k) ^ n') : n ≡ n' [ZMOD (ℓ - 1 : ℕ)] := by
-    rw [← Units.val_zpow_eq_zpow_val, ← Units.val_zpow_eq_zpow_val, Units.val_inj,
-      zpow_eq_zpow_iff_modEq, hv] at hn
-    exact hn
+  have key {n n' : ℤ} (hn : ZMod.castHom dvd_rfl k (PadicInt.toZMod (u : ℤ_[ℓ])) ^ n =
+      ZMod.castHom dvd_rfl k (PadicInt.toZMod (u : ℤ_[ℓ])) ^ n') : n ≡ n' [ZMOD (ℓ - 1 : ℕ)] :=
+    (ZMod.intCast_eq_intCast_iff _ _ _).mp ((hv.zpow_eq_zpow_iff_intCast_eq hℓ _ _).mp hn)
   have h₁ := congrArg (fun χ ↦
-    (χ ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup ![hru.unit, 1]⟩ : k)) h
+    (χ ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup ![u, 1]⟩ : k)) h
   have h₂ := congrArg (fun χ ↦
-    (χ ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup ![1, hru.unit]⟩ : k)) h
-  exact ⟨key (by simpa [hr, v] using h₁), key (by simpa [hr, v] using h₂)⟩
+    (χ ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup ![1, u]⟩ : k)) h
+  exact ⟨key (by simpa using h₁), key (by simpa using h₂)⟩
 
 /-- `χ_{m₁,m₂}` equals `χ_{m₂,m₁}` exactly when `m₁ ≡ m₂` modulo `ℓ - 1`. -/
 theorem iwahoriCharacter_eq_iwahoriCharacter_swap_iff {m₁ m₂ : ℤ} :
