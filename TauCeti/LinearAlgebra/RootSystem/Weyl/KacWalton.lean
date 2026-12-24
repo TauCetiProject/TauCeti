@@ -1,0 +1,375 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Basis.Defs
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.TensorMultiplicity
+import TauCeti.Data.Finsupp.Coset
+
+/-!
+# The Kac–Walton formula for a root datum
+
+Let `P` be a root datum with base `b`, weight lattice `M` and Weyl group `W`, and let `T` be a
+subgroup of `M` stable under `W`. The group `W ⋉ T` acts on `M` by `(w, t) ⬝ x = w ⬝ x + t`, with
+the dot action of `RootPairing.latticeDotAction`. For `T` the lattice spanned by the multiples
+`ℓ_β β` of the roots, this is the dot action of the level-`ℓ` affine Weyl group. This file does for
+`W ⋉ T` what `TauCeti.LinearAlgebra.RootSystem.Weyl.TensorMultiplicity` does for `W`.
+
+The **folded alternatization** `J_T(f)` (`RootPairing.foldedAlternatization`) is the image in
+`ℤ[M ⧸ T]` of the dot alternatization `J(f)`. Its coefficient at the class of `ν` is the alternating
+sum over `W ⋉ T`
+
+`[ν] J_T(f) = ∑_{w ∈ W} sgn(w) ∑_{t ∈ T} [e^{w ⬝ ν + t}] f`
+
+(`RootPairing.coeff_foldedAlternatization`). All these sums are finite, since `f` has finite
+support. As `ℤ[M] → ℤ[M ⧸ T]` is a ring homomorphism and `J(f) = Δ f` for Weyl-invariant `f`, the
+Weyl-invariant elements with `J_T(f) = 0` form an ideal of the ring `ℤ[M]^W`, the **fusion ideal**
+(`RootPairing.fusionIdeal`).
+
+Let `χ(λ)` be the Weyl character of `λ` (`RootPairing.weylCharacter`), and let `g` be Weyl
+invariant. The **Kac–Walton formula** has two forms:
+
+* `[ν] J_T(χ(λ) g) = ∑_{w, t} sgn(w) [e^{w ⬝ ν + t - λ}] g`, a sum of weight multiplicities of `g`
+  (`RootPairing.coeff_foldedAlternatization_weylCharacter_mul`);
+* `[ν] J_T(f) = ∑_{w, t} sgn(w) N(w ⬝ ν + t)`, for every `f`, where `N(κ)` is the multiplicity
+  `[e^κ] J(f)` for dominant `κ` and `0` otherwise
+  (`RootPairing.coeff_foldedAlternatization_eq_sum_dominant`). For `f = χ(λ) g` these are the tensor
+  multiplicities of the Racah–Speiser formula.
+
+Let `C` be a set of weights that meets every orbit of `W ⋉ T` at most once, with trivial
+stabilizers, and meets every orbit on which no element of sign `-1` has a fixed point
+(`RootPairing.IsDotTransversal`). Then the classes of the Weyl characters of the weights in `C` form
+a basis of the **fusion ring** `ℤ[M]^W ⧸ (fusion ideal)`, and the coordinates of the class of `f`
+are the coefficients `[ν] J_T(f)` (`RootPairing.fusionBasis`). So the Kac–Walton formula gives the
+structure constants of the fusion ring (`RootPairing.fusionBasis_repr_mul`).
+
+This file is about characters only. It does not show that the weights of the level-`ℓ` alcove form
+such a set `C`, and it does not compare the structure constants with the multiplicities in a fusion
+category of tilting modules.
+
+## References
+
+* V. G. Kac, *Infinite dimensional Lie algebras*, 3rd ed., Exercise 13.35.
+* M. A. Walton, *Fusion rules in Wess–Zumino–Witten models*, Nuclear Phys. B 340 (1990), 777–790.
+* S. F. Sawin, *Quantum groups at roots of unity and modularity*, J. Knot Theory Ramifications 15
+  (2006), §5.
+-/
+
+public section
+
+noncomputable section
+
+namespace RootPairing
+
+open AddMonoidAlgebra TauCeti
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N) [Finite ι]
+  (b : P.Base) [P.IsReduced] [Fintype P.weylGroup] (T : AddSubgroup M)
+
+/-! ### The folded alternatization -/
+
+/-- The coefficients of an element of `ℤ[M]` along a coset have finite support. -/
+private theorem finite_support_coeff_add (g : AddMonoidAlgebra ℤ M) (x : M) :
+    (Function.support fun t : T ↦ g.coeff (x + t)).Finite :=
+  g.coeff.hasFiniteSupport.preimage ((add_right_injective x).comp Subtype.val_injective).injOn
+
+/-- **The folded alternatization** `J_T(f)`: the image in `ℤ[M ⧸ T]` of the dot alternatization of
+`f`. It is the alternating sum over `W ⋉ T` (`RootPairing.coeff_foldedAlternatization`). -/
+def foldedAlternatization : AddMonoidAlgebra ℤ M →ₗ[ℤ] AddMonoidAlgebra ℤ (M ⧸ T) :=
+  (mapDomainRingHom ℤ (QuotientAddGroup.mk' T)).toIntAlgHom.toLinearMap ∘ₗ dotAlternatization P b
+
+/-- The defining formula of `RootPairing.foldedAlternatization`. -/
+theorem foldedAlternatization_apply (f : AddMonoidAlgebra ℤ M) :
+    foldedAlternatization P b T f =
+      mapDomainRingHom ℤ (QuotientAddGroup.mk' T) (dotAlternatization P b f) := (rfl)
+
+/-- The folded alternatization of `e^x` is the alternating sum of the classes of the `w ⬝ x`. -/
+theorem foldedAlternatization_single (x : M) :
+    foldedAlternatization P b T (single x 1) = ∑ w : P.weylGroup, (weylSign P b w : ℤ) •
+      single ((latticeDotAction P b w x : M) : M ⧸ T) 1 := by
+  rw [foldedAlternatization_apply, dotAlternatization_single, map_sum]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [map_zsmul, mapDomainRingHom_apply, mapDomain_single, QuotientAddGroup.mk'_apply,
+    latticeDotAction_def]
+
+/-- **The coefficients of the folded alternatization are alternating sums over `W ⋉ T`**:
+`[ν] J_T(f) = ∑_w sgn(w) ∑_{t ∈ T} [e^{w ⬝ ν + t}] f`. -/
+theorem coeff_foldedAlternatization (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T)
+    (f : AddMonoidAlgebra ℤ M) (ν : M) :
+    (foldedAlternatization P b T f).coeff (ν : M ⧸ T) =
+      ∑ w : P.weylGroup, (weylSign P b w : ℤ) *
+        ∑ᶠ t : T, f.coeff (latticeDotAction P b w ν + t) := by
+  -- `w` permutes `T`.
+  let e (w : P.weylGroup) : T ≃ T :=
+    { toFun t := ⟨w • (t : M), hT w t t.property⟩
+      invFun t := ⟨w⁻¹ • (t : M), hT w⁻¹ t t.property⟩
+      left_inv t := by simp
+      right_inv t := by simp }
+  rw [foldedAlternatization_apply, mapDomainRingHom_apply, coeff_mapDomain,
+    QuotientAddGroup.coe_mk', Finsupp.mapDomain_quotientAddGroupMk_apply]
+  simp only [coeff_dotAlternatization]
+  rw [finsum_sum_comm _ _ fun w _ ↦ ?_]
+  · refine Finset.sum_congr rfl fun w _ ↦ ?_
+    rw [← mul_finsum]
+    simp only [latticeDotAction_add]
+    exact congrArg _ (finsum_comp_equiv (e w) (f := fun t : T ↦
+      f.coeff (latticeDotAction P b w ν + t)))
+  · refine (((finite_support_coeff_add T f (latticeDotAction P b w ν)).preimage
+      (e w).injective.injOn)).subset fun t ht ↦ ?_
+    simp only [Function.mem_support, latticeDotAction_add] at ht
+    exact right_ne_zero_of_mul ht
+
+/-! ### The Kac–Walton formula -/
+
+section KacWalton
+
+variable {P b} {g : AddMonoidAlgebra ℤ M}
+
+/-- **The Kac–Walton formula, in terms of weight multiplicities**: if `g` is Weyl invariant, then
+`[ν] J_T(χ(λ) g) = ∑_w sgn(w) ∑_{t ∈ T} [e^{w ⬝ ν + t - λ}] g`. -/
+theorem coeff_foldedAlternatization_weylCharacter_mul
+    (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) (hg : IsWeylInvariant P g) (lam ν : M) :
+    (foldedAlternatization P b T (weylCharacter P b lam * g)).coeff (ν : M ⧸ T) =
+      ∑ w : P.weylGroup, (weylSign P b w : ℤ) *
+        ∑ᶠ t : T, g.coeff (latticeDotAction P b w ν + t - lam) := by
+  rw [foldedAlternatization_apply, hg.dotAlternatization_weylCharacter_mul,
+    ← foldedAlternatization_apply, coeff_foldedAlternatization P b T hT]
+  simp only [coeff_single_mul_apply, one_mul, neg_add_eq_sub]
+
+open scoped Classical in
+/-- **The Kac–Walton formula**: `[ν] J_T(f) = ∑_w sgn(w) ∑_{t ∈ T} N(w ⬝ ν + t)`, where `N(κ)` is
+the multiplicity `[e^κ] J(f)` of the Weyl character of `κ` in `f` if `κ` is dominant, and `0`
+otherwise. -/
+theorem coeff_foldedAlternatization_eq_sum_dominant
+    (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) (f : AddMonoidAlgebra ℤ M) (ν : M) :
+    (foldedAlternatization P b T f).coeff (ν : M ⧸ T) =
+      ∑ w : P.weylGroup, (weylSign P b w : ℤ) *
+        ∑ᶠ t : T, if latticeDotAction P b w ν + t ∈ dominantChamber P b then
+          (dotAlternatization P b f).coeff (latticeDotAction P b w ν + t) else 0 := by
+  -- `f` and the sum `h` of the `N(κ) e^κ` have the same alternatization.
+  set h : AddMonoidAlgebra ℤ M :=
+    ∑ κ ∈ (dotAlternatization P b f).coeff.support with κ ∈ dominantChamber P b,
+      (dotAlternatization P b f).coeff κ • single κ 1 with hh
+  have hJ : dotAlternatization P b f = dotAlternatization P b h := by
+    rw [hh, map_sum]
+    simp only [map_zsmul]
+    exact dotAlternatization_eq_sum P b f
+  have hcoeff (κ : M) : h.coeff κ =
+      if κ ∈ dominantChamber P b then (dotAlternatization P b f).coeff κ else 0 := by
+    rw [hh, coeff_sum, sum_apply]
+    by_cases hκ : κ ∈ (dotAlternatization P b f).coeff.support.filter (· ∈ dominantChamber P b)
+    · rw [Finset.sum_eq_single_of_mem κ hκ fun x _ hx ↦ by simp [hx]]
+      simp [(Finset.mem_filter.mp hκ).2]
+    · rw [Finset.sum_eq_zero fun x hx ↦ by simp [ne_of_mem_of_not_mem hx hκ]]
+      split_ifs with h1
+      · by_contra h2
+        exact hκ (Finset.mem_filter.mpr ⟨Finsupp.mem_support_iff.mpr (Ne.symm h2), h1⟩)
+      · rfl
+  have hJT : foldedAlternatization P b T f = foldedAlternatization P b T h := by
+    rw [foldedAlternatization_apply, foldedAlternatization_apply, hJ]
+  rw [hJT, coeff_foldedAlternatization P b T hT]
+  simp only [hcoeff]
+
+end KacWalton
+
+/-! ### The fusion ideal -/
+
+/-- **The fusion ideal**: the ideal of the ring `ℤ[M]^W` of the elements `f` with `J_T(f) = 0`
+(`RootPairing.mem_fusionIdeal_iff`), that is, with `Δ f = 0` in `ℤ[M ⧸ T]`. -/
+def fusionIdeal : Ideal (FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup) :=
+  (Submodule.span (AddMonoidAlgebra ℤ (M ⧸ T))
+    {mapDomainRingHom ℤ (QuotientAddGroup.mk' T) (weylDenominator P b)}).annihilator.comap
+      ((mapDomainRingHom ℤ (QuotientAddGroup.mk' T)).comp
+        (FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup).subtype)
+
+/-- A Weyl-invariant element lies in the fusion ideal exactly when its folded alternatization
+vanishes. -/
+@[simp]
+theorem mem_fusionIdeal_iff {f : FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup} :
+    f ∈ fusionIdeal P b T ↔ foldedAlternatization P b T (f : AddMonoidAlgebra ℤ M) = 0 := by
+  rw [fusionIdeal, Ideal.mem_comap, Submodule.mem_annihilator_span_singleton, smul_eq_mul,
+    RingHom.comp_apply, Subring.subtype_apply, ← map_mul, mul_comm, foldedAlternatization_apply,
+    IsWeylInvariant.dotAlternatization_eq_weylDenominator_mul f.property]
+
+/-! ### The basis of Weyl characters -/
+
+/-- **The coefficients of the folded alternatization transform by the sign** under the dot
+action. -/
+theorem coeff_foldedAlternatization_latticeDotAction
+    (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) (f : AddMonoidAlgebra ℤ M) (w : P.weylGroup)
+    (ν : M) :
+    (foldedAlternatization P b T f).coeff ((latticeDotAction P b w ν : M) : M ⧸ T) =
+      (weylSign P b w : ℤ) * (foldedAlternatization P b T f).coeff (ν : M ⧸ T) := by
+  rw [coeff_foldedAlternatization P b T hT, coeff_foldedAlternatization P b T hT, Finset.mul_sum]
+  refine Fintype.sum_equiv (Equiv.mulRight w) _ _ fun v ↦ ?_
+  rw [Equiv.coe_mulRight, latticeDotAction_mul, map_mul, Units.val_mul]
+  generalize (∑ᶠ t : T, f.coeff _) = c
+  linear_combination (-(weylSign P b v : ℤ) * c) * Int.units_coe_mul_self (weylSign P b w)
+
+/-- **A transversal for the dot action of `W ⋉ T`**: a set `C` of weights with trivial stabilizers,
+in different orbits, that meets the orbit of every weight not fixed by an element of `W ⋉ T` of
+sign `-1`. -/
+structure IsDotTransversal (C : Set M) : Prop where
+  /-- Two weights of `C` are related only by translations. -/
+  eq_one : ∀ {w : P.weylGroup} {x y : M}, x ∈ C → y ∈ C → latticeDotAction P b w x - y ∈ T → w = 1
+  /-- Two weights of `C` are not congruent modulo `T`. -/
+  eq_of_sub_mem : ∀ {x y : M}, x ∈ C → y ∈ C → x - y ∈ T → x = y
+  /-- Every weight is fixed by an element of sign `-1`, or lies in the orbit of a weight of `C`. -/
+  exists_mem : ∀ x : M,
+    (∃ w : P.weylGroup, weylSign P b w = -1 ∧ latticeDotAction P b w x - x ∈ T) ∨
+    ∃ w : P.weylGroup, ∃ y ∈ C, latticeDotAction P b w x - y ∈ T
+
+variable {P b T} {C : Set M}
+
+namespace IsDotTransversal
+
+omit [Fintype P.weylGroup] in
+/-- The classes of the weights of a transversal are distinct. -/
+theorem injective_mk (hC : IsDotTransversal P b T C) :
+    Function.Injective fun ν : C ↦ ((ν : M) : M ⧸ T) := fun x y h ↦
+  Subtype.ext (hC.eq_of_sub_mem x.property y.property
+    (by simpa [sub_eq_neg_add] using QuotientAddGroup.eq.mp h.symm))
+
+/-- For `x` and `ν` in a transversal, the coefficient of `J_T(e^x)` at the class of `ν` is `1` if
+`x = ν` and `0` otherwise. -/
+theorem coeff_foldedAlternatization_single (hC : IsDotTransversal P b T C) (x ν : C) :
+    (foldedAlternatization P b T (single (x : M) 1)).coeff ((ν : M) : M ⧸ T) =
+      Finsupp.single x (1 : ℤ) ν := by
+  classical
+  have hmem {w : P.weylGroup}
+      (h : ((latticeDotAction P b w x : M) : M ⧸ T) = ((ν : M) : M ⧸ T)) :
+      latticeDotAction P b w x - ν ∈ T := by
+    simpa [sub_eq_neg_add] using QuotientAddGroup.eq.mp h.symm
+  rw [foldedAlternatization_single, coeff_sum, sum_apply, Fintype.sum_eq_single 1 fun w hw ↦ ?_]
+  · simp only [map_one, Units.val_one, one_smul, latticeDotAction_one, coeff_single,
+      Finsupp.single_apply]
+    exact if_congr hC.injective_mk.eq_iff rfl rfl
+  · rw [coeff_smul_apply, coeff_single, Finsupp.single_eq_of_ne', smul_zero]
+    exact fun h ↦ hw (hC.eq_one x.property ν.property (hmem h))
+
+/-- The folded alternatization of `f` vanishes when its coefficients at a transversal do. -/
+theorem foldedAlternatization_eq_zero (hC : IsDotTransversal P b T C)
+    (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) {f : AddMonoidAlgebra ℤ M}
+    (h : ∀ ν : C, (foldedAlternatization P b T f).coeff ((ν : M) : M ⧸ T) = 0) :
+    foldedAlternatization P b T f = 0 := by
+  refine AddMonoidAlgebra.ext (Finsupp.ext fun x ↦ ?_)
+  obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
+  have key {w : P.weylGroup} {y : M} (hy : latticeDotAction P b w x - y ∈ T) :
+      (foldedAlternatization P b T f).coeff (y : M ⧸ T) =
+        (weylSign P b w : ℤ) * (foldedAlternatization P b T f).coeff (x : M ⧸ T) := by
+    rw [← coeff_foldedAlternatization_latticeDotAction P b T hT]
+    congr 1
+    exact QuotientAddGroup.eq.mpr (by rwa [neg_add_eq_sub])
+  rw [coeff_zero, zero_apply]
+  obtain ⟨w, hw, hx⟩ | ⟨w, y, hyC, hy⟩ := hC.exists_mem x
+  · have := key hx
+    rw [hw, Units.val_neg, Units.val_one] at this
+    omega
+  · have := key hy
+    rw [h ⟨y, hyC⟩, eq_comm, mul_eq_zero] at this
+    exact this.resolve_left (Units.ne_zero _)
+
+end IsDotTransversal
+
+variable (P b T C) in
+/-- The coefficients of the folded alternatization of a Weyl-invariant element at a transversal. -/
+private def foldedCoeff (hC : IsDotTransversal P b T C) :
+    FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup →ₗ[ℤ] C →₀ ℤ :=
+  Finsupp.lcomapDomain _ hC.injective_mk ∘ₗ (coeffLinearEquiv ℤ).toLinearMap ∘ₗ
+    foldedAlternatization P b T ∘ₗ
+      (FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup).subtype.toIntAlgHom.toLinearMap
+
+private theorem foldedCoeff_apply (hC : IsDotTransversal P b T C)
+    (f : FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup) (ν : C) :
+    foldedCoeff P b T C hC f ν =
+      (foldedAlternatization P b T (f : AddMonoidAlgebra ℤ M)).coeff ((ν : M) : M ⧸ T) := (rfl)
+
+private theorem foldedCoeff_weylCharacter (hC : IsDotTransversal P b T C) (ν : C) :
+    foldedCoeff P b T C hC ⟨weylCharacter P b ν, isWeylInvariant_weylCharacter P b ν⟩ =
+      Finsupp.single ν 1 := by
+  ext κ
+  rw [foldedCoeff_apply, ← hC.coeff_foldedAlternatization_single, foldedAlternatization_apply,
+    foldedAlternatization_apply,
+    IsWeylInvariant.dotAlternatization_eq_weylDenominator_mul (isWeylInvariant_weylCharacter P b _),
+    weylDenominator_mul_weylCharacter]
+
+private theorem surjective_foldedCoeff (hC : IsDotTransversal P b T C) :
+    Function.Surjective (foldedCoeff P b T C hC) := by
+  intro c
+  induction c using Finsupp.induction_linear with
+  | zero => exact ⟨0, map_zero _⟩
+  | add c d hc hd =>
+    obtain ⟨⟨f, rfl⟩, g, rfl⟩ := And.intro hc hd
+    exact ⟨f + g, map_add _ _ _⟩
+  | single ν n =>
+    refine ⟨n • ⟨weylCharacter P b ν, isWeylInvariant_weylCharacter P b ν⟩, ?_⟩
+    rw [map_zsmul, foldedCoeff_weylCharacter, Finsupp.smul_single, smul_eq_mul, mul_one]
+
+private theorem ker_foldedCoeff (hC : IsDotTransversal P b T C)
+    (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) :
+    (fusionIdeal P b T).restrictScalars ℤ = LinearMap.ker (foldedCoeff P b T C hC) := by
+  ext f
+  rw [Submodule.restrictScalars_mem, mem_fusionIdeal_iff, LinearMap.mem_ker]
+  refine ⟨fun h ↦ ?_, fun h ↦ hC.foldedAlternatization_eq_zero hT fun ν ↦ ?_⟩
+  · ext ν
+    rw [foldedCoeff_apply, h]
+    simp
+  · rw [← foldedCoeff_apply hC, h, zero_apply]
+
+/-- **The fusion ring has a basis of Weyl characters**, indexed by a transversal `C` for the dot
+action of `W ⋉ T`. The coordinate at `ν` of the class of `f` is the coefficient of the folded
+alternatization of `f` at `ν` (`RootPairing.fusionBasis_repr_mk`), and the basis vector at `ν` is
+the class of the Weyl character of `ν` (`RootPairing.fusionBasis_apply`). -/
+def fusionBasis (hC : IsDotTransversal P b T C) (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T) :
+    Module.Basis C ℤ
+      (FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup ⧸ fusionIdeal P b T) :=
+  .ofRepr <| (Submodule.Quotient.restrictScalarsEquiv ℤ (fusionIdeal P b T)).symm ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ (ker_foldedCoeff hC hT) ≪≫ₗ
+      (foldedCoeff P b T C hC).quotKerEquivOfSurjective (surjective_foldedCoeff hC)
+
+variable (hC : IsDotTransversal P b T C) (hT : ∀ (w : P.weylGroup), ∀ t ∈ T, w • t ∈ T)
+
+/-- The coordinates of the class of `f` in the fusion ring are the coefficients of `J_T(f)`. -/
+@[simp]
+theorem fusionBasis_repr_mk (f : FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup) (ν : C) :
+    (fusionBasis hC hT).repr (Ideal.Quotient.mk _ f) ν =
+      (foldedAlternatization P b T (f : AddMonoidAlgebra ℤ M)).coeff ((ν : M) : M ⧸ T) :=
+  foldedCoeff_apply hC f ν
+
+/-- The basis vector of the fusion ring at `ν` is the class of the Weyl character of `ν`. -/
+theorem fusionBasis_apply (ν : C) :
+    fusionBasis hC hT ν =
+      Ideal.Quotient.mk _ ⟨weylCharacter P b ν, isWeylInvariant_weylCharacter P b ν⟩ := by
+  refine (fusionBasis hC hT).repr.injective ?_
+  rw [Module.Basis.repr_self]
+  exact (foldedCoeff_weylCharacter hC ν).symm
+
+/-- **The structure constants of the fusion ring are the Kac–Walton numbers**: the coordinate at `ν`
+of the product of the basis vectors at `λ` and `μ` is
+`∑_w sgn(w) ∑_{t ∈ T} [e^{w ⬝ ν + t - λ}] χ(μ)`. -/
+theorem fusionBasis_repr_mul (lam μ ν : C) :
+    (fusionBasis hC hT).repr (fusionBasis hC hT lam * fusionBasis hC hT μ) ν =
+      ∑ w : P.weylGroup, (weylSign P b w : ℤ) *
+        ∑ᶠ t : T, (weylCharacter P b (μ : M)).coeff (latticeDotAction P b w ν + t - lam) := by
+  rw [fusionBasis_apply, fusionBasis_apply, ← map_mul, fusionBasis_repr_mk]
+  exact coeff_foldedAlternatization_weylCharacter_mul T hT (isWeylInvariant_weylCharacter P b _) _ ν
+
+open scoped Classical in
+/-- **The structure constants of the fusion ring as alternating sums of tensor product
+multiplicities**: the coordinate at `ν` of the product of the basis vectors at `λ` and `μ` is
+`∑_w sgn(w) ∑_{t ∈ T} N(w ⬝ ν + t)`, the inner sum over the `t` with `w ⬝ ν + t` dominant. Here
+`N(κ)` is the coefficient at `κ` of the dot alternatization of `χ(λ) χ(μ)`; for dominant `κ` it is
+the coefficient of `χ(κ)` in `χ(λ) χ(μ)`. -/
+theorem fusionBasis_repr_mul_eq_sum_dominant (lam μ ν : C) :
+    (fusionBasis hC hT).repr (fusionBasis hC hT lam * fusionBasis hC hT μ) ν =
+      ∑ w : P.weylGroup, (weylSign P b w : ℤ) *
+        ∑ᶠ t : T, if latticeDotAction P b w ν + t ∈ dominantChamber P b then
+          (dotAlternatization P b (weylCharacter P b (lam : M) * weylCharacter P b (μ : M))).coeff
+            (latticeDotAction P b w ν + t) else 0 := by
+  rw [fusionBasis_apply, fusionBasis_apply, ← map_mul, fusionBasis_repr_mk]
+  exact coeff_foldedAlternatization_eq_sum_dominant T hT _ _
+
+end RootPairing
