@@ -31,7 +31,10 @@ meet at most in a common corner. Together with `V_m` they make up `V_(m+1)`
 (`mem_vertices_succ_iff_mem_or_exists_midpoint`). So the values of a function on `V_m` can be
 extended to `V_(m+1)` by the rule (`ruleExtension`); this extension has `E_(m+1)` equal to `E_m`,
 which makes `E_m(f)` the least level-`(m+1)` energy among the extensions of the values of `f` on
-`V_m` (`isLeast_energy_succ`).
+`V_m` (`isLeast_energy_succ`). In terms of the extension, `E_(m+1)(g) = E_m(g)` holds exactly when
+`g` agrees with its own rule extension on `V_(m+1)` (`energy_succ_eq_iff_eqOn_ruleExtension`), so
+the least energy is attained exactly by the functions that agree with the rule extension of `f` on
+`V_(m+1)` (`energy_succ_eq_iff_eqOn_ruleExtension_of_eqOn`).
 
 ## Main definitions
 
@@ -48,6 +51,8 @@ which makes `E_m(f)` the least level-`(m+1)` energy among the extensions of the 
   `(2/5, 2/5, 1/5)` rule in every cell of level `m`.
 * `TauCeti.SierpinskiGasket.isLeast_energy_succ`: among the functions equal to `f` on `V_m`, the
   least level-`(m+1)` energy is `E_m(f)`.
+* `TauCeti.SierpinskiGasket.energy_succ_eq_iff_eqOn_ruleExtension_of_eqOn`: this least energy is
+  attained exactly by the functions that agree with the rule extension of `f` on `V_(m+1)`.
 
 ## References
 
@@ -321,6 +326,20 @@ theorem energy_succ_ruleExtension (m : ℕ) (f : Plane → ℝ) :
   rw [(energy_succ_eq_iff m _).2 fun w i ↦ by rw [ruleExtension_wordMap_midpoint, hc, hc, hc]]
   exact energy_congr (eqOn_ruleExtension m f)
 
+/-- **The `(2/5, 2/5, 1/5)` rule via the rule extension.** `E_(m+1)(g) = E_m(g)` exactly when `g`
+agrees with its own rule extension on the vertices of level `m + 1`. -/
+theorem energy_succ_eq_iff_eqOn_ruleExtension (m : ℕ) (g : Plane → ℝ) :
+    energy (m + 1) g = energy m g ↔ Set.EqOn g (ruleExtension m g) (vertices (m + 1)) := by
+  rw [energy_succ_eq_iff]
+  constructor
+  · intro h x hx
+    obtain hx | ⟨w, i, rfl⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hx
+    · exact (eqOn_ruleExtension m g hx).symm
+    · rw [ruleExtension_wordMap_midpoint]
+      exact h w i
+  · intro h w i
+    rw [h (wordMap_midpoint_mem_vertices_succ w i), ruleExtension_wordMap_midpoint]
+
 /-- **Renormalisation.** Among the functions equal to `f` on the vertices of level `m`, the least
 level-`(m+1)` energy is `E_m(f)`; it is attained by the rule extension of `f`. -/
 theorem isLeast_energy_succ (m : ℕ) (f : Plane → ℝ) :
@@ -329,5 +348,15 @@ theorem isLeast_energy_succ (m : ℕ) (f : Plane → ℝ) :
   rintro _ ⟨g, hg, rfl⟩
   rw [← energy_congr hg]
   exact energy_le_energy_succ m g
+
+/-- **Uniqueness of the minimiser.** Among the functions `g` equal to `f` on the vertices of level
+`m`, the least level-`(m+1)` energy `E_m(f)` is attained exactly by those that agree with the rule
+extension of `f` on the vertices of level `m + 1`. -/
+theorem energy_succ_eq_iff_eqOn_ruleExtension_of_eqOn {m : ℕ} {f g : Plane → ℝ}
+    (hg : Set.EqOn g f (vertices m)) :
+    energy (m + 1) g = energy m f ↔ Set.EqOn g (ruleExtension m f) (vertices (m + 1)) := by
+  rw [← energy_congr hg, energy_succ_eq_iff_eqOn_ruleExtension]
+  have hfg := ruleExtension_congr hg
+  exact ⟨fun h _ hx ↦ (h hx).trans (hfg hx), fun h _ hx ↦ (h hx).trans (hfg hx).symm⟩
 
 end TauCeti.SierpinskiGasket
