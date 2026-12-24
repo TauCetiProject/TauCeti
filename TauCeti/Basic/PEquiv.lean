@@ -103,13 +103,13 @@ related to at most one `b`, its value at `a` is exactly the `b` related to `a`. 
 private noncomputable def ofRelFun (r : α → β → Prop) (a : α) : Option β :=
   if h : ∃ b, r a b then some h.choose else none
 
-private theorem mem_ofRelFun (hr : ∀ a b b', r a b → r a b' → b = b') {a : α} {b : β} :
-    b ∈ ofRelFun r a ↔ r a b := by
+private theorem ofRelFun_eq_some_iff (hr : ∀ a b b', r a b → r a b' → b = b') {a : α} {b : β} :
+    ofRelFun r a = some b ↔ r a b := by
   unfold ofRelFun
   split_ifs with h
   · exact ⟨fun hb ↦ Option.some.inj hb ▸ h.choose_spec,
       fun hab ↦ congrArg some (hr a _ _ h.choose_spec hab)⟩
-  · exact ⟨fun hb ↦ (Option.not_mem_none _ hb).elim, fun hab ↦ (h ⟨b, hab⟩).elim⟩
+  · exact ⟨fun hb ↦ by simp at hb, fun hab ↦ (h ⟨b, hab⟩).elim⟩
 
 /-- A relation `r` relating each `a` to at most one `b` and each `b` to at most one `a`, as a
 partial equivalence: it sends `a` to the `b` with `r a b`, and leaves `a` unmatched if there is
@@ -119,14 +119,15 @@ noncomputable def ofRel (r : α → β → Prop) (hl : ∀ a b b', r a b → r a
   toFun := ofRelFun r
   invFun := ofRelFun (flip r)
   inv _ _ :=
-    (mem_ofRelFun fun b a a' hab hab' ↦ hr a a' b hab hab').trans (mem_ofRelFun hl).symm
+    (ofRelFun_eq_some_iff (r := flip r) fun b a a' hab hab' ↦ hr a a' b hab hab').trans
+      (ofRelFun_eq_some_iff hl).symm
 
 /-- `PEquiv.ofRel r hl hr` sends `a` to `b` exactly when `r a b`. -/
 @[simp]
 theorem ofRel_eq_some_iff {hl : ∀ a b b', r a b → r a b' → b = b'}
     {hr : ∀ a a' b, r a b → r a' b → a = a'} {a : α} {b : β} :
-    ofRel r hl hr a = some b ↔ r a b :=
-  mem_ofRelFun hl
+    ofRel r hl hr a = some b ↔ r a b := by
+  rw [ofRel, coe_mk_apply, ofRelFun_eq_some_iff hl]
 
 /-- `PEquiv.ofRel r hl hr` leaves `a` unmatched exactly when `a` is related to nothing. -/
 theorem ofRel_eq_none_iff {hl : ∀ a b b', r a b → r a b' → b = b'}

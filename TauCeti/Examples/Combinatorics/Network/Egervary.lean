@@ -91,7 +91,7 @@ theorem le_add_and_not_isWeightCover_negOne :
 def oneByTwo : Fin 1 → Fin 2 → ℤ := ![![4, 3]]
 
 theorem matchingWeight_oneByTwo_single : matchingWeight oneByTwo (PEquiv.single 0 0) = 4 := by
-  simp [matchingWeight_def, oneByTwo, PEquiv.single_apply]
+  simp [oneByTwo]
 
 theorem isWeightCover_oneByTwo_four : IsWeightCover oneByTwo ![4] ![0, 0] :=
   isWeightCover_iff.2 (by decide)

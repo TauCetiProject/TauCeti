@@ -16,6 +16,7 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.Option
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Group.ZMultiples
 import TauCeti.Basic.PEquiv
 import TauCeti.Combinatorics.Network.MinCost.Transportation
@@ -92,6 +93,15 @@ theorem matchingWeight_bot [AddCommMonoid K] (w : ι → κ → K) :
 theorem matchingWeight_toPEquiv [AddCommMonoid K] (w : ι → κ → K) (e : ι ≃ κ) :
     matchingWeight w e.toPEquiv = ∑ i, w i (e i) := by
   simp [matchingWeight_def]
+
+/-- The matching of `a` with `b` alone weighs `w a b`. -/
+@[simp]
+theorem matchingWeight_single [AddCommMonoid K] [DecidableEq ι] [DecidableEq κ]
+    (w : ι → κ → K) (a : ι) (b : κ) :
+    matchingWeight w (PEquiv.single a b) = w a b := by
+  rw [matchingWeight_def, Fintype.sum_eq_single a fun i hi ↦ by
+    simp [PEquiv.single_apply_of_ne (Ne.symm hi)]]
+  simp
 
 /-- The identity matching of `ι` with itself weighs `∑ i, w i i`. -/
 @[simp]
@@ -198,16 +208,6 @@ private theorem isTransportPlan_basePlan [Fintype ι] [Fintype κ] [Semiring K] 
   · rintro (_ | _) <;> simp [Fintype.sum_option, basePlan, supply]
   · rintro (_ | _) <;> simp [Fintype.sum_option, basePlan, demand]
 
-/-- Two entries equal to `1` of a nonnegative family with sum at most `1` are the same entry. -/
-private theorem eq_of_sum_le_one [Semiring K] [PartialOrder K] [IsStrictOrderedRing K]
-    {α : Type*} [Fintype α] {f : α → K} (h0 : ∀ a, 0 ≤ f a) (hs : ∑ a, f a ≤ 1) {a b : α}
-    (ha : f a = 1) (hb : f b = 1) : a = b := by
-  classical
-  by_contra hab
-  have h := sum_le_sum_of_subset_of_nonneg (subset_univ {a, b}) fun x _ _ ↦ h0 x
-  rw [sum_pair hab, ha, hb] at h
-  exact (zero_lt_one (α := K)).not_ge (by simpa using h.trans hs)
-
 section Strong
 
 variable [Fintype ι] [Fintype κ] [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -236,8 +236,8 @@ private theorem exists_matchingWeight_eq_neg_transportCost (w : ι → κ → K)
     simp only [demand] at this
     linarith [hX0 none (some j)]
   let M : ι ≃. κ := PEquiv.ofRel (fun i j ↦ X (some i) (some j) = 1)
-    (fun i _ _ ↦ eq_of_sum_le_one (fun j ↦ hX0 _ (some j)) (hrow1 i))
-    (fun _ _ j ↦ eq_of_sum_le_one (fun i ↦ hX0 (some i) _) (hcol1 j))
+    (fun i _ _ ↦ eq_of_sum_le_one (fun j _ ↦ hX0 _ (some j)) (hrow1 i) (mem_univ _) (mem_univ _))
+    (fun _ _ j ↦ eq_of_sum_le_one (fun i _ ↦ hX0 (some i) _) (hcol1 j) (mem_univ _) (mem_univ _))
   have hM (i : ι) (j : κ) : M.toMatrix i j = X (some i) (some j) := by
     rcases h01 i j with h | h <;> simp [M, h]
   refine ⟨M, ?_⟩
@@ -266,14 +266,17 @@ theorem exists_isWeightCover_sum_eq_matchingWeight (w : ι → κ → K) (H : Ad
     Transportation.isLeast_transportCost_isGreatest _ _ _ _ H hsup hdem hcost
       ⟨_, isTransportPlan_basePlan⟩
   obtain ⟨M, hM⟩ := exists_matchingWeight_eq_neg_transportCost w hX hXint
-  have hup' (o : Option ι) (o' : Option κ) := hup o o'
-  simp only [augCost] at hup'
+  have hsn (i : ι) : u (some i) + p none ≤ 0 := by simpa only [augCost] using hup (some i) none
+  have hns (j : κ) : u none + p (some j) ≤ 0 := by simpa only [augCost] using hup none (some j)
+  have hss (i : ι) (j : κ) : u (some i) + p (some j) ≤ -w i j := by
+    simpa only [augCost] using hup (some i) (some j)
+  have hnn : u none + p none ≤ 0 := by simpa only [augCost] using hup none none
   refine ⟨M, fun i ↦ -u (some i) - p none, fun j ↦ -p (some j) - u none,
     ⟨fun i ↦ ?_, fun j ↦ ?_, fun i j ↦ ?_⟩, fun i ↦ H.sub_mem (H.neg_mem (hu _)) (hp _),
     fun j ↦ H.sub_mem (H.neg_mem (hp _)) (hu _), ?_⟩
-  · linarith [hup' (some i) none]
-  · linarith [hup' none (some j)]
-  · linarith [hup' (some i) (some j), hup' none none]
+  · linarith [hsn i]
+  · linarith [hns j]
+  · linarith [hss i j, hnn]
   · rw [hM, hXm, ← hupm]
     simp only [Fintype.sum_option, supply, demand, sum_sub_distrib, sum_neg_distrib, sum_const,
       card_univ, nsmul_eq_mul, one_mul]
