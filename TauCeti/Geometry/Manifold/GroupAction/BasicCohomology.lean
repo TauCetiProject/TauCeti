@@ -13,6 +13,7 @@ import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+import TauCeti.LinearAlgebra.Alternating.Curry
 
 /-!
 # Basic forms and basic cohomology of a Lie group action
@@ -128,18 +129,10 @@ theorem mem_basicForms_succ {k : ℕ} {α : SmoothForm I' M V (k + 1)} :
     exact InfinitesimalAction.mem_orbitTangent _ _ ξ
   · obtain ⟨ξ, hξ⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hj
     rw [InfinitesimalAction.fundamental_apply] at hξ
-    -- Exchange the arguments in the slots `0` and `j`, which changes the value by a sign.
-    have hswap : α.val x (v ∘ Equiv.swap 0 j) = 0 := by
-      have hv : v ∘ Equiv.swap 0 j =
-          Matrix.vecCons (fundamentalVectorField I' ξ x) (Matrix.vecTail (v ∘ Equiv.swap 0 j)) := by
-        rw [hξ]
-        refine (Matrix.cons_head_tail _).symm.trans ?_
-        rw [Matrix.vecHead, Function.comp_apply, Equiv.swap_apply_left]
-      rw [hv]
-      exact h x ξ _
-    rcases eq_or_ne (0 : Fin (k + 1)) j with rfl | hj0
-    · simpa using hswap
-    · exact neg_eq_zero.1 (((α.val x).toAlternatingMap.map_swap v hj0).symm.trans hswap)
+    exact (α.val x).toAlternatingMap.map_eq_zero_of_curryLeft_eq_zero
+      (x := fundamentalVectorField I' ξ x)
+      (AlternatingMap.ext fun w ↦ by rw [AlternatingMap.curryLeft_apply_apply]; exact h x ξ w)
+      hξ.symm
 
 section Pullback
 
@@ -347,6 +340,14 @@ theorem map_def {ρ : G → G₂} (hρ : ContMDiff I I₂ ∞ ρ) (f : M → N) 
       DeRhamSubcomplex.map f hf (mapsTo_mpullback_basicSubcomplex hρ hf hfρ) k :=
   (rfl)
 
+/-- Equal equivariant maps induce equal maps on basic cohomology, whatever the equivariance data. -/
+theorem map_congr {ρ ρ' : G → G₂} (hρ : ContMDiff I I₂ ∞ ρ) (hρ' : ContMDiff I I₂ ∞ ρ')
+    {f f' : M → N} (hf : ContMDiff I' J ∞ f) (hf' : ContMDiff I' J ∞ f') (h : f = f')
+    (hfρ : ∀ (g : G) x, f (g • x) = ρ g • f x) (hf'ρ' : ∀ (g : G) x, f' (g • x) = ρ' g • f' x)
+    (k : ℕ) :
+    map hρ f hf hfρ k = map hρ' f' hf' hf'ρ' k :=
+  DeRhamSubcomplex.map_congr hf hf' h _ _ k
+
 /-- The induced map sends the class of a closed basic form to the class of its pullback. -/
 @[simp]
 theorem map_mk {ρ : G → G₂} (hρ : ContMDiff I I₂ ∞ ρ) (f : M → N) (hf : ContMDiff I' J ∞ f)
@@ -415,10 +416,10 @@ def equivOfDiffeomorph (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g : G) x, e (g •
     (map contMDiff_id e.symm e.symm.contMDiff he' k)
     (by
       rw [← map_comp, ← map_id I G I' M]
-      exact DeRhamSubcomplex.map_congr _ _ (funext e.symm_apply_apply) _ _ k)
+      exact map_congr _ _ _ _ (funext e.symm_apply_apply) _ _ k)
     (by
       rw [← map_comp, ← map_id I G J N]
-      exact DeRhamSubcomplex.map_congr _ _ (funext e.apply_symm_apply) _ _ k)
+      exact map_congr _ _ _ _ (funext e.apply_symm_apply) _ _ k)
 
 /-- The isomorphism induced by an equivariant diffeomorphism is pullback along it. -/
 @[simp]

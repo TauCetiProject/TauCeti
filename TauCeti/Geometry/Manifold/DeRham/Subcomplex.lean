@@ -75,6 +75,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 
 /-- A **subcomplex of the de Rham complex** of `M`: a subspace of the smooth real `k`-forms for
 every degree `k`, stable under the exterior derivative. -/
+@[ext]
 structure DeRhamSubcomplex where
   /-- The forms of degree `k` that belong to the subcomplex. -/
   forms (k : ℕ) : Submodule ℝ (SmoothForm I M ℝ k)
