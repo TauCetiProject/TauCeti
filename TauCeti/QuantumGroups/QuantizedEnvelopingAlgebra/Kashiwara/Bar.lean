@@ -119,7 +119,7 @@ theorem kashiwaraBar_unop_kashiwaraPhi (x : U) :
 @[simp] theorem kashiwaraBar_quantumDividedPower (m : ℕ) (x : U) (n : ℕ) :
     kashiwaraBar D hq hσ hσ₂ (quantumDividedPower (q ^ m) x n) =
       quantumDividedPower (q ^ m) (kashiwaraBar D hq hσ hσ₂ x) n := by
-  rw [map_quantumDividedPower_of_map_smul σ _ (kashiwaraBar_smul D hq hσ hσ₂),
+  rw [σ.map_quantumDividedPower_of_map_smul _ (kashiwaraBar_smul D hq hσ hσ₂),
     map_pow, hσ, inv_pow, quantumDividedPower_inv]
 
 /-- Kashiwara's bar fixes every divided power of a normalized raising generator. -/
