@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Module.PID
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.RingTheory.Length
 
+import TauCeti.LinearAlgebra.SesquilinearForm.TorsionFree
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # Alternating pairings on modules of finite length over a principal ideal domain
@@ -24,8 +26,8 @@ the length of `N` is even (`LinearMap.IsAlt.even_length`), and the cardinality o
 (`LinearMap.IsAlt.isSquare_natCard`).
 
 The condition on `Q` holds for `K ⧸ R`, where `K` is the fraction field of `R`
-(`IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero`). So the results apply to pairings
-with values in `K ⧸ R` (`LinearMap.IsAlt.exists_linearEquiv_prod_self_of_isFractionRing`).
+(`TauCeti.IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero`). So the results apply to
+pairings with values in `K ⧸ R` (`LinearMap.IsAlt.exists_linearEquiv_prod_self_of_isFractionRing`).
 
 The induction step splits off a hyperbolic plane: the span of `x` and `y` below. Take `x` whose
 annihilator is the annihilator of `N`, and `y` such that `b x y` has the same annihilator as `x`
@@ -37,13 +39,9 @@ annihilator is the annihilator of `N`, and `y` such that `b x y` has the same an
 
 ## Main results
 
-* `LinearMap.SeparatingLeft.isTorsion`: a pairing with zero left radical into a torsion module
-  makes the left module torsion.
 * `LinearMap.SeparatingLeft.isArtinian`: under the condition on `Q`, `N` is Artinian.
 * `LinearMap.IsAlt.exists_linearEquiv_prod_prod`: the splitting `N ≃ ((R ∙ x) × (R ∙ x)) × W`.
 * `LinearMap.IsAlt.exists_linearEquiv_prod_self`: `N ≃ L × L`.
-* `IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero`: `K ⧸ R` satisfies the condition on
-  `Q`.
 * `LinearMap.IsAlt.exists_linearEquiv_prod_self_of_isFractionRing`: `N ≃ L × L` for a pairing
   with values in `K ⧸ R`.
 
@@ -82,8 +80,9 @@ variable {x y : N}
 /-- Let `b` be alternating. Assume that a scalar kills `b x y` exactly when it kills `x`, and every
 scalar that kills `x` kills `y`. If `a • x + c • y + w = 0` and `b w x = b w y = 0`, then
 `a • x = 0` and `c • y = 0`. -/
-theorem IsAlt.smul_eq_zero_of_add_mem (hb : b.IsAlt) (hxy : ∀ r : R, r • b x y = 0 ↔ r • x = 0)
-    (hx : ∀ r : R, r • x = 0 → r • y = 0) {a c : R} {w : N}
+theorem IsAlt.smul_eq_zero_and_smul_eq_zero_of_add_eq_zero (hb : b.IsAlt)
+    (hxy : ∀ r : R, r • b x y = 0 ↔ r • x = 0) (hx : ∀ r : R, r • x = 0 → r • y = 0)
+    {a c : R} {w : N}
     (hw : w ∈ ker (b.flip x) ⊓ ker (b.flip y)) (h : a • x + c • y + w = 0) :
     a • x = 0 ∧ c • y = 0 := by
   rw [mem_inf, mem_ker, mem_ker, flip_apply, flip_apply] at hw
@@ -123,7 +122,7 @@ theorem IsAlt.bijective_coprod (hb : b.IsAlt)
     obtain ⟨a, rfl⟩ := mem_span_singleton.mp hu
     obtain ⟨c, rfl⟩ := mem_span_singleton.mp hv
     simp only [coprod_apply, Submodule.subtype_apply, ← add_assoc] at h
-    obtain ⟨h₁, h₂⟩ := hb.smul_eq_zero_of_add_mem hxy hx hw h
+    obtain ⟨h₁, h₂⟩ := hb.smul_eq_zero_and_smul_eq_zero_of_add_eq_zero hxy hx hw h
     rw [h₁, h₂, zero_add, zero_add] at h
     simp [h₁, h₂, h]
   · obtain ⟨a, c, h⟩ := hb.exists_sub_smul_add_smul_mem hQ hxy hx z
@@ -145,20 +144,6 @@ theorem IsAlt.separatingLeft_compl₁₂ (hb : b.IsAlt) (hsep : b.SeparatingLeft
   obtain ⟨a, c, hn⟩ := hb.exists_sub_smul_add_smul_mem hQ hxy hx n
   rw [mem_inf, mem_ker, mem_ker, flip_apply, flip_apply] at hz
   simpa [hz, sub_eq_zero] using h ⟨_, hn⟩
-
-/-- **Zero left radical into a torsion module.** Let `N` be a finitely generated `R`-module and `Q`
-a torsion `R`-module. If `b : M →ₗ[R] N →ₗ[R] Q` has zero left radical, then `M` is torsion. -/
-theorem SeparatingLeft.isTorsion {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R N]
-    {b : M →ₗ[R] N →ₗ[R] Q} (hQ : Module.IsTorsion R Q) (hb : b.SeparatingLeft) :
-    Module.IsTorsion R M := by
-  intro x
-  have hT : Module.IsTorsion R (range (b x)) := fun q ↦ by
-    obtain ⟨a, ha⟩ := @hQ q
-    exact ⟨a, Subtype.ext ha⟩
-  obtain ⟨d, hd, hd0⟩ := Submodule.annihilator_top_inter_nonZeroDivisors hT
-  refine ⟨⟨d, hd0⟩, hb _ fun n ↦ ?_⟩
-  have h := congr(Subtype.val $((Submodule.mem_annihilator.mp hd) ⟨b x n, n, rfl⟩ mem_top))
-  simpa using h
 
 /-- **Finite length.** Let `R` be a principal ideal domain, `M` and `N` finitely generated
 `R`-modules, and `b : M →ₗ[R] N →ₗ[R] Q` with zero left radical. Assume of `Q`: if every scalar
@@ -259,38 +244,6 @@ theorem IsAlt.isSquare_natCard [IsDomain R] [IsPrincipalIdealRing R] [Module.Fin
 
 end LinearMap
 
-namespace IsFractionRing
-
-open Submodule
-
-variable {R : Type u} {K : Type v} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] [Field K]
-  [Algebra R K] [IsFractionRing R K]
-
-/-- **`K ⧸ R` satisfies the condition on `Q`.** Let `R` be a principal ideal domain with fraction
-field `K`. If every scalar that kills `q : K ⧸ R` also kills `q'`, then `q' ∈ R ∙ q`. -/
-theorem mem_span_singleton_of_forall_smul_eq_zero {q q' : K ⧸ (1 : Submodule R K)}
-    (h : ∀ r : R, r • q = 0 → r • q' = 0) : q' ∈ R ∙ q := by
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ q'
-  obtain ⟨u, v, huv⟩ := (num_den_reduced R x).isCoprime
-  have hd := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (K := K) (den R x).prop
-  have hx := (div_eq_iff hd).mp (mk'_num_den' R x)
-  have hy : (den R x : R) • Submodule.Quotient.mk (p := (1 : Submodule R K)) y = 0 := h _ <| by
-    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, mem_one, Algebra.smul_def]
-    exact ⟨_, hx.trans (mul_comm _ _)⟩
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, mem_one,
-    Algebra.smul_def] at hy
-  obtain ⟨e, he⟩ := hy
-  have huv' := congr(algebraMap R K $huv)
-  rw [map_add, map_mul, map_mul, map_one] at huv'
-  refine mem_span_singleton.mpr ⟨e * u, ?_⟩
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.eq, mem_one]
-  refine ⟨-(e * v), mul_left_cancel₀ hd ?_⟩
-  rw [Algebra.smul_def, map_neg, map_mul, map_mul]
-  linear_combination -algebraMap R K e * huv' - he + algebraMap R K e * algebraMap R K u * hx
-
-end IsFractionRing
-
 namespace LinearMap.IsAlt
 
 variable {R : Type u} {K : Type v} {N : Type w} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
@@ -304,6 +257,6 @@ theorem exists_linearEquiv_prod_self_of_isFractionRing [Module.Finite R N]
     {b : N →ₗ[R] N →ₗ[R] K ⧸ (1 : Submodule R K)} (hb : b.IsAlt) (hsep : b.SeparatingLeft) :
     ∃ (L : Type w) (_ : AddCommGroup L) (_ : Module R L), Nonempty (N ≃ₗ[R] L × L) :=
   hb.exists_linearEquiv_prod_self hsep fun _ _ ↦
-    IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero
+    TauCeti.IsFractionRing.mem_span_singleton_of_forall_smul_eq_zero
 
 end LinearMap.IsAlt
