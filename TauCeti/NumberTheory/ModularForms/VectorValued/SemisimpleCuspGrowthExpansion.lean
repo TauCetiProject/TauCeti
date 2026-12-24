@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -61,13 +60,13 @@ open scoped Manifold Topology
 
 namespace TauCeti
 
-/-- Semisimple translation data at a cusp of positive width.  The linear equivalence is
-the chosen eigenbasis `P`; `eigenbasis_monodromy` is the diagonalization identity. -/
+/-- Semisimple translation data at a cusp of positive width. The field `eigenbasis` gives
+the chosen eigenbasis coordinates `V ≃ₗ[ℂ] (ι → ℂ)`. -/
 structure SemisimpleCuspData (ι V : Type*) [AddCommGroup V] [Module ℂ V] where
   /-- The positive translation width of the cusp. -/
   width : ℝ
   width_pos : 0 < width
-  /-- The translation monodromy acting on vector-valued functions. -/
+  /-- The translation monodromy, a linear automorphism of the representation space `V`. -/
   monodromy : V ≃ₗ[ℂ] V
   /-- A chosen linear eigenbasis for the monodromy. -/
   eigenbasis : V ≃ₗ[ℂ] (ι → ℂ)
@@ -97,57 +96,6 @@ def HasMonodromy (F : ℍ → V) : Prop :=
 theorem hasMonodromy_iff {F : ℍ → V} :
     D.HasMonodromy F ↔ ∀ τ : ℍ, F (D.width +ᵥ τ) = D.monodromy (F τ) := Iff.rfl
 
-/-- A component bound on the standard strip gives the required gauge bound there.  Complex shifts
-are retained: their real parts alter the height rate and their imaginary parts contribute only a
-bounded factor because `0 ≤ Re τ < width`. -/
-theorem isExpBoundedOnStrip_gauge_of_component {F : ℍ → V} {C : ℝ}
-    (j : ι)
-    (hbound : UpperHalfPlane.IsExpBoundedOnStrip D.width (D.component F j) C) :
-    UpperHalfPlane.IsExpBoundedOnStrip D.width
-      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))
-      (C + 2 * Real.pi * (D.shift j).re / D.width) := by
-  obtain ⟨A, Y, hbound⟩ := UpperHalfPlane.isExpBoundedOnStrip_iff.mp hbound
-  refine UpperHalfPlane.isExpBoundedOnStrip_iff.mpr
-    ⟨|A| * Real.exp (2 * Real.pi * |(D.shift j).im|), Y, fun τ hY hτ ↦ ?_⟩
-  have hx0 : 0 ≤ τ.re := hτ.1
-  have hx1 : τ.re / D.width ≤ 1 := (div_le_one D.width_pos).2 hτ.2.le
-  have hxdiv : 0 ≤ τ.re / D.width := div_nonneg hx0 D.width_pos.le
-  have him : (D.shift j).im * (τ.re / D.width) ≤ |(D.shift j).im| := by
-    calc
-      (D.shift j).im * (τ.re / D.width) ≤
-          |(D.shift j).im| * (τ.re / D.width) :=
-        mul_le_mul_of_nonneg_right (le_abs_self _) hxdiv
-      _ ≤ |(D.shift j).im| := by nlinarith [abs_nonneg (D.shift j).im]
-  have hre : (-(2 * (Real.pi : ℂ) * Complex.I * D.shift j * (τ : ℂ) / D.width)).re =
-      2 * Real.pi * ((D.shift j).re * τ.im / D.width +
-        (D.shift j).im * (τ.re / D.width)) := by
-    simp only [Complex.neg_re, Complex.div_ofReal_re, Complex.mul_re, Complex.mul_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-      mul_zero, sub_zero, add_zero, zero_add, mul_one]
-    norm_num
-    ring
-  rw [UpperHalfPlane.exponentGauge_apply, norm_mul, Complex.norm_exp, hre]
-  calc
-    Real.exp (2 * Real.pi * ((D.shift j).re * τ.im / D.width +
-        (D.shift j).im * (τ.re / D.width))) * ‖D.component F j τ‖ ≤
-        Real.exp (2 * Real.pi * ((D.shift j).re * τ.im / D.width +
-          |(D.shift j).im|)) * (|A| * Real.exp (C * τ.im)) := by
-      gcongr
-      exact (hbound τ hY hτ).trans
-        (mul_le_mul_of_nonneg_right (le_abs_self A) (Real.exp_pos _).le)
-    _ = |A| * Real.exp (2 * Real.pi * ((D.shift j).re * τ.im / D.width +
-        |(D.shift j).im|) + C * τ.im) := by
-      rw [Real.exp_add]
-      ring
-    _ = |A| * Real.exp (2 * Real.pi * |(D.shift j).im| +
-        (C + 2 * Real.pi * (D.shift j).re / D.width) * τ.im) := by
-      congr 2
-      ring
-    _ = (|A| * Real.exp (2 * Real.pi * |(D.shift j).im|)) *
-        Real.exp ((C + 2 * Real.pi * (D.shift j).re / D.width) * τ.im) := by
-      rw [Real.exp_add]
-      ring
-
 /-- The gauge of a component of a function satisfying the cusp translation law
 is periodic of period `D.width`. -/
 theorem gauge_periodic {F : ℍ → V} (hF : D.HasMonodromy F) (j : ι) :
@@ -157,23 +105,6 @@ theorem gauge_periodic {F : ℍ → V} (hF : D.HasMonodromy F) (j : ι) :
   intro τ
   simp only [component_apply]
   rw [(D.hasMonodromy_iff.mp hF) τ, D.eigenbasis_monodromy]
-
-/-- Holomorphy at a point of a transformed component gives holomorphy of its gauge there. -/
-theorem mdifferentiableAt_gauge {F : ℍ → V} {j : ι} {τ : ℍ}
-    (hF : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (D.component F j) τ) :
-    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
-      (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j)) τ := by
-  have hinner : MDiff fun τ : ℍ ↦
-      -(2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width) := by
-    exact ((mdifferentiable_const.mul UpperHalfPlane.mdifferentiable_coe).div
-      mdifferentiable_const (fun _ ↦ by exact_mod_cast D.width_pos.ne')).neg
-  have hg : UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j) =
-      (Complex.exp ∘ fun z : ℍ ↦ -(2 * Real.pi * Complex.I * D.shift j * (z : ℂ) / D.width)) *
-        D.component F j := by
-    funext z
-    exact UpperHalfPlane.exponentGauge_apply D.width (D.shift j) (D.component F j) z
-  rw [hg]
-  exact ((Complex.differentiable_exp.comp_mdifferentiable hinner) τ).mul hF
 
 /-- Under the cusp translation law, eventual holomorphy of the component and
 exponential growth of its gauge give meromorphy at zero of the descended cusp function. -/
@@ -185,7 +116,9 @@ theorem meromorphicAt_cuspFunction_gauge {F : ℍ → V} (hmon : D.HasMonodromy 
     MeromorphicAt (cuspFunction D.width
       (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))) 0 :=
   UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp D.width_pos
-    (D.gauge_periodic hmon j) (hhol.mono fun _ hτ ↦ D.mdifferentiableAt_gauge hτ) hgrowth
+    (D.gauge_periodic hmon j)
+    (hhol.mono fun _ hτ ↦
+      UpperHalfPlane.mdifferentiableAt_exponentGauge D.width (D.shift j) hτ) hgrowth
 
 /-- Under the cusp translation law, eventual holomorphy of the component and an exponential
 bound on its gauge on the standard strip give meromorphy at zero after cusp descent. -/
@@ -252,15 +185,8 @@ theorem coeff_unique_of_eventually_hasSum_component {F : ℍ → V} (j : ι)
         (c n * Function.Periodic.qParam D.width τ ^ n))
       (D.component F j τ)) (n : ℤ) : c n = D.coeff F j n := by
   rw [coeff_eq]
-  apply UpperHalfPlane.laurentQExpansion_coeff_unique_of_eventually D.width_pos hc _ n
-  filter_upwards [hsum] with τ hτ
-  let z : ℂ := 2 * Real.pi * Complex.I * D.shift j * (τ : ℂ) / D.width
-  have h := hτ.mul_left (Complex.exp (-z))
-  change HasSum (fun m : ℤ ↦ Complex.exp (-z) *
-    (Complex.exp z * (c m * Function.Periodic.qParam D.width τ ^ m)))
-    (Complex.exp (-z) * D.component F j τ) at h
-  rw [UpperHalfPlane.exponentGauge_apply]
-  simpa only [← mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, one_mul] using h
+  exact UpperHalfPlane.laurentQExpansion_exponentGauge_coeff_unique_of_eventually
+    D.width_pos (D.shift j) hc hsum n
 
 /-- Under the cusp translation law, eventual holomorphy of the component and an exponential
 bound on its gauge on the standard strip give the shifted expansion sufficiently high. -/
@@ -291,7 +217,7 @@ theorem eventually_hasSum_component_of_isExpBoundedOnStrip_component {F : ℍ �
       (D.component F j τ) :=
   D.eventually_hasSum_component_of_isExpBoundedOnStrip_gauge hmon j hhol
     ⟨C + 2 * Real.pi * (D.shift j).re / D.width,
-      D.isExpBoundedOnStrip_gauge_of_component j hgrowth⟩
+      hgrowth.exponentGauge (D.shift j)⟩
 
 /-- A uniform explicit lower support bound for all components.  The sum-of-absolute-orders choice
 is deliberately canonical and also works when the index type is empty. -/
@@ -366,7 +292,7 @@ theorem hasRealShifts_of_norm_exp_eq_one
     D.HasRealShifts := fun j ↦ Complex.norm_exp_two_pi_mul_I_mul_eq_one_iff.mp (hunitary j)
 
 /-- A monodromy-invariant definite function with norm-square scaling forces the stored
-shifts to be real, through the norm-one condition on each eigenvalue. -/
+shifts to be real. -/
 theorem hasRealShifts_of_hasInvariantDefiniteNormSq
     (hunitary : D.HasInvariantDefiniteNormSq) : D.HasRealShifts := by
   classical

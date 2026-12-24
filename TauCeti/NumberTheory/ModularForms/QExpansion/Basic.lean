@@ -235,9 +235,11 @@ theorem UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt {ψ : ℂ 
   exact ((hψ.tendsto.mono_left nhdsWithin_le_nhds).congr' hf.symm).limUnder_eq
 
 open Function in
-/-- An eventual natural-power sum at `i∞` gives the cusp function's power series at zero.
-The eventual sum is transported to a punctured neighbourhood using the inverse local parameter,
-then extended to zero by the canonical scalar power-series theorem. -/
+/-- For a positive width, if the natural-power series with coefficients `c` sums to `f τ`
+at sufficiently large heights, that same series is the power series of `cuspFunction h f` at zero.
+This is the germ-level version of Mathlib's `UpperHalfPlane.hasFPowerSeriesOnBall_cuspFunction`
+and its private helper `hasFPowerSeriesOnBall_update` in
+`Mathlib/NumberTheory/ModularForms/QExpansion.lean`. -/
 theorem UpperHalfPlane.hasFPowerSeriesAt_cuspFunction_of_eventually {c : ℕ → ℂ}
     (hh : 0 < h)
     (hf : ∀ᶠ τ : ℍ in atImInfty,
