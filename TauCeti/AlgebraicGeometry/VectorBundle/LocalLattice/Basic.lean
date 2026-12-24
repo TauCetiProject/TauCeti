@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Module.LinearMap.CompHom
@@ -198,17 +199,23 @@ theorem localLattice_eq_span_of_span_eq_top (E : FiniteLocallyFreeSheaf X) {U : 
   exact (congrArg (stalkToGenericFiber E x) (E.obj.germₗ_apply y (e i))).trans
     (stalkToGenericFiber_germ E x U hx (e i))
 
-/-- At a point of coheight zero, the local lattice is the entire generic fiber. -/
-theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {x : X}
-    (hx : Order.coheight x = 0) : localLattice E x = ⊤ := by
+/-- A spanning set over the function field spans over the stalk subring
+at a point of coheight zero. -/
+theorem span_stalkSubring_eq_top_of_coheight_eq_zero {V : Type*} [AddCommMonoid V]
+    [Module X.functionField V] {s : Set V} {x : X} (hx : Order.coheight x = 0)
+    (hs : Submodule.span X.functionField s = ⊤) :
+    Submodule.span (X.stalkSubring x) s = ⊤ := by
   have ht : X.stalkSubring x = ⊤ :=
     Scheme.Hom.stalkSubringOver_eq_top_of_coheight_eq_zero (𝟙 X) hx
   have hsur : Function.Surjective (algebraMap (X.stalkSubring x) X.functionField) :=
-    fun a ↦ ⟨⟨a, ht ▸ trivial⟩, rfl⟩
-  rw [← Submodule.span_eq (localLattice E x)]
-  rw [localLattice_def, LinearMap.coe_range]
-  rw [← Submodule.restrictScalars_span _ _ hsur, span_range_stalkToGenericFiber_eq_top,
-    Submodule.restrictScalars_top]
+    fun a ↦ ⟨⟨a, ht ▸ Subring.mem_top a⟩, rfl⟩
+  rw [← Submodule.restrictScalars_span _ _ hsur, hs, Submodule.restrictScalars_top]
+
+/-- At a point of coheight zero, the local lattice is the entire generic fiber. -/
+theorem localLattice_eq_top_of_coheight_eq_zero (E : FiniteLocallyFreeSheaf X) {x : X}
+    (hx : Order.coheight x = 0) : localLattice E x = ⊤ := by
+  rw [← Submodule.span_eq (localLattice E x), localLattice_def, LinearMap.coe_range]
+  exact span_stalkSubring_eq_top_of_coheight_eq_zero hx (span_range_stalkToGenericFiber_eq_top E x)
 
 section
 open Module
@@ -231,9 +238,7 @@ theorem exists_basis_localLattice_eq_span (x : X)
   let a := Free.chooseBasis (X.stalkSubring x) L
   let d := a.reindex ((a.extendOfIsFullLattice X.functionField).indexEquiv b)
   refine ⟨d.extendOfIsFullLattice X.functionField, ?_⟩
-  have he : ⇑(d.extendOfIsFullLattice X.functionField) = L.subtype ∘ d :=
-    funext fun i ↦ Basis.extendOfIsFullLattice_apply _ _ _
-  rw [he, Set.range_comp, ← Submodule.map_span, d.span_eq, Submodule.map_subtype_top]
+  exact (d.span_range_extendOfIsFullLattice (K := X.functionField)).symm
 
 end
 

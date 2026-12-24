@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Regular loci for rational maps and frames of vector bundles
@@ -73,16 +74,6 @@ theorem isOpen_setOfPred_mapsTo_localLattice
   E.isOpen_setOfPred_mapsTo_localLattice_of_isOpen F.localLattice
     F.isOpen_setOfPred_mem_localLattice f
 
-/-- A rational isomorphism identifies lattices exactly when both directions preserve them. -/
-theorem image_localLattice_eq_iff_mapsTo
-    (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] ((genericFiber X).obj F).obj) (x : X) :
-    e '' ↑(E.localLattice x) = F.localLattice x ↔
-      Set.MapsTo e (E.localLattice x) (F.localLattice x) ∧
-        Set.MapsTo e.symm (F.localLattice x) (E.localLattice x) := by
-  rw [Set.Subset.antisymm_iff, Set.image_subset_iff,
-    Set.image_eq_preimage_of_inverse e.symm_apply_apply e.apply_symm_apply,
-    Set.mapsTo_iff_subset_preimage, Set.mapsTo_iff_subset_preimage]
-
 /-- The locus where a rational isomorphism identifies the two lattices is open. -/
 theorem isOpen_setOfPred_image_localLattice_eq
     (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] ((genericFiber X).obj F).obj) :
@@ -90,7 +81,8 @@ theorem isOpen_setOfPred_image_localLattice_eq
   convert (E.isOpen_setOfPred_mapsTo_localLattice F e.toLinearMap).inter
     (F.isOpen_setOfPred_mapsTo_localLattice E e.symm.toLinearMap) using 1
   ext x
-  exact E.image_localLattice_eq_iff_mapsTo F e x
+  exact SetLike.coe_set_eq.trans (Submodule.map_equiv_eq_iff_mapsTo
+    (e.restrictScalars (X.stalkSubring x)) (E.localLattice x) (F.localLattice x))
 
 /-- A fixed finite family spans the lattice on an open set. -/
 theorem isOpen_setOfPred_localLattice_eq_span {s : Set ((genericFiber X).obj E).obj}
@@ -138,12 +130,8 @@ theorem finite_setOfPred_localLattice_ne_span {s : Set ((genericFiber X).obj E).
   apply CodimensionOnePoint.finite_setOfPred_not_of_isOpen
     (E.isOpen_setOfPred_localLattice_eq_span hs)
   have h := Order.coheight_eq_zero.mpr (Scheme.isMax_genericPoint (X := X))
-  have ht : X.stalkSubring (genericPoint X) = ⊤ :=
-    Scheme.Hom.stalkSubringOver_eq_top_of_coheight_eq_zero (𝟙 X) h
-  have hsur : Function.Surjective (algebraMap (X.stalkSubring (genericPoint X)) X.functionField) :=
-    fun a ↦ ⟨⟨a, ht ▸ Subring.mem_top a⟩, rfl⟩
-  rw [E.localLattice_eq_top_of_coheight_eq_zero h, ← Submodule.restrictScalars_span _ _ hsur,
-    he, Submodule.restrictScalars_top]
+  rw [E.localLattice_eq_top_of_coheight_eq_zero h,
+    span_stalkSubring_eq_top_of_coheight_eq_zero h he]
 
 /-- Choose a basis spanning the lattice at every point, equal to the given rational basis
 at all but finitely many codimension-one points. The choices are pointwise. -/
