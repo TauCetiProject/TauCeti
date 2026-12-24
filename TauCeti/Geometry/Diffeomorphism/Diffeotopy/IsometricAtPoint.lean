@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.PointMotion
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 import TauCeti.Geometry.Manifold.Diffeomorph.StronglyMonotone
+import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -99,26 +100,17 @@ private theorem exists_pos_forall_le_inner_fderiv {q : ℝ × E → E} (hq : Con
     (hpos : ∀ t ∈ T, ∀ v ≠ 0, 0 < ⟪fderiv ℝ (fun x ↦ q (t, x)) 0 v, v⟫) {r : ℝ} (hr : 0 < r) :
     ∃ ρ > 0, ρ ≤ r ∧ ∃ c > 0, ∃ L ≥ 0, ∀ t ∈ T, ∀ x, ‖x‖ ≤ ρ →
       ‖q (t, x) - x‖ ≤ L * ‖x‖ ∧ ∀ v, c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (fun x ↦ q (t, x)) x v, v⟫ := by
-  have hslice (t : ℝ) (x : E) : fderiv ℝ (fun x ↦ q (t, x)) x =
-      (fderiv ℝ q (t, x)).comp (.inr ℝ ℝ E) :=
-    fderiv_slice_right (hq.differentiable one_ne_zero _)
-  have hD : Continuous fun p : ℝ × E ↦ fderiv ℝ (fun x ↦ q (p.1, x)) p.2 := by
-    simp only [hslice]
-    exact (hq.continuous_fderiv one_ne_zero).clm_comp continuous_const
-  -- A uniform lower bound over the unit sphere at `x = 0`, then for `x` near `0`.
-  have hS : IsCompact (T ×ˢ sphere (0 : E) 1) := hT.prod (isCompact_sphere 0 1)
-  have hF : Continuous fun p : E × (ℝ × E) ↦
-      ⟪fderiv ℝ (fun x ↦ q (p.2.1, x)) p.1 p.2.2, p.2.2⟫ :=
-    ((hD.comp (by fun_prop : Continuous fun p : E × (ℝ × E) ↦ (p.2.1, p.1))).clm_apply
-      (by fun_prop)).inner (by fun_prop)
-  obtain ⟨c, hc, hcS⟩ := hS.exists_forall_le' (f := fun p : ℝ × E ↦
-      ⟪fderiv ℝ (fun x ↦ q (p.1, x)) 0 p.2, p.2⟫) (a := 0)
-    (hF.comp (by fun_prop : Continuous fun p : ℝ × E ↦ ((0 : E), p))).continuousOn
-    fun p hp ↦ hpos p.1 hp.1 p.2 (ne_zero_of_mem_unit_sphere ⟨p.2, hp.2⟩)
-  have hev : ∀ᶠ x : E in 𝓝 0, ∀ p ∈ T ×ˢ sphere (0 : E) 1,
-      c / 2 < ⟪fderiv ℝ (fun x ↦ q (p.1, x)) x p.2, p.2⟫ :=
-    hS.eventually_forall_of_forall_eventually fun p hp ↦
-      hF.continuousAt.eventually (lt_mem_nhds ((half_lt_self hc).trans_le (hcS p hp)))
+  have hD : Continuous fun p : ℝ × E ↦ fderiv ℝ (fun x ↦ q (p.1, x)) p.2 :=
+    continuous_fderiv_slice_right (f := fun t x ↦ q (t, x)) hq
+  -- The bilinear forms `⟪Dq_t(x) v, w⟫` are uniformly coercive at `x = 0`, then for `x` near `0`.
+  let b : ℝ × E → E →L[ℝ] E →L[ℝ] ℝ := fun p ↦
+    (innerSL ℝ).comp (fderiv ℝ (fun x ↦ q (p.1, x)) p.2)
+  have hb : Continuous b := continuous_const.clm_comp hD
+  obtain ⟨c, hc, hc0⟩ := hT.exists_pos_forall_mul_norm_sq_le (b := fun t ↦ b (t, 0))
+    (hb.comp (Continuous.prodMk_left 0)).continuousOn hpos
+  have hev := hT.eventually_forall_mul_norm_sq_le (L := univ) hb.continuousOn (mem_univ 0)
+    (half_lt_self hc) hc0
+  rw [nhdsWithin_univ] at hev
   obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff_ball.1 hev
   -- A uniform Lipschitz bound on the ball of radius `r`.
   obtain ⟨L, hL⟩ := (hT.prod (isCompact_closedBall (0 : E) r)).exists_bound_of_continuousOn
@@ -134,16 +126,8 @@ private theorem exists_pos_forall_le_inner_fderiv {q : ℝ × E → E} (hq : Con
       simpa [h0 t ht] using this
     calc ‖q (t, x) - x‖ ≤ ‖q (t, x)‖ + ‖x‖ := norm_sub_le _ _
       _ ≤ (max L 0 + 1) * ‖x‖ := by linarith
-  · rcases eq_or_ne v 0 with rfl | hv
-    · simp
-    have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
-    have h := (hball x (mem_ball_zero_iff.2 ((hx.trans (min_le_left _ _)).trans_lt
-      (half_lt_self hρ))) (t, ‖v‖⁻¹ • v) ⟨ht, by simp [norm_smul, hv0.ne']⟩).le
-    rw [map_smul, inner_smul_left, inner_smul_right] at h
-    calc c / 2 * ‖v‖ ^ 2 ≤ (‖v‖⁻¹ * (‖v‖⁻¹ * ⟪fderiv ℝ (fun x ↦ q (t, x)) x v, v⟫)) * ‖v‖ ^ 2 := by
-          gcongr
-          simpa using h
-      _ = _ := by field_simp
+  · exact hball x (mem_ball_zero_iff.2 ((hx.trans (min_le_left _ _)).trans_lt
+      (half_lt_self hρ))) t ht v
 
 /-- **Cutting a family of germs off towards the identity.** Let `q t` be a `C¹` family of maps
 fixing `0`, with derivative at `0` positive for `t` in a compact set `T`. For a suitable cutoff
@@ -386,7 +370,7 @@ inverses, all equal to the identity off the open ball of radius `ρ'` about `c`,
 `c + x ↦ c + R t x`, for linear isometries `R t` depending `C^n` on `t`. -/
 theorem exists_isotopy_eq_linearIsometryEquiv {n : ℕ∞} (hn : 1 ≤ n)
     {h : ℝ → E ≃ₘ^(n + 1)⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E}
-    (hh : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ h p.1 p.2) {c : E} {ρ ρ' : ℝ} (hρ : 0 ≤ ρ)
+    (hh : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ h p.1 p.2) {c : E} {ρ ρ' : ℝ}
     (hρρ' : ρ < ρ') (hhρ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x ∉ closedBall c ρ, h t x = x)
     (h0 : ∀ᶠ x in 𝓝 c, h 0 x = x) (h1 : ∀ᶠ x in 𝓝 c, h 1 x = x) :
     ∃ (k : ℝ → E ≃ₘ^n⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E) (R : ℝ → E ≃ₗᵢ[ℝ] E),
@@ -396,6 +380,13 @@ theorem exists_isotopy_eq_linearIsometryEquiv {n : ℕ∞} (hn : 1 ≤ n)
       (∃ ε > 0, ∀ t x, ‖x‖ ≤ ε → k t (c + x) = c + R t x) ∧
       (∀ t, ∀ x ∉ ball c ρ', k t x = x) ∧
       (∀ t ≤ 0, ⇑(k t) = h 0) ∧ ∀ t, 1 ≤ t → ⇑(k t) = h 1 := by
+  rcases lt_or_ge ρ 0 with hρ | hρ
+  · -- The closed ball is empty, so both ends are the identity.
+    have hid {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : id = ⇑(h t) :=
+      funext fun x ↦ (hhρ t ht x (by simp [closedBall_eq_empty.2 hρ])).symm
+    exact ⟨fun _ ↦ .refl _ _ _, fun _ ↦ .refl ℝ E, contDiff_snd, contDiff_snd, contDiff_const,
+      ⟨1, one_pos, fun _ _ _ ↦ rfl⟩, fun _ _ _ ↦ rfl, fun _ _ ↦ hid (by simp),
+      fun _ _ ↦ hid (by simp)⟩
   -- Conjugate with the translation `x ↦ c + x`.
   let τ (m : ℕ∞ω) : E ≃ₘ^m⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ E := Diffeomorph.constVAdd 𝓘(ℝ, E) m c
   have hτ (m : ℕ∞ω) (x : E) : τ m x = c + x := by simp [τ]

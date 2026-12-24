@@ -204,7 +204,8 @@ theorem _root_.DifferentiableAt.hasFDerivAt_cutoff_perturbation
     HasFDerivAt (fun y ↦ y + χ y • (f y - y)) (ContinuousLinearMap.id ℝ E +
       (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
         (fderiv ℝ χ x).smulRight (f x - x))) x :=
-  (hasFDerivAt_id x).add (hχ.hasFDerivAt.smul (hf.hasFDerivAt.sub (hasFDerivAt_id x)))
+  (hasFDerivAt_id x).fun_add
+    (hχ.hasFDerivAt.fun_smul (hf.hasFDerivAt.fun_sub (hasFDerivAt_id x)))
 
 /-- Product-rule bound for the derivative error of a cutoff perturbation, in terms of the value and
 derivative errors of the local map. -/

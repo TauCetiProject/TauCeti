@@ -61,7 +61,7 @@ theorem le_inner_fderiv_comp_norm_sq_smul {β : ℝ → ℝ} {κ : ℝ} (hβ : D
     (hmono : Monotone β) (hκ : ∀ s, κ ≤ β s) (x v : E) :
     κ * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (fun x : E ↦ β (‖x‖ ^ 2) • x) x v, v⟫ := by
   have hd : HasFDerivAt (fun x : E ↦ β (‖x‖ ^ 2) • x) _ x :=
-    ((hβ _).hasDerivAt.comp_hasFDerivAt x (hasStrictFDerivAt_norm_sq x).hasFDerivAt).smul
+    ((hβ _).hasDerivAt.comp_hasFDerivAt x (hasStrictFDerivAt_norm_sq x).hasFDerivAt).fun_smul
       (hasFDerivAt_id x)
   have hinner : ⟪fderiv ℝ (fun x : E ↦ β (‖x‖ ^ 2) • x) x v, v⟫ =
       β (‖x‖ ^ 2) * ‖v‖ ^ 2 + 2 * (deriv β (‖x‖ ^ 2) * ⟪x, v⟫ ^ 2) := by
