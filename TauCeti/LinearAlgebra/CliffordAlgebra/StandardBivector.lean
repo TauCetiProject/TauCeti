@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Lie.Orthogonal.Basic
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Standard
 public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.LinearAlgebra.CliffordAlgebra.CliffordExteriorSquare
