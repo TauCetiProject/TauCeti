@@ -16,11 +16,11 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 For a map `y : A ⟶ D` in a category `C`, the points of `D` map to the points of `A` by
 precomposition. `CategoryTheory.relativeFreeOfHom y` is the free abelian functor on the points of
 `A` modulo the image of the points of `D`, whose `Ext` groups are the relative cohomology of `y`.
-Compatible witness tuples of maps factoring through `y` are corepresented by finite wide pushouts
+Compatible witness tuples of maps factoring through `y`, that is, of the graph of
+`Subfunctor.toRange (coyoneda.map y.op)`, are corepresented by finite wide pushouts
 of copies of `y`, so when these pushouts exist the relative functor has flat base change.
 
 * `CategoryTheory.relativeFreeOfHom`: the relative free abelian functor of `y`.
-* `CategoryTheory.factorThroughPoints`: the points of `D` onto their image in the points of `A`.
 * `CategoryTheory.witnessedFactorThroughCorepresentableBy`: the corepresentation by a wide pushout.
 * `CategoryTheory.hasFlatBaseChange_relativeFreeOfHom`: flat base change for the relative functor.
 
@@ -45,17 +45,12 @@ variable {C : Type u} [Category.{v} C] {A D : C}
 noncomputable abbrev relativeFreeOfHom (y : A ⟶ D) : C ⥤ AddCommGrpCat.{v} :=
   cokernel (Functor.whiskerRight (Subfunctor.range (coyoneda.map y.op)).ι AddCommGrpCat.free)
 
-/-- Points of the second object map onto their range in the points of the first object. -/
-abbrev factorThroughPoints (y : A ⟶ D) :
-    coyoneda.obj (Opposite.op D) ⟶ (Subfunctor.range (coyoneda.map y.op)).toFunctor where
-  app _ := TypeCat.ofHom fun f ↦ ⟨y ≫ f, ⟨f, rfl⟩⟩
-  naturality _ _ f := ConcreteCategory.hom_ext _ _ fun g ↦ Subtype.ext (Category.assoc y g f).symm
-
 /-- The compatible nonempty witness tuples of maps factoring through `y` are corepresented by
 the wide pushout of copies of `y`. -/
 noncomputable def witnessedFactorThroughCorepresentableBy (y : A ⟶ D) (m : ℕ)
     [HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)] :
-    (Witnessed.functor (Subfunctor.graph (factorThroughPoints y)) (m + 1)).CorepresentableBy
+    Functor.CorepresentableBy
+      (Witnessed.functor (Subfunctor.graph (Subfunctor.toRange (coyoneda.map y.op))) (m + 1))
       (widePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)) where
   homEquiv {B} :=
     let f (_ : Fin (m + 1)) : A ⟶ D := y
@@ -68,7 +63,8 @@ noncomputable def witnessedFactorThroughCorepresentableBy (y : A ⟶ D) (m : ℕ
         exact Subtype.ext (he i)
       invFun := fun s ↦ WidePushout.desc s.val.fst.val s.val.snd fun i ↦ by
         exact congrArg Subtype.val ((Subfunctor.mem_graph_obj _ _).1 (s.property i))
-      left_inv := fun h ↦ WidePushout.hom_ext _ _ _ (fun _ ↦ by simp [f]) (by simp [f])
+      left_inv := fun h ↦ WidePushout.hom_ext _ _ _ (fun _ ↦ WidePushout.ι_desc ..)
+        (WidePushout.head_desc ..)
       right_inv := fun s ↦ Subtype.ext (Prod.ext
         (Subtype.ext (WidePushout.head_desc ..))
         (funext fun _ ↦ WidePushout.ι_desc ..)) }
@@ -84,7 +80,8 @@ theorem hasFlatBaseChange_relativeFreeOfHom (y : A ⟶ D)
     HasFlatBaseChange.{t} (relativeFreeOfHom y) := by
   let U := Subfunctor.range (coyoneda.map y.op)
   refine HasFlatBaseChange.X₃_of_shortExact U.shortExact_free ?_ hasFlatBaseChange_free
-  apply hasFlatBaseChange_free_of_witnessed (Subfunctor.graph (factorThroughPoints y))
+  apply hasFlatBaseChange_free_of_witnessed
+    (Subfunctor.graph (Subfunctor.toRange (coyoneda.map y.op)))
   · rintro B ⟨g, f, rfl⟩
     exact ⟨f, (Subfunctor.mem_graph_obj _ _).2 rfl⟩
   · intro m

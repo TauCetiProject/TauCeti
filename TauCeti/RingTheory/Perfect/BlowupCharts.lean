@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect
 import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Perfect.Colimit
 import TauCeti.RingTheory.Perfect.TensorProduct
@@ -76,16 +77,11 @@ that is, H¹(ℙ¹, 𝒪) = 0. -/
 private theorem surjective_toLaurent_add_invert :
     Surjective fun ((P, Q) : S[X] × S[X]) ↦ P.toLaurent + invert (X * Q).toLaurent := by
   intro f
-  induction f using LaurentPolynomial.induction_on' with
-  | add u v hu hv =>
-    obtain ⟨⟨P₁, Q₁⟩, rfl⟩ := hu
-    obtain ⟨⟨P₂, Q₂⟩, rfl⟩ := hv
-    exact ⟨(P₁ + P₂, Q₁ + Q₂), by simp [mul_add, add_add_add_comm]⟩
-  | C_mul_T n a =>
-    -- it remains to treat the monomials `a Tⁿ` and `a T⁻⁽ⁿ⁺¹⁾`
-    obtain n | n := n
-    · exact ⟨(monomial n a, 0), by simp⟩
-    · exact ⟨(0, monomial n a), by simp [Int.negSucc_eq]⟩
+  refine ⟨(trunc f, (trunc (invert f)).divX), ?_⟩
+  -- `X * divX q = q - C (q.coeff 0)`, so this is the splitting `toLaurent_trunc_add_invert`
+  dsimp only
+  rw [eq_sub_of_add_eq (X_mul_divX_add (trunc (invert f)))]
+  simpa [sub_eq_add_neg, add_assoc] using toLaurent_trunc_add_invert f
 
 section CharPBase
 
@@ -187,14 +183,9 @@ private theorem injective_rTensor_of_field_maps_factor [PerfectRing S p]
     (D : PerfectAlgCat p S) : Injective (i.toLinearMap.rTensor D.obj) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
   -- `B ⊗ D` is perfect, so reduced; it suffices that `x` lies in every prime `J`.
-  have : IsReduced (B.obj ⊗[S] D.obj) := by
-    rcases subsingleton_or_nontrivial (B.obj ⊗[S] D.obj) with h | h
-    · exact ⟨fun _ _ ↦ Subsingleton.elim _ _⟩
-    have : Nontrivial S := (algebraMap S (B.obj ⊗[S] D.obj)).domain_nontrivial
-    have : CharP S p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hp
-    let := TauCeti.charP_of_ringHom_of_prime (algebraMap S (B.obj ⊗[S] D.obj)) p
-    let := perfectRing_tensor hp B D
-    exact TauCeti.isReduced_of_perfectRing (B.obj ⊗[S] D.obj) p
+  have := perfectRing_tensor hp B D
+  have : IsReduced (B.obj ⊗[S] D.obj) :=
+    TauCeti.isReduced_of_perfectRing_of_natCast_eq_zero (natCast_eq_zero_of_algebra hp _)
   refine IsNilpotent.eq_zero (nilpotent_iff_mem_prime.2 fun J _ ↦ ?_)
   let φ := IsScalarTower.toAlgHom S (B.obj ⊗[S] D.obj) J.ResidueField
   obtain ⟨K, η, ψ, h_inj, hψ⟩ := h_factor _ (φ.comp includeLeft)

@@ -21,8 +21,6 @@ almost descent makes `N ⊗ 𝔪` a tilted theory for every module `N` killed by
 * `TauCeti.PadicTest.IsTiltTheory`: the tilted theory.
 * `TauCeti.PadicTest.isTiltTheory_of_isTiltAcyclic`: a theory from acyclicity on perfect algebras.
 * `TauCeti.PadicTest.isTiltTheory_almostCoeff`: almost coefficients form a tilted theory.
-* `TauCeti.PadicTest.tiltAlmostCoeff_surjective_restriction_and_local_support`: the support
-  statement for almost coefficients.
 
 ## Provenance
 
@@ -97,7 +95,7 @@ theorem isTiltTheory_of_isTiltAcyclic
     (c.tiltTensorCoeff_support I M
       (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I))).1
   dies_near c I x hx m hm hIm :=
-    c.exists_notMem_of_tiltNearZerosQuotientMap_eq_zero M I m hm hIm x
+    c.exists_notMem_of_tiltQuotientMap_eq_zero M I m hm hIm x
       ((c.tiltTensorCoeff_support I M
         (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I))).2 x hx)
 
@@ -114,33 +112,5 @@ theorem isTiltTheory_almostCoeff
     exact isTiltAcyclic_almostCoeff N ht₀ hnt hN hfg hrad A
 
 end Theory
-
-/-- Restriction to a quotient sieve in the generic fibre is surjective on almost cohomology
-in every degree. A section that vanishes on the sieve vanishes on a neighborhood of each
-maximal ideal containing the defining ideal. -/
-theorem tiltAlmostCoeff_surjective_restriction_and_local_support
-    (N : ModuleCat.{u} B)
-    {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
-    (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (maximalIdeal B).FG)
-    (hrad : ∀ t : B, t ≠ 0 → maximalIdeal B ≤ (Ideal.span {t}).radical)
-    (c : PadicTest p R) (I : Ideal c.GenericRing) :
-    let M := ModuleCat.of B (N ⊗[B] maximalIdeal B)
-    let S := killingMaps (genericRingFunctor (p := p) (R := R)) (c := c) I
-    (∀ n : ℕ, Function.Surjective ((Ext.mk₀ (Functor.whiskerRight S.ι AddCommGrpCat.free)).precomp
-        (tilt ⋙ tensorCoeffOnTilt M) (zero_add n))) ∧
-      ∀ x : (tilt ⋙ tensorCoeffOnTilt M).obj c,
-        (∀ (d : PadicTest p R) (f : c ⟶ d), f ∈ S.obj d →
-          (tilt ⋙ tensorCoeffOnTilt M).map f x = 0) →
-        ∀ m : Ideal c.GenericRing, m.IsMaximal → I ≤ m →
-          ∃ r : c.GenericRing, r ∉ m ∧ ∀ (d : PadicTest p R) (f : c ⟶ d),
-            IsUnit (c.genericRingMap f r) → (tilt ⋙ tensorCoeffOnTilt M).map f x = 0 := by
-  let M := ModuleCat.of B (N ⊗[B] maximalIdeal B)
-  let A := CommAlgCat.of B (c.TiltRing ⧸ c.tiltNearZeros I)
-  have : PerfectRing A p := c.perfectRing_quotient_tiltNearZeros I
-  have hA : IsTiltAcyclic.{u, t, t'} (tensorCoeffOnTilt M) A :=
-    isTiltAcyclic_almostCoeff N ht₀ hnt hN hfg hrad A
-  obtain ⟨hsurj, hzero⟩ := c.tiltTensorCoeff_support I M hA
-  exact ⟨hsurj, fun x hx m hm hIm ↦
-    c.exists_notMem_of_tiltNearZerosQuotientMap_eq_zero M I m hm hIm x (hzero x hx)⟩
 
 end TauCeti.PadicTest

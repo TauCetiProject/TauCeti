@@ -14,10 +14,11 @@ public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Cover
 
 Let `R` be an integral perfectoid ring, `O♭ = PreTilt R p` with maximal ideal `𝔪`, and `N` an
 `O♭`-module killed by an element whose untilt is associated to `p`. For every perfect
-`O♭`-algebra `b`, restriction from the cohomology of the points of `b` on perfect algebras to the
-cohomology of its points in tilts of tests is bijective, with coefficients `D ↦ D ⊗ (N ⊗ 𝔪)`.
-The proof is Čech descent along the acyclic cover of `b`, whose image has the cohomology of the
-points of `b` by the v-descent statement.
+`O♭`-algebra `b`, restriction from the cohomology of the points of `b` on all `O♭`-algebras to
+the cohomology of its points in tilts of tests is bijective, with coefficients `D ↦ D ⊗ (N ⊗ 𝔪)`.
+The proof first compares with the cohomology of the points of `b` on perfect algebras, and then
+uses Čech descent along the acyclic cover of `b`, whose image has the cohomology of the points of
+`b` by the v-descent statement.
 
 * `TauCeti.PadicTest.perfectTilt`: the tilt functor into perfect algebras.
 * `TauCeti.PadicTest.isTiltAcyclic_almostCoeff`: acyclicity of almost coefficients.
@@ -79,17 +80,11 @@ private theorem isTiltAcyclic_iff_perfect (F : CommAlgCat.{u} B ⥤ AddCommGrpCa
   have : IsIso (freeComparisonMap tilt k) := by
     dsimp only [freeComparisonMap]
     infer_instance
-  have hId : freeComparisonMap φ (𝟙 (φ ⋙ Y)) = 𝟙 (φ ⋙ (Y ⋙ AddCommGrpCat.free)) := by
-    apply NatTrans.ext
-    funext c
-    simp only [freeComparisonMap, NatTrans.comp_app, Functor.whiskerRight_app, NatTrans.id_app,
-      AddCommGrpCat.free.map_id, Functor.associator_hom_app]
-    exact Category.comp_id (𝟙 (AddCommGrpCat.free.obj ((φ ⋙ Y).obj c)))
   have hTransfer := CorepresentableBy.isExtComparisonBijective_transfer_iff
     (CorepresentableBy.coyoneda (Opposite.op A.obj)) (CorepresentableBy.coyoneda (Opposite.op A))
     (𝟙 (tilt ⋙ F)) (𝟙 (φ ⋙ (perfectInclusion p B ⋙ F))) k (𝟙 (φ ⋙ Y))
     (γ := fun x : F.obj A.obj ↦ x) Function.bijective_id (fun _ _ _ ↦ rfl)
-  rw [hId] at hTransfer
+  rw [freeComparisonMap_id] at hTransfer
   refine Iff.trans ?_ hTransfer
   simp only [IsTiltAcyclic, isExtComparisonBijective_iff, forall_bijective_iff_forall_bijectiveUpTo]
   refine forall_congr' fun r ↦ ?_

@@ -21,7 +21,6 @@ maps killing `I` is surjective in every degree, and a section vanishing on the s
 the quotient map. This is the support part of the tilted theory.
 
 * `TauCeti.PadicTest.tensorCoeffOnTilt`: tensor coefficients on algebras over the tilt of the base.
-* `TauCeti.PadicTest.tiltNearZerosQuotientMap`: the quotient map of the tilt along `I`.
 * `TauCeti.PadicTest.tiltTensorCoeff_support`: surjectivity of restriction and the support
   statement.
 
@@ -59,44 +58,6 @@ variable (c : PadicTest p R) (I : Ideal c.GenericRing)
 local notation "J" => c.tiltNearZeros I
 local notation "S" => killingMaps (genericRingFunctor (p := p) (R := R)) (c := c) I
 
-/-- The quotient map of the tilt that detects restriction to the maps killing `I`. -/
-noncomputable abbrev tiltNearZerosQuotientMap :
-    tilt.obj c ⟶ CommAlgCat.of B (c.TiltRing ⧸ J) :=
-  CommAlgCat.ofHom (Ideal.Quotient.mkₐ B J)
-
-local notation "q" => c.tiltNearZerosQuotientMap I
-
-omit [Fact ¬IsUnit (p : R)] [Perfectoid.IsIntegralPerfectoid p R] in
-private theorem mem_killingMaps_iff_le_ker {d : PadicTest p R} (f : c ⟶ d) :
-    f ∈ (S).obj d ↔ I ≤ RingHom.ker (c.genericRingMap f).toRingHom :=
-  (mem_killingMaps_iff (ι := genericRingFunctor (p := p) (R := R)) I f).trans
-    (Ideal.map_eq_bot_iff_le_ker (c.genericRingMap f).toRingHom)
-
-omit [Perfectoid.IsIntegralPerfectoid p R] in
-private theorem mem_killingMaps_of_quotient_factor {d : PadicTest p R} (f : c ⟶ d)
-    (g : CommAlgCat.of B (c.TiltRing ⧸ J) ⟶ tilt.obj d) (h : q ≫ g = tilt.map f) :
-    f ∈ (S).obj d := by
-  apply (c.mem_killingMaps_iff_le_ker I f).2
-  apply (c.tiltNearZeros_le_ker_iff I f).mp
-  intro x hx
-  have h_apply : g.hom (Ideal.Quotient.mk J x) = c.tiltAlgHom f x :=
-    ConcreteCategory.congr_hom h x
-  exact (c.tiltAlgHom_apply f x).symm.trans (h_apply.symm.trans
-    ((congrArg g.hom (Ideal.Quotient.eq_zero_iff_mem.mpr hx)).trans (map_zero g.hom)))
-
-private theorem unique_quotient_factor {d : PadicTest p R} (f : c ⟶ d) (hf : f ∈ (S).obj d) :
-    ∃! g : CommAlgCat.of B (c.TiltRing ⧸ J) ⟶ tilt.obj d, q ≫ g = tilt.map f := by
-  have hkill := (c.mem_killingMaps_iff_le_ker I f).1 hf
-  let g := (c.homTiltQuotientTiltNearZerosEquiv I d).symm ⟨f, hkill⟩
-  refine ⟨CommAlgCat.ofHom g, ?_, ?_⟩
-  · ext x
-    exact c.homTiltQuotientTiltNearZerosEquiv_symm_apply_mk I ⟨f, hkill⟩ x
-  · intro g' hg'
-    ext x
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact (ConcreteCategory.congr_hom hg' y).trans
-      (c.homTiltQuotientTiltNearZerosEquiv_symm_apply_mk I ⟨f, hkill⟩ y).symm
-
 variable [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})]
   [HasExt.{t'} (PadicTest p R ⥤ AddCommGrpCat.{u})]
 
@@ -111,15 +72,17 @@ theorem tiltTensorCoeff_support (M : ModuleCat.{u} B)
       (tilt ⋙ tensorCoeffOnTilt M) (zero_add n))) ∧
     ∀ x : (tilt ⋙ tensorCoeffOnTilt M).obj c,
       (∀ (d : PadicTest p R) (f : c ⟶ d), f ∈ (S).obj d →
-        (tilt ⋙ tensorCoeffOnTilt M).map f x = 0) → (tensorCoeffOnTilt M).map q x = 0 := by
+        (tilt ⋙ tensorCoeffOnTilt M).map f x = 0) →
+          (tensorCoeffOnTilt M).map (c.tiltQuotientMap I) x = 0 := by
   let e := CorepresentableBy.coyoneda (Opposite.op c)
   let e' := CorepresentableBy.coyoneda (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J)))
   refine ⟨?_, ?_⟩
-  · exact (S).precomp_whiskerRight_ι_surjective_of_extComparison_surjective tilt e e' q
-      (c.unique_quotient_factor I) (c.mem_killingMaps_of_quotient_factor I)
+  · exact (S).precomp_whiskerRight_ι_surjective_of_extComparison_surjective tilt e e'
+      (c.tiltQuotientMap I) (c.existsUnique_tiltQuotientMap_comp_eq I)
+      (c.mem_killingMaps_of_tiltQuotientMap_comp_eq I)
       (fun n ↦ (h.bijective n).surjective)
       (LinearMap.rTensor_surjective M (Ideal.Quotient.mk_surjective (I := J)))
-  · exact (S).map_eq_zero_of_extComparison_injective tilt e e' q
-      (c.mem_killingMaps_of_quotient_factor I) (h.bijective 0).injective
+  · exact (S).map_eq_zero_of_extComparison_injective tilt e e' (c.tiltQuotientMap I)
+      (c.mem_killingMaps_of_tiltQuotientMap_comp_eq I) (h.bijective 0).injective
 
 end TauCeti.PadicTest

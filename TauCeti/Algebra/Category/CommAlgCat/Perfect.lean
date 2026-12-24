@@ -11,6 +11,7 @@ import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
 import Mathlib.CategoryTheory.Limits.Connected
 import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
+import Mathlib.CategoryTheory.Limits.FullSubcategory
 
 /-!
 # Perfect algebras and connected colimits
@@ -87,23 +88,12 @@ theorem PerfectAlgCat.isClosedUnderColimitsOfShape {p : ℕ} [Fact p.Prime] {S :
     (asIso (τ.app A)).commRingCatIsoToRingEquiv.bijective
   exact ⟨by simpa only [hF] using hA⟩
 
-
 /-- The full subcategory of perfect algebras has every connected colimit that exists in the
 ambient category. -/
 theorem PerfectAlgCat.hasColimitsOfShape {p : ℕ} [Fact p.Prime] {S : Type u}
     [CommRing S] (hp : (p : S) = 0) (J : Type v) [Category.{w} J] [IsConnected J]
-    [HasColimitsOfShape J (CommAlgCat.{u} S)] : HasColimitsOfShape J (PerfectAlgCat p S) where
-  has_colimit F := by
-    let P : ObjectProperty (CommAlgCat.{u} S) := fun A ↦ PerfectRing A p
-    let G := F ⋙ P.ι
-    let := PerfectAlgCat.isClosedUnderColimitsOfShape hp J
-    let A : PerfectAlgCat p S := ⟨colimit G, P.prop_colimit G fun j ↦ (F.obj j).property⟩
-    let c : Cocone F :=
-      { pt := A
-        ι :=
-          { app j := ⟨colimit.ι G j⟩
-            naturality _ _ f := ObjectProperty.hom_ext _ (colimit.w G f) } }
-    have hc : IsColimit (P.ι.mapCocone c) := colimit.isColimit G
-    exact ⟨⟨c, isColimitOfReflects P.ι hc⟩⟩
+    [HasColimitsOfShape J (CommAlgCat.{u} S)] : HasColimitsOfShape J (PerfectAlgCat p S) := by
+  have := PerfectAlgCat.isClosedUnderColimitsOfShape hp J
+  exact hasColimitsOfShape_of_closedUnderColimits J _
 
 end TauCeti

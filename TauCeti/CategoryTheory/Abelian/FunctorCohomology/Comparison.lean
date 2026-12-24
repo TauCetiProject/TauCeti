@@ -742,6 +742,15 @@ lemma whiskerRight_comp_freeComparisonMap {C : Type u} [Category.{v} C]
     ← Functor.map_comp]
   exact congrArg AddCommGrpCat.free.map (NatTrans.congr_app h D)
 
+/-- The free-functor comparison morphism of the identity is the identity. -/
+lemma freeComparisonMap_id {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) (Y : C ⥤ Type w) :
+    freeComparisonMap φ (𝟙 (φ ⋙ Y)) = 𝟙 (φ ⋙ (Y ⋙ AddCommGrpCat.free)) := by
+  ext D : 2
+  simp only [freeComparisonMap, NatTrans.comp_app, Functor.whiskerRight_app, NatTrans.id_app,
+    AddCommGrpCat.free.map_id, Functor.associator_hom_app, Category.comp_id]
+  rfl
+
 /-- Pointwise criterion for `whiskerRight_comp_freeComparisonMap`: a square of `Type`-valued
 functors commutes on free abelian functors if it commutes pointwise at every object. -/
 @[reassoc]

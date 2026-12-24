@@ -84,13 +84,7 @@ theorem isTiltAcyclic_of_isEmpty (F : CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGr
     exact AddCommGrpCat.free_hom_ext fun x ↦ ((h c).false x).elim
   have hhom : Subsingleton (((tilt ⋙ Y) ⋙ AddCommGrpCat.free) ⟶ tilt ⋙ F) :=
     ⟨fun f g ↦ hzero.eq_of_src f g⟩
-  have hfree : freeComparisonMap tilt (𝟙 (tilt ⋙ Y)) = 𝟙 (tilt ⋙ (Y ⋙ AddCommGrpCat.free)) := by
-    apply NatTrans.ext
-    funext c
-    simp only [freeComparisonMap, NatTrans.comp_app, Functor.whiskerRight_app, NatTrans.id_app,
-      AddCommGrpCat.free.map_id, Functor.associator_hom_app]
-    exact Category.comp_id (𝟙 (AddCommGrpCat.free.obj ((tilt ⋙ Y).obj c)))
-  rw [IsTiltAcyclic, ← hfree]
+  rw [IsTiltAcyclic, ← freeComparisonMap_id]
   exact ((CorepresentableBy.coyoneda (Opposite.op A)).isExtComparisonBijective_iff
     tilt (𝟙 (tilt ⋙ F)) (𝟙 (tilt ⋙ Y))).2
     ⟨Function.bijective_of_subsingleton' _, fun n ↦ subsingleton_ext_of_isZero_left hzero _ (n + 1)⟩

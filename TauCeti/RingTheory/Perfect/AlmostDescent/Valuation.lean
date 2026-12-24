@@ -24,8 +24,9 @@ preserving the class, uses the perfected charts of `f V = g U` to show that divi
 image is total, and checks that the allowed quotients do not kill the class.
 
 * `TauCeti.perfectAlmostCoeff`: almost coefficients on perfect algebras.
-* `TauCeti.tensorPush_quotient_ne_zero_of_almost`: a class survives in the quotient by an ideal
-  divisible by a fixed element, or by any ideal whose image is radical.
+* `TauCeti.tensorPush_quotient_ne_zero_of_almost`: for an element `t₀` killing `N`, a class
+  survives in the quotient by an ideal all of whose elements are divisible by the image of `t₀`,
+  or by any ideal when the image of `t₀` is radical.
 * `TauCeti.exists_tensorPush_ne_zero_and_dvd_total`: the class survives along a map whose image
   is totally ordered by divisibility.
 * `TauCeti.exists_tensorPush_ne_zero_valuation`: the class survives in a perfect valuation ring.

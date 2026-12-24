@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.PadicTest.ValuationCover
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
 import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 import TauCeti.RingTheory.Flat.Descent
+import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 
 /-!
 # Vanishing of relative almost cohomology for surjections on tilt points
@@ -62,12 +63,10 @@ noncomputable local instance (D : PerfectAlgCat p S) : Algebra B D.obj :=
 private noncomputable def initialPerfectAlgebra : PerfectAlgCat p S :=
   ⟨CommAlgCat.of S S, inferInstance⟩
 
+/-- The base is initial among perfect algebras, since it is initial among all algebras. -/
 private noncomputable def initialPerfectAlgebraIsInitial :
     IsInitial (initialPerfectAlgebra (p := p) (S := S)) :=
-  IsInitial.ofUniqueHom
-    (fun D ↦ ⟨CommAlgCat.ofHom (Algebra.ofId S D.obj)⟩)
-    (fun _ f ↦ ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| AlgHom.ext fun s ↦
-      f.hom.hom.commutes s)
+  IsInitial.isInitialOfObj (ObjectProperty.ι _) _ (CommAlgCat.isInitialSelf (R := S))
 
 local notation "I₀" => initialPerfectAlgebra (p := p) (S := S)
 
@@ -136,15 +135,11 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 
 local notation "B" => PreTilt R p
 
+/-- Tensoring with the base ring is the identity on coefficients: the left unitor. -/
 private noncomputable def tensorCoeffBaseIso {C : Type*} [Category C] {S : Type u} [CommRing S]
     (Φ : C ⥤ ModuleCat.{u} S) : tensorCoeff Φ S ≅ moduleCoeff Φ :=
-  NatIso.ofComponents (fun c ↦ (TensorProduct.lid S (Φ.obj c)).toAddEquiv.toAddCommGrpIso)
-    fun {c d} f ↦ AddCommGrpCat.hom_ext <| by
-      change
-        ((TensorProduct.lid S (Φ.obj d)).toLinearMap ∘ₗ (Φ.map f).hom.lTensor S).toAddMonoidHom =
-          ((Φ.map f).hom ∘ₗ (TensorProduct.lid S (Φ.obj c)).toLinearMap).toAddMonoidHom
-      apply congrArg LinearMap.toAddMonoidHom
-      exact TensorProduct.ext' fun s x ↦ ((Φ.map f).hom.map_smul s x).symm
+  Functor.isoWhiskerLeft Φ
+    (Functor.isoWhiskerRight (MonoidalCategory.leftUnitorNatIso (ModuleCat.{u} S)) (forget₂ _ _))
 
 private noncomputable def almostCoeffOverIso (A : PerfectAlgCat p B) (N : ModuleCat.{u} B) :
     A.perfectAlgToPoints ⋙ (Elements.π (coyoneda.obj (Opposite.op A)) ⋙
