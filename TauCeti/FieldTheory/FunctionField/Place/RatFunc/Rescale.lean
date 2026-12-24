@@ -59,9 +59,8 @@ theorem ord_rescale_polyUnit_X_sub_C_zpow (P : Place K (RatFunc K)) :
       m * P.ord (_root_.RatFunc.X - _root_.RatFunc.C (a / q)) := by
   have he : (Units.map (rescale q : RatFunc K →* RatFunc K) (U) : RatFunc K) =
       algebraMap K (RatFunc K) q * (_root_.RatFunc.X - _root_.RatFunc.C (a / q)) := by
-    rw [Units.coe_map, coe_polyUnit, map_sub, _root_.RatFunc.algebraMap_X,
-      _root_.RatFunc.algebraMap_C]
-    change rescale q (_root_.RatFunc.X - _root_.RatFunc.C a) = _
+    rw [Units.coe_map, MonoidHom.coe_ofClass, coe_polyUnit, map_sub,
+      _root_.RatFunc.algebraMap_X, _root_.RatFunc.algebraMap_C]
     rw [map_sub, rescale_X, rescale_C]
     rw [mul_sub, _root_.RatFunc.algebraMap_eq_C,
       ← map_mul, mul_div_cancel₀ _ q.ne_zero]
