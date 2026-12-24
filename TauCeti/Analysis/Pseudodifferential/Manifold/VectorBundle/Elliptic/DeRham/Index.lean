@@ -106,7 +106,7 @@ private theorem integral_inner_codifferentialOrZero [CompactSpace M] [Measurable
   · rw [codifferentialOrZero_eq o h]
     exact integral_inner_complexifyLinearMap_mextDerivSection o h
   · have hm : m = n := by simpa using o.card_eq
-    rw [complexifyLinearMap_mextDerivSection_eq_zero (by lia), codifferentialOrZero,
+    rw [complexifyLinearMap_mextDerivSection_eq_zero_of_le (by lia), codifferentialOrZero,
       dite_eq_right h]
     intro u v
     let := (gramMetric (n := n) M j).complexificationNormedAddCommGroup
@@ -244,9 +244,9 @@ private theorem hermitianExteriorDerivative_comp (j : ℕ) :
 
 omit [T2Space M] in
 /-- `d_ℂ` vanishes from the dimension on. -/
-private theorem hermitianExteriorDerivative_eq_zero {j : ℕ} (hj : n ≤ j) :
+private theorem hermitianExteriorDerivative_eq_zero_of_le {j : ℕ} (hj : n ≤ j) :
     hermitianExteriorDerivative n M j = 0 :=
-  complexifyLinearMap_mextDerivSection_eq_zero hj
+  complexifyLinearMap_mextDerivSection_eq_zero_of_le hj
 
 /-- `d*_ℂ` is the formal adjoint of `d_ℂ`. -/
 private theorem integral_inner_hermitianExteriorDerivative [CompactSpace M] [MeasurableSpace M]
@@ -346,7 +346,7 @@ theorem isSectionClassicalElliptic_evenDeRhamOperator [CompactSpace M] :
   exact (isSectionClassicalElliptic_foldedOperator_iff
     hasSmoothPositiveDensity_riemannianVolume isContMDiffRiemannianBundle_complexForm
     hermitianExteriorDerivative_mem (integral_inner_hermitianExteriorDerivative o)
-    hermitianExteriorDerivative_comp (hermitianExteriorDerivative_eq_zero (by lia))).2
+    hermitianExteriorDerivative_comp (hermitianExteriorDerivative_eq_zero_of_le (by lia))).2
     fun x ξ hξ ↦ ⟨injective_hermitianExteriorDerivative_zero x hξ,
       fun j _ ↦ exact_hermitianExteriorDerivative j x hξ⟩
 
@@ -404,7 +404,7 @@ theorem index_sectionChartSobolevExtension_evenDeRhamOperator [CompactSpace M]
     (isSectionClassicalElliptic_evenDeRhamOperator o) one_pos
     hasSmoothPositiveDensity_riemannianVolume isContMDiffRiemannianBundle_complexForm
     hermitianExteriorDerivative_mem (integral_inner_hermitianExteriorDerivative o)
-    hermitianExteriorDerivative_comp (hermitianExteriorDerivative_eq_zero (by lia))
+    hermitianExteriorDerivative_comp (hermitianExteriorDerivative_eq_zero_of_le (by lia))
     hψ hρψ hφ hχφ s
 
 end TauCeti
