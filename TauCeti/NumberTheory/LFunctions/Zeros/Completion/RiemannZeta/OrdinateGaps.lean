@@ -28,6 +28,11 @@ uniformly bounded for `|z - 2| < 2`, `|Im z| < δ / 2`, and `TauCeti.montel` giv
 limit. It vanishes near `2`, hence at `1/2`, where the functional equation bounds the normalized
 real part by `-1/4` at large heights.
 
+About any centre, some closed disc contains more distinct nontrivial zeros than a prescribed affine
+function of its radius (`Complex.exists_lt_ncard_closedBall_inter_support_zetaZeroMult`). To count
+them, we apply the gap theorem to disjoint open intervals of ordinates, whose common length can be
+taken small enough to beat any prescribed slope.
+
 ## References
 
 * J. E. Littlewood, *Two notes on the Riemann zeta-function*, Proc. Cambridge Philos. Soc.
@@ -116,5 +121,48 @@ theorem eventually_exists_zetaZeroMult_ne_zero_abs_im_sub_lt {δ : ℝ} (hδ : 0
   have hl := hcrit (hb (φ n) _ hh).1
   simp only [Function.comp_apply, F, div_ofReal_re, lt_div_iff₀ (hL _), L] at hn hl
   linarith
+
+/-- For any centre and affine bound in the radius, some positive-radius closed disc contains
+more distinct nontrivial zeros of the Riemann zeta function than the bound. -/
+theorem _root_.Complex.exists_lt_ncard_closedBall_inter_support_zetaZeroMult (c : ℂ) (B K : ℝ) :
+    ∃ R : ℝ, 0 < R ∧ B + K * R < ((closedBall c R ∩ Function.support zetaZeroMult).ncard : ℝ) := by
+  let δ := 1 / (2 * (|K| + 1))
+  have hδ : 0 < δ := by positivity
+  have hslope : 0 < 1 - K * (2 * δ) := by
+    unfold δ
+    field_simp
+    linarith [le_abs_self K]
+  obtain ⟨T, hT⟩ := eventually_atTop.1 ((eventually_ge_atTop 0).and
+    (eventually_exists_zetaZeroMult_ne_zero_abs_im_sub_lt hδ))
+  have hT₀ := (hT T le_rfl).1
+  -- Consecutive open intervals have a common endpoint but do not overlap.
+  choose ρ hm hρ using fun n : ℕ ↦
+    (hT (T + 2 * δ * n) (le_add_of_nonneg_right (by positivity))).2
+  have hmono : StrictMono fun n ↦ (ρ n).im := by
+    refine strictMono_nat_of_lt_succ fun n ↦ ?_
+    have hn := (abs_lt.mp (hρ (n + 1))).1
+    push_cast at hn
+    linarith only [hn, (abs_lt.mp (hρ n)).2]
+  let D := 1 + T + δ + ‖c‖
+  obtain ⟨N, hN⟩ := exists_nat_gt ((B + K * D) / (1 - K * (2 * δ)))
+  let R := D + 2 * δ * N
+  refine ⟨R, by unfold R D; positivity, ?_⟩
+  have hcard : N ≤ (closedBall c R ∩ Function.support zetaZeroMult).ncard := by
+    refine le_ncard_of_inj_on_range ρ
+      (fun n hn ↦ ⟨mem_closedBall.mpr ?_, Function.mem_support.mpr (hm n)⟩)
+      (fun _ _ _ _ he ↦ hmono.injective (congrArg im he))
+      isBounded_closedBall.finite_inter_support_zetaZeroMult
+    obtain ⟨hre, hre'⟩ := re_mem_Ioo_of_zetaZeroMult_ne_zero (hm n)
+    have hstep : 2 * δ * n ≤ 2 * δ * N := by gcongr
+    refine (dist_le_norm_add_norm _ _).trans ?_
+    have hi := (abs_sub_abs_le_abs_sub _ _).trans (hρ n).le
+    rw [abs_of_nonneg (by positivity : 0 ≤ T + 2 * δ * n)] at hi
+    have hz := norm_le_abs_re_add_abs_im (ρ n)
+    rw [abs_of_pos hre] at hz
+    unfold R D
+    linarith only [hz, hre', hi, hstep]
+  refine lt_of_lt_of_le ?_ (Nat.cast_le.mpr hcard)
+  unfold R
+  linarith only [(div_lt_iff₀ hslope).mp hN]
 
 end TauCeti.LFunctions

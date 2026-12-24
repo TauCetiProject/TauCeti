@@ -15,6 +15,9 @@ import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 An absolutely convergent Mellin transform on a single vertical line determines its input almost
 everywhere on the positive ray, whether or not the transform is integrable along the line.
+In particular, if the Mellin transform of a continuous function on the ray converges absolutely
+at one real exponent, a single nonzero value of the function on the ray implies that the
+transform is nonzero (`ContinuousOn.mellin_ne_zero`).
 For continuous upper-tail kernels, this identifies both functions on the closed ray, including the
 cutoff. In a smoothed explicit formula one can thus identify a continuous prime sum with a
 continuous sum of zero contributions by comparing their Mellin transforms.
@@ -55,6 +58,19 @@ theorem MellinConvergent.ae_eq_of_mellin_eq_on_verticalLine {f g : ℝ → E} {c
     simpa only [neg_neg] using hn
   rw [← TauCeti.ae_multHaar_eq_ae_volume_Ioi, ← TauCeti.map_volume_exp]
   exact he.ae_map_iff.mpr hae
+
+/-- A continuous function on the positive ray with values in a complex Banach space, whose Mellin
+transform converges absolutely at one real exponent, has a nonzero Mellin transform if it is
+nonzero somewhere on the ray. -/
+theorem ContinuousOn.mellin_ne_zero {g : ℝ → E} {c : ℝ} (hg : ContinuousOn g (Ioi 0))
+    (hi : MellinConvergent g c) (hne : ∃ x ∈ Ioi (0 : ℝ), g x ≠ 0) :
+    mellin g ≠ 0 := by
+  intro h
+  obtain ⟨x, hx, hxg⟩ := hne
+  refine hxg (Measure.eqOn_open_of_ae_eq (μ := volume) (g := fun _ ↦ (0 : E)) ?_ isOpen_Ioi
+    hg continuousOn_const hx)
+  refine hi.ae_eq_of_mellin_eq_on_verticalLine (by simp [MellinConvergent]) ?_
+  exact fun s _ ↦ by simp [h]
 
 namespace TauCeti
 
