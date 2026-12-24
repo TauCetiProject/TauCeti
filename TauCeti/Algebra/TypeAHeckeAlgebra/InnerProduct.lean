@@ -29,7 +29,9 @@ include hρ
 /-- In a representation on a real inner product space whose generators act symmetrically, every
 element and its reversal act as adjoints. -/
 theorem inner_map_apply_eq_inner_apply_map_reverse (x : TypeAHeckeAlgebra ℝ q n) (u v : V) :
-    ⟪ρ x u, v⟫_ℝ = ⟪u, ρ (reverse q x) v⟫_ℝ :=
-  isAdjointPair_reverse_of_forall_isSelfAdjoint_T (B := innerₗ V) (fun i u v => hρ i u v) x u v
+    ⟪ρ x u, v⟫_ℝ = ⟪u, ρ (reverse q x) v⟫_ℝ := by
+  simpa only [innerₗ_apply_apply] using
+    isAdjointPair_reverse_of_forall_isSelfAdjoint_T (B := innerₗ V)
+      (fun i u v => by simpa only [innerₗ_apply_apply] using hρ i u v) x u v
 
 end TauCeti.TypeAHeckeAlgebra
