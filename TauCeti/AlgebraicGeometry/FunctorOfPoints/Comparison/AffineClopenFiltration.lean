@@ -49,6 +49,8 @@ of a pro-`p` subgroup on which a cocycle is required to be trivial
   type if the pieces are of finite type.
 * `TauCeti.AffineClopenFiltration.compactSpace_union_iff`: the union is quasi-compact exactly when
   one piece contains all the others.
+* `TauCeti.AffineClopenFiltration.mem_range_stratumι_iff`: the points of the stratum of `j` are the
+  points of the piece `j` that lie in no smaller piece.
 * `TauCeti.AffineClopenFiltration.isAffine_stratum` and
   `TauCeti.AffineClopenFiltration.nonempty_isColimit_cofan_stratumι`: the strata are affine, and the
   union is their coproduct.
@@ -105,8 +107,8 @@ theorem homEquiv_transition_comp {i j : J} (h : i ≤ j) {B : CommAlgCat.{u} R}
     (g : E.coordinateRing i ⟶ B) :
     ((E.corepresentableBy j).homEquiv (E.transition h ≫ g)).val =
       ((E.corepresentableBy i).homEquiv g).val := by
-  rw [transition, Functor.CorepresentableBy.homEquiv_homOfNatTrans_comp]
-  rfl
+  rw [transition, Functor.CorepresentableBy.homEquiv_homOfNatTrans_comp, Subfunctor.homOfLe_app,
+    TypeCat.ofHom_apply]
 
 /-- A map out of the coordinate ring of the piece `j` factors through that of the piece `i` when it
 classifies an element of the piece `i`. -/
@@ -222,11 +224,11 @@ coordinate rings. -/
   Over.mk (colimit.desc E.schemeDiagram ((Over.forgetCocone _).whisker E.diagram))
 
 /-- The inclusion of a piece in the union. -/
-@[expose] noncomputable def ι (j : J) : (algSpec (.of R)).obj (op (E.coordinateRing j)) ⟶ E.union :=
+noncomputable def ι (j : J) : (algSpec (.of R)).obj (op (E.coordinateRing j)) ⟶ E.union :=
   Over.homMk (colimit.ι E.schemeDiagram j) (colimit.ι_desc _ _)
 
-/-- The inclusion of a piece in the union is the inclusion in the colimit of schemes. -/
-@[simp]
+/-- The inclusion of a piece in the union is the inclusion in the colimit of schemes. Not a `simp`
+lemma, since the results on the pieces are stated for `(E.ι j).left`. -/
 theorem ι_left (j : J) : (E.ι j).left = colimit.ι E.schemeDiagram j :=
   (rfl)
 
@@ -234,7 +236,10 @@ theorem ι_left (j : J) : (E.ι j).left = colimit.ι E.schemeDiagram j :=
 @[reassoc (attr := simp)]
 theorem map_transition_ι {i j : J} (h : i ≤ j) :
     (algSpec (.of R)).map (E.transition h).op ≫ E.ι j = E.ι i :=
-  Over.OverMorphism.ext (colimit.w E.schemeDiagram (homOfLE h))
+  Over.OverMorphism.ext <| by
+    rw [Over.comp_left, ι_left, ι_left]
+    -- `E.schemeDiagram` sends `i ≤ j` to the spectrum of the transition map.
+    exact colimit.w E.schemeDiagram (homOfLE h)
 
 /-- The pieces are affine. -/
 instance (j : J) : IsAffine (E.schemeDiagram.obj j) :=
@@ -242,7 +247,7 @@ instance (j : J) : IsAffine (E.schemeDiagram.obj j) :=
 
 /-- Every piece is open in the union. -/
 instance (j : J) : IsOpenImmersion (E.ι j).left :=
-  inferInstanceAs (IsOpenImmersion (colimit.ι E.schemeDiagram j))
+  E.ι_left j ▸ inferInstanceAs (IsOpenImmersion (colimit.ι E.schemeDiagram j))
 
 /-- The inclusions of the pieces are monomorphisms. -/
 instance (j : J) : Mono (E.ι j) :=
@@ -250,7 +255,7 @@ instance (j : J) : Mono (E.ι j) :=
 
 /-- Every piece is closed in the union. -/
 instance [IsDirectedOrder J] (j : J) : IsClosedImmersion (E.ι j).left :=
-  inferInstanceAs (IsClosedImmersion (colimit.ι E.schemeDiagram j))
+  E.ι_left j ▸ inferInstanceAs (IsClosedImmersion (colimit.ι E.schemeDiagram j))
 
 /-- The union is locally of finite type if the pieces are of finite type. -/
 instance locallyOfFiniteType_union_hom [∀ j, Algebra.FiniteType R (E.coordinateRing j)] :
@@ -298,11 +303,14 @@ private theorem exists_point_eq_comp_ι {B : CommAlgCat.{u} R} (j : J)
 
 private theorem exists_point_eq [Nonempty J] {B : CommAlgCat.{u} R}
     (f : (algSpec (.of R)).obj (op B) ⟶ E.union) : ∃ j x, E.point j x = f := by
-  obtain ⟨j, g, hg⟩ := Scheme.IsLocallyDirected.exists_comp_ι_eq E.schemeDiagram f.left
-  let g' : (algSpec (.of R)).obj (op B) ⟶ (algSpec (.of R)).obj (op (E.coordinateRing j)) :=
-    Over.homMk g ((congrArg (g ≫ ·) (Over.w (E.ι j))).symm.trans
-      ((Category.assoc _ _ _).symm.trans ((congrArg (· ≫ E.union.hom) hg).trans (Over.w f))))
-  obtain ⟨x, hx⟩ := E.exists_point_eq_comp_ι j g'
+  -- The object `j` of `E.schemeDiagram` is the scheme underlying `algSpec` of the coordinate ring.
+  obtain ⟨j, g, hg⟩ : ∃ (j : J) (g : ((algSpec (.of R)).obj (op B)).left ⟶
+      ((algSpec (.of R)).obj (op (E.coordinateRing j))).left), g ≫ (E.ι j).left = f.left :=
+    Scheme.IsLocallyDirected.exists_comp_ι_eq E.schemeDiagram f.left
+  have hw : g ≫ ((algSpec (.of R)).obj (op (E.coordinateRing j))).hom =
+      ((algSpec (.of R)).obj (op B)).hom := by
+    rw [← Over.w (E.ι j), ← Category.assoc, hg, Over.w f]
+  obtain ⟨x, hx⟩ := E.exists_point_eq_comp_ι j (Over.homMk g hw)
   exact ⟨j, x, hx.trans (Over.OverMorphism.ext hg)⟩
 
 private theorem point_eq_point_iff {i j : J} {B : CommAlgCat.{u} R}
@@ -338,6 +346,7 @@ private theorem map_comp_unionPoint {B B' : CommAlgCat.{u} R} (f : B ⟶ B')
       E.unionPoint ((⨆ j, E.piece j).toFunctor.map f x) := by
   obtain ⟨j, hj⟩ := E.exists_mem_piece x
   rw [E.unionPoint_eq x hj, map_comp_point]
+  -- The union and the piece `j` both act on morphisms by `G.map f` on the underlying elements.
   exact (E.unionPoint_eq ((⨆ j, E.piece j).toFunctor.map f x) (j := j)
     ((E.piece j).map f hj)).symm
 
@@ -360,9 +369,10 @@ theorem unionPointsIso_hom_app_apply [Nonempty J] {B : CommAlgCat.{u} R}
 contains all the others. -/
 theorem compactSpace_union_iff [Nonempty J] :
     CompactSpace ↥E.union.left ↔ ∃ j, ∀ i, E.piece i ≤ E.piece j := by
+  -- The scheme underlying `E.union` is the colimit of `E.schemeDiagram`.
   refine (Scheme.IsLocallyDirected.compactSpace_colimit_iff E.schemeDiagram).trans
     (exists_congr fun j ↦ ⟨fun _ i B x hx ↦ ?_, fun h ↦ ?_⟩)
-  · have : IsIso ((Over.forget _).map (E.ι j)) := ‹IsIso (colimit.ι E.schemeDiagram j)›
+  · have : IsIso ((Over.forget _).map (E.ι j)) := by rwa [Over.forget_map, ι_left]
     have : IsIso (E.ι j) := isIso_of_reflects_iso _ (Over.forget _)
     obtain ⟨y, hy⟩ := E.exists_point_eq_comp_ι j (E.point i ⟨x, hx⟩ ≫ inv (E.ι j))
     rw [Category.assoc, IsIso.inv_hom_id, Category.comp_id, point_eq_point_iff] at hy
@@ -382,8 +392,9 @@ the quotient by the corresponding prime lies in the subfunctor `i`. -/
 theorem ι_mem_range_ι_iff {i j : J} (h : i ≤ j) (x : PrimeSpectrum (E.coordinateRing j)) :
     (E.ι j).left x ∈ Set.range (E.ι i).left ↔
       ((E.corepresentableBy j).homEquiv (CommAlgCat.quotientMk x.asIdeal)).val ∈
-        (E.piece i).obj _ :=
-  (Scheme.IsLocallyDirected.ι_mem_range_ι_iff E.schemeDiagram (homOfLE h) x).trans
+        (E.piece i).obj _ := by
+  rw [ι_left, ι_left]
+  exact (Scheme.IsLocallyDirected.ι_mem_range_ι_iff E.schemeDiagram (homOfLE h) x).trans
     (E.mem_range_schemeDiagram_map_iff (homOfLE h) x)
 
 section Strata
@@ -392,20 +403,62 @@ variable [LocallyFiniteOrderBot J]
 
 /-- The open and closed set of the points of the union that lie in the piece `j` and in no smaller
 piece. -/
-@[expose] noncomputable def stratumOpens (j : J) : E.union.left.Opens :=
+noncomputable def stratumOpens (j : J) : E.union.left.Opens :=
   (Scheme.IsLocallyDirected.stratum E.schemeDiagram j).toOpens
+
+variable {E} in
+/-- A point of the union lies in `E.stratumOpens j` when it lies in the piece `j` and in no smaller
+piece. -/
+theorem mem_stratumOpens_iff {j : J} {y : E.union.left} :
+    y ∈ E.stratumOpens j ↔
+      y ∈ Set.range (E.ι j).left ∧ ∀ i < j, y ∉ Set.range (E.ι i).left := by
+  simp only [ι_left]
+  -- `E.stratumOpens j` has the same points as the clopen set `stratum E.schemeDiagram j`.
+  exact Scheme.IsLocallyDirected.mem_stratum_iff
+
+/-- The points of a stratum form a closed set. -/
+theorem isClosed_stratumOpens (j : J) : IsClosed (E.stratumOpens j : Set E.union.left) :=
+  (Scheme.IsLocallyDirected.stratum E.schemeDiagram j).isClosed
 
 /-- The **stratum** of `j`: the open and closed subscheme of the union on the points of the piece
 `j` that lie in no smaller piece, as a scheme over `Spec R`. -/
+-- The body is exposed so that the scheme `(E.stratum j).left` is seen to be `E.stratumOpens j`.
 @[expose] noncomputable def stratum (j : J) : Over (Spec (.of R)) :=
   Over.mk ((E.stratumOpens j).ι ≫ E.union.hom)
 
 /-- The inclusion of a stratum in the union. -/
-@[expose] noncomputable def stratumι (j : J) : E.stratum j ⟶ E.union :=
+noncomputable def stratumι (j : J) : E.stratum j ⟶ E.union :=
   Over.homMk (E.stratumOpens j).ι
+
+/-- The inclusion of a stratum in the union is the inclusion of an open subscheme. Not a `simp`
+lemma, since the results on the strata are stated for `(E.stratumι j).left`. -/
+theorem stratumι_left (j : J) : (E.stratumι j).left = (E.stratumOpens j).ι :=
+  (rfl)
+
+/-- Every stratum is open in the union. -/
+instance (j : J) : IsOpenImmersion (E.stratumι j).left :=
+  E.stratumι_left j ▸ inferInstanceAs (IsOpenImmersion (E.stratumOpens j).ι)
+
+/-- Every stratum is closed in the union. -/
+instance (j : J) : IsClosedImmersion (E.stratumι j).left :=
+  E.stratumι_left j ▸ (Scheme.Opens.isClosedImmersion_ι_iff _).mpr (E.isClosed_stratumOpens j)
+
+/-- The inclusions of the strata are monomorphisms. -/
+instance (j : J) : Mono (E.stratumι j) :=
+  (Over.forget _).mono_of_mono_map (inferInstanceAs (Mono (E.stratumι j).left))
+
+variable {E} in
+/-- A point of the union lies in the stratum of `j` when it lies in the piece `j` and in no smaller
+piece. -/
+theorem mem_range_stratumι_iff {j : J} {y : E.union.left} :
+    y ∈ Set.range (E.stratumι j).left ↔
+      y ∈ Set.range (E.ι j).left ∧ ∀ i < j, y ∉ Set.range (E.ι i).left := by
+  rw [stratumι_left, ← mem_stratumOpens_iff]
+  exact Set.ext_iff.1 (E.stratumOpens j).range_ι y
 
 /-- The strata are affine. -/
 instance isAffine_stratum (j : J) : IsAffine (E.stratum j).left :=
+  -- `(E.stratum j).left` is the open subscheme on the clopen set `stratum E.schemeDiagram j`.
   Scheme.IsLocallyDirected.isAffineOpen_stratum E.schemeDiagram j
 
 /-- The strata are locally of finite type if the pieces are of finite type. -/
@@ -418,9 +471,8 @@ the corresponding prime lies in none of the smaller subfunctors. -/
 theorem ι_mem_range_stratumι_iff {j : J} (x : PrimeSpectrum (E.coordinateRing j)) :
     (E.ι j).left x ∈ Set.range (E.stratumι j).left ↔
       ∀ i < j, ((E.corepresentableBy j).homEquiv (CommAlgCat.quotientMk x.asIdeal)).val ∉
-        (E.piece i).obj _ := by
-  refine (Set.ext_iff.1 (Scheme.Opens.range_ι (E.stratumOpens j)) _).trans ?_
-  exact Scheme.IsLocallyDirected.mem_stratum_iff.trans <| (and_iff_right ⟨x, rfl⟩).trans <|
+        (E.piece i).obj _ :=
+  mem_range_stratumι_iff.trans <| (and_iff_right ⟨x, rfl⟩).trans <|
     forall₂_congr fun _ hi ↦ not_congr (E.ι_mem_range_ι_iff hi.le x)
 
 /-- **The union is the disjoint union of the strata**, as a scheme over `Spec R`. -/

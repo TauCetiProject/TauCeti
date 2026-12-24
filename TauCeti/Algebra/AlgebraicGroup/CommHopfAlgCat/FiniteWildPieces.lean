@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.AffineClopenFiltration
 public import TauCeti.GroupTheory.CrossedCocycle.TrivialOn
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.RelOpenNormalSubgroup
 
 /-!
@@ -79,12 +80,20 @@ noncomputable abbrev cocycleFunctor : CommAlgCat.{u} k ⥤ Type u :=
 noncomputable abbrev cocyclesTrivialOn (N : Subgroup Γ) : Subfunctor (cocycleFunctor ρ) :=
   crossedCocycleFunctor.trivialOn _ _ _ N
 
-/-- A crossed cocycle lies in `cocyclesTrivialOn ρ N` when `N` lies in the subgroup where it is
-trivial. -/
+/-- A crossed cocycle lies in `cocyclesTrivialOn ρ N` when `N` lies in its kernel. -/
 theorem mem_cocyclesTrivialOn_iff_le {N : Subgroup Γ} {B : CommAlgCat.{u} k}
     {c : CrossedCocycle (pointsAction ρ B)} :
-    c ∈ (cocyclesTrivialOn ρ N).obj B ↔ N ≤ c.trivialSubgroup :=
+    c ∈ (cocyclesTrivialOn ρ N).obj B ↔ N ≤ c.ker :=
   crossedCocycleFunctor.mem_trivialOn_iff_le
+
+variable {ρ} in
+/-- A crossed cocycle lies in the part of `T` that is trivial on `N` when it lies in `T` and its
+kernel contains `N`. -/
+theorem mem_inf_cocyclesTrivialOn_iff {T : Subfunctor (cocycleFunctor ρ)} {N : Subgroup Γ}
+    {B : CommAlgCat.{u} k} {c : CrossedCocycle (pointsAction ρ B)} :
+    c ∈ (T ⊓ cocyclesTrivialOn ρ N).obj B ↔ c ∈ T.obj B ∧ N ≤ c.ker := by
+  rw [Subfunctor.min_obj]
+  exact (Set.mem_inter_iff _ _ _).trans (and_congr_right' (mem_cocyclesTrivialOn_iff_le ρ))
 
 variable {ρ} {T : Subfunctor (cocycleFunctor ρ)} {A : CommAlgCat.{u} k}
   (e : T.toFunctor.CorepresentableBy A)
@@ -92,6 +101,15 @@ variable {ρ} {T : Subfunctor (cocycleFunctor ρ)} {A : CommAlgCat.{u} k}
 /-- The universal crossed cocycle of a corepresentable subfunctor of the crossed cocycles. -/
 def universalCocycle : CrossedCocycle (pointsAction ρ A) :=
   (e.homEquiv (𝟙 A)).val
+
+/-- The universal cocycle is the cocycle classified by the identity. Not a `simp` lemma: `simp`
+rewrites the type of the point through `CategoryTheory.Subfunctor.toFunctor_obj`. -/
+theorem coe_homEquiv_id : (e.homEquiv (𝟙 A)).val = universalCocycle e :=
+  (rfl)
+
+/-- The universal cocycle lies in the subfunctor. -/
+theorem universalCocycle_mem : universalCocycle e ∈ T.obj A :=
+  (e.homEquiv (𝟙 A)).property
 
 /-- The cocycle classified by `g` is the image of the universal cocycle under `g`. -/
 theorem coe_homEquiv_eq_map {B : CommAlgCat.{u} k} (g : A ⟶ B) :
@@ -112,7 +130,7 @@ theorem homEquiv_mem_cocyclesTrivialOn_iff (N : Subgroup Γ) {B : CommAlgCat.{u}
   refine (mem_cocyclesTrivialOn_iff_le ρ).trans ?_
   simp only [iSup_le_iff, identityIdeal_le_ker_iff, Subtype.forall]
   exact forall₂_congr fun n _ ↦ by
-    rw [CrossedCocycle.mem_trivialSubgroup, CrossedCocycle.map_apply]
+    rw [CrossedCocycle.mem_ker, CrossedCocycle.map_apply]
 
 /-- **The crossed cocycles trivial on a subgroup form a closed subscheme.** If `A` corepresents a
 subfunctor `T` of the crossed cocycles, then the quotient of `A` by the ideal of the locus where the
@@ -120,8 +138,26 @@ universal cocycle is trivial on `N` corepresents the elements of `T` that are tr
 noncomputable def corepresentableByInfTrivialOn (N : Subgroup Γ) :
     (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy
       (CommAlgCat.of k (A ⧸ ⨆ n : N, identityIdeal (universalCocycle e n))) :=
-  CommAlgCat.quotientCorepresentableBy e inf_le_left fun _ g ↦
-    (and_iff_right (e.homEquiv g).property).trans (homEquiv_mem_cocyclesTrivialOn_iff e N g)
+  CommAlgCat.quotientCorepresentableBy e inf_le_left fun _ g ↦ by
+    rw [Subfunctor.min_obj, Set.mem_inter_iff, and_iff_right (e.homEquiv g).property,
+      homEquiv_mem_cocyclesTrivialOn_iff]
+
+/-- A map out of the quotient classifies the same cocycle as its composite with the quotient map. -/
+theorem coe_corepresentableByInfTrivialOn_homEquiv (N : Subgroup Γ) {B : CommAlgCat.{u} k}
+    (g : CommAlgCat.of k (A ⧸ ⨆ n : N, identityIdeal (universalCocycle e n)) ⟶ B) :
+    ((corepresentableByInfTrivialOn e N).homEquiv g).val =
+      (e.homEquiv (CommAlgCat.quotientMk _ ≫ g)).val :=
+  CommAlgCat.coe_quotientCorepresentableBy_homEquiv _ _ _ g
+
+/-- The universal cocycle that is trivial on `N` is the image of the universal cocycle of `T` under
+the quotient map. -/
+theorem universalCocycle_corepresentableByInfTrivialOn (N : Subgroup Γ) :
+    universalCocycle (corepresentableByInfTrivialOn e N) =
+      (universalCocycle e).map (AlgHom.mapValue (Ideal.Quotient.mkₐ k _))
+        (mapValue_pointsAction ρ _) :=
+  (coe_homEquiv_id _).symm.trans <| (coe_corepresentableByInfTrivialOn_homEquiv e N _).trans <| by
+    rw [Category.comp_id]
+    simpa only [CommAlgCat.hom_quotientMk] using coe_homEquiv_eq_map e (CommAlgCat.quotientMk _)
 
 /-- **Triviality on `N` is an open and closed condition on the cocycles trivial on `N'`.** Let `T`
 be a subfunctor of the crossed cocycles that are trivial on `N'`, corepresented by `A`. If `N` acts
@@ -140,8 +176,8 @@ theorem exists_isIdempotentElem_mem_cocyclesTrivialOn_iff [Algebra.FiniteType k 
         rw [Subgroup.coe_mul, CrossedCocycle.apply_mul,
           MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN m.property)), MulAut.one_apply] }
   have hle : N'.subgroupOf N ≤ f.ker := fun n hn ↦
-    MonoidHom.mem_ker.2 <| CrossedCocycle.mem_trivialSubgroup.1 <|
-      (mem_cocyclesTrivialOn_iff_le ρ).1 (hT A (e.homEquiv (𝟙 A)).property) hn
+    MonoidHom.mem_ker.2 <| CrossedCocycle.mem_ker.1 <|
+      (mem_cocyclesTrivialOn_iff_le ρ).1 (hT A (universalCocycle_mem e)) hn
   have hcard : IsUnit (Nat.card f.range : A) := by
     rw [← Subgroup.index_ker]
     exact isUnit_of_dvd_unit (Nat.cast_dvd_cast (Subgroup.index_dvd_of_le hle))
@@ -170,32 +206,51 @@ gives a larger piece. -/
     (e : ∀ N : P.relOpenNormal, (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N)) :
     AffineClopenFiltration (cocycleFunctor ρ) (P.relOpenNormal)ᵒᵈ where
   piece := ⟨fun N ↦ T ⊓ cocyclesTrivialOn ρ (N.ofDual : Subgroup Γ), fun _ _ h ↦
-    inf_le_inf_left _ (crossedCocycleFunctor.trivialOn_anti h)⟩
+    inf_le_inf_left _ (crossedCocycleFunctor.trivialOn_antitone h)⟩
   coordinateRing N := A N.ofDual
   corepresentableBy N := e N.ofDual
   inf_le_piece N M :=
     le_inf (inf_le_left.trans inf_le_left) ((inf_le_inf inf_le_right inf_le_right).trans
       (crossedCocycleFunctor.trivialOn_sup (N.ofDual : Subgroup Γ) M.ofDual).ge)
   exists_idempotent N M _ := by
-    obtain ⟨n, hn⟩ := hp.exists_relIndex_eq_pow M.ofDual N.ofDual
+    have := Subgroup.quotient_finite_of_isOpen _ (Subgroup.isOpen_subgroupOf_relOpenNormal M.ofDual)
+    have := ((M.ofDual : Subgroup Γ).subgroupOf P).finiteIndex_of_finite_quotient
+    obtain ⟨n, hn⟩ := hp.exists_relIndex_eq_pow
+      (Subgroup.isOpen_subgroupOf_relOpenNormal M.ofDual) ((N.ofDual : Subgroup Γ).subgroupOf P)
+    rw [Subgroup.relIndex_subgroupOf (Subgroup.relOpenNormal_le N.ofDual)] at hn
     obtain ⟨ε, hε, hg⟩ := exists_isIdempotentElem_mem_cocyclesTrivialOn_iff (e M.ofDual)
       (N' := M.ofDual) (N := N.ofDual) inf_le_right ((Subgroup.relOpenNormal_le _).trans hP)
       (by rw [hn, Nat.cast_pow]; exact hpk.pow n)
-    exact ⟨ε, hε, fun B g ↦ (and_iff_right ((e M.ofDual).homEquiv g).property.1).trans (hg g)⟩
+    exact ⟨ε, hε, fun B g ↦ mem_inf_cocyclesTrivialOn_iff.trans <|
+      (and_iff_right
+        (mem_inf_cocyclesTrivialOn_iff.1 ((e M.ofDual).homEquiv g).property).1).trans <|
+        (mem_cocyclesTrivialOn_iff_le ρ).symm.trans (hg g)⟩
 
 variable (hP : P ≤ ρ.ker) (hp : IsProP p P) (hpk : IsUnit (p : k))
   (e : ∀ N : P.relOpenNormal, (T ⊓ cocyclesTrivialOn ρ N).toFunctor.CorepresentableBy (A N))
+
+/-- The piece of `N` consists of the elements of `T` that are trivial on `N`. -/
+theorem wildFiltration_piece (N : (P.relOpenNormal)ᵒᵈ) :
+    (wildFiltration T hP hp hpk e).piece N = T ⊓ cocyclesTrivialOn ρ (N.ofDual : Subgroup Γ) :=
+  rfl
+
+/-- A cocycle lies in the piece of `N` when it lies in `T` and its kernel contains `N`. -/
+theorem mem_wildFiltration_piece_iff {N : (P.relOpenNormal)ᵒᵈ} {B : CommAlgCat.{u} k}
+    {c : CrossedCocycle (pointsAction ρ B)} :
+    c ∈ ((wildFiltration T hP hp hpk e).piece N).obj B ↔
+      c ∈ T.obj B ∧ (N.ofDual : Subgroup Γ) ≤ c.ker := by
+  rw [wildFiltration_piece, mem_inf_cocyclesTrivialOn_iff]
 
 /-- The union of the pieces consists of the elements of `T` that are trivial on an open subgroup of
 `P` that is normal in `Γ`. -/
 theorem mem_iSup_wildFiltration_piece_iff {B : CommAlgCat.{u} k}
     {c : CrossedCocycle (pointsAction ρ B)} :
     c ∈ (⨆ N, (wildFiltration T hP hp hpk e).piece N).obj B ↔
-      c ∈ T.obj B ∧ ∃ N : P.relOpenNormal, (N : Subgroup Γ) ≤ c.trivialSubgroup := by
+      c ∈ T.obj B ∧ ∃ N : P.relOpenNormal, (N : Subgroup Γ) ≤ c.ker := by
   refine (Set.ext_iff.1 (Subfunctor.iSup_obj (wildFiltration T hP hp hpk e).piece B) c).trans
     (Set.mem_iUnion.trans ?_)
-  exact (exists_congr fun N ↦ and_congr_right' (mem_cocyclesTrivialOn_iff_le ρ)).trans
-    exists_and_left
+  exact (exists_congr fun N ↦ mem_wildFiltration_piece_iff hP hp hpk e).trans
+    (exists_and_left.trans (and_congr_right' OrderDual.exists))
 
 /-- **The strata are the loci of constant wild kernel.** A prime `x` of the coordinate ring of the
 piece `N` lies in the stratum of `N` when `N` is exactly the subgroup of the elements of `P` at
@@ -205,32 +260,35 @@ theorem ι_mem_range_stratumι_wildFiltration_iff [P.Normal] (N : P.relOpenNorma
     ((wildFiltration T hP hp hpk e).ι (.toDual N)).left x ∈
         Set.range ((wildFiltration T hP hp hpk e).stratumι (.toDual N)).left ↔
       P ⊓ ((universalCocycle (e N)).map (AlgHom.mapValue (Ideal.Quotient.mkₐ k x.asIdeal))
-        (mapValue_pointsAction ρ _)).trivialSubgroup = N := by
+        (mapValue_pointsAction ρ _)).ker = N := by
   set c := (universalCocycle (e N)).map (AlgHom.mapValue (Ideal.Quotient.mkₐ k x.asIdeal))
     (mapValue_pointsAction ρ _)
   have hx : ((e N).homEquiv (CommAlgCat.quotientMk x.asIdeal)).val = c := by
     simpa only [CommAlgCat.hom_quotientMk] using
       coe_homEquiv_eq_map (e N) (CommAlgCat.quotientMk x.asIdeal)
-  have hcT := ((e N).homEquiv (CommAlgCat.quotientMk x.asIdeal)).property
-  rw [hx] at hcT
-  have key (M : P.relOpenNormal) : ((e N).homEquiv (CommAlgCat.quotientMk x.asIdeal)).val ∈
-      (T ⊓ cocyclesTrivialOn ρ M).obj _ ↔ (M : Subgroup Γ) ≤ c.trivialSubgroup := by
-    rw [hx]
-    exact (and_iff_right hcT.1).trans (mem_cocyclesTrivialOn_iff_le ρ)
-  have hNc : (N : Subgroup Γ) ≤ P ⊓ c.trivialSubgroup :=
-    le_inf (Subgroup.relOpenNormal_le N) ((mem_cocyclesTrivialOn_iff_le ρ).1 hcT.2)
-  refine ((wildFiltration T hP hp hpk e).ι_mem_range_stratumι_iff x).trans
-    ⟨fun h ↦ ?_, fun h M hM hMc ↦ ?_⟩
+  have hcN : c ∈ T.obj (.of k (A N ⧸ x.asIdeal)) ∧ (N : Subgroup Γ) ≤ c.ker :=
+    mem_inf_cocyclesTrivialOn_iff.1
+      (hx ▸ ((e N).homEquiv (CommAlgCat.quotientMk x.asIdeal)).property)
+  have key (M : (P.relOpenNormal)ᵒᵈ) :
+      (((wildFiltration T hP hp hpk e).corepresentableBy (.toDual N)).homEquiv
+          (CommAlgCat.quotientMk x.asIdeal)).val ∈
+        ((wildFiltration T hP hp hpk e).piece M).obj _ ↔ (M.ofDual : Subgroup Γ) ≤ c.ker := by
+    -- By definition, `e N` corepresents the piece of `N`.
+    exact (iff_of_eq (congrArg (· ∈ _) hx)).trans <|
+      (mem_wildFiltration_piece_iff hP hp hpk e).trans (and_iff_right hcN.1)
+  have hNc : (N : Subgroup Γ) ≤ P ⊓ c.ker := le_inf (Subgroup.relOpenNormal_le N) hcN.2
+  refine ((wildFiltration T hP hp hpk e).ι_mem_range_stratumι_iff x).trans <|
+    (forall₂_congr fun M _ ↦ not_congr (key M)).trans ⟨fun h ↦ ?_, fun h M hM hMc ↦ ?_⟩
   · by_contra hne
     -- The wild kernel is open in `P` and normal, so it is a larger element of the lattice.
-    let K : P.relOpenNormal := ⟨P ⊓ c.trivialSubgroup, Subgroup.mem_relOpenNormal.2
-      ⟨c.normal_inf_trivialSubgroup (hP.trans (ker_le_ker_pointsAction ρ _)),
+    let K : P.relOpenNormal := ⟨P ⊓ c.ker, Subgroup.mem_relOpenNormal.2
+      ⟨c.normal_inf_ker (hP.trans (ker_le_ker_pointsAction ρ _)),
         inf_le_left, Subgroup.isOpen_mono (Subgroup.comap_mono hNc)
           (Subgroup.isOpen_subgroupOf_relOpenNormal N)⟩⟩
     have hK : N < K := lt_of_le_of_ne hNc fun h ↦ hne (congrArg Subtype.val h).symm
-    exact h (.toDual K) hK ((key K).2 inf_le_right)
-  · exact (show N < M.ofDual from hM).not_ge
-      ((le_inf (Subgroup.relOpenNormal_le M.ofDual) ((key M.ofDual).1 hMc)).trans h.le)
+    exact h (.toDual K) (OrderDual.toDual_lt_toDual.2 hK) inf_le_right
+  · exact (OrderDual.lt_toDual.1 hM).not_ge
+      ((le_inf (Subgroup.relOpenNormal_le M.ofDual) hMc).trans h.le)
 
 end Union
 

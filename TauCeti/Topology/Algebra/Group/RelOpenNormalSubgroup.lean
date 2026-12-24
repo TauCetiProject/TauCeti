@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Order.Interval.Finset.Defs
 public import Mathlib.Order.Sublattice
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
-import TauCeti.GroupTheory.Index.Basic
+public import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
 # Normal subgroups that are open in a given subgroup
@@ -19,8 +19,7 @@ in `P` and open in `P` form a sublattice `Subgroup.relOpenNormal P` of the latti
 is finite for all these `N`.
 
 If `P` is compact, only finitely many subgroups lie between `N` and `P`, so every `N` in the lattice
-has only finitely many elements above it. If `P` is also pro-`p`, then the relative
-indices are powers of `p`.
+has only finitely many elements above it.
 
 ## Main definitions
 
@@ -31,8 +30,6 @@ indices are powers of `p`.
 
 * `Subgroup.finite_Ici_relOpenNormal`: for compact `P`, every element has finitely many elements
   above it.
-* `TauCeti.IsProP.exists_relIndex_eq_pow`: for compact pro-`p` `P`, the relative indices are powers
-  of `p`.
 -/
 
 public section
@@ -97,22 +94,3 @@ noncomputable instance [CompactSpace P] : LocallyFiniteOrderTop P.relOpenNormal 
   exact .ofIci _ (fun N ↦ (finite_Ici_relOpenNormal N).toFinset) fun _ _ ↦ by simp
 
 end Subgroup
-
-namespace TauCeti
-
-/-- For a compact pro-`p` subgroup `P`, the relative index of `N` in `M`, for `N` and `M` in
-`Subgroup.relOpenNormal P`, is a power of `p`. -/
-theorem IsProP.exists_relIndex_eq_pow {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-    {P : Subgroup Γ} [SeparatelyContinuousMul P] [CompactSpace P] {p : ℕ} [Fact p.Prime]
-    (hP : IsProP p P) (N M : P.relOpenNormal) :
-    ∃ n, (N : Subgroup Γ).relIndex M = p ^ n := by
-  let U : OpenNormalSubgroup P := ⟨⟨(N : Subgroup Γ).subgroupOf P,
-    Subgroup.isOpen_subgroupOf_relOpenNormal N⟩, inferInstance⟩
-  have : Finite (P ⧸ U.toSubgroup) := Subgroup.quotient_finite_of_isOpen _ U.isOpen'
-  obtain ⟨m, hm⟩ := (isProP_iff.1 hP U).exists_card_eq
-  have hd : (N : Subgroup Γ).relIndex M ∣ p ^ m := by
-    rw [← hm]
-    exact Subgroup.relIndex_dvd_of_le_right (Subgroup.relOpenNormal_le M)
-  exact ((Nat.dvd_prime_pow Fact.out).1 hd).imp fun _ ↦ And.right
-
-end TauCeti

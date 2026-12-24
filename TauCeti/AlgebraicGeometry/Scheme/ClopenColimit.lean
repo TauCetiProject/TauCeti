@@ -13,17 +13,11 @@ public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
 # Directed unions of open and closed subschemes
 
 Let `F : J ⥤ Scheme` be a locally directed diagram of open immersions indexed by a directed
-preorder, so that `colimit F` is the increasing union of the open subschemes `F j`. A morphism from
-a quasi-compact scheme to this union factors through one of the pieces
-(`AlgebraicGeometry.Scheme.IsLocallyDirected.exists_comp_ι_eq`).
-
-If the transition maps are also closed immersions, then every piece is open and closed in the union.
+preorder, so that `colimit F` is the increasing union of the open subschemes `F j`. If the
+transition maps are also closed immersions, then every piece is open and closed in the union.
 If `J` is a meet-semilattice in which every element has finitely many predecessors, the union
 is then the disjoint union of the strata: the stratum of `j` is the part of `F j` that lies in no
 smaller piece, so it is open and closed, and it is affine when `F j` is.
-
-The union is quasi-compact only if it is equal to one of the pieces
-(`AlgebraicGeometry.Scheme.IsLocallyDirected.compactSpace_colimit_iff`).
 
 ## Main definitions
 
@@ -33,8 +27,6 @@ The union is quasi-compact only if it is equal to one of the pieces
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IsLocallyDirected.isClosedImmersion_ι`: the pieces are open and closed.
-* `AlgebraicGeometry.Scheme.IsLocallyDirected.exists_comp_ι_eq`: factorization of morphisms from
-  quasi-compact schemes.
 * `AlgebraicGeometry.Scheme.IsLocallyDirected.iUnion_stratum` and
   `AlgebraicGeometry.Scheme.IsLocallyDirected.pairwise_disjoint_stratum`: the strata form a
   partition.
@@ -62,37 +54,6 @@ section Directed
 
 variable {J : Type*} [Preorder J] [IsDirectedOrder J] [Small.{u} J] (F : J ⥤ Scheme.{u})
   [∀ {i j} (f : i ⟶ j), IsOpenImmersion (F.map f)] [(F ⋙ Scheme.forget).IsLocallyDirected]
-
-omit [IsDirectedOrder J] in
-/-- In a union of open subschemes, a point of the piece `F j` lies in a smaller piece `F i` when it
-comes from `F i` through the transition map. -/
-theorem ι_mem_range_ι_iff {i j : J} (f : i ⟶ j) (x : F.obj j) :
-    colimit.ι F j x ∈ Set.range (colimit.ι F i) ↔ x ∈ Set.range (F.map f) := by
-  rw [← colimit.w F f, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
-  exact (colimit.ι F j).isOpenEmbedding.injective.mem_set_image
-
-/-- **A morphism from a quasi-compact scheme to a directed union of open subschemes factors through
-one of them.** The factorization is unique, since the inclusions are monomorphisms. -/
-theorem exists_comp_ι_eq [Nonempty J] {T : Scheme.{u}} [CompactSpace T] (f : T ⟶ colimit F) :
-    ∃ (j : J) (g : T ⟶ F.obj j), g ≫ colimit.ι F j = f := by
-  obtain ⟨j, hj⟩ := isCompact_univ.elim_directed_cover
-    (fun j ↦ ((f ⁻¹ᵁ (colimit.ι F j).opensRange : T.Opens) : Set T)) (fun j ↦ Opens.isOpen _)
-    (fun t _ ↦ by
-      obtain ⟨j, x, hx⟩ := ι_jointly_surjective F (f t)
-      exact Set.mem_iUnion.2 ⟨j, x, hx⟩)
-    (directed_of_isDirected_le fun i j hij t ⟨x, hx⟩ ↦ ⟨F.map (homOfLE hij) x, by
-      rw [← Scheme.Hom.comp_apply, colimit.w, hx]⟩)
-  exact ⟨j, IsOpenImmersion.lift (colimit.ι F j) f
-    (Set.range_subset_iff.2 fun t ↦ hj (Set.mem_univ t)), IsOpenImmersion.lift_fac _ _ _⟩
-
-/-- A directed union of quasi-compact open subschemes is quasi-compact exactly when it is equal to
-one of them. -/
-theorem compactSpace_colimit_iff [Nonempty J] [∀ j, CompactSpace (F.obj j)] :
-    CompactSpace ↥(colimit F) ↔ ∃ j, IsIso (colimit.ι F j) := by
-  refine ⟨fun _ ↦ ?_, fun ⟨j, _⟩ ↦ (colimit.ι F j).homeomorph.compactSpace⟩
-  obtain ⟨j, g, hg⟩ := exists_comp_ι_eq F (𝟙 (colimit F))
-  exact ⟨j, g, by rw [← cancel_mono (colimit.ι F j), Category.assoc, hg, Category.comp_id,
-    Category.id_comp], hg⟩
 
 /-- In a directed union of open and closed subschemes, every piece is a closed subscheme. -/
 instance isClosedImmersion_ι [∀ {i j} (f : i ⟶ j), IsClosedImmersion (F.map f)] (j : J) :
@@ -150,7 +111,7 @@ theorem iUnion_stratum : ⋃ j, (stratum F j : Set ↥(colimit F)) = Set.univ :=
 theorem isAffineOpen_stratum (j : J) [IsAffine (F.obj j)] :
     IsAffineOpen (stratum F j).toOpens := by
   have : IsClosedImmersion (Scheme.Opens.ι (stratum F j).toOpens) :=
-    .of_isPreimmersion _ (by simpa using (stratum F j).isClosed)
+    (Scheme.Opens.isClosedImmersion_ι_iff _).mpr (stratum F j).isClosed
   have h : Set.range (Scheme.Opens.ι (stratum F j).toOpens) ⊆ Set.range (colimit.ι F j) := by
     rw [Scheme.Opens.range_ι]
     exact fun x hx ↦ (mem_stratum_iff.1 hx).1

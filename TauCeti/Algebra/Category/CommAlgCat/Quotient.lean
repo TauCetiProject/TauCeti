@@ -132,7 +132,7 @@ theorem surjective_and_ker_eq_of_factors_iff {A' : CommAlgCat.{v} R} (f : A ⟶ 
     rw [← quotientLift_apply f hf, ha]
     simpa using congr($(hs').hom b)
   · rw [← Ideal.Quotient.eq_zero_iff_mem, ← quotientMk_apply, ← hs]
-    have ha : f.hom a = 0 := ha
+    have ha : f.hom a = 0 := RingHom.mem_ker.1 ha
     simp [ha]
 
 section Corepresentable
@@ -157,10 +157,12 @@ noncomputable def quotientCorepresentableBy : S.toFunctor.CorepresentableBy (of 
       refine ⟨quotientLift _ fun a ha ↦ RingHom.mem_ker.1 (hx ha), Subtype.ext ?_⟩
       dsimp only
       rw [quotientMk_comp_quotientLift, Equiv.apply_symm_apply]
-  homEquiv_comp f g := Subtype.ext <|
-    show (e.homEquiv (quotientMk I ≫ g ≫ f)).val =
-        (T.toFunctor.map f (e.homEquiv (quotientMk I ≫ g))).val by
-      rw [← Category.assoc, e.homEquiv_comp]
+  homEquiv_comp f g := by
+    -- Both `S` and `T` act on morphisms by `G.map f` on the underlying elements of `G`.
+    have h : (e.homEquiv (quotientMk I ≫ g ≫ f)).val =
+        G.map f (e.homEquiv (quotientMk I ≫ g)).val := by
+      rw [← Category.assoc, e.homEquiv_comp, Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+    exact Subtype.ext h
 
 /-- A map out of `A ⧸ I` classifies the same element of `G` as its composite with the quotient map.
 Not a `simp` lemma: `simp` rewrites the type of the point through
@@ -169,6 +171,17 @@ theorem coe_quotientCorepresentableBy_homEquiv {B : CommAlgCat.{v} R} (g : of R 
     ((quotientCorepresentableBy e hST hI).homEquiv g).val =
       (e.homEquiv (quotientMk I ≫ g)).val :=
   (rfl)
+
+/-- The map out of `A ⧸ I` that classifies an element of `S` restricts to the map out of `A` that
+classifies the same element of `T`. -/
+@[reassoc]
+theorem quotientMk_comp_quotientCorepresentableBy_homEquiv_symm {B : CommAlgCat.{v} R}
+    (x : S.toFunctor.obj B) :
+    quotientMk I ≫ (quotientCorepresentableBy e hST hI).homEquiv.symm x =
+      e.homEquiv.symm ⟨x.val, hST B x.property⟩ := by
+  rw [Equiv.eq_symm_apply]
+  exact Subtype.ext (by rw [← coe_quotientCorepresentableBy_homEquiv e hST hI,
+    Equiv.apply_symm_apply])
 
 end Corepresentable
 
