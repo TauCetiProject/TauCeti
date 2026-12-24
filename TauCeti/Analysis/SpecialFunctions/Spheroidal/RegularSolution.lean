@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # The solution of the spheroidal factor equation regular at `1`
@@ -43,9 +43,9 @@ there jointly in `(λ, γ², z)`.
 * `TauCeti.factorRegular_one`, `TauCeti.deriv_factorRegular_one`: `h(1) = 1` and
   `h'(1) = (λ - m (m + 1)) / (2 (m + 1))`.
 * `TauCeti.factorRegular_ode`: the factor equation for `|z - 1| < 2`.
-* `TauCeti.eventuallyEq_mul_factorRegular`, `TauCeti.eqOn_mul_factorRegular`: a solution `g`
-  analytic at `1` is `g(1) h`, near `1` and on every preconnected set in the disc `|z - 1| < 2`
-  that contains `1` and on which `g` is analytic.
+* `AnalyticAt.eventuallyEq_mul_factorRegular`, `AnalyticOnNhd.eqOn_mul_factorRegular`: a solution
+  `g` analytic at `1` is `g(1) h`, near `1` and on every preconnected set in the disc
+  `|z - 1| < 2` that contains `1` and on which `g` is analytic.
 * `TauCeti.analyticOnNhd_factorRegular`: joint analyticity in `(λ, γ², z)`.
 
 ## References
@@ -216,16 +216,6 @@ theorem norm_factorRegularCoeff_mul_two_pow_le {K : ℕ} (hm : m ≤ K) (hK : �
         _ = ((k : ℝ) + 1) * (k + m + 1) * ((k + 1 + K).choose K : ℝ) := by
             linear_combination (k + m + 1 : ℝ) * hchoose
 
-/-- A coefficient with `2 ^ k ‖a‖ ≤ B` has `‖a t ^ k‖ ≤ B (r / 2) ^ k` for `‖t‖ ≤ r`. -/
-private theorem norm_mul_pow_le_of_mul_two_pow_le {a t : ℂ} {B r : ℝ} {k : ℕ}
-    (ha : ‖a‖ * 2 ^ k ≤ B) (ht : ‖t‖ ≤ r) : ‖a * t ^ k‖ ≤ B * (r / 2) ^ k := by
-  rw [norm_mul, norm_pow]
-  calc ‖a‖ * ‖t‖ ^ k ≤ ‖a‖ * r ^ k := by gcongr
-    _ = ‖a‖ * 2 ^ k * (r / 2) ^ k := by rw [mul_assoc, ← mul_pow, mul_div_cancel₀ _ two_ne_zero]
-    _ ≤ B * (r / 2) ^ k := by
-      have : 0 ≤ r := (norm_nonneg t).trans ht
-      gcongr
-
 /-! ### The power series -/
 
 /-- The solution `h` with `h(1) = 1` of the spheroidal factor equation
@@ -253,7 +243,7 @@ theorem hasSum_factorRegular {z : ℂ} (hz : ‖z - 1‖ < 2) :
     (summable_choose_mul_geometric_of_norm_lt_one K ?_) fun k ↦ ?_).hasSum
   · rw [Real.norm_of_nonneg (by positivity)]
     linarith
-  · exact (norm_mul_pow_le_of_mul_two_pow_le (hle k) le_rfl)
+  · exact (norm_mul_pow_le_mul_div_pow two_pos (hle k) le_rfl)
 
 /-- The value at `1` is `1`. -/
 @[simp]
@@ -348,7 +338,7 @@ variable {m lam c2} in
 /-- **Uniqueness of the regular solution.** A function `g` that is analytic at `1` and solves the
 factor equation on a punctured neighbourhood of `1` agrees near `1` with `g(1)` times
 `TauCeti.factorRegular`. In particular it vanishes near `1` if `g(1) = 0`. -/
-theorem eventuallyEq_mul_factorRegular {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 1)
+theorem _root_.AnalyticAt.eventuallyEq_mul_factorRegular {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 1)
     (hode : ∀ᶠ z in 𝓝[≠] 1, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
     g =ᶠ[𝓝 1] fun z ↦ g 1 * factorRegular m lam c2 z := by
@@ -356,10 +346,7 @@ theorem eventuallyEq_mul_factorRegular {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 
   have hG : HasFPowerSeriesOnBall (fun t ↦ g (t + 1)) (ofScalars ℂ p.coeff) 0 r := by
     simpa [ofScalars_coeff] using hp.comp_sub (-1)
   have hshift : Tendsto (fun t : ℂ ↦ t + 1) (𝓝[≠] 0) (𝓝[≠] 1) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · exact ((continuous_add_const 1).tendsto' 0 1 (zero_add 1)).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      simpa using ht
+    simp [Filter.Tendsto, Filter.map_add_right_nhdsNE]
   -- the power series of the left side of the equation has the coefficients `0`
   have hzero := ofScalars_coeff_eq_of_hasSum_nhdsNE (b := 0) (f := 0)
     (by
@@ -381,8 +368,8 @@ variable {m lam c2} in
 /-- A function `g` that is analytic on a preconnected set `U` with `1 ∈ U` and `‖z - 1‖ < 2` on
 `U`, and that solves the factor equation on a punctured neighbourhood of `1`, is `g(1)` times
 `TauCeti.factorRegular` on `U`. -/
-theorem eqOn_mul_factorRegular {g : ℂ → ℂ} {U : Set ℂ} (hg : AnalyticOnNhd ℂ g U)
-    (hU : IsPreconnected U) (h1 : 1 ∈ U) (hU2 : U ⊆ ball 1 2)
+theorem _root_.AnalyticOnNhd.eqOn_mul_factorRegular {g : ℂ → ℂ} {U : Set ℂ}
+    (hg : AnalyticOnNhd ℂ g U) (hU : IsPreconnected U) (h1 : 1 ∈ U) (hU2 : U ⊆ ball 1 2)
     (hode : ∀ᶠ z in 𝓝[≠] 1, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
     EqOn g (fun z ↦ g 1 * factorRegular m lam c2 z) U :=
@@ -390,11 +377,11 @@ theorem eqOn_mul_factorRegular {g : ℂ → ℂ} {U : Set ℂ} (hg : AnalyticOnN
     (analyticOnNhd_const.mul fun z hz ↦
       (hasFPowerSeriesOnBall_factorRegular m lam c2).analyticOnNhd z (by
         simpa [eDist_eq_eNorm_sub] using eNorm_lt_ofReal_iff.2 (mem_ball_iff_norm.1 (hU2 hz))))
-    hU h1 (eventuallyEq_mul_factorRegular (hg 1 h1) hode)
+    hU h1 ((hg 1 h1).eventuallyEq_mul_factorRegular hode)
 
 /-! ### Joint analyticity -/
 
-/-- The coefficients are polynomials in `(λ, γ²)`, so they are differentiable. -/
+/-- Each coefficient is jointly complex differentiable in `(λ, γ²)`. -/
 theorem differentiable_factorRegularCoeff (k : ℕ) :
     Differentiable ℂ fun p : ℂ × ℂ ↦ factorRegularCoeff m p.1 p.2 k := by
   induction k using Nat.strong_induction_on with
@@ -444,7 +431,7 @@ theorem analyticOnNhd_factorRegular :
   · rintro k ⟨lam, c2, z⟩ ⟨hlam, hc2, hz⟩
     dsimp only at hlam hc2 hz ⊢
     have h := (le_max_right _ _).trans hK
-    exact norm_mul_pow_le_of_mul_two_pow_le
+    exact norm_mul_pow_le_mul_div_pow two_pos
       (norm_factorRegularCoeff_mul_two_pow_le hmK (by linarith) k) hz.le
 
 end TauCeti
