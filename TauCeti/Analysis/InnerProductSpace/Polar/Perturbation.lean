@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Sylvester.Basic
 
-import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.Analysis.InnerProductSpace.PartialIsometry
+import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 
 /-!
 # Perturbation of the polar factor between spaces of equal dimension
@@ -26,7 +27,7 @@ equivalences both smallest singular values are `1`, and the bound becomes the eq
 ## The Sylvester equation
 
 Write `|A| = √(A† A)` and `|B†| = √(B B†)`, so that `A = U_A |A|` and `B = |B†| U_B`. Since
-`U_A† U_A = 1` and `U_B U_B† = 1`, the difference `Y = U_A - U_B` satisfies
+`A† U_A = |A|` and `U_B B† = |B†|`, the difference `Y = U_A - U_B` satisfies
 
 `|B†| Y + Y |A| = (A - B) - U_B (A - B)† U_A`.
 
@@ -48,7 +49,8 @@ When only `A` is known, Weyl's inequality `σₙ(B) ≥ σₙ(A) - ‖A - B‖`
   `N(U_A - U_B) ≤ 2 / (σₙ(A) + σₙ(B)) · N(A - B)`.
 * `TauCeti.UnitarilyInvariantSeminorm.map_polarFactor_sub_eq_of_linearIsometryEquiv`: the bound
   is an equality at isometric equivalences.
-* `TauCeti.UnitarilyInvariantSeminorm.map_polarFactor_sub_le_of_opNorm_lt`: the one-sided form.
+* `TauCeti.UnitarilyInvariantSeminorm.map_polarFactor_sub_le_of_opNorm_sub_lt`: the one-sided
+  form.
 
 ## References
 
@@ -67,20 +69,20 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
-/-- The Sylvester equation of two polar factors: if `U_A† U_A = 1` and `U_B U_B† = 1`, then
+/-- The Sylvester equation of two polar factors:
 `|B†| (U_A - U_B) + (U_A - U_B) |A| = (A - B) - U_B (A - B)† U_A`. -/
-private theorem operatorAbs_adjoint_comp_polarFactor_sub_sub {A B : E →ₗ[𝕜] F}
-    (hA : ∀ x, adjoint A.polarFactor (A.polarFactor x) = x)
-    (hB : ∀ y, B.polarFactor (adjoint B.polarFactor y) = y) :
+private theorem operatorAbs_adjoint_comp_polarFactor_sub_sub (A B : E →ₗ[𝕜] F) :
     (adjoint B).operatorAbs ∘ₗ (A.polarFactor - B.polarFactor) -
         (A.polarFactor - B.polarFactor) ∘ₗ (-A.operatorAbs) =
       A - B - B.polarFactor ∘ₗ adjoint (A - B) ∘ₗ A.polarFactor := by
   ext x
   have h₁ : B.polarFactor (adjoint B (A.polarFactor x)) =
       (adjoint B).operatorAbs (A.polarFactor x) := by
-    rw [← adjoint_polarFactor_apply_operatorAbs_adjoint_apply, hB]
+    simpa only [polarFactor_adjoint, adjoint_adjoint] using
+      (adjoint B).adjoint_polarFactor_apply_apply (A.polarFactor x)
   have h₂ : adjoint A (A.polarFactor x) = A.operatorAbs x := by
-    rw [← operatorAbs_apply_adjoint_polarFactor_apply, hA]
+    simpa only [polarFactor_adjoint, adjoint_adjoint, comp_apply] using
+      (LinearMap.congr_fun (adjoint A).operatorAbs_adjoint x).symm
   simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.neg_apply, map_sub, map_neg,
     h₁, h₂, polarFactor_operatorAbs_apply, operatorAbs_adjoint_apply_polarFactor_apply]
   abel
@@ -115,7 +117,8 @@ theorem mul_map_polarFactor_sub_le_of_finrank_eq (N : UnitarilyInvariantSeminorm
       -- Every eigenvalue of `|A|` is a singular value of `A`.
       obtain ⟨i, hi⟩ := A.exists_singularValues_eq_of_hasEigenvalue_operatorAbs
         (End.hasEigenvalue_of_hasEigenvector ⟨End.mem_eigenspace_iff.mpr hμ', hx⟩)
-      have h₁ := A.singularValues_antitone (show (i : ℕ) ≤ finrank 𝕜 E - 1 by omega)
+      have h₁ := A.minimalStretch_le_singularValues i.isLt
+      rw [minimalStretch_def] at h₁
       have h₂ := A.singularValues_antitone (Nat.zero_le i)
       exact ⟨by linarith, by linarith⟩
     · -- Every eigenvalue of `|B†|` is a singular value of `B†`, hence of `B`.
@@ -131,8 +134,7 @@ theorem mul_map_polarFactor_sub_le_of_finrank_eq (N : UnitarilyInvariantSeminorm
   rw [ContinuousLinearMap.sylvester_apply, ContinuousLinearMap.toLinearMap_sub,
     ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.toLinearMap_comp] at key
   simp only [coe_toContinuousLinearMap, P, Q] at key
-  rw [operatorAbs_adjoint_comp_polarFactor_sub_sub
-    (fun x ↦ by simp [← hU]) (fun y ↦ by simp [← hV])] at key
+  rw [operatorAbs_adjoint_comp_polarFactor_sub_sub] at key
   -- The correction term `U_B (A - B)† U_A` has the singular values of `A - B`.
   have hcorr : N (B.polarFactor ∘ₗ adjoint (A - B) ∘ₗ A.polarFactor) = N (A - B) := by
     refine N.map_eq_of_singularValues_eq ?_
@@ -156,10 +158,11 @@ theorem map_polarFactor_sub_le_of_finrank_eq (N : UnitarilyInvariantSeminorm �
     rw [Subsingleton.elim (A.polarFactor - B.polarFactor) 0, map_zero]
     exact mul_nonneg (div_nonneg zero_le_two (add_nonneg (A.singularValues_nonneg _)
       (B.singularValues_nonneg _))) (apply_nonneg N _)
-  · have hpos {C : E →ₗ[𝕜] F} (hC : Function.Injective C) :
+  · have : Nontrivial E := Module.nontrivial_of_finrank_pos hE
+    have hpos {C : E →ₗ[𝕜] F} (hC : Function.Injective C) :
         0 < C.singularValues (finrank 𝕜 E - 1) := by
-      rw [singularValues_pos_iff_lt_finrank_range, finrank_range_of_inj hC]
-      omega
+      rw [← minimalStretch_def]
+      exact C.minimalStretch_pos_iff.2 hC
     rw [div_mul_eq_mul_div, le_div_iff₀ (add_pos (hpos hA) (hpos hB)), mul_comm]
     exact N.mul_map_polarFactor_sub_le_of_finrank_eq hA hB h
 
@@ -171,35 +174,34 @@ theorem map_polarFactor_sub_eq_of_linearIsometryEquiv (N : UnitarilyInvariantSem
     N ((U : E →ₗ[𝕜] F).polarFactor - (V : E →ₗ[𝕜] F).polarFactor) =
       2 / ((U : E →ₗ[𝕜] F).singularValues (finrank 𝕜 E - 1) +
         (V : E →ₗ[𝕜] F).singularValues (finrank 𝕜 E - 1)) * N ((U : E →ₗ[𝕜] F) - V) := by
-  have hpolar (W : E ≃ₗᵢ[𝕜] F) : (W : E →ₗ[𝕜] F).polarFactor = W := by
-    have h := (LinearMap.id : F →ₗ[𝕜] F).polarFactor_comp_linearIsometryEquiv W
-    rw [isPositive_id.polarFactor_eq_id Function.injective_id, LinearMap.id_comp] at h
-    -- `h` is stated for `W.toLinearMap`, which is the coercion `(W : E →ₗ[𝕜] F)` up to the
-    -- unfolding of the coercion through `W.toContinuousLinearEquiv`.
-    exact h
-  rw [hpolar, hpolar]
+  -- The coercion of an isometric equivalence is, by definition, its underlying isometry's map.
+  have hW (W : E ≃ₗᵢ[𝕜] F) : (W : E →ₗ[𝕜] F) = W.toLinearIsometry.toLinearMap := rfl
+  rw [hW, hW, polarFactor_linearIsometry, polarFactor_linearIsometry]
   rcases Nat.eq_zero_or_pos (finrank 𝕜 E) with hE | hE
   · -- On the zero space every map vanishes.
     have : Subsingleton E := finrank_zero_iff.mp hE
-    simp [Subsingleton.elim ((U : E →ₗ[𝕜] F) - V) 0]
-  · have hσ (W : E ≃ₗᵢ[𝕜] F) : (W : E →ₗ[𝕜] F).singularValues (finrank 𝕜 E - 1) = 1 := by
-      rw [← hpolar W, singularValues_polarFactor,
-        finrank_range_of_inj (f := (W : E →ₗ[𝕜] F)) W.injective,
-        ite_eq_left_iff.mpr fun h ↦ absurd (by omega) h]
-    rw [hσ, hσ]
+    simp [Subsingleton.elim (U.toLinearIsometry.toLinearMap - V.toLinearIsometry.toLinearMap) 0]
+  · rw [LinearIsometry.singularValues_toLinearMap, LinearIsometry.singularValues_toLinearMap,
+      ite_eq_left (by omega)]
     norm_num
 
-/-- **Li's one-sided perturbation bound for the polar factor.** Let `A` and `B` be injective maps
-between finite-dimensional inner product spaces of the same dimension `n`, with
+/-- **Li's one-sided perturbation bound for the polar factor.** Let `A` and `B` be maps between
+finite-dimensional inner product spaces of the same dimension `n`, with `B` injective and
 `‖A - B‖ < 2 σₙ(A)` in operator norm. For every unitarily invariant seminorm `N`,
 `N(U_A - U_B) ≤ 2 / (2 σₙ(A) - ‖A - B‖) · N(A - B)`. -/
-theorem map_polarFactor_sub_le_of_opNorm_lt (N : UnitarilyInvariantSeminorm 𝕜 E F)
-    {A B : E →ₗ[𝕜] F} (hA : Function.Injective A) (hB : Function.Injective B)
+theorem map_polarFactor_sub_le_of_opNorm_sub_lt (N : UnitarilyInvariantSeminorm 𝕜 E F)
+    {A B : E →ₗ[𝕜] F} (hB : Function.Injective B)
     (h : finrank 𝕜 E = finrank 𝕜 F)
     (hAB : ‖toContinuousLinearMap (A - B)‖ < 2 * A.singularValues (finrank 𝕜 E - 1)) :
     N (A.polarFactor - B.polarFactor) ≤
       2 / (2 * A.singularValues (finrank 𝕜 E - 1) - ‖toContinuousLinearMap (A - B)‖) *
         N (A - B) := by
+  -- The norm hypothesis forces `σₙ(A) > 0`, so `A` is injective.
+  have hA : Function.Injective A :=
+    A.injective_iff_forall_lt_finrank_singularValues_pos.mpr fun i hi ↦
+      (by linarith [norm_nonneg (toContinuousLinearMap (A - B))] :
+        0 < A.singularValues (finrank 𝕜 E - 1)).trans_le
+        (A.singularValues_antitone (by omega))
   have hWeyl := (abs_le.mp (A.abs_singularValues_sub_singularValues_le B
     (finrank 𝕜 E - 1))).2
   refine (N.map_polarFactor_sub_le_of_finrank_eq hA hB h).trans
