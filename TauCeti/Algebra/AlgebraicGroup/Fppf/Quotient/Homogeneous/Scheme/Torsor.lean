@@ -91,6 +91,23 @@ theorem quotientSpecι_hom_hom_comp_representedQuotientProjection :
   exact comp_eq_toUnit_comp_one_of_rightTranslationAlong_comp_eq _ _
     (rightTranslationAlong_comp_representedQuotientProjection H I e)
 
+/-- Two affine points of `G` with the same image in `G/N` differ by right translation by an affine
+point of `N`. -/
+private theorem exists_lift_comp_rightTranslationAlong_eq (A : CommAlgCat.{u} R)
+    (g g' : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
+    (h : g ≫ representedQuotientProjection H I e = g' ≫ representedQuotientProjection H I e) :
+    ∃ n : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶
+        (Spec (CommRingCat.of (quotient H I))).asOver (Spec (CommRingCat.of R)),
+      lift g n ≫ rightTranslationAlong ((Spec.map
+        (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
+        (Spec (CommRingCat.of R))) = g' := by
+  obtain ⟨x, rfl⟩ := Spec.mapMulEquiv.surjective g
+  obtain ⟨y, rfl⟩ := Spec.mapMulEquiv.surjective g'
+  obtain ⟨n, hn⟩ := (mapMulEquiv_comp_representedQuotientProjection_eq_iff H I e x y).1 h
+  exact ⟨Spec.mapMulEquiv n, by
+    rw [lift_mapMulEquiv_comp_rightTranslationAlong, hn, mul_inv_cancel_left]⟩
+
 /-- The kernel pair of the quotient projection is `G × N`, with maps `(g,n) ↦ g` and
 `(g,n) ↦ gn`. This is a pullback in schemes over the ground ring. -/
 theorem isPullback_representedQuotientTorsor :
@@ -132,27 +149,9 @@ theorem isPullback_representedQuotientTorsor :
   · rintro ⟨p⟩ ⟨p'⟩ ⟨hp, ha⟩
     exact ULift.ext (JointlyMono₂.right_cancellation _ _ (congrArg ULift.down hp)
       (congrArg ULift.down ha))
-  · rintro ⟨g : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ _⟩
-      ⟨g' : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ _⟩ h
-    let x := Spec.mapMulEquiv.symm g
-    let y := Spec.mapMulEquiv.symm g'
-    have hxy : Spec.mapMulEquiv x ≫ representedQuotientProjection H I e =
-        Spec.mapMulEquiv y ≫ representedQuotientProjection H I e := by
-      have hh : g ≫ representedQuotientProjection H I e =
-          g' ≫ representedQuotientProjection H I e := congrArg ULift.down h
-      simpa only [x, y, Spec.mapMulEquiv.apply_symm_apply] using hh
-    obtain ⟨n, hn⟩ := (mapMulEquiv_comp_representedQuotientProjection_eq_iff H I e x y).1 hxy
-    refine ⟨ULift.up (lift g (Spec.mapMulEquiv (S := quotient H I) n)), ?_, ?_⟩
-    · exact ULift.ext (lift_fst _ _)
-    · apply ULift.ext
-      have hh : lift g (Spec.mapMulEquiv (S := quotient H I) n) ≫
-          rightTranslationAlong ((Spec.map
-            (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
-            (Spec (CommRingCat.of R))) = g' := by
-        have hg : g = Spec.mapMulEquiv x := (Spec.mapMulEquiv.apply_symm_apply _).symm
-        rw [hg, lift_mapMulEquiv_comp_rightTranslationAlong, hn, mul_inv_cancel_left]
-        exact Spec.mapMulEquiv.apply_symm_apply _
-      exact hh
+  · rintro ⟨g⟩ ⟨g'⟩ h
+    obtain ⟨n, hn⟩ := exists_lift_comp_rightTranslationAlong_eq H I e A g g' (congrArg ULift.down h)
+    exact ⟨ULift.up (lift g n), ULift.ext (lift_fst _ _), ULift.ext hn⟩
 
 /-- The torsor isomorphism `G × N ≅ G ×_(G/N) G`, sending `(g,n)` to `(g,gn)`. -/
 def representedQuotientTorsorIso :

@@ -115,9 +115,43 @@ private theorem exists_lift_to_quotient_pullback
       TauCeti.ModObj.smul_toUnit_comp_one_comp]
   exact ⟨pullback.lift _ _ h, pullback.lift_fst _ _ _, pullback.lift_snd _ _ _⟩
 
-/-- After pullback to `G`, the map `G × P'/B ⟶ G ×_{G/P} G/B` is surjective. In the proof, after
-rewriting with `quotientSpecι_hom_hom`, two `exact` steps identify the object `(quotientSpec H L).X`
-with `(Spec (H ⧸ L)).asOver _`; these agree by the definition of `hopfSpec`. -/
+/-- For `J ≤ K`, the inclusion of `Spec (H ⧸ K)` in `Spec H` factors through `Spec (H ⧸ J)`. -/
+private theorem quotientSpecMapOfLe_hom_hom_comp (hJK : J ≤ K) :
+    (quotientSpecMapOfLe H hJK).hom.hom ≫
+        (Spec.map (CommRingCat.ofHom (mkQuotient H J).hom.toAlgHom.toRingHom)).asOver
+          (Spec (.of R)) =
+      (Spec.map (CommRingCat.ofHom (mkQuotient H K).hom.toAlgHom.toRingHom)).asOver
+        (Spec (.of R)) := by
+  rw [← quotientSpecι_hom_hom, ← quotientSpecι_hom_hom]
+  -- `(quotientSpec H L).X` is `(Spec (H ⧸ L)).asOver _` by the definition of `hopfSpec`.
+  exact congrArg (fun g ↦ g.hom.hom) (quotientSpecMapOfLe_comp_quotientSpecι H hJK)
+
+/-- The map `P'/B ⟶ G/B` followed by `G/B ⟶ G/P` is constant at the base point of `G/P`. -/
+private theorem comp_fppfHomogeneousQuotientSchemeMap_eq_toUnit_comp_one
+    (hJK : J ≤ K) (hKI : K ≤ I)
+    (eI : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
+    (eJ : fppfHomogeneousQuotient H J ≅ CommAlgCat.pointsSheaf Y)
+    (eZ : fppfHomogeneousQuotient (quotient H K) (I.map (mkQuotient H K).hom) ≅
+      CommAlgCat.pointsSheaf Z) (j : Z ⟶ X)
+    (hj : representedQuotientProjection (quotient H K) _ eZ ≫ j =
+      (Spec.map (CommRingCat.ofHom (mkQuotient H K).hom.toAlgHom.toRingHom)).asOver
+        (Spec (.of R)) ≫ representedQuotientProjection H I eI) :
+    j ≫ fppfHomogeneousQuotientSchemeMap H (hJK.trans hKI) eI eJ =
+      toUnit _ ≫ η[(Spec (.of H)).asOver (Spec (.of R))] ≫
+        representedQuotientProjection H J eJ := by
+  have hP := quotientSpecι_hom_hom_comp_representedQuotientProjection H J eJ
+  rw [quotientSpecι_hom_hom] at hP
+  apply (cancel_epi (representedQuotientProjection (quotient H K) _ eZ)).mp
+  rw [← Category.assoc, hj, Category.assoc,
+    representedQuotientProjection_comp_fppfHomogeneousQuotientSchemeMap,
+    ← quotientSpecMapOfLe_hom_hom_comp hJK]
+  -- The middle object is `(quotientSpec H J).X` in one factor and `(Spec (H ⧸ J)).asOver _` in the
+  -- other. These agree by the definition of `hopfSpec`, so `rw` cannot reassociate, but terms can.
+  refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hP).trans ?_)
+  exact (Category.assoc _ _ _).symm.trans
+    ((congrArg (· ≫ _) (toUnit_unique _ _)).trans (Category.assoc _ _ _))
+
+/-- After pullback to `G`, the map `G × P'/B ⟶ G ×_{G/P} G/B` is surjective. -/
 private theorem exists_surjective_quotient_pullback
     (hJK : J ≤ K) (hKI : K ≤ I)
     (eI : fppfHomogeneousQuotient H I ≅ CommAlgCat.pointsSheaf X)
@@ -149,20 +183,9 @@ private theorem exists_surjective_quotient_pullback
   have := isModHom_representedQuotientProjection H I eI
   have := isModHom_representedQuotientProjection H J eJ
   have := isModHom_fppfHomogeneousQuotientSchemeMap eI eJ (hJK.trans hKI)
-  have hi : i ≫ inclusion J = inclusion K := by
-    dsimp only [i, inclusion]
-    rw [← quotientSpecι_hom_hom, ← quotientSpecι_hom_hom]
-    exact congrArg (fun g ↦ g.hom.hom) (quotientSpecMapOfLe_comp_quotientSpecι H hJK)
-  have hbase : j ≫ f = toUnit _ ≫ η[G] ≫ qJ := by
-    apply (cancel_epi qZ).mp
-    rw [← Category.assoc, hj', Category.assoc,
-      representedQuotientProjection_comp_fppfHomogeneousQuotientSchemeMap, ← hi, Category.assoc]
-    have hP : inclusion J ≫ qJ = toUnit P ≫ η ≫ qJ := by
-      dsimp only [inclusion]
-      rw [← quotientSpecι_hom_hom]
-      exact quotientSpecι_hom_hom_comp_representedQuotientProjection H J eJ
-    rw [hP, ← Category.assoc i, toUnit_unique (i ≫ toUnit P) (toUnit P'), ← Category.assoc qZ,
-      toUnit_unique (qZ ≫ toUnit Z) (toUnit P')]
+  have hi : i ≫ inclusion J = inclusion K := quotientSpecMapOfLe_hom_hom_comp hJK
+  have hbase : j ≫ f = toUnit _ ≫ η[G] ≫ qJ :=
+    comp_fppfHomogeneousQuotientSchemeMap_eq_toUnit_comp_one hJK hKI eI eJ eZ j hj'
   obtain ⟨w, hwfst, hwsnd⟩ : ∃ w : G ⊗ Z ⟶ pullback qJ f,
       w ≫ pullback.fst qJ f = fst G Z ∧ w ≫ pullback.snd qJ f = fst G Z • (snd G Z ≫ j) :=
     exists_lift_to_quotient_pullback eJ f j hbase
