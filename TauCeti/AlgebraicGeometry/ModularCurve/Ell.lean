@@ -52,6 +52,8 @@ compatible with the group laws (`EllObj.Hom.addition_total` and `EllObj.Hom.neg_
 * `TauCeti.AlgebraicGeometry.EllObj B`: the objects of `Ell/B`.
 * `TauCeti.AlgebraicGeometry.EllObj.Hom X Y`: the arrows of `Ell/B`, cartesian pointed morphisms
   of elliptic curves over morphisms of `B`-schemes, with the category structure `EllObj.category`.
+* `TauCeti.AlgebraicGeometry.EllObj.homOfPointedIso`: the arrow over the identity induced by
+  a pointed isomorphism of curves over the same base.
 * `TauCeti.AlgebraicGeometry.EllObj.forget B`: the functor `Ell/B ⥤ Over B` to the base.
 * `TauCeti.AlgebraicGeometry.EllObj.baseChange` and
   `TauCeti.AlgebraicGeometry.EllObj.baseChangeHom`: the base change of an object along a morphism
@@ -211,6 +213,33 @@ theorem comp_base (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).base = f.base ≫ g.ba
 @[simp]
 theorem comp_total (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).total = f.total ≫ g.total :=
   (rfl)
+
+/-- A pointed isomorphism of elliptic curves over the same `B`-scheme gives an arrow
+of `Ell/B` over the identity of that scheme. -/
+def homOfPointedIso {S : Scheme.{u}} (s : S ⟶ B) {E F : EllipticCurveGeom S}
+    (e : E.carrier ≅ F.carrier) (he : e.hom ≫ F.structureMap = E.structureMap)
+    (h0 : E.zero ≫ e.hom = F.zero) : (⟨S, s, E⟩ : EllObj B) ⟶ ⟨S, s, F⟩ where
+  base := 𝟙 S
+  base_structureMap := Category.id_comp s
+  total := e.hom
+  isPullback := .of_horiz_isIso ⟨by simpa using he⟩
+  zero_total := by simpa using h0
+
+section
+
+variable {S : Scheme.{u}} (s : S ⟶ B) {E F : EllipticCurveGeom S}
+  (e : E.carrier ≅ F.carrier) (he : e.hom ≫ F.structureMap = E.structureMap)
+  (h0 : E.zero ≫ e.hom = F.zero)
+
+@[simp]
+theorem homOfPointedIso_base : (homOfPointedIso s e he h0).base = 𝟙 S :=
+  (rfl)
+
+@[simp]
+theorem homOfPointedIso_total : (homOfPointedIso s e he h0).total = e.hom :=
+  (rfl)
+
+end
 
 /-- The base of an object of `Ell/B` is a scheme over `B`, through its structure morphism. -/
 instance overBase (X : EllObj B) : X.base.Over B := ⟨X.structureMap⟩
@@ -385,6 +414,12 @@ theorem isIso_iff_isIso_base (f : X ⟶ Y) : IsIso f ↔ IsIso f.base := by
     have : IsIso ((Over.forget B).map ((forget B).map f)) := h
     have : IsIso ((forget B).map f) := isIso_of_reflects_iso _ (Over.forget B)
     exact Functor.IsStronglyCartesian.isIso_of_base_isIso (forget B) ((forget B).map f) f
+
+instance isIso_homOfPointedIso {S : Scheme.{u}} (s : S ⟶ B) {E F : EllipticCurveGeom S}
+    (e : E.carrier ≅ F.carrier) (he : e.hom ≫ F.structureMap = E.structureMap)
+    (h0 : E.zero ≫ e.hom = F.zero) : IsIso (homOfPointedIso s e he h0) := by
+  rw [isIso_iff_isIso_base, homOfPointedIso_base]
+  infer_instance
 
 /-- The morphism of bases of an isomorphism of `Ell/B` is an isomorphism. -/
 instance isIso_base {X Y : EllObj B} (f : X ⟶ Y) [IsIso f] : IsIso f.base :=
