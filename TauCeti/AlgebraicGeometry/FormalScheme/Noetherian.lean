@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.Algebra.Regular.SMul
 import TauCeti.AlgebraicGeometry.FormalScheme.SectionsTopology
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Regular.Localization.Basic
@@ -291,9 +292,8 @@ theorem isOpen_setOf_germ_mem_nonZeroDivisors [X.IsLocallyNoetherian] {U : Opens
       (TopCat.Presheaf.germ_res_apply (Spf A).presheaf (homOfLE hle) q trivial _).symm
   have hiff (q : Spf.carrier A) : X.presheaf.germ U (f.base q) (hfU q) t ∈ nonZeroDivisors _ ↔
       (Spf A).presheaf.germ ⊤ q trivial ((Spf.topSectionsIso A).inv a) ∈ nonZeroDivisors _ := by
-    rw [← hgerm]
-    let e := LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv f q
-    exact MulEquivClass.map_nonZeroDivisors e ▸ (Submonoid.mem_map_iff_mem e.injective).symm
+    rw [← hgerm, ← isSMulRegular_iff_mem_nonZeroDivisors, ← isSMulRegular_iff_mem_nonZeroDivisors,
+      isSMulRegular_map_iff]
   -- the image of `a` in `A_𝔭` is a nonzerodivisor, and so it is at all primes of some `D(r)`
   obtain ⟨r, hpr, hr⟩ := Ideal.exists_notMem_forall_algebraMap_mem_nonZeroDivisors _
     ((Spf.germ_topSectionsIso_inv_mem_nonZeroDivisors_iff p).mp ((hiff p).mp hx))

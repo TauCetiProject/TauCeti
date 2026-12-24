@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
+import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
 # Local equations of ideal sheaves
@@ -98,12 +99,8 @@ theorem sections_eq_span (h : N.IsLocalEquation t) : N.sections (op U) = Ideal.s
       r * R.obj.map i.op t = R.obj.map i.op s := by
     obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp <|
       (h.stalkIdeal_eq x x.property).le (germ_mem_stalkIdeal hs x.property)
-    obtain ⟨V, hVU, hxV, r, rfl⟩ := exists_le_germ_eq R.obj a x.property
-    rw [← germ_res_apply R.obj (CategoryTheory.homOfLE hVU) x.val hxV t, ← map_mul] at ha
-    obtain ⟨W, hxW, i, j, hW⟩ := germ_eq R.obj x.val hxV x.property _ _ ha
-    refine ⟨W, j, R.obj.map i.op r, hxW, ?_⟩
-    rw [← hW, map_mul, ← CommRingCat.comp_apply (R.obj.map _), ← Functor.map_comp]
-    rfl
+    obtain ⟨V, hxV, i, j, r, -, hr⟩ := exists_germ_eq_and_mul_map_eq R.obj ha
+    exact ⟨V, i, r, hxV, Subsingleton.elim j i ▸ hr⟩
   choose V i r hxV hr using hloc
   -- the quotients agree on overlaps, so they glue
   obtain ⟨q, hq, -⟩ := TopCat.Sheaf.existsUnique_gluing' R V U i
@@ -128,11 +125,12 @@ lemma bijective_smul_map (h : N.IsLocalEquation t) (i : V ⟶ U) :
       r • N.toSheafOfModules.val.map i.op
         ⟨t, (SheafOfModules.Submodule.mem_sections (R := R)).mp h.mem_sections⟩ := by
   refine ⟨fun r r' hr ↦ ?_, fun ⟨s, hs⟩ ↦ ?_⟩
-  · exact (mul_cancel_right_mem_nonZeroDivisors (h.map i).mem_nonZeroDivisors).mp
-      (congrArg Subtype.val hr)
+  · exact (mul_cancel_right_mem_nonZeroDivisors (h.map i).mem_nonZeroDivisors).mp <|
+      (N.val_toSheafOfModules_smul_map i.op r _).symm.trans <|
+        (congrArg Subtype.val hr).trans (N.val_toSheafOfModules_smul_map i.op r' _)
   · obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp <|
       (h.map i).sections_eq_span.le ((SheafOfModules.Submodule.mem_sections (R := R)).mpr hs)
-    exact ⟨r, Subtype.ext hr⟩
+    exact ⟨r, Subtype.ext ((N.val_toSheafOfModules_smul_map i.op r _).trans hr)⟩
 
 /-- A section whose restriction to every smaller open set is a nonzerodivisor generating the
 sections of `N` is a local equation of `N`. -/
@@ -141,12 +139,10 @@ theorem of_forall_sections_eq_span
       N.sections (op V) = Ideal.span {R.obj.map i.op t}) : N.IsLocalEquation t where
   germ_mem_nonZeroDivisors x hx := by
     refine mem_nonZeroDivisors_iff_right.mpr fun a ha ↦ ?_
-    obtain ⟨V, hVU, hxV, r, rfl⟩ := exists_le_germ_eq R.obj a hx
-    rw [← germ_res_apply R.obj (CategoryTheory.homOfLE hVU) x hxV t, ← map_mul,
-      ← map_zero (germ R.obj V x hxV).hom] at ha
-    obtain ⟨W, hxW, i, j, hW⟩ := germ_eq R.obj x hxV hxV _ _ ha
-    rw [map_mul, map_zero, ← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp] at hW
-    rw [← germ_res_apply R.obj i x hxW, mem_nonZeroDivisors_iff_right.mp (h W _).1 _ hW, map_zero]
+    obtain ⟨V, hxV, i, j, r, rfl, hr⟩ := exists_germ_eq_and_mul_map_eq R.obj (hxU := hx) (s := 0)
+      (ha.trans (map_zero _).symm)
+    rw [map_zero] at hr
+    rw [mem_nonZeroDivisors_iff_right.mp (h V j).1 r hr, map_zero]
   stalkIdeal_eq x hx := by
     refine le_antisymm (fun a ha ↦ ?_) ((Ideal.span_singleton_le_iff_mem _).mpr ?_)
     · obtain ⟨V, hxV, s, hs, rfl⟩ := mem_stalkIdeal_iff.mp ha
@@ -202,14 +198,17 @@ theorem isInvertible_toSheafOfModules_iff
     obtain ⟨U, -, ⟨i, ⟨f⟩⟩, hxU⟩ := hW ⊤ x trivial
     refine ⟨W i, (s i).val, f.le hxU, .of_forall_sections_eq_span fun V j ↦ ⟨?_, ?_⟩⟩
     · refine mem_nonZeroDivisors_iff_right.mpr fun r hr ↦ (hs i V j).1 (Subtype.ext ?_)
-      exact hr.trans (zero_mul _).symm
+      exact (N.val_toSheafOfModules_smul_map j.op r (s i)).trans <| hr.trans <|
+        (zero_mul _).symm.trans (N.val_toSheafOfModules_smul_map j.op 0 (s i)).symm
     · ext a
-      rw [Ideal.mem_span_singleton', mem_sections (R := R)]
+      rw [Ideal.mem_span_singleton']
       refine ⟨fun ha ↦ ?_, ?_⟩
-      · obtain ⟨r, hr⟩ := (hs i V j).2 ⟨a, ha⟩
-        exact ⟨r, congrArg Subtype.val hr⟩
+      · obtain ⟨r, hr⟩ := (hs i V j).2 ⟨a, (mem_sections (R := R)).mp ha⟩
+        exact ⟨r, (N.val_toSheafOfModules_smul_map j.op r (s i)).symm.trans
+          (congrArg Subtype.val hr)⟩
       · rintro ⟨r, rfl⟩
-        exact (r • N.toSheafOfModules.val.map j.op (s i)).property
+        exact Ideal.mul_mem_left _ r <| N.map_sections_le j.op <|
+          Ideal.mem_map_of_mem _ ((mem_sections (R := R)).mpr (s i).property)
   · choose U t hxU ht using h
     refine .of_bijective_smul (M := N.toSheafOfModules) U
       ((Opens.coversTop_iff (X : Type u) U).mpr

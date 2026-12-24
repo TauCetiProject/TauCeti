@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.FormalScheme.Spf.CompletedNeighbourhood.Noether
 import TauCeti.RingTheory.CohenMacaulay.Flat
 import TauCeti.RingTheory.Flat.Colimit
 import TauCeti.RingTheory.KrullDimension.Fiber
+import TauCeti.RingTheory.Regular.Flat
 import TauCeti.RingTheory.RegularLocalRing.Flat
 
 /-!
@@ -312,9 +313,7 @@ theorem germ_topSectionsIso_inv_mem_nonZeroDivisors_iff [IsNoetherianRing A] {a 
       ((Spf A).presheaf.stalk p) := faithfullyFlat_localizationToStalk p
   rw [germ_topSectionsIso_inv, ← isSMulRegular_iff_mem_nonZeroDivisors,
     ← isSMulRegular_iff_mem_nonZeroDivisors]
-  let ℓ := localizationToStalk p
-  exact ⟨fun h x y hxy ↦ FaithfulSMul.algebraMap_injective _ ((Spf A).presheaf.stalk p) <|
-    h ((map_mul ℓ _ x).symm.trans ((congrArg ℓ hxy).trans (map_mul ℓ _ y))), fun h ↦ h.of_flat⟩
+  exact (IsBaseChange.linearMap _ _).isSMulRegular_algebraMap_iff_of_faithfullyFlat _
 
 /-- The stalk of the formal spectrum of a noetherian adic ring `A` at an open prime `𝔭` has the
 Krull dimension of `A_𝔭`. -/

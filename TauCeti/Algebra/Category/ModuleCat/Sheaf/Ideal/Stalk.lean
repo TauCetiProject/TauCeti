@@ -10,6 +10,7 @@ public import Mathlib.Topology.Sheaves.Stalks
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.FiniteType
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
+import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
 # Stalks of ideal sheaves
@@ -220,8 +221,10 @@ theorem exists_finite_stalkIdeal_eq_span [N.toSheafOfModules.IsFiniteType] (x : 
     let ℓ := N.toSheafOfModules.val.stalkLiftCommRing (S := R.obj) y
       (fun V hyV ↦ (germ R.obj V y hyV).hom.toAddMonoidHom.comp
         (N.toSubmodule.obj (op V)).subtype.toAddMonoidHom)
-      (fun j hyV m ↦ germ_res_apply R.obj j y hyV m.val) (fun V hyV r m ↦
-        map_mul (germ R.obj V y hyV).hom r m.val)
+      (fun {V W} j hyV m ↦ (congrArg (germ R.obj V y hyV) (N.val_toSheafOfModules_map j.op m)).trans
+        (germ_res_apply R.obj j y hyV m.val))
+      (fun V hyV r m ↦ (congrArg (germ R.obj V y hyV) (N.val_toSheafOfModules_smul r m)).trans
+        (map_mul (germ R.obj V y hyV).hom r m.val))
     have hℓ {V : Opens X} (hyV : y ∈ V) (m : N.toSheafOfModules.val.obj (op V)) :
         ℓ (germ N.toSheafOfModules.val.presheaf V y hyV m) = germ R.obj V y hyV m.val :=
       N.toSheafOfModules.val.stalkLiftCommRing_germ (S := R.obj) y _ _ _ V hyV m
@@ -254,14 +257,12 @@ theorem exists_le_forall_stalkIdeal_eq_span_singleton {S : Set (R.obj.obj (op U)
     exact germ_mem_stalkIdeal hV hy
   have h₂ : ∀ s ∈ S, ∀ᶠ y in nhds x, ∃ (hyU : y ∈ U) (hyW : y ∈ W),
       germ R.obj W y hyW t ∣ germ R.obj U y hyU s := fun s hs ↦ by
-    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton.mp <|
+    obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp <|
       ((hNS x hx).symm.trans ht).le (Ideal.subset_span ⟨s, hs, rfl⟩)
-    obtain ⟨V, hVW, hxV, r, rfl⟩ := exists_le_germ_eq R.obj a hxW
-    rw [← germ_res_apply R.obj (CategoryTheory.homOfLE hVW) x hxV, ← map_mul] at ha
-    obtain ⟨V', hxV', iU, iV, h⟩ := germ_eq R.obj x hx hxV _ _ ha
-    refine Filter.eventually_of_mem (V'.isOpen.mem_nhds hxV') fun y hy ↦
-      ⟨iU.le hy, hVW (iV.le hy), germ R.obj V y (iV.le hy) r, ?_⟩
-    rw [← germ_res_apply R.obj iU y hy, h, germ_res_apply, map_mul, germ_res_apply]
+    obtain ⟨V, hxV, i, j, r, -, hr⟩ := exists_germ_eq_and_mul_map_eq R.obj ha
+    refine Filter.eventually_of_mem (V.isOpen.mem_nhds hxV) fun y hy ↦
+      ⟨i.le hy, j.le hy, Dvd.intro_left (germ R.obj V y hy r) ?_⟩
+    rw [← germ_res_apply R.obj j y hy, ← map_mul, hr, germ_res_apply]
   obtain ⟨V, hV, hVo, hxV⟩ := eventually_nhds_iff.mp
     ((U.isOpen.eventually_mem hx).and (h₁.and (hS.eventually_all.mpr h₂)))
   refine ⟨⟨V, hVo⟩, hxV, fun y hy ↦ (hV y hy).2.1.1, fun y hy ↦ le_antisymm ?_ ?_⟩

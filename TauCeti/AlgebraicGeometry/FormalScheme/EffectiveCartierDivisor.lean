@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Morphisms.RegularImmersion
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
 import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 
 /-!
 # Effective Cartier divisors on formal schemes
@@ -85,6 +86,12 @@ def IsEffectiveCartier (𝒥 : X.IdealSheafData) : Prop :=
   ∀ x : X, ∃ (U : Opens X) (t : X.presheaf.obj (op U)),
     x ∈ U ∧ IsLocalEquation (R := X.sheaf) 𝒥 t
 
+/-- The definition of an effective Cartier ideal sheaf: it has a local equation near every point. -/
+theorem isEffectiveCartier_iff : 𝒥.IsEffectiveCartier ↔
+    ∀ x : X, ∃ (U : Opens X) (t : X.presheaf.obj (op U)),
+      x ∈ U ∧ IsLocalEquation (R := X.sheaf) 𝒥 t :=
+  Iff.rfl
+
 /-- **Effective Cartier divisors are invertible ideal sheaves.** An ideal sheaf on a formal scheme
 is effective Cartier exactly when it is invertible as a sheaf of modules. -/
 theorem isEffectiveCartier_iff_isInvertible :
@@ -157,11 +164,7 @@ theorem IsEffectiveCartier.extension (h : 𝒥.IsEffectiveCartier) (f : Z ⟶ X)
 is effective Cartier. -/
 theorem IsEffectiveCartier.extension_of_flat (h : 𝒥.IsEffectiveCartier) (f : Z ⟶ X)
     (hf : ∀ z, (f.hom.stalkMap z).hom.Flat) : (𝒥.extension f).IsEffectiveCartier :=
-  h.extension f fun z t ht _ ↦ by
-    have hz := hf z
-    algebraize [(f.hom.stalkMap z).hom]
-    rw [← isSMulRegular_iff_mem_nonZeroDivisors] at ht ⊢
-    exact ht.of_flat
+  h.extension f fun z _ ht _ ↦ (hf z).map_mem_nonZeroDivisors ht
 
 /-- The restriction of an effective Cartier ideal sheaf along an open immersion is effective
 Cartier. -/
