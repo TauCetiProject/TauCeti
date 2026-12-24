@@ -41,8 +41,6 @@ simultaneous conjugation gives the same statement for several elements.
 * `MulActionHom.fixedPointsFiberEquiv`: the bijection for an orbit, with its values
   `MulActionHom.coe_fixedPointsFiberEquiv_mk` and `MulActionHom.coe_fixedPointsFiberEquiv_symm_mk`,
   and its naturality `MulActionHom.map_fixedPointsFiberEquiv_mk`.
-* `MonoidHom.TwistedConjClasses.conj_mem_fixedSubgroup_conj_comp_iff`: for `σ g = g`, when
-  `y * g * y⁻¹` lies in the twisted centralizer of `b`.
 * `MonoidHom.TwistedConjClasses.conjClassesFiberEquiv`: the bijection for conjugacy classes, with
   its values and its naturality.
 
@@ -96,8 +94,9 @@ theorem twistedConjClassesMk_eq_mk_iff_quotientMk_eq (hκ : κ.comp τ = σ.comp
   have hleft : (κ a)⁻¹ * (y⁻¹ * (b * σ y * b⁻¹)) * (b * σ (κ a) * b⁻¹) =
       (κ a)⁻¹ * κ s * σ (κ a) * b⁻¹ := by rw [hs]; group
   have hright : z⁻¹ * (b * σ z * b⁻¹) = κ t * b⁻¹ := by rw [ht]; group
-  rw [hleft, hright, mul_left_inj, ← hinj.eq_iff, map_mul, map_mul, map_inv, hκσ,
-    mul_inv_eq_iff_eq_mul, mul_assoc (κ a)⁻¹, inv_mul_eq_iff_eq_mul, eq_comm]
+  rw [hleft, hright, mul_left_inj, ← hinj.eq_iff]
+  simp only [map_mul, map_inv, hκσ]
+  constructor <;> intro h <;> rw [← h] <;> group
 
 /-- A point fixed by `x ↦ b • φ x` in the orbit of `x₀` is `y • x₀` for some `y`, and
 `y⁻¹ * b * σ y` is the image of an element of `A`. -/
@@ -247,6 +246,13 @@ private instance : MulAction G (ConjPoint G) :=
 /-- An element acts on a point by conjugation. -/
 private theorem smul_toPoint (x y : G) : x • toPoint y = toPoint (x * y * x⁻¹) := rfl
 
+/-- The stabilizer of a point is the centralizer of the element. -/
+private theorem stabilizer_toPoint (g : G) :
+    stabilizer G (toPoint g) = Subgroup.centralizer {g} :=
+  -- The action on `ConjPoint` is `MulAction.compHom G MulAut.conj`. So by definition its
+  -- stabilizers are the pullbacks along `MulAut.conj` of the stabilizers for `MulAut G`.
+  stabilizer_comap_conj_eq_centralizer_singleton g
+
 /-- A homomorphism is equivariant along itself for the actions by conjugation. -/
 private def pointMap {G' : Type*} [Group G'] (f : G →* G') : ConjPoint G →ₑ[f] ConjPoint G' where
   toFun p := toPoint (f (toPoint.symm p))
@@ -313,16 +319,6 @@ private theorem orbitRelQuotientMap_mk_toPoint
       Quotient.mk (orbitRel G (ConjPoint G)) (toPoint g) :=
   conjClassesEquivOrbits_mk h ▸ (conjClassesEquivOrbits σ g b ⟨ConjClasses.mk x, h⟩).property
 
-/-- For `g` fixed by `σ`, the conjugate `y * g * y⁻¹` lies in the twisted centralizer of `b`
-exactly when `y⁻¹ * b * σ y` commutes with `g`. -/
-theorem conj_mem_fixedSubgroup_conj_comp_iff (hg : σ g = g) (y : G) :
-    y * g * y⁻¹ ∈ fixedSubgroup ((MulAut.conj b).toMonoidHom.comp σ) ↔
-      y⁻¹ * b * σ y ∈ Subgroup.centralizer {g} := by
-  rw [mem_fixedSubgroup_iff_toPoint_mem, ← smul_toPoint,
-    MulActionHom.smul_mem_fixedPoints_innerTwist_iff (pointMap_toPoint_of_map_eq hg),
-    ← stabilizer_comap_conj_eq_centralizer_singleton]
-  rfl
-
 /-- **Relative invariants of conjugate elements.** Let `σ` fix `g`, and let `κ` identify `A`,
 with its endomorphism `τ`, with the centralizer of `g`. The conjugacy classes of the twisted
 centralizer of `b` that lie in the conjugacy class of `g` in `G` correspond to the classes of
@@ -335,7 +331,7 @@ noncomputable def conjClassesFiberEquiv (hg : σ g = g) (hκ : κ.comp τ = σ.c
     {c : τ.TwistedConjClasses // map κ hκ c = mk σ b} :=
   (conjClassesEquivOrbits σ g b).trans <|
     MulActionHom.fixedPointsFiberEquiv (φ := pointMap σ) (pointMap_toPoint_of_map_eq hg) hκ hinj
-      (hrange.trans (stabilizer_comap_conj_eq_centralizer_singleton g).symm) b
+      (hrange.trans (stabilizer_toPoint g).symm) b
 
 variable (hg : σ g = g) (hκ : κ.comp τ = σ.comp κ) (hinj : Function.Injective κ)
   (hrange : κ.range = Subgroup.centralizer {g})
@@ -353,7 +349,7 @@ theorem coe_conjClassesFiberEquiv_mk {y : G} (hx : (x : G) = y * g * y⁻¹) {t 
         ⟨_, orbitRelQuotientMap_mk_toPoint h⟩ from Subtype.ext (conjClassesEquivOrbits_mk h)]
   exact MulActionHom.coe_fixedPointsFiberEquiv_mk (φ := pointMap σ)
     (pointMap_toPoint_of_map_eq hg) hκ hinj
-    (hrange.trans (stabilizer_comap_conj_eq_centralizer_singleton g).symm)
+    (hrange.trans (stabilizer_toPoint g).symm)
     (p := ⟨toPoint x, (mem_fixedSubgroup_iff_toPoint_mem _).mp x.property⟩)
     ((congrArg toPoint hx).trans (smul_toPoint y g).symm) ht (orbitRelQuotientMap_mk_toPoint h)
 
@@ -398,10 +394,10 @@ theorem map_conjClassesFiberEquiv_mk {G' A' : Type*} [Group G'] [Group A'] {σ' 
         ⟨_, orbitRelQuotientMap_mk_toPoint h'⟩ from Subtype.ext (conjClassesEquivOrbits_mk h')]
   exact MulActionHom.map_fixedPointsFiberEquiv_mk (φ := pointMap σ) (φ' := pointMap σ')
     (pointMap_toPoint_of_map_eq hg) hκ hinj
-    (hrange.trans (stabilizer_comap_conj_eq_centralizer_singleton g).symm)
+    (hrange.trans (stabilizer_toPoint g).symm)
     (p := ⟨toPoint x, (mem_fixedSubgroup_iff_toPoint_mem _).mp x.property⟩)
     (pointMap_toPoint_of_map_eq hg') hκ' hinj'
-    (hrange'.trans (stabilizer_comap_conj_eq_centralizer_singleton g').symm)
+    (hrange'.trans (stabilizer_toPoint g').symm)
     hf hf' hfκ (pointMap f) ((pointMap_toPoint f g).trans (congrArg toPoint hfg)) hb
     (p' := ⟨toPoint x', (mem_fixedSubgroup_iff_toPoint_mem _).mp x'.property⟩)
     ((congrArg toPoint hx').trans (smul_toPoint z (f x)).symm)

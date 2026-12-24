@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.FixedSubgroup
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Tactic.Group
 
 /-!
 # The fixed points of an inner twist of an endomorphism
@@ -46,6 +47,9 @@ holds for an endomorphism one of whose positive powers is such a Frobenius.
 
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
   when `x * F g * x⁻¹ = g`.
+* `MonoidHom.conj_mem_fixedSubgroup_conj_comp_iff`: for `g` fixed by `F`, the conjugate
+  `y * g * y⁻¹` is fixed by the inner twist of `F` by `b` exactly when `y⁻¹ * b * F y` commutes
+  with `g`.
 * `MonoidHom.stabilizer_twistedConjAction`: the stabilizer of `x` under `F`-twisted conjugation
   is the fixed subgroup of the inner twist of `F` by `x`.
 * `MonoidHom.twistedConjugate_eq_self_iff` and
@@ -80,6 +84,17 @@ theorem mem_fixedSubgroup_conj_comp_iff (F : G →* G) (x g : G) :
     g ∈ fixedSubgroup ((MulAut.conj x).toMonoidHom.comp F) ↔ x * F g * x⁻¹ = g := by
   rw [mem_fixedSubgroup, coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
     MulAut.conj_apply]
+
+/-- For `g` fixed by `F`, the conjugate `y * g * y⁻¹` is fixed by the inner twist of `F` by `b`
+exactly when `y⁻¹ * b * F y` commutes with `g`. -/
+theorem conj_mem_fixedSubgroup_conj_comp_iff {F : G →* G} {g : G} (hg : F g = g) (b y : G) :
+    y * g * y⁻¹ ∈ fixedSubgroup ((MulAut.conj b).toMonoidHom.comp F) ↔
+      y⁻¹ * b * F y ∈ Subgroup.centralizer {g} := by
+  have h : b * (F y * g * (F y)⁻¹) * b⁻¹ =
+      y * ((y⁻¹ * b * F y) * g * (y⁻¹ * b * F y)⁻¹) * y⁻¹ := by group
+  rw [mem_fixedSubgroup_conj_comp_iff, Subgroup.mem_centralizer_singleton_iff, map_mul, map_mul,
+    map_inv, hg, h, mul_left_inj, mul_right_inj, mul_inv_eq_iff_eq_mul]
+  exact Iff.rfl
 
 /-- The stabilizer of `x` under `F`-twisted conjugation `g • x = g * x * (F g)⁻¹` is the fixed
 subgroup of the inner twist `g ↦ x * F g * x⁻¹` of `F` by `x`. -/
