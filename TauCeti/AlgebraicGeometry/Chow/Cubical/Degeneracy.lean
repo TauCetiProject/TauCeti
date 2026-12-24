@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Degeneracies of face-admissible cubical cycles
@@ -80,7 +81,7 @@ lemma IsAdmissibleCubeSupport.preimage_cubeForget [IsLocallyNoetherian X]
   have hself (m : ℕ) (i : Fin (m + 1)) (a) (W : Set 𝔸(ULift.{u} (Fin m); X)) :
       cubeFace X i a ⁻¹' (cubeForget X i ⁻¹' W) = W := by
     ext y
-    simp only [Set.mem_preimage, cubeForget_cubeFace_apply]
+    simp only [Set.mem_preimage, section_apply (cubeFace_cubeForget i a)]
   induction n with
   | zero =>
     refine isAdmissibleCubeSupport_succ_iff.mpr ⟨hdim _ i Z hZ, fun l ε ↦ ?_⟩
@@ -103,7 +104,7 @@ lemma isAdmissibleCubeSupport_preimage_cubeForget_iff [IsLocallyNoetherian X]
       IsAdmissibleCubeSupport X j n Z := by
   refine ⟨fun h ↦ ((isAdmissibleCubeSupport_succ_iff.mp h).2 i false).mono fun y hy ↦ ?_,
     fun h ↦ h.preimage_cubeForget i⟩
-  rwa [Set.mem_preimage, Set.mem_preimage, cubeForget_cubeFace_apply]
+  rwa [Set.mem_preimage, Set.mem_preimage, section_apply (cubeFace_cubeForget i _)]
 
 section Degen
 

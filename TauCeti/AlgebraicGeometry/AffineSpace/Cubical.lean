@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.Data.Fin.SuccAbove
 
 /-!
@@ -113,13 +114,6 @@ lemma cubeFace_cubeForget (i : Fin (n + 1)) (a : Γ(S, ⊤)) :
   simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, cubeForget_appTop_coord,
     cubeFace_appTop_coord_succAbove, Scheme.Hom.id_appTop]
   rfl
-
-/-- On points, inserting a coordinate and forgetting that same coordinate gives the identity. -/
-@[simp]
-lemma cubeForget_cubeFace_apply (i : Fin (n + 1)) (a : Γ(S, ⊤)) (x : 𝔸(ULift.{u} (Fin n); S)) :
-    cubeForget S i (cubeFace S i a x) = x := by
-  rw [← Scheme.Hom.comp_apply, cubeFace_cubeForget]
-  simp
 
 /-- Inserting two face coordinates is independent of the order, with the indices adjusted. -/
 @[reassoc]
@@ -285,7 +279,7 @@ theorem height_eq_height_cubeForget_add_one [IsLocallyNoetherian S] (i : Fin (n 
     (cubeForget S i) 1 y) ?_
   -- The fibre is irreducible, so `y` specializes to the points of the two faces over `π y`.
   have hsp (a : Γ(S, ⊤)) : y ⤳ cubeFace S i a (cubeForget S i y) :=
-    hy.specializes (cubeForget_cubeFace_apply i a _)
+    hy.specializes (TauCeti.AlgebraicGeometry.section_apply (cubeFace_cubeForget i a) _)
   -- The two faces are disjoint, so one of these points differs from `y`.
   obtain ⟨a, ha⟩ : ∃ a : Γ(S, ⊤), cubeFace S i a (cubeForget S i y) ≠ y := by
     by_contra! h
