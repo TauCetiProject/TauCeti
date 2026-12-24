@@ -29,7 +29,9 @@ chains from `L` to `t ^ 2 • L` include the ones with middle term `t ^ a • L`
 ## Main definitions
 
 * `Submodule.IsModificationChain I Λ`: the sequence `Λ` is a chain of modifications along `I`.
-* `Submodule.glueChain I L M`: the chain with ends `L` and `M`, for pairwise coprime ideals.
+* `Submodule.glueChain I L M`: a sequence of submodules glued from `L` and `M`. It is a chain with
+  ends `L` and `M` if the ideals are pairwise coprime and `L` and `M` are modifications of each
+  other along the product of the ideals.
 * `Submodule.modificationChainEquiv`: composition of modifications along pairwise coprime ideals is
   a bijection.
 
@@ -39,7 +41,9 @@ chains from `L` to `t ^ 2 • L` include the ones with middle term `t ^ a • L`
   modification along the product of the ideals.
 * `Submodule.IsModificationChain.eq_glueChain`: a chain along pairwise coprime ideals is determined
   by its ends.
-* `Submodule.isModificationChain_glueChain`: the glued submodules form a chain.
+* `Submodule.isModificationChain_glueChain`, `Submodule.glueChain_zero`,
+  `Submodule.glueChain_last`: if `L` and `M` are modifications of each other along the product of
+  pairwise coprime ideals, then the glued submodules form a chain with ends `L` and `M`.
 * `Submodule.IsModificationChain.span_image_castSucc_eq`,
   `Submodule.IsModificationChain.span_image_succ_eq`: over an algebra in which the other ideals
   generate the unit ideal, the two terms of a step agree with the two ends of the chain.
@@ -48,8 +52,9 @@ chains from `L` to `t ^ 2 • L` include the ones with middle term `t ^ a • L`
 
 ## References
 
-* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*][FarguesScholze],
-  VI.9, for chains of modifications of bundles with disjoint legs.
+* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
+  VI.9](https://arxiv.org/abs/2102.13459), for chains of modifications of
+  bundles with disjoint legs.
 -/
 
 public section
@@ -113,9 +118,12 @@ theorem span_image {A : Type*} [CommSemiring A] [Algebra R A] [Module A W] [IsSc
 
 end IsModificationChain
 
-/-- For pairwise coprime ideals, the chain of modifications with ends `L` and `M`. Its `j`-th term
-is glued from `L`, along the ideals of the first `j` steps, and `M`, along the ideals of the
-remaining steps. -/
+/-- The sequence of submodules whose `j`-th term is glued from `L`, along the product of the ideals
+of the first `j` steps, and `M`, along the product of the ideals of the remaining steps. It is
+defined for all `L` and `M`. If the ideals are pairwise coprime and `L` and `M` are modifications of
+each other along `∏ i, I i`, then it is a chain of modifications with ends `L` and `M`
+(`Submodule.isModificationChain_glueChain`, `Submodule.glueChain_zero`,
+`Submodule.glueChain_last`). -/
 def glueChain (I : Fin m → Ideal R) (L M : Submodule R V) (j : Fin (m + 1)) : Submodule R V :=
   glue (∏ i with i.castSucc < j, I i) (∏ i with j ≤ i.castSucc, I i) L M
 
@@ -151,18 +159,21 @@ section glueChain
 variable (h : IsModificationAlong (∏ i, I i) L M) (hI : Pairwise fun i j ↦ IsCoprime (I i) (I j))
 include h
 
-/-- The glued chain starts at `L`. -/
+/-- If `L` and `M` are modifications of each other along `∏ i, I i`, then the glued sequence starts
+at `L`. -/
 theorem glueChain_zero : glueChain I L M 0 = L := by
   simpa [glueChain_apply] using h.glue_top_left
 
-/-- The glued chain ends at `M`. -/
+/-- If `L` and `M` are modifications of each other along `∏ i, I i`, then the glued sequence ends at
+`M`. -/
 theorem glueChain_last : glueChain I L M (Fin.last m) = M := by
   simpa [glueChain_apply, Fin.castSucc_lt_last, (Fin.castSucc_lt_last _).not_ge] using
     h.glue_top_right
 
 include hI
 
-/-- The glued submodules form a chain of modifications. -/
+/-- If `L` and `M` are modifications of each other along the product of pairwise coprime ideals,
+then the glued submodules form a chain of modifications. -/
 theorem isModificationChain_glueChain : IsModificationChain I (glueChain I L M) := by
   intro j
   have hlt : ∏ i with i.castSucc < j.succ, I i = I j * ∏ i with i.castSucc < j.castSucc, I i := by

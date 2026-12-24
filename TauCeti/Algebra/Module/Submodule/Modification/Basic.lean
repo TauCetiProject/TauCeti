@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Module.LocalizedModule.Submodule
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Maps
-import Mathlib.RingTheory.Finiteness.Ideal
 import TauCeti.Algebra.Module.LocalizedModule.Saturation
+import TauCeti.RingTheory.Ideal.Colon
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Modifications of submodules along an ideal
@@ -44,8 +45,9 @@ containing `I` (`Submodule.isModificationAlong_iff_forall_prime`).
 
 ## References
 
-* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*][FarguesScholze],
-  III.3, for modifications of bundles that are meromorphic along a divisor.
+* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
+  III.3](https://arxiv.org/abs/2102.13459), for modifications of
+  bundles that are meromorphic along a divisor.
 -/
 
 public section
@@ -92,7 +94,7 @@ theorem trans (h : IsModificationAlong I L M) (h' : IsModificationAlong I M N) :
   refine ⟨n + m, ?_, ?_⟩
   · rw [pow_add, mul_smul]
     exact (smul_mono_right _ hLM).trans hMN
-  · rw [add_comm, pow_add, mul_smul]
+  · rw [add_comm n m, pow_add, mul_smul]
     exact (smul_mono_right _ hNM).trans hML
 
 /-- If a power of `J` lies in `I`, then modifications along `I` are modifications along `J`. -/
@@ -111,18 +113,13 @@ theorem mul (h : IsModificationAlong I L M) (h' : IsModificationAlong J M N) :
     IsModificationAlong (I * J) L N :=
   (h.anti Ideal.mul_le_left).trans (h'.anti Ideal.mul_le_right)
 
-private theorem sup_pow_add_smul_le {m n : ℕ} (h : I ^ m • L ≤ M) (h' : J ^ n • L ≤ M) :
-    (I ⊔ J) ^ (m + n) • L ≤ M := by
-  have hle : (I ⊔ J) ^ (m + n) • L ≤ (I ^ m ⊔ J ^ n) • L :=
-    smul_mono_left Ideal.sup_pow_add_le_pow_sup_pow
-  exact hle.trans ((sup_smul (I ^ m) (J ^ n) L).trans_le (sup_le h h'))
-
 /-- A modification along `I` and along `J` is a modification along `I ⊔ J`. -/
 theorem sup (h : IsModificationAlong I L M) (h' : IsModificationAlong J L M) :
     IsModificationAlong (I ⊔ J) L M := by
   obtain ⟨m, hLM, hML⟩ := h
   obtain ⟨n, hLM', hML'⟩ := h'
-  exact ⟨m + n, sup_pow_add_smul_le hLM hLM', sup_pow_add_smul_le hML hML'⟩
+  exact ⟨m + n, (sup_pow_add_smul_le_sup I J m n L).trans (sup_le hLM hLM'),
+    (sup_pow_add_smul_le_sup I J m n M).trans (sup_le hML hML')⟩
 
 end IsModificationAlong
 
@@ -227,20 +224,6 @@ end IsModificationAlong
 
 section Prime
 
-/-- If every prime `p` not containing the finitely generated ideal `I` admits a multiplier outside
-`p` carrying `L` into `M`, then a power of `I` carries `L` into `M`. -/
-private theorem exists_pow_smul_le (hI : I.FG)
-    (h : ∀ p : Ideal R, [p.IsPrime] → ¬ I ≤ p → ∃ r ∈ p.primeCompl, ∀ x ∈ L, r • x ∈ M) :
-    ∃ n : ℕ, I ^ n • L ≤ M := by
-  have hle : I ≤ (M.colon (L : Set V)).radical := by
-    rw [Ideal.radical_eq_sInf]
-    refine le_sInf fun p ⟨hLp, _⟩ ↦ ?_
-    by_contra hIp
-    obtain ⟨r, hr, hrL⟩ := h p hIp
-    exact hr (hLp (mem_colon.2 hrL))
-  obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg hle hI
-  exact ⟨n, smul_le.2 fun r hr ↦ mem_colon.1 (hn hr)⟩
-
 /-- For finitely generated `I`, `L` and `M`, the submodules `L` and `M` are modifications of each
 other along `I` if and only if they agree away from `V(I)`, that is, have the same localization at
 every prime not containing `I`. -/
@@ -256,7 +239,8 @@ theorem isModificationAlong_iff_forall_prime (hI : I.FG) (hL : L.FG) (hM : M.FG)
           (⟨r, hrp⟩ : p.primeCompl))) _
   · have key {P Q : Submodule R V} (hP : P.FG) (h : ∀ p : Ideal R, [p.IsPrime] → ¬ I ≤ p →
         P.localized p.primeCompl = Q.localized p.primeCompl) : ∃ n : ℕ, I ^ n • P ≤ Q := by
-      refine exists_pow_smul_le hI fun p hp hIp ↦ hP.exists_smul_mem_of_le_saturation ?_
+      refine exists_pow_smul_le_of_forall_prime hI fun p hp hIp ↦
+        hP.exists_smul_mem_of_le_saturation ?_
       rw [← comap_localized' (Localization p.primeCompl) p.primeCompl
         (LocalizedModule.mkLinearMap p.primeCompl V)]
       refine le_trans ?_ (comap_mono (restrictScalars_mono R (h p hIp).le))

@@ -207,14 +207,10 @@ omit [IsLocalization S P] in
 scalar multiple `I • A`. -/
 theorem coeToSubmodule_coeIdeal_mul (I : Ideal R) (A : FractionalIdeal S P) :
     ((I * A : FractionalIdeal S P) : Submodule R P) = I • (A : Submodule R P) := by
-  rw [coeToSubmodule_mul]
-  refine le_antisymm (Submodule.mul_le.2 fun y hy x hx ↦ ?_)
-    (Submodule.smul_le.2 fun r hr x hx ↦ ?_)
-  · obtain ⟨r, hr, rfl⟩ := (mem_coeIdeal S).1 hy
-    rw [← Algebra.smul_def]
-    exact Submodule.smul_mem_smul hr hx
-  · rw [Algebra.smul_def]
-    exact Submodule.mul_mem_mul (mem_coeIdeal_of_mem S hr) hx
+  rw [coeToSubmodule_mul, coeToSubmodule_coeIdeal, Algebra.smul_def]
+  -- `coeSubmodule P I` and `algebraMap (Ideal R) (Submodule R P) I` are both defined as the image
+  -- of `I` under `Algebra.linearMap R P`.
+  rfl
 
 /-- Scaling a fractional ideal by a unit and then by its inverse returns the ideal. -/
 theorem spanSingleton_inv_mul_cancel_left (x : Pˣ) (I : FractionalIdeal S P) :

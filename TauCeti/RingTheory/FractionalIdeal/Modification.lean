@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.Factorization
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.Algebra.Module.Submodule.Modification.Glue
 import TauCeti.RingTheory.FractionalIdeal.Operations
 
@@ -72,7 +72,7 @@ theorem isModificationAlong_iff_exists_zpow (v : HeightOneSpectrum R)
     obtain ⟨k, -, hk⟩ := (dvd_prime_pow v.prime _).1 (Ideal.dvd_iff_le.2 hle)
     rw [associated_iff_eq.1 hk, coeIdeal_pow] at h𝔞
     refine ⟨k - n, congrArg (· * B) ?_⟩
-    rw [zpow_sub₀ hv, eq_div_iff (zpow_ne_zero _ hv), mul_comm, zpow_natCast, zpow_natCast, h𝔞]
+    rw [zpow_natCast_sub_natCast₀ hv, h𝔞, mul_div_cancel_left₀ C (pow_ne_zero n hv)]
   · rintro ⟨k, rfl⟩
     have hle (l : ℤ) (hl : 0 ≤ l) : (v.asIdeal : FractionalIdeal R⁰ K) ^ l * B ≤ B := by
       lift l to ℕ using hl
@@ -81,8 +81,12 @@ theorem isModificationAlong_iff_exists_zpow (v : HeightOneSpectrum R)
     refine ⟨k.natAbs, ?_, ?_⟩
     · rw [← zpow_natCast, ← mul_assoc, ← zpow_add₀ hv]
       exact hle _ (by omega)
-    · rw [← zpow_natCast, ← sub_add_cancel (k.natAbs : ℤ) k, zpow_add₀ hv, mul_assoc, mul_left_comm]
-      exact mul_le_mul_right (hle _ (by omega)) _
+    · calc
+        (v.asIdeal : FractionalIdeal R⁰ K) ^ k.natAbs * B =
+            (v.asIdeal : FractionalIdeal R⁰ K) ^ k *
+              ((v.asIdeal : FractionalIdeal R⁰ K) ^ (k.natAbs - k : ℤ) * B) := by
+          rw [← mul_assoc, ← zpow_add₀ hv, add_sub_cancel, zpow_natCast]
+        _ ≤ (v.asIdeal : FractionalIdeal R⁰ K) ^ k * B := mul_le_mul_right (hle _ (by omega)) _
 
 /-- The intermediate term of a modification in two steps, along `v` and then along `w`, between
 `v ^ a * w ^ b * B` and `B` is `w ^ b * B`. -/
