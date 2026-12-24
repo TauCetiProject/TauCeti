@@ -43,6 +43,7 @@ operations dual to the exterior generators `τᵢ`.
 ## Main definitions
 
 * `TauCeti.MilnorHopfAlgebra.chainHopfIdeal`: the Hopf ideal `(ξₛ ^ p ^ r | s ≥ 1, r + s ≥ N)`.
+* `TauCeti.MilnorHopfAlgebra.chainBasis`: the monomial basis of the quotient.
 
 ## Main results
 
@@ -152,6 +153,29 @@ theorem prod_xi_pow_mem_chainHopfIdeal_iff [Nontrivial R] {N : ℕ} {c : ℕ →
     (c.prod fun s k ↦ (xi (s + 1) : MilnorHopfAlgebra R p) ^ k) ∈ chainHopfIdeal R p N ↔
       ∃ s, p ^ (N - (s + 1)) ≤ c s :=
   prod_xi_pow_mem_profileHopfIdeal_iff _
+
+variable (R p) in
+/-- **The monomial basis of the finite quotients**: the classes of the monomials
+`∏ ξ (s + 1) ^ c s` with `c s < p ^ (N - (s + 1))` for all `s`. -/
+noncomputable def chainBasis [Nontrivial R] (N : ℕ) :
+    Module.Basis {c : ℕ →₀ ℕ // ∀ s, c s < p ^ (N - (s + 1))} R
+      (MilnorHopfAlgebra R p ⧸ (chainHopfIdeal R p N).toIdeal) :=
+  profileBasis R p (isProfile_const_tsub N)
+
+@[simp]
+theorem chainBasis_apply [Nontrivial R] {N : ℕ}
+    (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ (N - (s + 1))}) :
+    chainBasis R p N c = Ideal.Quotient.mk (chainHopfIdeal R p N).toIdeal
+      ((c : ℕ →₀ ℕ).prod fun s k ↦ xi (s + 1) ^ k) :=
+  profileBasis_apply _ c
+
+/-- The coordinates of the class of `x` in the monomial basis are the coefficients of `x`. -/
+@[simp]
+theorem chainBasis_repr_mk [Nontrivial R] {N : ℕ} (x : MilnorHopfAlgebra R p)
+    (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ (N - (s + 1))}) :
+    (chainBasis R p N).repr (Ideal.Quotient.mk (chainHopfIdeal R p N).toIdeal x) c =
+      ((mvPolynomialEquiv R p).symm x).coeff c :=
+  profileBasis_repr_mk _ x c
 
 /-! ### Degrees -/
 

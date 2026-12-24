@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.Coalgebra.Quotient
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.LinearAlgebra.Dual.Rank
 
 /-!
 # The annihilator of a coideal in the convolution dual
@@ -68,9 +68,8 @@ variable {I J : Submodule R C} [I.IsCoideal] [J.IsCoideal]
 theorem mem_dualAnnihilatorSubalgebra {φ : ConvolutionDual R C} :
     φ ∈ I.dualAnnihilatorSubalgebra ↔ ∀ x ∈ I, φ.ofConv x = 0 := by
   rw [dualAnnihilatorSubalgebra,
-    CoalgHom.mem_range_convPrecomp_iff_of_surjective (Quotient.mk_surjective I),
-    mem_dualAnnihilator]
-  simp
+    CoalgHom.mem_range_convPrecomp_iff_of_surjective (Quotient.mk_surjective I)]
+  simp [IsMemLE.le_iff_mem_imp_mem]
 
 /-- The submodule underlying `I.dualAnnihilatorSubalgebra` is the dual annihilator of `I`. -/
 theorem toSubmodule_dualAnnihilatorSubalgebra :
@@ -111,8 +110,8 @@ noncomputable def dualEquivDualAnnihilatorSubalgebraOfSurjective (f : C →ₗc[
   (AlgEquiv.ofInjective f.convPrecomp (convPrecomp_injective hf)).trans
     (Subalgebra.equivOfEq _ _ (by
       ext φ
-      rw [mem_range_convPrecomp_iff_of_surjective hf, hI, Submodule.mem_dualAnnihilator,
-        Submodule.mem_dualAnnihilatorSubalgebra]))
+      rw [mem_range_convPrecomp_iff_of_surjective hf, hI, Submodule.mem_dualAnnihilatorSubalgebra]
+      simp [IsMemLE.le_iff_mem_imp_mem]))
 
 /-- `dualEquivDualAnnihilatorSubalgebraOfSurjective` is composition with `f`. -/
 @[simp]
@@ -137,13 +136,12 @@ theorem dualEquivDualAnnihilatorSubalgebraOfSurjective_symm_apply_ofConv (f : C 
     AlgEquiv.apply_symm_apply]
 
 /-- The annihilator of the kernel `I` of a surjective coalgebra homomorphism `f : C → D` onto a
-finite free module has the rank of `D`. -/
-theorem finrank_dualAnnihilatorSubalgebra_of_surjective [Module.Free R D] [Module.Finite R D]
-    (f : C →ₗc[R] D) (hf : Function.Surjective f) (hI : LinearMap.ker (f : C →ₗ[R] D) = I) :
+free module has the rank of `D`. -/
+theorem finrank_dualAnnihilatorSubalgebra_of_surjective [Module.Free R D] (f : C →ₗc[R] D)
+    (hf : Function.Surjective f) (hI : LinearMap.ker (f : C →ₗ[R] D) = I) :
     Module.finrank R I.dualAnnihilatorSubalgebra = Module.finrank R D := by
-  nontriviality R
   rw [← (dualEquivDualAnnihilatorSubalgebraOfSurjective f hf hI).toLinearEquiv.finrank_eq,
-    (WithConv.linearEquiv R _).finrank_eq, Module.finrank_linearMap_self]
+    (WithConv.linearEquiv R _).finrank_eq, Module.finrank_dual]
 
 end CoalgHom
 
@@ -178,9 +176,9 @@ theorem dualQuotEquivDualAnnihilatorSubalgebra_symm_apply_ofConv_mk
       (φ : ConvolutionDual R H).ofConv x := by
   rw [← dualQuotEquivDualAnnihilatorSubalgebra_apply_ofConv, AlgEquiv.apply_symm_apply]
 
-/-- The annihilator of a two-sided coideal with finite free quotient has the rank of the
+/-- The annihilator of a two-sided coideal with free quotient has the rank of the
 quotient. -/
-theorem finrank_dualAnnihilatorSubalgebra [Module.Free R (H ⧸ I)] [Module.Finite R (H ⧸ I)] :
+theorem finrank_dualAnnihilatorSubalgebra [Module.Free R (H ⧸ I)] :
     Module.finrank R (I.restrictScalars R).dualAnnihilatorSubalgebra =
       Module.finrank R (H ⧸ I) :=
   CoalgHom.finrank_dualAnnihilatorSubalgebra_of_surjective

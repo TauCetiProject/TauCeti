@@ -225,6 +225,11 @@ private noncomputable def quotientEquiv {h : ℕ → ℕ} (hh : IsProfile h) :
       MilnorHopfAlgebra R p ⧸ (profileHopfIdeal R p hh).toIdeal :=
   Ideal.quotientEquivAlg _ _ (mvPolynomialEquiv R p) (profileHopfIdeal_toIdeal_eq_map hh)
 
+private theorem quotientEquiv_mk {h : ℕ → ℕ} (hh : IsProfile h) (y : MvPolynomial ℕ R) :
+    quotientEquiv hh (Ideal.Quotient.mk _ y) =
+      Ideal.Quotient.mk (profileHopfIdeal R p hh).toIdeal (mvPolynomialEquiv R p y) := by
+  rw [quotientEquiv, Ideal.quotientEquivAlg_mk]
+
 variable [Nontrivial R]
 
 variable (R p) in
@@ -241,8 +246,18 @@ theorem profileBasis_apply {h : ℕ → ℕ} (hh : IsProfile h)
     profileBasis R p hh c = Ideal.Quotient.mk (profileHopfIdeal R p hh).toIdeal
       ((c : ℕ →₀ ℕ).prod fun s k ↦ xi (s + 1) ^ k) := by
   rw [profileBasis, Module.Basis.map_apply, basisQuotientSpanRangeXPow_apply,
-    AlgEquiv.toLinearEquiv_apply, quotientEquiv, Ideal.quotientEquivAlg_mk,
-    mvPolynomialEquiv_monomial, one_smul]
+    AlgEquiv.toLinearEquiv_apply, quotientEquiv_mk, mvPolynomialEquiv_monomial, one_smul]
+
+/-- The coordinates of the class of `x` in the monomial basis are the coefficients of `x`. -/
+@[simp]
+theorem profileBasis_repr_mk {h : ℕ → ℕ} (hh : IsProfile h) (x : MilnorHopfAlgebra R p)
+    (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
+    (profileBasis R p hh).repr (Ideal.Quotient.mk (profileHopfIdeal R p hh).toIdeal x) c =
+      ((mvPolynomialEquiv R p).symm x).coeff c := by
+  obtain ⟨y, rfl⟩ := (mvPolynomialEquiv R p).surjective x
+  rw [AlgEquiv.symm_apply_apply, ← quotientEquiv_mk, profileBasis, Module.Basis.map_repr,
+    LinearEquiv.trans_apply, ← AlgEquiv.toLinearEquiv_apply, LinearEquiv.symm_apply_apply,
+    basisQuotientSpanRangeXPow_repr_mk]
 
 /-- A monomial `∏ ξ (s + 1) ^ c s` lies in the Hopf ideal of a profile function `h` exactly when
 some exponent `c s` is at least `p ^ h (s + 1)`. -/

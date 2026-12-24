@@ -135,6 +135,20 @@ theorem basisQuotientSpanRangeXPow_apply (c : {c : σ →₀ ℕ // ∀ i, c i <
         (monomial (c : σ →₀ ℕ) 1) := by
   simp [basisQuotientSpanRangeXPow]
 
+/-- The coordinates of the class of `f` in the standard monomial basis are the coefficients of
+`f`. -/
+@[simp]
+theorem basisQuotientSpanRangeXPow_repr_mk (f : MvPolynomial σ R)
+    (c : {c : σ →₀ ℕ // ∀ i, c i < n i}) :
+    (basisQuotientSpanRangeXPow n).repr (Ideal.Quotient.mk _ f) c = f.coeff c := by
+  let := (exists_wellFoundedGT σ).choose
+  have := (exists_wellFoundedGT σ).choose_spec
+  have h := (MonomialOrder.lex.isGroebnerBasis_range_X_pow (R := R) n).sub_normalForm_mem
+    (MonomialOrder.lex.isUnit_leadingCoeff_X_pow n) f
+  have h := mem_ideal_span_range_X_pow_iff_coeff_eq_zero.mp h c c.property
+  rw [AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero] at h
+  simp [basisQuotientSpanRangeXPow, h]
+
 omit [Nontrivial R] in
 /-- The quotient of `MvPolynomial σ R` by the pure powers `X i ^ n i` is a free `R`-module. -/
 instance moduleFree_quotient_span_range_X_pow :
@@ -165,6 +179,16 @@ theorem basisQuotientSpanRangeXPowOfEqOne_apply {s : Finset σ} (hs : ∀ i ∉ 
         (monomial (c : σ →₀ ℕ) 1) := by
   rw [basisQuotientSpanRangeXPowOfEqOne, Module.Basis.reindex_apply,
     basisQuotientSpanRangeXPow_apply, Equiv.subtypeEquivRight_symm_apply_coe]
+
+variable {n} in
+/-- The coordinates of the class of `f` in `basisQuotientSpanRangeXPowOfEqOne` are the coefficients
+of `f`. -/
+@[simp]
+theorem basisQuotientSpanRangeXPowOfEqOne_repr_mk {s : Finset σ} (hs : ∀ i ∉ s, n i = 1)
+    (f : MvPolynomial σ R) (c : s.finsupp fun i ↦ Finset.range (n i)) :
+    (basisQuotientSpanRangeXPowOfEqOne hs).repr (Ideal.Quotient.mk _ f) c = f.coeff c := by
+  rw [basisQuotientSpanRangeXPowOfEqOne, Module.Basis.repr_reindex_apply,
+    basisQuotientSpanRangeXPow_repr_mk, Equiv.subtypeEquivRight_symm_apply_coe]
 
 omit [Nontrivial R] in
 variable {n} in
