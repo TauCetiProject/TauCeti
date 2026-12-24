@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Limits
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.RiemannFormula
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Watson
 
 /-!
 # The modulus and the complementary modulus of the theta functions
@@ -22,6 +23,11 @@ The modulus and the complementary modulus attached to `τ` are the quotients of 
 (DLMF 20.9.1, 22.2.2). For `0 < τ.im` they satisfy `k² + k′² = 1`, by Jacobi's quartic identity
 `θ₃⁴(0|τ) = θ₂⁴(0|τ) + θ₄⁴(0|τ)`. For `τ.im ≤ 0` both are `0`.
 
+Under the doubling `τ ↦ 2τ` the moduli change by Landen's rule `k(2τ) = (1 − k′(τ))/(1 + k′(τ))`
+(DLMF 22.7.1), and under the halving `τ ↦ τ/2` by Gauss's rule `k′(τ/2) = (1 − k(τ))/(1 + k(τ))`
+(DLMF 22.7.5); both follow from Watson's identities `θ₃²(0|τ) = θ₃²(0|2τ) + θ₂²(0|2τ)` and
+`θ₄²(0|τ) = θ₃²(0|2τ) − θ₂²(0|2τ)`.
+
 ## Main definitions
 
 * `TauCeti.thetaModulus τ`: the modulus `k`.
@@ -30,11 +36,14 @@ The modulus and the complementary modulus attached to `τ` are the quotients of 
 ## Main results
 
 * `TauCeti.thetaModulus_sq_add_thetaComplModulus_sq`: `k² + k′² = 1`.
-* `TauCeti.one_add_thetaComplModulus_ne_zero`: `1 + k′ ≠ 0` for every `τ`.
+* `TauCeti.one_add_thetaModulus_ne_zero`, `TauCeti.one_add_thetaComplModulus_ne_zero`: `1 + k ≠ 0`
+  and `1 + k′ ≠ 0` for every `τ`.
 * `TauCeti.thetaModulus_ne_zero`, `TauCeti.thetaComplModulus_ne_zero`: `k ≠ 0` and `k′ ≠ 0` for
   `0 < τ.im`.
 * `TauCeti.thetaModulus_neg_inv`, `TauCeti.thetaComplModulus_neg_inv`: inversion interchanges
   the modulus and complementary modulus.
+* `TauCeti.thetaModulus_two_mul`, `TauCeti.thetaComplModulus_div_two`: the moduli at `2τ` and at
+  `τ/2`.
 * `TauCeti.tendsto_thetaModulus_comap_im_atTop`, `TauCeti.tendsto_thetaComplModulus_comap_im_atTop`:
   `k → 0` and `k′ → 1` as `im τ → ∞`.
 * `TauCeti.differentiableAt_thetaModulus`, `TauCeti.differentiableAt_thetaComplModulus`: `k` and
@@ -44,7 +53,7 @@ The modulus and the complementary modulus attached to `τ` are the quotients of 
 
 * E. T. Whittaker, G. N. Watson, *A Course of Modern Analysis*, 4th ed., §21.61.
 * D. F. Lawden, *Elliptic Functions and Applications*, (2.1.7).
-* NIST *Digital Library of Mathematical Functions*, 20.9.1, 22.2.2.
+* NIST *Digital Library of Mathematical Functions*, 20.9.1, 22.2.2, 22.7.1, 22.7.5.
 -/
 
 public section
@@ -103,6 +112,14 @@ theorem one_add_thetaComplModulus_ne_zero (τ : ℂ) : 1 + thetaComplModulus τ 
   refine fun h ↦ thetaModulus_ne_zero hτ ((pow_eq_zero_iff two_ne_zero).mp ?_)
   linear_combination thetaModulus_sq_add_thetaComplModulus_sq hτ + (1 - thetaComplModulus τ) * h
 
+/-- `1 + k ≠ 0` for every `τ`: for `0 < τ.im`, `k = -1` would give `k′² = 1 - k² = 0`, and for
+`τ.im ≤ 0` one has `k = 0`. -/
+theorem one_add_thetaModulus_ne_zero (τ : ℂ) : 1 + thetaModulus τ ≠ 0 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [thetaModulus_undef hτ]
+  refine fun h ↦ thetaComplModulus_ne_zero hτ ((pow_eq_zero_iff two_ne_zero).mp ?_)
+  linear_combination thetaModulus_sq_add_thetaComplModulus_sq hτ + (1 - thetaModulus τ) * h
+
 /-- **The modulus at `-1/τ`**: `k(-1/τ) = k′(τ)`, for every `τ`. -/
 @[simp]
 theorem thetaModulus_neg_inv (τ : ℂ) : thetaModulus (-1 / τ) = thetaComplModulus τ := by
@@ -117,6 +134,30 @@ modulus law at `-1/τ`, since `τ ↦ -1/τ` is an involution. -/
 @[simp]
 theorem thetaComplModulus_neg_inv (τ : ℂ) : thetaComplModulus (-1 / τ) = thetaModulus τ := by
   simpa [neg_div] using (thetaModulus_neg_inv (-1 / τ)).symm
+
+/-- **The modulus at `2τ`** (Landen's modulus, DLMF 22.7.1):
+`k(2τ) = (1 - k′(τ))/(1 + k′(τ))` for `0 < τ.im`. -/
+theorem thetaModulus_two_mul {τ : ℂ} (hτ : 0 < τ.im) :
+    thetaModulus (2 * τ) = (1 - thetaComplModulus τ) / (1 + thetaComplModulus τ) := by
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h3' := jacobiThetaThree_zero_ne_zero (τ := 2 * τ) (by simpa using hτ)
+  have hs : jacobiThetaThree 0 (2 * τ) ^ 2 + jacobiThetaTwo 0 (2 * τ) ^ 2 ≠ 0 :=
+    jacobiThetaThree_zero_sq τ ▸ pow_ne_zero 2 h3
+  rw [thetaModulus_def, thetaComplModulus_def, jacobiThetaFour_zero_sq τ,
+    jacobiThetaThree_zero_sq τ]
+  field_simp
+  ring
+
+/-- **The complementary modulus at `τ/2`** (Gauss's complementary modulus, DLMF 22.7.5):
+`k′(τ/2) = (1 - k(τ))/(1 + k(τ))` for `0 < τ.im`. -/
+theorem thetaComplModulus_div_two {τ : ℂ} (hτ : 0 < τ.im) :
+    thetaComplModulus (τ / 2) = (1 - thetaModulus τ) / (1 + thetaModulus τ) := by
+  -- `x ↦ (1 - x)/(1 + x)` is an involution, so this is the modulus law at `2 (τ/2)`
+  obtain ⟨τ, rfl⟩ : ∃ σ, τ = 2 * σ := ⟨τ / 2, by ring⟩
+  rw [mul_div_cancel_left₀ τ two_ne_zero, thetaModulus_two_mul (by simpa using hτ)]
+  have h := one_add_thetaComplModulus_ne_zero τ
+  field_simp
+  ring
 
 open Filter Topology
 open scoped Real
