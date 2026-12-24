@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.Metrizable.Basic
 public import Mathlib.Topology.Sequences
+import TauCeti.Probability.Process.Indistinguishable
 
 /-!
 # Everywhere-continuous measurable versions of stochastic processes
@@ -19,6 +21,8 @@ and sample paths continuous on every outcome. Over a separable Fréchet–Urysoh
 pseudometrizable state space, `TauCeti.Probability.exists_stronglyMeasurable_continuous_indist` and
 `TauCeti.Probability.exists_stronglyMeasurable_continuous_eval_eq_indist` construct such
 indistinguishable versions (optionally pinning `Y t₀ ω = e₀` everywhere when `X t₀ =ᵐ[P] e₀`).
+Consequently (`TauCeti.Probability.aestronglyMeasurable_uncurry_of_ae_continuous`) a process with
+almost surely continuous paths is jointly almost everywhere strongly measurable in time and outcome.
 -/
 
 public section
@@ -91,5 +95,16 @@ theorem exists_stronglyMeasurable_continuous_eval_eq_indist {X : ι → Ω → E
   have : Nonempty ι := ⟨t₀⟩
   obtain ⟨Y, hYm, hYc, hYq, hYX⟩ := exists_stronglyMeasurable_continuous_indist_aux hX hc e₀ h0
   exact ⟨Y, hYm, hYc, fun ω ↦ (hYq ω).elim (fun h ↦ (h.2 t₀).trans h.1) (· t₀), hYX⟩
+
+/-- An almost surely continuous process with almost everywhere strongly measurable fixed-time
+evaluations is jointly almost everywhere strongly measurable in time and outcome, for every measure
+on time. -/
+theorem aestronglyMeasurable_uncurry_of_ae_continuous {T : Type*} [TopologicalSpace T]
+    [MetrizableSpace T] [SecondCountableTopology T] [MeasurableSpace T] [OpensMeasurableSpace T]
+    {X : T → Ω → E} (hX : ∀ t, AEStronglyMeasurable (X t) P) (hc : ∀ᵐ ω ∂P, Continuous (X · ω))
+    (μ : Measure T) : AEStronglyMeasurable (Function.uncurry X) (μ.prod P) := by
+  obtain ⟨Y, hYm, hYc, hYX⟩ := exists_stronglyMeasurable_continuous_indist hX hc
+  exact (stronglyMeasurable_uncurry_of_continuous_of_stronglyMeasurable hYc
+    hYm).aestronglyMeasurable.congr (hYX.uncurry_ae_eq_prod μ)
 
 end TauCeti.Probability
