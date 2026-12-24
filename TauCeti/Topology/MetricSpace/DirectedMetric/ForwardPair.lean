@@ -147,6 +147,7 @@ theorem rescaleCost_one (e : C(ForwardPair ℝ, ℝ)) : rescaleCost 1 1 one_pos 
   simp
 
 /-- Successive rescalings multiply the factors. -/
+@[simp]
 theorem rescaleCost_rescaleCost {c' a' b' : ℝ} (hb' : 0 < b') :
     rescaleCost c' a' hb' (rescaleCost c a hb e) =
       rescaleCost (c' * c) (a * a') (mul_pos hb hb') e := by
@@ -198,6 +199,7 @@ theorem dirichletRescale_one (e : C(ForwardPair ℝ, ℝ)) : dirichletRescale 1 
   simp [dirichletRescale]
 
 /-- The rescalings compose as `(e_ε)_δ = e_(δ ε)`. -/
+@[simp]
 theorem dirichletRescale_dirichletRescale {δ : ℝ} (hδ : 0 ≤ δ) (ε : ℝ) (e : C(ForwardPair ℝ, ℝ)) :
     dirichletRescale δ (dirichletRescale ε e) = dirichletRescale (δ * ε) e := by
   simp only [dirichletRescale, rescaleCost_rescaleCost, Real.sqrt_mul hδ, mul_inv_rev, mul_one]
@@ -232,6 +234,7 @@ theorem kpzRescale_one (e : C(ForwardPair ℝ, ℝ)) : kpzRescale one_pos e = e 
   simp
 
 /-- The `1:2:3` rescalings compose by multiplying their factors. -/
+@[simp]
 theorem kpzRescale_kpzRescale {q r : ℝ} (hq : 0 < q) (hr : 0 < r) (e : C(ForwardPair ℝ, ℝ)) :
     kpzRescale hr (kpzRescale hq e) = kpzRescale (mul_pos hr hq) e := by
   simp only [kpzRescale, rescaleCost_rescaleCost, mul_inv_rev, mul_pow]

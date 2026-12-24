@@ -35,6 +35,8 @@ all pairs of space-time points is a random directed metric of negative sign.
 
 ## Main results
 
+* `TauCeti.IsDirectedLandscape.exists_hasLaw_costSlice_of_lt`: between any two times `s < t` the
+  directed landscape has the law of an Airy sheet of scale `(t - s)^{1/3}`.
 * `TauCeti.IsDirectedLandscape.hasLaw`, `TauCeti.IsDirectedLandscape.measure_le`: the one-point law.
 * `TauCeti.IsDirectedLandscape.hasLaw_skew`: the one-point law of the skew transformation, which
   fixes the sign of its parabolic correction.
@@ -119,11 +121,21 @@ theorem isProbabilityMeasure (hL : IsDirectedLandscape P L) : IsProbabilityMeasu
   (hL.iIndepFun_costSlice (n := 0) finZeroElim finZeroElim finZeroElim
     Subsingleton.pairwise).isProbabilityMeasure
 
+/-- Between any two times `s < t` the directed landscape has the law of an Airy sheet of scale
+`(t - s)^{1/3}`. -/
+theorem exists_hasLaw_costSlice_of_lt (hL : IsDirectedLandscape P L) {s t : ℝ} (hst : s < t) :
+    ∃ μ, IsAirySheetLaw μ ∧
+      HasLaw (fun ω ↦ costSlice hst (L ω)) (μ.map (scaleSheet ((t - s) ^ (1 / 3 : ℝ)))) P := by
+  have h : ((t - s) ^ (1 / 3 : ℝ)) ^ 3 = t - s := by
+    simpa using Real.rpow_inv_natCast_pow (sub_pos.2 hst).le three_ne_zero
+  simpa only [h, add_sub_cancel] using
+    hL.exists_hasLaw_costSlice s (Real.rpow_pos_of_pos (sub_pos.2 hst) (1 / 3))
+
 /-- Over a time interval of length one the directed landscape has an Airy sheet law. -/
 theorem isAirySheetLaw_map_costSlice (hL : IsDirectedLandscape P L) (t : ℝ) :
     IsAirySheetLaw (P.map fun ω ↦ costSlice (lt_add_one t) (L ω)) := by
-  obtain ⟨μ, hμ, hP⟩ := hL.exists_hasLaw_costSlice t one_pos
-  simp only [one_pow, scaleSheet_one, Measure.map_id] at hP
+  obtain ⟨μ, hμ, hP⟩ := hL.exists_hasLaw_costSlice_of_lt (lt_add_one t)
+  simp only [add_sub_cancel_left, Real.one_rpow, scaleSheet_one, Measure.map_id] at hP
   rwa [hP.map_eq]
 
 /-- **The one-point law of the directed landscape.** For `s < t`, the value `ℒ(x, s; y, t)` has the
@@ -131,18 +143,14 @@ law of `(t - s)^{1/3} T - (y - x)² / (t - s)`, with `T` of GUE Tracy–Widom la
 theorem hasLaw (hL : IsDirectedLandscape P L) (x y : ℝ) {s t : ℝ} (hst : s < t) :
     HasLaw (fun ω ↦ L ω ⟨((x, s), (y, t)), hst⟩)
       (tracyWidomTwoMeasure.map fun T ↦ (t - s) ^ (1 / 3 : ℝ) * T - (y - x) ^ 2 / (t - s)) P := by
-  -- Write the elapsed time as `σ³`.
-  obtain ⟨σ, hσ, rfl⟩ : ∃ σ : ℝ, 0 < σ ∧ t = s + σ ^ 3 := by
-    have h := Real.rpow_inv_natCast_pow (sub_pos.2 hst).le three_ne_zero
-    exact ⟨_, Real.rpow_pos_of_pos (sub_pos.2 hst) _, by rw [h, add_sub_cancel]⟩
-  have hroot : (σ ^ 3) ^ (1 / 3 : ℝ) = σ := by
-    simpa using Real.pow_rpow_inv_natCast hσ.le three_ne_zero
-  obtain ⟨μ, hμ, hP⟩ := hL.exists_hasLaw_costSlice s hσ
-  have hscale : HasLaw (scaleSheet σ) (μ.map (scaleSheet σ)) μ :=
-    hasLaw_map (continuous_scaleSheet σ).measurable.aemeasurable
-  simpa only [add_sub_cancel_left, hroot, costSlice_apply] using
+  obtain ⟨μ, hμ, hP⟩ := hL.exists_hasLaw_costSlice_of_lt hst
+  have hscale := hasLaw_map (P := μ)
+    (continuous_scaleSheet ((t - s) ^ (1 / 3 : ℝ))).measurable.aemeasurable
+  have hcube : ((t - s) ^ (1 / 3 : ℝ)) ^ 3 = t - s := by
+    simpa using Real.rpow_inv_natCast_pow (sub_pos.2 hst).le three_ne_zero
+  simpa only [hcube, costSlice_apply] using
     hscale.comp_of_hasLaw_comp (ContinuousMap.measurable_eval (x, y)).aemeasurable hP
-      (hμ.hasLaw_scaleSheet σ x y)
+      (hμ.hasLaw_scaleSheet _ x y)
 
 /-- **The one-point distribution function of the directed landscape**: for `s < t`,
 `P(ℒ(x, s; y, t) ≤ a) = F₂((a + (y - x)² / (t - s)) / (t - s)^{1/3})`. -/

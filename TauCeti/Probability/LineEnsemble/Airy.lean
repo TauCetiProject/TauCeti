@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Airy.ExtendedKernel
 public import TauCeti.Probability.LineEnsemble.Ordering
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.TracyWidom
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
+import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.Cdf
 import TauCeti.Probability.Determinantal.Map
-import TauCeti.Probability.RandomMeasure.LocalFiniteness
 
 /-!
 # The Airy line ensemble and its one-point law
