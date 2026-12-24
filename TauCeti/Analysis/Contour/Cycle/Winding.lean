@@ -184,7 +184,9 @@ theorem isLocallyConstant_windingNumber (C : Cycle) :
             TauCeti.Contour.windingNumber γ γ.a γ.b z) := by
     intro s hs
     induction s using Finset.induction_on with
-    | empty => exact IsLocallyConstant.of_constant _ fun _ _ ↦ rfl
+    | empty =>
+        simp only [Finset.sum_empty]
+        exact IsLocallyConstant.const 0
     | @insert γ s hγs ih =>
         have hγC : γ ∈ FreeAddCommGroup.support C := hs (Finset.mem_insert_self γ s)
         have hsC : s ⊆ FreeAddCommGroup.support C := fun _ h ↦ hs (Finset.mem_insert_of_mem h)
