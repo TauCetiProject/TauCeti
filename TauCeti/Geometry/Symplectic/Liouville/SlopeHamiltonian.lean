@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 public import TauCeti.Geometry.Symplectic.Liouville.OrbitAction
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Radial Hamiltonians of a given slope on a Liouville completion
@@ -76,6 +77,13 @@ In the namespace `TauCeti.IsLiouvilleCompletion`:
 
 * `contMDiff_liouvilleSlopeHamiltonian`: the slope Hamiltonian is smooth.
 * `isLinearAtInfinity_liouvilleSlopeHamiltonian`: it is linear at infinity with slope `a`.
+* `liouvilleSlopeHamiltonian_eventuallyEq_zero`: it vanishes near every point of `{r < R₀}`.
+* `mvfderiv_liouvilleSlopeHamiltonian_apply`,
+  `mvfderiv_liouvilleSlopeHamiltonian_apply_pos_iff`: its derivative along the Liouville field is
+  `a σ r`, positive exactly on `{r > R₀}` for `a > 0`.
+* `isCompact_setOf_liouvilleSlopeHamiltonian_le`: its sublevel sets are compact for `a > 0`.
+* `exists_contMDiff_isCompact_setOf_le`: a completion of `W` has a smooth function `f ≥ 0` with
+  compact sublevel sets, zero on `W`, that the Liouville field increases wherever `f > 0`.
 * `hamiltonianVectorField_liouvilleSlopeHamiltonian`,
   `hamiltonianVectorField_liouvilleSlopeHamiltonian_eq_zero`: its Hamiltonian vector field is
   `a σ X_r` on the cylindrical end and vanishes on `{r ≤ R₀}`.
@@ -273,6 +281,85 @@ theorem isLinearAtInfinity_liouvilleSlopeHamiltonian (h : IsLiouvilleCompletion 
     rw [liouvilleSlopeHamiltonian_of_ge hR hx]
     ring⟩
 
+/-- The slope Hamiltonian vanishes near every point of `{r < R₀}`. -/
+theorem liouvilleSlopeHamiltonian_eventuallyEq_zero (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hR : R₀ ≤ R)
+    (hx : liouvilleRadialCoordinate Z W x < R₀) :
+    liouvilleSlopeHamiltonian Z W R₀ R a =ᶠ[𝓝 x] fun _ ↦ 0 := by
+  filter_upwards [(isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ)
+    continuous_const).mem_nhds hx] with y hy
+  exact liouvilleSlopeHamiltonian_eq_zero hR (le_of_lt hy)
+
+/-- **The derivative of the slope Hamiltonian along the Liouville field** is `a σ r`, with
+`σ = smoothTransition ((r - R₀) / (R - R₀))`. -/
+theorem mvfderiv_liouvilleSlopeHamiltonian_apply (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (h₁ : 1 < R₀) (hR : R₀ ≤ R) :
+    mvfderiv I (liouvilleSlopeHamiltonian Z W R₀ R a) x (Z x) =
+      a * Real.smoothTransition ((liouvilleRadialCoordinate Z W x - R₀) / (R - R₀)) *
+        liouvilleRadialCoordinate Z W x := by
+  by_cases hx : x ∈ W
+  · -- Near a point of `W` the Hamiltonian vanishes identically, and `σ = 0` there.
+    have hr := (h.liouvilleRadialCoordinate_eq_one_iff hZ).2 hx
+    rw [(h.liouvilleSlopeHamiltonian_eventuallyEq_zero hZ hR (hr.trans_lt h₁)).mvfderiv_eq,
+      mvfderiv_const, hr, Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg
+        (sub_nonpos.2 h₁.le) (sub_nonneg.2 hR))]
+    simp
+  · rw [liouvilleSlopeHamiltonian_eq_comp, mvfderiv_comp_apply_of_differentiableAt
+      differentiable_liouvilleSlopeProfile.differentiableAt
+      ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp)),
+      h.mvfderiv_liouvilleRadialCoordinate_apply hZ hx, fderiv_eq_smul_deriv,
+      deriv_liouvilleSlopeProfile, smul_eq_mul, mul_comm]
+
+/-- **The Liouville field increases the slope Hamiltonian exactly on `{r > R₀}`**, for a positive
+slope. -/
+theorem mvfderiv_liouvilleSlopeHamiltonian_apply_pos_iff (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (h₁ : 1 < R₀) (hR : R₀ < R) (ha : 0 < a) :
+    0 < mvfderiv I (liouvilleSlopeHamiltonian Z W R₀ R a) x (Z x) ↔
+      R₀ < liouvilleRadialCoordinate Z W x := by
+  rw [h.mvfderiv_liouvilleSlopeHamiltonian_apply hZ h₁ hR.le]
+  refine ⟨fun hpos ↦ ?_, fun hx ↦ ?_⟩
+  · by_contra! hx
+    simp [Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hx)
+      (sub_pos.2 hR).le)] at hpos
+  · have hσ := Real.smoothTransition.pos_of_pos (div_pos (sub_pos.2 hx) (sub_pos.2 hR))
+    exact mul_pos (mul_pos ha hσ) (liouvilleRadialCoordinate_pos Z W x)
+
+/-- **The sublevel sets of the slope Hamiltonian are compact**, for a positive slope. -/
+theorem isCompact_setOf_liouvilleSlopeHamiltonian_le (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hR : R₀ < R) (ha : 0 < a) (c : ℝ) :
+    IsCompact {x | liouvilleSlopeHamiltonian Z W R₀ R a x ≤ c} := by
+  have hH : Continuous (liouvilleSlopeHamiltonian Z W R₀ R a) := by
+    rw [liouvilleSlopeHamiltonian_eq_comp]
+    exact differentiable_liouvilleSlopeProfile.continuous.comp
+      (h.continuous_liouvilleRadialCoordinate hZ)
+  -- Where `H ≤ c`, either `r ≤ R`, or `a (r - R) ≤ H ≤ c`.
+  refine (h.isCompact_setOf_liouvilleRadialCoordinate_le hZ (max R (R + c / a))).of_isClosed_subset
+    (isClosed_le hH continuous_const) fun x hx ↦
+      mem_ofPred_eq ▸ le_max_iff.2 (or_iff_not_imp_left.2 fun hxR ↦ ?_)
+  rw [mem_ofPred_eq, liouvilleSlopeHamiltonian_of_ge hR (not_le.1 hxR).le, ← le_div_iff₀' ha] at hx
+  have := mul_nonneg (sub_pos.2 hR).le (smoothTransitionIntegral_nonneg 1)
+  linarith
+
+/-- **A completion has a smooth exhausting function increasing along the Liouville field.** On a
+completion of `W` there is a smooth function `f ≥ 0` with compact sublevel sets that vanishes on `W`
+and that the Liouville field increases wherever `f` is positive. -/
+theorem exists_contMDiff_isCompact_setOf_le (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) :
+    ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) f ∧ (∀ x, 0 ≤ f x) ∧
+      (∀ c, IsCompact {x | f x ≤ c}) ∧ (∀ x ∈ W, f x = 0) ∧
+        ∀ x, 0 < f x → 0 < mvfderiv I f x (Z x) := by
+  -- The slope Hamiltonian of slope `1` with `R₀ = 2` and `R = 3`.
+  have h₂₃ : (2 : ℝ) < 3 := by norm_num
+  refine ⟨liouvilleSlopeHamiltonian Z W 2 3 1,
+    h.contMDiff_liouvilleSlopeHamiltonian hZ one_lt_two h₂₃.le,
+    liouvilleSlopeHamiltonian_nonneg h₂₃.le zero_le_one,
+    h.isCompact_setOf_liouvilleSlopeHamiltonian_le hZ h₂₃ one_pos,
+    fun x hx ↦ liouvilleSlopeHamiltonian_eq_zero h₂₃.le
+      (((h.liouvilleRadialCoordinate_eq_one_iff hZ).2 hx).trans_le one_le_two), fun x hx ↦ ?_⟩
+  rw [h.mvfderiv_liouvilleSlopeHamiltonian_apply_pos_iff hZ one_lt_two h₂₃ one_pos, ← not_le,
+    ← liouvilleSlopeHamiltonian_eq_zero_iff h₂₃ one_ne_zero]
+  exact hx.ne'
+
 /-- **The Hamiltonian vector field of the slope Hamiltonian on the cylindrical end** is
 `a σ X_r` with `σ = smoothTransition ((r - R₀) / (R - R₀))`. -/
 theorem hamiltonianVectorField_liouvilleSlopeHamiltonian (h : IsLiouvilleCompletion ω α W)
@@ -291,13 +378,10 @@ theorem hamiltonianVectorField_liouvilleSlopeHamiltonian_eq_zero (h : IsLiouvill
     ω.hamiltonianVectorField (liouvilleSlopeHamiltonian Z W R₀ R a) x = 0 := by
   by_cases hxW : x ∈ W
   · -- Near a point of `W` the Hamiltonian vanishes identically.
-    have hev : liouvilleSlopeHamiltonian Z W R₀ R a =ᶠ[𝓝 x] fun _ ↦ 0 := by
-      have hxR₀ : liouvilleRadialCoordinate Z W x < R₀ := by
-        rwa [(h.liouvilleRadialCoordinate_eq_one_iff hZ).2 hxW]
-      filter_upwards [(isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ)
-        continuous_const).mem_nhds hxR₀] with y hy
-      exact liouvilleSlopeHamiltonian_eq_zero hR (le_of_lt hy)
-    rw [hev.hamiltonianVectorField_eq ω, SmoothTwoForm.hamiltonianVectorField_const, Pi.zero_apply]
+    have hr := (h.liouvilleRadialCoordinate_eq_one_iff hZ).2 hxW
+    rw [(h.liouvilleSlopeHamiltonian_eventuallyEq_zero hZ hR
+      (hr.trans_lt h₁)).hamiltonianVectorField_eq ω,
+      SmoothTwoForm.hamiltonianVectorField_const, Pi.zero_apply]
   · rw [h.hamiltonianVectorField_liouvilleSlopeHamiltonian hZ hxW,
       Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hx)
         (sub_nonneg.2 hR)), mul_zero, zero_smul]
