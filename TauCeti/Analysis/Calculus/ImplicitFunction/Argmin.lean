@@ -92,17 +92,11 @@ theorem stationarityMap_apply (g : Λ × W → ℝ) (p : Λ × W) (v : W) :
 
 variable {g : Λ × W → ℝ} {l : Λ} {x : W}
 
-/-- Where `g` is jointly differentiable, the stationarity map is the derivative of the slice
-`v ↦ g (l, v)`. -/
-theorem hasFDerivAt_stationarityMap (hg : DifferentiableAt ℝ g (l, x)) :
-    HasFDerivAt (fun v ↦ g (l, v)) (stationarityMap g (l, x)) x :=
-  hasFDerivAt_timeSlice hg
-
 /-- The stationarity map vanishes at a local minimizer of a slice where `g` is jointly
 differentiable. -/
 theorem stationarityMap_eq_zero_of_isLocalMin (hg : DifferentiableAt ℝ g (l, x))
     (hmin : IsLocalMin (fun v ↦ g (l, v)) x) : stationarityMap g (l, x) = 0 :=
-  IsLocalMin.hasFDerivAt_eq_zero hmin (hasFDerivAt_stationarityMap hg)
+  IsLocalMin.hasFDerivAt_eq_zero hmin (hasFDerivAt_timeSlice hg)
 
 /-- If `g` is `C²` at a point, so that its weight derivative is `C¹` there, then the
 stationarity map is differentiable at that point. -/
@@ -147,13 +141,13 @@ theorem StrongConvexOn.le_spatialFDeriv_stationarityMap_self
     (hs : DifferentiableAt ℝ (stationarityMap g) (l, x)) (v : W) :
     μ * ‖v‖ ^ 2 ≤ spatialFDeriv (𝕜 := ℝ) (stationarityMap g) x l v v := by
   have heq : fderiv ℝ (fun v ↦ g (l, v)) =ᶠ[𝓝 x] fun y ↦ stationarityMap g (l, y) :=
-    hd.mono fun _ hy ↦ (hasFDerivAt_stationarityMap hy).fderiv
+    hd.mono fun _ hy ↦ fderiv_timeSlice hy
   have hH : HasFDerivAt (fderiv ℝ fun v ↦ g (l, v))
       (spatialFDeriv (𝕜 := ℝ) (stationarityMap g) x l) x :=
     (hasFDerivAt_timeSlice hs).congr_of_eventuallyEq heq
   rw [← hH.fderiv]
   exact hg.le_fderiv_fderiv_self hU
-    (hd.mono fun _ hy ↦ (hasFDerivAt_stationarityMap hy).differentiableAt) hH.differentiableAt v
+    (hd.mono fun _ hy ↦ (hasFDerivAt_timeSlice hy).differentiableAt) hH.differentiableAt v
 
 variable [CompleteSpace W]
 
@@ -234,10 +228,10 @@ theorem hasFDerivAt_argmin_of_strongConvexOn (hμ : 0 < μ)
   refine .of_isLittleO (Asymptotics.IsBigO.trans_isLittleO ?_ hstep.isLittleO)
   refine .of_bound μ⁻¹ (hnear.mono fun l' ⟨hgl, hwl, hdl'⟩ ↦ ?_)
   have h := hgl.mul_norm_sub_le_of_isMinOn (mem_univ _) (mem_univ _) hwl
-    (hasFDerivAt_stationarityMap hdl').hasFDerivWithinAt
+    (hasFDerivAt_timeSlice hdl').hasFDerivWithinAt
   simp only [hut, hzero, sub_zero, zero_apply]
   rw [← div_eq_inv_mul, le_div_iff₀' hμ]
-  simpa [u, sub_sub] using h
+  simpa [u, sub_sub, stationarityMap_def] using h
 
 /-- The derivative of a strongly convex minimizer, as an equation for `fderiv`. -/
 theorem fderiv_argmin_of_strongConvexOn (hμ : 0 < μ)

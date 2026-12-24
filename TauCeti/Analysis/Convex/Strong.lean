@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Calculus.EulerHomogeneous
 import TauCeti.Analysis.Convex.Function.Uniform
+import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.Calculus.SecondDerivative
 
@@ -360,13 +361,10 @@ theorem StrongConvexOn.mul_norm_sub_le_of_isMinOn (hf : StrongConvexOn s m f) (h
     m * ‖y - x‖ ≤ ‖f'‖ := by
   have ht := hf.add_add_le_of_hasFDerivWithinAt hx hy hd
   have hq := hf.mul_norm_sub_sq_le_sub_of_isMinOn hy hmin hx
-  have hb : -(‖f'‖ * ‖y - x‖) ≤ f' (y - x) :=
-    (neg_le_neg (f'.le_opNorm _)).trans (neg_abs_le _)
-  rcases (norm_nonneg (y - x)).eq_or_lt with h0 | h0
-  · rw [← h0, mul_zero]
-    exact norm_nonneg _
-  · refine le_of_mul_le_mul_right ?_ h0
-    nlinarith
+  have h : m * ‖y - x‖ ^ 2 ≤ (-f') (y - x) := by
+    rw [neg_apply]
+    linarith
+  simpa only [norm_neg] using ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le h
 
 /-- **Tangent support for convex functions.** If `f` is convex on `s` and has derivative `f'`
 within `s` at a point `x ∈ s`, then `f` lies above its tangent hyperplane at `x` on `s`:
