@@ -101,6 +101,11 @@ theorem finite_ker_pointMapHom (hf : f ≠ 0) : Finite f.pointMapHom.ker := by
   simpa only [SetLike.mem_coe, AddMonoidHom.mem_ker, pointMapHom_apply,
     Set.mem_ofPred_eq] using hP
 
+/-- The kernel on points of a nonzero morphism has positive order: it is finite and contains `0`. -/
+theorem natCard_ker_pointMapHom_pos (hf : f ≠ 0) : 0 < Nat.card f.pointMapHom.ker :=
+  have := f.finite_ker_pointMapHom hf
+  Nat.card_pos
+
 /-- The cokernel on rational points is finite if the target group is finitely generated:
 the image contains all `deg(f)`-multiples, by the dual identity. -/
 theorem finiteIndex_range_pointMapHom [AddGroup.FG W₂.Point] (hf : f ≠ 0) :
