@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Bandit.Stochastic
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
+import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
 
 /-!
 # Oblivious adversarial bandits and their regret
@@ -87,11 +88,9 @@ theorem envLaw_advEnv_map_eval (t : ℕ) :
 arm `a` played in round `t`. -/
 theorem ae_reward_eq_advEnv : ∀ᵐ ω ∂envLaw (advEnv x) π, ∀ t, (ω t).2 = x t (ω t).1 := by
   refine ae_all_iff.2 fun t ↦ ?_
-  have hs : MeasurableSet {p : ι × ℝ | p.2 = x t p.1} :=
-    measurableSet_eq_fun measurable_snd (Measurable.of_discrete.comp measurable_fst)
   have h : ∀ᵐ p ∂(envLaw (advEnv x) π).map (fun ω ↦ ω t), p.2 = x t p.1 := by
-    rw [envLaw_advEnv_map_eval, ae_map_iff (by fun_prop) hs]
-    exact ae_of_all _ fun _ ↦ rfl
+    rw [envLaw_advEnv_map_eval, ← graphPlan_def (x t)]
+    exact ae_snd_eq_graphPlan Measurable.of_discrete.aemeasurable
   exact ae_of_ae_map (measurable_pi_apply t).aemeasurable h
 
 /-- Against a reward table `y` that does not depend on the round, the environment of the
