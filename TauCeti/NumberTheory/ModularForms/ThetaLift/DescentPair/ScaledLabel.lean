@@ -87,7 +87,7 @@ theorem namingUnit_pow_eq_one_iff (x : ℕ) :
     ← MulChar.mulEquivToUnitHom_symm_apply, ← map_pow, MulEquiv.map_eq_one_iff]
   simp only [MonoidHom.ext_iff, pow_apply, MonoidHom.comp_apply, one_apply]
   refine forall_congr' fun g ↦ ?_
-  rw [← map_pow, map_eq_one_iff _ fun a b h ↦ Circle.ext (by simpa using congrArg Units.val h)]
+  rw [← map_pow, map_eq_one_iff Circle.toUnits (by exact unitSphereToUnits_injective)]
 
 /-- The scaled label at `w` of a polynomial `c`: `c` with its roots multiplied by the inverse of
 the naming unit `a_w`. -/

@@ -15,21 +15,21 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Cardi
 
 Let `D` be admissible data with CM field `E`, `ξ` an `m`-fold twist, `W` Weil data and
 `1 ≤ j ≤ 2 ^ D.e`. The `j`-th descent pair `O_j(ξ)` of the data
-(`TauCeti.OneSidedBound.AdmissibleData.descentPair`) has at a chosen place `w` the tame part
-`ω_w ^ j · ψ_ξ(w)`, where `ω_w` is the residue character at the auxiliary place `w` and `ψ_ξ` the
-residue character of `ξ` (`TauCeti.OneSidedBound.AdmissibleData.descentPair_tamePart_apply`).
-With labels `c` of degree `3 ^ D.e'` that form a good tuple for `q₂` over each auxiliary prime,
-and characters `T_w` that are `1` at no unit of `k_w` other than `1`, the pair `O_j(ξ)` with `c` is
-a lift setting for `ξ` (`TauCeti.OneSidedBound.AdmissibleData.isLiftSetting_descentPair`): the
-ranks are read off the definition of `O_j(ξ)`, the labels and the primitive label over each
-auxiliary prime off the good tuple, and the scaled labels have no root `1` because the naming
-unit of `ω_w ^ j` has order dividing `q₂` (`DescentPair.namingUnit_pow_eq_one_iff`) and allowed
-labels have no `q₂`-th root of unity as a root.
+(`TauCeti.OneSidedBound.AdmissibleData.descentPair`) has at a level place `w` (chosen or twist)
+the tame part `ω_w ^ j · ψ_ξ(w)`, where `ω_w` is the residue character at `w` if `w` is an
+auxiliary place and `1` otherwise, and `ψ_ξ(w)` the residue character of `ξ` at `w`, which is `1`
+off the modulus of `ξ` (`TauCeti.OneSidedBound.AdmissibleData.descentPair_tamePart_apply`). With
+labels `c` of degree `3 ^ D.e'` that form a good tuple for `q₂` over each auxiliary prime,
+and characters `T_w` that are `1` at no unit of `k_w` other than `1` at the chosen places, the pair
+`O_j(ξ)` with `c` is a lift setting for `ξ`
+(`TauCeti.OneSidedBound.AdmissibleData.isLiftSetting_descentPair`): the ranks are read off the
+definition of `O_j(ξ)`, the labels and the primitive label over each auxiliary prime off the good
+tuple, and the scaled labels have no root `1` because the naming unit of `ω_w ^ j` has order
+dividing `q₂` (`DescentPair.namingUnit_pow_eq_one_iff`) and allowed labels have no `q₂`-th root
+of unity as a root.
 
 ## Main results
 
-* `TauCeti.OneSidedBound.AdmissibleData.descentPair_tamePart_apply`: the tame part of `O_j(ξ)` at
-  a chosen place.
 * `TauCeti.OneSidedBound.AdmissibleData.isLiftSetting_descentPair`: `O_j(ξ)` with a good tuple of
   labels is a lift setting for `ξ`.
 
@@ -61,26 +61,6 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} {D : AdmissibleData 
 
 local notation "E" => P.hostField (22 * D.e)
 
-/-- The tame part of the `j`-th descent pair at a level place `w` is `ω_w ^ j` times the residue
-character of `ξ` at `w`. -/
-theorem descentPair_tamePart_apply (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ)
-    (w : (D.descentPair ξ W j).chosen.disjUnion (D.descentPair ξ W j).twist
-      (D.descentPair ξ W j).disjoint) :
-    (D.descentPair ξ W j).tamePart w =
-      D.completedAuxiliaryResidueChar w.val ^ j * ξ.toTameCharacter.residueCharacterAt w.val := by
-  rw [descentPair_tamePart, Pi.mul_apply]
-  by_cases ha : w.val ∈ D.auxiliaryPrimePlaces
-  · have hq : w.val ∉ ξ.modulus :=
-      Finset.disjoint_left.1 (D.disjoint_auxiliaryPrimePlaces_modulus ξ) ha
-    rw [CMType.extendTamePart_of_mem _ ha, CMType.extendTamePart_of_notMem _ hq,
-      ξ.toTameCharacter.residueCharacterAt_of_notMem hq]
-  · rw [CMType.extendTamePart_of_notMem _ ha, D.completedAuxiliaryResidueChar_of_notMem ha,
-      one_pow, one_mul, one_mul]
-    by_cases hq : w.val ∈ ξ.modulus
-    · rw [CMType.extendTamePart_of_mem _ hq, ξ.toTameCharacter.residueCharacterAt_of_mem hq]
-    · rw [CMType.extendTamePart_of_notMem _ hq,
-        ξ.toTameCharacter.residueCharacterAt_of_notMem hq]
-
 /-- Let `1 ≤ j ≤ m`, `m = 2 ^ D.e`, and let `c` be labels of degree `r = 3 ^ D.e'` at the chosen
 places of the `j`-th descent pair that form, over each auxiliary prime, a good tuple for `q₂`
 (allowed labels, one of them primitive). If at each chosen place `w` the character `T_w` is `1` at
@@ -101,7 +81,7 @@ theorem isLiftSetting_descentPair (W : WeilData (P.hostCMType (22 * D.e))) {j : 
     D.IsLiftSetting T (D.descentPair ξ W j) c ξ.toTameCharacter where
   chosen_eq := rfl
   twist_eq := rfl
-  exists_tamePart_eq := ⟨j, hj, descentPair_tamePart_apply W j⟩
+  exists_tamePart_eq := ⟨j, hj, D.descentPair_tamePart_apply ξ W j⟩
   odd_card := by
     rw [Fintype.card_fin]
     exact Odd.pow (by decide)
