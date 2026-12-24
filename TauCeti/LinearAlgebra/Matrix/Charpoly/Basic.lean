@@ -40,8 +40,8 @@ index type over a nontrivial commutative ring is not a unit.
 `Matrix.natDegree_pos_and_lt_card_of_charpoly_eq_mul`: if the characteristic polynomial of an
 `n × n` matrix over a domain is a product `A * B` of non-units, then `0 < deg A < n`.
 
-`Matrix.eval_one_charpoly`, `Matrix.isRoot_one_charpoly_iff`: the characteristic polynomial of
-`M` takes the value `det (1 - M)` at `1`. `Matrix.det_scalar_sub_mem_of_charpoly_coeff_mem` and
+`Matrix.eval_one_charpoly`: the characteristic polynomial of `M` takes the value `det (1 - M)` at
+`1`. `Matrix.det_scalar_sub_mem_of_charpoly_coeff_mem` and
 `Matrix.det_one_sub_mem_of_charpoly_coeff_mem`: if the coefficients of the characteristic polynomial
 of `M` and `c` lie in a subsemiring `A`, then so does `det (c - M)`, in particular `det (1 - M)`.
 
@@ -190,11 +190,6 @@ variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 @[simp]
 theorem Matrix.eval_one_charpoly (M : Matrix n n R) : M.charpoly.eval 1 = (1 - M).det := by
   rw [Matrix.eval_charpoly, map_one]
-
-/-- `1` is a root of the characteristic polynomial of `M` if and only if `det (1 - M) = 0`. -/
-theorem Matrix.isRoot_one_charpoly_iff (M : Matrix n n R) :
-    M.charpoly.IsRoot 1 ↔ (1 - M).det = 0 := by
-  rw [IsRoot.def, Matrix.eval_one_charpoly]
 
 /-- If every coefficient of the characteristic polynomial of a matrix `M` and the scalar `c` lie in
 a subsemiring `A`, then `det (c - M)` lies in `A`. -/
