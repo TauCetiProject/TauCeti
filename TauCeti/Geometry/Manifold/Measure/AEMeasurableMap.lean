@@ -42,7 +42,8 @@ chart almost-everywhere measurable (`Continuous.isChartAEMeasurableMap`), the no
 by composition with measurable maps (`Measurable.comp_isChartAEMeasurableMap`) and by changes on
 null sets of `M` (`TauCeti.IsChartAEMeasurableMap.congr_ae`), and locally `Lᵖ`
 functions with values in a normed space with its Borel sets are chart almost-everywhere measurable
-(`TauCeti.MemLpLocM.isChartAEMeasurableMap`).
+(`TauCeti.MemLpLocM.isChartAEMeasurableMap`). Preimages of measurable sets are null measurable in
+charts (`TauCeti.IsChartAEMeasurableMap.nullMeasurableSet_extChartAt_target_inter_preimage`).
 
 ## References
 
@@ -75,6 +76,16 @@ theorem isChartAEMeasurableMap_iff :
       ∀ x : M, AEMeasurable (u ∘ (extChartAt I x).symm)
         (volume.restrict (extChartAt I x).target) :=
   Iff.rfl
+
+/-- The part of the target of a preferred chart that a chart almost-everywhere measurable map sends
+into a measurable set is measurable up to a null set. -/
+theorem IsChartAEMeasurableMap.nullMeasurableSet_extChartAt_target_inter_preimage
+    [OpensMeasurableSpace E] (hu : IsChartAEMeasurableMap I u) (x : M) {s : Set N}
+    (hs : MeasurableSet s) :
+    NullMeasurableSet ((extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹' (u ⁻¹' s)) volume := by
+  rw [inter_comm]
+  exact (nullMeasurableSet_restrict (measurableSet_extChartAt_target x).nullMeasurableSet).1
+    ((hu x).nullMeasurableSet_preimage hs)
 
 /-- Constant maps are chart almost-everywhere measurable. -/
 @[simp]

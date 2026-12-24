@@ -14,7 +14,6 @@ import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChainRule
 import TauCeti.Geometry.Manifold.Measure.AEMeasurableMap.Opens
 import TauCeti.Geometry.Manifold.Sobolev.FirstOrder.Opens
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
-import TauCeti.Geometry.Manifold.Sobolev.WeakDifferential.Calculus
 
 /-!
 # Colocally weakly differentiable maps between manifolds
@@ -138,11 +137,11 @@ theorem isColocallyWeaklyDifferentiable_iff_of_iUnion_source_eq_univ {ι : Sort*
   · exact (memW1pLocM_iff_of_iUnion_source_eq_univ he hcover).1 (h φ hφ hφc) i
   · exact (memW1pLocM_iff_of_iUnion_source_eq_univ he hcover).2 fun i ↦ h i φ hφ hφc
 
-omit [FiniteDimensional ℝ E] [(volume : Measure E).IsAddHaarMeasure] [IsManifold I 1 M]
-  [I.Boundaryless] in
+omit [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+  [IsManifold I 1 M] [I.Boundaryless] in
 /-- The restriction of a colocally weakly differentiable map to an open subset is colocally weakly
 differentiable. -/
-theorem IsColocallyWeaklyDifferentiable.comp_subtypeVal
+theorem IsColocallyWeaklyDifferentiable.comp_subtypeVal [OpensMeasurableSpace E]
     (hu : IsColocallyWeaklyDifferentiable I J u) (U : Opens M) :
     IsColocallyWeaklyDifferentiable I J (u ∘ ((↑) : U → M)) :=
   ⟨hu.1.comp_subtypeVal U, fun φ hφ hφc ↦ (hu.2 φ hφ hφc).comp_subtypeVal U⟩

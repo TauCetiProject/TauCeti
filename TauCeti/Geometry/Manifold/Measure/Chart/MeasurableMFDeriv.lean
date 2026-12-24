@@ -27,6 +27,8 @@ strongly measurable on that set for the measure `volume` on the model.
 
 * Changing `Du` on a null set of `M` (`TauCeti.Manifold.ae`) keeps chart measurability
   (`TauCeti.IsChartMeasurableMFDeriv.congr_ae`).
+* Chart measurable families restrict to open subsets of `M`
+  (`TauCeti.IsChartMeasurableMFDeriv.comp_subtypeVal`).
 * For maps between normed spaces seen as manifolds over themselves, chart measurability is almost
   everywhere strong measurability of `Du`
   (`TauCeti.isChartMeasurableMFDeriv_modelWithCornersSelf_iff`).
@@ -43,7 +45,7 @@ strongly measurable on that set for the measure `volume` on the model.
 
 public section
 
-open MeasureTheory Set
+open MeasureTheory Set TopologicalSpace
 open scoped Manifold
 
 namespace TauCeti
@@ -94,6 +96,24 @@ theorem isChartMeasurableMFDeriv_modelWithCornersSelf_iff {u : E → E'}
   have hdom (x₀ : E) (y₀ : E') : chartPreimageDomain 𝓘(ℝ, E) 𝓘(ℝ, E') x₀ y₀ u = univ := by
     ext; simp
   simp only [isChartMeasurableMFDeriv_iff, hcoeff, hdom, Measure.restrict_univ, forall_const]
+
+/-- A chart measurable family `Du` along `u` restricts to an open subset `U` of `M`: at `x : U` it
+is `Du x` composed with the differential of the inclusion. -/
+theorem IsChartMeasurableMFDeriv.comp_subtypeVal [OpensMeasurableSpace E] [IsManifold I 1 M]
+    (h : IsChartMeasurableMFDeriv I J u Du) (U : Opens M) :
+    IsChartMeasurableMFDeriv I J (u ∘ ((↑) : U → M))
+      fun x : U ↦ (Du x).comp (mfderiv I I ((↑) : U → M) x) := fun x₀ y₀ ↦ by
+  have hsub : chartPreimageDomain I J x₀ y₀ (u ∘ ((↑) : U → M)) ⊆
+      chartPreimageDomain I J (x₀ : M) y₀ u := fun y hy ↦ by
+    rw [mem_chartPreimageDomain, Function.comp_apply] at hy
+    rw [U.coe_extChartAt_symm_apply x₀ hy.1] at hy
+    exact mem_chartPreimageDomain.2 ⟨U.extChartAt_target_subset x₀ hy.1, hy.2⟩
+  refine ((h x₀ y₀).mono_set hsub).congr (ae_restrict_of_ae_restrict_of_subset
+    (fun y hy ↦ (mem_chartPreimageDomain.1 hy).1)
+    (ae_restrict_of_forall_mem (measurableSet_extChartAt_target x₀) fun y hy ↦ ?_))
+  exact (chartTangentHom_comp_of_extChartAt_symm_eq (θ := ((↑) : U → M)) continuous_subtypeVal
+    U.extChartAt_target_subset (fun x _ hy ↦ U.coe_extChartAt_symm_apply x hy) (chartAt H' y₀)
+    x₀ hy).symm
 
 /-! ### Almost-everywhere changes and `C¹` maps -/
 
