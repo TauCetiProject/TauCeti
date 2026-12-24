@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
 public import TauCeti.Analysis.SierpinskiGasket.Energy
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Renormalisation of the Sierpiński gasket energies and the `(2/5, 2/5, 1/5)` rule
@@ -26,10 +27,11 @@ exactly when `g` follows the rule in every cell of level `m` (`energy_succ_eq_if
 The new points `F_w(qᵢ)` of level `m + 1`, where `qᵢ` is the midpoint of the side opposite the
 corner `pᵢ`, are pairwise different and are not vertices of level `m`
 (`wordMap_midpoint_injective`, `wordMap_midpoint_notMem_vertices`), because two cells of level `m`
-meet at most in a common corner. So the values of a function on `V_m` can be extended to
-`V_(m+1)` by the rule (`ruleExtension`); this extension has `E_(m+1)` equal to `E_m`, which makes
-`E_m(f)` the least level-`(m+1)` energy among the extensions of the values of `f` on `V_m`
-(`isLeast_energy_succ`).
+meet at most in a common corner. Together with `V_m` they make up `V_(m+1)`
+(`mem_vertices_succ_iff_mem_or_exists_midpoint`). So the values of a function on `V_m` can be
+extended to `V_(m+1)` by the rule (`ruleExtension`); this extension has `E_(m+1)` equal to `E_m`,
+which makes `E_m(f)` the least level-`(m+1)` energy among the extensions of the values of `f` on
+`V_m` (`isLeast_energy_succ`).
 
 ## Main definitions
 
@@ -82,10 +84,9 @@ theorem energy_add_eq_sum_comp_wordMap (m n : ℕ) (f : Plane → ℝ) :
   induction m generalizing f with
   | zero => simp
   | succ m ih =>
-    rw [Nat.succ_add, energy_succ, ← (Fin.consEquiv fun _ ↦ Fin 3).sum_comp,
-      Fintype.sum_prod_type]
-    simp only [ih, Fin.consEquiv_apply, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ,
-      IFS.wordMap_cons, sierpinskiIFS_apply, Function.comp_assoc, ← mul_sum, pow_succ]
+    rw [Nat.succ_add, energy_succ, Fintype.sum_piFinSucc]
+    simp only [ih, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, IFS.wordMap_cons,
+      sierpinskiIFS_apply, Function.comp_assoc, ← mul_sum, pow_succ]
     ring
 
 /-- The defect `E_(m+1)(g) - E_m(g)` is `(5/3)^m` times the sum over the cells of level `m` of the
@@ -94,8 +95,9 @@ private theorem energy_succ_sub_energy (m : ℕ) (g : Plane → ℝ) :
     energy (m + 1) g - energy m g = (5 / 3 : ℝ) ^ m *
       ∑ w : Fin m → Fin 3, (energy 1 (g ∘ sierpinskiIFS.wordMap (List.ofFn w)) -
         energy 0 (g ∘ sierpinskiIFS.wordMap (List.ofFn w))) := by
-  rw [energy_add_eq_sum_comp_wordMap m 1, show energy m g = _ from
-    energy_add_eq_sum_comp_wordMap m 0 g, sum_sub_distrib, mul_sub]
+  have h₀ := energy_add_eq_sum_comp_wordMap m 0 g
+  rw [add_zero] at h₀
+  rw [energy_add_eq_sum_comp_wordMap m 1, h₀, sum_sub_distrib, mul_sub]
 
 /-- On one cell, the level-`1` energy is at least the level-`0` energy. -/
 private theorem energy_zero_le_energy_one (g : Plane → ℝ) : energy 0 g ≤ energy 1 g := by
@@ -223,6 +225,40 @@ theorem wordMap_midpoint_injective (m : ℕ) :
         h ▸ Set.mem_image_of_mem _ (midpoint_corner_mem_convexHull j)⟩
     exact wordMap_midpoint_ne_wordMap_corner rfl i k hk
 
+/-- The image `F_w(qᵢ)` of the midpoint of a side under a word of length `m` is a vertex of
+level `m + 1`. -/
+theorem wordMap_midpoint_mem_vertices_succ {m : ℕ} (w : Fin m → Fin 3) (i : Fin 3) :
+    sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2))) ∈
+      vertices (m + 1) := by
+  simpa using wordMap_corner_mem_vertices (List.ofFn w ++ [i + 1]) (i + 2)
+
+/-- The vertices of level `m + 1` are the vertices of level `m` together with the images `F_w(qᵢ)`
+of the midpoints of the sides under the words of length `m`. -/
+theorem mem_vertices_succ_iff_mem_or_exists_midpoint {m : ℕ} {x : Plane} :
+    x ∈ vertices (m + 1) ↔ x ∈ vertices m ∨ ∃ (w : Fin m → Fin 3) (i : Fin 3),
+      sierpinskiIFS.wordMap (List.ofFn w) (midpoint ℝ (corner (i + 1)) (corner (i + 2))) = x := by
+  constructor
+  · induction m generalizing x with
+    | zero =>
+      intro hx
+      obtain ⟨i, y, hy, rfl⟩ := mem_vertices_succ.1 hx
+      obtain ⟨j, rfl⟩ := mem_vertices_zero.1 hy
+      have hij : ∀ i j : Fin 3, j = i ∨ j = i + 1 ∨ j = i + 2 := by decide
+      obtain rfl | rfl | rfl := hij i j
+      · exact .inl (by simp)
+      · refine .inr ⟨Fin.elim0, i + 2, ?_⟩
+        simp [add_assoc]
+      · refine .inr ⟨Fin.elim0, i + 1, ?_⟩
+        simpa [add_assoc] using midpoint_comm (R := ℝ) (corner (i + 2)) (corner i)
+    | succ m ih =>
+      intro hx
+      obtain ⟨i, y, hy, rfl⟩ := mem_vertices_succ.1 hx
+      obtain hy | ⟨w, j, rfl⟩ := ih hy
+      · exact .inl (cellMap_mem_vertices_succ i hy)
+      · exact .inr ⟨Fin.cons i w, j, by simp [List.ofFn_succ]⟩
+  · rintro (hx | ⟨w, i, rfl⟩)
+    exacts [vertices_subset_vertices_succ m hx, wordMap_midpoint_mem_vertices_succ w i]
+
 /-! ### The rule extension and renormalisation -/
 
 /-- The extension of the values of `f` on `V_m` to `V_(m+1)` by the `(2/5, 2/5, 1/5)` rule: at the
@@ -262,12 +298,26 @@ theorem ruleExtension_wordMap_midpoint {m : ℕ} (f : Plane → ℝ) (w : Fin m 
       1 / 5 * f (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) :=
   (wordMap_midpoint_injective m).extend_apply _ f (w, i)
 
+/-- On the vertices of level `m + 1`, the rule extension of `f` depends only on the values of `f`
+on the vertices of level `m`. -/
+theorem ruleExtension_congr {m : ℕ} {f g : Plane → ℝ} (h : Set.EqOn f g (vertices m)) :
+    Set.EqOn (ruleExtension m f) (ruleExtension m g) (vertices (m + 1)) := by
+  intro x hx
+  obtain hx | ⟨w, i, rfl⟩ := mem_vertices_succ_iff_mem_or_exists_midpoint.1 hx
+  · rw [eqOn_ruleExtension m f hx, eqOn_ruleExtension m g hx, h hx]
+  · have hc (j : Fin 3) : f (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) =
+        g (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) :=
+      h (mem_vertices.2 ⟨w, j, rfl⟩)
+    simp only [ruleExtension_wordMap_midpoint, hc]
+
 /-- The rule extension of `f` has level-`(m+1)` energy `E_m(f)`. -/
 @[simp]
 theorem energy_succ_ruleExtension (m : ℕ) (f : Plane → ℝ) :
     energy (m + 1) (ruleExtension m f) = energy m f := by
-  have hc (w : Fin m → Fin 3) (j : Fin 3) :=
-    eqOn_ruleExtension m f (by simpa using wordMap_corner_mem_vertices (List.ofFn w) j)
+  have hc (w : Fin m → Fin 3) (j : Fin 3) :
+      ruleExtension m f (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) =
+        f (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) :=
+    eqOn_ruleExtension m f (mem_vertices.2 ⟨w, j, rfl⟩)
   rw [(energy_succ_eq_iff m _).2 fun w i ↦ by rw [ruleExtension_wordMap_midpoint, hc, hc, hc]]
   exact energy_congr (eqOn_ruleExtension m f)
 
