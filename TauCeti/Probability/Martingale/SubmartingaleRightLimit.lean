@@ -16,12 +16,13 @@ import TauCeti.Probability.Process.Filtration.RightCont
 /-!
 # Right limits of submartingales
 
-Let `X` be a real submartingale for a filtration `ℱ`, on a finite measure space and with times in a
-first countable linear order. No regularity of the paths `s ↦ X s ω`, of the expectations
-`s ↦ E[X s]`, or of the filtration is assumed. This file shows that at every time `t` the values
-`X s` have a limit `Y t` as `s` decreases to `t`, in `L¹` and almost surely along every countable
-set of times, and that these right limits form a submartingale for the right-continuous filtration
-`ℱ₊ = ℱ.rightCont`. This is the first step in the construction of a càdlàg version of `X`.
+Let `X` be a real submartingale for a filtration `ℱ`, with times in a first countable linear order.
+The measure need not be finite, only σ-finite on every σ-algebra of `ℱ`. No regularity of the paths
+`s ↦ X s ω`, of the expectations `s ↦ E[X s]`, or of the filtration is assumed. This file shows that
+at every time `t` the values `X s` have a limit `Y t` as `s` decreases to `t`, in `L¹` and almost
+surely along every countable set of times, and that these right limits form a submartingale for the
+right-continuous filtration `ℱ₊ = ℱ.rightCont`. This is the first step in the construction of a
+càdlàg version of `X`.
 
 In general `Y t` differs from `X t`, and only `X t ≤ E[Y t | ℱ t]` holds. If `ℱ` is
 right-continuous, then `Y t = X t` almost surely exactly when the expectation `s ↦ E[X s]` is
@@ -65,7 +66,7 @@ namespace MeasureTheory.Submartingale
 variable {ι Ω : Type*} [LinearOrder ι] {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   {ℱ : Filtration ι mΩ} {X Y : ι → Ω → ℝ} {Z : Ω → ℝ} {t : ι}
 
-variable [IsFiniteMeasure μ]
+variable [SigmaFiniteFiltration μ ℱ]
 
 /-- A submartingale minus a random variable known just after `t`, at the times after `t`. -/
 private theorem sub_const_Ioi (hX : Submartingale X ℱ μ)
@@ -168,6 +169,8 @@ private theorem exists_tendsto_nhdsGT (hX : Submartingale X ℱ μ) (t : ι) [ht
     refine ⟨∫ ω, X t ω ∂μ, ?_⟩
     rintro _ ⟨n, rfl⟩
     simpa using hX.setIntegral_le (mem_Ioi.1 (hwmem n)).le MeasurableSet.univ
+  have : SigmaFinite (μ.trim ((iInf_le (fun n ↦ ℱ (w n)) 0).trans (ℱ.le (w 0)))) :=
+    sigmaFiniteTrim_mono _ (le_iInf fun n ↦ ℱ.mono (mem_Ioi.1 (hwmem n)).le)
   obtain ⟨Z, hZm, hZi, -, hZL⟩ := hX.exists_tendsto_of_antitone hw hbdd
   have hZr : StronglyMeasurable[ℱ.rightCont t] Z := by
     refine hZm.mono ?_
@@ -216,6 +219,8 @@ theorem exists_submartingale_rightCont (hX : Submartingale X ℱ μ) :
       exact ⟨Z, hZm, hZi, fun h ↦ absurd h ht.ne, hZ,
         fun T hT ↦ hX.ae_tendsto_of_tendsto_nhdsGT hZm hZi hZ hT⟩
   choose Y hYm hYi hYbot hYL hYT using hex
+  have : SigmaFiniteFiltration μ ℱ.rightCont :=
+    ⟨fun t ↦ sigmaFiniteTrim_mono _ (ℱ.le_rightCont t)⟩
   have hXY (t : ι) (A : Set Ω) (hA : MeasurableSet[ℱ t] A) :
       ∫ ω in A, X t ω ∂μ ≤ ∫ ω in A, Y t ω ∂μ := by
     obtain ht | ht := (𝓝[>] t).eq_or_neBot
@@ -261,12 +266,12 @@ theorem submartingale_rightCont_of_ae_tendsto (hX : Submartingale X ℱ μ)
 right-continuous filtration `ℱ`. The right limit `Z` of `X` at `t` in `L¹` is almost surely `X t` if
 and only if `s ↦ E[X s]` is right-continuous at `t`. -/
 theorem ae_eq_iff_tendsto_integral_nhdsGT [ℱ.IsRightContinuous] (hX : Submartingale X ℱ μ)
-    [(𝓝[>] t).NeBot] (hZi : Integrable Z μ)
-    (hZ : Tendsto (fun s ↦ eLpNorm (X s - Z) 1 μ) (𝓝[>] t) (𝓝 0)) :
+    [(𝓝[>] t).NeBot] (hZ : Tendsto (fun s ↦ eLpNorm (X s - Z) 1 μ) (𝓝[>] t) (𝓝 0)) :
     Z =ᵐ[μ] X t ↔
       Tendsto (fun s ↦ ∫ ω, X s ω ∂μ) (𝓝[>] t) (𝓝 (∫ ω, X t ω ∂μ)) := by
   obtain ⟨Y, hY, hXY, -, hYL, -⟩ := hX.exists_submartingale_rightCont
   have hYZ : Y t =ᵐ[μ] Z := ae_eq_of_tendsto_eLpNorm_sub one_ne_zero le_rfl (hYL t) hZ
+  have hZi : Integrable Z μ := (hY.integrable t).congr hYZ
   -- Since `ℱ` is right-continuous, the right limit is known at time `t`, so it is at least `X t`.
   have hYm : StronglyMeasurable[ℱ t] (Y t) :=
     (hY.stronglyMeasurable t).mono (Filtration.IsRightContinuous.RC t)
