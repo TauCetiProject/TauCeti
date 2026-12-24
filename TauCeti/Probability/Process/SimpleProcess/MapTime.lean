@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
 # Moving the endpoints of a simple process
@@ -180,16 +181,14 @@ for all `ω`, or it is zero. -/
 theorem exists_mapTime_apply_eq_or_eq_zero (V : SimpleProcess E 𝓕) (hφ : Monotone φ)
     (hφ_le : ∀ ⦃s t⦄, φ s < φ t → s ≤ φ s) (u : ι) :
     (∃ t, V.mapTime φ hφ u = V t) ∨ V.mapTime φ hφ u = 0 := by
-  classical
   rcases eq_or_ne u ⊥ with rfl | hu
   · exact .inl ⟨⊥, by ext ω; simp⟩
   -- the endpoints of `V` which are moved to `u` or after
-  set S : Finset ι :=
-    (V.value.support.image Prod.fst ∪ V.value.support.image Prod.snd).filter fun e ↦ u ≤ φ e
+  set S : Finset ι := V.endpoints.filter fun e ↦ u ≤ φ e
   have hS₁ {p : ι × ι} (hp : p ∈ V.value.support) (h : u ≤ φ p.1) : p.1 ∈ S :=
-    Finset.mem_filter.2 ⟨Finset.mem_union_left _ (Finset.mem_image_of_mem _ hp), h⟩
+    Finset.mem_filter.2 ⟨fst_mem_endpoints hp, h⟩
   have hS₂ {p : ι × ι} (hp : p ∈ V.value.support) (h : u ≤ φ p.2) : p.2 ∈ S :=
-    Finset.mem_filter.2 ⟨Finset.mem_union_right _ (Finset.mem_image_of_mem _ hp), h⟩
+    Finset.mem_filter.2 ⟨snd_mem_endpoints hp, h⟩
   rcases S.eq_empty_or_nonempty with hS | hS
   · refine .inr (funext fun ω ↦ ?_)
     rw [V.mapTime_apply_of_ne_bot hφ hφ_le hu, Pi.zero_apply]
