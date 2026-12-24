@@ -246,12 +246,7 @@ def hahnModuleMap (f : L →ₗ⁅R⁆ L') : HahnModule Γ R L →ₗ⁅HahnSeri
   map_add' x y := by
     ext a
     simp
-  map_smul' c x := by
-    have hs : ((of R).symm (of R (((of R).symm x).map f))).support ⊆ ((of R).symm x).support :=
-      HahnSeries.support_map_subset _ (f : ZeroHom L L')
-    ext a
-    rw [RingHom.id_apply, coeff_smul_right ((of R).symm x).isPWO_support hs]
-    simp [coeff_smul, map_sum]
+  map_smul' c x := of_map_smul f.toLinearMap c x
   map_lie' {x y} := by
     apply (of R).symm.injective
     simp only [Equiv.symm_apply_apply, of_symm_lie, map_convolutionAddMonoidHom,

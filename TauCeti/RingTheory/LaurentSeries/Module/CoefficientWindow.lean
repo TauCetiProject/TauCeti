@@ -432,15 +432,24 @@ variable {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
 /-- Apply a coefficient map to the finite window `[a,b)`. -/
 noncomputable def latticeQuotientMap (a b : ℤ) :
     latticeQuotient R V a b →ₗ[R] latticeQuotient R W a b :=
-  (latticeQuotientEquiv R W a b).symm.toLinearMap.comp
-    ((LinearMap.piMap fun _ : Finset.Ico a b ↦ f).comp
-      (latticeQuotientEquiv R V a b).toLinearMap)
+  Submodule.mapQ _ _ (f.hahnModuleMap.toLinearMap.restrict
+    (fun _ hx ↦ f.hahnModuleMap_mem_lattice hx)) (fun _ hx ↦ f.hahnModuleMap_mem_lattice hx)
+
+@[simp]
+theorem latticeQuotientMap_mk (a b : ℤ) (x : lattice R V a) :
+    latticeQuotientMap f a b (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (⟨f.hahnModuleMap x.val, f.hahnModuleMap_mem_lattice x.property⟩ :
+        lattice R W a) := by
+  exact Submodule.mapQ_apply _ _ _ x
 
 @[simp]
 theorem latticeQuotientEquiv_map (a b : ℤ) (x : latticeQuotient R V a b) (k : Finset.Ico a b) :
     latticeQuotientEquiv R W a b (latticeQuotientMap f a b x) k =
       f (latticeQuotientEquiv R V a b x k) := by
-  simp [latticeQuotientMap]
+  induction x using Submodule.Quotient.induction_on with
+  | _ y =>
+    rw [latticeQuotientMap_mk, latticeQuotientEquiv_mk, latticeQuotientEquiv_mk,
+      coeff_hahnModuleMap]
 
 /-- The window coordinates identify the induced map with the product of coefficient maps. -/
 theorem piMap_comp_latticeQuotientEquiv (a b : ℤ) :
@@ -494,16 +503,6 @@ theorem latticeQuotientShift_map (a b : ℤ) (x : latticeQuotient R V a b) :
   simp only [latticeQuotientEquiv_shift, latticeQuotientEquiv_map]
   split <;> simp
 
-@[simp]
-theorem latticeQuotientMap_mk (a b : ℤ) (x : lattice R V a) :
-    latticeQuotientMap f a b (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (⟨f.hahnModuleMap x.val, f.hahnModuleMap_mem_lattice x.property⟩ :
-        lattice R W a) := by
-  apply (latticeQuotientEquiv R W a b).injective
-  funext k
-  rw [latticeQuotientEquiv_map, latticeQuotientEquiv_mk, latticeQuotientEquiv_mk,
-    coeff_hahnModuleMap]
-
 end LinearMap
 
 open LinearMap
@@ -541,12 +540,6 @@ theorem latticeQuotientProjection_latticeJet (a : ℤ) {m n : ℕ} (h : a + m �
     (x : powerSeriesLattice R V a) :
     latticeQuotientProjection R V a h (latticeJet R V a n x) = latticeJet R V a m x := by
   rw [latticeJet_apply, latticeJet_apply, latticeQuotientProjection_mk]
-
-/-- Passing to a window respects the full power series action. -/
-theorem latticeJet_smul (a : ℤ) (n : ℕ) (p : R⟦X⟧) (x : powerSeriesLattice R V a) :
-    latticeJet R V a n (p • x) = p • latticeJet R V a n x := by
-  rw [latticeJet_apply, latticeJet_apply, smul_latticeQuotient_mk]
-  rfl
 
 variable {R V}
 

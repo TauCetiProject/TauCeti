@@ -250,15 +250,11 @@ theorem mapRingHom_single (f : R →+* S) (a : Γ) (r : R) :
 in the range of the coefficient map. Compare `Polynomial.mem_map_rangeS`. -/
 theorem mem_map_rangeS {f : R →+* S} {x : S⟦Γ⟧} :
     x ∈ (mapRingHom f : R⟦Γ⟧ →+* S⟦Γ⟧).rangeS ↔ ∀ g, x.coeff g ∈ f.rangeS := by
-  classical
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨y, rfl⟩ g
     exact ⟨y.coeff g, rfl⟩
-  choose c hc using h
-  refine ⟨⟨fun g ↦ if x.coeff g = 0 then 0 else c g, x.isPWO_support.mono fun g hg hx ↦ ?_⟩, ?_⟩
-  · exact hg (ite_eq_left hx)
-  · ext g
-    by_cases hx : x.coeff g = 0 <;> simp [hx, hc]
+  obtain ⟨y, -, hy⟩ := exists_map_eq_of_coeff_mem_range f x h
+  exact ⟨y, hy⟩
 
 /-- **Coefficientwise maps preserve equalizers.** If `f : R →+* S` maps onto the equalizer of
 `g₁ g₂ : S →+* T`, then `mapRingHom f` maps onto the equalizer of `mapRingHom g₁` and

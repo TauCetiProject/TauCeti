@@ -268,7 +268,7 @@ theorem toBaseChangeJetLimit_X_smul (a : ℤ) (x : powerSeriesLattice A (A ⊗[R
       ((baseChangeJetTower R V A a).limπ n (toBaseChangeJetLimit R V A a x)) := by
   rw [limπ_toBaseChangeJetLimit_eq_iff]
   refine Eq.trans ?_ (latticeQuotientBaseChange_shift R V A a (a + n) _).symm
-  rw [toBaseChangeJetLimit_apply, latticeJet_smul, latticeQuotientShift_apply]
+  rw [toBaseChangeJetLimit_apply, map_smul, latticeQuotientShift_apply]
 
 variable {R V A}
 

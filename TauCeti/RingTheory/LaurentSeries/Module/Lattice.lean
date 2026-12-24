@@ -337,14 +337,9 @@ noncomputable def latticeMap (a : ℤ) :
   map_add' x y := Subtype.ext (map_add f.hahnModuleMap x.val y.val)
   map_smul' r x := by
     apply Subtype.ext
-    have hs : ((of R).symm (f.hahnModuleMap x.val)).support ⊆ ((of R).symm x.val).support := by
-      rw [hahnModuleMap_apply, Equiv.symm_apply_apply]
-      exact HahnSeries.support_map_subset _ (f : ZeroHom V W)
     change f.hahnModuleMap (r • x.val) = r • f.hahnModuleMap x.val
-    rw [powerSeries_smul, powerSeries_smul]
-    ext i
-    rw [coeff_smul_right ((of R).symm x.val).isPWO_support hs]
-    simp [coeff_smul, map_sum]
+    rw [powerSeries_smul, powerSeries_smul, hahnModuleMap_apply, hahnModuleMap_apply]
+    exact of_map_smul f _ _
 
 @[simp]
 theorem latticeMap_apply (a : ℤ) (x : powerSeriesLattice R V a) :
