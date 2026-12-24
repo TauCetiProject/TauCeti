@@ -52,6 +52,8 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 
 * `TauCeti.isMixed_iff_forall_mem_aroots`, `TauCeti.weightMultiset_eq_map_aroots`: both may be
   computed in any algebraically closed field over `K`.
+* `TauCeti.isMixed_iff_of_charpoly_eq_map`, `TauCeti.weightMultiset_eq_of_charpoly_eq_map`: both
+  depend only on the characteristic polynomial, up to an extension of the coefficient field.
 * `TauCeti.count_weightMultiset`: for mixed `F`, the multiplicity of `n` in the weight multiset is
   the dimension of the weight-`n` part.
 * `TauCeti.isPure_iff_isMixed_and_weightMultiset_eq`: purity of weight `n` is mixedness with
@@ -125,18 +127,42 @@ theorem IsPure.isMixed (h : IsPure q n F) : IsMixed q F := fun _ hα ↦
 theorem isMixed_of_subsingleton [Subsingleton V] : IsMixed q F :=
   (isPure_of_subsingleton (n := 0)).isMixed
 
+/-- Over an algebraically closed field, `F` is mixed exactly when each of its eigenvalues is a Weil
+`q`-number of some integer weight. -/
+theorem isMixed_iff_forall_hasEigenvalue [IsAlgClosed K] :
+    IsMixed q F ↔ ∀ α, F.HasEigenvalue α → ∃ n : ℤ, IsWeilNumber q n α := by
+  simp only [isMixed_iff_forall_mem_aroots K, LinearMap.mem_aroots_charpoly_iff,
+    End.hasEigenvalue_iff_isRoot_charpoly, IsRoot.def, aeval_def, eval₂_eq_eval_map,
+    Algebra.algebraMap_self, map_id]
+
+/-- Mixedness depends only on the characteristic polynomial, up to an extension `f : K → L` of the
+coefficient field: if the characteristic polynomial of `G` is the image under `f` of that of `F`,
+then `G` is mixed exactly when `F` is. -/
+theorem isMixed_iff_of_charpoly_eq_map {L W : Type*} [Field L] [Algebra ℚ L] [AddCommGroup W]
+    [Module L W] [FiniteDimensional L W] {G : End L W} (f : K →+* L)
+    (h : G.charpoly = F.charpoly.map f) : IsMixed q G ↔ IsMixed q F := by
+  let _ := f.toAlgebra
+  rw [← RingHom.algebraMap_toAlgebra f] at h
+  rw [isMixed_iff_forall_mem_aroots (AlgebraicClosure L),
+    isMixed_iff_forall_mem_aroots (AlgebraicClosure L), h, aroots_map]
+
+/-- Endomorphisms with the same characteristic polynomial are mixed together. -/
+theorem isMixed_iff_of_charpoly_eq {W : Type*} [AddCommGroup W] [Module K W]
+    [FiniteDimensional K W] {G : End K W} (h : G.charpoly = F.charpoly) :
+    IsMixed q G ↔ IsMixed q F := by
+  rw [IsMixed, IsMixed, h]
+
 /-- Mixedness is preserved and reflected by extension of scalars to any field `L` over `K`. -/
 @[simp]
 theorem isMixed_baseChange_iff (L : Type*) [Field L] [Algebra K L] [Algebra ℚ L] :
-    IsMixed q (F.baseChange L) ↔ IsMixed q F := by
-  rw [isMixed_iff_forall_mem_aroots (AlgebraicClosure L),
-    isMixed_iff_forall_mem_aroots (AlgebraicClosure L), LinearMap.charpoly_baseChange, aroots_map]
+    IsMixed q (F.baseChange L) ↔ IsMixed q F :=
+  isMixed_iff_of_charpoly_eq_map (algebraMap K L) (F.charpoly_baseChange L)
 
 /-- Mixedness is invariant under conjugation by a linear equivalence. -/
 @[simp]
 theorem isMixed_conj_iff {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
-    (e : V ≃ₗ[K] W) : IsMixed q (e.conj F) ↔ IsMixed q F := by
-  rw [IsMixed, IsMixed, LinearEquiv.charpoly_conj]
+    (e : V ≃ₗ[K] W) : IsMixed q (e.conj F) ↔ IsMixed q F :=
+  isMixed_iff_of_charpoly_eq (LinearEquiv.charpoly_conj e F)
 
 /-! ### Subobjects, quotients, extensions and direct sums -/
 
@@ -295,18 +321,33 @@ theorem isPure_iff_isMixed_and_weightMultiset_eq :
     exact Multiset.mem_map_of_mem _ hα
   exact Multiset.eq_of_mem_replicate (hw ▸ hmem)
 
+/-- The weight multiset depends only on the characteristic polynomial, up to an extension
+`f : K → L` of the coefficient field. -/
+theorem weightMultiset_eq_of_charpoly_eq_map {L W : Type*} [Field L] [Algebra ℚ L] [AddCommGroup W]
+    [Module L W] [FiniteDimensional L W] {G : End L W} (f : K →+* L)
+    (h : G.charpoly = F.charpoly.map f) : weightMultiset q G = weightMultiset q F := by
+  let _ := f.toAlgebra
+  rw [← RingHom.algebraMap_toAlgebra f] at h
+  rw [weightMultiset_eq_map_aroots (AlgebraicClosure L),
+    weightMultiset_eq_map_aroots (AlgebraicClosure L), h, aroots_map]
+
+/-- Endomorphisms with the same characteristic polynomial have the same weights. -/
+theorem weightMultiset_eq_of_charpoly_eq {W : Type*} [AddCommGroup W] [Module K W]
+    [FiniteDimensional K W] {G : End K W} (h : G.charpoly = F.charpoly) :
+    weightMultiset q G = weightMultiset q F := by
+  rw [weightMultiset_def, weightMultiset_def, h]
+
 /-- The weight multiset is invariant under extension of scalars. -/
 @[simp]
 theorem weightMultiset_baseChange (L : Type*) [Field L] [Algebra K L] [Algebra ℚ L] :
-    weightMultiset q (F.baseChange L) = weightMultiset q F := by
-  rw [weightMultiset_eq_map_aroots (AlgebraicClosure L),
-    weightMultiset_eq_map_aroots (AlgebraicClosure L), LinearMap.charpoly_baseChange, aroots_map]
+    weightMultiset q (F.baseChange L) = weightMultiset q F :=
+  weightMultiset_eq_of_charpoly_eq_map (algebraMap K L) (F.charpoly_baseChange L)
 
 /-- The weight multiset is invariant under conjugation by a linear equivalence. -/
 @[simp]
 theorem weightMultiset_conj {W : Type*} [AddCommGroup W] [Module K W] [FiniteDimensional K W]
-    (e : V ≃ₗ[K] W) : weightMultiset q (e.conj F) = weightMultiset q F := by
-  rw [weightMultiset_def, weightMultiset_def, LinearEquiv.charpoly_conj]
+    (e : V ≃ₗ[K] W) : weightMultiset q (e.conj F) = weightMultiset q F :=
+  weightMultiset_eq_of_charpoly_eq (LinearEquiv.charpoly_conj e F)
 
 section Extension
 

@@ -87,6 +87,17 @@ theorem norm_plucker_cons_le (x : ι → ℝ) (v : Fin k → ι → ℝ) :
   rw [hd]
   exact ht
 
+/-- Suppose the second family lies in the span of the first. A bound with factor `C`
+at a map `T` where the first Plücker norm is positive then holds at every map `U`. -/
+theorem norm_plucker_comp_le_mul_of_le_mul {v w : Fin k → ι → ℝ} {C : ℝ}
+    {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)} (hs : range w ⊆ Submodule.span ℝ (range v))
+    (hp : 0 < ‖plucker (T ∘ v)‖) (hle : ‖plucker (T ∘ v)‖ ≤ C * ‖plucker (T ∘ w)‖)
+    (U : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) : ‖plucker (U ∘ v)‖ ≤ C * ‖plucker (U ∘ w)‖ := by
+  obtain ⟨c, hc⟩ := exists_plucker_eq_smul hs
+  rw [hc, norm_smul, ← mul_assoc] at hle
+  rw [hc, norm_smul, ← mul_assoc]
+  exact le_mul_of_one_le_left (norm_nonneg _) (one_le_of_le_mul_right₀ hp hle)
+
 /-- A linear transformation preserves the comparison between the norms
 of Plücker coordinates when the second family lies in the span of the first. -/
 theorem norm_plucker_comp_le_of_le {v w : Fin k → ι → ℝ}
@@ -94,12 +105,9 @@ theorem norm_plucker_comp_le_of_le {v w : Fin k → ι → ℝ}
     (T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)) :
     ‖plucker (T ∘ v)‖ ≤ ‖plucker (T ∘ w)‖ := by
   by_cases hv : LinearIndependent ℝ v
-  · obtain ⟨c, hc⟩ := exists_plucker_eq_smul h
-    have he : plucker w = c • plucker v := by simpa using hc LinearMap.id
-    rw [he, norm_smul] at hle
-    have h1 := one_le_of_le_mul_right₀ (norm_pos_iff.mpr ((plucker_ne_zero_iff v).mpr hv)) hle
-    rw [hc, norm_smul]
-    exact le_mul_of_one_le_left (norm_nonneg _) h1
+  · have hp := norm_pos_iff.mpr ((plucker_ne_zero_iff v).mpr hv)
+    simpa using norm_plucker_comp_le_mul_of_le_mul (T := LinearMap.id) (C := 1) h
+      (by simpa using hp) (by simpa using hle) T
   have hz : plucker (T ∘ v) = 0 := by
     by_contra hne
     exact hv (LinearIndependent.of_comp T ((plucker_ne_zero_iff _).mp hne))

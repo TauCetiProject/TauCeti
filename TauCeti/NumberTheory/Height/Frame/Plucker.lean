@@ -35,9 +35,6 @@ theorem IsFrame.le_mul {C : ℝ} {n : ℕ} {w : Fin n → ι → ℝ}
   have hs : range w ⊆ span ℝ (range v) := by
     rw [hv.span_eq, ← hw.span_eq]
     exact subset_span
-  obtain ⟨c, hc⟩ := exists_plucker_eq_smul hs
-  rw [hc, norm_smul, ← mul_assoc] at hle
-  rw [hc, norm_smul, ← mul_assoc]
-  exact le_mul_of_one_le_left (norm_nonneg _) (one_le_of_le_mul_right₀ hp hle)
+  exact norm_plucker_comp_le_mul_of_le_mul hs hp hle U
 
 end TauCeti

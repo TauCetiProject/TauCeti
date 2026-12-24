@@ -100,24 +100,20 @@ theorem exists_volume_thinPart_bound_of_polynomial_conjugation (hρ : IsEmbeddin
   obtain ⟨W, hw, ho, h1⟩ := mem_nhds_iff.mp hb
   refine ⟨W, ho, h1, ?_⟩
   rintro X inst y u hp a b ⟨s, hs, hthick⟩
-  by_cases hba : b ≤ a
-  · exact (measure_mono (sep_subset (Icc a b) _)).trans (by
-      rw [Real.volume_Icc, ENNReal.ofReal_eq_zero.mpr (sub_nonpos.mpr hba)]
-      exact bot_le)
-  have hab := lt_of_not_ge hba
   let A := logFamily ρ (MulAction.stabilizer G y) e
   let Q (t : ℝ) := Representation.transport ((Units.conjLinear ℝ).comp ρ) e (u t)
   have hQ (x) : IsPolynomialPath d (fun t ↦ Q t x) := by
     refine ⟨fun i ↦ ?_⟩
     simp only [Q, Representation.transport_apply, MonoidHom.comp_apply]
-    exact hp (e.symm x) (LinearMap.proj i ∘ₗ e.toLinearMap)
+    simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.proj_apply] using
+      hp (e.symm x) (LinearMap.proj i ∘ₗ e.toLinearMap)
   have hinit := le_norm_transport_conjLinear_of_notMem_thinPart ρ e (r := r) hthick
     (fun Γ hΓ x hx hnorm ↦ hU Γ hΓ _ hx (by simpa using hr' (mem_ball_zero_iff.mpr hnorm)))
   have := hρ.isInducing.isTopologicalGroup ρ
   have := discreteTopology_stabilizer_of_notMem_thinPart hV hthick
   have hi (t : ℝ) : Function.Injective (Q t) :=
     (Representation.apply_bijective (Representation.transport _ e) (u t)).injective
-  apply (measure_mono _).trans (hh A Q hi hQ hab ⟨s, hs, hinit⟩)
+  apply (measure_mono _).trans (hh A Q hi hQ ⟨s, hs, hinit⟩)
   rintro t ⟨ht, hthin⟩
   obtain ⟨g, hg, hne, hfix⟩ := mem_thinPart_iff.mp hthin
   have := discreteTopology_stabilizer_of_mem_orbit (G := G) (x := u s • y) (y := u t • y)

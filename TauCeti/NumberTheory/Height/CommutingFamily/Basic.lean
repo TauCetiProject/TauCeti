@@ -89,7 +89,7 @@ theorem fintypeLinearCombination_mem (hW : W ∈ A.subspaces) (hv : IsFrame A.ve
 
 variable [Fintype ι] {T : (ι → ℝ) →ₗ[ℝ] (ι → ℝ)}
 
-/-- A commuting flag has length at most the ambient dimension. -/
+/-- A chain in `A.subspaces` has length at most the ambient dimension. -/
 theorem chainHeight_subspaces_le : A.subspaces.chainHeight (· ≤ ·) ≤ Fintype.card ι := by
   exact IsFrame.chainHeight_le (D := A.vectors) A.subspaces
     fun _ hW ↦ (A.mem_subspaces_iff.mp hW).2
@@ -103,7 +103,9 @@ private theorem le_norm_linearCombination {δ : ℝ} (hW : W ∈ A.subspaces)
   apply h _ hm hw
   simpa only [map_zero] using hv.independent.fintypeLinearCombination_injective.ne hne
 
-/-- An initial length bound gives a simultaneous choice of heights. -/
+/-- Suppose `T` is injective and maps every nonzero vector of `A.vectors` to a vector of
+norm at least `Fintype.card ι + 1`. Then there are heights with factor two for all
+`W ∈ A.subspaces`. Each height is at least one at `T`. -/
 theorem exists_heights [LinearOrder ι] (hi : Function.Injective T)
     (h : ∀ x ∈ A.vectors, x ≠ 0 → (Fintype.card ι + 1 : ℝ) ≤ ‖T x‖) :
     ∃ F : Submodule ℝ (ι → ℝ) → ((ι → ℝ) →ₗ[ℝ] (ι → ℝ)) → ℝ,

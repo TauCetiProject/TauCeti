@@ -8,10 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Module.Plucker
 public import TauCeti.Order.Height
 public import TauCeti.NumberTheory.Height.IsHeight.Basic
-public import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Heights of rational subspaces

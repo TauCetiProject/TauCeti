@@ -34,7 +34,8 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [LinearOrder ι] {k : ℕ}
 
-/-- A sufficiently large lower bound on lengths forces a large minor. -/
+/-- Suppose every nonzero integral combination of `k` independent vectors has norm at
+least `k + 1`. Then the Plücker norm of the family is at least one. -/
 theorem one_le_norm_plucker_of_lower_bound {v : Fin k → ι → ℝ} (hv : LinearIndependent ℝ v)
     (h : ∀ x : Fin k → ℝ, IsIntegralVector x → x ≠ 0 →
       (k : ℝ) + 1 ≤ ‖Fintype.linearCombination ℝ v x‖) : 1 ≤ ‖plucker v‖ := by
@@ -54,7 +55,10 @@ theorem one_le_norm_plucker_of_lower_bound {v : Fin k → ι → ℝ} (hv : Line
     apply hz
     funext i
     simpa [x] using congrFun he i
-  have hn : ‖A *ᵥ x‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).mpr hb
+  have hn : ‖A *ᵥ x‖ ≤ 1 :=
+    (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun i ↦ by
+      rw [Real.norm_eq_abs, Matrix.mulVec_apply_eq_sum]
+      exact hb i
   have hh := (h x hx hne).trans ((hc x).trans
     (mul_le_mul_of_nonneg_left hn (Nat.cast_nonneg _)))
   linarith
@@ -105,10 +109,11 @@ private theorem exists_short_spanning_bound (ι : Type*) [Fintype ι] [LinearOrd
   apply Submodule.span_mono
   rintro _ ⟨j, rfl⟩
   refine ⟨?_, (hc _).trans ?_⟩
-  · exact isIntegralVector_intCast (B.col j)
+  · rw [show C = B.map (Int.cast : ℤ → ℝ) from rfl, Matrix.col_map]
+    exact isIntegralVector_intCast (B.col j)
   have hl : ‖A *ᵥ C.col j‖ ≤ M :=
     (pi_norm_le_iff_of_nonneg hM).mpr fun i ↦ by
-      rw [Real.norm_eq_abs]
+      rw [Real.norm_eq_abs, ← Matrix.col_mul_eq_mulVec_col, Matrix.col_apply]
       refine (hb i j).trans ?_
       split
       · exact (div_le_div_of_nonneg_right (he.trans_le hdet) (by positivity)).trans

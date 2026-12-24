@@ -66,15 +66,17 @@ private theorem exists_normalized_bound (ι : Type*) [Fintype ι] (d : ℕ) (hε
   exact ⟨ht, fun hmark ↦ hsmall.not_ge
     (hh A F Q t (hi t) (fun W hW ↦ (hF W hW).1) hmark x hx hne hc)⟩
 
-/-- Suppose every nonzero vector has length at least `r` at one time in `[a, b]`.
-Then the times in this interval when some nonzero vector of length below `α` commutes
-with every vector of length at most `R` have measure at most `ε * (b - a)`.
-The bound `α` is uniform over injective polynomial paths of degree at most `d`. -/
+/-- Let `A` be a commuting family. Let `Q` be a polynomial path of injective linear maps
+of degree at most `d`. At some `s ∈ [a, b]`, suppose `r ≤ ‖Q s x‖` for each nonzero
+`x ∈ A.vectors`. Consider the times `t` when some nonzero `x ∈ A.vectors` satisfies
+`‖Q t x‖ < α` and commutes with all `y ∈ A.vectors` with `‖Q t y‖ ≤ R`. These times
+in `[a, b]` have measure at most `ε * (b - a)`. The choice of `α` depends only on
+`ι`, `d`, `ε`, `r` and `R`. -/
 theorem exists_volume_central_bound (ι : Type*) [Fintype ι] (d : ℕ) {r R : ℝ}
     (hε : 0 < ε) (hr : 0 < r) (hR : 0 < R) :
     ∃ α : ℝ, 0 < α ∧ ∀ (A : CommutingFamily ι) (Q : ℝ → (ι → ℝ) →ₗ[ℝ] (ι → ℝ)),
       (∀ t, Function.Injective (Q t)) → (∀ x, IsPolynomialPath d (fun t ↦ Q t x)) →
-      ∀ {a b : ℝ}, a < b →
+      ∀ {a b : ℝ},
       (∃ s ∈ Icc a b, ∀ x ∈ A.vectors, x ≠ 0 → r ≤ ‖Q s x‖) →
       volume {t ∈ Icc a b | ∃ x ∈ A.vectors, x ≠ 0 ∧ ‖Q t x‖ < α ∧
         ∀ y ∈ A.vectors, ‖Q t y‖ ≤ R → y ∈ A.centralizer x} ≤
@@ -83,9 +85,16 @@ theorem exists_volume_central_bound (ι : Type*) [Fintype ι] (d : ℕ) {r R : �
   let c := max ((Fintype.card ι + 1 : ℝ) / r) (M / R)
   have hc : 0 < c := by unfold c; positivity
   refine ⟨α / c, by positivity, ?_⟩
-  rintro A Q hi hQ a b hab ⟨s, hs, hs'⟩
+  rintro A Q hi hQ a b ⟨s, hs, hs'⟩
+  by_cases hba : b ≤ a
+  · exact (measure_mono (sep_subset (Icc a b) _)).trans (by
+      rw [Real.volume_Icc, ENNReal.ofReal_eq_zero.mpr (sub_nonpos.mpr hba)]
+      exact bot_le)
+  have hab := lt_of_not_ge hba
   let P (t : ℝ) := c • Q t
-  have hP (t) : Function.Injective (P t) := (smul_right_injective _ hc.ne').comp (hi t)
+  have hP (t) : Function.Injective (P t) := by
+    rw [show P t = c • Q t from rfl, LinearMap.coe_smul]
+    exact (smul_right_injective _ hc.ne').comp (hi t)
   have hp (x) : IsPolynomialPath d (fun t ↦ P t x) := by
     simpa only [P, LinearMap.smul_apply, map_smul] using hQ (c • x)
   have he (t x) : ‖P t x‖ = c * ‖Q t x‖ := by

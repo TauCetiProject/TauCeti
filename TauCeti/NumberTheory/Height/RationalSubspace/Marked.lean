@@ -15,7 +15,8 @@ A flag of rational subspaces with controlled heights gives a lower bound for
 the norm of the image of each nonzero integer vector under a linear map.
 
 Integer vectors with full centralizers form the family `CommutingFamily.integral`.
-Its commuting subspaces are exactly the nonzero rational subspaces. The integer
+The members of `(CommutingFamily.integral ι).subspaces` are exactly the rational
+subspaces of positive dimension. The integer
 bound follows from `CommutingFamily.le_norm_of_isMarked_centralizer` with `C = 1`.
 
 See Kleinbock and Margulis, *Flows on homogeneous spaces and Diophantine
@@ -48,7 +49,8 @@ noncomputable def integral (ι : Type*) : CommutingFamily ι where
 @[simp] theorem integral_centralizer {ι : Type*} (x : ι → ℝ) :
     (integral ι).centralizer x = ⊤ := (rfl)
 
-/-- The commuting subspaces of the integral family are the nonzero rational subspaces. -/
+/-- The members of `(integral ι).subspaces` are exactly the rational subspaces of
+positive dimension. -/
 @[simp] theorem integral_subspaces (ι : Type*) :
     (integral ι).subspaces = rationalSubspaces ι := by
   ext W
