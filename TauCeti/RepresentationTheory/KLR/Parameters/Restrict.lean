@@ -83,6 +83,12 @@ theorem restrict_map (f : J ↪ I) (φ : k →+* k') :
     (P.map φ).restrict f = (P.restrict f).map φ := by
   ext <;> simp only [restrict_t, restrict_s, map_t, map_s]
 
+/-- Restriction preserves a specified equality after coefficient change. -/
+theorem map_restrict_of_map_eq {P' : Parameters A k'} (φ : k →+* k')
+    (hP : P.map φ = P') (f : J ↪ I) :
+    (P.restrict f).map φ = P'.restrict f :=
+  (P.restrict_map f φ).symm.trans (congrArg (fun Q => Q.restrict f) hP)
+
 /-- The quadratic relation polynomial is unchanged on retained colours. -/
 @[simp]
 theorem Q_restrict (f : J ↪ I) (i j : J) :
