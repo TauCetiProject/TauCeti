@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
 public import TauCeti.Statistics.MissingData.EM
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The free-energy view of EM
@@ -28,11 +30,12 @@ The *E-step identity* is the evidence lower bound identity for `p_θ`: for a pro
 so `F(q, θ) ≤ log L(θ)`, with equality exactly when `q` is the conditional law of the missing part.
 When `f θ` is almost everywhere positive, every `q ≪ ρ` satisfies `q ≪ p_θ`.
 
-On a finite space of missing values with almost everywhere positive complete-data densities, every
-integrability condition holds, and the pairs `(q⋆, θ⋆)` maximizing `F` jointly over the
-probability measures `q ≪ ρ` and the parameters `θ ∈ Θ` are exactly the pairs formed by a
-maximizer `θ⋆` of the observed-data log-likelihood over `Θ` and its conditional law
-`q⋆ = missingLaw ρ f θ⋆` (`MeasureTheory.Measure.elbo_le_iff_obsLogLikelihood_le`).
+On a finite space of missing values with measurable singletons, a finite reference measure `ρ` and
+almost everywhere positive complete-data densities, every integrability condition holds, and the
+pairs `(q⋆, θ⋆)` maximizing `F` jointly over the probability measures `q ≪ ρ` and the parameters
+`θ ∈ Θ` are exactly the pairs formed by a maximizer `θ⋆` of the observed-data log-likelihood over
+`Θ` and its conditional law `q⋆ = missingLaw ρ f θ⋆`
+(`MeasureTheory.Measure.elbo_le_iff_obsLogLikelihood_le`).
 
 ## Main results
 
@@ -68,19 +71,6 @@ namespace MeasureTheory.Measure
 
 variable {E Z : Type*} [MeasurableSpace Z] {ρ q : Measure Z} {f : E → Z → ℝ} {θ : E}
 
-/-- For an integrable and almost everywhere nonnegative complete-data density, the joint measure
-`ρ.withDensity (f θ)` is finite, has total mass the observed-data likelihood, and normalizes to
-the conditional law of the missing part. -/
-private theorem withDensity_ofReal_facts (h0 : 0 ≤ᵐ[ρ] f θ) (hi : Integrable (f θ) ρ) :
-    IsFiniteMeasure (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) ∧
-      (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)).real Set.univ = ρ.obsLikelihood f θ ∧
-      ((ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) Set.univ)⁻¹ •
-        (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) = ρ.missingLaw f θ := by
-  refine ⟨isFiniteMeasure_withDensity_ofReal hi.2, ?_,
-    (missingLaw_eq_inv_smul_withDensity h0 hi).symm⟩
-  rw [measureReal_def, withDensity_ofReal_apply_univ h0 hi,
-    ENNReal.toReal_ofReal (obsLikelihood_nonneg h0)]
-
 /-- **The E-step identity.** Let `f θ` be an integrable and almost everywhere nonnegative
 complete-data density, `p_θ = ρ.withDensity (f θ)` the joint measure, and `q ≪ p_θ` a probability
 measure with `log (dp_θ/dq)` integrable under `q`. Then the evidence lower bound `F(q, θ)` of `q`
@@ -94,8 +84,10 @@ theorem elbo_withDensity_add_toReal_klDiv_missingLaw [IsProbabilityMeasure q]
       (fun z ↦ Real.log (isWeight (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) q z)) q) :
     elbo (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) q +
         (klDiv q (ρ.missingLaw f θ)).toReal = ρ.obsLogLikelihood f θ := by
-  obtain ⟨_, hmass, hpost⟩ := withDensity_ofReal_facts h0 hi
-  rw [← hpost, elbo_add_toReal_klDiv_eq_log hqp hlog, hmass, obsLogLikelihood_def]
+  have := isFiniteMeasure_withDensity_ofReal hi.2
+  rw [missingLaw_eq_inv_smul_withDensity h0 hi, elbo_add_toReal_klDiv_eq_log hqp hlog,
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal (s := Set.univ) (by simpa using h0) .univ
+      (by simpa using hi.aemeasurable), setIntegral_univ, obsLogLikelihood_def, obsLikelihood_def]
 
 /-- **The evidence lower bound of the joint measure lies below the observed-data
 log-likelihood**: `F(q, θ) ≤ log L(θ)` under the hypotheses of the E-step identity
@@ -106,8 +98,11 @@ theorem elbo_withDensity_le_obsLogLikelihood [IsProbabilityMeasure q]
     (hlog : Integrable
       (fun z ↦ Real.log (isWeight (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) q z)) q) :
     elbo (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) q ≤ ρ.obsLogLikelihood f θ := by
-  rw [← elbo_withDensity_add_toReal_klDiv_missingLaw h0 hi hqp hlog]
-  exact le_add_of_nonneg_right ENNReal.toReal_nonneg
+  have := isFiniteMeasure_withDensity_ofReal hi.2
+  rw [obsLogLikelihood_def, obsLikelihood_def, ← setIntegral_univ,
+    ← TauCeti.MeasureTheory.measureReal_withDensity_ofReal (s := Set.univ) (by simpa using h0) .univ
+      (by simpa using hi.aemeasurable)]
+  exact elbo_le_log hqp hlog
 
 /-- Under the hypotheses of the E-step identity, the evidence lower bound `F(q, θ)` of the joint
 measure equals the observed-data log-likelihood exactly when `q` is the conditional law of the
@@ -119,39 +114,55 @@ theorem elbo_withDensity_eq_obsLogLikelihood_iff [IsProbabilityMeasure q]
       (fun z ↦ Real.log (isWeight (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) q z)) q) :
     elbo (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) q = ρ.obsLogLikelihood f θ ↔
       q = ρ.missingLaw f θ := by
-  obtain ⟨_, hmass, hpost⟩ := withDensity_ofReal_facts h0 hi
-  rw [← hpost, ← elbo_eq_log_iff hqp hlog, hmass, obsLogLikelihood_def]
+  have := isFiniteMeasure_withDensity_ofReal hi.2
+  rw [missingLaw_eq_inv_smul_withDensity h0 hi, ← elbo_eq_log_iff hqp hlog,
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal (s := Set.univ) (by simpa using h0) .univ
+      (by simpa using hi.aemeasurable), setIntegral_univ, obsLogLikelihood_def, obsLikelihood_def]
 
 /-- At the conditional law `q = missingLaw ρ f θ` of the missing part, the evidence lower bound of
 the joint measure `p_θ = ρ.withDensity (f θ)` is the observed-data log-likelihood,
-`F(q, θ) = log L(θ)`, for an almost everywhere nonnegative `f θ` with `L(θ) ≠ 0` and
-`log (dp_θ/dq)` integrable under `q`. -/
-theorem elbo_withDensity_missingLaw (h0 : 0 ≤ᵐ[ρ] f θ) (hL : ρ.obsLikelihood f θ ≠ 0)
-    (hlog : Integrable (fun z ↦ Real.log
-      (isWeight (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) (ρ.missingLaw f θ) z))
-      (ρ.missingLaw f θ)) :
+`F(q, θ) = log L(θ)`, for an almost everywhere nonnegative `f θ`. When `L(θ) = 0` both sides are
+`0`; otherwise `log (dp_θ/dq)` is almost everywhere the constant `log L(θ)`. -/
+theorem elbo_withDensity_missingLaw (h0 : 0 ≤ᵐ[ρ] f θ) :
     elbo (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) (ρ.missingLaw f θ) =
       ρ.obsLogLikelihood f θ := by
+  by_cases hL : ρ.obsLikelihood f θ = 0
+  · rw [missingLaw_of_obsLikelihood_eq_zero hL, elbo_zero_right, obsLogLikelihood_def, hL,
+      Real.log_zero]
   have hi : Integrable (f θ) ρ :=
     Integrable.of_integral_ne_zero (obsLikelihood_def (ρ := ρ) θ ▸ hL)
   have := isProbabilityMeasure_missingLaw h0 hL
-  -- The conditional law is a multiple of the joint measure, hence dominated by it.
-  have hqp : ρ.missingLaw f θ ≪ ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z) := by
-    rw [missingLaw_eq_inv_smul_withDensity h0 hi]
-    exact smul_absolutelyContinuous
-  exact (elbo_withDensity_eq_obsLogLikelihood_iff h0 hi hqp hlog).2 rfl
+  have := isFiniteMeasure_withDensity_ofReal hi.2
+  have hmass : (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) Set.univ ≠ 0 := by
+    rw [withDensity_ofReal_apply_univ h0 hi]
+    exact ENNReal.ofReal_ne_zero_iff.2 ((obsLikelihood_nonneg h0).lt_of_ne' hL)
+  -- The conditional law is a multiple `c • p_θ` of the joint measure, so the log-weight
+  -- `log (dp_θ / d(c • p_θ))` is almost everywhere the constant `-log c = log L(θ)`.
+  have hq := missingLaw_eq_inv_smul_withDensity h0 hi
+  set p := ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)
+  have hconst : llr p (ρ.missingLaw f θ) =ᵐ[ρ.missingLaw f θ]
+      fun _ ↦ -Real.log (p Set.univ)⁻¹.toReal := by
+    rw [hq]
+    refine smul_absolutelyContinuous.ae_le ?_
+    filter_upwards [llr_smul_right AbsolutelyContinuous.rfl _
+      (ENNReal.inv_ne_zero.2 (measure_ne_top p _)) (ENNReal.inv_ne_top.2 hmass), llr_self p]
+      with z hz hz'
+    rw [hz, hz', Pi.zero_apply, zero_sub]
+  rw [elbo_eq_integral_llr, integral_congr_ae hconst, integral_const, probReal_univ, one_smul,
+    ENNReal.toReal_inv, Real.log_inv, neg_neg, withDensity_ofReal_apply_univ h0 hi,
+    ENNReal.toReal_ofReal (obsLikelihood_nonneg h0), obsLogLikelihood_def]
 
 section Finite
 
 variable [Finite Z] [MeasurableSingletonClass Z] [IsFiniteMeasure ρ] {Θ : Set E}
 
 /-- **The global maxima of the free energy** (Neal–Hinton, Theorem 2, global part, with its
-converse). On a finite space of missing values with a finite reference measure `ρ` and
-complete-data densities `f θ` that are almost everywhere positive for every `θ ∈ Θ`, let `q⋆ ≪ ρ`
-be a probability measure and `θ⋆ ∈ Θ`. Then `(q⋆, θ⋆)` maximizes the evidence lower bound
-`F(q, θ)` of the joint measure `ρ.withDensity (f θ)` over all probability measures `q ≪ ρ` and all
-`θ ∈ Θ` if and only if `θ⋆` maximizes the observed-data log-likelihood over `Θ` and `q⋆` is the
-conditional law of the missing part at `θ⋆`. -/
+converse). On a finite space of missing values with measurable singletons, a finite reference
+measure `ρ` and complete-data densities `f θ` that are almost everywhere positive for every
+`θ ∈ Θ`, let `q⋆ ≪ ρ` be a probability measure and `θ⋆ ∈ Θ`. Then `(q⋆, θ⋆)` maximizes the
+evidence lower bound `F(q, θ)` of the joint measure `ρ.withDensity (f θ)` over all probability
+measures `q ≪ ρ` and all `θ ∈ Θ` if and only if `θ⋆` maximizes the observed-data log-likelihood
+over `Θ` and `q⋆` is the conditional law of the missing part at `θ⋆`. -/
 theorem elbo_le_iff_obsLogLikelihood_le (hpos : ∀ θ ∈ Θ, ∀ᵐ z ∂ρ, 0 < f θ z)
     {qs : Measure Z} [IsProbabilityMeasure qs] (hqs : qs ≪ ρ) {θs : E} (hθs : θs ∈ Θ) :
     (∀ θ ∈ Θ, ∀ q : Measure Z, IsProbabilityMeasure q → q ≪ ρ →
@@ -165,13 +176,13 @@ theorem elbo_le_iff_obsLogLikelihood_le (hpos : ∀ θ ∈ Θ, ∀ᵐ z ∂ρ, 0
   -- `f θ` makes every `q ≪ ρ` absolutely continuous with respect to the joint measure.
   have h0 {θ : E} (hθ : θ ∈ Θ) : 0 ≤ᵐ[ρ] f θ := (hpos θ hθ).mono fun _ hz ↦ hz.le
   have hρp {θ : E} (hθ : θ ∈ Θ) : ρ ≪ ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z) :=
-    withDensity_absolutelyContinuous' (Integrable.of_finite (f := f θ)).aemeasurable.ennreal_ofReal
-      ((hpos θ hθ).mono fun _ hz ↦ by simpa using hz)
+    absolutelyContinuous_withDensity_ofReal (Integrable.of_finite (f := f θ)).aemeasurable
+      (hpos θ hθ)
   have hle {θ : E} (hθ : θ ∈ Θ) (q : Measure Z) [IsProbabilityMeasure q] (hq : q ≪ ρ) :=
     elbo_withDensity_le_obsLogLikelihood (h0 hθ) .of_finite (hq.trans (hρp hθ)) .of_finite
   have hL {θ : E} (hθ : θ ∈ Θ) : ρ.obsLikelihood f θ ≠ 0 :=
     (obsLikelihood_pos .of_finite (hpos θ hθ)).ne'
-  have hm {θ : E} (hθ : θ ∈ Θ) := elbo_withDensity_missingLaw (h0 hθ) (hL hθ) .of_finite
+  have hm {θ : E} (hθ : θ ∈ Θ) := elbo_withDensity_missingLaw (h0 hθ)
   have hmP {θ : E} (hθ : θ ∈ Θ) := isProbabilityMeasure_missingLaw (h0 hθ) (hL hθ)
   constructor
   · intro hmax

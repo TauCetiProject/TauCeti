@@ -275,11 +275,11 @@ theorem missingLaw_eq_inv_smul_withDensity (h : 0 ≤ᵐ[ρ] f θ) (hi : Integra
       ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z) := by
   rw [withDensity_ofReal_apply_univ h hi]
   rcases (obsLikelihood_nonneg h).eq_or_lt with hL | hL
-  · -- A zero likelihood forces `f θ = 0` almost everywhere, so the joint measure is `0`.
-    have hf : f θ =ᵐ[ρ] 0 := (integral_eq_zero_iff_of_nonneg_ae h hi).1 hL.symm
-    rw [missingLaw_of_obsLikelihood_eq_zero hL.symm,
-      withDensity_congr_ae (g := 0) (hf.mono fun z hz ↦ by simp [hz]), withDensity_zero,
-      smul_zero]
+  · -- A zero likelihood is a zero total mass, so the joint measure is `0`.
+    have hp : (ρ.withDensity fun z ↦ ENNReal.ofReal (f θ z)) = 0 :=
+      Measure.measure_univ_eq_zero.mp
+        (by rw [withDensity_ofReal_apply_univ h hi, ← hL, ENNReal.ofReal_zero])
+    rw [missingLaw_of_obsLikelihood_eq_zero hL.symm, hp, smul_zero]
   · rw [missingLaw_def, ← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 (by simpa using hL))]
     congr 1 with z
     rw [ENNReal.ofReal_div_of_pos hL, ENNReal.div_eq_inv_mul, Pi.smul_apply, smul_eq_mul]
