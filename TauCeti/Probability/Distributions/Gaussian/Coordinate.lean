@@ -108,8 +108,9 @@ theorem multivariateGaussianPDFReal_toLp (μ : ι → ℝ) (S : Matrix ι ι ℝ
       (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) *
         exp (-((x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ)) / 2) := by
   have hinner : ⟪WithLp.toLp 2 x - WithLp.toLp 2 μ,
-      S⁻¹.toEuclideanLin (WithLp.toLp 2 x - WithLp.toLp 2 μ)⟫ = (x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ) :=
-    Matrix.inner_toEuclideanCLM S⁻¹ _ _
+      S⁻¹.toEuclideanLin (WithLp.toLp 2 x - WithLp.toLp 2 μ)⟫ = (x - μ) ⬝ᵥ S⁻¹ *ᵥ (x - μ) := by
+    rw [← WithLp.toLp_sub, ← Matrix.coe_toEuclideanCLM_eq_toEuclideanLin,
+      ContinuousLinearMap.coe_coe, Matrix.inner_toEuclideanCLM, WithLp.ofLp_toLp]
   simp only [multivariateGaussianPDFReal_def, hinner]
 
 /-- **The density of a nondegenerate Gaussian law on `ι → ℝ`.** For positive definite `S`,
