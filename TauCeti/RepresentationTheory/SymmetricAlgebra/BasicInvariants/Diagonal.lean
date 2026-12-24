@@ -181,9 +181,9 @@ theorem exists_isBasicInvariants_externalPi_ofLinearCharacter_dual [Finite σ] {
     (ρ := externalPi fun i ↦ ofLinearCharacter (χ i)) (b := Pi.basisFun K σ)
     (χ := fun i g ↦ (χ i (g i) : K)) (m := fun i ↦ orderOf (χ i))
     (fun g i ↦ funext fun j ↦ by
-      obtain rfl | hij := eq_or_ne j i
-      · simp
-      · simp [hij])
+      rw [Pi.basisFun_apply, ← Pi.single_smul', externalPi_apply,
+        LinearMap.apply_single (fun k ↦ ofLinearCharacter (χ k) (g k)), ofLinearCharacter_apply,
+        smul_eq_mul])
     (fun i ↦ (hχ i).orderOf_pos.ne') fun e ↦ by
       refine ⟨fun he i ↦ orderOf_dvd_of_pow_eq_one <| MonoidHom.ext fun g ↦ Units.ext ?_,
         fun he g ↦ Finset.prod_eq_one fun i _ ↦ ?_⟩

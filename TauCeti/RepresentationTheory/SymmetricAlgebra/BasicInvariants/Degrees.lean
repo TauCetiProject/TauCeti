@@ -22,13 +22,15 @@ import TauCeti.RingTheory.GradedAlgebra.Cotangent
 Let `f` be a system of basic invariants of degrees `d` of a representation `ρ` of `G`, and let `A`
 be the invariant algebra. Over a field, the number of basic invariants is the Krull dimension of
 `A`; for a finite group acting on a finite-dimensional space `V` and the invariant polynomial
-functions on `V`, it is `dim V`. The Hilbert series of `A` is `∏ᵢ (1 - t ^ d i)⁻¹`.
+functions on `V`, it is `dim V`. Over a nontrivial coefficient ring, if the system is finite, the
+Hilbert series of `A` is `∏ᵢ (1 - t ^ d i)⁻¹`.
 
-Over a nontrivial coefficient ring the degrees do not depend on the system. Let `A₊` be the ideal of
-invariants with zero constant term. For `n ≠ 0`, the classes of the `f i` with `d i = n` are a basis
-of the degree-`n` part of `A₊ ⧸ A₊²`, the image in `A ⧸ A₊²` of the invariants of degree `n`. So the
-number of `i` with `d i = n` is the rank of this part, in whose definition `f` does not occur; and
-no `d i` is zero (`Representation.IsBasicInvariants.degree_pos`).
+Over a nontrivial coefficient ring any two finite systems have the same multiset of degrees. Let
+`A₊` be the ideal of invariants with zero constant term. For `n ≠ 0`, the classes of the `f i` with
+`d i = n` are a basis of the degree-`n` part of `A₊ ⧸ A₊²`, the image in `A ⧸ A₊²` of the invariants
+of degree `n`. So if finitely many `i` have `d i = n`, their number is the rank of this part, in
+whose definition `f` does not occur; and no `d i` is zero
+(`Representation.IsBasicInvariants.degree_pos`).
 
 ## Main results
 
@@ -40,11 +42,12 @@ no `d i` is zero (`Representation.IsBasicInvariants.degree_pos`).
   vector space, `Nat.card` of the index type is the `finrank` of the space. For a finite-dimensional
   space this says that the number of basic invariants is its dimension.
 * `Representation.IsBasicInvariants.mk_finrank_mul_prod_one_sub_X_pow`: the Hilbert series of the
-  invariant algebra.
+  invariant algebra, for a finite system of basic invariants.
 * `Representation.IsBasicInvariants.natCard_subtype_eq_finrank_quotientPiece`: the number of basic
-  invariants of degree `n`, in terms of `A₊ ⧸ A₊²`.
-* `Representation.IsBasicInvariants.map_univ_eq`: over a nontrivial ring, two systems of basic
-  invariants have the same multiset of degrees.
+  invariants of degree `n`, in terms of `A₊ ⧸ A₊²`; if there are infinitely many, both sides of the
+  equality are `0`.
+* `Representation.IsBasicInvariants.map_univ_eq`: over a nontrivial ring, two finite systems of
+  basic invariants have the same multiset of degrees.
 
 ## References
 
@@ -101,9 +104,9 @@ theorem natCard_eq_finrank_of_dual [Field K] [Group G] [Finite G] [AddCommGroup 
 variable [CommRing R] [Nontrivial R] [Monoid G] [AddCommMonoid M] [Module R M]
   {ρ : Representation R G M} {f : ι → ρ.symmetricAlgebraInvariants} {d : ι → ℕ}
 
-/-- **The Hilbert series of the invariant algebra** is `∏ᵢ (1 - t ^ d i)⁻¹` for a system of basic
-invariants of degrees `d`: the series `∑ₙ dim (Sym(M)^G ∩ Symⁿ M) tⁿ`, with coefficients cast into
-any commutative ring `S`, is the inverse of `∏ᵢ (1 - t ^ d i)`. -/
+/-- **The Hilbert series of the invariant algebra** is `∏ᵢ (1 - t ^ d i)⁻¹` for a finite system of
+basic invariants of degrees `d`: the series `∑ₙ dim (Sym(M)^G ∩ Symⁿ M) tⁿ`, with coefficients cast
+into any commutative ring `S`, is the inverse of `∏ᵢ (1 - t ^ d i)`. -/
 theorem mk_finrank_mul_prod_one_sub_X_pow [Fintype ι] (S : Type*) [CommRing S]
     (h : ρ.IsBasicInvariants f d) :
     PowerSeries.mk (fun n ↦ (Module.finrank R
@@ -115,7 +118,8 @@ theorem mk_finrank_mul_prod_one_sub_X_pow [Fintype ι] (S : Type*) [CommRing S]
 /-- **The degrees of basic invariants, read off from `A₊ ⧸ A₊²`.** Let `A₊` be the ideal of
 invariants with zero constant term. For `n ≠ 0`, the number of basic invariants of degree `n` is
 the rank of the degree-`n` part of `A₊ ⧸ A₊²`, that is, of the image in `A ⧸ A₊²` of the invariants
-homogeneous of degree `n`. -/
+homogeneous of degree `n`. When there are infinitely many basic invariants of degree `n`, both sides
+are `0`. -/
 theorem natCard_subtype_eq_finrank_quotientPiece (h : ρ.IsBasicInvariants f d) {n : ℕ}
     (hn : n ≠ 0) :
     Nat.card {i // d i = n} = Module.finrank R
@@ -128,7 +132,7 @@ theorem natCard_subtype_eq_finrank_quotientPiece (h : ρ.IsBasicInvariants f d) 
     (fun i ↦ (Subalgebra.mem_grading_iff _ _).2 (h.homogeneous i)) h.bijective_aeval
     (fun i ↦ (h.degree_pos i).ne') hn).symm
 
-/-- **The degrees of basic invariants are intrinsic** over a nontrivial ring: two systems of
+/-- **The degrees of basic invariants are intrinsic** over a nontrivial ring: two finite systems of
 basic invariants of the same representation have the same multiset of degrees. -/
 theorem map_univ_eq [Fintype ι] [Fintype κ] (h : ρ.IsBasicInvariants f d)
     {f' : κ → ρ.symmetricAlgebraInvariants} {d' : κ → ℕ} (h' : ρ.IsBasicInvariants f' d') :

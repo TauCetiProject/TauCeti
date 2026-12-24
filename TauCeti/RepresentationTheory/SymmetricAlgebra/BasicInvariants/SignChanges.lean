@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Degrees
 import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Diagonal
 
@@ -95,10 +96,7 @@ theorem exists_isBasicInvariants_signChanges_dual_of_charP_two [CharP K 2] [Fini
   have htop : (⊤ : Subalgebra K (SymmetricAlgebra K (Module.Dual K (σ → K)))) =
       (trivial K (σ → ℤˣ) (σ → K)).dual.symmetricAlgebraInvariants := by
     refine (eq_top_iff.2 fun p _ ↦ (mem_symmetricAlgebraInvariants _ p).2 fun g ↦ ?_).symm
-    have hg : (trivial K (σ → ℤˣ) (σ → K)).dual g = LinearMap.id :=
-      LinearMap.ext fun ℓ ↦ LinearMap.ext fun v ↦ by
-        rw [dual_apply_apply, isTrivial_apply, LinearMap.id_apply]
-    rw [symmetricAlgebra_apply, hg, SymmetricAlgebra.map_id, AlgHom.id_apply]
+    exact symmetricAlgebra_apply_of_mem_ker _ (ker_le_ker_dual _ (by simp)) p
   let e := (SymmetricAlgebra.equivMvPolynomial (Pi.basisFun K σ).dualBasis).symm.trans <|
     Subalgebra.topEquiv.symm.trans (Subalgebra.equivOfEq _ _ htop)
   have he (i : σ) : (e (X i) : SymmetricAlgebra K (Module.Dual K (σ → K))) =
