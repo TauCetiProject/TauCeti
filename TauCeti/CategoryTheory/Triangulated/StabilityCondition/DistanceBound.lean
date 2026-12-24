@@ -33,19 +33,31 @@ does not reach.
 
 ## The strict bound
 
-Bayer states the lemma with strict inequalities, the hypothesis at the vectors of `Λ`:
-`|W(x) - Z(x)| < sin (πε) |Z(x)|` for `x ∈ Λ` with `Q x ≥ 0` gives `d(P, P') < ε`. The distance is
-a supremum over the semistable objects, and the ratio `|W - Z| / |Z|` can approach `sin (πε)` on
-`Λ` without attaining it, so the conclusion from strict inequalities on `Λ` is only `d(P, P') ≤ ε`
-(`TauCeti.PreStabilityCondition.SupportProperty.edist_slicing_le`). For example, on the bounded
-derived category of an elliptic curve, with `Λ = ℤ²` recording rank and degree, there are semistable
-objects of every primitive class, so their phases are dense in `ℝ`. Take `ε < 1/2`, a stability
-condition whose charge `Z` is an isomorphism on `ℝ ⊗[ℤ] Λ` with no nonzero real value on `Λ`, and
-`W = T ∘ Z` with `T(x + iy) = x cos (πε) exp (iπε) + iy`. Then `|T u - u| = |Re u| sin (πε)`, which
-is less than `sin (πε) |u|` unless `u` is real, but `T` moves the real direction by the angle `πε`,
-so the distance is `ε`. The strict conclusion holds when the strict inequality is assumed at every
-nonzero real vector of the cone (`TauCeti.PreStabilityCondition.SupportProperty.edist_slicing_lt`),
-by compactness of the set of unit vectors of the cone.
+Bayer states the lemma for a lattice `Λ` and with strict inequalities, the hypothesis at the nonzero
+vectors of `Λ`: `|W(x) - Z(x)| < sin (πε) |Z(x)|` for every nonzero `x ∈ Λ` with `Q x ≥ 0` gives
+`d(P, P') < ε`. The distance is a supremum over the semistable objects, and the ratio
+`|W - Z| / |Z|` can approach `sin (πε)` on `Λ` without attaining it, so the conclusion from strict
+inequalities on `Λ` is only `d(P, P') ≤ ε`
+(`TauCeti.PreStabilityCondition.SupportProperty.edist_slicing_le`).
+
+For example, let `0 < ε < 1/4`, and consider the bounded derived category of an elliptic curve, with
+`Λ = ℤ²` recording rank and degree. For the standard stability condition, whose charge is minus the
+degree plus `i` times the rank, there are semistable objects of every primitive class, so their
+phases are dense in `ℝ`. Let `σ = (Z, P)` be a rotation of it for which `Z` has no nonzero real
+value on `Λ`. The real-linear map `T(x + iy) = x cos (πε) exp (iπε) + iy` of `ℂ` has positive
+determinant and fixes `i`, so it lifts to an increasing map `f : ℝ → ℝ` of phases with
+`f(1/2) = 1/2`: it sends the ray through `exp (iπφ)` to the ray through `exp (iπf(φ))`. Let
+`τ = (W, P')` be the translate of `σ` by this lift, `W = T ∘ Z` and `P'(f(φ)) = P(φ)`. Then
+`|T u - u| = |Re u| sin (πε)`, which is less than `sin (πε) |u|` unless `u` is real, so the strict
+inequality holds at every nonzero vector of `Λ`. The distance `d(P, P')` is the supremum of
+`|f(φ) - φ|` over the phases `φ` of the semistable objects of `σ`. As these are dense, it is the
+maximum of `|f(φ) - φ|` over all real `φ`, which is `ε`: `T` turns the real direction by the angle
+`πε`, and every other direction by a smaller angle.
+
+The strict conclusion holds, for `ε > 0` and `ℝ ⊗[ℤ] Λ` finite-dimensional, when the strict
+inequality is assumed at every nonzero real vector of the cone
+(`TauCeti.PreStabilityCondition.SupportProperty.edist_slicing_lt`), by compactness of the set of
+unit vectors of the cone.
 
 ## Main results
 
@@ -54,7 +66,8 @@ by compactness of the set of unit vectors of the cone.
 * `TauCeti.PreStabilityCondition.SupportProperty.edist_slicing_le`: **Bayer, Lemma 2.9**, with
   weak inequalities.
 * `TauCeti.PreStabilityCondition.SupportProperty.edist_slicing_lt`: **Bayer, Lemma 2.9**, with
-  strict inequalities, the hypothesis at real vectors.
+  strict inequalities, for `ε > 0` and `ℝ ⊗[ℤ] Λ` finite-dimensional, the hypothesis at the nonzero
+  real vectors of the cone.
 
 ## References
 
@@ -77,9 +90,9 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C
 section Heart
 
 omit [EssentiallySmall.{w} C] in
-/-- For two slicings `s` and `t` with a common heart `P((c, c + 1])`, an object of a slice `s.P φ`
-of the heart whose largest `t`-phase exceeds `φ + ε` gives a nonzero object `A` with `s`-phases in
-`(c, φ]` and `t`-phases in `(φ + ε, c + 1]`. -/
+/-- For two slicings `s` and `t` with a common heart `P((c, c + 1])`, a nonzero object of a slice
+`s.P φ` of the heart whose largest `t`-phase exceeds `φ + ε` gives a nonzero object `A` with
+`s`-phases in `(c, φ]` and `t`-phases in `(φ + ε, c + 1]`; in particular `φ + ε < c + 1`. -/
 private theorem exists_interval_Ioc_of_interval_eq {s t : Slicing C} {c φ : ℝ} {ε : ℝ≥0} {E : C}
     (hst : s.interval (Ioc c (c + 1)) = t.interval (Ioc c (c + 1))) (hφ : φ ∈ Ioc c (c + 1))
     (hE : s.P φ E) (hE₀ : ¬ IsZero E) (hlt : φ + ε < t.phiPlus E) :
@@ -117,8 +130,9 @@ variable (h : σ.slicing.interval (Ioc c (c + 1)) = τ.slicing.interval (Ioc c (
 
 include h hW
 
-/-- For a common heart, a semistable object of `σ` of phase `φ` in the heart has largest `τ`-phase
-at most `φ + ε`. -/
+/-- Let `σ` and `τ` have a common heart `P((c, c + 1])`, and let their charges satisfy
+`|W(v[A]) - Z(v[A])| ≤ sin (πε) |Z(v[A])|` for every object `A` of every slice of `σ`. Then a
+semistable object of `σ` of phase `φ ∈ (c, c + 1]` has largest `τ`-phase at most `φ + ε`. -/
 private theorem phiPlus_right_le_of_interval_eq (hφ : φ ∈ Ioc c (c + 1)) (hE : σ.slicing.P φ E)
     (hE₀ : ¬ IsZero E) : τ.slicing.phiPlus E ≤ φ + ε := by
   have hε := ε.coe_nonneg
@@ -143,8 +157,10 @@ private theorem phiPlus_right_le_of_interval_eq (hφ : φ ∈ Ioc c (c + 1)) (hE
     (by rwa [neg_mul, Complex.neg_im, mul_add_one, Complex.im_mul_exp_add_pi, neg_neg])
   rwa [neg_mul, Complex.neg_im, neg_nonneg] at this
 
-/-- For a common heart and `ε > 0`, a semistable object of `τ` of phase `φ` in the heart has largest
-`σ`-phase at most `φ + ε`. -/
+/-- Let `σ` and `τ` have a common heart `P((c, c + 1])`, and let their charges satisfy
+`|W(v[A]) - Z(v[A])| ≤ sin (πε) |Z(v[A])|` for every object `A` of every slice of `σ`, where
+`ε > 0`. Then a semistable object of `τ` of phase `φ ∈ (c, c + 1]` has largest `σ`-phase at most
+`φ + ε`. -/
 private theorem phiPlus_left_le_of_interval_eq (hε : 0 < ε) (hφ : φ ∈ Ioc c (c + 1))
     (hE : τ.slicing.P φ E) (hE₀ : ¬ IsZero E) : σ.slicing.phiPlus E ≤ φ + ε := by
   have hε' : (0 : ℝ) < ε := hε
@@ -237,8 +253,9 @@ nonzero real vector `x ∈ ℝ ⊗[ℤ] Λ` with `Q x ≥ 0`, where `ε > 0`. If
 less than `1/2`, or have a common heart `P((c, c + 1]) = P'((c, c + 1])`, then they are at distance
 less than `ε`.
 
-If the strict inequality holds only at the vectors of `Λ`, the distance can be equal to `ε`; see
-`TauCeti.PreStabilityCondition.SupportProperty.edist_slicing_le`. -/
+If the strict inequality is assumed only at the nonzero vectors of `Λ`, the distance can be equal to
+`ε`, as in the example of the module docstring, and only the bound of
+`TauCeti.PreStabilityCondition.SupportProperty.edist_slicing_le` holds. -/
 theorem edist_slicing_lt [FiniteDimensional ℝ (ℝ ⊗[ℤ] Λ)] (hσ : σ.SupportProperty Q)
     (hε : 0 < ε) (h : edist σ.slicing τ.slicing < 2⁻¹ ∨
       ∃ c : ℝ, σ.slicing.interval (Ioc c (c + 1)) = τ.slicing.interval (Ioc c (c + 1)))

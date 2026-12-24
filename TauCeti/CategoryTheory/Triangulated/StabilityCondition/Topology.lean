@@ -41,8 +41,9 @@ Let `ℝ ⊗[ℤ] Λ` be finite-dimensional, for instance for `Λ` finitely gene
 convergence: among stability conditions whose slicings are at distance less than `1/2` from that of
 `σ`, or share a heart `P((c, c + 1])` with it, convergence to `σ` is convergence of the central
 charges. So a section of the central charge map whose values are locally that close, or have a
-common heart, is continuous (Bayer, Corollary 2.10), and the central charge map is locally an
-embedding.
+common heart, is continuous (Bayer, Corollary 2.10). The central charge map is an embedding on every
+set of stability conditions any two of which have slicings at distance less than `1/2` or a common
+heart, and so it is locally an embedding.
 
 ## Main definitions
 
@@ -69,7 +70,8 @@ embedding.
 * `TauCeti.StabilityCondition.continuous_of_continuous_Z`: **Bayer, Corollary 2.10**, the resulting
   criterion for the continuity of a family of stability conditions.
 * `TauCeti.StabilityCondition.isEmbedding_domRestrict_Z`: the central charge is an embedding on
-  every set of stability conditions whose slicings are pairwise at distance less than `1/2`.
+  every set of stability conditions whose slicings are pairwise at distance less than `1/2` or with
+  a common heart.
 
 ## References
 
@@ -241,20 +243,19 @@ theorem continuous_of_continuous_Z {X : Type*} [TopologicalSpace X] {f : X → S
     Continuous f :=
   continuous_iff_continuousAt.2 fun x ↦ tendsto_nhds_of_tendsto_Z (hZ.tendsto x) (h x)
 
-/-- On a set of stability conditions whose slicings are pairwise at distance less than `1/2`, the
-central charge is a topological embedding, when `ℝ ⊗[ℤ] Λ` is finite-dimensional. For instance, `S`
-can be the set of `τ` whose slicings are at distance less than `1/4` from a given one, so the
-central charge map is locally an embedding. -/
+/-- Let `ℝ ⊗[ℤ] Λ` be finite-dimensional, and let `S` be a set of stability conditions such that the
+slicings of any two of them are at distance less than `1/2` or have a common heart `P((c, c + 1])`.
+Then the central charge is a topological embedding on `S`. For instance, `S` can be the set of `τ`
+whose slicings are at distance less than `1/4` from a given one, so the central charge map is
+locally an embedding, or, for a fixed `c`, the set of all `τ` with a given heart `P((c, c + 1])`. -/
 theorem isEmbedding_domRestrict_Z {S : Set (StabilityCondition v)}
-    (hS : ∀ σ ∈ S, ∀ τ ∈ S, edist σ.slicing τ.slicing < 2⁻¹) :
+    (hS : ∀ σ ∈ S, ∀ τ ∈ S, edist σ.slicing τ.slicing < 2⁻¹ ∨
+      ∃ c : ℝ, σ.slicing.interval (Ioc c (c + 1)) = τ.slicing.interval (Ioc c (c + 1))) :
     IsEmbedding (S.domRestrict fun σ ↦ σ.Z) := by
-  refine ⟨isInducing_iff_nhds.2 fun σ ↦ le_antisymm
-    (continuous_Z.comp continuous_subtypeVal).continuousAt.tendsto.le_comap ?_,
-    Set.injOn_iff_injective.1 (injOn_Z_of_edist_lt_one fun σ hσ τ hτ ↦
-      (hS σ hσ τ hτ).trans (by simp))⟩
+  refine (isInducing_iff_nhds.2 fun σ ↦ le_antisymm
+    (continuous_Z.comp continuous_subtypeVal).continuousAt.tendsto.le_comap ?_).isEmbedding
   rw [nhds_subtype, ← tendsto_iff_comap]
-  exact tendsto_nhds_of_tendsto_Z tendsto_comap
-    (.of_forall fun τ ↦ .inl (hS _ σ.property _ τ.property))
+  exact tendsto_nhds_of_tendsto_Z tendsto_comap (.of_forall fun τ ↦ hS _ σ.property _ τ.property)
 
 end SupportProperty
 

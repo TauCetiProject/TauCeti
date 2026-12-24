@@ -24,7 +24,7 @@ Summing over the Harder–Narasimhan factors of an object `E` locates `Z(v[E])` 
 * if every phase of `E` lies in `[φ - 1, φ]`, then `Im (Z(v[E]) · exp (-iπφ)) ≤ 0`; if they all
   lie in `(φ - 1, φ]`, equality holds only when `E` lies in `P φ`.
 
-Similar statements hold for a second charge `W` close to `Z`. If
+Similar statements hold for a second charge `W` close to `Z`. Let `ε ≥ 0`. If
 `|W(v[A]) - Z(v[A])| ≤ sin (πε) |Z(v[A])|` for the objects `A` of the slices, then `W(v[E])` lies
 strictly to the left of the line through `exp (iπφ)` when `E` is nonzero with phases in
 `(φ + ε, φ + 1 - ε)`, and on or to the right of it when the phases of `E` lie in
@@ -118,9 +118,10 @@ variable {ε φ : ℝ} (hε : 0 ≤ ε)
 
 include hε hW
 
-/-- Let `W` be a charge with `|W(v[A]) - Z(v[A])| ≤ sin (πε) |Z(v[A])|` on the objects `A` of the
-slices. A nonzero object all of whose phases lie in `(φ + ε, φ + 1 - ε)` has `W(v[E])` strictly to
-the left of the line through `exp (iπφ)`: `Im (W(v[E]) · exp (-iπφ)) > 0`. -/
+/-- Let `ε ≥ 0`, and let `W` be a charge with `|W(v[A]) - Z(v[A])| ≤ sin (πε) |Z(v[A])|` on the
+objects `A` of the slices. A nonzero object all of whose phases lie in `(φ + ε, φ + 1 - ε)` has
+`W(v[E])` strictly to the left of the line through `exp (iπφ)`:
+`Im (W(v[E]) · exp (-iπφ)) > 0`. -/
 theorem im_map_mul_exp_pos_of_interval_Ioo (hE : ¬ IsZero E)
     (h : σ.slicing.interval (Ioo (φ + ε) (φ + 1 - ε)) E) :
     0 < (W (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im := by
@@ -135,9 +136,9 @@ theorem im_map_mul_exp_pos_of_interval_Ioo (hE : ¬ IsZero E)
   have := abs_le.1 (σ.abs_im_map_mul_exp_sub_le (F.mem_factor i) (hW (F.mem_factor i)) φ)
   nlinarith [mul_lt_mul_of_pos_left hsin hZ, this.1]
 
-/-- Let `W` be a charge with `|W(v[A]) - Z(v[A])| ≤ sin (πε) |Z(v[A])|` on the objects `A` of the
-slices. An object all of whose phases lie in `[φ - 1 + ε, φ - ε]` has `W(v[E])` on or to the right
-of the line through `exp (iπφ)`: `Im (W(v[E]) · exp (-iπφ)) ≤ 0`. -/
+/-- Let `ε ≥ 0`, and let `W` be a charge with `|W(v[A]) - Z(v[A])| ≤ sin (πε) |Z(v[A])|` on the
+objects `A` of the slices. An object all of whose phases lie in `[φ - 1 + ε, φ - ε]` has `W(v[E])`
+on or to the right of the line through `exp (iπφ)`: `Im (W(v[E]) · exp (-iπφ)) ≤ 0`. -/
 theorem im_map_mul_exp_nonpos_of_interval_Icc
     (h : σ.slicing.interval (Icc (φ - 1 + ε) (φ - ε)) E) :
     (W (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im ≤ 0 := by
@@ -192,8 +193,8 @@ theorem P_of_interval_Ioc_of_im_nonneg {φ : ℝ} (h : σ.slicing.interval (Ioc 
   nlinarith [Real.pi_pos]
 
 omit [EssentiallySmall.{w} C] in
-/-- For two slicings `s` and `t` at distance at most `δ`, where `δ + ε < 1`, an object of a slice
-`s.P φ` whose largest `t`-phase exceeds `φ + ε` gives a nonzero object `A` with `s`-phases in
+/-- For two slicings `s` and `t` at distance at most `δ`, where `δ + ε < 1`, a nonzero object of a
+slice `s.P φ` whose largest `t`-phase exceeds `φ + ε` gives a nonzero object `A` with `s`-phases in
 `[φ + ε - δ, φ]` and `t`-phases in `(φ + ε, φ + δ]`. -/
 private theorem exists_interval_Ioc_of_edist_le {s t : Slicing C} {δ ε : ℝ≥0}
     (hδε : (δ : ℝ) + ε < 1) (h : edist s t ≤ δ) {φ : ℝ} (hE : s.P φ E) (hE₀ : ¬ IsZero E)
