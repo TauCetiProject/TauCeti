@@ -42,7 +42,9 @@ half-braiding pulled back from `Z` along the counit (`CategoryTheory.HalfBraidin
 * `CategoryTheory.Center.equivalenceOfEquivalence`: the equivalence `Center C ≌ Center D`;
 * `CategoryTheory.Center.mapEquivalenceReflIso` and `CategoryTheory.Center.mapEquivalenceTransIso`:
   functoriality of the transport in the equivalence, up to isomorphisms with identity components;
-  both rest on `CategoryTheory.HalfBraiding.β_hom_eq_of_essSurj`.
+  both rest on `CategoryTheory.HalfBraiding.β_hom_eq_of_essSurj`;
+* `CategoryTheory.Center.mapEquivalenceIsoOfIso`: monoidally isomorphic equivalences give
+  isomorphic transports.
 -/
 
 @[expose] public section
@@ -411,6 +413,15 @@ theorem β_hom_eq_of_essSurj {Y : D} (b b' : HalfBraiding Y) (F : C ⥤ D) [F.Es
   have hb' := b'.naturality i.hom
   rw [← cancel_epi (Y ◁ i.hom), hb, hb', h]
 
+/-- A morphism commutes with two half-braidings as soon as it does so on the image of an
+essentially surjective functor. -/
+theorem comm_of_essSurj {Y Y' : D} (b : HalfBraiding Y) (b' : HalfBraiding Y') (g : Y ⟶ Y')
+    (F : C ⥤ D) [F.EssSurj] (h : ∀ U, g ▷ F.obj U ≫ (b'.β (F.obj U)).hom =
+      (b.β (F.obj U)).hom ≫ F.obj U ◁ g) (V : D) :
+    g ▷ V ≫ (b'.β V).hom = (b.β V).hom ≫ V ◁ g := by
+  let i := F.objObjPreimageIso V
+  rw [← cancel_epi (Y ◁ i.hom), whisker_exchange_assoc, b'.naturality, reassoc_of% (h _),
+    b.naturality_assoc, whisker_exchange]
 end
 
 end CategoryTheory.HalfBraiding
@@ -531,6 +542,59 @@ instance : NatTrans.IsMonoidal (mapEquivalenceTransIso e f).hom where
     exact (show (𝟙 _ ≫ μ (e.trans f).functor X.1 Y.1) ≫ 𝟙 _ =
       (𝟙 _ ⊗ₘ 𝟙 _) ≫ (𝟙 _ ≫ μ f.functor (e.functor.obj X.1) (e.functor.obj Y.1)) ≫
         f.functor.map (𝟙 _ ≫ μ e.functor X.1 Y.1) by simp [Functor.LaxMonoidal.comp_μ])
+
+section IsoOfIso
+
+variable {e e' : C ≌ D} [e.functor.Monoidal] [e.inverse.Monoidal] [e.IsMonoidal]
+  [e'.functor.Monoidal] [e'.inverse.Monoidal] [e'.IsMonoidal]
+
+omit [e.inverse.Monoidal] [e.IsMonoidal] [e'.inverse.Monoidal] [e'.IsMonoidal] in
+/-- The components of a monoidal natural isomorphism `e.functor ≅ e'.functor` commute with the
+half-braidings at objects `e.functor.obj U`, given the image formula for the target. -/
+theorem whiskerRight_app_comp_β_hom_functor_obj (φ : e.functor ≅ e'.functor) [NatTrans.IsMonoidal φ.hom] {A : C}
+    (b : HalfBraiding A) (c : HalfBraiding (e'.functor.obj A))
+    (hc : ∀ U, (c.β (e'.functor.obj U)).hom =
+      μ e'.functor A U ≫ e'.functor.map (b.β U).hom ≫ δ e'.functor U A) (U : C) :
+    φ.hom.app A ▷ e.functor.obj U ≫ (c.β (e.functor.obj U)).hom =
+      (μ e.functor A U ≫ e.functor.map (b.β U).hom ≫ δ e.functor U A) ≫
+        e.functor.obj U ◁ φ.hom.app A := by
+  have hn := c.naturality (φ.hom.app U)
+  have hμ := NatTrans.IsMonoidal.tensor (τ := φ.hom) A U
+  have hδ : φ.hom.app (U ⊗ A) ≫ δ e'.functor U A =
+      δ e.functor U A ≫ (φ.hom.app U ⊗ₘ φ.hom.app A) := by
+    rw [← cancel_epi (μ e.functor U A), Functor.Monoidal.μ_δ_assoc,
+      reassoc_of% (NatTrans.IsMonoidal.tensor (τ := φ.hom) U A), Functor.Monoidal.μ_δ,
+      Category.comp_id]
+  rw [← cancel_mono (φ.hom.app U ▷ e'.functor.obj A), Category.assoc, ← hn, hc,
+    ← tensorHom_def_assoc, ← reassoc_of% hμ, ← φ.hom.naturality_assoc, hδ]
+  simp only [Category.assoc, ← tensorHom_def']
+
+/-- Monoidally isomorphic equivalences transport the centre isomorphically. -/
+def mapEquivalenceIsoOfIso (φ : e.functor ≅ e'.functor) [NatTrans.IsMonoidal φ.hom] :
+    mapEquivalence e ≅ mapEquivalence e' :=
+  NatIso.ofComponents (fun X ↦ mkIso (φ.app X.1) fun V ↦
+    HalfBraiding.comm_of_essSurj _ _ _ e.functor (fun U ↦ by
+      have h1 := whiskerRight_app_comp_β_hom_functor_obj φ X.2 ((mapEquivalence e').obj X).2 (fun U ↦
+        (mapEquivalence_obj_snd_β_hom X _).trans (transport_β_hom_functor_obj e' X.2 U)) U
+      have h2 := (mapEquivalence_obj_snd_β_hom X (e.functor.obj U)).trans
+        (transport_β_hom_functor_obj e X.2 U)
+      exact h1.trans (congrArg (· ≫ _) h2.symm)) V)
+    (fun g ↦ by ext; exact φ.hom.naturality g.f)
+
+/-- `mapEquivalenceIsoOfIso φ` is monoidal. -/
+instance (φ : e.functor ≅ e'.functor) [NatTrans.IsMonoidal φ.hom] :
+    NatTrans.IsMonoidal (mapEquivalenceIsoOfIso φ).hom where
+  unit := by
+    ext
+    exact (show (𝟙 _ ≫ ε e.functor) ≫ φ.hom.app (𝟙_ C) = 𝟙 _ ≫ ε e'.functor by
+      simp)
+  tensor X Y := by
+    ext
+    exact (show (𝟙 _ ≫ μ e.functor X.1 Y.1) ≫ φ.hom.app (X.1 ⊗ Y.1) =
+      (φ.hom.app X.1 ⊗ₘ φ.hom.app Y.1) ≫ 𝟙 _ ≫ μ e'.functor X.1 Y.1 by
+      simp)
+
+end IsoOfIso
 
 end CategoryTheory.Center
 
