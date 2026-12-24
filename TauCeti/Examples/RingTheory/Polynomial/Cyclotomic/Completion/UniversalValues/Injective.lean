@@ -82,8 +82,8 @@ example : Function.Injective
   have hadj (a : ℕ) : CycloAdjacent (ZMod 2) 1 (2 ^ a) := by
     rcases a with _ | a
     · exact cycloAdjacent_refl 1
-    · exact (cycloAdjacent_iff_of_charP Nat.prime_two (Nat.one_lt_two_pow a.succ_ne_zero).ne).2
-        ⟨a + 1, a.succ_pos, .inr (one_mul _).symm⟩
+    · exact (cycloAdjacent_iff_of_charP (R := ZMod 2) Nat.prime_two
+        (Nat.one_lt_two_pow a.succ_ne_zero).ne).2 ⟨a + 1, a.succ_pos, .inr (one_mul _).symm⟩
   refine universalValues_injective (n := 1) ?_ _ ⟨0, pow_zero 2⟩
     ((Set.infinite_range_of_injective (Nat.pow_right_injective le_rfl)).mono ?_)
   · refine Relation.isChainConnectedOn_iff_exists.2 ⟨1, ⟨0, pow_zero 2⟩, ?_⟩

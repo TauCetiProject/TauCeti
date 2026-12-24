@@ -38,7 +38,7 @@ example : Function.Injective (restrict (R := ℤ) (M := ℕ → ℤ)
 example : Function.Injective (restrict (R := ℤ) (M := ZMod 2)
     (Set.singleton_subset_iff.2 (Set.mem_insert 1 {2}) : ({1} : Set ℕ) ⊆ {1, 2})) :=
   restrict_injective_of_isCycloAdjConnected (Relation.isChainConnectedOn_pair_iff.2
-    ((cycloAdjacent_iff_of_charP Nat.prime_two (by decide)).2 ⟨1, one_pos, .inr rfl⟩))
+    ((cycloAdjacent_iff_of_charP (R := ZMod 2) Nat.prime_two (by decide)).2 ⟨1, one_pos, .inr rfl⟩))
     (Set.singleton_nonempty 1) _
 
 /-- A pair of distinct orders is not connected over a nonzero `ℚ`-vector space. -/

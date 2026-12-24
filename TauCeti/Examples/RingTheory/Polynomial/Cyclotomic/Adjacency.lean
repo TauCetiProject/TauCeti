@@ -100,13 +100,13 @@ example : CycloAdjacent PUnit 1 6 := cycloAdjacent_of_subsingleton 1 6
 
 /-- The orders `1` and `2` are adjacent over `ℤ/2`, which is killed by `2`. -/
 example : CycloAdjacent (ZMod 2) 1 2 :=
-  (cycloAdjacent_iff_of_charP Nat.prime_two (by decide)).2 ⟨1, one_pos, .inr rfl⟩
+  (cycloAdjacent_iff_of_charP (R := ZMod 2) Nat.prime_two (by decide)).2 ⟨1, one_pos, .inr rfl⟩
 
 /-- The orders `1` and `3` are adjacent over `ℤ` but not over the `ℤ`-module `ℤ/2`, on which `3`
 acts invertibly. -/
 example : CycloAdjacent ℤ 1 3 ∧ ¬CycloAdjacent (ZMod 2) 1 3 := by
   refine ⟨cycloAdjacent_int_iff.2 (.inr ⟨3, Nat.prime_three, 1, one_pos, .inr rfl⟩), fun h ↦ ?_⟩
-  obtain ⟨a, ha, h | h⟩ := (cycloAdjacent_iff_of_charP Nat.prime_two (by decide)).1 h
+  obtain ⟨a, ha, h | h⟩ := (cycloAdjacent_iff_of_charP (R := ZMod 2) Nat.prime_two (by decide)).1 h
   · have := Nat.one_le_two_pow (n := a)
     lia
   · exact absurd (h ▸ (dvd_pow_self 2 ha.ne').mul_left 1 : 2 ∣ 3) (by decide)

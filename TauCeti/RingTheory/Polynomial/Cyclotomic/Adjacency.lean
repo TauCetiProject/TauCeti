@@ -18,6 +18,7 @@ import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.Data.Nat.Prime.Pow
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -68,10 +69,11 @@ to Habiro's restriction theorem.
   index one lies in a single chain `d, d p, d p ², …` of a prime `p`.
 * `TauCeti.cycloAdjacent_iff`: the adjacency relation in elementary terms, over any module.
 * `TauCeti.cycloAdjacent_iff_eq`: over a nonzero `ℚ`-vector space adjacency is equality.
-* `TauCeti.cycloAdjacent_iff_of_charP`: over a ring of prime characteristic `p`, distinct orders
-  are adjacent exactly when their ratio is a positive power of `p`.
-* `TauCeti.cycloAdjacent_iff_of_isNoetherianRing`, `TauCeti.cycloAdjacent_int_iff`: over a
-  Noetherian domain adjacency is equality or a prime-power ratio at a nonunit prime; over `ℤ`
+* `TauCeti.cycloAdjacent_iff_of_charP`: over a nonzero module over a ring of prime characteristic
+  `p`, distinct orders are adjacent exactly when their ratio is a positive power of `p`.
+* `TauCeti.cycloAdjacent_iff_of_isNoetherianRing`, `TauCeti.cycloAdjacent_int_iff`: over a nonzero
+  finitely generated torsion-free module over a Noetherian domain, for instance the domain itself,
+  adjacency is equality or a prime-power ratio at a prime that is not a unit of the domain; over `ℤ`
   it is equality or any prime-power ratio.
 * `TauCeti.isHausdorff_of_reflTransGen_cycloAdjacent`: a chain of adjacent orders along which
   the `p`-adic valuation changes forces `p`-adic separation.
@@ -451,13 +453,13 @@ theorem cycloAdjacent_iff {m n : ℕ} :
     · rw [cycloAdjacent_iff_of_ne (R := R) hmn]
       simp [hmn, not_subsingleton M]
 
-/-- Over a ring of prime characteristic `p`, distinct orders are adjacent exactly when one is the
-other times a positive power of `p`. -/
-theorem cycloAdjacent_iff_of_charP {p : ℕ} [CharP R p] (hp : p.Prime) {m n : ℕ} (hmn : m ≠ n) :
-    CycloAdjacent R m n ↔ ∃ a, 0 < a ∧ (m = n * p ^ a ∨ n = m * p ^ a) := by
-  have := CharP.nontrivial_of_char_ne_one (R := R) hp.ne_one
+/-- Over a nonzero module over a ring of prime characteristic `p`, for instance the ring itself,
+distinct orders are adjacent exactly when one is the other times a positive power of `p`. -/
+theorem cycloAdjacent_iff_of_charP {p : ℕ} [CharP R p] [Nontrivial M] (hp : p.Prime) {m n : ℕ}
+    (hmn : m ≠ n) :
+    CycloAdjacent M m n ↔ ∃ a, 0 < a ∧ (m = n * p ^ a ∨ n = m * p ^ a) := by
   rw [cycloAdjacent_iff_of_ne (R := R) hmn]
-  -- Every prime other than `p` is a unit, and `p = 0`.
+  -- In `R` every prime other than `p` is a unit, and `p = 0`.
   refine ⟨fun ⟨q, hq, hrat, hH⟩ ↦ ?_, fun hrat ↦ ⟨p, hp, hrat, ?_⟩⟩
   · obtain rfl : q = p := by
       by_contra hqp
@@ -478,21 +480,25 @@ theorem cycloAdjacent_iff_eq [Module ℚ M] [Nontrivial M] {m n : ℕ} :
   obtain ⟨p, hp, -, hH⟩ := (cycloAdjacent_iff_of_ne (R := ℚ) hmn).1 had
   exact hH.not_isUnit_of_span_singleton (.mk0 _ (Nat.cast_ne_zero.2 hp.ne_zero))
 
-/-- Over a Noetherian domain, two orders are adjacent exactly when they are equal or one is the
-other times a positive power of a prime that is not a unit of the ring. -/
-theorem cycloAdjacent_iff_of_isNoetherianRing [IsDomain R] [IsNoetherianRing R] {m n : ℕ} :
-    CycloAdjacent R m n ↔
+/-- Over a nonzero finitely generated torsion-free module over a Noetherian domain, for instance the
+domain itself, two orders are adjacent exactly when they are equal or one is the other times a
+positive power of a prime that is not a unit of the domain. -/
+theorem cycloAdjacent_iff_of_isNoetherianRing [IsDomain R] [IsNoetherianRing R] [Module.Finite R M]
+    [Module.IsTorsionFree R M] [Nontrivial M] {m n : ℕ} :
+    CycloAdjacent M m n ↔
       m = n ∨ ∃ p, p.Prime ∧ (∃ a, 0 < a ∧ (m = n * p ^ a ∨ n = m * p ^ a)) ∧
         ¬IsUnit (p : R) := by
-  simp only [cycloAdjacent_iff (R := R), not_subsingleton, false_or,
-    isHausdorff_span_singleton_iff_not_isUnit]
+  have hsep (p : ℕ) : IsHausdorff (Ideal.span {(p : R)}) M ↔ ¬IsUnit (p : R) :=
+    ⟨IsHausdorff.not_isUnit_of_span_singleton,
+      fun h ↦ .of_isTorsionFree _ _ (Ideal.span_singleton_ne_top h)⟩
+  simp only [cycloAdjacent_iff (R := R), not_subsingleton, false_or, hsep]
 
 /-- Over `ℤ`, two orders are adjacent exactly when they are equal or one is the other times a
 positive prime power. -/
 theorem cycloAdjacent_int_iff {m n : ℕ} :
     CycloAdjacent ℤ m n ↔
       m = n ∨ ∃ p, p.Prime ∧ ∃ a, 0 < a ∧ (m = n * p ^ a ∨ n = m * p ^ a) := by
-  rw [cycloAdjacent_iff_of_isNoetherianRing]
+  rw [cycloAdjacent_iff_of_isNoetherianRing (R := ℤ)]
   refine or_congr_right <| exists_congr fun p ↦ ⟨fun ⟨hp, h, _⟩ ↦ ⟨hp, h⟩, fun ⟨hp, h⟩ ↦
     ⟨hp, h, (Nat.prime_iff_prime_int.1 hp).not_isUnit⟩⟩
 
