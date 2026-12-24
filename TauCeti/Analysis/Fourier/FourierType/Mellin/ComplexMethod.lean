@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.VerticalStrip.PoissonKernel.Basic
 public import TauCeti.Analysis.Fourier.FourierType.Mellin.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Comparison
 import TauCeti.Analysis.Fourier.FourierType.ComplexMethod
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.SemicontinuousMajorant
+import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!
 # Fourier type and the complex method: Peetre's embedding of the real method
@@ -73,6 +75,13 @@ Poisson kernel of the strip (`TauCeti.Complex.HadamardThreeLines.stripPoissonKer
 the conjugate exponent of `q`. The endpoint `X₁` enters with `1 - θ` in place of `θ`. -/
 def peetreConst (θ : ℝ) (q : ℝ≥0∞) (A : ℝ≥0) : ℝ :=
   lpNorm (stripPoissonKernel θ) q.conjExponent volume * ((2 * π) ^ (1 / q.toReal) * A)
+
+/-- The defining formula `c(θ, q, A) = ‖P(θ, ·)‖_{q'} (2π) ^ (1 / q) A` of the constant of
+Peetre's embedding. -/
+theorem peetreConst_def (θ : ℝ) (q : ℝ≥0∞) (A : ℝ≥0) :
+    peetreConst θ q A =
+      lpNorm (stripPoissonKernel θ) q.conjExponent volume * ((2 * π) ^ (1 / q.toReal) * A) := by
+  rw [peetreConst]
 
 /-- The constant of Peetre's embedding is nonnegative. -/
 theorem peetreConst_nonneg (θ : ℝ) (q : ℝ≥0∞) (A : ℝ≥0) : 0 ≤ peetreConst θ q A :=
@@ -153,10 +162,10 @@ private theorem norm_le_of_isMeanRepresentation_indicator (hθ : θ ∈ Ioo 0 1)
     ((meanENormSnd_indicator_le hs u).trans_lt h₁.lt_top).ne).trans (add_le_add ?_ ?_)
   · exact mul_le_mul_of_nonneg_left (ENNReal.toReal_mono
       ((meanENormFst_indicator_le ht u).trans_lt h₀.lt_top).ne
-      (meanENormFst_indicator_mono hs ht hst u)) (peetreConst_nonneg _ _ _)
+      (meanENormFst_indicator_mono hs hst u)) (peetreConst_nonneg _ _ _)
   · exact mul_le_mul_of_nonneg_left (ENNReal.toReal_mono
       ((meanENormSnd_indicator_le ht u).trans_lt h₁.lt_top).ne
-      (meanENormSnd_indicator_mono hs ht hst u)) (peetreConst_nonneg _ _ _)
+      (meanENormSnd_indicator_mono hs hst u)) (peetreConst_nonneg _ _ _)
 
 /-- **The complex interpolation norm is bounded by weighted norms of mean representations.** Let
 `0 < θ < 1`, and let `Xⱼ` have the Fourier bound `Aⱼ` at the exponents `(pⱼ, qⱼ)` on the line,
@@ -414,13 +423,6 @@ variable {H₀ H₁ W : Type*}
   [AddCommGroup W] [Module ℂ W] [TopologicalSpace W] [ContinuousAdd W] [T1Space W]
   {D : CompatibleCouple ℂ H₀ H₁ W}
 
-omit [hθ : Fact (θ ∈ Ioo 0 1)] in
-/-- The exponent `2` is its own interpolated exponent. -/
-private theorem inv_two_eq_ofReal_mul_inv_two_add (hθ : θ ∈ Ioo 0 1) :
-    (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * 2⁻¹ := by
-  rw [← add_mul, ← ENNReal.ofReal_add (by linarith [hθ.2]) hθ.1.le, sub_add_cancel,
-    ENNReal.ofReal_one, one_mul]
-
 namespace KMethodSpace
 
 variable (D) in
@@ -433,9 +435,10 @@ embedding `KMethodSpace.toComplexMethodSpaceOfFourierBound`, with inverse
 def equivComplexMethodSpace : D.KMethodSpace θ 2 ≃L[ℂ] D.ComplexMethodSpace θ :=
   .ofContinuousLinearMap
     (toComplexMethodSpaceOfFourierBound ENNReal.ofNat_ne_top ENNReal.ofNat_ne_top
-      fourierBound_two_two fourierBound_two_two (inv_two_eq_ofReal_mul_inv_two_add hθ.out))
+      fourierBound_two_two fourierBound_two_two
+      (ofReal_one_sub_mul_add_ofReal_mul (Ioo_subset_Icc_self hθ.out) _).symm)
     (ComplexMethodSpace.toKMethodSpace fourierBound_two_two fourierBound_two_two
-      (inv_two_eq_ofReal_mul_inv_two_add hθ.out))
+      (ofReal_one_sub_mul_add_ofReal_mul (Ioo_subset_Icc_self hθ.out) _).symm)
     (ContinuousLinearMap.ext fun v ↦ ComplexMethodSpace.ext (by simp))
     (ContinuousLinearMap.ext fun u ↦ ext (by simp))
 
@@ -451,6 +454,39 @@ space. -/
 theorem toSumₗ_equivComplexMethodSpace_symm (v : D.ComplexMethodSpace θ) :
     toSumₗ ((equivComplexMethodSpace D).symm v) = ComplexMethodSpace.toSum v := by
   simp [equivComplexMethodSpace]
+
+/-- `KMethodSpace.equivComplexMethodSpace` is compatible with the inclusions of the
+intersection. -/
+@[simp]
+theorem equivComplexMethodSpace_ofInter (x : D.inter) :
+    equivComplexMethodSpace D (ofInter θ 2 hθ.out x) = ComplexMethodSpace.ofInter θ x :=
+  ComplexMethodSpace.ext <| by
+    rw [toSum_equivComplexMethodSpace, toSumₗ_ofInter,
+      ComplexMethodSpace.toSum_ofInter (Ioo_subset_Icc_self hθ.out)]
+
+/-- The inverse of `KMethodSpace.equivComplexMethodSpace` is compatible with the inclusions of
+the intersection. -/
+@[simp]
+theorem equivComplexMethodSpace_symm_ofInter (x : D.inter) :
+    (equivComplexMethodSpace D).symm (ComplexMethodSpace.ofInter θ x) = ofInter θ 2 hθ.out x := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, equivComplexMethodSpace_ofInter]
+
+/-- The complex interpolation norm on a Hilbert couple is at most `12 (c(θ, 2, 1) + c(1 - θ, 2, 1))`
+times the norm of `(H₀, H₁)_{θ,2}`, `c` being `TauCeti.peetreConst`. -/
+theorem norm_equivComplexMethodSpace_le (u : D.KMethodSpace θ 2) :
+    ‖equivComplexMethodSpace D u‖ ≤ 12 * (peetreConst θ 2 1 + peetreConst (1 - θ) 2 1) * ‖u‖ :=
+  norm_toComplexMethodSpaceOfFourierBound_le _ _ _ _ _ u
+
+/-- The norm of `(H₀, H₁)_{θ,2}` on a Hilbert couple is at most `4 max(θ⁻¹, (1 - θ)⁻¹) e` times
+the complex interpolation norm. -/
+theorem norm_equivComplexMethodSpace_symm_le (v : D.ComplexMethodSpace θ) :
+    ‖(equivComplexMethodSpace D).symm v‖ ≤ 4 * max θ⁻¹ (1 - θ)⁻¹ * Real.exp 1 * ‖v‖ := by
+  have hp := (ofReal_one_sub_mul_add_ofReal_mul (Ioo_subset_Icc_self hθ.out) (2⁻¹ : ℝ≥0∞)).symm
+  have h := ComplexMethodSpace.norm_toKMethodSpace_le (C := D) fourierBound_two_two
+    fourierBound_two_two hp v
+  rwa [show ComplexMethodSpace.toKMethodSpace fourierBound_two_two fourierBound_two_two hp v =
+    (equivComplexMethodSpace D).symm v from ext (by simp), max_self, NNReal.coe_one,
+    mul_one] at h
 
 end KMethodSpace
 

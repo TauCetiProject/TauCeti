@@ -470,19 +470,19 @@ theorem meanENormSnd_indicator_le {s : Set ℝ} (hs : MeasurableSet s) (u : ℝ 
 
 /-- The first weighted norm of the restriction of `u` to a measurable set is monotone in the
 set. -/
-theorem meanENormFst_indicator_mono {s t : Set ℝ} (hs : MeasurableSet s) (ht : MeasurableSet t)
-    (hst : s ⊆ t) (u : ℝ → C.inter) :
+theorem meanENormFst_indicator_mono {s t : Set ℝ} (hs : MeasurableSet s) (hst : s ⊆ t)
+    (u : ℝ → C.inter) :
     C.meanENormFst θ p₀ (s.indicator u) ≤ C.meanENormFst θ p₀ (t.indicator u) := by
-  rw [meanENormFst_indicator hs, meanENormFst_indicator ht]
-  exact eLpNorm_mono_measure _ (Measure.restrict_mono hst le_rfl)
+  rw [← inter_eq_self_of_subset_left hst, ← indicator_indicator]
+  exact meanENormFst_indicator_le hs _
 
 /-- The second weighted norm of the restriction of `u` to a measurable set is monotone in the
 set. -/
-theorem meanENormSnd_indicator_mono {s t : Set ℝ} (hs : MeasurableSet s) (ht : MeasurableSet t)
-    (hst : s ⊆ t) (u : ℝ → C.inter) :
+theorem meanENormSnd_indicator_mono {s t : Set ℝ} (hs : MeasurableSet s) (hst : s ⊆ t)
+    (u : ℝ → C.inter) :
     C.meanENormSnd θ p₁ (s.indicator u) ≤ C.meanENormSnd θ p₁ (t.indicator u) := by
-  rw [meanENormSnd_indicator hs, meanENormSnd_indicator ht]
-  exact eLpNorm_mono_measure _ (Measure.restrict_mono hst le_rfl)
+  rw [← inter_eq_self_of_subset_left hst, ← indicator_indicator]
+  exact meanENormSnd_indicator_le hs _
 
 /-- For a finite exponent `p₀`, the first weighted norm of the part of `u` outside
 `[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
