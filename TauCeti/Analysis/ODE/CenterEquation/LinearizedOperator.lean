@@ -56,7 +56,7 @@ bounded from `W_u` to `L_u`
   and `TauCeti.DegenerateEndWeight.opNorm_pointwiseCLM_le` for its extension.
 * `TauCeti.DegenerateEndWeight.linearizedCLM_toWeightedSobolev`,
   `TauCeti.DegenerateEndWeight.opNorm_linearizedCLM_le`: the same for `∂_s + B`.
-* `TauCeti.DegenerateEndWeight.coeFn_pointwiseCLM_zero`,
+* `TauCeti.DegenerateEndWeight.coeFn_pointwiseCLM_apply_zero`,
   `TauCeti.DegenerateEndWeight.intervalIntegral_inv_sqrt_weight_smul_linearizedCLM`: on the
   continuous sections of the elements of `W_u`, the zeroth-order operator acts pointwise and
   `∂_s + B` is the weak derivative plus `B`.
@@ -226,7 +226,7 @@ theorem intervalIntegrable_inv_sqrt_weight_smul (g : Lp E q (volume : Measure �
 
 /-- **The zeroth-order operator `B : W_u → L_u` acts pointwise on sections**: the first component of
 `B x` is the class of `σ^{1/2} B x`. -/
-theorem coeFn_pointwiseCLM_zero (hB : ContDiff ℝ ∞ B) {K : ℝ} (hBK : ∀ s, ‖B s‖ ≤ K)
+theorem coeFn_pointwiseCLM_apply_zero (hB : ContDiff ℝ ∞ B) {K : ℝ} (hBK : ∀ s, ‖B s‖ ≤ K)
     (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) (x : w.weightedSobolev q) :
     (w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 =ᵐ[volume]
       fun s ↦ √(w.weight s) • B s (w.evalCLM q s x) := by
@@ -254,7 +254,7 @@ theorem intervalIntegral_inv_sqrt_weight_smul_linearizedCLM (hB : ContDiff ℝ �
     filter_upwards [Lp.coeFn_add
         ((w.derivCLM q x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0)
         ((w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0),
-      w.coeFn_pointwiseCLM_zero q hB hBK hPB x] with s h₁ h₂ _
+      w.coeFn_pointwiseCLM_apply_zero q hB hBK hPB x] with s h₁ h₂ _
     rw [linearizedCLM_eq_add, add_apply, Submodule.coe_add, PiLp.add_apply, h₁]
     simp only [Pi.add_apply, h₂, smul_add, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne',
       one_smul]

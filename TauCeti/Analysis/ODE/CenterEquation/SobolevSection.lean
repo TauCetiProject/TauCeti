@@ -40,11 +40,12 @@ section `s ↦ x(s)` of an element `x` of `W_u` is its value under these maps.
   continuous.
 * `TauCeti.DegenerateEndWeight.tendsto_sqrt_weight_smul_evalCLM_cocompact`: the weighted section
   `σ^{1/2} x` tends to zero at both ends.
-* `TauCeti.DegenerateEndWeight.coeFn_weightedSobolev_zero`: the first component of `x` is the class
-  of `σ^{1/2} x`.
-* `TauCeti.DegenerateEndWeight.intervalIntegral_weightedSobolev_one`,
-  `TauCeti.DegenerateEndWeight.intervalIntegral_inv_weight_smul_weightedSobolev_two`: the other two
-  components are the weak derivative of `σ^{1/2} x` and `σ` times the weak derivative of `P x`.
+* `TauCeti.DegenerateEndWeight.coeFn_weightedSobolev_apply_zero`: the first component of `x`
+  is the class of `σ^{1/2} x`.
+* `TauCeti.DegenerateEndWeight.intervalIntegral_weightedSobolev_apply_one`,
+  `TauCeti.DegenerateEndWeight.intervalIntegral_inv_weight_smul_weightedSobolev_apply_two`: the
+  other two components are the weak derivative of `σ^{1/2} x` and `σ` times the weak derivative of
+  `P x`.
 * `TauCeti.DegenerateEndWeight.ext_evalCLM`: an element of `W_u` is determined by its section.
 * `TauCeti.DegenerateEndWeight.intervalIntegral_inv_sqrt_weight_smul_derivCLM`: the operator
   `∂_s : W_u → L_u` is the weak derivative of the section.
@@ -113,7 +114,7 @@ variable [CompleteSpace E]
 
 /-- **Evaluation on `W_u`.** The value `x(s)` at `s` of an element `x` of `W_u`: the continuous
 extension to `W_u` of the evaluation of test functions at `s`. The function `s ↦ x(s)` is the
-section of `E` that `x` represents (`TauCeti.DegenerateEndWeight.coeFn_weightedSobolev_zero`,
+section of `E` that `x` represents (`TauCeti.DegenerateEndWeight.coeFn_weightedSobolev_apply_zero`,
 `TauCeti.DegenerateEndWeight.ext_evalCLM`). -/
 def evalCLM (s : ℝ) : w.weightedSobolev q →L[ℝ] E :=
   (testEval s).extendOfNorm (w.toWeightedSobolev q)
@@ -202,7 +203,7 @@ theorem coeFn_apply_eq_of_forall_toWeightedSobolev
 
 /-- **The first component of an element of `W_u`** is the class of its weighted section
 `σ^{1/2} x`. -/
-theorem coeFn_weightedSobolev_zero (x : w.weightedSobolev q) :
+theorem coeFn_weightedSobolev_apply_zero (x : w.weightedSobolev q) :
     (x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 0 =ᵐ[volume]
       fun s ↦ √(w.weight s) • w.evalCLM q s x := by
   rw [← weightedSobolevComponent_apply]
@@ -214,12 +215,12 @@ theorem coeFn_weightedSobolev_zero (x : w.weightedSobolev q) :
 /-- The weighted section `σ^{1/2} x` of an element of `W_u` lies in `L^q`. -/
 theorem memLp_sqrt_weight_smul_evalCLM (x : w.weightedSobolev q) :
     MemLp (fun s ↦ √(w.weight s) • w.evalCLM q s x) q volume :=
-  (Lp.memLp _).ae_eq (w.coeFn_weightedSobolev_zero q x)
+  (Lp.memLp _).ae_eq (w.coeFn_weightedSobolev_apply_zero q x)
 
 /-- The `L^q` norm of the weighted section `σ^{1/2} x` is at most the norm of `x` in `W_u`. -/
 theorem eLpNorm_sqrt_weight_smul_evalCLM_le (x : w.weightedSobolev q) :
     eLpNorm (fun s ↦ √(w.weight s) • w.evalCLM q s x) q volume ≤ ENNReal.ofReal ‖x‖ := by
-  rw [← eLpNorm_congr_ae (w.coeFn_weightedSobolev_zero q x), ← Lp.eNorm_def, ← ofReal_norm]
+  rw [← eLpNorm_congr_ae (w.coeFn_weightedSobolev_apply_zero q x), ← Lp.eNorm_def, ← ofReal_norm]
   exact ENNReal.ofReal_le_ofReal (PiLp.norm_apply_le _ 0)
 
 /-! ### Weak derivatives of the sections -/
@@ -241,7 +242,7 @@ private theorem intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev
 
 /-- **The second component of an element of `W_u`** is the weak derivative of its weighted section
 `σ^{1/2} x`. -/
-theorem intervalIntegral_weightedSobolev_one (x : w.weightedSobolev q) (a b : ℝ) :
+theorem intervalIntegral_weightedSobolev_apply_one (x : w.weightedSobolev q) (a b : ℝ) :
     ∫ s in a..b, (x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 1 s =
       √(w.weight b) • w.evalCLM q b x - √(w.weight a) • w.evalCLM q a x := by
   have h := w.intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev q
@@ -257,7 +258,8 @@ theorem intervalIntegral_weightedSobolev_one (x : w.weightedSobolev q) (a b : �
 
 /-- **The third component of an element of `W_u`** is `σ` times the weak derivative of the section
 `P x`. -/
-theorem intervalIntegral_inv_weight_smul_weightedSobolev_two (x : w.weightedSobolev q) (a b : ℝ) :
+theorem intervalIntegral_inv_weight_smul_weightedSobolev_apply_two (x : w.weightedSobolev q)
+    (a b : ℝ) :
     ∫ s in a..b, (w.weight s)⁻¹ • (x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) 2 s =
       w.proj b (w.evalCLM q b x) - w.proj a (w.evalCLM q a x) := by
   rw [← weightedSobolevComponent_apply]
@@ -282,13 +284,13 @@ theorem ext_evalCLM {x y : w.weightedSobolev q} (h : ∀ s, w.evalCLM q s x = w.
   refine Subtype.ext (PiLp.ext fun i ↦ Lp.ext ?_)
   refine EventuallyEq.trans ?_ (Lp.coeFn_zero E q volume).symm
   fin_cases i
-  · exact (w.coeFn_weightedSobolev_zero q z).trans (.of_eq (funext fun s ↦ by simp [h0]))
+  · exact (w.coeFn_weightedSobolev_apply_zero q z).trans (.of_eq (funext fun s ↦ by simp [h0]))
   · exact (hloc 1).ae_eq_zero_of_forall_intervalIntegral_eq_zero fun a b ↦ by
-      simpa [h0] using w.intervalIntegral_weightedSobolev_one q z a b
+      simpa [h0] using w.intervalIntegral_weightedSobolev_apply_one q z a b
   · have h₂ := ((hloc 2).continuous_smul
       (w.contDiff_weight.continuous.inv₀ fun s ↦
         (w.weight_pos s).ne')).ae_eq_zero_of_forall_intervalIntegral_eq_zero fun a b ↦ by
-      simpa [h0] using w.intervalIntegral_inv_weight_smul_weightedSobolev_two q z a b
+      simpa [h0] using w.intervalIntegral_inv_weight_smul_weightedSobolev_apply_two q z a b
     filter_upwards [h₂] with s hs
     exact (smul_eq_zero.1 hs).resolve_left (inv_ne_zero (w.weight_pos s).ne')
 
