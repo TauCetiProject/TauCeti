@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.P
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Analysis.Matrix.Determinant.FixedColumns
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ShortEvaluation
 
 /-!
 # Determinants with fixed columns as vectors of a one-column weight
