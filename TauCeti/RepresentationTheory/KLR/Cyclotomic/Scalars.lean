@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.BaseChange
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Finite
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Projective
 public import TauCeti.RepresentationTheory.KLR.Parameters.Universal.Basic
+public import TauCeti.RingTheory.Idempotents.Corner.Projective
 
 /-!
 # Cyclotomic quiver Hecke algebras over their coefficient rings
@@ -18,7 +19,8 @@ For finitely many colours, cyclotomic quiver Hecke algebras are finite projectiv
 coefficient ring. This follows
 by induction from projectivity of the right module over the algebra on one fewer strand, with
 the zero-strand algebra equal to the coefficient ring. A fixed-content block is a direct summand
-by idempotent compression.
+by idempotent compression; its projectivity is supplied by the general corner instance
+`IsIdempotentElem.projective_corner`.
 
 Each fixed-content block has the same rank at every prime of every coefficient ring for a
 fixed Cartan datum, content and cyclotomic weight. Base change identifies its rank at a prime
@@ -53,14 +55,6 @@ instance instProjective (n : ℕ) : Module.Projective k (CyclotomicQuiverHeckeAl
       (M := CyclotomicQuiverHeckeAlgebra P n Λ))
     exact Module.Projective.trans k (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ _
 
-/-- Every fixed-content cyclotomic block is projective over the coefficient ring. -/
-instance instProjectiveContent (n : ℕ) (ν : I →₀ ℕ) :
-    Module.Projective k
-      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) (n := n) ν).Corner := by
-  let he := isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) (n := n) ν
-  exact Module.Projective.of_split (he.cornerValLinearMap (R := k)) he.compressLinearMap
-    he.compressLinearMap_comp_cornerValLinearMap
-
 /-- The rank of a fixed-content cyclotomic block at any prime is the generic rank of the
 universal block. It is therefore independent of the coefficient ring and the parameters. -/
 theorem rankAtStalk_content_eq_universal (n : ℕ) (ν : I →₀ ℕ) (p : PrimeSpectrum k) :
@@ -76,5 +70,16 @@ theorem rankAtStalk_content_eq_universal (n : ℕ) (ν : I →₀ ℕ) (p : Prim
     (contentBaseChangeAlgEquiv (n := n) (Λ := Λ) hP ν).symm.toLinearEquiv,
     Module.rankAtStalk_baseChange]
   exact (Module.rankAtStalk_eq_of_le_of_finite_of_flat _ bot_le).symm
+
+/-- Fixed-content cyclotomic blocks for two parameter families over arbitrary coefficient rings
+have equal ranks at every pair of primes. -/
+theorem rankAtStalk_content_eq {k' : Type*} [CommRing k'] (P' : Parameters A k')
+    (n : ℕ) (ν : I →₀ ℕ) (p : PrimeSpectrum k) (p' : PrimeSpectrum k') :
+    Module.rankAtStalk
+        (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) (n := n) ν).Corner p =
+      Module.rankAtStalk
+        (isIdempotentElem_mkAlgHom_contentIdempotent (P := P') (Λ := Λ) (n := n) ν).Corner p' :=
+  (rankAtStalk_content_eq_universal P Λ n ν p).trans
+    (rankAtStalk_content_eq_universal P' Λ n ν p').symm
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
