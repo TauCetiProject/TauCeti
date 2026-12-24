@@ -87,7 +87,7 @@ def quotientTowerComplex :
 theorem quotientTowerComplex_obj (K : CochainComplex (ModuleCat.{v} A) ℤ) :
     (quotientTowerComplex a).obj K =
       mappingCone ((NatTrans.mapHomologicalComplex (seqSMulToConst a) (.up ℤ)).app K) :=
-  (rfl)
+  coneToConst_obj (seqSMulToConst a) K
 
 /-- The tower of derived quotients preserves quasi-isomorphisms. -/
 instance quasiIso_quotientTowerComplex_map {K L : CochainComplex (ModuleCat.{v} A) ℤ} (f : K ⟶ L)

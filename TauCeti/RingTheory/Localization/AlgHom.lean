@@ -124,4 +124,14 @@ noncomputable def localizationLift {A : Type*} [CommRing A] {S T : Submonoid A} 
   IsLocalization.liftAlgHom (M := S) (f := Algebra.ofId A L) fun s ↦
     (IsLocalization.mem_saturation_iff_isUnit_algebraMap T L).1 (h s.property)
 
+/-- The canonical map `S⁻¹A → L` sends `a / s` to an element whose product with `s` is `a`. As `s`
+is a unit in `L`, this determines its value. -/
+@[simp]
+theorem localizationLift_mk'_mul_algebraMap {A : Type*} [CommRing A] {S T : Submonoid A} (L : Type*)
+    [CommRing L] [Algebra A L] [IsLocalization T L] (h : S ≤ T.saturation.toSubmonoid)
+    (a : A) (s : S) :
+    localizationLift L h (IsLocalization.mk' (Localization S) a s) * algebraMap A L s =
+      algebraMap A L a := by
+  rw [← (localizationLift L h).commutes, ← map_mul, IsLocalization.mk'_spec, AlgHom.commutes]
+
 end TauCeti

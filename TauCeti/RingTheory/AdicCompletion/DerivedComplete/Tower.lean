@@ -50,7 +50,7 @@ because `lim¹` of the towers `Hom_A(Tₙ⁻¹A, Jⁱ)` vanishes for the injecti
 
 * `TauCeti.derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app_comp_transition`:
   the transitions of the tower are compatible with the units of the derived completions.
-* `TauCeti.derivedCompletionAtUnit_app_comp_derivedLimitNatπ_app`: the projections of
+* `TauCeti.derivedCompletionAtUnit_app_comp_derivedLimitπNatTrans_app`: the projections of
   the limit are compatible with the units of the derived completions.
 * `TauCeti.isIso_toDerivedLimitCompletionTower_app_iff`: `M` is derived complete at `S` if and only
   if it is the derived limit of its derived completions at the `Tₙ`.
@@ -87,12 +87,15 @@ def localizationTowerEval :
   app Y :=
     { app n := (localizationEval (T n.unop)).app Y
       naturality m n f := ModuleCat.hom_ext <| LinearMap.ext fun φ ↦
-        localizationEval_app_ofHom_comp (localizationLift (Localization (T m.unop))
-          (Submonoid.saturation_le_iff_le.1 (hT (leOfHom f.unop)))) φ }
+        -- The maps of the constant tower are identities, by definition.
+        (congrArg ((localizationEval (T n.unop)).app Y)
+          ((ihomTower_obj_map_apply (localizationDiagram T hT) Y f φ).trans
+            (congrArg (· ≫ φ) (localizationDiagram_map T hT f.unop)))).trans
+          (localizationEval_app_ofHom_comp _ φ) }
   naturality Y Z g := by
     refine NatTrans.ext (funext fun n ↦ ?_)
-    -- In level `n`, the map of towers induced by `g` is `(ihom _).map g` (`ihomTower_map_app`).
-    exact (localizationEval (T n.unop)).naturality g
+    exact (congrArg (· ≫ (localizationEval (T n.unop)).app Z)
+      (ihomTower_map_app _ g n.unop)).trans ((localizationEval (T n.unop)).naturality g)
 
 /-- In level `n`, `localizationTowerEval` is evaluation at `1` on `Hom_A(Tₙ⁻¹A, Y)`. -/
 @[simp]
@@ -119,13 +122,18 @@ private theorem localizationEval_app_comp_constLimIso_hom_app (Y : ModuleCat.{u}
     refine LinearMap.ext fun φ ↦ Subtype.ext (funext fun n ↦ ?_)
     -- The `n`-th coordinate of the right side is evaluation at `1` of the restriction of `φ` along
     -- the map of algebras `Tₙ⁻¹A → S⁻¹A`.
+    have hφ : (ihomToLim c Y φ).val n =
+        ModuleCat.ofHom (localizationLift (Localization S) (hS n)).toLinearMap ≫ φ :=
+      (ihomToLim_apply_coe c Y φ n).trans
+        (congrArg (· ≫ φ) (localizationDiagramCocone_ι_app T hT hS (Localization S) n))
     have hn : (limMap ((localizationTowerEval T hT).app Y) (ihomToLim c Y φ)).val n =
-        ((localizationTowerEval T hT).app Y).app (op n) ((ihomToLim c Y φ).val n) := by
+        ((localizationEval (T n)).app Y).hom ((ihomToLim c Y φ).val n) := by
       rw [coe_limMap_apply, productMap_apply]
-    exact (constToLim_apply_coe _ _ n).trans
-      ((localizationEval_app_ofHom_comp (localizationLift (Localization S) (hS n)) φ).symm.trans
-        ((congrArg ((localizationEval (T n)).app Y) (ihomToLim_apply_coe c Y φ n)).symm.trans
-          hn.symm))
+      exact congrArg (fun g ↦ g.hom ((ihomToLim c Y φ).val n))
+        (localizationTowerEval_app_app T hT Y n)
+    exact (constToLim_apply_coe _ _ n).trans <|
+      (localizationEval_app_ofHom_comp (localizationLift (Localization S) (hS n)) φ).symm.trans <|
+        (congrArg ((localizationEval (T n)).app Y) hφ).symm.trans hn.symm
   rw [constLimIso_hom_app, ihomIsoLim_hom_app]
   -- By `ModuleCat.hom_comp`, the linear maps underlying the two sides are those of `key`.
   exact ModuleCat.hom_ext key
@@ -154,7 +162,7 @@ def derivedCompletionTowerEvalIso (n : ℕ) : derivedCompletionAt (T n) ≅
     derivedCompletionTower T hT ⋙
       ((evaluation ℕᵒᵖ (ModuleCat.{u} A)).obj (op n)).mapDerivedCategory :=
   derivedCompletionAtIsoOfMappingCone (T n)
-    (toDerivedLimitCompletionTower T hT ≫ Functor.whiskerLeft _ (derivedLimitNatπ A n))
+    (toDerivedLimitCompletionTower T hT ≫ Functor.whiskerLeft _ (derivedLimitπNatTrans A n))
     -- The `n`-th level of `ihomTower` is `ihom (Tₙ⁻¹A)` by definition, on objects and on maps
     -- (`ihomTower_obj_obj`, `ihomTower_map_app`), so that the identities are an isomorphism of
     -- functors. It identifies `localizationTowerEval` with evaluation at `1`, by
@@ -169,7 +177,7 @@ derived completions, followed by the projection to the `n`-th level. -/
 theorem derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app (n : ℕ)
     (M : DerivedCategory (ModuleCat.{u} A)) :
     (derivedCompletionAtUnit (T n)).app M ≫ (derivedCompletionTowerEvalIso T hT n).hom.app M =
-      (toDerivedLimitCompletionTower T hT).app M ≫ (derivedLimitNatπ A n).app _ :=
+      (toDerivedLimitCompletionTower T hT).app M ≫ (derivedLimitπNatTrans A n).app _ :=
   derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoOfMappingCone_hom_app ..
 
 /-- The units of the derived completions at the `Tₙ` are compatible with the transitions of the
@@ -185,7 +193,7 @@ theorem derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app_c
       (derivedCompletionAtUnit (T n)).app M ≫ (derivedCompletionTowerEvalIso T hT n).hom.app M := by
   rw [← Category.assoc, derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app,
     derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app, Category.assoc,
-    derivedLimitNatπ_app_comp_transition]
+    derivedLimitπNatTrans_app_comp_transition]
 
 variable (S : Submonoid A) (hS : ∀ n, T n ≤ S.saturation.toSubmonoid)
   (h : ∀ s ∈ S, ∃ n, s ∈ (T n).saturation)
@@ -218,11 +226,11 @@ theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoDerivedLimitTower
 the derived completion at `Tₙ`, is the unit of the derived completion at `Tₙ`. By the universal
 property of the derived completion at `S`, this determines the projection. -/
 @[reassoc]
-theorem derivedCompletionAtUnit_app_comp_derivedLimitNatπ_app
+theorem derivedCompletionAtUnit_app_comp_derivedLimitπNatTrans_app
     (M : DerivedCategory (ModuleCat.{u} A)) (n : ℕ) :
     (derivedCompletionAtUnit S).app M ≫
         (derivedCompletionAtIsoDerivedLimitTower T hT S hS h).hom.app M ≫
-          (derivedLimitNatπ A n).app _ ≫ (derivedCompletionTowerEvalIso T hT n).inv.app M =
+          (derivedLimitπNatTrans A n).app _ ≫ (derivedCompletionTowerEvalIso T hT n).inv.app M =
       (derivedCompletionAtUnit (T n)).app M := by
   rw [← Category.assoc,
     derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoDerivedLimitTower_hom_app,

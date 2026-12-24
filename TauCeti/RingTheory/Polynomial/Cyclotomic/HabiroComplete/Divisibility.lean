@@ -25,7 +25,7 @@ positive integer divides some `mₙ`, that is, a cofinal sequence for divisibili
 (`TauCeti.habiroCompletionIsoDerivedLimitCompletionTower`). The factorials `mₙ = n!` are such a
 sequence (`TauCeti.habiroCompletionIsoDerivedLimitFactorial`). The composite of the unit of `L_H`
 with the projection to `M^∧_(X ^ mₙ - 1)` is the unit of the completion along `X ^ mₙ - 1`
-(`TauCeti.derivedCompletionAtUnit_app_comp_derivedLimitNatπ_app_xPowSubOne`).
+(`TauCeti.derivedCompletionAtUnit_app_comp_derivedLimitπNatTrans_app_xPowSubOne`).
 
 No hypothesis on `M` or `R` is needed: the completions and the limit are derived. This complements
 the formula `L_H(M) ≅ Rlim_N M/((X - 1)(X² - 1)⋯(X ^ N - 1))` by derived quotients
@@ -43,8 +43,8 @@ the formula `L_H(M) ≅ Rlim_N M/((X - 1)(X² - 1)⋯(X ^ N - 1))` by derived qu
 
 * `TauCeti.derivedCompletionUnit_app_comp_xPowSubOneCompletionTowerEvalIso_hom_app_comp_transition`:
   compatibility of the transitions of the tower with the units of the completions.
-* `TauCeti.derivedCompletionAtUnit_app_comp_derivedLimitNatπ_app_xPowSubOne`: compatibility with the
-  projections of the limit.
+* `TauCeti.derivedCompletionAtUnit_app_comp_derivedLimitπNatTrans_app_xPowSubOne`: compatibility
+  with the projections of the limit.
 * `TauCeti.isIso_toDerivedLimitXPowSubOneCompletionTower_app_iff`: `M` is Habiro-complete if and
   only if it is the derived limit of its completions along the `X ^ mₙ - 1`.
 
@@ -97,7 +97,8 @@ theorem derivedCompletionUnit_app_comp_xPowSubOneCompletionTowerEvalIso_hom_app 
     (M : DerivedCategory (ModuleCat.{u} R[X])) :
     (derivedCompletionUnit _ (Submodule.fg_span_singleton _)).app M ≫
         (xPowSubOneCompletionTowerEvalIso R m hm n).hom.app M =
-      (toDerivedLimitXPowSubOneCompletionTower R m hm).app M ≫ (derivedLimitNatπ R[X] n).app _ := by
+      (toDerivedLimitXPowSubOneCompletionTower R m hm).app M ≫
+        (derivedLimitπNatTrans R[X] n).app _ := by
   refine Eq.trans ?_
     (derivedCompletionAtUnit_app_comp_derivedCompletionTowerEvalIso_hom_app _ _ n M)
   -- `xPowSubOneCompletionTowerEvalIso` is the comparison of the two completions followed by the
@@ -119,7 +120,7 @@ theorem derivedCompletionUnit_app_comp_xPowSubOneCompletionTowerEvalIso_hom_app_
         (xPowSubOneCompletionTowerEvalIso R m hm n).hom.app M := by
   rw [← Category.assoc, derivedCompletionUnit_app_comp_xPowSubOneCompletionTowerEvalIso_hom_app,
     derivedCompletionUnit_app_comp_xPowSubOneCompletionTowerEvalIso_hom_app, Category.assoc,
-    derivedLimitNatπ_app_comp_transition]
+    derivedLimitπNatTrans_app_comp_transition]
 
 section Limit
 
@@ -150,11 +151,12 @@ theorem derivedCompletionAtUnit_app_comp_habiroCompletionIsoDerivedLimitCompleti
 projection to `M^∧_(X ^ mₙ - 1)`, is the unit of the completion along `X ^ mₙ - 1`. By the universal
 property of `L_H`, this determines the composite `L_H(M) ⟶ M^∧_(X ^ mₙ - 1)`. -/
 @[reassoc]
-theorem derivedCompletionAtUnit_app_comp_derivedLimitNatπ_app_xPowSubOne (n : ℕ)
+theorem derivedCompletionAtUnit_app_comp_derivedLimitπNatTrans_app_xPowSubOne (n : ℕ)
     (M : DerivedCategory (ModuleCat.{u} R[X])) :
     (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app M ≫
         (habiroCompletionIsoDerivedLimitCompletionTower R m hm hpos hcof).hom.app M ≫
-          (derivedLimitNatπ R[X] n).app _ ≫ (xPowSubOneCompletionTowerEvalIso R m hm n).inv.app M =
+          (derivedLimitπNatTrans R[X] n).app _ ≫
+            (xPowSubOneCompletionTowerEvalIso R m hm n).inv.app M =
       (derivedCompletionUnit _ (Submodule.fg_span_singleton _)).app M := by
   rw [← Category.assoc,
     derivedCompletionAtUnit_app_comp_habiroCompletionIsoDerivedLimitCompletionTower_hom_app,
@@ -197,13 +199,13 @@ theorem derivedCompletionAtUnit_app_comp_habiroCompletionIsoDerivedLimitFactoria
 /-- The unit of the Habiro completion, followed by `L_H(M) ≅ Rlimₙ M^∧_(X ^ n! - 1)` and the
 projection to `M^∧_(X ^ n! - 1)`, is the unit of the completion along `X ^ n! - 1`. -/
 @[reassoc]
-theorem derivedCompletionAtUnit_app_comp_derivedLimitNatπ_app_factorial (n : ℕ)
+theorem derivedCompletionAtUnit_app_comp_derivedLimitπNatTrans_app_factorial (n : ℕ)
     (M : DerivedCategory (ModuleCat.{u} R[X])) :
     (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app M ≫
         (habiroCompletionIsoDerivedLimitFactorial R).hom.app M ≫
-          (derivedLimitNatπ R[X] n).app _ ≫
+          (derivedLimitπNatTrans R[X] n).app _ ≫
             (xPowSubOneCompletionTowerEvalIso R Nat.factorial _ n).inv.app M =
       (derivedCompletionUnit _ (Submodule.fg_span_singleton _)).app M :=
-  derivedCompletionAtUnit_app_comp_derivedLimitNatπ_app_xPowSubOne ..
+  derivedCompletionAtUnit_app_comp_derivedLimitπNatTrans_app_xPowSubOne ..
 
 end TauCeti

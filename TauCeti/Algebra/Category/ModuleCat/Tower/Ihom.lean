@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Injective
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Product
 import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Basic
 
 /-!
 # Towers of modules of homomorphisms
@@ -61,14 +62,27 @@ theorem ihomTower_map_app {Y Z : ModuleCat.{u} A} (f : Y ⟶ Z) (n : ℕ) :
     ((ihomTower F).map f).app (op n) = (ihom (F.obj n)).map f :=
   (rfl)
 
+/-- The maps of the tower are the restrictions along the maps of the sequence `F`. -/
+theorem ihomTower_obj_map_apply (Y : ModuleCat.{u} A) {m n : ℕᵒᵖ} (f : m ⟶ n)
+    (φ : (ihom (F.obj m.unop)).obj Y) :
+    ((ihomTower F).obj Y).map f φ = F.map f.unop ≫ φ :=
+  ModuleCat.monoidalClosed_pre_app_apply Y (F.map f.unop) φ
+
+/-- The composite transitions of the tower are the restrictions along the maps `Fₙ → Fₖ`. -/
+@[simp]
+theorem ihomTower_transitionOfLE_apply (Y : ModuleCat.{u} A) {n k : ℕ} (h : n ≤ k)
+    (φ : (ihom (F.obj k)).obj Y) :
+    ((ihomTower F).obj Y).transitionOfLE h φ = F.map (homOfLE h) ≫ φ := by
+  rw [transitionOfLE_def]
+  exact ihomTower_obj_map_apply F Y _ φ
+
 /-- The transitions of the tower are the restrictions along the maps `Fₙ → Fₙ₊₁`. -/
 @[simp]
 theorem ihomTower_transition_apply (Y : ModuleCat.{u} A) (n : ℕ)
     (φ : (ihom (F.obj (n + 1))).obj Y) :
     ((ihomTower F).obj Y).transition n φ = F.map (homOfLE n.le_succ) ≫ φ := by
   rw [transition_def]
-  -- `MonoidalClosed.pre` is precomposition for modules, by `ModuleCat.monoidalClosed_pre_app`.
-  rfl
+  exact ihomTower_obj_map_apply F Y _ φ
 
 instance : (ihomTower F).Additive where
 
@@ -98,23 +112,26 @@ def ihomToLim (c : Cocone F) (Y : ModuleCat.{u} A) :
     (ihom c.pt).obj Y →ₗ[A] ((ihomTower F).obj Y).lim :=
   limLift _ (fun n ↦ ((MonoidalClosed.pre (c.ι.app n)).app Y).hom) fun n ↦ by
     refine LinearMap.ext fun φ ↦ (ihomTower_transition_apply F Y n _).trans ?_
-    -- `MonoidalClosed.pre` is precomposition for modules, by `ModuleCat.monoidalClosed_pre_app`.
-    exact c.w_assoc (homOfLE n.le_succ) φ
+    exact (congrArg (F.map (homOfLE n.le_succ) ≫ ·)
+      (ModuleCat.monoidalClosed_pre_app_apply Y (c.ι.app (n + 1)) φ)).trans <|
+        (c.w_assoc (homOfLE n.le_succ) φ).trans
+          (ModuleCat.monoidalClosed_pre_app_apply Y (c.ι.app n) φ).symm
 
 /-- The `n`-th coordinate of the family of `φ` is its restriction along the `n`-th leg. -/
 @[simp]
 theorem ihomToLim_apply_coe (c : Cocone F) (Y : ModuleCat.{u} A) (φ : (ihom c.pt).obj Y) (n : ℕ) :
     (ihomToLim c Y φ : Product ((ihomTower F).obj Y)) n = c.ι.app n ≫ φ :=
-  coe_limLift_apply _ _ _ φ n
+  (coe_limLift_apply _ _ _ φ n).trans (ModuleCat.monoidalClosed_pre_app_apply Y (c.ι.app n) φ)
 
 /-- The map from `Hom_A(M, Y)` to the limit of the tower `Hom_A(Fₙ, Y)` is natural in `Y`. -/
 theorem ihomToLim_natural (c : Cocone F) {Y Z : ModuleCat.{u} A} (f : Y ⟶ Z) :
     ihomToLim c Z ∘ₗ ((ihom c.pt).map f).hom =
       limMap ((ihomTower F).map f) ∘ₗ ihomToLim c Y := by
   refine LinearMap.ext fun φ ↦ Subtype.ext (funext fun n ↦ ?_)
-  simp only [LinearMap.comp_apply, coe_limMap_apply, productMap_apply, ihomToLim_apply_coe]
-  -- `(ihom _).map f` is composition with `f`, by `ModuleCat.ihom_map_apply`.
-  exact (Category.assoc _ _ _).symm
+  simp only [LinearMap.comp_apply, coe_limMap_apply, productMap_apply, ihomToLim_apply_coe,
+    ihomTower_map_app]
+  exact (congrArg (c.ι.app n ≫ ·) (ModuleCat.ihom_map_apply f φ)).trans <|
+    (Category.assoc _ _ _).symm.trans (ModuleCat.ihom_map_apply f (c.ι.app n ≫ φ)).symm
 
 /-- If `c` is a colimit cocone, linear maps `c.pt → Y` correspond to elements of the limit of the
 tower `Hom_A(Fₙ, Y)`. -/

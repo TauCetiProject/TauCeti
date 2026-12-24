@@ -384,7 +384,7 @@ theorem exists_Q_obj_mappingCone_iso_eval {n : ℕ}
     ∃ e' : Q.obj (mappingCone φ) ≅ (derivedConeToConst τ ⋙
         ((evaluation ℕᵒᵖ (ModuleCat.{u} R)).obj (op n)).mapDerivedCategory).obj (Q.obj J),
       Q.map (mappingCone.inr φ) ≫ e'.hom =
-        (toDerivedLimitConeToConst τ ≫ Functor.whiskerLeft _ (derivedLimitNatπ R n)).app
+        (toDerivedLimitConeToConst τ ≫ Functor.whiskerLeft _ (derivedLimitπNatTrans R n)).app
           (Q.obj J) := by
   let ev := (evaluation ℕᵒᵖ (ModuleCat.{u} R)).obj (op n)
   -- In each degree `eJ` is `e`.
@@ -413,10 +413,10 @@ theorem exists_Q_obj_mappingCone_iso_eval {n : ℕ}
           ev.mapDerivedCategoryFactors.inv.app _ :=
     (ev.mapDerivedCategoryFactors.inv.naturality _).symm
   have h₃ : (derivedLimit R).map ((constToDerivedConeToConst τ).app (Q.obj J)) ≫
-      (derivedLimitNatπ R n).app _ = (derivedLimitNatπ R n).app _ ≫
+      (derivedLimitπNatTrans R n).app _ = (derivedLimitπNatTrans R n).app _ ≫
         ev.mapDerivedCategory.map ((constToDerivedConeToConst τ).app (Q.obj J)) :=
-    (derivedLimitNatπ R n).naturality _
-  have h₄ := constDerivedLimitIso_hom_app_comp_derivedLimitNatπ_app_Q_obj J n
+    (derivedLimitπNatTrans R n).naturality _
+  have h₄ := constDerivedLimitIso_hom_app_comp_derivedLimitπNatTrans_app_Q_obj J n
   rw [NatTrans.comp_app, toDerivedLimitConeToConst, NatTrans.comp_app, Functor.whiskerRight_app,
     Functor.whiskerLeft_app, Category.assoc, h₃, reassoc_of% h₄, ← ev.mapDerivedCategory.map_comp,
     ← Q_map_coneToConstInr_app_comp_derivedConeToConstObjIso_hom, ev.mapDerivedCategory.map_comp,

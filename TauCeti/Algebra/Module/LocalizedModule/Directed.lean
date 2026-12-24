@@ -91,9 +91,10 @@ private theorem exists_localizationLift_eq (h : ∀ s ∈ S, ∃ j, s ∈ (T j).
   obtain ⟨u, hu⟩ := (IsLocalization.mem_saturation_iff_isUnit_algebraMap (T j)
     (Localization (T j))).1 hj
   refine ⟨j, a • (↑u⁻¹ : Localization (T j)), ?_⟩
-  rw [IsLocalization.eq_mk'_iff_mul_eq, map_smul, smul_mul_assoc,
-    ← (localizationLift L (hS j)).commutes, ← map_mul, ← hu, Units.inv_mul, map_one,
-    Algebra.smul_def, mul_one]
+  have hs : localizationLift L (hS j) ↑u⁻¹ * algebraMap A L s = 1 := by
+    rw [← (localizationLift L (hS j)).commutes, ← hu, ← map_mul, Units.inv_mul, map_one]
+  rw [IsLocalization.eq_mk'_iff_mul_eq, map_smul, smul_mul_assoc, hs,
+    Algebra.algebraMap_eq_smul_one]
 
 /-- If the index order is directed and every element of `S` divides an element of some `Tⱼ`, then an
 element of `Tᵢ⁻¹A` that vanishes in `S⁻¹A` vanishes in some `Tₖ⁻¹A` with `i ≤ k`. -/
@@ -103,11 +104,8 @@ private theorem exists_localizationLift_eq_zero [IsDirectedOrder J]
     ∃ k, ∃ hik : i ≤ k,
       localizationLift (Localization (T k)) (saturation_le_iff_le.1 (hT hik)) x = 0 := by
   obtain ⟨a, t, rfl⟩ := IsLocalization.exists_mk'_eq (T i) x
-  have mk'_mul {B : Type u} [CommRing B] [Algebra A B] (g : Localization (T i) →ₐ[A] B) :
-      g (IsLocalization.mk' _ a t) * algebraMap A B t = algebraMap A B a := by
-    rw [← g.commutes, ← map_mul, IsLocalization.mk'_spec, g.commutes]
   obtain ⟨s, hs⟩ := (IsLocalization.map_eq_zero_iff S L a).1 <| by
-    rw [← mk'_mul (localizationLift L (hS i)), hx, zero_mul]
+    rw [← localizationLift_mk'_mul_algebraMap L (hS i) a t, hx, zero_mul]
   obtain ⟨j, hj⟩ := h s s.property
   obtain ⟨k, hik, hjk⟩ := exists_ge_ge i j
   refine ⟨k, hik, ?_⟩
@@ -117,7 +115,8 @@ private theorem exists_localizationLift_eq_zero [IsDirectedOrder J]
   have htk : IsUnit (algebraMap A (Localization (T k)) t) :=
     (IsLocalization.mem_saturation_iff_isUnit_algebraMap (T k) _).1
       (saturation_le_iff_le.1 (hT hik) t.property)
-  rw [← htk.mul_left_eq_zero, mk'_mul, ← hsk.mul_right_eq_zero, ← map_mul, hs, map_zero]
+  rw [← htk.mul_left_eq_zero, localizationLift_mk'_mul_algebraMap, ← hsk.mul_right_eq_zero,
+    ← map_mul, hs, map_zero]
 
 /-- **A localization as a directed colimit of localizations.** If the index order is directed, every
 element of every `Tⱼ` divides an element of `S`, and every element of `S` divides an element of some

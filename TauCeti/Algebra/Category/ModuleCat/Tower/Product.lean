@@ -176,6 +176,7 @@ theorem constLimIso_hom_app (M : ModuleCat.{v} R) :
 variable {R} in
 /-- The isomorphism from `M` to the limit of the constant tower, followed by the projection onto
 the `n`-th level, is the identity: a constant family with value `x` has all coordinates `x`. -/
+@[reassoc]
 theorem constLimIso_hom_app_comp_limι_app_comp_productπ_app (M : ModuleCat.{v} R) (n : ℕ) :
     constLimIso.hom.app M ≫ (limι R).app _ ≫ (productπ R n).app _ = 𝟙 M := by
   have h : LinearMap.proj n ∘ₗ (lim ((Functor.const ℕᵒᵖ).obj M)).subtype ∘ₗ constToLim M =
