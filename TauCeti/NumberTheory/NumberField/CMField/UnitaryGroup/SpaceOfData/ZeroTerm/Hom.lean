@@ -187,7 +187,8 @@ variable {θ θ₀}
 
 /-- **The zero term of a vacuum is a vacuum**: if `D` is base-adapted and `f` is a vacuum above a
 set `A` of finite places, then so is its zero term along the induced splitting of `Hom(V, T)`, for
-`θ₀` a theta functional of `Hom(V₀, T)`. -/
+`θ₀` a theta functional of `Hom(V₀, T)` for a finite right-invariant measure `ν₀` on its core
+quotient. -/
 theorem projOn_zeroTerm_homSource (hD : IsBaseAdapted V V₀ D)
     {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
       (V₀.hom T).rationalVectors.range)} [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]

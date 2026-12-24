@@ -17,7 +17,10 @@ Let `D` be a base-adapted isotropic splitting of a framed hermitian space `V` of
 `V₀` of signs `s₀` along `p`, so that `V` is `V₀` plus `|p|` hyperbolic planes, and let `T` be a
 framed hermitian space of signs `s′`. The splitting induces a splitting of the space of maps
 `Hom(V, T)` over `Hom(V₀, T)` (`TauCeti.IsotropicSplitting.homSource`), with zero term
-`f ↦ f_k` along the isotropic frame `k`, and `θ₀` is a theta functional of `Hom(V₀, T)`.
+`f ↦ f_k` along the isotropic frame `k`, for a right-invariant measure `μ` on
+`𝔸^{n′ × p} / E^{n′ × p}`, a form `θ` invariant under the rational vectors of `Hom(V, T)` and a
+theta functional `θ₀` of `Hom(V₀, T)` for a finite right-invariant measure `ν₀` on its core
+quotient. The field `E` contains primitive fourth and seventh roots of unity.
 
 Let `Y` be a function on `G(s′)` whose descents to `V₀`, for the characters `(a, b)` of `U(1)`,
 vanish for the data that are vacua above a set `A` of finite places
@@ -84,7 +87,10 @@ include hθ h₄ h₇ hθ₀ in
 /-- **Vanishing descents kill the zero term.** Let `D` be base-adapted and let `Y` on `G(s′)` have
 vanishing descents to `V₀` above `A`, for the characters `(a, b)`. Then for every datum `f` of
 `Hom(V, T)` that is a vacuum above `A` and every `g ∈ G(s)`, the integral of `Y` against the theta
-functional `θ₀` of the zero term of `ω_{a υ₁^{|p|}, b}(g, h) f` is zero. -/
+functional `θ₀` of the zero term of `ω_{a υ₁^{|p|}, b}(g, h) f` is zero. Here `θ` is invariant under
+the rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a finite
+right-invariant measure `ν₀` on its core quotient, `μ` is a right-invariant measure on
+`𝔸^{n′ × p} / E^{n′ × p}`, and `E` contains primitive fourth and seventh roots of unity. -/
 theorem DescentsVanish.integral_zeroTerm_homSource_mul_eq_zero (hD : IsBaseAdapted V V₀ D)
     {A : Set (HeightOneSpectrum (𝓞 E))} {Y : adelicUnitaryGroup E s' → ℂ}
     (hY : W.DescentsVanish a b h₄ h₇ hθ₀.isLatticeInvariant ν A Y)

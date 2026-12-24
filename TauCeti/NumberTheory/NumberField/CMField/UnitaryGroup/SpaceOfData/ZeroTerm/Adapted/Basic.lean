@@ -216,13 +216,14 @@ variable {D t} {S : Set (HeightOneSpectrum (𝓞 E))}
   [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant]
 
 /-- **The zero term of a vacuum is a vacuum**: if `1` is adapted to `t` for `D` and `f` is a
-vacuum above `S`, then so is its zero term `ev_D f`, for `θ₀` a theta functional of `V₀`. The
-finite Heisenberg operator of an integral vector `w` of `V₀` above `S ∪ conj S` acts on `ev_D f`
-as that of the integral frame vector `x⁻¹ ι x₀ w` acts on `f`, which fixes `f`. -/
+vacuum above `S`, then so is its zero term `ev_D f = D.zeroTerm W μ θ θ₀ f`, for `θ₀` a theta
+functional of `V₀` for a finite right-invariant measure `ν₀` on the core quotient. -/
 theorem IsAdapted.projOn_zeroTerm (hg : D.IsAdapted 1 t)
     (hθ₀ : IsThetaFunctional V₀.rationalVectors ν₀ θ₀) {f : W.spaceOfData s}
     (hf : W.projOn s S f = f) :
     W.projOn s₀ S (D.zeroTerm W μ θ θ₀ f) = D.zeroTerm W μ θ θ₀ f := by
+  -- The finite Heisenberg operator of an integral vector `w` of `V₀` above `S ∪ conj S` acts on
+  -- `ev_D f` as that of the integral frame vector `x⁻¹ ι x₀ w` acts on `f`, which fixes `f`.
   refine W.map_projOn_eq_const (.id ℂ _) fun z hz ↦ ?_
   set w := projectPlaces (S ∪ conjPlace ⁻¹' S) z
   set F := D.finFrameVector 1 t (projectPlaces (S ∪ conjPlace ⁻¹' S) 0) w
