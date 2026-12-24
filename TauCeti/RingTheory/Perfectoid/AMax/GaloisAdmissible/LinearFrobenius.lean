@@ -93,9 +93,7 @@ theorem IsLinearFrob.linearFrob (hβ : IsLinearFrob j ρ s m β) :
 /-- If `ρ` is potentially `B_max`-admissible, there is at most one linear Frobenius of `(s, m)`. -/
 theorem IsLinearFrob.eq (h : IsPotentiallyMaxAdmissible j ρ) (hβ : IsLinearFrob j ρ s m β)
     (hβ' : IsLinearFrob j ρ s m β') : β = β' :=
-  LinearMap.ext_on ((Perfectoid.potentiallyMaxAdmissible_iff_span_dPcris_eq_top _
-      (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-        (isPrimitiveRootSystem_periodRootSystem ℓ)) j).1 h) fun d hd ↦
+  LinearMap.ext_on (isPotentiallyMaxAdmissible_iff_span_eq_top.1 h) fun d hd ↦
     (hβ d hd).trans (hβ' d hd).symm
 
 section Naturality
@@ -137,9 +135,7 @@ theorem IsLinearFrob.baseChange_apply (hβ : IsLinearFrob j ρ s m β)
     (hfs : ∀ v, f (ρ s v) = ρ' s (f v)) (x : BMax ℓ ⊗[ℤ_[ℓ]] V) :
     f.baseChange (BMax ℓ) (β x) = β' (f.baseChange (BMax ℓ) x) := by
   refine LinearMap.congr_fun (f := f.baseChange (BMax ℓ) ∘ₗ β) (g := β' ∘ₗ f.baseChange (BMax ℓ))
-    (LinearMap.ext_on ((Perfectoid.potentiallyMaxAdmissible_iff_span_dPcris_eq_top _
-      (PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period
-        (isPrimitiveRootSystem_periodRootSystem ℓ)) j).1 h) fun d hd ↦ ?_) x
+    (LinearMap.ext_on (isPotentiallyMaxAdmissible_iff_span_eq_top.1 h) fun d hd ↦ ?_) x
   rw [LinearMap.comp_apply, LinearMap.comp_apply, hβ d hd,
     hβ' _ (baseChange_mem_potentialPeriods hf hd), baseChange_map_frobGal_apply hfs]
 
