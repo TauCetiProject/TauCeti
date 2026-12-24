@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Constructions.SumProd
 public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.Homeomorph.Lemmas
+public import Mathlib.Topology.Maps.Basic
 public import Mathlib.Topology.Order.OrderClosed
 import Mathlib.Topology.LocalAtTarget
 
@@ -28,6 +29,9 @@ sum type and pairs of functions, identifies a disjoint union of copies of one sp
 a discrete space, with a product (`Homeomorph.sigmaEquivProd`), bundles a family of fibre
 homeomorphisms into a homeomorphism of sigma types (`Homeomorph.sigmaCongrRight`), and splits a
 subspace of a disjoint union into its parts in the two summands (`Homeomorph.subtypeSum`).
+Gluing two closed pieces covering a space by inclusion is a quotient map
+(`TauCeti.isQuotientMap_sumElim_subtypeVal`), and that gluing map is injective off the preimage of
+any set containing the intersection (`TauCeti.injOn_sumElim_subtypeVal_compl_preimage`).
 
 Finally, a function on a product that is eventually constant near a point has eventually constant
 slices through that point (`Filter.EventuallyEq.prodMk_right_nhds`,
@@ -332,5 +336,56 @@ theorem interior_preimage_fst_singleton (x : X) [NeBot (𝓝[≠] x)] :
 theorem interior_preimage_snd_singleton (y : Y) [NeBot (𝓝[≠] y)] :
     interior (Prod.snd ⁻¹' {y} : Set (X × Y)) = ∅ := by
   rw [interior_preimage_snd, interior_singleton, preimage_empty]
+
+end TauCeti
+
+namespace TauCeti
+
+/-- **Gluing two closed pieces by inclusion is a quotient map.** If `A` and `B` are closed subsets
+of `X` covering `X`, then `Sum.elim Subtype.val Subtype.val : A ⊕ B → X` is a quotient map. -/
+theorem isQuotientMap_sumElim_subtypeVal {X : Type*} [TopologicalSpace X] {A B : Set X}
+    (hA : IsClosed A) (hB : IsClosed B) (hcover : ∀ x : X, x ∈ A ∨ x ∈ B) :
+    IsQuotientMap (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X)) := by
+  have hcont : Continuous (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X)) :=
+    continuous_sumElim.mpr ⟨continuous_subtypeVal, continuous_subtypeVal⟩
+  have hsurj : Function.Surjective
+      (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X)) := by
+    intro x
+    rcases hcover x with hx | hx
+    · exact ⟨Sum.inl ⟨x, hx⟩, rfl⟩
+    · exact ⟨Sum.inr ⟨x, hx⟩, rfl⟩
+  have hclosed : IsClosedMap (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X)) :=
+    hA.isClosedMap_subtypeVal.sumElim hB.isClosedMap_subtypeVal
+  exact hclosed.isQuotientMap hcont hsurj
+
+/-- If `S` contains `A ∩ B`, then the inclusion map `Sum.elim Subtype.val Subtype.val : A ⊕ B → X`
+is injective away from the preimage of `S`: points of the two pieces map to the same point only
+when they both lie over `A ∩ B ⊆ S`. -/
+theorem injOn_sumElim_subtypeVal_compl_preimage {X : Type*} {A B S : Set X} (hAB : A ∩ B ⊆ S) :
+    Set.InjOn (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X))
+      (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X) ⁻¹' S)ᶜ := by
+  intro y₁ hy₁ y₂ _ hq
+  have hq' : Sum.elim (Subtype.val : A → X) (Subtype.val : B → X) y₁ =
+      Sum.elim (Subtype.val : A → X) (Subtype.val : B → X) y₂ := hq
+  have hy₁' : Sum.elim (Subtype.val : A → X) (Subtype.val : B → X) y₁ ∉ S := hy₁
+  cases y₁ with
+  | inl p₁ =>
+    simp only [Sum.elim_inl] at hq' hy₁'
+    cases y₂ with
+    | inl p₂ =>
+      simp only [Sum.elim_inl] at hq'
+      exact congrArg Sum.inl (Subtype.ext hq')
+    | inr p₂ =>
+      simp only [Sum.elim_inr] at hq'
+      exact absurd (hAB ⟨p₁.property, hq'.symm ▸ p₂.property⟩) hy₁'
+  | inr p₁ =>
+    simp only [Sum.elim_inr] at hq' hy₁'
+    cases y₂ with
+    | inl p₂ =>
+      simp only [Sum.elim_inl] at hq'
+      exact absurd (hAB ⟨hq'.symm ▸ p₂.property, p₁.property⟩) hy₁'
+    | inr p₂ =>
+      simp only [Sum.elim_inr] at hq'
+      exact congrArg Sum.inr (Subtype.ext hq')
 
 end TauCeti

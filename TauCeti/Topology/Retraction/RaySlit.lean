@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Path
-public import Mathlib.Analysis.Complex.Tietze
 public import TauCeti.Topology.Retraction.CutOpen
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 
@@ -23,53 +22,35 @@ Mathlib's `unitInterval.instTietzeExtension` (`Mathlib.Analysis.Complex.Tietze`)
 
 The cut is tied to the ray: the fibres of the gluing map `cut.q` that are doubled (have two
 distinct preimages) are exactly the points of the finite ray, and the ray meets the original
-boundary only at its base point `p`. These data and the lemmas proved from them are packaged in
-the parent structure `RaySlitCore`, which is generic in the coordinate space `Z`. There is no
-separate real-coordinate wrapper structure: a real-coordinate ray-slit presentation is a
-`RaySlitCore X Y ℝ`.
+boundary only at its base point `p`. A real-coordinate ray-slit presentation is
+`RaySlitCore X Y ℝ`; `IntervalRaySlitModel` specializes the coordinate space to `I` and adds the
+bank conditions.
 
-The geometric construction of the slit topology (local half-disc charts along the ray and the
-boundary collar) is deliberately kept out of this file: it is the content that will produce a
-`RaySlitCore`/`IntervalRaySlitModel` from a simple proper ray plus boundary chart data. Once such
-a presentation is given, `CutOpenData.exists_retraction` applied to its underlying presentation
-`M.cut` yields the actual surface retraction onto the boundary, provided the cut space is normal
-and the coordinate space `Z` is a Tietze extension space.
-
-## Roadmap
-
-The target is `TauCetiRoadmap/ConformalMappingPartII/README.md` §1.1, "Hyperbolic uniformization
-of the cover", specifically the surface exhaustion theorem (Anghel–Stan, *Uniformization of
-Riemann surfaces revisited*, Theorem 12, pp. 8–10). Its proof cuts a noncompact surface along a
-simple proper ray and uses Tietze extension on the cut-open surface to build the retraction onto
-the compact core. This file supplies the ray-slit data that the cut construction produces and that
-the slit interface of `TauCeti.Topology.Retraction.SlitTopology` packages:
-
-* `TauCeti.finiteRay`, `TauCeti.mem_finiteRay_iff`: the finite part of the proper ray, the locus
-  where the cut gluing map doubles its fibres;
-* `TauCeti.RaySlitCore`: the cut-open presentation together with the base point, the simple proper
-  ray and the conditions tying the cut to the ray;
-* `TauCeti.IntervalRaySlitModel`: the interval-coordinate specialization with the bank conditions
-  `theta b = 0 ∨ theta b = 1` exactly over the finite ray;
-* `TauCeti.BoundaryParametrization`: the loop parametrization of the original boundary supplied by
-  the boundary data of the exhaustion;
-* `TauCeti.CutOpenData.gamma_surjective`: the automatic surjectivity of the boundary
-  parametrization of any cut-open presentation.
+Given a ray-slit presentation `M`, `CutOpenData.exists_retraction` applied to `M.cut` yields a
+retraction of `X` onto the boundary, provided the cut space is normal and the coordinate space `Z`
+is a Tietze extension space.
 
 ## Main results
 
 * `TauCeti.finiteRay`: the points of `X` hit by a proper ray before it reaches infinity.
+* `TauCeti.mem_finiteRay`, `TauCeti.mem_finiteRay_iff_exists_lt_one`: membership in the finite ray,
+  and the characterization by a parameter `t < 1`.
 * `TauCeti.RaySlitCore`: the data of a ray-slit presentation — a cut-open presentation `cut` of
   `X`, the base point `p` and the simple proper ray, with the conditions tying the cut to the ray.
-  The lemmas `doubled_iff`, `ray_eq_p_iff`, `raySet_inter_boundary` and `gamma_surjective` are
-  proved once at this level.
+  The lemmas `ray_eq_p_iff` and `finiteRay_inter_boundary` are proved at this level.
 * `TauCeti.IntervalRaySlitModel`: the unit-interval-coordinate presentation, with a boundary loop
   `gamma : C(I, boundary)` closed at the base point and the bank coordinates `0` and `1` on the
-  two banks of the ray. A real-coordinate presentation is `TauCeti.RaySlitCore X Y ℝ`.
-* `TauCeti.BoundaryParametrization`: the boundary loop data alone (continuous surjection
-  `gamma : C(I, boundary)` with equal endpoints), which is the input a slit construction must
-  supply for the original boundary.
-* `TauCeti.CutOpenData.gamma_surjective`: the boundary parametrization of any cut-open
-  presentation is automatically surjective.
+  two banks of the ray.
+* `TauCeti.CutOpenData.gamma_surjective` (in `TauCeti.Topology.Retraction.CutOpen`): the boundary
+  parametrization of any cut-open presentation is automatically surjective.
+
+## References
+
+* C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*,
+  arXiv:2008.12189v2, §6, Theorem 12 (the surface exhaustion theorem). Their proof cuts a
+  noncompact surface along a proper ray and applies Tietze extension on the cut-open surface to
+  construct a retraction onto the compact core; this file supplies the ray-slit data that such a
+  cut produces.
 -/
 
 public section
@@ -85,12 +66,13 @@ def finiteRay {X : Type*} [TopologicalSpace X] {p : OnePoint X} (ray : Path p �
   {x | ∃ t : I, (ray t : OnePoint X) = x}
 
 /-- A point of `X` lies on the finite part of a ray iff the ray hits it. -/
-theorem mem_finiteRay {X : Type*} [TopologicalSpace X] {p : OnePoint X} (ray : Path p ∞) {x : X} :
-    x ∈ finiteRay ray ↔ ∃ t : I, (ray t : OnePoint X) = x := Iff.rfl
+@[simp]
+theorem mem_finiteRay {X : Type*} [TopologicalSpace X] {p : OnePoint X} (ray : Path p ∞)
+    {x : X} : x ∈ finiteRay ray ↔ ∃ t : I, (ray t : OnePoint X) = x := Iff.rfl
 
 /-- A point lies on the finite part of a ray iff the ray hits it at a parameter `t < 1`. -/
-theorem mem_finiteRay_iff {X : Type*} [TopologicalSpace X] {p : OnePoint X} (ray : Path p ∞)
-    {x : X} :
+theorem mem_finiteRay_iff_exists_lt_one {X : Type*} [TopologicalSpace X] {p : OnePoint X}
+    (ray : Path p ∞) {x : X} :
     x ∈ finiteRay ray ↔ ∃ t : I, (t : ℝ) < 1 ∧ (ray t : OnePoint X) = x := by
   rw [mem_finiteRay]
   constructor
@@ -103,38 +85,6 @@ theorem mem_finiteRay_iff {X : Type*} [TopologicalSpace X] {p : OnePoint X} (ray
     exact OnePoint.coe_ne_infty x (ht.symm.trans ray.target')
   · rintro ⟨t, -, ht⟩
     exact ⟨t, ht⟩
-
-namespace CutOpenData
-
-variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
-
-/-- The boundary parametrization of a cut-open presentation is automatically surjective: every
-boundary point is hit by the boundary part of the cut space, and `gamma ∘ theta` agrees with the
-gluing map there. -/
-theorem gamma_surjective (P : CutOpenData X Y Z) : Function.Surjective P.gamma := by
-  intro x
-  have hx : (x : X) ∈ (P.q : Y → X) '' (P.B ∩ (P.q : Y → X) ⁻¹' P.boundary) := by
-    rw [P.image_boundary]
-    exact x.property
-  obtain ⟨b, hb, hqb⟩ := hx
-  refine ⟨P.theta ⟨b, hb.1⟩, ?_⟩
-  apply Subtype.ext
-  rw [P.compatible_boundary ⟨b, hb.1⟩ hb.2]
-  exact hqb
-
-end CutOpenData
-
-/-- A parametrization of a boundary by a loop on the unit interval: a continuous surjection
-`gamma : C(I, boundary)` whose endpoints agree. This is the boundary input that a slit construction
-must supply; `IntervalRaySlitModel` packages it together with the cut-open presentation and the
-simple ray. -/
-structure BoundaryParametrization (X : Type*) [TopologicalSpace X] (boundary : Set X) where
-  /-- The boundary loop. -/
-  gamma : C(I, boundary)
-  /-- The loop is closed: both endpoints are the same boundary point. -/
-  gamma_zero_eq_one : (gamma 0 : X) = (gamma 1 : X)
-  /-- The loop covers the whole boundary. -/
-  surjective : Function.Surjective gamma
 
 /-- Ray-slit data for coordinate space `Z`: a cut-open presentation `cut` of a space `X` along a
 simple proper ray starting at a boundary point `p`, and the conditions tying the cut and the
@@ -172,28 +122,6 @@ namespace RaySlitCore
 variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
   (M : RaySlitCore X Y Z)
 
-/-- The original boundary of the cut-open presentation. -/
-abbrev boundary : Set X := M.cut.boundary
-
-/-- The cut-open boundary coordinate. -/
-abbrev theta : C(M.cut.B, Z) := M.cut.theta
-
-/-- The boundary parametrization. -/
-abbrev gamma : C(Z, M.boundary) := M.cut.gamma
-
-/-- The finite part of the ray, as a subset of `X`. -/
-abbrev raySet : Set X := finiteRay M.ray
-
-/-- The boundary parametrization of a ray-slit model is surjective. -/
-theorem gamma_surjective : Function.Surjective M.gamma := M.cut.gamma_surjective
-
-/-- The cut follows the ray: the doubled fibres of the gluing map are exactly the points of the
-finite ray. -/
-theorem doubled_iff {x : X} :
-    (∃ y₁ y₂ : Y, y₁ ≠ y₂ ∧ (M.cut.q : Y → X) y₁ = x ∧ (M.cut.q : Y → X) y₂ = x) ↔
-      x ∈ M.raySet :=
-  M.cut_doubled_iff x
-
 /-- The ray returns to its base point only at parameter zero. -/
 theorem ray_eq_p_iff (t : I) : (M.ray t : OnePoint X) = (M.p : OnePoint X) ↔ t = 0 := by
   constructor
@@ -205,7 +133,7 @@ theorem ray_eq_p_iff (t : I) : (M.ray t : OnePoint X) = (M.p : OnePoint X) ↔ t
     exact M.ray.source'
 
 /-- The finite ray meets the original boundary exactly in the base point. -/
-theorem raySet_inter_boundary : M.raySet ∩ M.boundary = {M.p} := by
+theorem finiteRay_inter_boundary : finiteRay M.ray ∩ M.cut.boundary = {M.p} := by
   ext x
   constructor
   · rintro ⟨hx, hxb⟩
@@ -228,15 +156,16 @@ The cut follows the ray: the doubled fibres of the gluing map are the finite ray
 `0` and `1` of `theta` occur exactly over the finite ray and both occur over each of its points,
 and the ray meets the original boundary only at `p`.
 
-This is the natural coordinate presentation for L3: the two banks of the ray are sent to `0` and
-`1`, the boundary loop `gamma` starts and ends at the base point `p`, and `gamma` is
-automatically surjective (`CutOpenData.gamma_surjective`). -/
+This is the coordinate presentation for the cut-open retraction in the surface exhaustion theorem
+(Anghel–Stan, Theorem 12): the two banks of the ray are sent to `0` and `1`, the boundary loop
+`gamma` starts and ends at the base point `p`, and `gamma` is automatically surjective
+(`CutOpenData.gamma_surjective`). -/
 structure IntervalRaySlitModel (X : Type*) [TopologicalSpace X] (Y : Type*) [TopologicalSpace Y]
     extends RaySlitCore X Y I where
   /-- The boundary parametrization is a loop at the base point: it starts at `p`. -/
   gamma_zero : (cut.gamma 0 : X) = p
   /-- The boundary parametrization is closed: its endpoints agree. -/
-  gamma_loop : (cut.gamma 0 : X) = (cut.gamma 1 : X)
+  gamma_zero_eq_one : (cut.gamma 0 : X) = (cut.gamma 1 : X)
   /-- The bank coordinates: the cut-open boundary coordinate takes a bank value (`0` or `1`)
   exactly over the finite part of the ray. -/
   theta_bank_iff : ∀ b : cut.B,
@@ -251,13 +180,8 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
   (M : IntervalRaySlitModel X Y)
 
 /-- The boundary loop ends at the base point. -/
-theorem gamma_one : (M.gamma 1 : X) = M.p := M.gamma_loop.symm.trans M.gamma_zero
-
-/-- The boundary parametrization data of an interval ray-slit model. -/
-def boundaryParametrization : BoundaryParametrization X M.boundary where
-  gamma := M.gamma
-  gamma_zero_eq_one := M.gamma_loop
-  surjective := M.gamma_surjective
+theorem gamma_one : (M.cut.gamma 1 : X) = M.p :=
+  M.gamma_zero_eq_one.symm.trans M.gamma_zero
 
 end IntervalRaySlitModel
 
