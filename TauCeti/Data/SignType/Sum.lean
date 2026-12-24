@@ -61,9 +61,9 @@ theorem sum_signSpecializes_neg_one_pow_card_filter_eq_zero_eq_one {ι : Type*} 
 /-- A sum weighted by a sign vector `r` is the sum over the support of `r`. -/
 theorem sum_coe_mul_eq_sum_signSupport {ι R : Type*} [Fintype ι] [NonAssocRing R]
     (r : ι → SignType) (a : ι → R) :
-    ∑ i, (r i : R) * a i = ∑ i ∈ signSupport r, (r i : R) * a i :=
-  (sum_subset (subset_univ _) fun i _ hi ↦ by
-    rw [mem_signSupport, not_not] at hi
-    simp [hi]).symm
+    ∑ i, (r i : R) * a i = ∑ i ∈ signSupport r, (r i : R) * a i := by
+  have hr : signSupport r = ({i | r i ≠ 0} : Finset ι) := by ext; simp
+  rw [hr, sum_filter_of_ne]
+  exact fun i _ h h0 ↦ h (by simp [h0])
 
 end TauCeti
