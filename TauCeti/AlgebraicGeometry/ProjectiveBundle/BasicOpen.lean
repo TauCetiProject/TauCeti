@@ -137,9 +137,7 @@ theorem basicOpen_eq_image (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :
     ((Scheme.Modules.pullbackPushforwardAdjunction ι).homEquiv _ N).symm
       (((symAlg S E).relativeProjTwistingSheafGlueData 1).π U)
   have : IsIso ψ := (symAlg S E).isIso_homEquiv_symm_π 1 U
-  have hcover := Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _
-    (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U.toOpens U.property)
+  have hcover := iSup_basicOpen_symAlg_eq_top S E U.toOpens U.property
   have : SheafOfModules.isInvertible _ N :=
     Proj.isInvertible_twistingSheaf_of_iSup_eq_top _ (fun i ↦ i.property) hcover 1
   have hrange : projection S E ⁻¹ᵁ U.toOpens = ι.opensRange :=
@@ -188,9 +186,7 @@ theorem iSup_basicOpen_eq_top :
       U.toOpens), (symAlg S E).relativeProjCover.f U y = x :=
     (symAlg S E).relativeProjCover.exists_eq x
   obtain ⟨⟨b, hb⟩, hy⟩ := TopologicalSpace.Opens.mem_iSup.mp
-    ((Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U.toOpens
-        U.property)).ge (Set.mem_univ y))
+    ((iSup_basicOpen_symAlg_eq_top S E U.toOpens U.property).ge (Set.mem_univ y))
   obtain ⟨e, he⟩ := chartDegreeOne_surjective S E U ⟨b, hb⟩
   refine TopologicalSpace.Opens.mem_iSup.mpr ⟨U, TopologicalSpace.Opens.mem_iSup.mpr ⟨e, ?_⟩⟩
   rw [basicOpen_eq_image, he]
