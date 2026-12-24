@@ -59,7 +59,8 @@ every closed fibre
 Over a non-affine base the affine statements are glued. Let `π : X ⟶ S` be proper, flat and
 geometrically integral over a reduced locally Noetherian base `S`, with a section `e`. Over every
 affine open `U` of `S`, a class trivial on the geometric fibres and along `e` is trivial over
-`π⁻¹ U` (`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_ι_eq_one_of_isAffineOpen`). Since
+`π⁻¹ U`, by the affine triviality criterion
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial`) for `π⁻¹ U ⟶ U`. Since
 `π_* 𝒪_X = 𝒪_S`
 (`Scheme.Hom.isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected`, imported from
 `TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf`), such local trivializations glue
@@ -448,7 +449,7 @@ geometrically integral over a reduced locally Noetherian base, with a section `e
 affine open `U` of `S`, a line-bundle class trivial on the geometric fibres of `π` and along `e` is
 trivial over `π⁻¹ U`: this is the affine triviality criterion
 `TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_fiberwise_trivial` for `π⁻¹ U ⟶ U`. -/
-theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
+private theorem pullback_ι_eq_one_of_isAffineOpen [IsReduced S] [IsLocallyNoetherian S]
     (π : X ⟶ S) [IsProper π] [Flat π] [GeometricallyIntegral π] {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
     (c : LineBundleClass X)
     (hC : ∀ (K : Type u) [Field K] [IsAlgClosed K] (s : Spec (.of K) ⟶ S),
