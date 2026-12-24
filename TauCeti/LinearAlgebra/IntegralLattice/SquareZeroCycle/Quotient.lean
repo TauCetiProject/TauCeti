@@ -17,6 +17,8 @@ For a cycle with span `M` and null class `δ`, project the cycle into the radica
 `E` of `δ^⊥`. The image of `M^⊥` is the orthogonal complement of the projected cycle in `E`.
 Both restrictions are nondegenerate. For a nondegenerate ambient lattice, the saturation
 index of the projection equals the original saturation index of the cycle.
+In this case the double orthogonal of `M` equals its saturation, and the radical
+of `M^⊥` is the line `ℤ ∙ δ`.
 The projected cycle has discriminant `n`. For a nondegenerate ambient lattice, the saturated
 cycle quotient is isometric to the projected saturation and has discriminant `n / s²`,
 where `s` is the saturation index.

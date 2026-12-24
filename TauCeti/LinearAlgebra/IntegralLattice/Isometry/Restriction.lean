@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import TauCeti.LinearAlgebra.IntegralLattice.Restriction
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Group
 
@@ -44,27 +45,16 @@ def restrictOfMapEq (g : Isometry L M) (S : Submodule ℤ L) (T : Submodule ℤ 
 
 variable (S : Submodule ℤ L)
 
+open scoped Pointwise
+
 /-- The subgroup of isometries preserving the submodule setwise. -/
-def submoduleStabilizer : Subgroup (Isometry L L) where
-  carrier := {g | S.map g.carrierEquiv.toLinearMap = S}
-  one_mem' := by
-    ext x
-    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, carrierEquiv_one_apply,
-      exists_eq_right]
-  mul_mem' {g h} hg hh := by
-    simp only [Set.mem_ofPred_eq] at hg hh ⊢
-    have he : (g * h).carrierEquiv.toLinearMap =
-        g.carrierEquiv.toLinearMap.comp h.carrierEquiv.toLinearMap :=
-      LinearMap.ext (carrierEquiv_mul_apply g h)
-    rw [he, Submodule.map_comp, hh, hg]
-  inv_mem' {g} hg := by
-    simp only [Set.mem_ofPred_eq] at hg ⊢
-    rw [carrierEquiv_inv]
-    rw [Submodule.map_symm_eq_iff]
-    exact hg
+def submoduleStabilizer : Subgroup (Isometry L L) :=
+  (MulAction.stabilizer (L ≃ₗ[ℤ] L) S).comap (carrierEquivHom L)
 
 @[simp] theorem mem_submoduleStabilizer_iff (g : Isometry L L) :
-    g ∈ submoduleStabilizer S ↔ S.map g.carrierEquiv.toLinearMap = S := Iff.rfl
+    g ∈ submoduleStabilizer S ↔ S.map g.carrierEquiv.toLinearMap = S := by
+  rw [submoduleStabilizer, Subgroup.mem_comap, carrierEquivHom_apply]
+  exact Iff.rfl
 
 /-- Isometries out of a restricted lattice are determined by their values on the submodule. -/
 theorem ext_restrict {e f : Isometry (L.restrict S) M}

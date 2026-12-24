@@ -123,11 +123,6 @@ theorem rotationHom_eq_ofAdd_iff (g : C.rotationStabilizer) (k : ZMod n) :
     simp only [toAdd_ofAdd]
     exact C.shift_unique (C.carrierEquiv_comp_eq_comp_add_rotationHom g) h
 
-theorem toAdd_rotationHom_mk (g : Isometry L L) (k : ZMod n)
-    (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
-    (C.rotationHom ⟨g, (C.mem_rotationStabilizer_iff g).mpr ⟨k, hk⟩⟩).toAdd = k := by
-  rw [(C.rotationHom_eq_ofAdd_iff _ k).mpr hk, toAdd_ofAdd]
-
 /-- Package a rotation with its known shift. Keeping the shift as an explicit argument
 lets the simplifier recover it without matching inside a proof of subgroup membership. -/
 def mkRotation (g : Isometry L L) (k : ZMod n)
@@ -141,7 +136,7 @@ def mkRotation (g : Isometry L L) (k : ZMod n)
 @[simp] theorem toAdd_rotationHom_mkRotation (g : Isometry L L) (k : ZMod n)
     (hk : ∀ i, g.carrierEquiv (C.comp i) = C.comp (i + k)) :
     (C.rotationHom (C.mkRotation g k hk)).toAdd = k := by
-  rw [mkRotation, C.toAdd_rotationHom_mk g k hk]
+  rw [(C.rotationHom_eq_ofAdd_iff _ k).mpr hk, toAdd_ofAdd]
 
 /-- An isometry rotating the components preserves their orthogonal complement. -/
 theorem carrierEquiv_mem_cycleOrthogonal (g : C.rotationStabilizer) {x : L}
