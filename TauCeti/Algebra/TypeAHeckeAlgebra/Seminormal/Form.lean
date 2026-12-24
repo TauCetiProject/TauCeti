@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Reverse
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Combinatorics.Young.HookLength.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Swap
@@ -410,5 +411,30 @@ theorem forall_isSelfAdjoint_seminormalRep_T_iff
       isSelfAdjoint_seminormalForm_seminormalRep_T i φ ψ]
 
 end Invariance
+
+/-! ### The seminormal blocks and their invariant forms -/
+
+section Block
+
+open YoungDiagram
+
+variable {K : Type*} [Field K] {q : Kˣ} {n : ℕ}
+  (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+
+/-- **The invariant forms of a seminormal block.** A bilinear form on the seminormal block of `μ`
+makes every generator act self-adjointly exactly when it is a scalar multiple of the seminormal
+form. -/
+theorem forall_isSelfAdjoint_seminormalBlockRep_T_iff (μ : n.Partition)
+    {B : LinearMap.BilinForm K (StandardYoungTableau (ofPartition μ) → K)} :
+    (∀ i, B.IsSelfAdjoint (seminormalBlockRep hn μ (T q i))) ↔
+      ∃ c : K, B = c • seminormalForm ((q : K) ^ 2) (ofPartition μ) := by
+  rw [← forall_isSelfAdjoint_seminormalRep_T_iff
+    (hμ := fun d hd hdμ => hn d hd (hdμ.le.trans_eq (card_ofPartition μ)))
+    (fun d hd hdμ => hn d hd (hdμ.trans_eq (card_ofPartition μ)))]
+  simp_rw [seminormalBlockRep_T]
+  -- Casting to the block index and back preserves the value and bound by Fin structure eta.
+  exact ⟨fun h j => h (Fin.cast (by rw [card_ofPartition]) j), fun h i => h _⟩
+
+end Block
 
 end TauCeti.TypeAHeckeAlgebra
