@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Algebra.Module.Submodule.Range
-public import Mathlib.Algebra.Module.LinearMap.Basic
 public import Mathlib.Algebra.Module.Submodule.LinearMap
 
 /-!
