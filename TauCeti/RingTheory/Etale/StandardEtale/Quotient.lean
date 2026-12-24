@@ -141,10 +141,11 @@ Adapted from `New.Variety.exists_etale_away_of_faithful` in
 [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
 (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem exists_etale_away_of_surjective_of_isStandardEtale {A R S V : Type*} [CommRing A]
-    [IsDomain A] [IsIntegrallyClosed A] [CommRing R] [CommRing S] [CommRing V] [IsDomain V]
+    [IsIntegrallyClosed A] [CommRing R] [CommRing S] [CommRing V] [IsDomain V]
     [Algebra A R] [Algebra A S] [Algebra A V] [Algebra S V] [IsScalarTower A S V]
     [FaithfulSMul A V] [IsStandardEtale A R] (π : R →ₐ[A] S) (hπ : Function.Surjective π) :
     ∃ g : S, IsUnit (algebraMap S V g) ∧ Algebra.Etale A (Localization.Away g) := by
+  have : IsDomain A := (FaithfulSMul.algebraMap_injective A V).isDomain
   obtain ⟨P⟩ := IsStandardEtale.nonempty_standardEtalePresentation (R := A) (S := R)
   let y : V := IsScalarTower.toAlgHom A S V (π P.x)
   have hy : P.HasMap y := (P.hasMap.map π).map (IsScalarTower.toAlgHom A S V)
