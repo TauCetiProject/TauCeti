@@ -30,6 +30,9 @@ these two countability properties characterize separability of inner product spa
 Hilbert basis and bound basis-overlap supports in arbitrary Hilbert spaces to prove invariance of
 Hilbert-basis cardinality.
 
+Two families `u` and `v` together, as `Sum.elim u v`, are orthonormal exactly when each of them is
+and they are orthogonal to each other (`TauCeti.orthonormal_sumElim_iff`).
+
 The file also records elementary constructions: nonemptiness of `{f : ι → E | Orthonormal 𝕜 f}`
 in finite dimension (`TauCeti.nonempty_setOfPred_orthonormal_iff`), completing a unit vector to an
 orthonormal pair in the plane of a second unit vector
@@ -88,6 +91,23 @@ theorem exists_orthonormal_pair_eq_inner_smul_add_sqrt_smul {F : Type*} [NormedA
       (sq_eq_sq₀ (norm_nonneg _) hs.le).1 hnorm, inv_mul_cancel₀ hs.ne']
   refine ⟨w, orthonormal_iff_ite.2 fun i j ↦ ?_, by simp [w, smul_smul, hs.ne']⟩
   fin_cases i <;> fin_cases j <;> simp [hu, hw, huw, real_inner_comm u w]
+
+/-- Two families together are orthonormal exactly when each of them is orthonormal and every member
+of the first is orthogonal to every member of the second. -/
+theorem orthonormal_sumElim_iff {κ F : Type*} [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {u : ι → F} {v : κ → F} : Orthonormal 𝕜 (Sum.elim u v) ↔
+      Orthonormal 𝕜 u ∧ Orthonormal 𝕜 v ∧ ∀ i j, ⟪u i, v j⟫_𝕜 = 0 := by
+  constructor
+  · intro h
+    exact ⟨h.comp Sum.inl Sum.inl_injective, h.comp Sum.inr Sum.inr_injective,
+      fun i j ↦ by simpa using h.inner_eq_zero (i := .inl i) (j := .inr j) Sum.inl_ne_inr⟩
+  · rintro ⟨hu, hv, huv⟩
+    refine ⟨Sum.rec hu.1 hv.1, ?_⟩
+    rintro (i | i) (j | j) hij
+    · exact hu.2 (by simpa using hij)
+    · exact huv i j
+    · exact inner_eq_zero_symm.1 (huv j i)
+    · exact hv.2 (by simpa using hij)
 
 end TauCeti
 

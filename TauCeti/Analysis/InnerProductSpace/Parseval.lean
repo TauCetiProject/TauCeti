@@ -32,7 +32,9 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
 * For a Hilbert basis `b`, the products `⟪x, b i⟫ ⟪b i, y⟫` are absolutely summable with sum of
   norms at most `‖x‖ ‖y‖` (`HilbertBasis.tsum_norm_inner_mul_inner_le`).
 * The coefficients of a convergent expansion `∑ⱼ cⱼ vⱼ = x` along an orthonormal family are the
-  inner products `⟪vᵢ, x⟫` (`Orthonormal.inner_eq_of_hasSum`).
+  inner products `⟪vᵢ, x⟫` (`Orthonormal.inner_eq_of_hasSum`), and the inner product of two such
+  expansions is the sum of the products of their coefficients
+  (`Orthonormal.hasSum_conj_mul_of_hasSum`).
 
 ## Main declarations
 
@@ -52,6 +54,7 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
 * `Orthonormal.summable_smul_of_norm_sum_le` — an orthonormal expansion with bounded partial sums
   converges in a complete space.
 * `Orthonormal.inner_eq_of_hasSum` — the coefficients of a convergent orthonormal expansion.
+* `Orthonormal.hasSum_conj_mul_of_hasSum` — Parseval's identity for two orthonormal expansions.
 * `TauCeti.sum_norm_sq_le_of_forall_sum_norm_inner_sq_le` — if the square function
   `z ↦ ∑ⱼ ‖⟪z, uⱼ⟫‖²` of a finite family is dominated by that of another, so is its square sum
   `∑ⱼ ‖uⱼ‖²`.
@@ -235,6 +238,15 @@ theorem _root_.Orthonormal.inner_eq_of_hasSum {v : ι → E} (hv : Orthonormal �
   simp only [innerSL_apply_apply, inner_smul_right, orthonormal_iff_ite.1 hv i, mul_ite, mul_one,
     mul_zero] at hi
   exact hi.unique (hasSum_single i fun j hj ↦ ite_eq_right (Ne.symm hj)) |>.trans (ite_eq_left rfl)
+
+/-- **Parseval's identity for orthonormal expansions.** If `x = ∑ᵢ cᵢ vᵢ` and `y = ∑ᵢ dᵢ vᵢ` along
+an orthonormal family `v`, then `⟪x, y⟫ = ∑ᵢ conj cᵢ dᵢ`. -/
+theorem _root_.Orthonormal.hasSum_conj_mul_of_hasSum {v : ι → E} (hv : Orthonormal 𝕜 v)
+    {c d : ι → 𝕜} {x y : E} (hx : HasSum (fun i ↦ c i • v i) x)
+    (hy : HasSum (fun i ↦ d i • v i) y) :
+    HasSum (fun i ↦ starRingEnd 𝕜 (c i) * d i) (inner 𝕜 x y) := by
+  refine (hy.mapL (innerSL 𝕜 x)).congr_fun fun i ↦ ?_
+  rw [innerSL_apply_apply, inner_smul_right, ← inner_conj_symm, hv.inner_eq_of_hasSum hx, mul_comm]
 
 end Seminormed
 

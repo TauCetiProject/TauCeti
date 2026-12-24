@@ -23,7 +23,9 @@ the intersection of two such subspaces admits an orthogonal projection
 `U` sends any dense set to a set with closure `U`
 (`Submodule.closure_image_starProjection_of_dense`). Orthogonality of submodules is invariant under
 topological closure (`Submodule.isOrtho_topologicalClosure_left`,
-`Submodule.isOrtho_topologicalClosure_right`).
+`Submodule.isOrtho_topologicalClosure_right`), and for orthogonal `U` and `V` the closure of `V` is
+the orthogonal complement of `U` in the closure of `U ⊔ V`
+(`Submodule.IsOrtho.topologicalClosure_sup_inf_orthogonal`).
 
 Every subspace containing a closed subspace `K` of finite codimension is closed, so it is the
 whole space as soon as its orthogonal complement is trivial. Hence `K ⊔ S = ⊤` once the only
@@ -62,6 +64,24 @@ submodule itself is orthogonal to it. -/
 theorem isOrtho_topologicalClosure_left {U V : Submodule 𝕜 E} :
     U.topologicalClosure ⟂ V ↔ U ⟂ V :=
   isOrtho_comm.trans <| isOrtho_topologicalClosure_right.trans isOrtho_comm
+
+/-- If `U` and `V` are orthogonal, then the closure of `V` is the orthogonal complement of `U` in
+the closure of `U ⊔ V`. -/
+theorem IsOrtho.topologicalClosure_sup_inf_orthogonal {U V : Submodule 𝕜 E}
+    (h : U ⟂ V) : (U ⊔ V).topologicalClosure ⊓ Uᗮ = V.topologicalClosure := by
+  refine le_antisymm (fun x hx ↦ ?_) (le_inf (topologicalClosure_mono le_sup_right)
+    (topologicalClosure_minimal _ h.symm.le (isClosed_orthogonal _)))
+  refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
+  obtain ⟨y, hy, hxy⟩ := Metric.mem_closure_iff.1 hx.1 ε hε
+  obtain ⟨a, ha, b, hb, rfl⟩ := mem_sup.1 hy
+  refine ⟨b, hb, lt_of_le_of_lt ?_ hxy⟩
+  -- `x - b` is orthogonal to `a`, so subtracting `a` does not make it shorter.
+  have hab : inner 𝕜 (x - b) a = 0 :=
+    inner_left_of_mem_orthogonal ha (sub_mem hx.2 (h.symm.le hb))
+  rw [dist_eq_norm, dist_eq_norm, show x - (a + b) = x - b - a by abel]
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+  rw [@norm_sub_sq 𝕜 _ _ _ _ (x - b) a, hab]
+  simp
 
 /-- A subspace admitting an orthogonal projection is closed. -/
 theorem isClosed_of_hasOrthogonalProjection (U : Submodule 𝕜 E) [U.HasOrthogonalProjection] :
