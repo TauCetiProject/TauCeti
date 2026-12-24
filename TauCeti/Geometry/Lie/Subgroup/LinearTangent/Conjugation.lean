@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
+public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Basic
 public import TauCeti.Algebra.Algebra.Unipotent
 import TauCeti.Algebra.Lie.Basic
 

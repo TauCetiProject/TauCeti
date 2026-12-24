@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.RingTheory.SimpleModule.Basic
 
 import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
+import TauCeti.RingTheory.SimpleModule.Basic
 import Mathlib.LinearAlgebra.Prod
 
 /-!
@@ -23,7 +25,7 @@ whose maps are the diagonal `x ↦ (x, x)` (`Submodule.infToProd`), the differen
 exact. The difference map follows the convention `(ξ, η) ↦ α ξ - β η` of the transverse fibre
 products of `Orientation.fiberProduct`.
 
-Over a division ring, a linear map on the ambient space selects the
+For a semisimple module, a linear map on the ambient space selects the
 second summand of each element of the sum.
 
 ## Main definitions
@@ -93,11 +95,11 @@ end Submodule
 
 /-- A linear choice of the second summand on a sum of submodules, extended to the
 ambient module. This does not require disjointness of the submodules. -/
-theorem Submodule.exists_linearMap_mem_and_sub_mem {K E : Type*} [DivisionRing K]
-    [AddCommGroup E] [Module K E] (V W : Submodule K E) :
-    ∃ p : E →ₗ[K] E, (∀ x, p x ∈ W) ∧ ∀ x ∈ V ⊔ W, x - p x ∈ V := by
+theorem Submodule.exists_linearMap_mem_and_sub_mem {R E : Type*} [Ring R]
+    [AddCommGroup E] [Module R E] [IsSemisimpleModule R E] (V W : Submodule R E) :
+    ∃ p : E →ₗ[R] E, (∀ x, p x ∈ W) ∧ ∀ x ∈ V ⊔ W, x - p x ∈ V := by
   obtain ⟨q, hq⟩ := (V.prodSub W).exists_comp_comp_eq_self
-  refine ⟨-(W.subtype.comp ((LinearMap.snd K V W).comp q)), ?_, ?_⟩
+  refine ⟨-(W.subtype.comp ((LinearMap.snd R V W).comp q)), ?_, ?_⟩
   · intro x
     simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.snd_apply,
       Submodule.subtype_apply, Submodule.neg_mem_iff]

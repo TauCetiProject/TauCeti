@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
+public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Basic
 public import TauCeti.Topology.Algebra.MulAction.Orbit.Inclusion
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
@@ -25,8 +25,9 @@ variable {G R : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {H K : Subgroup G} (hρ : IsClosedEmbedding ρ)
 
 include hρ in
-/-- For two nested orbits, a dimension bound in the opposite direction
-suffices to identify the connected closed subgroups. -/
+/-- Suppose the stabilizer of `x` is countable and `H` and `K` are closed connected
+subgroups. If the `H`-orbit of `x` lies in its `K`-orbit and the tangent space of `K`
+has dimension at most that of `H`, then `H = K`. -/
 theorem Topology.IsClosedEmbedding.eq_of_orbit_subset_of_finrank_le
     {X : Type*} [MulAction G X] {x : X}
     [Countable (MulAction.stabilizer G x)]

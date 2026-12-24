@@ -47,7 +47,8 @@ theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H :
   let f := fun g : Aˣ ↦ TauCeti.expUnit (p (log g.val))
   refine ⟨f, ?_, by simp [f], ?_, ?_⟩
   · have h : ContinuousAt (fun g : Aˣ ↦ log g.val) 1 :=
-      (analyticAt_log_one ℝ A).continuousAt.comp_of_eq Units.continuous_val.continuousAt rfl
+      (analyticAt_log_one ℝ A).continuousAt.comp_of_eq Units.continuous_val.continuousAt
+        Units.val_one
     exact TauCeti.continuous_expUnit.continuousAt.comp
       (p.continuous_of_finiteDimensional.continuousAt.comp h)
   · intro g
@@ -55,7 +56,7 @@ theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H :
       Subgroup.mem_linearLieSubalgebra_iff_forall_expUnit_smul_mem.mp (hp (log g.val)) 1
   rw [nhdsWithin_eq_map_subtypeVal H.one_mem, eventually_map]
   have ht : Tendsto (fun g : H ↦ g.val.val) (𝓝 1) (𝓝 1) :=
-    (Units.continuous_val.comp continuous_subtypeVal).continuousAt
+    (Units.continuous_val.comp continuous_subtypeVal).tendsto' 1 1 (by simp)
   filter_upwards [eventually_log_mem_linearLieAlgebra_of_isClosed hH,
     ht.eventually (eventually_exp_log A)] with g hg he
   have hm := expUnit_add_mul_inv_mem_of_normalizer N hN (y := p (log g.val.val))
@@ -79,7 +80,7 @@ theorem eventually_exists_mul_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H
   have ht : Tendsto f (𝓝[(H : Set Aˣ)] 1) (𝓝 1) := by
     simpa only [h1] using hf.tendsto.mono_left (nhdsWithin_le_nhds (s := (H : Set Aˣ)))
   have ht' : Tendsto (fun g ↦ g * (f g)⁻¹) (𝓝[(H : Set Aˣ)] 1) (𝓝 1) := by
-    simpa using (show Tendsto id (𝓝[(H : Set Aˣ)] 1) (𝓝 1) from nhdsWithin_le_nhds).mul ht.inv
+    simpa using (tendsto_id.mono_left nhdsWithin_le_nhds).mul ht.inv
   filter_upwards [he, ht hb, ht' hb] with g hg hc' hn'
   exact ⟨_, hg, _, hc g, hn', hc', (inv_mul_cancel_right _ _).symm⟩
 

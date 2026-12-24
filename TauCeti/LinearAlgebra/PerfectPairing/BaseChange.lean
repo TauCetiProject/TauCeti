@@ -39,6 +39,8 @@ sides to differ, as they do for the weights and coweights of a root pairing.
 
 * `LinearMap.baseChangePairing_tmul_tmul`: the extended pairing on pure tensors.
 * `LinearMap.flip_baseChangePairing`: extending scalars commutes with swapping the two sides.
+* `LinearMap.baseChangePairing_compl₁₂`, `LinearMap.baseChangePairing_smul`: extending scalars
+  commutes with precomposition by linear maps and with scalar multiplication.
 * `LinearMap.BilinForm.baseChange_eq_baseChangePairing`: for a bilinear form, the extended
   pairing is the base change of the form.
 * `LinearMap.bijective_baseChangePairing`: if `p` is bijective onto `Dual R N` and `N` is finite
@@ -79,6 +81,24 @@ theorem flip_baseChangePairing :
   refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
   refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
   simp [mul_comm]
+
+/-- Extending scalars commutes with precomposing a pairing with linear maps on both sides. -/
+theorem baseChangePairing_compl₁₂ {M' N' : Type*} [AddCommMonoid M'] [Module R M']
+    [AddCommMonoid N'] [Module R N'] (f : M' →ₗ[R] M) (g : N' →ₗ[R] N) :
+    (p.compl₁₂ f g).baseChangePairing S =
+      (p.baseChangePairing S).compl₁₂ (f.baseChange S) (g.baseChange S) := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  simp
+
+/-- Extending scalars of a scalar multiple of a pairing multiplies by the image of the scalar. -/
+@[simp]
+theorem baseChangePairing_smul (c : R) :
+    (c • p).baseChangePairing S = algebraMap R S c • p.baseChangePairing S := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  refine TensorProduct.AlgebraTensorModule.ext fun b n ↦ ?_
+  simp only [baseChangePairing_tmul_tmul, LinearMap.smul_apply, smul_eq_mul, map_mul]
+  ring
 
 /-- If `p` is injective on the left and `algebraMap R S` is injective, then so is `m ↦ 1 ⊗ m`:
 the extended pairing sends `(1 ⊗ m, 1 ⊗ n)` to the image of `p m n`. -/

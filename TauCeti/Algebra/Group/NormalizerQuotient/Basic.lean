@@ -178,7 +178,8 @@ theorem mul_mul_inv_mem_of_mem_normalizer (hn : a ∈ normalizer (N : Set G)) (h
   have h := N.mul_mem ((mem_normalizer_iff.mp hn _).mp hc) ha
   simpa only [mul_inv_rev, mul_assoc, inv_mul_cancel_left] using h
 
-/-- Powers of a product split when the factors commute modulo the subgroup. -/
+/-- If `a` and `b` normalize `N` and commute modulo `N`, then `(a * b) ^ n` and
+`a ^ n * b ^ n` agree modulo `N`. -/
 theorem mul_pow_mul_inv_mem_of_commute_mod (ha : a ∈ normalizer (N : Set G))
     (hb : b ∈ normalizer (N : Set G)) (hc : b * a * (a * b)⁻¹ ∈ N) (n : ℕ) :
     (a * b) ^ n * (a ^ n * b ^ n)⁻¹ ∈ N := by
@@ -193,7 +194,7 @@ theorem mul_pow_mul_inv_mem_of_commute_mod (ha : a ∈ normalizer (N : Set G))
   simpa only [coe_mul, coe_pow, x, y, div_eq_mul_inv] using
     (N.normalizerQuotientMk_eq_iff_div_mem _ _).mp he
 
-/-- A factor in the subgroup disappears from every power modulo that subgroup. -/
+/-- If `a ∈ N` and `b` normalizes `N`, then `(a * b) ^ n` and `b ^ n` agree modulo `N`. -/
 theorem mul_pow_mul_inv_mem_of_mem_of_mem_normalizer (ha : a ∈ N) (hb : b ∈ normalizer (N : Set G))
     (n : ℕ) : (a * b) ^ n * (b ^ n)⁻¹ ∈ N := by
   have hc : b * a * (a * b)⁻¹ ∈ N := by

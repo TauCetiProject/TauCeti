@@ -60,6 +60,7 @@ theorem conjLinear_sub_mem_linearLieSubalgebra_of_mem (N : Subgroup Rˣ) (hN : I
   rw [mem_linearLieSubalgebra_iff, mem_linearLieAlgebra_iff]
   intro t
   rw [smul_sub, sub_eq_add_neg]
+  have := FiniteDimensional.completeSpace ℝ R
   apply hN.mem_of_tendsto (tendsto_expUnit_smul_mul_expUnit_smul_pow _ _)
   refine Eventually.of_forall fun n ↦ N.pow_mem ?_ _
   rw [smul_neg, expUnit_neg, smul_smul, smul_smul, ← map_smul, expUnit_conjLinear]
@@ -72,8 +73,9 @@ variable (C : Subgroup Rˣ) (hN : IsClosed (N : Set Rˣ))
 
 include hN hn ht
 
-/-- If the adjoint action is trivial modulo the second tangent space, the exponential
-of a sum agrees with the product of exponentials modulo the second subgroup. -/
+/-- Suppose `C` normalizes the closed subgroup `N` and acts trivially on its own Lie
+algebra modulo that of `N`. For `v` and `w` tangent to `C`, the exponential of their sum
+agrees with the product of their exponentials modulo `N`. -/
 theorem expUnit_add_mul_inv_mul_mem (hv : v ∈ C.linearLieSubalgebra)
     (hw : w ∈ C.linearLieSubalgebra) :
     expUnit (v + w) * (expUnit v * expUnit w)⁻¹ ∈ N := by
@@ -89,8 +91,9 @@ theorem expUnit_add_mul_inv_mul_mem (hv : v ∈ C.linearLieSubalgebra)
     (by simpa only [mul_inv_rev, mul_assoc] using h₃) n
   rwa [expUnit_one_div_smul_pow v hn', expUnit_one_div_smul_pow w hn'] at h
 
-/-- A product of three exponentials in the normalized subgroup gives a
-period of the sum of their generators. -/
+/-- Suppose `C` normalizes the closed subgroup `N` and acts trivially on its own Lie
+algebra modulo that of `N`. If `u`, `v`, `w` are tangent to `C` and
+`expUnit u * expUnit v * expUnit w ∈ N`, then `expUnit (u + v + w) ∈ N`. -/
 theorem expUnit_add_add_mem_of_mul_mul_mem {u : R} (hu : u ∈ C.linearLieSubalgebra)
     (hv : v ∈ C.linearLieSubalgebra) (hw : w ∈ C.linearLieSubalgebra)
     (he : expUnit u * expUnit v * expUnit w ∈ N) :
