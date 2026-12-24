@@ -37,7 +37,7 @@ lattice over `ℂ_[p]`, the number of copies is six, and least valuations replac
 products of `MvPowerSeries.HasCoeffNormProductGE`.
 -/
 
-@[expose] public section
+public section
 
 open MvPowerSeries Finsupp Finset Function
 open scoped NNReal

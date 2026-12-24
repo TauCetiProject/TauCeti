@@ -38,7 +38,7 @@ frame, the number of copies is twelve, the arithmetic is proved for admissible d
 valuations replace norm products.
 -/
 
-@[expose] public section
+public section
 
 open MvPowerSeries Finsupp Finset Function
 open scoped NNReal
