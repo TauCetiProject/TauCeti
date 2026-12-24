@@ -64,9 +64,8 @@ private theorem nonempty_diffeomorph_onePoint_of_compactSpace_type {X : Type}
     Nonempty (Diffeomorph 𝓘(ℂ) 𝓘(ℂ) X (OnePoint ℂ) ω) := by
   -- Upgrade the `C¹` complex structure to an analytic one and pass to the underlying real
   -- `C^∞` structure.
-  have : IsManifold 𝓘(ℂ) ω X := IsManifold.of_ne_zero ω one_ne_zero inferInstance
   have : IsManifold 𝓘(ℝ, ℂ) ∞ X :=
-    (inferInstance : IsManifold 𝓘(ℂ) ∞ X).restrictScalars ℝ
+    IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero ‹IsManifold 𝓘(ℂ) 1 X›
   -- Simple connectivity gives connectedness.
   have : ConnectedSpace X := inferInstance
   -- The canonical complex orientation, with the index type rewritten from `Fin (2 * finrank ℂ ℂ)`

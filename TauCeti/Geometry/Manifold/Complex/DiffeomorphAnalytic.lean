@@ -47,24 +47,29 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
   {X Y : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X]
     [TopologicalSpace Y] [ChartedSpace H' Y] [IsManifold J 1 Y]
 
-omit [J.Boundaryless] in
-/-- **A holomorphic diffeomorphism of complex manifolds is analytic.** A `C^n` diffeomorphism
-with `n ≠ 0` between complex manifolds modelled without boundary on finite-dimensional complex
-normed spaces (in particular on `ℂ`) is holomorphic, hence `C^ω` in the forward direction. -/
-theorem _root_.Diffeomorph.contMDiff_omega {n : ℕ∞ω} (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
-    ContMDiff I J ω (φ : X → Y) := by
-  have := FiniteDimensional.completeSpace ℂ F
-  exact (φ.mdifferentiable hn).contMDiff
+omit [J.Boundaryless] [FiniteDimensional ℂ F] in
+/-- **A holomorphic diffeomorphism of complex manifolds is analytic.** A C^n diffeomorphism
+with 
+ ≠ 0 between complex manifolds modelled without boundary on complex normed spaces with
+complete target (in particular finite-dimensional complex normed spaces, or ℂ) is holomorphic,
+hence C^ω in the forward direction. -/
+theorem _root_.Diffeomorph.contMDiff_omega [CompleteSpace F] {n : ℕ∞ω}
+    (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
+    ContMDiff I J ω (φ : X → Y) :=
+  (φ.mdifferentiable hn).contMDiff
 
 /-- **Smoothness upgrade for holomorphic diffeomorphisms.** A holomorphic diffeomorphism of
 complex manifolds modelled without boundary on finite-dimensional complex normed spaces (in
 particular on `ℂ`) of any positive smoothness class `n ≠ 0` is an analytic (`C^ω`)
 diffeomorphism. In particular a biholomorphism (`C^∞`) is a `C^ω` diffeomorphism. -/
 def _root_.Diffeomorph.toAnalytic {n : ℕ∞ω} (φ : X ≃ₘ^n⟮I, J⟯ Y) (hn : n ≠ 0) :
-    X ≃ₘ^ω⟮I, J⟯ Y where
-  toEquiv := φ.toEquiv
-  contMDiff_toFun := φ.contMDiff_omega hn
-  contMDiff_invFun := φ.symm.contMDiff_omega hn
+    X ≃ₘ^ω⟮I, J⟯ Y := by
+  haveI : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
+  haveI : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
+  exact
+    { toEquiv := φ.toEquiv
+      contMDiff_toFun := φ.contMDiff_omega hn
+      contMDiff_invFun := φ.symm.contMDiff_omega hn }
 
 /-- The underlying equivalence of `φ.toAnalytic hn` is that of `φ`. -/
 @[simp]
