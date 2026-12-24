@@ -126,20 +126,6 @@ theorem map_take_cond_pi_sum_mem (μ : Measure α) [IsFiniteMeasure μ] {f : α 
   filter_upwards [hsum k] with y hy
   rw [hy]
 
-/-- A function of the first `k` of `n` independent letters is almost everywhere strongly measurable
-on the words of length `k` if it is so on the words of length `n`. -/
-private theorem aestronglyMeasurable_of_comp_take {X : Type*} [TopologicalSpace X] {μ : Measure α}
-    [IsProbabilityMeasure μ] {k n : ℕ} (hk : k ≤ n) {H : (Fin k → α) → X}
-    (hH : AEStronglyMeasurable (fun x ↦ H (Fin.take k hk x)) (Measure.pi fun _ : Fin n ↦ μ)) :
-    AEStronglyMeasurable H (Measure.pi fun _ : Fin k ↦ μ) := by
-  -- Under the splitting of a word into prefix and suffix, this is a function of the prefix.
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
-  refine .of_comp_fst (ν := Measure.pi fun _ : Fin m ↦ μ) ?_ (NeZero.ne _)
-  convert hH.comp_measurePreserving (measurePreserving_finAppend (m := k) (k := m) fun _ ↦ μ)
-    using 1
-  funext z
-  exact congrArg H ((Fin.take_append_left k le_rfl z.1 z.2).trans (Fin.take_eq_self z.1)).symm
-
 /-- **The Markov property of a conditioned walk, for integrals.** Let `x` be a word of `n`
 independent letters of law `μ`, and let `G` be a function of the word, almost everywhere strongly
 measurable for the unconditioned law, that depends only on the letters `x i` with `i < k`. Its mean
@@ -183,7 +169,7 @@ theorem integral_cond_pi_sum_mem_of_dependsOn {E : Type*} [NormedAddCommGroup E]
     exact ((measurable_measure_prodMk_left (ν := (μ.map f).convolutionPower (n - k))
       (measurable_add hA)).comp_aemeasurable hS).div_const _
   have hGm : AEStronglyMeasurable (G ∘ e) (Measure.pi fun _ : Fin k ↦ μ) :=
-    aestronglyMeasurable_of_comp_take hk (by simpa only [Function.comp_apply, hGe] using hG)
+    .of_comp_finTake (hk := hk) (μ := fun _ ↦ μ) (by simpa [hGe]) fun _ _ ↦ NeZero.ne μ
   have hmap := map_take_cond_pi_sum_mem μ hf hk hA
   have hfin : ∀ᵐ y ∂(Measure.pi fun _ : Fin k ↦ μ),
       (μ.map f).convolutionPower (n - k) {z | ∑ i, f (y i) + z ∈ A} /
