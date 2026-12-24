@@ -30,11 +30,14 @@ from a splitting of the quantum Frobenius homomorphism.
 ## Main definitions
 
 * `TauCeti.InternalGrading.contractSubmodule`: the submodule `⨁ j, M_(f j)`.
+* `TauCeti.InternalGrading.contractProj`: the projection of `M` onto that submodule.
 * `TauCeti.InternalGrading.contract`: its grading by `κ`.
 * `LinearMap.contractMap`: the map of contractions induced by a linear map.
 
 ## Main results
 
+* `TauCeti.InternalGrading.contractSubmodule_map`: contraction commutes with the transport of a
+  grading along a linear equivalence.
 * `LinearMap.contractMap_mem_piece`: the effect on degrees.
 * `LinearMap.contractMap_id`, `LinearMap.contractMap_comp`: contraction is functorial.
 * `LinearMap.exact_contractMap`: if the pair `φ`, `ψ` is exact and `φ` preserves degrees, then the
@@ -84,6 +87,38 @@ theorem mem_contractSubmodule_iff (G : InternalGrading R M ι) (f : κ → ι) {
       ∀ i, i ∉ Set.range f → (DirectSum.decompose G.piece x i : M) = 0 := by
   rw [← DirectSum.mem_iSup_iff_decompose_eq_zero G.piece (Set.range f), contractSubmodule,
     iSup_range' (fun i => G.piece i) f]
+
+/-- The projection of `M` onto its contraction along `f`. It kills the pieces `M_i` with `i` outside
+the range of `f`. -/
+noncomputable def contractProj (G : InternalGrading R M ι) (f : κ → ι) :
+    M →ₗ[R] G.contractSubmodule f :=
+  (DirectSum.supportedProj G.piece (Set.range f)).codRestrict _ fun x => by
+    rw [contractSubmodule_eq_iSup, ← iSup_range' (fun i => G.piece i) f]
+    exact DirectSum.supportedProj_mem_iSup _ _ _
+
+/-- The projection fixes the contraction. -/
+@[simp]
+theorem contractProj_coe (G : InternalGrading R M ι) (f : κ → ι) (x : G.contractSubmodule f) :
+    G.contractProj f x = x := by
+  refine Subtype.ext (DirectSum.supportedProj_eq_self ?_)
+  rw [iSup_range' (fun i => G.piece i) f, ← contractSubmodule_eq_iSup]
+  exact x.property
+
+/-- The projection kills the pieces in the degrees outside the range of `f`. -/
+theorem contractProj_of_notMem_range (G : InternalGrading R M ι) {f : κ → ι} {i : ι}
+    (hi : i ∉ Set.range f) {x : M} (hx : x ∈ G.piece i) : G.contractProj f x = 0 :=
+  Subtype.ext (DirectSum.supportedProj_of_notMem hx hi)
+
+/-- A graded module whose degrees lie in the range of `f` is equal to its contraction along `f`. -/
+theorem contractSubmodule_eq_top (G : InternalGrading R M ι) {f : κ → ι}
+    (hG : ∀ i, i ∉ Set.range f → G.piece i = ⊥) : G.contractSubmodule f = ⊤ :=
+  eq_top_iff.2 fun x _ => (G.mem_contractSubmodule_iff f).2 fun i hi => by
+    exact (Submodule.mem_bot R).1 ((hG i hi).le (DirectSum.decompose G.piece x i).property)
+
+/-- Contraction commutes with the transport of a grading along a linear equivalence. -/
+theorem contractSubmodule_map (G : InternalGrading R M ι) (e : M ≃ₗ[R] N) (f : κ → ι) :
+    (G.map e).contractSubmodule f = (G.contractSubmodule f).map e.toLinearMap := by
+  simp only [contractSubmodule_eq_iSup, Submodule.map_iSup, map_piece]
 
 variable [DecidableEq κ]
 
