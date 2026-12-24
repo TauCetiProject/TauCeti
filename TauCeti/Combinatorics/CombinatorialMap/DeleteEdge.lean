@@ -121,8 +121,8 @@ theorem isSubmapOn_deleteEdge : M.IsSubmapOn {r, M.α r}ᶜ (M.deleteEdge r) Sub
 
 /-- Deleting the edge of `r` does not change the rotation at a dart `d` if `σ d` remains. -/
 theorem coe_deleteEdge_σ_of_mem {d : ({r, M.α r}ᶜ : Set D)}
-    (h : M.σ d ∈ ({r, M.α r}ᶜ : Set D)) : ((M.deleteEdge r).σ d : D) = M.σ d := by
-  rw [coe_deleteEdge_σ_apply, inducedMap_of_apply_mem h]
+    (h : M.σ d ∈ ({r, M.α r}ᶜ : Set D)) : ((M.deleteEdge r).σ d : D) = M.σ d :=
+  (M.isSubmapOn_deleteEdge r).apply_σ_of_mem h
 
 /-- After deleting the edge of `r`, the rotation at a dart `d` with `σ d = r` skips `r`, and also
 `α r` if this dart follows `r`. -/
@@ -145,16 +145,14 @@ theorem coe_deleteEdge_σ_of_eq_α [DecidableEq D] {d : ({r, M.α r}ᶜ : Set D)
 @[simp]
 theorem vertexOf_deleteEdge_eq_iff {d d' : ({r, M.α r}ᶜ : Set D)} :
     (M.deleteEdge r).vertexOf d = (M.deleteEdge r).vertexOf d' ↔
-      M.vertexOf d = M.vertexOf d' := by
-  rw [vertexOf_eq_vertexOf_iff, vertexOf_eq_vertexOf_iff]
-  exact Function.Semiconj.sameCycle_iff_of_inducedMap coe_deleteEdge_σ_apply
-    Subtype.val_injective Subtype.range_val
+      M.vertexOf d = M.vertexOf d' :=
+  (M.isSubmapOn_deleteEdge r).vertexOf_eq_iff
 
 /-- Two remaining darts lie on the same edge after deleting an edge iff they did before. -/
 @[simp]
 theorem edgeOf_deleteEdge_eq_iff {d d' : ({r, M.α r}ᶜ : Set D)} :
-    (M.deleteEdge r).edgeOf d = (M.deleteEdge r).edgeOf d' ↔ M.edgeOf d = M.edgeOf d' := by
-  simp [edgeOf_eq_edgeOf_iff, Subtype.ext_iff]
+    (M.deleteEdge r).edgeOf d = (M.deleteEdge r).edgeOf d' ↔ M.edgeOf d = M.edgeOf d' :=
+  (M.isSubmapOn_deleteEdge r).edgeOf_eq_iff
 
 variable (M r) in
 /-- Deleting an edge removes one edge. -/
@@ -255,23 +253,15 @@ variable [Finite D]
 remains. -/
 theorem coe_deleteEdge_facePerm_of_mem {d : ({r, M.α r}ᶜ : Set D)}
     (h : M.facePerm d ∈ ({r, M.α r}ᶜ : Set D)) :
-    ((M.deleteEdge r).facePerm d : D) = M.facePerm d := by
-  classical
-  have hψ := openFacePerm_of_mem d.property
-  rw [coe_deleteEdge_facePerm_apply, inducedMap_of_apply_mem (hψ ▸ h), hψ]
+    ((M.deleteEdge r).facePerm d : D) = M.facePerm d :=
+  (M.isSubmapOn_deleteEdge r).apply_facePerm_of_mem h
 
 /-- As long as the boundary walk of a face from a remaining dart does not meet the deleted edge, it
 is a boundary walk after the deletion. -/
 theorem coe_deleteEdge_facePerm_iterate {d : ({r, M.α r}ᶜ : Set D)} {n : ℕ}
     (h : ∀ i, 0 < i → i ≤ n → M.facePerm^[i] d ∈ ({r, M.α r}ᶜ : Set D)) :
-    ((M.deleteEdge r).facePerm^[n] d : D) = M.facePerm^[n] d := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    have ih := ih fun i hi hin ↦ h i hi (by omega)
-    have hn := h (n + 1) n.succ_pos le_rfl
-    rw [iterate_succ_apply', ← ih] at hn
-    rw [iterate_succ_apply', coe_deleteEdge_facePerm_of_mem hn, ih, iterate_succ_apply']
+    ((M.deleteEdge r).facePerm^[n] d : D) = M.facePerm^[n] d :=
+  (M.isSubmapOn_deleteEdge r).apply_facePerm_iterate h
 
 /-- **The boundary walk at the deleted edge.** After deleting the edge of `r`, the dart that
 preceded `r` in its face is followed by the dart after `α r` in the face of `α r`. If `α r` is
@@ -464,10 +454,7 @@ theorem vertexCount_deleteEdge
     (hv : ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf r)
     (hv' : ∃ d : ({r, M.α r}ᶜ : Set D), M.vertexOf d = M.vertexOf (M.α r)) :
     (M.deleteEdge r).vertexCount = M.vertexCount := by
-  rw [vertexCount_def, vertexCount_def]
-  refine Function.Semiconj.orbitCount_eq_of_inducedMap coe_deleteEdge_σ_apply
-    Subtype.val_injective Subtype.range_val fun x ↦ ?_
-  simp only [← vertexOf_eq_vertexOf_iff]
+  refine (M.isSubmapOn_deleteEdge r).vertexCount_eq fun x ↦ ?_
   by_cases hx : x ∈ ({r, M.α r}ᶜ : Set D)
   · exact ⟨x, hx, rfl⟩
   obtain rfl | rfl := notMem_compl_iff.1 hx
