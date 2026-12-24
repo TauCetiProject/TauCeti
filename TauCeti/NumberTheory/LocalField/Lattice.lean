@@ -44,6 +44,8 @@ topological commutative ring.
 
 * `Module.Basis.coe_span_range`, `Module.Basis.isOpen_span_range`: the `𝒪[E]`-span of a finite
   `E`-basis is the preimage of `univ.pi fun _ => 𝒪[E]` under `b.equivFun`, and is open.
+* `Submodule.isOpen_of_span_eq_top`, `Submodule.isOpen_preimage_val_span`: every `𝒪[E]`-submodule of
+  `V` is open in its `E`-span, also when `V` is infinite-dimensional.
 * `Submodule.IsFullLattice.isOpen`, `Submodule.IsFullLattice.isClosed`,
   `Submodule.IsFullLattice.isCompact`: a lattice is open, closed and compact.
 * `Submodule.exists_isFullLattice_superset_of_isCompact`,
@@ -107,16 +109,112 @@ theorem _root_.Module.Basis.isOpen_span_range {ι : Type*} [Finite ι] (b : Basi
   exact (isOpen_set_pi finite_univ fun _ _ => Valuation.isOpen_integer).preimage
     (IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap)
 
+omit [TopologicalSpace E] [IsValuativeTopology E] [TopologicalSpace V] [IsModuleTopology E V] in
+private theorem smul_mem_of_mem_integer {M : Submodule 𝒪[E] V} {a : E} (ha : a ∈ 𝒪[E]) {v : V}
+    (hv : v ∈ M) : a • v ∈ M :=
+  algebraMap_smul E (⟨a, ha⟩ : 𝒪[E]) v ▸ M.smul_mem ⟨a, ha⟩ hv
+
+omit [TopologicalSpace E] [IsValuativeTopology E] [TopologicalSpace V] [IsModuleTopology E V] in
+private theorem smul_mem_of_valuation_le {M : Submodule 𝒪[E] V} {c d : E} (hd : d ≠ 0)
+    (h : valuation E c ≤ valuation E d) {v : V} (hv : d • v ∈ M) : c • v ∈ M := by
+  have hcd : c / d ∈ 𝒪[E] := by
+    rw [Valuation.mem_integer_iff, map_div₀]
+    exact div_le_one_of_le₀ h zero_le
+  simpa [smul_smul, div_mul_cancel₀ _ hd] using smul_mem_of_mem_integer hcd hv
+
+omit [TopologicalSpace E] [IsValuativeTopology E] [TopologicalSpace V] [IsModuleTopology E V] in
+private theorem exists_ne_zero_smul_mem {M : Submodule 𝒪[E] V} {v : V}
+    (hv : v ∈ span E (M : Set V)) : ∃ c : E, c ≠ 0 ∧ c • v ∈ M := by
+  induction hv using span_induction with
+  | mem v hv => exact ⟨1, one_ne_zero, by simpa using hv⟩
+  | zero => exact ⟨1, one_ne_zero, by simp⟩
+  | add v w _ _ hv hw =>
+    obtain ⟨c, hc, hv⟩ := hv
+    obtain ⟨d, hd, hw⟩ := hw
+    obtain h | h := le_total (valuation E c) (valuation E d)
+    · exact ⟨c, hc, smul_add c v w ▸ add_mem hv (smul_mem_of_valuation_le hd h hw)⟩
+    · exact ⟨d, hd, smul_add d v w ▸ add_mem (smul_mem_of_valuation_le hc h hv) hw⟩
+  | smul a v _ hv =>
+    obtain ⟨c, hc, hv⟩ := hv
+    obtain rfl | ha := eq_or_ne a 0
+    · exact ⟨1, one_ne_zero, by simp⟩
+    · exact ⟨c / a, div_ne_zero hc ha, by rwa [smul_smul, div_mul_cancel₀ _ ha]⟩
+
+omit [TopologicalSpace V] [IsModuleTopology E V] in
+/-- If an `𝒪[E]`-submodule `M` spans `V` over `E`, then the sets `{v | c • v ∈ M}` for `c ≠ 0` form
+a basis of neighbourhoods of `0` for a module topology on `V`. -/
+private def filterBasisOfSpanEqTop {M : Submodule 𝒪[E] V} (hM : span E (M : Set V) = ⊤) :
+    ModuleFilterBasis E V where
+  sets := {U | ∃ c : E, c ≠ 0 ∧ U = {v | c • v ∈ M}}
+  nonempty := ⟨_, 1, one_ne_zero, rfl⟩
+  inter_sets := by
+    rintro _ _ ⟨c, hc, rfl⟩ ⟨d, hd, rfl⟩
+    obtain h | h := le_total (valuation E c) (valuation E d)
+    · exact ⟨_, ⟨d, hd, rfl⟩, fun v hv ↦ ⟨smul_mem_of_valuation_le hd h hv, hv⟩⟩
+    · exact ⟨_, ⟨c, hc, rfl⟩, fun v hv ↦ ⟨hv, smul_mem_of_valuation_le hc h hv⟩⟩
+  zero' := by rintro _ ⟨c, -, rfl⟩; simp
+  add' := by
+    rintro _ ⟨c, hc, rfl⟩
+    refine ⟨_, ⟨c, hc, rfl⟩, ?_⟩
+    rintro _ ⟨v, hv, w, hw, rfl⟩
+    simpa using add_mem hv hw
+  neg' := by
+    rintro _ ⟨c, hc, rfl⟩
+    exact ⟨_, ⟨c, hc, rfl⟩, fun v hv ↦ by simpa using hv⟩
+  conj' := by
+    rintro v₀ _ ⟨c, hc, rfl⟩
+    exact ⟨_, ⟨c, hc, rfl⟩, fun v hv ↦ by simpa using hv⟩
+  smul' := by
+    rintro _ ⟨c, hc, rfl⟩
+    refine ⟨𝒪[E], Valuation.isOpen_integer.mem_nhds (zero_mem 𝒪[E]), _, ⟨c, hc, rfl⟩, ?_⟩
+    rintro _ ⟨a, ha, v, hv, rfl⟩
+    simpa [smul_comm c a v] using smul_mem_of_mem_integer ha hv
+  smul_left' := by
+    rintro x₀ _ ⟨c, hc, rfl⟩
+    obtain rfl | hx₀ := eq_or_ne x₀ 0
+    · exact ⟨_, ⟨c, hc, rfl⟩, fun v _ ↦ by simp⟩
+    · exact ⟨_, ⟨c * x₀, mul_ne_zero hc hx₀, rfl⟩, fun v hv ↦ by simpa [mul_smul] using hv⟩
+  smul_right' := by
+    rintro v₀ _ ⟨c, -, rfl⟩
+    obtain ⟨d, hd, hv₀⟩ := exists_ne_zero_smul_mem (hM.ge (mem_top (x := v₀)))
+    have h : ContinuousAt (fun x : E ↦ c * x / d) 0 := by fun_prop
+    filter_upwards [h (Valuation.isOpen_integer.mem_nhds (by simp : c * 0 / d ∈ 𝒪[E]))] with x hx
+    simpa [smul_smul, div_mul_cancel₀ _ hd] using smul_mem_of_mem_integer hx hv₀
+
+/-- **A spanning submodule is open.** An `𝒪[E]`-submodule of `V` that spans `V` over `E` is open.
+Neither the submodule nor `V` need be finitely generated. -/
+theorem isOpen_of_span_eq_top {M : Submodule 𝒪[E] V} (hM : span E (M : Set V) = ⊤) :
+    IsOpen (M : Set V) := by
+  let B := filterBasisOfSpanEqTop hM
+  rw [eq_moduleTopology E V]
+  let _ := B.topology
+  have : IsTopologicalAddGroup V := B.toAddGroupFilterBasis.isTopologicalAddGroup
+  have : ContinuousSMul E V := B.continuousSMul
+  exact (M.toAddSubgroup.isOpen_of_mem_nhds (g := 0)
+    (B.toAddGroupFilterBasis.mem_nhds_zero ⟨1, one_ne_zero, by simp⟩)).mono (moduleTopology_le E V)
+
+/-- **A submodule is open in its span**, for the subspace topology on the `E`-span of an
+`𝒪[E]`-submodule of `V`. -/
+theorem isOpen_preimage_val_span (M : Submodule 𝒪[E] V) :
+    IsOpen ((↑) ⁻¹' (M : Set V) : Set (span E (M : Set V))) := by
+  -- the sum of `M` and a complement of its span is open in `V`
+  obtain ⟨W, hW⟩ := (span E (M : Set V)).exists_isCompl
+  have hopen : IsOpen ((M ⊔ W.restrictScalars 𝒪[E] : Submodule 𝒪[E] V) : Set V) := by
+    refine isOpen_of_span_eq_top (eq_top_iff.2 (hW.sup_eq_top.ge.trans (sup_le ?_ ?_)))
+    · exact span_mono (le_sup_left (a := M))
+    · exact fun w hw ↦ subset_span (mem_sup_right hw)
+  convert hopen.preimage continuous_subtypeVal using 1
+  refine Subset.antisymm (preimage_mono (le_sup_left (a := M))) fun x hx ↦ ?_
+  obtain ⟨m, hm, w, hw, h⟩ := mem_sup.1 hx
+  have hw0 : w = 0 := disjoint_def.1 hW.disjoint w
+    (add_sub_cancel_left m w ▸ h ▸ sub_mem x.property (subset_span hm)) hw
+  simpa [← h, hw0] using hm
+
 variable (L : Submodule 𝒪[E] V) [IsFullLattice E L]
 
-/-- **A lattice is open.** It contains the `𝒪[E]`-span of an `E`-basis of `V`, which is open. -/
-theorem IsFullLattice.isOpen : IsOpen (L : Set V) := by
-  have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup E V
-  have := Module.Finite.of_isFullLattice (A := E) L
-  have hs : ⊤ ≤ span E (L : Set V) := (IsFullLattice.span_eq_top (A := E) (M := L)).ge
-  let b := Basis.ofSpan hs
-  have : Finite _ := Module.Finite.finite_basis b
-  exact isOpen_mono (span_le.mpr (Basis.ofSpan_subset hs)) b.isOpen_span_range
+/-- **A lattice is open.** -/
+theorem IsFullLattice.isOpen : IsOpen (L : Set V) :=
+  isOpen_of_span_eq_top (IsFullLattice.span_eq_top (A := E) (M := L))
 
 /-- **A lattice is closed**, being an open subgroup. -/
 theorem IsFullLattice.isClosed : IsClosed (L : Set V) := by
