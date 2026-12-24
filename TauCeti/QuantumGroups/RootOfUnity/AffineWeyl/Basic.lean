@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.DotAction
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
 
@@ -48,6 +49,11 @@ every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
   lattice of integral weights.
 * `RootPairing.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing`: `W_ℓ`
   preserves the weights that are integral on every coroot.
+* `RootPairing.dotAction_mem_of_mem_affineWeylGroup_levelPairing`: the dot action of `W_ℓ`
+  preserves a subgroup of the weights that contains the roots, at the weights `x` with `x + ρ`
+  integral on every coroot.
+* `RootPairing.Base.exists_weylSign_eq_neg_one_pow_length`: the linear part of a product of `n`
+  affine reflections is a Weyl group element of sign `(-1) ^ n`.
 * `RootPairing.dotAction_apply_add_of_mem_affineWeylGroup_levelPairing`: the dot action of
   `W_ℓ` commutes with the translations by `X^W`.
 
@@ -186,5 +192,46 @@ theorem Base.relIndex_span_rootLevel_smul_root_ne_zero [P.IsRootSystem] (b : P.B
         rw [AddSubgroup.mem_comap, nsmulAddMonoidHom_apply, Submodule.mem_toAddSubgroup]
         exact hℓ (Submodule.mem_toAddSubgroup _ |>.mp hx))
   exact AddSubgroup.relIndex_ne_zero_trans hT.relIndex_ne_zero hQ
+
+/-- **The dot action of the level-`ℓ` affine Weyl group preserves lattices of weights**: if a
+subgroup `Λ` of the weights contains the roots and `x`, and every coroot takes an integer value at
+`x + ρ`, then `f ⬝ x ∈ Λ` for `f ∈ W_ℓ`. -/
+theorem dotAction_mem_of_mem_affineWeylGroup_levelPairing {Λ : AddSubgroup M}
+    (hroot : ∀ i, P.root i ∈ Λ) {f : M ≃ᵃ[K] M} (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup)
+    {ρ x : M} (hρ : ∀ j, ∃ n : ℤ, P.coroot' j (x + ρ) = n) (hx : x ∈ Λ) :
+    AffineEquiv.dotAction ρ f x ∈ Λ := by
+  lift f to (P.levelPairing hd ℓ).affineWeylGroup using hf
+  induction f using (P.levelPairing hd ℓ).affineWeylGroup_induction generalizing x with
+  | mem i k =>
+    obtain ⟨m, hm⟩ := hρ i
+    have h : (m : K) - k * rootLevel d ℓ i = (m - k * rootLevel d ℓ i : ℤ) := by push_cast; rfl
+    rw [dotAction_affineCoreflection_levelPairing, hm, h, Int.cast_smul_eq_zsmul]
+    exact sub_mem hx (zsmul_mem (hroot i) _)
+  | one => simpa using hx
+  | mul f g hf hg =>
+    rw [Subgroup.coe_mul, map_mul, AffineEquiv.mul_def, AffineEquiv.trans_apply]
+    refine hf (fun j ↦ ?_) (hg hρ hx)
+    rw [AffineEquiv.dotAction_apply, sub_add_cancel]
+    exact P.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing hd ℓ g.property hρ j
+
+variable {P} in
+/-- The linear part of a product of `n` affine reflections of the level-`ℓ` pairing is a Weyl group
+element of sign `(-1) ^ n`. -/
+theorem Base.exists_weylSign_eq_neg_one_pow_length (b : P.Base) (l : List (ι × ℤ)) :
+    ∃ w : P.weylGroup, (∀ z,
+      (l.map fun p ↦ (P.levelPairing hd ℓ).affineCoreflection p.1 p.2).prod.linear z = w • z) ∧
+      weylSign P b w = (-1) ^ l.length := by
+  induction l with
+  | nil =>
+    refine ⟨1, fun z ↦ ?_, by simp⟩
+    rw [List.map_nil, List.prod_nil, ← AffineEquiv.linearHom_apply, map_one, one_apply_eq_self,
+      one_smul]
+  | cons p l ih =>
+    obtain ⟨w, hw, hsign⟩ := ih
+    refine ⟨weylGroup.ofIdx P p.1 * w, fun z ↦ ?_, ?_⟩
+    · rw [List.map_cons, List.prod_cons, ← AffineEquiv.linearHom_apply, map_mul]
+      simp only [mul_apply_eq_comp, AffineEquiv.linearHom_apply, hw, linear_affineCoreflection,
+        coreflection_levelPairing, mul_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul]
+    · rw [map_mul, weylSign_ofIdx, hsign, List.length_cons, pow_succ']
 
 end RootPairing

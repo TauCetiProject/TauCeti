@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
-import TauCeti.AlgebraicGeometry.ModularCurve.YOne.LevelFour
+import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Level.Four
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
+import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 
 /-!
 # `Y₁(N)` over a scheme `B` is the base change of `Y₁(N)` over `ℤ`
@@ -47,6 +48,9 @@ is needed: for `0 < N < 4` the scheme `Y₁(N)` is empty (`UniversalTate.isEmpty
   `TauCeti.AlgebraicGeometry.EllObj.yOneBaseIso_inv_naiveExactOrderPreimageι` and
   `TauCeti.AlgebraicGeometry.EllObj.yOneBaseIso_hom_fst`: `yOneBaseIso` is compatible with the
   inclusions into `B × T` and with the projections to `B`.
+* `TauCeti.AlgebraicGeometry.UniversalTate.isClosedImmersion_prodMap_yOneι`: the base change of
+  `Y₁(N)` to a scheme on which `N` is invertible, or to any scheme for `N ≤ 4`, is closed in that
+  of `Spec ℤ[A, B][Δ⁻¹]`.
 * `TauCeti.AlgebraicGeometry.UniversalTate.smoothOfRelativeDimension_one_prod_fst_yOne`: the base
   change of `Y₁(N)` to a scheme on which `N` is invertible is smooth of relative dimension one.
 * `TauCeti.AlgebraicGeometry.UniversalTate.smoothOfRelativeDimension_one_prod_fst_yOne_away`:
@@ -169,6 +173,24 @@ namespace UniversalTate
 variable {N : ℕ}
 
 variable {B : Scheme.{u}}
+
+/-- `B × Y₁(N)` is a closed subscheme of `B × Spec ℤ[A, B][Δ⁻¹]` when `N` is invertible on `B`.
+For `N ≤ 4` this holds over every `B`: the two are isomorphic for `N = 0`, `Y₁(N)` is empty for
+`0 < N < 4`, and `Y₁(4)` is closed in `Spec ℤ[A, B][Δ⁻¹]`. -/
+theorem isClosedImmersion_prodMap_yOneι (hN : 4 < N → ∀ b : B, (N : B.residueField b) ≠ 0) :
+    IsClosedImmersion (prod.map (𝟙 B) (yOneι.{u} N)) := by
+  obtain rfl | hN0 := eq_or_ne N 0
+  · infer_instance
+  obtain h4 | rfl | h4 := lt_trichotomy N 4
+  · have := isEmpty_yOne.{u} hN0 h4
+    have : IsEmpty ↥(B ⨯ yOne.{u} N) := Function.isEmpty (prod.snd : B ⨯ yOne.{u} N ⟶ _)
+    infer_instance
+  · exact MorphismProperty.of_isPullback (IsPullback.of_prod_snd_with_id B (yOneι.{u} 4))
+      isClosedImmersion_yOneι_four
+  · have : NeZero N := ⟨hN0⟩
+    have := EllObj.isClosedImmersion_yOneι_base B N (hN h4)
+    rw [← EllObj.yOneBaseIso_inv_naiveExactOrderPreimageι, ← EllObj.yOneι_base]
+    infer_instance
 
 /-- **`Y₁(N)` is a smooth curve where `N` is invertible.** The base change `B × Y₁(N) ⟶ B` of
 `Y₁(N)` over `ℤ` to a scheme `B` on which `N` is invertible is smooth of relative dimension one.

@@ -32,11 +32,18 @@ computation behind the coproduct of the quantum Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum`: the quantum Serre combination.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreElements D q`: the quantum Serre elements
   `serreSum D q (FreeAlgebra.ι K) i j`, `i ≠ j`, of the free algebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumFactorial_smul_serreSum`: if `[n]_(qᵢ)! ≠ 0`, then
+  `[n]_(qᵢ)!` times the quantum Serre combination has the signed quantum binomials
+  `(-1)^r [n choose r]_(qᵢ)` as coefficients.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_add`: additivity on `q`-commuting families.
-* `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded`: homogeneity.
+* `TauCeti.QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded`, `serreSum_mem_graded`:
+  homogeneity.
 * `TauCeti.QuantizedEnvelopingAlgebra.qCommString_serreLength`: the twisted commutator string of
   length `D.serreLength i j` (that is, `1 - aᵢⱼ` for `i ≠ j`) is the quantum Serre combination up
   to sign.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_pow_serreLength_mul_eq_of_serreSum_eq_zero`: if the
+  quantum Serre combination vanishes and `[n]_(qᵢ)! ≠ 0` for its length `n`, then `xᵢ^n xⱼ` is a
+  left multiple of `xᵢ`.
 
 ## References
 
@@ -150,6 +157,24 @@ theorem serreSum_smul {A : Type*} [Semiring A] [Algebra K A]
   simp only [quantumDividedPower_smul, smul_mul_assoc, mul_smul_comm, smul_smul]
   congr 1
   rw [mul_comm (c j), ← mul_assoc (c i ^ _), ← pow_add, Nat.sub_add_cancel hrm]
+  ring
+
+/-- Let `m = D.serreLength i j`, which is `1 - aᵢⱼ` for `i ≠ j` and `0` for `i = j`. If the quantum
+factorial `[m]_(qᵢ)!` is nonzero, then `[m]_(qᵢ)!` times the quantum Serre combination is
+`∑_(r ≤ m) (-1)^r [m choose r]_(qᵢ) xᵢ^r xⱼ xᵢ^(m-r)`. -/
+theorem quantumFactorial_smul_serreSum {A : Type*} [Semiring A] [Algebra K A]
+    (D : CartanDatum ι X Y) (q : K) (x : ι → A) {i j : ι}
+    (h : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
+    quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) • serreSum D q x i j =
+      ∑ r ∈ range (D.serreLength i j + 1),
+        ((-1) ^ r * quantumBinomial (q ^ D.symmetrizer i) (D.serreLength i j) r) •
+          (x i ^ r * x j * x i ^ (D.serreLength i j - r)) := by
+  rw [serreSum_def, smul_sum]
+  refine sum_congr rfl fun r hr ↦ ?_
+  rw [quantumBinomial_eq_div h (Nat.lt_succ_iff.1 (mem_range.1 hr))]
+  simp only [quantumDividedPower_def, smul_mul_assoc, mul_smul_comm, smul_smul]
+  congr 1
+  rw [div_eq_mul_inv, mul_inv]
   ring
 
 private theorem serreSum_add_left_term {A : Type*} [Ring A] [Algebra K A]
@@ -355,6 +380,40 @@ theorem qCommString_serreLength {A : Type*} [Ring A] [Algebra K A]
     ← two_mul, pow_mul]
   simp
 
+/-- Let `n = D.serreLength i j`. If the quantum Serre combination of `xᵢ` and `xⱼ` vanishes and
+`[n]_(qᵢ)! ≠ 0`, then `xᵢ^n xⱼ` is a left multiple of `xᵢ`: every other term of the combination ends
+in a positive power of `xᵢ`. -/
+theorem exists_pow_serreLength_mul_eq_of_serreSum_eq_zero {A : Type*} [Semiring A]
+    [Algebra K A] {D : CartanDatum ι X Y} {q : K} {x : ι → A} {i j : ι}
+    (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
+    (h : serreSum D q x i j = 0) : ∃ y, x i ^ D.serreLength i j * x j = y * x i := by
+  -- The proof subtracts the terms with `r < n`; an algebra over a field has negatives.
+  let : Ring A := Algebra.semiringToRing K
+  rw [serreSum_def, sum_range_succ] at h
+  set n := D.serreLength i j
+  set p := q ^ D.symmetrizer i
+  -- The terms with `r < n`, with one factor `xᵢ` on the right taken out.
+  let S : A := ∑ r ∈ range n, (-1 : K) ^ r •
+    (quantumDividedPower p (x i) r * x j * ((quantumFactorial p (n - r))⁻¹ • x i ^ (n - r - 1)))
+  have hS : ∑ r ∈ range n, (-1 : K) ^ r •
+      (quantumDividedPower p (x i) r * x j * quantumDividedPower p (x i) (n - r)) = S * x i := by
+    rw [sum_mul]
+    refine sum_congr rfl fun r hr => ?_
+    have hr : n - r - 1 + 1 = n - r := Nat.sub_add_cancel (Nat.sub_pos_of_lt (mem_range.mp hr))
+    rw [smul_mul_assoc, mul_assoc _ _ (x i), smul_mul_assoc, ← pow_succ, hr,
+      ← quantumDividedPower_def]
+  -- The term with `r = n` is a multiple of `xᵢ^n xⱼ`.
+  have htop : (-1 : K) ^ n • (quantumDividedPower p (x i) n * x j *
+      quantumDividedPower p (x i) (n - n)) =
+        ((-1 : K) ^ n * (quantumFactorial p n)⁻¹) • (x i ^ n * x j) := by
+    rw [Nat.sub_self, quantumDividedPower_zero, mul_one, quantumDividedPower_def, smul_mul_assoc,
+      smul_smul]
+  rw [hS, htop] at h
+  have hc : (-1 : K) ^ n * (quantumFactorial p n)⁻¹ ≠ 0 :=
+    mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (inv_ne_zero hfac)
+  refine ⟨((-1 : K) ^ n * (quantumFactorial p n)⁻¹)⁻¹ • -S, ?_⟩
+  rw [smul_mul_assoc, neg_mul, ← eq_neg_of_add_eq_zero_right h, inv_smul_smul₀ hc]
+
 /-! ### Homogeneity -/
 
 /-- The Serre polynomial with arbitrary power coefficients is homogeneous when its two
@@ -372,6 +431,16 @@ theorem serreSumWithCoefficients_mem_graded {R A Γ S : Type*} [CommRing R] [Sem
   exact hdeg ▸ SetLike.mul_mem_graded
     (SetLike.mul_mem_graded (SMulMemClass.smul_mem _ (SetLike.pow_mem_graded r hxi)) hxj)
     (SMulMemClass.smul_mem _ (SetLike.pow_mem_graded _ hxi))
+
+/-- The quantum Serre combination of homogeneous elements of degrees `cx` and `cy` is homogeneous
+of degree `D.serreLength i j • cx + cy`. -/
+theorem serreSum_mem_graded {A Γ S : Type*} [Semiring A] [Algebra K A] [AddCommMonoid Γ]
+    [SetLike S A] [AddSubmonoidClass S A] [SMulMemClass S K A] {𝒜 : Γ → S}
+    [SetLike.GradedMonoid 𝒜] (D : CartanDatum ι X Y) (q : K) {x : ι → A} {i j : ι} {cx cy : Γ}
+    (hxi : x i ∈ 𝒜 cx) (hxj : x j ∈ 𝒜 cy) :
+    serreSum D q x i j ∈ 𝒜 (D.serreLength i j • cx + cy) := by
+  rw [serreSum_eq_serreSumWithCoefficients]
+  exact serreSumWithCoefficients_mem_graded D _ hxi hxj
 
 /-- The Serre polynomial in homogeneous direct-sum injections is the injection of the
 underlying polynomial into its multidegree. -/

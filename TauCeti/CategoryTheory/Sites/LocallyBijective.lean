@@ -35,6 +35,8 @@ along the sieve on which a given section lifts through a locally surjective morp
 (`CategoryTheory.Presheaf.ext_of_isLocallySurjective`), and that at an object whose only
 covering sieve is the maximal one, such as the terminal object of a local site, a locally
 injective (resp. locally surjective) morphism is injective (resp. surjective) on sections.
+Under a locally injective map into a separated presheaf, sections have equal images exactly
+when their equalizer sieve is covering (`CategoryTheory.Presheaf.app_eq_iff_equalizerSieve_mem`).
 On a one-point space, a locally bijective morphism of presheaves with concrete coefficients
 induces a bijection on global sections (`CategoryTheory.Presheaf.bijective_app_top_of_unique`).
 A locally injective morphism out of a constant presheaf is injective on sections over every
@@ -69,6 +71,19 @@ namespace CategoryTheory.Presheaf
 
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
   {F₁ F₂ G₁ G₂ : Cᵒᵖ ⥤ Type w} (f : F₁ ⟶ F₂) (g : G₁ ⟶ G₂)
+
+/-- Two sections have the same image under a locally injective map into a separated presheaf
+exactly when they agree on a covering sieve. -/
+lemma app_eq_iff_equalizerSieve_mem {D : Type*} [Category* D] {FD : D → D → Type*}
+    {CD : D → Type*} [∀ A B, FunLike (FD A B) (CD A) (CD B)] [ConcreteCategory D FD]
+    {P Q : Cᵒᵖ ⥤ D} (φ : P ⟶ Q) [IsLocallyInjective J φ]
+    (h : Presieve.IsSeparated J (Q ⋙ forget D)) {U : Cᵒᵖ} (x y : ToType (P.obj U)) :
+    φ.app U x = φ.app U y ↔ equalizerSieve x y ∈ J U.unop := by
+  refine ⟨equalizerSieve_mem J φ x y, fun hR ↦ (h _ hR).ext fun V i hi ↦ ?_⟩
+  -- Express the underlying restrictions as applications of the concrete morphisms.
+  change Q.map i.op (φ.app U x) = Q.map i.op (φ.app U y)
+  rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply]
+  exact congrArg (φ.app (op V)) hi
 
 /-- The product of two locally injective morphisms of presheaves of types is locally
 injective. -/
