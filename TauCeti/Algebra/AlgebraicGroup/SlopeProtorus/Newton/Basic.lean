@@ -58,7 +58,7 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
 * `TauCeti.SlopeProtorus.eq_newtonHom`: this determines `ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_mapDomain_apply`, `TauCeti.SlopeProtorus.newtonHom_comp_map`:
   `ν_b` is functorial in the group.
-* `TauCeti.SlopeProtorus.newtonHom_conj`: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`.
+* `TauCeti.SlopeProtorus.newtonHom_mul_mul_mapValue_inv`: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`.
 * `TauCeti.SlopeProtorus.newtonHom_comp_pointConjugation_of_mul_mul_inv_eq`: an element `g` with
   `g b σ(g)⁻¹ = b` centralizes `ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_one_tmul_of_isGroupLikeElem`: if a character `χ` of `G` satisfies
@@ -85,16 +85,22 @@ section Bialgebra
 
 variable [Bialgebra E H] {σ : L →ₐ[E] L} {b : WithConv (H →ₐ[E] L)} {π : L}
 
+/-- The grading of `L ⊗[E] H` by slopes, if it is the direct sum of its slope spaces. -/
+private noncomputable abbrev slopeGradedAlgebra (hπ : π ≠ 0) (hσπ : σ π = π)
+    (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π)) :
+    GradedAlgebra ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π) :=
+  letI := LinearMap.gradedMonoid_slopeSpace (Φ := Comodule.semilinearEndOfPoint H σ b) hσπ hπ
+    (Comodule.isRightComoduleAlgebra_regular.semilinearEndOfPoint_one σ b)
+    (Comodule.isRightComoduleAlgebra_regular.semilinearEndOfPoint_mul σ b)
+  letI := h.chooseDecomposition
+  { }
+
 /-- The algebra homomorphism underlying `newtonHom`. -/
 private noncomputable def newtonAlgHom (hπ : π ≠ 0) (hσπ : σ π = π)
     (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π)) :
     L ⊗[E] H →ₐ[L] CoordinateRing L :=
   letI 𝒜 := (Comodule.semilinearEndOfPoint H σ b).slopeSpace π
-  letI := LinearMap.gradedMonoid_slopeSpace (Φ := Comodule.semilinearEndOfPoint H σ b) hσπ hπ
-    (Comodule.isRightComoduleAlgebra_regular.semilinearEndOfPoint_one σ b)
-    (Comodule.isRightComoduleAlgebra_regular.semilinearEndOfPoint_mul σ b)
-  letI := h.chooseDecomposition
-  letI : GradedAlgebra 𝒜 := { }
+  letI : GradedAlgebra 𝒜 := slopeGradedAlgebra hπ hσπ h
   (DirectSum.toAlgebra L (fun q ↦ 𝒜 q)
     (fun q ↦ (MonoidAlgebra.lsingle (ofAdd q)) ∘ₗ Coalgebra.counit ∘ₗ (𝒜 q).subtype)
     (by simp [MonoidAlgebra.one_def]) (by simp [MonoidAlgebra.single_mul_single])).comp
@@ -105,11 +111,7 @@ private theorem newtonAlgHom_apply_of_mem (hπ : π ≠ 0) (hσπ : σ π = π)
     {x : L ⊗[E] H} (hx : x ∈ (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q) :
     newtonAlgHom hπ hσπ h x = MonoidAlgebra.single (ofAdd q) (Coalgebra.counit x) := by
   let 𝒜 := (Comodule.semilinearEndOfPoint H σ b).slopeSpace π
-  let := LinearMap.gradedMonoid_slopeSpace (Φ := Comodule.semilinearEndOfPoint H σ b) hσπ hπ
-    (Comodule.isRightComoduleAlgebra_regular.semilinearEndOfPoint_one σ b)
-    (Comodule.isRightComoduleAlgebra_regular.semilinearEndOfPoint_mul σ b)
-  let := h.chooseDecomposition
-  let : GradedAlgebra 𝒜 := { }
+  let : GradedAlgebra 𝒜 := slopeGradedAlgebra hπ hσπ h
   have hdec : DirectSum.decompose 𝒜 x = DirectSum.of (fun q ↦ 𝒜 q) q ⟨x, hx⟩ :=
     DirectSum.decompose_of_mem 𝒜 hx
   rw [newtonAlgHom, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, DirectSum.decomposeAlgEquiv_apply,
@@ -148,6 +150,30 @@ private theorem lTensor_newtonAlgHom_coact (hπ : π ≠ 0) (hσπ : σ π = π)
   refine hν.trans ?_
   simp [MonoidAlgebra.smul_single]
 
+/-- The algebra homomorphism underlying `newtonHom` is compatible with the comultiplication on
+functions of slope `q`: this is `lTensor_newtonAlgHom_coact` for the regular comodule. -/
+private theorem map_newtonAlgHom_comul (hπ : π ≠ 0) (hσπ : σ π = π)
+    (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π)) {q : ℚ}
+    {x : L ⊗[E] H} (hx : x ∈ (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q) :
+    Algebra.TensorProduct.map (newtonAlgHom hπ hσπ h) (newtonAlgHom hπ hσπ h)
+        (Coalgebra.comul (R := L) x) = Coalgebra.comul (R := L) (newtonAlgHom hπ hσπ h x) := by
+  let ν := newtonAlgHom hπ hσπ h
+  have hx' := lTensor_newtonAlgHom_coact hπ hσπ h hx
+  rw [Comodule.baseChange_self, Comodule.instSelf_coact] at hx'
+  calc
+    Algebra.TensorProduct.map ν ν (Coalgebra.comul (R := L) x)
+    _ = ν.toLinearMap.rTensor _ (ν.toLinearMap.lTensor _ (Coalgebra.comul (R := L) x)) := by
+      rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
+        ← TensorProduct.AlgebraTensorModule.map_eq, ← Algebra.TensorProduct.toLinearMap_map,
+        AlgHom.toLinearMap_apply]
+    _ = ν x ⊗ₜ MonoidAlgebra.single (ofAdd q) 1 := by
+      rw [hx', LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
+    _ = Coalgebra.comul (R := L) (ν x) := by
+      have hν : ν x = Coalgebra.counit (R := L) x • MonoidAlgebra.single (ofAdd q) 1 := by
+        simp [ν, newtonAlgHom_apply_of_mem hπ hσπ h hx]
+      rw [hν, map_smul, MonoidAlgebra.comul_single, ← TensorProduct.smul_tmul']
+      simp
+
 /-- **The Newton morphism** `ν_b : D → G_L` of a point `b ∈ G(L)`, as a morphism from the coordinate
 ring `L ⊗[E] H` of `G_L` to that of the slope protorus `D`. It sends a function `x` of slope `q` for
 the semilinear endomorphism `b ∘ (σ ⊗ id)` of `L ⊗[E] H` to `ε(x) [q]`, where `ε` is the counit.
@@ -160,18 +186,7 @@ noncomputable def newtonHom (hπ : π ≠ 0) (hσπ : σ π = π)
       fun q x hx ↦ by
         simp [newtonAlgHom_apply_of_mem hπ hσπ h hx])
     (AlgHom.toLinearMap_injective <| LinearMap.ext_of_iSup_slopeSpace_eq_top h.submodule_iSup_eq_top
-      fun q x hx ↦ by
-        have hx' := lTensor_newtonAlgHom_coact hπ hσπ h hx
-        rw [Comodule.baseChange_self, Comodule.instSelf_coact] at hx'
-        simp only [AlgHom.comp_toLinearMap, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-          Bialgebra.comulAlgHom_apply, newtonAlgHom_apply_of_mem hπ hσπ h hx]
-        rw [← AlgHom.toLinearMap_apply, Algebra.TensorProduct.toLinearMap_map,
-          TensorProduct.AlgebraTensorModule.map_eq, ← LinearMap.rTensor_comp_lTensor,
-          LinearMap.comp_apply, hx', LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
-          newtonAlgHom_apply_of_mem hπ hσπ h hx, ← mul_one (Coalgebra.counit x), ← smul_eq_mul,
-          ← MonoidAlgebra.smul_single, map_smul, MonoidAlgebra.comul_single,
-          ← TensorProduct.smul_tmul']
-        simp)
+      fun _ _ hx ↦ map_newtonAlgHom_comul hπ hσπ h hx)
 
 variable (hπ : π ≠ 0) (hσπ : σ π = π)
   (h : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b).slopeSpace π)) {q : ℚ}
@@ -313,7 +328,7 @@ private theorem mapValue_mul_newtonHom_apply (γ : WithConv (L ⊗[E] H →ₐ[L
 /-- **The Newton morphism of a `σ`-conjugate**: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`. In coordinates,
 conjugation by `g ∈ G(L)` is the automorphism `TauCeti.HopfAlgebra.pointConjugationBialgEquiv` of
 `L ⊗[E] H`. -/
-theorem newtonHom_conj (g : WithConv (H →ₐ[E] L))
+theorem newtonHom_mul_mul_mapValue_inv (g : WithConv (H →ₐ[E] L))
     (h' : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ
       (g * b * (AlgHom.mapValue σ g)⁻¹)).slopeSpace π)) :
     newtonHom hπ hσπ h' = (newtonHom hπ hσπ h).comp
@@ -346,7 +361,7 @@ theorem newtonHom_comp_pointConjugation_of_mul_mul_inv_eq {g : WithConv (H →�
         (AlgHom.baseChangePointsMulEquiv (K := L) g)).toBialgHom = newtonHom hπ hσπ h := by
   have h' := h
   rw [← hg] at h'
-  rw [← newtonHom_conj hπ hσπ h g h']
+  rw [← newtonHom_mul_mul_mapValue_inv hπ hσπ h g h']
   congr 1
 
 end HopfAlgebra

@@ -35,8 +35,9 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `TauCeti.MaxUnramifiedCompletion.breveHenselianLocalRing`: `𝒪[E^{ur}]` and `𝒪[Breve E]` are
   discrete valuation rings, and `𝒪[Breve E]` is adically complete and Henselian.
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algebraMap`,
-  `Irreducible.not_isSquare_algebraMap_breve`: uniformizers of `E` remain uniformizers of
-  `Breve E` and are not squares in `Breve E`.
+  `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.not_isSquare_algebraMap_breve`: uniformizers
+  of `E` remain uniformizers of `Breve E`, so they are nonzero there, and are not squares in
+  `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.isClosedEmbedding_algebraMap`: `algebraMap E (Breve E)` is a
   closed embedding.
 
@@ -194,6 +195,11 @@ unramified extension, expressed as irreducibility in its valuation ring. -/
 theorem Irreducible.algebraMap_integer_breve {π : 𝒪[E]} (hπ : Irreducible π) :
     Irreducible (algebraMap 𝒪[E] 𝒪[Breve E] π) :=
   hπ.algebraMap_integer_of_surjective_mapValueGroupWithZero mapValueGroupWithZero_breve_surjective
+
+/-- The image in `Breve E` of a uniformizer of `E` is nonzero. -/
+theorem Irreducible.algebraMap_breve_ne_zero {π : 𝒪[E]} (hπ : Irreducible π) :
+    algebraMap E (Breve E) (π : E) ≠ 0 := by
+  simpa using hπ.ne_zero
 
 /-- No uniformizer `π` of `𝒪[E]` is a square in `Breve E`, since `Breve E` has ramification index
 `1` over `E`. -/

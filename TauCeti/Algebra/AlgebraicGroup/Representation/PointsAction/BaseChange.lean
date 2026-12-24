@@ -156,7 +156,6 @@ variable [CommSemiring k] [CommSemiring H] [HopfAlgebra k H] [CommSemiring K] [A
 /-- **The scalar-extended regular action is right translation.** A `K`-valued point `g` of `H` acts
 on `K ⊗[k] H`, through the regular coaction of `H`, as right translation by the corresponding
 rational point of `K ⊗[k] H`. For `K = k` this is `TauCeti.Comodule.lid_endOfPoint_regular`. -/
-@[simp]
 theorem _root_.TauCeti.HopfAlgebra.rightTranslationAlgHom_baseChangePointsMulEquiv
     (g : WithConv (H →ₐ[k] K)) (x : K ⊗[k] H) :
     HopfAlgebra.rightTranslationAlgHom (AlgHom.baseChangePointsMulEquiv (K := K) g) x =

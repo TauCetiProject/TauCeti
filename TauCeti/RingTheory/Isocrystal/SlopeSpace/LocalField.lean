@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
+import TauCeti.RingTheory.Isocrystal.DecentBasis.LocalField
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Existence
 
 /-!
@@ -48,21 +49,13 @@ variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
 nonarchimedean local field `E`. The slope spaces of an injective endomorphism of a
 finite-dimensional `Breve E`-vector space which is semilinear for the arithmetic Frobenius span
 it. -/
-theorem iSup_slopeSpace_eq_top (hπ : Irreducible π) {V : Type*} [AddCommGroup V]
-    [Module (Breve E) V] [FiniteDimensional (Breve E) V]
+theorem iSup_slopeSpace_eq_top (hπ : Irreducible π) {V : Type*} [AddCommMonoid V]
+    [Module (Breve E) V] [Module.Finite (Breve E) V]
     {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V} (hΦ : Function.Injective Φ) :
     ⨆ q, Φ.slopeSpace (algebraMap E (Breve E) π) q = ⊤ := by
-  have := breveIsDiscreteValuationRing E
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply]
-  exact LinearMap.iSup_slopeSpace_eq_top (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (σ := (frobenius E : Breve E →+* Breve E))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
-    hπ.algebraMap_integer_breve (by simp) hΦ
+  let := Module.addCommMonoidToAddCommGroup (Breve E) (M := V)
+  obtain ⟨_, ⟨_, h⟩, _⟩ := existsUnique_isNewtonVector_hasNewtonSlopes hπ hΦ rfl
+  exact h.iSup_slopeSpace_eq_top
 
 variable {V : Type*} [AddCommMonoid V] [Module (Breve E) V]
   {Φ : V →ₛₗ[(frobenius E : Breve E →+* Breve E)] V}
@@ -72,13 +65,10 @@ is semilinear for the arithmetic Frobenius span `V`, then `V` is their internal 
 theorem isInternal_slopeSpace (hπ : Irreducible π)
     (h : ⨆ q, Φ.slopeSpace (algebraMap E (Breve E) π) q = ⊤) :
     DirectSum.IsInternal (Φ.slopeSpace (algebraMap E (Breve E) π)) := by
-  have := breveIsDiscreteValuationRing E
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Algebra.algebraMap_ofSubsemiring_apply] at h ⊢
-  exact LinearMap.isInternal_slopeSpace_of_irreducible (O := 𝒪[Breve E])
-    (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hπ.algebraMap_integer_breve
-    (by simpa using hπ.algebraMap_integer_breve) h
+  have hlt : valuation (Breve E) (algebraMap E (Breve E) π) < 1 :=
+    (Valuation.HasExtension.val_map_lt_one_iff (valuation E) _ _).2
+      (Valuation.integer.v_irreducible_lt_one hπ)
+  exact LinearMap.isInternal_slopeSpace frobenius_valuation_eq hπ.algebraMap_breve_ne_zero hlt.ne h
 
 /-- **Slope spaces over `Breve E` do not depend on the uniformizer.** -/
 theorem slopeSpace_eq_of_irreducible (hπ : Irreducible π) (hϖ : Irreducible ϖ) (q : ℚ) :

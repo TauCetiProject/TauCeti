@@ -20,9 +20,10 @@ space* `Φ.slopeSpace π q` is the span of the vectors `x` with `Φ ^ r x = π ^
 `r > 0` with `r q ∈ ℤ`. For an isocrystal it is the largest subobject which is isoclinic of slope
 `q`, in the normalization in which `Φ = π σ` on `L` has slope `1`.
 
-Slope spaces are functorial, and slopes add under bilinear maps compatible with the semilinear
-endomorphisms. In particular, the slope spaces of a multiplicative semilinear endomorphism of an
-algebra are the pieces of a grading by `ℚ` as soon as they are independent and span.
+Slope spaces are functorial. If `σ` fixes `π ≠ 0`, slopes add under bilinear maps compatible with the
+semilinear endomorphisms. In particular, the slope spaces of a multiplicative semilinear
+endomorphism of an algebra are then the pieces of a grading by `ℚ` as soon as they are independent
+and span.
 
 If `σ` preserves a valuation `v`, and `v π` is neither `0` nor `1`, then the slope spaces are
 independent. For simplicity let `σ` fix `π`. Suppose that `Φ ^ N` multiplies a vector `y` by
@@ -40,9 +41,12 @@ of an affine group.
 
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
-* `LinearMap.apply_apply_mem_slopeSpace_add`: slopes add under bilinear maps.
-* `LinearMap.gradedMonoid_slopeSpace`: the slope spaces of a multiplicative semilinear endomorphism
-  of an algebra multiply like the pieces of a grading by `ℚ`.
+* `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
+* `LinearMap.gradedMonoid_slopeSpace`: if `σ` fixes `π ≠ 0`, the slope spaces of a multiplicative
+  semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
+
+The following assume that `σ` preserves a valuation `v` with `v π` neither `0` nor `1`.
+
 * `LinearMap.iSupIndep_slopeSpace`: the slope spaces are independent.
 * `LinearMap.isInternal_slopeSpace`: if the slope spaces span, `V` is their internal direct sum.
 * `LinearMap.slopeSpace_eq_span_image`: the slope spaces in terms of a decent basis.
@@ -167,8 +171,9 @@ theorem exists_iterate_eq_zpow_smul_of_dvd (hσπ : σ π = π) {r n : ℕ} {a :
 
 variable {U : Type*} [AddCommMonoid U] [Module L U] {Ψ : W →ₛₗ[σ] W} {Θ : U →ₛₗ[σ] U}
 
-/-- **Slopes add under bilinear maps.** If a bilinear map `B` satisfies `B (Φ x) (Ψ y) = Θ (B x y)`,
-then it maps a vector of slope `q` and a vector of slope `q'` to a vector of slope `q + q'`. -/
+/-- **Slopes add under bilinear maps.** If `σ` fixes `π ≠ 0` and a bilinear map `B` satisfies
+`B (Φ x) (Ψ y) = Θ (B x y)`, then it maps a vector of slope `q` and a vector of slope `q'` to a
+vector of slope `q + q'`. -/
 theorem apply_apply_mem_slopeSpace_add (hσπ : σ π = π) (hπ : π ≠ 0) (B : V →ₗ[L] W →ₗ[L] U)
     (hB : ∀ x y, B (Φ x) (Ψ y) = Θ (B x y)) {x : V} {y : W} (hx : x ∈ Φ.slopeSpace π q)
     (hy : y ∈ Ψ.slopeSpace π q') : B x y ∈ Θ.slopeSpace π (q + q') := by
