@@ -30,8 +30,8 @@ by `ζ`. Hence
 * replacing `ζ` by `ζ²` changes the invariant to `2 / 3`, while the norm-residue symbol, which
   involves no choice of a root of unity, stays the same.
 
-The statements take units `a` and `b` of `ℚ_7` equal to `3` and `7`, so that they apply to any
-presentation of these units. On `K₂(ℚ_7)`, `SymbolGroup.normResidueHom_symbol` and
+The statements about the symbols take units `a` and `b` of `ℚ_7` equal to `3` and `7`, so that they
+apply to any presentation of these units. On `K₂(ℚ_7)`, `SymbolGroup.normResidueHom_symbol` and
 `ClassFieldTheory.brauerSymbol_symbol` turn them into the values on the symbols `{3, 7}` and
 `{7, 3}`.
 

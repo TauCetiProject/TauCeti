@@ -38,6 +38,7 @@ three small instructive cases.
   root of unity in `ℚ_5`.
 * `TauCeti.Padic.isPrimitiveRoot_teichmullerLift_padic_seven_two`: `ω(2)` is a primitive cube
   root of unity in `ℚ_7`.
+* `TauCeti.Padic.hasEnoughRootsOfUnity_padic_seven_three`: `ℚ_7` contains the cube roots of unity.
 
 ## References
 

@@ -31,7 +31,7 @@ Teichmüller representative of the image of `a` in `𝓀[L]`. It also records th
 
 * `TauCeti.residue_teichmullerLift`: the lift is a section of reduction.
 * `TauCeti.isPrimitiveRoot_teichmullerLift_iff`: the lift of `a` is a primitive `n`-th root of unity
-  exactly when `a` is one in `𝓀[K]`.
+  exactly when `a` is a primitive `n`-th root of unity in `𝓀[K]`.
 * `TauCeti.isUnit_natCast_natCard_pow_sub_one`: for `f ≠ 0`, `q ^ f - 1` is a unit in `𝒪[K]`.
 * `TauCeti.exists_isPrimitiveRoot_natCard_residueField_sub_one`: `K` contains a primitive
   `(q - 1)`-st root of unity.
