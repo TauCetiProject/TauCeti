@@ -156,6 +156,15 @@ theorem mem_subdifferential_coe_iff_isMinOn_sub (f : E → ℝ) :
   simp only [map_sub, LinearMap.sub_apply, Set.mem_univ, forall_const]
   constructor <;> intro h z <;> have := h z <;> linarith
 
+/-- Adding a real constant does not change the subdifferential. -/
+@[simp]
+theorem subdifferential_add_const (f : E → EReal) (c : ℝ) (x : E) :
+    subdifferential B (fun z => f z + (c : EReal)) x = subdifferential B f x := by
+  ext y
+  simp only [mem_subdifferential_iff, add_right_comm _ (c : EReal),
+    (EReal.addLECancellable_coe c).add_le_add_iff_right, ne_eq, EReal.add_eq_bot_iff,
+    EReal.coe_ne_bot, or_false, EReal.add_coe_eq_top_iff]
+
 open scoped Pointwise in
 /-- For `c > 0` the subgradients of `c * g` at `x`, for any pairing, are the `c`-multiples of the
 subgradients of `g` at `x`. -/
@@ -479,14 +488,6 @@ theorem mem_subdifferential_add_affine_iff (q : F) (c : ℝ) :
     rw [← EReal.coe_add, EReal.coe_le_coe_iff, EReal.coe_le_coe_iff]
     simp only [map_sub, LinearMap.sub_apply]
     constructor <;> intro h <;> linarith
-
-/-- Adding a real constant does not change the subdifferential. -/
-@[simp]
-theorem subdifferential_add_const (f : E → EReal) (c : ℝ) (x : E) :
-    subdifferential B (fun z => f z + (c : EReal)) x = subdifferential B f x := by
-  ext y
-  simpa only [map_zero, zero_add, sub_zero] using
-    mem_subdifferential_add_affine_iff B (f := f) (x := x) (y := y) 0 c
 
 /-- Adding the affine function `z ↦ B z q + c` to `f` translates its subgradient images by `q`;
 the right-hand side is written as a preimage under `y ↦ y - q`. -/

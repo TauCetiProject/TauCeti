@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.Subdifferential.Eps
 public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Subdifferential.BrondstedRockafellar
+import TauCeti.Topology.Semicontinuity.Increment
 
 /-!
 # The subdifferential determines a convex function up to a constant
@@ -21,13 +22,13 @@ determined, up to a constant, by its subgradients. Only the inclusion `∂f(x) �
 and `g` is not assumed to be convex or finite anywhere; both follow. Conversely, adding a real
 constant does not change the subdifferential (`TauCeti.subdifferential_add_const`).
 
-For an arbitrary pairing, two lower semicontinuous functions that have a common `ε`-subgradient at
-each point of a segment, for every `ε > 0`, have the same increment along it.
+For an arbitrary pairing, two functions that are lower semicontinuous on a segment and have a common
+`ε`-subgradient at each point of it, for every `ε > 0`, have the same increment along it.
 
 ## Main results
 
-* `TauCeti.toReal_sub_toReal_eq_of_forall_epsSubdifferential_inter_nonempty`: functions with common
-  `ε`-subgradients along a segment have the same increment.
+* `LowerSemicontinuousOn.toReal_sub_toReal_eq_of_forall_epsSubdifferential_inter_nonempty`:
+  functions with common `ε`-subgradients along a segment have the same increment.
 * `Convex.exists_eq_add_const_of_subdifferential_subset`: the uniqueness theorem on a real Banach
   space, for continuous linear subgradients.
 * `Convex.exists_eq_add_const_of_subdifferential_innerₗ_subset`: the uniqueness theorem on a real
@@ -50,54 +51,14 @@ namespace TauCeti
 
 section Pairing
 
-/-- Suppose that the increment of `φ` over each interval `[t - h, t]` is at most that of `ψ` over
-`[t, t + h]`, whenever both lie in `[0, 1]`. Then the increment of `φ` over `[0, 1]` is at most that
-of `ψ`, provided that `φ` is lower semicontinuous at `1` and `ψ` at `0`, along `[0, 1]`. -/
-private theorem sub_le_sub_of_forall_step {φ ψ : ℝ → ℝ}
-    (hφ : LowerSemicontinuousWithinAt φ (Icc 0 1) 1)
-    (hψ : LowerSemicontinuousWithinAt ψ (Icc 0 1) 0)
-    (hstep : ∀ t h : ℝ, 0 ≤ h → 0 ≤ t - h → t + h ≤ 1 → φ t - φ (t - h) ≤ ψ (t + h) - ψ t) :
-    φ 1 - φ 0 ≤ ψ 1 - ψ 0 := by
-  -- Sum the inequalities over the partition with step `(n + 1)⁻¹`.
-  have hsum (n : ℕ) : φ (1 - 1 / ((n : ℝ) + 1)) - φ 0 ≤ ψ 1 - ψ (1 / ((n : ℝ) + 1)) := by
-    set h : ℝ := 1 / ((n : ℝ) + 1)
-    have hh : 0 < h := by positivity
-    have hn : ((n : ℝ) + 1) * h = 1 := mul_one_div_cancel (by positivity)
-    have key (k : ℕ) (hk : k ≤ n) : φ (k * h) - φ 0 ≤ ψ ((k + 1) * h) - ψ h := by
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        have hkn : ((k : ℝ) + 1) ≤ n := by exact_mod_cast hk
-        have hs := hstep ((k + 1) * h) h hh.le (by nlinarith [k.cast_nonneg (α := ℝ)])
-          (by nlinarith)
-        rw [show ((k : ℝ) + 1) * h - h = k * h by ring,
-          show ((k : ℝ) + 1) * h + h = (k + 1 + 1) * h by ring] at hs
-        push_cast
-        linarith [ih (by omega)]
-    have := key n le_rfl
-    rwa [hn, show (n : ℝ) * h = 1 - h by linarith] at this
-  -- Let the step tend to `0`.
-  have h0 : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) atTop (𝓝[Icc 0 1] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨tendsto_one_div_add_atTop_nhds_zero_nat, .of_forall fun n ↦
-      ⟨by positivity, div_le_one_of_le₀ (by simp) (by positivity)⟩⟩
-  have h1 : Tendsto (fun n : ℕ ↦ 1 - 1 / ((n : ℝ) + 1)) atTop (𝓝[Icc 0 1] 1) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_sub 1
-    · filter_upwards [(tendsto_nhdsWithin_iff.1 h0).2] with n hn
-      exact ⟨sub_nonneg.2 hn.2, sub_le_self _ hn.1⟩
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  obtain ⟨n, hn1, hn0⟩ := ((h1.eventually (hφ _ (sub_lt_self _ (half_pos hε)))).and
-    (h0.eventually (hψ _ (sub_lt_self _ (half_pos hε))))).exists
-  linarith [hsum n]
-
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [AddCommMonoid F] [Module ℝ F]
   {B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ} {f g : E → EReal} {x z : E}
 
 /-- One inequality in
-`TauCeti.toReal_sub_toReal_eq_of_forall_epsSubdifferential_inter_nonempty`. -/
+`LowerSemicontinuousOn.toReal_sub_toReal_eq_of_forall_epsSubdifferential_inter_nonempty`. -/
 private theorem toReal_sub_toReal_le_of_forall_epsSubdifferential_inter_nonempty
-    (hf : LowerSemicontinuous f) (hg : LowerSemicontinuous g)
+    (hf : LowerSemicontinuousOn f (segment ℝ x z)) (hg : LowerSemicontinuousOn g (segment ℝ x z))
     (h : ∀ p ∈ segment ℝ x z, ∀ ε : ℝ, 0 < ε →
       (epsSubdifferential B ε f p ∩ epsSubdifferential B ε g p).Nonempty) :
     (f z).toReal - (f x).toReal ≤ (g z).toReal - (g x).toReal := by
@@ -118,19 +79,17 @@ private theorem toReal_sub_toReal_le_of_forall_epsSubdifferential_inter_nonempty
         (ne_bot_of_mem_epsSubdifferential B hyg)⟩
   -- The real representative of a lower semicontinuous function finite on the segment is lower
   -- semicontinuous along it.
-  have hlsc {k : E → EReal} (hk : LowerSemicontinuous k)
+  have hlsc {k : E → EReal} (hk : LowerSemicontinuousOn k (segment ℝ x z))
       (hkfin : ∀ t ∈ Icc (0 : ℝ) 1, ((k (L t)).toReal : EReal) = k (L t)) {t : ℝ}
       (ht : t ∈ Icc (0 : ℝ) 1) :
       LowerSemicontinuousWithinAt (fun t ↦ (k (L t)).toReal) (Icc 0 1) t := by
     intro a (ha : a < (k (L t)).toReal)
     rw [← EReal.coe_lt_coe_iff, hkfin t ht] at ha
-    filter_upwards [nhdsWithin_le_nhds (hLc.continuousAt.eventually (hk (L t) a ha)),
-      self_mem_nhdsWithin] with s hs hsI
-    rw [← hkfin s hsI] at hs
+    filter_upwards [hk.comp hLc.continuousOn hL t ht a ha, self_mem_nhdsWithin] with s hs hsI
+    rw [Function.comp_apply, ← hkfin s hsI] at hs
     exact EReal.coe_lt_coe_iff.1 hs
-  have key := sub_le_sub_of_forall_step (φ := fun t ↦ (f (L t)).toReal)
-    (ψ := fun t ↦ (g (L t)).toReal) (hlsc hf (fun t ht ↦ (hfin t ht).1) (by simp))
-    (hlsc hg (fun t ht ↦ (hfin t ht).2) (by simp)) fun t s hs h0 h1 ↦ ?_
+  have key := (hlsc hf (fun t ht ↦ (hfin t ht).1) (by simp)).sub_le_sub_of_forall_sub_le_sub
+    (hlsc hg (fun t ht ↦ (hfin t ht).2) (by simp)) zero_le_one fun t s hs h0 h1 ↦ ?_
   · simpa [L] using key
   -- A common `ε`-subgradient `y` at `L t` has `s * B (z - x) y` between the two increments.
   have ht : t ∈ Icc (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
@@ -147,11 +106,12 @@ private theorem toReal_sub_toReal_le_of_forall_epsSubdifferential_inter_nonempty
   linarith
 
 /-- **Common approximate subgradients determine increments.** Let `f` and `g` be lower
-semicontinuous. If at every point of the segment from `x` to `z` and for every `ε > 0` they have a
-common `ε`-subgradient, then `f z - f x = g z - g x`; the hypothesis makes these four values
-finite. -/
-theorem toReal_sub_toReal_eq_of_forall_epsSubdifferential_inter_nonempty
-    (hf : LowerSemicontinuous f) (hg : LowerSemicontinuous g)
+semicontinuous on the segment from `x` to `z`. If at every point of the segment and for every
+`ε > 0` they have a common `ε`-subgradient, then `f z - f x = g z - g x`; the hypothesis makes
+these four values finite. -/
+theorem
+    _root_.LowerSemicontinuousOn.toReal_sub_toReal_eq_of_forall_epsSubdifferential_inter_nonempty
+    (hf : LowerSemicontinuousOn f (segment ℝ x z)) (hg : LowerSemicontinuousOn g (segment ℝ x z))
     (h : ∀ p ∈ segment ℝ x z, ∀ ε : ℝ, 0 < ε →
       (epsSubdifferential B ε f p ∩ epsSubdifferential B ε g p).Nonempty) :
     (f z).toReal - (f x).toReal = (g z).toReal - (g x).toReal :=
@@ -270,8 +230,9 @@ theorem _root_.Convex.exists_eq_add_const_of_subdifferential_subset
       f z = g z + c := by
     have hfz := ne_top_of_mem_subdifferential _ hy
     have hgz := ne_top_of_mem_subdifferential _ (h z hy)
-    have hinc := toReal_sub_toReal_eq_of_forall_epsSubdifferential_inter_nonempty hlsc hg
-      (x := x₀) (z := z) fun p hp ε hε ↦ by
+    have hfon := hlsc.lowerSemicontinuousOn (segment ℝ x₀ z)
+    have hinc := hfon.toReal_sub_toReal_eq_of_forall_epsSubdifferential_inter_nonempty
+      (hg.lowerSemicontinuousOn _) fun p hp ε hε ↦ by
         have hfp : f p ≠ ⊤ := (convex_setOf_ne_top hf).segment_subset hf₀ hfz hp
         exact epsSubdifferential_inter_nonempty hf hlsc hg h (hbot p) hfp
           (ne_top_of_mem_segment hf hlsc hg h hg₀ hgz hp (hbot p) hfp) hε
