@@ -60,6 +60,8 @@ spans `V` over a field `K` with `B e e ≠ 0`, the dual of the line `R e` is the
   complement orthogonal to `Z` is `N^∨ ∩ Z`.
 * `LinearMap.map_projectionOnto_le_dualSubmodule_comap_subtype`: the projection of an integral
   submodule lies in the dual of its intersection with `Z` when `B Q Z = 0`.
+* `LinearMap.mem_dualSubmodule_span`: membership in the dual of a span is tested on the spanning
+  set.
 * `LinearMap.mem_dualSubmodule_span_singleton`, `LinearMap.dualSubmodule_span_singleton`: the dual
   of a line, and the dual of a lattice of rank one.
 
@@ -117,6 +119,14 @@ variable {B hσ} in
 theorem mem_dualSubmodule {N : Submodule R V} {x : V} :
     x ∈ B.dualSubmodule hσ N ↔ ∀ y ∈ N, B x y ∈ (1 : Submodule R K) :=
   Iff.rfl
+
+variable {B hσ} in
+/-- Membership in the dual of the `R`-span of a set `s` is tested on `s`: a vector lies in the
+dual of `span R s` if and only if its products with the members of `s` lie in `R`. -/
+theorem mem_dualSubmodule_span {s : Set V} {x : V} :
+    x ∈ B.dualSubmodule hσ (Submodule.span R s) ↔ ∀ y ∈ s, B x y ∈ (1 : Submodule R K) :=
+  -- The vectors `y` with `B x y ∈ R` form the preimage of `R` under `B x`, an `R`-submodule.
+  (Submodule.span_le (p := (1 : Submodule R K).comap ((B x).restrictScalars R)))
 
 /-- Dualizing reverses inclusions. -/
 theorem dualSubmodule_anti : Antitone (B.dualSubmodule hσ) :=
@@ -260,11 +270,8 @@ variable {R K V : Type*} [CommSemiring R] [CommRing K] [Algebra R K]
 /-- A vector lies in the dual of the `R`-line through `e` if and only if its product with `e`
 lies in `R`. -/
 theorem mem_dualSubmodule_span_singleton {e x : V} :
-    x ∈ B.dualSubmodule hσ (R ∙ e) ↔ B x e ∈ (1 : Submodule R K) := by
-  refine ⟨fun hx ↦ hx e (Submodule.mem_span_singleton_self e), fun hx y hy ↦ ?_⟩
-  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hy
-  rw [LinearMap.map_smul_of_tower]
-  exact Submodule.smul_mem _ r hx
+    x ∈ B.dualSubmodule hσ (R ∙ e) ↔ B x e ∈ (1 : Submodule R K) :=
+  mem_dualSubmodule_span.trans Set.forall_mem_singleton
 
 end SpanSingleton
 
