@@ -38,6 +38,9 @@ written there.
   intensity of `ξ`.
 * `TauCeti.Probability.map_occurrences_eq_dirac_zero`: at intensity `0`, the count is `0`
   almost surely.
+* `TauCeti.Probability.tvDist_le_of_abs_integral_stein_le`: the Chen-Stein reduction, which bounds
+  the distance from the Poisson law by bounds on `E[λ f(W + 1) - W f(W)]` for the functions `f`
+  that are Lipschitz with the Stein factor as constant.
 * `TauCeti.Probability.tvDist_le_of_dependencyNeighbourhoods`: the local dependence theorem of
   Arratia, Goldstein and Gordon, with `b₃ = 0`.
 * `TauCeti.Probability.tvDist_poissonBinomialMeasure_le`: the bound of Barbour and Hall for
@@ -50,7 +53,8 @@ difference `ξ(W ∈ A) - Po(λ)(A)` is `E[λ f(W + 1) - W f(W)]`. With `Wᵢ` t
 `i`-th indicator and `Vᵢ` the count outside `N i`, each summand of this expectation splits as
 `pᵢ (f(W + 1) - f(Wᵢ + 1)) + (pᵢ - xᵢ) (f(Wᵢ + 1) - f(Vᵢ + 1)) + (pᵢ - xᵢ) f(Vᵢ + 1)`. The last
 term has mean `0` by the independence, and the Lipschitz bound
-`TauCeti.Probability.abs_poissonSteinSolution_sub_le` bounds the other two.
+`TauCeti.Probability.abs_poissonSteinSolution_sub_le` bounds the other two. The Lipschitz bound is
+what the Chen-Stein reduction asks of `f`.
 
 ## References
 
@@ -274,6 +278,37 @@ private theorem abs_integral_stein_le [DecidableEq ι] {ξ : Measure (ι → Boo
   rw [← Finset.add_sum_erase _ _ (hN i), Finset.sum_add_distrib, sq]
   ring
 
+/-- **The Chen-Stein reduction** for a count of indicators. Let `λ` be the intensity of `ξ` and
+`D = (1 - e^(-λ)) / λ`. If `|E[λ f(W + 1) - W f(W)]| ≤ D c` for every `f : ℕ → ℝ` that is
+Lipschitz with constant `D`, where `W` is the number of occurrences, then the law of `W` is within
+`2 D c` of `Po(λ)`. -/
+theorem tvDist_le_of_abs_integral_stein_le (ξ : Measure (ι → Bool)) [IsProbabilityMeasure ξ]
+    {c : ℝ} (h : ∀ f : ℕ → ℝ,
+      (∀ m n : ℕ, |f m - f n| ≤ (1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ * |(m : ℝ) - n|) →
+        |∫ x, ((intensity ξ : ℝ) * f (occurrences x + 1) - occurrences x * f (occurrences x)) ∂ξ| ≤
+          (1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ * c) :
+    tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
+      2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) * c := by
+  set r := intensity ξ
+  rcases eq_zero_or_pos r with h0 | hr
+  · have hmap : ξ.map occurrences = poissonMeasure r := by
+      rw [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero]
+    simp [hmap, h0]
+  have hev : ∀ A : Set ℕ, (ξ.map occurrences).real A ≤
+      (poissonMeasure r).real A + (1 - Real.exp (-(r : ℝ))) / r * c := fun A ↦ by
+    have h := h _ (abs_poissonSteinSolution_sub_le r A)
+    have hstein : ∀ x : ι → Bool, (r : ℝ) * poissonSteinSolution r A (occurrences x + 1) -
+        occurrences x * poissonSteinSolution r A (occurrences x) =
+          (occurrences ⁻¹' A).indicator 1 x - (poissonMeasure r).real A := fun x ↦ by
+      rw [poissonSteinSolution_stein hr]
+      by_cases hx : occurrences x ∈ A <;> simp [hx]
+    rw [integral_congr_ae (.of_forall hstein), integral_sub .of_finite (integrable_const _),
+      integral_indicator_one (Set.toFinite _).measurableSet, integral_const, probReal_univ,
+      one_smul, ← map_measureReal_apply (measurable_of_finite _) .of_discrete] at h
+    linarith [(abs_sub_le_iff.1 h).1]
+  rw [mul_assoc]
+  exact (tvDist_le_two_mul_iff (by simp)).2 fun A _ ↦ hev A
+
 /-- **The local dependence theorem of Arratia, Goldstein and Gordon**, for dependency
 neighbourhoods. Let `ξ` be the law of a family of indicators and let each `i` lie in its
 neighbourhood `N i`, with the `i`-th indicator independent of the indicators outside `N i`. With
@@ -286,36 +321,8 @@ theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι
     tvDist (ξ.map occurrences) (poissonMeasure (intensity ξ)) ≤
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) *
         (∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
-          ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) := by
-  set r := intensity ξ
-  set b := ∑ i, ∑ j ∈ N i, ξ.real {x | x i = true} * ξ.real {x | x j = true} +
-    ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}
-  have hD : 0 ≤ (1 - Real.exp (-(r : ℝ))) / r :=
-    div_nonneg (sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 r.coe_nonneg))) r.coe_nonneg
-  have hb : 0 ≤ b := add_nonneg
-    (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
-      mul_nonneg measureReal_nonneg measureReal_nonneg)
-    (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ measureReal_nonneg)
-  have hc : 0 ≤ (1 - Real.exp (-(r : ℝ))) / r * b := mul_nonneg hD hb
-  rcases eq_zero_or_pos r with h0 | hr
-  · have hmap : ξ.map occurrences = poissonMeasure r := by
-      rw [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero]
-    rw [hmap, tvDist_self, mul_assoc]
-    exact mul_nonneg zero_le_two hc
-  have hev : ∀ A : Set ℕ, (ξ.map occurrences).real A ≤
-      (poissonMeasure r).real A + (1 - Real.exp (-(r : ℝ))) / r * b := fun A ↦ by
-    have h := abs_integral_stein_le hN hind (abs_poissonSteinSolution_sub_le r A)
-    have hstein : ∀ x : ι → Bool, (r : ℝ) * poissonSteinSolution r A (occurrences x + 1) -
-        occurrences x * poissonSteinSolution r A (occurrences x) =
-          (occurrences ⁻¹' A).indicator 1 x - (poissonMeasure r).real A := fun x ↦ by
-      rw [poissonSteinSolution_stein hr]
-      by_cases hx : occurrences x ∈ A <;> simp [hx]
-    rw [integral_congr_ae (.of_forall hstein), integral_sub .of_finite (integrable_const _),
-      integral_indicator_one (Set.toFinite _).measurableSet, integral_const, probReal_univ,
-      one_smul, ← map_measureReal_apply (measurable_of_finite _) .of_discrete] at h
-    linarith [(abs_sub_le_iff.1 h).1]
-  rw [mul_assoc]
-  exact (tvDist_le_two_mul_iff (by simp)).2 fun A _ ↦ hev A
+          ∑ i, ∑ j ∈ (N i).erase i, ξ.real {x | x i = true ∧ x j = true}) :=
+  tvDist_le_of_abs_integral_stein_le ξ fun _ hf ↦ abs_integral_stein_le hN hind hf
 
 /-- **The bound of Barbour and Hall** for independent indicators: the Poisson-binomial law with
 success probabilities `p i` and the Poisson law with the same mean `λ = ∑ p i` are within
