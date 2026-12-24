@@ -34,7 +34,8 @@ extension `k'/k`, the geometric Frobenius of `k'` maps to the `[k' : k]`-th powe
 * `TauCeti.FiniteEtaleScheme.etaleFundamentalGroupFiniteFieldEquivZHat`: the étale fundamental
   group of `Spec k` at `Spec Ω` is `ℤ̂`, with the automorphism given by the arithmetic Frobenius
   going to `zHat.gen`
-  (`etaleFundamentalGroupFiniteFieldEquivZHat_toAut_frobenius`). It agrees
+  (`etaleFundamentalGroupFiniteFieldEquivZHat_toAut_frobenius`), so the geometric Frobenius goes to
+  `zHat.gen⁻¹` (`etaleFundamentalGroupFiniteFieldEquivZHat_geometricFrobenius`). It agrees
   with `FiniteField.galoisGroupEquivZHat` through `toAut`
   (`etaleFundamentalGroupFiniteFieldEquivZHat_toAut`), and its inverse is
   the lift of Frobenius (`etaleFundamentalGroupFiniteFieldEquivZHat_symm_apply`).
@@ -95,7 +96,7 @@ of the `#k`-power map of `Ω`. -/
 theorem fiberCompInclIso_hom_app_geometricFrobenius_inv_left [Fintype k]
     (Y : FiniteEtaleScheme (Spec (.of k))) (y : (fiber (Spec.algebraMap k Ω)).obj Y) :
     ((fiberCompInclIso _).hom.app Y ((geometricFrobenius k Ω)⁻¹.asIso.hom.app Y y)).left =
-      Spec.map (CommRingCat.ofHom (FiniteField.frobeniusAlgHom k Ω : Ω →+* Ω)) ≫
+      Spec.map (CommRingCat.ofHom (FiniteField.frobeniusAlgEquivOfAlgebraic k Ω : Ω →+* Ω)) ≫
         ((fiberCompInclIso _).hom.app Y y).left := by
   rw [geometricFrobenius_eq_toAut, map_inv, inv_inv, toAut_hom_app_apply]
   exact fiberCompInclIso_hom_app_smul_left k Ω Y _ y
@@ -116,11 +117,12 @@ private theorem exists_fiber_map_eq_geometricFrobenius_inv
     (Over.OverMorphism.ext ?_)
   rw [fiberCompInclIso_hom_app_geometricFrobenius_inv_left, fiberCompInclIso_hom_app_map]
   have key (t : Over.mk (Spec.algebraMap k K) ⟶ Y.obj) :
-      Spec.map (CommRingCat.ofHom (FiniteField.frobeniusAlgHom k K : K →+* K)) ≫ t.left =
+      Spec.map (CommRingCat.ofHom (FiniteField.frobeniusAlgEquivOfAlgebraic k K : K →+* K)) ≫
+          t.left =
         t.left ≫ (Scheme.qPowerFrobeniusOver k n hcard Y.obj).left := by
     rw [← Over.comp_left, Scheme.comp_qPowerFrobeniusOver, Over.comp_left]
     refine congrArg (· ≫ _) ?_
-    simpa using! (Scheme.qPowerFrobeniusOver_pow_left_eq_SpecMap k n hcard K 1).symm
+    simpa only [pow_one] using (Scheme.qPowerFrobeniusOver_pow_left_eq_SpecMap k n hcard K 1).symm
   exact key _
 
 variable {k Ω} in
@@ -205,6 +207,13 @@ theorem etaleFundamentalGroupFiniteFieldEquivZHat_toAut_frobenius :
         (_root_.FiniteField.frobeniusAlgEquivOfAlgebraic k Ω)) = zHat.gen := by
   rw [etaleFundamentalGroupFiniteFieldEquivZHat_toAut,
     FiniteField.galoisGroupEquivZHat_apply_frobenius]
+
+/-- The geometric Frobenius corresponds to the inverse of the canonical generator of `ℤ̂`. -/
+@[simp]
+theorem etaleFundamentalGroupFiniteFieldEquivZHat_geometricFrobenius :
+    etaleFundamentalGroupFiniteFieldEquivZHat k Ω (geometricFrobenius k Ω) = zHat.gen⁻¹ := by
+  rw [geometricFrobenius_eq_toAut, map_inv, map_inv,
+    etaleFundamentalGroupFiniteFieldEquivZHat_toAut_frobenius]
 
 variable {k Ω}
 

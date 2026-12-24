@@ -185,8 +185,8 @@ theorem IsGeometricFrobenius.exists_mapAutFiber_eq_pow {Y : Scheme.{u}} (f : X �
     (Category.assoc _ _ _).symm (mapFiberIso f rfl h γ)
   refine ⟨g', hg', ?_⟩
   rw [mapAutFiber_conjAut f rfl h, Scheme.Hom.residueDegree, ← h',
-    mapAutFiber_comp (X.fromSpecResidueField z) f rfl rfl]
-  rfl
+    mapAutFiber_comp (X.fromSpecResidueField z) f rfl rfl, ContinuousMonoidHom.coe_comp,
+    Function.comp_apply]
 
 /-- On the spectrum of a finite field `k`, the geometric Frobenii at the point of `Spec k` are
 exactly the geometric Frobenius of `k`. -/
