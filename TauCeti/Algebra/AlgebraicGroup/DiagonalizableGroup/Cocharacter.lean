@@ -24,6 +24,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
   point formula `BialgHom.pointsHom_cocharacter`.
 * `BialgHom.cocharacter_id_single`: evaluation of a cocharacter on a group-algebra monomial.
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
+* `BialgHom.cocharacter_injective`: distinct cocharacters of a closed subgroup `D(X)` give distinct
+  cocharacters of `G`.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
 * `BialgHom.pointsHom_cocharacter_mul` and `BialgHom.cocharacter_pow`: products and powers of
   cocharacters of `D(X)`.
@@ -177,6 +179,19 @@ theorem cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V] [Module
   refine iSup_congr fun χ ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
   rw [Set.mem_preimage, Set.mem_singleton_iff, DiagonalizableGroup.pairing_def]
   exact ⟨fun h ↦ by rw [h, toAdd_ofAdd], fun h ↦ by rw [← h, ofAdd_toAdd]⟩
+
+/-- Distinct cocharacters of a closed diagonalizable subgroup `D(X)` of `G` give distinct
+cocharacters of `G`. -/
+theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R X}
+    (hπ : Function.Surjective π) : Function.Injective π.cocharacter := by
+  intro ψ ψ' h
+  ext χ
+  obtain ⟨x, hx⟩ := hπ (MonoidAlgebra.single χ 1)
+  have hsingle (ψ : X →* Multiplicative ℤ) :
+      π.cocharacter ψ x = AddMonoidAlgebra.single (ψ χ).toAdd 1 := by
+    rw [← cocharacter_id_comp, comp_apply, hx, cocharacter_id_single]
+  exact Multiplicative.toAdd.injective (AddMonoidAlgebra.single_left_injective one_ne_zero
+    ((hsingle ψ).symm.trans ((DFunLike.congr_fun h x).trans (hsingle ψ'))))
 
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
 theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]
