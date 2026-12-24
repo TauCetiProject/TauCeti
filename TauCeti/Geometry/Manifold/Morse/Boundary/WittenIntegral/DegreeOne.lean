@@ -446,7 +446,9 @@ theorem exists_eq_comp_signedMorseBoundaryAt_iff_of_finrank_eq_one
   rw [wittenIntegralOne_subtypeDomain_signedMorseFundamentalChain_eq_zero_iff_of_finrank_eq_one hE
       oM,
     exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp hMS
-      (by rw [wittenExtDerivₗ_zero, mem_ker_mextDerivₗ_of_finrank_le hE.le α])]
+      (by
+        rw [wittenExtDerivₗ_zero]
+        exact LinearMap.mem_ker.1 (mem_ker_mextDerivₗ_of_finrank_le hE.le α))]
 
 end Comparison
 

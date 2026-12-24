@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Local.Basic
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.ModelTransport
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Asymptotics
@@ -68,6 +69,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   along an orbit on which the form vanishes.
 * `orbitIntegral_mextDerivₗ`: the orbit integral of an exact form `dψ` along a trajectory from `p`
   to `q` is `ψ(q) - ψ(p)`.
+* `intervalIntegral_orbitIntegrand_of_isPrimitiveOn`,
+  `integral_Ioi_orbitIntegrand_of_isPrimitiveOn`, `integral_Iic_orbitIntegrand_of_isPrimitiveOn`:
+  the local version, for a piece of an orbit inside the domain of a primitive `g` of `φ`, with
+  `hasDerivAt_comp_flow_of_isPrimitiveOn` computing the derivative of `g` along the orbit.
 * `orbitIntegral_funSMulₗ_mextDerivₗ_lt_zero`: the orbit integral of `φ df`, for a smooth
   `φ ≥ 0` positive at a regular point of `f`, is negative there.
 
@@ -291,6 +296,52 @@ theorem orbitIntegral_mextDerivₗ (hf : IsMorse 𝓘(ℝ, E) f) (ψ : SmoothFor
   exact tendsto_nhds_unique
     (intervalIntegral_tendsto_integral (integrable_orbitIntegrand hf _ y) tendsto_neg_atTop_atBot
       tendsto_id) hlim
+
+/-- Along an orbit inside an open set on which `φ` has a primitive `g`, the derivative of `g` is
+the orbit integrand of `φ`. -/
+theorem hasDerivAt_comp_flow_of_isPrimitiveOn {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1} {g : M → ℝ}
+    {U : Set M} (hg : IsPrimitiveOn φ.val g U) {y : M} {s : ℝ} (hs : hX.flow s y ∈ U) :
+    HasDerivAt (fun s ↦ g (hX.flow s y)) (hX.orbitIntegrand φ y s) s := by
+  have h := Manifold.hasDerivAt_comp_curve (γ := fun s ↦ hX.flow s y)
+    ((hg.mdifferentiableOn _ hs).mdifferentiableAt (hg.isOpen.mem_nhds hs))
+    (hX.isMIntegralCurve_flow y s)
+  rwa [orbitIntegrand_apply, ← hg.mextDeriv_eq _ hs, mextDeriv_ofFunction]
+
+/-- Between two times during which an orbit stays where `φ` has a primitive `g`, the integral of
+`φ` along the orbit is the change of `g`. -/
+theorem intervalIntegral_orbitIntegrand_of_isPrimitiveOn {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1}
+    {g : M → ℝ} {U : Set M} (hg : IsPrimitiveOn φ.val g U) {y : M} {a b : ℝ}
+    (hU : ∀ s ∈ uIcc a b, hX.flow s y ∈ U) :
+    ∫ s in a..b, hX.orbitIntegrand φ y s = g (hX.flow b y) - g (hX.flow a y) :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun s hs ↦ hasDerivAt_comp_flow_of_isPrimitiveOn hg (hU s hs))
+    ((continuous_orbitIntegrand φ y).intervalIntegrable a b)
+
+/-- If the forward orbit of a point `y` of `W^s(q)` stays where `φ` has a primitive `g`, the
+integral of `φ` along it is `g(q) - g(y)`. -/
+theorem integral_Ioi_orbitIntegrand_of_isPrimitiveOn (hf : IsMorse 𝓘(ℝ, E) f)
+    {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1} {g : M → ℝ} {U : Set M} (hg : IsPrimitiveOn φ.val g U)
+    {q y : M} (hq : q ∈ U) (hy : y ∈ hX.flow.stableSet q) (hU : ∀ s, 0 ≤ s → hX.flow s y ∈ U) :
+    ∫ s in Ioi 0, hX.orbitIntegrand φ y s = g q - g y := by
+  have h := integral_Ioi_of_hasDerivAt_of_tendsto'
+    (fun s (hs : 0 ≤ s) ↦ hasDerivAt_comp_flow_of_isPrimitiveOn hg (hU s hs))
+    (integrable_orbitIntegrand hf φ y).integrableOn
+    (((hg.mdifferentiableOn _ hq).mdifferentiableAt
+      (hg.isOpen.mem_nhds hq)).continuousAt.tendsto.comp (Flow.mem_stableSet.1 hy))
+  simpa only [Flow.map_zero_apply] using h
+
+/-- If the backward orbit of a point `y` of `W^u(p)` stays where `φ` has a primitive `g`, the
+integral of `φ` along it is `g(y) - g(p)`. -/
+theorem integral_Iic_orbitIntegrand_of_isPrimitiveOn (hf : IsMorse 𝓘(ℝ, E) f)
+    {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1} {g : M → ℝ} {U : Set M} (hg : IsPrimitiveOn φ.val g U)
+    {p y : M} (hp : p ∈ U) (hy : y ∈ hX.flow.unstableSet p) (hU : ∀ s, s ≤ 0 → hX.flow s y ∈ U) :
+    ∫ s in Iic 0, hX.orbitIntegrand φ y s = g y - g p := by
+  have h := integral_Iic_of_hasDerivAt_of_tendsto'
+    (fun s (hs : s ≤ 0) ↦ hasDerivAt_comp_flow_of_isPrimitiveOn hg (hU s hs))
+    (integrable_orbitIntegrand hf φ y).integrableOn
+    (((hg.mdifferentiableOn _ hp).mdifferentiableAt
+      (hg.isOpen.mem_nhds hp)).continuousAt.tendsto.comp (Flow.mem_unstableSet.1 hy))
+  simpa only [Flow.map_zero_apply] using h
 
 /-- **The orbit integral of `φ df` is negative.** For a smooth function `φ ≥ 0` which is positive
 at a regular point `y` of `f`, the orbit integral of the `1`-form `φ df` through `y` is negative:

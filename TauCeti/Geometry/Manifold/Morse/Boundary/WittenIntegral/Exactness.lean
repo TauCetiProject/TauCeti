@@ -225,10 +225,14 @@ theorem exists_wittenExtDerivₗ_eq_and_wittenIntegralZero_eq (h : hX.IsMorseSma
     have hψq : (expSMulEquiv 0 f (-t) ψ).val q.val.val 0 =
         Real.exp (-(t * f q.val.val)) * ψ.val q.val.val 0 := by
       simp [coe_expSMulEquiv]
-    rw [𝔬.wittenIntegralZero_single, hψq, hq, hv, ← mul_assoc (Real.exp _), ← Real.exp_add,
-      add_neg_cancel, Real.exp_zero, one_mul, ← mul_assoc (𝔬.augmentationSign q.val : ℝ),
-      𝔬.augmentationSign_mul_self (R := ℝ) q.property, one_mul, ← Finsupp.smul_single_one q n,
-      map_zsmul, zsmul_eq_mul]
+    rw [𝔬.wittenIntegralZero_single, hψq, hq, hv, ← Finsupp.smul_single_one q n, map_zsmul,
+      zsmul_eq_mul]
+    -- `e^{t f} e^{-t f} = 1` and `η_q² = 1`.
+    have he : Real.exp (t * f q.val.val) * Real.exp (-(t * f q.val.val)) = 1 := by
+      rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
+    linear_combination (n * (𝔬.augmentationSign q.val : ℝ) * 𝔬.augmentationSign q.val *
+        a (Finsupp.single q 1)) * he +
+      (n * a (Finsupp.single q 1)) * 𝔬.augmentationSign_mul_self (R := ℝ) q.property
 
 /-- **Comparison in degree one: exactness.** For every Morse function on a compact manifold, every
 Morse–Smale adapted pseudo-gradient, all orientation data and every `t`, a `1`-form `α` with

@@ -13,7 +13,6 @@ import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Trapping
 import TauCeti.Geometry.Manifold.Morse.Stable.Frame
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.Topology.Germ
 
 /-!
 # Primitives of closed one-forms along a Morse–Smale pseudo-gradient
@@ -86,53 +85,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {hX : IsAdaptedPseudoGradient f X} {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1}
 
-/-! ### Primitives along an orbit -/
-
-/-- Along an orbit inside an open set on which `φ` has a primitive `g`, the derivative of `g` is
-the orbit integrand of `φ`. -/
-private theorem hasDerivAt_comp_flow_of_isPrimitiveOn {g : M → ℝ} {U : Set M}
-    (hg : IsPrimitiveOn φ.val g U) {y : M} {s : ℝ} (hs : hX.flow s y ∈ U) :
-    HasDerivAt (fun s ↦ g (hX.flow s y)) (hX.orbitIntegrand φ y s) s := by
-  have h := Manifold.hasDerivAt_comp_curve (γ := fun s ↦ hX.flow s y)
-    ((hg.mdifferentiableOn _ hs).mdifferentiableAt (hg.isOpen.mem_nhds hs))
-    (hX.isMIntegralCurve_flow y s)
-  rwa [orbitIntegrand_apply, ← hg.mextDeriv_eq _ hs, mextDeriv_ofFunction]
-
-/-- Between two times during which an orbit stays where `φ` has a primitive `g`, the integral of
-`φ` along the orbit is the change of `g`. -/
-private theorem intervalIntegral_orbitIntegrand_of_isPrimitiveOn {g : M → ℝ} {U : Set M}
-    (hg : IsPrimitiveOn φ.val g U) {y : M} {a b : ℝ} (hU : ∀ s ∈ uIcc a b, hX.flow s y ∈ U) :
-    ∫ s in a..b, hX.orbitIntegrand φ y s = g (hX.flow b y) - g (hX.flow a y) :=
-  intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun s hs ↦ hasDerivAt_comp_flow_of_isPrimitiveOn hg (hU s hs))
-    ((continuous_orbitIntegrand φ y).intervalIntegrable a b)
-
-/-- If the forward orbit of a point `y` of `W^s(q)` stays where `φ` has a primitive `g`, the
-integral of `φ` along it is `g(q) - g(y)`. -/
-private theorem integral_Ioi_orbitIntegrand_of_isPrimitiveOn (hf : IsMorse 𝓘(ℝ, E) f) {g : M → ℝ}
-    {U : Set M} (hg : IsPrimitiveOn φ.val g U) {q y : M} (hq : q ∈ U)
-    (hy : y ∈ hX.flow.stableSet q) (hU : ∀ s, 0 ≤ s → hX.flow s y ∈ U) :
-    ∫ s in Ioi 0, hX.orbitIntegrand φ y s = g q - g y := by
-  have h := integral_Ioi_of_hasDerivAt_of_tendsto'
-    (fun s (hs : 0 ≤ s) ↦ hasDerivAt_comp_flow_of_isPrimitiveOn hg (hU s hs))
-    (integrable_orbitIntegrand hf φ y).integrableOn
-    (((hg.mdifferentiableOn _ hq).mdifferentiableAt
-      (hg.isOpen.mem_nhds hq)).continuousAt.tendsto.comp (Flow.mem_stableSet.1 hy))
-  simpa only [Flow.map_zero_apply] using h
-
-/-- If the backward orbit of a point `y` of `W^u(p)` stays where `φ` has a primitive `g`, the
-integral of `φ` along it is `g(y) - g(p)`. -/
-private theorem integral_Iic_orbitIntegrand_of_isPrimitiveOn (hf : IsMorse 𝓘(ℝ, E) f) {g : M → ℝ}
-    {U : Set M} (hg : IsPrimitiveOn φ.val g U) {p y : M} (hp : p ∈ U)
-    (hy : y ∈ hX.flow.unstableSet p) (hU : ∀ s, s ≤ 0 → hX.flow s y ∈ U) :
-    ∫ s in Iic 0, hX.orbitIntegrand φ y s = g y - g p := by
-  have h := integral_Iic_of_hasDerivAt_of_tendsto'
-    (fun s (hs : s ≤ 0) ↦ hasDerivAt_comp_flow_of_isPrimitiveOn hg (hU s hs))
-    (integrable_orbitIntegrand hf φ y).integrableOn
-    (((hg.mdifferentiableOn _ hp).mdifferentiableAt
-      (hg.isOpen.mem_nhds hp)).continuousAt.tendsto.comp (Flow.mem_unstableSet.1 hy))
-  simpa only [Flow.map_zero_apply] using h
-
 /-! ### The candidate primitive -/
 
 /-- The function whose value at a point `y` of `W^s(q)` is `v q` minus the integral of `φ` along
@@ -177,52 +129,19 @@ private theorem flowPrimitive_eventuallyEq {v w : M → ℝ} {c : ℝ}
   rw [flowPrimitive_of_mem_stableSet hyq, flowPrimitive_of_mem_stableSet hyq, hvw q hq
     ((Flow.le_of_mem_stableSet_of_antitone hyq hfc.continuousAt (hX.antitone_flow y)).trans_lt hy)]
 
-/-! ### Being a primitive near a point -/
-
-/-- The function `g` is a primitive of `φ` near `x`. -/
-private def IsPrimitiveNear (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (g : M → ℝ) (x : M) : Prop :=
-  ∃ U, x ∈ U ∧ IsPrimitiveOn φ.val g U
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
-private theorem isOpen_setOf_isPrimitiveNear (g : M → ℝ) : IsOpen {x | IsPrimitiveNear φ g x} :=
-  isOpen_iff_forall_mem_open.2 fun _ ⟨U, hx, hU⟩ ↦ ⟨U, fun _ hy ↦ ⟨U, hy, hU⟩, hU.isOpen, hx⟩
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
-/-- Near a point where `φ` has a primitive `h`, a function is a primitive of `φ` exactly when it
-differs from `h` by a constant. -/
-private theorem isPrimitiveNear_iff {g h : M → ℝ} {U : Set M} (hh : IsPrimitiveOn φ.val h U)
-    {x : M} (hx : x ∈ U) : IsPrimitiveNear φ g x ↔ ∃ c, ∀ᶠ y in 𝓝 x, g y = h y + c := by
-  constructor
-  · rintro ⟨V, hxV, hV⟩
-    have : IsManifold 𝓘(ℝ, E) 1 M := .of_le (n := ∞) (by simp)
-    exact ⟨_, hV.eventuallyEq_add_const hh hxV hx⟩
-  · rintro ⟨c, hc⟩
-    obtain ⟨V, hV, hVo, hxV⟩ := eventually_nhds_iff.1 (hc.and (hh.isOpen.mem_nhds hx))
-    exact ⟨V, hxV, isPrimitiveOn_of_forall_eventuallyEq_add_const hVo fun y hy ↦
-      ⟨h, U, (hV y hy).2, hh, c, eventually_of_mem (hVo.mem_nhds hy) fun z hz ↦ (hV z hz).1⟩⟩
-
-omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
-/-- On a connected set near whose points both `g` and `h` are primitives of `φ`, the two differ by a
-constant. -/
-private theorem sub_eq_sub_of_isPreconnected {g h : M → ℝ} {U C : Set M}
-    (hh : IsPrimitiveOn φ.val h U) (hC : IsPreconnected C) (hCU : C ⊆ U)
-    (hg : ∀ y ∈ C, IsPrimitiveNear φ g y) {y y' : M} (hy : y ∈ C) (hy' : y' ∈ C) :
-    g y - h y = g y' - h y' := by
-  refine eq_of_germ_isConstant_on (f := fun y ↦ g y - h y) (fun u hu ↦ ?_) hC hy hy'
-  obtain ⟨c, hc⟩ := (isPrimitiveNear_iff hh (hCU hu)).1 (hg u hu)
-  exact ⟨c, hc.mono fun y hy ↦ by simp [hy]⟩
+/-! ### Primitives along the orbits -/
 
 /-- **Primitives spread along the flow.** For a closed form `φ`, if the candidate primitive is a
 primitive of `φ` near a point of an orbit, it is one near every point of the orbit. -/
 private theorem isPrimitiveNear_of_flow (hf : IsMorse 𝓘(ℝ, E) f) (hφ : mextDeriv φ.val = 0)
     {v : M → ℝ} {x : M} {t : ℝ}
-    (ht : IsPrimitiveNear φ (hX.flowPrimitive φ v) (hX.flow t x)) :
-    IsPrimitiveNear φ (hX.flowPrimitive φ v) x := by
+    (ht : IsPrimitiveNear φ.val (hX.flowPrimitive φ v) (hX.flow t x)) :
+    IsPrimitiveNear φ.val (hX.flowPrimitive φ v) x := by
   have hflow : Continuous fun p : ℝ × M ↦ hX.flow p.1 p.2 :=
     hX.flow.continuous continuous_fst continuous_snd
   -- A primitive near a point of the orbit gives one near all earlier and later points close by.
-  have key (z : M) : ∀ᶠ s in 𝓝 (0 : ℝ), IsPrimitiveNear φ (hX.flowPrimitive φ v) (hX.flow s z) →
-      IsPrimitiveNear φ (hX.flowPrimitive φ v) z := by
+  have key (z : M) : ∀ᶠ s in 𝓝 (0 : ℝ), IsPrimitiveNear φ.val (hX.flowPrimitive φ v) (hX.flow s z) →
+      IsPrimitiveNear φ.val (hX.flowPrimitive φ v) z := by
     obtain ⟨h, U, hzU, hh⟩ := forall_exists_isPrimitiveOn le_rfl
       (φ.isSmoothForm.of_le (by simp)) hφ z
     have hU : ∀ᶠ p : ℝ × M in 𝓝 0 ×ˢ 𝓝 z, hX.flow p.1 p.2 ∈ U := by
@@ -233,15 +152,15 @@ private theorem isPrimitiveNear_of_flow (hf : IsMorse 𝓘(ℝ, E) f) (hφ : mex
     filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with s hs hsz
     have hPs (u : ℝ) (hu : u ∈ uIcc 0 s) : P u :=
       hδP u ((convex_ball (0 : ℝ) δ).ordConnected.uIcc_subset (Metric.mem_ball_self hδ) hs hu)
-    obtain ⟨c, hc⟩ := (isPrimitiveNear_iff hh (hPQ (hPs s right_mem_uIcc) hQ.self_of_nhds)).1 hsz
-    refine (isPrimitiveNear_iff hh hzU).2 ⟨c, ?_⟩
+    obtain ⟨c, hc⟩ := (hh.isPrimitiveNear_iff (hPQ (hPs s right_mem_uIcc) hQ.self_of_nhds)).1 hsz
+    refine (hh.isPrimitiveNear_iff hzU).2 ⟨c, ?_⟩
     filter_upwards [hQ, (hX.flow.continuous_toFun s).continuousAt.eventually hc] with y hy hyc
     rw [flowPrimitive_flow hf, intervalIntegral_orbitIntegrand_of_isPrimitiveOn hh
       fun u hu ↦ hPQ (hPs u hu) hy, Flow.map_zero_apply] at hyc
     linarith
   -- So the times at which it is a primitive form an open and closed set.
-  set T := {s | IsPrimitiveNear φ (hX.flowPrimitive φ v) (hX.flow s x)}
-  have hTo : IsOpen T := (isOpen_setOf_isPrimitiveNear _).preimage
+  set T := {s | IsPrimitiveNear φ.val (hX.flowPrimitive φ v) (hX.flow s x)}
+  have hTo : IsOpen T := (isOpen_setOf_isPrimitiveNear _ _).preimage
     (hX.flow.continuous continuous_id continuous_const)
   have hTc : IsClosed T := by
     refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun s hs ↦ ?_)
@@ -349,24 +268,24 @@ private theorem exists_forall_eq_of_manifoldMorseIndex_eq_one {p : M} (φp : Mor
     φp.toChart_symm_negativeExtend_ne (fun h ↦ ha0 (congrFun h ⟨i, hi⟩)) (hpt ha).2.2.1
   have hhalf := hdW _ (hpt hp1).2.1 _ (hpt hp2).2.1 (hpt hp1).2.2.2 (hpt hp2).2.2.2
     (hnep hp1 (by positivity)) (hnep hp2 (neg_ne_zero.2 (by positivity)))
-  have hproj : IsLinearMap ℝ fun z : Fin (Module.finrank ℝ E) → ℝ ↦ z i :=
-    (LinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i).isLinear
+  -- The half `{z | 0 < a * z i}` of the ball is convex and contains the point of `W^u(p)` at `a`.
+  have hside {a : ℝ} (ha : a ∈ Metric.ball (0 : ℝ) δ) {z : Fin (Module.finrank ℝ E) → ℝ}
+      (hz : ‖z‖ < r) (hza : 0 < a * z i) :
+      d (φp.toChart.symm (φp.coord.symm z)) =
+        d (φp.toChart.symm (φp.negativeExtend fun _ ↦ a)) := by
+    have hproj : IsLinearMap ℝ fun z : Fin (Module.finrank ℝ E) → ℝ ↦ a * z i :=
+      (a • LinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i).isLinear
+    rw [← φp.coord.symm_apply_apply (φp.negativeExtend fun _ ↦ a)]
+    refine hd (Metric.ball 0 r ∩ {z | 0 < a * z i})
+      ((convex_ball _ _).inter (convex_halfSpace_gt hproj 0)).isPreconnected
+      (fun z hz ↦ ⟨mem_ball_zero_iff.1 hz.1, hne.2 (right_ne_zero_of_mul hz.2.ne')⟩) z
+      ⟨mem_ball_zero_iff.2 hz, hza⟩ _ ⟨mem_ball_zero_iff.2 (hpt ha).1, ?_⟩
+    rw [mem_ofPred_eq, hcoord]
+    exact mul_self_pos.2 (left_ne_zero_of_mul hza.ne')
   refine ⟨d (φp.toChart.symm (φp.negativeExtend fun _ ↦ δ / 2)), fun z hz hzi ↦ ?_⟩
   rcases (hne.1 hzi).lt_or_gt with hneg | hpos
-  · rw [hhalf, ← φp.coord.symm_apply_apply (φp.negativeExtend fun _ ↦ -(δ / 2))]
-    refine hd (Metric.ball 0 r ∩ {z | z i < 0})
-      ((convex_ball _ _).inter (convex_halfSpace_lt hproj 0)).isPreconnected
-      (fun z hz ↦ ⟨mem_ball_zero_iff.1 hz.1, hne.2 (ne_of_lt hz.2)⟩) z
-      ⟨mem_ball_zero_iff.2 hz, hneg⟩ _ ⟨mem_ball_zero_iff.2 (hpt hp2).1, ?_⟩
-    rw [mem_ofPred_eq, hcoord]
-    linarith
-  · rw [← φp.coord.symm_apply_apply (φp.negativeExtend fun _ ↦ δ / 2)]
-    refine hd (Metric.ball 0 r ∩ {z | 0 < z i})
-      ((convex_ball _ _).inter (convex_halfSpace_gt hproj 0)).isPreconnected
-      (fun z hz ↦ ⟨mem_ball_zero_iff.1 hz.1, hne.2 (ne_of_gt hz.2)⟩) z
-      ⟨mem_ball_zero_iff.2 hz, hpos⟩ _ ⟨mem_ball_zero_iff.2 (hpt hp1).1, ?_⟩
-    rw [mem_ofPred_eq, hcoord]
-    linarith
+  · exact (hside hp2 hz (mul_pos_of_neg_of_neg (by linarith) hneg)).trans hhalf.symm
+  · exact hside hp1 hz (mul_pos (by positivity) hpos)
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- In a Morse chart at `p` with at least two negative weights, the points of a coordinate ball off
@@ -468,7 +387,7 @@ leaving `p`. At index `0` there are no points off `W^s(p)`, and any constant `c�
 private theorem exists_eventually_flowPrimitive_eq_add_const (hf : IsMorse 𝓘(ℝ, E) f) {p : M}
     (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) {h v : M → ℝ} {N : Set M} (hh : IsPrimitiveOn φ.val h N)
     (hpN : p ∈ N)
-    (hv : ∀ᶠ y in 𝓝 p, y ∉ hX.flow.stableSet p → IsPrimitiveNear φ (hX.flowPrimitive φ v) y)
+    (hv : ∀ᶠ y in 𝓝 p, y ∉ hX.flow.stableSet p → IsPrimitiveNear φ.val (hX.flowPrimitive φ v) y)
     (hv1 : manifoldMorseIndex 𝓘(ℝ, E) f p = 1 → ∀ q₁ q₂,
       ∀ y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₁,
       ∀ y₂ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₂, y₁ ≠ p → y₂ ≠ p →
@@ -484,7 +403,7 @@ private theorem exists_eventually_flowPrimitive_eq_add_const (hf : IsMorse 𝓘(
       (hSr : ∀ z ∈ S, ‖z‖ < r ∧ ¬∀ i, φp.weight i < 0 → z i = 0) (z) (hz : z ∈ S)
       (z') (hz' : z' ∈ S) :
       d (φp.toChart.symm (φp.coord.symm z)) = d (φp.toChart.symm (φp.coord.symm z')) := by
-    refine sub_eq_sub_of_isPreconnected hh (hS.image (fun z ↦ φp.toChart.symm (φp.coord.symm z))
+    refine hh.sub_eq_sub_of_isPreconnected (hS.image (fun z ↦ φp.toChart.symm (φp.coord.symm z))
       (φp.toChart.continuousOn_symm.comp
         φp.coord.symm.toLinearMap.continuous_of_finiteDimensional.continuousOn
         fun z hz ↦ (hball z (hSr z hz).1).1)) ?_ ?_ (mem_image_of_mem _ hz) (mem_image_of_mem _ hz')
@@ -525,29 +444,29 @@ value will do. -/
 private theorem exists_forall_isPrimitiveNear (hf : IsMorse 𝓘(ℝ, E) f) (hφ : mextDeriv φ.val = 0)
     {p : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) {v : M → ℝ}
     (hv : ∀ q, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 → f q < f p →
-      IsPrimitiveNear φ (hX.flowPrimitive φ v) q)
+      IsPrimitiveNear φ.val (hX.flowPrimitive φ v) q)
     (hv1 : manifoldMorseIndex 𝓘(ℝ, E) f p = 1 → ∀ q₁ q₂,
       ∀ y₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₁,
       ∀ y₂ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q₂, y₁ ≠ p → y₂ ≠ p →
         v q₁ - hX.orbitIntegral φ y₁ = v q₂ - hX.orbitIntegral φ y₂) :
     ∃ κ, (manifoldMorseIndex 𝓘(ℝ, E) f p = 0 → κ = v p) ∧
       ∀ w : M → ℝ, (∀ q, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 → f q < f p → w q = v q) → w p = κ →
-        IsPrimitiveNear φ (hX.flowPrimitive φ w) p := by
+        IsPrimitiveNear φ.val (hX.flowPrimitive φ w) p := by
   obtain ⟨h, N, hpN, hh⟩ := forall_exists_isPrimitiveOn le_rfl
     (φ.isSmoothForm.of_le (by simp)) hφ p
   have hN := hh.isOpen.mem_nhds hpN
   have hloc := eventually_forall_flow_mem_and_exists_mem_stableSet (hX := hX) hf hp hN
   -- The points close to `p` off `W^s(p)` flow to critical points below `p`.
   have hoff : ∀ᶠ y in 𝓝 p, y ∉ hX.flow.stableSet p →
-      IsPrimitiveNear φ (hX.flowPrimitive φ v) y := hloc.mono fun y hy hys ↦ by
+      IsPrimitiveNear φ.val (hX.flowPrimitive φ v) y := hloc.mono fun y hy hys ↦ by
     obtain ⟨q, hq, hqp, hyq⟩ := hy.2 hys
     obtain ⟨t, ht⟩ := ((Flow.mem_stableSet.1 hyq).eventually_mem
-      ((isOpen_setOf_isPrimitiveNear _).mem_nhds (hv q hq hqp))).exists
+      ((isOpen_setOf_isPrimitiveNear _ _).mem_nhds (hv q hq hqp))).exists
     exact isPrimitiveNear_of_flow hf hφ ht
   obtain ⟨c, hc0, hc⟩ :=
     exists_eventually_flowPrimitive_eq_add_const hf hp hh hpN hoff hv1 (v p - h p)
   refine ⟨h p + c, fun h0 ↦ by rw [hc0 h0]; ring, fun w hwv hwp ↦
-    (isPrimitiveNear_iff hh hpN).2 ⟨c, ?_⟩⟩
+    (hh.isPrimitiveNear_iff hpN).2 ⟨c, ?_⟩⟩
   filter_upwards [hloc, hc] with y hy hyc
   by_cases hys : y ∈ hX.flow.stableSet p
   · rw [flowPrimitive_of_mem_stableSet hys, hwp,
@@ -583,7 +502,7 @@ private theorem exists_forall_isPrimitiveNear_of_lt (h : hX.IsMorseSmale) (hf : 
     ∀ c, {q | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 ∧ f q < c}.ncard ≤ n →
       ∃ v : M → ℝ, (∀ q, manifoldMorseIndex 𝓘(ℝ, E) f q = 0 → v q = a q) ∧
         ∀ q, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 → f q < c →
-          IsPrimitiveNear φ (hX.flowPrimitive φ v) q := by
+          IsPrimitiveNear φ.val (hX.flowPrimitive φ v) q := by
   classical
   have hfin (c : ℝ) : {q | mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0 ∧ f q < c}.Finite :=
     hf.finite_setOf_mfderiv_eq_zero.subset fun q hq ↦ hq.1
@@ -625,7 +544,7 @@ private theorem exists_forall_isPrimitiveNear_of_lt (h : hX.IsMorseSmale) (hf : 
             v q' := dite_eq_right fun h' ↦ hq'.ne h'.2
       rcases (hmax hq hqc).lt_or_eq with hlt | heq
       · obtain ⟨U, hqU, hU⟩ := hv q hq hlt
-        refine (isPrimitiveNear_iff hU hqU).2 ⟨0, ?_⟩
+        refine (hU.isPrimitiveNear_iff hqU).2 ⟨0, ?_⟩
         exact (flowPrimitive_eventuallyEq (hX := hX) (fun q' _ hq' ↦ hagree q' hq') hlt).mono
           fun y hy ↦ hy.trans (add_zero _).symm
       · exact hκ q hq heq _ (fun q' _ hq' ↦ hagree q' (heq ▸ hq')) (dite_eq_left ⟨hq, heq⟩)
@@ -651,18 +570,18 @@ theorem IsMorseSmale.exists_mextDerivₗ_eq_of_forall_sub_orbitIntegral_eq (h : 
   obtain ⟨c, hc⟩ := (hf.finite_setOf_mfderiv_eq_zero.image f).bddAbove
   obtain ⟨v, hva, hv⟩ := exists_forall_isPrimitiveNear_of_lt h hf hφ' ha _ (c + 1) le_rfl
   have hcrit (q : M) (hq : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f q = 0) :
-      IsPrimitiveNear φ (hX.flowPrimitive φ v) q :=
+      IsPrimitiveNear φ.val (hX.flowPrimitive φ v) q :=
     hv q hq ((hc (mem_image_of_mem f hq)).trans_lt (lt_add_one c))
   -- Every point flows to a critical point, so the candidate is a primitive everywhere.
-  have hnear (x : M) : IsPrimitiveNear φ (hX.flowPrimitive φ v) x := by
+  have hnear (x : M) : IsPrimitiveNear φ.val (hX.flowPrimitive φ v) x := by
     obtain ⟨q, hq, hxq⟩ := hX.exists_mem_stableSet x
     obtain ⟨t, ht⟩ := ((Flow.mem_stableSet.1 hxq).eventually_mem
-      ((isOpen_setOf_isPrimitiveNear _).mem_nhds (hcrit q hq))).exists
+      ((isOpen_setOf_isPrimitiveNear _ _).mem_nhds (hcrit q hq))).exists
     exact isPrimitiveNear_of_flow hf hφ' ht
   have hsmooth : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ (hX.flowPrimitive φ v) := fun x ↦ by
     obtain ⟨g, hg, U, hxU, hU⟩ :=
       exists_contMDiff_isPrimitiveOn (r := ⊤) le_top φ.isSmoothForm hφ' x
-    obtain ⟨c, hc⟩ := (isPrimitiveNear_iff hU hxU).1 (hnear x)
+    obtain ⟨c, hc⟩ := (hU.isPrimitiveNear_iff hxU).1 (hnear x)
     exact ((hg x).add contMDiffAt_const).congr_of_eventuallyEq hc
   let G : C^∞⟮𝓘(ℝ, E), M; ℝ⟯ := ⟨_, hsmooth⟩
   refine ⟨SmoothForm.ofFunction G, Subtype.ext (funext fun x ↦ ?_), fun q hq hq0 ↦ ?_⟩
