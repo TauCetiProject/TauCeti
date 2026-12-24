@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
-public import TauCeti.Topology.Algebra.GroupAction.LevelTower.Limit
+public import TauCeti.Topology.Algebra.GroupAction.LevelTower.Basic
 public import TauCeti.Topology.Covering.IsFiniteCover
 import TauCeti.GroupTheory.DoubleCoset.Fiber
 import TauCeti.Topology.Algebra.ProperAction.Basic
@@ -92,19 +92,19 @@ theorem isQuotientCoveringMap_levelTower_map [TopologicalSpace G] [SeparatelyCon
     IsQuotientCoveringMap ((levelTower X hmono).map f) (H j ⧸ (H i).subgroupOf (H j)) := by
   have := isCompact_iff_compactSpace.1 hcomp
   have := properSMul_of_compactSpace (H j) X
-  -- The level `i` of the tower is by definition the orbit space `X ⧸ H i` (`levelTower_obj`).
+  rw [coe_levelTower_map]
   exact isQuotientCoveringMap_map_of_le_orbitRel (hmono f.le) hopen hstab
 
 /-- **The degree of a transition map of a level tower.** If `H i` contains the stabilizers in
-`H j` of all points, then every fibre of the transition map from the level `i` to the level `j` has
-`[H j : H i]` points. No topology is involved, and both sides are `0` when the index is
-infinite. -/
+`H j` of the points of an `H j`-orbit `q`, then the fibre over `q` of the transition map from the
+level `i` to the level `j` has `[H j : H i]` points. No topology is involved, and both sides are `0`
+when the index is infinite. -/
 theorem natCard_fiber_levelTower_map (hmono : Monotone H) {i j : ι} (f : i ⟶ j)
-    (hstab : ∀ x : X, stabilizer (H j) x ≤ (H i).subgroupOf (H j))
-    (q : (levelTower X hmono).obj j) :
+    (q : MulAction.orbitRel.Quotient (H j) X)
+    (hstab : ∀ x ∈ q.orbit, stabilizer (H j) x ≤ (H i).subgroupOf (H j)) :
     Nat.card ((levelTower X hmono).map f ⁻¹' {q}) = (H i).relIndex (H j) := by
   rw [coe_levelTower_map]
-  exact natCard_preimage_map_of_le_orbitRel_of_stabilizer_le (hmono f.le) hstab q
+  exact natCard_preimage_map_of_le_orbitRel_of_stabilizer_le (hmono f.le) q hstab
 
 end Tower
 

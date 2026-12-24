@@ -86,7 +86,8 @@ an open subgroup of finite index (`OpenSubgroup.isOpen_normalCore`). Then the pr
 theorem isCoveringMap_map_of_le_orbitRel_subgroup_le {H : Subgroup G}
     (hH : IsOpen (H.normalCore : Set G)) (hstab : ∀ x : X, stabilizer G x ≤ H) :
     IsCoveringMap (Setoid.map_of_le (orbitRel_subgroup_le (α := X) H)) := by
-  have hcore := MulAction.forall_stabilizer_le_normalCore_iff.2 hstab
+  have hcore (x : X) : stabilizer G x ≤ H.normalCore :=
+    MulAction.stabilizer_le_normalCore_iff.2 fun g ↦ hstab (g • x)
   let q := Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) H.normalCore_le)
   refine (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hcore).isCoveringMap_of_comp
     (H := H.map (QuotientGroup.mk' H.normalCore)) (qH := q)

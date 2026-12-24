@@ -76,8 +76,8 @@ equivariant maps and invariant subsets live in
   pullback (`TauCeti.MulAction.orbitRelQuotientRec_apply_mk`).
 * `TauCeti.MulAction.stabilizer_smul_le_iff_of_normal`: whether a point stabilizer lies in a
   normal subgroup depends only on the orbit of the point.
-* `TauCeti.MulAction.forall_stabilizer_le_normalCore_iff`: a subgroup contains the stabilizers of
-  all points exactly when its normal core does.
+* `TauCeti.MulAction.stabilizer_le_normalCore_iff`: the normal core of a subgroup contains the
+  stabilizer of a point exactly when the subgroup contains the stabilizers along its orbit.
 * `TauCeti.MulAction.stabilizer_sigma_mk`: the stabilizer of a sigma point is its fibre
   stabilizer.
 * `TauCeti.MulAction.orbitRelQuotientSigmaEquiv`: the orbit space of a componentwise sigma
@@ -526,14 +526,15 @@ theorem MulAction.stabilizer_smul_le_iff_of_normal {N : Subgroup G} [N.Normal] {
     ← Subgroup.Normal.map_conj_eq N g]
   exact Subgroup.map_le_map_iff_of_injective (MulAut.conj g).injective
 
-/-- **Containment of all stabilizers in a subgroup is containment in its normal core.** The
-stabilizer of `g • x` is the conjugate by `g` of that of `x`, so a subgroup containing the
-stabilizers of all points contains all their conjugates. -/
-theorem MulAction.forall_stabilizer_le_normalCore_iff {H : Subgroup G} :
-    (∀ x : X, _root_.MulAction.stabilizer G x ≤ H.normalCore) ↔
-      ∀ x : X, _root_.MulAction.stabilizer G x ≤ H :=
-  ⟨fun h x ↦ (h x).trans H.normalCore_le, fun h x s hs g ↦ h (g • x) <| by
-    simpa [_root_.MulAction.mem_stabilizer_iff, mul_smul] using hs⟩
+/-- **Containment of a stabilizer in the normal core.** The stabilizer of `g • x` is the conjugate
+by `g` of that of `x`, so the normal core of `H` contains the stabilizer of `x` exactly when `H`
+contains the stabilizers of all points in the orbit of `x`. -/
+theorem MulAction.stabilizer_le_normalCore_iff {H : Subgroup G} {x : X} :
+    _root_.MulAction.stabilizer G x ≤ H.normalCore ↔
+      ∀ g : G, _root_.MulAction.stabilizer G (g • x) ≤ H :=
+  ⟨fun h _ ↦ (MulAction.stabilizer_smul_le_iff_of_normal.2 h).trans H.normalCore_le,
+    fun h s hs g ↦ h g <| by
+      simpa [_root_.MulAction.mem_stabilizer_iff, mul_smul] using hs⟩
 
 section Sum
 

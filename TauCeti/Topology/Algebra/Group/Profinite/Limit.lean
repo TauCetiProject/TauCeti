@@ -12,7 +12,6 @@ import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Group.DirectedIntersection
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Limit
-import TauCeti.Topology.Algebra.GroupAction.Orbit.Limit
 
 /-!
 # Profinite groups: the finite-quotient limit description
@@ -98,13 +97,11 @@ the limit description can be checked one finite quotient at a time. -/
 theorem continuous_iff_forall_continuous_mk {X : Type*} [TopologicalSpace X] {f : X → G} :
     Continuous f ↔ ∀ U : OpenNormalSubgroup G,
       Continuous fun x ↦ (f x : G ⧸ U.toSubgroup) := by
-  -- `G ⧸ U` is by definition the orbit space of the right translation action of `U` on `G`.
-  refine MulAction.continuous_iff_forall_continuous_mk (G := Gᵐᵒᵖ)
-    (H := fun U : OpenNormalSubgroup G ↦ U.toSubgroup.op) fun s hs ↦ ?_
-  obtain ⟨W, hWs, hW, h1⟩ := mem_nhds_iff.1
-    (MulOpposite.continuous_op.continuousAt.preimage_mem_nhds hs)
+  refine (isInducing_pi_quotientGroupMk (H := fun U : OpenNormalSubgroup G ↦ U.toSubgroup)
+    fun s hs ↦ ?_).continuous_iff.trans continuous_pi_iff
+  obtain ⟨W, hWs, hW, h1⟩ := mem_nhds_iff.1 hs
   obtain ⟨U, hU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hW h1
-  exact ⟨U, fun g hg ↦ hWs (hU hg)⟩
+  exact ⟨U, hU.trans hWs⟩
 
 /-- A map into a profinite group has dense range exactly when its composite with the quotient map
 onto every finite quotient is surjective: the cosets of the open normal subgroups form a basis of

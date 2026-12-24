@@ -113,6 +113,7 @@ def MulAction.orbitRelQuotientSubgroupOfMulAction (hHK : H ≤ K) [(H.subgroupOf
     (Subgroup.inclusion (Subgroup.le_normalizer_of_normal_subgroupOf hHK)) fun _ hk ↦ hk)
 
 /-- The action of `K ⧸ H` on the space of `H`-orbits translates representatives. -/
+@[simp]
 theorem MulAction.orbitRelQuotientSubgroupOf_smul_mk (hHK : H ≤ K) [(H.subgroupOf K).Normal]
     (k : K) (x : X) :
     letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK

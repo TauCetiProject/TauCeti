@@ -13,7 +13,6 @@ public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 public import TauCeti.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.Topology.Compactness.LocallyCompact
 import TauCeti.Topology.Homeomorph.Quotient
 import TauCeti.Topology.Maps.IsOpenMap

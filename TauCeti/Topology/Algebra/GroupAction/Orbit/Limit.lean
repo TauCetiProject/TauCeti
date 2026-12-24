@@ -27,7 +27,7 @@ axiom is what makes the point above a compatible family unique.
 
 For the right translation action of `H i` on `X = G` the orbit spaces are the coset spaces
 `G ⧸ H i`; see `TauCeti.Topology.Algebra.Group.OpenSubgroup.Limit`. The orbit spaces are organised
-into a functor to `TopCat` in `TauCeti.Topology.Algebra.GroupAction.LevelTower.Limit`.
+into a functor to `TopCat` in `TauCeti.Topology.Algebra.GroupAction.LevelTower.Basic`.
 
 ## Main results
 

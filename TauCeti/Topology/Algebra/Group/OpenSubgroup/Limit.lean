@@ -28,12 +28,14 @@ compact. If the family is moreover a neighbourhood basis of `1` and `G` is T₀,
 continuous maps `S → G ⧸ H i` are the same as a continuous map `S → G`.
 
 The coset space `G ⧸ K` is the orbit space of the right translation action of `K` on `G`, so these
-statements are the case `X = G` of `TauCeti.MulAction.isEmbedding_pi_mk`,
+statements are the case `X = G` of `TauCeti.MulAction.isInducing_pi_mk`,
 `TauCeti.MulAction.exists_forall_mk_eq` and
 `TauCeti.MulAction.existsUnique_continuousMap_forall_mk_eq`, for a group acting on a space `X`.
 
 ## Main results
 
+* `TauCeti.isInducing_pi_quotientGroupMk`: the topology of `G` is induced from the coset spaces by
+  a family of subgroups, if every neighbourhood of `1` contains one of them.
 * `TauCeti.isEmbedding_pi_mk_openSubgroup`: the map `G → ∀ K, G ⧸ K` is a topological
   embedding.
 * `TauCeti.exists_forall_quotientGroupMk_eq`: a compatible family of cosets of the subgroups in a
@@ -61,18 +63,26 @@ namespace TauCeti
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
 
+/-- **The topology of a group is induced from its coset spaces by small subgroups.** If every
+neighbourhood of `1` contains one of the subgroups `H i`, then the map from `G` to the product of the
+coset spaces `G ⧸ H i` is inducing. -/
+theorem isInducing_pi_quotientGroupMk [ContinuousMul G] {ι : Type*} {H : ι → Subgroup G}
+    (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s) :
+    IsInducing fun (g : G) i ↦ (g : G ⧸ H i) := by
+  -- `G ⧸ H i` is by definition the orbit space of the right translation action of `H i` on `G`.
+  refine MulAction.isInducing_pi_mk (G := Gᵐᵒᵖ) (H := fun i ↦ (H i).op) fun s hs ↦ ?_
+  obtain ⟨i, hi⟩ := hbasis _ (MulOpposite.continuous_op.continuousAt.preimage_mem_nhds hs)
+  exact ⟨i, fun g hg ↦ hi hg⟩
+
 /-- In a T₀ group whose open subgroups form a basis of neighbourhoods of `1`, the map to the
 product of the coset spaces `G ⧸ K` over all open subgroups `K` is a topological embedding. All open
 subgroups are used, not only the normal ones: without compactness, the normal open subgroups need
 not form a basis of neighbourhoods of `1`. -/
 theorem isEmbedding_pi_mk_openSubgroup [NonarchimedeanGroup G] [T0Space G] :
-    IsEmbedding fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) := by
-  -- `G ⧸ K` is by definition the orbit space of the right translation action of `K` on `G`.
-  refine MulAction.isEmbedding_pi_mk (G := Gᵐᵒᵖ) (H := fun K : OpenSubgroup G ↦ K.toSubgroup.op)
-    fun s hs ↦ ?_
-  obtain ⟨K, -, hK⟩ := (NonarchimedeanGroup.nhds_one_hasBasis_openSubgroup G).mem_iff.1
-    (MulOpposite.continuous_op.continuousAt.preimage_mem_nhds hs)
-  exact ⟨K, fun g hg ↦ hK hg⟩
+    IsEmbedding fun (g : G) (K : OpenSubgroup G) ↦ (g : G ⧸ K.toSubgroup) :=
+  (isInducing_pi_quotientGroupMk fun _ hs ↦
+    let ⟨K, _, hK⟩ := (NonarchimedeanGroup.nhds_one_hasBasis_openSubgroup G).mem_iff.1 hs
+    ⟨K, hK⟩).isEmbedding
 
 section Family
 
