@@ -390,9 +390,9 @@ theorem map_woronowiczCharacter_one_coefficientMatrix (b : Basis ι ℂ M)
   simp
 
 /-- **The square of the antipode on a unitary coefficient matrix.** If `u` is the coefficient matrix
-of a simple comodule in a basis where it is unitary, then `S² (u) = F * u * f_(-1) (u)`, where `F` is
-the transpose of the normalized unitarizing matrix. As `f_(-1) (u)` is the inverse of `F = f_1 (u)`,
-this is `S² (u) = F * u * F⁻¹`. -/
+of a simple comodule in a basis where it is unitary, then `S² (u) = F * u * f_(-1) (u)`, where `F`
+is the transpose of the normalized unitarizing matrix. As `f_(-1) (u)` is the inverse of
+`F = f_1 (u)`, this is `S² (u) = F * u * F⁻¹`. -/
 theorem map_antipode_antipode_coefficientMatrix (b : Basis ι ℂ M)
     (hu : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
     (coefficientMatrix (C := A) b).map (HopfAlgebra.antipode ℂ ∘ₗ HopfAlgebra.antipode ℂ) =
