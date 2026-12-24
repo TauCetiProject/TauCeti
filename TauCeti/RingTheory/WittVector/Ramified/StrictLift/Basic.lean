@@ -181,12 +181,6 @@ theorem apply_eq_zero_iff (hρ : IsStrictLift π ρ) {s : S} : ρ s = 0 ↔ alge
 theorem algebraMap_eq_zero (hρ : IsStrictLift π ρ) : algebraMap O A π = 0 := by
   rw [← ρ.commutes, hρ.apply_eq_zero_iff]
 
-/-- An algebra which has a strict lift is reduced. -/
-theorem isReduced (hρ : IsStrictLift π ρ) : IsReduced A :=
-  have := hρ.perfectRing
-  isReduced_of_perfectRing_of_ne_one (n := q) fun h ↦
-    not_subsingleton (ResidueField O) (Nat.card_eq_one_iff_unique.1 h).1
-
 /-- An element of a strict lift is a unit exactly when its reduction is. -/
 theorem isUnit_apply_iff (hρ : IsStrictLift π ρ) {s : S} : IsUnit (ρ s) ↔ IsUnit s := by
   have := hρ.isAdicComplete

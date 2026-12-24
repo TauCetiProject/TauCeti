@@ -201,7 +201,7 @@ theorem coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta {ξ : RamifiedWittVecto
     rw [coeffResidue_apply, ← mk_fontaineTheta, hξ, map_zero]
 
 /-- If `ξ` is a distinguished element of `ker θ_Q`, then `(ξ_0)♯` is a unit multiple of `π`. -/
-theorem associated_teichmuller₀_coeff_zero {ξ : RamifiedWittVector π T}
+theorem associated_teichmuller₀_coeff_zero_of_isDistinguished {ξ : RamifiedWittVector π T}
     (hξ : θ ξ = 0) (hd : ξ.IsDistinguished) :
     Associated (ξ.coeff 0)♯ (algebraMap O R π) := by
   obtain ⟨u, hu⟩ := (isDistinguished_iff_exists_unit algebraMap_uniformizer_eq_zero).1 hd
@@ -244,7 +244,7 @@ theorem ker_fontaineTheta_eq_span_of_isDistinguished {ξ : RamifiedWittVector π
     (hξ : θ ξ = 0) (hd : ξ.IsDistinguished) : kerθ = Ideal.span {ξ} := by
   have hρ := isStrictLift_ghostComponent_zero (π := π) (A := T) algebraMap_uniformizer_eq_zero
   have := hρ.isAdicComplete
-  have ha := associated_teichmuller₀_coeff_zero hξ hd
+  have ha := associated_teichmuller₀_coeff_zero_of_isDistinguished hξ hd
   refine le_antisymm ?_ ((Ideal.span_singleton_le_iff_mem _).2 hξ)
   refine Submodule.le_of_le_sup_smul_of_fg (I := Ideal.span {algebraMap O _ π})
     (Submodule.fg_span_singleton ξ) fun x hx ↦ ?_
@@ -281,8 +281,9 @@ theorem ker_fontaineTheta_eq_span_iff_isDistinguished {ξ : RamifiedWittVector �
     (coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta hξ) y).1 hdd).2
 
 /-- Two distinguished elements of `ker θ_Q` differ by a unit. -/
-theorem associated_of_isDistinguished {ξ ξ' : RamifiedWittVector π T} (hξ : θ ξ = 0)
-    (hd : ξ.IsDistinguished) (hξ' : θ ξ' = 0) (hd' : ξ'.IsDistinguished) : Associated ξ ξ' := by
+theorem associated_of_mem_ker_fontaineTheta_of_isDistinguished {ξ ξ' : RamifiedWittVector π T}
+    (hξ : θ ξ = 0) (hd : ξ.IsDistinguished) (hξ' : θ ξ' = 0) (hd' : ξ'.IsDistinguished) :
+    Associated ξ ξ' := by
   obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.1 <|
     (ker_fontaineTheta_eq_span_of_isDistinguished hξ hd).le hξ'
   refine associated_unit_mul_right _ _ ?_
@@ -301,8 +302,7 @@ theorem exists_isDistinguished_ker_fontaineTheta_eq_span :
 or `π`-torsion. -/
 theorem mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span {ξ : RamifiedWittVector π T}
     (h : kerθ = Ideal.span {ξ}) : ξ ∈ nonZeroDivisors (RamifiedWittVector π T) :=
-  have := (isStrictLift_ghostComponent_zero (π := π) (A := T)
-    algebraMap_uniformizer_eq_zero).isReduced
+  have := isReduced_of_perfectRing T p
   ((ker_fontaineTheta_eq_span_iff_isDistinguished (h.ge (Ideal.mem_span_singleton_self ξ))).1
     h).mem_nonZeroDivisors algebraMap_uniformizer_eq_zero
 

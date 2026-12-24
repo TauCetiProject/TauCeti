@@ -177,8 +177,7 @@ instance isLocalHom_coeffResidue (n : ℕ) : IsLocalHom (coeffResidue n : T →�
 of the twisted pretilt. -/
 theorem mem_jacobson_of_coeffResidue_eq_zero {n : ℕ} {x : T}
     (hx : (coeffResidue n x : R ⧸ 𝔭) = 0) : x ∈ Ring.jacobson T :=
-  have : IsLocalHom ((coeffResidue n : T →ₐ[O] R ⧸ 𝔭) : T →+* R ⧸ 𝔭) :=
-    ⟨fun x ↦ isUnit_of_map_unit (coeffResidue n : T →ₐ[O] R ⧸ 𝔭) x⟩
+  have := isLocalHom_toRingHom (coeffResidue n : T →ₐ[O] R ⧸ 𝔭)
   RingHom.ker_le_jacobson_of_isLocalHom ((coeffResidue n : T →ₐ[O] R ⧸ 𝔭) : T →+* R ⧸ 𝔭) hx
 
 section Lift
