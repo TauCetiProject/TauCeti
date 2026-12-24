@@ -151,10 +151,14 @@ theorem knuthEquiv_append_rowBump (x : α) {row : List α} (hrow : row.SortedLE)
     obtain ⟨before, after, rfl, hout, hle, hxy⟩ :=
       (rowBump_eq_some_iff x y row _).mp (Prod.ext rfl hb)
     obtain ⟨hbefore, hafter, -⟩ := sortedLE_append.mp hrow
-    have h₁ := (knuthEquiv_cons_append_singleton hafter hxy).append_left before
-    have h₂ := (knuthEquiv_append_cons_cons (sortedLE_append.mpr
-      ⟨hbefore, by simp [sortedLE_nil], by simpa using hle⟩) hxy).append_right after
-    exact .trans (by simpa using h₁) (by simpa [hout] using h₂)
+    have hbeforex : (before ++ [x]).SortedLE := by
+      simpa only [concat_eq_append] using sortedLE_concat.mpr ⟨hle, hbefore⟩
+    -- First `x` moves left to the place after `y`, then `y` moves left to the front.
+    have h₁ : KnuthEquiv (before ++ y :: after ++ [x]) (before ++ y :: x :: after) := by
+      simpa using (knuthEquiv_cons_append_singleton hafter hxy).append_left before
+    have h₂ : KnuthEquiv (before ++ y :: x :: after) (y :: (before ++ x :: after)) := by
+      simpa using (knuthEquiv_append_cons_cons hbeforex hxy).append_right after
+    simpa [hout] using h₁.trans h₂
 
 /-- **Row insertion by Knuth relations**: appending a letter `x` to the reading word of a tableau
 gives a word Knuth equivalent to the reading word of the tableau with `x` inserted. Only weakly
@@ -170,8 +174,14 @@ theorem knuthEquiv_rowsKnuthReadingWord_rowInsert (x : α) {rows : List (List α
     cases hb : (rowBump x row).2 with
     | none => simpa [rowInsert_cons_of_eq_none rows hb, hb] using h
     | some y =>
-      simpa [rowInsert_cons_of_eq_some rows hb, hb] using
-        h.trans (by simpa [hb] using (ih y hrows).append_right (rowBump x row).1)
+      -- First `x` bumps `y` out of `row`, then `y` is inserted into the remaining rows.
+      have h₁ : KnuthEquiv (rows.rowsKnuthReadingWord ++ (row ++ [x]))
+          (rows.rowsKnuthReadingWord ++ [y] ++ (rowBump x row).1) := by
+        simpa [hb] using h
+      have h₂ : KnuthEquiv (rows.rowsKnuthReadingWord ++ [y] ++ (rowBump x row).1)
+          ((rowInsert y rows).rowsKnuthReadingWord ++ (rowBump x row).1) :=
+        (ih y hrows).append_right _
+      simpa [rowInsert_cons_of_eq_some rows hb] using h₁.trans h₂
 
 /-- **Every word is Knuth equivalent to the reading word of its insertion tableau.** -/
 theorem knuthEquiv_rowsKnuthReadingWord_robinsonSchensted (w : List α) :

@@ -224,14 +224,17 @@ theorem knuthCon_iff {a b : FreeMonoid α} :
       { r a b := KnuthEquiv a.toList b.toList
         iseqv := ⟨fun _ => .refl _, .symm, .trans⟩
         mul' h h' := by simpa only [FreeMonoid.toList_mul] using h.append h' }
-    have hc : knuthCon α ≤ c := Con.conGen_le.mpr fun _ _ h => h.knuthEquiv
-    exact fun h => hc h
+    have hc {a b : FreeMonoid α} : c a b ↔ KnuthEquiv a.toList b.toList := Con.rel_mk
+    have hle : knuthCon α ≤ c := Con.conGen_le.mpr fun _ _ h => hc.mpr h.knuthEquiv
+    exact fun h => hc.mp (Con.le_def.mp hle h)
   · intro h
-    have key : ∀ u v : List α, KnuthEquiv u v →
-        knuthCon α (FreeMonoid.ofList u) (FreeMonoid.ofList v) :=
-      Setoid.eqvGen_le (s := (knuthCon α).toSetoid.comap FreeMonoid.ofList) fun u v h =>
-        Con.le_conGen _ _ (by simpa only [FreeMonoid.toList_ofList] using h)
-    simpa only [FreeMonoid.ofList_toList] using key _ _ h
+    have : IsEquiv (FreeMonoid α) (knuthCon α) := by
+      simpa only [Con.rel_eq_coe] using (knuthCon α).iseqv.isEquiv
+    have key : ∀ u v : List α, KnuthMove u v →
+        InvImage (knuthCon α) FreeMonoid.ofList u v := fun u v h =>
+      Con.le_conGen _ _ (by simpa only [FreeMonoid.toList_ofList] using h)
+    simpa only [InvImage, FreeMonoid.ofList_toList] using
+      Relation.eqvGen_le key _ _ (knuthEquiv_iff_eqvGen.mp h)
 
 /-- Two words have the same class in the plactic monoid exactly when they are Knuth equivalent. -/
 @[simp]

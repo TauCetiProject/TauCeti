@@ -60,6 +60,13 @@ new cells, is the Robinson--Schensted--Knuth correspondence.
 
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Sections 1.1 and 4.1.
 * B. E. Sagan, *The Symmetric Group*, 2nd ed., Springer GTM 203 (2001), Section 3.1.
+* C. Defant, AxiomMath/EnumerativeCombinatorics,
+  https://github.com/AxiomMath/EnumerativeCombinatorics, commit
+  21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The induction behind
+  `List.IsTableauRows.foldl_rowInsert_eq_cons`, on the inserted row with the letters already
+  inserted as a prefix, is that of `EnumerativeCombinatorics.foldl_rowInsert_two_rows` in
+  `EnumerativeCombinatorics/YoungTableau/Knuth/TwoRowExchange.lean`, which treats strictly
+  increasing rows and at most two rows.
 -/
 
 public section
@@ -1045,9 +1052,9 @@ private theorem foldl_rowInsert_append_cons {row lower : List α} (before : List
       forall_mem_append.mpr ⟨fun a ha y hy => hle a ha y (mem_cons_of_mem _ hy), by simpa using hx⟩
     cases lower with
     | nil =>
-      have hb := rowBump_of_forall_le x before hbefore
-      simpa [rowInsert_cons_of_eq_none rows (congrArg Prod.snd hb), hb]
-        using ih (before ++ [x]) rows hs (isRowAbove_nil row) hle'
+      have hb : rowInsert x (before :: rows) = appendToRow x 0 (before :: rows) :=
+        rowInsert_of_forall_le (by simpa using hbefore)
+      simpa [hb] using ih (before ++ [x]) rows hs (isRowAbove_nil row) hle'
     | cons y lower =>
       obtain ⟨hxy, habove⟩ := isRowAbove_cons_cons.mp habove
       have hb := (rowBump_eq_some_iff x y (before ++ y :: lower) _).mpr
