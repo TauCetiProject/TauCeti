@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
@@ -334,9 +335,8 @@ theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le
       (fun _ ↦ 0) atTop S := by
   have ht : Tendsto (fun y : ℝ ↦ C / y) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop tendsto_id
-  refine Metric.tendstoUniformlyOn_iff.mpr fun ε hε ↦ ?_
-  filter_upwards [ht.eventually_lt_const hε, eventually_gt_atTop 0] with y hy hy₀
-  intro ν hν
+  refine TauCeti.tendstoUniformlyOn_of_dist_le ht ?_
+  filter_upwards [eventually_gt_atTop 0] with y hy₀ ν hν
   obtain ⟨hfin, hm, hr, hbound⟩ := hS ν hν
   have hz : (y * I : ℂ).im ≠ 0 := by simpa using hy₀.ne'
   have hb := norm_resolventTransform_add_sum_le hr hz
@@ -345,8 +345,8 @@ theorem tendstoUniformlyOn_pow_mul_resolventTransform_add_sum_of_integral_le
     (hm k (Nat.le_of_lt_succ (mem_range.mp hk))))] at hb
   simp only [norm_mul, norm_real, Real.norm_eq_abs, abs_of_pos hy₀, norm_I, mul_one,
     mul_I_im, ofReal_re] at hb
-  rw [dist_zero_left, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, abs_of_pos hy₀]
-  refine lt_of_le_of_lt ((mul_le_mul_of_nonneg_left hb (pow_nonneg hy₀.le (n + 1))).trans ?_) hy
+  rw [dist_zero_right, norm_mul, norm_pow, norm_real, Real.norm_eq_abs, abs_of_pos hy₀]
+  refine (mul_le_mul_of_nonneg_left hb (pow_nonneg hy₀.le (n + 1))).trans ?_
   field_simp
   exact hbound
 
