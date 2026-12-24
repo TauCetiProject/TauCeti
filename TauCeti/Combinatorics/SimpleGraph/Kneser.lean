@@ -242,6 +242,10 @@ they are disjoint. -/
 abbrev petersenGraph : SimpleGraph {s : Finset (Fin 5) | s.card = 2} :=
   kneserGraph (Fin 5) 2
 
+/-- The Petersen graph has a vertex, for instance `{0, 1}`. -/
+instance : Nonempty {s : Finset (Fin 5) | s.card = 2} :=
+  ⟨⟨{0, 1}, by decide⟩⟩
+
 /-- The Petersen graph has `10` vertices, is `3`-regular and has `15` edges. -/
 theorem petersenGraph_card :
     Fintype.card {s : Finset (Fin 5) | s.card = 2} = 10 ∧ petersenGraph.IsRegularOfDegree 3 ∧

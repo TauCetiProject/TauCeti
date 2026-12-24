@@ -28,6 +28,9 @@ archimedean groups and one of the finite adelic groups. This file defines these 
   `TauCeti.finiteAdelicUnitaryGroup.continuous_sumHom`: both are continuous.
 * `TauCeti.adelicUnitaryGroup.infinitePart_sumHom`, `TauCeti.adelicUnitaryGroup.finitePart_sumHom`:
   they are the components of `TauCeti.adelicUnitaryGroup.sumHom`.
+* `TauCeti.adelicUnitaryGroup.sumHom_mul_eq_ofInfinite_mul_ofFinite`: translating by
+  `diag(δ₁ u₁, δ₂ u₂)`, for real points `δ` and finite points `u`, is translating the real part by
+  `diag(δ₁, δ₂)` and the finite part by `diag(u₁, u₂)`.
 
 ## Attribution
 
@@ -163,35 +166,6 @@ theorem sumHom_mul_eq_ofInfinite_mul_ofFinite
       infiniteAdelicUnitaryGroup.coe_sumHom, finiteAdelicUnitaryGroup.coe_sumHom]
 
 end adelicUnitaryGroup
-
-section FrameSum
-
-namespace FramedHermitianSpace
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
-  [DecidableEq ι] [Fintype κ] [DecidableEq κ] {s : ι → ℤˣ} {s' : κ → ℤˣ}
-  (V : FramedHermitianSpace E s) (V' : FramedHermitianSpace E s')
-
-/-- The coordinates of the first block of columns of `V ⊕ V′` in its frame, at the infinite
-places: `diag(x, x′)⁻¹ (1; 0) = (x⁻¹; 0)`. -/
-theorem frame_sum_fst_inv_mul_fromRows :
-    (((V.sum V').frame.1⁻¹ : GL (ι ⊕ κ) (InfiniteAdeleRing E)) :
-        Matrix (ι ⊕ κ) (ι ⊕ κ) (InfiniteAdeleRing E)) *
-        (fromRows (1 : Matrix ι ι E) (0 : Matrix κ ι E)).map (algebraMap E _) =
-      fromRows (((V.frame.1⁻¹ : GL ι (InfiniteAdeleRing E)) : Matrix ι ι _)) 0 := by
-  simp [frame_sum, ← map_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_map]
-
-/-- The coordinates of the first block of columns of `V ⊕ V′` in its frame, at the finite
-places: `diag(x, x′)⁻¹ (1; 0) = (x⁻¹; 0)`. -/
-theorem frame_sum_snd_inv_mul_fromRows :
-    (((V.sum V').frame.2⁻¹ : GL (ι ⊕ κ) 𝔸ᶠ[E]) : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
-        (fromRows (1 : Matrix ι ι E) (0 : Matrix κ ι E)).map (algebraMap E _) =
-      fromRows (((V.frame.2⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι _)) 0 := by
-  simp [frame_sum, ← map_inv, coe_fromBlocksGL, fromBlocks_mul_fromRows, fromRows_map]
-
-end FramedHermitianSpace
-
-end FrameSum
 
 end TauCeti
 

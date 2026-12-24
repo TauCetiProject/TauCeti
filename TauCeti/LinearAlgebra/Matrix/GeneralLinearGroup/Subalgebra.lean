@@ -45,6 +45,8 @@ endomorphisms of algebras over finite fields, including the zero ring.
   preserves the matrices coming from it.
 * `Matrix.GeneralLinearGroup.forall_mulVec_mem_iff`: a matrix coming from the subalgebra carries a
   vector to a vector with entries in the subalgebra exactly when the vector has entries in it.
+* `Matrix.GeneralLinearGroup.forall_mul_mem_iff`: multiplying a rectangular matrix on the right by
+  a matrix coming from the subalgebra keeps its entries in the subalgebra, and only then.
 * `Matrix.GeneralLinearGroup.forall_map_subtype_mulVec_mem_iff`: the same for a subring.
 * `Matrix.GeneralLinearGroup.mem_map_map_val_iff`: entrywise membership in the image of a subgroup
   of the general linear group over the subalgebra.
@@ -167,6 +169,21 @@ theorem forall_mulVec_mem_iff {S : Subalgebra R A} {g : Matrix.GeneralLinearGrou
   have h' := key hg' h i
   rwa [Matrix.mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one,
     Matrix.one_mulVec] at h'
+
+/-- **Matrices over a subalgebra preserve the matrices over it, on the right.** For `g` coming from
+the subalgebra `S` and a rectangular matrix `M`, the product `M g` has its entries in `S` exactly
+when `M` does, as the entries of `g` and of `g⁻¹` lie in `S`. -/
+theorem forall_mul_mem_iff {S : Subalgebra R A} {g : Matrix.GeneralLinearGroup ι A}
+    (hg : g ∈ (Matrix.GeneralLinearGroup.map (n := ι) (S.val : ↥S →+* A)).range) {m : Type*}
+    {M : Matrix m ι A} : (∀ i j, (M * (g : Matrix ι ι A)) i j ∈ S) ↔ ∀ i j, M i j ∈ S := by
+  -- A matrix with entries in `S` carries matrices over `S` to matrices over `S`.
+  have key {N : Matrix ι ι A} (hN : ∀ i j, N i j ∈ S) {P : Matrix m ι A} (hP : ∀ i j, P i j ∈ S)
+      (i : m) (j : ι) : (P * N) i j ∈ S :=
+    Subalgebra.sum_mem _ fun l _ ↦ Subalgebra.mul_mem _ (hP i l) (hN l j)
+  obtain ⟨hg, hg'⟩ := (MonoidHom.mem_range.trans (mem_range_map_val_iff S g)).1 hg
+  refine ⟨fun h i j ↦ ?_, fun h ↦ key hg h⟩
+  have h' := key hg' h i j
+  rwa [Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one] at h'
 
 /-- **Entrywise membership in the image of a subgroup** `H` of the general linear group over a
 subalgebra `S`, when membership in `H` is a condition `P` on the matrix entries: entries and

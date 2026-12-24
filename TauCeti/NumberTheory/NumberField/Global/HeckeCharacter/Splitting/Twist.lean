@@ -31,6 +31,13 @@ The rank twists satisfy the identities
   `n` odd;
 * for `k + l` even, `ν_k ν′_l` is the inverse of the base change of `μ` exactly when
   `νν′ = μ⁻¹ υ_1^{(k+l)/2}`.
+* `(υ_1^b)_b = υ^b`, and for `n` even, the rank-`(b + n)` twist of `ν⁻¹ υ_1^{b + n/2}` is the
+  inverse of the base change of `ν` times `υ^b`.
+
+If moreover `υ` is a splitting character and `ν` has weight `e` and a tame part
+(`TauCeti.CMType.HasWeightTamePart`), then `ν⁻¹ υ_1^k` agrees with the weight character of `k - e`
+at the norm-one ideles with trivial finite part
+(`HasWeightTamePart.coe_inv_mul_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one`).
 
 They are instances of the group identities of `TauCeti.Algebra.Group.Hom.SplittingTwist`.
 
@@ -132,6 +139,22 @@ theorem ofNormOneHom_mul_inv_pow_mul_ofNormOneHom_mul_inv_pow_eq_inv_iff
   MonoidHom.map_mul_inv_pow_mul_map_mul_inv_pow_eq_inv_iff _ ofNormOneHom_injective
     (ofNormOneHom_normOneAutomorphicRestriction hυ) ν ν' μ hkl
 
+/-- The rank-`b` twist of `υ_1^b` is `υ^b`: `(υ_1^b)_b = υ^b`. -/
+theorem ofNormOneHom_normOneAutomorphicRestriction_pow_mul_inv_pow (nb : ℕ) :
+    ofNormOneHom (normOneAutomorphicRestriction υ ^ nb) * υ⁻¹ ^ nb = υ ^ nb := by
+  simpa using ofNormOneHom_normOneAutomorphicRestriction_pow_mul_inv_pow_add hυ 0 nb
+
+/-- For `n₁` even, the rank-`(b + n₁)` twist of `ν⁻¹ υ_1^{b + n₁/2}` is the inverse of the base
+change of `ν` times `υ^b`. -/
+theorem ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_add_div_two_mul_inv_pow_add
+    (ν : normOneAutomorphicCharacters E) {nb n₁ : ℕ} (hn : Even n₁) :
+    ofNormOneHom (ν⁻¹ * normOneAutomorphicRestriction υ ^ (nb + n₁ / 2)) * υ⁻¹ ^ (nb + n₁) =
+      (ofNormOneHom ν)⁻¹ * υ ^ nb := by
+  rw [add_comm nb (n₁ / 2), pow_add, ← mul_assoc, add_comm nb n₁,
+    ofNormOneHom_mul_mul_inv_pow_add,
+    ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_inv hυ ν hn,
+    ofNormOneHom_normOneAutomorphicRestriction_pow_mul_inv_pow hυ]
+
 end Conj
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
@@ -143,42 +166,14 @@ open Matrix MeasureTheory NumberField TauCeti.GlobalNumberFields
 open TauCeti.GlobalNumberFields.HeckeCharacter
 open scoped NumberField.AdeleRing NNReal
 
-namespace TauCeti
-
-section RankTwist
-
-open GlobalNumberFields.HeckeCharacter _root_.NumberField.IsCMField
-open scoped AdeleGaloisAction
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {υ : HeckeCharacter E}
-
-/-- The character of the small theta integral at the Levi determinant:
-`(υ_1^b)_b = υ^b`. -/
-theorem ofNormOneHom_pow_mul_inv_pow (hυ : ∀ c, υ (complexConj E • c) = (υ c)⁻¹) (nb : ℕ) :
-    ofNormOneHom (normOneAutomorphicRestriction υ ^ nb) * υ⁻¹ ^ nb = υ ^ nb := by
-  simpa using ofNormOneHom_normOneAutomorphicRestriction_pow_mul_inv_pow_add hυ 0 nb
-
-/-- The character of the large theta integral at the Levi determinant: for `n₁` even,
-`(ν⁻¹ υ_1^{b + n₁/2})_{b + n₁} = ν_E⁻¹ υ^b`. -/
-theorem ofNormOneHom_inv_mul_pow_add_mul_inv_pow_add
-    (hυ : ∀ c, υ (complexConj E • c) = (υ c)⁻¹) (ν : normOneAutomorphicCharacters E)
-    {nb n₁ : ℕ} (hn : Even n₁) :
-    ofNormOneHom (ν⁻¹ * normOneAutomorphicRestriction υ ^ (nb + n₁ / 2)) * υ⁻¹ ^ (nb + n₁) =
-      (ofNormOneHom ν)⁻¹ * υ ^ nb := by
-  rw [add_comm nb (n₁ / 2), pow_add, ← mul_assoc, add_comm nb n₁,
-    ofNormOneHom_mul_mul_inv_pow_add,
-    ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_inv hυ ν hn,
-    ofNormOneHom_pow_mul_inv_pow hυ]
-
-end RankTwist
-
-section Weights
+namespace TauCeti.CMType.HasWeightTamePart
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {υ : HeckeCharacter E}
 
 /-- The character `ν⁻¹ υ₁^k` has weight `k - e` if `ν` has weight `e` and `υ` is a splitting
 character. -/
-theorem CMType.HasWeightTamePart.coe_inv_mul_pow_apply (hυ : υ.IsSplitting Φ)
+theorem coe_inv_mul_normOneAutomorphicRestriction_pow_apply_of_toFiniteIdele_eq_one
+    (hυ : υ.IsSplitting Φ)
     {e : InfinitePlace E → ℤ} {S : Finset (HeightOneSpectrum (𝓞 E))}
     {ψ : (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
     {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ ν)
@@ -202,8 +197,6 @@ theorem CMType.HasWeightTamePart.coe_inv_mul_pow_apply (hυ : υ.IsSplitting Φ)
     Circle.coe_pow]
   rw [coe_normOneRestriction_apply]
 
-end Weights
-
-end TauCeti
+end TauCeti.CMType.HasWeightTamePart
 
 end

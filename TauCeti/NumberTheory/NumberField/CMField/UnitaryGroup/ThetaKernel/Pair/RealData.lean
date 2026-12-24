@@ -256,9 +256,11 @@ theorem thetaOnRealData_mul_left (θ : W.spaceOfData (pairSigns t s) →L[ℂ] �
     (φ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s))) :
     W.thetaOnRealData h₄ h₇ θ (a * χ) β F x (g, h) φ =
       (χ.val (adelicUnitaryGroup.det E t h) : ℂ) * W.thetaOnRealData h₄ h₇ θ a β F x (g, h) φ := by
-  simp only [thetaOnRealData_apply, pairWeilRep_apply, pairCharacter_apply, Subgroup.coe_mul,
-    _root_.mul_apply, Units.val_mul, mul_smul, map_smul, smul_eq_mul]
-  ring
+  have h₁ := W.pairWeilRep_twist (s := s) (s' := t) (a := a) (b := β) (h₄ := h₄) (h₇ := h₇) χ 1
+    (g, h) (W.realIntegrated (pairSigns t s) φ F)
+  rw [mul_one] at h₁
+  rw [thetaOnRealData_apply, thetaOnRealData_apply, h₁, map_smul, map_smul, smul_eq_mul]
+  simp [pairCharacter_apply]
 
 end WeilData
 
