@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.PadicIntegralAlgebra.ProP
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Uniform
+import TauCeti.LinearAlgebra.Submodule.Quotient
 
 /-!
 # The deep principal units of `O_p` are uniform
@@ -192,17 +193,11 @@ theorem natCard_principalUnits_quotient_succ {s : ℕ} (hs : s ≠ 0) :
     by ring] at hcard
   have hpos : 0 < p ^ (Module.finrank ℚ K * (n + 1)) := pow_pos hp.out.pos _
   -- `(1 + pⁿ⁺¹ O_p) ⧸ (1 + pⁿ⁺² O_p)` is the additive group `pⁿ⁺¹ O_p ⧸ pⁿ⁺² O_p`.
-  let g := ((I ^ (n + 2)).mkQ).comp (I ^ (n + 1)).subtype
-  have hker : LinearMap.ker g = Submodule.comap (I ^ (n + 1)).subtype (I ^ (n + 2)) := by
-    rw [LinearMap.ker_comp, Submodule.ker_mkQ]
-  have hrange : LinearMap.range g = Submodule.map (I ^ (n + 2)).mkQ (I ^ (n + 1)) := by
-    rw [LinearMap.range_comp, Submodule.range_subtype]
   rw [principalUnits_def, principalUnits_def]
   refine (Nat.card_congr
     (Ideal.principalUnitGroupPowQuotientEquiv (span_le_jacobson K p) n).toEquiv).trans ?_
-  rw [Nat.card_congr Multiplicative.toAdd,
-    ← Nat.card_congr (Submodule.quotEquivOfEq _ _ hker).toEquiv,
-    Nat.card_congr g.quotKerEquivRange.toEquiv, hrange]
+  rw [Nat.card_congr Multiplicative.toAdd, Nat.card_congr
+    (Submodule.quotientComapSubtypeEquivMapMkQ (I ^ (n + 1)) (I ^ (n + 2))).toEquiv]
   exact Nat.eq_of_mul_eq_mul_right hpos hcard
 
 /-- **The dimension of the deep principal units.** If `1 < (p - 1) s`, the uniform group

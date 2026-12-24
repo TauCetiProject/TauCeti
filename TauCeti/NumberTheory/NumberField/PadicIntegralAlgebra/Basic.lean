@@ -261,16 +261,12 @@ variable {K p} in
 ring of integers is torsion-free, hence flat, over `ℤ`, so `O_p` is flat over the domain `ℤ_p`. -/
 theorem isLeftRegular_natCast [CharZero K] {n : ℕ} (hn : n ≠ 0) :
     IsLeftRegular (n : PadicIntegralAlgebra K p) := by
-  have : Module.Flat ℤ (𝓞 K) := Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr
-    (Submodule.isTorsionFree_iff_torsion_eq_bot.mp inferInstance)
   have : Module.Flat ℤ_[p] (PadicIntegralAlgebra K p) :=
     Module.Flat.of_linearEquiv (tensorProductEquiv K p).symm.toLinearEquiv
   have h := Module.Flat.isSMulRegular_of_isRegular (M := PadicIntegralAlgebra K p)
     (IsRegular.of_ne_zero (Nat.cast_ne_zero.mpr hn : (n : ℤ_[p]) ≠ 0))
-  intro a b hab
-  apply h
-  simp only [Algebra.smul_def, map_natCast]
-  exact hab
+  simpa only [map_natCast] using
+    ((isSMulRegular_algebraMap_iff (PadicIntegralAlgebra K p)).mpr h).isLeftRegular
 
 /-- `O_p` is integral over `ℤ_p`: it is the base change of `𝓞 K`, which is integral over `ℤ`. -/
 instance : Algebra.IsIntegral ℤ_[p] (PadicIntegralAlgebra K p) :=
