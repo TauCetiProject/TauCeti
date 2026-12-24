@@ -123,15 +123,6 @@ private instance : (quotientsGE W ν).IsClosedUnderBinaryCoproducts :=
 
 end QuotientsGE
 
-/-- If a quotient `Q` of `X` has slope less than that of `X`, the kernel of `X ⟶ Q` is nonzero, of
-slope greater than that of `X`. -/
-private lemma slope_lt_slope_kernel {X Q : C} (p : X ⟶ Q) [Epi p] (h : W.slope Q < W.slope X) :
-    ¬ IsZero (kernel p) ∧ W.slope X < W.slope (kernel p) :=
-  -- This is `ShortComplex.kernelSequence`, unfolded to show its objects.
-  have hS : (ShortComplex.mk _ _ (kernel.condition p)).ShortExact := kernelSequence_shortExact p
-  ⟨fun hK ↦ h.ne' (slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero hS
-    (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero hK))), slope_X₂_lt_slope_X₁_of_lt hS h⟩
-
 /-! ### Maximal destabilising subobjects -/
 
 variable {W} {E : C}
@@ -150,7 +141,7 @@ private lemma exists_quotientsGE
   refine ⟨T, hT, fun Q p _ ↦ not_lt.1 fun hlt ↦ ?_⟩
   -- The kernel `K` of a quotient `Q` of slope less than `ν` is nonzero of slope greater than `ν`,
   -- so `Im Z(T) ≤ Im Z(K)`, and `Q` has slope `⊤`.
-  obtain ⟨hK, hTK⟩ := slope_lt_slope_kernel W p (hlt.trans_le hνT)
+  obtain ⟨hK, hTK⟩ := slope_lt_slope_kernel p (hlt.trans_le hνT)
   let e := Subobject.underlyingIso (kernel.ι p ≫ T.arrow)
   have h := hTm.le (j := Subobject.mk (kernel.ι p ≫ T.arrow)) ⟨fun h ↦ hK (h.of_iso e.symm),
     ((hνT.trans_lt hTK).trans_eq (W.slope_eq_of_iso e).symm).le⟩
@@ -222,7 +213,7 @@ private lemma exists_isSemistable_forall_mk_le
   refine (quotientsGE W _).prop_of_iso (Subobject.underlyingIso i).symm fun Q p _ ↦
     not_lt.1 fun hlt ↦ ?_
   have hTY := hTM.trans hY
-  obtain ⟨hK, hYK⟩ := slope_lt_slope_kernel W p (hlt.trans_le hTY)
+  obtain ⟨hK, hYK⟩ := slope_lt_slope_kernel p (hlt.trans_le hTY)
   exact (hTY.trans_lt hYK).not_ge (hmax (kernel.ι p ≫ i) hK)
 
 /-! ### Existence of Harder–Narasimhan filtrations -/
