@@ -195,9 +195,7 @@ theorem mem_span_kerFun_of_forall_le [Finite ι] [FiniteDimensional 𝕜 V] (x :
     (hf : ∀ p : H, L (fun i ↦ f (x i)) + Ω ‖f‖ ≤ L (fun i ↦ p (x i)) + Ω ‖p‖) :
     f ∈ span 𝕜 (Set.range fun iv : ι × V ↦ kerFun H (x iv.1) iv.2) := by
   have := finiteDimensional_span_kerFun H (V := V) x
-  rw [← (Submodule.isClosed_of_finiteDimensional
-    (span 𝕜 (Set.range fun iv : ι × V ↦ kerFun H (x iv.1) iv.2))).submodule_topologicalClosure_eq]
-  exact mem_topologicalClosure_span_kerFun x L Ω hΩ f hf
+  simpa only [topologicalClosure_eq_self] using mem_topologicalClosure_span_kerFun x L Ω hΩ f hf
 
 omit [CompleteSpace V] [RKHS 𝕜 H X V] in
 /-- For scalar values, the kernel vectors `K_{xᵢ} v` and the kernel vectors `K_{xᵢ} 1` at the
