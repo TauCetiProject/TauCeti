@@ -9,29 +9,28 @@ public import TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation
 public import TauCeti.MeasureTheory.Function.LusinN.Basic
 import TauCeti.MeasureTheory.Function.Jacobian.ImageBound
 import TauCeti.MeasureTheory.Measure.ConnectedComponents
-import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Topology.ConnectedComponents
 
 /-!
-# ACG* functions are VBG* and have Lusin's property (N)
+# ACG* functions have Lusin's property (N)
 
-A function that is `AC*` on a set `E` is `VB*` on each piece of `E` of small diameter, so it is
-`VBG*` on `E`, and it has Lusin's property (N) on `E`: a null subset `Z` of `E` lies in an open
-set of small measure, and on each connected component `C` of that open set the oscillation
-of `F` over `E ∩ C` is controlled by the `AC*` condition. Both properties pass to countable unions,
-so an `ACG*` function is `VBG*` and has property (N). With the image estimate this gives the
+A function that is `AC*` on a set `E` has Lusin's property (N) on `E`: a null subset `Z` of `E`
+lies in an open set of small measure, and on each connected component `C` of that open set the
+oscillation of `F` over `E ∩ C` is controlled by the `AC*` condition. Property (N) passes to
+countable unions, so an `ACG*` function has property (N). With the image estimate this gives the
 uniqueness theorem: an `ACG*` function on `[a, b]` with derivative `0` almost everywhere is
 constant.
 
-None of these results needs `F` to be continuous outside `E`, nor `E` to be bounded or closed.
-They are the forward half of B. S. Thomson, *Real Functions*, LNM 1170, Springer 1985,
-Theorem (45.3), p. 106, characterization (ii) (`ACG*` is `VBG*` together with property (N)), which
-Thomson attributes to S. Saks, *Theory of the Integral*, Chapter VII.
+That `AC*` and `ACG*` functions are `VBG*` (`TauCeti.AbsContStarOn.isVBGStarOn`,
+`TauCeti.IsACGStarOn.isVBGStarOn`) is proved in
+`TauCeti.Analysis.BoxIntegral.Descriptive.RestrictedVariation`. With these, the results here are
+the forward half of B. S. Thomson, *Real Functions*, LNM 1170, Springer 1985, Theorem (45.3),
+p. 106, characterization (ii) (`ACG*` is `VBG*` together with property (N)), which Thomson
+attributes to S. Saks, *Theory of the Integral*, Chapter VII. None of them needs `F` to be
+continuous outside `E`, nor `E` to be bounded or closed.
 
 ## Main results
 
-* `TauCeti.AbsContStarOn.isVBGStarOn`, `TauCeti.IsACGStarOn.isVBGStarOn`: `AC*` and `ACG*`
-  functions are `VBG*`;
 * `TauCeti.AbsContStarOn.exists_sum_ediam_image_inter_le`: the `AC*` condition for the
   oscillations of `F` over the parts of `E` in disjoint order-connected sets of small total
   measure;
@@ -49,27 +48,6 @@ open Set MeasureTheory
 open scoped ENNReal
 
 variable {F : ℝ → ℝ} {a b : ℝ} {E : Set ℝ}
-
-/-- **`AC*` gives `VBG*`.** A function `AC*` on `E` is `VBG*` on `E`. -/
-theorem AbsContStarOn.isVBGStarOn (h : AbsContStarOn F E) : IsVBGStarOn F E := by
-  obtain ⟨δ, hδ, h'⟩ := h 1 one_pos
-  -- on the part of `E` in each cell `[k η, (k + 1) η)`, `η = δ / 2`, the variation is at most `1`
-  have hη : 0 < δ / 2 := half_pos hδ
-  rw [← inter_univ E, ← iUnion_Ico_zsmul hη, inter_iUnion]
-  refine IsVBGStarOn.iUnion fun k : ℤ ↦ .of_eVariationStarOn_ne_top ?_
-  refine ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-    (eVariationStarOn_le_iff.2 fun p hp ↦ (h' p (hp.mono inter_subset_left) ?_).le)
-  refine (sum_sub_le_of_pairwiseDisjoint_Ioo (u := k • (δ / 2)) (v := (k + 1) • (δ / 2))
-    (by simp only [zsmul_eq_mul]; push_cast; linarith) (fun i hi ↦ ?_) hp.2).trans_lt
-    (by simp only [zsmul_eq_mul]; push_cast; linarith)
-  obtain ⟨h₁, h₂, h₃⟩ := hp.1 i (Finset.mem_range.1 hi)
-  exact ⟨h₁.2.1, h₃, h₂.2.2.le⟩
-
-/-- **`ACG*` gives `VBG*`.** -/
-theorem IsACGStarOn.isVBGStarOn (h : IsACGStarOn F E) : IsVBGStarOn F E := by
-  obtain ⟨-, S, hS, hS'⟩ := h
-  rw [← hS]
-  exact IsVBGStarOn.iUnion fun n ↦ (hS' n).isVBGStarOn
 
 /-- **The `AC*` condition on order-connected sets.** If `F` is `AC*` on `E`, then for every
 `ε > 0` there is `δ > 0` such that for finitely many pairwise disjoint order-connected sets `Uᵢ`
