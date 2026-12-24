@@ -40,6 +40,8 @@ continuous map `S → G`, which need not be locally constant even though each `G
 
 * L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*, §IX.3,
   pp. 324–326, for the towers of moduli of local shtukas, which have this shape.
+* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343 (2017), Lemma 10.13: a torsor for a
+  locally profinite group is the limit of its quotients by the open subgroups.
 -/
 
 public section

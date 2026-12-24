@@ -46,6 +46,9 @@ covering map at the fixed point `0`.
 
 * L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*, §IX.3,
   pp. 324–326, for the towers of moduli of local shtukas, which have this shape.
+* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343 (2017), Lemma 10.13: for a torsor
+  under a locally profinite group, the transition maps between the quotients by open subgroups are
+  finite étale when the index is finite.
 -/
 
 public section

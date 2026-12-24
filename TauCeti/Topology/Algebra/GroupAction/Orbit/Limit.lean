@@ -38,6 +38,17 @@ into a functor to `TopCat` in `TauCeti.Topology.Algebra.GroupAction.LevelTower.B
 * `TauCeti.MulAction.exists_forall_mk_eq`: a compatible family of orbits comes from a point.
 * `TauCeti.MulAction.existsUnique_continuousMap_forall_mk_eq`: a compatible family of continuous
   maps to the orbit spaces comes from a unique continuous map to `X`.
+
+## References
+
+* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343 (2017), Lemma 10.13 and its proof: a
+  torsor for a locally profinite group is the limit of its quotients by the open subgroups.
+  `TauCeti.MulAction.exists_forall_mk_eq` and
+  `TauCeti.MulAction.existsUnique_continuousMap_forall_mk_eq` are the corresponding statements for a
+  group acting on a topological space.
+* L. Ribes, P. Zalesskii, *Profinite Groups*, Proposition 1.1.4, for the directed intersection of
+  closed subsets of a compact set in the proof of `TauCeti.MulAction.exists_forall_mk_eq`, in the
+  case of inverse limits of compact spaces.
 -/
 
 public section
