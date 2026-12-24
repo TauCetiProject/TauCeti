@@ -88,7 +88,8 @@ theorem gaussHypergeometric_product_15_16_4 {a b c z : ℂ} (hc : ∀ n : ℤ, c
   have h := congrArg (Gamma c * Gamma (-c) * ·)
     (regularizedGaussHypergeometric_mul_neg_sub_eq_inv_Gamma_mul a b c hz)
   rw [mul_inv_cancel₀ (mul_ne_zero (Gamma_ne_zero hp) (Gamma_ne_zero hm))] at h
-  have hΓm : Gamma (2 - c) = (-c + 1) * (-c * Gamma (-c)) := hΓ hm
+  have hΓm : Gamma (2 - c) = (-c + 1) * (-c * Gamma (-c)) := by
+    simpa only [sub_eq_add_neg] using hΓ hm
   simp only [gaussHypergeometric_def, hΓ hp, hΓm]
   refine Eq.trans ?_ h
   field_simp
