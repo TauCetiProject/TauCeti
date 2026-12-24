@@ -666,8 +666,7 @@ theorem exists_tendsto_fourierMultiplierCLM_two_zpow_sub_atBot (u : 𝓢'(E, F))
     rw [_root_.sub_apply, fourierMultiplierCLM_apply_apply, hQ, map_sub, map_sub, fourier_apply,
       fourier_apply]
   have hscale : Tendsto (fun a : ℤ ↦ (2 : ℝ) ^ a) atBot (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨TauCeti.tendsto_zpow_atBot_nhds_zero_of_one_lt one_lt_two,
-      .of_forall fun a ↦ zpow_pos two_pos a⟩
+    TauCeti.tendsto_zpow_atBot_nhdsGT_zero_of_one_lt one_lt_two
   exact (hN fun k n hn ↦
     SchwartzMap.tendsto_seminorm_smulLeftCLM_contDiffBump_of_iteratedFDeriv_eq_zero hscale φ g
       (hPflat _) k hn).congr fun a ↦ (hval a).symm
