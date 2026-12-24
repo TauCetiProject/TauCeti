@@ -8,20 +8,29 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import Mathlib.LinearAlgebra.Charpoly.Basic
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Point actions after base change
 
 Along any scalar tower `k → K → R`, the `R`-valued action of a base-changed point on `K ⊗[k] M`
 conjugates across `cancelBaseChange` to the original `R`-valued point action on `M`. Consequently,
-nilpotence after subtracting the identity is invariant under base change of points, and for `R = K`
-the base-valued action on `K ⊗[k] M` agrees directly with `endOfPoint M`.
+the characteristic polynomial of a point and nilpotence after subtracting the identity are invariant
+under base change of points, and for `R = K` the base-valued action on `K ⊗[k] M` agrees directly
+with `endOfPoint M`.
 
 ## Main declarations
 
 * `TauCeti.Comodule.cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv`: conjugating the
   scalar-extended action of a lifted point across `cancelBaseChange` recovers `endOfPoint M`;
   `TauCeti.Comodule.cancelBaseChange_endOfPoint_liftEquiv` is its pointwise form.
+* `TauCeti.Comodule.cancelBaseChange_comp_endOfPoint_regular_liftEquiv`: `cancelBaseChange`
+  intertwines right translation by a lifted point on the regular comodule of `K ⊗[k] H` with right
+  translation by the original point on the regular comodule of `H`.
+* `TauCeti.Comodule.charpoly_endOfPoint_liftEquiv`: a lifted point acts on `K ⊗[k] M` with the
+  characteristic polynomial of the original point on `M`.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_liftEquiv_sub_one_iff` and
   `TauCeti.Comodule.isNilpotent_endOfPoint_baseChangePointsMulEquiv_sub_one_iff`: nilpotence of a
   point action minus the identity is invariant under base change of points.
@@ -80,6 +89,34 @@ theorem cancelBaseChange_endOfPoint_liftEquiv
   have h := LinearMap.congr_fun (cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv (K := K) f)
     (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R M y)
   rwa [LinearEquiv.conjRingEquiv_apply_apply, LinearEquiv.symm_apply_apply] at h
+
+/-- Cancelling the base change intertwines the actions on the regular comodules: right translation
+by the lifted point on `K ⊗[k] H`, the regular comodule of the base-changed coalgebra, corresponds
+to right translation by the original point on `H`. -/
+theorem cancelBaseChange_comp_endOfPoint_regular_liftEquiv
+    {R : Type y} [CommSemiring R] [Algebra k R] [Algebra K R] [IsScalarTower k K R]
+    (f : H →ₐ[k] R) :
+    (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R H).toLinearMap ∘ₗ
+        endOfPoint (K ⊗[k] H) (AlgHom.liftEquiv k K H R f) =
+      endOfPoint H f ∘ₗ
+        (TensorProduct.AlgebraTensorModule.cancelBaseChange k K R R H).toLinearMap := by
+  -- `K ⊗[k] H` carries two comodule structures, the base change of the regular comodule of `H` and
+  -- its own regular comodule. The general lemma is about the first and the statement about the
+  -- second; `baseChange_self` says that they are equal.
+  have h := cancelBaseChange_endOfPoint_liftEquiv (K := K) (M := H) f
+  rw [baseChange_self] at h
+  exact LinearMap.ext h
+
+/-- The lifted point acts on `K ⊗[k] M` with the same characteristic polynomial as the original
+point on `M`. -/
+@[simp]
+theorem charpoly_endOfPoint_liftEquiv [Module.Free k M] [Module.Finite k M]
+    {R : Type y} [CommRing R] [Algebra k R] [Algebra K R] [IsScalarTower k K R]
+    (f : H →ₐ[k] R) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := M) K
+    (endOfPoint (K ⊗[k] M) (AlgHom.liftEquiv k K H R f)).charpoly = (endOfPoint M f).charpoly := by
+  rw [← cancelBaseChange_conjRingEquiv_endOfPoint_liftEquiv (K := K) f,
+    LinearEquiv.conjRingEquiv_apply_eq_conj, LinearEquiv.charpoly_conj]
 
 /-- Under `AlgHom.liftEquiv` along `k → K → R`, subtracting the identity from the scalar-extended
 action on `K ⊗[k] M` is nilpotent if and only if subtracting the identity from the original action
