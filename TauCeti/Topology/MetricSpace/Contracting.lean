@@ -36,8 +36,9 @@ complete subset of that set. If `f` is
 `K`-Lipschitz on `s` with `K < 1` and sends a nonempty set `s` into a complete set `t ⊆ s`, then
 `f` has exactly one fixed point in `s`, it lies in `t`, and the iterates of `f` from every point
 of `s` converge to it (`LipschitzOnWith.exists_unique_isFixedPt_of_mapsTo`). Mathlib's
-`ContractingWith.exists_fixedPoint'` asks for the contraction on a complete invariant set, and
-gives uniqueness and convergence only there. Here `s` need not be complete: it may be a closed
+`ContractingWith.exists_fixedPoint'` asks for the contraction on a complete invariant set. It
+gives a fixed point in that set and the convergence of the iterates from one given point of the
+set, and it does not state uniqueness. Here `s` need not be complete: it may be a closed
 ball of an incomplete space, with `t` its intersection with a compact set. Uniqueness on `s` is
 `LipschitzOnWith.eq_of_isFixedPt`. The convergence, with the estimate
 `dist (f^[n] x) z ≤ K ^ n * dist x z`, holds for any fixed point `z` of an invariant set on which
@@ -156,8 +157,9 @@ theorem eq_of_isFixedPt [MetricSpace X] (hf : LipschitzOnWith K f s) (hK : K < 1
   have hK' : (K : ℝ) < 1 := hK
   exact dist_le_zero.1 (by nlinarith [dist_nonneg (x := x) (y := y)])
 
-/-- If `f` is `K`-Lipschitz on a set that it maps into itself, then its iterates from a point
-of the set approach a fixed point `z` in the set at the rate `K ^ n`. -/
+/-- If `f` is `K`-Lipschitz on a set that it maps into itself, then the `n`-th iterate of a point
+`x` of the set is within `K ^ n * dist x z` of any fixed point `z` in the set. No bound on `K` is
+assumed. -/
 theorem dist_iterate_le_of_isFixedPt [PseudoMetricSpace X] (hf : LipschitzOnWith K f s)
     (hsf : MapsTo f s s) {x z : X} (hx : x ∈ s) (hz : z ∈ s) (hfz : IsFixedPt f z) (n : ℕ) :
     dist (f^[n] x) z ≤ K ^ n * dist x z := by
@@ -182,9 +184,7 @@ theorem exists_unique_isFixedPt_of_mapsTo [MetricSpace X] (hf : LipschitzOnWith 
       ∀ x ∈ s, Tendsto (fun n ↦ f^[n] x) atTop (𝓝 z) := by
   obtain ⟨x, hx⟩ := hs
   have htt : MapsTo f t t := hsf.mono_left hts
-  have hc : ContractingWith K (htt.restrict f t t) :=
-    ⟨hK, LipschitzWith.of_dist_le_mul fun a b ↦
-      hf.dist_le_mul a (hts a.property) b (hts b.property)⟩
+  have hc : ContractingWith K (htt.restrict f t t) := ⟨hK, (hf.mono hts).mapsToRestrict htt⟩
   obtain ⟨z, hz, hfz, -⟩ := hc.exists_fixedPoint' ht htt (hsf hx) (edist_ne_top _ _)
   exact ⟨z, hz, hfz, fun y hy hfy ↦ hf.eq_of_isFixedPt hK hy (hts hz) hfy hfz,
     fun y hy ↦ hf.tendsto_iterate_of_isFixedPt hK (hsf.mono_right hts) hy (hts hz) hfz⟩
