@@ -16,8 +16,8 @@ sense of `AlgebraicGeometry.Scheme.Hom.IsSectionLift`). Two facts about lifts ar
 spanning of sections by coordinates from a valuation ring to the pull-backs of a geometric fibre:
 
 * if `M` is invertible, `f` is quasi-compact and scheme-theoretically dominant, and `Φ w` is the
-  sum of finitely many maps fixing every section `Φ s`, applied to `Φ σ`, then `w` is their number
-  times `σ` (the trace argument). Every `g : X' ⟶ X'` with `g ≫ f = f`, such as a translation by a
+  sum of finitely many maps fixing `Φ σ`, applied to `Φ σ`, then `w` is their number times `σ`
+  (the trace argument). Every `g : X' ⟶ X'` with `g ≫ f = f`, such as a translation by a
   torsion section that `f` kills, has a lift fixing every section `Φ s`, by
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.exists_isSectionLift_comp_eq`;
 * over a base ring `B`, whether the images of a family of sections under a lift of `f` span does
@@ -51,12 +51,12 @@ variable {X X' : Scheme.{u}} {f : X' ⟶ X} {M : X.Modules} {M' : X'.Modules}
   {Φ : Γ(M, ⊤) → Γ(M', ⊤)}
 
 /-- **The trace argument.** Let `Φ` lift a quasi-compact scheme-theoretically dominant `f` from an
-invertible sheaf, and let `Ψ i` be maps fixing every section `Φ s`. If `Φ w` is the sum of the
+invertible sheaf, and let `Ψ i` be maps fixing the section `Φ σ`. If `Φ w` is the sum of the
 `Ψ i (Φ σ)`, then `w` is the number of indices times `σ`. -/
 theorem eq_card_smul_of_apply_eq_sum [QuasiCompact f] [IsSchemeTheoreticallyDominant f]
     [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X M]
     (hΦ : f.IsSectionLift M M' Φ) {ι : Type*} [Fintype ι]
-    {Ψ : ι → Γ(M', ⊤) → Γ(M', ⊤)} (hΨ : ∀ i s, Ψ i (Φ s) = Φ s) {w σ : Γ(M, ⊤)}
+    {Ψ : ι → Γ(M', ⊤) → Γ(M', ⊤)} {w σ : Γ(M, ⊤)} (hΨ : ∀ i, Ψ i (Φ σ) = Φ σ)
     (hw : Φ w = ∑ i, Ψ i (Φ σ)) : w = Fintype.card ι • σ := by
   have h := map_nsmul (AddMonoidHom.mk' Φ hΦ.map_add) (Fintype.card ι) σ
   simp only [AddMonoidHom.mk'_apply] at h
