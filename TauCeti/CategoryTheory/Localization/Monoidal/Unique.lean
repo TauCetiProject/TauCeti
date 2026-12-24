@@ -109,6 +109,39 @@ noncomputable def idMonoidal (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalC
   @Localization.Monoidal.functorMonoidalOfComp D C C _ _ _ _ m m' L
     ((MorphismProperty.isomorphisms C).inverseImage L) _ hL (𝟭 C) L' hL' _ _
 
+/-- The unit comparison of `idMonoidal`, from the unit of `m'` to the unit of `m`, is the unit
+comparison of `L'`, followed by the canonical isomorphism `L' ≅ L` at the unit of `D` and the
+inverse of the unit comparison of `L`. -/
+@[reassoc]
+theorem idMonoidal_ε (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalCategory C)
+    [hL : @Functor.Monoidal D _ _ C _ m L] [hL' : @Functor.Monoidal D _ _ C _ m' L'] :
+    @ε C _ m C _ m' (𝟭 C) (idMonoidal adj adj' m m').toLaxMonoidal =
+      @ε D _ _ C _ m' L' hL'.toLaxMonoidal ≫
+        (L.rightUnitor ≪≫ adj.leftAdjointUniq adj').inv.app (𝟙_ D) ≫
+          @η D _ _ C _ m L hL.toOplaxMonoidal :=
+  letI := adj.isLocalization
+  letI := lifting adj adj'
+  @Localization.Monoidal.functorMonoidalOfComp_ε D C C _ _ _ _ m m' L
+    ((MorphismProperty.isomorphisms C).inverseImage L) _ hL (𝟭 C) L' hL' _ _
+
+/-- The tensor comparison of `idMonoidal` at objects `L.obj X` and `L.obj Y` is obtained from the
+tensor comparison of `L'` and the inverse of the tensor comparison of `L`, through the canonical
+isomorphism `L ≅ L'`. -/
+@[reassoc]
+theorem idMonoidal_μ (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalCategory C)
+    [hL : @Functor.Monoidal D _ _ C _ m L] [hL' : @Functor.Monoidal D _ _ C _ m' L'] (X Y : D) :
+    @μ C _ m C _ m' (𝟭 C) (idMonoidal adj adj' m m').toLaxMonoidal (L.obj X) (L.obj Y) =
+      @tensorHom C _ m'.toMonoidalCategoryStruct _ _ _ _
+          ((L.rightUnitor ≪≫ adj.leftAdjointUniq adj').hom.app X)
+          ((L.rightUnitor ≪≫ adj.leftAdjointUniq adj').hom.app Y) ≫
+        @μ D _ _ C _ m' L' hL'.toLaxMonoidal X Y ≫
+          (L.rightUnitor ≪≫ adj.leftAdjointUniq adj').inv.app (X ⊗ Y) ≫
+            @δ D _ _ C _ m L hL.toOplaxMonoidal X Y :=
+  letI := adj.isLocalization
+  letI := lifting adj adj'
+  @Localization.Monoidal.functorMonoidalOfComp_μ D C C _ _ _ _ m m' L
+    ((MorphismProperty.isomorphisms C).inverseImage L) _ hL (𝟭 C) L' hL' _ _ X Y
+
 /-- For the strong monoidal structure `idMonoidal` on the identity functor, the canonical
 isomorphism `L ⋙ 𝟭 C ≅ L'` between the two left adjoints of `R` is monoidal. -/
 theorem isMonoidal_leftAdjointUniq_hom (adj : L ⊣ R) (adj' : L' ⊣ R) (m m' : MonoidalCategory C)
