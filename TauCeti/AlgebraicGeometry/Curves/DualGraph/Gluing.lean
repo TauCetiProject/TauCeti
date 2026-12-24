@@ -63,19 +63,22 @@ theorem reverseMulCoboundary_cycle_apply (c : ZMod n → M) (i : ZMod n) :
     obtain ⟨z, hz⟩ := exists_forall_vadd_one_eq_add hs
     refine ⟨fun i ↦ (z i).toMul, ?_⟩
     funext i
-    rw [reverseMulCoboundary_cycle_apply, div_eq_iff_eq_mul, mul_comm, add_comm]
+    rw [reverseMulCoboundary_cycle_apply, div_eq_iff_eq_mul,
+      mul_comm (u i), add_comm i 1]
     simpa only [vadd_eq_add, toMul_add, toMul_ofMul] using
       congrArg Additive.toMul (hz i)
 
 /-- The product of the gluing ratios is a complete invariant under frame changes. -/
 theorem prod_eq_prod_iff_exists_forall_eq_div_mul (u v : ZMod n → M) :
     ∏ i, u i = ∏ i, v i ↔ ∃ c : ZMod n → M, ∀ i, u i = c (i + 1) / c i * v i := by
-  rw [← div_eq_one, ← Finset.prod_div_distrib, ← mem_range_reverseMulCoboundary_cycle_iff]
+  rw [← div_eq_one, ← Finset.prod_div_distrib, ← mem_range_reverseMulCoboundary_cycle_iff,
+    MonoidHom.mem_range]
   apply exists_congr
   intro c
   rw [funext_iff]
   exact forall_congr' fun i ↦ by
-    rw [reverseMulCoboundary_cycle_apply, eq_comm, div_eq_iff_eq_mul]
+    rw [reverseMulCoboundary_cycle_apply]
+    exact eq_comm.trans div_eq_iff_eq_mul
 
 private theorem range_reverseMulCoboundary_cycle :
     ((cycle n).reverseMulCoboundary (M := M)).range = Fintype.prodMonoidHom.ker := by
@@ -130,7 +133,7 @@ theorem exists_ne_zero_cycle_section_iff [CommMonoidWithZero k] [IsCancelMulZero
       funext j
       have hz : ∀ l, (x ((1 : ZMod n) +ᵥ l) = 0) = (x l = 0) := by
         intro l
-        rw [vadd_eq_add, add_comm, h l]
+        rw [vadd_eq_add, add_comm (1 : ZMod n) l, h l]
         simp
       exact (eq_of_forall_vadd_one_eq (f := fun l ↦ x l = 0) hz i j).symm ▸ hi
     have hp := Finset.prod_congr (s₁ := Finset.univ) rfl (fun i _ ↦ h i)
@@ -141,7 +144,8 @@ theorem exists_ne_zero_cycle_section_iff [CommMonoidWithZero k] [IsCancelMulZero
     rw [Units.coe_prod, Units.val_one]
     exact mul_right_cancel₀ (Finset.prod_ne_zero_iff.mpr fun i _ ↦ hn i)
       (hp.symm.trans (one_mul _).symm)
-  · rw [← mem_range_reverseMulCoboundary_cycle_iff]
+  · rw [← mem_range_reverseMulCoboundary_cycle_iff,
+    MonoidHom.mem_range]
     rintro ⟨c, rfl⟩
     refine ⟨fun i ↦ ((c i)⁻¹ : kˣ), fun h ↦ (c 0)⁻¹.ne_zero (congrFun h 0), fun i ↦ ?_⟩
     rw [reverseMulCoboundary_cycle_apply]
