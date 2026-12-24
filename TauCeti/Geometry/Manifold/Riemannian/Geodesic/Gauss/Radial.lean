@@ -20,6 +20,8 @@ manifold, and its gradient has norm `|ψ' (d(p, ·))|` everywhere.
 ## Main results
 
 * `TauCeti.Manifold.IsNormalDomain.contMDiff_comp_dist_of_eqOn`: `ψ (d(p, ·))` is `C^n` if `ψ` is.
+* `TauCeti.Manifold.IsNormalDomain.contMDiff_comp_dist_sq`: `G(d(p, ·)²)` is smooth on the whole
+  manifold when `G` vanishes past a radius inside the normal ball.
 * `TauCeti.Manifold.IsNormalDomain.norm_mgradient_comp_dist_of_eqOn`:
   `|grad (ψ ∘ d(p, ·))| = |ψ' ∘ d(p, ·)|` for differentiable `ψ`.
 * `TauCeti.Manifold.IsNormalDomain.norm_mgradient_dist_sq`: `|grad d(p, ·)²| = 2 d(p, ·)` on a
@@ -84,6 +86,25 @@ theorem IsNormalDomain.contMDiff_comp_dist_of_eqOn
   · exact contMDiffAt_const.congr_of_eventuallyEq heq
   · exact hψ.contMDiff.contMDiffAt.comp x
       ((h.contMDiffAt_dist hU hxR hne).of_le (WithTop.coe_le_coe.2 le_top))
+
+/-- A function `G (d(p, ·)²)` of the squared distance from the centre of a normal ball of radius
+`R` is `C^n` on the whole manifold when `G` is `C^n` on `[0, ∞)` and vanishes on `[δ², ∞)` for
+some `0 ≤ δ < R`. -/
+theorem IsNormalDomain.contMDiff_comp_dist_sq {n : ℕ∞} {G : ℝ → ℝ}
+    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 R ⊆ U) (hδ : 0 ≤ δ) (hδR : δ < R)
+    (hG : ∀ t, 0 ≤ t → ContDiffAt ℝ n G t) (hG0 : ∀ t, δ ^ 2 ≤ t → G t = 0) :
+    ContMDiff I 𝓘(ℝ) n (fun y ↦ G (dist p y ^ 2)) := by
+  intro y
+  rcases lt_or_ge (dist p y) R with hy | hy
+  · have hd := (h.contMDiffOn_dist_sq hU).contMDiffAt
+      (Metric.isOpen_ball.mem_nhds (Metric.mem_ball'.2 hy))
+    exact ContMDiffAt.comp (f := fun y ↦ dist p y ^ 2) y
+      (hG _ (by positivity)).contMDiffAt (hd.of_le (WithTop.coe_le_coe.2 le_top))
+  · have hopen : IsOpen {y | δ < dist p y} :=
+      isOpen_lt continuous_const (continuous_const.dist continuous_id)
+    refine contMDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
+    filter_upwards [hopen.mem_nhds (hδR.trans_le hy)] with z (hz : δ < dist p z)
+    exact hG0 _ (pow_le_pow_left₀ hδ hz.le 2)
 
 /-- For a differentiable profile constant on the inner and outer regions of a normal ball, the
 gradient norm of its radial composition at any point is the absolute value of the profile

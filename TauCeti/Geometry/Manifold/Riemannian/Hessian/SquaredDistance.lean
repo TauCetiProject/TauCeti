@@ -64,8 +64,6 @@ The positivity of the Hessian is what makes the boundary of the small closed geo
   for every centre in a compact set, with `Δ d² ≥ c` throughout each ball, for `c < 2 dim M`.
 * `TauCeti.Manifold.IsNormalDomain.laplaceBeltrami_comp_dist_sq`: on a normal ball,
   `Δ G(d²) = G'(d²) Δ d² + 4 d² G''(d²)`.
-* `TauCeti.Manifold.IsNormalDomain.contMDiff_comp_dist_sq`: `G(d²)` is smooth on the whole manifold
-  when `G` vanishes past a radius inside the normal ball.
 
 ## References
 
@@ -341,24 +339,5 @@ theorem IsNormalDomain.laplaceBeltrami_comp_dist_sq {q : M} {G : ℝ → ℝ}
   rw [Function.comp_def, h.norm_mgradient_dist_sq hU hq] at hΔ
   rw [hΔ]
   ring
-
-/-- A function `G (d(p, ·)²)` of the squared distance from the centre of a normal ball of radius
-`r` is `C^n` on the whole manifold when `G` is `C^n` on `[0, ∞)` and vanishes on `[δ², ∞)` for
-some `0 ≤ δ < r`. -/
-theorem IsNormalDomain.contMDiff_comp_dist_sq {n : ℕ∞} {G : ℝ → ℝ} {δ : ℝ}
-    (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r ⊆ U) (hδ : 0 ≤ δ) (hδr : δ < r)
-    (hG : ∀ t, 0 ≤ t → ContDiffAt ℝ n G t) (hG0 : ∀ t, δ ^ 2 ≤ t → G t = 0) :
-    ContMDiff I 𝓘(ℝ) n (fun y ↦ G (dist p y ^ 2)) := by
-  intro y
-  rcases lt_or_ge (dist p y) r with hy | hy
-  · have hd := (h.contMDiffOn_dist_sq hU).contMDiffAt
-      (Metric.isOpen_ball.mem_nhds (Metric.mem_ball'.2 hy))
-    exact ContMDiffAt.comp (f := fun y ↦ dist p y ^ 2) y
-      (hG _ (by positivity)).contMDiffAt (hd.of_le (WithTop.coe_le_coe.2 le_top))
-  · have hopen : IsOpen {y | δ < dist p y} :=
-      isOpen_lt continuous_const (continuous_const.dist continuous_id)
-    refine contMDiffAt_const (c := (0 : ℝ)).congr_of_eventuallyEq ?_
-    filter_upwards [hopen.mem_nhds (hδr.trans_le hy)] with z (hz : δ < dist p z)
-    exact hG0 _ (pow_le_pow_left₀ hδ hz.le 2)
 
 end TauCeti.Manifold
