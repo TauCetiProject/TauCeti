@@ -14,10 +14,11 @@ import TauCeti.Order.Monotone.FiberCard
 # Young diagrams determined by sums of powers of a transcendental element
 
 Let `q` be transcendental over a ring `S`. A sum `∑_i q^{a_i}` of powers of `q` is the evaluation at
-`q` of the polynomial `∑_i X^{a_i}`, so it determines that polynomial, whose coefficients count the
-exponents. Applied to the row lengths or to the beta-numbers of a Young diagram with at most `r`
-rows, this shows that the diagram is determined by the sum of the powers of `q` with these
-exponents.
+`q` of the polynomial `∑_i X^{a_i}`, so it determines that polynomial, whose coefficients are the
+multiplicities of the exponents, as elements of `S`. The beta-numbers of a Young diagram are
+pairwise distinct, so the sum of the powers of `q` with these exponents determines a diagram with at
+most `r` rows over any nontrivial `S`. Row lengths can repeat, so for them we assume that `S` has
+characteristic zero.
 
 Specializing a generic parameter `q` this way separates the eigenvalues of Macdonald's difference
 operators on the Schur and monomial symmetric polynomials.
