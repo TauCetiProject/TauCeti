@@ -41,9 +41,13 @@ whose variance is `2`.
 * `TauCeti.IsSubgaussianVector.continuousLinearMap_comp`: for a complete source space, the image
   under a continuous linear map `A` of a sub-Gaussian vector with proxy `c` has proxy
   `‖A‖₊ ^ 2 * c`.
-* `TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul`: in `ℂ`, a sub-Gaussian vector
-  is a directionally sub-Gaussian complex random variable, with every projection
-  `(star u * Z).re` of proxy `‖u‖₊ ^ 2 * K`.
+* `TauCeti.IsSubgaussianVector.linearIsometry_comp`: for a complete source space, a linear isometry
+  preserves sub-Gaussian vectors and their proxy.
+* `TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul`: in `ℝ` or `ℂ`, a sub-Gaussian
+  vector is a directionally sub-Gaussian random variable, with every projection `re (star u * Z)` of
+  proxy `‖u‖₊ ^ 2 * K`.
+* `TauCeti.isSubgaussianVector_iff_hasSubgaussianMGF`: in `ℝ`, a sub-Gaussian vector is a
+  sub-Gaussian random variable.
 
 Independent coordinates are treated in `TauCeti.Probability.Moments.SubGaussian.LinearForms`
 (`ProbabilityTheory.iIndepFun.isSubgaussianVector`).
@@ -129,13 +133,24 @@ theorem isSubgaussianVector_zero_proxy_iff [SecondCountableTopology E] {x : Ω �
   · exact ((h u).mono (zero_mul _).le).ae_eq_zero_of_hasSubgaussianMGF_zero
   · exact fun u ↦ (isSubgaussianVector_zero_iff.2 hμ u).congr (hx.mono fun ω hω ↦ by simp [hω])
 
-/-- A complex random variable is a sub-Gaussian vector of the real inner product space `ℂ` with
-proxy `K` exactly when it is directionally `K`-sub-Gaussian: every projection `(star u * Z).re`
-has proxy `‖u‖₊ ^ 2 * K`, since the real inner product `⟪u, z⟫` is `(star u * z).re`. -/
-theorem isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul {Z : Ω → ℂ} {K : ℝ≥0} :
-    IsSubgaussianVector Z K μ ↔
-      ∀ u : ℂ, HasSubgaussianMGF (fun ω ↦ (star u * Z ω).re) (‖u‖₊ ^ 2 * K) μ := by
-  simp only [isSubgaussianVector_def, Complex.inner, Complex.star_def, mul_comm]
+/-- A real or complex random variable is a sub-Gaussian vector of the real inner product space `𝕜`
+with proxy `K` exactly when it is directionally `K`-sub-Gaussian: every projection
+`re (star u * Z)` has proxy `‖u‖₊ ^ 2 * K`, since the real inner product `⟪u, z⟫` is
+`re (star u * z)`. -/
+theorem isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul {𝕜 : Type*} [RCLike 𝕜] {Z : Ω → 𝕜}
+    {K : ℝ≥0} : IsSubgaussianVector Z K μ ↔
+      ∀ u : 𝕜, HasSubgaussianMGF (fun ω ↦ RCLike.re (star u * Z ω)) (‖u‖₊ ^ 2 * K) μ := by
+  simp only [isSubgaussianVector_def, real_inner_eq_re_inner 𝕜, RCLike.inner_apply',
+    RCLike.star_def, mul_comm]
+
+/-- A real random variable is a sub-Gaussian vector of the inner product space `ℝ` with proxy `c`
+exactly when it is sub-Gaussian with proxy `c`. -/
+theorem isSubgaussianVector_iff_hasSubgaussianMGF {X : Ω → ℝ} {c : ℝ≥0} :
+    IsSubgaussianVector X c μ ↔ HasSubgaussianMGF X c μ := by
+  refine ⟨fun h ↦ by simpa using h 1, fun h u ↦ ?_⟩
+  refine ((h.const_mul u).congr (ae_of_all _ fun ω ↦ ?_)).mono (le_of_eq ?_)
+  · simp [mul_comm]
+  · rw [mul_comm, ← Real.nnNorm_sq]
 
 namespace IsSubgaussianVector
 
@@ -194,6 +209,15 @@ theorem continuousLinearMap_comp [CompleteSpace E] {F : Type*} [NormedAddCommGro
   · simp [w, InnerProductSpace.toDual_symm_apply]
   · calc c * ‖w‖₊ ^ 2 ≤ c * (‖A‖₊ * ‖v‖₊) ^ 2 := by gcongr
       _ = ‖A‖₊ ^ 2 * c * ‖v‖₊ ^ 2 := by ring
+
+/-- Let `E` be complete. The image of a sub-Gaussian vector under a linear isometry
+`A : E →ₗᵢ[ℝ] F` is sub-Gaussian with the same proxy. -/
+theorem linearIsometry_comp [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (h : IsSubgaussianVector x c μ) (A : E →ₗᵢ[ℝ] F) :
+    IsSubgaussianVector (fun ω ↦ A (x ω)) c μ := by
+  have hA : ‖A.toContinuousLinearMap‖₊ ≤ 1 := A.norm_toContinuousLinearMap_le
+  exact (h.continuousLinearMap_comp A.toContinuousLinearMap).mono
+    (mul_le_of_le_one_left' (pow_le_one hA 2))
 
 end IsSubgaussianVector
 

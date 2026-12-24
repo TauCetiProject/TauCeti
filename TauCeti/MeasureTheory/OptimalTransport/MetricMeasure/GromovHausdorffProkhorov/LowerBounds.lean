@@ -17,6 +17,10 @@ Gromov–Hausdorff distance of the whole carriers with the Gromov–Hausdorff–
 In particular the diameters differ by at most twice the latter distance. Neither bound needs
 full support, nor even a relation between the two total masses.
 
+Dropping the Hausdorff distance of the carriers cannot increase it either: by
+`TauCeti.gromovProkhorovEDist_le_ghpEDist`, the Gromov–Prokhorov distance of the measures is at most
+the Gromov–Hausdorff–Prokhorov distance, for arbitrary measures on extended pseudometric spaces.
+
 For a space carrying a single atom of mass one, `TauCeti.ghpEDist_dirac_dirac_of_subsingleton`
 computes the distance to a point. It distinguishes the cost of matching the atom from the cost
 of ignoring it and comparing just the carriers.
@@ -39,6 +43,15 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {X Y : Type*}
+
+/-- The Gromov–Prokhorov distance of two measures is at most their extended
+Gromov–Hausdorff–Prokhorov distance, for arbitrary measures on extended pseudometric spaces. -/
+theorem gromovProkhorovEDist_le_ghpEDist [PseudoEMetricSpace X] [MeasurableSpace X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] (μ : Measure X) (ν : Measure Y) :
+    gromovProkhorovEDist μ ν ≤ ghpEDist μ ν := by
+  refine le_ghpEDist_iff.mpr fun f hf ↦ ?_
+  rw [ghpCost_def]
+  exact (gromovProkhorovEDist_le_levyProkhorovEDist_map_inl_inr hf μ ν).trans le_add_self
 
 section Comparison
 

@@ -91,6 +91,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   cardinality `q`, the cast of `q - 1` is `-1`, a companion of Mathlib's `Nat.cast_card_eq_zero`.
 * `TauCeti.pow_pow_totient_eq_self`: `x ^ q ^ φ(n) = x` whenever `x ^ n = 1` and `q` is prime to
   `n`.
+* `TauCeti.exists_pow_pow_eq_of_coprime`, and its additive counterpart: an element `x` with
+  `x ^ k = 1` is an `r`-th power of a power of `x` when `r` is coprime to `k`.
 * `TauCeti.exists_le_forall_pow_prime_pow_eq_self_of_coprime`: in a finite group, some power
   `p ^ N`, with `N` as large as we like, fixes every element of order prime to `p`.
 * `TauCeti.pow_pow_div_gcd_eq_one`: `(x ^ d) ^ (n / gcd(n, d)) = 1` whenever `x ^ n = 1`, and its
@@ -365,6 +367,16 @@ theorem natCast_natCard_sub_one_eq_neg_one (R : Type*) [AddGroupWithOne R] [Fini
 theorem pow_pow_totient_eq_self {M : Type*} [Monoid M] {q n : ℕ} (hq : q.Coprime n) {x : M}
     (hx : x ^ n = 1) : x ^ q ^ n.totient = x := by
   rw [pow_eq_pow_mod _ hx, Nat.ModEq.pow_totient hq, ← pow_eq_pow_mod _ hx, pow_one]
+
+/-- An element `x` of a monoid with `x ^ k = 1` is an `r`-th power of a power of `x` when `r` is
+coprime to `k`. -/
+@[to_additive /-- An element `x` of an additive monoid with `k • x = 0` is `r` times a multiple of
+`x` when `r` is coprime to `k`. -/]
+theorem exists_pow_pow_eq_of_coprime {G : Type*} [Monoid G] {x : G} {k r : ℕ}
+    (hx : x ^ k = 1) (hrk : r.Coprime k) : ∃ m : ℕ, (x ^ m) ^ r = x := by
+  obtain ⟨m, hm⟩ :=
+    exists_pow_eq_self_of_coprime (hrk.coprime_dvd_right (orderOf_dvd_of_pow_eq_one hx))
+  exact ⟨m, (pow_right_comm x m r).trans hm⟩
 
 /-- In a finite group, for every `n` there is `N ≥ n` such that `g ^ (p ^ N) = g` for every
 `g` of order coprime to the prime `p`. -/
