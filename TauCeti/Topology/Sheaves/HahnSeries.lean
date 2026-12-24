@@ -259,8 +259,8 @@ theorem map_comp (f : Γ → (F ⟶ G)) (g : Γ → (G ⟶ H)) :
   apply Subtype.ext
   funext i
   refine (map_apply (fun i ↦ f i ≫ g i) s i).trans ?_
-  change (g i).hom.app (op U) ((f i).hom.app (op U) (s.val i)) =
-    ((map g).hom.app (op U) ((map f).hom.app (op U) s)).val i
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    ConcreteCategory.comp_apply]
   exact (congrArg ((g i).hom.app (op U)) (map_apply f s i).symm).trans
     (map_apply g ((map f).hom.app (op U) s) i).symm
 

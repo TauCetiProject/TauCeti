@@ -164,8 +164,10 @@ theorem ringSheafAddIso_toSheafify_coeff (U : Opens X)
     ((ringSheafAddIso Γ R).hom.hom.app (op U)
       ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U) s)).val i = s.coeff i := by
   have he := NatTrans.congr_app (unit_comparison Γ R) (op U)
-  rw [NatTrans.comp_app, ordinaryPresheafForgetIso,
-    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, HahnSeries.seriesForgetIso_inv_app] at he
+  rw [NatTrans.comp_app, ordinaryPresheafForgetIso, Functor.isoWhiskerLeft_inv,
+    Functor.whiskerLeft_app, HahnSeries.seriesForgetIso_inv_app] at he
+  erw [NatTrans.comp_app, Functor.whiskerRight_app, Category.id_comp] at he
+  -- Forgetting the ring structure preserves the underlying function on sections.
   exact congrArg (fun z ↦ z.val i) (ConcreteCategory.congr_hom he s)
 
 variable {U : Opens X}
@@ -214,6 +216,8 @@ theorem exists_mul_coeff_of_mem (y z : (ringSheaf Γ R).obj.obj (op U)) {x : X} 
   obtain ⟨V, h, ⟨⟨s, h₁⟩, ⟨t, h₂⟩⟩, hxV⟩ :=
     GrothendieckTopology.intersection_covering J
       (Presheaf.imageSieve_mem J η y) (Presheaf.imageSieve_mem J η z) x hx
+  -- By the definitions of ringSheaf, ringFunctor and composeAndSheafify, the underlying
+  -- presheaf is sheafify J P. Thus the image-sieve witnesses give these restriction equations.
   refine ⟨V, h.le, s, t, hxV, h₁, h₂, fun i ↦ ?_⟩
   have hy : η.app (op V) s = (ringSheaf Γ R).obj.map (homOfLE h.le).op y := h₁
   have hz : η.app (op V) t = (ringSheaf Γ R).obj.map (homOfLE h.le).op z := h₂
