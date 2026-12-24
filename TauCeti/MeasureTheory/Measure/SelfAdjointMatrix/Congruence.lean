@@ -25,7 +25,6 @@ matrices.
 
 * `Matrix.abs_det_selfAdjointConjugate`: the real-linear congruence `X ↦ C * X * Cᴴ` has
   determinant of absolute value `‖det C‖ ^ (2 + d (m - 1))`, for `𝕜 = ℝ` and `𝕜 = ℂ` at once.
-* `Matrix.re_det_coe_selfAdjointConjugate_apply`: it multiplies the determinant by `‖det C‖ ^ 2`.
 * `MeasureTheory.lintegral_comp_selfAdjointConjugate`: the congruence change of variables for every
   additive Haar measure, over `ℝ` and `ℂ` at once.
 
@@ -105,15 +104,6 @@ theorem abs_det_selfAdjointConjugate (C : Matrix (Fin m) (Fin m) 𝕜) :
       ← pow_mul, Fintype.card_fin]
     congr 1
     omega
-
-/-- Congruence by `C` multiplies the (real) determinant of a self-adjoint matrix by
-`‖det C‖ ^ 2`. -/
-theorem re_det_coe_selfAdjointConjugate_apply {n : Type*} [Fintype n] [DecidableEq n]
-    (C : Matrix n n 𝕜) (X : selfAdjoint.submodule ℝ (Matrix n n 𝕜)) :
-    RCLike.re (selfAdjointConjugate ℝ C X : Matrix n n 𝕜).det =
-      ‖C.det‖ ^ 2 * RCLike.re (X : Matrix n n 𝕜).det := by
-  rw [coe_selfAdjointConjugate_apply, det_mul, det_mul, det_conjTranspose, mul_right_comm,
-    RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.re_ofReal_mul]
 
 end Matrix
 
