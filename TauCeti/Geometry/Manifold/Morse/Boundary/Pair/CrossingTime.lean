@@ -123,7 +123,7 @@ theorem tendsto_of_mem_morseSourceBrokenPairSet {x : criticalPoints 𝓘(ℝ, E)
   obtain ⟨hz₁, hz₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hz
   have hzI := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ⟨hz₁, hz₂⟩
   have hac : f₀ a < c₀ := hgap₀ a a.property (hzI.1.trans hzI.2)
-  obtain ⟨ha₁, ha₁c⟩ := hX₀.mapsTo_levelPoint hpa' hac hc₀ ⟨hz₁, hz₂⟩
+  obtain ⟨ha₁, ha₁c⟩ := hX₀.mapsTo_levelPoint hac hc₀ ⟨hz₁, hz₂⟩
   have hya : f₀ y < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hy.1 hcont₀.continuousAt
     (hX₀.antitone_flow y)).trans_lt hac
   set σ := Flow.levelCrossingTime hX₀.flow f₀ c₀
@@ -169,7 +169,7 @@ private theorem eventually_exists_basis_of_mem_morseSourceBrokenPairSet
   have hpa' : (p : M) ≠ a := fun hpa' ↦ by rw [hpa'] at hpa; omega
   obtain ⟨hz₁, hz₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hz
   have hzI := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ⟨hz₁, hz₂⟩
-  have ha₁ := (hX₀.mapsTo_levelPoint hpa' (hgap₀ a a.property (hzI.1.trans hzI.2)) hc₀
+  have ha₁ := (hX₀.mapsTo_levelPoint (hgap₀ a a.property (hzI.1.trans hzI.2)) hc₀
     ⟨hz₁, hz₂⟩).1
   have hφp := 𝔬₀.coord_mfderiv_chart p
   have hφa := 𝔬₀.coord_mfderiv_chart a
@@ -235,7 +235,7 @@ theorem tendsto_of_mem_morseTargetBrokenPairSet {x : criticalPoints 𝓘(ℝ, E)
   obtain ⟨hz₁, hz₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hz
   have hzI := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr' ⟨hz₁, hz₂⟩
   have hcb : c₁ < f₁ b := hgap₁ b b.property (hzI.1.trans hzI.2)
-  obtain ⟨ha₂, ha₂c⟩ := hX₁.mapsTo_levelPoint hbr' hc₁ hcb ⟨hz₁, hz₂⟩
+  obtain ⟨ha₂, ha₂c⟩ := hX₁.mapsTo_levelPoint hc₁ hcb ⟨hz₁, hz₂⟩
   have hyb : c₁ < f₁ y := hcb.trans_le (Flow.le_of_mem_stableSet_of_antitone hy.2
     hcont₁.continuousAt (hX₁.antitone_flow y))
   set τ := Flow.levelCrossingTime hX₁.flow f₁ c₁
@@ -281,7 +281,7 @@ private theorem eventually_exists_basis_of_mem_morseTargetBrokenPairSet
   have hbr' : (b : M) ≠ r := fun hbr' ↦ by rw [hbr'] at hbr; omega
   obtain ⟨hz₁, hz₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hz
   have hzI := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr' ⟨hz₁, hz₂⟩
-  have ha₂ := (hX₁.mapsTo_levelPoint hbr' hc₁ (hgap₁ b b.property (hzI.1.trans hzI.2))
+  have ha₂ := (hX₁.mapsTo_levelPoint hc₁ (hgap₁ b b.property (hzI.1.trans hzI.2))
     ⟨hz₁, hz₂⟩).1
   have hφp := 𝔬₀.coord_mfderiv_chart p
   have hφb := 𝔬₁.coord_mfderiv_chart b

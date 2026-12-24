@@ -350,7 +350,6 @@ include h h₀ h₁ hf₀ hdense₀ hdense₁ in
 the target, and on the faces at the source of its two breaks only. -/
 private theorem faces_of_source_source {x z z₂ : criticalPoints 𝓘(ℝ, E) f₀}
     {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₀ z + 1)
     (hzz₂ : manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ + 1)
     (hz₂r : manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ = manifoldMorseIndex 𝓘(ℝ, E') f₁ r)
     {a : hX₀.morseBrokenTrajectorySpace c₀ x z} {a' : hX₀.morseBrokenTrajectorySpace c₀ z z₂}
@@ -609,7 +608,7 @@ private theorem exists_openPartialHomeomorph_source_source [Countable ι]
         (a, a')) n
   have hzz₂' : z ≠ z₂ := fun he ↦ by rw [he] at hzz₂; omega
   obtain ⟨hF₁, hF₀⟩ :=
-    faces_of_source_source h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hxz hzz₂ hz₂r ha ha' n
+    faces_of_source_source h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hzz₂ hz₂r ha ha' n
   refine exists_openPartialHomeomorph_of_arcs h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ {z, z₂} ∅
     (fun z' hz' ⟨q, hq⟩ ↦ hz' (hF₀ z' q (hq.trans hv.symm)))
     (fun w _ ⟨q, hq⟩ ↦ hF₁ w q (hq.trans hv.symm)) hαc hβc (Subtype.ext (hα0.trans hv))

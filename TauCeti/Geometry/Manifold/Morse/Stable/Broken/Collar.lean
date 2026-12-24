@@ -154,10 +154,10 @@ theorem exists_mem_criticalPoints_of_mem_morseBrokenTrajectoryRecords_of_notMem
 variable {c : ι → ℝ} {p r : criticalPoints 𝓘(ℝ, E) f} {j₁ j₂ : c ⁻¹' Ioo (f r) (f p)}
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- Critical points whose Morse indices differ by two are distinct. -/
-private theorem ne_of_manifoldMorseIndex_eq_add_two
+/-- Points whose Morse indices differ by two are distinct. -/
+private theorem ne_of_manifoldMorseIndex_eq_add_two {p r : M}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r + 2) :
-    (p : M) ≠ r := fun hpr ↦ by
+    p ≠ r := fun hpr ↦ by
   have := congrArg (manifoldMorseIndex 𝓘(ℝ, E) f) hpr
   omega
 
@@ -315,11 +315,11 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsM
   exact hcol.of_homeomorph Ψ hΨB
 
 /-- **The boundary of a trajectory space of index difference at most one is collared.** For
-critical points `p` and `r` with `ind p ≤ ind r + 1`, no trajectory from `p` to `r` is broken, so
+points `p` and `r` with `ind p ≤ ind r + 1`, no trajectory from `p` to `r` is broken, so
 the boundary of `L(p, r)` is empty and its inclusion is collared by the empty map. With
 `isCollared_morseBrokenTrajectorySpaceBoundary` this covers the index differences at most two. -/
 theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ} {p r : criticalPoints 𝓘(ℝ, E) f}
+    (hf : IsMorse 𝓘(ℝ, E) f) {c : ι → ℝ} {p r : M}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r + 1) :
     IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
       hX.morseBrokenTrajectorySpace c p r) := by
@@ -332,7 +332,7 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one (h : hX.IsMo
 break.** If the boundary of `L(p, r)` is collared whenever `ind r + 1 < ind p`, it is collared:
 otherwise it is empty (`isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one`). -/
 theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_add_one_lt_imp (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f)
+    (hf : IsMorse 𝓘(ℝ, E) f) {p r : M}
     (hcol : manifoldMorseIndex 𝓘(ℝ, E) f r + 1 < manifoldMorseIndex 𝓘(ℝ, E) f p →
       IsCollared (Subtype.val : hX.morseBrokenTrajectorySpaceBoundary c p r →
         hX.morseBrokenTrajectorySpace c p r)) :

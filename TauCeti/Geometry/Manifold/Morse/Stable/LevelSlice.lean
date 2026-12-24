@@ -342,15 +342,14 @@ theorem eq_of_flow_eq_of_value_eq {y' : M}
     (show f (hX.flow (t - t') y) = f (hX.flow 0 y) by rw [← hy', Flow.map_zero_apply, hv])
   rw [hy', h0, Flow.map_zero_apply]
 
-/-- **Following the flow from the middle level is a bijection.** Let `a ≠ b` be critical points
-and `f b < c < f a`. Sending a point of the middle slice `W^u(a) ∩ W^s(b) ∩ {f = (f a + f b) / 2}`
-to the point of its trajectory on the level `c` is a bijection onto the slice
-`W^u(a) ∩ W^s(b) ∩ {f = c}`. -/
-theorem bijOn_flow_levelCrossingTime_midpoint
-    (hab : a ≠ b) (hbc : f b < c) (hca : c < f a) :
+/-- **Following the flow from the middle level is a bijection.** Let `f b < c < f a`. Sending a
+point of the middle slice `W^u(a) ∩ W^s(b) ∩ {f = (f a + f b) / 2}` to the point of its trajectory
+on the level `c` is a bijection onto the slice `W^u(a) ∩ W^s(b) ∩ {f = c}`. -/
+theorem bijOn_flow_levelCrossingTime_midpoint (hbc : f b < c) (hca : c < f a) :
     BijOn (fun z ↦ hX.flow (Flow.levelCrossingTime hX.flow f c z) z)
       ((hX.flow.unstableSet a ∩ hX.flow.stableSet b) ∩ {z | f z = (f a + f b) / 2})
       ((hX.flow.unstableSet a ∩ hX.flow.stableSet b) ∩ {z | f z = c}) :=
+  have hab : a ≠ b := Set.ne_of_mem_Ioo_apply ⟨hbc, hca⟩
   Flow.bijOn_flow_levelCrossingTime (hX.flow.isInvariant_unstableSet_inter_stableSet a b)
     (fun _ hy ↦ hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hab hy)
     (fun _ hy ↦ (hX.existsUnique_flow_eq_midpoint_of_mem_unstableSet_inter_stableSet hab
@@ -771,37 +770,37 @@ theorem levelPoint_eq_self {a b x : M} (hab : a ≠ b)
     hX.levelPoint c x = x := by
   rw [hX.levelPoint_eq hab hx (t := 0) (by rwa [Flow.map_zero_apply]), Flow.map_zero_apply]
 
-/-- On a trajectory between distinct critical points crossing the level `c`, the level point lies
-on the trajectory and on the level. -/
-theorem mapsTo_levelPoint {a b : M} (hab : a ≠ b) {c : ℝ} (hbc : f b < c) (hca : c < f a) :
+/-- If `f b < c < f a`, the level point of a point of `W^u(a) ∩ W^s(b)` on the level `c` lies in
+`W^u(a) ∩ W^s(b)` and on that level. -/
+theorem mapsTo_levelPoint {a b : M} {c : ℝ} (hbc : f b < c) (hca : c < f a) :
     MapsTo (hX.levelPoint c) (hX.flow.unstableSet a ∩ hX.flow.stableSet b)
       (hX.flow.unstableSet a ∩ hX.flow.stableSet b ∩ {z | f z = c}) := fun z hz ↦ by
   obtain ⟨s, hs, -⟩ := hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hz hbc hca
-  rw [hX.levelPoint_eq hab hz hs]
+  rw [hX.levelPoint_eq (Set.ne_of_mem_Ioo_apply ⟨hbc, hca⟩) hz hs]
   exact ⟨hX.flow.isInvariant_unstableSet_inter_stableSet a b s hz, hs⟩
 
-/-- **The level point is a bijection between slices.** Let `a ≠ b` be critical points and
-`f b < c < f a`. The level point is a bijection from the middle slice
-`W^u(a) ∩ W^s(b) ∩ {f = (f a + f b) / 2}` onto the slice `W^u(a) ∩ W^s(b) ∩ {f = c}`. -/
-theorem bijOn_levelPoint_midpoint {a b : M} (hab : a ≠ b) {c : ℝ} (hbc : f b < c)
+/-- **The level point is a bijection between slices.** Let `f b < c < f a`. The level point is a
+bijection from the middle slice `W^u(a) ∩ W^s(b) ∩ {f = (f a + f b) / 2}` onto the slice
+`W^u(a) ∩ W^s(b) ∩ {f = c}`. -/
+theorem bijOn_levelPoint_midpoint {a b : M} {c : ℝ} (hbc : f b < c)
     (hca : c < f a) :
     BijOn (hX.levelPoint c)
       ((hX.flow.unstableSet a ∩ hX.flow.stableSet b) ∩ {z | f z = (f a + f b) / 2})
       ((hX.flow.unstableSet a ∩ hX.flow.stableSet b) ∩ {z | f z = c}) :=
-  (hX.bijOn_flow_levelCrossingTime_midpoint hab hbc hca).congr fun z _ ↦
+  (hX.bijOn_flow_levelCrossingTime_midpoint hbc hca).congr fun z _ ↦
     (hX.levelPoint_def c z).symm
 
 /-- **A level point determines its trajectory.** Points of the middle slices of trajectories from
 `a` to `b` and from `a'` to `b'`, all crossing the level `c`, with a common level point on `c`
 coincide, and so do their ends. -/
-theorem eq_of_levelPoint_eq_of_mem_midpoint {a b a' b' z z' : M} {c : ℝ} (hab : a ≠ b)
-    (hbc : f b < c) (hca : c < f a) (ha'b' : a' ≠ b') (hb'c : f b' < c) (hca' : c < f a')
+theorem eq_of_levelPoint_eq_of_mem_midpoint {a b a' b' z z' : M} {c : ℝ}
+    (hbc : f b < c) (hca : c < f a) (hb'c : f b' < c) (hca' : c < f a')
     (hz : z ∈ (hX.flow.unstableSet a ∩ hX.flow.stableSet b) ∩ {z | f z = (f a + f b) / 2})
     (hz' : z' ∈ (hX.flow.unstableSet a' ∩ hX.flow.stableSet b') ∩
       {z | f z = (f a' + f b') / 2})
     (h : hX.levelPoint c z = hX.levelPoint c z') : a = a' ∧ b = b' ∧ z = z' := by
-  obtain ⟨hw, -⟩ := hX.mapsTo_levelPoint hab hbc hca hz.1
-  obtain ⟨hw', -⟩ := hX.mapsTo_levelPoint ha'b' hb'c hca' hz'.1
+  obtain ⟨hw, -⟩ := hX.mapsTo_levelPoint hbc hca hz.1
+  obtain ⟨hw', -⟩ := hX.mapsTo_levelPoint hb'c hca' hz'.1
   rw [← h] at hw'
   obtain rfl : a = a' := by
     by_contra hne
@@ -809,7 +808,7 @@ theorem eq_of_levelPoint_eq_of_mem_midpoint {a b a' b' z z' : M} {c : ℝ} (hab 
   obtain rfl : b = b' := by
     by_contra hne
     exact (Flow.disjoint_stableSet hne).notMem_of_mem_left hw.2 hw'.2
-  exact ⟨rfl, rfl, (hX.bijOn_levelPoint_midpoint hab hbc hca).injOn hz hz' h⟩
+  exact ⟨rfl, rfl, (hX.bijOn_levelPoint_midpoint hbc hca).injOn hz hz' h⟩
 
 /-- Moving a point of a trajectory between distinct critical points along its orbit does not move
 its level point, when the orbit crosses the level. -/

@@ -306,7 +306,7 @@ private theorem continuous_morseLevelPoint_morseBrokenTrajectorySpace (a : ℝ) 
 include hf hc in
 /-- The unbroken trajectories are dense in `L(p, r)` for distinct `p` and `r`. -/
 private theorem dense_notMem_morseBrokenTrajectorySpaceBoundary (h : hX.IsMorseSmale)
-    [Countable ι] (hpr : (p : M) ≠ r) :
+    [Countable ι] {p r : M} (hpr : p ≠ r) :
     Dense {w : hX.morseBrokenTrajectorySpace c p r |
       w ∉ hX.morseBrokenTrajectorySpaceBoundary c p r} := by
   refine IsInducing.subtypeVal.dense_iff.2 fun w ↦ ?_

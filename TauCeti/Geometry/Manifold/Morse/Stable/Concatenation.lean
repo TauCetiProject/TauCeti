@@ -404,10 +404,8 @@ theorem morseBrokenTrajectoryRecords_eq_union
   -- broken trajectory is unbroken; otherwise it splits at its first breaking point.
   obtain _ | _ | k := k
   · obtain rfl : p = r := hx0.symm.trans hxk
-    have hfix := hX.flow_apply_of_mfderiv_eq_zero (hx0 ▸ hxc 0)
     exact Or.inl (hX.mem_morseTrajectoryRecords.2 ⟨p,
-      ⟨Flow.mem_unstableSet.2 (by simp only [hfix, tendsto_const_nhds]),
-        Flow.mem_stableSet.2 (by simp only [hfix, tendsto_const_nhds])⟩,
+      hX.mem_unstableSet_inter_stableSet_self (hx0 ▸ hxc 0),
       fun i ↦ (lt_irrefl _ (i.property.1.trans i.property.2)).elim⟩)
   · exact Or.inl (hX.mem_morseTrajectoryRecords_of_chain hx0 hxk hz hw fun i ↦ i.property)
   · exact Or.inr (hX.mem_iUnion_image2_concatLevelRecords_of_chain hx0 hxk hxc hne hz hw hc)

@@ -73,6 +73,14 @@ theorem homotopic_toPath_morseLevelPath (hf : IsMorse 𝓘(ℝ, E) f)
   set γ := Flow.connectingPath hy.1 hy.2
   set δ := (hX.morseLevelPath hf hdense w).toPath.cast (hX.source_morseLevelPath hf hdense w).symm
     (hX.target_morseLevelPath hf hdense w).symm
+  rcases eq_or_ne p r with rfl | hpr
+  · -- The only trajectory from `p` to itself is the constant one, so both paths are constant.
+    obtain rfl : y = p := hX.eq_of_mem_unstableSet_inter_stableSet hy
+    have hγ : γ = Path.refl y :=
+      Flow.connectingPath_eq_refl (Flow.self_mem_unstableSet_iff.1 hy.1) hy.1 hy.2
+    refine (?_ : δ = γ) ▸ Path.Homotopic.refl _
+    ext s
+    simp [δ, hγ, morseLevelPath_apply, hX.morseLevelPoint_of_apply_le le_rfl]
   -- Every point of `γ` is an end or a point of the trajectory through `y`.
   have hγ (s : I) : γ s = p ∨ γ s = r ∨ ∃ t, hX.flow t y = γ s := by
     rcases eq_or_ne s 0 with rfl | h0
@@ -81,16 +89,6 @@ theorem homotopic_toPath_morseLevelPath (hf : IsMorse 𝓘(ℝ, E) f)
     · exact Or.inr (Or.inl γ.target)
     refine Or.inr (Or.inr ⟨_, (Flow.connectingPath_apply_of_mem_Ioo hy.1 hy.2
       ⟨unitInterval.pos_iff_ne_zero.2 h0, unitInterval.lt_one_iff_ne_one.2 h1⟩).symm⟩)
-  rcases eq_or_ne p r with rfl | hpr
-  · -- The only trajectory from `p` to itself is the constant one, so both paths are constant.
-    have hyp : y = p := hX.eq_of_mem_unstableSet_inter_stableSet hy
-    have hfix := hX.flow_apply_of_mfderiv_eq_zero (hX.mfderiv_eq_zero_of_mem_unstableSet hy.1)
-    refine (?_ : δ = γ) ▸ Path.Homotopic.refl _
-    ext s
-    have hγs : γ s = p := by
-      rcases hγ s with h | h | ⟨t, h⟩
-      exacts [h, h, h.symm.trans (by rw [hyp, hfix t])]
-    simp [δ, hγs, morseLevelPath_apply, hX.morseLevelPoint_of_apply_le le_rfl]
   have hL : 0 < f p - f r :=
     sub_pos.2 (hX.value_lt_of_mem_morseBrokenTrajectoryRecords hpr w.property)
   -- The drop of the value of `f` along `γ`, as a fraction of the total drop.
@@ -142,7 +140,7 @@ private theorem morseLevelPoint_mid_spec (w : hX.morseBrokenTrajectorySpace c x 
     ((h.morseBrokenTrajectorySpace_eq_morseTrajectoryRecords hf hxy hind.le).subset
       w.property)
   have hlt := hX.value_lt_of_mem_morseBrokenTrajectoryRecords hxy hwB
-  obtain ⟨hmem, hlev⟩ := hX.mapsTo_levelPoint hxy (c := (f x + f y) / 2) (by linarith)
+  obtain ⟨hmem, hlev⟩ := hX.mapsTo_levelPoint (c := (f x + f y) / 2) (by linarith)
     (by linarith) hz
   have hlev : f (hX.levelPoint ((f x + f y) / 2) z) = (f x + f y) / 2 := hlev
   have hm := hX.morseLevelPoint_eq_of_orbit hf hdense' hz hwz
@@ -170,7 +168,7 @@ noncomputable def morseBrokenTrajectorySpaceEquivSlice :
         (ne_of_manifoldMorseIndex_eq_add_one hind) _
         (hX.mem_morseTrajectoryRecords.2
           ⟨z, hX.morseTrajectorySlice_subset x y z.property, fun i ↦
-            ⟨(hX.mapsTo_levelPoint (ne_of_manifoldMorseIndex_eq_add_one hind) i.property.1
+            ⟨(hX.mapsTo_levelPoint i.property.1
               i.property.2 (hX.morseTrajectorySlice_subset x y z.property)).2, _,
               (hX.levelPoint_def _ _).symm⟩⟩)⟩⟩
   left_inv w := by
@@ -183,14 +181,13 @@ noncomputable def morseBrokenTrajectorySpaceEquivSlice :
     exact (hX.levelPoint_eq (ne_of_manifoldMorseIndex_eq_add_one hind)
       (hX.morseTrajectorySlice_subset x y hm) (by rw [ht]; exact (hrec i).1)).trans ht
   right_inv z := by
-    have hxy := ne_of_manifoldMorseIndex_eq_add_one hind
     have hz := hX.morseTrajectorySlice_subset x y z.property
     refine Subtype.ext ?_
     simp only
     rw [← (hX.mem_morseTrajectorySlice.1 z.property).2.2]
     exact hX.morseLevelPoint_eq_of_orbit hf (subset_closure_range_domRestrict_preimage isOpen_Ioo
       hdense) hz
-      (fun i ↦ ⟨(hX.mapsTo_levelPoint hxy i.property.1 i.property.2 hz).2, _,
+      (fun i ↦ ⟨(hX.mapsTo_levelPoint i.property.1 i.property.2 hz).2, _,
         (hX.levelPoint_def _ _).symm⟩)
       (Or.inr (Or.inr ⟨0, Flow.map_zero_apply _ _⟩))
 
