@@ -62,6 +62,9 @@ the identity of `B` induces the natural map `Rep.coinvariantsCoresNatTrans f : (
   the augmentation ideal times `ρ.asModule`, transported along `ρ.asModuleEquiv`.
 * `Representation.coinvariantsKer_map_le`: an action-compatible linear map carries the
   augmentation submodule into that of its target.
+* `Representation.IntertwiningMap.ker_coinvariantsMk_comp_of_surjective`: for a surjective
+  intertwining map `f` to `σ`, the kernel of the induced map to the coinvariants of `σ` is the
+  kernel of `f` plus the augmentation submodule of the source.
 * `Representation.coinvariantsKer_comp_le`: precomposition with a monoid homomorphism shrinks
   the augmentation submodule.
 * `Representation.coinvariantsKer_comp_of_surjective`: surjective precomposition preserves
@@ -226,6 +229,17 @@ theorem map_coinvariantsKer_of_surjective (f : IntertwiningMap ρ σ) (hf : Func
   rintro _ ⟨⟨g, y⟩, rfl⟩
   obtain ⟨x, rfl⟩ := hf y
   exact ⟨ρ g x - x, Coinvariants.sub_mem_ker g x, by simp [f.isIntertwining]⟩
+
+/-- For a surjective intertwining map `f`, an element has a trivial image in the coinvariants of the
+target exactly when it is the sum of an element of the kernel of `f` and of an element of the
+augmentation submodule of the source. -/
+theorem ker_coinvariantsMk_comp_of_surjective (f : IntertwiningMap ρ σ)
+    (hf : Function.Surjective f) :
+    LinearMap.ker (Coinvariants.mk σ ∘ₗ f.toLinearMap) =
+      LinearMap.ker f.toLinearMap ⊔ Coinvariants.ker ρ := by
+  rw [sup_comm, ← Submodule.comap_map_eq, f.map_coinvariantsKer_of_surjective hf]
+  ext x
+  rw [LinearMap.mem_ker, LinearMap.comp_apply, Coinvariants.mk_eq_zero, Submodule.mem_comap]
 
 /-- For a surjection, every element in the kernel on coinvariants lifts to the original kernel. -/
 theorem ker_coinvariantsMap_of_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :

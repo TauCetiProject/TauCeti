@@ -235,6 +235,7 @@ theorem doubleFlat_sub_mem_corootSpan (lam : N) {r : N} (hr : r ∈ P.coweightLa
 /-- **The double-flat coweight and `λ` have the same image in the coinvariants of `P^∨ / Q^∨`**
 under every action `μ` of a monoid `Γ` such that `σ` is the action of an element of `Γ`. For the
 `σ`-coinvariants take the inclusion of `Subgroup.zpowers σ`. -/
+@[simp]
 theorem coweightCoinvariantsMk_doubleFlat {Γ : Type*} [Monoid Γ] (μ : Γ →* P.Aut) (γ : Γ)
     {lam r : N} (hlam : lam ∈ P.coweightLattice) (hr : r ∈ P.coweightLattice) :
     P.coweightCoinvariantsMk μ
@@ -313,12 +314,13 @@ theorem doubleFlatOfWeyl_def (lam : N) :
       b.doubleFlat σ lam (b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)) :=
   (rfl)
 
-/-- For `y = 1` and `λ` dominant, `λ_w^♭♭ = λ`. -/
+/-- For `y = 1` there is no correction: `λ_w^♭♭` is the least dominant coweight above `λ`, which is
+`λ` itself when `λ` is dominant (`RootPairing.leastDominant_eq_self`). -/
 @[simp]
-theorem doubleFlatOfWeyl_weylGroup_one {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) :
-    b.doubleFlatOfWeyl σ 1 lam = lam := by
+theorem doubleFlatOfWeyl_weylGroup_one (lam : N) :
+    b.doubleFlatOfWeyl σ 1 lam = P.flip.leastDominant b.flip lam := by
   rw [doubleFlatOfWeyl_def, CoxeterSystem.leftDescents_one, fundamentalCoweightSum_empty,
-    doubleFlat_zero, leastDominant_eq_self hlam]
+    doubleFlat_zero]
 
 /-- The coweight `λ_w^♭♭` is dominant. -/
 theorem doubleFlatOfWeyl_mem_dominantChamber (lam : N) :
@@ -333,6 +335,7 @@ theorem doubleFlatOfWeyl_mem_coweightLattice {lam : N} (hlam : lam ∈ P.coweigh
 /-- **`λ_w^♭♭` and `λ` have the same image in the coinvariants of `P^∨ / Q^∨`** under every action
 `μ` of a monoid `Γ` such that `σ` is the action of an element of `Γ`. For the `σ`-coinvariants take
 the inclusion of `Subgroup.zpowers σ`. -/
+@[simp]
 theorem coweightCoinvariantsMk_doubleFlatOfWeyl {Γ : Type*} [Monoid Γ] (μ : Γ →* P.Aut) (γ : Γ)
     {lam : N} (hlam : lam ∈ P.coweightLattice) :
     P.coweightCoinvariantsMk μ

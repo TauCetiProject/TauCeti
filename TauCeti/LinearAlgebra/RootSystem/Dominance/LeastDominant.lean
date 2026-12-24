@@ -55,8 +55,6 @@ retained. For coweights use `P.flip` and `b.flip`.
 * `RootPairing.leastDominant_sub_rootLE_dominantRepresentative`: the bound by Weyl translates.
 * `RootPairing.mem_posRootCone_of_mem_dominantChamber_of_mem_rootSpan`: a dominant weight in the
   root lattice is a natural combination of simple roots.
-* `RootPairing.rootLE_dominantRepresentative`: an integral weight lies below its dominant
-  representative.
 
 ## References
 
@@ -144,33 +142,6 @@ theorem mem_posRootCone_of_mem_dominantChamber_of_mem_rootSpan [P.IsReduced] {x 
     simpa [rootLE_iff_sub_mem_posRootCone] using hle 0 (by simp)
   rw [← P.rootLE_zero_left_iff, ← hz0]
   exact hle x (by simp)
-
-/-! ### Integral weights and their dominant representatives -/
-
-section DominantRepresentative
-
-variable {P} [P.IsReduced]
-
-/-- **An integral weight lies below its dominant representative** in integral root dominance: the
-difference is a natural combination of simple roots. -/
-theorem rootLE_dominantRepresentative {x : M} (hint : x ∈ P.flip.coweightLattice) :
-    P.rootLE b x (P.dominantRepresentative b x) := by
-  obtain ⟨w, hw : w • x = P.dominantRepresentative b x⟩ := P.dominantRepresentative_mem_orbit b x
-  have hwx : w • x ∈ P.flip.coweightLattice := by
-    rw [Subgroup.smul_def]
-    exact Equiv.smul_mem_coweightLattice_flip _ hint
-  have hdom := P.dominantRepresentative_mem_dominantChamber b x
-  rw [← hw] at hdom ⊢
-  simpa only [inv_smul_smul] using
-    rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice b hdom hwx w⁻¹
-
-/-- An integral weight differs from its dominant representative by an element of the root
-lattice. -/
-theorem dominantRepresentative_sub_self_mem_rootSpan {x : M} (hint : x ∈ P.flip.coweightLattice) :
-    P.dominantRepresentative b x - x ∈ P.rootSpan ℤ :=
-  P.sub_mem_rootSpan_of_rootLE b (rootLE_dominantRepresentative b hint)
-
-end DominantRepresentative
 
 /-! ### The least dominant weight above a weight -/
 

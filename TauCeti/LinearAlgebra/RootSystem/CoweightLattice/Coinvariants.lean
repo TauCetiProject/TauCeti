@@ -113,16 +113,13 @@ theorem ker_coweightCoinvariantsMk :
     ((P.corootSpan ℤ).comap P.coweightLattice.subtype).mkQ.intertwiningMap_of_isIntertwiningMap
       (P.coweightLatticeRepresentation μ) (P.coweightQuotientRepresentation μ)
       fun γ x ↦ (P.coweightQuotientRepresentation_mk μ γ x).symm
-  have h : (Coinvariants.ker (P.coweightLatticeRepresentation μ)).map
-      ((P.corootSpan ℤ).comap P.coweightLattice.subtype).mkQ =
-        Coinvariants.ker (P.coweightQuotientRepresentation μ) :=
-    f.map_coinvariantsKer_of_surjective (Submodule.mkQ_surjective _)
-  have hcomap := Submodule.comap_map_eq ((P.corootSpan ℤ).comap P.coweightLattice.subtype).mkQ
-    (Coinvariants.ker (P.coweightLatticeRepresentation μ))
-  rw [h, Submodule.ker_mkQ, sup_comm] at hcomap
+  -- The linear map underlying `f` is the one it is constructed from, by definition.
+  have hf : f.toLinearMap = ((P.corootSpan ℤ).comap P.coweightLattice.subtype).mkQ := rfl
+  have h := f.ker_coinvariantsMk_comp_of_surjective (Submodule.mkQ_surjective _)
+  rw [hf, Submodule.ker_mkQ] at h
   ext x
-  rw [← hcomap, LinearMap.mem_ker, coweightCoinvariantsMk_apply, Coinvariants.mk_eq_zero,
-    Submodule.mem_comap, Submodule.mkQ_apply]
+  rw [← h, LinearMap.mem_ker, LinearMap.mem_ker, coweightCoinvariantsMk_apply,
+    LinearMap.comp_apply, Submodule.mkQ_apply]
 
 variable {P} in
 /-- The elements of the coroot lattice have the class zero in the coinvariants. -/
