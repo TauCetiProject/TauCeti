@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.QuasiUnipotentPoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Naturality
-import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Bialgebra.Rat
 import TauCeti.Algebra.Module.NatInt
 
 /-!
@@ -66,12 +66,6 @@ section Monodromy
 
 variable {g : WithConv (H →ₐ[R] R)}
 
-/-- The base ring is a quotient of `H` by the counit, so nonzero natural numbers are invertible in
-it. -/
-private theorem isUnit_natCast (R H : Type*) [CommRing R] [CommRing H] [_root_.Bialgebra R H]
-    [Algebra ℚ H] {m : ℕ} (hm : m ≠ 0) : IsUnit (m : R) := by
-  simpa using (isUnit_natCast_of_ne_zero ℚ (A := H) hm).map (_root_.Bialgebra.counitAlgHom R H)
-
 /-- The logarithm of one locally unipotent power determines the logarithms of all others. -/
 private theorem nsmul_inverse_smul_logPoint_pow {k m : ℕ} (hm : m ≠ 0)
     (hk : ∀ x, ∃ n : ℕ, (((rightTranslationAlgHom (g ^ k)).toLinearMap - 1) ^ n) x = 0)
@@ -82,7 +76,7 @@ private theorem nsmul_inverse_smul_logPoint_pow {k m : ℕ} (hm : m ≠ 0)
   have h₂ := logPoint_pow _ hk m (exists_pow_rightTranslationAlgHom_pow_sub_one_apply_eq_zero hk m)
   simp only [e] at h₁
   rw [smul_comm, ← h₁, h₂]
-  exact Ring.inverse_natCast_smul_nsmul (isUnit_natCast R H hm) _
+  exact Ring.inverse_natCast_smul_nsmul (Bialgebra.isUnit_natCast_of_ne_zero R H hm) _
 
 open Classical in
 /-- **The monodromy operator of a quasi-unipotent point** `g` of an affine group: the tangent vector
@@ -107,7 +101,7 @@ theorem monodromy_eq_inverse_smul_logPoint_pow {m : ℕ} (hm : m ≠ 0)
   have hg : IsQuasiUnipotentPoint g := isQuasiUnipotentPoint_iff.mpr ⟨m, hm, h⟩
   have hk := (isQuasiUnipotentPoint_iff.mp hg).choose_spec
   rw [monodromy, dite_eq_left hg, ← nsmul_inverse_smul_logPoint_pow hm hk.2 h]
-  exact Ring.inverse_natCast_smul_nsmul (isUnit_natCast R H hk.1) _
+  exact Ring.inverse_natCast_smul_nsmul (Bialgebra.isUnit_natCast_of_ne_zero R H hk.1) _
 
 /-- If `g ^ m` is locally unipotent, then `m` times the monodromy operator is its logarithm. -/
 theorem nsmul_monodromy {m : ℕ}
@@ -382,7 +376,7 @@ private theorem isQuasiUnipotentPoint_and_monodromy_mul_toConv_expPoint :
   rw [e] at h
   refine ⟨isQuasiUnipotentPoint_iff.mpr ⟨_, hm, h⟩, ?_⟩
   rw [monodromy_eq_inverse_smul_logPoint_pow hm h, logPoint_eq_of_toConv_expPoint_eq _ hn h e]
-  exact Ring.inverse_natCast_smul_nsmul (isUnit_natCast R H hm) _
+  exact Ring.inverse_natCast_smul_nsmul (Bialgebra.isUnit_natCast_of_ne_zero R H hm) _
 
 /-- The product of a point of finite order and the exponential of a tangent vector that commute is
 quasi-unipotent. -/
