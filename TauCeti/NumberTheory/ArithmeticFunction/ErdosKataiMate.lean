@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import TauCeti.NumberTheory.ArithmeticFunction.Additive
+import TauCeti.NumberTheory.LSeries.Convolution
 
 /-!
 # The Erdős–Kátai–Máté theorem
@@ -135,10 +136,8 @@ theorem TauCeti.exists_eq_mul_log_of_logarithmic {f : ℕ → ℝ}
     (hmul : ∀ m n, 0 < m → 0 < n → f (m * n) = f m + f n)
     (hdiff : ∀ ε > 0, ∀ᶠ n in atTop, -ε ≤ f (n + 1) - f n) :
     ∃ c : ℝ, ∀ n, 0 < n → f n = c * Real.log n := by
-  -- The arithmetic function that agrees with `f` away from `0`.
-  let g : ArithmeticFunction ℝ := ⟨Function.update f 0 0, by simp⟩
-  have hgf {n : ℕ} (hn : 0 < n) : g n = f n := by
-    simp [g, Function.update_of_ne hn.ne']
+  let g := toArithmeticFunction f
+  have hgf {n : ℕ} (hn : 0 < n) : g n = f n := TauCeti.toArithmeticFunction_apply f hn.ne'
   have hg : g.IsAdditiveOnCoprime := ⟨fun hm hn _ ↦ by
     rw [← Nat.pos_iff_ne_zero] at hm hn
     rw [hgf (Nat.mul_pos hm hn), hgf hm, hgf hn, hmul _ _ hm hn]⟩
