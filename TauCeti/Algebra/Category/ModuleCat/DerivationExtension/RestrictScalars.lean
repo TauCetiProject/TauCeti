@@ -118,13 +118,19 @@ theorem restrictScalarsIso_inv_apply (M : ModuleCat.{v} A)
       mapAddEquiv η δ (AddEquiv.refl M : (ModuleCat.restrictScalars f).obj M ≃+ M) x :=
   RingHom.restrictScalarsIsoOfAddEquiv_inv_apply _ _ _ _
 
+/-! The next three proofs name the lemma for each step: `simp` cannot use them, because the objects
+of the composites are restrictions of scalars of `ModuleCat.of` of a self-extension, and its lemmas
+on composition do not match these up to reducible unfolding. -/
+
 /-- The comparison `restrictScalarsIso` is the identity on the submodule `M`. -/
 theorem map_f_comp_restrictScalarsIso_hom (M : ModuleCat.{v} A) :
     (ModuleCat.restrictScalars f).map (shortComplex δ M).f ≫ (restrictScalarsIso f h M).hom =
       (shortComplex η ((ModuleCat.restrictScalars f).obj M)).f :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    (restrictScalarsIso_hom_apply f h M _).trans
-      (mapAddEquiv_inlHom (N := (ModuleCat.restrictScalars f).obj M) x)
+    (congrArg (restrictScalarsIso f h M).hom
+      (ModuleCat.restrictScalars.map_apply f (shortComplex δ M).f x)).trans <|
+      (restrictScalarsIso_hom_apply f h M _).trans <|
+        (mapAddEquiv_inlHom (N := (ModuleCat.restrictScalars f).obj M) x)
 
 /-- The comparison `restrictScalarsIso` induces the identity on the quotient `M`. -/
 theorem restrictScalarsIso_hom_comp_g (M : ModuleCat.{v} A) :
@@ -132,7 +138,8 @@ theorem restrictScalarsIso_hom_comp_g (M : ModuleCat.{v} A) :
       (ModuleCat.restrictScalars f).map (shortComplex δ M).g :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦
     (sndHom_apply _ _ _).trans <| (congrArg snd (restrictScalarsIso_hom_apply f h M x)).trans <|
-      (snd_mapAddEquiv _ _ _ _).trans (sndHom_apply δ M x).symm
+      (snd_mapAddEquiv _ _ _ _).trans <| (sndHom_apply δ M x).symm.trans
+        (ModuleCat.restrictScalars.map_apply f (shortComplex δ M).g x).symm
 
 /-- The comparison `restrictScalarsIso` is natural in `M`. -/
 theorem restrictScalarsIso_hom_naturality {M N : ModuleCat.{v} A} (g : M ⟶ N) :
@@ -140,8 +147,11 @@ theorem restrictScalarsIso_hom_naturality {M N : ModuleCat.{v} A} (g : M ⟶ N) 
       (restrictScalarsIso f h M).hom ≫
         ((functor η).map ((ModuleCat.restrictScalars f).map g)).τ₂ :=
   ModuleCat.hom_ext <| LinearMap.ext fun x ↦
-    (restrictScalarsIso_hom_apply f h N _).trans <|
-      (mapAddEquiv_map (k := ((ModuleCat.restrictScalars f).map g).hom) (fun _ ↦ rfl) x).trans
+    (congrArg (restrictScalarsIso f h N).hom
+      (ModuleCat.restrictScalars.map_apply f ((functor δ).map g).τ₂ x)).trans <|
+      (restrictScalarsIso_hom_apply f h N _).trans <|
+      (mapAddEquiv_map (k := ((ModuleCat.restrictScalars f).map g).hom)
+        (fun m ↦ (ModuleCat.restrictScalars.map_apply f g m).symm) x).trans
         (congrArg _ (restrictScalarsIso_hom_apply f h M x).symm)
 
 /-- When `δ ∘ f = f ∘ η`, restriction of scalars along `f` carries the short complex

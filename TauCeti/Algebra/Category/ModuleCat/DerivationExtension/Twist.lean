@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.Ext
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.RestrictScalars
 public import TauCeti.Algebra.Category.ModuleCat.Twist
-public import TauCeti.Algebra.Lie.Derivation.InnerCocycle
+public import TauCeti.Algebra.Lie.Derivation.InnerCorrection
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
 import TauCeti.Algebra.Homology.Ext.Realization
 
@@ -29,16 +29,16 @@ with `E_δ(T_h M)`. The resulting isomorphism `T_h E_δ(M) ≅ E_δ(T_h M)` is
 
 The isomorphism depends on `e`, and not only on `ad e`. If elements `b h` with
 `a h ∘ δ ∘ (a h)⁻¹ = δ + ad (b h)` satisfy the cocycle identity `b (g * h) = b g + a g (b h)`
-(`TauCeti.derivationLieAlgebra.IsInnerCocycle`), then the isomorphisms for `g`, `h` and `g * h` are
-compatible with `T_g T_h ≅ T_(g * h)`, and `M ↦ E_δ(M)` is an `H`-equivariant functor.
+(`TauCeti.derivationLieAlgebra.IsInnerCorrection`), then the isomorphisms for `g`, `h` and `g * h`
+are compatible with `T_g T_h ≅ T_(g * h)`, and `M ↦ E_δ(M)` is an `H`-equivariant functor.
 
 ## Main definitions
 
 * `TauCeti.DerivationExtension.twistIso`: the isomorphism `T_h E_δ(M) ≅ E_δ(T_h M)`.
 * `TauCeti.DerivationExtension.functorTwistIso`: the same comparison for the short complexes
   `0 → M → E_δ(M) → M → 0`, naturally in `M` and with identities on both ends.
-* `TauCeti.DerivationExtension.leftLinearExtension`: for a cocycle `b`, the functor `M ↦ E_δ(M)`
-  commutes coherently with the twisting action of `H`.
+* `TauCeti.DerivationExtension.leftLinearExtension`: for an inner correction `b` of `δ`, the
+  functor `M ↦ E_δ(M)` commutes coherently with the twisting action of `H`.
 * `TauCeti.DerivationExtension.discreteFunctorTwistIso` and
   `TauCeti.DerivationExtension.leftLinearDiscreteExtension`: the versions for a continuous
   derivation and discrete modules over a topological algebra.
@@ -104,6 +104,8 @@ theorem twistIso_hom_twistElem (M : ModuleCat.{v} A) (x : DerivationExtension δ
       (⟨a.twistElem c (x.fst - (a c.as).symm e • x.snd), a.twistElem c x.snd⟩ :
         DerivationExtension δ ↑(c ⊙ₗ M : ModuleCat.{v} A)) := by
   let := a.restrictScalarsMonoidalLeftAction.{v}
+  -- `twistElem c` is by definition the identity of the underlying group, so it does not change the
+  -- coordinates, which `restrictScalarsIso` keeps.
   have hx : (restrictScalarsIso ((a c.as).symm : A →+* A) (apply_ringEquiv_symm_apply he) M).hom
       (a.twistElem c (X := ModuleCat.of A (DerivationExtension δ M)) x) =
         (⟨a.twistElem c x.fst, a.twistElem c x.snd⟩ :
@@ -129,104 +131,135 @@ theorem twistIso_inv_mk_twistElem (M : ModuleCat.{v} A) (u v : M) :
   refine (congrArg (twistIso he M).inv ?_).trans (Iso.hom_inv_id_apply (twistIso he M) _)
   rw [twistIso_hom_twistElem, add_sub_cancel_right]
 
+/-- If conjugating `δ` by `a h` adds an inner derivation, then the formation of the short complex
+`0 → M → E_δ(M) → M → 0` commutes with twisting by `h`, naturally in `M`. The comparison is
+`twistIso` in the middle and the identity on both ends: it is the comparison
+`functorRestrictScalarsIso` followed by the inverse of the inner comparison `functorInnerIso`. -/
+noncomputable def functorTwistIso :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    (functor δ : ModuleCat.{v} A ⥤ _) ⋙ (actionLeft (ModuleCat.{v} A) c).mapShortComplex ≅
+      actionLeft (ModuleCat.{v} A) c ⋙ functor δ :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  -- The twist by `c` is by definition restriction of scalars along `(a c.as)⁻¹`.
+  functorRestrictScalarsIso ((a c.as).symm : A →+* A) (apply_ringEquiv_symm_apply he) ≪≫
+    Functor.isoWhiskerLeft (actionLeft (ModuleCat.{v} A) c) (functorInnerIso rfl).symm
+
+@[simp]
+theorem functorTwistIso_hom_app_τ₁ (M : ModuleCat.{v} A) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    ((functorTwistIso he).hom.app M).τ₁ = 𝟙 (c ⊙ₗ M) :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  (congrArg₂ (· ≫ ·) (functorRestrictScalarsIso_hom_app_τ₁ _ (apply_ringEquiv_symm_apply he) M)
+    (functorInnerIso_inv_app_τ₁ (c ⊙ₗ M : ModuleCat.{v} A) rfl)).trans (Category.comp_id _)
+
+@[simp]
+theorem functorTwistIso_hom_app_τ₂ (M : ModuleCat.{v} A) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    ((functorTwistIso he).hom.app M).τ₂ = (twistIso he M).hom :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  congrArg₂ (· ≫ ·) (functorRestrictScalarsIso_hom_app_τ₂ _ (apply_ringEquiv_symm_apply he) M)
+    (functorInnerIso_inv_app_τ₂ (c ⊙ₗ M : ModuleCat.{v} A) rfl)
+
+@[simp]
+theorem functorTwistIso_hom_app_τ₃ (M : ModuleCat.{v} A) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    ((functorTwistIso he).hom.app M).τ₃ = 𝟙 (c ⊙ₗ M) :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  (congrArg₂ (· ≫ ·) (functorRestrictScalarsIso_hom_app_τ₃ _ (apply_ringEquiv_symm_apply he) M)
+    (functorInnerIso_inv_app_τ₃ (c ⊙ₗ M : ModuleCat.{v} A) rfl)).trans (Category.comp_id _)
+
+@[simp]
+theorem functorTwistIso_inv_app_τ₁ (M : ModuleCat.{v} A) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    ((functorTwistIso he).inv.app M).τ₁ = 𝟙 (c ⊙ₗ M) :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  (congrArg₂ (· ≫ ·) (functorInnerIso_hom_app_τ₁ (c ⊙ₗ M : ModuleCat.{v} A) rfl)
+    (functorRestrictScalarsIso_inv_app_τ₁ _ (apply_ringEquiv_symm_apply he) M)).trans
+      (Category.comp_id _)
+
+@[simp]
+theorem functorTwistIso_inv_app_τ₂ (M : ModuleCat.{v} A) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    ((functorTwistIso he).inv.app M).τ₂ = (twistIso he M).inv :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  congrArg₂ (· ≫ ·) (functorInnerIso_hom_app_τ₂ (c ⊙ₗ M : ModuleCat.{v} A) rfl)
+    (functorRestrictScalarsIso_inv_app_τ₂ _ (apply_ringEquiv_symm_apply he) M)
+
+@[simp]
+theorem functorTwistIso_inv_app_τ₃ (M : ModuleCat.{v} A) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    ((functorTwistIso he).inv.app M).τ₃ = 𝟙 (c ⊙ₗ M) :=
+  letI := a.restrictScalarsMonoidalLeftAction.{v}
+  (congrArg₂ (· ≫ ·) (functorInnerIso_hom_app_τ₃ (c ⊙ₗ M : ModuleCat.{v} A) rfl)
+    (functorRestrictScalarsIso_inv_app_τ₃ _ (apply_ringEquiv_symm_apply he) M)).trans
+      (Category.comp_id _)
+
 /-- The comparison `twistIso` is natural in the module. -/
 theorem twistIso_hom_naturality {M N : ModuleCat.{v} A} (g : M ⟶ N) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     c ⊴ₗ ((functor δ).map g).τ₂ ≫ (twistIso he N).hom =
       (twistIso he M).hom ≫ ((functor δ).map (c ⊴ₗ g)).τ₂ := by
   let := a.restrictScalarsMonoidalLeftAction.{v}
-  refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
-  obtain ⟨x, rfl⟩ := a.exists_twistElem_eq (X := ModuleCat.of A (DerivationExtension δ M)) c x
-  refine (twistIso_hom_twistElem he N (map g.hom x)).trans <| .trans ?_
-    (congrArg (map (δ := δ) (c ⊴ₗ g).hom) (twistIso_hom_twistElem he M x)).symm
-  ext
-  · rw [fst_map, fst_map, snd_map, ← map_smul, ← map_sub, a.actionHomRight_hom_twistElem]
-  · rw [snd_map, snd_map, a.actionHomRight_hom_twistElem]
+  have h := congrArg ShortComplex.Hom.τ₂ ((functorTwistIso he).hom.naturality g)
+  rwa [ShortComplex.comp_τ₂, ShortComplex.comp_τ₂, functorTwistIso_hom_app_τ₂,
+    functorTwistIso_hom_app_τ₂] at h
 
 /-- The comparison `twistIso` restricts to the identity on the twist of the submodule `M`. -/
 theorem actionHomRight_f_comp_twistIso_hom (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     c ⊴ₗ (shortComplex δ M).f ≫ (twistIso he M).hom = (shortComplex δ (c ⊙ₗ M)).f := by
   let := a.restrictScalarsMonoidalLeftAction.{v}
-  refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
-  obtain ⟨x, rfl⟩ := a.exists_twistElem_eq (X := M) c x
-  refine (twistIso_hom_twistElem he M (inlHom δ M x)).trans ?_
-  rw [fst_inlHom, snd_inlHom, smul_zero, sub_zero]
-  exact DerivationExtension.ext (fst_inlHom δ ↑(c ⊙ₗ M : ModuleCat.{v} A) _).symm
-    (snd_inlHom δ ↑(c ⊙ₗ M : ModuleCat.{v} A) _).symm
+  have h := ((functorTwistIso he).hom.app M).comm₁₂
+  rw [functorTwistIso_hom_app_τ₁, functorTwistIso_hom_app_τ₂] at h
+  exact h.symm.trans (Category.id_comp _)
 
 /-- The comparison `twistIso` induces the identity on the twist of the quotient `M`. -/
 theorem twistIso_hom_comp_g (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (twistIso he M).hom ≫ (shortComplex δ (c ⊙ₗ M)).g = c ⊴ₗ (shortComplex δ M).g := by
   let := a.restrictScalarsMonoidalLeftAction.{v}
+  have h := ((functorTwistIso he).hom.app M).comm₂₃
+  rw [functorTwistIso_hom_app_τ₂, functorTwistIso_hom_app_τ₃] at h
+  exact h.trans (Category.comp_id _)
+
+/-- Replacing the derivation `δ` by `δ + ad f`, and `e` by `e + (a h f - f)`, is compatible
+with the comparisons `twistIso`, through the inner comparison `functorInnerIso` for `f`. -/
+theorem twistIso_hom_comp_functorInnerIso_hom_app_τ₂ (f : A) (M : ModuleCat.{v} A) :
+    letI := a.restrictScalarsMonoidalLeftAction.{v}
+    (twistIso he M).hom ≫
+        ((functorInnerIso (δ' := δ + innerDerivation R f) rfl).hom.app (c ⊙ₗ M)).τ₂ =
+      c ⊴ₗ ((functorInnerIso (δ' := δ + innerDerivation R f) rfl).hom.app M).τ₂ ≫
+        (twistIso (ringEquiv_apply_add_innerDerivation_apply he f) M).hom := by
+  let := a.restrictScalarsMonoidalLeftAction.{v}
   refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
   obtain ⟨x, rfl⟩ := a.exists_twistElem_eq (X := ModuleCat.of A (DerivationExtension δ M)) c x
-  exact (sndHom_apply _ _ _).trans <| (congrArg snd (twistIso_hom_twistElem he M x)).trans <|
-    congrArg (a.twistElem c) (sndHom_apply δ M x).symm
-
-/-- If conjugating `δ` by `a h` adds an inner derivation, then the formation of the short complex
-`0 → M → E_δ(M) → M → 0` commutes with twisting by `h`, naturally in `M`. The comparison is
-`twistIso` in the middle and the identity on both ends. -/
-noncomputable def functorTwistIso :
-    letI := a.restrictScalarsMonoidalLeftAction.{v}
-    (functor δ : ModuleCat.{v} A ⥤ _) ⋙ (actionLeft (ModuleCat.{v} A) c).mapShortComplex ≅
-      actionLeft (ModuleCat.{v} A) c ⋙ functor δ :=
-  letI := a.restrictScalarsMonoidalLeftAction.{v}
-  NatIso.ofComponents (fun M ↦ ShortComplex.isoMk (Iso.refl (c ⊙ₗ M)) (twistIso he M)
-    (Iso.refl (c ⊙ₗ M))
-    ((Category.id_comp _).trans (actionHomRight_f_comp_twistIso_hom he M).symm)
-    ((twistIso_hom_comp_g he M).trans (Category.comp_id _).symm)) fun g ↦ by
-      ext : 1
-      · exact (Category.comp_id (c ⊴ₗ g)).trans (Category.id_comp (c ⊴ₗ g)).symm
-      · exact twistIso_hom_naturality he g
-      · exact (Category.comp_id (c ⊴ₗ g)).trans (Category.id_comp (c ⊴ₗ g)).symm
-
-@[simp]
-theorem functorTwistIso_hom_app_τ₁ (M : ModuleCat.{v} A) :
-    letI := a.restrictScalarsMonoidalLeftAction.{v}
-    ((functorTwistIso he).hom.app M).τ₁ = 𝟙 (c ⊙ₗ M) :=
-  (rfl)
-
-@[simp]
-theorem functorTwistIso_hom_app_τ₂ (M : ModuleCat.{v} A) :
-    letI := a.restrictScalarsMonoidalLeftAction.{v}
-    ((functorTwistIso he).hom.app M).τ₂ = (twistIso he M).hom :=
-  (rfl)
-
-@[simp]
-theorem functorTwistIso_hom_app_τ₃ (M : ModuleCat.{v} A) :
-    letI := a.restrictScalarsMonoidalLeftAction.{v}
-    ((functorTwistIso he).hom.app M).τ₃ = 𝟙 (c ⊙ₗ M) :=
-  (rfl)
-
-@[simp]
-theorem functorTwistIso_inv_app_τ₁ (M : ModuleCat.{v} A) :
-    letI := a.restrictScalarsMonoidalLeftAction.{v}
-    ((functorTwistIso he).inv.app M).τ₁ = 𝟙 (c ⊙ₗ M) :=
-  (rfl)
-
-@[simp]
-theorem functorTwistIso_inv_app_τ₂ (M : ModuleCat.{v} A) :
-    letI := a.restrictScalarsMonoidalLeftAction.{v}
-    ((functorTwistIso he).inv.app M).τ₂ = (twistIso he M).inv :=
-  (rfl)
-
-@[simp]
-theorem functorTwistIso_inv_app_τ₃ (M : ModuleCat.{v} A) :
-    letI := a.restrictScalarsMonoidalLeftAction.{v}
-    ((functorTwistIso he).inv.app M).τ₃ = 𝟙 (c ⊙ₗ M) :=
-  (rfl)
+  rw [functorInnerIso_hom_app_τ₂, functorInnerIso_hom_app_τ₂]
+  -- The steps are given explicitly here and in the coherence proofs below: `simp` does not see
+  -- through the action objects to the modules in which `twistElem` and `twistIso` are stated.
+  refine (congrArg (innerEquiv (δ' := δ + innerDerivation R f) (c ⊙ₗ M : ModuleCat.{v} A) rfl)
+    (twistIso_hom_twistElem he M x)).trans <| .trans ?_ <| .symm <|
+      (congrArg (twistIso (ringEquiv_apply_add_innerDerivation_apply he f) M).hom
+        (a.actionHomRight_hom_twistElem c (innerEquiv M rfl).toModuleIso.hom x)).trans
+          (twistIso_hom_twistElem (ringEquiv_apply_add_innerDerivation_apply he f) M
+            (innerEquiv M rfl x))
+  ext
+  · rw [fst_innerEquiv, fst_innerEquiv, snd_innerEquiv, a.smul_twistElem, ← a.twistElem_add]
+    have key : x.fst - (a c.as).symm e • x.snd + (a c.as).symm f • x.snd =
+        x.fst + f • x.snd - (a c.as).symm (e + (a c.as f - f)) • x.snd := by
+      simp only [map_add, map_sub, RingEquiv.symm_apply_apply, add_smul, sub_smul]
+      abel
+    exact congrArg (a.twistElem c) key
+  · rw [snd_innerEquiv, snd_innerEquiv]
 
 end TwistIso
 
-section Cocycle
+section InnerCorrection
 
-variable {b : H → A} (hb : IsInnerCocycle a δ b)
+variable {b : H → A} (hb : IsInnerCorrection a δ b)
 
-/-- The comparisons `twistIso` for a cocycle `b` are compatible with products: under
-`T_(g * h) ≅ T_g T_h`, the comparison for `g * h` is the twist by `g` of the comparison for `h`
-followed by the comparison for `g`. -/
+/-- The comparisons `twistIso` for an inner correction `b` of `δ` are compatible with products:
+under `T_(g * h) ≅ T_g T_h`, the comparison for `g * h` is the twist by `g` of the comparison for
+`h` followed by the comparison for `g`. -/
 theorem twistIso_hom_comp_map_actionAssocIso_hom (c c' : Discrete H) (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (twistIso (hb.conj_apply (c ⊗ c').as) M).hom ≫ ((functor δ).map (αₗ c c' M).hom).τ₂ =
@@ -238,9 +271,15 @@ theorem twistIso_hom_comp_map_actionAssocIso_hom (c c' : Discrete H) (M : Module
   obtain ⟨x, rfl⟩ :=
     a.exists_twistElem_eq (X := ModuleCat.of A (DerivationExtension δ M)) (c ⊗ c') x
   refine (congrArg (map (δ := δ) (αₗ c c' M).hom.hom) (twistIso_hom_twistElem _ M x)).trans ?_
-  refine .trans ?_ ((congrArg (twistIso (hb.conj_apply c.as) (c' ⊙ₗ M)).hom
-    (congrArg (a.twistElem c) (twistIso_hom_twistElem (hb.conj_apply c'.as) M x))).trans
-      (twistIso_hom_twistElem (hb.conj_apply c.as) (c' ⊙ₗ M) _)).symm
+  -- On the right, the associator and then the twist by `c` of the comparison for `c'`.
+  have hr : (c ⊴ₗ (twistIso (hb.conj_apply c'.as) M).hom).hom
+      ((αₗ c c' (ModuleCat.of A (DerivationExtension δ M))).hom.hom (a.twistElem (c ⊗ c')
+        (X := ModuleCat.of A (DerivationExtension δ M)) x)) = a.twistElem c _ :=
+    (congrArg _ (a.actionAssocIso_hom_twistElem c c' x)).trans <|
+      (a.actionHomRight_hom_twistElem c (twistIso (hb.conj_apply c'.as) M).hom _).trans <|
+        congrArg (a.twistElem c) (twistIso_hom_twistElem (hb.conj_apply c'.as) M x)
+  refine .trans ?_ ((congrArg (twistIso (hb.conj_apply c.as) (c' ⊙ₗ M)).hom hr).trans
+    (twistIso_hom_twistElem (hb.conj_apply c.as) (c' ⊙ₗ M) _)).symm
   ext
   · rw [fst_map, a.actionAssocIso_hom_twistElem]
     have key : a.twistElem c' (x.fst - (a (c ⊗ c').as).symm (b (c ⊗ c').as) • x.snd) =
@@ -248,14 +287,13 @@ theorem twistIso_hom_comp_map_actionAssocIso_hom (c c' : Discrete H) (M : Module
           (a c.as).symm (b c.as) • a.twistElem c' x.snd := by
       rw [a.smul_twistElem, eq_sub_iff_add_eq, ← a.twistElem_add]
       refine congrArg (a.twistElem c') ?_
-      -- The tensor product of `Discrete H` is the product of `H`.
-      rw [show (c ⊗ c').as = c.as * c'.as from rfl, hb.symm_apply_mul, add_smul]
+      rw [Discrete.monoidal_tensorObj_as, hb.symm_apply_mul, add_smul]
       abel
     exact congrArg (a.twistElem c) key
   · rw [snd_map, a.actionAssocIso_hom_twistElem]
 
-/-- The comparison `twistIso` for the identity of `H` and a cocycle `b` is the unit comparison
-`T_1 ≅ 𝟭`. -/
+/-- The comparison `twistIso` for the identity of `H` and an inner correction `b` of `δ` is the unit
+comparison `T_1 ≅ 𝟭`. -/
 theorem twistIso_hom_comp_map_actionUnitIso_hom (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (twistIso (hb.conj_apply (𝟙_ (Discrete H)).as) M).hom ≫
@@ -274,10 +312,10 @@ theorem twistIso_hom_comp_map_actionUnitIso_hom (M : ModuleCat.{v} A) :
     simp [hb.apply_one]
   · rw [snd_map, a.actionUnitIso_hom_twistElem]
 
-/-- For a cocycle `b`, the functor `M ↦ E_δ(M)` is lax equivariant for the twisting action, with
-lineators `twistIso`. These are isomorphisms; see `leftLinearExtension`. -/
+/-- For an inner correction `b` of `δ`, the functor `M ↦ E_δ(M)` is lax equivariant for the twisting
+action, with lineators `twistIso`. These are isomorphisms; see `leftLinearExtension`. -/
 @[instance_reducible]
-noncomputable def laxLeftLinearExtension :
+private noncomputable def laxLeftLinearExtension :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     ((functor δ : ModuleCat.{v} A ⥤ _) ⋙ ShortComplex.π₂).LaxLeftLinear (Discrete H) :=
   letI := a.restrictScalarsMonoidalLeftAction.{v}
@@ -293,14 +331,15 @@ noncomputable def laxLeftLinearExtension :
     μₗ_unitality M := (twistIso_hom_comp_map_actionUnitIso_hom hb M).symm }
 
 /-- The lineators of `laxLeftLinearExtension` are isomorphisms. -/
-theorem isIso_laxLeftLinearExtension_μₗ (c : Discrete H) (M : ModuleCat.{v} A) :
+private theorem isIso_laxLeftLinearExtension_μₗ (c : Discrete H) (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     letI := laxLeftLinearExtension.{v} hb
     IsIso (μₗ ((functor δ : ModuleCat.{v} A ⥤ _) ⋙ ShortComplex.π₂) c M) :=
   (twistIso (hb.conj_apply c.as) M).isIso_hom
 
-/-- For a cocycle `b`, the functor `M ↦ E_δ(M)` is equivariant for the twisting action of `H`: the
-isomorphisms `twistIso` are compatible with products and with the identity of `H`. -/
+/-- For an inner correction `b` of `δ`, the functor `M ↦ E_δ(M)` is equivariant for the twisting
+action of `H`: the isomorphisms `twistIso` are compatible with products and with the identity of
+`H`. -/
 @[instance_reducible]
 noncomputable def leftLinearExtension :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
@@ -311,6 +350,7 @@ noncomputable def leftLinearExtension :
   .ofLaxLeftLinear _
 
 /-- The lax lineators of `leftLinearExtension` are the comparisons `twistIso`. -/
+@[simp]
 theorem leftLinearExtension_μₗ (c : Discrete H) (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     letI := leftLinearExtension.{v} hb
@@ -322,6 +362,7 @@ theorem leftLinearExtension_μₗ (c : Discrete H) (M : ModuleCat.{v} A) :
   Functor.LeftLinear.ofLaxLeftLinear_μₗ _ c M
 
 /-- The oplax lineators of `leftLinearExtension` are the inverses of the comparisons `twistIso`. -/
+@[simp]
 theorem leftLinearExtension_δₗ (c : Discrete H) (M : ModuleCat.{v} A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     letI := leftLinearExtension.{v} hb
@@ -333,36 +374,9 @@ theorem leftLinearExtension_δₗ (c : Discrete H) (M : ModuleCat.{v} A) :
   (Functor.LeftLinear.ofLaxLeftLinear_δₗ _ c M).trans
     (IsIso.Iso.inv_hom (twistIso (hb.conj_apply c.as) M))
 
-/-- Replacing the derivation `δ` by `δ + ad f`, and the cocycle `b h` by `b h + (a h f - f)`, is
-compatible with the comparisons `twistIso`, through the inner comparison `functorInnerIso` for
-`f`. -/
-theorem twistIso_hom_comp_functorInnerIso_hom_app_τ₂ (f : A) (c : Discrete H)
-    (M : ModuleCat.{v} A) :
-    letI := a.restrictScalarsMonoidalLeftAction.{v}
-    (twistIso (hb.conj_apply c.as) M).hom ≫
-        ((functorInnerIso (δ' := δ + innerDerivation R f) rfl).hom.app (c ⊙ₗ M)).τ₂ =
-      c ⊴ₗ ((functorInnerIso (δ' := δ + innerDerivation R f) rfl).hom.app M).τ₂ ≫
-        (twistIso ((hb.add_innerDerivation f).conj_apply c.as) M).hom := by
-  let := a.restrictScalarsMonoidalLeftAction.{v}
-  refine ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ?_
-  obtain ⟨x, rfl⟩ := a.exists_twistElem_eq (X := ModuleCat.of A (DerivationExtension δ M)) c x
-  rw [functorInnerIso_hom_app_τ₂, functorInnerIso_hom_app_τ₂]
-  refine (congrArg (innerEquiv (δ' := δ + innerDerivation R f) (c ⊙ₗ M : ModuleCat.{v} A) rfl)
-    (twistIso_hom_twistElem (hb.conj_apply c.as) M x)).trans <| .trans ?_
-      (twistIso_hom_twistElem ((hb.add_innerDerivation f).conj_apply c.as) M
-        (innerEquiv M rfl x)).symm
-  ext
-  · rw [fst_innerEquiv, fst_innerEquiv, snd_innerEquiv, a.smul_twistElem, ← a.twistElem_add]
-    have key : x.fst - (a c.as).symm (b c.as) • x.snd + (a c.as).symm f • x.snd =
-        x.fst + f • x.snd - (a c.as).symm (b c.as + (a c.as f - f)) • x.snd := by
-      simp only [map_add, map_sub, RingEquiv.symm_apply_apply, add_smul, sub_smul]
-      abel
-    exact congrArg (a.twistElem c) key
-  · rw [snd_innerEquiv, snd_innerEquiv]
-
-/-- Replacing the derivation `δ` by `δ + ad f`, and the cocycle `b h` by `b h + (a h f - f)`, does
-not change the equivariant functor `M ↦ E_δ(M)`: the inner comparison `functorInnerIso` for `f` is
-equivariant. -/
+/-- Replacing the derivation `δ` by `δ + ad f`, and the correction `b h` by `b h + (a h f - f)`,
+gives an isomorphic equivariant functor `M ↦ E_δ(M)`: the inner comparison `functorInnerIso` for `f`
+is equivariant. -/
 theorem isLeftLinear_functorInnerIso_hom (f : A) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     letI := leftLinearExtension.{v} hb
@@ -375,11 +389,16 @@ theorem isLeftLinear_functorInnerIso_hom (f : A) :
   let := leftLinearExtension.{v} (hb.add_innerDerivation f)
   refine ⟨fun c M ↦ ?_⟩
   rw [leftLinearExtension_μₗ, leftLinearExtension_μₗ]
-  exact twistIso_hom_comp_functorInnerIso_hom_app_τ₂ hb f c M
+  exact twistIso_hom_comp_functorInnerIso_hom_app_τ₂ (hb.conj_apply c.as) f M
 
-end Cocycle
+end InnerCorrection
 
 section Discrete
+
+/-! The twist of a discrete module, and of a morphism, is by definition the twist of the underlying
+module or morphism (`MonoidHom.discreteModulesMonoidalLeftAction_actionObj_obj` and
+`MonoidHom.discreteModulesMonoidalLeftAction_actionHomRight_hom`). The results on all modules
+therefore apply to the underlying modules as they stand. -/
 
 variable [TopologicalSpace A] (ha : ∀ h, Continuous (a h).symm)
   (hδ : Continuous (δ : Module.End R A))
@@ -487,10 +506,11 @@ theorem mapExactFunctor_actionLeft_extClass [SeparatelyContinuousAdd A]
 
 end TwistIso
 
-variable {b : H → A} (hb : IsInnerCocycle a δ b)
+variable {b : H → A} (hb : IsInnerCorrection a δ b)
 
-/-- For a cocycle `b`, a continuous derivation `δ` and an action of `H` by homeomorphisms, the
-functor `M ↦ E_δ(M)` on discrete modules is equivariant for the twisting action of `H`. -/
+/-- For a continuous derivation `δ`, an inner correction `b` of `δ` and an action of `H` by
+homeomorphisms, the functor `M ↦ E_δ(M)` on discrete modules is equivariant for the twisting action
+of `H`. -/
 @[instance_reducible]
 noncomputable def leftLinearDiscreteExtension :
     letI := a.discreteModulesMonoidalLeftAction.{v} ha
@@ -507,6 +527,7 @@ noncomputable def leftLinearDiscreteExtension :
     fun M ↦ (discreteShortComplex hδ M).X₂.property
 
 /-- The lax lineators of `leftLinearDiscreteExtension` are the comparisons `discreteTwistIso`. -/
+@[simp]
 theorem leftLinearDiscreteExtension_μₗ (c : Discrete H)
     (M : (discreteModules.{v} A).FullSubcategory) :
     letI := a.discreteModulesMonoidalLeftAction.{v} ha
@@ -516,14 +537,18 @@ theorem leftLinearDiscreteExtension_μₗ (c : Discrete H)
   let := a.restrictScalarsMonoidalLeftAction.{v}
   let := a.isStableUnderLeftAction_discreteModules.{v} ha
   let := leftLinearExtension.{v} hb
-  -- The lineator is that of `functor δ ⋙ π₂` followed by the image of an identity map, the
-  -- lineator of the inclusion.
-  exact ObjectProperty.hom_ext _ <| (congrArg (μₗ (functor δ ⋙ ShortComplex.π₂) c M.obj ≫ ·)
-    (CategoryTheory.Functor.map_id _ _)).trans <|
-      (Category.comp_id _).trans (leftLinearExtension_μₗ hb c M.obj)
+  ext : 1
+  -- `leftLinearDiscreteExtension` is by definition the structure of the lift of
+  -- `ι ⋙ functor δ ⋙ π₂` to discrete modules.
+  refine (ObjectProperty.lift_μₗ_hom _ ((discreteModules.{v} A).ι ⋙ functor δ ⋙ ShortComplex.π₂)
+    (fun M ↦ (discreteShortComplex hδ M).X₂.property) c M).trans ?_
+  rw [Functor.LaxLeftLinear.comp_μₗ, ObjectProperty.ι_μₗ, leftLinearExtension_μₗ,
+    CategoryTheory.Functor.map_id]
+  exact Category.comp_id _
 
 /-- The oplax lineators of `leftLinearDiscreteExtension` are the inverses of the comparisons
 `discreteTwistIso`. -/
+@[simp]
 theorem leftLinearDiscreteExtension_δₗ (c : Discrete H)
     (M : (discreteModules.{v} A).FullSubcategory) :
     letI := a.discreteModulesMonoidalLeftAction.{v} ha
@@ -533,10 +558,13 @@ theorem leftLinearDiscreteExtension_δₗ (c : Discrete H)
   let := a.restrictScalarsMonoidalLeftAction.{v}
   let := a.isStableUnderLeftAction_discreteModules.{v} ha
   let := leftLinearExtension.{v} hb
-  -- As for `leftLinearDiscreteExtension_μₗ`, with the image of an identity map in front.
-  exact ObjectProperty.hom_ext _ <| (congrArg (· ≫ δₗ (functor δ ⋙ ShortComplex.π₂) c M.obj)
-    (CategoryTheory.Functor.map_id _ _)).trans <|
-      (Category.id_comp _).trans (leftLinearExtension_δₗ hb c M.obj)
+  ext : 1
+  -- As for `leftLinearDiscreteExtension_μₗ`, the structure is that of a lift.
+  refine (ObjectProperty.lift_δₗ_hom _ ((discreteModules.{v} A).ι ⋙ functor δ ⋙ ShortComplex.π₂)
+    (fun M ↦ (discreteShortComplex hδ M).X₂.property) c M).trans ?_
+  rw [Functor.OplaxLeftLinear.comp_δₗ, ObjectProperty.ι_δₗ, leftLinearExtension_δₗ,
+    CategoryTheory.Functor.map_id]
+  exact Category.id_comp _
 
 end Discrete
 
