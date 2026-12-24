@@ -158,6 +158,20 @@ theorem succ_cons_mem_vertices_node {a : α} {ts : PlaneForest α} {j : ℕ} {u 
   · rintro ⟨t, ht, hu⟩
     exact ⟨j, t, ht, u, hu, by omega, rfl⟩
 
+/-- The vertices of `node a (s :: ts)` whose address starts with `1` are those of its first
+child `s`. -/
+theorem one_cons_mem_vertices_node_cons {a : α} {s : PlaneTree α} {ts : PlaneForest α}
+    {u : List ℕ} : 1 :: u ∈ (node a (s :: ts)).vertices ↔ u ∈ s.vertices := by
+  simpa using succ_cons_mem_vertices_node (a := a) (ts := s :: ts) (j := 0) (u := u)
+
+/-- Removing the first child of the root lowers by one the number of each other child: the vertices
+of `node a (s :: ts)` whose address starts with `j + 2` are those of `node a ts` whose address
+starts with `j + 1`. -/
+theorem add_two_cons_mem_vertices_node_cons {a : α} {s : PlaneTree α} {ts : PlaneForest α}
+    {j : ℕ} {u : List ℕ} :
+    (j + 2) :: u ∈ (node a (s :: ts)).vertices ↔ (j + 1) :: u ∈ (node a ts).vertices := by
+  simp only [succ_cons_mem_vertices_node, List.getElem?_cons_succ]
+
 /-- A plane tree has `t.size` vertices. -/
 theorem length_vertices (t : PlaneTree α) : t.vertices.length = t.size := by
   induction t with
