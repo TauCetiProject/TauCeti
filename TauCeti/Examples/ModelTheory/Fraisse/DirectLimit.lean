@@ -92,16 +92,21 @@ private local instance radoIsolatedStructure : Language.graph.Structure (ℕ ⊕
 private def constChain (i j : ℕ) (_ : i ≤ j) : ℕ ⊕ Unit ↪[Language.graph] ℕ ⊕ Unit :=
   Embedding.refl _ _
 
+/-- The transition maps of the constant chain are identities. -/
+@[simp]
+private theorem constChain_apply {i j : ℕ} (h : i ≤ j) (x : ℕ ⊕ Unit) : constChain i j h x = x :=
+  Embedding.refl_apply x
+
 private instance : DirectedSystem (fun _ : ℕ => ℕ ⊕ Unit) fun i j h => constChain i j h where
-  map_self _ _ := rfl
-  map_map _ _ _ _ _ _ := rfl
+  map_self _ _ := constChain_apply _ _
+  map_map _ _ _ _ _ _ := by simp only [constChain_apply]
 
 /-- The chain covers the finite graphs. -/
 private theorem coversRepresentatives_constChain :
     CoversRepresentatives finiteGraph fun _ : ℕ => ℕ ⊕ Unit :=
   coversRepresentatives_iff.2 fun k => by
     rw [finiteGraph_def]
-    exact ⟨0, k.2.nonempty_embedding_radoGraph.map fun g =>
+    exact ⟨0, (hasExtensionProperty_radoGraph.nonempty_embedding k.2).map fun g =>
       (SimpleGraph.Embedding.sumInl.comp g).toLanguageEmbedding⟩
 
 /-- An infinite stage embeds in no finite graph. -/
@@ -131,7 +136,7 @@ private theorem not_isUltrahomogeneous_constChain : ¬ Language.graph.IsUltrahom
   let _ : Language.graph.Structure (Fin 2) := (⊤ : SimpleGraph (Fin 2)).structure
   let φ := of Language.graph ℕ (fun _ => ℕ ⊕ Unit) constChain 0
   -- an edge of the Rado graph, as a substructure of the limit
-  obtain ⟨g⟩ := (⊤ : SimpleGraph (Fin 2)).nonempty_embedding_radoGraph
+  obtain ⟨g⟩ := hasExtensionProperty_radoGraph.nonempty_embedding (⊤ : SimpleGraph (Fin 2))
   have : Nonempty (Fin 2 ↪[Language.graph]
       Language.DirectLimit (fun _ : ℕ => ℕ ⊕ Unit) constChain) :=
     ⟨φ.comp (SimpleGraph.Embedding.sumInl.comp g).toLanguageEmbedding⟩
@@ -143,7 +148,9 @@ private theorem not_isUltrahomogeneous_constChain : ¬ Language.graph.IsUltrahom
   have he₀ : e₀ () = 0 := rfl
   have h₀ : φ (Sum.inr ()) = f 0 := by simpa [he₀] using Embedding.ext_iff.1 hf ()
   obtain ⟨j, y, hy⟩ := exists_of (f 1)
-  have hy : φ y = f 1 := by rw [← hy]; exact (of_f (hij := Nat.zero_le j)).symm
+  have hy : φ y = f 1 := by
+    have := of_f (f := constChain) (hij := Nat.zero_le j) (x := y)
+    rwa [constChain_apply, hy, eq_comm] at this
   have hadj : Structure.RelMap adj (f ∘ ![0, 1]) :=
     (f.map_rel adj ![0, 1]).2 ((SimpleGraph.relMap_adj ⊤ _).2 (by simp))
   have he : f ∘ ![0, 1] = φ ∘ ![Sum.inr (), y] := by

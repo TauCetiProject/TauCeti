@@ -168,7 +168,8 @@ theorem structure_induce (S : letI := G.structure; Language.graph.Substructure V
   refine Structure.ext (Subsingleton.elim _ _) ?_
   funext n r x
   cases r
-  exact propext (relMap_adj _ x)
+  exact propext <| (relMap_adj _ x).trans <| induce_adj.trans <|
+    (relMap_adj G (S.subtype ∘ x)).symm.trans (S.subtype.map_rel adj x)
 
 /-- Restricting a graph embedding to the subgraph induced on a substructure gives the same map as
 restricting the embedding of structures to the substructure. The two structures on the substructure

@@ -43,9 +43,10 @@ with the extension property, the countable random graph.
   graph with the extension property.
 * `SimpleGraph.HasExtensionProperty.potentialIso` and
   `SimpleGraph.HasExtensionProperty.nonempty_iso`.
+* `SimpleGraph.HasExtensionProperty.nonempty_embedding`: every countable graph embeds in each graph
+  with the extension property.
 * `SimpleGraph.HasExtensionProperty.internalScottRank_eq_one`.
 * `SimpleGraph.HasExtensionProperty.realize_scottSentence_iff`.
-* `SimpleGraph.nonempty_embedding_radoGraph`: every countable graph embeds in the Rado graph.
 * `TauCeti.nonempty_iso_radoGraph_iff`.
 
 ## References
@@ -106,6 +107,17 @@ theorem nonempty_iso [Countable V] [Countable W] (hG : G.HasExtensionProperty)
   let := H.structure
   exact nonempty_languageEquiv_iff.mp (countable_potentialIso_iff_iso.mp (hG.potentialIso hH))
 
+/-- Every countable graph embeds in each graph with the extension property, of any cardinality; in
+particular, it embeds in the Rado graph. -/
+theorem nonempty_embedding [Countable V] (hH : H.HasExtensionProperty) (G : SimpleGraph V) :
+    Nonempty (G ↪g H) :=
+  letI := G.structure
+  letI := H.structure
+  haveI : IsEmpty Language.graph.Constants := inferInstanceAs (IsEmpty Empty)
+  haveI : IsEmpty (Language.graph.Relations 0) := ⟨nofun⟩
+  (embedding_from_cg Structure.cg_of_countable default
+    (hH.isExtensionPair G)).nonempty.map Embedding.ofLanguageEmbedding
+
 /-- Every graph with the extension property, of any cardinality, has internal Scott rank one. -/
 theorem internalScottRank_eq_one (hG : G.HasExtensionProperty) :
     letI := G.structure; internalScottRank (L := Language.graph) V = 1 :=
@@ -154,16 +166,6 @@ theorem realize_scottSentence_iff [Countable V] (hG : G.HasExtensionProperty) :
   exact (infEquivAt_iff.mp ((hG.potentialIso hH).infEquivAt ℕ) _).mp (realize_scottSentence_self V)
 
 end HasExtensionProperty
-
-/-- Every countable graph embeds in the Rado graph. -/
-theorem nonempty_embedding_radoGraph [Countable V] (G : SimpleGraph V) :
-    Nonempty (G ↪g radoGraph) :=
-  letI := G.structure
-  letI := radoGraph.structure
-  haveI : IsEmpty Language.graph.Constants := inferInstanceAs (IsEmpty Empty)
-  haveI : IsEmpty (Language.graph.Relations 0) := ⟨nofun⟩
-  (embedding_from_cg Structure.cg_of_countable default
-    (hasExtensionProperty_radoGraph.isExtensionPair G)).nonempty.map Embedding.ofLanguageEmbedding
 
 end SimpleGraph
 
