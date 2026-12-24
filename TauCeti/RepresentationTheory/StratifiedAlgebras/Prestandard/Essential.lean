@@ -222,6 +222,8 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_standardQuotient
     (hρ : letI := s; Monotone ρ)
     (e : ∀ i, Nonempty (standardQuotient D.P i ≅ (letI := s.toLE; standardQuotient D.P i))) :
     stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
+  -- Start with the original presentation, then switch to the competing preorder after transport.
+  letI := r
   let := HasExt.standard (ModuleCat.{v} R)
   have he : (fun i j ↦ homExtStep (standardQuotient D.P i) (standardQuotient D.P j)) =
       (letI := s.toLE; fun i j ↦ homExtStep (standardQuotient D.P i) (standardQuotient D.P j)) :=
@@ -246,6 +248,8 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
     [∀ i, IsArtinian R (letI := s.toLE; standardQuotient D.P i)]
     (e : ∀ i, Nonempty (properCostandard ι i ≅ (letI := s.toLT; properCostandard ι i))) :
     stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
+  -- Start with the original presentation, then switch to the competing preorder after transport.
+  letI := r
   let := HasExt.standard (ModuleCat.{v} R)
   have he : (fun i j ↦ homExtStep (properCostandard ι j) (properCostandard ι i)) =
       (letI := s.toLT; fun i j ↦ homExtStep (properCostandard ι j) (properCostandard ι i)) :=
