@@ -20,7 +20,9 @@ import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 A morphism of schemes is projective if it is a closed subscheme of the projective bundle of
 a finite-type quasi-coherent module on the base. This is the definition in the Stacks Project,
 [Definition 29.44.1](https://stacks.math.columbia.edu/tag/01W8). Projective morphisms are proper
-and stable under base change. Closed immersions are projective, and closed subschemes of projective
+and stable under base change. The projective bundle of a finite-type module, in particular
+projective space `P(𝒪_S^I)` (`ProjectiveBundles.projectiveBundle.isProjective_projection_free`),
+is projective over the base. Closed immersions are projective, and closed subschemes of projective
 schemes over the base are again projective over the base.
 In particular, the relative `Proj` of an algebra generated in degree one is projective whenever
 its degree-one component is of finite type. Conversely, a universally closed morphism with an
@@ -65,6 +67,21 @@ namespace IsProjective
 instance (F : S.Modules) [F.IsQuasicoherent] [F.IsFiniteType] :
     IsProjective (projection S F) :=
   ⟨⟨⟨F, inferInstance⟩, inferInstance, 𝟙 _, inferInstance, Category.id_comp _⟩⟩
+
+end IsProjective
+
+namespace ProjectiveBundles.projectiveBundle
+
+-- Instance search does not find the instance for `projection S F` above here, as the
+-- quasi-coherence of `𝒪_S^I` is the field of `QuasicoherentSheaf.free S I`.
+/-- Projective space `P(𝒪_S^I)` over `S` is projective over `S`. -/
+instance isProjective_projection_free (I : Type u) [Finite I] :
+    IsProjective (projection S (QuasicoherentSheaf.free S I).obj) :=
+  ⟨⟨QuasicoherentSheaf.free S I, inferInstance, 𝟙 _, inferInstance, Category.id_comp _⟩⟩
+
+end ProjectiveBundles.projectiveBundle
+
+namespace IsProjective
 
 /-- A closed subscheme of a projective scheme over `S` is projective over `S`. -/
 instance comp_of_isClosedImmersion (g : Y ⟶ S) [IsProjective g] (i : X ⟶ Y)

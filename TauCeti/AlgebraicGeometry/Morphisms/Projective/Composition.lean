@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.MorphismProperty.OverProducts
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.RelativelyAmple
+public import TauCeti.CategoryTheory.Limits.MorphismProperty
 
 /-!
 # Composites and finite products of projective morphisms
@@ -16,8 +16,8 @@ projective (`TauCeti.AlgebraicGeometry.IsProjective.comp`): it is proper and car
 ample line bundle (`IsProjective.exists_isRelativelyAmple_comp`), so it is projective by
 `IsProjective.of_isRelativelyAmple`. Hence a finite product in `Over S` of schemes projective over
 `S` is projective over `S` (`TauCeti.AlgebraicGeometry.IsProjective.pi_hom`), by
-`CategoryTheory.MorphismProperty.over_pi_hom`, as projective morphisms are stable under base
-change.
+`CategoryTheory.Over.isClosedUnderFiniteProducts_of_comp`, as projective morphisms are stable under
+base change and identities are projective.
 
 ## References
 
@@ -53,8 +53,12 @@ instance IsProjective.comp (f : X ⟶ Y) (g : Y ⟶ S) [IsProjective f] [IsProje
 /-- **A finite product of projective schemes over a quasi-compact quasi-separated base is
 projective over it.** -/
 theorem IsProjective.pi_hom {J : Type*} [Finite J] (Z : J → Over S)
-    (h : ∀ j, IsProjective (Z j).hom) : IsProjective (∏ᶜ Z).hom :=
-  MorphismProperty.over_pi_hom @IsProjective.{u} Z (fun _ _ f (_ : IsIso f) ↦ inferInstance)
-    (fun _ _ _ _ ↦ inferInstance) h
+    (h : ∀ j, IsProjective (Z j).hom) : IsProjective (∏ᶜ Z).hom := by
+  have : MorphismProperty.ContainsIdentities @IsProjective.{u} := ⟨fun _ ↦ inferInstance⟩
+  -- Instance search cannot unify the class `@IsProjective` with a `MorphismProperty Scheme`
+  -- metavariable, so the closure result is supplied by name.
+  have := Over.isClosedUnderFiniteProducts_of_comp @IsProjective.{u} (X := S)
+    fun _ _ _ _ ↦ inferInstance
+  exact (MorphismProperty.overObj @IsProjective.{u}).prop_product h
 
 end TauCeti.AlgebraicGeometry
