@@ -300,9 +300,9 @@ theorem isUnit_loopChainToGroupAlgebra_morseDirectCocycle_id_ν_self (p : critic
     (comp_apply_criticalPoints_eq hθ₀ g hg) hθ hc₀ H Tm p
   exact (congrArg IsUnit e).mpr ((Group.isUnit _).map (MonoidAlgebra.of R _))
 
-/-- **The cochain continuation cocycle of the identity is triangular.** Its entries between distinct
-critical points of equal index vanish, like those of the direct cocycle of which it is the
-transpose (`morseDirectCocycle_id_ν_eq_zero`). -/
+/-- **The cochain continuation cocycle of the identity vanishes between distinct critical points
+of equal index**, like the direct cocycle of which it is the transpose
+(`morseDirectCocycle_id_ν_eq_zero`). -/
 theorem morseDirectCochainCocycle_id_ν_eq_zero {z x : criticalPoints 𝓘(ℝ, E) f}
     (hzx : manifoldMorseIndex 𝓘(ℝ, E) f z = manifoldMorseIndex 𝓘(ℝ, E) f x) (hne : z ≠ x) :
     (hX.morseDirectCochainCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ
