@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ClassGroup.Equiv
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RingTheory.ClassGroup.Basic
 import TauCeti.RingTheory.FractionalIdeal.Operations
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Ambiguous ideal classes
@@ -153,15 +154,16 @@ private theorem exists_ideal_map_eq_self {K : Type*} [Field K] [Algebra R K] [Is
   have : Finite (Subgroup.zpowers σ) := finite_zpowers.2 hσ
   cases nonempty_fintype (Subgroup.zpowers σ)
   set a : R := ((J : FractionalIdeal R⁰ K).den : R)
-  obtain ⟨b, hb⟩ : a ∣ ∏ g : Subgroup.zpowers σ, g • a := by
+  obtain ⟨b, hb⟩ : a ∣ TauCeti.orbitProd (Subgroup.zpowers σ) a := by
+    rw [TauCeti.orbitProd_def]
     simpa only [one_smul] using
       Finset.dvd_prod_of_mem (fun g : Subgroup.zpowers σ => g • a) (Finset.mem_univ 1)
   have hfix : σ (b * a) = b * a := by
     rw [mul_comm, ← hb]
     rw [← RingAut.smul_def, ← Subgroup.mk_smul σ (Subgroup.mem_zpowers σ)]
-    exact Finset.smul_prod_perm a _
+    exact TauCeti.smul_orbitProd _ _ a
   have hne : b * a ≠ 0 := by
-    rw [mul_comm, ← hb]
+    rw [mul_comm, ← hb, TauCeti.orbitProd_def]
     exact Finset.prod_ne_zero_iff.2 fun g _ =>
       (smul_ne_zero_iff_ne g).2 (nonZeroDivisors.coe_ne_zero _)
   let u : Kˣ := Units.mk0 (algebraMap R K (b * a))
