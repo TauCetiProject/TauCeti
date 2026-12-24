@@ -40,6 +40,8 @@ whose cones are acyclic.
 * `CochainComplex.mappingCone.inrCompHomotopy`: the standard null-homotopy of the composite of
   `f` with the right inclusion into its mapping cone; as a cochain it is `mappingCone.inl f`
   (`CochainComplex.mappingCone.ofHomotopy_inrCompHomotopy`).
+* `CochainComplex.mappingCone.desc_inl_inr`: the morphism from the mapping cone given by this
+  null-homotopy is the identity.
 * `CochainComplex.mappingCone.lift_comp_triangle_mor₃`: the composite of a lift into a mapping cone
   with the third morphism of its triangle.
 * `CochainComplex.mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map`: the mapping cone
@@ -169,6 +171,13 @@ lemma inrCompHomotopy_hom (i j : ℤ) (hij : j + 1 = i) :
 @[simp]
 lemma ofHomotopy_inrCompHomotopy : HomComplex.Cochain.ofHomotopy (inrCompHomotopy f) = inl f :=
   HomComplex.Cochain.ext _ _ fun p q hpq ↦ inrCompHomotopy_hom f p q (by omega)
+
+/-- The morphism from the mapping cone of `f` given by the standard null-homotopy
+`mappingCone.inl f` of `f ≫ mappingCone.inr f` is the identity. -/
+@[simp]
+lemma desc_inl_inr : desc f (inl f) (inr f) (δ_inl f) = 𝟙 _ := by
+  ext n
+  apply ext_from f (n + 1) n rfl <;> simp
 
 /-- A variant of `inl_v_fst_v` with an arbitrary target degree. -/
 @[reassoc]
