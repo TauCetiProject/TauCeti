@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Pi.Lemmas
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Analysis.Normed.Module.BoundedCoefficients
 
@@ -29,8 +30,11 @@ open scoped ENNReal
 
 namespace Module.Basis
 
-variable {ι 𝕜 E : Type*} [Fintype ι] [RCLike 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+variable {ι 𝕜 E : Type*} [Fintype ι]
+
+section NormedField
+
+variable [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- A finite basis is 1-unconditional if decreasing the moduli of its coefficients cannot
 increase the norm. No normalization of the basis vectors is required. -/
@@ -48,6 +52,21 @@ theorem IsOneUnconditional.norm_sum_smul_eq {b : Basis ι 𝕜 E} (hb : b.IsOneU
     {a c : ι → 𝕜} (h : ∀ i, ‖a i‖ = ‖c i‖) :
     ‖∑ i, a i • b i‖ = ‖∑ i, c i • b i‖ :=
   le_antisymm (hb a c fun i ↦ (h i).le) (hb c a fun i ↦ (h i).ge)
+
+/-- Standard finite ℓᵖ coordinates are 1-unconditional, including at the infinite exponent. -/
+instance fact_isOneUnconditional_piLp_basisFun (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    Fact (PiLp.basisFun p 𝕜 ι).IsOneUnconditional where
+  out a c hac := by
+    rw [← Basis.equivFun_symm_apply, ← Basis.equivFun_symm_apply,
+      PiLp.basisFun_equivFun]
+    exact PiLp.norm_mono fun i ↦ by
+      simpa only [WithLp.coe_symm_linearEquiv, PiLp.toLp_apply] using hac i
+
+end NormedField
+
+section Phase
+
+variable [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- Coefficient monotonicity is equivalent to invariance under arbitrary scalar phases,
 also over the complex field. -/
@@ -72,20 +91,15 @@ theorem isOneUnconditional_iff_phase_invariant (b : Basis ι 𝕜 E) :
     zero_le_one (fun i _ ↦ hdiv i)
   simpa only [heq, one_mul] using hh
 
-/-- Standard finite ℓᵖ coordinates are 1-unconditional, including at the infinite exponent. -/
-instance fact_isOneUnconditional_piLp_basisFun (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    Fact (PiLp.basisFun p 𝕜 ι).IsOneUnconditional where
-  out a c hac := by
-    rw [← Basis.equivFun_symm_apply, ← Basis.equivFun_symm_apply,
-      PiLp.basisFun_equivFun]
-    exact PiLp.norm_mono fun i ↦ by
-      simpa only [WithLp.coe_symm_linearEquiv, PiLp.toLp_apply] using hac i
+end Phase
+
+variable [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 variable (b : Basis ι 𝕜 E) (F : ι → Type*)
 
-/-- The finite vector-valued coordinate sum associated to `b`. Its norm is available when
-the fibres are normed; the normed group and space structures require `Fact b.IsOneUnconditional`.
-Elements are accessed through `CoordinateSum.equivPi`. -/
+/-- The finite vector-valued coordinate sum associated to `b`. Its norm is available for
+seminormed module fibres. The normed group and space structures require normed space fibres
+and `Fact b.IsOneUnconditional`. Elements are accessed through `CoordinateSum.equivPi`. -/
 def CoordinateSum (_b : Basis ι 𝕜 E) (F : ι → Type*) := ∀ i, F i
 
 namespace CoordinateSum
@@ -126,10 +140,7 @@ theorem equivPi_single [DecidableEq ι] (i : ι) (v : F i) :
     equivPi b F (single b i v) = Pi.single i v := by
   classical
   rw [single, LinearEquiv.apply_symm_apply]
-  funext j
-  by_cases h : j = i
-  · subst j; simp
-  · simp [h]
+  exact (Pi.single_decidableEq i v).symm
 
 /-- Coordinate insertion preserves zero. -/
 @[simp]
@@ -152,6 +163,7 @@ theorem single_smul (i : ι) (a : 𝕜) (v : F i) :
 end
 
 /-- Every vector is the sum of its coordinate insertions. -/
+@[simp]
 theorem sum_single (v : b.CoordinateSum F) :
     ∑ i, single b i (equivPi b F v i) = v := by
   classical
@@ -184,14 +196,100 @@ theorem basis_repr (c : ∀ i, Basis (κ i) 𝕜 (F i)) (v : b.CoordinateSum F)
 
 end Algebra
 
-instance [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)] :
+instance [∀ i, SeminormedAddCommGroup (F i)] [∀ i, Module 𝕜 (F i)] :
     Norm (b.CoordinateSum F) where
   norm v := ‖∑ i, (‖equivPi b F v i‖ : 𝕜) • b i‖
 
 /-- The coordinate sum takes the outer basis norm of the vector of fibre norms. -/
-theorem norm_eq [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)]
+theorem norm_eq [∀ i, SeminormedAddCommGroup (F i)] [∀ i, Module 𝕜 (F i)]
     (v : b.CoordinateSum F) :
     ‖v‖ = ‖∑ i, (‖equivPi b F v i‖ : 𝕜) • b i‖ := (rfl)
+
+section Norm
+
+variable [∀ i, SeminormedAddCommGroup (F i)] [∀ i, Module 𝕜 (F i)]
+
+variable [Fact b.IsOneUnconditional]
+
+/-- Domination of all fibre norms gives domination in the coordinate-sum norm. -/
+theorem norm_mono {G : ι → Type*}
+    [∀ i, SeminormedAddCommGroup (G i)] [∀ i, Module 𝕜 (G i)]
+    {v : b.CoordinateSum F} {w : b.CoordinateSum G}
+    (h : ∀ i, ‖equivPi b F v i‖ ≤ ‖equivPi b G w i‖) : ‖v‖ ≤ ‖w‖ := by
+  rw [norm_eq, norm_eq]
+  exact (Fact.out : b.IsOneUnconditional) _ _ (by simpa using h)
+
+omit [Fact b.IsOneUnconditional] in
+/-- Equal fibre norms give equal coordinate-sum norms. -/
+theorem norm_eq_of_forall_norm_eq {G : ι → Type*}
+    [∀ i, SeminormedAddCommGroup (G i)] [∀ i, Module 𝕜 (G i)]
+    {v : b.CoordinateSum F} {w : b.CoordinateSum G}
+    (h : ∀ i, ‖equivPi b F v i‖ = ‖equivPi b G w i‖) : ‖v‖ = ‖w‖ := by
+  simp only [norm_eq, h]
+
+section Coordinates
+omit [Fact b.IsOneUnconditional]
+
+/-- The insertion in coordinate `i` scales norms by the norm of the outer basis vector. -/
+@[simp]
+theorem norm_single (i : ι) (v : F i) : ‖single b i v‖ = ‖b i‖ * ‖v‖ := by
+  classical
+  rw [norm_eq, equivPi_single]
+  simp_rw [Pi.apply_single (fun j (x : F j) ↦ (‖x‖ : 𝕜)) (by simp)]
+  rw [Fintype.sum_single_smul, norm_smul, RCLike.norm_ofReal, abs_norm, mul_comm]
+
+end Coordinates
+
+/-- Each fibre norm is controlled by the whole sum, with its precise basis-vector weight. -/
+theorem norm_mul_norm_apply_le (v : b.CoordinateSum F) (i : ι) :
+    ‖b i‖ * ‖equivPi b F v i‖ ≤ ‖v‖ := by
+  classical
+  rw [← norm_single]
+  apply norm_mono
+  intro j
+  simp only [equivPi_single]
+  by_cases h : j = i
+  · subst j; simp
+  · simp [Pi.single_eq_of_ne h]
+
+omit [Fact b.IsOneUnconditional] in
+/-- The coordinate-sum norm is bounded by the sum of the weighted fibre norms. -/
+theorem norm_le_sum (v : b.CoordinateSum F) :
+    ‖v‖ ≤ ∑ i, ‖b i‖ * ‖equivPi b F v i‖ := by
+  rw [norm_eq]
+  simpa only [norm_smul, RCLike.norm_ofReal, abs_norm, mul_comm] using
+    norm_sum_le Finset.univ (fun i ↦ (‖equivPi b F v i‖ : 𝕜) • b i)
+
+variable {κ : ι → Type*} [∀ i, Fintype (κ i)]
+
+omit [Fact b.IsOneUnconditional] in
+/-- The norm of a finite tensor-coordinate combination, for arbitrary inner vector families.
+No linear independence or unconditionality of the inner vectors is required. -/
+theorem norm_sum_smul_single (v : ∀ i, κ i → F i) (a : (Σ i, κ i) → 𝕜) :
+    ‖∑ ij, a ij • single b ij.1 (v ij.1 ij.2)‖ =
+      ‖∑ i, (‖∑ j, a ⟨i, j⟩ • v i j‖ : 𝕜) • b i‖ := by
+  classical
+  rw [norm_eq]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  congr 2
+  simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, equivPi_single,
+    Fintype.sum_sigma]
+  rw [Fintype.sum_eq_single i]
+  · simp
+  · intro j hji
+    simp [Pi.single_eq_of_ne (Ne.symm hji)]
+
+omit [Fact b.IsOneUnconditional] in
+/-- The norm of a tensor expansion is the outer basis norm of the inner expansion norms. -/
+theorem norm_sum_smul_basis (c : ∀ i, Basis (κ i) 𝕜 (F i)) (a : (Σ i, κ i) → 𝕜) :
+    ‖∑ ij, a ij • CoordinateSum.basis b c ij‖ =
+      ‖∑ i, (‖∑ j, a ⟨i, j⟩ • c i j‖ : 𝕜) • b i‖ := by
+  simp only [basis_apply]
+  exact norm_sum_smul_single b (fun i j ↦ c i j) a
+
+end Norm
 
 variable [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)]
 
@@ -234,59 +332,6 @@ instance [Fact b.IsOneUnconditional] : NormedSpace 𝕜 (b.CoordinateSum F) :=
   .ofCore (by exact normedSpaceCore b)
 
 variable [Fact b.IsOneUnconditional]
-
-/-- Domination of all fibre norms gives domination in the coordinate-sum norm. -/
-theorem norm_mono {G : ι → Type*}
-    [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace 𝕜 (G i)]
-    {v : b.CoordinateSum F} {w : b.CoordinateSum G}
-    (h : ∀ i, ‖equivPi b F v i‖ ≤ ‖equivPi b G w i‖) : ‖v‖ ≤ ‖w‖ := by
-  rw [norm_eq, norm_eq]
-  exact (Fact.out : b.IsOneUnconditional) _ _ (by simpa using h)
-
-omit [Fact b.IsOneUnconditional] in
-/-- Equal fibre norms give equal coordinate-sum norms. -/
-theorem norm_eq_of_forall_norm_eq {G : ι → Type*}
-    [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace 𝕜 (G i)]
-    {v : b.CoordinateSum F} {w : b.CoordinateSum G}
-    (h : ∀ i, ‖equivPi b F v i‖ = ‖equivPi b G w i‖) : ‖v‖ = ‖w‖ := by
-  simp only [norm_eq, h]
-
-section Coordinates
-omit [Fact b.IsOneUnconditional]
-
-/-- The insertion in coordinate `i` scales norms by the norm of the outer basis vector. -/
-@[simp]
-theorem norm_single (i : ι) (v : F i) : ‖single b i v‖ = ‖b i‖ * ‖v‖ := by
-  classical
-  rw [norm_eq, equivPi_single]
-  have h : (∑ j, (‖Pi.single i v j‖ : 𝕜) • b j) = (‖v‖ : 𝕜) • b i := by
-    rw [Fintype.sum_eq_single i]
-    · simp
-    · intro j hji
-      simp [Pi.single_eq_of_ne hji]
-  rw [h, norm_smul, RCLike.norm_ofReal, abs_norm, mul_comm]
-
-end Coordinates
-
-/-- Each fibre norm is controlled by the whole sum, with its precise basis-vector weight. -/
-theorem norm_mul_norm_apply_le (v : b.CoordinateSum F) (i : ι) :
-    ‖b i‖ * ‖equivPi b F v i‖ ≤ ‖v‖ := by
-  classical
-  rw [← norm_single]
-  apply norm_mono
-  intro j
-  simp only [equivPi_single]
-  by_cases h : j = i
-  · subst j; simp
-  · simp [Pi.single_eq_of_ne h]
-
-omit [Fact b.IsOneUnconditional] in
-/-- The coordinate-sum norm is bounded by the sum of the weighted fibre norms. -/
-theorem norm_le_sum (v : b.CoordinateSum F) :
-    ‖v‖ ≤ ∑ i, ‖b i‖ * ‖equivPi b F v i‖ := by
-  rw [norm_eq]
-  simpa only [norm_smul, RCLike.norm_ofReal, abs_norm, mul_comm] using
-    norm_sum_le Finset.univ (fun i ↦ (‖equivPi b F v i‖ : 𝕜) • b i)
 
 /-- The underlying finite product and the coordinate sum have equivalent norms. -/
 def equivPiL : b.CoordinateSum F ≃L[𝕜] ∀ i, F i :=
@@ -331,33 +376,6 @@ instance [∀ i, CompleteSpace (F i)] : CompleteSpace (b.CoordinateSum F) :=
     (equivPiL b).surjective).2 inferInstance
 
 variable {κ : ι → Type*} [∀ i, Fintype (κ i)]
-
-omit [Fact b.IsOneUnconditional] in
-/-- The norm of a finite tensor-coordinate combination, for arbitrary inner vector families.
-No linear independence or unconditionality of the inner vectors is required. -/
-theorem norm_sum_smul_single (v : ∀ i, κ i → F i) (a : (Σ i, κ i) → 𝕜) :
-    ‖∑ ij, a ij • single b ij.1 (v ij.1 ij.2)‖ =
-      ‖∑ i, (‖∑ j, a ⟨i, j⟩ • v i j‖ : 𝕜) • b i‖ := by
-  classical
-  rw [norm_eq]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro i _
-  congr 2
-  simp only [map_sum, map_smul, Finset.sum_apply, Pi.smul_apply, equivPi_single,
-    Fintype.sum_sigma]
-  rw [Fintype.sum_eq_single i]
-  · simp
-  · intro j hji
-    simp [Pi.single_eq_of_ne (Ne.symm hji)]
-
-omit [Fact b.IsOneUnconditional] in
-/-- The norm of a tensor expansion is the outer basis norm of the inner expansion norms. -/
-theorem norm_sum_smul_basis (c : ∀ i, Basis (κ i) 𝕜 (F i)) (a : (Σ i, κ i) → 𝕜) :
-    ‖∑ ij, a ij • CoordinateSum.basis b c ij‖ =
-      ‖∑ i, (‖∑ j, a ⟨i, j⟩ • c i j‖ : 𝕜) • b i‖ := by
-  simp only [basis_apply]
-  exact norm_sum_smul_single b (fun i j ↦ c i j) a
 
 /-- Tensor coordinates of 1-unconditional bases are again 1-unconditional. Inner bases
 may differ from one outer coordinate to another. -/
