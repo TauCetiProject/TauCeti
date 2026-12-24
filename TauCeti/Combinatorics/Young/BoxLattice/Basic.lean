@@ -24,7 +24,7 @@ antitone sequence of parts `λ : Fin m → Fin (n + 1)` (`λ 0 ≥ λ 1 ≥ ⋯`
 containment of diagrams is the pointwise order. This model is a finite type with the pointwise
 order on the nose, its rows are indexed by `Fin m`, and its grade, the number of boxes, is the
 plain sum `∑ r, λ r`. (The diagrams below `YoungDiagram.rect m n` are the same partitions seen as
-`YoungDiagram`s, which are ungraded and have unboundedly many rows.)
+`YoungDiagram`s, which have unboundedly many rows.)
 
 Row `r` is *addable* when `λ r < n` and every earlier row is strictly longer; then *adding a box
 in row `r`*, which replaces `λ r` by `λ r + 1`, gives a partition in `L(m, n)`. Dually, row `r` is
