@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Permutation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Products
 public import TauCeti.RepresentationTheory.Rep.Permutation.Product
-import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Cohomology with coefficients in the maps out of a permutation representation
@@ -31,7 +31,11 @@ nonempty.
 
 * `Rep.groupCohomologyIhomOfMulActionEquiv`: the equivalence above.
 * `Rep.groupCohomologyIhomOfMulActionEquiv_apply`: its components.
+* `Rep.groupCohomologyIhom_eq_zero_iff_of_surjective`: the components detect whether a class
+  vanishes as soon as the family meets every orbit.
 * `Rep.resStabilizers`: the restrictions to the stabilizers of a family of points.
+* `TauCeti.groupCohomology.map_pre_toRepRes_comp_map_stabilizerEvalHom`: precomposition with the
+  linear extension of an equivariant map induces restriction between stabilizers.
 * `Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain`: the constant cochains induce the
   restrictions to the stabilizers.
 * `Rep.resStabilizers_zero_injective`: restriction to the stabilizers is injective in degree
@@ -124,6 +128,21 @@ theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_symm_eval
       ((M.groupCohomologyIhomOfMulActionEquiv hx n).symm z) = z i := by
   rw [← M.groupCohomologyIhomOfMulActionEquiv_apply hx n, LinearEquiv.apply_symm_apply]
 
+/-- If the family `x` meets every orbit of `G` on `X`, possibly more than once, then a class in
+`Hⁿ(G, Hom(k[X], M))` vanishes exactly when its image in the cohomology of the stabilizer of every
+`x i` does. -/
+theorem _root_.Rep.groupCohomologyIhom_eq_zero_iff_of_surjective {ι : Type*} {x : ι → X}
+    (hx : Function.Surjective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X))
+    (z : groupCohomology ((Rep.ihom (Rep.ofMulAction k G X)).obj M) n) :
+    z = 0 ↔ ∀ i, map (stabilizer G (x i)).subtype (stabilizerEvalHom (x i) M) n z = 0 := by
+  refine ⟨fun hz i ↦ hz ▸ map_zero (map _ (stabilizerEvalHom (x i) M) n).hom, fun h ↦ ?_⟩
+  -- Choose one member of the family in each orbit and use the equivalence for this subfamily.
+  obtain ⟨g, hg⟩ := hx.hasRightInverse
+  have hb : Function.Bijective fun q ↦ (Quotient.mk'' (x (g q)) : orbitRel.Quotient G X) :=
+    (funext hg : _ = id) ▸ Function.bijective_id
+  exact (M.groupCohomologyIhomOfMulActionEquiv hb n).map_eq_zero_iff.1 <| funext fun q ↦
+    (M.groupCohomologyIhomOfMulActionEquiv_apply hb n z q).trans (h (g q))
+
 end TauCeti.groupCohomology
 
 namespace TauCeti.groupCohomology
@@ -160,6 +179,41 @@ theorem _root_.Rep.resStabilizers_zero_injective [Nonempty ι] :
   have : Mono φ := mono_of_mono _ ((H0Iso _).hom ≫ (shortComplexH0 _).f)
   exact fun c c' h ↦ (ModuleCat.mono_iff_injective φ).1 this (congr_fun h i)
 
+/-- For every point `y`, the constant cochains followed by the evaluation at `y` induce the
+restriction to the stabilizer of `y`. -/
+@[reassoc]
+theorem map_constCochain_comp_map_stabilizerEvalHom (y : X) :
+    map (MonoidHom.id G) (constCochain k X M) n ≫
+        map (stabilizer G y).subtype (stabilizerEvalHom y M) n =
+      map (stabilizer G y).subtype (𝟙 (res (stabilizer G y).subtype M)) n := by
+  rw [← map_comp]
+  refine map_congr (MonoidHom.id_comp _) (LinearMap.ext fun (m : M) ↦ ?_) n
+  -- The composite of coefficient maps, read at `m` as an element of `M`.
+  change (stabilizerEvalHom y M).hom ((constCochain k X M).hom m) = m
+  refine (stabilizerEvalHom_hom_apply y M ((constCochain k X M).hom m)).trans ?_
+  refine (constCochain_hom_apply k X M m (MonoidAlgebra.single y 1)).trans ?_
+  simp
+
+/-- For an equivariant map `f : X →[G] Y` with `f a = b`, precomposition with the linear extension
+`k[X] ⟶ k[Y]` of `f` followed by the evaluation at `a` induces the evaluation at `b` followed by
+the restriction from the stabilizer of `b` to the stabilizer of `a`. -/
+@[reassoc]
+theorem map_pre_toRepRes_comp_map_stabilizerEvalHom {Y : Type u} [MulAction G Y] (f : X →[G] Y)
+    {a : X} {b : Y} (h : f a = b) :
+    map (MonoidHom.id G) ((MonoidalClosed.pre (f.toRepRes (φ := MonoidHom.id G) :
+          Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y)).app M) n ≫
+        map (stabilizer G a).subtype (stabilizerEvalHom a M) n =
+      map (stabilizer G b).subtype (stabilizerEvalHom b M) n ≫
+        map (Subgroup.inclusion (f.stabilizer_le_of_apply_eq h))
+          (𝟙 (res (stabilizer G a).subtype M)) n := by
+  let φ : Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y := f.toRepRes (φ := MonoidHom.id G)
+  have hφ : φ.hom (MonoidAlgebra.single a 1) = MonoidAlgebra.single b 1 :=
+    (f.toRepRes_hom_single (φ := MonoidHom.id G) a 1).trans
+      (congrArg (MonoidAlgebra.single · 1) h)
+  exact map_comp_map_stabilizerEvalHom ((MonoidalClosed.pre φ).app M)
+    (fun ℓ ↦ (Rep.pre_app_hom_apply φ M ℓ (MonoidAlgebra.single a 1)).trans (congrArg ℓ hφ))
+    (f.stabilizer_le_of_apply_eq h) n
+
 variable {x} (hx : Function.Bijective fun i ↦ (Quotient.mk'' (x i) : orbitRel.Quotient G X))
 
 include hx in
@@ -171,16 +225,6 @@ theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain
       M.resStabilizers x n c := by
   funext i
   rw [Rep.groupCohomologyIhomOfMulActionEquiv_apply, Rep.resStabilizers_apply]
-  have hc : map (MonoidHom.id G) (constCochain k X M) n ≫
-      map (stabilizer G (x i)).subtype (stabilizerEvalHom (x i) M) n =
-        map (stabilizer G (x i)).subtype (𝟙 (res (stabilizer G (x i)).subtype M)) n := by
-    rw [← map_comp]
-    refine map_congr (MonoidHom.id_comp _) (LinearMap.ext fun (m : M) ↦ ?_) n
-    -- The composite of coefficient maps, read at `m` as an element of `M`.
-    change (stabilizerEvalHom (x i) M).hom ((constCochain k X M).hom m) = m
-    refine (stabilizerEvalHom_hom_apply (x i) M ((constCochain k X M).hom m)).trans ?_
-    refine (constCochain_hom_apply k X M m (MonoidAlgebra.single (x i) 1)).trans ?_
-    simp
-  exact congrArg (fun f ↦ f.hom c) hc
+  exact congr(($(map_constCochain_comp_map_stabilizerEvalHom M n (x i))).hom c)
 
 end TauCeti.groupCohomology

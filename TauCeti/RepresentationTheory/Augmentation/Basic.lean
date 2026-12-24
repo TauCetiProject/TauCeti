@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Rep.OfMulAction
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.RepresentationTheory.Rep.Ihom
 
 /-!
 # The augmentation subrepresentation of a free-module action
@@ -321,24 +322,28 @@ universe u
 
 variable (k : Type u) [CommRing k] {G : Type u} [Group G] (X : Type u) [MulAction G X]
 
-/-- The constant cochains `M ⟶ Homₖ(k[X], M)`, sending `m` to `x ↦ ε(x) • m` where `ε` is the
-augmentation; on basis vectors, `m` goes to the cochain with value `m` at every point. -/
+/-- The constant cochains `M ⟶ Homₖ(k[X], M)`: the identification `M ≅ Homₖ(k, M)` followed by
+precomposition with the augmentation `ε : k[X] ⟶ k`. It sends `m` to `x ↦ ε(x) • m`; on basis
+vectors, `m` goes to the cochain with value `m` at every point. -/
 noncomputable def constCochain (M : Rep.{u} k G) :
     M ⟶ (Rep.ihom (Rep.ofMulAction k G X)).obj M :=
-  Rep.ofHom <| LinearMap.intertwiningMap_of_isIntertwiningMap _ _
-    (LinearMap.smulRightₗ (MonoidAlgebra.basis X k).sumCoords) fun g m ↦ by
-      refine LinearMap.ext fun x ↦ ?_
-      -- Evaluate both sides of the intertwining identity at `x`, through the action of `G` on
-      -- the internal hom by conjugation.
-      change (MonoidAlgebra.basis X k).sumCoords x • M.ρ g m =
-        M.ρ g ((MonoidAlgebra.basis X k).sumCoords (Representation.ofMulAction k G X g⁻¹ x) • m)
-      rw [sumCoords_basis_ofMulAction, map_smul]
+  MonoidalClosed.unitNatIso.hom.app M ≫
+    (MonoidalClosed.pre (permutationAugmentation k G X)).app M
+
+/-- The constant cochains are the `k`-dual of the augmentation, with `Homₖ(k, M) ≅ M`. -/
+theorem constCochain_def (M : Rep.{u} k G) :
+    constCochain k X M = MonoidalClosed.unitNatIso.hom.app M ≫
+      (MonoidalClosed.pre (permutationAugmentation k G X)).app M :=
+  (rfl)
 
 @[simp]
 theorem constCochain_hom_apply (M : Rep.{u} k G) (m : M) (x : MonoidAlgebra k X) :
     DFunLike.coe (F := MonoidAlgebra k X →ₗ[k] M) ((constCochain k X M).hom m) x =
       (MonoidAlgebra.basis X k).sumCoords x • m :=
-  (rfl)
+  (Rep.pre_app_hom_apply (permutationAugmentation k G X) M
+    ((MonoidalClosed.unitNatIso.hom.app M).hom m) x).trans <|
+    (Rep.unitNatIso_hom_app_hom_apply M m _).trans <|
+      congrArg (· • m) (permutationAugmentation_apply k G X x)
 
 end ConstCochain
 

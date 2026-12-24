@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Orbits
-import Mathlib.LinearAlgebra.LeftExact
+public import TauCeti.RepresentationTheory.Rep.Permutation.Graph
 import TauCeti.CategoryTheory.Monoidal.Closed.Preadditive
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
@@ -16,14 +16,14 @@ import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 # The cohomology exact sequence of a group acting on a tree
 
 Let a group `G` act on a set `V` of vertices and a set `E` of oriented edges, with equivariant
-source and target maps `s t : E →[G] V`. Its oriented chains form the augmented complex of
+source and target maps `s t : E →[G] V`. Its oriented chains form the augmented sequence of
 permutation representations
 `k[E] ⟶ k[V] ⟶ k`, `[e] ↦ [t e] - [s e]`, `[v] ↦ 1`
-(`TauCeti.graphChainComplex`, defined for a monoid acting over any ring). When this complex is
+(`TauCeti.graphChainSequence`, defined for a monoid acting over any ring). When this sequence is
 short exact, as it is for the oriented edges of a tree on which `G` acts without inversions,
 applying `Homₖ(-, M)` gives, for a group `G`, a commutative ring `k` and every representation `M`,
 the short exact sequence of coefficients
-`0 ⟶ M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M) ⟶ 0` (`TauCeti.graphCochainComplex_shortExact`): the
+`0 ⟶ M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M) ⟶ 0` (`TauCeti.graphCoefficientSequence_shortExact`): the
 `k`-dual of a sequence ending in the free module `k` stays exact. Its long exact cohomology
 sequence, read through Shapiro's lemma on each orbit
 (`Rep.groupCohomologyIhomOfMulActionEquiv`), is the Mayer–Vietoris sequence of the tree of
@@ -38,36 +38,31 @@ term (`Rep.exact_resStabilizers_stabilizerDiff`) and at the edge term
 (`Rep.exact_stabilizerDiff_treeδ`) in every degree, and at the group term `Hⁿ⁺¹(G, M)` in every
 positive degree (`Rep.exact_treeδ_resStabilizers`). At `H⁰(G, M)` it is exact because
 restriction to the stabilizers of a nonempty family of points is injective in degree zero
-(`Rep.resStabilizers_zero_injective`). Short exactness of the oriented chain complex is a
-hypothesis throughout; it is where the tree enters. Representatives whose edges end at vertex
-representatives exist when the quotient graph is itself a tree (lift it to a subtree of
-representatives); quotients with cycles, such as those of HNN extensions, are not covered by this
-formulation.
+(`Rep.resStabilizers_zero_injective`). Exactness at the vertex term only needs the edges `e j` to
+meet every edge orbit, and exactness at `Hⁿ⁺¹(G, M)` only needs the `v i` to meet every vertex
+orbit. Short exactness of the oriented chain sequence is a hypothesis throughout; it is where the
+tree enters. Representatives whose edges end at vertex representatives exist when the quotient
+graph is itself a tree (lift it to a subtree of representatives); quotients with cycles, such as
+those of HNN extensions, are not covered by this formulation.
 
 For a segment as quotient, with two vertex orbits represented by the endpoints of one edge `e`,
 this is the Lyndon sequence
 `⋯ → Hⁿ(G, M) → Hⁿ(G_{s e}, M) × Hⁿ(G_{t e}, M) → Hⁿ(G_e, M) → Hⁿ⁺¹(G, M) → ⋯`
 of the amalgam `G_{s e} ∗_{G_e} G_{t e}` (compare `TauCeti.GTree.amalgamEquiv`). A related
 result in low degree is `TauCeti.groupCohomology.exact_pushoutIδ_pushoutIRes₁`, exactness at
-`H¹` of the low-degree sequence of an amalgam presented by `Monoid.PushoutI`; there the tree is
-the subdivided segment, with a redundant base vertex for the edge group. The oriented chain
-complex used here is the equivariant form of `TauCeti.SerreGraph.incidenceBoundary` on an
-orientation.
+`H¹` of the low-degree sequence of an amalgam presented by `Monoid.PushoutI`; there the quotient is
+the star with a central vertex for the base group joined to one vertex per factor (for two factors,
+the subdivided segment, with a redundant base vertex).
 
 ## Main definitions
 
-* `TauCeti.graphBoundary`: the boundary `k[E] ⟶ k[V]`, `[e] ↦ [t e] - [s e]`.
-* `TauCeti.graphChainComplex`: the augmented oriented chain complex `k[E] ⟶ k[V] ⟶ k`.
-* `TauCeti.graphCochainComplex`: the coefficient sequence
-  `M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M)`, made of the constant cochains `TauCeti.constCochain`
-  and precomposition with the boundary.
 * `Rep.stabilizerDiff` and `Rep.treeδ`: the maps of the Mayer–Vietoris sequence after the
   restrictions `Rep.resStabilizers`.
 
 ## Main results
 
-* `TauCeti.graphCochainComplex_shortExact`: the coefficient sequence is short exact when the
-  chain complex is.
+* `Rep.stabilizerDiff_map_stabilizerEvalHom`: precomposition with the boundary, evaluated at edges,
+  induces the difference of restrictions of the evaluations at vertices.
 * `Rep.groupCohomologyIhomOfMulActionEquiv_map_pre_graphBoundary`: through Shapiro's lemma,
   precomposition with the boundary induces the difference of restrictions; the constant
   cochains induce restriction (`Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain`).
@@ -87,153 +82,6 @@ public section
 noncomputable section
 
 open CategoryTheory Limits MonoidalCategory _root_.MulAction _root_.Rep
-
-namespace TauCeti
-
-universe u
-
-section Chains
-
-variable (k : Type u) [Ring k] {G : Type u} [Monoid G] {V E : Type u}
-  [MulAction G V] [MulAction G E]
-
-/-- The boundary map `k[E] ⟶ k[V]`, `[e] ↦ [t e] - [s e]`, of the oriented chains of a `G`-graph
-with source and target maps `s t : E →[G] V`. -/
-def graphBoundary (s t : E →[G] V) : Rep.ofMulAction k G E ⟶ Rep.ofMulAction k G V :=
-  (t.toRepRes (φ := MonoidHom.id G) : Rep.ofMulAction k G E ⟶ Rep.ofMulAction k G V) -
-    s.toRepRes (φ := MonoidHom.id G)
-
-/-- The boundary is the difference of the linear extensions of the target and source maps. -/
-theorem graphBoundary_hom_apply (s t : E →[G] V) (x : MonoidAlgebra k E) :
-    (graphBoundary k s t).hom x =
-      (t.toRepRes (k := k) (φ := MonoidHom.id G)).hom x -
-        (s.toRepRes (k := k) (φ := MonoidHom.id G)).hom x := by
-  rw [graphBoundary, Rep.sub_hom, Representation.IntertwiningMap.coe_sub, Pi.sub_apply]
-
-/-- The boundary of an edge is its target minus its source. -/
-@[simp]
-theorem graphBoundary_hom_single (s t : E →[G] V) (e : E) (r : k) :
-    (graphBoundary k s t).hom (MonoidAlgebra.single e r) =
-      MonoidAlgebra.single (t e) r - MonoidAlgebra.single (s e) r :=
-  (graphBoundary_hom_apply k s t _).trans <|
-    congrArg₂ (· - ·) (t.toRepRes_hom_single (φ := MonoidHom.id G) e r)
-      (s.toRepRes_hom_single (φ := MonoidHom.id G) e r)
-
-/-- The boundary followed by the augmentation vanishes: linear extensions of equivariant maps
-preserve the augmentation. -/
-@[reassoc (attr := simp)]
-theorem graphBoundary_comp_permutationAugmentation (s t : E →[G] V) :
-    graphBoundary k s t ≫ permutationAugmentation k G V = 0 := by
-  rw [graphBoundary, Preadditive.sub_comp]
-  exact sub_eq_zero.2
-    ((t.toRepRes_comp_permutationAugmentation (k := k) (φ := MonoidHom.id G)).trans
-      (s.toRepRes_comp_permutationAugmentation (k := k) (φ := MonoidHom.id G)).symm)
-
-/-- Boundaries have total coefficient zero. -/
-theorem sumCoords_graphBoundary (s t : E →[G] V) (x : MonoidAlgebra k E) :
-    (MonoidAlgebra.basis V k).sumCoords ((graphBoundary k s t).hom x) = 0 :=
-  (permutationAugmentation_apply k G V _).symm.trans
-    congr(($(graphBoundary_comp_permutationAugmentation k s t)).hom x)
-
-/-- The augmented oriented chain complex `k[E] ⟶ k[V] ⟶ k` of a `G`-graph, made of the boundary
-`TauCeti.graphBoundary` and the augmentation `TauCeti.permutationAugmentation`. For the oriented
-edges of a tree (one orientation of each geometric edge, preserved by `G`) it is short exact.
-
-The body is exposed so that the terms of this short complex are the permutation representations
-definitionally, as the statements of its maps require. -/
-@[expose] def graphChainComplex (s t : E →[G] V) : ShortComplex (Rep k G) :=
-  ShortComplex.mk (graphBoundary k s t) (permutationAugmentation k G V)
-    (graphBoundary_comp_permutationAugmentation k s t)
-
-@[simp]
-theorem graphChainComplex_f (s t : E →[G] V) : (graphChainComplex k s t).f = graphBoundary k s t :=
-  (rfl)
-
-@[simp]
-theorem graphChainComplex_g (s t : E →[G] V) :
-    (graphChainComplex k s t).g = permutationAugmentation k G V :=
-  (rfl)
-
-end Chains
-
-variable (k : Type u) [CommRing k] {G : Type u} [Group G] {V E : Type u}
-  [MulAction G V] [MulAction G E]
-
-/-- The coefficient sequence `M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M)` of a `G`-graph: the constant
-cochains followed by precomposition with the boundary `TauCeti.graphBoundary`. It is the
-`k`-dual of `TauCeti.graphChainComplex`, with `Homₖ(k, M) = M`.
-
-The body is exposed so that the terms of this short complex are the internal homs
-definitionally, which the connecting maps of its cohomology sequence (`Rep.treeδ`) need in order
-to be composed with Shapiro's lemma. -/
-@[expose] def graphCochainComplex (s t : E →[G] V) (M : Rep.{u} k G) : ShortComplex (Rep k G) :=
-  ShortComplex.mk (constCochain k V M) ((MonoidalClosed.pre (graphBoundary k s t)).app M) <| by
-    refine Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun m ↦
-      LinearMap.ext fun x ↦ ?_
-    -- Read the composite at `m` and `x` as an element of `M`, so that `Rep.pre_app_hom_apply`
-    -- applies.
-    change DFunLike.coe (F := MonoidAlgebra k E →ₗ[k] M)
-      (((MonoidalClosed.pre (graphBoundary k s t)).app M).hom ((constCochain k V M).hom m)) x = 0
-    exact (Rep.pre_app_hom_apply _ M _ x).trans <| (constCochain_hom_apply k V M m _).trans <| by
-      rw [sumCoords_graphBoundary, zero_smul]
-
-@[simp]
-theorem graphCochainComplex_f (s t : E →[G] V) (M : Rep.{u} k G) :
-    (graphCochainComplex k s t M).f = constCochain k V M :=
-  (rfl)
-
-@[simp]
-theorem graphCochainComplex_g (s t : E →[G] V) (M : Rep.{u} k G) :
-    (graphCochainComplex k s t M).g = (MonoidalClosed.pre (graphBoundary k s t)).app M :=
-  (rfl)
-
-/-- If the oriented chain complex of a `G`-graph is short exact, so is its coefficient sequence
-`0 ⟶ M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M) ⟶ 0`, for every representation `M`. The underlying
-sequence of `k`-modules splits because it ends in the free module `k`, so it stays exact under
-`Homₖ(-, M)`. -/
-theorem graphCochainComplex_shortExact {s t : E →[G] V} (h : (graphChainComplex k s t).ShortExact)
-    (M : Rep.{u} k G) : (graphCochainComplex k s t M).ShortExact := by
-  -- The chain complex, read on underlying linear maps.
-  let d : MonoidAlgebra k E →ₗ[k] MonoidAlgebra k V := (graphBoundary k s t).hom.toLinearMap
-  let ε : MonoidAlgebra k V →ₗ[k] k := (MonoidAlgebra.basis V k).sumCoords
-  have hε : ⇑(permutationAugmentation k G V).hom = ε :=
-    funext (permutationAugmentation_apply k G V)
-  have hexact : Function.Exact d ε := hε ▸ (Rep.exact_iff_function_exact _).1 h.exact
-  have hinj : Function.Injective d := (Rep.mono_iff_injective _).1 h.mono_f
-  have hsurj : Function.Surjective ε := hε ▸ (Rep.epi_iff_surjective _).1 h.epi_g
-  -- The boundary has a `k`-linear retraction, since the augmentation has a section.
-  obtain ⟨r, hr⟩ : ∃ r : MonoidAlgebra k V →ₗ[k] MonoidAlgebra k E, r ∘ₗ d = LinearMap.id :=
-    ((hexact.split_tfae hinj hsurj).out 1 2).1
-      (Module.projective_lifting_property ε LinearMap.id hsurj)
-  refine
-    { exact := (Rep.exact_iff_function_exact _).2 fun (ℓ : MonoidAlgebra k V →ₗ[k] M) ↦
-        ⟨fun hℓ ↦ ?_, ?_⟩
-      mono_f := (Rep.mono_iff_injective _).2 fun (m m' : M) hm ↦
-        (LinearMap.ringLmapEquivSelf k k M).symm.injective <|
-          LinearMap.lcomp_injective_of_surjective (S := k) (N := M) ε hsurj <|
-            LinearMap.ext fun x ↦ ?_
-      epi_g := (Rep.epi_iff_surjective _).2 fun (ℓ : MonoidAlgebra k E →ₗ[k] M) ↦
-        ⟨ℓ ∘ₗ r, ?_⟩ }
-  · -- A cochain killed by the boundary factors through the augmentation.
-    have hd : LinearMap.lcomp k M d ℓ = 0 := LinearMap.ext fun x ↦
-      (Rep.pre_app_hom_apply (graphBoundary k s t) M ℓ x).symm.trans
-        (LinearMap.congr_fun hℓ x)
-    obtain ⟨y, hy⟩ := (LinearMap.exact_lcomp_of_exact_of_surjective M hexact hsurj ℓ).1 hd
-    refine ⟨y 1, LinearMap.ext fun x ↦ (constCochain_hom_apply k V M (y 1) x).trans ?_⟩
-    rw [← map_smul, smul_eq_mul, mul_one]
-    exact LinearMap.congr_fun hy x
-  · rintro ⟨m, rfl⟩
-    exact congrArg (fun F ↦ F.hom m) (graphCochainComplex k s t M).zero
-  · -- Both constant cochains, evaluated at `x`, are `ε x • m` and `ε x • m'`.
-    have := (constCochain_hom_apply k V M m x).symm.trans <|
-      (LinearMap.congr_fun hm x).trans (constCochain_hom_apply k V M m' x)
-    simp only [LinearMap.lcomp_apply, LinearMap.ringLmapEquivSelf_symm_apply,
-      LinearMap.smulRight_apply, one_apply_eq_self]
-    exact this
-  · refine LinearMap.ext fun x ↦ (Rep.pre_app_hom_apply (graphBoundary k s t) M _ x).trans ?_
-    exact congrArg ℓ (LinearMap.congr_fun hr x)
-
-end TauCeti
 
 namespace TauCeti.groupCohomology
 
@@ -269,17 +117,42 @@ theorem _root_.Rep.stabilizerDiff_apply
           (𝟙 (res (stabilizer G (e j)).subtype M)) n (z (σ j)) :=
   (rfl)
 
-variable (h : (graphChainComplex k s t).ShortExact)
+/-- Precomposition with the boundary, evaluated at the edge `e j`, induces the difference of
+restrictions `Rep.stabilizerDiff` of the evaluations at the vertices `v i`. The families of
+vertices and edges are arbitrary. -/
+theorem _root_.Rep.stabilizerDiff_map_stabilizerEvalHom
+    (z : groupCohomology ((Rep.ihom (Rep.ofMulAction k G V)).obj M) n) (j : κ) :
+    M.stabilizerDiff n hσ hτ
+        (fun i ↦ map (stabilizer G (v i)).subtype (stabilizerEvalHom (v i) M) n z) j =
+      map (stabilizer G (e j)).subtype (stabilizerEvalHom (e j) M) n
+        (map (MonoidHom.id G) ((MonoidalClosed.pre (graphBoundary k s t)).app M) n z) := by
+  have ht := congr(($(map_pre_toRepRes_comp_map_stabilizerEvalHom M n t (hτ j))).hom z)
+  have hs := congr(($(map_pre_toRepRes_comp_map_stabilizerEvalHom M n s (hσ j))).hom z)
+  let pre' (f : E →[G] V) : (Rep.ihom (Rep.ofMulAction k G V)).obj M ⟶
+      (Rep.ihom (Rep.ofMulAction k G E)).obj M :=
+    (MonoidalClosed.pre (f.toRepRes (φ := MonoidHom.id G) :
+      Rep.ofMulAction k G E ⟶ Rep.ofMulAction k G V)).app M
+  let ev := map (stabilizer G (e j)).subtype (stabilizerEvalHom (e j) M) n
+  rw [Rep.stabilizerDiff_apply, graphBoundary_def, TauCeti.pre_sub_app]
+  exact (congrArg₂ (· - ·) ht hs).symm.trans <| (map_sub ev.hom _ _).symm.trans <|
+    congrArg ev.hom congr(($(map_id_sub (pre' t) (pre' s) n)).hom z).symm
+
+variable (h : (graphChainSequence k s t).ShortExact)
   (hv : Function.Bijective fun i ↦ (Quotient.mk'' (v i) : orbitRel.Quotient G V))
   (he : Function.Bijective fun j ↦ (Quotient.mk'' (e j) : orbitRel.Quotient G E))
 
 /-- The connecting map `∏ⱼ Hⁿ(G_{e j}, M) → Hⁿ⁺¹(G, M)` of the cohomology sequence of a `G`-graph
-with short exact oriented chain complex: the connecting map of the coefficient sequence
-`TauCeti.graphCochainComplex`, read through Shapiro's lemma on the edge orbits. -/
+with short exact oriented chain sequence: the connecting map of the coefficient sequence
+`TauCeti.graphCoefficientSequence`, read through Shapiro's lemma on the edge orbits. -/
 def _root_.Rep.treeδ : (∀ j, groupCohomology (res (stabilizer G (e j)).subtype M) n) →ₗ[k]
     groupCohomology M (n + 1) :=
-  (δ (graphCochainComplex_shortExact k h M) n (n + 1) rfl).hom ∘ₗ
+  (δ (graphCoefficientSequence_shortExact k h M) n (n + 1) rfl).hom ∘ₗ
     (M.groupCohomologyIhomOfMulActionEquiv he n).symm.toLinearMap
+
+theorem _root_.Rep.treeδ_apply (z : ∀ j, groupCohomology (res (stabilizer G (e j)).subtype M) n) :
+    M.treeδ n h he z = δ (graphCoefficientSequence_shortExact k h M) n (n + 1) rfl
+      ((M.groupCohomologyIhomOfMulActionEquiv he n).symm z) :=
+  (rfl)
 
 include hv he in
 /-- Through Shapiro's lemma on the vertex and edge orbits, precomposition with the boundary
@@ -289,66 +162,44 @@ theorem _root_.Rep.groupCohomologyIhomOfMulActionEquiv_map_pre_graphBoundary
     M.groupCohomologyIhomOfMulActionEquiv he n
         (map (MonoidHom.id G) ((MonoidalClosed.pre (graphBoundary k s t)).app M) n z) =
       M.stabilizerDiff n hσ hτ (M.groupCohomologyIhomOfMulActionEquiv hv n z) := by
-  -- Precomposition with an endpoint map, read at the representative edges.
-  have key (f : E →[G] V) {c : κ → ι} (hc : ∀ j, f (e j) = v (c j)) (j : κ) :
-      map (stabilizer G (e j)).subtype (stabilizerEvalHom (e j) M) n
-          (map (MonoidHom.id G) ((MonoidalClosed.pre (f.toRepRes (φ := MonoidHom.id G) :
-            Rep.ofMulAction k G E ⟶ Rep.ofMulAction k G V)).app M) n z) =
-        map (Subgroup.inclusion (f.stabilizer_le_of_apply_eq (hc j)))
-          (𝟙 (res (stabilizer G (e j)).subtype M)) n
-          (M.groupCohomologyIhomOfMulActionEquiv hv n z (c j)) := by
-    let F := (MonoidalClosed.pre (f.toRepRes (φ := MonoidHom.id G) :
-      Rep.ofMulAction k G E ⟶ Rep.ofMulAction k G V)).app M
-    have hF (ℓ : MonoidAlgebra k V →ₗ[k] M) :
-        DFunLike.coe (F := MonoidAlgebra k E →ₗ[k] M) (F.hom ℓ) (MonoidAlgebra.single (e j) 1) =
-          ℓ (MonoidAlgebra.single (v (c j)) 1) := by
-      have h₁ := Rep.pre_app_hom_apply (f.toRepRes (φ := MonoidHom.id G) :
-        Rep.ofMulAction k G E ⟶ Rep.ofMulAction k G V) M ℓ (MonoidAlgebra.single (e j) 1)
-      have h₂ : (f.toRepRes (k := k) (φ := MonoidHom.id G)).hom (MonoidAlgebra.single (e j) 1) =
-          MonoidAlgebra.single (v (c j)) 1 :=
-        (f.toRepRes_hom_single (φ := MonoidHom.id G) (e j) 1).trans
-          (congrArg (MonoidAlgebra.single · 1) (hc j))
-      exact h₁.trans (congrArg ℓ h₂)
-    have hcomp := map_comp_map_stabilizerEvalHom (X := E) (Y := V) (M := M) F (x := e j)
-      (y := v (c j)) hF (f.stabilizer_le_of_apply_eq (hc j)) n
-    rw [Rep.groupCohomologyIhomOfMulActionEquiv_apply]
-    exact congrArg (fun φ ↦ φ.hom z) hcomp
   funext j
-  rw [Rep.groupCohomologyIhomOfMulActionEquiv_apply, Rep.stabilizerDiff_apply, ← key t hτ,
-    ← key s hσ, graphBoundary, TauCeti.pre_sub_app, ← map_sub]
-  congr 1
-  exact congrArg (fun φ ↦ φ.hom z) ((functor k G n).map_sub (f := (MonoidalClosed.pre
-    (t.toRepRes (φ := MonoidHom.id G) : Rep.ofMulAction k G E ⟶ Rep.ofMulAction k G V)).app M)
-    (g := (MonoidalClosed.pre (s.toRepRes (φ := MonoidHom.id G) :
-      Rep.ofMulAction k G E ⟶ Rep.ofMulAction k G V)).app M))
+  rw [Rep.groupCohomologyIhomOfMulActionEquiv_apply,
+    ← Rep.stabilizerDiff_map_stabilizerEvalHom M n hσ hτ z j]
+  exact congrArg (M.stabilizerDiff n hσ hτ · j)
+    (funext fun i ↦ (M.groupCohomologyIhomOfMulActionEquiv_apply hv n z i).symm)
 
-theorem _root_.Rep.treeδ_apply (z : ∀ j, groupCohomology (res (stabilizer G (e j)).subtype M) n) :
-    M.treeδ n h he z = δ (graphCochainComplex_shortExact k h M) n (n + 1) rfl
-      ((M.groupCohomologyIhomOfMulActionEquiv he n).symm z) :=
-  (rfl)
-
-include h hv he in
-/-- The Mayer–Vietoris sequence of a `G`-graph with short exact oriented chain complex is exact at
-the vertex term `∏ᵢ Hⁿ(G_{v i}, M)`. -/
-theorem _root_.Rep.exact_resStabilizers_stabilizerDiff :
+include h hv in
+/-- The Mayer–Vietoris sequence of a `G`-graph with short exact oriented chain sequence is exact at
+the vertex term `∏ᵢ Hⁿ(G_{v i}, M)`. The edges `e j` only need to meet every orbit. -/
+theorem _root_.Rep.exact_resStabilizers_stabilizerDiff
+    (he : Function.Surjective fun j ↦ (Quotient.mk'' (e j) : orbitRel.Quotient G E)) :
     Function.Exact (M.resStabilizers v n) (M.stabilizerDiff n hσ hτ) := by
   have top := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    (mapShortComplex₂_exact (graphCochainComplex_shortExact k h M) n)
-  refine Function.Exact.of_ladder_linearEquiv_of_exact (e₁ := LinearEquiv.refl k _)
-    (e₂ := M.groupCohomologyIhomOfMulActionEquiv hv n)
-    (e₃ := M.groupCohomologyIhomOfMulActionEquiv he n) ?_ ?_ top
-  · exact LinearMap.ext fun x ↦
-      (Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain M n hv x).symm
-  · exact LinearMap.ext fun z ↦
-      (Rep.groupCohomologyIhomOfMulActionEquiv_map_pre_graphBoundary M n hσ hτ hv he z).symm
+    (mapShortComplex₂_exact (graphCoefficientSequence_shortExact k h M) n)
+  let Φ := M.groupCohomologyIhomOfMulActionEquiv hv n
+  intro y
+  obtain ⟨z, rfl⟩ := Φ.surjective y
+  have hΦ : Φ z = fun i ↦ map (stabilizer G (v i)).subtype (stabilizerEvalHom (v i) M) n z :=
+    funext fun i ↦ M.groupCohomologyIhomOfMulActionEquiv_apply hv n z i
+  -- Both the kernel and the range are read off in the cohomology of `Homₖ(k[V], M)`.
+  have hker : M.stabilizerDiff n hσ hτ (Φ z) = 0 ↔
+      map (MonoidHom.id G) ((MonoidalClosed.pre (graphBoundary k s t)).app M) n z = 0 := by
+    refine funext_iff.trans (Iff.trans (forall_congr' fun j ↦ ?_)
+      (M.groupCohomologyIhom_eq_zero_iff_of_surjective n he _).symm)
+    rw [hΦ, Rep.stabilizerDiff_map_stabilizerEvalHom, Pi.zero_apply]
+    exact Iff.rfl
+  have hrange (c : groupCohomology M n) : map (MonoidHom.id G) (constCochain k V M) n c = z ↔
+      M.resStabilizers v n c = Φ z := by
+    rw [← Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain M n hv, Φ.injective.eq_iff]
+  exact hker.trans ((top z).trans (exists_congr hrange))
 
 include hv in
-/-- The Mayer–Vietoris sequence of a `G`-graph with short exact oriented chain complex is exact at
+/-- The Mayer–Vietoris sequence of a `G`-graph with short exact oriented chain sequence is exact at
 the edge term `∏ⱼ Hⁿ(G_{e j}, M)`. -/
 theorem _root_.Rep.exact_stabilizerDiff_treeδ :
     Function.Exact (M.stabilizerDiff n hσ hτ) (M.treeδ n h he) := by
   have top := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    (mapShortComplex₃_exact (graphCochainComplex_shortExact k h M) (rfl : n + 1 = n + 1))
+    (mapShortComplex₃_exact (graphCoefficientSequence_shortExact k h M) (rfl : n + 1 = n + 1))
   refine Function.Exact.of_ladder_linearEquiv_of_exact
     (e₁ := M.groupCohomologyIhomOfMulActionEquiv hv n)
     (e₂ := M.groupCohomologyIhomOfMulActionEquiv he n) (e₃ := LinearEquiv.refl k _) ?_ ?_ top
@@ -357,19 +208,22 @@ theorem _root_.Rep.exact_stabilizerDiff_treeδ :
   · exact LinearMap.ext fun z ↦ (Rep.treeδ_apply M n h he _).trans
       (congrArg _ (LinearEquiv.symm_apply_apply _ z))
 
-include hv in
-/-- The Mayer–Vietoris sequence of a `G`-graph with short exact oriented chain complex is exact at
-`Hⁿ⁺¹(G, M)`. -/
-theorem _root_.Rep.exact_treeδ_resStabilizers :
+/-- The Mayer–Vietoris sequence of a `G`-graph with short exact oriented chain sequence is exact at
+`Hⁿ⁺¹(G, M)`. The vertices `v i` only need to meet every orbit. -/
+theorem _root_.Rep.exact_treeδ_resStabilizers
+    (hv : Function.Surjective fun i ↦ (Quotient.mk'' (v i) : orbitRel.Quotient G V)) :
     Function.Exact (M.treeδ n h he) (M.resStabilizers v (n + 1)) := by
   have top := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    (mapShortComplex₁_exact (graphCochainComplex_shortExact k h M) (rfl : n + 1 = n + 1))
-  refine Function.Exact.of_ladder_linearEquiv_of_exact
-    (e₁ := M.groupCohomologyIhomOfMulActionEquiv he n) (e₂ := LinearEquiv.refl k _)
-    (e₃ := M.groupCohomologyIhomOfMulActionEquiv hv (n + 1)) ?_ ?_ top
-  · exact LinearMap.ext fun z ↦ (Rep.treeδ_apply M n h he _).trans
-      (congrArg _ (LinearEquiv.symm_apply_apply _ z))
-  · exact LinearMap.ext fun x ↦
-      (Rep.groupCohomologyIhomOfMulActionEquiv_map_constCochain M (n + 1) hv x).symm
+    (mapShortComplex₁_exact (graphCoefficientSequence_shortExact k h M) (rfl : n + 1 = n + 1))
+  intro c
+  -- Restriction to the stabilizers has the same kernel as the constant cochains.
+  have hker : M.resStabilizers v (n + 1) c = 0 ↔
+      map (MonoidHom.id G) (constCochain k V M) (n + 1) c = 0 := by
+    refine funext_iff.trans (Iff.trans (forall_congr' fun i ↦ ?_)
+      (M.groupCohomologyIhom_eq_zero_iff_of_surjective (n + 1) hv _).symm)
+    rw [Rep.resStabilizers_apply, ← map_constCochain_comp_map_stabilizerEvalHom, Pi.zero_apply]
+    exact Iff.rfl
+  exact hker.trans ((top c).trans
+    (M.groupCohomologyIhomOfMulActionEquiv he n).symm.surjective.exists)
 
 end TauCeti.groupCohomology
