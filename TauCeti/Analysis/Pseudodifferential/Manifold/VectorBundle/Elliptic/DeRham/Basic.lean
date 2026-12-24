@@ -42,7 +42,9 @@ elliptic complexes, their Laplacians and their Hodge decomposition is developed
   sequence. So the complexified de Rham complex is an elliptic complex of classical
   pseudodifferential operators of order `1`. This is the exactness of the real symbol sequence
   `ξ ∧ ·` (`TauCeti.exact_sectionPrincipalSymbol_mextDerivSection`), transported by
-  `TauCeti.exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_iff`.
+  `TauCeti.exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_iff`. In degree `0` exactness
+  is the injectivity of the symbol on functions
+  (`TauCeti.injective_sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSection_zero`).
 * A single exterior derivative is not elliptic in general: `d_ℂ` on `k`-forms is elliptic at a
   point exactly when `n < k`, where both bundles are zero, or `k = 0` and `n ≤ 1`
   (`TauCeti.isSectionClassicalEllipticAt_complexifyLinearMap_mextDerivSection_iff`; on functions
@@ -180,6 +182,23 @@ theorem exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSecti
     (mextDerivSection_mem_differentialOperators_one I₀ M k)
     (mextDerivSection_mem_differentialOperators_one I₀ M (k + 1)) x hξ).2
     (exact_sectionPrincipalSymbol_mextDerivSection BoundarylessManifold.isInteriorPoint hξ)
+
+/-- **The symbol of the complexified exterior derivative of functions is injective** at a nonzero
+covector `ξ ∈ T_x*M`: `σ₁(d_ℂ)(x, ξ) = i ξ ∧ ·` on `ℂ ⊗ Λ⁰ T_x*M`. This is the exactness of the
+symbol sequence of the complexified de Rham complex in degree `0`; for the other degrees see
+`TauCeti.exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSection`. -/
+theorem injective_sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSection_zero (x : M)
+    {ξ : TangentSpace I₀ x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    Function.Injective
+      (sectionClassicalPrincipalSymbol 1 (complexifyLinearMap (mextDerivSection I₀ M 0)) x ξ) := by
+  have hsymb := sectionClassicalPrincipalSymbol_complexifyLinearMap
+    (mextDerivSection_mem_differentialOperators_one I₀ M 0) x hξ
+  rw [Nat.cast_one, pow_one] at hsymb
+  rw [hsymb]
+  exact (smul_right_injective _ Complex.I_ne_zero).comp
+    (Module.Flat.lTensor_preserves_injective_linearMap _
+      (injective_sectionPrincipalSymbol_mextDerivSection_zero
+        BoundarylessManifold.isInteriorPoint hξ))
 
 /-- **`d_ℂ` is not elliptic in degrees from `1` to the dimension.** The complexified exterior
 derivative `Γ(ℂ ⊗ Λᵏ T*M) → Γ(ℂ ⊗ Λᵏ⁺¹ T*M)` is elliptic of order `1` at a point exactly when
