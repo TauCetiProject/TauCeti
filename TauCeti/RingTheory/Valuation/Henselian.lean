@@ -20,6 +20,7 @@ import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Henselian.Newton
 import TauCeti.RingTheory.Henselian.PrincipalUnits
+import TauCeti.RingTheory.Henselian.Quotient
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Ramification.Group
@@ -137,6 +138,14 @@ theorem toSubring_eq_integralClosure_of_comap_eq {B : ValuationSubring L} {A : V
   ext x
   simpa only [mem_toSubring, Subalgebra.mem_toSubring, mem_integralClosure_iff] using
     mem_iff_isIntegral_of_comap_eq hB (Algebra.IsAlgebraic.isAlgebraic x)
+
+/-- A prolongation of a henselian valuation subring to an algebraic extension is henselian. -/
+theorem henselianLocalRing_of_comap_eq {B : ValuationSubring L} {A : ValuationSubring K}
+    [HenselianLocalRing A] [Algebra.IsAlgebraic K L] (hB : B.comap (algebraMap K L) = A) :
+    HenselianLocalRing B := by
+  let e : B ≃+* integralClosure A L := RingEquiv.subringCongr
+    (toSubring_eq_integralClosure_of_comap_eq hB)
+  exact e.symm.henselianLocalRing
 
 /-- In a finite extension `L / K`, the trace of an element of a prolongation `B` of a henselian
 valuation subring `A` of `K` lies in `A`. -/
