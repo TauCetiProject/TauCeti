@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
-public import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
 public import TauCeti.AlgebraicGeometry.LineBundle.BaseIdeal.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic

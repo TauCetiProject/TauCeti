@@ -19,8 +19,9 @@ carried into `𝔞` by an automorphism of `𝔤₀` commuting with `θ`, so `�
 of `𝔞` under such automorphisms. Consequently any two maximal abelian subspaces of `𝔭` are carried
 onto each other by an automorphism commuting with `θ`, and they have the same dimension: for a
 fixed Cartan involution, `finrank ℝ 𝔞` does not depend on the choice of `𝔞`. This is the
-independence of the real rank from `𝔞`; its independence from `θ` is the separate conjugacy of
-Cartan involutions.
+independence of the real rank from `𝔞`; its independence from `θ` is
+`LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank`, by the conjugacy of Cartan involutions
+(`LieEquiv.IsCartanInvolution.exists_conj_normedExp_ad_eq`).
 
 The proof is the nearest-point argument on a compact orbit. Make `𝔤₀` an inner product space with
 the twisted Killing form `B_θ(x, y) = -B(x, θ y)`. Among the `B_θ`-unitary operators, those

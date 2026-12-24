@@ -7,9 +7,11 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
-import TauCeti.Topology.Algebra.Group.Cocompact
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
+import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -41,6 +43,7 @@ sums of algebraic modular forms need.
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.discreteTopology_rationalPoints`: `Γ_V` is discrete in `G(s)`.
+* `TauCeti.FramedHermitianSpace.countable_rationalPoints`: `Γ_V` is countable.
 * `TauCeti.FramedHermitianSpace.discreteTopology_finiteRationalPoints`: if `G_∞(s)` is compact,
   for instance for the signs `(1, …, 1)`, then `Γ_{V,f}` is discrete in `G_f`.
 
@@ -127,6 +130,10 @@ instance discreteTopology_rationalPoints (V : FramedHermitianSpace E s) :
   rw [rationalPoints_def]
   exact V.rationalEmbedding.discreteTopology_range_of_finite_preimage hW
     ((Set.finite_singleton 1).subset hW1)
+
+/-- The rational points `Γ_V` are countable, as a discrete subgroup of `G(s)`. -/
+instance countable_rationalPoints (V : FramedHermitianSpace E s) : Countable V.rationalPoints :=
+  V.rationalPoints.countable_of_discreteTopology
 
 /-- **For definite signs the finite rational points are discrete**: if the archimedean group
 `G_∞(s)` is compact, as for the signs `(1, …, 1)`, then `Γ_{V,f}` is a discrete subgroup of `G_f`.

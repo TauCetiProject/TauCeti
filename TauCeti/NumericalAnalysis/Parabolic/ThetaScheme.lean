@@ -40,6 +40,8 @@ chosen sequence.
   `θ ≥ 1/2`, `‖ι (U (n + 1))‖ ≤ ‖ι (U n)‖ + k ‖F n‖` if `a` is nonnegative on `S` and `k ≥ 0`.
 * `TauCeti.IsThetaSchemeSolution.norm_le_add_sum`: summed over the steps,
   `‖ι (U n)‖ ≤ ‖ι (U 0)‖ + k ∑_{j < n} ‖F j‖`.
+* `TauCeti.IsThetaSchemeSolution.eNorm_map_sub_le_add_sum`: two solutions whose forcings differ by
+  `k⁻¹ ω n` satisfy `‖ι (U n - U' n)‖ ≤ ‖ι (U 0 - U' 0)‖ + ∑_{j < n} ‖ω j‖`.
 * `TauCeti.IsThetaSchemeSolution.norm_map_sub_eq_zero_of_step_zero`: with step `k = 0`,
   `ι (U n - U 0)` has seminorm `0` for every `n`.
 * `TauCeti.existsUnique_isThetaSchemeSolution_of_nondegenerate`: on a finite-dimensional trial
@@ -306,6 +308,46 @@ theorem IsThetaSchemeSolution.norm_le_add_sum (h : IsThetaSchemeSolution ι a S 
   | succ n ih =>
     rw [Finset.sum_range_succ, mul_add]
     linarith [h.norm_succ_le hθ hnn hk n]
+
+/-- **Stability of the θ-scheme against a perturbed forcing**, for `θ ≥ 1/2`. If `U` solves the
+θ-scheme with forcing `F` and `U'` with forcing `F n + k⁻¹ ω n`, the form `a` is nonnegative on the
+trial space and `0 ≤ k`, then `‖ι (U n - U' n)‖ ≤ ‖ι (U 0 - U' 0)‖ + ∑_{j < n} ‖ω j‖`. -/
+theorem IsThetaSchemeSolution.eNorm_map_sub_le_add_sum {ω : ℕ → H}
+    (h : IsThetaSchemeSolution ι a S θ k F U)
+    (h' : IsThetaSchemeSolution ι a S θ k (fun n ↦ F n + k⁻¹ • ω n) U') (hθ : 1 / 2 ≤ θ)
+    (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k) (n : ℕ) :
+    ‖ι (U n - U' n)‖ₑ ≤ ‖ι (U 0 - U' 0)‖ₑ + ∑ j ∈ Finset.range n, ‖ω j‖ₑ := by
+  have hle := (h.sub h').norm_le_add_sum hθ hnn hk n
+  simp only [Pi.sub_apply, sub_add_cancel_left, norm_neg, norm_smul, norm_inv, Real.norm_eq_abs,
+    abs_of_nonneg hk, ← Finset.mul_sum, ← mul_assoc] at hle
+  have hs : 0 ≤ ∑ j ∈ Finset.range n, ‖ω j‖ := Finset.sum_nonneg fun j _ ↦ norm_nonneg _
+  simp only [← ofReal_norm]
+  rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ norm_nonneg _,
+    ← ENNReal.ofReal_add (norm_nonneg _) hs]
+  -- `k k⁻¹ ∑ ‖ω j‖ ≤ ∑ ‖ω j‖`, with equality unless `k = 0`.
+  refine ENNReal.ofReal_le_ofReal (hle.trans ?_)
+  gcongr
+  exact mul_le_of_le_one_left hs mul_inv_le_one
+
+open scoped ENNReal in
+/-- Comparison with a θ-scheme solution whose forcing includes a scaled defect.
+If the increase of `d` covers each defect, the error at any target `v` is bounded by the
+initial discrepancy, the comparison error at `v` and the accumulated bound `d n`. -/
+theorem IsThetaSchemeSolution.eNorm_sub_le_of_defect {ω : ℕ → H}
+    (h : IsThetaSchemeSolution ι a S θ k F U)
+    (h' : IsThetaSchemeSolution ι a S θ k (fun i ↦ F i + k⁻¹ • ω i) U')
+    (hθ : 1 / 2 ≤ θ) (hnn : ∀ χ ∈ S, 0 ≤ a χ χ) (hk : 0 ≤ k)
+    (d : ℕ → ℝ≥0∞) (hd : ∀ i, d i + ‖ω i‖ₑ ≤ d (i + 1)) (n : ℕ) (v : V) :
+    ‖ι (U n - v)‖ₑ ≤ ‖ι (U 0 - U' 0)‖ₑ + ‖ι (U' n - v)‖ₑ + d n := by
+  have hsum : ∑ j ∈ Finset.range n, ‖ω j‖ₑ ≤ d n := by
+    induction n with
+    | zero => simp
+    | succ i ih =>
+      rw [Finset.sum_range_succ]
+      exact (add_le_add_left ih _).trans (hd i)
+  have hbound := (h.eNorm_map_sub_le_add_sum h' hθ hnn hk n).trans (add_le_add_right hsum _)
+  rw [← sub_add_sub_cancel (U n) (U' n) v, map_add, add_right_comm]
+  exact (eNorm_add_le _ _).trans (add_le_add_left hbound _)
 
 /-- One step of the θ-scheme is uniquely solvable on a finite-dimensional trial space on which
 the form `⟪ι r, ι χ⟫ + k θ a(r, χ)` is nondegenerate. -/

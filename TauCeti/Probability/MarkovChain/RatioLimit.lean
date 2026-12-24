@@ -1,0 +1,261 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.MarkovChain.CycleSum
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
+import TauCeti.Probability.MarkovChain.Returns
+
+/-!
+# The ratio limit theorem for recurrent Markov chains
+
+Let `κ` be an irreducible Markov kernel on a countable state space, recurrent at a state `x`, and
+let `μ` be a `κ`-invariant measure, finite or not. The **ratio limit theorem** says that for
+`μ`-integrable real functions `f` and `g` with `∫ g ∂μ ≠ 0`, from every initial law, almost surely
+
+```text
+(∑_{k < n} f (X_k)) / (∑_{k < n} g (X_k))  →  (∫ f ∂μ) / (∫ g ∂μ).
+```
+
+Since the invariant measure may be infinite, this covers null recurrent chains, such as the simple
+random walk on `ℤ` with counting measure. The numerator `f` may also take values in a Banach space,
+in the form `(∑_{k < n} g (X_k))⁻¹ • ∑_{k < n} f (X_k) → (∫ g ∂μ)⁻¹ • ∫ f ∂μ`. For an invariant
+probability `π` and `g = 1` it is the **strong law of large numbers**
+`n⁻¹ • ∑_{k < n} f (X_k) → ∫ f ∂π` for every `π`-integrable `f`, from every initial law and without
+aperiodicity.
+
+The proof is regenerative. Cut the path at its visits to `x`. The sum of `h (X_k)` over `k < n` is
+the sum before the first visit, plus the sums over the completed return cycles
+(`TauCeti.sum_range_visitTime_eq_add_sum_excursion`), up to a part of the last cycle whose size is
+at most the cycle sum of `‖h‖`. Started at `x`, the cycle sums are i.i.d. with mean
+`∫ h ∂λ_x`, where `λ_x = κ.cycleOccupation x` is the cycle occupation measure, so their averages
+converge by the strong law
+(`ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_smul_sum_excursion`), and the last cycle is
+negligible. Dividing by the number `N_n` of visits to `x` before `n` gives
+`N_n⁻¹ ∑_{k < n} h (X_k) → ∫ h ∂λ_x`, first for the chain started at `x`, then from every initial
+law by restarting the chain at its first entrance to `x`
+(`MeasureTheory.Measure.ae_shift_iterate_of_hittingAfter_eq`). Finally `μ = μ {x} • λ_x` with
+`0 < μ {x} < ∞` when `∫ g ∂μ ≠ 0`, and the ratio of the limits for `f` and `g` is
+`∫ f ∂μ / ∫ g ∂μ`.
+
+## Main statements
+
+* `TauCeti.tendsto_inv_visitCount_smul_sum_range`: the deterministic step, for a single sequence
+  whose cycle averages converge.
+* `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_visitCount_smul_sum_range`: at a recurrent
+  state `x`, from every initial law, the sums of `h` along the path divided by the number of visits
+  to `x` converge almost surely to `∫ h ∂λ_x` on the event that the chain enters `x`.
+* `ProbabilityTheory.Kernel.Invariant.ae_tendsto_inv_sum_smul_sum`: the ratio limit theorem for
+  `f` with values in a Banach space, `(∑_{k < n} g (X_k))⁻¹ • ∑_{k < n} f (X_k)` converging to
+  `(∫ g ∂μ)⁻¹ • ∫ f ∂μ`.
+* `ProbabilityTheory.Kernel.Invariant.ae_tendsto_sum_div_sum`: the **ratio limit theorem**.
+* `ProbabilityTheory.Kernel.Invariant.ae_tendsto_inv_smul_sum_range_markovChainLaw`: the **strong
+  law of large numbers** for an irreducible chain with an invariant probability, for observables
+  with values in a Banach space.
+
+## References
+
+* R. Durrett, *Probability: Theory and Examples*, 5th edition, Cambridge University Press, 2019,
+  Theorems 5.5.7 and 5.5.9, Exercises 5.6.5 and 5.6.7.
+* J. R. Norris, *Markov Chains*, Cambridge University Press, 1997, Theorem 1.10.2.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Filter Finset TauCeti TauCeti.Probability
+
+open scoped Topology
+
+namespace TauCeti
+
+variable {α E : Type*} [SeminormedAddCommGroup E] {x : ℕ → α} {a : α}
+
+/-- **The last return cycle before `n`.** If the `m`-th visit of `x` to `a` is the last one before
+`n` and the next visit exists, the sum of `f (x k)` over `k < n` differs from the sum before the
+first visit plus the sums over the first `m + 1` return cycles by at most the sum of `‖f‖` over the
+`m`-th cycle, the one containing the time `n - 1`. -/
+theorem norm_sum_range_sub_add_sum_excursion_le {n m : ℕ} (hn : visitCount x a n = m + 1)
+    (h : ∃ t, x t = a ∧ visitCount x a t = m + 1) (f : α → E) :
+    ‖∑ k ∈ range n, f (x k) - (∑ k ∈ range (visitTime x a 0), f (x k) +
+        ∑ j ∈ range (m + 1), (f a + ((excursion x a j).map f).sum))‖ ≤
+      ‖f a‖ + ((excursion x a m).map fun y => ‖f y‖).sum := by
+  obtain ⟨t, ht, htc⟩ := h
+  have hτt : visitTime x a (m + 1) = t := htc ▸ visitTime_visitCount ht
+  have hτn : visitTime x a m < n := visitTime_lt_of_lt_visitCount (by omega)
+  -- The `(m + 1)`-st visit happens at or after `n`, since only `m + 1` visits precede `n`.
+  have hnτ : n ≤ visitTime x a (m + 1) := by
+    rw [hτt]
+    by_contra! htn
+    have hle := visitCount_monotone x a (Nat.succ_le_of_lt htn)
+    rw [visitCount_succ_of_eq ht, htc, hn] at hle
+    omega
+  rw [← sum_range_visitTime_eq_add_sum_excursion ⟨t, ht, htc⟩ f,
+    ← sum_range_add_sum_Ico _ hnτ, sub_add_cancel_left, norm_neg]
+  calc ‖∑ k ∈ Ico n (visitTime x a (m + 1)), f (x k)‖
+      ≤ ∑ k ∈ Ico n (visitTime x a (m + 1)), ‖f (x k)‖ := norm_sum_le _ _
+    _ ≤ ∑ k ∈ Ico (visitTime x a m) (visitTime x a (m + 1)), ‖f (x k)‖ :=
+        sum_le_sum_of_subset_of_nonneg (Ico_subset_Ico_left hτn.le) fun _ _ _ => norm_nonneg _
+    _ = _ := sum_Ico_visitTime_eq_add_sum_excursion ⟨t, ht, htc⟩ fun y => ‖f y‖
+
+variable [NormedSpace ℝ E]
+
+/-- **Averages along a sequence, per visit.** Let `x` visit `a` infinitely often. If the averages
+of the sums of `f` over the successive return cycles of `x` to `a` converge to `m`, and those of
+`‖f‖` converge, then the sums of `f (x k)` over `k < n`, divided by the number of visits to `a`
+before `n`, converge to `m`. -/
+theorem tendsto_inv_visitCount_smul_sum_range (h : {n | x n = a}.Infinite) {f : α → E} {m : E}
+    {c : ℝ}
+    (hf : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ • ∑ j ∈ range N, (f a + ((excursion x a j).map f).sum))
+      atTop (𝓝 m))
+    (hnorm : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ •
+      ∑ j ∈ range N, (‖f a‖ + ((excursion x a j).map fun y => ‖f y‖).sum)) atTop (𝓝 c)) :
+    Tendsto (fun n => (visitCount x a n : ℝ)⁻¹ • ∑ k ∈ range n, f (x k)) atTop (𝓝 m) := by
+  set D : ℕ → ℝ := fun j => ‖f a‖ + ((excursion x a j).map fun y => ‖f y‖).sum
+  set S₀ := ∑ k ∈ range (visitTime x a 0), f (x k)
+  set r : ℕ → E := fun n => ∑ k ∈ range n, f (x k) - (S₀ +
+    ∑ j ∈ range (visitCount x a n), (f a + ((excursion x a j).map f).sum))
+  have hN := tendsto_visitCount_atTop h
+  have hinv : Tendsto (fun n => (visitCount x a n : ℝ)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hN)
+  have hD0 (j : ℕ) : 0 ≤ D j :=
+    calc (0 : ℝ) ≤ ∑ k ∈ Ico (visitTime x a j) (visitTime x a (j + 1)), ‖f (x k)‖ :=
+          sum_nonneg fun _ _ => norm_nonneg _
+      _ = D j := sum_Ico_visitTime_eq_add_sum_excursion (exists_visitCount_of_infinite h (j + 1))
+          fun y => ‖f y‖
+  -- The last, possibly incomplete, cycle is negligible: `M⁻¹ * D (M - 1) → 0`.
+  have hlast : Tendsto (fun M : ℕ => (M : ℝ)⁻¹ * D (M - 1)) atTop (𝓝 0) := by
+    refine squeeze_zero' (Eventually.of_forall fun M => mul_nonneg (by positivity) (hD0 _)) ?_
+      ((tendsto_inv_smul_of_cesaro hnorm).comp (tendsto_sub_atTop_nat 1))
+    filter_upwards [eventually_ge_atTop 2] with M hM
+    have hpos : (0 : ℝ) < (M - 1 : ℕ) := Nat.cast_pos.2 (by omega)
+    exact mul_le_mul_of_nonneg_right (inv_anti₀ hpos (by exact_mod_cast M.sub_le 1)) (hD0 _)
+  have hr : Tendsto (fun n => (visitCount x a n : ℝ)⁻¹ • r n) atTop (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ (hlast.comp hN)
+    filter_upwards [hN.eventually_ge_atTop 1] with n hn
+    obtain ⟨M, hM⟩ := Nat.exists_eq_add_of_le' hn
+    have hle := norm_sum_range_sub_add_sum_excursion_le hM (exists_visitCount_of_infinite h _) f
+    rw [← hM] at hle
+    rw [norm_smul, norm_inv, Real.norm_natCast, Function.comp_apply, hM, Nat.add_sub_cancel]
+    exact mul_le_mul_of_nonneg_left hle (by positivity)
+  have hlim := ((hinv.smul_const S₀).add (hf.comp hN)).add hr
+  rw [zero_smul, zero_add, add_zero] at hlim
+  refine hlim.congr fun n => ?_
+  simp only [Function.comp_apply, r, ← smul_add, add_sub_cancel]
+
+end TauCeti
+
+namespace ProbabilityTheory.Kernel
+
+variable {α E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] {κ : Kernel α α}
+  [IsMarkovKernel κ] {x : α} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **Averages along the path, per visit to a recurrent state.** Let `x` be a recurrent state of a
+chain on a countable state space, and let `h`, with values in a Banach space, be integrable for the
+cycle occupation measure `λ_x` of `x`. From every initial measure, almost surely on the event that
+the chain enters `x`, the sum of `h (X_k)` over `k < n` divided by the number of visits to `x`
+before `n` converges to `∫ h ∂λ_x`. -/
+theorem IsRecurrent.ae_tendsto_inv_visitCount_smul_sum_range [Countable α] (hx : κ.IsRecurrent x)
+    {h : α → E} (hh : Integrable h (κ.cycleOccupation x)) (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ, Function.hittingAfter w {x} 0 ≠ ⊤ →
+      Tendsto (fun n => (visitCount w x n : ℝ)⁻¹ • ∑ k ∈ range n, h (w k)) atTop
+        (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
+  -- Started at `x`, the path returns infinitely often and the cycle averages converge.
+  have hdirac : ∀ᵐ w ∂markovChainLaw (Measure.dirac x) κ, {n | w n = x}.Infinite ∧
+      Tendsto (fun n => (visitCount w x n : ℝ)⁻¹ • ∑ k ∈ range n, h (w k)) atTop
+        (𝓝 (∫ y, h y ∂κ.cycleOccupation x)) := by
+    filter_upwards [(κ.ae_infinite_setOf_eq_markovChainLaw_dirac_iff x).mpr
+        (isRecurrent_iff.mp hx), hx.ae_tendsto_inv_smul_sum_excursion hh,
+      hx.ae_tendsto_inv_smul_sum_excursion hh.norm] with w hw hf hnorm
+    exact ⟨hw, tendsto_inv_visitCount_smul_sum_range hw hf hnorm⟩
+  -- From any initial law, the path after its first entrance `n₀` to `x` behaves as from `x`.
+  filter_upwards [Measure.ae_shift_iterate_of_hittingAfter_eq ν κ (measurableSet_singleton x)
+    hdirac] with w hw hH
+  obtain ⟨n₀, hn₀⟩ := WithTop.ne_top_iff_exists.mp hH
+  obtain ⟨hinf, hlim⟩ := hw n₀ hn₀.symm
+  set θ := (shift α)^[n₀] w
+  have hθ (k : ℕ) : w (n₀ + k) = θ k := by rw [add_comm]; exact (shift_iterate_apply n₀ k w).symm
+  -- There is no visit to `x` before the first entrance.
+  have hcount (n : ℕ) : visitCount w x (n₀ + n) = visitCount θ x n := by
+    rw [visitCount_add, visitCount_eq_zero_of_forall_ne fun i hi => ?_, zero_add]
+    · simp only [hθ]
+    · exact Function.notMem_of_lt_hittingAfter (Nat.zero_le i) (by rw [← hn₀]; exact_mod_cast hi)
+  have hinv : Tendsto (fun n => (visitCount θ x n : ℝ)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_visitCount_atTop hinf))
+  have hsum := (hinv.smul_const (∑ k ∈ range n₀, h (w k))).add hlim
+  rw [zero_smul, zero_add] at hsum
+  refine (tendsto_add_atTop_iff_nat n₀).1 (hsum.congr fun n => ?_)
+  simp only [add_comm n n₀, hcount, sum_range_add, hθ, smul_add]
+
+variable [IsIrreducible Measure.count κ] {μ : Measure α}
+
+/-- **The ratio limit theorem, vector form.** Let `κ` be an irreducible chain, recurrent at a
+state `x`, and let `μ` be an invariant measure, finite or not. For `μ`-integrable `f` with values in
+a Banach space, real `g` with `∫ g ∂μ ≠ 0` and every initial measure, almost surely
+`(∑_{k < n} g (X_k))⁻¹ • ∑_{k < n} f (X_k) → (∫ g ∂μ)⁻¹ • ∫ f ∂μ`. -/
+theorem Invariant.ae_tendsto_inv_sum_smul_sum (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
+    {f : α → E} {g : α → ℝ} (hf : Integrable f μ) (hg0 : ∫ y, g y ∂μ ≠ 0) (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ,
+      Tendsto (fun n => (∑ k ∈ range n, g (w k))⁻¹ • ∑ k ∈ range n, f (w k)) atTop
+        (𝓝 ((∫ y, g y ∂μ)⁻¹ • ∫ y, f y ∂μ)) := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  have hg := Integrable.of_integral_ne_zero hg0
+  have hμ0 := hμ.apply_singleton_ne_zero_of_integral_ne_zero hg0 x
+  have hμt := hμ.apply_singleton_ne_top_of_integral_ne_zero hg hg0 x
+  -- Integrals against `μ` are `μ {x}` times integrals against the cycle occupation measure.
+  have hintf : ∫ y, f y ∂μ = μ.real {x} • ∫ y, f y ∂κ.cycleOccupation x := by
+    rw [hμ.integral_eq_measureReal_smul_integral_cycleSum hx hf,
+      hx.integral_cycleSum (hμ.integrable_cycleOccupation hμ0 hf)]
+  have hintg : ∫ y, g y ∂μ = μ.real {x} • ∫ y, g y ∂κ.cycleOccupation x := by
+    rw [hμ.integral_eq_measureReal_smul_integral_cycleSum hx hg,
+      hx.integral_cycleSum (hμ.integrable_cycleOccupation hμ0 hg)]
+  have hc : μ.real {x} ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hμ0, hμt⟩
+  have hb : ∫ y, g y ∂κ.cycleOccupation x ≠ 0 := fun h0 => hg0 (by rw [hintg, h0, smul_zero])
+  filter_upwards [hx.ae_tendsto_inv_visitCount_smul_sum_range
+      (hμ.integrable_cycleOccupation hμ0 hf) ν,
+    hx.ae_tendsto_inv_visitCount_smul_sum_range (hμ.integrable_cycleOccupation hμ0 hg) ν,
+    hx.ae_hittingAfter_ne_top_of_isIrreducible ν x] with w hwf hwg hH
+  -- The factor `μ {x}` cancels from the limit.
+  have hcancel : (μ.real {x} • ∫ y, g y ∂κ.cycleOccupation x)⁻¹ * μ.real {x} =
+      (∫ y, g y ∂κ.cycleOccupation x)⁻¹ := by
+    rw [smul_eq_mul, mul_inv_rev, mul_assoc, inv_mul_cancel₀ hc, mul_one]
+  rw [hintf, hintg, smul_smul, hcancel]
+  refine (((hwg hH).inv₀ hb).smul (hwf hH)).congr' ?_
+  -- Once the chain has entered `x`, the number of visits to `x` is positive and cancels.
+  obtain ⟨n₀, hn₀⟩ := WithTop.ne_top_iff_exists.mp hH
+  have hw₀ : w n₀ = x := by
+    have hmem := Function.hittingAfter_mem_of_ne_top hH
+    rwa [← hn₀, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe,
+      Set.mem_singleton_iff] at hmem
+  filter_upwards [eventually_gt_atTop n₀] with n hn
+  have hpos : (visitCount w x n : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (visitCount_pos_iff.2 ⟨n₀, hn, hw₀⟩).ne'
+  rw [smul_smul, smul_eq_mul, mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel₀ hpos, mul_one]
+
+/-- **The ratio limit theorem.** Let `κ` be an irreducible chain, recurrent at a state `x`, and let
+`μ` be an invariant measure, finite or not. For `μ`-integrable real `f` and real `g` with
+`∫ g ∂μ ≠ 0` and every initial measure, almost surely
+`(∑_{k < n} f (X_k)) / (∑_{k < n} g (X_k)) → (∫ f ∂μ) / (∫ g ∂μ)`. -/
+theorem Invariant.ae_tendsto_sum_div_sum (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
+    {f g : α → ℝ} (hf : Integrable f μ) (hg0 : ∫ y, g y ∂μ ≠ 0) (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ,
+      Tendsto (fun n => (∑ k ∈ range n, f (w k)) / ∑ k ∈ range n, g (w k)) atTop
+        (𝓝 ((∫ y, f y ∂μ) / ∫ y, g y ∂μ)) := by
+  simpa only [smul_eq_mul, inv_mul_eq_div] using hμ.ae_tendsto_inv_sum_smul_sum hx hf hg0 ν
+
+/-- **The strong law of large numbers for an irreducible Markov chain.** If `π` is an invariant
+probability of an irreducible chain, then for every `π`-integrable `f` with values in a Banach
+space and every initial measure, almost surely `n⁻¹ • ∑_{k < n} f (X_k) → ∫ f ∂π`. The chain need
+not be aperiodic, nor start from `π`, and the state space need not be finite. -/
+theorem Invariant.ae_tendsto_inv_smul_sum_range_markovChainLaw {π : Measure α}
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π) {f : α → E} (hf : Integrable f π)
+    (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ,
+      Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ∑ k ∈ range n, f (w k)) atTop (𝓝 (∫ y, f y ∂π)) := by
+  obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
+  simpa using hπ.ae_tendsto_inv_sum_smul_sum (hπ.isPositiveRecurrent x).isRecurrent hf
+    (g := fun _ => 1) (by simp) ν
+
+end ProbabilityTheory.Kernel

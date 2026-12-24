@@ -41,7 +41,8 @@ like a length under constant rescaling of the metric.
 
 ## Main statements
 
-* `Bundle.ContMDiffRiemannianMetric.curvatureScaleConstant_mul_riemannCurvatureNorm_le_scalarCurvature`:
+*
+  `Bundle.ContMDiffRiemannianMetric.curvatureScaleConstant_mul_riemannCurvatureNorm_le_scalarCurvature`:
   in dimension three, sectional curvatures at least `-R` give `c₀ |Rm| ≤ R`.
 * `Bundle.ContMDiffRiemannianMetric.curvatureScale_sq`: `ρ² = 1 / max (R, c₀ |Rm|)`.
 * `Bundle.ContMDiffRiemannianMetric.curvatureScale_eq_top_iff`: `ρ = ∞` exactly at flat points.
@@ -50,7 +51,8 @@ like a length under constant rescaling of the metric.
 * `Bundle.ContMDiffRiemannianMetric.le_curvatureScale_iff` and
   `Bundle.ContMDiffRiemannianMetric.lt_curvatureScale_iff`: `r ≤ ρ` (resp. `r < ρ`) exactly when
   `R` and `c₀ |Rm|` are at most (resp. below) `r⁻²`.
-* `Bundle.ContMDiffRiemannianMetric.ofReal_curvatureScaleConstant_mul_riemannCurvatureNorm_le_inv_curvatureScale_sq`
+*
+  `Bundle.ContMDiffRiemannianMetric.ofReal_curvatureScaleConstant_mul_riemannCurvatureNorm_le_inv_curvatureScale_sq`
   and `Bundle.ContMDiffRiemannianMetric.inv_curvatureScale_sq_le`: the two-sided comparison
   `c₀ |Rm| ≤ ρ⁻² ≤ n² |Rm|`.
 * `Bundle.ContMDiffRiemannianMetric.curvatureScale_eq_rpow_scalarCurvature`: in dimension three,

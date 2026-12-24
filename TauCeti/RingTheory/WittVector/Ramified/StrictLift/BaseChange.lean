@@ -1,0 +1,162 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.RingTheory.WittVector.Ramified.StrictLift.Basic
+
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.Ideal.GoingUp
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.TensorProduct.LocalRing
+
+/-!
+# Totally ramified base change of strict lifts
+
+Let `O → O'` be a finite projective extension of local rings with principal maximal ideals `(π)` and
+`(π')` and the same finite residue field `𝔽_q`, for instance a totally ramified extension of rings
+of integers of nonarchimedean local fields. If `ρ : S → A` is a strict lift of a perfect
+`𝔽_q`-algebra `A` over `O`, then `O' ⊗[O] S → A` is a strict lift of `A` over `O'`
+(`TauCeti.IsStrictLift.baseChange`). By uniqueness of strict lifts, `O' ⊗[O] S` is the ring of
+ramified Witt vectors `W_π'(A)`, as an `O'`-algebra.
+
+The motivating example is a finite extension `E` of `ℚ_p` with residue field `𝔽_q`, where
+`O = W(𝔽_q)`, `O' = 𝒪_E` and `S = W(k)` is the ring of Witt vectors of a perfect field `k`
+containing `𝔽_q`. For an algebraic closure `k` of `𝔽_q`, the ring `𝒪_E ⊗ W(k)` is the ring of
+integers of the completed maximal unramified extension of `E`.
+
+If `σ` is the lift of `a ↦ a ^ q` to `S`, then the isomorphism carries the Frobenius of `W_π'(A)` to
+`id ⊗ σ` (`TauCeti.IsStrictLift.baseChange_wittEquiv_frobenius`).
+
+## Main results
+
+* `TauCeti.IsStrictLift.baseChange`: strict lifts are stable under totally ramified base change.
+* `TauCeti.IsStrictLift.baseChange_wittEquiv_frobenius`: the Frobenius after base change.
+
+## References
+
+* L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge `p`-adique*,
+  Astérisque 406 (2018), §1.2.1.
+-/
+
+public section
+
+open IsLocalRing TensorProduct
+
+namespace TauCeti
+
+variable {O O' : Type*} [CommRing O] [IsLocalRing O] [CommRing O'] [IsLocalRing O'] [Algebra O O']
+  {π : O} {π' : O'}
+
+namespace IsStrictLift
+
+variable {S A : Type*} [CommRing S] [Algebra O S] [CommRing A] [Algebra O A] [Algebra O' A]
+  [IsScalarTower O O' A] {ρ : S →ₐ[O] A}
+
+omit [IsLocalRing O'] [Algebra O' A] [IsScalarTower O O' A] in
+/-- For a finite projective `O`-algebra `O'` and a strict lift `S` over `O`, the ring `O' ⊗[O] S` is
+`π`-adically complete and `π`-torsion-free, as it is finite and projective over `S`. -/
+private theorem isAdicComplete_and_mem_nonZeroDivisors_tensorProduct [Module.Finite O O']
+    [Module.Projective O O'] (hρ : IsStrictLift π ρ) :
+    IsAdicComplete (Ideal.span {algebraMap O (O' ⊗[O] S) π}) (O' ⊗[O] S) ∧
+      algebraMap O (O' ⊗[O] S) π ∈ nonZeroDivisors (O' ⊗[O] S) := by
+  have := hρ.isAdicComplete
+  let e : S ⊗[O] O' ≃ₐ[O] O' ⊗[O] S := Algebra.TensorProduct.comm O S O'
+  constructor
+  · have h := IsAdicComplete.tensorProduct_of_finite_projective (A := O)
+      (Ideal.span {algebraMap O S π}) O'
+    rw [Ideal.map_span, Set.image_singleton, ← IsScalarTower.algebraMap_apply,
+      IsAdicComplete.span_algebraMap_iff] at h
+    exact (IsAdicComplete.span_algebraMap_iff π).2 (.of_linearEquiv e.toLinearEquiv)
+  · rw [← MulEquivClass.map_nonZeroDivisors e]
+    refine ⟨_, Module.Flat.algebraMap_mem_nonZeroDivisors (A := S ⊗[O] O')
+      hρ.mem_nonZeroDivisors, ?_⟩
+    rw [← IsScalarTower.algebraMap_apply]
+    exact e.commutes π
+
+omit [IsLocalRing O'] in
+/-- If `π` divides a power of `π'` in `O'`, then `π'` vanishes in an `O'`-algebra which has a strict
+lift along `π`: a power of `π'` vanishes there, and the powers of `a ↦ a ^ q` are injective. -/
+private theorem algebraMap_eq_zero_of_dvd_pow (hρ : IsStrictLift π ρ) {N : ℕ}
+    (hN : algebraMap O O' π ∣ π' ^ N) : algebraMap O' A π' = 0 := by
+  have := hρ.perfectRing
+  obtain h | h := Nat.eq_zero_or_pos (Nat.card (ResidueField O))
+  · have : Subsingleton A := ⟨fun a b ↦
+      (PerfectRing.bijective_frobenius (p := Nat.card (ResidueField O))).injective (by simp [h])⟩
+    exact Subsingleton.elim _ _
+  · have := Nat.finite_of_card_ne_zero h.ne'
+    have hle : N ≤ Nat.card (ResidueField O) ^ N := (Nat.lt_pow_self Finite.one_lt_card).le
+    refine (PerfectRing.bijective_frobenius (p := Nat.card (ResidueField O) ^ N)).injective ?_
+    rw [zero_pow (pow_ne_zero N h.ne'), ← zero_dvd_iff, ← hρ.algebraMap_eq_zero,
+      IsScalarTower.algebraMap_apply O O' A, ← map_pow]
+    exact map_dvd _ (hN.trans (pow_dvd_pow _ hle))
+
+/-- **Strict lifts are stable under totally ramified base change.** Let `O'` be a local ring which
+is finite and projective over `O`, whose maximal ideal is generated by `π'`, and to whose residue
+field `O` surjects. If `S` is a strict lift of `A` over `O`, then `O' ⊗[O] S` is a strict lift of
+`A` over `O'`. -/
+theorem baseChange [Module.Finite O O'] [Module.Projective O O'] (hρ : IsStrictLift π ρ)
+    (hπ : maximalIdeal O = Ideal.span {π}) (hπ' : maximalIdeal O' = Ideal.span {π'})
+    (hres : Function.Surjective (algebraMap O (ResidueField O'))) :
+    IsStrictLift π' (Algebra.TensorProduct.lift (Algebra.ofId O' A) ρ fun _ _ ↦ .all _ _) := by
+  -- `π'` divides `π`, which divides a power of `π'`.
+  have hdvd : π' ∣ algebraMap O O' π := by
+    have h := (Ideal.comap_eq_maximalIdeal_of_isIntegral (R := O) (maximalIdeal O')).ge
+      (hπ ▸ Ideal.mem_span_singleton_self π)
+    rwa [Ideal.mem_comap, hπ', Ideal.mem_span_singleton] at h
+  obtain ⟨N, -, hN⟩ := TauCeti.IsLocalRing.exists_maximalIdeal_pow_le_map (R := O) (S := O')
+  rw [hπ, hπ', Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton,
+    Ideal.span_singleton_le_span_singleton] at hN
+  obtain ⟨hcomplete, hregular⟩ :=
+    hρ.isAdicComplete_and_mem_nonZeroDivisors_tensorProduct (O' := O')
+  rw [IsScalarTower.algebraMap_apply O O' (O' ⊗[O] S)] at hcomplete hregular
+  have hπA : algebraMap O' A π' = 0 := hρ.algebraMap_eq_zero_of_dvd_pow hN
+  refine ⟨?_, ?_, fun a ↦ ?_, le_antisymm (fun t ht ↦ ?_) ?_, ?_⟩
+  · refine .of_pow_le_of_pow_le (I := Ideal.span {algebraMap O' (O' ⊗[O] S) (algebraMap O O' π)})
+      (k := N) (l := 1) ?_ ?_
+    · rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_span_singleton, ← map_pow]
+      exact map_dvd _ hN
+    · rw [pow_one, Ideal.span_singleton_le_span_singleton]
+      exact map_dvd _ hdvd
+  · obtain ⟨c, hc⟩ := hdvd
+    rw [hc, map_mul] at hregular
+    exact (mul_mem_nonZeroDivisors.1 hregular).1
+  · obtain ⟨s, rfl⟩ := hρ.surjective a
+    exact ⟨1 ⊗ₜ s, by simp⟩
+  · obtain ⟨s, u, rfl⟩ := Algebra.TensorProduct.exists_eq_one_tmul_add hπ'.le hres t
+    have hs : ρ s = 0 := by simpa [hπA] using ht
+    obtain ⟨c, rfl⟩ := hρ.apply_eq_zero_iff.1 hs
+    rw [Ideal.mem_span_singleton]
+    refine dvd_add ((map_dvd (algebraMap O' _) hdvd).trans ⟨1 ⊗ₜ c, ?_⟩) (dvd_mul_right _ _)
+    rw [← IsScalarTower.algebraMap_apply, ← Algebra.smul_def, ← Algebra.smul_def, tmul_smul]
+  · simp [hπA]
+  · rw [natCard_eq_natCard_residueField_of_surjective hres]
+    exact hρ.perfectRing
+
+/-- **Frobenius after base change.** If `σ` lifts `a ↦ a ^ q` to the strict lift `S` over `O`, then
+the isomorphism `W_π'(A) ≃ O' ⊗[O] S` carries the Witt vector Frobenius to `id ⊗ σ`. -/
+theorem baseChange_wittEquiv_frobenius [Module.Finite O O'] [Module.Projective O O']
+    [Finite (ResidueField O')] [Fact (maximalIdeal O' = Ideal.span {π'})]
+    [Fact (π' ∈ nonZeroDivisors O')] (hρ : IsStrictLift π ρ)
+    (hπ : maximalIdeal O = Ideal.span {π})
+    (hres : Function.Surjective (algebraMap O (ResidueField O'))) {σ : S →ₐ[O] S}
+    (hσ : ∀ s, ρ (σ s) = ρ s ^ Nat.card (ResidueField O)) (x : RamifiedWittVector π' A) :
+    (hρ.baseChange hπ Fact.out hres).wittEquiv (RamifiedWittVector.frobenius x) =
+      Algebra.TensorProduct.map (AlgHom.id O' O') σ
+        ((hρ.baseChange hπ Fact.out hres).wittEquiv x) := by
+  refine wittEquiv_frobenius _ (fun t ↦ ?_) x
+  obtain ⟨s, u, rfl⟩ := Algebra.TensorProduct.exists_eq_one_tmul_add
+    (Fact.out : maximalIdeal O' = Ideal.span {π'}).le hres t
+  have h := (hρ.baseChange hπ Fact.out hres (π' := π')).algebraMap_eq_zero
+  simp [h, hσ, natCard_eq_natCard_residueField_of_surjective hres]
+
+end IsStrictLift
+
+end TauCeti

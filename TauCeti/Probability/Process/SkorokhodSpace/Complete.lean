@@ -10,12 +10,17 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Separable
 import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
 import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.UniformLimit
+import TauCeti.Topology.UniformSpace.Complete
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # Completeness of the Ethier–Kurtz J1 distance, and Polishness
 
-The main declarations are `TauCeti.Cadlag.completeSpace_j1PseudoEMetricSpace`,
+The main declarations are `IsClosed.isComplete_j1PseudoEMetricSpace`, for closed
+sets of paths whose values on bounded horizons stay in complete sets, its special case
+`TauCeti.Cadlag.completeSpace_j1PseudoEMetricSpace` for a complete state space,
 `TauCeti.Cadlag.exists_tendsto_j1EDist_of_cauchy`, the complete-metrizability instance on
 `TauCeti.Cadlag`, and `TauCeti.Cadlag.polishSpace`: the half-line J1 space is Polish for a
 complete separable extended metric state space.
@@ -45,59 +50,12 @@ namespace TauCeti.Cadlag
 
 variable {E : Type*}
 
-/-- A sequence whose adjacent errors on `Iic k` are at most `2⁻¹ ^ (k + 1)` has a locally uniform
-limit in a complete state space; shifted geometric tails give uniform convergence on bounded
-horizons. -/
--- Shifted Cauchy tails implement EK (5.27), following random-trees-lean's
--- `controlled_sequence_converges` in `BGW/Skorokhod/CompleteMetricCompleteness.lean`.
-private theorem exists_tendstoLocallyUniformly [PseudoEMetricSpace E] [CompleteSpace E]
-    (z : ℕ → ℝ≥0 → E)
-    (hz : ∀ k : ℕ, (⨆ t ∈ Iic (k : ℝ≥0), edist (z k t) (z (k + 1) t)) ≤
-      (2 : ℝ≥0∞)⁻¹ ^ (k + 1)) :
-    ∃ y : ℝ≥0 → E, TendstoLocallyUniformly z y atTop := by
-  let N : ℝ≥0 → ℕ := fun t ↦ ⌈(t : ℝ)⌉₊
-  have htN (t : ℝ≥0) : t ≤ (N t : ℝ≥0) := by exact_mod_cast Nat.le_ceil (t : ℝ)
-  have hstep (t : ℝ≥0) (n : ℕ) : edist (z (N t + n) t) (z (N t + n + 1) t) ≤
-      (2 : ℝ≥0∞)⁻¹ ^ (N t + 1) / 2 ^ n := by
-    have ht : t ≤ ((N t + n : ℕ) : ℝ≥0) := (htN t).trans (by norm_cast; omega)
-    calc
-      edist (z (N t + n) t) (z (N t + n + 1) t) ≤
-          ⨆ s ∈ Iic ((N t + n : ℕ) : ℝ≥0), edist (z (N t + n) s) (z (N t + n + 1) s) :=
-        le_iSup₂_of_le t (mem_Iic.2 ht) le_rfl
-      _ ≤ (2 : ℝ≥0∞)⁻¹ ^ (N t + n + 1) := hz (N t + n)
-      _ = (2 : ℝ≥0∞)⁻¹ ^ (N t + 1) / 2 ^ n := by
-        rw [div_eq_mul_inv, ENNReal.inv_pow (a := (2 : ℝ≥0∞)) (n := n), ← pow_add]
-        congr 1
-        omega
-  choose y hy using fun t ↦ cauchySeq_tendsto_of_complete
-    (cauchySeq_of_edist_le_geometric_two ((2 : ℝ≥0∞)⁻¹ ^ (N t + 1))
-      (ENNReal.pow_ne_top (ENNReal.inv_ne_top.2 (by norm_num))) (hstep t))
-  have htail (t : ℝ≥0) (n : ℕ) : edist (z (N t + n) t) (y t) ≤ (2 : ℝ≥0∞)⁻¹ ^ (N t + n) := by
-    calc
-      edist (z (N t + n) t) (y t) ≤
-          2 * (2 : ℝ≥0∞)⁻¹ ^ (N t + 1) / 2 ^ n :=
-        edist_le_of_edist_le_geometric_two_of_tendsto _ (hstep t) (hy t) n
-      _ = (2 : ℝ≥0∞)⁻¹ ^ (N t + n) := by
-        rw [pow_succ', div_eq_mul_inv, ENNReal.inv_pow]
-        calc
-          2 * ((2 : ℝ≥0∞)⁻¹ * (2 : ℝ≥0∞)⁻¹ ^ N t) * (2 : ℝ≥0∞)⁻¹ ^ n =
-              2 * ((2 : ℝ≥0∞)⁻¹ * ((2 : ℝ≥0∞)⁻¹ ^ N t * (2 : ℝ≥0∞)⁻¹ ^ n)) := by ring
-          _ = _ := by
-            rw [← pow_add,
-              ENNReal.mul_inv_cancel_left (a := (2 : ℝ≥0∞)) (by norm_num) (by norm_num)]
-  refine ⟨y, tendstoLocallyUniformly_of_forall_exists_nhds fun T ↦
-    ⟨Iic (T + 1), Iic_mem_nhds (lt_add_one T), ?_⟩⟩
-  rw [EMetric.tendstoUniformlyOn_iff]
-  intro ε hε
-  have hgeo := ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
-    (r := (2 : ℝ≥0∞)⁻¹) (by norm_num)
-  filter_upwards [hgeo.eventually_lt_const hε, eventually_ge_atTop (⌈((T + 1 : ℝ≥0) : ℝ)⌉₊)]
-    with k hk hKT t ht
-  have htN' : N t ≤ N (T + 1) := Nat.ceil_mono (by exact_mod_cast (mem_Iic.1 ht : t ≤ T + 1))
-  have hNk : N t ≤ k := (htN'.trans (by simpa [N] using hKT))
-  have hb := htail t (k - N t)
-  rw [Nat.add_sub_of_le hNk] at hb
-  rw [edist_comm]; exact hb.trans_lt hk
+/-- A time change of log-slope at most `1` moves `t` to a time at most `⌈e⌉ t`. -/
+private theorem apply_le_ceil_exp_mul {l : ℝ≥0 ≃o ℝ≥0} (hl : l.logSlope ≤ 1) (t : ℝ≥0) :
+    l t ≤ (⌈Real.exp 1⌉₊ : ℝ≥0) * t := by
+  have h := OrderIso.coe_le_exp_mul_of_logSlope_le ENNReal.one_ne_top hl t
+  rw [ENNReal.toReal_one] at h
+  exact_mod_cast h.trans (mul_le_mul_of_nonneg_right (Nat.le_ceil _) t.coe_nonneg)
 
 /-- The first-factor equation transfers the adjacent aligned-state bound to the realigned paths. -/
 -- This is the state-error estimate in EK (5.27).
@@ -113,50 +71,31 @@ private theorem realigned_step_le [PseudoEMetricSpace E] (x : ℕ → Cadlag E)
         (2 : ℝ≥0∞)⁻¹ ^ (k + 1) := by
   have hlog : (μ k).symm.logSlope ≤ 1 := by
     simpa only [OrderIso.logSlope_symm] using hμlog k
-  have hfin : (μ k).symm.logSlope ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top hlog
-  have htwo : (μ k).symm.logSlope.toReal ≤ 1 := by
-    simpa only [ENNReal.toReal_one] using
-      (ENNReal.toReal_le_toReal hfin ENNReal.one_ne_top).2 hlog
   refine iSup_le fun t ↦ iSup_le fun ht ↦ ?_
   have hfac : (μ (k + 1)).symm t = l k ((μ k).symm t) := (μ (k + 1)).symm_apply_eq.2 <| by
     calc
       t = μ k ((μ k).symm t) := ((μ k).apply_symm_apply t).symm
       _ = μ (k + 1) (l k ((μ k).symm t)) := by rw [hμ k, OrderIso.trans_apply]
   have htime : (μ k).symm t ≤ ((⌈Real.exp 1⌉₊ * k : ℕ) : ℝ≥0) := by
-    have hsreal : ((μ k).symm t : ℝ) ≤ (⌈Real.exp 1⌉₊ * k : ℕ) := by
-      calc
-        ((μ k).symm t : ℝ) ≤ Real.exp (μ k).symm.logSlope.toReal * t :=
-          OrderIso.coe_le_exp_mul_of_logSlope_le hfin le_rfl t
-        _ ≤ Real.exp 1 * t := mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 htwo) t.coe_nonneg
-        _ ≤ Real.exp 1 * k :=
-          mul_le_mul_of_nonneg_left (by exact_mod_cast mem_Iic.1 ht) (Real.exp_pos _).le
-        _ ≤ (⌈Real.exp 1⌉₊ : ℝ) * k :=
-          mul_le_mul_of_nonneg_right (Nat.le_ceil _) (by positivity)
-        _ = ((⌈Real.exp 1⌉₊ * k : ℕ) : ℝ) := by norm_num
-    exact_mod_cast hsreal
+    rw [Nat.cast_mul]
+    exact (apply_le_ceil_exp_mul hlog t).trans (mul_le_mul_right (mem_Iic.1 ht) _)
   rw [hfac, edist_comm]
   exact (le_iSup₂_of_le ((μ k).symm t) (mem_Iic.2 htime) le_rfl).trans (hstate k)
 
-/-- Locally uniform convergence of realigned paths supplies a J1 limit. -/
+/-- Locally uniform convergence of realigned paths supplies a J1 limit, if the values of the limit
+function on bounded horizons lie in complete sets. -/
 -- This completes EK (5.28), using `tendsto_iff_exists_logSlope`.
-private theorem exists_tendsto_of_realigned [PseudoEMetricSpace E] [CompleteSpace E]
+private theorem exists_tendsto_of_realigned [PseudoEMetricSpace E]
     (x : ℕ → Cadlag E) (μ : ℕ → ℝ≥0 ≃o ℝ≥0)
     (hμlog : Tendsto (fun k ↦ (μ k).logSlope) atTop (𝓝 0))
     (y : ℝ≥0 → E)
-    (hy : TendstoLocallyUniformly (fun k t ↦ x k ((μ k).symm t)) y atTop) :
+    (hy : TendstoLocallyUniformly (fun k t ↦ x k ((μ k).symm t)) y atTop)
+    (hyC : ∀ T, ∃ C : Set E, IsComplete C ∧ ∀ t ≤ T, y t ∈ C) :
     ∃ z : Cadlag E, Tendsto x atTop (𝓝 z) := by
-  have hz : IsCadlag y := hy.isCadlag (Frequently.of_forall fun k ↦
-    (by
-      -- EK, p. 122; adapted from random-trees-lean's
-      -- `BGW/Skorokhod/CompleteMetricLimits.lean` (`isCadlag_comp_timeChange`).
-      have hf := (x k).isCadlag
-      exact {
-        isRightContinuous t := (hf.isRightContinuous _).comp
-          (μ k).symm.continuous.continuousWithinAt (μ k).symm.strictMono.mapsTo_Ioi
-        tendsto_nhdsLT t := by
-          obtain ⟨a, ha⟩ := hf.tendsto_nhdsLT ((μ k).symm t)
-          exact ⟨a, ha.comp ((μ k).symm.continuous.continuousWithinAt.tendsto_nhdsWithin
-            (μ k).symm.strictMono.mapsTo_Iio)⟩ }))
+  have hz : IsCadlag y := hy.isCadlag_of_forall_eventually_mem (Frequently.of_forall fun k ↦
+    (x k).isCadlag.comp_strictMono (μ k).symm.strictMono (μ k).symm.continuous) fun t ↦ by
+    obtain ⟨C, hC, hCy⟩ := hyC t
+    exact ⟨C, hC, eventually_mem_nhdsWithin.mono fun s hs ↦ hCy s (le_of_lt hs)⟩
   let z := Cadlag.ofFun y
   have hzval : ⇑z = y := Cadlag.coe_ofFun hz
   refine ⟨z, tendsto_iff_exists_logSlope.2 ⟨fun k ↦ (μ k).symm,
@@ -173,10 +112,12 @@ private theorem exists_tendsto_of_realigned [PseudoEMetricSpace E] [CompleteSpac
   rw [hzval, edist_comm]
   exact (hk t ht).le
 
-/-- The controlled-sequence form of the completeness argument produces a topological J1 limit. -/
+/-- The controlled-sequence form of the completeness argument produces a topological J1 limit, for
+paths whose values before each time stay in a fixed complete set. -/
 -- This adapts EK Theorem 5.6 and random-trees-lean's `controlled_sequence_converges`.
-private theorem exists_tendsto_of_controlled [PseudoEMetricSpace E] [CompleteSpace E]
-    (x : ℕ → Cadlag E)
+private theorem exists_tendsto_of_controlled [PseudoEMetricSpace E]
+    {C : ℝ≥0 → Set E} (hC : ∀ T, IsComplete (C T))
+    (x : ℕ → Cadlag E) (hxC : ∀ k T, ∀ t ≤ T, x k t ∈ C T)
     (hmatch : ∀ k : ℕ, ∃ l : ℝ≥0 ≃o ℝ≥0,
       l.logSlope < (2 : ℝ≥0∞)⁻¹ ^ (k + 1) ∧
       (⨆ t ∈ Iic ((⌈Real.exp 1⌉₊ * k : ℕ) : ℝ≥0), edist (x (k + 1) (l t)) (x k t)) ≤
@@ -205,24 +146,53 @@ private theorem exists_tendsto_of_controlled [PseudoEMetricSpace E] [CompleteSpa
   let z : ℕ → ℝ≥0 → E := fun k t ↦ x k ((μ k).symm t)
   have hz : ∀ k : ℕ, (⨆ t ∈ Iic (k : ℝ≥0), edist (z k t) (z (k + 1) t)) ≤
       (2 : ℝ≥0∞)⁻¹ ^ (k + 1) := realigned_step_le x l μ hμ hμone hstate
-  obtain ⟨y, hy⟩ := exists_tendstoLocallyUniformly z hz
-  exact exists_tendsto_of_realigned x μ hμzero y hy
+  -- For `t ≤ T`, the realigned paths read the original ones before the time `⌈e⌉ T`.
+  have hzC (T : ℝ≥0) (k : ℕ) (t : ℝ≥0) (ht : t ≤ T) : z k t ∈ C (⌈Real.exp 1⌉₊ * T) :=
+    hxC k _ _ <| (apply_le_ceil_exp_mul ((OrderIso.logSlope_symm (μ k)).trans_le (hμone k)) t).trans
+      (mul_le_mul_right ht _)
+  -- The adjacent errors are summable, uniformly on bounded horizons. This is EK (5.27), following
+  -- random-trees-lean's `controlled_sequence_converges`.
+  obtain ⟨y, -, hy⟩ := exists_tendstoLocallyUniformly_of_edist_le_of_tsum_ne_top
+    (fun t ↦ hC (⌈Real.exp 1⌉₊ * t)) (fun k t ↦ hzC t k t le_rfl) hsum fun T ↦
+      ⟨Iic (T + 1), Iic_mem_nhds (lt_add_one T), by
+        filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop (T + 1)] with k hk t ht
+        exact (le_iSup₂ (f := fun s (_ : s ∈ Iic (k : ℝ≥0)) ↦ edist (z k s) (z (k + 1) s)) t
+          (ht.trans hk)).trans (hz k)⟩
+  exact exists_tendsto_of_realigned x μ hμzero y hy fun T ↦
+    ⟨_, (hC (⌈Real.exp 1⌉₊ * T)).closure, fun t ht ↦ mem_closure_of_tendsto
+      (hy.tendstoLocallyUniformlyOn.tendsto_at (mem_univ t))
+      (Eventually.of_forall fun k ↦ hzC T k t ht)⟩
 
-/-- The J1 extended pseudometric `j1EDist` is complete when the state space is complete. -/
-theorem completeSpace_j1PseudoEMetricSpace [PseudoEMetricSpace E] [CompleteSpace E] :
-    @CompleteSpace (Cadlag E) (j1PseudoEMetricSpace (E := E)).toUniformSpace := by
+/-- **Completeness of closed sets of paths.** A J1-closed set of paths whose values on each
+`[0, T]` stay in a complete subset of the state space is complete for the extended pseudometric
+`j1EDist`. The state space itself need not be complete. -/
+theorem _root_.IsClosed.isComplete_j1PseudoEMetricSpace [PseudoEMetricSpace E]
+    {S : Set (Cadlag E)} (hS : IsClosed S)
+    (h : ∀ T, ∃ C : Set E, IsComplete C ∧ ∀ x ∈ S, ∀ t ≤ T, x t ∈ C) :
+    @IsComplete (Cadlag E) (j1PseudoEMetricSpace (E := E)).toUniformSpace S := by
   let := j1PseudoEMetricSpace (E := E)
+  choose C hC hSC using h
   choose δ hδ hmatch using fun k ↦
     exists_pos_forall_j1EDist_lt_exists_logSlope_lt_iSup_edist_le (E := E)
     ((⌈Real.exp 1⌉₊ * k : ℕ) : ℝ≥0)
     (ε := (2 : ℝ≥0∞)⁻¹ ^ (k + 1))
     (ENNReal.pow_pos (ENNReal.inv_pos.2 (by norm_num)) _)
+  rw [← completeSpace_coe_iff_isComplete]
   apply EMetric.complete_of_convergent_controlled_sequences δ hδ
   intro x hx
-  apply exists_tendsto_of_controlled x
-  intro k
-  exact hmatch k (x (k + 1)) (x k) (by
-    simpa only [edist_j1PseudoEMetricSpace] using hx k (k + 1) k (Nat.le_succ k) le_rfl)
+  obtain ⟨y, hy⟩ := exists_tendsto_of_controlled hC (fun k ↦ (x k : Cadlag E))
+    (fun k T ↦ hSC T _ (x k).property) fun k ↦ hmatch k (x (k + 1)) (x k) (by
+      simpa only [Subtype.edist_eq, edist_j1PseudoEMetricSpace] using
+        hx k (k + 1) k (Nat.le_succ k) le_rfl)
+  exact ⟨⟨y, hS.mem_of_tendsto hy (Eventually.of_forall fun k ↦ (x k).property)⟩,
+    tendsto_subtype_rng.2 hy⟩
+
+/-- The J1 extended pseudometric `j1EDist` is complete when the state space is complete. -/
+theorem completeSpace_j1PseudoEMetricSpace [PseudoEMetricSpace E] [CompleteSpace E] :
+    @CompleteSpace (Cadlag E) (j1PseudoEMetricSpace (E := E)).toUniformSpace := by
+  let := j1PseudoEMetricSpace (E := E)
+  exact completeSpace_of_isComplete_univ <| isClosed_univ.isComplete_j1PseudoEMetricSpace
+    fun _ ↦ ⟨univ, completeSpace_iff_isComplete_univ.1 inferInstance, by simp⟩
 
 /-- Every `j1EDist`-Cauchy sequence of càdlàg paths in a complete state space converges for
 `j1EDist`. -/

@@ -29,10 +29,10 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 * `IsDedekindDomain.FiniteAdeleRing.completedIdeal`: the ideal `NÔ` of the integral finite
   adeles, together with `completedIdeal_span_singleton` and `completedIdeal_span_natCast` for
   principal ideals `r R` and `M R`.
-* `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_completedIdeal_iff`: for `N ≠ ⊥`, the rational
-  points of `NÔ` are the elements of `N`.
-* `IsDedekindDomain.FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal`: for
-  `N ≠ ⊥`, the elements of `K` whose diagonal image lies in `NÔ` come from `N`.
+* `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_completedIdeal_iff`: for `N ≠ ⊥`, or for every
+  `N` when `R` is not a field, the rational points of `NÔ` are the elements of `N`.
+* `IsDedekindDomain.FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal`: under
+  the same hypothesis, the elements of `K` whose diagonal image lies in `NÔ` come from `N`.
 * `IsDedekindDomain.FiniteAdeleRing.completedIdeal_prod_eq_iInf`: the completion of a product of
   pairwise coprime ideals is the intersection of the completions.
 * `IsDedekindDomain.FiniteAdeleRing.coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal`: an integral
@@ -45,10 +45,16 @@ only that `R` is dense in `Ô` and that `aÔ` is open in the finite adeles for e
 * `IsDedekindDomain.FiniteAdeleRing.integralAdelesToQuotient`: the reduction `Ô → R ⧸ N`
   extending `R → R ⧸ N`, with kernel `NÔ`, for `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.cardQuot_completedIdeal`: `[Ô : NÔ] = [R : N]` for `N ≠ ⊥`.
+* `IsDedekindDomain.FiniteAdeleRing.natCard_quotient_completedIdeal`: `#(Ô ⧸ NÔ) = N(N)` for
+  `N ≠ ⊥`.
 * `IsDedekindDomain.FiniteAdeleRing.valued_le_of_mem_completedIdeal`: if `N ⊆ vᵏ`, every element
   of `NÔ` has `v`-adic valuation at most `exp (-k)`.
 * `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_iff_forall_valued_le`: these local
   valuation bounds characterize membership in `NÔ`, including when `N = ⊥`.
+* `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_pow_iff`,
+  `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_finsuppProd_iff`: the completion of a prime
+  power `vᵉ` is the bound `exp (-e)` at `v` alone, and the completion of `∏_v vⁿᵛ` is the bound
+  `exp (-n v)` at every `v`.
 * `IsDedekindDomain.FiniteAdeleRing.hasBasis_nhds_zero_completedIdeal`: the ideals `NÔ`, `N ≠ ⊥`,
   form a basis of neighbourhoods of `0` in `Ô`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_span_natCast` and
@@ -215,16 +221,21 @@ theorem coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal {N : Ideal R} (hN : N �
     simpa only [Subalgebra.coe_sub, Subalgebra.coe_algebraMap, sub_sub_cancel] using h
   simpa using add_mem hr (algebraMap_mem_completedIdeal (K := K) hrN)
 
-/-- For `N ≠ ⊥`, the rational points of `NÔ` are the elements of `N`. -/
-theorem algebraMap_mem_completedIdeal_iff {N : Ideal R} (hN : N ≠ ⊥) {r : R} :
+/-- The rational points of `NÔ` are the elements of `N`, if `N ≠ ⊥` or `R` is not a field. (If `R`
+is a field, then `Ô = 0`, so every element of `R` maps into `0Ô`.) -/
+theorem algebraMap_mem_completedIdeal_iff {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R) {r : R} :
     algebraMap R (integralAdeles R K) r ∈ completedIdeal K N ↔ r ∈ N := by
+  rcases eq_or_ne N ⊥ with rfl | hN
+  · have hR := hN.resolve_left (not_not_intro rfl)
+    simp [Subtype.ext_iff, IsScalarTower.algebraMap_apply R K 𝔸ᶠ[R, K],
+      map_eq_zero_iff _ (algebraMap_injective K hR)]
   rw [← coe_mem_finiteAdelicIdeal_iff_mem_completedIdeal hN, Subalgebra.coe_algebraMap,
     algebraMap_mem_finiteAdelicIdeal_mk0_iff hN]
 
-/-- For `N ≠ ⊥`, an element of `K` whose diagonal image in the finite adeles lies in `NÔ` is the
-image of an element of `N`: `K ∩ NÔ = N`. -/
-theorem exists_mem_algebraMap_eq_of_mem_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) {x : K}
-    {c : integralAdeles R K} (hc : c ∈ completedIdeal K N)
+/-- If `N ≠ ⊥` or `R` is not a field, an element of `K` whose diagonal image in the finite adeles
+lies in `NÔ` is the image of an element of `N`: `K ∩ NÔ = N`. -/
+theorem exists_mem_algebraMap_eq_of_mem_completedIdeal {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R)
+    {x : K} {c : integralAdeles R K} (hc : c ∈ completedIdeal K N)
     (hx : (c : 𝔸ᶠ[R, K]) = algebraMap K 𝔸ᶠ[R, K] x) : ∃ r ∈ N, algebraMap R K r = x := by
   obtain ⟨r, rfl⟩ := (algebraMap_mem_integralAdeles_iff (R := R) x).mp (hx ▸ c.property)
   have hrc : algebraMap R (integralAdeles R K) r = c :=
@@ -242,14 +253,14 @@ theorem completedIdeal_prod_eq_iInf {ι : Type*} {s : Finset ι} {N : ι → Ide
   exact Ideal.prod_eq_iInf_of_pairwise_isCoprime fun i hi j hj hij ↦ (hN hi hj hij).map _
 
 variable (K) in
-/-- For `N ≠ ⊥`, pulling `NÔ` back along the diagonal map recovers `N`. -/
-theorem comap_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
+/-- If `N ≠ ⊥` or `R` is not a field, pulling `NÔ` back along the diagonal map recovers `N`. -/
+theorem comap_completedIdeal {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R) :
     (completedIdeal K N).comap (algebraMap R (integralAdeles R K)) = N :=
   Ideal.ext fun _ ↦ algebraMap_mem_completedIdeal_iff hN
 
 variable (K) in
-/-- For `N ≠ ⊥`, the kernel of the diagonal map `R → Ô ⧸ NÔ` is `N`. -/
-theorem ker_quotientMk_comp_algebraMap {N : Ideal R} (hN : N ≠ ⊥) :
+/-- If `N ≠ ⊥` or `R` is not a field, the kernel of the diagonal map `R → Ô ⧸ NÔ` is `N`. -/
+theorem ker_quotientMk_comp_algebraMap {N : Ideal R} (hN : N ≠ ⊥ ∨ ¬ IsField R) :
     RingHom.ker ((Ideal.Quotient.mk (completedIdeal K N)).comp
       (algebraMap R (integralAdeles R K))) = N := by
   rw [← RingHom.comap_ker, Ideal.mk_ker, comap_completedIdeal K hN]
@@ -267,7 +278,7 @@ variable (K) in
 /-- For `N ≠ ⊥`, the diagonal map induces a ring isomorphism `R ⧸ N ≃ Ô ⧸ NÔ`. -/
 def quotientEquivQuotientCompletedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
     R ⧸ N ≃+* integralAdeles R K ⧸ completedIdeal K N :=
-  (Ideal.quotEquivOfEq (ker_quotientMk_comp_algebraMap K hN).symm).trans
+  (Ideal.quotEquivOfEq (ker_quotientMk_comp_algebraMap K (.inl hN)).symm).trans
     (RingHom.quotientKerEquivOfSurjective (quotientMk_comp_algebraMap_surjective K hN))
 
 /-- The isomorphism `R ⧸ N ≃ Ô ⧸ NÔ` is induced by the diagonal map. -/
@@ -329,6 +340,12 @@ theorem cardQuot_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
     (completedIdeal K N).cardQuot = N.cardQuot := by
   rw [Submodule.cardQuot_apply, Submodule.cardQuot_apply,
     Nat.card_congr (quotientEquivQuotientCompletedIdeal K hN).toEquiv]
+
+variable (K) in
+/-- For `N ≠ ⊥`, the quotient `Ô ⧸ NÔ` has `Ideal.absNorm N` elements. -/
+theorem natCard_quotient_completedIdeal {N : Ideal R} (hN : N ≠ ⊥) :
+    Nat.card (integralAdeles R K ⧸ completedIdeal K N) = Ideal.absNorm N := by
+  rw [← Submodule.cardQuot_apply, cardQuot_completedIdeal K hN, Ideal.absNorm_of_ne_bot hN]
 
 variable (K) in
 /-- For `N ≠ ⊥` with `R ⧸ N` finite, for instance over the ring of integers of a number field,
@@ -402,6 +419,40 @@ theorem mem_completedIdeal_iff_forall_valued_le {N : Ideal R} {x : integralAdele
       valuation_of_algebraMap, intValuation_le_pow_iff_mem] at ha'
     exact ha'
   simpa only [sub_add_cancel] using add_mem ha (algebraMap_mem_completedIdeal (K := K) haN)
+
+/-- **The completion of a prime power is a condition at one place.** An integral finite adele lies
+in the completion of `vᵉ` exactly when its `v`-adic valuation is at most `exp (-e)`; its
+components at the other places are unconstrained. -/
+theorem mem_completedIdeal_pow_iff {v : HeightOneSpectrum R} {e : ℕ} {x : integralAdeles R K} :
+    x ∈ completedIdeal K (v.asIdeal ^ e) ↔
+      Valued.v ((x : 𝔸ᶠ[R, K]) v) ≤ WithZero.exp (-(e : ℤ)) := by
+  refine ⟨valued_le_of_mem_completedIdeal le_rfl,
+    fun hx ↦ mem_completedIdeal_iff_forall_valued_le.2 fun w k hk hle ↦ ?_⟩
+  -- `vᵉ ⊆ wᵏ ⊆ w` with `k > 0` forces `w = v`, and then `k ≤ e`.
+  have hvw : v = w := HeightOneSpectrum.ext <| v.isMaximal.eq_of_le w.isPrime.ne_top <|
+    w.isPrime.le_of_pow_le (hle.trans (Ideal.pow_le_self hk.ne'))
+  subst hvw
+  have hke : k ≤ e := (v.asIdeal.pow_right_strictAnti v.ne_bot v.isPrime.ne_top).le_iff_ge.1 hle
+  exact hx.trans (WithZero.exp_le_exp.2 (by omega))
+
+/-- **Membership in the completion of `∏_v vⁿᵛ` is tested place by place.** For finitely supported
+exponents `n`, an integral finite adele lies in the completion of `∏_v vⁿᵛ` exactly when its
+`v`-adic valuation is at most `exp (-n v)` at every finite place `v`. -/
+theorem mem_completedIdeal_finsuppProd_iff {n : HeightOneSpectrum R →₀ ℕ}
+    {x : integralAdeles R K} :
+    x ∈ completedIdeal K (n.prod fun v e ↦ v.asIdeal ^ e) ↔
+      ∀ v : HeightOneSpectrum R, Valued.v ((x : 𝔸ᶠ[R, K]) v) ≤ WithZero.exp (-(n v : ℤ)) := by
+  have hcop : (n.support : Set (HeightOneSpectrum R)).Pairwise
+      (Function.onFun IsCoprime fun v ↦ v.asIdeal ^ n v) := fun v _ w _ hvw ↦
+    (v.isCoprime_of_ne w hvw).pow
+  rw [Finsupp.prod, completedIdeal_prod_eq_iInf K hcop]
+  simp only [Submodule.mem_iInf, mem_completedIdeal_pow_iff]
+  refine ⟨fun h v ↦ ?_, fun h v _ ↦ h v⟩
+  by_cases hv : v ∈ n.support
+  · exact h v hv
+  · -- away from the support the bound is `1`, which integrality gives
+    rw [Finsupp.notMem_support_iff.1 hv, Nat.cast_zero, neg_zero, WithZero.exp_zero]
+    exact (mem_adicCompletionIntegers R K v).1 (mem_integralAdeles.1 x.property v)
 
 /-! ### Neighbourhoods of zero -/
 

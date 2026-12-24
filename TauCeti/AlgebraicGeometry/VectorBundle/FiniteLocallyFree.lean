@@ -456,6 +456,12 @@ instance : (InvertibleSheaf.toFiniteLocallyFree X).Full :=
 instance : (InvertibleSheaf.toFiniteLocallyFree X).Faithful :=
   ObjectProperty.faithful_ιOfLE _
 
+/-- Forgetting invertibility preserves the underlying module map. -/
+@[simp]
+theorem InvertibleSheaf.toFiniteLocallyFree_map_hom {L M : InvertibleSheaf X} (φ : L ⟶ M) :
+    ((InvertibleSheaf.toFiniteLocallyFree X).map φ).hom = φ.hom := by
+  simp [InvertibleSheaf.toFiniteLocallyFree, ObjectProperty.ιOfLE_map]
+
 /-- The trivial invertible sheaf, as a finite locally free sheaf, is the free sheaf on `PUnit`. -/
 def InvertibleSheaf.trivialIsoFree :
     (InvertibleSheaf.toFiniteLocallyFree X).obj (InvertibleSheaf.trivial X) ≅
