@@ -239,6 +239,17 @@ theorem coe_lagrangeEquivW1p_eq_iff (v : M.lagrangeSpace k) (u : W1p volume M.do
   refine ⟨fun h => h ▸ M.value_lagrangeEquivW1p_ae v, fun h => ?_⟩
   exact W1p.ext_value_ae ((M.value_lagrangeEquivW1p_ae v).trans h.symm)
 
+/-- Lowering the exponent takes the Sobolev version of a Lagrange function to its Sobolev version at
+the lower exponent. -/
+@[simp]
+theorem ofExponentLEL_lagrangeEquivW1p {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (v : M.lagrangeSpace k) :
+    W1p.ofExponentLEL hpq (M.lagrangeEquivW1p k q v : W1p volume M.domainOpens q) =
+      M.lagrangeEquivW1p k p v := by
+  refine ((M.coe_lagrangeEquivW1p_eq_iff v _).2 ?_).symm
+  rw [W1p.ofExponentLEL_apply, W1p.coeFn_value_ofExponentLE]
+  exact M.value_lagrangeEquivW1p_ae v
+
 /-- The Sobolev version of a Lagrange function does not depend on the degree at which it is
 taken. -/
 theorem coe_lagrangeEquivW1p_of_le {l : ℕ} (hkl : k ≤ l) (v : M.lagrangeSpace k) :
