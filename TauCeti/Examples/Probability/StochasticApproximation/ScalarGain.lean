@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.PSeries
-import Mathlib.Probability.BorelCantelli
 import TauCeti.Analysis.SpecificLimits.Averaging
+import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
 # The scalar gains `c / (t + 1)` against averaging
@@ -188,57 +188,26 @@ private theorem measurable_step {m : MeasurableSpace Ω}
     funext (hx t)]
   fun_prop
 
-/-- After `t + 1` steps the iterate depends only on `ξ 0, …, ξ t`. -/
-private theorem measurable_natural (hξ : ∀ t, StronglyMeasurable (ξ t))
-    (hx0 : ∀ ω, x 0 ω = x₀)
-    (hx : ∀ t ω, x (t + 1) ω = x t ω - c / (t + 1) * (a * (x t ω - θ) + ξ t ω)) (t : ℕ) :
-    Measurable[Filtration.natural ξ hξ t] (x (t + 1)) := by
-  have hadapt := Filtration.stronglyAdapted_natural hξ
-  induction t with
-  | zero =>
-    refine measurable_step hx ?_ (hadapt 0).measurable
-    rw [show x 0 = fun _ ↦ x₀ from funext hx0]
-    exact measurable_const
-  | succ t ih =>
-    exact measurable_step hx (ih.mono ((Filtration.natural ξ hξ).mono t.le_succ) le_rfl)
-      (hadapt (t + 1)).measurable
-
-/-- The iterate `x t` is independent of the noise term `ξ t` that drives the next step, for
-everywhere measurable noise. -/
-private theorem indepFun_iterate_of_measurable (hξ : ∀ t, Measurable (ξ t))
-    (hind : iIndepFun ξ P) (hx0 : ∀ ω, x 0 ω = x₀)
-    (hx : ∀ t ω, x (t + 1) ω = x t ω - c / (t + 1) * (a * (x t ω - θ) + ξ t ω)) (t : ℕ) :
-    x t ⟂ᵢ[P] ξ t := by
-  have := hind.isProbabilityMeasure
-  cases t with
-  | zero =>
-    rw [show x 0 = fun _ ↦ x₀ from funext hx0]
-    exact indepFun_const_left _ _
-  | succ t =>
-    have hsm : ∀ t, StronglyMeasurable (ξ t) := fun t ↦ (hξ t).stronglyMeasurable
-    rw [IndepFun_iff_Indep]
-    exact indep_of_indep_of_le_left (hind.indep_comap_natural_of_lt hsm t.lt_succ_self).symm
-      (measurable_natural hsm hx0 hx t).comap_le
-
-/-- The iterate `x t` is independent of the noise term `ξ t` that drives the next step. The noise
-is replaced by measurable versions, which drive an iteration almost everywhere equal to `x`. -/
+/-- The iterate `x t` is independent of the noise term `ξ t` that drives the next step: it is
+measurable for the σ-algebra of the remaining noise terms, which is independent of `ξ t`. -/
 private theorem indepFun_iterate (hξ : ∀ t, AEMeasurable (ξ t) P)
     (hind : iIndepFun ξ P) (hx0 : ∀ ω, x 0 ω = x₀)
     (hx : ∀ t ω, x (t + 1) ω = x t ω - c / (t + 1) * (a * (x t ω - θ) + ξ t ω)) (t : ℕ) :
     x t ⟂ᵢ[P] ξ t := by
-  set η : ℕ → Ω → ℝ := fun t ↦ (hξ t).mk (ξ t)
-  have hη : ∀ t, ξ t =ᵐ[P] η t := fun t ↦ (hξ t).ae_eq_mk
-  let y : ℕ → Ω → ℝ := fun t ↦ Nat.rec (motive := fun _ ↦ Ω → ℝ) (fun _ ↦ x₀)
-    (fun t yt ω ↦ yt ω - c / (t + 1) * (a * (yt ω - θ) + η t ω)) t
-  have hxy : ∀ t, x t =ᵐ[P] y t := by
-    intro t
-    induction t with
-    | zero => exact .of_forall hx0
-    | succ t ih =>
-      filter_upwards [ih, hη t] with ω h1 h2
-      rw [hx, h1, h2]
-  exact (indepFun_iterate_of_measurable (fun t ↦ (hξ t).measurable_mk) (hind.congr hη)
-    (fun _ ↦ rfl) (fun _ _ ↦ rfl) t).congr (hxy t).symm (hη t).symm
+  let T : Ω → {j // j ≠ t} → ℝ := fun ω j ↦ ξ j ω
+  have hm : ∀ n ≤ t, Measurable[MeasurableSpace.comap T MeasurableSpace.pi] (x n) := by
+    intro n hn
+    induction n with
+    | zero =>
+      rw [show x 0 = fun _ ↦ x₀ from funext hx0]
+      exact measurable_const
+    | succ n ih =>
+      exact measurable_step hx (ih (by omega))
+        ((measurable_pi_apply (⟨n, by omega⟩ : {j // j ≠ t})).comp (comap_measurable T))
+  rw [IndepFun_iff_Indep]
+  exact indep_of_indep_of_le_left
+    ((IndepFun_iff_Indep _ _ _).1 (hind.indepFun_compl_singleton hξ t))
+    (measurable_iff_comap_le.1 (hm t le_rfl))
 
 /-- The iterates are square-integrable when the noise is. -/
 private theorem memLp_iterate [IsFiniteMeasure P] (hL2 : ∀ t, MemLp (ξ t) 2 P)
@@ -305,9 +274,10 @@ theorem tendsto_natCast_mul_variance_atTop {σ : ℝ}
 /-! ### Comparison with averaging -/
 
 /-- For `2 c a ≠ 1`, the value `c ^ 2 σ ^ 2 / (2 c a - 1)` is the algebraic solution of the scalar
-Lyapunov equation `(c a - 1/2) V + V (c a - 1/2) = c σ ^ 2 c`. It is the limit of the scaled
-variance only when `2 c a > 1` (`tendsto_natCast_mul_variance`); for `2 c a < 1` it is negative
-and the scaled variance diverges. -/
+Lyapunov equation `(c a - 1/2) V + V (c a - 1/2) = c σ ^ 2 c`. When `2 c a > 1` it is the limit
+of the scaled variance (`tendsto_natCast_mul_variance`). When `2 c a < 1` and `c σ ≠ 0`, it is
+negative and is not that limit, since the scaled variance diverges
+(`tendsto_natCast_mul_variance_atTop`). -/
 theorem lyapunov_sq_mul_sq_div {σ : ℝ} (hca : 2 * (c * a) ≠ 1) :
     (c * a - 1 / 2) * (c ^ 2 * σ ^ 2 / (2 * (c * a) - 1)) +
       c ^ 2 * σ ^ 2 / (2 * (c * a) - 1) * (c * a - 1 / 2) = c * σ ^ 2 * c := by
