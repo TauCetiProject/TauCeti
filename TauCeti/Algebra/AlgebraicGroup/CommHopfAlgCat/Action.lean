@@ -29,6 +29,8 @@ automorphism gives a left action that commutes with changes of the coefficient a
 * `TauCeti.CommHopfAlgCat.ker_le_ker_pointsAction`: an element acting trivially on `H` acts
   trivially on points.
 * `TauCeti.CommHopfAlgCat.mapValue_pointsAction`: naturality in the coefficient algebra.
+* `TauCeti.CommHopfAlgCat.finite_range_pointsAction`: the action on points factors through finitely
+  many automorphisms if `ρ` does.
 -/
 
 public section
@@ -135,6 +137,16 @@ theorem mapValue_pointsAction (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [A
     AlgHom.mapValue f (pointsAction ρ A θ x) = pointsAction ρ B θ (AlgHom.mapValue f x) := by
   ext h
   simp
+
+/-- If `Θ` acts on the coordinate ring through finitely many automorphisms, then it acts on the
+group of points through finitely many automorphisms. -/
+theorem finite_range_pointsAction {ρ : Θ →* Aut H} (hρ : (Set.range ρ).Finite) (A : Type w')
+    [CommRing A] [Algebra R A] : (Set.range (pointsAction ρ A)).Finite := by
+  refine (hρ.image fun θ ↦ BialgEquiv.mapDomainMulEquiv (A := A) (ofIso (θ⁻¹).asIso)).subset ?_
+  rintro _ ⟨θ, rfl⟩
+  refine ⟨ρ θ, Set.mem_range_self θ, ?_⟩
+  ext x h
+  simp [ofIso_apply]
 
 end PointsAction
 
