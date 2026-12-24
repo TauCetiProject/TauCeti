@@ -175,6 +175,7 @@ theorem quotientMk_cartierLift (b : Module.Basis σ B Ω[B⁄R]) (x : σ → B)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [LinearMap.map_smul, Algebra.smul_def, map_mul, map_mul, h_scalar, hb i, inverseCartier_ι_D]
   refine congrArg _ (congrArg _ (Subtype.ext ?_))
+  rw [RingHom.codRestrict_apply]
   simpa only [hb i] using cartierLift_ι_basis p b x i
 
 end TauCeti.KaehlerDeRham
