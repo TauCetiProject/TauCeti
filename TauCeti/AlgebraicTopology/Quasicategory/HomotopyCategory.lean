@@ -36,15 +36,16 @@ target is joined by an equivalence to a vertex of the image
 
 For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
 up to identifications of their endpoints
-(`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), a composite of two classes of
-edges is the class of a third exactly when it is so after identifying the endpoints
-(`SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff`), taking opposite edges gives a functor to the
-opposite of the homotopy category of the opposite simplicial set (`SSet.HomotopyCategory.toOp`), so
-edges with the same class have opposites with the same class
-(`SSet.HomotopyCategory.homMk_op_congr`), and the induced functors of
-homotopy categories preserve identities and composition
-(`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The image of a degenerate edge
-has invertible class (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
+(`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), in particular up to an isomorphism
+of their targets when they have the same source (`SSet.HomotopyCategory.exists_iso_of_edge_eq`). A
+composite of two classes of edges is the class of a third exactly when it is so after identifying
+the endpoints (`SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff`), taking opposite edges gives a functor
+to the opposite of the homotopy category of the opposite simplicial set
+(`SSet.HomotopyCategory.toOp`), so edges with the same class have opposites with the same class
+(`SSet.HomotopyCategory.homMk_op_congr`), and the induced functors of homotopy categories preserve
+identities and composition (`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The
+image of a degenerate edge has invertible class
+(`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
 edge `(a, b)` of a product has invertible class as soon as the images of `(a, σ₀ y₀)` and
 `(σ₀ x₁, b)` do, as it is their composite
 (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_tensor`).
@@ -354,6 +355,14 @@ lemma congr_eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCate
   obtain rfl : y = y' := by rw [← e.tgt_eq, ← e'.tgt_eq, h]
   obtain rfl : e = e' := by cases e; cases e'; cases h; rfl
   rfl
+
+/-- Two edges out of `x` with the same `1`-simplex agree in the homotopy category up to an
+isomorphism of their targets. It serves to compare edges whose targets are equal, but not by
+definition. -/
+lemma exists_iso_of_edge_eq {V : SSet.{u}} {x y z : V _⦋0⦌} {e : Edge x y} {e' : Edge x z}
+    (h : e.edge = e'.edge) : ∃ i : mk y ≅ mk z, homMk e ≫ i.hom = homMk e' := by
+  have p : mk y = mk z := by rw [← e.tgt_eq, h, e'.tgt_eq]
+  exact ⟨eqToIso p, by simpa using congr_eqToHom_comp_homMk_comp_eqToHom e e' h rfl p rfl rfl⟩
 
 /-- Whether the classes of two edges compose to the class of a third does not change when their
 endpoints are replaced by equal vertices. -/
