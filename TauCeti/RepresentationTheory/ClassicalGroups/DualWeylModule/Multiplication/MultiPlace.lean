@@ -176,7 +176,7 @@ theorem re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq [DecidableE
   have hle := hB.star_dotProduct_conjTranspose_mul_mul_mulVec_le (prodMulMatrix ℂ N h)
     (v := fun p ↦ ξ p.1 * η p.2) (ζ := ζ) (by
       rw [hG, conjTranspose_prodMulMatrix, mulVec_transpose, Matrix.kronecker_mulVec_mul, hcoord])
-  -- The form of `ξ ⊗ η` is the product of the forms of `ξ` and `η`, the latter being real.
+  -- The form of `ξ ⊗ η` is the product of the forms of `ξ` and `η`, the former being real.
   have hstar : star (fun p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)) ↦
       ξ p.1 * η p.2) = fun p ↦ star ξ p.1 * star η p.2 := funext fun _ ↦ star_mul' _ _
   rw [hG, Matrix.kronecker_mulVec_mul, hstar, Matrix.mul_dotProduct_mul] at hle
@@ -219,6 +219,11 @@ theorem nonneg (hF : HasWeightNormSqLe N n κ F b) : 0 ≤ b := by
   obtain ⟨-, ξ, -, hξ⟩ := hF
   exact (Complex.nonneg_iff.mp
     ((posDef_prodGramMatrix_complex κ).posSemidef.dotProduct_mulVec_nonneg ξ)).1.trans hξ
+
+/-- A bound on the squared norm may be weakened. -/
+theorem mono (hF : HasWeightNormSqLe N n κ F b) (hbc : b ≤ c) : HasWeightNormSqLe N n κ F c := by
+  obtain ⟨hκ, ξ, hF, hξ⟩ := hF
+  exact ⟨hκ, ξ, hF, hξ.trans hbc⟩
 
 /-- **The constant `1` has weight `0` and squared norm at most `1`.** -/
 theorem one : HasWeightNormSqLe N n (fun _ ↦ ⊥) 1 1 := by
