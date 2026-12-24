@@ -17,6 +17,7 @@ public import TauCeti.RepresentationTheory.Rep.OfMulAction
 public import TauCeti.RepresentationTheory.Rep.TensorShortExact
 import TauCeti.Algebra.Homology.ChainComplex.Exact
 import TauCeti.Data.List.OfFn
+import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # The complexes of unimodular frames
@@ -490,8 +491,8 @@ theorem chainComplex_exactAt_of_isWordExactAt {S : Set (List (m → R))}
     (h : IsWordExactAt k S p) : (F.chainComplex k).ExactAt p := by
   have hmem {q : ℕ} (z : MonoidAlgebra k (F.carrier q)) :
       z.coeff.mapDomain F.columnWord ∈ Finsupp.supported k k {l ∈ S | l.length = q} :=
-    Finsupp.supported_comap_lmapDomain k k F.columnWord _
-      ((Finsupp.mem_supported k _).2 fun A _ ↦ ⟨(hS _).2 A.property, List.length_ofFn⟩)
+    Finsupp.mapDomain_mem_supported k (s := Set.univ) (by simp)
+      fun A _ ↦ ⟨(hS _).2 A.property, List.length_ofFn⟩
   -- a cycle bounds a chain on the words of `S`, which comes from a chain on the members
   have key (z : MonoidAlgebra k (F.carrier p))
       (hz : wordBoundary k (m → R) (z.coeff.mapDomain F.columnWord) = 0) :
@@ -524,8 +525,8 @@ theorem chainComplex_exactAt_of_isWordExactAt {S : Set (List (m → R))}
     rw [chainComplex]
     refine ChainComplex.of_exactAt_succ _ _ (F.d_comp_d k) p
       ((Rep.exact_iff_function_exact _).2 fun z ↦ ⟨fun hz ↦ key z ?_, ?_⟩)
-    · rw [← mapDomain_columnWord_d, show (F.d k p).hom z = 0 from hz, MonoidAlgebra.coeff_zero,
-        Finsupp.mapDomain_zero]
+    · dsimp only at hz
+      rw [← mapDomain_columnWord_d, hz, MonoidAlgebra.coeff_zero, Finsupp.mapDomain_zero]
     · rintro ⟨y, rfl⟩
       exact F.d_hom_d_hom_apply k y
 

@@ -20,9 +20,10 @@ the opposite ring.
 
 `TauCeti.IsUnimodularList R l` is defined for lists, by recursion: the first vector has a linear
 functional which takes the value `1` on it and vanishes on the others, and the remaining vectors
-form a unimodular list. This triangular condition is equivalent to the existence of a dual system,
-does not depend on the order of the list (`TauCeti.isUnimodularList_perm`), and suits arguments
-that add one vector at a time.
+form a unimodular list. This triangular condition is equivalent to the existence of a dual system
+of functionals (`TauCeti.isUnimodularList_iff_exists_dual`), does not depend on the
+order of the list (`TauCeti.isUnimodularList_perm`), and suits arguments that add one vector at a
+time.
 
 ## Main definitions
 
@@ -30,6 +31,8 @@ that add one vector at a time.
 
 ## Main results
 
+* `TauCeti.isUnimodularList_iff_exists_dual`: a list is unimodular exactly when it has a dual system
+  of linear functionals.
 * `TauCeti.IsUnimodularList.sublist`, `TauCeti.isUnimodularList_perm`: unimodularity passes to
   sublists and does not depend on the order.
 * `TauCeti.isUnimodularList_map_equiv`: it is invariant under linear equivalences.
@@ -73,6 +76,24 @@ theorem isUnimodularList_singleton {v : M} :
     IsUnimodularList R [v] ↔ Module.IsUnimodular R v := by
   simp [isUnimodularList_cons, Module.isUnimodular_iff]
 
+/-- **Unimodular lists are those with a dual system**: a list `l` is unimodular exactly when there
+are linear functionals `f i` with `f i l[j] = 1` for `i = j` and `0` otherwise. -/
+theorem isUnimodularList_iff_exists_dual {l : List M} :
+    IsUnimodularList R l ↔
+      ∃ f : Fin l.length → M →ₗ[R] R, ∀ i j : Fin l.length, f i l[j] = if i = j then 1 else 0 := by
+  induction l with
+  | nil => simp
+  | cons v l ih =>
+    rw [isUnimodularList_cons, ih]
+    refine ⟨fun ⟨⟨f, hv, hf⟩, g, hg⟩ ↦ ⟨Fin.cons f fun i ↦ g i - f.smulRight (g i v),
+      fun i j ↦ ?_⟩, fun ⟨f, hf⟩ ↦ ⟨⟨f 0, ?_, fun x hx ↦ ?_⟩, fun i ↦ f i.succ, fun i j ↦ ?_⟩⟩
+    · cases i using Fin.cases <;> cases j using Fin.cases <;>
+        simp_all [eq_comm (a := (0 : Fin _))]
+    · simpa using hf 0 0
+    · obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.1 hx
+      simpa [eq_comm (a := (0 : Fin _))] using hf 0 (Fin.succ ⟨j, hj⟩)
+    · simpa using hf i.succ j.succ
+
 /-- A sublist of a unimodular list is unimodular. -/
 theorem IsUnimodularList.sublist {l l' : List M} (h : IsUnimodularList R l) (hl : l'.Sublist l) :
     IsUnimodularList R l' := by
@@ -115,7 +136,8 @@ theorem IsUnimodularList.of_map (φ : M →ₗ[R] N) {l : List M}
   | nil => exact isUnimodularList_nil R
   | cons v l ih =>
     obtain ⟨⟨f, hv, hf⟩, h⟩ := isUnimodularList_cons.1 h
-    exact isUnimodularList_cons.2 ⟨⟨f ∘ₗ φ, hv, fun x hx ↦ hf _ (List.mem_map_of_mem hx)⟩, ih h⟩
+    exact isUnimodularList_cons.2 ⟨⟨f ∘ₗ φ, by simpa using hv,
+      fun x hx ↦ by simpa using hf _ (List.mem_map_of_mem hx)⟩, ih h⟩
 
 /-- Unimodularity of a list is invariant under linear equivalences. -/
 @[simp]

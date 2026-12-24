@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Finsupp.Supported
 import Mathlib.Data.List.DropRight
 import Mathlib.Tactic.Abel
+import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # Chains on words and van der Kallen's gluing lemma
@@ -149,32 +150,15 @@ theorem wordBoundary_mapDomain_append {p : ℕ} {z : List V →₀ k}
   | smul r x _ hx =>
     simp only [map_smul, hx, smul_add, Finset.smul_sum, smul_comm r]
 
-/-- The boundary of a chain on words in a set closed under deleting letters is a chain on that
-set. -/
+/-- If deleting any letter from a word of `S` gives a word of `T`, then the boundary of a chain on
+`S` is a chain on `T`. -/
 theorem wordBoundary_mem_supported {S T : Set (List V)}
     {z : List V →₀ k} (hz : z ∈ supported k k S)
     (hST : ∀ l ∈ S, ∀ i < l.length, l.eraseIdx i ∈ T) : wordBoundary k V z ∈ supported k k T := by
-  rw [supported_eq_span_single] at hz
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨l, hl, rfl⟩ := hz
-    rw [wordBoundary_single]
-    exact Submodule.sum_mem _ fun i hi ↦ Submodule.smul_of_tower_mem _ _
-      (single_mem_supported k _ (hST l hl i (Finset.mem_range.1 hi)))
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul r x _ hx => rw [map_smul]; exact Submodule.smul_mem _ r hx
-
-private theorem mem_supported_of_forall {S T : Set (List V)} {z : List V →₀ k}
-    (hz : z ∈ supported k k S) (h : ∀ l ∈ S, l ∈ T) : z ∈ supported k k T :=
-  supported_mono h hz
-
-/-- Changing words by a map sends chains supported on `S` to chains supported on `T`, when the map
-sends `S` to `T`. -/
-private theorem mapDomain_mem_supported {S : Set (List V)} {T : Set (List W)}
-    {f : List V → List W} {z : List V →₀ k} (hz : z ∈ supported k k S)
-    (hf : Set.MapsTo f S T) : mapDomain f z ∈ supported k k T :=
-  supported_comap_lmapDomain k k f T (supported_mono hf hz)
+  refine map_mem_supported_of_forall_single_mem k (wordBoundary k V) (fun l hl r ↦ ?_) hz
+  rw [wordBoundary_single]
+  exact Submodule.sum_mem _ fun i hi ↦ Submodule.smul_of_tower_mem _ _
+    (single_mem_supported k _ (hST l hl i (Finset.mem_range.1 hi)))
 
 /-! ### Exactness -/
 
@@ -193,7 +177,7 @@ theorem isWordExactAt_iff {F : Set (List V)} {p : ℕ} :
       ∃ y ∈ supported k k {l ∈ F | l.length = p + 1}, wordBoundary k V y = z :=
   Iff.rfl
 
-/-- Exactness in degree `0` is the existence of a word with one letter. -/
+/-- A set of words containing a word with one letter is exact in degree `0`. -/
 theorem IsWordExactAt.zero_of_mem {F : Set (List V)} {v : V} (h : [v] ∈ F) :
     IsWordExactAt k F 0 := by
   intro z hz _
@@ -203,7 +187,8 @@ theorem IsWordExactAt.zero_of_mem {F : Set (List V)} {v : V} (h : [v] ∈ F) :
   · have hz' : wordBoundary k V z = 0 := by
       have := wordBoundary_mem_supported k (T := ∅) hz fun l hl i hi ↦ by simp [hl.2] at hi
       simpa using this
-    rw [wordBoundary_mapDomain_append k (mem_supported_of_forall k hz fun _ hl ↦ hl.2), hz']
+    rw [wordBoundary_mapDomain_append k
+      (supported_mono (by exact fun _ hl ↦ hl.2) hz), hz']
     simp
 
 /-- **Exactness passes to retracts.** If maps of letters `φ` and `σ` carry `F` to `F'` and `F'` to
@@ -261,13 +246,11 @@ private theorem exists_sub_mem_supported {S : Set (List V)} {z : List V →₀ k
       z - mapDomain (· ++ w) x ∈ supported k k {l ∈ S | tail X l ≠ w} := by
   classical
   choose q hqX hq using exists_append_tail X
-  refine ⟨mapDomain q (z.filter (tail X · = w)), mapDomain_mem_supported k
-    (S := {l ∈ S | tail X l = w}) ?_ fun l hl ↦ ⟨hqX l, ?_⟩, ?_⟩
-  · exact (mem_supported' k _).2 fun l hl ↦ by
-      by_cases h : tail X l = w
-      · rw [filter_apply_pos (tail X · = w) z h]
-        exact (mem_supported' k z).1 hz l fun h' ↦ hl ⟨h', h⟩
-      · exact filter_apply_neg (tail X · = w) z h
+  have hzw : z.filter (tail X · = w) ∈ supported k k {l ∈ S | tail X l = w} := by
+    simpa using (Finsupp.filterSupported (R := k)
+      (t := {l ∈ S | tail X l = w}) (tail X · = w) (fun _ ha hp ↦ ⟨ha, hp⟩) ⟨z, hz⟩).property
+  refine ⟨mapDomain q (z.filter (tail X · = w)),
+    mapDomain_mem_supported k hzw fun l hl ↦ ⟨hqX l, ?_⟩, ?_⟩
   · obtain ⟨hl, rfl⟩ := hl
     rwa [hq]
   · have : mapDomain (· ++ w) (mapDomain q (z.filter (tail X · = w))) =
@@ -275,15 +258,11 @@ private theorem exists_sub_mem_supported {S : Set (List V)} {z : List V →₀ k
       rw [← mapDomain_comp]
       conv_rhs => rw [← mapDomain_id (v := z.filter (tail X · = w))]
       refine mapDomain_congr rfl fun l hl ↦ ?_
-      obtain rfl : tail X l = w := by_contra fun h ↦
-        mem_support_iff.1 hl (filter_apply_neg (tail X · = w) z h)
+      obtain ⟨-, rfl⟩ := (mem_supported k _).1 hzw hl
       exact hq l
     rw [this, sub_eq_of_eq_add' (filter_add_filter_not z (tail X · = w)).symm]
-    refine (mem_supported' k _).2 fun l hl ↦ ?_
-    by_cases h : tail X l = w
-    · exact filter_apply_neg (¬tail X · = w) z (not_not_intro h)
-    · rw [filter_apply_pos (¬tail X · = w) z h]
-      exact (mem_supported' k z).1 hz l fun h' ↦ hl ⟨h', h⟩
+    simpa using (Finsupp.filterSupported (R := k)
+      (t := {l ∈ S | tail X l ≠ w}) (tail X · ≠ w) (fun _ ha hp ↦ ⟨ha, hp⟩) ⟨z, hz⟩).property
 
 /-- Deleting a letter from a word whose tail is at most as long as `w`, and is not `w`, does not
 produce the tail `w`: the deletion either leaves the tail or shortens it. -/
@@ -313,12 +292,12 @@ private theorem wordBoundary_eq_zero_of_tail {v : V} (hv : v ∉ X) {t : List V}
   set w := v :: t
   have htail : tail X w = w := List.dropWhile_cons_of_neg (by simpa using hv)
   have hX : mapDomain (· ++ w) (wordBoundary k V x) ∈ supported k k {l | tail X l = w} :=
-    mapDomain_mem_supported k (S := {l | ∀ a ∈ l, a ∈ X})
+    mapDomain_mem_supported k (s := {l | ∀ a ∈ l, a ∈ X})
       (wordBoundary_mem_supported k hx
         fun l hl i _ a ha ↦ hl.1 a ((List.eraseIdx_sublist l i).subset ha))
       fun l hl ↦ (tail_append hl w).trans htail
   have hne : mapDomain (· ++ w) (wordBoundary k V x) ∈ supported k k {l | tail X l ≠ w} := by
-    rw [map_add, wordBoundary_mapDomain_append k (mem_supported_of_forall k hx fun l hl ↦ hl.2),
+    rw [map_add, wordBoundary_mapDomain_append k (supported_mono (by exact fun l hl ↦ hl.2) hx),
       add_left_comm] at h
     rw [eq_neg_of_add_eq_zero_left h]
     refine neg_mem (add_mem (wordBoundary_mem_supported k hz' fun l hl i hi ↦
@@ -352,15 +331,15 @@ private theorem exists_sub_wordBoundary_mem_supported_of_tail
     rw [List.length_append, List.length_cons] at this
     omega
   have hdx : wordBoundary k V x = 0 :=
-    wordBoundary_eq_zero_of_tail hv (mem_supported_of_forall k hx fun l hl ↦ ⟨hl.1, hlen hl.2⟩)
-      (mem_supported_of_forall k hzx fun l hl ↦ ⟨(hS l hl.1).2.2, hl.2⟩)
+    wordBoundary_eq_zero_of_tail hv (supported_mono (by exact fun l hl ↦ ⟨hl.1, hlen hl.2⟩) hx)
+      (supported_mono (by exact fun l hl ↦ ⟨(hS l hl.1).2.2, hl.2⟩) hzx)
       (by rwa [sub_add_cancel])
-  obtain ⟨y, hy, rfl⟩ := hlink x (mem_supported_of_forall k hx fun l hl ↦
-    ⟨⟨hl.1, (hS _ hl.2).1⟩, hlen hl.2⟩) hdx
+  obtain ⟨y, hy, rfl⟩ := hlink x (supported_mono (by exact fun l hl ↦
+    ⟨⟨hl.1, (hS _ hl.2).1⟩, hlen hl.2⟩) hx) hdx
   refine ⟨mapDomain (· ++ v :: t) y, mapDomain_mem_supported k hy fun l hl ↦ ⟨hl.1.2, ?_⟩, ?_⟩
   · rw [List.length_append, hl.2, List.length_cons]
     omega
-  rw [wordBoundary_mapDomain_append k (mem_supported_of_forall k hy fun l hl ↦ hl.2), ← sub_sub]
+  rw [wordBoundary_mapDomain_append k (supported_mono (by exact fun l hl ↦ hl.2) hy), ← sub_sub]
   refine sub_mem (supported_mono Set.subset_union_left hzx) (Submodule.smul_of_tower_mem _ _
     (Submodule.sum_mem _ fun i hi ↦ Submodule.smul_of_tower_mem _ _
       (mapDomain_mem_supported k hy fun l hl ↦ Or.inr ⟨?_, ?_, ?_⟩)))
@@ -413,10 +392,10 @@ private theorem exists_sub_wordBoundary_mem_supported_length_tail_le
         (fun l hl ↦ ⟨hl.1, hl.2.1, hl.2.2.elim (fun h ↦ h.trans (Nat.le_succ _)) fun h ↦ h.1.le⟩)
         hdz
       obtain ⟨y', hy', hzy'⟩ := ihT (z - wordBoundary k V y)
-        (mem_supported_of_forall k hzy <| by
+        (supported_mono (by
           rintro l (⟨⟨h₁, h₂, h₃⟩, hne⟩ | ⟨h₁, h₂, h₃⟩)
           · exact ⟨h₁, h₂, h₃.imp_right fun h ↦ ⟨h.1, Finset.mem_of_mem_insert_of_ne h.2 hne⟩⟩
-          · exact ⟨h₁, h₂, Or.inl h₃⟩)
+          · exact ⟨h₁, h₂, Or.inl h₃⟩) hzy)
         (by rw [map_sub, hdz, wordBoundary_wordBoundary, sub_zero])
       exact ⟨y + y', add_mem hy hy', by rwa [map_add, ← sub_sub]⟩
     · push Not at hw
@@ -442,15 +421,15 @@ theorem exists_sub_wordBoundary_mem_supported
   suffices h : ∀ m, ∀ z ∈ supported k k {l | l ∈ F ∧ l.length = p ∧ (tail X l).length ≤ m},
       wordBoundary k V z = 0 → ∃ y ∈ supported k k {l ∈ F | l.length = p + 1},
         z - wordBoundary k V y ∈ supported k k {l ∈ {l ∈ F | ∀ a ∈ l, a ∈ X} | l.length = p} from
-    h p z (mem_supported_of_forall k hz fun l hl ↦
-      ⟨hl.1, hl.2, hl.2 ▸ length_tail_le X l⟩) hdz
+    h p z (supported_mono (by exact fun l hl ↦ ⟨hl.1, hl.2, hl.2 ▸ length_tail_le X l⟩) hz) hdz
   clear! z
   intro m
   induction m with
   | zero =>
     refine fun z hz _ ↦ ⟨0, zero_mem _, ?_⟩
     rw [map_zero, sub_zero]
-    refine mem_supported_of_forall k hz fun l hl ↦ ⟨⟨hl.1, ?_⟩, hl.2.1⟩
+    refine supported_mono (fun l hl ↦ ?_) hz
+    refine ⟨⟨hl.1, ?_⟩, hl.2.1⟩
     simpa using List.dropWhile_eq_nil_iff.1 (List.length_eq_zero_iff.1 (Nat.le_zero.1 hl.2.2))
   | succ m ih =>
     intro z hz hdz
@@ -470,7 +449,7 @@ theorem IsWordExactAt.of_link (hF : ∀ l ∈ F, ∀ l', l'.Sublist l → l' ∈
   intro z hz hdz
   obtain ⟨y, hy, hzy⟩ := exists_sub_wordBoundary_mem_supported hF hlink hz hdz
   obtain ⟨y', hy', h⟩ := hX _ hzy (by rw [map_sub, hdz, wordBoundary_wordBoundary, sub_zero])
-  exact ⟨y + y', add_mem hy (mem_supported_of_forall k hy' fun l hl ↦ ⟨hl.1.1, hl.2⟩), by
+  exact ⟨y + y', add_mem hy (supported_mono (by exact fun l hl ↦ ⟨hl.1.1, hl.2⟩) hy'), by
     rw [map_add, h, add_sub_cancel]⟩
 
 /-- **Van der Kallen's gluing lemma**, second form. Let `F` be a set of words closed under passing
@@ -492,7 +471,7 @@ theorem IsWordExactAt.of_link_of_append_singleton_mem
   refine ⟨y + (-1 : ℤ) ^ p • mapDomain (· ++ [a]) z', add_mem hy (Submodule.smul_of_tower_mem _ _
     (mapDomain_mem_supported k hzy fun l hl ↦ ⟨ha l hl.1.1 hl.1.2, by simp [hl.2]⟩)), ?_⟩
   rw [map_add, map_zsmul,
-    wordBoundary_mapDomain_append k (mem_supported_of_forall k hzy fun l hl ↦ hl.2), hdz']
+    wordBoundary_mapDomain_append k (supported_mono (by exact fun l hl ↦ hl.2) hzy), hdz']
   simp [smul_smul, ← mul_pow, z']
 
 end Gluing

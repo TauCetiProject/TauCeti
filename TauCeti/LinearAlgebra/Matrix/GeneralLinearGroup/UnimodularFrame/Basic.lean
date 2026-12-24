@@ -7,10 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
-public import TauCeti.LinearAlgebra.UnimodularList.Basic
+public import TauCeti.LinearAlgebra.Unimodular.List.Basic
 import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Unimodular frames and their faces
@@ -166,15 +167,12 @@ theorem isUnimodularList_ofFn_col_iff {p : ℕ} {A : Matrix n (Fin p) R} :
     refine and_congr (ih (A := A.submatrix id Fin.succ))
       ⟨fun ⟨f, hf, hf'⟩ ↦ ?_, fun ⟨b, hb', hb⟩ ↦ ?_⟩
     · -- a linear functional on columns is given by a row
-      obtain ⟨b, hb⟩ : ∃ b : n → R, ∀ v, b ⬝ᵥ v = (f v).unop := by
-        refine ⟨fun i ↦ (f (Pi.single i 1)).unop, fun v ↦ ?_⟩
-        have hv : v = ∑ i, MulOpposite.op (v i) • (Pi.single i 1 : n → R) := by
-          ext j
-          simp [Finset.sum_apply, Pi.single_apply]
-        conv_rhs => rw [hv]
-        simp [dotProduct]
-      exact ⟨b, funext fun j ↦ (hb _).trans (congrArg _ (hf' _ (List.mem_ofFn.2 ⟨j, rfl⟩))),
-        (hb _).trans (congrArg _ hf)⟩
+      have hfb (v : n → R) : (fun i ↦ (f (Pi.single i 1)).unop) ⬝ᵥ v = (f v).unop := by
+        simpa [dotProduct] using (LinearMap.apply_eq_sum_apply_single_one_mul (LinearMap.pi
+          fun _ : Unit ↦ (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm.toLinearMap ∘ₗ f) v ()).symm
+      refine ⟨_, funext fun j ↦ (hfb (A.col j.succ)).trans ?_, (hfb (A.col 0)).trans ?_⟩
+      · rw [hf' _ (List.mem_ofFn.2 ⟨j, rfl⟩), MulOpposite.unop_zero, Pi.zero_apply]
+      · rw [hf, MulOpposite.unop_one]
     · refine ⟨(MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap ∘ₗ dotProductBilin ℕ Rᵐᵒᵖ b,
         congrArg MulOpposite.op hb, fun x hx ↦ ?_⟩
       obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hx

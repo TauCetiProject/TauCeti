@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
+public import TauCeti.RingTheory.Jacobson.Semilocal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.FrameComplex.Semilocal
 
 /-!
@@ -33,7 +34,8 @@ file identifies its first page and a range in which its abutment vanishes.
   (`TauCeti.isZero_frameSpectralSequenceFirstPageX_of_lt`).
 * **The abutment.** The frame complex is exact in every degree `p < n`
   (`TauCeti.frameSystem_chainComplex_exactAt_of_lt`), so the hyperhomology vanishes in every
-  degree `< n` (`TauCeti.isZero_groupHyperhomology_frameSystem_of_lt`).
+  degree `< n` (`TauCeti.isZero_groupHyperhomology_frameSystem_of_lt`). This holds over every
+  semilocal ring, commutative or not.
 
 When every residue field of `R` is infinite, the Nesterenko–Suslin property, that
 `g ↦ diag(g, 1)` induces isomorphisms `H_q(GL_{n-p}(R)) ≅ H_q(A_{n-p,p}(R))`, then rewrites the
@@ -135,8 +137,8 @@ theorem isZero_frameSpectralSequenceFirstPageX_of_lt [Nontrivial R] {m : Type u}
 /-- **Vanishing of the abutment.** Over a semilocal ring, the group hyperhomology of `GL(Rᵐ)` with
 coefficients in the augmented frame complex of `Rᵐ` vanishes in every degree below the rank
 `card m`, the complex being exact in those degrees. -/
-theorem isZero_groupHyperhomology_frameSystem_of_lt [Finite (MaximalSpectrum R)] {m : Type u}
-    [Fintype m] [DecidableEq m] {i : ℕ} (hi : i < Fintype.card m) :
+theorem isZero_groupHyperhomology_frameSystem_of_lt {R : Type u} [Ring R] [IsSemilocalRing R]
+    {m : Type u} [Fintype m] [DecidableEq m] {i : ℕ} (hi : i < Fintype.card m) :
     IsZero (((frameSystem R m).chainComplex k).groupHyperhomology i) :=
   HomologicalComplex.isZero_groupHyperhomology_of_exactAt _ i fun _ hj ↦
     frameSystem_chainComplex_exactAt_of_lt k (hj.trans_lt hi)

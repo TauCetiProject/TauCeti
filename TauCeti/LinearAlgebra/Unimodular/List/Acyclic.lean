@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.WordComplex
-public import TauCeti.LinearAlgebra.UnimodularList.Basic
+public import TauCeti.LinearAlgebra.Unimodular.List.Basic
 public import TauCeti.RingTheory.StableRange
 import Mathlib.LinearAlgebra.Transvection.Basic
 import TauCeti.LinearAlgebra.Unimodular
@@ -30,10 +30,14 @@ submodule containing `d`: there the range is better by one
 lemma (`TauCeti.IsWordExactAt.of_link`) to compare the lists in one alphabet `E` with those in a
 smaller one `X`.
 
-* If `w` is not empty, the stable range condition provides a linear automorphism of `M` which
-  preserves the alphabets and makes the first coordinate of the first vector `v` of `w` equal to
-  `1`. For `X` take the vectors of `E` with first coordinate `0`. Splitting off `R v` identifies the
-  lists in `X` completed by `w` with lists in rank `n - 1`, completed by one vector less.
+* If `w` is not empty and `r + 1 ≤ n`, the stable range condition provides a linear automorphism of
+  `M` which preserves the alphabets and makes the first coordinate of the first vector `v` of `w`
+  equal to `1`. For `X` take the vectors of `E` with first coordinate `0`. Splitting off `R v`
+  identifies the lists in `X` completed by `w` with lists in rank `n - 1`, completed by one vector
+  less.
+* If `w` is not empty and `n ≤ r`, the only case in the range is that of two parallel affine
+  subspaces with `n = r`, `w = [v]` and `p = 0`. There the stable range condition gives directly a
+  vector of `Rⁿ + d + e` which completes `v`.
 * If `w` is empty and `E = Rⁿ + d`, take for `X` the vectors of `E` with first coordinate `0` or
   `1`, a pair of parallel affine subspaces in rank `n - 1`.
 * If `w` is empty and `E` is the union of `Rⁿ + d` and `Rⁿ + d + e`, take `X = Rⁿ + d`. The vector
@@ -46,6 +50,8 @@ smaller one `X`.
 
 ## Main results
 
+* `TauCeti.isWordExactAt_unimodularListsIn_of_equiv`: exactness for unimodular lists transfers along
+  linear equivalences.
 * `TauCeti.HasStableRangeLE.isWordExactAt_unimodularListsIn`: the lists in `Rⁿ + d` completed by
   `w` are exact in the degrees `p` with `p + |w| + r ≤ n`.
 * `TauCeti.HasStableRangeLE.isWordExactAt_unimodularListsIn_pair`: the lists in the union of
@@ -96,8 +102,11 @@ section
 variable {k : Type*} [Ring k] {R : Type*} [Ring R] {M M' : Type*} [AddCommGroup M] [Module R M]
   [AddCommGroup M'] [Module R M'] {E X : Set M} {w : List M} {p : ℕ}
 
-/-- Exactness for unimodular lists transfers along linear equivalences. -/
-private theorem isWordExactAt_of_equiv (e : M ≃ₗ[R] M') {E' : Set M'} (hE : ∀ x, e x ∈ E' ↔ x ∈ E)
+/-- Exactness for unimodular lists transfers along linear equivalences: if `e` identifies the
+alphabet `E` with `E'`, then the lists in `E` completed by `w` are exact in degree `p` as soon as
+the lists in `E'` completed by the image of `w` are. -/
+theorem isWordExactAt_unimodularListsIn_of_equiv (e : M ≃ₗ[R] M') {E' : Set M'}
+    (hE : ∀ x, e x ∈ E' ↔ x ∈ E)
     (h : IsWordExactAt k (unimodularListsIn R E' (w.map e)) p) :
     IsWordExactAt k (unimodularListsIn R E w) p := by
   refine h.of_map e e.symm (fun l hl ↦ ⟨by simpa [hE] using hl.1, ?_⟩) (fun l hl ↦ ⟨?_, ?_⟩)
@@ -179,23 +188,22 @@ private theorem isWordExactAt_of_apply_zero_eq_one {v : (Fin (n + 1) → R) × N
   let φ := τ - h₀.smulRight (τ v)
   let ι : (Fin n → R) × N →ₗ[R] (Fin (n + 1) → R) × N :=
     ((Fin.consLinearEquiv R fun _ ↦ R).toLinearMap ∘ₗ LinearMap.inr R R _).prodMap LinearMap.id
-  have hι (y : (Fin n → R) × N) : ι y = (Fin.cons 0 y.1, y.2) := rfl
+  have hh₀ (x : (Fin (n + 1) → R) × N) : h₀ x = x.1 0 := by simp [h₀]
+  have hτ (x : (Fin (n + 1) → R) × N) : τ x = (Fin.tail x.1, x.2) :=
+    Prod.ext (funext fun i ↦ by simp [τ, LinearMap.funLeft_apply, Fin.tail]) (by simp [τ])
+  have hι (y : (Fin n → R) × N) : ι y = (Fin.cons 0 y.1, y.2) := by
+    simp [ι, Fin.consLinearEquiv]
   have hφ (x : (Fin (n + 1) → R) × N) (hx : x.1 0 = 0) : φ x = (Fin.tail x.1, x.2) := by
-    simp only [φ, LinearMap.sub_apply, LinearMap.smulRight_apply]
-    rw [show h₀ x = 0 from hx, zero_smul, sub_zero]
-    rfl
+    simp [φ, hh₀, hx, hτ]
   have hιφ (x : (Fin (n + 1) → R) × N) (hx : x.1 0 = 0) : ι (φ x) = x := by
     rw [hφ x hx, hι]
-    exact Prod.ext (by simpa [hx] using Fin.cons_self_tail x.1) rfl
+    exact Prod.ext (by simpa [hx] using Fin.cons_self_tail x.1) (by simp)
   have hsplit (l : List ((Fin (n + 1) → R) × N)) :
       IsUnimodularList R (l ++ v :: t) ↔ IsUnimodularList R (l.map φ ++ t.map φ) := by
     rw [isUnimodularList_perm List.perm_middle, ← List.map_append]
-    refine isUnimodularList_cons_iff_map h₀ φ ι hv ?_ fun x ↦ ?_
-    · simp only [φ, LinearMap.sub_apply, LinearMap.smulRight_apply]
-      rw [show h₀ v = 1 from hv, one_smul, sub_self]
-    · refine Prod.ext (funext fun i ↦ ?_) ?_
-      · cases i using Fin.cases <;> simp [hι, φ, h₀, τ, hv, LinearMap.funLeft_apply]
-      · simp [hι, φ, h₀, τ]
+    refine isUnimodularList_cons_iff_map h₀ φ ι (by rw [hh₀, hv]) (by simp [φ, hh₀, hv])
+      fun x ↦ Prod.ext (funext fun i ↦ ?_) (by simp [hι, φ, hh₀, hτ])
+    cases i using Fin.cases <;> simp [hι, φ, hh₀, hτ, hv, Fin.tail]
   refine (h (t.map φ) (by simp)).of_map φ ι (fun l hl ↦ ⟨fun a ha ↦ ?_, (hsplit l).1 hl.2⟩)
     (fun l hl ↦ ⟨fun a ha ↦ ?_, (hsplit _).2 ?_⟩) fun l hl ↦ ?_
   · obtain ⟨b, hb, rfl⟩ := List.mem_map.1 ha
@@ -222,10 +230,9 @@ private theorem HasStableRangeLE.exists_sum_add_mul_mul_eq_one (hR : HasStableRa
   obtain ⟨f, hf⟩ := Module.isUnimodular_iff.1 hv
   let q : N →ₗ[R] R := f ∘ₗ LinearMap.inr R _ N
   have hfq : ∑ i, v.1 i * f (fun j ↦ if i = j then 1 else 0, 0) + q v.2 = 1 := by
-    refine Eq.trans ?_ hf
-    conv_rhs => rw [← Prod.fst_add_snd v, map_add]
-    exact congrArg (· + q v.2)
-      ((f ∘ₗ LinearMap.inl R (Fin n → R) N).pi_apply_eq_sum_univ v.1).symm
+    have h := (f ∘ₗ LinearMap.inl R (Fin n → R) N).pi_apply_eq_sum_univ v.1
+    simp only [LinearMap.comp_apply, LinearMap.inl_apply, smul_eq_mul] at h
+    rw [← h, LinearMap.comp_apply, LinearMap.inr_apply, ← map_add, Prod.fst_add_snd, hf]
   obtain ⟨c, hc⟩ := hR.exists_isUnimodular_add_mul (ι := Fin n) (by simpa using hr)
     (a := v.1) (d := q v.2) (Module.isUnimodular_pi_iff.2
       ⟨Sum.elim (fun i ↦ f (fun j ↦ if i = j then 1 else 0, 0)) 1, by simpa using hfq⟩)
@@ -239,8 +246,8 @@ private def splitZero : ((Fin (n + 1) → R) × N) ≃ₗ[R] (Fin n → R) × (R
     (LinearEquiv.refl R N)).trans (LinearEquiv.prodAssoc R _ _ _)
 
 private theorem splitZero_apply (x : (Fin (n + 1) → R) × N) :
-    splitZero R N n x = (Fin.tail x.1, (x.1 0, x.2)) :=
-  rfl
+    splitZero R N n x = (Fin.tail x.1, (x.1 0, x.2)) := by
+  simp [splitZero, Fin.consLinearEquiv]
 
 /-- **Normalising a unimodular vector.** In stable range at most `r ≤ n`, a linear automorphism of
 `Rⁿ⁺¹ × N` fixing the coordinate in `N` makes the first coordinate of a given unimodular vector
@@ -259,14 +266,17 @@ private theorem HasStableRangeLE.exists_equiv_apply_zero_eq_one (hR : HasStableR
   let s : (Fin (n + 1) → R) × N →ₗ[R] R :=
     (∑ i : Fin n, (LinearMap.proj i.succ ∘ₗ LinearMap.fst R _ N).smulRight (u i)).smulRight
       (1 - v.1 0)
-  have hqa (x : (Fin (n + 1) → R) × N) : q x = q' (x.1 0, x.2) := rfl
+  have hqa (x : (Fin (n + 1) → R) × N) : q x = q' (x.1 0, x.2) := by
+    simp [q, splitZero_apply]
   have hsa (x : (Fin (n + 1) → R) × N) : s x = (∑ i, x.1 (Fin.succ i) * u i) * (1 - v.1 0) := by
     simp [s]
-  have hq : q (Fin.cons 0 c, 0) = 0 := (hqa _).trans (map_zero q')
+  have hq : q (Fin.cons 0 c, 0) = 0 := by
+    simp [hqa, ← Prod.zero_eq_mk]
   have hs : s (Pi.single 0 1, 0) = 0 := by simp [hsa]
   refine ⟨(LinearEquiv.transvection hq).trans (LinearEquiv.transvection hs), fun x ↦ ?_, ?_⟩
   · simp [LinearMap.transvection.apply]
-  · have hu' : ∑ i : Fin n, (v.1 i.succ + q' (v.1 0, v.2) * c i) * u i = 1 := hu
+  · have hu' : ∑ i : Fin n, (v.1 i.succ + q' (v.1 0, v.2) * c i) * u i = 1 := by
+      simpa [splitZero_apply, Fin.tail] using hu
     simp [LinearMap.transvection.apply, hsa, hqa, hu']
 
 /-- The inductive step for lists completed by a nonempty list. -/
@@ -281,7 +291,7 @@ private theorem HasStableRangeLE.isWordExactAt_cons (hR : HasStableRangeLE R r) 
   · exact isWordExactAt_of_not_isUnimodularList hw
   obtain ⟨e, he, hev⟩ := hR.exists_equiv_apply_zero_eq_one hr
     (isUnimodularList_singleton.1 (hw.sublist (List.singleton_sublist.2 List.mem_cons_self)))
-  refine isWordExactAt_of_equiv e (E' := {x | x.2 ∈ D}) (fun x ↦ by simp [he]) ?_
+  refine isWordExactAt_unimodularListsIn_of_equiv e (E' := {x | x.2 ∈ D}) (fun x ↦ by simp [he]) ?_
   rw [List.length_cons] at hp
   rw [List.map_cons]
   refine isWordExactAt_of_subset (X := {x | x.1 0 = 0 ∧ x.2 ∈ D}) (fun x hx ↦ hx.2)
@@ -304,7 +314,8 @@ private theorem isWordExactAt_singleton_nil {d : N} {p : ℕ}
   have hX (w : List ((Fin (n + 1) → R) × N)) (q : ℕ) (hq : q + w.length ≤ p) :
       IsWordExactAt k (unimodularListsIn R
         {x : (Fin (n + 1) → R) × N | (x.1 0 = 0 ∨ x.1 0 = 1) ∧ x.2 = d} w) q := by
-    refine isWordExactAt_of_equiv (splitZero R N n) (fun x ↦ ?_) (h _ q (by simpa using hq))
+    refine isWordExactAt_unimodularListsIn_of_equiv (splitZero R N n) (fun x ↦ ?_)
+      (h _ q (by simpa using hq))
     simp [splitZero_apply, or_and_right]
   refine isWordExactAt_of_subset
     (X := {x : (Fin (n + 1) → R) × N | (x.1 0 = 0 ∨ x.1 0 = 1) ∧ x.2 = d})
@@ -329,14 +340,14 @@ private theorem isWordExactAt_pair_nil {d e : N} {f : N →ₗ[R] R} (hd : f d =
       (hx : ∀ a ∈ x, a.2 ∈ ({d} : Set N)) :
       x.map (LinearMap.id - f'.smulRight v : _ →ₗ[R] _) = x := by
     refine (List.map_congr_left fun a ha ↦ ?_).trans (List.map_id x)
-    simp [f', show a.2 = d from hx a ha, hd]
+    simp [f', Set.mem_singleton_iff.1 (hx a ha), hd]
   refine isWordExactAt_of_append_singleton (X := {x | x.2 ∈ ({d} : Set N)}) (a := (0, d + e))
     (fun x hx ↦ Or.inl hx) (by simp) (fun x hx ↦ ?_) fun v hv hvX t ht ↦ ?_
   · rw [hsplit _ (by simp [f', hd, he]), List.append_nil, hfix _ hx.1]
     simpa using hx.2
   · have hv1 : f' v = 1 := by
-      rw [LinearMap.comp_apply, LinearMap.snd_apply, show v.2 = d + e from hv.resolve_left hvX,
-        map_add, hd, he, zero_add]
+      simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hv hvX
+      rw [LinearMap.comp_apply, LinearMap.snd_apply, hv.resolve_left hvX, map_add, hd, he, zero_add]
     have heq : unimodularListsIn R {x : (Fin n → R) × N | x.2 ∈ ({d} : Set N)} (v :: t ++ []) =
         unimodularListsIn R {x | x.2 ∈ ({d} : Set N)}
           (t.map (LinearMap.id - f'.smulRight v : _ →ₗ[R] _)) := by
@@ -398,7 +409,7 @@ private theorem HasStableRangeLE.isWordExactAt_aux (hR : HasStableRangeLE R r) (
       | nil =>
         rw [List.length_nil] at hp
         exact isWordExactAt_singleton_nil fun w q hq ↦ (ih (R × N)).2 (0, d) (1, 0)
-          (LinearMap.fst R R N) rfl rfl w q (by omega)
+          (LinearMap.fst R R N) (by simp) (by simp) w q (by omega)
       | cons v t =>
         exact hR.isWordExactAt_cons (by rw [List.length_cons] at hp; omega) ((ih N).1 d) v t hp
     refine ⟨h₁, fun d e f hd he w p hp ↦ ?_⟩
@@ -436,7 +447,7 @@ theorem HasStableRangeLE.isWordExactAt_unimodularListsIn (hR : HasStableRangeLE 
   · have := hasStableRangeLE_zero_iff.1 hR
     exact isWordExactAt_of_subsingleton k ⟨(0, d), rfl⟩ w p
   · -- the induction adds copies of `R` to `N`, so that it needs `N` in a universe above that of `R`
-    refine isWordExactAt_of_equiv
+    refine isWordExactAt_unimodularListsIn_of_equiv
       ((LinearEquiv.refl R (Fin n → R)).prodCongr (ULift.moduleEquiv.{_, _, u} (M := N)).symm)
       (fun x ↦ ?_) ((hR.isWordExactAt_aux k hr n _).1 (.up d) _ p (by rwa [List.length_map]))
     simp [ULift.ext_iff]
@@ -452,10 +463,12 @@ theorem HasStableRangeLE.isWordExactAt_unimodularListsIn_pair (hR : HasStableRan
   obtain rfl | hr := r.eq_zero_or_pos
   · have := hasStableRangeLE_zero_iff.1 hR
     exact isWordExactAt_of_subsingleton k ⟨(0, d), Or.inl rfl⟩ w p
-  · refine isWordExactAt_of_equiv
+  · have hf (x : N) : (f ∘ₗ (ULift.moduleEquiv.{_, _, u} (R := R)).toLinearMap) (.up x) = f x := by
+      simp
+    refine isWordExactAt_unimodularListsIn_of_equiv
       ((LinearEquiv.refl R (Fin n → R)).prodCongr (ULift.moduleEquiv.{_, _, u} (M := N)).symm)
-      (fun x ↦ ?_) ((hR.isWordExactAt_aux k hr n _).2 (.up d) (.up e)
-        (f ∘ₗ ULift.moduleEquiv.toLinearMap) hd he _ p (by rwa [List.length_map]))
+      (fun x ↦ ?_) ((hR.isWordExactAt_aux k hr n _).2 (.up d) (.up e) _ ((hf d).trans hd)
+        ((hf e).trans he) _ p (by rwa [List.length_map]))
     simp [ULift.ext_iff]
 
 end Main
