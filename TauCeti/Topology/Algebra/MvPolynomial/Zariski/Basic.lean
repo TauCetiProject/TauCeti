@@ -263,26 +263,28 @@ namespace TauCeti
 /-- Send a coordinate point `x : σ → R` to the prime ideal `ker (MvPolynomial.eval x)` in
 `PrimeSpectrum (MvPolynomial σ R)`. -/
 noncomputable def evalPrimeSpectrum (x : σ → R) : PrimeSpectrum (MvPolynomial σ R) :=
-  (MvPolynomial.aeval x).kerPrimeSpectrum
+  (MvPolynomial.eval x).kerPrimeSpectrum
 
 /-- The evaluation prime is the kernel of the corresponding coordinate character. -/
 theorem evalPrimeSpectrum_eq_comp :
-    evalPrimeSpectrum (σ := σ) (R := R) = AlgHom.kerPrimeSpectrum ∘ MvPolynomial.aeval :=
+    evalPrimeSpectrum (σ := σ) (R := R) =
+      (fun φ : MvPolynomial σ R →ₐ[R] R ↦ (φ : MvPolynomial σ R →+* R).kerPrimeSpectrum) ∘
+        MvPolynomial.aeval :=
   (rfl)
 
 /-- Membership in the prime ideal `evalPrimeSpectrum x` is vanishing at `x`. -/
 @[simp]
 theorem mem_evalPrimeSpectrum_asIdeal (x : σ → R) (p : MvPolynomial σ R) :
     p ∈ (evalPrimeSpectrum x).asIdeal ↔ MvPolynomial.eval x p = 0 := by
-  simp only [evalPrimeSpectrum, AlgHom.mem_kerPrimeSpectrum_asIdeal, MvPolynomial.aeval_eq_eval]
+  rw [evalPrimeSpectrum, RingHom.mem_kerPrimeSpectrum_asIdeal]
 
 /-- Pulling back a `PrimeSpectrum.basicOpen` along `TauCeti.evalPrimeSpectrum` recovers the
 polynomial nonvanishing locus. -/
 theorem preimage_evalPrimeSpectrum_basicOpen (p : MvPolynomial σ R) :
     evalPrimeSpectrum ⁻¹' (PrimeSpectrum.basicOpen p : Set (PrimeSpectrum (MvPolynomial σ R))) =
       {x : σ → R | MvPolynomial.eval x p ≠ 0} := by
-  rw [evalPrimeSpectrum_eq_comp, Set.preimage_comp, AlgHom.preimage_kerPrimeSpectrum_basicOpen,
-    preimage_aeval_basicZariskiOpen]
+  rw [evalPrimeSpectrum_eq_comp, Set.preimage_comp,
+    PointTopology.preimage_kerPrimeSpectrum_basicOpen, preimage_aeval_basicZariskiOpen]
 
 /-- Over a nontrivial commutative semiring without zero divisors, the polynomial Zariski topology
 is induced from the Zariski topology on `PrimeSpectrum (MvPolynomial σ R)` along evaluation
