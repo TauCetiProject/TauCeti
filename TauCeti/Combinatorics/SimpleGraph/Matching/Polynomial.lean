@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
+public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
@@ -18,6 +19,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Combinatorics.SimpleGraph.Subgraph
 import TauCeti.Combinatorics.SimpleGraph.Sum
+import TauCeti.Data.Finset.Card
 
 /-!
 # The matching polynomial of a finite simple graph
@@ -44,6 +46,8 @@ relative of the characteristic polynomial of the adjacency matrix, and for fores
 * `SimpleGraph.matchingCount_eq_zero_of_card_lt_two_mul`: there is no matching with more than
   `n / 2` edges.
 * `SimpleGraph.matchingCount_card_div_two`: for `n` even, `m_(n/2)` counts the perfect matchings.
+* `SimpleGraph.matchingCount_eq_card_filter_powersetCard`: `m_k` is the number of sets of `k`
+  edges covering `2 k` vertices, a decidable count.
 * `SimpleGraph.coeff_matchingPolynomial_card_sub_two_mul`: the coefficient of `x^(n - 2k)` is
   `(-1)^k m_k`, and `SimpleGraph.coeff_matchingPolynomial_eq_zero_of_odd`: only powers `x^j` with
   `j ≡ n (mod 2)` occur.
@@ -191,6 +195,58 @@ theorem matchingCount_bot (k : ℕ) :
   · rw [← Set.ncard_empty (⊥ : SimpleGraph V).Subgraph]
     exact congrArg Set.ncard
       (Set.eq_empty_iff_forall_notMem.2 fun M ⟨hM, h⟩ ↦ hk (by simp [← h, hM]))
+
+open scoped Finset in
+/-- On a graph with finitely many edges, `m_k` is the number of sets of `k` edges of `G` that
+cover `2 k` vertices, that is, of sets of `k` pairwise disjoint edges. The right-hand side is
+decidable, so this computes `m_k` for explicit graphs. -/
+theorem matchingCount_eq_card_filter_powersetCard [DecidableEq V] (G : SimpleGraph V)
+    [Fintype G.edgeSet] (k : ℕ) :
+    G.matchingCount k =
+      #{t ∈ G.edgeFinset.powersetCard k | #(t.biUnion Sym2.toFinset) = 2 * k} := by
+  have hinj : Set.InjOn Subgraph.edgeSet {M : G.Subgraph | M.IsMatching ∧ M.edgeSet.ncard = k} :=
+    Subgraph.IsMatching.injOn_edgeSet.mono fun _ hM ↦ hM.1
+  rw [matchingCount_def, ← hinj.ncard_image, ← Set.ncard_coe_finset,
+    ← Set.ncard_image_of_injective _ Finset.coe_injective]
+  congr 1
+  ext s
+  simp only [Set.mem_image, Set.mem_ofPred_eq, Finset.coe_filter, Finset.mem_powersetCard]
+  constructor
+  · -- The edge set of a matching with `k` edges covers its `2 k` vertices.
+    rintro ⟨M, ⟨hM, rfl⟩, rfl⟩
+    have hfin : M.edgeSet.Finite := G.edgeSet.toFinite.subset M.edgeSet_subset
+    refine ⟨hfin.toFinset, ⟨⟨fun e he ↦ ?_, (Set.ncard_eq_toFinset_card _ hfin).symm⟩, ?_⟩,
+      hfin.coe_toFinset⟩
+    · exact mem_edgeFinset.2 (M.edgeSet_subset (hfin.mem_toFinset.1 he))
+    · have hverts : (↑(hfin.toFinset.biUnion Sym2.toFinset) : Set V) = M.verts := by
+        rw [hM.verts_eq_biUnion_edgeSet]
+        ext v
+        simp [Sym2.mem_toFinset]
+      rw [← Set.ncard_coe_finset, hverts, hM.ncard_verts, Set.ncard_eq_toFinset_card _ hfin]
+  · -- `k` edges covering `2 k` vertices are pairwise disjoint, so they form a matching.
+    rintro ⟨t, ⟨⟨hsub, rfl⟩, hcov⟩, rfl⟩
+    have ht (e : Sym2 V) (he : e ∈ t) : e ∈ G.edgeSet := mem_edgeFinset.1 (hsub he)
+    have hdisj : (t : Set (Sym2 V)).PairwiseDisjoint Sym2.toFinset := by
+      rw [← Finset.card_biUnion_eq_sum_card_iff, hcov,
+        Finset.sum_congr rfl fun e he ↦ Sym2.card_toFinset_of_not_isDiag e
+          (G.not_isDiag_of_mem_edgeSet (ht e he)), Finset.sum_const, smul_eq_mul, mul_comm]
+    let M : G.Subgraph :=
+      { verts := {v | ∃ e ∈ t, v ∈ e}
+        Adj a b := s(a, b) ∈ t
+        adj_sub h := G.mem_edgeSet.1 (ht _ h)
+        edge_vert h := ⟨_, h, Sym2.mem_mk_left _ _⟩
+        symm := ⟨fun _ _ h ↦ by rwa [Sym2.eq_swap]⟩ }
+    have hM : M.edgeSet = t := by
+      ext e
+      induction e using Sym2.ind with
+      | _ a b => exact Subgraph.mem_edgeSet
+    refine ⟨M, ⟨fun v ⟨e, he, hv⟩ ↦ ?_, by rw [hM, Set.ncard_coe_finset]⟩, hM⟩
+    obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.1 hv
+    refine ⟨w, he, fun w' hw' ↦ ?_⟩
+    by_contra hne
+    have hne' : s(v, w') ≠ s(v, w) := fun h ↦ hne (Sym2.congr_right.1 h)
+    exact Finset.disjoint_left.1 (hdisj hw' he hne') (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _))
+      (Sym2.mem_toFinset.2 (Sym2.mem_mk_left _ _))
 
 /-! ### Coefficients, degree and leading coefficient -/
 
