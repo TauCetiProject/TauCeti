@@ -445,6 +445,7 @@ theorem toLinearMap_smul_weylGroupFlipEquiv_smul (P : RootPairing ι R M N) (w :
     (y : N) : P.toLinearMap (w • x) (weylGroupFlipEquiv P w • y) = P.toLinearMap x y := by
   -- `P.Aut` acts on the weight space via `weightHom P`, so this holds by definition of the action.
   have hx : w • x = (w : P.Aut).weightEquiv x := rfl
-  rw [hx, weylGroupFlipEquiv_smul, Equiv.toLinearMap_weightEquiv, LinearEquiv.apply_symm_apply]
+  rw [hx, weylGroupFlipEquiv_smul, ← Equiv.weightEquiv_autFlip,
+    Equiv.toLinearMap_weightEquiv_autFlip]
 
 end RootPairing
