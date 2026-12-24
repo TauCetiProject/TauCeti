@@ -11,19 +11,31 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Group
 # The Selmer structures trivial above the level and relaxed at split places
 
 Let `K` be a field (a number field in the case of interest) inside a field `Ω`, `G_K = Gal(Ω/K)`,
-`M` a `G_K`-module, `N` a natural number and `T` a set of finite places of `K`, standing for split
-places `v_i` not dividing `N`. Let `S = {v ∣ N} ∪ T` (`TauCeti.GaloisRep.levelPlaces N T`), and fix
-a place `A_v` of `Ω` above each `v ∈ S`. Both Selmer structures below are obtained from
+`M` a `G_K`-module, `N` a natural number and `T` a set of finite places of `K`, standing for a
+family `(v_i)_{i ∈ ι}` of split places not dividing `N`. The subscript of `F_ι` below is the index
+set of this family; in the Lean statements `ι` instead denotes a complex embedding `Ω →+* ℂ`. Let
+`S = {v ∣ N} ∪ T` (`TauCeti.GaloisRep.levelPlaces N T`), and fix a place `A_v` of `Ω` above each
+`v ∈ S`. Both Selmer structures below are obtained from
 `TauCeti.GaloisRep.unramifiedSelmerStructure` relative to `S` by changing local conditions with
 `SelmerStructure.strictAt` and `SelmerStructure.relaxedAt`.
 
 * `F_ι` (`TauCeti.GaloisRep.splitSelmerStructure M N T A`) has the local conditions `0` at the
   places `A_v` with `v ∣ N` and at the complex conjugations, everything at `A_v` for `v ∈ T` not
   dividing `N`, and the unramified classes at the places above the finite places outside `S`.
-* `F_ι^⊥` (`TauCeti.GaloisRep.splitDualSelmerStructure M N T A`), meant for the dual module `M^*`,
-  has the local conditions everything at the places `A_v` with `v ∣ N` and at the complex
-  conjugations, `0` at `A_v` for `v ∈ T` not dividing `N`, and the unramified classes at the places
-  above the finite places outside `S`.
+* `F_ι^⊥` (`TauCeti.GaloisRep.splitDualSelmerStructure M N T A`), to be applied to the dual module
+  `M^*` in place of `M`, has the local conditions everything at the places `A_v` with `v ∣ N` and
+  at the complex conjugations, `0` at `A_v` for `v ∈ T` not dividing `N`, and the unramified classes
+  at the places above the finite places outside `S`.
+
+Let `K` be a number field, `Ω` an algebraic closure of `K` and `M` finite and killed by `m ≥ 1`. The
+dual module is `M^* = Hom(M, μ_m)`. Local duality pairs the local classes of `M` with those of
+`M^*`: `0` and everything are annihilators of each other, and so are the unramified classes of `M`
+and of `M^*` at a finite place not dividing `m` where `M` is unramified. So when `M` is unramified
+outside `S` and `S` contains the finite places dividing `m`, the local conditions of `F_ι^⊥` on
+`M^*` are the annihilators of those of `F_ι` on `M`, hence the notation. The pair serves to compare
+the orders of `H¹_{F_ι}(K, M)` and of the dual Selmer group `H¹_{F_ι^⊥}(K, M^*)`, by the formula of
+Greenberg and Wiles. This file defines the two structures for an arbitrary `M` and proves no duality
+or annihilator statement.
 
 ## Main definitions
 
@@ -47,8 +59,7 @@ These Selmer structures are not ported from a formal source. grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`) works instead with the cocycles trivialised
 at the places above the level and at infinity (`New.DiscreteModule.trivialisedCocycles` in
 `src/Lib/ClassField/GreenbergWiles/SplitPrimeReciprocity.lean`; compare
-`TauCeti.ContCohomology.trivializedCocycles`). The local conditions follow the informal description
-of `F_ι` and `F_ι^⊥`, and the structures are built from
+`TauCeti.ContCohomology.trivializedCocycles`). The structures are built from
 `TauCeti.GaloisRep.unramifiedSelmerStructure`.
 -/
 
@@ -82,18 +93,9 @@ condition. -/
 def levelSelmerPlaces : Set (SelmerPlace K Ω (levelPlaces N T)) :=
   SelmerPlace.ofMem '' {v : levelPlaces N T | (N : 𝓞 K) ∈ v.val.asIdeal}
 
-/-- The complex conjugations, as places carrying a local condition, for any set `S` of finite
-places. -/
-def conjSelmerPlaces {S : Set (HeightOneSpectrum (𝓞 K))} : Set (SelmerPlace K Ω S) :=
-  {i | ∃ c hc, i = .ofConj c hc}
-
 theorem mem_levelSelmerPlaces_iff {i : SelmerPlace K Ω (levelPlaces N T)} :
     i ∈ levelSelmerPlaces ↔ ∃ v : levelPlaces N T, (N : 𝓞 K) ∈ v.val.asIdeal ∧ i = .ofMem v := by
   simp only [levelSelmerPlaces, Set.mem_image, Set.mem_ofPred_eq, eq_comm]
-
-theorem mem_conjSelmerPlaces_iff {S : Set (HeightOneSpectrum (𝓞 K))} {i : SelmerPlace K Ω S} :
-    i ∈ conjSelmerPlaces ↔ ∃ c hc, i = .ofConj c hc :=
-  Iff.rfl
 
 variable (N T) in
 /-- **The Selmer structure `F_ι`**: `0` at the places `A_v` with `v ∣ N` and at the complex
@@ -177,7 +179,8 @@ theorem splitSelmerStructure_localCondition_ofMem_of_notMem {v : levelPlaces N T
     (splitSelmerStructure M N T A).localCondition (.ofMem v) = ⊤ := by
   rw [splitSelmerStructure, SelmerStructure.strictAt_localCondition_of_notMem _ _
     (mt ofMem_mem_levelSelmerPlaces_iff.1 hv), unramifiedSelmerStructure_localCondition_ofMem]
-  -- the remaining goal is the constant family of local conditions applied to `v`
+  -- the types of the two sides mention `(ofMem v).localSubgroup A` and `D_{A_v}`, which `rfl`
+  -- identifies (`SelmerPlace.localSubgroup_ofMem`)
   rfl
 
 /-- The local condition of `F_ι` at a place above a finite place outside `levelPlaces N T` is the
@@ -258,9 +261,14 @@ theorem splitDualSelmerStructure_localCondition_ofMem_of_notMem {v : levelPlaces
     (hv : (N : 𝓞 K) ∉ v.val.asIdeal) :
     (splitDualSelmerStructure M N T A).localCondition (.ofMem v) = ⊥ := by
   rw [splitDualSelmerStructure, SelmerStructure.relaxedAt_localCondition_of_notMem _ _
-      (by rintro (h | ⟨_, _, h⟩) <;> [exact hv (ofMem_mem_levelSelmerPlaces_iff.1 h); cases h]),
+      (by
+        rintro (h | h)
+        · exact hv (ofMem_mem_levelSelmerPlaces_iff.1 h)
+        · obtain ⟨_, _, h⟩ := mem_conjSelmerPlaces_iff.1 h
+          cases h),
     unramifiedSelmerStructure_localCondition_ofMem]
-  -- the remaining goal is the constant family of local conditions applied to `v`
+  -- the types of the two sides mention `(ofMem v).localSubgroup A` and `D_{A_v}`, which `rfl`
+  -- identifies (`SelmerPlace.localSubgroup_ofMem`)
   rfl
 
 /-- The local condition of `F_ι^⊥` at a place above a finite place outside `levelPlaces N T` is
@@ -271,7 +279,11 @@ theorem splitDualSelmerStructure_localCondition_ofLiesOver (v : HeightOneSpectru
     (splitDualSelmerStructure M N T A).localCondition (.ofLiesOver v hv B hB) =
       (explicitRes1 _ M (B.inertiaSubgroup K)).ker := by
   rw [splitDualSelmerStructure, SelmerStructure.relaxedAt_localCondition_of_notMem _ _
-      (by rintro (⟨_, _, h⟩ | ⟨_, _, h⟩) <;> cases h),
+      (by
+        rintro (⟨_, _, h⟩ | h)
+        · cases h
+        · obtain ⟨_, _, h⟩ := mem_conjSelmerPlaces_iff.1 h
+          cases h),
     unramifiedSelmerStructure_localCondition_ofLiesOver]
 
 /-- The local condition of `F_ι^⊥` at a complex conjugation is everything. -/
@@ -280,7 +292,7 @@ theorem splitDualSelmerStructure_localCondition_ofConj (c : Ω ≃ₐ[K] Ω)
     (hc : ∃ ι : Ω →+* ℂ, ComplexEmbedding.IsConj ι c) :
     (splitDualSelmerStructure M N T A).localCondition (.ofConj c hc) = ⊤ := by
   rw [splitDualSelmerStructure, SelmerStructure.relaxedAt_localCondition_of_mem _ _
-    (Or.inr ⟨c, hc, rfl⟩)]
+    (Or.inr (mem_conjSelmerPlaces_iff.2 ⟨c, hc, rfl⟩))]
 
 /-- **Membership in `H¹_{F_ι^⊥}(K, M)`.** A class lies in the Selmer group of `F_ι^⊥` exactly when
 its restriction to `D_{A_v}` vanishes for every `v ∈ T` not dividing `N` and it is unramified at
@@ -294,20 +306,26 @@ theorem mem_selmerGroup_splitDualSelmerStructure_iff {x : H1 (Ω ≃ₐ[K] Ω) M
           0 := by
   rw [SelmerStructure.mem_selmerGroup_iff]
   simp only [splitDualSelmerStructure_localization]
+  -- The local group `i.localSubgroup A` occurs in the type of the local condition at `i`, so its
+  -- equation lemmas are applied with `dsimp`.
   refine ⟨fun h ↦ ⟨fun v hv ↦ ?_, fun v hv B hB ↦ ?_⟩, ?_⟩
   · have h₁ := h (.ofMem v)
     rw [splitDualSelmerStructure_localCondition_ofMem_of_notMem hv] at h₁
+    dsimp only [SelmerPlace.localSubgroup_ofMem] at h₁
     exact AddSubgroup.mem_bot.1 h₁
   · have h₁ := h (.ofLiesOver v hv B hB)
     rw [splitDualSelmerStructure_localCondition_ofLiesOver] at h₁
+    dsimp only [SelmerPlace.localSubgroup_ofLiesOver] at h₁
     exact AddMonoidHom.mem_ker.1 h₁
   · rintro ⟨hS, hB⟩ (v | ⟨v, hv, B, hB'⟩ | ⟨c, hc⟩)
     · by_cases hv : (N : 𝓞 K) ∈ v.val.asIdeal
       · rw [splitDualSelmerStructure_localCondition_ofMem_of_mem hv]
         exact AddSubgroup.mem_top _
       · rw [splitDualSelmerStructure_localCondition_ofMem_of_notMem hv]
+        dsimp only [SelmerPlace.localSubgroup_ofMem]
         exact AddSubgroup.mem_bot.2 (hS v hv)
     · rw [splitDualSelmerStructure_localCondition_ofLiesOver]
+      dsimp only [SelmerPlace.localSubgroup_ofLiesOver]
       exact AddMonoidHom.mem_ker.2 (hB v hv B hB')
     · rw [splitDualSelmerStructure_localCondition_ofConj]
       exact AddSubgroup.mem_top _
