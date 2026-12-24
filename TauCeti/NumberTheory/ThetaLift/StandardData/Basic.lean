@@ -38,8 +38,12 @@ Its column-support input is `New.IsValuationPair.exists_firstCols_iff` in
 The proofs here are independent.
 
 `Subring.standardRowDatum_fromCols_zero` computes the standard row datum of block rows `(x₀ | 0)`
-through the standard column datum of `1`, and `Subring.standardColDatum_one_transpose` says that
-the latter is invariant under transposition.
+through the standard column datum of `1`, and `Subring.standardColDatum_transpose` says that a
+square standard column datum is invariant under transposition. They are adapted from the
+finite-vector steps of `New.Exchange.namedVector_det_fromCols_eq_boxProd` and
+`New.Exchange.stdColDatum_transpose_eq_stdDatum` in `src/New/Determinant/Exchange/LargeTriple.lean`
+of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean).
 
 `Subring.standardColDatum_add_mul` is adapted from
 `New.Exchange.IntegralFrame.stdColDatum_shear_of_isIntMatrix` in
@@ -228,6 +232,16 @@ theorem standardColDatum_mul_left {m' : Type*} [Fintype m'] (P : Matrix m m' O)
       O.standardColDatum χ (r * P) (y.map Subtype.val) := by
   simp only [standardColDatum_map, Matrix.mul_assoc]
 
+/-- Left multiplication of the fixed rows `r` by a square matrix `G` scales the column datum by
+the inverse determinant character. No invertibility hypothesis is needed. -/
+theorem standardColDatum_mul_fixed (G : Matrix b b O) (y : Matrix m b A) :
+    O.standardColDatum χ (G * r) y = (χ G.det)⁻¹ * O.standardColDatum χ r y := by
+  by_cases hy : ∃ y₀ : Matrix m b O, y₀.map Subtype.val = y
+  · obtain ⟨y₀, rfl⟩ := hy
+    simp only [standardColDatum_map, Matrix.mul_assoc, det_mul, map_mul, mul_inv]
+  · rw [O.standardColDatum_eq_zero_of_not_integral χ _ hy,
+      O.standardColDatum_eq_zero_of_not_integral χ _ hy, mul_zero]
+
 variable {s} in
 omit [DecidableEq a] in
 /-- If `s v = 0` with `v` integral, the standard column datum of `s` is invariant under the shear
@@ -308,7 +322,7 @@ theorem standardRowDatum_fromCols_zero (x₀ : Matrix b b O) (M : Matrix a (b �
       have h_blocks : fromRows (fromCols x₀ 0) (of fun i j ↦ (⟨M i j, h i j⟩ : O)) =
           fromBlocks x₀ 0 (of fun i j ↦ (⟨M i (Sum.inl j), h₁ i j⟩ : O))
             (of fun i j ↦ (⟨M.submatrix id Sum.inr i j, h₂ i j⟩ : O)) := by
-        ext (i | i) (j | j) <;> rfl
+        ext (i | i) (j | j) <;> simp
       rw [dite_eq_left h, ite_eq_left h₁, dite_eq_left h₂, h_blocks, det_fromBlocks_zero₁₂, map_mul,
         mul_inv, Matrix.one_mul]
     · have h : ¬ ∀ i j, M i j ∈ O := fun h ↦ h₂ fun i j ↦ h i _
@@ -316,17 +330,18 @@ theorem standardRowDatum_fromCols_zero (x₀ : Matrix b b O) (M : Matrix a (b �
   · have h : ¬ ∀ i j, M i j ∈ O := fun h ↦ h₁ fun i j ↦ h i _
     rw [dite_eq_right h, ite_eq_right h₁]
 
-/-- The standard column datum of `1` is invariant under transposition. -/
-theorem standardColDatum_one_transpose (N : Matrix a a A) :
-    O.standardColDatum χ 1 Nᵀ = O.standardColDatum χ 1 N := by
-  classical
-  rw [standardColDatum_eq_dite, standardColDatum_eq_dite]
-  by_cases h : ∀ i j, N i j ∈ O
-  · have hT : ∀ i j, Nᵀ i j ∈ O := fun i j ↦ h j i
-    rw [dite_eq_left hT, dite_eq_left h, Matrix.one_mul, Matrix.one_mul,
-      show (of fun i j ↦ (⟨Nᵀ i j, hT i j⟩ : O)) = (of fun i j ↦ (⟨N i j, h i j⟩ : O))ᵀ from rfl,
+/-- A square standard column datum is invariant under transposition. -/
+@[simp]
+theorem standardColDatum_transpose (r : Matrix a a O) (N : Matrix a a A) :
+    O.standardColDatum χ r Nᵀ = O.standardColDatum χ r N := by
+  by_cases h : ∃ N₀ : Matrix a a O, N₀.map Subtype.val = N
+  · obtain ⟨N₀, rfl⟩ := h
+    rw [← transpose_map, standardColDatum_map, standardColDatum_map, det_mul, det_mul,
       det_transpose]
-  · have hT : ¬ ∀ i j, Nᵀ i j ∈ O := fun hT ↦ h fun i j ↦ hT j i
-    rw [dite_eq_right hT, dite_eq_right h]
+  · have hT : ¬ ∃ N₀ : Matrix a a O, N₀.map Subtype.val = Nᵀ := fun ⟨N₀, hN⟩ ↦
+      h ⟨N₀ᵀ, by rw [transpose_map, hN, transpose_transpose]⟩
+    rw [O.standardColDatum_eq_zero_of_not_integral χ r hT,
+      O.standardColDatum_eq_zero_of_not_integral χ r h]
+
 
 end Subring
