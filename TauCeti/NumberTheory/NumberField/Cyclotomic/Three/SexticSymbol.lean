@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.Primary
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Sextic
 import TauCeti.NumberTheory.Cyclotomic.OddLevel
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Three.CubicReciprocity
-import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # The sextic symbol of four in the Eisenstein integers
@@ -38,26 +37,6 @@ local instance instIsCyclotomicExtensionSix : IsCyclotomicExtension {6} ℚ K :=
   (IsCyclotomicExtension.singleton_two_mul_iff_of_odd (by decide : Odd 3)).mpr
     ⟨two_ne_zero, inferInstance⟩
 
-/-- At `c ≡ 1 (mod 3)`, the sextic symbol of four equals the cubic symbol of two
-at the same modulus, including when both vanish for even `c`. -/
-theorem IsOneModThree.sexticResidueSymbol_four_eq_cubic_two
-    {c : 𝓞 K} (hc : IsOneModThree c) {R : Type*} [CommRing R] (ι : 𝓞 K →+* R) :
-    sexticResidueSymbol (span {c}) ι 4 =
-      ι (powerResidueSymbolIdeal (span {c}) 3 (Ideal.Quotient.mk _ 2)) := by
-  have hfour : (4 : 𝓞 K ⧸ span {c}) = Ideal.Quotient.mk _ (2 : 𝓞 K) ^ 2 := by
-    rw [map_ofNat]
-    norm_num
-  rw [hfour, map_pow]
-  by_cases h : IsCoprime (span {(2 : 𝓞 K)}) (span {c})
-  · have hN₂ : (absNorm (span {c})).Coprime 2 :=
-      absNorm_coprime_of_isCoprime_span_natCast (by simpa using h.symm)
-    have hN₃ := (isPrimaryEisenstein_neg_iff.mpr hc).absNorm_span_singleton_coprime_three
-    rw [span_singleton_neg] at hN₃
-    rw [← MulChar.pow_apply' _ (by decide : 2 ≠ 0),
-      sexticResidueSymbol_sq ι (hN₂.mul_right hN₃), MulChar.ringHomComp_apply]
-  · rw [sexticResidueSymbol_apply, powerResidueSymbolIdeal_mk_eq_zero_iff.mpr h,
-      powerResidueSymbolIdeal_mk_eq_zero_iff.mpr h, map_zero, zero_pow (by decide)]
-
 /-- The sextic symbol of four at `c ≡ 1 (mod 3)` is the cubic symbol of `c` modulo two.
 Both sides vanish when the denominator is even. -/
 theorem IsOneModThree.sexticResidueSymbol_four
@@ -69,6 +48,8 @@ theorem IsOneModThree.sexticResidueSymbol_four
   have hr := hc.cubic_reciprocity h2
   rw [map_neg, powerResidueSymbolIdeal_neg (by decide), powerResidueSymbolIdeal_span_singleton_neg]
     at hr
-  rw [hc.sexticResidueSymbol_four_eq_cubic_two ι, hr]
+  have hN₃ := (isPrimaryEisenstein_neg_iff.mpr hc).absNorm_span_singleton_coprime_three
+  rw [span_singleton_neg] at hN₃
+  rw [Ideal.sexticResidueSymbol_four ι hN₃, hr]
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Ideal
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -23,6 +24,9 @@ can be passed to `gaussSum` once a `Fintype (𝓞 K ⧸ 𝔞)` instance is suppl
 The square and cube are the cubic and quadratic characters when the modulus is prime to six.
 These are equalities of `MulChar`s: even the zeroth and sixth powers take value zero on
 nonunits. This convention matters when decomposing Gauss sums into local factors.
+
+`Ideal.sexticResidueSymbol_four` evaluates the character at four via the cubic symbol of two
+when the norm is prime to three, including even norms.
 
 ## Reference
 
@@ -100,6 +104,24 @@ theorem sexticResidueSymbol_sq (h𝔞 : (absNorm 𝔞).Coprime 6) :
   have := HasEnoughRootsOfUnity.of_dvd (𝓞 K) (by decide : 3 ∣ 6)
   rw [sexticResidueSymbol_def, MulChar.ringHomComp_pow]
   exact congrArg (MulChar.ringHomComp · ι) (powerResidueSymbolIdeal_pow_div h𝔞 (by decide : 3 ∣ 6))
+
+/-- The sextic symbol of four equals the cubic symbol of two at the same ideal.
+For even norm both sides vanish. -/
+theorem sexticResidueSymbol_four (h𝔞 : (absNorm 𝔞).Coprime 3) :
+    haveI := HasEnoughRootsOfUnity.of_dvd (𝓞 K) (by decide : 3 ∣ 6)
+    sexticResidueSymbol 𝔞 ι 4 = ι (powerResidueSymbolIdeal 𝔞 3 (Quotient.mk 𝔞 2)) := by
+  have := HasEnoughRootsOfUnity.of_dvd (𝓞 K) (by decide : 3 ∣ 6)
+  have hfour : (4 : 𝓞 K ⧸ 𝔞) = Quotient.mk _ (2 : 𝓞 K) ^ 2 := by
+    rw [map_ofNat]
+    norm_num
+  rw [hfour, map_pow]
+  by_cases h : IsCoprime (span {(2 : 𝓞 K)}) 𝔞
+  · have hN₂ : (absNorm 𝔞).Coprime 2 :=
+      absNorm_coprime_of_isCoprime_span_natCast (by simpa using h.symm)
+    rw [← MulChar.pow_apply' _ (by decide : 2 ≠ 0),
+      sexticResidueSymbol_sq ι (hN₂.mul_right h𝔞), MulChar.ringHomComp_apply]
+  · rw [sexticResidueSymbol_apply, powerResidueSymbolIdeal_mk_eq_zero_iff.mpr h,
+      powerResidueSymbolIdeal_mk_eq_zero_iff.mpr h, map_zero, zero_pow (by decide)]
 
 /-- When `N 𝔞` is prime to six, the cube of the sextic character is the quadratic character. -/
 theorem sexticResidueSymbol_pow_three (h𝔞 : (absNorm 𝔞).Coprime 6) :
