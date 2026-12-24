@@ -39,9 +39,12 @@ def restrictOfMapEq (g : Isometry L M) (S : Submodule ℤ L) (T : Submodule ℤ 
 @[simp] theorem restrictOfMapEq_apply (g : Isometry L M) (S : Submodule ℤ L) (T : Submodule ℤ M)
     (h : S.map g.carrierEquiv.toLinearMap = T) (x : S) :
     (g.restrictOfMapEq S T h).carrierEquiv (L.restrictCarrierEquiv S x) =
-      M.restrictCarrierEquiv T (g.carrierEquiv.ofSubmodules S T h x) := by
+      M.restrictCarrierEquiv T ⟨g.carrierEquiv x, by
+        rw [← h]
+        exact Submodule.mem_map_of_mem x.property⟩ := by
   simp only [restrictOfMapEq, carrierEquiv_ofCarrierEquiv, LinearEquiv.trans_apply,
     LinearEquiv.symm_apply_apply]
+  exact congrArg _ (Subtype.ext (LinearEquiv.ofSubmodules_apply _ _ _))
 
 variable (S : Submodule ℤ L)
 
@@ -73,21 +76,17 @@ def restrictHom : submoduleStabilizer S →* Isometry (L.restrict S) (L.restrict
   toFun g := g.val.restrictOfMapEq S S ((mem_submoduleStabilizer_iff S _).mp g.property)
   map_one' := by
     refine ext_restrict S fun x ↦ ?_
-    rw [restrictOfMapEq_apply, carrierEquiv_one_apply]
-    refine congrArg _ (Subtype.ext ?_)
-    rw [LinearEquiv.ofSubmodules_apply, Subgroup.coe_one, carrierEquiv_one_apply]
+    simp only [restrictOfMapEq_apply, Subgroup.coe_one, carrierEquiv_one_apply]
   map_mul' g h := by
     refine ext_restrict S fun x ↦ ?_
-    rw [restrictOfMapEq_apply, carrierEquiv_mul_apply, restrictOfMapEq_apply,
-      restrictOfMapEq_apply]
-    refine congrArg _ (Subtype.ext ?_)
-    rw [LinearEquiv.ofSubmodules_apply, Subgroup.coe_mul, carrierEquiv_mul_apply,
-      LinearEquiv.ofSubmodules_apply, LinearEquiv.ofSubmodules_apply]
+    simp only [restrictOfMapEq_apply, Subgroup.coe_mul, carrierEquiv_mul_apply]
 
 @[simp] theorem restrictHom_apply (g : submoduleStabilizer S) (x : S) :
     (restrictHom S g).carrierEquiv (L.restrictCarrierEquiv S x) =
       L.restrictCarrierEquiv S
-        (g.val.carrierEquiv.ofSubmodules S S ((mem_submoduleStabilizer_iff S _).mp g.property) x) :=
+        ⟨g.val.carrierEquiv x, by
+          exact le_of_eq ((mem_submoduleStabilizer_iff S _).mp g.property)
+            (Submodule.mem_map_of_mem x.property)⟩ :=
   restrictOfMapEq_apply _ _ _ _ _
 
 /-- The restriction is trivial exactly when the submodule is fixed pointwise. -/
@@ -99,12 +98,9 @@ theorem mem_ker_restrictHom_iff (g : submoduleStabilizer S) :
     have h := restrictHom_apply S g ⟨x, hx⟩
     rw [hg, carrierEquiv_one_apply] at h
     have he := congrArg Subtype.val ((L.restrictCarrierEquiv _).injective h.symm)
-    rw [LinearEquiv.ofSubmodules_apply] at he
     exact he
   · intro hg
     refine ext_restrict S fun x ↦ ?_
-    rw [restrictHom_apply, carrierEquiv_one_apply]
-    refine congrArg _ (Subtype.ext ?_)
-    rw [LinearEquiv.ofSubmodules_apply, hg x x.property]
+    simp only [restrictHom_apply, carrierEquiv_one_apply, hg x x.property]
 
 end TauCeti.IntegralLattice.Isometry

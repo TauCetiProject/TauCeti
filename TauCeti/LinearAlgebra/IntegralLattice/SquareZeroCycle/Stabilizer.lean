@@ -171,8 +171,8 @@ theorem cycleOrthogonalRestrictHom_apply (g : C.rotationStabilizer) (x : C.cycle
     (C.cycleOrthogonalRestrictHom g).carrierEquiv (L.restrictCarrierEquiv C.cycleOrthogonal x) =
       L.restrictCarrierEquiv C.cycleOrthogonal
         ⟨g.val.carrierEquiv x, C.carrierEquiv_mem_cycleOrthogonal g x.property⟩ := by
-  rw [cycleOrthogonalRestrictHom, MonoidHom.comp_apply, Isometry.restrictHom_apply]
-  exact congrArg _ (Subtype.ext (LinearEquiv.ofSubmodules_apply _ _ _))
+  simp only [cycleOrthogonalRestrictHom, MonoidHom.comp_apply, Isometry.restrictHom_apply,
+    Subgroup.coe_inclusion]
 
 /-- The kernel consists of the isometries fixing the orthogonal complement pointwise. -/
 theorem mem_ker_cycleOrthogonalRestrictHom_iff (g : C.rotationStabilizer) :
