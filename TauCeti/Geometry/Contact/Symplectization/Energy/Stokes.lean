@@ -40,7 +40,9 @@ map of the cylinder `ℝ × S¹`. The **action** of the loop `f(s, ·)` is `A(s)
   (`TauCeti.SmoothForm.pathIntegral_eq_of_isClosed`).
 
 The energies take a field of candidate differentials. The field of an actual map `(a, f)` is
-`TauCeti.cylinderMapDeriv I a f`, with components the differentials of `a` and `f`.
+`TauCeti.cylinderMapDeriv I a f`, with components the differentials of `a` and `f`. Along it, the
+density of `f^*dα` is the curl of the coefficients of `f^*α`
+(`TauCeti.SmoothForm.omegaEnergyDensity_mextDerivₗ_cylinderMapDeriv`).
 
 ## References
 
@@ -59,49 +61,6 @@ open scoped Manifold ENNReal NNReal Topology
 
 namespace TauCeti
 
-/-! ### The differential of a map into the cylinder -/
-
-section Deriv
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-
-variable (I) in
-/-- The differential of a map `(a, f)` from the plane into `ℝ × M`, as a linear map into
-`ℝ × T_{f z} M`: its components are the differentials of `a` and `f`. This is the differential
-field to use in `TauCeti.SmoothForm.omegaEnergy` and `TauCeti.SmoothForm.endEnergy` for a
-differentiable map. -/
-def cylinderMapDeriv (a : ℝ × ℝ → ℝ) (f : ℝ × ℝ → M) (z : ℝ × ℝ) :
-    (ℝ × ℝ) →ₗ[ℝ] ℝ × TangentSpace I (f z) :=
-  (fderiv ℝ a z : (ℝ × ℝ) →ₗ[ℝ] ℝ).prod
-    (ContinuousLinearMap.toLinearMap (M := ℝ × ℝ) (mfderiv 𝓘(ℝ, ℝ × ℝ) I f z))
-
-variable {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M}
-
-@[simp]
-theorem cylinderMapDeriv_apply (z v : ℝ × ℝ) :
-    cylinderMapDeriv I a f z v = (fderiv ℝ a z v, mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v) :=
-  (rfl)
-
-/-- If the map `(a, f)` into `ℝ × M` has manifold derivative `L` at `z`, then
-`TauCeti.cylinderMapDeriv I a f z` is `L`. -/
-theorem cylinderMapDeriv_eq_of_hasMFDerivAt {z : ℝ × ℝ}
-    {L : (ℝ × ℝ) →L[ℝ] ℝ × TangentSpace I (f z)}
-    (h : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ).prod I) (fun z ↦ (a z, f z)) z L) :
-    cylinderMapDeriv I a f z = L := by
-  have h₁ : HasFDerivAt a ((ContinuousLinearMap.fst ℝ ℝ (TangentSpace I (f z))).comp L) z :=
-    hasMFDerivAt_iff_hasFDerivAt.1
-      (HasMFDerivAt.comp (g := Prod.fst) z (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := I) _) h)
-  have h₂ : HasMFDerivAt 𝓘(ℝ, ℝ × ℝ) I f z
-      ((ContinuousLinearMap.snd ℝ ℝ (TangentSpace I (f z))).comp L) :=
-    (hasMFDerivAt_snd (I := 𝓘(ℝ, ℝ)) (I' := I) (a z, f z)).comp z h
-  refine LinearMap.ext fun v ↦ ?_
-  rw [cylinderMapDeriv_apply, h₁.fderiv, h₂.mfderiv]
-  -- The right-hand side is `(fst (L v), snd (L v))`, which is `L v`.
-  rfl
-
-end Deriv
-
 /-! ### Stokes' formula on rectangles -/
 
 namespace SmoothForm
@@ -109,27 +68,8 @@ namespace SmoothForm
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
 
-section Densities
-
-variable [IsManifold I 1 M]
-  {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2} {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M}
-
-/-- The end-energy density of a map `(a, f)` in terms of the partial derivatives of `a` and `f`:
-`∂_s a α(∂_t f) - ∂_t a α(∂_s f)`. -/
-theorem endEnergyDensity_cylinderMapDeriv (z : ℝ × ℝ) :
-    α.endEnergyDensity f (cylinderMapDeriv I a f) z =
-      fderiv ℝ a z (1, 0) * α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((0, 1) : ℝ × ℝ)] -
-        fderiv ℝ a z (0, 1) * α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((1, 0) : ℝ × ℝ)] := by
-  simp only [endEnergyDensity_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
-    cylinderMapDeriv_apply, degreeOneEquiv_coe_apply]
-
-/-- The ω-energy density of a map `(a, f)` is `ω(∂_s f, ∂_t f)`; it does not depend on `a`. -/
-theorem omegaEnergyDensity_cylinderMapDeriv (z : ℝ × ℝ) :
-    ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z =
-      ω.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((1, 0) : ℝ × ℝ),
-        mfderiv 𝓘(ℝ, ℝ × ℝ) I f z ((0, 1) : ℝ × ℝ)] := by
-  simp only [omegaEnergyDensity_def, stdComplexLineReal_eq, stdComplexLineImag_eq,
-    cylinderMapDeriv_apply, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
+variable [IsManifold I 2 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2} {a : ℝ × ℝ → ℝ}
+  {f : ℝ × ℝ → M}
 
 private theorem contDiff_apply_mfderiv (α : SmoothForm I M ℝ 1)
     (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f) (v : ℝ × ℝ) :
@@ -137,32 +77,10 @@ private theorem contDiff_apply_mfderiv (α : SmoothForm I M ℝ 1)
   (α.isSmoothForm.of_le (by simp)).contDiff_apply_mfderiv
     (by simpa [one_add_one_eq_two] using hf) v
 
-/-- The end-energy density of a `C¹` map `(a, f)` is continuous. -/
-theorem continuous_endEnergyDensity (α : SmoothForm I M ℝ 1) (ha : ContDiff ℝ 1 a)
-    (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) :
-    Continuous (α.endEnergyDensity f (cylinderMapDeriv I a f)) := by
-  rw [funext (endEnergyDensity_cylinderMapDeriv (α := α) (a := a) (f := f))]
-  have h (v : ℝ × ℝ) : Continuous fun z ↦ fderiv ℝ a z v :=
-    (ha.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  have hα (v : ℝ × ℝ) : Continuous fun z ↦ α.val (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z v] :=
-    ((α.isSmoothForm.of_le (by simp)).contDiff_apply_mfderiv (m := 0) (by simpa using hf)
-      v).continuous
-  exact ((h _).mul (hα _)).sub ((h _).mul (hα _))
-
-/-- The ω-energy density of a map whose component `f` is `C¹` is continuous. -/
-theorem continuous_omegaEnergyDensity (ω : SmoothForm I M ℝ 2) (a : ℝ × ℝ → ℝ)
-    (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f) :
-    Continuous (ω.omegaEnergyDensity f (cylinderMapDeriv I a f)) := by
-  rw [funext (omegaEnergyDensity_cylinderMapDeriv (ω := ω) (a := a) (f := f))]
-  exact (ω.isSmoothForm.of_le (by simp)).continuous_apply_mfderiv hf _ _
-
-end Densities
-
-variable [IsManifold I 2 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2} {a : ℝ × ℝ → ℝ}
-  {f : ℝ × ℝ → M}
-
-/-- The density of `f^*dα` is the curl `∂_s (f^*α)(∂_t) - ∂_t (f^*α)(∂_s)`. -/
-private theorem omegaEnergyDensity_mextDerivₗ_eq (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f) (z : ℝ × ℝ) :
+/-- The density of `f^*dα` along the differential of a `C²` map `(a, f)` is the curl
+`∂_s (f^*α)(∂_t) - ∂_t (f^*α)(∂_s)` of the coefficients of `f^*α`. -/
+theorem omegaEnergyDensity_mextDerivₗ_cylinderMapDeriv (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f)
+    (z : ℝ × ℝ) :
     (mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f) z =
       fderiv ℝ (fun w ↦ α.val (f w) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f w ((0, 1) : ℝ × ℝ)]) z (1, 0) -
         fderiv ℝ (fun w ↦ α.val (f w) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f w ((1, 0) : ℝ × ℝ)]) z (0, 1) := by
@@ -231,7 +149,7 @@ theorem setIntegral_deriv_mul_endEnergyDensity_add (α : SmoothForm I M ℝ 1) {
   rw [← h]
   refine setIntegral_congr_fun (measurableSet_Icc.prod measurableSet_Icc) fun z _ ↦ ?_
   simp only [hprod hP1, hprod hQ1, endEnergyDensity_cylinderMapDeriv,
-    omegaEnergyDensity_mextDerivₗ_eq hf]
+    omegaEnergyDensity_mextDerivₗ_cylinderMapDeriv hf]
   ring
 
 /-- **Stokes' formula for the action.** For a `C²` map `f` with `f(s, 1) = f(s, 0)`, the integral
@@ -263,7 +181,7 @@ theorem monotone_pathIntegral_of_omegaEnergyDensity_nonneg
 /-! ### Control of the action by the ω-energy -/
 
 /-- Where `|f^*dα| ≤ C f^*ω`, the integral of `|f^*dα|` is at most `C` times the ω-energy. -/
-theorem lintegral_eNorm_omegaEnergyDensity_mextDerivₗ_le {C : ℝ≥0} {S : Set (ℝ × ℝ)}
+theorem setLIntegral_eNorm_omegaEnergyDensity_mextDerivₗ_le {C : ℝ≥0} {S : Set (ℝ × ℝ)}
     (hS : MeasurableSet S)
     (hC : ∀ z ∈ S, |(mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f) z| ≤
       C * ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z) :
@@ -275,16 +193,16 @@ theorem lintegral_eNorm_omegaEnergyDensity_mextDerivₗ_le {C : ℝ≥0} {S : Se
   exact ENNReal.ofReal_le_ofReal (hC z hz)
 
 /-- **Integrability of `f^*dα` from finite ω-energy.** If `|f^*dα| ≤ C f^*ω` pointwise on a
-measurable set and the ω-energy over that set is finite, then `f^*dα` is integrable over it. -/
+measurable set and `C` times the ω-energy over that set is finite, then `f^*dα` is integrable over
+it. -/
 theorem integrableOn_omegaEnergyDensity_mextDerivₗ {C : ℝ≥0} {S : Set (ℝ × ℝ)}
     (hS : MeasurableSet S) (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 f)
     (hC : ∀ z ∈ S, |(mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f) z| ≤
       C * ω.omegaEnergyDensity f (cylinderMapDeriv I a f) z)
-    (hE : ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict S) ≠ ∞) :
+    (hE : C * ω.omegaEnergy f (cylinderMapDeriv I a f) (volume.restrict S) ≠ ∞) :
     IntegrableOn ((mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f)) S :=
   ⟨(continuous_omegaEnergyDensity _ a hf).aestronglyMeasurable,
-    (lintegral_eNorm_omegaEnergyDensity_mextDerivₗ_le hS hC).trans_lt
-      (ENNReal.mul_lt_top ENNReal.coe_lt_top hE.lt_top)⟩
+    (setLIntegral_eNorm_omegaEnergyDensity_mextDerivₗ_le hS hC).trans_lt hE.lt_top⟩
 
 /-- **The variation of the action is controlled by the ω-energy.** If `|f^*dα| ≤ C f^*ω` pointwise
 on `[s₀, s₁] × [0, 1]`, then the actions of the loops `f(s₀, ·)` and `f(s₁, ·)` differ by at most
@@ -300,7 +218,8 @@ theorem ofReal_abs_pathIntegral_sub_le (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2
         (volume.restrict (Icc s₀ s₁ ×ˢ Icc 0 1)) := by
   rw [← setIntegral_omegaEnergyDensity_mextDerivₗ α a hf hpf hs, ← Real.eNorm_eq_ofReal_abs]
   exact (eNorm_integral_le_lintegral_eNorm _).trans
-    (lintegral_eNorm_omegaEnergyDensity_mextDerivₗ_le (measurableSet_Icc.prod measurableSet_Icc) hC)
+    (setLIntegral_eNorm_omegaEnergyDensity_mextDerivₗ_le
+      (measurableSet_Icc.prod measurableSet_Icc) hC)
 
 /-- **The action converges at the ends.** If `f^*dα` is integrable over the strip, then the actions
 of the loops `f(s, ·)` have a limit as `s → -∞` and a limit as `s → ∞`. -/
@@ -335,7 +254,7 @@ variable {A₁ A₂ : ℝ}
 /-- **Stokes' formula for the limits of the action.** If `f^*dα` is integrable over the strip, its
 integral is the difference of the limits `A₂` and `A₁` of the actions of the loops `f(s, ·)` as
 `s → ∞` and `s → -∞`. -/
-theorem setIntegral_univ_omegaEnergyDensity_mextDerivₗ (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f)
+theorem setIntegral_univ_prod_omegaEnergyDensity_mextDerivₗ (hf : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 f)
     (hpf : ∀ s, f (s, 1) = f (s, 0))
     (hd : IntegrableOn ((mextDerivₗ I 1 α).omegaEnergyDensity f (cylinderMapDeriv I a f))
       (univ ×ˢ Icc 0 1))
@@ -383,7 +302,9 @@ theorem integrableOn_omegaEnergyDensity_mextDerivₗ_of_nonneg (hf : ContMDiff �
   integrableOn_omegaEnergyDensity_mextDerivₗ (ω := mextDerivₗ I 1 α) (C := 1)
     (MeasurableSet.univ.prod measurableSet_Icc) (hf.of_le one_le_two)
     (fun z hz ↦ by simp [abs_of_nonneg (hd0 z hz)])
-    (by rw [omegaEnergy_mextDerivₗ_eq_ofReal_sub hf hpf hd0 hA₁ hA₂]; exact ENNReal.ofReal_ne_top)
+    (by
+      rw [ENNReal.coe_one, one_mul, omegaEnergy_mextDerivₗ_eq_ofReal_sub hf hpf hd0 hA₁ hA₂]
+      exact ENNReal.ofReal_ne_top)
 
 end Cylinder
 
