@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 public import TauCeti.Analysis.Distribution.Rectifiable.Restriction
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Constructions.BorelSpace.AffineSubspace
@@ -50,7 +51,8 @@ theorem isIntegerRectifiable_affinePlaneCurrent {u : Fin k → E} (hu : Orthonor
   refine isIntegerRectifiable_frameCurrent_of_sub_mem_span hu a
     (measurable_const.indicator hP) ?_ ?_
   · rw [hθreal]
-    exact locallyIntegrableOn_affinePlane_indicator hu a
+    exact (Submodule.locallyIntegrable_indicator_mk' _ a
+      hu.finrank_span_range_fin).locallyIntegrableOn _
   · intro x hx
     have hxP : x ∈ P := mem_of_indicator_ne_zero hx
     exact AffineSubspace.mem_mk'.mp hxP
@@ -60,7 +62,8 @@ theorem massMeasure_affinePlaneCurrent {u : Fin k → E} (hu : Orthonormal ℝ u
     massMeasure (affinePlaneCurrent (n := n) Ω a u) =
       (μHE[k].restrict (AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E)).comap
         ((↑) : Ω → E) := by
-  rw [affinePlaneCurrent, massMeasure_frameCurrent (locallyIntegrableOn_affinePlane_indicator hu a)
+  have hint := Submodule.locallyIntegrable_indicator_mk' _ a hu.finrank_span_range_fin
+  rw [affinePlaneCurrent, massMeasure_frameCurrent (hint.locallyIntegrableOn _)
     measurable_const (fun _ _ ↦ hu)]
   congr 1
   let P := AffineSubspace.mk' a (Submodule.span ℝ (range u))
@@ -80,7 +83,8 @@ theorem affinePlaneCurrent_apply {u : Fin k → E} (hu : Orthonormal ℝ u) (a :
       ∫ x in (AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E), ω x u ∂μHE[k] :=
   frameCurrent_indicator_one_apply
     (AffineSubspace.mk' a (Submodule.span ℝ (range u))).measurableSet_of_finiteDimensional
-    (locallyIntegrableOn_affinePlane_indicator hu a) measurable_const (fun _ _ ↦ hu) ω
+    ((Submodule.locallyIntegrable_indicator_mk' _ a
+      hu.finrank_span_range_fin).locallyIntegrableOn _) measurable_const (fun _ _ ↦ hu) ω
 
 /-- The mass of a measurable set in the open domain is the volume of its preimage under the
 affine parametrization, restricted to the domain. -/
@@ -95,8 +99,10 @@ theorem massMeasure_affinePlaneCurrent_preimage {u : Fin k → E} (hu : Orthonor
   calc
     _ = μ (s ∩ Ω) := (massMeasure_affinePlaneCurrent hu a ▸ h)
     _ = _ := by
+      have hmap := (Submodule.span ℝ (range u)).euclideanHausdorffMeasure_restrict_mk'_eq_map a
+      rw [hu.finrank_span_range_fin] at hmap
       dsimp only [μ, P]
-      rw [restrict_affinePlane_eq_map hu a,
+      rw [hmap,
         Measure.map_apply ((Submodule.span ℝ (range u)).isometry_add_coe a).continuous.measurable
           (hs.inter Ω.isOpen.measurableSet)]
 

@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Euclidean.Volume.Measure
 public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.Normed.Group.Submodule
 import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import TauCeti.LinearAlgebra.AffineSpace.AffineSubspace
@@ -92,6 +91,12 @@ restricted to the frontier of a preimage to its restriction to the frontier of t
 isometry of a finite-dimensional space `F` onto `ℝ × E`, the dimensions `dim F - 1` and `dim E`
 agree, which gives the form used for surface measure on domains of `F`:
 `AffineIsometryEquiv.measurePreserving_euclideanHausdorffMeasure_finrank_sub_one_restrict_frontier`.
+
+For a finite-dimensional linear subspace `U` of a real inner product space and a point `a`, the
+restriction of `μHE[finrank ℝ U]` to the affine subspace through `a` with direction `U` is the image
+of the Lebesgue measure of `U` under `v ↦ a + v`
+(`Submodule.euclideanHausdorffMeasure_restrict_mk'_eq_map`). It is locally finite, so the indicator
+of this affine subspace is locally integrable (`Submodule.locallyIntegrable_indicator_mk'`).
 
 For a linear subspace `T` of dimension `k` of a finite-dimensional real inner product space,
 `μHE[k]⌞T` is the image of the Lebesgue measure of `T` under the inclusion
@@ -571,15 +576,64 @@ end AffineSubspace
 
 namespace Submodule
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The Euclidean Hausdorff measure of the dimension of a subspace `T`, restricted to `T`, is the
-image of the Lebesgue measure of `T` under the inclusion. -/
-theorem euclideanHausdorffMeasure_restrict_eq_map (T : Submodule ℝ E) :
-    μHE[finrank ℝ T].restrict (T : Set E) = (volume : Measure T).map Subtype.val := by
+section Translate
+
+variable (U : Submodule ℝ E) [FiniteDimensional ℝ U] (a : E)
+
+/-- The Euclidean Hausdorff measure of the dimension of a finite-dimensional subspace `U`,
+restricted to the affine subspace through `a` with direction `U`, is the image of the Lebesgue
+measure of `U` under `v ↦ a + v`. -/
+theorem euclideanHausdorffMeasure_restrict_mk'_eq_map :
+    μHE[finrank ℝ U].restrict (AffineSubspace.mk' a U : Set E) =
+      (volume : Measure U).map fun v : U ↦ a + (v : E) := by
   rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
-    isometry_subtypeVal.map_euclideanHausdorffMeasure, Subtype.range_coe]
+    (U.isometry_add_coe a).map_euclideanHausdorffMeasure, AffineSubspace.range_add_coe_eq_mk']
+
+/-- The Euclidean Hausdorff measure of the dimension of a finite-dimensional subspace, restricted
+to a translate of the subspace, is locally finite. -/
+instance isLocallyFiniteMeasure_euclideanHausdorffMeasure_restrict_mk' :
+    IsLocallyFiniteMeasure (μHE[finrank ℝ U].restrict (AffineSubspace.mk' a U : Set E)) := by
+  have he := U.isometry_add_coe a
+  refine ⟨fun x ↦ ⟨Metric.closedBall x 1, Metric.closedBall_mem_nhds x one_pos, ?_⟩⟩
+  rw [U.euclideanHausdorffMeasure_restrict_mk'_eq_map a,
+    Measure.map_apply he.continuous.measurable measurableSet_closedBall]
+  exact (Metric.isCompact_of_isClosed_isBounded (Metric.isClosed_closedBall.preimage he.continuous)
+    (he.antilipschitzWith.isBounded_preimage Metric.isBounded_closedBall)).measure_lt_top
+
+/-- The indicator of the affine subspace through `a` with direction a subspace `U` of dimension
+`k` is locally integrable for `μHE[k]`. -/
+theorem locallyIntegrable_indicator_mk' {k : ℕ} (hU : finrank ℝ U = k) :
+    LocallyIntegrable ((AffineSubspace.mk' a U : Set E).indicator (1 : E → ℝ)) μHE[k] := by
+  subst hU
+  have : FiniteDimensional ℝ (AffineSubspace.mk' a U).direction := by
+    rwa [AffineSubspace.direction_mk']
+  have hm := (AffineSubspace.mk' a U).measurableSet_of_finiteDimensional
+  intro x
+  obtain ⟨s, hs, h⟩ := locallyIntegrable_const (1 : ℝ)
+    (μ := μHE[finrank ℝ U].restrict (AffineSubspace.mk' a U : Set E)) x
+  refine ⟨s, hs, ?_⟩
+  rwa [IntegrableOn, integrable_indicator_iff hm, IntegrableOn, Measure.restrict_comm hm]
+
+/-- The Euclidean Hausdorff measure of the dimension of a finite-dimensional subspace `U`,
+restricted to `U`, is the image of the Lebesgue measure of `U` under the inclusion. -/
+theorem euclideanHausdorffMeasure_restrict_eq_map :
+    μHE[finrank ℝ U].restrict (U : Set E) = (volume : Measure U).map Subtype.val := by
+  simpa only [AffineSubspace.coe_mk'_zero, zero_add] using
+    U.euclideanHausdorffMeasure_restrict_mk'_eq_map 0
+
+/-- The Euclidean Hausdorff measure of the dimension of a finite-dimensional subspace, restricted
+to the subspace, is locally finite. -/
+instance isLocallyFiniteMeasure_euclideanHausdorffMeasure_restrict :
+    IsLocallyFiniteMeasure (μHE[finrank ℝ U].restrict (U : Set E)) := by
+  simpa only [AffineSubspace.coe_mk'_zero] using
+    U.isLocallyFiniteMeasure_euclideanHausdorffMeasure_restrict_mk' 0
+
+end Translate
+
+variable [FiniteDimensional ℝ E]
 
 /-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, of a measurable set `s` is
 the volume of the part of `s` in `T`. -/
@@ -587,15 +641,6 @@ theorem euclideanHausdorffMeasure_restrict_apply (T : Submodule ℝ E) {s : Set 
     (hs : MeasurableSet s) :
     μHE[finrank ℝ T].restrict (T : Set E) s = volume (Subtype.val ⁻¹' s : Set T) := by
   rw [T.euclideanHausdorffMeasure_restrict_eq_map, Measure.map_apply measurable_subtypeVal hs]
-
-/-- The Euclidean Hausdorff measure of the dimension of a subspace, restricted to the subspace, is
-locally finite. -/
-instance isLocallyFiniteMeasure_euclideanHausdorffMeasure_restrict (T : Submodule ℝ E) :
-    IsLocallyFiniteMeasure (μHE[finrank ℝ T].restrict (T : Set E)) := by
-  have := Measure.isFiniteMeasureOnCompacts_map_of_isProperMap (volume : Measure T)
-    T.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal.isProperMap
-  rw [T.euclideanHausdorffMeasure_restrict_eq_map]
-  infer_instance
 
 /-- The measure `μHE[k]⌞T`, with `k` the dimension of the subspace `T`, gives a sphere of nonzero
 radius about a point of `T` measure zero. -/
@@ -651,60 +696,6 @@ end Submodule
 
 namespace TauCeti
 
-section AffinePlane
-
-open Metric
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {Ω : TopologicalSpace.Opens E} {k : ℕ}
-
-/-- Euclidean Hausdorff measure on an affine plane parametrized by an orthonormal frame
-is the image of volume under the affine parametrization. -/
-theorem restrict_affinePlane_eq_map {u : Fin k → E} (hu : Orthonormal ℝ u) (a : E) :
-    letI : FiniteDimensional ℝ (Submodule.span ℝ (range u)) :=
-      FiniteDimensional.span_of_finite ℝ (finite_range u)
-    μHE[k].restrict (AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E) =
-      (volume : Measure (Submodule.span ℝ (range u))).map
-        (fun v : Submodule.span ℝ (range u) ↦ a + (v : E)) := by
-  let U := Submodule.span ℝ (range u)
-  let : FiniteDimensional ℝ U := FiniteDimensional.span_of_finite ℝ (finite_range u)
-  change μHE[k].restrict (AffineSubspace.mk' a U : Set E) =
-    (volume : Measure U).map (fun v : U ↦ a + (v : E))
-  rw [← AffineSubspace.range_add_coe_eq_mk', ← (U.isometry_add_coe a).map_euclideanHausdorffMeasure]
-  have hm : (μHE[k] : Measure U) = volume :=
-    (congrArg (fun d ↦ (μHE[d] : Measure U)) hu.finrank_span_range_fin.symm).trans
-      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := U))
-  exact congrArg (Measure.map (fun v : U ↦ a + (v : E))) hm
-
-/-- The indicator of an affine plane parametrized by an orthonormal frame is locally
-integrable on an open set for the Euclidean Hausdorff measure of its dimension. -/
-theorem locallyIntegrableOn_affinePlane_indicator {u : Fin k → E}
-    (hu : Orthonormal ℝ u) (a : E) :
-    LocallyIntegrableOn
-      ((AffineSubspace.mk' a (Submodule.span ℝ (range u)) : Set E).indicator (1 : E → ℝ))
-      Ω μHE[k] := by
-  let U := Submodule.span ℝ (range u)
-  let : FiniteDimensional ℝ U := FiniteDimensional.span_of_finite ℝ (finite_range u)
-  let P := AffineSubspace.mk' a U
-  let : FiniteDimensional ℝ P.direction :=
-    (AffineSubspace.direction_mk' a U).symm ▸ (inferInstance : FiniteDimensional ℝ U)
-  have he := U.isometry_add_coe a
-  have hP := P.measurableSet_of_finiteDimensional
-  apply LocallyIntegrable.locallyIntegrableOn
-  intro x
-  have hcompact : IsCompact ((fun v : U ↦ a + (v : E)) ⁻¹' closedBall x 1) :=
-    Metric.isCompact_of_isClosed_isBounded (isClosed_closedBall.preimage he.continuous)
-      (he.antilipschitzWith.isBounded_preimage isBounded_closedBall)
-  have hfinite : μHE[k].restrict (P : Set E) (closedBall x 1) ≠ ∞ := by
-    rw [restrict_affinePlane_eq_map hu a,
-      Measure.map_apply he.continuous.measurable measurableSet_closedBall]
-    exact hcompact.measure_lt_top.ne
-  refine ⟨closedBall x 1, closedBall_mem_nhds x one_pos, ?_⟩
-  rw [IntegrableOn, integrable_indicator_iff hP, IntegrableOn, Measure.restrict_comm hP]
-  exact integrableOn_const hfinite
-
-end AffinePlane
-
 open scoped RealInnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {ν : F}
@@ -735,10 +726,9 @@ theorem euclideanHausdorffMeasure_restrict_setOf_inner_eq (hν : ‖ν‖ = 1) (
   have hν0 : ν ≠ 0 := norm_ne_zero_iff.1 (hν ▸ one_ne_zero)
   have : Nontrivial F := ⟨⟨ν, 0, hν0⟩⟩
   have : Fact (finrank ℝ F = finrank ℝ F - 1 + 1) := ⟨(Nat.sub_add_cancel finrank_pos).symm⟩
-  rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume,
-    Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0,
-    (Submodule.isometry_add_coe (ℝ ∙ ν)ᗮ (c • ν)).map_euclideanHausdorffMeasure]
-  exact congrArg _ (range_smul_add_coe_orthogonal hν c).symm
+  rw [← range_smul_add_coe_orthogonal hν c, AffineSubspace.range_add_coe_eq_mk',
+    ← Submodule.euclideanHausdorffMeasure_restrict_mk'_eq_map,
+    Submodule.finrank_orthogonal_span_singleton (n := finrank ℝ F - 1) hν0]
 
 /-- **A hyperplane has infinite Hausdorff measure.** For a unit vector `ν` of a space of dimension
 `n ≥ 2`, the hyperplane `{x | ⟪x, ν⟫ = c}` has infinite `μHE[n - 1]` measure. -/
