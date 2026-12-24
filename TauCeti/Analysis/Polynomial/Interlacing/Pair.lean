@@ -10,7 +10,7 @@ public import Mathlib.Data.Fin.VecNotation
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
 import TauCeti.Analysis.Polynomial.Interlacing.ConvexCombination
-import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Arctan
 
 /-!
 # Common interlacing of two polynomials
@@ -48,23 +48,17 @@ private theorem aeval_polar (hf : f.Splits) (x t : ℝ) (ht : 0 < t) :
     ∃ a : ℝ, 0 < a ∧ aeval ((x : ℂ) + I / t) f =
       I ^ f.natDegree * (↑(f.leadingCoeff * a) * Complex.exp (↑(phase f x t) * I)) := by
   let z := (x : ℂ) + I / t
-  have him (r : ℝ) : (z - r).im = t⁻¹ := by
-    simp [z, div_eq_mul_inv, ← Complex.ofReal_inv]
-  have hpos (r : ℝ) : 0 < (z - r).im := by rw [him]; exact inv_pos.mpr ht
-  have polar (r : ℝ) : z - r = I * ↑‖z - r‖ * Complex.exp (↑(arctan (t * (r - x))) * I) := by
-    have hu : (z - r).re / (z - r).im = -(t * (r - x)) := by
-      rw [him, div_inv_eq_mul]
-      simp only [z, div_eq_mul_inv, ← Complex.ofReal_inv, Complex.sub_re, Complex.add_re,
-        Complex.I_mul_re, Complex.ofReal_im, neg_zero, add_zero, Complex.ofReal_re]
-      ring
-    have he := Complex.norm_mul_exp_arg_mul_I (z - r)
-    rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (hpos r), hu, arctan_neg,
-      sub_neg_eq_add] at he
-    push_cast at he
-    simp only [add_mul, Complex.exp_add, Complex.exp_pi_div_two_mul_I] at he
-    exact he.symm.trans (by ring)
-  refine ⟨∏ j ∈ range f.natDegree, ‖z - ↑(f.sortedRoots.getD j 0)‖, ?_, ?_⟩
-  · exact prod_pos fun _ _ ↦ norm_pos_iff.mpr (Complex.ne_zero_of_im_pos (hpos _))
+  let radius (r : ℝ) := t⁻¹ * √(1 + (t * (r - x)) ^ 2)
+  have polar (r : ℝ) : z - r = I * ↑(radius r) * Complex.exp (↑(arctan (t * (r - x))) * I) := by
+    have factor : z - r = I / t * (1 + ↑(t * (r - x)) * I) := by
+      simp only [z, Complex.ofReal_mul, Complex.ofReal_sub]
+      field_simp
+      ring_nf
+      simp [Complex.I_sq, sub_eq_add_neg]
+    rw [factor, Complex.one_add_mul_I_eq_sqrt_mul_exp]
+    simp only [radius, Complex.ofReal_mul, Complex.ofReal_inv, div_eq_mul_inv, mul_assoc]
+  refine ⟨∏ j ∈ range f.natDegree, radius (f.sortedRoots.getD j 0), ?_, ?_⟩
+  · exact prod_pos fun _ _ ↦ by unfold radius; positivity
   rw [hf.aeval_eq_prod_sortedRoots_getD z]
   simp only [Complex.coe_algebraMap]
   rw [prod_congr rfl (fun i (_ : i ∈ range f.natDegree) ↦ polar (f.sortedRoots.getD i 0))]
