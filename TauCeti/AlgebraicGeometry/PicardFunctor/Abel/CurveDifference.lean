@@ -126,15 +126,10 @@ def curveDifferenceToPicZeroFppf : yoneda.obj (Over.mk f ⊗ Over.mk f) ⋙ ulif
   app T := TypeCat.ofHom fun p ↦ curveDifferenceClass f p.down
   naturality T T' φ := by
     ext ⟨p⟩
-    have key (q : T.unop ⟶ Over.mk f) :
-        (abelMapToPicFppf f).app T' ⟨φ.unop ≫ q⟩ =
-          (relativePicardFppfSheaf f).obj.map φ ((abelMapToPicFppf f).app T ⟨q⟩) :=
-      NatTrans.naturality_apply (abelMapToPicFppf f) φ
-        (ULift.up q : (yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1}).obj T)
     refine Subtype.ext ?_
     dsimp
-    simp only [curveDifferenceClass, Category.assoc, key]
-    exact (((relativePicardFppfSheaf f).obj.map φ).hom.map_sub _ _).symm
+    simp only [curveDifferenceClass, Category.assoc, abelMapToPicFppf_app_comp]
+    exact (relativePicardFppfSheaf_forget_map_sub f φ _ _).symm
 
 /-- The curve difference of `(x, y)` is `[𝒪(Γ_y)] - [𝒪(Γₓ)]`. -/
 @[simp↓]

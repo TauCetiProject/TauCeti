@@ -23,6 +23,13 @@ index where a coefficient is nonzero (`TauCeti.exists_pairOccursInColumnsAt_of_s
 a pair that passes from each index to the next occurs at every later index: this is
 `Fin.monotone_iff_le_succ` for the predicate `fun i ↦ PairOccursInColumnsAt v w i a b`.
 
+If pairs with unit leading coefficients occur at every index from `j` on, descending induction
+prescribes the coefficients of a common vector from `j` on
+(`TauCeti.exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt`). This induction is adapted from
+`New.Filling.exists_frameImage_eq_of_pairOccursAt` in `src/New/Spanning/Unfolding/Link.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, which descends from
+lsernau/grh-lean.
+
 The dual test and shift are the algebraic steps in `pairOccursInColumnsAt_of_forall_mul_vecMul_eq`
 and `pairOccursAt_succ` in lsernau/grh-lean, `New/Spanning/Unfolding/Climbing.lean` at `72fead1`.
 The leading pair of a relation is adapted from `New.IsTopIndex`, `New.exists_isTopIndex` and
@@ -213,6 +220,55 @@ theorem PairOccursInColumnsAt.succ_of_forall_dual_apply_shift_eq {j : Fin n}
     hs w y (fun i hi ↦ (hz i hi.not_ge).2) hw, hx, hy] at htest
 
 end Field
+
+section Prescribe
+
+variable {K V : Type*} [Ring K] [AddCommGroup V] [Module K V] {n : ℕ} {v w : Fin n → V}
+
+/-- If at every index `k ≥ j` a pair occurs for `v` and `w` whose leading coefficient on the side
+of `w` is a unit, then a common vector of the spans of `v` and `w` can be found whose coefficients
+in `w` are prescribed from `j` on. If the prescribed coefficients vanish from some index `m` on, so
+do the coefficients of this vector in both families. -/
+theorem exists_sum_eq_and_apply_eq_of_pairOccursInColumnsAt {j : ℕ} {a b : Fin n → K}
+    (h : ∀ k : Fin n, j ≤ k → PairOccursInColumnsAt v w k (a k) (b k))
+    (hb : ∀ k : Fin n, j ≤ k → IsUnit (b k)) (z : Fin n → K) :
+    ∃ x y : Fin n → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
+      (∀ k : Fin n, j ≤ k → y k = z k) ∧
+      ∀ m : ℕ, (∀ k : Fin n, m ≤ k → z k = 0) →
+        ∀ k : Fin n, m ≤ k → x k = 0 ∧ y k = 0 := by
+  -- Descending induction on `k`: the coefficients at the indices `i ≥ k` are corrected one by one
+  -- by a multiple of the pair at `i`, which has no coefficients above `i`. The multiple is `0` as
+  -- long as the prescribed coefficients vanish.
+  suffices H : ∀ k : Fin (n + 1), ∃ x y : Fin n → K, ∑ i, x i • v i = ∑ i, y i • w i ∧
+      (∀ i : Fin n, k ≤ i.castSucc → j ≤ i → y i = z i) ∧
+      ∀ m : ℕ, (∀ i : Fin n, m ≤ i → z i = 0) →
+        ∀ i : Fin n, m ≤ i → x i = 0 ∧ y i = 0 by
+    obtain ⟨x, y, hxy, H, H0⟩ := H 0
+    exact ⟨x, y, hxy, fun i hi ↦ H i (Fin.zero_le _) hi, H0⟩
+  intro k
+  induction k using Fin.reverseInduction with
+  | last => exact ⟨0, 0, by simp, fun i hi ↦ absurd hi (not_le.2 i.castSucc_lt_last), by simp⟩
+  | cast k ih =>
+    obtain ⟨x, y, hxy, H, H0⟩ := ih
+    by_cases hk : j ≤ k
+    · obtain ⟨X, Y, hXY, -, hYk, habove⟩ := pairOccursInColumnsAt_iff_exists_sum_eq.1 (h k hk)
+      set t := (z k - y k) * ↑(hb k hk).unit⁻¹
+      refine ⟨x + t • X, y + t • Y, ?_, fun i hki hi ↦ ?_, fun m hm i hi ↦ ?_⟩
+      · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, mul_smul, sum_add_distrib,
+          ← smul_sum, hxy, hXY]
+      · obtain rfl | hlt := eq_or_lt_of_le (Fin.castSucc_le_castSucc_iff.1 hki)
+        · simp [t, hYk, mul_assoc]
+        · simp [H i (Fin.succ_le_castSucc_iff.2 hlt) hi, (habove i (not_le.2 hlt)).2]
+      · by_cases hik : i ≤ k
+        · have hmk : m ≤ k := hi.trans hik
+          simp [t, H0 m hm i hi, hm k hmk, (H0 m hm k hmk).2]
+        · simp [H0 m hm i hi, habove i hik]
+    · refine ⟨x, y, hxy, fun i hki hi ↦ H i (Fin.succ_le_castSucc_iff.2 ?_) hi, H0⟩
+      refine lt_of_le_of_ne (Fin.castSucc_le_castSucc_iff.1 hki) ?_
+      rintro rfl
+      exact hk hi
+
+end Prescribe
 
 end TauCeti
 

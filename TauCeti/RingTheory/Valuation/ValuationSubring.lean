@@ -137,6 +137,9 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `ValuationSubring.relIndex_leAddSubgroup_eq_card_residueField`: for a uniformizer `ϖ` of `A`,
   the relative index of `{x | A.valuation x ≤ A.valuation ϖ}` in `A` equals
   `Nat.card (IsLocalRing.ResidueField A)`.
+* `ValuationSubring.relIndex_leAddSubgroup_mul`: for `x`, `y` in `A` with `y ≠ 0`, the relative
+  index of `{z | v z ≤ v (x y)}` in `A` is the product of those of `{z | v z ≤ v x}` and
+  `{z | v z ≤ v y}`.
 * `ValuationSubring.residue_pow_eq_self_iff`: the residue of `x ∈ A` satisfies `x ^ q = x`
   exactly when `|x ^ q - x| < 1`.
 * `ValuationSubring.forall_pow_eq_self_residueField_iff`: the identity `x ^ q = x` holds on the
@@ -828,6 +831,40 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
   exact Nat.card_congr
     (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
       IsLocalRing.residue_surjective).toEquiv
+
+/-- For `x`, `y` in `A` with `y ≠ 0`, the index of `{z | v z ≤ v (x y)}` in `A` is the product of
+the indices of `{z | v z ≤ v x}` and of `{z | v z ≤ v y}`: multiplication by `y` carries the first
+inclusion `{v z ≤ v x} ⊆ A` onto `{v z ≤ v (x y)} ⊆ {v z ≤ v y}`. -/
+theorem relIndex_leAddSubgroup_mul {K : Type*} [Field K] (A : ValuationSubring K) {x y : K}
+    (hx : A.valuation x ≤ 1) (hy : A.valuation y ≤ 1) (hy₀ : y ≠ 0) :
+    (A.valuation.leAddSubgroup (A.valuation (x * y))).relIndex A.toSubring.toAddSubgroup =
+      (A.valuation.leAddSubgroup (A.valuation x)).relIndex A.toSubring.toAddSubgroup *
+        (A.valuation.leAddSubgroup (A.valuation y)).relIndex A.toSubring.toAddSubgroup := by
+  have hv₀ : A.valuation y ≠ 0 := by simpa using hy₀
+  -- Multiplication by `y`, as an injective additive map.
+  have hf : Function.Injective (AddMonoidHom.mulLeft y) := mul_right_injective₀ hy₀
+  have hmap (γ) : (A.valuation.leAddSubgroup γ).map (AddMonoidHom.mulLeft y) =
+      A.valuation.leAddSubgroup (γ * A.valuation y) := by
+    ext z
+    simp only [AddSubgroup.mem_map, Valuation.mem_leAddSubgroup_iff, AddMonoidHom.coe_mulLeft]
+    refine ⟨?_, fun hz ↦ ⟨z / y, ?_, mul_div_cancel₀ z hy₀⟩⟩
+    · rintro ⟨w, hw, rfl⟩
+      rw [map_mul, mul_comm]
+      gcongr
+    · rwa [map_div₀, div_le_iff₀ (pos_iff_ne_zero.2 hv₀)]
+  have hO : A.toSubring.toAddSubgroup = A.valuation.leAddSubgroup 1 := by
+    ext z
+    exact (A.valuation_le_one_iff z).symm
+  have hle : A.valuation.leAddSubgroup (A.valuation (x * y)) ≤
+      A.valuation.leAddSubgroup (A.valuation y) := fun z hz ↦ by
+    rw [Valuation.mem_leAddSubgroup_iff, map_mul] at hz
+    exact hz.trans (mul_le_of_le_one_left' hx)
+  have hle' : A.valuation.leAddSubgroup (A.valuation y) ≤ A.valuation.leAddSubgroup 1 :=
+    fun z hz ↦ (Valuation.mem_leAddSubgroup_iff.1 hz).trans hy
+  rw [hO, ← AddSubgroup.relIndex_mul_relIndex _ _ _ hle hle', map_mul]
+  congr 1
+  rw [← AddSubgroup.relIndex_map_map_of_injective (A.valuation.leAddSubgroup (A.valuation x))
+    (A.valuation.leAddSubgroup 1) hf, hmap, hmap, one_mul]
 
 /-- The residue of `x ∈ A` satisfies `x ^ q = x` exactly when `|x ^ q - x| < 1`. -/
 theorem residue_pow_eq_self_iff {K : Type*} [Field K] (A : ValuationSubring K) (x : A) (q : ℕ) :

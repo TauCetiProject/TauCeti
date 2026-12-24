@@ -19,8 +19,9 @@ and étaleness of `MvPolynomial.aeval (R := k) x : k[X_i] →+* R` via unique sq
 prescribed lifts of `x i` (`RingHom.FormallyEtale.existsUnique_algHom_aeval`,
 `TauCeti.formallyEtale_aeval_iff`, `TauCeti.etale_aeval_iff`), together with uniqueness modulo
 nilpotent kernels (`RingHom.FormallyUnramified.algHom_ext_aeval`) or an ideal with `⋂ₙ Iⁿ = 0`
-(`RingHom.FormallyUnramified.algHom_ext_aeval_of_iInf`), and scalar-shift invariance
-(`RingHom.FormallyEtale.aeval_add_algebraMap`, `RingHom.Etale.aeval_add_algebraMap`). For trivial
+(`RingHom.FormallyUnramified.algHom_ext_aeval_of_iInf`), scalar-shift invariance
+(`RingHom.FormallyEtale.aeval_add_algebraMap`, `RingHom.Etale.aeval_add_algebraMap`) and
+invariance under reindexing (`RingHom.FormallyEtale.aeval_comp_equiv`). For trivial
 square-zero extensions `A ⊕ M → A`, the lift with prescribed second components at the coordinates
 is `RingHom.FormallyEtale.existsUnique_algHom_trivSqZeroExt_aeval`. The differentials of étale
 coordinates form a basis of `Ω[R⁄k]` (`RingHom.FormallyEtale.kaehlerBasis`).
@@ -204,6 +205,17 @@ theorem TauCeti.etale_aeval_iff [Algebra.FinitePresentation k R] :
   have : Algebra.FormallyEtale (MvPolynomial ι k) R := formallyEtale_algebraMap.1 hx
   have := hx.kaehlerBasis.finitePresentation_mvPolynomial
   exact etale_algebraMap.2 ⟨inferInstance, inferInstance⟩
+
+/-- Reindexing formally étale coordinates `x : ι → R` along an equivalence `e : κ ≃ ι` yields
+formally étale coordinates. -/
+theorem RingHom.FormallyEtale.aeval_comp_equiv
+    (hx : (aeval (R := k) x).toRingHom.FormallyEtale) {κ : Type*} (e : κ ≃ ι) :
+    (aeval (R := k) (x ∘ e)).toRingHom.FormallyEtale := by
+  have h : aeval (R := k) (x ∘ e) = (aeval x).comp (renameEquiv k e).toAlgHom :=
+    algHom_ext fun i ↦ by simp
+  rw [h]
+  exact RingHom.FormallyEtale.comp
+    (RingHom.Etale.of_bijective (renameEquiv k e).bijective).formallyEtale hx
 
 /-- Shifting formally étale coordinates `x : ι → R` by scalars `c : ι → k` yields formally étale
 coordinates. -/
