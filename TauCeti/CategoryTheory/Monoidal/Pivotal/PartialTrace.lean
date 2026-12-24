@@ -15,7 +15,8 @@ In a pivotal category `C`, closing the first factor `X` of a morphism `h : X ⊗
 coevaluation of `pivotalExactPairing X` and the evaluation `ε_ X Xᘁ` yields the *left partial
 trace* `TauCeti.leftPartialTrace h : Y ⟶ Z`. Closing the last factor of
 `h : Y ⊗ X ⟶ Z ⊗ X` with the ordinary coevaluation and pivotal evaluation gives the right partial
-trace. On a diagram with a left and a right factor, the two contractions commute.
+trace. The two right-trace decompositions in `TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor`
+use this right closure.
 
 This is the partial-trace operation underlying `TauCeti.leftTrace_tensorObj` (in
 `TauCeti.CategoryTheory.Monoidal.Pivotal.Tensor`, together with
@@ -28,7 +29,8 @@ category it is additive, `R`-linear, and decomposes over binary biproducts in th
 
 * `TauCeti.leftPartialTrace`: the left partial trace of `h : X ⊗ Y ⟶ X ⊗ Z` over `X`;
 * `TauCeti.rightPartialTrace`: the right partial trace of `h : Y ⊗ X ⟶ Z ⊗ X` over `X`;
-* `TauCeti.leftPartialTrace_rightPartialTrace`: interchange of the left and right contractions;
+* `TauCeti.rightPartialTrace_whiskerRight_comp` and `TauCeti.rightPartialTrace_comp_whiskerRight`:
+  naturality in the untraced factor of the right partial trace;
 * `TauCeti.leftPartialTrace_whiskerLeft_comp` and `TauCeti.leftPartialTrace_comp_whiskerLeft`:
   naturality in the untraced factor;
 * `TauCeti.leftPartialTrace_whiskerRight_comp` and `TauCeti.leftPartialTrace_conj_whiskerRight`:
@@ -186,25 +188,6 @@ theorem rightPartialTrace_comp_whiskerRight {X Y Z Z' : C} (h : Y ⊗ X ⟶ Z �
   rw [rightPartialTrace_def, rightPartialTrace_def, comp_whiskerRight, Category.assoc,
     associator_naturality_left_assoc, ← whisker_exchange_assoc, rightUnitor_naturality]
   simp only [Category.assoc]
-
-/-- Closing the left and right factors of an open diagram commutes. -/
-theorem leftPartialTrace_rightPartialTrace {L R Y Z : C}
-    (h : (L ⊗ Y) ⊗ R ⟶ (L ⊗ Z) ⊗ R) :
-    leftPartialTrace (rightPartialTrace h) =
-      rightPartialTrace (leftPartialTrace ((α_ L Y R).inv ≫ h ≫ (α_ L Z R).hom)) := by
-  let k := (α_ L Y R).inv ≫ h ≫ (α_ L Z R).hom
-  let cup := (ρ_ Y).inv ≫ Y ◁ η_ R Rᘁ ≫ (α_ Y R Rᘁ).inv
-  let cap := (α_ Z R Rᘁ).hom ≫ Z ◁
-    @evaluation C _ _ Rᘁ R (pivotalExactPairing R) ≫ (ρ_ Z).hom
-  -- Express the right closure as a boundary composite for the left partial trace.
-  have htrace : rightPartialTrace h =
-      L ◁ cup ≫ ((α_ L (Y ⊗ R) Rᘁ).inv ≫ k ▷ Rᘁ ≫ (α_ L (Z ⊗ R) Rᘁ).hom) ≫ L ◁ cap := by
-    rw [rightPartialTrace_def]
-    dsimp only [cup, cap, k]
-    monoidal
-  rw [htrace, leftPartialTrace_whiskerLeft_comp, leftPartialTrace_comp_whiskerLeft,
-    leftPartialTrace_whiskerRight, rightPartialTrace_def]
-  simp only [cup, cap, k, Category.assoc]
 
 section Zero
 
