@@ -18,14 +18,18 @@ finite set `Λ` of primes of the host, `Φ(Λ)` is the set of labels `σ` with `
 exponent of a prime `𝔩` is `A_𝔩 = a · #{τ ∈ Φ_a | w_τ = 𝔩}`, with `a = x · b`; summed over `Λ`
 it is `a` times the number of a-places in `Φ(Λ)`.
 
-A theta lift evaluated at a neighbour, an element that is `diag(p · 1_J, 1)` on sets `J 𝔩` of
-indices at the primes `𝔩 ∈ Λ`, its conjugate-inverse at the conjugates and `1` elsewhere, weights
-the box with index `b` at the label `σ` by `p` to the power `-neighborExponent`. The exponent is `0`
-off the marked indices; on them it is the indicator of `w_σ ∈ Λ` minus the indicator of
-`w_σ.conjPlace ∈ Λ`, so it is `1` or `-1` if exactly one of these holds and `0` if both do. The
-divisibility of the jets is then counted with charges (`neighborCharge`). At a label inducing a
-prime of `Λ`, exponents and charges together cost one per column of height one and at most
-`#(J 𝔩)` per other column; elsewhere they cancel.
+Suppose first that `Λ` is disjoint from its conjugates. A theta lift evaluated at a neighbour, an
+element that is `diag(p · 1_J, 1)` on sets `J 𝔩` of indices at the primes `𝔩 ∈ Λ`, its
+conjugate-inverse at the conjugates and `1` elsewhere, weights the box with index `b` at the label
+`σ` by `p` to the power `-neighborExponent`. The exponent is `0` off the marked indices; on them it
+is the indicator of `w_σ ∈ Λ` minus the indicator of `w_σ.conjPlace ∈ Λ`. The definition makes sense
+for every `Λ`. If both primes lie in `Λ`, the description above prescribes the component of the
+neighbour at `w_σ` twice, and the value `0` on the marked indices is a convention, with which the
+bounds below hold without the disjointness.
+
+The divisibility of the jets is counted with charges (`neighborCharge`). At a label inducing a
+prime `𝔩` of `Λ`, exponents and charges together cost one per column of height one and at most
+`#(J 𝔩)` per other column whose filling is injective; elsewhere they cancel.
 
 ## Main definitions
 
@@ -141,7 +145,8 @@ theorem markedIndices_def (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι
 open Classical in
 /-- The exponent of `p` dividing the box with index `b` at the label `σ` at the neighbour given
 by `J`. Off the marked indices it is `0`. On them it is the indicator of `w_σ ∈ Λ` minus the
-indicator of `w_σ.conjPlace ∈ Λ`; in particular it is `0` if both primes lie in `Λ`. -/
+indicator of `w_σ.conjPlace ∈ Λ`; in particular it is, by convention, `0` if both primes lie in
+`Λ`. -/
 def neighborExponent (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ →+* F)
     (Λ : Finset (HeightOneSpectrum (𝓞 E))) (J : HeightOneSpectrum (𝓞 E) → Finset n)
     (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) (b : n) : ℤ :=
@@ -249,12 +254,12 @@ theorem sum_columns_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype 
   rw [sum_ite]
   simp [mul_comm]
 
-/-- **Neighbour charges are counted by long rows and low columns.** Suppose that each `J 𝔩`,
-`𝔩 ∈ Λ`, has at most `r` indices, and that at each label `σ` of `Φ(Λ)` the fillings of the columns
-are injective and there are at most `a = x · b` columns of height one, and none unless `σ` is an
-a-place. Then the exponents plus the charges of all boxes, over all labels, add up to at most
-`∑_{𝔩 ∈ Λ} A_𝔩` plus `r` times the number of columns of height other than one at the labels of
-`Φ(Λ)`. -/
+/-- **Neighbour exponents and charges are bounded by the scaling exponents and the columns of height
+other than one.** Suppose that each `J 𝔩`, `𝔩 ∈ Λ`, has at most `r` indices, and that at each
+label `σ` of `Φ(Λ)` the fillings of the columns are injective and there are at most `a = x · b`
+columns of height one, and none unless `σ` is an a-place. Then the exponents plus the charges of all
+boxes, over all labels, add up to at most `∑_{𝔩 ∈ Λ} A_𝔩` plus `r` times the number of columns of
+height other than one at the labels of `Φ(Λ)`. -/
 theorem sum_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype C]
     {Λ : Finset (HeightOneSpectrum (𝓞 E))}
     {J : HeightOneSpectrum (𝓞 E) → Finset n} {r : ℕ}
@@ -282,10 +287,7 @@ theorem sum_neighborExponent_add_neighborCharge_le {C : Type*} [Fintype C]
         (((if σ ∈ D.aPlaces then x * D.b else 0 : ℕ) : ℤ) + r * #{c | ht σ c ≠ 1}) := by
         gcongr with σ hσ
         exact_mod_cast hone σ hσ
-    _ = _ := by
-        rw [h_count, sum_add_distrib, ← mul_sum]
-        push_cast
-        rfl
+    _ = _ := by simp [h_count, sum_add_distrib, mul_sum]
 
 end Neighbor
 
