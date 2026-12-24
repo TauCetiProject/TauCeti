@@ -281,27 +281,27 @@ theorem orderFilterCone_inf [M.Finite] (hP : M.IsOrderFilter P)
   obtain ⟨a, b, ha, ha0, hb, heq⟩ := exists_pairWeight_of_mem hx.1
   obtain ⟨a', b', ha', ha0', hb', heq'⟩ := exists_pairWeight_of_mem hx.2
   have he := heq.trans heq'.symm
-  rw [← heq, mk_pairWeight_eq_sum (M := M) a b ha0]
-  apply Submodule.sum_mem
-  intro z _
-  cases z with
-  | inl e =>
-    simp only [Sum.elim_inl, orderFilterGenerator_inl]
-    rcases (ha e.val).eq_or_lt with hz | hp
-    · simp [← hz]
-    have heJ := mem_of_pos_element_of_pairWeight_eq hP h h' ha ha0 hb ha' ha0' hb' he hp
-    apply (M.orderFilterCone (I ∩ J) (C ∩ D)).smul_mem hp.le
-    simpa only [orderFilterGenerator_inl] using M.orderFilterGenerator_mem_orderFilterCone
-      (I := I ∩ J) (C := C ∩ D) (.inl ⟨e.val, e.property, heJ⟩)
-  | inr F =>
-    simp only [Sum.elim_inr, orderFilterGenerator_inr]
-    rcases (hb F).eq_or_lt with hz | hp
-    · simp [← hz]
-    obtain ⟨G, hGF, _⟩ := exists_pos_of_pairWeight_eq hP h h' ha ha0 hb ha' ha0' hb' he hp
-    have hFD : F.val ∈ D := hGF ▸ G.property
-    apply (M.orderFilterCone (I ∩ J) (C ∩ D)).smul_mem hp.le
-    simpa only [orderFilterGenerator_inr] using M.orderFilterGenerator_mem_orderFilterCone
-      (I := I ∩ J) (C := C ∩ D) (.inr ⟨F.val, F.property, hFD⟩)
+  rw [orderFilterCone_def,
+    M.range_orderFilterGenerator_eq_image ℝ inter_subset_left inter_subset_left,
+    PointedCone.mem_hull_image_iff_sum]
+  refine ⟨Sum.elim (fun i : I ↦ a i.val) b, ?_, ?_,
+    (mk_pairWeight_eq_sum (M := M) a b ha0).symm.trans heq⟩
+  · intro z hz
+    cases z with
+    | inl e =>
+      by_contra hne
+      have hp : 0 < a e.val := lt_of_le_of_ne (ha _) (Ne.symm hne)
+      exact hz ⟨e.property,
+        mem_of_pos_element_of_pairWeight_eq hP h h' ha ha0 hb ha' ha0' hb' he hp⟩
+    | inr F =>
+      by_contra hne
+      have hp : 0 < b F := lt_of_le_of_ne (hb F) (Ne.symm hne)
+      obtain ⟨G, hGF, _⟩ := exists_pos_of_pairWeight_eq hP h h' ha ha0 hb ha' ha0' hb' he hp
+      exact hz ⟨F.property, hGF ▸ G.property⟩
+  · intro z
+    cases z with
+    | inl e => exact ha e.val
+    | inr F => exact hb F
 
 /-- Inclusion of cones of compatible pairs is equivalent to inclusion of both the element
 sets and the flags. In particular a cone determines its compatible pair. -/

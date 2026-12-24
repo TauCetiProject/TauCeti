@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.LinearAlgebra.Quotient.Pi.Constants
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeRightExact
-import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
 # The lattice of functions modulo constants
