@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.RingTheory.Invariant.Galois
 
 /-!
@@ -16,11 +17,12 @@ Let `R` be integrally closed in a perfect field `K`, and let `P` be a monic poly
 splits over a field extension `L` of `K`. Take the product of `x - y` over all ordered pairs
 `(x, y)` of roots of `P` in `L` with `x ≠ y`, counted with multiplicity. This product is the image
 of a nonzero element of `R`, also when `P` has repeated roots and its discriminant vanishes. For
-`R = ℤ` it is the number `D_*` that Lee uses in place of the discriminant.
+`R = ℤ`, the absolute value of this element is the number `D_*` that Lee uses in place of the
+discriminant.
 
 ## Main results
 
-* `Multiset.map_prod_map_prod_map_sub_filter_ne`: an injective ring homomorphism commutes with the
+* `RingHom.map_prod_map_prod_map_sub_filter_ne`: an injective ring homomorphism commutes with the
   product of the differences of the unequal elements of a multiset.
 * `Polynomial.Splits.map_prod_map_prod_map_sub_filter_ne_aroots`: an algebra map between
   extensions sends the product over the unequal roots to the product over the unequal roots.
@@ -36,7 +38,7 @@ public section
 
 open Polynomial
 
-namespace Multiset
+namespace RingHom
 
 /-- An injective ring homomorphism commutes with the product of the differences `x - y` over the
 ordered pairs of positions of `s` with distinct values. -/
@@ -44,9 +46,10 @@ theorem map_prod_map_prod_map_sub_filter_ne {A B : Type*} [CommRing A] [CommRing
     [DecidableEq A] [DecidableEq B] (φ : A →+* B) (hφ : Function.Injective φ) (s : Multiset A) :
     φ (s.map fun x ↦ ((s.filter (x ≠ ·)).map fun y ↦ x - y).prod).prod =
       ((s.map φ).map fun x ↦ (((s.map φ).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod := by
-  simp only [map_multiset_prod, map_map, Function.comp_def, filter_map, hφ.ne_iff, map_sub]
+  simp only [map_multiset_prod, Multiset.map_map, Function.comp_def, Multiset.filter_map,
+    hφ.ne_iff, map_sub]
 
-end Multiset
+end RingHom
 
 namespace Polynomial.Splits
 
@@ -57,13 +60,8 @@ theorem map_prod_map_prod_map_sub_filter_ne_aroots {R E F : Type*} [CommRing R] 
     (hs : (P.map (algebraMap R E)).Splits) (ψ : E →ₐ[R] F) :
     ψ ((P.aroots E).map fun x ↦ (((P.aroots E).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod =
       ((P.aroots F).map fun x ↦ (((P.aroots F).filter (x ≠ ·)).map fun y ↦ x - y).prod).prod := by
-  have hroots : (P.aroots E).map ψ = P.aroots F := by
-    have hP : P.map (algebraMap R F) = (P.map (algebraMap R E)).map (ψ : E →+* F) := by
-      rw [Polynomial.map_map, ψ.comp_algebraMap]
-    rw [aroots_def, aroots_def, hP]
-    exact (hs.roots_map (ψ : E →+* F)).symm
-  rw [← hroots]
-  exact Multiset.map_prod_map_prod_map_sub_filter_ne (ψ : E →+* F) ψ.toRingHom.injective _
+  rw [← hs.map_aroots_algHom ψ]
+  exact (ψ : E →+* F).map_prod_map_prod_map_sub_filter_ne ψ.toRingHom.injective _
 
 end Polynomial.Splits
 

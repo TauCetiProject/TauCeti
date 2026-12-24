@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
-import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import TauCeti.Analysis.Polynomial.Discriminant.Bound
 import TauCeti.NumberTheory.NumberField.Index.Discriminant
+import TauCeti.NumberTheory.NumberField.Minpoly
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
@@ -23,8 +23,8 @@ conjugates of `α`.
 
 ## Main results
 
-* `NumberField.abs_discr_le_abs_discr_minpoly`: `|d_K| ≤ |disc (minpoly ℤ α)|`.
-* `NumberField.abs_discr_le_two_mul_pow_of_forall_norm_le`: if `‖φ α‖ ≤ r` for every complex
+* `IsIntegral.abs_discr_le_abs_discr_minpoly`: `|d_K| ≤ |disc (minpoly ℤ α)|`.
+* `IsIntegral.abs_discr_le_two_mul_pow_of_forall_norm_le`: if `‖φ α‖ ≤ r` for every complex
   embedding `φ`, then `|d_K| ≤ (2 * r) ^ (d * (d - 1))`, where `d = [K : ℚ]`.
 -/
 
@@ -32,7 +32,9 @@ public section
 
 open Module Polynomial
 
-namespace NumberField
+open NumberField
+
+namespace IsIntegral
 
 variable {K : Type*} [Field K] [NumberField K] {α : K}
 
@@ -61,11 +63,8 @@ theorem abs_discr_le_two_mul_pow_of_forall_norm_le (hα : IsIntegral ℤ α)
     have hθ : ((θ.val : 𝓞 K) : K) = α := rfl
     rw [(minpoly.monic hα).natDegree_map, ← θ.natDegree_minpoly, ← RingOfIntegers.minpoly_coe, hθ]
   have hroots : ∀ x ∈ ((minpoly ℤ α).map (algebraMap ℤ ℂ)).roots, ‖x‖ ≤ r := fun x hx ↦ by
-    have hx' : x ∈ (minpoly ℚ α).rootSet ℂ := by
-      rw [rootSet_def, Finset.mem_coe, Multiset.mem_toFinset, aroots_def, hmapQ]
-      exact hx
-    rw [← Embeddings.range_eval_eq_rootSet_minpoly K ℂ α] at hx'
-    obtain ⟨φ, rfl⟩ := hx'
+    rw [← hmapQ] at hx
+    obtain ⟨φ, rfl⟩ := (NumberField.mem_roots_map_minpoly_iff α x).mp hx
     exact hr φ
   have hbound := (IsAlgClosed.splits ((minpoly ℤ α).map (algebraMap ℤ ℂ))).norm_discr_le hroots
   have hdiscr : ‖((minpoly ℤ α).map (algebraMap ℤ ℂ)).discr‖ = |((minpoly ℤ α).discr : ℝ)| := by
@@ -74,4 +73,4 @@ theorem abs_discr_le_two_mul_pow_of_forall_norm_le (hα : IsIntegral ℤ α)
   refine le_trans ?_ hbound
   exact_mod_cast abs_discr_le_abs_discr_minpoly hα htop
 
-end NumberField
+end IsIntegral

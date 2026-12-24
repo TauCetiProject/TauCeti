@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Polynomial.Discriminant.Norm
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
@@ -134,17 +135,12 @@ private theorem pairProd_le (t : Multiset ℂ) :
 /-! ### The derivative at a root -/
 
 /-- The discriminant of `f ∈ ℂ[X]` of degree `d` is `|a| ^ (2 d - 2)` times the product of the
-differences of its roots over ordered pairs: this is the root-product formula
-`Multiset.prod_map_prod_map_sub_erase_eq_neg_one_pow_mul_discr` for `f.roots`, in norm. -/
-private theorem norm_discr_eq_mul_pairProd {f : ℂ[X]} (hf₀ : f ≠ 0) :
+differences of its roots over ordered pairs: this is
+`Polynomial.Splits.norm_discr_eq_mul_norm_prod` with the norm taken factor by factor. -/
+private theorem norm_discr_eq_mul_pairProd (f : ℂ[X]) :
     ‖f.discr‖ = ‖f.leadingCoeff‖ ^ (2 * f.natDegree - 2) * pairProd f.roots := by
-  have hs : f.Splits := IsAlgClosed.splits f
-  have hd : (f.roots.map fun w ↦ X - C w).prod.natDegree = f.natDegree := by
-    rw [natDegree_multiset_prod_X_sub_C_eq_card, hs.natDegree_eq_card_roots]
-  have h := congrArg norm (Multiset.prod_map_prod_map_sub_erase_eq_neg_one_pow_mul_discr f.roots)
-  simp only [norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul, Multiset.norm_prod_map] at h
-  conv_lhs => rw [hs.eq_prod_roots]
-  rw [Polynomial.discr_C_mul _ (leadingCoeff_ne_zero.2 hf₀), hd, norm_mul, norm_pow, ← h, pairProd]
+  rw [(IsAlgClosed.splits f).norm_discr_eq_mul_norm_prod]
+  simp only [pairProd, Multiset.norm_prod_map]
 
 /-- **The discriminant against the derivative at one root.** Let `f ∈ ℂ[X]` have degree
 `d ≥ 2` and let `α` be a root of `f`. Then
@@ -169,7 +165,7 @@ theorem norm_discr_le_two_pow_mul_mahlerMeasure_pow_mul_norm_eval_derivative_sq 
   have hM₁ : 1 ≤ M := Multiset.one_le_prod_map fun _ _ ↦ le_max_left _ _
   -- `|disc f| = |a| ^ (2 d - 2) P ^ 2 (pairs of other roots)` and `|f'(α)| = |a| P`.
   have hdisc : ‖f.discr‖ = ‖f.leadingCoeff‖ ^ (2 * (k + 1)) * P ^ 2 * pairProd t := by
-    rw [norm_discr_eq_mul_pairProd hf₀, hst, pairProd_cons, hd,
+    rw [norm_discr_eq_mul_pairProd f, hst, pairProd_cons, hd,
       show 2 * (k + 2) - 2 = 2 * (k + 1) by omega, mul_assoc]
   have hderiv : ‖f.derivative.eval α‖ = ‖f.leadingCoeff‖ * P := by
     rw [hs.eval_root_derivative_eq_leadingCoeff_mul hαs, norm_mul, Multiset.norm_prod_map, ← ht]
