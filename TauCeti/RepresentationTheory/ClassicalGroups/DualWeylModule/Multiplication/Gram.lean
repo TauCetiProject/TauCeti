@@ -7,10 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
-import Mathlib.Analysis.Matrix.Order
+import TauCeti.Analysis.Matrix.PosSemidef.Kronecker
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
-import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 
 /-!
 # Gram isometry and norm submultiplicativity for the multiplication matrix
@@ -86,24 +85,12 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_vecMul_eq
       (star ξ ⬝ᵥ gramMatrix ℂ N μ *ᵥ ξ).re * (star η ⬝ᵥ gramMatrix ℂ N μ' *ᵥ η).re := by
   -- By the isometry `Cᵀ * (G_μ ⊗ₖ G_{μ'}) * C = G_ν`, `C ζ` is a projection of `ξ ⊗ η` for the
   -- positive semidefinite form `G_μ ⊗ₖ G_{μ'}`.
-  have hpos (κ : YoungDiagram) : (gramMatrix ℂ N κ).PosDef :=
-    posDef_gramMatrix fun _ hx ↦ star_mul_self_pos (isRegular_iff_ne_zero.mpr hx)
-  have hB : (gramMatrix ℂ N μ ⊗ₖ gramMatrix ℂ N μ').PosSemidef :=
-    ((hpos μ).kronecker (hpos μ')).posSemidef
   have hG : (mulMatrix ℂ N h)ᴴ * (gramMatrix ℂ N μ ⊗ₖ gramMatrix ℂ N μ') * mulMatrix ℂ N h =
       gramMatrix ℂ N ν := by
     rw [conjTranspose_mulMatrix, Matrix.mul_assoc,
       transpose_mulMatrix_mul_gramMatrix_kronecker_gramMatrix_mul_mulMatrix]
-  have hle := hB.star_dotProduct_conjTranspose_mul_mul_mulVec_le (mulMatrix ℂ N h)
-    (v := fun p ↦ ξ p.1 * η p.2) (ζ := ζ) (by
-      rw [hG, conjTranspose_mulMatrix, mulVec_transpose, Matrix.kronecker_mulVec_mul, hcoord])
-  -- The form of `ξ ⊗ η` is the product of the forms of `ξ` and `η`, the former being real.
-  have hstar : star (fun p : BoundedSSYT N μ × BoundedSSYT N μ' ↦ ξ p.1 * η p.2) =
-      fun p ↦ star ξ p.1 * star η p.2 := funext fun _ ↦ star_mul' _ _
-  rw [hG, Matrix.kronecker_mulVec_mul, hstar, Matrix.mul_dotProduct_mul] at hle
-  have him := (Complex.nonneg_iff.mp ((hpos μ).posSemidef.dotProduct_mulVec_nonneg ξ)).2
-  refine (Complex.le_def.mp hle).1.trans_eq ?_
-  rw [Complex.mul_re, ← him, zero_mul, sub_zero]
+  exact posSemidef_gramMatrix.re_star_dotProduct_mulVec_le_mul_of_conjTranspose_mul_kronecker_mul_eq
+    posSemidef_gramMatrix hG (by rw [conjTranspose_mulMatrix, mulVec_transpose, hcoord])
 
 /-- **Submultiplicativity of the Weyl Gram norm (polynomial form).** Over `ℂ`, if the bideterminant
 combination with coefficients `G_ν *ᵥ ζ` equals the product of the combinations with coefficients

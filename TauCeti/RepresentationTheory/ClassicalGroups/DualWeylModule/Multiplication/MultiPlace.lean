@@ -7,11 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
-import Mathlib.Analysis.Matrix.Order
+import TauCeti.Analysis.Matrix.PosSemidef.Kronecker
 import TauCeti.Combinatorics.Young.OfRowLens
-import TauCeti.Data.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
-import TauCeti.LinearAlgebra.Matrix.PosDef.CauchySchwarz
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Gram
 
 /-!
@@ -164,26 +161,17 @@ theorem re_star_dotProduct_prodGramMatrix_mulVec_le_mul_of_vecMul_eq [DecidableE
         prodMulMatrix ℂ N h = prodGramMatrix ℂ N ν *ᵥ ζ) :
     (star ζ ⬝ᵥ prodGramMatrix ℂ N ν *ᵥ ζ).re ≤
       (star ξ ⬝ᵥ prodGramMatrix ℂ N μ *ᵥ ξ).re * (star η ⬝ᵥ prodGramMatrix ℂ N μ' *ᵥ η).re := by
-  -- `G_μ ⊗ₖ G_{μ'}` is positive semidefinite, as a Kronecker product of positive definite
-  -- matrices, and the multiplication matrix `C` is real, so `Cᴴ = Cᵀ`; the isometry
-  -- `Cᵀ * (G_μ ⊗ₖ G_{μ'}) * C = G_ν` then makes `C ζ` a projection of `ξ ⊗ η`.
-  have hB : (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ').PosSemidef :=
-    ((posDef_prodGramMatrix_complex μ).kronecker (posDef_prodGramMatrix_complex μ')).posSemidef
+  -- The multiplication matrix `C` is real, so `Cᴴ = Cᵀ`; the isometry
+  -- `Cᵀ * (G_μ ⊗ₖ G_{μ'}) * C = G_ν` then makes `C ζ` a projection of `ξ ⊗ η` for the positive
+  -- semidefinite form `G_μ ⊗ₖ G_{μ'}`.
   have hG : (prodMulMatrix ℂ N h)ᴴ * (prodGramMatrix ℂ N μ ⊗ₖ prodGramMatrix ℂ N μ') *
       prodMulMatrix ℂ N h = prodGramMatrix ℂ N ν := by
     rw [conjTranspose_prodMulMatrix, Matrix.mul_assoc,
       transpose_prodMulMatrix_mul_prodGramMatrix_kronecker_mul_prodMulMatrix]
-  have hle := hB.star_dotProduct_conjTranspose_mul_mul_mulVec_le (prodMulMatrix ℂ N h)
-    (v := fun p ↦ ξ p.1 * η p.2) (ζ := ζ) (by
-      rw [hG, conjTranspose_prodMulMatrix, mulVec_transpose, Matrix.kronecker_mulVec_mul, hcoord])
-  -- The form of `ξ ⊗ η` is the product of the forms of `ξ` and `η`, the former being real.
-  have hstar : star (fun p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ' τ)) ↦
-      ξ p.1 * η p.2) = fun p ↦ star ξ p.1 * star η p.2 := funext fun _ ↦ star_mul' _ _
-  rw [hG, Matrix.kronecker_mulVec_mul, hstar, Matrix.mul_dotProduct_mul] at hle
-  have him := (Complex.nonneg_iff.mp
-    ((posDef_prodGramMatrix_complex μ).posSemidef.dotProduct_mulVec_nonneg ξ)).2
-  refine (Complex.le_def.mp hle).1.trans_eq ?_
-  rw [Complex.mul_re, ← him, zero_mul, sub_zero]
+  exact (posDef_prodGramMatrix_complex μ).posSemidef
+    |>.re_star_dotProduct_mulVec_le_mul_of_conjTranspose_mul_kronecker_mul_eq
+      (posDef_prodGramMatrix_complex μ').posSemidef hG
+      (by rw [conjTranspose_prodMulMatrix, mulVec_transpose, hcoord])
 
 /-! ### Weight and squared norm of a polynomial -/
 
