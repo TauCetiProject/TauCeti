@@ -13,6 +13,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Dirac measures: cumulative masses, pushforwards, additive rigidity and finite convex combinations
@@ -44,6 +45,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 ## Main results
 
 * `TauCeti.IsDegenerate.map` — an a.e.-measurable image of a degenerate measure is degenerate.
+* `MeasureTheory.Measure.not_isDegenerate_of_nullSingletonClass` — a measure without atoms is not
+  degenerate.
 * `TauCeti.lintegral_ofReal_sub_sq_eq_zero_iff` — a probability measure on `ℝ` has zero second
   moment about `c` exactly when it is the Dirac measure at `c`.
 * `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
@@ -316,6 +319,12 @@ theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h 
     {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
   obtain ⟨c, rfl⟩ := h
   exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
+
+/-- A measure that gives mass `0` to every point is not a point mass. -/
+theorem _root_.MeasureTheory.Measure.not_isDegenerate_of_nullSingletonClass (μ : Measure α)
+    [NullSingletonClass μ] : ¬ IsDegenerate μ := by
+  rintro ⟨c, rfl⟩
+  exact not_nullSingletonClass_dirac c ‹_›
 
 /-- A probability measure on `ℝ` has zero second moment about `c` exactly when it is the Dirac
 measure at `c`. -/

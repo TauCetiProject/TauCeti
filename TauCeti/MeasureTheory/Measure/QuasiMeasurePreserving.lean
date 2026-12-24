@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
 public import Mathlib.Topology.Defs.Filter
 
@@ -38,6 +39,8 @@ neighborhood of the limit.
   pushforward is dominated by a multiple of `ν` is quasi-measure preserving.
 * `MeasureTheory.QuasiMeasurePreserving.measure_compl_inter_preimage_eq_zero`: `A ∩ f ⁻¹' B` is
   conull when `A` and `B` are.
+* `MeasureTheory.QuasiMeasurePreserving.toEquiv_zpow`: if an automorphism and its inverse are
+  quasi-measure preserving, so are all integer powers.
 * `MeasureTheory.QuasiMeasurePreserving.comp_iterate_ae_eq`: an almost-everywhere intertwining
   `π ∘ T =ᵐ[μ] S ∘ π` by a quasi-measure-preserving `T` passes to all iterates.
 * `MeasureTheory.QuasiMeasurePreserving.comp_ae_eq_self_congr`: almost everywhere invariance of a
@@ -79,6 +82,20 @@ theorem QuasiMeasurePreserving.measure_compl_inter_preimage_eq_zero
     μ (A ∩ f ⁻¹' B)ᶜ = 0 := by
   rw [compl_inter, ← preimage_compl]
   exact measure_union_null hA (hf.preimage_null hB)
+
+/-- If a measurable automorphism and its inverse are quasi-measure preserving, then so are all its
+integer powers. -/
+theorem QuasiMeasurePreserving.toEquiv_zpow {e : α ≃ᵐ α} (he : QuasiMeasurePreserving e μ μ)
+    (he' : QuasiMeasurePreserving e.symm μ μ) (n : ℤ) :
+    QuasiMeasurePreserving ⇑(e.toEquiv ^ n) μ μ := by
+  refine zpow_induction_right (P := fun σ : Equiv.Perm α ↦ QuasiMeasurePreserving ⇑σ μ μ) ?_
+    (fun σ hσ ↦ ?_) (fun σ hσ ↦ ?_) n
+  · rw [Equiv.Perm.coe_one]
+    exact .id μ
+  · rw [Equiv.Perm.coe_mul, MeasurableEquiv.coe_toEquiv]
+    exact hσ.comp he
+  · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
+    exact hσ.comp he'
 
 /-- If `T` is quasi-measure preserving and `π ∘ T = S ∘ π` almost everywhere, then
 `π ∘ T^[k] = S^[k] ∘ π` almost everywhere for every `k`. -/

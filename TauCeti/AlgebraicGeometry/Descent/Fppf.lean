@@ -7,8 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!
 # Finite locally free morphisms satisfy fppf descent
@@ -41,6 +43,14 @@ descending along surjective morphisms with `Q` is local at the target for the pr
 (`CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`).
 Fppf descent gives descent along étale surjections
 (`CategoryTheory.MorphismProperty.descendsAlong_surjective_inf_etale`).
+
+A property which is stable under base change, local on the target and descends along fppf coverings
+passes from a projection of a kernel pair to the morphism itself. Let
+`a : yoneda.obj U ⟶ F` be representable by schemes and fppf locally surjective, with kernel pair
+`yoneda.obj R` for `s, t : R ⟶ U`. A morphism `yoneda.obj T ⟶ F` lifts to `U` over the members of an
+fppf covering of `T`, where the base change of `a` is a base change of `s`. So if `s` has the
+property, then so does every base change of `a` to a scheme
+(`CategoryTheory.MorphismProperty.presheaf_of_isKernelPair`).
 
 ## References
 
@@ -165,5 +175,28 @@ theorem of_pullback_snd_of_fppfCover {P : MorphismProperty Scheme.{u}} [IsZarisk
   -- `Scheme.fppfPrecoverage` is the precoverage of jointly surjective families of flat morphisms
   -- locally of finite presentation.
   exact of_pullback_snd_of_cover (Q := @Flat ⊓ @LocallyOfFinitePresentation) g 𝒰 h
+
+/-- **Descent from a kernel pair.** Let `a : yoneda.obj U ⟶ F` be an fppf locally surjective
+morphism of presheaves that is representable by schemes, and whose kernel pair is `yoneda.obj R` for
+morphisms `s, t : R ⟶ U`. Let `P` be a property of morphisms of schemes which is stable under base
+change, local on the target and descends along surjective, flat morphisms locally of finite
+presentation. If `s` has `P`, then so does the base change of `a` along every morphism from a
+scheme. -/
+theorem presheaf_of_isKernelPair {P : MorphismProperty Scheme.{u}} [P.IsStableUnderBaseChange]
+    [IsZariskiLocalAtTarget P]
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)]
+    {F : Scheme.{u}ᵒᵖ ⥤ Type u} {R U : Scheme.{u}} {a : yoneda.obj U ⟶ F}
+    [Presheaf.IsLocallySurjective Scheme.fppfTopology a] {s t : R ⟶ U}
+    (hk : IsKernelPair a (yoneda.map t) (yoneda.map s)) (hr : yoneda.relativelyRepresentable a)
+    (hs : P s) : P.presheaf a := by
+  refine relative_of_snd hr fun T g ↦ ?_
+  obtain ⟨𝒰, h𝒰⟩ := Scheme.exists_fppfCover_yoneda_map_comp_eq (a := a) g g
+  refine of_pullback_snd_of_fppfCover _ 𝒰 fun i ↦ ?_
+  obtain ⟨v, -, hv, -⟩ := h𝒰 i
+  -- Over a member of the cover, the base change of `a` is a base change of `s`.
+  have h := ((IsPullback.of_hasPullback (hr.snd g) (𝒰.f i)).map yoneda).paste_horiz
+    (hr.isPullback g)
+  rw [← hv] at h
+  exact (relative_map (F := yoneda) hs).property _ _ _ (.of_right' h hk)
 
 end CategoryTheory.MorphismProperty
