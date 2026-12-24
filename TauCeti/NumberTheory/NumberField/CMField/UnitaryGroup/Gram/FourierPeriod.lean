@@ -18,7 +18,9 @@ on the stabilizer quotient. The frequency need only distinguish the selected Gra
 from its complement.
 
 For the prior formalization see `New.Space.Splitting.centreCoeff_eq_integral_ratStabilizer`
-in lsernau/grh-lean, `grh/src/Lib/Weil/Periods/DescentVanishing.lean` at `72fead1`.
+in lsernau/grh-lean, `grh/src/Lib/Weil/Periods/DescentVanishing.lean` at `72fead1`, also in
+`src/Lib/Weil/Periods/DescentVanishing.lean` of https://github.com/leanprover-community/riemann-hypothesis
+at commit `bc0e48a9c6` (Apache 2.0), which descends from grh-lean.
 The unfolding follows Walls (2015), Proposition 2.1.1. The transformation law
 of the theta terms is an input to the calculation.
 -/
