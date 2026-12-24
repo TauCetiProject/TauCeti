@@ -52,7 +52,9 @@ it the law restricted to an invariant event is preserved as well.
 * `comp_reindex_apply_eq_of_measurable_invariants_of_eventually_add` — and leaves every
   invariants-measurable function unchanged, pointwise;
 * `MeasurePreserving.restrict_reindex_of_measurableSet_invariants_of_eventually_add` — such a
-  reindexing, if it preserves a law, preserves the law restricted to an invariant event.
+  reindexing, if it preserves a law, preserves the law restricted to an invariant event;
+* `measurable_invariants_shift_limsup` — the upper limit of a measurable real function along the
+  path is invariants-measurable.
 -/
 
 public section
@@ -214,6 +216,21 @@ theorem comp_reindex_apply_eq_of_measurable_invariants_of_eventually_add {m C : 
     w (fun k => x (φ k)) = w x :=
   comp_reindex_apply_eq_of_comp_shift_eq_of_eventually_add
     (MeasurableSpace.comp_eq_of_measurable_invariants hw) hφ x
+
+/-! ## Upper limits along the path -/
+
+/-- **The upper limit along the path is shift-invariant.** For a measurable `u : α → ℝ`, the upper
+limit of `u (x n)` does not depend on any finite initial segment of the path `x`, so it is
+measurable for the shift-invariant σ-algebra. -/
+theorem measurable_invariants_shift_limsup {u : α → ℝ} (hu : Measurable u) :
+    Measurable[MeasurableSpace.invariants (shift α)]
+      fun x : ℕ → α => Filter.limsup (fun n => u (x n)) Filter.atTop := by
+  refine MeasurableSpace.measurable_invariants_dom.2
+    ⟨Measurable.limsup fun n => hu.comp (measurable_pi_apply n), fun s _ => ?_⟩
+  congr 1
+  funext x
+  simp only [Function.comp_apply, shift_apply]
+  exact Filter.limsup_nat_add (fun n => u (x n)) 1
 
 end Probability
 
