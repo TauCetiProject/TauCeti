@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+import TauCeti.CategoryTheory.Monoidal.Functor.Unitality
 
 /-!
 # Pullback of modules and the isomorphism `𝒪 ≅ 𝒪 ⊗ 𝒪`
@@ -14,14 +15,15 @@ For a morphism of schemes `f : X ⟶ Y`, the unit comparison `f^* 𝒪_Y ≅ �
 (`AlgebraicGeometry.Scheme.Modules.pullbackObjUnitIso`) and the tensor comparison
 `f^* (M ⊗ N) ⟶ f^* M ⊗ f^* N` identify the pullback of `𝒪_Y ≅ 𝒪_Y ⊗ 𝒪_Y` with `𝒪_X ≅ 𝒪_X ⊗ 𝒪_X`.
 Hence the pullbacks of these isomorphisms along two morphisms with the same source agree. These are
-instances of the unitality of the oplax monoidal functor `f^*`.
+instances of the unitality of the oplax monoidal functor `f^*`
+(`CategoryTheory.Functor.OplaxMonoidal.map_leftUnitor_inv_comp_δ_comp_η_tensorHom`).
 
 ## Main declarations
 
 * `pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_pullbackObjUnitIso_hom`, in the namespace
   `AlgebraicGeometry.Scheme.Modules`: the pullback of `𝒪_Y ≅ 𝒪_Y ⊗ 𝒪_Y` is `𝒪_X ≅ 𝒪_X ⊗ 𝒪_X`.
-* `pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_unitComparison`, in the same namespace: the
-  comparison of the pullbacks along two morphisms with source `X`.
+* `pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_pullbackObjUnitIso_hom_comp_inv`,
+  in the same namespace: the comparison of the pullbacks along two morphisms with source `X`.
 -/
 
 public section
@@ -41,14 +43,13 @@ lemma pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_pullbackObjUnitIso_hom 
     (pullback f).map (λ_ (𝟙_ Y.Modules)).inv ≫ δ (pullback f) _ _ ≫
         ((pullbackObjUnitIso f).hom ⊗ₘ (pullbackObjUnitIso f).hom) =
       (pullbackObjUnitIso f).hom ≫ (λ_ (𝟙_ X.Modules)).inv := by
-  rw [← pullback_η, tensorHom_def, leftUnitor_inv_naturality,
-    Functor.OplaxMonoidal.left_unitality]
-  simp only [Category.assoc]
+  rw [← pullback_η, map_leftUnitor_inv_comp_δ_comp_η_tensorHom]
 
 /-- For `f : X ⟶ Y` and `g : X ⟶ Z`, the comparison `g^* 𝒪_Z ≅ 𝒪_X ≅ f^* 𝒪_Y` identifies the
 pullbacks of `𝒪_Z ≅ 𝒪_Z ⊗ 𝒪_Z` and of `𝒪_Y ≅ 𝒪_Y ⊗ 𝒪_Y`. -/
 @[reassoc]
-lemma pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_unitComparison (f : X ⟶ Y) (g : X ⟶ Z) :
+lemma pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_pullbackObjUnitIso_hom_comp_inv
+    (f : X ⟶ Y) (g : X ⟶ Z) :
     (pullback g).map (λ_ (𝟙_ Z.Modules)).inv ≫ δ (pullback g) _ _ ≫
         (((pullbackObjUnitIso g).hom ≫ (pullbackObjUnitIso f).inv) ⊗ₘ
           ((pullbackObjUnitIso g).hom ≫ (pullbackObjUnitIso f).inv)) =

@@ -359,7 +359,7 @@ lemma tensorPowPullbackObjIso_succ_hom (f : X ⟶ Y) (L : InvertibleSheaf Y) (n 
       (𝟙 _ ⊗ₘ (tensorPowPullbackObjIso f L n).hom) ≫
         μ (Scheme.Modules.pullback f) L.obj (TauCeti.tensorPow L n).obj := by
   rw [Functor.mapIso_hom, Iso.symm_hom, Functor.mapTensorPowIso_succ_inv, Functor.map_comp,
-    ObjectProperty.ι_map, ObjectProperty.ι_map, pullback_μ_hom_eq, id_tensorHom]
+    ObjectProperty.ι_map, ObjectProperty.ι_map, pullback_μ_hom, id_tensorHom]
   -- The tensor product of line bundles is, by definition, that of the underlying modules.
   rfl
 

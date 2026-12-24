@@ -514,23 +514,15 @@ lemma pullback_δ_hom (f : X ⟶ Y) (L K : InvertibleSheaf Y) :
       (eqToHom (pullback_obj_obj f L).symm ⊗ₘ eqToHom (pullback_obj_obj f K).symm) = _
   rw [toQuasicoherent_comp_pullback_δ, Category.assoc]
 
-/-- On underlying sheaves, the tensor comparison of pullback of line bundles is the inverse of the
-tensor comparison of module pullback, transported along `pullback_obj_obj`. -/
+/-- On underlying modules, the tensor comparison of pullback of line bundles is that of module
+pullback. The module underlying `f^* L` is by definition the pullback of that of `L`, so no
+transport along `pullback_obj_obj` is needed. -/
 @[simp]
 lemma pullback_μ_hom (f : X ⟶ Y) (L K : InvertibleSheaf Y) :
-    (μ (pullback f) L K).hom =
-      (eqToHom (pullback_obj_obj f L) ⊗ₘ eqToHom (pullback_obj_obj f K)) ≫
-        inv (δ (Scheme.Modules.pullback f) L.obj K.obj) ≫
-          eqToHom (pullback_obj_obj f (L ⊗ K)).symm := by
-  rw [← Functor.Monoidal.inv_δ, ObjectProperty.hom_inv]
-  simp [pullback_δ_hom]
-
-/-- On underlying modules, the tensor comparison of pullback of line bundles is that of module
-pullback. This is `pullback_μ_hom` without the transports along `pullback_obj_obj`, which are
-identities because the module underlying `f^* L` is by definition the pullback of that of `L`. -/
-lemma pullback_μ_hom_eq (f : X ⟶ Y) (L K : InvertibleSheaf Y) :
     (μ (pullback f) L K).hom = μ (Scheme.Modules.pullback f) L.obj K.obj := by
-  rw [pullback_μ_hom, Functor.Monoidal.inv_δ]
+  rw [← Functor.Monoidal.inv_δ, ObjectProperty.hom_inv]
+  simp only [pullback_δ_hom, IsIso.inv_comp, inv_tensor, inv_eqToHom, Functor.Monoidal.inv_δ,
+    Category.assoc]
   let k := μ (Scheme.Modules.pullback f) L.obj K.obj
   -- Pullback of line bundles retains the ambient modules, so the transports are identities.
   change (𝟙 _ ⊗ₘ 𝟙 _) ≫ k ≫ 𝟙 _ = k
@@ -593,7 +585,14 @@ instance isMonoidal_pullbackId_hom (X : Scheme.{u}) : NatTrans.IsMonoidal (pullb
     rfl
   tensor L K := by
     apply ObjectProperty.hom_ext
-    simp [pullbackId_hom_app_hom, ← tensorHom_comp_tensorHom, eqToHom_tensorHom_eqToHom]
+    have h := NatTrans.IsMonoidal.tensor (τ := (Scheme.Modules.pullbackId X).hom) L.obj K.obj
+    simp only [Functor.LaxMonoidal.id_μ, Category.comp_id, Functor.id_obj] at h
+    simp only [ObjectProperty.tensorObj_obj, Functor.id_obj, pullback_μ_hom,
+      ObjectProperty.FullSubcategory.comp_hom, pullbackId_hom_app_hom, ObjectProperty.tensorHom_def,
+      ObjectProperty.homMk_hom, ← tensorHom_comp_tensorHom, eqToHom_tensorHom_eqToHom,
+      Functor.LaxMonoidal.id_μ, Category.comp_id]
+    -- Pullback of line bundles retains the ambient modules, so the transports are identities.
+    exact (congrArg (_ ≫ ·) (Category.id_comp _)).trans (h.trans (Category.id_comp _).symm)
 
 /-- The composition comparison `pullbackComp f g` commutes with the inverse tensor comparisons:
 this is `pullbackTensorProductIso_comp` for the monoidal tensor product. -/

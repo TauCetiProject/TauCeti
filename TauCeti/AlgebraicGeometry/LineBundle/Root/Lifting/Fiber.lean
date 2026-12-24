@@ -240,10 +240,14 @@ lemma toLiftingFiberOver_obj_restriction_obj_hom
     rw [pullback_obj_powerIso]
     exact Iso.trans_assoc _ _ _
   rw [toLiftingFiberOver_obj_hom, toLiftingFiberOver_obj_hom, hR]
-  exact (CommSq.comp_map_comp_of_squares (frameTorsorOver hJ hZ T') (Torsor.overMapPullback a)
-    (mapFunctor_map_frameTorsorOverRestrictIso_hom_comp hJ hZ a R.lineBundle n)
-    (frameTorsorOverRestrictIso_hom_naturality hJ hZ a R.hom)
-    (frameTorsorOverRestrictIso_hom_comp_overMapPullback_map hJ hZ a L)).symm
+  -- The source of `R.hom` is a tensor power of `R.lineBundle` only by definition, so associativity
+  -- is applied as a term: rewriting with it unfolds the torsors.
+  exact ((Category.assoc _ _ _).symm.trans
+    (CommSq.comp_map_comp_of_squares (frameTorsorOver hJ hZ T') (Torsor.overMapPullback a)
+      ((Category.assoc _ _ _).trans
+        (mapFunctor_map_frameTorsorOverRestrictIso_hom_comp hJ hZ a R.lineBundle n))
+      (frameTorsorOverRestrictIso_hom_naturality hJ hZ a R.hom)
+      (frameTorsorOverRestrictIso_hom_comp_overMapPullback_map hJ hZ a L))).symm
 
 end Over
 

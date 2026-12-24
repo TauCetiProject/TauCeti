@@ -47,15 +47,14 @@ theorem w_of_vert_comp_w_of_iso {W W' Y Y' Z Z' : C}
     Iso.hom_inv_id_assoc, Category.assoc]
 
 /-- Pasting of three commutative squares whose opposite sides are images of morphisms under two
-functors `F` and `G`: the boundary commutes, and two of its sides are the images of the composites.
-The first square has a side `α ≫ β` with two factors. -/
+functors `F` and `G`: the boundary commutes, and two of its sides are images of composites. -/
 theorem comp_map_comp_of_squares {D E : Type*} [Category* D] [Category* E]
     (F : C ⥤ D) (G : E ⥤ D) {x y z w : C} {c₁ : x ⟶ y} {c₂ : y ⟶ z} {c₃ : z ⟶ w}
-    {a b c d : E} {p : a ⟶ b} {r : b ⟶ c} {o : c ⟶ d} {P Q : D} {α : P ⟶ Q} {β : Q ⟶ G.obj a}
-    {p' : P ⟶ F.obj x} {ρ : F.obj y ⟶ G.obj b} {ρ' : F.obj z ⟶ G.obj c} {σ : F.obj w ⟶ G.obj d}
-    (h₁ : α ≫ β ≫ G.map p = p' ≫ F.map c₁ ≫ ρ) (h₂ : F.map c₂ ≫ ρ' = ρ ≫ G.map r)
+    {a b c d : E} {p : a ⟶ b} {r : b ⟶ c} {o : c ⟶ d} {P : D} {α : P ⟶ G.obj a} {p' : P ⟶ F.obj x}
+    {ρ : F.obj y ⟶ G.obj b} {ρ' : F.obj z ⟶ G.obj c} {σ : F.obj w ⟶ G.obj d}
+    (h₁ : α ≫ G.map p = p' ≫ F.map c₁ ≫ ρ) (h₂ : F.map c₂ ≫ ρ' = ρ ≫ G.map r)
     (h₃ : ρ' ≫ G.map o = F.map c₃ ≫ σ) :
-    α ≫ β ≫ G.map (p ≫ r ≫ o) = p' ≫ F.map (c₁ ≫ c₂ ≫ c₃) ≫ σ := by
+    α ≫ G.map (p ≫ r ≫ o) = p' ≫ F.map (c₁ ≫ c₂ ≫ c₃) ≫ σ := by
   simp only [Functor.map_comp, Category.assoc, reassoc_of% h₁, ← reassoc_of% h₂, h₃]
 
 variable {P X Y Z S : C} {p₁ : P ⟶ X} {p₂ : P ⟶ Y} {g₁ : X ⟶ Z}

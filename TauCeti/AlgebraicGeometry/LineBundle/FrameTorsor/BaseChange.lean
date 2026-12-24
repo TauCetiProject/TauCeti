@@ -163,7 +163,7 @@ lemma frameIsoBaseChange_frameTensor (w : f ≫ g = h) (M N : S.Modules)
   ext1
   have hμ := NatTrans.IsMonoidal.tensor
     (τ := (pullbackComp f g).hom ≫ (pullbackCongr w).hom) M N
-  have hu := pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_unitComparison f h
+  have hu := pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_pullbackObjUnitIso_hom_comp_inv f h
   simp only [NatTrans.comp_app, Functor.LaxMonoidal.comp_μ, Category.assoc] at hμ
   simp only [frameIsoBaseChange_hom, Iso.trans_hom, asIso_hom, frameTensor_def, Functor.mapIso_hom,
     Functor.Monoidal.μIso_hom, Category.assoc, hμ]
