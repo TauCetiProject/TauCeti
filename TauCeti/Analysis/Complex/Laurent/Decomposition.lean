@@ -16,8 +16,9 @@ A function `f` holomorphic on the open annulus `r < |z - c| < R`, where `0 ≤ r
 sum of a function `f₊` holomorphic on the whole disc `|z - c| < R` and a function `f₋` holomorphic
 on the whole exterior `|z - c| > r` that tends to zero at infinity. The two parts are the sums of
 the nonnegative and of the negative powers in the Laurent series of `f`, they are given by Cauchy
-integrals over circles in the annulus, and they are the only such pair. The limit condition is what
-makes the pair unique: a constant can otherwise be moved from one part to the other.
+integrals over circles about `c` in the annulus, and they are the only such pair. The limit
+condition is what makes the pair unique: a constant can otherwise be moved from one part to the
+other.
 
 The summed series are `TauCeti.laurentPosPart` and `TauCeti.laurentNegPart`. This file collects
 their description as the two parts of `f`; convergence and analyticity of each part are in
@@ -53,14 +54,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 
 namespace HasLaurentSeriesOnAnnulus
 
-/-- A function with a Laurent series on an open annulus is integrable on the circles in it. -/
-theorem circleIntegrable (h : HasLaurentSeriesOnAnnulus f a c r R) (hrρ : r < ρ)
-    (hρR : ENNReal.ofReal ρ < R) : CircleIntegrable f c ρ :=
-  (h.continuousOn.mono (sphere_subset_eball_sdiff_closedBall hrρ hρR)).circleIntegrable
-    (h.r_nonneg.trans hrρ.le)
-
-/-- Inside a circle in the annulus, the nonnegative part of a Laurent series is the Cauchy integral
-of the function over that circle. -/
+/-- Inside a circle about `c` in the annulus, the nonnegative part of a Laurent series is the Cauchy
+integral of the function over that circle. -/
 theorem laurentPosPart_eq_circleIntegral (h : HasLaurentSeriesOnAnnulus f a c r R) (hrρ : r < ρ)
     (hρR : ENNReal.ofReal ρ < R) (hw : w ∈ ball c ρ) :
     laurentPosPart a c w = (2 * π * I : ℂ)⁻¹ • ∮ z in C(c, ρ), (z - w)⁻¹ • f z := by
@@ -68,8 +63,8 @@ theorem laurentPosPart_eq_circleIntegral (h : HasLaurentSeriesOnAnnulus f a c r 
     ← (hasSum_circleLaurentCoeff_natCast (h.circleIntegrable hrρ hρR) hw).tsum_eq]
   simp only [h.circleLaurentCoeff_eq hrρ hρR]
 
-/-- Outside a circle in the annulus, the negative part of a Laurent series is minus the Cauchy
-integral of the function over that circle. -/
+/-- Outside a circle about `c` in the annulus, the negative part of a Laurent series is minus the
+Cauchy integral of the function over that circle. -/
 theorem laurentNegPart_eq_neg_circleIntegral (h : HasLaurentSeriesOnAnnulus f a c r R) (hrρ : r < ρ)
     (hρR : ENNReal.ofReal ρ < R) (hw : ρ < dist w c) :
     laurentNegPart a c w = -((2 * π * I : ℂ)⁻¹ • ∮ z in C(c, ρ), (z - w)⁻¹ • f z) := by
@@ -77,8 +72,8 @@ theorem laurentNegPart_eq_neg_circleIntegral (h : HasLaurentSeriesOnAnnulus f a 
     (h.circleIntegrable hrρ hρR) hw).tsum_eq]
   simp only [h.circleLaurentCoeff_eq hrρ hρR]
 
-/-- If `‖f‖ ≤ M` on the circle of radius `ρ` in the annulus, then at distance `d > ρ` from the
-center the negative part of the Laurent series of `f` has norm at most `M ρ / (d - ρ)`. -/
+/-- If `‖f‖ ≤ M` on the circle of radius `ρ` about `c` in the annulus, then at distance `d > ρ` from
+the center the negative part of the Laurent series of `f` has norm at most `M ρ / (d - ρ)`. -/
 theorem norm_laurentNegPart_le (h : HasLaurentSeriesOnAnnulus f a c r R) (hrρ : r < ρ)
     (hρR : ENNReal.ofReal ρ < R) {M : ℝ} (hM : ∀ z ∈ sphere c ρ, ‖f z‖ ≤ M) (hw : ρ < dist w c) :
     ‖laurentNegPart a c w‖ ≤ M * ρ / (dist w c - ρ) := by

@@ -23,7 +23,7 @@ type of the singularity of `f` at `c` can be read off from the negative-degree c
 
 At a pole the negative part of the Laurent series is therefore a finite sum. The coefficients are
 those of the given expansion, so for `f` holomorphic on a punctured disc they may be computed as
-`TauCeti.circleLaurentCoeff f c ρ` on any circle in it, not only on small ones.
+`TauCeti.circleLaurentCoeff f c ρ` on any circle about `c` in it, not only on small ones.
 
 ## Main results
 
@@ -110,10 +110,8 @@ of them are nonzero. -/
 theorem meromorphicAt_iff_finite (h : HasLaurentSeriesOnAnnulus f a c 0 R) :
     MeromorphicAt f c ↔ {k : ℕ | a (-((k : ℤ) + 1)) ≠ 0}.Finite := by
   refine ⟨fun hf => ?_, fun hfin => ?_⟩
-  · obtain ⟨m, hm⟩ : ∃ m : ℤ, (m : WithTop ℤ) ≤ meromorphicOrderAt f c := by
-      cases meromorphicOrderAt f c with
-      | top => exact ⟨0, le_top⟩
-      | coe m => exact ⟨m, le_rfl⟩
+  · obtain ⟨m, hm⟩ : ∃ m : ℤ, (m : WithTop ℤ) ≤ meromorphicOrderAt f c :=
+      ⟨_, WithTop.coe_untopD_le (meromorphicOrderAt f c) 0⟩
     have ha := h.meromorphicAt_and_le_meromorphicOrderAt_iff.1 ⟨hf, hm⟩
     refine (finite_Iio (-m).toNat).subset fun k hk => ?_
     by_contra hkm

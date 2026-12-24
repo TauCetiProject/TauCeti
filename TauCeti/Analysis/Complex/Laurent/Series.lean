@@ -846,6 +846,20 @@ theorem continuousOn {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : �
     ContinuousOn f (eball c R \ closedBall c r) :=
   h.differentiableOn.continuousOn
 
+omit [CompleteSpace E] in
+/-- A function with a Laurent series on an open annulus about `c` is integrable on the circles about
+`c` in it. -/
+theorem circleIntegrable {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r ρ : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (hrρ : r < ρ) (hρR : ENNReal.ofReal ρ < R) :
+    CircleIntegrable f c ρ := by
+  have hρ : 0 < ρ := h.r_nonneg.trans_lt hrρ
+  have hunif := h.tendstoUniformlyOn_closedAnnulus hrρ le_rfl hρR
+  rw [closedBall_sdiff_ball] at hunif
+  refine (hunif.continuousOn (Frequently.of_forall fun t => ?_)).circleIntegrable hρ.le
+  refine continuousOn_finsetSum t fun n _ => ?_
+  exact ((continuousOn_id.sub continuousOn_const).zpow₀ n fun w hw =>
+    .inl (sub_ne_zero.2 (ne_of_mem_sphere hw hρ.ne'))).smul continuousOn_const
+
 /-- If all negative-degree coefficients vanish, a function with a Laurent series on an open annulus
 agrees on that annulus with its nonnegative-degree sum `laurentPosPart a c`. -/
 theorem eqOn_laurentPosPart_of_neg_eq_zero {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}

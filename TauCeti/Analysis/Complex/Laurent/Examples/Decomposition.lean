@@ -15,8 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Laurent
   `0 < |z| < 1` and `1 < |z| < ∞`: the coefficients depend on the annulus, not only on the
   function and the center.
 * The function `z⁻³ + z` has a pole of order `3` at `0`, although only one of its negative-degree
-  coefficients is nonzero: the order is the least degree with a nonzero coefficient, not a count of
-  coefficients.
+  coefficients is nonzero: the meromorphic order `-3` is the least degree with a nonzero
+  coefficient, and the order of the pole is its negative, not a count of coefficients.
 * The function `exp (1 / z)` is not meromorphic at `0`, since all its negative-degree coefficients
   are nonzero.
 -/
