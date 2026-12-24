@@ -79,7 +79,8 @@ from `g`, then pulling back `M + J S` along `g` gives `g⁻¹ M + J`
 
 For ideals `J ≤ I`, the image of `I` in `R ⧸ J` is a minimal nonzero ideal exactly when `I` covers
 `J` (`Ideal.isAtom_map_mk_iff_covBy`). The preimage in `R` of a nonzero ideal of `R ⧸ q` strictly
-contains `q` (`Ideal.lt_comap_mk_of_ne_bot`).
+contains `q` (`Ideal.lt_comap_mk_of_ne_bot`). An ideal generates the unit ideal of the quotient by a
+maximal ideal exactly when it is not contained in it (`Ideal.map_mk_eq_top_iff_not_le`).
 
 For an element `p` of a commutative `R`-algebra `B`, the sequence `B → B → B ⧸ (p)`, whose first
 map is multiplication by `p`, is exact (`Ideal.exact_mulLeft_mkₐ_span_singleton`).
@@ -325,6 +326,14 @@ theorem isAtom_map_mk_iff_covBy {I J : Ideal R} (h : J ≤ I) :
   simp only [hJ] at key
   -- The inverse of the correspondence sends `I` to `I.map (Quotient.mk J)` by definition.
   exact key
+
+/-- An ideal generates the unit ideal of the quotient by a maximal ideal `m` exactly when it is not
+contained in `m`. -/
+theorem map_mk_eq_top_iff_not_le {A : Type*} [Ring A] {I m : Ideal A} [m.IsTwoSided]
+    [hm : m.IsMaximal] : I.map (Ideal.Quotient.mk m) = ⊤ ↔ ¬ I ≤ m := by
+  rw [map_mk_eq_top_iff]
+  exact ⟨fun h hle ↦ hm.ne_top ((sup_eq_right.2 hle).symm.trans h),
+    fun h ↦ hm.out.2 _ (right_lt_sup.2 h)⟩
 
 /-- The preimage in `R` of a nonzero ideal of `R ⧸ q` strictly contains `q`. -/
 theorem lt_comap_mk_of_ne_bot {q : Ideal R} {P : Ideal (R ⧸ q)} (hP : P ≠ ⊥) :
