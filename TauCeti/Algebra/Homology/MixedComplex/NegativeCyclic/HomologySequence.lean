@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
 /-!
 # The long exact sequence of negative cyclic homology
@@ -52,8 +53,9 @@ surjective onto `HC⁻_{n - 2}(M)` when `HH_{n - 2}(M)` vanishes, and an isomorp
   `TauCeti.MixedComplex.exact_homologyMap_fromNegativeCyclic_negativeCyclicHomologyB`,
   `TauCeti.MixedComplex.exact_negativeCyclicHomologyB_negativeCyclicHomologyU`: exactness of the
   sequence at `HC⁻_{n - 2}(M)`, at `HH_{n - 1}(M)` and at `HC⁻_n(M)`.
-* `TauCeti.MixedComplex.liftCycles_homologyπ_negativeCyclicHomologyU`: `u` sends the class of a
-  cycle `z` to the class of `u z`.
+* `TauCeti.MixedComplex.liftCycles_homologyπ_negativeCyclicHomologyU`,
+  `TauCeti.MixedComplex.homologyπ_negativeCyclicHomologyU`: `u` sends the class of a cycle `z` to
+  the class of `u z`.
 * `TauCeti.MixedComplex.liftCycles_homologyπ_negativeCyclicHomologyB`: the connecting map sends
   the class of a `b`-cycle `x` to the class of `B x` in the `u ^ 0`-coefficient.
 * `TauCeti.MixedComplex.negativeCyclicHomologyU_naturality`,
@@ -296,6 +298,19 @@ theorem liftCycles_homologyπ_negativeCyclicHomologyU {n : ℤ} {A : C}
       _ _ _ z (n - 3) (n - 1) (by simp; omega) (by simp) hz,
     HomologicalComplex.homologyπ_naturality, HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
   simp only [Category.assoc]
+
+/-- The map `u : HC⁻_n(M) ⟶ HC⁻_{n - 2}(M)` on the class of the universal cycle of `CC⁻(M)_n`: it
+is the class of its image under multiplication by `u`. -/
+@[reassoc]
+theorem homologyπ_negativeCyclicHomologyU (n : ℤ) :
+    M.negativeCyclic.homologyπ n ≫ M.negativeCyclicHomologyU n =
+      M.negativeCyclic.liftCycles
+          (M.negativeCyclic.iCycles n ≫ (M.negativeCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom ≫
+            M.negativeCyclicU.f (n - 2)) (n - 3) (by simp; omega)
+          (M.comp_negativeCyclicU_f_d_eq_zero _ (by simp)) ≫
+        M.negativeCyclic.homologyπ (n - 2) := by
+  have := M.liftCycles_homologyπ_negativeCyclicHomologyU (M.negativeCyclic.iCycles n) (by simp)
+  rwa [HomologicalComplex.liftCycles_iCycles, Category.id_comp] at this
 
 variable {M} {N : MixedComplex C}
 
