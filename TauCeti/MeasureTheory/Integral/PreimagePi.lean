@@ -19,9 +19,11 @@ product of the mass integrals of the `Yᵢ`, and `μ(Z) = t ∏ᵢ νᵢ(Yᵢ)`.
 
 ## Main results
 
+* `TauCeti.measure_preimage_pi_eq`: the measure of `Z`.
+* `TauCeti.setIntegral_preimage_pi_eq`, `TauCeti.lintegral_pi_comp_eq`: integrals of
+  `∏ᵢ gᵢ ∘ eᵢ`, for any measurable embedding `e : G → ∏ᵢ Hᵢ` (no group structure).
 * `TauCeti.setIntegral_preimage_pi_conj_eq`: the inner integral over `Z` is `t` times the product
   of the inner integrals over the `Yᵢ`.
-* `TauCeti.measure_preimage_pi_eq`: the measure of `Z`.
 * `TauCeti.lintegral_preimage_pi_conj_eq`: the mass integral over `Z`.
 * `TauCeti.lintegral_preimage_pi_mul_le`: comparisons `ϰ(Yᵢ) νᵢ(Wᵢ) cᵢ ≤ ϰ(Wᵢ) νᵢ(Yᵢ)` of mass
   integral times measure multiply over `i`.
@@ -56,6 +58,23 @@ theorem measure_preimage_pi_eq {e : G → ∀ i, H i} (he : MeasurableEmbedding 
     μ (e ⁻¹' Set.univ.pi Y) = t * ∏ i, ν i (Y i) := by
   rw [← he.map_apply, ht, smul_apply, Measure.pi_pi, smul_eq_mul]
 
+/-- **Integral of a product.** For a measurable embedding `e : G → ∏ᵢ Hᵢ` with
+`μ.map e = t • Measure.pi ν`, `∫_{e⁻¹(∏ Yᵢ)} ∏ᵢ gᵢ(e(x)ᵢ) dμ(x) = t ∏ᵢ ∫_{Yᵢ} gᵢ dνᵢ`. -/
+theorem setIntegral_preimage_pi_eq {e : G → ∀ i, H i} (he : MeasurableEmbedding e)
+    (ht : μ.map e = t • Measure.pi ν) (g : ∀ i, H i → ℂ) (Y : ∀ i, Set (H i)) :
+    ∫ x in e ⁻¹' Set.univ.pi Y, ∏ i, g i (e x i) ∂μ = t.toReal • ∏ i, ∫ y in Y i, g i y ∂ν i := by
+  rw [← he.setIntegral_map (fun z : ∀ i, H i ↦ ∏ i, g i (z i)), ht, Measure.restrict_smul,
+    integral_smul_measure, Measure.restrict_pi_pi, integral_fintype_prod_eq_prod]
+
+/-- **Lower integral of a product.** For a measurable embedding `e : G → ∏ᵢ Hᵢ` with
+`μ.map e = t • Measure.pi ν` and a.e.-measurable `gᵢ`,
+`∫⁻ ∏ᵢ gᵢ(e(x)ᵢ) dμ(x) = t ∏ᵢ ∫⁻ gᵢ dνᵢ`. -/
+theorem lintegral_pi_comp_eq {e : G → ∀ i, H i} (he : MeasurableEmbedding e)
+    (ht : μ.map e = t • Measure.pi ν) {g : ∀ i, H i → ℝ≥0∞} (hg : ∀ i, AEMeasurable (g i) (ν i)) :
+    ∫⁻ x, ∏ i, g i (e x i) ∂μ = t * ∏ i, ∫⁻ z, g i z ∂ν i := by
+  rw [← he.lintegral_map (fun z : ∀ i, H i ↦ ∏ i, g i (z i)), ht, lintegral_smul_measure,
+    lintegral_fintype_prod_eq_prod₀ ν hg, smul_eq_mul]
+
 end Measure
 
 variable {G : Type*} [Group G] [MeasurableSpace G] {ι : Type*} [Fintype ι]
@@ -71,18 +90,8 @@ theorem setIntegral_preimage_pi_conj_eq (he : MeasurableEmbedding e)
     (Y : ∀ i, Set (H i)) (x : G) :
     ∫ y in e ⁻¹' Set.univ.pi Y, f (y * x * y⁻¹) ∂μ =
       t.toReal • ∏ i, ∫ y in Y i, g i (y * e x i * y⁻¹) ∂ν i := by
-  let Φ : (∀ i, H i) → ℂ := fun z ↦ ∏ i, g i (z i * e x i * (z i)⁻¹)
-  have h_conj (y : G) : f (y * x * y⁻¹) = Φ (e y) := by
-    simp only [Φ, hf, map_mul, map_inv, Pi.mul_apply, Pi.inv_apply]
-  have h1 : ∫ y in e ⁻¹' Set.univ.pi Y, f (y * x * y⁻¹) ∂μ =
-      ∫ z in Set.univ.pi Y, Φ z ∂(μ.map e) := by
-    rw [he.setIntegral_map]
-    congr 1
-    funext y
-    exact h_conj y
-  rw [h1, ht, Measure.restrict_smul, integral_smul_measure, Measure.restrict_pi_pi]
-  congr 1
-  exact integral_fintype_prod_eq_prod (fun i w ↦ g i (w * e x i * w⁻¹))
+  simp_rw [hf, map_mul, map_inv, Pi.mul_apply, Pi.inv_apply]
+  exact setIntegral_preimage_pi_eq he ht (fun i w ↦ g i (w * e x i * w⁻¹)) Y
 
 /-- **Mass integral of a product.** With `Z = e⁻¹(∏ Yᵢ)`, the mass integral of `Z` is `|t|² t`
 times the product of the mass integrals of the `Yᵢ`. -/
@@ -98,12 +107,8 @@ theorem lintegral_preimage_pi_conj_eq (he : MeasurableEmbedding e)
     congr 2
     simp only [eNorm_eq_nnNorm, nnNorm_prod, ENNReal.ofNNReal_finsetProd]
   simp_rw [h_pt]
-  rw [lintegral_const_mul' _ _ (by simp)]
-  have h_map : ∫⁻ x, ∏ i, ‖∫ y in Y i, g i (y * e x i * y⁻¹) ∂ν i‖ₑ ^ 2 ∂μ =
-      ∫⁻ z, ∏ i, ‖∫ y in Y i, g i (y * z i * y⁻¹) ∂ν i‖ₑ ^ 2 ∂(μ.map e) :=
-    (he.lintegral_map
-      (fun z : ∀ i, H i ↦ ∏ i, ‖∫ y in Y i, g i (y * z i * y⁻¹) ∂ν i‖ₑ ^ 2)).symm
-  rw [h_map, ht, lintegral_smul_measure, lintegral_fintype_prod_eq_prod₀ ν h_meas, smul_eq_mul,
+  rw [lintegral_const_mul' _ _ (by simp),
+    lintegral_pi_comp_eq (g := fun i z ↦ ‖∫ y in Y i, g i (y * z * y⁻¹) ∂ν i‖ₑ ^ 2) he ht h_meas,
     mul_assoc]
 
 /-- **Comparisons multiply.** If on each factor `ϰ(Yᵢ) νᵢ(Wᵢ) cᵢ ≤ ϰ(Wᵢ) νᵢ(Yᵢ)` for the mass

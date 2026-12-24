@@ -71,13 +71,12 @@ theorem restrictTo_apply (h : W ⊆ V) (y : CompletionsAt E V) (w : ↥(conjClos
 @[fun_prop]
 theorem continuous_restrictTo (h : W ⊆ V) : Continuous (restrictTo (E := E) h) := by
   have h_eq : ⇑(restrictTo (E := E) h) = (equivPi W).symm ∘
-      (fun z : (∀ w : ↥(conjClosure V), w.val.adicCompletion E) ↦
-        fun w : ↥(conjClosure W) ↦ z ⟨w.val, conjClosure_mono h w.prop⟩) ∘ equivPi V :=
+      Set.domRestrict₂ (π := fun w : HeightOneSpectrum (𝓞 E) ↦ w.adicCompletion E)
+        (conjClosure_mono h) ∘ equivPi V :=
     rfl
   rw [h_eq]
-  exact (continuous_equivPi_symm W).comp ((continuous_pi fun w ↦
-    continuous_apply (⟨w.val, conjClosure_mono h w.prop⟩ : ↥(conjClosure V))).comp
-      (continuous_equivPi V))
+  exact (continuous_equivPi_symm W).comp
+    ((Pi.continuous_domRestrict₂ _).comp (continuous_equivPi V))
 
 /-- Restriction commutes with the involution. -/
 @[simp]
