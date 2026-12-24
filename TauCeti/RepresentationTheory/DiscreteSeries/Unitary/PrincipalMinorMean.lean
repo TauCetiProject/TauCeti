@@ -17,10 +17,12 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 # Means against products of principal minors are lowered like highest weight vectors
 
 Let `π` be a strongly continuous representation of `U(ε)` on a normed space `X`, whose derivative
-along `ι : M → X` is the `𝔤𝔩_n`-module `ρ`, and let `ν` be `K`-dominant for the order `-l`. For a
-functional `φ`, the mean `ψ w = ∫_K φ (π k w) conj (m_ν k) dk`, with `m_ν` the product of principal
-minors of weight `ν`, behaves on `ι M` like a highest weight vector of weight `ν` in the dual: for
-`ε a = ε c` and `l c ≤ l a`, `ψ (ι (E_ca y)) = δ_ca ν_c ψ (ι y)`.
+along `ι : M → X` is the `𝔤𝔩_n`-module `ρ`, let `l` be injective, and let `ν` be `K`-dominant for
+the order `-l`. For a functional `φ`, the mean `ψ w = ∫_K φ (π k w) conj (m_ν k) dk`, with `m_ν` the
+product of principal minors of weight `ν`, behaves on `ι M` like the pairing against a
+`K`-highest vector of weight `ν` for the order of `l`; equivalently, it is a vector of weight `-ν`
+in the dual, killed by the lowering operators: for `ε a = ε c` and `l c ≤ l a`,
+`ψ (ι (E_ca y)) = δ_ca ν_c ψ (ι y)`.
 
 The proof extends `j ↦ ψ (π j (ι y))` from `K` to the function
 `Φ g = ∫_K φ (π k (ι y)) m_ν (g k⁻¹) dk`, complex analytic near `1`. Along `K` the derivative of
@@ -134,9 +136,9 @@ private theorem eventually_integral_smul_principalMinorProd_line {l ν : n → �
   ring
 
 /-- **Means against principal minors are lowered like highest weight vectors.** Let `π` be a
-strongly continuous representation of `U(ε)` with derivative `ρ` along `ι`, let `ν` be
-`K`-dominant for the order `-l`, and let `ψ w = ∫_K φ (π k w) conj (m_ν k) dk` for a continuous
-functional `φ`. For `ε a = ε c` and `l c ≤ l a`, `ψ (ι (E_ca y)) = δ_ca ν_c ψ (ι y)`. -/
+strongly continuous representation of `U(ε)` with derivative `ρ` along `ι`, let `l` be injective,
+let `ν` be `K`-dominant for the order `-l`, and let `ψ w = ∫_K φ (π k w) conj (m_ν k) dk` for a
+continuous functional `φ`. For `ε a = ε c` and `l c ≤ l a`, `ψ (ι (E_ca y)) = δ_ca ν_c ψ (ι y)`. -/
 theorem map_single_eq_of_integral_conj_principalMinorProd
     (hcont : ∀ x, Continuous fun g ↦ π g x) (hd : IsDerivedAction π ι ρ) {l ν : n → ℤ}
     (hl : Function.Injective l) (hν : IsKDominant ε (-l) ν) (φ : X →L[ℂ] ℂ) {ψ : X →L[ℂ] ℂ}

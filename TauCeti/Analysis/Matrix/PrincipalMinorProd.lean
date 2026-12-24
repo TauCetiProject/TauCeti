@@ -36,6 +36,11 @@ at `1` and is `diagChar w` times `f 1` along the line `1 + t E_ij` near `t = 0`,
   (Apache 2.0): `Matrix.analyticAt_principalMinorProd` follows `analyticAt_weightMinors` in
   `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`, with `New.weightMinors`
   replaced by `Matrix.principalMinorProd`.
+* `HasFDerivAt.apply_single_eq_of_eventually_eq_diagChar` is adapted from
+  `New.fderiv_eq_of_borel_equivariant` in
+  `src/Lib/DiscreteSeries/FlenstedJensen/CasimirEigenfunction.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -75,9 +80,9 @@ end Matrix
 open Matrix
 open scoped Topology Matrix.Norms.Operator
 
-/-- **Derivative along a line of triangular matrices.** If `f` has the complex derivative `D` at
-`1` and `f (1 + t E_ij) = diagChar w (1 + t E_ij) * f 1` for `t` near `0`, then
-`D E_ij = δ_ij w_i f 1`. -/
+/-- **Derivative along a line of triangular matrices.** If `f : Matrix ι ι 𝕜 → 𝕜` has the
+derivative `D` over `𝕜` at `1` and `f (1 + t E_ij) = diagChar w (1 + t E_ij) * f 1` for `t` near
+`0`, then `D E_ij = δ_ij w_i f 1`. -/
 theorem HasFDerivAt.apply_single_eq_of_eventually_eq_diagChar {f : Matrix ι ι 𝕜 → 𝕜}
     {D : Matrix ι ι 𝕜 →L[𝕜] 𝕜} (hf : HasFDerivAt f D 1) {w : ι → ℤ} {i j : ι}
     (h : ∀ᶠ t : 𝕜 in 𝓝 0,
