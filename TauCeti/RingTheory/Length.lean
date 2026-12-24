@@ -131,8 +131,8 @@ applies to the quotients appearing here without any further appeal to defeq.
   at most one, a finitely generated module killed by a non-zero-divisor has finite length; in
   particular a finitely generated torsion module does (`Module.IsTorsion.isFiniteLength`), such as
   the kernel of a localization at the non-zero-divisors (`IsLocalizedModule.isFiniteLength_ker`).
-* `TauCeti.length_quotient_span_pow_eq`: `A ⧸ (x ^ n)` has `n` times the length of `A ⧸ (x)` for a
-  non-zero-divisor `x`.
+* `TauCeti.length_quotient_span_pow_eq`: `A ⧸ (x ^ n)` has `n` times the length of `A ⧸ (x)` when
+  `x` is not a right zero divisor; `A` need not be commutative.
 * `LinearMap.ker_mkQ_comp_codRestrict` and `LinearMap.length_quotient_sup_comap_ker`: for a
   linear map `e`, the kernel of the induced map `M → eM ⧸ a·eM`, and the length of the quotient
   of `M` by it.
@@ -541,8 +541,7 @@ theorem length_le_add_of_exact {N P : Type*} [AddCommGroup N] [Module A N] [AddC
 /-- In an exact pair, finite length of both outer modules implies finite length of the middle. -/
 theorem length_ne_top_of_exact {N P : Type*} [AddCommGroup N] [Module A N] [AddCommGroup P]
     [Module A P] {f : N →ₗ[A] M} {g : M →ₗ[A] P} (h : Function.Exact f g)
-    (hn : Module.length A N ≠ ⊤) (hp : Module.length A P ≠ ⊤) :
-    Module.length A M ≠ ⊤ :=
+    (hn : Module.length A N ≠ ⊤) (hp : Module.length A P ≠ ⊤) : Module.length A M ≠ ⊤ :=
   ne_top_of_le_ne_top (by simpa [ENat.add_eq_top] using And.intro hn hp)
     (length_le_add_of_exact h)
 
@@ -597,6 +596,29 @@ theorem natCast_length_toNat_of_finite [Finite M] :
   have : IsNoetherian A M := isNoetherian_of_finite A M
   ENat.natCast_toNat Module.length_ne_top
 
+/-- If `x` is not a right zero divisor, that is, `a * x = 0` only for `a = 0`, then the quotient of
+`A` by the left ideal `(x ^ n)` has `n` times the length of `A ⧸ (x)`. For commutative `A` this is
+`Ring.ord_pow` read through the definition of `Ring.ord`. -/
+theorem length_quotient_span_pow_eq {x : A} (hx : x ∈ nonZeroDivisorsRight A) (n : ℕ) :
+    Module.length A (A ⧸ Ideal.span {x ^ n}) = n * Module.length A (A ⧸ Ideal.span {x}) := by
+  induction n with
+  | zero => simp [Submodule.Quotient.subsingleton_iff]
+  | succ n ih =>
+    -- Right multiplication by `x ^ n` identifies `A ⧸ (x)` with `(x ^ n) ⧸ (x ^ (n + 1))`.
+    let f := LinearMap.toSpanSingleton A A (x ^ n)
+    have hf : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun a ha =>
+      (mem_nonZeroDivisorsRight_iff A).mp (pow_mem hx n) a
+        (by simpa only [f, LinearMap.toSpanSingleton_apply, smul_eq_mul] using ha)
+    have hrange : LinearMap.range f = Ideal.span {x ^ n} := LinearMap.range_toSpanSingleton _
+    have hmap : Submodule.map f (Ideal.span {x}) = Ideal.span {x ^ (n + 1)} := by
+      rw [← Ideal.submodule_span_eq, Submodule.map_span, Set.image_singleton,
+        LinearMap.toSpanSingleton_apply, smul_eq_mul, ← pow_succ', Ideal.submodule_span_eq]
+    have hle : Ideal.span {x ^ (n + 1)} ≤ Ideal.span {x ^ n} := by
+      rw [← hmap, ← hrange]
+      exact LinearMap.map_le_range
+    rw [length_quotient_eq_length_quotient_comap_subtype_add hle, ih, ← hrange, ← hmap,
+      length_quotient_comap_subtype_range_map hf, Nat.cast_succ, add_mul, one_mul, add_comm]
+
 end Ring
 
 section CommSemiring
@@ -608,8 +630,7 @@ variable {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
 /-- `aN`, written as the image of the submodule `N` under multiplication by `a`, is the pointwise
 scalar multiple `a • N`. This is the only bridge between the two readings of `aN`; the rest of
 this file meets Mathlib's pointwise API through it. -/
-theorem map_lsmul_eq_smul (N : Submodule A M) (a : A) :
-    N.map (LinearMap.lsmul A M a) = a • N := by
+theorem map_lsmul_eq_smul (N : Submodule A M) (a : A) : N.map (LinearMap.lsmul A M a) = a • N := by
   rw [Submodule.pointwise_smul_def]
   exact congrArg (fun f : M →ₗ[A] M => Submodule.map f N) (LinearMap.ext fun _ => rfl)
 
@@ -733,8 +754,7 @@ theorem isFiniteLength_quotient_of_mem_of_notMem_minimalPrimes [IsNoetherianRing
 /-- In a Noetherian ring of Krull dimension at most one, the quotient by an ideal containing a
 non-zero-divisor has finite length. -/
 theorem isFiniteLength_quotient_of_nonZeroDivisor_mem [IsNoetherianRing A] [Ring.KrullDimLE 1 A]
-    (I : Ideal A) {x : A} (hxI : x ∈ I) (hx : x ∈ nonZeroDivisors A) :
-    IsFiniteLength A (A ⧸ I) :=
+    (I : Ideal A) {x : A} (hxI : x ∈ I) (hx : x ∈ nonZeroDivisors A) : IsFiniteLength A (A ⧸ I) :=
   isFiniteLength_quotient_of_mem_of_notMem_minimalPrimes I hxI fun _ hp hxp ↦
     notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hxp hp hx
 
@@ -798,12 +818,6 @@ theorem _root_.IsLocalizedModule.isFiniteLength_ker [IsNoetherianRing A] [Ring.K
   obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors A) ι).1 x.property
   exact ⟨s, Subtype.ext hs⟩
 
-/-- For a non-zero-divisor `x`, the quotient `A ⧸ (x ^ n)` has `n` times the length of `A ⧸ (x)`:
-`Ring.ord_pow` read through the definition of `Ring.ord`. -/
-theorem length_quotient_span_pow_eq {x : A} (hx : x ∈ nonZeroDivisors A) (n : ℕ) :
-    Module.length A (A ⧸ Ideal.span {x ^ n}) = n * Module.length A (A ⧸ Ideal.span {x}) := by
-  rw [← Ring.ord, Ring.ord_pow hx, nsmul_eq_mul, Ring.ord]
-
 /-- Multiplying an ideal `I` by `a` raises its colength by at most the colength of `(a)`:
 `A ⧸ a • I` is an extension of `A ⧸ (a)` by the image of multiplication by `a` on `A ⧸ I`. Mathlib's
 `Ring.ord_mul` proves the equality for a non-zero-divisor `a` and a principal ideal `I` from the
@@ -819,8 +833,7 @@ end CommRing
 finite `A`-length for `b ≠ 0`. -/
 theorem isFiniteLength_quotient_span_singleton {A B : Type*} [CommRing A] [IsDomain A]
     [IsNoetherianRing A] [Ring.KrullDimLE 1 A] [CommRing B] [IsDomain B] [Algebra A B]
-    [Module.Finite A B] {b : B} (hb : b ≠ 0) :
-    IsFiniteLength A (B ⧸ Ideal.span {b}) := by
+    [Module.Finite A B] {b : B} (hb : b ≠ 0) : IsFiniteLength A (B ⧸ Ideal.span {b}) := by
   obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (Ideal.under_ne_bot_of_integral_mem hb (Ideal.mem_span_singleton_self b)
       (Algebra.IsIntegral.isIntegral (R := A) b))
@@ -963,6 +976,42 @@ theorem length_le_of_natCard_dvd [Finite (ResidueField A)] {N : Type*} [AddCommG
   · simp
 
 end LocalRing
+
+section PositiveKrullDimension
+
+variable {A : Type*} [CommRing A]
+
+/-- **A ring of positive Krull dimension has infinite length over itself**, since a ring of finite
+length over itself is Artinian, hence of Krull dimension zero. Positivity cannot be weakened to
+`ringKrullDim A ≠ 0`: the trivial ring, whose `ringKrullDim` is `⊥`, has length zero over itself.
+
+In particular the length of a one-dimensional local domain over itself is infinite, which is what
+a length read along such a domain, the order of vanishing of an element of it, has to be measured
+against. -/
+@[simp]
+theorem length_self_eq_top_of_ringKrullDim_pos (hpos : 0 < ringKrullDim A) :
+    Module.length A A = ⊤ := by
+  by_contra h
+  have : IsArtinianRing A :=
+    (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp h)).2
+  exact hpos.not_ge (Ring.krullDimLE_iff.mp inferInstance)
+
+end PositiveKrullDimension
+
+/-- **Dimension is length times residue degree.** For a local algebra `B` over a field `k`
+and a `B`-module `M`, `dim_k M = ℓ_B(M) · [κ(B) : k]`, with infinite lengths and dimensions
+interpreted as zero by `toNat` and `finrank`. This follows from
+`IsLocalRing.length_restrictScalars`. -/
+theorem finrank_eq_length_mul_finrank_residueField (k B M : Type*) [Field k] [CommRing B]
+    [IsLocalRing B] [Algebra k B] [AddCommGroup M] [Module B M] [Module k M]
+    [IsScalarTower k B M] :
+    Module.finrank k M = (Module.length B M).toNat *
+      Module.finrank k (IsLocalRing.ResidueField B) := by
+  have h := IsLocalRing.length_restrictScalars k B M
+  rw [← Module.length_eq_of_surjective (R := IsLocalRing.ResidueField k)
+    (M := IsLocalRing.ResidueField B) IsLocalRing.residue_surjective] at h
+  simpa [Module.length_eq_rank, Module.finrank] using congr($(h).toNat)
+
 
 end TauCeti
 
@@ -1168,40 +1217,25 @@ theorem _root_.MaximalSpectrum.toNat_length_quotient_eq_finrank_residueField {A 
 
 end Localization
 
+/-- **Length of a quotient along a surjection.** For a surjective ring homomorphism `ψ : A → B`
+and an ideal `I` of `A`, the quotient `B ⧸ ψ(I)` has the same length over `B` as `A ⧸ (I + ker ψ)`
+over `A`, the two being identified by the semilinear bijection induced by `ψ`. -/
+theorem length_quotient_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
+    [FunLike F A B] [RingHomClass F A B] (I : Ideal A) {ψ : F} (hψ : Function.Surjective ψ) :
+    Module.length B (B ⧸ I.map (ψ : A →+* B)) =
+      Module.length A (A ⧸ (I ⊔ RingHom.ker (ψ : A →+* B))) := by
+  rw [Module.length_quotient, Module.length_quotient,
+    ← coheight_comap_of_surjective (ψ : A →+* B) hψ, comap_map_of_surjective' (ψ : A →+* B) hψ I]
+
+
 end Ideal
-
-namespace TauCeti
-
-section PositiveKrullDimension
-
-variable {A : Type*} [CommRing A]
-
-/-- **A ring of positive Krull dimension has infinite length over itself**, since a ring of finite
-length over itself is Artinian, hence of Krull dimension zero. Positivity cannot be weakened to
-`ringKrullDim A ≠ 0`: the trivial ring, whose `ringKrullDim` is `⊥`, has length zero over itself.
-
-In particular the length of a one-dimensional local domain over itself is infinite, which is what
-a length read along such a domain, the order of vanishing of an element of it, has to be measured
-against. -/
-@[simp]
-theorem length_self_eq_top_of_ringKrullDim_pos (hpos : 0 < ringKrullDim A) :
-    Module.length A A = ⊤ := by
-  by_contra h
-  have : IsArtinianRing A :=
-    (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp h)).2
-  exact hpos.not_ge (Ring.krullDimLE_iff.mp inferInstance)
-
-end PositiveKrullDimension
-
-end TauCeti
 
 namespace Submodule
 
 variable {A M : Type*} [Ring A] [AddCommGroup M] [Module A M]
 
 /-- Length is monotone on submodules. -/
-theorem length_mono {N P : Submodule A M} (h : N ≤ P) :
-    Module.length A N ≤ Module.length A P :=
+theorem length_mono {N P : Submodule A M} (h : N ≤ P) : Module.length A N ≤ Module.length A P :=
   Module.length_le_of_injective (inclusion h) (inclusion_injective h)
 
 /-- A submodule contained in another of the same finite length is equal to it: the inclusion is
@@ -1330,8 +1364,7 @@ theorem length_eq_of_bijective (f : M →ₛₗ[σ] N) (hf : Function.Bijective 
 /-- Along a surjective ring homomorphism `σ`, a `σ`-semilinear map between modules of the same
 finite length is injective if and only if it is surjective. -/
 theorem injective_iff_surjective_of_length_eq (f : M →ₛₗ[σ] N) (hM : Module.length R M ≠ ⊤)
-    (h : Module.length R M = Module.length S N) :
-    Function.Injective f ↔ Function.Surjective f := by
+    (h : Module.length R M = Module.length S N) : Function.Injective f ↔ Function.Surjective f := by
   refine ⟨fun hf => ?_, fun hf => ?_⟩
   · -- the range has the length of `M`, hence of `N`, so it is everything
     have hr : Module.length R M = Module.length S (range f) :=
@@ -1348,10 +1381,6 @@ theorem injective_iff_surjective_of_length_eq (f : M →ₛₗ[σ] N) (hM : Modu
       (by rwa [hq, ← h]) (h.trans hq.symm)
     rw [← ker_eq_bot, ← Submodule.ker_mkQ (ker f)]
     exact ker_eq_bot.2 hmkQ
-
-end LinearMap
-
-namespace LinearMap
 
 section CommRing
 
@@ -1394,6 +1423,19 @@ theorem length_quotient_sup_comap_ker (e : V →ₗ[A] W) (M : Submodule A V) (a
 
 end CommRing
 
+/-- **Length of a quotient along a surjection.** For a surjective linear map `π : M →ₗ[R] N` and
+a submodule `P` of `N`, `M ⧸ P.comap π` has the same length over `R` as `N ⧸ P`. -/
+theorem length_quotient_comap_of_surjective {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (π : M →ₗ[R] N) (hπ : Function.Surjective π)
+    (P : Submodule R N) : Module.length R (M ⧸ Submodule.comap π P) = Module.length R (N ⧸ P) := by
+  let q : M →ₗ[R] N ⧸ P := P.mkQ.comp π
+  have hq : Function.Surjective q := P.mkQ_surjective.comp hπ
+  have hker : LinearMap.ker q = Submodule.comap π P := by
+    ext x; simp [q, LinearMap.mem_ker, Submodule.Quotient.mk_eq_zero]
+  exact ((Submodule.quotEquivOfEq _ _ hker.symm).trans
+    (LinearMap.quotKerEquivOfSurjective q hq)).length_eq
+
+
 end LinearMap
 
 namespace LinearEquiv
@@ -1426,10 +1468,8 @@ private noncomputable def localizedModuleComap (e : N ≃ₛₗ[σ] M) (𝔮 : I
     rfl
 
 private theorem localizedModuleComap_mk (e : N ≃ₛₗ[σ] M) (𝔮 : Ideal B) [𝔮.IsPrime] (n : N)
-    (s : (𝔮.comap σ).primeCompl) :
-    localizedModuleComap e 𝔮 (LocalizedModule.mk n s) = LocalizedModule.mk (e n) ⟨σ s, s.property⟩
-        :=
-  rfl
+    (s : (𝔮.comap σ).primeCompl) : localizedModuleComap e 𝔮 (LocalizedModule.mk n s) =
+      LocalizedModule.mk (e n) ⟨σ s, s.property⟩ := rfl
 
 /-- **Transport of local lengths along a ring isomorphism.** Let `σ : A → B` be a ring isomorphism
 and `e : N ≃ M` a `σ`-semilinear equivalence from an `A`-module to a `B`-module. For every prime
@@ -1454,52 +1494,3 @@ theorem length_localizedModule_comap (e : N ≃ₛₗ[σ] M) (𝔮 : Ideal B) [�
     exact ⟨LocalizedModule.mk (e.symm m) ⟨σ' t, hmem t⟩, by simp [localizedModuleComap_mk, hσ]⟩
 
 end LinearEquiv
-
-namespace Ideal
-
-/-- **Length of a quotient along a surjection.** For a surjective ring homomorphism `ψ : A → B`
-and an ideal `I` of `A`, the quotient `B ⧸ ψ(I)` has the same length over `B` as `A ⧸ (I + ker ψ)`
-over `A`, the two being identified by the semilinear bijection induced by `ψ`. -/
-theorem length_quotient_map_of_surjective {A B F : Type*} [Ring A] [Ring B]
-    [FunLike F A B] [RingHomClass F A B] (I : Ideal A) {ψ : F} (hψ : Function.Surjective ψ) :
-    Module.length B (B ⧸ I.map (ψ : A →+* B)) =
-      Module.length A (A ⧸ (I ⊔ RingHom.ker (ψ : A →+* B))) := by
-  rw [Module.length_quotient, Module.length_quotient,
-    ← coheight_comap_of_surjective (ψ : A →+* B) hψ, comap_map_of_surjective' (ψ : A →+* B) hψ I]
-
-end Ideal
-
-namespace LinearMap
-
-/-- **Length of a quotient along a surjection.** For a surjective linear map `π : M →ₗ[R] N` and
-a submodule `P` of `N`, `M ⧸ P.comap π` has the same length over `R` as `N ⧸ P`. -/
-theorem length_quotient_comap_of_surjective {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
-    [AddCommGroup N] [Module R N] (π : M →ₗ[R] N) (hπ : Function.Surjective π)
-    (P : Submodule R N) :
-    Module.length R (M ⧸ Submodule.comap π P) = Module.length R (N ⧸ P) := by
-  let q : M →ₗ[R] N ⧸ P := P.mkQ.comp π
-  have hq : Function.Surjective q := P.mkQ_surjective.comp hπ
-  have hker : LinearMap.ker q = Submodule.comap π P := by
-    ext x; simp [q, LinearMap.mem_ker, Submodule.Quotient.mk_eq_zero]
-  exact ((Submodule.quotEquivOfEq _ _ hker.symm).trans
-    (LinearMap.quotKerEquivOfSurjective q hq)).length_eq
-
-end LinearMap
-
-namespace TauCeti
-
-/-- **Dimension is length times residue degree.** For a local algebra `B` over a field `k`
-and a `B`-module `M`, `dim_k M = ℓ_B(M) · [κ(B) : k]`, with infinite lengths and dimensions
-interpreted as zero by `toNat` and `finrank`. This follows from
-`IsLocalRing.length_restrictScalars`. -/
-theorem finrank_eq_length_mul_finrank_residueField (k B M : Type*) [Field k] [CommRing B]
-    [IsLocalRing B] [Algebra k B] [AddCommGroup M] [Module B M] [Module k M]
-    [IsScalarTower k B M] :
-    Module.finrank k M = (Module.length B M).toNat *
-      Module.finrank k (IsLocalRing.ResidueField B) := by
-  have h := IsLocalRing.length_restrictScalars k B M
-  rw [← Module.length_eq_of_surjective (R := IsLocalRing.ResidueField k)
-    (M := IsLocalRing.ResidueField B) IsLocalRing.residue_surjective] at h
-  simpa [Module.length_eq_rank, Module.finrank] using congr($(h).toNat)
-
-end TauCeti
