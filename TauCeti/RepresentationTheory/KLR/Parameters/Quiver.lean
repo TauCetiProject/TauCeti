@@ -101,6 +101,8 @@ instance : Fact (quiverParametersOfCounts h k).IsHomogeneous :=
 
 -- Collapse the inner sum to the unique complementary exponent; the zero exponent
 -- contributes nothing because the complementary exponent lies outside the lower range.
+-- The guards match sum_fin_eq_sum_range after the dependent Fin bounds are rewritten,
+-- so this helper can be applied directly to the coefficient sum in Q.
 private lemma sum_binomial_lower (k : Type*) [CommRing k] (a M x : ℕ)
     (hx : x ∈ Finset.range (M + 1)) :
       (if x < M + 1 then ∑ y ∈ Finset.range (M + 1), (if y < M + 1 then
@@ -125,6 +127,7 @@ private lemma sum_binomial_lower (k : Type*) [CommRing k] (a M x : ℕ)
 
 /-- For distinct colours, arrow-count parameters give Rouquier's signed power of the
 variable difference (Varagnolo–Vasserot §3.3(c)). -/
+@[simp]
 theorem Q_quiverParametersOfCounts_of_ne {i j : I} (hij : i ≠ j) :
     (quiverParametersOfCounts h k).Q i j =
       C ((-1 : k) ^ h i j) * (X 0 - X 1) ^ (h i j + h j i) := by
@@ -148,21 +151,27 @@ theorem Q_quiverParametersOfCounts_of_ne {i j : I} (hij : i ≠ j) :
     congr 1
     omega
   rw [he, he', hM, hji]
-  rw [Finset.sum_congr rfl (sum_binomial_lower k (h i j) M), Finset.sum_range_succ',
-    sub_eq_add_neg, add_pow, Finset.sum_range_succ, Finset.sum_range_succ']
-  simp only [Nat.succ_ne_zero, ite_false, ite_true, add_zero, mul_add, Finset.mul_sum]
-  rw [Finset.sum_congr rfl fun x _ => show
-      C ((-1 : k) ^ (h i j + (M + 1 - (x + 1))) * ((M + 1).choose (x + 1) : k)) *
-          (X 0 : MvPolynomial (Fin 2) k) ^ (x + 1) * X 1 ^ (M + 1 - (x + 1)) =
+  -- Collapse to complementary exponents, then compare with sub_pow term by term.
+  -- The leading coefficients supply the two endpoints of the binomial expansion.
+  have hterm (x : ℕ) (hx : x ≤ M + 1) :
+      C ((-1 : k) ^ (h i j + (M + 1 - x)) * ((M + 1).choose x : k)) *
+          (X 0 : MvPolynomial (Fin 2) k) ^ x * X 1 ^ (M + 1 - x) =
         C ((-1) ^ h i j) *
-          (X 0 ^ (x + 1) * (-X 1) ^ (M + 1 - (x + 1)) *
-            ((M + 1).choose (x + 1) : MvPolynomial (Fin 2) k)) by
-    simp only [neg_pow (X 1 : MvPolynomial (Fin 2) k), pow_add (-1 : k), map_mul, map_pow,
-      map_neg, map_one, map_natCast]
-    ring]
+          ((-1) ^ (x + (M + 1)) * X 0 ^ x * X 1 ^ (M + 1 - x) *
+            ((M + 1).choose x : MvPolynomial (Fin 2) k)) := by
+    have hs : (-1 : MvPolynomial (Fin 2) k) ^ (M + 1 - x) = (-1) ^ (x + (M + 1)) := by
+      rw [neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (n := x + (M + 1))]
+      congr 1
+      omega
+    simp only [pow_add (-1 : k), map_mul, map_pow, map_neg, map_one, map_natCast, hs]
+    ring
+  rw [Finset.sum_congr rfl (sum_binomial_lower k (h i j) M), Finset.sum_range_succ']
+  rw [sub_pow, Finset.sum_range_succ, Finset.sum_range_succ']
+  simp only [Nat.succ_ne_zero, ite_false, ite_true, add_zero, mul_add, Finset.mul_sum]
+  rw [Finset.sum_congr rfl fun x hx => hterm (x + 1) (by have := Finset.mem_range.1 hx; omega)]
+  rw [← two_mul (M + 1), pow_mul, neg_one_sq, one_pow]
   simp only [Nat.choose_zero_right, Nat.choose_self, Nat.cast_one, Nat.sub_self, Nat.sub_zero,
-    pow_zero, one_mul, mul_one, neg_pow (X 1 : MvPolynomial (Fin 2) k), map_mul,
-    map_pow, map_neg, map_one]
+    pow_zero, one_mul, mul_one, map_mul, map_pow, map_neg, map_one, pow_add]
   ring
 
 /-- Coefficient change preserves the arrow-count parameters. -/
