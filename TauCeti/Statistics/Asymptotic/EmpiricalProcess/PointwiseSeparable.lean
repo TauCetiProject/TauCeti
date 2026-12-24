@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Reproducing
+public import Mathlib.Analysis.InnerProductSpace.Reproducing
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import Mathlib.Topology.IndicatorConstPointwise
+import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Topology.Order.IsLUB
 
 /-!
