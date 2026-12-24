@@ -219,27 +219,26 @@ theorem exists_pos_norm_jet_sub_le_exp
   have hv1 := hv.contDiff_nat 1
   set κ := min κ₁ κ₂
   have hκ : 0 < κ := lt_min hκ₁ hκ₂
-  -- The jet of `v - u` is bounded by the distances of `u` and `v` to a common stationary cylinder.
-  have hjet (z : ℝ × ℝ) := StripSobolev.norm_jet_sub_le_add
-    (hv1.differentiable (by simp) z) (hu1.differentiable (by simp) z)
+  -- The jet of `v - u` is bounded by the distances of `u` and `v` to a common stationary cylinder,
+  -- so it decays at the slower of the two rates wherever both distances do.
+  have hend {z : ℝ × ℝ} {y : V} {Λ : ℝ × ℝ →L[ℝ] V}
+      (h₂ : ‖v z - y‖ + ‖fderiv ℝ v z - Λ‖ ≤ C₂ * Real.exp (-(κ₂ * |z.1|)))
+      (h₁ : ‖u z - y‖ + ‖fderiv ℝ u z - Λ‖ ≤ C₁ * Real.exp (-(κ₁ * |z.1|))) :
+      ‖jet (v - u) z‖ ≤ |C₂| * Real.exp (-(κ * |z.1|)) + |C₁| * Real.exp (-(κ * |z.1|)) :=
+    (StripSobolev.norm_jet_sub_le_add (hv1.differentiable (by simp) z)
+      (hu1.differentiable (by simp) z) y Λ).trans (add_le_add
+      (h₂.trans (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _)
+        (min_le_right _ _) (abs_nonneg _)))
+      (h₁.trans (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _)
+        (min_le_left _ _) (abs_nonneg _))))
   refine ⟨κ, hκ, StripSobolev.exists_forall_le_mul_exp_of_le_abs (R := max R₁ R₂) (C := |C₂| + |C₁|)
     (StripSobolev.continuous_jet (hv1.sub hu1)).norm fun s hs t ht ↦ ?_⟩
   rw [add_mul]
   rcases le_abs'.1 hs with hs | hs
-  · exact (hjet _ _ _).trans (add_le_add
-      (((hdv s t ht).1 (by linarith [le_max_right R₁ R₂])).trans
-        (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _) (min_le_right _ _)
-          (abs_nonneg s)))
-      (((hdu s t ht).1 (by linarith [le_max_left R₁ R₂])).trans
-        (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _) (min_le_left _ _)
-          (abs_nonneg s))))
-  · exact (hjet _ _ _).trans (add_le_add
-      (((hdv s t ht).2 ((le_max_right _ _).trans hs)).trans
-        (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _) (min_le_right _ _)
-          (abs_nonneg s)))
-      (((hdu s t ht).2 ((le_max_left _ _).trans hs)).trans
-        (mul_exp_neg_mul_le_mul_exp_neg_mul (le_abs_self _) (abs_nonneg _) (min_le_left _ _)
-          (abs_nonneg s))))
+  · exact hend ((hdv s t ht).1 (by linarith [le_max_right R₁ R₂]))
+      ((hdu s t ht).1 (by linarith [le_max_left R₁ R₂]))
+  · exact hend ((hdv s t ht).2 ((le_max_right _ _).trans hs))
+      ((hdu s t ht).2 ((le_max_left _ _).trans hs))
 
 /-- The infinitesimal translation `∂_s u` of a nonstationary connecting trajectory does not vanish
 almost everywhere on the strip `ℝ × [0, 1]`. -/

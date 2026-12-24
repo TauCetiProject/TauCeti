@@ -139,7 +139,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
   {K : Set F} {L : ℝ≥0} {x₀ x₁ : ℝ → F} {u : ℝ × ℝ → F}
 
 /-- **The index of a connecting trajectory.** Let `ω = Im ⟪·, ·⟫`, let `J` be compatible with `ω`
-on `K`, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. The Fredholm index of the
+everywhere, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. The Fredholm index of the
 linearized operator of a connecting trajectory in `K` from `x₀` to `x₁` is the Conley–Zehnder index
 of `x₁` minus that of `x₀`. -/
 theorem IsConnectingTrajectory.index_floerSobolevOperator_eq
@@ -172,9 +172,9 @@ theorem IsConnectingTrajectory.index_floerSobolevOperator_eq
     h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₁
 
 /-- **The Conley–Zehnder index increases along regular trajectories.** Let `ω = Im ⟪·, ·⟫`, let
-`J` be compatible with `ω` on `K`, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. If there
-is a nonstationary connecting trajectory in `K` from `x₀` to `x₁` whose linearized operator is
-surjective, then the Conley–Zehnder index of `x₁` exceeds that of `x₀` by at least one. -/
+`J` be compatible with `ω` everywhere, and let `x₀`, `x₁` be nondegenerate one-periodic orbits. If
+there is a nonstationary connecting trajectory in `K` from `x₀` to `x₁` whose linearized operator
+is surjective, then the Conley–Zehnder index of `x₁` exceeds that of `x₀` by at least one. -/
 theorem IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le
     (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
     (hns : ∃ s t, u (s, t) ≠ u (0, t)) (hω : ∀ v w, ω v w = (inner ℂ v w).im)

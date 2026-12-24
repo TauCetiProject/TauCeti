@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
+import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
@@ -175,17 +176,6 @@ theorem tendstoUniformly_of_tendstoLocallyUniformly
     linarith [norm_sub_le_norm_sub_add_norm_sub (w n (s, t)) (x₀ t) (g (s, t))]
   · exact hm (s, t) ⟨⟨hs'.le, hs.le⟩, ht⟩
 
-/-- A chain of `ℓ + 1` steps, each of which raises the value by at least one, has only one step if
-the value rises by less than two in total. -/
-private theorem eq_zero_of_forall_add_one_le {ℓ : ℕ} {m : Fin (ℓ + 2) → ℝ}
-    (h : ∀ j : Fin (ℓ + 1), m j.castSucc + 1 ≤ m j.succ) (hm : m (Fin.last (ℓ + 1)) < m 0 + 2) :
-    ℓ = 0 := by
-  have hsum := Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) ↦ h j
-  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    nsmul_eq_mul, Nat.cast_add, Nat.cast_one, mul_one] at hsum
-  have hlt : (ℓ : ℝ) < 1 := by linarith [Fin.sum_univ_succ m, Fin.sum_univ_castSucc m]
-  exact Nat.lt_one_iff.1 (mod_cast hlt)
-
 /-- **Compactness of connecting trajectories that cannot break.** Let `H` and `J` be smooth and
 one-periodic in time, with the suspended Hamiltonian vector field of `H` globally Lipschitz, let all
 one-periodic orbits in the compact set `K` be nondegenerate, and let
@@ -247,8 +237,12 @@ theorem exists_subseq_tendstoUniformly_comp_add
       tendstoUniformly_atBot := (hends j).1
       tendstoUniformly_atTop := (hends j).2 }
   -- The index increases by at least one along every level, so there is only one level.
-  have hℓ : ℓ = 0 := eq_zero_of_forall_add_one_le (m := fun i ↦ μ (y i))
-    (fun j ↦ hμ _ _ (hy j.castSucc).2 (hy j.succ).2 _ (hlevel j) (hg j).2.2) (by rwa [hy₀, hy₁])
+  have hℓ : ℓ = 0 := by
+    have hchain := Fin.add_nsmul_le_last_of_add_le_succ (m := fun i ↦ μ (y i)) (a := 1)
+      fun j ↦ hμ _ _ (hy j.castSucc).2 (hy j.succ).2 _ (hlevel j) (hg j).2.2
+    simp only [hy₀, hy₁, nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one] at hchain
+    have hlt : (ℓ : ℝ) < 1 := by linarith
+    exact Nat.lt_one_iff.1 (mod_cast hlt)
   subst hℓ
   have hg0 : ω.IsConnectingTrajectory H J K x₀ x₁ (g 0) := by
     have h0 := hlevel 0
