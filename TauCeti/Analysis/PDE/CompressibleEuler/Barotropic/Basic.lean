@@ -85,7 +85,7 @@ variable {e : BarotropicEquationOfState}
   {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)}
 
 /-- The derivative of a field `(ρ, v, s₀)` of constant entropy. -/
-private theorem fderivWithin_constEntropy_apply {q : ℝ × EuclideanSpace ℝ (Fin n)}
+theorem fderivWithin_constEntropy_apply {q : ℝ × EuclideanSpace ℝ (Fin n)}
     (hq : UniqueDiffWithinAt ℝ D q) (hU : DifferentiableWithinAt ℝ U D q) (s₀ : ℝ)
     (y : ℝ × EuclideanSpace ℝ (Fin n)) :
     fderivWithin ℝ (fun r ↦ ((U r).1, (U r).2, s₀)) D q y =

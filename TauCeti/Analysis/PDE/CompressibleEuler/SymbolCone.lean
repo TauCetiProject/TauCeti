@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Symmetrizer
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.PDE.SymmetricHyperbolic.RoundCone
 
 /-!
 # The characteristic speeds and sound cones of the compressible Euler system
@@ -55,15 +55,6 @@ open scoped RealInnerProductSpace
 namespace TauCeti.CompressibleEuler.EquationOfState
 
 variable {n : ℕ} {e : EquationOfState} {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-
-/-- The spatial part of a spacetime covector is represented by a vector `k` with the same norm. -/
-private theorem exists_spatial_representative (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    ∃ k : EuclideanSpace ℝ (Fin n), ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ = ‖k‖ ∧
-      (∀ i, ζ (0, EuclideanSpace.single i 1) = k i) ∧ ∀ w, ζ (1, w) = ζ (1, 0) + ⟪k, w⟫ := by
-  refine ⟨_, ((InnerProductSpace.toDual ℝ _).symm.norm_map _).symm, fun i ↦ ?_, fun w ↦ ?_⟩
-  · rw [← InnerProductSpace.inner_toDual_symm_comp_inr, EuclideanSpace.inner_single_right]
-    simp
-  · exact InnerProductSpace.apply_eq_apply_zero_add_inner_toDual_symm_comp_inr ζ 1 w
 
 /-- The quadratic form of the symbol of the Euler system, for the spatial covector `k`. -/
 private theorem dotProduct_symbol_mulVec_stateEquiv (hU : (U.1, U.2.2) ∈ e.domain)
@@ -317,25 +308,9 @@ dominates the Euler system exactly when `c + |v - w| ≤ c'`. -/
 theorem dominates_quasilinearSystem_iff [NeZero n] (hU : (U.1, U.2.2) ∈ e.domain) (c' : ℝ)
     (w : EuclideanSpace ℝ (Fin n)) :
     (e.quasilinearSystem n).Dominates (stateEquiv n U) c' w ↔
-      e.soundSpeed (U.1, U.2.2) + ‖U.2.1 - w‖ ≤ c' := by
-  refine ⟨fun hd ↦ ?_, dominates_quasilinearSystem_of_le hU⟩
-  obtain ⟨-, h⟩ := ((e.quasilinearSystem n).dominates_iff _ _ _).1 hd
-  -- Test on the covector with spatial part a unit vector `k` opposite to `v - w`.
-  obtain ⟨k, hk, hkv⟩ : ∃ k : EuclideanSpace ℝ (Fin n), ‖k‖ = 1 ∧
-      ⟪k, U.2.1 - w⟫ = -‖U.2.1 - w‖ := by
-    by_cases hv : U.2.1 - w = 0
-    · exact ⟨EuclideanSpace.single 0 1, by simp, by simp [hv]⟩
-    · refine ⟨-(‖U.2.1 - w‖⁻¹ • (U.2.1 - w)), by simp [norm_smul, hv], ?_⟩
-      rw [inner_neg_left, real_inner_smul_left, real_inner_self_eq_norm_sq]
-      field_simp
-  let ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ :=
-    (c' - ⟪k, w⟫) • fst ℝ ℝ _ + (innerSL ℝ k).comp (snd ℝ ℝ _)
-  have hζ : ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ = 1 := by
-    rw [show ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) = innerSL ℝ k from
-      ContinuousLinearMap.ext fun y ↦ by simp [ζ], innerSL_apply_norm, hk]
-  have := (posSemidef_quasilinearSystem_symbol_iff hU ζ).1 (h ζ (by rw [hζ]; simp [ζ]))
-  rw [hζ, show ζ (1, U.2.1) = c' + ⟪k, U.2.1 - w⟫ by simp [ζ, inner_sub_right]; ring, hkv] at this
-  linarith
+      e.soundSpeed (U.1, U.2.2) + ‖U.2.1 - w‖ ≤ c' :=
+  (e.quasilinearSystem n).dominates_iff_of_posSemidef_symbol_iff (e.soundSpeed_pos hU)
+    (posSemidef_quasilinearSystem_symbol_iff hU) c' w
 
 variable (e) in
 /-- The *acoustical cone map*: the sound speed and the velocity of the state of a vector. -/
