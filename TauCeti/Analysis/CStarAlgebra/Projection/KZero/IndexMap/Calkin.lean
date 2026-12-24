@@ -179,11 +179,13 @@ theorem coe_indexMap_ofUnits {T : H →L[ℂ] H} (hT : T.IsFredholm)
       GrothendieckAddGroup.of (ProjectionMonoid.mk
           (diagonal fun _ : Fin 1 ↦ (T.ker.compactStarProjection hT.finite_ker :
             Unitization ℂ (compactOperatorIdeal ℂ H)))
-          (Submodule.isStarProjection_compactStarProjection _ _).diagonal_inr) -
+          (isStarProjection_diagonal_iff.2 fun _ ↦
+            (Submodule.isStarProjection_compactStarProjection _ _).inr)) -
         GrothendieckAddGroup.of (ProjectionMonoid.mk
           (diagonal fun _ : Fin 1 ↦ ((T†).ker.compactStarProjection hT.adjoint.finite_ker :
             Unitization ℂ (compactOperatorIdeal ℂ H)))
-          (Submodule.isStarProjection_compactStarProjection _ _).diagonal_inr) := by
+          (isStarProjection_diagonal_iff.2 fun _ ↦
+            (Submodule.isStarProjection_compactStarProjection _ _).inr)) := by
   obtain ⟨w, hw⟩ := exists_coe_eq_mk_polarFactor hT
   rw [ofUnits_eq_ofUnits_of_coe_eq_mk_polarFactor hu hw]
   refine UnitizationKOne.coe_indexMap_ofUnits _ _ _ (v := T.polarFactor) ?_

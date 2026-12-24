@@ -48,9 +48,11 @@ theorem coe_indexMap_ofUnits (hι : Function.Injective ι) (hπ : Function.Surje
     (hf'v : ι f' = 1 - v * star v) :
     (indexMap ι π hι hπ h (.ofMul (ofUnits ℂ Q u)) : ProjectionKZero (Unitization ℂ J)) =
       GrothendieckAddGroup.of (ProjectionMonoid.mk
-          (diagonal fun _ : Fin 1 ↦ (f : Unitization ℂ J)) hf.diagonal_inr) -
+          (diagonal fun _ : Fin 1 ↦ (f : Unitization ℂ J))
+          (isStarProjection_diagonal_iff.2 fun _ ↦ hf.inr)) -
         GrothendieckAddGroup.of (ProjectionMonoid.mk
-          (diagonal fun _ : Fin 1 ↦ (f' : Unitization ℂ J)) hf'.diagonal_inr) := by
+          (diagonal fun _ : Fin 1 ↦ (f' : Unitization ℂ J))
+          (isStarProjection_diagonal_iff.2 fun _ ↦ hf'.inr)) := by
   have hπ1 : π 1 = 1 := by
     obtain ⟨a, ha⟩ := hπ 1
     simpa [ha] using (map_mul π 1 a).symm
