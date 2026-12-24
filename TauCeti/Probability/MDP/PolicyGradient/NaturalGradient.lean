@@ -32,8 +32,9 @@ step is the multiplicative-weights step `TauCeti.MDP.mwStep`: it multiplies `π_
 The Fisher matrix is block diagonal over the states, with the block
 `d^{π_θ}_μ s • softmaxJacobian (π_θ s)` at the state `s` (`TauCeti.MDP.fisher_apply`). At a state
 with `d^{π_θ}_μ s > 0` the kernel of that block consists of the vectors that are constant in the
-action, which the softmax does not see; this is why the pseudoinverse may be any solution of the
-normal equation at such states, and why nothing is claimed at the other states.
+action, which the softmax does not see. At such states `F† ∇V` may therefore be replaced by any
+solution of the normal equation without changing the resulting softmax policy. Nothing is claimed
+at the other states.
 
 ## Main definitions
 
@@ -58,8 +59,8 @@ normal equation at such states, and why nothing is claimed at the other states.
 
 ## Implementation notes
 
-For `μ ≥ 0` with `∑ s, μ s > 0`, the Fisher matrix is `∑ s, μ s` times the information matrix of
-the score under the probability law on `S × A` with masses
+For `γ < 1` and `μ ≥ 0` with `∑ s, μ s > 0`, the Fisher matrix is `∑ s, μ s` times the information
+matrix of the score under the probability law on `S × A` with masses
 `d^{π_θ}_μ s * π_θ (a | s) / ∑ s, μ s`. Its positive semidefiniteness is proved here directly, as a
 nonnegative combination of the outer products of the scores, rather than through the
 `L²`-valued information matrix `MeasureTheory.Measure.informationMatrix`.
@@ -121,6 +122,7 @@ theorem softmaxScore_def (θ : S → A → ℝ) (s : S) (a : A) (i : S × A) :
 
 /-- The entries of the score:
 `∂_{(s', b)} log π_θ (a | s) = 1[s' = s] (1[a = b] - π_θ (b | s))`. -/
+@[simp]
 theorem softmaxScore_apply (θ : S → A → ℝ) (s : S) (a : A) (s' : S) (b : A) :
     softmaxScore θ s a (s', b) =
       if s = s' then (if a = b then 1 else 0) - softmaxPolicy θ s b else 0 := by
@@ -151,7 +153,8 @@ def fisher (γ : ℝ≥0) (μ : S → ℝ) (θ : S → A → ℝ) : Matrix (S ×
   ∑ s, ∑ a, (M.visitation γ μ (softmaxPolicy θ) s * softmaxPolicy θ s a) •
     vecMulVec (softmaxScore θ s a) (softmaxScore θ s a)
 
-/-- The Fisher matrix is the score-weighted sum of the outer products of the scores. -/
+/-- The Fisher matrix is the sum of the outer products of the scores, weighted by the state-action
+weights `d^{π_θ}_μ s * π_θ (a | s)`. -/
 theorem fisher_def (μ : S → ℝ) (θ : S → A → ℝ) :
     M.fisher γ μ θ = ∑ s, ∑ a, (M.visitation γ μ (softmaxPolicy θ) s * softmaxPolicy θ s a) •
       vecMulVec (softmaxScore θ s a) (softmaxScore θ s a) :=
@@ -159,6 +162,7 @@ theorem fisher_def (μ : S → ℝ) (θ : S → A → ℝ) :
 
 /-- The Fisher matrix is block diagonal over the states, with the block
 `d^{π_θ}_μ s • softmaxJacobian (π_θ s)` at the state `s`. -/
+@[simp]
 theorem fisher_apply (μ : S → ℝ) (θ : S → A → ℝ) (s : S) (b : A) (s' : S) (b' : A) :
     M.fisher γ μ θ (s, b) (s', b') =
       if s = s' then
@@ -168,26 +172,10 @@ theorem fisher_apply (μ : S → ℝ) (θ : S → A → ℝ) (s : S) (b : A) (s'
   rw [fisher_def, Matrix.sum_apply, Finset.sum_eq_single s (fun t _ ht ↦ ?_) (by simp)]
   · by_cases hs : s = s'
     · subst hs
-      set π := softmaxPolicy θ s
-      have h1 : ∑ a, π a = 1 := (isChannel_softmaxPolicy θ).sum_eq_one s
-      -- The second moment of the centred indicators under `π` is the softmax Jacobian.
-      have e (a : A) :
-          π a * (((if a = b then 1 else 0) - π b) * ((if a = b' then 1 else 0) - π b')) =
-          (if a = b then π b * ((if b = b' then 1 else 0) - π b') else 0) -
-            π b * ((if a = b' then π a else 0) - π a * π b') := by
-        by_cases hb : a = b <;> by_cases hb' : a = b' <;> subst_vars <;> simp [*] <;> ring
       simp only [Matrix.sum_apply, Matrix.smul_apply, vecMulVec_apply, softmaxScore_apply,
-        ↓reduceIte, smul_eq_mul, softmaxJacobian_apply]
-      calc ∑ a, M.visitation γ μ (softmaxPolicy θ) s * π a *
-            (((if a = b then 1 else 0) - π b) * ((if a = b' then 1 else 0) - π b'))
-          = M.visitation γ μ (softmaxPolicy θ) s * ∑ a, π a *
-              (((if a = b then 1 else 0) - π b) * ((if a = b' then 1 else 0) - π b')) := by
-            rw [Finset.mul_sum]
-            exact Finset.sum_congr rfl fun a _ ↦ by ring
-        _ = _ := by
-            simp only [e, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-              ← Finset.mul_sum, ← Finset.sum_mul, h1]
-            ring
+        ↓reduceIte, smul_eq_mul, mul_assoc, ← Finset.mul_sum]
+      rw [sum_mul_ite_sub_mul_ite_sub_eq_softmaxJacobian
+        ((isChannel_softmaxPolicy θ).sum_eq_one s)]
     · simp [Matrix.sum_apply, vecMulVec_apply, softmaxScore_apply, hs]
   · simp [Matrix.sum_apply, vecMulVec_apply, softmaxScore_apply, ht]
 
@@ -201,8 +189,7 @@ theorem fisher_mulVec_apply (μ : S → ℝ) (θ : S → A → ℝ) (w : S × A 
   · simp [fisher_apply, mulVec, dotProduct, Finset.mul_sum, mul_assoc]
   · simp [fisher_apply, Ne.symm ht]
 
-/-- For `γ < 1` and `μ ≥ 0`, the Fisher matrix is positive semidefinite: it is a combination with
-the nonnegative weights `d^{π_θ}_μ s * π_θ (a | s)` of the outer products of the scores. -/
+/-- For `γ < 1` and `μ ≥ 0`, the Fisher matrix is positive semidefinite. -/
 theorem posSemidef_fisher (hγ : γ < 1) {μ : S → ℝ} (hμ : 0 ≤ μ) (θ : S → A → ℝ) :
     (M.fisher γ μ θ).PosSemidef := by
   cases isEmpty_or_nonempty A
@@ -233,11 +220,15 @@ theorem fisher_mulVec_advantage (hγ : γ < 1) (μ : S → ℝ) (θ : S → A �
 variable (M) in
 /-- The **natural policy gradient step** `θ + η F_μ(θ)† ∇_θ V^{π_θ}(μ)` with step size `η`, where
 `F†` is the pseudoinverse `Matrix.covariancePseudoInverse` of the Fisher matrix and the gradient
-is `TauCeti.MDP.softmaxGrad`, read back as a table of scores by `Function.curry`. -/
+is `TauCeti.MDP.softmaxGrad`, read back as a table of scores by `Function.curry`. When the Fisher
+matrix is positive semidefinite, for instance for `γ < 1` and `μ ≥ 0`
+(`TauCeti.MDP.posSemidef_fisher`), `F†` is its Moore–Penrose pseudoinverse; otherwise `F†` is zero
+and the step returns `θ`. -/
 def npgStep (γ : ℝ≥0) (μ : S → ℝ) (η : ℝ) (θ : S → A → ℝ) : S → A → ℝ :=
   θ + η • Function.curry ((M.fisher γ μ θ).covariancePseudoInverse *ᵥ M.softmaxGrad γ μ θ)
 
 /-- The entries of the natural policy gradient step. -/
+@[simp]
 theorem npgStep_apply (μ : S → ℝ) (η : ℝ) (θ : S → A → ℝ) (s : S) (a : A) :
     M.npgStep γ μ η θ s a =
       θ s a + η * ((M.fisher γ μ θ).covariancePseudoInverse *ᵥ M.softmaxGrad γ μ θ) (s, a) :=
@@ -246,11 +237,7 @@ theorem npgStep_apply (μ : S → ℝ) (η : ℝ) (θ : S → A → ℝ) (s : S)
 /-- **Natural policy gradient is multiplicative weights.** For `γ < 1`, `μ ≥ 0`, every step size
 `η`, every `θ` and every state `s` with `d^{π_θ}_μ s > 0`, the softmax policy of one natural
 policy gradient step is, at `s`, the multiplicative-weights step of `π_θ`: it multiplies
-`π_θ (a | s)` by `exp (η A^{π_θ}(s, a) / (1 - γ))` and renormalizes.
-
-The pseudoinverse solution `F† ∇V` of the normal equation differs from the scaled advantage, which
-is a solution by compatibility, by a vector in the kernel of `F_μ(θ)`; at the state `s` it is
-constant in the action, and the softmax does not see such constants. -/
+`π_θ (a | s)` by `exp (η A^{π_θ}(s, a) / (1 - γ))` and renormalizes. -/
 theorem softmaxPolicy_npgStep (hγ : γ < 1) {μ : S → ℝ} (hμ : 0 ≤ μ) (η : ℝ) (θ : S → A → ℝ)
     {s : S} (hs : 0 < M.visitation γ μ (softmaxPolicy θ) s) :
     softmaxPolicy (M.npgStep γ μ η θ) s = M.mwStep γ η (softmaxPolicy θ) s := by
@@ -270,9 +257,7 @@ theorem softmaxPolicy_npgStep (hγ : γ < 1) {μ : S → ℝ} (hμ : 0 ≤ μ) (
   have hstep : M.npgStep γ μ η θ s =
       fun a ↦ (θ s a + η * M.advantage γ (softmaxPolicy θ) s a / (1 - γ)) + η * c := by
     funext a
-    rw [npgStep_apply]
-    change θ s a + η * x (s, a) = _
-    rw [hx a, hw]
+    rw [npgStep_apply, ← hx_def, hx a, hw]
     ring
   rw [softmaxPolicy_apply, hstep, softmax_add_const, mwStep_def]
   simp only [softmaxPolicy_apply]

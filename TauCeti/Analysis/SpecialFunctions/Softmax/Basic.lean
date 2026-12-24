@@ -40,6 +40,8 @@ structure of that derivative.
   `p = softmax z`.
 * `TauCeti.sum_softmaxJacobian_mulVec_smul`: weighting vectors by the coordinates of
   `softmaxJacobian p *ᵥ w` centres them at their `p`-weighted sum.
+* `TauCeti.sum_mul_ite_sub_mul_ite_sub_eq_softmaxJacobian`: for `∑ a, p a = 1`, the `p`-weighted
+  second moment of the centred coordinate indicators is `softmaxJacobian p`.
 * `TauCeti.sum_abs_softmaxJacobian_apply`: for a probability vector `p`, row `i` of
   `softmaxJacobian p` has absolute sum `2 p_i (1 - p_i)`.
 * `TauCeti.softmaxJacobian_mulVec_dotProduct`: the quadratic form of `softmaxJacobian p` is
@@ -224,6 +226,20 @@ theorem sum_softmaxJacobian_mulVec_smul {M : Type*} [AddCommGroup M] [Module ℝ
   congr 1
   rw [← Finset.sum_smul, Finset.smul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_smul, mul_comm (p j)]
+
+/-- For weights `p` with sum one, the `p`-weighted second moment of the centred coordinate
+indicators `a ↦ 1[a = i] - p i` is the softmax Jacobian of `p`. -/
+theorem sum_mul_ite_sub_mul_ite_sub_eq_softmaxJacobian {p : ι → ℝ} (hp : ∑ a, p a = 1) (i j : ι) :
+    ∑ a, p a * (((if a = i then 1 else 0) - p i) * ((if a = j then 1 else 0) - p j)) =
+      softmaxJacobian p i j := by
+  have h := sum_softmaxJacobian_mulVec_smul p (fun a ↦ (if a = j then 1 else 0) - p j)
+    (fun a ↦ if a = i then (1 : ℝ) else 0)
+  have h0 : p ⬝ᵥ (fun a ↦ (if a = j then 1 else 0) - p j) = 0 := by
+    simp [dotProduct, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hp]
+  simp only [softmaxJacobian_mulVec, h0, sub_zero, smul_eq_mul, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ite_true] at h
+  rw [softmaxJacobian_apply, h]
+  exact Finset.sum_congr rfl fun a _ ↦ by ring
 
 /-- **The softmax Jacobian.** The derivative of the softmax map at `z` is the matrix
 `diagonal p - vecMulVec p p` with `p = softmax z`. -/
