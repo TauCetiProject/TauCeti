@@ -70,7 +70,7 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   `TauCeti.div_pow_finrank_le_externalCoveringNumber_closedBall`: volumetric lower bounds
   `r ^ n ≤ N.card * ε ^ n` and `(r / ε) ^ n ≤ externalCoveringNumber ε (closedBall x r)` on covers
   of a closed ball.
-* `TauCeti.exists_mem_ball_forall_lt_dist`: in a nontrivial real normed space, of any dimension,
+* `Finset.exists_mem_ball_forall_lt_dist`: in a nontrivial real normed space, of any dimension,
   `m` closed balls of radius `ρ > 0` do not cover any open ball of radius `(m + 1) ρ`.
 * `Seminorm.card_le_of_rank_le`: a finite subset of an abelian group of rank at most `r`, whose
   image under `f` lies in the `p`-ball of radius `C` and is `δ`-separated for `p`, has at most
@@ -408,10 +408,12 @@ theorem div_pow_finrank_le_externalCoveringNumber_closedBall (x : E) (r ε : ℝ
 
 end Normed
 
+end TauCeti
+
 /-- In a nontrivial real normed space, `m` closed balls of radius `ρ > 0` do not cover an open ball
 of radius `(m + 1) ρ`: the open ball contains a point at distance more than `ρ` from each of the `m`
 centres. The space may have infinite dimension. -/
-theorem exists_mem_ball_forall_lt_dist {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+theorem Finset.exists_mem_ball_forall_lt_dist {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [Nontrivial E] (N : Finset E) (x : E) {ρ : ℝ} (hρ : 0 < ρ) :
     ∃ y ∈ ball x ((N.card + 1) * ρ), ∀ z ∈ N, ρ < dist y z := by
   obtain ⟨v, hv⟩ := exists_norm_eq E zero_le_one
@@ -433,8 +435,6 @@ theorem exists_mem_ball_forall_lt_dist {E : Type*} [NormedAddCommGroup E] [Norme
   rw [Real.volume_ball, nsmul_eq_mul, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_le_ofReal_iff (by positivity)] at hle
   linarith
-
-end TauCeti
 
 open scoped Finset Pointwise in
 /-- **Pigeonhole principle for differences in a finite-dimensional subspace.** A finite set `A` in

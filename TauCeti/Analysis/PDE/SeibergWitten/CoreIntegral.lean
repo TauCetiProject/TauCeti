@@ -52,7 +52,7 @@ in the mean-value inequality
 for every `p` with `α(p) ≠ 0`
 (`TauCeti.SeibergWitten.mul_log_norm_sq_sub_le_setIntegral_ball_of_covariantDBar_eq_zero`). The core
 is covered by `m` discs of radius `ρ`, which do not cover any disc of radius `(m + 1) ρ`
-(`TauCeti.exists_mem_ball_forall_lt_dist`). So each of them is contained in a disc of radius
+(`Finset.exists_mem_ball_forall_lt_dist`). So each of them is contained in a disc of radius
 `(m + 2) ρ` whose centre `p` is off the core, and there `log |α(p)|² > log c`. Summing over the
 discs gives
 
@@ -214,7 +214,7 @@ private theorem setIntegral_inter_ball_sub_log_norm_sq_le (hα : ContDiff ℝ 2 
 private theorem exists_mem_ball_lt_normSq (hρ : 0 < ρ) {D : Multiset ℂ}
     (hcore : ∀ z, normSq (α z) ≤ c → ∃ a ∈ D, dist z a ≤ ρ) (a : ℂ) :
     ∃ q ∈ ball a ((Multiset.card D + 1) * ρ), c < normSq (α q) := by
-  obtain ⟨q, hq, hqD⟩ := exists_mem_ball_forall_lt_dist D.toFinset a hρ
+  obtain ⟨q, hq, hqD⟩ := D.toFinset.exists_mem_ball_forall_lt_dist a hρ
   refine ⟨q, ball_subset_ball (by gcongr; exact D.toFinset_card_le) hq, not_le.1 fun h ↦ ?_⟩
   obtain ⟨b, hb, hqb⟩ := hcore q h
   exact (hqD b (Multiset.mem_toFinset.2 hb)).not_ge hqb
