@@ -214,8 +214,10 @@ private theorem setIntegral_inter_ball_sub_log_norm_sq_le (hα : ContDiff ℝ 2 
 private theorem exists_mem_ball_lt_normSq (hρ : 0 < ρ) {D : Multiset ℂ}
     (hcore : ∀ z, normSq (α z) ≤ c → ∃ a ∈ D, dist z a ≤ ρ) (a : ℂ) :
     ∃ q ∈ ball a ((Multiset.card D + 1) * ρ), c < normSq (α q) := by
-  obtain ⟨q, hq, hqD⟩ := D.toFinset.exists_mem_ball_forall_lt_dist a hρ
-  refine ⟨q, ball_subset_ball (by gcongr; exact D.toFinset_card_le) hq, not_le.1 fun h ↦ ?_⟩
+  obtain ⟨q, hq, hqD⟩ := D.toFinset.exists_mem_ball_forall_lt_dist a hρ.le
+    (r := (Multiset.card D + 1) * ρ) (by
+      nlinarith [(Nat.cast_le (α := ℝ)).2 D.toFinset_card_le])
+  refine ⟨q, hq, not_le.1 fun h ↦ ?_⟩
   obtain ⟨b, hb, hqb⟩ := hcore q h
   exact (hqD b (Multiset.mem_toFinset.2 hb)).not_ge hqb
 

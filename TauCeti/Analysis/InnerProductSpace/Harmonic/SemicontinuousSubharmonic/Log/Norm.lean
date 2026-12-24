@@ -77,13 +77,6 @@ theorem laplacian_log_norm_sub_nonneg (hE : 2 ≤ Module.finrank ℝ E) (a x : E
   have : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hE
   exact div_nonneg (by linarith) (sq_nonneg _)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- `x ↦ log ‖x - a‖` is `C²` off `a`. -/
-private theorem contDiffAt_log_norm_sub {a x : E} (hx : x ≠ a) :
-    ContDiffAt ℝ 2 (fun y ↦ Real.log ‖y - a‖) x :=
-  (Real.contDiffAt_log.2 (norm_ne_zero_iff.2 (sub_ne_zero.2 hx))).comp x
-    ((contDiffAt_norm ℝ (sub_ne_zero.2 hx)).comp x (contDiffAt_id.sub contDiffAt_const))
-
 /-- In dimension at least two, `x ↦ log ‖x - a‖` is subharmonic on the complement of `a`: it is
 smooth there, with Laplacian `(dim E - 2) / ‖x - a‖² ≥ 0`. -/
 theorem subharmonicOn_log_norm_sub (hE : 2 ≤ Module.finrank ℝ E) (a : E) :
