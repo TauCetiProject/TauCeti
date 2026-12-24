@@ -34,7 +34,6 @@ variable {B : Type*} [NormedRing B] [NormedAlgebra ℝ B] [CompleteSpace B] {p :
 
 /-- The **propagator** `t ↦ dysonSeriesLeft p t` of a continuous path `p` on `[0, 1]`, as a path
 from the identity to the return map `dysonSeriesLeft p 1`. -/
-@[expose]
 def propagatorPath (hp : Continuous p) : Path (1 : B) (dysonSeriesLeft p 1) where
   toFun t := dysonSeriesLeft p t
   continuous_toFun := (continuous_dysonSeriesLeft hp).comp continuous_subtypeVal

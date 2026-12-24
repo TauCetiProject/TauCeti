@@ -19,6 +19,9 @@ frame of `E` along `f` is seen to be continuous from the continuity of its value
 
 ## Main results
 
+* `TauCeti.continuousOn_continuousLinearMapAt_comp_of_forall`: read in a linear trivialization,
+  a pointwise continuous family of linear maps from a finite-dimensional space is a continuous
+  family of linear maps into the model fibre, where the trivialization is defined.
 * `TauCeti.continuous_totalSpaceMk_apply_of_forall`: pointwise continuous families of
   linear maps from a finite-dimensional space are jointly continuous.
 -/
@@ -36,6 +39,22 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
   {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W]
 
+omit [VectorBundle 𝕜 F E] in
+/-- **A pointwise continuous family in a trivialization.** Read in a linear trivialization `e`, a
+family of linear maps `φ y : W → E (f y)` from a finite-dimensional space, continuous into the total
+space at every vector, is a family of linear maps `e ∘ φ y : W → F` that is continuous wherever `e`
+is defined. -/
+theorem continuousOn_continuousLinearMapAt_comp_of_forall {f : B → X} {φ : ∀ y, W →L[𝕜] E (f y)}
+    (hφ : ∀ v, Continuous fun y ↦ TotalSpace.mk' F (f y) (φ y v))
+    (e : Trivialization F (π F E)) [e.IsLinear 𝕜] :
+    ContinuousOn (fun y ↦ (e.continuousLinearMapAt 𝕜 (f y)).comp (φ y)) (f ⁻¹' e.baseSet) := by
+  refine continuousOn_clm_apply.2 fun v ↦ ?_
+  have h : ContinuousOn (fun y ↦ (e (TotalSpace.mk' F (f y) (φ y v))).2) (f ⁻¹' e.baseSet) :=
+    continuous_snd.comp_continuousOn (e.continuousOn.comp (hφ v).continuousOn
+      fun y hy ↦ e.mem_source.2 hy)
+  refine h.congr fun y (hy : f y ∈ e.baseSet) ↦ ?_
+  simp [e.coe_linearMapAt_of_mem hy]
+
 /-- **Pointwise continuity is joint continuity** for families of linear maps `φ y : W → E (f y)`
 from a finite-dimensional space into the fibres of a vector bundle: if `y ↦ φ y v` is continuous
 into the total space for every `v`, so is `(y, v) ↦ φ y v`. -/
@@ -47,16 +66,9 @@ theorem continuous_totalSpaceMk_apply_of_forall {f : B → X} {φ : ∀ y, W →
   let e := trivializationAt F E (f q₀.1)
   have hU : f ⁻¹' e.baseSet ∈ 𝓝 q₀.1 := hf.continuousAt.preimage_mem_nhds
     (e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' _))
-  -- Read in the trivialization `e`, the family is a pointwise continuous family of linear maps
-  -- into the model fibre, hence a continuous one.
-  have hc : ContinuousOn (fun y ↦ (e.continuousLinearMapAt 𝕜 (f y)).comp (φ y))
-      (f ⁻¹' e.baseSet) := by
-    refine continuousOn_clm_apply.2 fun v ↦ ?_
-    have h : ContinuousOn (fun y ↦ (e (TotalSpace.mk' F (f y) (φ y v))).2) (f ⁻¹' e.baseSet) :=
-      continuous_snd.comp_continuousOn (e.continuousOn.comp (hφ v).continuousOn
-        fun y hy ↦ e.mem_source.2 hy)
-    refine h.congr fun y (hy : f y ∈ e.baseSet) ↦ ?_
-    simp [e.coe_linearMapAt_of_mem hy]
+  -- Read in the trivialization `e`, the family is a continuous family of linear maps into the
+  -- model fibre.
+  have hc := continuousOn_continuousLinearMapAt_comp_of_forall hφ e
   rw [FiberBundle.continuousAt_totalSpace]
   refine ⟨(hf.comp continuous_fst).continuousAt, ?_⟩
   have h : ContinuousAt (fun q : B × W ↦ (e.continuousLinearMapAt 𝕜 (f q.1)).comp (φ q.1) q.2)

@@ -190,13 +190,22 @@ theorem maslovIndex_eq_of_homotopy {A B : V →L[ℝ] V} (g₀ : Path A A) (g₁
     exact ω.toGLSymplectic_congr hb (congrArg ContinuousLinearMap.toLinearMap (h₁ t)) _ _
   · exact ω.toGLSymplectic_congr hb (congrArg ContinuousLinearMap.toLinearMap (hF₀₁ s)) _ _
 
+omit [FiniteDimensional ℝ V] in
+/-- A family `L` of linear symplectic maps parametrized by the circle, read as a loop started at
+any point `θ` of the circle, is a loop of linear symplectic maps. -/
+theorem apply_toBasedLoopAt_apply (L : C(Circle, V →L[ℝ] V))
+    (hL : ∀ w u v, ω (L w u) (L w v) = ω u v) (θ : Circle) (t : I) (u v : V) :
+    ω (L.toBasedLoopAt θ t u) (L.toBasedLoopAt θ t v) = ω u v := by
+  rw [ContinuousMap.toBasedLoopAt_apply]
+  exact hL _ u v
+
 /-- **The Maslov index of a loop on the circle does not depend on its starting point.** For a
 family `L` of linear symplectic maps parametrized by the circle, the loop `t ↦ L (θ e^(2πit))`
 started at `θ` has the Maslov index of the loop `t ↦ L (e^(2πit))` started at `1`. -/
 theorem maslovIndex_toBasedLoopAt (L : C(Circle, V →L[ℝ] V))
     (hL : ∀ w u v, ω (L w u) (L w v) = ω u v) (θ : Circle) :
-    ω.maslovIndex (L.toBasedLoopAt θ) (fun _ ↦ hL _) =
-      ω.maslovIndex (L.toBasedLoopAt 1) (fun _ ↦ hL _) := by
+    ω.maslovIndex (L.toBasedLoopAt θ) (ω.apply_toBasedLoopAt_apply L hL θ) =
+      ω.maslovIndex (L.toBasedLoopAt 1) (ω.apply_toBasedLoopAt_apply L hL 1) := by
   obtain ⟨s, rfl⟩ := Circle.exp_surjective θ
   -- Rotate the starting point back to `1` along `Circle.exp ((1 - r) s)`.
   exact ω.maslovIndex_eq_of_homotopy _ _

@@ -56,12 +56,8 @@ maps, and the defect at that input is twice its Maslov index. Twisting the frame
 `1 - z` corrects it at both inputs. At the output `z` and `1 - z` both turn once, so there the twist
 adds twice the sum of the two Maslov indices.
 
-## Main definitions and results
+## Main results
 
-* `TauCeti.Floer.SphericalCapClass.pairOfPantsGlue`: the cap class of the output loop glued from
-  cap classes of the input loops along a map of the pair of pants.
-* `TauCeti.Floer.RawCap.exists_path_transportAlong_pantsGlue_eq`: gluing discs along maps of the
-  pair of pants commutes with images.
 * `TauCeti.Floer.IsPairOfPantsFrame.conleyZehnderIndex_transportAlong_pantsGlue_sub`:
   additivity of the defect for raw caps.
 * `TauCeti.Floer.IsPairOfPantsFrame.two_mul_chern_add_conleyZehnderIndex_add_sub_eq`,
@@ -92,53 +88,6 @@ open SmoothTwoForm
 
 local notation "𝕀" => unitInterval
 
-/-! ### Gluing discs commutes with images -/
-
-/-- **Discs glued along images of maps.** Let `u = v ∘ u'` be a map of the pair of pants with
-asymptotic loops the images under `v` of those of `u'`, and let the discs `d₀`, `d₁` be the images
-of discs `D₀`, `D₁` bounding the input loops of `u'`. Then the cap glued from `d₀` and `d₁` along
-`u` is the class of the image `d` of a disc `D` bounding the output loop of `u'`. -/
-theorem RawCap.exists_path_transportAlong_pantsGlue_eq {X Z : Type*} [TopologicalSpace X]
-    [TopologicalSpace Z] (v : C(Z, X)) {u : ℝ × ℝ → X} {u' : ℝ × ℝ → Z} (h : ∀ z, u z = v (u' z))
-    (hu : ContinuousOn u thricePuncturedSphereReal)
-    (hu' : ContinuousOn u' thricePuncturedSphereReal) {y₀ y₁ y : X} {z₀ z₁ z : Z}
-    {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y} {Γ₀ : Path z₀ z₀} {Γ₁ : Path z₁ z₁}
-    {Γ : Path z z}
-    (hγ₀ : ∀ t : 𝕀, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-    (hγ₁ : ∀ t : 𝕀, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ : ∀ t : 𝕀, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hΓ₀ : ∀ t : 𝕀, Tendsto (u' ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (Γ₀ t)))
-    (hΓ₁ : ∀ t : 𝕀, Tendsto (u' ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (Γ₁ t)))
-    (hΓ : ∀ t : 𝕀, Tendsto (u' ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (Γ t)))
-    (hγΓ : ∀ t, γ t = v (Γ t)) {d₀ : Path γ₀ (Path.refl y₀)} {d₁ : Path γ₁ (Path.refl y₁)}
-    {D₀ : Path Γ₀ (Path.refl z₀)} {D₁ : Path Γ₁ (Path.refl z₁)}
-    (hd₀ : ∀ r t, d₀ r t = v (D₀ r t)) (hd₁ : ∀ r t, d₁ r t = v (D₁ r t)) :
-    ∃ (d : Path γ (Path.refl y)) (D : Path Γ (Path.refl z)), (∀ r t, d r t = v (D r t)) ∧
-      transportAlong (pairOfPantsOutputHomotopy hu hγ)
-        (pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
-          (transportAlong (pairOfPantsInputHomotopy hu (by decide) hγ₀)
-            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₀)))
-          (transportAlong (pairOfPantsInputHomotopy hu (by decide) hγ₁)
-            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₁)))) =
-        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d) := by
-  have hγΓ₀ (t : 𝕀) : γ₀ t = v (Γ₀ t) := by simpa using hd₀ 0 t
-  have hγΓ₁ (t : 𝕀) : γ₁ t = v (Γ₁ t) := by simpa using hd₁ 0 t
-  refine ⟨transportPath (pairOfPantsOutputHomotopy hu hγ) (collaredPantsGluePath
-      (transportPath (pairOfPantsInputHomotopy hu (by decide) hγ₀) d₀)
-      (transportPath (pairOfPantsInputHomotopy hu (by decide) hγ₁) d₁)),
-    transportPath (pairOfPantsOutputHomotopy hu' hΓ) (collaredPantsGluePath
-      (transportPath (pairOfPantsInputHomotopy hu' (by decide) hΓ₀) D₀)
-      (transportPath (pairOfPantsInputHomotopy hu' (by decide) hΓ₁) D₁)), fun r t ↦ ?_, ?_⟩
-  · exact transportPath_apply_of_apply v
-      (pairOfPantsOutputHomotopy_apply_of_apply v h hu hu' hγ hΓ hγΓ)
-      (collaredPantsGluePath_apply_of_apply v
-        (transportPath_apply_of_apply v
-          (pairOfPantsInputHomotopy_apply_of_apply v h hu hu' _ hγ₀ hΓ₀ hγΓ₀) hd₀)
-        (transportPath_apply_of_apply v
-          (pairOfPantsInputHomotopy_apply_of_apply v h hu hu' _ hγ₁ hΓ₁ hγΓ₁) hd₁)) r t
-  · rw [transportAlong_fromPath_mk_eq_transportPath, transportAlong_fromPath_mk_eq_transportPath,
-      pantsGlue_inv_collaredTransHom_fromPath_mk, transportAlong_fromPath_mk_eq_transportPath]
-
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {σ : SmoothTwoForm I M}
@@ -154,6 +103,17 @@ private def circleTwist {L₀ L₁ : C(Circle, W →L[ℝ] W)}
     (hL₁ : ∀ w u v, ω₀ (L₁ w u) (L₁ w v) = ω₀ u v) (p : SymplecticFrameSpace σ ω₀) (a b : Circle) :
     SymplecticFrameSpace σ ω₀ :=
   (p.twist (L₀ a⁻¹) (hL₀ _)).twist (L₁ b⁻¹) (hL₁ _)
+
+omit [FiniteDimensional ℝ E] in
+/-- `circleTwist` at points of the circle at which the inverses take the values `A` under `L₀` and
+`B` under `L₁` is the twist by `A` followed by the twist by `B`. -/
+private theorem circleTwist_eq {L₀ L₁ : C(Circle, W →L[ℝ] W)}
+    (hL₀ : ∀ w u v, ω₀ (L₀ w u) (L₀ w v) = ω₀ u v)
+    (hL₁ : ∀ w u v, ω₀ (L₁ w u) (L₁ w v) = ω₀ u v) (p : SymplecticFrameSpace σ ω₀) {a b : Circle}
+    {A B : W →L[ℝ] W} (hA : L₀ a⁻¹ = A) (hB : L₁ b⁻¹ = B) :
+    circleTwist hL₀ hL₁ p a b = (p.twist A (hA ▸ hL₀ _)).twist B (hB ▸ hL₁ _) := by
+  subst hA hB
+  rfl
 
 omit [FiniteDimensional ℝ E] in
 /-- **The twisted frame along a pair of pants.** Let `u'` be a family of symplectic frames over the
@@ -177,8 +137,10 @@ private theorem exists_twisted_lift {u' : ℝ × ℝ → SymplecticFrameSpace σ
       (∀ t : 𝕀, Tendsto (u'' ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ))
         (𝓝 ((R .one t).twist (L₁ (unitToCircle t)) (hL₁ _)))) ∧
       ∀ t : 𝕀, Tendsto (u'' ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ))
-        (𝓝 (((R .inf t).twist (L₀.toBasedLoopAt 1 t) (hL₀ _)).twist
-          (L₁.toBasedLoopAt (Circle.exp (-Real.pi)) t) (hL₁ _))) := by
+        (𝓝 (((R .inf t).twist (L₀.toBasedLoopAt 1 t)
+          (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1 t)).twist
+            (L₁.toBasedLoopAt (Circle.exp (-Real.pi)) t)
+            (ω₀.apply_toBasedLoopAt_apply L₁ hL₁ (Circle.exp (-Real.pi)) t))) := by
   have hT {Y : Type} {l : Filter Y} {f : Y → SymplecticFrameSpace σ ω₀} {p} {a b : Y → Circle}
       {a₀ b₀ : Circle} (hf : Tendsto f l (𝓝 p)) (ha : Tendsto a l (𝓝 a₀))
       (hb : Tendsto b l (𝓝 b₀)) :
@@ -196,25 +158,18 @@ private theorem exists_twisted_lift {u' : ℝ × ℝ → SymplecticFrameSpace σ
   · simp only [circleTwist, SymplecticFrameSpace.twist_point]
   · have h := hT (hR₀ t) (tendsto_circleDirection_endChart_zero t)
       (tendsto_circleDirection_one_sub_endChart_zero t)
-    rwa [show circleTwist hL₀ hL₁ (R .zero t) (Circle.exp (-(2 * Real.pi * t))) 1 = _ from
-      (SymplecticFrameSpace.twist_congr rfl (by rw [inv_one, hL₁1]) _).trans
-        ((SymplecticFrameSpace.twist_one _ _).trans
-          (SymplecticFrameSpace.twist_congr rfl (by rw [hexp]) _))] at h
+    rwa [circleTwist_eq hL₀ hL₁ _ (A := L₀ (unitToCircle t)) (B := 1) (by rw [hexp])
+      (by rw [inv_one, hL₁1]), SymplecticFrameSpace.twist_one] at h
   · have h := hT (hR₁ t) (tendsto_circleDirection_endChart_one t)
       (tendsto_circleDirection_one_sub_endChart_one t)
-    rwa [show circleTwist hL₀ hL₁ (R .one t) 1 (Circle.exp (-(2 * Real.pi * t))) = _ from
-      SymplecticFrameSpace.twist_congr
-        ((SymplecticFrameSpace.twist_congr rfl (by rw [inv_one, hL₀1]) _).trans
-          (SymplecticFrameSpace.twist_one _ _)) (by rw [hexp]) _] at h
+    rwa [circleTwist_eq hL₀ hL₁ _ (A := 1) (B := L₁ (unitToCircle t)) (by rw [inv_one, hL₀1])
+      (by rw [hexp]), SymplecticFrameSpace.twist_one] at h
   · have h := hT (hR t) (tendsto_circleDirection_endChart_inf t)
       (tendsto_circleDirection_one_sub_endChart_inf t)
-    rwa [show circleTwist hL₀ hL₁ (R .inf t) (Circle.exp (-(2 * Real.pi * t)))
-        (Circle.exp Real.pi * Circle.exp (-(2 * Real.pi * t))) =
-          ((R .inf t).twist (L₀.toBasedLoopAt 1 t) (hL₀ _)).twist
-            (L₁.toBasedLoopAt (Circle.exp (-Real.pi)) t) (hL₁ _) from
-      SymplecticFrameSpace.twist_congr (SymplecticFrameSpace.twist_congr rfl
-        (by rw [hexp, ContinuousMap.toBasedLoopAt_apply, one_mul]) _)
-        (by rw [mul_inv, hexp, ContinuousMap.toBasedLoopAt_apply, Circle.exp_neg]) _] at h
+    rwa [circleTwist_eq hL₀ hL₁ _ (A := L₀.toBasedLoopAt 1 t)
+      (B := L₁.toBasedLoopAt (Circle.exp (-Real.pi)) t)
+      (by rw [hexp, ContinuousMap.toBasedLoopAt_apply, one_mul])
+      (by rw [mul_inv, hexp, ContinuousMap.toBasedLoopAt_apply, Circle.exp_neg])] at h
 
 /-- **The index in a frame twisted twice.** Twisting a loop `R` of symplectic frames by two loops of
 linear symplectic maps, the second started at any point of the circle, gives a loop of frames `Γ`,
@@ -226,17 +181,19 @@ private theorem exists_path_eq_twist_twist {r : SymplecticFrameSpace σ ω₀} (
     (hΦ : Continuous fun p : 𝕀 × TangentSpace I (δ 0) ↦ (⟨δ p.1, Φ p.1 p.2⟩ : TangentBundle I M))
     (hΦσ : ∀ t u v, σ.eval₂ (δ t) (Φ t u) (Φ t v) = σ.eval₂ (δ 0) u v) :
     ∃ (r' : SymplecticFrameSpace σ ω₀) (Γ : Path r' r') (hΓ : ∀ t, δ t = (Γ t).point),
-      (∀ t, Γ t = ((R t).twist (L₀.toBasedLoopAt 1 t) (hL₀ _)).twist
-        (L₁.toBasedLoopAt (Circle.exp s) t) (hL₁ _)) ∧
+      (∀ t, Γ t = ((R t).twist (L₀.toBasedLoopAt 1 t)
+        (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1 t)).twist (L₁.toBasedLoopAt (Circle.exp s) t)
+          (ω₀.apply_toBasedLoopAt_apply L₁ hL₁ (Circle.exp s) t)) ∧
       frameConleyZehnderIndex ω₀ (SymplecticFrameSpace.isSymplecticFrame_of_point_eq
           (g := δ) Γ.continuous hΓ) hΦ hΦσ =
         frameConleyZehnderIndex ω₀ (SymplecticFrameSpace.isSymplecticFrame_of_point_eq
           (g := δ) R.continuous hδ) hΦ hΦσ +
-        2 * ω₀.maslovIndex (L₀.toBasedLoopAt 1) (fun _ ↦ hL₀ _) +
-        2 * ω₀.maslovIndex (L₁.toBasedLoopAt 1) (fun _ ↦ hL₁ _) := by
-  let R₀ (t : 𝕀) : SymplecticFrameSpace σ ω₀ := (R t).twist (L₀.toBasedLoopAt 1 t) (hL₀ _)
-  let R' (t : 𝕀) : SymplecticFrameSpace σ ω₀ :=
-    (R₀ t).twist (L₁.toBasedLoopAt (Circle.exp s) t) (hL₁ _)
+        2 * ω₀.maslovIndex (L₀.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1) +
+        2 * ω₀.maslovIndex (L₁.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₁ hL₁ 1) := by
+  let R₀ (t : 𝕀) : SymplecticFrameSpace σ ω₀ :=
+    (R t).twist (L₀.toBasedLoopAt 1 t) (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1 t)
+  let R' (t : 𝕀) : SymplecticFrameSpace σ ω₀ := (R₀ t).twist (L₁.toBasedLoopAt (Circle.exp s) t)
+    (ω₀.apply_toBasedLoopAt_apply L₁ hL₁ (Circle.exp s) t)
   have hR₀c : Continuous R₀ := continuous_iff_continuousAt.2 fun t ↦
     SymplecticFrameSpace.tendsto_twist (R.continuous.tendsto t) _ _
       ((L₀.toBasedLoopAt 1).continuous.tendsto t)
@@ -253,9 +210,9 @@ private theorem exists_path_eq_twist_twist {r : SymplecticFrameSpace σ ω₀} (
   refine ⟨R' 0, ⟨⟨R', hR'c⟩, rfl, hR'₁⟩, hδ', fun _ ↦ rfl, ?_⟩
   -- Each twist changes the index by twice its Maslov index.
   have m := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist R.continuous hR₀c hδ hδ₀
-    (L₀.toBasedLoopAt 1) (fun _ ↦ hL₀ _) (fun _ ↦ rfl) hΦ hΦσ
+    (L₀.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1) (fun _ ↦ rfl) hΦ hΦσ
   have m' := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist hR₀c hR'c hδ₀ hδ'
-    (L₁.toBasedLoopAt _) (fun _ ↦ hL₁ _) (fun _ ↦ rfl) hΦ hΦσ
+    (L₁.toBasedLoopAt _) (ω₀.apply_toBasedLoopAt_apply L₁ hL₁ _) (fun _ ↦ rfl) hΦ hΦσ
   rw [ω₀.maslovIndex_toBasedLoopAt L₁ hL₁] at m'
   exact m'.trans (congrArg (· + _) m)
 
@@ -324,10 +281,10 @@ private theorem RawCap.conleyZehnderIndex_transportAlong_pantsGlue_sub (hσ : σ
   have h₁ := conleyZehnderIndex_fromPath_mk_eq hσ (hcap .one) D₁ hD₁ hγΓ₁ (hΦ .one) (hΦσ .one)
   have h := conleyZehnderIndex_fromPath_mk_eq hσ (hcap .inf) D hdD hγΓ (hΦ .inf) (hΦσ .inf)
   have m₀ := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist (R .zero).continuous Γ₀.continuous
-    (hγR .zero) hγΓ₀ (L₀.toBasedLoopAt 1) (fun _ ↦ hL₀ _)
+    (hγR .zero) hγΓ₀ (L₀.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1)
     (fun t ↦ by simpa [ContinuousMap.toBasedLoopAt_apply] using hRΓ₀ t) (hΦ .zero) (hΦσ .zero)
   have m₁ := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist (R .one).continuous Γ₁.continuous
-    (hγR .one) hγΓ₁ (L₁.toBasedLoopAt 1) (fun _ ↦ hL₁ _)
+    (hγR .one) hγΓ₁ (L₁.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₁ hL₁ 1)
     (fun t ↦ by simpa [ContinuousMap.toBasedLoopAt_apply] using hRΓ₁ t) (hΦ .one) (hΦσ .one)
   linear_combination (congrArg (conleyZehnderIndex hσ (hcap .inf) (hΦ .inf) (hΦσ .inf)) hglue) +
     h - h₀ - h₁ + m - m₀ - m₁
@@ -380,59 +337,6 @@ namespace TauCeti.Floer.SphericalCapClass
 open SmoothTwoForm HomotopyGroup
 
 local notation "𝕀" => unitInterval
-
-section Glue
-
-variable {X : Type} [TopologicalSpace X]
-  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of X) →+ ℝ}
-  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of X) →+ ℤ}
-  {u : ℝ × ℝ → X} {y₀ y₁ y : X} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
-
-/-- The **cap class glued along a map of the pair of pants**: for a map `u` of the pair of pants,
-continuous on it, whose loops along the input ends `0`, `1` converge to `γ₀`, `γ₁` and along the
-output end to `γ`, the cap class of `γ` glued from cap classes `κ₀` and `κ₁` of the input loops
-along the seamed pair of pants of `u` (`TauCeti.Floer.pairOfPantsHom`), after transporting them
-along its seams. It depends only on `u`. -/
-def pairOfPantsGlue (hu : ContinuousOn u thricePuncturedSphereReal)
-    (hγ₀ : ∀ t : 𝕀, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-    (hγ₁ : ∀ t : 𝕀, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ : ∀ t : 𝕀, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (κ₀ : SphericalCapClass ω c γ₀) (κ₁ : SphericalCapClass ω c γ₁) : SphericalCapClass ω c γ :=
-  pantsGlue (pairOfPantsHom hu hγ₀ hγ₁ hγ) (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) κ₀)
-    (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) κ₁)
-
-variable (hu : ContinuousOn u thricePuncturedSphereReal)
-  (hγ₀ : ∀ t : 𝕀, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-  (hγ₁ : ∀ t : 𝕀, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-  (hγ : ∀ t : 𝕀, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-
-theorem pairOfPantsGlue_def (κ₀ : SphericalCapClass ω c γ₀) (κ₁ : SphericalCapClass ω c γ₁) :
-    pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ = pantsGlue (pairOfPantsHom hu hγ₀ hγ₁ hγ)
-      (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) κ₀)
-      (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) κ₁) :=
-  (rfl)
-
-variable [PathConnectedSpace X]
-
-/-- Recapping the first input by a class `B` of the spherical period group recaps the glued cap
-class by `B`. -/
-@[simp]
-theorem pairOfPantsGlue_vadd_left (B : SphericalPeriodGroup ω c) (κ₀ : SphericalCapClass ω c γ₀)
-    (κ₁ : SphericalCapClass ω c γ₁) :
-    pairOfPantsGlue hu hγ₀ hγ₁ hγ (B +ᵥ κ₀) κ₁ = B +ᵥ pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ := by
-  rw [pairOfPantsGlue_def, pairOfPantsGlue_def, transport_vadd, pantsGlue_vadd_left]
-
-/-- Recapping the second input by a class `B` of the spherical period group recaps the glued cap
-class by `B`. -/
-@[simp]
-theorem pairOfPantsGlue_vadd_right (B : SphericalPeriodGroup ω c) (κ₀ : SphericalCapClass ω c γ₀)
-    (κ₁ : SphericalCapClass ω c γ₁) :
-    pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ (B +ᵥ κ₁) = B +ᵥ pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ := by
-  rw [pairOfPantsGlue_def, pairOfPantsGlue_def, transport_vadd, pantsGlue_vadd_right]
-
-end Glue
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

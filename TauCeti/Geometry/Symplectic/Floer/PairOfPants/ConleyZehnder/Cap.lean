@@ -16,10 +16,12 @@ Let `(M, σ)` be a symplectic manifold of dimension `2n` and `u : S → M` a map
 `S = ℂ ∖ {0, 1}` whose loops converge to loops `γ_0`, `γ_1` along the inputs and `γ_∞` along the
 output. Read in a frame of `u^* TM`, a Cauchy–Riemann operator along `u` is an operator
 
-`D ξ = ∂s ξ + i ∂t ξ + C(z) ξ`
+`D ξ = ∂s ξ + i ∂t ξ + A(z) ξ`
 
-on functions with values in a complex inner product space `F` of dimension `n`. When `C` is
-asymptotic on every end to a nondegenerate loop `S_q`, its realization
+on functions with values in a complex inner product space `F` of dimension `n`; in the theorem it is
+given by a field `C` of coefficients on the jets of `ξ`, including the principal part `∂s + i ∂t`.
+When `D`, read in the positive end chart of every end `q`, approaches `∂s + i (∂t - S_q(t))` for a
+nondegenerate loop `S_q`, its realization
 `W^{1,2}_0(S, F) → L²(S, F)` is Fredholm, and its index is a sum of Conley–Zehnder indices of the
 propagators of the `S_q`
 (`TauCeti.Floer.isFredholm_jetOperator_comp_subtypeL_and_index_eq_sum_conleyZehnderIndex_sub`).
@@ -42,9 +44,9 @@ frame carries the propagator of `S_q` to `Φ_q`. At the output the positive end 
 along `γ_∞`, so the frame carries the propagator of `S_∞` to the reversal of `Φ_∞`, and the index
 enters with the opposite sign.
 
-The hypothesis on the coefficient field `C` is about its values on the ends in the frame. That the
-linearized Floer operator of a solution satisfies it is not proved here. The loops `S_q` are asked
-to be `C³`, as in the index formula in terms of propagators.
+The hypothesis on the jet coefficient field `C` is about its values on the ends in the frame.
+That the linearized Floer operator of a solution satisfies it is not proved here. The loops `S_q`
+are asked to be `C³`, as in the index formula in terms of propagators.
 
 ## Main results
 
@@ -82,11 +84,12 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-- The propagator of a continuous path of infinitesimally symplectic maps for `Im ⟪·, ·⟫`
 preserves `Im ⟪·, ·⟫`. -/
-private theorem imInnerSymplecticForm_dysonSeriesLeft_apply {S : ℝ → F →L[ℝ] F} (hS : Continuous S)
-    (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (t : ℝ) (v w : F) :
-    imInnerSymplecticForm F (dysonSeriesLeft S t v) (dysonSeriesLeft S t w) =
+private theorem imInnerSymplecticForm_propagatorPath_apply {S : ℝ → F →L[ℝ] F} (hS : Continuous S)
+    (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0) (t : 𝕀) (v w : F) :
+    imInnerSymplecticForm F (propagatorPath hS t v) (propagatorPath hS t w) =
       imInnerSymplecticForm F v w := by
   have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
+  rw [propagatorPath_apply]
   exact apply_dysonSeriesLeft_apply_dysonSeriesLeft hS
     (imInnerSymplecticForm F).toBilinForm.toContinuousBilinearMap
     (fun t v w ↦ by simpa [imInnerSymplecticForm_apply] using hSω t v w) t v w
@@ -146,13 +149,12 @@ private theorem conleyZehnderIndex_propagatorPath_of_input (hSc : Continuous S)
     (hSω : ∀ t v w, (⟪S t v, w⟫_ℂ).im + (⟪v, S t w⟫_ℂ).im = 0)
     (hS : ∀ (t : 𝕀) v, ρ t (dysonSeriesLeft S t v) = Φ t (ρ 0 v)) :
     (imInnerSymplecticForm F).conleyZehnderIndex (propagatorPath hSc)
-        (fun t ↦ imInnerSymplecticForm_dysonSeriesLeft_apply hSc hSω t) =
+        (imInnerSymplecticForm_propagatorPath_apply hSc hSω) =
       frameConleyZehnderIndex (imInnerSymplecticForm F) hρ hΦ hΦσ := by
   rw [frameConleyZehnderIndex_def]
   refine (imInnerSymplecticForm F).conleyZehnderIndex_congr _ _ _ fun t ↦ ?_
   ext v
-  rw [framePath_apply, ← hS t v, ContinuousLinearEquiv.symm_apply_apply]
-  rfl
+  rw [framePath_apply, ← hS t v, ContinuousLinearEquiv.symm_apply_apply, propagatorPath_apply]
 
 /-- At the output, where the positive end chart runs backwards along the loop, the propagator of `S`
 has minus the index of `Φ` in the frame. -/
@@ -162,14 +164,14 @@ private theorem conleyZehnderIndex_propagatorPath_of_output (hSc : Continuous S)
       ρ (unitInterval.symm t) (dysonSeriesLeft S t v) = Φ (unitInterval.symm t) w)
     (hΦ₀ : ∀ v, Φ 0 v = v) :
     (imInnerSymplecticForm F).conleyZehnderIndex (propagatorPath hSc)
-        (fun t ↦ imInnerSymplecticForm_dysonSeriesLeft_apply hSc hSω t) =
+        (imInnerSymplecticForm_propagatorPath_apply hSc hSω) =
       -frameConleyZehnderIndex (imInnerSymplecticForm F) hρ hΦ hΦσ := by
   rw [frameConleyZehnderIndex_def]
   refine (imInnerSymplecticForm F).conleyZehnderIndex_eq_neg_of_apply_apply_eq _ _ _ _ ?_
     fun t v ↦ ?_
   · ext v
     simp [hΦ₀]
-  · rw [framePath_apply]
+  · rw [framePath_apply, propagatorPath_apply]
     refine ((ρ (unitInterval.symm t)).symm_apply_eq.2 ?_).symm
     exact (hS t _ (ρ 0 v) ((ρ 1).apply_symm_apply _)).symm
 
@@ -247,19 +249,18 @@ theorem IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading
   have hnd (q : Puncture) : ¬ Module.End.HasEigenvalue
       ((dysonSeriesLeft (S q) 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
     rcases eq_or_ne q .inf with rfl | hq
-    · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_apply_eq_apply_one_apply _)
+    · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_eq_apply_one _)
         hSo (hΦ₀ _) (hΦ₁ _)
-    · exact not_hasEigenvalue_dysonSeriesLeft_of_input (hχ.apply_zero_apply_eq_apply_one_apply _)
+    · exact not_hasEigenvalue_dysonSeriesLeft_of_input (hχ.apply_zero_eq_apply_one _)
         (hSi q hq) (hΦ₁ _)
   obtain ⟨hF, hind⟩ := isFredholm_jetOperator_comp_subtypeL_and_index_eq_sum_conleyZehnderIndex_sub
     hC hprin hSs hSp hSω hnd hend (fun q ↦ propagatorPath (hSs q).continuous)
-    (fun q t ↦ imInnerSymplecticForm_dysonSeriesLeft_apply (hSs q).continuous (hSω q) t)
-    fun _ _ ↦ rfl
+    (fun q ↦ imInnerSymplecticForm_propagatorPath_apply (hSs q).continuous (hSω q))
+    fun _ t ↦ propagatorPath_apply _ t
   refine ⟨hF, Int.cast_injective (α := ℝ) ?_⟩
   rw [Int.cast_sub, Int.cast_natCast,
     hχ.two_mul_chern_add_grading_add_sub_eq hσ hc hcap hΦ hΦσ hΦ₀ hΦ₁ κ₀ κ₁ κ, hind,
-    show (Finset.univ : Finset Puncture) = {.zero, .one, .inf} by ext q; cases q <;> simp,
-    Finset.sum_insert (by simp), Finset.sum_insert (by simp), Finset.sum_singleton,
+    Puncture.sum_univ,
     conleyZehnderIndex_propagatorPath_of_input (hχ.isSymplecticFrame _) (hΦ _) (hΦσ _) _ (hSω _)
       (hSi .zero (by decide)),
     conleyZehnderIndex_propagatorPath_of_input (hχ.isSymplecticFrame _) (hΦ _) (hΦσ _) _ (hSω _)

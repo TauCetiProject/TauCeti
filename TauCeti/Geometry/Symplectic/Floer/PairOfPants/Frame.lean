@@ -21,16 +21,17 @@ continuous on `S`, whose values converge along every end to those of a symplecti
 through Conley–Zehnder indices read in the `ρ_q`.
 
 This file gives the basic consequences of the definition: the asymptotic frames are periodic, and
-the map `u` is continuous on `S` and converges to the asymptotic loops. Such a frame is the same as
-a lift of `u` to the space of symplectic frames `TauCeti.SmoothTwoForm.SymplecticFrameSpace` whose
-loops along the ends converge to loops of frames
+the map `u` is continuous on `S` and converges to the asymptotic loops. Such a frame gives a lift of
+`u` to the space of symplectic frames `TauCeti.SmoothTwoForm.SymplecticFrameSpace` whose loops along
+the ends converge to the loops of asymptotic frames
 (`TauCeti.Floer.IsPairOfPantsFrame.exists_symplecticFrameSpace_lift`).
 
 ## Main definitions and results
 
 * `TauCeti.Floer.IsPairOfPantsFrame`: symplectic frames along a pair of pants with asymptotic
   frames.
-* `TauCeti.Floer.IsPairOfPantsFrame.apply_zero_eq_apply_one`: the asymptotic frames are periodic.
+* `TauCeti.Floer.IsPairOfPantsFrame.totalSpaceMk_apply_zero_eq_apply_one`,
+  `TauCeti.Floer.IsPairOfPantsFrame.apply_zero_eq_apply_one`: the asymptotic frames are periodic.
 * `TauCeti.Floer.IsPairOfPantsFrame.exists_symplecticFrameSpace_lift`: such a frame as a lift to the
   space of symplectic frames.
 -/
@@ -84,7 +85,8 @@ variable {F : ∀ z, W ≃L[ℝ] TangentSpace I (u z)} {ρ : ∀ q t, W ≃L[ℝ
 
 variable [T2Space M] in
 /-- The limits of a map along an end at the angles `0` and `1` agree. -/
-private theorem apply_zero_eq_apply_one_aux {q : Puncture} {l : Filter ℝ} [l.NeBot] {v : W}
+private theorem totalSpaceMk_apply_zero_eq_apply_one_aux {q : Puncture} {l : Filter ℝ} [l.NeBot]
+    {v : W}
     (h : ∀ t : 𝕀, Tendsto (fun z ↦ (⟨u (endChart q z), F (endChart q z) v⟩ : TangentBundle I M))
       (l ×ˢ 𝓝 (t : ℝ)) (𝓝 ⟨γ q t, ρ q t v⟩)) :
     (⟨γ q 0, ρ q 0 v⟩ : TangentBundle I M) = ⟨γ q 1, ρ q 1 v⟩ := by
@@ -100,19 +102,20 @@ private theorem apply_zero_eq_apply_one_aux {q : Puncture} {l : Filter ℝ} [l.N
 
 variable [T2Space M] in
 /-- The asymptotic frames of a frame along a pair of pants are periodic. -/
-theorem apply_zero_eq_apply_one (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) (q : Puncture) (v : W) :
+theorem totalSpaceMk_apply_zero_eq_apply_one (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) (q : Puncture)
+    (v : W) :
     (⟨γ q 0, ρ q 0 v⟩ : TangentBundle I M) = ⟨γ q 1, ρ q 1 v⟩ := by
   rcases eq_or_ne q .inf with rfl | hq
-  · exact apply_zero_eq_apply_one_aux (l := atBot) fun t ↦ hF.tendsto_output t v
-  · exact apply_zero_eq_apply_one_aux (l := atTop) fun t ↦ hF.tendsto_input q hq t v
+  · exact totalSpaceMk_apply_zero_eq_apply_one_aux (l := atBot) fun t ↦ hF.tendsto_output t v
+  · exact totalSpaceMk_apply_zero_eq_apply_one_aux (l := atTop) fun t ↦ hF.tendsto_input q hq t v
 
 variable [T2Space M] in
 /-- The asymptotic frames of a frame along a pair of pants are periodic, as maps into the model
 space `E`: the tangent spaces at `γ q 0` and at `γ q 1` are different types, both `E` by
 definition, and the statement compares the values of the frames there. -/
-theorem apply_zero_apply_eq_apply_one_apply (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) (q : Puncture)
-    (v : W) : (ρ q 0 v : E) = ρ q 1 v := by
-  have h := hF.apply_zero_eq_apply_one q v
+theorem apply_zero_eq_apply_one (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) (q : Puncture) (v : W) :
+    (ρ q 0 v : E) = ρ q 1 v := by
+  have h := hF.totalSpaceMk_apply_zero_eq_apply_one q v
   rw [TotalSpace.mk.injEq] at h
   exact eq_of_heq h.2
 
@@ -142,7 +145,7 @@ end IsPairOfPantsFrame
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ W] [T2Space M] [SigmaCompactSpace M]
 
 /-- **A frame along a pair of pants as a lift to the space of symplectic frames.** A symplectic
-frame along a map `u` of the pair of pants with asymptotic frames `ρ_q` is a lift `u'` of `u` to
+frame along a map `u` of the pair of pants with asymptotic frames `ρ_q` gives a lift `u'` of `u` to
 the space of symplectic frames, continuous on the pair of pants, whose loops along the ends converge
 to the loops of frames `R_q` given by the `ρ_q`. Off the pair of pants `u'` is any frame at
 `u z`. -/
@@ -176,7 +179,8 @@ theorem IsPairOfPantsFrame.exists_symplecticFrameSpace_lift (hσ : σ.IsNondegen
     { toFun t := ⟨γ q t, ρ q t, (hF.isSymplecticFrame q).apply_apply t⟩
       continuous_toFun := (hF.isSymplecticFrame q).continuous_mk
       source' := rfl
-      target' := SymplecticFrameSpace.ext fun v ↦ (hF.apply_zero_eq_apply_one q v).symm }
+      target' := SymplecticFrameSpace.ext fun v ↦
+        (hF.totalSpaceMk_apply_zero_eq_apply_one q v).symm }
   refine ⟨u', _, R, fun z ↦ ?_, fun z hz ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ ?_,
     fun _ _ ↦ rfl, fun q hq t ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ ?_,
     fun t ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ ?_⟩

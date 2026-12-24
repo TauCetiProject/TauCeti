@@ -37,9 +37,7 @@ vector (`TauCeti.SmoothTwoForm.SymplecticFrameSpace.continuous_totalSpaceMk_fram
 
 Linear symplectic maps `A` of `(W, ω₀)` act on frames by precomposition
 (`TauCeti.SmoothTwoForm.SymplecticFrameSpace.twist`), continuously in the frame and in `A`. Two
-frames `p`, `q` differ by the change of frame `q⁻¹ ∘ p`
-(`TauCeti.SmoothTwoForm.SymplecticFrameSpace.transition`), and two loops of frames over one loop in
-`M` differ by a twist by a loop of linear symplectic maps
+loops of frames over one loop in `M` differ by a twist by a loop of linear symplectic maps
 (`TauCeti.SmoothTwoForm.SymplecticFrameSpace.exists_eq_twist_unitToCircle`).
 
 For a nondegenerate `σ`, discs in `M`, and families of discs over a contractible paracompact R₁
@@ -59,8 +57,6 @@ the Maslov index of that loop.
 * `TauCeti.SmoothTwoForm.SymplecticFrameSpace`: the space of symplectic frames.
 * `TauCeti.SmoothTwoForm.SymplecticFrameSpace.twist`: precomposition of a frame with a linear
   symplectic map of the model.
-* `TauCeti.SmoothTwoForm.SymplecticFrameSpace.transition`: the change of frame between two
-  symplectic frames.
 
 ## Main results
 
@@ -153,18 +149,16 @@ theorem frame_apply_congr {p q : SymplecticFrameSpace σ ω₀} (h : p = q) (v :
   subst h
   rfl
 
-/-- The **change of frame** `q⁻¹ ∘ p` from a symplectic frame `p` to a symplectic frame `q`, a
-linear automorphism of the model. The frames are at different points, and the composite is formed by
-reading both tangent spaces as the model space `E`, which they are by definition. -/
-abbrev transition (p q : SymplecticFrameSpace σ ω₀) : W ≃L[ℝ] W :=
+/-- The **change of frame** `q⁻¹ ∘ p` from a symplectic frame `q` to a symplectic frame `p`, a
+linear automorphism of the model with `p v = q (p.transition q v)` when the two frames are at the
+same point. The composite is formed by reading both tangent spaces as the model space `E`, which
+they are by definition; it is the form in which the changes of frame of
+`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_eq_of_square` appear in the proofs below. -/
+private abbrev transition (p q : SymplecticFrameSpace σ ω₀) : W ≃L[ℝ] W :=
   ContinuousLinearEquiv.trans (M₂ := E) p.frame (ContinuousLinearEquiv.symm (M₂ := E) q.frame)
 
-theorem transition_apply (p q : SymplecticFrameSpace σ ω₀) (v : W) :
-    p.transition q v = q.frame.symm (p.frame v) :=
-  (rfl)
-
 /-- The change of frame from a frame to itself is the identity. -/
-theorem transition_self (p : SymplecticFrameSpace σ ω₀) :
+private theorem transition_self (p : SymplecticFrameSpace σ ω₀) :
     p.transition p = ContinuousLinearEquiv.refl ℝ W := by
   ext v
   exact p.frame.symm_apply_apply v
@@ -409,26 +403,24 @@ theorem IsNondegenerate.exists_symplecticFrameSpace_lift_eq_on_edges (hσ : σ.I
   obtain ⟨ρ, hρ, hρmem, hρeq⟩ := exists_edgeRetraction
   obtain ⟨ψ, hψ⟩ := hσ.exists_isSymplecticFrame (ω₀ := ω₀)
     (p.frame.toLinearEquiv.finrank_eq : finrank ℝ W = finrank ℝ E) hh
-  have hx (q : Λ × 𝕀 × 𝕀) : h (q.1, ρ q.2) = p.point := hp _ _ (hρmem _)
-  -- The change of frame from the frame at the retraction of a point to `p`.
-  let A (q : Λ × 𝕀 × 𝕀) : W ≃L[ℝ] W :=
-    ContinuousLinearEquiv.trans (M₂ := E) p.frame
-      (ContinuousLinearEquiv.symm (M₂ := E) (ψ (q.1, ρ q.2)))
-  -- `A q` composes frames at the points `p.point` and `h (q.1, ρ q.2)`, whose tangent spaces are
-  -- equal only definitionally, so `ContinuousLinearEquiv.trans_apply` does not rewrite it.
-  have hA_apply (q : Λ × 𝕀 × 𝕀) (v : W) : A q v = (ψ (q.1, ρ q.2)).symm (p.frame v) := rfl
-  have hψρ := hψ.comp (g := fun q : Λ × 𝕀 × 𝕀 ↦ (q.1, ρ q.2)) (by fun_prop)
-  have hpc : IsSymplecticFrame σ ω₀ (fun q : Λ × 𝕀 × 𝕀 ↦ h (q.1, ρ q.2)) fun _ ↦ p.frame :=
-    SymplecticFrameSpace.isSymplecticFrame_of_point_eq (f := fun _ ↦ p) continuous_const hx
-  have hA : Continuous fun q ↦ (A q : W →L[ℝ] W) :=
-    continuous_trans_symm_of_continuous_frame (f := fun q : Λ × 𝕀 × 𝕀 ↦ h (q.1, ρ q.2))
-      (φ := fun _ ↦ p.frame) (ψ := fun q ↦ ψ (q.1, ρ q.2)) hpc.continuous hψρ.continuous
-  have hAω (q u v) : ω₀ (A q u) (A q v) = ω₀ u v := hpc.apply_trans_symm_apply hψρ q u v
+  -- The change of frame `A q` from `ψ` at the retraction of `q` to `p`.
+  obtain ⟨A, hA, hAp⟩ := exists_continuous_frame_apply_eq_of_comp_eq_const hψ.continuous
+    (ρ := fun q : Λ × 𝕀 × 𝕀 ↦ (q.1, ρ q.2)) (by fun_prop)
+    (fun q ↦ hp _ _ (hρmem q.2)) p.frame
+  have hAω (q u v) : ω₀ (A q u) (A q v) = ω₀ u v := by
+    -- `A q` carries `p` to the frame `ψ` at the retraction of `q`, which is symplectic.
+    obtain ⟨hpt, hu⟩ := TotalSpace.ext_iff.1 (hAp q u)
+    obtain ⟨-, hv⟩ := TotalSpace.ext_iff.1 (hAp q v)
+    have hu' : (ψ (q.1, ρ q.2) (A q u) : E) = p.frame u := eq_of_heq hu
+    have hv' : (ψ (q.1, ρ q.2) (A q v) : E) = p.frame v := eq_of_heq hv
+    have hpt' : h (q.1, ρ q.2) = p.point := hpt
+    rw [← hψ.apply_apply (q.1, ρ q.2), ← p.eval₂_frame u v, hu', hv', hpt']
   refine ⟨_, (hψ.trans_of_continuous hA hAω).continuous_mk, fun _ ↦ rfl,
     fun μ z hz ↦ SymplecticFrameSpace.ext fun v ↦ ?_⟩
-  refine TotalSpace.ext (hp μ z hz) (heq_of_eq ?_)
-  rw [ContinuousLinearEquiv.trans_apply, hA_apply, hρeq z hz]
-  exact (ψ (μ, z)).apply_symm_apply _
+  have h := hAp (μ, z) v
+  dsimp only at h
+  rw [hρeq z hz] at h
+  exact h
 
 variable {x : M} {γ : Ω M x}
 

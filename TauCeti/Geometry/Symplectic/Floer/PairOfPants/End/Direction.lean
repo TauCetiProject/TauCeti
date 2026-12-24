@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 public import TauCeti.Topology.Circle.Normalize
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.Exchange
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Center
 
 /-!
 # Directions along the ends of the pair of pants
@@ -125,14 +126,6 @@ private theorem tendsto_ofReal_mul_circle {l : Filter (ℝ × ℝ)} {r : ℝ × 
   rw [tendsto_zero_iff_norm_tendsto_zero]
   exact (tendsto_zero_iff_norm_tendsto_zero.1 hr).congr fun z ↦ by simp
 
-private theorem tendsto_exp_div_two (t : ℝ) :
-    Tendsto (fun z : ℝ × ℝ ↦ Real.exp (-(2 * Real.pi * z.1)) / 2) (atTop ×ˢ 𝓝 t) (𝓝 0) := by
-  have h : Tendsto (fun s : ℝ ↦ Real.exp (-(2 * Real.pi * s)) / 2) atTop (𝓝 (0 / 2)) :=
-    (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop Real.two_pi_pos)).div_const 2
-  rw [zero_div] at h
-  exact h.comp tendsto_fst
-
 private theorem tendsto_circleDirection_one_sub {l : Filter (ℝ × ℝ)} {g : ℝ × ℝ → ℂ}
     (hg : Tendsto g l (𝓝 0)) : Tendsto (fun z ↦ circleDirection (1 - g z)) l (𝓝 1) := by
   have h := (continuousAt_circleDirection one_ne_zero).tendsto.comp
@@ -142,10 +135,12 @@ private theorem tendsto_circleDirection_one_sub {l : Filter (ℝ × ℝ)} {g : �
 /-- Along the end at `0`, the direction of `1 - z` converges to `1`. -/
 theorem tendsto_circleDirection_one_sub_endChart_zero (t : ℝ) :
     Tendsto (fun z ↦ circleDirection (1 - equivRealProdCLM.symm (endChart .zero z)))
-      (atTop ×ˢ 𝓝 t) (𝓝 1) :=
-  tendsto_circleDirection_one_sub
-    ((tendsto_ofReal_mul_circle (tendsto_exp_div_two t) _).congr fun z ↦
-      (symm_endChart_zero z).symm)
+      (atTop ×ˢ 𝓝 t) (𝓝 1) := by
+  -- The end chart at `0` converges to the puncture `0`.
+  have h := (equivRealProdCLM.symm.continuous.tendsto _).comp
+    ((tendsto_endChart_atTop_prod_top .zero).mono_left (prod_mono le_rfl (le_top (a := 𝓝 t))))
+  rw [ContinuousLinearEquiv.symm_apply_apply, Puncture.endCenter_zero] at h
+  exact tendsto_circleDirection_one_sub h
 
 /-- Along the end at `1`, the direction of `1 - z` converges to `e^(-2πit)`. -/
 theorem tendsto_circleDirection_one_sub_endChart_one (t : ℝ) :

@@ -371,31 +371,25 @@ private theorem IsSmoothBasedCap.exists_frame_eq_on_edges_of_frame (hu : IsSmoot
     obtain ⟨h₁, h₂, h₃⟩ := hρmem z
     exact (hu.apply_eq_of_edge h₁ h₂ h₃).trans
       (hu.apply_eq_of_edge hcorner.1 hcorner.2 (Or.inl rfl)).symm
-  -- The change of frame from `φ` at the retraction of `z` back to `φ` at the corner `(1, 0)`.
-  let A : ℝ × ℝ → G ≃L[ℝ] G := fun z ↦ (φ (1, 0)).trans (φ (ρ z)).symm
-  -- `A z` composes frames at the points `(1, 0)` and `ρ z`, whose tangent spaces are equal only
-  -- definitionally, so `ContinuousLinearEquiv.trans_apply` does not rewrite it.
-  have hA_apply (z : ℝ × ℝ) (v : G) : A z v = (φ (ρ z)).symm (φ (1, 0) v) := rfl
-  have hA : Continuous fun z ↦ (A z : G →L[ℝ] G) := by
-    refine continuous_trans_symm_of_continuous_frame (f := u ∘ ρ) (φ := fun _ ↦ φ (1, 0))
-      (ψ := fun z ↦ φ (ρ z)) ?_ (hφ.comp ((hρ.comp continuous_fst).prodMk continuous_snd))
-    refine (hφ.comp ((continuous_const (y := ((1, 0) : ℝ × ℝ))).prodMk
-      continuous_snd)).congr fun q ↦ ?_
-    exact TotalSpace.ext (hρx q.1).symm HEq.rfl
+  -- The change of frame `A z` from `φ` at the retraction of `z` to `φ` at the corner `(1, 0)`.
+  obtain ⟨A, hA, hAp⟩ := exists_continuous_frame_apply_eq_of_comp_eq_const hφ hρ hρx (φ (1, 0))
+  have hAp' (z : ℝ × ℝ) (v : G) : (φ (ρ z) (A z v) : E) = φ (1, 0) v :=
+    eq_of_heq (TotalSpace.ext_iff.1 (hAp z v)).2
   -- On the edges the retraction is the identity, so the frame is `φ (1, 0)`.
   have hfix {s t : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) (ht : t ∈ Icc (0 : ℝ) 1)
       (hst : s = 1 ∨ t = 0 ∨ t = 1) (w : G) : (A (s, t)).trans (φ (s, t)) w = φ (1, 0) w := by
-    rw [ContinuousLinearEquiv.trans_apply, hA_apply, hρeq s t hs ht hst]
-    exact (φ (s, t)).apply_symm_apply _
+    have h := hAp' (s, t) w
+    rw [hρeq s t hs ht hst] at h
+    exact h
   refine ⟨A, hφ.comp (continuous_fst.prodMk ((hA.comp continuous_fst).clm_apply continuous_snd)),
-    fun z v ↦ ?_, fun z ↦ ⟨ρ z, hρx z, fun v ↦ (φ (ρ z)).apply_symm_apply _⟩,
-    fun s t hs ht hst v ↦ ?_⟩
+    fun z v ↦ ?_, fun z ↦ ⟨ρ z, hρx z, hAp' z⟩, fun s t hs ht hst v ↦ ?_⟩
   · -- `A z` is complex linear: both frames are complex linear for `J` at the same point `x`.
     have hJ (w : E) : J (u (1, 0)) w = J (u (ρ z)) w := by
       rw [hρx]
-    have hAI : A z (Complex.I • v) = Complex.I • A z v :=
-      SmoothAlmostComplexStructure.trans_symm_I_smul (x := u (ρ z))
-        (fun w ↦ (hφJ (1, 0) w).trans (hJ _)) (hφJ (ρ z)) v
+    have hAI : A z (Complex.I • v) = Complex.I • A z v := by
+      refine (φ (ρ z)).injective ?_
+      rw [hφJ (ρ z), hAp' z, hAp' z, hφJ (1, 0)]
+      exact hJ _
     rw [ContinuousLinearEquiv.trans_apply, hAI, hφJ]
     -- Both sides are `J (u z)` applied to `φ z (A z v)`.
     rfl
