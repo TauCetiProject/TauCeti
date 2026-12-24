@@ -19,6 +19,7 @@ import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.NumberTheory.SmoothNumbers
 import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.NumberTheory.ArithmeticFunction.Liouville
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
@@ -64,6 +65,8 @@ integers. So `∑_d |c(d)| / √d ≤ 50` and `(11/3) · 50 < 200`.
 ## Main results
 
 * `TauCeti.selbergWeightMass`: the weight mass `H₁(z)`.
+* `TauCeti.selbergWeightMass_natCast_add_one`, `TauCeti.selbergWeightMass_one`: the jump
+  `μ(N + 1)² σ(N + 1) / φ(N + 1)` at `N + 1` and `H₁(1) = 1`.
 * `TauCeti.abs_selbergWeightMass_sub_le`: `|H₁(z) - (15 / π²) z| ≤ 200 √z` for `z ≥ 0`.
 * `TauCeti.selbergWeightMass_le`: `H₁(z) ≤ 1.53 z` for `z ≥ 10⁹`.
 
@@ -97,6 +100,18 @@ theorem selbergWeightMass_def (z : ℝ) :
 theorem selbergWeightMass_natCast (N : ℕ) :
     selbergWeightMass N = ∑ n ∈ Icc 1 N, (μ n : ℝ) ^ 2 * σ 1 n / φ n := by
   simp [selbergWeightMass]
+
+/-- The jump of `H₁` at `N + 1`: `H₁(N + 1) = H₁(N) + μ(N + 1)² σ(N + 1) / φ(N + 1)`. -/
+theorem selbergWeightMass_natCast_add_one (N : ℕ) :
+    selbergWeightMass (N + 1) =
+      selbergWeightMass N + (μ (N + 1) : ℝ) ^ 2 * σ 1 (N + 1) / φ (N + 1) := by
+  rw [← Nat.cast_add_one, selbergWeightMass_natCast, selbergWeightMass_natCast,
+    sum_Icc_succ_top (Nat.le_add_left 1 N)]
+
+/-- `H₁(1) = μ(1)² σ(1) / φ(1) = 1`. -/
+@[simp]
+theorem selbergWeightMass_one : selbergWeightMass 1 = 1 := by
+  simpa using selbergWeightMass_natCast 1
 
 /-- `H₁` is constant on each interval `[N, N + 1)`: `H₁(z) = H₁(⌊z⌋₊)`. -/
 @[simp high]
@@ -217,14 +232,6 @@ private theorem weightMassMajorant_prime_pow_succ {p : ℕ} (hp : p.Prime) (k : 
     weightMassMajorant (p ^ (k + 1)) = 2 / ((p : ℝ) - 1) * (1 / √p) ^ (k + 1) := by
   rw [weightMassMajorant, abs_weightMassKernel_apply_prime_pow_succ hp, Nat.cast_pow,
     Real.sqrt_pow (Nat.cast_nonneg p), one_div_pow, mul_one_div]
-
-/-- A sequence `1, a, a r, a r², …` with `|r| < 1` sums to `1 + a (1 - r)⁻¹`: the shape of the
-Euler factors of the majorant and of `∑ c(d) / d`. -/
-private theorem hasSum_of_succ_eq_geometric {f : ℕ → ℝ} {a r : ℝ} (hr : |r| < 1) (h0 : f 0 = 1)
-    (h : ∀ e, f (e + 1) = a * r ^ e) : HasSum f (1 + a * (1 - r)⁻¹) := by
-  have htail : HasSum (fun e ↦ f (e + 1)) (a * (1 - r)⁻¹) := by
-    simpa only [h] using (hasSum_geometric_of_abs_lt_one hr).mul_left a
-  simpa only [h0] using htail.zero_add
 
 /-- The Euler factor of the majorant: `∑ₑ g(p^e) = 1 + 2 / ((p - 1)(√p - 1))`. -/
 private theorem hasSum_weightMassMajorant_prime_pow {p : ℕ} (hp : p.Prime) :
