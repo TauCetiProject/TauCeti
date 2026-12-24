@@ -341,9 +341,9 @@ variable {F : Type*} [CommSemiring F] [Algebra F E]
 
 open scoped Classical in
 /-- The *Kummer value* `P_ζ(X)` of an element `X` of `F`: the value of `TauCeti.kummerValue` at an
-`n`-th root of the image of `X` in the field `E`, and `1` if there is no such root. If `F` is a ring,
-`ζ ^ n = 1` and `1 - X` has an `n`-th root in `E` as well, it does not depend on the choice of the
-root of `X` (`TauCeti.kummerValueOfPow_eq_kummerValue`). -/
+`n`-th root of the image of `X` in the field `E`, and `1` if there is no such root. If `F` is a
+ring, `ζ ^ n = 1` and `1 - X` has an `n`-th root in `E` as well, it does not depend on the choice of
+the root of `X` (`TauCeti.kummerValueOfPow_eq_kummerValue`). -/
 noncomputable def kummerValueOfPow (n : ℕ) (ζ : E) (X : F) : powerClassQuotient Eˣ n :=
   if h : ∃ x : E, x ^ n = algebraMap F E X then kummerValue n ζ h.choose else 1
 
