@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.Algebra.GroupAction.AlgHom
+import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Inclusion
@@ -76,6 +77,7 @@ restriction, and conjugation transport properties.
   `TauCeti.autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom`,
   `TauCeti.embeddingSubgroup_intermediateField`, `TauCeti.fixedField_embeddingSubgroup`,
   `TauCeti.natCard_embeddingSubgroup`, `TauCeti.index_embeddingSubgroup`,
+  `TauCeti.index_embeddingSubgroup_dvd_finrank`, `TauCeti.finiteIndex_embeddingSubgroup`,
   `TauCeti.comap_restrictNormalHom_embeddingSubgroup`, and
   `TauCeti.map_autCongr_embeddingSubgroup`.
 * `InfiniteGalois.normalAutEquivQuotient_eq_isGalois`: for any closed normal subgroup of a finite
@@ -452,6 +454,30 @@ theorem index_embeddingSubgroup [Normal K M] [Algebra.IsSeparable K L] :
     AlgEquiv.Algebra.isSeparable (IsScalarTower.toAlgHom K L M).equivFieldRange
   rw [embeddingSubgroup_def, ← IntermediateField.finrank_eq_fixingSubgroup_index_of_normal,
     ← (IsScalarTower.toAlgHom K L M).equivFieldRange.toLinearEquiv.finrank_eq]
+
+/-- In a tower `M/L/K` with `M/K` normal, the index of `embeddingSubgroup K L M` divides `[L : K]`.
+It is the separable degree of `L/K`, when that is finite. -/
+theorem index_embeddingSubgroup_dvd_finrank [Normal K M] :
+    (embeddingSubgroup K L M).index ∣ Module.finrank K L := by
+  have : Algebra.IsAlgebraic K L := .tower_bot K L M
+  let S := separableClosure K L
+  -- An automorphism fixing `S` fixes `L`, as `L / S` is purely inseparable.
+  have hle : embeddingSubgroup K S M ≤ embeddingSubgroup K L M := fun σ hσ ↦
+    mem_embeddingSubgroup_iff.2 fun x ↦ by
+      let τ : Gal(M/S) := .ofCommutes σ.toRingEquiv (mem_embeddingSubgroup_iff.1 hσ)
+      exact DFunLike.congr_fun (Subsingleton.elim
+        (τ.toAlgHom.comp (IsScalarTower.toAlgHom S L M)) (IsScalarTower.toAlgHom S L M)) x
+  refine (Subgroup.index_dvd_of_le hle).trans ?_
+  rw [index_embeddingSubgroup]
+  exact ⟨_, (Module.finrank_mul_finrank K S L).symm⟩
+
+/-- For `L/K` finite, `embeddingSubgroup K L M` has finite index in `Gal(M/K)`, with no hypothesis
+on `M/K`. -/
+instance finiteIndex_embeddingSubgroup [FiniteDimensional K L] :
+    (embeddingSubgroup K L M).FiniteIndex := by
+  have := (IsScalarTower.toAlgHom K L M).equivFieldRange.toLinearEquiv.finiteDimensional
+  rw [embeddingSubgroup_def]
+  infer_instance
 
 /-- In a tower `M' / M / L / K` with `M/K` normal, pulling `embeddingSubgroup K L M` back along
 restriction `Gal(M'/K) →* Gal(M/K)` recovers `embeddingSubgroup K L M'`. -/
