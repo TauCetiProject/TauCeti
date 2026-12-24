@@ -35,7 +35,8 @@ nontrivial.
 
 ## Main results
 
-* `Derivation.scalarOperator_matrixGauge`: gauge invariance of the scalar operator.
+* `Derivation.scalarOperator_matrixGauge`: the scalar operator of a unit upper Hessenberg matrix is
+  invariant under upper unitriangular gauge transformations.
 * `Derivation.existsUnique_matrixGauge_eq`, `Derivation.exists_matrixGauge_eq_iff`: the scalar
   operator determines the gauge class, and there are no automorphisms.
 * `Derivation.existsUnique_matrixGauge_eq_operatorCompanion`: the companion normal form.
@@ -61,8 +62,8 @@ section Invariance
 
 variable {m : ℕ} {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
 
-/-- An upper unitriangular gauge transformation transforms the elimination vector by matrix
-multiplication. -/
+/-- An upper unitriangular gauge transformation transforms the elimination vector of a unit upper
+Hessenberg matrix by matrix multiplication. -/
 theorem eliminationVector_matrixGauge {g : GL (Fin (m + 1)) B}
     (hg : g ∈ upperUnitriangularGroup (Fin (m + 1)) B) (hA : A.IsUnitUpperHessenberg) :
     D.eliminationVector (D.matrixGauge g A) =
@@ -79,7 +80,8 @@ theorem eliminationVector_matrixGauge {g : GL (Fin (m + 1)) B}
   · rw [matrixConnection_matrixGauge, D.matrixConnection_eliminationVector hA]
     simp [Pi.single_apply, h0 i.succ_pos]
 
-/-- **Gauge invariance of the scalar operator** under upper unitriangular gauge transformations. -/
+/-- **Gauge invariance of the scalar operator.** For a unit upper Hessenberg matrix `A`, the scalar
+operator is invariant under upper unitriangular gauge transformations. -/
 theorem scalarOperator_matrixGauge {g : GL (Fin (m + 1)) B}
     (hg : g ∈ upperUnitriangularGroup (Fin (m + 1)) B) (hA : A.IsUnitUpperHessenberg) :
     D.scalarOperator (D.matrixGauge g A) = D.scalarOperator A := by

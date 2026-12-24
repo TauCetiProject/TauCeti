@@ -55,9 +55,10 @@ The scalar differential operators of opers are in
 * `TauCeti.ProjectiveGeneralLinear.IsOper.exists_pointGauge_eq_tangentOfMatrix`: if `n` is
   invertible, every `PGLₙ`-oper is given, up to an upper triangular gauge transformation, by a
   matrix of trace zero with ones on the subdiagonal.
-* `TauCeti.ProjectiveGeneralLinear.exists_matrixGauge_eq_of_pointGauge_eq`: an upper triangular
-  gauge transformation between the connections of two such matrices comes from an upper
-  unitriangular one between the matrices.
+* `TauCeti.ProjectiveGeneralLinear.exists_matrixGauge_eq_of_pointGauge_eq`: if `n` is not a zero
+  divisor, an upper triangular gauge transformation between the connections of two matrices with
+  ones on the subdiagonal, zeros below it and the same trace comes from an upper unitriangular one
+  between the matrices.
 * `TauCeti.ProjectiveGeneralLinear.tangentOfMatrix_matrixGauge_GL2Borel_mk_eq_operTangent_iff`: the
   gauge transformations to canonical form.
 * `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operTangent`: existence and uniqueness of

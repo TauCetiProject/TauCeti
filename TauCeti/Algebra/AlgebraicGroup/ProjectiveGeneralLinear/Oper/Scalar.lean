@@ -36,8 +36,10 @@ a change of coordinate is not treated here.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operatorCompanion_eq_iff`: opers in companion form
   have no automorphisms.
 * `TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix`,
+  `TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix_smul`,
   `TauCeti.ProjectiveGeneralLinear.horizontal_operMatrix_iff`: for `n = 2` the operator of
-  `D + [[0, q], [1, 0]]` is `X² - q`, and the horizontal sections are given by its solutions.
+  `D + [[0, q], [1, 0]]` is `X² - q`, which acts by `y ↦ y'' - q y`, and the horizontal sections are
+  given by its solutions.
 
 ## References
 
@@ -120,8 +122,14 @@ theorem scalarOperator_operMatrix (q : B) : D.scalarOperator (operMatrix q) = X 
   rw [operMatrix_def, D.scalarOperator_fin_two]
   simp [sub_eq_add_neg]
 
+/-- The scalar operator of the `PGL₂`-oper `D + [[0, q], [1, 0]]` acts by `y ↦ y'' - q y`. -/
+theorem scalarOperator_operMatrix_smul (q y : B) :
+    D.scalarOperator (operMatrix q) • y = D (D y) - q * y := by
+  simp [sub_smul]
+
 /-- **Elimination.** A vector `y` is a horizontal section of `D + [[0, q], [1, 0]]` exactly when
-`y₀ = -y₁'` and `y₁` is killed by the scalar operator `X² - q`. -/
+`y₀ = -y₁'` and `y₁` is killed by the scalar operator `X² - q`, that is, `y₁'' = q y₁`
+(`TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix_smul`). -/
 theorem horizontal_operMatrix_iff {q : B} {y : Fin 2 → B} :
     D ∘ y + operMatrix q *ᵥ y = 0 ↔
       y 0 = -D (y 1) ∧ D.scalarOperator (operMatrix q) • y 1 = 0 := by

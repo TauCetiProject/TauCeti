@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
-public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RingTheory.Adjoin.Basic
 public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
@@ -505,12 +504,6 @@ def CRingHom : R →+* OreExtension σ δ where
 @[simp]
 theorem CRingHom_eq_C (a : R) : CRingHom (σ := σ) (δ := δ) a = C a := (rfl)
 
-/-- Regarding matrices of coefficients as matrices over the Ore extension is multiplicative. -/
-theorem matrixMap_C_mul {l m n : Type*} [Fintype m] (M : Matrix l m R) (N : Matrix m n R) :
-    (M * N).map (C : R → OreExtension σ δ) = M.map C * N.map C := by
-  have hC : ⇑(CRingHom : R →+* OreExtension σ δ) = C := funext CRingHom_eq_C
-  rw [← hC, Matrix.map_mul]
-
 /-- The inclusion of the constants is multiplicative on powers. -/
 @[simp]
 theorem C_pow (a : R) (n : ℕ) : C (σ := σ) (δ := δ) (a ^ n) = C a ^ n := by
@@ -781,6 +774,21 @@ theorem coeff_mapRingHom (f : R →+* R') (hσ : ∀ a, f (σ a) = σ' (f a))
   induction p using induction_on with
   | zero => simp
   | add m a p _ _ hp => simp [hp, coeff_monomial, apply_ite f]
+
+/-- The identity of the coefficients induces the identity of the Ore extension. -/
+@[simp]
+theorem mapRingHom_id :
+    mapRingHom (σ := σ) (δ := δ) (RingHom.id R) (fun _ ↦ rfl) (fun _ ↦ rfl) = RingHom.id _ :=
+  ringHom_ext (by simp) (by simp)
+
+/-- The maps of Ore extensions induced by ring homomorphisms are compatible with composition. -/
+theorem mapRingHom_comp {k'' R'' : Type*} [CommSemiring k''] [Semiring R''] [Algebra k'' R'']
+    {σ'' : R'' →ₐ[k''] R''} {δ'' : SigmaDerivation σ''} (g : R' →+* R'') (f : R →+* R')
+    (hσ' : ∀ a, g (σ' a) = σ'' (g a)) (hδ' : ∀ a, g (δ' a) = δ'' (g a))
+    (hσ : ∀ a, f (σ a) = σ' (f a)) (hδ : ∀ a, f (δ a) = δ' (f a)) :
+    (mapRingHom g hσ' hδ').comp (mapRingHom f hσ hδ) =
+      mapRingHom (g.comp f) (fun a ↦ by simp [hσ, hσ']) (fun a ↦ by simp [hδ, hδ']) :=
+  ringHom_ext (by simp) (by simp)
 
 end RingHom
 

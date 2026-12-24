@@ -25,7 +25,7 @@ with an adjoined derivation is such a ring.
 For a commutative algebra `A` and Mathlib's `D : Derivation R A A` this is the ring
 `Derivation.OperatorRing D` of linear differential operators `∑ aᵢ Xⁱ`
 (`Derivation.toSigmaDerivation_derivationEquivDerivationLieAlgebra`). It acts on `A`, with `X`
-acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.X_smul`), and it is functorial
+acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.smul_eq_sum`), and it is functorial
 in `A` (`Derivation.OperatorRing.map`).
 
 ## References
@@ -132,9 +132,28 @@ theorem smul_eq_operatorRingEnd (P : D.OperatorRing) (a : A) :
 theorem X_smul (a : A) : (X : D.OperatorRing) • a = D a := by
   rw [smul_eq_operatorRingEnd, operatorRingEnd_X]
 
+/-- The power `Xⁿ` acts by the `n`-th iterate of `D`. -/
+@[simp]
+theorem X_pow_smul (n : ℕ) (a : A) : (X ^ n : D.OperatorRing) • a = D^[n] a := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', mul_smul, ih, X_smul, Function.iterate_succ_apply']
+
 instance instIsScalarTower : IsScalarTower A D.OperatorRing A where
   smul_assoc a P b := by
     simp [smul_eq_operatorRingEnd, smul_eq_C_mul]
+
+/-- The differential operator `b Xⁿ` acts by `a ↦ b D^[n] a`. -/
+@[simp]
+theorem monomial_smul (n : ℕ) (b a : A) :
+    (monomial n b : D.OperatorRing) • a = b * D^[n] a := by
+  rw [← C_mul_X_pow_eq_monomial, mul_smul, C_smul, X_pow_smul, smul_eq_mul]
+
+/-- The differential operator `P = ∑ bᵢ Xⁱ` acts by `a ↦ ∑ bᵢ D^[i] a`. -/
+theorem smul_eq_sum (P : D.OperatorRing) (a : A) :
+    P • a = ∑ i ∈ P.toFinsupp.support, coeff P i * D^[i] a := by
+  conv_lhs => rw [← sum_monomial_eq P, Finset.sum_smul]
+  simp only [monomial_smul]
 
 section Map
 
@@ -156,11 +175,26 @@ theorem map_C (a : A) : map φ hφ (C a) = C (φ a) :=
 theorem map_X : map φ hφ X = X :=
   mapRingHom_X ..
 
+@[simp]
+theorem map_monomial (n : ℕ) (a : A) : map φ hφ (monomial n a) = monomial n (φ a) :=
+  mapRingHom_monomial ..
+
 /-- The homomorphism of rings of differential operators induced by `φ` applies `φ` to every
 coefficient. -/
 @[simp]
 theorem coeff_map (P : D.OperatorRing) (k : ℕ) : coeff (map φ hφ P) k = φ (coeff P k) :=
   coeff_mapRingHom ..
+
+/-- The identity of `A` induces the identity of the ring of differential operators. -/
+@[simp]
+theorem map_id : map (D := D) (RingHom.id A) (fun _ ↦ rfl) = RingHom.id D.OperatorRing :=
+  mapRingHom_id
+
+/-- The homomorphisms of rings of differential operators are compatible with composition. -/
+theorem map_comp {R'' A'' : Type*} [CommSemiring R''] [CommSemiring A''] [Algebra R'' A'']
+    {D'' : Derivation R'' A'' A''} (ψ : A' →+* A'') (hψ : ∀ a, ψ (D' a) = D'' (ψ a)) :
+    (map ψ hψ).comp (map φ hφ) = map (ψ.comp φ) (fun a ↦ by simp [hφ, hψ]) :=
+  mapRingHom_comp ..
 
 /-- The actions of the differential operators on `A` and on `A'` are compatible: a homomorphism `φ`
 which commutes with the derivations carries `P • a` to the action of the image of `P` on `φ a`. -/

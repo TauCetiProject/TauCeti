@@ -127,7 +127,8 @@ theorem matrixConnection_eliminationVector_succ {A : Matrix (Fin (m + 1)) (Fin (
     | zero => simp
     | succ i => rw [ite_eq_right (by simp), ih hA.submatrix_succ, add_zero]
 
-/-- The connection operator maps the elimination vector to `((-1)ᵐ L, 0, …, 0)`. -/
+/-- For a unit upper Hessenberg matrix `A`, the connection operator maps the elimination vector to
+`((-1)ᵐ L, 0, …, 0)`. -/
 theorem matrixConnection_eliminationVector {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
     (hA : A.IsUnitUpperHessenberg) :
     D.matrixConnection A (D.eliminationVector A) =
@@ -138,7 +139,8 @@ theorem matrixConnection_eliminationVector {A : Matrix (Fin (m + 1)) (Fin (m + 1
     rw [Pi.single_eq_same, scalarOperator_def, neg_one_pow_mul_neg_one_pow_mul]
   | succ i => rw [D.matrixConnection_eliminationVector_succ hA, Pi.single_eq_of_ne i.succ_ne_zero]
 
-/-- The connection operator on the vector of the `Pᵢ v`. -/
+/-- For a unit upper Hessenberg matrix `A`, the connection operator maps `(P₀ v, …, Pₘ v)` to
+`((-1)ᵐ L v, 0, …, 0)`. -/
 theorem matrixConnection_eliminationVector_smul {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
     (hA : A.IsUnitUpperHessenberg) (v : M) :
     D.matrixConnection A (fun i ↦ D.eliminationVector A i • v) =
@@ -195,8 +197,8 @@ theorem matrixConnection_eq_zero_iff {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
   have hu : IsUnit ((-1 : D.OperatorRing) ^ m) := isUnit_one.neg.pow m
   simp [hu.smul_eq_zero]
 
-/-- A vector `P` of differential operators with last entry `1` for which all coordinates of
-`(D + A) P` but the first vanish is the elimination vector. -/
+/-- For a unit upper Hessenberg matrix `A`, a vector `P` of differential operators with last entry
+`1` for which all coordinates of `(D + A) P` but the first vanish is the elimination vector. -/
 theorem eq_eliminationVector {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
     (hA : A.IsUnitUpperHessenberg) {P : Fin (m + 1) → D.OperatorRing} (hlast : P (Fin.last m) = 1)
     (hP : ∀ i : Fin m, D.matrixConnection A P i.succ = 0) : P = D.eliminationVector A :=
