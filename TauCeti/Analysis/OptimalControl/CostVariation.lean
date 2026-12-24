@@ -23,15 +23,16 @@ that `z τ = y τ + ε ξ τ + o(ε)` uniformly for `τ ∈ [s, T]`. Then `cost(
 
 `ε (Dg(y T) ξ(T) + ∫ r in s..T, ∂ₓL(y r, α r) ξ(r) + L(y s, u) - L(y s, α s)) + o(ε)`,
 
-provided `s` is a Lebesgue point of the running cost `r ↦ L(y r, α r)` from the left, which holds at
-almost every `s`. This is the expansion of the cost that, combined with the first-order expansion
+provided the accumulated running cost `r ↦ ∫ q in t..r, L(y q, α q)` has left derivative
+`L(y s, α s)` at `s` (as at every Lebesgue point of `r ↦ L(y r, α r)`), which holds at almost
+every `s`. This is the expansion of the cost that, combined with the first-order expansion
 of the trajectory of a needle variation and the adjoint equation, gives Pontryagin's maximum
 principle.
 
 The change splits into two parts. On the needle `(s - ε, s]` the running cost changes by
-`ε (L(y s, u) - L(y s, α s)) + o(ε)`, by the Lebesgue point condition and the continuity of
-`L(·, u)`. After `s` both pairs follow the control `α`, and the cost from `s` is differentiable in
-the trajectory, with respect to uniform convergence on `[s, T]`, with derivative
+`ε (L(y s, u) - L(y s, α s)) + o(ε)`, by this left derivative of the accumulated running cost and
+the continuity of `L(·, u)`. After `s` both pairs follow the control `α`, and the cost from `s` is
+differentiable in the trajectory, with respect to uniform convergence on `[s, T]`, with derivative
 `w ↦ ∫ r in s..T, ∂ₓL(y r, α r) (w r) + Dg(y T) (w T)`.
 
 The running cost is assumed differentiable in the state, with derivative `∂ₓL` continuous on
@@ -40,8 +41,8 @@ growth condition on the dynamics is used.
 
 ## Main results
 
-* `TauCeti.ControlProblem.IsAdmissiblePair.ae_hasDerivAt_integral_L`: almost every time is a
-  Lebesgue point of the running cost.
+* `TauCeti.ControlProblem.IsAdmissiblePair.ae_hasDerivAt_integral_L`: at almost every time `s`, the
+  accumulated running cost `r ↦ ∫ q in t..r, L(y q, α q)` has derivative `L(y s, α s)`.
 * `TauCeti.ControlProblem.IsAdmissiblePair.exists_pos_abs_cost_sub_cost_sub_le`: the cost from `τ`
   is differentiable in the trajectory with respect to uniform convergence on `[τ, T]`.
 * `TauCeti.ControlProblem.IsAdmissiblePair.exists_pos_abs_integral_sub_integral_sub_mul_le`: the
@@ -70,8 +71,8 @@ variable {n m : ℕ} {P : ControlProblem n m} {t s τ : ℝ} {x : EuclideanSpace
 
 namespace IsAdmissiblePair
 
-/-- Almost every time `s ∈ (t, T)` is a Lebesgue point of the running cost along an admissible
-pair: the running cost accumulated since `t` has the derivative `L(y s, α s)` at `s`. -/
+/-- Along an admissible pair, at almost every time `s ∈ (t, T)` the accumulated running cost
+`r ↦ ∫ q in t..r, L(y q, α q)` has derivative `L(y s, α s)`. -/
 theorem ae_hasDerivAt_integral_L (h : P.IsAdmissiblePair t x α y) :
     ∀ᵐ s, s ∈ Ioo t P.T →
       HasDerivAt (fun r ↦ ∫ q in t..r, P.L (y q) (α q)) (P.L (y s) (α s)) s := by
@@ -81,19 +82,6 @@ theorem ae_hasDerivAt_integral_L (h : P.IsAdmissiblePair t x α y) :
     rw [uIcc_of_le ht] at hs
     exact hs (Ioo_subset_Icc_self hsI) t (by simp [ht])
   · exact ae_of_all _ fun s hs ↦ absurd (hs.1.trans hs.2) ht.not_gt
-
-/-- Along an admissible pair, `r ↦ ∂ₓL(y r, α r) (w r)` is integrable on every interval `[a, b]`
-on which `y` and `w` are continuous, when `∂ₓL` is continuous on `ℝⁿ × U` with `U` compact. -/
-private theorem integrableOn_apply (hU : IsCompact P.U)
-    (hDL : ContinuousOn (uncurry DL) (univ ×ˢ P.U)) (hα : Measurable α) (hαU : ∀ r, α r ∈ P.U)
-    {a b : ℝ} (hy : ContinuousOn y (Icc a b)) {w : ℝ → EuclideanSpace ℝ (Fin n)}
-    (hw : ContinuousOn w (Icc a b)) :
-    IntegrableOn (fun r ↦ DL (y r) (α r) (w r)) (Icc a b) := by
-  have hG : ContinuousOn (uncurry fun (p : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
-      (u : EuclideanSpace ℝ (Fin m)) ↦ DL p.1 u p.2) (univ ×ˢ P.U) :=
-    (hDL.comp (continuous_fst.fst.prodMk continuous_snd).continuousOn
-      fun _ hq ↦ ⟨mem_univ _, (mem_prod.1 hq).2⟩).clm_apply continuous_fst.snd.continuousOn
-  exact integrableOn_Icc_apply_apply hU hG hα hαU (hy.prodMk hw)
 
 /-- **The cost is differentiable in the trajectory.** Let `U` be compact, let `L(·, u)` have the
 derivative `∂ₓL(x, u)` at every `x` for `u ∈ U`, with `∂ₓL` continuous on `ℝⁿ × U`, and let `g` have
@@ -150,7 +138,7 @@ theorem exists_pos_abs_cost_sub_cost_sub_le (hU : IsCompact P.U)
   have hI := intervalIntegral.norm_integral_le_of_norm_le_const (a := τ) (b := P.T) fun r hr ↦
     hrem r (by rw [uIoc_of_le hτ] at hr; exact Ioc_subset_Icc_self hr)
   have hiz := (hzL.mono_set (uIcc_subset_Icc ⟨le_rfl, hτ⟩ hT)).intervalIntegrable (μ := volume)
-  have hiD := ((integrableOn_apply hU hDL h.measurable h.mem h.continuousOn
+  have hiD := ((integrableOn_Icc_clm_apply_apply hU hDL h.measurable h.mem h.continuousOn
     (w := fun r ↦ z r - y r) (hz.sub h.continuousOn)).mono_set
       (uIcc_subset_Icc ⟨le_rfl, hτ⟩ hT)).intervalIntegrable (μ := volume)
   rw [intervalIntegral.integral_sub (hiz.sub (h.intervalIntegrable_L ⟨le_rfl, hτ⟩ hT)) hiD,
@@ -165,8 +153,9 @@ theorem exists_pos_abs_cost_sub_cost_sub_le (hU : IsCompact P.U)
         simp only [c]; field_simp
 
 /-- **The running cost on the needle.** Let `(α, y)` be admissible from `(t, x)`, let
-`t < s ≤ T` be a Lebesgue point of the running cost from the left, and let `L(·, u)` be continuous
-at `y s`. Then for every `η > 0` there is `δ > 0` such that, for every `ε ∈ (0, δ)` and every curve
+`t < s ≤ T`, suppose the accumulated running cost `r ↦ ∫ q in t..r, L(y q, α q)` has left
+derivative `L(y s, α s)` at `s` (as at every Lebesgue point), and let `L(·, u)` be continuous at
+`y s`. Then for every `η > 0` there is `δ > 0` such that, for every `ε ∈ (0, δ)` and every curve
 `z` within `δ` of `y s` on `(s - ε, s]` along which `L(z r, u)` is integrable, the difference
 `∫ r in s - ε..s, L(z r, u) - ∫ r in s - ε..s, L(y r, α r)` is within `η ε` of
 `ε (L(y s, u) - L(y s, α s))`. -/
@@ -187,7 +176,7 @@ theorem exists_pos_abs_integral_sub_integral_sub_mul_le (h : P.IsAdmissiblePair 
   obtain ⟨hε0, hεδ⟩ := hε
   simp only [lt_min_iff] at hεδ
   obtain ⟨⟨hεδ₀, hεs⟩, -⟩ := hεδ
-  -- The running cost of `y` on the needle, from its Lebesgue point at `s`.
+  -- The running cost of `y` on the needle, from the left derivative of its integral at `s`.
   have hY : |(∫ q in t..s - ε, P.L (y q) (α q)) - (∫ q in t..s, P.L (y q) (α q)) -
       (s - ε - s) • P.L (y s) (α s)| ≤ η / 2 * ‖s - ε - s‖ :=
     hd ⟨by simpa [Real.dist_eq, abs_of_pos hε0] using hεδ₀, by simp [hε0.le]⟩
@@ -268,7 +257,7 @@ private theorem abs_integral_add_sub_mul_le (hU : IsCompact P.U)
       ε * (Dg (ξ P.T) + ∫ r in s..P.T, DL (y r) (α r) (ξ r))| ≤ (C * (P.T - s) + ‖Dg‖) * b := by
   have hT : P.T ∈ Icc s P.T := ⟨hsT, le_rfl⟩
   have hi {w : ℝ → EuclideanSpace ℝ (Fin n)} (hw : ContinuousOn w (Icc s P.T)) :=
-    ((integrableOn_apply hU hDL h.measurable h.mem h.continuousOn hw).mono_set
+    ((integrableOn_Icc_clm_apply_apply hU hDL h.measurable h.mem h.continuousOn hw).mono_set
       (uIcc_subset_Icc ⟨le_rfl, hsT⟩ hT)).intervalIntegrable (μ := volume)
   have hI := intervalIntegral.norm_integral_le_of_norm_le_const (a := s) (b := P.T)
     (f := fun r ↦ DL (y r) (α r) (z r - y r - ε • ξ r)) (C := C * b) fun r hr ↦ by
@@ -295,9 +284,10 @@ private theorem abs_integral_add_sub_mul_le (hU : IsCompact P.U)
 /-- **The first-order change of the cost under a needle-shaped perturbation.** Let `U` be
 compact, let `L(·, u)` have the derivative `∂ₓL(x, u)` at every `x` for `u ∈ U`, with `∂ₓL`
 continuous on `ℝⁿ × U`, and let `g` have the derivative `Dg` at `y T`. Let `(α, y)` be admissible
-from `(t, x)`, let `t < s ≤ T` be a Lebesgue point of the running cost from the left, let `u ∈ U`
-and let `ξ` be continuous on `[s, T]`. Then for every `η > 0` there is `δ > 0` such that, for every
-`ε ∈ (0, δ)` and every admissible pair `(β, z)` from `(t, x)` with
+from `(t, x)`, let `t < s ≤ T`, suppose the accumulated running cost
+`r ↦ ∫ q in t..r, L(y q, α q)` has left derivative `L(y s, α s)` at `s` (as at every Lebesgue
+point), let `u ∈ U` and let `ξ` be continuous on `[s, T]`. Then for every `η > 0` there is
+`δ > 0` such that, for every `ε ∈ (0, δ)` and every admissible pair `(β, z)` from `(t, x)` with
 * `β = u` on `(s - ε, s]` and `β = α` elsewhere,
 * `z = y` on `[t, s - ε]` and `‖z r - y s‖ ≤ δ` on `(s - ε, s]`,
 * `‖z τ - y τ - ε ξ τ‖ ≤ δ ε` for `τ ∈ [s, T]`,

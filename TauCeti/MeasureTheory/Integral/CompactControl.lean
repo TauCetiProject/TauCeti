@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 
 /-!
 # Integrability along a measurable parameter in a compact set
@@ -44,5 +45,22 @@ theorem integrableOn_Icc_apply_apply {E : Type*} [NormedAddCommGroup E]
       (hα.subtype_mk (h := hαU)).aestronglyMeasurable)) C ?_
   exact ae_restrict_of_forall_mem measurableSet_Icc fun s hs ↦
     hC (y s, α s) ⟨mem_image_of_mem y hs, hαU s⟩
+
+/-- If `G : X → Y → E →L[𝕜] F` is continuous on `X × U` with `U` compact, then along curves `y`
+and `w` continuous on `[a, b]` and a measurable `α` with values in `U`, the function
+`s ↦ G (y s) (α s) (w s)` is integrable on `[a, b]`. -/
+theorem integrableOn_Icc_clm_apply_apply {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {X Y : Type*} [TopologicalSpace X] [PseudoMetrizableSpace X]
+    [TopologicalSpace Y] [PseudoMetrizableSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] {α : ℝ → Y} {y : ℝ → X} {w : ℝ → E}
+    {U : Set Y} (hU : IsCompact U) {G : X → Y → E →L[𝕜] F}
+    (hG : ContinuousOn (uncurry G) (univ ×ˢ U)) (hα : Measurable α) (hαU : ∀ s, α s ∈ U)
+    {a b : ℝ} (hy : ContinuousOn y (Icc a b)) (hw : ContinuousOn w (Icc a b)) :
+    IntegrableOn (fun s ↦ G (y s) (α s) (w s)) (Icc a b) := by
+  have hG' : ContinuousOn (uncurry fun (p : X × E) (u : Y) ↦ G p.1 u p.2) (univ ×ˢ U) :=
+    (hG.comp (continuous_fst.fst.prodMk continuous_snd).continuousOn
+      fun _ hq ↦ ⟨mem_univ _, (mem_prod.1 hq).2⟩).clm_apply continuous_fst.snd.continuousOn
+  exact integrableOn_Icc_apply_apply hU hG' hα hαU (hy.prodMk hw)
 
 end TauCeti
