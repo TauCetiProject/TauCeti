@@ -53,7 +53,7 @@ theorem ContinuousLinearMap.isUnit_adjoint_comp_self_of_leftInverse {J : H →L[
 
 /-- If `E` is an operator between Hilbert spaces with a bounded right inverse `J`, then
 `E ∘L E.adjoint` is invertible. -/
-theorem ContinuousLinearMap.isUnit_comp_adjoint_self_of_leftInverse {J : H →L[𝕜] W}
+theorem ContinuousLinearMap.isUnit_self_comp_adjoint_of_leftInverse {J : H →L[𝕜] W}
     {E : W →L[𝕜] H} (hJ : Function.LeftInverse E J) : IsUnit (E ∘L E.adjoint) := by
   have h : Function.LeftInverse J.adjoint E.adjoint := DFunLike.congr_fun
     (show J.adjoint ∘L E.adjoint = .id 𝕜 H by

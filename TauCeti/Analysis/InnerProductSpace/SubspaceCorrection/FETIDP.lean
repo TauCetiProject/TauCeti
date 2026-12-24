@@ -37,7 +37,7 @@ The matrix form, in terms of Schur complements, is in
 
 ## Main results
 
-* `TauCeti.spectrum_fetiDP_diff_one`: the spectra agree away from `1`.
+* `TauCeti.spectrum_fetiDP_sdiff_one`: the spectra agree away from `1`.
 * `TauCeti.finrank_eigenspace_fetiDP`: the multiplicities agree away from `1`.
 * `TauCeti.spectrum_fetiDP_subset`: the FETI-DP spectrum lies in `[1, max 1 c²]`.
 
@@ -58,10 +58,14 @@ open ContinuousLinearMap Module Module.End
 namespace TauCeti
 
 variable {𝕜 H W Λ : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
   [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] [CompleteSpace W]
   [NormedAddCommGroup Λ] [InnerProductSpace 𝕜 Λ] [CompleteSpace Λ]
-  {E : W →L[𝕜] H} {J : H →ₗᵢ[𝕜] W} {B : W →L[𝕜] Λ} {C : Λ →L[𝕜] W}
+  {B : W →L[𝕜] Λ} {C : Λ →L[𝕜] W}
+
+section Isometry
+
+variable [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
+  {E : W →L[𝕜] H} {J : H →ₗᵢ[𝕜] W}
 
 /-- The splitting `J E + C B = 1` and its adjoint, as identities of linear maps. -/
 private theorem splitting_identities (hJ : Function.LeftInverse E J)
@@ -86,48 +90,49 @@ private theorem bddc_eq_comp (E : W →L[𝕜] H) (J : H →ₗᵢ[𝕜] W) :
   ext u
   exact congr(E (E.adjoint $(DFunLike.congr_fun hJ u))).symm
 
-private theorem finrank_eigenspace_zero_of_isUnit {T : W →L[𝕜] W} (hT : IsUnit T) :
-    finrank 𝕜 (eigenspace T.toLinearMap 0) = 0 := by
-  rw [eigenspace_zero, LinearMap.ker_eq_bot.2 (T.isUnit_iff_bijective.1 hT).injective,
-    finrank_bot]
-
 /-- **BDDC and FETI-DP have the same spectrum** away from `1` (Brenner–Scott, Remark 7.8.20).
 Let `J` embed the continuous functions `H` isometrically into the partially continuous functions
 `W`, with averaging map `E`, and let `B : W → Λ` be a jump map with right inverse `C` such that
 `J E + C B = 1`. Then the preconditioned FETI-DP operator `(C* C) (B B*)` on the multipliers and
 the preconditioned BDDC operator `E E*` have the same spectrum, except possibly for `1`. -/
-theorem spectrum_fetiDP_diff_one (hJ : Function.LeftInverse E J) (hC : Function.LeftInverse B C)
+theorem spectrum_fetiDP_sdiff_one (hJ : Function.LeftInverse E J) (hC : Function.LeftInverse B C)
     (h : ∀ w, J (E w) + C (B w) = w) :
     spectrum 𝕜 ((C.adjoint ∘L C) ∘L (B ∘L B.adjoint)) \ {1} =
       spectrum 𝕜 (E ∘L E.adjoint) \ {1} := by
   obtain ⟨h₁, h₂, h₃, h₄⟩ := splitting_identities hJ h
-  have key := LinearMap.spectrum_comp_diff_of_splittings h₁ h₂ h₃ h₄
+  have key := LinearMap.spectrum_comp_sdiff_zero_one_of_splittings h₁ h₂ h₃ h₄
   have hΛ : (0 : 𝕜) ∉ spectrum 𝕜 ((C.adjoint ∘L C) ∘L (B ∘L B.adjoint)) :=
     spectrum.zero_notMem 𝕜 ((isUnit_adjoint_comp_self_of_leftInverse hC).mul
-      (isUnit_comp_adjoint_self_of_leftInverse hC))
+      (isUnit_self_comp_adjoint_of_leftInverse hC))
   have hH : (0 : 𝕜) ∉ spectrum 𝕜 (E ∘L E.adjoint) :=
     spectrum.zero_notMem 𝕜
-      (isUnit_comp_adjoint_self_of_leftInverse (J := J.toContinuousLinearMap) hJ)
+      (isUnit_self_comp_adjoint_of_leftInverse (J := J.toContinuousLinearMap) hJ)
   rw [← bddc_eq_comp, ← spectrum_eq] at key
   rw [← Set.sdiff_singleton_eq_self hΛ, ← Set.sdiff_singleton_eq_self hH, Set.sdiff_sdiff,
     Set.sdiff_sdiff, ← Set.insert_eq, key, spectrum_eq]
-  rfl
+  simp only [toLinearMap_comp]
 
 /-- **BDDC and FETI-DP have the same eigenvalue multiplicities** away from `1`: in the setting of
-`TauCeti.spectrum_fetiDP_diff_one`, the eigenspaces of the two preconditioned operators at `μ ≠ 1`
+`TauCeti.spectrum_fetiDP_sdiff_one`, the eigenspaces of the two preconditioned operators at `μ ≠ 1`
 have the same dimension. -/
 theorem finrank_eigenspace_fetiDP (hJ : Function.LeftInverse E J) (hC : Function.LeftInverse B C)
     (h : ∀ w, J (E w) + C (B w) = w) {μ : 𝕜} (hμ : μ ≠ 1) :
     finrank 𝕜 (eigenspace ((C.adjoint ∘L C) ∘L (B ∘L B.adjoint)).toLinearMap μ) =
       finrank 𝕜 (eigenspace (E ∘L E.adjoint).toLinearMap μ) := by
   obtain rfl | h₀ := eq_or_ne μ 0
-  · exact (finrank_eigenspace_zero_of_isUnit ((isUnit_adjoint_comp_self_of_leftInverse hC).mul
-      (isUnit_comp_adjoint_self_of_leftInverse hC))).trans (finrank_eigenspace_zero_of_isUnit
-        (isUnit_comp_adjoint_self_of_leftInverse (J := J.toContinuousLinearMap) hJ)).symm
+  · -- Both operators are invertible, so their kernels vanish.
+    have hΛ : Function.Injective ((C.adjoint ∘L C) ∘L (B ∘L B.adjoint)) :=
+      (isUnit_iff_bijective.1 ((isUnit_adjoint_comp_self_of_leftInverse hC).mul
+        (isUnit_self_comp_adjoint_of_leftInverse hC))).injective
+    have hH : Function.Injective (E ∘L E.adjoint) :=
+      (isUnit_iff_bijective.1 (isUnit_self_comp_adjoint_of_leftInverse
+        (J := J.toContinuousLinearMap) hJ)).injective
+    rw [eigenspace_zero, eigenspace_zero, LinearMap.ker_eq_bot.2 hΛ, LinearMap.ker_eq_bot.2 hH,
+      finrank_bot, finrank_bot]
   · obtain ⟨h₁, h₂, h₃, h₄⟩ := splitting_identities hJ h
-    rw [bddc_eq_comp E J, LinearMap.finrank_eigenspace_comp_of_splittings h₁ h₂ h₃ h₄ (.mk0 μ h₀)
-      (.mk0 _ (sub_ne_zero.2 hμ.symm))]
-    rfl
+    rw [bddc_eq_comp E J, toLinearMap_comp, toLinearMap_comp, toLinearMap_comp]
+    exact (LinearMap.finrank_eigenspace_comp_of_splittings h₁ h₂ h₃ h₄ (.mk0 μ h₀)
+      (.mk0 _ (sub_ne_zero.2 hμ.symm))).symm
 
 private theorem spectrum_fetiDP_subset_of_leftInverse [Algebra ℝ (Λ →L[𝕜] Λ)]
     [IsScalarTower ℝ 𝕜 (Λ →L[𝕜] Λ)] (hJ : Function.LeftInverse E J)
@@ -138,7 +143,7 @@ private theorem spectrum_fetiDP_subset_of_leftInverse [Algebra ℝ (Λ →L[𝕜
   obtain rfl | hx₁ := eq_or_ne x 1
   · simp
   have hmem : (algebraMap ℝ 𝕜 x) ∈ spectrum 𝕜 (E ∘L E.adjoint) \ {1} := by
-    rw [← spectrum_fetiDP_diff_one hJ hC h]
+    rw [← spectrum_fetiDP_sdiff_one hJ hC h]
     exact ⟨spectrum.algebraMap_mem 𝕜 hx, by simpa using hx₁⟩
   let : Algebra ℝ (H →L[𝕜] H) := .compHom _ (algebraMap ℝ 𝕜)
   have : IsScalarTower ℝ 𝕜 (H →L[𝕜] H) := .of_algebraMap_eq fun _ ↦ rfl
@@ -146,17 +151,20 @@ private theorem spectrum_fetiDP_subset_of_leftInverse [Algebra ℝ (Λ →L[𝕜
     J.norm_toContinuousLinearMap_le hE (spectrum.of_algebraMap_mem 𝕜 hmem.1)
   exact ⟨hx'.1, hx'.2.trans (le_max_right _ _)⟩
 
-omit [CompleteSpace H] in
-/-- **The FETI-DP bound from the averaging bound.** Let `J` be an isometry, let `C` be a right
+end Isometry
+
+/-- **The FETI-DP bound from the averaging bound.** Let `J` be a contraction, let `C` be a right
 inverse of the jump map `B`, and let `J E + C B = 1`. If `‖E w‖ ≤ c * ‖w‖` for every `w`, then the
 real spectrum of the preconditioned FETI-DP operator lies in `[1, max 1 c²]`. Unlike for
-`TauCeti.spectrum_fetiDP_diff_one`, `E J = 1` is not needed. -/
-theorem spectrum_fetiDP_subset [Algebra ℝ (Λ →L[𝕜] Λ)] [IsScalarTower ℝ 𝕜 (Λ →L[𝕜] Λ)]
-    (hC : Function.LeftInverse B C) (h : ∀ w, J (E w) + C (B w) = w) {c : ℝ}
+`TauCeti.spectrum_fetiDP_sdiff_one`, `J` need not be an isometry, `E J = 1` is not needed, and `H`
+need only be a seminormed space. -/
+theorem spectrum_fetiDP_subset [SeminormedAddCommGroup H] [NormedSpace 𝕜 H]
+    [Algebra ℝ (Λ →L[𝕜] Λ)] [IsScalarTower ℝ 𝕜 (Λ →L[𝕜] Λ)] {E : W →L[𝕜] H} {J : H →L[𝕜] W}
+    (hJ : ‖J‖ ≤ 1) (hC : Function.LeftInverse B C) (h : ∀ w, J (E w) + C (B w) = w) {c : ℝ}
     (hE : ∀ w, ‖E w‖ ≤ c * ‖w‖) :
     spectrum ℝ ((C.adjoint ∘L C) ∘L (B ∘L B.adjoint)) ⊆ Set.Icc 1 (max 1 (c ^ 2)) := by
   -- Replace `H` by the range of the projection `J E`, on which the averaging map is a left inverse.
-  let P : W →L[𝕜] W := J.toContinuousLinearMap ∘L E
+  let P : W →L[𝕜] W := J ∘L E
   have hP (w : W) : P (P w) = P w := by
     have hPw (w : W) : P w = w - C (B w) := eq_sub_of_add_eq (h w)
     rw [hPw (P w), hPw w, map_sub, hC, sub_self, map_zero, sub_zero]
@@ -168,7 +176,11 @@ theorem spectrum_fetiDP_subset [Algebra ℝ (Λ →L[𝕜] Λ)] [IsScalarTower �
   have hJ₁ : Function.LeftInverse E₁ J₁ := by
     rintro ⟨_, w, rfl⟩
     exact Subtype.ext (hP w)
-  have hE₁ (w : W) : ‖E₁ w‖ ≤ c * ‖w‖ := (J.norm_map (E w)).trans_le (hE w)
+  have hE₁ (w : W) : ‖E₁ w‖ ≤ c * ‖w‖ := calc
+    ‖E₁ w‖ = ‖J (E w)‖ := by
+      rw [← Submodule.norm_coe, coe_rangeRestrict, Set.subtypeVal_rangeFactorization, comp_apply]
+    _ ≤ 1 * ‖E w‖ := J.le_of_opNorm_le hJ (E w)
+    _ ≤ c * ‖w‖ := (one_mul _).trans_le (hE w)
   exact spectrum_fetiDP_subset_of_leftInverse (J := J₁) hJ₁ hC h hE₁
 
 end TauCeti

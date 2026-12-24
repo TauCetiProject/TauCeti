@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Projection.LeftInverse
 
 For idempotent endomorphisms `p` and `q` of a vector space, `p * q` and `(1 - p) * (1 - q)` have
 the same eigenvalues with the same multiplicities away from `0` and `1`. This is the multiplicity
-form of `IsIdempotentElem.spectrum_one_sub_mul_one_sub_diff`: the map `q - μ` carries the
+form of `IsIdempotentElem.spectrum_one_sub_mul_one_sub_sdiff_zero_one`: the map `q - μ` carries the
 `μ`-eigenspace of `p * q` onto that of `(1 - p) * (1 - q)`. Over a commutative ring the same holds
 for every `μ` such that `μ` and `1 - μ` are units.
 
@@ -33,7 +33,7 @@ BDDC and FETI-DP methods of domain decomposition.
 
 * `IsIdempotentElem.finrank_eigenspace_one_sub_mul_one_sub`: equal multiplicities for the products
   of idempotents.
-* `LinearMap.spectrum_comp_diff_of_splittings`: equal spectra for two splittings.
+* `LinearMap.spectrum_comp_sdiff_zero_one_of_splittings`: equal spectra for two splittings.
 * `LinearMap.finrank_eigenspace_comp_of_splittings`: equal multiplicities for two splittings.
 -/
 
@@ -79,15 +79,16 @@ variable {K W H Λ : Type*} [Field K] [AddCommGroup W] [Module K W] [AddCommGrou
 /-- **Complementary parts of two splittings have the same spectrum** away from `0` and `1`. Here
 `W` is split by the inclusions `J`, `C` with projections `E`, `B`, and by the inclusions `E'`, `B'`
 with projections `J'`, `C'`. -/
-theorem spectrum_comp_diff_of_splittings (hEJ : E ∘ₗ J = id) (hJE' : J' ∘ₗ E' = id)
+theorem spectrum_comp_sdiff_zero_one_of_splittings (hEJ : E ∘ₗ J = id) (hJE' : J' ∘ₗ E' = id)
     (h : J ∘ₗ E + C ∘ₗ B = id) (h' : E' ∘ₗ J' + B' ∘ₗ C' = id) :
     spectrum K ((E ∘ₗ E') ∘ₗ (J' ∘ₗ J) : End K H) \ {0, 1} =
       spectrum K ((C' ∘ₗ C) ∘ₗ (B ∘ₗ B') : End K Λ) \ {0, 1} := by
-  have key := (isIdempotentElem_comp_of_comp_eq_id hJE').spectrum_one_sub_mul_one_sub_diff (𝕜 := K)
-    (isIdempotentElem_comp_of_comp_eq_id hEJ)
+  have key := (isIdempotentElem_comp_of_comp_eq_id
+    hJE').spectrum_one_sub_mul_one_sub_sdiff_zero_one (𝕜 := K)
+      (isIdempotentElem_comp_of_comp_eq_id hEJ)
   rw [one_eq_id, ← eq_sub_of_add_eq' h, ← eq_sub_of_add_eq' h'] at key
-  have hH := spectrum_comp_comm_diff_zero (E' ∘ₗ J' ∘ₗ J) E
-  have hΛ := spectrum_comp_comm_diff_zero (C' ∘ₗ C ∘ₗ B) B'
+  have hH := spectrum_comp_comm_sdiff_zero (E' ∘ₗ J' ∘ₗ J) E
+  have hΛ := spectrum_comp_comm_sdiff_zero (C' ∘ₗ C ∘ₗ B) B'
   simp only [Set.insert_eq, ← Set.sdiff_sdiff, mul_eq_comp, comp_assoc] at key hH hΛ ⊢
   rw [hH, ← hΛ, key]
 
@@ -97,8 +98,8 @@ variable {E : W →ₗ[R] H} {J : H →ₗ[R] W} {B : W →ₗ[R] Λ} {C : Λ �
   {E' : H →ₗ[R] W} {J' : W →ₗ[R] H} {B' : Λ →ₗ[R] W} {C' : W →ₗ[R] Λ}
 
 /-- **Complementary parts of two splittings have the same eigenvalue multiplicities** at every `μ`
-such that `μ` and `1 - μ` are units: the version of `LinearMap.spectrum_comp_diff_of_splittings`
-for the dimensions of the eigenspaces. -/
+such that `μ` and `1 - μ` are units: the version of
+`LinearMap.spectrum_comp_sdiff_zero_one_of_splittings` for the dimensions of the eigenspaces. -/
 theorem finrank_eigenspace_comp_of_splittings (hEJ : E ∘ₗ J = id) (hJE' : J' ∘ₗ E' = id)
     (h : J ∘ₗ E + C ∘ₗ B = id) (h' : E' ∘ₗ J' + B' ∘ₗ C' = id) {μ : R} (h₀ : IsUnit μ)
     (h₁ : IsUnit (1 - μ)) :

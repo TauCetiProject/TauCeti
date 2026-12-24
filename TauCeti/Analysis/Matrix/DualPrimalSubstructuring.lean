@@ -36,7 +36,7 @@ The operator form, on Hilbert spaces with their energy inner products, is in
 
 ## Main results
 
-* `Matrix.PosDef.spectrum_fetiDP_diff_one`: the spectra agree away from `1`.
+* `Matrix.PosDef.spectrum_fetiDP_sdiff_one`: the spectra agree away from `1`.
 * `Matrix.PosDef.finrank_eigenspace_fetiDP`: the multiplicities agree away from `1`.
 * `Matrix.PosDef.scaled_averaging_jump_splitting`: the identities for the averages and jumps
   scaled by a positive definite matrix.
@@ -98,12 +98,12 @@ matrix form. Let `S` be positive definite, let `E` be a matrix of averages with 
 and `B` a matrix of jumps with right inverse `C`, and let `R E + C B = 1`. Then the preconditioned
 FETI-DP matrix `(Cᴴ S C) (B S⁻¹ Bᴴ)` and the preconditioned BDDC matrix `(E S⁻¹ Eᴴ) (Rᴴ S R)` have
 the same spectrum, except possibly for `1`. -/
-theorem spectrum_fetiDP_diff_one (hS : S.PosDef) (hER : E * R = 1) (hBC : B * C = 1)
+theorem spectrum_fetiDP_sdiff_one (hS : S.PosDef) (hER : E * R = 1) (hBC : B * C = 1)
     (h : R * E + C * B = 1) :
     spectrum K (Cᴴ * S * C * (B * S⁻¹ * Bᴴ)) \ {1} =
       spectrum K (E * S⁻¹ * Eᴴ * (Rᴴ * S * R)) \ {1} := by
   obtain ⟨h₁, h₂, h₃, h₄⟩ := mulVecLin_splitting hS hER h
-  have key := LinearMap.spectrum_comp_diff_of_splittings h₁ h₂ h₃ h₄
+  have key := LinearMap.spectrum_comp_sdiff_zero_one_of_splittings h₁ h₂ h₃ h₄
   simp only [← mulVecLin_mul, spectrum_mulVecLin, ← Matrix.mul_assoc] at key
   obtain ⟨hE, hR⟩ := hS.mul_inv_mul_and_mul_mul hER
   obtain ⟨hB, hC⟩ := hS.mul_inv_mul_and_mul_mul hBC
@@ -113,7 +113,7 @@ theorem spectrum_fetiDP_diff_one (hS : S.PosDef) (hER : E * R = 1) (hBC : B * C 
   simpa only [← Matrix.mul_assoc] using key.symm
 
 /-- **BDDC and FETI-DP have the same eigenvalue multiplicities** away from `1`: in the setting of
-`Matrix.PosDef.spectrum_fetiDP_diff_one`, the eigenspaces of the two preconditioned matrices at
+`Matrix.PosDef.spectrum_fetiDP_sdiff_one`, the eigenspaces of the two preconditioned matrices at
 `μ ≠ 1` have the same dimension. -/
 theorem finrank_eigenspace_fetiDP (hS : S.PosDef) (hER : E * R = 1) (hBC : B * C = 1)
     (h : R * E + C * B = 1) {μ : K} (hμ : μ ≠ 1) :
@@ -134,7 +134,7 @@ theorem finrank_eigenspace_fetiDP (hS : S.PosDef) (hER : E * R = 1) (hBC : B * C
 independent columns and `B` independent rows, and let the kernel of `B` be the range of `R`. Then
 the averages `E = (Rᴴ D R)⁻¹ Rᴴ D` and the scaled jumps `Cᴴ = (B D⁻¹ Bᴴ)⁻¹ B D⁻¹` satisfy
 `E R = 1`, `B C = 1` and `R E + C B = 1`, the hypotheses of
-`Matrix.PosDef.spectrum_fetiDP_diff_one`. -/
+`Matrix.PosDef.spectrum_fetiDP_sdiff_one`. -/
 theorem scaled_averaging_jump_splitting (hD : D.PosDef) (hR : Function.Injective R.mulVec)
     (hB : Function.Injective B.vecMul) (hRB : Function.Exact R.mulVec B.mulVec) :
     (Rᴴ * D * R)⁻¹ * Rᴴ * D * R = 1 ∧ B * (D⁻¹ * Bᴴ * (B * D⁻¹ * Bᴴ)⁻¹) = 1 ∧

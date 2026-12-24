@@ -27,8 +27,8 @@ oblique projections.
 * `IsIdempotentElem.isUnit_sub_algebraMap`: `p - μ` is a unit if `μ` and `1 - μ` are.
 * `IsIdempotentElem.isUnit_one_sub_mul_one_sub_sub_algebraMap_iff`: if `μ` and `1 - μ` are
   units, then `(1 - p) * (1 - q) - μ` is a unit exactly when `p * q - μ` is.
-* `IsIdempotentElem.spectrum_one_sub_mul_one_sub_diff`: the two products have the same spectrum
-  away from `0` and `1`.
+* `IsIdempotentElem.spectrum_one_sub_mul_one_sub_sdiff_zero_one`: the two products have the same
+  spectrum away from `0` and `1`.
 -/
 
 public section
@@ -86,7 +86,8 @@ variable {𝕜 A : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A] {p q : A}
 
 /-- **Complementary idempotents.** For idempotents `p` and `q`, the products `(1 - p) * (1 - q)`
 and `p * q` have the same spectrum away from `0` and `1`. -/
-theorem spectrum_one_sub_mul_one_sub_diff (hp : IsIdempotentElem p) (hq : IsIdempotentElem q) :
+theorem spectrum_one_sub_mul_one_sub_sdiff_zero_one (hp : IsIdempotentElem p)
+    (hq : IsIdempotentElem q) :
     spectrum 𝕜 ((1 - p) * (1 - q)) \ {0, 1} = spectrum 𝕜 (p * q) \ {0, 1} := by
   ext μ
   simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
