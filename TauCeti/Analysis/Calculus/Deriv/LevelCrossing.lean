@@ -34,12 +34,12 @@ A uniform derivative lower bound also gives a crossing inside an open interval f
 levels close to the value at an interior reference point. The absolute derivative version
 allows either direction.
 
-Transverse crossings also persist under pointwise convergence: if `g` crosses the level `g x₀`
-at `x₀` with nonzero derivative, then continuous functions `f i` converging to `g` pointwise near
-`x₀` also cross that level, at points `s i` with `s i → x₀`. No convergence of derivatives is
-needed, and the crossings of `f i` need not be transverse or unique. For maps into a normed
-space the same holds for the crossings of a hyperplane `m = c` along a line `s ↦ z₀ + s • e` on
-which the derivative of `m ∘ g` is nonzero.
+Transverse crossings also persist under pointwise convergence: if `g` crosses the level `g x₀` at
+`x₀` with nonzero derivative, then functions `f i` continuous on a fixed neighbourhood of `x₀` and
+converging to `g` pointwise near `x₀` also cross that level, at points `s i` with `s i → x₀`. No
+convergence of derivatives is needed, and the crossings of `f i` need not be transverse or unique.
+For maps into a normed space the same holds for the crossings of a hyperplane `m = c` along a line
+`s ↦ z₀ + s • e` on which the derivative of `m ∘ g` is nonzero.
 
 ## Main results
 
@@ -189,47 +189,57 @@ theorem surjective_of_le_abs_deriv {f : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
   exact ⟨x, hx⟩
 
 /-- **Transverse level crossings persist.** Let `g` have a nonzero derivative at `x₀`, and let
-continuous functions `f i` converge to `g` at every point near `x₀`. Then there are points `s i`,
-tending to `x₀`, with `f i (s i) = g x₀` for all large `i`. -/
+functions `f i`, continuous on a fixed neighbourhood `U` of `x₀`, converge to `g` at every point
+near `x₀`. Then there are points `s i`, tending to `x₀`, with `f i (s i) = g x₀` for all large
+`i`. -/
 theorem exists_tendsto_eventually_eq_of_tendsto_of_hasDerivAt {ι : Type*} {l : Filter ι}
-    {f : ι → ℝ → ℝ} {g : ℝ → ℝ} {g' x₀ : ℝ} (hf : ∀ᶠ i in l, Continuous (f i))
+    {f : ι → ℝ → ℝ} {g : ℝ → ℝ} {g' x₀ : ℝ} {U : Set ℝ} (hU : U ∈ 𝓝 x₀)
+    (hf : ∀ᶠ i in l, ContinuousOn (f i) U)
     (hfg : ∀ᶠ x in 𝓝 x₀, Tendsto (fun i ↦ f i x) l (𝓝 (g x))) (hg : HasDerivAt g g' x₀)
     (hg' : g' ≠ 0) :
     ∃ s : ι → ℝ, Tendsto s l (𝓝 x₀) ∧ ∀ᶠ i in l, f i (s i) = g x₀ := by
-  -- For every `ε`, the functions `f i` eventually cross the level in the `ε`-ball.
-  have hcross (ε : ℝ) (hε : 0 < ε) : ∀ᶠ i in l, ∃ x ∈ Metric.ball x₀ ε, f i x = g x₀ := by
-    obtain ⟨δ, hδ, hfg⟩ := Metric.eventually_nhds_iff_ball.1 hfg
-    obtain ⟨a, ha, b, hb, hga, hgb⟩ := hg.exists_mem_ball_lt_and_lt hg' (lt_min hδ hε)
-    have hsub := Metric.ball_subset_ball (x := x₀) (min_le_left δ ε)
-    filter_upwards [hf, (hfg a (hsub ha)).eventually_lt_const hga,
-      (hfg b (hsub hb)).eventually_const_lt hgb] with i hi hia hib
-    obtain ⟨x, hx, hxc⟩ := intermediate_value_uIcc (hi.continuousOn (s := uIcc a b))
+  obtain ⟨r, hr, hrU⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hU
+  obtain ⟨hlt, hgt⟩ := hg.frequently_lt_and_frequently_gt hg'
+  -- For every `ε ≤ r`, the functions `f i` eventually cross the level in the `ε`-ball.
+  have hcross (ε : ℝ) (hε : 0 < ε) (hεr : ε ≤ r) :
+      ∀ᶠ i in l, ∃ x ∈ Metric.ball x₀ ε, f i x = g x₀ := by
+    have hball := Metric.ball_mem_nhds x₀ hε
+    obtain ⟨a, hga, hfa, ha⟩ := (hlt.and_eventually (hfg.and hball)).exists
+    obtain ⟨b, hgb, hfb, hb⟩ := (hgt.and_eventually (hfg.and hball)).exists
+    have hsub : uIcc a b ⊆ Metric.ball x₀ ε :=
+      (convex_ball x₀ ε).ordConnected.uIcc_subset (Metric.mem_ball.2 ha) (Metric.mem_ball.2 hb)
+    filter_upwards [hf, hfa.eventually_lt_const hga, hfb.eventually_const_lt hgb]
+      with i hi hia hib
+    obtain ⟨x, hx, hxc⟩ := intermediate_value_uIcc
+      (hi.mono (hsub.trans ((Metric.ball_subset_closedBall.trans
+        (Metric.closedBall_subset_closedBall hεr)).trans hrU)))
       (mem_uIcc.2 (Or.inl ⟨hia.le, hib.le⟩))
-    refine ⟨x, Metric.ball_subset_ball (min_le_right δ ε) ?_, hxc⟩
-    rw [Real.ball_eq_Ioo] at ha hb ⊢
-    exact ordConnected_Ioo.uIcc_subset ha hb hx
-  -- Take the crossing closest to `x₀`.
-  have hclosest : ∀ᶠ i in l, ∃ x, f i x = g x₀ ∧ ∀ y, f i y = g x₀ → dist x x₀ ≤ dist y x₀ := by
-    filter_upwards [hf, hcross 1 one_pos] with i hi hx
-    obtain ⟨x, -, hx⟩ := hx
-    obtain ⟨y, hy, hyd⟩ := (isClosed_singleton.preimage hi).exists_infDist_eq_dist
-      (s := f i ⁻¹' {g x₀}) ⟨x, hx⟩ x₀
-    refine ⟨y, hy, fun z hz ↦ ?_⟩
+    exact ⟨x, hsub hx, hxc⟩
+  -- Take the crossing in the closed `r`-ball closest to `x₀`.
+  have hclosest : ∀ᶠ i in l, ∃ x, f i x = g x₀ ∧
+      ∀ y ∈ Metric.closedBall x₀ r, f i y = g x₀ → dist x x₀ ≤ dist y x₀ := by
+    filter_upwards [hf, hcross r hr le_rfl] with i hi ⟨x, hx, hxc⟩
+    obtain ⟨y, hy, hyd⟩ := ((hi.mono hrU).preimage_isClosed_of_isClosed Metric.isClosed_closedBall
+      (isClosed_singleton (x := g x₀))).exists_infDist_eq_dist
+        ⟨x, Metric.ball_subset_closedBall hx, hxc⟩ x₀
+    refine ⟨y, hy.2, fun z hz hzc ↦ ?_⟩
     rw [dist_comm y, dist_comm z, ← hyd]
-    exact Metric.infDist_le_dist_of_mem hz
+    exact Metric.infDist_le_dist_of_mem ⟨hz, hzc⟩
   obtain ⟨s, hs⟩ := Filter.skolem.1 hclosest
   refine ⟨s, Metric.tendsto_nhds.2 fun ε hε ↦ ?_, hs.mono fun _ h ↦ h.1⟩
-  filter_upwards [hs, hcross ε hε] with i hi ⟨x, hx, hxc⟩
-  exact (hi.2 x hxc).trans_lt hx
+  filter_upwards [hs, hcross (min ε r) (lt_min hε hr) (min_le_right ε r)] with i hi ⟨x, hx, hxc⟩
+  have hx' := lt_min_iff.1 (Metric.mem_ball.1 hx)
+  exact (hi.2 x (Metric.mem_closedBall.2 hx'.2.le) hxc).trans_lt hx'.1
 
 /-- **Transverse crossings of a hyperplane persist.** Let `g` be a map into a normed space with
 derivative `g'` at `z₀` in the direction `e`, let `m` be a functional with `m g' ≠ 0`, and let
-continuous maps `f i` converge to `g` at every point near `z₀`. Then there are `s i → 0` for which
-`f i` meets the hyperplane `m = m (g z₀)` at `z₀ + s i • e`, for all large `i`. -/
+maps `f i`, continuous on a fixed neighbourhood `U` of `z₀`, converge to `g` at every point near
+`z₀`. Then there are `s i → 0` for which `f i` meets the hyperplane `m = m (g z₀)` at
+`z₀ + s i • e`, for all large `i`. -/
 theorem exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt {ι E V : Type*}
     {l : Filter ι} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousAdd E]
     [ContinuousSMul ℝ E] [NormedAddCommGroup V] [NormedSpace ℝ V] {f : ι → E → V} {g : E → V}
-    {g' : V} {z₀ e : E} (hf : ∀ᶠ i in l, Continuous (f i))
+    {g' : V} {z₀ e : E} {U : Set E} (hU : U ∈ 𝓝 z₀) (hf : ∀ᶠ i in l, ContinuousOn (f i) U)
     (hfg : ∀ᶠ z in 𝓝 z₀, Tendsto (fun i ↦ f i z) l (𝓝 (g z))) (hg : HasLineDerivAt ℝ g g' z₀ e)
     {m : V →L[ℝ] ℝ} (hm : m g' ≠ 0) :
     ∃ s : ι → ℝ, Tendsto s l (𝓝 0) ∧ ∀ᶠ i in l, m (f i (z₀ + s i • e)) = m (g z₀) := by
@@ -237,7 +247,8 @@ theorem exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt {ι E V : 
   have hz₀ : Tendsto (fun s : ℝ ↦ z₀ + s • e) (𝓝 0) (𝓝 z₀) := by simpa using hline.tendsto 0
   simpa using exists_tendsto_eventually_eq_of_tendsto_of_hasDerivAt (l := l)
     (f := fun i s ↦ m (f i (z₀ + s • e))) (g := fun s ↦ m (g (z₀ + s • e)))
-    (hf.mono fun i hi ↦ m.continuous.comp (hi.comp hline))
+    (hz₀ hU) (hf.mono fun i hi ↦ m.continuous.comp_continuousOn
+      (hi.comp hline.continuousOn (mapsTo_preimage _ U)))
     ((hz₀.eventually hfg).mono fun s hs ↦ (m.continuous.tendsto _).comp hs)
     (m.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hg) hm
 

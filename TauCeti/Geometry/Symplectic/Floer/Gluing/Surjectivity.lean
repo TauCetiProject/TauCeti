@@ -94,11 +94,11 @@ private theorem exists_tendsto_eventually_neck_levels_eq {ι : Type*} {l : Filte
       (∀ᶠ k in l, lu (w k (zu - (R' k, 0) + (a k, 0))) = lu (u zu)) ∧
       ∀ᶠ k in l, lv (w k (zv + (R' k, 0) + (a k, 0))) = lv (v zv) := by
   obtain ⟨s, hs, hsu⟩ := exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt
-    (.of_forall fun k ↦ (hw k).comp (by fun_prop)) (.of_forall hwu.tendsto_at)
-    (hu.hasFDerivAt.hasLineDerivAt (1, 0)) hlu
+    univ_mem (.of_forall fun k ↦ ((hw k).comp (by fun_prop)).continuousOn)
+    (.of_forall hwu.tendsto_at) (hu.hasFDerivAt.hasLineDerivAt (1, 0)) hlu
   obtain ⟨s', hs', hsv⟩ := exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt
-    (.of_forall fun k ↦ (hw k).comp (by fun_prop)) (.of_forall hwv.tendsto_at)
-    (hv.hasFDerivAt.hasLineDerivAt (1, 0)) hlv
+    univ_mem (.of_forall fun k ↦ ((hw k).comp (by fun_prop)).continuousOn)
+    (.of_forall hwv.tendsto_at) (hv.hasFDerivAt.hasLineDerivAt (1, 0)) hlv
   have h₁ (k : ι) (z : ℝ × ℝ) : z - (R k + (s' k - s k) / 2, 0) + ((s k + s' k) / 2, 0) =
       z + (s k, 0) - (R k, 0) := by
     ext

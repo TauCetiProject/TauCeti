@@ -303,6 +303,29 @@ theorem surjective_prod_mkQL_comp_iff (ev : E →L[𝕜] G) (N : Submodule 𝕜 
   rw [surjective_prod_iff, ← coe_coe ((N.mkQL ∘L ev).domRestrict D.ker),
     ← LinearMap.range_eq_top, hrange, Submodule.map_mkQ_eq_top, sup_comm]
 
+/-! ### Right inverses of the extended operator -/
+
+variable {D L} in
+/-- A right inverse `S` of `x ↦ (D x, L x)` restricts to the right inverse `y ↦ S (y, 0)` of
+`D`. -/
+theorem comp_comp_inl_of_prod_comp_eq_id {S : F × G →L[𝕜] E}
+    (hS : (D.prod L).comp S = ContinuousLinearMap.id 𝕜 _) :
+    D.comp (S.comp (inl 𝕜 F G)) = ContinuousLinearMap.id 𝕜 _ :=
+  ContinuousLinearMap.ext fun y ↦ congrArg Prod.fst (DFunLike.congr_fun hS (y, 0))
+
+variable {D L} in
+/-- The restriction `y ↦ S (y, 0)` of a two-sided inverse `S` of `x ↦ (D x, L x)` has the kernel
+of `L` as its range. -/
+theorem mem_range_comp_inl_iff {S : F × G →L[𝕜] E}
+    (hS : (D.prod L).comp S = ContinuousLinearMap.id 𝕜 _)
+    (hS' : S.comp (D.prod L) = ContinuousLinearMap.id 𝕜 _) {e : E} :
+    e ∈ Set.range (S.comp (inl 𝕜 F G)) ↔ L e = 0 := by
+  refine ⟨?_, fun he ↦ ⟨D e, ?_⟩⟩
+  · rintro ⟨y, rfl⟩
+    exact congrArg Prod.snd (DFunLike.congr_fun hS (y, 0))
+  · have h : S (D e, L e) = e := DFunLike.congr_fun hS' e
+    rwa [he] at h
+
 end Ring
 
 /-! ### Dimensions -/
@@ -375,6 +398,23 @@ theorem surjective_prod_iff_finrank_ker_add [FiniteDimensional 𝕜 D.ker] [Fini
     omega
   · intro hk
     exact Submodule.eq_top_of_finrank_eq (by omega)
+
+variable {D L} in
+/-- **As many constraints as the kernel has dimensions.** If the kernel of `D : E → F` is
+finite-dimensional, of the same dimension as `G`, then a right inverse of `x ↦ (D x, L x)`, for
+constraints `L : E → G`, is a two-sided inverse. -/
+theorem comp_prod_eq_id_of_finrank_ker_eq [FiniteDimensional 𝕜 D.ker]
+    (hD : finrank 𝕜 D.ker = finrank 𝕜 G) {S : F × G →L[𝕜] E}
+    (hS : (D.prod L).comp S = ContinuousLinearMap.id 𝕜 _) :
+    S.comp (D.prod L) = ContinuousLinearMap.id 𝕜 _ := by
+  have hr : Function.RightInverse S (D.prod L) := fun y ↦ DFunLike.congr_fun hS y
+  have hs : Function.Surjective ((D : E →ₗ[𝕜] F).prod (L : E →ₗ[𝕜] G)) := hr.surjective
+  have hb := LinearMap.surjective_prod_iff.1 hs
+  have : FiniteDimensional 𝕜 G := Module.Finite.of_surjective _ hb.2
+  have hi : Function.Injective ((D : E →ₗ[𝕜] F).prod (L : E →ₗ[𝕜] G)) :=
+    (LinearMap.bijective_prod_iff.2
+      ⟨hb.1, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hD).2 hb.2, hb.2⟩).1
+  exact ContinuousLinearMap.ext fun e ↦ hi (hr (D.prod L e))
 
 end DivisionRing
 
@@ -501,22 +541,6 @@ theorem exists_rightInverse_prod_of_norm_comp_le [CompleteSpace F] [CompleteSpac
   exact (norm_add_le _ _).trans (add_le_add (Q.le_of_opNorm_le_of_le hQC (_root_.norm_fst_le z))
     (P.le_of_opNorm_le_of_le hP (hres z)))
 
-/-- **As many constraints as the kernel has dimensions.** If the kernel of `D : E → F` is
-finite-dimensional, of the same dimension as `G`, then a right inverse of `x ↦ (D x, ℓ x)`, for
-constraints `ℓ : E → G`, is a two-sided inverse. -/
-theorem comp_prod_eq_id_of_finrank_ker_eq [FiniteDimensional 𝕜 G] {D : E →L[𝕜] F}
-    [FiniteDimensional 𝕜 D.ker] {ℓ : E →L[𝕜] G} (hD : finrank 𝕜 D.ker = finrank 𝕜 G)
-    {S : F × G →L[𝕜] E}
-    (hS : (D.prod ℓ).comp S = ContinuousLinearMap.id 𝕜 _) :
-    S.comp (D.prod ℓ) = ContinuousLinearMap.id 𝕜 _ := by
-  have hr : Function.RightInverse S (D.prod ℓ) := fun y ↦ DFunLike.congr_fun hS y
-  have hs : Function.Surjective ((D : E →ₗ[𝕜] F).prod (ℓ : E →ₗ[𝕜] G)) := hr.surjective
-  have hb := LinearMap.surjective_prod_iff.1 hs
-  have hi : Function.Injective ((D : E →ₗ[𝕜] F).prod (ℓ : E →ₗ[𝕜] G)) :=
-    (LinearMap.bijective_prod_iff.2
-      ⟨hb.1, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hD).2 hb.2, hb.2⟩).1
-  exact ContinuousLinearMap.ext fun e ↦ hi (hr (D.prod ℓ e))
-
 /-- **Uniform invertibility of operators bordered by constraints.** Let `D i : E → F` be operators
 between Banach spaces with uniformly bounded right inverses, whose kernels have the finite
 dimension of `G`, and let `ℓ i : E → G` be uniformly bounded constraints. Suppose that uniformly
@@ -524,7 +548,7 @@ bounded `P i : G → E` are asymptotically right inverses of `ℓ i` with values
 `D i`: `‖D i ∘ P i‖ → 0` and `‖ℓ i ∘ P i - id‖ → 0`. Then `x ↦ (D i x, ℓ i x)` is eventually
 invertible, with uniformly bounded inverses. -/
 theorem eventually_exists_inverse_prod_of_tendsto {ι : Type*} {l : Filter ι} [CompleteSpace F]
-    [CompleteSpace G] [FiniteDimensional 𝕜 G] {D : ι → E →L[𝕜] F} {ℓ : ι → E →L[𝕜] G}
+    [CompleteSpace G] {D : ι → E →L[𝕜] F} {ℓ : ι → E →L[𝕜] G}
     {P : ι → G →L[𝕜] E} {C L m : ℝ}
     (hD : ∀ᶠ i in l, ∃ Q : F →L[𝕜] E, (D i).comp Q = ContinuousLinearMap.id 𝕜 _ ∧ ‖Q‖ ≤ C)
     (hker : ∀ᶠ i in l, FiniteDimensional 𝕜 (D i).ker ∧ finrank 𝕜 (D i).ker = finrank 𝕜 G)
@@ -545,25 +569,6 @@ theorem eventually_exists_inverse_prod_of_tendsto {ι : Type*} {l : Filter ι} [
     with i ⟨Q, hQ, hQC⟩ ⟨_, hk⟩ hℓi hPi hDPi hℓPi
   obtain ⟨S, hS, hSn⟩ := exists_rightInverse_prod_of_norm_comp_le hQ hQC hℓi hPi hDPi hℓPi hδ
   exact ⟨S, hS, comp_prod_eq_id_of_finrank_ker_eq hk hS, hSn⟩
-
-/-- A right inverse `S` of `x ↦ (D x, ℓ x)` restricts to the right inverse `y ↦ S (y, 0)` of
-`D`. -/
-theorem comp_comp_inl_of_prod_comp_eq_id {D : E →L[𝕜] F} {ℓ : E →L[𝕜] G} {S : F × G →L[𝕜] E}
-    (hS : (D.prod ℓ).comp S = ContinuousLinearMap.id 𝕜 _) :
-    D.comp (S.comp (inl 𝕜 F G)) = ContinuousLinearMap.id 𝕜 _ :=
-  ContinuousLinearMap.ext fun y ↦ congrArg Prod.fst (DFunLike.congr_fun hS (y, 0))
-
-/-- The restriction `y ↦ S (y, 0)` of a two-sided inverse `S` of `x ↦ (D x, ℓ x)` has the kernel
-of `ℓ` as its range. -/
-theorem mem_range_comp_inl_iff {D : E →L[𝕜] F} {ℓ : E →L[𝕜] G} {S : F × G →L[𝕜] E}
-    (hS : (D.prod ℓ).comp S = ContinuousLinearMap.id 𝕜 _)
-    (hS' : S.comp (D.prod ℓ) = ContinuousLinearMap.id 𝕜 _) {e : E} :
-    e ∈ Set.range (S.comp (inl 𝕜 F G)) ↔ ℓ e = 0 := by
-  refine ⟨?_, fun he ↦ ⟨D e, ?_⟩⟩
-  · rintro ⟨y, rfl⟩
-    exact congrArg Prod.snd (DFunLike.congr_fun hS (y, 0))
-  · have h : S (D e, ℓ e) = e := DFunLike.congr_fun hS' e
-    rwa [he] at h
 
 end Inverse
 
