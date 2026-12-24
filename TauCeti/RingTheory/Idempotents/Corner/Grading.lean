@@ -34,11 +34,10 @@ variable {R A ι : Type*} [Semiring R] [NonUnitalSemiring A] [Module R A]
   [AddMonoid ι] [DecidableEq ι] {𝒜 : ι → Submodule R A}
   [SetLike.GradedMul 𝒜] [DirectSum.Decomposition 𝒜]
 
-/-- The homogeneous components of an element of the corner `aAb` cut out by two elements of
-degree zero lie in the same corner. -/
-theorem coe_decompose_mem_cornerSubmodule {a b x : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0)
-    (hx : x ∈ cornerSubmodule R a b) (i : ι) :
-    (DirectSum.decompose 𝒜 x i : A) ∈ cornerSubmodule R a b := by
+/-- The corner cut out by two degree-zero elements is a homogeneous submodule. -/
+theorem isHomogeneous_cornerSubmodule {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0) :
+    DirectSum.SetLike.IsHomogeneous 𝒜 (cornerSubmodule R a b) := by
+  intro i x hx
   rw [cornerSubmodule_def, LinearMap.mem_range] at hx
   obtain ⟨y, rfl⟩ := hx
   let f := LinearMap.mulLeftRight R (a, b)
@@ -48,11 +47,6 @@ theorem coe_decompose_mem_cornerSubmodule {a b x : A} (ha₀ : a ∈ 𝒜 0) (hb
   change (DirectSum.decompose 𝒜 (f y) i : A) ∈ cornerSubmodule R a b
   rw [← TauCeti.DirectSum.map_decompose_restrict 𝒜 𝒜 f hf i y, cornerSubmodule_def]
   exact LinearMap.mem_range_self f _
-
-/-- The corner cut out by two degree-zero elements is a homogeneous submodule. -/
-theorem isHomogeneous_cornerSubmodule {a b : A} (ha₀ : a ∈ 𝒜 0) (hb₀ : b ∈ 𝒜 0) :
-    DirectSum.SetLike.IsHomogeneous 𝒜 (cornerSubmodule R a b) :=
-  fun i _ hx ↦ coe_decompose_mem_cornerSubmodule ha₀ hb₀ hx i
 
 end TauCeti
 
