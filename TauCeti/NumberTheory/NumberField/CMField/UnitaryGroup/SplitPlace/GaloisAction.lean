@@ -17,14 +17,12 @@ import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 Let `E'/E` be CM fields, `σ ∈ Gal(E'/E)` and `u` a split finite place of `E'`, so that `σ⁻¹ • u`
 is split as well (`IsDedekindDomain.HeightOneSpectrum.conjPlace_smul_ne`). Then `σ` extends to the
 isomorphism `E'_{σ⁻¹ • u} ≃ E'_u` of completions
-(`IsDedekindDomain.HeightOneSpectrum.adicCompletionGaloisEquiv`), and through it the action of `σ`
-on the finite adelic unitary group `G_f(E')` turns the embedding `ι_{σ⁻¹ • u}` into `ι_u`.
+(`IsDedekindDomain.HeightOneSpectrum.adicCompletionGaloisEquiv`, in `DecompositionGroup.lean`),
+and through it the action of `σ` on the finite adelic unitary group `G_f(E')` turns the embedding
+`ι_{σ⁻¹ • u}` into `ι_u`.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.adicCompletionGaloisEquiv`: the isomorphism
-  `E'_{σ⁻¹ • u} ≃ E'_u` of completions extending `σ`, built from
-  `IsDedekindDomain.HeightOneSpectrum.valuation_apply_eq_of_asIdeal_eq_smul`.
 * `TauCeti.finiteAdelicUnitaryGroup.galoisAction_ofSplitPlace`: `σ (ι_{σ⁻¹ • u}(g)) = ι_u(σ g)`.
 
 ## Provenance
@@ -45,17 +43,6 @@ open scoped Pointwise NumberField.AdeleRing
 
 variable {E E' : Type*} [Field E] [Field E'] [NumberField E'] [IsCMField E'] [Algebra E E']
   {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable (E) in
-/-- The isomorphism `E'_{σ⁻¹ • w} ≃ E'_w` of completions extending an automorphism `σ` of `E'`. -/
-abbrev adicCompletionGaloisEquiv (σ : E' ≃ₐ[E] E') (w : HeightOneSpectrum (𝓞 E')) :
-    (σ⁻¹ • w).adicCompletion E' ≃+* w.adicCompletion E' :=
-  adicCompletionCongr (σ⁻¹ • w) w σ.toRingEquiv
-    (valuation_apply_eq_of_asIdeal_eq_smul σ (by rw [asIdeal_smul, smul_inv_smul]))
-
-end IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
