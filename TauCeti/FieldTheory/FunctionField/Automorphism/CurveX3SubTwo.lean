@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Translation.Automorphism
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ShortNagellLutz
@@ -66,7 +65,6 @@ def point : (shortCurve (0 : ℚ) (-2)).toAffine.Point :=
   .some 3 5 nonsingular_three_five
 
 /-- `point` is the point `(3, 5)`. -/
-@[simp]
 theorem point_def : point = .some 3 5 nonsingular_three_five := (rfl)
 
 /-- **The point `(3, 5)` of `y² = x³ - 2` has infinite order.** By the Nagell–Lutz theorem a
