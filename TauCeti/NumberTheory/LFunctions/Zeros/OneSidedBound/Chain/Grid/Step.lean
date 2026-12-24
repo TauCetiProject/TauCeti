@@ -21,10 +21,10 @@ the two nodes correspond, and the characters of the step have the weights of the
 
 * `TauCeti.OneSidedBound.AdmissibleData.five_hundred_mul_card_gridIndex_add_pow_three_le`: the gap
   `500 (N + N') ^ 3` of two nodes of rank `N`, `N'` is at most twice the half-gap `(3 ^ D.e') ^ 8`.
-* `TauCeti.OneSidedBound.AdmissibleData.paramsCorrespond_grid_succ_left`: for `i < 2 ^ D.e` and
-  `j ≤ 2 ^ D.e`, the negated parameters of `(i, j)` and `(i + 1, j)` correspond
+* `TauCeti.OneSidedBound.AdmissibleData.paramsCorrespond_neg_gridParam_succ_left`: for
+  `i < 2 ^ D.e` and `j ≤ 2 ^ D.e`, the negated parameters of `(i, j)` and `(i + 1, j)` correspond
   (`TauCeti.ParamsCorrespond`) for the weights `D.gridWeight z i` of the two ranks.
-* `TauCeti.OneSidedBound.AdmissibleData.paramsCorrespond_grid_succ_right`: for `i ≤ 2 ^ D.e`,
+* `TauCeti.OneSidedBound.AdmissibleData.paramsCorrespond_gridParam_succ_right`: for `i ≤ 2 ^ D.e`,
   `o + j < 2 ^ D.e` and `o` even or `i = 0`, the parameters with offset `o` of `(i, j)` and
   `(i, j + 1)` correspond for the weights `D.gridWeight (!z) (o + j)`. This covers the grids
   (`o = 0`) and the triangles (`i = 0`).
@@ -150,7 +150,7 @@ theorem gridWeight_eq_neg_add (c : Bool) (l r : ℕ) (τ : InfinitePlace E) :
 `j ≤ 2 ^ D.e`, the negated parameters with offset `0` of the nodes `(i, j)` and `(i + 1, j)` of the
 grid `z` correspond (`TauCeti.ParamsCorrespond`) for the weights `D.gridWeight z i` of their
 ranks. -/
-theorem paramsCorrespond_grid_succ_left (z : Bool) {i j : ℕ} (hi : i < 2 ^ D.e)
+theorem paramsCorrespond_neg_gridParam_succ_left (z : Bool) {i j : ℕ} (hi : i < 2 ^ D.e)
     (hj : j ≤ 2 ^ D.e) :
     ParamsCorrespond (D.gridWeight z i (Fintype.card (D.GridIndex z i j)))
       (D.gridWeight z i (Fintype.card (D.GridIndex z (i + 1) j)))
@@ -182,7 +182,7 @@ theorem paramsCorrespond_grid_succ_left (z : Bool) {i j : ℕ} (hi : i < 2 ^ D.e
 `(i, j + 1)` of the grid `z` correspond (`TauCeti.ParamsCorrespond`) for the weights
 `D.gridWeight (!z) (o + j)` of their ranks. This covers the steps of the grids (`o = 0`) and of the
 triangles (`i = 0`). -/
-theorem paramsCorrespond_grid_succ_right (z : Bool) {o i j : ℕ} (hi : i ≤ 2 ^ D.e)
+theorem paramsCorrespond_gridParam_succ_right (z : Bool) {o i j : ℕ} (hi : i ≤ 2 ^ D.e)
     (hj : o + j < 2 ^ D.e) (hoi : Even o ∨ i = 0) :
     ParamsCorrespond (D.gridWeight (!z) (o + j) (Fintype.card (D.GridIndex z i j)))
       (D.gridWeight (!z) (o + j) (Fintype.card (D.GridIndex z i (j + 1))))
