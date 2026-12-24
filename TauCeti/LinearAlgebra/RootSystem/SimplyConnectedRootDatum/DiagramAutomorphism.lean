@@ -57,6 +57,7 @@ The group of node permutations that the construction consumes is
   Bourbaki numbering of the simple roots.
 * `TauCeti.DynkinType.root_diagramRootPerm` and `TauCeti.DynkinType.coroot_diagramRootPerm`: every
   root and coroot has its coordinates permuted by `σ`.
+* `TauCeti.DynkinType.root_diagramRootPerm_eq_add`: the induced permutation preserves root sums.
 * `TauCeti.DynkinType.diagramRootPerm_eq_self_of_root_eq_add`: the sum of two roots exchanged by
   the induced permutation is fixed by it.
 * `TauCeti.DynkinType.eq_diagramAut`: an automorphism of the pinned datum whose weight map is the
@@ -161,6 +162,17 @@ of the Cartan matrix. -/
     root_rationalRootSystem] at this
   exact_mod_cast this.symm
 
+/-- **The root permutation of a diagram symmetry preserves root sums.** If `γ = α + β` is a sum
+of roots, so is its image: `ρ γ = ρ α + ρ β`. -/
+theorem root_diagramRootPerm_eq_add (hσ : σ ∈ t.diagramSymmetry) {α β γ : Fin t.numRoots}
+    (hγ : (t.simplyConnectedRootDatum ht).root γ =
+      (t.simplyConnectedRootDatum ht).root α + (t.simplyConnectedRootDatum ht).root β) :
+    (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ γ) =
+      (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α) +
+        (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ β) := by
+  ext j
+  simpa only [root_diagramRootPerm, Pi.add_apply] using congrFun hγ (σ.symm j)
+
 /-- **The sum of two roots exchanged by a diagram symmetry is fixed by it.** -/
 theorem diagramRootPerm_eq_self_of_root_eq_add (hσ : σ ∈ t.diagramSymmetry)
     {α β γ : Fin t.numRoots}
@@ -169,12 +181,7 @@ theorem diagramRootPerm_eq_self_of_root_eq_add (hσ : σ ∈ t.diagramSymmetry)
     (hα : diagramRootPerm ht hσ α = β) (hβ : diagramRootPerm ht hσ β = α) :
     diagramRootPerm ht hσ γ = γ := by
   apply (t.simplyConnectedRootDatum ht).root.injective
-  have hadd : (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ γ) =
-      (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ α) +
-        (t.simplyConnectedRootDatum ht).root (diagramRootPerm ht hσ β) := by
-    ext j
-    simpa only [root_diagramRootPerm, Pi.add_apply] using congrFun hγ (σ.symm j)
-  rw [hadd, hα, hβ, hγ, add_comm]
+  rw [root_diagramRootPerm_eq_add ht hσ hγ, hα, hβ, hγ, add_comm]
 
 /-- The *inverse* of the coweight equivalence of the rational automorphism is precomposition with
 `σ⁻¹`, so it permutes the simple coroots, the standard basis of the cocharacter lattice, by `σ`.

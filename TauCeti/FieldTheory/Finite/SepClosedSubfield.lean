@@ -34,6 +34,9 @@ extension of the prime field.
 * `TauCeti.card_frobeniusFixedSubfield`: over a separably closed field and for `n ≠ 0` it has
   exactly `p ^ n` elements.
 * `TauCeti.eq_frobeniusFixedSubfield_of_natCard`: it is the unique subfield with that many elements.
+* `TauCeti.exists_mem_frobeniusFixedSubfield_sum_range_pow_eq`: over a separably closed field the
+  trace `s ↦ s + s ^ q + ⋯ + s ^ q ^ (k - 1)` maps the subfield with `q ^ k` elements onto the
+  subfield with `q` elements.
 * `TauCeti.nonempty_frobeniusFixedSubfield_ringEquiv_galoisField`: it is therefore a copy of
   `GaloisField p n`.
 * `TauCeti.exists_mem_frobeniusFixedSubfield`: an algebraic closure of the prime field is the union
@@ -130,6 +133,39 @@ theorem card_frobeniusFixedSubfield (hn : n ≠ 0) :
   rw [Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by
     rw [← Subfield.mem_toSubring, toSubring_frobeniusFixedSubfield])]
   exact natCard_frobeniusFixedSubring_of_splits K p hn hsplit
+
+/-- **The trace of a finite field is surjective, inside a separably closed field.** Let `K` be
+a separably closed field of characteristic `p` and `q = p ^ n` with `n ≠ 0`. Every element `c` of
+the subfield with `q` elements is the trace `s + s ^ q + ⋯ + s ^ q ^ (k - 1)` of an element `s` of
+the subfield with `q ^ k` elements, for every `k ≠ 0`.
+
+Such an `s` is a root of the polynomial `X + X ^ q + ⋯ + X ^ q ^ (k - 1) - c`, which is separable
+because its derivative is `1`. -/
+theorem exists_mem_frobeniusFixedSubfield_sum_range_pow_eq (hn : n ≠ 0) {k : ℕ} (hk : k ≠ 0)
+    {c : K} (hc : c ∈ frobeniusFixedSubfield K p n) :
+    ∃ s ∈ frobeniusFixedSubfield K p (n * k),
+      ∑ i ∈ Finset.range k, s ^ p ^ (n * i) = c := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  have hzero (i : ℕ) : derivative (X ^ p ^ (n * (i + 1)) : K[X]) = 0 := by
+    rw [derivative_X_pow, (CharP.cast_eq_zero_iff K p _).mpr
+      (dvd_pow_self p (Nat.mul_ne_zero hn i.succ_ne_zero)), C_0, zero_mul]
+  have hder : derivative (∑ i ∈ Finset.range (k + 1), X ^ p ^ (n * i) - C c : K[X]) = 1 := by
+    simp [Finset.sum_range_succ', hzero]
+  obtain ⟨s, hs⟩ := IsSepClosed.exists_root
+    (∑ i ∈ Finset.range (k + 1), X ^ p ^ (n * i) - C c : K[X])
+    (fun h => one_ne_zero (hder.symm.trans
+      (derivative_of_natDegree_zero (natDegree_eq_of_degree_eq_some h))))
+    ((separable_def _).mpr (hder ▸ isCoprime_one_right))
+  have hsum : ∑ i ∈ Finset.range (k + 1), s ^ p ^ (n * i) = c := by
+    simpa [eval_finsetSum, sub_eq_zero] using hs
+  refine ⟨s, mem_frobeniusFixedSubfield.mpr ?_, hsum⟩
+  -- Raising the trace to the power `q` shifts its terms; the two ends are `s` and `s ^ q ^ k`.
+  have hshift : ∑ i ∈ Finset.range (k + 1), s ^ p ^ (n * (i + 1)) = c := by
+    rw [← mem_frobeniusFixedSubfield.mp hc, ← hsum, sum_pow_char_pow]
+    exact Finset.sum_congr rfl fun i _ => by rw [← pow_mul, ← pow_add, Nat.mul_succ]
+  have h := Finset.sum_range_succ (fun i => s ^ p ^ (n * i)) (k + 1)
+  rw [Finset.sum_range_succ' (fun i => s ^ p ^ (n * i)) (k + 1), hshift, hsum] at h
+  simpa using (add_left_cancel h).symm
 
 /-- The Frobenius-fixed subfield of a separably closed field is a copy of Mathlib's
 `GaloisField p n`, the two being finite fields of the same cardinality. The isomorphism is not

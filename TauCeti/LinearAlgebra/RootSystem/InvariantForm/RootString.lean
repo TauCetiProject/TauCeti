@@ -28,6 +28,11 @@ no finiteness or spanning assumption.
   sum is a root pair to `-1`.
 * `RootPairing.pairing_eq_one_of_root_eq_add`: a summand pairs to `1` with the root sum.
 * `RootPairing.root_add_notMem_of_root_eq_add`: a root sum cannot be extended to another root.
+* `RootPairing.root_sub_notMem_of_root_eq_add`: the difference of the summands of a root sum is
+  not a root.
+* `RootPairing.root_add_notMem_of_root_eq_add_of_root_eq_add` and
+  `RootPairing.root_add_ne_zero_of_root_eq_add_of_root_eq_add`: if `γ = α + β = α' + β'` are two
+  decompositions of a root with `α ≠ α'`, the mixed sum `α + β'` is neither a root nor zero.
 * `RootPairing.chainBotCoeff_comm_of_root_add_mem`: `chainBotCoeff` is symmetric when the sum of
   two roots is a root.
 * `RootPairing.chainBotCoeff_eq_one_and_chainTopCoeff_eq_one_of_pairingIn_eq_zero`:
@@ -125,6 +130,42 @@ theorem root_add_notMem_of_root_eq_add (hγ : P.root γ = P.root α + P.root β)
   have h₁ := pairing_eq_one_of_root_eq_add hcomm hγ
   have h₂ := pairing_eq_neg_one_of_root_eq_add hcomm hδ
   omega
+
+/-- With symmetric integer pairings, the difference `β - α` of the summands of a root sum
+`γ = α + β` is not a root. -/
+theorem root_sub_notMem_of_root_eq_add (hγ : P.root γ = P.root α + P.root β) :
+    P.root β - P.root α ∉ Set.range P.root := by
+  rintro ⟨δ, hδ⟩
+  have h₁ := pairing_eq_neg_one_of_root_eq_add hcomm hγ
+  have h₂ := pairing_eq_one_of_root_eq_add hcomm (α := α) (β := δ) (γ := β) (by rw [hδ]; abel)
+  omega
+
+/-- With symmetric integer pairings, let a root be a sum of two roots in two ways,
+`γ = α + β = α' + β'`. Then the mixed sum `α + β'` is not zero. -/
+theorem root_add_ne_zero_of_root_eq_add_of_root_eq_add {α' β' : I}
+    (hγ : P.root γ = P.root α + P.root β) (hγ' : P.root γ = P.root α' + P.root β') :
+    P.root α + P.root β' ≠ 0 := by
+  intro h
+  have h₁ := pairing_eq_one_of_root_eq_add hcomm hγ
+  have h₂ := pairing_eq_one_of_root_eq_add hcomm (hγ'.trans (add_comm _ _))
+  have h₃ := congrArg (fun x => P.toLinearMap x (P.coroot γ)) h
+  simp only [map_add, LinearMap.add_apply, root_coroot_eq_pairing, map_zero,
+    LinearMap.zero_apply] at h₃
+  omega
+
+/-- With symmetric integer pairings, let a root be a sum of two roots in two ways,
+`γ = α + β = α' + β'`, with `α ≠ α'`. Then the mixed sum `α + β'` is not a root: it would pair
+to `2` with `γ`. -/
+theorem root_add_notMem_of_root_eq_add_of_root_eq_add [Finite I] [Module.IsTorsionFree ℤ M]
+    {α' β' : I} (hγ : P.root γ = P.root α + P.root β) (hγ' : P.root γ = P.root α' + P.root β')
+    (hne : α ≠ α') : P.root α + P.root β' ∉ Set.range P.root := by
+  rintro ⟨δ, hδ⟩
+  have h₁ := pairing_eq_one_of_root_eq_add hcomm hγ
+  have h₂ := pairing_eq_one_of_root_eq_add hcomm (hγ'.trans (add_comm _ _))
+  have h₃ := pairing_eq_add_of_root_eq_add (l := γ) hδ
+  have hδγ : δ = γ := (P.pairing_two_two_iff δ γ).mp ⟨by omega, by rw [← hcomm]; omega⟩
+  refine hne (P.root.injective (add_right_cancel (b := P.root β') ?_))
+  rw [← hδ, hδγ, hγ']
 
 end SymmetricPairing
 
