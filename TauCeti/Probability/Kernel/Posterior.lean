@@ -154,8 +154,7 @@ theorem posterior_ae_eq_smul_withDensity (hℓ : AEMeasurable (Function.uncurry 
     rw [Measure.compProd_apply hs, Measure.withDensity_prod_apply hℓ hs]
     refine lintegral_congr_ae (hκ.mono fun z hz ↦ ?_)
     simp only [hz, withDensity_apply _ (measurable_prodMk_left hs), Function.uncurry_apply_pair]
-  have hℓs : AEMeasurable (fun p : X × Ω ↦ ℓ p.2 p.1) (ν.prod μ) :=
-    hℓ.comp_quasiMeasurePreserving Measure.measurePreserving_swap.quasiMeasurePreserving
+  have hℓs : AEMeasurable (fun p : X × Ω ↦ ℓ p.2 p.1) (ν.prod μ) := hℓ.prod_swap
   have hswap : (μ ⊗ₘ κ).map Prod.swap = (ν.prod μ).withDensity fun p ↦ ℓ p.2 p.1 := by
     rw [hjoint]
     exact (Measure.measurePreserving_swap.withDensity_comp hℓs).map_eq
@@ -175,7 +174,7 @@ theorem posterior_ae_eq_smul_withDensity (hℓ : AEMeasurable (Function.uncurry 
   filter_upwards [hpost, hpos, hfin] with x hx hpx hfx
   rw [hmass, posterior, hx, ← withDensity_smul' _ _ (ENNReal.inv_ne_top.2 hpx.ne')]
   refine ⟨hpx, hfx, congrArg _ (funext fun z ↦ ?_)⟩
-  rw [Pi.smul_apply, smul_eq_mul, div_eq_mul_inv, mul_comm]
+  rw [Pi.smul_apply, smul_eq_mul, ENNReal.div_eq_inv_mul]
 
 end LikelihoodDensity
 
@@ -188,18 +187,27 @@ observation are for the marginal law `κ ∘ₘ μ`. -/
 theorem ae_eq_posterior_of_mul_eq_mul {η : Kernel X Ω} [IsMarkovKernel η]
     {ν : Measure Ω} {ρ : Measure X} [SFinite ρ]
     {p : Ω → ℝ≥0∞} {L : Ω → X → ℝ≥0∞} {f : X → Ω → ℝ≥0∞} {q : X → ℝ≥0∞}
-    (hp : Measurable p) (hL : Measurable (Function.uncurry L))
-    (hf : ∀ᵐ x ∂(κ ∘ₘ μ), Measurable (f x)) (hμ : μ = ν.withDensity p)
+    (hp : AEMeasurable p ν) (hL : AEMeasurable (Function.uncurry L) (μ.prod ρ))
+    (hf : ∀ᵐ x ∂(κ ∘ₘ μ), AEMeasurable (f x) ν) (hμ : μ = ν.withDensity p)
     (hκ : ∀ᵐ θ ∂μ, κ θ = ρ.withDensity (L θ)) (hη : ∀ᵐ x ∂(κ ∘ₘ μ), η x = ν.withDensity (f x))
     (h : ∀ᵐ x ∂(κ ∘ₘ μ), ∀ᵐ θ ∂ν, p θ * L θ x = q x * f x θ) :
     η =ᵐ[κ ∘ₘ μ] κ†μ := by
-  filter_upwards [posterior_ae_eq_smul_withDensity hL.aemeasurable hκ, hf, hη, h]
-    with x ⟨hpos, hfin, hx⟩ hfx hηx hpL
+  -- Almost every section `L · x` is almost everywhere measurable for `μ`, first for `ρ`, and
+  -- then for `κ ∘ₘ μ`, which has a density with respect to `ρ`.
+  have hsec : ∀ᵐ x ∂ρ, AEMeasurable (L · x) μ := by
+    filter_upwards [Measure.ae_ae_of_ae_prod hL.prod_swap.ae_eq_mk] with x hx
+    exact ⟨_, hL.prod_swap.measurable_mk.comp measurable_prodMk_left, hx⟩
+  replace hsec : ∀ᵐ x ∂(κ ∘ₘ μ), AEMeasurable (L · x) μ := by
+    rw [Measure.bind_eq_withDensity_of_ae_eq μ ρ hL hκ]
+    exact (withDensity_absolutelyContinuous ρ _).ae_le hsec
+  filter_upwards [posterior_ae_eq_smul_withDensity hL hκ, hsec, hf, hη, h]
+    with x ⟨hpos, hfin, hx⟩ hLx hfx hηx hpL
   -- Prior times likelihood of `x` is `q x • η x`, so `q x` is the evidence of `x`.
-  have hLx : Measurable (L · x) := hL.comp measurable_prodMk_right
   have hjoint : μ.withDensity (L · x) = q x • η x := by
-    rw [hμ, ← withDensity_mul _ hp hLx, hηx, ← withDensity_smul _ hfx]
-    exact withDensity_congr_ae hpL
+    ext s hs
+    rw [withDensity_apply _ hs, hμ, setLIntegral_withDensity_eq_lintegral_mul₀' hp (hμ ▸ hLx) hs,
+      hηx, smul_apply, withDensity_apply _ hs, smul_eq_mul, ← lintegral_const_mul'' _ hfx.restrict]
+    exact lintegral_congr_ae (ae_restrict_of_ae hpL)
   have hq : μ.withDensity (L · x) Set.univ = q x := by
     rw [hjoint, smul_apply, measure_univ, smul_eq_mul, mul_one]
   rw [hq] at hpos hfin
