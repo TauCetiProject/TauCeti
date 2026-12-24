@@ -42,7 +42,9 @@ lives on the type `Points`, on which the point topology and the analytic familie
 * `TauCeti.SchemePointTopology.mapAlgHomMonoidHom`: the homomorphism of monoids of points induced
   by a homomorphism of coefficient algebras.
 * `TauCeti.SchemePointTopology.sectionPointHom`: a section of a monoid scheme over `Spec k` as an
-  `R`-point, multiplicatively.
+  `R`-point, multiplicatively, compatibly with morphisms of the scheme
+  (`TauCeti.SchemePointTopology.sectionPointHom_comp`) and with change of coefficient algebra
+  (`TauCeti.SchemePointTopology.mapAlgHom_sectionPointHom`).
 * `TauCeti.SchemePointTopology.algebraPointsMulEquiv`: the value at `R` of
   `TauCeti.GroupScheme.algebraPointsFunctor k G` is the group of `R`-points of `G`.
 
@@ -298,6 +300,16 @@ theorem sectionPointHom_self_val (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
 theorem sectionPointHom_comp (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) (f : A ⟶ B) :
     sectionPointHom R B (s ≫ f) = map f.left (Over.w f) (sectionPointHom R A s) :=
   Subtype.ext (by simp)
+
+/-- Changing the coefficient algebra along `ψ` sends the `R`-point of a section to its
+`R'`-point. -/
+@[simp]
+theorem mapAlgHom_sectionPointHom {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (s : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    mapAlgHom ψ (sectionPointHom R A s) = sectionPointHom R' A s :=
+  Subtype.ext <| by
+    rw [mapAlgHom_val, sectionPointHom_val, sectionPointHom_val, ← Category.assoc]
+    exact congrArg (· ≫ s.left) (Spec.map_algHom_comp_map_algebraMap ψ)
 
 end Section
 
