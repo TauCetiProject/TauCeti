@@ -50,64 +50,6 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-/-- In a locally connected space, the frontier of a connected component of an open set `U` is
-contained in the frontier of `U`. -/
-theorem frontier_connectedComponentIn_subset_frontier {X : Type*} [TopologicalSpace X]
-    [LocallyConnectedSpace X] {U : Set X} (hU : IsOpen U) (x : X) :
-    frontier (connectedComponentIn U x) ⊆ frontier U := by
-  set Z := connectedComponentIn U x
-  have hZopen : IsOpen Z := hU.connectedComponentIn
-  have hZsubU : Z ⊆ U := connectedComponentIn_subset U x
-  intro p hp
-  have hpcl : p ∈ closure Z := hp.1
-  have hpnotZ : p ∉ Z := by
-    intro hpZ
-    exact hp.2 (by rwa [hZopen.interior_eq])
-  have hpnotU : p ∉ U := by
-    intro hpU
-    have hVopen : IsOpen (connectedComponentIn U p) := hU.connectedComponentIn
-    have hpV : p ∈ connectedComponentIn U p := mem_connectedComponentIn hpU
-    obtain ⟨z, hzV, hzZ⟩ := mem_closure_iff.mp hpcl _ hVopen hpV
-    have h1 : Z = connectedComponentIn U z := connectedComponentIn_eq hzZ
-    have h2 : connectedComponentIn U p = connectedComponentIn U z := connectedComponentIn_eq hzV
-    have hZeq : Z = connectedComponentIn U p := h1.trans h2.symm
-    exact hpnotZ (hZeq ▸ mem_connectedComponentIn hpU)
-  rw [hU.frontier_eq]
-  exact ⟨closure_mono hZsubU hpcl, hpnotU⟩
-
-/-- A complementary component of a proper closed set in a preconnected locally connected space has
-nonempty frontier. -/
-theorem frontier_connectedComponentIn_compl_nonempty {M : Type*} [TopologicalSpace M]
-    [LocallyConnectedSpace M] [PreconnectedSpace M]
-    {D : Set M} (hDclosed : IsClosed D) (hDne : D.Nonempty) {z₀ : M} (hz₀ : z₀ ∈ Dᶜ) :
-    (frontier (connectedComponentIn Dᶜ z₀)).Nonempty := by
-  set Z := connectedComponentIn Dᶜ z₀
-  have hZopen : IsOpen Z := hDclosed.isOpen_compl.connectedComponentIn
-  by_contra hne
-  rw [Set.not_nonempty_iff_eq_empty] at hne
-  have hZclosed : IsClosed Z := by
-    rw [← closure_subset_iff_isClosed]
-    intro x hx
-    by_contra hxZ
-    have hxfr : x ∈ frontier Z := by
-      rw [hZopen.frontier_eq]
-      exact ⟨hx, hxZ⟩
-    rw [hne] at hxfr
-    exact hxfr
-  have hZuniv : Z = univ := by
-    have hleft :=
-      (isPreconnected_univ : IsPreconnected (univ : Set M)).subset_left_of_subset_union
-        hZopen
-      hZclosed.isOpen_compl (by simp [Set.disjoint_left]) (by simp)
-      ⟨z₀, mem_univ z₀, mem_connectedComponentIn hz₀⟩
-    exact Set.eq_univ_of_univ_subset hleft
-  obtain ⟨d, hd⟩ := hDne
-  have hdZ : d ∈ Z := by
-    rw [hZuniv]
-    exact mem_univ d
-  have hdDc : d ∈ Dᶜ := connectedComponentIn_subset Dᶜ z₀ hdZ
-  exact hdDc hd
-
 /-- A bicollared boundary component of a closed set `D ⊆ M`.
 
 The positive side of the bicollar lies in `interior D`, its negative side lies in `Dᶜ`, and the
@@ -438,7 +380,7 @@ theorem isConnected_frontier_of_boundary_components {ι : Type*}
     (hz₀ : z₀ ∈ Dᶜ)
     (hcover : frontier (connectedComponentIn Dᶜ z₀) ⊆ ⋃ i, range (c i).f) :
     IsConnected (frontier (connectedComponentIn Dᶜ z₀)) :=
-  ⟨frontier_connectedComponentIn_compl_nonempty hDclosed hDne hz₀,
+  ⟨nonempty_frontier_connectedComponentIn_compl hDne hz₀,
     isPreconnected_frontier_of_boundary_components hH hDclosed hDint c hdisj hz₀ hcover⟩
 
 /-- **L2: connected frontier from a cover of the frontier of `D`.** This is the form in which a

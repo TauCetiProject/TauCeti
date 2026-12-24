@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.FilledHull
 public import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Filled hulls in the bornology of relatively compact sets
@@ -171,51 +173,28 @@ theorem isPreconnected_relCompactFilledHull [LocallyConnectedSpace X] [Preconnec
           rw [hzeq]
           exact hUcomp
         have hmeet : (closure U ∩ K).Nonempty := by
-          by_contra hne
-          rw [Set.not_nonempty_iff_eq_empty] at hne
-          have hclKc : closure U ⊆ Kᶜ := by
-            intro y hy
-            by_contra hyKc
-            have hyK : y ∈ K := by simpa using hyKc
-            have hmem : y ∈ closure U ∩ K := ⟨hy, hyK⟩
-            rw [hne] at hmem
-            exact hmem
-          have hUclosed : IsClosed U := by
-            rw [← closure_subset_iff_isClosed]
-            intro y hycl
-            have hyKc : y ∈ Kᶜ := hclKc hycl
-            by_contra hyU
-            have hVopen : IsOpen (connectedComponentIn Kᶜ y) :=
-              hK.isOpen_compl.connectedComponentIn
-            have hyV : y ∈ connectedComponentIn Kᶜ y := mem_connectedComponentIn hyKc
-            obtain ⟨z, hzV, hzU⟩ := mem_closure_iff.mp hycl _ hVopen hyV
-            have hVeqU : connectedComponentIn Kᶜ y = U := by
-              exact (connectedComponentIn_eq hzV).trans (connectedComponentIn_eq hzU).symm
-            exact hyU (hVeqU ▸ hyV)
-          have hUuniv : U = univ := by
-            have hleft :=
-              (isPreconnected_univ : IsPreconnected (univ : Set X)).subset_left_of_subset_union
-                hUopen
-              hUclosed.isOpen_compl (by simp [Set.disjoint_left]) (by simp) ⟨x, mem_univ x, hxU⟩
-            exact Set.eq_univ_of_univ_subset hleft
-          have hcompX : IsCompact (connectedComponent x) := by
-            rw [PreconnectedSpace.connectedComponent_eq_univ x, ← hUuniv]
-            simpa [U] using hUcomp
-          exact hX x hcompX
+          obtain ⟨y, hyfr⟩ := nonempty_frontier_connectedComponentIn_compl hKne hxKc
+          have hycl : y ∈ closure U := by
+            simpa [U] using frontier_subset_closure hyfr
+          have hyK : y ∈ K := by
+            have hyfront : y ∈ frontier K :=
+              (frontier_connectedComponentIn_compl_subset_frontier (A := K) x) hyfr
+            exact hK.frontier_subset hyfront
+          exact ⟨y, hycl, hyK⟩
         have hclsubS : closure U ⊆ S := by
           intro y hycl
           by_cases hyK : y ∈ K
           · exact subset_relCompactFilledHull K hyK
-          · have hyKc : y ∈ Kᶜ := fun h => hyK h
-            have hyU : y ∈ U := by
+          · have hyU : y ∈ U := by
               by_contra hyU
-              have hVopen : IsOpen (connectedComponentIn Kᶜ y) :=
-                hK.isOpen_compl.connectedComponentIn
-              have hyV : y ∈ connectedComponentIn Kᶜ y := mem_connectedComponentIn hyKc
-              obtain ⟨z, hzV, hzU⟩ := mem_closure_iff.mp hycl _ hVopen hyV
-              have hVeqU : connectedComponentIn Kᶜ y = U := by
-                exact (connectedComponentIn_eq hzV).trans (connectedComponentIn_eq hzU).symm
-              exact hyU (hVeqU ▸ hyV)
+              have hyfr : y ∈ frontier U := by
+                rw [hUopen.frontier_eq]
+                exact ⟨hycl, hyU⟩
+              have hyK' : y ∈ K := by
+                have h := frontier_connectedComponentIn_subset_compl hK.isOpen_compl x
+                  (by simpa [U] using hyfr)
+                simpa using h
+              exact hyK hyK'
             exact hUsubS hyU
         obtain ⟨y, hycl, hyK⟩ := hmeet
         have hclpre : IsPreconnected (closure U) :=
@@ -282,10 +261,7 @@ theorem filledHull_exhaustion_of_compactExhaustion [LocallyConnectedSpace X]
       p ∈ interior (relCompactFilledHull X (K n)) ∧
       relCompactFilledHull X (K n) ⊆ interior (relCompactFilledHull X (K (n + 1))) ∧
       frontier (relCompactFilledHull X (K n)) ⊆ K n := by
-  have hX : ∀ x : X, ¬IsCompact (connectedComponent x) := by
-    intro x hx
-    rw [PreconnectedSpace.connectedComponent_eq_univ x] at hx
-    exact (noncompact_univ X) hx
+  have hX := not_isCompact_connectedComponent (X := X)
   intro n
   have hKclosed : IsClosed (K n) := (K.isCompact n).isClosed
   have hLcompact : IsCompact (relCompactFilledHull X (K n)) :=
