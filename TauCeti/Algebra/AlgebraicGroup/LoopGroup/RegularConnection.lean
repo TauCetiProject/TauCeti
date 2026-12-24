@@ -41,12 +41,11 @@ loops and for all loops, so horizontal trivialisation of the source and of the t
 * a gauge transformation between regular connections over the *punctured* disc has no pole: it
   extends to the disc, uniquely.
 
-In terms of gauge groupoids, restriction from the disc to the punctured disc is fully faithful,
-and the fibre at `t = 0` is an equivalence from the connections on the disc to the one-object
-groupoid of `G(R)`. So the groupoid of regular connections, with punctured isomorphisms as its
-arrows, is the fibre product of two copies of the space of connections on the disc over the
-groupoid of trivial `G`-torsors on `Spec R`: an isomorphism from `a` to `b` is the same as an
-element of `G(R)`, the isomorphism of the fibres at `t = 0`.
+In terms of gauge groupoids, restriction from the disc to the punctured disc is fully faithful when
+`R` has no additive torsion. Over a `ℚ`-algebra, the fibre at `t = 0` is an equivalence from the
+connections on the disc to the one-object groupoid of `G(R)`, so the isomorphisms over the
+punctured disc between two regular connections correspond to the elements of `G(R)`, the
+isomorphisms of the fibres at `t = 0`, and composition corresponds to multiplication.
 
 **Hypotheses.** Uniqueness and extension hold when `R` has no additive torsion, by embedding `R`
 in `R ⊗[ℤ] ℚ`. They fail over `𝔽_p`, where for `G = 𝔾ₘ` the loop `t ^ p` fixes the trivial
@@ -58,7 +57,7 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
 
 * `TauCeti.HopfAlgebra.regularToPuncturedGaugeGroupoid k H R`: the functor restricting connections
   on the disc to the punctured disc.
-* `TauCeti.HopfAlgebra.regularGaugeGroupoidFibre k H R`: the functor sending a gauge
+* `TauCeti.HopfAlgebra.regularGaugeGroupoidFiber k H R`: the functor sending a gauge
   transformation over the disc to its value at `t = 0`.
 * `TauCeti.HopfAlgebra.puncturedHomEquiv a b`: over a `ℚ`-algebra `R`, the isomorphisms over the
   punctured disc between two regular connections are the elements of `G(R)`.
@@ -67,12 +66,12 @@ the equation `g' = g` for `𝔾ₘ` has no solution with `g(0) = 1`.
 
 * `TauCeti.HopfAlgebra.exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq`: horizontal
   trivialisation with prescribed value at `t = 0`.
-* `TauCeti.HopfAlgebra.bijective_positiveLoopEvalZero_of_pointGauge_eq`: over a `ℚ`-algebra, the
+* `TauCeti.HopfAlgebra.positiveLoopEvalZero_bijective_of_pointGauge_eq`: over a `ℚ`-algebra, the
   gauge transformations between two connections on the disc are the elements of `G(R)`.
 * `TauCeti.HopfAlgebra.existsUnique_mapValue_eq_and_pointGauge_eq`: a gauge transformation over
   the punctured disc between regular connections extends uniquely to the disc.
 * `TauCeti.HopfAlgebra.full_regularToPuncturedGaugeGroupoid` and
-  `TauCeti.HopfAlgebra.isEquivalence_regularGaugeGroupoidFibre`: the groupoid forms of these.
+  `TauCeti.HopfAlgebra.isEquivalence_regularGaugeGroupoidFiber`: the groupoid forms of these.
 
 ## References
 
@@ -170,7 +169,7 @@ theorem exists_pointGauge_eq_zero_and_positiveLoopEvalZero_eq [Algebra ℚ R]
 
 end Horizontal
 
-section Fibre
+section Fiber
 
 /-- **The horizontal positive loops are the constant loops** when `R` has no additive torsion: the
 gauge transformations over the disc fixing the trivial connection are the elements of `G(R)`. -/
@@ -198,13 +197,6 @@ private theorem exists_injective_algHom_algebra_rat [HasUniqueDiv R] :
   ⟨R ⊗[ℤ] ℚ, inferInstance, inferInstance, Algebra.TensorProduct.rightAlgebra,
     Algebra.TensorProduct.includeLeft,
     Algebra.TensorProduct.includeLeft_injective (algebraMap ℤ ℚ).injective_int⟩
-
-/-- **Coefficient maps commute with `d/dX`**, as a `k`-derivation of power series over a
-`k`-algebra. -/
-theorem derivative_restrictScalars_mapAlgHom {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
-    (f : R⟦X⟧) : d⁄dX.restrictScalars k (PowerSeries.mapAlgHom φ f) =
-      PowerSeries.mapAlgHom φ (d⁄dX.restrictScalars k f) :=
-  derivative_map f (φ : R →+* S)
 
 /-- The case of a `ℚ`-algebra in `eq_of_pointGauge_eq_of_positiveLoopEvalZero_eq`. -/
 private theorem eq_of_positiveLoopEvalZero_eq_of_rat [Algebra ℚ R]
@@ -249,7 +241,7 @@ theorem eq_of_pointGauge_eq_of_positiveLoopEvalZero_eq [HasUniqueDiv R]
 /-- **The gauge transformations between two connections on the disc are the elements of `G(R)`**,
 by evaluation at `t = 0`, for a `ℚ`-algebra `R`. In particular any two connections on the disc are
 gauge equivalent. -/
-theorem bijective_positiveLoopEvalZero_of_pointGauge_eq [Algebra ℚ R]
+theorem positiveLoopEvalZero_bijective_of_pointGauge_eq [Algebra ℚ R]
     (A A' : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
     Function.Bijective fun g : {g : WithConv (H →ₐ[k] R⟦X⟧) //
         (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).pointGauge g A = A'} ↦
@@ -263,18 +255,9 @@ theorem bijective_positiveLoopEvalZero_of_pointGauge_eq [Algebra ℚ R]
   exact ⟨⟨u'⁻¹ * u, by rw [D.pointGauge_mul, hu, ← hu', D.pointGauge_inv_pointGauge]⟩,
     by simp [hu₀, hu'₀]⟩
 
-end Fibre
+end Fiber
 
 section Punctured
-
-/-- Coefficient maps commute with the inclusion of power series into Laurent series: the
-naturality of `CommAlgCat.ofPowerSeries`. -/
-private theorem mapAlgHom_comp_ofPowerSeriesAlg {S : Type w} [CommRing S] [Algebra k S]
-    (φ : R →ₐ[k] S) :
-    (HahnSeries.mapAlgHom φ).comp (HahnSeries.ofPowerSeriesAlg ℤ k) =
-      (HahnSeries.ofPowerSeriesAlg ℤ k : S⟦X⟧ →ₐ[k] S⸨X⸩).comp (PowerSeries.mapAlgHom φ) := by
-  simpa using congrArg CommAlgCat.Hom.hom
-    ((CommAlgCat.ofPowerSeries k).naturality (CommAlgCat.ofHom φ)).symm
 
 /-- The case of a `ℚ`-algebra in `existsUnique_mapValue_eq_and_pointGauge_eq`, without the statement
 about the connections: the loop `g` is positive. -/
@@ -324,14 +307,20 @@ theorem existsUnique_mapValue_eq_and_pointGauge_eq [HasUniqueDiv R]
       AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p = g := by
     -- Extend after embedding `R` in a `ℚ`-algebra; positivity of a loop descends.
     obtain ⟨S, _, _, _, φ, hφ⟩ := exists_injective_algHom_algebra_rat k R
-    have hcomp := mapAlgHom_comp_ofPowerSeriesAlg φ
+    have hφι (B : Derivation k H (Bialgebra.CounitAlgebra k H R⟦X⟧)) :
+        Derivation.mapValue (HahnSeries.mapAlgHom φ)
+            (Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) B) =
+          Derivation.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
+            (Derivation.mapValue (PowerSeries.mapAlgHom φ) B) := by
+      rw [Derivation.mapValue_mapValue, HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg,
+        Derivation.mapValue_mapValue]
     have hS := congrArg (Derivation.mapValue (HahnSeries.mapAlgHom φ)) hg
-    rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ),
-      ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← Derivation.mapValue_comp, hcomp,
-      Derivation.mapValue_comp, LinearMap.comp_apply, LinearMap.comp_apply] at hS
+    rw [Derivation.mapValue_pointGauge _ _ _ (relativeLaurentSeriesDerivation_mapAlgHom φ), hφι,
+      hφι] at hS
     obtain ⟨q, hq⟩ := exists_mapValue_eq_of_pointGauge_mapValue_eq_of_rat hS
     obtain ⟨p, hp⟩ := (map_mem_range_positiveLoopToLoop_app_iff (f := CommAlgCat.ofHom φ) hφ).1
-      ⟨q, (positiveLoopToLoop_app_apply k H (.of k S) q).trans hq⟩
+      ⟨q, (positiveLoopToLoop_app_apply k H (.of k S) q).trans
+        (hq.trans (loopGroup_map_apply k H (CommAlgCat.ofHom φ) g).symm)⟩
     exact ⟨p, (positiveLoopToLoop_app_apply k H (.of k R) p).symm.trans hp⟩
   refine ⟨p, ⟨rfl, ?_⟩, fun q hq ↦
     AlgHom.mapValue_injective HahnSeries.ofPowerSeries_injective hq.1⟩
@@ -397,7 +386,7 @@ instance full_regularToPuncturedGaugeGroupoid [HasUniqueDiv R] :
 variable (k H R) in
 /-- **The fibre at `t = 0`**, as a functor from the gauge groupoid of connections on the disc to the
 one-object groupoid of `G(R)`: it sends a gauge transformation `g ∈ G(R⟦t⟧)` to `g(0) ∈ G(R)`. -/
-noncomputable def regularGaugeGroupoidFibre :
+noncomputable def regularGaugeGroupoidFiber :
     (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H ⥤
       SingleObj (WithConv (H →ₐ[k] R)) where
   obj _ := SingleObj.star _
@@ -407,46 +396,47 @@ noncomputable def regularGaugeGroupoidFibre :
 
 /-- The fibre functor evaluates gauge transformations at `t = 0`. -/
 @[simp]
-theorem regularGaugeGroupoidFibre_map
+theorem regularGaugeGroupoidFiber_map
     {a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H} (f : a ⟶ b) :
-    (regularGaugeGroupoidFibre k H R).map f =
+    (regularGaugeGroupoidFiber k H R).map f =
       positiveLoopEvalZero k H R (Derivation.GaugeGroupoid.gauge f) :=
   (rfl)
 
 /-- An isomorphism of connections on the disc is determined by its fibre at `t = 0` when `R` has no
 additive torsion. -/
-instance faithful_regularGaugeGroupoidFibre [HasUniqueDiv R] :
-    (regularGaugeGroupoidFibre k H R).Faithful where
+instance faithful_regularGaugeGroupoidFiber [HasUniqueDiv R] :
+    (regularGaugeGroupoidFiber k H R).Faithful where
   map_injective {_ _ f f'} h := Derivation.GaugeGroupoid.hom_ext <|
     eq_of_pointGauge_eq_of_positiveLoopEvalZero_eq (Derivation.GaugeGroupoid.pointGauge_gauge f)
-      (Derivation.GaugeGroupoid.pointGauge_gauge f') h
+      (Derivation.GaugeGroupoid.pointGauge_gauge f')
+      (by rwa [regularGaugeGroupoidFiber_map, regularGaugeGroupoidFiber_map] at h)
 
 /-- **Over a `ℚ`-algebra `R`, connections on the disc are equivalent to their fibres at `t = 0`**:
 the gauge groupoid of connections on the disc is equivalent to the one-object groupoid of `G(R)`. -/
-instance isEquivalence_regularGaugeGroupoidFibre [Algebra ℚ R] :
-    (regularGaugeGroupoidFibre k H R).IsEquivalence where
+instance isEquivalence_regularGaugeGroupoidFiber [Algebra ℚ R] :
+    (regularGaugeGroupoidFiber k H R).IsEquivalence where
   faithful := have := HasUniqueDiv.of_module_rat R; inferInstance
   full.map_surjective {a b} g₀ := by
     obtain ⟨A, rfl⟩ := (Derivation.GaugeGroupoid.objEquiv _).surjective a
     obtain ⟨A', rfl⟩ := (Derivation.GaugeGroupoid.objEquiv _).surjective b
-    obtain ⟨⟨g, hg⟩, h⟩ := (bijective_positiveLoopEvalZero_of_pointGauge_eq A A').surjective g₀
+    obtain ⟨⟨g, hg⟩, h⟩ := (positiveLoopEvalZero_bijective_of_pointGauge_eq A A').surjective g₀
     exact ⟨Derivation.GaugeGroupoid.homMk g hg, by
-      rw [regularGaugeGroupoidFibre_map, Derivation.GaugeGroupoid.gauge_homMk]; exact h⟩
+      rw [regularGaugeGroupoidFiber_map, Derivation.GaugeGroupoid.gauge_homMk]; exact h⟩
   essSurj.mem_essImage _ := ⟨Derivation.GaugeGroupoid.objEquiv _ 0, ⟨Iso.refl _⟩⟩
 
 /-- The fibre at `t = 0` commutes with base change along a `k`-algebra map `φ : R → S`. -/
-theorem regularGaugeGroupoidFibre_map_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
+theorem regularGaugeGroupoidFiber_map_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
     {a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H} (f : a ⟶ b) :
-    (regularGaugeGroupoidFibre k H S).map
+    (regularGaugeGroupoidFiber k H S).map
         ((Derivation.GaugeGroupoid.map (PowerSeries.mapAlgHom φ) _
           (derivative_restrictScalars_mapAlgHom φ)).map f) =
-      AlgHom.mapValue φ ((regularGaugeGroupoidFibre k H R).map f) := by
-  rw [regularGaugeGroupoidFibre_map, Derivation.GaugeGroupoid.gauge_map,
-    positiveLoopEvalZero_naturality, regularGaugeGroupoidFibre_map]
+      AlgHom.mapValue φ ((regularGaugeGroupoidFiber k H R).map f) := by
+  rw [regularGaugeGroupoidFiber_map, Derivation.GaugeGroupoid.gauge_map,
+    positiveLoopEvalZero_naturality, regularGaugeGroupoidFiber_map]
 
 /-- Restriction to the punctured disc commutes with base change along a `k`-algebra map
 `φ : R → S`. -/
-theorem regularToPuncturedGaugeGroupoid_comp_map {S : Type w} [CommRing S] [Algebra k S]
+theorem regularToPuncturedGaugeGroupoid_comp_map {S : Type*} [CommRing S] [Algebra k S]
     (φ : R →ₐ[k] S) :
     regularToPuncturedGaugeGroupoid k H R ⋙
         Derivation.GaugeGroupoid.map (HahnSeries.mapAlgHom φ) _
@@ -456,13 +446,12 @@ theorem regularToPuncturedGaugeGroupoid_comp_map {S : Type w} [CommRing S] [Alge
         regularToPuncturedGaugeGroupoid k H S := by
   refine (Derivation.GaugeGroupoid.map_comp _ _ _ _ _ _).trans <|
     .trans ?_ (Derivation.GaugeGroupoid.map_comp _ _ _ _ _ _).symm
-  simp only [mapAlgHom_comp_ofPowerSeriesAlg]
+  simp only [HahnSeries.mapAlgHom_comp_ofPowerSeriesAlg]
 
 /-- **Isomorphisms over the punctured disc between regular connections are the elements of `G(R)`**,
-for a `ℚ`-algebra `R`: extend the isomorphism to the disc and take its value at `t = 0`. This
-identifies the groupoid of regular connections with the fibre product of two copies of the
-connections on the disc over the one-object groupoid of `G(R)`; composition is multiplication in
-`G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_comp`). -/
+for a `ℚ`-algebra `R`: extend the isomorphism to the disc and take its value at `t = 0`. The
+identity corresponds to `1` (`TauCeti.HopfAlgebra.puncturedHomEquiv_id`) and composition to
+multiplication in `G(R)` (`TauCeti.HopfAlgebra.puncturedHomEquiv_comp`). -/
 noncomputable def puncturedHomEquiv [Algebra ℚ R]
     (a b : (d⁄dX.restrictScalars k : Derivation k R⟦X⟧ R⟦X⟧).GaugeGroupoid H) :
     ((regularToPuncturedGaugeGroupoid k H R).obj a ⟶
@@ -470,7 +459,7 @@ noncomputable def puncturedHomEquiv [Algebra ℚ R]
   have := HasUniqueDiv.of_module_rat R
   (Functor.FullyFaithful.ofFullyFaithful
     (regularToPuncturedGaugeGroupoid k H R)).homEquiv.symm.trans
-    (Functor.FullyFaithful.ofFullyFaithful (regularGaugeGroupoidFibre k H R)).homEquiv
+    (Functor.FullyFaithful.ofFullyFaithful (regularGaugeGroupoidFiber k H R)).homEquiv
 
 /-- The element of `G(R)` attached to the restriction of a gauge transformation over the disc is
 its value at `t = 0`. -/
