@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.SuccPred.Fin
 
 /-!

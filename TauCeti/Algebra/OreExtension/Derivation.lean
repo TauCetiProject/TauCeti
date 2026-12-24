@@ -138,27 +138,29 @@ instance instIsScalarTower : IsScalarTower A D.OperatorRing A where
 
 section Map
 
-variable {A' : Type*} [CommSemiring A'] [Algebra R A'] {D} {D' : Derivation R A' A'}
-  (φ : A →ₐ[R] A') (hφ : ∀ a, φ (D a) = D' (φ a))
+variable {R' A' : Type*} [CommSemiring R'] [CommSemiring A'] [Algebra R' A'] {D}
+  {D' : Derivation R' A' A'} (φ : A →+* A') (hφ : ∀ a, φ (D a) = D' (φ a))
 
-/-- An algebra homomorphism which commutes with the derivations induces a homomorphism of the rings
-of differential operators, which fixes `X`. -/
-noncomputable def map : D.OperatorRing →ₐ[R] D'.OperatorRing :=
-  mapAlgHom φ (fun _ ↦ rfl) (by simpa using hφ)
+/-- A ring homomorphism which commutes with the derivations induces a homomorphism of the rings of
+differential operators, which fixes `X`. The derivations may be linear over different rings `R` and
+`R'`, as for a change of the coefficients of power series. If `φ` is a homomorphism of algebras over
+`R = R'`, this is the ring homomorphism underlying `TauCeti.OreExtension.mapAlgHom`. -/
+noncomputable def map : D.OperatorRing →+* D'.OperatorRing :=
+  mapRingHom φ (fun _ ↦ rfl) (by simpa using hφ)
 
 @[simp]
 theorem map_C (a : A) : map φ hφ (C a) = C (φ a) :=
-  mapAlgHom_C ..
+  mapRingHom_C ..
 
 @[simp]
 theorem map_X : map φ hφ X = X :=
-  mapAlgHom_X ..
+  mapRingHom_X ..
 
 /-- The homomorphism of rings of differential operators induced by `φ` applies `φ` to every
 coefficient. -/
 @[simp]
 theorem coeff_map (P : D.OperatorRing) (k : ℕ) : coeff (map φ hφ P) k = φ (coeff P k) :=
-  coeff_mapAlgHom ..
+  coeff_mapRingHom ..
 
 /-- The actions of the differential operators on `A` and on `A'` are compatible: a homomorphism `φ`
 which commutes with the derivations carries `P • a` to the action of the image of `P` on `φ a`. -/

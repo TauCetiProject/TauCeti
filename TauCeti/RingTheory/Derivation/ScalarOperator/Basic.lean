@@ -9,6 +9,7 @@ public import TauCeti.Algebra.OreExtension.Degree
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 public import TauCeti.RingTheory.Derivation.Matrix.Connection
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Eliminating a first-order system to a scalar differential equation
@@ -46,7 +47,7 @@ solution of the equations of positive index.
   in degrees at least `m - i`, and those of `L` in degrees above `m`.
 * `Derivation.coeff_scalarOperator_eq_trace`: the subleading coefficient of `L` is the trace of `A`.
 * `Derivation.scalarOperator_fin_two`: the operator `L` for matrices of order two.
-* `Derivation.map_scalarOperator`: `L` is natural in the coefficient algebra.
+* `Derivation.map_scalarOperator`: `L` is natural in the coefficient ring.
 
 ## References
 
@@ -134,8 +135,7 @@ theorem matrixConnection_eliminationVector {A : Matrix (Fin (m + 1)) (Fin (m + 1
   ext1 i
   cases i using Fin.cases with
   | zero =>
-    rw [Pi.single_eq_same, scalarOperator_def, ← mul_assoc, ← pow_add,
-      (Even.add_self m).neg_one_pow, one_mul]
+    rw [Pi.single_eq_same, scalarOperator_def, neg_one_pow_mul_neg_one_pow_mul]
   | succ i => rw [D.matrixConnection_eliminationVector_succ hA, Pi.single_eq_of_ne i.succ_ne_zero]
 
 /-- The connection operator on the vector of the `Pᵢ v`. -/
@@ -251,7 +251,7 @@ theorem coeff_scalarOperator (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) {k : ℕ
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   rw [scalarOperator_def, ← C_neg_one_pow, coeff_C_mul,
     D.coeff_matrixConnection_zero (fun i k hk ↦ D.coeff_eliminationVector A i hk) (by omega)]
-  by_cases h : k = m <;> simp [h, ← mul_pow]
+  by_cases h : k = m <;> simp [h, neg_one_pow_mul_neg_one_pow]
 
 /-- The coefficient of `Xᵐ⁺¹` in the scalar operator of a matrix of order `m + 1` is `1`. -/
 @[simp]
@@ -294,9 +294,8 @@ private theorem coeff_matrixConnection_eq_trace (A : Matrix (Fin (m + 1)) (Fin (
 @[simp]
 theorem coeff_scalarOperator_eq_trace (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     coeff (D.scalarOperator A) m = A.trace := by
-  rw [scalarOperator_def, ← C_neg_one_pow, coeff_C_mul,
-    coeff_matrixConnection_eq_trace, ← mul_assoc, ← mul_pow]
-  simp
+  rw [scalarOperator_def, ← C_neg_one_pow, coeff_C_mul, coeff_matrixConnection_eq_trace,
+    neg_one_pow_mul_neg_one_pow_mul]
 
 /-- The scalar operator of a system of order two: eliminating `y₀ = -(y₁' + d y₁)` from
 `y₀' + a y₀ + b y₁ = 0` gives `y₁'' + (a + d) y₁' + (d' + a d - b) y₁ = 0`. For `d = -a` this is
@@ -321,10 +320,10 @@ end Degree
 
 section Map
 
-variable {B' : Type*} [CommRing B'] [Algebra R B'] {D} {D' : Derivation R B' B'}
-  (φ : B →ₐ[R] B') (hφ : ∀ b, φ (D b) = D' (φ b))
+variable {R' B' : Type*} [CommSemiring R'] [CommRing B'] [Algebra R' B'] {D}
+  {D' : Derivation R' B' B'} (φ : B →+* B') (hφ : ∀ b, φ (D b) = D' (φ b))
 
-/-- The elimination vector is natural in the coefficient algebra. -/
+/-- The elimination vector is natural in the coefficient ring. -/
 theorem map_eliminationVector {m : ℕ} (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     OperatorRing.map φ hφ ∘ D.eliminationVector A = D'.eliminationVector (A.map φ) := by
   induction m with
@@ -340,7 +339,7 @@ theorem map_eliminationVector {m : ℕ} (A : Matrix (Fin (m + 1)) (Fin (m + 1)) 
     | zero => rw [Fin.cons_zero, Fin.cons_zero, map_neg, map_matrixConnection]
     | succ i => rw [Fin.cons_succ, Fin.cons_succ, Function.comp_apply]
 
-/-- **Naturality of the scalar operator** in the coefficient algebra. -/
+/-- **Naturality of the scalar operator** in the coefficient ring. -/
 @[simp]
 theorem map_scalarOperator {m : ℕ} (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     OperatorRing.map φ hφ (D.scalarOperator A) = D'.scalarOperator (A.map φ) := by

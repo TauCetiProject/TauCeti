@@ -27,7 +27,7 @@ entries are themselves differential operators.
 * `Derivation.matrixConnection_matrixGauge`: the gauge transform of `A` by `g` corresponds to
   conjugating the connection operator by `g`.
 * `Derivation.matrixConnection_comp`, `Derivation.map_matrixConnection`: the connection operator is
-  natural in the module and in the coefficient algebra.
+  natural in the module and in the coefficient ring.
 -/
 
 public noncomputable section
@@ -45,10 +45,9 @@ variable {R B : Type*} [CommSemiring R] [CommRing B] [Algebra R B] (D : Derivati
 differential operators, where `D` acts through `X`: the `i`-th entry of the image of `y` is
 `X • yᵢ + ∑ⱼ Aᵢⱼ • yⱼ`. For `M = B` this is the operator `y ↦ y' + A y`
 (`Derivation.matrixConnection_eq`). -/
-def matrixConnection (A : Matrix ι ι B) : (ι → M) →+ (ι → M) where
-  toFun y := (X : D.OperatorRing) • y + A.map (C : B → D.OperatorRing) • y
-  map_zero' := by simp
-  map_add' y z := by simp only [smul_add]; abel
+def matrixConnection (A : Matrix ι ι B) : (ι → M) →+ (ι → M) :=
+  DistribSMul.toAddMonoidHom (ι → M) (X : D.OperatorRing) +
+    DistribSMul.toAddMonoidHom (ι → M) (A.map (C : B → D.OperatorRing))
 
 theorem matrixConnection_def (A : Matrix ι ι B) (y : ι → M) :
     D.matrixConnection A y = (X : D.OperatorRing) • y + A.map (C : B → D.OperatorRing) • y :=
@@ -98,10 +97,10 @@ theorem matrixConnection_matrixGauge (g : Matrix.GeneralLinearGroup ι B) (A : M
 
 section Map
 
-variable {B' : Type*} [CommRing B'] [Algebra R B'] {D} {D' : Derivation R B' B'}
-  (φ : B →ₐ[R] B') (hφ : ∀ b, φ (D b) = D' (φ b))
+variable {R' B' : Type*} [CommSemiring R'] [CommRing B'] [Algebra R' B'] {D}
+  {D' : Derivation R' B' B'} (φ : B →+* B') (hφ : ∀ b, φ (D b) = D' (φ b))
 
-/-- The connection operator is natural in the coefficient algebra. -/
+/-- The connection operator is natural in the coefficient ring. -/
 theorem map_matrixConnection (A : Matrix ι ι B)
     (y : ι → D.OperatorRing) (i : ι) :
     OperatorRing.map φ hφ (D.matrixConnection A y i) =

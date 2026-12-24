@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Gauge
-import TauCeti.Data.Fin.Adjacent
 
 /-!
 # `PGLₙ`-opers as scalar differential operators
@@ -32,9 +31,6 @@ a change of coordinate is not treated here.
 
 ## Main results
 
-* `TauCeti.ProjectiveGeneralLinear.IsOper.exists_pointGauge_eq_tangentOfMatrix`: every oper is
-  given, up to an upper triangular gauge transformation, by a matrix of trace zero with ones on the
-  subdiagonal.
 * `TauCeti.ProjectiveGeneralLinear.IsOper.existsUnique_operatorCompanion`: every oper is gauge
   equivalent to the companion matrix of exactly one monic operator without a term of degree `n - 1`.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operatorCompanion_eq_iff`: opers in companion form
@@ -68,52 +64,6 @@ theorem isOper_tangentOfMatrix_operatorCompanion (L : D.OperatorRing) :
   exact isOper_tangentOfMatrix_iff.2
     ⟨h.isUpperHessenberg, fun j hj ↦ h.apply_succ hj ▸ isUnit_one⟩
 
-variable {D} in
-/-- Let `A` and `A'` be unit upper Hessenberg matrices of order `n = m + 1` with the same trace. If
-`n` is not a zero divisor in `B`, then an upper triangular gauge transformation between the
-`PGLₙ`-connections they define comes from an upper unitriangular gauge transformation between the
-matrices. -/
-theorem exists_matrixGauge_eq_of_pointGauge_eq (hm : IsLeftRegular ((m + 1 : ℕ) : B))
-    {g : GL (Fin (m + 1)) B} (hg : g ∈ upperTriangularGroup (Fin (m + 1)) B)
-    {A A' : Matrix (Fin (m + 1)) (Fin (m + 1)) B} (hA : A.IsUnitUpperHessenberg)
-    (hA' : A'.IsUnitUpperHessenberg) (htr : A.trace = A'.trace)
-    (h : D.pointGauge (pointOfMatrix (m + 1) g) (tangentOfMatrix (m + 1) A) =
-      tangentOfMatrix (R := R) (m + 1) A') :
-    ∃ u ∈ upperUnitriangularGroup (Fin (m + 1)) B,
-      pointOfMatrix (R := R) (m + 1) u = pointOfMatrix (m + 1) g ∧ D.matrixGauge u A = A' := by
-  rw [pointGauge_pointOfMatrix_tangentOfMatrix, tangentOfMatrix_eq_iff] at h
-  obtain ⟨c, hc⟩ := h
-  -- the subdiagonal entries force the diagonal entries of `g` to be equal
-  have hdiag (j : Fin (m + 1)) : UpperTriangularGroup.diag ⟨g, hg⟩ j =
-      UpperTriangularGroup.diag ⟨g, hg⟩ 0 := by
-    induction j using Fin.induction with
-    | zero => rfl
-    | succ j ih =>
-      have hj : ¬IsMax j.castSucc := not_isMax_of_lt j.castSucc_lt_last
-      have := D.matrixGauge_apply_succ ⟨g, hg⟩ hA.isUpperHessenberg hj
-      simp only [hc, Matrix.add_apply, hA.apply_succ hj, hA'.apply_succ hj, scalar_apply,
-        diagonal_apply_ne _ (Order.lt_succ_of_not_isMax hj).ne', add_zero, mul_one] at this
-      rw [Fin.orderSucc_castSucc] at this
-      rw [← ih, ← mul_inv_eq_one, ← Units.val_eq_one]
-      exact this.symm
-  set s := UpperTriangularGroup.diag ⟨g, hg⟩ 0
-  -- so `g` is a scalar times an upper unitriangular matrix `u`
-  have hu : GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g ∈
-      upperUnitriangularGroup (Fin (m + 1)) B := by
-    rw [GeneralLinearGroup.scalar_commute, map_inv, ← diagGL_const]
-    exact (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨g, hg⟩ _).2
-      (funext hdiag)
-  refine ⟨_, hu, by
-    rw [map_mul, (pointOfMatrix_eq_one_iff _).2 (scalar_mem_center s⁻¹), one_mul], ?_⟩
-  -- it carries `A` to `A' + c'` for a scalar `c'`, which vanishes by comparison of the traces
-  have hc' : D.matrixGauge (GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g) A =
-      A' + scalar (Fin (m + 1)) (c - D ↑s⁻¹ * ↑(s⁻¹)⁻¹) := by
-    rw [D.matrixGauge_mul, hc, D.matrixGauge_scalar, map_sub, ← add_sub_assoc]
-  have ht := D.trace_matrixGauge_of_mem_upperUnitriangularGroup hu A
-  rw [hc', trace_add, htr, add_eq_left] at ht
-  have h0 : c - D ↑s⁻¹ * ↑(s⁻¹)⁻¹ = 0 := hm (by simpa [scalar_apply, mul_sub] using ht)
-  rw [hc', h0, map_zero, add_zero]
-
 /-- **Rigidity.** If `n = m + 1` is not a zero divisor in `B`, an upper triangular gauge
 transformation between the opers of two monic operators `L`, `L'` of order `n` with the same
 coefficient of `Xⁿ⁻¹` is trivial in `PGLₙ`, and `L = L'`. -/
@@ -137,39 +87,6 @@ theorem pointGauge_operatorCompanion_eq_iff (hm : IsLeftRegular ((m + 1 : ℕ) :
     exact ⟨by rw [← hug, map_one], rfl⟩
   · rintro ⟨hg, rfl⟩
     rw [hg, Derivation.pointGauge_one]
-
-variable {D} in
-/-- If `n = m + 1` is invertible in `B`, every `PGLₙ`-oper is carried by an upper triangular gauge
-transformation to a connection given by a unit upper Hessenberg matrix of trace zero. -/
-theorem IsOper.exists_pointGauge_eq_tangentOfMatrix [Invertible ((m + 1 : ℕ) : B)]
-    {d : Derivation R (coordinateHopfAlgebra (m + 1) R)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra (m + 1) R) B)} (hd : IsOper d) :
-    ∃ g ∈ upperTriangularGroup (Fin (m + 1)) B, ∃ A : Matrix (Fin (m + 1)) (Fin (m + 1)) B,
-      A.IsUnitUpperHessenberg ∧ A.trace = 0 ∧
-        D.pointGauge (pointOfMatrix (m + 1) g) d = tangentOfMatrix (m + 1) A := by
-  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective (m + 1) d
-  obtain ⟨hA, hu⟩ := isOper_tangentOfMatrix_iff.1 hd
-  have hu' : ∀ j : Fin m, IsUnit (A j.succ j.castSucc) :=
-    (Fin.forall_not_isMax_iff (p := fun j i ↦ IsUnit (A i j))).1 hu
-  -- a diagonal matrix normalizes the subdiagonal entries
-  let g : upperTriangularGroup (Fin (m + 1)) B :=
-    UpperTriangularGroup.diagonalHom (Fin.partialProd fun j ↦ (hu' j).unit⁻¹)
-  set A' := D.matrixGauge g A
-  have hA' : A'.IsUnitUpperHessenberg := by
-    refine isUnitUpperHessenberg_fin_succ_iff.2
-      ⟨D.isUpperHessenberg_matrixGauge g.property hA, fun j ↦ ?_⟩
-    have := D.matrixGauge_apply_succ g hA (not_isMax_of_lt j.castSucc_lt_last)
-    rw [Fin.orderSucc_castSucc, UpperTriangularGroup.diag_diagonalHom,
-      mul_comm (Fin.partialProd _ _), Fin.partialProd_right_inv] at this
-    exact this.trans (hu' j).val_inv_mul
-  -- a scalar matrix removes the trace
-  set c := ⅟((m + 1 : ℕ) : B) * A'.trace
-  refine ⟨g, g.property, A' + scalar (Fin (m + 1)) (-c),
-    hA'.add_isUpperTriangular (blockTriangular_diagonal _), ?_, ?_⟩
-  · have : ((m + 1 : ℕ) : B) * c = A'.trace := mul_invOf_cancel_left' _ _
-    simp [scalar_apply, ← this]
-  · rw [pointGauge_pointOfMatrix_tangentOfMatrix, tangentOfMatrix_eq_iff]
-    exact ⟨c, by rw [map_neg, neg_add_cancel_right]⟩
 
 /-- **`PGLₙ`-opers are scalar differential operators.** If `n = m + 1` is invertible in `B`, a
 `PGLₙ`-oper on the trivial torsor is carried by an upper triangular gauge transformation to the
