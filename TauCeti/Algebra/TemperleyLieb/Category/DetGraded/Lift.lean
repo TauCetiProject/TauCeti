@@ -17,8 +17,10 @@ Let `G : TLCat R δ ⥤ D` be a monoidal `R`-linear functor and let `W : A ⥤ D
 `R`-linear functor. We construct a monoidal functor `TLDetCat R δ ⥤ A` over `G` from the following
 data: an object `O X` of `A` for each object `X = (n, a)`, with an isomorphism `W (O X) ≅ G n`,
 isomorphisms `𝟙_ A ≅ O (𝟙_)` and `O X ⊗ O Y ≅ O (X ⊗ Y)` compatible with those of `G`, and
-morphisms of `A` over the values of `G` on the cap and the cup, in every degree. No relation between
-the last morphisms has to be checked, because `W` is faithful.
+two morphisms of `A` over the values of `G` on the cap and the cup, for the cap `(2, 0) ⟶ (0, 1)`
+and the cup `(0, 1) ⟶ (2, 0)`. The values in the other degrees follow by tensoring with the powers
+`(0, a)` of the determinant. No relation between the two morphisms has to be checked, because `W` is
+faithful.
 
 The step specific to this category is that every morphism of `TLDetCat R δ` has a value in `A`
 (`TauCeti.TLDetCat.LiftData.exists_map_eq`). The rest is the lift of a functor and of its monoidal
@@ -69,14 +71,14 @@ structure LiftData (G : TLCat R δ ⥤ D) [G.Monoidal] (W : A ⥤ D) [W.Monoidal
   /-- The tensor comparison lies over that of `G`. -/
   tensorIso_comp (X Y : TLDetCat R δ) : μ W _ _ ≫ W.map (tensorIso X Y).hom ≫ (iso (X ⊗ Y)).hom =
     ((iso X).hom ⊗ₘ (iso Y).hom) ≫ μ (forget R δ ⋙ G) X Y
-  /-- The value on the cap. -/
-  cap (a : ℤ) : obj (mk 2 a) ⟶ obj (mk 0 (a + 1))
-  /-- The value on the cup. -/
-  cup (a : ℤ) : obj (mk 0 (a + 1)) ⟶ obj (mk 2 a)
+  /-- The value on the cap `(2, 0) ⟶ (0, 1)`. -/
+  cap : obj (mk 2 0) ⟶ obj (mk 0 1)
+  /-- The value on the cup `(0, 1) ⟶ (2, 0)`. -/
+  cup : obj (mk 0 1) ⟶ obj (mk 2 0)
   /-- The value on the cap lies over that of `G`. -/
-  map_cap (a : ℤ) : W.map (cap a) = (iso _).hom ≫ G.map TLCat.cap ≫ (iso _).inv
+  map_cap : W.map cap = (iso _).hom ≫ G.map TLCat.cap ≫ (iso _).inv
   /-- The value on the cup lies over that of `G`. -/
-  map_cup (a : ℤ) : W.map (cup a) = (iso _).hom ≫ G.map TLCat.cup ≫ (iso _).inv
+  map_cup : W.map cup = (iso _).hom ≫ G.map TLCat.cup ≫ (iso _).inv
 
 namespace LiftData
 
@@ -126,9 +128,24 @@ private theorem Lifts.of_deg_eq {x y : TLCat R δ} {f : x ⟶ y} {a b d : ℤ} (
   subst ha hb
   exact hf
 
+/-- A morphism that lifts in one degree lifts in every degree of the same parity: the change of the
+degree is the tensor product with the identity of a power `(0, a)` of the determinant. -/
+private theorem Lifts.of_deg_add {n m : ℕ} {b c : ℤ} {f : TLCat.of n ⟶ TLCat.of m}
+    (hf : L.Lifts (TLDetCat.mk n b) (TLDetCat.mk m c) f) {d : ℤ} (a : ℤ)
+    (hn : n + 2 * b + 2 * a = d) (hm : m + 2 * c + 2 * a = d)
+    (hx : isDetGraded R δ ⟨TLCat.of n, d⟩) (hy : isDetGraded R δ ⟨TLCat.of m, d⟩) :
+    L.Lifts ⟨⟨TLCat.of n, d⟩, hx⟩ ⟨⟨TLCat.of m, d⟩, hy⟩ f := by
+  have key := hf.tensorHom (Lifts.id L (TLDetCat.mk 0 a))
+  -- `of n ⊗ 𝟙_` is `of n` by definition, and the right unitors of `TLCat R δ` are identities.
+  have hρ : f ⊗ₘ 𝟙 (𝟙_ (TLCat R δ)) = f := by
+    rw [tensorHom_id, whiskerRight_id, TLCat.rightUnitor_hom, TLCat.rightUnitor_inv]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+  have key' := (congrArg (L.Lifts _ _) hρ).mp key
+  exact Lifts.of_deg_eq (by simpa using hn) (by simpa using hm) key'
+
 /-- A degree with no strands is that of the source and the target of a cap. -/
 private theorem exists_deg_eq {d : ℤ} (hd : isDetGraded R δ ⟨TLCat.of 0, d⟩) :
-    ∃ a : ℤ, ((2 : ℕ) : ℤ) + 2 * a = d ∧ ((0 : ℕ) : ℤ) + 2 * (a + 1) = d := by
+    ∃ a : ℤ, ((2 : ℕ) : ℤ) + 2 * 0 + 2 * a = d ∧ ((0 : ℕ) : ℤ) + 2 * 1 + 2 * a = d := by
   obtain ⟨b, hb⟩ := isDetGraded_iff.mp hd
   exact ⟨b - 1, by simp at hb ⊢; omega, by simp at hb ⊢; omega⟩
 
@@ -142,13 +159,13 @@ private theorem lifts {x y : TLCat R δ} (f : x ⟶ y) : ∀ (d : ℤ) (hx : isD
   induction f using TLCat.tensor_induction with
   | id x => exact fun d hx _ => Lifts.id L _
   | cup =>
-    intro d hx _
+    intro d hx hy
     obtain ⟨a, h₂, h₀⟩ := exists_deg_eq hx
-    exact Lifts.of_deg_eq h₀ h₂ ⟨L.cup a, L.map_cup a⟩
+    exact Lifts.of_deg_add ⟨L.cup, L.map_cup⟩ a h₀ h₂ hx hy
   | cap =>
-    intro d _ hy
+    intro d hx hy
     obtain ⟨a, h₂, h₀⟩ := exists_deg_eq hy
-    exact Lifts.of_deg_eq h₂ h₀ ⟨L.cap a, L.map_cap a⟩
+    exact Lifts.of_deg_add ⟨L.cap, L.map_cap⟩ a h₂ h₀ hx hy
   | @comp x y z f g hf hg =>
     intro d hx hz
     by_cases h : Even (x.as + y.as)
@@ -212,19 +229,25 @@ theorem map_functor_map {X Y : TLDetCat R δ} (f : X ⟶ Y) :
     W.map (L.functor.map f) = (L.iso X).hom ≫ G.map ((forget R δ).map f) ≫ (L.iso Y).inv :=
   Functor.map_liftOfFaithful_map (forget R δ ⋙ G) W L.obj L.iso _ f
 
-/-- The value of the functor on the cap is the given one. -/
+/-- The value of the functor on the cap `(2, 0) ⟶ (0, 1)` is the given one. The values on the
+caps in other degrees are determined by `map_functor_map`. -/
 @[simp]
-theorem functor_map_cap (a : ℤ) : L.functor.map (TLDetCat.cap a) = L.cap a :=
+theorem functor_map_cap : L.functor.map (TLDetCat.cap 0) = L.cap :=
   Functor.liftOfFaithful_map_eq (forget R δ ⋙ G) W L.obj L.iso _ <| by
     rw [L.map_cap, Functor.comp_map, Functor.comp_map, ObjectProperty.ι_map,
       HomogeneousObject.forget_map, cap_hom_hom]
+    -- The degrees `0 + 1` and `1` agree by computation.
+    rfl
 
-/-- The value of the functor on the cup is the given one. -/
+/-- The value of the functor on the cup `(0, 1) ⟶ (2, 0)` is the given one. The values on the
+cups in other degrees are determined by `map_functor_map`. -/
 @[simp]
-theorem functor_map_cup (a : ℤ) : L.functor.map (TLDetCat.cup a) = L.cup a :=
+theorem functor_map_cup : L.functor.map (TLDetCat.cup 0) = L.cup :=
   Functor.liftOfFaithful_map_eq (forget R δ ⋙ G) W L.obj L.iso _ <| by
     rw [L.map_cup, Functor.comp_map, Functor.comp_map, ObjectProperty.ι_map,
       HomogeneousObject.forget_map, cup_hom_hom]
+    -- The degrees `0 + 1` and `1` agree by computation.
+    rfl
 
 /-- The functor given by lifting data lies over `G`. -/
 noncomputable def functorCompIso : L.functor ⋙ W ≅ forget R δ ⋙ G :=
