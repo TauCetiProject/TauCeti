@@ -21,7 +21,7 @@ product of `K` and `M[0]`.
 
 ## Main results
 
-* `HomologicalComplex.cyclesCross_tensorSingleIso_inv`: the statement for cycles.
+* `HomologicalComplex.cyclesTensorToCycles_eq_cyclesCross`: the statement for cycles.
 * `HomologicalComplex.homologyTensorToHomology_eq_homologyCross`: the statement for homology.
 -/
 
@@ -39,11 +39,10 @@ variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [Monoida
 
 /-- The map `HomologicalComplex.cyclesTensorToCycles` is the cross product of cycles of `K` and
 `M[0]`. -/
-lemma cyclesCross_tensorSingleIso_inv :
-    (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
-        cyclesCross K ((single _ c 0).obj M) n 0 n (add_zero n) ≫
-          cyclesMap (tensorSingleIso K M).inv n =
-      cyclesTensorToCycles K M n := by
+lemma cyclesTensorToCycles_eq_cyclesCross :
+    cyclesTensorToCycles K M n = (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
+      cyclesCross K ((single _ c 0).obj M) n 0 n (add_zero n) ≫
+        cyclesMap (tensorSingleIso K M).inv n := by
   have h : (K.cycles n ◁ (singleObjCyclesSelfIso c 0 M).inv) ≫
         (K.iCycles n ⊗ₘ ((single _ c 0).obj M).iCycles 0) =
       (K.iCycles n ▷ M) ≫ (K.X n ◁ (singleObjXSelf c 0 M).inv) := by
@@ -70,6 +69,6 @@ lemma homologyTensorToHomology_eq_homologyCross :
     rw [tensorHom_def', ← whiskerLeft_comp_assoc, singleObjCyclesSelfIso_inv_homologyπ,
       whisker_exchange]
   rw [← cancel_epi (K.homologyπ n ▷ M), reassoc_of% h]
-  simp [← cyclesCross_tensorSingleIso_inv]
+  simp [cyclesTensorToCycles_eq_cyclesCross]
 
 end HomologicalComplex

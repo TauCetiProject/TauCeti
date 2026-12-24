@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Moments.CenteredTruncation
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 
 /-!
 # The second moments of the bounded parts in the Hartman–Wintner law
@@ -16,7 +17,9 @@ truncate `X k` at levels `r k → ∞` with `TauCeti.Probability.centeredTruncat
 Hartman–Wintner law uses the levels `r k = η * √(k / log (log k))` for a fixed `η > 0`: it splits
 `X k - E[X k]` into the bounded part `Y k`, the centered truncation, which is bounded by
 `2 * r k` (`TauCeti.Probability.norm_centeredTruncation_le`), and a residual whose partial sums
-are almost surely `o(√(n * log (log n)))`.
+are almost surely `o(√(n * log (log n)))`. Eventually in `n`, every `Y k` with `k < n` is then
+bounded by `2 * η * √(n / log (log n))`, the form of summand bound under which Kolmogorov's
+exponential bounds apply to the sums `∑ k < n, Y k`.
 Let `B n = ∑ k < n, E[Y k ^ 2]` be the sum of the second moments of the bounded parts; the
 `Y k` are centered, so when the `X k` are moreover independent, `B n` is the variance of the
 partial sum `∑ k < n, Y k`, through which Kolmogorov's exponential bounds and his law of the
@@ -34,6 +37,8 @@ iterated logarithm act on the bounded parts. Identical distribution alone suffic
 
 ## Main results
 
+* `TauCeti.Probability.eventually_forall_lt_abs_centeredTruncation_le`: eventually,
+  `|Y k| ≤ 2 * η * √(n / log (log n))` for all `k < n`;
 * `TauCeti.Probability.tendsto_sqrt_div_log_log_div_sqrt_sum_integral_centeredTruncation_sq`:
   `√(n / log (log n)) / √(B (n + 1) / log (log (B (n + 1)))) → 1 / σ`;
 * `TauCeti.Probability.tendsto_sqrt_sum_integral_centeredTruncation_sq_mul_log_log_div`:
@@ -55,6 +60,25 @@ namespace TauCeti.Probability
 
 variable {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} {Q : Measure Ω'}
   [IsFiniteMeasure Q] {X : ℕ → Ω → ℝ} {Y : Ω' → ℝ} {r : ℕ → ℝ≥0}
+
+/-- Truncate `X k` at the level `η * √(k / log (log k))` with `η ≥ 0`. Eventually in `n`, every
+centered truncation with index `k < n` is bounded by `2 * η * √(n / log (log n))`: although
+`k / log (log k)` is not monotone, its running maximum is eventually attained at the current
+index. -/
+theorem eventually_forall_lt_abs_centeredTruncation_le [IsProbabilityMeasure P] {η : ℝ}
+    (hη : 0 ≤ η) :
+    ∀ᶠ n : ℕ in atTop, ∀ k < n, ∀ ω,
+      |centeredTruncation (X k) P (η * √(k / log (log k))).toNNReal ω| ≤
+        2 * η * √(n / log (log n)) := by
+  filter_upwards [TauCeti.eventually_forall_lt_div_log_log_le] with n hn k hk ω
+  calc |centeredTruncation (X k) P (η * √(k / log (log k))).toNNReal ω|
+      ≤ 2 * (η * √(k / log (log k))).toNNReal := by
+        simpa only [Real.norm_eq_abs] using norm_centeredTruncation_le (X := X k) (P := P) _ ω
+    _ = 2 * (η * √(k / log (log k))) := by rw [Real.coe_toNNReal _ (by positivity)]
+    _ ≤ 2 * η * √(n / log (log n)) := by
+        rw [mul_assoc]
+        exact mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left (sqrt_le_sqrt (hn k hk)) hη) zero_le_two
 
 /-- Let `X k` be identically distributed with a square-integrable `Y` of positive variance `σ²`,
 truncate `X k` at levels `r k → ∞`, and let `B n = ∑ k < n, E[Y k ^ 2]` be the sum of the second

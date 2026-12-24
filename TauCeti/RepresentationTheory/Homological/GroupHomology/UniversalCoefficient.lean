@@ -35,8 +35,8 @@ degree `0`, and it is an isomorphism in all degrees when `A` is flat.
   sequence (`groupHomology.tensorToHomology_eq_homologyTensorToHomology`).
 * `groupHomology.homologyToTor`: the map `Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A)`. It is the map of the
   algebraic sequence (`groupHomology.homologyToTor_eq_homologyTensorToTor`).
-* `groupHomology.universalCoefficient_homology` and `groupHomology.universalCoefficientSplitting`:
-  the sequence is exact and splits.
+* `groupHomology.universalCoefficientShortComplex_shortExact` and
+  `groupHomology.universalCoefficientShortComplexSplitting`: the sequence is exact and splits.
 * `groupHomology.isIso_tensorToHomology_zero` and `groupHomology.isIso_tensorToHomology_of_flat`:
   the two cases in which `Hₙ(G, k) ⊗ A ⟶ Hₙ(G, A)` is an isomorphism.
 
@@ -184,8 +184,8 @@ private def tensorShortComplexIso (n : ℕ) :
 /-- **The universal coefficient theorem for group homology**: if every `k`-module has projective
 dimension at most one and `G` acts trivially on `A`, then
 `0 ⟶ Hₙ₊₁(G, k) ⊗ A ⟶ Hₙ₊₁(G, A) ⟶ Tor₁(Hₙ(G, k), A) ⟶ 0` is exact. It splits by
-`groupHomology.universalCoefficientSplitting`. -/
-theorem universalCoefficient_homology (n : ℕ) :
+`groupHomology.universalCoefficientShortComplexSplitting`. -/
+theorem universalCoefficientShortComplex_shortExact (n : ℕ) :
     (universalCoefficientShortComplex k G A n).ShortExact :=
   ShortComplex.shortExact_of_iso (tensorShortComplexIso k G A n)
     (homologyTensorShortComplex_shortExact (inhomogeneousChains (Rep.trivial k G k))
@@ -193,7 +193,7 @@ theorem universalCoefficient_homology (n : ℕ) :
 
 /-- **The universal coefficient sequence for group homology splits.** The splitting is built from
 chosen splittings of the cycles of `C(G; k)` and need not be natural. -/
-def universalCoefficientSplitting (n : ℕ) :
+def universalCoefficientShortComplexSplitting (n : ℕ) :
     (universalCoefficientShortComplex k G A n).Splitting :=
   (homologyTensorShortComplexSplitting (inhomogeneousChains (Rep.trivial k G k))
     (ModuleCat.of k A) n).ofIso (tensorShortComplexIso k G A n)
@@ -201,7 +201,7 @@ def universalCoefficientSplitting (n : ℕ) :
 /-- The hypothesis on projective dimension holds for `k = ℤ`, by instance search. -/
 example (G A : Type) [Group G] [AddCommGroup A] (n : ℕ) :
     (universalCoefficientShortComplex ℤ G A n).ShortExact :=
-  universalCoefficient_homology ℤ G A n
+  universalCoefficientShortComplex_shortExact ℤ G A n
 
 end Hereditary
 

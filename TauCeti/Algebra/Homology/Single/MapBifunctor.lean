@@ -62,6 +62,15 @@ lemma ι_mapBifunctorMapObjSingleHomologyIso_hom (n : I) :
     (F.map (singleObjHomologySelfIso c 0 M).hom).app (Y n) := by
   simp [mapBifunctorMapObjSingleHomologyIso]
 
+/-- The inverse of `HomologicalComplex.mapBifunctorMapObjSingleHomologyIso` is the inclusion of the
+summand with `p = 0`. -/
+lemma mapBifunctorMapObjSingleHomologyIso_inv (n : I) :
+    (mapBifunctorMapObjSingleHomologyIso c M Y F hF n).inv =
+      (F.map (singleObjHomologySelfIso c 0 M).inv).app (Y n) ≫
+        GradedObject.ιMapBifunctorMapObj F (fun x : I × I ↦ x.1 + x.2)
+          (fun p ↦ ((single C₁ c 0).obj M).homology p) Y 0 n n (zero_add n) := by
+  simp [mapBifunctorMapObjSingleHomologyIso]
+
 section Right
 
 variable {C₁ C₂ D : Type*} [Category* C₁] [Category* C₂] [Category* D]
