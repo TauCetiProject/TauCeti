@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Pontryagin.ClosedSubgroup
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Cover
+import TauCeti.Analysis.Fourier.Pontryagin.Torus
 
 /-!
 # Nonzero weights kill the equivariant cohomology of a torus space away from its fixed points

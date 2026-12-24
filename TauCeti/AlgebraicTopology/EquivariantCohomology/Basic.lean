@@ -29,18 +29,18 @@ The projection `π : EG ×_G X → BG` makes `H_G^*(X; k)` a module over the coh
 classifying space, by `c • y = π^* c ⌣ y`. The cohomology ring of a space is only graded
 commutative. We use the scalars of even degree: the ring `⨁ i, H²ⁱ(BG; k)`
 (`TauCeti.EvenClassifyingCohomology`) is commutative and its image in `H_G^*(X; k)` is central
-(`TopCat.commute_evenSingularCohomologyInclusion`), so `H_G^*(X; k)` is an algebra over it. For a
-torus this ring is the whole cohomology of `BG`, but that is not used here. A continuous equivariant
-map `f : X → Y` induces a homomorphism `f^* : H_G^*(Y; k) → H_G^*(X; k)` of algebras over this ring
-(`TauCeti.EquivariantCohomology.map`), functorially.
+(`TopCat.commute_singularCohomologyAlgHom_evenSingularCohomologyInclusion`), so `H_G^*(X; k)` is an
+algebra over it. For a torus this ring is the whole cohomology of `BG`, but that is not used here. A
+continuous equivariant map `f : X → Y` induces a homomorphism `f^* : H_G^*(Y; k) → H_G^*(X; k)` of
+algebras over this ring (`TauCeti.EquivariantCohomology.map`), functorially.
 
 Two computations are recorded.
 
 * An equivariant deformation retraction of `X` onto `A` induces an isomorphism
   `H_G^*(X; k) ≅ H_G^*(A; k)` (`TauCeti.EquivariantCohomology.bijective_map_of_homotopy`).
 * If `G` acts trivially on `X`, then `EG ×_G X = BG × X`, so `H_G^*(X; k)` is the cohomology ring of
-  the product, and the scalars act through the first projection
-  (`TauCeti.EquivariantCohomology.equivProdOfTrivial`).
+  the product (`TauCeti.EquivariantCohomology.equivProdOfTrivial`), and the scalars act through the
+  first projection (`TauCeti.EquivariantCohomology.equivProdOfTrivial_algebraMap`).
 
 ## Main definitions
 
