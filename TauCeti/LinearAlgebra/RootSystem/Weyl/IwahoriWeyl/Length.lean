@@ -330,15 +330,31 @@ theorem iwahoriWeylBruhatLE_mulEquiv_iff
       x.right = y.right ∧ b.componentAffineWeylCoxeterSystem.BruhatLE x.left y.left := by
   simp [IwahoriWeylBruhatLE]
 
+/-- Left multiplication by elements of the affine Weyl group does not change the factors in `Ω`:
+`v(wω) ≤ v'(w'ω')` exactly when `ω = ω'` and `vw ≤ v'w'`. -/
+@[simp]
+theorem iwahoriWeylBruhatLE_inclusion_mul_mulEquiv_iff (v w : P.affineWeylGroup)
+    (x y : P.affineWeylGroup ⋊[(P.affineWeylGroup.normalizerMonoidHom).comp
+      (Subgroup.inclusion (componentAlcoveStabilizer_le_normalizer_affineWeylGroup b))]
+      P.componentAlcoveStabilizer b) :
+    b.IwahoriWeylBruhatLE
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup v *
+          P.componentAlcoveStabilizerMulEquiv b x)
+        (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w *
+          P.componentAlcoveStabilizerMulEquiv b y) ↔
+      x.right = y.right ∧
+        b.componentAffineWeylCoxeterSystem.BruhatLE (v * x.left) (w * y.left) := by
+  simp only [inclusion_affineWeylGroup_eq_componentAlcoveStabilizerMulEquiv_inl b, ← map_mul,
+    iwahoriWeylBruhatLE_mulEquiv_iff]
+  simp
+
 /-- The Bruhat order restricts to that of the affine Weyl group. -/
 @[simp]
 theorem iwahoriWeylBruhatLE_inclusion_affineWeylGroup_iff (u w : P.affineWeylGroup) :
     b.IwahoriWeylBruhatLE (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup u)
       (Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup w) ↔
       b.componentAffineWeylCoxeterSystem.BruhatLE u w := by
-  simp only [inclusion_affineWeylGroup_eq_componentAlcoveStabilizerMulEquiv_inl b,
-    iwahoriWeylBruhatLE_mulEquiv_iff, SemidirectProduct.right_inl, SemidirectProduct.left_inl,
-    true_and]
+  simpa using b.iwahoriWeylBruhatLE_inclusion_mul_mulEquiv_iff u w 1 1
 
 /-- **The Bruhat order in terms of the irreducible components**: `f ≤ g` exactly when `f 0` and
 `g 0` are congruent modulo the coroot lattice and the images of `f` and `g` in the extended affine
@@ -427,7 +443,7 @@ theorem IwahoriWeylBruhatLE.eq_of_length_le {b : P.Base} {f g : P.extendedAffine
   exact (P.componentAlcoveStabilizerMulEquiv b).symm.injective (SemidirectProduct.ext h hr)
 
 /-- The Bruhat order on the Iwahori–Weyl group is well-founded: it strictly increases the length. -/
-theorem iwahoriWeylBruhatPartialOrder_wellFoundedLT :
+theorem wellFoundedLT_iwahoriWeylBruhatPartialOrder :
     @WellFoundedLT _ b.iwahoriWeylBruhatPartialOrder.toLT := by
   let := b.iwahoriWeylBruhatPartialOrder
   have h : StrictMono b.iwahoriWeylLength := fun f g h ↦ by

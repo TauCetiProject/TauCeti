@@ -39,7 +39,6 @@ ones, for which `W_J` is the stabilizer of the origin, the finite Weyl group its
 * `RootPairing.Base.ParahoricDoubleCoset` and `RootPairing.Base.parahoricDoubleCosetMk`: the type
   `W_I \ (N ⋊ W) / W_J` of double cosets with its Bruhat order, and the projection to it.
 * `RootPairing.Base.IsSpecialParahoric`: the special sets of nodes.
-* `RootPairing.Base.finiteNodes`: the nodes of the simple roots.
 
 ## Main results
 
@@ -48,9 +47,9 @@ ones, for which `W_J` is the stabilizer of the origin, the finite Weyl group its
 * `RootPairing.Base.parahoricDoubleCosetMk_le_iff_exists_le` and
   `RootPairing.Base.parahoricDoubleCosetMk_le_iff_exists_ge`: the order on the double cosets in
   terms of a fixed representative of the larger or of the smaller one.
-* `RootPairing.Base.isSpecialParahoric_iff_surjOn`: `J` is special exactly when `W_J` contains no
-  nontrivial translation and every element of the finite Weyl group is the linear part of an element
-  of `W_J`.
+* `RootPairing.Base.isSpecialParahoric_iff_forall_eq_zero_and_surjOn`: `J` is special exactly when
+  `W_J` contains no nontrivial translation and every element of the finite Weyl group is the linear
+  part of an element of `W_J`.
 * `RootPairing.Base.mem_parahoricWeylGroup_finiteNodes_iff` and
   `RootPairing.Base.isSpecialParahoric_finiteNodes`: the parahoric Weyl group of the finite nodes is
   the stabilizer of the origin, and **the set of the finite nodes is special**.
@@ -71,15 +70,7 @@ namespace RootPairing.Base
 
 variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
   [Finite ι] [Free ℤ N] [Module.Finite ℤ N] [P.IsReduced] (b : P.Base)
-
-/-- The nodes of the affine Dynkin diagrams of the irreducible components of a reduced root datum.
-They index the simple reflections of its affine Weyl group
-(`RootPairing.Base.componentAffineWeylCoxeterSystem`): the node `⟨C, none⟩` is the affine node of
-the component `C`, and `⟨C, some i⟩` is the node of the simple root `αᵢ` of `C`. -/
-abbrev AffineNode : Type _ :=
-  Σ C : P.rationalRootSystem.Component, Option (b.rationalBase.componentBase C).support
-
-variable [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+  [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
   [DecidableEq P.rationalRootSystem.Component]
 
 /-! ### Parahoric Weyl groups -/
@@ -147,10 +138,8 @@ theorem IwahoriWeylBruhatLE.exists_lower_mul_left {x y f : P.extendedAffineWeylG
   obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective y
   obtain ⟨hr, hl⟩ := (b.iwahoriWeylBruhatLE_mulEquiv_iff x y).mp h
   obtain ⟨v, hv, hle⟩ := hl.exists_lower_mul_left hw
-  refine ⟨_, inclusion_mem_parahoricWeylGroup_iff.mpr hv, ?_⟩
-  simp only [inclusion_affineWeylGroup_eq_componentAlcoveStabilizerMulEquiv_inl b, ← map_mul,
-    iwahoriWeylBruhatLE_mulEquiv_iff]
-  simpa using ⟨hr, hle⟩
+  exact ⟨_, inclusion_mem_parahoricWeylGroup_iff.mpr hv,
+    (b.iwahoriWeylBruhatLE_inclusion_mul_mulEquiv_iff ..).mpr ⟨hr, hle⟩⟩
 
 /-- If `x ≤ y` and `f ∈ W_J`, then some element of `x W_J` lies below `y f`. -/
 theorem IwahoriWeylBruhatLE.exists_lower_mul_right {x y f : P.extendedAffineWeylGroup}
@@ -168,10 +157,8 @@ theorem IwahoriWeylBruhatLE.exists_upper_mul_left {x y f : P.extendedAffineWeylG
   obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective y
   obtain ⟨hr, hl⟩ := (b.iwahoriWeylBruhatLE_mulEquiv_iff x y).mp h
   obtain ⟨v, hv, hle⟩ := hl.exists_upper_mul_left hw
-  refine ⟨_, inclusion_mem_parahoricWeylGroup_iff.mpr hv, ?_⟩
-  simp only [inclusion_affineWeylGroup_eq_componentAlcoveStabilizerMulEquiv_inl b, ← map_mul,
-    iwahoriWeylBruhatLE_mulEquiv_iff]
-  simpa using ⟨hr, hle⟩
+  exact ⟨_, inclusion_mem_parahoricWeylGroup_iff.mpr hv,
+    (b.iwahoriWeylBruhatLE_inclusion_mul_mulEquiv_iff ..).mpr ⟨hr, hle⟩⟩
 
 /-- If `x ≤ y` and `f ∈ W_J`, then `x f` lies below some element of `y W_J`. -/
 theorem IwahoriWeylBruhatLE.exists_upper_mul_right {x y f : P.extendedAffineWeylGroup}
@@ -244,7 +231,7 @@ private theorem fibration_mk :
   rw [iwahoriWeylBruhatPartialOrder_le_iff] at hxy
   obtain ⟨f', hf', h⟩ := hxy.exists_lower_mul_left hf
   obtain ⟨g', hg', h⟩ := h.exists_lower_mul_right hg
-  exact ⟨_, (b.iwahoriWeylBruhatPartialOrder_le_iff _ _).mpr h, Setoid.symm' _ 
+  exact ⟨_, (b.iwahoriWeylBruhatPartialOrder_le_iff _ _).mpr h, Setoid.symm' _
     (DoubleCoset.rel_iff.mpr ⟨f', hf', g', hg', rfl⟩)⟩
 
 /-- The **Bruhat order on the double cosets** `W_I \ (N ⋊ W) / W_J`: the quotient of the Bruhat
@@ -252,7 +239,7 @@ order on the Iwahori–Weyl group. A double coset lies below another one exactly
 elements are comparable (`RootPairing.Base.parahoricDoubleCosetMk_le_iff_exists_le`). -/
 @[no_expose] noncomputable instance : PartialOrder (b.ParahoricDoubleCoset I J) :=
   letI := b.iwahoriWeylBruhatPartialOrder
-  haveI := b.iwahoriWeylBruhatPartialOrder_wellFoundedLT
+  haveI := b.wellFoundedLT_iwahoriWeylBruhatPartialOrder
   Quotient.partialOrderOfFibration (fibration_mk b I J)
 
 /-- The double coset of `x` lies below that of `y` exactly when some element of the double coset of
@@ -262,7 +249,7 @@ theorem parahoricDoubleCosetMk_le_iff_exists_le {x y : P.extendedAffineWeylGroup
       ∃ x', b.IwahoriWeylBruhatLE x' y ∧
         b.parahoricDoubleCosetMk I J x' = b.parahoricDoubleCosetMk I J x := by
   let := b.iwahoriWeylBruhatPartialOrder
-  have := b.iwahoriWeylBruhatPartialOrder_wellFoundedLT
+  have := b.wellFoundedLT_iwahoriWeylBruhatPartialOrder
   have h := fibration_mk b I J
   simp only [← b.iwahoriWeylBruhatPartialOrder_le_iff]
   -- The order on `ParahoricDoubleCoset` is by definition that of the underlying quotient.
@@ -331,7 +318,7 @@ theorem IsSpecialParahoric.eq_zero_of_cocharacterTranslation_mem (hJ : b.IsSpeci
 
 /-- **A set `J` of nodes is special exactly when `W_J` contains no translation except the identity
 and every element of the finite Weyl group is the linear part of an element of `W_J`.** -/
-theorem isSpecialParahoric_iff_surjOn : b.IsSpecialParahoric J ↔
+theorem isSpecialParahoric_iff_forall_eq_zero_and_surjOn : b.IsSpecialParahoric J ↔
     (∀ x : N, P.cocharacterTranslation (.ofAdd x) ∈ b.parahoricWeylGroup J → x = 0) ∧
       SurjOn (fun f : P.extendedAffineWeylGroup ↦ f.val.linear) (b.parahoricWeylGroup J)
         (Subgroup.closure (range P.coreflection)) := by
@@ -350,18 +337,6 @@ theorem isSpecialParahoric_iff_surjOn : b.IsSpecialParahoric J ↔
   rw [← h, h0, ofAdd_zero, map_one, one_mul]
 
 variable (b) in
-/-- The nodes of the simple roots, that is, all nodes of the affine Dynkin diagrams except the
-affine ones. -/
-def finiteNodes : Set b.AffineNode := {s | s.2 ≠ none}
-
-omit [P.IsReduced] [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
-  [DecidableEq P.rationalRootSystem.Component] in
-/-- The finite nodes are those of the form `⟨C, some i⟩`. -/
-@[simp]
-theorem mem_finiteNodes_iff {s : b.AffineNode} : s ∈ b.finiteNodes ↔ s.2 ≠ none :=
-  Iff.rfl
-
-variable (b) in
 /-- **The parahoric Weyl group of the finite nodes is the finite Weyl group**, the image of the
 second factor of `N ⋊ W`. -/
 theorem parahoricWeylGroup_finiteNodes : b.parahoricWeylGroup b.finiteNodes =
@@ -376,7 +351,7 @@ theorem parahoricWeylGroup_finiteNodes : b.parahoricWeylGroup b.finiteNodes =
     Subgroup.subset_closure (mem_range_self i)
   refine le_antisymm (parahoricWeylGroup_le_iff.mpr ?_) ?_
   · rintro ⟨C, _ | i⟩ hs
-    · exact absurd rfl hs
+    · exact absurd rfl (mem_finiteNodes_iff.mp hs)
     · exact ⟨_, (hsimple C i (hmem _)).symm⟩
   · -- It suffices to consider the coreflections, which are generated by the simple ones.
     have hsupp (j : ι) (hj : j ∈ b.support) :
@@ -427,7 +402,7 @@ theorem parahoricDoubleCosetMk_finiteNodes_eq (x : P.extendedAffineWeylGroup) :
 variable (b) in
 /-- **The set of the finite nodes is special.** -/
 theorem isSpecialParahoric_finiteNodes : b.IsSpecialParahoric b.finiteNodes := by
-  refine isSpecialParahoric_iff_surjOn.mpr ⟨fun x hx ↦ ?_, fun w hw ↦ ?_⟩
+  refine isSpecialParahoric_iff_forall_eq_zero_and_surjOn.mpr ⟨fun x hx ↦ ?_, fun w hw ↦ ?_⟩
   · simpa using mem_parahoricWeylGroup_finiteNodes_iff.mp hx
   · exact ⟨⟨w.toAffineEquiv, P.toAffineEquiv_mem_extendedAffineWeylGroup hw⟩,
       mem_parahoricWeylGroup_finiteNodes_iff.mpr (by simp), rfl⟩
