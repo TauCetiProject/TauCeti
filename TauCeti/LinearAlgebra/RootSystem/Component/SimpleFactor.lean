@@ -123,6 +123,21 @@ theorem simpleFactorProj_coe (x : (P.restrictScalars' K).componentSpace C) :
   rw [simpleFactorProj, LinearMap.comp_apply, rootSpanProj_coe]
   exact componentProj_apply_of_mem x.property
 
+variable {C} in
+/-- The projection to `C` vanishes on the root spans of the other simple factors. -/
+theorem simpleFactorProj_coe_of_ne {D : P.SimpleFactor} (h : D ≠ C)
+    (x : (P.restrictScalars' K).componentSpace D) :
+    P.simpleFactorProj C ((x : P.rootSpan K) : M) = 0 := by
+  rw [simpleFactorProj, LinearMap.comp_apply, rootSpanProj_coe]
+  exact componentProj_apply_of_ne h x.property
+
+/-- **The projections of a weight to the simple factors add up to its projection to the root
+span.** -/
+theorem sum_coe_simpleFactorProj [Fintype P.SimpleFactor] (x : M) :
+    ∑ C, ((P.simpleFactorProj C x : P.rootSpan K) : M) = P.rootSpanProj x := by
+  rw [← (P.restrictScalars' K).sum_componentProj (P.rootSpanProj x), Submodule.coe_sum]
+  simp only [simpleFactorProj, LinearMap.comp_apply]
+
 /-- The projection of a root of `C`. -/
 @[simp]
 theorem simpleFactorProj_root (i : C.supp) :
