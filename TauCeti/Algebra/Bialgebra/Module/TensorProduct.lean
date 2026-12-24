@@ -523,6 +523,26 @@ theorem tensorEquiv_assoc (x : Tensor R H (Tensor R H M N) P) :
             (tensorEquiv R H (Tensor R H M N) P x))) := by
   simp [assoc, assocAux, TensorProduct.congr]
 
+/-- The associativity equivalence of coproduct tensor products is that of native ones, with the
+inner tensor products made native on both sides. -/
+theorem lTensor_tensorEquiv_assoc (x : Tensor R H (Tensor R H M N) P) :
+    (tensorEquiv R H N P).toLinearMap.lTensor M
+        (tensorEquiv R H M (Tensor R H N P) (assoc R H M N P x)) =
+      TensorProduct.assoc R M N P ((tensorEquiv R H M N).toLinearMap.rTensor P
+        (tensorEquiv R H (Tensor R H M N) P x)) := by
+  rw [tensorEquiv_assoc, LinearMap.lTensor, LinearMap.rTensor, ← LinearMap.comp_apply,
+    ← TensorProduct.map_comp, LinearEquiv.comp_symm, LinearMap.id_comp, TensorProduct.map_id,
+    LinearMap.id_apply]
+
+/-- The inverse of the associativity equivalence of coproduct tensor products is that of native
+ones, with the inner tensor products made native on both sides. -/
+theorem rTensor_tensorEquiv_assoc_symm (x : Tensor R H M (Tensor R H N P)) :
+    (tensorEquiv R H M N).toLinearMap.rTensor P
+        (tensorEquiv R H (Tensor R H M N) P ((assoc R H M N P).symm x)) =
+      (TensorProduct.assoc R M N P).symm ((tensorEquiv R H N P).toLinearMap.lTensor M
+        (tensorEquiv R H M (Tensor R H N P) x)) := by
+  rw [LinearEquiv.eq_symm_apply, ← lTensor_tensorEquiv_assoc, LinearEquiv.apply_symm_apply]
+
 variable {M N P}
 
 /-- The associativity equivalence reassociates pure tensors. -/

@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.FiniteSupport
+import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
@@ -193,10 +194,11 @@ theorem eulerCharBelow_tensor_sub_mul_eq_of_finite (k : Type u) [Field k]
   -- `0 → ker φ → M → im φ → 0` and `0 → im φ → N → coker φ → 0` are short exact, and their
   -- connecting maps out of `Hⁿ⁺¹` vanish: into the kernel's `Hⁿ⁺²`, and out of the cokernel's
   -- `Hⁿ⁺¹`, both zero, also after twisting by `E`.
-  have hK₀ := subsingleton_cohomology_succ_of_finite_support k (kernel φ) hK (n + 1)
-  have hKE := subsingleton_cohomology_succ_of_finite_support k _ (hE _ hK) (n + 1)
-  have hC₀ := subsingleton_cohomology_succ_of_finite_support k (cokernel φ) hC n
-  have hCE := subsingleton_cohomology_succ_of_finite_support k _ (hE _ hC) n
+  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
+  have hK₀ := subsingleton_cohomology_succ_of_finite_support (kernel φ) hK (n + 1)
+  have hKE := subsingleton_cohomology_succ_of_finite_support _ (hE _ hK) (n + 1)
+  have hC₀ := subsingleton_cohomology_succ_of_finite_support (cokernel φ) hC n
+  have hCE := subsingleton_cohomology_succ_of_finite_support _ (hE _ hC) n
   have h₁ := eulerCharBelow_tensor_sub_mul_add_of_shortExact k E
     (ShortComplex.exact_kernel φ).shortExact_factorThruImage (n + 1)
     (LinearMap.ext fun _ ↦ @Subsingleton.elim _ hK₀ _ _)
