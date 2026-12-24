@@ -21,7 +21,7 @@ canonical map into germs is a local homomorphism, and constant germs of regular 
 regular.
 
 The file also gives the equality criterion for Mathlib's reduced product `Filter.Product`
-(`Filter.productSetoid_rel_iff`, `Filter.Product.coe_eq_coe`).
+(`Filter.productSetoid_apply`, `Filter.Product.coe_eq_coe`).
 -/
 
 public section
@@ -115,15 +115,15 @@ variable {α : Type*} {ε : α → Type*} {l : Filter α}
 /-- Two families are related by the setoid of the reduced product exactly when they agree on a
 set of the filter. -/
 @[simp]
-theorem productSetoid_rel_iff (l : Filter α) (f g : ∀ a, ε a) :
+theorem productSetoid_apply (l : Filter α) (f g : ∀ a, ε a) :
     l.productSetoid ε f g ↔ ∀ᶠ a in l, f a = g a :=
   Iff.rfl
 
 /-- Two families have the same class in the reduced product exactly when they agree on a set of
 the filter. This is no `simp` lemma: `simp` reaches the right side by `Quotient.eq'` and
-`productSetoid_rel_iff`. -/
+`productSetoid_apply`. -/
 theorem Product.coe_eq_coe {f g : ∀ a, ε a} :
     (f : l.Product ε) = (g : l.Product ε) ↔ ∀ᶠ a in l, f a = g a :=
-  (Quotient.eq (r := l.productSetoid ε)).trans (productSetoid_rel_iff l f g)
+  (Quotient.eq (r := l.productSetoid ε)).trans (productSetoid_apply l f g)
 
 end Filter

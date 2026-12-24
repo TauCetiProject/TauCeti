@@ -84,11 +84,11 @@ noncomputable def stalkPushforwardEquivProduct (y : Y) :
       (fun g => Presheaf.germ ((Presheaf.pushforward (Type max u v) f).obj (presheafToTypes X A))
         ⊤ y True.intro (fun x => g x.val))
       fun g g' h => (germ_pushforward_eq_germ_iff f A y _ _ _ _).2 <| by
-        filter_upwards [(productSetoid_rel_iff _ g g').1 h] with x hx _ _ using hx)
+        filter_upwards [(productSetoid_apply _ g g').1 h] with x hx _ _ using hx)
     ⟨by
       rintro ⟨g⟩ ⟨g'⟩ h
       refine Quotient.sound (s := (comap f (𝓝 y)).productSetoid A)
-        ((productSetoid_rel_iff _ g g').2 ?_)
+        ((productSetoid_apply _ g g').2 ?_)
       filter_upwards [(germ_pushforward_eq_germ_iff f A y _ _ _ _).1 h] with x hx
         using hx True.intro True.intro, fun z => by
       classical
@@ -179,7 +179,7 @@ noncomputable def ultrafilterStalkEquivProduct (U : Ultrafilter I) :
   (stalkPushforwardEquivProduct (X := TopCat.of I) (Y := TopCat.of (Ultrafilter I))
     (ofHom (X := I) (Y := Ultrafilter I) ⟨pure, continuous_of_discreteTopology⟩) A U).trans
     (Quotient.congrRight fun g g' => by
-      rw [productSetoid_rel_iff, productSetoid_rel_iff, ← U.comap_pure_nhds]
+      rw [productSetoid_apply, productSetoid_apply, ← U.comap_pure_nhds]
       rfl)
 
 /-- The inverse of `ultrafilterStalkEquivProduct` sends the class of a family to the germ of the
