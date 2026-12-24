@@ -26,7 +26,7 @@ morphisms from `T ×_B X` to `F`. For instance, if `F` is the stack of vector bu
 `X` is a curve over `B`, it is the stack of vector bundles of rank `n` on `X`.
 
 If `F` is a stack for a topology `J` on `C`, then `mapping F X` is a stack for the topology that
-`J` induces on `Over B` (`CategoryTheory.Pseudofunctor.mapping_isStack`). Base change
+`J` induces on `Over B` (`CategoryTheory.Pseudofunctor.isStack_mapping`). Base change
 `T ↦ T ×_B X` is not an equivalence on slices, but it preserves covers and pullbacks, which is
 enough for a stack to restrict along it.
 
@@ -101,12 +101,12 @@ section Stack
 variable (J : GrothendieckTopology C)
 
 /-- The mapping pseudofunctor into a prestack is a prestack. -/
-instance mapping_isPrestack [F.IsPrestack J] (X : Over B) :
+instance isPrestack_mapping [F.IsPrestack J] (X : Over B) :
     (mapping F X).IsPrestack (J.over B) :=
   isPrestack_comp_of_flat_post F (J.coverPreserving_fiberProduct_obj X)
 
 /-- **Mapping stacks.** The mapping pseudofunctor into a stack is a stack. -/
-instance mapping_isStack [F.IsStack J] (X : Over B) : (mapping F X).IsStack (J.over B) :=
+instance isStack_mapping [F.IsStack J] (X : Over B) : (mapping F X).IsStack (J.over B) :=
   isStack_comp F (J.coverPreserving_fiberProduct_obj X)
 
 end Stack
@@ -132,7 +132,7 @@ lemma mappingRestrict_app (i : N ⟶ X) (T : LocallyDiscrete (Over B)ᵒᵖ) :
 /-- Restriction along the identity is isomorphic to the identity, by the unit comparisons
 of `F`. -/
 noncomputable def mappingRestrictId (X : Over B) : mappingRestrict F (𝟙 X) ≅ 𝟙 (mapping F X) :=
-  eqToIso (congrArg F.mapNatTrans (by simp)) ≪≫ F.mapNatTransId _
+  F.mapNatTransId' _ (by simp)
 
 /-- Restriction along a composite `j ≫ i = k` is isomorphic to restriction along `i` followed by
 restriction along `j`, by the composition comparisons of `F`. -/
@@ -140,25 +140,13 @@ noncomputable def mappingRestrictComp (j : N' ⟶ N) (i : N ⟶ X) (k : N' ⟶ X
     mappingRestrict F k ≅ mappingRestrict F i ≫ mappingRestrict F j :=
   F.mapNatTransComp' _ _ _ (by rw [← h, Functor.map_comp]; rfl)
 
-/-- The components of the comparison defining `mappingRestrictId`, for a transformation `α` in place
-of the restriction along `𝟙 X`, so that the equality `α = 𝟙 _` can be substituted. -/
-private lemma mappingRestrictId_hom_inv_as_app (X : Over B) (T : LocallyDiscrete (Over B)ᵒᵖ)
-    {α : ((Over.fiberProduct B).obj X).op ⟶ ((Over.fiberProduct B).obj X).op} (hα : α = 𝟙 _) :
-    (eqToIso (congrArg F.mapNatTrans hα) ≪≫ F.mapNatTransId _).hom.as.app T =
-        (F.mapId' (α.app T.as).toLoc (by rw [hα]; rfl)).hom ∧
-      (eqToIso (congrArg F.mapNatTrans hα) ≪≫ F.mapNatTransId _).inv.as.app T =
-        (F.mapId' (α.app T.as).toLoc (by rw [hα]; rfl)).inv := by
-  subst hα
-  rw [eqToIso_refl, Iso.refl_trans]
-  exact ⟨F.mapNatTransId_hom_as_app _ T, F.mapNatTransId_inv_as_app _ T⟩
-
 /-- The components of `mappingRestrictId` are unit comparisons of `F`. -/
 @[simp]
 lemma mappingRestrictId_hom_as_app (X : Over B) (T : LocallyDiscrete (Over B)ᵒᵖ) :
     (mappingRestrictId F X).hom.as.app T =
       (F.mapId' (((Over.fiberProduct B).map (𝟙 X)).app T.as.unop).op.toLoc
         (by rw [CategoryTheory.Functor.map_id]; rfl)).hom :=
-  (mappingRestrictId_hom_inv_as_app F X T (by rw [CategoryTheory.Functor.map_id]; rfl)).1
+  F.mapNatTransId'_hom_as_app _ _ T
 
 /-- The components of the inverse of `mappingRestrictId` are inverse unit comparisons of `F`. -/
 @[simp]
@@ -166,7 +154,7 @@ lemma mappingRestrictId_inv_as_app (X : Over B) (T : LocallyDiscrete (Over B)ᵒ
     (mappingRestrictId F X).inv.as.app T =
       (F.mapId' (((Over.fiberProduct B).map (𝟙 X)).app T.as.unop).op.toLoc
         (by rw [CategoryTheory.Functor.map_id]; rfl)).inv :=
-  (mappingRestrictId_hom_inv_as_app F X T (by rw [CategoryTheory.Functor.map_id]; rfl)).2
+  F.mapNatTransId'_inv_as_app _ _ T
 
 /-- The components of `mappingRestrictComp` are composition comparisons of `F`. -/
 @[simp]

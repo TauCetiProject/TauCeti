@@ -8,8 +8,6 @@ module
 public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
-import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
-import Mathlib.CategoryTheory.Limits.Preserves.Limits
 
 /-!
 # The fibre product over a base as a functor of both factors

@@ -363,9 +363,9 @@ instance essSurj_precomp : (precomp P F f).EssSurj where
   mem_essImage E := ⟨extend E, ⟨precompExtendIso E⟩⟩
 
 /-- **Descent data relative to the image of a family under `P`.** If `Over.post P` is representably
-flat on the slice over `S`, for instance if it is an equivalence or if `P` preserves pullbacks,
-descent data for `F` relative to the family `P.map (f i)` are equivalent to descent data for the
-restriction of `F` along `P` relative to `f`. -/
+flat on the slice over `S`, for instance if it is an equivalence, or if `D` has pullbacks and `P`
+preserves them, descent data for `F` relative to the family `P.map (f i)` are equivalent to descent
+data for the restriction of `F` along `P` relative to `f`. -/
 instance isEquivalence_precomp : (precomp P F f).IsEquivalence where
 
 end DescentData
@@ -398,8 +398,8 @@ theorem isPrestack_comp [∀ S : D, (Over.post (X := S) P).EssSurj]
   isPrestack_comp_of_full (fun _ ↦ inferInstance) hP
 
 /-- **Restriction of prestacks.** If `P : D ⥤ C` preserves covers and is representably flat on
-slices, for instance if `P` preserves pullbacks, the restriction along `P` of a prestack is a
-prestack. -/
+slices, for instance if `D` has pullbacks and `P` preserves them, the restriction along `P` of a
+prestack is a prestack. -/
 theorem isPrestack_comp_of_flat_post [∀ S : D, RepresentablyFlat (Over.post (X := S) P)]
     (hP : CoverPreserving K J P) [F.IsPrestack J] :
     (P.op.toPseudofunctor.comp F).IsPrestack K :=
