@@ -69,7 +69,8 @@ theorem isMaximallyPFinite_iff {X Y : S.Alt} (f : X ⟶ Y) :
 
 variable [IsLocallyNoetherian S] {X Y Z : S.Alt} (f : X ⟶ Z) (g : Y ⟶ Z)
 
-/-- A lift of allowed degree over the image of a generic point gives a generic lift of
+/-- Suppose `S` is locally noetherian and `P` contains no primes or omits at most one.
+A lift of allowed degree over the image of a generic point gives a generic lift of
 allowed degree in the modified fibre product with both projections prescribed. -/
 theorem exists_isPNumber_residueDegree_pullbackSnd
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)

@@ -16,9 +16,6 @@ Orgogozo's prime-to-ℓ decomposed étale families (Exposé II, §2.1 of *Travau
 Astérisque 363–364, 2014) form one class of generators of the alteration topology.
 We use the same sets of allowed prime factors as for maximal finiteness. Here the lifting
 condition applies at **every** point. The two extremes recover Nisnevich and étale covers.
-
-The family interface and composition proof are adapted from `IsNisnevichCovering` in
-`TauCeti.AlgebraicGeometry.Sites.Nisnevich.Basic` at `60d20a3f9e61779462285003ca03dae654693043`.
 -/
 
 public section
@@ -31,6 +28,8 @@ namespace TauCeti.AlgebraicGeometry.Scheme
 
 variable {S : Scheme.{u}} {ι : Type*} {X : ι → Scheme.{u}} {P Q : Set ℕ}
 
+-- The family interface and composition proof adapt IsNisnevichCovering in
+-- TauCeti.AlgebraicGeometry.Sites.Nisnevich.Basic at 60d20a3f9e61779462285003ca03dae654693043.
 /-- An étale family with a lift of each point whose residue degree is a `P`-number. -/
 structure IsPDecomposedEtaleCovering (P : Set ℕ) (f : ∀ i, X i ⟶ S) : Prop where
   /-- All members are étale. -/
@@ -66,16 +65,30 @@ theorem comp (hf : IsPDecomposedEtaleCovering P f) {σ : ι → Type*}
 
 /-- Decomposition survives scheme base change if no primes are allowed or at most one
 prime is excluded. This includes the prime-to-ℓ, Nisnevich and ordinary étale cases. -/
-theorem pullback (hf : IsPDecomposedEtaleCovering P f)
+theorem of_isPullback (hf : IsPDecomposedEtaleCovering P f)
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
-    {Y : Scheme.{u}} (g : Y ⟶ S) :
-    IsPDecomposedEtaleCovering P (fun i ↦ Limits.pullback.snd (f i) g) where
-  etale i := have := hf.etale i; inferInstance
+    {Y : Scheme.{u}} (g : Y ⟶ S) {W : ι → Scheme.{u}}
+    (p₁ : ∀ i, W i ⟶ Y) (p₂ : ∀ i, W i ⟶ X i)
+    (h : ∀ i, IsPullback (p₁ i) (p₂ i) g (f i)) : IsPDecomposedEtaleCovering P p₁ where
+  etale i := MorphismProperty.of_isPullback (P := @Etale) (h i).flip (hf.etale i)
   exists_isPNumber y := by
     obtain ⟨i, x, hx, hd⟩ := hf.exists_isPNumber (g y)
     obtain ⟨t, -, ht, hdeg⟩ :=
       Scheme.Hom.exists_isPNumber_residueDegree_pullback_snd hx hP hd
-    exact ⟨i, t, ht, hdeg⟩
+    have hs := (h i).flip.isoPullback_inv_snd
+    refine ⟨i, (h i).flip.isoPullback.inv t, ?_, ?_⟩
+    · rw [← Scheme.Hom.comp_apply, hs, ht]
+    · rw [← hs, Scheme.Hom.residueDegree_comp,
+        Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks _ t, Nat.mul_one] at hdeg
+      exact hdeg
+
+/-- Base change along the chosen pullbacks when `P` contains no primes or omits at most one. -/
+theorem pullback (hf : IsPDecomposedEtaleCovering P f)
+    (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
+    {Y : Scheme.{u}} (g : Y ⟶ S) :
+    IsPDecomposedEtaleCovering P (fun i ↦ Limits.pullback.snd (f i) g) :=
+  hf.of_isPullback hP g _ (fun i ↦ Limits.pullback.fst (f i) g)
+    (fun i ↦ (IsPullback.of_hasPullback (f i) g).flip)
 
 end IsPDecomposedEtaleCovering
 

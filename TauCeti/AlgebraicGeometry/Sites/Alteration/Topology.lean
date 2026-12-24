@@ -21,9 +21,7 @@ Use `S.alterationTopology {ℓ}ᶜ` for prime-to-ℓ alterations, `Set.univ` for
 ordinary alteration topology and `∅` for the degree-one variant. The generating
 families need not be closed under composition. The universal property
 `alterationTopology_le_iff` tests just these two classes, with families indexed
-in the universe of scheme points. Its small-family reduction adapts the proof of
-`finiteTypeHTopology_le_iff` in `TauCeti.AlgebraicGeometry.Sites.H` at
-`60d20a3f9e61779462285003ca03dae654693043`.
+in the universe of scheme points.
 
 `alterationTopology_induction` reduces a property of covering sieves to the two generators,
 top, pullback and transitivity.
@@ -77,6 +75,8 @@ theorem generate_singleton_mem_alterationTopology (f : Y ⟶ X)
   apply Precoverage.generate_mem_toGrothendieck (J := alterationPrecoverage S P)
   exact Or.inr ⟨_, f, rfl, inferInstance, inferInstance, hf⟩
 
+-- The small-family reduction adapts the proof of finiteTypeHTopology_le_iff in
+-- TauCeti.AlgebraicGeometry.Sites.H at 60d20a3f9e61779462285003ca03dae654693043.
 /-- A topology contains the alteration topology exactly when it covers both kinds of
 generators. It suffices to test small étale families, by choosing one lift per point. -/
 theorem alterationTopology_le_iff (S : Scheme.{u}) (P : Set ℕ)
@@ -167,7 +167,8 @@ theorem alterationTopology_induction {R : Sieve X} (hR : R ∈ S.alterationTopol
 
 variable [IsLocallyNoetherian S]
 
-/-- Every covering sieve admits a lift of allowed degree at each component-generic point.
+/-- Suppose `S` is locally noetherian and `P` contains no primes or omits at most one.
+Every covering sieve admits a lift of allowed degree at each component-generic point.
 This necessity persists through saturation, even for covers that are neither étale nor proper. -/
 theorem exists_isPNumber_of_mem_alterationTopology
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
@@ -200,7 +201,8 @@ theorem exists_isPNumber_of_mem_alterationTopology
     rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, Scheme.Hom.residueDegree_comp]
     exact hd.mul he
 
-/-- At each component-generic target point a covering family must have a generic lift
+/-- Suppose `S` is locally noetherian and `P` contains no primes or omits at most one.
+At each component-generic target point a covering family must have a generic lift
 of allowed residue degree among its own members. For ℓ = 2, even residue degrees at
 every such lift of a single component-generic target point obstruct covering. -/
 theorem exists_isPNumber_of_ofArrows_mem_alterationTopology
@@ -216,7 +218,8 @@ theorem exists_isPNumber_of_ofArrows_mem_alterationTopology
   rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, Scheme.Hom.residueDegree_comp] at hd
   exact hd.of_dvd (dvd_mul_right _ _)
 
-/-- For a proper morphism, being a singleton cover is equivalent to surjectivity and
+/-- Suppose `S` is locally noetherian and `P` contains no primes or omits at most one.
+For a proper morphism, being a singleton cover is equivalent to surjectivity and
 maximal `P`-finiteness. Thus saturation adds no new proper singleton covers. -/
 theorem generate_singleton_mem_alterationTopology_iff
     (hP : {q | q.Prime} ∩ P = ∅ ∨ ({q | q.Prime} \ P).Subsingleton)
