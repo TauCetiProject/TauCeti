@@ -26,6 +26,8 @@ hence the suffix `_rev` in the names.
 * `TauCeti.deriv_ne_zero_of_isBigO_sub_rev`: the same for `deriv`.
 * `TauCeti.frequently_lt_and_frequently_gt_of_isBigO_sub_rev`: a real function takes values on
   both sides of `g a` arbitrarily close to `a`.
+* `HasDerivAt.exists_mem_ball_lt_and_lt`: the same conclusion, at two points of a given ball,
+  for a real function with nonzero derivative.
 -/
 
 public section
@@ -44,6 +46,20 @@ theorem HasDerivAt.ne_zero_of_isBigO_sub_rev {𝕜 F : Type*} [NontriviallyNorme
   refine isLittleO_irrefl ?_ (h.trans_isLittleO ho)
   exact (eventually_mem_nhdsWithin (s := {a}ᶜ)).frequently.filter_mono nhdsWithin_le_nhds
     |>.mono fun _ hx ↦ sub_ne_zero.2 hx
+
+/-- A function with nonzero derivative at `x₀` takes values on both sides of its value `g x₀`, at
+two points arbitrarily close to `x₀`. -/
+theorem HasDerivAt.exists_mem_ball_lt_and_lt {g : ℝ → ℝ} {g' x₀ : ℝ} (hg : HasDerivAt g g' x₀)
+    (hg' : g' ≠ 0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ a ∈ Metric.ball x₀ ε, ∃ b ∈ Metric.ball x₀ ε, g a < g x₀ ∧ g x₀ < g b := by
+  -- `g` has neither a local minimum nor a local maximum at `x₀`.
+  have hlt : ∃ᶠ y in 𝓝 x₀, g y < g x₀ := by
+    simpa [IsLocalMin, IsMinFilter] using mt (IsLocalMin.hasDerivAt_eq_zero · hg) hg'
+  have hgt : ∃ᶠ y in 𝓝 x₀, g x₀ < g y := by
+    simpa [IsLocalMax, IsMaxFilter] using mt (IsLocalMax.hasDerivAt_eq_zero · hg) hg'
+  obtain ⟨a, hga, ha⟩ := (hlt.and_eventually (Metric.ball_mem_nhds x₀ hε)).exists
+  obtain ⟨b, hgb, hb⟩ := (hgt.and_eventually (Metric.ball_mem_nhds x₀ hε)).exists
+  exact ⟨a, ha, b, hb, hga, hgb⟩
 
 namespace TauCeti
 
