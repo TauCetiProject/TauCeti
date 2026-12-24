@@ -52,7 +52,7 @@ functions, whose homogeneous components are torsion-free
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_adams`: `ψᵏ (sₘ x) = ∑ₙ cₙ sₙ x`, where `cₙ` are
   the coefficients of `((1 + T)ᵏ - 1)ᵐ`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_adams_sub_pow_mul_mem`: its leading term,
-  `ψᵏ (sₘ x) ≡ kᵐ sₘ x` modulo `F (m + 1)`, if `sₙ x ∈ F n` for every `n` and `F` is decreasing.
+  `ψᵏ (sₘ x) ≡ kᵐ sₘ x` modulo every additive subgroup that contains the `sₙ x` with `n > m`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration`:
   `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I` and `k ≥ 1`.
 * `TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero`: its
@@ -175,12 +175,12 @@ theorem IsSpecial.adams_gamma_adams (hΛ : Λ.IsSpecial) (k m : ℕ) (x : R) :
   simpa only [sum_def, map_sum, map_zsmul, PreLambdaHom.map_adams, PreLambdaHom.map_gamma_adams,
     hΛ.symmetricFunctionHomEquiv_symm_apply_of_stableEsymm_one] using h
 
-/-- **The Adams operations on the Adams operations of the γ-structure, to leading order.** If the
-Adams operations `sₙ x` of the γ-structure lie in the steps `F n` of a decreasing sequence of
-additive subgroups, then `ψᵏ (sₘ x) ≡ kᵐ sₘ x` modulo `F (m + 1)`. -/
-theorem IsSpecial.adams_gamma_adams_sub_pow_mul_mem (hΛ : Λ.IsSpecial) {F : ℕ → AddSubgroup R}
-    (hF : Antitone F) {x : R} (hx : ∀ n, Λ.gamma.adams n x ∈ F n) (k m : ℕ) :
-    Λ.adams k (Λ.gamma.adams m x) - k ^ m * Λ.gamma.adams m x ∈ F (m + 1) := by
+/-- **The Adams operations on the Adams operations of the γ-structure, to leading order.** If an
+additive subgroup `H` contains the Adams operations `sₙ x` of the γ-structure for `n > m`, then
+`ψᵏ (sₘ x) ≡ kᵐ sₘ x` modulo `H`. -/
+theorem IsSpecial.adams_gamma_adams_sub_pow_mul_mem (hΛ : Λ.IsSpecial) {H : AddSubgroup R} {x : R}
+    {m : ℕ} (hx : ∀ n, m < n → Λ.gamma.adams n x ∈ H) (k : ℕ) :
+    Λ.adams k (Λ.gamma.adams m x) - k ^ m * Λ.gamma.adams m x ∈ H := by
   -- `(1 + T)ᵏ - 1 = k T + ⋯`, so its `m`th power is `kᵐ Tᵐ + ⋯`
   have h0 : ((1 + X) ^ k - 1 : ℤ[X]).coeff 0 = 0 := by simp [coeff_one_add_X_pow]
   have hlt : ∀ n < m, (((1 + X) ^ k - 1) ^ m : ℤ[X]).coeff n = 0 :=
@@ -202,7 +202,7 @@ theorem IsSpecial.adams_gamma_adams_sub_pow_mul_mem (hΛ : Λ.IsSpecial) {F : �
   rcases lt_trichotomy n m with h | rfl | h
   · simp [hlt n h, h.ne]
   · simp
-  · simpa [h.ne'] using zsmul_mem (hF h (hx n)) _
+  · simpa [h.ne'] using zsmul_mem (hx n h) _
 
 /-! ### The γ-filtration -/
 
@@ -247,8 +247,8 @@ theorem
     rw [← nsmul_eq_mul, map_nsmul, DirectSum.smul_apply] at h
     exact (smul_eq_zero.1 h).resolve_left hi
   · rw [hS.coe_adamsRingHom hk]
-    exact hS.adams_gamma_adams_sub_pow_mul_mem (F := fun n => (G n).toAddSubgroup)
-      (fun _ _ h => hanti h) hadams k n
+    exact hS.adams_gamma_adams_sub_pow_mul_mem (H := (G (n + 1)).toAddSubgroup)
+      (fun j hj => hanti hj (hadams j)) k
 
 /-- **The Adams operations on the γ-operations**: in a special λ-ring, `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo
 `Fⁱ⁺¹` for `x ∈ I` and `k ≥ 1`. -/
