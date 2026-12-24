@@ -136,7 +136,6 @@ theorem symmetricFunctionHomEquiv_apply (h : Λ'.IsSpecial)
   (rfl)
 
 /-- The morphism `Λ_ℤ → B` corresponding to `g` has the value `g` at `e₁`. -/
-@[simp]
 theorem symmetricFunctionHomEquiv_symm_apply_of_stableEsymm_one (h : Λ'.IsSpecial) (g : B) :
     h.symmetricFunctionHomEquiv.symm g (DirectSum.of _ 1 (stableEsymm ℤ 1)) = g := by
   simpa only [symmetricFunctionHomEquiv_apply] using
