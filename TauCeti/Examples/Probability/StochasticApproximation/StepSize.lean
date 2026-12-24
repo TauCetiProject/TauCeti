@@ -17,7 +17,7 @@ Concrete matrices that show what the constant-step condition of `Matrix.IsAdmiss
 asks for and why positive stability is defined through the complex spectrum.
 
 * *The scalar case.* The `1 × 1` matrix `[a]` is positively stable exactly when `a > 0`, and the
-  constant step `η` is admissible for it exactly when `0 < η a < 2`
+  constant step `η` is admissible for it exactly when `η > 0` and `0 < η a < 2`
   (`TauCeti.StochasticApproximation.isAdmissibleStepSize_const_fin_one_iff`).
 * *A rotation-dominated matrix.* `!![1, 4; -4, 1]` has complex eigenvalues `1 ± 4 i`, so it is
   positively stable and its negative is Hurwitz. A constant step `η` is admissible for it exactly
@@ -63,7 +63,7 @@ theorem isPositivelyStable_fin_one_iff {a : ℝ} :
   simp
 
 /-- A constant step `η` is admissible for the `1 × 1` matrix `[a]` exactly when `η > 0` and
-`0 < η a < 2`, that is, when `|1 - η a| < 1`. -/
+`0 < η a < 2`, that is, when `η > 0` and `|1 - η a| < 1`. -/
 theorem isAdmissibleStepSize_const_fin_one_iff {a η : ℝ} :
     (!![a] : Matrix (Fin 1) (Fin 1) ℝ).IsAdmissibleStepSize (fun _ ↦ η) ↔
       0 < η ∧ 0 < a ∧ η * a < 2 := by
