@@ -144,8 +144,9 @@ theorem projectiveIndex_pointwise_smul (H : Subgroup G) (g : ConjAct G) :
   rw [projectiveIndex_def, adjoinNegOne_conj, index_smul, projectiveIndex_def]
 
 /-- `H` has index `1` or `2` in `±H`: index `1` when `-1 ∈ H` and `2` otherwise. So the sign
-indicator of `H` restricted to `±H`, which is `1` on `H` and `-1` on `-H`, is a character of `±H`
-(`Subgroup.signIndicatorHom`) with kernel `H`. -/
+indicator of `H` restricted to `±H`, which is `1` on `H` and `-1` off `H`, is a character of
+`±H` (`Subgroup.signIndicatorHom`) with kernel `H`; by `Subgroup.signIndicator_subgroupOf` it
+evaluates at `x : ±H` to `H.signIndicator x`. -/
 theorem index_subgroupOf_adjoinNegOne_dvd_two (H : Subgroup G) :
     (H.subgroupOf H.adjoinNegOne).index ∣ 2 := by
   rw [← relIndex]
