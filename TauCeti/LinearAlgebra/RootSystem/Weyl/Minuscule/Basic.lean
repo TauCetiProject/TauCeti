@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.WeightOrbitSum
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Minuscule weights of a root datum
@@ -13,7 +14,9 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.WeightOrbitSum
 Let `P` be a root datum, a root pairing over `ℤ`, with weight lattice `M` and Weyl group `W`. A
 weight `x` is **minuscule** when it pairs with every coroot to `-1`, `0` or `1`
 (`RootPairing.IsMinuscule`). The Weyl translates of a minuscule weight are minuscule
-(`RootPairing.IsMinuscule.smul`).
+(`RootPairing.IsMinuscule.smul`). If a weight of the orbit of `x` pairs to `-1` with the coroot of
+`α`, then adding `α` stays in the orbit, and every weight of the orbit of a dominant minuscule
+weight is raised to it in this way by simple roots (`RootPairing.IsMinuscule.orbit_induction`).
 
 For a base `b` of `P`, a dominant weight `λ` and a minuscule weight `ν`, the weight `λ + ν` is
 dominant or pairs to `-1` with a simple coroot
@@ -26,6 +29,8 @@ Pieri formula of `TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Pieri`.
 -/
 
 public section
+
+open TauCeti
 
 namespace RootPairing
 
@@ -70,5 +75,74 @@ theorem IsMinuscule.add_mem_dominantChamber_or (hx : P.IsMinuscule x)
   have h2 := abs_le.mp (hx i)
   rw [map_add] at hlt ⊢
   omega
+
+/-- **Raising a weight inside its Weyl orbit**: if `⟨y, αᵢ^∨⟩ = -1`, then `y + αᵢ` is the reflection
+of `y` in `αᵢ`, so it lies in every Weyl orbit that contains `y`. -/
+theorem add_root_mem_orbit_weylGroup {y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι}
+    (hi : P.coroot' i y = -1) : y + P.root i ∈ MulAction.orbit P.weylGroup x := by
+  have h : weylGroup.ofIdx P i • y = y + P.root i := by
+    rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, hi, neg_one_smul,
+      sub_neg_eq_add]
+  exact h ▸ MulAction.mem_orbit_of_mem_orbit _ hy
+
+/-- **Lowering a weight inside its Weyl orbit**: if `⟨y, αᵢ^∨⟩ = 1`, then `y - αᵢ` is the reflection
+of `y` in `αᵢ`, so it lies in every Weyl orbit that contains `y`. -/
+theorem sub_root_mem_orbit_weylGroup {y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι}
+    (hi : P.coroot' i y = 1) : y - P.root i ∈ MulAction.orbit P.weylGroup x := by
+  have h : weylGroup.ofIdx P i • y = y - P.root i := by
+    rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, hi, one_smul]
+  exact h ▸ MulAction.mem_orbit_of_mem_orbit _ hy
+
+/-- **Two weights of a minuscule orbit that differ by a root**: for `y` in the Weyl orbit of a
+minuscule weight, `y + αᵢ` lies in the same orbit exactly when `⟨y, αᵢ^∨⟩ = -1`. -/
+theorem IsMinuscule.add_root_mem_orbit_weylGroup_iff (hx : P.IsMinuscule x) {y : M}
+    (hy : y ∈ MulAction.orbit P.weylGroup x) {i : ι} :
+    y + P.root i ∈ MulAction.orbit P.weylGroup x ↔ P.coroot' i y = -1 := by
+  refine ⟨fun h ↦ ?_, add_root_mem_orbit_weylGroup hy⟩
+  obtain ⟨v, rfl⟩ := hy
+  obtain ⟨w, hw : w • x = v • x + P.root i⟩ := h
+  have h1 := (abs_le.mp (hx.smul v i)).1
+  have h2 := (abs_le.mp (hx.smul w i)).2
+  rw [hw, map_add, root_coroot'_eq_pairing, pairing_same] at h2
+  exact le_antisymm (by linarith) h1
+
+/-- **Induction on the Weyl orbit of a dominant minuscule weight.** A property of weights that holds
+for the dominant minuscule weight `x`, and that passes from `y + αᵢ` to `y` whenever `αᵢ` is a
+simple root with `⟨y, αᵢ^∨⟩ = -1`, holds on the whole Weyl orbit of `x`: every weight of the orbit
+is raised to `x` by adding simple roots, without leaving the orbit. -/
+@[elab_as_elim]
+theorem IsMinuscule.orbit_induction [Finite ι] (hx : P.IsMinuscule x)
+    (hdom : x ∈ dominantChamber P b) {p : M → Prop} (self : p x)
+    (raise : ∀ y ∈ MulAction.orbit P.weylGroup x, ∀ i ∈ b.support, P.coroot' i y = -1 →
+      p (y + P.root i) → p y) {y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) : p y := by
+  have := b.isReduced
+  have := P.finite_weylGroup_of_base b
+  have : Finite (MulAction.orbit P.weylGroup x) := Finite.finite_mulAction_orbit x
+  -- Raising increases the sum of the values on the positive coroots, and the orbit is finite.
+  let r (u v : MulAction.orbit P.weylGroup x) : Prop :=
+    posCorootSum P b (v : M) < posCorootSum P b (u : M)
+  have : IsTrans _ r := ⟨fun _ _ _ h₁ h₂ ↦ h₂.trans h₁⟩
+  have : Std.Irrefl r := ⟨fun _ ↦ lt_irrefl _⟩
+  have hwf : WellFounded r := Finite.wellFounded_of_trans_of_irrefl r
+  suffices h : ∀ u : MulAction.orbit P.weylGroup x, p u from h ⟨y, hy⟩
+  intro u
+  induction u using hwf.induction with
+  | _ u ih =>
+  obtain ⟨u, hu⟩ := u
+  by_cases hud : u ∈ dominantChamber P b
+  · -- The only dominant weight of the orbit is `x`.
+    have hux : u = x := subsingleton_orbit_inter_dominantChamber P b x ⟨hu, hud⟩
+      ⟨MulAction.mem_orbit_self x, hdom⟩
+    exact hux ▸ self
+  obtain ⟨i, hi, hlt⟩ : ∃ i ∈ b.support, P.coroot' i u < 0 := by
+    simpa only [mem_dominantChamber, not_forall, not_le, exists_prop] using hud
+  obtain ⟨w, rfl⟩ := hu
+  have hi1 : P.coroot' i (w • x) = -1 :=
+    le_antisymm (Int.le_sub_one_of_lt hlt) (abs_le.mp (hx.smul w i)).1
+  have hsum : posCorootSum P b (w • x) < posCorootSum P b (w • x + P.root i) := by
+    have h := posCorootSum_reflection P b hi (w • x)
+    rw [reflection_apply, hi1, neg_one_smul, sub_neg_eq_add] at h
+    omega
+  exact raise _ ⟨w, rfl⟩ i hi hi1 (ih ⟨_, add_root_mem_orbit_weylGroup ⟨w, rfl⟩ hi1⟩ hsum)
 
 end RootPairing

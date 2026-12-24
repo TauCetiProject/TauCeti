@@ -172,20 +172,35 @@ theorem node_symm_mem_testNodes {k : κ} {i : Fin (L.type k).dynkinType.rank} :
     L.node.symm ⟨k, i⟩ ∈ L.testNodes ↔ i ∈ (L.type k).testNodes := by
   rw [mem_testNodes, Equiv.apply_symm_apply]
 
+/-- A sum over the simple roots of a function that vanishes outside one block is the sum over the
+nodes of that block. -/
+theorem sum_eq_sum_node_symm {A : Type*} [AddCommMonoid A] {f : b.support → A} {k : κ}
+    (hf : ∀ l ≠ k, ∀ j, f (L.node.symm ⟨l, j⟩) = 0) :
+    ∑ i, f i = ∑ j, f (L.node.symm ⟨k, j⟩) := by
+  refine (Fintype.sum_of_injective (fun j ↦ L.node.symm ⟨k, j⟩)
+    (L.node.symm.injective.comp sigma_mk_injective) _ _ (fun j hj ↦ ?_) fun j ↦ rfl).symm
+  obtain ⟨⟨l, j⟩, rfl⟩ := L.node.symm.surjective j
+  refine hf l ?_ j
+  rintro rfl
+  exact hj ⟨j, rfl⟩
+
+/-- A combination with coefficients in a row of the Cartan matrix involves only the entries in the
+block of the row. -/
+theorem sum_cartanMatrix_node_symm_smul {A : Type*} [AddCommGroup A] (c : b.support → A) (k : κ)
+    (i : Fin (L.type k).dynkinType.rank) :
+    ∑ j, b.cartanMatrix (L.node.symm ⟨k, i⟩) j • c j =
+      ∑ j, (L.type k).dynkinType.cartanMatrix i j • c (L.node.symm ⟨k, j⟩) := by
+  rw [L.sum_eq_sum_node_symm fun l hl j ↦ by
+    rw [L.cartanMatrix_node_symm_of_ne hl.symm, zero_smul]]
+  simp only [L.cartanMatrix_node_symm]
+
 /-- A row of the Cartan matrix, evaluated at a vector, involves only the coordinates in its
 block. -/
 theorem cartanMatrix_mulVec_node_symm (x : b.support → ℤ) (k : κ)
     (i : Fin (L.type k).dynkinType.rank) :
     (b.cartanMatrix *ᵥ x) (L.node.symm ⟨k, i⟩) =
       ((L.type k).dynkinType.cartanMatrix *ᵥ fun j ↦ x (L.node.symm ⟨k, j⟩)) i := by
-  simp only [Matrix.mulVec, dotProduct, ← L.cartanMatrix_node_symm k]
-  refine (Fintype.sum_of_injective (fun j ↦ L.node.symm ⟨k, j⟩)
-    (L.node.symm.injective.comp sigma_mk_injective) _ _ (fun j hj ↦ ?_) fun j ↦ rfl).symm
-  obtain ⟨⟨l, j⟩, rfl⟩ := L.node.symm.surjective j
-  have hkl : k ≠ l := by
-    rintro rfl
-    exact hj ⟨j, rfl⟩
-  rw [L.cartanMatrix_node_symm_of_ne hkl, zero_mul]
+  simpa only [smul_eq_mul, Matrix.mulVec, dotProduct] using L.sum_cartanMatrix_node_symm_smul x k i
 
 /-- **The test nodes detect nonnegativity.** An integral vector `x` that is nonnegative at the test
 nodes, and whose product with the Cartan matrix is nonpositive outside the nodes of the family, is
