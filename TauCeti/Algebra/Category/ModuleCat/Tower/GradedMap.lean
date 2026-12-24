@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Tower.Quotient
+public import TauCeti.Algebra.Category.ModuleCat.Tower.Filtration
 
 /-!
 # Graded criteria for maps of completions
@@ -13,7 +13,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Tower.Quotient
 Let a semilinear map preserve two decreasing filtrations. Injectivity on the initial
 quotient and on each successive quotient implies injectivity after completion.
 Surjectivity passes to completions under the corresponding surjectivity hypotheses.
-The latter statement uses successive corrections to construct compatible lifts.
+In particular, an endomorphism bijective on the initial quotient and acting by
+a unit scalar on each graded piece induces a canonical automorphism of the completion.
 
 The criteria use representatives, so they apply even if the original modules are
 neither separated nor complete. For example, a polynomial in a filtration-raising
@@ -56,61 +57,81 @@ theorem limQuotientsMap_surjective_of_graded
     (h0 : ∀ y, ∃ x, f x - y ∈ G 0)
     (hs : ∀ n, ∀ y ∈ G n, ∃ x ∈ F n, f x - y ∈ G (n + 1)) :
     Function.Surjective (limQuotientsMap hF hG f (fun n ↦ ⟨n, hf n⟩)) := by
+  let hc : ∀ n, ∃ m, F m ≤ (G n).comap f := fun n ↦ ⟨n, hf n⟩
+  let g := limQuotientsMap hF hG f hc
+  have preserve (n : ℕ) : (quotients F hF).limFiltration n ≤
+      ((quotients G hG).limFiltration n).comap g := by
+    cases n with
+    | zero => simp
+    | succ k => exact limFiltration_le_comap_limQuotientsMap F hF hG f hc (hf k)
   intro y
-  let L (n : ℕ) := {x : M // quotientsπ G hG n (f x) = (quotients G hG).limπ n y}
-  have start : Nonempty (L 0) := by
-    obtain ⟨z, hz⟩ := quotientsπ_surjective G hG 0 ((quotients G hG).limπ 0 y)
-    obtain ⟨u, hu⟩ := h0 z
-    exact ⟨u, ((quotientsπ_eq_quotientsπ_iff G hG).mpr hu).trans hz⟩
-  have step (n : ℕ) (x : L n) : ∃ w : L (n + 1), w.val - x.val ∈ F n := by
-    obtain ⟨z, hz⟩ := quotientsπ_surjective G hG (n + 1) ((quotients G hG).limπ (n + 1) y)
-    have h := (quotientsπ_eq_limπ_of_le (Nat.le_succ n) hz).trans x.property.symm
-    obtain ⟨u, hu, he⟩ := hs n _ ((quotientsπ_eq_quotientsπ_iff G hG).mp h)
-    refine ⟨⟨u + x.val, ?_⟩, by simpa using hu⟩
-    rw [← hz, quotientsπ_eq_quotientsπ_iff, map_add, ← sub_sub_eq_add_sub]
-    exact he
-  let x : ∀ n, L n := Nat.rec (motive := L) start.some fun n u ↦ (step n u).choose
-  let v : (quotients F hF).Product := fun n ↦ quotientsπ F hF n (x n).val
-  have hv : v ∈ (quotients F hF).lim := by
-    apply (quotients F hF).mem_lim.mpr
-    intro n
-    dsimp only [v]
-    rw [transition_quotientsπ, quotientsπ_eq_quotientsπ_iff]
-    exact (step n (x n)).choose_spec
-  refine ⟨⟨v, hv⟩, lim_ext _ fun n ↦ ?_⟩
-  exact (limπ_limQuotientsMap hF hG f (fun m ↦ ⟨m, hf m⟩) (hf n)
-    (b := (x n).val) ((quotients F hF).limπ_apply n ⟨v, hv⟩).symm).trans (x n).property
+  suffices Set.SurjOn g ((quotients F hF).limFiltration 0)
+      ((quotients G hG).limFiltration 0) by
+    obtain ⟨x, _, hx⟩ := this (by simp : y ∈ (quotients G hG).limFiltration 0)
+    exact ⟨x, hx⟩
+  apply (quotients F hF).isCompleteFiltration_lim.surjOn
+    (quotients G hG).isCompleteFiltration_lim.eq_zero_of_forall_mem g preserve
+  intro n z hz
+  obtain ⟨v, hv⟩ := quotientsπ_surjective G hG n ((quotients G hG).limπ n z)
+  have lift : ∃ u, toLimQuotients F hF u ∈ (quotients F hF).limFiltration n ∧
+      f u - v ∈ G n := by
+    cases n with
+    | zero => simpa using h0 v
+    | succ k =>
+      rw [limFiltration_succ, LinearMap.mem_ker] at hz
+      have h := (quotientsπ_eq_limπ_of_le (Nat.le_succ k) hv).trans hz
+      obtain ⟨u, hu, he⟩ := hs k v ((quotientsπ_eq_zero_iff G hG).mp h)
+      exact ⟨u, by rw [limFiltration_succ, LinearMap.mem_ker, limπ_apply,
+        coe_toLimQuotients_apply, quotientsπ_eq_zero_iff]; exact hu, he⟩
+  obtain ⟨u, hu, he⟩ := lift
+  refine ⟨_, hu, ?_⟩
+  rw [limFiltration_succ, LinearMap.mem_ker, map_sub, sub_eq_zero,
+    show g _ = _ from limQuotientsMap_toLimQuotients hF hG f hc u,
+    ← LinearMap.comp_apply, limπ_comp_toLimQuotients]
+  exact hv.symm.trans ((quotientsπ_eq_quotientsπ_iff G hG).mpr he).symm
 
 section Scalar
 
-variable {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V]
-  {J : ℕ → Submodule A V}
+variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
+  {J : ℕ → Submodule A V} (hJ : Antitone J)
+  (B : Module.End A V) (c : ℕ → Aˣ)
+  (hB : ∀ n, ∀ x ∈ J n, B x - (c n : A) • x ∈ J (n + 1))
 
-/-- An endomorphism acting by a unit scalar on each graded piece becomes an
-automorphism after completion. The unit may depend on the filtration step. -/
-theorem exists_equiv_limQuotients_of_unit_scalar (hJ : Antitone J) (h0 : J 0 = ⊤)
-    (B : Module.End A V) (c : ℕ → Aˣ)
-    (hB : ∀ n, ∀ x ∈ J n, B x - (c n : A) • x ∈ J (n + 1)) :
-    ∃ e : (quotients J hJ).lim ≃ₗ[A] (quotients J hJ).lim,
-      (∀ x, e (toLimQuotients J hJ x) = toLimQuotients J hJ (B x)) ∧
-      ∀ n x y, quotientsπ J hJ n y = (quotients J hJ).limπ n x →
-        (quotients J hJ).limπ n (e x) = quotientsπ J hJ n (B y) := by
-  have hb (n : ℕ) : J n ≤ (J n).comap B := by
-    intro x hx
-    have h := hJ (Nat.le_succ n) (hB n x hx)
-    exact (Submodule.sub_mem_iff_left _ ((J n).smul_mem (c n : A) hx)).mp h
+include hJ hB in
+/-- Acting by scalars on the successive quotients preserves the filtration. -/
+theorem le_comap_of_unit_scalar (n : ℕ) : J n ≤ (J n).comap B := by
+  intro x hx
+  have h := hJ (Nat.le_succ n) (hB n x hx)
+  exact (Submodule.sub_mem_iff_left _ ((J n).smul_mem (c n : A) hx)).mp h
+
+variable (hi0 : (J 0).comap B ≤ J 0) (hs0 : ∀ y, ∃ x, B x - y ∈ J 0)
+
+include hi0 hs0 in
+/-- Bijectivity on the initial quotient and unit scalars on successive quotients
+imply bijectivity after completion. -/
+theorem limQuotientsMap_bijective_of_unit_scalar :
+    Function.Bijective (limQuotientsMap hJ hJ B
+      (fun n ↦ ⟨n, le_comap_of_unit_scalar hJ B c hB n⟩)) := by
   have hi (n : ℕ) (x : V) (hx : x ∈ J n) (he : B x ∈ J (n + 1)) : x ∈ J (n + 1) := by
     have h := (Submodule.sub_mem_iff_right _ he).mp (hB n x hx)
     simpa [smul_smul] using (J (n + 1)).smul_mem (↑(c n)⁻¹ : A) h
   have hs (n : ℕ) (y : V) (hy : y ∈ J n) : ∃ x ∈ J n, B x - y ∈ J (n + 1) := by
     have h := (J n).smul_mem (↑(c n)⁻¹ : A) hy
     exact ⟨_, h, by simpa [smul_smul] using hB n _ h⟩
-  let hc : ∀ n, ∃ m, J m ≤ (J n).comap B := fun n ↦ ⟨n, hb n⟩
-  refine ⟨LinearEquiv.ofBijective (limQuotientsMap hJ hJ B hc)
-    ⟨limQuotientsMap_injective_of_graded hJ hJ B hb (by simp [h0]) hi,
-      limQuotientsMap_surjective_of_graded hJ hJ B hb (fun _ ↦ ⟨0, by simp [h0]⟩) hs⟩,
-    limQuotientsMap_toLimQuotients hJ hJ B hc, ?_⟩
-  exact fun n _ _ hy ↦ limπ_limQuotientsMap hJ hJ B hc (hb n) hy
+  have hb := le_comap_of_unit_scalar hJ B c hB
+  exact ⟨limQuotientsMap_injective_of_graded hJ hJ B hb hi0 hi,
+    limQuotientsMap_surjective_of_graded hJ hJ B hb hs0 hs⟩
+
+/-- The completion automorphism for an endomorphism bijective on the initial quotient
+and acting by a unit scalar on each successive quotient. -/
+noncomputable def limQuotientsEquivOfUnitScalar (hi0 : (J 0).comap B ≤ J 0)
+    (hs0 : ∀ y, ∃ x, B x - y ∈ J 0) :
+    (quotients J hJ).lim ≃ₗ[A] (quotients J hJ).lim :=
+  LinearEquiv.ofBijective _ (limQuotientsMap_bijective_of_unit_scalar hJ B c hB hi0 hs0)
+
+@[simp] theorem limQuotientsEquivOfUnitScalar_apply (x : (quotients J hJ).lim) :
+    limQuotientsEquivOfUnitScalar hJ B c hB hi0 hs0 x =
+      limQuotientsMap hJ hJ B (fun n ↦ ⟨n, le_comap_of_unit_scalar hJ B c hB n⟩) x := by rfl
 
 end Scalar
 
