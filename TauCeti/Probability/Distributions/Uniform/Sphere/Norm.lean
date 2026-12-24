@@ -77,8 +77,9 @@ variable {E G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 /-- **Polar factorization of Gaussian expectations.** For any positively `1`-homogeneous map
 `f : E → G` into a real normed space, the standard Gaussian integral of `f` factors into the first
 moment of `chiMeasure (finrank ℝ E) 1` times the uniform spherical integral of `f`. Neither
-completeness of `G` nor nontriviality of `E` is required, and `f` need not be measurable: if it is
-not, both integrals of `f` are `0`. -/
+completeness of `G` nor nontriviality of `E` is required, and no measurability of `f` is assumed:
+if `f` is not a.e. strongly measurable for `stdGaussian E` (equivalently, on the unit sphere for
+`uniformSphereMeasure E`), both integrals are `0`. -/
 theorem integral_stdGaussian_of_posHomog [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → G}
     (hf_homog : ∀ {r : ℝ}, 0 < r → ∀ x : E, f (r • x) = r • f x) :
     ∫ x, f x ∂stdGaussian E =
@@ -95,7 +96,7 @@ theorem integral_stdGaussian_of_posHomog [NormedAddCommGroup G] [NormedSpace ℝ
       AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ f u) (uniformSphereMeasure E)
   swap
   · rw [integral_non_aestronglyMeasurable hf_meas, smul_zero, integral_non_aestronglyMeasurable
-      fun h ↦ hf_meas (aestronglyMeasurable_uniformSphereMeasure_of_posHomog h hf_homog)]
+      fun h ↦ hf_meas (h.uniformSphereMeasure_of_posHomog hf_homog)]
   · have : IsProbabilityMeasure (chiMeasure (Module.finrank ℝ E) 1) :=
       isProbabilityMeasure_chiMeasure (Nat.cast_nonneg _) one_pos
     obtain ⟨e⟩ : Nonempty (sphere (0 : E) 1) :=

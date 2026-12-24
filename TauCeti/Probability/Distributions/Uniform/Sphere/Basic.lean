@@ -54,7 +54,7 @@ The radial factorization comes from the polar-coordinate formula
   and radius of a finite radial density is the product of the uniform law and the radius law.
 * `TauCeti.Probability.stdGaussian_map_sphereDirection_prod_norm`: the direction and radius of a
   standard Gaussian vector are independent, uniform on the sphere and chi distributed.
-* `TauCeti.Probability.aestronglyMeasurable_uniformSphereMeasure_of_posHomog`: a positively
+* `MeasureTheory.AEStronglyMeasurable.uniformSphereMeasure_of_posHomog`: a positively
   homogeneous map that is a.e. strongly measurable for the standard Gaussian is so on the sphere.
 * `TauCeti.Probability.stdGaussian_eq_uniformSphereMeasure_of_smul_mem`: the standard Gaussian
   measure of a cone is the uniform measure of its trace on the sphere.
@@ -325,8 +325,8 @@ theorem stdGaussian_map_sphereDirection (e : sphere (0 : E) 1) :
 /-- If a positively `1`-homogeneous map is a.e. strongly measurable for the standard Gaussian, then
 its restriction to the unit sphere is a.e. strongly measurable for the uniform law. In dimension
 zero the uniform law is zero. -/
-theorem aestronglyMeasurable_uniformSphereMeasure_of_posHomog {G : Type*} [TopologicalSpace G]
-    [MulAction ℝ G] [ContinuousConstSMul ℝ G] {f : E → G}
+theorem _root_.MeasureTheory.AEStronglyMeasurable.uniformSphereMeasure_of_posHomog
+    {G : Type*} [TopologicalSpace G] [MulAction ℝ G] [ContinuousConstSMul ℝ G] {f : E → G}
     (hf : AEStronglyMeasurable f (stdGaussian E))
     (hf_homog : ∀ {r : ℝ}, 0 < r → ∀ x : E, f (r • x) = r • f x) :
     AEStronglyMeasurable (fun u : sphere (0 : E) 1 ↦ f u) (uniformSphereMeasure E) := by
