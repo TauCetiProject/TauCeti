@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Star
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Instances.Matrix
+import TauCeti.Analysis.RCLike.SesquilinearForm
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
 # The positive ball of a Hermitian matrix
@@ -27,6 +29,8 @@ the positive lines.
 * `Matrix.zero_mem_positiveBall_iff_of_apply_eq`: if `e x = (1, 0)`, then `0` is in the positive
   ball exactly when the real part of the form is positive at `x`.
 * `Matrix.isOpen_positiveBall`: the positive ball is open.
+* `Matrix.convex_positiveBall`: if the real part of the form is nonpositive on the hyperplane
+  `e⁻¹ (0 × 𝕜ᵐ)`, the positive ball is convex.
 * `Matrix.IsHermitian.starConvex_positiveBall`: for a Hermitian matrix, if the form is positive at
   the base point `e.symm (1, 0)` and every vector `e.symm (0, b)` is orthogonal to the base point
   for the form of `H`, the positive ball is star-convex at `0`.
@@ -64,6 +68,13 @@ theorem mem_positiveBall {H : Matrix n n 𝕜} {e : (n → 𝕜) ≃ₗ[𝕜] �
     b ∈ H.positiveBall e ↔ 0 < re (e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b))) :=
   Iff.rfl
 
+/-- At a point `b` of the positive ball the form does not vanish at `e.symm (1, b)`. -/
+theorem dotProduct_mulVec_ne_zero_of_mem_positiveBall {H : Matrix n n 𝕜}
+    {e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)}
+    {b : m → 𝕜} (hb : b ∈ H.positiveBall e) :
+    e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0 :=
+  fun h ↦ (mem_positiveBall.mp hb).ne' (by rw [h, map_zero])
+
 /-- If the coordinates `e` send `x` to `(1, 0)`, then `0` is in the positive ball exactly when the
 real part of the form is positive at `x`. -/
 theorem zero_mem_positiveBall_iff_of_apply_eq {H : Matrix n n 𝕜}
@@ -83,6 +94,35 @@ theorem isOpen_positiveBall (H : Matrix n n 𝕜) (e : (n → 𝕜) ≃ₗ[𝕜]
     (e.symm : 𝕜 × (m → 𝕜) →ₗ[𝕜] n → 𝕜).continuous_of_finiteDimensional.comp (by fun_prop)
   exact isOpen_lt continuous_const
     (continuous_re.comp (he.dotProduct ((continuous_const.matrix_mulVec (he.star)))))
+
+/-- **The positive ball is convex** when the real part of the form is nonpositive on the
+hyperplane `e⁻¹ (0 × 𝕜ᵐ)`, for any square matrix `H`. This complements
+`Matrix.IsHermitian.starConvex_positiveBall`, which asks for a Hermitian `H`, positivity of the
+form at the base point `e.symm (1, 0)` and orthogonality of the hyperplane to the base point, but
+not for a sign condition on the hyperplane, and gives star-convexity at `0`. -/
+theorem convex_positiveBall {H : Matrix n n 𝕜} {e : (n → 𝕜) ≃ₗ[𝕜] 𝕜 × (m → 𝕜)}
+    (h : ∀ d : m → 𝕜, re (e.symm (0, d) ⬝ᵥ H *ᵥ star (e.symm (0, d))) ≤ 0) :
+    Convex ℝ (H.positiveBall e) := by
+  -- For `x = e.symm (1, b)`, `x' = e.symm (1, b')` and `t + s = 1`, the real part `Q` of the form
+  -- satisfies `Q (t x + s x') + t s Q (x - x') = t Q x + s Q x'`, with `x - x'` the vector
+  -- `e.symm (0, b - b')`, where `Q ≤ 0`: so `b ↦ Q (e.symm (1, b))` is concave, and the ball is a
+  -- superlevel set of this map.
+  have hf : ConcaveOn ℝ Set.univ
+      fun b : m → 𝕜 ↦ re (e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b))) := by
+    refine ⟨convex_univ, fun b _ b' _ t s ht hs hts ↦ ?_⟩
+    have hcombo : t • e.symm (1, b) + s • e.symm (1, b') = e.symm (1, t • b + s • b') := by
+      rw [← LinearMapClass.map_smul_of_tower, ← LinearMapClass.map_smul_of_tower, ← map_add]
+      simp only [Prod.smul_mk, Prod.mk_add_mk, ← add_smul, hts, one_smul]
+    -- the form is `x ↦ a x x` for the sesquilinear form `a u v = star u ⬝ᵥ Hᵀ *ᵥ v` of `Hᵀ`
+    have key := (toLinearMap₂'Aux (S₁ := 𝕜) (starRingEnd 𝕜) (RingHom.id 𝕜)
+      Hᵀ).re_apply_combo_self_add_mul_sub hts (e.symm (1, b)) (e.symm (1, b'))
+    rw [hcombo, ← map_sub, Prod.mk_sub_mk, sub_self] at key
+    simp only [toLinearMap₂'Aux_star_apply, dotProduct_transpose_mulVec] at key
+    simp only [smul_eq_mul]
+    linarith [mul_nonneg (mul_nonneg ht hs) (neg_nonneg.mpr (h (b - b')))]
+  convert hf.convex_gt 0 using 1
+  ext b
+  simp
 
 /-- For a Hermitian matrix `H` and linear coordinates `e`, if the form is positive at the base
 point `e.symm (1, 0)` and every vector `e.symm (0, b)` is orthogonal to the base point for the

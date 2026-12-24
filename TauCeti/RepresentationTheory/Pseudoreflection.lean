@@ -38,8 +38,6 @@ group of every codimension-one point of `Spec Sym(V*)`, so the residual quotient
 
 ## Main results
 
-* `Representation.map_fixedSubmodule_conj`: `ρ h` carries the fixed space of `g` onto that of
-  `h * g * h⁻¹`.
 * `Representation.finrank_quotient_fixedSubmodule_conj`: conjugation preserves the codimension
   of the fixed space.
 * `Representation.fixedSubmodule_inv`: an element and its inverse have the same fixed space.
@@ -69,12 +67,6 @@ namespace Representation
 
 variable {K G V : Type*} [Field K] [Group G] [AddCommGroup V] [Module K V]
 variable (ρ : Representation K G V)
-
-/-- `ρ h` carries the fixed space of `g` onto the fixed space of `h * g * h⁻¹`. -/
-theorem map_fixedSubmodule_conj (h g : G) :
-    (ρ g).fixedSubmodule.map (ρ h) = (ρ (h * g * h⁻¹)).fixedSubmodule :=
-  (LinearMap.GeneralLinearGroup.generalLinearEquiv K V (ρ.asGroupHom h)).map_fixedSubmodule <| by
-    simp [asGroupHom_apply, ← Module.End.mul_eq_comp, ← map_mul]
 
 /-- Conjugating `g` by `h` does not change the codimension of its fixed space. -/
 theorem finrank_quotient_fixedSubmodule_conj (h g : G) :
