@@ -38,6 +38,9 @@ generic Shapiro map with `res a ⌣ b`, while the coefficient trace sends this f
 * `TauCeti.coindTopPairing_trace`, `TauCeti.coindTopPairing_coindTraceHom`: the trace commutes
   with the pairing.
 * `TauCeti.TopPairing.cup_projection`: **the projection formula in every bidegree**.
+* `TauCeti.ContinuousCohomology.corestriction_cup_res`: the projection formula for discrete
+  modules, for the corestriction `TauCeti.ContinuousCohomology.corestriction` of discrete
+  modules.
 
 ## References
 
@@ -311,5 +314,70 @@ theorem cup_projection [TotallyDisconnectedSpace G]
     (coindTopPairing_coindTraceHom U hU Y₀ Z₀ P) m n a b
 
 end TopPairing
+
+/-! ### Discrete coefficient modules -/
+
+namespace ContinuousCohomology
+
+variable {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G] (U : Subgroup G) (hU : IsOpen (U : Set G)) [U.FiniteIndex]
+  {M N P : Type v} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+  [DistribMulAction G M] [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
+  [DistribMulAction G N] [ContinuousSMul G N] [AddCommGroup P] [TopologicalSpace P]
+  [DiscreteTopology P] [DistribMulAction G P] [ContinuousSMul G P]
+  (μ : M →+ N →+ P) (hμ : ∀ (g : G) (m : M) (n : N), μ (g • m) (g • n) = g • μ m n)
+
+/-- **The projection formula for discrete modules** in every bidegree: for an equivariant
+biadditive map `μ : M × N → P` of discrete `G`-modules, `a ∈ Hᵐ(G, M)` and `b ∈ Hⁿ(U, N)`,
+`cor (res a ⌣ b) = a ⌣ cor b`, for the all-degree corestriction
+`TauCeti.ContinuousCohomology.corestriction` of discrete modules. -/
+theorem corestriction_cup_res (m n : ℕ)
+    (a : continuousCohomology m (ofDiscreteModule ℤ G M))
+    (b : continuousCohomology n (ofDiscreteModule ℤ U N)) :
+    corestriction U P hU (m + n)
+        ((ofDiscreteModulePairing μ fun (u : U) ↦ hμ u).cup m n
+          (res U (ofDiscreteModule ℤ G M) m a) b) =
+      (ofDiscreteModulePairing μ hμ).cup m n a (corestriction U N hU n b) := by
+  have hUc := U.isClosed_of_isOpen hU
+  -- the coinduced pairing `M × Coind N → Coind P`, `(x, f) ↦ (g ↦ μ (g • x) (f g))`
+  let Q := ofDiscreteModulePairing (G := G)
+    (DiscreteCoind.pairing U hU μ fun (u : U) ↦ hμ u)
+    (DiscreteCoind.pairing_smul U hU μ fun (u : U) ↦ hμ u)
+  have hQ (x : M) (f : DiscreteCoind G U N) :
+      Q.bil x f = DiscreteCoind.pairing U hU μ (fun (u : U) ↦ hμ u) x f :=
+    ofDiscreteModulePairing_bil_apply _ _ x f
+  obtain ⟨b', rfl⟩ : ∃ b', shapiroMap U N n b' = b :=
+    ⟨(shapiroIso U hUc N n).inv b, by
+      rw [← ConcreteCategory.comp_apply, shapiroIso_inv_shapiroMap]; rfl⟩
+  -- evaluation at `1` turns the cup product along `Q` into `res a ⌣ b`
+  have hshapiro : shapiroMap U P (m + n) (Q.cup m n a b') =
+      (ofDiscreteModulePairing μ fun (u : U) ↦ hμ u).cup m n
+        (res U (ofDiscreteModule ℤ G M) m a) (shapiroMap U N n b') := by
+    rw [shapiroMap_def, shapiroMap_def, res_def]
+    refine Q.cup_map _ _ _ _ _ (fun x f ↦ ?_) m n a b'
+    -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
+    -- with `DiscreteCoind G U N` and `DiscreteCoind G U P` up to unfolding `ofDiscreteModule`
+    refine (ofDiscreteModulePair_hom_apply _ _ _ _).trans ?_
+    refine (congrArg (DiscreteCoind.eval G U P) (hQ x f)).trans ?_
+    refine (DiscreteCoind.eval_pairing U hU μ _ x f).trans ?_
+    refine ((ofDiscreteModulePairing_bil_apply (G := U) μ (fun (u : U) ↦ hμ u) x _).trans ?_).symm
+    exact congrArg (μ x) (ofDiscreteModulePair_hom_apply (R := ℤ) _
+      (DiscreteCoind.eval G U N).toIntLinearMap _ (f : DiscreteCoind G U N))
+  -- the trace turns the cup product along `Q` into the cup product along `μ`
+  have htrace := Q.cup_coeffMap_left_id (ofDiscreteModulePairing μ hμ)
+    (ofDiscreteModuleMap (DiscreteCoind.trace G U N).toAddMonoidHom.toIntLinearMap
+      fun g f ↦ _root_.map_smul (DiscreteCoind.trace G U N) g f)
+    (ofDiscreteModuleMap (DiscreteCoind.trace G U P).toAddMonoidHom.toIntLinearMap
+      fun g f ↦ _root_.map_smul (DiscreteCoind.trace G U P) g f) (fun x f ↦ ?_) m n a b'
+  · rw [← hshapiro, ← ConcreteCategory.comp_apply, shapiroMap_comp_corestriction, htrace,
+      ← ConcreteCategory.comp_apply (shapiroMap U N n), shapiroMap_comp_corestriction]
+  · refine (ofDiscreteModuleMap_hom_apply _ _ _).trans ?_
+    refine (congrArg (DiscreteCoind.trace G U P) (hQ x f)).trans ?_
+    refine (DiscreteCoind.trace_pairing U hU μ hμ x f).trans ?_
+    refine ((ofDiscreteModulePairing_bil_apply μ hμ x _).trans ?_).symm
+    exact congrArg (μ x) (ofDiscreteModuleMap_hom_apply (R := ℤ) (G := G)
+      (DiscreteCoind.trace G U N).toAddMonoidHom.toIntLinearMap _ (f : DiscreteCoind G U N))
+
+end ContinuousCohomology
 
 end TauCeti
