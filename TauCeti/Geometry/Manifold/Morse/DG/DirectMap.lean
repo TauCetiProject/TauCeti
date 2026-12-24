@@ -129,6 +129,9 @@ the change of collapse map requires.
 * `TauCeti.IsAdaptedPseudoGradient.morseDirectCocycle_ν_eq_zero_of_mapsTo`: if `φ` maps
   `{f₀ ≤ a}` into `{f₁ ≤ b}`, the continuation cocycle of the direct map vanishes from the sublevel
   `{f₀ ≤ a}` to the critical points above `b`.
+* `TauCeti.IsAdaptedPseudoGradient.morseDirectCocycle_ν_eq_zero_of_mapsTo_lt`: if `φ` maps
+  `{f₀ < a}` into `{f₁ < b}`, it vanishes from the strict sublevel `{f₀ < a}` to the critical points
+  at or above `b`.
 * `TauCeti.IsAdaptedPseudoGradient.loopChainMap_morseContinuationCocycle_ν` and
   `loopChainMap_barraudCorneaCollapseCocycle_ν` (in the same namespace): the continuation cocycle
   along `φ` and the continuation cocycle of a homotopy of collapse maps are natural in the target.
@@ -450,6 +453,22 @@ theorem morseDirectCocycle_ν_eq_zero_of_mapsTo {a b : ℝ}
       fun h ↦ hxy.ne (by rw [h]), zero_mul]
   · rw [morseContinuationCocycle_ν_eq_zero_of_mapsTo hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
       hdense₁ hθφ hθ _ _ T hab (hyx.trans hx) hz, mul_zero]
+
+/-- **The continuation cocycle of the direct map along a map of strict sublevels.** If `φ` maps
+`{f₀ < a}` into `{f₁ < b}`, the entry of the continuation cocycle of the direct map from a critical
+point `x` of `f₀` with `f₀ x < a` to a critical point `z` of `f₁` with `b ≤ f₁ z` vanishes: `φ` maps
+the compact sublevel `{f₀ ≤ f₀ x}` into a sublevel `{f₁ ≤ b'}` with `b' < b`. -/
+theorem morseDirectCocycle_ν_eq_zero_of_mapsTo_lt {a b : ℝ}
+    (hφ : MapsTo φ {m | f₀ m < a} {m | f₁ m < b})
+    {x : criticalPoints 𝓘(ℝ, E) f₀} {z : criticalPoints 𝓘(ℝ, E') f₁} (hx : f₀ x < a)
+    (hz : b ≤ f₁ z) :
+    (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν x
+      z = 0 := by
+  obtain ⟨m, hm, hmax⟩ := (isClosed_le hf₀.contMDiff.continuous continuous_const).isCompact
+    |>.exists_isMaxOn (s := {m | f₀ m ≤ f₀ x}) ⟨x, le_refl (f₀ x)⟩
+      (hf₁.contMDiff.continuous.comp φ.continuous).continuousOn
+  exact morseDirectCocycle_ν_eq_zero_of_mapsTo hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀
+    hθφ hθ g hg H Tm T (fun _ hy ↦ hmax hy) le_rfl ((hφ (hm.trans_lt hx)).trans_le hz)
 
 /-- **The continuation cocycle of the direct map from a critical point of index `0` is a unit
 along a single configuration.** If the `0`-chain of `T` on the continuation space `N(p, r)` from a

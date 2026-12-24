@@ -35,6 +35,8 @@ of the target.
 
 * `TauCeti.TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso`: the twisted complex of `m`
   with coefficients `f^* M` is the twisted complex of `f ∘ m` with coefficients `M`.
+* `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfMapEq`: the same isomorphism onto the twisted
+  complex of a cocycle `m₁` with `f ∘ m = m₁`.
 
 ## Main results
 
@@ -44,6 +46,10 @@ of the target.
 * `TauCeti.TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso_hom_naturality`,
   `TauCeti.TwistingCocycle.twistedCochainComplexRestrictScalarsObjIso_inv_naturality`: they are
   natural in the coefficient module.
+* `TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_hom_f`,
+  `TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_inv_f` and
+  `TauCeti.TwistingCocycle.twistedCochainComplexIsoOfMapEq_hom_naturality`: the same for the
+  isomorphism through a given image cocycle.
 
 ## References
 
@@ -165,6 +171,82 @@ theorem twistedCochainComplexRestrictScalarsObjIso_inv_naturality
       m.twistedCochainComplexMap _ _ ((DGRightModuleCat.restrictScalars f).map ψ) := by
   rw [Iso.comp_inv_eq, Category.assoc, twistedCochainComplexRestrictScalarsObjIso_hom_naturality,
     Iso.inv_hom_id_assoc]
+
+variable {m} {m₁ : TwistingCocycle ℬ dB P ind}
+
+/-- **The twisted complex with restricted coefficients, through a given image cocycle.** If `m₁` is
+the image of `m` under `f`, the twisted complex of `m` with coefficients in the restriction of
+scalars `f^* M` is isomorphic to the twisted complex of `m₁` with coefficients in `M`, by the
+identity of the underlying functions on the generators. For `m₁` the cocycle `m.map f` itself this
+is `twistedCochainComplexRestrictScalarsObjIso`. -/
+noncomputable def twistedCochainComplexIsoOfMapEq (e : m.map f = m₁)
+    (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    m.twistedCochainComplex ((DGRightModuleCat.restrictScalars f).obj M).differential
+        ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule ≅
+      m₁.twistedCochainComplex M.differential M.isDGRightModule :=
+  m.twistedCochainComplexRestrictScalarsObjIso f M ≪≫
+    eqToIso (congrArg (twistedCochainComplex · M.differential M.isDGRightModule) e)
+
+/-- The isomorphism `twistedCochainComplexIsoOfMapEq` is the isomorphism with restricted
+coefficients followed by the identification of two equal cocycles. -/
+theorem twistedCochainComplexIsoOfMapEq_def (e : m.map f = m₁)
+    (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    twistedCochainComplexIsoOfMapEq f e M =
+      m.twistedCochainComplexRestrictScalarsObjIso f M ≪≫
+        eqToIso (congrArg (twistedCochainComplex · M.differential M.isDGRightModule) e) :=
+  (rfl)
+
+/-- For the image cocycle `m.map f` itself, `twistedCochainComplexIsoOfMapEq` is
+`twistedCochainComplexRestrictScalarsObjIso`. -/
+@[simp]
+theorem twistedCochainComplexIsoOfMapEq_rfl (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    twistedCochainComplexIsoOfMapEq f (rfl : m.map f = m.map f) M =
+      m.twistedCochainComplexRestrictScalarsObjIso f M := by
+  rw [twistedCochainComplexIsoOfMapEq_def, eqToIso_refl, Iso.trans_refl]
+
+/-- The isomorphism `twistedCochainComplexIsoOfMapEq` is the identity of the underlying functions on
+the generators. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_hom_f (e : m.map f = m₁)
+    (M : DGRightModuleCat.{uR, uB, uM} hB) (n : ℤ)
+    (a : (m.twistedCochainComplex ((DGRightModuleCat.restrictScalars f).obj M).differential
+      ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule).X n) :
+    (twistedCochainComplexXEquiv m₁.mem_graded m₁.twisting M.isDGRightModule n
+        (((twistedCochainComplexIsoOfMapEq f e M).hom.f n).hom a) : P → M) =
+      fun x ↦ DGRightModuleCat.restrictScalarsEquiv f M
+        ((twistedCochainComplexXEquiv m.mem_graded m.twisting
+          ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule n a).val x) := by
+  subst e
+  rw [twistedCochainComplexIsoOfMapEq_rfl]
+  exact m.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f f M n a
+
+/-- The inverse of `twistedCochainComplexIsoOfMapEq` is the identity of the underlying functions on
+the generators. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_inv_f (e : m.map f = m₁)
+    (M : DGRightModuleCat.{uR, uB, uM} hB) (n : ℤ)
+    (a : (m₁.twistedCochainComplex M.differential M.isDGRightModule).X n) :
+    (twistedCochainComplexXEquiv m.mem_graded m.twisting
+        ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule n
+        (((twistedCochainComplexIsoOfMapEq f e M).inv.f n).hom a) :
+          P → (DGRightModuleCat.restrictScalars f).obj M) =
+      fun x ↦ (DGRightModuleCat.restrictScalarsEquiv f M).symm
+        ((twistedCochainComplexXEquiv m₁.mem_graded m₁.twisting M.isDGRightModule n a).val x) := by
+  subst e
+  rw [twistedCochainComplexIsoOfMapEq_rfl]
+  exact m.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_inv_f f M n a
+
+/-- **The isomorphism `twistedCochainComplexIsoOfMapEq` is natural in the module.** -/
+@[reassoc]
+theorem twistedCochainComplexIsoOfMapEq_hom_naturality (e : m.map f = m₁)
+    {M N : DGRightModuleCat.{uR, uB, uM} hB} (ψ : M ⟶ N) :
+    m.twistedCochainComplexMap _ _ ((DGRightModuleCat.restrictScalars f).map ψ) ≫
+        (twistedCochainComplexIsoOfMapEq f e N).hom =
+      (twistedCochainComplexIsoOfMapEq f e M).hom ≫
+        m₁.twistedCochainComplexMap M.isDGRightModule N.isDGRightModule ψ := by
+  subst e
+  rw [twistedCochainComplexIsoOfMapEq_rfl, twistedCochainComplexIsoOfMapEq_rfl]
+  exact m.twistedCochainComplexRestrictScalarsObjIso_hom_naturality f ψ
 
 end TwistingCocycle
 
