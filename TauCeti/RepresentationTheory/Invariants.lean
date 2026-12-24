@@ -17,6 +17,8 @@ import Mathlib.Algebra.Category.ModuleCat.Free
 import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.CategoryTheory.Filtered.Final
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RepresentationTheory.Rep.Iso
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.RepresentationTheory.Irreducible
@@ -129,6 +131,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Representation.Equiv.invariantsLinearEquiv`: equivalent representations have isomorphic
   invariants, and `Representation.Equiv.apply_mem_invariants_iff`: an equivalence detects
   invariance of a vector.
+* `Representation.Equiv.quotientInvariantsLinearEquiv`: equivalent representations have isomorphic
+  quotients by their invariants.
 * `Representation.Equiv.quotientToInvariants`: for a normal subgroup `S`, an equivalence of
   representations of `G` is an equivalence of the representations of `G ⧸ S` on the
   `S`-invariants.
@@ -145,6 +149,13 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   under `U'.subgroupOf U` are the `U'`-invariants of `ρ`.
 * `Representation.invariants_prod`, `Representation.invariants_directSum`: the invariants of a
   direct sum are the product of the invariants.
+* `Representation.finrank_quotient_invariants_prod`: the codimension of the invariants is additive
+  on direct sums.
+* `Representation.invariants_comp_subtype_eq_top_iff`: a subgroup fixes every vector exactly when it
+  lies in the kernel.
+* `Representation.finrank_quotient_invariants_comp_subtype_eq_zero_iff`: over a field, if the
+  invariants of a subgroup have finite codimension, that codimension is zero exactly when the
+  subgroup lies in the kernel.
 * `Representation.prod_comp`, `Representation.directSum_comp`: restricting a direct sum along a
   homomorphism gives the direct sum of the restrictions.
 * `Representation.subrepresentation_comp`: restricting a subrepresentation along a group
@@ -351,6 +362,38 @@ theorem invariants_prod {k G V W : Type*} [CommRing k] [Group G] [AddCommGroup V
     invariants (ρ.prod σ) = (invariants ρ).prod (invariants σ) := by
   ext x
   simp [mem_invariants, Prod.ext_iff, forall_and]
+
+/-- **The codimension of the invariants is additive on direct sums**, over a field, when both
+codimensions are finite. -/
+theorem finrank_quotient_invariants_prod {k G V W : Type*} [Field k] [Group G] [AddCommGroup V]
+    [Module k V] [AddCommGroup W] [Module k W] (ρ : Representation k G V)
+    (σ : Representation k G W) [FiniteDimensional k (V ⧸ ρ.invariants)]
+    [FiniteDimensional k (W ⧸ σ.invariants)] :
+    Module.finrank k ((V × W) ⧸ invariants (ρ.prod σ)) =
+      Module.finrank k (V ⧸ ρ.invariants) + Module.finrank k (W ⧸ σ.invariants) := by
+  have hker : LinearMap.ker (ρ.invariants.mkQ.prodMap σ.invariants.mkQ) =
+      ρ.invariants.prod σ.invariants := by
+    rw [LinearMap.ker_prodMap, Submodule.ker_mkQ, Submodule.ker_mkQ]
+  rw [invariants_prod, ← hker, (LinearMap.quotKerEquivOfSurjective _
+    ((Submodule.mkQ_surjective _).prodMap (Submodule.mkQ_surjective _))).finrank_eq,
+    Module.finrank_prod]
+
+/-- **A subgroup fixes every vector exactly when it lies in the kernel** of the representation. -/
+theorem invariants_comp_subtype_eq_top_iff {k G V : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) (H : Subgroup G) :
+    invariants (ρ.comp H.subtype) = ⊤ ↔ H ≤ ρ.ker := by
+  simp only [Submodule.eq_top_iff', mem_invariants, IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker,
+    LinearMap.ext_iff, Subtype.forall]
+  exact ⟨fun h g hg v ↦ h v g hg, fun h v g hg ↦ h hg v⟩
+
+/-- Over a field, if the invariants of a subgroup `H` have finite codimension, that codimension is
+zero exactly when `H` acts trivially. -/
+theorem finrank_quotient_invariants_comp_subtype_eq_zero_iff {k G V : Type*} [Field k] [Group G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) (H : Subgroup G)
+    [FiniteDimensional k (V ⧸ invariants (ρ.comp H.subtype))] :
+    Module.finrank k (V ⧸ invariants (ρ.comp H.subtype)) = 0 ↔ H ≤ ρ.ker := by
+  rw [Module.finrank_zero_iff, Submodule.Quotient.subsingleton_iff,
+    invariants_comp_subtype_eq_top_iff]
 
 /-- The invariants of a direct sum of a finite family correspond, under the identification of the
 direct sum with the product, to the product of the invariants. -/
@@ -805,6 +848,19 @@ theorem apply_mem_invariants_iff (φ : ρ.Equiv σ) {x : V} :
   ⟨fun hx g ↦ φ.toLinearEquiv.injective <|
       (IntertwiningMap.isIntertwining ρ σ φ.toIntertwiningMap g x).trans (hx g),
     fun hx ↦ (φ.invariantsLinearEquiv ⟨x, hx⟩).property⟩
+
+/-- **Equivalent representations have isomorphic quotients by their invariants.** For the
+invariants of a subgroup `H`, apply this to the restriction `φ.res H.subtype`. -/
+noncomputable def quotientInvariantsLinearEquiv (φ : ρ.Equiv σ) :
+    (V ⧸ ρ.invariants) ≃ₗ[k] W ⧸ σ.invariants :=
+  Submodule.Quotient.equiv _ _ φ.toLinearEquiv <| by
+    ext w
+    rw [Submodule.mem_map_equiv, coe_symm, ← φ.apply_mem_invariants_iff, apply_symm_apply]
+
+@[simp]
+theorem quotientInvariantsLinearEquiv_mk (φ : ρ.Equiv σ) (x : V) :
+    φ.quotientInvariantsLinearEquiv (Submodule.Quotient.mk x) = Submodule.Quotient.mk (φ x) :=
+  (rfl)
 
 end Representation.Equiv
 

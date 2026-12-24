@@ -9,10 +9,9 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Isomorphisms
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.Quotient
 
 /-!
 # Lower Artin and Swan conductors
@@ -29,11 +28,12 @@ extension of complete discretely valued fields with perfect residue field, `G` i
 `G` (Serre, *Corps Locaux*, VI §2); the wild part `Sw(ρ)` is the term that the tame part
 `codim V^{G₀}` misses.
 
-Both sums truncate once `ρ` is trivial on some `Gₙ` (`lowerArtinConductor_eq_sum_range_of_le_ker`,
-`lowerSwanConductor_eq_sum_range_of_le_ker`), which is automatic for a faithful action with finite
-inertia on a Noetherian local ring (`exists_ramificationGroup_le_ker`). For finite inertia they are
-related by `a(ρ) = Sw(ρ) + codim V^{G₀}` (`lowerArtinConductor_eq_lowerSwanConductor_add`); in the
-tame case only the inertia term contributes (`lowerArtinConductor_eq_inertia_codimension_of_tame`).
+Over a nontrivial coefficient ring, both sums truncate once `ρ` is trivial on some `Gₙ`
+(`lowerArtinConductor_eq_sum_range_of_le_ker`, `lowerSwanConductor_eq_sum_range_of_le_ker`), which
+is automatic for a faithful action with finite inertia on a Noetherian local ring
+(`exists_ramificationGroup_le_ker`). If moreover inertia is finite, they are related by
+`a(ρ) = Sw(ρ) + codim V^{G₀}` (`lowerArtinConductor_eq_lowerSwanConductor_add`); in the tame case
+only the inertia term contributes (`lowerArtinConductor_eq_inertia_codimension_of_tame`).
 
 ## Main definitions
 
@@ -42,7 +42,8 @@ tame case only the inertia term contributes (`lowerArtinConductor_eq_inertia_cod
 
 ## Main results
 
-* `Representation.lowerArtinConductor_eq_lowerSwanConductor_add`: the Artin conductor is the Swan
+* `Representation.lowerArtinConductor_eq_lowerSwanConductor_add`: for finite inertia, over a
+  nontrivial coefficient ring, when `ρ` is trivial on some `Gₙ`, the Artin conductor is the Swan
   conductor plus the codimension of the inertia invariants.
 * `Representation.lowerArtinConductor_eq_zero_of_isTrivial`,
   `Representation.lowerSwanConductor_eq_zero_of_isTrivial`: the Artin conductor vanishes when
@@ -52,7 +53,8 @@ tame case only the inertia term contributes (`lowerArtinConductor_eq_inertia_cod
 * `Representation.Equiv.lowerArtinConductor_eq`, `Representation.Equiv.lowerSwanConductor_eq`: both
   conductors depend only on the isomorphism class of the representation.
 * `Representation.lowerArtinConductor_prod`, `Representation.lowerSwanConductor_prod`: both
-  conductors are additive on direct sums of finite-dimensional representations over a field.
+  conductors are additive on direct sums of finite-dimensional representations over a field that
+  are trivial on a common `Gₙ`.
 
 ## References
 
@@ -80,9 +82,10 @@ def lowerArtinConductor : ℚ :=
     Module.finrank k (V ⧸ invariants (ρ.comp (ramificationGroup G S i).subtype))
 
 /-- The lower Swan conductor of `ρ` for the action on `S` is the rational sum over the positive
-lower ramification indices `i + 1`, weighted by `|G_{i+1}| / |G₀|`: the lower Artin conductor
-without its inertia term. Like `lowerArtinConductor`, it is zero by convention if the summands have
-infinite support. See Serre, *Corps Locaux*, Chapter VI, §2. -/
+lower ramification indices `i + 1`, weighted by `|G_{i+1}| / |G₀|`. Under the hypotheses of
+`lowerArtinConductor_eq_lowerSwanConductor_add`, it is the lower Artin conductor without its
+inertia term. Like `lowerArtinConductor`, it is zero by convention if the summands have infinite
+support. See Serre, *Corps Locaux*, Chapter VI, §2. -/
 def lowerSwanConductor : ℚ :=
   ∑ᶠ i : ℕ, (Nat.card (ramificationGroup G S (i + 1)) : ℚ) / Nat.card (ramificationGroup G S 0) *
     Module.finrank k (V ⧸ invariants (ρ.comp (ramificationGroup G S (i + 1)).subtype))
@@ -192,7 +195,8 @@ theorem lowerSwanConductor_eq_sum_range_of_le_ker [Nontrivial k]
     (finsum_conductorSummand_eq_sum_range ρ S zero_le_one hn)
 
 /-- For a faithful action on a Noetherian local ring with finite inertia, every representation is
-trivial on some `Gₙ`, so that its lower Artin and Swan conductors are finite sums. -/
+trivial on some `Gₙ`. Over a nontrivial coefficient ring, its lower Artin and Swan conductors are
+therefore finite sums. -/
 theorem exists_ramificationGroup_le_ker [IsNoetherianRing S] [FaithfulSMul G S]
     [Finite (ramificationGroup G S 0)] : ∃ n : ℕ, ramificationGroup G S n ≤ ρ.ker := by
   obtain ⟨N, hN⟩ := exists_forall_ramificationGroup_eq_bot G S
@@ -270,19 +274,6 @@ section Field
 variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
   (ρ : Representation k G V)
 
-/-- For a finite-dimensional representation over a field, the quotient by the invariants of a
-subgroup `H` has finrank zero exactly when `H` acts trivially. -/
-private theorem finrank_quotient_invariants_eq_zero_iff (H : Subgroup G) :
-    Module.finrank k (V ⧸ invariants (ρ.comp H.subtype)) = 0 ↔ H ≤ ρ.ker := by
-  rw [Module.finrank_zero_iff, Submodule.Quotient.subsingleton_iff]
-  refine ⟨fun h g hg ↦ MonoidHom.mem_ker.mpr (LinearMap.ext fun v ↦ ?_), fun h ↦ ?_⟩
-  · have hv : v ∈ invariants (ρ.comp H.subtype) := h ▸ Submodule.mem_top
-    exact hv ⟨g, hg⟩
-  · ext v
-    simp only [Submodule.mem_top, iff_true]
-    intro g
-    simp [MonoidHom.mem_ker.mp (h g.property)]
-
 /-- **The Artin conductor vanishes exactly when inertia acts trivially**, for a
 finite-dimensional representation over a field that is trivial on some `Gₙ`, with finite
 inertia. -/
@@ -294,7 +285,7 @@ theorem lowerArtinConductor_eq_zero_iff [Finite (ramificationGroup G S 0)] {n : 
     have hsw := lowerSwanConductor_nonneg ρ S
     have hle : (Module.finrank k (V ⧸ invariants (ρ.comp (ramificationGroup G S 0).subtype)) :
         ℚ) ≤ 0 := by linarith
-    rw [← finrank_quotient_invariants_eq_zero_iff]
+    rw [← finrank_quotient_invariants_comp_subtype_eq_zero_iff]
     exact_mod_cast hle.antisymm (Nat.cast_nonneg _)
   · have : Representation.IsTrivial (ρ.comp (ramificationGroup G S 0).subtype) :=
       ⟨fun g ↦ MonoidHom.mem_ker.mp (h g.property)⟩
@@ -316,7 +307,7 @@ theorem lowerSwanConductor_eq_zero_iff [Finite (ramificationGroup G S 0)] {n : �
     rcases h0 with (h0 | h0) | h0
     · exact absurd h0 (by exact_mod_cast Nat.card_pos.ne')
     · exact absurd h0 (by exact_mod_cast Nat.card_pos.ne')
-    · exact (finrank_quotient_invariants_eq_zero_iff ρ _).mp (by exact_mod_cast h0)
+    · exact (finrank_quotient_invariants_comp_subtype_eq_zero_iff ρ _).mp (by exact_mod_cast h0)
   · have : Representation.IsTrivial (ρ.comp (ramificationGroup G S 1).subtype) :=
       ⟨fun g ↦ MonoidHom.mem_ker.mp (h g.property)⟩
     exact lowerSwanConductor_eq_zero_of_isTrivial ρ S
@@ -324,49 +315,34 @@ theorem lowerSwanConductor_eq_zero_iff [Finite (ramificationGroup G S 0)] {n : �
 variable {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
   (σ : Representation k G W)
 
-/-- The codimension of the invariants of a subgroup is additive on direct sums. -/
-private theorem finrank_quotient_invariants_prod (H : Subgroup G) :
-    Module.finrank k ((V × W) ⧸ invariants ((ρ.prod σ).comp H.subtype)) =
-      Module.finrank k (V ⧸ invariants (ρ.comp H.subtype)) +
-        Module.finrank k (W ⧸ invariants (σ.comp H.subtype)) := by
-  set A := invariants (ρ.comp H.subtype)
-  set B := invariants (σ.comp H.subtype)
-  have hker : LinearMap.ker (A.mkQ.prodMap B.mkQ) = A.prod B := by
-    rw [LinearMap.ker_prodMap, Submodule.ker_mkQ, Submodule.ker_mkQ]
-  rw [prod_comp, invariants_prod, ← hker,
-    (LinearMap.quotKerEquivOfSurjective _
-      ((Submodule.mkQ_surjective A).prodMap (Submodule.mkQ_surjective B))).finrank_eq,
-    Module.finrank_prod]
-
-omit [FiniteDimensional k V] [FiniteDimensional k W] in
-/-- A direct sum is trivial on a subgroup on which both summands are trivial. -/
-private theorem le_ker_prod {H : Subgroup G} (hρ : H ≤ ρ.ker) (hσ : H ≤ σ.ker) :
-    H ≤ (ρ.prod σ).ker := fun g hg ↦ MonoidHom.mem_ker.mpr <| LinearMap.ext fun x ↦ by
-  simp [MonoidHom.mem_ker.mp (hρ hg), MonoidHom.mem_ker.mp (hσ hg)]
+/-- A shifted family of summands is additive on direct sums. -/
+private theorem finsum_conductorSummand_prod {m : ℤ} (hm : 0 ≤ m) {n : ℕ}
+    (hρ : ramificationGroup G S n ≤ ρ.ker) (hσ : ramificationGroup G S n ≤ σ.ker) :
+    ∑ᶠ i : ℕ, conductorSummand (ρ.prod σ) S ((i : ℤ) + m) =
+      ∑ᶠ i : ℕ, conductorSummand ρ S ((i : ℤ) + m) +
+        ∑ᶠ i : ℕ, conductorSummand σ S ((i : ℤ) + m) := by
+  rw [finsum_conductorSummand_eq_sum_range _ S hm ((le_inf hρ hσ).trans (ker_prod ρ σ).ge),
+    finsum_conductorSummand_eq_sum_range _ S hm hρ,
+    finsum_conductorSummand_eq_sum_range _ S hm hσ, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [conductorSummand]
+  rw [prod_comp, finrank_quotient_invariants_prod, Nat.cast_add, mul_add]
 
 /-- **The lower Artin conductor is additive on direct sums** of finite-dimensional
 representations over a field that are trivial on a common `Gₙ`. -/
 theorem lowerArtinConductor_prod {n : ℕ} (hρ : ramificationGroup G S n ≤ ρ.ker)
     (hσ : ramificationGroup G S n ≤ σ.ker) :
     (ρ.prod σ).lowerArtinConductor S = ρ.lowerArtinConductor S + σ.lowerArtinConductor S := by
-  simp only [lowerArtinConductor_eq_finsum,
-    finsum_conductorSummand_eq_sum_range _ S le_rfl (le_ker_prod ρ σ hρ hσ),
-    finsum_conductorSummand_eq_sum_range _ S le_rfl hρ,
-    finsum_conductorSummand_eq_sum_range _ S le_rfl hσ, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [conductorSummand, finrank_quotient_invariants_prod, Nat.cast_add, mul_add]
+  simpa only [lowerArtinConductor_eq_finsum] using
+    finsum_conductorSummand_prod S ρ σ le_rfl hρ hσ
 
 /-- **The lower Swan conductor is additive on direct sums** of finite-dimensional
 representations over a field that are trivial on a common `Gₙ`. -/
 theorem lowerSwanConductor_prod {n : ℕ} (hρ : ramificationGroup G S n ≤ ρ.ker)
     (hσ : ramificationGroup G S n ≤ σ.ker) :
     (ρ.prod σ).lowerSwanConductor S = ρ.lowerSwanConductor S + σ.lowerSwanConductor S := by
-  simp only [lowerSwanConductor_eq_finsum,
-    finsum_conductorSummand_eq_sum_range _ S zero_le_one (le_ker_prod ρ σ hρ hσ),
-    finsum_conductorSummand_eq_sum_range _ S zero_le_one hρ,
-    finsum_conductorSummand_eq_sum_range _ S zero_le_one hσ, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [conductorSummand, finrank_quotient_invariants_prod, Nat.cast_add, mul_add]
+  simpa only [lowerSwanConductor_eq_finsum] using
+    finsum_conductorSummand_prod S ρ σ zero_le_one hρ hσ
 
 end Field
 
@@ -374,25 +350,15 @@ namespace Equiv
 
 variable {ρ} {W : Type*} [AddCommGroup W] [Module k W] {σ : Representation k G W}
 
-/-- Equivalent representations have quotients by the invariants of a subgroup of equal
-finrank. -/
-private theorem finrank_quotient_invariants_eq (φ : ρ.Equiv σ) (H : Subgroup G) :
-    Module.finrank k (V ⧸ invariants (ρ.comp H.subtype)) =
-      Module.finrank k (W ⧸ invariants (σ.comp H.subtype)) := by
-  refine (Submodule.Quotient.equiv _ _ (φ.res H.subtype).toLinearEquiv ?_).finrank_eq
-  ext w
-  rw [Submodule.mem_map_equiv, ← (φ.res H.subtype).apply_mem_invariants_iff]
-  exact iff_of_eq (congrArg (· ∈ _) ((φ.res H.subtype).toLinearEquiv.apply_symm_apply w))
-
 /-- **The lower Artin conductor depends only on the isomorphism class** of the representation. -/
 theorem lowerArtinConductor_eq (φ : ρ.Equiv σ) :
     ρ.lowerArtinConductor S = σ.lowerArtinConductor S := by
-  simp only [lowerArtinConductor, φ.finrank_quotient_invariants_eq]
+  simp only [lowerArtinConductor, (φ.res _).quotientInvariantsLinearEquiv.finrank_eq]
 
 /-- **The lower Swan conductor depends only on the isomorphism class** of the representation. -/
 theorem lowerSwanConductor_eq (φ : ρ.Equiv σ) :
     ρ.lowerSwanConductor S = σ.lowerSwanConductor S := by
-  simp only [lowerSwanConductor, φ.finrank_quotient_invariants_eq]
+  simp only [lowerSwanConductor, (φ.res _).quotientInvariantsLinearEquiv.finrank_eq]
 
 end Equiv
 
