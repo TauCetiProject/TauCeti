@@ -91,22 +91,21 @@ theorem isChain_vertices {a b : V} (p : Path a b) :
     rw [List.head?_singleton, Option.mem_some_iff] at hy
     exact hx ▸ hy ▸ ⟨e⟩
 
+/-- Read backwards, the vertices of a path are its end followed by `Quiver.Path.toList`, which
+lists the sources of the traversed arrows from last to first. -/
+theorem reverse_vertices {a b : V} (p : Path a b) : p.vertices.reverse = b :: p.toList := by
+  induction p with
+  | nil => rfl
+  | cons p e ih => simp [ih]
+
 /-- When there is at most one arrow from any vertex to any other, a path is determined by its
 vertices. -/
 theorem vertices_injective [∀ x y : V, Subsingleton (x ⟶ y)] {a b : V} :
     Function.Injective (vertices : Path a b → List V) := by
   intro p q h
-  induction p with
-  | nil => exact (length_eq_zero_iff q).1 (by simpa using (congrArg List.length h).symm) |>.symm
-  | @cons c d p e ih =>
-    cases q with
-    | nil => simpa using congrArg List.length h
-    | @cons c' _ q f =>
-      rw [vertices_cons, vertices_cons, List.concat_inj_left] at h
-      obtain rfl : c = c' := by
-        rw [← p.vertices_getLast, ← q.vertices_getLast]
-        simp only [h]
-      rw [ih h, Subsingleton.elim e f]
+  have h' := congrArg List.reverse h
+  rw [reverse_vertices, reverse_vertices] at h'
+  exact toList_injective _ _ (List.cons_injective h')
 
 /-- A relation holds on consecutive vertices of a concatenation exactly when
 it holds on consecutive vertices of each constituent path.

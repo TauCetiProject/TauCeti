@@ -279,14 +279,6 @@ theorem vertices_getLast? {s t : V} (p : ArrowWalk Q s t) : p.vertices.getLast? 
   rw [List.getLast?_eq_some_getLast (@Quiver.Path.vertices_ne_nil V ⟨Q⟩ _ _ p),
     @Quiver.Path.vertices_getLast V ⟨Q⟩]
 
-/-- Read backwards, the vertices of a walk are its target followed by `Quiver.Path.toList`, which
-lists the sources of the traversed arrows from last to first. -/
-theorem reverse_vertices {s t : V} (p : ArrowWalk Q s t) :
-    p.vertices.reverse = t :: @Quiver.Path.toList V ⟨Q⟩ s t p := by
-  induction p with
-  | nil => rfl
-  | cons p e ih => simp [ih]
-
 /-- Every list of vertices from `s` to `t` in which consecutive vertices are joined by an arrow is
 the vertex sequence of a walk from `s` to `t`. -/
 theorem exists_vertices_eq_of_isChain {l : List V} (hl : l.IsChain fun v w ↦ Nonempty (Q v w))
