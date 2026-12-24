@@ -164,7 +164,9 @@ variable {B : Type u} [Category.{v} B] {E : SSet.{max u v}} (p : E ⟶ nerve B)
 /-- For a simplicial set `E` over the nerve of `B`, the diagram that sends an object `b` to the
 pullback of `E` along the nerve of the forgetful functor `Over b ⥤ B`. A morphism `f` acts by
 composition with `f` on the objects over `b`. -/
-@[expose, simps obj]
+-- It is `implicit_reducible`, so that its values and the pullbacks agree as objects in the
+-- composites with the projections of the pullbacks, also for `simp` and `reassoc`.
+@[expose, implicit_reducible, simps obj]
 noncomputable def overPullback : B ⥤ SSet.{max u v} where
   obj b := pullback p (nerve.overForget b)
   map f := pullback.map _ _ _ _ (𝟙 E) (nerveMap (Over.map f)) (𝟙 _) (by simp) (by simp)
@@ -189,7 +191,7 @@ and composes the structure maps of the string with the morphism of `B`. -/
 @[simp]
 lemma overPullback_map_pullbackMk {b b' : B} (f : b ⟶ b') {n : SimplexCategoryᵒᵖ} (x : E.obj n)
     (y : (nerve (Over b)).obj n) (h : p.app n x = (nerve.overForget b).app n y) :
-    ((overPullback p).map f).app n (pullbackMk x y h) =
+    (dsimp% ((overPullback p).map f).app n (pullbackMk x y h)) =
       pullbackMk (f := p) (g := nerve.overForget b') x ((nerveMap (Over.map f)).app n y) (h.trans
         congr(($(nerveMap_overMap_comp_overForget f)).app n y).symm) := by
   refine pullback_app_ext ?_ ?_

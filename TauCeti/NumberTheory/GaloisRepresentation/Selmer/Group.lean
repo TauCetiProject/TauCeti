@@ -65,6 +65,7 @@ state the local count `#(L_v ⊓ Z¹) · #H⁰(D_{A_v}, M) = #ℒ_v · #M`: it i
 * `TauCeti.GaloisRep.selmerGroup_unramifiedSelmerStructure_le`: `H¹_𝓛(K, M) ≤ H¹_{𝓛^P}(K, M)`.
 * `TauCeti.GaloisRep.mem_selmerCocycles_iff_mem_selmerGroup`: the Selmer cocycles are the cocycles
   of Selmer classes.
+* `TauCeti.GaloisRep.selmerCocycles_mono`: `Z(P)` grows with `P`.
 * `TauCeti.GaloisRep.B1_le_selmerCocycles`: the Selmer cocycles contain the coboundaries.
 * `TauCeti.GaloisRep.natCard_selmerCocycles_mul_natCard_H0`:
   `#Z(P) · #H⁰(G_K, M) = #H¹_{𝓛^P}(K, M) · #M`.
@@ -349,20 +350,31 @@ omit [ContinuousSMul (Ω ≃ₐ[K] Ω) M] in
 theorem selmerCocycles_le_Z1 : selmerCocycles M A L P ≤ Z1 _ M :=
   fun _ hz ↦ (mem_selmerCocycles_iff.1 hz).1
 
+omit [ContinuousSMul (Ω ≃ₐ[K] Ω) M] in
+/-- **Allowing ramification at more places enlarges the Selmer cocycles**: `Z(P) ≤ Z(P')` for
+`P ⊆ P'`. -/
+theorem selmerCocycles_mono {P' : Set (HeightOneSpectrum (𝓞 K))} (h : P ⊆ P') :
+    selmerCocycles M A L P ≤ selmerCocycles M A L P' := fun _ hz ↦ by
+  obtain ⟨hZ, hL, hI, hc⟩ := mem_selmerCocycles_iff.1 hz
+  exact mem_selmerCocycles_iff.2 ⟨hZ, hL, fun v hv hvP ↦ hI v hv (fun hP ↦ hvP (h hP)), hc⟩
+
 variable (hI : ∀ v ∉ S, v ∉ P → ∀ B : ValuationSubring Ω, B.LiesOver v →
     ∀ σ : B.decompositionSubgroup K, σ ∈ B.inertiaSubgroup K → ∀ m : M, (σ : Ω ≃ₐ[K] Ω) • m = m)
   (hc : ∀ c : Ω ≃ₐ[K] Ω, (∃ ι : Ω →+* ℂ, ComplexEmbedding.IsConj ι c) → ∀ m : M, c • m = m)
   (hL : ∀ v : S, B1 _ M ≤ L v)
   (hℒ : ∀ v : S, ((L v).addSubgroupOf (Z1 _ M)).map (H1pi _ M) = ℒ v)
 
+omit [ContinuousSMul (Ω ≃ₐ[K] Ω) M] in
 include hI hc hL in
-/-- **The Selmer cocycles contain the coboundaries.** Let the inertia groups above the finite places
-outside `S ∪ P` and the complex conjugations act trivially on `M`, and for `v ∈ S` let `L v` contain
-the coboundaries of `D_{A_v}`. Then every coboundary of `Gal(Ω/K)` is a Selmer cocycle. -/
-theorem B1_le_selmerCocycles : B1 _ M ≤ selmerCocycles M A L P := by
+/-- **The Selmer cocycles contain the coboundaries.** Let the coboundaries be continuous, let the
+inertia groups above the finite places outside `S ∪ P` and the complex conjugations act trivially
+on `M`, and for `v ∈ S` let `L v` contain the coboundaries of `D_{A_v}`. Then every coboundary of
+`Gal(Ω/K)` is a Selmer cocycle. -/
+theorem B1_le_selmerCocycles (hB : B1 (Ω ≃ₐ[K] Ω) M ≤ Z1 _ M) :
+    B1 _ M ≤ selmerCocycles M A L P := by
   intro b hb
   obtain ⟨a, ha⟩ := mem_B1_iff.1 hb
-  refine mem_selmerCocycles_iff.2 ⟨B1_le_Z1 _ _ hb, fun v ↦ hL v (mem_B1_iff.2 ⟨a, fun g ↦ ha g⟩),
+  refine mem_selmerCocycles_iff.2 ⟨hB hb, fun v ↦ hL v (mem_B1_iff.2 ⟨a, fun g ↦ ha g⟩),
     fun v hv hvP B hB σ hσ ↦ ?_, fun c hc' ↦ ?_⟩
   · rw [← ha, hI v hv hvP B hB σ hσ a, sub_self]
   · rw [← ha, hc c hc' a, sub_self]
@@ -408,7 +420,7 @@ theorem natCard_selmerCocycles_mul_natCard_H0 :
     ext z
     rw [AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_comap]
     exact mem_selmerCocycles_iff_mem_selmerGroup hI hc hL hℒ z
-  rw [natCard_mul_natCard_H0_of_B1_le_of_le_Z1 (B1_le_selmerCocycles hI hc hL)
+  rw [natCard_mul_natCard_H0_of_B1_le_of_le_Z1 (B1_le_selmerCocycles hI hc hL (B1_le_Z1 _ _))
     selmerCocycles_le_Z1, hcomap,
     AddSubgroup.map_comap_eq_self_of_surjective (QuotientAddGroup.mk'_surjective _)]
 
