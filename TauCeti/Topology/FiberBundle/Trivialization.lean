@@ -72,6 +72,8 @@ fibre is a bijection onto the base.
   from `e₁` to `e₂`, landing on the point with the original fibre coordinate in `e₁`.
 * `Bundle.Trivialization.equivAt`: a trivialization as an equivalence between the fibre over a
   point of its base set and the model fibre.
+* `Bundle.Trivialization.snd_apply_symm_eventuallyEq`: the local section with fibre coordinates
+  `g` in a trivialization has fibre coordinates `g` near each point of the base set.
 * `Bundle.Trivialization.isOpen_sheet`: for a trivialization with discrete fibre of a map,
   the sheet of a given index over an open subset of the base set is open.
 * `Bundle.Trivialization.map_mem_sheet_iff`, `Bundle.Trivialization.map_symm_eq_of_mem_sheet`:
@@ -579,6 +581,12 @@ theorem continuousAt_totalSpaceMk_symm (e : Trivialization F (π F E)) {b : B} (
     (v : F) : ContinuousAt (fun x ↦ TotalSpace.mk' F x (e.symm x v)) b :=
   (e.continuousAt_symm_prodMk_left hb).congr_of_eventuallyEq
     (mem_of_superset (e.open_baseSet.mem_nhds hb) fun _ hx ↦ e.mk_symm hx v)
+
+/-- The local section with fibre coordinates `g` in a trivialization has fibre coordinates `g` near
+each point of the base set. -/
+theorem snd_apply_symm_eventuallyEq (e : Trivialization F (π F E)) {b : B} (hb : b ∈ e.baseSet)
+    (g : B → F) : (fun x ↦ (e ⟨x, e.symm x (g x)⟩).2) =ᶠ[𝓝 b] g :=
+  eventually_of_mem (e.open_baseSet.mem_nhds hb) fun x hx ↦ by simp [e.apply_mk_symm hx]
 
 end CoordChange
 
