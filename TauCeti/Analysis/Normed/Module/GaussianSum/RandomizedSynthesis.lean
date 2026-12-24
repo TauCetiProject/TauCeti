@@ -11,7 +11,6 @@ import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.PiLp
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Product
 
 /-!
