@@ -9,7 +9,9 @@ public import Mathlib.Data.ZMod.Units
 public import TauCeti.Algebra.DualNumber.Map
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.LaurentExterior
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.MulAut
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Automorphism
 
 /-!
@@ -47,6 +49,8 @@ group of `G` in `Σ_p`.
   coefficient ring, degree by degree.
 * `TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_mem_range`: the invariants with
   coefficients in `𝔽_p`, as the image of the substitution `t ↦ t ^ (p - 1)`.
+* `TauCeti.TateCohomology.fixedPointsTateRingEquiv_eq_of_generators`: the isomorphism of the
+  invariant subring with `(ZMod p)[T;T⁻¹][ε]` does not depend on the generator of `G`.
 
 ## References
 
@@ -69,18 +73,6 @@ section Weight
 variable {G : Type} [CommGroup G] [Fintype G] {g : G} (hg : ∀ x, x ∈ Subgroup.zpowers g) {n : ℕ}
   (hn : n ∣ Nat.card G)
 
-/-- **The action of the automorphism `g ↦ g ^ c` on the coordinate of a class of degree `r`** is
-multiplication by `c ^ (-⌈r/2⌉)`. -/
-theorem zmodCoeff_map (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
-    (hα : α g = g ^ (c : ZMod (Nat.card G)).val) (r : ℤ)
-    (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r) :
-    zmodCoeff hg hn r (TateCohomology.map α
-      (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)).toRes r x) =
-      (((ZMod.unitsMap hn c)⁻¹ ^ ((r + 1) / 2) : (ZMod n)ˣ) : ZMod n) * zmodCoeff hg hn r x := by
-  have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
-  rw [map_trivial_eq_nsmul hg _ α c hα, map_nsmul, nsmul_eq_mul, ZMod.natCast_val,
-    ← ZMod.unitsMap_val hn, map_zpow, map_inv]
-
 /-- **The automorphism `g ↦ g ^ c` acts on `Ĥ*(G, ℤ/n) = ℤ/n[t, t⁻¹] ⊗ Λ(e)` by `t ↦ c t` and
 `e ↦ e`**, for odd `n`. -/
 theorem zmodTateRingEquiv_smul (hodd : Odd n) (α : MulAut G) (c : (ZMod (Nat.card G))ˣ)
@@ -88,13 +80,14 @@ theorem zmodTateRingEquiv_smul (hodd : Odd n) (α : MulAut G) (c : (ZMod (Nat.ca
     zmodTateRingEquiv hg hn hodd (α • x) =
       (rescale (ZMod n) (ZMod.unitsMap hn c)).dualNumberMap (zmodTateRingEquiv hg hn hodd x) := by
   rw [mulAut_smul_tateRing]
+  -- The components of degrees `-2m` and `-2m - 1` have the same weight `c ^ m`.
   refine TrivSqZeroExt.ext (LaurentPolynomial.ext fun m ↦ ?_) (LaurentPolynomial.ext fun m ↦ ?_)
-  · rw [AlgHom.dualNumberMap_fst, LaurentPolynomial.coeff_rescale, coeff_fst_zmodTateRingEquiv,
-      coeff_fst_zmodTateRingEquiv, mapTateRing_apply, zmodCoeff_map hg hn α c hα,
-      show (-2 * m + 1) / 2 = -m by omega, inv_zpow', neg_neg]
-  · rw [AlgHom.dualNumberMap_snd, LaurentPolynomial.coeff_rescale, coeff_snd_zmodTateRingEquiv,
-      coeff_snd_zmodTateRingEquiv, mapTateRing_apply, zmodCoeff_map hg hn α c hα,
-      show (-2 * m - 1 + 1) / 2 = -m by omega, inv_zpow', neg_neg]
+  · have hm : (-2 * m + 1) / 2 = -m := by omega
+    rw [coeff_fst_zmodTateRingEquiv, mapTateRing_apply, zmodCoeff_map hg hn α c hα, hm]
+    simp
+  · have hm : (-2 * m - 1 + 1) / 2 = -m := by omega
+    rw [coeff_snd_zmodTateRingEquiv, mapTateRing_apply, zmodCoeff_map hg hn α c hα, hm]
+    simp
 
 end Weight
 
@@ -136,44 +129,22 @@ theorem mem_fixedPoints_tateRing_iff_mem_range (x : TateRing ℤ G (ZMod p)) :
   refine ⟨fun h m ↦ ⟨?_, ?_⟩, fun h r ↦ ?_⟩
   · exact (h (-2 * m)).imp_right (hdvd m _ (by omega)).1
   · exact (h (-2 * m - 1)).imp_right (hdvd m _ (by omega)).1
-  · obtain ⟨m, rfl | rfl⟩ : ∃ m : ℤ, r = -2 * m ∨ r = -2 * m - 1 := ⟨-((r + 1) / 2), by omega⟩
-    · exact (h m).1.imp_right (hdvd m _ (by omega)).2
-    · exact (h m).2.imp_right (hdvd m _ (by omega)).2
-
-/-- The inclusion of the invariants, in the coordinates of
-`TauCeti.TateCohomology.fixedPointsTateRingEquiv`. -/
-private def fixedPointsTateRingHom :
-    (ZMod p)[T;T⁻¹][ε] →+* FixedPoints.subring (TateRing ℤ G (ZMod p)) (MulAut G) :=
-  ((zmodTateRingEquiv hg hG.symm.dvd hodd).symm.toRingHom.comp
-    (AddMonoidAlgebra.mapDomainAlgHom (ZMod p) (ZMod p)
-      (AddMonoidHom.mulRight ((p : ℤ) - 1))).dualNumberMap.toRingHom).codRestrict _ fun z ↦
-    (mem_fixedPoints_tateRing_iff_mem_range hg hG hodd _).2
-      ⟨z, ((zmodTateRingEquiv hg hG.symm.dvd hodd).apply_symm_apply _).symm⟩
-
-private theorem zmodTateRingEquiv_fixedPointsTateRingHom (z : (ZMod p)[T;T⁻¹][ε]) :
-    zmodTateRingEquiv hg hG.symm.dvd hodd (fixedPointsTateRingHom hg hG hodd z) =
-      (AddMonoidAlgebra.mapDomainAlgHom (ZMod p) (ZMod p)
-        (AddMonoidHom.mulRight ((p : ℤ) - 1))).dualNumberMap z :=
-  (zmodTateRingEquiv hg hG.symm.dvd hodd).apply_symm_apply _
-
-private theorem fixedPointsTateRingHom_bijective :
-    Function.Bijective (fixedPointsTateRingHom hg hG hodd) := by
-  have hp : (p : ℤ) - 1 ≠ 0 := by have := (Fact.out : p.Prime).one_lt; omega
-  refine ⟨fun x y h ↦ ?_, fun x ↦ ?_⟩
-  · refine AlgHom.dualNumberMap_injective
-      (LaurentPolynomial.mapDomainAlgHom_mulRight_injective (R := ZMod p) (A := ZMod p) hp) ?_
-    rw [← zmodTateRingEquiv_fixedPointsTateRingHom hg hG hodd, h,
-      zmodTateRingEquiv_fixedPointsTateRingHom]
-  · obtain ⟨z, hz⟩ := (mem_fixedPoints_tateRing_iff_mem_range hg hG hodd _).1 x.property
-    exact ⟨z, Subtype.ext ((zmodTateRingEquiv hg hG.symm.dvd hodd).injective
-      ((zmodTateRingEquiv_fixedPointsTateRingHom hg hG hodd z).trans hz))⟩
+  · obtain ⟨m, hm | hm⟩ := Int.even_or_odd' (-r)
+    · obtain rfl : r = -2 * m := by omega
+      exact (h m).1.imp_right (hdvd m _ (by omega)).2
+    · obtain rfl : r = -2 * m - 1 := by omega
+      exact (h m).2.imp_right (hdvd m _ (by omega)).2
 
 /-- **The invariant subring of `Ĥ*(G, 𝔽_p)`, for `G` of odd prime order `p`, is a Laurent
 polynomial ring tensored with an exterior algebra**: the Laurent variable is `t ^ (p - 1)`, of
 degree `-2(p - 1)`, and `ε` is the class `e` of degree `-1`. -/
 def fixedPointsTateRingEquiv :
     FixedPoints.subring (TateRing ℤ G (ZMod p)) (MulAut G) ≃+* (ZMod p)[T;T⁻¹][ε] :=
-  (RingEquiv.ofBijective _ (fixedPointsTateRingHom_bijective hg hG hodd)).symm
+  ((zmodTateRingEquiv hg hG.symm.dvd hodd).restrict _ _
+    (mem_fixedPoints_tateRing_iff_mem_range hg hG hodd)).trans
+    (AlgEquiv.ofInjective _ (AlgHom.dualNumberMap_injective
+      (LaurentPolynomial.mapDomainAlgHom_mulRight_injective
+        (sub_ne_zero.2 (mod_cast (Fact.out : p.Prime).ne_one))))).symm.toRingEquiv
 
 /-- In the coordinates of `TauCeti.TateCohomology.fixedPointsTateRingEquiv` and
 `TauCeti.TateCohomology.zmodTateRingEquiv`, the inclusion of the invariant subring is the
@@ -182,7 +153,7 @@ theorem zmodTateRingEquiv_fixedPointsTateRingEquiv_symm (z : (ZMod p)[T;T⁻¹][
     zmodTateRingEquiv hg hG.symm.dvd hodd ((fixedPointsTateRingEquiv hg hG hodd).symm z) =
       (AddMonoidAlgebra.mapDomainAlgHom (ZMod p) (ZMod p)
         (AddMonoidHom.mulRight ((p : ℤ) - 1))).dualNumberMap z :=
-  zmodTateRingEquiv_fixedPointsTateRingHom hg hG hodd z
+  (zmodTateRingEquiv hg hG.symm.dvd hodd).apply_symm_apply _
 
 /-- The coordinates of an invariant element `x` in `Ĥ*(G, 𝔽_p)` are obtained from those in the
 invariant subring by the substitution `t ↦ t ^ (p - 1)`, `e ↦ e`. -/
@@ -203,8 +174,8 @@ theorem coe_fixedPointsTateRingEquiv_symm_inl_T_one :
   apply (zmodTateRingEquiv hg hG.symm.dvd hodd).injective
   rw [zmodTateRingEquiv_fixedPointsTateRingEquiv_symm, AlgHom.dualNumberMap_inl,
     LaurentPolynomial.mapDomainAlgHom_mulRight_T, map_pow,
-    zmodTateRingEquiv_zmodPeriodicityClassInv, inl_pow, LaurentPolynomial.T_pow, one_mul,
-    mul_one, Nat.cast_sub (Fact.out : p.Prime).one_le, Nat.cast_one]
+    zmodTateRingEquiv_zmodPeriodicityClassInv, inl_pow]
+  simp [LaurentPolynomial.T_pow, Nat.cast_sub (Fact.out : p.Prime).one_le]
 
 /-- The exterior generator of the invariant subring is the class `e ∈ Ĥ⁻¹` of `1`. -/
 @[simp]
@@ -214,6 +185,40 @@ theorem coe_fixedPointsTateRingEquiv_symm_eps :
   apply (zmodTateRingEquiv hg hG.symm.dvd hodd).injective
   rw [zmodTateRingEquiv_fixedPointsTateRingEquiv_symm, AlgHom.dualNumberMap_eps,
     zmodTateRingEquiv_zmodNormKernelClass]
+
+/-- **The coordinates on the invariant subring do not depend on the generator of `G`.** Another
+generator multiplies `t` by a unit of `𝔽_p`, which does not change `t ^ (p - 1)`. -/
+theorem fixedPointsTateRingEquiv_eq_of_generators {g' : G}
+    (hg' : ∀ x, x ∈ Subgroup.zpowers g') :
+    fixedPointsTateRingEquiv hg hG hodd = fixedPointsTateRingEquiv hg' hG hodd := by
+  have ht : ofTateRing (-2) (zmodPeriodicityClassInv (n := p) hg) ^ (p - 1) =
+      ofTateRing (-2) (zmodPeriodicityClassInv (n := p) hg') ^ (p - 1) := by
+    -- `g' = g ^ c` for a unit `c`, so the class of `g'` is `c t`, and `c ^ (p - 1) = 1`.
+    obtain ⟨c, hc⟩ := (mulEquivOfOrderOfEq hg hg' (by
+      rw [orderOf_eq_card_of_forall_mem_zpowers hg,
+        orderOf_eq_card_of_forall_mem_zpowers hg'])).exists_units_apply_eq_pow_val hg
+    rw [mulEquivOfOrderOfEq_apply_gen] at hc
+    subst hc hG
+    apply (zmodTateRingEquiv hg dvd_rfl hodd).injective
+    rw [zmodPeriodicityClassInv_pow_val hg c hg', map_nsmul, map_pow, map_pow, map_nsmul,
+      zmodTateRingEquiv_zmodPeriodicityClassInv, ← Nat.cast_smul_eq_nsmul (ZMod (Nat.card G)),
+      ZMod.natCast_zmod_val, ← inl_smul, inl_pow, inl_pow, smul_pow,
+      ZMod.pow_card_sub_one_eq_one c.ne_zero, one_smul]
+  have hT : fixedPointsTateRingEquiv hg' hG hodd
+      ((fixedPointsTateRingEquiv hg hG hodd).symm (inl (T 1))) = inl (T 1) := by
+    rw [eq_comm, ← RingEquiv.symm_apply_eq, Subtype.ext_iff,
+      coe_fixedPointsTateRingEquiv_symm_inl_T_one, coe_fixedPointsTateRingEquiv_symm_inl_T_one, ht]
+  have hε : fixedPointsTateRingEquiv hg' hG hodd
+      ((fixedPointsTateRingEquiv hg hG hodd).symm ε) = ε := by
+    rw [eq_comm, ← RingEquiv.symm_apply_eq, Subtype.ext_iff,
+      coe_fixedPointsTateRingEquiv_symm_eps, coe_fixedPointsTateRingEquiv_symm_eps]
+  -- A ring homomorphism out of `𝔽_p[T;T⁻¹][ε]` is determined by the images of `T` and `ε`.
+  have h : ((fixedPointsTateRingEquiv hg hG hodd).symm.trans
+      (fixedPointsTateRingEquiv hg' hG hodd)).toRingHom = RingHom.id _ :=
+    DualNumber.ringHom_ext (AddMonoidAlgebra.ringHom_ext' (Subsingleton.elim _ _)
+      (MonoidHom.ext_mint hT)) hε
+  refine RingEquiv.ext fun x ↦ ?_
+  simpa using (RingHom.congr_fun h (fixedPointsTateRingEquiv hg hG hodd x)).symm
 
 end Prime
 

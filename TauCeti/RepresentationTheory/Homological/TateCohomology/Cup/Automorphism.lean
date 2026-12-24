@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Units
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Functoriality
-public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.ZModCoefficients
+public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.LaurentExterior
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.ZMod.UnitsCyclic
@@ -54,6 +55,8 @@ classes are those of the degrees of `t ^ ((p - 1) j)` and `t ^ ((p - 1) j) e`, t
   `g ↦ g ^ c` of a finite cyclic group is multiplication by `c ^ (-⌈r/2⌉)`.
 * `TauCeti.TateCohomology.map_zmodPeriodicityClassInv`,
   `TauCeti.TateCohomology.map_zmodNormKernelClass`: `t` has weight `c` and `e` has weight `1`.
+* `TauCeti.TateCohomology.zmodCoeff_map`: the action on the coordinate of a class of `Ĥʳ(G, ℤ/n)`,
+  for every divisor `n` of the order of `G`.
 * `TauCeti.TateCohomology.zmodPeriodicityClass_pow_val`,
   `TauCeti.TateCohomology.zmodPeriodicityClassInv_pow_val`,
   `TauCeti.TateCohomology.zmodCharacterClass_pow_val`: replacing the generator `g` by `g ^ c`
@@ -263,6 +266,17 @@ theorem map_zmodCharacterClass (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
         ((c⁻¹ : (ZMod (Nat.card G))ˣ) : ZMod (Nat.card G)).val • zmodCharacterClass hg hn := by
   rw [map_trivial_eq_nsmul hg _ α c hα, show (1 + 1) / 2 = (1 : ℤ) by decide, zpow_one]
 
+/-- **The action of the automorphism `g ↦ g ^ c` on the coordinate of a class of degree `r`** is
+multiplication by `c ^ (-⌈r/2⌉)`. -/
+theorem zmodCoeff_map {n : ℕ} (hn : n ∣ Nat.card G) (α : G ≃* G) (c : (ZMod (Nat.card G))ˣ)
+    (hα : α g = g ^ (c : ZMod (Nat.card G)).val) (r : ℤ)
+    (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) r) :
+    zmodCoeff hg hn r (TateCohomology.map α
+      (Rep.isIntertwiningMap_trivial (R := ℤ) (ZMod n) (α : G →* G)).toRes r x) =
+      (((ZMod.unitsMap hn c)⁻¹ ^ ((r + 1) / 2) : (ZMod n)ˣ) : ZMod n) * zmodCoeff hg hn r x := by
+  have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
+  rw [map_trivial_eq_nsmul hg _ α c hα, map_nsmul, nsmul_eq_mul, ZMod.natCast_val,
+    ← ZMod.unitsMap_val hn, map_zpow, map_inv]
 
 /-! ### Changing the generator -/
 

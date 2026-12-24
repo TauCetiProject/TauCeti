@@ -47,10 +47,8 @@ over commutative semirings, need commutativity.
   over any finite set of integers containing the nonzero terms.
 * `LaurentPolynomial.coeff_toLaurent_X_sub_C_mul`: the coefficients of `(X - y) p`, with the
   coefficients of `p` extended by zero to negative exponents.
-* `LaurentPolynomial.mapDomainAlgHom_mulRight_injective`,
-  `LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff`: the substitution `T ↦ Tⁿ` is
-  injective for `n ≠ 0`, and its image consists of the Laurent polynomials whose exponents are
-  multiples of `n`.
+* `LaurentPolynomial.mem_range_mapDomainAlgHom_mulRight_iff`: the image of the substitution
+  `T ↦ Tⁿ` consists of the Laurent polynomials whose exponents are multiples of `n`.
 * `LaurentPolynomial.leadingCoeff_toLaurent` and `LaurentPolynomial.leadingCoeff_mul_T`: the
   polynomial inclusion and multiplication by a Laurent monomial preserve leading coefficients;
   `LaurentPolynomial.leadingCoeff_toLaurent_mul_T` combines them.
@@ -188,11 +186,6 @@ theorem eq_C_of_invert_eq_self_of_coeff_eq_zero {p : R[T;T⁻¹]} (hp : invert p
 section PowerSubstitution
 
 variable {A : Type*} [Semiring A] [Algebra R A] {n : ℤ}
-
-/-- The substitution `T ↦ Tⁿ` is injective for `n ≠ 0`. -/
-theorem mapDomainAlgHom_mulRight_injective (hn : n ≠ 0) :
-    Function.Injective (AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n)) :=
-  AddMonoidAlgebra.mapDomain_injective (mul_left_injective₀ hn)
 
 /-- A Laurent polynomial is in the image of the substitution `T ↦ Tⁿ` if and only if every exponent
 at which it has a nonzero coefficient is a multiple of `n`. -/

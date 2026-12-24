@@ -130,61 +130,30 @@ section Map
 variable {H K : Type u} [Group H] [Fintype H] [Group K] [Fintype K]
 
 variable (k R) in
-/-- The component of `TauCeti.TateCohomology.mapTateRing` on the classes of degree `r`. -/
-private def mapTateRingComponent (e : G ≃* H) (r : ℤ) :
-    tateCohomology (Rep.trivial k G R) r →+ TateRing k H R :=
-  (ofTateRing r).comp (TateCohomology.map e
-    (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r).hom.toAddMonoidHom
-
-private theorem mapTateRingComponent_apply (e : G ≃* H) (r : ℤ)
-    (x : tateCohomology (Rep.trivial k G R) r) :
-    mapTateRingComponent k R e r x = ofTateRing r (TateCohomology.map e
-      (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r x) :=
-  (rfl)
-
-private theorem mapTateRingComponent_one (e : G ≃* H) :
-    mapTateRingComponent k R e 0 (GradedMonoid.GOne.one
-      (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u))) = 1 := by
-  rw [trivialGRing_one, mapTateRingComponent_apply, map_trivialOne, ofTateRing_trivialOne]
-
-private theorem mapTateRingComponent_mul (e : G ≃* H) {p q : ℤ}
-    (x : tateCohomology (Rep.trivial k G R) p) (y : tateCohomology (Rep.trivial k G R) q) :
-    mapTateRingComponent k R e (p + q) (GradedMonoid.GMul.mul
-      (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u)) x y) =
-      mapTateRingComponent k R e p x * mapTateRingComponent k R e q y := by
-  rw [trivialGRing_mul, mapTateRingComponent_apply, map_cupMul, ofTateRing_cupMul,
-    mapTateRingComponent_apply, mapTateRingComponent_apply]
-
-variable (k R) in
 /-- **The ring homomorphism `Ĥ*(G, R) → Ĥ*(H, R)` induced by an isomorphism `e : G ≃* H` of finite
 groups**, paired with the identity of `R`. -/
-def mapTateRing (e : G ≃* H) : TateRing k G R →+* TateRing k H R :=
-  DirectSum.toSemiring (mapTateRingComponent k R e) (mapTateRingComponent_one e)
-    (mapTateRingComponent_mul e)
+def mapTateRing (e : G ≃* H) : TateRing k G R →+* TateRing k H R where
+  __ := DirectSum.map fun r ↦ (TateCohomology.map e
+    (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r).hom.toAddMonoidHom
+  map_one' := by
+    rw [DirectSum.one_def, DirectSum.one_def, trivialGRing_one, trivialGRing_one]
+    exact (DirectSum.map_of _ _ _).trans (congrArg _ (map_trivialOne e))
+  map_mul' := TauCeti.DirectSum.map_mul_of_forall_gMul _ fun x y ↦ map_cupMul e rfl x y
 
 /-- On homogeneous classes `mapTateRing` is the map of Tate groups. -/
 @[simp]
 theorem mapTateRing_of (e : G ≃* H) (r : ℤ) (x : tateCohomology (Rep.trivial k G R) r) :
     mapTateRing k R e (ofTateRing r x) =
       ofTateRing r (TateCohomology.map e
-        (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r x) := by
-  rw [mapTateRing, DirectSum.toSemiring_of, mapTateRingComponent_apply]
+        (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r x) :=
+  DirectSum.map_of _ _ _
 
 /-- `mapTateRing` acts componentwise. -/
 @[simp]
 theorem mapTateRing_apply (e : G ≃* H) (x : TateRing k G R) (r : ℤ) :
     mapTateRing k R e x r = TateCohomology.map e
-      (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r (x r) := by
-  induction x using DirectSum.induction_on with
-  | zero => simp
-  | add x y hx hy => rw [map_add, DirectSum.add_apply, hx, hy, DirectSum.add_apply, map_add]
-  | of s x =>
-    rw [mapTateRing_of]
-    by_cases h : s = r
-    · subst h
-      simp
-    · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm h), DirectSum.of_eq_of_ne _ _ _ (Ne.symm h),
-        map_zero]
+      (Rep.isIntertwiningMap_trivial (R := k) R (e : G →* H)).toRes r (x r) :=
+  DirectSum.map_apply _ _ _
 
 /-- The identity of `G` induces the identity of the Tate cohomology ring. -/
 @[simp]

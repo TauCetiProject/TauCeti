@@ -59,7 +59,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 * `LaurentPolynomial.T_mul_mul_T_neg`: multiplying by `Tⁿ` and by `T⁻ⁿ` cancel.
 * `LaurentPolynomial.mapDomainAlgHom_mulRight_T` and
   `LaurentPolynomial.mapDomainAlgHom_mulRight_comp_toAlgHom`: the substitution `T ↦ Tⁿ` sends
-  `Tᵐ` to `T^{mn}` and fixes constants.
+  `Tᵐ` to `T^{mn}` and fixes constants. It is injective for `n ≠ 0`
+  (`LaurentPolynomial.mapDomainAlgHom_mulRight_injective`).
 * `TauCeti.laurentEval_unique`: an algebra map out of `R[T;T⁻¹]` is determined by its value at `T`;
   `LaurentPolynomial.algHom_ext` is the form comparing two algebra maps.
 * `TauCeti.laurentEval_toLaurent`: evaluation at `u` extends evaluation of polynomials at `u`.
@@ -174,6 +175,11 @@ theorem mapDomainAlgHom_mulRight_comp_toAlgHom {S : Type*} [CommSemiring S] [Alg
         (IsScalarTower.toAlgHom R S (LaurentPolynomial S)) =
       IsScalarTower.toAlgHom R S (LaurentPolynomial S) :=
   AlgHom.ext fun a ↦ (AddMonoidAlgebra.mapDomainAlgHom S S (AddMonoidHom.mulRight n)).commutes a
+
+/-- The substitution `T ↦ Tⁿ` is injective for `n ≠ 0`. -/
+theorem mapDomainAlgHom_mulRight_injective {n : ℤ} (hn : n ≠ 0) :
+    Function.Injective (AddMonoidAlgebra.mapDomainAlgHom R A (AddMonoidHom.mulRight n)) :=
+  AddMonoidAlgebra.mapDomain_injective (mul_left_injective₀ hn)
 
 /-- A ring homomorphism commutes with evaluation of Laurent polynomials: applying `g` after
 evaluating at the unit `x` along `f` is evaluating at the unit `g x` along `g ∘ f`. This is the
@@ -381,7 +387,7 @@ theorem eval₂_C_injective_of_val_eq_T {u : R[T;T⁻¹]ˣ} {k : ℤ} (hu : (u :
     funext p
     rw [laurentEval_eq_eval₂, ← RingHom.ext C_eq_algebraMap]
   rw [h]
-  exact AddMonoidAlgebra.mapDomain_injective (mul_left_injective₀ hk)
+  exact mapDomainAlgHom_mulRight_injective hk
 
 /-- The `k`-th power of the inverse of the unit `T n` is the monomial `T (-(n * k))`. -/
 theorem val_isUnit_T_unit_inv_pow {R : Type*} [Semiring R] (n : ℤ) (k : ℕ) :

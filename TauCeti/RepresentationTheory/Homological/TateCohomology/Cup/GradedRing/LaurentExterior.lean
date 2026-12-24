@@ -88,10 +88,6 @@ private theorem zmodTateRingComponent_odd {r m : ℤ} (h : r = -2 * m - 1)
   rw [zmodTateRingComponent, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
     ite_eq_right (Int.not_even_iff_odd.2 ⟨-m - 1, by omega⟩), this]
 
-/-- Every integer is `-2m` or `-2m - 1`. -/
-private theorem exists_eq_neg_two_mul (r : ℤ) : ∃ m : ℤ, r = -2 * m ∨ r = -2 * m - 1 :=
-  ⟨-((r + 1) / 2), by omega⟩
-
 private theorem zmodTateRingComponent_one :
     zmodTateRingComponent hg hn 0 (GradedMonoid.GOne.one
       (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial ℤ G (ZMod n)) r : Type))) = 1 := by
@@ -105,22 +101,29 @@ private theorem zmodTateRingComponent_mul (hodd : Odd n) {p q : ℤ}
       (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial ℤ G (ZMod n)) r : Type)) x y) =
       zmodTateRingComponent hg hn p x * zmodTateRingComponent hg hn q y := by
   rw [trivialGRing_mul]
-  obtain ⟨a, ha | ha⟩ := exists_eq_neg_two_mul p <;> obtain ⟨b, hb | hb⟩ := exists_eq_neg_two_mul q
-  · rw [zmodTateRingComponent_even hg hn ha, zmodTateRingComponent_even hg hn hb,
-      zmodTateRingComponent_even hg hn (m := a + b) (by omega),
-      zmodCoeff_cupMul hg hn (.inl ⟨-a, by omega⟩), ← inl_mul, LaurentPolynomial.T_add, map_mul,
-      mul_mul_mul_comm]
-  · rw [zmodTateRingComponent_even hg hn ha, zmodTateRingComponent_odd hg hn hb,
-      zmodTateRingComponent_odd hg hn (m := a + b) (by omega),
-      zmodCoeff_cupMul hg hn (.inl ⟨-a, by omega⟩), inl_mul_inr, LaurentPolynomial.T_add, map_mul,
-      mul_mul_mul_comm, smul_eq_mul]
-  · rw [zmodTateRingComponent_odd hg hn ha, zmodTateRingComponent_even hg hn hb,
-      zmodTateRingComponent_odd hg hn (m := a + b) (by omega),
-      zmodCoeff_cupMul hg hn (.inr ⟨-b, by omega⟩), inr_mul_inl, LaurentPolynomial.T_add, map_mul,
-      mul_mul_mul_comm, op_smul_eq_mul]
+  obtain ⟨a, ha | ha⟩ := Int.even_or_odd' (-p) <;> obtain ⟨b, hb | hb⟩ := Int.even_or_odd' (-q)
+  · rw [zmodTateRingComponent_even hg hn (m := a + b) (by omega),
+      zmodTateRingComponent_even hg hn (m := a) (by omega),
+      zmodTateRingComponent_even hg hn (m := b) (by omega),
+      zmodCoeff_cupMul hg hn (.inl ⟨-a, by omega⟩)]
+    simp only [← LaurentPolynomial.single_eq_C_mul_T, ← inl_mul,
+      AddMonoidAlgebra.single_mul_single]
+  · rw [zmodTateRingComponent_odd hg hn (m := a + b) (by omega),
+      zmodTateRingComponent_even hg hn (m := a) (by omega),
+      zmodTateRingComponent_odd hg hn (m := b) (by omega),
+      zmodCoeff_cupMul hg hn (.inl ⟨-a, by omega⟩)]
+    simp only [← LaurentPolynomial.single_eq_C_mul_T, inl_mul_inr, smul_eq_mul,
+      AddMonoidAlgebra.single_mul_single]
+  · rw [zmodTateRingComponent_odd hg hn (m := a + b) (by omega),
+      zmodTateRingComponent_odd hg hn (m := a) (by omega),
+      zmodTateRingComponent_even hg hn (m := b) (by omega),
+      zmodCoeff_cupMul hg hn (.inr ⟨-b, by omega⟩)]
+    simp only [← LaurentPolynomial.single_eq_C_mul_T, inr_mul_inl, op_smul_eq_mul,
+      AddMonoidAlgebra.single_mul_single]
   · have : IsCyclic G := ⟨g, hg⟩
-    rw [zmodTateRingComponent_odd hg hn ha, zmodTateRingComponent_odd hg hn hb, inr_mul_inr,
-      cupMul_eq_zero_of_odd hn hodd ⟨-a - 1, by omega⟩ ⟨-b - 1, by omega⟩, map_zero]
+    rw [cupMul_eq_zero_of_odd hn hodd ⟨-a - 1, by omega⟩ ⟨-b - 1, by omega⟩, map_zero,
+      zmodTateRingComponent_odd hg hn (m := a) (by omega),
+      zmodTateRingComponent_odd hg hn (m := b) (by omega), inr_mul_inr]
 
 /-- `zmodTateRingEquiv` as a ring homomorphism. -/
 private def zmodTateRingHom (hodd : Odd n) : TateRing ℤ G (ZMod n) →+* (ZMod n)[T;T⁻¹][ε] :=
@@ -145,8 +148,9 @@ private theorem coeff_zmodTateRingHom (hodd : Odd n) (x : TateRing ℤ G (ZMod n
       DirectSum.add_apply, hx, hy, and_self]
   | of s x =>
     rw [zmodTateRingHom_of]
-    obtain ⟨a, rfl | rfl⟩ := exists_eq_neg_two_mul s
-    · rw [zmodTateRingComponent_even hg hn rfl, fst_inl, snd_inl,
+    obtain ⟨a, ha | ha⟩ := Int.even_or_odd' (-s)
+    · obtain rfl : s = -2 * a := by omega
+      rw [zmodTateRingComponent_even hg hn rfl, fst_inl, snd_inl,
         LaurentPolynomial.coeff_C_mul_T, DirectSum.of_eq_of_ne _ (-2 * m - 1) _ (by omega),
         map_zero]
       refine ⟨?_, by simp⟩
@@ -154,7 +158,8 @@ private theorem coeff_zmodTateRingHom (hodd : Odd n) (x : TateRing ℤ G (ZMod n
       · subst h
         rw [DirectSum.of_eq_same]
       · rw [DirectSum.of_eq_of_ne _ _ _ (by omega), map_zero]
-    · rw [zmodTateRingComponent_odd hg hn rfl, fst_inr, snd_inr,
+    · obtain rfl : s = -2 * a - 1 := by omega
+      rw [zmodTateRingComponent_odd hg hn rfl, fst_inr, snd_inr,
         LaurentPolynomial.coeff_C_mul_T, DirectSum.of_eq_of_ne _ (-2 * m) _ (by omega), map_zero]
       refine ⟨by simp, ?_⟩
       split_ifs with h
@@ -165,10 +170,12 @@ private theorem coeff_zmodTateRingHom (hodd : Odd n) (x : TateRing ℤ G (ZMod n
 private theorem zmodTateRingHom_injective (hodd : Odd n) :
     Function.Injective (zmodTateRingHom hg hn hodd) := by
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ DFinsupp.ext fun r ↦ ?_
-  obtain ⟨m, rfl | rfl⟩ := exists_eq_neg_two_mul r
-  · exact (zmodCoeff hg hn _).map_eq_zero_iff.1
+  obtain ⟨m, hm | hm⟩ := Int.even_or_odd' (-r)
+  · obtain rfl : r = -2 * m := by omega
+    exact (zmodCoeff hg hn _).map_eq_zero_iff.1
       ((coeff_zmodTateRingHom hg hn hodd x m).1.symm.trans (by simp [hx]))
-  · exact (zmodCoeff hg hn _).map_eq_zero_iff.1
+  · obtain rfl : r = -2 * m - 1 := by omega
+    exact (zmodCoeff hg hn _).map_eq_zero_iff.1
       ((coeff_zmodTateRingHom hg hn hodd x m).2.symm.trans (by simp [hx]))
 
 private theorem zmodTateRingHom_surjective (hodd : Odd n) :
