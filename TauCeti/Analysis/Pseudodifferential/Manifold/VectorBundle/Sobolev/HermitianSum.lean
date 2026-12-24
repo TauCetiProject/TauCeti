@@ -76,9 +76,10 @@ the sum of the distances from the entries of `P` to the `Tᵢⱼ`
 The constant `‖V‖` depends only on `s` and the chart and frame data of `E₁ ⊕ E₂`, `E₁` and `E₂`, so
 approximating each entry of a block operator by classical operators, in operator norm
 `H^s → L²`, approximates the block operator by the classical operator with these entries
-(`TauCeti.exists_norm_comp_sectionChartSobolevExtension_sub_block_lt`). For instance,
-approximating the even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q`, whose four entries act between the
-summands, by classical operators between the orthogonal sums reduces to approximating its entries.
+(`exists_norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianSumBlock_lt`,
+in the namespace `TauCeti`). For instance, approximating the even-to-odd block of
+`D_P ⊗ 1 + Γ ⊗ D_Q`, whose four entries act between the summands, by classical operators between the
+orthogonal sums reduces to approximating its entries.
 
 ## Main definitions
 
@@ -107,8 +108,8 @@ summands, by classical operators between the orthogonal sums reduces to approxim
 * `TauCeti.norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianSumBlock_le`: the
   distance from a classical operator between orthogonal sums to a block operator is controlled by
   the distances of the entries.
-* `TauCeti.exists_norm_comp_sectionChartSobolevExtension_sub_block_lt`: approximations of the
-  entries give approximations of a block operator.
+* `exists_norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianSumBlock_lt`,
+  in the namespace `TauCeti`: approximations of the entries give approximations of a block operator.
 
 ## References
 
@@ -781,7 +782,8 @@ in `H⁰(M; Fᵢ)`, and such that `[[X₁₁, X₁₂], [X₂₁, X₂₂]]` is 
 of order `m` with the property `p`. Then for every `δ > 0` there is a classical operator `X` of
 order `m` with the property `p` whose extension is within `δ` of the block operator
 `[[T₁₁, T₁₂], [T₂₁, T₂₂]]`. -/
-theorem exists_norm_comp_sectionChartSobolevExtension_sub_block_lt {m : ℝ} (hm : m ≤ s)
+theorem exists_norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianSumBlock_lt
+    {m : ℝ} (hm : m ≤ s)
     (T₁₁ : sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s →L[ℂ] LpSection ℂ W₁ F₁ 2 μ)
     (T₁₂ : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s →L[ℂ] LpSection ℂ W₁ F₁ 2 μ)
     (T₂₁ : sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s →L[ℂ] LpSection ℂ W₂ F₂ 2 μ)

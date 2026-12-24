@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.ExternalProduct.Uncut
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart.BlockApproximation
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint.FormalAdjoint
 
 /-!
 # Classical approximants of the external product block of two elliptic operators
@@ -20,7 +21,7 @@ and `P' ⊗ 1` of the even-to-odd block
 
 `D⁺ = [[P ⊗ 1, -(1 ⊗ Q')], [1 ⊗ Q, P' ⊗ 1]] : Γ(E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁) → Γ(E₁ ⊠ F₀ ⊕ E₀ ⊠ F₁)`
 
-of `D_P ⊗ 1 + Γ ⊗ D_Q` are not pseudodifferential on `M × N`.
+of `D_P ⊗ 1 + Γ ⊗ D_Q` are in general not pseudodifferential on `M × N`.
 `TauCeti.exists_blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_norm_sub_lt`
 approximates bounded extensions `H^m → H⁰` of these entries by the entries of a classical operator
 with principal symbol positive relative to the uncut external product of the symbols, starting from
@@ -352,24 +353,26 @@ theorem IsSectionClassicalElliptic.exists_blockLinearMap_norm_sub_lt_and_re_inne
     exists_sub_sum_sectionChartQuantization_mem_of_forall_integral_inner_eq hν hgF₀ hgF₁ hQ hQQ'
   intro A₁₁ A₁₂ A₂₁ A₂₂ hA₁₁ hA₁₂ hA₂₁ hA₂₂ δ hδ
   -- Apply the approximation of the unsigned entries to `-A₁₂`, and negate the approximant `X₁₂`.
-  refine (exists_blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_norm_sub_lt
-    hgE₀ hgE₁ hgF₀ hgF₁ hr₀₀ hr₁₁ hr₁₀ hr₀₁ hm he he' hE₀ hE₁ hF₀ hF₁ φ ψ φ' ψ' hθ₀ hθ hφθ hϑ₀ hϑ
-    hφϑ a a' b b' haP haP' hbQ hbQ'
-    (fun x ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x))
-    (fun y ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hQe y)) ha ha' hb
-    hb' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ A₁₁ (-A₁₂) A₂₁ A₂₂ hA₁₁
-    (fun w w' s u hw hw' ↦ neg_eq_iff_eq_neg.2 (hA₁₂ w w' s u hw hw')) hA₂₁ hA₂₂ hδ).imp
-    fun X₁₁ h ↦ h.elim fun X₁₂ h ↦ ⟨-X₁₂, h.imp fun X₂₁ h ↦ h.imp fun X₂₂ h ↦
-      ⟨h.1, ?_, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, fun p ζ hζ w hw ↦ ?_⟩⟩
+  -- (`choose` is used since destructuring with `obtain` exceeds the heartbeat budget.)
+  choose X₁₁ X₁₂ X₂₁ X₂₂ h₁₁ h₁₂ h₂₁ h₂₂ hX hpos using
+    exists_blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_norm_sub_lt
+      hgE₀ hgE₁ hgF₀ hgF₁ hr₀₀ hr₁₁ hr₁₀ hr₀₁ hm he he' hE₀ hE₁ hF₀ hF₁ φ ψ φ' ψ' hθ₀ hθ hφθ hϑ₀ hϑ
+      hφϑ a a' b b' haP haP' hbQ hbQ'
+      (fun x ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x))
+      (fun y ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hQe y)) ha ha'
+      hb hb' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ A₁₁ (-A₁₂) A₂₁ A₂₂ hA₁₁
+      (fun w w' s u hw hw' ↦ neg_eq_iff_eq_neg.2 (hA₁₂ w w' s u hw hw')) hA₂₁ hA₂₂ hδ
+  refine ⟨X₁₁, -X₁₂, X₂₁, X₂₂, h₁₁, ?_, h₂₁, h₂₂, hX, fun p ζ hζ w hw ↦ ?_⟩
   · -- `-X₁₂` is an entry of a classical operator of order `m`, so `X₁₂` is classical too.
     have hX₁₂ := neg_mem_iff.1
-      (blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_iff.1 h.2.2.2.2.1).2.1
+      (blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_iff.1 hX).2.1
     rw [sectionChartSobolevExtension_neg_of_mem hX₁₂ hψ₁₁ hρψ₁₁ (sub_self m).ge]
-    refine (congrArg norm ?_).trans_lt ((ContinuousLinearMap.opNorm_neg _).trans_lt h.2.1)
+    refine (congrArg norm ?_).trans_lt ((ContinuousLinearMap.opNorm_neg _).trans_lt h₁₂)
     abel
-  · rw [HermitianSum.inner_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
+  · -- Read the positivity at the vector `HermitianSum.toProd p w` of the direct sum.
+    rw [HermitianSum.inner_apply, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
       sectionUncutExternalProductCotangentSymbol_apply, sub_eq_add_neg]
-    exact h.2.2.2.2.2 p ζ hζ w hw
+    exact hpos p ζ hζ (HermitianSum.toProd p w) ((HermitianSum.toProd p).map_ne_zero_iff.2 hw)
 
 end Entries
 

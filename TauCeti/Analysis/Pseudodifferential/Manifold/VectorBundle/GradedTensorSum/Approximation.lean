@@ -47,7 +47,8 @@ summands. The entries of `T` then act on external products of sections as `P ⊗
 `1 ⊗ Q` and `P' ⊗ 1`, and are approximated in
 `TauCeti.IsSectionClassicalElliptic.exists_blockLinearMap_norm_sub_lt_and_re_inner_uncut_pos`; close
 entries give a close block operator
-(`TauCeti.exists_norm_comp_sectionChartSobolevExtension_sub_block_lt`).
+(`exists_norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianSumBlock_lt`,
+in the namespace `TauCeti`).
 
 ## Main results
 
@@ -419,22 +420,37 @@ private theorem exists_norm_sub_lt_and_re_inner_uncut_pos_of_chartData
       (β₀₀ := β₀₀) (t₁₁ := t₁₁) (hρ₁₁ := hρ₁₁) (β₁₁ := β₁₁) hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ hψ hρψ T hT
   rw [hTB]
   -- It suffices to approximate the entries, read in `H⁰`.
-  refine exists_norm_comp_sectionChartSobolevExtension_sub_block_lt he ψ t ρ hρ β hc₀₀ ψ₀₀ t₀₀ ρ₀₀
-    hρ₀₀ β₀₀ hc₁₁ ψ₁₁ t₁₁ ρ₁₁ hρ₁₁ β₁₁ hψ hρψ hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ (μ.prod ν) (hμ := hμ.prod hν)
+  refine exists_norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianSumBlock_lt
+    he ψ t ρ hρ β hc₀₀ ψ₀₀ t₀₀ ρ₀₀ hρ₀₀ β₀₀ hc₁₁ ψ₁₁ t₁₁ ρ₁₁ hρ₁₁ β₁₁ hψ hρψ hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁
+    (μ.prod ν) (hμ := hμ.prod hν)
     (hφ₁ := hψ₁₀) (hχφ₁ := hρψ₁₀) (hφ₂ := hψ₀₁) (hχφ₂ := hρψ₀₁) (hχ₁ := hρ₁₀) (b'₁ := β₁₀)
     (hχ₂ := hρ₀₁) (b'₂ := β₀₁) le_rfl T₁₁ T₁₂ T₂₁ T₂₂ (fun hδ' ↦ ?_) hδ
   have hJ₁₀ := sectionChartSobolevSpaceZeroEquivLpSection_symm_prodTmul (hρ := hρ₁₀) (β := β₁₀)
     (hμ.prod hν) hψ₁₀ hρψ₁₀
   have hJ₀₁ := sectionChartSobolevSpaceZeroEquivLpSection_symm_prodTmul (hρ := hρ₀₁) (β := β₀₁)
     (hμ.prod hν) hψ₀₁ hρψ₀₁
-  exact hPe.exists_blockLinearMap_norm_sub_lt_and_re_inner_uncut_pos hμ hν hE₀ hE₁ hF₀ hF₁ rfl
-    rfl rfl rfl hm hP hPP' hQ hQe hQQ' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ _ _ _ _
-    (fun w w' u v hw hw' ↦ (congrArg _ (hT₁ w u v hw).1).trans (hJ₁₀ (P u) v w' hw'))
-    (fun w w' u v hw hw' ↦ (congrArg _ (hT₂ w u v hw).1).trans <|
-      (map_neg _ _).trans <| congrArg _ (hJ₁₀ u (Q' v) w' hw'))
-    (fun w w' u v hw hw' ↦ (congrArg _ (hT₁ w u v hw).2).trans (hJ₀₁ u (Q v) w' hw'))
-    (fun w w' u v hw hw' ↦ (congrArg _ (hT₂ w u v hw).2).trans (hJ₀₁ (P' u) v w' hw'))
-    hδ'
+  set J₁₀ := sectionChartSobolevSpaceZeroEquivLpSection (μ.prod ν) hc₁₀ ψ₁₀ t₁₀ ρ₁₀ hρ₁₀ β₁₀
+    (hμ.prod hν) hψ₁₀ hρψ₁₀
+  set J₀₁ := sectionChartSobolevSpaceZeroEquivLpSection (μ.prod ν) hc₀₁ ψ₀₁ t₀₁ ρ₀₁ hρ₀₁ β₀₁
+    (hμ.prod hν) hψ₀₁ hρψ₀₁
+  choose X₁₁ X₁₂ X₂₁ X₂₂ h₁₁ h₁₂ h₂₁ h₂₂ hX hpos using
+    hPe.exists_blockLinearMap_norm_sub_lt_and_re_inner_uncut_pos hμ hν hE₀ hE₁ hF₀ hF₁ rfl rfl rfl
+      rfl hm hP hPP' hQ hQe hQQ' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ (J₁₀.symm.toContinuousLinearMap ∘L T₁₁)
+      (J₁₀.symm.toContinuousLinearMap ∘L T₁₂) (J₀₁.symm.toContinuousLinearMap ∘L T₂₁)
+      (J₀₁.symm.toContinuousLinearMap ∘L T₂₂)
+      (fun w w' u v hw hw' ↦ (congrArg _ (hT₁ w u v hw).1).trans (hJ₁₀ (P u) v w' hw'))
+      (fun w w' u v hw hw' ↦ (congrArg _ (hT₂ w u v hw).1).trans <|
+        (map_neg _ _).trans <| congrArg _ (hJ₁₀ u (Q' v) w' hw'))
+      (fun w w' u v hw hw' ↦ (congrArg _ (hT₁ w u v hw).2).trans (hJ₀₁ u (Q v) w' hw'))
+      (fun w w' u v hw hw' ↦ (congrArg _ (hT₂ w u v hw).2).trans (hJ₀₁ (P' u) v w' hw'))
+      hδ'
+  refine ⟨X₁₁, X₁₂, X₂₁, X₂₂, h₁₁, h₁₂, h₂₁, h₂₂, hX, fun p ζ hζ w hw ↦ ?_⟩
+  -- `hpos` reads the symbol on the fibres of the direct sums, the goal on those of the orthogonal
+  -- sums. `HermitianSum.toProd` is the identity between them, so both sides reduce to the same
+  -- term.
+  have h := hpos p ζ hζ w hw
+  simp only [HermitianSum.toProd_symm_apply, HermitianSum.toProd_apply] at h ⊢
+  exact h
 
 end Entries
 
