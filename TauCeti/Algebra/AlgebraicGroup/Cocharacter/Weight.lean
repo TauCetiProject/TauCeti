@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.LinearMap.Ker
@@ -194,9 +195,8 @@ variable {V}
 This is a rewrite rule for computing a projection from the coaction. -/
 theorem cocharacterWeightProj_apply (n : ℤ) (v : V) :
     l.cocharacterWeightProj V n v =
-      LinearMap.tensorComponent (FunLike.evalLinearMap R (ℤ →₀ R) n ∘ₗ
-        (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap)
-          (TensorProduct.map LinearMap.id l.toLinearMap (Comodule.coact v)) := by
+      LinearMap.tensorComponent (LaurentPolynomial.lcoeff R n)
+        (TensorProduct.map LinearMap.id l.toLinearMap (Comodule.coact v)) := by
   rw [cocharacterWeightProj_def, Comodule.convolutionAction_apply,
     LinearMap.tensorComponent_map, LinearMap.id_apply]
   -- Compare the two coefficient functionals on H after relabelling the exponents.
