@@ -63,8 +63,8 @@ namespace TauCeti.MaxUnramifiedCompletion
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E]
 
-/-- **Reduction to the ring of integers of `Breve E`.** To prove a statement about `Breve E` and `σ`,
-one may use that `𝒪[Breve E]` is a complete discrete valuation ring, that `σ` restricts to an
+/-- **Reduction to the ring of integers of `Breve E`.** To prove a statement about `Breve E` and
+`σ`, one may use that `𝒪[Breve E]` is a complete discrete valuation ring, that `σ` restricts to an
 endomorphism of it which lifts a nontrivial power of Frobenius, and that every uniformizer of `E` is
 the image of a uniformizer of `𝒪[Breve E]` which is fixed by `σ`. -/
 private theorem of_integer_breve {P : Prop}

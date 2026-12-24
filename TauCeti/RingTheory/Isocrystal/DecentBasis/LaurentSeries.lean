@@ -36,8 +36,9 @@ namespace TauCeti.LaurentSeries
 
 /-- **The Dieudonné–Manin classification over `k((X))`.** Let `k` be algebraically closed of
 characteristic `p`, let `f ≠ 0`, and let `σ` be the `p ^ f`-power Frobenius on coefficients. Every
-injective `σ`-semilinear endomorphism of a finite-dimensional `k((X))`-vector space is a direct sum of blocks `D(s, r)` with `s` and `r` coprime, with respect to `X`, and the multiset of
-the slopes `s / r` is unique. -/
+injective `σ`-semilinear endomorphism of a finite-dimensional `k((X))`-vector space is a direct sum
+of blocks `D(s, r)` with `s` and `r` coprime, with respect to `X`, and the multiset of the slopes
+`s / r` is unique. -/
 theorem existsUnique_hasBlockSlopes {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p]
     [IsAlgClosed k] {f : ℕ} (hf : f ≠ 0) {V : Type*} [AddCommGroup V] [Module k⸨X⸩ V]
     [FiniteDimensional k⸨X⸩ V] {σ : k⸨X⸩ →+* k⸨X⸩}

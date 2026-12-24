@@ -23,8 +23,8 @@ slopes `S` (`LinearMap.HasBlockSlopes`). This translates the results of
 `TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes` on semilinear maps into statements about the
 category of finite isocrystals. In particular, if `L` is the fraction field of a complete discrete
 valuation ring with algebraically closed residue field, `π` is a uniformizer, and `σ` fixes `π` and
-lifts a positive power of Frobenius, then every finite isocrystal is isomorphic to `standardBlockSum σ hπ S`
-for exactly one multiset `S`.
+lifts a positive power of Frobenius, then every finite isocrystal is isomorphic to
+`standardBlockSum σ hπ S` for exactly one multiset `S`.
 
 ## Main definitions
 
@@ -41,8 +41,8 @@ for exactly one multiset `S`.
   direct sum of coprime blocks exactly when its Frobenius has the slopes of the blocks as block
   slopes.
 * `TauCeti.FiniteIsocrystal.nonempty_iso_iff_of_hasBlockSlopes`: if `σ` fixes `π` and preserves a
-  valuation `v` with `v π ≠ 1`, isocrystals with block slopes `S` and `T` are isomorphic exactly when
-  `S = T`.
+  valuation `v` with `v π ≠ 1`, isocrystals with block slopes `S` and `T` are isomorphic exactly
+  when `S = T`.
 * `TauCeti.FiniteIsocrystal.existsUnique_nonempty_iso_standardBlockSum`: the Dieudonné–Manin
   classification over a complete discrete valuation ring.
 

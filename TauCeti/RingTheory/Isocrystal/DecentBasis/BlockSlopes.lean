@@ -44,10 +44,11 @@ same Newton slopes as `Φ`. Maps with the same Newton slopes are isomorphic
 (`LinearMap.HasNewtonSlopes.exists_linearEquiv`), so `Φ` is this sum of blocks.
 
 Over the fraction field of a complete discrete valuation ring with algebraically closed residue
-field, with `σ` a lift of a positive power of Frobenius which fixes the uniformizer `π`, Newton slopes always
-exist. This gives the **Dieudonné–Manin classification** (`LinearMap.existsUnique_hasBlockSlopes`):
-every injective `σ`-semilinear endomorphism of a finite-dimensional space is a direct sum of blocks
-`D(s, r)` with `s` and `r` coprime, and the multiset of their slopes is unique.
+field, with `σ` a lift of a positive power of Frobenius which fixes the uniformizer `π`, Newton
+slopes always exist. This gives the **Dieudonné–Manin classification**
+(`LinearMap.existsUnique_hasBlockSlopes`): every injective `σ`-semilinear endomorphism of a
+finite-dimensional space is a direct sum of blocks `D(s, r)` with `s` and `r` coprime, and the
+multiset of their slopes is unique.
 
 ## Main definitions
 
