@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.EscapeProbability
 public import TauCeti.Combinatorics.ElectricalNetwork.Infinite.Basic
+import TauCeti.Probability.MarkovChain.ClosedClass
 
 /-!
 # Escaping from a finite set of vertices
@@ -19,8 +20,8 @@ nonzero conductances. Until it leaves `S`, the walk of `N` moves like that of th
 
 * `wired_walk_some_some` and `wired_walk_some_none`: from `x ∈ S`, the wired walk steps to `y ∈ S`
   and to `none` with the probabilities that the walk of `N` steps to `y` and out of `S`.
-* `hitBefore_wired`: from `x ∈ S` joined in `N.wired S` to `none` or to `A ⊆ S`, the walk leaves
-  `S` before it enters `A` with the hitting probability of the wired walk.
+* `hitBefore_wired`: from `x ∈ S`, the walk leaves `S` before it enters `A ⊆ S` with the hitting
+  probability of the wired walk.
 * `markovChainLaw_dirac_hittingAfter_compl_lt_hittingAfter_one_eq_inv_weight_mul_wiredResistance`
   is the probability `1 / (c a * R)`, for `N.wired S` preconnected, of leaving `S` before returning
   to `a ∈ S`, with `c a` the weight and `R` the wired resistance of `a`.
@@ -77,15 +78,53 @@ private theorem lintegral_wired_walk (x : S) (hfin : (support (N.cond x)).Finite
   simp_rw [Pi.one_apply, setLIntegral_const, ← Finset.sum_coe_sort S, Option.elim_none,
     Option.elim_some, N.wired_walk_some_some x _ hfin]
 
+omit [MeasurableSpace V] [DiscreteMeasurableSpace V] [MeasurableSpace (Option S)]
+  [MeasurableSingletonClass (Option S)] in
+/-- If `x ∈ S` is joined in `N` to a vertex outside `S`, then it is joined in `N.wired S` to `none`
+or to a vertex of `A`. -/
+private theorem exists_reachable_wired_of_notMem {A : Set S}
+    (hf : ∀ y : S, y ∉ A → (support (N.cond y)).Finite) {x : S} {z : V}
+    (hxz : N.graph.Reachable x z) (hz : z ∉ S) :
+    ∃ b ∈ {none} ∪ some '' A, (N.wired S).graph.Reachable (some x) b := by
+  by_contra! hx
+  -- Otherwise every vertex joined to `x` in `N` lies in `S` and is joined to `x` in `N.wired S`.
+  suffices h : ∃ hz : z ∈ S, (N.wired S).graph.Reachable (some x) (some ⟨z, hz⟩) from hz h.1
+  rw [SimpleGraph.reachable_iff_reflTransGen] at hxz
+  clear hz
+  induction hxz with
+  | refl => exact ⟨x.2, .refl _⟩
+  | @tail y z _ hyz ih =>
+    obtain ⟨hy, hxy⟩ := ih
+    have hyA : (⟨y, hy⟩ : S) ∉ A := fun h => hx _ (.inr ⟨_, h, rfl⟩) hxy
+    have hc := N.cond_pos_of_adj hyz
+    by_cases hz : z ∈ S
+    · exact ⟨hz, hxy.trans ((N.wired S).reachable_of_cond_pos (by simpa using hc))⟩
+    · refine absurd (hxy.trans ((N.wired S).reachable_of_cond_pos ?_)) (hx none (by simp))
+      rw [wired_cond_some_none]
+      exact finsum_cond_pos (fun w _ => N.nonneg y w) ⟨z, by simpa using hz, hc⟩
+        ((hf _ hyA).inter_of_left _)
+
 /-- **Leaving `S` before entering `A`.** Let every vertex of the finite set `S` outside `A ⊆ S` have
-finitely many nonzero conductances, and let `x ∈ S` be joined to `none` or to a vertex of `A` in
-the wired network `N.wired S`. The wired walk from `x` reaches `none` before `A` with the
-probability that the walk of `N` from `x` leaves `S` before it enters `A`. -/
-theorem hitBefore_wired {A : Set S} (hf : ∀ y : S, y ∉ A → (support (N.cond y)).Finite) (x : S)
-    (hx : ∃ b ∈ {none} ∪ some '' A, (N.wired S).graph.Reachable (some x) b) :
+finitely many nonzero conductances. From `x ∈ S`, the walk of the wired network `N.wired S` reaches
+`none` before `A` with the probability that the walk of `N` leaves `S` before it enters `A`. -/
+theorem hitBefore_wired {A : Set S} (hf : ∀ y : S, y ∉ A → (support (N.cond y)).Finite) (x : S) :
     (N.wired S).hitBefore {none} (some '' A) (some x) =
       (markovChainLaw (Measure.dirac (x : V)) N.walk).real
         {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω (Subtype.val '' A) 0} := by
+  by_cases hx : ∃ b ∈ {none} ∪ some '' A, (N.wired S).graph.Reachable (some x) b
+  swap
+  · -- Neither walk leaves the component of `x`, so both probabilities are `0`.
+    have h1 := (isClosedSet_walk_setOf_reachable _ _).ae_hittingAfter_eq_top .of_discrete
+      ((ae_dirac_iff .of_discrete).2 (.refl (some x))) (t := {none})
+      (Set.disjoint_singleton_right.2 fun h => hx ⟨none, by simp, h⟩) 0
+    have h2 := (isClosedSet_walk_setOf_reachable _ _).ae_hittingAfter_eq_top .of_discrete
+      ((ae_dirac_iff .of_discrete).2 (.refl (x : V))) (t := (S : Set V)ᶜ)
+      (Set.disjoint_compl_right_iff_subset.2 fun z hz => by
+        by_contra hzS
+        exact hx (N.exists_reachable_wired_of_notMem hf hz hzS)) 0
+    rw [hitBefore_def, measureReal_def, measureReal_def,
+      measure_eq_zero_iff_ae_notMem.2 (h1.mono fun ω hω => by simp [hω]),
+      measure_eq_zero_iff_ae_notMem.2 (h2.mono fun ω hω => by simp [hω])]
   let h (y : V) : ENNReal := markovChainLaw (Measure.dirac y) N.walk
     {ω | hittingAfter ω (S : Set V)ᶜ 0 < hittingAfter ω (Subtype.val '' A) 0}
   -- `h` is `1` off `S`, so it descends to a potential `f` of the wired network.
@@ -140,7 +179,6 @@ theorem
     refine congrArg _ (lintegral_congr fun | none => ?_ | some y => ?_)
     · exact markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (by simp) (by simp)
     have hy := N.hitBefore_wired (A := {⟨a, ha⟩}) (fun z _ => hf z z.property) y
-      ⟨none, by simp, hconn _ _⟩
     rwa [Set.image_singleton, Set.image_singleton, hitBefore_def,
       measureReal_eq_measureReal_iff] at hy
   rw [(N.wired S).escapeProb_eq hconn hne, hw, ← N.wiredResistance_of_mem ha] at h
