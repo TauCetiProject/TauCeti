@@ -93,8 +93,6 @@ quarter turn, as the arguments of the corners `(±1 ± i) / 2` show.
 * `TauCeti.SingularCube.squareSwap_mem_boundary`: the transposition `(s, t) ↦ (t, s)` of the
   square preserves its boundary.
 * `TauCeti.SingularCube.squareReflect_mem_boundary`: so does the reflection `(s, t) ↦ (1 - s, t)`.
-* `TauCeti.mapsTo_cubeLeftHalf`, `TauCeti.mapsTo_cubeRightHalf`: the affine maps onto the two
-  halves send the boundary of the square into the boundary and the segment `s = 1/2`.
 * `TauCeti.squareBoundaryDegree_mul_two_pi_eq`: the degree read from continuous lifts of `Γ`
   along the four edges.
 * `TauCeti.squareBoundaryDegree_mul_two_pi_eq_of_edges`: a map constant on three edges and
@@ -375,30 +373,6 @@ private theorem square_ext {y z : Fin 2 → I} (h₀ : (y 0 : ℝ) = z 0) (h₁ 
   fin_cases i
   exacts [h₀, h₁]
 
-/-- The affine map of the square onto its left half `s ≤ 1/2` maps the boundary of the square into
-the boundary together with the vertical segment `s = 1/2`. -/
-theorem mapsTo_cubeLeftHalf :
-    MapsTo (cubeLeftHalf (0 : Fin 2)) (Cube.boundary (Fin 2))
-      (Cube.boundary (Fin 2) ∪ {y | (y 0 : ℝ) = 1 / 2}) := by
-  intro y hy
-  simp only [Cube.boundary, mem_ofPred_eq, Fin.exists_fin_two] at hy
-  rcases hy with (hi | hi) | hi
-  · exact Or.inl ⟨0, Or.inl (Subtype.ext (by simp [hi]))⟩
-  · exact Or.inr (by simp [hi])
-  · exact Or.inl ⟨1, by simpa using hi⟩
-
-/-- The affine map of the square onto its right half `s ≥ 1/2` maps the boundary of the square into
-the boundary together with the vertical segment `s = 1/2`. -/
-theorem mapsTo_cubeRightHalf :
-    MapsTo (cubeRightHalf (0 : Fin 2)) (Cube.boundary (Fin 2))
-      (Cube.boundary (Fin 2) ∪ {y | (y 0 : ℝ) = 1 / 2}) := by
-  intro y hy
-  simp only [Cube.boundary, mem_ofPred_eq, Fin.exists_fin_two] at hy
-  rcases hy with (hi | hi) | hi
-  · exact Or.inr (by simp [hi])
-  · exact Or.inl ⟨0, Or.inr (Subtype.ext (by norm_num [hi]))⟩
-  · exact Or.inl ⟨1, by simpa using hi⟩
-
 /-- The angle swept by a map along a path of the square on which it is continuous, and `0` when it
 is not continuous there. -/
 private def pathAngle {a b : Fin 2 → I} (γ : Path a b) (Γ : (Fin 2 → I) → Circle) : ℝ :=
@@ -484,9 +458,9 @@ private theorem pathAngle_horizontal_eq_add {a b : Fin 2 → I} (γ : Path a b) 
     (hrange : range γ ⊆ Cube.boundary (Fin 2)) :
     pathAngle γ Γ = pathAngle γ (Γ ∘ cubeLeftHalf 0) + pathAngle γ (Γ ∘ cubeRightHalf 0) := by
   have hL : ContinuousOn (Γ ∘ cubeLeftHalf 0) (range γ) :=
-    (h.comp (map_continuous _).continuousOn mapsTo_cubeLeftHalf).mono hrange
+    (h.comp (map_continuous _).continuousOn (mapsTo_cubeLeftHalf 0)).mono hrange
   have hR : ContinuousOn (Γ ∘ cubeRightHalf 0) (range γ) :=
-    (h.comp (map_continuous _).continuousOn mapsTo_cubeRightHalf).mono hrange
+    (h.comp (map_continuous _).continuousOn (mapsTo_cubeRightHalf 0)).mono hrange
   have hΓ : ContinuousOn Γ (range γ) := (h.mono subset_union_left).mono hrange
   rw [pathAngle_eq γ hΓ, pathAngle_eq γ hL, pathAngle_eq γ hR]
   refine Circle.angleChange_eq_add_of_halves _ _ _ (fun s t ht ↦ ?_) fun s t ht ↦ ?_ <;>
@@ -558,9 +532,9 @@ theorem squareBoundaryDegree_eq_add
       squareBoundaryDegree (Γ ∘ cubeLeftHalf 0) + squareBoundaryDegree (Γ ∘ cubeRightHalf 0) := by
   have hΓ : ContinuousOn Γ (Cube.boundary (Fin 2)) := h.mono subset_union_left
   have hL : ContinuousOn (Γ ∘ cubeLeftHalf 0) (Cube.boundary (Fin 2)) :=
-    h.comp (map_continuous _).continuousOn mapsTo_cubeLeftHalf
+    h.comp (map_continuous _).continuousOn (mapsTo_cubeLeftHalf 0)
   have hR : ContinuousOn (Γ ∘ cubeRightHalf 0) (Cube.boundary (Fin 2)) :=
-    h.comp (map_continuous _).continuousOn mapsTo_cubeRightHalf
+    h.comp (map_continuous _).continuousOn (mapsTo_cubeRightHalf 0)
   -- The horizontal edges split into halves.
   have hbot := pathAngle_horizontal_eq_add squareBottom 0 (fun _ ↦ rfl) h range_squareBottom
   have htop := pathAngle_horizontal_eq_add squareTop 1 (fun _ ↦ rfl) h range_squareTop
