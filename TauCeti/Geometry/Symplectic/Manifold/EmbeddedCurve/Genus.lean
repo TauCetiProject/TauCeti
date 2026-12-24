@@ -33,9 +33,9 @@ curves by their classes.
   `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homologyClass_self_eq_mul`,
   whose sign `ε` is the one of positivity of intersections.
-  Fixing the sign `+` for the complex orientation of `X`, which needs the local comparison of the
-  orientations of `Σ`, of `N_C` and of `X` through the tube, is done in
-  `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction`. The sign does not matter for
+  For the complex orientation of `X` the sign is `+`, by the local comparison of the orientations
+  of `Σ`, of `N_C` and of `X` through the tube
+  (`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction`). The sign does not matter for
   the absolute value, so `|A · A| = |⟨c₁(N_C), [Σ]⟩|`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.abs_intersectionForm_homologyClass_self`), and `A` has
   square zero exactly when the normal Chern number vanishes
