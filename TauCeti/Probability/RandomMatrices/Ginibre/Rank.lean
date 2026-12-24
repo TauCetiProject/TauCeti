@@ -64,8 +64,7 @@ theorem ae_posDef_iff_le_gaussianGramComplex (m n : ℕ) :
     ∀ᵐ A ∂gaussianGramComplex m n, A.PosDef ↔ m ≤ n := by
   filter_upwards [ae_rank_eq_min_gaussianGramComplex m n, ae_posSemidef_gaussianGramComplex m n]
     with A hr hA
-  rw [hA.posDef_iff_isUnit, ← Matrix.mulVec_surjective_iff_isUnit,
-    Matrix.mulVec_surjective_iff_rank_eq_card, Fintype.card_fin, hr]
+  rw [hA.posDef_iff_isUnit, ← Matrix.rank_eq_card_iff_isUnit, Fintype.card_fin, hr]
   exact min_eq_left_iff
 
 /-- A complex Gaussian Gram determinant almost surely vanishes exactly below the full-rank
