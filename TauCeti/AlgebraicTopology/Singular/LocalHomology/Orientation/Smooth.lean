@@ -1058,9 +1058,9 @@ end Manifold.Orientation
 
 section ChartLinearEquiv
 
-variable {X M : Type} [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
+variable {X M : Type w} [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X]
   [TopologicalSpace M] [ChartedSpace X M] [T2Space M] [IsManifold 𝓘(ℝ, X) 1 M] {n : ℕ}
-  (hX : finrank ℝ X = n + 1) {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  (hX : finrank ℝ X = n + 1) {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F]
   (hF : finrank ℝ F = n + 1) (oM : Manifold.Orientation 𝓘(ℝ, X) M (Fin (n + 1)))
 
 /-- The preferred chart at `z` followed by a linear equivalence `Λ` to a normed space `F`, centred
@@ -1070,7 +1070,7 @@ orientation of `F` at the origin selected by the orientation `ν` of `T_z M` tra
 theorem localHomologyMap_chartAt_transHomeomorph_toHomologicalOrientation
     {z : M} {ν : _root_.Orientation ℝ X (Fin (n + 1))} (hν : oM.orientationAt z = ν)
     (Λ : X ≃L[ℝ] F) (hz : z ∈ ((chartAt X z).transHomeomorph Λ.toHomeomorph).source) :
-    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
+    localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
         (⟨fun x : ((chartAt X z).transHomeomorph Λ.toHomeomorph).source ↦
             (chartAt X z).transHomeomorph Λ.toHomeomorph x -
               (chartAt X z).transHomeomorph Λ.toHomeomorph z,
@@ -1082,8 +1082,8 @@ theorem localHomologyMap_chartAt_transHomeomorph_toHomologicalOrientation
       ((ν.map _ Λ.toLinearEquiv).localOrientation hF).val := by
   -- Read the chart in a Euclidean model `K` of `X`, where oriented charts select local
   -- orientations.
-  have hK : finrank ℝ (EuclideanSpace ℝ (Fin (n + 1))) = n + 1 := finrank_euclideanSpace_fin
-  let L : X ≃L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) := .ofFinrankEq (hX.trans hK.symm)
+  have hK : finrank ℝ (NormedModel.{w} n) = n + 1 := finrank_euclideanSpace_ulift_fin (n + 1)
+  let L : X ≃L[ℝ] NormedModel.{w} n := .ofFinrankEq (hX.trans hK.symm)
   let ψ := (chartAt X z).transHomeomorph ((𝓘(ℝ, X)).toHomeomorph.trans L.toHomeomorph)
   have hzψ : z ∈ ψ.source := mem_chart_source X z
   have hψ := ψ.localHomologyMap_chart_sub_localOrientationOfOrientedChart hzψ

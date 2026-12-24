@@ -93,8 +93,11 @@ theorem evalFundamentalClass_degreeTwoCupMultilinear_firstChernClass_eq_ncard
   let _ : VectorBundle ℝ (∀ k, F k) fun y ↦ ∀ k, L k y := VectorBundle.restrictScalars ℝ ℂ _ _
   -- Its real linearization at a zero is its complex one, which is injective by hypothesis, hence
   -- surjective.
-  have hlin (y : Y) (hy : s y = 0) (v : G) :=
-    sectionLinearization_restrictScalars_apply ℝ (s := s) (hsd y hy) v
+  have hlin (y : Y) (hy : s y = 0) (v : G) :
+      sectionLinearization (F := ∀ k, F k) (E := fun y ↦ ∀ k, L k y) 𝓘(ℝ, G) id s y v =
+        sectionLinearization (F := ∀ k, F k) (E := fun y ↦ ∀ k, L k y) 𝓘(ℂ, G) id s y v := by
+    rw [← modelWithCornersSelf_restrictScalars (𝕜 := ℝ) (𝕜' := ℂ)]
+    exact sectionLinearization_restrictScalars_apply ℝ (s := s) (hsd y hy) v
   have hsurj (y : Y) (hy : s y = 0) : Function.Surjective
       (sectionLinearization (F := ∀ k, F k) (E := fun y ↦ ∀ k, L k y) 𝓘(ℂ, G) id s y) := by
     have := VectorBundle.finiteDimensional ℂ (∀ k, F k) (fun y ↦ ∀ k, L k y) y
@@ -110,7 +113,9 @@ theorem evalFundamentalClass_degreeTwoCupMultilinear_firstChernClass_eq_ncard
   rw [← complexEulerClass_pi_of_finrank_eq_one hF h,
     evalFundamentalClass_complexEulerClass_eq_card hG h (s := s)
       (FiberBundle.Pi.continuous_iff.2 ⟨continuous_id, hσ⟩)
-      (fun y hy ↦ mdifferentiableAt_section_restrictScalars ℝ (hsd y hy))
+      (fun y hy ↦ by
+        simpa only [modelWithCornersSelf_restrictScalars] using
+          mdifferentiableAt_section_restrictScalars ℝ (hsd y hy))
       (fun y hy w ↦ ?_) (fun y hy v ↦ ?_) hZ', ← Set.ncard_eq_toFinset_card _ hZ']
   · exact congrArg (fun Z : Set Y ↦ (Z.ncard : ℤ)) (Set.ext hs0)
   · obtain ⟨v, hv⟩ := hsurj y hy w

@@ -182,19 +182,21 @@ end ContMDiffSection
 
 namespace TauCeti
 
+variable {HB B' : Type*} [TopologicalSpace HB] [TopologicalSpace B'] [ChartedSpace HB B']
+  {IB : ModelWithCorners 𝕜' EB HB} [IB.Boundaryless]
+
 variable (𝕜) in
-/-- A section which is differentiable over the larger field `𝕜'` is differentiable over the
-smaller field `𝕜`. -/
-theorem mdifferentiableAt_section_restrictScalars {E : B → Type*}
+/-- A section which is differentiable over the larger field `𝕜'`, for a boundaryless base model
+`IB`, is differentiable over the smaller field `𝕜`, for the scalar restriction
+`IB.restrictScalars 𝕜`. -/
+theorem mdifferentiableAt_section_restrictScalars {E : B' → Type*}
     [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
-    {s : ∀ b, E b} {b : B}
-    (hs : MDifferentiableAt 𝓘(𝕜', EB) (𝓘(𝕜', EB).prod 𝓘(𝕜', F))
-      (fun y ↦ TotalSpace.mk' F y (s y)) b) :
-    MDifferentiableAt 𝓘(𝕜, EB) (𝓘(𝕜, EB).prod 𝓘(𝕜, F)) (fun y ↦ TotalSpace.mk' F y (s y)) b := by
-  rw [mdifferentiableAt_totalSpace_iff] at hs ⊢
-  refine ⟨mdifferentiableAt_id, ?_⟩
-  have h := hs.2.restrictScalars 𝕜
-  rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
+    {s : ∀ b, E b} {b : B'}
+    (hs : MDifferentiableAt IB (IB.prod 𝓘(𝕜', F)) (fun y ↦ TotalSpace.mk' F y (s y)) b) :
+    MDifferentiableAt (IB.restrictScalars 𝕜) ((IB.restrictScalars 𝕜).prod 𝓘(𝕜, F))
+      (fun y ↦ TotalSpace.mk' F y (s y)) b := by
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    hs.restrictScalars 𝕜
 
 end TauCeti
 

@@ -53,7 +53,8 @@ The point `y` is the point of a three-pointed line
 (`TauCeti.ComplexProjectiveSpace.markedLinePoint`), and the three-pointed lines form the open
 subset `TauCeti.markedLineSpace ℂ (n + 1)` of `ℙ²ⁿ⁺³`, on which the evaluation is
 `TauCeti.markedLineEval`. The map from that open subset to the correspondence is analytic into
-`Gr(2, n + 2) × (CPⁿ⁺¹)³` (`contMDiffAt_of_eventually_eq_markedLinePoint`): the plane of a line is
+`Gr(2, n + 2) × (CPⁿ⁺¹)³` (`contMDiffAt_of_eventually_eq_markedLinePoint`,
+`contMDiffOn_markedLinePoint`): the plane of a line is
 spanned by the two columns of its homogeneous coordinates
 (`TauCeti.finiteGrassmannian.contMDiffAt_of_eventually_eq_frameSpan`), and its points are the
 evaluation. Through the embedding it is differentiable into the correspondence
@@ -68,9 +69,10 @@ dimension (`bijective_mfderiv_of_eventually_eq_markedLinePoint`), and so passes 
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.contMDiffAt_of_eventually_eq_markedLinePoint`,
+  `TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLinePoint`,
   `TauCeti.ComplexProjectiveSpace.mdifferentiableAt_of_eventually_eq_markedLinePoint`: the point of
-  a three-pointed line in the correspondence is analytic, and differentiable for an embedded
-  manifold structure.
+  a three-pointed line in the correspondence is analytic, also on the whole space of three-pointed
+  lines, and differentiable for an embedded manifold structure.
 * `mfderiv_pointedLineIncidenceEval_mfderiv_of_eventually_eq_markedLinePoint`,
   `TauCeti.ComplexProjectiveSpace.bijective_mfderiv_of_eventually_eq_markedLinePoint`: its
   derivative followed by that of the evaluation is the derivative of `TauCeti.markedLineEval`, and
@@ -158,6 +160,22 @@ theorem contMDiffAt_of_eventually_eq_markedLinePoint
     · exact (he _).comp _ (contMDiffAt_fst.comp _ hev)
     · exact (he _).comp _ (contMDiffAt_fst.comp _ (contMDiffAt_snd.comp _ hev))
     · exact (he _).comp _ (contMDiffAt_snd.comp _ (contMDiffAt_snd.comp _ hev))
+
+/-- **The point of a three-pointed line depends analytically on the line.** Any map `g` from
+`ℙ²ⁿ⁺³` to `Gr(2, n + 2) × (CPⁿ⁺¹)³` which agrees with
+`TauCeti.ComplexProjectiveSpace.markedLinePoint` on the space of three-pointed lines is `C^r` there,
+for every `r`, including the analytic order `ω`. -/
+theorem contMDiffOn_markedLinePoint
+    {g : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ) →
+      finiteGrassmannian ℂ 2 (n + 2) × (Fin 3 → ComplexProjectiveSpace (n + 1))}
+    (hg : ∀ y (hy : y ∈ markedLineSpace ℂ (n + 1)), g y = markedLinePoint ⟨y, hy⟩) (r : ℕ∞ω) :
+    ContMDiffOn 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ)
+      ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
+        (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r g
+      (markedLineSpace ℂ (n + 1)) := fun x hx ↦
+  (contMDiffAt_of_eventually_eq_markedLinePoint (x₀ := ⟨x, hx⟩) (by
+    filter_upwards [isOpen_markedLineSpace.mem_nhds hx] with y hy using ⟨hy, hg y hy⟩)
+      r).contMDiffWithinAt
 
 open scoped Classical in
 /-- The point of the incidence correspondence of a three-pointed line, extended to all of

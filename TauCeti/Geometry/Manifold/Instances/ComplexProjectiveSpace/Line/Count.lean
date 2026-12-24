@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Evaluation
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Submanifold
+public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Transverse
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.HyperplaneClass
 import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Linearization
 

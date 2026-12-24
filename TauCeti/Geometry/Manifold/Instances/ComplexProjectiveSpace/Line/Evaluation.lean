@@ -29,21 +29,15 @@ transverse to `H × {p} × {q}` there, and the intersection point is isolated
 `TauCeti.ComplexProjectiveSpace.comap_mfderiv_pointedLineIncidenceEval_eq_bot`). This file computes
 the sign of that point.
 
-* **The stratum of three-pointed lines is smooth.** The map
-  `TauCeti.ComplexProjectiveSpace.markedLinePoint` from the space of three-pointed lines
-  `TauCeti.markedLineSpace ℂ (n + 1)`, an open subset of `ℙ²ⁿ⁺³`, to `Gr(2, n + 2) × (CPⁿ⁺¹)³` is
-  analytic (`TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLinePoint`, stated for any extension
-  of it to `ℙ²ⁿ⁺³`).
-* **The sign.** For every complex manifold structure of complex dimension `2 n + 3` whose
-  inclusion is a `C^r` embedding, `r ≠ 0`, for instance the fixed atlas of the incidence
-  correspondence (`TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence`), the
-  derivative of the evaluation at the marked line followed by the projection onto the normal space
-  `(T_h ℙⁿ⁺¹ ⧸ T_h H) × T_p ℙⁿ⁺¹ × T_q ℙⁿ⁺¹` of `H × {p} × {q}` is an isomorphism
-  (`TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEvalNormalEquiv`). It is complex-linear, so
-  it carries the complex orientation of the manifold at the marked line to the product of the
-  complex orientations of the three normal factors
-  (`LinearEquiv.map_complexOrientation_eq_prod_prod`): the intersection point counts with sign
-  `+1`.
+For every complex manifold structure of complex dimension `2 n + 3` whose inclusion is a `C^r`
+embedding, `r ≠ 0`, for instance the fixed atlas of the incidence correspondence
+(`TauCeti.ComplexProjectiveSpace.instChartedSpacePointedLineIncidence`), the derivative of the
+evaluation at the marked line followed by the projection onto the normal space
+`(T_h ℙⁿ⁺¹ ⧸ T_h H) × T_p ℙⁿ⁺¹ × T_q ℙⁿ⁺¹` of `H × {p} × {q}` is an isomorphism
+(`TauCeti.ComplexProjectiveSpace.pointedLineIncidenceEvalNormalEquiv`). It is complex-linear, so it
+carries the complex orientation of the manifold at the marked line to the product of the complex
+orientations of the three normal factors (`LinearEquiv.map_complexOrientation_eq_prod_prod`): the
+intersection point counts with sign `+1`.
 
 ## Main definitions
 
@@ -53,8 +47,6 @@ the sign of that point.
 
 ## Main results
 
-* `TauCeti.ComplexProjectiveSpace.contMDiffOn_markedLinePoint`: the point of a three-pointed line
-  in `Gr(2, n + 2) × (CPⁿ⁺¹)³` depends analytically on the line.
 * `map_orientationAt_complexManifoldOrientation_pointedLineIncidenceEvalNormalEquiv`, in the
   namespace `TauCeti.ComplexProjectiveSpace`: for every embedded complex structure of complex
   dimension `2 n + 3` on the incidence correspondence, such as its fixed atlas, the line through
@@ -77,24 +69,6 @@ open scoped Manifold ContDiff LinearAlgebra.Projectivization
 namespace TauCeti.ComplexProjectiveSpace
 
 variable {n : ℕ}
-
-/-! ### The stratum of three-pointed lines is smooth -/
-
-/-- **The point of a three-pointed line depends analytically on the line.** Any map `g` from
-`ℙ²ⁿ⁺³` to `Gr(2, n + 2) × (CPⁿ⁺¹)³` which agrees with
-`TauCeti.ComplexProjectiveSpace.markedLinePoint` on the space of three-pointed lines is `C^r` there,
-for every `r`, including the analytic order `ω`. -/
-theorem contMDiffOn_markedLinePoint
-    {g : ℙ ℂ (Fin (2 * (n + 1) + 1 + 1) → ℂ) →
-      finiteGrassmannian ℂ 2 (n + 2) × (Fin 3 → ComplexProjectiveSpace (n + 1))}
-    (hg : ∀ y (hy : y ∈ markedLineSpace ℂ (n + 1)), g y = markedLinePoint ⟨y, hy⟩) (r : ℕ∞ω) :
-    ContMDiffOn 𝓘(ℂ, Fin (2 * (n + 1) + 1) → ℂ)
-      ((𝓘(ℂ, Fin 2 → Fin (n + 2 - 2) → ℂ)).prod
-        (ModelWithCorners.pi fun _ : Fin 3 ↦ 𝓘(ℂ, Fin (n + 1) → ℂ))) r g
-      (markedLineSpace ℂ (n + 1)) := fun x hx ↦
-  (contMDiffAt_of_eventually_eq_markedLinePoint (x₀ := ⟨x, hx⟩) (by
-    filter_upwards [isOpen_markedLineSpace.mem_nhds hx] with y hy using ⟨hy, hg y hy⟩)
-      r).contMDiffWithinAt
 
 /-! ### The sign of the intersection point -/
 
