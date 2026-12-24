@@ -54,6 +54,8 @@ With the phase `θ = Real.airyPhase`, for which `Ai = (Ai² + Bi²)^{1/2} sin θ
   `Real.airyEnvModulus_pos`, `Real.airyEnvDerivModulus_pos`: `M` and `N` are continuous and
   positive. With `TauCeti.airyEnvModulus_of_ge`, `M = (2 Ai Bi)^{1/2}` on `[c, ∞)`, these are
   collected in `TauCeti.airyEnvModulus_spec`.
+* `TauCeti.airyEnvDerivModulus_of_ge` expresses `N` on `[c, ∞)` in terms of `Ai`, `Bi` and their
+  derivatives.
 * `TauCeti.airyEnvModulus_of_le`, `TauCeti.airyEnvDerivModulus_of_le`: on `(−∞, c]`, `M` and `N`
   are the unweighted moduli `Real.airyModulus` and `Real.airyDerivModulus`.
 * `TauCeti.hasDerivAt_airyEnvModulus_of_le`, `TauCeti.deriv_airyEnvModulus_of_le`: on `(−∞, c]`,
@@ -380,6 +382,18 @@ theorem airyEnvModulus_of_ge (hx : airyCrossing ≤ x) :
   congr 1
   field_simp
   ring
+
+/-- For `x ≥ c`, substituting `E² = Bi/Ai` gives a closed form for `N`. -/
+theorem airyEnvDerivModulus_of_ge (hx : airyCrossing ≤ x) :
+    airyEnvDerivModulus x =
+      √((Real.airyBi x ^ 2 * deriv Real.airyAi x ^ 2 +
+          Real.airyAi x ^ 2 * deriv Real.airyBi x ^ 2) /
+        (Real.airyAi x * Real.airyBi x)) := by
+  have hA := airyAi_pos_of_airyCrossing_le hx
+  have hB := hA.trans_le (airyAi_le_airyBi hx)
+  rw [airyEnvDerivModulus_def, airyWeight_sq hx]
+  congr 1
+  field_simp
 
 /-- On the left ray the modulus has the derivative of the unweighted modulus, including at the
 crossing where the two branch derivatives agree. -/
