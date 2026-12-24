@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 
--- Proof-only: the cardinality of an erased finset and the perturbation bound for inner-product
--- score gaps.
+-- Proof-only: the cardinality of an erased finset, centring a weighted sum at a point and the
+-- perturbation bound for inner-product score gaps.
 import Mathlib.Data.Finset.CastCard
+import TauCeti.Algebra.BigOperators.Module
 import TauCeti.Analysis.InnerProductSpace.ScoreGap
 
 /-!
@@ -27,10 +28,11 @@ of Ramsauer et al., whose update sends a state `ξ` to the softmax mean of the s
 `2 (card ι - 1) M exp (-β (Δ - 2 M ‖ξ - X i‖))` of `X i`. The same pointwise weight bound
 controls the derivative of the update near `X i`.
 
-The elementary softmax facts used here, `TauCeti.softmax_le_exp_sub` and
-`TauCeti.sum_softmax_smul_sub`, are in `TauCeti.Analysis.SpecialFunctions.Softmax.Basic`, and the
-inner-product score estimate `TauCeti.real_inner_le_real_inner_sub_add` is in
-`TauCeti.Analysis.InnerProductSpace.ScoreGap`.
+The elementary facts used here are the softmax weight bound `TauCeti.softmax_le_exp_sub` in
+`TauCeti.Analysis.SpecialFunctions.Softmax.Basic`, the centring identity
+`TauCeti.sum_smul_sub_eq_sum_erase` for weights summing to one in
+`TauCeti.Algebra.BigOperators.Module`, and the inner-product score estimate
+`TauCeti.real_inner_le_real_inner_sub_add` in `TauCeti.Analysis.InnerProductSpace.ScoreGap`.
 
 ## Main results
 
@@ -72,7 +74,8 @@ theorem norm_sum_softmax_smul_sub_le {M : Type*} [SeminormedAddCommGroup M] [Nor
   classical
   have hcard : ((univ.erase i).card : ℝ) = Fintype.card ι - 1 := by
     rw [cast_card_erase_of_mem (mem_univ i), card_univ]
-  rw [sum_softmax_smul_sub, ← hcard, mul_assoc, ← nsmul_eq_mul, ← sum_const]
+  have : Nonempty ι := ⟨i⟩
+  rw [sum_smul_sub_eq_sum_erase (sum_softmax z), ← hcard, mul_assoc, ← nsmul_eq_mul, ← sum_const]
   refine norm_sum_le_of_le _ fun j hj ↦ ?_
   have hji := ne_of_mem_erase hj
   rw [norm_smul_of_nonneg (softmax_pos z j).le, mul_comm D]
