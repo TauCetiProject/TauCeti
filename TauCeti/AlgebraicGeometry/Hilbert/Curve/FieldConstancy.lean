@@ -105,7 +105,7 @@ local notation "g" => Spec.map (CommRingCat.ofHom (algebraMap k K))
 local notation "Y" => pullback g f
 local notation "p" => pullback.fst g f
 
-open scoped FieldValuedPullback
+open scoped PullbackFirstProjection FieldValuedPullback
 
 local instance : GeometricallyIntegral (Y ↘ Spec (.of K)) :=
   inferInstanceAs (GeometricallyIntegral p)

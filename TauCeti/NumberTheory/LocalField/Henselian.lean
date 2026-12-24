@@ -20,6 +20,8 @@ root congruent to it modulo `𝓂[K] ^ (n + 1)`.
 
 ## Main results
 
+* `TauCeti.isAdicComplete_maximalIdeal_integer`: the integer ring is complete for the topology of
+  its maximal ideal.
 * `TauCeti.henselianLocalRing_integer`: the integer ring of a nonarchimedean local field is a
   Henselian local ring.
 * `TauCeti.henselianLocalRing_valuationSubring`: the same Henselian structure for the valuation
@@ -38,13 +40,17 @@ namespace TauCeti
 variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
+/-- The integer ring of a nonarchimedean local field is complete for the topology of its maximal
+ideal. Mathlib records this for the uniformity attached to the topological additive group `K`. -/
+instance isAdicComplete_maximalIdeal_integer : IsAdicComplete 𝓂[K] 𝒪[K] := by
+  let _ := IsTopologicalAddGroup.rightUniformSpace K
+  let _ := isUniformAddGroup_of_addCommGroup (G := K)
+  infer_instance
+
 /-- The integer ring of a nonarchimedean local field is a Henselian local ring: it is local and
 complete for the topology of its maximal ideal. -/
 instance henselianLocalRing_integer : HenselianLocalRing 𝒪[K] where
-  is_henselian := by
-    let _ := IsTopologicalAddGroup.rightUniformSpace K
-    let _ := isUniformAddGroup_of_addCommGroup (G := K)
-    exact IsAdicComplete.henselianLocalRing 𝒪[K] |>.is_henselian
+  is_henselian := (IsAdicComplete.henselianLocalRing 𝒪[K]).is_henselian
 
 /-- The valuation subring of a nonarchimedean local field is Henselian. -/
 instance henselianLocalRing_valuationSubring : HenselianLocalRing (valuation K).valuationSubring :=
@@ -53,13 +59,10 @@ instance henselianLocalRing_valuationSubring : HenselianLocalRing (valuation K).
   inferInstanceAs (HenselianLocalRing 𝒪[K])
 
 /-- The integer ring of a nonarchimedean local field is complete for the adic topology of every
-positive power of its maximal ideal. Mathlib records the completeness at `𝓂[K]` itself for the
-uniformity attached to the topological additive group `K`; the powers follow because the
-`𝓂[K] ^ (n + 1)`-adic filtration is cofinal in the `𝓂[K]`-adic one. -/
+positive power of its maximal ideal, because the `𝓂[K] ^ (n + 1)`-adic filtration is cofinal in the
+`𝓂[K]`-adic one. -/
 instance isAdicComplete_maximalIdeal_pow_succ (n : ℕ) :
-    IsAdicComplete (𝓂[K] ^ (n + 1)) 𝒪[K] := by
-  let _ := IsTopologicalAddGroup.rightUniformSpace K
-  let _ := isUniformAddGroup_of_addCommGroup (G := K)
-  exact IsAdicComplete.pow n.succ_ne_zero
+    IsAdicComplete (𝓂[K] ^ (n + 1)) 𝒪[K] :=
+  IsAdicComplete.pow n.succ_ne_zero
 
 end TauCeti
