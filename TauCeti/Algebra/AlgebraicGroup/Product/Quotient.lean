@@ -6,30 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 import TauCeti.Algebra.AlgebraicGroup.Center.Commutative
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Product
+import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 
 /-!
 # Quotients of a product of affine groups
 
-Let `G₁ × G₂` be a product of affine groups. If the restriction to `G₁` of a homomorphism out of
-`G₁ × G₂` is surjective, the image of `G₂` is central.
-
-Both factors can map onto the same nontrivial quotient of `G₁ × G₂`: for a nontrivial commutative
-group `G`, the multiplication map `G × G → G` is a quotient map that is the identity on each factor.
-This cannot happen when one factor has no nontrivial homomorphism to a commutative group, for
-instance when it is semisimple in characteristic zero.
+Let `G₁ × G₂` be a product of affine groups. Both factors can map onto the same nontrivial quotient
+of `G₁ × G₂`: for a nontrivial commutative group `G`, the multiplication map `G × G → G` is a
+quotient map that is the identity on each factor. This cannot happen when one factor has no
+nontrivial homomorphism to a commutative group, for instance when it is semisimple in
+characteristic zero.
 
 ## Main results
 
-* `TauCeti.AffineGroup.Product.isCentralPoint_projectRight_of_injective`: if the restriction
-  to the left factor is schematically dominant, the right factor maps into the center.
 * `TauCeti.FiniteTypeCommHopfAlgCat.exists_comp_includeLeft_eq_or_exists_comp_includeRight_eq`: a
   quotient of `G₁ × G₂`, where `G₂` has no nontrivial homomorphism to a commutative group, is a
   quotient of `G₁` or has a nontrivial quotient that is a quotient of `G₂`.
@@ -46,37 +42,6 @@ open TensorProduct WithConv CategoryTheory
 namespace TauCeti
 
 open _root_.TauCeti.Bialgebra.TensorProduct
-
-namespace AffineGroup.Product
-
-/-- If the restriction of a homomorphism out of a product to the left factor is injective on
-coordinate algebras, that is, schematically dominant, then the homomorphism maps the right factor
-into the center. For affine groups over a field the hypothesis says that the left factor maps onto
-the target. -/
-theorem isCentralPoint_projectRight_of_injective {k H₁ H₂ Q : Type*} [CommRing k]
-    [CommRing H₁] [CommRing H₂] [_root_.Bialgebra k H₁] [_root_.Bialgebra k H₂]
-    [Module.Flat k H₂]
-    [CommRing Q] [_root_.Bialgebra k Q] (φ : Q →ₐc[k] H₁ ⊗[k] H₂)
-    (hφ : Function.Injective (projectLeft.comp φ)) :
-    HopfAlgebra.IsCentralPoint
-      (toConv ((projectRight.comp φ : Q →ₐc[k] H₂) : Q →ₐ[k] H₂)) := by
-  rw [HopfAlgebra.isCentralPoint_iff_commute_includeRight]
-  let ψ : H₂ ⊗[k] Q →ₐ[k] H₂ ⊗[k] H₁ :=
-    Algebra.TensorProduct.map (AlgHom.id k H₂) ((projectLeft.comp φ : Q →ₐc[k] H₁) : Q →ₐ[k] H₁)
-  have hψ : Function.Injective ψ := by
-    rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map, AlgHom.toLinearMap_id,
-      TensorProduct.AlgebraTensorModule.map_eq, ← LinearMap.lTensor_def]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ hφ
-  refine Commute.of_map (AlgHom.mapValue_injective hψ) ?_
-  convert (commute_mapDomain_projectLeft_projectRight φ
-    (toConv (Algebra.TensorProduct.includeRight (R := k) (A := H₂) (B := H₁)))
-    (toConv (Algebra.TensorProduct.includeLeft (R := k) (S := k) (A := H₂) (B := H₁)))).symm using 1
-  · ext x
-    simp [ψ, BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
-  · ext x
-    simp [ψ, BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
-
-end AffineGroup.Product
 
 namespace FiniteTypeCommHopfAlgCat
 

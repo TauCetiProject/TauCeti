@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
 import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
@@ -20,8 +21,6 @@ compatibly with the quotient maps and the two projections. No smoothness is assu
 
 ## Main declarations
 
-* `TauCeti.HopfAlgebra.isCentralPoint_tensorProduct_iff`: a point of a product is central exactly
-  when both components are.
 * `TauCeti.FiniteTypeCommHopfAlgCat.kernelHopfIdeal_map_centerQuotientι`: the kernel of the product
   of the two center-quotient maps is the center of the product.
 * `TauCeti.FiniteTypeCommHopfAlgCat.centerQuotientTensorProductIso`: the center quotient of a
@@ -37,37 +36,6 @@ public section
 open TensorProduct WithConv CategoryTheory
 
 namespace TauCeti
-
-namespace HopfAlgebra
-
-open AffineGroup.Product _root_.TauCeti.Bialgebra.TensorProduct
-
-/-- A point of a product group is central exactly when both of its components are. -/
-theorem isCentralPoint_tensorProduct_iff {R H K A : Type*} [CommRing R] [Ring H] [Ring K]
-    [_root_.Bialgebra R H] [_root_.Bialgebra R K] [CommRing A] [Algebra R A]
-    {g : WithConv (H ⊗[R] K →ₐ[R] A)} :
-    IsCentralPoint g ↔ IsCentralPoint (BialgHom.mapDomain includeLeft g) ∧
-      IsCentralPoint (BialgHom.mapDomain includeRight g) := by
-  constructor
-  · intro hg
-    rw [isCentralPoint_def, isCentralPoint_def]
-    refine ⟨fun B _ _ φ h ↦ ?_, fun B _ _ φ h ↦ ?_⟩
-    · have hc := (hg.commute_mapValue φ (pointsMulEquiv.symm (h, 1))).map
-        (pointsMulEquiv (R := R) (H₁ := H) (H₂ := K) (A := B))
-      rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, pointsMulEquiv_apply] at hc
-      exact (Prod.commute_iff.mp hc).1
-    · have hc := (hg.commute_mapValue φ (pointsMulEquiv.symm (1, h))).map
-        (pointsMulEquiv (R := R) (H₁ := H) (H₂ := K) (A := B))
-      rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, pointsMulEquiv_apply] at hc
-      exact (Prod.commute_iff.mp hc).2
-  · rintro ⟨hl, hr⟩
-    rw [isCentralPoint_def]
-    intro B _ _ φ h
-    refine Commute.of_map (pointsMulEquiv (R := R) (H₁ := H) (H₂ := K) (A := B)).injective ?_
-    rw [pointsMulEquiv_mapValue, pointsMulEquiv_apply g]
-    exact Prod.commute_iff.mpr ⟨hl.commute_mapValue φ _, hr.commute_mapValue φ _⟩
-
-end HopfAlgebra
 
 namespace FiniteTypeCommHopfAlgCat
 
