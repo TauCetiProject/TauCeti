@@ -94,8 +94,9 @@ def coinducedAction : W →* MulAut α.coinducedSubgroup :=
       map_mul' _ _ := rfl }
   ((MulDistribMulAction.toMulAut Wᵐᵒᵖᵈᵐᵃ (W → A)).comp ρ).restrictMulAut α.coinducedSubgroup
     fun w b hb h x ↦ by
-      change b (h * x * w) = α h (b (x * w))
-      rw [mul_assoc]
+      simp only [ρ, MonoidHom.comp_apply, MulDistribMulAction.toMulAut_apply,
+        MulDistribMulAction.toMulEquiv_apply, DomMulAct.smul_apply,
+        MulOpposite.smul_eq_mul_unop, mul_assoc]
       exact hb h (x * w)
 
 @[simp]

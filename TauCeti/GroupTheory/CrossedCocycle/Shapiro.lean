@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.CrossedCocycle.Coinduced
 public import TauCeti.GroupTheory.CrossedCocycle.Continuous
 public import TauCeti.GroupTheory.GroupAction.Coinduced.Topology
 public import TauCeti.Topology.Algebra.Group.Basic
+import TauCeti.GroupTheory.Complement.Basic
 import TauCeti.CategoryTheory.IsomorphismClasses
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
@@ -31,7 +32,7 @@ When `r 1 = 1`, extension followed by restriction is the identity. The extension
 choices are canonically isomorphic, and these isomorphisms compose. When both choices are
 normalized by `r 1 = 1`, the isomorphism is the only one
 whose gauges have the value `1` at `1`. A normalized map `r` always exists, by
-`Subgroup.exists_isComplement_right`. Since `H` is open, each such map is continuous, by
+`Subgroup.exists_map_mul_eq_mul_and_map_one`. Since `H` is open, each such map is continuous, by
 `Subgroup.continuous_of_isOpen_of_map_smul`. The index of `H` need not be finite.
 
 The groupoid of continuous crossed cocycles of a Weil group with values in the points of a dual
@@ -333,27 +334,19 @@ end Comparison
 
 /-! ### Equivalence and gauge classes -/
 
-omit [TopologicalSpace W] [SeparatelyContinuousMul W] in
-/-- There is a normalized choice of representatives of the right cosets of a subgroup. -/
-private theorem exists_normalized_representatives (H : Subgroup W) :
-    ∃ r : W → H, (∀ (h : H) (x : W), r (h * x) = h * r x) ∧ r 1 = 1 := by
-  obtain ⟨T, hT, h₁⟩ := H.exists_isComplement_right 1
-  exact ⟨fun x ↦ (hT.equiv x).1, fun h x ↦ by dsimp only; rw [hT.equiv_mul_left],
-    hT.equiv_fst_eq_one_of_mem_of_one_mem H.one_mem h₁⟩
-
 /-- A chosen normalized choice of representatives of the right cosets of a subgroup. -/
 private noncomputable def normalizedRepresentative (H : Subgroup W) : W → H :=
-  (exists_normalized_representatives H).choose
+  H.exists_map_mul_eq_mul_and_map_one.choose
 
 omit [TopologicalSpace W] [SeparatelyContinuousMul W] in
 private theorem normalizedRepresentative_mul (H : Subgroup W) (h : H) (x : W) :
     normalizedRepresentative H (h * x) = h * normalizedRepresentative H x :=
-  (exists_normalized_representatives H).choose_spec.1 h x
+  H.exists_map_mul_eq_mul_and_map_one.choose_spec.1 h x
 
 omit [TopologicalSpace W] [SeparatelyContinuousMul W] in
 private theorem normalizedRepresentative_one (H : Subgroup W) :
     normalizedRepresentative H 1 = 1 :=
-  (exists_normalized_representatives H).choose_spec.2
+  H.exists_map_mul_eq_mul_and_map_one.choose_spec.2
 
 section Equivalence
 
@@ -395,7 +388,8 @@ theorem coinducedEval_shapiroEquivalence_unitIso_hom_app_hom (hr₁ : r 1 = 1)
     (normalizedRepresentative_mul H) (normalizedRepresentative_one H)
   have key : (shapiroEquivalence hH hα r hr).unitIso.hom.app c = e.unitIso.hom.app c ≫
       (coinducedExtendIso hH hα (normalizedRepresentative H) r
-        (normalizedRepresentative_mul H) hr).hom.app (e.functor.obj c) := rfl
+        (normalizedRepresentative_mul H) hr).hom.app (e.functor.obj c) :=
+    Equivalence.changeInverse_unitIso_hom_app _ _ _
   refine (congrArg (fun f ↦ α.coinducedEval f.hom) key).trans ?_
   refine (congrArg α.coinducedEval (ActionCategory.comp_hom _ _)).trans ?_
   rw [map_mul, coinducedExtendIso_hom_app_hom,
@@ -451,9 +445,10 @@ theorem shapiroEquivalence_counitIso_hom_app_hom (hr₁ : r 1 = 1)
       ((coinducedExtendIso hH hα (normalizedRepresentative H) r
         (normalizedRepresentative_mul H) hr).inv.app c) ≫
         (e.counitIso.hom.app c : (shapiroFunctor hH hα).obj ((coinducedExtendFunctor hH hα
-          (normalizedRepresentative H) (normalizedRepresentative_mul H)).obj c) ⟶ c) := rfl
+          (normalizedRepresentative H) (normalizedRepresentative_mul H)).obj c) ⟶ c) :=
+    Equivalence.changeInverse_counitIso_hom_app _ _ _
   rw [key]
-  erw [ActionCategory.comp_hom]
+  refine Eq.trans (ActionCategory.comp_hom _ _) ?_
   rw [normalizedShapiroEquivalence_counitIso_hom_app_hom, one_mul, ActionCategory.map_map_hom,
     coinducedExtendIso_inv, coinducedExtendIso_hom_app_hom]
   simp [hr₁, normalizedRepresentative_one]
