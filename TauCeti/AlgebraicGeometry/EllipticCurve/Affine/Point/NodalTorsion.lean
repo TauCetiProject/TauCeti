@@ -31,6 +31,8 @@ at multiplicative reduction. No ellipticity assumption is appropriate for the re
 
 public section
 
+open Polynomial
+
 namespace WeierstrassCurve
 
 open Affine.Point
@@ -42,10 +44,15 @@ invertible in the field. -/
 theorem exists_point_addOrderOf_eq_of_nodal [DecidableEq F] [IsAlgClosed F]
     (hΔ : W.Δ = 0) (hc₄ : W.c₄ ≠ 0) {n : ℕ} (hn : (n : F) ≠ 0) :
     ∃ P : W.toAffine.Point, addOrderOf P = n := by
-  obtain ⟨x₀, y₀, α, h, hα⟩ := W.toAffine.exists_isSingular_and_tangent_root_of_Δ_eq_zero hΔ
+  obtain ⟨x₀, y₀, h⟩ := Affine.exists_isSingular_of_Δ_eq_zero W.toAffine hΔ
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root
+    (C 1 * X ^ 2 + C W.a₁ * X + C (-(3 * x₀ + W.a₂)))
+    (by rw [degree_quadratic one_ne_zero]; decide)
+  have hα' : α ^ 2 + W.a₁ * α - (3 * x₀ + W.a₂) = 0 := by
+    simpa [sub_eq_add_neg] using hα
   have hnode : 2 * α + W.a₁ ≠ 0 := by
     intro hz
-    have heq := Affine.c₄_eq_of_isSingular h hα
+    have heq := Affine.c₄_eq_of_isSingular h hα'
     exact hc₄ (by simpa [hz] using heq)
   have : NeZero (n : F) := ⟨hn⟩
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot F n
@@ -54,7 +61,7 @@ theorem exists_point_addOrderOf_eq_of_nodal [DecidableEq F] [IsAlgClosed F]
   have hu : orderOf u = n := by
     rw [← orderOf_units, IsUnit.unit_spec]
     exact hζ.eq_orderOf.symm
-  let e := nodeAddEquiv h hα hnode
+  let e := nodeAddEquiv h hα' hnode
   refine ⟨e.symm (Additive.ofMul u), ?_⟩
   rw [← e.addOrderOf_eq, e.apply_symm_apply]
   exact hu

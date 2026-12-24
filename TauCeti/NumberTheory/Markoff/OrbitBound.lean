@@ -222,9 +222,11 @@ theorem ringChar_pos_and_le_of_mapsTo_markoffHurwitzRotation {s : Set (Fin 3 →
     orderOf_dvd_iff_pow_eq_one.mp (Finset.dvd_prod_of_mem _ (Finset.mem_univ i))
   choose k _ hk using fun i ↦ hζ.eq_pow_of_pow_eq_one (hp i)
   let f := algebraMap K (AlgebraicClosure K)
+  -- Use the integer algebra of both trace lemmas instead of the one induced through K.
+  let : Algebra ℤ (AlgebraicClosure K) := Ring.toIntAlgebra _
   have he : aeval ζ ∘ tracePolys N k = f ∘ x := by
     funext i
-    simpa only [hk, comp_apply, f, hμ] using! aeval_tracePolys hn hζ.pow_eq_one k i
+    simpa only [hk, comp_apply, f, hμ] using aeval_tracePolys hn hζ.pow_eq_one k i
   have hne : f ∘ x ≠ 0 := fun h ↦ hx0 (funext fun i ↦ f.injective (by
     simpa using congrFun h i))
   obtain ⟨m, hm0, hmle, hd⟩ := markoff_char_bound_of_tracePolys (ringChar K) hn hζ k

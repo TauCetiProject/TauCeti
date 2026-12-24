@@ -11,7 +11,6 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.RingTheory.Adjoin.Field
 -- Proof-only: the canonical integrality lemma for the `y`-coordinate.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Integrality
-import TauCeti.FieldTheory.IsAlgClosed.Basic
 
 /-!
 # Every `x`-coordinate of a Weierstrass curve over an algebraically closed field is attained
@@ -46,11 +45,13 @@ HasseWeil project at `dev/hasse-weil @ 513e83879e2f`. Source file
 declaration `exists_point_on_curve`, whose header credits David Kurniadi Angdinata and Junyan Xu.
 Upstream it sits beside its coprimality consumer and is stated for a global
 `WeierstrassCurve`; here it is separated out and stated for the affine model, which is the level
-its content lives at. The shared lemma `IsAlgClosed.exists_sq_sub_mul_add_eq_zero` replaces
+its content lives at. The degree of the quadratic is `Polynomial.degree_quadratic` here in place of
 the source's explicit `natDegree` bound.
 -/
 
 public section
+
+open Polynomial
 
 namespace WeierstrassCurve
 
@@ -62,8 +63,11 @@ variable {F : Type*} [Field F] [IsAlgClosed F] (W : Affine F)
 Weierstrass equation for `y` at a fixed `x` is finding a root of a quadratic, which an
 algebraically closed field always has. -/
 theorem exists_point_on_curve (a : F) : ∃ b : F, W.Equation a b := by
-  obtain ⟨b, hb⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero (-(W.a₁ * a + W.a₃))
-    (-(a ^ 3 + W.a₂ * a ^ 2 + W.a₄ * a + W.a₆))
+  obtain ⟨b, hb⟩ := IsAlgClosed.exists_root
+    (C 1 * X ^ 2 + C (W.a₁ * a + W.a₃) * X + C (-(a ^ 3 + W.a₂ * a ^ 2 + W.a₄ * a + W.a₆)))
+    (by rw [degree_quadratic one_ne_zero]; simp)
+  rw [IsRoot.def] at hb
+  simp only [eval_add, eval_mul, eval_pow, eval_C, eval_X, one_mul] at hb
   exact ⟨b, (W.equation_iff a b).mpr (by linear_combination hb)⟩
 
 end Affine

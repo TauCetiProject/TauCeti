@@ -127,11 +127,10 @@ theorem mapsTo_markoffHurwitzRotation_orbit_markoffHurwitzUnsignedGroup
     (c : R) (x : Fin 3 → R) (i : Fin 3) :
     Set.MapsTo (markoffHurwitzRotation c i) (MulAction.orbit (markoffHurwitzUnsignedGroup 3 c) x)
       (MulAction.orbit (markoffHurwitzUnsignedGroup 3 c) x) := by
-  intro y hy
   simpa only [Subgroup.smul_def, Equiv.Perm.smul_def] using
-    MulAction.mem_orbit_of_mem_orbit
+    MulAction.mapsTo_smul_orbit
       (⟨_, markoffHurwitzRotation_mem_markoffHurwitzUnsignedGroup c i⟩ :
-        markoffHurwitzUnsignedGroup 3 c) hy
+        markoffHurwitzUnsignedGroup 3 c) x
 
 /-- A rotation with coefficient `c` belongs to the corresponding Markoff–Hurwitz group. -/
 theorem markoffHurwitzRotation_mem_markoffHurwitzGroup (c : R) (i : Fin 3) :

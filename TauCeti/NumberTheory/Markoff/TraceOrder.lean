@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.Markoff.Rotation
 
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Data.Fin.Basic
-import TauCeti.FieldTheory.IsAlgClosed.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
@@ -65,7 +64,7 @@ public section
 
 namespace TauCeti
 
-open Function Matrix
+open Function Matrix Polynomial
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
@@ -226,8 +225,11 @@ or `q + 1`: a root `μ` of `X² - a X + 1` is sent by the Frobenius `x ↦ x ^ q
 `μ` itself or `μ⁻¹`. -/
 theorem traceOrder_dvd_card_sub_one_or_dvd_card_add_one [Fintype K] {a : K} (ha : a ^ 2 ≠ 4) :
     traceOrder a ∣ Fintype.card K - 1 ∨ traceOrder a ∣ Fintype.card K + 1 := by
-  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero
-    (algebraMap K (AlgebraicClosure K) a) 1
+  obtain ⟨μ, hμ⟩ := IsAlgClosed.exists_root
+    (C (1 : AlgebraicClosure K) * X ^ 2 + C (-algebraMap K (AlgebraicClosure K) a) * X + C 1)
+    (by rw [degree_quadratic one_ne_zero]; decide)
+  replace hμ : μ ^ 2 - algebraMap K (AlgebraicClosure K) a * μ + 1 = 0 := by
+    simpa [sub_eq_add_neg] using hμ
   rw [traceOrder_eq_orderOf hμ ha]
   have hμ0 : μ ≠ 0 := by
     rintro rfl

@@ -11,10 +11,10 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 
 import Mathlib.Algebra.CharP.Two
+import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.VariableChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
-import TauCeti.FieldTheory.IsAlgClosed.Basic
 
 /-!
 # The singular points of a Weierstrass model
@@ -517,7 +517,9 @@ theorem exists_isSingular_and_tangent_root_of_Δ_eq_zero {F : Type*} [Field F] [
     (W : WeierstrassCurve.Affine F) (hΔ : W.Δ = 0) :
     ∃ x y α : F, W.IsSingular x y ∧ α ^ 2 + W.a₁ * α - (3 * x + W.a₂) = 0 := by
   obtain ⟨x, y, h⟩ := W.exists_isSingular_of_Δ_eq_zero hΔ
-  obtain ⟨α, hα⟩ := IsAlgClosed.exists_sq_sub_mul_add_eq_zero (-W.a₁) (-(3 * x + W.a₂))
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root
+    (C 1 * X ^ 2 + C W.a₁ * X + C (-(3 * x + W.a₂)))
+    (by rw [degree_quadratic one_ne_zero]; decide)
   exact ⟨x, y, α, h, by simpa [sub_eq_add_neg] using hα⟩
 
 /-- **Two singular points of a Weierstrass model have `(x₂ - x₁) ^ 3 = 0` and

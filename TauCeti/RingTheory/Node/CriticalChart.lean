@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Node.EtaleChart
 public import TauCeti.RingTheory.Smooth.CriticalSection
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.FieldTheory.IsAlgClosed.Basic
 import TauCeti.RingTheory.RingHom.Quotient
 
 /-!
@@ -81,9 +80,12 @@ theorem exists_etale_nodeAlgebra_hom_of_critical {A W : Type u} [CommRing A] [Co
   have hdiscK : algebraMap W' K (discrim a b c) ≠ 0 := by
     rw [IsScalarTower.algebraMap_apply W' P'.ResidueField K, map_ne_zero]
     exact hdisc
+  obtain ⟨r, hr⟩ := IsAlgClosed.exists_root
+    (Polynomial.C (1 : K) * Polynomial.X ^ 2 +
+      Polynomial.C (algebraMap W' K b) * Polynomial.X + Polynomial.C (algebraMap W' K (a * c)))
+    (by rw [Polynomial.degree_quadratic one_ne_zero]; norm_num)
   have hroot : ∃ r : K, r ^ 2 + algebraMap W' K b * r + algebraMap W' K (a * c) = 0 := by
-    simpa only [neg_mul, sub_neg_eq_add] using
-      IsAlgClosed.exists_sq_sub_mul_add_eq_zero (-(algebraMap W' K b)) (algebraMap W' K (a * c))
+    exact ⟨r, by simpa [Polynomial.IsRoot] using hr⟩
   have hquad' : a * y 0 ^ 2 + b * y 0 * y 1 + c * y 1 ^ 2 - algebraMap A' W' (-h) =
       algebraMap W W' f := by
     rw [map_neg, sub_neg_eq_add, hquad]
