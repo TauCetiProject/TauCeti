@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.SymmetricPowerOperators.Core
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.RingTheory.Polynomial.Vieta
@@ -14,16 +15,14 @@ import TauCeti.Topology.Algebra.Polynomial.Basic
 # Indicial polynomials of symmetric-power Serre operators
 
 This file separates the cusp/Euler calculation from the universal operator and analytic basis
-construction.  The actual polynomial is read from Laurent constants; the target polynomial keeps
-the expected roots with multiplicity, including collisions.
+construction.  The polynomial in normalized derivative eigenvalues is read from Laurent constants.
+The local Euler variable for the parameter of period `h` is `h` times the normalized variable.
 -/
 
 public section
 
-open Complex UpperHalfPlane Derivative
-open Filter
-open scoped Manifold MatrixGroups
-open scoped Topology
+open Complex UpperHalfPlane Derivative Filter
+open scoped Manifold MatrixGroups Topology
 
 namespace ModularForm
 
@@ -31,10 +30,10 @@ open scoped UpperHalfPlane
 
 noncomputable section
 
-/-- The cusp Euler factor of the `r`-th changing-weight Serre iterate. -/
+/-- The cusp polynomial of the `r`-th changing-weight Serre iterate in the normalized
+`(2πi)⁻¹ d/dτ` variable. -/
 def serreIndicialIteratePolynomial (k : ℂ) (r : ℕ) : Polynomial ℂ :=
-  ∏ t ∈ Finset.range r,
-    (Polynomial.X - Polynomial.C ((k + 2 * (t : ℕ)) * 12⁻¹))
+  ∏ t ∈ Finset.range r, (Polynomial.X - Polynomial.C ((k + 2 * (t : ℕ)) * 12⁻¹))
 
 theorem serreIndicialIteratePolynomial_monic (k : ℂ) (r : ℕ) :
     (serreIndicialIteratePolynomial k r).Monic := by
@@ -50,14 +49,15 @@ theorem serreIndicialIteratePolynomial_natDegree (k : ℂ) (r : ℕ) :
   simp only [Polynomial.natDegree_X_sub_C]
   simp
 
-/-- The actual indicial polynomial from Laurent constants of the supplied operator at `i∞`. -/
+/-- The polynomial from Laurent constants at `i∞` in the normalized derivative eigenvalue.
+Here `h` selects the expansion parameter. -/
 def ChangingSerreOperator.indicialPolynomialAtInfinity {s : ℕ}
     (L : ChangingSerreOperator s) (h : ℝ) (k : ℂ) : Polynomial ℂ :=
-  ∑ l : Fin (s + 1),
-    Polynomial.C ((TauCeti.UpperHalfPlane.laurentQExpansion h (L l)).coeff 0) *
+  ∑ l : Fin (s + 1), Polynomial.C ((TauCeti.UpperHalfPlane.laurentQExpansion h (L l)).coeff 0) *
       serreIndicialIteratePolynomial k l
 
-/-- The second-order cusp polynomial from the original Laurent constants of `b₁,b₀`. -/
+/-- The second-order cusp polynomial in the normalized derivative eigenvalue, from the
+Laurent constants of `b₁,b₀` in the parameter of period `h`. -/
 def serreSecondOrderIndicialPolynomialAtInfinity
     (h : ℝ) (k : ℂ) (b₁ b₀ : ℍ → ℂ) : Polynomial ℂ :=
   serreIndicialIteratePolynomial k 2 +
@@ -65,13 +65,35 @@ def serreSecondOrderIndicialPolynomialAtInfinity
       serreIndicialIteratePolynomial k 1 +
     Polynomial.C ((TauCeti.UpperHalfPlane.laurentQExpansion h b₀).coeff 0)
 
-/-- The canonical indicial polynomial from Laurent constants of the eliminated coefficients. -/
+/-- The polynomial for the local Euler operator `qₕ d/dqₕ`. For positive `h` this operator
+is `h` times the normalized derivative. Scaling the roots preserves the leading coefficient. -/
+def ChangingSerreOperator.localIndicialPolynomialAtInfinity {s : ℕ}
+    (L : ChangingSerreOperator s) (h : ℝ) (k : ℂ) : Polynomial ℂ :=
+  (L.indicialPolynomialAtInfinity h k).scaleRoots (h : ℂ)
+
+/-- The second-order polynomial for `qₕ d/dqₕ`, with monic leading term. -/
+@[expose]
+def serreSecondOrderLocalIndicialPolynomialAtInfinity (h : ℝ) (k : ℂ) (b₁ b₀ : ℍ → ℂ) :
+    Polynomial ℂ := (serreSecondOrderIndicialPolynomialAtInfinity h k b₁ b₀).scaleRoots (h : ℂ)
+
+/-- Substitute the local exponent divided by `h` and restore the leading coefficient. -/
+theorem ChangingSerreOperator.localIndicialPolynomialAtInfinity_eval {s : ℕ}
+    (L : ChangingSerreOperator s) {h : ℝ} (hh : h ≠ 0) (k x : ℂ) :
+    (L.localIndicialPolynomialAtInfinity h k).eval x =
+      (h : ℂ) ^ (L.indicialPolynomialAtInfinity h k).natDegree *
+        (L.indicialPolynomialAtInfinity h k).eval (x / (h : ℂ)) := by
+  have hc : (h : ℂ) ≠ 0 := by exact_mod_cast hh
+  rw [ChangingSerreOperator.localIndicialPolynomialAtInfinity]
+  convert
+    (L.indicialPolynomialAtInfinity h k).scaleRoots_eval_mul (x / (h : ℂ)) (h : ℂ) using 1
+  rw [mul_comm, div_mul_cancel₀ x hc]
+
+/-- The normalized canonical indicial polynomial from the eliminated Laurent coefficients. -/
 theorem canonicalSymmetricPowerOperator_indicialPolynomialAtInfinity_eq
     (n : ℕ) (h : ℝ) (k : ℂ) (b₁ b₀ : ℍ → ℂ) :
     (canonicalSymmetricPowerOperator n b₁ b₀).indicialPolynomialAtInfinity h k =
       serreIndicialIteratePolynomial k (n + 1) +
-        ∑ l : Fin (n + 1),
-          Polynomial.C ((TauCeti.UpperHalfPlane.laurentQExpansion h
+        ∑ l : Fin (n + 1), Polynomial.C ((TauCeti.UpperHalfPlane.laurentQExpansion h
             (symmetricPowerEliminationCoeff n b₁ b₀ l)).coeff 0) *
               serreIndicialIteratePolynomial k l := by
   rw [ChangingSerreOperator.indicialPolynomialAtInfinity, Fin.sum_univ_castSucc]
@@ -79,12 +101,12 @@ theorem canonicalSymmetricPowerOperator_indicialPolynomialAtInfinity_eq
     canonicalSymmetricPowerOperator_last, TauCeti.UpperHalfPlane.laurentQExpansion_one]
   simp [add_comm]
 
-/-- The expected indicial roots, retaining repeated values. -/
+/-- The expected normalized indicial roots, retaining repeated values. -/
 def symmetricPowerIndicialRoots (n : ℕ) (α β : ℂ) : Multiset ℂ :=
   (Finset.univ : Finset (Fin (n + 1))).val.map (fun j : Fin (n + 1) ↦
     ((n - (j : ℕ) : ℕ) : ℂ) * α + ((j : ℕ) : ℂ) * β)
 
-/-- The monic polynomial with the expected symmetric-power indicial roots. -/
+/-- The monic polynomial with the expected normalized symmetric-power roots. -/
 def symmetricPowerIndicialPolynomial (n : ℕ) (α β : ℂ) : Polynomial ℂ :=
   ((symmetricPowerIndicialRoots n α β).map fun a ↦ Polynomial.X - Polynomial.C a).prod
 
@@ -94,12 +116,10 @@ theorem symmetricPowerIndicialPolynomial_roots (n : ℕ) (α β : ℂ) :
   Polynomial.roots_multiset_prod_X_sub_C _
 
 /-- The constant term of `b₁` forced by the two original indicial roots. -/
-def symmetricPowerCuspBOne (k α β : ℂ) : ℂ :=
-  (k + 1) * 6⁻¹ - α - β
+def symmetricPowerCuspBOne (k α β : ℂ) : ℂ := (k + 1) * 6⁻¹ - α - β
 
 /-- The constant term of `b₀` forced by the two original indicial roots. -/
-def symmetricPowerCuspBZero (k α β : ℂ) : ℂ :=
-  (α - k * 12⁻¹) * (β - k * 12⁻¹)
+def symmetricPowerCuspBZero (k α β : ℂ) : ℂ := (α - k * 12⁻¹) * (β - k * 12⁻¹)
 
 /-- In shifted Euler coordinates the middle cusp coefficient is the trace term. -/
 theorem symmetricPowerCuspBOne_eq_shifted (k α β : ℂ) :
@@ -117,8 +137,7 @@ theorem symmetricPowerCuspBZero_eq_shifted (k α β : ℂ) :
 theorem symmetricPowerCuspRoot_sub_weight
     {n s : ℕ} (hsn : s ≤ n) (k α β : ℂ) :
     (((n - s : ℕ) : ℂ) * α + (s : ℂ) * β) - (n : ℂ) * k * 12⁻¹ =
-      ((n - s : ℕ) : ℂ) * (α - k * 12⁻¹) +
-        (s : ℂ) * (β - k * 12⁻¹) := by
+      ((n - s : ℕ) : ℂ) * (α - k * 12⁻¹) + (s : ℂ) * (β - k * 12⁻¹) := by
   rw [Nat.cast_sub hsn]
   ring
 
@@ -142,20 +161,17 @@ theorem serreSecondOrderCuspPolynomial_factor (k α β : ℂ) :
 
 /-- The mixed-product cusp state for `f^(n-s) g^s`, with `a = α-k/12` and `b = β-k/12`. -/
 def symmetricPowerCuspEigenPolynomial (n j : ℕ) (a b : ℂ) : Polynomial ℂ :=
-  (1 + Polynomial.X) ^ (n - j) *
-    (Polynomial.C a + Polynomial.C b * Polynomial.X) ^ j
+  (1 + Polynomial.X) ^ (n - j) * (Polynomial.C a + Polynomial.C b * Polynomial.X) ^ j
 
 /-- The zero column satisfies the cusp polynomial identity, including degree zero. -/
 private theorem symmetricPowerCuspEigenPolynomial_threeBand_zero
     {n j : ℕ} (hj : j = 0) (a b : ℂ) :
-    Polynomial.C ((n - j : ℕ) : ℂ) *
-          symmetricPowerCuspEigenPolynomial n (j + 1) a b +
+    Polynomial.C ((n - j : ℕ) : ℂ) * symmetricPowerCuspEigenPolynomial n (j + 1) a b +
         Polynomial.C ((j : ℕ) : ℂ) * Polynomial.C (a + b) *
           symmetricPowerCuspEigenPolynomial n j a b -
         Polynomial.C ((j : ℕ) : ℂ) * Polynomial.C (a * b) *
           symmetricPowerCuspEigenPolynomial n (j - 1) a b =
-      Polynomial.C ((n : ℕ) : ℂ) * Polynomial.C a *
-          symmetricPowerCuspEigenPolynomial n j a b +
+      Polynomial.C ((n : ℕ) : ℂ) * Polynomial.C a * symmetricPowerCuspEigenPolynomial n j a b +
         Polynomial.C (b - a) * Polynomial.X *
           (symmetricPowerCuspEigenPolynomial n j a b).derivative := by
   subst j
@@ -177,14 +193,12 @@ private theorem symmetricPowerCuspEigenPolynomial_threeBand_zero
 /-- The cusp matrix acts with eigenvalue `(n-s)a+s b`, including `a = b`. -/
 theorem symmetricPowerCuspEigenPolynomial_threeBand
     {n j : ℕ} (hjn : j ≤ n) (a b : ℂ) :
-    Polynomial.C ((n - j : ℕ) : ℂ) *
-          symmetricPowerCuspEigenPolynomial n (j + 1) a b +
+    Polynomial.C ((n - j : ℕ) : ℂ) * symmetricPowerCuspEigenPolynomial n (j + 1) a b +
         Polynomial.C ((j : ℕ) : ℂ) * Polynomial.C (a + b) *
           symmetricPowerCuspEigenPolynomial n j a b -
         Polynomial.C ((j : ℕ) : ℂ) * Polynomial.C (a * b) *
           symmetricPowerCuspEigenPolynomial n (j - 1) a b =
-      Polynomial.C ((n : ℕ) : ℂ) * Polynomial.C a *
-          symmetricPowerCuspEigenPolynomial n j a b +
+      Polynomial.C ((n : ℕ) : ℂ) * Polynomial.C a * symmetricPowerCuspEigenPolynomial n j a b +
         Polynomial.C (b - a) * Polynomial.X *
           (symmetricPowerCuspEigenPolynomial n j a b).derivative := by
   by_cases hj : j = 0
@@ -231,8 +245,7 @@ theorem symmetricPowerCuspEigenPolynomial_threeBand
             rw [pow_succ]
             congr 1
             rw [← pow_succ, ← hjpred]]
-      have hcast : (n : Polynomial ℂ) =
-          ((n - j : ℕ) : Polynomial ℂ) + (j : Polynomial ℂ) := by
+      have hcast : (n : Polynomial ℂ) = ((n - j : ℕ) : Polynomial ℂ) + (j : Polynomial ℂ) := by
         exact_mod_cast hnj
       simp [hqpred, hcast]
       ring
@@ -246,14 +259,12 @@ theorem symmetricPowerCuspEigenCoeff_threeBand
     ((n - j : ℕ) : ℂ) * symmetricPowerCuspEigenCoeff n s (j + 1) a b +
         (j : ℂ) * (a + b) * symmetricPowerCuspEigenCoeff n s j a b -
         (j : ℂ) * (a * b) * symmetricPowerCuspEigenCoeff n s (j - 1) a b =
-      (((n - s : ℕ) : ℂ) * a + (s : ℂ) * b) *
-        symmetricPowerCuspEigenCoeff n s j a b := by
+      (((n - s : ℕ) : ℂ) * a + (s : ℂ) * b) * symmetricPowerCuspEigenCoeff n s j a b := by
   have h := congrArg (fun p : Polynomial ℂ ↦ p.coeff s)
     (symmetricPowerCuspEigenPolynomial_threeBand hjn a b)
   simp only [Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_C_mul,
     symmetricPowerCuspEigenCoeff] at h ⊢
-  have hXD (p : Polynomial ℂ) :
-      (Polynomial.X * p.derivative).coeff s = (s : ℂ) * p.coeff s := by
+  have hXD (p : Polynomial ℂ) : (Polynomial.X * p.derivative).coeff s = (s : ℂ) * p.coeff s := by
     cases s with
     | zero => simp
     | succ t => simp [Polynomial.coeff_X_mul, Polynomial.coeff_derivative, mul_comm]
@@ -273,8 +284,7 @@ theorem symmetricPowerCuspEigenCoeff_recursionBand
           symmetricPowerCuspEigenCoeff n s j (α - k * 12⁻¹) (β - k * 12⁻¹) -
         (j : ℂ) * symmetricPowerCuspBZero k α β *
           symmetricPowerCuspEigenCoeff n s (j - 1) (α - k * 12⁻¹) (β - k * 12⁻¹) =
-      ((((n - s : ℕ) : ℂ) * α + (s : ℂ) * β) -
-          (((n : ℂ) * k + 2 * (r : ℕ)) * 12⁻¹)) *
+      ((((n - s : ℕ) : ℂ) * α + (s : ℂ) * β) - (((n : ℂ) * k + 2 * (r : ℕ)) * 12⁻¹)) *
         symmetricPowerCuspEigenCoeff n s j (α - k * 12⁻¹) (β - k * 12⁻¹) := by
   have heigen := symmetricPowerCuspEigenCoeff_threeBand hsn hjn
     (α - k * 12⁻¹) (β - k * 12⁻¹)
@@ -294,8 +304,7 @@ private theorem sum_range_cusp_shift_up (n : ℕ) (f g : ℕ → ℂ) :
   intro j _
   ring
 
-private theorem sum_range_cusp_shift_down (n : ℕ) (f g : ℕ → ℂ)
-    (htop : f (n + 1) = 0) :
+private theorem sum_range_cusp_shift_down (n : ℕ) (f g : ℕ → ℂ) (htop : f (n + 1) = 0) :
     (∑ j ∈ Finset.range (n + 1), ((j + 1 : ℕ) : ℂ) * f (j + 1) * g j) =
       ∑ j ∈ Finset.range (n + 1), f j * (j : ℂ) * g (j - 1) := by
   rw [Finset.sum_range_succ, Finset.sum_range_succ']
@@ -314,15 +323,13 @@ def symmetricPowerCuspRecursionCoeff (n : ℕ) (k α β : ℂ) : ℕ → ℕ →
         (if 0 < j then
           ((n - (j - 1) : ℕ) : ℂ) * symmetricPowerCuspRecursionCoeff n k α β r (j - 1)
         else 0) -
-        (j : ℂ) * symmetricPowerCuspBOne k α β *
-          symmetricPowerCuspRecursionCoeff n k α β r j -
+        (j : ℂ) * symmetricPowerCuspBOne k α β * symmetricPowerCuspRecursionCoeff n k α β r j -
         (j + 1 : ℂ) * symmetricPowerCuspBZero k α β *
           symmetricPowerCuspRecursionCoeff n k α β r (j + 1)
 
 /-- Pair the `r`-th cusp recursion row with the explicit mixed-product state of index `s`. -/
 def symmetricPowerCuspEigenPairing (n r s : ℕ) (k α β : ℂ) : ℂ :=
-  ∑ j ∈ Finset.range (n + 1),
-    symmetricPowerCuspRecursionCoeff n k α β r j *
+  ∑ j ∈ Finset.range (n + 1), symmetricPowerCuspRecursionCoeff n k α β r j *
       symmetricPowerCuspEigenCoeff n s j (α - k * 12⁻¹) (β - k * 12⁻¹)
 
 /-- Every cusp recursion coefficient varies continuously with the moving second root. -/
@@ -373,15 +380,13 @@ private theorem sum_range_cusp_shift_down_mul
       ∑ j ∈ Finset.range (n + 1), (c j * (j : ℂ) * B) * v (j - 1) := by
   have hdown := sum_range_cusp_shift_down n c v htop
   calc
-    _ = B *
-        ∑ j ∈ Finset.range (n + 1), (((j + 1 : ℕ) : ℂ) * c (j + 1)) * v j := by
+    _ = B * ∑ j ∈ Finset.range (n + 1), (((j + 1 : ℕ) : ℂ) * c (j + 1)) * v j := by
           rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro j _
           push_cast
           ring
-    _ = B *
-        ∑ j ∈ Finset.range (n + 1), (c j * (j : ℂ)) * v (j - 1) := by
+    _ = B * ∑ j ∈ Finset.range (n + 1), (c j * (j : ℂ)) * v (j - 1) := by
           rw [hdown]
     _ = _ := by
           rw [Finset.mul_sum]
@@ -393,25 +398,21 @@ private theorem sum_range_cusp_shift_down_mul
 theorem symmetricPowerCuspEigenPairing_succ
     {n r s : ℕ} (hsn : s ≤ n) (k α β : ℂ) :
     symmetricPowerCuspEigenPairing n (r + 1) s k α β =
-      ((((n - s : ℕ) : ℂ) * α + (s : ℂ) * β) -
-        (((n : ℂ) * k + 2 * (r : ℕ)) * 12⁻¹)) *
+      ((((n - s : ℕ) : ℂ) * α + (s : ℂ) * β) - (((n : ℂ) * k + 2 * (r : ℕ)) * 12⁻¹)) *
           symmetricPowerCuspEigenPairing n r s k α β := by
   let c : ℕ → ℂ := symmetricPowerCuspRecursionCoeff n k α β r
-  let v : ℕ → ℂ := fun j ↦
-    symmetricPowerCuspEigenCoeff n s j (α - k * 12⁻¹) (β - k * 12⁻¹)
+  let v : ℕ → ℂ := fun j ↦ symmetricPowerCuspEigenCoeff n s j (α - k * 12⁻¹) (β - k * 12⁻¹)
   have htop : c (n + 1) = 0 := by
     exact symmetricPowerCuspRecursionCoeff_eq_zero_of_degree_lt (Nat.lt_succ_self n)
   have hup := sum_range_cusp_shift_up n c v
   let jp : ℕ → ℂ := fun j ↦ (j : ℂ) + 1
   have hdownB :
-      (∑ j ∈ Finset.range (n + 1),
-        (jp j * symmetricPowerCuspBZero k α β * c (j + 1)) * v j) =
+      (∑ j ∈ Finset.range (n + 1), (jp j * symmetricPowerCuspBZero k α β * c (j + 1)) * v j) =
         ∑ j ∈ Finset.range (n + 1),
           (c j * (j : ℂ) * symmetricPowerCuspBZero k α β) * v (j - 1) := by
     simpa only [jp] using
       sum_range_cusp_shift_down_mul n c v (symmetricPowerCuspBZero k α β) htop
-  let fac : ℂ := (((n - s : ℕ) : ℂ) * α + (s : ℂ) * β) -
-    (((n : ℂ) * k + 2 * (r : ℕ)) * 12⁻¹)
+  let fac : ℂ := (((n - s : ℕ) : ℂ) * α + (s : ℂ) * β) - (((n : ℂ) * k + 2 * (r : ℕ)) * 12⁻¹)
   rw [symmetricPowerCuspEigenPairing, symmetricPowerCuspEigenPairing]
   simp_rw [symmetricPowerCuspRecursionCoeff]
   change (∑ j ∈ Finset.range (n + 1),
@@ -423,8 +424,7 @@ theorem symmetricPowerCuspEigenPairing_succ
   simp only [add_mul, sub_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
   rw [hup, hdownB]
   rw [Finset.mul_sum]
-  rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib,
-    ← Finset.sum_sub_distrib]
+  rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
   apply Finset.sum_congr rfl
   intro j hj
   have hjn : j ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
@@ -473,8 +473,7 @@ theorem symmetricPowerCuspRecursionCoeff_diagonal
         symmetricPowerCuspRecursionCoeff_eq_zero_of_lt (Nat.lt_succ_self r)
       have hztop : symmetricPowerCuspRecursionCoeff n k α β r (r + 1 + 1) = 0 :=
         symmetricPowerCuspRecursionCoeff_eq_zero_of_lt (by omega)
-      rw [symmetricPowerCuspRecursionCoeff, hzcur, hztop,
-        show r + 1 - 1 = r by omega, ih]
+      rw [symmetricPowerCuspRecursionCoeff, hzcur, hztop, show r + 1 - 1 = r by omega, ih]
       simp [Nat.descFactorial_succ]
 
 /-- The finite cusp recursion matrix. -/
@@ -496,8 +495,7 @@ theorem symmetricPowerCuspRecursionMatrix_isUnit_det (n : ℕ) (k α β : ℂ) :
   apply isUnit_iff_ne_zero.mpr
   apply Finset.prod_ne_zero_iff.mpr
   intro r _
-  rw [symmetricPowerCuspRecursionMatrix,
-    symmetricPowerCuspRecursionCoeff_diagonal]
+  rw [symmetricPowerCuspRecursionMatrix, symmetricPowerCuspRecursionCoeff_diagonal]
   exact_mod_cast (Nat.descFactorial_pos.mpr (Nat.lt_succ_iff.mp r.isLt)).ne'
 
 /-- Cusp coefficients obtained by the same canonical triangular elimination. -/
@@ -518,8 +516,7 @@ theorem symmetricPowerCuspRecursionMatrix_transpose_mulVec_elimination
     Matrix.mul_nonsing_inv _ hdet, Matrix.one_mulVec]
 
 /-- Row form of the cusp elimination identity. -/
-theorem symmetricPowerCuspEliminationCoeff_row (n : ℕ) (k α β : ℂ)
-    (j : Fin (n + 1)) :
+theorem symmetricPowerCuspEliminationCoeff_row (n : ℕ) (k α β : ℂ) (j : Fin (n + 1)) :
     (∑ r : Fin (n + 1), symmetricPowerCuspEliminationCoeff n k α β r *
       symmetricPowerCuspRecursionCoeff n k α β r j) +
         symmetricPowerCuspRecursionCoeff n k α β (n + 1) j = 0 := by
@@ -535,12 +532,10 @@ theorem symmetricPowerCuspEliminationCoeff_row (n : ℕ) (k α β : ℂ)
 theorem continuous_symmetricPowerCuspEliminationCoeff
     (n : ℕ) (k α : ℂ) (l : Fin (n + 1)) :
     Continuous fun β : ℂ ↦ symmetricPowerCuspEliminationCoeff n k α β l := by
-  have solve (i : Fin (n + 1))
-      (higher : ∀ r : Fin (n + 1), i < r →
+  have solve (i : Fin (n + 1)) (higher : ∀ r : Fin (n + 1), i < r →
         Continuous fun β : ℂ ↦ symmetricPowerCuspEliminationCoeff n k α β r) :
       Continuous fun β : ℂ ↦ symmetricPowerCuspEliminationCoeff n k α β i := by
-    have htop : Continuous fun β : ℂ ↦
-        symmetricPowerCuspRecursionCoeff n k α β (n + 1) i :=
+    have htop : Continuous fun β : ℂ ↦ symmetricPowerCuspRecursionCoeff n k α β (n + 1) i :=
       continuous_symmetricPowerCuspRecursionCoeff _ _ _ _ _
     have hterm (r : Fin (n + 1)) (hri : r ≠ i) :
         Continuous fun β : ℂ ↦ symmetricPowerCuspEliminationCoeff n k α β r *
@@ -551,8 +546,7 @@ theorem continuous_symmetricPowerCuspEliminationCoeff
         simp_rw [hz, mul_zero]
         exact continuous_const
       · have hilt : i < r := lt_of_le_of_ne (le_of_not_gt hrlt) hri.symm
-        exact (higher r hilt).mul
-          (continuous_symmetricPowerCuspRecursionCoeff _ _ _ _ _)
+        exact (higher r hilt).mul (continuous_symmetricPowerCuspRecursionCoeff _ _ _ _ _)
     have htail : Continuous fun β : ℂ ↦ ∑ r ∈ Finset.univ.erase i,
         symmetricPowerCuspEliminationCoeff n k α β r *
           symmetricPowerCuspRecursionCoeff n k α β r i :=
@@ -561,8 +555,7 @@ theorem continuous_symmetricPowerCuspEliminationCoeff
       exact_mod_cast (Nat.descFactorial_pos.mpr (Nat.lt_succ_iff.mp i.isLt)).ne'
     have heq : (fun β : ℂ ↦ symmetricPowerCuspEliminationCoeff n k α β i) =
         fun β ↦ -((n.descFactorial (i : ℕ) : ℂ)⁻¹) *
-          (symmetricPowerCuspRecursionCoeff n k α β (n + 1) i +
-            ∑ r ∈ Finset.univ.erase i,
+          (symmetricPowerCuspRecursionCoeff n k α β (n + 1) i + ∑ r ∈ Finset.univ.erase i,
               symmetricPowerCuspEliminationCoeff n k α β r *
                 symmetricPowerCuspRecursionCoeff n k α β r i) := by
       funext β
@@ -616,8 +609,7 @@ private theorem symmetricPowerCuspPolynomial_lower_natDegree_le
     (Polynomial.C (symmetricPowerCuspEliminationCoeff n k α β l) *
         serreIndicialIteratePolynomial ((n : ℂ) * k) l).natDegree ≤
       (Polynomial.C (symmetricPowerCuspEliminationCoeff n k α β l)).natDegree +
-        (serreIndicialIteratePolynomial ((n : ℂ) * k) l).natDegree :=
-          Polynomial.natDegree_mul_le
+        (serreIndicialIteratePolynomial ((n : ℂ) * k) l).natDegree := Polynomial.natDegree_mul_le
     _ ≤ 0 + (l : ℕ) := by
       gcongr <;> simp
     _ ≤ n := by omega
@@ -643,8 +635,7 @@ theorem symmetricPowerCuspPolynomial_monic (n : ℕ) (k α β : ℂ) :
 @[simp]
 theorem symmetricPowerCuspPolynomial_natDegree (n : ℕ) (k α β : ℂ) :
     (symmetricPowerCuspPolynomial n k α β).natDegree = n + 1 := by
-  rw [symmetricPowerCuspPolynomial,
-    Polynomial.natDegree_add_eq_left_of_natDegree_lt]
+  rw [symmetricPowerCuspPolynomial, Polynomial.natDegree_add_eq_left_of_natDegree_lt]
   · exact serreIndicialIteratePolynomial_natDegree _ _
   · rw [serreIndicialIteratePolynomial_natDegree]
     exact lt_of_le_of_lt (symmetricPowerCuspPolynomial_lower_natDegree_le n k α β)
@@ -710,8 +701,7 @@ theorem symmetricPowerCuspPolynomial_eq_indicial (n : ℕ) (k α β : ℂ) :
     symmetricPowerCuspPolynomial n k α β = symmetricPowerIndicialPolynomial n α β := by
   have hcase (β : ℂ) (hαβ : α ≠ β) :
       symmetricPowerCuspPolynomial n k α β = symmetricPowerIndicialPolynomial n α β := by
-    let x : Fin (n + 1) → ℂ := fun s ↦
-      ((n - (s : ℕ) : ℕ) : ℂ) * α + ((s : ℕ) : ℂ) * β
+    let x : Fin (n + 1) → ℂ := fun s ↦ ((n - (s : ℕ) : ℕ) : ℂ) * α + ((s : ℕ) : ℂ) * β
     have hfactor := Polynomial.eq_prod_X_sub_C_of_monic_of_isRoot
       (s := Finset.univ) (x := x) (symmetricPowerCuspPolynomial_monic n k α β)
       (by simp) (symmetricPowerCuspRoots_injective n α β hαβ).injOn
@@ -722,8 +712,7 @@ theorem symmetricPowerCuspPolynomial_eq_indicial (n : ℕ) (k α β : ℂ) :
   by_cases hαβ : α = β
   · subst β
     let F : ℂ → Polynomial ℂ := fun β ↦ symmetricPowerCuspPolynomial n k α β
-    let u : Fin (n + 1) → ℂ → ℂ := fun s β ↦
-      ((n - (s : ℕ) : ℕ) : ℂ) * α + ((s : ℕ) : ℂ) * β
+    let u : Fin (n + 1) → ℂ → ℂ := fun s β ↦ ((n - (s : ℕ) : ℕ) : ℂ) * α + ((s : ℕ) : ℂ) * β
     have hsplit : ∀ᶠ β in 𝓝[≠] α,
         F β = ∏ s : Fin (n + 1), (Polynomial.X - Polynomial.C (u s β)) := by
       filter_upwards [self_mem_nhdsWithin] with β hβ
@@ -802,8 +791,7 @@ theorem mul {h : ℝ} {f g : ℍ → ℂ} {a b : ℂ}
   · rw [hcusp]
     simp only [Pi.mul_apply, hf.value, hg.value]
 
-theorem finsetSum {ι : Type*} (h : ℝ) (s : Finset ι)
-    (f : ι → ℍ → ℂ) (c : ι → ℂ)
+theorem finsetSum {ι : Type*} (h : ℝ) (s : Finset ι) (f : ι → ℍ → ℂ) (c : ι → ℂ)
     (hf : ∀ i ∈ s, HasAnalyticCuspValue h (f i) (c i)) :
     HasAnalyticCuspValue h (∑ i ∈ s, f i) (∑ i ∈ s, c i) := by
   classical
@@ -840,8 +828,7 @@ theorem serreDerivative_of_bounded
   have hSerre : Filter.Tendsto (serreDerivative w (F : ℍ → ℂ)) atImInfty
       (𝓝 (-((w : ℂ) * 12⁻¹) * c)) := by
     simpa [serreDerivative_eq] using
-      (isZeroAtImInfty_normalizedDerivOfComplex F.holo'
-          (hFlim.isBigO_one ℝ)).sub
+      (isZeroAtImInfty_normalizedDerivOfComplex F.holo' (hFlim.isBigO_one ℝ)).sub
         ((EisensteinSeries.tendsto_E2_atImInfty.const_mul ((w : ℂ) * 12⁻¹)).mul hFlim)
   have hGlim : Filter.Tendsto (serreDerivative w (F : ℍ → ℂ)) atImInfty
       (𝓝 (UpperHalfPlane.cuspFunction h (serreDerivative w (F : ℍ → ℂ)) 0)) := by
@@ -855,9 +842,9 @@ theorem serreDerivative_of_bounded
 
 end HasAnalyticCuspValue
 
-/-- Only original second-order coefficient expansions are supplied; roots fix their constants. -/
-def HasSymmetricPowerCuspCoefficientExpansions (h : ℝ) (k α β : ℂ)
-    (b₁ b₀ : ℍ → ℂ) : Prop :=
+/-- Original second-order coefficient expansions with constants fixed by the normalized roots. -/
+@[expose]
+def HasSymmetricPowerCuspCoefficientExpansions (h : ℝ) (k α β : ℂ) (b₁ b₀ : ℍ → ℂ) : Prop :=
   HasAnalyticCuspValue h b₁ (symmetricPowerCuspBOne k α β) ∧
     HasAnalyticCuspValue h b₀ (symmetricPowerCuspBZero k α β)
 
@@ -940,8 +927,7 @@ theorem hasAnalyticCuspValue_symmetricPowerEliminationCoeff
   classical
   have hrec (r j : ℕ) := hasAnalyticCuspValue_symmetricPowerRecursionCoeff
     hΓ hh hperiod n hb₁ hb₀ hexp r j
-  have solve (i : Fin (n + 1))
-      (higher : ∀ r : Fin (n + 1), i < r →
+  have solve (i : Fin (n + 1)) (higher : ∀ r : Fin (n + 1), i < r →
         HasAnalyticCuspValue h (symmetricPowerEliminationCoeff n b₁ b₀ r)
           (symmetricPowerCuspEliminationCoeff n k α β r)) :
       HasAnalyticCuspValue h (symmetricPowerEliminationCoeff n b₁ b₀ i)
@@ -949,8 +935,7 @@ theorem hasAnalyticCuspValue_symmetricPowerEliminationCoeff
     have htop := hrec (n + 1) i
     have hterm (r : Fin (n + 1)) (hri : r ≠ i) :
         HasAnalyticCuspValue h
-          (symmetricPowerEliminationCoeff n b₁ b₀ r *
-            symmetricPowerRecursionCoeff n b₁ b₀ r i)
+          (symmetricPowerEliminationCoeff n b₁ b₀ r * symmetricPowerRecursionCoeff n b₁ b₀ r i)
           (symmetricPowerCuspEliminationCoeff n k α β r *
             symmetricPowerCuspRecursionCoeff n k α β r i) := by
       by_cases hrlt : r < i
@@ -995,7 +980,8 @@ theorem symmetricPowerEliminationCoeff_laurentCoeffZero
       hΓ hh hperiod n hb₁ hb₀ hexp l).laurentCoeffZero
 
 
-/-- Original analytic expansions identify the actual indicial and universal cusp polynomials. -/
+/-- Original expansions identify the normalized indicial polynomial with the universal cusp
+polynomial. -/
 theorem canonical_indicialPolynomial_eq_cuspPolynomial
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {n : ℕ} {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
@@ -1013,7 +999,7 @@ theorem canonical_indicialPolynomial_eq_cuspPolynomial
   rw [symmetricPowerEliminationCoeff_laurentCoeffZero
     hΓ hh hperiod n hb₁ hb₀ hexp l]
 
-/-- Original analytic expansions give the actual indicial polynomial via cusp factorization. -/
+/-- Original expansions give the normalized indicial polynomial via cusp factorization. -/
 theorem canonical_indicialPolynomial_eq_symmetricPowerIndicialPolynomial
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {n : ℕ} {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
@@ -1026,7 +1012,7 @@ theorem canonical_indicialPolynomial_eq_symmetricPowerIndicialPolynomial
   rw [canonical_indicialPolynomial_eq_cuspPolynomial
     hΓ hh hperiod hb₁ hb₀ hexp, symmetricPowerCuspPolynomial_eq_indicial]
 
-/-- The actual indicial roots, as a multiset, retain all repeated symmetric-power exponents. -/
+/-- The normalized indicial roots, as a multiset, retain all repeated symmetric-power roots. -/
 theorem canonical_indicialPolynomial_roots
     {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
     {n : ℕ} {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
@@ -1038,6 +1024,20 @@ theorem canonical_indicialPolynomial_roots
       h ((n : ℂ) * k)).roots = symmetricPowerIndicialRoots n α β := by
   rw [canonical_indicialPolynomial_eq_symmetricPowerIndicialPolynomial
     hΓ hh hperiod hb₁ hb₀ hexp, symmetricPowerIndicialPolynomial_roots]
+
+/-- Local exponents in the parameter of period `h`, with all root multiplicities. -/
+theorem canonical_localIndicialPolynomial_roots
+    {Γ : Subgroup (GL (Fin 2) ℝ)} (hΓ : Γ ≤ 𝒮ℒ)
+    {n : ℕ} {h : ℝ} (hh : 0 < h) (hperiod : h ∈ Γ.strictPeriods)
+    {k α β : ℂ} {b₁ b₀ : ℍ → ℂ} (hb₁ : IsBoundedModularCoefficient Γ 2 b₁)
+    (hb₀ : IsBoundedModularCoefficient Γ 4 b₀)
+    (hexp : HasSymmetricPowerCuspCoefficientExpansions h k α β b₁ b₀) :
+    ((canonicalSymmetricPowerOperator n b₁ b₀).localIndicialPolynomialAtInfinity
+      h ((n : ℂ) * k)).roots = (symmetricPowerIndicialRoots n α β).map ((h : ℂ) * ·) := by
+  have hc : (h : ℂ) ≠ 0 := by exact_mod_cast hh.ne'
+  rw [ChangingSerreOperator.localIndicialPolynomialAtInfinity,
+    Polynomial.roots_scaleRoots _ (isUnit_iff_ne_zero.mpr hc),
+    canonical_indicialPolynomial_roots hΓ hh hperiod hb₁ hb₀ hexp]
 
 end
 
