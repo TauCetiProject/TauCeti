@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.MeasureTheory.Function.Piecewise
 public import TauCeti.Data.Set.Countable
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Measurability of stopped values
@@ -397,20 +398,9 @@ theorem condExp_stopping_time_ae_eq_restrict_le_of_countable_range [LinearOrder 
     (hc : (Set.range τ).Countable) (htop : ∀ ω, τ ω ≠ ⊤)
     (hlt : ∀ i : ι, MeasurableSet[ℱ i] {ω | σ ω < i})
     (hf : StronglyMeasurable[hτ.measurableSpace] f) (hint : Integrable f μ) :
-    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f := by
-  have hmin {t : Set Ω} (ht : MeasurableSet[hτ.measurableSpace] t) :=
-    (hτ.measurableSet_min_iff hσ _).1
-      (hτ.measurableSet_inter_le_of_countable_range hσ hc htop hlt ht)
-  obtain ⟨hA, hB⟩ := hmin .univ
-  rw [Set.univ_inter] at hA hB
-  rw [ae_eq_restrict_iff_indicator_ae_eq (hτ.measurableSpace_le _ hA)]
-  refine (condExp_indicator hint hB).symm.trans ?_
-  refine (condExp_of_stronglyMeasurable hσ.measurableSpace_le ?_
-    (hint.indicator (hτ.measurableSpace_le _ hA))).eventuallyEq
-  refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
-    (fun t ht ↦ ?_) (hf.indicator hA) (fun ω hω ↦ Set.indicator_of_notMem hω _)
-  have h := (hmin ht).2
-  rwa [Set.inter_right_comm, Set.inter_self] at h
+    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f :=
+  condExp_stopping_time_ae_eq_restrict_le_of_measurableSet_inter_le hτ hσ
+    (fun _ hs ↦ hτ.measurableSet_inter_le_of_countable_range hσ hc htop hlt hs) hf hint
 
 /-- For a random variable known at a finite stopping time `τ`, conditioning on the past of a
 stopping time `σ` is the same as conditioning on the past of `min σ τ`, if both times have countable

@@ -41,9 +41,12 @@ For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
 
 An integrable random variable known at a stopping time `τ` is unchanged on `{τ ≤ σ}` by conditioning
 on the past of a stopping time `σ`
-(`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable`). Consequently
-conditioning a variable known at `τ` on the past of `σ` or on the past of `min σ τ` gives the same
-result (`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). This second identity
+(`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable`). Without a topology
+on time, this holds as soon as the events known at `τ` are known at `min τ σ` once restricted to
+`{τ ≤ σ}` (`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_measurableSet_inter_le`).
+Consequently, for a second-countable order topology on time, conditioning a variable known at `τ` on
+the past of `σ` or on the past of `min σ τ` gives the same result
+(`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). This second identity
 needs no integrability, since both of its sides vanish for a function which is not integrable. It
 reduces optional sampling of a martingale at two stopping times `σ`, `τ` with `τ` bounded to
 sampling at the ordered times `min σ τ ≤ τ`.
@@ -266,9 +269,35 @@ section ConditionalExpectation
 open Filter Set
 
 variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
-  [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [LinearOrder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {ℱ : Filtration ι m} {τ σ : Ω → WithTop ι} {f : Ω → E}
+
+/-- If every event known at the stopping time `τ` is known at `min τ σ` once restricted to
+`{τ ≤ σ}`, then an integrable random variable known at `τ` agrees on `{τ ≤ σ}` with its conditional
+expectation given the past of the stopping time `σ`. The hypothesis holds for all stopping times if
+time has a second-countable order topology (`IsStoppingTime.measurableSet_inter_le`); stating it
+separately allows other criteria, which need no topology on time. -/
+theorem condExp_stopping_time_ae_eq_restrict_le_of_measurableSet_inter_le
+    (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
+    [SigmaFinite (μ.trim hσ.measurableSpace_le)]
+    (hinter : ∀ s, MeasurableSet[hτ.measurableSpace] s →
+      MeasurableSet[(hτ.min hσ).measurableSpace] (s ∩ {ω | τ ω ≤ σ ω}))
+    (hf : StronglyMeasurable[hτ.measurableSpace] f) (hint : Integrable f μ) :
+    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f := by
+  have hmin {t : Set Ω} (ht : MeasurableSet[hτ.measurableSpace] t) :=
+    (hτ.measurableSet_min_iff hσ _).1 (hinter t ht)
+  obtain ⟨hA, hB⟩ := hmin .univ
+  rw [univ_inter] at hA hB
+  rw [ae_eq_restrict_iff_indicator_ae_eq (hτ.measurableSpace_le _ hA)]
+  refine (condExp_indicator hint hB).symm.trans ?_
+  refine (condExp_of_stronglyMeasurable hσ.measurableSpace_le ?_
+    (hint.indicator (hτ.measurableSpace_le _ hA))).eventuallyEq
+  refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
+    (fun t ht ↦ ?_) (hf.indicator hA) (fun ω hω ↦ indicator_of_notMem hω _)
+  have h := (hmin ht).2
+  rwa [inter_right_comm, inter_self] at h
+
+variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
 /-- An integrable random variable which is known at the stopping time `τ` is also known at the
 stopping time `σ` on the event `{τ ≤ σ}`: there it agrees with its conditional expectation given
@@ -276,17 +305,9 @@ the past of `σ`. -/
 theorem condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable (hτ : IsStoppingTime ℱ τ)
     (hσ : IsStoppingTime ℱ σ) [SigmaFinite (μ.trim hσ.measurableSpace_le)]
     (hf : StronglyMeasurable[hτ.measurableSpace] f) (hint : Integrable f μ) :
-    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f := by
-  have hA := hτ.measurableSet_le_stopping_time hσ
-  rw [ae_eq_restrict_iff_indicator_ae_eq (hτ.measurableSpace_le _ hA)]
-  refine (condExp_indicator hint (hτ.measurableSet_stopping_time_le hσ)).symm.trans ?_
-  refine (condExp_of_stronglyMeasurable hσ.measurableSpace_le ?_
-    (hint.indicator (hτ.measurableSpace_le _ hA))).eventuallyEq
-  refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
-    (fun t ht ↦ ?_) (hf.indicator hA) (fun ω hω ↦ indicator_of_notMem hω _)
-  rw [inter_comm, hτ.measurableSet_inter_le_iff hσ,
-    IsStoppingTime.measurableSet_min_iff hτ hσ] at ht
-  simpa only [inter_comm] using ht.2
+    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f :=
+  condExp_stopping_time_ae_eq_restrict_le_of_measurableSet_inter_le hτ hσ
+    (hτ.measurableSet_inter_le hσ) hf hint
 
 /-- For a random variable known at the stopping time `τ`, conditioning on the past of a stopping
 time `σ` is the same as conditioning on the past of `min σ τ`. -/

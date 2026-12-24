@@ -22,19 +22,20 @@ even when the time index itself is uncountable. No path regularity, completeness
 continuity of the filtration is required. In particular this applies to discrete-grid stopping
 times of continuous-time processes, as used in localization.
 
-The filtration is only required to be σ-finite. This is enough because the σ-algebra of a
-countable-range stopping time is then σ-finite too: it is glued from the σ-algebras at the values
-of the time. No topology on the time index is needed, except to state results on local martingales,
-and for sampling at one bounded time the index may even be partially ordered.
+For sampling and stopping, the filtration is only required to be σ-finite. This is enough because
+the σ-algebra of a countable-range stopping time is then σ-finite too: it is glued from the
+σ-algebras at the values of the time. The uniform integrability of stopped values is the exception:
+it assumes a finite measure. No topology on the time index is needed, except to state results on
+local martingales, and for sampling at one bounded time the index may even be partially ordered.
 
 We first prove bounded optional sampling with conditioning at another countable-range time.
 The stopped-process theorem follows by capping the stopping time at a deterministic horizon.
 Sampling also preserves `Lᵖ`, and the increment of a martingale after a countable-range time is
 orthogonal in expectation to every variable known at that time: if their pairing is integrable, it
 has mean zero, and otherwise its integral is zero by convention.
-The values of a martingale at countable-range stopping times below one horizon are uniformly
-integrable, also in `Lᵖ` when the value at the horizon is in `Lᵖ`; this is what is needed to pass to
-limits of such times.
+Under a finite measure, the values of a martingale at countable-range stopping times below one
+horizon are uniformly integrable, also in `Lᵖ` when the value at the horizon is in `Lᵖ`; this is
+what is needed to pass to limits of such times.
 The martingale indicator-stopping theorem gives the form appearing in `ProbabilityTheory.IsStable`
 and `ProbabilityTheory.Locally`, so countable-range stopping times can be used for localization:
 paths stopped at the bottom time contribute zero, rather than their possibly nonzero initial value.
@@ -50,8 +51,9 @@ The optional-sampling argument adapts Rémy Degenne's
 `Probability/Martingale/OptionalSampling.lean`: countable-range measurable gluing replaces
 its discrete-time measurability and integrability inputs, and conditioning at the second time
 reduces to conditioning at the minimum of the two times by
-`MeasureTheory.condExp_min_stopping_time_ae_eq_of_countable_range`. The existing
-countable-range conditional-expectation identities remain the sampling engine.
+`MeasureTheory.condExp_min_stopping_time_ae_eq_of_countable_range`. Every sampling
+step goes through the identity at one bounded time,
+`MeasureTheory.Martingale.stoppedValue_ae_eq_condExp_of_countable_range_of_le_const`.
 
 ## References
 
