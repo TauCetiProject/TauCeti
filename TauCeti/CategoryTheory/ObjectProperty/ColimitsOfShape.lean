@@ -20,6 +20,10 @@ are closed under colimits of every shape. Combined with the closure of kernels a
 colimits of morphisms (`CategoryTheory.ObjectProperty.prop_kernel_colimMap`), this says that a
 colimit of isomorphisms is an isomorphism when colimits are exact.
 
+A property closed under colimits, or limits, of one connected shape is closed under isomorphisms,
+since an object is the colimit and the limit of the constant diagram with that value. This applies
+to coproducts and products indexed by a type with one element.
+
 Closure under finite and filtered colimits suffices for closure under all colimits
 of the given size, by expressing coproducts as filtered colimits of finite sums.
 
@@ -46,6 +50,20 @@ instance {C : Type*} [Category* C] [HasZeroMorphisms C] {J : Type*} [Category* J
 universe w
 
 variable {C : Type*} [Category* C]
+
+/-- A property closed under colimits of a connected shape is closed under isomorphisms. -/
+lemma isClosedUnderIsomorphisms_of_isClosedUnderColimitsOfShape (P : ObjectProperty C) (J : Type*)
+    [Category* J] [IsConnected J] [P.IsClosedUnderColimitsOfShape J] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X _} e hX :=
+    P.prop_of_isColimit ((isColimitConstCocone J X).extendIso e.hom) fun _ ↦ hX
+
+/-- A property closed under limits of a connected shape is closed under isomorphisms. -/
+lemma isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (P : ObjectProperty C) (J : Type*)
+    [Category* J] [IsConnected J] [P.IsClosedUnderLimitsOfShape J] :
+    P.IsClosedUnderIsomorphisms where
+  of_iso {X _} e hX :=
+    P.prop_of_isLimit ((isLimitConstCone J X).extendIso e.inv) fun _ ↦ hX
 
 /-- A full subcategory whose inclusion preserves finite colimits and whose objects are closed
 under filtered colimits is closed under all small colimits, provided these exist in the ambient

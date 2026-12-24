@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Endofunctor
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 
@@ -35,6 +36,8 @@ or a right dual.
 * `TauCeti.IsCompactForCoproducts.tensorObj_left` and
   `TauCeti.IsCompactForCoproducts.tensorObj_right`: tensor products of a compact object with a
   dualizable object, if the tensor product with the dual object preserves coproducts.
+* `TauCeti.tensorLE_isCompactForCoproducts`: in a braided category, the tensor products of
+  dualizable objects with compact objects are compact, without a hypothesis on coproducts.
 * `TauCeti.IsCompactForCoproducts.of_hasRightDual` and
   `TauCeti.IsCompactForCoproducts.of_hasLeftDual`: a dualizable object is compact if the unit is
   compact and the tensor product with the dual object preserves coproducts.
@@ -95,6 +98,19 @@ theorem of_hasLeftDual (h : IsCompactForCoproducts (𝟙_ C)) (X : C) [HasLeftDu
   (h.tensorObj_left (ᘁX) X).of_iso (ρ_ X)
 
 end IsCompactForCoproducts
+
+/-- In a braided category, the tensor products of the objects of a class `P` of dualizable objects
+with the objects of a class `Q` of compact objects are compact. Tensor products with the dual
+objects preserve coproducts, because the dual objects are dualizable as well. -/
+theorem tensorLE_isCompactForCoproducts [BraidedCategory C] {P Q : ObjectProperty C}
+    (hP : ∀ X, P X → Nonempty (HasRightDual X)) (hQ : Q ≤ IsCompactForCoproducts) :
+    P.TensorLE Q IsCompactForCoproducts where
+  prop_tensor X Y hX hY :=
+    have ⟨_⟩ := hP X hX
+    have : PreservesColimitsOfSize.{v, v} (tensorLeft Xᘁ) :=
+      (tensorLeftAdjunction X Xᘁ).leftAdjoint_preservesColimits
+    let _ := BraidedCategory.exactPairing_swap X Xᘁ
+    (hQ Y hY).tensorObj_left Xᘁ X
 
 /-- Let `- ⊗ Y` preserve coproducts for each `Y` with a left dual, so that this applies to the right
 dual objects. Then the unit is compact if and only if all objects with a right dual are compact. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Closure
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorIdeal
+public import TauCeti.CategoryTheory.Triangulated.ExtensionClosed
 public import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 
 /-!
@@ -53,19 +54,7 @@ lemma IsThickTensorIdeal.mk' [P.IsTriangulated] [P.IsStableUnderRetracts]
 
 instance {ι : Sort*} (Q : ι → ObjectProperty C) [∀ i, (Q i).IsThickTensorIdeal] :
     (⨅ i, Q i).IsThickTensorIdeal where
-  exists_zero := ⟨0, isZero_zero C, by
-    simp only [iInf_apply, iInf_Prop_eq]
-    exact fun i ↦ (Q i).prop_zero⟩
-  isStableUnderShiftBy a := ⟨fun X hX ↦ by
-    rw [prop_shift_iff]
-    simp only [iInf_apply, iInf_Prop_eq] at hX ⊢
-    exact fun i ↦ (Q i).le_shift a X (hX i)⟩
-  toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ by
-    simp only [iInf_apply, iInf_Prop_eq] at h₁ h₃ ⊢
-    exact fun i ↦ (Q i).ext_of_isTriangulatedClosed₂ T hT (h₁ i) (h₃ i)
-  prop_tensor X Y _ hY := by
-    simp only [iInf_apply, iInf_Prop_eq] at hY ⊢
-    exact fun i ↦ prop_tensor_of_tensorLE_top X (hY i)
+  toTensorLE := inferInstance
 
 /-- For a family of thick tensor ideals and a filter on the index type, the objects that belong to
 eventually all members of the family form a thick tensor ideal. -/
