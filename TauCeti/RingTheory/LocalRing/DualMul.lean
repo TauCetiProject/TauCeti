@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Ideal.Nonunits
 public import Mathlib.RingTheory.LocalRing.Defs
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.RingTheory.Jacobson.Spectrum
+import TauCeti.RingTheory.LocalRing.Residue
 
 /-!
 # Functionals vanishing on the nonunits factor through left multiplication
@@ -59,14 +61,9 @@ theorem exists_dual_mul_eq (ht : t ≠ 0) (l : Module.Dual k B)
 of `B` and `z : B →ₐ[k] k`. Then there is a `k`-linear functional `γ` on `B` with
 `γ (t * b) = z b` for every `b`. -/
 theorem IsLocalRing.exists_dual_mul_eq_algHom [IsLocalRing B] (ht : t ≠ 0) (z : B →ₐ[k] k) :
-    ∃ γ : Module.Dual k B, ∀ b, γ (t * b) = z b := by
-  refine exists_dual_mul_eq ht z.toLinearMap fun m hm ↦ ?_
-  by_contra hzm
-  rw [AlgHom.toLinearMap_apply] at hzm
-  -- If `z m ≠ 0`, then `z` kills `1 - (z m)⁻¹ • m`, so locality makes `(z m)⁻¹ • m` a unit.
-  have h_unit : IsUnit ((Units.mk0 (z m) hzm)⁻¹ • m) :=
-    (IsLocalRing.isUnit_or_isUnit_one_sub_self _).resolve_right fun hu ↦
-      (hu.map z).ne_zero (by simp [Units.smul_def, hzm])
-  exact hm ((isUnit_smul_iff _ m).mp h_unit)
+    ∃ γ : Module.Dual k B, ∀ b, γ (t * b) = z b :=
+  -- The nonunits of a local ring form its Jacobson radical, which every character kills.
+  exists_dual_mul_eq ht z.toLinearMap fun _ hm ↦
+    z.apply_eq_zero_of_mem_jacobson (mem_jacobson_iff_not_isUnit.mpr hm)
 
 end TauCeti
