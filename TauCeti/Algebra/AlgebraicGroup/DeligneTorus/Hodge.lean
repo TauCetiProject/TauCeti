@@ -47,8 +47,8 @@ weight `n`.
   values in a complex algebra acts on `V^{p,q}` by the character `(-p, -q)` of `g`. For complex
   points this is `TauCeti.DeligneTorus.endOfPoint_of_mem_hodgeComponent`, for real points
   `TauCeti.DeligneTorus.endOfPoint_real_of_mem_hodgeComponent` and
-  `TauCeti.DeligneTorus.baseChange_basePointsRepresentation_of_mem_hodgeComponent`, and for the weight
-  `TauCeti.DeligneTorus.endOfPoint_weight_of_mem_hodgeComponent`.
+  `TauCeti.DeligneTorus.baseChange_basePointsRepresentation_of_mem_hodgeComponent`, and for the
+  weight `TauCeti.DeligneTorus.endOfPoint_weight_of_mem_hodgeComponent`.
 * `TauCeti.DeligneTorus.mem_hodgeComponent_iff`: `V^{p,q}` is cut out by the action of the
   universal point of `𝔾ₘ × 𝔾ₘ`.
 * `TauCeti.DeligneTorus.isInternal_hodgeComponent`: `ℂ ⊗[ℝ] V` is the internal direct sum of the

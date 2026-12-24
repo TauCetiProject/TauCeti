@@ -102,18 +102,19 @@ theorem lie_mem_adjointHodgeComponent {h : H ⟶ CommHopfAlgCat.of ℝ S} {p q r
     ⁅v, w⁆ ∈ adjointHodgeComponent h (p + r) (q + s) := by
   rw [mem_adjointHodgeComponent_iff] at hv hw ⊢
   let φ := IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
-  -- Extension of scalars along `ℂ → ℂ[ℤ²]` is a homomorphism of Lie rings.
-  have hφ (x y : ℂ ⊗[ℝ] 𝔤) : LinearMap.rTensor 𝔤 φ.toLinearMap ⁅x, y⁆ =
-      ⁅LinearMap.rTensor 𝔤 φ.toLinearMap x, LinearMap.rTensor 𝔤 φ.toLinearMap y⁆ := by
-    have hid : (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤).toLinearMap = LinearMap.id := LinearMap.ext LieHom.id_apply
-    simpa only [LieAlgebra.ExtendScalars.map_apply, hid, ← LinearMap.rTensor_def] using
-      (LieAlgebra.ExtendScalars.map φ (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤)).map_lie x y
-  rw [hφ]
+  -- Extension of scalars along `ℂ → ℂ[ℤ²]` is Mathlib's homomorphism of Lie algebras.
+  have hid : (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤).toLinearMap = LinearMap.id := LinearMap.ext LieHom.id_apply
+  have hφ (x : ℂ ⊗[ℝ] 𝔤) : LinearMap.rTensor 𝔤 φ.toLinearMap x =
+      LieAlgebra.ExtendScalars.map φ (LieHom.id : 𝔤 →ₗ⁅ℝ⁆ 𝔤) x := by
+    rw [LieAlgebra.ExtendScalars.map_apply, hid, LinearMap.rTensor_def]
+  rw [hφ, LieHom.map_lie, ← hφ, ← hφ]
   -- `rw [smul_lie, lie_smul]` does not find the scalar action on an extension of `𝔤`.
   have hsmul (a b : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
       (x y : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) ⊗[ℝ] 𝔤) :
       ⁅a • x, b • y⁆ = (a * b) • ⁅x, y⁆ :=
     (smul_lie a x _).trans ((congrArg _ (lie_smul b x y)).trans (smul_smul _ _ _))
+  -- The steps are composed as terms because `adjointActionHom_bracket` is stated over the carrier
+  -- of `CommAlgCat.of ℝ ℂ[ℤ²]`, which is `ℂ[ℤ²]` only after unfolding, so `rw` does not match it.
   refine (Derivation.adjointActionHom_bracket _ _ _ _).trans
     ((congrArg₂ Bracket.bracket hv hw).trans ((hsmul _ _ _ _).trans ?_))
   rw [MonoidAlgebra.single_mul_single, one_mul, ← ofAdd_add, Prod.mk_add_mk, neg_add, neg_add]
