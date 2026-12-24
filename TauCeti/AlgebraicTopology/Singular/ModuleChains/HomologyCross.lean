@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.AlgebraicTopology.Singular.CrossProduct
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
+public import TauCeti.AlgebraicTopology.Singular.ModuleChains.CrossProduct
 import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.One
 
 /-!
@@ -37,8 +38,9 @@ every class pulled back from `Y` along the projection vanishes on it.
 On cycles the cross product is computed by the shuffle product of chains
 `TopCat.singularChainsCross`, a bilinear map: `[z] × [z']` is the class of any cycle lying over the
 shuffle product of the chains of `z` and `z'` (`TopCat.singularHomologyCrossBilinear_homologyπ`).
-This bilinear map is the shuffle map `TopCat.shuffle` in one bidegree, with the coefficients
-`k ⊗ k` identified with `k` (`TopCat.singularChainsCross_apply`).
+This bilinear map is the simplicial cross product `TauCeti.singularCrossProduct` (the shuffle map
+`TopCat.shuffle` with the coefficients `k ⊗ k` identified with `k`) in one bidegree
+(`TopCat.singularChainsCross_apply`).
 On a pair of singular simplices it is the shuffle chain of `Δ[p] × Δ[q]` pushed forward along the
 map classifying the pair (`TopCat.singularChainsCross_simplexChain`). With a `1`-simplex `y`, the
 shuffle product of a `p`-simplex `x` is the signed sum `∑ᵣ (-1)^(p + r) (sᵣ x, αᵣ^* y)` over the
@@ -258,30 +260,27 @@ open scoped Simplicial
 
 /-- **The cross product of singular chains** with coefficients in a commutative ring, as a bilinear
 map: the Eilenberg--Mac Lane shuffle product of a `p`-chain of `X` and a `q`-chain of `Y`, a chain
-of `X × Y` of degree `n = p + q`, with the coefficient identification `k ⊗ k ≅ k`. It computes the
-cross product of homology classes
-(`TopCat.singularHomologyCrossBilinear_homologyπ`). -/
+of `X × Y` of degree `n = p + q`, with the coefficient identification `k ⊗ k ≅ k`. It is the chain
+map `TauCeti.singularCrossProduct` in bidegree `(p, q)`, and it computes the cross product of
+homology classes (`TopCat.singularHomologyCrossBilinear_homologyπ`). -/
 def singularChainsCross (X Y : TopCat.{w}) (p q n : ℕ) (h : p + q = n) :
     ((singularChains k).obj X).X p →ₗ[k] ((singularChains k).obj Y).X q →ₗ[k]
       ((singularChains k).obj (of (X × Y))).X n :=
   TensorProduct.curry (ιTensorObj ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k)))
       ((toSSet.obj Y).chainComplex (𝟙_ (ModuleCat.{w} k))) p q n h ≫
-    (shuffle X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _)).f n ≫
-    (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
-      (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f n).hom
+    (singularCrossProduct k X Y).f n).hom
 
 variable {k}
 
-/-- The cross product of singular chains is the shuffle map (`TopCat.shuffle`) on the summand of
-bidegree `(p, q)`, followed by the coefficient identification `k ⊗ k ≅ k`. -/
+/-- The cross product of singular chains is the simplicial cross product
+(`TauCeti.singularCrossProduct`, the shuffle map followed by the coefficient identification
+`k ⊗ k ≅ k`) on the summand of bidegree `(p, q)`. -/
 theorem singularChainsCross_apply {p q n : ℕ} (h : p + q = n) (a : ((singularChains k).obj X).X p)
     (b : ((singularChains k).obj Y).X q) :
     singularChainsCross k X Y p q n h a b =
       (ιTensorObj ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k)))
           ((toSSet.obj Y).chainComplex (𝟙_ (ModuleCat.{w} k))) p q n h ≫
-        (shuffle X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _)).f n ≫
-        (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
-          (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f n).hom (a ⊗ₜ b) :=
+        (singularCrossProduct k X Y).f n).hom (a ⊗ₜ b) :=
   (rfl)
 
 /-- **The cross product of two singular simplices.** The cross product of the chains of a singular
@@ -297,7 +296,7 @@ theorem singularChainsCross_simplexChain {p q n : ℕ} (h : p + q = n) (x : (toS
         (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
           (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f n).hom
         ((1 : k) ⊗ₜ (1 : k)) := by
-  rw [singularChainsCross_apply]
+  rw [singularChainsCross_apply, singularCrossProduct_def]
   -- The tensor product of the chains of `x` and `y` is by definition the image of `1 ⊗ 1` under
   -- the tensor product of the two simplex inclusions.
   exact congrArg (fun f ↦ (f ≫ (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
@@ -338,20 +337,14 @@ over the cross product of the chains of `z` and `z'`. -/
 private theorem iCycles_cyclesMap_cyclesCross {p q n : ℕ} (h : p + q = n)
     (z : ((singularChains k).obj X).cycles p) (z' : ((singularChains k).obj Y).cycles q) :
     ((singularChains k).obj (of (X × Y))).iCycles n
-        ((cyclesMap (shuffle X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) ≫
-            ((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
-              (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))) n).hom
-          ((cyclesCross ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k)))
-            ((toSSet.obj Y).chainComplex (𝟙_ (ModuleCat.{w} k))) p q n h).hom (z ⊗ₜ z'))) =
+        ((cyclesMap (singularCrossProduct k X Y) n).hom
+          ((cyclesCross ((singularChains k).obj X) ((singularChains k).obj Y) p q n h).hom
+            (z ⊗ₜ z'))) =
       singularChainsCross k X Y p q n h (((singularChains k).obj X).iCycles p z)
         (((singularChains k).obj Y).iCycles q z') := by
-  let φ := shuffle X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) ≫
-    ((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
-      (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))
-  have hcomp : cyclesCross ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k)))
-        ((toSSet.obj Y).chainComplex (𝟙_ (ModuleCat.{w} k))) p q n h ≫
-        cyclesMap φ n ≫ iCycles _ n =
-      (iCycles _ p ⊗ₘ iCycles _ q) ≫ ιTensorObj _ _ p q n h ≫ φ.f n := by
+  have hcomp : cyclesCross ((singularChains k).obj X) ((singularChains k).obj Y) p q n h ≫
+        cyclesMap (singularCrossProduct k X Y) n ≫ iCycles _ n =
+      (iCycles _ p ⊗ₘ iCycles _ q) ≫ ιTensorObj _ _ p q n h ≫ (singularCrossProduct k X Y).f n := by
     rw [cyclesMap_i]
     exact cyclesCross_iCycles_assoc _ _ p q n h _
   rw [singularChainsCross_apply]
@@ -378,13 +371,18 @@ theorem singularHomologyCrossBilinear_homologyπ {p q n : ℕ} (h : p + q = n)
     singularHomologyCrossBilinear k X Y p q n h
         (((singularChains k).obj X).homologyπ p z) (((singularChains k).obj Y).homologyπ q z') =
       ((singularChains k).obj (of (X × Y))).homologyπ n c := by
-  have key := moduleCat_homologyMap_homologyCross_tmul
-    ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k)))
-    ((toSSet.obj Y).chainComplex (𝟙_ (ModuleCat.{w} k))) p q n h
-    (shuffle X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) ≫ ((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
-      (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))) z z'
+  have key := moduleCat_homologyMap_homologyCross_tmul ((singularChains k).obj X)
+    ((singularChains k).obj Y) p q n h (singularCrossProduct k X Y) z z'
+  -- The simplicial cross product is by definition the shuffle map followed by the coefficient
+  -- identification, so its map on homology is the composite of theirs.
+  have e : homologyMap (singularCrossProduct k X Y) n =
+      homologyMap (shuffle X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _)) n ≫
+        homologyMap (((singularChainComplexFunctor (ModuleCat.{w} k)).map
+          (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (X ⊗ Y)) n := by
+    rw [singularCrossProduct_def]
+    exact homologyMap_comp _ _ n
   rw [moduleCat_iCycles_injective _ _ ((iCycles_cyclesMap_cyclesCross h z z').trans hc.symm),
-    homologyMap_comp] at key
+    e] at key
   rw [singularHomologyCrossBilinear_apply, singularHomologyCross_def]
   -- The cross product is by definition the algebraic one followed by the shuffle map and the
   -- coefficient identification.
