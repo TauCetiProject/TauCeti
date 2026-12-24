@@ -67,7 +67,9 @@ here.
 
 * `TauCeti.IsAdaptedPseudoGradient.morseTreeFixedLengthSign`: the sign of a tree at fixed length,
   `0` where the restricted comparison map is not an isomorphism
-  (`morseTreeFixedLengthSign_of_not_bijective`) and reversed by reversing any one of the four
+  (`morseTreeFixedLengthSign_of_not_bijective`), read off an isomorphism carrying `o₀` to
+  `o₁ × o₂ × o₃` (`morseTreeFixedLengthSign_of_bijective`,
+  `morseTreeFixedLengthSign_eq_of_map_eq`), and reversed by reversing any one of the four
   orientations (`morseTreeFixedLengthSign_neg_root`, `morseTreeFixedLengthSign_neg_firstLeaf`,
   `morseTreeFixedLengthSign_neg_secondLeaf`, `morseTreeFixedLengthSign_neg_thirdLeaf`).
 
@@ -239,6 +241,52 @@ theorem morseTreeFixedLengthSign_eq_one_or_eq_neg_one
     hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x = 1 ∨
       hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x = -1 :=
   Orientation.linearMapSign_eq_one_or_eq_neg_one_of_bijective hL
+
+open scoped Classical in
+/-- **The sign of a tree at fixed length at an isomorphism.** Where the comparison map restricts to
+an isomorphism on `0 × Vp`, the sign is `1` or `-1` according to whether this restriction carries
+`o₀` to the ordered product orientation `o₁ × o₂ × o₃`, reindexed. -/
+theorem morseTreeFixedLengthSign_of_bijective
+    (hL : Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap ∘ₗ
+      LinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ))) :
+    hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x =
+      if Orientation.map _ (LinearEquiv.ofBijective _ hL) o₀ =
+          Orientation.reindex ℝ _ (finCongr (Nat.add_left_cancel hk).symm)
+            (o₁.prod (o₂.prod o₃ φr.finrank_negativeWeight_fun φs.finrank_negativeWeight_fun)
+              φq.finrank_negativeWeight_fun (φr.finrank_negativeWeight_fun_prod φs)) then 1
+      else -1 :=
+  Orientation.linearMapSign_of_bijective hL
+
+/-- **The sign of a tree at fixed length as a unit.** Where the comparison map restricts to an
+isomorphism on `0 × Vp`, this restriction carries `o₀` to the ordered product orientation
+`o₁ × o₂ × o₃`, reindexed, scaled by a unit sign `u`, and the sign of the tree at fixed length
+is `u`. -/
+theorem exists_morseTreeFixedLengthSign_eq_and_map_eq
+    (hL : Bijective ((hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x).toLinearMap ∘ₗ
+      LinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ))) :
+    ∃ u : ℤˣ, hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x = u ∧
+      Orientation.map _ (LinearEquiv.ofBijective _ hL) o₀ =
+        Units.map (Int.castRingHom ℝ).toMonoidHom u •
+          Orientation.reindex ℝ _ (finCongr (Nat.add_left_cancel hk).symm)
+            (o₁.prod (o₂.prod o₃ φr.finrank_negativeWeight_fun φs.finrank_negativeWeight_fun)
+              φq.finrank_negativeWeight_fun (φr.finrank_negativeWeight_fun_prod φs)) :=
+  Orientation.exists_linearMapSign_eq_and_map_eq (card_eq_finrank_prod_prod hk) hL
+
+/-- **Reading off the sign of a tree at fixed length.** If a linear equivalence `L` agrees with the
+restriction `w ↦ C (0, w)` of the comparison map `C` to `Vp` and carries `o₀` to the ordered product
+orientation `o₁ × o₂ × o₃`, reindexed, scaled by a unit sign `u`, the sign of the tree at fixed
+length is `u`. -/
+theorem morseTreeFixedLengthSign_eq_of_map_eq
+    (L : ({i // φp.weight i < 0} → ℝ) ≃ₗ[ℝ]
+      ({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ) × ({i // φs.weight i < 0} → ℝ))
+    (hL : ∀ w, L w = hX₀.morseTreeComparison hX₁ hX₂ hX₃ hY hY' φp φq φr φs x (0, w)) {u : ℤˣ}
+    (hu : Orientation.map _ L o₀ =
+      Units.map (Int.castRingHom ℝ).toMonoidHom u •
+        Orientation.reindex ℝ _ (finCongr (Nat.add_left_cancel hk).symm)
+          (o₁.prod (o₂.prod o₃ φr.finrank_negativeWeight_fun φs.finrank_negativeWeight_fun)
+            φq.finrank_negativeWeight_fun (φr.finrank_negativeWeight_fun_prod φs))) :
+    hX₀.morseTreeFixedLengthSign hX₁ hX₂ hX₃ hY hY' φp φq φr φs o₀ o₁ o₂ o₃ hk x = u :=
+  Orientation.linearMapSign_eq_of_map_eq L hL hu
 
 /-- **The orientation at a tree transverse to the levels of the length, read by the length.** Where
 the restriction `w ↦ C (0, w)` of the comparison map `C` to `Vp` is an isomorphism, a basis `b` of

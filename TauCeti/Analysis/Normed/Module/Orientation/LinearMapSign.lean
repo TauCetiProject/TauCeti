@@ -47,7 +47,8 @@ theorem eventually_bijective_and_linearMapSign_eq (hι : Fintype.card ι = finra
     ∀ᶠ L : E →L[ℝ] F in 𝓝 L₀, Bijective L ∧
       linearMapSign o o' L.toLinearMap = linearMapSign o o' L₀.toLinearMap := by
   set f₀ : E ≃L[ℝ] F := (LinearEquiv.ofBijective L₀.toLinearMap hL₀).toContinuousLinearEquiv
-  have hf₀ : (f₀ : E →L[ℝ] F) = L₀ := ContinuousLinearMap.ext fun _ ↦ rfl
+  have hf₀ : (f₀ : E →L[ℝ] F) = L₀ := ContinuousLinearMap.ext fun v ↦ by
+    simp [f₀, LinearEquiv.coe_toContinuousLinearEquiv']
   filter_upwards [ContinuousLinearEquiv.isOpen.mem_nhds ⟨f₀, hf₀⟩,
     eventually_map_eq_map_of_continuousAt (X := E →L[ℝ] F) hι o (L := id)
       (fun _ ↦ continuousAt_id) hf₀.symm] with L ⟨f, hf⟩ hL
@@ -56,8 +57,8 @@ theorem eventually_bijective_and_linearMapSign_eq (hι : Fintype.card ι = finra
     exact f.bijective
   have h : LinearEquiv.ofBijective L.toLinearMap hb = f.toLinearEquiv :=
     LinearEquiv.ext fun v ↦ by simp [← hf]
-  have h₀ : LinearEquiv.ofBijective L₀.toLinearMap hL₀ = f₀.toLinearEquiv := rfl
   refine ⟨hb, ?_⟩
-  rw [linearMapSign_of_bijective hb, linearMapSign_of_bijective hL₀, h, h₀, hL f hf]
+  rw [linearMapSign_of_bijective hb, linearMapSign_of_bijective hL₀, h, hL f hf,
+    LinearEquiv.toLinearEquiv_toContinuousLinearEquiv]
 
 end Orientation

@@ -742,14 +742,6 @@ theorem MDifferentiableAt.curry_right
     MDifferentiableAt I' J (fun y ↦ f x y) y :=
   hf.comp (f := fun y' : M' ↦ (x, y')) y (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
 
-/-- The differential of an uncurried family `(x, y) ↦ f x y` on a vertical tangent vector `(0, v)`
-is the differential of the member `f x` on `v`. -/
-theorem MDifferentiableAt.mfderiv_uncurry_apply_zero_mk
-    (hf : MDifferentiableAt (I.prod I') J (Function.uncurry f) (x, y)) (v : TangentSpace I' y) :
-    mfderiv (I.prod I') J (Function.uncurry f) (x, y) (0, v) = mfderiv I' J (f x) y v :=
-  -- The product rule, whose first summand vanishes at the zero vector.
-  (mfderiv_prod_eq_add_apply hf).trans ((congrArg (· + _) (map_zero _)).trans (zero_add _))
-
 open Topology in
 /-- Along the slice `M × {y}`, a map `τ : M × M' → N` agreeing near `x` with `g : M → N` there has
 differential `dg` on horizontal vectors: `dτ_(x,y) (u, 0) = dg_x u`. -/
@@ -780,6 +772,13 @@ theorem MDifferentiableAt.mfderiv_apply_inr_eq_of_eventuallyEq {τ : M × M' →
   -- space `TangentSpace I' y` is only definitionally the model space `E'` that `inr` acts on.
   rfl
 
+/-- The differential of an uncurried family `(x, y) ↦ f x y` on a vertical tangent vector `(0, v)`
+is the differential of the member `f x` on `v`. -/
+theorem MDifferentiableAt.mfderiv_uncurry_apply_zero_mk
+    (hf : MDifferentiableAt (I.prod I') J (Function.uncurry f) (x, y)) (v : TangentSpace I' y) :
+    mfderiv (I.prod I') J (Function.uncurry f) (x, y) (0, v) = mfderiv I' J (f x) y v :=
+  hf.mfderiv_apply_inr_eq_of_eventuallyEq (g := f x) .rfl v
+
 /-- **The differential of a family starting at the identity.** If `τ : M × M' → M'` is
 differentiable at `(x, y)` and `τ (x, y') = y'` for all `y'`, then its differential at `(x, y)` is
 the identity on vertical vectors `(0, u)`. -/
@@ -787,7 +786,9 @@ theorem MDifferentiableAt.mfderiv_apply_zero_mk_of_forall_eq {τ : M × M' → M
     (hτ : MDifferentiableAt (I.prod I') I' τ (x, y)) (hτx : ∀ y', τ (x, y') = y')
     (u : TangentSpace I' y) : mfderiv (I.prod I') I' τ (x, y) (0, u) = u := by
   rw [hτ.mfderiv_apply_inr_eq_of_eventuallyEq (g := id) (.of_forall hτx), mfderiv_id]
-  rfl
+  -- `u` lies in `TangentSpace I' y`, only definitionally the model space `E'` on which `id` acts,
+  -- so `ContinuousLinearMap.id_apply` closes the goal up to that identification but cannot rewrite.
+  exact ContinuousLinearMap.id_apply u
 
 /-- The differentials of two families inverse to each other at each parameter: if
 `ψ x (φ x y) = y` for all `x` and `y`, then the differential of `(x, w) ↦ ψ x w` at
