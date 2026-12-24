@@ -170,7 +170,7 @@ end
 variable (P : Place K F) (i : Fin n) (x : Fˣ)
 
 /-- An arbitrary diagonal of local units has trivial Smith type. -/
-theorem cartanExponents_diagGL_of_ord_eq_zero (d : Fin n → Fˣ)
+theorem cartanExponents_diagGL_eq_zero_of_ord_eq_zero (d : Fin n → Fˣ)
     (hd : ∀ j, P.ord (d j) = 0) : (D d).cartanExponents P.integers = 0 := by
   apply P.cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero
   · exact P.diagGL_mem_integers d (fun j ↦ (hd j).ge)
@@ -178,9 +178,9 @@ theorem cartanExponents_diagGL_of_ord_eq_zero (d : Fin n → Fˣ)
     exact ord_prod_eq_zero (fun j _ ↦ hd j)
 
 /-- A diagonal change in one coordinate by a local unit has trivial Smith type. -/
-theorem cartanExponents_diagGL_mulSingle_of_ord_eq_zero (hx : P.ord x = 0) :
+theorem cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero (hx : P.ord x = 0) :
     (D (Pi.mulSingle i x)).cartanExponents P.integers = 0 := by
-  refine P.cartanExponents_diagGL_of_ord_eq_zero _ fun j ↦ ?_
+  refine P.cartanExponents_diagGL_eq_zero_of_ord_eq_zero _ fun j ↦ ?_
   by_cases h : j = i
   · simpa [h] using hx
   simp [h]
@@ -236,8 +236,8 @@ theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_of_ord_eq_zero
     (hx : P.ord x = 0) (hy : P.ord y = 0) :
     (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers =
       A.cartanExponents P.integers := by
-  have hi := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero j x hx
-  have hj := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero i y hy
+  have hi := P.cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero j x hx
+  have hj := P.cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero i y hy
   rw [cartanExponents_mul_of_cartanExponents_eq_zero_right _
       ((cartanExponents_inv_eq_zero_iff _).mpr hi),
     cartanExponents_mul_of_cartanExponents_eq_zero_left hj]
@@ -249,7 +249,7 @@ theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq_zero
     (hy : P.ord y = 0)
     (hP : (A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers = 0) :
     (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹).cartanExponents P.integers = 0 := by
-  have hj := P.cartanExponents_diagGL_mulSingle_of_ord_eq_zero i y hy
+  have hj := P.cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero i y hy
   rw [mul_assoc, cartanExponents_mul_of_cartanExponents_eq_zero_left hj, hP]
 
 variable {P x j Q y A} in
@@ -261,7 +261,7 @@ theorem cartanExponents_diagGL_mulSingle_mul_mul_inv_eq
     (hQ : A.cartanExponents Q.integers = 0) :
     (D (Pi.mulSingle i y) * A * (D (Pi.mulSingle j x))⁻¹).cartanExponents Q.integers =
       A.cartanExponents P.integers := by
-  have hi := Q.cartanExponents_diagGL_mulSingle_of_ord_eq_zero j x hx
+  have hi := Q.cartanExponents_diagGL_mulSingle_eq_zero_of_ord_eq_zero j x hx
   have hA := cartanExponents_mul_of_cartanExponents_eq_zero_left hP (D (Pi.mulSingle j x))
   rw [inv_mul_cancel_right] at hA
   rw [hA, cartanExponents_mul_of_cartanExponents_eq_zero_right _
