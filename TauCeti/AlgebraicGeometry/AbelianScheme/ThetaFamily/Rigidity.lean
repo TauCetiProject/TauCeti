@@ -17,8 +17,7 @@ function on its abelian scheme comes from `B` and its coordinates span the globa
 line bundle; an object is *rigid* if its pull-backs to Noetherian local rings have
 spanning coordinates. For an object with spanning coordinates:
 * a section in the kernel of the pairing of the line bundle that is killed by a power of a prime
-  `p` not invertible in `B`, after restriction to some nonempty scheme, is the unit section
- ;
+  `p` not invertible in `B`, after restriction to some nonempty scheme, is the unit section;
 * a homomorphism to a second object over the same point of `Spec 𝓞_E` that commutes with `β`,
   carries level points to level points and respects the pairings forces the two objects to be
   equal, and an endomorphism with these properties is the identity.
