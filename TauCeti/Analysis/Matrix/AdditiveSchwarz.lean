@@ -97,6 +97,17 @@ theorem dotProduct_additiveSchwarz_mulVec (I : ∀ j, Matrix (Fin n) (Fin (m j))
   rw [additiveSchwarz_mulVec, dotProduct_comm, sum_mulVec_dotProduct]
   exact Finset.sum_congr rfl fun j _ ↦ dotProduct_comm _ _
 
+/-- If the sum of the local forms `wⱼᵀ Cⱼ wⱼ` of positive definite matrices vanishes, then every
+local vector `wⱼ` vanishes. -/
+private theorem eq_zero_of_sum_dotProduct_mulVec_eq_zero
+    {C : ∀ j, Matrix (Fin (m j)) (Fin (m j)) ℝ} (hC : ∀ j, (C j).PosDef)
+    {w : ∀ j, Fin (m j) → ℝ} (h : ∑ j, w j ⬝ᵥ (C j *ᵥ w j) = 0) (j : κ) : w j = 0 := by
+  by_contra hj
+  have hpos := (hC j).dotProduct_mulVec_pos hj
+  rw [star_trivial] at hpos
+  refine hpos.ne' ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ ?_).1 h j (Finset.mem_univ j))
+  simpa only [star_trivial] using (hC i).posSemidef.dotProduct_mulVec_nonneg (w i)
+
 /-- **The preconditioner is positive definite** (Brenner–Scott, Lemma 7.1.11). -/
 theorem additiveSchwarz_posDef {I : ∀ j, Matrix (Fin n) (Fin (m j)) ℝ}
     {B : ∀ j, Matrix (Fin (m j)) (Fin (m j)) ℝ} (hB : ∀ j, (B j).PosDef) (hI : SpansSpace I) :
@@ -108,12 +119,8 @@ theorem additiveSchwarz_posDef {I : ∀ j, Matrix (Fin n) (Fin (m j)) ℝ}
   rw [star_trivial]
   refine (hpsd.dotProduct_mulVec_nonneg x).lt_of_ne' fun h0 ↦ hx ?_
   rw [star_trivial, dotProduct_additiveSchwarz_mulVec] at h0
-  have hloc (j : κ) : (I j)ᵀ *ᵥ x = 0 := by
-    by_contra hj
-    have hpos := (hB j).inv.dotProduct_mulVec_pos hj
-    rw [star_trivial] at hpos
-    refine hpos.ne' ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ ?_).mp h0 j (Finset.mem_univ _))
-    simpa only [star_trivial] using (hB i).inv.posSemidef.dotProduct_mulVec_nonneg _
+  have hloc (j : κ) : (I j)ᵀ *ᵥ x = 0 :=
+    eq_zero_of_sum_dotProduct_mulVec_eq_zero (fun j ↦ (hB j).inv) h0 j
   obtain ⟨w, hw⟩ := hI x
   have hxx : x ⬝ᵥ x = 0 := by
     rw [show x ⬝ᵥ x = (∑ j, I j *ᵥ w j) ⬝ᵥ x by rw [← hw]]
@@ -281,13 +288,7 @@ theorem IsPCGIterate.energyNorm_sub_le_additiveSchwarz {A : Matrix (Fin n) (Fin 
       obtain ⟨w, rfl, hw⟩ := h₀ v
       have hsum := (hw.trans (mul_nonpos_of_nonpos_of_nonneg hK hv.le)).antisymm
         (Finset.sum_nonneg fun j _ ↦ hterm j (w j))
-      have hw0 (j : κ) : w j = 0 := by
-        by_contra hj
-        refine ((hB j).dotProduct_mulVec_pos hj).ne' ?_
-        rw [star_trivial]
-        exact (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hterm i (w i)).1 hsum j
-          (Finset.mem_univ j)
-      simp [hw0]
+      simp [eq_zero_of_sum_dotProduct_mulVec_eq_zero hB hsum]
     rw [hzero, hzero, mul_zero]
 
 end Matrix
