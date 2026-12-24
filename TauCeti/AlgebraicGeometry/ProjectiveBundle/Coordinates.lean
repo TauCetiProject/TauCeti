@@ -29,8 +29,9 @@ sections the functions `v : I → Γ(T, ⊤)` without common zero, this is the p
 
 By the universal property of `P(𝒪_S^I)`, a point `a` over `f` is the point given by the sections `s`
 exactly when some isomorphism `a^* 𝒪(1) ≅ L` sends the pullbacks of the homogeneous coordinates to
-the `s i`. This gives the equality criteria, the compatibility with precomposition and the
-preimages of the standard opens below.
+the `s i`. Every point arises this way, from the pullbacks of the homogeneous coordinates. This
+gives the equality criteria, the compatibility with precomposition and the preimages of the
+standard opens below.
 
 ## Main definitions
 
@@ -46,6 +47,9 @@ preimages of the standard opens below.
 * `projectiveBundle.eq_ofSections_iff`, `projectiveBundle.eq_ofSections_iff_exists_iso`: the
   characterization of the point given by sections by its invertible quotient, and by the pullbacks
   of the homogeneous coordinates.
+* `projectiveBundle.exists_eq_ofSections`: every point of `P(𝒪_S^I)` over `f` is given by sections,
+  as the standard opens of the basis sections cover `P(𝒪_S^I)`
+  (`projectiveBundle.iSup_basicOpen_freeSection_eq_top`).
 * `projectiveBundle.ofSections_eq_ofSections_iff`, `projectiveBundle.ofCoords_eq_ofCoords_iff`: two
   families of sections give the same point exactly when an isomorphism of line bundles matches
   them, and two vectors of homogeneous coordinates exactly when they differ by a unit.
@@ -225,6 +229,71 @@ theorem eq_ofSections_iff_exists_iso
     refine Scheme.Modules.pullback_free_hom_ext fun i ↦ ?_
     exact (key i).trans ((h i).trans
       (pullbackCompιIso_inv_sectionQuotient_app_pullbackSections f L s i).symm)
+
+variable (S I) in
+/-- **The standard opens of the homogeneous coordinates cover projective space.** The standard
+opens `D₊(eᵢ)` of the basis sections `eᵢ` of `𝒪_S^I` cover `P(𝒪_S^I)`: every section of `𝒪_S^I`
+over an open is a combination of the restrictions of the `eᵢ`, and the tautological section is
+semilinear. -/
+theorem iSup_basicOpen_freeSection_eq_top :
+    ⨆ i : I, basicOpen S (QuasicoherentSheaf.free S I).obj ⊤
+      ((SheafOfModules.freeSection i).eval (.op ⊤)) = ⊤ := by
+  have := Fintype.ofFinite I
+  let E : S.Modules := (QuasicoherentSheaf.free S I).obj
+  refine top_le_iff.1 ((iSup_basicOpen_eq_top S E).ge.trans (iSup₂_le fun U e ↦ ?_))
+  let x (k : I) : Γ(E, U.toOpens) := (SheafOfModules.freeSection k).eval (.op U.toOpens)
+  -- `e` is a combination of the restrictions `x k` of the basis sections.
+  have he : e ∈ Submodule.span Γ(S, U.toOpens) (Set.range x) := by
+    obtain ⟨a, ha⟩ := TauCeti.SheafOfModules.exists_eq_sum_smul_freeSection
+      (R := S.ringCatSheaf) (I := I) (Y := .op U.toOpens) e
+    rw [ha]
+    exact Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
+  -- The tautological section is semilinear, so `D₊(e)` lies in the union of the `D₊(x k)`.
+  have hle : basicOpen S E U.toOpens e ≤ ⨆ k, basicOpen S E U.toOpens (x k) := by
+    induction he using Submodule.span_induction with
+    | mem t ht =>
+      obtain ⟨k, rfl⟩ := ht
+      exact le_iSup (fun k ↦ basicOpen S E U.toOpens (x k)) k
+    | zero =>
+      rw [basicOpen_def, tautologicalSection_def, map_zero, map_zero,
+        Scheme.Modules.nonvanishingLocus_zero]
+      exact bot_le
+    | add t t' _ _ ht ht' =>
+      rw [basicOpen_def, tautologicalSection_def] at ht ht' ⊢
+      rw [map_add, map_add]
+      exact (Scheme.Modules.nonvanishingLocus_add_le _ _).trans (sup_le ht ht')
+    | smul r t _ ht =>
+      rw [basicOpen_def, tautologicalSection_def] at ht ⊢
+      rw [map_smulₛₗ, Scheme.Modules.Hom.app_smul,
+        Scheme.Modules.nonvanishingLocus_smul]
+      exact inf_le_right.trans ht
+  refine hle.trans (iSup_mono fun k ↦ ?_)
+  -- `x k` is the restriction of the global basis section `y`.
+  let y : Γ(E, ⊤) := (SheafOfModules.freeSection k).eval (.op ⊤)
+  -- The restriction maps of `E` are those of the underlying presheaf of modules.
+  have hx : x k = E.presheaf.map (homOfLE le_top : U.toOpens ⟶ ⊤).op y :=
+    ((SheafOfModules.freeSection k).property (homOfLE le_top : U.toOpens ⟶ ⊤).op).symm
+  rw [hx, basicOpen_res]
+  exact inf_le_right
+
+/-- **Every point of projective space is given by sections.** A point `a` of `P(𝒪_S^I)` over `f`
+is the point given by the pullbacks to `a^* 𝒪(1)` of the homogeneous coordinates, which have no
+common zero. -/
+theorem exists_eq_ofSections {a : T ⟶ projectiveBundle S (QuasicoherentSheaf.free S I).obj}
+    (ha : a ≫ projection S _ = f) :
+    ∃ (L : InvertibleSheaf T) (s : I → Γ(L.obj, ⊤))
+      (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤), a = ofSections f L s hs := by
+  let s (i : I) : Γ((quotientLine (QuasicoherentSheaf.free S I) a).obj, ⊤) :=
+    a.pullbackSections (twistingSheaf S _ 1).obj ⊤
+      (tautologicalSection S (QuasicoherentSheaf.free S I).obj ⊤
+        ((SheafOfModules.freeSection i).eval (.op ⊤)))
+  -- The preimages of the standard opens of the basis sections cover `T`.
+  have hs : ⨆ i, (quotientLine (QuasicoherentSheaf.free S I) a).obj.nonvanishingLocus (s i) =
+      ⊤ := by
+    have h := congrArg (a ⁻¹ᵁ ·) (iSup_basicOpen_freeSection_eq_top S I)
+    rw [Scheme.Hom.preimage_iSup, Scheme.Hom.preimage_top] at h
+    exact (iSup_congr fun i ↦ (preimage_basicOpen S _ a ⊤ _).symm).trans h
+  exact ⟨_, s, hs, (eq_ofSections_iff_exists_iso f _ ha s hs).2 ⟨Iso.refl _, fun i ↦ rfl⟩⟩
 
 /-- Sections of `N` are images of sections `x` of `M` under an isomorphism exactly when they are
 images of the sections `s` of `M'` corresponding to `x` under an isomorphism `M ≅ M'`. -/
