@@ -223,7 +223,7 @@ private theorem coeff_matrixConnection_zero {A : Matrix (Fin (m + 1)) (Fin (m + 
   have hsum : ∑ j, coeff (C (A 0 j) * P j) (k + 1) = 0 := Finset.sum_eq_zero fun j _ ↦ by
     rw [coeff_C_mul, hP j _ (by omega), ite_eq_right (by omega), mul_zero]
   simp only [matrixConnection_apply, smul_eq_mul, coeff_add, finsetSum_coeff, hsum, add_zero]
-  rw [coeff_X_mul_succ, hP 0 k (by simpa), hP 0 (k + 1) (by simp; omega)]
+  rw [coeff_X_mul_succ, hP 0 k (by simpa), hP 0 (k + 1) (by rw [Fin.val_zero]; omega)]
   split_ifs <;> simp_all
 
 /-- The operator `Pᵢ` has degree at most `m - i`, with coefficient `(-1)ᵐ⁻ⁱ` in that degree. -/
@@ -239,14 +239,25 @@ theorem coeff_eliminationVector (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) (i : 
     rw [eliminationVector_eq_cons]
     cases i using Fin.cases with
     | zero =>
-      obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by simp at hk; omega⟩
+      obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by rw [Fin.val_zero] at hk; omega⟩
       rw [Fin.cons_zero, coeff_neg, D.coeff_matrixConnection_zero (fun i k hk ↦ ih _ i hk)
         (by simpa using hk)]
       by_cases h : k = m <;> simp [h, pow_succ]
     | succ i =>
-      rw [Fin.cons_succ, ih _ i (by simp at hk; omega)]
+      rw [Fin.cons_succ, ih _ i (by rw [Fin.val_succ] at hk; omega)]
       have hik : (i.succ : ℕ) + k = m + 1 ↔ i + k = m := by rw [Fin.val_succ]; omega
       simp only [hik]
+
+/-- The operator `Pᵢ` has degree at most `m - i`. -/
+theorem coeff_eliminationVector_of_lt (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) {i : Fin (m + 1)}
+    {k : ℕ} (hk : m < i + k) : coeff (D.eliminationVector A i) k = 0 := by
+  rw [D.coeff_eliminationVector A i hk.le, ite_eq_right hk.ne']
+
+/-- The coefficient of `Pᵢ` in degree `m - i` is `(-1)ᵐ⁻ⁱ`. -/
+theorem coeff_eliminationVector_rev (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) (i : Fin (m + 1)) :
+    coeff (D.eliminationVector A i) i.rev = (-1) ^ (i.rev : ℕ) := by
+  have hi : (i : ℕ) + i.rev = m := by rw [add_comm, Fin.rev_add_cast]
+  rw [D.coeff_eliminationVector A i hi.ge, ite_eq_left hi]
 
 /-- The scalar operator of a matrix of order `m + 1` has degree at most `m + 1`, with coefficient
 `1` in that degree. -/
@@ -275,21 +286,21 @@ private theorem coeff_matrixConnection_eq_trace (A : Matrix (Fin (m + 1)) (Fin (
     rw [matrixConnection_apply, Fin.sum_univ_one, ← Fin.last_zero, eliminationVector_last]
     simp [Matrix.trace]
   | succ m ih =>
+    have hlead : coeff (D.eliminationVector A 0) (m + 1) = (-1) ^ (m + 1) := by
+      simpa using D.coeff_eliminationVector_rev A 0
     have hsum : ∑ j, coeff (C (A 0 j) * D.eliminationVector A j) (m + 1) =
         A 0 0 * (-1) ^ (m + 1) := by
       rw [Finset.sum_eq_single_of_mem 0 (Finset.mem_univ _) fun j _ hj ↦ ?_]
-      · rw [coeff_C_mul, D.coeff_eliminationVector A 0 (by simp), ite_eq_left (by simp)]
+      · rw [coeff_C_mul, hlead]
       · have := Fin.val_ne_zero_iff.2 hj
-        rw [coeff_C_mul, D.coeff_eliminationVector A j (by omega), ite_eq_right (by omega),
-          mul_zero]
+        rw [coeff_C_mul, D.coeff_eliminationVector_of_lt A (by omega), mul_zero]
     -- the first entry of the elimination vector is given by the matrix of order `m + 1`
     have h0 : coeff (D.eliminationVector A 0) m =
         -((-1) ^ m * (A.submatrix Fin.succ Fin.succ).trace) := by
       rw [eliminationVector_eq_cons, Fin.cons_zero, coeff_neg, ih]
     rw [matrixConnection_apply]
     simp only [smul_eq_mul, coeff_add, finsetSum_coeff, hsum]
-    rw [coeff_X_mul_succ, h0, D.coeff_eliminationVector A 0 (by simp), ite_eq_left (by simp),
-      ← Matrix.trace_submatrix_succ A]
+    rw [coeff_X_mul_succ, h0, hlead, ← Matrix.trace_submatrix_succ A]
     have hD : D ((-1) ^ (m + 1)) = 0 := by simp
     rw [AlgHom.id_apply, D.toSigmaDerivation_apply, hD]
     ring

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.Matrix.UpperTriangular
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Companion
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
 
 /-!
@@ -100,10 +101,10 @@ theorem map_C_smul_eliminationVector_injective (A : Matrix (Fin (m + 1)) (Fin (m
   refine sub_eq_zero.1 (forall_eq_zero_of_sum_mul_eq_zero
     (of fun k l : Fin (m + 1) ↦ coeff (D.eliminationVector A k) l.rev) OrderDual.toDual
     (fun k ↦ ?_) (fun k l hkl hne ↦ ?_) (fun j ↦ N i j - N' i j) (fun l ↦ ?_) j)
-  · rw [of_apply, D.coeff_eliminationVector A k (by simp; omega), ite_eq_left (by simp; omega)]
+  · rw [of_apply, D.coeff_eliminationVector_rev]
     exact (isUnit_one.neg.pow _).isRegular.right
   · have hlt : (l : ℕ) < k := Fin.lt_def.1 (lt_of_le_of_ne (OrderDual.toDual_le_toDual.1 hkl) hne)
-    rw [of_apply, D.coeff_eliminationVector A k (by simp; omega), ite_eq_right (by simp; omega)]
+    rw [of_apply, D.coeff_eliminationVector_of_lt A (by rw [Fin.val_rev]; omega)]
   · have := congr(coeff ($h i) l.rev)
     simp only [Matrix.Module.smul_apply, smul_eq_mul, map_apply, finsetSum_coeff,
       coeff_C_mul] at this
@@ -126,18 +127,19 @@ theorem exists_eliminationVector_eq (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
   have hU : (of fun i j : Fin (m + 1) ↦ (-1) ^ (j.rev : ℕ) *
       coeff (D.eliminationVector A i) j.rev).IsUpperUnitriangular := by
     refine (isUpperUnitriangular_iff _).2 ⟨fun i j (hij : j < i) ↦ ?_, fun i ↦ ?_⟩
-    · rw [of_apply, D.coeff_eliminationVector A i (by simp; omega),
-        ite_eq_right (by simp; omega), mul_zero]
-    · rw [of_apply, D.coeff_eliminationVector A i (by simp; omega), ite_eq_left (by simp; omega),
-        neg_one_pow_mul_neg_one_pow]
+    · have := Fin.lt_def.1 hij
+      rw [of_apply, D.coeff_eliminationVector_of_lt A (by rw [Fin.val_rev]; omega), mul_zero]
+    · rw [of_apply, D.coeff_eliminationVector_rev, neg_one_pow_mul_neg_one_pow]
   refine ⟨hU.toGL, UpperUnitriangularGroup.toGL_mem_upperUnitriangularGroup hU, funext fun i ↦ ?_⟩
-  have hdeg (k : ℕ) (hk : m + 1 ≤ k) : coeff (D.eliminationVector A i) k = 0 := by
-    rw [D.coeff_eliminationVector A i (by omega), ite_eq_right (by omega)]
+  have hdeg (k : ℕ) (hk : m + 1 ≤ k) : coeff (D.eliminationVector A i) k = 0 :=
+    D.coeff_eliminationVector_of_lt A (by omega)
   rw [Matrix.Module.smul_apply, hU.coe_toGL]
   conv_lhs => rw [eq_sum_fin_monomial hdeg, ← Equiv.sum_comp Fin.revPerm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [Fin.revPerm_apply, map_apply, of_apply, smul_eq_mul, C_mul_neg_X_pow_eq_monomial,
-    mul_right_comm, neg_one_pow_mul_neg_one_pow, one_mul]
+  rw [Fin.revPerm_apply, map_apply, of_apply, smul_eq_mul, C_mul_neg_X_pow_eq_monomial]
+  congr 1
+  linear_combination -coeff (D.eliminationVector A i) j.rev *
+    neg_one_pow_mul_neg_one_pow (α := B) (j.rev : ℕ)
 
 /-- A unit upper Hessenberg matrix is determined by its elimination vector and its scalar
 operator. -/

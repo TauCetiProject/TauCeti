@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Basic
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
 
 /-!
@@ -51,7 +52,8 @@ theorem eliminationVector_rowCompanion (q : Fin (m + 1) → B) :
   refine (D.eq_eliminationVector (isUnitUpperHessenberg_rowCompanion q) (by simp)
     fun i ↦ ?_).symm
   rw [matrixConnection_apply, Finset.sum_eq_single_of_mem i.castSucc (Finset.mem_univ _)]
-  · have : (i.castSucc.rev : ℕ) = i.succ.rev + 1 := by simp; omega
+  · have : (i.castSucc.rev : ℕ) = i.succ.rev + 1 := by
+      rw [Fin.val_rev, Fin.val_rev, Fin.val_castSucc, Fin.val_succ]; omega
     simp only [rowCompanion_apply_succ, ite_true, C_one, this, pow_succ', smul_eq_mul]
     simp
   · intro j _ hj
@@ -71,13 +73,15 @@ theorem scalarOperator_rowCompanion (q : Fin (m + 1) → B) :
     have hsign : (-1 : B) ^ m * (-1) ^ (j.rev : ℕ) = (-1) ^ (j : ℕ) := by
       simpa only [Fin.rev_add_cast] using neg_one_pow_add_mul_neg_one_pow (α := B) j.rev j
     rw [rowCompanion_apply_zero, smul_eq_mul, C_mul_neg_X_pow_eq_monomial, ← C_neg_one_pow,
-      C_mul_monomial, C_mul_X_pow_eq_monomial, mul_left_comm, hsign, mul_comm]
+      C_mul_monomial, C_mul_X_pow_eq_monomial]
+    congr 1
+    linear_combination q j * hsign
 
 /-- The coefficients of the scalar operator of a companion matrix below the leading one. -/
 theorem coeff_scalarOperator_rowCompanion (q : Fin (m + 1) → B) (j : Fin (m + 1)) :
     coeff (D.scalarOperator (rowCompanion q)) j.rev = (-1) ^ (j : ℕ) * q j := by
   rw [scalarOperator_rowCompanion, coeff_add, X_pow_eq_monomial, coeff_monomial,
-    ite_eq_right (by simp; omega), zero_add]
+    ite_eq_right j.rev.isLt.ne', zero_add]
   simp only [C_mul_X_pow_eq_monomial, finsetSum_coeff, coeff_monomial, ← Fin.ext_iff,
     Fin.rev_inj, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 

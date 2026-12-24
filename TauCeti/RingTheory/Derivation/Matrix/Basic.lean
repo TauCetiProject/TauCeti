@@ -316,8 +316,9 @@ theorem matrixGauge_scalar (u : Aˣ) (M : Matrix n n A) :
     D.matrixGauge (Matrix.GeneralLinearGroup.scalar n u) M =
       M - Matrix.scalar n (D u * ↑u⁻¹) := by
   have hM : (Matrix.GeneralLinearGroup.scalar n u : Matrix n n A) * M =
-      M * (Matrix.GeneralLinearGroup.scalar n u : Matrix n n A) :=
-    (Matrix.scalar_commute _ (Commute.all _) M).eq
+      M * (Matrix.GeneralLinearGroup.scalar n u : Matrix n n A) := by
+    rw [Matrix.GeneralLinearGroup.coe_scalar]
+    exact (Matrix.scalar_commute _ (Commute.all _) M).eq
   rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, matrixRightLogDeriv_scalar, hM,
     Units.mul_inv_cancel_right]
 
