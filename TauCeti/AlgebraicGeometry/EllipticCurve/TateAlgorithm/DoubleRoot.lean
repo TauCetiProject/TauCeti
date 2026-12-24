@@ -13,9 +13,9 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Additive
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.InvariantDivisibility
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
-import TauCeti.RingTheory.LocalRing.QuadraticDoubleRoot
 
 /-!
 # Tate's algorithm: the double-root branch
@@ -64,11 +64,8 @@ characteristic `2` are square roots.
   algorithm, the translation.** If the residue cubic of an equation in the normal form of Step 6
   has a double root that is not a triple root, a translation `x ↦ x + r` over `R` produces
   `ϖ ∣ a₁`, `ϖ ∥ a₂`, `ϖ² ∣ a₃`, `ϖ³ ∣ a₄` and `ϖ⁴ ∣ a₆`.
-* `WeierstrassCurve.exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆`: completing the square in
-  `y`. If `ϖ^m ∣ a₃`, `ϖ^(2m) ∣ a₆` and `ϖ^(2m+1) ∣ b₆`, a translation `y ↦ y + t` with `ϖ^m ∣ t`
-  produces `ϖ^(m+1) ∣ a₃` and `ϖ^(2m+1) ∣ a₆`.
 * `WeierstrassCurve.exists_pow_dvd_and_variableChange_pow_dvd_a₄_a₆`: completing the square in
-  `x`. If `m ≥ 2`, `ϖ ∥ a₂`, `ϖ^(m+1) ∣ a₄`, `ϖ^(2m+1) ∣ a₆` and `ϖ^(2m+3) ∣ discrim a₂ a₄ a₆`, a
+  `x`. If `m ≥ 2`, `ϖ ∥ a₂`, `ϖ^(2m+1) ∣ a₆` and `ϖ^(2m+3) ∣ discrim a₂ a₄ a₆`, a
   translation `x ↦ x + r` with `ϖ^m ∣ r` produces `ϖ^(m+2) ∣ a₄` and `ϖ^(2m+2) ∣ a₆`.
 * `WeierstrassCurve.exists_variableChange_not_pow_dvd_b₆_or_discrim`: **the `Iₙ*` subprocedure
   of Tate's algorithm terminates.** From the normal form of Step 7 and `Δ ≠ 0`, a translation
@@ -207,44 +204,6 @@ theorem exists_variableChange_not_sq_dvd_a₂_and_pow_dvd_a₄_a₆ (hϖ : Irred
       simp [variableChange_a₆, hA₂, hA₄, hA₆]; ring
     rw [this, pow_succ]
     exact mul_dvd_mul_left _ e₆
-
-/-- **Completing the square in `y`.** Over a discrete valuation ring with uniformiser `ϖ` and
-perfect residue field, let `W` be an equation with `ϖ^(2m) ∣ a₆` and `ϖ^(2m+1) ∣ b₆`. Then `ϖ^m ∣
-a₃` (`WeierstrassCurve.pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆`), and the quadratic `Y² + (a₃/ϖ^m) Y
-− a₆/ϖ^(2m)` has a double root modulo `ϖ`. A translation `y ↦ y + t` with `ϖ^m ∣ t` moves the double
-root to `0`: the new equation has `ϖ^(m+1) ∣ a₃` and `ϖ^(2m+1) ∣ a₆`. The translation fixes `a₁` and
-`a₂` and changes `a₄` to `a₄ − t a₁`. -/
-theorem exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆ [PerfectField (ResidueField R)]
-    (hϖ : Irreducible ϖ) (W : WeierstrassCurve R) {m : ℕ}
-    (h₆ : ϖ ^ (2 * m) ∣ W.a₆) (hb₆ : ϖ ^ (2 * m + 1) ∣ W.b₆) :
-    ∃ t : R, ϖ ^ m ∣ t ∧ ϖ ^ (m + 1) ∣ (VariableChange.mk 1 0 0 t • W).a₃ ∧
-      ϖ ^ (2 * m + 1) ∣ (VariableChange.mk 1 0 0 t • W).a₆ := by
-  have key (x : R) : x ∈ maximalIdeal R ↔ ϖ ∣ x := by
-    rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
-  obtain ⟨α, hα⟩ := W.pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆ h₆
-    ((pow_dvd_pow ϖ (Nat.le_succ _)).trans hb₆)
-  obtain ⟨β, hβ⟩ := h₆
-  -- `b₆ = a₃² + 4 a₆ = ϖ^(2m) (α² + 4 β)`, so `ϖ ∣ α² + 4 β`.
-  have hαβ : ϖ ∣ α ^ 2 + 4 * β := by
-    have h : ϖ ^ (2 * m) * ϖ ∣ ϖ ^ (2 * m) * (α ^ 2 + 4 * β) := by
-      rw [← pow_succ]
-      convert hb₆ using 1
-      rw [b₆, hα, hβ]
-      ring
-    rwa [mul_dvd_mul_iff_left (pow_ne_zero _ hϖ.ne_zero)] at h
-  obtain ⟨τ, hτ₁, hτ₂⟩ :=
-    TauCeti.IsLocalRing.exists_add_two_mul_mem_maximalIdeal_and_sub_mul_sub_sq_mem_maximalIdeal
-      ((key _).2 hαβ)
-  rw [key] at hτ₁ hτ₂
-  refine ⟨ϖ ^ m * τ, dvd_mul_right _ _, ?_, ?_⟩
-  · have : (VariableChange.mk 1 0 0 (ϖ ^ m * τ) • W).a₃ = ϖ ^ m * (α + 2 * τ) := by
-      simp [variableChange_a₃, hα]; ring
-    rw [this, pow_succ]
-    exact mul_dvd_mul_left _ hτ₁
-  · have : (VariableChange.mk 1 0 0 (ϖ ^ m * τ) • W).a₆ = ϖ ^ (2 * m) * (β - τ * α - τ ^ 2) := by
-      simp [variableChange_a₆, hα, hβ]; ring
-    rw [this, pow_succ]
-    exact mul_dvd_mul_left _ hτ₂
 
 /-- **Completing the square in `x`.** Over a discrete valuation ring with uniformiser `ϖ` and
 perfect residue field, let `m ≥ 2` and let `W` be an equation with `ϖ ∣ a₂` but `ϖ² ∤ a₂`, `ϖ^(2m+1)

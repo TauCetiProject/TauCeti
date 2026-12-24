@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Reduction.Co
 public import TauCeti.NumberTheory.AbcConjecture
 import TauCeti.Algebra.Order.Monoid.MaxPow
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
+import TauCeti.Data.Nat.Factorization.DvdPow
 import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.RingTheory.Radical.NatInt
 
@@ -211,11 +212,6 @@ theorem AlgorithmicModifiedSzpiroConjecture.algorithmicSzpiroConjecture
 
 open UniqueFactorizationMonoid
 
-/-- A prime `p ≥ 5` dividing `6 x y z` divides `x`, `y` or `z`. -/
-private theorem dvd_or_dvd_or_dvd_of_dvd_six_mul {p x y z : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
-    (h : p ∣ 6 * x * y * z) : p ∣ x ∨ p ∣ y ∨ p ∣ z := by
-  simpa [hp.dvd_mul, hp.not_dvd_six_of_five_le h5, or_assoc] using h
-
 /-- **The local bookkeeping behind abc implies modified Szpiro.** Let `x₄`, `x₆` and `D` be the
 absolute values of `c₄`, `c₆` and `Δ` of a minimal equation, and `N` its conductor. Then
 `g · rad (6 x₄ x₆ D)` divides `432 x₄ x₆ N`, where `g = gcd (x₄³, x₆²)`. At a prime `p ≥ 5` dividing
@@ -269,7 +265,7 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ}
     -- as `p ∤ 6`, it divides `x₄`, `x₆` or `D`
     have hdiv : 1 ≤ x₄.factorization p ∨ 1 ≤ x₆.factorization p ∨ 1 ≤ D.factorization p := by
       rw [← hv₁ h₄, ← hv₁ h₆, ← hv₁ hD]
-      exact dvd_or_dvd_or_dvd_of_dvd_six_mul hp h5 (Nat.dvd_of_mem_primeFactors hpR)
+      simpa [hp.dvd_mul, hp.not_dvd_six_of_five_le h5, or_assoc] using Nat.dvd_of_mem_primeFactors hpR
     simp only [h2, h3, ite_false]
     omega
   · -- a prime not dividing `6 x₄ x₆ D` does not divide `x₄`
@@ -277,44 +273,6 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ}
       hpR (Nat.mem_primeFactors.2 ⟨hp, Dvd.dvd.mul_right (Dvd.dvd.mul_right
         (Dvd.dvd.mul_left ((hv₁ h₄).2 h) 6) _) _, by positivity⟩)
     omega
-
-/-- The bookkeeping when one of `c₄` and `c₆` vanishes: a number `x` with bounded exponents at `2`
-and `3`, and exponents below `m ≤ 2 k + 1` at the primes `p ≥ 5`, each of which divides `N` twice,
-divides `2 ^ a * 3 ^ b * N ^ k`. -/
-private theorem dvd_two_pow_mul_three_pow_mul_pow {x N a b k m : ℕ}
-    (h₂ : ¬ 2 ^ (a + 1) ∣ x) (h₃ : ¬ 3 ^ (b + 1) ∣ x)
-    (hm : ∀ p, p.Prime → 5 ≤ p → ¬ p ^ m ∣ x) (hmk : m ≤ 2 * k + 1)
-    (hN₂ : ∀ p, p.Prime → 5 ≤ p → p ∣ x → p ^ 2 ∣ N) : x ∣ 2 ^ a * 3 ^ b * N ^ k := by
-  have hx : x ≠ 0 := fun h => h₂ (h ▸ dvd_zero _)
-  rcases eq_or_ne (N ^ k) 0 with hNk | hNk
-  · simp [hNk]
-  refine (Nat.factorization_le_iff_dvd hx (mul_ne_zero (by positivity) hNk)).1 fun p => ?_
-  by_cases hp : p.Prime
-  swap; · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
-  rw [Nat.factorization_mul (by positivity) hNk, Nat.factorization_mul (by positivity)
-    (by positivity), Nat.prime_two.factorization_pow, Nat.prime_three.factorization_pow,
-    Nat.factorization_pow]
-  simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.single_apply]
-  have hv {y : ℕ} (hy : y ≠ 0) (j : ℕ) : p ^ j ∣ y ↔ j ≤ y.factorization p :=
-    hp.pow_dvd_iff_le_factorization hy
-  rcases eq_or_ne p 2 with rfl | h2
-  · have := (hv hx (a + 1)).not.1 h₂
-    simp only [↓reduceIte]
-    omega
-  rcases eq_or_ne p 3 with rfl | h3
-  · have := (hv hx (b + 1)).not.1 h₃
-    simp only [↓reduceIte]
-    omega
-  have h5 := hp.five_le_of_ne_two_of_ne_three h2 h3
-  have := (hv hx m).not.1 (hm p hp h5)
-  have hf : 1 ≤ x.factorization p → 2 * k ≤ k * N.factorization p := fun h => by
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    have hN : N ≠ 0 := fun h0 => hNk (by rw [h0, zero_pow hk])
-    exact (Nat.mul_comm 2 k).le.trans (Nat.mul_le_mul_left k ((hv hN 2).1
-      (hN₂ p hp h5 (by simpa using (hv hx 1).2 h))))
-  simp only [h2, h3, ite_false]
-  omega
 
 /-- The exponent bookkeeping: if `m ≤ C₀ y ^ (1 + ε₀)` and `y⁶ ≤ 432⁶ m⁵ n⁶`, then
 `m ^ (1 - 5 ε₀) ≪ n ^ (6 (1 + ε₀))`, and `42 ε₀ ≤ min ε 1` makes the exponent of `n` at most
@@ -418,7 +376,7 @@ private theorem le_of_abc_of_ne_zero {ε ε₀ C₀ : ℝ} (hε₀ : 0 < ε₀) 
       ((max (max a.natAbs b.natAbs) c.natAbs : ℕ) : ℝ) ≤
         C₀ * ((radical (a * b * c).natAbs : ℕ) : ℝ) ^ (1 + ε₀))
     {c₄ c₆ Δ : ℤ} {N : ℕ} (hrel : 1728 * Δ = c₄ ^ 3 - c₆ ^ 2) (h₄ : c₄ ≠ 0) (h₆ : c₆ ≠ 0)
-    (hΔ : Δ ≠ 0) (hN : N ≠ 0)
+    (hN : N ≠ 0)
     (hdvd : Nat.gcd (c₄.natAbs ^ 3) (c₆.natAbs ^ 2) *
       radical (6 * c₄.natAbs * c₆.natAbs * Δ.natAbs) ∣ 432 * (c₄.natAbs * c₆.natAbs * N)) :
     ((max (c₄.natAbs ^ 3) (c₆.natAbs ^ 2) : ℕ) : ℝ) ≤
@@ -510,7 +468,7 @@ private theorem natCast_max_le_of_mul_eq_zero {c₄ c₆ Δ : ℤ} {N : ℕ}
   rcases mul_eq_zero.1 h with rfl | rfl
   · -- `j = 0`: `c₆ ∣ 2¹⁰ 3⁸ N³`
     have hdvd : c₆.natAbs ∣ 2 ^ 10 * 3 ^ 8 * N ^ 3 :=
-      dvd_two_pow_mul_three_pow_mul_pow (fun h => hm₂ ⟨by simp, h⟩)
+      Nat.dvd_two_pow_mul_three_pow_mul_pow (fun h => hm₂ ⟨by simp, h⟩)
         (fun h => hm₃ ⟨by simp, h⟩) (fun p hp h5 h => hm p hp h5 ⟨by simp, h⟩) (by norm_num)
         (fun p hp h5 h => hN₂ p hp (natCast_dvd_of_dvd_sub hrel hp h5 (by
           simpa using (dvd_pow (Int.natCast_dvd.2 h) (by norm_num : 2 ≠ 0)).neg_right))
@@ -522,7 +480,7 @@ private theorem natCast_max_le_of_mul_eq_zero {c₄ c₆ Δ : ℤ} {N : ℕ}
       _ ≤ 2 ^ 21 * 3 ^ 16 * (N : ℝ) ^ 6 := by gcongr <;> norm_num
   · -- `j = 1728`: `c₄ ∣ 2⁷ 3⁴ N²`
     have hdvd : c₄.natAbs ∣ 2 ^ 7 * 3 ^ 4 * N ^ 2 :=
-      dvd_two_pow_mul_three_pow_mul_pow (fun h => hm₂ ⟨h, by simp⟩)
+      Nat.dvd_two_pow_mul_three_pow_mul_pow (fun h => hm₂ ⟨h, by simp⟩)
         (fun h => hm₃ ⟨h, by simp⟩) (fun p hp h5 h => hm p hp h5 ⟨h, by simp⟩) (by norm_num)
         (fun p hp h5 h => hN₂ p hp (natCast_dvd_of_dvd_sub hrel hp h5 (by
           simpa using dvd_pow (Int.natCast_dvd.2 h) (by norm_num : 3 ≠ 0)))
@@ -538,7 +496,7 @@ the integers `c₄`, `c₆`, `Δ` and `N` with the properties of a minimal equat
 uses: `1728 Δ = c₄³ - c₆²`, the rescaling bound `u ∣ 6`, and that each prime of `Δ` divides `N`,
 twice when it also divides `c₄`. -/
 private theorem exists_le_of_abcConjecture (h : AbcConjecture) {ε : ℝ} (hε : 0 < ε) :
-    ∃ C : ℝ, ∀ (c₄ c₆ Δ : ℤ) (N : ℕ), 1728 * Δ = c₄ ^ 3 - c₆ ^ 2 → Δ ≠ 0 → N ≠ 0 →
+    ∃ C : ℝ, ∀ (c₄ c₆ Δ : ℤ) (N : ℕ), 1728 * Δ = c₄ ^ 3 - c₆ ^ 2 → N ≠ 0 →
       (∀ u : ℤ, u ^ 4 ∣ 27 * c₄ → u ^ 6 ∣ 54 * c₆ → u ∣ 6) →
       (∀ p : ℕ, p.Prime → (p : ℤ) ∣ Δ → p ∣ N) →
       (∀ p : ℕ, p.Prime → (p : ℤ) ∣ Δ → (p : ℤ) ∣ c₄ → p ^ 2 ∣ N) →
@@ -548,7 +506,7 @@ private theorem exists_le_of_abcConjecture (h : AbcConjecture) {ε : ℝ} (hε :
   have hε₀ : 0 < ε₀ := by positivity
   obtain ⟨C₀, hC₀⟩ := abcConjecture_iff.1 h ε₀ hε₀
   refine ⟨(C₀ ^ 6 * 432 ^ (6 * (1 + ε₀))) ^ (1 - 5 * ε₀)⁻¹ + 2 ^ 21 * 3 ^ 16, ?_⟩
-  intro c₄ c₆ Δ N hrel hΔ hN hmin hN₁ hN₂
+  intro c₄ c₆ Δ N hrel hN hmin hN₁ hN₂
   have hN₀ : (0 : ℝ) ≤ (N : ℝ) ^ (6 + ε) := by positivity
   have hK : (0 : ℝ) ≤ (C₀ ^ 6 * 432 ^ (6 * (1 + ε₀))) ^ (1 - 5 * ε₀)⁻¹ * (N : ℝ) ^ (6 + ε) := by
     positivity
@@ -562,7 +520,7 @@ private theorem exists_le_of_abcConjecture (h : AbcConjecture) {ε : ℝ} (hε :
   -- otherwise abc applies to `c₆² + 1728 Δ = c₄³`
   obtain ⟨h₄, h₆⟩ := mul_ne_zero_iff.1 h₀
   obtain ⟨hm₂, hm₃, hm⟩ := not_pow_dvd_and_pow_dvd_of_dvd_six hmin
-  have := le_of_abc_of_ne_zero hε₀ (le_of_eq (by simp only [ε₀]; ring)) hC₀ hrel h₄ h₆ hΔ hN
+  have := le_of_abc_of_ne_zero hε₀ (le_of_eq (by simp only [ε₀]; ring)) hC₀ hrel h₄ h₆ hN
     (gcd_mul_radical_dvd hm₂ hm₃ hm
       (fun p hp h5 h h' => Int.natCast_dvd.1 (natCast_dvd_of_dvd_sub hrel hp h5 (dvd_sub
         (dvd_pow (Int.natCast_dvd.2 h) (by norm_num)) (dvd_pow (Int.natCast_dvd.2 h')
@@ -597,9 +555,7 @@ theorem AbcConjecture.algorithmicModifiedSzpiroConjecture (h : AbcConjecture) :
     rw [← algebraMap_c₄_of_baseChange_eq hW₀, algebraMap_int_eq, eq_intCast]
   have hc₆ : W.c₆ = W₀.c₆ := by
     rw [← algebraMap_c₆_of_baseChange_eq hW₀, algebraMap_int_eq, eq_intCast]
-  have hΔ : W₀.Δ ≠ 0 := fun h0 =>
-    W.isUnit_Δ.ne_zero (by rw [← algebraMap_Δ_of_baseChange_eq hW₀, h0, map_zero])
-  have key := hC W₀.c₄ W₀.c₆ W₀.Δ (Ideal.absNorm (algorithmicConductor ℤ W)) W₀.c_relation hΔ
+  have key := hC W₀.c₄ W₀.c₆ W₀.Δ (Ideal.absNorm (algorithmicConductor ℤ W)) W₀.c_relation
     (Ideal.absNorm_eq_zero_iff.not.2 (algorithmicConductor_ne_bot ℤ W))
     (fun _ => hmin.dvd_six_of_pow_dvd hW₀)
     (fun _ hp => (hmin.dvd_absNorm_algorithmicConductor_iff hW₀ hp).2)
