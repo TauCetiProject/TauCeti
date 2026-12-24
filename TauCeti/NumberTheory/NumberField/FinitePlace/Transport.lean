@@ -39,6 +39,8 @@ counterpart of `NumberField.InfinitePlace.eq_equivOfRingEquiv_iff`.
   corresponding finite place of `K`.
 * `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_mapRingEquiv_toRingEquiv`: transporting
   a finite place of `L` along `RingOfIntegers.mapRingEquiv σ.toRingEquiv` agrees with `σ • w`.
+* `IsDedekindDomain.HeightOneSpectrum.eq_smul_iff_forall_valuation_eq`: a finite place `w'` of `L`
+  is `σ • w` exactly when `w'.valuation L (σ x) = w.valuation L x` for every `x ∈ L`.
 * `IsDedekindDomain.HeightOneSpectrum.under_equivOfRingEquiv_mapRingEquiv`: transporting a finite
   place of `L` along an automorphism of `L` over `K` preserves the place of `K` below it.
 * `IsDedekindDomain.HeightOneSpectrum.norm_adicCompletionCongr`: the isomorphism `K_v ≃+* L_w`
@@ -106,6 +108,14 @@ theorem equivOfRingEquiv_mapRingEquiv_toRingEquiv (σ : L ≃ₐ[R] L)
     ext x
     exact (NumberField.algebraMap_smul_eq_apply σ x).symm
   rw [he, equivOfRingEquiv_toRingEquiv]
+
+/-- A finite place `w'` of `L` is the image `σ • w` of `w` under an automorphism `σ` exactly when
+`σ` carries the `w`-adic valuation to the `w'`-adic valuation. -/
+theorem eq_smul_iff_forall_valuation_eq [NumberField L] (σ : L ≃ₐ[R] L)
+    {w w' : HeightOneSpectrum (𝓞 L)} :
+    w' = σ • w ↔ ∀ x, w'.valuation L (σ x) = w.valuation L x := by
+  rw [← equivOfRingEquiv_mapRingEquiv_toRingEquiv]
+  exact σ.toRingEquiv.eq_equivOfRingEquiv_iff
 
 /-- An automorphism of `L` over `K` carries a finite place of `L` to a place over the same finite
 place of `K`. -/
