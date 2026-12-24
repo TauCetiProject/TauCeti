@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Logarithm
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
 import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Basic
-import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
 # Exponential homomorphisms from the additive group
