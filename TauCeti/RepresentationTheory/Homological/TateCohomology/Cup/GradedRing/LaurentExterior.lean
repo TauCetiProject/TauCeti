@@ -135,6 +135,17 @@ private theorem zmodTateRingHom_of (hodd : Odd n) (r : ℤ)
     zmodTateRingHom hg hn hodd (TateRing.of r x) = zmodTateRingComponent hg hn r x := by
   rw [zmodTateRingHom, DirectSum.toSemiring_of]
 
+/-- The coefficient of `t ^ m` in `a t ^ k`, for the coordinate `a` of a class `x` of degree `s`, is
+the coordinate of the component of `x` in the degree `r` that corresponds to `m`. -/
+private theorem coeff_C_zmodCoeff_mul_T {r s k m : ℤ} (h : k = m ↔ s = r)
+    (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) s) :
+    (C (zmodCoeff hg hn s x) * T k).coeff m = zmodCoeff hg hn r (TateRing.of s x r) := by
+  rw [LaurentPolynomial.coeff_C_mul_T]
+  split_ifs with hk
+  · obtain rfl := h.1 hk
+    rw [DirectSum.of_eq_same]
+  · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm (mt h.2 hk)), map_zero]
+
 /-- The coefficients of `t ^ m` and `t ^ m e` in the image of `x` are the coefficients of the
 components of `x` of degrees `-2m` and `-2m - 1`. -/
 private theorem coeff_zmodTateRingHom (hodd : Odd n) (x : TateRing ℤ G (ZMod n)) (m : ℤ) :
@@ -151,21 +162,12 @@ private theorem coeff_zmodTateRingHom (hodd : Odd n) (x : TateRing ℤ G (ZMod n
     obtain ⟨a, ha | ha⟩ := Int.even_or_odd' (-s)
     · obtain rfl : s = -2 * a := by omega
       rw [zmodTateRingComponent_even hg hn rfl, fst_inl, snd_inl,
-        LaurentPolynomial.coeff_C_mul_T, DirectSum.of_eq_of_ne _ (-2 * m - 1) _ (by omega),
-        map_zero]
-      refine ⟨?_, by simp⟩
-      split_ifs with h
-      · subst h
-        rw [DirectSum.of_eq_same]
-      · rw [DirectSum.of_eq_of_ne _ _ _ (by omega), map_zero]
+        DirectSum.of_eq_of_ne _ (-2 * m - 1) _ (by omega), map_zero]
+      exact ⟨coeff_C_zmodCoeff_mul_T hg hn (by omega) x, by simp⟩
     · obtain rfl : s = -2 * a - 1 := by omega
       rw [zmodTateRingComponent_odd hg hn rfl, fst_inr, snd_inr,
-        LaurentPolynomial.coeff_C_mul_T, DirectSum.of_eq_of_ne _ (-2 * m) _ (by omega), map_zero]
-      refine ⟨by simp, ?_⟩
-      split_ifs with h
-      · subst h
-        rw [DirectSum.of_eq_same]
-      · rw [DirectSum.of_eq_of_ne _ _ _ (by omega), map_zero]
+        DirectSum.of_eq_of_ne _ (-2 * m) _ (by omega), map_zero]
+      exact ⟨by simp, coeff_C_zmodCoeff_mul_T hg hn (by omega) x⟩
 
 private theorem zmodTateRingHom_injective (hodd : Odd n) :
     Function.Injective (zmodTateRingHom hg hn hodd) := by

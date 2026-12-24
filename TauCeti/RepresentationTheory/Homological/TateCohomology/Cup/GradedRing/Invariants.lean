@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.GradedRing.LaurentExterior
 import Mathlib.Algebra.Module.ZMod
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.Algebra.Polynomial.Laurent.Power.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.MulAut
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Automorphism
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Restriction.AllDegrees
