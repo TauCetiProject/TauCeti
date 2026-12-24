@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Galois
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Torsion
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
-import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
-import TauCeti.AlgebraicGeometry.FiniteEtale.GeometricLift
+import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -30,8 +30,9 @@ with values in `Lˢᵉᵖ`, that is a point of the base change `A_L` with values
   (`geometricPointsBaseChange_map_absoluteGaloisGroupMap`).
 * `AbelianVariety.levelMap_geometricPointsBaseChange_bijective`: for an integer `ℓ` invertible
   in `K`, the map is a bijection on `ℓ ^ n`-torsion. The scheme-theoretic torsion
-  `A[ℓ ^ n]` is finite étale over `K`, and the points of a finite étale `K`-scheme are the same
-  over every separably closed extension (`TauCeti.FiniteEtaleScheme.homMk_comp_bijective`).
+  `A[ℓ ^ n]` is étale over `K`, and the points of an étale `K`-scheme are the same over every
+  extension of a separably closed field
+  (`AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified`).
   `AbelianVariety.tateModuleLevelBaseChangeEquiv` bundles the bijection.
 * `AbelianVariety.tateModuleBaseChange`: the `ℤ_ℓ`-linear map `T_ℓ A → T_ℓ A_L`. It is injective
   (`tateModuleBaseChange_injective`) and, for `ℓ` invertible in `K`, a `ℤ_ℓ`-linear equivalence
@@ -100,10 +101,8 @@ theorem levelMap_geometricPointsBaseChange_bijective (A : AbelianVariety K)
     (by simpa only [TateModule.levelMap_apply] using congrArg Subtype.val hxy)), fun y ↦ ?_⟩
   have hn : (((ℓ : ℤ) ^ n : ℤ) : K) ≠ 0 := by
     simpa only [Int.cast_pow, Int.cast_natCast] using pow_ne_zero n hℓ
-  -- The scheme-theoretic `ℓ ^ n`-torsion is finite étale over `K`.
-  have := A.isFinite_torsion_hom_of_intCast_ne_zero hn
+  -- The scheme-theoretic `ℓ ^ n`-torsion is étale over `K`.
   have := GroupScheme.etale_torsion_hom_of_intCast_ne_zero (CommGrp.mk A.toOver) hn
-  let X := FiniteEtaleScheme.ofOver (GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X
   -- The point of `A` attached to `y` is `ℓ ^ n`-torsion, so it is a point of `A[ℓ ^ n]`.
   let p := (Points.baseChangeEquiv A L _
     (y : (A.baseChange L).Points (SeparableClosure L))).toMul
@@ -112,8 +111,9 @@ theorem levelMap_geometricPointsBaseChange_bijective (A : AbelianVariety K)
       AddSubgroup.torsionBy.nsmul_iff.mp y.property
     rw [← Int.natCast_pow, zpow_natCast, ← toMul_nsmul, ← map_nsmul, hy, map_zero, toMul_zero]
   -- It comes from a point of `A[ℓ ^ n]` with values in `Kˢᵉᵖ`.
-  obtain ⟨q, hq⟩ := (FiniteEtaleScheme.homMk_comp_bijective _ (specOverMap σ).left
-    (Over.w (specOverMap σ)) X).2 (GroupScheme.torsionLift p hp)
+  obtain ⟨q, hq⟩ := (bijective_homMk_comp_of_formallyUnramified
+    (GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X (specOverMap σ).left _
+    (Over.w (specOverMap σ))).2 (GroupScheme.torsionLift p hp)
   simp only [Over.homMk_eta] at hq
   refine ⟨A.tateModuleLevelEquiv ℓ n (.ofMul q), Subtype.ext ?_⟩
   apply (Points.baseChangeEquiv A L _).injective
