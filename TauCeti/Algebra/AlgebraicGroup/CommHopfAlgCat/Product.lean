@@ -212,9 +212,8 @@ theorem tensorProductCongr_trans (e : H ≅ H') (e' : H' ≅ H'') (f : K ≅ K')
     tensorProductCongr e f ≪≫ tensorProductCongr e' f' =
       tensorProductCongr (e ≪≫ e') (f ≪≫ f') := by
   ext : 2
-  apply BialgHom.coe_toAlgHom_injective
   simp only [Iso.trans_hom, CommHopfAlgCat.hom_comp, tensorProductCongr_hom_hom,
-    BialgHom.comp_toAlgHom, Bialgebra.TensorProduct.map_toAlgHom, Algebra.TensorProduct.map_comp]
+    TauCeti.Bialgebra.TensorProduct.map_comp]
 
 /-- **Products of involutions.** The tensor product `e ⊗ f` of two automorphisms squares to the
 identity if and only if both `e` and `f` do. -/
