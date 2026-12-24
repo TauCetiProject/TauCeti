@@ -25,9 +25,10 @@ K(X, Y) ──▶ K⁰(X) ──▶ K⁰(Y)
 
 is exact at `K⁰(X)` when `Y` is compact and normal, in particular for a closed subspace of a compact
 Hausdorff space, with real or complex scalars
-(`TauCeti.RelativeTopologicalKZero.exact_toTopologicalKZero_pullback`). If `[E] - [F]` restricts to
-zero, then `E` and `F` become isomorphic over `Y` after adding a bundle over `Y`. Over a compact
-normal base that bundle is a summand of a trivial bundle, which extends to `X`.
+(`TauCeti.RelativeTopologicalKZero.exact_toTopologicalKZero_topologicalKZeroPullback`). If
+`[E] - [F]` restricts to zero, then `E` and `F` become isomorphic over `Y` after adding a bundle
+over `Y`. Over a compact normal base that bundle is a summand of a trivial bundle, which extends to
+`X`.
 
 The first map need not be injective: for the disc and its boundary circle, with complex scalars, the
 relative group is infinite cyclic and the map is zero. An element of its kernel is the class of an
@@ -39,13 +40,14 @@ comparison `K(X, {x₀}) ≃+ Kred(X)` with reduced `K⁰`.
 
 ## Main definitions
 
-* `TauCeti.RelativeTopologicalKZero.addEquivKerPullbackOfRetraction`: for a retract `Y`, the
-  relative group is the kernel of `K⁰(X) → K⁰(Y)`.
+* `TauCeti.RelativeTopologicalKZero.addEquivKerTopologicalKZeroPullbackOfRetraction`: for a
+  retract `Y`, the relative group is the kernel of `K⁰(X) → K⁰(Y)`.
 * `TauCeti.RelativeTopologicalKZero.addEquivReduced`: `K(X, {x₀})` is reduced `K⁰`.
 
 ## Main results
 
-* `TauCeti.RelativeTopologicalKZero.exact_toTopologicalKZero_pullback`: exactness at `K⁰(X)`.
+* `TauCeti.RelativeTopologicalKZero.exact_toTopologicalKZero_topologicalKZeroPullback`:
+  exactness at `K⁰(X)`.
 * `TauCeti.RelativeTopologicalKZero.toTopologicalKZero_injective_of_retraction`: the difference map
   is injective for a retract.
 * `TauCeti.RelativeTopologicalKZero.exists_trivial_eq_of`: over a compact normal `X`, every
@@ -78,7 +80,8 @@ variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] {X : Type u} [Topologica
 
 /-- The composite `K(X, Y) → K⁰(X) → K⁰(Y)` vanishes. -/
 @[simp]
-theorem pullback_subtypeVal_toTopologicalKZero_eq_zero (z : RelativeTopologicalKZero 𝕜 X Y) :
+theorem topologicalKZeroPullback_subtypeVal_toTopologicalKZero_eq_zero
+    (z : RelativeTopologicalKZero 𝕜 X Y) :
     TopologicalKZero.pullback 𝕜 (.subtypeVal Y) (toTopologicalKZero 𝕜 X Y z) = 0 := by
   obtain ⟨z, rfl⟩ := mk_surjective z
   rw [toTopologicalKZero_mk, TopologicalKZero.pullback_def]
@@ -89,10 +92,10 @@ over `Y` is a direct summand of the restriction of a bundle over `X`. It holds b
 real or complex scalars when `Y` is compact and normal
 (`TauCeti.FiniteRankAtlas.isSummandDense_pullbackFunctor`), in particular for a closed subspace of
 a compact Hausdorff space; no hypothesis on `X` is then needed. -/
-theorem exact_toTopologicalKZero_pullback [(restrictFunctor 𝕜 X Y).IsSummandDense] :
+theorem exact_toTopologicalKZero_topologicalKZeroPullback [(restrictFunctor 𝕜 X Y).IsSummandDense] :
     Function.Exact (toTopologicalKZero 𝕜 X Y) (TopologicalKZero.pullback 𝕜 (.subtypeVal Y)) := by
   refine fun a ↦ ⟨fun ha ↦ ?_,
-    fun ⟨z, hz⟩ ↦ hz ▸ pullback_subtypeVal_toTopologicalKZero_eq_zero z⟩
+    fun ⟨z, hz⟩ ↦ hz ▸ topologicalKZeroPullback_subtypeVal_toTopologicalKZero_eq_zero z⟩
   rw [TopologicalKZero.pullback_def] at ha
   obtain ⟨z, rfl⟩ :=
     (RelativeK0.exact_toSplitK0_splitK0Map.{max u v} (restrictFunctor 𝕜 X Y) a).1 ha
@@ -123,32 +126,34 @@ theorem toTopologicalKZero_injective_of_retraction (r : C(X, Y))
 variable (𝕜) in
 /-- If `Y` is a retract of `X`, the difference map identifies `K(X, Y)` with the kernel of
 restriction `K⁰(X) → K⁰(Y)`. No compactness is needed. -/
-noncomputable def addEquivKerPullbackOfRetraction (r : C(X, Y))
+noncomputable def addEquivKerTopologicalKZeroPullbackOfRetraction (r : C(X, Y))
     (hr : r.comp (.subtypeVal Y) = .id Y) :
     RelativeTopologicalKZero 𝕜 X Y ≃+ (TopologicalKZero.pullback 𝕜 (.subtypeVal Y)).ker :=
   haveI := essSurj_pullbackFunctor_of_leftInverse (𝕜 := 𝕜) hr
   (AddMonoidHom.ofInjective (toTopologicalKZero_injective_of_retraction r hr)).trans
-    (AddEquiv.addSubgroupCongr exact_toTopologicalKZero_pullback.addMonoidHom_ker_eq.symm)
+    (AddEquiv.addSubgroupCongr
+      exact_toTopologicalKZero_topologicalKZeroPullback.addMonoidHom_ker_eq.symm)
 
 @[simp]
-theorem coe_addEquivKerPullbackOfRetraction (r : C(X, Y)) (hr : r.comp (.subtypeVal Y) = .id Y)
-    (z : RelativeTopologicalKZero 𝕜 X Y) :
-    (addEquivKerPullbackOfRetraction 𝕜 r hr z : TopologicalKZero 𝕜 X) =
+theorem coe_addEquivKerTopologicalKZeroPullbackOfRetraction (r : C(X, Y))
+    (hr : r.comp (.subtypeVal Y) = .id Y) (z : RelativeTopologicalKZero 𝕜 X Y) :
+    (addEquivKerTopologicalKZeroPullbackOfRetraction 𝕜 r hr z : TopologicalKZero 𝕜 X) =
       toTopologicalKZero 𝕜 X Y z := (rfl)
 
 @[simp]
-theorem toTopologicalKZero_addEquivKerPullbackOfRetraction_symm (r : C(X, Y))
+theorem toTopologicalKZero_addEquivKerTopologicalKZeroPullbackOfRetraction_symm (r : C(X, Y))
     (hr : r.comp (.subtypeVal Y) = .id Y)
     (a : (TopologicalKZero.pullback 𝕜 (.subtypeVal Y) : TopologicalKZero 𝕜 X →+ _).ker) :
-    toTopologicalKZero 𝕜 X Y ((addEquivKerPullbackOfRetraction 𝕜 r hr).symm a) = a := by
-  rw [← coe_addEquivKerPullbackOfRetraction r hr, AddEquiv.apply_symm_apply]
+    toTopologicalKZero 𝕜 X Y
+      ((addEquivKerTopologicalKZeroPullbackOfRetraction 𝕜 r hr).symm a) = a := by
+  rw [← coe_addEquivKerTopologicalKZeroPullbackOfRetraction r hr, AddEquiv.apply_symm_apply]
 
 variable (𝕜) in
 /-- **The relative group of a based space is reduced `K⁰`**: the difference map identifies
 `K(X, {x₀})` with the kernel of the augmentation at `x₀`, for every space `X`. -/
 noncomputable def addEquivReduced (x₀ : X) :
     RelativeTopologicalKZero 𝕜 X {x₀} ≃+ TopologicalKZero.reduced 𝕜 x₀ :=
-  (addEquivKerPullbackOfRetraction 𝕜 (.const X ⟨x₀, rfl⟩)
+  (addEquivKerTopologicalKZeroPullbackOfRetraction 𝕜 (.const X ⟨x₀, rfl⟩)
     (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _)).trans
       (AddEquiv.addSubgroupCongr (TopologicalKZero.ker_pullback_subtypeVal_singleton x₀))
 
