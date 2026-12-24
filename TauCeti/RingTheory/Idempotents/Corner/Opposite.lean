@@ -87,7 +87,7 @@ theorem val_cornerAlgEquivToOpposite_symm_apply (x : he.Cornerᵐᵒᵖ) :
     val_cornerAlgEquiv_symm_apply, val_cornerOpAlgEquiv_symm_apply]
 
 /-- An involutive algebra anti-automorphism remains involutive on the corner. -/
-theorem cornerAlgEquivToOpposite_unop_apply (hf : ∀ x, f (unop (f x)) = op x)
+theorem cornerAlgEquivToOpposite_unop_cornerAlgEquivToOpposite (hf : ∀ x, f (unop (f x)) = op x)
     (x : he.Corner) :
     he.cornerAlgEquivToOpposite f h (unop (he.cornerAlgEquivToOpposite f h x)) = op x := by
   apply unop_injective

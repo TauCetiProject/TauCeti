@@ -78,7 +78,8 @@ theorem val_unop_contentReverseOpEquiv (ν : I →₀ ℕ)
 theorem contentReverseOpEquiv_unop_contentReverseOpEquiv (ν : I →₀ ℕ)
     (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) :
     contentReverseOpEquiv ν (unop (contentReverseOpEquiv ν x)) = op x :=
-  IsIdempotentElem.cornerAlgEquivToOpposite_unop_apply _ _ _ reverseOpEquiv_unop_reverseOpEquiv x
+  IsIdempotentElem.cornerAlgEquivToOpposite_unop_cornerAlgEquivToOpposite _ _ _
+    reverseOpEquiv_unop_reverseOpEquiv x
 
 /-- The inverse block reflection is horizontal reflection read in the opposite algebra. -/
 @[simp]
