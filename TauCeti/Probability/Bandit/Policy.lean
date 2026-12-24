@@ -498,45 +498,32 @@ theorem deterministic_playsIn_iff [MeasurableSingletonClass ι] {S : ℕ → (�
 
 /-- For countably many arms, some deterministic policy plays in the sets `S` if every `S t ω` is
 nonempty, is determined by the rounds before `t`, and contains each arm on a measurable set of
-trajectories. The policy plays the first arm of `S t ω` in an enumeration of the arms. -/
+trajectories. -/
 theorem exists_playsIn [Countable ι] [Nonempty ι] {S : ℕ → (ℕ → ι × ℝ) → Set ι}
     (hne : ∀ t ω, (S t ω).Nonempty)
     (hdep : ∀ t, DependsOn (S t) (Set.Iio t)) (hmeas : ∀ t a, MeasurableSet {ω | a ∈ S t ω}) :
-    ∃ π : Policy ι, π.PlaysIn S := by
+    ∃ (a₀ : ι) (f : (n : ℕ) → ((_ : Iic n) → ι × ℝ) → ι) (hf : ∀ n, Measurable (f n)),
+      (deterministic a₀ f hf).PlaysIn S := by
   classical
-  let := Encodable.ofCountable ι
+  obtain ⟨e, he⟩ := exists_surjective_nat ι
   obtain ⟨ω₀⟩ : Nonempty (ℕ → ι × ℝ) := inferInstance
-  -- In each round choose the arm of `S t ω` of least code.
-  let g (t : ℕ) (ω : ℕ → ι × ℝ) : ι := Function.argminOn Encodable.encode (S t ω) (hne t ω)
-  have hg_eq (t : ℕ) (ω : ℕ → ι × ℝ) (a : ι) :
-      g t ω = a ↔ a ∈ S t ω ∧ ∀ b, Encodable.encode b < Encodable.encode a → b ∉ S t ω := by
-    refine ⟨fun h ↦ h ▸ ⟨Function.argminOn_mem _ _ _,
-      fun b hb hbS ↦ Function.not_lt_argminOn _ _ hbS hb⟩, fun ⟨haS, ha⟩ ↦ ?_⟩
-    refine Encodable.encode_injective (le_antisymm ?_ ?_)
-    · exact Function.argminOn_le _ _ haS
-    · exact not_lt.1 fun h ↦ ha _ h (Function.argminOn_mem _ _ _)
-  have hg (t : ℕ) : Measurable (g t) := by
-    refine measurable_to_countable' fun a ↦ ?_
-    have hpre : g t ⁻¹' {a} = {ω | a ∈ S t ω} ∩
-        ⋂ b, {ω | Encodable.encode b < Encodable.encode a → b ∉ S t ω} := by
-      ext ω
-      simp only [Set.mem_preimage, Set.mem_singleton_iff, hg_eq, Set.mem_inter_iff,
-        Set.mem_iInter, Set.mem_ofPred_eq]
-    rw [hpre]
-    refine (hmeas t a).inter (.iInter fun b ↦ ?_)
-    by_cases hb : Encodable.encode b < Encodable.encode a
-    · simp only [hb, true_implies]
-      exact (hmeas t b).compl
-    · simp only [hb, false_implies, Set.ofPred_true, MeasurableSet.univ]
-  refine ⟨deterministic (g 0 ω₀) (fun n h ↦ g (n + 1) (Function.updateFinset ω₀ (Iic n) h))
-    (fun n ↦ (hg (n + 1)).comp measurable_updateFinset), deterministic_playsIn
+  -- In each round play the first arm of `S t ω` in the enumeration `e` of the arms.
+  have hw (t : ℕ) (ω : ℕ → ι × ℝ) : ∃ k, e k ∈ S t ω :=
+    (hne t ω).elim fun a ha ↦ (he a).elim fun k hk ↦ ⟨k, hk ▸ ha⟩
+  let g (t : ℕ) (ω : ℕ → ι × ℝ) : ι := e (Nat.find (hw t ω))
+  have hg (t : ℕ) : Measurable (g t) :=
+    Measurable.find (f := fun k _ ↦ e k) (fun _ ↦ measurable_const) (fun k ↦ hmeas t (e k))
+      (hw t)
+  have hgS (t : ℕ) (ω : ℕ → ι × ℝ) : g t ω ∈ S t ω := Nat.find_spec (hw t ω)
+  refine ⟨g 0 ω₀, fun n h ↦ g (n + 1) (Function.updateFinset ω₀ (Iic n) h),
+    fun n ↦ (hg (n + 1)).comp measurable_updateFinset, deterministic_playsIn
     (fun ω ↦ ?_) (fun n ω ↦ ?_)⟩
   · have h : S 0 ω₀ = S 0 ω := hdep 0 fun i hi ↦ absurd hi (Nat.not_lt_zero i)
-    exact h ▸ Function.argminOn_mem _ _ _
+    exact h ▸ hgS 0 ω₀
   · have h : S (n + 1) (Function.updateFinset ω₀ (Iic n) (frestrictLe n ω)) = S (n + 1) ω :=
       hdep (n + 1) fun i hi ↦ by
         simp [Function.updateFinset_def, Nat.lt_succ_iff.1 (Set.mem_Iio.1 hi)]
-    exact h ▸ Function.argminOn_mem _ _ _
+    exact h ▸ hgS _ _
 
 end Policy
 

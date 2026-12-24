@@ -11,15 +11,17 @@ public import TauCeti.Probability.Bandit.PrefixSum
 # Explore-then-commit
 
 An explore-then-commit policy with `m` exploration plays first plays every arm `m` times, in any
-order, and then commits to an arm whose first `m` rewards have the largest sum, ties broken in any
-way. It is specified here by the sets of arms it may play, `TauCeti.Bandit.etcArms m t ω`, through
-`TauCeti.Bandit.Policy.PlaysIn`: the predicate `TauCeti.Bandit.IsETC m π` constrains the arm of
-every round but leaves the exploration order and the tie-breaking free.
+order, and then, in every later round, plays an arm whose first `m` rewards have the largest sum,
+with ties broken independently in each round. It is specified here by the sets of arms it may
+play, `TauCeti.Bandit.etcArms m t ω`, through `TauCeti.Bandit.Policy.PlaysIn`: the predicate
+`TauCeti.Bandit.IsETC m π` constrains the arm of every round but leaves the exploration order and
+the tie-breaking free.
 
 The analysis compares the first `m` rewards of each arm, `TauCeti.Bandit.prefixSum b m t ω`,
 rather than empirical means: once every arm has `m` plays, these sums are frozen, so the arm
 played in any later round beats a fixed optimal arm in the comparison of their first `m`
-rewards. The difference of the two centered prefixes is sub-Gaussian under every policy by
+rewards. For a fixed candidate arm and a fixed optimal arm whose centered reward laws are
+sub-Gaussian, the difference of their centered prefixes is sub-Gaussian under every policy by
 `TauCeti.Bandit.hasSubgaussianMGF_prefixNoise_sub`, which bounds the probability of that event.
 
 ## Main definitions
@@ -30,12 +32,12 @@ rewards. The difference of the two centered prefixes is sub-Gaussian under every
 
 ## Main statements
 
-* `TauCeti.Bandit.exists_isETC`: for finitely many arms, explore-then-commit policies exist for
-  every `m`.
+* `TauCeti.Bandit.exists_isETC`: for countably many arms, deterministic explore-then-commit
+  policies exist for every `m`.
 * `TauCeti.Bandit.IsETC.integral_pullCount_le`: on a `c`-sub-Gaussian bandit, after `n ≥ m K`
   rounds an arm `a` has at most `m + (n - m K) exp (-m Δ_a² / (4 c))` expected plays.
-* `TauCeti.Bandit.etc_regret_le`: the regret of explore-then-commit on a `c`-sub-Gaussian bandit is
-  at most `m ∑ Δ_a + (n - m K) ∑ Δ_a exp (-m Δ_a² / (4 c))`.
+* `TauCeti.Bandit.etc_regret_le`: the regret of explore-then-commit on a `c`-sub-Gaussian bandit
+  after `n ≥ m K` rounds is at most `m ∑ Δ_a + (n - m K) ∑ Δ_a exp (-m Δ_a² / (4 c))`.
 
 ## References
 
@@ -66,6 +68,7 @@ def etcArms (m t : ℕ) (ω : ℕ → ι × ℝ) : Set ι :=
 variable {m t n : ℕ} {ω : ℕ → ι × ℝ} {a : ι}
 
 /-- Membership in `TauCeti.Bandit.etcArms`. -/
+@[simp]
 theorem mem_etcArms : a ∈ etcArms m t ω ↔ pullCount a t ω < m ∨
     ((∀ b, m ≤ pullCount b t ω) ∧ ∀ b, prefixSum b m t ω ≤ prefixSum a m t ω) :=
   Iff.rfl
@@ -75,14 +78,31 @@ theorem mem_etcArms : a ∈ etcArms m t ω ↔ pullCount a t ω < m ∨
 theorem etcArms_zero_left (t : ℕ) (ω : ℕ → ι × ℝ) : etcArms 0 t ω = Set.univ :=
   Set.eq_univ_of_forall fun a ↦ mem_etcArms.2 <| .inr ⟨fun _ ↦ Nat.zero_le _, by simp⟩
 
-/-- With finitely many arms, some arm is allowed in every round. -/
-theorem etcArms_nonempty [Finite ι] [Nonempty ι] (m t : ℕ) (ω : ℕ → ι × ℝ) :
+/-- In the first round every arm is allowed. -/
+@[simp]
+theorem etcArms_zero_right (m : ℕ) (ω : ℕ → ι × ℝ) : etcArms m 0 ω = Set.univ := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · exact etcArms_zero_left 0 ω
+  · exact Set.eq_univ_of_forall fun a ↦ mem_etcArms.2 <| .inl (by rwa [pullCount_zero])
+
+/-- Some arm is allowed in every round. -/
+theorem etcArms_nonempty [Nonempty ι] (m t : ℕ) (ω : ℕ → ι × ℝ) :
     (etcArms m t ω).Nonempty := by
   by_cases h : ∃ a, pullCount a t ω < m
   · obtain ⟨a, ha⟩ := h
     exact ⟨a, .inl ha⟩
-  · obtain ⟨a, ha⟩ := Finite.exists_max fun b ↦ prefixSum b m t ω
-    exact ⟨a, .inr ⟨fun b ↦ not_lt.1 fun hb ↦ h ⟨b, hb⟩, ha⟩⟩
+  push Not at h
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  -- Every arm was played before round `t`, so there are finitely many arms.
+  have : Finite ι := Finite.of_surjective (fun s : Fin t ↦ (ω s).1) fun a ↦ by
+    have hpos := hm.trans_le (h a)
+    rw [pullCount_eq_phaseCount, phaseCount_def] at hpos
+    obtain ⟨s, hs⟩ := card_pos.1 hpos
+    rw [mem_filter, mem_Ico] at hs
+    exact ⟨⟨s, hs.1.2⟩, hs.2⟩
+  obtain ⟨a, ha⟩ := Finite.exists_max fun b ↦ prefixSum b m t ω
+  exact ⟨a, .inr ⟨h, ha⟩⟩
 
 /-- The arms allowed in round `t` are determined by the rounds before `t`. -/
 theorem dependsOn_etcArms (m t : ℕ) : DependsOn (etcArms (ι := ι) m t) (Set.Iio t) := by
@@ -102,34 +122,37 @@ theorem measurableSet_mem_etcArms [MeasurableSpace ι] [MeasurableSingletonClass
 
 variable [Fintype ι]
 
-/-- If every round plays an allowed arm, every arm is played exactly `m` times in the first
-`m * card ι` rounds. -/
-theorem pullCount_mul_card_eq_of_forall_mem_etcArms (h : ∀ t, (ω t).1 ∈ etcArms m t ω) (a : ι) :
+/-- If every round before round `m * card ι` plays an allowed arm, every arm is played exactly `m`
+times in these rounds. -/
+theorem pullCount_mul_card_eq_of_forall_mem_etcArms
+    (h : ∀ t < m * Fintype.card ι, (ω t).1 ∈ etcArms m t ω) (a : ι) :
     pullCount a (m * Fintype.card ι) ω = m := by
   have hplay : ∀ t, 0 ≤ t → t < 0 + #(univ : Finset ι) * m →
       (ω t).1 ∈ univ ∧ phaseCount (ω t).1 0 t ω < m := by
     intro t _ ht
     refine ⟨mem_univ _, ?_⟩
-    rcases h t with h' | ⟨hall, -⟩
+    rcases h t (by rwa [zero_add, card_univ, mul_comm] at ht) with h' | ⟨hall, -⟩
     · rwa [pullCount_eq_phaseCount] at h'
-    · -- If every arm already had `m` plays, at least `m * card ι` rounds would have passed.
-      have hsum := card_nsmul_le_sum univ (fun b ↦ pullCount b t ω) m fun b _ ↦ hall b
-      rw [sum_pullCount, smul_eq_mul] at hsum
-      omega
+    · -- Before round `m * card ι`, some arm has fewer than `m` plays.
+      obtain ⟨b, -, hb⟩ := exists_mem_phaseCount_lt (Nat.zero_le t) ht ω
+      exact absurd (pullCount_eq_phaseCount b t ▸ hall b) (not_le.2 hb)
   simpa [pullCount_eq_phaseCount, mul_comm] using phaseCount_eq_of_forall_mem hplay (mem_univ a)
 
-/-- If every round plays an allowed arm, every arm has at least `m` plays before any round
-`t ≥ m * card ι`. -/
-theorem le_pullCount_of_forall_mem_etcArms (h : ∀ t, (ω t).1 ∈ etcArms m t ω)
-    (ht : m * Fintype.card ι ≤ t) (a : ι) : m ≤ pullCount a t ω :=
+/-- If every round before round `m * card ι` plays an allowed arm, every arm has at least `m` plays
+before any round `t ≥ m * card ι`. -/
+theorem le_pullCount_of_forall_mem_etcArms
+    (h : ∀ s < m * Fintype.card ι, (ω s).1 ∈ etcArms m s ω) (ht : m * Fintype.card ι ≤ t) (a : ι) :
+    m ≤ pullCount a t ω :=
   (pullCount_mul_card_eq_of_forall_mem_etcArms h a).symm.le.trans (pullCount_mono a ω ht)
 
-/-- If every round plays an allowed arm, the arm played in a round `t` with
-`m * card ι ≤ t ≤ n` has, at horizon `n`, first `m` rewards of sum at least that of every arm. -/
-theorem prefixSum_le_prefixSum_of_forall_mem_etcArms (h : ∀ t, (ω t).1 ∈ etcArms m t ω)
+/-- If every round before round `m * card ι`, and the round `t` with `m * card ι ≤ t ≤ n`, play
+allowed arms, the arm played in round `t` has, at horizon `n`, first `m` rewards of sum at least
+that of every arm. -/
+theorem prefixSum_le_prefixSum_of_forall_mem_etcArms
+    (h : ∀ s < m * Fintype.card ι, (ω s).1 ∈ etcArms m s ω) (hmem : (ω t).1 ∈ etcArms m t ω)
     (ht : m * Fintype.card ι ≤ t) (htn : t ≤ n) (b : ι) :
     prefixSum b m n ω ≤ prefixSum (ω t).1 m n ω := by
-  rcases h t with h' | ⟨-, hmax⟩
+  rcases hmem with h' | ⟨-, hmax⟩
   · exact absurd (le_pullCount_of_forall_mem_etcArms h ht _) (not_le.2 h')
   · rw [← prefixSum_eq_of_le_pullCount htn (le_pullCount_of_forall_mem_etcArms h ht b),
       ← prefixSum_eq_of_le_pullCount htn (le_pullCount_of_forall_mem_etcArms h ht _)]
@@ -153,13 +176,15 @@ theorem isETC_iff {m : ℕ} {π : Policy ι} : IsETC m π ↔ π.PlaysIn (etcArm
   Iff.rfl
 
 /-- Every policy is an explore-then-commit policy with no exploration plays. -/
+@[simp]
 theorem isETC_zero (π : Policy ι) : IsETC 0 π :=
   Policy.playsIn_iff.2 ⟨fun ω ↦ by simp, fun n ω ↦ by simp⟩
 
-/-- With finitely many arms, there is an explore-then-commit policy with `m` exploration plays for
-every `m`: the deterministic policy that plays the first allowed arm in an enumeration. -/
-theorem exists_isETC [Finite ι] [Nonempty ι] [MeasurableSingletonClass ι] (m : ℕ) :
-    ∃ π : Policy ι, IsETC m π :=
+/-- With countably many arms, there is a deterministic explore-then-commit policy with `m`
+exploration plays for every `m`. -/
+theorem exists_isETC [Countable ι] [Nonempty ι] [MeasurableSingletonClass ι] (m : ℕ) :
+    ∃ (a₀ : ι) (f : (n : ℕ) → ((_ : Iic n) → ι × ℝ) → ι) (hf : ∀ n, Measurable (f n)),
+      IsETC m (Policy.deterministic a₀ f hf) :=
   Policy.exists_playsIn (etcArms_nonempty m) (dependsOn_etcArms m)
     (measurableSet_mem_etcArms m)
 
@@ -206,17 +231,17 @@ theorem IsETC.integral_pullCount_le
     refine ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)
     filter_upwards [hae] with ω hω hωa
     rw [Set.mem_preimage, Set.mem_singleton_iff] at hωa
-    have hle := prefixSum_le_prefixSum_of_forall_mem_etcArms hω ht htn.le b
+    have hle := prefixSum_le_prefixSum_of_forall_mem_etcArms (fun s _ ↦ hω s) (hω t) ht htn.le b
     rw [hωa] at hle
     rw [Set.mem_ofPred_eq, prefixNoise_eq_sub, prefixNoise_eq_sub,
-      min_eq_left (le_pullCount_of_forall_mem_etcArms hω (ht.trans htn.le) a),
-      min_eq_left (le_pullCount_of_forall_mem_etcArms hω (ht.trans htn.le) b), hgap]
+      min_eq_left (le_pullCount_of_forall_mem_etcArms (fun s _ ↦ hω s) (ht.trans htn.le) a),
+      min_eq_left (le_pullCount_of_forall_mem_etcArms (fun s _ ↦ hω s) (ht.trans htn.le) b), hgap]
     linarith
   -- During exploration, `a` is played exactly `m` times.
   have hexplore : ∫ ω, (pullCount a (m * Fintype.card ι) ω : ℝ) ∂banditLaw ν π = m := by
     rw [integral_congr_ae (g := fun _ ↦ (m : ℝ)) ?_, integral_const, probReal_univ, one_smul]
     filter_upwards [hae] with ω hω
-    rw [pullCount_mul_card_eq_of_forall_mem_etcArms hω a]
+    rw [pullCount_mul_card_eq_of_forall_mem_etcArms (fun s _ ↦ hω s) a]
   rw [Measure.integral_pullCount, ← sum_range_add_sum_Ico _ hmn, ← Measure.integral_pullCount,
     hexplore]
   grw [sum_le_sum hround, hE]
