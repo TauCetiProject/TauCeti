@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Jumps
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.FiniteExtension
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius

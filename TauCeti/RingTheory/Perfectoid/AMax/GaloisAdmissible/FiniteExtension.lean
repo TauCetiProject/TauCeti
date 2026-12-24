@@ -34,8 +34,7 @@ noncomputable section
 namespace TauCeti.GaloisRep
 
 open Perfectoid TensorProduct Topology Filter
-
-attribute [local instance] tiltWittAlgebra
+open scoped TauCeti.Perfectoid.ACris
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Group Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 

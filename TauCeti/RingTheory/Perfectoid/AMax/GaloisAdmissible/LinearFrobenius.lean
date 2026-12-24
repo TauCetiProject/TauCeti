@@ -47,10 +47,9 @@ noncomputable section
 namespace TauCeti.GaloisRep
 
 open Perfectoid TensorProduct Topology Filter
+open scoped TauCeti.Perfectoid.ACris
 
-attribute [local instance] tiltWittAlgebra
-
-variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Group Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
+variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
 /-- `β` **is a linear Frobenius** of `(s, m)`: it is a `B_max`-linear endomorphism of `B_max ⊗ V`
 that agrees with `φ ^ m (j s) ⊗ ρ s` on the potential periods. -/

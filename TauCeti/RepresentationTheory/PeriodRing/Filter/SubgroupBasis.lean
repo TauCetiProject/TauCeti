@@ -55,6 +55,10 @@ fixed by some `H i` with `p i`. Consequently:
   generation of `B ⊗[F] V` over `B` and regularity of `B` on each `H i`, surjectivity of
   `periodComparisonFilter B E l` equals bijectivity of
   `(ρ.comp (H i).subtype).periodComparison B E` for some `i` with `p i`.
+* `Representation.periodComparisonFilter_surjective_iff_exists_principal_of_hasBasis`: for `V`
+  finitely generated over a coefficient ring commuting with the action and any basis of `l`,
+  surjectivity of `periodComparisonFilter B E l` equals its surjectivity along the principal
+  filter of one basis set.
 
 ## Provenance
 
@@ -180,20 +184,20 @@ end Basis
 -- The coefficient ring may be larger than the base ring of the period tensor product.
 section FiniteOverCoefficients
 
-variable {F R G V : Type*} (B E : Type*) [CommRing F] [CommRing R] [Algebra F R]
-  [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V] [Module R V] [IsScalarTower F R V]
-  [Group G] [MulSemiringAction G B] [SMulCommClass G F B]
-  [CommRing E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
+variable {F R G V : Type*} (B E : Type*) [CommSemiring F] [CommSemiring R] [Algebra F R]
+  [CommSemiring B] [Algebra F B] [AddCommMonoid V] [Module F V] [Module R V] [IsScalarTower F R V]
+  [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
+  [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
 
 /-- If `V` is finitely generated over the coefficient ring, surjectivity of comparison along a
-filter with a subgroup basis is equivalent to surjectivity along one of the basis subgroups. -/
+filter with a basis is equivalent to surjectivity along the principal filter of one basis set. -/
 theorem periodComparisonFilter_surjective_iff_exists_principal_of_hasBasis
     [Module.Finite R V] (ρ : Representation R G V)
-    {I : Type*} {l : Filter G} {p : I → Prop} {H : I → Subgroup G}
-    (hl : l.HasBasis p (fun i ↦ (H i : Set G))) :
+    {I : Type*} {l : Filter G} {p : I → Prop} {H : I → Set G}
+    (hl : l.HasBasis p H) :
     Function.Surjective ((ρ.restrictScalars F).periodComparisonFilter B E l) ↔
       ∃ i, p i ∧ Function.Surjective
-        ((ρ.restrictScalars F).periodComparisonFilter B E (𝓟 (H i : Set G))) := by
+        ((ρ.restrictScalars F).periodComparisonFilter B E (𝓟 (H i))) := by
   classical
   let σ := ρ.restrictScalars F
   constructor
@@ -207,16 +211,13 @@ theorem periodComparisonFilter_surjective_iff_exists_principal_of_hasBasis
       (eventually_all_finset s).2 fun v _ ↦ (eventually_all_finset (T v)).2 fun d hd ↦
         (σ.mem_periodInvariantsFilter_iff l).1 (hT v hd)
     obtain ⟨i, hpi, hi⟩ := hl.eventually_iff.1 he
-    let P := σ.periodInvariantsFilter B E (𝓟 (H i : Set G))
+    let P := σ.periodInvariantsFilter B E (𝓟 (H i))
     have hP (v) (hvs : v ∈ s) : (T v : Set (B ⊗[F] V)) ⊆ P := by
       intro d hd
       exact (σ.mem_periodInvariantsFilter_iff _).2
         (Filter.mem_principal.2 fun g hg ↦ hi hg v hvs d hd)
     let c (a : R) : σ.IntertwiningMap σ :=
-      { toLinearMap := Algebra.lsmul F F V a
-        isIntertwining' := fun g ↦ LinearMap.ext fun v ↦ by
-          simp only [LinearMap.comp_apply, Algebra.lsmul_coe, σ, restrictScalars_apply]
-          exact (map_smul (ρ g) a v).symm }
+      (Algebra.lsmul F F V a).intertwiningMap_of_isIntertwiningMap σ σ (fun g v ↦ by simp [σ])
     have hc (a : R) : ∀ x ∈ Submodule.span B (P : Set (B ⊗[F] V)),
         (c a).toLinearMap.baseChange B x ∈ Submodule.span B (P : Set (B ⊗[F] V)) := by
       refine (Submodule.span_le (p := (Submodule.span B _).comap _)).2 fun y hy ↦
@@ -230,7 +231,8 @@ theorem periodComparisonFilter_surjective_iff_exists_principal_of_hasBasis
       | zero => simp
       | add v w _ _ hv hw => rw [TensorProduct.tmul_add]; exact add_mem hv hw
       | smul a v _ hv =>
-        simpa only [LinearMap.baseChange_tmul, c, Algebra.lsmul_coe] using hc a _ hv
+        simpa only [LinearMap.baseChange_tmul, c, IntertwiningMap.toLinearMap_apply,
+          LinearMap.toIntertwiningMap, Algebra.lsmul_coe] using hc a _ hv
     refine ⟨i, hpi, (σ.periodComparisonFilter_surjective_iff_span_eq_top _).2 ?_⟩
     rw [eq_top_iff, ← TauCeti.span_one_tmul_eq_top (R := F) (A := B) (X := (id : V → V))
       (by rw [Set.range_id, Submodule.span_univ])]

@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Action
 public import TauCeti.RingTheory.Perfectoid.AMax.Galois
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
-public import TauCeti.RingTheory.WittVector.PadicInt
 
 /-!
 # Galois actions and scalar Frobenius on the localized period ring
@@ -34,14 +32,9 @@ noncomputable section
 namespace TauCeti.GaloisRep
 
 open Perfectoid TensorProduct Topology
+open scoped TauCeti.Perfectoid.ACris
 
 variable (ℓ : ℕ) [Fact ℓ.Prime]
-
-/-- The structure map `ℤ_ℓ → W(𝓞_ℂ_ℓ♭)` as an algebra. -/
-abbrev tiltWittAlgebra : Algebra ℤ_[ℓ] (WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :=
-  (TauCeti.WittVector.padicIntHom ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)).toAlgebra
-
-attribute [local instance] tiltWittAlgebra
 
 /-- A chosen compatible system `ε` of primitive `ℓ`-power roots of unity in the tilt of `𝓞_ℂ_ℓ`. -/
 def periodRootSystem : PreTilt 𝓞_ℂ_[ℓ] ℓ :=
@@ -67,7 +60,7 @@ theorem bMaxGaloisAction_apply (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl 
         (isPrimitiveRootSystem_periodRootSystem ℓ)) s x :=
   (rfl)
 
-variable {ℓ} {Γ V : Type*} [Group Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
+variable {ℓ} {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
 /-- The scalar action through `j` for the chosen local period ring. -/
 @[expose, instance_reducible]
