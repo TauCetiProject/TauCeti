@@ -35,6 +35,7 @@ and `b` is a value of the Lang map of the `n`-th iterate of the endomorphism of 
 
 * `MonoidHom.conjComp s φ`: the endomorphism `b ↦ φ ∘ b ∘ s⁻¹` of `X →* U`.
 * `MulEquiv.intDualAddEquiv s`: the automorphism `λ ↦ λ ∘ s⁻¹` of `X^∨`.
+* `MonoidHom.intDualMulEquiv`: the isomorphism from the group of homomorphisms `X →* ℤ` to `X^∨`.
 * `MonoidHom.toIntDual o`: the homomorphism `b ↦ o ∘ b` from `X →* U` to `X^∨`.
 * `MonoidHom.ofIntDual u`: the homomorphism from `X^∨` to `X →* U` sending `λ` to
   `x ↦ u ^ λ(x)`.
@@ -126,13 +127,27 @@ end ConjComp
 
 section IntDual
 
+/-- The isomorphism from the group of homomorphisms from `X` to `ℤ`, written multiplicatively, to the
+dual `Hom(X, ℤ)`. -/
+def intDualMulEquiv :
+    (X →* Multiplicative ℤ) ≃* Multiplicative (Module.Dual ℤ (Additive X)) :=
+  toAdditiveLeftMulEquiv.trans (addMonoidHomLequivInt ℤ).toAddEquiv.toMultiplicative
+
+@[simp]
+theorem toAdd_intDualMulEquiv_apply_ofMul (f : X →* Multiplicative ℤ) (x : X) :
+    (intDualMulEquiv f).toAdd (.ofMul x) = (f x).toAdd :=
+  (rfl)
+
+@[simp]
+theorem intDualMulEquiv_symm_apply_apply (l : Multiplicative (Module.Dual ℤ (Additive X))) (x : X) :
+    intDualMulEquiv.symm l x = .ofAdd (l.toAdd (.ofMul x)) :=
+  (rfl)
+
 /-- Composition with `o : U →* ℤ`, as a homomorphism from the group of homomorphisms `X →* U` to
 the dual `Hom(X, ℤ)`. -/
 def toIntDual (o : U →* Multiplicative ℤ) :
-    (X →* U) →* Multiplicative (Module.Dual ℤ (Additive X)) where
-  toFun b := .ofAdd (o.comp b).toAdditiveLeft.toIntLinearMap
-  map_one' := Multiplicative.toAdd.injective <| LinearMap.ext fun x ↦ by simp
-  map_mul' b c := Multiplicative.toAdd.injective <| LinearMap.ext fun x ↦ by simp
+    (X →* U) →* Multiplicative (Module.Dual ℤ (Additive X)) :=
+  intDualMulEquiv.toMonoidHom.comp (compHom o)
 
 @[simp]
 theorem toAdd_toIntDual_apply_ofMul (o : U →* Multiplicative ℤ) (b : X →* U) (x : X) :
@@ -147,15 +162,13 @@ theorem mem_ker_toIntDual {o : U →* Multiplicative ℤ} {b : X →* U} :
 /-- The homomorphism from the dual `Hom(X, ℤ)` to the group of homomorphisms `X →* U` which sends
 `λ` to `x ↦ u ^ λ(x)`, for `u : U`. If `X` is the character group of a torus `T` and `U = Lˣ`, then
 `λ` is a cocharacter of `T` and its image is the point `λ(u)` of `T`. -/
-def ofIntDual (u : U) : Multiplicative (Module.Dual ℤ (Additive X)) →* (X →* U) where
-  toFun l := (zpowersHom U u).comp (AddMonoidHom.toMultiplicativeRight l.toAdd.toAddMonoidHom)
-  map_one' := MonoidHom.ext fun x ↦ by simp
-  map_mul' l m := MonoidHom.ext fun x ↦ by simp [zpow_add]
+def ofIntDual (u : U) : Multiplicative (Module.Dual ℤ (Additive X)) →* (X →* U) :=
+  (compHom (zpowersHom U u)).comp intDualMulEquiv.symm.toMonoidHom
 
 @[simp]
 theorem ofIntDual_apply_apply (u : U) (l : Multiplicative (Module.Dual ℤ (Additive X)))
-    (x : X) : ofIntDual u l x = u ^ l.toAdd (.ofMul x) := by
-  simp [ofIntDual]
+    (x : X) : ofIntDual u l x = u ^ l.toAdd (.ofMul x) :=
+  (rfl)
 
 /-- If `o u = 1`, then `λ` is recovered from the homomorphism `x ↦ u ^ λ(x)`. -/
 theorem toIntDual_ofIntDual {o : U →* Multiplicative ℤ} {u : U}

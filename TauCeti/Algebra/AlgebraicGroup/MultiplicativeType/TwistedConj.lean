@@ -32,25 +32,18 @@ depends only on the class of `b`. It is the *Newton cocharacter* of the class.
 
 ## Main definitions
 
-* `TauCeti.MultiplicativeType.cocharacterAut`: the action of `σ` on `X_*`.
-* `TauCeti.MultiplicativeType.cocharacterCoinvariantsMap`: the map on the coinvariants of `σ` on
-  `X_*` induced by a morphism of groups.
 * `TauCeti.MultiplicativeType.cocharacterOfPoint`: the homomorphism from `T(L)` to `X_*` given by
   `o`.
 * `TauCeti.MultiplicativeType.pointOfCocharacter`: the point `λ(u)` of `T`, for `λ` in `X_*` and `u`
   in `Lˣ`.
 * `TauCeti.MultiplicativeType.twistedConjClassesEquivCoinvariants`: the bijection from the
   `σ`-conjugacy classes of `T(L)` to the coinvariants of `σ` on `X_*`.
-* `TauCeti.MultiplicativeType.cocharacterAverage`: the average of a cocharacter over the powers of
-  `σ`.
 * `TauCeti.MultiplicativeType.newtonCocharacter`: the Newton cocharacter of a `σ`-conjugacy class.
 
 ## Main results
 
 * `TauCeti.MultiplicativeType.exists_isPeriodicPt_groupLike`: some power `σⁿ` with `n ≠ 0` acts
   trivially on `X`.
-* `TauCeti.MultiplicativeType.dualTensorHom_cocharacterAverage_apply`: the pairing of the average of
-  a cocharacter with a character is an average over the powers of `σ`.
 * `TauCeti.MultiplicativeType.rationalCocharacterRepresentation_newtonCocharacter`: Newton
   cocharacters are invariant under `σ`.
 * `TauCeti.MultiplicativeType.newtonCocharacter_twistedConjClassesEquivCoinvariants_symm_mk`: the
@@ -96,197 +89,6 @@ theorem exists_isPeriodicPt_groupLike (σ : L ≃ₐ[k] L) :
 
 end Periodic
 
-section Cocharacter
-
-variable {k L H : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L] [CommSemiring H]
-  [HopfAlgebra k H]
-
-variable (H) in
-/-- The action of an automorphism `σ` of `L` over `k` on the group `Hom(X, ℤ)` of cocharacters over
-`L`, where `X` is the group of characters over `L`: it sends `λ` to `λ ∘ σ⁻¹`. -/
-noncomputable def cocharacterAut (σ : L ≃ₐ[k] L) :
-    CocharacterGroup k L H ≃+ CocharacterGroup k L H :=
-  (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).intDualAddEquiv
-
-/-- The image `σ λ` of a cocharacter `λ` pairs with a character `χ` as `λ` does with `σ⁻¹ χ`. -/
-@[simp]
-theorem cocharacterAut_apply_ofMul (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H)
-    (χ : CharacterGroup k L H) : cocharacterAut H σ l (.ofMul χ) = l (.ofMul (σ⁻¹ • χ)) := by
-  rw [cocharacterAut, MulEquiv.intDualAddEquiv_apply_ofMul,
-    MulDistribMulAction.toMulEquiv_symm_apply]
-
-/-- The image of a cocharacter `λ` under the inverse of the action of `σ` pairs with a character `χ`
-as `λ` does with `σ χ`. -/
-@[simp]
-theorem cocharacterAut_symm_apply_ofMul (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H)
-    (χ : CharacterGroup k L H) : (cocharacterAut H σ).symm l (.ofMul χ) = l (.ofMul (σ • χ)) := by
-  rw [cocharacterAut, MulEquiv.intDualAddEquiv_symm_apply_ofMul,
-    MulDistribMulAction.toMulEquiv_apply]
-
-/-- The `n`-th iterate of the action of `σ` on cocharacters sends `λ` to `λ ∘ σ⁻ⁿ`. -/
-@[simp]
-theorem iterate_cocharacterAut_apply_ofMul (σ : L ≃ₐ[k] L) (n : ℕ) (l : CocharacterGroup k L H)
-    (χ : CharacterGroup k L H) :
-    (cocharacterAut H σ)^[n] l (.ofMul χ) = l (.ofMul (σ⁻¹ ^ n • χ)) := by
-  induction n generalizing χ with
-  | zero => rw [iterate_zero_apply, pow_zero, one_smul]
-  | succ n ih => rw [iterate_succ_apply', cocharacterAut_apply_ofMul, ih, smul_smul, ← pow_succ]
-
-/-- If `σⁿ` acts trivially on the characters, it acts trivially on the cocharacters. -/
-theorem isPeriodicPt_cocharacterAut {σ : L ≃ₐ[k] L} {n : ℕ}
-    (hσ : ∀ χ : CharacterGroup k L H,
-      IsPeriodicPt (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ) n χ)
-    (l : CocharacterGroup k L H) : IsPeriodicPt (cocharacterAut H σ) n l := by
-  rw [cocharacterAut]
-  exact MulEquiv.isPeriodicPt_intDualAddEquiv _ hσ l
-
-/-- The action of `σ` on cocharacters is contragredient to the action on characters. -/
-theorem cocharacterAut_apply (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
-    cocharacterAut H σ l = (ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual σ l :=
-  LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, dual_apply, Module.Dual.transpose_apply,
-      LinearMap.comp_apply, ofMulDistribMulAction_apply_apply, toMul_ofMul]
-
-/-- The map on characters induced by a morphism of coordinate rings commutes with `σ`. -/
-theorem semiconj_characterMap {H' : Type*} [CommSemiring H'] [HopfAlgebra k H'] (φ : H →ₐc[k] H')
-    (σ : L ≃ₐ[k] L) :
-    Semiconj (characterMap L φ) (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
-      (MulDistribMulAction.toMulEquiv (CharacterGroup k L H') σ) := fun χ ↦ by
-  rw [MulDistribMulAction.toMulEquiv_apply, MulDistribMulAction.toMulEquiv_apply,
-    characterMap_smul]
-
-/-- If `σ` acts on the characters by inversion, it acts on the cocharacters by `-1`. -/
-theorem cocharacterAut_eq_neg_of_smul_eq_inv {σ : L ≃ₐ[k] L}
-    (hinv : ∀ χ : CharacterGroup k L H, σ • χ = χ⁻¹) : cocharacterAut H σ = AddEquiv.neg _ := by
-  refine AddEquiv.ext fun l ↦ LinearMap.ext fun x ↦ ?_
-  have h : σ⁻¹ • x.toMul = x.toMul⁻¹ := by rw [inv_smul_eq_iff, hinv, inv_inv]
-  rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, h, ofMul_inv, map_neg,
-    AddEquiv.neg_apply, LinearMap.neg_apply]
-
-/-- The map on cocharacters induced by a morphism of coordinate rings commutes with `σ`. -/
-theorem cocharacterMap_cocharacterAut {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
-    (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H') :
-    cocharacterMap L φ (cocharacterAut H' σ l) = cocharacterAut H σ (cocharacterMap L φ l) := by
-  rw [cocharacterMap_def, cocharacterAut, cocharacterAut,
-    MulEquiv.dualMap_intDualAddEquiv (semiconj_characterMap φ σ)]
-
-/-- The map on the coinvariants of `σ` on cocharacters induced by a morphism `φ : H →ₐc[k] H'` of
-coordinate rings, that is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
-noncomputable def cocharacterCoinvariantsMap {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
-    (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) :
-    (cocharacterAut H' σ).zpowersRepresentation.Coinvariants →+
-      (cocharacterAut H σ).zpowersRepresentation.Coinvariants :=
-  (Coinvariants.map _ _ ((cocharacterMap L φ).toAddMonoidHom.zpowersIntertwiningMap fun l ↦ by
-    rw [LinearMap.toAddMonoidHom_coe, cocharacterMap_cocharacterAut])).toAddMonoidHom
-
-/-- The induced map sends the class of a cocharacter `λ` to the class of its image. -/
-@[simp]
-theorem cocharacterCoinvariantsMap_mk {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
-    (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H') :
-    cocharacterCoinvariantsMap φ σ (Coinvariants.mk (cocharacterAut H' σ).zpowersRepresentation l) =
-      Coinvariants.mk (cocharacterAut H σ).zpowersRepresentation (cocharacterMap L φ l) := by
-  rw [cocharacterCoinvariantsMap, LinearMap.toAddMonoidHom_coe, Coinvariants.map_mk,
-    AddMonoidHom.coe_zpowersIntertwiningMap, LinearMap.toAddMonoidHom_coe]
-
-variable (H) in
-/-- The identity of the coordinate ring induces the identity on coinvariants. -/
-@[simp]
-theorem cocharacterCoinvariantsMap_id (σ : L ≃ₐ[k] L) :
-    cocharacterCoinvariantsMap (BialgHom.id k H) σ = AddMonoidHom.id _ :=
-  AddMonoidHom.ext fun x ↦ by
-    obtain ⟨l, rfl⟩ := Coinvariants.mk_surjective _ x
-    rw [cocharacterCoinvariantsMap_mk, cocharacterMap_id, LinearMap.id_apply, AddMonoidHom.id_apply]
-
-/-- The map on coinvariants induced by a composite of morphisms of coordinate rings is the composite
-of the induced maps, in the opposite order. -/
-theorem cocharacterCoinvariantsMap_comp {H' H'' : Type*} [CommSemiring H'] [HopfAlgebra k H']
-    [CommSemiring H''] [HopfAlgebra k H''] (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) :
-    cocharacterCoinvariantsMap (ψ.comp φ) σ =
-      (cocharacterCoinvariantsMap φ σ).comp (cocharacterCoinvariantsMap ψ σ) :=
-  AddMonoidHom.ext fun x ↦ by
-    obtain ⟨l, rfl⟩ := Coinvariants.mk_surjective _ x
-    rw [AddMonoidHom.comp_apply, cocharacterCoinvariantsMap_mk, cocharacterCoinvariantsMap_mk,
-      cocharacterCoinvariantsMap_mk, cocharacterMap_comp, LinearMap.comp_apply]
-
-/-- The average of a cocharacter over `L` over the powers of an automorphism `σ` of `L` over `k`, as
-a rational cocharacter. -/
-noncomputable def cocharacterAverage (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
-    RationalCocharacterGroup k L H :=
-  (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ).intDualAverage l
-
-/-- If `σⁿ` fixes `λ` and `n ≠ 0`, the average of `λ` is the sum of the `σⁱ λ` for `i < n`, divided
-by `n`. -/
-theorem cocharacterAverage_eq {σ : L ≃ₐ[k] L} {n : ℕ} (hn : n ≠ 0) {l : CocharacterGroup k L H}
-    (hl : IsPeriodicPt (cocharacterAut H σ) n l) :
-    cocharacterAverage σ l =
-      (∑ i ∈ Finset.range n, (cocharacterAut H σ)^[i] l) ⊗ₜ (n : ℚ)⁻¹ := by
-  rw [cocharacterAut] at hl ⊢
-  rw [cocharacterAverage, MulEquiv.intDualAverage_eq _ hn hl]
-
-/-- The average of a cocharacter `λ` is `0` if `λ` is not periodic under `σ`. -/
-theorem cocharacterAverage_of_notMem_periodicPts {σ : L ≃ₐ[k] L} {l : CocharacterGroup k L H}
-    (hl : l ∉ periodicPts (cocharacterAut H σ)) : cocharacterAverage σ l = 0 := by
-  rw [cocharacterAut] at hl
-  rw [cocharacterAverage, MulEquiv.intDualAverage_of_notMem_periodicPts _ hl]
-
-/-- The averages of `λ` and `m + λ - σ m` agree if `m` is periodic under `σ`. -/
-theorem cocharacterAverage_add_sub {σ : L ≃ₐ[k] L} {m : CocharacterGroup k L H}
-    (hm : m ∈ periodicPts (cocharacterAut H σ)) (l : CocharacterGroup k L H) :
-    cocharacterAverage σ (m + l - cocharacterAut H σ m) = cocharacterAverage σ l := by
-  rw [cocharacterAut] at hm ⊢
-  rw [cocharacterAverage, MulEquiv.intDualAverage_add_sub _ hm, cocharacterAverage]
-
-/-- **Naturality of the average.** If `λ` is periodic under `σ`, the map on cocharacters induced by
-a morphism of coordinate rings carries the average of `λ` to the average of the image of `λ`. -/
-theorem rTensor_cocharacterMap_cocharacterAverage {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
-    (φ : H →ₐc[k] H') {σ : L ≃ₐ[k] L} {l : CocharacterGroup k L H'}
-    (hl : l ∈ periodicPts (cocharacterAut H' σ)) :
-    (cocharacterMap L φ).rTensor ℚ (cocharacterAverage σ l) =
-      cocharacterAverage σ (cocharacterMap L φ l) := by
-  rw [cocharacterAut] at hl
-  rw [cocharacterMap_def, cocharacterAverage, cocharacterAverage,
-    MulEquiv.rTensor_dualMap_intDualAverage (semiconj_characterMap φ σ) hl]
-
-/-- The average of a cocharacter over the powers of `σ` is invariant under `σ`. -/
-@[simp]
-theorem rationalCocharacterRepresentation_cocharacterAverage (σ : L ≃ₐ[k] L)
-    (l : CocharacterGroup k L H) :
-    rationalCocharacterRepresentation k L H σ (cocharacterAverage σ l) =
-      cocharacterAverage σ l := by
-  have h : (ofMulDistribMulAction (L ≃ₐ[k] L) (CharacterGroup k L H)).dual σ =
-      (cocharacterAut H σ).toAddMonoidHom.toIntLinearMap :=
-    LinearMap.ext fun l ↦ (cocharacterAut_apply σ l).symm
-  have htriv : Representation.trivial ℤ (L ≃ₐ[k] L) ℚ σ = LinearMap.id :=
-    LinearMap.ext fun q ↦ Representation.trivial_apply ℤ σ q
-  rw [rationalCocharacterRepresentation_def, tprod_apply, h, htriv, ← LinearMap.rTensor_def,
-    cocharacterAut, cocharacterAverage, MulEquiv.rTensor_intDualAddEquiv_intDualAverage]
-
-/-- If `σⁿ` fixes `λ` and `n ≠ 0`, the pairing of the average of `λ` with a character `χ`
-is the average of the values of `λ` at the `σʲ χ` for `j < n`. -/
-theorem dualTensorHom_cocharacterAverage_apply {σ : L ≃ₐ[k] L} {n : ℕ} (hn : n ≠ 0)
-    {l : CocharacterGroup k L H} (hl : IsPeriodicPt (cocharacterAut H σ) n l)
-    (χ : CharacterGroup k L H) :
-    dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul χ) =
-      (∑ j ∈ Finset.range n, l (.ofMul (σ ^ j • χ)) : ℤ) / n := by
-  have hl' := hl
-  rw [cocharacterAut] at hl'
-  -- as the average is invariant, `χ` can be replaced by `σ⁻¹ χ`
-  rw [← rationalCocharacterRepresentation_cocharacterAverage,
-    dualTensorHom_rationalCocharacterRepresentation_apply,
-    cocharacterAverage, MulEquiv.dualTensorHom_intDualAverage_apply _ hn hl',
-    ← Finset.sum_range_reflect]
-  -- reversing the sum over a period turns `σ⁻¹` into `σ`
-  refine congrArg (fun m : ℤ ↦ (m : ℚ) / n) (Finset.sum_congr rfl fun j hj ↦ ?_)
-  have hj' : j < n := Finset.mem_range.mp hj
-  have hσ : σ⁻¹ ^ (n - 1 - j) * σ⁻¹ = σ⁻¹ ^ n * σ ^ j := by
-    rw [← pow_succ, show n - 1 - j + 1 = n - j by lia, inv_pow_sub σ hj'.le, inv_pow]
-  conv_rhs => rw [← hl.eq]
-  rw [← MulEquiv.iterate_intDualAddEquiv_apply_ofMul, ← cocharacterAut,
-    iterate_cocharacterAut_apply_ofMul, iterate_cocharacterAut_apply_ofMul, smul_smul, smul_smul,
-    hσ]
-
-end Cocharacter
-
 variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H]
   [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
 
@@ -296,15 +98,6 @@ theorem mem_periodicPts_cocharacterAut [Group.FG (CharacterGroup k L H)] (σ : L
     (l : CocharacterGroup k L H) : l ∈ periodicPts (cocharacterAut H σ) :=
   have ⟨n, hn, h⟩ := exists_isPeriodicPt_groupLike H σ
   ⟨n, Nat.pos_of_ne_zero hn, isPeriodicPt_cocharacterAut h l⟩
-
-/-- The average of cocharacters is additive if the group of characters is finitely generated. -/
-theorem cocharacterAverage_add [Group.FG (CharacterGroup k L H)] (σ : L ≃ₐ[k] L)
-    (l m : CocharacterGroup k L H) :
-    cocharacterAverage σ (l + m) = cocharacterAverage σ l + cocharacterAverage σ m := by
-  have h := mem_periodicPts_cocharacterAut (H := H) σ
-  rw [cocharacterAut] at h
-  rw [cocharacterAverage, MulEquiv.intDualAverage_add _ (h l) (h m), cocharacterAverage,
-    cocharacterAverage]
 
 variable (hsplit : SplitsOver k L H)
 
@@ -365,16 +158,16 @@ theorem toAdd_cocharacterOfPoint_mapValue (ho : o.comp (Units.map (σ : L →* L
     (b : WithConv (H →ₐ[k] L)) :
     (cocharacterOfPoint hsplit o (AlgHom.mapValue (σ : L →ₐ[k] L) b)).toAdd =
       cocharacterAut H σ (cocharacterOfPoint hsplit o b).toAdd := by
-  rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply, splitPointsMulEquiv_mapValue,
-    MonoidHom.toAdd_toIntDual_conjComp ho, cocharacterAut]
+  rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply, splitPointsMulEquiv_mapValue_algEquiv,
+    MonoidHom.toAdd_toIntDual_conjComp ho, cocharacterAut_def]
 
 /-- The image under `σ` of the point `λ(u)` is the point `(σ λ)(σ u)`. -/
 theorem mapValue_pointOfCocharacter (σ : L ≃ₐ[k] L) (u : Lˣ) (l : CocharacterGroup k L H) :
     AlgHom.mapValue (σ : L →ₐ[k] L) (pointOfCocharacter hsplit u (.ofAdd l)) =
       pointOfCocharacter hsplit (Units.map (σ : L →* L) u) (.ofAdd (cocharacterAut H σ l)) := by
   apply (splitPointsMulEquiv L hsplit).injective
-  rw [splitPointsMulEquiv_mapValue, splitPointsMulEquiv_pointOfCocharacter,
-    splitPointsMulEquiv_pointOfCocharacter, MonoidHom.conjComp_ofIntDual, cocharacterAut]
+  rw [splitPointsMulEquiv_mapValue_algEquiv, splitPointsMulEquiv_pointOfCocharacter,
+    splitPointsMulEquiv_pointOfCocharacter, MonoidHom.conjComp_ofIntDual, cocharacterAut_def]
 
 section Map
 
@@ -424,12 +217,12 @@ private theorem bijective_toCoinvariants_cocharacterOfPoint :
   -- translate to homomorphisms `X →* Lˣ`, where the bijection is known
   rw [MonoidHom.TwistedConjClasses.toCoinvariants_mk,
     MonoidHom.TwistedConjClasses.toCoinvariants_mk, cocharacterOfPoint_apply,
-    cocharacterOfPoint_apply, cocharacterAut,
+    cocharacterOfPoint_apply, cocharacterAut_def,
     ← MonoidHom.conjCompClassesEquivCoinvariants_mk ho hsurj ⟨n, hσ, hlang n hn⟩,
     ← MonoidHom.conjCompClassesEquivCoinvariants_mk ho hsurj ⟨n, hσ, hlang n hn⟩,
     EmbeddingLike.apply_eq_iff_eq] at h
   apply (MonoidHom.TwistedConjClasses.congr (τ := MonoidHom.conjComp _ _)
-    (splitPointsMulEquiv L hsplit) (splitPointsMulEquiv_comp_mapValue hsplit σ)).injective
+    (splitPointsMulEquiv L hsplit) (splitPointsMulEquiv_comp_mapValue_algEquiv hsplit σ)).injective
   rw [MonoidHom.TwistedConjClasses.congr_mk, MonoidHom.TwistedConjClasses.congr_mk, h]
 
 /-- **The `σ`-conjugacy classes of a torus which splits over `L`.** Let `T = Spec H` be an affine

@@ -38,11 +38,12 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
   sends a character to its value at the point.
-* `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapDomain`: the isomorphism is natural in the
-  group.
-* `TauCeti.MultiplicativeType.splitPointsMulEquiv_comp_mapValue`,
-  `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue`: the isomorphism carries the action of
-  `σ` on `T(L)` to `MonoidHom.conjComp`.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue`,
+  `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapDomain`: the isomorphism is natural in the
+  `L`-algebra and in the group.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_comp_mapValue_algEquiv`,
+  `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_algEquiv`: the isomorphism carries the
+  action of `σ` on `T(L)` to `MonoidHom.conjComp`.
 -/
 
 public section
@@ -94,6 +95,23 @@ theorem liftEquiv_splitPointsMulEquiv_symm_apply (f : CharacterGroup k L H →* 
     AlgHom.liftEquiv k L H A ((splitPointsMulEquiv A hsplit).symm f).ofConv χ.val = f χ := by
   rw [← val_splitPointsMulEquiv_apply A hsplit, MulEquiv.apply_symm_apply]
 
+variable {A} in
+/-- **Naturality in the algebra.** Let `f : A →ₐ[L] B` be a homomorphism of `L`-algebras. The
+homomorphism attached to the image `f ∘ b` of a point `b` with values in `A` is the composite of the
+homomorphism attached to `b` with the map `Aˣ → Bˣ` induced by `f`. -/
+theorem splitPointsMulEquiv_mapValue {B : Type*} [CommSemiring B] [Algebra L B] [Algebra k B]
+    [IsScalarTower k L B] (f : A →ₐ[L] B) (b : WithConv (H →ₐ[k] A)) :
+    splitPointsMulEquiv B hsplit (AlgHom.mapValue (f.restrictScalars k) b) =
+      (Units.map (f : A →* B)).comp (splitPointsMulEquiv A hsplit b) := by
+  refine MonoidHom.ext fun χ ↦ Units.ext ?_
+  have h (x : L ⊗[k] H) : AlgHom.liftEquiv k L H B ((f.restrictScalars k).comp b.ofConv) x =
+      f (AlgHom.liftEquiv k L H A b.ofConv x) := by
+    induction x with
+    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+    | tmul a h => simp
+  rw [val_splitPointsMulEquiv_apply, AlgHom.mapValue_apply, h, MonoidHom.comp_apply, Units.coe_map,
+    MonoidHom.coe_ofClass, val_splitPointsMulEquiv_apply]
+
 /-- **Naturality in the group.** Let `φ : H →ₐc[k] H'` be a morphism of coordinate rings. The
 homomorphism attached to the image `b ∘ φ` of a point `b` of `Spec H'` is the composite of the map
 on characters induced by `φ` with the homomorphism attached to `b`. -/
@@ -121,7 +139,7 @@ variable {k L H : Type*} [CommSemiring k] [CommRing L] [NoZeroDivisors L] [Algeb
 
 /-- An automorphism `σ` of `L` over `k` acts on the points of `H` in `L`, viewed as homomorphisms
 from the characters to `Lˣ`, by `b ↦ σ ∘ b ∘ σ⁻¹`. -/
-theorem splitPointsMulEquiv_comp_mapValue (σ : L ≃ₐ[k] L) :
+theorem splitPointsMulEquiv_comp_mapValue_algEquiv (σ : L ≃ₐ[k] L) :
     ((splitPointsMulEquiv L hsplit : WithConv (H →ₐ[k] L) →* _)).comp
         (AlgHom.mapValue (σ : L →ₐ[k] L)) =
       (MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
@@ -139,12 +157,12 @@ theorem splitPointsMulEquiv_comp_mapValue (σ : L ≃ₐ[k] L) :
     MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul] using h
 
 /-- The homomorphism attached to the image `σ(b)` of a point `b` is `σ ∘ b ∘ σ⁻¹`. -/
-theorem splitPointsMulEquiv_mapValue (σ : L ≃ₐ[k] L) (b : WithConv (H →ₐ[k] L)) :
+theorem splitPointsMulEquiv_mapValue_algEquiv (σ : L ≃ₐ[k] L) (b : WithConv (H →ₐ[k] L)) :
     splitPointsMulEquiv L hsplit (AlgHom.mapValue (σ : L →ₐ[k] L) b) =
       MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
         (Units.map (σ : L →* L)) (splitPointsMulEquiv L hsplit b) := by
   simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass] using
-    DFunLike.congr_fun (splitPointsMulEquiv_comp_mapValue hsplit σ) b
+    DFunLike.congr_fun (splitPointsMulEquiv_comp_mapValue_algEquiv hsplit σ) b
 
 end Frobenius
 
