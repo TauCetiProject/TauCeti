@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
-public import TauCeti.Probability.Approximation.Poisson.LocalDependence
+public import TauCeti.Probability.Approximation.Poisson.ChenStein
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -71,9 +71,7 @@ private theorem occurrences_le_occurrences_add_one {i : ι} {x y : ι → Bool}
   rw [Finset.mem_insert, Finset.mem_filter]
   by_cases hji : j = i
   · exact .inl hji
-  · have hle := h j hji
-    rw [hj.2] at hle
-    exact .inr ⟨Finset.mem_univ j, top_le_iff.1 hle⟩
+  · exact .inr ⟨Finset.mem_univ j, Bool.le_iff_imp.1 (h j hji) hj.2⟩
 
 omit [Fintype ι] in
 /-- The mean of the `i`-th indicator times `g` is the probability of the `i`-th event times the
@@ -84,9 +82,8 @@ private theorem integral_toNat_mul_eq_measureReal_mul_integral_cond (ξ : Measur
       ξ.real {x | x i = true} * ∫ x, g x ∂ξ[|{x | x i = true}] := by
   have hs : MeasurableSet {x : ι → Bool | x i = true} :=
     measurableSet_eq_fun (measurable_pi_apply i) measurable_const
-  have h := ξ.toNNReal_smul_integral_cond_eq_setIntegral {x | x i = true} g (measure_ne_top _ _)
-  rw [NNReal.smul_def, ENNReal.coe_toNNReal_eq_toReal, smul_eq_mul] at h
-  rw [measureReal_def, h, ← integral_indicator hs]
+  rw [← smul_eq_mul, ξ.measureReal_smul_integral_cond_eq_setIntegral _ g (measure_ne_top _ _),
+    ← integral_indicator hs]
   congr 1
   funext x
   cases hx : x i <;> simp [hx]
@@ -100,12 +97,22 @@ private theorem abs_integral_stein_summand_le {ξ : Measure (ι → Bool)} [IsPr
     |∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) - (x i).toNat * f (occurrences x)) ∂ξ| ≤
       D * (ξ.real {x | x i = true} * (intensity ξ + 1) -
         ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ) := by
-  rw [integral_sub .of_finite .of_finite, integral_const_mul,
-    integral_toNat_mul_eq_measureReal_mul_integral_cond,
-    integral_toNat_mul_eq_measureReal_mul_integral_cond ξ i fun x ↦ (occurrences x : ℝ),
-    ← integral_occurrences, ← mul_sub, abs_mul, abs_of_nonneg measureReal_nonneg]
+  have hL : ∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) -
+      (x i).toNat * f (occurrences x)) ∂ξ = ξ.real {x | x i = true} *
+        (∫ x, f (occurrences x + 1) ∂ξ - ∫ x, f (occurrences x) ∂ξ[|{x | x i = true}]) := by
+    rw [integral_sub .of_finite .of_finite, integral_const_mul,
+      integral_toNat_mul_eq_measureReal_mul_integral_cond, mul_sub]
+  have hR : D * (ξ.real {x | x i = true} * (intensity ξ + 1) -
+      ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ) = ξ.real {x | x i = true} *
+        (D * (∫ x, (occurrences x : ℝ) ∂ξ + 1 -
+          ∫ x, (occurrences x : ℝ) ∂ξ[|{x | x i = true}])) := by
+    rw [integral_toNat_mul_eq_measureReal_mul_integral_cond ξ i fun x ↦ (occurrences x : ℝ),
+      integral_occurrences ξ]
+    ring
+  rw [hL, hR, abs_mul, abs_of_nonneg measureReal_nonneg]
   rcases eq_or_ne (ξ {x | x i = true}) 0 with h0 | h0
   · simp [measureReal_def, h0]
+  refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
   obtain ⟨γ, hγ, hmono⟩ := hc h0
   have := hγ.isProbabilityMeasure
   -- Transfer the four means to the coupling `γ`, where the pairs can be compared pointwise.
@@ -121,20 +128,17 @@ private theorem abs_integral_stein_summand_le {ξ : Measure (ι → Bool)} [IsPr
   have e₄ : ∫ z, (occurrences z.2 : ℝ) ∂γ = ∫ x, (occurrences x : ℝ) ∂ξ[|{x | x i = true}] :=
     hγ.integral_comp_snd (f := fun x ↦ (occurrences x : ℝ))
       (measurable_of_finite _).aestronglyMeasurable
-  have key : |∫ z, (f (occurrences z.1 + 1) - f (occurrences z.2)) ∂γ| ≤
-      ∫ z, D * ((occurrences z.1 : ℝ) + 1 - occurrences z.2) ∂γ := by
-    refine abs_integral_le_integral_abs.trans (integral_mono_ae .of_finite .of_finite ?_)
-    filter_upwards [hmono] with z hz
-    have hle : ((occurrences z.2 : ℕ) : ℝ) ≤ occurrences z.1 + 1 := by
-      exact_mod_cast occurrences_le_occurrences_add_one hz
-    have h := hf (occurrences z.1 + 1) (occurrences z.2)
-    push_cast at h
-    rwa [abs_of_nonneg (a := (occurrences z.1 : ℝ) + 1 - occurrences z.2) (by linarith)] at h
-  rw [integral_sub .of_finite .of_finite, e₁, e₂, integral_const_mul,
-    integral_sub .of_finite .of_finite, integral_add .of_finite (integrable_const _), e₃, e₄,
-    integral_const, probReal_univ, one_smul] at key
-  refine (mul_le_mul_of_nonneg_left key measureReal_nonneg).trans_eq ?_
-  ring
+  have hmean : ∫ z, D * ((occurrences z.1 : ℝ) + 1 - occurrences z.2) ∂γ =
+      D * (∫ z, (occurrences z.1 : ℝ) ∂γ + 1 - ∫ z, (occurrences z.2 : ℝ) ∂γ) := by
+    simp [integral_const_mul, integral_sub, integral_add, Integrable.of_finite]
+  rw [← e₁, ← e₂, ← e₃, ← e₄, ← hmean, ← integral_sub .of_finite .of_finite]
+  refine abs_integral_le_integral_abs.trans (integral_mono_ae .of_finite .of_finite ?_)
+  filter_upwards [hmono] with z hz
+  have hle : ((occurrences z.2 : ℕ) : ℝ) ≤ occurrences z.1 + 1 := by
+    exact_mod_cast occurrences_le_occurrences_add_one hz
+  have h := hf (occurrences z.1 + 1) (occurrences z.2)
+  push_cast at h
+  rwa [abs_of_nonneg (a := (occurrences z.1 : ℝ) + 1 - occurrences z.2) (by linarith)] at h
 
 /-- The terms `pᵢ (λ + 1) - E[xᵢ W]` sum to `λ - Var W`. -/
 private theorem sum_measureReal_mul_sub_integral_eq (ξ : Measure (ι → Bool))
@@ -166,8 +170,8 @@ theorem variance_occurrences_le_intensity (ξ : Measure (ι → Bool))
     variance (fun x ↦ (occurrences x : ℝ)) ξ ≤ intensity ξ := by
   by_cases h0 : ∀ i, ξ {x | x i = true} = 0
   · have hae : (fun x ↦ (occurrences x : ℝ)) =ᵐ[ξ] 0 := by
-      filter_upwards [ae_all_iff.2 fun i ↦ measure_eq_zero_iff_ae_notMem.1 (h0 i)] with x hx
-      simpa [occurrences_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff] using hx
+      filter_upwards [ae_occurrences_eq_zero h0] with x hx
+      simp [hx]
     rw [variance_congr hae, variance_zero]
     exact NNReal.coe_nonneg _
   obtain ⟨i, hi⟩ := not_forall.1 h0
@@ -197,15 +201,7 @@ theorem tvDist_le_of_monotoneCoupling (ξ : Measure (ι → Bool)) [IsProbabilit
       2 * ((1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ) *
         ((intensity ξ : ℝ) - variance (fun x ↦ (occurrences x : ℝ)) ξ) := by
   refine tvDist_le_of_abs_integral_stein_le ξ fun f hf ↦ ?_
-  have hpt : ∀ x : ι → Bool, (intensity ξ : ℝ) * f (occurrences x + 1) -
-      occurrences x * f (occurrences x) = ∑ i, (ξ.real {x | x i = true} *
-        f (occurrences x + 1) - (x i).toNat * f (occurrences x)) := fun x ↦ by
-    have hW : (occurrences x : ℝ) = ∑ i, ((x i).toNat : ℝ) := by
-      rw [occurrences_eq_sum_toNat, Nat.cast_sum]
-    rw [coe_intensity, hW, Finset.sum_mul, Finset.sum_mul, ← Finset.sum_sub_distrib]
-  rw [integral_congr_ae (.of_forall hpt), integral_finsetSum _ fun _ _ ↦ .of_finite,
-    ← sum_measureReal_mul_sub_integral_eq, Finset.mul_sum]
-  exact (Finset.abs_sum_le_sum_abs _ _).trans
-    (Finset.sum_le_sum fun i _ ↦ abs_integral_stein_summand_le (hc i) hf)
+  rw [← sum_measureReal_mul_sub_integral_eq, Finset.mul_sum]
+  exact abs_integral_stein_le_sum fun i ↦ abs_integral_stein_summand_le (hc i) hf
 
 end TauCeti.Probability
