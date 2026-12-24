@@ -15,6 +15,7 @@ import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.Degree.Map
+import TauCeti.NumberTheory.LocalField.Henselian
 
 /-!
 # Lubin–Tate division fields
@@ -473,10 +474,7 @@ theorem finrank_adjoin_primitive_lubinTate_root {K : Type*} [Field K] [Valuative
     (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) :
     Module.finrank K K⟮t⟯ = (Nat.card 𝓀[K] - 1) * Nat.card 𝓀[K] ^ (m - 1) ∧
       ∀ s : AlgebraicClosure K, aeval s (f.comp^[m] X) = 0 → s ∈ K⟮t⟯ := by
-  refine ⟨hf.finrank_adjoin_eq hπ ht ht', fun s hs ↦ ?_⟩
-  -- Mathlib records the completeness of `𝒪[K]` for the uniformity of the additive group `K`.
-  let _ := IsTopologicalAddGroup.rightUniformSpace K
-  let _ := isUniformAddGroup_of_addCommGroup (G := K)
-  exact hf.mem_adjoin_simple_of_aeval_iterate_eq_zero hπ ht ht' hs
+  exact ⟨hf.finrank_adjoin_eq hπ ht ht',
+    fun s hs ↦ hf.mem_adjoin_simple_of_aeval_iterate_eq_zero hπ ht ht' hs⟩
 
 end TauCeti
