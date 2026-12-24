@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Algebra.SkewPolynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 import Mathlib.Algebra.Polynomial.OfFn
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
-import TauCeti.LinearAlgebra.Matrix.WeightedShift
 
 /-!
 # Companion matrices of skew polynomials
 
 The companion matrix of size `n` has ones on the subdiagonal and the negatives of the
-first `n` coefficients in its last column. Over a commutative ring, comparison with
-`Polynomial.companion` gives the determinant in positive size. A unit constant
+first `n` coefficients in its last column (`Matrix.companion`). Over a commutative ring,
+comparison with `Polynomial.companion` gives the determinant in positive size. A unit constant
 coefficient then gives an invertible matrix.
 -/
 
@@ -29,34 +29,31 @@ section Ring
 variable {R : Type*} [Ring R] {n : ℕ}
 
 /-- The size-`n` companion matrix of the first `n` coefficients of a skew polynomial. -/
-def companion (p : SkewPolynomial R) : (n : ℕ) → Matrix (Fin n) (Fin n) R
-  | 0 => 0
-  | n + 1 => (Matrix.weightedShift (n + 1) 0).updateCol (Fin.last n) fun i ↦ -p.coeff i
+def companion (p : SkewPolynomial R) (n : ℕ) : Matrix (Fin n) (Fin n) R :=
+  Matrix.companion fun i ↦ -p.coeff i
+
+/-- The size-`n` companion matrix of `p` is the companion matrix whose last column consists of the
+negatives of the first `n` coefficients of `p`. -/
+theorem companion_def (p : SkewPolynomial R) (n : ℕ) :
+    p.companion n = Matrix.companion fun i ↦ -p.coeff i :=
+  (rfl)
 
 /-- Entries of the skew companion matrix. -/
 theorem companion_apply (p : SkewPolynomial R) (i j : Fin n) :
     p.companion n i j =
-      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -p.coeff i else 0 := by
-  cases n with
-  | zero => exact Fin.elim0 j
-  | succ n =>
-    induction j using Fin.lastCases with
-    | last => simp [companion, i.isLt.ne]
-    | cast j => simp [companion, j.isLt.ne]
+      if (i : ℕ) = j + 1 then 1 else if (j : ℕ) + 1 = n then -p.coeff i else 0 :=
+  Matrix.companion_apply _ i j
 
 /-- Before the last column, the companion matrix sends a coordinate vector to the next one. -/
 @[simp] theorem companion_apply_castSucc (p : SkewPolynomial R) {n : ℕ}
     (i : Fin (n + 1)) (j : Fin n) :
-    p.companion (n + 1) i j.castSucc = if j.succ = i then 1 else 0 := by
-  have hj : (j : ℕ) + 1 ≠ n + 1 := by omega
-  rw [companion_apply, Fin.val_castSucc, ite_eq_right hj]
-  simp [Fin.ext_iff, Fin.val_succ, eq_comm]
+    p.companion (n + 1) i j.castSucc = if j.succ = i then 1 else 0 :=
+  Matrix.companion_apply_castSucc _ i j
 
 /-- The last column is the negative of the first `n + 1` coefficients. -/
 @[simp] theorem companion_apply_last (p : SkewPolynomial R) {n : ℕ}
-    (i : Fin (n + 1)) : p.companion (n + 1) i (Fin.last n) = -p.coeff i := by
-  have hi : (i : ℕ) ≠ n + 1 := by omega
-  simp [companion_apply, hi]
+    (i : Fin (n + 1)) : p.companion (n + 1) i (Fin.last n) = -p.coeff i :=
+  Matrix.companion_apply_last _ i
 
 end Ring
 

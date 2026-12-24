@@ -16,6 +16,8 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.QuasiFiniteSubscheme
 
 On a smooth relative curve, finite locally free closed subschemes of degree `d` correspond
 to relative effective Cartier divisors finite over the base and of degree `d`.
+In particular, `isEffectiveCartier_of_hilbertFunctor` extracts the Cartier property from
+any Hilbert family on a smooth relative curve.
 For a proper smooth relative curve finiteness of the divisors follows from properness,
 giving a natural isomorphism of the Hilbert functor and the degree subfunctor.
 A representation of the Hilbert functor therefore supplies the universal effective
@@ -73,6 +75,13 @@ theorem relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree_symm_apply_v
     (I : {I : X.IdealSheafData // I.IsFiniteLocallyFreeOfDegree f d}) :
     ((relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree f d).symm I).val = I.val :=
   (rfl)
+
+/-- A Hilbert family of points of a smooth relative curve defines an effective Cartier ideal
+on the base-changed curve. -/
+theorem isEffectiveCartier_of_hilbertFunctor {T : (Over S)ᵒᵖ}
+    (I : (hilbertFunctor f d).obj T) : I.val.IsEffectiveCartier :=
+  ((relativeEffectiveCartierIdealEquivFiniteLocallyFreeOfDegree (pullback.fst T.unop.hom f) d).symm
+    ⟨I.val, (mem_hilbertSubfunctor_obj_iff f d).mp I.property⟩).property.1.isEffectiveCartier
 
 end SmoothCurve
 
