@@ -272,7 +272,10 @@ theorem exists_eq_comp_fst_or_snd [NoZeroDivisors K] (φ : E₁ × E₂ →+* K)
       RingHom.ext fun x ↦ (DFunLike.congr_fun (φ.toNatAlgHom.prodFirst_comp_fst h1) x).symm⟩
 
 /-- A product of semirings with finitely many homomorphisms to a semiring without zero divisors has
-finitely many. -/
+finitely many. Without the condition on zero divisors this fails: there is one homomorphism from `ℤ`
+to `ℕ → ℤ`, while the idempotents of `ℕ → ℤ` give infinitely many from `ℤ × ℤ`. Both finiteness
+assumptions are needed: `ℤ[X]` has infinitely many homomorphisms to `ℤ`, and composing them with
+the projection gives infinitely many from `ℤ[X] × ℤ` and from `ℤ × ℤ[X]`. -/
 instance instFiniteProd [NoZeroDivisors K] [_root_.Finite (E₁ →+* K)]
     [_root_.Finite (E₂ →+* K)] : _root_.Finite (E₁ × E₂ →+* K) :=
   _root_.Finite.of_surjective
