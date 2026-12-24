@@ -66,6 +66,8 @@ gives `inv_K (a ∪ δχ_b) = χ_b (Art_K(a))`, which is `k / n` for `(a, b)_{K,
 * `TauCeti.localSymbol_kummerClass_eq_neg_of_normResidueSymbol_eq_zpow`: the same formula in the
   normalized coordinate of `H²(G_K, μₙ)`.
 * `TauCeti.SymbolGroup.normResidueHom_eq_zpow_neg_of_invMap_brauerSymbol`: the formula on `K₂(K)`.
+* `TauCeti.SymbolGroup.rootsOfUnityToRatAddCircle_normResidueHom`: the formula on `K₂(K)` as an
+  identity of homomorphisms to `ℚ/ℤ`.
 
 ## References
 
@@ -221,6 +223,25 @@ theorem normResidueHom_eq_zpow_neg_of_invMap_brauerSymbol (x : SymbolGroup K) {k
   obtain ⟨j, hj, hjx⟩ := key x
   rw [hjx, neg_eq_iff_eq_neg, ← AddCircle.coe_neg, ← neg_div, ← Int.cast_neg] at hk
   rw [hj, hζ.zpow_eq_zpow_iff_ratAddCircle (NeZero.ne n), hk]
+
+/-- **The signed invariant formula as an identity of homomorphisms** `K₂(K) → ℚ/ℤ`. For a primitive
+`n`-th root of unity `u ∈ K`, the logarithm to the base `u` of the norm-residue map,
+`ζ ^ k ↦ k / n`, is minus the local invariant of the Brauer symbol `β_u`. -/
+theorem rootsOfUnityToRatAddCircle_normResidueHom {u : Kˣ} (hu : IsPrimitiveRoot u n)
+    (x : SymbolGroup K) :
+    hu.rootsOfUnityToRatAddCircle (normResidueHom K n x) =
+      -invMap K (brauerSymbol (u : K) (IsPrimitiveRoot.coe_units_iff.2 hu) x) := by
+  have hu' := IsPrimitiveRoot.coe_units_iff.2 hu
+  suffices h : hu.rootsOfUnityToRatAddCircle.comp (normResidueHom K n) =
+      -(invMap K).toAddMonoidHom.comp (brauerSymbol (u : K) hu') from DFunLike.congr_fun h x
+  refine addMonoidHom_ext fun a b ↦ ?_
+  rw [AddMonoidHom.comp_apply, normResidueHom_symbol, neg_apply,
+    AddMonoidHom.comp_apply, brauerSymbol_symbol, AddEquiv.coe_toAddMonoidHom]
+  obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1
+    (hu.zpowers_eq_of_isCyclic.ge (normResidueSymbol K n a b).property)
+  rw [(hu.rootsOfUnityToRatAddCircle_eq_iff (.ofMul _) j).2 hj.symm,
+    invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow hu' a b
+      ((congrArg Units.val hj.symm).trans (Units.val_zpow_eq_zpow_val u j)), neg_neg]
 
 end SymbolGroup
 
