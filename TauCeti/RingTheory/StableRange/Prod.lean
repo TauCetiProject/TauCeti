@@ -70,7 +70,8 @@ theorem HasStableRangeLE.exists_equiv_apply_eq_one (hR : HasStableRangeLE R r)
   have he₀ (x : (ι → R) × N) : e₀ x = (fun i ↦ x.1 i.val, (x.1 i₀, x.2)) :=
     Prod.ext (funext fun i ↦ by simp [e₀, Pi.single_eq_of_ne i.property]) (by simp [e₀])
   obtain ⟨q', c, u, hu⟩ := hR.exists_sum_add_mul_mul_eq_one
-    (by rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]; omega) (e₀.isUnimodular_apply_iff.2 hv)
+    (by rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]; omega)
+    (e₀.isUnimodular_apply_iff.2 hv)
   rw [he₀] at hu
   -- a first transvection shortens the coordinate `i₀` and the component in `N` into the other
   -- coordinates, on which the functional `u` then takes the value `1`; a second one corrects the

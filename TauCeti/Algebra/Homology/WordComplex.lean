@@ -419,7 +419,8 @@ theorem exists_sub_wordBoundary_mem_supported
   suffices h : ∀ m, ∀ z ∈ supported k k {l | l ∈ F ∧ l.length = p ∧ (tail X l).length ≤ m},
       wordBoundary k V z = 0 → ∃ y ∈ supported k k {l ∈ F | l.length = p + 1},
         z - wordBoundary k V y ∈ supported k k {l ∈ {l ∈ F | ∀ a ∈ l, a ∈ X} | l.length = p} from
-    h p z (supported_mono (by exact fun l hl ↦ ⟨hl.1, hl.2, hl.2 ▸ List.length_dropWhile_le _ l⟩) hz) hdz
+    h p z (supported_mono (by exact fun l hl ↦
+      ⟨hl.1, hl.2, hl.2 ▸ List.length_dropWhile_le _ l⟩) hz) hdz
   clear! z
   intro m
   induction m with
