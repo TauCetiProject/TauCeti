@@ -26,7 +26,9 @@ map of half algebras for symmetric parameters. For an injective coefficient map 
 the original half as the subalgebra generated over the original coefficients by the simple
 generators. When the extended coefficient ring is free over the original ring, taking the
 radical commutes with extension, giving a scalar-extension isomorphism. This identification
-preserves the descended form, augmentation, skew derivatives and diagonal scalings.
+preserves the descended form, augmentation, skew derivatives and diagonal scalings. It also shows
+that elements satisfying the relations in the radical over the original ring satisfy those over the
+extended ring (`lift_one_tmul_eq_zero_of_mem_halfRadical`).
 Without freeness, scalars that are independent over the original ring are independent over the
 image of the original half (`LinearIndependent.eq_zero_of_sum_smul_halfMap_eq_zero`).
 
@@ -335,6 +337,21 @@ theorem halfBaseChangeEquiv_symm_generator (i : I) :
     (halfBaseChangeEquiv S χ hχ).symm (halfGenerator χₛ hχₛ i) = 1 ⊗ₜ[R] halfGenerator χ hχ i := by
   exact (halfBaseChangeEquiv S χ hχ).symm_apply_eq.mpr
     (by simp only [halfBaseChangeEquiv_tmul, halfMap_generator, one_smul])
+
+include hχ in
+/-- Let `S` be free over `R` and `χ` symmetric. If the elements `g i` of an `R`-algebra satisfy the
+relations in the radical of the form for `χ`, then the elements `1 ⊗ g i` of the extension to `S`
+satisfy the relations in the radical of the form for the extended parameters. -/
+theorem lift_one_tmul_eq_zero_of_mem_halfRadical {A : Type*} [Semiring A] [Algebra R A] {g : I → A}
+    (hg : ∀ x ∈ halfRadical χ, FreeAlgebra.lift R g x = 0) {x : FreeAlgebra S I}
+    (hx : x ∈ halfRadical χₛ) : FreeAlgebra.lift S (fun i => (1 : S) ⊗ₜ[R] g i) x = 0 := by
+  -- The map factors through the half algebra over `S`, by its comparison with the one over `R`.
+  have h : FreeAlgebra.lift S (fun i => (1 : S) ⊗ₜ[R] g i) =
+      ((Algebra.TensorProduct.map (AlgHom.id S S) (halfLift χ hχ (FreeAlgebra.lift R g) hg)).comp
+        (halfBaseChangeEquiv S χ hχ).symm.toAlgHom).comp (halfMk χₛ hχₛ) := by
+    refine FreeAlgebra.hom_ext (funext fun i => ?_)
+    simp
+  rw [h, AlgHom.comp_apply, (halfMk_eq_zero_iff χₛ hχₛ x).mpr hx, map_zero]
 
 /-- The inverse comparison acts on quotient representatives by inverse free-algebra base change. -/
 @[simp]
