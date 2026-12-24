@@ -39,15 +39,20 @@ namespace TauCeti
 
 section Algebraic
 
-variable {R A α : Type*} [Field R] [CharZero R] [Ring A] [Algebra R A] [LinearOrder α]
-  {φ : A →ₗ[R] R} {a : ℕ → A}
+variable {R A α : Type*} [Field R] [LinearOrder α]
 
-/-- The cumulant of order `#s` of an average of free elements with identical moments is
-`N^(1-#s)` times the corresponding cumulant of one summand, for a positive number `N` of summands.
-On the empty set of positions both cumulants are `1`, and `#s - 1 = 0`. -/
+section Semiring
+
+variable [Semiring A] [Algebra R A] {φ : A →ₗ[R] R} {a : ℕ → A}
+
+/-- The cumulant of order `#s` of an average of `N` free elements is `(N⁻¹)^(#s - 1)` times the
+corresponding cumulant of the first summand, provided that `φ 1 = 1`, that the `N` summands have the
+same moments, and that `N` is nonzero in the field of scalars. The subtraction `#s - 1` is that of
+natural numbers: on the empty set of positions both cumulants are `1` and the factor is `1`. -/
 theorem IsFreelyIndependentElements.freeCumulant_inv_natCast_smul_sum
     (h : IsFreelyIndependentElements φ a) (hφ : φ 1 = 1)
-    (hm : ∀ j k, φ (a j ^ k) = φ (a 0 ^ k)) (s : Finset α) {N : ℕ} (hN : N ≠ 0) :
+    (s : Finset α) {N : ℕ} (hm : ∀ j ∈ range N, ∀ k, φ (a j ^ k) = φ (a 0 ^ k))
+    (hN : (N : R) ≠ 0) :
     freeCumulant φ (fun _ => (N : R)⁻¹ • ∑ j ∈ range N, a j) s =
       (N : R)⁻¹ ^ (#s - 1) * freeCumulant φ (fun _ => a 0) s := by
   classical
@@ -55,30 +60,41 @@ theorem IsFreelyIndependentElements.freeCumulant_inv_natCast_smul_sum
   · simp
   rw [freeCumulant_smul φ (fun _ => (N : R)⁻¹) (fun _ => ∑ j ∈ range N, a j),
     h.freeCumulant_sum hφ (range N) hs]
-  simp only [freeCumulant_const_eq_of_apply_pow_eq φ (hm _) s, prod_const,
-    sum_const, card_range, nsmul_eq_mul]
-  have hn : (N : R) ≠ 0 := Nat.cast_ne_zero.2 hN
+  rw [sum_congr rfl fun j hj => freeCumulant_const_eq_of_apply_pow_eq φ (hm j hj) s]
+  simp only [prod_const, sum_const, card_range, nsmul_eq_mul]
   have hk : #s - 1 + 1 = #s := Nat.sub_add_cancel hs.card_pos
   rw [← hk, pow_succ]
   field_simp
   simp [mul_comm]
 
-/-- The exact second-moment error of a free average with equal first and second moments around
-its common mean. No positivity, selfadjointness, or trace is needed for this algebraic identity. -/
+end Semiring
+
+section Ring
+
+variable [Ring A] [Algebra R A] {φ : A →ₗ[R] R} {a : ℕ → A}
+
+/-- The exact second-moment error of an average of `N` free elements around their common mean,
+provided that `φ 1 = 1`, that the `N` summands have the same first and second moments, and that `N`
+is nonzero in the field of scalars. No positivity, selfadjointness, or trace is needed for this
+algebraic identity. -/
 theorem IsFreelyIndependentElements.apply_average_sub_mean_sq
     (h : IsFreelyIndependentElements φ a) (hφ : φ 1 = 1)
-    (hm₁ : ∀ j, φ (a j) = φ (a 0)) (hm₂ : ∀ j, φ (a j ^ 2) = φ (a 0 ^ 2))
-    {N : ℕ} (hN : N ≠ 0) :
+    {N : ℕ} (hm₁ : ∀ j ∈ range N, φ (a j) = φ (a 0))
+    (hm₂ : ∀ j ∈ range N, φ (a j ^ 2) = φ (a 0 ^ 2)) (hN : (N : R) ≠ 0) :
     φ (((N : R)⁻¹ • ∑ j ∈ range N, a j - algebraMap R A (φ (a 0))) ^ 2) =
       (φ (a 0 ^ 2) - φ (a 0) ^ 2) / N := by
   have hmean : φ ((N : R)⁻¹ • ∑ j ∈ range N, a j) = φ (a 0) := by
-    simp [map_sum, hm₁, hN]
+    simp [sum_congr rfl hm₁, hN]
   have hc : freeCumulant φ (fun _ : ℕ => (N : R)⁻¹ • ∑ j ∈ range N, a j) {0, 1} =
       (N : R)⁻¹ * freeCumulant φ (fun _ : ℕ => a 0) {0, 1} := by
     rw [freeCumulant_smul φ (fun _ => (N : R)⁻¹) (fun _ => ∑ j ∈ range N, a j),
       h.freeCumulant_sum hφ (range N) (by simp)]
-    simp only [freeCumulant_pair φ _ (by omega : (0 : ℕ) < 1), ← sq, hm₁, hm₂,
-      prod_const, card_pair (by omega : (0 : ℕ) ≠ 1), sum_const, card_range, nsmul_eq_mul]
+    have hκ : ∀ j ∈ range N, freeCumulant φ (fun _ : ℕ => a j) {0, 1} =
+        freeCumulant φ (fun _ : ℕ => a 0) {0, 1} := fun j hj => by
+      simp only [freeCumulant_pair φ _ (by omega : (0 : ℕ) < 1), ← sq, hm₁ j hj, hm₂ j hj]
+    rw [sum_congr rfl hκ]
+    simp only [prod_const, card_pair (by omega : (0 : ℕ) ≠ 1), sum_const, card_range,
+      nsmul_eq_mul]
     field_simp
   rw [freeCumulant_pair φ _ (by omega : (0 : ℕ) < 1),
     freeCumulant_pair φ _ (by omega : (0 : ℕ) < 1)] at hc
@@ -89,15 +105,18 @@ theorem IsFreelyIndependentElements.apply_average_sub_mean_sq
     div_eq_mul_inv] at hc ⊢
   linear_combination hc
 
+end Ring
+
 end Algebraic
 
 section Limits
 
 variable {𝕜 A α : Type*} [Field 𝕜] [CharZero 𝕜] [TopologicalSpace 𝕜]
-  [IsTopologicalRing 𝕜] [ContinuousSMul ℚ≥0 𝕜] [Ring A] [Algebra 𝕜 A] [LinearOrder α]
+  [ContinuousMul 𝕜] [ContinuousSMul ℚ≥0 𝕜] [Semiring A] [Algebra 𝕜 A] [LinearOrder α]
   {φ : A →ₗ[𝕜] 𝕜} {a : ℕ → A}
 
-/-- Cumulants of free averages converge to those of the scalar common mean. -/
+/-- Cumulants of averages of freely independent elements with identical moments converge to those
+of the scalar common mean, provided that `φ 1 = 1`. -/
 theorem IsFreelyIndependentElements.tendsto_freeCumulant_average
     (h : IsFreelyIndependentElements φ a) (hφ : φ 1 = 1)
     (hm : ∀ j k, φ (a j ^ k) = φ (a 0 ^ k)) (s : Finset α) :
@@ -112,7 +131,7 @@ theorem IsFreelyIndependentElements.tendsto_freeCumulant_average
       freeCumulant φ (fun _ => (N : 𝕜)⁻¹ • ∑ j ∈ range N, a j) s) =ᶠ[atTop]
       (fun N => (N : 𝕜)⁻¹ ^ (#s - 1) * freeCumulant φ (fun _ => a 0) s) := by
     filter_upwards [eventually_ne_atTop 0] with N hN
-    exact h.freeCumulant_inv_natCast_smul_sum hφ hm s hN
+    exact h.freeCumulant_inv_natCast_smul_sum hφ s (fun j _ => hm j) (Nat.cast_ne_zero.2 hN)
   rcases hs.exists_eq_singleton_or_nontrivial with ⟨i, rfl⟩ | hs'
   · simp only [card_singleton, Nat.sub_self, pow_zero, one_mul, freeCumulant_singleton] at he
     simpa [Algebra.algebraMap_eq_smul_one, hφ] using
@@ -124,9 +143,9 @@ theorem IsFreelyIndependentElements.tendsto_freeCumulant_average
         (freeCumulant φ (fun _ => a 0) s)).congr' he.symm
 
 /-- The free law of large numbers in moments: averages of freely independent elements with
-identical moments converge to their common scalar mean. In particular this applies to
-identically distributed selfadjoint elements, without a trace assumption. -/
-theorem IsFreelyIndependentElements.tendsto_apply_average_pow
+identical moments converge to their common scalar mean, provided that `φ 1 = 1`. In particular
+this applies to identically distributed selfadjoint elements, without a trace assumption. -/
+theorem IsFreelyIndependentElements.tendsto_apply_average_pow [ContinuousAdd 𝕜]
     (h : IsFreelyIndependentElements φ a) (hφ : φ 1 = 1)
     (hm : ∀ j k, φ (a j ^ k) = φ (a 0 ^ k)) (n : ℕ) :
     Tendsto (fun N : ℕ => φ (((N : 𝕜)⁻¹ • ∑ j ∈ range N, a j) ^ n)) atTop
@@ -170,7 +189,8 @@ theorem IsFreelyIndependentElements.norm_toPreGNS_average_sub_mean_sq
     simp [Algebra.algebraMap_eq_smul_one, ← map_star φ, (ha _).star_eq]
   have hid := φ.preGNS_norm_sq
     (φ.toPreGNS ((N : ℂ)⁻¹ • ∑ j ∈ range N, a j - algebraMap ℂ A (φ (a 0))))
-  have hc := h.apply_average_sub_mean_sq hφ hm₁ hm₂ hN
+  have hc := h.apply_average_sub_mean_sq hφ (fun j _ => hm₁ j) (fun j _ => hm₂ j)
+    (Nat.cast_ne_zero.2 hN)
   simp only [LinearMap.coe_ofClass] at hc
   rw [φ.ofPreGNS_toPreGNS, hstar, ← sq, hc, ← Complex.ofReal_pow] at hid
   simpa only [Complex.ofReal_re, Complex.div_natCast_re] using congrArg Complex.re hid
