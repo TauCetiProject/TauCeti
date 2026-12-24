@@ -105,8 +105,8 @@ theorem iSup_maxGenEigenspace_endOfPoint_regular_eq_top {k H V : Type u} [Field 
       one_tmul_matrixCoefficient_mem_iSup_maxGenEigenspace g.ofConv (fun μ hμ ↦ by
         simpa using (hS _ (hasEigenvalue_inv_of_hasEigenvalue_endOfPoint_dual g hμ)).2) φ v
   have hCtop : C = ⊤ := by
-    rw [eq_top_iff, ← (isFaithful_iff_matrixCoefficientSubalgebra_sup_antipode_eq_top
-      (Module.finBasis k V)).mp hV, ← matrixCoefficientSubalgebra_dual]
+    rw [eq_top_iff, ← hV.matrixCoefficientSubalgebra_sup_antipode_eq_top,
+      ← matrixCoefficientSubalgebra_dual]
     exact sup_le hCV hCV'
   -- Hence `B` contains every pure tensor.
   refine eq_top_iff.mpr fun x _ ↦ ?_

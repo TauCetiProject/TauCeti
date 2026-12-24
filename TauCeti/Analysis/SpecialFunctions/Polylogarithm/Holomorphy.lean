@@ -50,6 +50,10 @@ polylogarithms. In weight one the domain `{z | 1 - z ∈ Complex.slitPlane}` is 
   two.
 * `TauCeti.Polylog.mul_deriv_polylog_comp_const_mul_pow`: the Euler recursion composed with a
   monomial `w ↦ c * w ^ m`, which scales by `m`.
+* `TauCeti.Polylog.hasDerivAt_polylog_exp_mul`: in the exponential variable,
+  `t ↦ polylog n (exp (c * t) * z)` has derivative `c * polylog (n - 1) (exp (c * t) * z)`.
+* `TauCeti.Polylog.exists_norm_polylog_ofReal_mul_le`: `‖polylog n (t * z)‖ ≤ C * t` for
+  `t ∈ [0, 1]`, uniformly for `z` in a compact subset of the principal domain.
 * `TauCeti.Polylog.intervalIntegrable_polylog_div`, `TauCeti.Polylog.polylog_eq_integral`, and
   `TauCeti.Polylog.polylog_add_one_eq_integral`: the recursive radial integral on the principal
   domain for all `n : ℤ`.
@@ -209,6 +213,39 @@ theorem mul_deriv_polylog_comp_const_mul_pow (n : ℤ) (m : ℕ) (c : ℂ) {z : 
       ((hasDerivAt_pow m z).const_mul c)).deriv
   rw [hcomp, ← mul_deriv_polylog n hz, ← mul_pow_sub_one hm z]
   ring
+
+/-- **Euler recursion in the exponential variable.** Along `t ↦ exp (c * t) * z` in the principal
+domain, differentiation in `t` lowers the weight of the polylogarithm by one and multiplies by
+`c`. -/
+theorem hasDerivAt_polylog_exp_mul (n : ℤ) {c t : ℝ} {z : ℂ}
+    (hz : 1 - (Real.exp (c * t) : ℂ) * z ∈ Complex.slitPlane) :
+    HasDerivAt (fun s : ℝ ↦ polylog n ((Real.exp (c * s) : ℂ) * z))
+      (c * polylog (n - 1) ((Real.exp (c * t) : ℂ) * z)) t := by
+  have h := (differentiableAt_polylog n hz).hasDerivAt.comp t
+    (((hasDerivAt_id t).const_mul c).exp.ofReal_comp.mul_const z)
+  refine h.congr_deriv ?_
+  rw [← mul_deriv_polylog n hz]
+  simp only [id_eq, mul_one, Complex.ofReal_mul]
+  ring
+
+/-- On a compact subset `K` of the principal domain, every integer-weight polylogarithm vanishes
+at least linearly along the segments from `0` to the points of `K`, uniformly in `K`. -/
+theorem exists_norm_polylog_ofReal_mul_le (n : ℤ) {K : Set ℂ} (hK : IsCompact K)
+    (hKΩ : K ⊆ {z : ℂ | 1 - z ∈ Complex.slitPlane}) :
+    ∃ C, ∀ z ∈ K, ∀ t ∈ Icc (0 : ℝ) 1, ‖polylog n ((t : ℂ) * z)‖ ≤ C * t := by
+  have hmaps : ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ K, 1 - (p.1 : ℂ) * p.2 ∈ Complex.slitPlane := fun p hp ↦
+    Complex.one_sub_ofReal_mul_mem_slitPlane (hKΩ hp.2) hp.1
+  have hcont : ContinuousOn (fun p : ℝ × ℂ ↦ deriv (polylog n) ((p.1 : ℂ) * p.2) * p.2)
+      (Icc (0 : ℝ) 1 ×ˢ K) :=
+    ((analyticOnNhd_polylog n).deriv.continuousOn.comp (by fun_prop) hmaps).mul (by fun_prop)
+  obtain ⟨C, hC⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn hcont
+  refine ⟨C, fun z hz t ht ↦ ?_⟩
+  have h := norm_image_sub_le_of_norm_deriv_le_segment' (a := 0) (b := 1)
+    (f := fun s : ℝ ↦ polylog n ((s : ℂ) * z)) (C := C)
+    (fun s hs ↦ ((differentiableAt_polylog n (hmaps (s, z) ⟨hs, hz⟩)).hasDerivAt.comp s
+      (by simpa using (hasDerivAt_id s).ofReal_comp.mul_const z)).hasDerivWithinAt)
+    (fun s hs ↦ hC (s, z) ⟨Ico_subset_Icc_self hs, hz⟩) t ht
+  simpa using h
 
 private lemma polylog_sub_one_div_eq_mul_deriv_on_Ioc (n : ℤ) {z : ℂ}
     (hz : 1 - z ∈ Complex.slitPlane) {t : ℝ} (ht : t ∈ Ioc (0 : ℝ) 1) :

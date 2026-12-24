@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.RelativeBarH1
-public import TauCeti.RepresentationTheory.TrivialKernelExtension
+public import TauCeti.RepresentationTheory.TrivialKernelExtension.Basic
 
 /-!
 # The universal extension with trivial kernel and a section over a subgroup

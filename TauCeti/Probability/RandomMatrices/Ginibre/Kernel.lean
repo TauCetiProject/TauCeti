@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Probability.Distributions.Gamma.Cdf
 import Mathlib.Analysis.Complex.Isometry
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
+import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.ExpPartialSum
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.OfReal
@@ -37,9 +38,10 @@ This file develops the kernel: it is Hermitian and invariant under rotations, it
 `π⁻¹ e^{-|z|²} ∑_{k<n} |z| ^ (2k) / k!`, bounded by the density `π⁻¹` of the infinite Ginibre
 process, it reproduces itself and fixes each `φₖ`, `k < n`, and its diagonal integrates to `n`.
 As `n → ∞` it converges to the infinite Ginibre kernel `π⁻¹ e^{-(|z|² + |w|²) / 2 + z conj w}`, and
-the pair correlation function converges to `1 - e^{-|z - w|²}`. Its full-size determinants are the
-weighted squared Vandermonde products, which gives the eigenvalue density above and the
-normalization `∫_{ℂ ^ n} e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|² dz = π ^ n ∏_{k=1}^{n} k!`.
+the pair correlation function converges to `1 - e^{-|z - w|²}`, while on the scale `√n` its diagonal
+converges, off the unit circle, to the density `π⁻¹ 1_{|z| < 1}` of the circular law. Its full-size
+determinants are the weighted squared Vandermonde products, which gives the eigenvalue density above
+and the normalization `∫_{ℂ ^ n} e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|² dz = π ^ n ∏_{k=1}^{n} k!`.
 
 On a window `B` that is invariant under rotations up to null sets, the functions `φₖ` stay
 orthogonal. So if `B` is also null-measurable, the number of points in `B` has the generating
@@ -50,8 +52,8 @@ Gamma variable of shape `k + 1` and rate `1` is at most `r²`. So the number of 
 disc has the generating function of `#{k < n : Γ_{k+1} ≤ r²}` for independent Gamma variables
 `Γ_{k+1}` (Kostlan 1992), and the hole probability is `∏_{k<n} e^{-r²} ∑_{j ≤ k} r ^ (2j) / j!`.
 
-That this ensemble is the law of the eigenvalues of a Ginibre matrix is the Schur change of
-variables, which is cited from the literature and not proved here.
+That this ensemble is the law of the eigenvalues of a Ginibre matrix, numbered in uniformly random
+order, is proved in `TauCeti.Probability.RandomMatrices.Ginibre.Eigenvalues`.
 
 ## Main definitions
 
@@ -71,6 +73,8 @@ variables, which is cited from the literature and not proved here.
 * `TauCeti.Probability.tendsto_ginibreKernel` and
   `TauCeti.Probability.tendsto_pairCorrelation_ginibreKernel`: the infinite Ginibre kernel and
   its pair correlation function `1 - e^{-|z - w|²}`.
+* `TauCeti.Probability.tendsto_re_ginibreKernel_sqrt_mul_self`: the rescaled one-point density
+  `K(√n z, √n z)` converges to the density of the circular law at every `z` off the unit circle.
 * `TauCeti.Probability.integral_ginibreKernel_mul_ginibreKernel` and
   `TauCeti.Probability.integral_ginibreKernel_self`: the reproducing identity and
   `∫ K(z, z) dz = n`.
@@ -209,7 +213,9 @@ theorem integral_ginibreFunction_mul_conj (j k : ℕ) :
     exact_mod_cast inv_mul_cancel₀ (by positivity : Real.pi * j ! ≠ 0)
   · rw [mul_zero]
 
-private theorem integral_ginibreFunction_mul_star (i j : Fin n) :
+/-- The orthonormality of the first `n` Ginibre functions, with indices in `Fin n` and in the form
+the determinantal ensembles take as hypothesis. -/
+theorem integral_ginibreFunction_mul_star (i j : Fin n) :
     ∫ z, ginibreFunction i z * star (ginibreFunction j z) = if i = j then 1 else 0 := by
   simpa only [starRingEnd_apply, Fin.val_inj] using integral_ginibreFunction_mul_conj i j
 
@@ -220,9 +226,9 @@ Ginibre functions `φₖ = TauCeti.Probability.ginibreFunction k`; explicitly
 `K(z, w) = π⁻¹ e^{-(|z|² + |w|²) / 2} ∑_{k<n} (z conj w) ^ k / k!`
 (`TauCeti.Probability.ginibreKernel_eq_sum`). For Lebesgue measure on `ℂ` it reproduces itself
 (`TauCeti.Probability.integral_ginibreKernel_mul_ginibreKernel`) and fixes each `φₖ`, `k < n`
-(`TauCeti.Probability.integral_ginibreKernel_mul_ginibreFunction`). By the Schur change of
-variables (Ginibre 1965, cited and not proved here) it is the correlation kernel of the
-eigenvalues of an `n × n` complex Ginibre matrix. -/
+(`TauCeti.Probability.integral_ginibreKernel_mul_ginibreFunction`). It is the correlation kernel of
+the eigenvalues of an `n × n` complex Ginibre matrix (Ginibre 1965), proved in
+`TauCeti.Probability.RandomMatrices.Ginibre.PointProcess`. -/
 def ginibreKernel (n : ℕ) (z w : ℂ) : ℂ :=
   finiteRankKernel (fun k : Fin n ↦ ginibreFunction k) z w
 
@@ -319,6 +325,34 @@ theorem tendsto_re_ginibreKernel_self (z : ℂ) :
   rw [← Real.exp_eq_exp_ℝ, Real.exp_neg, inv_mul_cancel_right₀ (Real.exp_ne_zero _)] at h
   simpa only [ginibreKernel_self, ofReal_re, Real.exp_neg] using h
 
+/-- **The circular law scaling of the one-point density**: as `n → ∞`, the density
+`K(√n z, √n z)` of the complex Ginibre kernel of size `n` converges to the density
+`π⁻¹ 1_{|z| < 1}` of the circular law, at every `z` off the unit circle. -/
+theorem tendsto_re_ginibreKernel_sqrt_mul_self {z : ℂ} (hz : ‖z‖ ≠ 1) :
+    Tendsto (fun n : ℕ ↦ (ginibreKernel n (√n * z) (√n * z)).re) atTop
+      (𝓝 ((Metric.ball (0 : ℂ) 1).indicator (fun _ ↦ Real.pi⁻¹) z)) := by
+  have hx : ‖z‖ ^ 2 ≠ 1 := fun h ↦
+    hz ((pow_eq_one_iff_of_nonneg (norm_nonneg z) two_ne_zero).1 h)
+  have hx0 : 0 ≤ ‖z‖ ^ 2 := sq_nonneg _
+  -- The normalized partial sum with `n` terms differs from the one with `n + 1` terms by a
+  -- vanishing term.
+  have hK (n : ℕ) : (ginibreKernel n (√n * z) (√n * z)).re = Real.pi⁻¹ *
+      (Real.exp (-(n * ‖z‖ ^ 2)) * (∑ k ∈ range (n + 1), (n * ‖z‖ ^ 2) ^ k / k !) -
+        Real.exp (-(n * ‖z‖ ^ 2)) * ((n * ‖z‖ ^ 2) ^ n / n !)) := by
+    rw [ginibreKernel_self, ofReal_re, norm_mul, norm_real,
+      Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow, Real.sq_sqrt n.cast_nonneg, sum_range_succ]
+    ring
+  have hlast := tendsto_exp_neg_mul_pow_div_factorial hx0
+  simp_rw [hK]
+  by_cases h : z ∈ Metric.ball (0 : ℂ) 1
+  · have h1 : ‖z‖ ^ 2 < 1 := (sq_lt_one_iff₀ (norm_nonneg z)).2 (mem_ball_zero_iff.1 h)
+    simpa [Set.indicator_of_mem h] using
+      ((tendsto_exp_neg_mul_sum_pow_div_factorial_of_lt_one hx0 h1).sub hlast).const_mul Real.pi⁻¹
+  · have h1 : 1 < ‖z‖ ^ 2 := lt_of_le_of_ne
+      (one_le_pow₀ (by simpa using h)) hx.symm
+    simpa [Set.indicator_of_notMem h] using
+      ((tendsto_exp_neg_mul_sum_pow_div_factorial_of_one_lt h1).sub hlast).const_mul Real.pi⁻¹
+
 /-- The squared modulus of the infinite Ginibre kernel is `π⁻² e^{-|z - w|²}`. -/
 private theorem norm_sq_infiniteGinibreKernel (z w : ℂ) :
     ‖((Real.pi⁻¹ * Real.exp (-(‖z‖ ^ 2 + ‖w‖ ^ 2) / 2) : ℝ) : ℂ) * exp (z * conj w)‖ ^ 2 =
@@ -389,9 +423,9 @@ theorem det_ginibreFunction (z : Fin n → ℂ) :
 /-- **The complex Ginibre eigenvalue density is determinantal**: the determinantal density of the
 Ginibre functions `φₖ`, `k < n`, is
 `(π ^ n ∏_{k=1}^{n} k!)⁻¹ e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|²`, written with the product over
-`k ≤ n`, whose factor `0! = 1` does not change it. By the Schur change of variables (Ginibre 1965;
-Hough et al., §6.3; cited, not proved here) this is the density of the eigenvalues of an
-`n × n` complex Ginibre matrix on `ℂ ^ n`. -/
+`k ≤ n`, whose factor `0! = 1` does not change it. This is the density on `ℂ ^ n` of the
+eigenvalues of an `n × n` complex Ginibre matrix in uniformly random order (Ginibre 1965; Hough et
+al., §6.3), proved in `TauCeti.Probability.RandomMatrices.Ginibre.Eigenvalues`. -/
 theorem determinantalDensity_ginibreFunction (z : Fin n → ℂ) :
     determinantalDensity (fun k : Fin n ↦ ginibreFunction k) z =
       (Real.pi ^ n * ∏ k ∈ range (n + 1), (k ! : ℝ))⁻¹ * Real.exp (-∑ j, ‖z j‖ ^ 2) *
@@ -443,8 +477,9 @@ theorem integral_exp_neg_sum_norm_sq_mul_prod_norm_sub_sq (n : ℕ) :
 
 /-- The determinantal ensemble of the Ginibre functions is Lebesgue measure on `ℂ ^ n` with density
 `(π ^ n ∏_{k=1}^{n} k!)⁻¹ e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|²`, the law of the eigenvalues of a
-complex Ginibre matrix (by the Schur change of variables, cited, not proved here). It is a
-probability measure (`TauCeti.Probability.isProbabilityMeasure_determinantalEnsemble`). -/
+complex Ginibre matrix in uniformly random order
+(`TauCeti.Probability.RandomMatrices.Ginibre.Eigenvalues`). It is a probability measure
+(`TauCeti.Probability.isProbabilityMeasure_determinantalEnsemble_ginibreFunction`). -/
 theorem determinantalEnsemble_ginibreFunction (n : ℕ) :
     determinantalEnsemble volume (fun k : Fin n ↦ ginibreFunction k) =
       volume.withDensity fun z : Fin n → ℂ ↦
@@ -452,6 +487,12 @@ theorem determinantalEnsemble_ginibreFunction (n : ℕ) :
           Real.exp (-∑ j, ‖z j‖ ^ 2) * ∏ i : Fin n, ∏ j ∈ Ioi i, ‖z j - z i‖ ^ 2) := by
   rw [determinantalEnsemble_def, ← volume_pi]
   simp_rw [determinantalDensity_ginibreFunction]
+
+/-- The determinantal ensemble of the first `n` Ginibre functions is a probability measure. -/
+theorem isProbabilityMeasure_determinantalEnsemble_ginibreFunction (n : ℕ) :
+    IsProbabilityMeasure (determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k) :=
+  isProbabilityMeasure_determinantalEnsemble (fun k ↦ memLp_two_ginibreFunction k)
+    integral_ginibreFunction_mul_star
 
 /-! ### Rotation-invariant windows -/
 
