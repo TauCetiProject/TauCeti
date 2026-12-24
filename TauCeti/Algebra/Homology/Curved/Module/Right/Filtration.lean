@@ -124,23 +124,16 @@ private theorem prop_cone_ofSubmoduleInclusion
     {m n : ℤ} (hmn : m ≤ n) :
     Q (DGHomotopyCategory.of R
       (cone (ofSubmoduleInclusion (hF m) (hd m) (hF n) (hd n) (hmono hmn)))) := by
-  have hstep' {a b : ℤ} (hab : b = a + 1) : Q (DGHomotopyCategory.of R (cone
-      (ofSubmoduleInclusion (hF a) (hd a) (hF b) (hd b) (hmono (by omega))))) := by
-    subst hab
-    exact hstep a
-  obtain ⟨k, rfl⟩ := Int.le.dest hmn
-  induction k with
-  | zero =>
-    have : IsIso (ofSubmoduleInclusion (hF m) (hd m) (hF (m + (0 : ℕ))) (hd _) (hmono hmn)) :=
+  induction n, hmn using Int.leInduction with
+  | base =>
+    have : IsIso (ofSubmoduleInclusion (hF m) (hd m) (hF m) (hd m) (hmono le_rfl)) :=
       isIso_of_bijective _ ⟨closedHom_ofSubmoduleInclusion_injective _ _ _ _ _, fun x ↦
-        (mem_range_closedHom_ofSubmoduleInclusion_iff _ _ _ _ _ x).2
-          (hmono (by simp) (SetLike.coe_mem _))⟩
+        (mem_range_closedHom_ofSubmoduleInclusion_iff _ _ _ _ _ x).2 (SetLike.coe_mem _)⟩
     exact Q.prop_of_isZero (isZero_homotopy_cone_isIso _)
-  | succ k ih =>
-    have hk : m ≤ m + (k : ℤ) := by omega
-    rw [← ofSubmoduleInclusion_comp (hF m) (hd m) (hF (m + k)) (hd _) (hF (m + (k + 1 : ℕ))) (hd _)
-      (hmono hk) (hmono (by omega))]
-    exact cone_comp_mem_of_isTriangulated Q _ _ (ih hk hstep') (hstep' (by omega))
+  | succ n hmn ih =>
+    rw [← ofSubmoduleInclusion_comp (hF m) (hd m) (hF n) (hd n) (hF (n + 1)) (hd _)
+      (hmono hmn) (hmono (lt_add_one n).le)]
+    exact cone_comp_mem_of_isTriangulated Q _ _ ih (hstep n)
 
 include hF hd hmono in
 /-- **Convergent filtrations.** Let `F` be an increasing filtration of a curved right module `M`,

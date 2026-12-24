@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Homology.Curved.Module.Right.GlobalDimension
 
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Homology.DG.Module.Right.Truncation
-import TauCeti.Algebra.Module.GradedModule.Truncation
 
 /-!
 # Acyclic modules of the first and second kind at curvature zero
@@ -35,15 +34,14 @@ category of the first kind.
 The proof filters an acyclic module `M` by acyclic submodules whose successive quotients live in
 two neighbouring degrees. In the first case these are the canonical truncations `τ^{≤ n} M`. In the
 second case they are `Cⁿ ⊕ ⨁_{i > n} Mⁱ`, where `Cⁿ` is an `A⁰`-linear complement of the cycles in
-`Mⁿ`. An acyclic module living in two neighbouring degrees is contractible as soon as `A¹ = 0`,
-and the filtration is convergent, so `M` lies in every triangulated subcategory of the homotopy
-category which contains the totalizations of short exact sequences and is closed under countable
-coproducts and products. This part of the argument needs no homological dimension.
+`Mⁿ`. An acyclic module living in two neighbouring degrees is contractible as soon as `A¹ = 0`
+(`TauCeti.CurvedDGRightModuleCat.isZero_homotopy_of_acyclic_of_grading_eq_bot`), and the filtration
+is convergent, so `M` lies in every triangulated subcategory of the homotopy category which contains
+the totalizations of short exact sequences and is closed under countable coproducts and products.
+This part of the argument needs no homological dimension.
 
 ## Main results
 
-* `TauCeti.CurvedDGRightModuleCat.isZero_homotopy_of_acyclic_of_grading_eq_bot`: when `A¹ = 0`,
-  an acyclic module living in two neighbouring degrees is contractible.
 * `TauCeti.CurvedDGRightModuleCat.acyclic_le_of_forall_pos_eq_bot` and
   `TauCeti.CurvedDGRightModuleCat.acyclic_le_of_isSemisimpleRing`: in each of the two cases, the
   acyclic modules lie in every triangulated subcategory as above.
@@ -78,140 +76,6 @@ variable {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
   {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A}
   {h : IsCurvedDGAlgebra 𝒜 d 0} {M : CurvedDGRightModuleCat.{u, u, u} h}
 
-/-! ### Acyclic modules in two neighbouring degrees -/
-
-section TwoDegrees
-
-variable {p : ℤ} (h𝒜 : 𝒜 1 = ⊥) (hM : acyclic R h (DGHomotopyCategory.of R M))
-  (hp : ∀ i, i ≠ p → i ≠ p + 1 → M.grading i = ⊥)
-
-include h𝒜 hp in
-/-- The lower of the two degrees is stable under the right action. -/
-private theorem smul_mem_grading_of_two (a : Aᵐᵒᵖ) {x : M} (hx : x ∈ M.grading p) :
-    a • x ∈ M.grading p := by
-  obtain ⟨a, rfl⟩ := op_surjective a
-  induction a using Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | add a b ha hb => rw [MulOpposite.op_add, add_smul]; exact add_mem ha hb
-  | @homogeneous j a =>
-    have hax : op (a : A) • x ∈ M.grading (p + j) := op_smul_mem_of_mem_graded a.property hx
-    rcases eq_or_ne j 0 with rfl | h0
-    · rwa [add_zero] at hax
-    · rcases eq_or_ne j 1 with rfl | h1
-      · have ha : (a : A) = 0 := by simpa [h𝒜] using a.property
-        rw [ha, MulOpposite.op_zero, zero_smul]
-        exact zero_mem _
-      · rw [hp _ (by omega) (by omega), Submodule.mem_bot] at hax
-        rw [hax]
-        exact zero_mem _
-
-include hM hp in
-/-- An element of the lower degree with boundary of the lower degree vanishes. -/
-private theorem eq_zero_of_differential_mem_of_two {v : M} (hv : v ∈ M.grading p)
-    (hdv : M.differential v ∈ M.grading p) : v = 0 := by
-  have h0 : M.differential v = 0 := by
-    rw [← decompose_of_mem_same _ hdv]
-    exact decompose_of_mem_ne _ (M.isCurvedDGRightModule.isHomogeneous.map_mem hv) (by omega)
-  obtain ⟨y, hy, rfl⟩ := exists_mem_grading_differential_eq_of_acyclic hM hv h0
-  rw [hp _ (by omega) (by omega), Submodule.mem_bot] at hy
-  rw [hy, map_zero]
-
-include hM hp in
-/-- Every element is the sum of the boundary of an element of the lower degree and an element of
-the lower degree. -/
-private theorem exists_sub_differential_mem_of_two (x : M) :
-    ∃ v ∈ M.grading p, x - M.differential v ∈ M.grading p := by
-  induction x using Decomposition.inductionOn M.grading with
-  | zero => exact ⟨0, zero_mem _, by simp⟩
-  | add x y hx hy =>
-    obtain ⟨v, hv, hxv⟩ := hx
-    obtain ⟨v', hv', hyv⟩ := hy
-    exact ⟨v + v', add_mem hv hv', by
-      rw [map_add, add_sub_add_comm]
-      exact add_mem hxv hyv⟩
-  | @homogeneous i x =>
-    obtain ⟨x, hx⟩ := x
-    rcases eq_or_ne i p with rfl | h0
-    · exact ⟨0, zero_mem _, by simpa using hx⟩
-    · rcases eq_or_ne i (p + 1) with rfl | h1
-      · have hdx : M.differential x = 0 := by
-          have := M.isCurvedDGRightModule.isHomogeneous.map_mem hx
-          rwa [hp _ (by omega) (by omega), Submodule.mem_bot] at this
-        obtain ⟨y, hy, rfl⟩ := exists_mem_grading_differential_eq_of_acyclic hM hx hdx
-        exact ⟨y, by rwa [add_sub_cancel_right] at hy, by simp⟩
-      · rw [hp i h0 h1, Submodule.mem_bot] at hx
-        exact ⟨0, zero_mem _, by simp [hx]⟩
-
-include h𝒜 hM hp in
-/-- **Two-term acyclic modules are contractible.** Suppose that the algebra vanishes in degree one.
-Then an acyclic module concentrated in the degrees `p` and `p + 1` is contractible: the inverse of
-the differential `Mᵖ ⟶ Mᵖ⁺¹` is a contraction. -/
-theorem isZero_homotopy_of_acyclic_of_grading_eq_bot : IsZero (DGHomotopyCategory.of R M) := by
-  choose k hk hxk using exists_sub_differential_mem_of_two hM hp
-  -- `k x` is the unique element of degree `p` whose boundary is `x` up to degree `p`.
-  have huniq {x v : M} (hv : v ∈ M.grading p) (hxv : x - M.differential v ∈ M.grading p) :
-      k x = v := by
-    refine sub_eq_zero.1 (eq_zero_of_differential_mem_of_two hM hp (sub_mem (hk x) hv) ?_)
-    rw [map_sub, ← sub_sub_sub_cancel_left _ _ x]
-    exact sub_mem hxv (hxk x)
-  let K : M →ₗ[Aᵐᵒᵖ] M :=
-    { toFun := k
-      map_add' := fun x y ↦ huniq (add_mem (hk x) (hk y)) (by
-        rw [map_add, add_sub_add_comm]
-        exact add_mem (hxk x) (hxk y))
-      map_smul' := fun a x ↦ huniq (smul_mem_grading_of_two h𝒜 hp a (hk x)) (by
-        obtain ⟨a, rfl⟩ := op_surjective a
-        rw [RingHom.id_apply, M.isCurvedDGRightModule.leibniz (hk x), ← sub_sub, ← smul_sub,
-          Units.smul_def]
-        exact sub_mem (smul_mem_grading_of_two h𝒜 hp _ (hxk x))
-          (zsmul_mem (smul_mem_grading_of_two h𝒜 hp _ (hk x)) _)) }
-  refine (isZero_homotopy_iff_exists_contraction M).2 ⟨⟨K, ?_⟩, fun x ↦ ?_⟩
-  · rw [dgRightModuleCochains.mem_iff, LinearMap.isHomogeneous_def]
-    intro i x hx
-    -- The value of the cochain `K` is `k`; the subtype projection hides this from `rw`.
-    change k x ∈ M.grading (i + -1)
-    rcases eq_or_ne i (p + 1) with rfl | h1
-    · rw [add_neg_cancel_right]
-      exact hk x
-    · have hxp : x ∈ M.grading p := by
-        rcases eq_or_ne i p with rfl | h0
-        · exact hx
-        · rw [hp i h0 h1, Submodule.mem_bot] at hx
-          rw [hx]
-          exact zero_mem _
-      rw [huniq (zero_mem _) (by simpa using hxp)]
-      exact zero_mem _
-  · -- As above, the value of the cochain `K` is `k`.
-    change M.differential (k x) + k (M.differential x) = x
-    rw [huniq (x := M.differential x) (hxk x) (by simp [M.isCurvedDGRightModule.sq_eq]),
-      add_sub_cancel]
-
-end TwoDegrees
-
-/-! ### Filtrations by acyclic submodules -/
-
-/-- A curved submodule is acyclic as soon as each of its homogeneous cycles is the boundary of one
-of its elements. -/
-theorem acyclic_ofSubmodule {U : Submodule Aᵐᵒᵖ M} (hU : U.IsHomogeneous M.grading)
-    (hd : ∀ x ∈ U, M.differential x ∈ U)
-    (hex : ∀ p, ∀ x ∈ M.grading p, x ∈ U → M.differential x = 0 → ∃ y ∈ U, M.differential y = x) :
-    acyclic R h (DGHomotopyCategory.of R (ofSubmodule U hU hd)) := by
-  classical
-  refine (acyclic_iff_forall_exists _).2 fun x hx ↦ ?_
-  obtain ⟨z, hz⟩ : ∃ z : M, z = ofSubmoduleEquiv U hU hd x := ⟨_, rfl⟩
-  have hzU : z ∈ U := hz ▸ SetLike.coe_mem _
-  have hdz : M.differential z = 0 := by
-    rw [hz, ← coe_ofSubmoduleEquiv_differential, hx, map_zero, ZeroMemClass.coe_zero]
-  have hcomp (p : ℤ) : ∃ y ∈ U, M.differential y = decompose M.grading z p :=
-    hex p _ (SetLike.coe_mem _) (hU p hzU) (by
-      rw [M.isCurvedDGRightModule.map_decompose, hdz, decompose_zero, DirectSum.zero_apply,
-        ZeroMemClass.coe_zero])
-  choose y hyU hy using hcomp
-  refine ⟨(ofSubmoduleEquiv U hU hd).symm ⟨∑ p ∈ (decompose M.grading z).support, y p,
-    sum_mem fun p _ ↦ hyU p⟩, (ofSubmoduleEquiv U hU hd).injective <| Subtype.ext ?_⟩
-  rw [coe_ofSubmoduleEquiv_differential, LinearEquiv.apply_symm_apply, map_sum,
-    Finset.sum_congr rfl fun p _ ↦ hy p, sum_support_decompose, hz]
-
 /-! ### Complements of the cycles and lower truncations -/
 
 /-- When `A¹ = 0` and `A⁰` is semisimple, the cycles of degree `k` have a complement in `Mᵏ` which
@@ -234,23 +98,20 @@ private theorem exists_complement_cycles (h𝒜 : 𝒜 1 = ⊥) [IsSemisimpleRin
     { (LinearMap.ker M.differential).toAddSubmonoid with
       smul_mem' := fun a x hx ↦ LinearMap.mem_ker.2 <| by
         have ha : d (a.unop : A) = 0 := by simpa [h𝒜] using h.map_mem a.unop.property
-        rw [hsmul, M.isCurvedDGRightModule.leibniz_of_map_eq_zero x ha, LinearMap.mem_ker.1 hx,
-          smul_zero] }
+        rw [hsmul]
+        exact M.toDG.isDGRightModule.map_op_smul_eq_zero_of_map_eq_zero ha
+          (LinearMap.mem_ker.1 hx) }
   -- By construction, `N` has the elements of `Mᵏ` and `Z` those of the kernel of the differential.
   have mem_N {x : M} : x ∈ N ↔ x ∈ M.grading k := Iff.rfl
   have mem_Z {x : M} : x ∈ Z ↔ M.differential x = 0 := LinearMap.mem_ker
-  obtain ⟨C, hC⟩ := exists_isCompl (N ⊓ Z)
-  refine ⟨(N ⊓ C).restrictScalars R, fun a ha x hx ↦ ?_, fun x hx ↦ ?_, fun x hx hdx ↦ ?_,
-    fun x hx ↦ ?_⟩
-  · exact (N ⊓ C).smul_mem (op ⟨a, ha⟩) hx
-  · exact mem_N.1 (Submodule.mem_inf.1 hx).1
-  · obtain ⟨hxN, hxC⟩ := Submodule.mem_inf.1 hx
-    exact Submodule.disjoint_def.1 hC.disjoint x (Submodule.mem_inf.2 ⟨hxN, mem_Z.2 hdx⟩) hxC
-  · obtain ⟨z, hz, c, hc, rfl⟩ := Submodule.mem_sup.1
-      (hC.sup_eq_top ▸ Submodule.mem_top : x ∈ N ⊓ Z ⊔ C)
-    obtain ⟨hzN, hzZ⟩ := Submodule.mem_inf.1 hz
-    refine ⟨c, Submodule.mem_inf.2 ⟨(N.add_mem_iff_right hzN).1 (mem_N.2 hx), hc⟩, ?_⟩
-    rw [map_add, mem_Z.1 hzZ, zero_add]
+  -- A complement of the cycles of degree `k` inside `Mᵏ`.
+  obtain ⟨C, hdisj, hsup⟩ := IsModularLattice.exists_disjoint_and_sup_eq (inf_le_left : N ⊓ Z ≤ N)
+  have hCN : C ≤ N := hsup ▸ le_sup_right
+  refine ⟨C.restrictScalars R, fun a ha x hx ↦ C.smul_mem (op ⟨a, ha⟩) hx,
+    fun x hx ↦ mem_N.1 (hCN hx), fun x hx hdx ↦ ?_, fun x hx ↦ ?_⟩
+  · exact Submodule.disjoint_def.1 hdisj x (Submodule.mem_inf.2 ⟨hCN hx, mem_Z.2 hdx⟩) hx
+  · obtain ⟨z, hz, c, hc, rfl⟩ := Submodule.mem_sup.1 (hsup.ge (mem_N.2 hx))
+    exact ⟨c, hc, by rw [map_add, mem_Z.1 (Submodule.mem_inf.1 hz).2, zero_add]⟩
 
 section LowerTruncation
 

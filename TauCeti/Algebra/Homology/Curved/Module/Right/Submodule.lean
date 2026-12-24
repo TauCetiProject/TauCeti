@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Homology.Curved.Module.Right.ClosedCategory
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Submodule
+
+import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
 # Curved submodules of curved right modules
@@ -44,29 +45,35 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   (U : Submodule Aᵐᵒᵖ M) (hU : U.IsHomogeneous M.grading)
   (hd : ∀ x ∈ U, M.differential x ∈ U)
 
-/-- The grading inherited by a submodule. -/
-private def submoduleGrading (p : ℤ) : Submodule R U :=
-  (M.grading p).comap (U.subtype.restrictScalars R)
+include hU in
+private theorem isHomogeneous_ofDecomposition_piece :
+    SetLike.IsHomogeneous (InternalGrading.ofDecomposition M.grading).piece U :=
+  -- The lemma is about `R`-submodules; `U` and `U.restrictScalars R` have the same elements.
+  (InternalGrading.isHomogeneous_ofDecomposition_piece_iff _ (U.restrictScalars R)).2 hU
+
+/-- The grading inherited by a homogeneous submodule. -/
+private noncomputable abbrev submoduleGrading : InternalGrading R U ℤ :=
+  (InternalGrading.ofDecomposition M.grading).submodule U (isHomogeneous_ofDecomposition_piece U hU)
+
+private theorem mem_submoduleGrading_piece_iff {p : ℤ} {x : U} :
+    x ∈ (submoduleGrading U hU).piece p ↔ (x : M) ∈ M.grading p := by
+  rw [InternalGrading.mem_submodule_piece, InternalGrading.ofDecomposition_piece]
 
 /-- The curved right module carried by a homogeneous submodule stable under the differential, with
 the inherited grading, action and differential. Its elements are those of the submodule through
 `ofSubmoduleEquiv`. -/
-noncomputable def ofSubmodule : CurvedDGRightModuleCat.{uR, uA, uM} h :=
-  letI : Decomposition (submoduleGrading U) :=
-    TauCeti.DirectSum.Decomposition.restrict M.grading (submoduleGrading U)
-      (U.subtype.restrictScalars R) Subtype.val_injective (fun _ _ ↦ Iff.rfl)
-      fun p x ↦ ⟨⟨_, hU p x.property⟩, rfl⟩
-  letI : SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece
-      (submoduleGrading U) := ⟨fun {_ _ _ _} ha hx ↦ M.gradedSMul.smul_mem ha hx⟩
-  { carrier := U
-    grading := submoduleGrading U
-    differential := (M.differential.comp (U.subtype.restrictScalars R)).codRestrict
-      (U.restrictScalars R) fun x ↦ hd x x.property
-    isCurvedDGRightModule :=
-      { isHomogeneous := LinearMap.isHomogeneous_def.2 fun _ _ hx ↦
-          M.isCurvedDGRightModule.isHomogeneous.map_mem hx
-        leibniz := fun hx a ↦ Subtype.ext (M.isCurvedDGRightModule.leibniz hx a)
-        sq_eq := fun x ↦ Subtype.ext (M.isCurvedDGRightModule.sq_eq x) } }
+noncomputable def ofSubmodule : CurvedDGRightModuleCat.{uR, uA, uM} h where
+  carrier := U
+  grading := (submoduleGrading U hU).piece
+  differential := (M.differential.comp (U.subtype.restrictScalars R)).codRestrict
+    (U.restrictScalars R) fun x ↦ hd x x.property
+  isCurvedDGRightModule :=
+    { isHomogeneous := LinearMap.isHomogeneous_def.2 fun _ _ hx ↦
+        (mem_submoduleGrading_piece_iff U hU).2 <|
+          M.isCurvedDGRightModule.isHomogeneous.map_mem ((mem_submoduleGrading_piece_iff U hU).1 hx)
+      leibniz := fun hx a ↦ Subtype.ext <|
+        M.isCurvedDGRightModule.leibniz ((mem_submoduleGrading_piece_iff U hU).1 hx) a
+      sq_eq := fun x ↦ Subtype.ext (M.isCurvedDGRightModule.sq_eq x) }
 
 /-- The carrier of `ofSubmodule` is the submodule, with its right action. -/
 noncomputable def ofSubmoduleEquiv : ofSubmodule U hU hd ≃ₗ[Aᵐᵒᵖ] U :=
@@ -83,7 +90,7 @@ theorem coe_ofSubmoduleEquiv_differential (x : ofSubmodule U hU hd) :
 @[simp]
 theorem mem_ofSubmodule_grading_iff {p : ℤ} {x : ofSubmodule U hU hd} :
     x ∈ (ofSubmodule U hU hd).grading p ↔ (ofSubmoduleEquiv U hU hd x : M) ∈ M.grading p :=
-  Iff.rfl
+  mem_submoduleGrading_piece_iff U hU
 
 end Objects
 

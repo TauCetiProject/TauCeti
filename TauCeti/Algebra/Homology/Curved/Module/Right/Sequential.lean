@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Acyclic
 
-import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+import TauCeti.Algebra.Category.ModuleCat.Telescope
+import TauCeti.Algebra.Category.ModuleCat.Tower.Basic
 
 /-!
 # Sequential unions and limits of curved right modules
@@ -19,7 +21,7 @@ from the stages of a sequence of curved modules to its union or limit, as soon a
 under countable coproducts or products:
 
 * if `M` is the union of an increasing sequence `X₀ ⟶ X₁ ⟶ ⋯` of curved submodules, the telescope
-  `0 ⟶ ⨁ₖ Xₖ ⟶ ⨁ₖ Xₖ ⟶ M ⟶ 0` is short exact;
+  `0 ⟶ ⨁ₖ Xₖ ⟶ ⨁ₖ Xₖ ⟶ M ⟶ 0` (`CategoryTheory.Functor.telescopeShortComplex`) is short exact;
 * if `M` is, degree by degree, the limit of a tower `⋯ ⟶ X₁ ⟶ X₀` with surjective transitions,
   the Milnor sequence `0 ⟶ M ⟶ ∏ₖ Xₖ ⟶ ∏ₖ Xₖ ⟶ 0` is short exact.
 
@@ -60,124 +62,10 @@ variable {R A : Type u} [CommRing R] [Ring A] [Algebra R A]
 
 section Colimit
 
-variable (t : ∀ k, ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (X k) ⟶
-    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (X (k + 1)))
-  (i : ∀ k, ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (X k) ⟶
-    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M)
-
-variable (X) in
-/-- The direct sum `⨁ₖ Xₖ`, indexed in the universe of the modules. -/
-private noncomputable abbrev telescopeObj : CurvedDGRightModuleCat.{u, u, u} h :=
-  directSum fun k : ULift.{u} ℕ ↦ X k.down
-
-variable (X) in
-/-- The `k`-th summand inclusion `Xₖ →ₗ[Aᵐᵒᵖ] ⨁ₖ Xₖ`. -/
-private noncomputable abbrev telescopeLof (k : ℕ) : X k →ₗ[Aᵐᵒᵖ] telescopeObj X :=
-  lof Aᵐᵒᵖ (ULift.{u} ℕ) (fun k : ULift.{u} ℕ ↦ X k.down) ⟨k⟩
-
-/-- The difference map `x ↦ x - tₖ x` of the telescope, for `x` in the `k`-th summand. -/
-private noncomputable def telescopeDiff :
-    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (telescopeObj X) ⟶
-      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (telescopeObj X) :=
-  closedDirectSumDesc fun k : ULift.{u} ℕ ↦
-    closedDirectSumι (fun k : ULift.{u} ℕ ↦ X k.down) k -
-      t k.down ≫ closedDirectSumι (fun k : ULift.{u} ℕ ↦ X k.down) ⟨k.down + 1⟩
-
-/-- The sum map `⨁ₖ Xₖ ⟶ M`. -/
-private noncomputable def telescopeSum :
-    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (telescopeObj X) ⟶
-      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M :=
-  closedDirectSumDesc fun k : ULift.{u} ℕ ↦ i k.down
-
-private theorem closedHom_telescopeDiff_lof (k : ℕ) (x : X k) :
-    closedHom (telescopeDiff t) (telescopeLof X k x) =
-      telescopeLof X k x - telescopeLof X (k + 1) (closedHom (t k) x) := by
-  rw [telescopeDiff, closedHom_closedDirectSumDesc, toModule_lof, closedHom_sub,
-    LinearMap.sub_apply, closedHom_comp, LinearMap.comp_apply, closedHom_closedDirectSumι,
-    closedHom_closedDirectSumι]
-
-private theorem closedHom_telescopeSum_lof (k : ℕ) (x : X k) :
-    closedHom (telescopeSum i) (telescopeLof X k x) = closedHom (i k) x := by
-  rw [telescopeSum, closedHom_closedDirectSumDesc, toModule_lof]
-
-/-- The sequence `X₀ ⟶ X₁ ⟶ ⋯` as a sequence of `Aᵐᵒᵖ`-modules. -/
-private noncomputable abbrev moduleSequence : ℕ ⥤ ModuleCat.{u} Aᵐᵒᵖ :=
-  Functor.ofSequence (X := fun k ↦ ModuleCat.of Aᵐᵒᵖ (X k))
-    fun k ↦ ModuleCat.ofHom (closedHom (t k))
-
-/-- The reindexing `⨁_{k : ULift ℕ} Xₖ ≃ ⨁_{k : ℕ} Xₖ` of the telescope. -/
-private noncomputable abbrev telescopeEquiv :
-    telescopeObj X ≃ₗ[Aᵐᵒᵖ] ⨁ k, (moduleSequence t).obj k :=
-  lequivCongrLeft Aᵐᵒᵖ Equiv.ulift
-
-private theorem telescopeEquiv_lof (k : ℕ) (x : X k) :
-    telescopeEquiv t (telescopeLof X k x) = lof Aᵐᵒᵖ ℕ (fun k ↦ (moduleSequence t).obj k) k x :=
-  lequivCongrLeft_lof _ rfl _ _ rfl
-
-/-- Under the reindexing, `telescopeDiff` is the telescope difference map of modules. -/
-private theorem moduleTelescopeDiff_comp_telescopeEquiv :
-    ModuleCat.telescopeDiff (moduleSequence t) ∘ₗ (telescopeEquiv t).toLinearMap =
-      (telescopeEquiv t).toLinearMap ∘ₗ closedHom (telescopeDiff t) := by
-  refine DirectSum.linearMap_ext _ fun ⟨k⟩ ↦ LinearMap.ext fun x ↦ ?_
-  -- The summand inclusions of the direct sum are `telescopeLof`, up to the coercion of the
-  -- summands.
-  change ModuleCat.telescopeDiff _ (telescopeEquiv t (telescopeLof X k x)) =
-    telescopeEquiv t (closedHom (telescopeDiff t) (telescopeLof X k x))
-  rw [telescopeEquiv_lof, ModuleCat.telescopeDiff_lof, closedHom_telescopeDiff_lof, map_sub,
-    telescopeEquiv_lof, telescopeEquiv_lof, Functor.ofSequence_map_homOfLE_succ,
-    ModuleCat.ofHom_apply]
-
-variable {t i}
-
-/-- The cocone of `Aᵐᵒᵖ`-modules with legs `i`. -/
-private noncomputable def moduleCocone (hti : ∀ k, t k ≫ i (k + 1) = i k) :
-    Cocone (moduleSequence t) where
-  pt := ModuleCat.of Aᵐᵒᵖ M
-  ι := NatTrans.ofSequence (fun k ↦ ModuleCat.ofHom (closedHom (i k))) fun k ↦ by
-    rw [Functor.ofSequence_map_homOfLE_succ, Functor.const_obj_map]
-    ext x
-    exact (LinearMap.congr_fun (closedHom_comp (t k) (i (k + 1))) x).symm.trans (by rw [hti]; rfl)
-
-/-- The legs of `moduleCocone` are the maps `i`. -/
-private theorem moduleCocone_ι_app_hom_apply (hti : ∀ k, t k ≫ i (k + 1) = i k) (k : ℕ) (x : X k) :
-    ((moduleCocone hti).ι.app k).hom x = closedHom (i k) x :=
-  -- This holds by definition of `moduleCocone`: rewriting with `NatTrans.ofSequence_app` leaves
-  -- the equality typed in the `(Functor.const ℕ).obj` view of the apex.
-  rfl
-
-/-- The telescope of an increasing sequence of curved submodules exhausting `M` is short exact:
-up to reindexing, it is the telescope of the underlying sequence of modules. -/
-private theorem telescope_shortExact (hti : ∀ k, t k ≫ i (k + 1) = i k)
-    (hinj : ∀ k, Function.Injective (closedHom (i k)))
-    (hsurj : ∀ x : M, ∃ k y, closedHom (i k) y = x) :
-    ∃ hz : telescopeDiff t ≫ telescopeSum i = 0,
-      (ShortComplex.mk (telescopeDiff t) (telescopeSum i) hz).ShortExact := by
-  have hz : telescopeDiff t ≫ telescopeSum i = 0 := closedDirectSum_hom_ext _ fun k ↦ by
-    rw [telescopeDiff, closedDirectSumι_desc_assoc, Preadditive.sub_comp, Category.assoc,
-      telescopeSum, closedDirectSumι_desc, closedDirectSumι_desc, hti, sub_self, Limits.comp_zero]
-  have hc : IsColimit (moduleCocone hti) :=
-    TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero _ hsurj fun k x hx ↦ by
-      rw [moduleCocone_ι_app_hom_apply] at hx
-      obtain rfl : x = 0 := hinj k (hx.trans (map_zero _).symm)
-      exact ⟨k, le_rfl, map_zero _⟩
-  have hsum : toModule Aᵐᵒᵖ ℕ (moduleCocone hti).pt (fun k ↦ ((moduleCocone hti).ι.app k).hom) ∘ₗ
-      (telescopeEquiv t).toLinearMap =
-        (LinearEquiv.refl Aᵐᵒᵖ M).toLinearMap ∘ₗ closedHom (telescopeSum i) := by
-    refine DirectSum.linearMap_ext _ fun ⟨k⟩ ↦ LinearMap.ext fun x ↦ ?_
-    -- The summand inclusions of the direct sum are `telescopeLof`, up to the coercion of the
-    -- summands.
-    change toModule Aᵐᵒᵖ ℕ (moduleCocone hti).pt (fun k ↦ ((moduleCocone hti).ι.app k).hom)
-      (telescopeEquiv t (telescopeLof X k x)) = closedHom (telescopeSum i) (telescopeLof X k x)
-    rw [telescopeEquiv_lof, toModule_lof, closedHom_telescopeSum_lof, moduleCocone_ι_app_hom_apply]
-  refine ⟨hz, shortExact_iff.2 ⟨?_, fun x ↦ ?_, ?_⟩⟩
-  · refine Function.Injective.of_comp (f := telescopeEquiv t) ?_
-    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp,
-      ← moduleTelescopeDiff_comp_telescopeEquiv, LinearMap.coe_comp]
-    exact (ModuleCat.telescopeDiff_injective _).comp (telescopeEquiv t).injective
-  · obtain ⟨k, y, rfl⟩ := hsurj x
-    exact ⟨telescopeLof X k y, closedHom_telescopeSum_lof i k y⟩
-  · exact (Function.Exact.iff_of_ladder_linearEquiv (moduleTelescopeDiff_comp_telescopeEquiv t)
-      hsum).1 (ModuleCat.exact_telescopeDiff _ hc)
+variable {t : ∀ k, ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (X k) ⟶
+    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (X (k + 1))}
+  {i : ∀ k, ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (X k) ⟶
+    ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M}
 
 /-- **Passage to the union of a sequence.** Let `Q` be an isomorphism-closed triangulated
 subcategory of the curved homotopy category which contains the totalizations of short exact
@@ -190,11 +78,41 @@ theorem prop_of_sequentialColimit
     (hti : ∀ k, t k ≫ i (k + 1) = i k) (hinj : ∀ k, Function.Injective (closedHom (i k)))
     (hsurj : ∀ x : M, ∃ k y, closedHom (i k) y = x)
     (hX : ∀ k, Q (DGHomotopyCategory.of R (X k))) : Q (DGHomotopyCategory.of R M) := by
-  have hT : Q (DGHomotopyCategory.of R (telescopeObj X)) :=
-    Q.prop_of_isColimit (homotopyDirectSumCofanIsColimit fun k : ULift.{u} ℕ ↦ X k.down)
-      fun ⟨k⟩ ↦ hX k.down
-  obtain ⟨_, hS⟩ := telescope_shortExact hti hinj hsurj
-  exact prop_X₃_of_shortExact Q hQ hS hT hT
+  let D := Functor.ofSequence t
+  let c : Cocone D := ⟨ForgetEnrichment.of _ M, NatTrans.ofSequence i fun k ↦ by
+    rw [Functor.ofSequence_map_homOfLE_succ, hti]
+    exact (Category.comp_id _).symm⟩
+  -- The functor `E` to right modules is right exact and preserves countable coproducts, so it
+  -- preserves sequential colimits; as it reflects isomorphisms, it reflects them too.
+  let E : ForgetEnrichment (CochainComplex (ModuleCat R) ℤ) (CurvedDGRightModuleCat.{u, u, u} h) ⥤
+    ModuleCat.{u} Aᵐᵒᵖ := forgetDifferential ⋙ GradedModuleCat.toModuleCat
+  have := hasCoproducts_shrink.{0, u} (C := ForgetEnrichment (CochainComplex (ModuleCat R) ℤ)
+    (CurvedDGRightModuleCat.{u, u, u} h))
+  have (J : Type) : PreservesColimitsOfShape (Discrete J) E := by
+    have := preservesColimitsOfShape_of_equiv
+      (Discrete.equivalence (Equiv.ulift.{u} : ULift.{u} J ≃ J)) (forgetDifferential (h := h))
+    have : PreservesColimitsOfShape (Discrete J) (GradedModuleCat.toModuleCat.{u}
+        (𝒜 := (InternalGrading.ofDecomposition 𝒜).opposite.piece)) :=
+      ⟨fun {K} ↦ preservesColimit_of_iso_diagram _ (Discrete.natIsoFunctor (F := K)).symm⟩
+    infer_instance
+  have : HasColimitsOfSize.{0, 0} (ForgetEnrichment (CochainComplex (ModuleCat R) ℤ)
+    (CurvedDGRightModuleCat.{u, u, u} h)) := has_colimits_of_hasCoequalizers_and_coproducts
+  have : PreservesColimitsOfShape ℕ E := preservesColimit_of_preservesCoequalizers_and_coproduct _
+  have : ReflectsColimit D E := reflectsColimit_of_reflectsIsomorphisms _ _
+  -- So `M` is the colimit of the sequence, as its underlying module is a union of submodules.
+  have hc : IsColimit c := isColimitOfReflects E <|
+    TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero _ hsurj fun k x hx ↦ by
+      obtain rfl : x = 0 := hinj k (hx.trans (map_zero _).symm)
+      exact ⟨k, le_rfl, map_zero _⟩
+  have hS : (D.telescopeShortComplex c).ShortExact :=
+    ShortExact.reflects_shortExact_of_faithful E (D.shortExact_map_telescopeShortComplex hc E)
+  have hT : Q ((dgClosedToHomotopy R).obj (∐ D.obj)) :=
+    Q.prop_of_isColimit (isColimitOfPreserves (dgClosedToHomotopy R) <|
+      Cofan.isColimitEquivOfEquiv (Equiv.ulift : ULift.{u} ℕ ≃ ℕ) _ (coproductIsCoproduct D.obj))
+      fun k ↦ hX k.as.down
+  have hM := prop_X₃_of_shortExact Q hQ hS (by rwa [D.telescopeShortComplex_X₁ c])
+    (by rwa [D.telescopeShortComplex_X₂ c])
+  rwa [D.telescopeShortComplex_X₃ c] at hM
 
 end Colimit
 
@@ -250,6 +168,24 @@ private theorem milnorEval_milnorDiff (x : milnorObj X) (k : ℕ) :
       milnorEval k x - closedHom (t k) (milnorEval (k + 1) x) := by
   simp [milnorEval, milnorDiff]
 
+/-- The tower of `R`-modules formed by the pieces of degree `p` of the `Xₖ`. -/
+private noncomputable def pieceTower (p : ℤ) : ModuleTower.{u} R :=
+  Functor.ofOpSequence (X := fun k ↦ ModuleCat.of R ((X k).grading p))
+    fun k ↦ ModuleCat.ofHom ((isHomogeneous_closedHom (t k)).restrict p)
+
+private theorem coe_pieceTower_transition_apply (p : ℤ) (k : ℕ)
+    (x : (pieceTower t p).obj (Opposite.op (k + 1))) :
+    ((pieceTower t p).transition k x).val = closedHom (t k) x.val := by
+  simp only [pieceTower, ModuleTower.transition_def, Functor.ofOpSequence_map_homOfLE_succ]
+  -- `ModuleCat.hom_ofHom` does not fire under `simp` because the carrier is `ModuleCat.of R _`.
+  exact (isHomogeneous_closedHom (t k)).coe_restrict_apply p x
+
+/-- The shift map of `pieceTower` is the difference map in the modules `Xₖ`. -/
+private theorem coe_shift_pieceTower_apply (p : ℤ) (x : (pieceTower t p).Product) (k : ℕ) :
+    ((pieceTower t p).shift x k).val = (x k).val - closedHom (t k) (x (k + 1)).val := by
+  rw [ModuleTower.shift_apply, ← coe_pieceTower_transition_apply]
+  exact Submodule.coe_sub ((X k).grading p) (x k) _
+
 variable {t q}
 
 private theorem milnorDiff_surjective (ht : ∀ k, Function.Surjective (closedHom (t k))) :
@@ -260,19 +196,19 @@ private theorem milnorDiff_surjective (ht : ∀ k, Function.Surjective (closedHo
   | zero => exact Submodule.zero_mem _
   | add _ _ hx hy => exact Submodule.add_mem _ hx hy
   | @homogeneous p b =>
-    -- Solve `xₖ - tₖ xₖ₊₁ = bₖ` one stage at a time, in degree `p`.
-    choose l hl using fun (k : ℕ) (y : (X k).grading p) ↦
-      exists_mem_grading_closedHom_eq (ht k) y.property
-    let x : ∀ k, (X k).grading p := fun k ↦ Nat.rec 0
-      (fun k y ↦ ⟨l k (y - ⟨milnorEval k b.val, milnorEval_mem b.property k⟩), (hl k _).1⟩) k
-    have hx (k : ℕ) : closedHom (t k) (x (k + 1)).val = (x k).val - milnorEval k b.val :=
-      (hl k (x k - ⟨milnorEval k b.val, milnorEval_mem b.property k⟩)).2
+    -- In degree `p` the difference map is the shift map of the tower of pieces of degree `p`.
+    have htp (k : ℕ) : Function.Surjective ((pieceTower t p).transition k) := fun y ↦ by
+      obtain ⟨x, hx, hxy⟩ := exists_mem_grading_closedHom_eq (ht k) y.property
+      exact ⟨⟨x, hx⟩, Subtype.ext ((coe_pieceTower_transition_apply t p k _).trans hxy)⟩
+    obtain ⟨x, hx⟩ := (pieceTower t p).shift_surjective htp fun k ↦
+      ⟨milnorEval k b.val, milnorEval_mem b.property k⟩
     let a : milnorObj X := ⟨fun k ↦ (x k.down).val,
       InternalGrading.productPiece_le_productCarrier _ p
         ((InternalGrading.mem_productPiece_iff _ p _).mpr fun k ↦ by
           simpa only [toGradedModuleCat_piece] using (x k.down).property)⟩
     have ha (k : ℕ) : milnorEval k a = (x k).val := rfl
-    exact ⟨a, milnorEval_ext fun k ↦ by rw [milnorEval_milnorDiff, ha, ha, hx, sub_sub_cancel]⟩
+    exact ⟨a, milnorEval_ext fun k ↦ by
+      rw [milnorEval_milnorDiff, ha, ha, ← coe_shift_pieceTower_apply, hx]⟩
 
 /-- The Milnor sequence of a tower with surjective transitions, whose limit in each degree is `M`,
 is short exact. -/

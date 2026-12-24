@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
 public import TauCeti.Algebra.Module.GradedModule.Truncation
+public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Submodule
 
 /-!
 # The canonical truncations of a DG right module

@@ -165,9 +165,8 @@ theorem prop_cone_iff_prop_cokernelObj {M N : CurvedDGRightModuleCat.{u, u, u} h
       ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N}
     (hf : Function.Injective (closedHom f)) :
     Q (DGHomotopyCategory.of R (cone f)) ↔ Q (DGHomotopyCategory.of R (cokernelObj f)) :=
-  have : Mono f := ⟨fun a b hab ↦ closedHom_ext fun x ↦ hf <| by
-    rw [← LinearMap.comp_apply, ← closedHom_comp, hab, closedHom_comp, LinearMap.comp_apply]⟩
-  prop_cone_iff_of_shortExact Q hQ (shortExact_cokernelπ f)
+  prop_cone_iff_of_shortExact Q hQ (S := ShortComplex.mk f (cokernelπ f) (comp_cokernelπ f)) <|
+    shortExact_iff.2 ⟨hf, closedHom_cokernelπ_surjective f, closedHom_cokernelπ_eq_zero_iff f⟩
 
 /-- **Closure under extensions.** An isomorphism-closed triangulated subcategory of the curved
 homotopy category containing all totalizations contains the middle term of a short exact

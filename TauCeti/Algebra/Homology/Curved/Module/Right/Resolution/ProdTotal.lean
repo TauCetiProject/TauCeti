@@ -764,7 +764,7 @@ private theorem eq_zero_of_forall_coneToTrunc_eq_zero (u : cone r.prodTotalAugZe
   have h2 (k : ℕ) : r.coneToPartial k u = 0 := by
     have hk := congrArg Prod.snd (hu k)
     rwa [r.closedHom_coneToTrunc_apply] at hk
-  refine Prod.ext (r.prodTotal_ext fun n ↦ ?_) (h2 0)
+  refine Prod.ext (r.prodTotal_ext fun n ↦ ?_) ((r.coneToPartial_zero_apply u).symm.trans (h2 0))
   rw [← r.partialFst_coneToPartial_succ, h2]
   exact (map_zero _).trans (map_zero _).symm
 
@@ -787,7 +787,7 @@ private theorem exists_forall_coneToTrunc_eq (p : ℤ) (x : ∀ k, r.truncObj k)
     simp only [prodTotalProj_eq_val, y, LinearEquiv.apply_symm_apply]
   have hpartial (k : ℕ) : r.coneToPartial k (y, (x 0).2) = (x k).2 := by
     induction k with
-    | zero => rfl
+    | zero => exact r.coneToPartial_zero_apply _
     | succ k ih =>
       have hk := congrArg Prod.snd (hxt k)
       rw [r.closedHom_truncTransition_apply] at hk

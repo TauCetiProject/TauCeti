@@ -20,21 +20,20 @@ for `s = Set.Ici m` a truncation from below; the submodule `S` prescribes what i
 boundary degree, for instance the cycles, the coboundaries or a complement of the cycles of a
 differential.
 
-If `M` is a right module over a graded algebra, a homogeneous submodule such as a truncation is a
-right submodule as soon as homogeneous elements of the algebra send its homogeneous elements into
-it (`Submodule.IsHomogeneous.toRightSubmodule`).
-
 ## Main definitions
 
 * `TauCeti.DirectSum.truncation`: the elements supported in a set of degrees whose component of a
   given degree lies in a given submodule.
-* `Submodule.IsHomogeneous.toRightSubmodule`: a homogeneous submodule which is stable under the
-  action of homogeneous elements on homogeneous elements, as a right submodule.
+
+## Main results
+
+* `TauCeti.DirectSum.mem_truncation_iff_of_mem`: the homogeneous elements of a truncation.
+* `TauCeti.DirectSum.isHomogeneous_truncation`: truncations are homogeneous submodules.
 -/
 
 public section
 
-open DirectSum MulOpposite
+open DirectSum
 
 namespace TauCeti.DirectSum
 
@@ -60,20 +59,11 @@ theorem mem_truncation {x : M} :
 and lies in `S` if `p = m`. -/
 theorem mem_truncation_iff_of_mem {p : ι} {x : M} (hx : x ∈ ℳ p) :
     x ∈ truncation ℳ s m S ↔ (p ∉ s → x = 0) ∧ (p = m → x ∈ S) := by
-  rw [mem_truncation]
-  refine ⟨fun h ↦ ⟨fun hp ↦ ?_, ?_⟩, fun h ↦ ⟨fun i hi ↦ ?_, ?_⟩⟩
-  · rw [← decompose_of_mem_same ℳ hx, h.1 p hp]
-  · rintro rfl
-    rw [← decompose_of_mem_same ℳ hx]
-    exact h.2
-  · rcases eq_or_ne p i with rfl | hpi
-    · simp [h.1 hi]
-    · exact decompose_of_mem_ne ℳ hx hpi
-  · rcases eq_or_ne p m with rfl | hpm
-    · rw [decompose_of_mem_same ℳ hx]
-      exact h.2 rfl
-    · rw [decompose_of_mem_ne ℳ hx hpm]
-      exact zero_mem S
+  have hdec (i : ι) : (decompose ℳ x i : M) = if p = i then x else 0 := by
+    rw [← homogeneousProj_apply, coe_homogeneousProj_apply_of_mem ℳ hx]
+  have h0 : (0 : M) ∈ S := zero_mem S
+  simp only [mem_truncation, hdec]
+  grind
 
 variable (ℳ s m S) in
 /-- Truncations are homogeneous: they contain the homogeneous components of their elements. -/
@@ -89,51 +79,3 @@ theorem truncation_le_truncation {t : Set ι} {n : ι} {T : Submodule R M} (hst 
   exact ⟨fun i hi ↦ hx.1 i fun his ↦ hi (hst his), by rw [hx.1 n hn]; exact zero_mem T⟩
 
 end TauCeti.DirectSum
-
-namespace Submodule.IsHomogeneous
-
-variable {ιA ιM σA σM R A M : Type*} [DecidableEq ιA] [DecidableEq ιM] [Semiring R] [Semiring A]
-  [AddCommMonoid M] [Module R M] [Module Aᵐᵒᵖ M] [SetLike σA A] [AddSubmonoidClass σA A]
-  [SetLike σM M] [AddSubmonoidClass σM M] (𝒜 : ιA → σA) [Decomposition 𝒜] {ℳ : ιM → σM}
-  [Decomposition ℳ] {P Q : Submodule R M} (hP : P.IsHomogeneous ℳ) (hQ : Q.IsHomogeneous ℳ)
-  (hPs : ∀ e, ∀ a ∈ 𝒜 e, ∀ p, ∀ x ∈ ℳ p, x ∈ P → op a • x ∈ P)
-  (hQs : ∀ e, ∀ a ∈ 𝒜 e, ∀ p, ∀ x ∈ ℳ p, x ∈ Q → op a • x ∈ Q)
-
-variable {𝒜} in
-include hP hPs in
-/-- A homogeneous submodule is stable under the right action of an algebra as soon as homogeneous
-elements of the algebra send its homogeneous elements into it. -/
-theorem op_smul_mem (a : A) {x : M} (hx : x ∈ P) : op a • x ∈ P := by
-  classical
-  rw [← sum_support_decompose 𝒜 a, ← sum_support_decompose ℳ x, Finset.op_sum, Finset.sum_smul]
-  refine sum_mem fun e _ ↦ ?_
-  rw [Finset.smul_sum]
-  exact sum_mem fun p _ ↦ hPs e _ (SetLike.coe_mem _) p _ (SetLike.coe_mem _) (hP p hx)
-
-/-- A homogeneous submodule, as a right submodule over an algebra whose homogeneous elements send
-its homogeneous elements into it. -/
-def toRightSubmodule : Submodule Aᵐᵒᵖ M where
-  carrier := P
-  add_mem' := P.add_mem
-  zero_mem' := P.zero_mem
-  smul_mem' a x hx := by
-    rw [SetLike.mem_coe] at hx ⊢
-    rw [← op_unop a]
-    exact hP.op_smul_mem hPs a.unop hx
-
-/-- The elements of `toRightSubmodule` are those of the original submodule. -/
-@[simp]
-theorem mem_toRightSubmodule {x : M} : x ∈ hP.toRightSubmodule 𝒜 hPs ↔ x ∈ P :=
-  Iff.rfl
-
-/-- The right submodule carried by a homogeneous submodule is homogeneous. -/
-theorem isHomogeneous_toRightSubmodule : (hP.toRightSubmodule 𝒜 hPs).IsHomogeneous ℳ :=
-  fun p _ hx ↦ (hP.mem_toRightSubmodule 𝒜 hPs).2 (hP p ((hP.mem_toRightSubmodule 𝒜 hPs).1 hx))
-
-/-- The passage to right submodules preserves and reflects inclusions. -/
-@[simp]
-theorem toRightSubmodule_le_toRightSubmodule :
-    hP.toRightSubmodule 𝒜 hPs ≤ hQ.toRightSubmodule 𝒜 hQs ↔ P ≤ Q :=
-  Iff.rfl
-
-end Submodule.IsHomogeneous
