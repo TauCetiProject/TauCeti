@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Expand
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.FractionRing
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -222,8 +223,11 @@ lie in every subring that contains `q` and `q⁻¹`. In `ℚ(q)` the smallest on
 theorem coeff_nahmShiftRatio_mem {S : Subring R} (hq : (q : R) ∈ S)
     (hq' : ((q⁻¹ : Rˣ) : R) ∈ S) (a : ι → ℤ) (n : ι →₀ ℕ) :
     coeff n (hA.nahmShiftRatio q a) ∈ S := by
-  let u : Sˣ := S.toSubmonoid.unitsEquivUnitsType ⟨q, hq, hq'⟩
-  have hu : Units.map (S.subtype : S →* R) u = q := Units.map_eq_of_val_eq (S.subtype_apply _)
+  let u : Sˣ := S.toSubmonoid.unitsEquivUnitsType
+    ⟨q, S.toSubmonoid.mem_units_of_val_mem_inv_val_mem hq hq'⟩
+  have hu : Units.map (S.subtype : S →* R) u = q := Units.map_eq_of_val_eq (by
+    rw [S.subtype_apply, Submonoid.val_unitsEquivUnitsType_apply_coe,
+      Units.coeHom_apply])
   rw [← hu, ← map_nahmShiftRatio, coeff_map, S.subtype_apply]
   exact Subtype.coe_prop _
 
@@ -324,9 +328,7 @@ theorem sum_gaussianBinomial_mul_nahmShiftRatio [DecidableEq ι] (j : ι) (m : �
     rw [← ih, Finset.sum_range_succ' _ (m + 1)]
     congr 1
     · refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have hc : (k + 1).choose 2 = k.choose 2 + k := by
-        rw [Nat.choose_succ_succ, Nat.choose_one_right, add_comm]
-      rw [Nat.add_sub_add_right, gaussianBinomial_succ_succ', hc]
+      rw [Nat.add_sub_add_right, gaussianBinomial_succ_succ', Nat.succ_choose_two]
       simp only [map_mul, map_add, map_pow, Units.val_mul, pow_succ, pow_add]
       ring
     · simp
@@ -427,9 +429,13 @@ theorem nahmShiftRatio_mul_formalNahmSeries (hq : ∀ n, IsUnit (1 - (q : R) ^ (
 theorem nahmShiftRatioUnit_nsmul_eq_prod [DecidableEq ι] {m : ℕ} (hq : q ^ m = 1) (a : ι → ℤ) :
     hA.nahmShiftRatioUnit q (m • a) =
       ∏ i, hA.nahmShiftRatioUnit q (m • Pi.single i 1) ^ a i := by
+  have hadd (a b : ι → ℤ) : hA.nahmShiftRatioUnit q (m • (a + b)) =
+      hA.nahmShiftRatioUnit q (m • a) * hA.nahmShiftRatioUnit q (m • b) :=
+    Units.ext (by
+      simpa only [Units.val_mul, val_nahmShiftRatioUnit] using nahmShiftRatio_nsmul_add hA hq a b)
   let f : (ι → ℤ) →+ Additive (MvPowerSeries ι R)ˣ := AddMonoidHom.mk'
     (fun a ↦ Additive.ofMul (hA.nahmShiftRatioUnit q (m • a)))
-    fun a b ↦ congrArg Additive.ofMul (Units.ext (nahmShiftRatio_nsmul_add hA hq a b))
+    fun a b ↦ by rw [hadd, ofMul_mul]
   have h : f a = ∑ i, a i • f (Pi.single i 1) := by
     conv_lhs => rw [pi_eq_sum_univ' a, map_sum]
     simp only [map_zsmul]

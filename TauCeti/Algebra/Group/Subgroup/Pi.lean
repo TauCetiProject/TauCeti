@@ -10,8 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.Algebra.Group.Submonoid.BigOperators
+import Mathlib.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
@@ -183,10 +182,10 @@ end Subgroup
 /-- The unit vectors generate the additive group of integer vectors with finitely many entries: an
 additive subgroup that contains all `Pi.single i 1` contains every vector. -/
 theorem _root_.AddSubgroup.mem_of_single_one_mem {ι : Type*} [Finite ι] [DecidableEq ι]
-    (H : AddSubgroup (ι → ℤ)) (h : ∀ i, Pi.single i 1 ∈ H) (a : ι → ℤ) : a ∈ H := by
-  cases nonempty_fintype ι
-  rw [pi_eq_sum_univ' a]
-  exact sum_mem fun i _ ↦ zsmul_mem (h i) _
+    (H : AddSubgroup (ι → ℤ)) (h : ∀ i, Pi.single i 1 ∈ H) (a : ι → ℤ) : a ∈ H :=
+  H.pi_mem_of_single_mem a fun i ↦ by
+    have := zsmul_mem (h i) (a i)
+    rwa [← Pi.single_zsmul, smul_eq_mul, mul_one] at this
 
 namespace MonoidHom
 
