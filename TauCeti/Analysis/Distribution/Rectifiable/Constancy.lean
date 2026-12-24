@@ -26,7 +26,8 @@ The theorem `Orientation.weightedIntegrationCurrent_inj` gives `m = c` almost ev
 ## Main results
 
 * `Distribution.IsIntegerRectifiable.exists_eq_zsmul_integrationCurrent`: an integer-rectifiable
-  top-degree current with zero boundary on a connected open set is an integer multiple of `[[Ω]]`.
+  top-degree current with zero boundary on a preconnected open set is an integer multiple of
+  `[[Ω]]`.
 * `Distribution.IsLocallyIntegral.exists_eq_zsmul_integrationCurrent`: the same for locally
   integral currents.
 
@@ -53,40 +54,45 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- If an integer-rectifiable top-degree current is a real multiple `c` of the integration
 current on a nonempty open set, then `c` is an integer. -/
 private theorem exists_int_eq_of_isIntegerRectifiable_eq_smul
-    [Fact (finrank ℝ V = k + 1)] (o : Orientation ℝ V (Fin (k + 1)))
-    (hΩ : (Ω : Set V).Nonempty) {T : 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    {m : ℕ} [Fact (finrank ℝ V = m)] (o : Orientation ℝ V (Fin m))
+    (hΩ : (Ω : Set V).Nonempty) {T : 𝓓(Ω, V [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ}
     (hT : IsIntegerRectifiable T) {c : ℝ} (h : T = c • o.integrationCurrent Ω) :
     ∃ n : ℤ, c = n := by
-  obtain ⟨m, -, hm, hTm, -⟩ :=
+  obtain ⟨w, -, hw, hTw, -⟩ :=
     o.exists_integer_weightedIntegrationCurrent_eq_of_isIntegerRectifiable hT
-  have hmc := (o.weightedIntegrationCurrent_inj hm
+  have hwc := (o.weightedIntegrationCurrent_inj hw
     ((locallyIntegrable_const c).locallyIntegrableOn _)).1
-      (hTm.symm.trans (h.trans (o.weightedIntegrationCurrent_const c).symm))
+      (hTw.symm.trans (h.trans (o.weightedIntegrationCurrent_const c).symm))
   have : (ae (volume.restrict (Ω : Set V))).NeBot :=
     ae_restrict_neBot.2 (Ω.isOpen.measure_ne_zero volume hΩ)
-  obtain ⟨x, hx⟩ := hmc.exists
-  exact ⟨m x, hx.symm⟩
+  obtain ⟨x, hx⟩ := hwc.exists
+  exact ⟨w x, hx.symm⟩
 
-/-- **Integral constancy in top degree.** On a connected open subset `Ω` of a real inner product
+/-- **Integral constancy in top degree.** On a preconnected open subset `Ω` of a real inner product
 space of dimension `k + 1`, an integer-rectifiable top-degree current with zero boundary is an
 integer multiple of the integration current `[[Ω]]` (for any orientation `o`). -/
 theorem IsIntegerRectifiable.exists_eq_zsmul_integrationCurrent
     (o : Orientation ℝ V (Fin (k + 1))) (hV : finrank ℝ V = k + 1)
-    (hΩ : IsConnected (Ω : Set V)) {T : 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hΩ : IsPreconnected (Ω : Set V)) {T : 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
     (hT : IsIntegerRectifiable T) (hdT : T ∘L extDerivCLM = 0) :
     ∃ n : ℤ, T = n • o.integrationCurrent Ω := by
+  rcases (Ω : Set V).eq_empty_or_nonempty with hΩ₀ | hΩ₀
+  · -- There are no nonzero tests on the empty set.
+    refine ⟨0, ContinuousLinearMap.ext fun ω ↦ ?_⟩
+    have hω : ω = 0 := TestFunction.ext fun x ↦ ω.zero_on_compl (by simp [hΩ₀])
+    simp [hω]
   obtain ⟨c, hc, -⟩ :=
-    o.existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero hV hΩ hdT
+    o.existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero hV ⟨hΩ₀, hΩ⟩ hdT
   let : Fact (finrank ℝ V = k + 1) := ⟨hV⟩
-  obtain ⟨n, rfl⟩ := exists_int_eq_of_isIntegerRectifiable_eq_smul o hΩ.nonempty hT hc
+  obtain ⟨n, rfl⟩ := exists_int_eq_of_isIntegerRectifiable_eq_smul o hΩ₀ hT hc
   exact ⟨n, hc.trans (Int.cast_smul_eq_zsmul ℝ n (o.integrationCurrent Ω))⟩
 
-/-- **Integral constancy for locally integral currents in top degree.** On a connected open subset
-`Ω` of a real inner product space of dimension `k + 1`, a locally integral top-degree current with
-zero boundary is an integer multiple of `[[Ω]]` (for any orientation `o`). -/
+/-- **Integral constancy for locally integral currents in top degree.** On a preconnected open
+subset `Ω` of a real inner product space of dimension `k + 1`, a locally integral top-degree
+current with zero boundary is an integer multiple of `[[Ω]]` (for any orientation `o`). -/
 theorem IsLocallyIntegral.exists_eq_zsmul_integrationCurrent
     (o : Orientation ℝ V (Fin (k + 1))) (hV : finrank ℝ V = k + 1)
-    (hΩ : IsConnected (Ω : Set V)) {T : 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
+    (hΩ : IsPreconnected (Ω : Set V)) {T : 𝓓(Ω, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ}
     (hT : IsLocallyIntegral T) (hdT : T ∘L extDerivCLM = 0) :
     ∃ n : ℤ, T = n • o.integrationCurrent Ω :=
   hT.isIntegerRectifiable.exists_eq_zsmul_integrationCurrent o hV hΩ hdT

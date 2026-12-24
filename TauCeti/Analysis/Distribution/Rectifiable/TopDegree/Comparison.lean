@@ -94,7 +94,7 @@ theorem massMeasure_weightedIntegrationCurrent_comp_extDerivCLM_eq_variationMeas
       TauCeti.variationMeasure volume Ω u := by
   by_cases hu : LocallyIntegrableOn u Ω volume
   · exact o.massMeasure_eq_variationMeasure_of_apply_curryLeft_eq_integral_divergenceCLM_mul _
-      (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu) hu
+      (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu)
   · rw [o.weightedIntegrationCurrent_eq_zero_of_not_locallyIntegrableOn hu, zero_comp,
       TauCeti.variationMeasure_eq_zero_of_not (fun h ↦ hu h.1)]
     exact (massMeasure_eq_zero_iff hasLocallyFiniteMass_zero).2 rfl
