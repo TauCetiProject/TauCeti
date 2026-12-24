@@ -28,14 +28,15 @@ from Mathlib's maps of barycentric simplices. The bridge reuses
 last coordinate to the zeroth position. Every map of barycentric simplices induced by a map of
 vertices, read on full-dimensional simplices, is the restriction of the continuous affine map
 `simplexMapAmbient` of the ambient Euclidean spaces; the face inclusions are the case of the
-coface vertex maps `Fin.succAbove`. More generally, every affine map of barycentric simplices with
-arbitrary vertices is the restriction of a continuous affine map of the ambient spaces
-(`TauCeti.exists_continuousAffineMap_eq_affineMapMk`). In coordinates, the face map omitting the
-vertex `e_j` inserts a zero `j`-th coordinate, and the face map omitting the origin puts the
-missing barycentric weight in front; a permutation of the vertices induces an affine symmetry of
-the simplex. On `Δ²` the two degeneracies onto `Δ¹`, read in the unit interval through Mathlib's
-`StdSimplex.homeomorphI`, are the coordinates `y₀ + y₁` and `y₁`. Cycling the vertices relates the
-two readings of the face opposite the origin:
+coface vertex maps `Fin.succAbove`, and `simplexMapAmbient` is functorial
+(`TauCeti.simplexMapAmbient_id`, `TauCeti.simplexMapAmbient_comp`). More generally, every affine
+map of barycentric simplices with arbitrary vertices is the restriction of a continuous affine map
+of the ambient spaces (`TauCeti.exists_continuousAffineMap_eq_affineMapMk`). In coordinates, the
+face map omitting the vertex `e_j` inserts a zero `j`-th coordinate, and the face map omitting the
+origin puts the missing barycentric weight in front; a permutation of the vertices induces an affine
+symmetry of the simplex. On `Δ²` the two degeneracies onto `Δ¹`, read in the unit interval through
+Mathlib's `StdSimplex.homeomorphI`, are the coordinates `y₀ + y₁` and `y₁`. Cycling the vertices
+relates the two readings of the face opposite the origin:
 through the coordinates other than the `j`-th one, and through the last coordinates as the face
 map does. The simplex is a compact convex set with nonempty interior, so derivatives within it are
 unique at every point (`TauCeti.uniqueDiffOn_fullSimplex`); this is what makes it a domain for
@@ -384,6 +385,24 @@ theorem continuousAffineMap_ext_on_fullSimplex {p : ℕ} {W Q : Type*} [AddCommG
     [Module ℝ W] [TopologicalSpace Q] [AddTorsor W Q]
     {f g : EuclideanSpace ℝ (Fin p) →ᴬ[ℝ] Q} (h : Set.EqOn f g (fullSimplex p)) : f = g :=
   ContinuousAffineMap.toAffineMap_injective (AffineMap.ext_on (affineSpan_fullSimplex p) h)
+
+/-- The ambient extension of the identity vertex map is the identity. -/
+@[simp]
+theorem simplexMapAmbient_id (n : ℕ) :
+    simplexMapAmbient (id : Fin (n + 1) → Fin (n + 1)) = ContinuousAffineMap.id ℝ _ :=
+  continuousAffineMap_ext_on_fullSimplex fun x hx ↦ by
+    rw [simplexMapAmbient_coe _ ⟨x, hx⟩, StdSimplex.map_id, Homeomorph.symm_apply_apply]
+    rfl
+
+/-- The ambient extension of a composite of vertex maps is the composite of their ambient
+extensions. -/
+theorem simplexMapAmbient_comp {l m n : ℕ} (f : Fin (m + 1) → Fin (n + 1))
+    (g : Fin (l + 1) → Fin (m + 1)) :
+    simplexMapAmbient (f ∘ g) = (simplexMapAmbient f).comp (simplexMapAmbient g) :=
+  continuousAffineMap_ext_on_fullSimplex fun x hx ↦ by
+    rw [ContinuousAffineMap.comp_apply, simplexMapAmbient_coe g ⟨x, hx⟩, simplexMapAmbient_coe,
+      simplexMapAmbient_coe _ ⟨x, hx⟩, Homeomorph.apply_symm_apply, StdSimplex.map_map,
+      Function.comp_def]
 
 /-- The affine coordinate map associated with a vertex tuple in the barycentric simplex. -/
 noncomputable def coordinateAffineMap {k m : ℕ} (v : Fin (k + 1) → StdSimplex ℝ (Fin (m + 1))) :

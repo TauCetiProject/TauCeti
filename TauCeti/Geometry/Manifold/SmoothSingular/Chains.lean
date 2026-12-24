@@ -23,9 +23,11 @@ maps. No compactness or finite-dimensionality assumption on the manifold is need
 `TauCeti.integrationCochain φ` is the same functional on the degree term of Mathlib's simplicial
 chain complex of `smoothSingularSubcomplex`. The comparison uses the existing
 `SSet.chainsLinearEquivFinsupp`, so integration uses the canonical chain complex, including its
-induced maps. Its value on a simplex with coefficient `a` is `a • σ.integral φ`. Transporting the
-simplex values of the integration cochain over `R` to an integral cochain gives the integral
-integration cochain (`TauCeti.cochainValuesEquiv_symm_cochainValuesEquiv_integrationCochain`).
+induced maps. Its value on a simplex with coefficient `a` is `a • σ.integral φ`, so its value
+function on simplices is `σ ↦ σ.integral φ` (`TauCeti.cochainValuesEquiv_integrationCochain`).
+Transporting the simplex values of the integration cochain over `R` to an integral cochain gives the
+integral integration cochain
+(`TauCeti.cochainValuesEquiv_symm_cochainValuesEquiv_integrationCochain`).
 With real coefficients this is the chain pairing used to construct the de Rham comparison; with
 integer coefficients it gives the periods of closed forms on integral smooth singular homology.
 Stokes supplies the remaining compatibility with differentials needed for a cochain map. The
@@ -195,6 +197,13 @@ theorem integrationCochain_ιChainComplex (φ : RoughForm I M F p) (σ : SmoothS
       (smoothSingularSubcomplex I M : SSet) σ a]
   exact chainIntegral_single σ a φ
 
+/-- The value of the integration cochain of a form on a smooth simplex is the integral of the form
+over that simplex. -/
+theorem cochainValuesEquiv_integrationCochain (φ : RoughForm I M F p) (σ : SmoothSimplex I M p) :
+    cochainValuesEquiv R (ModuleCat.of R F) (smoothSingularSubcomplex I M : SSet) p
+      (integrationCochain φ) σ = σ.integral φ := by
+  rw [cochainValuesEquiv_apply, integrationCochain_ιChainComplex, one_smul]
+
 /-- The integral cochain with the simplex values of the integration cochain of a form over `R` is
 its integral integration cochain. -/
 theorem cochainValuesEquiv_symm_cochainValuesEquiv_integrationCochain (φ : RoughForm I M F p) :
@@ -205,8 +214,8 @@ theorem cochainValuesEquiv_symm_cochainValuesEquiv_integrationCochain (φ : Roug
   apply (cochainValuesEquiv ℤ (ModuleCat.of ℤ F) (smoothSingularSubcomplex I M : SSet)
     p).injective
   funext σ
-  rw [LinearEquiv.apply_symm_apply, cochainValuesEquiv_apply, cochainValuesEquiv_apply,
-    integrationCochain_ιChainComplex, integrationCochain_ιChainComplex, one_smul, one_smul]
+  rw [LinearEquiv.apply_symm_apply, cochainValuesEquiv_integrationCochain,
+    cochainValuesEquiv_integrationCochain]
 
 /-- Integrating the zero form gives the zero cochain. -/
 @[simp]
