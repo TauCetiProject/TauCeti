@@ -113,9 +113,8 @@ theorem mem_normalizer_innerLimit_map_conj (V : Subgroup G)
   refine mem_normalizer_iff.mpr fun x ↦ ?_
   rw [← MulAut.conj_apply]
   refine ⟨hc s, fun h ↦ ?_⟩
-  let f := MonoidHom.mk' (fun t : Multiplicative T ↦ w t.toAdd)
-    (fun a b ↦ hm a.toAdd b.toAdd)
-  have he : w (-s) = (w s)⁻¹ := map_inv f (Multiplicative.ofAdd s)
+  have h0 : w 0 = 1 := by simpa using hm 0 0
+  have he : w (-s) = (w s)⁻¹ := eq_inv_of_mul_eq_one_left (by rw [← hm, neg_add_cancel, h0])
   have h' := hc (-s) h
   rwa [he, map_inv, MulAut.inv_apply_self] at h'
 
