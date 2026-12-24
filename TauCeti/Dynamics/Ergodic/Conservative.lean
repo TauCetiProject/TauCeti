@@ -220,8 +220,9 @@ namespace MeasureTheory.Conservative
 variable {X E : Type*} [MeasurableSpace X] {μ : Measure X} {T : X → X}
   [TopologicalSpace E] [SecondCountableTopology E]
 
-/-- For a conservative map, almost every initial set contains the inner limit of
-the iterates in its closure. Only the open hit events must be null-measurable. -/
+/-- Let `T` be conservative. Let `D` be a family of subsets of a second-countable space.
+For each open set `U`, suppose the set of `x` for which `D x` meets `U` is null-measurable.
+Then for almost every `x`, the inner limit of `D (T^[n] x)` is a subset of the closure of `D x`. -/
 theorem ae_innerLimit_subset_closure (ht : Conservative T μ) {D : X → Set E}
     (hm : ∀ U : Set E, IsOpen U → NullMeasurableSet {x | (U ∩ D x).Nonempty} μ) :
     ∀ᵐ x ∂μ, TauCeti.innerLimit atTop (fun n : ℕ ↦ D (T^[n] x)) ⊆ closure (D x) := by
