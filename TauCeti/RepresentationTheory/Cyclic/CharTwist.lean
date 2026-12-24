@@ -113,7 +113,7 @@ theorem coinvariantsKer_charTwist_eq_top_iff {V : Type*} [AddCommGroup V] [Modul
   have hcomm : (ρV γ - (a : ZMod n) • 1).restrictScalars ℤ ∘ₗ π.toLinearMap =
       π.toLinearMap ∘ₗ (ρ γ - a • 1) := LinearMap.ext fun x ↦ by
     have hx := IntertwiningMap.isIntertwining _ _ π γ x
-    rw [restrictScalars_apply] at hx
+    rw [Representation.restrictScalars_apply] at hx
     simp [hx, Int.cast_smul_eq_zsmul]
   have hπ' : LinearMap.range π.toLinearMap = ⊤ := LinearMap.range_eq_top.2 (by simpa using hπ)
   calc Coinvariants.ker (charTwist χ ρV) = ⊤
@@ -138,7 +138,7 @@ theorem mem_invariants_charTwist_iff_apply_mem_eigenspace {W : Type*} [AddCommGr
     (hγ : ∀ g, g ∈ Subgroup.zpowers γ) (ha : (a : ZMod n) = ↑(χ γ)⁻¹) {w : W} :
     w ∈ (charTwist χ ρW).invariants ↔ ι w ∈ Module.End.eigenspace (ρ γ) a := by
   have hw := IntertwiningMap.isIntertwining _ _ ι γ w
-  rw [restrictScalars_apply] at hw
+  rw [Representation.restrictScalars_apply] at hw
   rw [invariants_charTwist_eq_eigenspace_of_forall_mem_zpowers _ _ hγ, ← ha,
     Module.End.mem_eigenspace_iff, Module.End.mem_eigenspace_iff]
   simp [← hι.eq_iff, hw, Int.cast_smul_eq_zsmul]
