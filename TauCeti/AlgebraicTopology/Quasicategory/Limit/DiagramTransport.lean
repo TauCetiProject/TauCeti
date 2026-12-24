@@ -22,7 +22,8 @@ in the homotopy category of spaces. It is obtained by restricting cones on the c
 the diagram: restriction to its initial end is a trivial fibration.
 
 A functor also acts on cones. Following this action by transport of the apex along an edge
-gives `SSet.slice.coneComparison`.
+gives `SSet.slice.coneComparison`, which commutes with restriction of the diagram
+(`SSet.slice.coneComparison_comp_restrictionClass`).
 -/
 
 public section
@@ -451,6 +452,16 @@ lemma coneComparison_congr {e e' : Edge x (g.app _ c)}
     coneComparison g p c e = coneComparison g p c e' := by
   rw [coneComparison_def, coneComparison_def, ← RightFibration.homotopyPresheaf_map_homMk,
     ← RightFibration.homotopyPresheaf_map_homMk, h]
+
+variable {p} in
+/-- The comparison commutes with restriction of the diagram. -/
+@[reassoc]
+lemma coneComparison_comp_restrictionClass (i : L ⟶ K) {q : L ⟶ C} (h : i ≫ p = q)
+    (e : Edge x (g.app _ c)) :
+    coneComparison g p c e ≫ restrictionClass i (by rw [← Category.assoc, h]) x =
+      restrictionClass i h c ≫ coneComparison g q c e := by
+  rw [coneComparison_def, coneComparison_def, Category.assoc,
+    transportClass_comp_restrictionClass, restrictionClass_comp_pushforwardClass_assoc]
 
 end coneComparison
 

@@ -678,7 +678,9 @@ lemma σ_zero_ihomObj₀Equiv_symm :
       yonedaEquiv (curry (fst X Δ[1] ≫ f)) := by
   rw [σ_zero_eq_yonedaEquiv_const, const_ihomObj₀Equiv_symm]
 
-/-- The homotopy given by a degenerate edge is constant on the interval. -/
+/-- The homotopy given by a degenerate edge is constant on the interval. This has high `simp`
+priority so that it is used before the general formula `ihomEdgeEquiv_apply_h`. -/
+@[simp high]
 lemma ihomEdgeEquiv_id_h :
     (ihomEdgeEquiv f f (Edge.id _)).h = fst X Δ[1] ≫ f := by
   rw [ihomEdgeEquiv_apply_h, Edge.id_edge, σ_zero_ihomObj₀Equiv_symm,

@@ -47,17 +47,8 @@ private lemma isIso_restrictionClass_image {K L : SSet.{u}} {p : K ⟶ D'} {q : 
     (h : IsIso (restrictionClass i hi (F'.app _ x))) :
     IsIso (restrictionClass (p := p ≫ G') (q := q ≫ G') i
       (by rw [← Category.assoc, hi]) x) := by
-  let a := coneComparison G' p (F'.app _ x) (e x)
-  let b := coneComparison G' q (F'.app _ x) (e x)
-  have hs : a ≫ restrictionClass (p := p ≫ G') i (by rw [← Category.assoc, hi]) x =
-      restrictionClass i hi (F'.app _ x) ≫ b := by
-    dsimp only [a, b]
-    rw [coneComparison_def, coneComparison_def, Category.assoc,
-      transportClass_comp_restrictionClass, restrictionClass_comp_pushforwardClass_assoc]
-  have : IsIso a := hp
-  have : IsIso b := hq
-  apply (isIso_comp_left_iff a _).1
-  rw [hs]
+  apply (isIso_comp_left_iff (coneComparison G' p (F'.app _ x) (e x)) _).1
+  rw [coneComparison_comp_restrictionClass G' (F'.app _ x) i hi (e x)]
   infer_instance
 
 private lemma isLimit_map_of_comparison {K : SSet.{u}} {p : K ⟶ D'} {c : (slice p) _⦋0⦌}

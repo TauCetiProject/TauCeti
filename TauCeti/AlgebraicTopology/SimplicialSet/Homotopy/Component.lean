@@ -79,6 +79,7 @@ lemma component_precomp (H : Homotopy f g) (k : E ⟶ A) (x : E _⦋0⦌) :
     lift_whiskerRight_assoc, const_comp]
 
 /-- Reversing the homotopy reverses each of its component edges. -/
+@[simp]
 lemma component_op (H : Homotopy f g) (x : A.op _⦋0⦌) :
     H.op.component x = (H.component (A.opObjEquiv x)).op := by
   -- The vertical edge of the opposite cylinder is the reversal of the vertical edge.

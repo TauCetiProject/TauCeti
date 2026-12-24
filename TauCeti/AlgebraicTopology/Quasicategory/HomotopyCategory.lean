@@ -38,8 +38,10 @@ For arbitrary simplicial sets, two edges with the same underlying `1`-simplex ha
 up to identifications of their endpoints
 (`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`), a composite of two classes of
 edges is the class of a third exactly when it is so after identifying the endpoints
-(`SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff`), edges with the same class have
-opposites with the same class (`SSet.HomotopyCategory.homMk_op_congr`), and the induced functors of
+(`SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff`), taking opposite edges gives a functor to the
+opposite of the homotopy category of the opposite simplicial set (`SSet.HomotopyCategory.toOp`), so
+edges with the same class have opposites with the same class
+(`SSet.HomotopyCategory.homMk_op_congr`), and the induced functors of
 homotopy categories preserve identities and composition
 (`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The image of a degenerate edge
 has invertible class (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
@@ -363,21 +365,35 @@ lemma _root_.SSet.Edge.homMk_ofEq_comp_homMk_ofEq_eq_iff {V : SSet.{u}}
   subst hx hy hz
   rfl
 
+/-- The functor from the homotopy category of `V` to the opposite of the homotopy category of
+`V.op` which sends a vertex to itself and the class of an edge to the class of the opposite edge.
+Its body is exposed because the statement of `toOp_map_homMk` uses its values on vertices. -/
+@[expose]
+def toOp (V : SSet.{u}) : V.HomotopyCategory ⥤ V.op.HomotopyCategoryᵒᵖ :=
+  Truncated.HomotopyCategory.lift (fun x ↦ .op (mk (V.opObjEquiv.symm x)))
+    (fun e ↦ (homMk (Edge.ofTruncated e).op).op)
+    (fun x ↦ congrArg Quiver.Hom.op ((congrArg homMk (Edge.op_id x)).trans (homMk_id _)))
+    (fun h ↦ congrArg Quiver.Hom.op (homMk_comp_homMk (Edge.CompStruct.ofTruncated h).op))
+
+@[simp]
+lemma toOp_obj_mk {V : SSet.{u}} (x : V _⦋0⦌) :
+    (toOp V).obj (mk x) = .op (mk (V.opObjEquiv.symm x)) :=
+  rfl
+
+@[simp]
+lemma toOp_map_homMk {V : SSet.{u}} {x y : V _⦋0⦌} (e : Edge x y) :
+    (toOp V).map (homMk e) = (homMk e.op).op :=
+  -- By definition `homMk e` is the truncated class of `e.toTruncated`, and passing from `e` to
+  -- `e.toTruncated` and back by `Edge.ofTruncated` gives `e`.
+  Truncated.HomotopyCategory.lift_map_homMk _ _ _
+    (fun h ↦ congrArg Quiver.Hom.op (homMk_comp_homMk (Edge.CompStruct.ofTruncated h).op))
+    e.toTruncated
+
 /-- Two edges with the same class in the homotopy category have opposites with the same class in
 the homotopy category of the opposite simplicial set. -/
 lemma homMk_op_congr {V : SSet.{u}} {x y : V _⦋0⦌} {e e' : Edge x y} (h : homMk e = homMk e') :
-    homMk e.op = homMk e'.op := by
-  have hid (x : V _⦋0⦌) : (Edge.id x).op = Edge.id (V.opObjEquiv.symm x) := Edge.ext (by simp)
-  let P : V.HomotopyCategory ⥤ V.op.HomotopyCategoryᵒᵖ :=
-    Truncated.HomotopyCategory.lift (fun x ↦ .op (mk (V.opObjEquiv.symm x)))
-      (fun e ↦ (homMk (Edge.ofTruncated e).op).op)
-      (fun x ↦ congrArg Quiver.Hom.op ((congrArg homMk (hid x)).trans (homMk_id _)))
-      (fun h ↦ congrArg Quiver.Hom.op (homMk_comp_homMk (Edge.CompStruct.ofTruncated h).op))
-  -- By definition `homMk e` is the truncated class of `e.toTruncated`, and passing from `e` to
-  -- `e.toTruncated` and back by `Edge.ofTruncated` gives `e`.
-  have hP {x y : V _⦋0⦌} (e : Edge x y) : P.map (homMk e) = (homMk e.op).op :=
-    Truncated.HomotopyCategory.lift_map_homMk _ _ _ _ e.toTruncated
-  exact Quiver.Hom.op_inj ((hP e).symm.trans ((congrArg P.map h).trans (hP e')))
+    homMk e.op = homMk e'.op :=
+  Quiver.Hom.op_inj (by rw [← toOp_map_homMk, h, toOp_map_homMk])
 
 end HomotopyCategory
 
