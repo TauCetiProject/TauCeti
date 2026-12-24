@@ -333,7 +333,7 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 /-- The subtree at `[j]` is a continuous function of the tree, for the local topology on both sides.
 When `[j]` is not a vertex, it is the one-vertex tree. -/
 @[continuity, fun_prop]
-theorem continuous_child {j : ℕ} : Continuous fun T : LocallyFiniteTree ↦ T.child j := by
+theorem continuous_child (j : ℕ) : Continuous fun T : LocallyFiniteTree ↦ T.child j := by
   refine continuous_induced_rng.2 (continuous_pi fun u ↦ ?_)
   simpa using (j :: u).continuous_val_apply
 

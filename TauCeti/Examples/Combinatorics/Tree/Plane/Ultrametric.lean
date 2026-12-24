@@ -36,6 +36,10 @@ example : dist (node () [node () [leaf ()]]).toLocallyFinite
   rw [← pow_one (1 / 2), dist_eq_pow_iff]
   simp
 
+-- Mathlib's lemmas on ultrametric spaces apply.
+example (T S U : LocallyFiniteTree) : dist T U ≤ max (dist T S) (dist S U) :=
+  dist_triangle_max T S U
+
 example (n : ℕ) : dist (path n).toLocallyFinite (regular 1) = (1 / 2) ^ n := by
   refine dist_eq_pow_iff.2 ⟨truncate_path le_rfl, fun h ↦ ?_⟩
   -- the truncation of the ray at height `n + 1` has a vertex at depth `n + 1`

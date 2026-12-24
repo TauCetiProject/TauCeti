@@ -141,8 +141,10 @@ theorem dist_eq_pow_sSup (hTS : T ≠ S) :
   exact dist_eq_pow_iff.2 ⟨Nat.sSup_mem ⟨0, by simp⟩ hbdd,
     fun h ↦ (Nat.lt_succ_self _).not_ge (le_csSup hbdd h)⟩
 
-/-- The local metric is an ultrametric: `dist T U ≤ max (dist T S) (dist S U)`. -/
-theorem isUltrametricDist : IsUltrametricDist LocallyFiniteTree where
+/-- The local metric is an ultrametric: `dist T U ≤ max (dist T S) (dist S U)`. This instance is
+about the distance of `TauCeti.LocallyFiniteTree.metricSpace`, so it applies where that metric is a
+local instance. -/
+instance isUltrametricDist : IsUltrametricDist LocallyFiniteTree where
   dist_triangle_max T S U := by
     simpa only [dist_eq_piNat_dist] using PiNat.dist_triangle_nonarch _ _ _
 

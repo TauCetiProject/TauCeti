@@ -41,7 +41,7 @@ theorem child_regular {b j : ℕ} (hj : 1 ≤ j ∧ j ≤ b) : (regular b).child
 
 -- The first children converge, by continuity.
 example : Tendsto (fun n ↦ (path n).toLocallyFinite.child 1) atTop (𝓝 ((regular 1).child 1)) :=
-  (continuous_child.tendsto _).comp tendsto_path
+  ((continuous_child 1).tendsto _).comp tendsto_path
 
 -- They are never equal to their limit, since they are finite.
 example (n : ℕ) : (path (n + 1)).toLocallyFinite.child 1 ≠ (regular 1).child 1 := by
