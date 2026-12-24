@@ -55,7 +55,9 @@ spaces `[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace`), define
   (`ComplexMethodSpace.range_toSum_eq_comap_of_leftInverse`), and `[X₀, X₁]_θ` is the image of
   `[Y₀, Y₁]_θ` under `P` (`ComplexMethodSpace.range_toSum_eq_map_of_leftInverse`).
 * `ComplexMethodSpace.mapEquiv`: isomorphisms of the endpoints that, as do their inverses, agree on
-  the intersections induce an isomorphism of the complex interpolation spaces, isometric when the
+  the intersections induce an isomorphism of the complex interpolation spaces. If the endpoint
+  isomorphisms multiply norms by constants `a`, `b`, it multiplies norms by
+  `a ^ (1 - θ) * b ^ θ` (`ComplexMethodSpace.norm_mapEquiv_eq_mul`), so it is isometric when the
   endpoint isomorphisms are (`ComplexMethodSpace.norm_mapEquiv`).
 
 ## References
@@ -721,7 +723,8 @@ variable (θ) in
 `e₁ : X₁ ≃L[ℂ] Y₁` that agree on the intersections, as do their inverses, induce an isomorphism
 `[X₀, X₁]_θ ≃L[ℂ] [Y₀, Y₁]_θ`, lying over the map `x₀ + x₁ ↦ e₀ x₀ + e₁ x₁` of sum spaces
 (`toSum_mapEquiv`). The norms of `e₀`, `e₁` and of their inverses bound its norm and the norm of
-its inverse by `norm_map_le`; if `e₀` and `e₁` preserve norms, so does it (`norm_mapEquiv`). -/
+its inverse by `norm_map_le`; if `e₀` and `e₁` rescale norms by `a` and `b`, it rescales them by
+`a ^ (1 - θ) * b ^ θ` (`norm_mapEquiv_eq_mul`). -/
 def mapEquiv : C.ComplexMethodSpace θ ≃L[ℂ] D.ComplexMethodSpace θ :=
   ContinuousLinearEquiv.ofContinuousLinearMap (map θ e₀ e₁ h) (map θ e₀.symm e₁.symm hsymm)
     (ContinuousLinearMap.ext fun x ↦ by
@@ -756,16 +759,52 @@ theorem toSum_mapEquiv_symm (v : D.ComplexMethodSpace θ) :
         (C.sndToSum.comp (e₁.symm : Y₁ →L[ℂ] X₁)) hsymm (toSum v) :=
   toSum_map _ _ hsymm v
 
+variable {e₀ e₁ h hsymm} in
+/-- **Endpoint isomorphisms that rescale norms.** If the endpoint isomorphisms satisfy
+`‖e₀ x‖ = a ‖x‖` and `‖e₁ x‖ = b ‖x‖`, the induced isomorphism of complex
+interpolation spaces satisfies `‖e u‖_θ = a ^ (1 - θ) * b ^ θ * ‖u‖_θ`. -/
+theorem norm_mapEquiv_eq_mul {a b : ℝ} (h₀ : ∀ x, ‖e₀ x‖ = a * ‖x‖)
+    (h₁ : ∀ x, ‖e₁ x‖ = b * ‖x‖) (u : C.ComplexMethodSpace θ) :
+    ‖mapEquiv θ e₀ e₁ h hsymm u‖ = a ^ (1 - θ) * b ^ θ * ‖u‖ := by
+  obtain rfl | hu := eq_or_ne u 0
+  · simp
+  -- as `u ≠ 0`, both endpoint spaces are nonzero, so the norm identities force `a, b > 0`
+  obtain ⟨_, _⟩ := nontrivial_of_ne_zero hu
+  have ha : 0 < a := by
+    obtain ⟨x, hx⟩ := exists_ne (0 : X₀)
+    refine pos_of_mul_pos_left ?_ (norm_nonneg x)
+    rw [← h₀]
+    exact norm_pos_iff.2 ((map_ne_zero_iff e₀ e₀.injective).2 hx)
+  have hb : 0 < b := by
+    obtain ⟨x, hx⟩ := exists_ne (0 : X₁)
+    refine pos_of_mul_pos_left ?_ (norm_nonneg x)
+    rw [← h₁]
+    exact norm_pos_iff.2 ((map_ne_zero_iff e₁ e₁.injective).2 hx)
+  have hsymm₀ (y : Y₀) : ‖e₀.symm y‖ = a⁻¹ * ‖y‖ := by
+    rw [eq_inv_mul_iff_mul_eq₀ ha.ne', ← h₀, ContinuousLinearEquiv.apply_symm_apply]
+  have hsymm₁ (y : Y₁) : ‖e₁.symm y‖ = b⁻¹ * ‖y‖ := by
+    rw [eq_inv_mul_iff_mul_eq₀ hb.ne', ← h₁, ContinuousLinearEquiv.apply_symm_apply]
+  have hup := norm_map_le (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
+    (fun x => (h₀ x).le) (fun x => (h₁ x).le) u
+  rw [← mapEquiv_apply (hsymm := hsymm)] at hup
+  refine le_antisymm hup ?_
+  -- Exactness for the inverse isomorphism bounds `‖u‖_θ` by the norm of its image.
+  have hle := norm_map_le (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm
+    (fun y => (hsymm₀ y).le)
+    (fun y => (hsymm₁ y).le) (mapEquiv θ e₀ e₁ h hsymm u)
+  rw [← mapEquiv_symm_apply (h := h), ContinuousLinearEquiv.symm_apply_apply,
+    Real.inv_rpow ha.le, Real.inv_rpow hb.le] at hle
+  have hpos : 0 < a ^ (1 - θ) * b ^ θ := by positivity
+  rw [← le_div_iff₀' hpos]
+  convert hle using 1
+  field_simp
+
 /-- If the endpoint isomorphisms `e₀` and `e₁` preserve norms, then so does the induced
 isomorphism of complex interpolation spaces. -/
 theorem norm_mapEquiv (h₀ : ∀ x, ‖e₀ x‖ = ‖x‖) (h₁ : ∀ x, ‖e₁ x‖ = ‖x‖)
     (u : C.ComplexMethodSpace θ) : ‖mapEquiv θ e₀ e₁ h hsymm u‖ = ‖u‖ := by
-  refine le_antisymm (norm_map_le_of_norm_le _ _ h (fun x => (h₀ x).le) (fun x => (h₁ x).le) u)
-    ?_
-  conv_lhs => rw [← (mapEquiv θ e₀ e₁ h hsymm).symm_apply_apply u, mapEquiv_symm_apply]
-  refine norm_map_le_of_norm_le _ _ hsymm (fun y => ?_) (fun y => ?_) _
-  · rw [ContinuousLinearEquiv.coe_coe, ← h₀ (e₀.symm y), ContinuousLinearEquiv.apply_symm_apply]
-  · rw [ContinuousLinearEquiv.coe_coe, ← h₁ (e₁.symm y), ContinuousLinearEquiv.apply_symm_apply]
+  simpa using norm_mapEquiv_eq_mul (h := h) (hsymm := hsymm) (a := 1) (b := 1)
+    (fun x => by simpa using h₀ x) (fun x => by simpa using h₁ x) u
 
 end ComplexMethodSpace
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.SMulSnd
 import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
 /-!

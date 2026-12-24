@@ -11,22 +11,16 @@ import TauCeti.Topology.Algebra.Module.Equiv.SMul
 /-!
 # Rescaling the endpoint norms of a complex interpolation couple
 
-The complex method is an exact interpolation functor of exponent `θ`
-(`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_map_le`). Consequently, if isomorphisms `e₀`,
-`e₁` of the endpoints multiply norms by constants `a, b`, the induced isomorphism of the
-complex interpolation spaces multiplies norms by exactly `a ^ (1 - θ) * b ^ θ`
-(`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_mapEquiv_eq_mul`): exactness gives the upper
-bound for the isomorphism and, applied to its inverse, the lower bound. The case `a = b = 1` is
-`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_mapEquiv`.
-
-Applied to the identity of `X₀` and to multiplication by a unit `c` on `X₁`, this compares a couple
-`C` with the couple `C.smulSnd c`, whose second endpoint norm is multiplied by `‖c‖`
-(`TauCeti.CompatibleCouple.smulSnd`). The isomorphism
-`TauCeti.CompatibleCouple.ComplexMethodSpace.smulSndEquiv` of their complex interpolation spaces
+Multiplying the norm of the second endpoint of a couple `C` by `‖c‖`, for a unit `c`, gives the
+couple `C.smulSnd c` (`TauCeti.CompatibleCouple.smulSnd`). The isomorphism
+`TauCeti.CompatibleCouple.ComplexMethodSpace.smulSndEquiv` of the complex interpolation spaces of
+the two couples is induced by the identity of `X₀` and by multiplication by `c` on `X₁`. It
 fixes every element of the common ambient space
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.sumSpaceEmbed_toSum_smulSndEquiv`), and multiplies
 the interpolation norm by `‖c‖ ^ θ`
-(`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_smulSndEquiv`).
+(`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_smulSndEquiv`), by the formula for endpoint
+isomorphisms that rescale norms
+(`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_mapEquiv_eq_mul`).
 
 For the couple `(X, X)`, whose interpolation norm is the norm of `X`
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_refl`), rescaling the second endpoint norm by
@@ -37,8 +31,6 @@ is `θ`.
 
 ## Main results
 
-* `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_mapEquiv_eq_mul`: endpoint isomorphisms
-  multiplying norms by `a` and `b` induce an isomorphism multiplying norms by `a ^ (1 - θ) * b ^ θ`.
 * `TauCeti.CompatibleCouple.ComplexMethodSpace.smulSndEquiv`: the isomorphism
   `[X₀, X₁]_θ ≃ [X₀, c X₁]_θ`, with `norm_smulSndEquiv` and
   `sumSpaceEmbed_toSum_smulSndEquiv`.
@@ -63,57 +55,6 @@ variable {X₀ X₁ V : Type*}
   [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V] [T1Space V]
 
 namespace ComplexMethodSpace
-
-section Equiv
-
-variable {Y₀ Y₁ W : Type*} [NormedAddCommGroup Y₀] [NormedSpace ℂ Y₀] [NormedAddCommGroup Y₁]
-  [NormedSpace ℂ Y₁] [AddCommGroup W] [Module ℂ W] [TopologicalSpace W] [ContinuousAdd W]
-  [T1Space W] {C : CompatibleCouple ℂ X₀ X₁ V} {D : CompatibleCouple ℂ Y₀ Y₁ W} {θ : ℝ}
-  {e₀ : X₀ ≃L[ℂ] Y₀} {e₁ : X₁ ≃L[ℂ] Y₁}
-  {h : ∀ x : C.inter, D.fstToSum (e₀ (C.interFst x)) = D.sndToSum (e₁ (C.interSnd x))}
-  {hsymm : ∀ y : D.inter,
-    C.fstToSum (e₀.symm (D.interFst y)) = C.sndToSum (e₁.symm (D.interSnd y))}
-
-/-- **Endpoint isomorphisms that rescale norms.** If the endpoint isomorphisms satisfy
-`‖e₀ x‖ = a ‖x‖` and `‖e₁ x‖ = b ‖x‖`, the induced isomorphism of complex
-interpolation spaces satisfies `‖e u‖_θ = a ^ (1 - θ) * b ^ θ * ‖u‖_θ`. -/
-theorem norm_mapEquiv_eq_mul {a b : ℝ} (h₀ : ∀ x, ‖e₀ x‖ = a * ‖x‖)
-    (h₁ : ∀ x, ‖e₁ x‖ = b * ‖x‖) (u : C.ComplexMethodSpace θ) :
-    ‖mapEquiv θ e₀ e₁ h hsymm u‖ = a ^ (1 - θ) * b ^ θ * ‖u‖ := by
-  obtain rfl | hu := eq_or_ne u 0
-  · simp
-  -- as `u ≠ 0`, both endpoint spaces are nonzero, so the norm identities force `a, b > 0`
-  obtain ⟨_, _⟩ := nontrivial_of_ne_zero hu
-  have ha : 0 < a := by
-    obtain ⟨x, hx⟩ := exists_ne (0 : X₀)
-    refine pos_of_mul_pos_left ?_ (norm_nonneg x)
-    rw [← h₀]
-    exact norm_pos_iff.2 ((map_ne_zero_iff e₀ e₀.injective).2 hx)
-  have hb : 0 < b := by
-    obtain ⟨x, hx⟩ := exists_ne (0 : X₁)
-    refine pos_of_mul_pos_left ?_ (norm_nonneg x)
-    rw [← h₁]
-    exact norm_pos_iff.2 ((map_ne_zero_iff e₁ e₁.injective).2 hx)
-  have hsymm₀ (y : Y₀) : ‖e₀.symm y‖ = a⁻¹ * ‖y‖ := by
-    rw [eq_inv_mul_iff_mul_eq₀ ha.ne', ← h₀, ContinuousLinearEquiv.apply_symm_apply]
-  have hsymm₁ (y : Y₁) : ‖e₁.symm y‖ = b⁻¹ * ‖y‖ := by
-    rw [eq_inv_mul_iff_mul_eq₀ hb.ne', ← h₁, ContinuousLinearEquiv.apply_symm_apply]
-  have hup := norm_map_le (e₀ : X₀ →L[ℂ] Y₀) (e₁ : X₁ →L[ℂ] Y₁) h
-    (fun x => (h₀ x).le) (fun x => (h₁ x).le) u
-  rw [← mapEquiv_apply (hsymm := hsymm)] at hup
-  refine le_antisymm hup ?_
-  -- Exactness for the inverse isomorphism bounds `‖u‖_θ` by the norm of its image.
-  have hle := norm_map_le (e₀.symm : Y₀ →L[ℂ] X₀) (e₁.symm : Y₁ →L[ℂ] X₁) hsymm
-    (fun y => (hsymm₀ y).le)
-    (fun y => (hsymm₁ y).le) (mapEquiv θ e₀ e₁ h hsymm u)
-  rw [← mapEquiv_symm_apply (h := h), ContinuousLinearEquiv.symm_apply_apply,
-    Real.inv_rpow ha.le, Real.inv_rpow hb.le] at hle
-  have hpos : 0 < a ^ (1 - θ) * b ^ θ := by positivity
-  rw [← le_div_iff₀' hpos]
-  convert hle using 1
-  field_simp
-
-end Equiv
 
 section SMulSnd
 
