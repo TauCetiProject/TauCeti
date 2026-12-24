@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Area
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Perimeter
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.Geometry.Euclidean.Volume.Measure
 

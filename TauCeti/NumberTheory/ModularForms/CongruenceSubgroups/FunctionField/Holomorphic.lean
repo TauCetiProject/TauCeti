@@ -150,16 +150,6 @@ theorem compactifiedQuotientComap_jMeromorphicFunction_mem_holomorphicSubalgebra
     ModularGroup.holomorphicSubalgebra_range_ofQuotient_eq_adjoin]
   exact Algebra.self_mem_adjoin_singleton ℂ _
 
-omit [NeZero N] in
-/-- A function on `X(N)` is holomorphic on `Y(N)` exactly when it has no pole at the orbit of any
-point of the upper half-plane. -/
-theorem mem_holomorphicSubalgebra_range_ofQuotient_iff
-    {F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient} :
-    F ∈ holomorphicSubalgebra (Set.range ofQuotient) ↔
-      ∀ τ : ℍ, F (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
-  rw [mem_holomorphicSubalgebra, Set.forall_mem_range]
-  exact ⟨fun h τ ↦ h _, fun h p ↦ Quotient.inductionOn p h⟩
-
 /-- **The modular functions holomorphic on `Y(N)` are the integral closure of `ℂ[j]`.** A
 meromorphic function on `X(N)` is integral over the ring of polynomials in `j` exactly when it
 has no pole on `Y(N)`. -/
@@ -194,12 +184,7 @@ theorem forall_ne_infty_unop_modularFunctionFieldGLAction_iff
         (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
   -- `γ` acts by the fractional linear map of its special linear factor, then by `diag(1, d)`.
   obtain ⟨σ, hσ⟩ := (det γ).exists_ringEquiv_apply_stdAddChar_one
-  have e : unop (modularFunctionFieldGLAction N γ) F = modularFunctionFieldDiagAction N (det γ)
-      (unop (modularFunctionFieldActionZMod N γ.slFactor) F) := by
-    conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
-    rw [map_mul, unop_mul, RingAut.mul_apply, unop_modularFunctionFieldGLAction_diagGL,
-      modularFunctionFieldGLAction_toGL]
-  rw [e, coe_modularFunctionFieldDiagAction_apply (σ := σ) hσ,
+  rw [unop_modularFunctionFieldGLAction_apply, coe_modularFunctionFieldDiagAction_apply (σ := σ) hσ,
     forall_ne_infty_modularFunctionCoeffAction_iff, coe_unop_modularFunctionFieldActionZMod_apply,
     ← mem_holomorphicSubalgebra_range_ofQuotient_iff,
     unop_modularFunctionActionZMod_mem_holomorphicSubalgebra_iff,

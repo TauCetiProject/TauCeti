@@ -67,11 +67,17 @@ because the oracles are (`TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`).
 
 * `TauCeti.IsSGD.of_indep_noise`: gradients perturbed by independent centred noise of variance at
   most `σ ^ 2` form such an oracle.
+* `TauCeti.IsSGD.of_deterministic`, `TauCeti.IsSGD.oracle_ae_eq_gradient`: gradient descent is
+  stochastic gradient descent with `σ = 0`, and conversely with `σ = 0` the oracle is almost surely
+  the gradient.
 * `TauCeti.IsSGD.memLp_iterate`, `TauCeti.IsSGD.memLp_gradient`,
   `TauCeti.IsSGD.integrable_norm_iterate_sub_sq`, `TauCeti.IsSGD.integrable_apply_iterate`:
   integrability along the iterates.
 * `TauCeti.IsSGD.condExp_norm_sub_smul_oracle_sq`: the exact conditional mean square of a step
   from a known point along a multiple of the oracle, as a squared mean plus a variance.
+* `TauCeti.IsSGD.mul_measureReal_le_setIntegral_norm_oracle_sq`: a lower bound on the conditional
+  variance bounds the second moment of the oracle from below on sets known in advance.
+* `TauCeti.IsSGD.measureReal_noise_ge_le`: Chebyshev's inequality for the noise.
 * `TauCeti.IsSGD.condExp_apply_succ_le`: the one-step bound for smooth functions.
 * `TauCeti.IsSGD.condExp_norm_succ_sub_sq_le_gradientStep`: a stochastic step is, in conditional
   mean square, no further from `u` than the exact gradient step, up to `η n ^ 2 * σ ^ 2`.
@@ -216,6 +222,34 @@ theorem integrable_apply_iterate [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x 
     Integrable (fun ω ↦ f (x n ω)) P :=
   hf.integrable_comp (h.memLp_iterate hx n)
 
+/-- **Deterministic iterations.** A deterministic sequence with
+`y (n + 1) = y n - η n • ∇ f (y n)`, that is gradient descent with step sizes `η n`, is stochastic
+gradient descent driven by the exact oracle `∇ f (y n)` with variance bound `σ = 0`, on any finite
+measure space and for any filtration. -/
+theorem of_deterministic [IsFiniteMeasure P] {y : ℕ → E}
+    (hy : ∀ n, y (n + 1) = y n - η n • ∇ f (y n)) :
+    IsSGD ℱ P f η 0 (fun n _ ↦ y n) fun n _ ↦ ∇ f (y n) where
+  step n _ := hy n
+  adapted _ := stronglyMeasurable_const
+  measurable_oracle _ := stronglyMeasurable_const
+  integrable_sq _ := integrable_const _
+  unbiased n := .of_eq (condExp_const (ℱ.le n) _)
+  variance n := by
+    simp only [sub_self, norm_zero]
+    rw [condExp_const (ℱ.le n)]
+
+/-- **Variance zero.** If the conditional variance of the oracle is at most `0`, the oracle is
+almost surely the exact gradient `∇ f (x n)`, so that each step is almost surely a gradient step. -/
+theorem oracle_ae_eq_gradient [SigmaFiniteFiltration P ℱ] (h : IsSGD ℱ P f η 0 x g) (n : ℕ) :
+    g n =ᵐ[P] fun ω ↦ ∇ f (x n ω) := by
+  have hint : ∫ ω, ‖g n ω - ∇ f (x n ω)‖ ^ 2 ∂P = 0 := by
+    refine le_antisymm ?_ (integral_nonneg fun _ ↦ sq_nonneg _)
+    rw [← integral_condExp (ℱ.le n)]
+    exact integral_nonpos_of_ae <| (h.variance n).trans_eq <| .of_eq <| funext fun _ ↦ by simp
+  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
+    (h.integrable_noise_sq n)).1 hint] with ω hω
+  simpa [sub_eq_zero] using hω
+
 /-! ### One-step bounds -/
 
 /-- **Conditional bias–variance splitting.** For a square integrable point `y` known at time `n`
@@ -251,6 +285,40 @@ theorem condExp_norm_oracle_sq_le [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x
   filter_upwards [hsplit, h.variance n] with ω h₁ h₂
   rw [h₁]
   gcongr
+
+/-- **The oracle on sets known in advance.** If the conditional variance of the oracle `g n` is at
+least `τ ^ 2`, then on every set `s` known at time `n` the second moment of `g n` is at least
+`τ ^ 2` times the measure of `s`, by the bias-variance split. -/
+theorem mul_measureReal_le_setIntegral_norm_oracle_sq [IsFiniteMeasure P] {τ : ℝ}
+    (h : IsSGD ℱ P f η σ x g) {n : ℕ}
+    (hvar : (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n]) {s : Set Ω}
+    (hs : MeasurableSet[ℱ n] s) :
+    τ ^ 2 * P.real s ≤ ∫ ω in s, ‖g n ω‖ ^ 2 ∂P := by
+  have hsplit := h.condExp_norm_sub_smul_oracle_sq n aestronglyMeasurable_const
+    (memLp_const (0 : E)) 1
+  simp only [zero_sub, norm_neg, one_smul, one_pow, one_mul] at hsplit
+  have hcond : (fun _ ↦ τ ^ 2) ≤ᵐ[P] P[fun ω ↦ ‖g n ω‖ ^ 2 | ℱ n] := by
+    filter_upwards [hsplit, hvar] with ω h₁ h₂
+    rw [h₁]
+    exact h₂.trans (le_add_of_nonneg_left (sq_nonneg _))
+  rw [← setIntegral_condExp (ℱ.le n) (h.integrable_sq n) hs, mul_comm, ← smul_eq_mul,
+    ← setIntegral_const]
+  exact setIntegral_mono_ae (integrable_const _).integrableOn integrable_condExp.integrableOn hcond
+
+/-- **Chebyshev's inequality for the noise.** The noise `g n - ∇ f (x n)` of stochastic gradient
+descent has norm at least `r > 0` only on a set of measure at most `σ ^ 2 * P(Ω) / r ^ 2`. -/
+theorem measureReal_noise_ge_le [IsFiniteMeasure P] (h : IsSGD ℱ P f η σ x g) (n : ℕ) {r : ℝ}
+    (hr : 0 < r) :
+    P.real {ω | r ≤ ‖g n ω - ∇ f (x n ω)‖} ≤ σ ^ 2 * P.real Set.univ / r ^ 2 := by
+  have hset : {ω | r ≤ ‖g n ω - ∇ f (x n ω)‖} = {ω | r ^ 2 ≤ ‖g n ω - ∇ f (x n ω)‖ ^ 2} := by
+    ext ω
+    simp [pow_le_pow_iff_left₀ hr.le (norm_nonneg _) two_ne_zero]
+  have hint : ∫ ω, ‖g n ω - ∇ f (x n ω)‖ ^ 2 ∂P ≤ σ ^ 2 * P.real Set.univ := by
+    rw [← integral_condExp (ℱ.le n), mul_comm, ← smul_eq_mul, ← integral_const]
+    exact integral_mono_ae integrable_condExp (integrable_const _) (h.variance n)
+  rw [hset, le_div_iff₀ (by positivity), mul_comm]
+  exact (mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun _ ↦ sq_nonneg _)
+    (h.integrable_noise_sq n) (r ^ 2)).trans hint
 
 /-- **The one-step bound for smooth functions.** For a `K`-smooth `f`, and any real step size,
 one step of stochastic gradient descent started in `L²` satisfies

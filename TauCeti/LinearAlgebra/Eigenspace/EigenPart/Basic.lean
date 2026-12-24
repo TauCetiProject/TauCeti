@@ -7,7 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 public import Mathlib.LinearAlgebra.Dimension.Finite
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import Mathlib.LinearAlgebra.DFinsupp
+import Mathlib.LinearAlgebra.Quotient.Basic
 import TauCeti.Order.SupIndep
 
 /-!
@@ -130,16 +131,26 @@ theorem eq_zero_of_mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x :
 
 section Spanning
 
-variable [FiniteDimensional K V]
-
 /-- Suppose an invariant subspace lies in the sum of the eigenspaces.
 To prove that it lies in `U`, it suffices to test its eigenvectors. -/
 theorem le_of_forall_mem_eigenspace (h : D ≤ ⨆ r : K, F.eigenspace r)
     (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
     (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U := by
-  refine (le_inf le_rfl h).trans ?_
-  rw [Submodule.inf_iSup_genEigenspace hd 1]
-  exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
+  intro x hx
+  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.mp (h hx)
+  obtain ⟨v, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp hs
+  let T : End K (V ⧸ D) := D.mapQ D F (fun _ hy ↦ hd _ hy)
+  have hmem (r : K) (_ : r ∈ s) : D.mkQ (v r) ∈ T.eigenspace r := by
+    apply mem_eigenspace_iff.mpr
+    change D.mkQ (F (v r)) = r • D.mkQ (v r)
+    rw [mem_eigenspace_iff.mp (v r).property, map_smul]
+  have hzero : ∑ r ∈ s, D.mkQ (v r) = 0 := by
+    rw [← map_sum]
+    exact (Submodule.Quotient.mk_eq_zero D).mpr hx
+  have hv := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp T.eigenspaces_iSupIndep
+    s _ hmem hzero
+  exact U.sum_mem fun r hr ↦
+    he r _ ((Submodule.Quotient.mk_eq_zero D).mp (hv r hr)) (v r).property
 
 variable (h : (⨆ r : K, F.eigenspace r) = ⊤)
 
