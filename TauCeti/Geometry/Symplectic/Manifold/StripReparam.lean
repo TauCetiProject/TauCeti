@@ -45,12 +45,16 @@ descriptions apply.
 
 This is the positivity step of the relative adjustment in Gromov's recognition of the standard
 symplectic `ℝ⁴` among symplectic four-manifolds standard at infinity: `M = S²`, `F` is the
-diffeomorphism of `S² × S²` built from the two families of holomorphic spheres, `ρ` is a radial
-map collapsing a small disc about `∞` (`TauCeti.radialRescale`), and the positivity of `F'^* ω` on
+transition map `c⁻¹ ∘ F₀` on the strips between the inclusion `c` of the cap and the
+diffeomorphism `F₀` from `S² × S²` to the capped manifold built from the two families of
+holomorphic spheres (`TauCeti.stripTransition`), and `ρ` is a radial map collapsing a small disc
+about `∞` (`TauCeti.radialRescale`). Since `c` pulls the symplectic form `κ` back to `ω`, the
+pullback of `κ` along the straightened map is computed by `F'^* ω` on the strips
+(`TauCeti.SameStripLeaves.eval₂_mpullback_straighten_pos`), and its positivity on
 both coordinate planes is the pair of hypotheses `hβ₁`, `hβ₂` of
 `ContinuousAlternatingMap.pairedWedge_mul_apply_pos_of_cross_eq_zero` and
-`ContinuousAlternatingMap.nondegenerate_of_mem_segment` for `β = F'^* ω`. Together with
-`β ∧ β > 0` and the cross conditions, they make every form on the segment from `ω` to `F'^* ω`
+`ContinuousAlternatingMap.nondegenerate_of_mem_segment` for `β` this pullback of `κ`. Together
+with `β ∧ β > 0` and the cross conditions, they make every form on the segment from `ω` to `β`
 nondegenerate.
 
 ## References

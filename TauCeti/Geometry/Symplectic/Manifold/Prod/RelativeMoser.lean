@@ -18,9 +18,10 @@ form on `M × N` (`TauCeti.SmoothTwoForm.prod`). Let `β` be a two-form on `M ×
 on both coordinate planes at every point: `β((v, 0), (v', 0)) > 0` whenever `σ(v, v') > 0`, and
 `β((0, w), (0, w')) > 0` whenever `τ(w, w') > 0`; and suppose `β ∧ β > 0` on the quadruples
 `((v, 0), (v', 0), (0, w), (0, w'))` of the product orientation. These are the conditions met by
-the pullback `β = F'^* ω` of the product form along the diffeomorphism `F'` of `S² × S²` built
-from the two rulings by holomorphic spheres in Gromov's recognition of the standard symplectic
-`ℝ⁴` and `S² × S²`, after its relative adjustment near the two cap spheres.
+the pullback `β = F'^* κ` of the symplectic form of a four-manifold `(X, κ)` along the
+diffeomorphism `F' : S² × S² → X` built from the two rulings by holomorphic spheres in Gromov's
+recognition of the standard symplectic `ℝ⁴` and `S² × S²`, after its relative adjustment near the
+two cap spheres. The manifold `X` need not be a product.
 
 **The mixed-wedge path.** By the four-dimensional mixed-wedge lemma
 (`ContinuousAlternatingMap.nondegenerate_of_mem_segment`), every form `ω + s (β - ω)` with
@@ -66,8 +67,9 @@ de Rham classes of `F'^* κ` and `ω`.
   along this path, relative to a closed subset of an open set without first cohomology on which
   `β` is the product form.
 * `TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_caps`: the symplectomorphism
-  agreeing near the caps with a diffeomorphism whose pullback of the product form is positive on
-  both coordinate planes, cohomologous to the product form and equal to it on the caps.
+  agreeing near the caps with a diffeomorphism `F'` onto a symplectic manifold `(X, κ)` whose
+  pullback `F'^* κ` is positive on both coordinate planes, cohomologous to the product form and
+  equal to it on the caps.
 
 ## References
 

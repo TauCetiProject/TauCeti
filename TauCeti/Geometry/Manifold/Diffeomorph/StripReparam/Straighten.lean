@@ -216,17 +216,14 @@ private theorem stripReparam_stripTransition_of_notMem (hKU : K ⊆ U) (hρK : �
     stripReparam U ρ (stripTransition U F c) (stripTransition U c F p) = p := by
   have hinv := h.leftInverse_stripTransition hc hF p
   have hleaf := h.symm.preservesStripLeaves_stripTransition hF
-  set q := stripTransition U c F p
-  -- A coordinate of `q` in `K` would be the same coordinate of `p`.
-  have hq₁ : q.1 ∉ K := fun hq ↦ hp₁ <| by
-    have := hleaf.fst_apply_of_mem q.1 (hKU hq) q.2
-    rw [Prod.mk.eta, hinv] at this
-    exact this ▸ hq
-  have hq₂ : q.2 ∉ K := fun hq ↦ hp₂ <| by
-    have := hleaf.snd_apply_of_mem q.1 q.2 (hKU hq)
-    rw [Prod.mk.eta, hinv] at this
-    exact this ▸ hq
-  rw [← Prod.mk.eta (p := q), stripReparam_of_apply_eq hleaf (hρK _ hq₁) (hρK _ hq₂)]
+  -- Neither coordinate of the image lies in `K`, since the inverse preserves the leaves over `K`.
+  have hleafK : PreservesStripLeaves K (stripTransition U F c) :=
+    ⟨fun z w hw ↦ hleaf.snd_apply_of_mem z w (hKU hw),
+      fun z hz w ↦ hleaf.fst_apply_of_mem z (hKU hz) w⟩
+  obtain ⟨hq₁, hq₂⟩ := hleafK.mapsTo_compl_prod_of_leftInverse
+    (h.leftInverse_stripTransition hc hF) (show p ∈ Kᶜ ×ˢ Kᶜ from ⟨hp₁, hp₂⟩)
+  rw [← Prod.mk.eta (p := stripTransition U c F p),
+    stripReparam_of_apply_eq hleaf (hρK _ hq₁) (hρK _ hq₂)]
   exact hinv
 
 omit h hc hF in
@@ -235,17 +232,17 @@ whose coordinates lies in a closed subset `K` of `U` is smooth. -/
 private theorem contMDiff_of_contMDiffOn_strips {G : M × M → M × M} (hU : IsOpen U)
     (hK : IsClosed K) (hKU : K ⊆ U)
     (hG : ContMDiffOn (I.prod I) (I.prod I) n G (univ ×ˢ U ∪ U ×ˢ univ))
-    (hGK : ∀ p : M × M, p.1 ∉ K → p.2 ∉ K → G p = p) : ContMDiff (I.prod I) (I.prod I) n G := by
-  intro p
-  by_cases hp : p ∈ univ ×ˢ U ∪ U ×ˢ univ
-  · exact hG.contMDiffAt
-      (((isOpen_univ.prod hU).union (hU.prod isOpen_univ)).mem_nhds hp)
-  · refine contMDiffAt_id.congr_of_eventuallyEq ?_
-    filter_upwards [(hK.isOpen_compl.preimage continuous_fst).mem_nhds
-        (fun hk ↦ hp (Or.inr ⟨hKU hk, mem_univ _⟩)),
-      (hK.isOpen_compl.preimage continuous_snd).mem_nhds
-        (fun hk ↦ hp (Or.inl ⟨mem_univ _, hKU hk⟩))] with q hq₁ hq₂
-    exact hGK q hq₁ hq₂
+    (hGK : ∀ p : M × M, p.1 ∉ K → p.2 ∉ K → G p = p) : ContMDiff (I.prod I) (I.prod I) n G :=
+  contMDiff_of_contMDiffOn_union_of_isOpen (t := Kᶜ ×ˢ Kᶜ) hG
+    (contMDiffOn_id.congr fun p hp ↦ hGK p hp.1 hp.2)
+    (eq_univ_of_forall fun p ↦ by
+      by_cases h₁ : p.1 ∈ K
+      · exact Or.inl (Or.inr ⟨hKU h₁, mem_univ _⟩)
+      by_cases h₂ : p.2 ∈ K
+      · exact Or.inl (Or.inl ⟨mem_univ _, hKU h₂⟩)
+      exact Or.inr ⟨h₁, h₂⟩)
+    ((isOpen_univ.prod hU).union (hU.prod isOpen_univ))
+    (hK.isOpen_compl.prod hK.isOpen_compl)
 
 /-- **The straightening diffeomorphism.** Let `c` and `F` be `C^n` partial diffeomorphisms from
 `M × M` to `X`, defined on the strips over the open set `U` and with the same strip leaves over
@@ -274,17 +271,31 @@ noncomputable def straighten (hU : IsOpen U) (hK : IsClosed K) (hKU : K ⊆ U)
     have hleaf := h.preservesStripLeaves_stripTransition hc
     refine contMDiff_of_contMDiffOn_strips hU hK hKU
       ((h.symm.contMDiffOn_stripTransition hF hc).comp
-        ((h.contMDiffOn_stripTransition hc hF).stripReparam hleaf hU hρ hρU) ?_)
+        ((h.contMDiffOn_stripTransition hc hF).stripReparam hleaf hU hρ.contMDiffOn hρU) ?_)
       fun p hp₁ hp₂ ↦ h.stripTransition_stripReparam_of_apply_eq hc hF (hρK _ hp₁) (hρK _ hp₂)
     exact hleaf.stripReparam.mapsTo_strips
   contMDiff_invFun := contMDiff_of_contMDiffOn_strips hU hK hKU
     (((h.symm.contMDiffOn_stripTransition hF hc).stripReparam
-      (h.symm.preservesStripLeaves_stripTransition hF) hU hρ hρU).comp
+      (h.symm.preservesStripLeaves_stripTransition hF) hU hρ.contMDiffOn hρU).comp
         (h.contMDiffOn_stripTransition hc hF) (h.mapsTo_stripTransition hc))
     fun _ hp₁ hp₂ ↦ h.stripReparam_stripTransition_of_notMem hc hF hKU hρK hp₁ hp₂
 
 variable (hU : IsOpen U) (hK : IsClosed K) (hKU : K ⊆ U) (hρ : ContMDiff I I n ρ)
   (hρK : ∀ x ∉ K, ρ x = x) (hρU : MapsTo ρ U U)
+
+/-- The straightening is the inverse transition map composed with the strip reparametrization of
+the transition map. -/
+@[simp]
+theorem coe_straighten : ⇑(h.straighten hc hF hU hK hKU hρ hρK hρU) =
+    stripTransition U F c ∘ stripReparam U ρ (stripTransition U c F) :=
+  (rfl)
+
+/-- The inverse of the straightening is the strip reparametrization of the inverse transition map
+composed with the transition map. -/
+@[simp]
+theorem coe_straighten_symm : ⇑(h.straighten hc hF hU hK hKU hρ hρK hρU).symm =
+    stripReparam U ρ (stripTransition U F c) ∘ stripTransition U c F :=
+  (rfl)
 
 /-- The straightening fixes every point both of whose coordinates `ρ` fixes. -/
 theorem straighten_of_apply_eq (hp₁ : ρ p.1 = p.1) (hp₂ : ρ p.2 = p.2) :
@@ -299,10 +310,10 @@ theorem apply_straighten (hp : p ∈ univ ×ˢ U ∪ U ×ˢ univ) :
   h.symm.apply_stripTransition hF
     ((h.preservesStripLeaves_stripTransition hc).stripReparam.mapsTo_strips hp)
 
-/-- **The straightened map equals `c` near the two leaves through `x₀`**: if `ρ` collapses `D ⊆ U`
-to a point `x₀ ∈ U`, and `F = c` on the horizontal and on the vertical leaf through `x₀`, then
+/-- **The straightened map equals `c` on the strips over `D`**: if `ρ` collapses `D ⊆ U` to a
+point `x₀`, and `F = c` on the horizontal and on the vertical leaf through `x₀`, then
 `F ∘ straighten = c` on `(M × D) ∪ (D × M)`. -/
-theorem apply_straighten_of_mem (hDU : D ⊆ U) (hρD : ∀ x ∈ D, ρ x = x₀) (hx₀ : x₀ ∈ U)
+theorem apply_straighten_of_mem (hDU : D ⊆ U) (hρD : ∀ x ∈ D, ρ x = x₀)
     (hF₁ : ∀ z, F (z, x₀) = c (z, x₀)) (hF₂ : ∀ w, F (x₀, w) = c (x₀, w))
     (hp : p ∈ univ ×ˢ D ∪ D ×ˢ univ) :
     F (h.straighten hc hF hU hK hKU hρ hρK hρU p) = c p := by
@@ -311,9 +322,11 @@ theorem apply_straighten_of_mem (hDU : D ⊆ U) (hρD : ∀ x ∈ D, ρ x = x₀
   rw [h.apply_straighten hc hF hU hK hKU hρ hρK hρU hpU]
   obtain ⟨z, w⟩ := p
   rcases hp with ⟨-, hw⟩ | ⟨hz, -⟩
-  · rw [stripReparam_of_mem_right_of_mem hDU hρD (fun z ↦ stripTransition_of_apply_eq hc
+  · have hx₀ : x₀ ∈ U := hρD w hw ▸ hρU (hDU hw)
+    rw [stripReparam_of_mem_right_of_mem hDU hρD (fun z ↦ stripTransition_of_apply_eq hc
       (Or.inl ⟨mem_univ z, hx₀⟩) (hF₁ z)) hw]
-  · rw [stripReparam_of_mem_left_of_mem (h.preservesStripLeaves_stripTransition hc) hDU hρD
+  · have hx₀ : x₀ ∈ U := hρD z hz ▸ hρU (hDU hz)
+    rw [stripReparam_of_mem_left_of_mem (h.preservesStripLeaves_stripTransition hc) hDU hρD
       (fun w ↦ stripTransition_of_apply_eq hc (Or.inr ⟨hx₀, mem_univ w⟩) (hF₂ w)) hz]
 
 end SameStripLeaves

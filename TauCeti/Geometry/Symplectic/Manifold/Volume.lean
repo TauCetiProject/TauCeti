@@ -66,8 +66,8 @@ the volume form of a closed two-form is closed (`TauCeti.SmoothTwoForm.isClosed_
 * `TauCeti.SmoothTwoForm.IsNondegenerate.orientationAt_volumeOrientation`: the symplectic
   orientation of each tangent space is the linear symplectic orientation of the value of the form.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_pos_wedgePow_eq_smul`: on a connected manifold,
-  the top powers of two nondegenerate two-forms agreeing at one point are positive multiples of
-  each other at every point.
+  the top powers of two nondegenerate two-forms which are positive multiples of each other at one
+  point, for instance two forms agreeing there, are positive multiples of each other everywhere.
 
 ## References
 
@@ -237,15 +237,16 @@ theorem mpullback_volumeForm {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSp
   funext x
   rw [mpullback_volumeForm_apply, hf, volumeForm_apply]
 
-/-- **Nondegenerate two-forms agreeing at one point have proportional top powers, with positive
-factors.** Let `σ` and `τ` be nondegenerate two-forms on a connected manifold `M` modelled on a
-space of dimension `2 * n`, with `τ = σ` at one point. Then at every point `τⁿ` is a positive
-multiple of `σⁿ`: the symplectic orientations of `σ` and `τ` agree at that point, hence
-everywhere. -/
+/-- **Top powers of nondegenerate two-forms positively proportional at one point are positively
+proportional everywhere.** Let `σ` and `τ` be nondegenerate two-forms on a connected manifold `M`
+modelled on a space of dimension `2 * n`, with `τⁿ = c₀ • σⁿ` at one point for some `c₀ > 0`, for
+instance with `τ = σ` there. Then at every point `τⁿ` is a positive multiple of `σⁿ`: the
+symplectic orientations of `σ` and `τ` agree at that point, hence everywhere. -/
 theorem IsNondegenerate.exists_pos_wedgePow_eq_smul [FiniteDimensional ℝ E]
     [PreconnectedSpace M] {τ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
-    (hτ : τ.IsNondegenerate) (hn : finrank ℝ E = 2 * n) {x₀ : M} (hx₀ : τ.val x₀ = σ.val x₀)
-    (x : M) : ∃ c : ℝ, 0 < c ∧ (τ.val x).wedgePow n = c • (σ.val x).wedgePow n := by
+    (hτ : τ.IsNondegenerate) (hn : finrank ℝ E = 2 * n) {x₀ : M} {c₀ : ℝ} (hc₀ : 0 < c₀)
+    (hx₀ : (τ.val x₀).wedgePow n = c₀ • (σ.val x₀).wedgePow n) (x : M) :
+    ∃ c : ℝ, 0 < c ∧ (τ.val x).wedgePow n = c • (σ.val x).wedgePow n := by
   have hσΩ := (σ.volumeForm n).isSmoothForm.of_le (bot_le : (0 : ℕ∞ω) ≤ ∞)
   have hτΩ := (τ.volumeForm n).isSmoothForm.of_le (bot_le : (0 : ℕ∞ω) ≤ ∞)
   -- Compare the volume forms of `σ` and `τ` along the identity.
@@ -253,8 +254,8 @@ theorem IsNondegenerate.exists_pos_wedgePow_eq_smul [FiniteDimensional ℝ E]
       (τ.volumeForm n).val := by
     rw [Diffeomorph.coe_refl, mpullback_id]
   obtain ⟨c, hc, hcx⟩ := (Diffeomorph.refl I M ∞).exists_pos_mpullback_eq_smul (by simp) hn hn hσΩ
-    (hσ.volumeForm_apply_ne_zero hn) hτΩ (hτ.volumeForm_apply_ne_zero hn) one_pos
-    (x₀ := x₀) (by rw [hid, one_smul, volumeForm_apply, volumeForm_apply, hx₀]) x
+    (hσ.volumeForm_apply_ne_zero hn) hτΩ (hτ.volumeForm_apply_ne_zero hn) hc₀
+    (x₀ := x₀) (by rw [hid, volumeForm_apply, volumeForm_apply, hx₀, smul_comm]) x
   rw [hid, volumeForm_apply, volumeForm_apply, smul_comm] at hcx
   exact ⟨c, hc, smul_right_injective _ (by positivity) hcx⟩
 

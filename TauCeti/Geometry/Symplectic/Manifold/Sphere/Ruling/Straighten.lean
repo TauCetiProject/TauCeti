@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.InvChart
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Geometry.Manifold.Complex.RadialCollapse
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Symplectic.Manifold.Prod.RelativeMoser
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.SplitFormClass
 import TauCeti.Geometry.Symplectic.Manifold.StripReparam.Straighten
@@ -28,8 +27,9 @@ be replaced by a symplectomorphism from `σ ⊕ σ` to `κ` which equals `c` nea
 infinity (`TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_sameStripLeaves`).
 
 The hypotheses on `F` are those met by the diffeomorphism built from two families of
-pseudoholomorphic spheres, in which a point of `X` is sent to the pair of leaves through it. Let `U`
-be an open neighbourhood of `∞` in `S²` such that `c` is defined on `S² × U` and `U × S²`.
+pseudoholomorphic spheres, which sends a pair of leaves, one of each family, to their intersection
+point. Let `U` be an open neighbourhood of `∞` in `S²` such that `c` is defined on `S² × U` and
+`U × S²`.
 
 * Each leaf `S² × {w}` and `{w} × S²` with `w ∈ U` has the same image under `F` and `c`
   (`TauCeti.SameStripLeaves`), and `F = c` on the two spheres at infinity. So near infinity the
@@ -39,8 +39,10 @@ be an open neighbourhood of `∞` in `S²` such that `c` is defined on `S² × U
   `φ (z, ·)` and `θ (·, w)` are holomorphic on `U`.
 * `F^* κ` is positive on both coordinate planes: the leaves are symplectic, positively oriented.
 
-The leaves are only required to be positive, and in general neither `F^* κ = σ ⊕ σ` nor `F = c`
-holds near the spheres at infinity, except on the spheres themselves.
+The leaves are only required to be positive. In general `F` need not equal `c` near the spheres
+at infinity, and the ambient forms `F^* κ` and `σ ⊕ σ` need not agree even at points of the
+spheres: `F = c` on the spheres themselves, so only the restrictions of the two forms to the
+spheres coincide. Equality of the ambient forms along the spheres holds only after straightening.
 
 **Proof.** Let `ρ` be a radial collapse of a small disc `D` about `∞` to `∞`, supported in `U`
 (`TauCeti.exists_contMDiff_family_collapse_disc`). The straightened map
@@ -157,9 +159,8 @@ private theorem exists_mpullback_eq_prod_eventually_eq_of_eqOn_disc (hκ : κ.Is
       simpa [or_comm] using hp
     have hloc : F =ᶠ[𝓝 p] c := hF.eventuallyEq_of_mem (hS.mem_nhds hpD)
     refine SmoothBundleForm.apply_eq_of_eval₂_eq fun v w ↦ ?_
-    rw [← hcκ p hpD, SmoothForm.eval₂_mpullback, SmoothBundleForm.eval₂_apply,
-      SmoothBundleForm.eval₂_apply, hloc.mfderiv_eq, hloc.eq_of_nhds]
-    rfl
+    rw [← hcκ p hpD, SmoothBundleForm.eval₂_apply, SmoothForm.coe_mpullback,
+      hloc.mpullback_eq κ.val, mpullback_apply_pair, ← SmoothBundleForm.eval₂_apply]
   -- The two forms agree along the two spheres, so they are cohomologous.
   have hex := sub_prod_mem_exactForms_of_eq_on_ruling_spheres (OnePoint.infty, OnePoint.infty)
     (hκ.isClosed.mpullback F F.contMDiff) σ σ (fun z ↦ hFD _ (.inr hD₀))
@@ -225,7 +226,7 @@ theorem exists_mpullback_eq_prod_eventually_eq_of_sameStripLeaves (hκ : κ.IsSy
   have hF'c (p) (hp : p ∈ univ ×ˢ (D : Set (OnePoint ℂ)) ∪ (D : Set (OnePoint ℂ)) ×ˢ univ) :
       F' p = c p := by
     have hFp (p) : F.toPartialDiffeomorph p = F p := congrFun F.coe_toPartialDiffeomorph p
-    rw [← h.apply_straighten_of_mem hcV (by simp) hV hK hKV hρ hρK hρV hDV hρD (hDV hD₀)
+    rw [← h.apply_straighten_of_mem hcV (by simp) hV hK hKV hρ hρK hρV hDV hρD
       (fun z ↦ (hFp _).trans (hFh z)) (fun w ↦ (hFp _).trans (hFv w)) hp, hFp]
     rfl
   have hσs : σ.IsSymplectic :=

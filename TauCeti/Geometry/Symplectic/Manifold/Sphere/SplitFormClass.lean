@@ -132,9 +132,8 @@ theorem sub_prod_mem_exactForms_of_eq_on_ruling_spheres (p : OnePoint ℂ × One
     (h₁ : ∀ z, β.val (z, p.2) = (σ.prod τ).val (z, p.2))
     (h₂ : ∀ w, β.val (p.1, w) = (σ.prod τ).val (p.1, w)) :
     β - σ.prod τ ∈ exactForms (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2 := by
-  have hω : (σ.prod τ).IsClosed := SmoothTwoForm.isClosed_prod
-    (SmoothForm.isClosed_of_finrank_le Complex.finrank_real_complex.le σ)
-    (SmoothForm.isClosed_of_finrank_le Complex.finrank_real_complex.le τ)
+  have hω := SmoothTwoForm.isClosed_prod_of_finrank_le Complex.finrank_real_complex.le
+    Complex.finrank_real_complex.le σ τ
   have h := (sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq p hω σ τ).1
     (by simp only [sub_self, zero_mem])
   rw [sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq p hβ σ τ,

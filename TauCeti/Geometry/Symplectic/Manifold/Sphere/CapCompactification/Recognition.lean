@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.StripReparam.Straighten
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.CapCompactification.Seed
-import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Data.Set.InjOnUnion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Straighten
 
 /-!
@@ -60,58 +60,24 @@ open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
 
-/-! ### Pulling pairings back at a point -/
+/-! ### The standard symplectic form of `ℂ × ℂ` -/
 
-section PullsBackAt
+/-- The standard symplectic form `dx₁ ∧ dy₁ + dx₂ ∧ dy₂` of `ℂ × ℂ`, as a constant two-form. -/
+private abbrev stdForm : SmoothTwoForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (ℂ × ℂ) :=
+  stdComplexSymplecticForm.constSmooth.prod stdComplexSymplecticForm.constSmooth
 
-variable {E H M E' H' N E'' H'' P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  [TopologicalSpace N] [ChartedSpace H' N] [NormedAddCommGroup E''] [NormedSpace ℝ E'']
-  [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} [TopologicalSpace P] [ChartedSpace H'' P]
-  {B : ∀ p : M, TangentSpace I p → TangentSpace I p → ℝ}
-  {B' : ∀ q : N, TangentSpace J q → TangentSpace J q → ℝ}
-  {B'' : ∀ q : P, TangentSpace K q → TangentSpace K q → ℝ}
+private theorem eval₂_stdForm (z : ℂ × ℂ) (v w : TangentSpace (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) z) :
+    stdForm.eval₂ z v w = stdComplexSymplecticForm.prod stdComplexSymplecticForm v w :=
+  (SmoothTwoForm.eval₂_prod_mk _ _ z v.1 w.1 v.2 w.2).trans
+    (by rw [SymplecticForm.constSmooth_apply, SymplecticForm.constSmooth_apply]; rfl)
 
-/-- The map `f` is differentiable at `p` and pulls the pairing `B'` of tangent vectors back to `B`
-there. The pairings are the values of the two-forms compared in this file. -/
-private def PullsBackAt (B : ∀ p : M, TangentSpace I p → TangentSpace I p → ℝ)
-    (B' : ∀ q : N, TangentSpace J q → TangentSpace J q → ℝ) (f : M → N) (p : M) : Prop :=
-  MDifferentiableAt I J f p ∧
-    ∀ v w, B' (f p) (mfderiv I J f p v) (mfderiv I J f p w) = B p v w
-
-private theorem PullsBackAt.comp {g : N → P} {f : M → N} {p : M} (hg : PullsBackAt B' B'' g (f p))
-    (hf : PullsBackAt B B' f p) : PullsBackAt B B'' (g ∘ f) p := by
-  refine ⟨hg.1.comp p hf.1, fun v w ↦ ?_⟩
-  rw [mfderiv_comp p hg.1 hf.1, ← hf.2, ← hg.2]
-  rfl
-
-private theorem PullsBackAt.congr {f g : M → N} {p : M} (hf : PullsBackAt B B' f p)
-    (hfg : g =ᶠ[𝓝 p] f) : PullsBackAt B B' g p := by
-  refine ⟨hf.1.congr_of_eventuallyEq hfg, fun v w ↦ ?_⟩
-  rw [← hf.2, hfg.mfderiv_eq]
-  have key : ∀ q, q = f p → ∀ a b : TangentSpace J (f p), B' q a b = B' (f p) a b := by
-    rintro _ rfl _ _
-    rfl
-  exact key _ hfg.eq_of_nhds _ _
-
-private theorem PullsBackAt.symm (Φ : PartialDiffeomorph I J M N ∞) {q : N} (hq : q ∈ Φ.target)
-    (h : PullsBackAt B B' Φ (Φ.symm q)) : PullsBackAt B' B Φ.symm q := by
-  obtain ⟨p, hp, rfl⟩ : ∃ p ∈ Φ.source, Φ p = q := ⟨Φ.symm q, Φ.map_target hq, Φ.right_inv hq⟩
-  have hinv : Φ.symm (Φ p) = p := Φ.left_inv hp
-  rw [hinv] at h
-  refine ⟨Φ.symm.mdifferentiableAt (by simp) hq, fun v w ↦ ?_⟩
-  have hsurj := (Φ.isInvertible_mfderiv (by simp) hp).surjective
-  obtain ⟨v, rfl⟩ := hsurj v
-  obtain ⟨w, rfl⟩ := hsurj w
-  have key : ∀ q, q = p → ∀ a b : TangentSpace I p, B q a b = B p a b := by
-    rintro _ rfl _ _
-    rfl
-  rw [h.2, Φ.mfderiv_symm_apply_mfderiv_apply (by simp) hp,
-    Φ.mfderiv_symm_apply_mfderiv_apply (by simp) hp]
-  exact key _ hinv v w
-
-end PullsBackAt
+/-- The inverse of the polydisc chart is symplectic. -/
+private theorem isSymplecticMapOn_areaPolydiscChart_symm {a : ℝ} (ha : 0 < a) :
+    stdForm.IsSymplecticMapOn ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm))
+      (areaPolydiscChart a).symm (areaPolydiscChart a).target :=
+  (areaPolydiscChart a).isSymplecticMapOn_symm (SmoothTwoForm.isSymplecticMapOn_iff.2
+    fun y hy v w ↦ (eval₂_stdForm _ _ _).trans
+      (eval₂_prod_smul_fubiniStudyForm_eq_mfderiv_areaPolydiscChart ha hy v w).symm) (by simp)
 
 namespace IsStandardEnd
 
@@ -175,17 +141,23 @@ private theorem mem_endMap_source {x : X} : x ∈ (hφ.endMap hr hR₀ hrR hRa).
   exact ⟨fun h ↦ (h ((areaPolydiscChart a).map_target hz')).trans_eq (congrArg norm hinv),
     fun h _ ↦ h.trans_eq (congrArg norm hinv.symm)⟩
 
+/-- At a point `x` of the source of the inclusion of the end, `φ⁻¹ x` lies in the target of the
+polydisc chart, and its preimage under the chart lies in the cap. -/
+private theorem of_mem_endMap_source {x : X} (hx : x ∈ (hφ.endMap hr hR₀ hrR hRa).source) :
+    x ∈ φ.target ∧ φ.symm x ∈ (areaPolydiscChart a).target ∧
+      areaPolydiscChart a ((areaPolydiscChart a).symm (φ.symm x)) = φ.symm x ∧
+      (areaPolydiscChart a).symm (φ.symm x) ∈ polydiscCap (hrR.trans hRa) := by
+  obtain ⟨hxt, hrx, hxA⟩ := (hφ.mem_endMap_source hr hR₀ hrR hRa).1 hx
+  have hz := (mem_areaPolydiscChart_target (Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa)).2 hxA
+  have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm (φ.symm x)) = φ.symm x :=
+    (areaPolydiscChart a).right_inv hz
+  exact ⟨hxt, hz, hinv, (mem_polydiscCap _).2 fun _ ↦ by rwa [hinv]⟩
+
 /-- The two inclusions agree at the points of the core with `r < ‖φ⁻¹ x‖`. -/
 private theorem coreMap_eq_endMap {x : X} (hx : x ∈ hφ.core fun z hz ↦ hr z (hrR.trans_le hz))
     (hx' : x ∈ (hφ.endMap hr hR₀ hrR hRa).source) :
     hφ.coreMap hr hR₀ hrR hRa x = hφ.endMap hr hR₀ hrR hRa x := by
-  have ha : 0 < a := Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa
-  obtain ⟨hxt, hrx, hxA⟩ := (hφ.mem_endMap_source hr hR₀ hrR hRa).1 hx'
-  have hz := (mem_areaPolydiscChart_target ha).2 hxA
-  have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm (φ.symm x)) = φ.symm x :=
-    (areaPolydiscChart a).right_inv hz
-  have hcap : (areaPolydiscChart a).symm (φ.symm x) ∈ polydiscCap (hrR.trans hRa) :=
-    (mem_polydiscCap _).2 fun _ ↦ by rwa [hinv]
+  obtain ⟨hxt, hz, hinv, hcap⟩ := hφ.of_mem_endMap_source hr hR₀ hrR hRa hx'
   have hys : (⟨_, hcap⟩ : polydiscCap (hrR.trans hRa)) ∈
       (hφ.capGlueMap hr hR₀ hrR hRa).source :=
     (hφ.mem_capGlueMap_source hr hR₀ hrR hRa).2
@@ -247,7 +219,6 @@ private theorem openInclusion_eq_capMap_iff {x : X}
     {y : OnePoint ℂ × OnePoint ℂ} (hy : y ∈ polydiscCap (hrR.trans hRa)) :
     hφ.openInclusion hr hR₀ hrR hRa x = hφ.capMap hr hR₀ hrR hRa y ↔
       y ∈ (areaPolydiscChart a).source ∧ φ (areaPolydiscChart a y) = x := by
-  have ha : 0 < a := Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa
   refine ⟨fun h ↦ ?_, ?_⟩
   · rcases hφ.mem_core_or_mem_end hr hR₀ hrR hRa hx with hc | he
     · rw [openInclusion_of_mem_core _ _ _ _ _ hc, coreMap_apply _ _ _ _ _ hc,
@@ -257,15 +228,12 @@ private theorem openInclusion_eq_capMap_iff {x : X}
       rw [PartialDiffeomorph.toFun'_toOpenPartialHomeomorph] at hyx
       refine ⟨((hφ.mem_capGlueMap_source hr hR₀ hrR hRa).1 hys).1, ?_⟩
       rw [← hφ.coe_capGlueMap_apply hr hR₀ hrR hRa hys, hyx]
-    · have he' := (hφ.mem_endMap_source hr hR₀ hrR hRa).1 he
-      have hz := (mem_areaPolydiscChart_target ha).2 he'.2.2
-      have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm (φ.symm x)) = φ.symm x :=
-        (areaPolydiscChart a).right_inv hz
+    · obtain ⟨hxt, hz, hinv, hcap⟩ := hφ.of_mem_endMap_source hr hR₀ hrR hRa he
       rw [openInclusion_of_mem_end _ _ _ _ _ he, endMap_apply] at h
-      obtain rfl := hφ.injOn_capMap hr hR₀ hrR hRa
-        ((mem_polydiscCap _).2 fun _ ↦ by rw [hinv]; exact he'.2.1) hy h
-      exact ⟨(areaPolydiscChart a).map_target hz, by rw [hinv]; exact φ.right_inv he'.1⟩
-  · rintro ⟨hys, rfl⟩
+      obtain rfl := hφ.injOn_capMap hr hR₀ hrR hRa hcap hy h
+      exact ⟨(areaPolydiscChart a).map_target hz, by rw [hinv]; exact φ.right_inv hxt⟩
+  · have ha : 0 < a := Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa
+    rintro ⟨hys, rfl⟩
     have hrz := (mem_polydiscCap _).1 hy hys
     have hsrc := hr _ hrz
     have hinv : φ.symm (φ (areaPolydiscChart a y)) = areaPolydiscChart a y := φ.left_inv hsrc
@@ -281,14 +249,10 @@ private theorem injOn_openInclusion :
   have key {x x' : X} (hx : x ∈ hφ.core fun z hz ↦ hr z ((hrR.trans hRa).trans_le hz))
       (he : x' ∈ (hφ.endMap hr hR₀ hrR hRa).source)
       (h : hφ.openInclusion hr hR₀ hrR hRa x = hφ.openInclusion hr hR₀ hrR hRa x') : x = x' := by
-    have ha : 0 < a := Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa
-    have he' := (hφ.mem_endMap_source hr hR₀ hrR hRa).1 he
-    have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm (φ.symm x')) = φ.symm x' :=
-      (areaPolydiscChart a).right_inv ((mem_areaPolydiscChart_target ha).2 he'.2.2)
+    obtain ⟨hxt, -, hinv, hcap⟩ := hφ.of_mem_endMap_source hr hR₀ hrR hRa he
     rw [openInclusion_of_mem_end _ _ _ _ _ he, endMap_apply,
-      openInclusion_eq_capMap_iff _ _ _ _ _ hx
-        ((mem_polydiscCap _).2 fun _ ↦ by rw [hinv]; exact he'.2.1), hinv] at h
-    exact h.2.symm.trans (φ.right_inv he'.1)
+      openInclusion_eq_capMap_iff _ _ _ _ _ hx hcap, hinv] at h
+    exact h.2.symm.trans (φ.right_inv hxt)
   intro x hx x' hx' h
   rcases hφ.mem_core_or_mem_end hr hR₀ hrR hRa hx' with hc' | he'
   · rcases hφ.mem_core_or_mem_end hr hR₀ hrR hRa hx with hc | he
@@ -373,37 +337,6 @@ private theorem apply_mem_openMap_target_iff
     rw [← hxy, ← coe_openMap]
     exact (hφ.openMap hr hR₀ hrR hRa).map_source ((hφ.mem_openMap_source hr hR₀ hrR hRa).2 hx)
 
-omit [T2Space X] [IsManifold (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ X] in
-/-- The complement of the source of the polydisc chart is the union of the two spheres at
-infinity. -/
-private theorem compl_areaPolydiscChart_source : (areaPolydiscChart a).sourceᶜ =
-    {OnePoint.infty} ×ˢ univ ∪ univ ×ˢ {OnePoint.infty} := by
-  rw [areaPolydiscChart_source, compl_prod_eq_union, compl_compl]
-
-/-- A property holding near the two spheres at infinity of `S² × S²` holds at the points with
-polydisc coordinate of norm greater than some `s < √(a / π)`. -/
-private theorem exists_lt_forall_areaPolydiscChart_symm (ha : 0 < a)
-    {q : OnePoint ℂ × OnePoint ℂ → Prop}
-    (hq : ∀ᶠ y in 𝓝ˢ ({OnePoint.infty} ×ˢ univ ∪ univ ×ˢ {OnePoint.infty}), q y) :
-    ∃ s < √(a / Real.pi), ∀ z : ℂ × ℂ, s < ‖z‖ → ‖z‖ < √(a / Real.pi) →
-      q ((areaPolydiscChart a).symm z) := by
-  rw [← compl_areaPolydiscChart_source (a := a)] at hq
-  obtain ⟨O, hO, hOc, hOq⟩ := mem_nhdsSet_iff_exists.1 hq
-  have hOs : Oᶜ ⊆ (areaPolydiscChart a).source := compl_subset_comm.1 hOc
-  have hK : IsCompact (areaPolydiscChart a '' Oᶜ) :=
-    hO.isClosed_compl.isCompact.image_of_continuousOn
-      ((areaPolydiscChart a).contMDiffOn.continuousOn.mono hOs)
-  obtain ⟨s, hsA, hs⟩ := exists_lt_subset_ball hK.isClosed (x := (0 : ℂ × ℂ))
-    (r := √(a / Real.pi)) (by
-      rw [← areaPolydiscChart_target ha]
-      exact image_subset_iff.2 fun y hy ↦ (areaPolydiscChart a).map_source (hOs hy))
-  refine ⟨s, hsA, fun z hz hzA ↦ hOq (by_contra fun h ↦ ?_)⟩
-  have hzs := mem_ball_zero_iff.1 (hs (mem_image_of_mem _ h))
-  have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm z) = z :=
-    (areaPolydiscChart a).right_inv ((mem_areaPolydiscChart_target ha).2 hzA)
-  rw [hinv] at hzs
-  exact hzs.not_gt hz
-
 /-! ### The symplectic forms -/
 
 section Symplectic
@@ -417,77 +350,55 @@ variable {σ : SmoothTwoForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) X}
 omit [T2Space X] in
 include hσ in
 /-- The identification of the end is symplectic. -/
-private theorem pullsBackAt_end {z : ℂ × ℂ} (hz : z ∈ φ.source) :
-    PullsBackAt (I := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (J := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
-      (fun _ v w ↦ stdComplexSymplecticForm.prod stdComplexSymplecticForm v w)
-      (fun x v w ↦ σ.eval₂ x v w) φ z :=
-  ⟨φ.mdifferentiableAt (by simp) hz, hσ z hz⟩
+private theorem isSymplecticMapOn_end : stdForm.IsSymplecticMapOn σ φ φ.source :=
+  SmoothTwoForm.isSymplecticMapOn_iff.2 fun z hz v w ↦
+    (hσ z hz v w).trans (eval₂_stdForm z v w).symm
 
-omit [T2Space X] in
-/-- A smooth map pulling a two-form back to another pulls its values back at every point. -/
-private theorem pullsBackAt_of_mpullback_eq {Y : Type} [TopologicalSpace Y]
-    [ChartedSpace (ModelProd ℂ ℂ) Y] [IsManifold (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ Y] {g : Y → X}
-    (hg : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ g)
-    {τ : SmoothTwoForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) Y} (h : SmoothForm.mpullback g hg σ = τ) (y : Y) :
-    PullsBackAt (I := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (J := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
-      (fun y v w ↦ τ.eval₂ y v w) (fun x v w ↦ σ.eval₂ x v w) g y := by
-  subst h
-  exact ⟨hg.mdifferentiable (by simp) y, fun v w ↦ (SmoothForm.eval₂_mpullback ..).symm⟩
+/-- The inclusion of the core below radius `R` into the capped manifold is symplectic. -/
+private theorem isSymplecticMapOn_coreMap :
+    σ.IsSymplecticMapOn (hφ.capCompactificationForm hr hR₀ hrR hRa hσ)
+      (hφ.coreMap hr hR₀ hrR hRa) (hφ.core fun z hz ↦ hr z (hrR.trans_le hz)) := by
+  refine SmoothTwoForm.isSymplecticMapOn_iff.2 fun x hx v w ↦ ?_
+  -- On the core, the inclusion is the canonical map of the gluing.
+  have hg : hφ.coreMap hr hR₀ hrR hRa ∘ Subtype.val =
+      (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl :=
+    funext fun y ↦ hφ.coreMap_apply hr hR₀ hrR hRa y.property
+  have hg' : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
+      (hφ.coreMap hr hR₀ hrR hRa ∘
+        (Subtype.val : hφ.core (fun z hz ↦ hr z (hrR.trans_le hz)) → X)) := by
+    rw [hg]
+    exact (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInl.contMDiff
+  refine (SmoothTwoForm.eval₂_mpullback_comp_subtype_val hg' _ ⟨x, hx⟩ v w).symm.trans ?_
+  rw [SmoothForm.mpullback_congr hg'
+    (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInl.contMDiff hg,
+    mpullback_glueInl_capCompactificationForm]
+  exact SmoothTwoForm.eval₂_mpullback_subtype_val _ _ _
 
-/-- The inverse of the polydisc chart is symplectic. -/
-private theorem pullsBackAt_areaPolydiscChart_symm (ha : 0 < a) {z : ℂ × ℂ}
-    (hz : z ∈ (areaPolydiscChart a).target) :
-    PullsBackAt (I := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (J := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
-      (fun _ v w ↦ stdComplexSymplecticForm.prod stdComplexSymplecticForm v w)
-      (fun y v w ↦ ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).eval₂ y v w)
-      (areaPolydiscChart a).symm z :=
-  have hy := (areaPolydiscChart a).map_target hz
-  PullsBackAt.symm _ hz ⟨(areaPolydiscChart a).mdifferentiableAt (by simp) hy, fun v w ↦
-    (eval₂_prod_smul_fubiniStudyForm_eq_mfderiv_areaPolydiscChart ha hy v w).symm⟩
+/-- The inclusion of the end into the capped manifold is symplectic: it is the composite of three
+symplectic maps. -/
+private theorem isSymplecticMapOn_endMap :
+    σ.IsSymplecticMapOn (hφ.capCompactificationForm hr hR₀ hrR hRa hσ)
+      (hφ.endMap hr hR₀ hrR hRa) (hφ.endMap hr hR₀ hrR hRa).source :=
+  φ.symm.isSymplecticMapOn_trans _ (φ.isSymplecticMapOn_symm (isSymplecticMapOn_end hσ) (by simp))
+    ((areaPolydiscChart a).symm.isSymplecticMapOn_trans _
+      (isSymplecticMapOn_areaPolydiscChart_symm (Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa))
+      (SmoothTwoForm.isSymplecticMapOn_iff.2 fun y hy ↦
+        hφ.eval₂_capCompactificationForm_capMap hr hR₀ hrR hRa hσ (by rwa [capMap_source] at hy))
+      (by simp)) (by simp)
 
 /-- The inclusion of the core below radius `√(a / π)` into the capped manifold is symplectic. -/
-private theorem pullsBackAt_openInclusion {x : X}
-    (hx : x ∈ hφ.core fun z hz ↦ hr z ((hrR.trans hRa).trans_le hz)) :
-    PullsBackAt (I := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (J := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
-      (fun x v w ↦ σ.eval₂ x v w)
-      (fun p v w ↦ (hφ.capCompactificationForm hr hR₀ hrR hRa hσ).eval₂ p v w)
-      (hφ.openInclusion hr hR₀ hrR hRa) x := by
-  have ha : 0 < a := Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa
-  rcases hφ.mem_core_or_mem_end hr hR₀ hrR hRa hx with hc | he
-  · -- On the core below radius `R`, the inclusion is the canonical map of the gluing.
-    refine PullsBackAt.congr (f := hφ.coreMap hr hR₀ hrR hRa)
-      ⟨(hφ.coreMap hr hR₀ hrR hRa).mdifferentiableAt (by simp) (by rwa [coreMap_source]),
-        fun v w ↦ ?_⟩ ?_
-    · have hg : hφ.coreMap hr hR₀ hrR hRa ∘ Subtype.val =
-          (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl :=
-        funext fun y ↦ hφ.coreMap_apply hr hR₀ hrR hRa y.property
-      have hg' : ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞
-          (hφ.coreMap hr hR₀ hrR hRa ∘
-            (Subtype.val : hφ.core (fun z hz ↦ hr z (hrR.trans_le hz)) → X)) := by
-        rw [hg]
-        exact (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInl.contMDiff
-      refine (SmoothTwoForm.eval₂_mpullback_comp_subtype_val hg' _ ⟨x, hc⟩ v w).symm.trans ?_
-      rw [SmoothForm.mpullback_congr hg'
-        (hφ.capGlueMap hr hR₀ hrR hRa).isLocalDiffeomorph_glueInl.contMDiff hg,
-        mpullback_glueInl_capCompactificationForm]
-      exact SmoothTwoForm.eval₂_mpullback_subtype_val _ _ _
-    · filter_upwards [(hφ.core fun z hz ↦ hr z (hrR.trans_le hz)).isOpen.mem_nhds hc] with y hy
-      exact openInclusion_of_mem_core _ _ _ _ _ hy
-  · -- On the end, it is the composite of three symplectic maps.
-    obtain ⟨hxt, hrx, hxA⟩ := (hφ.mem_endMap_source hr hR₀ hrR hRa).1 he
-    have hz := (mem_areaPolydiscChart_target ha).2 hxA
-    have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm (φ.symm x)) = φ.symm x :=
-      (areaPolydiscChart a).right_inv hz
-    have hcap : (areaPolydiscChart a).symm (φ.symm x) ∈ polydiscCap (hrR.trans hRa) :=
-      (mem_polydiscCap _).2 fun _ ↦ by rwa [hinv]
-    refine PullsBackAt.congr (f := hφ.capMap hr hR₀ hrR hRa ∘ (areaPolydiscChart a).symm ∘ φ.symm)
-      (PullsBackAt.comp ⟨(hφ.capMap hr hR₀ hrR hRa).mdifferentiableAt (by simp)
-        (by rwa [capMap_source]),
-          hφ.eval₂_capCompactificationForm_capMap hr hR₀ hrR hRa hσ hcap⟩
-        ((pullsBackAt_areaPolydiscChart_symm ha hz).comp
-          (PullsBackAt.symm φ hxt (pullsBackAt_end hσ (φ.map_target hxt))))) ?_
-    filter_upwards [(hφ.endMap hr hR₀ hrR hRa).open_source.mem_nhds he] with y hy
-    rw [openInclusion_of_mem_end _ _ _ _ _ hy, endMap_apply, comp_apply, comp_apply]
+private theorem isSymplecticMapOn_openMap :
+    σ.IsSymplecticMapOn (hφ.capCompactificationForm hr hR₀ hrR hRa hσ)
+      (hφ.openMap hr hR₀ hrR hRa) (hφ.openMap hr hR₀ hrR hRa).source := by
+  refine SmoothTwoForm.isSymplecticMapOn_iff.2 fun x hx ↦ ?_
+  rw [coe_openMap]
+  rcases hφ.mem_core_or_mem_end hr hR₀ hrR hRa ((hφ.mem_openMap_source hr hR₀ hrR hRa).1 hx)
+    with hc | he
+  · exact ((hφ.isSymplecticMapOn_coreMap hr hR₀ hrR hRa hσ).congr (hφ.core _).isOpen
+      fun y hy ↦ (openInclusion_of_mem_core _ _ _ _ _ hy).symm).apply hc
+  · exact ((hφ.isSymplecticMapOn_endMap hr hR₀ hrR hRa hσ).congr
+      (hφ.endMap hr hR₀ hrR hRa).open_source
+      fun y hy ↦ (openInclusion_of_mem_end _ _ _ _ _ hy).symm).apply he
 
 /-! ### Continuing a symplectomorphism of the polydisc by the end -/
 
@@ -506,15 +417,11 @@ private theorem bijective_of_eq_end {A : ℝ} (hA : ∀ z : ℂ × ℂ, A ≤ �
       exact h.not_ge hz
     · rw [hf₁ z hz, ← hΘt]
       exact Θ.map_source ((hΘs z).2 hz)
-  refine ⟨fun z z' h ↦ ?_, fun x ↦ ?_⟩
-  · have hiff : ‖z‖ < A ↔ ‖z'‖ < A := by rw [← hcore, h, hcore]
-    by_cases hz : ‖z‖ < A
-    · rw [hf₁ z hz, hf₁ z' (hiff.1 hz)] at h
-      exact Θ.injOn ((hΘs z).2 hz) ((hΘs z').2 (hiff.1 hz)) h
-    · have hz₁ := not_lt.1 hz
-      have hz₂ := not_lt.1 (hiff.not.1 hz)
-      rw [hf₂ z hz₁, hf₂ z' hz₂] at h
-      exact φ.injOn (hA z hz₁) (hA z' hz₂) h
+  refine ⟨injective_of_injOn_of_union_eq_univ (A := {z | ‖z‖ < A}) (B := {z | ‖z‖ < A}ᶜ)
+    (P := (· ∈ hφ.core hA)) (union_compl_self _) (fun _ ↦ hcore)
+    ((Θ.injOn.mono fun z hz ↦ (hΘs z).2 hz).congr fun z hz ↦ (hf₁ z hz).symm)
+    ((φ.injOn.mono fun z hz ↦ hA z (not_lt.1 hz)).congr fun z hz ↦ (hf₂ z (not_lt.1 hz)).symm),
+    fun x ↦ ?_⟩
   · by_cases hx : x ∈ hφ.core hA
     · have hxt := (hΘt x).2 hx
       exact ⟨Θ.symm x, (hf₁ _ ((hΘs _).1 (Θ.map_target hxt))).trans (Θ.right_inv hxt)⟩
@@ -531,9 +438,7 @@ private theorem exists_diffeomorph_of_partialDiffeomorph {A s : ℝ} (hsA : s < 
     (hA : ∀ z : ℂ × ℂ, A ≤ ‖z‖ → z ∈ φ.source)
     (Θ : PartialDiffeomorph (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (ℂ × ℂ) X ∞)
     (hΘs : ∀ z, z ∈ Θ.source ↔ ‖z‖ < A) (hΘt : ∀ x, x ∈ Θ.target ↔ x ∈ hφ.core hA)
-    (hΘ : ∀ z ∈ Θ.source, PullsBackAt (I := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (J := 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ))
-      (fun _ v w ↦ stdComplexSymplecticForm.prod stdComplexSymplecticForm v w)
-      (fun x v w ↦ σ.eval₂ x v w) Θ z)
+    (hΘ : stdForm.IsSymplecticMapOn σ Θ Θ.source)
     (hΘφ : ∀ z : ℂ × ℂ, s < ‖z‖ → ‖z‖ < A → Θ z = φ z) :
     ∃ Ψ : (ℂ × ℂ) ≃ₘ⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯ X,
       (∀ z v w : ℂ × ℂ, σ.eval₂ (Ψ z)
@@ -564,11 +469,19 @@ private theorem exists_diffeomorph_of_partialDiffeomorph {A s : ℝ} (hsA : s < 
     · exact (φ.isLocalDiffeomorphAt _ _ _ hz).congr_of_eventuallyEq h
   have hbij : Bijective f := hφ.bijective_of_eq_end hA Θ hΘs hΘt (fun _ ↦ hf₁)
     fun _ hz ↦ hf₂ (hsA.trans_le hz)
+  -- Near every point, `f` is symplectic as `Θ` or as `φ`.
+  have hfσ (z : ℂ × ℂ) (v w : ℂ × ℂ) :
+      σ.eval₂ (f z) (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) f z v)
+        (mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) f z w) = stdForm.eval₂ z v w := by
+    rcases lt_or_ge ‖z‖ A with hz | hz
+    · exact ((hΘ.mono fun y hy ↦ (hΘs y).2 hy).congr (isOpen_lt continuous_norm continuous_const)
+        fun y hy ↦ (hf₁ hy).symm).apply hz v w
+    · exact (((isSymplecticMapOn_end hσ).mono inter_subset_right).congr
+        ((isOpen_lt continuous_const continuous_norm).inter φ.open_source)
+        fun y hy ↦ (hf₂ hy.1).symm).apply ⟨hsA.trans_le hz, hA z hz⟩ v w
   refine ⟨hfd.diffeomorphOfBijective hbij, fun z v w ↦ ?_, ?_⟩
   · rw [IsLocalDiffeomorph.coe_diffeomorphOfBijective]
-    rcases hloc z with ⟨hz, h⟩ | ⟨hz, h⟩
-    · exact ((hΘ z hz).congr h).2 v w
-    · exact ((pullsBackAt_end hσ hz).congr h).2 v w
+    exact (hfσ z v w).trans (eval₂_stdForm z v w)
   · rw [IsLocalDiffeomorph.coe_diffeomorphOfBijective]
     filter_upwards [(isCompact_closedBall (0 : ℂ × ℂ) s).compl_mem_cocompact] with z hz
     exact hf₂ (by simpa using hz)
@@ -612,28 +525,24 @@ theorem exists_diffeomorph_eq_near_infinity_of_eventuallyEq_capMap
       true_and]
     exact (and_congr_right fun _ ↦ hGι).trans <|
       (and_iff_left_of_imp P.map_target).trans (mem_areaPolydiscChart_target ha)
+  -- `Θ` is the composite of three symplectic maps.
+  have hGσ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).IsSymplecticMapOn
+      (hφ.capCompactificationForm hr hR₀ hrR hRa hσ) G.toPartialDiffeomorph
+      G.toPartialDiffeomorph.source :=
+    Diffeomorph.coe_toPartialDiffeomorph G ▸
+      ((SmoothTwoForm.isSymplecticMap_iff_mpullback_eq G.contMDiff).2 hG).isSymplecticMapOn _
+  have hΘσ : stdForm.IsSymplecticMapOn σ Θ Θ.source :=
+    P.symm.isSymplecticMapOn_trans _ (isSymplecticMapOn_areaPolydiscChart_symm ha)
+      (G.toPartialDiffeomorph.isSymplecticMapOn_trans _ hGσ
+        (ι.isSymplecticMapOn_symm (hφ.isSymplecticMapOn_openMap hr hR₀ hrR hRa hσ) (by simp))
+        (by simp)) (by simp)
   refine hφ.exists_diffeomorph_of_partialDiffeomorph hσ (max_lt hsA (hrR.trans hRa))
-    (fun z hz ↦ hr z ((hrR.trans hRa).trans_le hz)) Θ hΘs (fun x ↦ ?_) (fun z hz ↦ ?_)
-    fun z hz hzA ↦ ?_
+    (fun z hz ↦ hr z ((hrR.trans hRa).trans_le hz)) Θ hΘs (fun x ↦ ?_) hΘσ fun z hz hzA ↦ ?_
   · rw [← hφ.mem_openMap_source hr hR₀ hrR hRa]
     have hG' (x) : G.symm (ι x) ∈ P.source ↔ ι x ∈ ι.target := by
       rw [← hGι, G.apply_symm_apply]
-    simp only [Θ, PartialDiffeomorph.trans_toPartialEquiv, PartialDiffeomorph.symm_toPartialEquiv,
-      trans_toPartialEquiv, Diffeomorph.toPartialDiffeomorph_toPartialEquiv,
-      PartialDiffeomorph.toOpenPartialHomeomorph_toPartialHomeomorph_toPartialEquiv,
-      PartialEquiv.trans_target, PartialEquiv.symm_target, PartialEquiv.symm_symm,
-      Equiv.toPartialEquiv_target, preimage_univ, subset_univ, inf_of_le_left,
-      PartialEquiv.coe_trans_symm, Equiv.toPartialEquiv_symm_apply, Diffeomorph.toEquiv_coe_symm,
-      mem_inter_iff, mem_preimage, comp_apply]
-    exact and_iff_left_of_imp fun hx ↦ (hG' x).2 (ι.map_source hx)
-  · have hz' := (mem_areaPolydiscChart_target ha).2 ((hΘs z).1 hz)
-    have hGt := hGι.2 (P.map_target hz')
-    have hιG := hφ.pullsBackAt_openInclusion hr hR₀ hrR hRa hσ
-      ((hφ.mem_openMap_source hr hR₀ hrR hRa).1 (ι.map_target hGt))
-    rw [← coe_openMap] at hιG
-    have hGp := pullsBackAt_of_mpullback_eq G.contMDiff hG (P.symm z)
-    exact (PullsBackAt.comp (f := G ∘ P.symm) (PullsBackAt.symm ι hGt hιG)
-      (hGp.comp (pullsBackAt_areaPolydiscChart_symm ha hz'))).congr (.of_forall hΘ)
+    have hΘt : x ∈ Θ.target ↔ x ∈ ι.source ∧ G.symm (ι x) ∈ P.source := by simp [Θ]
+    exact hΘt.trans (and_iff_left_of_imp fun hx ↦ (hG' x).2 (ι.map_source hx))
   · obtain ⟨hzs, hrz⟩ := max_lt_iff.1 hz
     obtain ⟨hzι, hι⟩ := hφ.openMap_apply_end hr hR₀ hrR hRa hrz hzA
     rw [hΘ, hsG z hzs hzA, ← hι]

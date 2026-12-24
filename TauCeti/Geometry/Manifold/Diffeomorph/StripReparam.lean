@@ -69,12 +69,14 @@ of the pulled-back product symplectic form on the coordinate planes, which these
 in `TauCeti.Geometry.Symplectic.Manifold.StripReparam`.
 
 This is the relative adjustment in Gromov's recognition of the standard symplectic `ℝ⁴` among
-symplectic `4`-manifolds standard at infinity. There `M = S²`, `F` is the diffeomorphism of
-`S² × S²` built from the two families of holomorphic spheres, normalized on the strips around the
-two cap spheres `S² × {∞}` and `{∞} × S²`, `U` and `D ⊆ U` are concentric discs about `∞`, and `ρ`
-is a radial map collapsing `D` to `∞`, read through a disc chart (`TauCeti.radialRescale` and
-`TauCeti.chartExtend`). The reparametrized diffeomorphism is the identity near the two cap
-spheres, so that it can be compared with the given identification at infinity.
+symplectic `4`-manifolds standard at infinity. There `M = S²`, and `F` is the transition map
+`c⁻¹ ∘ F'` on the strips around the two cap spheres `S² × {∞}` and `{∞} × S²`, between the
+inclusion `c` of the cap and the diffeomorphism `F'` from `S² × S²` to the capped manifold built
+from the two families of holomorphic spheres (`TauCeti.stripTransition`). The sets `U` and `D ⊆ U`
+are concentric discs about `∞`, and `ρ` is a radial map collapsing `D` to `∞`, read through a disc
+chart (`TauCeti.radialRescale` and `TauCeti.chartExtend`). The reparametrized transition map is the
+identity near the two cap spheres, so that `F'` can be compared with `c` there
+(`TauCeti.SameStripLeaves.straighten`).
 
 ## References
 
@@ -332,12 +334,12 @@ theorem _root_.ContMDiff.stripReparam {ρ : M → M} (hF : ContMDiff (I.prod I) 
 
 /-- **Smoothness of the strip reparametrization on the strips.** Let `U ⊆ M` be open and `F` a
 self-map of `M × M` which preserves the strip leaves over `U` and is `C^n` on the two strips
-`M × U` and `U × M`. If `ρ` is a `C^n` self-map of `M` mapping `U` into itself, then the
-reparametrization of `F` by `ρ` is `C^n` on the two strips. Nothing is assumed about `F` off the
-strips, nor about the points fixed by `ρ`. -/
+`M × U` and `U × M`. If `ρ` is a self-map of `M` mapping `U` into itself and `C^n` on `U`, then
+the reparametrization of `F` by `ρ` is `C^n` on the two strips. Nothing is assumed about `F` off
+the strips, nor about `ρ` off `U`. -/
 theorem _root_.ContMDiffOn.stripReparam {ρ : M → M}
     (hF : ContMDiffOn (I.prod I) (I.prod I) n F (univ ×ˢ U ∪ U ×ˢ univ))
-    (hFU : PreservesStripLeaves U F) (hU : IsOpen U) (hρ : ContMDiff I I n ρ)
+    (hFU : PreservesStripLeaves U F) (hU : IsOpen U) (hρ : ContMDiffOn I I n ρ U)
     (hρU : MapsTo ρ U U) :
     ContMDiffOn (I.prod I) (I.prod I) n (stripReparam U ρ F) (univ ×ˢ U ∪ U ×ˢ univ) := by
   have hS : IsOpen (univ ×ˢ U ∪ U ×ˢ univ) := (isOpen_univ.prod hU).union (hU.prod isOpen_univ)
@@ -346,7 +348,8 @@ theorem _root_.ContMDiffOn.stripReparam {ρ : M → M}
         (fun x : M × M ↦ ((F (x.1, ρ x.2)).1, x.2)) (z, w) :=
       (contMDiffAt_fst.comp (z, w)
         ((hF.contMDiffAt (hS.mem_nhds (Or.inl ⟨mem_univ z, hρU hw⟩))).comp (z, w)
-          (contMDiffAt_fst.prodMk (hρ.contMDiffAt.comp (z, w) contMDiffAt_snd)))).prodMk
+          (contMDiffAt_fst.prodMk
+            ((hρ.contMDiffAt (hU.mem_nhds hw)).comp (z, w) contMDiffAt_snd)))).prodMk
         contMDiffAt_snd
     refine (h.congr_of_eventuallyEq ?_).contMDiffWithinAt
     filter_upwards [(hU.preimage continuous_snd).mem_nhds hw] with x hx
@@ -355,7 +358,7 @@ theorem _root_.ContMDiffOn.stripReparam {ρ : M → M}
         (fun x : M × M ↦ (x.1, (F (ρ x.1, x.2)).2)) (z, w) :=
       contMDiffAt_fst.prodMk (contMDiffAt_snd.comp (z, w)
         ((hF.contMDiffAt (hS.mem_nhds (Or.inr ⟨hρU hz, mem_univ w⟩))).comp (z, w)
-          ((hρ.contMDiffAt.comp (z, w) contMDiffAt_fst).prodMk contMDiffAt_snd)))
+          (((hρ.contMDiffAt (hU.mem_nhds hz)).comp (z, w) contMDiffAt_fst).prodMk contMDiffAt_snd)))
     refine (h.congr_of_eventuallyEq ?_).contMDiffWithinAt
     filter_upwards [(hU.preimage continuous_fst).mem_nhds hz] with x hx
     exact stripReparam_of_mem_left hFU hx

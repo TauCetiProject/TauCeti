@@ -336,7 +336,8 @@ theorem IsNondegenerate.wedgePow_two_apply_pos_of_eq_prod [PreconnectedSpace M]
   have h4 : Module.finrank ℝ (E × F) = 2 * 2 :=
     (Module.finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
   -- `β²` is a positive multiple of `ω²`.
-  obtain ⟨c, hc, hsq⟩ := (hσ.prod hτ).exists_pos_wedgePow_eq_smul hβ h4 hp₀ p
+  obtain ⟨c, hc, hsq⟩ := (hσ.prod hτ).exists_pos_wedgePow_eq_smul hβ h4 one_pos
+    (by rw [hp₀, one_smul]) p
   -- The square of `ω` is `2 σ(v, v') τ(w, w')` on the quadruple.
   rw [hsq, _root_.smul_apply, smul_eq_mul,
     ContinuousAlternatingMap.wedgePow_two_apply_of_cross_eq_zero (prod_apply_inl_inr σ τ p v w)

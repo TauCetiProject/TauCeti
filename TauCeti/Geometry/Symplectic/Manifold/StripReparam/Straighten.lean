@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.StripReparam.Straighten
 public import TauCeti.Geometry.Symplectic.Manifold.StripReparam
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 
 /-!
 # Straightening keeps the pulled-back symplectic form positive on the coordinate planes
@@ -20,9 +19,10 @@ coordinate planes `T_z M × 0` and `0 × T_w M` at every point. This holds when 
 horizontal and the vertical spheres of a product to two families of pseudoholomorphic spheres, for
 an almost complex structure tamed by `κ`.
 
-The straightened map `F' = F ∘ G` of `TauCeti.SameStripLeaves.straighten` equals `c` near the
-two leaves through a point collapsed by `ρ`. This file proves that `F'^* κ` is still positive on
-both coordinate planes at every point
+The straightened map `F' = F ∘ G` of `TauCeti.SameStripLeaves.straighten` equals `c` on the
+strips over a set `D` collapsed by `ρ` to a point `x₀`, provided `F = c` on the two leaves through
+`x₀` (`TauCeti.SameStripLeaves.apply_straighten_of_mem`). This file proves that `F'^* κ` is still
+positive on both coordinate planes at every point
 (`TauCeti.SameStripLeaves.eval₂_mpullback_straighten_pos`), under two further hypotheses:
 
 * on the horizontal strip the transition map is `(z, w) ↦ (φ (z, w), w)`, and `φ (z, ·)` is
@@ -74,10 +74,9 @@ private theorem eval₂_mfderiv_of_eventuallyEq_comp {f : M × M → X} {g : M �
     (SmoothForm.mpullback f hf κ).eval₂ p v w =
       (σ.prod σ).eval₂ (g p) (mfderiv (I.prod I) (I.prod I) g p v)
         (mfderiv (I.prod I) (I.prod I) g p w) := by
-  have hc := c.mdifferentiableAt (by simp) hgp
-  rw [SmoothForm.eval₂_mpullback, ← hcκ, SmoothBundleForm.eval₂_apply,
-    SmoothBundleForm.eval₂_apply, hfg.mfderiv_eq, hfg.eq_of_nhds, mfderiv_comp p hc hg]
-  rfl
+  rw [SmoothBundleForm.eval₂_apply, SmoothForm.coe_mpullback, hfg.mpullback_eq κ.val,
+    mpullback_comp_at hg (c.mdifferentiableAt (by simp) hgp), mpullback_apply_pair,
+    mpullback_apply_pair, ← SmoothBundleForm.eval₂_apply, hcκ]
 
 namespace SameStripLeaves
 
@@ -165,8 +164,8 @@ private theorem eval₂_mpullback_straighten_of_mem {p : M × M}
     rw [Diffeomorph.coe_trans, comp_apply, comp_apply,
       ← h.apply_straighten hc (by simp) hU hK hKU hρ hρK hρU hq,
       Diffeomorph.coe_toPartialDiffeomorph]
-  · exact (((h.contMDiffOn_stripTransition hc (by simp)).stripReparam hleaf hU hρ
-      hρU).contMDiffAt hS).mdifferentiableAt (by simp)
+  · exact (((h.contMDiffOn_stripTransition hc (by simp)).stripReparam hleaf hU
+      hρ.contMDiffOn hρU).contMDiffAt hS).mdifferentiableAt (by simp)
 
 omit hcκ in
 /-- Off the strips, the straightened map and `F` pull `κ` back to the same values, since they agree
@@ -183,9 +182,8 @@ private theorem eval₂_mpullback_straighten_of_notMem {p : M × M}
         (fun hk ↦ hp (Or.inl ⟨mem_univ _, hKU hk⟩))] with q hq₁ hq₂
     exact congrArg F
       (h.straighten_of_apply_eq hc (by simp) hU hK hKU hρ hρK hρU (hρK _ hq₁) (hρK _ hq₂))
-  rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback, SmoothBundleForm.eval₂_apply,
-    SmoothBundleForm.eval₂_apply, hloc.mfderiv_eq, hloc.eq_of_nhds]
-  rfl
+  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply, SmoothForm.coe_mpullback,
+    SmoothForm.coe_mpullback, hloc.mpullback_eq κ.val]
 
 /-- **The straightened diffeomorphism keeps both coordinate planes positive.** Let `σ` be a
 two-form on a surface `M` taming an almost complex structure `J`, let `c` pull the two-form `κ` on
