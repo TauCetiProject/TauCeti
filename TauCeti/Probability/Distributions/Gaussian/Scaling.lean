@@ -37,16 +37,13 @@ open MeasureTheory ProbabilityTheory Set TauCeti TauCeti.Probability
 
 namespace TauCeti
 
-private lemma strip_quantile_level_mem_Ioo {y : ℝ} (hy : y ∈ Ioo (-1) 1) :
-    (1 + y) / 2 ∈ Ioo (0 : ℝ) 1 := by
-  constructor <;> linarith [hy.1, hy.2]
-
 private lemma strip_cdf_comparisons {x y : ℝ} (hy : y ∈ Ioo (-1) 1) :
     (x ≤ (gaussianReal 0 1).quantile ((1 + y) / 2) →
       2 * cdf (gaussianReal 0 1) x - 1 ≤ y) ∧
     ((gaussianReal 0 1).quantile ((1 + y) / 2) ≤ x →
       y ≤ 2 * cdf (gaussianReal 0 1) x - 1) := by
-  have hlevel := strip_quantile_level_mem_Ioo hy
+  have hlevel : (1 + y) / 2 ∈ Ioo (0 : ℝ) 1 := by
+    simpa using ((strictMono_id.const_add (1 : ℝ)).div_const two_pos).mapsTo_Ioo hy
   constructor <;> intro h <;>
     have hc := (monotone_cdf (gaussianReal 0 1)) h <;>
     rw [cdf_quantile_gaussianReal 0 one_ne_zero hlevel] at hc <;> linarith
@@ -68,8 +65,9 @@ theorem monotoneOn_quantile_gaussianReal_div_iff {F : ℝ → ℝ} {D : Set ℝ}
     MonotoneOn (fun t ↦ a t / t) D ↔
       ∀ t ∈ interior D, 2 * a t * gaussianPDFReal 0 1 (a t) ≤ t * deriv F t := by
   intro a
-  have hq (t : ℝ) (ht : t ∈ D) : (1 + F t) / 2 ∈ Ioo (0 : ℝ) 1 :=
-    strip_quantile_level_mem_Ioo (hFrange t ht)
+  have hq (t : ℝ) (ht : t ∈ D) : (1 + F t) / 2 ∈ Ioo (0 : ℝ) 1 := by
+    simpa using
+      ((strictMono_id.const_add (1 : ℝ)).div_const two_pos).mapsTo_Ioo (hFrange t ht)
   have hd (t : ℝ) (ht : t ∈ interior D) :
       HasDerivAt a ((gaussianPDFReal 0 1 (a t))⁻¹ * (deriv F t / 2)) t := by
     have hf := (hF t ht).differentiableAt (isOpen_interior.mem_nhds ht)
