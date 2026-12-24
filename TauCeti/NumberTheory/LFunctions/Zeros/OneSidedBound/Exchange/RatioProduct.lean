@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.MainPair
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Exchange.LValueProd
 
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
+
 /-!
 # `Γ_j` of a twist as a squared product of ratios
 
@@ -63,11 +65,9 @@ variable (W : WeilData (P.hostCMType (22 * D.e)))
 theorem isMainPair_mainExchangePair {j : ℕ} (hj₁ : 1 ≤ j) (hj : j ≤ 2 ^ D.e) :
     D.IsMainPair (D.mainExchangePair W hj) j := by
   have h7 : 7 * 2 ^ D.e ≤ 3 ^ D.e' := by
-    have := D.three_pow_eight_le_cutoff
-    calc 7 * 2 ^ D.e ≤ x * x := Nat.mul_le_mul (by omega) D.chainLength_le_cutoff
-      _ = x ^ 2 := (sq x).symm
-      _ ≤ x ^ 5 := Nat.pow_le_pow_right (by omega) (by decide)
-      _ ≤ 3 ^ D.e' := D.rank_mem.1
+    have hsep := hundred_mul_chainLength_le_sourceRank
+      (by have := D.three_pow_eight_le_cutoff; omega) D.chainLength_sq_mem.2 D.rank_mem.1
+    omega
   have h2 : 2 ≤ 2 ^ D.e := Nat.le_self_pow D.e_pos.ne' 2
   refine ⟨hj₁, hj, ?_, ?_, ?_, fun w ↦ ?_, fun w ↦ ?_⟩
   · rw [mainExchangePair_point, mainPairPoint_def]
@@ -110,7 +110,6 @@ theorem exists_exchangeLValueProd_eq_mul_prod_ratio_sq
   have h_main := D.isMainPair_mainExchangePair W hj₁ hj
   have h2 : 2 ≤ 2 ^ D.e := Nat.le_self_pow D.e_pos.ne' 2
   have hm : Even (2 ^ D.e) := (Nat.even_pow' D.e_pos.ne').2 even_two
-  have hr : Odd (3 ^ D.e') := Odd.pow (by decide)
   let pair : Option Bool → CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e')
     (4 * D.b) := fun i ↦ i.elim (D.mainExchangePair W hj) (D.signExchangePair W · j)
   let bound : Option Bool → ℕ := fun i ↦ i.elim (7 * (2 ^ D.e / 2)) D.signPoint
@@ -119,10 +118,8 @@ theorem exists_exchangeLValueProd_eq_mul_prod_ratio_sq
     (D.mainExchangePair W hj).atPoint, fun b ↦ (pair b.1).atPoint b.2,
     fun b ↦ if b.1 = some false then -1 else 1, ?_, ?_, fun a ha ↦ ?_, fun b ↦ ?_,
     fun T ϑ hT ↦ ?_⟩
-  · rw [Nat.card_Ioc, mainPairPoint_def]
-    obtain ⟨m', hm'⟩ := hm
-    obtain ⟨r', hr'⟩ := hr
-    omega
+  · rw [Nat.card_Ioc, mainPairPoint_def, Nat.add_sub_cancel_left]
+    exact Nat.two_mul_div_two_of_even (even_sourceRank_of_pow D.e_pos.ne')
   · simp only [card_sigma, Nat.card_Ioc, Fintype.sum_option, Fintype.sum_bool, bound, Option.elim,
       signPoint_true, signPoint_false]
     obtain ⟨m', hm'⟩ := hm

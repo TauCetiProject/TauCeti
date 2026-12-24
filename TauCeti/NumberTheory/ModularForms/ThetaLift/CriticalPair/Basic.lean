@@ -212,11 +212,11 @@ theorem isRamified_iff (p : CriticalPair Φ Q t B) : p.IsRamified ↔
 def atPoint (p : CriticalPair Φ Q t B) (y : ℕ) : CriticalPair Φ Q t B :=
   if h : 0 < y ∧ y ≤ p.point then p.lowerPoint y h.1 h.2 else p
 
-theorem atPoint_of_le (p : CriticalPair Φ Q t B) {y : ℕ} (hy : 0 < y) (hyp : y ≤ p.point) :
+@[simp] theorem atPoint_of_le (p : CriticalPair Φ Q t B) {y : ℕ} (hy : 0 < y) (hyp : y ≤ p.point) :
     p.atPoint y = p.lowerPoint y hy hyp :=
   by simp [atPoint, hy, hyp]
 
-theorem atPoint_of_not (p : CriticalPair Φ Q t B) {y : ℕ} (h : ¬ (0 < y ∧ y ≤ p.point)) :
+@[simp] theorem atPoint_of_not (p : CriticalPair Φ Q t B) {y : ℕ} (h : ¬ (0 < y ∧ y ≤ p.point)) :
     p.atPoint y = p :=
   by simp [atPoint, h]
 
