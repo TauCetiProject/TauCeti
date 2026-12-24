@@ -98,16 +98,13 @@ private instance (χ : G →* Rˣ) : NatTrans.IsMonoidal (characterNatIso (c := 
 
 /-- The monoidal natural automorphism of the identity given by a character. -/
 private def monoidalAut (χ : G →* Rˣ) : Aut (LaxMonoidalFunctor.of (𝟭 (VecTwisted R G c))) :=
-  -- The instance argument of `isoMk` is stated for `(LaxMonoidalFunctor.of (𝟭 _)).toFunctor`,
-  -- whose lax monoidal structure is that of `𝟭 _` only up to unfolding, so instance search does
-  -- not find the instance above and it is supplied explicitly.
-  Aut.of (@LaxMonoidalFunctor.isoMk _ _ _ _ _ _ _ _ (characterNatIso χ)
-    (by exact (inferInstance : NatTrans.IsMonoidal (characterNatIso (c := c) χ).hom)))
+  LaxMonoidalFunctor.autOfIsMonoidal (.of (characterNatIso χ))
+    (inferInstanceAs (NatTrans.IsMonoidal (characterNatIso χ).hom))
 
 private theorem forgetAut_monoidalAut_app (χ : G →* Rˣ) (X : VecTwisted R G c) :
     ((LaxMonoidalFunctor.forgetAut _ (monoidalAut χ)).asIso.hom.app X).hom =
       fun n ↦ (χ n.toMul : R) • 𝟙 (X.obj n) := by
-  rw [LaxMonoidalFunctor.forgetAut_apply_asIso_hom]
+  rw [monoidalAut, LaxMonoidalFunctor.forgetAut_autOfIsMonoidal]
   exact characterNatIso_hom_app χ X
 
 /-- The monoidal natural automorphism of the identity functor of `Vec^ω_G` given by a character

@@ -284,6 +284,14 @@ theorem laurentSeries_coordinate_zpow (d : ℤ) :
     laurentSeries a (coordinate a ^ d) = single d 1 := by
   rw [map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow]
 
+/-- The Laurent expansion of a scalar multiple of an integer power of the coordinate. -/
+@[simp↓]
+theorem laurentSeries_smul_coordinate_zpow (c : 𝕜) (m : ℤ) :
+    laurentSeries a (c • coordinate a ^ m) = HahnSeries.single m c := by
+  ext k
+  rw [coeff_laurentSeries_smul, laurentSeries_coordinate_zpow, coeff_single, coeff_single]
+  split <;> simp
+
 /-- If `f` agrees with `(z - a) ^ m * u z` near `a` away from `a`, with `u` analytic at `a`,
 its Laurent expansion is `X ^ m` times the Taylor series of `u` at `a`. -/
 theorem laurentSeries_eq_zpow {f u : 𝕜 → 𝕜} {hf : MeromorphicAt f a} {m : ℤ}

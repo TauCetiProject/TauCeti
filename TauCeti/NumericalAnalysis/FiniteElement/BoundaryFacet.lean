@@ -62,11 +62,6 @@ variable {d : ℕ} (M : SimplicialMesh d)
 
 /-! ### Barycentric coordinates of the cells -/
 
-/-- The vertices of each cell of a mesh of `ℝᵈ` span it. -/
-private theorem affineSpan_cell_eq_top (i : Fin M.numCells) :
-    affineSpan ℝ (range (M.cell i).points) = ⊤ :=
-  (M.cell i).affineSpan_eq_top finrank_euclideanSpace_fin
-
 /-- The barycentric coordinates of the cell `i`. -/
 private noncomputable abbrev bc (i : Fin M.numCells) :
     AffineBasis (Fin (d + 1)) ℝ (EuclideanSpace ℝ (Fin d)) :=
@@ -120,6 +115,14 @@ private theorem points_mem_range_of_coord_pos {i i' : Fin M.numCells}
     exact ⟨hx, hx'⟩
   exact hl.ne' (hconv hmem)
 
+/-- A vertex of one cell lying in another closed cell is a vertex of the latter: by conformity it
+is a convex combination of the common vertices of the two cells. -/
+theorem points_mem_range_of_mem_closedInterior {i j : Fin M.numCells} {m : Fin (d + 1)}
+    (h : (M.cell i).points m ∈ (M.cell j).closedInterior) :
+    (M.cell i).points m ∈ range (M.cell j).points :=
+  M.points_mem_range_of_coord_pos ((M.cell i).point_mem_closedInterior m) h
+    (by rw [M.bc_points, ite_eq_left rfl]; exact one_pos)
+
 private theorem mem_cell_of_coord {i : Fin M.numCells} {j : Fin (d + 1)}
     {x : EuclideanSpace ℝ (Fin d)} (hxj : (M.bc i).coord j x = 0)
     (hx : ∀ l, l ≠ j → 0 < (M.bc i).coord l x) : x ∈ (M.cell i).closedInterior :=
@@ -139,6 +142,19 @@ theorem isBoundaryFacet_iff {i : Fin M.numCells} {j : Fin (d + 1)} :
     M.IsBoundaryFacet i j ↔
       ∀ i', i' ≠ i → ¬range ((M.cell i).faceOpposite j).points ⊆ range (M.cell i').points :=
   Iff.rfl
+
+/-- A cell contains the closed facet of another cell iff it has all the vertices of that facet. -/
+theorem closedInterior_faceOpposite_subset_iff {i i' : Fin M.numCells} {j : Fin (d + 1)} :
+    ((M.cell i).faceOpposite j).closedInterior ⊆ (M.cell i').closedInterior ↔
+      range ((M.cell i).faceOpposite j).points ⊆ range (M.cell i').points := by
+  rw [← Affine.Simplex.convexHull_eq_closedInterior]
+  refine ⟨fun h x hx => ?_, fun h => ?_⟩
+  · have hxi' := h (subset_convexHull ℝ _ hx)
+    rw [Affine.Simplex.range_faceOpposite_points] at hx
+    obtain ⟨m, -, rfl⟩ := hx
+    exact M.points_mem_range_of_mem_closedInterior hxi'
+  · rw [← Affine.Simplex.convexHull_eq_closedInterior]
+    exact convexHull_mono h
 
 private theorem mem_interior_cell_iff {i : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)} :
     x ∈ interior (M.cell i).closedInterior ↔ ∀ l, 0 < (M.bc i).coord l x := by
@@ -211,9 +227,7 @@ private theorem coord_nonpos_of_mem_cell {i i' : Fin M.numCells} {j : Fin (d + 1
       have : 0 < ε * f q := mul_pos hε.1 hfq
       linarith
     · exact hεV l hl
-  rw [(M.cell i).interior_closedInterior (M.affineSpan_cell_eq_top i)] at hr
-  rw [(M.cell i').interior_closedInterior (M.affineSpan_cell_eq_top i')] at hr'
-  exact disjoint_left.mp (M.disjoint_interior hi) hr' hr
+  exact disjoint_left.mp (M.disjoint_interior_closedInterior hi) hr' hr
 
 /-- A point of the relative interior of a facet that the cell `i` shares with another cell is an
 interior point of the mesh region: the other cell lies on the other side of the facet. -/
@@ -223,11 +237,8 @@ private theorem mem_interior_domain_of_shared {i i' : Fin M.numCells} {j : Fin (
     (hw : ∀ l, l ≠ j → 0 < (M.bc i).coord l w) : w ∈ interior M.domain := by
   set f := (M.bc i).coord j
   have hwi := M.mem_cell_of_coord hwj hw
-  have hwi' : w ∈ (M.cell i').closedInterior := by
-    have hwF : w ∈ ((M.cell i).faceOpposite j).closedInterior :=
-      M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp hwi, hwj⟩
-    rw [← Affine.Simplex.convexHull_eq_closedInterior] at hwF ⊢
-    exact convexHull_mono hF hwF
+  have hwi' : w ∈ (M.cell i').closedInterior :=
+    M.closedInterior_faceOpposite_subset_iff.2 hF (M.mem_facet_iff.mpr ⟨M.mem_cell_iff.mp hwi, hwj⟩)
   have hFi' : ∀ l, l ≠ j → (M.cell i).points l ∈ (M.cell i').closedInterior := fun l hl => by
     obtain ⟨m, hm⟩ := hF (by rw [Affine.Simplex.range_faceOpposite_points]; exact ⟨l, hl, rfl⟩)
     rw [← hm]
@@ -281,15 +292,8 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
   obtain ⟨hx0, hxj⟩ := M.mem_facet_iff.mp hx
   -- The centroid `c` of the facet has positive coordinates off `j`, and the points of the
   -- segment from `x` to `c` other than `x` lie in the relative interior of the facet.
-  set c := (M.cell i).faceOppositeCentroid j with hc_def
-  have hsum : ∑ _l ∈ ({j}ᶜ : Finset (Fin (d + 1))), ((d : ℝ))⁻¹ = 1 := by
-    simp [Finset.card_compl, NeZero.ne d]
-  have hcj : (M.bc i).coord j c = 0 := by
-    rw [hc_def, Affine.Simplex.faceOppositeCentroid_eq_affineCombination, ← M.coe_bc]
-    exact (M.bc i).coord_apply_combination_of_notMem (by simp) hsum
-  have hc : ∀ l, l ≠ j → (M.bc i).coord l c = (d : ℝ)⁻¹ := fun l hl => by
-    rw [hc_def, Affine.Simplex.faceOppositeCentroid_eq_affineCombination, ← M.coe_bc]
-    exact (M.bc i).coord_apply_combination_of_mem (by simpa using hl) hsum
+  have hc := (M.cell i).coord_affineBasis_faceOppositeCentroid (M.affineSpan_cell_eq_top i) j
+  set c := (M.cell i).faceOppositeCentroid j
   have hlim : Tendsto (fun ε : ℝ => AffineMap.lineMap x c ε) (𝓝[>] 0) (𝓝 x) :=
     (AffineMap.tendsto_lineMap_zero x c).mono_left nhdsWithin_le_nhds
   refine isClosed_frontier.mem_of_tendsto hlim ?_
@@ -297,8 +301,9 @@ theorem IsBoundaryFacet.closedInterior_subset_frontier {M : SimplicialMesh d}
   have hcoord (l : Fin (d + 1)) : (M.bc i).coord l (AffineMap.lineMap x c ε) =
       (1 - ε) * (M.bc i).coord l x + ε * (M.bc i).coord l c := by
     rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring]
-  refine M.mem_frontier_of_isBoundaryFacet hb (by rw [hcoord, hxj, hcj]; ring) fun l hl => ?_
-  rw [hcoord, hc l hl]
+  refine M.mem_frontier_of_isBoundaryFacet hb (by rw [hcoord, hxj, hc, ite_eq_left rfl]; ring)
+    fun l hl => ?_
+  rw [hcoord, hc, ite_eq_right hl]
   have : 0 < ε * (d : ℝ)⁻¹ := mul_pos hε.1 (inv_pos.mpr (Nat.cast_pos.mpr (NeZero.pos d)))
   nlinarith [hx0 l, hε.2]
 

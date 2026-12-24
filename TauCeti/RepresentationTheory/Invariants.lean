@@ -121,7 +121,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Representation.IntertwiningMap.map_invariants_le`: an intertwining map sends invariant vectors
   to invariant vectors.
 * `Representation.IntertwiningMap.invariantsMap`: an intertwining map induces a linear map on
-  invariants, injective when the intertwining map is, functorially
+  invariants, injective when the intertwining map is, left exact
+  (`Representation.IntertwiningMap.invariantsMap_exact`), functorially
   (`Representation.IntertwiningMap.invariantsMap_id`, `invariantsMap_comp`); for an equivalence it
   is `Representation.Equiv.invariantsLinearEquiv`
   (`Representation.Equiv.toLinearMap_invariantsLinearEquiv`).
@@ -189,6 +190,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Rep.quotientToInvariantsFunctor` is additive.
 * `Rep.invariantsFunctor_map_hom_apply_coe`: the image of an invariant under
   `(invariantsFunctor k G).map f` is its image under `f`.
+* `Rep.epi_of_surjective_invariantsFunctor_bot_map`: a morphism that is surjective on invariants of
+  the trivial subgroup is an epimorphism.
 * `Rep.invariantsFunctor_map_surjective`: when `#G` is invertible in `k`, taking invariants
   preserves surjective morphisms of representations; hence instances saying that it preserves
   epimorphisms, homology and finite colimits.
@@ -711,6 +714,19 @@ theorem invariantsMap_injective (f : ρ.IntertwiningMap σ) (hf : Function.Injec
     Function.Injective f.invariantsMap :=
   fun _ _ h ↦ Subtype.ext (hf (by simpa using congrArg Subtype.val h))
 
+/-- **Invariants are left exact.** An exact sequence `0 → U → V → W` of representations stays exact
+on invariants. -/
+theorem invariantsMap_exact {U : Type*} [AddCommGroup U] [Module k U] {τ : Representation k G U}
+    (f : τ.IntertwiningMap ρ) (g : ρ.IntertwiningMap σ) (hf : Function.Injective f)
+    (hfg : Function.Exact f g) : Function.Exact f.invariantsMap g.invariantsMap := by
+  intro x
+  rw [Subtype.ext_iff, coe_invariantsMap_apply, Submodule.coe_zero, hfg]
+  refine ⟨fun ⟨y, hy⟩ ↦ ⟨⟨y, fun h ↦ hf ?_⟩, Subtype.ext ?_⟩, ?_⟩
+  · rw [f.isIntertwining, hy, x.property h]
+  · rw [coe_invariantsMap_apply, hy]
+  · rintro ⟨y, rfl⟩
+    exact ⟨y, (coe_invariantsMap_apply f y).symm⟩
+
 /-- The identity intertwining map induces the identity on invariants. -/
 @[simp]
 theorem invariantsMap_id : (IntertwiningMap.id ρ).invariantsMap = LinearMap.id := by
@@ -969,6 +985,10 @@ variable {k G : Type*} [CommRing k] [Group G] (S : Subgroup G) [S.Normal]
 short complexes of representations of `G ⧸ S`. -/
 instance : (Rep.quotientToInvariantsFunctor k S).Additive where
 
+/-- The invariants `A^S` of a Noetherian module are a Noetherian module. -/
+instance (A : Rep k G) [IsNoetherian k A] : IsNoetherian k (A.quotientToInvariants S) :=
+  inferInstanceAs (IsNoetherian k (Representation.invariants (A.ρ.comp S.subtype)))
+
 end TauCeti
 
 namespace Rep
@@ -983,6 +1003,17 @@ theorem invariantsFunctor_map_hom_apply_coe {k : Type u} {G : Type v} [CommRing 
     {A B : Rep.{w} k G} (f : A ⟶ B) (x : A.ρ.invariants) :
     (((invariantsFunctor k G).map f).hom x : B.ρ.invariants).val = f.hom x :=
   rfl
+
+/-- A morphism of representations that is surjective on the invariants of the trivial subgroup
+is an epimorphism. -/
+theorem epi_of_surjective_invariantsFunctor_bot_map {k : Type u} {G : Type v} [CommRing k] [Group G]
+    {M A : Rep.{w} k G} (f : M ⟶ A)
+    (hf : Function.Surjective ((invariantsFunctor k (⊥ : Subgroup G)).map
+      ((resFunctor (⊥ : Subgroup G).subtype).map f))) : Epi f :=
+  (epi_iff_surjective f).2 fun a ↦ by
+    obtain ⟨v, hv⟩ := hf ⟨a, fun h ↦ by rw [Subsingleton.elim h 1, map_one, one_apply_eq_self]⟩
+    exact ⟨v.val, (resMap_hom_apply _ f v.val).symm.trans
+      ((invariantsFunctor_map_hom_apply_coe _ v).symm.trans (congrArg Subtype.val hv))⟩
 
 section Invertible
 

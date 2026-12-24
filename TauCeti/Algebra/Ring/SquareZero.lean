@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.GroupWithZero.Units.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Cast.Basic
 import Mathlib.Algebra.Module.NatInt
+import Mathlib.Tactic.Abel
 
 /-!
 # Square-zero elements: powers of `x + y` and the inverse of `1 + x`
@@ -22,18 +24,24 @@ only when `n • x = 0`, so `x = 0` whenever `n` is invertible. For an endomorph
 identity.
 
 Also, in a ring, `1 + x` is a unit with inverse `1 - x` when `x * x = 0`, and its integer powers
-are `(1 + x) ^ n = 1 + n • x`.
+are `(1 + x) ^ n = 1 + n • x`. For scalars `s` and `t` of square zero, the factors `1 + s • X` and
+`1 + t • Y` commute up to the factor `1 + (s * t) • (X * Y - Y * X)`.
 
 ## Main results
 
 * `Commute.add_pow_succ_of_mul_self_eq_zero`: if `x` commutes with `y` and `x * x = 0`, then
   `(x + y) ^ (n + 1) = y ^ (n + 1) + (n + 1) • (x * y ^ n)`.
 * `TauCeti.one_add_pow_of_sq_eq_zero`: `(1 + x) ^ n = 1 + n • x` when `x ^ 2 = 0`.
+* `TauCeti.semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero`: `y` intertwines `1 + x` and
+  `(1 + x) ^ n` exactly when `y * x = n • (x * y)`.
 * `TauCeti.eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero`: if `x ^ 2 = 0`, `(1 + x) ^ n = 1` and
   `n` is a unit, then `x = 0`.
 * `TauCeti.one_sub_mul_one_add_of_mul_self_eq_zero`,
   `TauCeti.one_add_mul_one_sub_of_mul_self_eq_zero`: `(1 ∓ x) (1 ± x) = 1` when `x * x = 0`, so
   `1 + x` is a unit with inverse `1 - x`.
+* `TauCeti.one_add_smul_mul_one_add_smul_of_mul_self_eq_zero`: for scalars `s` and `t` of square
+  zero, exchanging the factors of `(1 + s • X) * (1 + t • Y)` costs the factor
+  `1 + (s * t) • (X * Y - Y * X)`.
 * `TauCeti.val_zpow_of_val_eq_one_add_of_sq_eq_zero`: a unit `u = 1 + x` with `x ^ 2 = 0` has
   integer powers `u ^ n = 1 + n • x`.
 -/
@@ -74,6 +82,13 @@ theorem one_add_pow_of_sq_eq_zero [Semiring A] {x : A} (hx : x ^ 2 = 0) (n : ℕ
     rw [add_comm, (Commute.one_right x).add_pow_succ_of_mul_self_eq_zero (by rw [← sq, hx])]
     simp
 
+/-- If `x ^ 2 = 0`, then `y` intertwines `1 + x` and `(1 + x) ^ n` exactly when
+`y * x = n • (x * y)`. -/
+theorem semiconjBy_one_add_one_add_pow_iff_of_sq_eq_zero [Ring A] {x : A} (hx : x ^ 2 = 0) (y : A)
+    (n : ℕ) : SemiconjBy y (1 + x) ((1 + x) ^ n) ↔ y * x = n • (x * y) := by
+  rw [SemiconjBy, one_add_pow_of_sq_eq_zero hx, mul_add, add_mul, mul_one, one_mul,
+    add_right_inj, smul_mul_assoc]
+
 /-- If `x ^ 2 = 0` and `(1 + x) ^ n = 1` for some `n` invertible in `A`, then `x = 0`. -/
 theorem eq_zero_of_one_add_pow_eq_one_of_sq_eq_zero [Ring A] {x : A} (hx : x ^ 2 = 0) {n : ℕ}
     (hn : IsUnit (n : A)) (h : (1 + x) ^ n = 1) : x = 0 := by
@@ -89,6 +104,23 @@ theorem one_sub_mul_one_add_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0
 theorem one_add_mul_one_sub_of_mul_self_eq_zero [Ring A] {x : A} (hx : x * x = 0) :
     (1 + x) * (1 - x) = 1 := by
   rw [← (Commute.one_left x).mul_self_sub_mul_self_eq, one_mul, hx, sub_zero]
+
+/-- **Exchanging two first-order factors.** If the scalars `s` and `t` satisfy `s * s = 0` and
+`t * t = 0`, then exchanging `1 + s • X` and `1 + t • Y` costs the factor
+`1 + (s * t) • (X * Y - Y * X)`. -/
+theorem one_add_smul_mul_one_add_smul_of_mul_self_eq_zero {C : Type*} [CommSemiring C] [Ring A]
+    [Algebra C A] {s t : C} (hs : s * s = 0) (ht : t * t = 0) (X Y : A) :
+    (1 + s • X) * (1 + t • Y) =
+      (1 + (s * t) • (X * Y - Y * X)) * ((1 + t • Y) * (1 + s • X)) := by
+  have h₁ : s * t * s = 0 := by rw [mul_right_comm, hs, zero_mul]
+  have h₂ : s * t * t = 0 := by rw [mul_assoc, ht, mul_zero]
+  have h₃ : s * t * (t * s) = 0 := by rw [← mul_assoc, h₂, zero_mul]
+  have h : (s * t) • (X * Y) = (s * t) • (X * Y - Y * X) + (t * s) • (Y * X) := by
+    rw [smul_sub, mul_comm t s, sub_add_cancel]
+  -- The products of `(s * t) • (X * Y - Y * X)` with the terms divisible by `s` or `t` vanish.
+  simp only [mul_add, add_mul, smul_mul_smul_comm, mul_one, one_mul, h₁, h₂, h₃, zero_smul]
+  rw [h]
+  abel
 
 /-- If a unit `u` is `1 + x` with `x ^ 2 = 0`, then `u ^ n = 1 + n • x` for every integer `n`. -/
 theorem val_zpow_of_val_eq_one_add_of_sq_eq_zero [Ring A] {u : Aˣ} {x : A}

@@ -18,11 +18,18 @@ In an orthogonal sum, the last columns of a rational unitary matrix give a frame
 isometric to the second summand. Conjugation by the matrix identifies the rational
 points of the first summand with the stabilizer used in the unfolded Gram period.
 Witt extension supplies such a matrix for every frame with the prescribed Gram matrix.
+For the standard frame of the second summand no conjugation is needed: its stabilizer is the group
+of rational points of the first summand. Likewise the stabilizer of the first columns `(1; 0)` of
+the identity consists of the rational points of the second summand.
 
-The stabilizer of the first columns `(1; 0)` of the identity consists of the rational points of the
-second summand, without conjugation. This follows `New.Exchange.mem_map_sum_iff_fixes_cols` in
-`src/New/Determinant/Exchange/LargeTriple.lean` of
-https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+## Attribution
+
+`TauCeti.FramedHermitianSpace.rationalFrameStabilizer_fromRows_zero_one` is adapted from
+`New.SiegelWeil.mem_map_Gamma_secondBlock` in `src/Lib/Weil/Periods/DescentVanishing.lean`, and
+`TauCeti.FramedHermitianSpace.rationalFrameStabilizer_fromRows_one_zero` follows
+`New.Exchange.mem_map_sum_iff_fixes_cols` in `src/New/Determinant/Exchange/LargeTriple.lean`, of
+the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
 Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean).
 -/
 
@@ -69,6 +76,24 @@ theorem mem_rationalFrameStabilizer_toCols₂_iff
       group
     refine ⟨_, ?_, he⟩
     exact ((key _).mpr ⟨u, by rw [he, hu]⟩).symm
+
+/-- The rational stabilizer of the standard frame of the second summand is the group of rational
+points of the first summand. -/
+theorem rationalFrameStabilizer_fromRows_zero_one :
+    (V.sum W).rationalFrameStabilizer (fromRows 0 1 : Matrix (ι ⊕ κ) κ E) =
+      V.rationalPoints.map ((adelicUnitaryGroup.sumHom E s t).comp (MonoidHom.inl _ _)) := by
+  have h1 : ((1 : GL (ι ⊕ κ) E) : Matrix (ι ⊕ κ) (ι ⊕ κ) E).toCols₂ = fromRows 0 1 := by
+    rw [toCols₂_eq_fromRows_iff]
+    simp
+  ext h
+  have key := V.mem_rationalFrameStabilizer_toCols₂_iff W 1 h
+  rw [OneMemClass.coe_one, h1, map_one, inv_one, one_mul, mul_one] at key
+  rw [key, rationalPoints_def]
+  constructor
+  · rintro ⟨u, hu⟩
+    exact ⟨_, ⟨u, rfl⟩, hu.symm⟩
+  · rintro ⟨_, ⟨u, rfl⟩, hu⟩
+    exact ⟨u, hu.symm⟩
 
 /-- Every frame with Gram matrix that of the second summand admits a single rational
 unitary completion identifying its whole stabilizer with the first block. -/

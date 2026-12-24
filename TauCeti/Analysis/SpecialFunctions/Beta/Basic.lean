@@ -821,9 +821,12 @@ theorem integral_rpow_mul_one_add_sq_rpow {r : ℝ} (hs : 0 < s) (hsr : s < r) :
 
 end SecondIntegral
 
-/-- For `p ≠ 0`, the coefficient `p Β(p - s, s + 1)` is `Γ(s + 1) Γ(p - s) / Γ(p)`. -/
-theorem mul_beta_sub_add_one {p : ℝ} (s : ℝ) (hp : p ≠ 0) :
+/-- The coefficient `p Β(p - s, s + 1)` is `Γ(s + 1) Γ(p - s) / Γ(p)`. For `p = 0` both sides are
+`0`, since `Real.Gamma 0 = 0`. -/
+theorem mul_beta_sub_add_one (p s : ℝ) :
     p * beta (p - s) (s + 1) = Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
   rw [beta, show p - s + (s + 1) = p + 1 by ring, Real.Gamma_add_one hp, mul_div_assoc',
     mul_div_mul_left _ _ hp, mul_comm]
 

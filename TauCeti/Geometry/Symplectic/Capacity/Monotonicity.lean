@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Capacity.Relative
 public import TauCeti.Geometry.Symplectic.Hamiltonian.AlmostExistence
 import Mathlib.Analysis.Calculus.Monotone
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # The Hofer–Zehnder monotonicity argument
