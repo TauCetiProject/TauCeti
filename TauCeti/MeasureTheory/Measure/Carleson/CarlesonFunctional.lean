@@ -16,8 +16,8 @@ For `F : X × ℝ → E` and a measure `μ` on a pseudometric space `X`, the **C
 `C(F)(x)` is `⨆_{B ∋ x} ((μ.squareFunctionMeasure F) (S(B)) / μ B) ^ (1 / 2)`.
 
 ## Main results
-* `carlesonFunctional_add_le`, `carlesonFunctional_const_smul`: subadditivity (for a.e. measurable
-  `‖·‖ₑ`) and homogeneity (for finite-norm scalars `‖c‖ₑ ≠ ∞`).
+* `carlesonFunctional_add_le`, `carlesonFunctional_const_smul`: subadditivity (when the
+  second summand has a.e. measurable `‖·‖ₑ`) and homogeneity (for finite-norm scalars `‖c‖ₑ ≠ ∞`).
 * `lowerSemicontinuous_carlesonFunctional`, `measurable_carlesonFunctional`: `C(F)` is lower
   semicontinuous, hence Borel measurable when open sets are measurable.
 * `iSup_carlesonFunctional_eq_carlesonNorm_rpow`, `essSup_carlesonFunctional_eq_iSup`: `⨆ x, C(F) x`
@@ -82,15 +82,15 @@ theorem carlesonFunctional_const_smul {R : Type*} [ENorm R] [SMul R E] [ENormSMu
   simp only [carlesonFunctional_def, squareFunctionMeasure_const_smul μ hc F, _root_.smul_apply,
     smul_eq_mul, mul_div_assoc, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2),
     ENNReal.sq_rpow_one_half, ENNReal.mul_iSup]
-/-- The Carleson functional is subadditive on functions with a.e. measurable extended norm. -/
+/-- The Carleson functional is subadditive: `C(F + G)(x) ≤ C(F)(x) + C(G)(x)`. Only the extended
+norm of `G` needs to be a.e. measurable. -/
 theorem carlesonFunctional_add_le {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
-    (μ : Measure X) {F G : X × ℝ → E'}
-    (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
+    (μ : Measure X) (F : X × ℝ → E') {G : X × ℝ → E'}
     (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (x : X) :
     μ.carlesonFunctional (F + G) x ≤ μ.carlesonFunctional F x + μ.carlesonFunctional G x := by
   refine carlesonFunctional_le_iff.2 fun c r hx => ?_
   rw [ENNReal.div_rpow_of_nonneg _ _ (by norm_num)]
-  refine (ENNReal.div_le_div_right (squareFunctionMeasure_add_rpow_le μ hF hG _) _).trans ?_
+  refine (ENNReal.div_le_div_right (squareFunctionMeasure_add_rpow_le μ F hG _) _).trans ?_
   rw [ENNReal.add_div, ← ENNReal.div_rpow_of_nonneg _ _ (by norm_num),
     ← ENNReal.div_rpow_of_nonneg _ _ (by norm_num)]
   exact add_le_add (squareFunctionMeasure_carlesonBox_div_rpow_le_carlesonFunctional μ F hx)

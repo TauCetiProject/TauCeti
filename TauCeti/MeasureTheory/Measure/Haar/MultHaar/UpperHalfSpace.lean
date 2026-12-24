@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!
 # Upper half-space measure and square-function measure
@@ -186,35 +187,26 @@ theorem squareFunctionMeasure_const_smul {R : Type*} [ENorm R] [SMul R E] [ENorm
     squareFunctionMeasure_def]
 
 /-- **Minkowski's inequality** for the square-function measure of a set `s`, measurable or not:
-the square root of `μ.squareFunctionMeasure · s` is subadditive on functions with a.e. measurable
-extended norm. -/
+the square root of `μ.squareFunctionMeasure (F + G) s` is at most the sum of those for `F` and `G`.
+Only the extended norm of `G` needs to be a.e. measurable. -/
 theorem squareFunctionMeasure_add_rpow_le {E' : Type*} [TopologicalSpace E']
-    [ESeminormedAddMonoid E'] (μ : Measure X) {F G : X × ℝ → E'}
-    (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
+    [ESeminormedAddMonoid E'] (μ : Measure X) (F : X × ℝ → E') {G : X × ℝ → E'}
     (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (s : Set (X × ℝ)) :
     μ.squareFunctionMeasure (F + G) s ^ (1 / 2 : ℝ) ≤
       μ.squareFunctionMeasure F s ^ (1 / 2 : ℝ) + μ.squareFunctionMeasure G s ^ (1 / 2 : ℝ) := by
   -- As `s` need not be measurable, integrate over a measurable set `t ⊇ s` that has the same
   -- measure as `s` for both `F` and `G`.
-  set t := toMeasurable (μ.squareFunctionMeasure F) s ∩ toMeasurable (μ.squareFunctionMeasure G) s
-  have ht : MeasurableSet t :=
-    (measurableSet_toMeasurable _ _).inter (measurableSet_toMeasurable _ _)
-  have hst : s ⊆ t := subset_inter (subset_toMeasurable _ _) (subset_toMeasurable _ _)
-  have h : μ.squareFunctionMeasure (F + G) s ≤
-      ∫⁻ p in t, (‖F p‖ₑ + ‖G p‖ₑ) ^ (2 : ℝ) ∂μ.upperHalfSpaceMeasure := by
-    refine (measure_mono hst).trans ?_
-    rw [squareFunctionMeasure_apply _ _ ht.nullMeasurableSet]
-    refine lintegral_mono fun p => ?_
-    rw [ENNReal.rpow_two]
-    exact pow_le_pow_left (eNorm_add_le (F p) (G p)) 2
-  refine (ENNReal.rpow_le_rpow h (by norm_num)).trans <|
-    (ENNReal.lintegral_Lp_add_le hF.restrict hG.restrict (by norm_num)).trans ?_
-  simp_rw [ENNReal.rpow_two, ← squareFunctionMeasure_apply _ _ ht.nullMeasurableSet]
-  exact add_le_add
-    (ENNReal.rpow_le_rpow ((measure_mono inter_subset_left).trans_eq (measure_toMeasurable s))
-      (by norm_num))
-    (ENNReal.rpow_le_rpow ((measure_mono inter_subset_right).trans_eq (measure_toMeasurable s))
-      (by norm_num))
+  obtain ⟨t, hst, ht, hFt, hGt⟩ :=
+    exists_measurable_superset₂ (μ.squareFunctionMeasure F) (μ.squareFunctionMeasure G) s
+  have hsq (a : ℝ≥0∞) : (a ^ (1 / 2 : ℝ)) ^ 2 = a := by
+    rw [← ENNReal.rpow_two, one_div, ENNReal.rpow_inv_rpow two_ne_zero]
+  rw [one_div, ENNReal.rpow_inv_le_iff two_pos, ENNReal.rpow_two, ← one_div]
+  refine (measure_mono hst).trans ?_
+  rw [squareFunctionMeasure_apply _ _ ht.nullMeasurableSet]
+  refine (lintegral_mono fun p => pow_le_pow_left (eNorm_add_le (F p) (G p)) 2).trans <|
+    lintegral_add_sq_le_of_le hG.restrict ?_ ?_
+  · rw [← squareFunctionMeasure_apply _ _ ht.nullMeasurableSet, hFt, hsq]
+  · rw [← squareFunctionMeasure_apply _ _ ht.nullMeasurableSet, hGt, hsq]
 
 /-- Congruence of `MeasureTheory.Measure.squareFunctionMeasure` under a.e. equality of extended
 norms. -/
