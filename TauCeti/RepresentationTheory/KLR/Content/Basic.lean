@@ -232,6 +232,16 @@ theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
     content (i ∘ w) = content i := by
   rw [content, content, ← Multiset.map_map, Multiset.map_univ_val_equiv]
 
+/-- Two sequences have the same content exactly when they differ by a permutation of the
+positions. -/
+theorem content_eq_content_iff {i j : Fin n → I} :
+    content i = content j ↔ ∃ w : Equiv.Perm (Fin n), i = j ∘ w := by
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦ hw ▸ content_comp_perm j w⟩
+  have hcard (c : I) : Fintype.card {r // i r = c} = Fintype.card {r // j r = c} := by
+    simpa only [Fintype.card_subtype, content_apply] using DFunLike.congr_fun h c
+  exact ⟨Equiv.ofFiberEquiv fun c ↦ Fintype.equivOfCardEq (hcard c),
+    funext fun r ↦ (Equiv.ofFiberEquiv_map _ r).symm⟩
+
 /-- Composing a colour sequence with a map of colours pushes its content forward. -/
 theorem content_comp (g : I → J) (i : Fin n → I) :
     content (g ∘ i) = (content i).mapDomain g := by

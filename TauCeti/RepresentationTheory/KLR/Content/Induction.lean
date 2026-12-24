@@ -202,6 +202,16 @@ theorem val_val_contentConcat
   | tmul x y => simp
   | add s t hs ht => simp only [map_add, IsIdempotentElem.Corner.val_add, hs, ht]
 
+variable {P n m β ν} in
+/-- Concatenation of fixed-content algebras commutes with the scalars of `k`. -/
+theorem contentConcat_smul (a : k)
+    (t : (isIdempotentElem_contentIdempotent (P := P) (n := n) β).Corner ⊗[k]
+      (isIdempotentElem_contentIdempotent (P := P) (n := m) ν).Corner) :
+    contentConcat P n m β ν (a • t) = a • contentConcat P n m β ν t := by
+  refine Subtype.ext (Subtype.ext ?_)
+  rw [IsIdempotentElem.Corner.val_smul, IsIdempotentElem.Corner.val_smul, val_val_contentConcat,
+    val_val_contentConcat, map_smul, map_smul]
+
 /-! ### Induction, restriction and Frobenius reciprocity -/
 
 /-- **Restriction** `Res_{β,ν} M = e(β, ν) M`, from modules over `R(β + ν)` to modules over

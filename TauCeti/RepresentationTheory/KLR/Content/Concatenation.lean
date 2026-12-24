@@ -79,6 +79,26 @@ theorem concatIdempotent_mul_contentIdempotent_add :
   rw [← (isMulCentral_contentIdempotent (β + ν)).comm,
     contentIdempotent_add_mul_concatIdempotent]
 
+/-- `e(β, ν)` fixes the idempotent of a concatenation `ij` when `i` has content `β` and `j` has
+content `ν`, and is orthogonal to it otherwise. -/
+@[simp]
+theorem concatIdempotent_mul_e_append (i : Fin n → I) (j : Fin m → I) :
+    concatIdempotent P n m β ν * e (Fin.append i j) =
+      if content i = β ∧ content j = ν then e (Fin.append i j) else 0 := by
+  rw [concatIdempotent_def, ← concat_e_tmul_e, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
+    contentIdempotent_mul_e, contentIdempotent_mul_e]
+  split_ifs <;> simp_all
+
+/-- `e(β, ν)` fixes the idempotent of a concatenation `ij` when `i` has content `β` and `j` has
+content `ν`, and is orthogonal to it otherwise. -/
+@[simp]
+theorem e_append_mul_concatIdempotent (i : Fin n → I) (j : Fin m → I) :
+    e (Fin.append i j) * concatIdempotent P n m β ν =
+      if content i = β ∧ content j = ν then e (Fin.append i j) else 0 := by
+  rw [concatIdempotent_def, ← concat_e_tmul_e, ← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
+    e_mul_contentIdempotent, e_mul_contentIdempotent]
+  split_ifs <;> simp_all
+
 end ConcatIdempotent
 
 /-- A block content idempotent, cut down by a sequence idempotent of the larger algebra, survives
