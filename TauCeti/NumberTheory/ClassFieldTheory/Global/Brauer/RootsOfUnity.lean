@@ -42,6 +42,8 @@ For `K = ℚ`, `n = 2` and the class `b` of the Hamilton quaternions, the invari
   only continuous character with these values.
 * `TauCeti.ClassFieldTheory.brauerRootsOfUnityCharacter_apply_eq_one_of_mem_principalSubgroup`: `ω`
   is trivial on the principal ideles.
+  `TauCeti.ClassFieldTheory.brauerRootsOfUnityCharacter_apply_algebraMap`
+  is the form for an element of `μ_n(K)`.
 * `TauCeti.ClassFieldTheory.brauerRootsOfUnityCharacter_apply_ofCompletion_eq_one_of_isComplex`: `ω`
   is trivial at the complex places.
 
@@ -142,6 +144,7 @@ theorem coe_brauerRootsOfUnityCharacter_apply_ofAdicCompletion (hζ : IsPrimitiv
 
 /-- The character attached to `b` is trivial on `μ_n(K_v)` for every finite place `v` outside the
 support of `b`. -/
+@[simp]
 theorem brauerRootsOfUnityCharacter_apply_ofAdicCompletion_eq_one_of_notMem_brauerSupport
     (hζ : IsPrimitiveRoot ζ n) (hb : n • b = 0) {v : HeightOneSpectrum (𝓞 K)}
     (hv : v ∉ brauerSupport K b) (u : rootsOfUnity n (v.adicCompletion K)) :
@@ -225,8 +228,17 @@ theorem brauerRootsOfUnityCharacter_apply_eq_one_of_mem_principalSubgroup (hζ :
     (f := (brauerRootsOfUnityCharacter hζ hb).toMonoidHom.comp
       (restrictRootsOfUnity (algebraMap K 𝔸[K]) n)) (g := 1) (Circle.coe_eq_one.1 hζω)) ⟨x, hxn⟩
 
+/-- The character attached to a Brauer class is trivial on `μ_n(K)`. -/
+@[simp]
+theorem brauerRootsOfUnityCharacter_apply_algebraMap (hζ : IsPrimitiveRoot ζ n) (hb : n • b = 0)
+    (x : rootsOfUnity n K) :
+    brauerRootsOfUnityCharacter hζ hb (restrictRootsOfUnity (algebraMap K 𝔸[K]) n x) = 1 :=
+  brauerRootsOfUnityCharacter_apply_eq_one_of_mem_principalSubgroup hζ hb
+    ⟨x, (IdeleGroup.coe_restrictRootsOfUnity_algebraMap x).symm⟩
+
 /-- **The character attached to a Brauer class is trivial at the complex places**: for a complex
 place `w` it is trivial on `μ_n(K_w)`, because `inv_w b = 0`. -/
+@[simp]
 theorem brauerRootsOfUnityCharacter_apply_ofCompletion_eq_one_of_isComplex
     (hζ : IsPrimitiveRoot ζ n) (hb : n • b = 0) {w : InfinitePlace K} (hw : w.IsComplex)
     (u : rootsOfUnity n w.Completion) :

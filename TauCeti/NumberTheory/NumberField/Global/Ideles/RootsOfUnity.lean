@@ -60,6 +60,7 @@ variable {K : Type*} [Field K] [NumberField K] [Algebra R K] [IsFractionRing R K
 omit [NumberField K] in
 /-- On an `n`-th root of unity in `K`, the diagonal embedding into the ideles is
 `NumberField.IdeleGroup.unitEmbedding`. -/
+@[simp]
 theorem coe_restrictRootsOfUnity_algebraMap {n : ℕ} (x : rootsOfUnity n K) :
     (restrictRootsOfUnity (algebraMap K 𝔸[R, K]) n x : IdeleGroup R K) =
       unitEmbedding R K (x : Kˣ) :=
@@ -68,6 +69,7 @@ theorem coe_restrictRootsOfUnity_algebraMap {n : ℕ} (x : rootsOfUnity n K) :
 omit [NumberField K] in
 /-- The torsion idele of an `n`-th root of unity `u` in `K_w`, for an infinite place `w`, is the
 idele `NumberField.IdeleGroup.ofCompletion R K w u`. -/
+@[simp]
 theorem coe_restrictRootsOfUnity_ofCompletion {n : ℕ} (w : InfinitePlace K)
     (u : rootsOfUnity n w.Completion) :
     (restrictRootsOfUnity (AdeleRing.ofCompletion R K w) n u : IdeleGroup R K) =
@@ -77,6 +79,7 @@ theorem coe_restrictRootsOfUnity_ofCompletion {n : ℕ} (w : InfinitePlace K)
 omit [NumberField K] in
 /-- The torsion idele of an `n`-th root of unity `u` in `K_v`, for a finite place `v`, is the idele
 `NumberField.IdeleGroup.ofAdicCompletion R K v u`. -/
+@[simp]
 theorem coe_restrictRootsOfUnity_ofAdicCompletion {n : ℕ} (v : HeightOneSpectrum R)
     (u : rootsOfUnity n (v.adicCompletion K)) :
     (restrictRootsOfUnity (AdeleRing.ofAdicCompletion R K v) n u : IdeleGroup R K) =
@@ -240,18 +243,9 @@ variable {A : Type*} [CommMonoid A] [TopologicalSpace A] [ContinuousMul A] {n : 
 places. -/
 private noncomputable def prodLocal (χ : ∀ w : InfinitePlace K, rootsOfUnity n w.Completion →ₜ* A)
     (ψ : ∀ v : HeightOneSpectrum R, rootsOfUnity n (v.adicCompletion K) →ₜ* A)
-    (S : Finset (HeightOneSpectrum R)) : rootsOfUnity n 𝔸[R, K] →ₜ* A where
-  toFun ζ := (∏ w, χ w (rootsOfUnityInfiniteCoord n w ζ)) *
-    ∏ v ∈ S, ψ v (rootsOfUnityFiniteCoord n v ζ)
-  map_one' := by simp only [map_one, Finset.prod_const_one, mul_one]
-  map_mul' ζ ξ := by
-    simp only [map_mul, Finset.prod_mul_distrib]
-    exact mul_mul_mul_comm _ _ _ _
-  continuous_toFun :=
-    (continuous_finsetProd _ fun w _ ↦
-      (map_continuous (χ w)).comp (map_continuous (rootsOfUnityInfiniteCoord n w))).mul
-    (continuous_finsetProd _ fun v _ ↦
-      (map_continuous (ψ v)).comp (map_continuous (rootsOfUnityFiniteCoord n v)))
+    (S : Finset (HeightOneSpectrum R)) : rootsOfUnity n 𝔸[R, K] →ₜ* A :=
+  (∏ w, (χ w).comp (rootsOfUnityInfiniteCoord n w)) *
+    ∏ v ∈ S, (ψ v).comp (rootsOfUnityFiniteCoord n v)
 
 variable (χ : ∀ w : InfinitePlace K, rootsOfUnity n w.Completion →ₜ* A)
   (ψ : ∀ v : HeightOneSpectrum R, rootsOfUnity n (v.adicCompletion K) →ₜ* A)
@@ -260,7 +254,9 @@ variable (χ : ∀ w : InfinitePlace K, rootsOfUnity n w.Completion →ₜ* A)
 /-- The value of `prodLocal` is the product of the local values. -/
 private theorem prodLocal_apply (ζ : rootsOfUnity n 𝔸[R, K]) : prodLocal χ ψ S ζ =
     (∏ w, χ w (rootsOfUnityInfiniteCoord n w ζ)) *
-      ∏ v ∈ S, ψ v (rootsOfUnityFiniteCoord n v ζ) := rfl
+      ∏ v ∈ S, ψ v (rootsOfUnityFiniteCoord n v ζ) := by
+  simp only [prodLocal, mul_apply, _root_.prod_apply, ContinuousMonoidHom.coe_comp,
+    Function.comp_apply]
 
 /-- The restriction of `prodLocal` to an infinite place is the given local character. -/
 private theorem prodLocal_ofCompletion (w : InfinitePlace K) (u : rootsOfUnity n w.Completion) :
@@ -375,22 +371,6 @@ theorem rootsOfUnity_continuousMonoidHom_apply_algebraMap (ω : rootsOfUnity n �
   simp only [rootsOfUnityInfiniteCoord_restrictRootsOfUnity_algebraMap,
     rootsOfUnityFiniteCoord_restrictRootsOfUnity_algebraMap]
   rfl
-
-/-- The value at `x ∈ μ_n(K)` of the character with given local components is the product of the
-local values at the images of `x`, if the local characters are trivial at the finite places outside
-the finite set `S`. -/
-theorem rootsOfUnityContinuousMonoidHomOfLocal_apply_algebraMap
-    (hψ : ∀ᶠ v in cofinite, ∀ u, ψ v u = 1) {S : Finset (HeightOneSpectrum R)}
-    (hS : ∀ v ∉ S, ∀ u, ψ v u = 1) (x : rootsOfUnity n K) :
-    rootsOfUnityContinuousMonoidHomOfLocal χ ψ hψ
-        (restrictRootsOfUnity (algebraMap K 𝔸[R, K]) n x) =
-      (∏ w : InfinitePlace K, χ w (restrictRootsOfUnity (algebraMap K w.Completion) n x)) *
-      ∏ v ∈ S, ψ v (restrictRootsOfUnity (algebraMap K (v.adicCompletion K)) n x) := by
-  rw [rootsOfUnity_continuousMonoidHom_apply_algebraMap
-    (rootsOfUnityContinuousMonoidHomOfLocal χ ψ hψ) (S := S) fun v hv u ↦ by
-      rw [rootsOfUnityContinuousMonoidHomOfLocal_apply_ofAdicCompletion, hS v hv u]]
-  simp only [rootsOfUnityContinuousMonoidHomOfLocal_apply_ofCompletion,
-    rootsOfUnityContinuousMonoidHomOfLocal_apply_ofAdicCompletion]
 
 end CommMonoid
 
