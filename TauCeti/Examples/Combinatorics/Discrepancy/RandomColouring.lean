@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Discrepancy.RandomColouring
+import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # Sharpness of the random colouring bound
@@ -29,9 +30,7 @@ theorem discrepancy_signVectors (n : ℕ) :
     ((Matrix.le_discrepancy_iff _).2 fun x ↦ ⟨x, ?_⟩)
   · refine (abs_sum_le_sum_abs _ _).trans_eq ?_
     simp [abs_unit_intCast]
-  · have h (j : Fin n) : ((x j : ℤ) : ℝ) * ((x j : ℤ) : ℝ) = 1 := by
-      rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
-    simp [h]
+  · simp [Int.cast_units_mul_self]
 
 /-- If the random colouring bound holds with a constant `c` in place of `2`, then
 `1 / log 2 ≤ c`. -/
@@ -44,9 +43,7 @@ theorem one_div_log_two_le_of_forall_discrepancy_le_sqrt {c : ℝ}
   have key (n : ℕ) : (n + 1 : ℝ) ≤ c * log 2 * (n + 2) := by
     let e := Fintype.equivFin (Fin (n + 1) → ℤˣ)
     let A := Matrix.of fun (y : Fin (n + 1) → ℤˣ) j ↦ ((y j : ℤ) : ℝ)
-    have hsq (y : Fin (n + 1) → ℤˣ) (j : Fin (n + 1)) : ((y j : ℤ) : ℝ) ^ 2 = 1 := by
-      rw [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq, Units.val_one, Int.cast_one]
-    have hA := h _ _ (A.submatrix e.symm (Equiv.refl _)) (n + 1) fun i ↦ by simp [A, hsq]
+    have hA := h _ _ (A.submatrix e.symm (Equiv.refl _)) (n + 1) fun i ↦ by simp [A]
     rw [Matrix.discrepancy_submatrix_equiv, discrepancy_signVectors] at hA
     have hcard : log (2 * (Fintype.card (Fin (n + 1) → ℤˣ) : ℝ)) = (n + 2) * log 2 := by
       rw [Fintype.card_pi_const, Fintype.card_units_int, Nat.cast_pow, Nat.cast_ofNat,

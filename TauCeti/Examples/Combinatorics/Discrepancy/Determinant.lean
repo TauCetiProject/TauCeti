@@ -66,13 +66,13 @@ example : ¬ |((0 : Matrix (Fin 0) (Fin 0) ℝ).submatrix id id).det| ^
       (0 : Matrix (Fin 0) (Fin 0) ℝ).hereditaryDiscrepancy := by
   norm_num
 
-/-- The rows `(1, 1)` and `(1, -1)` cannot both be balanced: for two signs, one of the sum and the
-difference is `±2`. -/
+/-- The matrix with rows `(1, 1)` and `(1, -1)` has discrepancy `2`. -/
 theorem discrepancy_two_by_two : (!![1, 1; 1, -1] : Matrix (Fin 2) (Fin 2) ℝ).discrepancy = 2 := by
   refine le_antisymm ((Matrix.discrepancy_le_iff _ zero_le_two).2 ⟨1, fun i ↦ ?_⟩)
     ((Matrix.le_discrepancy_iff _).2 fun x ↦ ?_)
   · fin_cases i <;> norm_num
-  · rcases Int.units_eq_one_or (x 0) with h0 | h0 <;>
+  · -- For two signs, one of the sum and the difference is `±2`.
+    rcases Int.units_eq_one_or (x 0) with h0 | h0 <;>
       rcases Int.units_eq_one_or (x 1) with h1 | h1 <;> norm_num [Fin.exists_fin_two, h0, h1]
 
 example : (!![1, 1; 1, -1] : Matrix (Fin 2) (Fin 2) ℝ).hereditaryDiscrepancy = 2 := by
