@@ -9,7 +9,10 @@ public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.ClosedSubspace
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ConstantGerm
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ULift
+
+import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
 
 /-!
 # Complex analytic spaces
@@ -51,6 +54,10 @@ defines the same spaces as using finitely generated ideal sheaves.
   section restricted to the lifted trace of an open set has a unit germ exactly where it is
   nonzero, by the quotient-stalk
   criterion `TauCeti.closedAnalyticSubspace.isUnit_quotient_mk_stalkIdeal_iff`.
+* `TauCeti.closedAnalyticSubspace.toOverStalkEquiv_constantGerm`: the germ of a constant in the
+  local model is the class of the constant function.
+* `TauCeti.closedAnalyticSubspace.isUnit_sub_constantGerm_iff`: in a local model, the class of a
+  holomorphic germ differs from the constant `c` by a unit exactly when its value is not `c`.
 * `TauCeti.closedAnalyticSubspace.not_isReduced_stalk_toOver_span_sq`: nilpotents survive in the
   local models; the ideal `(f²)` cuts out a nonreduced space wherever the germ of `f` is nonzero.
 * `TauCeti.isComplexAnalyticSpace_iff`: the local-model condition, unfolded.
@@ -81,6 +88,8 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 namespace closedAnalyticSubspace
+
+open AlgebraicGeometry.LocallyRingedSpace.Hom (constantGerm constantGerm_apply)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
@@ -182,6 +191,45 @@ theorem isUnit_Γgerm_toOver_restrictRingHom_iff {z : zeroLocus J}
         (holomorphicStructureSheaf I X).presheaf J (zeroLocus J) ⊤ g))) ↔
       holomorphicStructureSheaf.toFun I X (op ⊤) g ⟨z.val, trivial⟩ ≠ 0 :=
   isUnit_germ_toOver_restrictRingHom_iff (J := J) (z := z) (Opens.mem_top _) (g := g)
+
+variable {J} in
+/-- In a local model, the germ of the constant function `c` is the class of the germ of the
+constant holomorphic function `c`. -/
+@[simp]
+theorem toOverStalkEquiv_constantGerm (z : zeroLocus J) (c : ULift.{u} ℂ) :
+    toOverStalkEquiv J z (constantGerm (toOver.{u} J).hom (ULift.up z) c) =
+      Ideal.Quotient.mk _ ((holomorphicStructureSheaf I X).presheaf.germ ⊤ z.val (Opens.mem_top _)
+        (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c.down)) := by
+  let A := closedAnalyticSubspace J
+  let f : CommRingCat.of (ULift.{u} ℂ) ⟶ LocallyRingedSpace.Γ.obj (op A.ulift.{u}) :=
+    CommRingCat.ofHom (constRingHom J).ulift ≫ A.uliftΓIso.{u}.inv
+  have h₁ : constantGerm (toOver.{u} J).hom (ULift.up z) c =
+      A.ulift.{u}.presheaf.Γgerm (ULift.up z) (ULift.up (constRingHom J c.down)) := by
+    refine (constantGerm_apply _ _ _).trans ?_
+    refine (LocallyRingedSpace.stalkMap_toStalk_apply (toOver.{u} J).hom _ c).trans ?_
+    refine congrArg _ ?_
+    rw [toOver_hom]
+    refine (ConcreteCategory.congr_hom (A.ulift.{u}.Γ_map_toΓSpec_comp f) c).trans ?_
+    exact (CommRingCat.comp_apply _ _ _).trans (A.uliftΓIso_inv_apply _)
+  refine (congrArg _ h₁).trans ((toOverStalkEquiv_germ (Opens.mem_top _) _).trans ?_)
+  rw [constRingHom_apply]
+  exact (TopCat.Presheaf.quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply
+      (F := (holomorphicStructureSheaf I X).presheaf) (J := J) (Z := zeroLocus J) ⊤ _
+      ⟨z, Opens.mem_top _⟩)
+
+variable {J} in
+/-- In a local model, the class of a holomorphic germ differs from the constant `c` by a unit
+exactly when the value of the germ is not `c`. -/
+theorem isUnit_sub_constantGerm_iff {z : zeroLocus J}
+    {t : (toOver.{u} J).left.presheaf.stalk (ULift.up z)}
+    {g : (holomorphicStructureSheaf I X).presheaf.stalk z.val}
+    (ht : toOverStalkEquiv J z t = Ideal.Quotient.mk _ g) (c : ULift.{u} ℂ) :
+    IsUnit (t - constantGerm (toOver.{u} J).hom (ULift.up z) c) ↔
+      holomorphicStructureSheaf.eval I X z.val g ≠ c.down := by
+  rw [← isUnit_map_iff (toOverStalkEquiv J z), map_sub, ht, toOverStalkEquiv_constantGerm,
+    ← map_sub, isUnit_quotient_mk_stalkIdeal_iff]
+  simp [sub_eq_zero, holomorphicStructureSheaf.eval_germ,
+    holomorphicStructureSheaf.algebraMap_apply]
 
 /-- **Nilpotents survive in the local model.** If `f` has a nonzero germ at a point `z` of the
 zero locus of `f ^ 2`, then the stalk at `z` of the local model cut out by `f ^ 2` in universe `u`

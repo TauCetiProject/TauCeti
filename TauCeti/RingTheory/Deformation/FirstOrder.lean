@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Crossed
 public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Orbit
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
 
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
@@ -110,13 +112,12 @@ theorem adRepresentationResHom_hom_apply (ρ : G →* GL n A) (f : G' →* G) (X
 /-- The inclusion `ad⁰ ρ ⟶ ad ρ` of the trace-zero matrices into all matrices. -/
 noncomputable def adZeroInclusion (ρ : G →* GL n A) :
     Rep.of (adZeroRepresentation ρ) ⟶ Rep.of (adRepresentation ρ) :=
-  Rep.ofHom ⟨(LinearMap.ker (traceLinearMap n A A)).subtype, fun _ ↦ LinearMap.ext fun _ ↦ by
-    simp⟩
+  Rep.ofHom (adZeroSubtype ρ)
 
 @[simp]
 theorem adZeroInclusion_hom_apply (ρ : G →* GL n A) (X : LinearMap.ker (traceLinearMap n A A)) :
     (adZeroInclusion ρ).hom X = X :=
-  (rfl)
+  adZeroSubtype_apply ρ X
 
 /-- The identification of the restriction of `ad⁰ ρ` along `f : G' →* G` with `ad⁰ (ρ ∘ f)`. -/
 noncomputable def adZeroRepresentationResHom (ρ : G →* GL n A) (f : G' →* G) :
@@ -140,7 +141,9 @@ theorem map_adRepresentationResHom_map_adZeroInclusion (ρ : G →* GL n A) (f :
   induction c using H1_induction_on with
   | h X =>
     simp only [H1π_comp_map_apply]
-    exact congr_arg _ (cocycles₁_ext fun _ ↦ rfl)
+    -- Both sides include `X (f g)` in all matrices.
+    exact congr_arg _ (cocycles₁_ext fun g ↦
+      (adZeroSubtype_apply ρ (X (f g))).trans (adZeroSubtype_apply (ρ.comp f) (X (f g))).symm)
 
 /-- The map `H¹(G, ad⁰ ρ) → H¹(G, ad ρ)` induced by the inclusion of the trace-zero matrices is
 injective when the rank is a unit in `A` (or zero). -/
@@ -168,91 +171,38 @@ theorem map_adZeroInclusion_injective (ρ : G →* GL n A)
 
 /-- The lifts of `ρ` to the dual numbers: the homomorphisms `G →* GL n A[ε]` reducing to `ρ`
 modulo `ε`. -/
-structure DualNumberLift (ρ : G →* GL n A) : Type u where
-  /-- The underlying homomorphism `G →* GL n A[ε]` of a lift. -/
-  toHom : G →* GL n (DualNumber A)
-  /-- A lift reduces to `ρ` modulo `ε`. -/
-  glDualNumberReduction_comp_toHom : (glDualNumberReduction n A).comp toHom = ρ
+abbrev DualNumberLift (ρ : G →* GL n A) : Type u :=
+  MonoidHom.LiftThrough (glDualNumberReduction n A) ρ
 
 namespace DualNumberLift
 
 variable {ρ : G →* GL n A}
 
-@[simp]
-theorem glDualNumberReduction_toHom (σ : DualNumberLift ρ) (g : G) :
-    glDualNumberReduction n A (σ.toHom g) = ρ g :=
-  DFunLike.congr_fun σ.glDualNumberReduction_comp_toHom g
+/-- The isomorphism `Y ↦ 1 + εY` carries `ad ρ` to conjugation by the constant lift. -/
+private theorem firstOrderMatrixEquiv_adRepresentation (ρ : G →* GL n A) (g : G)
+    (Y : Matrix n n A) :
+    firstOrderMatrixEquiv n A (.ofAdd ((Rep.of (adRepresentation ρ)).ρ g Y)) =
+      MulAut.conjNormal ((GeneralLinearGroup.map (inlHom A A)).comp ρ g)
+        (firstOrderMatrixEquiv n A (.ofAdd Y)) := by
+  rw [Rep.of_ρ, adRepresentation_apply, firstOrderMatrixEquiv_conj, MonoidHom.comp_apply]
 
-theorem toHom_injective : Function.Injective (toHom (ρ := ρ)) := by
-  rintro ⟨σ, hσ⟩ ⟨τ, hτ⟩ (rfl : σ = τ)
-  rfl
-
-@[ext]
-theorem ext {σ τ : DualNumberLift ρ} (h : σ.toHom = τ.toHom) : σ = τ :=
-  toHom_injective h
-
-/-- The conjugate `β σ β⁻¹` of a lift by an element of the kernel of the reduction. -/
-instance instSMul : SMul (glDualNumberKernel n A) (DualNumberLift ρ) where
-  smul β σ := ⟨(MulAut.conj (β : GL n (DualNumber A))).toMonoidHom.comp σ.toHom, by
-    ext1 g
-    simp [MonoidHom.mem_ker.1 β.property]⟩
-
-@[simp]
-theorem toHom_smul (β : glDualNumberKernel n A) (σ : DualNumberLift ρ) (g : G) :
-    (β • σ).toHom g = β * σ.toHom g * (β : GL n (DualNumber A))⁻¹ :=
-  (rfl)
-
-/-- Conjugation by the kernel of the reduction modulo `ε` acts on lifts. -/
-instance instMulAction : MulAction (glDualNumberKernel n A) (DualNumberLift ρ) where
-  one_smul σ := by
-    ext1; ext1 g
-    simp
-  mul_smul β γ σ := by
-    ext1; ext1 g
-    simp [mul_assoc]
+variable (ρ) in
+/-- Lifts of `ρ` to the dual numbers are the same as `1`-cocycles of `ad ρ`: the case of
+`MonoidHom.LiftThrough.cocycles₁Equiv` for the isomorphism `Y ↦ 1 + εY` from matrices to the kernel
+of the reduction. -/
+noncomputable def cocycleEquiv : cocycles₁ (Rep.of (adRepresentation ρ)) ≃ DualNumberLift ρ :=
+  MonoidHom.LiftThrough.cocycles₁Equiv rfl (glDualNumberReduction_comp_map_inlHom_comp ρ)
+    (firstOrderMatrixEquiv n A) (firstOrderMatrixEquiv_adRepresentation ρ)
 
 variable (ρ) in
 /-- The lift `g ↦ (1 + ε X(g)) ρ(g)` of `ρ` attached to a `1`-cocycle `X` of the adjoint
 representation. -/
-def ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) : DualNumberLift ρ :=
-  ⟨{ toFun g := firstOrderMatrix (ρ g) (X g)
-     map_one' := by simp
-     map_mul' g h := by
-       rw [firstOrderMatrix_mul, map_mul, (mem_cocycles₁_iff X).1 X.property g h, add_comm,
-         Rep.of_ρ, adRepresentation_apply] }, by ext1 g; simp⟩
-
-@[simp]
-theorem toHom_ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G) :
-    (ofCocycle ρ X).toHom g = firstOrderMatrix (ρ g) (X g) :=
-  (rfl)
+noncomputable def ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) : DualNumberLift ρ :=
+  cocycleEquiv ρ X
 
 /-- The cocycle `X` of a lift `g ↦ (1 + ε X(g)) ρ(g)`. -/
-def cocycleFun (σ : DualNumberLift ρ) (g : G) : Matrix n n A :=
-  (dualNumberEquiv (σ.toHom g : Matrix n n (DualNumber A))).snd * ((ρ g)⁻¹ : GL n A)
-
-theorem toHom_eq_firstOrderMatrix (σ : DualNumberLift ρ) (g : G) :
-    σ.toHom g = firstOrderMatrix (ρ g) (σ.cocycleFun g) := by
-  conv_lhs => rw [eq_firstOrderMatrix (σ.toHom g)]
-  simp only [glDualNumberReduction_toHom, cocycleFun]
-
-theorem cocycleFun_mem_cocycles₁ (σ : DualNumberLift ρ) :
-    σ.cocycleFun ∈ cocycles₁ (Rep.of (adRepresentation ρ)) := by
-  refine (mem_cocycles₁_iff _).2 fun g h ↦ firstOrderMatrix_injective (ρ (g * h)) ?_
-  have := σ.toHom.map_mul g h
-  rw [toHom_eq_firstOrderMatrix, toHom_eq_firstOrderMatrix, toHom_eq_firstOrderMatrix,
-    firstOrderMatrix_mul, ← map_mul] at this
-  rw [this, add_comm, Rep.of_ρ, adRepresentation_apply]
-
-variable (ρ) in
-/-- Lifts of `ρ` to the dual numbers are the same as `1`-cocycles of `ad ρ`. -/
-def cocycleEquiv : cocycles₁ (Rep.of (adRepresentation ρ)) ≃ DualNumberLift ρ where
-  toFun := ofCocycle ρ
-  invFun σ := ⟨σ.cocycleFun, σ.cocycleFun_mem_cocycles₁⟩
-  left_inv X := cocycles₁_ext fun g ↦
-    firstOrderMatrix_injective (ρ g) ((ofCocycle ρ X).toHom_eq_firstOrderMatrix g).symm
-  right_inv σ := by
-    ext1; ext1 g
-    exact (σ.toHom_eq_firstOrderMatrix g).symm
+noncomputable def cocycleFun (σ : DualNumberLift ρ) (g : G) : Matrix n n A :=
+  (cocycleEquiv ρ).symm σ g
 
 @[simp]
 theorem cocycleEquiv_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
@@ -264,74 +214,81 @@ theorem cocycleEquiv_symm_apply (σ : DualNumberLift ρ) (g : G) :
     (cocycleEquiv ρ).symm σ g = σ.cocycleFun g :=
   (rfl)
 
+/-- The lift of a cocycle `X` has the value `(1 + ε X(g)) ρ(g)` at `g`. -/
+@[simp]
+theorem coe_ofCocycle_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G) :
+    (ofCocycle ρ X).val g = firstOrderMatrix (ρ g) (X g) := by
+  rw [← firstOrderMatrix_one_mul_map]
+  refine (MonoidHom.LiftThrough.coe_cocycles₁Equiv_apply rfl
+    (glDualNumberReduction_comp_map_inlHom_comp ρ)
+    (firstOrderMatrixEquiv n A) (firstOrderMatrixEquiv_adRepresentation ρ) X g).trans ?_
+  exact congrArg (fun β : glDualNumberKernel n A ↦
+    β.val * GeneralLinearGroup.map (inlHom A A) (ρ g)) (firstOrderMatrixEquiv_ofAdd (X g))
+
 @[simp]
 theorem cocycleFun_ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
     (ofCocycle ρ X).cocycleFun = X :=
   funext fun g ↦ congr_arg (· g) ((cocycleEquiv ρ).symm_apply_apply X)
+
+/-- A lift is recovered from its cocycle `X`: its value at `g` is `(1 + ε X(g)) ρ(g)`. -/
+theorem coe_eq_firstOrderMatrix (σ : DualNumberLift ρ) (g : G) :
+    σ.val g = firstOrderMatrix (ρ g) (σ.cocycleFun g) := by
+  rw [← cocycleEquiv_symm_apply, ← coe_ofCocycle_apply, ← cocycleEquiv_apply,
+    Equiv.apply_symm_apply]
+
+theorem cocycleFun_mem_cocycles₁ (σ : DualNumberLift ρ) :
+    σ.cocycleFun ∈ cocycles₁ (Rep.of (adRepresentation ρ)) :=
+  ((cocycleEquiv ρ).symm σ).property
 
 /-- Conjugating a lift by `1 + εY` subtracts the coboundary of `Y` from its cocycle. -/
 theorem cocycleFun_firstOrderMatrix_smul (σ : DualNumberLift ρ) (Y : Matrix n n A) :
     ((⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel Y⟩ :
         glDualNumberKernel n A) • σ).cocycleFun =
       σ.cocycleFun - (d₀₁ (Rep.of (adRepresentation ρ))).hom Y := by
-  funext g
-  apply firstOrderMatrix_injective (ρ g)
-  rw [← toHom_eq_firstOrderMatrix, toHom_smul, toHom_eq_firstOrderMatrix, firstOrderMatrix_one_inv,
-    firstOrderMatrix_mul, firstOrderMatrix_mul]
-  simp only [one_mul, mul_one, Units.val_one, inv_one, Pi.sub_apply]
-  congr 1
-  rw [d₀₁_hom_apply, Rep.of_ρ, adRepresentation_apply]
-  simp only [mul_neg, neg_mul]
-  abel
+  rw [← firstOrderMatrixEquiv_ofAdd]
+  exact MonoidHom.LiftThrough.coe_cocycles₁Equiv_symm_smul
+    (M := Rep.of (adRepresentation ρ)) rfl (glDualNumberReduction_comp_map_inlHom_comp ρ)
+    (firstOrderMatrixEquiv n A) (firstOrderMatrixEquiv_adRepresentation ρ) σ Y
 
 /-- Two lifts are equivalent exactly when their cocycles differ by a coboundary. -/
 theorem orbitRel_iff (σ τ : DualNumberLift ρ) :
     MulAction.orbitRel (glDualNumberKernel n A) (DualNumberLift ρ) σ τ ↔
       σ.cocycleFun - τ.cocycleFun ∈ coboundaries₁ (Rep.of (adRepresentation ρ)) := by
-  constructor
-  · rintro ⟨⟨β, hβ⟩, rfl⟩
-    obtain ⟨Y, rfl⟩ := (mem_glDualNumberKernel_iff β).1 hβ
-    rw [cocycleFun_firstOrderMatrix_smul, sub_sub_cancel_left]
-    exact ⟨-Y, by simp⟩
-  · rintro ⟨Y, hY⟩
-    refine ⟨⟨firstOrderMatrix 1 (-Y), firstOrderMatrix_one_mem_glDualNumberKernel _⟩,
-      (cocycleEquiv ρ).symm.injective (cocycles₁_ext fun g ↦ ?_)⟩
-    have := congr_fun hY g
-    rw [cocycleEquiv_symm_apply, cocycleEquiv_symm_apply, cocycleFun_firstOrderMatrix_smul,
-      map_neg]
-    simp only [Pi.sub_apply, Pi.neg_apply] at this ⊢
-    rw [this]
-    abel
+  exact (orbitRel_iff_H1π_eq (cocycleEquiv ρ) _ firstOrderMatrix_one_surjective
+    cocycleFun_firstOrderMatrix_smul σ τ).trans (H1π_eq_iff _ _)
 
 /-- The restriction `σ ∘ f` of a lift along a group homomorphism `f : G' →* G`. -/
 def restrict (f : G' →* G) (σ : DualNumberLift ρ) : DualNumberLift (ρ.comp f) :=
-  ⟨σ.toHom.comp f, by
+  ⟨σ.val.comp f, by
     rw [← MonoidHom.comp_assoc]
-    exact congr_arg (·.comp f) σ.glDualNumberReduction_comp_toHom⟩
+    exact congr_arg (·.comp f) σ.property⟩
 
+/-- The restriction of a lift along `f` has the value of the lift at `f g`. -/
 @[simp]
-theorem toHom_restrict (f : G' →* G) (σ : DualNumberLift ρ) (g : G') :
-    (restrict f σ).toHom g = σ.toHom (f g) :=
+theorem coe_restrict_apply (f : G' →* G) (σ : DualNumberLift ρ) (g : G') :
+    (restrict f σ).val g = σ.val (f g) :=
   (rfl)
 
 theorem restrict_smul (f : G' →* G) (β : glDualNumberKernel n A) (σ : DualNumberLift ρ) :
     restrict f (β • σ) = β • restrict f σ := by
-  ext1; ext1 g
+  refine MonoidHom.LiftThrough.ext fun g ↦ ?_
   simp
 
 @[simp]
 theorem cocycleFun_restrict (f : G' →* G) (σ : DualNumberLift ρ) :
-    (restrict f σ).cocycleFun = σ.cocycleFun ∘ f :=
-  (rfl)
+    (restrict f σ).cocycleFun = σ.cocycleFun ∘ f := by
+  refine funext fun g ↦ firstOrderMatrix_injective (ρ.comp f g) ?_
+  rw [← coe_eq_firstOrderMatrix, coe_restrict_apply, coe_eq_firstOrderMatrix,
+    MonoidHom.comp_apply, Function.comp_apply]
 
 /-- A lift `σ` of `ρ` has *constant determinant* when `det σ(g) = det ρ(g)` for every `g`, the
 determinant of `ρ(g)` being viewed over the dual numbers. -/
 def HasConstDet (σ : DualNumberLift ρ) : Prop :=
-  ∀ g, det (σ.toHom g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A))
+  ∀ g, det (σ.val g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A))
 
 theorem hasConstDet_iff (σ : DualNumberLift ρ) :
     σ.HasConstDet ↔
-      ∀ g, det (σ.toHom g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A)) :=
+      ∀ g, det (σ.val g : Matrix n n (DualNumber A)) = inl (det (ρ g : Matrix n n A)) :=
   Iff.rfl
 
 /-- A lift has constant determinant exactly when its cocycle takes values in trace-zero
@@ -339,7 +296,7 @@ matrices. -/
 theorem hasConstDet_iff_trace_cocycleFun_eq_zero (σ : DualNumberLift ρ) :
     σ.HasConstDet ↔ ∀ g, trace (σ.cocycleFun g) = 0 := by
   refine forall_congr' fun g ↦ ?_
-  rw [toHom_eq_firstOrderMatrix, det_firstOrderMatrix, add_eq_left,
+  rw [coe_eq_firstOrderMatrix, det_firstOrderMatrix, add_eq_left,
     (inr_injective (R := A)).eq_iff' (inr_zero A)]
   exact (isUnits_det_units (ρ g)).mul_left_eq_zero
 
@@ -364,7 +321,7 @@ theorem hasConstDet_iff_exists_trace_eq_zero (σ : DualNumberLift ρ) :
 @[simp]
 theorem hasConstDet_smul (β : glDualNumberKernel n A) (σ : DualNumberLift ρ) :
     (β • σ).HasConstDet ↔ σ.HasConstDet := by
-  simp only [hasConstDet_iff, toHom_smul, Units.val_mul, det_units_conj]
+  simp only [hasConstDet_iff, MonoidHom.LiftThrough.coe_smul_apply, Units.val_mul, det_units_conj]
 
 theorem HasConstDet.restrict {σ : DualNumberLift ρ} (hσ : σ.HasConstDet) (f : G' →* G) :
     (σ.restrict f).HasConstDet :=
@@ -376,9 +333,10 @@ the lift of the zero cocycle. -/
 noncomputable def const : DualNumberLift ρ :=
   ofCocycle ρ 0
 
+/-- The constant lift has the value `ρ(g)` at `g`, without an infinitesimal part. -/
 @[simp]
-theorem toHom_const (g : G) : (const ρ).toHom g = firstOrderMatrix (ρ g) 0 :=
-  (rfl)
+theorem coe_const_apply (g : G) : (const ρ).val g = firstOrderMatrix (ρ g) 0 :=
+  coe_ofCocycle_apply 0 g
 
 @[simp]
 theorem cocycleFun_const : (const ρ).cocycleFun = 0 :=
@@ -414,14 +372,17 @@ the lift. -/
 theorem mapCocycles₁_adZeroInclusion_adZeroCocycle (σ : DualNumberLift ρ) (hσ : σ.HasConstDet) :
     mapCocycles₁ (MonoidHom.id G) (adZeroInclusion ρ) (σ.adZeroCocycle hσ) =
       (cocycleEquiv ρ).symm σ :=
-  cocycles₁_ext fun _ ↦ rfl
+  cocycles₁_ext fun g ↦ by
+    rw [groupCohomology.mapCocycles₁_apply, MonoidHom.id_apply, adZeroInclusion_hom_apply,
+      coe_adZeroCocycle_apply, cocycleEquiv_symm_apply]
 
 end DualNumberLift
 
 /-- The first-order deformations of `ρ`: lifts of `ρ` to the dual numbers up to conjugation by
 matrices congruent to the identity modulo `ε`. -/
 abbrev DualNumberDeformation (ρ : G →* GL n A) : Type u :=
-  MulAction.orbitRel.Quotient (glDualNumberKernel n A) (DualNumberLift ρ)
+  MonoidHom.LiftThrough.ConjClasses (glDualNumberReduction n A) ρ
+    (K := glDualNumberKernel n A) le_rfl
 
 namespace DualNumberDeformation
 
@@ -429,35 +390,23 @@ open DualNumberLift
 
 variable (ρ : G →* GL n A)
 
-/-- The class in `H¹(G, ad ρ)` of a first-order deformation. -/
-private noncomputable def toH1 : DualNumberDeformation ρ → H1 (Rep.of (adRepresentation ρ)) :=
-  Quotient.lift (fun σ ↦ H1π _ ((cocycleEquiv ρ).symm σ)) fun σ τ h ↦
-    (H1π_eq_iff _ _).2 ((orbitRel_iff σ τ).1 h)
-
-private theorem toH1_bijective : Function.Bijective (toH1 ρ) := by
-  refine ⟨fun x y h ↦ ?_, fun c ↦ ?_⟩
-  · induction x using Quotient.inductionOn
-    induction y using Quotient.inductionOn
-    exact Quotient.sound ((orbitRel_iff _ _).2 ((H1π_eq_iff _ _).1 h))
-  · induction c using H1_induction_on with
-    | h X => exact ⟨Quotient.mk'' (cocycleEquiv ρ X),
-        congr_arg (H1π _) ((cocycleEquiv ρ).symm_apply_apply X)⟩
-
 /-- **First-order deformations and `H¹`.** The first-order deformations of `ρ : G →* GL n A`
 are in bijection with `H¹(G, ad ρ)`, the class of `g ↦ (1 + ε X(g)) ρ(g)` going to the class
 of `X`. -/
 noncomputable def equivH1 : DualNumberDeformation ρ ≃ H1 (Rep.of (adRepresentation ρ)) :=
-  Equiv.ofBijective _ (toH1_bijective ρ)
+  orbitEquivH1 (cocycleEquiv ρ) _ firstOrderMatrix_one_surjective cocycleFun_firstOrderMatrix_smul
 
 @[simp]
 theorem equivH1_mk (σ : DualNumberLift ρ) :
     equivH1 ρ (Quotient.mk'' σ) = H1π _ ((cocycleEquiv ρ).symm σ) :=
-  (rfl)
+  orbitEquivH1_mk (cocycleEquiv ρ) _ firstOrderMatrix_one_surjective
+    cocycleFun_firstOrderMatrix_smul σ
 
 @[simp]
 theorem equivH1_symm_H1π (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
     (equivH1 ρ).symm (H1π _ X) = Quotient.mk'' (ofCocycle ρ X) :=
-  (equivH1 ρ).symm_apply_eq.2 (by rw [equivH1_mk, ← cocycleEquiv_apply, Equiv.symm_apply_apply])
+  orbitEquivH1_symm_H1π (cocycleEquiv ρ) _ firstOrderMatrix_one_surjective
+    cocycleFun_firstOrderMatrix_smul X
 
 variable {ρ} in
 /-- The restriction of first-order deformations along a group homomorphism `f : G' →* G`. -/
@@ -519,7 +468,7 @@ theorem hasConstDet_iff_equivH1_mem_range (x : DualNumberDeformation ρ) :
         (adZeroInclusion ρ) 1).hom := by
   induction x using Quotient.inductionOn with | h σ => ?_
   rw [← Quotient.mk''_eq_mk, hasConstDet_mk, equivH1_mk]
-  refine ⟨fun hσ ↦ ⟨H1π _ (σ.adZeroCocycle hσ), ?_⟩, ?_⟩
+  refine ⟨fun hσ ↦ ⟨H1π _ (DualNumberLift.adZeroCocycle σ hσ), ?_⟩, ?_⟩
   · rw [H1π_comp_map_apply, mapCocycles₁_adZeroInclusion_adZeroCocycle]
   · rintro ⟨c, hc⟩
     induction c using H1_induction_on with | h X => ?_
@@ -552,7 +501,7 @@ variable {ρ} in
 theorem constDetEquivH1_mk (hn : Nonempty n → IsUnit (Fintype.card n : A))
     (σ : DualNumberLift ρ) (hσ : σ.HasConstDet) :
     constDetEquivH1 ρ hn ⟨Quotient.mk'' σ, (hasConstDet_mk σ).2 hσ⟩ =
-      H1π _ (σ.adZeroCocycle hσ) := by
+      H1π _ (DualNumberLift.adZeroCocycle σ hσ) := by
   apply map_adZeroInclusion_injective ρ hn
   rw [map_adZeroInclusion_constDetEquivH1, H1π_comp_map_apply, equivH1_mk,
     mapCocycles₁_adZeroInclusion_adZeroCocycle]
@@ -613,8 +562,9 @@ theorem DualNumberLift.exists_trace_eq_zero_restrict_eq_smul_const
         (⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel Y⟩ :
           glDualNumberKernel n A) • const (ρ.comp N.subtype) := by
   -- The class of `σ` in `H¹(G, ad⁰ ρ)` restricts to a `G ⧸ N`-invariant class on `N`, so to `0`.
-  have hres : groupCohomology.map N.subtype (𝟙 _) 1 (H1π _ (σ.adZeroCocycle hσ)) = 0 := by
-    have hmem : groupCohomology.map N.subtype (𝟙 _) 1 (H1π _ (σ.adZeroCocycle hσ)) ∈
+  have hres : groupCohomology.map N.subtype (𝟙 _) 1
+      (H1π _ (DualNumberLift.adZeroCocycle σ hσ)) = 0 := by
+    have hmem : groupCohomology.map N.subtype (𝟙 _) 1 (H1π _ (DualNumberLift.adZeroCocycle σ hσ)) ∈
         (conjNormalRepresentation N (Rep.of (adZeroRepresentation ρ)) 1).invariants := fun g ↦ by
       rw [conjNormalRepresentation_apply, ← ConcreteCategory.comp_apply,
         map_subtype_comp_conjNormalMap]

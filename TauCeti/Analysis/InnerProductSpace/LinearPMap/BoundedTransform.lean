@@ -387,7 +387,7 @@ theorem isCompactOperator_commutator_boundedTransform (h : A.HasCompactResolvent
     IsCompactOperator ⇑(A.boundedTransform hA * T - T * A.boundedTransform hA) := by
   rw [commutator_boundedTransform_eq_integral hA h hTC]
   refine MeasureTheory.integral_mem_of_isClosed (K := compactOperator (RingHom.id ℂ) H H)
-    isClosed_setOfPred_isCompactOperator (integrableOn_bjIntegrand hA hTC)
+    isClosed_setOfPred_isCompactOperator
     (Filter.Eventually.of_forall fun r ↦ ?_)
   have hcomm : IsCompactOperator ⇑(bjMulRes A r * T - T * bjMulRes A r) := by
     rw [FunLike.coe_sub]

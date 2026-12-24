@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Ideal.Span.Pair
-import TauCeti.RingTheory.Perfectoid.AMax.FrobeniusTwist
+import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Regular.PrimePair
@@ -46,6 +46,10 @@ image of `W(S)`.
   `O_C` `p`-adically complete, where `ε ≠ 1` is the only condition on `ε`.
 * `TauCeti.Perfectoid.BMaxPlus.natCast_pow_mul_mem_range_of_dvd_mu`: if `e ∣ μ` and `e ^ n y` lies
   in `A_max`, then so does `p ^ (2 n) y`.
+* `TauCeti.Perfectoid.BMaxPlus.algebraMap_wittVector_injective`: `W(S) → B⁺_max` is injective when
+  `W(S)` is `(p, ξ)`-adically separated, and
+  `TauCeti.Perfectoid.BMaxPlus.algebraMap_wittVector_injective_of_isPrimitiveRoot`, its case
+  `S = O_C♭` when the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity.
 
 ## Provenance
 
@@ -141,6 +145,19 @@ theorem natCast_pow_mul_mem_range_of_dvd_mu {e : WittVector p S} (he : e ∣ mu 
     (p : BMaxPlus p ε) ^ (2 * n) * y ∈ (algebraMap (AMax p ε) (BMaxPlus p ε)).range :=
   exists_algebraMap_eq_pow_mul_of_dvd_mu (AMax.natCast_mul_xiDivP p ε).symm he
     (fun _ hF _ hz ↦ mem_range_of_aeval_mul_mem_range p ε hξ hF hz) h
+
+/-- If `ξ` is regular modulo `p` and `W(S)` is `(p, ξ)`-adically separated, then
+`W(S) → B⁺_max` is injective. -/
+theorem algebraMap_wittVector_injective
+    [IsHausdorff (Ideal.span {(p : WittVector p S), xi p ε}) (WittVector p S)] :
+    Function.Injective (algebraMap (WittVector p S) (BMaxPlus p ε)) := by
+  refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ IsHausdorff.haus'
+    (I := Ideal.span {(p : WittVector p S), xi p ε}) a fun n ↦ ?_
+  -- `a` vanishes in `A_max`, so `p ^ n ∣ a` there, that is, `a ∈ (p, ξ) ^ n`
+  have h0 : algebraMap (WittVector p S) (AMax p ε) a = 0 :=
+    algebraMap_injective p ε (by rw [← IsScalarTower.algebraMap_apply, ha, map_zero])
+  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top]
+  exact (AMax.natCast_pow_dvd_algebraMap_iff p ε hξ).mp (h0 ▸ dvd_zero _)
 
 end BMaxPlus
 
@@ -259,6 +276,21 @@ theorem exists_algebraMap_eq_natCast_pow_mul_of_frobenius_of_ne_one (hpC : (p : 
   refine exists_algebraMap_eq_natCast_pow_mul_of_frobenius p ε (isSMulRegular_xi p ε
     (mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr fun h ↦ hε ?_))) hV hφ hv
   rw [← (_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).apply_symm_apply ε, h, map_one]
+
+/-- If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity, then
+`A_inf = W(O_C♭) → B⁺_max` is injective. -/
+theorem algebraMap_wittVector_injective_of_isPrimitiveRoot {ε : PreTilt (𝒪[C]) p}
+    (hε : IsPrimitiveRoot
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p) :
+    Function.Injective (algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p ε)) := by
+  have hpu : ¬IsUnit (p : WittVector p (PreTilt (𝒪[C]) p)) := fun h ↦
+    (Fact.out : ¬IsUnit (p : 𝒪[C])) (by simpa using h.map (fontaineTheta (𝒪[C]) p))
+  have hξu : ¬IsUnit (xi p ε) := fun h ↦ by
+    simpa [PreTilt.fontaineTheta_xi_eq_zero ε hε] using h.map (fontaineTheta (𝒪[C]) p)
+  have := PreTilt.isAdicComplete_span_pair_of_not_isUnit
+    (PreTilt.natCast_ne_zero_of_isPrimitiveRoot_untilt ε hε) hpu hξu
+  exact algebraMap_wittVector_injective p ε
+    (PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt))
 
 end Field
 
