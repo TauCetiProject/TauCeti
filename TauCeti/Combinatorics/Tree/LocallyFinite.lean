@@ -43,8 +43,12 @@ vertices that are actually reached, is a random locally finite tree.
 
 * `TauCeti.isAddress_append`: the vertex set is prefix-closed, and `u ++ [j]` is a vertex exactly
   when `u` is one and `1 ≤ j ≤ d u` (`TauCeti.isAddress_append_singleton`).
+* `TauCeti.isAddress_iff_of_forall_prefix_eq`: whether `u` is an address is determined by the
+  degrees at the addresses among its proper prefixes.
 * `TauCeti.isAddress_prune` and `TauCeti.prune_eq_self`: `prune` preserves addresses and is the
   identity on canonical degree functions.
+* `TauCeti.prune_eq_prune_iff`: two degree functions have the same pruning exactly when they agree
+  on the addresses of the first one.
 * `TauCeti.LocallyFiniteTree.val_foldl_child_apply` and
   `TauCeti.LocallyFiniteTree.isVertex_append_iff_foldl_child`: the degrees and the vertices of the
   subtree `u.foldl child T` at the address `u`.
@@ -196,12 +200,8 @@ def prune (d : List ℕ → ℕ) : LocallyFiniteTree :=
 
 /-- `prune d` has the same addresses as `d`. -/
 @[simp] theorem isAddress_prune (d : List ℕ → ℕ) (u : List ℕ) :
-    IsAddress (prune d).val u ↔ IsAddress d u := by
-  induction u using List.reverseRecOn with
-  | nil => simp
-  | append_singleton u j ih =>
-    rw [isAddress_append_singleton, isAddress_append_singleton, ih, val_prune_apply]
-    by_cases hu : IsAddress d u <;> simp [hu]
+    IsAddress (prune d).val u ↔ IsAddress d u :=
+  isAddress_iff_of_forall_prefix_eq fun v _ _ hv ↦ by simp [hv]
 
 /-- `prune` is the identity on canonical degree functions. -/
 @[simp] theorem IsCanonical.val_prune {d : List ℕ → ℕ} (hd : IsCanonical d) :
@@ -215,6 +215,22 @@ def prune (d : List ℕ → ℕ) : LocallyFiniteTree :=
 /-- Pruning a locally finite tree gives it back. -/
 @[simp] theorem prune_eq_self (T : LocallyFiniteTree) : prune T.val = T :=
   Subtype.ext T.property.val_prune
+
+/-- Two degree functions give the same tree exactly when they agree on the addresses of the first
+one. They then have the same addresses. -/
+theorem prune_eq_prune_iff {d d' : List ℕ → ℕ} :
+    prune d = prune d' ↔ ∀ u, IsAddress d u → d u = d' u := by
+  constructor
+  · intro h u hu
+    have hu' : IsAddress d' u := by rwa [← isAddress_prune, ← h, isAddress_prune]
+    simpa [hu, hu'] using congrArg (fun T : LocallyFiniteTree ↦ T.val u) h
+  · intro h
+    have haddr (u : List ℕ) : IsAddress d u ↔ IsAddress d' u :=
+      (isAddress_iff_of_forall_prefix_eq fun v _ _ hv ↦ (h v hv).symm).symm
+    ext u
+    by_cases hu : IsAddress d u
+    · simp [hu, (haddr u).1 hu, h u hu]
+    · simp [hu, mt (haddr u).2 hu]
 
 /-- Being an address of `d` is a measurable condition on `d`: it constrains only the values of `d`
 at the strict prefixes of the address. -/

@@ -41,6 +41,8 @@ The first marginal is the size-biased law `ν.weighted (fun k ↦ k)`, with mass
   zero.
 * `MeasureTheory.Measure.isProbabilityMeasure_spineStepLaw_iff`: `spineStepLaw ν` is a probability
   measure exactly when `0 < m < ∞`.
+* `MeasureTheory.Measure.map_left_right_spineStepLaw_singleton`: a spine vertex has `a` children to
+  the left of the spine and `b` to its right with probability `ν {a + b + 1} / m`.
 * `MeasureTheory.Measure.map_left_right_spineStepLaw_geometricMeasure`: for geometric offspring,
   the numbers of children to the left and to the right of the spine are independent and geometric.
 
@@ -207,7 +209,21 @@ theorem isProbabilityMeasure_spineStepLaw_iff (ν : Measure ℕ) :
     map_fst_spineStepLaw, isProbabilityMeasure_weighted_iff]
   simp only [ENNReal.coe_natCast, ← offspringMean_def, pos_iff_ne_zero]
 
-/-! ### Geometric offspring -/
+/-! ### Children to the left and to the right of the spine -/
+
+/-- A spine step `(k, j)` leaves `j - 1` children to the left of the spine and `k - j` to its right.
+These numbers are `a` and `b` with probability `ν {a + b + 1} / m`. No hypothesis on `ν` or on its
+mean `m` is needed: when `m` is `0` or `∞` both sides are zero. -/
+theorem map_left_right_spineStepLaw_singleton (ν : Measure ℕ) (a b : ℕ) :
+    (spineStepLaw ν).map (fun q ↦ (q.2 - 1, q.1 - q.2)) {(a, b)} =
+      ν {a + b + 1} / offspringMean ν := by
+  have hpre : (fun q : ℕ × ℕ ↦ (q.2 - 1, q.1 - q.2)) ⁻¹' {(a, b)}
+      =ᵐ[spineStepLaw ν] ({(a + b + 1, a + 1)} : Set (ℕ × ℕ)) := by
+    filter_upwards [ae_one_le_snd_and_snd_le_fst_spineStepLaw ν] with q hq
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.ext_iff]
+    omega
+  rw [map_apply (measurable_of_countable _) (measurableSet_singleton _), measure_congr hpre,
+    spineStepLaw_singleton, ite_eq_left (by omega)]
 
 /-- With geometric offspring of parameter `p ∈ (0, 1)`, a spine step `(k, j)` leaves `j - 1`
 children to the left of the spine and `k - j` to its right, and these two numbers are independent
@@ -222,19 +238,10 @@ theorem map_left_right_spineStepLaw_geometricMeasure {p : unitInterval} (hp0 : p
   have hm : offspringMean (geometricMeasure p) = ENNReal.ofReal ((1 - (p : ℝ)) / p) := by
     rw [offspringMean_def, TauCeti.Probability.lintegral_cast_geometricMeasure]
   refine Measure.ext_of_singleton fun ⟨a, b⟩ ↦ ?_
-  have hpre : (fun q : ℕ × ℕ ↦ (q.2 - 1, q.1 - q.2)) ⁻¹' {(a, b)}
-      =ᵐ[spineStepLaw (geometricMeasure p)] ({(a + b + 1, a + 1)} : Set (ℕ × ℕ)) := by
-    filter_upwards [ae_one_le_snd_and_snd_le_fst_spineStepLaw (geometricMeasure p)] with q hq
-    simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.ext_iff]
-    omega
-  have hleft : (spineStepLaw (geometricMeasure p)).map (fun q ↦ (q.2 - 1, q.1 - q.2)) {(a, b)} =
-      geometricMeasure p {a + b + 1} / offspringMean (geometricMeasure p) := by
-    rw [map_apply (measurable_of_countable _) (measurableSet_singleton _), measure_congr hpre,
-      spineStepLaw_singleton, ite_eq_left (by omega)]
   have hright : (geometricMeasure p).prod (geometricMeasure p) {(a, b)} =
       geometricMeasure p {a} * geometricMeasure p {b} := by
     rw [← Set.singleton_prod_singleton, prod_prod]
-  rw [hleft, hright, hm]
+  rw [map_left_right_spineStepLaw_singleton, hright, hm]
   simp only [geometricMeasure_singleton hp0]
   rw [← ENNReal.ofReal_div_of_pos (div_pos hlt hpos),
     ← ENNReal.ofReal_mul (geometricMeasure_nonneg p a)]
