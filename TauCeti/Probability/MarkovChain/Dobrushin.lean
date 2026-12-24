@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -15,6 +16,10 @@ import TauCeti.Probability.Kernel.Composition.Power
 `Kernel.dobrushinCoeff` is the one-step instance of `Kernel.tvBetweenStarts`, a conditional
 supremum that is zero for unbounded row distances.
 `Kernel.tvBetweenStarts_one_eq_zero_iff` characterizes finite kernels with identical rows.
+`Kernel.dobrushinCoeff_eq_one_sub_iInf_sum_min` is the row-overlap formula: on a nonempty finite
+state space the coefficient of a Markov kernel is one minus the least overlap
+`∑ z, min (κ x {z}) (κ y {z})` of two rows. `Kernel.dobrushinCoeff_one` gives the value `1` of the
+identity kernel on at least two states.
 `Kernel.dobrushinCoeff_le_one_sub_sum_iInf` bounds the coefficient by
 one minus the sum of the common singleton masses on a finite state space.
 `Kernel.dobrushinCoeff_eq_iSup` gives the supremum directly in terms of the one-step rows.
@@ -31,6 +36,9 @@ stationarity, uniformly in the initial state, when `0 < ε`.
 
 ## References
 
+* D. Mitra, F. Romeo and A. Sangiovanni-Vincentelli, *Convergence and finite-time behavior of
+  simulated annealing*, Memorandum UCB/ERL M85/23, University of California, Berkeley, 1985,
+  Definition 4.2, p. 17.
 * G. Winkler, *Image Analysis, Random Fields and Markov Chain Monte Carlo Methods*, 2nd ed.,
   Springer, 2003, Lemma 4.3.1, p. 84, and Theorem 4.3.1, p. 85.
 -/
@@ -47,6 +55,42 @@ variable {α : Type*} [MeasurableSpace α]
 theorem dobrushinCoeff_eq_iSup (κ : Kernel α α) :
     κ.dobrushinCoeff = ⨆ z : α × α, tvDist (κ z.1) (κ z.2) / 2 := by
   simpa only [pow_one] using κ.tvBetweenStarts_def 1
+
+/-- On a space with at least two points and measurable singletons, the identity kernel has
+Dobrushin coefficient `1`: its rows at two distinct points are disjoint point masses. -/
+theorem dobrushinCoeff_one [Nontrivial α] [MeasurableSingletonClass α] :
+    (1 : Kernel α α).dobrushinCoeff = 1 := by
+  have hrow (z : α × α) : tvDist ((1 : Kernel α α) z.1) ((1 : Kernel α α) z.2) / 2 =
+      1 - (Measure.dirac z.2).real {z.1} := by
+    simp only [one_apply, tvDist_dirac_left]
+    ring
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne α
+  rw [dobrushinCoeff_eq_iSup]
+  simp only [hrow]
+  have hle (z : α × α) : 1 - (Measure.dirac z.2).real {z.1} ≤ 1 := by
+    linarith [measureReal_nonneg (μ := Measure.dirac z.2) (s := {z.1})]
+  refine le_antisymm (Real.iSup_le hle zero_le_one) (le_ciSup_of_le ?_ (x, y) ?_)
+  · exact ⟨1, Set.forall_mem_range.2 hle⟩
+  · simp [hxy.symm]
+
+/-- **The row-overlap formula** (Mitra–Romeo–Sangiovanni-Vincentelli, Definition 4.2). On a
+nonempty finite space with measurable singletons, the Dobrushin coefficient of a Markov kernel is
+one minus the least overlap `∑ z, min (κ x {z}) (κ y {z})` of two of its rows. -/
+theorem dobrushinCoeff_eq_one_sub_iInf_sum_min [Fintype α] [Nonempty α]
+    [MeasurableSingletonClass α] (κ : Kernel α α) [IsMarkovKernel κ] :
+    κ.dobrushinCoeff = 1 - ⨅ p : α × α, ∑ z, min ((κ p.1).real {z}) ((κ p.2).real {z}) := by
+  set s : α × α → ℝ := fun p ↦ ∑ z, min ((κ p.1).real {z}) ((κ p.2).real {z})
+  have hrow (p : α × α) : tvDist (κ p.1) (κ p.2) / 2 = 1 - s p := by
+    rw [tvDist_eq_measureReal_univ_add_sub_two_mul_tsum_min, tsum_fintype, probReal_univ,
+      probReal_univ]
+    ring
+  simp only [dobrushinCoeff_eq_iSup, hrow]
+  -- The least overlap is attained, so `1 - s` attains its supremum at the same pair.
+  obtain ⟨p₀, hp₀⟩ := exists_eq_ciInf_of_finite (f := s)
+  rw [← hp₀]
+  refine le_antisymm (ciSup_le fun p ↦ ?_) ?_
+  · linarith [hp₀ ▸ ciInf_le (Set.finite_range s).bddBelow p]
+  · exact le_ciSup (f := fun p ↦ 1 - s p) (Set.finite_range _).bddAbove p₀
 
 /-- On a finite space with measurable singletons, if each row has mass at most one, the
 Dobrushin coefficient is at most one minus the sum of the least singleton mass in each column. -/

@@ -63,6 +63,10 @@ probability measures is at most two, not one.
 * `MeasureTheory.tvDist_div_two_le_of_forall_one_sub_mul_le`: on a countable type, if
   `(1 - s) ν {x} ≤ μ {x}` at every point, then half the distance between the probability measures
   `μ` and `ν` is at most `s`.
+* `MeasureTheory.hasSum_measureReal_singleton`: on a countable type, the point masses of a finite
+  measure sum to its total mass;
+* `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_tsum_min`: on a countable type, the
+  distance is the sum of the total masses minus twice the overlap `∑' x, min (μ {x}) (ν {x})`.
 
 ## References
 
@@ -330,6 +334,33 @@ theorem tvDist_div_two_le_of_forall_one_sub_mul_le [IsProbabilityMeasure μ]
   rw [smul_apply, smul_eq_mul, ← ofReal_measureReal, ← ofReal_measureReal,
     ← ENNReal.ofReal_mul' measureReal_nonneg]
   exact ENNReal.ofReal_le_ofReal (h x)
+
+/-- On a countable type with measurable singletons, the real masses of the points of a finite
+measure sum to its total real mass. -/
+theorem hasSum_measureReal_singleton (μ : Measure α) [IsFiniteMeasure μ] :
+    HasSum (fun x ↦ μ.real {x}) (μ.real Set.univ) := by
+  have h := μ.tsum_indicator_apply_singleton Set.univ .univ
+  simp only [Set.indicator_univ] at h
+  rw [measureReal_def, ← h, ENNReal.tsum_toReal_eq fun _ ↦ measure_ne_top μ _]
+  exact (ENNReal.summable_toReal (h ▸ measure_ne_top μ _)).hasSum
+
+/-- **Total variation and overlap on a countable space.** For two finite measures on a countable
+type with measurable singletons, the total variation distance is the sum of the two total masses
+minus twice the overlap `∑' x, min (μ {x}) (ν {x})` of their point masses. No equality of the
+total masses is needed. For probability measures it reads
+`tvDist μ ν / 2 = 1 - ∑' x, min (μ {x}) (ν {x})`, the case of the counting measure in Scheffé's
+identity `integral_min_rnDeriv_eq_one_sub_tvDist_div_two`. -/
+theorem tvDist_eq_measureReal_univ_add_sub_two_mul_tsum_min [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] :
+    tvDist μ ν = μ.real Set.univ + ν.real Set.univ - 2 * ∑' x, min (μ.real {x}) (ν.real {x}) := by
+  -- Pointwise, `2 min a b = a + b - |a - b|`; sum this over the points.
+  have h := ((hasSum_measureReal_singleton μ).add (hasSum_measureReal_singleton ν)).sub
+    (summable_abs_measureReal_singleton_sub (μ := μ) (ν := ν)).hasSum
+  have hmin (a b : ℝ) : a + b - |a - b| = 2 * min a b := by
+    linarith [min_add_max a b, max_sub_min_eq_abs' a b]
+  simp only [hmin] at h
+  rw [tvDist_eq_tsum_abs_singleton, ← tsum_mul_left, h.tsum_eq]
+  ring
 
 end Overlap
 

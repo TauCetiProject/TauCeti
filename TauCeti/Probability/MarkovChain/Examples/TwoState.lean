@@ -12,6 +12,8 @@ public import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 public import TauCeti.Probability.Kernel.Invariance
 public import TauCeti.Probability.MarkovChain.Examples.Absorbing
 public import TauCeti.Probability.MarkovChain.Invariant
+public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.Probability.MarkovChain.Dobrushin
 
 /-!
 # The general two-state chain
@@ -29,7 +31,8 @@ invariance, detailed balance, Kac's formula and convergence in total variation.
   `false` plus `b` times the mass at `true` (`twoStateChain_comp_real_false`). Hence, for two
   initial measures of the same total mass, the difference of the masses at `true` is multiplied by
   `1 - a - b` at every step (`twoStateChain_pow_comp_real_true_sub`), and the total variation
-  distance is multiplied by exactly `|1 - a - b|` (`tvDist_twoStateChain_pow_comp`).
+  distance is multiplied by exactly `|1 - a - b|` (`tvDist_twoStateChain_pow_comp`). This factor
+  is the Dobrushin coefficient of the chain (`dobrushinCoeff_twoStateChain`).
 * A finite measure `π` satisfies detailed balance exactly when `π {false} * a = π {true} * b`
   (`twoStateChain_isReversible_iff`). The law `twoStateEquilibrium a b`, with mass `a / (a + b)` at
   `true`, satisfies it and is invariant; when `a + b ≠ 0` it is the only invariant probability
@@ -172,6 +175,24 @@ theorem tvDist_twoStateChain_pow_comp (n : ℕ) {ν ν' : Measure Bool} [IsFinit
     twoStateChain_pow_comp_real_true_sub a b n h, tvDist_eq_two_mul_abs_measureReal_true h,
     abs_mul, abs_pow]
   ring
+
+/-- **The Dobrushin coefficient of the two-state chain** is `|1 - a - b|`: half the distance
+between the two rows is the difference `|a - (1 - b)|` of their masses at `true`. -/
+theorem dobrushinCoeff_twoStateChain : (twoStateChain a b).dobrushinCoeff = |1 - (a : ℝ) - b| := by
+  have hrow (x y : Bool) : tvDist (twoStateChain a b x) (twoStateChain a b y) / 2 =
+      if x = y then 0 else |1 - (a : ℝ) - b| := by
+    rw [tvDist_eq_two_mul_abs_measureReal_true (by simp only [measure_univ])]
+    cases x <;> cases y <;>
+      simp only [twoStateChain_false_real_true, twoStateChain_true_real_true, sub_self,
+        abs_zero, mul_zero, zero_div, ite_true, Bool.false_eq_true, Bool.true_eq_false, ite_false]
+    · rw [← abs_neg]; ring_nf
+    · ring_nf
+  rw [Kernel.dobrushinCoeff_eq_iSup]
+  simp only [hrow]
+  refine le_antisymm (ciSup_le fun z ↦ ?_) ?_
+  · split_ifs
+    exacts [abs_nonneg _, le_rfl]
+  · exact le_ciSup_of_le (Set.finite_range _).bddAbove (false, true) (by simp)
 
 /-- The weight `a / (a + b)` of `true` at equilibrium, as a point of the unit interval. It is zero
 when `a = b = 0`. -/
