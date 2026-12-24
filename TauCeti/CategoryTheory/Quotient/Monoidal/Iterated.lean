@@ -269,6 +269,12 @@ noncomputable instance : (quotQuotToQuotSup r s).Braided :=
 noncomputable instance : (liftSupQuotQuotMk r s).Braided :=
   liftBraided _ _ _
 
+noncomputable instance : (quotQuotEquivalenceQuotSup r s).functor.Braided :=
+  inferInstanceAs (quotQuotToQuotSup r s).Braided
+
+noncomputable instance : (quotQuotEquivalenceQuotSup r s).inverse.Braided :=
+  inferInstanceAs (liftSupQuotQuotMk r s).Braided
+
 end Braided
 
 /-! ### Chosen duals -/

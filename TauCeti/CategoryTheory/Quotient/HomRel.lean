@@ -25,7 +25,8 @@ relation that a second family of equations induces on the first quotient.
   `HomRel.top_iff`, `HomRel.bot_iff`, `HomRel.sSup_iff`, `HomRel.sInf_iff`, `HomRel.iSup_iff` and
   `HomRel.iInf_iff`;
 * `HomRel.map F s`: the image of `s` along the functor `F`, with its universal property
-  `HomRel.map_le_iff`.
+  `HomRel.map_le_iff` and its compatibility with identities, composites and joins
+  (`HomRel.map_id`, `HomRel.map_comp`, `HomRel.map_sup`).
 -/
 
 public section
@@ -110,5 +111,25 @@ theorem map_le_iff {F : C ⥤ D} {s : HomRel C} {t : HomRel D} :
     s.map F ≤ t ↔ ∀ ⦃X Y : C⦄ ⦃f g : X ⟶ Y⦄, s f g → t (F.map f) (F.map g) :=
   ⟨fun h _ _ _ _ hfg ↦ le_iff.1 h (map.mk hfg), fun h ↦ le_iff.2 fun _ _ _ _ hfg ↦ by
     cases hfg with | mk hfg => exact h hfg⟩
+
+/-- The image of a relation along the identity functor is the relation itself. -/
+@[simp]
+theorem map_id (s : HomRel C) : s.map (𝟭 C) = s :=
+  le_antisymm (map_le_iff.2 fun _ _ _ _ h ↦ h) (le_iff.2 fun _ _ _ _ h ↦ map.mk h)
+
+/-- The image of a relation along a composite of functors is the image of its image. -/
+@[simp]
+theorem map_comp {E : Type*} [Category* E] (F : C ⥤ D) (G : D ⥤ E) (s : HomRel C) :
+    s.map (F ⋙ G) = (s.map F).map G :=
+  le_antisymm (map_le_iff.2 fun _ _ _ _ h ↦ map.mk (map.mk h))
+    (map_le_iff.2 fun _ _ _ _ h ↦ by cases h with | mk h => exact map.mk (F := F ⋙ G) h)
+
+/-- The image of the join of two relations is the join of their images. -/
+@[simp]
+theorem map_sup (F : C ⥤ D) (r s : HomRel C) : (r ⊔ s).map F = r.map F ⊔ s.map F :=
+  le_antisymm
+    (map_le_iff.2 fun _ _ _ _ h ↦ h.elim (fun h ↦ .inl (map.mk h)) fun h ↦ .inr (map.mk h))
+    (sup_le (map_le_iff.2 fun _ _ _ _ h ↦ map.mk (.inl h))
+      (map_le_iff.2 fun _ _ _ _ h ↦ map.mk (.inr h)))
 
 end HomRel
