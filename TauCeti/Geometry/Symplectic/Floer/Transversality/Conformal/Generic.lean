@@ -73,7 +73,7 @@ have bounded and uniformly continuous second derivatives in the value
   (`ContinuousLinearMap.index_of_surjective`). If `Z` is compact, the perturbed section, a family of
   Fredholm problems with finitely many parameters, is proper near `Z × {0}`, so for each of these
   weights the nondegenerate zeros there, which are isolated, are finite in number, by
-  `TauCeti.exists_mem_nhdsSet_forall_finite_setOf_eq`
+  `IsCompact.exists_mem_nhdsSet_forall_finite_setOf_eq`
   (`exists_mem_nhdsSet_mem_residual_forall_bijective_fderiv_floerConformalSection`, in the
   namespace `TauCeti.SymplecticForm`).
 * **Hamiltonian variations.** On `W^{1,p}_0(U, V)`, which is second countable for `p < ∞`, smooth
@@ -282,8 +282,9 @@ theorem exists_mem_nhdsSet_mem_residual_forall_bijective_fderiv_floerConformalSe
     hGs'c hρ hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK
   have hDf (x : X) (c : ι → ℝ) := fderiv_perturbedFloerConformalSection_comp_inl
     (hf.differentiable one_ne_zero (x, c))
-  obtain ⟨N, hN, hNU, hfin⟩ := exists_mem_nhdsSet_forall_finite_setOf_eq
-    (hZ.prod isCompact_singleton) hU' (fun z _ ↦ hf.hasStrictFDerivAt one_ne_zero) <| by
+  obtain ⟨N, hN, hNU, hfin⟩ :=
+    (hZ.prod isCompact_singleton).exists_mem_nhdsSet_forall_finite_setOf_eq hU'
+      (fun z _ ↦ hf.hasStrictFDerivAt one_ne_zero) <| by
       rintro ⟨x, c⟩ ⟨hxZ, rfl : c = 0⟩
       rw [hDf]
       simpa using (hD x hxZ).1

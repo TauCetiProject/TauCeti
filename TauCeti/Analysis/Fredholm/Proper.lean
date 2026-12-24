@@ -46,7 +46,7 @@ sends `N ∩ f ⁻¹' L` into a compact box; being anti-Lipschitz, it reflects t
 * `HasStrictFDerivAt.exists_mem_nhds_forall_isCompact_inter_preimage`: local properness.
 * `HasStrictFDerivAt.exists_mem_nhds_isCompact_inter_preimage_singleton`: an arbitrary fibre is
   compact near the point of differentiation.
-* `TauCeti.exists_mem_nhdsSet_forall_isCompact_inter_preimage`: properness on arbitrarily small
+* `IsCompact.exists_mem_nhdsSet_forall_isCompact_inter_preimage`: properness on arbitrarily small
   neighbourhoods of a compact set of such points.
 * `TauCeti.locallyCompactSpace_preimage` and `TauCeti.locallyCompactSpace_preimage_singleton`: the
   preimage of a compact set, and in particular a level set, along which the derivative is Fredholm
@@ -160,7 +160,8 @@ theorem _root_.HasStrictFDerivAt.exists_mem_nhds_isCompact_inter_preimage_single
 set `Z`, with derivatives there of closed range and finite-dimensional complemented kernel, then
 every neighbourhood `U` of `Z` contains a neighbourhood `N` of `Z` on which `f` is proper: the part
 in `N` of the preimage of any compact set is compact. -/
-theorem exists_mem_nhdsSet_forall_isCompact_inter_preimage {D : E → E →L[𝕜] F} {Z U : Set E}
+theorem _root_.IsCompact.exists_mem_nhdsSet_forall_isCompact_inter_preimage
+    {D : E → E →L[𝕜] F} {Z U : Set E}
     (hZ : IsCompact Z) (hU : U ∈ 𝓝ˢ Z) (hf : ∀ x ∈ Z, HasStrictFDerivAt f (D x) x)
     (hclosed : ∀ x ∈ Z, IsClosed ((D x).range : Set F))
     (hfinite : ∀ x ∈ Z, FiniteDimensional 𝕜 (D x).ker)

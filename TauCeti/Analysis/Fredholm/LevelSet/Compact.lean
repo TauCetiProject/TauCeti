@@ -23,7 +23,7 @@ derivative of `f` in `x` is Fredholm.
 At such a point the full derivative of `f` is Fredholm as well, since `Λ` adds only finitely many
 directions (`ContinuousLinearMap.IsFredholm.coprod_of_finiteDimensional`). So `f` is proper on
 arbitrarily small neighbourhoods `N` of `Z`
-(`TauCeti.exists_mem_nhdsSet_forall_isCompact_inter_preimage`), and the solutions in `N` at each
+(`IsCompact.exists_mem_nhdsSet_forall_isCompact_inter_preimage`), and the solutions in `N` at each
 fixed parameter form a compact set. If moreover the derivative in `x` at each of these solutions is
 injective with closed range, the solutions are isolated, and there are only finitely many. The
 neighbourhood `N` does not depend on the parameter. In a transversality argument, where the
@@ -32,10 +32,10 @@ number of solutions near `Z` finite for each generic parameter.
 
 ## Main results
 
-* `TauCeti.exists_mem_nhdsSet_forall_isCompact_setOf_mem`: near `Z` the solutions at each parameter
-  form a compact set.
-* `TauCeti.exists_mem_nhdsSet_forall_finite_setOf_eq`: near `Z` there are finitely many solutions at
-  each parameter at which they are nondegenerate.
+* `IsCompact.exists_mem_nhdsSet_forall_isCompact_setOf_mem`: near `Z` the solutions at each
+  parameter form a compact set.
+* `IsCompact.exists_mem_nhdsSet_forall_finite_setOf_eq`: near `Z` there are finitely many
+  solutions at each parameter at which they are nondegenerate.
 
 ## References
 
@@ -61,8 +61,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [ProperSpace 𝕜]
 derivative there in the direction of `E` be Fredholm. Then every neighbourhood `U` of `Z` contains a
 neighbourhood `N` of `Z` such that for every compact `L ⊆ F` and every parameter `l`, the points
 `x` with `(x, l) ∈ N` and `f (x, l) ∈ L` form a compact set. -/
-theorem exists_mem_nhdsSet_forall_isCompact_setOf_mem (hZ : IsCompact Z) (hU : U ∈ 𝓝ˢ Z)
-    (hf : ∀ z ∈ Z, HasStrictFDerivAt f (D z) z)
+theorem _root_.IsCompact.exists_mem_nhdsSet_forall_isCompact_setOf_mem (hZ : IsCompact Z)
+    (hU : U ∈ 𝓝ˢ Z) (hf : ∀ z ∈ Z, HasStrictFDerivAt f (D z) z)
     (hD : ∀ z ∈ Z, ((D z).comp (ContinuousLinearMap.inl 𝕜 E Λ)).IsFredholm) :
     ∃ N ∈ 𝓝ˢ Z, N ⊆ U ∧ ∀ L : Set F, IsCompact L → ∀ l : Λ,
       IsCompact {x | (x, l) ∈ N ∧ f (x, l) ∈ L} := by
@@ -70,7 +70,7 @@ theorem exists_mem_nhdsSet_forall_isCompact_setOf_mem (hZ : IsCompact Z) (hU : U
   -- Finitely many parameter directions keep the derivative Fredholm.
   have hF (z) (hz : z ∈ Z) : (D z).IsFredholm := by
     simpa using (hD z hz).coprod_of_finiteDimensional ((D z).comp (.inr 𝕜 E Λ))
-  obtain ⟨N, hN, hNU, hprop⟩ := exists_mem_nhdsSet_forall_isCompact_inter_preimage hZ hU hf
+  obtain ⟨N, hN, hNU, hprop⟩ := hZ.exists_mem_nhdsSet_forall_isCompact_inter_preimage hU hf
     (fun z hz ↦ (hF z hz).isClosed_range) (fun z hz ↦ (hF z hz).finite_ker)
     fun z hz ↦ (hF z hz).closedComplemented_ker
   exact ⟨N, hN, hNU, fun L hL l ↦ (isClosedEmbedding_prodMkLeft l).isCompact_preimage (hprop L hL)⟩
@@ -82,14 +82,14 @@ of `Z` contains a neighbourhood `N` of `Z`, independent of the parameter, such t
 `f (x, l) = y` has finitely many solutions `x` with `(x, l) ∈ N`, for every right-hand side `y` and
 every parameter `l` at which the derivative of `f (·, l)` at each of these solutions is injective
 with closed range. -/
-theorem exists_mem_nhdsSet_forall_finite_setOf_eq (hZ : IsCompact Z) (hU : U ∈ 𝓝ˢ Z)
-    (hf : ∀ z ∈ Z, HasStrictFDerivAt f (D z) z)
+theorem _root_.IsCompact.exists_mem_nhdsSet_forall_finite_setOf_eq (hZ : IsCompact Z)
+    (hU : U ∈ 𝓝ˢ Z) (hf : ∀ z ∈ Z, HasStrictFDerivAt f (D z) z)
     (hD : ∀ z ∈ Z, ((D z).comp (ContinuousLinearMap.inl 𝕜 E Λ)).IsFredholm) :
     ∃ N ∈ 𝓝ˢ Z, N ⊆ U ∧ ∀ (y : F) (l : Λ) (A : E → E →L[𝕜] F),
       (∀ x, (x, l) ∈ N → f (x, l) = y → HasFDerivAt (fun x ↦ f (x, l)) (A x) x ∧
         Injective (A x) ∧ IsClosed (range (A x))) →
       {x | (x, l) ∈ N ∧ f (x, l) = y}.Finite := by
-  obtain ⟨N, hN, hNU, hcpt⟩ := exists_mem_nhdsSet_forall_isCompact_setOf_mem hZ hU hf hD
+  obtain ⟨N, hN, hNU, hcpt⟩ := hZ.exists_mem_nhdsSet_forall_isCompact_setOf_mem hU hf hD
   refine ⟨N, hN, hNU, fun y l A hA ↦ ?_⟩
   have h : {x | (x, l) ∈ N ∧ f (x, l) = y} = {x | f (x, l) = y} ∩ {x | (x, l) ∈ N} := by
     ext x
