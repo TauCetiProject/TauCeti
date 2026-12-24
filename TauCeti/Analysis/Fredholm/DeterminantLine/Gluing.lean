@@ -496,21 +496,6 @@ end ChangeOfStabilizer
 
 section Comm
 
-/-- The parity of `dim K + dim S` for a surjective stabilization `D.coprod ι` with stabilized
-kernel `K` is that of `dim ker D + dim coker D`, since `dim K + dim coker D = dim ker D + dim S`. -/
-private theorem even_finrank_ker_coprod_add_iff {E' S' F' : Type*} [AddCommGroup E']
-    [Module 𝕜 E'] [TopologicalSpace E'] [AddCommGroup S'] [Module 𝕜 S'] [TopologicalSpace S']
-    [AddCommGroup F'] [Module 𝕜 F'] [TopologicalSpace F'] [ContinuousAdd F'] {T : E' →L[𝕜] F'}
-    {ι : S' →L[𝕜] F'} [FiniteDimensional 𝕜 T.ker] [FiniteDimensional 𝕜 S']
-    (h : Function.Surjective (T.coprod ι)) :
-    Even (finrank 𝕜 (T.coprod ι).ker + finrank 𝕜 S') ↔
-      Even (finrank 𝕜 T.ker + finrank 𝕜 (F' ⧸ T.range)) := by
-  have hK := finrank_ker_coprod_add_finrank_range_parameterToCoker T ι
-  rw [LinearMap.range_eq_top.mpr ((parameterToCoker_surjective_iff_coprod_surjective T ι).2 h),
-    finrank_top] at hK
-  rw [Nat.even_iff, Nat.even_iff]
-  omega
-
 /-- The signs of gluing in the two orders: with `kᵢ = dim Kᵢ` and `sᵢ = dim Sᵢ`, the exponents
 `s₂ (k₁ + s₁) + k₁ k₂ + s₁ s₂` and `(k₁ + s₁) (k₂ + s₂) + s₁ (k₂ + s₂)` differ by `2 s₁ k₂`, and
 `kᵢ + sᵢ` has the parity of `nᵢ = dim ker Dᵢ + dim coker Dᵢ`. -/
