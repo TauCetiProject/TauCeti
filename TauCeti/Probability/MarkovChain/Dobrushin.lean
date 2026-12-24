@@ -74,12 +74,9 @@ theorem dobrushinCoeff_eq_one_sub_iInf_sum_min [Fintype α] [Nonempty α]
       probReal_univ]
     ring
   simp only [dobrushinCoeff_eq_iSup, hrow]
-  -- The least overlap is attained, so `1 - s` attains its supremum at the same pair.
-  obtain ⟨p₀, hp₀⟩ := exists_eq_ciInf_of_finite (f := s)
-  rw [← hp₀]
-  refine le_antisymm (ciSup_le fun p ↦ ?_) ?_
-  · linarith [hp₀ ▸ ciInf_le (Set.finite_range s).bddBelow p]
-  · exact le_ciSup (f := fun p ↦ 1 - s p) (Set.finite_range _).bddAbove p₀
+  -- The antitone continuous map `1 - ·` sends the infimum of `s` to the supremum of `1 - s`.
+  exact (Antitone.map_ciInf_of_continuousAt (f := fun r : ℝ ↦ 1 - r) (by fun_prop)
+    (fun _ _ h ↦ sub_le_sub_left h 1) (Set.finite_range s).bddBelow).symm
 
 /-- On a finite space with measurable singletons, if each row has mass at most one, the
 Dobrushin coefficient is at most one minus the sum of the least singleton mass in each column. -/
