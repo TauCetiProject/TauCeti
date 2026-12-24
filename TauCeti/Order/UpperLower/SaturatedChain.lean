@@ -9,6 +9,7 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Set.Card
 public import Mathlib.Order.RelSeries
 public import Mathlib.Order.UpperLower.CompleteLattice
+import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Order.UpperLower.Grade
 
 /-!
@@ -46,9 +47,7 @@ omit [PartialOrder α] in
 private theorem or_exists_lt_succ {n : ℕ} (a : Fin n → α) (p : Prop) (k : Fin n) (x : α) :
     (p ∨ ∃ i : Fin n, (i : ℕ) < k + 1 ∧ a i = x) ↔
       x = a k ∨ p ∨ ∃ i : Fin n, (i : ℕ) < k ∧ a i = x := by
-  simp only [Nat.lt_succ_iff_lt_or_eq, or_and_right, exists_or, Fin.val_inj, exists_eq_left,
-    eq_comm (a := x)]
-  rw [← or_assoc, or_comm]
+  rw [Fin.exists_val_lt_add_one_iff, ← or_assoc, or_comm, eq_comm]
 
 /-- The saturated chain of lower sets `I ∪ {w 0, …, w (k - 1)}` given by a linear extension `w` of
 `J \ I`. -/
@@ -112,9 +111,8 @@ private theorem eq_of_saturatedChain_eq
   have hlt (y : ↥((J : Set α) \ I)) {k : ℕ} (hk : k ≤ ((J : Set α) \ I).ncard) :
       (w.symm y : ℕ) < k ↔ (w'.symm y : ℕ) < k :=
     (key h y (Nat.lt_succ_iff.2 hk)).symm.trans (key rfl y (Nat.lt_succ_iff.2 hk))
-  refine Equiv.symm_bijective.injective (Equiv.ext fun y => Fin.ext (le_antisymm ?_ ?_))
-  · exact Nat.lt_succ_iff.1 ((hlt y (w'.symm y).isLt).2 (Nat.lt_succ_self _))
-  · exact Nat.lt_succ_iff.1 ((hlt y (w.symm y).isLt).1 (Nat.lt_succ_self _))
+  exact Equiv.symm_bijective.injective <| Equiv.ext fun y =>
+    eq_of_forall_gt_iff fun k => hlt y k.isLt.le
 
 private theorem exists_saturatedChain_eq
     (c : RelSeries {(A, B) : LowerSet α × LowerSet α | A ⋖ B}) (hI : c.head = I)
@@ -137,28 +135,29 @@ private theorem exists_saturatedChain_eq
     rintro ⟨i, rfl⟩
     exact ⟨Or.inr ⟨i, rfl⟩, fun h => ha i ((hmem _ _).2 (Or.inl h))⟩
   have hcard : ((c.last : Set α) \ c.head).ncard = c.length := by
-    rw [← hrange, ← Set.image_univ, Set.ncard_image_of_injective _ hinj, Set.ncard_univ,
-      Nat.card_fin]
+    rw [← hrange, Set.ncard_range_of_injective hinj, Nat.card_fin]
   let w : Fin ((c.last : Set α) \ c.head).ncard ≃ ↥((c.last : Set α) \ c.head) :=
     (finCongr hcard).trans ((Equiv.ofInjective a hinj).trans (Set.equivOfEq hrange))
+  have hwa (i) : (w i : α) = a (Fin.cast hcard i) := by simp [w]
   have hw : StrictMono w.symm := by
     intro x y hxy
     obtain ⟨i, rfl⟩ := w.surjective x
     obtain ⟨j, rfl⟩ := w.surjective y
     rw [w.symm_apply_apply, w.symm_apply_apply]
     -- a smaller element is in every member of the chain that contains the larger one
-    have hj : a (Fin.cast hcard i) ∈ c (Fin.cast hcard j).succ :=
-      (c _).lower hxy.le ((hmem _ _).2 (Or.inr ⟨_, by simp, rfl⟩))
+    have hj : (w i : α) ∈ c (Fin.cast hcard j).succ :=
+      (c _).lower (Subtype.coe_le_coe.2 hxy.le)
+        ((hmem _ _).2 (Or.inr ⟨Fin.cast hcard j, by simp, (hwa j).symm⟩))
     obtain h | ⟨k, hk, hki⟩ := (hmem _ _).1 hj
     · exact absurd h (w i).property.2
-    · rw [hinj hki] at hk
+    · rw [hinj (hki.trans (hwa i))] at hk
       exact lt_of_le_of_ne (Fin.le_def.2 (Nat.lt_succ_iff.1 hk))
         fun h => hxy.ne (congrArg w h)
   refine ⟨w, hw, RelSeries.ext hcard (funext fun k => SetLike.ext fun x => ?_)⟩
   rw [Function.comp_apply, hmem]
   refine (mem_saturatedChain hw k).trans (or_congr_right ?_)
-  rw [← (finCongr hcard).exists_congr_right]
-  rfl
+  simp only [hwa]
+  exact (finCongr hcard).exists_congr fun i => by simp
 
 /-- **Saturated chains of lower sets are linear extensions.** For lower sets `I ≤ J`, a linear
 extension `w` of `J \ I` (a listing in which smaller elements come first) corresponds to the

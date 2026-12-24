@@ -13,14 +13,16 @@ import TauCeti.Combinatorics.Enumerative.PPartition
 /-!
 # The R-labeling of the lattice of lower sets of a finite poset
 
-Let `Q` be a finite poset and `ω : Q → ℤ` a function. A covering pair `I ⋖ J` in the lattice of
-lower sets of `Q` adds one element `a`, and we label it by `ω a` (`TauCeti.lowerSetLabel`). Along
-the saturated chain given by a linear extension `w` of `J \ I`, the label word is `ω (w 0), ω (w 1),
-…` (`TauCeti.chainLabels_linearExtensionEquivSaturatedChain`).
+Let `Q` be a finite poset and `ω` a function on `Q`, with values in `ℤ` or another additive
+commutative monoid. A covering pair `I ⋖ J` in the lattice of lower sets of `Q` adds one element
+`a`, and we label it by `ω a` (`TauCeti.lowerSetLabel`). Along the saturated chain given by a linear
+extension `w` of `J \ I`, the label word is `ω (w 0), ω (w 1), …`
+(`TauCeti.chainLabels_linearExtensionEquivSaturatedChain`).
 
-If `ω` is a *natural labelling*, that is injective with `ω x < ω y` whenever `x < y`, then this is
-an R-labeling (`TauCeti.isRLabeling_lowerSetLabel`): the only listing of `J \ I` with increasing
-labels sorts it by `ω`, and that listing is a linear extension because `ω` is natural.
+If `ω : Q → ℤ` is a *natural labelling*, that is injective with `ω x < ω y` whenever `x < y`, then
+this is an R-labeling (`TauCeti.isRLabeling_lowerSetLabel`): the only listing of `J \ I` with
+increasing labels sorts it by `ω`, and that listing is a linear extension because `ω` is natural
+(`TauCeti.existsUnique_monotone_comp`).
 
 The maximal chains with a given descent set are therefore counted by linear extensions
 (`TauCeti.numChainsWithDescents_lowerSetLabel`). So the R-labeling theorem
@@ -50,34 +52,41 @@ namespace TauCeti
 
 open Function
 
-variable {Q : Type*} [PartialOrder Q]
+section Label
+
+variable {Q L : Type*} [LE Q] [AddCommMonoid L]
 
 /-- The labeling of pairs of lower sets by a function `ω` on elements: the sum of `ω` over `J \ I`.
 Its value at a covering pair `I ⋖ J` is `ω` of the element added to `I`
 (`TauCeti.lowerSetLabel_of_insert_eq`). -/
-noncomputable def lowerSetLabel (ω : Q → ℤ) (I J : LowerSet Q) : ℤ :=
+noncomputable def lowerSetLabel (ω : Q → L) (I J : LowerSet Q) : L :=
   ∑ᶠ x ∈ (J : Set Q) \ I, ω x
 
 /-- The label of a pair of lower sets is the sum of `ω` over their difference. -/
-theorem lowerSetLabel_def (ω : Q → ℤ) (I J : LowerSet Q) :
+theorem lowerSetLabel_def (ω : Q → L) (I J : LowerSet Q) :
     lowerSetLabel ω I J = ∑ᶠ x ∈ (J : Set Q) \ I, ω x := by
   rw [lowerSetLabel]
 
 /-- If `J` is `I` with one element `a` added, the label of the pair `(I, J)` is `ω a`. -/
-theorem lowerSetLabel_of_insert_eq (ω : Q → ℤ) {I J : LowerSet Q} {a : Q} (ha : a ∉ I)
+theorem lowerSetLabel_of_insert_eq (ω : Q → L) {I J : LowerSet Q} {a : Q} (ha : a ∉ I)
     (h : insert a (I : Set Q) = J) : lowerSetLabel ω I J = ω a := by
-  rw [lowerSetLabel, ← h, Set.insert_sdiff_of_notMem _ ha, sdiff_self]
+  rw [lowerSetLabel, ← h, Set.insert_sdiff_eq_singleton ha]
   simp
 
 /-- If a covering pair `I ⋖ J` adds the element `a`, its label is `ω a`. -/
-private theorem lowerSetLabel_of_covBy (ω : Q → ℤ) {I J : LowerSet Q} {a : Q} (hIJ : I ⋖ J)
+private theorem lowerSetLabel_of_covBy (ω : Q → L) {I J : LowerSet Q} {a : Q} (hIJ : I ⋖ J)
     (h : insert a (I : Set Q) = J) : lowerSetLabel ω I J = ω a :=
   lowerSetLabel_of_insert_eq ω
     (fun ha => hIJ.ne (SetLike.coe_injective ((Set.insert_eq_of_mem ha).symm.trans h))) h
 
+end Label
+
+variable {Q : Type*} [PartialOrder Q]
+
 /-- The label word of the saturated chain from `I` to `J` given by a linear extension `w` of `J \ I`
 is `ω (w 0), ω (w 1), …`. -/
-theorem chainLabels_linearExtensionEquivSaturatedChain (ω : Q → ℤ) {I J : LowerSet Q} (hIJ : I ≤ J)
+theorem chainLabels_linearExtensionEquivSaturatedChain {L : Type*} [AddCommMonoid L] (ω : Q → L)
+    {I J : LowerSet Q} (hIJ : I ≤ J)
     (w : {w : Fin ((J : Set Q) \ I).ncard ≃ ↥((J : Set Q) \ I) // StrictMono w.symm}) :
     chainLabels (lowerSetLabel ω) (LowerSet.linearExtensionEquivSaturatedChain hIJ w).val =
       (fun i => ω (w.val i)) ∘
@@ -88,26 +97,13 @@ theorem chainLabels_linearExtensionEquivSaturatedChain (ω : Q → ℤ) {I J : L
 
 /-- The label word of the maximal chain of lower sets given by a linear extension `w` is
 `ω (w 0), ω (w 1), …`. -/
-theorem chainLabels_linearExtensionEquivMaximalChain [Fintype Q] (ω : Q → ℤ)
-    (w : {w : Fin (Fintype.card Q) ≃ Q // StrictMono w.symm}) :
+theorem chainLabels_linearExtensionEquivMaximalChain {L : Type*} [AddCommMonoid L] [Fintype Q]
+    (ω : Q → L) (w : {w : Fin (Fintype.card Q) ≃ Q // StrictMono w.symm}) :
     chainLabels (lowerSetLabel ω) (LowerSet.linearExtensionEquivMaximalChain w).val =
       (ω ∘ w.val) ∘ Fin.cast (LowerSet.length_linearExtensionEquivMaximalChain w) :=
   funext fun i => (chainLabels_apply _ _ i).trans <| lowerSetLabel_of_covBy ω
     ((LowerSet.linearExtensionEquivMaximalChain w).val.step i)
     (LowerSet.insert_linearExtensionEquivMaximalChain w i)
-
-/-- A finite poset `P` with a natural labelling `ω` has exactly one linear extension along which
-`ω` increases: the listing sorted by `ω`. -/
-private theorem existsUnique_monotone_comp {P : Type*} [PartialOrder P] [Finite P] {n : ℕ}
-    (hn : Nat.card P = n) {ω : P → ℤ} (hωi : Injective ω) (hω : StrictMono ω) :
-    ∃! w : {w : Fin n ≃ P // StrictMono w.symm}, Monotone (ω ∘ w.val) := by
-  have := Fintype.ofFinite P
-  rw [Nat.card_eq_fintype_card] at hn
-  subst hn
-  -- `ω ∘ w` is monotone exactly when a constant function is a partition of the chain of `w`
-  refine (existsUnique_congr fun w => ?_).1
-    (existsUnique_isPPartition_comp hωi ((isPPartition_const_iff ()).2 hω.monotone))
-  exact isPPartition_const_iff (γ := ω ∘ w.val) ()
 
 /-- **The R-labeling of the lattice of lower sets** (Stanley, EC1 Example 3.14.3). Let `ω` be a
 natural labelling of a finite poset `Q`: injective, with `ω x < ω y` whenever `x < y`. Labelling a
@@ -124,8 +120,8 @@ theorem isRLabeling_lowerSetLabel [Finite Q] {ω : Q → ℤ} (hωi : Injective 
     refine ⟨fun h i j hij => ?_, fun h i j hij => h hij⟩
     exact h (a := i.cast (LowerSet.length_linearExtensionEquivSaturatedChain hIJ w).symm)
       (b := j.cast (LowerSet.length_linearExtensionEquivSaturatedChain hIJ w).symm) hij
-  obtain ⟨w, hw, huniq⟩ := existsUnique_monotone_comp (P := ↥((J : Set Q) \ I)) rfl
-    (hωi.comp Subtype.val_injective) fun x y hxy => hω hxy
+  obtain ⟨w, hw, huniq⟩ := existsUnique_monotone_comp (Nat.card_coe_set_eq ((J : Set Q) \ I))
+    (hωi.comp Subtype.val_injective) (hω.monotone.comp (Subtype.val_monotone _))
   refine ⟨(e w).val, ⟨(e w).property.1, (e w).property.2, (hmono w).2 hw⟩, ?_⟩
   rintro c ⟨hI, hJ, hc⟩
   obtain ⟨w', hw'⟩ := e.surjective ⟨c, hI, hJ⟩
