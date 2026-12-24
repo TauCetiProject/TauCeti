@@ -13,7 +13,6 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
-import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 
@@ -113,39 +112,23 @@ theorem exists_bijective_hasNewtonSlopes {σ : L ≃+* L} {π : L} (hπ : π ≠
     {s : ι → ℚ} (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
     ∃ Φ : (ι → L) →ₛₗ[(σ : L →+* L)] (ι → L), Bijective Φ ∧ Φ.HasNewtonSlopes π s := by
   classical
-  -- Group the coordinates by their slope: the slope `q` occurs `m q` times.
-  let f := Set.rangeFactorization s
-  let m (q : Set.range s) : ℕ := Fintype.card {i // f i = q}
-  have hm (q : Set.range s) : m q = #{i | s i = q} := by
-    simp only [m, Fintype.card_subtype, f, Subtype.ext_iff, Set.subtypeVal_rangeFactorization]
-  have hm0 (q : Set.range s) : (m q : ℚ) ≠ 0 := by
-    obtain ⟨i, hi⟩ := q.property
-    have : Nonempty {i // f i = q} := ⟨⟨i, Subtype.ext hi⟩⟩
-    exact Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  have hs' (q : ℚ) : ∃ z : ℤ, (#{j | s j = q} : ℚ) * q = z := by
-    simpa [mul_comm] using (Rat.den_dvd_iff_exists_mul_intCast_eq q _).1
-      (Int.natCast_dvd_natCast.2 (forall_exists_int_card_mul_eq_iff_forall_den_dvd.1 hs q))
-  choose z hz using hs'
+  -- Group the coordinates by their slope: the slope `q = z q / m q` occurs `m q` times.
+  obtain ⟨m, z, ε, -, hz, hε⟩ := exists_equiv_sigma_fin_and_eq_div hs
   -- The block of slope `q` is the standard block `D(m q * q, m q)`.
   let Φ (q : Set.range s) := standardBlockFrobenius σ π (z q) (m q)
-  have hΦ (q : Set.range s) : (Φ q).HasNewtonSlopes π fun _ : Fin (m q) => (q : ℚ) := by
-    have h := hasNewtonSlopes_standardBlockFrobenius hσπ (z q) (m q)
-    rwa [← hz, ← hm, mul_div_cancel_left₀ _ (hm0 q)] at h
+  have hΦ (q : Set.range s) : (Φ q).HasNewtonSlopes π fun _ : Fin (m q) => (q : ℚ) :=
+    hz q ▸ hasNewtonSlopes_standardBlockFrobenius hσπ (z q) (m q)
   let Ψ : (∀ q, Fin (m q) → L) →ₛₗ[(σ : L →+* L)] (∀ q, Fin (m q) → L) :=
     { toFun x q := Φ q (x q)
       map_add' x y := funext fun q => map_add _ _ _
       map_smul' c x := funext fun q => map_smulₛₗ (Φ q) c (x q) }
   have hΨ : Bijective Ψ := Bijective.piMap fun q => standardBlockFrobenius_bijective hπ
   -- Transport `Ψ` to `L ^ ι` along an enumeration of the coordinates of each slope.
-  let ε : ι ≃ Σ q, Fin (m q) :=
-    (Equiv.sigmaFiberEquiv f).symm.trans (Equiv.sigmaCongrRight fun q => Fintype.equivFin _)
   let g : (∀ q, Fin (m q) → L) ≃ₗ[L] (ι → L) :=
     (LinearEquiv.piCurry L fun _ _ => L).symm.trans (LinearEquiv.funCongrLeft L L ε)
   refine ⟨g.toLinearMap ∘ₛₗ Ψ ∘ₛₗ g.symm.toLinearMap,
     g.bijective.comp (hΨ.comp g.symm.bijective), ?_⟩
-  have hsε : (fun x : Σ q, Fin (m q) => (x.1 : ℚ)) ∘ ε = s := by
-    ext i
-    simp [ε, f]
+  have hsε : (fun x : Σ q, Fin (m q) => (x.1 : ℚ)) ∘ ε = s := funext hε
   have h := ((LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ) hσπ (fun _ _ => rfl) hΦ).comp_equiv
     ε).of_linearEquiv (Ψ := g.toLinearMap ∘ₛₗ Ψ ∘ₛₗ g.symm.toLinearMap) g fun x => by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]

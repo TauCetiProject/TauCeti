@@ -248,9 +248,7 @@ theorem completedGenericField_integers (hπ : π ∈ nonZeroDivisors A) :
       (completedGenericIntegers π) := by
   let := isRegularLocalRing_completedGenericIntegers π hπ
   let := isDiscreteValuationRing_completedGenericIntegers π hπ
-  exact ⟨IsFractionRing.injective _ _,
-    (IsDiscreteValuationRing.maximalIdeal (completedGenericIntegers π)).valuation_le_one,
-    fun _ ↦ IsDiscreteValuationRing.exists_lift_of_le_one⟩
+  exact TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal _
 
 /-- The completed generic field is complete in its discrete valuation topology. -/
 instance (hπ : π ∈ nonZeroDivisors A) : CompleteSpace (completedGenericField π hπ) := by

@@ -13,6 +13,8 @@ import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Data.Fin.Rev
 import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Data.Rat.Floor
+import Mathlib.Data.Set.Finite.Range
+import Mathlib.Logic.Equiv.Sum
 import Mathlib.Order.Fin.Basic
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Tactic.FinCases
@@ -72,6 +74,8 @@ For instance `B(GL₂, (1, 0))` consists of the ordinary vector `(1, 0)` and the
 
 ## Main results
 
+* `TauCeti.exists_equiv_sigma_fin_and_eq_div`: the coordinates of a Newton vector grouped by their
+  slopes, with every slope written as a quotient `m / k` for its multiplicity `k`.
 * `TauCeti.isNewtonVector_iff_antitone_and_forall_den_dvd`: a Newton vector is a decreasing tuple in
   which the denominator of every rational number divides its multiplicity.
 * `TauCeti.IsNewtonVector.exists_int_factorial_mul_eq`: `n! νᵢ` is an integer.
@@ -120,6 +124,32 @@ structure IsNewtonVector (ν : Fin n → ℚ) : Prop where
   antitone : Antitone ν
   /-- A slope `λ` of multiplicity `m` has `m λ ∈ ℤ`. -/
   exists_int_card_mul_eq : ∀ i, ∃ z : ℤ, (#{j | ν j = ν i} : ℚ) * ν i = z
+
+/-- **Grouping a tuple by its slopes.** Let `s` be a finite tuple of rationals in which each slope
+`λ` of multiplicity `k` has `k λ ∈ ℤ`, for instance a Newton vector. Then the index set is the
+disjoint union, over the slopes `q` of `s`, of sets of `k q ≠ 0` indices at which `s` has the
+value `q`, and `q = m q / k q` for an integer `m q`. -/
+theorem exists_equiv_sigma_fin_and_eq_div {ι : Type*} [Fintype ι] {s : ι → ℚ}
+    (hs : ∀ i, ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z) :
+    ∃ (k : Set.range s → ℕ) (m : Set.range s → ℤ) (ε : ι ≃ Σ q, Fin (k q)),
+      (∀ q, k q ≠ 0) ∧ (∀ q : Set.range s, (q : ℚ) = m q / k q) ∧ ∀ i, ((ε i).1 : ℚ) = s i := by
+  let f := Set.rangeFactorization s
+  let k (q : Set.range s) : ℕ := Fintype.card {i // f i = q}
+  have hk (q : Set.range s) : k q ≠ 0 := by
+    obtain ⟨i, hi⟩ := Set.rangeFactorization_surjective q
+    have : Nonempty {i // f i = q} := ⟨⟨i, hi⟩⟩
+    exact Fintype.card_ne_zero
+  have hz (q : Set.range s) : ∃ z : ℤ, (k q : ℚ) * q = z := by
+    obtain ⟨i, rfl⟩ := Set.rangeFactorization_surjective q
+    have hki : k (Set.rangeFactorization s i) = #{j | s j = s i} := by
+      rw [← Fintype.card_subtype]
+      exact Fintype.card_congr (Equiv.subtypeEquivRight fun _ ↦ Subtype.ext_iff)
+    simpa only [hki, Set.subtypeVal_rangeFactorization] using hs i
+  choose m hm using hz
+  refine ⟨k, m, (Equiv.sigmaFiberEquiv f).symm.trans
+    (Equiv.sigmaCongrRight fun q ↦ Fintype.equivFin _), hk, fun q ↦ ?_, fun i ↦ ?_⟩
+  · rw [← hm, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 (hk q))]
+  · simp [f]
 
 /-- A Newton vector is a decreasing tuple of rationals in which the denominator of every rational
 number divides its multiplicity. -/
