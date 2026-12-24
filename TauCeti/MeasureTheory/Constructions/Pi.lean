@@ -177,6 +177,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `TauCeti.map_update_prod_pi`, `TauCeti.measurePreserving_update_prod_pi` — a one-coordinate
   refresh scales the product measure by the total mass of the refreshed factor, and so is measure
   preserving for a probability factor;
+* `TauCeti.measurePreserving_update_eval_swap` — exchanging a coordinate with an independent copy
+  preserves the law of the pair;
 * `TauCeti.measurePreserving_update_update` — the two-coordinate refresh is measure
   preserving;
 * `TauCeti.measurable_piecewise_snd_fst` — reading the coordinates in a set `s` from the second
@@ -695,6 +697,28 @@ theorem measurePreserving_update_prod_pi (μ : ∀ i, Measure (α i)) [∀ i, Si
     MeasurePreserving (fun q : (∀ j, α j) × α i => Function.update q.1 i q.2)
       ((Measure.pi μ).prod (μ i)) (Measure.pi μ) :=
   ⟨measurable_update', by rw [map_update_prod_pi, measure_univ, one_smul]⟩
+
+/-- **Exchanging a coordinate with an independent copy preserves the law.** Over a finite product
+of σ-finite measures, the exchange `(x, z) ↦ (update x i z, x i)` preserves
+`Measure.pi μ ⊗ μ i`. -/
+theorem measurePreserving_update_eval_swap (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)]
+    (i : ι) :
+    MeasurePreserving (fun q : (∀ j, α j) × α i => (Function.update q.1 i q.2, q.1 i))
+      ((Measure.pi μ).prod (μ i)) ((Measure.pi μ).prod (μ i)) := by
+  -- Split off the `i`-th coordinate, `x = (a, r)`, and exchange `a` with `z`.
+  let e := MeasurableEquiv.piSplitAt i α
+  have hsplit := measurePreserving_piSplitAt μ i
+  have hfun : (fun q : (∀ j, α j) × α i => (Function.update q.1 i q.2, q.1 i)) =
+      Prod.map e.symm id ∘ Prod.map Prod.swap id ∘ Prod.swap ∘ MeasurableEquiv.prodAssoc ∘
+        Prod.map e id := by
+    ext1 ⟨x, b⟩
+    conv_lhs => rw [← e.symm_apply_apply x]
+    simp [e, MeasurableEquiv.prodAssoc]
+  rw [hfun]
+  exact ((MeasurePreserving.symm e hsplit).prod (MeasurePreserving.id (μ i))).comp
+    (((Measure.measurePreserving_swap.prod (MeasurePreserving.id (μ i))).comp
+      Measure.measurePreserving_swap).comp
+      ((measurePreserving_prodAssoc _ _ _).comp (hsplit.prod (MeasurePreserving.id (μ i)))))
 
 /-- Overwriting the coordinates `a` and `b` of a product-distributed assignment by an independent
 pair leaves the product law unchanged. The coordinates need not be distinct: for `a = b` the second
