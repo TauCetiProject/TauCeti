@@ -217,7 +217,8 @@ theorem exists_stableSet_chart_neg_metricGradient_hasFDerivAt_id
     h.exists_localStableGraph_neg_metricGradient hn hf hG hc hGx
   -- The graph chart `z ↦ z - g (P z)` straightens the local stable graph onto `range P`.
   obtain ⟨q, hqs, -, -, hqd, hqC, hqCs, hqP⟩ :=
-    P.exists_projectionGraphChart_ball g hP hPg hgd hgs
+    P.exists_projectionGraphChart_ball g hP (fun v _ ↦ hPg v) hgd
+      (fun v hv ↦ hgs v (Metric.ball_subset_closedBall hv.2))
   obtain ⟨V, hVconf, hVo, hxV⟩ := _root_.mem_nhds_iff.1
     (h.eventually_forall_dist_le_of_mem_stableSet_neg_metricGradient hpos hV hd hG.continuousAt hc
       hGx hr)
@@ -264,7 +265,8 @@ theorem exists_unstableSet_chart_neg_metricGradient_hasFDerivAt_id
     rw [hQ, ← ContinuousLinearMap.one_def]
     exact hP.one_sub
   obtain ⟨q, hqs, -, -, hqd, hqC, hqCs, hqP⟩ :=
-    Q.exists_projectionGraphChart_ball g hQi hPg hgd hgs
+    Q.exists_projectionGraphChart_ball g hQi (fun v _ ↦ hPg v) hgd
+      (fun v hv ↦ hgs v (Metric.ball_subset_closedBall hv.2))
   obtain ⟨V, hVconf, hVo, hxV⟩ := _root_.mem_nhds_iff.1
     (h.eventually_forall_dist_le_of_mem_unstableSet_neg_metricGradient hpos hV hd hG.continuousAt hc
       hGx hr)

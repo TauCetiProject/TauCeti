@@ -74,7 +74,7 @@ theorem exists_localStableSet_chart_of_contDiffAt (h : IsNondegenerateCriticalPo
     h.exists_localStableSet_eq_lipschitzGraph_of_contDiffAt hf 1 one_pos
   obtain ⟨q, hsource, htarget, hformula, hqd, hqC, hqCs, hqP⟩ :=
     h.stableProjection.exists_projectionGraphChart_ball g h.isIdempotentElem_stableProjection
-      hPg hgd hgs
+      (fun v _ ↦ hPg v) hgd (fun v hv ↦ hgs v (Metric.ball_subset_closedBall hv.2))
   refine ⟨r, hr, ρ, hρ, q, hsource, htarget, by simp [hformula, hg0], hqd, hqC, hqCs,
     fun z hz ↦ ?_, hconv⟩
   rw [hset, ← h.range_stableProjection]
@@ -101,7 +101,7 @@ theorem exists_localUnstableSet_chart_of_contDiffAt (h : IsNondegenerateCritical
     h.exists_localUnstableSet_eq_lipschitzGraph_of_contDiffAt hf 1 one_pos
   obtain ⟨q, hsource, htarget, hformula, hqd, hqC, hqCs, hqP⟩ :=
     h.unstableProjection.exists_projectionGraphChart_ball g h.isIdempotentElem_unstableProjection
-      hPg hgd hgs
+      (fun v _ ↦ hPg v) hgd (fun v hv ↦ hgs v (Metric.ball_subset_closedBall hv.2))
   refine ⟨r, hr, ρ, hρ, q, hsource, htarget, by simp [hformula, hg0], hqd, hqC, hqCs,
     fun z hz ↦ ?_, hconv⟩
   rw [hset, ← h.range_unstableProjection]
