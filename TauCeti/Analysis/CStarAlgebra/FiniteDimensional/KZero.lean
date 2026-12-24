@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Order
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Pi
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
 import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Stability
@@ -63,6 +64,11 @@ coordinates are computed on projections, in terms of which the positive cone and
   `i`-th summand has coordinates `Pi.single i 1`.
 * `TauCeti.ProjectionKZero.cstarMatrixPiRankEquiv_orderUnit`: `[1]` has coordinates the block
   sizes.
+* `TauCeti.ProjectionKZero.orderUnit_eq_sum_of_mk_single`: `[1]` is the sum of the classes of the
+  diagonal matrix units of all the summands.
+* `TauCeti.ProjectionKZero.cstarMatrixPi_addMonoidHom_ext`: homomorphisms out of `K₀(F)` that agree
+  on the classes of minimal projections are equal. Hence the scale generates `K₀(F)`
+  (`TauCeti.ProjectionKZero.closure_scale_cstarMatrixPi`). Empty blocks are allowed here.
 * `TauCeti.ProjectionKZero.mem_positiveCone_iff_cstarMatrixPiRankEquiv_nonneg`: `K₀(F)⁺ = ℕ^ι`.
 * `TauCeti.ProjectionKZero.mem_scale_iff_cstarMatrixPiRankEquiv_mem_Icc`: `Σ(F)` is the box
   `[0, (card (n i))ᵢ]`.
@@ -78,6 +84,7 @@ coordinates are computed on projections, in terms of which the positive cone and
 public section
 
 open Matrix Algebra
+open scoped Function StarRing
 
 namespace TauCeti.ProjectionKZero
 
@@ -184,6 +191,106 @@ theorem isStarProjection_single_piSingle_single (i : ι) (p : n i) :
   rw [← Matrix.singleNonUnitalStarRingHom_apply,
     ← NonUnitalStarAlgHom.single_apply (R := ℂ) (A := fun i ↦ CStarMatrix (n i) (n i) ℂ)]
   exact (he.map _).map _
+
+/-- The minimal projections `Matrix.single p p 1` and `Matrix.single q q 1` of the `i`-th summand
+have the same class. -/
+theorem _root_.TauCeti.ProjectionMonoid.mk_single_piSingle_single_eq (i : ι) (p q : n i) :
+    ProjectionMonoid.mk _ (isStarProjection_single_piSingle_single i p) =
+      ProjectionMonoid.mk _ (isStarProjection_single_piSingle_single i q) := by
+  have hs (a b c : n i) : CStarMatrix.ofMatrix (Matrix.single a b (1 : ℂ)) *
+      CStarMatrix.ofMatrix (Matrix.single b c (1 : ℂ)) =
+      CStarMatrix.ofMatrix (Matrix.single a c (1 : ℂ)) := by
+    simp only [← CStarMatrix.ofMatrixStarAlgEquiv_apply, ← map_mul, single_mul_single_same, mul_one]
+  have hstar : star (CStarMatrix.ofMatrix (Matrix.single q p (1 : ℂ))) =
+      CStarMatrix.ofMatrix (Matrix.single p q (1 : ℂ)) := by
+    simp only [← CStarMatrix.ofMatrixStarAlgEquiv_apply, ← map_star, star_eq_conjTranspose,
+      conjTranspose_single, star_one]
+  refine ProjectionMonoid.mk_eq_mk (isMurrayVonNeumannEquivalent_single_iff.2
+    ⟨Pi.single i (CStarMatrix.ofMatrix (Matrix.single q p 1)), isStarPartialIsometry_iff.2 ?_,
+      ?_, ?_⟩) <;>
+  simp only [← Pi.single_star, ← Pi.single_mul, hstar, hs]
+
+/-- The class `[1]` of the unit is the sum of the classes of the diagonal matrix units of all the
+summands. -/
+theorem orderUnit_eq_sum_of_mk_single [Fintype ι] :
+    orderUnit (∀ i, CStarMatrix (n i) (n i) ℂ) =
+      ∑ a : Σ i, n i, GrothendieckAddGroup.of
+        (ProjectionMonoid.mk _ (isStarProjection_single_piSingle_single a.1 a.2)) := by
+  let P (a : Σ i, n i) : Matrix (Fin 1) (Fin 1) (∀ i, CStarMatrix (n i) (n i) ℂ) :=
+    Matrix.single 0 0 (Pi.single a.1 (CStarMatrix.ofMatrix (Matrix.single a.2 a.2 1)))
+  have hP (a : Σ i, n i) : IsStarProjection (P a) := isStarProjection_single_piSingle_single a.1 a.2
+  have horth : ((Finset.univ : Finset (Σ i, n i)) : Set (Σ i, n i)).Pairwise ((· ⋆⟂ ·) on P) := by
+    rintro ⟨i, p⟩ - ⟨j, q⟩ - hab
+    rw [Function.onFun, (hP _).isSelfAdjoint.isStarOrtho_iff_mul_eq_zero (hP _).isSelfAdjoint]
+    simp only [P, single_mul_single_same]
+    rcases eq_or_ne i j with rfl | hij
+    · have hpq : p ≠ q := fun h ↦ hab (by rw [h])
+      simp only [← CStarMatrix.ofMatrixStarAlgEquiv_apply, ← Pi.single_mul, ← map_mul,
+        single_mul_single_of_ne _ _ _ _ hpq, map_zero, Pi.single_zero, Matrix.single_zero]
+    · rw [Pi.single_mul_single_of_ne hij, Matrix.single_zero]
+  have hsum : ∑ a, P a = 1 := by
+    have h (i : ι) : ∑ p : n i, (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p (1 : ℂ))) :
+        ∀ i, CStarMatrix (n i) (n i) ℂ) = Pi.single i 1 := by
+      refine (map_sum (AddMonoidHom.single (fun i ↦ CStarMatrix (n i) (n i) ℂ) i) _ _).symm.trans
+        (congrArg (Pi.single i) ?_)
+      simp only [← CStarMatrix.ofMatrixStarAlgEquiv_apply, ← map_sum, sum_single_eq_diagonal,
+        diagonal_one, map_one]
+    refine (map_sum (Matrix.singleAddMonoidHom (α := ∀ i, CStarMatrix (n i) (n i) ℂ)
+      (0 : Fin 1) (0 : Fin 1)) _ _).symm.trans ?_
+    rw [Fintype.sum_sigma, Finset.sum_congr rfl fun i _ ↦ h i, Finset.univ_sum_single]
+    refine Matrix.ext fun a b ↦ ?_
+    rw [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b, Matrix.singleAddMonoidHom_apply,
+      Matrix.single_apply_same, Matrix.one_apply_eq]
+    rfl
+  rw [orderUnit_def, ← map_sum, ← ProjectionMonoid.mk_sum_of_pairwise_isStarOrtho hP horth]
+  simp only [hsum]
+
+/-- **Minimal projections generate `K₀(F)`.** Two homomorphisms out of
+`K₀(∀ i, CStarMatrix (n i) (n i) ℂ)` that agree on the classes of the minimal projections
+`Matrix.single p p 1` of the summands are equal. -/
+theorem cstarMatrixPi_addMonoidHom_ext [Finite ι] {G : Type*} [AddCommGroup G]
+    {f g : ProjectionKZero (∀ i, CStarMatrix (n i) (n i) ℂ) →+ G}
+    (h : ∀ i (p : n i), f (GrothendieckAddGroup.of (ProjectionMonoid.mk _
+        (isStarProjection_single_piSingle_single i p))) =
+      g (GrothendieckAddGroup.of (ProjectionMonoid.mk _
+        (isStarProjection_single_piSingle_single i p)))) : f = g := by
+  cases nonempty_fintype ι
+  ext x
+  obtain ⟨y, rfl⟩ := (piEquiv fun i ↦ CStarMatrix (n i) (n i) ℂ).symm.surjective x
+  simp only [piEquiv_symm_apply, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rcases isEmpty_or_nonempty (n i) with _ | hn
+  · -- An empty block is the zero algebra, whose inclusion induces zero.
+    have : Subsingleton (CStarMatrix (n i) (n i) ℂ) :=
+      CStarMatrix.ofMatrix.symm.injective.subsingleton
+    rw [map_eq_zero_of_forall_eq_zero fun r ↦ by rw [Subsingleton.elim r 0, map_zero]]
+    simp
+  · -- Otherwise `K₀` of the block is generated by the class of a minimal projection.
+    obtain ⟨p⟩ := id hn
+    have he : IsStarProjection (Matrix.single (0 : Fin 1) (0 : Fin 1)
+        (CStarMatrix.ofMatrix (Matrix.single p p (1 : ℂ)))) :=
+      isStarProjection_single_iff.2 (CStarMatrix.isStarProjection_ofMatrix_iff.2
+        (isStarProjection_single_iff.2 (.one _)))
+    have hz (z : ProjectionKZero (CStarMatrix (n i) (n i) ℂ)) : z = cstarMatrixRankEquiv (n i) z •
+        GrothendieckAddGroup.of (ProjectionMonoid.mk _ he) := by
+      apply (cstarMatrixRankEquiv (n i)).injective
+      rw [map_zsmul, cstarMatrixRankEquiv_of_mk_fin_one, Matrix.single_apply_same,
+        Equiv.symm_apply_apply, ← diagonal_single, rank_diagonal]
+      simp [Pi.single_apply]
+    rw [hz (y i)]
+    simp only [map_zsmul, map_of_mk]
+    congr 1
+    convert h i p using 4 <;> simp
+
+omit [DecidableEq ι] [∀ i, DecidableEq (n i)] in
+/-- The scale of `∀ i, CStarMatrix (n i) (n i) ℂ` generates its `K₀`-group. -/
+theorem closure_scale_cstarMatrixPi [Finite ι] :
+    AddSubgroup.closure (scale (∀ i, CStarMatrix (n i) (n i) ℂ)) = ⊤ := by
+  classical
+  rw [← QuotientAddGroup.ker_mk' (AddSubgroup.closure _), AddMonoidHom.ker_eq_top_iff]
+  refine cstarMatrixPi_addMonoidHom_ext fun i p ↦ ?_
+  rw [zero_apply, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff]
+  exact AddSubgroup.subset_closure (of_mk_mem_scale _)
 
 variable [Fintype ι] [∀ i, Nonempty (n i)]
 

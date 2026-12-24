@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.KZero
+public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Order
 
 /-!
 # Projection cancellation
@@ -36,8 +36,14 @@ exactly when they have the same rank, and rank is additive on block sums.
   cancellation is injectivity of the class map `V(R) → K₀(R)`.
 * `TauCeti.ProjectionKZero.of_mk_eq_of_mk_iff_of_hasProjectionCancellation`: under projection
   cancellation, `[p] = [q]` in `K₀(R)` exactly when `p ∼ q`.
+* `TauCeti.HasProjectionCancellation.of_injective_of_mul_mem_range`: projection cancellation passes
+  to ideals.
 * `TauCeti.hasProjectionCancellation_iff_one`: over a unital star ring, cancelling identity
   matrices suffices.
+* `TauCeti.ProjectionKZero.mem_scale_of_add_mem_scale`: under projection cancellation the scale is
+  hereditary in the positive cone.
+* `TauCeti.ProjectionKZero.map_orderUnit_eq_orderUnit_iff`: into a unital star ring with projection
+  cancellation, a homomorphism is unital exactly when it preserves `[1]`.
 
 ## References
 
@@ -132,6 +138,15 @@ theorem isMurrayVonNeumannEquivalent (h : HasProjectionCancellation R) {p : Matr
   have := hasProjectionCancellation_iff_isCancelAdd.1 h
   hpqr.fromBlocks_right_cancel
 
+/-- Projection cancellation passes to ideals: if `f : R → S` is an injective star ring homomorphism
+whose range is a left ideal of `S`, and `S` has projection cancellation, then so does `R`. -/
+theorem of_injective_of_mul_mem_range {S : Type*} [NonUnitalSemiring S] [StarRing S]
+    (h : HasProjectionCancellation S) {f : R →⋆ₙ+* S} (hf : Function.Injective f)
+    (hr : ∀ s r, s * f r ∈ Set.range f) : HasProjectionCancellation R := fun _ _ _ p q r hpqr ↦ by
+  have hpqr' := hpqr.map f
+  simp only [fromBlocks_map, Matrix.map_zero _ (map_zero f)] at hpqr'
+  exact (h.isMurrayVonNeumannEquivalent hpqr').of_map hf hr
+
 end HasProjectionCancellation
 
 /-- Under projection cancellation, matrix projections have the same class in `K₀(R)` exactly
@@ -161,6 +176,49 @@ theorem hasProjectionCancellation_iff_one {A : Type*} [Ring A] [StarRing A] :
   obtain ⟨_, h'⟩ := (ProjectionKZero.of_mk_eq_of_mk_iff_exists_one hp hq).1
     ((ProjectionKZero.of_mk_eq_of_mk_iff hp hq).2 ⟨j, r, hpqr⟩)
   exact h p q h'
+
+namespace ProjectionKZero
+
+/-- **The scale is hereditary.** Under projection cancellation, if a sum of two elements of the
+positive cone `K₀(R)⁺` is the class of a projection of `R`, then so is each summand. -/
+theorem mem_scale_of_add_mem_scale (h : HasProjectionCancellation R) {x y : ProjectionKZero R}
+    (hx : x ∈ positiveCone R) (hy : y ∈ positiveCone R) (hxy : x + y ∈ scale R) : x ∈ scale R := by
+  obtain ⟨k, p, hp, rfl⟩ := mem_positiveCone_iff_exists_mk.1 hx
+  obtain ⟨l, q, hq, rfl⟩ := mem_positiveCone_iff_exists_mk.1 hy
+  obtain ⟨r, hr, hrpq⟩ := mem_scale_iff.1 hxy
+  rw [← map_add, ← ProjectionMonoid.mk_fromBlocks,
+    of_mk_eq_of_mk_iff_of_hasProjectionCancellation h] at hrpq
+  -- A partial isometry `v` from `r` to `p ⊕ q` restricts to one from a subprojection of `r` to `p`.
+  obtain ⟨v, -, hv, hvv⟩ := hrpq.exists_mul_conjTranspose_mul_self_eq
+  have hvp : v.toRows₁ * v.toRows₁ᴴ = p := by
+    ext i j
+    simpa [Matrix.mul_apply] using congr_fun₂ hv (Sum.inl i) (Sum.inl j)
+  have hpv : p * v.toRows₁ = v.toRows₁ := by
+    ext i j
+    simpa [hv, Matrix.mul_apply] using congr_fun₂ hvv (Sum.inl i) j
+  have hequiv := isMurrayVonNeumannEquivalent_of_mul_conjTranspose_mul_self_eq
+    (v := v.toRows₁) (by rw [hvp, hpv])
+  refine mem_scale_iff.2 ⟨_, hequiv.isStarProjection_left, congrArg _ ?_⟩
+  rw [ProjectionMonoid.mk_eq_mk_iff]
+  rwa [hvp] at hequiv
+
+/-- **Unitality is detected on `K₀`.** Let `f : A → B` be a star ring homomorphism of unital star
+rings, not necessarily preserving the unit, and let `B` have projection cancellation. Then
+`K₀(f)` sends `[1]` to `[1]` exactly when `f 1 = 1`. -/
+theorem map_orderUnit_eq_orderUnit_iff {A B : Type*} [Semiring A] [StarRing A] [Ring B]
+    [StarRing B] (h : HasProjectionCancellation B) (f : A →⋆ₙ+* B) :
+    map f (orderUnit A) = orderUnit B ↔ f 1 = 1 := by
+  refine ⟨fun hf ↦ ?_, map_orderUnit f⟩
+  have := hasProjectionCancellation_iff_isCancelAdd.1 h
+  have hp : IsStarProjection ((1 : Matrix (Fin 1) (Fin 1) A).map f) :=
+    (IsStarProjection.one _).matrix_map f
+  rw [orderUnit_def, orderUnit_def, map_of_mk,
+    (hasProjectionCancellation_iff_grothendieckAddGroupOf_injective.1 h).eq_iff,
+    ← ProjectionMonoid.mk_add_mk_one_sub hp, left_eq_add, ProjectionMonoid.mk_eq_zero_iff,
+    sub_eq_zero] at hf
+  simpa using (congr_fun₂ hf 0 0).symm
+
+end ProjectionKZero
 
 /-- The zero ring has projection cancellation: `V(R)` has a single element. -/
 theorem hasProjectionCancellation_of_subsingleton [Subsingleton R] :

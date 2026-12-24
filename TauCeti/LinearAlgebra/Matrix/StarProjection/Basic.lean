@@ -35,6 +35,9 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   homomorphism is a matrix projection.
 * `IsStarProjection.exists_isStarProjection_matrix_map_eq`: along an injective star ring
   homomorphism, a matrix projection with entries in its range is the image of a matrix projection.
+* `Matrix.isStarProjection_map_iff`: an injective star ring homomorphism preserves and reflects
+  matrix projections.
+* `Matrix.isStarProjection_single_iff`: `single i i p` is a star projection iff `p` is.
 * `Matrix.isStarProjection_comp_iff`: flattening preserves and reflects matrix projections.
 * `Matrix.conjTranspose_mul_eq_zero_of_mul_eq_zero` and
   `Matrix.mul_conjTranspose_eq_zero_of_mul_eq_zero`: if `a * b = 0` and `a` (respectively `b`)
@@ -101,6 +104,16 @@ theorem _root_.IsStarProjection.exists_isStarProjection_matrix_map_eq {S F : Typ
     rw [star_eq_conjTranspose, conjTranspose_map _ (map_star f), hqp, ← star_eq_conjTranspose,
       hp.isSelfAdjoint.star_eq]
 
+/-- The entrywise image of a matrix under an injective star ring homomorphism is a matrix projection
+if and only if the matrix is. -/
+theorem isStarProjection_map_iff {S F : Type*} [NonUnitalNonAssocSemiring R] [Star R]
+    [NonUnitalNonAssocSemiring S] [Star S] [FunLike F R S] [NonUnitalRingHomClass F R S]
+    [StarHomClass F R S] {f : F} (hf : Function.Injective f) {p : Matrix m m R} :
+    IsStarProjection (p.map f) ↔ IsStarProjection p := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.matrix_map f⟩
+  obtain ⟨q, hq, hqp⟩ := h.exists_isStarProjection_matrix_map_eq hf fun i j ↦ ⟨p i j, rfl⟩
+  rwa [← Matrix.map_injective hf hqp]
+
 /-- A diagonal matrix is a star projection if and only if every diagonal entry is a star
 projection. -/
 @[simp]
@@ -109,6 +122,18 @@ theorem isStarProjection_diagonal_iff [NonUnitalNonAssocSemiring R] [StarRing R]
   simp [isStarProjection_iff, IsIdempotentElem, IsSelfAdjoint, star_eq_conjTranspose,
     diagonal_conjTranspose, Pi.star_def, diagonal_mul_diagonal, diagonal_eq_diagonal_iff,
     forall_and]
+
+/-- The matrix with single nonzero entry `p`, on the diagonal, is a star projection if and only if
+`p` is. -/
+@[simp]
+theorem isStarProjection_single_iff [NonUnitalNonAssocSemiring R] [StarRing R] [DecidableEq m]
+    {i : m} {p : R} : IsStarProjection (single i i p) ↔ IsStarProjection p := by
+  rw [← diagonal_single, isStarProjection_diagonal_iff]
+  refine ⟨fun h ↦ by simpa using h i, fun h j ↦ ?_⟩
+  rcases eq_or_ne j i with rfl | hj
+  · rwa [Pi.single_eq_same]
+  · rw [Pi.single_eq_of_ne hj]
+    exact .zero R
 
 /-- The coordinate projector onto the coordinates in a set of indices is a star projection. -/
 theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R] [DecidableEq m]

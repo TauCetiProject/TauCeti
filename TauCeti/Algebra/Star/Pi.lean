@@ -20,6 +20,8 @@ equivalences for products indexed by a `Unique` type:
 
 * `NonUnitalStarAlgHom.single`: the single-coordinate inclusion `A i →⋆ₙₐ[R] ∀ j, A j` sending `x`
   to `Pi.single i x`.
+* `StarAlgEquiv.piCongrRight`: the `⋆`-algebra equivalence of products induced by a family of
+  `⋆`-algebra equivalences of the factors.
 * `StarAlgEquiv.funUnique`: the `⋆`-algebra equivalence `(ι → A) ≃⋆ₐ[R] A` for `[Unique ι]`, built
   from `AlgEquiv.funUnique`.
 * `NonUnitalStarAlgHom.singleFunUnique`: the single-coordinate inclusion
@@ -93,6 +95,43 @@ end Single
 end NonUnitalStarAlgHom
 
 namespace StarAlgEquiv
+
+section PiCongrRight
+
+variable {R ι : Type*} {A B : ι → Type*} [∀ i, Add (A i)] [∀ i, Mul (A i)] [∀ i, SMul R (A i)]
+  [∀ i, Star (A i)] [∀ i, Add (B i)] [∀ i, Mul (B i)] [∀ i, SMul R (B i)] [∀ i, Star (B i)]
+
+/-- A family of `⋆`-algebra equivalences `A i ≃⋆ₐ[R] B i` induces a `⋆`-algebra equivalence of the
+products, acting on each component. -/
+def piCongrRight (e : ∀ i, A i ≃⋆ₐ[R] B i) : (∀ i, A i) ≃⋆ₐ[R] ∀ i, B i :=
+  { Equiv.piCongrRight fun i ↦ (e i).toEquiv with
+    map_add' x y := funext fun i ↦ map_add (e i) (x i) (y i)
+    map_mul' x y := funext fun i ↦ map_mul (e i) (x i) (y i)
+    map_star' x := funext fun i ↦ map_star (e i) (x i)
+    map_smul' c x := funext fun i ↦ map_smul (e i) c (x i) }
+
+/-- `StarAlgEquiv.piCongrRight e` acts by `e i` on the `i`-th component. -/
+@[simp]
+theorem piCongrRight_apply (e : ∀ i, A i ≃⋆ₐ[R] B i) (x : ∀ i, A i) (i : ι) :
+    piCongrRight e x i = e i (x i) :=
+  (rfl)
+
+/-- The inverse of `StarAlgEquiv.piCongrRight e` is induced by the inverses of the `e i`. -/
+@[simp]
+theorem piCongrRight_symm (e : ∀ i, A i ≃⋆ₐ[R] B i) :
+    (piCongrRight e).symm = piCongrRight fun i ↦ (e i).symm :=
+  (rfl)
+
+/-- `StarAlgEquiv.piCongrRight e` maps the elements supported at `i` to the elements supported at
+`i`. -/
+theorem piCongrRight_single {R ι : Type*} [DecidableEq ι] {A B : ι → Type*}
+    [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, SMul R (A i)] [∀ i, Star (A i)]
+    [∀ i, NonUnitalNonAssocSemiring (B i)] [∀ i, SMul R (B i)] [∀ i, Star (B i)]
+    (e : ∀ i, A i ≃⋆ₐ[R] B i) (i : ι) (x : A i) :
+    piCongrRight e (Pi.single i x) = Pi.single i (e i x) :=
+  funext fun j ↦ (Pi.apply_single (fun j ↦ e j) (fun j ↦ map_zero (e j)) i x j)
+
+end PiCongrRight
 
 section Unique
 

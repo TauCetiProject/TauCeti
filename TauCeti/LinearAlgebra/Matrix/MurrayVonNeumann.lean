@@ -77,6 +77,11 @@ spectral order (`Matrix.conjTranspose_mul_self_eq_zero`).
   `Matrix.IsMurrayVonNeumannEquivalent.rank_eq`: diagonal matrix units of any sizes are
   equivalent, and over a commutative star ring with the strong rank condition equivalent
   projections have equal rank.
+* `Matrix.isMurrayVonNeumannEquivalent_single_iff`: single diagonal entries `p` and `q`, in matrices
+  of any sizes, are equivalent exactly when `p` and `q` are the initial and final projections of a
+  partial isometry of `R`.
+* `Matrix.IsMurrayVonNeumannEquivalent.of_map`: an injective star ring homomorphism onto a left
+  ideal reflects equivalence.
 * `Matrix.isMurrayVonNeumannEquivalent_comp_iff`: the flattening `M_k(M_n(R)) ≅ M_{k × n}(R)` of
   Mathlib's `Matrix.comp` preserves and reflects equivalence of projections.
 * `Matrix.isMurrayVonNeumannEquivalent_comp_map_singleNonUnitalStarRingHom`: the flattening of the
@@ -324,6 +329,30 @@ theorem IsMurrayVonNeumannEquivalent.exists_mul_conjTranspose_mul_self_eq {p : M
       hp.isIdempotentElem.eq, hp.isIdempotentElem.eq]
   · rw [hq', ← hvq, Matrix.mul_assoc, ← Matrix.mul_assoc vᴴ, hvp, ← Matrix.mul_assoc, hvpp]
 
+/-- **Ideals reflect equivalence.** Let `f : R → S` be an injective star ring homomorphism whose
+range is a left ideal of `S`, such as the inclusion of an ideal or of a nonunital algebra in its
+unitization. Matrix projections over `R` whose images over `S` are Murray–von Neumann equivalent
+are equivalent over `R`. -/
+theorem IsMurrayVonNeumannEquivalent.of_map {S F : Type*} [NonUnitalSemiring S] [StarRing S]
+    [FunLike F R S] [NonUnitalRingHomClass F R S] [StarHomClass F R S] {f : F}
+    (hf : Function.Injective f) (hr : ∀ s r, s * f r ∈ Set.range f) {p : Matrix m m R}
+    {q : Matrix n n R} (h : IsMurrayVonNeumannEquivalent (p.map f) (q.map f)) :
+    IsMurrayVonNeumannEquivalent p q := by
+  obtain ⟨v, hvp, hvq, hv⟩ := h.exists_mul_conjTranspose_mul_self_eq
+  -- The entries of `v = v * f(p)` lie in the range of `f`.
+  have hvr (i : n) (j : m) : v i j ∈ Set.range f := by
+    rw [← hv, Matrix.mul_assoc, hvp, Matrix.mul_apply]
+    exact sum_mem (S := AddMonoidHom.mrange (f : R →+ S)) fun k _ ↦ hr _ _
+  choose w hw using hvr
+  obtain rfl : (Matrix.of w).map f = v := Matrix.ext hw
+  refine ⟨(isStarProjection_map_iff hf).1 h.isStarProjection_left,
+    (isStarProjection_map_iff hf).1 h.isStarProjection_right, Matrix.of w,
+    Matrix.map_injective hf ?_, Matrix.map_injective hf ?_⟩
+  · dsimp only
+    rw [← hvp, ← conjTranspose_map f fun _ ↦ map_star f _, ← Matrix.map_mul]
+  · dsimp only
+    rw [← hvq, ← conjTranspose_map f fun _ ↦ map_star f _, ← Matrix.map_mul]
+
 /-- Square matrix projections are equivalent exactly when they are the initial and final
 projections of a partial isometry. -/
 theorem isMurrayVonNeumannEquivalent_iff_exists_isStarPartialIsometry {p q : Matrix m m R} :
@@ -334,6 +363,37 @@ theorem isMurrayVonNeumannEquivalent_iff_exists_isStarPartialIsometry {p q : Mat
     exact ⟨v, isStarPartialIsometry_iff.mpr hv, hvp, hvq⟩
   · rintro ⟨v, hv, rfl, rfl⟩
     exact hv.isMurrayVonNeumannEquivalent
+
+/-- Elements `p` and `q` of `R`, placed on the diagonals of matrices of any sizes, are equivalent
+exactly when they are the initial and final projections of a partial isometry of `R`. -/
+theorem isMurrayVonNeumannEquivalent_single_iff [DecidableEq m] [DecidableEq n] {i : m} {j : n}
+    {p q : R} :
+    IsMurrayVonNeumannEquivalent (single i i p) (single j j q) ↔
+      ∃ v : R, IsStarPartialIsometry v ∧ star v * v = p ∧ v * star v = q := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨v, hvp, hvq, hv⟩ := h.exists_mul_conjTranspose_mul_self_eq
+    -- `v = single j j q * v = v * single i i p` is supported at the entry `(j, i)`.
+    have hv₁ (k : n) (hk : k ≠ j) : v k i = 0 := by
+      rw [← hv, hvq, single_mul_apply_of_ne _ _ _ _ _ hk]
+    have hv₂ (k : m) (hk : k ≠ i) : v j k = 0 := by
+      rw [← hv, Matrix.mul_assoc, hvp, mul_single_apply_of_ne _ _ _ _ _ hk]
+    have h₁ : star (v j i) * v j i = p := by
+      have := congr_fun₂ hvp i i
+      rw [single_apply_same, Matrix.mul_apply,
+        Finset.sum_eq_single j (fun k _ hk ↦ by rw [hv₁ k hk, mul_zero]) (by simp)] at this
+      simpa using this
+    have h₂ : v j i * star (v j i) = q := by
+      have := congr_fun₂ hvq j j
+      rw [single_apply_same, Matrix.mul_apply,
+        Finset.sum_eq_single i (fun k _ hk ↦ by rw [hv₂ k hk, zero_mul]) (by simp)] at this
+      simpa using this
+    refine ⟨v j i, isStarPartialIsometry_iff.mpr ?_, h₁, h₂⟩
+    conv_rhs => rw [← hv, hvq]
+    rw [h₂, single_mul_apply_same]
+  · rintro ⟨v, hv, rfl, rfl⟩
+    refine ⟨isStarProjection_single_iff.2 hv.isStarProjection_star_mul_self,
+      isStarProjection_single_iff.2 hv.isStarProjection_mul_star_self, single j i v, ?_, ?_⟩ <;>
+    simp
 
 /-- **Orthogonal sums.** If `p ∼ p'` and `q ∼ q'`, where `p` is orthogonal to `q` and `p'` to `q'`,
 then `p + q ∼ p' + q'`. -/
