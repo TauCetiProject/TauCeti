@@ -55,6 +55,8 @@ Right translates of a basis of a subalgebra `O` span the right translate of `O`.
   algebra is regular in the subalgebra.
 * `Subalgebra.codRestrictOfInjective`: lift a subalgebra contained in the range of an injective
   algebra homomorphism into the source algebra.
+* `AlgHom.subalgebraComap`: the restriction of an algebra homomorphism to the preimage of a
+  subalgebra, with values in that subalgebra.
 * `AlgHom.equivOfRangeEq`: an injective homomorphism gives an equivalence with a specified
   subalgebra equal to its range.
 * `AlgHom.comp_val_range_eq_iff`: two homomorphisms agree on the range of `f` exactly when
@@ -122,6 +124,29 @@ theorem equivMapPiSemilinear_symm_apply (O : Subalgebra R D) (f : D ≃ₐ[R] E)
     equivMapSemilinear_symm_apply]
 
 end Transport
+
+section SubalgebraComap
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+
+/-- An algebra homomorphism restricts to a homomorphism from the preimage of a subalgebra of the
+codomain to that subalgebra. This is the version for algebras of `LinearMap.submoduleComap`; the
+restriction to the image of a subalgebra of the domain is `AlgHom.subalgebraMap`. -/
+def _root_.AlgHom.subalgebraComap (f : A →ₐ[R] B) (S : Subalgebra R B) : S.comap f →ₐ[R] S :=
+  (f.comp (S.comap f).val).codRestrict S fun x ↦ (S.mem_comap f x).mp x.property
+
+/-- The restriction to a preimage is given by the original homomorphism. -/
+@[simp]
+theorem _root_.AlgHom.subalgebraComap_coe_apply (f : A →ₐ[R] B) (S : Subalgebra R B)
+    (x : S.comap f) : (f.subalgebraComap S x : B) = f x :=
+  (rfl)
+
+/-- The restriction of a surjective homomorphism to the preimage of a subalgebra is surjective. -/
+theorem _root_.AlgHom.subalgebraComap_surjective {f : A →ₐ[R] B} (hf : Function.Surjective f)
+    (S : Subalgebra R B) : Function.Surjective (f.subalgebraComap S) :=
+  f.toLinearMap.submoduleComap_surjective_of_surjective (Subalgebra.toSubmodule S) hf
+
+end SubalgebraComap
 
 variable {R₁ R₂ A : Type*} [CommSemiring R₁] [CommSemiring R₂] [Semiring A] [Algebra R₁ A]
   [Algebra R₂ A]

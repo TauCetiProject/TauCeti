@@ -37,6 +37,9 @@ algebraic version of the cotangent Lie algebroid of a Poisson manifold.
   `LieRing`, `LieAlgebra`, `LieRingModule`, `LieRinehartRing` and `LieRinehartAlgebra` given by `π`.
   The identification with `Ω[A⁄R]` is `TauCeti.PoissonBracket.ofKaehler`, and the universal
   derivation is `TauCeti.PoissonBracket.d`.
+* `TauCeti.PoissonBracket.Cotangent.lift`: the morphism of Lie–Rinehart algebras from the cotangent
+  Lie–Rinehart algebra to `L` induced by a derivation `A → L` compatible with the brackets and
+  anchors.
 * `TauCeti.PoissonBracket.IsPoissonHom.cotangentMap`: the morphism of Lie–Rinehart algebras induced
   by a Poisson homomorphism.
 
@@ -48,6 +51,7 @@ algebraic version of the cotangent Lie algebroid of a Poisson manifold.
 * `TauCeti.PoissonBracket.d_lie_d`: `⁅da, db⁆ = d{a, b}`.
 * `TauCeti.PoissonBracket.anchor_ofKaehler`: the anchor is the Hamiltonian map.
 * `TauCeti.PoissonBracket.eq_lie_of_leibniz`: uniqueness of the bracket.
+* `TauCeti.PoissonBracket.Cotangent.eq_lift`: uniqueness of the induced morphism.
 * `TauCeti.PoissonBracket.IsPoissonHom.cotangentMap_id`,
   `TauCeti.PoissonBracket.IsPoissonHom.cotangentMap_comp`: functoriality.
 
@@ -408,6 +412,83 @@ theorem eq_lie_of_leibniz {β : π.Cotangent → π.Cotangent → π.Cotangent}
     | add y z ihy ihz => rw [hadd, ihy, ihz, lie_add]
   exact step x (fun b ↦ by
     rw [hskew, step (π.d b) (fun c ↦ by rw [hd, d_lie_d]) x, lie_skew]) y
+
+end Cotangent
+
+/-! ### Morphisms out of the cotangent Lie–Rinehart algebra -/
+
+namespace Cotangent
+
+variable {π : PoissonBracket R A} {L : Type*} [LieRing L] [LieAlgebra R L] [Module A L]
+  [LieRingModule L A]
+
+/-- Two morphisms from the cotangent Lie–Rinehart algebra over the identity agree when they agree on
+exact differentials. -/
+theorem hom_ext {f g : LieRinehartAlgebra.Hom (.id R A) π.Cotangent L}
+    (h : ∀ a, f (π.d a) = g (π.d a)) : f = g :=
+  LieRinehartAlgebra.Hom.ext fun x ↦ by
+    induction x using Cotangent.inductionOn with
+    | d a => exact h a
+    | smul a x ih => rw [f.map_smul_apply, g.map_smul_apply, ih]
+    | add x y ihx ihy => rw [map_add, map_add, ihx, ihy]
+
+variable [LieRinehartRing A L] [LieRinehartAlgebra R A L]
+
+/-- **The universal property of the cotangent Lie–Rinehart algebra.** Let `L` be a Lie–Rinehart
+algebra over `A` and let `D : A → L` be a derivation such that `D a` acts on `A` as the Hamiltonian
+derivation `{a, ·}` and `⁅D a, D b⁆ = D {a, b}`. Then `da ↦ D a` extends to a morphism of
+Lie–Rinehart algebras from the cotangent Lie–Rinehart algebra to `L`. -/
+noncomputable def lift (D : Derivation R A L) (hact : ∀ a b, ⁅D a, b⁆ = π a b)
+    (hlie : ∀ a b, ⁅D a, D b⁆ = D (π a b)) :
+    LieRinehartAlgebra.Hom (.id R A) π.Cotangent L :=
+  let f : π.Cotangent →ₗ[A] L := D.liftKaehlerDifferential ∘ₗ π.ofKaehler.symm.toLinearMap
+  have hd (a : A) : f (π.d a) = D a := by simp [f]
+  have hf (x : π.Cotangent) (a : A) : ⁅x, a⁆ = ⁅f x, a⁆ := by
+    induction x using Cotangent.inductionOn with
+    | d b => rw [hd, hact, d_lie]
+    | smul b x ih => rw [map_smul, LieRinehartRing.lie_smul_eq_mul, ih,
+        LieRinehartRing.lie_smul_eq_mul]
+    | add x y ihx ihy => rw [map_add, add_lie, add_lie, ihx, ihy]
+  -- The bracket is compatible with `f` in the second argument as soon as it is on exact
+  -- differentials there; by skew-symmetry this applies to both arguments.
+  have step (x : π.Cotangent) (h : ∀ b, f ⁅x, π.d b⁆ = ⁅f x, D b⁆) (y : π.Cotangent) :
+      f ⁅x, y⁆ = ⁅f x, f y⁆ := by
+    induction y using Cotangent.inductionOn with
+    | d b => rw [h, hd]
+    | smul b y ih => rw [LieRinehartRing.leibniz_smul_right, map_add, map_smul, map_smul,
+        map_smul, LieRinehartRing.leibniz_smul_right, ih, hf]
+    | add y z ihy ihz => rw [lie_add, map_add, map_add, lie_add, ihy, ihz]
+  { toFun := f
+    map_add' := map_add f
+    map_smul' r x := by
+      rw [← algebraMap_smul A r x, map_smul, RingHom.id_apply, algebraMap_smul]
+    map_lie' {x y} := step x (fun b ↦ by
+      rw [← lie_skew, map_neg, step (π.d b) (fun c ↦ by rw [d_lie_d, hd, hd, hlie]) x, hd,
+        lie_skew]) y
+    map_smul_apply' := map_smul f
+    apply_lie' a x := hf x a }
+
+section Lift
+
+variable (D : Derivation R A L) (hact : ∀ a b, ⁅D a, b⁆ = π a b)
+  (hlie : ∀ a b, ⁅D a, D b⁆ = D (π a b))
+
+/-- The induced morphism is the linear map on differentials induced by the derivation. -/
+@[simp]
+theorem lift_ofKaehler (α : Ω[A⁄R]) :
+    lift D hact hlie (π.ofKaehler α) = D.liftKaehlerDifferential α := (rfl)
+
+/-- The induced morphism sends `da` to `D a`. -/
+@[simp]
+theorem lift_d (a : A) : lift D hact hlie (π.d a) = D a := by
+  rw [← ofKaehler_D, lift_ofKaehler, Derivation.liftKaehlerDifferential_comp_D]
+
+/-- The induced morphism is the only one with the given values on exact differentials. -/
+theorem eq_lift {f : LieRinehartAlgebra.Hom (.id R A) π.Cotangent L} (h : ∀ a, f (π.d a) = D a) :
+    f = lift D hact hlie :=
+  hom_ext fun a ↦ by rw [h, lift_d]
+
+end Lift
 
 end Cotangent
 
