@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Smoothing
 public import Mathlib.LinearAlgebra.Pi
-public import Mathlib.Algebra.Group.Equiv.TypeTags
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Combinatorics.SimpleGraph.Metric
 import Mathlib.LinearAlgebra.Dimension.Constructions
