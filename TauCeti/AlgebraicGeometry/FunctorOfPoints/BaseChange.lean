@@ -30,6 +30,8 @@ A *functor on rings* is a functor `Y : CommRingCat ⥤ Type`. For a ring `R`, th
 * `CategoryTheory.Functor.baseChange Y s`: for an `R`-algebra `S`, the *base change*
   `Y_S = Y ×_{Hom(R, -)} Hom(S, -)`, contravariant in `S`: a map `S ⟶ T` of `R`-algebras gives the
   transition map `Y_T ⟶ Y_S`.
+* `CategoryTheory.Functor.mapBaseChange f h`: the map `Y_S ⟶ Z_S` of base changes induced by a
+  map `f : Y ⟶ Z` of functors over `R`, functorial in `f`.
 * `CategoryTheory.Functor.zeroLocus Y s I`: for a subset `I ⊆ R`, the subfunctor `Y_{I=0}` of the
   points whose structure map kills `I`; over a local ring, the zero locus of the maximal ideal is
   the *closed fibre* `CategoryTheory.Functor.closedFiber Y s`.
@@ -116,6 +118,50 @@ theorem relativelyRepresentable_baseChangeFst (S : (Under R)ᵒᵖ) :
     uliftCoyoneda.{w}.relativelyRepresentable (Y.baseChangeFst s S) :=
   IsStableUnderBaseChange.of_isPullback (Y.isPullback_baseChange s S).flip
     (relativelyRepresentable.map _ _)
+
+/-! ### Functoriality of base change in the functor -/
+
+section mapBaseChange
+
+variable {Y s} {Z : CommRingCat.{u} ⥤ Type (max w u)} {t : Z ⟶ uliftCoyoneda.{w}.obj (op R)}
+  (f : Y ⟶ Z) (h : f ≫ t = s)
+
+/-- The map `Y_S ⟶ Z_S` of base changes induced by a map `f : Y ⟶ Z` of functors over `R`,
+`(y, φ) ↦ (f y, φ)`, natural in the `R`-algebra `S`. -/
+noncomputable def mapBaseChange : Y.baseChange s ⟶ Z.baseChange t where
+  app S := (Z.isPullback_baseChange t S).lift (Y.baseChangeFst s S ≫ f) (Y.baseChangeSnd s S) <| by
+    rw [Category.assoc, h, (Y.isPullback_baseChange s S).w]
+  naturality S T φ := (Z.isPullback_baseChange t T).hom_ext (by simp) (by simp)
+
+/-- The map of base changes followed by the projection to `Z` is the projection to `Y`
+followed by `f`. -/
+@[reassoc (attr := simp)]
+lemma mapBaseChange_app_baseChangeFst (S : (Under R)ᵒᵖ) :
+    (mapBaseChange f h).app S ≫ Z.baseChangeFst t S = Y.baseChangeFst s S ≫ f :=
+  IsPullback.lift_fst _ _ _ _
+
+/-- The map of base changes preserves the structure maps. -/
+@[reassoc (attr := simp)]
+lemma mapBaseChange_app_baseChangeSnd (S : (Under R)ᵒᵖ) :
+    (mapBaseChange f h).app S ≫ Z.baseChangeSnd t S = Y.baseChangeSnd s S :=
+  IsPullback.lift_snd _ _ _ _
+
+variable (Y s) in
+/-- The identity induces the identity on base changes. -/
+@[simp]
+lemma mapBaseChange_id : mapBaseChange (𝟙 Y) (Category.id_comp s) = 𝟙 (Y.baseChange s) := by
+  ext S : 2
+  exact (Y.isPullback_baseChange s S).hom_ext (by simp) (by simp)
+
+/-- A composite induces the composite of the maps of base changes. -/
+lemma mapBaseChange_comp {V : CommRingCat.{u} ⥤ Type (max w u)}
+    {v : V ⟶ uliftCoyoneda.{w}.obj (op R)} (g : Z ⟶ V) (h' : g ≫ v = t) :
+    mapBaseChange (f ≫ g) (by rw [Category.assoc, h', h]) =
+      mapBaseChange f h ≫ mapBaseChange g h' := by
+  ext S : 2
+  exact (V.isPullback_baseChange v S).hom_ext (by simp) (by simp)
+
+end mapBaseChange
 
 /-! ### Zero loci and unit loci -/
 

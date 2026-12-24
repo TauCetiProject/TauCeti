@@ -68,7 +68,7 @@ theorem MaximalUnipotent.le_of_le_normalizer (K : Type*) [Field K] [Algebra K A]
     have hσ (a : G) : IsNilpotent ((ρ a).val - 1) ↔ IsNilpotent (σ a - 1) := by
       rw [← IsNilpotent.map_iff (Algebra.lmul_injective (R := K) (A := A)),
         map_sub, map_one]
-      rfl
+      simp [σ]
     intro y hy
     exact (hσ y).mpr (σ.isNilpotent_sub_one_of_mem_sup_of_le_normalizer_isUnipotent W X hn
       (fun w ↦ (hσ _).mp (hp.unipotent w w.property)) (fun x ↦ (hσ _).mp (hu x x.property)) hy)

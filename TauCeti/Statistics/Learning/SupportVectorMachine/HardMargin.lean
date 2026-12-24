@@ -58,6 +58,10 @@ The definitions `TauCeti.hardFeasible`, `TauCeti.IsHardMarginSolution`,
 ## Main results
 
 * `TauCeti.convex_hardFeasible`: the feasible set is convex.
+* `TauCeti.inv_smul_mem_hardFeasible`: a pair whose constraint values are all at least `c > 0`
+  becomes feasible once divided by `c`.
+* `TauCeti.IsHardMarginSolution.norm_fst_sub_fst_sq_le`: a feasible pair `q` and a solution `p`
+  satisfy `‖q.1 - p.1‖ ^ 2 ≤ 2 * (‖q.1‖ ^ 2 - ‖p.1‖ ^ 2)`.
 * `TauCeti.IsHardMarginSolution.fst_eq`: for arbitrary real labels, all solutions have the same
   weight vector.
 * `TauCeti.IsHardMarginSolution.unique`: for arbitrary real labels, a solution with a nonzero
@@ -130,6 +134,17 @@ private theorem fst_ne_zero_of_mem_hardFeasible_of_exists (hp : p ∈ hardFeasib
   let ⟨_, hj⟩ := hneg
   fst_ne_zero_of_mem_hardFeasible hp (hj.trans_le (by norm_num)) (zero_le_one.trans_eq hi.symm)
 
+/-- If every constraint value of `q` is at least `c > 0`, then `q / c` is feasible. The family of
+points may be infinite and the labels are arbitrary real numbers. -/
+theorem inv_smul_mem_hardFeasible {c : ℝ} (hc : 0 < c) (h : ∀ i, c ≤ y i * (⟪q.1, x i⟫ + q.2)) :
+    c⁻¹ • q ∈ hardFeasible x y := by
+  refine mem_hardFeasible.2 fun i => ?_
+  have key : y i * (⟪(c⁻¹ • q).1, x i⟫ + (c⁻¹ • q).2) = c⁻¹ * (y i * (⟪q.1, x i⟫ + q.2)) := by
+    simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, real_inner_smul_left]
+    ring
+  rw [key, ← inv_mul_cancel₀ hc.ne']
+  exact mul_le_mul_of_nonneg_left (h i) (inv_nonneg.2 hc.le)
+
 /-- A hard-margin solution is feasible. -/
 theorem IsHardMarginSolution.mem_hardFeasible (h : IsHardMarginSolution x y p) :
     p ∈ hardFeasible x y :=
@@ -150,6 +165,20 @@ private theorem IsHardMarginSolution.midpoint_mem_hardFeasible (hp : IsHardMargi
     (hq : IsHardMarginSolution x y q) : (1 / 2 : ℝ) • p + (1 / 2 : ℝ) • q ∈ hardFeasible x y :=
   convex_hardFeasible x y hp.mem_hardFeasible hq.mem_hardFeasible (by norm_num) (by norm_num)
     (by norm_num)
+
+/-- **Quadratic growth at a solution.** If `p` solves the hard-margin problem and `q` is
+feasible, then `‖q.1 - p.1‖ ^ 2 ≤ 2 * (‖q.1‖ ^ 2 - ‖p.1‖ ^ 2)`. The labels are arbitrary real
+numbers. -/
+theorem IsHardMarginSolution.norm_fst_sub_fst_sq_le (hp : IsHardMarginSolution x y p)
+    (hq : q ∈ hardFeasible x y) : ‖q.1 - p.1‖ ^ 2 ≤ 2 * (‖q.1‖ ^ 2 - ‖p.1‖ ^ 2) := by
+  -- The midpoint of `q` and `p` is feasible, hence no shorter than `p`.
+  have hle := hp.norm_le (convex_hardFeasible x y hq hp.mem_hardFeasible (by norm_num : (0 : ℝ) ≤
+    1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num))
+  rw [Prod.fst_add, Prod.smul_fst, Prod.smul_fst, ← smul_add, norm_smul,
+    Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2)] at hle
+  have h2 : (2 * ‖p.1‖) ^ 2 ≤ ‖q.1 + p.1‖ ^ 2 :=
+    pow_le_pow_left₀ (by positivity) (by linarith) 2
+  linarith [parallelogram_law_with_norm ℝ q.1 p.1]
 
 /-! ### The distance between the classes -/
 

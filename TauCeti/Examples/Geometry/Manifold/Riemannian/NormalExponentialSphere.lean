@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Along
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential.Euclidean
 
 /-!
 # The normal exponential of the unit sphere
@@ -26,6 +25,9 @@ So the sign of the normal coordinate is determined by `f`, not by `Σ`. In the f
 geodesics meet at the centre at time `1`: the radius of a tube on which `E` is injective cannot
 exceed `1` at two distinct points
 (`TauCeti.Manifold.not_injOn_riemannianExpAlong_one_sub_norm_sq`).
+
+Both formulas are cases of `E (q, r) = (1 + r / ‖g q‖) g q` for the unit gradient of `‖x‖²` along
+any map `g` into the space (`TauCeti.Manifold.riemannianExpAlong_normalize_mgradient_norm_sq`).
 -/
 
 public section
@@ -45,14 +47,13 @@ theorem riemannianExpAlong_one_sub_norm_sq (q : {x : F // 1 - ‖x‖ ^ 2 = 0}) 
   have hq : ‖(q : F)‖ = 1 := by
     have := q.property
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by linarith)
-  have hν : NormedSpace.fromTangentSpace (q : F)
-      (NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ 1 - ‖x‖ ^ 2) q)) = -(q : F) := by
-    rw [NormedSpace.normalize, map_smul, mgradient_const_sub, norm_neg,
-      norm_mgradient_norm_sq_model_space, map_neg,
-      fromTangentSpace_mgradient_norm_sq_model_space, hq]
-    module
-  rw [riemannianExpAlong_def, riemannianExp_model_space, map_smul, hν]
-  module
+  have hν : (fun q : {x : F // 1 - ‖x‖ ^ 2 = 0} ↦
+      NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ 1 - ‖x‖ ^ 2) q)) =
+      fun q : {x : F // 1 - ‖x‖ ^ 2 = 0} ↦
+        -NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ‖x‖ ^ 2) q) :=
+    funext fun q ↦ by rw [mgradient_const_sub, NormedSpace.normalize_neg]
+  rw [hν, riemannianExpAlong_neg, riemannianExpAlong_normalize_mgradient_norm_sq, hq, div_one,
+    sub_eq_add_neg]
 
 /-- The normal exponential of the unit sphere for `f = ‖x‖² - 1` is `(q, r) ↦ (1 + r) q`. -/
 theorem riemannianExpAlong_norm_sq_sub_one (q : {x : F // ‖x‖ ^ 2 - 1 = 0}) (r : ℝ) :
@@ -62,13 +63,8 @@ theorem riemannianExpAlong_norm_sq_sub_one (q : {x : F // ‖x‖ ^ 2 - 1 = 0}) 
   have hq : ‖(q : F)‖ = 1 := by
     have := q.property
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 (by linarith)
-  have hν : NormedSpace.fromTangentSpace (q : F)
-      (NormedSpace.normalize (mgradient 𝓘(ℝ, F) (fun x : F ↦ ‖x‖ ^ 2 - 1) q)) = (q : F) := by
-    rw [NormedSpace.normalize, map_smul, mgradient_sub_const, norm_mgradient_norm_sq_model_space,
-      fromTangentSpace_mgradient_norm_sq_model_space, hq]
-    module
-  rw [riemannianExpAlong_def, riemannianExp_model_space, map_smul, hν]
-  module
+  simp only [mgradient_sub_const]
+  rw [riemannianExpAlong_normalize_mgradient_norm_sq, hq, div_one]
 
 /-- The normal exponential of the unit sphere for `f = 1 - ‖x‖²` is not injective on a tube whose
 radius exceeds `1` at two distinct points: the normals meet at the centre at time `1`. -/
