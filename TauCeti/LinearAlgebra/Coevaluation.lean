@@ -28,11 +28,11 @@ A solution of the zigzag equation is a finite dual basis
 its module is finitely generated (`Module.Finite.of_zigzag`) and projective
 (`Module.Projective.of_zigzag`).
 
-A tensor `t : M ⊗ N` is the coevaluation of a duality between `M` and `N` if some evaluation
-`e : N ⊗ M → R` satisfies the two triangle identities with it. Such an `e` is unique
-(`TensorProduct.evaluation_unique`). For projective `N` it exists if and only if contraction with
-`t` is a bijection from the dual of `N` to `M`
-(`TensorProduct.bijective_tensorComponent_iff_exists_evaluation`).
+A tensor `t : M ⊗ N` is the coevaluation of a duality between `M` and `N` if some evaluation `e : N
+⊗ M → R` satisfies the two triangle identities with it. Such an `e` is unique
+(`TensorProduct.evaluation_unique`). If the evaluation of `N` into its double dual is injective, for
+example if `N` is projective, it exists if and only if contraction with `t` is a bijection from the
+dual of `N` to `M` (`TensorProduct.bijective_tensorComponent_iff_exists_evaluation`).
 
 ## References
 
@@ -93,12 +93,12 @@ theorem TensorProduct.evaluation_unique {e' : N ⊗[R] M →ₗ[R] R}
     TensorProduct.apply_tmul_tensorComponent h']
   simp
 
-/-- **A tensor contracts isomorphically exactly when it is the unit of a duality.** For a
-projective module `N` and `t : M ⊗ N`, the contraction `φ ↦ (id ⊗ φ) t` from the dual of `N` to
-`M` is bijective if and only if there is an evaluation `e : N ⊗ M → R` that satisfies the two
-triangle identities with `t`. -/
-theorem TensorProduct.bijective_tensorComponent_iff_exists_evaluation [Module.Projective R N]
-    (t : M ⊗[R] N) :
+/-- **A tensor contracts isomorphically exactly when it is the unit of a duality.** For a module `N`
+whose evaluation into the double dual is injective (for example a projective module) and `t : M ⊗
+N`, the contraction `φ ↦ (id ⊗ φ) t` from the dual of `N` to `M` is bijective if and only if there
+is an evaluation `e : N ⊗ M → R` that satisfies the two triangle identities with `t`. -/
+theorem TensorProduct.bijective_tensorComponent_iff_exists_evaluation
+    (hN : Function.Injective (Module.Dual.eval R N)) (t : M ⊗[R] N) :
     Function.Bijective (fun φ : Module.Dual R N ↦ LinearMap.tensorComponent φ t) ↔
       ∃ e : N ⊗[R] M →ₗ[R] R,
         (∀ x, TensorProduct.rid R M
@@ -116,7 +116,7 @@ theorem TensorProduct.bijective_tensorComponent_iff_exists_evaluation [Module.Pr
       simp [e]
     refine ⟨e, fun x ↦ ?_, fun y ↦ ?_⟩
     · rw [TensorProduct.rid_lTensor_assoc_tmul, he, ← hT, T.apply_symm_apply]
-    · refine Module.eval_apply_injective R (LinearMap.ext fun φ ↦ ?_)
+    · refine hN (LinearMap.ext fun φ ↦ ?_)
       rw [Module.Dual.eval_apply, Module.Dual.eval_apply,
         TensorProduct.apply_lid_rTensor_assoc_symm_tmul, ← hT]
       simp [e]

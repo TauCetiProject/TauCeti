@@ -230,7 +230,9 @@ variable (k : Type u) [CommSemiring k]
 variable (H : Type v) [Semiring H] [Bialgebra k H] [Module.Finite k H]
   [Module.Projective k H]
 
-private theorem convMul_apply_eq_dualDistribEquiv
+/-- The convolution product of two functionals, evaluated at `x`, is their tensor product evaluated
+at the comultiplication of `x`. -/
+theorem convMul_apply_eq_dualDistribEquiv
     (phi psi : ConvolutionDual k H) (x : H) :
     (phi * psi).ofConv x =
       dualDistribEquiv k H (phi ⊗ₜ[k] psi) (Coalgebra.comul x) := by

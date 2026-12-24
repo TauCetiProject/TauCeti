@@ -89,9 +89,9 @@ theorem TensorProduct.apply_lid_rTensor_assoc_symm_tmul {P : Type*} [AddCommMono
     φ (TensorProduct.lid R P
       (e.rTensor P ((TensorProduct.assoc R N M P).symm (y ⊗ₜ[R] t)))) =
       e (y ⊗ₜ[R] LinearMap.tensorComponent φ t) := by
-  induction t using TensorProduct.inductionOn with
-  | tmul x p => simp [mul_comm]
-  | add t t' ht ht' => simp only [tmul_add, map_add, ht, ht']
+  refine (LinearMap.congr_fun (LinearMap.comp_tensorComponent e φ)
+    ((TensorProduct.assoc R N M P).symm (y ⊗ₜ[R] t))).symm.trans ?_
+  rw [LinearMap.comp_apply, LinearMap.tensorComponent_assoc_symm, LinearMap.lTensor_tmul]
 
 /-- A linear map lies in the range of `dualTensorHom` if and only if it factors through a finite
 free module `Rⁿ`. -/

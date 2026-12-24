@@ -84,12 +84,9 @@ theorem contractionEquiv_mul_iff [Bialgebra k A] [Algebra k B] [Module.Finite k 
       LinearMap.tensorComponent (dualDistribEquiv k A (φ ⊗ₜ[k] ψ))
           (Algebra.TensorProduct.map (AlgHom.id k B) (Bialgebra.comulAlgHom k A) x) =
         contractionEquiv x (φ * ψ) := by
-    have hd : dualDistribEquiv k A (φ ⊗ₜ[k] ψ) =
-        LinearMap.mul' k k ∘ₗ TensorProduct.map φ.ofConv ψ.ofConv :=
-      TensorProduct.ext' fun a a' ↦ by simp
     have hc : dualDistribEquiv k A (φ ⊗ₜ[k] ψ) ∘ₗ (Bialgebra.comulAlgHom k A).toLinearMap =
         (φ * ψ).ofConv :=
-      LinearMap.ext fun a ↦ by simp [hd, LinearMap.convMul_apply]
+      LinearMap.ext fun a ↦ (convMul_apply_eq_dualDistribEquiv k A φ ψ a).symm
     rw [← AlgHom.lTensor_toLinearMap_apply, LinearMap.tensorComponent_lTensor, hc,
       contractionEquiv_apply]
   have hr (φ ψ : ConvolutionDual k A) (x y : B ⊗[k] A) :
@@ -272,7 +269,8 @@ theorem IsBicharacter.bijective_toBialgHom_iff_exists_evaluation {θ : B ⊗[k] 
         ∀ a : A, TensorProduct.lid k A
           (e.rTensor A ((TensorProduct.assoc k A B A).symm (a ⊗ₜ[k] θ))) = a :=
   h.bijective_toBialgHom_iff.trans
-    (TensorProduct.bijective_tensorComponent_iff_exists_evaluation θ)
+    (TensorProduct.bijective_tensorComponent_iff_exists_evaluation
+      (Module.eval_apply_injective _) θ)
 
 end Equivalence
 
@@ -295,7 +293,7 @@ theorem IsBicharacter.bijective_toBialgHom_iff_exists_exactPairing {θ : B ⊗[k
       ∃ _ : ExactPairing (ModuleCat.of k B) (ModuleCat.of k A),
         (η_ (ModuleCat.of k B) (ModuleCat.of k A)).hom (1 : k) = θ :=
   h.bijective_toBialgHom_iff.trans
-    (ModuleCat.exists_exactPairing_coevaluation_eq_iff_bijective
+    (ModuleCat.exists_exactPairing_coevaluation_eq_iff_bijective (Module.eval_apply_injective _)
       (M := ModuleCat.of k B) (N := ModuleCat.of k A) θ).symm
 
 end ExactPairing

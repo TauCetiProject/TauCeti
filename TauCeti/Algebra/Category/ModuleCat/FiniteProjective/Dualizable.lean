@@ -30,9 +30,9 @@ identity. More generally, the coevaluation of every exact pairing `(M, Y)` is a 
 of `M` for the functionals `m ↦ ε(y ⊗ m)` (`ModuleCat.dualTensorHom_comm_lTensor_coevaluation`).
 
 A tensor `θ : M ⊗ N` is the coevaluation of an exact pairing exactly when some bilinear evaluation
-satisfies the two triangle identities with it
-(`ModuleCat.exists_exactPairing_coevaluation_eq_iff`). When `N` is projective, this holds exactly
-when contraction with `θ` identifies the dual of `N` with `M`
+satisfies the two triangle identities with it (`ModuleCat.exists_exactPairing_coevaluation_eq_iff`).
+When the evaluation of `N` into its double dual is injective, this holds exactly when contraction
+with `θ` identifies the dual of `N` with `M`
 (`ModuleCat.exists_exactPairing_coevaluation_eq_iff_bijective`).
 
 A module identified with the ring has its internal Hom into the unit, which is its dual when it
@@ -202,15 +202,16 @@ theorem exists_exactPairing_coevaluation_eq_iff (θ : M ⊗[R] N) :
         hom_hom_leftUnitor, hom_inv_rightUnitor]
       exact hM
 
-/-- **The unit of a duality of modules is detected by contraction.** For a projective module `N`,
-a tensor `θ : M ⊗ N` is the coevaluation of an exact pairing in `ModuleCat R` if and only if
-`φ ↦ (id ⊗ φ) θ` is a bijection from the dual of `N` to `M`. -/
-theorem exists_exactPairing_coevaluation_eq_iff_bijective [Module.Projective R N]
-    (θ : M ⊗[R] N) :
+/-- **The unit of a duality of modules is detected by contraction.** For a module `N` whose
+evaluation into the double dual is injective (for example a projective module), a tensor `θ : M ⊗ N`
+is the coevaluation of an exact pairing in `ModuleCat R` if and only if `φ ↦ (id ⊗ φ) θ` is a
+bijection from the dual of `N` to `M`. -/
+theorem exists_exactPairing_coevaluation_eq_iff_bijective
+    (hN : Function.Injective (Module.Dual.eval R N)) (θ : M ⊗[R] N) :
     (∃ _ : ExactPairing M N, (η_ M N).hom (1 : R) = θ) ↔
       Function.Bijective (fun φ : Module.Dual R N ↦ LinearMap.tensorComponent φ θ) :=
   (exists_exactPairing_coevaluation_eq_iff θ).trans
-    (TensorProduct.bijective_tensorComponent_iff_exists_evaluation θ).symm
+    (TensorProduct.bijective_tensorComponent_iff_exists_evaluation hN θ).symm
 
 end ExactPairing
 
