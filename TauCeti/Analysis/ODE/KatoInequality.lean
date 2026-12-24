@@ -105,7 +105,7 @@ private theorem isBigO_add_of_mul_rpow_le {F P : ℝ → ℝ} {R c e : ℝ} (hc 
     F =O[atTop] fun t ↦ R + t := by
   obtain ⟨b, hb⟩ := eventually_atTop.1 (hF.and (h.and ((eventually_gt_atTop (-R)).and
     (hFtop.eventually_gt_atTop 0))))
-  refine .of_bound (c ^ (-e⁻¹)) ((eventually_ge_atTop b).mono fun t hbt ↦ ?_)
+  refine .of_bound (c ^ (-e)⁻¹) ((eventually_ge_atTop b).mono fun t hbt ↦ ?_)
   have hR (s : ℝ) (hs : b ≤ s) : 0 < R + s := by linarith [(hb s hs).2.2.1]
   have hpos (s : ℝ) (hs : b ≤ s) : 0 < F s := (hb s hs).2.2.2
   have hG (s : ℝ) (hs : b ≤ s) : HasDerivAt (fun s ↦ F s ^ (-e) - c * (R + s) ^ (-e))
@@ -126,8 +126,8 @@ private theorem isBigO_add_of_mul_rpow_le {F P : ℝ → ℝ} {R c e : ℝ} (hc 
       nlinarith
   rw [Real.norm_of_nonneg (hpos t hbt).le, Real.norm_of_nonneg (hR t hbt).le,
     ← Real.rpow_le_rpow_iff_of_neg (mul_pos (by positivity) (hR t hbt)) (hpos t hbt)
-      (neg_lt_zero.2 he), Real.mul_rpow (by positivity) (hR t hbt).le, ← Real.rpow_mul hc.le,
-    neg_mul_neg, inv_mul_cancel₀ he.ne', Real.rpow_one]
+      (neg_lt_zero.2 he), Real.mul_rpow (by positivity) (hR t hbt).le,
+    Real.rpow_inv_rpow hc.le (neg_ne_zero.mpr he.ne')]
   linarith
 
 /-- Where `F` grows at least linearly, `P' = Q ≥ C (R + t)^(-(q+1)) F^q` is at least a multiple of
@@ -183,11 +183,10 @@ private theorem not_eventually_mul_rpow_le {F P Q : ℝ → ℝ} {C R q δ : ℝ
     rw [mul_div_assoc] at hE
     nlinarith [mul_nonneg hw (sub_nonneg.2 h2), sq_nonneg (P a)]
   -- So `F` grows at most linearly, whereas `t = o(F)` because `P` tends to `∞`.
-  have ho : F =o[atTop] F :=
-    (isBigO_add_of_mul_rpow_le (by positivity) (by linarith) hF hFtop hv).trans_isLittleO
+  exact (isBigO_add_of_mul_rpow_le (by positivity) (by linarith) hF hFtop hv).not_isLittleO
+    (hFtop.eventually_ne_atTop 0).frequently
       ((isLittleO_const_left.2 (.inr (tendsto_abs_atTop_atTop.comp hFtop))).add
         (isLittleO_id_of_tendsto_deriv_atTop hF hPtop))
-  exact isLittleO_irrefl (hFtop.eventually_ne_atTop 0).frequently ho
 
 /-- **Kato's ordinary differential inequality.** Let `F' = P` and `P' = Q` on `[a, ∞)`, and let `F`
 grow at least linearly, `F(t) ≥ δ (R + t)` with `δ > 0`. Then `Q(t) ≥ C (R + t)^(-k) F(t)^q` cannot
