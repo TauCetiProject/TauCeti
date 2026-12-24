@@ -43,7 +43,7 @@ the level-`k` inequality have the right exponential dependence on the degree.
   `cubeNorm 2 f` is `2 ^ (n / 2) * cubeNorm 1 f`.
 * *Level weights.* The weight of the indicator on the sets of at most `l` coordinates is
   `α² ∑ j ≤ l, C(k, j)` (`sum_filter_card_le_sq_walshCoeff_subcubeIndicator`), which is at least
-  `(k / l) ^ l * α²` for `l ≤ k`
+  `(k / l) ^ l * α²` for every `l`
   (`div_pow_mul_sq_le_sum_filter_card_le_sq_walshCoeff_subcubeIndicator`). The level-`l`
   inequality `TauCeti.sum_filter_card_le_sq_walshCoeff_le` applies for `l ≤ 2 * log 2 * k`, and
   there it bounds this weight by `(2 * exp 1 * log 2) ^ l` times that lower bound.
