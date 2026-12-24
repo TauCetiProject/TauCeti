@@ -46,6 +46,8 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
 
 * `TauCeti.tangentBaseChangeLieEquiv`: tangent vectors of `K ⊗[R] H` over `K` are the
   `K`-valued tangent vectors of `H`.
+* `TauCeti.Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul`: the left-invariant
+  vector field of the extension of a `K`-valued tangent vector, on `s ⊗ h`.
 * `TauCeti.Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue`: the
   left-invariant vector field of the extended tangent vector is the scalar extension
   `Derivation.baseChange` of that of `d`.
@@ -355,6 +357,26 @@ theorem dual_ext_cotangentMap_one_tmul
   | tmul s h => rw [cotangentMap_tmul, LinearMap.map_smul, LinearMap.map_smul, hfg]
   | add y z hy hz => simp only [map_add, hy, hz]
 
+/-- **The invariant vector field of an extended tangent vector, in coordinates.** For an `S`-valued
+tangent vector `d` of `H`, the left-invariant derivation of its extension to `S ⊗[R] H` sends
+`s ⊗ h` to `s • ∑ d(h₍₂₎) ⊗ h₍₁₎`. -/
+theorem leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul
+    (d : Derivation R H (CounitAlgebra R H S)) (s : S) (h : H) :
+    leftInvariantDerivation (tangentBaseChangeLieEquiv d) (s ⊗ₜ[R] h) =
+      s • _root_.TensorProduct.comm R H S (((CounitAlgebra.algEquivSelf R H S).toLinearMap ∘ₗ
+        d.toLinearMap).lTensor H (Coalgebra.comul h)) := by
+  rw [leftInvariantDerivation_apply]
+  simp only [TensorProduct.comul_tmul, CommSemiring.comul_apply]
+  induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, smul_add, hx, hy]
+  | tmul x y =>
+    -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
+    simp only [TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul,
+      LinearMap.tensorComponent_tmul, LinearMap.comp_apply, Derivation.coeFn_coe,
+      AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
+      LinearMap.lTensor_tmul, TensorProduct.comm_tmul, TensorProduct.smul_tmul', smul_eq_mul,
+      mul_one, mul_comm s]
+
 /-- **The invariant vector field of a base-changed tangent vector is the scalar extension of the
 invariant vector field**: if `D` is the left-invariant derivation of `d`, the left-invariant
 derivation of the `S`-linear extension of `d` to `S ⊗[R] H` is `Derivation.baseChange` of `D`,
@@ -366,18 +388,16 @@ theorem leftInvariantDerivation_tangentBaseChangeLieEquiv_mapValue
         (tangentBaseChangeLieEquiv (Derivation.mapValue (Algebra.ofId R S) d)) =
       (leftInvariantDerivation d).baseChange S := by
   refine Derivation.baseChange_ext fun h ↦ ?_
-  rw [Derivation.baseChange_tmul, leftInvariantDerivation_apply, leftInvariantDerivation_apply]
-  simp only [TensorProduct.comul_tmul, CommSemiring.comul_apply]
+  rw [Derivation.baseChange_tmul, leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul,
+    leftInvariantDerivation_apply, one_smul]
   induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
   | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
   | tmul x y =>
     -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
-    simp only [TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul,
-      LinearMap.tensorComponent_tmul, LinearMap.comp_apply, Derivation.coeFn_coe,
-      AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
-      Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply,
-      TensorProduct.smul_tmul', smul_eq_mul, mul_one, TensorProduct.tmul_smul]
-    rw [Algebra.smul_def, mul_comm]
+    simp only [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, LinearMap.tensorComponent_tmul,
+      LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply]
+    rw [Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply,
+      TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.algebraMap_eq_smul_one]
 
 /-- **Invariant vector fields are natural in the value algebra**: for a homomorphism
 `φ : A →ₐ[R] B` of commutative `R`-algebras and an `A`-valued tangent vector `d` of `H`, the ring
@@ -393,18 +413,17 @@ theorem _root_.AlgHom.map_leftInvariantDerivation_tangentBaseChangeLieEquiv {A B
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a h =>
-    rw [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq, leftInvariantDerivation_apply,
-      leftInvariantDerivation_apply]
-    simp only [TensorProduct.comul_tmul, CommSemiring.comul_apply]
+    rw [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq,
+      leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul,
+      leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul]
     induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+    | add x y hx hy => simp only [map_add, smul_add, hx, hy]
     | tmul x y =>
       -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
-      simp only [TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul,
-        LinearMap.tensorComponent_tmul, LinearMap.comp_apply, Derivation.coeFn_coe,
-        AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
-        Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map, TensorProduct.smul_tmul',
-        smul_eq_mul, mul_one, Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq, map_mul]
+      simp only [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, LinearMap.comp_apply,
+        Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply, TensorProduct.smul_tmul', smul_eq_mul,
+        Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq, map_mul]
+      rw [Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map]
 
 /-- The iterated left-invariant derivations of the extensions of coefficient-valued tangent
 vectors are natural in the value algebra. -/

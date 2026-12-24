@@ -105,17 +105,15 @@ theorem leftInvariantDerivation_rTensor (d : Derivation R H (Bialgebra.CounitAlg
       (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d) (1 ⊗ₜ[R] h)) =
         Bialgebra.leftInvariantDerivation
           (tangentBaseChangeLieEquiv (D.tangentDeriv d)) (1 ⊗ₜ[R] h) := by
-    rw [Bialgebra.leftInvariantDerivation_apply, Bialgebra.leftInvariantDerivation_apply]
-    simp only [TensorProduct.comul_tmul, CommSemiring.comul_apply]
+    rw [Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul,
+      Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul, one_smul, one_smul]
     induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
+    | add y z hy hz => simp only [map_add, hy, hz]
     | tmul y z =>
       -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
-      simp only [TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul,
-        LinearMap.tensorComponent_tmul, LinearMap.comp_apply, Derivation.coeFn_coe,
-        AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
-        algEquivSelf_tangentDeriv_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one, one_mul,
-        LinearMap.rTensor_tmul]
+      simp only [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, LinearMap.rTensor_tmul,
+        LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
+        algEquivSelf_tangentDeriv_apply]
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]; abel
   | tmul b h =>

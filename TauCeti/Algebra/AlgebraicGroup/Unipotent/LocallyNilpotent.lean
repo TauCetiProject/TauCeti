@@ -227,18 +227,19 @@ theorem exists_iterate_leftInvariantDerivation_baseChange_derivationComp_eq_zero
     induction y using TensorProduct.inductionOn with
     | add y z hy hz => rw [map_add, map_add, hy, hz]
     | tmul a h =>
-      rw [Derivation.coeFn_coe, Bialgebra.leftInvariantDerivation_apply, convolutionAction_apply,
-        baseChange_coact, baseChangeCoact_tmul, corestrict_coact_apply, instSelf_coact,
-        Coalgebra.baseChange_comul_tmul, ofConv_toConv]
+      rw [Derivation.coeFn_coe, Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul,
+        convolutionAction_apply, baseChange_coact, baseChangeCoact_tmul, corestrict_coact_apply,
+        instSelf_coact, ofConv_toConv]
       induction Coalgebra.comul (R := k) h using TensorProduct.inductionOn with
-      | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
+      | add y z hy hz => simp only [tmul_add, map_add, smul_add, hy, hz]
       | tmul y z =>
         -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
         simp only [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
           LinearMap.tensorComponent_tmul, LinearMap.comp_apply, Derivation.coeFn_coe,
           AlgEquiv.toLinearMap_apply, tangentBaseChangeLieEquiv_tmul, AlgEquiv.apply_symm_apply,
           algEquivSelf_derivationComp_apply, TensorProduct.map_tmul, LinearMap.id_apply, one_mul,
-          CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom, BialgHom.coe_toAlgHom, φ]
+          LinearMap.lTensor_tmul, TensorProduct.comm_tmul, TensorProduct.smul_tmul', smul_eq_mul,
+          mul_comm a, CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom, BialgHom.coe_toAlgHom, φ]
   obtain ⟨n, hn⟩ := exists_pow_convolutionAction_baseChange_apply_eq_zero hH A
     (f := toConv φ) hφ x
   exact ⟨n, by rwa [← hX, pow_apply_eq_iterate] at hn⟩
