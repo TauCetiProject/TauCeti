@@ -49,7 +49,10 @@ with the same total is majorized by every vector.
 * `TauCeti.majorizes_comp_equiv_iff`, `TauCeti.majorizes_comp_perm_left_iff`,
   `TauCeti.majorizes_comp_perm_right_iff`, and the same for `TauCeti.WeaklyMajorizes`:
   invariance under reindexing and under permuting either vector.
-* `TauCeti.WeaklyMajorizes.sup_le_sup`: weak majorization bounds the largest coordinate.
+* `TauCeti.WeaklyMajorizes.apply_le`, `TauCeti.WeaklyMajorizes.sup_le_sup`: weak majorization
+  bounds the largest coordinate.
+* `TauCeti.Majorizes.le_apply`: in an ordered cancellative additive monoid, majorization by `b`
+  preserves the lower bounds of the coordinates of `b`.
 * `TauCeti.Majorizes.smul`, `TauCeti.WeaklyMajorizes.smul`: scaling both vectors by a
   nonnegative scalar.
 * `TauCeti.WeaklyMajorizes.mono_left`, `TauCeti.WeaklyMajorizes.mono_right`,
@@ -215,20 +218,47 @@ theorem weaklyMajorizes_comp_perm_right_iff (σ : Equiv.Perm ι) :
     WeaklyMajorizes a (b ∘ σ) ↔ WeaklyMajorizes a b := by
   simp only [weaklyMajorizes_iff, maxSubsetSum_comp_perm, Function.comp_apply, Equiv.sum_comp σ]
 
-/-- The largest coordinate of a weakly majorized vector is at most that of the larger vector. -/
-theorem WeaklyMajorizes.sup_le_sup [OrderBot M] (h : WeaklyMajorizes a b) :
-    univ.sup a ≤ univ.sup b := by
-  refine Finset.sup_le fun i _ ↦ ?_
-  rcases Nat.lt_or_ge 1 (Fintype.card ι) with hc | hc
+/-- An upper bound for the coordinates of `b` bounds the coordinates of every vector weakly
+majorized by `b`. -/
+theorem WeaklyMajorizes.apply_le (h : WeaklyMajorizes a b) {c : M} (hc : ∀ j, b j ≤ c) (i : ι) :
+    a i ≤ c := by
+  rcases Nat.lt_or_ge 1 (Fintype.card ι) with hcard | hcard
   · -- With two or more coordinates, compare the largest sums of one coordinate.
-    have h1 := h.sums ⟨1, hc⟩
+    have h1 := h.sums ⟨1, hcard⟩
     rw [maxSubsetSum_of_val_eq_one rfl, maxSubsetSum_of_val_eq_one rfl] at h1
-    exact (le_sup' a (mem_univ i)).trans (h1.trans (sup'_le _ _ fun j _ ↦ le_sup (mem_univ j)))
+    exact (le_sup' a (mem_univ i)).trans (h1.trans (sup'_le _ _ fun j _ ↦ hc j))
   · -- With one coordinate, compare the totals.
-    have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.1 hc
+    have : Subsingleton ι := Fintype.card_le_one_iff_subsingleton.1 hcard
     have hs := h.sum_le
     rw [Fintype.sum_subsingleton _ i, Fintype.sum_subsingleton _ i] at hs
-    exact hs.trans (le_sup (mem_univ i))
+    exact hs.trans (hc i)
+
+/-- The largest coordinate of a weakly majorized vector is at most that of the larger vector. -/
+theorem WeaklyMajorizes.sup_le_sup [OrderBot M] (h : WeaklyMajorizes a b) :
+    univ.sup a ≤ univ.sup b :=
+  Finset.sup_le fun i _ ↦ h.apply_le (fun j ↦ le_sup (mem_univ j)) i
+
+/-- A lower bound for the coordinates of `b` bounds the coordinates of every vector majorized by
+`b`. -/
+theorem Majorizes.le_apply [IsOrderedCancelAddMonoid M] (h : Majorizes a b) {c : M}
+    (hc : ∀ j, c ≤ b j) (i : ι) : c ≤ a i := by
+  classical
+  -- Compare the sum of the coordinates of `a` other than `a i` with the largest sum of as many
+  -- coordinates of `b`, which leaves out a single coordinate of `b`.
+  have hcard : #(univ.erase i) < Fintype.card ι := card_erase_lt_of_mem (mem_univ i)
+  obtain ⟨s, hs, hsum⟩ := exists_sum_eq_maxSubsetSum ⟨_, hcard⟩ b
+  obtain ⟨j, hj⟩ : ∃ j, sᶜ = {j} := card_eq_one.mp (by
+    grind [card_erase_add_one (mem_univ i), card_add_card_compl s, card_univ])
+  refine le_of_add_le_add_right (a := maxSubsetSum ⟨_, hcard⟩ b) ?_
+  calc c + maxSubsetSum ⟨_, hcard⟩ b ≤ b j + ∑ l ∈ s, b l := by
+        rw [hsum]
+        gcongr
+        exact hc j
+    _ = a i + ∑ l ∈ univ.erase i, a l := by
+        rw [add_sum_erase _ _ (mem_univ i), h.sum, ← sum_compl_add_sum s, hj, sum_singleton]
+    _ ≤ a i + maxSubsetSum ⟨_, hcard⟩ b := by
+        gcongr
+        exact (sum_le_maxSubsetSum rfl).trans (h.sums _)
 
 section Ordered
 
@@ -395,18 +425,10 @@ given one. -/
 theorem finite_setOf_majorizes {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedAddMonoid M]
     [LocallyFiniteOrder M] (y : ι → M) : {x : ι → M | Majorizes x y}.Finite := by
   classical
-  obtain ⟨c, hc⟩ := Finite.exists_le y
-  have hle {x : ι → M} (hx : Majorizes x y) (i : ι) : x i ≤ c := by
-    have h := weaklyMajorizes_iff_forall_sum_max_sub_le x y |>.mp hx.weaklyMajorizes c
-    rw [sum_eq_zero fun i _ ↦ max_eq_right (sub_nonpos.2 (hc i))] at h
-    exact sub_nonpos.1 ((le_max_left _ _).trans
-      ((single_le_sum (f := fun i ↦ max (x i - c) 0) (fun i _ ↦ le_max_right _ _)
-        (mem_univ i)).trans h))
-  refine (Set.finite_Icc (fun i : ι ↦ ∑ j, y j - ∑ _j ∈ univ.erase i, c) fun _ ↦ c).subset
-    fun x hx ↦ ⟨fun i ↦ ?_, hle hx⟩
-  rw [← hx.sum, ← add_sum_erase _ _ (mem_univ i), sub_le_iff_le_add]
-  gcongr
-  exact hle hx _
+  obtain ⟨c, hc⟩ := Finite.exists_ge y
+  obtain ⟨d, hd⟩ := Finite.exists_le y
+  exact (Set.finite_Icc (fun _ ↦ c) fun _ ↦ d).subset fun _ hx ↦
+    ⟨hx.le_apply hc, hx.weaklyMajorizes.apply_le hd⟩
 
 /-- Two vectors majorize each other exactly when one is a permutation of the other. -/
 theorem majorizes_both_iff_exists_perm [IsOrderedCancelAddMonoid M] {x y : ι → M} :

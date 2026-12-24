@@ -279,14 +279,7 @@ theorem hasRelativePositionLE_iff_of_subsingleton [Subsingleton n] :
 theorem HasRelativePositionLE.le (h : HasRelativePositionLE hξ μ Λ Λ') (hμ : 0 ≤ μ) : Λ' ≤ Λ := by
   obtain ⟨_, ⟨g, rfl, rfl⟩, haμ⟩ := h
   rw [ProjectiveLattice.smul_le_smul_iff, ← diagonal_zero hξ]
-  refine diagonal_antitone hξ fun i ↦ ?_
-  -- The positive parts of the exponents have at most the total of `μ`, which is their total.
-  have h0 := weaklyMajorizes_iff_forall_sum_max_sub_le _ _ |>.mp haμ.weaklyMajorizes 0
-  simp only [sub_zero] at h0
-  rw [Finset.sum_congr rfl fun i _ ↦ max_eq_left (by exact hμ i : (0 : ℤ) ≤ μ i), ← haμ.sum] at h0
-  have := (Finset.sum_eq_sum_iff_of_le fun i _ ↦ le_max_left _ (0 : ℤ)).mp
-    (le_antisymm (Finset.sum_le_sum fun i _ ↦ le_max_left _ _) h0) i (Finset.mem_univ i)
-  exact this.symm ▸ le_max_right _ _
+  exact diagonal_antitone hξ (haμ.le_apply hμ)
 
 /-- Translating both lattices by `g ∈ GLₙ(K)` does not change whether their relative position is
 at most `μ`. -/
@@ -456,6 +449,8 @@ theorem hasRelativePositionLE_natCast_iff_sum_min_le (hϖ : Irreducible ϖ) (hΛ
   have e' : RelQuotient Λ Λ' ≃ₗ[R] ∀ i, R ⧸ IsLocalRing.maximalIdeal R ^ a i :=
     e.trans (LinearEquiv.piCongrRight fun i ↦
       Submodule.quotEquivOfEq _ _ (by rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow]))
+  -- Both `f` and `e'` decompose `Λ ⧸ Λ'`, and the condition on the truncated sums depends only on
+  -- the module: it says that a Demazure filtration of type `μ` exists. So `ν` may be replaced by `a`.
   rw [ha.hasRelativePositionLE_iff_majorizes hϖ,
     ← Ideal.DemazureFiltration.nonempty_iff_sum_min_le f,
     Ideal.DemazureFiltration.nonempty_iff_sum_min_le e', eq_comm]
