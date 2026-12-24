@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.StripReparam.Straighten
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.CapCompactification.Seed
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Data.Set.InjOnUnion
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.Ruling.Straighten
 

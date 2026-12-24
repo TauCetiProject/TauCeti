@@ -10,10 +10,12 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.StripReparam.Straighten
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.InvChart
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
+import TauCeti.Analysis.Convex.SimplyConnected
 import TauCeti.Geometry.Manifold.Complex.RadialCollapse
 import TauCeti.Geometry.Symplectic.Manifold.Prod.RelativeMoser
 import TauCeti.Geometry.Symplectic.Manifold.Sphere.SplitFormClass
 import TauCeti.Geometry.Symplectic.Manifold.StripReparam.Straighten
+import TauCeti.Topology.OpenPartialHomeomorph.SimplyConnected
 
 /-!
 # Correcting a ruling diffeomorphism to a symplectomorphism standard near infinity
@@ -97,7 +99,7 @@ private theorem exists_collapse_infty {U : Set (OnePoint ℂ)} (hU : IsOpen U)
   set κ := extChartAt 𝓘(ℝ, ℂ) (OnePoint.infty : OnePoint ℂ)
   have hκt : κ.target = univ := by simp [κ, OnePoint.chartAt_infty, OnePoint.invChart_target]
   have hopen (r : ℝ) : IsOpen (κ.source ∩ κ ⁻¹' ball (κ OnePoint.infty) r) :=
-    (continuousOn_extChartAt _).isOpen_inter_preimage (isOpen_extChartAt_source _) isOpen_ball
+    isOpen_extChartAt_preimage' _ isOpen_ball
   -- A disc about `∞` in the chart contained in `U`.
   obtain ⟨R, hR, hRU⟩ : ∃ R > 0, κ.source ∩ κ ⁻¹' ball (κ OnePoint.infty) R ⊆ U := by
     obtain ⟨R, hR, hRU⟩ := Metric.mem_nhds_iff.1 (extChartAt_preimage_mem_nhds
@@ -114,16 +116,12 @@ private theorem exists_collapse_infty {U : Set (OnePoint ℂ)} (hU : IsOpen U)
     hρ.comp (contMDiff_const.prodMk contMDiff_id), hρK 1, hρV 1,
     fun x hx ↦ hρD x ⟨hx.1, ball_subset_closedBall hx.2⟩, hρσ⟩
   -- The disc `D` is the image of a convex disc under the inverse of the chart.
-  have he : IsOpenEmbedding κ.symm := by
-    have := (OnePoint.invChart (𝕜 := ℂ)).symm.isOpenEmbedding (by simp)
+  have hκ : ⇑κ.symm = ⇑(OnePoint.invChart (𝕜 := ℂ)).symm := by
     simp only [κ, extChartAt_coe_symm, OnePoint.chartAt_infty, modelWithCornersSelf_coe_symm,
       comp_id]
-    exact this
-  have := (convex_ball (κ OnePoint.infty) (R / 2)).contractibleSpace
-    ⟨_, mem_ball_self (half_pos hR)⟩
-  rw [Opens.coe_mk, ← κ.symm_image_eq_source_inter_preimage (hκt ▸ subset_univ _),
-    he.isEmbedding.isSimplyConnected_image]
-  exact SimplyConnectedSpace.ofContractible _
+  rw [Opens.coe_mk, ← κ.symm_image_eq_source_inter_preimage (hκt ▸ subset_univ _), hκ]
+  exact (OnePoint.invChart (𝕜 := ℂ)).symm.isSimplyConnected_image (by simp)
+    ((convex_ball _ _).isSimplyConnected ⟨_, mem_ball_self (half_pos hR)⟩)
 
 namespace SmoothTwoForm
 
