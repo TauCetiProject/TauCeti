@@ -70,16 +70,16 @@ instance FiberCone.instNontrivial (I : Ideal R) : Nontrivial I.FiberCone := by
 
 /-- The class of `x t` in the fibre cone, linear in `x ∈ I`. -/
 noncomputable def fiberConeDegreeOne (I : Ideal R) : I →ₗ[R] I.FiberCone :=
-  (Quotient.mkₐ R _).toLinearMap ∘ₗ
-    ((monomial 1).comp I.subtype).codRestrict (reesAlgebra I).toSubmodule
-      fun _ ↦ reesAlgebra.monomial_mem.mpr (by simp)
+  (Quotient.mkₐ R _).toLinearMap ∘ₗ reesAlgebra.monomialLinear I 1 ∘ₗ
+    (LinearEquiv.ofEq _ _ (pow_one I).symm).toLinearMap
 
 /-- The degree-one map sends an element of `I` to the class of its Rees monomial. -/
 theorem fiberConeDegreeOne_apply (x : I) :
     I.fiberConeDegreeOne x = Quotient.mk _ (reesAlgebra.monomialDegreeOne x.property) := by
   rw [fiberConeDegreeOne, LinearMap.comp_apply, AlgHom.toLinearMap_apply, Quotient.mkₐ_eq_mk]
   apply congrArg (Quotient.mk _)
-  exact Subtype.ext (reesAlgebra.coe_monomialDegreeOne x.property).symm
+  ext1
+  simp
 
 /-- The degree-one class of `x` vanishes precisely when `x ∈ m I`. -/
 @[simp]
@@ -139,7 +139,7 @@ theorem fiberConeSubalgebra_span_eq_restrictScalars_residueField (s : Set I) :
 
 /-- If the coefficients in `k` represent every residue class of `R`, the degree-one classes
 of a generating set also generate the fibre cone subalgebra over `k`. -/
-theorem fiberConeSubalgebra_span_restrictScalars {k : Type*} [CommRing k] [Algebra k R]
+theorem restrictScalars_fiberConeSubalgebra_span {k : Type*} [CommRing k] [Algebra k R]
     (h : Function.Surjective (algebraMap k (IsLocalRing.ResidueField R))) (s : Set I) :
     (I.fiberConeSubalgebra (span (Subtype.val '' s))).restrictScalars k =
       Algebra.adjoin k (I.fiberConeDegreeOne '' s) := by

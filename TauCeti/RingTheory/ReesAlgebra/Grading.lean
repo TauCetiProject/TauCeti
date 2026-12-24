@@ -29,6 +29,7 @@ generated ideal is a finitely generated `R`-algebra, which makes this blowup pro
 
 ## Main definitions
 
+* `reesAlgebra.monomialLinear I n`: the linear map sending `x ∈ Iⁿ` to `x Xⁿ`.
 * `reesAlgebra.grade I n`: the degree `n` piece of the Rees algebra.
 * `reesAlgebra.gradedAlgebra`: the `GradedAlgebra` instance on `reesAlgebra I`.
 * `reesAlgebra.gradeZeroEquiv`: the degree zero piece is isomorphic to `R`.
@@ -88,6 +89,18 @@ variable {I} in
 `R`-algebra. -/
 theorem finiteType_of_fg (hI : I.FG) : Algebra.FiniteType R (reesAlgebra I) :=
   ⟨(reesAlgebra I).fg_top.mpr (reesAlgebra.fg hI)⟩
+
+/-- The monomial `x tⁿ` of the Rees algebra, as a linear function of `x ∈ Iⁿ`. -/
+noncomputable def monomialLinear (n : ℕ) : ↥(I ^ n) →ₗ[R] reesAlgebra I :=
+  ((monomial n).comp (I ^ n).subtype).codRestrict (reesAlgebra I).toSubmodule
+    fun x ↦ monomial_mem.mpr x.property
+
+variable {I} in
+/-- The underlying polynomial of the degree-`n` monomial map is `x Xⁿ`. -/
+@[simp]
+theorem coe_monomialLinear (n : ℕ) (x : ↥(I ^ n)) :
+    (monomialLinear I n x : R[X]) = monomial n (x : R) :=
+  (rfl)
 
 /-- The degree `n` piece of the Rees algebra `R[It]`: the monomials `r Xⁿ` with `r ∈ Iⁿ`. It is
 the degree `n` piece of `TauCeti.coeffSubalgebra` of the family `n ↦ Iⁿ`, pulled back along
@@ -186,8 +199,7 @@ theorem mem_map_algebraMap_iff {J : Ideal R} {f : reesAlgebra I} :
     rw [as_sum_support f]
     refine Submodule.sum_mem _ fun n _ ↦ ?_
     -- The monomial map takes coefficients in J Iⁿ into J • R[It] by linearity.
-    let m := ((monomial n).comp (I ^ n).subtype).codRestrict (reesAlgebra I).toSubmodule
-      fun x ↦ monomial_mem.mpr x.property
+    let m := monomialLinear I n
     have h : (⊤ : Submodule R ↥(I ^ n)) ≤ Submodule.comap m ⊤ := by simp
     let x : ↥(I ^ n) := ⟨_, (mem_reesAlgebra_iff I _).mp f.property n⟩
     exact Submodule.smul_comap_le_comap_smul m ⊤ J

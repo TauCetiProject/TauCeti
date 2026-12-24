@@ -49,13 +49,13 @@ theorem not_isReductionOf_span_X_maximalIdeal [Nontrivial σ] (i : σ) :
 
 /-- The subalgebra from the ideal of one variable is generated over the coefficient
 ring by the class of that variable. -/
-theorem fiberConeSubalgebra_span_X_restrictScalars (i : σ) :
+theorem restrictScalars_fiberConeSubalgebra_span_X (i : σ) :
     ((maximalIdeal (MvPowerSeries σ k)).fiberConeSubalgebra
       (Ideal.span {X i})).restrictScalars k =
     Algebra.adjoin k {((maximalIdeal (MvPowerSeries σ k)).fiberConeDegreeOne
       ⟨X i, mem_maximalIdeal_iff.mpr (by simp)⟩)} := by
   let x : maximalIdeal (MvPowerSeries σ k) := ⟨X i, mem_maximalIdeal_iff.mpr (by simp)⟩
-  simpa only [Set.image_singleton] using Ideal.fiberConeSubalgebra_span_restrictScalars
+  simpa only [Set.image_singleton] using Ideal.restrictScalars_fiberConeSubalgebra_span
     surjective_algebraMap_residueField {x}
 
 /-- In finitely many variables over a Noetherian local ring, the fibre cone of the maximal
