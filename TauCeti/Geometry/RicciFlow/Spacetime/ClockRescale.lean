@@ -95,6 +95,7 @@ theorem mvfderiv_parabolicRescale_time (hQ : 0 < Q) (x : M) :
   mvfderiv_const_smul (C.contMDiff_time.mdifferentiable (by simp) x) Q
 
 /-- The spatial tangent spaces are invariant under parabolic rescaling. -/
+@[simp↓]
 theorem ker_mvfderiv_parabolicRescale_time (hQ : 0 < Q) (x : M) :
     LinearMap.ker (mvfderiv (𝓡∂ (n + 1)) (C.parabolicRescale hQ).time x).toLinearMap =
       LinearMap.ker (mvfderiv (𝓡∂ (n + 1)) C.time x).toLinearMap := by
