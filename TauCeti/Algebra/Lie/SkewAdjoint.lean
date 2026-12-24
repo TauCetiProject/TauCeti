@@ -72,8 +72,8 @@ composite is not built here.
   `J⁻¹ * Aᵀ * J = -A`.
 * `skewAdjointLieSubalgebra.apply_left`: a skew-adjoint endomorphism moves across its
   form with a sign change, `B (A u) w = -B u (A w)`.
-* `LinearMap.BilinForm.lieInvariant_skewAdjointLieSubalgebra`: a bilinear form is invariant under its skew-adjoint
-  endomorphisms.
+* `LinearMap.BilinForm.lieInvariant_skewAdjointLieSubalgebra`: a bilinear form is invariant under
+  its skew-adjoint endomorphisms.
 * `skewAdjointLieSubalgebra.exists_apply_self_ne_zero`: a nonzero skew-adjoint endomorphism
   of a nondegenerate alternating form has a nonzero diagonal pairing when two is regular.
 * `skewAdjointLieSubalgebra.eq_zero_of_isSelfAdjoint`: an endomorphism skew-adjoint and

@@ -29,9 +29,10 @@ The space `U_n` carries the form `γ_n(u, v) = B(u, fⁿ v)` (`LinearMap.BilinFo
 nondegenerate `B`, the eigenvectors of `y` in `U_n` for `1` and `-1`, suitably scaled, form a
 hyperbolic pair: `γ_n(u, u) = 0`, `γ_n(v, v) = 0` and `γ_n(u, v) = 1`. Conversely such a pair for
 each `n ∈ J` gives a hyperbolic shift. If `B(y, x) = ε B(x, y)` with `ε = ±1`, the endomorphism
-`a ∧ b : x ↦ B(x, b) a - ε B(x, a) b` is skew-adjoint (`LinearMap.BilinForm.skewAdjointWedge`), and
+`S(a, b) : x ↦ B(x, b) a - ε B(x, a) b` is skew-adjoint
+(`LinearMap.BilinForm.skewAdjointOfPair`), and
 
-`y_n = ∑_{k ≤ n} (-1)ᵏ fᵏ u ∧ fⁿ⁻ᵏ v`
+`y_n = ∑_{k ≤ n} (-1)ᵏ S(fᵏ u, fⁿ⁻ᵏ v)`
 
 commutes with `h` because each term has weight zero, and with `f` because the bracket telescopes to
 terms containing `fⁿ⁺¹ u` or `fⁿ⁺¹ v`, which vanish; it then commutes with `e` as well. On a
@@ -76,12 +77,12 @@ section CommRing
 variable {K M : Type*} [CommRing K] [AddCommGroup M] [Module K M] {B : LinearMap.BilinForm K M}
   {ε : K} (hB : ∀ x y, B y x = ε * B x y) {h e f : skewAdjointLieSubalgebra B}
 
-/-- The operator `∑ₖ (-1)ᵏ fᵏ u ∧ fⁿ⁻ᵏ v`. For `u` and `v` primitive of weight `n` it commutes with
-the triple. -/
+/-- The operator `∑ₖ (-1)ᵏ S(fᵏ u, fⁿ⁻ᵏ v)`. For `u` and `v` primitive of weight `n` it commutes
+with the triple. -/
 private def shift (f : skewAdjointLieSubalgebra B) (n : ℕ) (u v : M) :
     skewAdjointLieSubalgebra B :=
   ∑ k ∈ Finset.range (n + 1), (-1 : K) ^ k •
-    LinearMap.BilinForm.skewAdjointWedge hB ((toEnd K (skewAdjointLieSubalgebra B) M f ^ k) u)
+    LinearMap.BilinForm.skewAdjointOfPair hB ((toEnd K (skewAdjointLieSubalgebra B) M f ^ k) u)
       ((toEnd K (skewAdjointLieSubalgebra B) M f ^ (n - k)) v)
 
 variable {n : ℕ} {u v : M}
@@ -99,21 +100,21 @@ private theorem lie_h_shift (t : IsSl2TripleOrZero h e f)
   have hc : (n : K) - 2 * k + (n - 2 * (n - k : ℕ)) = 0 := by
     rw [Nat.cast_sub (by grind)]
     ring
-  rw [lie_smul, LinearMap.BilinForm.lie_skewAdjointWedge, hu, hv, map_smul, map_smul,
+  rw [lie_smul, LinearMap.BilinForm.lie_skewAdjointOfPair, hu, hv, map_smul, map_smul,
     LinearMap.smul_apply, ← add_smul, hc, zero_smul, smul_zero]
 
 private theorem lie_f_shift (hu : (toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1)) u = 0)
     (hv : (toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1)) v = 0) :
     ⁅f, shift hB f n u v⁆ = 0 := by
-  -- The bracket telescopes along `G k = (-1)ᵏ fᵏ u ∧ fⁿ⁺¹⁻ᵏ v`, and `G 0 = G (n + 1) = 0`.
+  -- The bracket telescopes along `G k = (-1)ᵏ S(fᵏ u, fⁿ⁺¹⁻ᵏ v)`, and `G 0 = G (n + 1) = 0`.
   let G (k : ℕ) : skewAdjointLieSubalgebra B := (-1 : K) ^ k •
-    LinearMap.BilinForm.skewAdjointWedge hB ((toEnd K (skewAdjointLieSubalgebra B) M f ^ k) u)
+    LinearMap.BilinForm.skewAdjointOfPair hB ((toEnd K (skewAdjointLieSubalgebra B) M f ^ k) u)
       ((toEnd K (skewAdjointLieSubalgebra B) M f ^ (n + 1 - k)) v)
   rw [shift, lie_sum, Finset.sum_congr rfl (g := fun k ↦ G k - G (k + 1)) fun k hk ↦ ?_,
     Finset.sum_range_sub']
   · simp [G, hu, hv]
   · have hk : n + 1 - k = n - k + 1 := by grind
-    simp only [G, lie_smul, LinearMap.BilinForm.lie_skewAdjointWedge, hk, Nat.add_sub_add_right,
+    simp only [G, lie_smul, LinearMap.BilinForm.lie_skewAdjointOfPair, hk, Nat.add_sub_add_right,
       pow_succ', mul_apply_eq_comp, toEnd_apply_apply]
     module
 
@@ -137,7 +138,7 @@ private theorem shift_lie {ε : K} (hB : ∀ x y, B y x = ε * B x y) {n : ℕ}
         ((-1) ^ n * (ε * B p ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) u))) • v := by
   have hinv := B.lieInvariant_skewAdjointLieSubalgebra
   -- Only the extreme terms of the two halves of the sum survive.
-  simp only [shift, sum_lie, smul_lie, LinearMap.BilinForm.skewAdjointWedge_lie, smul_sub,
+  simp only [shift, sum_lie, smul_lie, LinearMap.BilinForm.skewAdjointOfPair_lie, smul_sub,
     Finset.sum_sub_distrib]
   congr 1
   · rw [Finset.sum_eq_single_of_mem 0 (by simp) fun k hk hk0 ↦ by

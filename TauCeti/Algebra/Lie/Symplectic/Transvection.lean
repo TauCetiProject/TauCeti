@@ -60,13 +60,13 @@ for `v ∈ V` span the skew-adjoint endomorphisms
 * `LinearMap.BilinForm.smulRight_flip_add`: `N(a + b)` is `N(a) + N(b)` plus the polarization
   `x ↦ B x b • a + B x a • b`.
 * `LinearMap.BilinForm.lie_smulRight_flip`: the bracket of `N(a)` and `N(b)`.
-* `LinearMap.BilinForm.skewAdjointWedge`: for a form with `B y x = ε * B x y`, symmetric or
-  alternating, the skew-adjoint endomorphism `a ∧ b : x ↦ B x b • a - (ε * B x a) • b`, bilinear in
-  `a` and `b`; `LinearMap.BilinForm.lie_skewAdjointWedge` is its equivariance
-  `⁅X, a ∧ b⁆ = X a ∧ b + a ∧ X b` for skew-adjoint `X`. For alternating `B` it is the polarization
-  `transvectionPolar B a b` (`LinearMap.BilinForm.coe_skewAdjointWedge_eq_transvectionPolar`), and
-  for symmetric `B` the quarter turn `quarterTurn B b a`
-  (`LinearMap.BilinForm.coe_skewAdjointWedge_eq_quarterTurn`).
+* `LinearMap.BilinForm.skewAdjointOfPair`: for a form with `B y x = ε * B x y`, symmetric or
+  alternating, the skew-adjoint endomorphism `S(a, b) : x ↦ B x b • a - (ε * B x a) • b`, bilinear
+  in `a` and `b`; `LinearMap.BilinForm.lie_skewAdjointOfPair` is its equivariance
+  `⁅X, S(a, b)⁆ = S(X a, b) + S(a, X b)` for skew-adjoint `X`. For alternating `B` it is the
+  polarization `transvectionPolar B a b`
+  (`LinearMap.BilinForm.coe_skewAdjointOfPair_eq_transvectionPolar`), and for symmetric `B` the
+  quarter turn `quarterTurn B b a` (`LinearMap.BilinForm.coe_skewAdjointOfPair_eq_quarterTurn`).
 * `LinearMap.lie_smulRight_lie_smulRight`: bracketing twice with `N(u)`
   extracts a scalar multiple of `N(u)` from an arbitrary endomorphism.
 * `LinearMap.BilinForm.IsAlt.not_isLieAbelian_skewAdjointLieSubalgebra`: a nonzero alternating
@@ -341,10 +341,11 @@ theorem IsAlt.lie_lie_transvectionGenerator_of_apply_apply_eq_zero (hB : B.IsAlt
   simpa only [LieSubalgebra.coe_bracket, IsAlt.coe_transvectionGenerator, SetLike.val_smul] using
     B.lie_lie_smulRight_flip_of_apply_apply_eq_zero X.val X.property v hv
 
-/-- **The skew-adjoint operator `a ∧ b`.** For a form with `B y x = ε * B x y`, such as a symmetric
-form (`ε = 1`) or an alternating one (`ε = -1`), the endomorphism
-`a ∧ b : x ↦ B x b • a - (ε * B x a) • b` is skew-adjoint. It is bilinear in `a` and `b`. -/
-def skewAdjointWedge {ε : R} (hB : ∀ x y, B y x = ε * B x y) :
+/-- **The skew-adjoint operator `S(a, b)` of a pair of vectors.** For a form with
+`B y x = ε * B x y`, such as a symmetric form (`ε = 1`) or an alternating one (`ε = -1`), the
+endomorphism `S(a, b) : x ↦ B x b • a - (ε * B x a) • b` is skew-adjoint. It is bilinear in `a` and
+`b`. -/
+def skewAdjointOfPair {ε : R} (hB : ∀ x y, B y x = ε * B x y) :
     V →ₗ[R] V →ₗ[R] skewAdjointLieSubalgebra B :=
   LinearMap.mk₂ R
     (fun a b ↦ ⟨(B.flip b).smulRight a - ε • (B.flip a).smulRight b, by
@@ -357,52 +358,53 @@ def skewAdjointWedge {ε : R} (hB : ∀ x y, B y x = ε * B x y) :
     (fun a b b' ↦ by ext x; simp; module)
     (fun c a b ↦ by ext x; simp; module)
 
-section Wedge
+section OfPair
 
 variable {ε : R} (hB : ∀ x y, B y x = ε * B x y)
 
-/-- The underlying endomorphism of `a ∧ b`, as a combination of two rank-one operators. -/
-@[simp] theorem coe_skewAdjointWedge (a b : V) : (skewAdjointWedge hB a b : Module.End R V) =
+/-- The underlying endomorphism of `S(a, b)`, as a combination of two rank-one operators. -/
+@[simp] theorem coe_skewAdjointOfPair (a b : V) : (skewAdjointOfPair hB a b : Module.End R V) =
     (B.flip b).smulRight a - ε • (B.flip a).smulRight b := (rfl)
 
-/-- The action of `a ∧ b` on a vector. -/
-theorem skewAdjointWedge_lie (a b x : V) :
-    ⁅skewAdjointWedge hB a b, x⁆ = B x b • a - (ε * B x a) • b := by
+/-- The action of `S(a, b)` on a vector. -/
+theorem skewAdjointOfPair_lie (a b x : V) :
+    ⁅skewAdjointOfPair hB a b, x⁆ = B x b • a - (ε * B x a) • b := by
   simp [LieSubalgebra.coe_bracket_of_module, smul_smul]
 
-/-- Exchanging the two vectors multiplies `a ∧ b` by `-ε`: it is alternating for symmetric `B` and
-symmetric for alternating `B`. -/
-theorem skewAdjointWedge_swap (a b : V) :
-    skewAdjointWedge hB b a = -(ε • skewAdjointWedge hB a b) := by
+/-- Exchanging the two vectors multiplies `S(a, b)` by `-ε`: it is antisymmetric in `a` and `b` for
+symmetric `B`, and symmetric for alternating `B`. -/
+theorem skewAdjointOfPair_swap (a b : V) :
+    skewAdjointOfPair hB b a = -(ε • skewAdjointOfPair hB a b) := by
   ext x
   have h : B x a • b = (ε * (ε * B x a)) • b := by rw [← hB x a, ← hB a x]
-  simp only [coe_skewAdjointWedge, NegMemClass.coe_neg, SetLike.val_smul, LinearMap.sub_apply,
+  simp only [coe_skewAdjointOfPair, NegMemClass.coe_neg, SetLike.val_smul, LinearMap.sub_apply,
     LinearMap.neg_apply, LinearMap.smul_apply, smulRight_apply, flip_apply]
   linear_combination (norm := module) h
 
-/-- For an alternating form, `a ∧ b` is the polarization of the transvection generators. -/
-theorem coe_skewAdjointWedge_eq_transvectionPolar (hB : ∀ x y, B y x = -1 * B x y) (a b : V) :
-    (skewAdjointWedge hB a b : Module.End R V) = transvectionPolar B a b := by
+/-- For an alternating form, `S(a, b)` is the polarization of the transvection generators. -/
+theorem coe_skewAdjointOfPair_eq_transvectionPolar (hB : ∀ x y, B y x = -1 * B x y) (a b : V) :
+    (skewAdjointOfPair hB a b : Module.End R V) = transvectionPolar B a b := by
   ext x
   simp
 
-/-- For a symmetric form, `a ∧ b` is the quarter turn of the pair `(b, a)`. -/
-theorem coe_skewAdjointWedge_eq_quarterTurn (hB : ∀ x y, B y x = 1 * B x y) (a b : V) :
-    (skewAdjointWedge hB a b : Module.End R V) = quarterTurn B b a := by
+/-- For a symmetric form, `S(a, b)` is the quarter turn of the pair `(b, a)`. -/
+theorem coe_skewAdjointOfPair_eq_quarterTurn (hB : ∀ x y, B y x = 1 * B x y) (a b : V) :
+    (skewAdjointOfPair hB a b : Module.End R V) = quarterTurn B b a := by
   ext x
   simp [hB x]
 
-/-- **Equivariance of `a ∧ b`.** A skew-adjoint endomorphism `X` acts on `a ∧ b` as a derivation:
-`⁅X, a ∧ b⁆ = X a ∧ b + a ∧ X b`. -/
-theorem lie_skewAdjointWedge (X : skewAdjointLieSubalgebra B) (a b : V) :
-    ⁅X, skewAdjointWedge hB a b⁆ = skewAdjointWedge hB ⁅X, a⁆ b + skewAdjointWedge hB a ⁅X, b⁆ := by
+/-- **Equivariance of `S(a, b)`.** A skew-adjoint endomorphism `X` acts on `S(a, b)` as a
+derivation: `⁅X, S(a, b)⁆ = S(X a, b) + S(a, X b)`. -/
+theorem lie_skewAdjointOfPair (X : skewAdjointLieSubalgebra B) (a b : V) :
+    ⁅X, skewAdjointOfPair hB a b⁆ =
+      skewAdjointOfPair hB ⁅X, a⁆ b + skewAdjointOfPair hB a ⁅X, b⁆ := by
   apply Subtype.ext
-  simp only [LieSubalgebra.coe_bracket, AddMemClass.coe_add, coe_skewAdjointWedge, lie_sub,
+  simp only [LieSubalgebra.coe_bracket, AddMemClass.coe_add, coe_skewAdjointOfPair, lie_sub,
     lie_smul, B.lie_smulRight_flip_of_mem_skewAdjointSubmodule X.val X.property,
     LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply]
   module
 
-end Wedge
+end OfPair
 
 variable [IsDomain R] [Module.IsTorsionFree R V] [NeZero (2 : R)]
 

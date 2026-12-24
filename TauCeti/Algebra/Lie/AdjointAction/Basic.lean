@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Lie.AdjointAction.Basic
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Data.Nat.Choose.Sum
 public import Mathlib.LinearAlgebra.Semisimple
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The iterated adjoint action of an associative algebra
@@ -193,7 +194,7 @@ theorem isNilpotent_ad_add_iff_of_mem_center_right (y : L) {z : L} (hz : z ∈ c
 /-- Elements whose bracket vanishes have commuting adjoint actions. -/
 theorem commute_ad_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) :
     Commute (ad R L x) (ad R L y) := by
-  rw [commute_iff_lie_eq, ← LieHom.map_lie, h, map_zero]
+  simpa only [ad_eq_toEnd] using LieModule.commute_toEnd_of_lie_eq_zero L h
 
 /-- An element commuting with `x` preserves the image of `ad x`: `⁅y, ⁅x, w⁆⁆ = ⁅x, ⁅y, w⁆⁆`. -/
 theorem lie_mem_range_ad_of_lie_eq_zero {x y z : L} (h : ⁅x, y⁆ = 0)

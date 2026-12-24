@@ -81,12 +81,13 @@ namespace TauCeti
 
 /-- **Hyperbolic shifts of a triple.** For elements `h`, `e`, `f` of a Lie algebra `L` acting on `M`
 and a finite set `J` of natural numbers, an element `y` of `L` is a hyperbolic shift if it commutes
-with `e` and `f`, satisfies `y³ = y` on the kernel of `e`, and has each of the eigenvalues `1` and
-`-1` on the space `U_n` of primitive vectors of weight `n` with multiplicity one if `n ∈ J`, and
-zero if `n ∉ J`. If `(h, e, f)` is a zero-inclusive triple, then `y` commutes with `h` as well
-(`TauCeti.IsHyperbolicShift.lie_h`), so it preserves every `U_n`, and these conditions say that it
-acts on `U_n` with the eigenvalues `1` and `-1` once each and `0` otherwise if `n ∈ J`, and by zero
-if `n ∉ J`. A criterion in terms of eigenvectors is
+with `e` and `f`, satisfies `y³ = y` on the kernel of `e`, and its eigenspaces at `1` and at `-1` on
+the space `U_n` of primitive vectors of weight `n` have `finrank` one if `n ∈ J`, and zero if
+`n ∉ J`. If `(h, e, f)` is a zero-inclusive triple, then `y` commutes with `h` as well
+(`TauCeti.IsHyperbolicShift.lie_h`), so it preserves every `U_n`. If moreover `K` has characteristic
+zero and `M` is finite-dimensional, these conditions say that `y` acts on `U_n` with the eigenvalues
+`1` and `-1` once each and `0` otherwise if `n ∈ J`, and by zero if `n ∉ J`
+(`TauCeti.IsHyperbolicShift.lie_eq_zero_of_notMem`). A criterion in terms of eigenvectors is
 `TauCeti.IsHyperbolicShift.of_forall_lie_mem_span`; hyperbolic shifts in orthogonal and symplectic
 Lie algebras are constructed in `TauCeti.IsSl2TripleOrZero.exists_isHyperbolicShift`. -/
 structure IsHyperbolicShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
@@ -98,13 +99,13 @@ structure IsHyperbolicShift (K M : Type*) {L : Type*} [Field K] [LieRing L] [Lie
   lie_f : ⁅f, y⁆ = 0
   /-- On the vectors killed by `e`, `y` satisfies `y³ = y`. -/
   lie_lie_lie_of_lie_e_eq_zero (m : M) (hm : ⁅e, m⁆ = 0) : ⁅y, ⁅y, ⁅y, m⁆⁆⁆ = ⁅y, m⁆
-  /-- `y` has the eigenvalue `1` on the primitive vectors of weight `n` once if `n ∈ J`, and not at
-  all otherwise. -/
+  /-- The eigenspace of `y` at `1` on the primitive vectors of weight `n` has `finrank` one if
+  `n ∈ J`, and zero otherwise. -/
   finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_one (n : ℕ) :
     finrank K ↥(LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) ⊓
       (toEnd K L M y).eigenspace 1) = if n ∈ J then 1 else 0
-  /-- `y` has the eigenvalue `-1` on the primitive vectors of weight `n` once if `n ∈ J`, and not at
-  all otherwise. -/
+  /-- The eigenspace of `y` at `-1` on the primitive vectors of weight `n` has `finrank` one if
+  `n ∈ J`, and zero otherwise. -/
   finrank_ker_toEnd_e_inf_eigenspace_inf_eigenspace_neg_one (n : ℕ) :
     finrank K ↥(LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K) ⊓
       (toEnd K L M y).eigenspace (-1)) = if n ∈ J then 1 else 0

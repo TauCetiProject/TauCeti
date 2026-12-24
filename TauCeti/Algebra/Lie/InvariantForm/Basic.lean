@@ -112,7 +112,8 @@ theorem apply_toEnd_pow_apply_of_lieInvariant (hB : B.lieInvariant L) (x : L) (k
     (u v : M) :
     B ((toEnd R L M x ^ k) u) v = (-1) ^ k * B u ((toEnd R L M x ^ k) v) := by
   -- Invariance says that `x` and `-x` act as an adjoint pair for `B`.
-  rw [LinearMap.IsAdjointPair.pow (g := -toEnd R L M x) (hB.isSkewAdjoint_toEnd x) k u v, ← neg_one_smul R (toEnd R L M x), smul_pow]
+  rw [LinearMap.IsAdjointPair.pow (g := -toEnd R L M x) (hB.isSkewAdjoint_toEnd x) k u v,
+    ← neg_one_smul R (toEnd R L M x), smul_pow]
   simp
 
 end LinearMap.BilinForm
@@ -198,10 +199,8 @@ theorem mem_lieAnnihilator_iff (hΦ : Φ.lieInvariant L) {x : L} {y : M} :
 `Φ ⁅-x, y⁆ z = Φ y ⁅x, z⁆`. This is the adjoint hypothesis of
 `LieSubmodule.orthogonalOfAdjointClosed`. -/
 theorem isAdjointPair_toEnd_neg (hΦ : Φ.lieInvariant L) (x : L) :
-    LinearMap.IsAdjointPair Φ Φ (LieModule.toEnd R L M (-x)) (LieModule.toEnd R L M x) := by
-  intro y z
-  rw [LieModule.toEnd_apply_apply, LieModule.toEnd_apply_apply, neg_lie, map_neg,
-    LinearMap.neg_apply, hΦ, neg_neg]
+    LinearMap.IsAdjointPair Φ Φ (LieModule.toEnd R L M (-x)) (LieModule.toEnd R L M x) :=
+  fun y z ↦ by simpa using hΦ.isSkewAdjoint_toEnd (-x) y z
 
 end LinearMap.BilinForm.lieInvariant
 

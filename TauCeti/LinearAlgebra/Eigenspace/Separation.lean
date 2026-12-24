@@ -37,8 +37,8 @@ and `(f - μ • 1) ^ k` kills `w`, then applying `(f - μ • 1) ^ k` stays ins
   itself is cut out of the sum by the corresponding generalized eigenspace.
 * `Module.End.inf_eigenspace_eq_bot_of_forall_apply_eq_zero`: a subspace killed by `f` meets the
   eigenspaces of `f` for nonzero scalars trivially.
-* `Module.End.inf_eigenspace_eq_span_singleton`: an eigenspace on a subspace `p` mapped into the span
-  of two eigenvectors of distinct eigenvalues is the line of one of them.
+* `Module.End.inf_eigenspace_eq_span_singleton`: an eigenspace on a subspace mapped into the
+  span of two eigenvectors of distinct eigenvalues is the line of one of them.
 * `Module.End.genEigenspace_eq_of_iSup_eq_top` and
   `Module.End.maxGenEigenspace_eq_bot_of_iSup_eq_top`: if the summands span the whole space,
   every distinct-scalar summand is a generalized eigenspace and every scalar outside their range
