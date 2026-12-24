@@ -12,6 +12,7 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.ProdFin
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -36,14 +37,22 @@ which is how Strassen organises them into a preordered semiring up to equivalenc
   party.
 * `t.HasDecomposition r` says that `t` is a sum of `r` products of vectors, one for each party:
   `t x = ∑ i, ∏ p, A p (x p) i` for factor matrices `A p` with `r` columns.
-* `t.tensorRank`, the tensor rank (CP rank), is the least `r` such that `t.HasDecomposition r`.
+* `t.tensorRank`, the tensor rank (CP rank), is the least `r` such that `t.HasDecomposition r`,
+  or `0` if there is no such `r`. The zero tensor has a decomposition with no terms, even with
+  no parties.
 
 Restriction is a preorder compatible with the direct sum and the Kronecker product, and
 relabelling the indices of a tensor by bijections gives a tensor equivalent to it. The natural
 number `Nat.unaryCast r` is, with at least one party, the unit tensor `⟨r⟩` of dimension `r` with
 coordinate `1` exactly on the diagonal tuples. Being a restriction of it is having a decomposition
-with `r` terms, for any finite set of parties; so the tensor rank is the least `r` with `t` a
-restriction of `Nat.unaryCast r`, and it is monotone under restriction.
+with `r` terms, for any finite set of parties. Thus the tensor rank is the infimum of the `r` with
+`t` a restriction of `Nat.unaryCast r`, and it is monotone under restriction.
+
+The semiring identities hold up to the equivalence `AntisymmRel restrictLE`: each one is a
+relabelling of the indices of each party by a bijection (`finAddFlip`, `finCongr`, or
+`TauCeti.finMulCommEquiv`), which `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq` turns
+into restrictions both ways. They hold over every commutative semiring and for every finite set of
+parties, even with no party, where a tensor is a scalar.
 
 ## Main definitions
 
@@ -62,13 +71,30 @@ restriction of `Nat.unaryCast r`, and it is monotone under restriction.
   indices gives a restriction of `t`.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_of_coeff_eq`: relabelling the indices by bijections
   gives an equivalent tensor.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_add_comm`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_add_assoc`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_zero_add`: the direct sum is commutative and
+  associative with unit `0`, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_comm`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_assoc`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_one_mul`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_zero_mul`: the Kronecker product is commutative and
+  associative with unit `1` and absorbing `0`, up to equivalence.
+* `TauCeti.CoordTensor.antisymmRel_restrictLE_add_mul`,
+  `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_add`: the Kronecker product distributes over the
+  direct sum, up to equivalence.
+* `TauCeti.CoordTensor.restrictLE_zero_iff`: `t` is a restriction of `0` exactly when its
+  coordinates vanish.
+* `TauCeti.CoordTensor.one_restrictLE_of_isUnit_coeff`: with at least one party, a tensor with a
+  unit coordinate contains the unit tensor `1`.
 * `TauCeti.CoordTensor.hasDecomposition_card`: a decomposition whose terms are indexed by a finite
   type is one with as many terms as the cardinality of that type.
 * `TauCeti.CoordTensor.coeff_unaryCast`: the coordinates of `Nat.unaryCast r`.
 * `TauCeti.CoordTensor.restrictLE_unaryCast_iff`: `t` is a restriction of `Nat.unaryCast r`
   exactly when it has a decomposition with `r` terms.
-* `TauCeti.CoordTensor.tensorRank_eq_sInf_restrictLE_unaryCast`: the tensor rank is the least `r`
-  with `t` a restriction of `Nat.unaryCast r`.
+* `TauCeti.CoordTensor.tensorRank_eq_sInf_restrictLE_unaryCast`: the tensor rank is the infimum
+  of the `r` with `t` a restriction of `Nat.unaryCast r`.
+* `TauCeti.CoordTensor.tensorRank_zero`: the zero tensor has rank zero, even with no parties.
 * `TauCeti.CoordTensor.tensorRank_le_iff`: with at least one party, `tensorRank t ≤ r` exactly when
   `t` has a decomposition with `r` terms.
 * `TauCeti.CoordTensor.tensorRank_le_card`, `TauCeti.CoordTensor.tensorRank_le_prod_dim`: a
@@ -417,6 +443,183 @@ theorem restrictLE_unaryCast_iff {t : CoordTensor F ι} {r : ℕ} :
 
 end Restriction
 
+/-- Coordinates of a tensor at two index tuples with the same values agree. -/
+private theorem coeff_congr (t : CoordTensor F ι) {x y : ∀ p, Fin (t.dim p)}
+    (h : ∀ p, (x p : ℕ) = y p) : t.coeff x = t.coeff y :=
+  congrArg t.coeff (funext fun p => Fin.ext (h p))
+
+section SemiringLaws
+
+variable [CommSemiring F] [Fintype ι] [DecidableEq ι]
+
+/-! ### The semiring identities up to equivalence -/
+
+/-- The direct sum is commutative up to equivalence: `s + t` and `t + s` are restrictions of each
+other, by exchanging the two blocks of indices at every party. -/
+theorem antisymmRel_restrictLE_add_comm (s t : CoordTensor F ι) :
+    AntisymmRel restrictLE (s + t) (t + s) := by
+  refine antisymmRel_restrictLE_of_coeff_eq (fun _ => finAddFlip) fun x => ?_
+  have hv (p : ι) : ((finAddFlip (x p) : Fin (t.dim p + s.dim p)) : ℕ) =
+      if (x p : ℕ) < s.dim p then t.dim p + x p else x p - s.dim p := by
+    induction x p using Fin.addCases <;> simp [finAddFlip_apply_castAdd, finAddFlip_apply_natAdd]
+  have hx (p : ι) : (x p : ℕ) < s.dim p + t.dim p := (x p).isLt
+  have h₁ : (∀ p, ((finAddFlip (x p) : Fin (t.dim p + s.dim p)) : ℕ) < t.dim p) ↔
+      ∀ p, s.dim p ≤ x p :=
+    forall_congr' fun p => by have := hx p; rw [hv]; split <;> omega
+  have h₂ : (∀ p, t.dim p ≤ ((finAddFlip (x p) : Fin (t.dim p + s.dim p)) : ℕ)) ↔
+      ∀ p, (x p : ℕ) < s.dim p :=
+    forall_congr' fun p => by have := hx p; rw [hv]; split <;> omega
+  rw [coeff_add, coeff_add, add_comm]
+  simp only [h₁, h₂]
+  congr 1 <;> split_ifs with h <;> first
+    | rfl
+    | exact coeff_congr _ fun p => by
+        have := h p
+        simp only [hv]
+        split <;> omega
+
+/-- `0` is a left unit for the direct sum up to equivalence. -/
+theorem antisymmRel_restrictLE_zero_add (t : CoordTensor F ι) :
+    AntisymmRel restrictLE (0 + t) t := by
+  refine antisymmRel_restrictLE_of_coeff_eq (fun p => finCongr (Nat.zero_add (t.dim p)))
+    fun x => ?_
+  rw [coeff_add]
+  simp only [coeff_zero, dite_eq_ite, ite_self, zero_add, dim_zero, Nat.zero_le, implies_true,
+    dite_true, Nat.sub_zero]
+  exact coeff_congr _ fun p => by simp
+
+/-- The direct sum is associative up to equivalence. -/
+theorem antisymmRel_restrictLE_add_assoc (s t u : CoordTensor F ι) :
+    AntisymmRel restrictLE (s + t + u) (s + (t + u)) := by
+  refine antisymmRel_restrictLE_of_coeff_eq
+    (fun p => finCongr (Nat.add_assoc (s.dim p) (t.dim p) (u.dim p))) fun x => ?_
+  simp only [coeff_add, dim_add, finCongr_apply, Fin.val_cast]
+  split_ifs <;> simp only [add_zero, zero_add, add_assoc]
+  all_goals first
+    | (exfalso; grind)
+    | exact coeff_congr _ fun p => by dsimp only; omega
+    | (congr 2; exact coeff_congr _ fun p => by dsimp only; omega)
+
+/-- The Kronecker product is commutative up to equivalence: `s * t` and `t * s` are restrictions
+of each other, by exchanging the two factors of the index pair at every party. -/
+theorem antisymmRel_restrictLE_mul_comm (s t : CoordTensor F ι) :
+    AntisymmRel restrictLE (s * t) (t * s) := by
+  refine antisymmRel_restrictLE_of_coeff_eq (fun _ => finMulCommEquiv) fun x => ?_
+  rw [coeff_mul, coeff_mul, mul_comm]
+  -- The equivalence is typed by `(s * t).dim p`, which is `s.dim p * t.dim p` by `dim_mul`, so
+  -- `simp` does not match the `Fin.divNat` and `Fin.modNat` lemmas; apply them pointwise.
+  exact congrArg₂ (· * ·)
+    (congrArg t.coeff (funext fun p => (Fin.divNat_finMulCommEquiv (x p)).symm))
+    (congrArg s.coeff (funext fun p => (Fin.modNat_finMulCommEquiv (x p)).symm))
+
+/-- The Kronecker product is associative up to equivalence. -/
+theorem antisymmRel_restrictLE_mul_assoc (s t u : CoordTensor F ι) :
+    AntisymmRel restrictLE (s * t * u) (s * (t * u)) := by
+  refine antisymmRel_restrictLE_of_coeff_eq
+    (fun p => finCongr (Nat.mul_assoc (s.dim p) (t.dim p) (u.dim p))) fun x => ?_
+  simp only [coeff_mul, mul_assoc]
+  congr 1
+  · exact coeff_congr _ fun p => by simp [Nat.div_div_eq_div_mul, mul_comm]
+  congr 1
+  · exact coeff_congr _ fun p => by simp [Nat.mod_mul_left_div_self]
+  · exact coeff_congr _ fun p => by simp
+
+/-- The unit tensor `1` is a left unit for the Kronecker product up to equivalence. -/
+theorem antisymmRel_restrictLE_one_mul (t : CoordTensor F ι) :
+    AntisymmRel restrictLE (1 * t) t := by
+  refine antisymmRel_restrictLE_of_coeff_eq (fun p => finCongr (Nat.one_mul (t.dim p)))
+    fun x => ?_
+  simp only [coeff_mul, coeff_one, one_mul]
+  exact coeff_congr _ fun p => by simpa using Nat.mod_eq_of_lt (by simpa using (x p).isLt)
+
+/-- The zero tensor is absorbing for the Kronecker product up to equivalence. -/
+theorem antisymmRel_restrictLE_zero_mul (t : CoordTensor F ι) :
+    AntisymmRel restrictLE (0 * t) 0 :=
+  antisymmRel_restrictLE_of_coeff_eq (fun p => finCongr (Nat.zero_mul (t.dim p))) fun x => by
+    simp
+
+/-- The Kronecker product distributes over the direct sum on the right, up to equivalence: an index
+of `(s + t) * u` lies in the block of `s * u` or of `t * u` according to its first factor. -/
+theorem antisymmRel_restrictLE_add_mul (s t u : CoordTensor F ι) :
+    AntisymmRel restrictLE ((s + t) * u) (s * u + t * u) := by
+  refine antisymmRel_restrictLE_of_coeff_eq
+    (fun p => finCongr (Nat.add_mul (s.dim p) (t.dim p) (u.dim p))) fun x => ?_
+  have hu (p : ι) : 0 < u.dim p := Nat.pos_of_mul_pos_left (Fin.pos (x p))
+  have c₁ (p : ι) : ((x p).divNat : ℕ) < s.dim p ↔ (x p : ℕ) < s.dim p * u.dim p :=
+    Nat.div_lt_iff_lt_mul (hu p)
+  have c₂ (p : ι) : s.dim p ≤ ((x p).divNat : ℕ) ↔ s.dim p * u.dim p ≤ (x p : ℕ) :=
+    Nat.le_div_iff_mul_le (hu p)
+  -- The `t`-block: the first factor is shifted by `s.dim p`, the second is unchanged.
+  have ht_block (ht : ∀ p, s.dim p ≤ ((x p).divNat : ℕ)) :
+      t.coeff (fun p => ⟨(x p).divNat - s.dim p,
+          Nat.sub_lt_left_of_lt_add (ht p) (x p).divNat.isLt⟩) *
+        u.coeff (fun p => (x p).modNat) =
+      (t * u).coeff (fun p => ⟨x p - s.dim p * u.dim p,
+        Nat.sub_lt_left_of_lt_add ((c₂ p).1 (ht p))
+          ((x p).isLt.trans_eq (Nat.add_mul (s.dim p) (t.dim p) (u.dim p)))⟩) := by
+    rw [coeff_mul]
+    congr 1
+    · refine coeff_congr _ fun p => ?_
+      simp only [Fin.coe_divNat]
+      rw [Nat.mul_comm (s.dim p), Nat.sub_mul_div]
+    · refine coeff_congr _ fun p => ?_
+      have h := (c₂ p).1 (ht p)
+      simp only [Fin.coe_modNat]
+      rw [Nat.mul_comm (s.dim p)] at h ⊢
+      exact (Nat.sub_mul_mod h).symm
+  rw [coeff_mul, coeff_add, coeff_add]
+  -- Both sides now split on the same two blocks, read on the first factor of `(s + t) * u`.
+  simp only [finCongr_apply, Fin.val_cast, dim_mul, ← c₁, ← c₂]
+  split_ifs with hs ht ht
+  · -- With no party, both blocks are the whole tensor and the identity is `add_mul`.
+    rw [add_mul, ht_block ht, coeff_mul s u]
+    -- The `s`-blocks read the same coordinates.
+    refine congrArg (· + _) (congrArg₂ (· * ·) (coeff_congr _ fun p => ?_)
+      (coeff_congr _ fun p => ?_)) <;> simp [Fin.coe_divNat, Fin.coe_modNat]
+  · -- The `s`-block: both sides read the same coordinates.
+    rw [add_zero, add_zero, coeff_mul]
+    exact congrArg₂ (· * ·) (coeff_congr _ fun p => by simp [Fin.coe_divNat])
+      (coeff_congr _ fun p => by simp [Fin.coe_modNat])
+  · rw [zero_add, zero_add, ht_block ht]
+  · -- Neither block: both sides vanish.
+    rw [add_zero, zero_mul]
+
+/-- The Kronecker product distributes over the direct sum on the left, up to equivalence. -/
+theorem antisymmRel_restrictLE_mul_add (s t u : CoordTensor F ι) :
+    AntisymmRel restrictLE (s * (t + u)) (s * t + s * u) := by
+  have hc := antisymmRel_restrictLE_mul_comm (F := F) (ι := ι)
+  refine ((hc s (t + u)).trans (antisymmRel_restrictLE_add_mul t u s)).trans
+    ⟨(hc t s).1.add (hc u s).1, (hc t s).2.add (hc u s).2⟩
+
+/-! ### The zero tensor and the unit tensor -/
+
+/-- A tensor is a restriction of the zero tensor exactly when all its coordinates vanish. -/
+@[simp]
+theorem restrictLE_zero_iff {t : CoordTensor F ι} : t.restrictLE 0 ↔ t.coeff = 0 := by
+  have h0 : (0 : CoordTensor F ι).coeff = 0 := funext fun x => coeff_zero x
+  refine ⟨fun h => ?_, fun h => restrictLE_iff.2 ⟨fun _ => 0, ?_⟩⟩
+  · obtain ⟨A, hA⟩ := restrictLE_iff.1 h
+    rw [hA, h0, mulVec_zero]
+  · rw [h, h0, mulVec_zero]
+
+/-- With at least one party, a tensor with a unit coordinate contains the unit tensor `1`. -/
+theorem one_restrictLE_of_isUnit_coeff [Nonempty ι] {t : CoordTensor F ι}
+    {x : ∀ p, Fin (t.dim p)} (hx : IsUnit (t.coeff x)) :
+    (1 : CoordTensor F ι).restrictLE t := by
+  obtain ⟨p₀⟩ := ‹Nonempty ι›
+  -- Select the coordinate `x` at every party, scaling by its inverse at the party `p₀`.
+  refine restrictLE_iff.2
+    ⟨fun p => Matrix.of fun _ y =>
+      if y = x p then (Pi.mulSingle p₀ (↑hx.unit⁻¹ : F) : ι → F) p else 0, funext fun z => ?_⟩
+  rw [coeff_one, mulVec, dotProduct, Finset.sum_eq_single x]
+  · simp [kroneckerPi_apply]
+  · intro y _ hy
+    obtain ⟨p, hp⟩ := Function.ne_iff.1 hy
+    rw [kroneckerPi_apply, Finset.prod_eq_zero (Finset.mem_univ p) (by simp [hp]), zero_mul]
+  · simp
+
+end SemiringLaws
+
 section Rank
 
 variable [CommSemiring F] [Fintype ι]
@@ -446,6 +649,12 @@ theorem tensorRank_le_card {κ : Type*} [Fintype κ] {t : CoordTensor F ι}
     (A : ∀ p, Matrix (Fin (t.dim p)) κ F) (h : t.coeff = fun x => ∑ i, ∏ p, A p (x p) i) :
     t.tensorRank ≤ Fintype.card κ :=
   Nat.sInf_le (hasDecomposition_card A h)
+
+/-- The zero tensor has rank zero for any finite set of parties. -/
+@[simp]
+theorem tensorRank_zero : (0 : CoordTensor F ι).tensorRank = 0 := by
+  simpa using tensorRank_le_card (t := (0 : CoordTensor F ι)) (κ := Fin 0)
+    (fun _ => 0) (by funext x; simp)
 
 /-- With at least one party, every tensor is the sum of one product of vectors for each of its
 index tuples. -/

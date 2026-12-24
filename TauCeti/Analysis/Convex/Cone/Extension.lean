@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
-# Hahn–Banach for sublinear functions: attaining at one vector, splitting below a sum
+# Hahn–Banach for sublinear functions and a sandwich theorem for positive relations
 
 For a sublinear function `N : E → ℝ` on a real vector space and a vector `v`, some linear
 functional bounded above by `N` agrees with `N` at `v`. This is Mathlib's
@@ -24,6 +24,18 @@ on `E × E`, for the sublinear function `(u, w) ↦ N₁ u + N₂ w` and the fun
 on the diagonal. In terms of support functions, it says that the set of linear minorants of
 `N₁ + N₂` is the sum of the sets of linear minorants of `N₁` and of `N₂`.
 
+For a linear map `A : E →ₗ[ℝ] F` and a sublinear function `N : F → ℝ`, a linear functional
+bounded above by `N ∘ A` is `h ∘ A` for a linear functional `h` on `F` bounded above by `N`. This
+is `exists_extension_of_le_sublinear` on `E × F`, for the sublinear function `(u, w) ↦ N w` and
+the functional `(u, A u) ↦ g u` on the graph of `A`. In terms of support functions, the linear
+minorants of `N ∘ A` are the pullbacks along `A` of the linear minorants of `N`.
+
+For two families `x i` and `y j` whose cones span `E` by differences, a linear functional `T` with
+prescribed lower bounds `f i ≤ T (x i)` and upper bounds `T (y j) ≤ h j` exists exactly when every
+equality `∑ aᵢ xᵢ = ∑ bⱼ yⱼ` with nonnegative coefficients respects the bounds,
+`∑ aᵢ f i ≤ ∑ bⱼ h j`. This is the M. Riesz extension theorem for the cone of pairs
+`(∑ bⱼ yⱼ - ∑ aᵢ xᵢ, t)` with `∑ bⱼ h j - ∑ aᵢ f i ≤ t`, and the functional `(0, t) ↦ t`.
+
 ## Main results
 
 * `TauCeti.exists_linearMap_le_sublinear_apply_eq`: a linear functional `g ≤ N` with
@@ -32,11 +44,24 @@ on the diagonal. In terms of support functions, it says that the set of linear m
   when `N` is bounded above near `0`.
 * `TauCeti.exists_linearMap_le_sublinear_add_eq`: a linear functional `g ≤ N₁ + N₂` splits as
   `g₁ + g₂` with `g₁ ≤ N₁` and `g₂ ≤ N₂`.
+* `TauCeti.exists_linearMap_le_sublinear_comp_eq`: a linear functional `g ≤ N ∘ A` factors as
+  `h ∘ A` with `h ≤ N`.
+* `TauCeti.exists_linearMap_sandwich_iff`: a linear functional between prescribed lower values on
+  one family and upper values on another exists iff positive relations respect the values.
+* `TauCeti.exists_finsupp_sub_of_mem_span`: every vector in the span of a family is a difference
+  of two nonnegative combinations of it, which gives the spanning hypothesis of the sandwich
+  theorem.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Vol. II,
+  Section 7.3.a, pp. 89–94, where the sandwich theorem yields Hilbert space factorizations.
 -/
 
 public section
 
 open Filter Topology
+open scoped NNReal
 
 namespace TauCeti
 
@@ -130,5 +155,138 @@ theorem exists_linearMap_le_sublinear_add_eq (N₁ N₂ : E → ℝ)
   · simpa [N₁_0] using hL_le (0, w)
   · ext u
     simpa [← map_add] using hL_eq ⟨(u, u), (hD _).2 rfl⟩
+
+/-- **Factoring through a linear map below a sublinear function.** For a linear map
+`A : E →ₗ[ℝ] F` and a positively homogeneous subadditive `N : F → ℝ`, every linear functional on
+`E` bounded above by `N ∘ A` is `h ∘ A` for a linear functional `h` on `F` bounded above by `N`.
+-/
+theorem exists_linearMap_le_sublinear_comp_eq {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (A : E →ₗ[ℝ] F) (N : F → ℝ) (N_hom : ∀ c : ℝ, 0 < c → ∀ x, N (c • x) = c * N x)
+    (N_add : ∀ x y, N (x + y) ≤ N x + N y) (g : E →ₗ[ℝ] ℝ) (hg : ∀ x, g x ≤ N (A x)) :
+    ∃ h : F →ₗ[ℝ] ℝ, (∀ y, h y ≤ N y) ∧ h ∘ₗ A = g := by
+  have N_0 : N 0 = 0 := by simpa [two_mul] using N_hom 2 two_pos 0
+  set D : Submodule ℝ (E × F) := LinearMap.ker (A ∘ₗ LinearMap.fst ℝ E F - LinearMap.snd ℝ E F)
+  have hD (p : E × F) : p ∈ D ↔ A p.1 = p.2 := by simp [D, sub_eq_zero]
+  obtain ⟨L, hL_eq, hL_le⟩ := exists_extension_of_le_sublinear
+    ⟨D, (g ∘ₗ LinearMap.fst ℝ E F).domRestrict D⟩ (fun p => N p.2)
+    (fun c hc p => N_hom c hc p.2) (fun p q => N_add p.2 q.2)
+    (by
+      rintro ⟨p, hp⟩
+      simpa [← (hD p).1 hp] using hg p.1)
+  -- `L` vanishes on `E × {0}`, since `L (u, 0) ≤ N 0 = 0` and likewise at `-u`.
+  have hL0 (u : E) : L (u, 0) = 0 := by
+    have h₁ := hL_le (u, 0)
+    have h₂ := hL_le (-(u, 0))
+    simp only [map_neg, Prod.snd_neg, neg_zero, N_0] at h₁ h₂
+    linarith
+  refine ⟨L ∘ₗ LinearMap.inr ℝ E F, fun y => by simpa using hL_le (0, y), ?_⟩
+  ext u
+  have h := hL_eq ⟨(u, 0) + (0, A u), (hD _).2 (by simp)⟩
+  simp only [LinearPMap.mk_apply, LinearMap.domRestrict_apply, map_add, hL0] at h
+  simpa using h
+
+/-- The M. Riesz extension step of `TauCeti.exists_linearMap_sandwich_iff`, for nonnegative
+coefficients from arbitrary `ℝ≥0`-modules `A` and `B`. -/
+private lemma exists_linearMap_le_sub {A B : Type*} [AddCommMonoid A] [Module ℝ≥0 A]
+    [AddCommMonoid B] [Module ℝ≥0 B] (Lx : A →ₗ[ℝ≥0] E) (Ly : B →ₗ[ℝ≥0] E) (Lf : A →ₗ[ℝ≥0] ℝ)
+    (Lh : B →ₗ[ℝ≥0] ℝ) (span : ∀ v, ∃ a b, v = Lx a - Ly b)
+    (H : ∀ a b, Lx a = Ly b → Lf a ≤ Lh b) :
+    ∃ T : E →ₗ[ℝ] ℝ, ∀ a b, T (Ly b - Lx a) ≤ Lh b - Lf a := by
+  -- The cone of pairs `(Ly b - Lx a, t)` lying above the prescribed value `Lh b - Lf a`.
+  let s : PointedCone ℝ (E × ℝ) :=
+    { carrier := {p | ∃ a b, p.1 = Ly b - Lx a ∧ Lh b - Lf a ≤ p.2}
+      zero_mem' := ⟨0, 0, by simp, by simp⟩
+      add_mem' := by
+        rintro p q ⟨a, b, hp, hp'⟩ ⟨a', b', hq, hq'⟩
+        refine ⟨a + a', b + b', ?_, ?_⟩
+        · simp only [Prod.fst_add, hp, hq, map_add]
+          abel
+        · simp only [Prod.snd_add, map_add]
+          linarith
+      smul_mem' := by
+        rintro ⟨c, hc⟩ p ⟨a, b, hp, hp'⟩
+        refine ⟨c.toNNReal • a, c.toNNReal • b, ?_, ?_⟩
+        · -- The scalar `⟨c, hc⟩` of the pointed cone acts as the real number `c`.
+          change c • p.1 = _
+          rw [map_smul, map_smul, ← smul_sub, NNReal.smul_def, Real.coe_toNNReal _ hc, hp]
+        · change _ ≤ c * p.2
+          rw [map_smul, map_smul, ← smul_sub, NNReal.smul_def, Real.coe_toNNReal _ hc,
+            smul_eq_mul]
+          exact mul_le_mul_of_nonneg_left hp' hc }
+  -- Extend `(0, t) ↦ t` to a functional `g` that is nonnegative on the cone.
+  obtain ⟨g, hg_eq, hg_nonneg⟩ := riesz_extension s
+    ((LinearMap.snd ℝ E ℝ).toPMap ((⊥ : Submodule ℝ E).prod ⊤))
+    (by
+      intro p hs
+      obtain ⟨a, b, hp, hp'⟩ := hs
+      rw [show (p : E × ℝ).1 = 0 from (Submodule.mem_bot ℝ).1 p.property.1] at hp
+      have := H a b (sub_eq_zero.1 hp.symm).symm
+      simp only [LinearMap.toPMap_apply, LinearMap.snd_apply]
+      linarith)
+    (by
+      rintro ⟨v, t⟩
+      obtain ⟨a, b, hv⟩ := span (-v)
+      refine ⟨⟨(0, Lh b - Lf a - t), Submodule.zero_mem _, trivial⟩, a, b, ?_, ?_⟩
+      · simp only [Prod.fst_add, zero_add]
+        rw [← neg_neg v, hv, neg_sub]
+      · simp)
+  refine ⟨-(g.comp (LinearMap.inl ℝ E ℝ)), fun a b ↦ ?_⟩
+  have h0 := hg_eq ⟨(0, Lh b - Lf a), Submodule.zero_mem _, trivial⟩
+  simp only [LinearMap.toPMap_apply, LinearMap.snd_apply] at h0
+  have := hg_nonneg (Ly b - Lx a, Lh b - Lf a) ⟨a, b, rfl, le_rfl⟩
+  rw [show (Ly b - Lx a, Lh b - Lf a) = (Ly b - Lx a, 0) + (0, Lh b - Lf a) by simp, map_add,
+    h0] at this
+  simp only [LinearMap.neg_apply, LinearMap.coe_comp, Function.comp_apply, LinearMap.inl_apply]
+  linarith
+
+/-- **Sandwich theorem for positive relations.** Let `x : I → E` and `y : J → E` be families such
+that every vector is a nonnegative combination of the `x i` minus a nonnegative combination of the
+`y j`. A linear functional `T` with `f i ≤ T (x i)` for all `i` and `T (y j) ≤ h j` for all `j`
+exists exactly when every equality `∑ aᵢ xᵢ = ∑ bⱼ yⱼ` with nonnegative coefficients satisfies
+`∑ aᵢ f i ≤ ∑ bⱼ h j`. -/
+theorem exists_linearMap_sandwich_iff {I J : Type*} (x : I → E) (y : J → E) (f : I → ℝ)
+    (h : J → ℝ)
+    (span : ∀ v : E, ∃ (a : I →₀ ℝ≥0) (b : J →₀ ℝ≥0),
+      v = a.sum (fun i r ↦ (r : ℝ) • x i) - b.sum (fun j r ↦ (r : ℝ) • y j)) :
+    (∃ T : E →ₗ[ℝ] ℝ, (∀ i, f i ≤ T (x i)) ∧ ∀ j, T (y j) ≤ h j) ↔
+      ∀ (a : I →₀ ℝ≥0) (b : J →₀ ℝ≥0),
+        a.sum (fun i r ↦ (r : ℝ) • x i) = b.sum (fun j r ↦ (r : ℝ) • y j) →
+        a.sum (fun i r ↦ (r : ℝ) * f i) ≤ b.sum (fun j r ↦ (r : ℝ) * h j) := by
+  constructor
+  · rintro ⟨T, hTx, hTy⟩ a b hab
+    calc a.sum (fun i r ↦ (r : ℝ) * f i) ≤ a.sum (fun i r ↦ (r : ℝ) * T (x i)) :=
+          Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hTx i) (a i).coe_nonneg
+      _ = T (b.sum fun j r ↦ (r : ℝ) • y j) := by simp [← hab, map_finsuppSum]
+      _ ≤ b.sum (fun j r ↦ (r : ℝ) * h j) := by
+          simp only [map_finsuppSum, map_smul, smul_eq_mul]
+          exact Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hTy j) (b j).coe_nonneg
+  -- Nonnegative combinations are `ℝ≥0`-linear combinations.
+  intro H
+  obtain ⟨T, hT⟩ := exists_linearMap_le_sub (Finsupp.linearCombination ℝ≥0 x)
+    (Finsupp.linearCombination ℝ≥0 y) (Finsupp.linearCombination ℝ≥0 f)
+    (Finsupp.linearCombination ℝ≥0 h)
+    (fun v ↦ by simpa [Finsupp.linearCombination_apply, NNReal.smul_def] using span v)
+    (fun a b hab ↦ by
+      simpa [Finsupp.linearCombination_apply, NNReal.smul_def] using
+        H a b (by simpa [Finsupp.linearCombination_apply, NNReal.smul_def] using hab))
+  refine ⟨T, fun i ↦ ?_, fun j ↦ ?_⟩
+  · simpa using hT (Finsupp.single i 1) 0
+  · simpa using hT 0 (Finsupp.single j 1)
+
+/-- A vector in the real span of a family is a nonnegative combination of the family minus another
+nonnegative combination of it. This supplies the spanning hypothesis of
+`TauCeti.exists_linearMap_sandwich_iff` for a family spanning the space. -/
+theorem exists_finsupp_sub_of_mem_span {I : Type*} {x : I → E} {v : E}
+    (hv : v ∈ Submodule.span ℝ (Set.range x)) :
+    ∃ a b : I →₀ ℝ≥0,
+      v = a.sum (fun i r ↦ (r : ℝ) • x i) - b.sum (fun i r ↦ (r : ℝ) • x i) := by
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hv
+  refine ⟨c.mapRange Real.toNNReal Real.toNNReal_zero,
+    (-c).mapRange Real.toNNReal Real.toNNReal_zero, ?_⟩
+  rw [Finsupp.sum_mapRange_index (by simp), Finsupp.sum_mapRange_index (by simp),
+    Finsupp.sum_neg_index (by simp), ← Finsupp.sum_sub]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  dsimp only
+  rw [← sub_smul, Real.coe_toNNReal', Real.coe_toNNReal', max_zero_sub_max_neg_zero_eq_self]
 
 end TauCeti

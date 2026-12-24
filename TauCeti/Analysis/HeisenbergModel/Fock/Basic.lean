@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
+import TauCeti.Data.Matrix.Block
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
@@ -23,6 +24,8 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.MeasurePreserving
 import TauCeti.Analysis.HeisenbergModel.Transport
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
 # The Fock model of `U(ε)`: datum, vacuum and multiplier
@@ -52,6 +55,8 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 
 * `TauCeti.Fock.unitaryGroup`: the group `U(ε)`, with topological group isomorphism
   `TauCeti.Fock.signMatrixEquiv : U(diag ε)(ℂ) ≃ₜ* U(ε)`.
+* `TauCeti.Fock.indefiniteUnitaryGroupEquiv`: the topological group isomorphism `U(p, q) ≃ₜ* U(ε)`
+  that sorts the indices of `ε` into the positive ones `p` and the others `q`.
 * `TauCeti.Fock.blockDiagonalSubalgebra`: the algebra of block diagonal matrices for the
   sign blocks of `ε`, the centralizer of `signMatrix ε`.
 * `TauCeti.Fock.diagTorus`: the diagonal torus of `U(ε)`, `diag t` for `t : ι → Circle`, with
@@ -73,16 +78,25 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
   columns between index sets of the same size preserves the measure `π^{-|ι|} dx`.
 * `TauCeti.Fock.heisenbergDatum_mul_gaussian`, `TauCeti.Fock.isVacuum_gaussian`: the reproducing
   kernel of the Gaussian, and the Gaussian is a vacuum.
+* `TauCeti.Fock.heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq`: the values
+  `exp (x* y - (|x|² + |y|²) / 2)` of the translate of the vacuum by a vector `y` with `ε y = y`.
 * `TauCeti.Fock.measurePreserving_holomorphicCoord`: `ζ` preserves the measure `π^{-|ι|} dx`.
+* `TauCeti.Fock.toSquareBlock_inv`: for `g ∈ U(ε)`, the block of `g⁻¹` on the indices of one sign
+  is the conjugate transpose of that of `g`; `TauCeti.Fock.negBlock_inv` is the case of sign `-1`.
+* `TauCeti.Fock.det_toSquareBlock_transpose_inv`: for `g ∈ U(ε)`, the block of `(g⁻¹)ᵀ` on the
+  indices of one sign has the conjugate determinant of that of `g`.
 * `TauCeti.Fock.cocycle_multiplier`: the cocycle of `Δ_∞` is trivial, so `Δ_∞` does not vanish
   (`TauCeti.Fock.multiplier_ne_zero`).
 * `TauCeti.Fock.norm_multiplier_le`, `TauCeti.Fock.norm_weilRep_le`,
   `TauCeti.Fock.continuous_weilRep`: the bounds `|Δ_∞(u)| ≤ ‖u‖^{|ι|}` and
   `‖ω_ε(u)‖ ≤ ‖e‖ ‖u‖^{|ι|}`, and the joint continuity of `ω_ε`.
+* `TauCeti.Fock.weilRep_eq_integral`: the Weil operator of `g` as an integral of coherent states.
 * `TauCeti.Fock.weilRep_vacuum_apply_zero`: the overlap of `ω_ε(u) e` with the vacuum is
   `(ω_ε(u) e)(0) = det(u₋₋)⁻¹`.
 * `TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_exists_fromBlocks`: the block diagonal matrices
   for `ε` are the matrices `diag(a, b)`, with blocks on the indices of sign `1` and `-1`.
+* `TauCeti.Fock.mem_unitarySubgroup_of_signBlocks`: an element of `U(ε)` that does not mix the
+  signs of `ε` is a unitary matrix.
 * `Matrix.compactPart_mem_blockDiagonalSubalgebra`,
   `Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra`: the `ε`-compact part of any matrix
   lies in `blockDiagonalSubalgebra ε`, and a matrix equals its own `ε`-compact part iff it lies
@@ -104,10 +118,21 @@ formula in place of the source's accretive Gaussian integral.
 `src/Lib/Weil/MixedModel/RealTheta.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from grh-lean).
+`weilRep_eq_integral` is adapted from a step of `New.Fock.fockMoment_realWeil_le` in
+`src/Lib/Weil/Fock/WeightedNorms.lean` of the same repository and commit.
 The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` below follow
 `New.blockDiagAlg` and `New.diagTorus` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`
 (grh-lean at 72fead1), and `mem_blockDiagonalSubalgebra_iff_exists_fromBlocks` follows
 `New.exists_eq_signBlocks` in `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean` there.
+`holomorphicCoord_neg_left` is adapted from the step `h_coord` of `New.map_negSource_modDatum` in
+`src/Lib/Weil/DualPair/KernelLaws.lean` (grh-lean at 72fead1).
+`det_negBlock_transpose` is adapted from the step `Δ_transpose` of `New.flipCoords_map_omega` in
+`src/Lib/Weil/DualPair/Flip.lean` (grh-lean at 72fead1).
+`diagonal_ite_eq_smul_signMatrix` is ported from `New.diagonal_sign_eq` in
+`src/Lib/SiegelWeil/Tower/TestVector.lean` of the community repository at the commit above.
+`toSquareBlock_inv` is adapted from `U.principalMinor_coe_inv` in
+`src/Lib/General/LinearAlgebra/HermitianMatrices.lean` of the same repository and commit
+(Copyright 2026 Anthropic, PBC).
 
 ## References
 
@@ -160,6 +185,30 @@ theorem signMatrix_eq_diagonal : signMatrix ε = diagonal fun i ↦ ((ε i : ℤ
 theorem signMatrix_one : signMatrix (1 : ι → ℤˣ) = 1 := by
   simp [signMatrix_eq_diagonal]
 
+/-- Negating the signs negates the sign matrix. -/
+@[simp]
+theorem signMatrix_neg : signMatrix (-ε) = -signMatrix ε := by
+  simp only [signMatrix_eq_diagonal, Pi.neg_apply, Units.val_neg, Int.cast_neg, diagonal_neg]
+
+/-- The sign matrix of a concatenation of sign vectors is block diagonal. -/
+theorem signMatrix_sumElim {ι' : Type*} [DecidableEq ι'] (ε' : ι' → ℤˣ) :
+    signMatrix (Sum.elim ε ε') = fromBlocks (signMatrix ε) 0 0 (signMatrix ε') := by
+  simp only [signMatrix_eq_diagonal]
+  exact Matrix.diagonal_comp_sumElim (fun v : ℤˣ ↦ ((v : ℤ) : ℂ)) ε ε'
+
+/-- The projection on the coordinates of sign `σ` is `(1 + σ S) / 2`, with `S` the matrix of the
+signs. -/
+theorem diagonal_ite_eq_smul_signMatrix (σ : ℤˣ) :
+    diagonal (fun i ↦ if ε i = σ then (1 : ℂ) else 0) =
+      (2⁻¹ : ℂ) • (1 + ((σ : ℤ) : ℂ) • signMatrix ε) := by
+  ext i j
+  rw [signMatrix_eq_diagonal]
+  by_cases hij : i = j
+  · subst hij
+    obtain rfl | rfl := Int.units_eq_one_or σ <;> obtain h | h := Int.units_eq_one_or (ε i) <;>
+      simp [h] <;> norm_num
+  · simp [hij]
+
 variable {ε}
 
 @[simp]
@@ -185,6 +234,15 @@ theorem signMatrix_mem_unitary : signMatrix ε ∈ unitary (Matrix ι ι ℂ) :=
 
 theorem inv_signMatrix : (signMatrix ε)⁻¹ = signMatrix ε :=
   inv_eq_left_inv signMatrix_mul_signMatrix
+
+/-- A vector supported on the coordinates of positive sign is fixed by the matrix of the signs. -/
+theorem signMatrix_mulVec_eq_of_forall_eq_zero {y : ι → ℂ} (hy : ∀ i ∉ {i | ε i = 1}, y i = 0) :
+    signMatrix ε *ᵥ y = y := by
+  ext i
+  rw [signMatrix_eq_diagonal, mulVec_diagonal]
+  by_cases hi : ε i = 1
+  · simp [hi]
+  · simp [hy i hi]
 
 /-! ### The unitary group, block diagonal matrices and the diagonal torus -/
 
@@ -214,6 +272,61 @@ variable (ε) in
 theorem coe_signMatrixEquiv_symm (u : unitaryGroup ε) :
     ((signMatrixEquiv ε).symm u : GL ι ℂ) = u :=
   MulEquiv.subgroupCongr_symm_apply (congrArg unitaryGroupOf (signMatrix_eq_diagonal ε)).symm u
+
+omit [Fintype ι] in
+variable (ε) in
+/-- Sorting the indices of `ε` into the positive ones and the others turns `diag ε` into the
+form `diag(1, -1)` of `U(p, q)`. -/
+theorem signMatrix_eq_reindex_indefiniteDiagonal :
+    signMatrix ε = reindex (Equiv.sumCompl fun i ↦ ε i = 1) (Equiv.sumCompl fun i ↦ ε i = 1)
+      (LieAlgebra.Orthogonal.indefiniteDiagonal {i // ε i = 1} {i // ¬ε i = 1} ℂ) := by
+  rw [LieAlgebra.Orthogonal.indefiniteDiagonal, reindex_apply, submatrix_diagonal_equiv,
+    signMatrix_eq_diagonal]
+  congr 1
+  funext i
+  rcases Int.units_eq_one_or (ε i) with hi | hi
+  · simp [Equiv.sumCompl_symm_apply_of_pos (p := fun i ↦ ε i = 1) hi, hi]
+  · have hi' : ¬ε i = 1 := by simp [hi]
+    simp [Equiv.sumCompl_symm_apply_of_neg (p := fun i ↦ ε i = 1) hi', hi]
+
+/-- Sorting the indices of `ε` turns a Gram matrix for `diag ε` into one for `diag(1, -1)`. -/
+theorem conjTranspose_submatrix_mul_signMatrix_mul_submatrix {b : Type*}
+    (X : Matrix ({i // ε i = 1} ⊕ {i // ¬ε i = 1}) b ℂ) :
+    (X.submatrix (Equiv.sumCompl fun i ↦ ε i = 1).symm id)ᴴ * signMatrix ε *
+        X.submatrix (Equiv.sumCompl fun i ↦ ε i = 1).symm id =
+      Xᴴ * LieAlgebra.Orthogonal.indefiniteDiagonal {i // ε i = 1} {i // ¬ε i = 1} ℂ * X := by
+  rw [signMatrix_eq_reindex_indefiniteDiagonal ε, reindex_apply, conjTranspose_submatrix,
+    submatrix_mul_equiv, submatrix_mul_equiv, submatrix_id_id]
+
+variable (ε) in
+/-- The topological group isomorphism `U(p, q) ≃ₜ* U(ε)`, where `U(p, q)` is the unitary group of
+`diag(1, -1)` for the positive indices `p` of `ε` and the others `q`, that renumbers rows and
+columns by sorting the indices of `ε` (`TauCeti.Fock.signMatrix_eq_reindex_indefiniteDiagonal`). -/
+def indefiniteUnitaryGroupEquiv :
+    TauCeti.Matrix.indefiniteUnitaryGroup {i // ε i = 1} {i // ¬ε i = 1} ℂ ≃ₜ* unitaryGroup ε :=
+  (GeneralLinearGroup.reindexContinuousMulEquiv ℂ (Equiv.sumCompl fun i ↦ ε i = 1)).ofSubgroups
+    _ _ <| by
+    rw [unitaryGroup, signMatrix_eq_reindex_indefiniteDiagonal,
+      ← Equiv.map_reindexGL_unitaryGroupOf]
+    refine congrArg (fun f ↦ Subgroup.map f _) (MonoidHom.ext fun g ↦ ?_)
+    exact congrFun (GeneralLinearGroup.coe_reindexContinuousMulEquiv _) g
+
+variable (ε) in
+/-- The image of `g` under `indefiniteUnitaryGroupEquiv` is `g` with rows and columns renumbered. -/
+@[simp]
+theorem coe_indefiniteUnitaryGroupEquiv
+    (g : TauCeti.Matrix.indefiniteUnitaryGroup {i // ε i = 1} {i // ¬ε i = 1} ℂ) :
+    (indefiniteUnitaryGroupEquiv ε g : GL ι ℂ) = (Equiv.sumCompl fun i ↦ ε i = 1).reindexGL ℂ g :=
+  Units.ext <| by simp [indefiniteUnitaryGroupEquiv]
+
+variable (ε) in
+/-- The image of `g` under `(indefiniteUnitaryGroupEquiv ε).symm` is `g` with rows and columns
+renumbered back. -/
+@[simp]
+theorem coe_indefiniteUnitaryGroupEquiv_symm (g : unitaryGroup ε) :
+    ((indefiniteUnitaryGroupEquiv ε).symm g : GL ({i // ε i = 1} ⊕ {i // ¬ε i = 1}) ℂ) =
+      (Equiv.sumCompl fun i ↦ ε i = 1).symm.reindexGL ℂ g :=
+  Units.ext <| by simp [indefiniteUnitaryGroupEquiv]
 
 /-- `U(ε)` is locally compact, being a closed subset of the matrices. -/
 instance : LocallyCompactSpace (unitaryGroup ε) :=
@@ -262,6 +375,26 @@ theorem mem_blockDiagonalSubalgebra_iff_apply_eq_zero {ε : ι → ℤˣ} {x : M
     exact h i j (fun hceq ↦ hij (Units.ext (Int.cast_injective hceq)))
   · intro h i j hcast
     exact h i j (fun heq ↦ hcast (by rw [heq]))
+
+/-- An element of `U(ε)` that does not mix the signs of `ε` is a unitary matrix. -/
+theorem mem_unitarySubgroup_of_signBlocks (g : unitaryGroup ε)
+    (hg : ∀ i j, ε i ≠ ε j → ((g : GL ι ℂ) : Matrix ι ι ℂ) i j = 0) :
+    (g : GL ι ℂ) ∈ unitarySubgroup (GL ι ℂ) :=
+  mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 <|
+    (Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix g.property).2 <|
+      mem_blockDiagonalSubalgebra.1 (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hg)
+
+/-- An element of `U(ε)` that agrees with the identity outside the negative block is a unitary
+matrix. -/
+theorem mem_unitarySubgroup_of_negRows (g : unitaryGroup ε)
+    (hg : ∀ i j, ε i ≠ -1 ∨ ε j ≠ -1 → g.val.val i j = (1 : Matrix ι ι ℂ) i j) :
+    g.val ∈ unitarySubgroup (GL ι ℂ) := by
+  refine mem_unitarySubgroup_of_signBlocks g fun i j hij ↦ ?_
+  have hpos : ε i ≠ -1 ∨ ε j ≠ -1 := by
+    by_cases hi : ε i = -1
+    · exact Or.inr (fun hj ↦ hij (hi.trans hj.symm))
+    · exact Or.inl hi
+  rw [hg i j hpos, Matrix.one_apply_ne (fun h ↦ hij (congrArg ε h))]
 
 /-- A matrix is block diagonal for `ε` if and only if it is `diag(a, b)` for a matrix `a` on the
 indices of sign `1` and a matrix `b` on the other indices, those of sign `-1`. -/
@@ -413,6 +546,13 @@ theorem heisenbergDatum_apply (x y : ι → ℂ) :
     heisenbergDatum ε x y =
       cexp ((star y ⬝ᵥ signMatrix ε *ᵥ x - star x ⬝ᵥ signMatrix ε *ᵥ y) / 2) := (rfl)
 
+/-- Negating the signs conjugates the Heisenberg datum: `conj β_ε(x, y) = β_{-ε}(x, y)`. -/
+theorem conj_heisenbergDatum (x y : ι → ℂ) :
+    conj (heisenbergDatum ε x y) = heisenbergDatum (-ε) x y := by
+  -- Conjugation swaps the arguments, and negating `ε` swaps the two terms of the exponent back.
+  rw [HeisenbergDatum.conj_apply, heisenbergDatum_apply, heisenbergDatum_apply, signMatrix_neg]
+  simp only [neg_mulVec, dotProduct_neg, neg_sub_neg]
+
 end HeisenbergDatum
 
 /-! ### The Gaussian and the normalized measure -/
@@ -538,6 +678,12 @@ theorem holomorphicCoord_sub (x y : ι → ℂ) :
 theorem norm_holomorphicCoord_apply (x : ι → ℂ) (i : ι) : ‖holomorphicCoord ε x i‖ = ‖x i‖ := by
   simp only [holomorphicCoord]
   split_ifs <;> simp
+
+/-- Negating the signs conjugates the holomorphic coordinates: `ζ_{-ε}(x) = conj ∘ ζ_ε(x)`. -/
+theorem holomorphicCoord_neg_left (x : ι → ℂ) :
+    holomorphicCoord (-ε) x = conj ∘ holomorphicCoord ε x := by
+  funext i
+  rcases Int.units_eq_one_or (ε i) with h | h <;> simp [h]
 
 @[simp]
 theorem holomorphicCoord_holomorphicCoord (x : ι → ℂ) :
@@ -717,6 +863,12 @@ theorem posBlock_apply (u : Matrix ι ι ℂ) (i j : {i // ε i ≠ -1}) : posBl
   (rfl)
 
 variable (ε) in
+/-- The block of a matrix on the indices of sign `-1` is its negative block. -/
+theorem toSquareBlock_neg_one (u : Matrix ι ι ℂ) : u.toSquareBlock ε (-1) = negBlock ε u := by
+  ext i j
+  simp
+
+variable (ε) in
 /-- The block `u₋₋` of a positive definite matrix is positive definite, being a principal
 submatrix. -/
 theorem posDef_negBlock {u : Matrix ι ι ℂ} (hu : u.PosDef) : (negBlock ε u).PosDef :=
@@ -744,6 +896,10 @@ theorem det_negBlock_submatrix {κ : Type*} [Fintype κ] [DecidableEq κ] (e : �
     simp
   rw [h_block, det_submatrix_equiv_self]
 
+/-- The block on the indices of sign `-1` of `uᵀ` has the determinant of that of `u`. -/
+theorem det_negBlock_transpose (u : Matrix ι ι ℂ) : (negBlock ε uᵀ).det = (negBlock ε u).det := by
+  rw [negBlock, negBlock, ← transpose_submatrix, det_transpose]
+
 /-- The block on the indices of sign `-1` of a block-diagonal matrix `diag(A, D)`, for the
 concatenated signs, has determinant `det A₋₋ · det D₋₋`. -/
 theorem det_negBlock_fromBlocks {κ : Type*} [Fintype κ] [DecidableEq κ] {ε' : κ → ℤˣ}
@@ -765,13 +921,34 @@ theorem val_inv_unitaryGroup (g : unitaryGroup ε) :
   rw [Subgroup.coe_inv, val_inv_of_mem_unitaryGroupOf isUnit_signMatrix g.property, inv_signMatrix,
     star_eq_conjTranspose]
 
+/-- The block of `g⁻¹` on the indices of one sign is the conjugate transpose of that of `g`, for
+`g ∈ U(ε)`. -/
+theorem toSquareBlock_inv (g : unitaryGroup ε) (σ : ℤˣ) :
+    (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε σ =
+      (((g : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε σ)ᴴ := by
+  rw [val_inv_unitaryGroup, signMatrix_eq_diagonal]
+  ext i j
+  have hi : ε i = σ := i.property
+  have hj : ε j = σ := j.property
+  rcases Int.units_eq_one_or σ with rfl | rfl <;>
+    simp [toSquareBlock_def, diagonal_mul, mul_diagonal, hi, hj]
+
+/-- The block of `(g⁻¹)ᵀ` on the indices of one sign has the conjugate determinant of that of `g`,
+for `g ∈ U(ε)`. -/
+theorem det_toSquareBlock_transpose_inv (g : unitaryGroup ε) (σ : ℤˣ) :
+    ((((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ)ᵀ.toSquareBlock ε σ).det =
+      conj (((g : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε σ).det := by
+  have h_tr : (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ)ᵀ.toSquareBlock ε σ =
+      ((((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).toSquareBlock ε σ)ᵀ := by
+    ext i j
+    simp [toSquareBlock_def]
+  rw [h_tr, det_transpose, toSquareBlock_inv, det_conjTranspose, Complex.star_def]
+
 /-- The negative block of `g⁻¹` is the conjugate transpose of that of `g`, for `g ∈ U(ε)`. -/
 theorem negBlock_inv (g : unitaryGroup ε) :
     negBlock ε (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
       (negBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ))ᴴ := by
-  rw [val_inv_unitaryGroup]
-  ext i j
-  simp [negBlock, signMatrix, diagonal_mul, mul_diagonal, i.property, j.property]
+  simpa only [toSquareBlock_neg_one] using toSquareBlock_inv g (-1)
 
 theorem continuous_negBlock_det :
     Continuous fun g : unitaryGroup ε ↦ (negBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det :=
@@ -1040,6 +1217,20 @@ variable (ε) in
 convolution with the Gaussian, with the `L¹` norm for `π^{-|ι|} dx`. -/
 abbrev FockSpace : Type _ := ReproducingModel (heisenbergDatum ε) (measure ι) (gaussian ι)
 
+/-- If `ε y = y`, the translate `ϱ(y) e` of the vacuum has the value
+`exp (x* y - (|x|² + |y|²) / 2)` at `x`. -/
+theorem heisenbergRep_vacuum_apply_of_signMatrix_mulVec_eq {y : ι → ℂ}
+    (hy : signMatrix ε *ᵥ y = y) (x : ι → ℂ) :
+    (ReproducingModel.heisenbergRep y ReproducingModel.vacuum : FockSpace ε) x =
+      cexp (star x ⬝ᵥ y - (star x ⬝ᵥ x + star y ⬝ᵥ y) / 2) := by
+  have h : star y ⬝ᵥ signMatrix ε *ᵥ x = star y ⬝ᵥ x := by
+    rw [dotProduct_mulVec, ← conjTranspose_signMatrix, ← star_mulVec, hy]
+  rw [ReproducingModel.heisenbergRep_apply, ReproducingModel.vacuum_apply,
+    gaussian_eq_exp_star_dotProduct, heisenbergDatum_apply, hy, h, ← Complex.exp_add]
+  congr 1
+  simp only [star_sub, sub_dotProduct, dotProduct_sub]
+  ring
+
 variable (ε) in
 /-- The *Weil representation* `ω_ε` of `U(ε)` on the Fock space, the Weil representation of the
 multiplier `Δ_∞`, whose cocycle is trivial. It preserves `⟨·, ·⟩`
@@ -1060,6 +1251,14 @@ theorem norm_weilRep_le (g : unitaryGroup ε) :
 theorem continuous_weilRep :
     Continuous fun p : unitaryGroup ε × FockSpace ε ↦ weilRep ε p.1 p.2 :=
   ReproducingModel.continuous_weilRep _ _
+
+/-- The Weil operator as an integral: `ω(g) v = Δ_∞(g) ∫ v(y) ϱ(g y) e dμ(y)`. -/
+theorem weilRep_eq_integral (g : unitaryGroup ε) (v : FockSpace ε) :
+    weilRep ε g v = multiplier ε g • ∫ y, v y •
+      ReproducingModel.heisenbergRep (g • y) ReproducingModel.vacuum ∂measure ι := by
+  rw [ReproducingModel.weilRep_apply_eq, ReproducingModel.weilOp_apply_eq,
+    HeisenbergDatum.Representation.integrated_apply]
+  simp only [HeisenbergDatum.Representation.twist_apply]
 
 /-- The overlap of `ω_ε(u) e` with the vacuum is the inverse of the determinant of the block
 `u₋₋` of `u` on the coordinates of sign `-1`. -/

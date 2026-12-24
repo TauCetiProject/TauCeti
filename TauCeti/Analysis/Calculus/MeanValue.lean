@@ -37,16 +37,6 @@ import TauCeti.Topology.MetricSpace.Equicontinuity
 on a continuous real path. This supplies the exact per-cell increments used in the
 finite-variation chain rule, without requiring the path itself to be differentiable.
 
-## A directional mean value inequality
-
-The mean value inequality only needs control of the derivative in the direction of the
-chord being estimated, not an operator norm bound. This is useful on lower-dimensional
-simplices, where derivatives are determined only on tangent directions, and when estimating
-a parametrized map in terms of the size of its geometric chord.
-
-The argument follows Mathlib's `Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`,
-using its one-variable mean value inequality along the same line segment.
-
 ## Escaping a superlevel set at bounded speed
 
 Let `w` be a differentiable real function on a real normed space whose derivative has norm at
@@ -180,7 +170,9 @@ satisfies a uniform first-order Taylor remainder bound for nearby points in `C`
 A real function continuous on `[x, ∞)`, with nonpositive (negative) derivative on `(x, ∞)` and
 limit `L` at `+∞`, satisfies `L ≤ f x` (`L < f x`)
 (`TauCeti.le_of_tendsto_atTop_of_hasDerivAt_nonpos`,
-`TauCeti.lt_of_tendsto_atTop_of_hasDerivAt_neg`). A real function continuous on `[a, x]` with
+`TauCeti.lt_of_tendsto_atTop_of_hasDerivAt_neg`). Applied to `f + G` and `G - f`, the first gives
+a tail bound: if `f` and `G` tend to `0` at `+∞` and `|f'| ≤ -G'` on `[a, ∞)`, then `|f| ≤ G` there
+(`TauCeti.abs_le_of_abs_deriv_le_neg_deriv`). A real function continuous on `[a, x]` with
 positive (negative) derivative on `(a, x)` satisfies `f a < f x` (`f x < f a`)
 (`TauCeti.lt_of_hasDerivAt_pos`, `TauCeti.lt_of_hasDerivAt_neg`). If a real function continuous on
 `[a, ∞)` with limit `L` at `+∞` satisfies `L ≤ f a`, and its derivative, once nonpositive at a
@@ -318,37 +310,6 @@ theorem ContinuousOn.exists_deriv_comp_mul_sub_eq {g f f' : ℝ → ℝ} {l u : 
     (mem_Icc.2 ⟨inf_le_left, le_sup_left⟩) (mem_Icc.2 ⟨inf_le_right, le_sup_right⟩)
   obtain ⟨t, ht, rfl⟩ := himage hx
   exact ⟨t, ht, he.symm⟩
-
-namespace Convex
-
-/-- The mean value inequality with a bound only in the direction of the chord. The bound
-is needed only on the segment joining the endpoints. In particular, neither an operator norm
-bound nor a full-dimensional domain is required. Derivatives may be taken over a real or
-complex scalar field. -/
-theorem norm_image_sub_le_of_norm_hasFDerivWithin_apply_le
-    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {s : Set E} {f : E → F}
-    {f' : E → E →L[𝕜] F} {x y : E} {C : ℝ} (hs : Convex ℝ s)
-    (hf : ∀ z ∈ s, HasFDerivWithinAt f (f' z) s z)
-    (hbound : ∀ z ∈ segment ℝ x y, ‖f' z (y - x)‖ ≤ C)
-    (hx : x ∈ s) (hy : y ∈ s) : ‖f y - f x‖ ≤ C := by
-  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
-  let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
-  let γ : ℝ → E := AffineMap.lineMap x y
-  have hγ : MapsTo γ (Icc 0 1) s := hs.mapsTo_lineMap hx hy
-  have hd : ∀ t ∈ Icc (0 : ℝ) 1,
-      HasDerivWithinAt (f ∘ γ) (f' (γ t) (y - x)) (Icc 0 1) t := by
-    intro t ht
-    simpa only [ContinuousLinearMap.coe_restrictScalars'] using
-      ((hf _ (hγ ht)).restrictScalars ℝ).comp_hasDerivWithinAt t
-        AffineMap.hasDerivWithinAt_lineMap hγ
-  have hb : ∀ t ∈ Ico (0 : ℝ) 1, ‖f' (γ t) (y - x)‖ ≤ C := by
-    intro t ht
-    exact hbound _ (lineMap_mem_segment ℝ _ _ (Ico_subset_Icc_self ht))
-  simpa [γ] using norm_image_sub_le_of_norm_deriv_le_segment_01' hd hb
-
-end Convex
 
 namespace UniformEquicontinuousOn
 
@@ -1023,6 +984,25 @@ theorem le_of_tendsto_atTop_of_hasDerivAt_nonpos (hfc : ContinuousOn f (Ici x))
   refine le_of_tendsto hlim ?_
   filter_upwards [eventually_ge_atTop x] with t ht
   exact hanti (mem_Ici.mpr le_rfl) (mem_Ici.mpr ht) ht
+
+/-- **A tail bound from a derivative bound.** If `f` and `G` tend to `0` at `+∞` and, on
+`[a, ∞)`, have derivatives `f'` and `G'` with `|f'| ≤ -G'`, then `|f| ≤ G` on `[a, ∞)`. For
+instance `|f'| ≤ K e^{-c x}` with `c > 0` gives `|f| ≤ (K / c) e^{-c x}`. -/
+theorem abs_le_of_abs_deriv_le_neg_deriv {G G' : ℝ → ℝ}
+    (hf : ∀ x ≥ a, HasDerivAt f (f' x) x) (hG : ∀ x ≥ a, HasDerivAt G (G' x) x)
+    (hfG : ∀ x ≥ a, |f' x| ≤ -G' x) (hf₀ : Tendsto f atTop (𝓝 0))
+    (hG₀ : Tendsto G atTop (𝓝 0)) : ∀ x ≥ a, |f x| ≤ G x := by
+  -- `f + G` and `G - f` have nonpositive derivatives on `[a, ∞)` and tend to `0`.
+  intro x hx
+  have h₁ : 0 ≤ f x + G x := le_of_tendsto_atTop_of_hasDerivAt_nonpos (f := fun y ↦ f y + G y)
+    (fun y hy ↦ ((hf y (hx.trans hy)).add (hG y (hx.trans hy))).continuousAt.continuousWithinAt)
+    (fun y hy ↦ (hf y (hx.trans hy.le)).add (hG y (hx.trans hy.le)))
+    (by simpa using hf₀.add hG₀) fun y hy ↦ by linarith [(abs_le.1 (hfG y (hx.trans hy.le))).2]
+  have h₂ : 0 ≤ G x - f x := le_of_tendsto_atTop_of_hasDerivAt_nonpos (f := fun y ↦ G y - f y)
+    (fun y hy ↦ ((hG y (hx.trans hy)).sub (hf y (hx.trans hy))).continuousAt.continuousWithinAt)
+    (fun y hy ↦ (hG y (hx.trans hy.le)).sub (hf y (hx.trans hy.le)))
+    (by simpa using hG₀.sub hf₀) fun y hy ↦ by linarith [(abs_le.1 (hfG y (hx.trans hy.le))).1]
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- A real function continuous on `[x, ∞)`, with a negative derivative on `(x, ∞)` and limit `L`
 at `+∞`, satisfies `L < f x`. -/

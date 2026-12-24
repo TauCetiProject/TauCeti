@@ -247,7 +247,7 @@ theorem ContDiffOn.exists_openPartialHomeomorph_comp_eq_fderiv_comp (hf : ContDi
   set L := fderiv 𝕂 f a
   /- Linear algebra: a pseudo-inverse `T` of `L`, the projection `P = L ∘ T` onto the range of `L`,
   and the complementary projections `π = T ∘ L` and `Q = 1 - π` of `E`, the latter onto `ker L`. -/
-  obtain ⟨T, hT⟩ := L.exists_comp_comp_eq_self
+  obtain ⟨T, hT⟩ := L.hasGeneralizedInverse_of_finiteDimensional_range
   have hT' (v : E) : L (T (L v)) = L v := by simpa using congr($hT v)
   set π : E →L[𝕂] E := T ∘L L with hπ
   have hπidem : IsIdempotentElem π :=

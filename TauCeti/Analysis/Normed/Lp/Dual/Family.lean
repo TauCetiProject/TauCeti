@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Lp.Dual
 public import Mathlib.Analysis.Normed.Operator.Mul
+public import Mathlib.Analysis.Normed.Lp.PiLp
+import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.Analysis.Normed.Lp.MapCLM
 import TauCeti.Analysis.Normed.Operator.Norming
 
@@ -27,7 +29,10 @@ equivalence `lp.strongDualEquiv`, evaluated by `lp.strongDualEquiv_apply` and
 coordinate `i`, with entry `g`, corresponds to the functional `g ∘ evalᵢ`
 (`lp.strongDualEquiv_lp_single` and `lp.strongDualEquiv_symm_comp_evalCLM`). The norm identity
 `ContinuousLinearMap.norm_rpow_eq_tsum_norm_comp_lp_single_rpow` computes the norm of a
-functional from these restrictions. The coordinate estimates build on the scalar duality
+functional from these restrictions. For a finite family of functionals, a bound on its
+pairings with all vectors bounds its conjugate `PiLp` norm, without norm attainment
+(`PiLp.ofReal_norm_toLp_le_of_enorm_sum_apply_le` and
+`PiLp.norm_toLp_le_of_norm_sum_apply_le`). The coordinate estimates build on the scalar duality
 estimates in `TauCeti.Analysis.Normed.Lp.Dual`.
 
 ## References
@@ -239,3 +244,39 @@ theorem norm_rpow_eq_tsum_norm_comp_lp_single_rpow (hp : p ≠ ∞) (hq : q ≠ 
   simp only [lp.strongDualEquiv_symm_apply]
 
 end ContinuousLinearMap
+
+namespace PiLp
+
+variable [Fintype ι] {p q : ℝ≥0∞} [p.HolderConjugate q]
+
+/-- A bound on the pairings of a finite family of functionals with every vector bounds the
+family's norm in the conjugate `PiLp` space. The bound may be infinite. -/
+theorem ofReal_norm_toLp_le_of_enorm_sum_apply_le {K : ℝ≥0∞} (f : ∀ i, StrongDual 𝕜 (E i))
+    (h : ∀ x : ∀ i, E i, ‖∑ i, f i (x i)‖ₑ ≤ K * ENNReal.ofReal ‖WithLp.toLp p x‖) :
+    ENNReal.ofReal ‖WithLp.toLp q f‖ ≤ K := by
+  have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
+  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+  let a : lp (fun i ↦ StrongDual 𝕜 (E i)) q := Equiv.lpPiLp.symm (WithLp.toLp q f)
+  let P := lp.strongDualPairing 𝕜 E q p
+  have ha (i : ι) : a i = f i := congrFun (coe_equiv_lpPiLp_symm _) i
+  have hnorm : ‖P a‖ = ‖WithLp.toLp q f‖ := by
+    rw [P.norm_map, ← equiv_lpPiLp_norm a]
+    exact congrArg norm (Equiv.apply_symm_apply Equiv.lpPiLp _)
+  rw [← hnorm, ofReal_norm]
+  refine (P a).opENorm_le_bound fun x ↦ ?_
+  rw [lp.strongDualPairing_apply, tsum_fintype]
+  simp only [ha]
+  simpa only [← coe_equiv_lpPiLp x, WithLp.toLp_ofLp, equiv_lpPiLp_norm, ofReal_norm] using
+    h x
+
+/-- A nonnegative real bound on the pairings of a finite family of functionals with every
+vector bounds the family's norm in the conjugate `PiLp` space. -/
+theorem norm_toLp_le_of_norm_sum_apply_le {K : ℝ} (hK : 0 ≤ K) (f : ∀ i, StrongDual 𝕜 (E i))
+    (h : ∀ x : ∀ i, E i, ‖∑ i, f i (x i)‖ ≤ K * ‖WithLp.toLp p x‖) :
+    ‖WithLp.toLp q f‖ ≤ K := by
+  rw [← ENNReal.ofReal_le_ofReal_iff hK]
+  refine ofReal_norm_toLp_le_of_enorm_sum_apply_le (p := p) f fun x ↦ ?_
+  rw [← ofReal_norm, ← ENNReal.ofReal_mul hK]
+  exact ENNReal.ofReal_le_ofReal (h x)
+
+end PiLp

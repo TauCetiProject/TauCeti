@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.InnerProductSpace.Dual
-import Mathlib.Topology.Algebra.LinearMapCompletion
 
 /-!
 # Parseval identities for functionals and coisometric contractions
@@ -16,7 +14,7 @@ import Mathlib.Topology.Algebra.LinearMapCompletion
 Mathlib (`Mathlib.Analysis.InnerProductSpace.l2Space`) provides the norm-square Parseval identities
 for a Hilbert basis (`HilbertBasis.hasSum_norm_inner_sq`, `HilbertBasis.tsum_norm_inner_sq`,
 `HilbertBasis.summable_norm_inner_sq`, and `HilbertBasis.tsum_eNorm_inner_sq`). This file supplies
-the functional Parseval identity, a Bessel-type summability statement for functionals, finite
+the functional Parseval identity, Bessel's inequality for functionals, finite
 coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordinates:
 
 * For a continuous linear functional `A` on a finite orthonormal basis, the squared values
@@ -26,8 +24,11 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
   inner product space back along `f` preserves their inner-product contractions over orthonormal
   bases.
 * For a continuous linear functional `φ` on an orthonormal family in a (possibly incomplete,
-  seminormed) inner product space, `‖φ (v i)‖ ^ 2` is summable
+  seminormed) inner product space, the finite sums of `‖φ (v i)‖ ^ 2` are at most `‖φ‖ ^ 2`
+  (`Orthonormal.sum_norm_apply_sq_le`), so `‖φ (v i)‖ ^ 2` is summable
   (`Orthonormal.summable_norm_apply_sq`).
+* In a complete space, an orthonormal expansion with bounded partial sums converges
+  (`Orthonormal.summable_smul_of_norm_sum_le`).
 * For a Hilbert basis `b`, the products `⟪x, b i⟫ ⟪b i, y⟫` are absolutely summable with sum of
   norms at most `‖x‖ ‖y‖` (`HilbertBasis.tsum_norm_inner_mul_inner_le`).
 * The coefficients of a convergent expansion `∑ⱼ cⱼ vⱼ = x` along an orthonormal family are the
@@ -43,9 +44,17 @@ coisometric contractions, and a Cauchy–Schwarz bound for Hilbert basis coordin
   of two bilinear maps along a map whose adjoint preserves inner products.
 * `HilbertBasis.summable_norm_inner_mul_inner` and `HilbertBasis.tsum_norm_inner_mul_inner_le` —
   the products `⟪x, bᵢ⟫ ⟪bᵢ, y⟫` are absolutely summable, with sum of norms at most `‖x‖ ‖y‖`.
-* `Orthonormal.summable_norm_apply_sq` — Bessel's inequality for a functional: the squared values
-  of a continuous linear functional on an orthonormal family are summable.
+* `Orthonormal.sum_norm_apply_sq_le` — Bessel's inequality for a functional: the squared values of
+  a continuous linear functional on finitely many members of an orthonormal family sum to at most
+  the square of its norm.
+* `Orthonormal.summable_norm_apply_sq` — the squared values of a continuous linear functional on an
+  orthonormal family are summable.
+* `Orthonormal.summable_smul_of_norm_sum_le` — an orthonormal expansion with bounded partial sums
+  converges in a complete space.
 * `Orthonormal.inner_eq_of_hasSum` — the coefficients of a convergent orthonormal expansion.
+* `TauCeti.sum_norm_sq_le_of_forall_sum_norm_inner_sq_le` — if the square function
+  `z ↦ ∑ⱼ ‖⟪z, uⱼ⟫‖²` of a finite family is dominated by that of another, so is its square sum
+  `∑ⱼ ‖uⱼ‖²`.
 -/
 
 public section
@@ -154,26 +163,68 @@ theorem _root_.OrthonormalBasis.sum_sum_inner_comp_eq_of_inner_eq [Fintype ι] {
   simp_rw [houter]
   exact Finset.sum_comm
 
+/-- If the scalar square function `∑ⱼ ‖⟪z, uⱼ⟫‖²` of a finite family `u` in an inner product space
+is dominated by that of `w` at every vector `z`, then `∑ⱼ ‖uⱼ‖² ≤ ∑ᵢ ‖wᵢ‖²`. -/
+theorem sum_norm_sq_le_of_forall_sum_norm_inner_sq_le {κ : Type*} [Fintype ι] [Fintype κ]
+    (w : ι → E) (u : κ → E)
+    (h : ∀ z : E, ∑ j, ‖inner 𝕜 z (u j)‖ ^ 2 ≤ ∑ i, ‖inner 𝕜 z (w i)‖ ^ 2) :
+    ∑ j, ‖u j‖ ^ 2 ≤ ∑ i, ‖w i‖ ^ 2 := by
+  set K := Submodule.span 𝕜 (Set.range u)
+  have : FiniteDimensional 𝕜 K := FiniteDimensional.span_of_finite 𝕜 (Set.finite_range u)
+  set b := stdOrthonormalBasis 𝕜 K
+  have hb : Orthonormal 𝕜 fun k ↦ (b k : E) := b.orthonormal.comp_linearIsometry K.subtypeₗᵢ
+  have hu (j : κ) : ‖u j‖ ^ 2 = ∑ k, ‖inner 𝕜 (b k : E) (u j)‖ ^ 2 := by
+    have hmem : u j ∈ K := Submodule.subset_span ⟨j, rfl⟩
+    have := b.sum_sq_norm_inner_right ⟨u j, hmem⟩
+    rw [← Submodule.norm_coe] at this
+    simpa only [Submodule.coe_inner] using this.symm
+  calc ∑ j, ‖u j‖ ^ 2 = ∑ k, ∑ j, ‖inner 𝕜 (b k : E) (u j)‖ ^ 2 := by
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun j _ ↦ hu j
+    _ ≤ ∑ k, ∑ i, ‖inner 𝕜 (b k : E) (w i)‖ ^ 2 := Finset.sum_le_sum fun k _ ↦ h _
+    _ = ∑ i, ∑ k, ‖inner 𝕜 (b k : E) (w i)‖ ^ 2 := Finset.sum_comm
+    _ ≤ ∑ i, ‖w i‖ ^ 2 :=
+        Finset.sum_le_sum fun i _ ↦ Orthonormal.sum_inner_products_le (w i) hb
+
+/-- **Bounded orthonormal sums converge.** In a complete space, a linear combination
+`∑ᵢ cᵢ vᵢ` along an orthonormal family `v` is summable as soon as its finite partial sums are
+bounded. -/
+theorem _root_.Orthonormal.summable_smul_of_norm_sum_le [CompleteSpace E] {v : ι → E}
+    (hv : Orthonormal 𝕜 v) {c : ι → 𝕜} {R : ℝ} (h : ∀ s : Finset ι, ‖∑ i ∈ s, c i • v i‖ ≤ R) :
+    Summable fun i ↦ c i • v i := by
+  have hsum := (hv.orthogonalFamily.summable_iff_norm_sq_summable c).2 <|
+    summable_of_sum_le (c := R ^ 2) (fun _ ↦ by positivity) fun s ↦ by
+      rw [← hv.orthogonalFamily.norm_sum c s]
+      exact pow_le_pow_left₀ (norm_nonneg _) (by simpa using h s) 2
+  simpa using hsum
+
 end Normed
 
 section Seminormed
 
 variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
-/-- **Bessel's inequality for a functional.** The values of a continuous linear functional `φ` on
-an orthonormal family are square summable. The space need not be complete, and its seminorm need
-not be a norm. -/
+/-- **Bessel's inequality for a functional.** The squared values of a continuous linear functional
+`φ` on finitely many members of an orthonormal family sum to at most `‖φ‖ ^ 2`. The space need not
+be complete, and its seminorm need not be a norm. -/
+theorem _root_.Orthonormal.sum_norm_apply_sq_le {v : ι → E} (hv : Orthonormal 𝕜 v)
+    (φ : StrongDual 𝕜 E) (s : Finset ι) : ∑ i ∈ s, ‖φ (v i)‖ ^ 2 ≤ ‖φ‖ ^ 2 := by
+  -- Test `φ` on `w = ∑ i ∈ s, conj (φ (v i)) • v i`: both `φ w` and `‖w‖ ^ 2` are the sum `S`.
+  set S : ℝ := ∑ i ∈ s, ‖φ (v i)‖ ^ 2
+  set w : E := ∑ i ∈ s, starRingEnd 𝕜 (φ (v i)) • v i
+  have hS : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ by positivity
+  have hw : ‖w‖ ^ 2 = S := by
+    simpa [w, S] using hv.orthogonalFamily.norm_sum (fun i ↦ starRingEnd 𝕜 (φ (v i))) s
+  have hφw : φ w = (S : 𝕜) := by simp [w, S, map_sum, RCLike.conj_mul]
+  have hle : S ≤ ‖φ‖ * ‖w‖ := by
+    simpa [hφw, abs_of_nonneg hS] using φ.le_opNorm w
+  nlinarith [sq_nonneg (‖φ‖ - ‖w‖)]
+
+/-- The values of a continuous linear functional `φ` on an orthonormal family are square summable.
+The space need not be complete, and its seminorm need not be a norm. -/
 theorem _root_.Orthonormal.summable_norm_apply_sq {v : ι → E} (hv : Orthonormal 𝕜 v)
-    (φ : StrongDual 𝕜 E) : Summable fun i ↦ ‖φ (v i)‖ ^ 2 := by
-  -- Extend `φ` to the completion and represent the extension by a vector `u` (Riesz), so that
-  -- `‖φ x‖ = ‖⟪x, u⟫‖`; the claim is then Bessel's inequality for `u` and the image of `v`.
-  let u := (InnerProductSpace.toDual 𝕜 (UniformSpace.Completion E)).symm φ.fromCompletion
-  have hu (x : E) : ‖φ x‖ = ‖inner 𝕜 (x : UniformSpace.Completion E) u‖ := by
-    rw [norm_inner_symm, InnerProductSpace.toDual_symm_apply,
-      ContinuousLinearMap.fromCompletion_apply_coe]
-  have hv' := hv.comp_linearIsometry (UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜))
-  simpa only [hu, Function.comp_apply, UniformSpace.Completion.coe_toComplₗᵢ] using
-    hv'.inner_products_summable u
+    (φ : StrongDual 𝕜 E) : Summable fun i ↦ ‖φ (v i)‖ ^ 2 :=
+  summable_of_sum_le (fun _ ↦ by positivity) (hv.sum_norm_apply_sq_le φ)
 
 /-- **Coefficients of a convergent orthonormal expansion.** If `∑ⱼ cⱼ vⱼ` converges to `x` along an
 orthonormal family `v`, then `⟪vᵢ, x⟫ = cᵢ`. -/

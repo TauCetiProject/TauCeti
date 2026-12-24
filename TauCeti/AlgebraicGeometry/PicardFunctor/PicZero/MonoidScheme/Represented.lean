@@ -6,7 +6,9 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.Pullback
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Representable.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
+public import TauCeti.CategoryTheory.Yoneda
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
@@ -47,6 +49,17 @@ def rigidifiedPicardZeroPullbackMap
     (hQ : (rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat).RepresentableBy Q)
     (f : G ⟶ H) [IsMonHom f] : Q ⟶ P :=
   hQ.homOfNatTrans hP (Functor.whiskerRight (rigidifiedPicardZeroFunctorPullback f) (forget _))
+
+/-- The represented pullback is the morphism induced by the natural transformation of
+rigidified Picard functors under the two representing equivalences. -/
+theorem rigidifiedPicardZeroPullbackMap_def
+    (hP : (rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat).RepresentableBy P)
+    (hQ : (rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat).RepresentableBy Q)
+    (f : G ⟶ H) [IsMonHom f] :
+    hP.rigidifiedPicardZeroPullbackMap hQ f =
+      hQ.homOfNatTrans hP
+        (Functor.whiskerRight (rigidifiedPicardZeroFunctorPullback f) (forget _)) := by
+  rw [rigidifiedPicardZeroPullbackMap]
 
 /-- On every test scheme, the represented pullback sends classes to their rigidified pullbacks. -/
 @[simp]
@@ -117,14 +130,16 @@ functor, obtained by choosing a representative of the universal class correspond
 def rigidifiedPicardZeroUniversalBundle :
     RigidifiedLineBundle (baseChangeSection G.hom η[G].left
       (η[G].w.trans Over.tensorUnit_hom) P) :=
-  (RigidifiedLineBundleClass.mk_surjective
-    ((rigidifiedPicardZeroFunctorι G).app (op P) (hP.homEquiv' (𝟙 P)))).choose
+  hP.universalRigidifiedLineBundle
+    (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))
 
 /-- The class of the normalized universal family is the universal class corresponding to `𝟙 P`. -/
+@[simp]
 theorem mk_rigidifiedPicardZeroUniversalBundle :
     RigidifiedLineBundleClass.mk (rigidifiedPicardZeroUniversalBundle hP) =
       (rigidifiedPicardZeroFunctorι G).app (op P) (hP.homEquiv' (𝟙 P)) :=
-  (RigidifiedLineBundleClass.mk_surjective _).choose_spec
+  hP.mk_universalRigidifiedLineBundle
+    (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat))
 
 /-- The normalized universal family pulled back along a test morphism represents that
 morphism's rigidified class. -/
@@ -133,10 +148,19 @@ theorem mk_pullback_rigidifiedPicardZeroUniversalBundle {T : Over S} (a : T ⟶ 
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
       (baseChangeSection_comp_pullback_map G.hom η[G].left _ a)
       (rigidifiedPicardZeroUniversalBundle hP)) =
+      (rigidifiedPicardZeroFunctorι G).app (op T) (hP.homEquiv' a) :=
+  hP.mk_pullback_universalRigidifiedLineBundle
+    (Functor.whiskerRight (rigidifiedPicardZeroFunctorι G) (forget CommGrpCat)) a
+
+/-- Pullback of the class of the normalized universal bundle gives the rigidified class of
+the parameter morphism. -/
+@[simp↓]
+theorem pullback_mk_rigidifiedPicardZeroUniversalBundle {T : Over S} (a : T ⟶ P) :
+    RigidifiedLineBundleClass.pullback
+      (baseChangeSection_comp_pullback_map G.hom η[G].left _ a)
+      (RigidifiedLineBundleClass.mk hP.rigidifiedPicardZeroUniversalBundle) =
       (rigidifiedPicardZeroFunctorι G).app (op T) (hP.homEquiv' a) := by
-  rw [← rigidifiedPicardFunctor_map_mk, mk_rigidifiedPicardZeroUniversalBundle,
-    ← NatTrans.naturality_apply]
-  exact congrArg (fun c ↦ (rigidifiedPicardZeroFunctorι G).app (op T) c) (hP.homEquiv_eq a).symm
+  rw [RigidifiedLineBundleClass.pullback_mk, mk_pullback_rigidifiedPicardZeroUniversalBundle]
 
 variable (hQ : (rigidifiedPicardZeroFunctor H ⋙ forget CommGrpCat).RepresentableBy Q)
   (f : G ⟶ H) [IsMonHom f]

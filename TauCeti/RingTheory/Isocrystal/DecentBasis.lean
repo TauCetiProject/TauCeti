@@ -22,7 +22,7 @@ import TauCeti.GroupTheory.GroupAction.Hom
 /-!
 # Newton slopes of a decent basis
 
-Let `L` be a field with a ring endomorphism `σ`, let `π ∈ L` be fixed by `σ`, and let
+Let `L` be a field with a ring endomorphism `σ`, let `π ∈ L`, and let
 `Φ : V → V` be a `σ`-semilinear map of `L`-vector spaces. A tuple `s : ι → ℚ` is a tuple of
 *Newton slopes* of `Φ` (`LinearMap.HasNewtonSlopes Φ π s`) if there are a basis `e` of `V` and a
 positive integer `r` such that `Φ ^ r (e i) = π ^ (r * s i) • e i` for every `i`; in particular
@@ -31,11 +31,12 @@ the `r`-fold Frobenius norm of the matrix of `Φ` is the diagonal matrix of the 
 
 In the motivating case `L` is the completion of the maximal unramified extension of a
 nonarchimedean local field, `π` is a uniformizer and `σ` is the arithmetic Frobenius. Over an
-algebraically closed residue field every isocrystal has such a basis, by the Dieudonné–Manin
-classification, and its slopes are the Newton slopes of the isocrystal. This file proves that
-they are determined by `Φ`, whichever decent basis computes them, as soon as `σ` preserves a
-valuation `v` with `v π ≠ 1`, and that they form a Newton vector when `π` is a uniformizer of a
-discrete valuation:
+algebraically closed residue field every finite-dimensional isocrystal has such a basis, by the
+Dieudonné–Manin classification (`LinearMap.exists_hasNewtonSlopes`, in
+`TauCeti.RingTheory.Isocrystal.DecentBasis.Existence`), and its slopes are the Newton slopes of the
+isocrystal. This file proves that they are determined by `Φ`, whichever decent basis computes them,
+as soon as `σ` preserves a valuation `v` with `v π ≠ 1` and fixes `π`, and that they form a Newton
+vector when `π` is a uniformizer of a discrete valuation, whether or not `σ` fixes it:
 
 * `LinearMap.HasNewtonSlopes.card_filter_eq`: two tuples of Newton slopes of `Φ` have the same
   multiplicities. The reason is that the span of the vectors `x` with `Φ ^ r x = π ^ c • x` is
@@ -53,13 +54,19 @@ discrete valuation:
   `TauCeti.IsNewtonVector`.
 * `LinearMap.HasNewtonSlopes.of_linearEquiv`: Newton slopes are invariant under isomorphisms of
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
+* `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
+  `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
-* `LinearMap.repr_iterate`, `LinearMap.repr_eq_zero_of_iterate_eq`: if `Φ ^ r` is diagonal on a
-  basis `e` with entries `π ^ a i`, it acts on the coordinates by `σ ^ r` followed by
-  multiplication by `π ^ a i`, and a vector with `Φ ^ r x = π ^ c • x` has no coordinate at the
-  `e i` with `a i ≠ c`.
+* `LinearMap.repr_iterate`: if `Φ ^ r` is diagonal on a basis `e` with entries `π ^ a i`, it acts
+  on the coordinates by `σ ^ r` followed by multiplication by `π ^ a i`.
+* `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if moreover
+  `π ≠ 0` and `σ` preserves a valuation `v` with `v π ≠ 1`, a vector with `Φ ^ r x = π ^ c • x` has
+  no coordinate at the `e i` with `a i ≠ c`; it suffices that `Φ ^ r x = d • x` with
+  `v d = v π ^ c`.
+* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: under the same hypotheses on `π` and `σ`,
+  `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
 
 The denominator bound works with the matrix `e.toMatrix (Φ ∘ e)` of `Φ`, whose `r`-fold Frobenius
 norm is diagonal in a decent basis (`LinearMap.twistedNorm_toMatrix_eq_diagonal`, in
@@ -124,6 +131,20 @@ theorem hasNewtonSlopes_comp_equiv_iff {Φ : V →ₛₗ[σ] V} {π : L} {s : ι
       h.comp_equiv ε.symm,
     fun h => h.comp_equiv ε⟩
 
+/-- A semilinear map `Φ` and the map `x ↦ A σ(x)` given by the matrix `A` of `Φ` in a basis have the
+same Newton slopes. -/
+theorem hasNewtonSlopes_mulVecSemilinear_toMatrix_iff [Fintype ι] (Φ : V →ₛₗ[σ] V)
+    (e : Basis ι L V) {π : L} {s : κ → ℚ} :
+    ((e.toMatrix (Φ ∘ e)).mulVecSemilinear σ).HasNewtonSlopes π s ↔ Φ.HasNewtonSlopes π s := by
+  have h (x : V) : e.equivFun (Φ x) = (e.toMatrix (Φ ∘ e)).mulVecSemilinear σ (e.equivFun x) := by
+    ext i
+    rw [Matrix.mulVecSemilinear_apply, e.equivFun_apply, e.equivFun_apply,
+      Φ.repr_apply_eq_sum_toMatrix]
+    simp [Matrix.mulVec, dotProduct]
+  refine ⟨fun hs ↦ hs.of_linearEquiv e.equivFun.symm fun x ↦ ?_, fun hs ↦
+    hs.of_linearEquiv e.equivFun h⟩
+  rw [LinearEquiv.symm_apply_eq, h, LinearEquiv.apply_symm_apply]
+
 section Coordinates
 
 /-! ### Coordinates in a basis on which an iterate of `Φ` is diagonal -/
@@ -144,21 +165,32 @@ theorem repr_iterate [Finite ι] (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
-/-- A vector with `Φ ^ r x = π ^ c • x` has no coordinate at a basis vector `e i` on which
-`Φ ^ r` acts by a different power `π ^ a i`: in coordinates, `σ ^ r (xᵢ) π ^ a i = π ^ c xᵢ`,
-and the valuations of the two sides differ unless `xᵢ = 0`. -/
-theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
-    (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 := by
+/-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
+`Φ ^ r x = d • x`, where `v d = v π ^ c`, has no coordinate at a basis vector `e i` on which
+`Φ ^ r` acts by a power `π ^ a i` with `a i ≠ c`. -/
+theorem repr_eq_zero_of_iterate_eq_smul [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+    (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {d : L}
+    (hd : v d = v π ^ c) {x : V} (hx : Φ^[r] x = d • x) {i : ι} (hi : a i ≠ c) :
+    e.repr x i = 0 := by
+  -- In coordinates, `σ ^ r (xᵢ) π ^ a i = d xᵢ`. The valuations of the two sides differ unless
+  -- `xᵢ = 0`.
   have h := repr_iterate he x i
   rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
   apply hi
   have hv' := congrArg v h
   have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _
-  rw [map_mul, map_mul, hvσ, map_zpow₀, map_zpow₀, mul_comm] at hv'
+  rw [map_mul, map_mul, hvσ, hd, map_zpow₀, mul_comm] at hv'
   exact zpow_right_injective₀ (pos_iff_ne_zero.2 ((map_ne_zero v).2 hπ)) hvπ
     (mul_left_cancel₀ ((map_ne_zero v).2 hxi) hv'.symm)
+
+/-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
+`Φ ^ r x = π ^ c • x` has no coordinate at a basis vector `e i` on which `Φ ^ r` acts by a power
+`π ^ a i` with `a i ≠ c`. -/
+theorem repr_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
+    (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
+    (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 :=
+  repr_eq_zero_of_iterate_eq_smul hv hπ hvπ he (map_zpow₀ v π c) hx hi
 
 /-- The vectors with `Φ ^ r x = π ^ c • x` span the span of the basis vectors `e i` with
 `a i = c`. -/
@@ -271,26 +303,27 @@ section Denominators
 variable {e : Basis ι L V} {r : ℕ} {a : ι → ℤ}
 
 omit [Fintype ι] in
-/-- If `Φ ^ r` is diagonal on `e` with distinct entries for distinct exponents, the matrix of
-`Φ` has no entry linking basis vectors with different exponents. -/
-private theorem toMatrix_comp_eq_zero [Finite ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (hσπ : σ π = π) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {j k : ι}
+/-- Let `σ` preserve a valuation `v` with `v π ≠ 1`, and let `π ≠ 0`. If `Φ ^ r` is diagonal on
+`e` with entries `π ^ a i`, then the matrix of `Φ` has no entry linking basis vectors with
+different exponents. -/
+theorem basis_toMatrix_comp_eq_zero_of_iterate_eq [Finite ι] (hv : ∀ x, v (σ x) = v x)
+    (hπ : π ≠ 0) (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {j k : ι}
     (hjk : a j ≠ a k) : e.toMatrix (Φ ∘ e) j k = 0 := by
-  have hx : Φ^[r] (Φ (e k)) = π ^ a k • Φ (e k) := by
-    rw [← iterate_succ_apply, iterate_succ_apply', he, map_smulₛₗ, map_zpow₀, hσπ]
+  have hx : Φ^[r] (Φ (e k)) = σ (π ^ a k) • Φ (e k) := by
+    rw [← iterate_succ_apply, iterate_succ_apply', he, map_smulₛₗ]
   rw [Basis.toMatrix_apply, Function.comp_apply]
-  exact repr_eq_zero_of_iterate_eq hv hπ hvπ he hx hjk
+  exact repr_eq_zero_of_iterate_eq_smul hv hπ hvπ he (by rw [hv, map_zpow₀]) hx hjk
 
 /-- The determinant of the block of the matrix of `Φ` on the basis vectors with exponent `c`
 has `r`-fold Frobenius norm `π ^ (c m)`, where `m` is the number of these basis vectors. -/
 private theorem twistedNorm_det_submatrix [DecidableEq ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (hσπ : σ π = π) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (c : ℤ) :
+    (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (c : ℤ) :
     MonoidHom.twistedNorm (σ : L →* L) r
       ((e.toMatrix (Φ ∘ e)).submatrix (Subtype.val : {j // a j = c} → ι) Subtype.val).det =
       π ^ (c * #{i | a i = c}) := by
   set A := e.toMatrix (Φ ∘ e)
   have hA : ∀ j k, a j ≠ a k → A j k = 0 := fun j k hjk =>
-    toMatrix_comp_eq_zero hv hπ hvπ hσπ he hjk
+    basis_toMatrix_comp_eq_zero_of_iterate_eq hv hπ hvπ he hjk
   -- Taking the block of the level set `{j | a j = c}` commutes with the norm.
   have hblock (n : ℕ) :
       (MonoidHom.twistedNorm (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom n
@@ -318,11 +351,11 @@ private theorem twistedNorm_det_submatrix [DecidableEq ι] (hv : ∀ x, v (σ x)
 
 end Denominators
 
-/-- **Denominators of Newton slopes.** If `σ` fixes a uniformizer `π` of a rank-one discrete
-valuation `v` which it preserves, then a Newton slope `λ` of `Φ` occurring with multiplicity `m`
+/-- **Denominators of Newton slopes.** Let `π` be a uniformizer of a rank-one discrete
+valuation `v` which `σ` preserves. Then a Newton slope `λ` of `Φ` occurring with multiplicity `m`
 satisfies `m λ ∈ ℤ`. Thus the slope `1 / 2` cannot occur only once. -/
 theorem HasNewtonSlopes.exists_int_card_mul_eq [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
-    (hπ : v.IsUniformizer π) (hσπ : σ π = π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (i : ι) :
+    (hπ : v.IsUniformizer π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (i : ι) :
     ∃ z : ℤ, (#{j | s j = s i} : ℚ) * s i = z := by
   classical
   obtain ⟨e, r, a, hr, ha, he⟩ := hs
@@ -335,15 +368,10 @@ theorem HasNewtonSlopes.exists_int_card_mul_eq [v.IsRankOneDiscrete] (hv : ∀ x
     rw [← Int.cast_inj (α := ℚ), ha, ha, mul_right_inj' (by positivity)]
   set d := ((e.toMatrix (Φ ∘ e)).submatrix
     (Subtype.val : {j // a j = a i} → ι) Subtype.val).det
-  have hd := twistedNorm_det_submatrix hv hπ0 hvπ hσπ he (a i)
-  rw [MonoidHom.twistedNorm_eq_prod_iterate, MonoidHom.coe_ofClass] at hd
+  have hd := twistedNorm_det_submatrix hv hπ0 hvπ he (a i)
   -- Valuations: `v d ^ r = v π ^ (a i * m)`.
   have hvd : v d ^ r = v π ^ (a i * m) := by
-    have := congrArg v hd
-    rw [map_prod, map_zpow₀] at this
-    rw [← this]
-    calc v d ^ r = ∏ _n ∈ Finset.range r, v d := by rw [prod_const, card_range]
-      _ = _ := prod_congr rfl fun n _ => (congrFun (iterate_invariant (funext hv) n) d).symm
+    rw [← MonoidHom.map_twistedNorm_eq_pow v (τ := (σ : L →* L)) hv, hd, map_zpow₀]
   have hd0 : v d ≠ 0 := by
     intro h0
     rw [h0, zero_pow hr.ne'] at hvd
@@ -365,28 +393,21 @@ theorem HasNewtonSlopes.exists_int_card_mul_eq [v.IsRankOneDiscrete] (hv : ∀ x
   apply mul_left_cancel₀ hr0
   linear_combination -h
 
-/-- **Denominators of Newton slopes.** If `σ` fixes a uniformizer `π` of a rank-one discrete
-valuation `v` which it preserves, then the denominator of every rational `q` divides the
+/-- **Denominators of Newton slopes.** Let `π` be a uniformizer of a rank-one discrete
+valuation `v` which `σ` preserves. Then the denominator of every rational `q` divides the
 multiplicity of `q` among the Newton slopes of `Φ`. -/
 theorem HasNewtonSlopes.den_dvd_card_filter [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
-    (hπ : v.IsUniformizer π) (hσπ : σ π = π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (q : ℚ) :
-    q.den ∣ #{i | s i = q} := by
-  by_cases h : ∃ i, s i = q
-  · obtain ⟨i, rfl⟩ := h
-    obtain ⟨z, hz⟩ := hs.exists_int_card_mul_eq hv hπ hσπ i
-    refine Int.natCast_dvd_natCast.1 ((Rat.den_dvd_iff_exists_mul_intCast_eq _ _).2 ⟨z, ?_⟩)
-    rw [Int.cast_natCast, mul_comm, hz]
-  · push Not at h
-    rw [filter_false_of_mem fun i _ => h i, card_empty]
-    exact dvd_zero _
+    (hπ : v.IsUniformizer π) {s : ι → ℚ} (hs : Φ.HasNewtonSlopes π s) (q : ℚ) :
+    q.den ∣ #{i | s i = q} :=
+  TauCeti.forall_exists_int_card_mul_eq_iff_forall_den_dvd.1 (hs.exists_int_card_mul_eq hv hπ) q
 
-/-- **Newton slopes form a Newton vector.** If `σ` fixes a uniformizer `π` of a rank-one discrete
-valuation which it preserves, then a decreasing tuple of Newton slopes of `Φ` is a Newton
+/-- **Newton slopes form a Newton vector.** Let `π` be a uniformizer of a rank-one discrete
+valuation which `σ` preserves. Then a decreasing tuple of Newton slopes of `Φ` is a Newton
 vector: a slope `λ` of multiplicity `m` has `m λ ∈ ℤ`. -/
 theorem HasNewtonSlopes.isNewtonVector [v.IsRankOneDiscrete] (hv : ∀ x, v (σ x) = v x)
-    (hπ : v.IsUniformizer π) (hσπ : σ π = π) {n : ℕ} {s : Fin n → ℚ}
-    (hs : Φ.HasNewtonSlopes π s) (hs' : Antitone s) : TauCeti.IsNewtonVector s :=
-  ⟨hs', hs.exists_int_card_mul_eq hv hπ hσπ⟩
+    (hπ : v.IsUniformizer π) {n : ℕ} {s : Fin n → ℚ} (hs : Φ.HasNewtonSlopes π s)
+    (hs' : Antitone s) : TauCeti.IsNewtonVector s :=
+  ⟨hs', hs.exists_int_card_mul_eq hv hπ⟩
 
 end LinearMap
 

@@ -11,12 +11,13 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
-import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.AdjoinRoot
 import TauCeti.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.Data.Finsupp.MonomialOrder.DegRevLex
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Basic
 import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 import TauCeti.RingTheory.PowerBasis
@@ -90,10 +91,8 @@ private theorem span_le_ker_aeval_root :
       (aeval (R := k) ![AdjoinRoot.root (Polynomial.X ^ 4 - 1 : Polynomial k),
         AdjoinRoot.root (Polynomial.X ^ 4 - 1 : Polynomial k) ^ 2] :
           MvPolynomial (Fin 2) k →+* AdjoinRoot (Polynomial.X ^ 4 - 1 : Polynomial k)) := by
-  have h := AdjoinRoot.eval₂_root (Polynomial.X ^ 4 - 1 : Polynomial k)
-  simp only [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_one] at h
   rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-  simp [← pow_mul, h]
+  simp [← pow_mul]
 
 /-- In `k[x, y] ⧸ (x² − y, y² − 1)` the class of `y` is the square of the class of `x`. -/
 private theorem mk_X_one_eq_mk_X_zero_sq :
@@ -279,8 +278,7 @@ theorem charpoly_lmul_mk_X_one_span_X_sq_sub_X_X_sq_sub_one :
   ring
 
 /-- The ideal `(x² − y, y² − 1)` of `k[x, y]` is radical exactly when `2 ≠ 0` in `k`: its
-quotient is `k[T] ⧸ (T⁴ − 1)`, and `T⁴ − 1` is squarefree exactly then (in characteristic `2` it
-is `(T − 1)⁴`). -/
+quotient is `k[T] ⧸ (T⁴ − 1)`, the coordinate ring of `μ₄`, which is reduced exactly then. -/
 theorem isRadical_span_X_sq_sub_X_X_sq_sub_one_iff :
     (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)).IsRadical ↔
       (2 : k) ≠ 0 := by
@@ -292,20 +290,9 @@ theorem isRadical_span_X_sq_sub_X_X_sq_sub_one_iff :
     ⟨fun _ ↦ isReduced_of_injective e.symm e.symm.injective,
       fun _ ↦ isReduced_of_injective e e.injective⟩
   rw [Ideal.isRadical_iff_quotient_reduced, hreduced,
-    AdjoinRoot.isReduced_iff_isRadical,
-    isRadical_iff_squarefree_of_ne_zero monic_X_pow_four_sub_one.ne_zero]
-  refine ⟨fun h h2 ↦ ?_, fun h2 ↦ (Polynomial.X_pow_sub_one_separable_iff.2 ?_).squarefree⟩
-  · have h2' : (2 : Polynomial k) = 0 := by rw [← map_ofNat Polynomial.C 2, h2, map_zero]
-    have hdvd : (Polynomial.X - Polynomial.C 1) * (Polynomial.X - Polynomial.C 1) ∣
-        (Polynomial.X ^ 4 - 1 : Polynomial k) :=
-      ⟨(Polynomial.X - 1) ^ 2, by
-        rw [map_one]
-        linear_combination (2 * Polynomial.X ^ 3 - 3 * Polynomial.X ^ 2 + 2 * Polynomial.X - 1) *
-          h2'⟩
-    exact Polynomial.not_isUnit_X_sub_C 1 (h _ hdvd)
-  · have hfour : ((4 : ℕ) : k) = 2 * 2 := by norm_num
-    rw [hfour]
-    exact mul_ne_zero h2 h2
+    RootsOfUnityGroup.isReduced_adjoinRoot_X_pow_sub_one_iff]
+  have hfour : ((4 : ℕ) : k) = 2 * 2 := by norm_num
+  rw [hfour, mul_self_ne_zero]
 
 end Polynomials
 

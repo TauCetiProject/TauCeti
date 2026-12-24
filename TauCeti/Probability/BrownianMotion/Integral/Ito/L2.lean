@@ -14,6 +14,7 @@ import TauCeti.Probability.BrownianMotion.Integral.Square
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Probability.Process.AccumulatedEnergy
 
 /-!
@@ -55,7 +56,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter Set
-open scoped Topology ENNReal NNReal InnerProductSpace
+open scoped Topology ENNReal NNReal InnerProductSpace TauCeti.SimpleProcess
 
 namespace TauCeti.Probability
 
@@ -185,31 +186,32 @@ private theorem exists_martingale_sq_sub_ae_eq (hW : IsFilteredPreBrownianReal �
   have hIZ (t : ℝ≥0) : Z t =ᵐ[P] I t :=
     (hZL t).trans (hI.ae_eq_l2Integral hW hH t).symm
   let B (k : ℕ) (t : ℝ≥0) (ω : Ω) : ℝ :=
-    ∫ s, (h.elem k).toProcess s ω ^ 2 ∂timeMeasure t
+    ∫ s, h.elem k s ω ^ 2 ∂timeMeasure t
   -- Pass the elementary square-compensated martingales `M_k^2 - B_k` to the limit in `L¹(P)`.
   refine ⟨Z, hZ, hIZ, hZmem, martingale_of_tendsto_eLpNorm_one
-    (X := fun k t ω ↦ (h.elem k).integral W t ω ^ 2 - B k t ω)
+    (X := fun k t ω ↦ (h.elem k ● W) t ω ^ 2 - B k t ω)
     (fun k ↦ by
-      simpa only [B, ElementaryIntegrand.integral_eq_simpleGains,
-        ElementaryIntegrand.toProcess_eq_simpleHolding,
-        ← Finance.integral_sq_simpleHolding_timeMeasure (h.strictMonoOn_dates k).monotoneOn] using
-        hW.martingale_sq_simpleGains_sub (h.strictMonoOn_dates k).monotoneOn
-          (h.elem k).measurable_positions fun j hj ↦ (h.elem k).memLp_positions j hj)
+      obtain ⟨n, τ, a, hτ, ha, hb, -, helem⟩ := h.exists_elem_eq_ofGridSeq k
+      simpa only [B, helem, SimpleProcess.integral_ofGridSeq, SimpleProcess.coe_ofGridSeq,
+        ← Finance.integral_sq_simpleHolding_timeMeasure hτ.monotoneOn] using
+        hW.martingale_sq_simpleGains_sub hτ.monotoneOn ha fun j hj ↦
+          let ⟨C, hC⟩ := hb j hj
+          .of_bound ((ha j hj).mono (ℱ.le _)).aestronglyMeasurable C (.of_forall hC))
     (fun t ↦ (hZ.stronglyAdapted t).pow 2 |>.sub
       (hH.isStronglyPredictable.stronglyAdapted_integral_sq_timeMeasure t)) fun t ↦ ?_⟩
   have hsq_lim : Tendsto (fun k ↦ eLpNorm
-      (fun ω ↦ (h.elem k).integral W t ω ^ 2 - Z t ω ^ 2) 1 P) atTop (𝓝 0) := by
+      (fun ω ↦ (h.elem k ● W) t ω ^ 2 - Z t ω ^ 2) 1 P) atTop (𝓝 0) := by
     simpa only [Real.norm_eq_abs, sq_abs] using
       tendsto_eLpNorm_norm_sq_sub (hZmem t) (h.tendsto_eLpNorm_integral_sub (hZL t))
   have henergy_lim : Tendsto (fun k ↦ eLpNorm
       (fun ω ↦ B k t ω - ∫ s, H s ω ^ 2 ∂timeMeasure t) 1 P) atTop (𝓝 0) := by
-    simpa only [B, ElementaryIntegrand.toProcess_eq_simpleHolding, Real.norm_eq_abs, sq_abs] using
+    simpa only [B, Real.norm_eq_abs, sq_abs] using
       TauCeti.tendsto_eLpNorm_integral_norm_sq_sub (hH.memLp_timeMeasure t) (h.tendsto_holding t)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa only [zero_add] using hsq_lim.add henergy_lim) (fun _ ↦ zero_le) fun k ↦ ?_
-  have hsplit : ((fun ω ↦ (h.elem k).integral W t ω ^ 2 - B k t ω) -
+  have hsplit : ((fun ω ↦ (h.elem k ● W) t ω ^ 2 - B k t ω) -
       (fun ω ↦ Z t ω ^ 2 - ∫ s, H s ω ^ 2 ∂timeMeasure t)) =
-      (fun ω ↦ (h.elem k).integral W t ω ^ 2 - Z t ω ^ 2) -
+      (fun ω ↦ (h.elem k ● W) t ω ^ 2 - Z t ω ^ 2) -
         (fun ω ↦ B k t ω - ∫ s, H s ω ^ 2 ∂timeMeasure t) := by ext ω; simp; ring
   rw [hsplit]; exact eLpNorm_sub_le le_rfl
 
@@ -338,10 +340,10 @@ theorem IsFilteredPreBrownianReal.eq_withDensity_sq_predictableMeasure_of_Ioc_pr
   rcases (ℱ.mem_elementarySets_iff.mp hu) with ⟨A, hA, rfl⟩ | ⟨s, t, A, hA, rfl⟩
   · have hμ0 : μ ({(⊥ : ℝ≥0)} ×ˢ A) = 0 :=
       measure_mono_null (prod_mono_right (subset_univ A))
-        (by simpa only [NNReal.bot_eq_zero] using hzero)
+        (by simpa only [bot_eq_zero] using hzero)
     have hν0 : ν ({(⊥ : ℝ≥0)} ×ˢ A) = 0 := by
       have h0 : ℱ.predictableMeasure P T ({(⊥ : ℝ≥0)} ×ˢ A) = 0 := by
-        simpa only [NNReal.bot_eq_zero] using ℱ.predictableMeasure_singleton_zero_prod P T hA
+        simpa only [bot_eq_zero] using ℱ.predictableMeasure_singleton_zero_prod P T hA
       exact withDensity_absolutelyContinuous _ _ h0
     exact hν0.trans hμ0.symm
   · rcases le_or_gt s t with hst | hts

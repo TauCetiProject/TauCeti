@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Order.Cover
 public import Mathlib.Order.RelSeries
 
 /-!
@@ -19,9 +20,24 @@ the chains of length zero, is a sum over the chains from the elements above `a` 
 put in front. This is the recursion along which sums over strictly increasing paths, such as the
 terms of homological perturbation along a triangular perturbation, are computed.
 
+The file also has the evaluation lemmas for parts of a series, and the chain read backwards.
+Mathlib's `RelSeries.reverse` is a series for the inverse relation, and `LTSeries.dual` is the same
+series as a strictly increasing chain in the order dual.
+
+## Main definitions
+
+* `LTSeries.dual`: the chain in `αᵒᵈ` with the terms in the opposite order.
+
 ## Main results
 
 * `RelSeries.eq_singleton_last`: a series of length zero is the singleton of its last element.
+* `RelSeries.exists_succ_eq_last_and_castSucc_eq_last_eraseLast`: a series of nonzero length has a
+  last step, from `p.eraseLast.last` to `p.last`.
+* `RelSeries.take_apply`: evaluating `p.take i` at index `k` gives `p k`.
+* `RelSeries.drop_apply`: evaluating `p.drop i` at index `k` gives `p (i + k)`.
+* `RelSeries.apply_eq_of_eq`: equal series agree at every common index.
+* `LTSeries.map_apply`: evaluating `p.map f` at index `i` gives `f (p i)`.
+* `RelSeries.finite_covBy`: instance: a finite preorder has finitely many saturated chains.
 * `LTSeries.sum_toList_eq_sum_cons`: the recursion for sums over the chains from `a` to `b`.
 -/
 
@@ -42,9 +58,106 @@ theorem eq_singleton_last (p : RelSeries r) (hp : p.length = 0) :
   simp only [ha, List.getLast_singleton] at hlast
   rw [ha, RelSeries.toList_singleton, hlast]
 
+/-- A series of nonzero length has a last step, from `p.eraseLast.last` to `p.last`. -/
+theorem exists_succ_eq_last_and_castSucc_eq_last_eraseLast (p : RelSeries r) (hp : p.length ≠ 0) :
+    ∃ j : Fin p.length, p j.succ = p.last ∧ p j.castSucc = p.eraseLast.last := by
+  refine ⟨⟨p.length - 1, by omega⟩, ?_, ?_⟩
+  · rw [← p.apply_last]
+    exact congrArg p (Fin.ext (by simp only [Fin.val_succ, Fin.val_last]; omega))
+  · rw [p.last_eraseLast]
+    simp [Fin.castSucc_mk, Nat.pred_eq_sub_one]
+
+/-- Evaluating `p.take i` at index `k` gives the `k`-th entry of `p`. -/
+@[simp]
+theorem take_apply (p : RelSeries r) (i : Fin (p.length + 1))
+    (k : Fin ((p.take i).length + 1)) :
+    p.take i k = p ⟨k, by have := k.isLt; have := p.take_length i; omega⟩ :=
+  -- Unfolds Mathlib's `RelSeries.take` once; Mathlib has no evaluation lemma for `take`.
+  congrArg p (Fin.ext rfl)
+
+/-- Evaluating `p.drop i` at index `k` gives the `(i + k)`-th entry of `p`. -/
+@[simp]
+theorem drop_apply (p : RelSeries r) (i : Fin (p.length + 1))
+    (k : Fin ((p.drop i).length + 1)) :
+    p.drop i k = p ⟨(i : ℕ) + k, by have := k.isLt; have := p.drop_length i; omega⟩ := by
+  -- Unfolds Mathlib's `RelSeries.drop` once; Mathlib has no evaluation lemma for `drop`.
+  exact congrArg p (Fin.ext (by dsimp only [RelSeries.drop, Fin.val_cast]; omega))
+
+/-- Equal series agree at every common index. -/
+theorem apply_eq_of_eq {p q : RelSeries r} (h : p = q) {m : ℕ} (hp : m < p.length + 1)
+    (hq : m < q.length + 1) : p ⟨m, hp⟩ = q ⟨m, hq⟩ := by
+  subst h
+  rfl
+
+/-- A finite preorder has only finitely many saturated chains: forgetting that the steps
+are covers embeds them into the finite type `LTSeries α`. -/
+instance finite_covBy {α : Type*} [Preorder α] [Finite α] :
+    Finite (RelSeries {(a, b) : α × α | a ⋖ b}) := by
+  classical
+  have := Fintype.ofFinite α
+  exact Finite.of_injective (fun s : RelSeries {(a, b) : α × α | a ⋖ b} =>
+    (s.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries α)) fun s₁ s₂ h => by
+    have hlen : s₁.length = s₂.length := by
+      simpa using congrArg RelSeries.length h
+    refine RelSeries.ext hlen (funext fun k => ?_)
+    have h1 : (s₁.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries α) k =
+        (s₂.map ⟨id, fun h => CovBy.lt h⟩ : LTSeries α)
+          (k.cast (congrArg (· + 1) hlen) : Fin (s₂.length + 1)) :=
+      apply_eq_of_eq h (by simp) (by simp [← hlen])
+    simpa using h1
+
 end RelSeries
 
 namespace LTSeries
+
+/-- Evaluating `p.map f` at index `i` gives the image under `f` of the `i`-th entry of `p`.
+
+The index runs over `Fin ((p.map f hf).length + 1)`, the type of the indices in a statement about
+the series `p.map f hf`. Mathlib's `LTSeries.map_toFun` has the index type `Fin (p.length + 1)`,
+and so `simp` does not use it there. -/
+@[simp]
+theorem map_apply {α β : Type*} [Preorder α] [Preorder β] (p : LTSeries α) (f : α → β)
+    (hf : StrictMono f) (i : Fin ((p.map f hf).length + 1)) : p.map f hf i = f (p i) :=
+  (rfl)
+
+section Dual
+
+open OrderDual
+
+variable {α : Type*} [Preorder α]
+
+/-- The chain `p` read backwards, as a strictly increasing chain in the order dual. -/
+-- Exposed so that `p.dual.length` reduces to `p.length` in the types of indices.
+@[expose, simps! length]
+def dual (p : LTSeries α) : LTSeries αᵒᵈ :=
+  p.reverse.map ⟨toDual, fun h ↦ toDual_lt_toDual.2 (SetRel.mem_inv.1 h)⟩
+
+/-- The term `i` of the dual chain is the term `i.rev` of the chain. -/
+@[simp]
+theorem dual_apply (p : LTSeries α) (i : Fin (p.length + 1)) : p.dual i = toDual (p i.rev) :=
+  (rfl)
+
+/-- The dual chain starts at the last term of the chain. -/
+@[simp]
+theorem head_dual (p : LTSeries α) : p.dual.head = toDual p.last := by
+  rw [dual, RelSeries.head_map, RelSeries.head_reverse]
+  -- The relation homomorphism in `dual` is `toDual` on terms.
+  rfl
+
+/-- The dual chain ends at the head of the chain. -/
+@[simp]
+theorem last_dual (p : LTSeries α) : p.dual.last = toDual p.head := by
+  rw [dual, RelSeries.last_map, RelSeries.last_reverse]
+  -- The relation homomorphism in `dual` is `toDual` on terms.
+  rfl
+
+/-- Reading a chain backwards twice gives the chain. -/
+@[simp]
+theorem dual_dual (p : LTSeries α) : p.dual.dual = p :=
+  -- `αᵒᵈᵒᵈ` is `α` by definition, and the term `i` of the double dual is the term `i.rev.rev`.
+  RelSeries.ext rfl (funext fun i ↦ congrArg p (Fin.rev_rev i))
+
+end Dual
 
 variable {α : Type*} [Preorder α] [Fintype α] [DecidableLT α] [DecidableEq α]
   {M : Type*} [AddCommMonoid M]

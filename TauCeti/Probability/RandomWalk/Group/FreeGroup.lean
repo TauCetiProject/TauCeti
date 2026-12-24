@@ -5,40 +5,39 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.FreeGroup.Sphere.Algebra
+public import TauCeti.Algebra.MonoidAlgebra.FreeGroup
 public import TauCeti.Probability.RandomWalk.Group.Basic
 
 /-!
 # The simple random walk on a free group
 
-For `k > 0`, the simple random walk on the free group `F_k` of rank `k` has step distribution
-`freeGroupStep k`, mass `1/(2k)` on each of the `2k` letters, an element of the group algebra
-`MonoidAlgebra ℝ F_k`. For `k = 0` there are no letters and `freeGroupStep 0 = 0`
-(`TauCeti.freeGroupStep_zero`), which is not a probability distribution; the identities below are
-algebraic and hold for this convention too.
-
-Writing `A₁ = TauCeti.sphereSum ℝ (Fin k) 1` for the sum of the letters,
-`freeGroupStep k = (2k)⁻¹ A₁`. Hence `returnProb ⇑(freeGroupStep k).coeff n`, for `k > 0` the
-probability that the walk is back at its starting point after `n` steps, is `(2k)⁻ⁿ` times the
-coefficient at `1` of `A₁ⁿ` (`TauCeti.returnProb_freeGroupStep`), the number of words of length `n`
-in the letters that reduce to `1`.
+For a finite type `α`, the simple random walk on the free group `FreeGroup α` moves at each step
+to a uniformly chosen neighbour in the Cayley tree, the `d`-regular tree with `d = 2 |α|`: its
+step law `TauCeti.freeGroupStep α` puts mass `1 / d` on each free generator `of a` and on its
+inverse. It is an element of the group algebra `ℝ[FreeGroup α]`, equal to `A₁ / d` for the sphere
+sum `A₁ = FreeGroup.sphereSum ℝ 1` of radius one, so its convolution powers are the ring powers
+`A₁ⁿ / dⁿ` (`MonoidAlgebra.convPow_coeff`). Hence its return probability `p_n` is `c_n / dⁿ`,
+where `c_n`, the coefficient of `A₁ⁿ` at `1`, counts the closed walks of length `n` from `1` in
+the tree (`TauCeti.returnProb_freeGroupStep`). The sphere recursion and the generating series of
+the sphere sums (`FreeGroup.sphereSum_one_mul_sphereSum_add_two`,
+`FreeGroup.mul_powerSeriesMk_sphereSum_eq_one_sub_X_sq`) relate these coefficients to those of the
+sphere sums, whose coefficient at `1` vanishes off radius zero.
 
 ## Main definitions
 
-* `TauCeti.freeGroupStep k`: for `k > 0`, the step distribution of the simple random walk on `F_k`.
+* `TauCeti.freeGroupStep α`: the step law of the simple random walk on `FreeGroup α`.
 
 ## Main results
 
-* `TauCeti.freeGroupStep_eq_smul_sphereSum`: `freeGroupStep k = (2k)⁻¹ A₁`.
-* `TauCeti.isSymmetricStep_freeGroupStep`: for `k > 0`, `freeGroupStep k` is a symmetric step
-  measure: nonnegative, with sum `1`, and invariant under inversion.
-* `TauCeti.returnProb_freeGroupStep`: the iterated convolution powers of `freeGroupStep k` at `1`
-  through powers of `A₁`.
+* `TauCeti.freeGroupStep_eq_smul_sphereSum_one`: `freeGroupStep α = d⁻¹ A₁`.
+* `TauCeti.coeff_freeGroupStep`: the step law is `1 / d` on the elements of word length one.
+* `TauCeti.isSymmetricStep_freeGroupStep`: for nonempty `α` it is a symmetric step measure.
+* `TauCeti.returnProb_freeGroupStep`: `p_n = (A₁ⁿ)(1) / dⁿ`.
 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  §6.3, pp. 188–189.
+  §6.3 (simple random walk on the regular tree).
 -/
 
 public section
@@ -47,70 +46,62 @@ open Finset FreeGroup MonoidAlgebra
 
 namespace TauCeti
 
-/-- For `k > 0`, the step distribution of the simple random walk on the free group of rank `k`: mass
-`1/(2k)` on each of the `k` generators and on each of their `k` inverses, a finitely supported
-element of the group algebra. For `k = 0` the sum is empty and `freeGroupStep 0 = 0`, which is
-not a probability distribution. -/
-noncomputable def freeGroupStep (k : ℕ) : MonoidAlgebra ℝ (FreeGroup (Fin k)) :=
-  ∑ i : Fin k, (MonoidAlgebra.single (FreeGroup.of i) ((2 * k : ℝ)⁻¹) +
-    MonoidAlgebra.single (FreeGroup.of i)⁻¹ ((2 * k : ℝ)⁻¹))
+variable (α : Type*) [Fintype α]
 
-/-- Unfolds `TauCeti.freeGroupStep`. -/
-theorem freeGroupStep_def (k : ℕ) :
-    freeGroupStep k = ∑ i : Fin k, (MonoidAlgebra.single (FreeGroup.of i) ((2 * k : ℝ)⁻¹) +
-      MonoidAlgebra.single (FreeGroup.of i)⁻¹ ((2 * k : ℝ)⁻¹)) :=
-  (rfl)
+/-- The step law of the simple random walk on the free group `FreeGroup α` on a finite type:
+mass `1 / (2 |α|)` on each free generator `of a` and on its inverse. For `α = Fin k` this is the
+simple random walk on the free group of rank `k`. Over an empty `α` it is `0`. -/
+noncomputable def freeGroupStep : MonoidAlgebra ℝ (FreeGroup α) :=
+  ∑ a : α, (single (of a) (2 * Fintype.card α : ℝ)⁻¹ + single (of a)⁻¹ (2 * Fintype.card α : ℝ)⁻¹)
 
-/-- The zero-rank convention: without letters, `freeGroupStep 0` is `0`. -/
+/-- The walk on an empty alphabet has no available steps. -/
 @[simp]
-theorem freeGroupStep_zero : freeGroupStep 0 = 0 := by
+theorem freeGroupStep_of_isEmpty [IsEmpty α] : freeGroupStep α = 0 := by
   simp [freeGroupStep]
 
-/-- `freeGroupStep k`, for `k > 0` the step of the simple random walk, is `(2k)⁻¹` times the sum
-`A₁` of the letters. For `k = 0` both sides are `0`. -/
-theorem freeGroupStep_eq_smul_sphereSum (k : ℕ) :
-    freeGroupStep k = (2 * k : ℝ)⁻¹ • sphereSum ℝ (Fin k) 1 := by
-  rw [sphereSum_one, freeGroupStep, Finset.smul_sum, Fintype.sum_prod_type]
-  refine sum_congr rfl fun i _ ↦ ?_
-  simp [smul_single, add_comm, FreeGroup.of, inv_mk, invRev]
+variable {α} [DecidableEq α]
 
-/-- The value of `freeGroupStep k` at `x`: `(2k)⁻¹` if `x` is a letter, that is, has norm `1`, and
-`0` otherwise. -/
+/-- The step law of the simple random walk is the sphere sum of radius one divided by the degree
+`2 |α|` of the Cayley tree. -/
+theorem freeGroupStep_eq_smul_sphereSum_one :
+    freeGroupStep α = (2 * Fintype.card α : ℝ)⁻¹ • sphereSum ℝ 1 := by
+  simp [freeGroupStep, sphereSum_one_eq_sum_of, Finset.smul_sum]
+
+/-- The step law of the simple random walk is `1 / (2 |α|)` on the elements of word length one,
+the free generators and their inverses, and `0` elsewhere. -/
 @[simp]
-theorem coeff_freeGroupStep (k : ℕ) (x : FreeGroup (Fin k)) :
-    (freeGroupStep k).coeff x = if norm x = 1 then (2 * k : ℝ)⁻¹ else 0 := by
-  rw [freeGroupStep_eq_smul_sphereSum, coeff_smul_apply, coeff_sphereSum, smul_eq_mul, mul_ite,
-    mul_one, mul_zero]
+theorem coeff_freeGroupStep (g : FreeGroup α) :
+    (freeGroupStep α).coeff g = if norm g = 1 then (2 * Fintype.card α : ℝ)⁻¹ else 0 := by
+  rw [freeGroupStep_eq_smul_sphereSum_one, coeff_smul_apply, coeff_sphereSum]
+  split_ifs <;> simp
 
-/-- For `k > 0`, the step distribution of the simple random walk on the free group of rank `k` is a
-symmetric step measure: it is nonnegative, has sum `1`, and is invariant under inversion. -/
-theorem isSymmetricStep_freeGroupStep {k : ℕ} (hk : 0 < k) :
-    IsSymmetricStep ⇑(freeGroupStep k).coeff where
-  nonneg x := by
-    rw [coeff_freeGroupStep]
-    positivity
-  hasSum := by
-    have hk' : (k : ℝ) ≠ 0 := by positivity
-    have h (a : ℝ) (x : FreeGroup (Fin k)) : HasSum ⇑(MonoidAlgebra.single x a).coeff a := by
-      simpa [coeff_single] using hasSum_single (f := ⇑(Finsupp.single x a)) x
-        fun y hy ↦ Finsupp.single_eq_of_ne hy
-    convert hasSum_sum (s := univ) fun i _ ↦ (h (2 * k : ℝ)⁻¹ (FreeGroup.of i)).add
-      (h (2 * k : ℝ)⁻¹ (FreeGroup.of i)⁻¹) using 1
-    · ext x
-      simp [freeGroupStep_def, coeff_sum]
-    · rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-      field_simp
-      norm_num
-  apply_inv x := by rw [coeff_freeGroupStep, coeff_freeGroupStep, norm_inv_eq]
+omit [DecidableEq α] in
+/-- **The simple random walk is symmetric.** For nonempty `α`, the coefficient function of
+`freeGroupStep α` is a symmetric step measure: nonnegative, of total mass one, and invariant
+under `g ↦ g⁻¹`. -/
+theorem isSymmetricStep_freeGroupStep [Nonempty α] :
+    IsSymmetricStep ⇑(freeGroupStep α).coeff := by
+  classical
+  refine ⟨fun g ↦ ?_, ?_, fun g ↦ by simp⟩
+  · rw [coeff_freeGroupStep]
+    split_ifs <;> positivity
+  · have hd : (2 * Fintype.card α : ℝ) ≠ 0 := by
+      have := Fintype.card_pos (α := α)
+      positivity
+    have h := hasSum_sum_of_ne_finset_zero (L := .unconditional _) (f := ⇑(freeGroupStep α).coeff)
+      (s := sphere 1)
+      fun g hg ↦ by simp [mt mem_sphere.2 hg]
+    have hc : ∀ g ∈ sphere 1, (freeGroupStep α).coeff g = (2 * Fintype.card α : ℝ)⁻¹ :=
+      fun g hg ↦ by simp [mem_sphere.1 hg]
+    rwa [sum_congr rfl hc, sum_const, card_sphere_one, nsmul_eq_mul, Nat.cast_mul,
+      Nat.cast_ofNat, mul_inv_cancel₀ hd] at h
 
-/-- `returnProb` of `freeGroupStep k` at `n`, for `k > 0` the probability that the simple random
-walk is back at its starting point after `n` steps, is `(2k)⁻ⁿ` times the coefficient at `1` of
-`A₁ⁿ`, the number of words of length `n` in the letters that reduce to `1`. For `k = 0` both sides
-are `1` if `n = 0` and `0` otherwise. -/
-theorem returnProb_freeGroupStep (k n : ℕ) :
-    returnProb ⇑(freeGroupStep k).coeff n =
-      (2 * k : ℝ)⁻¹ ^ n * (sphereSum ℝ (Fin k) 1 ^ n).coeff 1 := by
-  rw [MonoidAlgebra.returnProb_coeff, freeGroupStep_eq_smul_sphereSum, smul_pow,
-    coeff_smul_apply, smul_eq_mul]
+/-- **Return probabilities of the simple random walk.** `p_n = (A₁ⁿ)(1) / (2 |α|)ⁿ`, where the
+coefficient of `A₁ⁿ` at `1` counts the closed walks of length `n` from `1` in the Cayley tree. -/
+theorem returnProb_freeGroupStep (n : ℕ) :
+    returnProb ⇑(freeGroupStep α).coeff n =
+      (sphereSum (α := α) ℝ 1 ^ n).coeff 1 / (2 * Fintype.card α : ℝ) ^ n := by
+  rw [MonoidAlgebra.returnProb_coeff, freeGroupStep_eq_smul_sphereSum_one, smul_pow,
+    coeff_smul_apply, smul_eq_mul, inv_pow, inv_mul_eq_div]
 
 end TauCeti
