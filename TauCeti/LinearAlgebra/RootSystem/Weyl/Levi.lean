@@ -350,7 +350,6 @@ theorem indexEquiv_mem_leviRoots_iff {J' : Set b.support}
 
 /-- **A based automorphism `δ` carries the roots of the unipotent radical of `P_J` to those of the
 unipotent radical of `P_{δ J}`.** -/
-@[simp]
 theorem indexEquiv_mem_unipotentRoots_iff [CharZero R] (hδ : δ ∈ b.basedAut) {i : ι} :
     δ.indexEquiv i ∈ unipotentRoots P b
         (b.supportPerm (Base.mem_basedAut_iff_forall_mem_support.1 hδ) '' J) ↔

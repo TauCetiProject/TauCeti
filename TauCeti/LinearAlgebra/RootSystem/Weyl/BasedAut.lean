@@ -207,8 +207,9 @@ theorem conjWeylGroup_ofIdx (δ : b.basedAut) (i : ι) :
       weylGroup.ofIdx P ((δ : P.Aut).indexEquiv i) := by
   refine Subtype.ext ?_
   rw [coe_conjWeylGroup_apply, weylGroup.coe_ofIdx, weylGroup.coe_ofIdx,
-    ← Equiv.autCongr_reflection, Equiv.autCongr_apply, mul_assoc]
-  -- Multiplication and inversion in `P.Aut` are defined as `Equiv.comp` and `Equiv.symm`.
+    ← Equiv.autCongr_reflection, Equiv.autCongr_apply, mul_assoc, Equiv.mul_eq_comp,
+    Equiv.mul_eq_comp]
+  -- The inverse in `P.Aut` is `RootPairing.Equiv.symm` by definition of Mathlib's group structure.
   rfl
 
 /-- **The product formula of the semidirect product**: `(w, δ) (v, η)` has Weyl factor

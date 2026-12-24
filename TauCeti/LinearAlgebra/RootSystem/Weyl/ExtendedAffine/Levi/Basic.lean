@@ -100,8 +100,11 @@ theorem constVAdd_mul_coweightAffineHom_mem_leviExtendedAffineWeylGroup_iff :
   -- The translation parts agree, and the Weyl group acts faithfully on the coweight space.
   obtain rfl : x' = x := by simpa using congr($h 0)
   have hlin := congr(AffineEquiv.linear $(mul_left_cancel h))
+  rw [linear_coweightAffineHom, linear_coweightAffineHom] at hlin
+  have hcoweight := LinearEquiv.symm_bijective.injective hlin
+  rw [← Equiv.coweightHom_op, ← Equiv.coweightHom_op] at hcoweight
   obtain rfl : w' = w := Subtype.val_injective <| Equiv.coweightHom_injective P <|
-    MulOpposite.unop_injective <| LinearEquiv.symm_bijective.injective <| by simpa using hlin
+    MulOpposite.unop_injective hcoweight
   exact ⟨hx', hw'⟩
 
 @[simp]
@@ -133,16 +136,15 @@ variable (b) in
 @[simp]
 theorem leviExtendedAffineWeylGroup_univ :
     b.leviExtendedAffineWeylGroup univ = P.extendedAffineWeylGroup := by
-  have h (i : ι) : AffineEquiv.linearHom.comp P.coweightAffineHom (Equiv.reflection P i) =
-      P.coreflection i := by
-    rw [MonoidHom.comp_apply, AffineEquiv.linearHom_apply, linear_coweightAffineHom,
-      Equiv.reflection_coweightEquiv]
-    exact LinearEquiv.ext fun x ↦ by rw [LinearEquiv.symm_apply_eq, coreflection_same]
+  have h : ((weylCoxeterSystem P b).parabolic univ).map
+      (AffineEquiv.linearHom.comp (P.coweightAffineHom.comp P.weylGroup.subtype)) =
+        Subgroup.closure (range P.coreflection) := by
+    rw [CoxeterSystem.parabolic_univ, ← MonoidHom.comp_assoc, ← Subgroup.map_map,
+      ← MonoidHom.range_eq_map, Subgroup.range_subtype, ← MonoidHom.domRestrict_range]
+    exact range_domRestrict_weylGroup fun i ↦ by simp [LinearEquiv.toAffineEquiv]
   ext f
-  rw [leviExtendedAffineWeylGroup, AffineEquiv.mem_semidirectSubgroup_iff,
-    mem_extendedAffineWeylGroup_iff, ← range_domRestrict_weylGroup h, MonoidHom.domRestrict_range,
-    CoxeterSystem.parabolic_univ, ← MonoidHom.comp_assoc, ← Subgroup.map_map,
-    ← MonoidHom.range_eq_map, Subgroup.range_subtype, Submodule.mem_toAddSubgroup]
+  rw [leviExtendedAffineWeylGroup, AffineEquiv.mem_semidirectSubgroup_iff, h,
+    mem_extendedAffineWeylGroup_iff, Submodule.mem_toAddSubgroup]
 
 /-- `P∨ ⋊ W_J` is a subgroup of the extended affine Weyl group. -/
 theorem leviExtendedAffineWeylGroup_le :

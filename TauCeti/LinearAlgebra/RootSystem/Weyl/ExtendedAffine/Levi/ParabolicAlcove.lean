@@ -46,8 +46,8 @@ which a cocharacter `λ` acts on the apartment by `-λ`, the element `w` is writ
 
 ## Main results
 
-* `RootPairing.Base.isParabolicAlcove_iff_forall_root'_lt`: the condition as inequalities between
-  the values of roots on `f(-A)`.
+* `RootPairing.Base.isParabolicAlcove_iff_forall_root'_lt`: the condition on root groups as
+  inequalities for the values of roots on `f(-A)`, next to `x⁻¹ f σ(x) ∈ W_{ext,J}`.
 * `RootPairing.Base.isParabolicAlcove_univ_iff`: for `J` the set of all simple roots, every element
   of `W_ext` is a `(J, x, σ)`-alcove element.
 * `RootPairing.Base.isParabolicAlcove_mul_right_iff`: for a `σ`-stable `J` the condition depends
@@ -203,9 +203,11 @@ variable {ι R M N : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [A
   [Nonempty ι] [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] {b : P.Base}
   {J : Set b.support} {σ : b.basedAut} {x y : P.weylGroup} {f : N ≃ᵃ[R] N} {v lam : N}
 
-/-- **The P-alcove condition in terms of root inequalities.** For every root `α` of the unipotent
-radical the root `x α` is less than `0` on `f(-A)` if it is positive, and less than `1` if it is
-negative. These are the upper bounds that `x α` satisfies on the base alcove `-A` itself. -/
+/-- **The P-alcove condition in terms of root inequalities.** An affine automorphism `f` is a
+`(J, x, σ)`-alcove element exactly when `x⁻¹ f σ(x) ∈ P∨ ⋊ W_J` and, for every root `α` of the
+unipotent radical, the root `x α` is less than `0` on `f(-A)` if it is positive, and less than `1`
+if it is negative. These are the upper bounds that `x α` satisfies on the base alcove `-A`
+itself. -/
 theorem isParabolicAlcove_iff_forall_root'_lt :
     b.IsParabolicAlcove J σ x f ↔
       (P.coweightAffineHom x)⁻¹ * f * P.coweightAffineHom (b.conjWeylGroup σ x) ∈

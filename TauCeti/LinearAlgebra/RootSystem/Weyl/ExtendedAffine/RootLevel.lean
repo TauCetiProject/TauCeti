@@ -164,20 +164,6 @@ variable {ι R M N : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [A
   [Nonempty ι] [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] {i : ι} {f g : N ≃ᵃ[R] N}
   {k : ℤ}
 
-/-- **For an element of the extended affine Weyl group the levels of a root form a half-line.** -/
-theorem exists_affineRootLevels_eq_Ici (hf : f ∈ P.extendedAffineWeylGroup) (i : ι) :
-    ∃ m : ℤ, b.affineRootLevels i f = Ici m := by
-  obtain ⟨x, hx⟩ := fundamentalAlcove_nonempty b
-  obtain ⟨m, hm⟩ := exists_forall_root'_apply_neg_mem_Ioo (b := b) hf i
-  obtain ⟨h₁, h₂⟩ := hm x hx
-  refine ⟨m, Set.ext fun k ↦ ?_⟩
-  rw [mem_affineRootLevels_iff_of_mem hf hx, mem_Ici]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have : (m : R) < k + 1 := by linarith
-    exact Int.lt_add_one_iff.1 (by exact_mod_cast this)
-  · have : (m : R) ≤ k := by exact_mod_cast h
-    linarith
-
 omit [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] in
 /-- If `αᵢ < 1 - c` on `f(-A)`, then all levels of `αᵢ` on `f(-A)` are at least `c`. This holds for
 every affine automorphism `f`; see `RootPairing.Base.affineRootLevels_subset_Ici_iff` for the
@@ -189,9 +175,18 @@ theorem affineRootLevels_subset_Ici {c : ℤ}
   have : (c : R) < k + 1 := by linarith [h x hx, hk x hx]
   exact Int.lt_add_one_iff.1 (by exact_mod_cast this)
 
-/-- **All levels of `αᵢ` on `f(-A)` are at least `c` exactly when `αᵢ < 1 - c` on `f(-A)`.** For
-`c = 1` and `c = 0` this describes the inclusion of the levels in those of a positive, respectively
-negative, root on the base alcove itself. -/
+/-- **For an element of the extended affine Weyl group the levels of a root form a half-line.** -/
+theorem exists_affineRootLevels_eq_Ici (hf : f ∈ P.extendedAffineWeylGroup) (i : ι) :
+    ∃ m : ℤ, b.affineRootLevels i f = Ici m := by
+  obtain ⟨m, hm⟩ := exists_forall_root'_apply_neg_mem_Ioo (b := b) hf i
+  refine ⟨m, (affineRootLevels_subset_Ici fun x hx ↦ (hm x hx).2).antisymm fun k hk ↦ ?_⟩
+  have : (m : R) ≤ k := by exact_mod_cast mem_Ici.1 hk
+  exact mem_affineRootLevels.2 fun x hx ↦ by linarith [(hm x hx).1]
+
+/-- **For `f` in the extended affine Weyl group, all levels of `αᵢ` on `f(-A)` are at least `c`
+exactly when `αᵢ < 1 - c` on `f(-A)`.** For `c = 1` and `c = 0` this describes the
+inclusion of the levels in those of a positive, respectively negative, root on the base alcove
+itself. -/
 theorem affineRootLevels_subset_Ici_iff (hf : f ∈ P.extendedAffineWeylGroup) {c : ℤ} :
     b.affineRootLevels i f ⊆ Ici c ↔ ∀ x ∈ fundamentalAlcove P b, P.root' i (f (-x)) < 1 - c := by
   refine ⟨fun h x hx ↦ ?_, affineRootLevels_subset_Ici⟩
@@ -211,15 +206,15 @@ theorem affineRootLevels_one_of_isPos (hi : b.IsPos i) : b.affineRootLevels i 1 
   · have : (1 : R) ≤ k := by exact_mod_cast h
     linarith
 
-/-- **Opposite roots have complementary levels**: `-αᵢ + k` is nonnegative on `f(-A)` exactly when
-its negative `αᵢ - k` is not. -/
+/-- **Opposite roots have complementary levels**: for `f` in the extended affine Weyl group,
+`-αᵢ + k` is nonnegative on `f(-A)` exactly when its negative `αᵢ - k` is not. -/
 theorem mem_affineRootLevels_reflectionPerm_self (hf : f ∈ P.extendedAffineWeylGroup) :
     k ∈ b.affineRootLevels (P.reflectionPerm i i) f ↔ -k ∉ b.affineRootLevels i f := by
   obtain ⟨x, hx⟩ := fundamentalAlcove_nonempty b
   have hne := root'_apply_neg_ne_intCast hf hx i k
   rw [mem_affineRootLevels_iff_of_mem hf hx, mem_affineRootLevels_iff_of_mem hf hx,
-    root'_reflectionPerm_self, LinearMap.neg_apply, Int.cast_neg, ← sub_eq_add_neg, sub_nonneg,
-    neg_add_eq_sub, sub_nonneg, not_le, le_iff_lt_or_eq, or_iff_left hne]
+    root'_reflectionPerm_self, LinearMap.neg_apply, not_le, Int.cast_neg]
+  exact ⟨fun h ↦ by linarith [lt_of_le_of_ne (by linarith) hne], fun h ↦ by linarith⟩
 
 /-- For a negative root the levels on the base alcove itself are the nonnegative integers. -/
 theorem affineRootLevels_one_of_not_isPos (hi : ¬ b.IsPos i) : b.affineRootLevels i 1 = Ici 0 := by
@@ -246,8 +241,9 @@ theorem affineRootLevels_coweightAffineHom_mul_subset
   · rw [affineRootLevels_one_of_not_isPos hi]
     exact Ici_subset_Ici.2 zero_le_one
 
-/-- Passing to the opposite root reverses inclusions between levels. So `U_α ∩ f I f⁻¹ ⊆ U_α ∩ I`
-exactly when `U_{-α} ∩ I ⊆ U_{-α} ∩ f I f⁻¹`. -/
+/-- For `f` and `g` in the extended affine Weyl group, passing to the opposite root reverses
+inclusions between levels. So `U_α ∩ f I f⁻¹ ⊆ U_α ∩ g I g⁻¹` exactly when
+`U_{-α} ∩ g I g⁻¹ ⊆ U_{-α} ∩ f I f⁻¹`. -/
 theorem affineRootLevels_reflectionPerm_self_subset_iff (hf : f ∈ P.extendedAffineWeylGroup)
     (hg : g ∈ P.extendedAffineWeylGroup) :
     b.affineRootLevels (P.reflectionPerm i i) g ⊆ b.affineRootLevels (P.reflectionPerm i i) f ↔
@@ -257,7 +253,8 @@ theorem affineRootLevels_reflectionPerm_self_subset_iff (hf : f ∈ P.extendedAf
   exact (neg_surjective (G := ℤ)).forall
     (p := fun k ↦ k ∈ b.affineRootLevels i f → k ∈ b.affineRootLevels i g) |>.symm
 
-/-- Translating by `x` shrinks the levels of a root exactly when the root is nonpositive at `x`. -/
+/-- For `f` in the extended affine Weyl group and `x` in the coweight lattice, translating by `x`
+gives a subset of the levels of a root exactly when the root is nonpositive at `x`. -/
 theorem affineRootLevels_constVAdd_mul_subset_iff (hf : f ∈ P.extendedAffineWeylGroup) {x : N}
     (hx : x ∈ P.coweightLattice) :
     b.affineRootLevels i (AffineEquiv.constVAdd R N x * f) ⊆ b.affineRootLevels i f ↔
@@ -268,8 +265,9 @@ theorem affineRootLevels_constVAdd_mul_subset_iff (hf : f ∈ P.extendedAffineWe
     Int.cast_nonpos]
   exact ⟨fun h ↦ by linarith [h (m - n) (by omega)], fun h k hk ↦ by omega⟩
 
-/-- **The element `t_{-λ} y` maps the base alcove into the antidominant chamber** exactly when `λ`
-is dominant and not orthogonal to any positive root made negative by `y⁻¹`. -/
+/-- Let `λ` be an element of the coweight lattice and let `y ∈ W`. **The element `t_{-λ} y` maps the
+base alcove into the antidominant chamber** exactly when `λ` is dominant and not orthogonal to any
+positive root made negative by `y⁻¹`. -/
 theorem forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff
     {lam : N} {y : P.weylGroup} (hlam : lam ∈ P.coweightLattice) :
     (∀ i, b.IsPos i → ∀ v ∈ fundamentalAlcove P b,
@@ -280,17 +278,18 @@ theorem forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff
         -P.root' i lam - P.root' (P.weylGroupToPerm y⁻¹ i) v := by
     obtain ⟨j, rfl⟩ := (P.weylGroupToPerm y).surjective i
     simp [Equiv.root'_coweightEquiv_symm_apply, sub_eq_add_neg]
+  have hroot (i : ι) : P.flip.coroot' i lam = P.root' i lam := by
+    rw [← P.flip.flip_root', P.flip_flip]
   obtain ⟨v₀, hv₀⟩ := fundamentalAlcove_nonempty b
   simp only [hval, mem_dominantChamber_iff_forall_mem_posRoots, mem_inversions, posRoots_flip,
-    mem_posRoots]
+    mem_posRoots, hroot]
   constructor
   · intro h
     refine ⟨fun i hi ↦ ?_, fun i hi hlam0 ↦ ?_⟩
     · obtain ⟨n, hn⟩ := P.mem_coweightLattice.1 hlam i
       have hlt := h i hi v₀ hv₀
       have hlt' := root'_lt_one_of_mem_fundamentalAlcove hv₀ (P.weylGroupToPerm y⁻¹ i)
-      rw [← P.flip.flip_root', P.flip_flip, hn]
-      rw [hn] at hlt
+      rw [hn] at hlt ⊢
       have : (-1 : R) < n := by linarith
       have : -1 < n := by exact_mod_cast this
       exact_mod_cast (show 0 ≤ n by omega)

@@ -80,8 +80,9 @@ affine Deligne–Lusztig varieties in the affine flag variety.
 * `RootPairing.isShrunken_constVAdd_iff`: for such a root pairing, a translation by an element of
   the coweight lattice is shrunken exactly when it is regular.
 * `RootPairing.not_isShrunken_one`: the identity is not shrunken.
-* `RootPairing.isShrunken_coweightAffineHom_mul_iff`: if every positive root is negative on `z(-A)`,
-  then `g z` is shrunken exactly when the inclusions between root groups that this gives are strict.
+* `RootPairing.isShrunken_coweightAffineHom_mul_iff`: for `z` in the extended affine Weyl group
+  such that every positive root is negative on `z(-A)`, the element `g z` is shrunken exactly when
+  the inclusions between root groups that this gives are strict.
 
 ## References
 
@@ -419,10 +420,10 @@ theorem isShrunken_constVAdd_iff {v : N} (hv : v ∈ P.coweightLattice) :
     · have : (1 : R) ≤ n := by exact_mod_cast hpos
       exact Or.inr (by linarith)
 
-/-- **Shrunkenness is strictness of the root-group inclusions.** Suppose that every positive root is
-negative on `z(-A)`, and let `g` be an automorphism of the root pairing. Then `g z` is shrunken
-exactly when, for every positive root, the inclusion of
-`RootPairing.Base.affineRootLevels_coweightAffineHom_mul_subset` is strict. -/
+/-- **Shrunkenness is strictness of the root-group inclusions.** Let `z` be an element of
+the extended affine Weyl group such that every positive root is negative on `z(-A)`, and let `g` be
+an automorphism of the root pairing. Then `g z` is shrunken exactly when, for every positive root,
+the inclusion of `RootPairing.Base.affineRootLevels_coweightAffineHom_mul_subset` is strict. -/
 theorem isShrunken_coweightAffineHom_mul_iff {z : N ≃ᵃ[R] N} (g : P.Aut)
     (hz : z ∈ P.extendedAffineWeylGroup)
     (hneg : ∀ i, b.IsPos i → ∀ v ∈ fundamentalAlcove P b, P.root' i (z (-v)) < 0) :
