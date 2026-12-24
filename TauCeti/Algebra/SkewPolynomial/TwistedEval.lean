@@ -224,6 +224,17 @@ theorem twistedEval_add_right (hpA : (p : A) = 0) (f : SkewPolynomial R) (x y : 
     simp
   simp [twistedEval_def, hadd, mul_add, Finset.sum_add_distrib]
 
+/-- Twisted evaluation is additive on finite sums of points, if `p` is a prime with `p = 0` in
+`A`. -/
+theorem twistedEval_finsetSum_right (hpA : (p : A) = 0) (f : SkewPolynomial R) {ι : Type*}
+    (s : Finset ι) (x : ι → A) :
+    twistedEval p f (∑ i ∈ s, x i) = ∑ i ∈ s, twistedEval p f (x i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi, twistedEval_add_right p hpA, ih]
+
 variable [MulSemiringAction (Multiplicative ℕ) R]
 
 /-- **The product of twisted polynomials is composition.** If `F` acts on `R` by `a ↦ a ^ p`, so
