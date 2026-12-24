@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AtiyahBundle.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
 # Sections of the Atiyah bundle and invariant vector fields
@@ -108,39 +109,21 @@ theorem contMDiff_mk_symm {s : ∀ b, AtiyahBundle IB IG G P b}
       (fun x : ManifoldTotalSpace G P ↦
         (⟨x, (mk IB IG x).symm (s (proj G P x))⟩ :
           TangentBundle (IB.prod IG) (ManifoldTotalSpace G P))) := by
-  intro x₀
-  set b := proj G P x₀
-  set e := trivializationAt (EB × AdjointModule IG G) (AtiyahBundle IB IG G P) b
-  have hbP : b ∈ (trivializationAt G P b).baseSet := mem_baseSet_trivializationAt G P b
-  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
-  -- Near `x₀` the field is the lift of the coordinates of `s` along the preferred section `σ` at
-  -- `b`, translated by the fibre coordinate.
-  have hact : ContMDiff (IG.prod (IB.prod IG).tangent) (IB.prod IG).tangent ∞
-      (fun q : G × TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
-        tangentMap (IB.prod IG) (IB.prod IG) (fun y ↦ op q.1 • y) q.2) :=
-    ContMDiff.contMDiff_tangentMap_family (f := fun (g : G) (y : ManifoldTotalSpace G P) ↦ op g • y)
-      (m := ∞) ((contMDiff_op_smul (n := ∞)).comp (contMDiff_snd.prodMk contMDiff_fst)) (by simp)
-  have hc : ContMDiffAt (IB.prod IG) 𝓘(ℝ, EB × AdjointModule IG G) ∞
-      (fun x : ManifoldTotalSpace G P ↦ (e ⟨proj G P x, s (proj G P x)⟩).2) x₀ :=
-    ContMDiffAt.comp (g := fun y ↦ (e ⟨y, s y⟩).2) x₀
-      ((Bundle.contMDiffAt_section_iff b).1 (hs b)) (hπ x₀)
-  have hlift : ContMDiffAt (IB.prod IG) (IB.prod IG).tangent ∞
-      (fun x : ManifoldTotalSpace G P ↦
-        (⟨preferredSection G P b (proj G P x), invariantLift IB IG G P b (proj G P x)
-          (e ⟨proj G P x, s (proj G P x)⟩).2⟩ :
-            TangentBundle (IB.prod IG) (ManifoldTotalSpace G P))) x₀ :=
-    (contMDiffAt_invariantLift hbP (mem_chart_source HB b) _).comp x₀ ((hπ x₀).prodMk hc)
-  refine (hact.contMDiffAt.comp x₀ ((ManifoldTotalSpace.contMDiffAt_fiberCoord
-    (b₀ := b) hbP).prodMk hlift)).congr_of_eventuallyEq ?_
-  filter_upwards [(hπ.continuous.continuousAt (x := x₀)).preimage_mem_nhds
-    (((trivializationAt G P b).open_baseSet.inter (chartAt HB b).open_source).mem_nhds
-      ⟨hbP, mem_chart_source HB b⟩)] with x hx
-  refine eq_of_quotientMk_eq (op_fiberCoord_smul_preferredSection hx.1).symm ?_
-  rw [quotientMk_mk, ContinuousLinearEquiv.apply_symm_apply, Function.comp_apply,
-    ← TangentBundle.smul_eq_tangentMap, quotientMk_smul, quotientMk_invariantLift hx.1 hx.2]
-  exact (e.symm_apply_mk_proj (x := ⟨proj G P x, s (proj G P x)⟩) (e.mem_source.2 (by
-    rw [baseSet_trivializationAt]
-    exact hx))).symm
+  -- The classes `mk` form a smooth isomorphism from the tangent bundle of the total space of `P` to
+  -- the pullback of the Atiyah bundle along `p = π`. Its inverse is applied to the pullback of `s`.
+  have hproj := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
+  let p : C(ManifoldTotalSpace G P, B) := ⟨proj G P, hproj.continuous⟩
+  have hp : ContMDiff (IB.prod IG) IB ∞ p := hproj
+  have hmk : ContMDiff (IB.prod IG).tangent ((IB.prod IG).prod 𝓘(ℝ, EB × AdjointModule IG G)) ∞
+      (fun v : TangentBundle (IB.prod IG) (ManifoldTotalSpace G P) ↦
+        TotalSpace.mk' (EB × AdjointModule IG G)
+          (E := (p : ManifoldTotalSpace G P → B) *ᵖ (AtiyahBundle IB IG G P))
+          v.proj (mk IB IG v.proj v.snd)) :=
+    (Bundle.Pullback.contMDiff_iff p hp).2 ⟨contMDiff_proj _,
+      (contMDiff_quotientMk IB IG G P).congr fun v ↦ (quotientMk_mk v.proj v.snd).symm⟩
+  exact (contMDiff_bundle_symm
+    (E₂ := (p : ManifoldTotalSpace G P → B) *ᵖ (AtiyahBundle IB IG G P)) (mk IB IG) hmk).comp
+      ((Bundle.Pullback.contMDiff_mk_iff p hp).2 (hs.comp hp))
 
 /-! ### From invariant vector fields to sections -/
 

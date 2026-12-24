@@ -170,16 +170,12 @@ theorem trivialEquiv_adjointInclusion_mk (x : ManifoldTotalSpace G (Bundle.Trivi
         (AssociatedBundle.mk G ((ManifoldTotalSpace.homeomorph G (Bundle.Trivial B G)).symm x).snd
           (AdjointModule.of X))) =
       (0, -(trivialFiberCoord B G x • AdjointModule.of X)) := by
-  have hx : proj G (Bundle.Trivial B G) x ∈ (trivializationAt G (Bundle.Trivial B G)
-    (proj G (Bundle.Trivial B G) x)).baseSet := mem_univ _
-  rw [adjointInclusion_mk, ← map_neg]
-  refine Prod.ext ?_ ?_
-  · have : ContMDiffFiberBundle 1 G (Bundle.Trivial B G) IB IG := .of_le (n := ∞) (by simp)
-    rw [trivialEquiv_apply_fst, anchor_mk, map_neg, mfderiv_proj_rightFundamentalVectorField,
-      neg_zero]
-  · rw [← trivializationAt_snd_snd_eq_trivialEquiv_snd (proj G (Bundle.Trivial B G) x),
-      trivializationAt_mk hx, map_neg, invariantCoord_rightFundamentalVectorField hx,
-      ManifoldTotalSpace.fiberCoord_trivial, Prod.neg_mk]
+  refine Prod.ext (by rw [trivialEquiv_apply_fst, anchor_adjointInclusion]) ?_
+  rw [← trivializationAt_snd_snd_eq_trivialEquiv_snd (proj G (Bundle.Trivial B G) x),
+    trivializationAt_adjointInclusion_snd (mem_univ _),
+    AssociatedBundle.trivializationAt_mk_snd (mem_univ _),
+    ← ManifoldTotalSpace.fiberCoord_homeomorph, Homeomorph.apply_symm_apply,
+    ManifoldTotalSpace.fiberCoord_trivial]
 
 /-- **The splitting of a trivial bundle.** The class of the derivative of the unit section
 `b ↦ (b, 1)` along `u` is the vector `(u, 0)` of `TB ⊕ (B × 𝔤)`. -/

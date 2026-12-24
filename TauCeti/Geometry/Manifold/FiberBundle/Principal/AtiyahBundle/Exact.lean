@@ -88,6 +88,14 @@ private theorem anchor_def (b : B) (c : EB × AdjointModule IG G) :
   -- The fibre is a type synonym of the model fibre `EB × 𝔤`, so this unfolds `anchor`.
   rfl
 
+omit [FiniteDimensional ℝ EB] in
+/-- The inverse of the preferred tangent chart at `b` is bijective on the fibre over `b`. -/
+private theorem bijective_symmL_trivializationAt (b : B) :
+    Bijective ((trivializationAt EB (TangentSpace IB) b).symmL ℝ b) := by
+  rw [← Trivialization.symm_continuousLinearEquivAt_eq _
+    (mem_baseSet_trivializationAt EB (TangentSpace IB) b)]
+  exact ContinuousLinearEquiv.bijective _
+
 /-- The anchor sends the class of a tangent vector `v` to `dπ v`. -/
 @[simp]
 theorem anchor_mk (x : ManifoldTotalSpace G P) (v : TangentSpace (IB.prod IG) x) :
@@ -121,11 +129,9 @@ theorem contMDiff_anchor :
 /-- The anchor is surjective on every fibre. -/
 theorem anchor_surjective (b : B) :
     Surjective (anchor b : AtiyahBundle IB IG G P b → TangentSpace IB b) := by
-  intro u
-  refine ⟨((trivializationAt EB (TangentSpace IB) b).continuousLinearMapAt ℝ b u,
-    (0 : AdjointModule IG G)), ?_⟩
-  exact (anchor_def _ _).trans (Trivialization.symmL_continuousLinearMapAt _
-    (mem_baseSet_trivializationAt EB (TangentSpace IB) b) _)
+  -- By `anchor_def`, the anchor is the first projection followed by the inverse of a chart.
+  exact (bijective_symmL_trivializationAt b).surjective.comp
+    (LinearMap.fst_surjective (R := ℝ) (M := EB) (M₂ := AdjointModule IG G))
 
 /-! ### The inclusion of the adjoint bundle -/
 
@@ -190,32 +196,23 @@ theorem contMDiff_adjointInclusion :
 /-- The inclusion of the adjoint bundle is injective on every fibre. -/
 theorem adjointInclusion_injective (b : B) :
     Injective (adjointInclusion b : AdjointBundle IG G P b → AtiyahBundle IB IG G P b) := by
-  intro w w' h
-  -- Compare the second components `-w` and `-w'` in the model fibre `EB × 𝔤`.
-  exact neg_injective (G := AdjointModule IG G)
-    (congrArg (Prod.snd : EB × AdjointModule IG G → AdjointModule IG G) h)
+  -- By definition `adjointInclusion b` is the negative of the inclusion of `𝔤` in `EB × 𝔤`.
+  exact neg_injective.comp
+    (LinearMap.inr_injective (R := ℝ) (M := EB) (M₂ := AdjointModule IG G))
 
 /-- **Exactness of the Atiyah sequence** at `TP ⧸ G`: the kernel of the anchor is the image of the
 adjoint bundle. -/
 theorem exact_adjointInclusion_anchor (b : B) :
     Exact (adjointInclusion b : AdjointBundle IG G P b → AtiyahBundle IB IG G P b) (anchor b) := by
-  have : ContMDiffFiberBundle 1 G P IB IG := .of_le (n := ∞) (by simp)
-  intro w
-  induction w using induction_on with | h x v => ?_
-  rw [anchor_mk]
-  constructor
-  · intro hv
-    obtain ⟨X, rfl⟩ : v ∈ LinearMap.range (rightFundamentalLinearMap IB IG x) := by
-      rwa [range_rightFundamentalLinearMap_eq_ker_mfderiv_proj]
-    refine ⟨AssociatedBundle.mk G ((ManifoldTotalSpace.homeomorph G P).symm x).snd
-      (AdjointModule.of (-X)), ?_⟩
-    rw [adjointInclusion_mk, ← rightFundamentalLinearMap_apply, map_neg, map_neg, neg_neg]
-  · rintro ⟨w, hw⟩
-    obtain ⟨X, rfl⟩ := (AssociatedBundle.mk_bijective
-      ((ManifoldTotalSpace.homeomorph G P).symm x).snd).2 w
-    obtain ⟨X, rfl⟩ := AdjointModule.of.surjective X
-    rw [adjointInclusion_mk, ← map_neg] at hw
-    rw [← (mk IB IG x).injective hw, map_neg, mfderiv_proj_rightFundamentalVectorField, neg_zero]
+  have h : Exact (-LinearMap.inr ℝ EB (AdjointModule IG G))
+      (LinearMap.fst ℝ EB (AdjointModule IG G)) := by
+    rw [LinearMap.exact_iff, LinearMap.range_neg]
+    exact Exact.inr_fst.linearMap_ker_eq
+  -- By definition `adjointInclusion b` is the negative of the inclusion of `𝔤` in `EB × 𝔤`, and
+  -- `anchor b` is the first projection followed by the inverse of a chart.
+  exact (Injective.comp_exact_iff_exact
+    (i := ((trivializationAt EB (TangentSpace IB) b).symmL ℝ b).toLinearMap)
+    (bijective_symmL_trivializationAt b).injective).2 h
 
 /-- The anchor vanishes on the adjoint bundle. -/
 @[simp]
