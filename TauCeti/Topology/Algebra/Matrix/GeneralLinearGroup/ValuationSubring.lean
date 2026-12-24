@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
 import TauCeti.Order.Filter.Pi
+import TauCeti.Topology.Algebra.Valued.Integer
 
 /-!
 # `GL_n` of the valuation subring of a valued field
@@ -33,12 +34,11 @@ is compact.
   is.
 * `TauCeti.mem_map_ker_residue_iff_valued`: membership in `ker (GL_m(𝒪) → GL_m(k))` inside
   `GL_m(K)` via `Valued.v`.
+* `TauCeti.isOpen_map_ker_quotient`: the principal congruence subgroup `ker (GL_m(𝒪) → GL_m(𝒪 ⧸ I))`
+  of an open ideal `I` is open in `GL_m(K)`.
 * `TauCeti.isOpen_map_ker_residue`: `ker (GL_m(𝒪) → GL_m(k))` is open in `GL_m(K)`.
 * `TauCeti.isOpen_map_comap_residue`: the preimage in `GL_m(𝒪)` of any subgroup `H ≤ GL_m(k)` is
   open in `GL_m(K)`.
-* `TauCeti.ValuationSubring.isOpen_ideal_of_mem`: an ideal of `𝒪` with a nonzero element is open.
-* `TauCeti.isOpen_map_ker_quotient`: the principal congruence subgroup `ker (GL_m(𝒪) → GL_m(𝒪 ⧸ I))`
-  of an open ideal `I` is open in `GL_m(K)`.
 * `TauCeti.isCompact_map_comap_residue`: when `𝒪` is compact, the preimage in `GL_m(𝒪)` of any
   subgroup `H ≤ GL_m(k)` is compact in `GL_m(K)`.
 * `TauCeti.exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one`: for every neighbourhood `U` of
@@ -102,19 +102,29 @@ theorem mem_map_ker_residue_iff_valued {g : GL m K} :
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
   simp only [ValuationSubring.mem_map_ker_residue_iff, heq.lt_one_iff_lt_one.symm]
 
+/-- The principal congruence subgroup `ker (GL_m(𝒪) → GL_m(𝒪 ⧸ I))` of an open ideal `I` is open in
+`GL_m(K)`. -/
+theorem isOpen_map_ker_quotient {I : Ideal (Valued.v (R := K)).valuationSubring}
+    (hI : IsOpen (I : Set (Valued.v (R := K)).valuationSubring)) :
+    IsOpen (((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk I)).ker.map
+      (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
+  have : IsTopologicalRing (Valued.v (R := K)).valuationSubring :=
+    Subring.instIsTopologicalRing (Valued.v (R := K)).valuationSubring.toSubring
+  have hmap : algebraMap (Valued.v (R := K)).valuationSubring K =
+      (Valued.v (R := K)).valuationSubring.subtype :=
+    RingHom.ext fun x ↦ ValuationSubring.algebraMap_apply _ x
+  rw [Subgroup.coe_map, hmap]
+  exact (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring m).isOpenMap _
+    (GeneralLinearGroup.isOpen_ker_map_quotientMk hI)
+
 /-- The principal congruence subgroup `ker (GL_m(𝒪) → GL_m(k))` is open in `GL_m(K)`. -/
 theorem isOpen_map_ker_residue :
     IsOpen (((GeneralLinearGroup.map (n := m)
       (IsLocalRing.residue (Valued.v (R := K)).valuationSubring)).ker.map
-      (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
-  have hopen_lt : IsOpen {x : K | Valued.v x < (1 : Γ₀)} := by
-    simpa [Valuation.restrict_lt_iff] using Valued.isOpen_ball K 1
-  convert isOpen_iInter_of_finite fun i : m ↦ isOpen_iInter_of_finite fun j : m ↦
-    hopen_lt.preimage
-      ((Units.continuous_val.matrix_elem i j).sub (continuous_const (y := (1 : Matrix m m K) i j)))
-  ext g
-  simp only [SetLike.mem_coe, mem_map_ker_residue_iff_valued, Set.mem_iInter, Set.mem_preimage,
-    Set.mem_ofPred_eq, Pi.sub_apply]
+      (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) :=
+  -- `IsLocalRing.residue` is by definition the quotient map by the maximal ideal, and `𝒪[K]` is by
+  -- definition the ring underlying the valuation subring.
+  isOpen_map_ker_quotient isOpen_maximalIdeal_integer
 
 /-- The preimage in `GL_m(𝒪)` of any subgroup `H ≤ GL_m(k)` is open in `GL_m(K)`. -/
 theorem isOpen_map_comap_residue
@@ -137,58 +147,6 @@ theorem isCompact_map_comap_residue [CompactSpace (Valued.v (R := K)).valuationS
     (Subgroup.isClosed_of_isOpen _ (isOpen_map_comap_residue H)) ?_
   rintro _ ⟨g, -, rfl⟩
   exact ⟨g, congrArg (fun f ↦ GeneralLinearGroup.map f g) hmap.symm⟩
-
-/-- An ideal of the valuation subring that contains a nonzero element is open. -/
-theorem ValuationSubring.isOpen_ideal_of_mem {J : Ideal (Valued.v (R := K)).valuationSubring}
-    {a : (Valued.v (R := K)).valuationSubring} (ha : a ∈ J) (ha0 : a ≠ 0) :
-    IsOpen (J : Set (Valued.v (R := K)).valuationSubring) := by
-  have : IsTopologicalRing (Valued.v (R := K)).valuationSubring :=
-    Subring.instIsTopologicalRing (Valued.v (R := K)).valuationSubring.toSubring
-  have ha0' : (a : K) ≠ 0 := fun h ↦ ha0 (Subtype.ext h)
-  -- the elements of valuation less than that of `a` are multiples of `a`
-  have hball : IsOpen {x : K | Valued.v x < Valued.v (a : K)} := by
-    have h := Valued.isOpen_ball K (Valued.v.restrict (a : K))
-    simpa only [Valuation.restrict_lt_iff] using h
-  refine J.toAddSubgroup.isOpen_of_mem_nhds (g := 0) ?_
-  refine Filter.mem_of_superset ((hball.preimage continuous_subtypeVal).mem_nhds ?_) ?_
-  · simpa using (Valuation.pos_iff _).2 ha0'
-  · intro x hx
-    have hx' : Valued.v ((x : K) / a) ≤ 1 := by
-      rw [map_div₀]
-      exact (div_lt_one₀ ((Valuation.pos_iff _).2 ha0')).2 hx |>.le
-    have hxa : x = ⟨(x : K) / a, hx'⟩ * a := Subtype.ext (by simp [div_mul_cancel₀ _ ha0'])
-    rw [SetLike.mem_coe, Submodule.mem_toAddSubgroup, hxa]
-    exact J.mul_mem_left _ ha
-
-/-- The principal congruence subgroup `ker (GL_m(𝒪) → GL_m(𝒪 ⧸ I))` of an open level `I` is open
-in `GL_m(K)`. -/
-theorem isOpen_map_ker_quotient {I : Ideal (Valued.v (R := K)).valuationSubring}
-    (hI : IsOpen (I : Set (Valued.v (R := K)).valuationSubring)) :
-    IsOpen (((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk I)).ker.map
-      (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
-  have : IsTopologicalRing (Valued.v (R := K)).valuationSubring :=
-    Subring.instIsTopologicalRing (Valued.v (R := K)).valuationSubring.toSubring
-  have hker : IsOpen ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk I)).ker :
-      Set (GL m (Valued.v (R := K)).valuationSubring)) := by
-    have hset : ((GeneralLinearGroup.map (n := m) (Ideal.Quotient.mk I)).ker :
-        Set (GL m (Valued.v (R := K)).valuationSubring)) =
-        ⋂ i, ⋂ j, (fun g : GL m (Valued.v (R := K)).valuationSubring ↦
-          (g : Matrix m m _) i j - (1 : Matrix m m _) i j) ⁻¹'
-            (I : Set (Valued.v (R := K)).valuationSubring) := by
-      ext g
-      simp only [SetLike.mem_coe, MonoidHom.mem_ker, Units.ext_iff,
-        GeneralLinearGroup.val_map_apply, Units.val_one, Set.mem_iInter, Set.mem_preimage,
-        ← Matrix.ext_iff, Matrix.map_apply, ← Ideal.Quotient.eq]
-      refine forall₂_congr fun i j ↦ ?_
-      by_cases hij : i = j <;> simp [hij, Matrix.one_apply]
-    rw [hset]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_iInter_of_finite fun j ↦ hI.preimage
-      ((Units.continuous_val.matrix_elem i j).sub continuous_const)
-  have hmap : algebraMap (Valued.v (R := K)).valuationSubring K =
-      (Valued.v (R := K)).valuationSubring.subtype :=
-    RingHom.ext fun x ↦ ValuationSubring.algebraMap_apply _ x
-  rw [Subgroup.coe_map, hmap]
-  exact (Valued.isOpenEmbedding_generalLinearGroup_map_valuationSubring m).isOpenMap _ hker
 
 end ResiduePreimage
 
