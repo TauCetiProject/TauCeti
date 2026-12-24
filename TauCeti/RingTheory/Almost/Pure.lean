@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Contraction
 public import TauCeti.RingTheory.Almost.Flat
 public import TauCeti.RingTheory.Pure.Basic
 import Mathlib.LinearAlgebra.LeftExact
-import TauCeti.LinearAlgebra.TensorProduct.LeftComm
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Almost pure linear maps
@@ -28,7 +28,8 @@ Tensoring with the flat idempotent module `m~ = m ⊗[R] m` reduces almost purit
 `M ↦ (M^a)_!` of the left adjoint of almostification by firm modules
 (`TauCeti.Almost.BasicSetup.firm`), so this says that `f` is almost pure iff `f^a_!` is pure.
 Through it the purity API transfers: almost purity can be tested on finitely presented modules,
-is independent of the universe of the test modules, and is closed under composition.
+is independent of the universe of the test modules, and is closed under composition and under
+tensoring with any module.
 
 Linear maps out of finitely presented modules lift along the cokernel of an almost pure map, up to
 `m`. If `M → N → Q → 0` is exact with `M → N` almost pure, then for every finitely presented `P`
@@ -58,6 +59,11 @@ almost pure structure map `R → T`, the almost analogue of the purity of faithf
   pure.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.comp`, `TauCeti.Almost.BasicSetup.IsAlmostPure.of_comp`:
   almost pure maps are closed under composition, and if `g ∘ f` is almost pure then so is `f`.
+* `TauCeti.Almost.BasicSetup.IsAlmostPure.lTensor`,
+  `TauCeti.Almost.BasicSetup.IsAlmostPure.rTensor`: almost pure maps stay almost pure after
+  tensoring with any module on either side, and
+  `TauCeti.Almost.BasicSetup.IsAlmostPure.isAlmostZero_ker_rTensor`: an almost pure map has almost
+  zero kernel after tensoring on the right.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_rTensor_eq_zero_and_lTensor_eq_smul`: the
   equational form of almost purity, for an exact sequence `M → N → Q → 0` and any linear map.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_comp_eq_smul`: if `M → N → Q → 0` is exact and
@@ -187,6 +193,26 @@ theorem IsAlmostPure.comp (hg : S.IsAlmostPure g) (hf : S.IsAlmostPure f) :
 theorem IsAlmostPure.of_comp (h : S.IsAlmostPure (g ∘ₗ f)) : S.IsAlmostPure f := by
   rw [isAlmostPure_iff_isPure_lTensor_tilde, LinearMap.lTensor_comp] at h
   exact isAlmostPure_iff_isPure_lTensor_tilde.mpr h.of_comp
+
+/-- Tensoring an almost pure map on the left with a module gives an almost pure map. -/
+theorem IsAlmostPure.lTensor (hf : S.IsAlmostPure f) (P : Type*) [AddCommGroup P]
+    [_root_.Module R P] : S.IsAlmostPure (f.lTensor P) := by
+  rw [isAlmostPure_iff_isPure_lTensor_tilde, LinearMap.lTensor_lTensor_eq_leftComm]
+  refine LinearMap.IsPure.comp ?_ ((hf.isPure_lTensor_tilde.lTensor P).comp ?_) <;>
+    exact LinearEquiv.isPure _
+
+/-- Tensoring an almost pure map on the right with a module gives an almost pure map. -/
+theorem IsAlmostPure.rTensor (hf : S.IsAlmostPure f) (P : Type*) [AddCommGroup P]
+    [_root_.Module R P] : S.IsAlmostPure (f.rTensor P) := by
+  rw [← LinearMap.comm_comp_lTensor_comp_comm_eq]
+  exact (((TensorProduct.comm R P N).isPure.isAlmostPure S).comp (hf.lTensor P)).comp
+    ((TensorProduct.comm R M P).isPure.isAlmostPure S)
+
+/-- After tensoring on the right with a module in any universe, an almost pure map has almost zero
+kernel. -/
+theorem IsAlmostPure.isAlmostZero_ker_rTensor (hf : S.IsAlmostPure f) (P : Type*)
+    [AddCommGroup P] [_root_.Module R P] : S.IsAlmostZero (LinearMap.ker (f.rTensor P)) :=
+  (hf.rTensor P).isAlmostZero_ker
 
 /-- **The equational form of almost purity.** Let `M → N → Q → 0` be exact with `M → N` almost
 pure, and let `d : A → B` be any linear map. Then for every `η ∈ m`, each element `z` of `A ⊗ Q`

@@ -35,6 +35,8 @@ endomorphisms on pure tensors and on pure tensors of eigenvectors.
 * `LinearMap.rTensor_map_comp_tensorTensorTensorComm` and
   `LinearMap.lTensor_map_comp_tensorTensorTensorComm`: the tensor shuffle commutes with maps
   on either pair of factors.
+* `LinearMap.lTensor_lTensor_eq_leftComm`: tensoring a map on the left with `P` and then with `Q`
+  agrees with the other order up to `TensorProduct.leftComm`.
 * `LinearMap.lTensor_lTensor_of_comp_eq_smul`: composing `lTensor` with maps whose composite is
   scalar multiplication yields scalar multiplication by the extended scalar.
 * `LinearMap.baseChange_bijective_of_comp_eq_smul`: a linear map with scalar inverse composites
@@ -165,6 +167,15 @@ theorem assoc_rTensor_lTensor_comp (f : N →ₗ[R] P) (g : Q →ₗ[R] S)
 theorem lTensor_rTensor_comm (f : M →ₗ[R] P) (g : N →ₗ[R] Q) (x : M ⊗[R] N) :
     g.lTensor P (f.rTensor N x) = f.rTensor Q (g.lTensor M x) := by
   rw [← comp_apply, lTensor_comp_rTensor, ← rTensor_comp_lTensor, comp_apply]
+
+variable (P Q) in
+/-- Tensoring `f` on the left with `P` and then with `Q` agrees with tensoring with `Q` and then
+with `P`, up to exchanging the factors `P` and `Q`. So properties invariant under linear
+equivalences, such as injectivity, can be checked in either order. -/
+theorem lTensor_lTensor_eq_leftComm (f : M →ₗ[R] N) :
+    (f.lTensor P).lTensor Q = (TensorProduct.leftComm R P Q N).toLinearMap ∘ₗ
+      (f.lTensor Q).lTensor P ∘ₗ (TensorProduct.leftComm R Q P M).toLinearMap := by
+  ext; simp
 
 /-- If `g₂ ∘ₗ g₁ = r • LinearMap.id`, then
 `g₂.lTensor W (g₁.lTensor W x) = algebraMap R W r • x`. -/
