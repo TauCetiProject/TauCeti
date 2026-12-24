@@ -10,9 +10,9 @@ public import Mathlib.FieldTheory.Normal.Closure
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.Algebra.Algebra.Hom.Rat
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
+public import TauCeti.NumberTheory.NumberField.CMType.Generalized.Reflex
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
-import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.Etale.Trace
 import TauCeti.RingTheory.Trace.RingHom
@@ -40,6 +40,11 @@ Both constructions assume finitely many complex embeddings. This holds for every
 finite-dimensional `ℚ`-algebra, such as a finite product of CM fields, by the instance
 `Finite.ringHom_of_rat`.
 
+A CM type is a generalized CM type of rank one, and its type trace and reflex field are those of
+the generalized CM type (`TauCeti.GeneralizedCMType.typeTrace_ofCMType`,
+`TauCeti.GeneralizedCMType.reflexField_ofCMType`). The Galois characterisation, the Galois
+transport and the finiteness of the reflex field are derived from those for generalized CM types.
+
 ## Main definitions
 
 * `TauCeti.CMType.typeTrace Φ`: the additive map `a ↦ ∑_{φ ∈ Φ} φ a`.
@@ -66,6 +71,8 @@ finite-dimensional `ℚ`-algebra, such as a finite product of CM fields, by the 
 * `TauCeti.CMType.reflexField_star`: `Φ` and `ιΦ` have the same reflex field.
 * `TauCeti.CMType.typeTrace_smul_ringAut`: `typeTrace_{σΦ} = σ ∘ typeTrace_Φ` for `σ ∈ Aut(ℂ)`,
   so `TauCeti.CMType.reflexField_smul_ringAut`: the reflex field of `σΦ` is the image `σ(E*)`.
+* `TauCeti.CMType.smul_eq_smul_of_eqOn_reflexField`: automorphisms of `ℂ` agreeing on `E*` move `Φ`
+  to the same CM type.
 * `TauCeti.CMType.finiteDimensional_reflexField`: for a CM type on a finite-dimensional
   `ℚ`-algebra, the reflex field has finite degree, so it is a number field.
 * `TauCeti.CMType.typeTrace_induced`, `TauCeti.CMType.reflexField_induced`: for number fields
@@ -186,71 +193,63 @@ theorem reflexField_def (Φ : CMType E) :
 theorem typeTrace_mem_reflexField (Φ : CMType E) (a : E) : Φ.typeTrace a ∈ Φ.reflexField :=
   IntermediateField.subset_adjoin ℚ _ ⟨a, rfl⟩
 
+/-! ### Comparison with generalized CM types of rank one -/
+
+/-- The type trace of the generalized CM type of a CM type is the type trace of the CM type. -/
+@[simp]
+theorem _root_.TauCeti.GeneralizedCMType.typeTrace_ofCMType (Φ : CMType E) (a : E) :
+    (GeneralizedCMType.ofCMType Φ).typeTrace a = Φ.typeTrace a := by
+  classical
+  have := Fintype.ofFinite (E →+* ℂ)
+  rw [GeneralizedCMType.typeTrace_eq_sum, typeTrace_eq_sum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun τ _ ↦ ?_
+  rw [GeneralizedCMType.ofCMType_apply]
+  split_ifs <;> simp
+
+/-- **In rank one the reflex field is that of the CM type.** -/
+@[simp]
+theorem _root_.TauCeti.GeneralizedCMType.reflexField_ofCMType (Φ : CMType E) :
+    (GeneralizedCMType.ofCMType Φ).reflexField = Φ.reflexField := by
+  rw [GeneralizedCMType.reflexField_def, reflexField_def]
+  congr 2
+  ext a
+  exact GeneralizedCMType.typeTrace_ofCMType Φ a
+
+/-- The reflex field of a generalized CM type of rank one is that of its CM type. -/
+@[simp]
+theorem _root_.TauCeti.GeneralizedCMType.reflexField_toCMType (Ψ : GeneralizedCMType E 1) :
+    Ψ.toCMType.reflexField = Ψ.reflexField := by
+  rw [← GeneralizedCMType.reflexField_ofCMType, GeneralizedCMType.ofCMType_toCMType]
+
 /-- The reflex field lies in `F` exactly when every type trace does. -/
 theorem reflexField_le_iff {Φ : CMType E} {F : IntermediateField ℚ ℂ} :
     Φ.reflexField ≤ F ↔ ∀ a, Φ.typeTrace a ∈ F := by
-  rw [reflexField_def, IntermediateField.adjoin_le_iff, Set.range_subset_iff]
-  simp only [SetLike.mem_coe]
+  rw [← GeneralizedCMType.reflexField_ofCMType, GeneralizedCMType.reflexField_le_iff]
+  simp only [GeneralizedCMType.typeTrace_ofCMType]
 
 /-- **The reflex field is the field of definition of the type.** An automorphism `σ` of `ℂ` fixes
 the reflex field pointwise exactly when it preserves `Φ`, that is, `σ ∘ φ ∈ Φ ↔ φ ∈ Φ` for every
-embedding `φ`. The forward direction is Dedekind's independence of the characters `E → ℂ`. -/
+embedding `φ`. -/
 theorem mem_fixingSubgroup_reflexField_iff (Φ : CMType E) (σ : ℂ ≃ₐ[ℚ] ℂ) :
     σ ∈ Φ.reflexField.fixingSubgroup ↔ ∀ φ : E →+* ℂ, (σ : ℂ →+* ℂ).comp φ ∈ Φ ↔ φ ∈ Φ := by
-  classical
-  have := Fintype.ofFinite (E →+* ℂ)
-  -- Composition with `σ` permutes the embeddings.
-  let e : (E →+* ℂ) ≃ (E →+* ℂ) :=
-    { toFun := (σ : ℂ →+* ℂ).comp
-      invFun := (σ.symm : ℂ →+* ℂ).comp
-      left_inv φ := RingHom.ext fun _ ↦ σ.symm_apply_apply _
-      right_inv φ := RingHom.ext fun _ ↦ σ.apply_symm_apply _ }
-  have he (φ : E →+* ℂ) : e φ = (σ : ℂ →+* ℂ).comp φ := rfl
-  -- Applying `σ` to a type trace sums over the transported type `σΦ = {ψ | σ⁻¹ ∘ ψ ∈ Φ}`.
-  have key (a : E) : σ (Φ.typeTrace a) = ∑ ψ with e.symm ψ ∈ Φ, ψ a := by
-    rw [typeTrace_eq_sum, map_sum]
-    exact Finset.sum_equiv e (by simp) fun _ _ ↦ rfl
-  rw [IntermediateField.mem_fixingSubgroup_iff]
-  refine ⟨fun h ↦ ?_, fun h x hx ↦ ?_⟩
-  · -- The sums over `σΦ` and `Φ` agree as functions of `a`, so `σΦ = Φ` by Dedekind.
-    let m : (E →+* ℂ) ↪ (E →* ℂ) := ⟨_, RingHom.toMonoidHom_injective⟩
-    have hsum (a : E) : ∑ ψ with e.symm ψ ∈ Φ, ψ a = ∑ ψ with ψ ∈ Φ, ψ a := by
-      rw [← key, ← typeTrace_eq_sum]
-      exact h _ (typeTrace_mem_reflexField Φ a)
-    have hst : ({ψ | e.symm ψ ∈ Φ} : Finset _).map m = ({ψ | ψ ∈ Φ} : Finset _).map m :=
-      MonoidHom.finset_eq_of_forall_sum_apply_eq fun a ↦ by simpa [m] using hsum a
-    intro φ
-    have := Finset.ext_iff.mp (Finset.map_inj.mp hst) (e φ)
-    rw [mem_filter, mem_filter, e.symm_apply_apply] at this
-    simpa [e] using this.symm
-  · -- `σ` fixes the generators of the reflex field, hence the whole field.
-    induction hx using IntermediateField.adjoin_induction with
-    | mem x hx =>
-      obtain ⟨a, rfl⟩ := hx
-      rw [key, typeTrace_eq_sum]
-      refine Finset.sum_congr (Finset.filter_congr fun ψ _ ↦ ?_) fun _ _ ↦ rfl
-      have := h (e.symm ψ)
-      rwa [← he, e.apply_symm_apply, Iff.comm] at this
-    | algebraMap r => exact σ.commutes r
-    | add x y _ _ hx hy => rw [map_add, hx, hy]
-    | inv x _ hx => rw [map_inv₀, hx]
-    | mul x y _ _ hx hy => rw [map_mul, hx, hy]
+  rw [← GeneralizedCMType.reflexField_ofCMType,
+    GeneralizedCMType.mem_fixingSubgroup_reflexField_iff]
+  refine forall_congr' fun φ ↦ ?_
+  -- The coefficients of a CM type are `0` or `1`, and `1` exactly on the type.
+  have h₁ := (GeneralizedCMType.ofCMType Φ).apply_eq_zero_or_eq_one ((σ : ℂ →+* ℂ).comp φ)
+  have h₂ := (GeneralizedCMType.ofCMType Φ).apply_eq_zero_or_eq_one φ
+  rw [← GeneralizedCMType.ofCMType_apply_eq_one_iff, ← GeneralizedCMType.ofCMType_apply_eq_one_iff]
+  omega
 
 /-- The reflex field is generated by the type traces of any `ℚ`-spanning set of `E`, such as a
 basis, since the type trace is `ℚ`-linear. -/
 theorem reflexField_eq_adjoin_of_span_eq_top [Module ℚ E] (Φ : CMType E) {s : Set E}
     (hs : Submodule.span ℚ s = ⊤) :
     Φ.reflexField = IntermediateField.adjoin ℚ (Φ.typeTrace '' s) := by
-  refine le_antisymm (reflexField_le_iff.mpr fun a ↦ ?_)
-    (IntermediateField.adjoin_le_iff.mpr ?_)
-  · have ha : a ∈ Submodule.span ℚ s := hs ▸ Submodule.mem_top
-    induction ha using Submodule.span_induction with
-    | mem x hx => exact IntermediateField.subset_adjoin ℚ _ ⟨x, hx, rfl⟩
-    | zero => rw [map_zero]; exact zero_mem _
-    | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-    | smul r x _ hx => rw [map_rat_smul]; exact IntermediateField.smul_mem _ hx
-  · rintro _ ⟨a, -, rfl⟩
-    exact typeTrace_mem_reflexField Φ a
+  rw [← GeneralizedCMType.reflexField_ofCMType,
+    GeneralizedCMType.reflexField_eq_adjoin_of_span_eq_top _ hs]
+  congr 1
+  exact Set.image_congr fun a _ ↦ GeneralizedCMType.typeTrace_ofCMType Φ a
 
 /-- The complex-conjugate image of the field generated by the type traces of `Φ` is the
 reflex field of the complementary type `star Φ`. -/
@@ -278,20 +277,31 @@ theorem reflexField_star (Φ : CMType E) : (star Φ).reflexField = Φ.reflexFiel
 @[simp]
 theorem typeTrace_smul_ringAut [StarCompCommute E] (σ : RingAut ℂ) (Φ : CMType E) (a : E) :
     (σ • Φ).typeTrace a = σ (Φ.typeTrace a) := by
-  have hinj : Set.InjOn (RingHom.comp (σ : ℂ →+* ℂ)) (Φ : Set (E →+* ℂ)) := fun _ _ _ _ h ↦
-    RingHom.ext fun x ↦ σ.injective (RingHom.congr_fun h x)
-  rw [typeTrace_apply, coe_smul, finsum_mem_image hinj, typeTrace_apply]
-  simp [AddEquivClass.map_finsum]
+  rw [← GeneralizedCMType.typeTrace_ofCMType, GeneralizedCMType.ofCMType_smul,
+    GeneralizedCMType.typeTrace_smul, GeneralizedCMType.typeTrace_ofCMType]
 
 /-- **Galois transport of reflex fields.** The reflex field of `σΦ` is the image under `σ` of the
 reflex field of `Φ`. -/
 @[simp]
 theorem reflexField_smul_ringAut [StarCompCommute E] (σ : RingAut ℂ) (Φ : CMType E) :
     (σ • Φ).reflexField = Φ.reflexField.map (σ : ℂ →+* ℂ).toRatAlgHom := by
-  rw [reflexField_def, reflexField_def, IntermediateField.adjoin_map, ← Set.range_comp]
-  congr 2
-  funext a
-  simp
+  rw [← GeneralizedCMType.reflexField_ofCMType, GeneralizedCMType.ofCMType_smul,
+    GeneralizedCMType.reflexField_smul, GeneralizedCMType.reflexField_ofCMType]
+
+/-- Two automorphisms of `ℂ` that agree on the reflex field of `Φ` move `Φ` to the same CM type. -/
+theorem smul_eq_smul_of_eqOn_reflexField [StarCompCommute E] (Φ : CMType E) {σ σ' : RingAut ℂ}
+    (h : Set.EqOn σ σ' Φ.reflexField) : σ • Φ = σ' • Φ := by
+  -- `ρ = σ⁻¹ ∘ σ'` fixes the reflex field, so it preserves `Φ`.
+  let ρ : ℂ ≃ₐ[ℚ] ℂ := .ofCommutes (σ'.trans σ.symm) fun q ↦ by simp
+  have hρ : ρ ∈ Φ.reflexField.fixingSubgroup :=
+    (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun x hx ↦
+      (RingEquiv.symm_apply_eq σ).mpr (h hx).symm
+  ext ψ
+  rw [mem_smul, mem_smul]
+  refine Iff.trans ?_ ((Φ.mem_fixingSubgroup_reflexField_iff ρ).mp hρ _)
+  congr! 1
+  ext x
+  simp [ρ]
 
 end FiniteEmbeddings
 
@@ -305,18 +315,11 @@ section FiniteDimensional
 variable {E : Type*} [CommRing E]
 
 /-- **The reflex field has finite degree.** For a CM type on a finite-dimensional `ℚ`-algebra,
-such as a finite product of CM fields, the reflex field is generated by the type traces of a
-basis, each a finite sum of algebraic numbers. -/
+such as a finite product of CM fields, the reflex field is finite-dimensional over `ℚ`. -/
 theorem finiteDimensional_reflexField [Algebra ℚ E] [FiniteDimensional ℚ E] (Φ : CMType E) :
-    FiniteDimensional ℚ Φ.reflexField := by
-  classical
-  have := Fintype.ofFinite (E →+* ℂ)
-  rw [Φ.reflexField_eq_adjoin_of_span_eq_top (Module.finBasis ℚ E).span_eq]
-  refine IntermediateField.finiteDimensional_adjoin ?_
-  rintro _ ⟨a, -, rfl⟩
-  rw [typeTrace_eq_sum]
-  exact IsIntegral.sum _ fun φ _ ↦
-    (Algebra.IsIntegral.isIntegral (R := ℚ) a).map φ.toRatAlgHom
+    FiniteDimensional ℚ Φ.reflexField :=
+  GeneralizedCMType.reflexField_ofCMType Φ ▸
+    (GeneralizedCMType.ofCMType Φ).finiteDimensional_reflexField
 
 /-- The reflex field of a CM type on a finite-dimensional `ℚ`-algebra is a number field. -/
 instance instNumberFieldReflexField [Algebra ℚ E] [FiniteDimensional ℚ E] (Φ : CMType E) :
@@ -404,12 +407,9 @@ variable {K : Type*} [Field K] [CharZero K] [Finite (K →+* ℂ)]
 /-- The reflex field of a CM type of a field `K` lies in the Galois closure of `K` in `ℂ`, the
 field generated by all the complex embeddings of `K`. -/
 theorem reflexField_le_normalClosure (Φ : CMType K) :
-    Φ.reflexField ≤ IntermediateField.normalClosure ℚ K ℂ := by
-  classical
-  have := Fintype.ofFinite (K →+* ℂ)
-  refine reflexField_le_iff.mpr fun a ↦ ?_
-  rw [typeTrace_eq_sum]
-  exact sum_mem fun φ _ ↦ φ.toRatAlgHom.fieldRange_le_normalClosure ⟨a, rfl⟩
+    Φ.reflexField ≤ IntermediateField.normalClosure ℚ K ℂ :=
+  GeneralizedCMType.reflexField_ofCMType Φ ▸
+    (GeneralizedCMType.ofCMType Φ).reflexField_le_normalClosure
 
 end NormalClosure
 

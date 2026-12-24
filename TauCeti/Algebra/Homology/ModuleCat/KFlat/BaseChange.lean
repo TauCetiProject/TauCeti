@@ -43,9 +43,14 @@ provides:
   `TauCeti.nonempty_derivedExtendRestrictScalarsAdj`), together with the compatibility of its unit
   and counit on complex models with the degreewise lift of `ModuleCat.extendRestrictScalarsAdj f`,
   and the canonical adjunction `TauCeti.derivedExtendScalarsAdj` with the K-flat object
-  isomorphism `TauCeti.derivedExtendScalarsKFlatIso`;
-* on a flat module in degree zero, derived extension of scalars is the ordinary extension of
-  scalars in degree zero (`TauCeti.derivedExtendScalarsSingleIso`).
+  isomorphism `TauCeti.derivedExtendScalarsKFlatIso`; on a K-flat complex, the adjunction
+  transposes a morphism induced by a morphism of complexes into the morphism induced by its
+  degreewise transpose (`TauCeti.derivedExtendScalarsAdj_homEquiv_symm_Q_map_comp`);
+* on a module in degree zero at which the comparison with the ordinary extension of scalars is
+  invertible, for example a flat module, derived extension of scalars is the ordinary extension of
+  scalars in degree zero (`TauCeti.derivedExtendScalarsSingleIso`), compatibly with the units of
+  the two adjunctions
+  (`TauCeti.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso`).
 
 ## References
 
@@ -359,14 +364,17 @@ lemma derivedExtendScalarsKFlatIso_inv (P : CochainComplex (ModuleCat.{u} R) ℤ
     (derivedExtendScalarsKFlatIso.{u, w, w'} f P).inv =
       inv ((derivedExtendScalarsCounit f).app P) := (rfl)
 
-/-- **Derived extension of scalars of a flat module.** For a flat `R`-module `M` placed in degree
-zero, the derived extension of scalars `M ⊗^L_R S` is the ordinary extension of scalars
-`S ⊗_R M` placed in degree zero, since `M` in degree zero is K-flat. -/
-def derivedExtendScalarsSingleIso (M : ModuleCat.{u} R) [Module.Flat R M] :
+/-- **Derived extension of scalars of a module in degree zero.** If the comparison
+`derivedExtendScalarsCounit f` is invertible at the `R`-module `M` placed in degree zero, then the
+derived extension of scalars `M ⊗^L_R S` is the ordinary extension of scalars `S ⊗_R M` placed in
+degree zero. The hypothesis holds when `M` is flat, since `M` in degree zero is then K-flat. -/
+def derivedExtendScalarsSingleIso (M : ModuleCat.{u} R)
+    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app
+      ((HomologicalComplex.single _ (.up ℤ) 0).obj M))] :
     (derivedExtendScalars.{u, w, w'} f).obj ((DerivedCategory.singleFunctor _ 0).obj M) ≅
       (DerivedCategory.singleFunctor _ 0).obj ((ModuleCat.extendScalars f).obj M) :=
   (derivedExtendScalars f).mapIso ((DerivedCategory.singleFunctorIsoCompQ _ 0).app M) ≪≫
-    derivedExtendScalarsKFlatIso f _ ≪≫
+    asIso ((derivedExtendScalarsCounit f).app ((HomologicalComplex.single _ (.up ℤ) 0).obj M)) ≪≫
     DerivedCategory.Q.mapIso ((HomologicalComplex.singleMapHomologicalComplex
       (ModuleCat.extendScalars f) (.up ℤ) 0).app M) ≪≫
     ((DerivedCategory.singleFunctorIsoCompQ _ 0).app _).symm
@@ -405,6 +413,64 @@ lemma map_comp_derivedExtendScalarsAdj_counit_app (M : CochainComplex (ModuleCat
           (ComplexShape.up ℤ)).counit.app M) :=
   map_derivedExtendRestrictScalarsAdj_counit_app_Q f (derivedExtendScalars f)
     (derivedExtendScalarsCounit f) M
+
+/-- Let `g : K ⟶ f^* K'` be a morphism of complexes from a K-flat complex of `R`-modules to the
+restriction of scalars of a complex of `S`-modules. Under `derivedExtendScalarsAdj f`, the morphism
+of derived categories induced by `g` corresponds to the morphism induced by the degreewise adjoint
+`S ⊗_R K ⟶ K'` of `g`, through the identification `derivedExtendScalarsKFlatIso f K`. -/
+lemma derivedExtendScalarsAdj_homEquiv_symm_Q_map_comp {K : CochainComplex (ModuleCat.{u} R) ℤ}
+    [K.IsKFlat] {K' : CochainComplex (ModuleCat.{u} S) ℤ}
+    (g : K ⟶ ((ModuleCat.restrictScalars.{u} f).mapHomologicalComplex (ComplexShape.up ℤ)).obj K') :
+    ((derivedExtendScalarsAdj.{u, w, w'} f).homEquiv _ _).symm (DerivedCategory.Q.map g ≫
+        (ModuleCat.restrictScalars.{u} f).mapDerivedCategoryFactors.inv.app K') =
+      (derivedExtendScalarsKFlatIso f K).hom ≫ DerivedCategory.Q.map
+        ((((ModuleCat.extendRestrictScalarsAdj f).mapHomologicalComplex
+          (ComplexShape.up ℤ)).homEquiv _ _).symm g) := by
+  rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, Functor.map_comp,
+    Category.assoc, derivedExtendScalarsKFlatIso_hom]
+  have h := (derivedExtendScalarsCounit f).naturality g
+  dsimp only [Functor.comp_obj, Functor.comp_map] at h
+  rw [map_comp_derivedExtendScalarsAdj_counit_app, reassoc_of% h, Functor.map_comp]
+
+/-- Under `derivedExtendScalarsSingleIso`, the unit `M ⟶ M ⊗^L_R S` of the derived adjunction at a
+module `M` in degree zero is the unit `M ⟶ S ⊗_R M` of the ordinary adjunction, `m ↦ 1 ⊗ m`. -/
+@[reassoc (attr := simp)]
+lemma derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso (M : ModuleCat.{u} R)
+    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app
+      ((HomologicalComplex.single _ (.up ℤ) 0).obj M))] :
+    (derivedExtendScalarsAdj.{u, w, w'} f).unit.app ((DerivedCategory.singleFunctor _ 0).obj M) ≫
+        (ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map
+          (derivedExtendScalarsSingleIso f M).hom =
+      (DerivedCategory.singleFunctor _ 0).map ((ModuleCat.extendRestrictScalarsAdj f).unit.app M) ≫
+        ((ModuleCat.restrictScalars.{u} f).mapDerivedCategorySingleFunctor 0).inv.app _ := by
+  -- the unit of the degreewise adjunction at `M` in degree zero is the unit at `M`
+  have h : ((ModuleCat.extendRestrictScalarsAdj f).mapHomologicalComplex (.up ℤ)).unit.app
+        ((HomologicalComplex.single _ (.up ℤ) 0).obj M) ≫
+      ((ModuleCat.restrictScalars.{u} f).mapHomologicalComplex (.up ℤ)).map
+        ((HomologicalComplex.singleMapHomologicalComplex
+          (ModuleCat.extendScalars f) (.up ℤ) 0).hom.app M) =
+      (HomologicalComplex.single _ (.up ℤ) 0).map
+        ((ModuleCat.extendRestrictScalarsAdj f).unit.app M) ≫
+        (HomologicalComplex.singleMapHomologicalComplex
+          (ModuleCat.restrictScalars.{u} f) (.up ℤ) 0).inv.app _ := by
+    have hs := HomologicalComplex.single_map_f_self (c := .up ℤ) 0
+      ((ModuleCat.extendRestrictScalarsAdj f).unit.app M)
+    dsimp only [Functor.id_obj, Functor.comp_obj] at hs
+    refine HomologicalComplex.from_single_hom_ext ?_
+    simp [hs]
+  have hn := (derivedExtendScalarsAdj.{u, w, w'} f).unit.naturality
+    ((DerivedCategory.singleFunctorIsoCompQ _ 0).hom.app M)
+  have hf := (ModuleCat.restrictScalars.{u} f).mapDerivedCategoryFactors.inv.naturality
+    ((HomologicalComplex.singleMapHomologicalComplex
+      (ModuleCat.extendScalars f) (.up ℤ) 0).hom.app M)
+  dsimp at hn hf
+  simp only [derivedExtendScalarsSingleIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
+    asIso_hom, Iso.symm_hom, Iso.app_inv, Functor.map_comp]
+  rw [← reassoc_of% hn, derivedExtendScalarsAdj_unit_app_comp_assoc, ← reassoc_of% hf]
+  have h' := congrArg DerivedCategory.Q.map h
+  simp only [Functor.map_comp] at h'
+  rw [reassoc_of% h', Functor.mapDerivedCategorySingleFunctor_inv_app]
+  exact (DerivedCategory.singleFunctorIsoCompQ _ 0).hom.naturality_assoc _ _ |>.symm
 
 end Canonical
 

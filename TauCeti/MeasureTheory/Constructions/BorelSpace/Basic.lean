@@ -12,6 +12,7 @@ public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Algebra.GroupWithZero.Units.Basic
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
@@ -31,8 +32,9 @@ structure. For any measurable structure with measurable singletons on a group wi
 Pushforward along a proper map preserves finiteness on compact sets. In particular,
 proper embeddings and translations can transport locally finite measures.
 
-A local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets: the image
-is a countable union of images under open embeddings of chart domains. If it is surjective, a map
+An open partial homeomorphism maps measurable subsets of its source to measurable sets. Hence a
+local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets: the image is a
+countable union of images under open partial homeomorphisms. If it is surjective, a map
 out of its codomain is therefore measurable exactly when its composite with it is, and it has
 a measurable section, given over the target of each of countably many charts by the inverse chart.
 
@@ -53,10 +55,12 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 * `Topology.IsInducing.measurable_comp_iff`
 * `Units.borelSpace₀`
 * `Units.measurableEmbedding_val₀`
+* `OpenPartialHomeomorph.measurableSet_image_of_subset_source`
 * `IsLocalHomeomorph.measurableSet_image`
 * `IsLocalHomeomorph.measurable_comp_iff`
-* `MulAction.measurableSet_orbit` shows that each orbit of a continuous action of a
-  σ-compact monoid on a Hausdorff space with measurable open sets is measurable.
+* `MulAction.measurableSet_orbit` and `AddAction.measurableSet_orbit` show that an orbit
+  parametrized continuously by a σ-compact space is measurable in a Hausdorff space with
+  measurable open sets. No action laws are required.
 * `IsLocalHomeomorph.exists_measurable_rightInverse`
 * `IsOpenUnits.measurable_ringInverse`
 * `MeasureTheory.Measure.isFiniteMeasureOnCompacts_map_of_isProperMap`
@@ -148,6 +152,13 @@ theorem Units.measurableEmbedding_val₀ {G₀ : Type*} [GroupWithZero G₀] [Me
     rw [Set.image_preimage_eq_inter_range, Units.range_val_eq_compl_zero]
     exact ht.inter (measurableSet_singleton 0).compl
 
+/-- An open partial homeomorphism maps measurable subsets of its source to measurable sets. -/
+theorem OpenPartialHomeomorph.measurableSet_image_of_subset_source {α β : Type*}
+    [TopologicalSpace α] [MeasurableSpace α] [BorelSpace α] [TopologicalSpace β]
+    [MeasurableSpace β] [BorelSpace β] (e : OpenPartialHomeomorph α β) {s : Set α}
+    (hs : MeasurableSet s) (hse : s ⊆ e.source) : MeasurableSet (e '' s) :=
+  e.isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image_of_domRestrict hs hse
+
 /-- A local homeomorphism out of a Lindelöf space maps measurable sets to measurable sets. -/
 theorem IsLocalHomeomorph.measurableSet_image {α β : Type*} [TopologicalSpace α]
     [MeasurableSpace α] [BorelSpace α] [LindelofSpace α] [TopologicalSpace β]
@@ -158,10 +169,9 @@ theorem IsLocalHomeomorph.measurableSet_image {α β : Type*} [TopologicalSpace 
     fun x ↦ (e x).open_source.mem_nhds (he x)
   rw [← Set.inter_univ s, ← hcover, Set.inter_iUnion₂, Set.image_iUnion₂]
   refine .biUnion ht fun x _ ↦ ?_
-  -- On the source of `e x`, the map `f` is the open embedding `(e x).source.domRestrict (e x)`.
-  rw [hfe x, ← Set.image_domRestrict]
-  exact (e x).isOpenEmbedding_restrict.measurableEmbedding.measurableSet_image'
-    (measurable_subtypeVal hs)
+  rw [hfe x]
+  exact (e x).measurableSet_image_of_subset_source (hs.inter (e x).open_source.measurableSet)
+    Set.inter_subset_right
 
 /-- For a surjective local homeomorphism `f` out of a Lindelöf space, a map `g` out of the
 codomain of `f` is measurable exactly when `g ∘ f` is. -/
@@ -253,14 +263,13 @@ theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}
 
 end MeasureTheory.Measure
 
-namespace MulAction
-
-/-- An orbit of a σ-compact monoid on a Hausdorff space with measurable
-open sets is measurable if the orbit map is continuous. -/
-theorem measurableSet_orbit (G : Type*) {X : Type*} [Monoid G] [TopologicalSpace G]
-    [SigmaCompactSpace G] [MulAction G X] [TopologicalSpace X] [T2Space X]
+/-- The orbit of a point in a Hausdorff space with measurable open sets is measurable
+if its orbit map from a σ-compact space of scalars is continuous. -/
+@[to_additive
+/-- The additive orbit of a point in a Hausdorff space with measurable open sets is measurable
+if its orbit map from a σ-compact space is continuous. -/]
+theorem MulAction.measurableSet_orbit (G : Type*) {X : Type*} [TopologicalSpace G]
+    [SigmaCompactSpace G] [SMul G X] [TopologicalSpace X] [T2Space X]
     [MeasurableSpace X] [OpensMeasurableSpace X] (y : X)
-    (hy : Continuous fun g : G ↦ g • y) : MeasurableSet (orbit G y) :=
-  (TauCeti.isSigmaCompact_orbit hy).measurableSet
-
-end MulAction
+    (hy : Continuous fun g : G ↦ g • y) : MeasurableSet (MulAction.orbit G y) :=
+  hy.isSigmaCompact_orbit.measurableSet
