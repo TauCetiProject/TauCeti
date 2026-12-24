@@ -283,12 +283,11 @@ theorem toImage_imageBaseChangeIso_hom (f : A ⟶ B) :
 
 end BaseChange
 
-/-- A nonzero homomorphism into an abelian variety whose only abelian subvarieties
-are zero and itself is surjective. The zero homomorphism is written as `1`. -/
+/-- A nonzero homomorphism whose image is zero-dimensional or all of the target is surjective.
+The zero homomorphism is written as `1`. -/
 theorem surjective_of_ne_one_of_dim_eq_zero_or_isIso (f : A ⟶ B) (hf : f ≠ 1)
-    (hB : ∀ {D : AbelianVariety K} (i : D ⟶ B), IsClosedImmersion (Hom.toSchemeHom i) →
-      D.dim = 0 ∨ IsIso i) : Surjective (Hom.toSchemeHom f) := by
-  obtain hz | hi := hB (imageι f) inferInstance
+    (hB : (image f).dim = 0 ∨ IsIso (imageι f)) : Surjective (Hom.toSchemeHom f) := by
+  obtain hz | hi := hB
   · have hq : toImage f = 1 := ((isZero_iff_dim_eq_zero (image f)).mpr hz).eq_of_tgt _ _
     exact (hf (by rw [← toImage_imageι f, hq, Hom.one_comp])).elim
   · rw [← toImage_imageι f, Hom.toSchemeHom_comp]

@@ -91,8 +91,7 @@ theorem nontrivial_end0 [CharZero K] (hA : A.dim ≠ 0) : Nontrivial (End0 A) :=
   rw [one_zpow, ← mulBy_eq_zpow] at hpow
   exact mulBy_ne_one hA (Int.cast_ne_zero.mpr hn) hpow
 
-/-- The rational endomorphism algebra of an abelian variety of dimension zero is zero, since the
-abelian variety is a zero object. -/
+/-- The rational endomorphism algebra of an abelian variety of dimension zero is zero. -/
 theorem subsingleton_end0_of_dim_eq_zero (hA : A.dim = 0) : Subsingleton (End0 A) := by
   have : Subsingleton (End A) :=
     ⟨fun x y ↦ End.toHom_injective (((isZero_iff_dim_eq_zero A).mpr hA).eq_of_src _ _)⟩

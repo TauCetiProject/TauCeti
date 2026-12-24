@@ -55,7 +55,7 @@ theorem AlgHom.finrank_dvd_finrank_of_mem_invtSubmodule {K D V : Type*} [CommRin
 /-- **A division algebra of large degree is all of an acting division algebra.** Let a division
 `K`-algebra `D` act `K`-linearly and unitally on a nonzero finite-dimensional space `V` through
 `ρ`, and let `φ : E →ₐ[K] D` be a map from a division `K`-algebra `E` with `dim_K V ≤ dim_K E`.
-Then `φ` is bijective: `dim_K D` divides `dim_K V`, so `dim_K E ≤ dim_K D ≤ dim_K V ≤ dim_K E`. -/
+Then `φ` is bijective. -/
 theorem AlgHom.bijective_of_finrank_le {K D E V : Type*} [Field K] [DivisionRing D] [Algebra K D]
     [DivisionRing E] [Algebra K E] [AddCommGroup V] [Module K V]
     (φ : E →ₐ[K] D) (ρ : D →ₐ[K] Module.End K V) (hV : 0 < Module.finrank K V)
@@ -65,5 +65,6 @@ theorem AlgHom.bijective_of_finrank_le {K D E V : Type*} [Field K] [DivisionRing
   have hD : Module.Finite K D :=
     Module.finite_of_finrank_pos (Nat.pos_of_ne_zero fun h ↦ hV.ne' (zero_dvd_iff.mp (h ▸ hdvd)))
   have hDE := LinearMap.finrank_le_finrank_of_injective (f := φ.toLinearMap) φ.toRingHom.injective
+  -- `dim_K D` divides `dim_K V`, so `dim_K E ≤ dim_K D ≤ dim_K V ≤ dim_K E`.
   have hDV := Nat.le_of_dvd hV hdvd
   exact φ.bijective_of_finrank_eq (by omega)
