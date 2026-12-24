@@ -56,6 +56,8 @@ contain.
   `U_(j + 1) / U_j` as a scalar.
 * `TauCeti.eberlein`: the Eberlein values, with their values for the classes `0`, `1` and `k`
   and for `j = 0`.
+* `TauCeti.eberlein_one_strictAnti`: the Eberlein values of class `1` are strictly decreasing in
+  the layer index, so they are distinct.
 * `TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`: that scalar on
   `U_(j + 1) / U_j` is `eberlein n k i (j + 1)`.
 
@@ -360,36 +362,10 @@ theorem eberlein_one_left (n k j : ℕ) :
   ring
 
 /-- The Eberlein values of class `1` strictly decrease as the layer index grows. -/
-theorem eberlein_one_lt {n k j l : ℕ} (hjl : j < l) (hlk : l ≤ k) :
-    eberlein n k 1 l < eberlein n k 1 j := by
+theorem eberlein_one_strictAnti (n k : ℕ) : StrictAnti (eberlein n k 1) := fun j l hjl => by
   rw [eberlein_one_left, eberlein_one_left]
-  have hjk : j ≤ k := by omega
-  by_cases hcase : l ≤ n - k
-  · have hkn : k ≤ n := by omega
-    have hnj : j ≤ n - k := by omega
-    rw [Nat.cast_sub hlk, Nat.cast_sub hcase, Nat.cast_sub hjk, Nat.cast_sub hnj,
-      Nat.cast_sub hkn]
-    have hj : (j : ℤ) < l := by exact_mod_cast hjl
-    have hl : (l : ℤ) ≤ k := by exact_mod_cast hlk
-    have hnl : (l : ℤ) ≤ n - k := by exact_mod_cast hcase
-    nlinarith [hj, hl, hnl, mul_nonneg (by linarith : (0 : ℤ) ≤ (k : ℤ) - l)
-      (by linarith : (0 : ℤ) ≤ (n : ℤ) - k - l)]
-  · have hnl : n - k < l := by omega
-    have hzero : n - k - l = 0 := Nat.sub_eq_zero_of_le (le_of_lt hnl)
-    rw [hzero, Nat.cast_zero, mul_zero, zero_sub]
-    have hprod : (0 : ℤ) ≤ ↑(k - j) * ↑(n - k - j) := by positivity
-    have hj : (j : ℤ) < l := by exact_mod_cast hjl
-    linarith [hj]
-
-/-- Distinct layers have distinct class-`1` Eberlein values. -/
-theorem eberlein_one_sub_ne {n k l m : ℕ} (hlm : l < m)
-    (hmk : m ≤ k) : (eberlein n k 1 l : ℝ) - (eberlein n k 1 m : ℝ) ≠ 0 := by
-  have hlt : eberlein n k 1 m < eberlein n k 1 l := eberlein_one_lt hlm hmk
-  have hne : (eberlein n k 1 l : ℝ) ≠ (eberlein n k 1 m : ℝ) := by
-    intro h
-    have h' : eberlein n k 1 l = eberlein n k 1 m := by exact_mod_cast h
-    exact (ne_of_lt hlt).symm h'
-  exact sub_ne_zero.mpr hne
+  have h : ((k - l : ℕ) : ℤ) * (n - k - l : ℕ) ≤ (k - j : ℕ) * (n - k - j : ℕ) := by gcongr
+  linarith [Nat.cast_lt (α := ℤ).2 hjl]
 
 /-- The Eberlein values of class `k`, the Kneser graph: `(-1)^j C(n - k - j, k - j)`. -/
 theorem eberlein_self {n k j : ℕ} (hj : j ≤ k) :

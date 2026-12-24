@@ -40,19 +40,6 @@ theorem choose_succ_le_of_half_le {n r : ℕ} (h : n / 2 ≤ r) :
   rw [choose_succ_right_eq]
   exact Nat.mul_le_mul_left _ (by omega)
 
-/-- The strict increasing half of binomial-coefficient unimodality: `C(n, r) < C(n, r + 1)`
-while `2 * (r + 1) ≤ n`. -/
-theorem choose_lt_choose_succ_of_two_mul_succ_le {n r : ℕ} (h : 2 * (r + 1) ≤ n) :
-    n.choose r < n.choose (r + 1) := by
-  have hpos : 0 < n.choose r := Nat.choose_pos (by omega)
-  have hlt : r + 1 < n - r := by omega
-  have hmul : n.choose r * (r + 1) < n.choose (r + 1) * (r + 1) := by
-    calc
-      n.choose r * (r + 1) < n.choose r * (n - r) :=
-        Nat.mul_lt_mul_of_pos_left hlt hpos
-      _ = n.choose (r + 1) * (r + 1) := (Nat.choose_succ_right_eq n r).symm
-  exact Nat.lt_of_mul_lt_mul_right hmul
-
 /-- The total variation of the row of binomial coefficients `C(n, 0), …, C(n, n)` is
 `2 C(n, n / 2) - 2`: the row rises from `1` to its middle coefficient and falls back to `1`. -/
 theorem sum_range_abs_choose_succ_sub_choose (n : ℕ) :

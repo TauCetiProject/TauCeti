@@ -141,26 +141,6 @@ theorem sum_Iic_eq_sum_range {M : Type*} [AddCommMonoid M] {n : ℕ}
   rw [Nat.range_succ_eq_Iic, ← Fin.map_valEmbedding_Iic, Finset.sum_map]
   rfl
 
-/-- A sum over a closed initial interval in `Fin (n + 1)` is a sum over the initial
-`Fin (j.val + 1)`. -/
-theorem sum_Iic_eq_sum_fin {M : Type*} [AddCommMonoid M] {n : ℕ} (j : Fin (n + 1))
-    (f : Fin (n + 1) → M) :
-    ∑ l ∈ Finset.Iic j, f l = ∑ m : Fin (j.val + 1), f ⟨m.val, by omega⟩ := by
-  classical
-  symm
-  refine Finset.sum_bij (fun m _ => (⟨m.val, by omega⟩ : Fin (n + 1))) ?_ ?_ ?_ ?_
-  · intro m _
-    simp only [Finset.mem_Iic, Fin.le_def]
-    exact Nat.lt_succ_iff.mp m.isLt
-  · intro m1 _ m2 _ h
-    exact Fin.ext (by simpa using congrArg Fin.val h)
-  · intro l hl
-    refine ⟨⟨l.val, ?_⟩, Finset.mem_univ _, ?_⟩
-    · exact Nat.lt_succ_of_le (Fin.le_def.mp (Finset.mem_Iic.mp hl))
-    · exact Fin.ext rfl
-  · intro m _
-    rfl
-
 /-- Split a finite power sum into its constant term and its tail multiplied by `x`. -/
 theorem sum_univ_mul_pow_succ {R : Type*} [Semiring R] {n : ℕ}
     (a : Fin (n + 1) → R) (x : R) :
