@@ -13,9 +13,9 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Variation
 
 In SGA 7 II, Exposé XIII, 1.4.3, one replaces specialization by a degreewise split
 injection and factors the difference from the identity through its cokernel.
-`inv_map_comp_variation` transports variation across intertwining squares of
+`inv_Q_map_comp_Q_map_variation` transports variation across intertwining squares of
 quasi-isomorphisms, giving independence of the representative.
-`variation_eq_of_exact` identifies the transported map for any exact sequence
+`Q_map_variation_eq_of_exact` identifies the transported map for any exact sequence
 ending in an epimorphism, including a monomorphic replacement.
 The comparison uses Mathlib's `mappingCone.descShortComplex` from the cone to the quotient.
 -/
@@ -32,7 +32,7 @@ variable {C : Type*} [Category* C] [Abelian C]
 
 /-- Transport of derived variation across a square of quasi-isomorphisms
 intertwining the operators. In particular this applies successively along a zigzag. -/
-lemma inv_map_comp_variation {σ' : L' ⟶ L'} (hσ' : ψ ≫ σ' = ψ)
+lemma inv_Q_map_comp_Q_map_variation {σ' : L' ⟶ L'} (hσ' : ψ ≫ σ' = ψ)
     {a : K ⟶ K'} {b : L ⟶ L'} [QuasiIso a] [QuasiIso b]
     (w : φ ≫ b = a ≫ ψ) (e : σ ≫ b = b ≫ σ') :
     inv (Q.map (map φ ψ a b w)) ≫ Q.map (variation hσ) ≫ Q.map b =
@@ -42,7 +42,7 @@ lemma inv_map_comp_variation {σ' : L' ⟶ L'} (hσ' : ψ ≫ σ' = ψ)
 
 /-- Derived variation is the inverse localized cone comparison followed by the
 cone-to-quotient map, the factor of `τ - 𝟙 _` through `S.X₃`, and the comparison `b`. -/
-lemma variation_eq_of_exact {S : ShortComplex (CochainComplex C ℤ)}
+lemma Q_map_variation_eq_of_exact {S : ShortComplex (CochainComplex C ℤ)}
     (hS : S.Exact) [Epi S.g] {τ : S.X₂ ⟶ S.X₂} (hτ : S.f ≫ τ = S.f)
     {a : S.X₁ ⟶ K} {b : S.X₂ ⟶ L} [QuasiIso a] [QuasiIso b]
     (w : S.f ≫ b = a ≫ φ) (e : τ ≫ b = b ≫ σ) :
@@ -50,6 +50,6 @@ lemma variation_eq_of_exact {S : ShortComplex (CochainComplex C ℤ)}
       inv (Q.map (map S.f φ a b w)) ≫ Q.map (descShortComplex S) ≫
         Q.map (hS.desc (τ - 𝟙 _) (by simp [comp_sub, hτ])) ≫ Q.map b := by
   rw [← Functor.map_comp_assoc, descShortComplex_comp_desc_eq_variation hS hτ,
-    inv_map_comp_variation hτ hσ w e]
+    inv_Q_map_comp_Q_map_variation hτ hσ w e]
 
 end CochainComplex.mappingCone

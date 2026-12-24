@@ -45,19 +45,35 @@ lemma variation_f (p : ℤ) :
     (variation hσ).f p = (snd φ).v p p (add_zero p) ≫ (σ.f p - 𝟙 _) := by
   simp [variation_def, descShortComplex, desc_f _ _ _ _ p (p + 1) rfl]
 
+/-- Variation vanishes on the shifted source in every degree. -/
+@[reassoc (attr := simp)]
+lemma inl_v_variation_f (i j : ℤ) (h : i + -1 = j) :
+    (inl φ).v i j h ≫ (variation hσ).f j = 0 := by
+  simp [variation_f]
+
+/-- On the target, variation after the canonical map is the difference from the identity. -/
+@[reassoc (attr := simp)]
+lemma inr_variation : inr φ ≫ variation hσ = σ - 𝟙 L := by
+  rw [variation_def]
+  exact inr_descShortComplex (.mk φ (σ - 𝟙 L) (by simp [comp_sub, hσ]))
+
+/-- The component of variation on the unshifted summand. -/
+@[reassoc (attr := simp)]
+lemma inr_f_variation_f (i : ℤ) :
+    (inr φ).f i ≫ (variation hσ).f i = σ.f i - 𝟙 _ := by
+  simp [variation_f]
+
 /-- The two summands determine variation uniquely as a chain map. -/
 lemma eq_variation_iff (v : mappingCone φ ⟶ L) :
     v = variation hσ ↔
       (∀ i j (h : i + -1 = j), (inl φ).v i j h ≫ v.f j = 0) ∧ inr φ ≫ v = σ - 𝟙 L := by
   refine ⟨?_, fun ⟨hl, hr⟩ => ?_⟩
   · rintro rfl
-    rw [variation_def]
-    let S := ShortComplex.mk φ (σ - 𝟙 L) (by simp [comp_sub, hσ])
-    exact ⟨inl_v_descShortComplex_f S, inr_descShortComplex S⟩
+    exact ⟨inl_v_variation_f hσ, inr_variation hσ⟩
   ext n
   apply ext_from _ (n + 1) n rfl
-  · simp [hl, variation_f]
-  · simpa [variation_f] using congrArg (fun f => HomologicalComplex.Hom.f f n) hr
+  · simp [hl]
+  · simpa using congrArg (fun f => HomologicalComplex.Hom.f f n) hr
 
 /-- On the cone the induced endomorphism differs from the identity by variation
 followed by the canonical map. -/
@@ -65,7 +81,7 @@ followed by the canonical map. -/
 lemma variation_inr :
     variation hσ ≫ inr φ = map φ φ (𝟙 K) σ (by simpa using hσ) - 𝟙 _ := by
   ext n
-  apply ext_from _ (n + 1) n rfl <;> simp [variation_f, comp_sub, sub_comp]
+  apply ext_from _ (n + 1) n rfl <;> simp [comp_sub, sub_comp]
 
 /-- The identity has zero variation. -/
 @[simp]
@@ -79,8 +95,8 @@ lemma variation_comp (hτ : φ ≫ τ = φ) :
       variation hσ ≫ inr φ ≫ variation hτ + variation hσ + variation hτ := by
   ext n
   apply ext_from _ (n + 1) n rfl
-  · simp [variation_f]
-  · simp [variation_f, sub_comp, comp_sub]
+  · simp
+  · simp [sub_comp, comp_sub]
 
 /-- A square intertwining the two endomorphisms transports variation. -/
 @[reassoc]
@@ -92,6 +108,24 @@ lemma variation_naturality {τ' : L' ⟶ L'} (hτ' : ψ ≫ τ' = ψ)
     (S₁ := .mk φ (σ - 𝟙 _) (by simp [comp_sub, hσ]))
     (S₂ := .mk ψ (τ' - 𝟙 _) (by simp [comp_sub, hτ']))
     { τ₁ := a, τ₂ := b, τ₃ := b, comm₁₂ := w.symm, comm₂₃ := by simp [sub_comp, comp_sub, e] }
+
+/-- Variation commutes with additive functors, using the canonical comparison of cones.
+This applies in particular to pullback of underlying complexes. -/
+@[reassoc (attr := simp)]
+lemma mapHomologicalComplexIso_hom_variation {D : Type*} [Category* D] [Abelian D]
+    (F : C ⥤ D) [F.Additive] :
+    (mapHomologicalComplexIso φ F).hom ≫
+      variation (φ := (F.mapHomologicalComplex (.up ℤ)).map φ)
+        (σ := (F.mapHomologicalComplex (.up ℤ)).map σ)
+        (by rw [← Functor.map_comp, hσ]) =
+    (F.mapHomologicalComplex (.up ℤ)).map (variation hσ) := by
+  rw [variation_def hσ, ← mapHomologicalComplexIso_hom_descShortComplex]
+  congr 1
+  symm
+  rw [eq_variation_iff]
+  let S := (ShortComplex.mk φ (σ - 𝟙 L) (by simp [comp_sub, hσ])).map
+    (F.mapHomologicalComplex (.up ℤ))
+  exact ⟨inl_v_descShortComplex_f S, (inr_descShortComplex S).trans (by simp [S])⟩
 
 /-- Covariance under pullback followed by an isomorphism of specialization arrows.
 For a descent isomorphism the intertwining condition identifies the new operator
@@ -106,14 +140,8 @@ lemma inv_comp_map_variation_comp_hom {D : Type*} [Category* D] [Abelian D]
     (mapHomologicalComplexIso φ F ≪≫ mapIso a b w).inv ≫
       (F.mapHomologicalComplex (.up ℤ)).map (variation hσ) ≫ b.hom = variation hρ := by
   rw [Iso.inv_comp_eq, Iso.trans_hom, assoc, mapIso_hom,
-    variation_def, variation_def, ← mapHomologicalComplexIso_hom_descShortComplex_assoc]
-  congr 1
-  exact (descShortComplex_naturality
-    (S₁ := (ShortComplex.mk φ (σ - 𝟙 _) (by simp [comp_sub, hσ])).map
-      (F.mapHomologicalComplex (.up ℤ)))
-    (S₂ := .mk χ (ρ - 𝟙 _) (by simp [comp_sub, hρ]))
-    { τ₁ := a.hom, τ₂ := b.hom, τ₃ := b.hom, comm₁₂ := w.symm
-      comm₂₃ := by simp [sub_comp, comp_sub, e] }).symm
+    variation_naturality (by rw [← Functor.map_comp, hσ]) hρ w e,
+    mapHomologicalComplexIso_hom_variation_assoc]
 
 section
 
