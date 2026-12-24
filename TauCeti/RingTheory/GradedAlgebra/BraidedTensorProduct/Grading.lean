@@ -1016,7 +1016,9 @@ theorem coassoc_toTensorProduct_of_coassoc {ρ : ℋ →ₐᵍ[R] grading ℋ �
   simp only [GradedAlgHom.comp_apply, toTensorProduct_assocGraded, LinearEquiv.symm_apply_apply,
     toTensorProduct_mapGraded, GradedAlgHom.id_toAlgHom, AlgHom.toLinearMap_id,
     ← LinearMap.rTensor_def, ← LinearMap.lTensor_def] at h
-  rw [LinearMap.rTensor_comp_apply, LinearMap.lTensor_comp_apply]
+  rw [LinearMap.rTensor_comp_apply, LinearMap.lTensor_comp_apply, ← LinearEquiv.coe_rTensor,
+    ← LinearEquiv.coe_lTensor, ← LinearEquiv.symm_lTensor, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap]
   exact h
 
 end Coassoc

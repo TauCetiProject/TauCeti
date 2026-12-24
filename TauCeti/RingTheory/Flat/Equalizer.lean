@@ -37,6 +37,8 @@ theorem Module.Flat.eqLocus_rTensor_eq [Module.Flat R P] (f g : M →ₗ[A] N) :
       LinearMap.range (AlgebraTensorModule.rTensor R P (LinearMap.eqLocus f g).subtype) := by
   -- An algebra over a ring has negatives.
   let : Ring A := Algebra.semiringToRing R
-  rw [LinearMap.eqLocus_eq_ker_sub, LinearMap.eqLocus_eq_ker_sub, ← map_sub, ← LinearMap.exact_iff]
-  exact Module.Flat.rTensor_exact P (f := (LinearMap.ker (f - g)).subtype.restrictScalars R)
-    (g := (f - g).restrictScalars R) (LinearMap.exact_subtype_ker_map (f - g))
+  rw [LinearMap.eqLocus_eq_ker_sub, LinearMap.eqLocus_eq_ker_sub, ← map_sub, ← LinearMap.exact_iff,
+    AlgebraTensorModule.coe_rTensor, AlgebraTensorModule.coe_rTensor]
+  refine Module.Flat.rTensor_exact P ?_
+  rw [LinearMap.coe_restrictScalars, LinearMap.coe_restrictScalars]
+  exact LinearMap.exact_subtype_ker_map (f - g)

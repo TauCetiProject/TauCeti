@@ -180,7 +180,9 @@ private theorem lTensor_heightProj_comul {m n : ℕ} (hmn : m ≤ n) (b : B) :
     have hcounit : TensorProduct.lid R B (ε.toLinearMap.rTensor B (Δ (b : B)).toTensorProduct) =
         b := by
       have h := LinearMap.congr_fun (augmentLeft_toLinearMap_eq ℬ ℬ χ ε hε) (Δ (b : B))
-      have h' : augmentLeft ℬ ℬ χ ε hε (Δ (b : B)) = b := DFunLike.congr_fun hΔ (b : B)
+      have h' : augmentLeft ℬ ℬ χ ε hε (Δ (b : B)) = b := by
+        simpa only [AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom, AlgHom.id_apply] using
+          DFunLike.congr_fun hΔ (b : B)
       simpa [h'] using h.symm
     have hcb : c = heightProj n (b : B) := by
       rw [← hcounit, ← LinearMap.lid_lTensor_apply, LinearMap.lTensor_rTensor_comm, hc]
@@ -209,7 +211,8 @@ private theorem lTensor_heightProj_map_mul {m n : ℕ} (hmn : m ≤ n) (t : ρ.c
   | tmul x b =>
     have hx : ρ (x : H) = tmul ℋ ℬ χ x 1 := (mem_coinvariants_iff ρ).mp x.property
     have hb : ρ (γ (heightProj m b)) =
-        mapGraded χ γ (.id R ℬ) (Δ (heightProj m b)) := DFunLike.congr_fun hγ _
+        mapGraded χ γ (.id R ℬ) (Δ (heightProj m b)) := by
+      simpa only [GradedAlgHom.comp_apply] using DFunLike.congr_fun hγ (heightProj m b)
     -- `ρ (x * γ b) = (x ⊗ 1) * (γ ⊗ id) (Δ b)` on underlying tensors
     have hcoact : coact ρ (x * γ (heightProj m b)) =
         (LinearMap.mulLeft R (x : H) ∘ₗ γ.toAlgHom.toLinearMap).rTensor B
@@ -258,7 +261,9 @@ private theorem coinvariantsMul_injective [Module.Flat R B] :
   let : Ring H := Algebra.semiringToRing R
   let : Ring B := Algebra.semiringToRing R
   have hinj : Function.Injective (ρ.coinvariants.val.toLinearMap.rTensor B) :=
-    Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
+    Module.Flat.rTensor_preserves_injective_linearMap _ <| by
+      rw [AlgHom.coe_toLinearMap, Subalgebra.coe_val]
+      exact Subtype.val_injective
   rw [injective_iff_map_eq_zero]
   intro t h0
   obtain ⟨N, hN⟩ := exists_eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) t
@@ -300,13 +305,15 @@ private theorem exists_rTensor_eq_lTensor_heightProj [Module.Flat R B] {N : ℕ}
       LinearMap.eqLocus (coact ρ) ((TensorProduct.mk R H B).flip 1) := by
     ext y
     rw [Subalgebra.mem_toSubmodule, mem_coinvariants_iff, BraidedTensorProduct.ext_iff,
-      toTensorProduct_tmul, ← coact_apply]
-    rfl
-  change (heightProj N).lTensor H (coact ρ x) ∈ LinearMap.range
-    (TensorProduct.AlgebraTensorModule.rTensor R B (Subalgebra.toSubmodule ρ.coinvariants).subtype)
-  rw [hmem, ← Module.Flat.eqLocus_rTensor_eq]
-  simp only [LinearMap.mem_eqLocus, TensorProduct.AlgebraTensorModule.coe_rTensor,
-    LinearMap.restrictScalars_self]
+      toTensorProduct_tmul, ← coact_apply, LinearMap.mem_eqLocus, LinearMap.flip_apply,
+      TensorProduct.mk_apply]
+  have hrange := Module.Flat.eqLocus_rTensor_eq R B (coact ρ) ((TensorProduct.mk R H B).flip 1)
+  rw [← hmem, Subalgebra.toSubmodule_subtype] at hrange
+  have hiff := SetLike.ext_iff.mp hrange ((heightProj N).lTensor H (coact ρ x))
+  simp only [LinearMap.mem_eqLocus, LinearMap.mem_range,
+    TensorProduct.AlgebraTensorModule.coe_rTensor, LinearMap.restrictScalars_self] at hiff
+  -- In `hiff` the coinvariants are coerced to a type as a submodule, in the goal as a subalgebra.
+  refine hiff.mp ?_
   -- Coassociativity compares `ρ ⊗ id` with `id ⊗ Δ` on the part of height `N`.
   have h1 (t : H ⊗[R] B) : TensorProduct.assoc R H B B
       ((coact ρ).rTensor B ((heightProj N).lTensor H t)) =
@@ -331,9 +338,7 @@ private theorem exists_rTensor_eq_lTensor_heightProj [Module.Flat R B] {N : ℕ}
     simp only [map_sum]
     exact Finset.sum_congr rfl fun m hm ↦ h2 (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)) _
   refine (TensorProduct.assoc R H B B).injective ?_
-  rw [h1, ← h3, coact_apply]
-  -- `coact` abbreviates the linear maps in the coassociativity theorem.
-  exact congrArg (((heightProj N).lTensor B).lTensor H) (coassoc_toTensorProduct_of_coassoc hρ x)
+  rw [h1, ← h3, coact_apply, coact, coact, coassoc_toTensorProduct_of_coassoc hρ]
 
 variable (hρε : (augmentRight ℋ ℬ χ ε hε).comp ρ.toAlgHom = AlgHom.id R H)
 
@@ -351,7 +356,9 @@ private theorem coinvariantsMul_surjective [Module.Flat R B] :
       refine BraidedTensorProduct.ext ?_
       rw [← coact_apply, toTensorProduct_zero]
       simpa using eq_sum_lTensor_homogeneousComponent (coarsenGrading ℬ ht) hN'
-    have hx : augmentRight ℋ ℬ χ ε hε (ρ x) = x := DFunLike.congr_fun hρε x
+    have hx : augmentRight ℋ ℬ χ ε hε (ρ x) = x := by
+      simpa only [AlgHom.comp_apply, GradedAlgHom.coe_toAlgHom, AlgHom.id_apply] using
+        DFunLike.congr_fun hρε x
     exact ⟨0, by rw [map_zero, ← hx, h0, map_zero]⟩
   | succ N ih =>
     obtain ⟨t, ht'⟩ := exists_rTensor_eq_lTensor_heightProj ρ ht hε hΔ hconn hρ hN'
