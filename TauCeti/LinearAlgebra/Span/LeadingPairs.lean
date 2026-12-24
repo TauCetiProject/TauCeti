@@ -81,9 +81,8 @@ theorem PairOccursInColumnsAt.mul_apply_eq {v w : ι → V} {j : ι} {a b : K}
     (h : PairOccursInColumnsAt v w j a b) (ℓ : V →ₗ[K] K) (hv : ∀ i < j, ℓ (v i) = 0)
     (hw : ∀ i < j, ℓ (w i) = 0) :
     a * ℓ (v j) = b * ℓ (w j) := by
-  obtain ⟨x, y, hxy⟩ := pairOccursInColumnsAt_iff.1 h
-  have h_ℓ := congrArg ℓ hxy
-  simp only [map_add, map_sum, map_smul, smul_eq_mul] at h_ℓ
+  obtain ⟨x, y, h_ℓ⟩ := pairOccursInColumnsAt_iff.1 (h.map ℓ)
+  simp only [Function.comp_apply, smul_eq_mul] at h_ℓ
   rwa [Finset.sum_eq_zero fun i hi ↦ by rw [hv i (Finset.mem_Iio.1 hi), mul_zero],
     Finset.sum_eq_zero fun i hi ↦ by rw [hw i (Finset.mem_Iio.1 hi), mul_zero], zero_add,
     zero_add] at h_ℓ

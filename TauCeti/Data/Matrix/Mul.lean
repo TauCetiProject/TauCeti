@@ -290,34 +290,6 @@ section NonAssocSemiring
 
 variable {R l m o : Type*} [NonAssocSemiring R] [Fintype m]
 
-/-- Let the columns `f b` of `A` and `P` be those of the identity, and let the columns `f b` of `M`
-vanish off the range of `f`. Then `A * M * P` has the same columns `f b` as `M`. -/
-theorem submatrix_mul_mul_eq_of_submatrix_eq_one [DecidableEq m] {ι : Type*}
-    {A M P : Matrix m m R} {f : ι → m}
-    (hA : A.submatrix id f = (1 : Matrix m m R).submatrix id f)
-    (hP : P.submatrix id f = (1 : Matrix m m R).submatrix id f)
-    (hM : ∀ k b, M k (f b) ≠ 0 → k ∈ Set.range f) :
-    (A * M * P).submatrix id f = M.submatrix id f := by
-  -- Right multiplication by `P` keeps the columns `f b`, and in `A * M` only the columns `f c` of
-  -- `A` meet the column `f b` of `M`, where `A` agrees with the identity.
-  have hP' (j : m) (b : ι) : P j (f b) = (1 : Matrix m m R) j (f b) := by
-    have h := Matrix.ext_iff.mpr hP j b
-    rwa [submatrix_apply, submatrix_apply, id_eq] at h
-  have hA' (k : m) (c : ι) : A k (f c) = (1 : Matrix m m R) k (f c) := by
-    have h := Matrix.ext_iff.mpr hA k c
-    rwa [submatrix_apply, submatrix_apply, id_eq] at h
-  have hAM (k j : m) (b : ι) : A k j * M j (f b) = (1 : Matrix m m R) k j * M j (f b) := by
-    by_cases h : M j (f b) = 0
-    · rw [h, mul_zero, mul_zero]
-    · obtain ⟨c, rfl⟩ := hM j b h
-      rw [hA' k c]
-  refine Matrix.ext fun k b ↦ ?_
-  rw [submatrix_apply, submatrix_apply, id_eq, Matrix.mul_apply]
-  simp_rw [hP']
-  rw [← Matrix.mul_apply, Matrix.mul_one, Matrix.mul_apply]
-  simp_rw [hAM]
-  rw [← Matrix.mul_apply, Matrix.one_mul]
-
 /-- For nonzero matrices `A` and `B`, some vector `u` lies outside both the kernel of `A *ᵥ ·`
 and that of `· ᵥ* B`. -/
 theorem exists_mulVec_ne_zero_and_vecMul_ne_zero {A : Matrix l m R} {B : Matrix m o R}
@@ -610,6 +582,26 @@ theorem mulVec_eq_self_of_forall {w : n → R}
   by_cases hk : w k = 0
   · rw [hk, mul_zero, mul_zero]
   · rw [h k hk i]
+
+/-- Let the columns `f b` of `A` and `P` be those of the identity, and let the columns `f b` of `M`
+vanish off the range of `f`. Then `A * M * P` has the same columns `f b` as `M`. -/
+theorem submatrix_mul_mul_eq_of_submatrix_eq_one {ι : Type*} {M P : Matrix n n R} {f : ι → n}
+    (hA : A.submatrix id f = (1 : Matrix n n R).submatrix id f)
+    (hP : P.submatrix id f = (1 : Matrix n n R).submatrix id f)
+    (hM : ∀ k b, M k (f b) ≠ 0 → k ∈ Set.range f) :
+    (A * M * P).submatrix id f = M.submatrix id f := by
+  -- Right multiplication by `P` keeps the columns `f b`.
+  rw [submatrix_mul _ _ id id f Function.bijective_id, hP,
+    ← submatrix_mul _ _ id id f Function.bijective_id, Matrix.mul_one]
+  -- The column `f b` of `M` is supported on the range of `f`, where `A` agrees with the identity.
+  refine Matrix.ext fun k b ↦ ?_
+  have h_fix : A *ᵥ M.col (f b) = M.col (f b) := mulVec_eq_self_of_forall fun j hj i ↦ by
+    rw [col_apply] at hj
+    obtain ⟨c, rfl⟩ := hM j b hj
+    have h := Matrix.ext_iff.mpr hA i c
+    rwa [submatrix_apply, submatrix_apply, id_eq] at h
+  rw [submatrix_apply, submatrix_apply, id_eq, ← col_apply (A * M) (f b) k, col_mul_eq_mulVec_col,
+    h_fix, col_apply]
 
 /-- A matrix fixes the basis vector `e_j` exactly when its column `j` is that of the identity
 matrix. -/
