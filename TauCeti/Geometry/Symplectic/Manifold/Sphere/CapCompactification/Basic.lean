@@ -432,7 +432,9 @@ variable {r R a : ℝ} (hr : ∀ z : ℂ × ℂ, r < ‖z‖ → z ∈ φ.source
   (hRa : R < √(a / Real.pi))
 
 include hR₀ in
-private theorem nonempty_core :
+/-- The core of `X` below radius `R > 0` is nonempty: it contains points `φ z` with
+`r < ‖z‖ < R`. -/
+theorem nonempty_core :
     Nonempty (hφ.core fun z hz ↦ hr z (hrR.trans_le hz)) := by
   -- The point `φ (s, 0)`, with `max r 0 < s < R`.
   obtain ⟨s, hrs, hsR⟩ := exists_between (max_lt hrR hR₀)

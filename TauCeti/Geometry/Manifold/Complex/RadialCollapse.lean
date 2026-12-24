@@ -44,7 +44,7 @@ reparametrization `TauCeti.stripReparam` straightens the diffeomorphism of `S² 
 two families of holomorphic spheres near the two cap spheres, in Gromov's recognition of the
 standard symplectic `ℝ⁴` among symplectic four-manifolds standard at infinity: the family is the
 input of `TauCeti.Diffeotopy.stripReparam`, and the sign of the Jacobian is the hypothesis on `ρ`
-of `TauCeti.SmoothTwoForm.eval₂_mpullback_prod_stripReparam_pos_of_mem_right`.
+of `TauCeti.SmoothTwoForm.eval₂_prod_mfderiv_stripReparam_pos_of_mem_right`.
 
 The Jacobian is controlled through the chart. Holomorphic maps between Riemann surfaces have real
 derivatives commuting with multiplication by `i`, hence of nonnegative determinant

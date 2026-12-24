@@ -48,7 +48,9 @@ bijection and of its inverse are mutually inverse (`TauCeti.leftInverse_stripRep
 `K` of `U`, then the reparametrization is `C^n` (`ContMDiff.stripReparam`). Near a point of a strip
 it is given by one of the two formulas, which are smooth there, and near a point of `Uᶜ × Uᶜ` it
 agrees with `F`, since `ρ` fixes both coordinates nearby. The same holds for a family `ρ p`
-depending jointly `C^n`-smoothly on a parameter `p` (`TauCeti.contMDiff_stripReparam`). Hence,
+depending jointly `C^n`-smoothly on a parameter `p` (`TauCeti.contMDiff_stripReparam`). If `F` is
+only `C^n` on the two strips and `ρ` maps `U` into itself, the reparametrization is `C^n` on the two
+strips (`ContMDiffOn.stripReparam`). Hence,
 for `ρ` mapping `U` into itself, a `C^n` diffeomorphism whose inverse also preserves the strip
 leaves has a reparametrization which is again a `C^n` diffeomorphism, with inverse the
 reparametrization of the inverse (`Diffeomorph.stripReparam`). The diffeotopy of `M × M` given
@@ -130,6 +132,13 @@ theorem comp (hF : PreservesStripLeaves U F) (hG : PreservesStripLeaves U G) :
     rw [comp_apply, hG.apply_of_mem_right hw, hF.snd_apply_of_mem _ _ hw]
   fst_apply_of_mem z hz w := by
     rw [comp_apply, hG.apply_of_mem_left hz, hF.fst_apply_of_mem _ hz]
+
+/-- A map preserving the strip leaves maps the union of the two strips into itself. -/
+theorem mapsTo_strips (hF : PreservesStripLeaves U F) :
+    MapsTo F (univ ×ˢ U ∪ U ×ˢ univ) (univ ×ˢ U ∪ U ×ˢ univ) := by
+  rintro ⟨z, w⟩ (⟨-, hw⟩ | ⟨hz, -⟩)
+  · exact Or.inl ⟨mem_univ _, by rwa [hF.snd_apply_of_mem z w hw]⟩
+  · exact Or.inr ⟨by rwa [hF.fst_apply_of_mem z hz w], mem_univ _⟩
 
 /-- A right inverse `G` of a map `F` preserving the strip leaves maps `Uᶜ × Uᶜ` into itself: a
 point of a strip is mapped by `F` into the same strip. -/
@@ -320,6 +329,36 @@ theorem _root_.ContMDiff.stripReparam {ρ : M → M} (hF : ContMDiff (I.prod I) 
   (contMDiff_stripReparam (P := M × M) (I' := I.prod I) (ρ := fun _ ↦ ρ) hU hK hKU
     (hρ.comp contMDiff_snd) (fun _ ↦ hρK) hF hFU).comp
     (contMDiff_id.prodMk contMDiff_id)
+
+/-- **Smoothness of the strip reparametrization on the strips.** Let `U ⊆ M` be open and `F` a
+self-map of `M × M` which preserves the strip leaves over `U` and is `C^n` on the two strips
+`M × U` and `U × M`. If `ρ` is a `C^n` self-map of `M` mapping `U` into itself, then the
+reparametrization of `F` by `ρ` is `C^n` on the two strips. Nothing is assumed about `F` off the
+strips, nor about the points fixed by `ρ`. -/
+theorem _root_.ContMDiffOn.stripReparam {ρ : M → M}
+    (hF : ContMDiffOn (I.prod I) (I.prod I) n F (univ ×ˢ U ∪ U ×ˢ univ))
+    (hFU : PreservesStripLeaves U F) (hU : IsOpen U) (hρ : ContMDiff I I n ρ)
+    (hρU : MapsTo ρ U U) :
+    ContMDiffOn (I.prod I) (I.prod I) n (stripReparam U ρ F) (univ ×ˢ U ∪ U ×ˢ univ) := by
+  have hS : IsOpen (univ ×ˢ U ∪ U ×ˢ univ) := (isOpen_univ.prod hU).union (hU.prod isOpen_univ)
+  rintro ⟨z, w⟩ (⟨-, hw⟩ | ⟨hz, -⟩)
+  · have h : ContMDiffAt (I.prod I) (I.prod I) n
+        (fun x : M × M ↦ ((F (x.1, ρ x.2)).1, x.2)) (z, w) :=
+      (contMDiffAt_fst.comp (z, w)
+        ((hF.contMDiffAt (hS.mem_nhds (Or.inl ⟨mem_univ z, hρU hw⟩))).comp (z, w)
+          (contMDiffAt_fst.prodMk (hρ.contMDiffAt.comp (z, w) contMDiffAt_snd)))).prodMk
+        contMDiffAt_snd
+    refine (h.congr_of_eventuallyEq ?_).contMDiffWithinAt
+    filter_upwards [(hU.preimage continuous_snd).mem_nhds hw] with x hx
+    exact stripReparam_of_mem_right hx
+  · have h : ContMDiffAt (I.prod I) (I.prod I) n
+        (fun x : M × M ↦ (x.1, (F (ρ x.1, x.2)).2)) (z, w) :=
+      contMDiffAt_fst.prodMk (contMDiffAt_snd.comp (z, w)
+        ((hF.contMDiffAt (hS.mem_nhds (Or.inr ⟨hρU hz, mem_univ w⟩))).comp (z, w)
+          ((hρ.contMDiffAt.comp (z, w) contMDiffAt_fst).prodMk contMDiffAt_snd)))
+    refine (h.congr_of_eventuallyEq ?_).contMDiffWithinAt
+    filter_upwards [(hU.preimage continuous_fst).mem_nhds hz] with x hx
+    exact stripReparam_of_mem_left hFU hx
 
 end Smooth
 

@@ -57,8 +57,8 @@ Neither nondegeneracy nor finite dimensionality is needed.
   of the factors is the product form in the other order.
 * `TauCeti.SmoothTwoForm.volumeForm_prod_apply_append`: the volume form of the product form is the
   product of the volume forms of the factors.
-* `TauCeti.SmoothTwoForm.wedgePow_two_apply_mpullback_prod_pos`: the pullback of the product form
-  of two surfaces along a diffeomorphism fixing it at one point of a connected product has positive
+* `TauCeti.SmoothTwoForm.IsNondegenerate.wedgePow_two_apply_pos_of_eq_prod`: a nondegenerate form on
+  a product of connected surfaces which equals the product form at one point has positive
   square on the product orientation.
 
 ## References
@@ -317,27 +317,26 @@ theorem volumeForm_prod_apply_append {n m : ℕ} (σ : SmoothTwoForm I M) (τ : 
     ContinuousAlternatingMap.compContinuousLinearMap_apply, hfam]
   exact ContinuousAlternatingMap.wedgePow_fst_add_snd_apply_append (σ.val p.1) (τ.val p.2) u w
 
-
-/-- **A diffeomorphism fixing the product form at one point pulls back a form of positive square.**
-Let `σ` and `τ` be nondegenerate two-forms on connected surfaces `M` and `N`, with product form
-`ω = pr₁^*σ + pr₂^*τ`, and let `F'` be a diffeomorphism of `M × N` with `F'^* ω = ω` at one point.
-Then `(F'^* ω)²` is positive on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))` of the product
-orientation at every point: `F'` preserves the symplectic orientation of `ω` at that point, hence
-everywhere, so `(F'^* ω)²` is a positive multiple of `ω²`. -/
-theorem wedgePow_two_apply_mpullback_prod_pos [PreconnectedSpace M] [PreconnectedSpace N]
+/-- **A nondegenerate form equal to the product form at one point has positive square.** Let `σ` and
+`τ` be nondegenerate two-forms on connected surfaces `M` and `N`, with product form
+`ω = pr₁^*σ + pr₂^*τ`, and let `β` be a nondegenerate two-form on `M × N` with `β = ω` at one point.
+Then `β²` is positive on the quadruples `((v, 0), (v', 0), (0, w), (0, w'))` of the product
+orientation at every point: the symplectic orientations of `β` and `ω` agree at that point, hence
+everywhere, so `β²` is a positive multiple of `ω²`. -/
+theorem IsNondegenerate.wedgePow_two_apply_pos_of_eq_prod [PreconnectedSpace M]
+    [PreconnectedSpace N] {β : SmoothTwoForm (I.prod J) (M × N)} (hβ : β.IsNondegenerate)
     (hE : Module.finrank ℝ E = 2) (hF : Module.finrank ℝ F = 2) (hσ : σ.IsNondegenerate)
-    (hτ : τ.IsNondegenerate) (F' : (M × N) ≃ₘ⟮I.prod J, I.prod J⟯ (M × N)) {p₀ : M × N}
-    (hp₀ : (SmoothForm.mpullback F' F'.contMDiff (prod σ τ)).val p₀ = (prod σ τ).val p₀)
+    (hτ : τ.IsNondegenerate) {p₀ : M × N} (hp₀ : β.val p₀ = (σ.prod τ).val p₀)
     (p : M × N) {v v' : TangentSpace I p.1} {w w' : TangentSpace J p.2}
     (hv : 0 < σ.eval₂ p.1 v v') (hw : 0 < τ.eval₂ p.2 w w') :
-    0 < ((SmoothForm.mpullback F' F'.contMDiff (prod σ τ)).val p).wedgePow 2
+    0 < (β.val p).wedgePow 2
       (![(v, 0), (v', 0), (0, w), (0, w')] : Fin 4 → TangentSpace (I.prod J) p) := by
   have : FiniteDimensional ℝ E := Module.finite_of_finrank_eq_succ hE
   have : FiniteDimensional ℝ F := Module.finite_of_finrank_eq_succ hF
   have h4 : Module.finrank ℝ (E × F) = 2 * 2 :=
     (Module.finrank_prod (R := ℝ) (M := E) (M' := F)).trans (by rw [hE, hF])
-  -- `(F'^* ω)²` is a positive multiple of `ω²`.
-  obtain ⟨c, hc, hsq⟩ := (hσ.prod hτ).exists_pos_wedgePow_mpullback_eq_smul h4 F' hp₀ p
+  -- `β²` is a positive multiple of `ω²`.
+  obtain ⟨c, hc, hsq⟩ := (hσ.prod hτ).exists_pos_wedgePow_eq_smul hβ h4 hp₀ p
   -- The square of `ω` is `2 σ(v, v') τ(w, w')` on the quadruple.
   rw [hsq, _root_.smul_apply, smul_eq_mul,
     ContinuousAlternatingMap.wedgePow_two_apply_of_cross_eq_zero (prod_apply_inl_inr σ τ p v w)
