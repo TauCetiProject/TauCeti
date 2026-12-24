@@ -245,7 +245,6 @@ theorem quotientEquivOrthogonal_symm_apply_eq (hπ : IsUnitary π)
   simp [quotientEquivOrthogonal]
 
 /-- The quotient/complement equivalence is the native orthogonal projection on representatives. -/
-@[simp]
 theorem quotientEquivOrthogonal_apply_mk (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (v : V) :
     hπ.quotientEquivOrthogonal hW (Submodule.Quotient.mk v) =
@@ -255,7 +254,6 @@ theorem quotientEquivOrthogonal_apply_mk (hπ : IsUnitary π)
 
 /-- The inverse quotient/complement equivalence sends an orthogonal vector to its quotient
 class. -/
-@[simp]
 theorem quotientEquivOrthogonal_symm_apply (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (v : Wᗮ) :
     (hπ.quotientEquivOrthogonal hW).symm v = Submodule.Quotient.mk (v : V) := by
@@ -270,7 +268,6 @@ theorem quotientEquivOrthogonal_map (hπ : IsUnitary π)
   (hπ.quotientEquivOrthogonal hW).toIntertwiningMap.isIntertwining _ _ g x
 
 /-- The equivariant quotient/complement identification preserves the quotient norm. -/
-@[simp]
 theorem norm_quotientEquivOrthogonal_apply (hπ : IsUnitary π)
     (hW : ∀ g, ∀ v ∈ W, π g v ∈ W) (x : V ⧸ W) :
     ‖(hπ.quotientEquivOrthogonal hW x : V)‖ = ‖x‖ := by
