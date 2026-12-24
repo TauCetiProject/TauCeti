@@ -12,7 +12,8 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.Sites.Perfect
 public import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Orbit
-import TauCeti.CategoryTheory.Subfunctor.Image
+import TauCeti.CategoryTheory.Sites.EpiMono
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 import TauCeti.RingTheory.WittVector.Defs
 
 /-!
@@ -147,22 +148,12 @@ instance isLocallySurjective_fromPreimage_rigidifiedWittLatticeForget :
     Presheaf.IsLocallySurjective (perfectFpqcTopology.{u} p)
       (Functor.whiskerLeft (unopUnop _)
         ((determinantWittLatticeSubfunctor p n N).fromPreimage
-          (rigidifiedWittLatticeForget p h n))) where
-  imageSieve_mem {U} Λ := by
-    refine GrothendieckTopology.superset_covering _ ?_ <| Presheaf.imageSieve_mem
-      (perfectFpqcTopology.{u} p)
-      (Functor.whiskerLeft (unopUnop _) (rigidifiedWittLatticeForget p h n)) (U := op U) Λ.val
-    intro V g hg
-    rw [Presheaf.imageSieve_apply] at hg ⊢
-    obtain ⟨x, hx⟩ := hg
-    rw [Functor.whiskerLeft_app, Functor.comp_map] at hx
-    have hxN : x ∈ ((determinantWittLatticeSubfunctor p n N).preimage
-        (rigidifiedWittLatticeForget p h n)).obj V.unop := by
-      rw [Subfunctor.preimage_obj, Set.mem_preimage]
-      exact hx ▸ (determinantWittLatticeSubfunctor p n N).map _ Λ.property
-    refine ⟨⟨x, hxN⟩, Subtype.ext ?_⟩
-    rw [Functor.whiskerLeft_app, Subfunctor.coe_fromPreimage_app_apply]
-    exact hx
+          (rigidifiedWittLatticeForget p h n))) := by
+  have sq := ((determinantWittLatticeSubfunctor p n N).isPullback_fromPreimage
+    (rigidifiedWittLatticeForget p h n)).map
+      ((Functor.whiskeringLeft _ _ (Type u)).obj (unopUnop (isPerfectFpAlgebra p).FullSubcategory))
+  simp only [Functor.whiskeringLeft_obj_map] at sq
+  exact Presheaf.isLocallySurjective_of_isPullback _ sq
 
 section Representable
 
