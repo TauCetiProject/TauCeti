@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Determinant.SMul
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Basic
 
 /-!
@@ -134,7 +135,7 @@ linear Frobenius exists, and `P`, evaluated at it with coefficients acting throu
 def IsKilledBy (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (ρ : Representation ℤ_[ℓ] Γ V)
     (s : Γ) (m : ℕ) (P : Polynomial R) : Prop :=
   IsPotentiallyMaxAdmissible j ρ ∧ IsLinearFrob j ρ s m (linearFrob j ρ s m) ∧
-    P.eval₂ (coeffEnd ℓ V) (linearFrob j ρ s m) = 0
+    P.eval₂ (baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R V) (linearFrob j ρ s m) = 0
 
 variable {P : Polynomial R}
 
@@ -150,22 +151,24 @@ theorem IsKilledBy.isLinearFrob (h : IsKilledBy j ρ s m P) :
 
 /-- If `P` kills `(s, m)`, then `P` vanishes at `linearFrob j ρ s m`. -/
 theorem IsKilledBy.eval₂_eq_zero (h : IsKilledBy j ρ s m P) :
-    P.eval₂ (coeffEnd ℓ V) (linearFrob j ρ s m) = 0 :=
+    P.eval₂ (baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R V) (linearFrob j ρ s m) = 0 :=
   h.2.2
 
 /-- `P` kills `(s, m)` if `ρ` is potentially `B_max`-admissible and `P` vanishes at a linear
 Frobenius of `(s, m)`. -/
 theorem IsLinearFrob.isKilledBy (hβ : IsLinearFrob j ρ s m β)
-    (h : IsPotentiallyMaxAdmissible j ρ) (hP : P.eval₂ (coeffEnd ℓ V) β = 0) :
+    (h : IsPotentiallyMaxAdmissible j ρ)
+    (hP : P.eval₂ (baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R V) β = 0) :
     IsKilledBy j ρ s m P :=
   And.intro h (And.intro hβ.linearFrob
-    ((congrArg (P.eval₂ (coeffEnd ℓ V)) (hβ.linearFrob.eq h hβ)).trans hP))
+    ((congrArg (P.eval₂ (baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R V))
+      (hβ.linearFrob.eq h hβ)).trans hP))
 
 /-- `P` kills `(s, m)` if and only if `ρ` is potentially `B_max`-admissible and `P` vanishes at some
 linear Frobenius of `(s, m)`. -/
 theorem isKilledBy_iff_exists :
     IsKilledBy j ρ s m P ↔ IsPotentiallyMaxAdmissible j ρ ∧
-      ∃ β, IsLinearFrob j ρ s m β ∧ P.eval₂ (coeffEnd ℓ V) β = 0 :=
+      ∃ β, IsLinearFrob j ρ s m β ∧ P.eval₂ (baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R V) β = 0 :=
   Iff.intro
     (fun h ↦ And.intro h.isPotentiallyMaxAdmissible
       (Exists.intro (linearFrob j ρ s m) (And.intro h.isLinearFrob h.eval₂_eq_zero)))

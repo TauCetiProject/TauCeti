@@ -10,6 +10,7 @@ public import TauCeti.Topology.Grassmannian.ImagePlane
 public import TauCeti.Topology.Grassmannian.StarProjection.Jacobian
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
+import TauCeti.Analysis.Normed.Module.ContinuousSMul
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
@@ -196,36 +197,26 @@ private theorem continuous_jacobian_mul_extend (hf : ContDiffOn ℝ 1 f W) (hW :
       grassmannian.jacobian (fderiv ℝ f p.1) p.2 *
         extend (fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))) φ 0
           (pairImage f p) := by
-  have hJ := continuous_jacobian_fderiv (k := k) hf
+  have hbound (z) : ‖extend (fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)))
+      φ 0 z‖ ≤ max C 0 := by
+    rcases extend_eq_zero_or φ z with h | ⟨q, -, h⟩ <;> rw [h]
+    · simp
+    · exact (hC q).trans (le_max_left _ _)
   let U : Set (W × grassmannian ℝ E k) := {p | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0}
-  have hU : IsOpen U := isOpen_setOf_jacobian_fderiv_ne_zero hf
-  refine continuous_iff_continuousAt.2 fun p ↦ ?_
-  by_cases hp : grassmannian.jacobian (fderiv ℝ f p.1) p.2 = 0
-  · -- Near a zero of the Jacobian the product is small because `φ` is bounded.
-    have hbound (z) : ‖extend (fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)))
-        φ 0 z‖ ≤ max C 0 := by
-      rcases extend_eq_zero_or φ z with h | ⟨q, -, h⟩ <;> rw [h]
-      · simp
-      · exact (hC q).trans (le_max_left _ _)
-    rw [ContinuousAt, hp, zero_mul]
-    refine squeeze_zero_norm (a := fun p : W × grassmannian ℝ E k ↦
-      grassmannian.jacobian (fderiv ℝ f p.1) p.2 * max C 0) (fun p ↦ ?_) ?_
-    · rw [norm_mul, Real.norm_of_nonneg (grassmannian.jacobian_nonneg _ _)]
-      exact mul_le_mul_of_nonneg_left (hbound _) (grassmannian.jacobian_nonneg _ _)
-    · simpa [hp] using (hJ.tendsto p).mul_const (max C 0)
-  · refine (ContinuousOn.continuousAt (s := U) ?_ (hU.mem_nhds hp))
-    refine hJ.continuousOn.mul (continuousOn_iff_continuous_domRestrict.2 ?_)
-    -- On `U` the image pair is `(f x, df_x(range P))`, which depends continuously on the pair.
-    have hq : Continuous fun p : U ↦
-        ((⟨f p.val.1, hW p.val.1.property⟩, imagePlaneFDeriv f p) : W' × grassmannian ℝ F k) :=
-      (((continuous_comp_coe_fst hf).comp continuous_subtypeVal).subtype_mk _).prodMk
-        (continuous_imagePlaneFDeriv hf)
-    refine (hφ.comp hq).congr fun p ↦ ?_
-    rw [domRestrict_apply, ← mk_imagePlaneFDeriv_eq_pairImage p, comp_apply]
-    have hinj : Injective fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)) :=
-      Subtype.val_injective.prodMap Subtype.val_injective
-    exact (hinj.extend_apply φ 0
-      (⟨f p.val.1, hW p.val.1.property⟩, imagePlaneFDeriv f p)).symm
+  simp_rw [← smul_eq_mul]
+  refine (continuous_jacobian_fderiv hf).smul_of_continuousOn_of_isBoundedUnder
+    (continuousOn_iff_continuous_domRestrict.2 ?_) fun _ _ ↦ isBoundedUnder_of ⟨_, fun _ ↦ hbound _⟩
+  -- On `U` the image pair is `(f x, df_x(range P))`, which depends continuously on the pair.
+  have hq : Continuous fun p : U ↦
+      ((⟨f p.val.1, hW p.val.1.property⟩, imagePlaneFDeriv f p) : W' × grassmannian ℝ F k) :=
+    (((continuous_comp_coe_fst hf).comp continuous_subtypeVal).subtype_mk _).prodMk
+      (continuous_imagePlaneFDeriv hf)
+  refine (hφ.comp hq).congr fun p ↦ ?_
+  rw [domRestrict_apply, ← mk_imagePlaneFDeriv_eq_pairImage p, comp_apply]
+  have hinj : Injective fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)) :=
+    Subtype.val_injective.prodMap Subtype.val_injective
+  exact (hinj.extend_apply φ 0
+    (⟨f p.val.1, hW p.val.1.property⟩, imagePlaneFDeriv f p)).symm
 
 /-- If `f` is proper on `C`, then for a compact set `K` of pairs of `W' × G(F, k)` the positions
 `A` of the pairs of `K` form a compact set, and so do the pairs of `W × G(E, k)` over the points of

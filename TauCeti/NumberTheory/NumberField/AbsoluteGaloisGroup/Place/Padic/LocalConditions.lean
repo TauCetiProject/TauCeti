@@ -65,6 +65,7 @@ public section
 noncomputable section
 
 open Topology Filter Polynomial
+open scoped TauCeti.Perfectoid.ACris
 
 namespace TauCeti.GaloisRep
 
@@ -201,7 +202,7 @@ theorem PolyKillsAt.exists_linearFrob {s : Ω ≃ₐ[K] Ω} {P : (PadicAlgCl ℓ
     (h : PolyKillsAt K ρ A s P) (L : PadicPlaceEmbedding ℓ A) (hs : s ∈ A.decompositionSubgroup K)
     {m : ℕ} (hm : IsWeilPair ℓ (L.toGal K ⟨s, hs⟩) m) :
     ∃ β, IsLinearFrob (L.toGal K) ((decompRep K ρ A).restrictScalars ℤ_[ℓ]) ⟨s, hs⟩ m β ∧
-      P.eval₂ (coeffEnd ℓ V) β = 0 :=
+      P.eval₂ (baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) (PadicAlgCl ℓ) V) β = 0 :=
   (isKilledBy_iff_exists.1 (h.2 L hs m hm)).2
 
 end TauCeti.GaloisRep

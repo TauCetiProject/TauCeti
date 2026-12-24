@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Admissible
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.Action
 public import TauCeti.RepresentationTheory.RestrictScalars
-import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Admissibility over the localized period ring
@@ -121,26 +120,5 @@ theorem isMaxAdmissible_iff_span_eq_top
   rw [h]
   exact (Perfectoid.maxAdmissible_iff_periodComparison_surjective _ ht[ℓ] j (ρ := ρ)).trans
     (ρ.periodComparison_surjective_iff_span_eq_top (BMax ℓ) ℤ_[ℓ])
-
-section Coefficients
-
-variable {R : Type*} [CommRing R] [Algebra ℤ_[ℓ] R] [Module R V] [IsScalarTower ℤ_[ℓ] R V]
-
-variable (ℓ V) in
-/-- The coefficient action of `R` on `B_max ⊗ V`, through `V`. -/
-def coeffEnd : R →+* Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) :=
-  (Module.End.baseChangeHom ℤ_[ℓ] (BMax ℓ) V).toRingHom.comp
-    (Algebra.lsmul ℤ_[ℓ] ℤ_[ℓ] V).toRingHom
-
--- Not a `simp` lemma: `BMax ℓ` is reducible, so the discrimination tree key of the left side
--- unfolds it and has more than a million entries.
-theorem coeffEnd_tmul (a : R) (b : BMax ℓ) (v : V) :
-    coeffEnd ℓ V a (b ⊗ₜ[ℤ_[ℓ]] v) = b ⊗ₜ[ℤ_[ℓ]] (a • v) := by
-  unfold coeffEnd
-  -- Applied as terms: rewriting here unfolds the period ring and times out.
-  exact (DFunLike.congr_fun (RingHom.comp_apply _ _ a) _).trans
-    (Module.End.baseChangeHom_lsmul_tmul a b v)
-
-end Coefficients
 
 end TauCeti.GaloisRep
