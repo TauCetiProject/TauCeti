@@ -499,21 +499,16 @@ theorem toDoubleQuotient_doubleQuotientDesc {X : EllObj B} (a : P.obj (op X)) :
   have := D.hasProperty_iff.mp hf X
   have := D.hasProperty_iff.mp hl X
   have := D.hasProperty_iff.mp hs X
-  let g := X.baseChangeFunctorHom (D.rep X)
-  let φ := R.homEquiv.symm (P.map g.op a, D.universal X)
-  apply (cancel_epi (D.rep X).hom).mp
-  have hg : g.base ≫ D.toDoubleQuotient R hf hl hs a ≫ D.doubleQuotientDesc R t ht =
-      g.base ≫ t X a := calc
-    _ = (φ.base ≫ D.doubleQuotientπ R) ≫ D.doubleQuotientDesc R t ht :=
-      (Category.assoc _ _ _).symm.trans
-        (congrArg (· ≫ _) (D.comp_toDoubleQuotient R hf hl hs a g (D.universal X)))
-    _ = φ.base ≫ t V (R.homEquiv (𝟙 V)).1 := by
-      rw [Category.assoc, doubleQuotientπ_doubleQuotientDesc]
-    _ = t _ (P.map g.op a) := by simpa [φ] using base_comp_invariant R t ht φ
-    _ = _ := (ht g a).symm
-  have hbase : g.base = (D.rep X).hom := EllObj.baseChangeFunctorHom_base _
-  exact (congrArg (· ≫ D.toDoubleQuotient R hf hl hs a ≫ D.doubleQuotientDesc R t ht)
-    hbase.symm).trans (hg.trans (congrArg (· ≫ t X a) hbase))
+  refine (cancel_epi (D.rep X).hom).mp ?_
+  rw [← Category.assoc, rep_hom_comp_toDoubleQuotient]
+  -- the source of `D.rep X` is the base of the base change of `X` only by unfolding, so the
+  -- equations are composed as terms
+  exact (Category.assoc _ _ _).trans <|
+    (congrArg ((D.rigidification R a).base ≫ ·)
+      (D.doubleQuotientπ_doubleQuotientDesc R t ht)).trans <|
+    (base_comp_invariant R t ht _).trans <|
+    (congrArg (t _) (D.fst_homEquiv_rigidification_self R a)).trans <|
+    (ht _ a).symm.trans (congrArg (· ≫ t X a) (EllObj.baseChangeFunctorHom_base _))
 
 end Desc
 

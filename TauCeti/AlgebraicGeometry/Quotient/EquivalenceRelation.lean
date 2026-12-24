@@ -228,18 +228,22 @@ theorem affineCoequalizer_hom_ext {T : Scheme.{u}} [IsAffine T]
 `affineCoequalizerπ_affineCoequalizerDesc`. -/
 noncomputable def affineCoequalizerDesc {T : Scheme.{u}} [IsAffine T] (t : X ⟶ T)
     (ht : p₁ ≫ t = p₂ ≫ t) : p₁.affineCoequalizer p₂ ⟶ T :=
-  Spec.map (CommRingCat.ofHom (t.appTop.hom.codRestrict (p₁.appTop.hom.eqLocus p₂.appTop.hom)
-    fun a ↦ congr(($((comp_appTop p₁ t).symm.trans
-      ((congrArg appTop ht).trans (comp_appTop p₂ t)))).hom a))) ≫ T.isoSpec.inv
+  Spec.map (Fork.IsLimit.lift (CommRingCat.equalizerForkIsLimit p₁.appTop p₂.appTop) t.appTop
+    (by rw [← comp_appTop, ← comp_appTop, ht])) ≫ T.isoSpec.inv
 
 /-- The morphism induced on the affine coequalizer by `t` factors `t` through the projection. -/
 @[reassoc (attr := simp)]
 theorem affineCoequalizerπ_affineCoequalizerDesc {T : Scheme.{u}} [IsAffine T] (t : X ⟶ T)
     (ht : p₁ ≫ t = p₂ ≫ t) :
     p₁.affineCoequalizerπ p₂ ≫ affineCoequalizerDesc t ht = t := by
+  -- the inclusion of `affineCoequalizerπ_def` is the map of Mathlib's limiting fork by definition
+  have h : Spec.map (CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype) ≫
+      Spec.map (Fork.IsLimit.lift (CommRingCat.equalizerForkIsLimit p₁.appTop p₂.appTop) t.appTop
+        (by rw [← comp_appTop, ← comp_appTop, ht])) = Spec.map t.appTop :=
+    (Spec.map_comp _ _).symm.trans (congrArg Spec.map (Fork.IsLimit.lift_ι' _ _ _))
   rw [affineCoequalizerDesc, ← cancel_mono T.isoSpec.hom, Category.assoc, Category.assoc,
-    Iso.inv_hom_id, Category.comp_id, affineCoequalizerπ_def, Category.assoc, ← Spec.map_comp]
-  exact (Scheme.toSpecΓ_naturality t).symm
+    Iso.inv_hom_id, Category.comp_id, affineCoequalizerπ_def, Category.assoc]
+  exact (congrArg (X.toSpecΓ ≫ ·) h).trans (Scheme.toSpecΓ_naturality t).symm
 
 variable (p₁ p₂)
 

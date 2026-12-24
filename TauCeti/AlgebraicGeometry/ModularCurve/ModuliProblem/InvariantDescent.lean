@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
 import Mathlib.CategoryTheory.Sites.Hypercover.Subcanonical
 
 /-!
-# Descent of invariants from a rigidified elliptic family
+# Descent of invariants of a moduli problem
 
 Let `(V, s)` be an object of `Ell/B` with a structure `s` of a moduli problem `P` which covers `P`
 fppf-locally: every structure on every object of `Ell/B` is, on an fppf covering of its base, the

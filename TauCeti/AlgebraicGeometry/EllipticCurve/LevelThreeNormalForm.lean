@@ -837,11 +837,7 @@ instance isStandardSmoothOfRelativeDimension :
     (curve_eq ▸ inferInstanceAs curve.IsElliptic) |>.1
   let f : MvPolynomial (Fin 2) ℤ →+* Ring :=
     (algebraMap PolyRing Ring).comp (Ideal.Quotient.mk (Ideal.span {F}))
-  have hF : f F = 0 := by
-    rw [RingHom.comp_apply,
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self F), map_zero]
-  have hζ : f (X 1) ^ 2 + f (X 1) + 1 = 0 := by
-    simpa only [F, map_add, map_pow, map_one] using hF
+  have hζ : f (X 1) ^ 2 + f (X 1) + 1 = 0 := rootOfUnity_sq_add_rootOfUnity_add_one
   -- `d` is the image of the derivative `2ζ + 1` of `ζ² + ζ + 1`, a unit since its square is `-3`
   have hd : MvPolynomial.pderiv 1 F = 2 * X 1 + 1 := by simp [F]
   have hsq : (f (MvPolynomial.pderiv 1 F)) ^ 2 = -3 := by

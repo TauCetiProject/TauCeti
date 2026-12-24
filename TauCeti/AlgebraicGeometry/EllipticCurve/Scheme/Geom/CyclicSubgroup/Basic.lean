@@ -183,6 +183,7 @@ theorem IsCyclicSubgroup.ker_torsionι_le (h : E.IsCyclicSubgroup I N) :
     Scheme.IdealSheafData.ker_subschemeι] using hker
 
 /-- The zero section is the unique cyclic subgroup scheme of order one. -/
+@[simp]
 theorem isCyclicSubgroup_one_iff : E.IsCyclicSubgroup I 1 ↔ I = E.zero.ker := by
   have eq_zero {J : E.carrier.IdealSheafData} (h : E.IsCyclicSubgroup J 1) : J = E.zero.ker := by
     apply le_antisymm
