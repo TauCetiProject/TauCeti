@@ -121,33 +121,24 @@ variable {R E F G : Type*} [CommRing R] [TopologicalSpace R]
 
 include hT hU hle
 
-private theorem exists_mem_domain_mem_closure
-    (hn : ∀ x : S, ‖U ⟨x, hle x.property⟩‖ ≤ ‖T ⟨x, hT.le_domain x.property⟩‖) (x : T.domain) :
-    ∃ hx : (x : E) ∈ U.domain, (T x, U ⟨x, hx⟩) ∈ _root_.closure (Set.range fun z : S ↦
-      (T ⟨z, hT.le_domain z.property⟩, U ⟨z, hle z.property⟩)) := by
-  obtain ⟨hx, h⟩ := T.exists_mem_domain_mem_closure_of_graph_subset_closure
-    (fun z hz ↦ hle (domRestrict_domain_le T S hz))
-    (hT.graph_subset_of_isClosed isClosed_closure subset_closure) hU
-    (fun z ↦ hn ⟨z, domRestrict_domain_le T S z.property⟩) x
-  refine ⟨hx, closure_mono ?_ h⟩
-  rintro _ ⟨z, rfl⟩
-  exact ⟨⟨z, domRestrict_domain_le T S z.property⟩, rfl⟩
-
 /-- A norm bound on a graph core forces domain inclusion for a closed comparison operator. -/
 theorem domain_le_of_norm_le
     (hn : ∀ x : S, ‖U ⟨x, hle x.property⟩‖ ≤ ‖T ⟨x, hT.le_domain x.property⟩‖) :
     T.domain ≤ U.domain :=
-  fun x hx ↦ (exists_mem_domain_mem_closure hT hU hle hn ⟨x, hx⟩).choose
+  fun x hx ↦ (T.exists_mem_domain_mem_closure_of_graph_subset_closure
+    (fun _ hz ↦ hle (domRestrict_domain_le T S hz))
+    (hT.graph_subset_of_isClosed isClosed_closure subset_closure) hU
+    (fun z ↦ hn ⟨z, domRestrict_domain_le T S z.property⟩) ⟨x, hx⟩).choose
 
 /-- Equality of the output norms on a graph core extends to every domain vector. -/
 theorem norm_apply_eq_of_norm_eq
     (hn : ∀ x : S, ‖T ⟨x, hT.le_domain x.property⟩‖ = ‖U ⟨x, hle x.property⟩‖) (x : T.domain) :
     ‖T x‖ = ‖U ⟨x, hT.domain_le_of_norm_le hU hle (fun z ↦ (hn z).ge) x.property⟩‖ := by
-  obtain ⟨hx, h⟩ := exists_mem_domain_mem_closure hT hU hle (fun z ↦ (hn z).ge) x
-  apply closure_minimal (t := {p : F × G | ‖p.1‖ = ‖p.2‖}) _
-    (isClosed_eq (continuous_norm.comp continuous_fst) (continuous_norm.comp continuous_snd)) h
-  rintro _ ⟨z, rfl⟩
-  exact hn z
+  obtain ⟨_, h⟩ := T.exists_mem_domain_norm_eq_of_graph_subset_closure
+    (fun _ hz ↦ hle (domRestrict_domain_le T S hz))
+    (hT.graph_subset_of_isClosed isClosed_closure subset_closure) hU
+    (fun z ↦ (hn ⟨z, domRestrict_domain_le T S z.property⟩).symm) x
+  exact h.symm
 
 omit hT hU hle
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
-public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
+public import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Relative bounds on graph-dense restrictions and cores
