@@ -17,6 +17,7 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 /-!
 # Base change of a section of a scheme morphism
 
+A morphism `φ : T' ⟶ T` over `S` induces `φ × id_X : T' ×_S X ⟶ T ×_S X` (`baseChangeMap`).
 A `T`-point `x : T ⟶ X` of `X` over `S` has a graph `T ⟶ T ×_S X`, a section of the
 projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change along morphisms
 `T' ⟶ T` over `S`, and form pullback squares with the induced morphisms
@@ -58,6 +59,44 @@ universe u
 noncomputable section
 
 variable {S X : Scheme.{u}} {f : X ⟶ S} {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S)
+
+section BaseChangeMap
+
+variable (f) {T T' T'' : Over S}
+
+/-- The morphism `φ × id_X : T' ×_S X ⟶ T ×_S X` induced by a morphism `φ : T' ⟶ T` over `S`. It is
+the value on `φ` of the functor `Over.pullback f` (`baseChangeMap_def`), named so that
+simplification does not expand it into a `pullback.lift` inside functors that depend on it. -/
+def baseChangeMap (φ : T' ⟶ T) : pullback T'.hom f ⟶ pullback T.hom f :=
+  ((Over.pullback f).map φ).left
+
+/-- The morphism `φ × id_X` is the value on `φ` of the base change functor `T ↦ T ×_S X`, the form
+in which it appears in the lemmas on `graphSection`. -/
+theorem baseChangeMap_def (φ : T' ⟶ T) : baseChangeMap f φ = ((Over.pullback f).map φ).left :=
+  (rfl)
+
+/-- On the first factor, `φ × id_X` is `φ`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_fst (φ : T' ⟶ T) :
+    baseChangeMap f φ ≫ pullback.fst T.hom f = pullback.fst T'.hom f ≫ φ.left := by
+  simp [baseChangeMap]
+
+/-- On the second factor, `φ × id_X` is the identity. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMap_snd (φ : T' ⟶ T) :
+    baseChangeMap f φ ≫ pullback.snd T.hom f = pullback.snd T'.hom f := by
+  simp [baseChangeMap]
+
+@[simp]
+theorem baseChangeMap_id (T : Over S) : baseChangeMap f (𝟙 T) = 𝟙 _ := by
+  apply pullback.hom_ext <;> simp
+
+@[reassoc]
+theorem baseChangeMap_comp (ψ : T'' ⟶ T') (φ : T' ⟶ T) :
+    baseChangeMap f (ψ ≫ φ) = baseChangeMap f ψ ≫ baseChangeMap f φ := by
+  apply pullback.hom_ext <;> simp
+
+end BaseChangeMap
 
 /-- The **graph** `T ⟶ T ×_S X` of a `T`-point `x : T ⟶ X` of `X` over `S`: the section of the
 projection `T ×_S X ⟶ T` whose second component is `x`. -/

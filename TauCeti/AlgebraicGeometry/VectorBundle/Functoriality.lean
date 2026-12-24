@@ -364,6 +364,40 @@ lemma pullbackCompIsoOfCommSq_id_inv_app (σ : X ⟶ Y)
   simp only [Functor.id_map, eqToHom_map] at hn
   rw [← reassoc_of% hn, eqToHom_trans_assoc]
 
+/-- The comparison around a square whose vertical maps are propositionally identities is given by
+the two identity comparisons. For the identity square itself this is
+`pullbackCompIsoOfCommSq_id_inv_app`. -/
+lemma pullbackCompIsoOfCommSq_hom_app_of_eq_id {σ : X ⟶ Y} {l : X ⟶ X} {r : Y ⟶ Y}
+    (hl : l = 𝟙 X) (hr : r = 𝟙 Y) (sq : CommSq σ l r σ) (M : FiniteLocallyFreeSheaf Y) :
+    (pullbackCompIsoOfCommSq sq).hom.app M ≫
+        eqToHom (congrArg (fun k ↦ (pullback k).obj ((pullback σ).obj M)) hl) ≫
+          (pullbackId X).hom.app ((pullback σ).obj M) =
+      (pullback σ).map
+        (eqToHom (congrArg (fun k ↦ (pullback k).obj M) hr) ≫ (pullbackId Y).hom.app M) := by
+  subst hl hr
+  rw [← cancel_epi ((pullbackCompIsoOfCommSq sq).inv.app M), Iso.inv_hom_id_app_assoc,
+    pullbackCompIsoOfCommSq_id_inv_app σ sq.w.symm]
+  simp [← Functor.map_comp]
+
+/-- The comparison around a square whose vertical maps are propositionally the composites of those
+of two pasted squares is the composite of the two comparisons, up to the pullback composition
+isomorphisms. For the pasted square itself this is `pullbackCompIsoOfCommSq_vert_comp_hom_app`. -/
+lemma pullbackCompIsoOfCommSq_hom_app_of_comp_eq
+    {Y Z W W' Z' : Scheme.{u}}
+    {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z} {l' : W ⟶ W'} {r' : Z ⟶ Z'}
+    {b' : W' ⟶ Z'} {l'' : X ⟶ W'} {r'' : Y ⟶ Z'} (hl : l ≫ l' = l'') (hr : r ≫ r' = r'')
+    (sq : CommSq t l r b) (sq' : CommSq b l' r' b') (sq'' : CommSq t l'' r'' b')
+    (M : FiniteLocallyFreeSheaf Z') :
+    (pullback t).map
+          ((pullbackComp r r').hom.app M ≫ eqToHom (congrArg (fun k ↦ (pullback k).obj M) hr)) ≫
+        (pullbackCompIsoOfCommSq sq'').hom.app M =
+      (pullbackCompIsoOfCommSq sq).hom.app ((pullback r').obj M) ≫
+        (pullback l).map ((pullbackCompIsoOfCommSq sq').hom.app M) ≫
+          (pullbackComp l l').hom.app ((pullback b').obj M) ≫
+            eqToHom (congrArg (fun k ↦ (pullback k).obj ((pullback b').obj M)) hl) := by
+  subst hl hr
+  simpa using pullbackCompIsoOfCommSq_vert_comp_hom_app sq sq' M
+
 end FiniteLocallyFreeSheaf
 
 end

@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
-public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
-public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 
 /-!
@@ -62,50 +61,7 @@ open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 noncomputable section
 
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
-  {X : Scheme.{u}} (f : X ⟶ Spec (.of k)) {S : Over (Spec (.of k))}
-
-namespace TwoLegShtuka
-
-/-- The morphism `φ × id_X : S' × X ⟶ S × X` induced by a morphism `φ : S' ⟶ S` over `k`. It is the
-value on `φ` of the functor `Over.pullback f` (`baseChangeMap_def`), named so that simplification
-does not expand it into a `pullback.lift` inside pullback functors. -/
-def baseChangeMap {S' S : Over (Spec (.of k))} (φ : S' ⟶ S) :
-    pullback S'.hom f ⟶ pullback S.hom f :=
-  ((Over.pullback f).map φ).left
-
-/-- The morphism `φ × id_X` is the value on `φ` of the base change functor `S ↦ S × X`, the form in
-which it appears in the API of `graphSection`. -/
-theorem baseChangeMap_def {S' S : Over (Spec (.of k))} (φ : S' ⟶ S) :
-    baseChangeMap f φ = ((Over.pullback f).map φ).left :=
-  (rfl)
-
-@[reassoc (attr := simp)]
-theorem baseChangeMap_fst {S' S : Over (Spec (.of k))} (φ : S' ⟶ S) :
-    baseChangeMap f φ ≫ pullback.fst S.hom f = pullback.fst S'.hom f ≫ φ.left := by
-  simp [baseChangeMap]
-
-@[reassoc (attr := simp)]
-theorem baseChangeMap_snd {S' S : Over (Spec (.of k))} (φ : S' ⟶ S) :
-    baseChangeMap f φ ≫ pullback.snd S.hom f = pullback.snd S'.hom f := by
-  simp [baseChangeMap]
-
-@[simp]
-theorem baseChangeMap_id (S : Over (Spec (.of k))) : baseChangeMap f (𝟙 S) = 𝟙 _ := by
-  apply pullback.hom_ext <;> simp
-
-@[reassoc]
-theorem baseChangeMap_comp {S'' S' S : Over (Spec (.of k))} (ψ : S'' ⟶ S') (φ : S' ⟶ S) :
-    baseChangeMap f (ψ ≫ φ) = baseChangeMap f ψ ≫ baseChangeMap f φ := by
-  apply pullback.hom_ext <;> simp
-
-/-- The endomorphism `Frob_S × id_X` of `S × X`, for the `q`-power Frobenius `Frob_S` of `S`. -/
-abbrev frobeniusMap (ha : Nat.card k = p ^ a) (S : Over (Spec (.of k))) :
-    pullback S.hom f ⟶ pullback S.hom f :=
-  baseChangeMap f (qPowerFrobeniusOver k a ha S)
-
-end TwoLegShtuka
-
-variable {f}
+  {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {S : Over (Spec (.of k))}
 
 /-- A **two-leg shtuka** of rank `r` over `S`, with legs `pole zero : S ⟶ X`, is a diagram
 `E₀ ⟶ E₁ ⟵ E₂` of vector bundles of rank `r` on `S × X` in which `E₀ ⟶ E₁` is an elementary
@@ -130,7 +86,7 @@ structure TwoLegShtuka (ha : Nat.card k = p ^ a) (pole zero : S ⟶ Over.mk f) (
   zeroMap : E₂ ⟶ E₁
   /-- The isomorphism `(Frob_S × id_X)^* E₀ ≅ E₂`. -/
   frobeniusIso :
-    (FiniteLocallyFreeSheaf.pullback (TwoLegShtuka.frobeniusMap f ha S)).obj E₀ ≅ E₂
+    (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).obj E₀ ≅ E₂
   isElementaryModification_poleMap :
     Scheme.Modules.IsElementaryModification (graphSection pole) poleMap.hom
   isElementaryModification_zeroMap :
@@ -167,8 +123,8 @@ structure Hom (E F : TwoLegShtuka ha pole zero r) where
   poleMap_comm : E.poleMap ≫ hom₁ = hom₀ ≫ F.poleMap := by cat_disch
   zeroMap_comm : E.zeroMap ≫ hom₁ = hom₂ ≫ F.zeroMap := by cat_disch
   frobeniusIso_comm : E.frobeniusIso.hom ≫ hom₂ =
-    (FiniteLocallyFreeSheaf.pullback (frobeniusMap f ha S)).map hom₀ ≫ F.frobeniusIso.hom := by
-      cat_disch
+    (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).map hom₀ ≫
+      F.frobeniusIso.hom := by cat_disch
 
 attribute [reassoc] Hom.poleMap_comm Hom.zeroMap_comm Hom.frobeniusIso_comm
 
@@ -250,7 +206,8 @@ def isoMk {E F : TwoLegShtuka ha pole zero r} (e₀ : E.E₀ ≅ F.E₀) (e₁ :
     (e₂ : E.E₂ ≅ F.E₂) (h : E.poleMap ≫ e₁.hom = e₀.hom ≫ F.poleMap)
     (h' : E.zeroMap ≫ e₁.hom = e₂.hom ≫ F.zeroMap)
     (hσ : E.frobeniusIso.hom ≫ e₂.hom =
-      (FiniteLocallyFreeSheaf.pullback (frobeniusMap f ha S)).map e₀.hom ≫ F.frobeniusIso.hom) :
+      (FiniteLocallyFreeSheaf.pullback (frobeniusBaseChangeMap f ha S)).map e₀.hom ≫
+        F.frobeniusIso.hom) :
     E ≅ F where
   hom := { hom₀ := e₀.hom, hom₁ := e₁.hom, hom₂ := e₂.hom }
   inv :=
@@ -276,24 +233,6 @@ theorem isIso_iff {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
   exact (isoMk (asIso φ.hom₀) (asIso φ.hom₁) (asIso φ.hom₂) φ.poleMap_comm φ.zeroMap_comm
     φ.frobeniusIso_comm).isIso_hom
 
-/-- The pullback to `S × X` of a sheaf on `X` is canonically its own Frobenius twist, since
-`Frob_S × id_X` is a morphism over `X`. -/
-def frobeniusPullbackIso (ha : Nat.card k = p ^ a) (S : Over (Spec (.of k))) :
-    FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f) ⋙
-        FiniteLocallyFreeSheaf.pullback (frobeniusMap f ha S) ≅
-      FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f) :=
-  FiniteLocallyFreeSheaf.pullbackComp _ _ ≪≫
-    eqToIso (congrArg (fun g ↦ FiniteLocallyFreeSheaf.pullback g) (by simp))
-
-/-- The isomorphism `(Frob_S × id_X)^* V_S ≅ V_S` is the composition isomorphism of pullback,
-followed by transport along `(Frob_S × id_X) ≫ pr_X = pr_X`. -/
-theorem frobeniusPullbackIso_hom_app (ha : Nat.card k = p ^ a) (S : Over (Spec (.of k)))
-    (V : FiniteLocallyFreeSheaf X) :
-    (frobeniusPullbackIso (f := f) ha S).hom.app V =
-      (FiniteLocallyFreeSheaf.pullbackComp (frobeniusMap f ha S) (pullback.snd S.hom f)).hom.app V ≫
-        eqToHom (by simp) := by
-  simp [frobeniusPullbackIso]
-
 /-- **Shtukas with coinciding legs.** Let `V` be a vector bundle of rank `r` on `X`, and let
 `j : V_S ⟶ E₁` be an elementary modification, along the graph of `x : S ⟶ X`, of its pullback `V_S`
 to `S × X`. As `V_S` is its own Frobenius twist, `V_S ⟶ E₁ ⟵ V_S` is a two-leg shtuka
@@ -312,7 +251,7 @@ def ofModification (ha : Nat.card k = p ^ a) (x : S ⟶ Over.mk f) (V : FiniteLo
   rank₁ := hE₁
   poleMap := j
   zeroMap := j
-  frobeniusIso := (frobeniusPullbackIso ha S).app V
+  frobeniusIso := (FiniteLocallyFreeSheaf.frobeniusPullbackIso ha S).app V
   isElementaryModification_poleMap := hj
   isElementaryModification_zeroMap := hj
 

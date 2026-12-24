@@ -108,13 +108,15 @@ theorem exact_of_forall_exact_app {S : ShortComplex X.Modules} [(kernel S.g).IsQ
   rw [← happ]
   exact (ModuleCat.epi_iff_surjective _).1 hepi
 
-/-- A morphism of quasicoherent modules that is injective on the sections over each member of an
-affine open cover is a monomorphism. -/
-theorem Hom.mono_of_forall_injective_app {M N : X.Modules} [M.IsQuasicoherent]
-    [N.IsQuasicoherent] (φ : M ⟶ N) {ι : Type*} {V : ι → X.Opens} (hV : ∀ i, IsAffineOpen (V i))
-    (hcov : ⨆ i, V i = ⊤) (h : ∀ i, Function.Injective (φ.app (V i))) : Mono φ := by
+/-- A morphism of modules whose kernel is quasicoherent, for instance a morphism of quasicoherent
+modules, is a monomorphism if it is injective on the sections over each member of an affine open
+cover. -/
+theorem Hom.mono_of_forall_injective_app {M N : X.Modules} (φ : M ⟶ N)
+    [hφ : (kernel φ).IsQuasicoherent] {ι : Type*} {V : ι → X.Opens}
+    (hV : ∀ i, IsAffineOpen (V i)) (hcov : ⨆ i, V i = ⊤)
+    (h : ∀ i, Function.Injective (φ.app (V i))) : Mono φ := by
   let S : ShortComplex X.Modules := .mk (0 : M ⟶ M) φ zero_comp
-  have : (kernel S.g).IsQuasicoherent := inferInstanceAs (kernel φ).IsQuasicoherent
+  have : (kernel S.g).IsQuasicoherent := hφ
   refine (S.exact_iff_mono rfl).mp (exact_of_forall_exact_app hV hcov fun i y ↦ ?_)
   simpa [S, Hom.zero_app, eq_comm] using map_eq_zero_iff _ (h i)
 

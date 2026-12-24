@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Flat.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
+import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.IsBaseChange
 
@@ -26,7 +27,7 @@ follow from the corresponding statements for sections over affine opens.
 
 Over an arbitrary base `S`, a short exact sequence of quasi-coherent sheaves on `X` whose last term
 is flat over `S` stays short exact after pullback to `X ×[S] S'`, for every `S' ⟶ S`
-(`AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isPullback`).
+(`AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isPullback_of_flat_X₃`).
 -/
 
 public section
@@ -81,22 +82,6 @@ section BaseChange
 
 variable {X X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'} {g : S' ⟶ S} {g' : X' ⟶ X}
 
-/-- The affine opens `g'⁻¹ U ⊓ f'⁻¹ W'` cover the fibre product `X' = X ×[S] S'`, where `U` and
-`W'` lie over a common affine open of `S`. -/
-private theorem iSup_preimage_inf_preimage_eq_top (w : g' ≫ f = f' ≫ g) :
-    ⨆ i : {i : S.affineOpens × X.affineOpens × S'.affineOpens //
-      i.2.1.val ≤ f ⁻¹ᵁ i.1.val ∧ i.2.2.val ≤ g ⁻¹ᵁ i.1.val},
-      g' ⁻¹ᵁ i.val.2.1.val ⊓ f' ⁻¹ᵁ i.val.2.2.val = ⊤ := by
-  refine TopologicalSpace.Opens.ext (Set.eq_univ_of_forall fun x ↦ ?_)
-  obtain ⟨W, hW, hxW, -⟩ :=
-    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (f (g' x)))
-  obtain ⟨U, hU, hxU, hUW⟩ := exists_isAffineOpen_mem_and_subset (U := f ⁻¹ᵁ W) hxW
-  have hxW' : f' x ∈ g ⁻¹ᵁ W := by
-    rwa [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, ← w, Scheme.Hom.comp_apply]
-  obtain ⟨W', hW', hxW', hWW'⟩ := exists_isAffineOpen_mem_and_subset hxW'
-  exact TopologicalSpace.Opens.mem_iSup.mpr
-    ⟨⟨⟨⟨W, hW⟩, ⟨U, hU⟩, ⟨W', hW'⟩⟩, hUW, hWW'⟩, hxU, hxW'⟩
-
 /-- The first map of a short exact sequence whose last term is flat over the base stays injective
 after base change, on sections over `g'⁻¹ U ⊓ f'⁻¹ W'`, where the affine opens `U` of `X` and `W'`
 of `S'` lie over a common affine open `W` of `S`. -/
@@ -114,15 +99,15 @@ private theorem injective_pullback_map_app_of_flat (H : IsPullback g' f' f g)
   let : Algebra Γ(S', W'.val) Γ(X', V) := (f'.appLE W' V inf_le_right).hom.toAlgebra
   let (M : X.Modules) : Module Γ(S, W.val) Γ(M, U.val) := Module.compHom _ (f.appLE W U hUW).hom
   have (M : X.Modules) : IsScalarTower Γ(S, W.val) Γ(X, U.val) Γ(M, U.val) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
+    .of_compHom ..
   let (N : X'.Modules) : Module Γ(S', W'.val) Γ(N, V) :=
     Module.compHom _ (f'.appLE W' V inf_le_right).hom
   have (N : X'.Modules) : IsScalarTower Γ(S', W'.val) Γ(X', V) Γ(N, V) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
+    .of_compHom ..
   let (N : X'.Modules) : Module Γ(S, W.val) Γ(N, V) :=
     Module.compHom _ (algebraMap Γ(S, W.val) Γ(S', W'.val))
   have (N : X'.Modules) : IsScalarTower Γ(S, W.val) Γ(S', W'.val) Γ(N, V) :=
-    .of_algebraMap_smul fun _ _ ↦ rfl
+    .of_compHom ..
   -- The sections of `g'^* M` over `V` are `Γ(S', W') ⊗[Γ(S, W)] Γ(M, U)`.
   have hbc (M : X.Modules) [M.IsQuasicoherent] :=
     Scheme.Hom.isBaseChange_pullbackSectionsLEBaseLinear g' M H W.property W'.property hWW'
@@ -149,7 +134,7 @@ private theorem injective_pullback_map_app_of_flat (H : IsPullback g' f' f g)
 sheaves on `X` with `M₃` flat over `S`: over an affine open of `X` lying over an affine open `W` of
 `S`, the sections of `M₃` are flat over `Γ(S, W)`. Then the pullback of the sequence to `X'` is
 short exact. Neither `S' ⟶ S` nor `X ⟶ S` need be flat. -/
-theorem shortExact_map_pullback_of_isPullback (H : IsPullback g' f' f g)
+theorem shortExact_map_pullback_of_isPullback_of_flat_X₃ (H : IsPullback g' f' f g)
     {T : ShortComplex X.Modules} (hT : T.ShortExact) [T.X₁.IsQuasicoherent]
     [T.X₃.IsQuasicoherent]
     (h₃ : ∀ (W : S.affineOpens) (U : X.affineOpens) (e : U.val ≤ f ⁻¹ᵁ W.val),
@@ -163,14 +148,11 @@ theorem shortExact_map_pullback_of_isPullback (H : IsPullback g' f' f g)
       mono_f := this
       epi_g := inferInstanceAs (Epi ((pullback g').map T.g)) }
   -- It suffices to consider sections over the affine opens `V = g'⁻¹ U ⊓ f'⁻¹ W'`.
-  refine Hom.mono_of_forall_injective_app _ ?_ (iSup_preimage_inf_preimage_eq_top H.w) ?_
-  · rintro ⟨⟨W, U, W'⟩, hUW, hWW'⟩
-    have : IsAffine U.val := U.property
-    have : IsAffine W.val := W.property
-    have : IsAffine W'.val := W'.property
-    exact IsAffine.of_isIso (Scheme.Hom.isPullback_resLE H hWW' hUW rfl).isoPullback.hom
-  rintro ⟨⟨W, U, W'⟩, hUW, hWW'⟩
-  exact injective_pullback_map_app_of_flat H hT hUW hWW' (h₃ W U hUW)
+  exact Hom.mono_of_forall_injective_app _
+    (fun ⟨⟨W, U, W'⟩, hUW, hWW'⟩ ↦
+      H.isAffineOpen_preimage_inf_preimage W.property U.property W'.property hUW hWW')
+    H.toCommSq.iSup_preimage_inf_preimage_affineOpens_eq_top
+    fun ⟨⟨W, U, _⟩, hUW, hWW'⟩ ↦ injective_pullback_map_app_of_flat H hT hUW hWW' (h₃ W U hUW)
 
 end BaseChange
 

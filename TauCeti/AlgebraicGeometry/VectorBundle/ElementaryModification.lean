@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
@@ -37,6 +38,8 @@ one after every base change `S' ⟶ S`, flat or not (`IsElementaryModification.p
 * `AlgebraicGeometry.Scheme.Modules.isElementaryModification_iff_of_iso`: invariance under
   isomorphisms of the source and of the target.
 * `AlgebraicGeometry.Scheme.Modules.IsElementaryModification.pullback`: stability under base change.
+* `AlgebraicGeometry.Scheme.Modules.IsElementaryModification.pullback_baseChangeMap`: the case of
+  the graph of a `T`-point `T ⟶ X` and the base change along `T' ⟶ T`.
 * `AlgebraicGeometry.Scheme.Modules.isElementaryModification_sheafι`: the ideal sheaf of a closed
   subscheme `V` is an elementary modification of the structure sheaf along the inclusion of `V`.
 
@@ -115,8 +118,8 @@ private theorem flat_pushforward_section {π : Z ⟶ S} [IsSeparated π] (hγ : 
     have h : (𝟙 S : S ⟶ S).appLE W _ hVW = π.appLE W U e ≫ γ.app U := by
       rw [γ.app_eq_appLE, Scheme.Hom.appLE_comp_appLE]
       simp only [hγ]
-    rw [RingHom.algebraMap_toAlgebra, h]
-    rfl
+    rw [RingHom.algebraMap_toAlgebra, h, CommRingCat.comp_apply]
+    exact (pushforward_obj_smul γ L _ m).symm
   have : Module.Flat Γ(S, W.val) Γ(S, γ ⁻¹ᵁ U.val) := (𝟙 S : S ⟶ S).flat_appLE W.property hV hVW
   have : Module.Projective Γ(S, γ ⁻¹ᵁ U.val) Γ((pushforward γ).obj L, U.val) :=
     ((L.isFiniteLocallyFree_iff_forall_isAffineOpen).mp ⟨inferInstance, inferInstance⟩ _ hV).2
@@ -136,7 +139,8 @@ theorem IsElementaryModification.pullback {π : Z ⟶ S} [IsSeparated π] {π' :
   have : M.IsQuasicoherent := (isQuasicoherent Z).prop_of_iso
     ((kernelIsKernel q).conePointUniqueUpToIso hS.fIsKernel)
     (inferInstanceAs (kernel q).IsQuasicoherent)
-  have hS' := shortExact_map_pullback_of_isPullback H hS (flat_pushforward_section hγ hL)
+  have hS' :=
+    shortExact_map_pullback_of_isPullback_of_flat_X₃ H hS (flat_pushforward_section hγ hL)
   -- The square formed by the two sections is cartesian, so `g'^* γ_* L ≅ γ'_* g^* L`.
   have Hγ : IsPullback g γ' γ g' := (IsPullback.of_right
     (by simpa only [hγ, hγ'] using IsPullback.id_horiz g) w H.flip).flip
@@ -159,6 +163,21 @@ theorem isElementaryModification_pullback_map_hom_iff (g : Z' ⟶ Z) {γ : S ⟶
       IsElementaryModification γ ((Scheme.Modules.pullback g).map φ.hom) :=
   isElementaryModification_iff_of_iso (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj g E))
     (eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj g F)) (by simp)
+
+/-- Let `X` be separated over `B` and let `j : E ⟶ F` be a morphism of vector bundles on `T ×_B X`
+that is an elementary modification along the graph of `x : T ⟶ X`. Then its pullback along
+`φ × id_X`, for `φ : T' ⟶ T`, is an elementary modification along the graph of `φ ≫ x`. -/
+theorem IsElementaryModification.pullback_baseChangeMap {B X : Scheme.{u}} {f : X ⟶ B}
+    [IsSeparated f] {T T' : Over B} (φ : T' ⟶ T) {x : T ⟶ Over.mk f} {x' : T' ⟶ Over.mk f}
+    (hx : φ ≫ x = x') {E F : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)} {j : E ⟶ F}
+    (hj : IsElementaryModification (graphSection x) j.hom) :
+    IsElementaryModification (graphSection x')
+      ((FiniteLocallyFreeSheaf.pullback (baseChangeMap f φ)).map j).hom := by
+  subst hx
+  rw [baseChangeMap_def]
+  exact (isElementaryModification_pullback_map_hom_iff _ j).mpr
+    (hj.pullback (Over.isPullback_pullback_map_left f φ) (graphSection_fst x)
+      (graphSection_fst (φ ≫ x)) (graphSection_comp_pullback_map φ x))
 
 /-- The ideal sheaf `I ⟶ 𝒪_X` of a closed subscheme `V(I)` is an elementary modification along the
 inclusion `V(I) ⟶ X`: its cokernel is the direct image of the structure sheaf of `V(I)`. -/
