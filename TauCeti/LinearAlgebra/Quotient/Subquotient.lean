@@ -225,19 +225,24 @@ theorem exists_surjective_quotSpanSingleton_subquotient
     (hQ : Q ≤ R ∙ (x : M) ⊔ P) (hδ : δ • (x : M) ∈ P) :
     ∃ f : (R ⧸ span R {δ}) →ₗ[R] Q.Subquotient P, Function.Surjective f ∧
       f (Quotient.mk 1) = Quotient.mk x := by
-  let g := toSpanSingleton R (Q.Subquotient P) (Quotient.mk x)
-  have hg : span R {δ} ≤ ker g := by
-    simp only [span_singleton_le_iff_mem, mem_ker, g, toSpanSingleton_apply, ← Quotient.mk_smul]
-    exact (Subquotient.mk_eq_zero_iff _).mpr hδ
-  refine ⟨liftQ _ g hg, fun z ↦ ?_, by simp [g]⟩
-  obtain ⟨v, rfl⟩ := Quotient.mk_surjective _ z
-  obtain ⟨u, hu, w, hw, huv⟩ := mem_sup.mp (hQ v.property)
-  obtain ⟨a, rfl⟩ := mem_span_singleton.mp hu
-  refine ⟨Quotient.mk a, ?_⟩
-  rw [liftQ_apply]
-  unfold g
-  rw [toSpanSingleton_apply, ← Quotient.mk_smul, eq_comm,
-    Subquotient.mk_eq_mk_iff, ← huv]
-  simpa only [Submodule.coe_smul, add_sub_cancel_left] using hw
+  let g := toSpanSingleton R M (x : M)
+  have hg : ⊤ ≤ Q.comap g := by
+    rw [← map_le_iff_le_comap, map_top, range_toSpanSingleton, span_singleton_le_iff_mem]
+    exact x.property
+  have hd : span R {δ} ≤ P.comap g := by
+    rw [span_singleton_le_iff_mem]
+    exact hδ
+  let e := subquotientEquivOfEqTop (span R {δ}) rfl
+  refine ⟨(Subquotient.map g hg hd).comp e.symm.toLinearMap, ?_, ?_⟩
+  · have hs : Function.Surjective (Subquotient.map g hg hd) := by
+      rw [Subquotient.map_surjective_iff, map_top, range_toSpanSingleton]
+      exact hQ
+    exact hs.comp e.symm.surjective
+  · have he : e.symm (Quotient.mk 1) = Quotient.mk (⟨1, mem_top⟩ : (⊤ : Submodule R R)) :=
+      by simp [LinearEquiv.symm_apply_eq, e]
+    rw [comp_apply, LinearEquiv.coe_toLinearMap, he, Subquotient.map_mk]
+    apply congrArg Quotient.mk
+    apply Subtype.ext
+    simp [g]
 
 end Submodule
