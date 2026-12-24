@@ -107,6 +107,8 @@ theorem mu_sq_dvd_smul_mu_sub (ε : PreTilt 𝓞_ℂ_[p] p)
     mu p ε ^ 2 ∣ g • mu p ε - TauCeti.WittVector.padicIntHom p (PreTilt 𝓞_ℂ_[p] p)
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv) * mu p ε := by
   set e := PadicComplexInt.integerEquiv p
+  have : Fact ¬IsUnit (p : 𝒪[ℂ_[p]]) := ⟨fun h ↦ (Fact.out : ¬IsUnit (p : 𝓞_ℂ_[p]))
+    (by simpa only [map_natCast] using h.map e.symm.toRingHom)⟩
   -- move `ε` to the tilt of `𝒪[ℂ_[p]]`, apply the general statement there, and move back
   set E := PreTilt.mapEquiv p e
   have hε' : IsPrimitiveRoot

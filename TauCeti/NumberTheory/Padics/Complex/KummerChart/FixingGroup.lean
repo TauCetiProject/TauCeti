@@ -21,7 +21,6 @@ import TauCeti.NumberTheory.LocalField.Monogenic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.NumberTheory.LocalField.Unramified.Factorization
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
-import TauCeti.NumberTheory.Padics.Complex.ThetaConst
 import TauCeti.RingTheory.Perfectoid.Chart.Constants
 import TauCeti.RingTheory.Perfectoid.Chart.Existence
 import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
@@ -119,12 +118,19 @@ theorem fixes_roots_iff_map_map_subtype_eq {f : ℕ} (hf : f ≠ 0)
         WittVector.map (PreTilt.map p (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p]))
           (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype a) =
         WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype a := by
-  have hlift (a : WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f)) :
+  have hlift : ∀ a : WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f),
       ∃ y : PadicAlgCl p, (algebraMap (PadicAlgCl p) ℂ_[p]) y =
-        (𝓞_ℂ_[p]).subtype (TauCeti.Perfectoid.Chart.thetaConst p 𝓞_ℂ_[p] f a) :=
-    TauCeti.Perfectoid.Chart.exists_algebraMap_eq_thetaConst hf (𝓞_ℂ_[p]).subtype (fun x ↦ by
-      rw [_root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap]
-      exact PadicComplex.integralCoefficientMap_coe p x) a
+        (𝓞_ℂ_[p]).subtype (TauCeti.Perfectoid.Chart.thetaConst p 𝓞_ℂ_[p] f a) := by
+    refine TauCeti.Perfectoid.Chart.exists_thetaConst_lift hf
+      (algebraMap (PadicAlgCl p) ℂ_[p]) (𝓞_ℂ_[p]).subtype
+      (algebraMap ℤ_[p] (PadicAlgCl p)) ?_
+    ext x
+    simp only [RingHom.comp_apply, TauCeti.Perfectoid.Chart.thetaConst_apply,
+      TauCeti.WittVector.map_padicIntHom,
+      _root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientMap]
+    rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
+      ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
+    exact (PadicComplex.integralCoefficientMap_coe p x).symm
   have hp_nil : ¬IsNilpotent (p : PadicAlgCl p) := fun hnil ↦
     hp.out.ne_zero (Nat.cast_eq_zero.mp (IsNilpotent.eq_zero hnil))
   exact TauCeti.Perfectoid.Chart.fixes_roots_iff_map_map_subtype_eq_of_lift
