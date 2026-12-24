@@ -7,13 +7,12 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.EuclideanLin
-import Mathlib.FieldTheory.IsAlgClosed.Spectrum
+import Mathlib.Analysis.Matrix.Order
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Spectrum
-import TauCeti.Analysis.Normed.Algebra.Spectrum
 import TauCeti.Analysis.Normed.Group.Pi
-import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Euclidean operator norms and the largest Gram eigenvalue
@@ -39,8 +38,8 @@ matrix is nonempty for the zeroth power.
 A Hermitian matrix whose operator norm is at least `t > 0` has an eigenvalue at least `t`, or its
 negative has one.
 For a positive-semidefinite matrix `z`, `‖z - 1‖ ≤ ‖z * z - 1‖`
-(`Matrix.PosSemidef.l2_opNorm_sub_one_le_norm_mul_self_sub_one`): each eigenvalue `t + 1 ≥ 0`
-of `z` gives the eigenvalue `(t + 1) ^ 2 - 1` of `z * z - 1`, of absolute value at least `|t|`.
+(`Matrix.PosSemidef.l2_opNorm_sub_one_le_norm_mul_self_sub_one`), the matrix case of
+`IsSelfAdjoint.norm_sub_one_le_norm_mul_self_sub_one` for the isometric functional calculus.
 
 Off one eigendirection, the bilinear form of a Hermitian matrix is bounded by the largest
 remaining eigenvalue modulus: if `|μ_j| ≤ β` for every `j ≠ i₀` and `x` is orthogonal to
@@ -238,28 +237,16 @@ theorem IsHermitian.exists_le_mem_spectrum_or_of_le_norm {A : Matrix n n 𝕜} (
   · exact Or.inl ⟨_, hmem, h1⟩
   · exact Or.inr ⟨_, by rw [← spectrum.neg_eq]; exact Set.neg_mem_neg.2 hmem, h1⟩
 
-/-- For a positive semidefinite matrix `z`, `‖z - 1‖ ≤ ‖z * z - 1‖` in the `ℓ²` operator norm. -/
+open scoped MatrixOrder in
+/-- For a positive semidefinite matrix `z`, `‖z - 1‖ ≤ ‖z * z - 1‖` in the `ℓ²` operator norm.
+This is `IsSelfAdjoint.norm_sub_one_le_norm_mul_self_sub_one` for the matrix functional
+calculus. -/
 theorem PosSemidef.l2_opNorm_sub_one_le_norm_mul_self_sub_one {z : Matrix n n 𝕜}
     (hz : z.PosSemidef) : ‖z - 1‖ ≤ ‖z * z - 1‖ := by
   let := Matrix.l2OpNormedAlgebraReal (n := n) (𝕜 := 𝕜)
-  have hH : (z - 1).IsHermitian := hz.isHermitian.sub isHermitian_one
-  rw [hH.l2_opNorm_eq_norm_eigenvalues]
-  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i ↦ ?_
-  set t := hH.eigenvalues i
-  have hmem : t + 1 ∈ spectrum ℝ z := by
-    have hz1 : z = z - 1 + algebraMap ℝ (Matrix n n 𝕜) 1 := by rw [map_one, sub_add_cancel]
-    rw [hz1, ← spectrum.add_singleton_eq]
-    exact Set.add_mem_add (hH.eigenvalues_mem_spectrum_real i) (Set.mem_singleton 1)
-  have ht : 0 ≤ t + 1 := by
-    have h := hmem
-    rw [hz.isHermitian.spectrum_real_eq_range_eigenvalues] at h
-    obtain ⟨j, hj⟩ := h
-    exact hj ▸ hz.eigenvalues_nonneg j
-  have hsq := Real.abs_sqrt_sub_one_le_abs_sub_one ((t + 1) ^ 2)
-  rw [Real.sqrt_sq ht, add_sub_cancel_right] at hsq
-  rw [Real.norm_eq_abs, ← pow_two]
-  exact hsq.trans ((Real.norm_eq_abs _).symm.trans_le
-    (spectrum.norm_sub_one_le_of_mem (spectrum.pow_mem_pow z 2 hmem)))
+  have := Matrix.instNonnegSpectrumClass (n := n) (𝕜 := 𝕜)
+  exact hz.isHermitian.isSelfAdjoint.norm_sub_one_le_norm_mul_self_sub_one
+    fun _ hx ↦ spectrum_nonneg_of_nonneg hz.nonneg hx
 
 namespace IsHermitian
 

@@ -32,8 +32,9 @@ principal minors `Matrix.principalMinorProd` of matrices over `ℝ` or `ℂ` clo
 
 ## Implementation notes
 
-The principal minor bounds restrict `Matrix.norm_det_mem_Icc` and `Matrix.norm_det_sub_one_le`
-to principal submatrices. Products of principal minors are then bounded factor by factor using
+The principal minor bounds restrict `Matrix.one_sub_pow_le_norm_det`,
+`Matrix.norm_det_le_one_add_pow` and `Matrix.norm_det_sub_one_le` to principal submatrices.
+Products of principal minors are then bounded factor by factor using
 `Matrix.principalMinorProd_eq_prod_Ioc`: from below through the norms of the factors, and for the
 inverse product through the quotient bound `TauCeti.norm_div_sub_one_le` and Mathlib's
 `Finset.norm_prod_one_add_sub_one_le`.
@@ -65,10 +66,12 @@ variable {𝕜 m : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m]
 theorem norm_principalMinor_mem_Icc {M : Matrix m m 𝕜} {η : ℝ} (hM : ‖M - 1‖ ≤ η) (hη : η ≤ 1)
     (s : Finset m) :
     ‖M.principalMinor s‖ ∈ Set.Icc ((1 - η) ^ s.card) ((1 + η) ^ s.card) := by
+  have h := (l2_opNorm_submatrix_sub_one_le M (Subtype.val_injective (p := (· ∈ s)))).trans hM
+  have h1 := one_sub_pow_le_norm_det h hη
+  have h2 := norm_det_le_one_add_pow h
+  rw [Fintype.card_coe] at h1 h2
   rw [principalMinor_def]
-  simpa only [Fintype.card_coe] using
-    norm_det_mem_Icc
-      ((l2_opNorm_submatrix_sub_one_le M (Subtype.val_injective (p := (· ∈ s)))).trans hM) hη
+  exact ⟨h1, h2⟩
 
 /-- **Principal minors are near `1` near the identity.** If `‖M - 1‖ ≤ η` and `2 |s| η ≤ 1`, the
 principal minor of `M` on `s` satisfies `‖det M_s - 1‖ ≤ 2 |s| η`. -/
