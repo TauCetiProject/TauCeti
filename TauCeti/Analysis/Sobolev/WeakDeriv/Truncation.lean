@@ -151,13 +151,15 @@ theorem HasWeakFDerivOn.min_const (hu : HasWeakFDerivOn μ Ω u Du) (c : ℝ) :
 
 /-- The weak derivative of the positive part `u⁺` is `Du` on `{0 < u}` and `0` elsewhere. -/
 protected theorem HasWeakFDerivOn.posPart (hu : HasWeakFDerivOn μ Ω u Du) :
-    HasWeakFDerivOn μ Ω (fun x ↦ (u x)⁺) ({x | 0 < u x}.indicator Du) :=
-  hu.max_const 0
+    HasWeakFDerivOn μ Ω (fun x ↦ (u x)⁺) ({x | 0 < u x}.indicator Du) := by
+  simpa only [posPart_def] using hu.max_const 0
 
 /-- The weak derivative of the negative part `u⁻` is `-Du` on `{u < 0}` and `0` elsewhere. -/
 protected theorem HasWeakFDerivOn.negPart (hu : HasWeakFDerivOn μ Ω u Du) :
     HasWeakFDerivOn μ Ω (fun x ↦ (u x)⁻) ({x | u x < 0}.indicator (-Du)) := by
-  refine (hu.neg.max_const 0).congr_ae_deriv (.of_forall fun x ↦ ?_)
+  have h := hu.neg.max_const 0
+  simp only [Pi.neg_apply, ← negPart_def] at h
+  refine h.congr_ae_deriv (.of_forall fun x ↦ ?_)
   simp [indicator_apply]
 
 /-- **The weak derivative of a bounded truncation.** The truncation `max a (min u b)` of
@@ -266,6 +268,7 @@ private theorem exists_eq_comp_mul_comp_of_forall_truncation {φ χ : ℝ → �
   have hev := hT' (M + 1)
   rw [← Metric.cobounded_eq_cocompact, hasBasis_cobounded_norm.eventually_iff] at hev
   obtain ⟨R, -, hR⟩ := hev
+  simp only [mem_ofPred_eq] at hR
   refine ⟨M + 1, max (M + 1) ⌈R⌉₊, fun s ↦ ?_⟩
   have hM : (M : ℝ) < M + 1 := lt_add_one _
   rcases le_or_gt |s| (M + 1 : ℕ) with hs | hs
@@ -340,7 +343,8 @@ theorem hasWeakFDerivOn_of_forall_monotone_truncation (hTm : ∀ n, Monotone (T 
   rw [← Metric.cobounded_eq_cocompact, hasBasis_cobounded_norm.eventually_iff]
   have hn : (-n : ℝ) ≤ n := neg_le_self n.cast_nonneg
   refine ⟨n, trivial, fun s hs ↦ .inr ?_⟩
-  rcases le_abs'.1 (show (n : ℝ) ≤ |s| from hs) with hs | hs
+  rw [mem_ofPred_eq, Real.norm_eq_abs] at hs
+  rcases le_abs'.1 hs with hs | hs
   · exact le_abs'.2 (.inl ((hTm n hs).trans_eq (hT n (left_mem_Icc.2 hn))))
   · exact le_abs'.2 (.inr ((hT n (right_mem_Icc.2 hn)).symm.trans_le (hTm n hs)))
 

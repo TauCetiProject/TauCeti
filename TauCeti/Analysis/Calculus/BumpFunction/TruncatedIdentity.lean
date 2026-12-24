@@ -52,14 +52,9 @@ theorem exists_seq_contDiff_hasCompactSupport_eventuallyEq_id (F : Type*) [Norme
   · simp only [Φ₀, smul_comm _ (b _), smul_inv_smul₀ (hpos n).ne', norm_smul,
       Real.norm_of_nonneg b.nonneg]
     exact mul_le_of_le_one_left (norm_nonneg y) b.le_one
-  · have hd : HasFDerivAt (fun y ↦ ((n : ℝ) + 1) • Φ₀ (((n : ℝ) + 1)⁻¹ • y))
-        (fderiv ℝ Φ₀ (((n : ℝ) + 1)⁻¹ • y)) y := by
-      have h1 := ((hΦ₀.differentiable (by simp) (((n : ℝ) + 1)⁻¹ • y)).hasFDerivAt.comp y
-        ((hasFDerivAt_id y).const_smul ((n : ℝ) + 1)⁻¹)).const_smul ((n : ℝ) + 1)
-      refine h1.congr_fderiv ?_
-      rw [ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id,
-        smul_inv_smul₀ (hpos n).ne']
-    rw [hd.fderiv]
+  · have hd : DifferentiableAt ℝ (fun z ↦ Φ₀ (((n : ℝ) + 1)⁻¹ • z)) y :=
+      (hΦ₀.comp (contDiff_const_smul _)).differentiable (by simp) y
+    rw [fderiv_fun_const_smul hd, fderiv_comp_smul (f := Φ₀), smul_inv_smul₀ (hpos n).ne']
     exact hC _
   · obtain ⟨m, hm⟩ := exists_nat_gt ‖y‖
     filter_upwards [eventually_ge_atTop m] with n hn

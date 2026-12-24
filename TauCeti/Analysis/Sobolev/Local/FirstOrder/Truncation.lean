@@ -63,12 +63,14 @@ protected theorem MemW1pLoc.min (hu : MemW1pLoc p Ω u μ) (hv : MemW1pLoc p Ω 
   (hu.neg.max hv.neg).neg.congr fun x _ ↦ by simp [max_neg_neg]
 
 /-- The positive part of a local Sobolev function is one. -/
-protected theorem MemW1pLoc.posPart (hu : MemW1pLoc p Ω u μ) : MemW1pLoc p Ω (fun x ↦ (u x)⁺) μ :=
-  hu.max (memW1pLoc_const 0)
+protected theorem MemW1pLoc.posPart (hu : MemW1pLoc p Ω u μ) :
+    MemW1pLoc p Ω (fun x ↦ (u x)⁺) μ := by
+  simpa only [posPart_def] using hu.max (memW1pLoc_const 0)
 
 /-- The negative part of a local Sobolev function is one. -/
-protected theorem MemW1pLoc.negPart (hu : MemW1pLoc p Ω u μ) : MemW1pLoc p Ω (fun x ↦ (u x)⁻) μ :=
-  hu.neg.posPart
+protected theorem MemW1pLoc.negPart (hu : MemW1pLoc p Ω u μ) :
+    MemW1pLoc p Ω (fun x ↦ (u x)⁻) μ := by
+  simpa only [Pi.neg_apply, posPart_neg] using hu.neg.posPart
 
 /-- The truncation `max a (min u b)` of a local Sobolev function at constant levels is one. -/
 theorem MemW1pLoc.max_min_const (hu : MemW1pLoc p Ω u μ) (a b : ℝ) :
