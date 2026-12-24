@@ -105,22 +105,20 @@ theorem isLimit_pointwiseCone {α : Homotopy (i ≫ G) F} (hα : IsRightKanExten
   let j : Δ[1] ⟶ Δ[0] ⊗ Δ[1] := lift (stdSimplex.isTerminalObj₀.from _) (𝟙 _)
   let φ : Δ[1] ⟶ slice (comma.π i b ≫ F) := slice.homEquiv.symm
     ⟨join.map j (𝟙 _) ≫ join.leftCylinder Δ[0] (comma i b) ≫ Ψ, by simp [Ψ, ← h]⟩
+  have hφ (k : Fin 2) : (slice.objEquiv ((slice (comma.π i b ≫ F)).δ k (yonedaEquiv φ))).val =
+      join.map (stdSimplex.δ k ≫ j) (𝟙 _) ≫ join.leftCylinder Δ[0] (comma i b) ≫ Ψ := by
+    rw [slice.objEquiv_δ_yonedaEquiv_coe, Equiv.apply_symm_apply, ← join.map_comp_assoc,
+      Category.comp_id]
   have hφ₀ : (slice (comma.π i b ≫ F)).δ 1 (yonedaEquiv φ) =
       (comma.restrictEnd i α b).app _ c := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp]
-    refine yonedaEquiv.symm.injective (slice.homEquiv.injective (Subtype.ext ?_))
-    rw [Equiv.symm_apply_apply, ← slice.objEquiv_apply, slice.objEquiv_map_app_coe,
-      slice.homEquiv_comp_coe, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
-      ← join.map_comp_assoc, δ_one_comp_lift_from_id, Category.comp_id, Category.comp_id,
-      join.map_ι₀_id_leftCylinder_assoc]
-    exact (join.map_id_ι₁_rightCylinder_assoc _ _ _).symm
+    refine slice.objEquiv.injective (Subtype.ext ?_)
+    rw [hφ, δ_one_comp_lift_from_id, join.map_ι₀_id_leftCylinder_assoc,
+      slice.objEquiv_map_app_coe, Equiv.apply_symm_apply, Category.comp_id,
+      join.map_id_ι₁_rightCylinder_assoc]
   have hφ₁ : (slice (comma.π i b ≫ F)).δ 0 (yonedaEquiv φ) = comma.pointwiseCone i b G' h := by
-    rw [← stdSimplex.yonedaEquiv_δ_comp]
-    refine yonedaEquiv.symm.injective (slice.homEquiv.injective (Subtype.ext ?_))
-    rw [Equiv.symm_apply_apply, ← slice.objEquiv_apply, comma.objEquiv_pointwiseCone_coe,
-      slice.homEquiv_comp_coe, Equiv.apply_symm_apply, ← join.map_comp_assoc,
-      δ_zero_comp_lift_from_id, Category.comp_id, join.map_ι₁_id_leftCylinder_assoc,
-      ι₁_comp_assoc, β.h₁]
+    refine slice.objEquiv.injective (Subtype.ext ?_)
+    rw [hφ, δ_zero_comp_lift_from_id, join.map_ι₁_id_leftCylinder_assoc,
+      comma.objEquiv_pointwiseCone_coe, ι₁_comp_assoc, β.h₁]
   let e : (slice (comma.π i b ≫ F)).Edge _ _ := Edge.mk (yonedaEquiv φ) hφ₀ hφ₁
   have he : e.edge = yonedaEquiv φ := rfl
   rw [slice.isLimit_iff] at hc' ⊢

@@ -97,10 +97,11 @@ omit [Quasicategory C] in
 /-- If the restrictions of cones along `j` and then along `i` are trivial fibrations, so is the
 restriction of cones along `i ≫ j`. -/
 lemma rlp_map_comp {K L M : SSet.{u}} {i : M ⟶ L} {j : L ⟶ K} {p : K ⟶ C} {q : L ⟶ C} {r : M ⟶ C}
-    (hj : j ≫ p ≫ 𝟙 C = q) (hi : i ≫ q ≫ 𝟙 C = r) (h : (i ≫ j) ≫ p ≫ 𝟙 C = r)
+    (hj : j ≫ p ≫ 𝟙 C = q) (hi : i ≫ q ≫ 𝟙 C = r)
     (h₁ : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) hj))
     (h₂ : (monomorphisms SSet.{u}).rlp (map i (𝟙 C) hi)) :
-    (monomorphisms SSet.{u}).rlp (map (i ≫ j) (𝟙 C) h) := by
+    (monomorphisms SSet.{u}).rlp (map (i ≫ j) (𝟙 C)
+      (by rw [Category.assoc, hj, ← hi, Category.comp_id]) : slice p ⟶ slice r) := by
   have := (monomorphisms SSet.{u}).rlp.comp_mem _ _ h₁ h₂
   simpa only [map_comp, Category.comp_id] using this
 
@@ -109,9 +110,10 @@ omit [Quasicategory C] in
 restriction of cones along `i`. -/
 lemma rlp_map_of_comp_left {K L M : SSet.{u}} {i : M ⟶ L} {j : L ⟶ K} {p : K ⟶ C} {q : L ⟶ C}
     {r : M ⟶ C}
-    (hj : j ≫ p ≫ 𝟙 C = q) (hi : i ≫ q ≫ 𝟙 C = r) (h : (i ≫ j) ≫ p ≫ 𝟙 C = r)
+    (hj : j ≫ p ≫ 𝟙 C = q) (hi : i ≫ q ≫ 𝟙 C = r)
     (h₁ : (monomorphisms SSet.{u}).rlp (map j (𝟙 C) hj))
-    (h₂ : (monomorphisms SSet.{u}).rlp (map (i ≫ j) (𝟙 C) h)) :
+    (h₂ : (monomorphisms SSet.{u}).rlp (map (i ≫ j) (𝟙 C)
+      (by rw [Category.assoc, hj, ← hi, Category.comp_id]) : slice p ⟶ slice r)) :
     (monomorphisms SSet.{u}).rlp (map i (𝟙 C) hi) := by
   have := isSplitEpi_of_rlp_monomorphisms h₁
   refine (monomorphisms SSet.{u}).rlp_of_precomp_of_isSplitEpi (p := map j (𝟙 C) hj) ?_
@@ -121,9 +123,10 @@ lemma rlp_map_of_comp_left {K L M : SSet.{u}} {i : M ⟶ L} {j : L ⟶ K} {p : K
 `i ≫ j` are trivial fibrations, so is the restriction of cones along `j`. -/
 lemma rlp_map_of_comp_right {K L M : SSet.{u}} {i : M ⟶ L} {j : L ⟶ K} [Mono j] {p : K ⟶ C}
     {q : L ⟶ C} {r : M ⟶ C}
-    (hj : j ≫ p ≫ 𝟙 C = q) (hi : i ≫ q ≫ 𝟙 C = r) (h : (i ≫ j) ≫ p ≫ 𝟙 C = r)
+    (hj : j ≫ p ≫ 𝟙 C = q) (hi : i ≫ q ≫ 𝟙 C = r)
     (h₁ : (monomorphisms SSet.{u}).rlp (map i (𝟙 C) hi))
-    (h₂ : (monomorphisms SSet.{u}).rlp (map (i ≫ j) (𝟙 C) h)) :
+    (h₂ : (monomorphisms SSet.{u}).rlp (map (i ≫ j) (𝟙 C)
+      (by rw [Category.assoc, hj, ← hi, Category.comp_id]) : slice p ⟶ slice r)) :
     (monomorphisms SSet.{u}).rlp (map j (𝟙 C) hj) := by
   obtain rfl : j ≫ p = q := by simpa using hj
   refine RightFibration.rlp_monomorphisms_of_comp (map j (𝟙 C) hj) (map i (𝟙 C) hi) ?_ h₁

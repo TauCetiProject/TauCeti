@@ -30,8 +30,6 @@ coslice under `(x, 0)` is a trivial fibration over `X_{x/} ⊗ Δ[n + 1]`, and t
 
 ## Main results
 
-* `SSet.comma.isIso_toCoslice`: the comma simplicial set of a subcomplex containing all simplices
-  under a vertex is the coslice.
 * `SSet.comma.exists_extension_unionProd_boundary`: the extension over the prism.
 
 ## References
@@ -51,18 +49,6 @@ namespace SSet
 variable {A B X Y D : SSet.{u}}
 
 namespace comma
-
-/-- If all simplices of `B` under `b` lie in the subcomplex `S`, then the comma simplicial set of
-`S` at `b` is the whole coslice. -/
-lemma isIso_toCoslice {S : B.Subcomplex} {b : B _⦋0⦌}
-    (h : Subcomplex.range (coslice.π (const b : Δ[0] ⟶ B)) ≤ S) : IsIso (toCoslice S.ι b) := by
-  have : Mono (toCoslice S.ι b) :=
-    (monomorphisms SSet.{u}).of_isPullback (isPullback S.ι b) (monomorphisms.infer_property _)
-  have : IsSplitEpi (toCoslice S.ι b) :=
-    ⟨⟨(isPullback S.ι b).lift (Subcomplex.lift _ h) (𝟙 _)
-      (by rw [Subcomplex.lift_ι, Category.id_comp]),
-      (isPullback S.ι b).lift_snd _ _ _⟩⟩
-  exact isIso_of_mono_of_isSplitEpi _
 
 variable [Quasicategory D]
 
@@ -99,7 +85,7 @@ private lemma rlp_restrictIdVertex_of_isPullback {A B U V : SSet.{u}} {i : A ⟶
   have := ht' _ (monomorphisms.infer_property (const u : Δ[0] ⟶ U))
   have hq : hs.lift ≫ π i _ ≫ F = q ≫ F := by
     rw [← sq.lift_snd _ _ w, Category.assoc, hs.fac_right_assoc, Category.id_comp]
-  have := slice.rlp_map_comp (by rw [Category.comp_id, hq]) (by simp [hu]) (by simp)
+  have := slice.rlp_map_comp (by rw [Category.comp_id, hq]) (by simp [hu])
     (slice.rlp_map_of_retraction_over ht' hs.fac_right (by simp) (by rw [Category.comp_id, hq])) h
   simpa only [hs.fac_left] using this
 
@@ -122,8 +108,7 @@ private lemma rlp_map_preimage_ι {x : X _⦋0⦌} {G : X ⟶ D}
       π S.ι x ≫ S.ι ≫ G := by
     rw [reassoc_of% hk, (isPullback S.ι x).w_assoc]
   refine slice.rlp_map_of_comp_right (r := π S.ι x ≫ S.ι ≫ G) (i := k.hom) _
-    (by rw [Category.comp_id, hk']) (by rw [Category.comp_id, Category.assoc, hk'])
-    (rlp_of_isIso _ _) ?_
+    (by rw [Category.comp_id, hk']) (rlp_of_isIso _ _) ?_
   simpa only [hk] using rlp_map_toCoslice h
 
 /-- Let `F` be a map on `(S ⊗ Δ[n + 1]) ∪ (X ⊗ ∂Δ[n + 1])` whose restriction `e ≫ F` to the last end
@@ -135,11 +120,13 @@ private lemma rlp_restrictIdVertex_prism_zero (F : (unionProd S ∂Δ[n + 1] : S
     (a : (unionProd S ∂Δ[n + 1] : SSet) _⦋0⦌) (ha : a.val = (x, stdSimplex.obj₀Equiv.symm 0)) :
     (monomorphisms SSet.{u}).rlp (restrictIdVertex (unionProd S ∂Δ[n + 1]).ι a F) := by
   let S' := S.preimage (coslice.π (const x : Δ[0] ⟶ X))
-  let q : (unionProd S' ∂Δ[n + 1] : SSet) ⟶ (unionProd S ∂Δ[n + 1] : SSet) :=
-    (unionProd S ∂Δ[n + 1]).fromPreimage (coslice.π _ ▷ Δ[n + 1])
-  have hq : IsPullback (unionProd S' ∂Δ[n + 1]).ι q (coslice.π _ ▷ Δ[n + 1])
-      (unionProd S ∂Δ[n + 1]).ι :=
-    Subfunctor.isPullback_fromPreimage (unionProd S ∂Δ[n + 1]) (coslice.π _ ▷ Δ[n + 1])
+  have hS' : (unionProd S ∂Δ[n + 1]).preimage (coslice.π (const x : Δ[0] ⟶ X) ▷ Δ[n + 1]) =
+      unionProd S' ∂Δ[n + 1] := by
+    rw [← tensorHom_id, preimage_unionProd, preimage_id]
+  obtain ⟨q, hq⟩ : ∃ q, IsPullback (unionProd S' ∂Δ[n + 1]).ι q (coslice.π _ ▷ Δ[n + 1])
+      (unionProd S ∂Δ[n + 1]).ι := by
+    rw [← hS']
+    exact ⟨_, Subfunctor.isPullback_fromPreimage _ _⟩
   obtain ⟨a, ha'⟩ := a
   obtain rfl : a = (x, stdSimplex.obj₀Equiv.symm 0) := ha
   -- The comparison of the coslice of the prism with the prism on the coslice.
@@ -162,7 +149,8 @@ private lemma rlp_restrictIdVertex_prism_zero (F : (unionProd S ∂Δ[n + 1] : S
     rw [Subcomplex.preimage_obj, Set.mem_preimage]
     exact Set.mem_of_eq_of_mem (coslice.π_app_idVertex x) h
   refine rlp_restrictIdVertex_of_isPullback hq ht htπ (u := ⟨_, hu⟩) ?_ ?_ F ?_
-  · exact Subtype.ext (Prod.ext (coslice.π_app_idVertex x) rfl)
+  · refine Subtype.ext (congr($(hq.w.symm).app _ ⟨_, hu⟩).trans ?_)
+    exact Prod.ext (coslice.π_app_idVertex x) rfl
   · refine Prod.ext ?_ ?_
     · exact (coslice.map_app_idVertex (b := ((x, stdSimplex.obj₀Equiv.symm 0) :
         (X ⊗ Δ[n + 1] : SSet) _⦋0⦌)) (fst X Δ[n + 1]) rfl).symm

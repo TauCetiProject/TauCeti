@@ -33,7 +33,7 @@ extends a map from a union to the prism `B ⊗ Δ[n + 1]`
 * `SSet.rightKanExtensions D i`: the full subcategory of `Fun(B, D)` on the maps that are right Kan
   extensions along `i : A ⟶ B` of their restrictions.
 * `SSet.rightKanExtendable D i`: the full subcategory of `Fun(A, D)` on the maps whose comma
-  diagrams along `i` have limits.
+  diagrams along `i` have limits. Both are quasicategories if `D` is one.
 * `SSet.rightKanExtensions.restriction D i`: the restriction map between them.
 
 ## Main results
@@ -82,23 +82,76 @@ def rightKanExtendable : ((ihom A).obj D).Subcomplex :=
   ((ihom A).obj D).fullEnhancedSubcategory fun F ↦
     ∀ b : B _⦋0⦌, ∃ c, slice.IsLimit (comma.π i b ≫ ihomObj₀Equiv A D F) c
 
+/-- The full-subcategory presentation of `SSet.rightKanExtensions`. -/
+lemma rightKanExtensions_def : rightKanExtensions D i =
+    ((ihom B).obj D).fullEnhancedSubcategory fun G ↦
+      ∀ b : B _⦋0⦌, slice.IsLimit _ (comma.pointwiseCone i b (ihomObj₀Equiv B D G) rfl) :=
+  (rfl)
+
+/-- The full-subcategory presentation of `SSet.rightKanExtendable`. -/
+lemma rightKanExtendable_def : rightKanExtendable D i =
+    ((ihom A).obj D).fullEnhancedSubcategory fun F ↦
+      ∀ b : B _⦋0⦌, ∃ c, slice.IsLimit (comma.π i b ≫ ihomObj₀Equiv A D F) c :=
+  (rfl)
+
+/-- The right Kan extensions along `i` with values in a quasicategory form a quasicategory. -/
+instance quasicategory_rightKanExtensions [Quasicategory D] :
+    Quasicategory (rightKanExtensions D i : SSet) := by
+  rw [rightKanExtensions_def]
+  infer_instance
+
+/-- The maps to a quasicategory that have right Kan extensions along `i` form a quasicategory. -/
+instance quasicategory_rightKanExtendable [Quasicategory D] :
+    Quasicategory (rightKanExtendable D i : SSet) := by
+  rw [rightKanExtendable_def]
+  infer_instance
+
 variable {D i}
+
+/-- A simplex of `Fun(B, D)` lies in `rightKanExtensions D i` exactly when the pointwise cones of
+each of its vertices are limit cones. -/
+lemma mem_rightKanExtensions_obj_iff {n : SimplexCategoryᵒᵖ} (x : ((ihom B).obj D).obj n) :
+    x ∈ (rightKanExtensions D i).obj n ↔ ∀ (v : ⦋0⦌ ⟶ n.unop) (b : B _⦋0⦌),
+      slice.IsLimit _
+        (comma.pointwiseCone i b (ihomObj₀Equiv B D (((ihom B).obj D).map v.op x)) rfl) :=
+  mem_fullEnhancedSubcategory_obj_iff _ x
+
+/-- A vertex of `Fun(B, D)` lies in `rightKanExtensions D i` exactly when the pointwise cones of the
+corresponding map are limit cones. -/
+@[simp]
+lemma mem_rightKanExtensions_obj_zero_iff (G : ((ihom B).obj D) _⦋0⦌) :
+    G ∈ (rightKanExtensions D i).obj (op ⦋0⦌) ↔
+      ∀ b : B _⦋0⦌, slice.IsLimit _ (comma.pointwiseCone i b (ihomObj₀Equiv B D G) rfl) :=
+  mem_fullEnhancedSubcategory_obj_zero_iff _ G
+
+/-- A simplex of `Fun(A, D)` lies in `rightKanExtendable D i` exactly when the comma diagrams of
+each of its vertices have limit cones. -/
+lemma mem_rightKanExtendable_obj_iff {n : SimplexCategoryᵒᵖ} (x : ((ihom A).obj D).obj n) :
+    x ∈ (rightKanExtendable D i).obj n ↔ ∀ (v : ⦋0⦌ ⟶ n.unop) (b : B _⦋0⦌),
+      ∃ c, slice.IsLimit (comma.π i b ≫ ihomObj₀Equiv A D (((ihom A).obj D).map v.op x)) c :=
+  mem_fullEnhancedSubcategory_obj_iff _ x
+
+/-- A vertex of `Fun(A, D)` lies in `rightKanExtendable D i` exactly when the comma diagrams of the
+corresponding map have limit cones. -/
+@[simp]
+lemma mem_rightKanExtendable_obj_zero_iff (F : ((ihom A).obj D) _⦋0⦌) :
+    F ∈ (rightKanExtendable D i).obj (op ⦋0⦌) ↔
+      ∀ b : B _⦋0⦌, ∃ c, slice.IsLimit (comma.π i b ≫ ihomObj₀Equiv A D F) c :=
+  mem_fullEnhancedSubcategory_obj_zero_iff _ F
 
 /-- A map `G` lies in `rightKanExtensions D i` exactly when its pointwise cones are limit cones. -/
 lemma mem_rightKanExtensions_iff {G : B ⟶ D} :
     (ihomObj₀Equiv B D).symm G ∈ (rightKanExtensions D i).obj _ ↔
       ∀ b : B _⦋0⦌, slice.IsLimit (comma.π i b ≫ i ≫ G) (comma.pointwiseCone i b G rfl) := by
   obtain ⟨G, rfl⟩ := (ihomObj₀Equiv B D).surjective G
-  rw [Equiv.symm_apply_apply]
-  exact mem_fullEnhancedSubcategory_obj_zero_iff _ _
+  rw [Equiv.symm_apply_apply, mem_rightKanExtensions_obj_zero_iff]
 
 /-- A map `F` lies in `rightKanExtendable D i` exactly when the comma diagrams have limit cones. -/
 lemma mem_rightKanExtendable_iff {F : A ⟶ D} :
     (ihomObj₀Equiv A D).symm F ∈ (rightKanExtendable D i).obj _ ↔
       ∀ b : B _⦋0⦌, ∃ c, slice.IsLimit (comma.π i b ≫ F) c := by
   obtain ⟨F, rfl⟩ := (ihomObj₀Equiv A D).surjective F
-  rw [Equiv.symm_apply_apply]
-  exact mem_fullEnhancedSubcategory_obj_zero_iff _ _
+  rw [Equiv.symm_apply_apply, mem_rightKanExtendable_obj_zero_iff]
 
 /-- A map `G` to a quasicategory lies in `rightKanExtensions D i` exactly when it is, with the
 constant homotopy, a right Kan extension of its restriction. -/
@@ -165,7 +218,7 @@ theorem hasLiftingProperty_boundary_restriction [Quasicategory B] [Quasicategory
         rw [hf, ← ihomObj₀Equiv_app, NatTrans.comp_app_apply, Subfunctor.ι_app,
           TypeCat.ofHom_apply]
       rw [← hv]
-      exact (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 (t.app _ _).property x
+      exact (mem_rightKanExtensions_obj_zero_iff _).1 (t.app _ _).property x
   -- The vertices of `Δ[n + 1]` lie in the boundary, so the lift stays in the full subcategory.
   have := hasLiftingProperty_fullEnhancedSubcategory_ι (X := (ihom B).obj D)
     (fun G ↦ ∀ b, slice.IsLimit _ (comma.pointwiseCone S.ι b (ihomObj₀Equiv B D G) rfl))

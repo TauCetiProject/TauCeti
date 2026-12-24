@@ -59,9 +59,10 @@ theorem CategoryTheory.Subfunctor.isPushout_preimage {C : Type u} [Category.{v} 
 `W` equal to the preimage `u⁻¹ U` and to the union `range u ⊔ U`. -/
 lemma CategoryTheory.Subfunctor.isPushout_of_preimage_eq {C : Type u} [Category.{v} C]
     {Y V' : Functor C (Type w)} {U W : Subfunctor Y} {Q : Subfunctor V'} (u : V' ⟶ Y)
-    (hu : ∀ c, Set.InjOn (u.app c) (Q.obj c)ᶜ) (hQ : U.preimage u = Q) (hW : range u ⊔ U = W)
-    (h₁ : range (Q.ι ≫ u) ≤ U) (h₂ : range u ≤ W) (h₃ : U ≤ W) :
-    IsPushout Q.ι (lift (Q.ι ≫ u) h₁) (lift u h₂) (homOfLe h₃) := by
+    (hu : ∀ c, Set.InjOn (u.app c) (Q.obj c)ᶜ) (hQ : U.preimage u = Q) (hW : range u ⊔ U = W) :
+    IsPushout Q.ι
+      (lift (Q.ι ≫ u) (by rw [range_comp, range_ι, image_le_iff, hQ]) : _ ⟶ U.toFunctor)
+      (lift u (le_sup_left.trans hW.le)) (homOfLe (le_sup_right.trans hW.le)) := by
   subst hQ hW
   exact isPushout_preimage U u hu
 
