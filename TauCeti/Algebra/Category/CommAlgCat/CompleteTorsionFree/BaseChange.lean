@@ -29,13 +29,14 @@ underlying `S`-modules, the map `Λ ⊗[S] D → (Λ ⊗[S] D)^` to the completi
 * `TauCeti.CompleteTorsionFreeAlg.restrictScalars`,
   `TauCeti.CompleteTorsionFreeAlg.completedExtendScalars`: the two functors, and
   `TauCeti.CompleteTorsionFreeAlg.completedExtendRestrictScalarsAdj` the
-  adjunction, with its unit `x ↦ 1 ⊗ x`.
+  adjunction, with its unit `x ↦ 1 ⊗ x` and its inverse hom-set equivalence
+  (`completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of`).
 * `TauCeti.CompleteTorsionFreeAlg.toModuleCat`: the underlying `S`-module, which is derived
   `(p)`-complete and `p`-torsion-free (`isDerivedComplete_toModuleCat_obj`,
   `isSMulRegular_toModuleCat_obj`).
 * `TauCeti.CompleteTorsionFreeAlg.toCompletedExtendScalars`: the natural map
-  `Λ ⊗[S] D → (Λ ⊗[S] D)^` of `S`-module functors, a reduction modulo `p`
-  (`isSMulReductionMod_toCompletedExtendScalars`).
+  `Λ ⊗[S] D → (Λ ⊗[S] D)^` of `S`-module functors; composed with the quotient of the target by
+  `p`, it is a reduction modulo `p` (`isSMulReductionMod_mkQ_toCompletedExtendScalars`).
 
 ## Provenance
 
@@ -185,9 +186,29 @@ theorem completedExtendRestrictScalarsAdj_unit_app_hom (D : CompleteTorsionFreeA
   exact completedExtendRestrictScalarsAdj_homEquiv_apply_hom p S Λ D _ (𝟙 _) x
 
 
-/-- The ideal of `Λ ⊗[S] D` along which `completedExtendScalars` completes. -/
-noncomputable abbrev completionIdeal (D : CompleteTorsionFreeAlg p S) : Ideal (Λ ⊗[S] D.obj) :=
+/-- The ideal of `Λ ⊗[S] D` along which `completedExtendScalars` completes: the extension of
+`(p)` from `S`. -/
+noncomputable abbrev extendScalarsIdeal (D : CompleteTorsionFreeAlg p S) : Ideal (Λ ⊗[S] D.obj) :=
   ((Ideal.span {(p : S)}).map (algebraMap S Λ)).map (algebraMap Λ (Λ ⊗[S] D.obj))
+
+/-- Element-level evaluation of the inverse hom-set equivalence of
+`completedExtendRestrictScalarsAdj` on pure tensors: the extension of `g : D → B` to
+`(Λ ⊗[S] D)^` sends `a ⊗ x` to `a • g x`. -/
+theorem completedExtendRestrictScalarsAdj_homEquiv_symm_apply_of (D : CompleteTorsionFreeAlg p S)
+    (B : CompleteTorsionFreeAlg p Λ) (g : D ⟶ (restrictScalars p S Λ).obj B) (a : Λ)
+    (x : D.obj) :
+    (((completedExtendRestrictScalarsAdj p S Λ).homEquiv D B).symm g).hom.hom
+      (AdicCompletion.of (extendScalarsIdeal p S Λ D) (Λ ⊗[S] D.obj) (a ⊗ₜ[S] x)) =
+      HSMul.hSMul (β := B.obj) a (g.hom.hom x) := by
+  have h := completedExtendRestrictScalarsAdj_homEquiv_apply_hom p S Λ D B
+    (((completedExtendRestrictScalarsAdj p S Λ).homEquiv D B).symm g) x
+  rw [Equiv.apply_symm_apply] at h
+  rw [show (a ⊗ₜ[S] x : Λ ⊗[S] D.obj) = a • ((1 : Λ) ⊗ₜ[S] x) by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one],
+    LinearMap.map_smul_of_tower, h]
+  -- the completion of `Λ ⊗[S] D` is the underlying ring of `(completedExtendScalars p S Λ).obj D`
+  -- by definition, and the extension is `Λ`-linear
+  exact map_smul (((completedExtendRestrictScalarsAdj p S Λ).homEquiv D B).symm g).hom.hom a _
 
 /-- The forgetful functor from commutative `S`-algebras to `S`-modules. -/
 private noncomputable abbrev forgetModule : CommAlgCat.{u} S ⥤ ModuleCat.{u} S :=
@@ -228,25 +249,32 @@ noncomputable def toCompletedExtendScalars :
       ((CommAlgCat.adicCompletionOf.{u, u} Λ J).naturality
         ((CommAlgCat.extendScalars.{u, u, u} S Λ).map f.hom))
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h ⊢
+    -- `h` is the goal up to definitional unfolding: `tensorToRestrictScalars` is the identity on
+    -- elements, and the image of `a ⊗ d` under `(forgetModule S).map (restrictScalars.map _)` is
+    -- its image under the underlying ring map; neither unfolding is reached by a rewrite, since
+    -- the two sides only differ in these wrappers.
     exact h
 
 /-- `toCompletedExtendScalars` is the map to the completion. -/
 theorem toCompletedExtendScalars_app_apply (D : CompleteTorsionFreeAlg p S)
     (x : Λ ⊗[S] D.obj) :
     (toCompletedExtendScalars p S Λ).app D x =
-      (AdicCompletion.of (completionIdeal p S Λ D) (Λ ⊗[S] D.obj) x :
-        AdicCompletion (completionIdeal p S Λ D) (Λ ⊗[S] D.obj)) :=
+      (AdicCompletion.of (extendScalarsIdeal p S Λ D) (Λ ⊗[S] D.obj) x :
+        AdicCompletion (extendScalarsIdeal p S Λ D) (Λ ⊗[S] D.obj)) :=
+  -- By definition `toCompletedExtendScalars` is `tensorToRestrictScalars`, the identity on
+  -- elements, followed by `CommAlgCat.adicCompletionOf` read as a map of `S`-modules, so it is
+  -- evaluated by `CommAlgCat.adicCompletionOf_app_hom`.
   CommAlgCat.adicCompletionOf_app_hom Λ _ ((CommAlgCat.extendScalars.{u, u, u} S Λ).obj D.obj) x
 
 /-- Modulo `p`, the map `Λ ⊗[S] D → (Λ ⊗[S] D)^` is an isomorphism. -/
-theorem isSMulReductionMod_toCompletedExtendScalars (D : CompleteTorsionFreeAlg p S) :
+theorem isSMulReductionMod_mkQ_toCompletedExtendScalars (D : CompleteTorsionFreeAlg p S) :
     IsSMulReductionMod (p : S) (fun x ↦ ((p : S) • (⊤ : Submodule S
       ((completedExtendScalars p S Λ ⋙ restrictScalars p S Λ ⋙ toModuleCat p S).obj D))).mkQ
         ((toCompletedExtendScalars p S Λ).app D x)) := by
   let A := Λ ⊗[S] D.obj
-  let J : Ideal A := completionIdeal p S Λ D
+  let J : Ideal A := extendScalarsIdeal p S Λ D
   have hJ : J = Ideal.span {(p : A)} := by
-    simp only [J, completionIdeal, Ideal.map_span_natCast]
+    simp only [J, extendScalarsIdeal, Ideal.map_span_natCast]
     -- The casts of `p` through `S → Λ → Λ ⊗[S] D` and into `A` agree by definition.
     rfl
   have hfg : J.FG := hJ ▸ Submodule.fg_span_singleton _
