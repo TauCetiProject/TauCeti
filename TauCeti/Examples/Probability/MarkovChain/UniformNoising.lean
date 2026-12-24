@@ -31,7 +31,7 @@ diffusion models learn. They depend on time although `Q` does not:
 
 The diagonal of the reversed rates cannot be taken from `Q`: at `s = 0` the conjugated transpose
 `D⁻¹ Qᵀ D` by the masses `p(T)` has its first row summing to `-3/5`
-(`TauCeti.Examples.UniformNoising.sum_inv_diagonal_mul_transpose_mul_horizon_zero`).
+(`TauCeti.Examples.UniformNoising.sum_diagonal_inv_mul_transpose_mul_horizon_zero`).
 
 Without positivity of the masses the reversed rates can be unbounded. Started from the point mass
 at `0`, the law at time `t` is
@@ -39,8 +39,9 @@ at `0`, the law at time `t` is
 `t = 0`. The reversed rate from `1` to `0` at reversed time `s` is
 `(1 + 2 exp (-3 (T - s))) / (1 - exp (-3 (T - s)))`, and it tends to infinity as `s` increases
 to `T` (`TauCeti.Examples.UniformNoising.tendsto_reversedRate_pointMarginal_one_zero`). At
-`s = T` itself every reversed rate is `0`, by division by the vanishing masses, and the law read
-backwards no longer solves the forward equation of the reversed rates: its derivative there is
+`s = T` itself every reversed rate is `0`: those out of `0` because the other masses vanish, and
+those out of `1` and `2` by division by their zero masses. The law read backwards then no longer
+solves the forward equation of the reversed rates: its derivative there is
 `(2, -1, -1)` (`TauCeti.Examples.UniformNoising.not_hasDerivWithinAt_pointMarginal_horizon`). So
 the positivity of the masses on all of `[0, T]` cannot be dropped from
 `TauCeti.Probability.isQMatrix_reversedRate_and_hasDerivWithinAt`.
@@ -144,10 +145,10 @@ theorem reversedRate_horizon :
 conjugated transpose `D⁻¹ Qᵀ D` of the rates by the masses `p(T) = (5/12, 1/3, 1/4)` has its
 first row summing to `-3/5`, the relative velocity `(p(T) ᵥ* Q) 0 / p(T) 0`. So it is not a rate
 matrix, unlike the reversed rates `reversedRate rates marginal horizon 0`. -/
-theorem sum_inv_diagonal_mul_transpose_mul_horizon_zero :
+theorem sum_diagonal_inv_mul_transpose_mul_horizon_zero :
     ∑ j, (diagonal (marginal horizon)⁻¹ * (rates horizon)ᵀ *
       diagonal (marginal horizon)) 0 j = -3 / 5 := by
-  rw [sum_inv_diagonal_mul_transpose_mul_apply, marginal_horizon]
+  rw [sum_diagonal_inv_mul_transpose_mul_apply, marginal_horizon]
   simp [rates, vecMul, dotProduct, Fin.sum_univ_three, uniformRate_apply_self,
     uniformRate_apply_of_ne]
   norm_num

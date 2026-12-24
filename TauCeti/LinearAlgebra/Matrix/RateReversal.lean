@@ -22,8 +22,8 @@ reversal of the forward equation.
 The diagonal generally differs from that of `Q`. Reversal is the conjugated transpose `D⁻¹ Qᵀ D`,
 where `D` is the diagonal matrix of the masses and `D⁻¹` that of their inverses, with its diagonal
 lowered by the relative velocities `(p ᵥ* Q) i / p i`
-(`Matrix.reversedRate_eq_inv_diagonal_mul_transpose_mul_sub`); these are the row sums of
-`D⁻¹ Qᵀ D` (`Matrix.sum_inv_diagonal_mul_transpose_mul_apply`). At a stationary law with nonzero
+(`Matrix.reversedRate_eq_diagonal_inv_mul_transpose_mul_sub`); these are the row sums of
+`D⁻¹ Qᵀ D` (`Matrix.sum_diagonal_inv_mul_transpose_mul_apply`). At a stationary law with nonzero
 masses they vanish, and reversal is the conjugated transpose itself
 (`Matrix.reversedRate_eq_inv_diagonal_mul_transpose_mul`).
 For a matrix with zero row sums and nonzero masses, reversal fixes `Q` exactly when `Q`
@@ -147,7 +147,7 @@ theorem reversedRate_apply_self_of_vecMul_eq_zero (Q : Matrix S S R) {p : S → 
 inverse masses `p⁻¹`, `Q.reversedRate p = D⁻¹ Qᵀ D - diagonal ((p ᵥ* Q) / p)`: reversal is the
 conjugated transpose with its diagonal lowered by the relative velocity `(p ᵥ* Q) i / p i`. No row
 sums of `Q` are needed, and since division by zero gives zero, no mass needs to be nonzero. -/
-theorem reversedRate_eq_inv_diagonal_mul_transpose_mul_sub (Q : Matrix S S R) (p : S → R) :
+theorem reversedRate_eq_diagonal_inv_mul_transpose_mul_sub (Q : Matrix S S R) (p : S → R) :
     Q.reversedRate p = diagonal p⁻¹ * Qᵀ * diagonal p - diagonal ((p ᵥ* Q) / p) := by
   ext i j
   rw [Matrix.sub_apply, mul_diagonal, diagonal_mul, transpose_apply, Pi.inv_apply]
@@ -165,7 +165,7 @@ theorem reversedRate_eq_inv_diagonal_mul_transpose_mul_sub (Q : Matrix S S R) (p
 matrix of the inverse masses `p⁻¹`, sums to the relative velocity `(p ᵥ* Q) i / p i`. So away
 from a stationary law the conjugated transpose is not a rate matrix, and reversal must correct its
 diagonal. -/
-theorem sum_inv_diagonal_mul_transpose_mul_apply (Q : Matrix S S R) (p : S → R) (i : S) :
+theorem sum_diagonal_inv_mul_transpose_mul_apply (Q : Matrix S S R) (p : S → R) (i : S) :
     ∑ j, (diagonal p⁻¹ * Qᵀ * diagonal p) i j = (p ᵥ* Q) i / p i := by
   rw [vecMul_apply_eq_sum, sum_div]
   refine sum_congr rfl fun j _ ↦ ?_
@@ -177,7 +177,7 @@ vanishes, then `Q.reversedRate p = D⁻¹ Qᵀ D`, where `D` is the diagonal mat
 theorem reversedRate_eq_inv_diagonal_mul_transpose_mul (Q : Matrix S S R) {p : S → R}
     (hp : ∀ i, p i ≠ 0) (hstat : p ᵥ* Q = 0) :
     Q.reversedRate p = (diagonal p)⁻¹ * Qᵀ * diagonal p := by
-  rw [inv_diagonal_of_ne_zero hp, reversedRate_eq_inv_diagonal_mul_transpose_mul_sub, hstat,
+  rw [inv_diagonal_of_ne_zero hp, reversedRate_eq_diagonal_inv_mul_transpose_mul_sub, hstat,
     sub_eq_self, diagonal_eq_zero]
   exact funext fun i ↦ zero_div (p i)
 
