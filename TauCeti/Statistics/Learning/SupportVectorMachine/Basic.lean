@@ -47,6 +47,8 @@ over `h : H`. Its dual objective is
 * `TauCeti.isMinOn_svmObjective_iff`: for `λ > 0`, `svm H λ S` is the unique minimizer.
 * `TauCeti.svm_eq_kernelExpansion_of_margin`: for `λ > 0`, a box point satisfying the
   complementary slackness conditions certifies `svm H λ S = h_α` and the least objective value.
+* `TauCeti.svm_singleton`: for `λ > 0` and one point `x` with label sign `y` and
+  `2λ ≤ K(x, x)`, the machine is `(y / K(x, x)) • K(·, x)`.
 
 The proof is self-contained: the identity above gives weak duality and identifies `h_α` as the
 unique minimizer at a dual point satisfying the complementary slackness conditions, and the
@@ -440,5 +442,28 @@ theorem svm_eq_kernelExpansion_of_margin (hlam : 0 < lam) (S : ι → X × Bool)
   have h := ((isMaxOn_kernelDual_iff lam hlam S).2 α hα).2
     ((isMaxOn_kernelDual_iff_of_mem_Icc S hα).2 hs)
   rwa [← kernelExpansion_def] at h
+
+/-- **The one-point machine.** For `λ > 0` and one point `x` with label `b` (of sign `y`) whose
+kernel value satisfies `0 < 2λ ≤ K(x, x)`, the machine is `(y / K(x, x)) • K(·, x)`. Its dual
+point is `1 / K(x, x)`, which lies in the box `[0, (2λ)⁻¹]` exactly when `2λ ≤ K(x, x)`. -/
+theorem svm_singleton (hlam : 0 < lam) {x : X} (hlam' : lam ≤ RKHS.kernel H x x 1 / 2)
+    (b : Bool) :
+    svm H lam ![(x, b)] = (labelSign b / RKHS.kernel H x x 1) • RKHS.kerFun H x 1 := by
+  have hk : 0 < RKHS.kernel H x x 1 := by linarith
+  have hb := labelSign_mul_self b
+  have hC : (RKHS.kernel H x x 1)⁻¹ ≤ (2 * lam * Fintype.card (Fin 1))⁻¹ := by
+    rw [Fintype.card_fin, Nat.cast_one, mul_one]
+    exact inv_anti₀ (by positivity) (by linarith)
+  have hm : labelSign b * kernelExpansion H ![(x, b)] ![(RKHS.kernel H x x 1)⁻¹] x = 1 := by
+    simp only [kernelExpansion_apply, Finset.univ_unique, Finset.sum_singleton,
+      Fin.default_eq_zero, Matrix.cons_val_zero]
+    field_simp
+    linear_combination hb
+  rw [(svm_eq_kernelExpansion_of_margin hlam ![(x, b)] (α := ![(RKHS.kernel H x x 1)⁻¹])
+    ⟨fun i ↦ by fin_cases i; exact (inv_pos.2 hk).le, fun i ↦ by fin_cases i; exact hC⟩
+    fun i ↦ by fin_cases i; exact ⟨fun _ ↦ hm.le, fun _ ↦ hm.ge⟩).1, kernelExpansion_def]
+  simp only [Finset.univ_unique, Finset.sum_singleton, Fin.default_eq_zero, Matrix.cons_val_zero]
+  congr 1
+  field_simp
 
 end TauCeti

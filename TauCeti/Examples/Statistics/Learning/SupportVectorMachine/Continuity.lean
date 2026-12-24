@@ -23,7 +23,8 @@ This file computes both sides exactly on small samples for the linear kernel `K(
 section is a multiple of `e = K(·, 1)`, `‖e‖ = 1` and `‖K(·, x) - K(·, x')‖ = |x - x'|`. Each
 machine is identified by a maximizer of the dual objective `TauCeti.kernelDual` on the box
 `[0, C]ⁿ`, `C = (2λn)⁻¹`, through `TauCeti.svm_eq_kernelExpansion_of_margin`; for one point `x`
-and `0 < λ ≤ x²/2` the machine is `(y/x) • e` (`TauCeti.Examples.KernelSVM.svm_singleton`).
+and `0 < λ ≤ x²/2` the machine is `(y/x) • e`
+(`TauCeti.Examples.KernelSVM.svm_singleton_of_kernel_eq_mul`, from `TauCeti.svm_singleton`).
 
 * `S = ((3, true))` and `S' = ((-3, true))`, for `0 < λ ≤ 9/2`: the machines are `e/3` and
   `-e/3` (the functions `x/3` and `-x/3`); the left side is `(4/9) λ √λ`, the right side `6`, and
@@ -46,6 +47,8 @@ which shows that the kernel hypothesis can be met.
 
 public section
 
+open scoped InnerProductSpace
+
 namespace TauCeti.Examples.KernelSVM
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
@@ -56,6 +59,31 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 section Linear
 
 open RKHS in
+/-- The linear kernel `K(x, y) = xy` on `ℝ` is the inner product of `ℝ`. -/
+private theorem kernel_eq_inner (hK : ∀ x y : ℝ, kernel H x y 1 = x * y) (x y : ℝ) :
+    kernel H x y 1 = ⟪x, y⟫_ℝ := by
+  rw [hK, Real.inner_apply]
+
+open RKHS in
+/-- For the linear kernel on `ℝ`, every kernel section is a multiple of `K(·, 1)`:
+`K(·, x) = x • K(·, 1)`. -/
+private theorem kerFun_eq_smul_kerFun_one (hK : ∀ x y : ℝ, kernel H x y 1 = x * y) (x : ℝ) :
+    kerFun H x 1 = x • kerFun H 1 1 := by
+  simpa using kerFun_smul_of_kernel_eq_inner (kernel_eq_inner hK) x (1 : ℝ)
+
+open RKHS in
+/-- For the linear kernel on `ℝ`, the kernel section `K(·, 1)` has norm `1`. -/
+private theorem norm_kerFun_one_one (hK : ∀ x y : ℝ, kernel H x y 1 = x * y) :
+    ‖kerFun H (1 : ℝ) 1‖ = 1 := by
+  simpa using norm_kerFun_one_of_kernel_eq_inner (kernel_eq_inner hK) (1 : ℝ)
+
+open RKHS in
+/-- For the linear kernel on `ℝ`, `‖K(·, x) - K(·, x')‖ = |x - x'|`. -/
+private theorem norm_kerFun_sub_kerFun_one (hK : ∀ x y : ℝ, kernel H x y 1 = x * y)
+    (x x' : ℝ) : ‖kerFun H x 1 - kerFun H x' 1‖ = |x - x'| := by
+  rw [norm_kerFun_sub_kerFun_one_of_kernel_eq_inner (kernel_eq_inner hK), Real.norm_eq_abs]
+
+open RKHS in
 /-- For the linear kernel on `ℝ`, the kernel expansion of a dual point `α` is the multiple
 `(∑ⱼ αⱼ yⱼ xⱼ) • K(·, 1)`, the function `z ↦ (∑ⱼ αⱼ yⱼ xⱼ) z`. -/
 private theorem kernelExpansion_eq_smul_kerFun_one (hK : ∀ x y : ℝ, kernel H x y 1 = x * y)
@@ -63,32 +91,23 @@ private theorem kernelExpansion_eq_smul_kerFun_one (hK : ∀ x y : ℝ, kernel H
     kernelExpansion H S α = (∑ j, α j * labelSign (S j).2 * (S j).1) • kerFun H 1 1 := by
   rw [kernelExpansion_def, Finset.sum_smul]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [kerFun_eq_smul_kerFun_one_of_kernel_eq_mul hK (S j).1, smul_smul]
+  rw [kerFun_eq_smul_kerFun_one hK (S j).1, smul_smul]
 
 /-! #### One sample point -/
 
-/-- For the linear kernel on `ℝ`, a point `x ≠ 0` with label `b` (of sign `y`) and
-`0 < λ ≤ x²/2`, the machine is `(y/x) • K(·, 1)`, the function `z ↦ y z / x`. Its dual point is
-`1/x²`, which lies in the box `[0, (2λ)⁻¹]` exactly when `λ ≤ x²/2`. -/
-theorem svm_singleton (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ} (hlam : 0 < lam)
-    {x : ℝ} (hx : x ≠ 0) (hlam' : lam ≤ x ^ 2 / 2) (b : Bool) :
+/-- For the linear kernel on `ℝ`, a point `x` with label `b` (of sign `y`) and `0 < λ ≤ x²/2`,
+the machine is `(y/x) • K(·, 1)`, the function `z ↦ y z / x`. This is `TauCeti.svm_singleton`
+with `K(x, x) = x²` and `K(·, x) = x • K(·, 1)`. -/
+theorem svm_singleton_of_kernel_eq_mul (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ}
+    (hlam : 0 < lam) {x : ℝ} (hlam' : lam ≤ x ^ 2 / 2) (b : Bool) :
     svm H lam ![(x, b)] = (labelSign b / x) • RKHS.kerFun H 1 1 := by
-  have hx2 : 0 < x ^ 2 := by positivity
-  have hb := labelSign_mul_self b
-  have hC : (x ^ 2)⁻¹ ≤ (2 * lam * Fintype.card (Fin 1))⁻¹ := by
-    rw [Fintype.card_fin, Nat.cast_one, mul_one]
-    exact inv_anti₀ (by positivity) (by linarith)
-  have hm : labelSign b * kernelExpansion H ![(x, b)] ![(x ^ 2)⁻¹] x = 1 := by
-    simp only [kernelExpansion_apply, hK, Finset.univ_unique, Finset.sum_singleton,
-      Fin.default_eq_zero, Matrix.cons_val_zero]
-    field_simp
-    linear_combination hb
-  rw [(svm_eq_kernelExpansion_of_margin hlam ![(x, b)] (α := ![(x ^ 2)⁻¹])
-    ⟨fun i ↦ by fin_cases i; exact (inv_pos.2 hx2).le, fun i ↦ by fin_cases i; exact hC⟩
-    fun i ↦ by fin_cases i; exact ⟨fun _ ↦ hm.le, fun _ ↦ hm.ge⟩).1,
-    kernelExpansion_eq_smul_kerFun_one hK]
+  have hxx : RKHS.kernel H x x 1 = x ^ 2 := by rw [hK, sq]
+  have hx : x ≠ 0 := by
+    rintro rfl
+    norm_num at hlam'
+    linarith
+  rw [svm_singleton hlam (hxx ▸ hlam') b, hxx, kerFun_eq_smul_kerFun_one hK x, smul_smul]
   congr 1
-  simp only [Finset.univ_unique, Finset.sum_singleton, Fin.default_eq_zero, Matrix.cons_val_zero]
   field_simp
 
 /-! #### Two samples of one point with the same label -/
@@ -98,14 +117,14 @@ labelled `true` is `K(·, 1)/3`, the function `x ↦ x/3`. -/
 theorem svm_three_true (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ} (hlam : 0 < lam)
     (hlam' : lam ≤ 9 / 2) :
     svm H lam ![((3 : ℝ), true)] = (1 / 3 : ℝ) • RKHS.kerFun H 1 1 := by
-  rw [svm_singleton hK hlam three_ne_zero (by linarith), labelSign_true]
+  rw [svm_singleton_of_kernel_eq_mul hK hlam (by linarith), labelSign_true]
 
 /-- For the linear kernel on `ℝ` and `0 < λ ≤ 9/2`, the machine trained on the point `-3`
 labelled `true` is `-K(·, 1)/3`, the function `x ↦ -x/3`. -/
 theorem svm_neg_three_true (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) {lam : ℝ}
     (hlam : 0 < lam) (hlam' : lam ≤ 9 / 2) :
     svm H lam ![((-3 : ℝ), true)] = (-1 / 3 : ℝ) • RKHS.kerFun H 1 1 := by
-  rw [svm_singleton hK hlam (by norm_num) (by linarith), labelSign_true]
+  rw [svm_singleton_of_kernel_eq_mul hK hlam (by linarith), labelSign_true]
   norm_num
 
 /-- For the linear kernel on `ℝ` and `0 < λ ≤ 9/2`, the samples `((3, true))` and `((-3, true))`
@@ -121,10 +140,10 @@ theorem mul_sqrt_mul_norm_svm_sub_sq_three_neg_three
       4 / 9 * (lam * √lam) ≤ 6 := by
   refine ⟨?_, ?_, ?_⟩
   · rw [svm_three_true hK hlam hlam', svm_neg_three_true hK hlam hlam', ← sub_smul, norm_smul,
-      RKHS.norm_kerFun_one_one_of_kernel_eq_mul hK]
+      norm_kerFun_one_one hK]
     norm_num
     ring
-  · simp [RKHS.norm_kerFun_sub_kerFun_one_of_kernel_eq_mul hK]
+  · simp [norm_kerFun_sub_kerFun_one hK]
     norm_num
   · have hs : √lam ≤ 3 := by
       rw [Real.sqrt_le_left (by norm_num)]
@@ -212,7 +231,7 @@ theorem mul_sqrt_mul_norm_svm_sub_sq_pairOne_pairTwo
       · obtain ⟨e1, e2⟩ := svm_one_pairOne_and_svm_one_pairTwo hK
         rw [e1, e2]
     simp [h]
-  · simp [Fin.sum_univ_two, RKHS.norm_kerFun_sub_kerFun_one_of_kernel_eq_mul hK]
+  · simp [Fin.sum_univ_two, norm_kerFun_sub_kerFun_one hK]
     norm_num
 
 /-! #### The labels must agree -/
@@ -224,8 +243,9 @@ theorem svm_one_true_and_svm_one_false (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 
     (hlam : 0 < lam) (hlam' : lam ≤ 1 / 2) :
     svm H lam ![((1 : ℝ), true)] = RKHS.kerFun H 1 1 ∧
       svm H lam ![((1 : ℝ), false)] = -RKHS.kerFun H 1 1 := by
-  rw [svm_singleton hK hlam one_ne_zero (by linarith), svm_singleton hK hlam one_ne_zero
-    (by linarith), labelSign_true, labelSign_false, div_one, div_one, one_smul, neg_one_smul]
+  rw [svm_singleton_of_kernel_eq_mul hK hlam (by linarith),
+    svm_singleton_of_kernel_eq_mul hK hlam (by linarith), labelSign_true, labelSign_false,
+    div_one, div_one, one_smul, neg_one_smul]
   exact ⟨rfl, rfl⟩
 
 /-- **The labels must agree.** For the linear kernel on `ℝ` and `0 < λ ≤ 1/2`, the samples
@@ -246,7 +266,7 @@ theorem not_mul_sqrt_mul_norm_svm_sub_sq_le_one_true_one_false
       4 * (lam * √lam) := by
     obtain ⟨e1, e2⟩ := svm_one_true_and_svm_one_false hK hlam hlam'
     rw [e1, e2, sub_neg_eq_add, ← two_smul ℝ, norm_smul,
-      RKHS.norm_kerFun_one_one_of_kernel_eq_mul hK]
+      norm_kerFun_one_one hK]
     norm_num
     ring
   have hr : (∑ i, ‖RKHS.kerFun H (![((1 : ℝ), true)] i).1 1 -
