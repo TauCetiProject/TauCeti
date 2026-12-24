@@ -27,8 +27,6 @@ how a statement on equivalence classes determines a functor quasicategory.
 
 ## Main results
 
-* `SSet.HomotopyCategory.nonempty_iso_mk_ihomSwapEquiv_iff`: maps `B ⟶ Fun(A, E)` are equivalent
-  exactly when the corresponding maps `A ⟶ Fun(B, E)` are.
 * `SSet.isLocalization_iff_exists_nonempty_iso_and_forall_nonempty_iso`: the criterion.
 
 ## References
@@ -44,36 +42,7 @@ open CategoryTheory MonoidalCategory MonoidalClosed Simplicial
 
 namespace SSet
 
-namespace HomotopyCategory
-
-/-- Exchanging the exponent and the source preserves and reflects equivalence of maps: two maps
-`B ⟶ Fun(A, E)` are equivalent exactly when the corresponding maps `A ⟶ Fun(B, E)` are. -/
-lemma nonempty_iso_mk_ihomSwapEquiv_iff {A B E : SSet.{u}} (g g' : B ⟶ (ihom A).obj E) :
-    Nonempty (mk ((ihomObj₀Equiv _ _).symm (ihomSwapEquiv A B E g)) ≅
-      mk ((ihomObj₀Equiv _ _).symm (ihomSwapEquiv A B E g'))) ↔
-    Nonempty (mk ((ihomObj₀Equiv _ _).symm g) ≅
-      mk ((ihomObj₀Equiv _ _).symm g')) := by
-  have key {A B : SSet.{u}} (g g' : B ⟶ (ihom A).obj E)
-      (h : Nonempty (mk ((ihomObj₀Equiv _ _).symm g) ≅
-        mk ((ihomObj₀Equiv _ _).symm g'))) :
-      Nonempty (mk ((ihomObj₀Equiv _ _).symm (ihomSwapEquiv A B E g)) ≅
-        mk ((ihomObj₀Equiv _ _).symm (ihomSwapEquiv A B E g'))) := by
-    rw [← ihomCompIhomIso_hom_app_ihomObj₀Equiv_symm, ← ihomCompIhomIso_hom_app_ihomObj₀Equiv_symm]
-    exact h.map (mapHomotopyCategory ((ihomCompIhomIso A B).hom.app E)).mapIso
-  refine ⟨fun h ↦ ?_, key g g'⟩
-  have := key _ _ h
-  rwa [← ihomSwapEquiv_symm, Equiv.symm_apply_apply, Equiv.symm_apply_apply] at this
-
-end HomotopyCategory
-
 variable {X Y : SSet.{u}} {W : Set (X _⦋1⦌)} {f : X ⟶ Y}
-
-/-- The maps inverting `W` form a full subquasicategory of `Fun(X, E)`. -/
-private lemma functorsInverting_eq_fullEnhancedSubcategory (E : SSet.{u}) :
-    functorsInverting W E = ((ihom X).obj E).fullEnhancedSubcategory fun v ↦
-      ∀ w ∈ W, ((Edge.mk' w).map (ihomObj₀Equiv _ _ v)).IsEquivalence := by
-  ext n x
-  rw [mem_functorsInverting_obj_iff, mem_fullEnhancedSubcategory_obj_iff]
 
 /-- The inclusion of a subcomplex that is a full subcategory reflects invertible `2`-morphisms. -/
 private lemma nonempty_iso_of_comp_ι {C : SSet.{u}} [Quasicategory C] {I : C.Subcomplex}
@@ -125,7 +94,7 @@ private lemma isCategoricalEquivalence_precomp
       (congrArg (ψ ≫ ·) (functorsInverting.precomp_ι f hW E))
   have h₂ : (𝟙 B ≫ ι).hom = (functorsInverting W E).ι := Category.id_comp _
   obtain ⟨i⟩ := nonempty_iso_of_comp_ι
-    (functorsInverting_eq_fullEnhancedSubcategory E) (u := Ψ ≫ Φ) (v := 𝟙 B)
+    (functorsInverting_def W E) (u := Ψ ≫ Φ) (v := 𝟙 B)
     (QCat.nonempty_iso_of_isEquivalence (f := (Ψ ≫ Φ) ≫ ι) (g := 𝟙 B ≫ ι)
       (α := β.ofEq (by rw [h₁]) (by rw [h₂])) ((Edge.isEquivalence_ofEq_iff _ _).2 hβ)).some
   obtain ⟨γ, hγ⟩ := QCat.exists_isEquivalence_of_iso i

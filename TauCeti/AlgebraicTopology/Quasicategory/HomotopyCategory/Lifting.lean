@@ -21,7 +21,6 @@ instance when functors are extended along a monomorphism.
 
 * `SSet.HomotopyCategory.exists_homMk_map_eq`, `SSet.HomotopyCategory.homMk_eq_of_homMk_map_eq`:
   fullness and faithfulness on homotopy categories, for edges.
-* `SSet.Edge.isEquivalence_iff_of_homMk_eq`: homotopic edges are equivalences together.
 * `SSet.InnerFibration.exists_compStruct`: inner fibrations lift composites of edges over a given
   `2`-simplex.
 * `SSet.InnerFibration.exists_map_eq_and_homMk_eq`: inner fibrations lift homotopies of edges.
@@ -41,19 +40,6 @@ namespace SSet
 
 namespace HomotopyCategory
 
-/-- Homotopic edges stay homotopic after their endpoints are transported along equalities. -/
-lemma homMk_ofEq_congr {X : SSet.{u}} {x y x' y' : X _⦋0⦌} {e e' : Edge x y}
-    (h : homMk e = homMk e') (hx : x = x') (hy : y = y') :
-    homMk (e.ofEq hx hy) = homMk (e'.ofEq hx hy) := by
-  subst hx hy
-  exact h
-
-/-- A map of simplicial sets sends edges with the same class to edges with the same class. -/
-lemma homMk_map_congr {X Y : SSet.{u}} (f : X ⟶ Y) {x y : X _⦋0⦌} {e e' : Edge x y}
-    (h : homMk e = homMk e') : homMk (e.map f) = homMk (e'.map f) :=
-  (mapHomotopyCategory_map_homMk f e).symm.trans
-    ((congrArg (mapHomotopyCategory f).map h).trans (mapHomotopyCategory_map_homMk f e'))
-
 /-- Edges whose images under `f` have the same class have the same class, if `f` is faithful on
 homotopy categories. -/
 lemma homMk_eq_of_homMk_map_eq {X Y : SSet.{u}} (f : X ⟶ Y) [(mapHomotopyCategory f).Faithful]
@@ -72,14 +58,6 @@ lemma exists_homMk_map_eq {X Y : SSet.{u}} [Quasicategory X] (f : X ⟶ Y)
   exact ⟨d, (mapHomotopyCategory_map_homMk f d).symm.trans hd⟩
 
 end HomotopyCategory
-
-/-- Being an equivalence of a quasicategory depends only on the class of an edge in the homotopy
-category. -/
-lemma Edge.isEquivalence_iff_of_homMk_eq {X : SSet.{u}} [Quasicategory X] {x y : X _⦋0⦌}
-    {e e' : Edge x y} (h : HomotopyCategory.homMk e = HomotopyCategory.homMk e') :
-    e.IsEquivalence ↔ e'.IsEquivalence := by
-  rw [isEquivalence_iff_isIso_homotopyCategoryHomMk, h,
-    isEquivalence_iff_isIso_homotopyCategoryHomMk]
 
 /-- **Composites over a given triangle.** Along an inner fibration `p : X ⟶ S`, two consecutive
 edges `e` and `f` of `X` whose images are the two short edges of a `2`-simplex `τ` of `S` have a

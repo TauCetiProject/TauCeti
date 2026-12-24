@@ -11,8 +11,9 @@ import TauCeti.AlgebraicTopology.Quasicategory.CategoricalFibration.Core
 import TauCeti.AlgebraicTopology.Quasicategory.Conservative
 import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Lifting
 import TauCeti.AlgebraicTopology.Quasicategory.Localization.Criterion
-import TauCeti.AlgebraicTopology.SimplicialSet.Colimits
+import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Colimits
+import TauCeti.CategoryTheory.Monoidal.Closed.Products
 import Mathlib.AlgebraicTopology.SimplicialSet.Monomorphisms
 
 /-!
@@ -50,7 +51,7 @@ public section
 
 universe w u
 
-open CategoryTheory Limits MonoidalCategory MonoidalClosed Opposite Simplicial
+open CategoryTheory Limits MonoidalCategory MonoidalClosed Simplicial
 
 namespace SSet
 
@@ -133,18 +134,6 @@ private lemma exists_vertex_of_edge [Quasicategory A₀] [Quasicategory B₀]
     (Edge.isEquivalence_iff_of_homMk_eq hαα').2 (c.isEquivalence₀₂ (hf.map φ₁) he), rfl,
     congrArg Edge.edge hα⟩
 
-/-- If the maps `b i` are jointly injective on vertices, then a `1`-simplex whose images are given
-edges between the images of `x` and `y` is an edge from `x` to `y`. -/
-private lemma exists_edge_of_forall_app_eq {ι : Type*} {B : SSet.{u}} {B' : ι → SSet.{u}}
-    {b : ∀ i, B ⟶ B' i}
-    (hb : ∀ v v' : B _⦋0⦌, (∀ i, (b i).app _ v = (b i).app _ v') → v = v') {x y : B _⦋0⦌}
-    (e : ∀ i, Edge ((b i).app _ x) ((b i).app _ y))
-    (h : ∃ s : B _⦋1⦌, ∀ i, (b i).app _ s = (e i).edge) :
-    ∃ e' : Edge x y, ∀ i, e'.map (b i) = e i := by
-  obtain ⟨s, hs⟩ := h
-  exact ⟨.mk s (hb _ _ fun i ↦ by rw [δ_naturality_apply, hs, (e i).src_eq])
-    (hb _ _ fun i ↦ by rw [δ_naturality_apply, hs, (e i).tgt_eq]), fun i ↦ Edge.ext (hs i)⟩
-
 end Square
 
 /-! ### Pullbacks
@@ -157,24 +146,6 @@ section Pullback
 variable {A A₁ A₂ A₀ B B₁ B₂ B₀ : SSet.{u}} {a₁ : A ⟶ A₁} {a₂ : A ⟶ A₂} {p : A₁ ⟶ A₀}
   {p₂ : A₂ ⟶ A₀} {b₁ : B ⟶ B₁} {b₂ : B ⟶ B₂} {q : B₁ ⟶ B₀} {q₂ : B₂ ⟶ B₀}
   {φ : A ⟶ B} {φ₁ : A₁ ⟶ B₁} {φ₂ : A₂ ⟶ B₂} {φ₀ : A₀ ⟶ B₀}
-
-/-- A pullback of simplicial sets is a pullback of sets in each degree. -/
-private lemma isPullback_app (hB : IsPullback b₁ b₂ q q₂) (n : SimplexCategoryᵒᵖ) :
-    IsPullback (b₁.app n) (b₂.app n) (q.app n) (q₂.app n) :=
-  hB.map ((evaluation _ _).obj n)
-
-/-- Edges of a pullback are given by pairs of edges with the same image. -/
-private lemma exists_edge_of_isPullback (hB : IsPullback b₁ b₂ q q₂) {x y : B _⦋0⦌}
-    (e₁ : Edge (b₁.app _ x) (b₁.app _ y)) (e₂ : Edge (b₂.app _ x) (b₂.app _ y))
-    (h : q.app _ e₁.edge = q₂.app _ e₂.edge) :
-    ∃ e : Edge x y, e.map b₁ = e₁ ∧ e.map b₂ = e₂ := by
-  obtain ⟨s, hs₁, hs₂⟩ := Limits.Types.exists_of_isPullback (isPullback_app hB _) _ _ h
-  refine ⟨.mk s (Limits.Types.ext_of_isPullback (isPullback_app hB _) ?_ ?_)
-    (Limits.Types.ext_of_isPullback (isPullback_app hB _) ?_ ?_), Edge.ext hs₁, Edge.ext hs₂⟩
-  · rw [δ_naturality_apply, hs₁, e₁.src_eq]
-  · rw [δ_naturality_apply, hs₂, e₂.src_eq]
-  · rw [δ_naturality_apply, hs₁, e₁.tgt_eq]
-  · rw [δ_naturality_apply, hs₂, e₂.tgt_eq]
 
 /-- If both projections of a vertex `b` of `B` are equivalent to images of vertices of `A₁` and
 `A₂`, then `b` receives an edge from the image of a vertex of `A` whose projections are
@@ -193,8 +164,8 @@ private lemma exists_vertex_of_isPullback [Quasicategory A₀] [Quasicategory B�
     (e₂.map q₂).ofEq (app_app_eq w₂ x₂) (app_app_eq hB.w b)
   obtain ⟨y₁, α₁, hα₁, hy₁, hα⟩ := exists_vertex_of_edge w₁ e₁ he₁ α₀
     ((Edge.isEquivalence_ofEq_iff _ _).2 (he₂.map q₂))
-  obtain ⟨a, rfl, rfl⟩ := Limits.Types.exists_of_isPullback (isPullback_app hA _) _ _ hy₁
-  obtain ⟨e, he, he'⟩ := exists_edge_of_isPullback hB (x := φ.app _ a) (y := b)
+  obtain ⟨a, rfl, rfl⟩ := Limits.Types.exists_of_isPullback (hA.app _) _ _ hy₁
+  obtain ⟨e, he, he'⟩ := Edge.exists_map_eq_of_isPullback hB (x := φ.app _ a) (y := b)
     (α₁.ofEq (app_app_eq h₁ a).symm rfl) (e₂.ofEq (app_app_eq h₂ a).symm rfl) hα
   refine ⟨a, e, ?_, ?_⟩
   · rw [he]
@@ -228,7 +199,7 @@ private lemma exists_edge_of_edge_map_of_isPullback [Quasicategory A₀]
         (congrArg _ (Edge.ext ?_)))
     · exact (app_app_eq w₂ d₂.edge).symm
     · exact app_app_eq hB θ.edge)
-  obtain ⟨δ, rfl, rfl⟩ := exists_edge_of_isPullback hA δ₁ d₂ (congrArg Edge.edge hδ₁)
+  obtain ⟨δ, rfl, rfl⟩ := Edge.exists_map_eq_of_isPullback hA δ₁ d₂ (congrArg Edge.edge hδ₁)
   exact ⟨δ, isEquivalence_of_homMk_map_eq φ₁ hδ₁' hθ₁, isEquivalence_of_homMk_map_eq φ₂ hd₂ hθ₂⟩
 
 end Pullback
@@ -261,7 +232,7 @@ private lemma IsTowerLimit.exists_edge (hB : IsTowerLimit q b) {x y : B _⦋0⦌
     (e : ∀ n, Edge ((b n).app _ x) ((b n).app _ y))
     (h : ∀ n, (q n).app _ (e (n + 1)).edge = (e n).edge) :
     ∃ e' : Edge x y, ∀ n, e'.map (b n) = e n :=
-  exists_edge_of_forall_app_eq (fun _ _ ↦ hB.ext) e (hB.2 1 (fun n ↦ (e n).edge) h).exists
+  Edge.exists_map_eq_of_forall_app_eq (fun _ _ ↦ hB.ext) e (hB.2 1 (fun n ↦ (e n).edge) h).exists
 
 variable [∀ n, Quasicategory (A' n)] [∀ n, Quasicategory (B' n)]
   [∀ n, (mapHomotopyCategory (φ' n)).Full] [∀ n, (mapHomotopyCategory (φ' n)).Faithful]
@@ -336,15 +307,6 @@ end Tower
 
 /-! ### Localizations -/
 
-/-- Edges of the function complex out of a coproduct are given by families of edges. -/
-private lemma exists_edge_of_cofan {ι : Type w} {X : ι → SSet.{u}} {c : Cofan X}
-    (hc : IsColimit c) {E : SSet.{u}} {x y : ((ihom c.pt).obj E) _⦋0⦌}
-    (e : ∀ j, Edge (((pre (c.inj j)).app E).app _ x) (((pre (c.inj j)).app E).app _ y)) :
-    ∃ e' : Edge x y, ∀ j, e'.map ((pre (c.inj j)).app E) = e j :=
-  exists_edge_of_forall_app_eq
-    (fun _ _ h ↦ (existsUnique_pre_app_app_eq_of_cofan hc E _).unique h fun _ ↦ rfl) e
-    (existsUnique_pre_app_app_eq_of_cofan hc E fun j ↦ (e j).edge).exists
-
 variable {C D : SSet.{u}} {W : Set (C _⦋1⦌)} {f : C ⟶ D}
 
 /-- The criterion for localizations, on vertices and edges of the functor quasicategories. -/
@@ -396,37 +358,6 @@ private lemma isEquivalence_map_ihomObj₀Equiv_pre {C' E : SSet.{u}} (r : C' �
   refine (Edge.isEquivalence_iff_of_edge_eq ?_).1 this
   simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply]
 
-/-- Precomposition with a localization is full on homotopy categories. -/
-private lemma full_mapHomotopyCategory_pre_app (hf : IsLocalization f W) (E : SSet.{u})
-    [Quasicategory E] : (mapHomotopyCategory ((pre f).app E)).Full :=
-  (hf.fullyFaithfulMapHomotopyCategoryPreApp E).full
-
-/-- Precomposition with a localization is faithful on homotopy categories. -/
-private lemma faithful_mapHomotopyCategory_pre_app (hf : IsLocalization f W) (E : SSet.{u})
-    [Quasicategory E] : (mapHomotopyCategory ((pre f).app E)).Faithful :=
-  (hf.fullyFaithfulMapHomotopyCategoryPreApp E).faithful
-
-/-- An edge of the function complex out of a pushout is an equivalence if both restrictions are. -/
-private lemma isEquivalence_of_isPushout {X₀ X₁ X₂ X E : SSet.{u}} [Quasicategory E]
-    {t : X₀ ⟶ X₁} {l : X₀ ⟶ X₂} {r : X₁ ⟶ X} {b : X₂ ⟶ X} (hX : IsPushout t l r b)
-    {F G : ((ihom X).obj E) _⦋0⦌} (α : Edge F G)
-    (h₁ : (α.map ((pre r).app E)).IsEquivalence) (h₂ : (α.map ((pre b).app E)).IsEquivalence) :
-    α.IsEquivalence := by
-  refine Edge.isEquivalence_of_forall_exists_map_pre α fun x ↦ ?_
-  obtain ⟨y, hy⟩ | ⟨y, hy⟩ := Limits.Types.eq_or_eq_of_isPushout
-    (hX.map ((evaluation _ _).obj (op ⦋0⦌))) x
-  · exact ⟨_, r, y, hy, h₁⟩
-  · exact ⟨_, b, y, hy, h₂⟩
-
-/-- An edge of the function complex out of a colimit is an equivalence if all restrictions are. -/
-private lemma isEquivalence_of_isColimit {J : Type*} [Category* J] {F : J ⥤ SSet.{u}}
-    {c : Cocone F} (hc : IsColimit c) {E : SSet.{u}} [Quasicategory E]
-    {x y : ((ihom c.pt).obj E) _⦋0⦌} (α : Edge x y)
-    (h : ∀ j, (α.map ((pre (c.ι.app j)).app E)).IsEquivalence) : α.IsEquivalence :=
-  Edge.isEquivalence_of_forall_exists_map_pre α fun x ↦
-    have ⟨j, y, hy⟩ := exists_ι_app_eq_of_isColimit hc x
-    ⟨_, c.ι.app j, y, hy, h j⟩
-
 /-- The map `f` inverts the image of `V`, if it extends a localization at `V`. -/
 private lemma isIso_homMk_map_of_mem_image {C' D' : SSet.{u}} {f' : C' ⟶ D'} {r : C' ⟶ C}
     {s : D' ⟶ D} {V : Set (C' _⦋1⦌)} (hf : IsLocalization f' V) (h : r ≫ f = f' ≫ s) :
@@ -436,12 +367,6 @@ private lemma isIso_homMk_map_of_mem_image {C' D' : SSet.{u}} {f' : C' ⟶ D'} {
     (isIso_homotopyCategoryHomMk_map_comp V hf.isIso_homotopyCategoryHomMk_map s w hw)
   rw [← h]
   simp only [Edge.map_edge, Edge.mk'_edge, NatTrans.comp_app_apply]
-
-/-- A commutative square of simplicial sets gives a commutative square of function complexes. -/
-private lemma pre_app_comm {C' D' : SSet.{u}} {f' : C' ⟶ D'} {r : C' ⟶ C}
-    {s : D' ⟶ D} (h : r ≫ f = f' ≫ s) (E : SSet.{u}) :
-    (pre s).app E ≫ (pre f').app E = (pre f).app E ≫ (pre r).app E := by
-  rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← pre_map, ← pre_map, h]
 
 /-- **Localizations glue along pushouts of monomorphisms.** Consider a map from a pushout square of
 simplicial sets, with corners `X₀`, `X₁`, `X₂` and `X`, to another one, with corners `Y₀`, `Y₁`,
@@ -468,24 +393,24 @@ theorem of_isPushout {X₀ X₁ X₂ X Y₀ Y₁ Y₂ Y : SSet.{u}}
     · exact isIso_homMk_map_of_mem_image h₁ hr w hw
     · exact isIso_homMk_map_of_mem_image h₂ hb w hw
   all_goals
-    have := h₀.full_mapHomotopyCategory_pre_app E
-    have := h₀.faithful_mapHomotopyCategory_pre_app E
+    have := (h₀.fullyFaithfulMapHomotopyCategoryPreApp E).full
+    have := (h₀.fullyFaithfulMapHomotopyCategoryPreApp E).faithful
   · obtain ⟨x₁, e₁, he₁⟩ := h₁.exists_edge_pre _
       (isEquivalence_map_ihomObj₀Equiv_pre r v fun w hw ↦ hv w (Or.inl hw))
     obtain ⟨x₂, e₂, he₂⟩ := h₂.exists_edge_pre _
       (isEquivalence_map_ihomObj₀Equiv_pre b v fun w hw ↦ hv w (Or.inr hw))
-    obtain ⟨x, e, he, he'⟩ := exists_vertex_of_isPullback (isPullback_pre_app hY E)
-      (isPullback_pre_app hX E) (pre_app_comm hr E) (pre_app_comm hb E)
+    obtain ⟨x, e, he, he'⟩ := exists_vertex_of_isPullback (hY.isPullback_pre_app E)
+      (hX.isPullback_pre_app E) (pre_app_comm hr E) (pre_app_comm hb E)
       (pre_app_comm ht E) (pre_app_comm hl E) v e₁ he₁ e₂ he₂
-    exact ⟨x, e, isEquivalence_of_isPushout hX e he he'⟩
-  · have := h₁.full_mapHomotopyCategory_pre_app E
-    have := h₁.faithful_mapHomotopyCategory_pre_app E
-    have := h₂.full_mapHomotopyCategory_pre_app E
-    have := h₂.faithful_mapHomotopyCategory_pre_app E
-    obtain ⟨δ, hδ, hδ'⟩ := exists_edge_of_edge_map_of_isPullback (isPullback_pre_app hY E)
-      (isPullback_pre_app hX E).w (pre_app_comm hr E) (pre_app_comm hb E)
+    exact ⟨x, e, Edge.isEquivalence_of_isPushout hX e he he'⟩
+  · have := (h₁.fullyFaithfulMapHomotopyCategoryPreApp E).full
+    have := (h₁.fullyFaithfulMapHomotopyCategoryPreApp E).faithful
+    have := (h₂.fullyFaithfulMapHomotopyCategoryPreApp E).full
+    have := (h₂.fullyFaithfulMapHomotopyCategoryPreApp E).faithful
+    obtain ⟨δ, hδ, hδ'⟩ := exists_edge_of_edge_map_of_isPullback (hY.isPullback_pre_app E)
+      (hX.isPullback_pre_app E).w (pre_app_comm hr E) (pre_app_comm hb E)
       (pre_app_comm ht E) (pre_app_comm hl E) θ hθ
-    exact ⟨δ, isEquivalence_of_isPushout hY δ hδ hδ'⟩
+    exact ⟨δ, Edge.isEquivalence_of_isPushout hY δ hδ hδ'⟩
 
 /-- **A coproduct of localizations is a localization.** If each `f' j : X j ⟶ Y j` is a localization
 at `W j`, then the map induced on the coproducts is a localization at the union of the images of the
@@ -502,25 +427,22 @@ theorem of_isColimit_cofan {ι : Type w} {X Y : ι → SSet.{u}} {c : Cofan X}
       (isEquivalence_map_ihomObj₀Equiv_pre (c.inj j) v fun w hw ↦
         hv w (Set.mem_iUnion_of_mem j hw))
     obtain ⟨y, hy, -⟩ := existsUnique_pre_app_app_eq_of_cofan hd E x
-    obtain ⟨e', he'⟩ := exists_edge_of_cofan hc (x := ((pre f).app E).app _ y) (y := v)
-      fun j ↦ (e j).ofEq (by rw [← hy j, app_app_eq (pre_app_comm (hf j) E)]) rfl
-    refine ⟨y, e', isEquivalence_of_isColimit hc e' fun ⟨j⟩ ↦ ?_⟩
-    have : (e'.map ((pre (c.inj j)).app E)).IsEquivalence := by
-      rw [he' j]
-      exact (Edge.isEquivalence_ofEq_iff _ _).2 (he j)
-    exact this
-  · have := fun j ↦ (h j).full_mapHomotopyCategory_pre_app E
-    have := fun j ↦ (h j).faithful_mapHomotopyCategory_pre_app E
+    obtain ⟨e', he'⟩ := Edge.exists_map_pre_app_eq_of_cofan hc
+      (x := ((pre f).app E).app _ y) (y := v) fun j ↦
+        (e j).ofEq (by rw [← hy j, app_app_eq (pre_app_comm (hf j) E)]) rfl
+    refine ⟨y, e', Edge.isEquivalence_of_isColimit_cofan hc e' fun j ↦ ?_⟩
+    rw [he' j]
+    exact (Edge.isEquivalence_ofEq_iff _ _).2 (he j)
+  · have := fun j ↦ ((h j).fullyFaithfulMapHomotopyCategoryPreApp E).full
+    have := fun j ↦ ((h j).fullyFaithfulMapHomotopyCategoryPreApp E).faithful
     let θ' (j : ι) := (θ.map ((pre (c.inj j)).app E)).ofEq
       (app_app_eq (pre_app_comm (hf j) E) x) (app_app_eq (pre_app_comm (hf j) E) x')
     choose δ hδ using fun j ↦ exists_homMk_map_eq ((pre (f' j)).app E) (θ' j)
-    obtain ⟨δ', hδ'⟩ := exists_edge_of_cofan hd δ
-    refine ⟨δ', isEquivalence_of_isColimit hd δ' fun ⟨j⟩ ↦ ?_⟩
-    have : (δ'.map ((pre (d.inj j)).app E)).IsEquivalence := by
-      rw [hδ' j]
-      exact isEquivalence_of_homMk_map_eq ((pre (f' j)).app E) (hδ j)
-        ((Edge.isEquivalence_ofEq_iff _ _).2 (hθ.map _))
-    exact this
+    obtain ⟨δ', hδ'⟩ := Edge.exists_map_pre_app_eq_of_cofan hd δ
+    refine ⟨δ', Edge.isEquivalence_of_isColimit_cofan hd δ' fun j ↦ ?_⟩
+    rw [hδ' j]
+    exact isEquivalence_of_homMk_map_eq ((pre (f' j)).app E) (hδ j)
+      ((Edge.isEquivalence_ofEq_iff _ _).2 (hθ.map _))
 
 /-- **Localizations glue along sequences of monomorphisms.** Let `α` be a map from a sequence of
 monomorphisms `F 0 ⟶ F 1 ⟶ ⋯` to another one `G 0 ⟶ G 1 ⟶ ⋯`. If each `α n` is a localization at
@@ -539,19 +461,19 @@ theorem of_isColimit_nat {F G : ℕ ⥤ SSet.{u}}
   · obtain ⟨n, hn⟩ := Set.mem_iUnion.1 hw
     exact isIso_homMk_map_of_mem_image (h n) (hf n) w hn
   all_goals
-    have := fun n ↦ (h n).full_mapHomotopyCategory_pre_app E
-    have := fun n ↦ (h n).faithful_mapHomotopyCategory_pre_app E
+    have := fun n ↦ ((h n).fullyFaithfulMapHomotopyCategoryPreApp E).full
+    have := fun n ↦ ((h n).fullyFaithfulMapHomotopyCategoryPreApp E).faithful
   · obtain ⟨x, e, he⟩ := (isTowerLimit_pre_app hd E).exists_vertex (φ := (pre f).app E)
       (φ' := fun n ↦ (pre (α.app n)).app E) (isTowerLimit_pre_app hc E)
       (fun n ↦ pre_app_comm (hf n) E) (fun n ↦ pre_app_comm (hw n) E) v fun n ↦
         (h n).exists_edge_pre _ (isEquivalence_map_ihomObj₀Equiv_pre (c.ι.app n) v fun w hw ↦
           hv w (Set.mem_iUnion_of_mem n hw))
-    exact ⟨x, e, isEquivalence_of_isColimit hc e he⟩
+    exact ⟨x, e, Edge.isEquivalence_of_isColimit hc e he⟩
   · obtain ⟨δ, hδ⟩ := (isTowerLimit_pre_app hd E).exists_edge_of_edge_map
       (φ := (pre f).app E) (φ' := fun n ↦ (pre (α.app n)).app E)
       (isTowerLimit_pre_app hc E).1 (fun n ↦ pre_app_comm (hf n) E)
       (fun n ↦ pre_app_comm (hw n) E) θ hθ
-    exact ⟨δ, isEquivalence_of_isColimit hd δ hδ⟩
+    exact ⟨δ, Edge.isEquivalence_of_isColimit hd δ hδ⟩
 
 end IsLocalization
 
