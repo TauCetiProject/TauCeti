@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.SpecialIsogeny.F4.Basic
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Isogeny
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.SpecialMap.RootPerm
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.CharacterMap
 import TauCeti.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Weyl.SpecialMap

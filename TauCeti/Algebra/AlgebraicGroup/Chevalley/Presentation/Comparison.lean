@@ -178,6 +178,14 @@ theorem elementaryComparison_torusPoints (s : Fin t.rank → Kˣ)
     (fun _ u => elementaryComparison_rootSubgroupPoints E h _ u) h s
     ((D.torusPoints_mem_elementarySubgroup_iff s).mp hs)
 
+/-- Comparison preserves the fundamental-weight coordinates of elementary torus points. -/
+theorem elementaryComparison_torusPoints_fullWeightTorusRestriction (s : Fin t.rank → Kˣ) :
+    elementaryComparison K E h
+        ⟨D.torusPoints K (D.fullWeightTorusRestriction K s),
+          D.torusPoints_mem_elementarySubgroup_of_mem_range K _ ⟨s, rfl⟩⟩ =
+      E.torusPoints K (E.fullWeightTorusRestriction K s) := by
+  rw [elementaryComparison_torusPoints, torusRestriction_fullWeightTorusRestriction]
+
 /-- **Uniqueness of the comparison**: a homomorphism from `E'_D(K)` that matches both signs of
 every simple root subgroup of `D` with the same root subgroup of `E` is the comparison. -/
 theorem eq_elementaryComparison (F : D.elementarySubgroup K →* E.points K)
@@ -205,6 +213,34 @@ theorem range_elementaryComparison :
     ⟨_, (elementaryComparison_steinbergLift E h g).trans hg⟩⟩
   obtain ⟨g, rfl⟩ := D.steinbergLiftElementary_surjective y
   exact ⟨g, (elementaryComparison_steinbergLift E h g).symm.trans hy⟩
+
+open Multiplicative in
+/-- Comparison intertwines elementary endomorphisms that act by the same map on roots
+and the same parameter functions on their root subgroups. -/
+theorem elementaryComparison_apply_of_rootSubgroupPoints
+    (π : Fin t.numRoots → Fin t.numRoots) (f : Fin t.numRoots → K → K)
+    {τ : D.elementarySubgroup K →* D.elementarySubgroup K}
+    {υ : E.elementarySubgroup K →* E.elementarySubgroup K}
+    (hτ : ∀ γ u, τ ⟨D.rootSubgroupPoints γ K (ofAdd u),
+        D.rootSubgroupPoints_mem_elementarySubgroup K γ _⟩ =
+      ⟨D.rootSubgroupPoints (π γ) K (ofAdd (f γ u)),
+        D.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩)
+    (hυ : ∀ γ u, υ ⟨E.rootSubgroupPoints γ K (ofAdd u),
+        E.rootSubgroupPoints_mem_elementarySubgroup K γ _⟩ =
+      ⟨E.rootSubgroupPoints (π γ) K (ofAdd (f γ u)),
+        E.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩)
+    (g : D.elementarySubgroup K) :
+    elementaryComparison K E h (τ g) =
+      υ ⟨elementaryComparison K E h g, (range_elementaryComparison E h).le ⟨g, rfl⟩⟩ := by
+  let c : D.elementarySubgroup K →* E.elementarySubgroup K :=
+    (elementaryComparison K E h).codRestrict _ fun g => (range_elementaryComparison E h).le ⟨g, rfl⟩
+  have hc : (elementaryComparison K E h).comp τ =
+      (E.elementarySubgroup K).subtype.comp (υ.comp c) := by
+    refine D.elementarySubgroup_hom_ext K (fun i u => ?_) (fun i u => ?_) <;>
+    · rw [← ofAdd_toAdd u]
+      simp only [MonoidHom.comp_apply, hτ, hυ, elementaryComparison_rootSubgroupPoints,
+        c, MonoidHom.codRestrict_apply, Subgroup.coe_subtype]
+  exact DFunLike.congr_fun hc g
 
 /-- **The kernel of the comparison is central** in `E'_D(K)`. -/
 theorem ker_elementaryComparison_le_center :

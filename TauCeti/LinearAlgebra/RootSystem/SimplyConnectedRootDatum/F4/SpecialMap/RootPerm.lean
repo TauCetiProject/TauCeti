@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.NumberOfRoots
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.SpecialMap
+public import TauCeti.LinearAlgebra.RootSystem.SpecialNodePermutations
 
 /-!
 # The special permutation and parameter exponents on the pinned F₄ roots
@@ -61,5 +62,42 @@ theorem f4SpecialRootExponent_eq_ite (γ : Fin F4.numRoots) :
     f4SpecialRootPerm_apply, mul_comm]
   exact (Int.toNat_mul (f4Length_pos γ).le (f4Length_pos (f4SpecialIsogenyIndex γ)).le).symm.trans
     (congrArg Int.toNat (f4Length_mul_f4Length_specialIsogenyIndex γ))
+
+-- Keep the assembled index type on the left when passing to the reflection table.
+private theorem reflectionPerm_eq_f4ReflectionIndex (ht : F4.Valid) (γ δ : Fin F4.numRoots) :
+    (F4.simplyConnectedRootDatum ht).reflectionPerm γ δ = f4ReflectionIndex γ δ := by
+  rw [simplyConnectedRootDatum_F4]
+  exact f4SimplyConnectedRootDatum_reflectionPerm γ δ
+
+/-- The special permutation intertwines reflection in a root with reflection in its image. -/
+theorem f4SpecialRootPerm_reflectionPerm (ht : F4.Valid) (γ δ : Fin F4.numRoots) :
+    f4SpecialRootPerm ((F4.simplyConnectedRootDatum ht).reflectionPerm γ δ) =
+      (F4.simplyConnectedRootDatum ht).reflectionPerm (f4SpecialRootPerm γ)
+        (f4SpecialRootPerm δ) := by
+  rw [f4SpecialRootPerm_apply, reflectionPerm_eq_f4ReflectionIndex,
+    reflectionPerm_eq_f4ReflectionIndex, f4SpecialRootPerm_apply, f4SpecialRootPerm_apply]
+  exact f4SpecialIsogenyIndex_f4ReflectionIndex γ δ
+
+/-- Opposite roots have the same parameter exponent. -/
+theorem f4SpecialRootExponent_reflectionPerm_self (ht : F4.Valid) (γ : Fin F4.numRoots) :
+    f4SpecialRootExponent ((F4.simplyConnectedRootDatum ht).reflectionPerm γ γ) =
+      f4SpecialRootExponent γ := by
+  rw [f4SpecialRootExponent_eq_ite, f4SpecialRootExponent_eq_ite,
+    reflectionPerm_eq_f4ReflectionIndex]
+  exact if_congr (iff_of_eq (congrArg (· = 2) (f4Length_f4ReflectionIndex γ γ))) rfl rfl
+
+/-- On simple roots the special permutation induces the special node permutation. -/
+theorem f4SpecialRootPerm_simpleIndex (ht : F4.Valid) {σ : Equiv.Perm (Fin F4.rank)}
+    (hσ : F4.IsSpecialNodePerm σ) (i : Fin F4.rank) :
+    f4SpecialRootPerm (F4.simpleIndex ht i) = F4.simpleIndex ht (σ i) := by
+  rw [hσ.unique ht isSpecialNodePerm_F4, f4SpecialRootPerm_apply]
+  exact (congrArg f4SpecialIsogenyIndex (simpleIndex_F4 ht i)).trans
+    ((f4SpecialIsogenyIndex_castAdd i).trans (simpleIndex_F4 ht _).symm)
+
+/-- The exponent is one on long simple roots and two on short simple roots. -/
+theorem f4SpecialRootExponent_simpleIndex (ht : F4.Valid) (i : Fin F4.rank) :
+    f4SpecialRootExponent (F4.simpleIndex ht i) = if F4.IsLongSimpleRoot i then 1 else 2 := by
+  rw [f4SpecialRootExponent_eq_ite, simpleIndex_F4 ht i]
+  exact if_congr (isLongSimpleRoot_iff_f4Length_eq_two i).symm rfl rfl
 
 end TauCeti.DynkinType
