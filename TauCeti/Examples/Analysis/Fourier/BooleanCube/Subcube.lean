@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.Analysis.Fourier.BooleanCube.EdgeIsoperimetric
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Stability
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Nat.Choose.Ratio
 import TauCeti.Data.ZMod.Two
 
@@ -37,15 +38,15 @@ the level-`k` inequality have the right exponential dependence on the degree.
   (`cubeNorm_subcubeIndicator`). So any constant `C` with `cubeNorm q f ≤ C * cubeNorm p f` for
   all functions of degree at most `k` is at least `2 ^ ((p⁻¹ - q⁻¹) * k)`
   (`two_rpow_le_of_forall_cubeNorm_le_mul_cubeNorm`): the constants of
-  `TauCeti.cubeNorm_le_of_degree_le` and `TauCeti.cubeNorm_two_le_of_degree_le` must be
-  exponential in `k`. For a point of the cube of dimension `n`, `cubeNorm 2 f` is
-  `2 ^ (n / 2) * cubeNorm 1 f`.
+  `TauCeti.cubeNorm_le_of_degree_le` (for `q > 2`) and `TauCeti.cubeNorm_two_le_of_degree_le`
+  (for `p < 2`) must be exponential in `k`. For a point of the cube of dimension `n`,
+  `cubeNorm 2 f` is `2 ^ (n / 2) * cubeNorm 1 f`.
 * *Level weights.* The weight of the indicator on the sets of at most `l` coordinates is
   `α² ∑ j ≤ l, C(k, j)` (`sum_filter_card_le_sq_walshCoeff_subcubeIndicator`), which is at least
   `(k / l) ^ l * α²` for `l ≤ k`
   (`div_pow_mul_sq_le_sum_filter_card_le_sq_walshCoeff_subcubeIndicator`). The level-`l`
-  inequality `TauCeti.sum_filter_card_le_sq_walshCoeff_le` bounds this weight by
-  `(2 * exp 1 * log 2) ^ l` times that lower bound.
+  inequality `TauCeti.sum_filter_card_le_sq_walshCoeff_le` applies for `l ≤ 2 * log 2 * k`, and
+  there it bounds this weight by `(2 * exp 1 * log 2) ^ l` times that lower bound.
 
 ## References
 
@@ -232,7 +233,8 @@ and attains this ratio of norms.
 
 For `p = 2 ≤ q` the constant `(q - 1) ^ (k / 2)` of `TauCeti.cubeNorm_le_of_degree_le` is such a
 `C`, and for `0 < p ≤ q = 2` so is the constant `exp ((2 / p - 1) * k)` of
-`TauCeti.cubeNorm_two_le_of_degree_le`. Both must therefore grow exponentially in `k`; for
+`TauCeti.cubeNorm_two_le_of_degree_le`. Both must therefore grow exponentially in `k` for
+`q > 2`, resp. `p < 2` (at `p = q = 2` the lower bound and both constants are `1`); for
 `p = 1` and `q = 2`, on a cube of dimension at least `k`, the best constant lies between
 `2 ^ (k / 2)` and `exp k`. -/
 theorem two_rpow_le_of_forall_cubeNorm_le_mul_cubeNorm {p q C : ℝ} {k : ℕ}
@@ -263,10 +265,10 @@ theorem sum_filter_card_le_sq_walshCoeff_subcubeIndicator (k : ℕ) (T : Finset 
         {S ∈ T.powerset | #S ≤ k} := by
       ext S
       simp [and_comm]
-    rw [hfilter, card_filter, sum_powerset_apply_card fun j ↦ if j ≤ k then 1 else 0]
-    simp_rw [smul_ite, smul_zero, smul_eq_mul, mul_one]
+    rw [hfilter, card_eq_sum_ones, sum_powerset_filter_card T (· ≤ k) fun _ ↦ 1]
+    simp_rw [smul_eq_mul, mul_one]
     -- Both sides sum `C(#T, j)` over `j ≤ min k #T`, since `C(#T, j) = 0` for `j > #T`.
-    rw [← sum_filter, ← sum_filter_of_ne (s := range (k + 1)) fun j _ h ↦
+    rw [← sum_filter_of_ne (s := range (k + 1)) fun j _ h ↦
       not_lt.1 fun hj ↦ h (Nat.choose_eq_zero_of_lt hj)]
     congr 1
     ext j
@@ -281,11 +283,12 @@ theorem sum_filter_card_le_sq_walshCoeff_subcubeIndicator (k : ℕ) (T : Finset 
 Walsh weight of the indicator of a subcube of codimension `m` on the sets of at most `k`
 coordinates is at least `(m / k) ^ k * (2⁻ᵐ) ^ 2`.
 
-The indicator has mean `α = 2⁻ᵐ`, so this lower bound is `(logb 2 α⁻¹ / k) ^ k * α ^ 2`. The
-level-`k` inequality `TauCeti.sum_filter_card_le_sq_walshCoeff_le` bounds the same weight by
+The indicator has mean `α = 2⁻ᵐ`, so this lower bound is `(logb 2 α⁻¹ / k) ^ k * α ^ 2`. For
+`k ≤ 2 * log 2 * m`, the range `k ≤ 2 * log α⁻¹` where the level-`k` inequality
+`TauCeti.sum_filter_card_le_sq_walshCoeff_le` applies, it bounds the same weight by
 `(2 * exp 1 / k * log α⁻¹) ^ k * α ^ 2`, which is `(2 * exp 1 * log 2) ^ k` times the lower
-bound. So on subcube indicators that inequality is off by at most a factor depending on `k`
-alone, not on `α`. -/
+bound. So in that range, on subcube indicators that inequality is off by at most a factor
+depending on `k` alone, not on `α`. -/
 theorem div_pow_mul_sq_le_sum_filter_card_le_sq_walshCoeff_subcubeIndicator (k : ℕ)
     (T : Finset ι) (u : ι → ZMod 2) :
     ((#T : ℝ) / k) ^ k * ((2 ^ #T)⁻¹) ^ 2 ≤
