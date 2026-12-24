@@ -5,25 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.PlaneSeparation.Nullhomotopy
 public import TauCeti.Topology.Circle.Degree.Disc
-public import TauCeti.Topology.FilledHull
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
-import TauCeti.Topology.Circle.FreeLoop
-import TauCeti.Topology.Circle.Normalize
 
 /-!
 # Relative disc filling for planar Jordan curves
 
 An injective circle map that is nullhomotopic in a subset of the complex plane has its filled
-hull in that subset. If the subset omitted a point of the inside, the inverse of the centred
-Schoenflies homeomorphism followed by radial projection would send the given circle map to
-the identity. The nullhomotopy would then equate the degrees of the identity and a constant map.
-Restricting the Schoenflies homeomorphism to the closed unit disc gives the extension.
+hull in that subset by `TauCeti.filledHull_range_subset_of_nullhomotopic`. The Schoenflies
+homeomorphism with the prescribed boundary parametrization restricts to an embedding of the closed
+unit disc into the subset, with complex image equal to the filled hull.
 
-## Main results
+## Main result
 
-* `TauCeti.filledHull_range_subset_of_nullhomotopic` gives containment in the specified subset.
 * `TauCeti.exists_isEmbedding_closedBall_of_nullhomotopic` gives an embedding of the closed unit
   disc with the prescribed boundary map and with complex image equal to the filled hull.
 
@@ -55,40 +51,6 @@ private theorem exists_homeomorph_sphere_range (hc : Injective c) :
       (Subtype.val_injective.comp hc)).isEmbedding.toHomeomorph
   refine ⟨Circle.homeomorphSphere.symm.trans e, fun u ↦ ?_⟩
   simp [e]
-
-/-- If an injective circle map is nullhomotopic in `Z ⊆ ℂ`, the filled hull of its complex
-range lies in `Z`. -/
-theorem filledHull_range_subset_of_nullhomotopic (hc : Injective c) (hnull : c.Nullhomotopic) :
-    filledHull (range (Subtype.val ∘ c)) ⊆ Z := by
-  intro p hp
-  by_contra hpZ
-  have hp' : p ∉ range (Subtype.val ∘ c) := by
-    rintro ⟨u, rfl⟩
-    exact hpZ (c u).property
-  obtain ⟨φ, hφ⟩ := exists_homeomorph_sphere_range hc
-  obtain ⟨e, he0, heφ, -, -, -⟩ := exists_homeomorph_sphere_eq_of_mem ⟨hp, hp'⟩ φ
-  have hec (u : Circle) : e (u : ℂ) = (c u : ℂ) := by
-    simpa only [Circle.coe_homeomorphSphere_apply] using
-      (heφ (Circle.homeomorphSphere u)).trans (hφ u)
-  let g : C(Z, ℂ) := e.symm.toContinuousMap.restrict Z
-  have hg_apply (z : Z) : g z = e.symm (z : ℂ) := by
-    simp only [g, ContinuousMap.restrict_apply, Homeomorph.coe_toContinuousMap]
-  have hg (z : Z) : g z ≠ 0 := by
-    rw [hg_apply]
-    intro hz
-    have hz' : (z : ℂ) = p := (e.symm_apply_eq.mp hz).trans he0
-    exact hpZ (hz' ▸ z.property)
-  have hId : (g.normalizeToCircle hg).comp c = ContinuousMap.id Circle := by
-    apply ContinuousMap.ext
-    intro u
-    have hu : g (c u) = (u : ℂ) := by
-      rw [hg_apply, ← hec u, e.symm_apply_apply]
-    rw [ContinuousMap.comp_apply, ContinuousMap.normalizeToCircle_apply, hu,
-      Complex.circleDirection_coe, ContinuousMap.id_apply]
-  obtain ⟨w, hw⟩ := hnull.comp_right (g.normalizeToCircle hg)
-  have hdeg := hw.circleDegree_eq
-  rw [hId, ContinuousMap.circleDegree_id, ContinuousMap.circleDegree_const] at hdeg
-  exact one_ne_zero hdeg
 
 /-- An injective nullhomotopic circle map in `Z ⊆ ℂ` extends to an embedding of the closed
 unit disc into `Z`. The complex image of the embedding is the filled hull of the curve. -/
