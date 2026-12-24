@@ -13,7 +13,6 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
-import TauCeti.GroupTheory.Index.Exact
 
 /-!
 # Counting trivialised cocycles through symbols
@@ -25,15 +24,17 @@ Higman trace for `G ⧸ U`. Let `E` be a `G ⧸ U`-module with symbols `b : E �
 by the symbols and determine its restriction to `U`, that `X` is nonempty, and that every
 equivariant map `E × ℤ → V` kills `(y, 0)` when the symbols of all translates of `y` vanish.
 Evaluating at the `γ i` and taking the cocycle on the kernel compares the trivialised cocycles with
-the equivariant maps `E × ℤ → V`, and gives at most `#V ^ (#ι + 1)` trivialised cocycles once the
-equivariant functions on `X` are at most the equivariant maps `E × ℤ → V`; exactly that many if
-moreover every family of values satisfying the relations is realised and the two counts agree.
+the equivariant maps `E × ℤ → V`, and gives finitely many trivialised cocycles, at most
+`#V ^ (#ι + 1)`, once the equivariant functions on `X` are finite in number and at most as many as
+the equivariant maps `E × ℤ → V`; exactly that many if moreover every family of values satisfying
+the relations is realised and the two counts agree.
 
 For a Higman-projective `V`, the equivariant functions on `X` are counted by the equivariant maps
 `E × ℤ → V` killing torsion, when `E × ℤ` has rank at most the number of `U`-orbits of `X` and
 carries independent forms permuted like them
-(`TauCeti.natCard_equivariantHomsProdInt_torsion_le_ker_eq_natCard_equivariant`). This gives the
-upper bound in `TauCeti.ContCohomology.TrivializedCocycles.natCard_le_pow_of_isHigmanProjective`.
+(`TauCeti.natCard_equivariantHomsProdInt_torsion_le_ker_eq_natCard_equivariant`). This gives
+finiteness and the upper bound, in
+`TauCeti.ContCohomology.TrivializedCocycles.hasFewTrivializedCocycles_of_isHigmanProjective`.
 Equality, in `TauCeti.ContCohomology.TrivializedCocycles.natCard_eq_pow_of_isHigmanProjective`, also
 needs the realisation of values, and `z • y - n • y ∈ ℓ • E` for the torsion elements `y` of `E`,
 so that every equivariant map kills torsion. In the application to Galois
@@ -42,12 +43,12 @@ Dirichlet's unit theorem.
 
 ## Main results
 
-* `TauCeti.ContCohomology.TrivializedCocycles.natCard_le_pow_of_symbols`,
+* `TauCeti.ContCohomology.TrivializedCocycles.hasFewTrivializedCocycles_of_symbols`,
   `TauCeti.ContCohomology.TrivializedCocycles.natCard_eq_pow_of_symbols`: the bound and the count
   from symbols.
 * `TauCeti.ContCohomology.TrivializedCocycles.exists_snd_eq_of_relations`: realising a family of
   values from realisations of one vector at a time.
-* `TauCeti.ContCohomology.TrivializedCocycles.natCard_le_pow_of_isHigmanProjective`,
+* `TauCeti.ContCohomology.TrivializedCocycles.hasFewTrivializedCocycles_of_isHigmanProjective`,
   `TauCeti.ContCohomology.TrivializedCocycles.natCard_eq_pow_of_isHigmanProjective`: the bound and
   the count for a Higman-projective module.
 
@@ -150,9 +151,10 @@ index containing `I` and `γ i`, let `X` be nonempty, let `G` act on the finite 
 `G ⧸ U`-module `E` such that every equivariant map `E × ℤ → V` kills `(y, 0)` when the symbols of
 the translates of `y` vanish. Suppose that a trivialised cocycle vanishing at every `γ i` vanishes
 on `U`, and that the values at the `γ i` satisfy the relations of the symbols. If the equivariant
-functions on `X` are at most as many as the equivariant maps `E × ℤ → V`, then there are at most
-`#V ^ (#ι + 1)` trivialised cocycles. -/
-theorem natCard_le_pow_of_symbols [SeparatelyContinuousMul G] [Nonempty X] [Finite V] [Fact ℓ.Prime]
+functions on `X` are finite in number and at most as many as the equivariant maps `E × ℤ → V`, then
+the trivialised cocycles are finite in number, and there are at most `#V ^ (#ι + 1)` of them. -/
+theorem hasFewTrivializedCocycles_of_symbols [SeparatelyContinuousMul G] [Nonempty X] [Finite V]
+    [Fact ℓ.Prime] [Finite {f : X → V // ∀ (g : G) x, g • f x = f (g • x)}]
     (hU : IsOpen (U : Set G)) (hI : I ⊆ U) (hW : ∀ (g : G) (a : V), (g : G ⧸ U) • a = g • a)
     (τ : V →+ V) (hτ : ∀ a : V, ∑ δ : G ⧸ U, δ • τ (δ⁻¹ • a) = a)
     (b : E →+ ι → ZMod ℓ)
@@ -164,10 +166,14 @@ theorem natCard_le_pow_of_symbols [SeparatelyContinuousMul G] [Nonempty X] [Fini
       ∑ θ : ι × G ⧸ U, b (θ.2 • y) θ.1 • θ.2⁻¹ • P.val.2 (γ θ.1) = 0)
     (hcount : Nat.card {f : X → V // ∀ (g : G) x, g • f x = f (g • x)} ≤
       Nat.card (equivariantHomsProdInt (G ⧸ U) E V)) :
-    Nat.card (trivializedCocycles X I V) ≤ Nat.card V ^ (Fintype.card ι + 1) := by
+    HasFewTrivializedCocycles X I V (Fintype.card ι + 1) := by
   obtain ⟨hleft, hright⟩ :=
     natCard_eq_and_pow_eq_of_symbols hU hI hW τ hτ b hkill γ hγ hsnd hsum
-  rw [hleft, hright]
+  -- the zero function is equivariant, so the first factor of the count is positive
+  have : Nonempty {f : X → V // ∀ (g : G) x, g • f x = f (g • x)} := ⟨0, by simp⟩
+  have : Finite (d0 G V).range := .of_surjective _ (d0 G V).rangeRestrict_surjective
+  rw [hasFewTrivializedCocycles_iff, hleft, hright]
+  refine ⟨Nat.mul_pos (Nat.mul_pos Nat.card_pos Nat.card_pos) Nat.card_pos, ?_⟩
   exact Nat.mul_le_mul (Nat.mul_le_mul_right _ hcount) (AddSubgroup.card_le_card_addGroup _)
 
 /-- **The count of trivialised cocycles from symbols.** Let `U` be an open normal subgroup of finite
@@ -284,8 +290,9 @@ a domain of characteristic zero, permuted by `G ⧸ U` as `Z` is, and rank at mo
 cocycle `c` vanishes on `U` if it vanishes at every `γ i`, and its values satisfy the relations
 `∑ (i, δ), b (δ • y) i • δ⁻¹ • c (γ i) = 0`. Let `z ∈ G ⧸ U` and `n` be such that
 `a ↦ z • a - n • a` is injective on `V` and `z • y - n • y ∈ ℓ • E` whenever all symbols of the
-translates of `y` vanish. Then there are at most `#V ^ (#ι + 1)` trivialised cocycles. -/
-theorem natCard_le_pow_of_isHigmanProjective [SeparatelyContinuousMul G] [Finite V]
+translates of `y` vanish. Then the trivialised cocycles are finite in number, and there are at most
+`#V ^ (#ι + 1)` of them. -/
+theorem hasFewTrivializedCocycles_of_isHigmanProjective [SeparatelyContinuousMul G] [Finite V]
     [Fact ℓ.Prime] {R : Type*} [Semiring R] [Module R[G ⧸ U] V]
     (hR : ∀ (δ : G ⧸ U) (a : V), MonoidAlgebra.of R (G ⧸ U) δ • a = δ • a)
     (hV : IsHigmanProjective R (G ⧸ U) V) (hU : IsOpen (U : Set G)) (hI : I ⊆ U)
@@ -302,14 +309,19 @@ theorem natCard_le_pow_of_isHigmanProjective [SeparatelyContinuousMul G] [Finite
     (hsnd : ∀ P : trivializedCocycles X I V, (∀ i, P.val.2 (γ i) = 0) → ∀ u ∈ U, P.val.2 u = 0)
     (hsum : ∀ (P : trivializedCocycles X I V) (y : E),
       ∑ θ : ι × G ⧸ U, b (θ.2 • y) θ.1 • θ.2⁻¹ • P.val.2 (γ θ.1) = 0) :
-    Nat.card (trivializedCocycles X I V) ≤ Nat.card V ^ (Fintype.card ι + 1) := by
+    HasFewTrivializedCocycles X I V (Fintype.card ι + 1) := by
   obtain ⟨_, τ, hτ, hkill, hX⟩ := exists_trace_of_isHigmanProjective hR hV hW π hπ hsurj hfib hE
     Λ hΛ hΛg b hinj hzy
   have : Finite (equivariantHomsProdInt (G ⧸ U) E V) := .of_surjective _
     (symbolsToEquivariantHomsProdInt_surjective b _
       (fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).1 hc)
       (fun _ hc ↦ (mem_ker_d0_iff_of_mk_smul_eq hW).2 hc) τ hτ hkill)
-  refine natCard_le_pow_of_symbols hU hI hW τ hτ b hkill γ hγ hsnd hsum ?_
+  -- the equivariant functions on `X` are as many as the elements of a finite type containing zero
+  have : Finite {f : X → V // ∀ (g : G) x, g • f x = f (g • x)} := by
+    have : Nonempty {x : equivariantHomsProdInt (G ⧸ U) E V //
+        ∀ p, IsOfFinAddOrder p → x.val p = 0} := ⟨0, fun _ _ ↦ rfl⟩
+    exact Nat.finite_of_card_ne_zero (hX ▸ Nat.card_pos.ne')
+  refine hasFewTrivializedCocycles_of_symbols hU hI hW τ hτ b hkill γ hγ hsnd hsum ?_
   rw [hX]
   exact Finite.card_subtype_le _
 

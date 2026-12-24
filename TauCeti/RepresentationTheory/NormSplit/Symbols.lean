@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.ZMod
 public import TauCeti.RepresentationTheory.NormSplit.EquivariantCount
 
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.Module.ZMod.Extend
 
 /-!
