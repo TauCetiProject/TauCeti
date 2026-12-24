@@ -121,7 +121,7 @@ theorem conjugationCoeff_of_mem_cocharacterWeightSpace_self
     ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hinv]
   simp only [LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.lid_tmul]
-  rw [AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.one_def,
+  simp only [AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.one_def,
     AddMonoidAlgebra.coeff_single, FunLike.evalLinearMap_apply, Finsupp.single_apply]
   split_ifs <;> simp_all
 

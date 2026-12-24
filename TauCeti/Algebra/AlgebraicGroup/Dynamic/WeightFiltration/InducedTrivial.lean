@@ -72,14 +72,16 @@ private theorem eq_of_mem_cocharacterWeightSpace_inducedTrivial
     rwa [Hom.comp_apply, Subcomodule.subtype_apply] at this
   have hinv := GroupLike.mem_leftWeightSubcomodule.mp (e t).property
   have hl : ∀ h, f h = 0 → l h = 0 := fun h hh ↦
-    l.leviDefiningHopfIdeal_le_ker (HopfIdeal.mem_toIdeal.mpr (hf h hh))
-  have hc := l.conjugationCoeff_of_mem_cocharacterWeightSpace_self hw
-    (by
-      have hker : LinearMap.ker f.toLinearMap ≤ LinearMap.ker l.toLinearMap := hl
-      have hmem := LinearMap.leftSemiInvariants_le_of_ker_le
-        f.toLinearMap l.toLinearMap hker (c₀ := (1 : H))
-        (by simpa using hinv)
-      simpa using (LinearMap.mem_leftSemiInvariants.mp hmem)) (-n)
+    RingHom.mem_ker.mp
+      (l.leviDefiningHopfIdeal_le_ker (HopfIdeal.mem_toIdeal.mpr (hf h hh)))
+  have hker : LinearMap.ker f.toLinearMap ≤ LinearMap.ker l.toLinearMap :=
+    fun x hx ↦ LinearMap.mem_ker.mpr (hl x (LinearMap.mem_ker.mp hx))
+  have hmem : h ∈ l.toLinearMap.leftSemiInvariants (l 1) :=
+    LinearMap.leftSemiInvariants_le_of_ker_le f.toLinearMap l.toLinearMap hker
+      (c₀ := (1 : H)) (by simpa using hinv)
+  have hlinv : l.toLinearMap.rTensor H (Coalgebra.comul h) = 1 ⊗ₜ[R] h := by
+    simpa using (LinearMap.mem_leftSemiInvariants.mp hmem)
+  have hc := l.conjugationCoeff_of_mem_cocharacterWeightSpace_self hw hlinv (-n)
   rw [add_neg_cancel, ite_eq_left rfl] at hc
   have hth : (t : R ⊗[R] H) = 1 ⊗ₜ[R] h := by
     rw [← coe_inducedGroupLikeInv_apply, inducedGroupLikeInv_inducedGroupLikeHom]

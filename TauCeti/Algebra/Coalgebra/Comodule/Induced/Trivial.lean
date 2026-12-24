@@ -118,9 +118,9 @@ theorem coe_trivialToInducedTrivial_apply (r : R) :
     letI : Comodule R C R := trivial
     (trivialToInducedTrivial f r : R ⊗[R] C) = r ⊗ₜ[R] 1 := by
   let : Comodule R C R := trivial
-  rw [trivialToInducedTrivial, Hom.comp_apply, coe_inducedGroupLikeInv_apply,
+  simp [trivialToInducedTrivial, Hom.comp_apply, coe_inducedGroupLikeInv_apply,
     Hom.codRestrict_apply, Hom.trivialToRegular_apply, Algebra.algebraMap_eq_smul_one,
-    TensorProduct.tmul_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    TensorProduct.smul_tmul']
 
 /-- Suppose that every function on the group which is invariant under left translation by the
 subgroup is also invariant under right translation, as is the case for a normal subgroup. Then the

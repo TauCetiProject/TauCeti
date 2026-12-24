@@ -50,6 +50,8 @@ theorem UpperTriangular.isZero_cohomology_succ_trivial (n i : ℕ) :
     (isLinearlyReductive_leviDefiningHopfIdeal_weightCocharacter k
       (weights_injective n)) i
   rw [Dynamic.parabolicDefiningHopfIdeal_weightCocharacter] at h
+  -- The upper-triangular coordinate algebra abbreviates this quotient Hopf algebra;
+  -- its carrier and trivial comodule reduce to those in `h`.
   exact h
 
 end TauCeti.GeneralLinear

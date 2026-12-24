@@ -117,12 +117,14 @@ theorem parabolicDefiningHopfIdeal_parabolicCocharacter (l : H →ₐc[R] Lauren
     parabolicDefiningHopfIdeal l.parabolicCocharacter = ⊥ := by
   have hs : Function.Surjective
       (Bialgebra.Quotient.mkBialgHom (R := R) (parabolicDefiningHopfIdeal l).toIdeal) :=
-    Ideal.Quotient.mk_surjective
+    Bialgebra.Quotient.mkBialgHom_surjective _
   refine le_bot_iff.mp fun x hx ↦ ?_
   rw [parabolicDefiningHopfIdeal_eq_map_of_surjective _ hs, parabolicCocharacter_comp_mkBialgHom,
     HopfIdeal.mem_map_iff_of_surjective hs] at hx
   obtain ⟨h, hh, rfl⟩ := hx
-  exact HopfIdeal.mem_bot.mpr (Ideal.Quotient.eq_zero_iff_mem.mpr hh)
+  apply HopfIdeal.mem_bot.mpr
+  rw [Bialgebra.Quotient.mkBialgHom_apply]
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr hh
 
 /-- A function on `P(λ)` which vanishes on the dynamic Levi `Z(λ)` of `G` vanishes on the dynamic
 Levi of `λ` regarded as a cocharacter of `P(λ)`. -/
@@ -133,7 +135,7 @@ theorem mem_leviDefiningHopfIdeal_parabolicCocharacter (l : H →ₐc[R] Laurent
     x ∈ leviDefiningHopfIdeal l.parabolicCocharacter := by
   have hs : Function.Surjective
       (Bialgebra.Quotient.mkBialgHom (R := R) (parabolicDefiningHopfIdeal l).toIdeal) :=
-    Ideal.Quotient.mk_surjective
+    Bialgebra.Quotient.mkBialgHom_surjective _
   obtain ⟨h, rfl⟩ := hs x
   rw [leviDefiningHopfIdeal_eq_map_of_surjective _ hs, parabolicCocharacter_comp_mkBialgHom,
     HopfIdeal.mem_map_iff_of_surjective hs]
