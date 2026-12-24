@@ -160,13 +160,7 @@ open `V` in some family covering `W`. -/
 theorem eq_zero_of_forall_charFn_smul_eq_zero {W : CompactOpens T} {P : CompactOpens T → Prop}
     (hP : ∀ x ∈ W, ∃ V, P V ∧ x ∈ V) {m : M} (hm : W.charFn Λ • m = m)
     (h : ∀ V, P V → V.charFn Λ • m = 0) : m = 0 := by
-  obtain ⟨t, ht⟩ := W.isCompact.elim_finite_subcover (fun V : {V // P V} ↦ (V.val : Set T))
-    (fun V ↦ V.val.isOpen) fun x hx ↦ by
-      obtain ⟨V, hV, hxV⟩ := hP x hx
-      exact Set.mem_iUnion.2 ⟨⟨V, hV⟩, hxV⟩
-  have hle : W ≤ t.sup Subtype.val := by
-    intro x hx
-    simpa [← SetLike.mem_coe] using ht hx
+  obtain ⟨t, hle⟩ := CompactOpens.exists_finset_le_sup_of_forall_mem hP
   rw [← hm, ← CompactOpens.charFn_mul_charFn_of_le Λ hle, mul_smul,
     charFn_finsetSup_smul_eq_zero fun V _ ↦ h V.val V.property, smul_zero]
 

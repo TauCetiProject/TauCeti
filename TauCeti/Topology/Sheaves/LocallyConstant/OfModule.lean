@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
-public import Mathlib.Topology.Spectral.Prespectral
+public import TauCeti.Topology.Sets.CompactOpens
 public import TauCeti.Topology.Sheaves.LocallyConstant.GlobalSections
 
 /-!
@@ -21,8 +21,8 @@ restriction from `W` to a compact open `V ⊆ W` given by multiplication by `1_V
 A section of `F_M` over an arbitrary open `U` is a compatible family of vectors over the compact
 opens inside `U` (`TauCeti.compactOpensSections`): a family `x` with `1_V • x W = x (W ∩ V)` for
 all compact opens `W ⊆ U` and `V`. Over a compact open `W` such a family is determined by its
-value at `W`, an arbitrary vector of `1_W·M` (`TauCeti.compactOpensSectionsEquivRange`). Over the
-whole space it is a point of the complete part `M^c = lim_W 1_W·M`
+value at `W`, an arbitrary vector of `1_W·M` (`TauCeti.compactOpensSectionsEquivCharFnRange`).
+Over the whole space it is a point of the complete part `M^c = lim_W 1_W·M`
 (`TauCeti.compactOpensSectionsTopEquiv`).
 
 The sheaf property rests on gluing two vectors over compact opens `A` and `B` that agree over
@@ -33,19 +33,22 @@ The construction is functorial in `M` (`TauCeti.compactOpensSheafFunctor`). On t
 `F_M`, the action of `C(X, Λ)` that every sheaf of `Λ`-modules carries
 (`TopCat.Sheaf.instModuleLocallyConstant`) is the action on families of vectors
 (`TauCeti.compactOpensSheaf_smul`), so the global sections of `F_M` are `M^c` as a
-`C(X, Λ)`-module (`TauCeti.globalSectionsCompactOpensSheafIso`).
+`C(X, Λ)`-module (`TauCeti.globalSectionsCompactOpensSheafIso`), naturally in `M`
+(`TauCeti.compactOpensSheafFunctorCompGlobalSectionsIso`).
 
 ## Main definitions
 
 * `TauCeti.compactOpensSections X Λ M U`: the compatible families over the compact opens in `U`.
 * `TauCeti.compactOpensSheaf X Λ M`: the sheaf `F_M` of `Λ`-modules on `X`.
 * `TauCeti.compactOpensSheafFunctor X Λ`: the functor `M ↦ F_M`.
-* `TauCeti.compactOpensSectionsEquivRange`: `F_M(W) ≅ 1_W·M` for a compact open `W`, under
+* `TauCeti.compactOpensSectionsEquivCharFnRange`: `F_M(W) ≅ 1_W·M` for a compact open `W`, under
   which restriction to a compact open `V ⊆ W` is multiplication by `1_V`
-  (`TauCeti.compactOpensSectionsEquivRange_restrict`).
+  (`TauCeti.compactOpensSectionsEquivCharFnRange_restrict`).
 * `TauCeti.compactOpensSheafSectionsEquiv`: the sections of `F_M`, with the action of `C(X, Λ)`
   they carry as sections of a sheaf of `Λ`-modules, are the compatible families.
 * `TauCeti.globalSectionsCompactOpensSheafIso`: `F_M(X) ≅ M^c` as `C(X, Λ)`-modules.
+* `TauCeti.compactOpensSheafFunctorCompGlobalSectionsIso`: the global sections of `M ↦ F_M` are
+  the complete part functor `M ↦ M^c`.
 
 ## Main results
 
@@ -70,17 +73,6 @@ noncomputable section
 namespace TauCeti
 
 variable {X : TopCat.{u}} [T2Space X]
-
-omit [T2Space X] in
-/-- In a space with a basis of compact opens, a point of a compact open `W` and of an open `U`
-lies in a compact open `V ⊆ W ∩ U`. -/
-private theorem exists_compactOpens_le_of_mem [PrespectralSpace X] {W : CompactOpens X}
-    {U : Opens X} {x : X} (hxW : x ∈ W) (hxU : x ∈ U) :
-    ∃ V : CompactOpens X, V ≤ W ∧ (V : Set X) ⊆ U ∧ x ∈ V := by
-  obtain ⟨V, ⟨hVo, hVc⟩, hxV, hVWU⟩ :=
-    (PrespectralSpace.isTopologicalBasis (X := X)).exists_subset_of_mem_open
-      (show x ∈ (W : Set X) ∩ U from ⟨hxW, hxU⟩) (W.isOpen.inter U.isOpen)
-  exact ⟨⟨⟨V, hVc⟩, hVo⟩, fun y hy ↦ (hVWU hy).1, fun y hy ↦ (hVWU hy).2, hxV⟩
 
 /-! ### Compatible families over compact opens -/
 
@@ -141,10 +133,8 @@ theorem ext_of_cover [PrespectralSpace X] {ι : Type*} {U' : ι → Opens X} (hU
   ext W
   rw [← sub_eq_zero]
   refine eq_zero_of_forall_charFn_smul_eq_zero (Λ := Λ) (W := W.val)
-    (P := fun V ↦ V ≤ W.val ∧ ∃ i, (V : Set X) ⊆ U' i) (fun z hz ↦ ?_) ?_ ?_
-  · obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hU (W.property hz))
-    obtain ⟨V, hVW, hVU, hzV⟩ := exists_compactOpens_le_of_mem hz hi
-    exact ⟨V, ⟨hVW, i, hVU⟩, hzV⟩
+    (fun _ hz ↦ CompactOpens.exists_le_and_subset_of_mem_iSup (fun _ hy ↦ hU (W.property hy)) hz)
+    ?_ ?_
   · rw [smul_sub, charFn_smul_apply_self, charFn_smul_apply_self]
   · rintro V ⟨hVW, i, hVU⟩
     let V' : {W : CompactOpens X // (W : Set X) ⊆ U} := ⟨V, fun _ hz ↦ W.property (hVW hz)⟩
@@ -192,10 +182,9 @@ variable {N : Type*} [AddCommGroup N] [Module (LocallyConstant X Λ) N]
 variable (U) in
 /-- A linear map `f : M → N` acts on sections by applying `f` to each coordinate. -/
 def map (f : M →ₗ[LocallyConstant X Λ] N) :
-    compactOpensSections X Λ M U →ₗ[LocallyConstant X Λ] compactOpensSections X Λ N U where
-  toFun x := ⟨fun W ↦ f (x.val W), fun W V ↦ by rw [← map_smul, x.property W V]⟩
-  map_add' _ _ := Subtype.ext (funext fun _ ↦ map_add f _ _)
-  map_smul' _ _ := Subtype.ext (funext fun _ ↦ map_smul f _ _)
+    compactOpensSections X Λ M U →ₗ[LocallyConstant X Λ] compactOpensSections X Λ N U :=
+  LinearMap.restrict (LinearMap.compLeft f _) fun x hx W V ↦ by
+    simp only [LinearMap.compLeft_apply, Function.comp_apply, ← map_smul, hx W V]
 
 @[simp]
 theorem map_apply (f : M →ₗ[LocallyConstant X Λ] N) (x : compactOpensSections X Λ M U)
@@ -221,7 +210,7 @@ end compactOpensSections
 
 /-- Over a compact open `W`, a section is determined by its value at `W`, which can be any vector
 of `1_W·M`: the sections over `W` are `1_W·M`. -/
-def compactOpensSectionsEquivRange (W : CompactOpens X) :
+def compactOpensSectionsEquivCharFnRange (W : CompactOpens X) :
     compactOpensSections X Λ M W.toOpens ≃ₗ[LocallyConstant X Λ]
       LinearMap.range (LinearMap.lsmul (LocallyConstant X Λ) M (W.charFn Λ)) where
   toFun x := ⟨x.val ⟨W, subset_rfl⟩,
@@ -239,24 +228,24 @@ def compactOpensSectionsEquivRange (W : CompactOpens X) :
       (CompactOpens.isIdempotentElem_charFn Λ W).eq]
 
 @[simp]
-theorem compactOpensSectionsEquivRange_apply_coe (W : CompactOpens X)
+theorem compactOpensSectionsEquivCharFnRange_apply_coe (W : CompactOpens X)
     (x : compactOpensSections X Λ M W.toOpens) :
-    (compactOpensSectionsEquivRange W x : M) = x.val ⟨W, subset_rfl⟩ :=
+    (compactOpensSectionsEquivCharFnRange W x : M) = x.val ⟨W, subset_rfl⟩ :=
   (rfl)
 
 @[simp]
-theorem compactOpensSectionsEquivRange_symm_apply_coe (W : CompactOpens X)
+theorem compactOpensSectionsEquivCharFnRange_symm_apply_coe (W : CompactOpens X)
     (m : LinearMap.range (LinearMap.lsmul (LocallyConstant X Λ) M (W.charFn Λ)))
     (V : {V : CompactOpens X // (V : Set X) ⊆ W.toOpens}) :
-    ((compactOpensSectionsEquivRange W).symm m).val V = V.val.charFn Λ • (m : M) :=
+    ((compactOpensSectionsEquivCharFnRange W).symm m).val V = V.val.charFn Λ • (m : M) :=
   (rfl)
 
 /-- Under the identification of sections over compact opens with `1_W·M`, restriction from `W` to
 a compact open `V ⊆ W` is multiplication by `1_V`. -/
-theorem compactOpensSectionsEquivRange_restrict {V W : CompactOpens X} (h : V ≤ W)
+theorem compactOpensSectionsEquivCharFnRange_restrict {V W : CompactOpens X} (h : V ≤ W)
     (x : compactOpensSections X Λ M W.toOpens) :
-    (compactOpensSectionsEquivRange V (compactOpensSections.restrict (U' := V.toOpens)
-      (fun _ hy ↦ h hy) x) : M) = V.charFn Λ • (compactOpensSectionsEquivRange W x : M) :=
+    (compactOpensSectionsEquivCharFnRange V (compactOpensSections.restrict (U' := V.toOpens)
+      (fun _ hy ↦ h hy) x) : M) = V.charFn Λ • (compactOpensSectionsEquivCharFnRange W x : M) :=
   (compactOpensSections.charFn_smul_apply_of_le x (W := ⟨W, subset_rfl⟩) (V := ⟨V, h⟩) h).symm
 
 /-- The sections over the whole space are the points of the complete part
@@ -282,6 +271,14 @@ theorem compactOpensSectionsTopEquiv_symm_apply_coe (x : completePart X Λ M)
     (W : {W : CompactOpens X // (W : Set X) ⊆ (⊤ : Opens X)}) :
     (compactOpensSectionsTopEquiv.symm x).val W = x.val W.val :=
   (rfl)
+
+/-- The identification of global sections with the complete part is natural in the module. -/
+theorem compactOpensSectionsTopEquiv_map {N : Type*} [AddCommGroup N]
+    [Module (LocallyConstant X Λ) N] (f : M →ₗ[LocallyConstant X Λ] N)
+    (x : compactOpensSections X Λ M ⊤) :
+    compactOpensSectionsTopEquiv (compactOpensSections.map ⊤ f x) =
+      completePartMap X Λ f (compactOpensSectionsTopEquiv x) :=
+  completePart.ext fun _ ↦ by simp
 
 end Sections
 
@@ -374,15 +371,9 @@ variable [PrespectralSpace X]
 /-- Every compact open inside the union of the cover carries a gluing of the family. -/
 private theorem exists_isGlued {W : CompactOpens X} (hW : (W : Set X) ⊆ (iSup U : Opens X)) :
     ∃ m, IsGlued s W m := by
-  obtain ⟨t, ht⟩ := W.isCompact.elim_finite_subcover
-    (fun V : {V : CompactOpens X // V ≤ W ∧ ∃ i, (V : Set X) ⊆ U i} ↦ (V.val : Set X))
-    (fun V ↦ V.val.isOpen) fun x hx ↦ by
-      obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hW hx)
-      obtain ⟨V, hVW, hVU, hxV⟩ := exists_compactOpens_le_of_mem hx hi
-      exact Set.mem_iUnion.2 ⟨⟨V, hVW, i, hVU⟩, hxV⟩
-  have hsup : t.sup Subtype.val = W :=
-    le_antisymm (Finset.sup_le fun V _ ↦ V.property.1) fun x hx ↦ by
-      simpa [← SetLike.mem_coe] using ht hx
+  obtain ⟨t, ht⟩ := CompactOpens.exists_finset_le_sup_of_forall_mem fun _ hx ↦
+    CompactOpens.exists_le_and_subset_of_mem_iSup hW hx
+  have hsup : t.sup Subtype.val = W := le_antisymm (Finset.sup_le fun V _ ↦ V.property.1) ht
   rw [← hsup]
   exact exists_isGlued_finsetSup hs t fun V ↦ V.property.2
 
@@ -392,10 +383,7 @@ private theorem IsGlued.unique {W : CompactOpens X} (hW : (W : Set X) ⊆ (iSup 
     {m m' : M} (hm : IsGlued s W m) (hm' : IsGlued s W m') : m = m' := by
   rw [← sub_eq_zero]
   refine eq_zero_of_forall_charFn_smul_eq_zero (Λ := Λ) (W := W)
-    (P := fun V ↦ V ≤ W ∧ ∃ i, (V : Set X) ⊆ U i) (fun x hx ↦ ?_) ?_ ?_
-  · obtain ⟨i, hi⟩ := Opens.mem_iSup.1 (hW hx)
-    obtain ⟨V, hVW, hVU, hxV⟩ := exists_compactOpens_le_of_mem hx hi
-    exact ⟨V, ⟨hVW, i, hVU⟩, hxV⟩
+    (fun _ hx ↦ CompactOpens.exists_le_and_subset_of_mem_iSup hW hx) ?_ ?_
   · rw [smul_sub, hm.1, hm'.1]
   · rintro V ⟨hVW, i, hVU⟩
     rw [smul_sub, hm.2 i V hVU hVW, hm'.2 i V hVU hVW, sub_self]
@@ -433,7 +421,7 @@ as compatible families. -/
 
 @[simp]
 theorem compactOpensPresheaf_map_apply {U V : (Opens X)ᵒᵖ} (i : U ⟶ V)
-    (x : compactOpensSections X Λ M U.unop) :
+    (x : (compactOpensPresheaf X Λ M).obj U) :
     (compactOpensPresheaf X Λ M).map i x = compactOpensSections.restrict i.unop.le x :=
   (rfl)
 
@@ -442,14 +430,12 @@ theorem isSheaf_compactOpensPresheaf [PrespectralSpace X] :
     (compactOpensPresheaf X Λ M).IsSheaf := by
   rw [TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing]
   intro ι U s hs
-  have hs' (i j : ι) (W : CompactOpens X) (hi : (W : Set X) ⊆ U i) (hj : (W : Set X) ⊆ U j) :
-      (s i).val ⟨W, hi⟩ = (s j).val ⟨W, hj⟩ :=
-    congrArg (fun y : compactOpensSections X Λ M (U i ⊓ U j) ↦
-      y.val ⟨W, fun _ hx ↦ ⟨hi hx, hj hx⟩⟩) (hs i j)
-  obtain ⟨x, hx⟩ := compactOpensSections.exists_restrict_eq (s := s) hs'
+  simp only [TopCat.Presheaf.IsCompatible, compactOpensPresheaf_map_apply] at hs
+  obtain ⟨x, hx⟩ := compactOpensSections.exists_restrict_eq (s := s) fun i j W hi hj ↦
+    congrArg (fun y ↦ y.val ⟨W, fun _ hx ↦ ⟨hi hx, hj hx⟩⟩) (hs i j)
   refine ⟨x, hx, fun y hy ↦ compactOpensSections.ext_of_cover le_rfl fun W i hWi ↦ ?_⟩
-  exact congrArg (fun z : compactOpensSections X Λ M (U i) ↦ z.val ⟨W, hWi⟩)
-    ((hy i).trans (hx i).symm)
+  simp only [TopCat.Presheaf.IsGluing, compactOpensPresheaf_map_apply] at hy
+  exact congrArg (fun z ↦ z.val ⟨W, hWi⟩) ((hy i).trans (hx i).symm)
 
 variable [PrespectralSpace X]
 
@@ -469,7 +455,8 @@ theorem compactOpensSheaf_presheaf_map_apply {U V : (Opens X)ᵒᵖ} (i : U ⟶ 
   (rfl)
 
 /-- A scalar `r : Λ` acts on the sections of `F_M` as the constant function `r`. -/
-theorem compactOpensSheaf_smul_const {U : Opens X} (r : Λ) (x : compactOpensSections X Λ M U) :
+theorem compactOpensSheaf_smul_eq_const_smul {U : Opens X} (r : Λ)
+    (x : compactOpensSections X Λ M U) :
     @HSMul.hSMul Λ ((compactOpensSheaf X Λ M).presheaf.obj (op U)) _ _ r x =
       LocallyConstant.const X r • x :=
   (rfl)
@@ -484,9 +471,9 @@ theorem compactOpensSheaf_smul {U : Opens X} (f : LocallyConstant X Λ)
         (f.comap ⟨Subtype.val, continuous_subtypeVal⟩) x = f • x := by
   refine (((compactOpensSheaf X Λ M).eq_smul_iff (f.comap ⟨Subtype.val, continuous_subtypeVal⟩) x
     (f • x)).2 fun V i r hr ↦ ?_).symm
-  -- Restriction to `V` is the restriction of families, and `r` acts as the constant function.
-  exact (map_smul (compactOpensSections.restrict i.le) f x).trans
-    (compactOpensSections.smul_eq_const_smul (fun y hy ↦ hr ⟨y, hy⟩) _)
+  rw [compactOpensSheaf_presheaf_map_apply, compactOpensSheaf_presheaf_map_apply,
+    compactOpensSheaf_smul_eq_const_smul, map_smul]
+  exact compactOpensSections.smul_eq_const_smul (fun y hy ↦ hr ⟨y, hy⟩) _
 
 /-- The sections of `F_M` over `U`, as a module over `C(X, Λ)` through the action that every sheaf
 of `Λ`-modules carries, are the compatible families over the compact opens inside `U`. -/
@@ -549,6 +536,15 @@ theorem compactOpensSheafFunctor_map_hom_app_apply {M N : ModuleCat.{u} (Locally
     (f : M ⟶ N) (U : (Opens X)ᵒᵖ) (x : compactOpensSections X Λ M U.unop) :
     ((compactOpensSheafFunctor X Λ).map f).hom.app U x = compactOpensSections.map U.unop f.hom x :=
   (rfl)
+
+/-- The identification `F_M(X) ≅ M^c` of `globalSectionsCompactOpensSheafIso` is natural in `M`:
+the global sections of `M ↦ F_M`, with their action of `C(X, Λ)`, are the complete part functor. -/
+def compactOpensSheafFunctorCompGlobalSectionsIso :
+    compactOpensSheafFunctor X Λ ⋙ TopCat.Sheaf.globalSectionsLocallyConstant X Λ ≅
+      completePartFunctor X Λ :=
+  NatIso.ofComponents (fun M ↦ globalSectionsCompactOpensSheafIso X Λ M) fun f ↦ by
+    ext x
+    exact compactOpensSectionsTopEquiv_map f.hom x
 
 end Sheaf
 

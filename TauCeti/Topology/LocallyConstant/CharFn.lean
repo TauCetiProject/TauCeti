@@ -56,6 +56,13 @@ theorem charFn_eq_one_iff [Nontrivial R] (hU : IsClopen U) : charFn R hU = 1 ↔
   · subst h
     exact charFn_univ R
 
+/-- Inclusion–exclusion for characteristic functions of clopen sets:
+`1_(U ∪ V) = 1_U + 1_V - 1_U * 1_V`. -/
+theorem charFn_union (R : Type*) [NonAssocRing R] (hU : IsClopen U) (hV : IsClopen V) :
+    charFn R (hU.union hV) = charFn R hU + charFn R hV - charFn R hU * charFn R hV := by
+  ext x
+  by_cases hxU : x ∈ U <;> by_cases hxV : x ∈ V <;> simp [coe_charFn, hxU, hxV]
+
 /-- Pulling back the characteristic function of a clopen set `U` along a continuous map `f` gives
 the characteristic function of the preimage `f ⁻¹' U`. -/
 @[simp]
@@ -145,11 +152,8 @@ theorem charFn_eq_one_iff [Nontrivial R] {U : CompactOpens X} :
   LocallyConstant.charFn_eq_one_iff R U.toClopens.isClopen
 
 /-- Inclusion–exclusion for characteristic functions: `1_(U ∪ V) = 1_U + 1_V - 1_U * 1_V`. -/
-theorem charFn_sup {R : Type*} [Ring R] (U V : CompactOpens X) :
-    (U ⊔ V).charFn R = U.charFn R + V.charFn R - U.charFn R * V.charFn R := by
-  ext x
-  have hsup : x ∈ U ⊔ V ↔ x ∈ U ∨ x ∈ V := Iff.rfl
-  by_cases hU : x ∈ U <;> by_cases hV : x ∈ V <;>
-    simp [hU, hV, hsup, charFn_apply_of_mem, charFn_apply_of_notMem]
+theorem charFn_sup (R : Type*) [NonAssocRing R] (U V : CompactOpens X) :
+    (U ⊔ V).charFn R = U.charFn R + V.charFn R - U.charFn R * V.charFn R :=
+  LocallyConstant.charFn_union R U.toClopens.isClopen V.toClopens.isClopen
 
 end TopologicalSpace.CompactOpens
