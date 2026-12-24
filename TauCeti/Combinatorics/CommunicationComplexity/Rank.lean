@@ -34,7 +34,7 @@ strong rank condition. The ranks depend on the field, so the choice of the field
   `rank M_f + rank M_¬f ≤ χ(f)`.
 * `TauCeti.CommunicationComplexity.rank_add_rank_le_two_pow_commComplexity`: hence
   `rank M_f + rank M_¬f ≤ 2 ^ D(f)`.
-* `TauCeti.CommunicationComplexity.rank_commMatrix_not_le`: over a field,
+* `TauCeti.CommunicationComplexity.rank_commMatrix_not_le_rank_add_one`: over a field,
   `rank M_¬f ≤ rank M_f + 1`.
 
 ## References
@@ -156,7 +156,7 @@ theorem rank_add_rank_le_two_pow_commComplexity [Finite X] [Finite Y] (R : Type*
 
 /-- Over a field, negating `f` increases the rank of its communication matrix by at most `1`,
 since the two matrices add up to the all-ones matrix. -/
-theorem rank_commMatrix_not_le [Finite Y] (K : Type*) [Field K] (f : X → Y → Bool) :
+theorem rank_commMatrix_not_le_rank_add_one [Finite Y] (K : Type*) [Field K] (f : X → Y → Bool) :
     (commMatrix K fun x y => !f x y).rank ≤ (commMatrix K f).rank + 1 := by
   have h : commMatrix K (fun x y => !f x y) = -commMatrix K f + vecMulVec 1 1 := by
     rw [eq_neg_add_iff_add_eq, commMatrix_add_commMatrix_not]

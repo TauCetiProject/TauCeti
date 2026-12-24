@@ -73,7 +73,7 @@ theorem rank_commMatrix_innerProduct (n : ℕ) :
   have hlt : (commMatrix ℝ (innerProduct n)).rank < Fintype.card (Fin n → Bool) :=
     (rank_lt_card_iff_exists_mulVec_eq_zero _).2
       ⟨Pi.single (fun _ => false) 1, by simp, by ext; simp⟩
-  have hle := rank_commMatrix_not_le ℝ (innerProduct n)
+  have hle := rank_commMatrix_not_le_rank_add_one ℝ (innerProduct n)
   rw [rank_commMatrix_not_innerProduct] at hle
   rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at hlt
   omega
