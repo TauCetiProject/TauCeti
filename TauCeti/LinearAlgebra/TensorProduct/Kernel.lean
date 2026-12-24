@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # Kernels after extension of scalars
@@ -35,6 +36,8 @@ where flatness of the cokernel is its torsion-freeness.
   linear map is the extension of its kernel.
 * `LinearMap.ker_baseChange_of_surjective`: **for a surjective map the kernel of an extended
   linear map is the extension of its kernel**, with no hypothesis on the coefficient algebra.
+* `LinearMap.baseChange_mem_ideal_smul_top_of_eq_zero`: if a linear map sends the kernel of a
+  surjection into the multiples of an ideal, the same bound holds after base change.
 * `LinearMap.ker_baseChange_of_flat_quotient_range`: the same for a map with flat cokernel.
 * `Submodule.ker_baseChange_mkQ_prod_mkQ`: the kernel of `A ⊗ M → A ⊗ (M ⧸ M₁ × M ⧸ M₂)` is the
   intersection of `A ⊗ M₁` and `A ⊗ M₂` inside `A ⊗ M`.
@@ -53,6 +56,11 @@ where flatness of the cokernel is its torsion-freeness.
 
 * [N. Bourbaki, *Algebra I, Chapters 1-3*][bourbaki1989], Chapter II, §3, n°6, for the exactness
   properties of the tensor product.
+
+`LinearMap.baseChange_mem_ideal_smul_top_of_eq_zero` is adapted from
+`New.Period.baseChange_mem_nsmulRange_and_eq_zero_of_eq_zero` in
+`src/Lib/PadicHodge/Limit/CrystallineLimit.lean` of the community Riemann Hypothesis repository
+at `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -83,6 +91,21 @@ theorem ker_baseChange_of_surjective (f : M →ₗ[R] N) (hf : Function.Surjecti
   have h : Function.Exact ((ker f).subtype.baseChange A) (f.baseChange A) :=
     lTensor_exact A f.exact_subtype_ker_map hf
   h.linearMap_ker_eq
+
+variable {A} in
+/-- An estimate sending the kernel of a surjective quotient map into `I N` passes to base
+change. Tensor-product right exactness allows the kernel vectors to be written using vectors
+from the original kernel. -/
+theorem baseChange_mem_ideal_smul_top_of_eq_zero {U : Type*} [AddCommGroup U] [Module R U]
+    (q : M →ₗ[R] N) (π : M →ₗ[R] U) (hπ : Function.Surjective π) (I : Ideal R)
+    (hker : ∀ z, π z = 0 → q z ∈ I • (⊤ : Submodule R N))
+    {x : A ⊗[R] M} (hx : π.baseChange A x = 0) :
+    q.baseChange A x ∈ I • (⊤ : Submodule R (A ⊗[R] N)) := by
+  rw [baseChange_eq_lTensor] at hx ⊢
+  have hxker : x ∈ range ((ker π).subtype.lTensor A) :=
+    (lTensor_exact A π.exact_subtype_ker_map hπ x).1 hx
+  exact AlgebraTensorModule.range_lTensor_subtype_smul_top_le (S := R) (J := I)
+    (Ideal.map_id I).le (AlgebraTensorModule.range_lTensor_subtype_le_comap R R A hker hxker)
 
 /-- **Extension of scalars commutes with the kernel of a map with flat cokernel**, with no
 hypothesis on the coefficient algebra. This generalizes `LinearMap.ker_baseChange_of_surjective`,
