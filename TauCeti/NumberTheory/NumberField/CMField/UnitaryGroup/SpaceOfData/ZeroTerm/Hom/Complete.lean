@@ -32,11 +32,11 @@ the results below is `θ₀ ≠ 0`. Consequently:
   under `ω_{υ₁^|p|, b}` by `(b_{|n′|}(det m))⁻¹ · |det m|^{|n′|/2}` and the substitution
   `X ↦ h⁻¹ X m` (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi_of_isEmpty`), so
   `ω_{υ₁^|p|, b}(1, h)` acts on matrix slices by `X ↦ h⁻¹ X`
-  (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_of_isEmpty`);
+  (`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_left_of_isEmpty`);
 * when `μ` is moreover a probability measure, the theta expansion of
   `ω_{υ₁^|p|, b}(1, h) f` expresses `θ(ω_{υ₁^|p|, b}(1, h) f)` as the convergent sum
   of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over rational `n′ × p` matrices `ξ`
-  (`TauCeti.IsotropicSplitting.hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty`);
+  (`TauCeti.IsotropicSplitting.hasSum_apply_homSlice_pairWeilRep_one_left_of_isEmpty`);
 * an element `g ∈ G(s)` carrying the adelic frame `k` of `D` to `k m` scales the norm of the zero
   term of `ω_{a, b}(g g′, 1) f` by `√|det m|^{|n′|}`
   (`TauCeti.IsotropicSplitting.norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty`);
@@ -51,11 +51,11 @@ the results below is `θ₀ ≠ 0`. Consequently:
 
 * `TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicLevi_of_isEmpty`: the Levi law for matrix
   slices of a complete splitting.
-* `TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_of_isEmpty`: `G(s′)` acts by substitution
-  on matrix slices of a complete splitting.
+* `TauCeti.IsotropicSplitting.homSlice_pairWeilRep_one_left_of_isEmpty`: `G(s′)` acts by
+  substitution on matrix slices of a complete splitting.
 * `TauCeti.IsotropicSplitting.apply_homSlice_eq_of_isEmpty`: `θ₀(f[X])` is the same for every
   nonzero form `θ₀` on the data of `Hom(V₀, T)`.
-* `TauCeti.IsotropicSplitting.hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty`: the theta
+* `TauCeti.IsotropicSplitting.hasSum_apply_homSlice_pairWeilRep_one_left_of_isEmpty`: the theta
   expansion of `ω_{υ₁^|p|, b}(1, h) f` in matrix slices.
 * `TauCeti.IsotropicSplitting.norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty`: parabolic
   scaling of the norm of the zero term of a complete splitting.
@@ -138,7 +138,7 @@ include hθ h₄ h₇ hθ₀ in
 `ω_{υ₁^|p|, b}(1, h)` acts on the matrix slices of `D` by `X ↦ h⁻¹ X`.
 Here `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
 vectors of `Hom(V, T)`, `μ` is right-invariant and `θ₀ ≠ 0`. -/
-theorem homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
+theorem homSlice_pairWeilRep_one_left_of_isEmpty [IsEmpty n₀]
     (b : normOneAutomorphicCharacters E) (h : adelicUnitaryGroup E s')
     (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
     (f : W.spaceOfData (pairSigns s' s)) :
@@ -162,28 +162,12 @@ theorem apply_homSlice_eq_of_isEmpty [IsEmpty n₀] [IsFiniteMeasure μ]
     (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
     (f : W.spaceOfData (pairSigns s' s)) :
     θ₀ (D.homSlice T W μ θ θ₀ X f) = θ₀' (D.homSlice T W μ θ θ₀' X f) := by
-  have hv (ℓ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ) (v) : ℓ v = v 0 * ℓ vacuum := by
-    conv_lhs => rw [eq_apply_zero_smul_vacuum v, map_smul, smul_eq_mul]
-  have hvac {ℓ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ} (hℓ : ℓ ≠ 0) : ℓ vacuum ≠ 0 :=
-    fun h ↦ hℓ <| ContinuousLinearMap.ext fun v ↦ by rw [hv, h, mul_zero, _root_.zero_apply]
-  -- If a map has the theta values of the zero term for one form, a multiple has them for the other.
-  have h_exists {ℓ ℓ' : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ} (hℓ' : ℓ' ≠ 0)
-      (h : ∃ L, (D.homSource T).HasZeroTermValues W μ θ ℓ L) :
-      ∃ L, (D.homSource T).HasZeroTermValues W μ θ ℓ' L := by
-    obtain ⟨L, hL⟩ := h
-    refine ⟨(ℓ vacuum / ℓ' vacuum) • L, (hasZeroTermValues_iff _ _ _).2 fun f y ↦ ?_⟩
-    rw [← (hasZeroTermValues_iff _ _ _).1 hL f y, Subsingleton.elim y 0,
-      HeisenbergDatum.Representation.zero_apply, HeisenbergDatum.Representation.zero_apply,
-      _root_.smul_apply, map_smul, smul_eq_mul, hv ℓ' (L f), hv ℓ (L f)]
-    field_simp [hvac hℓ']
-  rw [homSlice_apply, homSlice_apply]
-  by_cases h : ∃ L, (D.homSource T).HasZeroTermValues W μ θ θ₀ L
-  · have h₁ := (D.homSource T).apply_dataHeisenbergRep_zeroTerm_of_exists W μ h
-    have h₂ := (D.homSource T).apply_dataHeisenbergRep_zeroTerm_of_exists W μ (h_exists hθ₀' h)
-    simpa only [HeisenbergDatum.Representation.zero_apply] using (h₁ _ 0).trans (h₂ _ 0).symm
-  · rw [zeroTerm_eq_zero_of_not_exists _ _ _ h,
-      zeroTerm_eq_zero_of_not_exists _ _ _ fun h' ↦ h (h_exists hθ₀ h')]
-    simp
+  rw [homSlice_apply, homSlice_apply, (D.homSource T).zeroTerm_of_isEmpty W μ hθ hθ₀,
+    (D.homSource T).zeroTerm_of_isEmpty W μ hθ hθ₀']
+  simp only [ContinuousLinearMap.smulRight_apply, _root_.smul_apply, map_smul, smul_eq_mul,
+    dataVacuum_eq]
+  rw [mul_right_comm, inv_mul_cancel₀ (apply_vacuum_ne_zero hθ₀), one_mul, mul_right_comm,
+    inv_mul_cancel₀ (apply_vacuum_ne_zero hθ₀'), one_mul]
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Theta expansion of `ω_{υ₁^|p|, b}(1, h) f` for a complete splitting.** When the core `V₀` is
@@ -191,7 +175,7 @@ empty and `μ` is a right-invariant probability measure, `θ(ω_{υ₁^|p|, b}(1
 sum of `θ₀(f[h⁻¹ x_T⁻¹ ξ])` over all rational `n′ × p` matrices `ξ`, for every nonzero form `θ₀` on
 the data of `Hom(V₀, T)`. Here `E` contains primitive fourth and seventh roots of unity and `θ` is
 invariant under the rational vectors of `Hom(V, T)`. -/
-theorem hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
+theorem hasSum_apply_homSlice_pairWeilRep_one_left_of_isEmpty [IsEmpty n₀]
     [IsProbabilityMeasure μ]
     (b : normOneAutomorphicCharacters E) (h : adelicUnitaryGroup E s')
     (f : W.spaceOfData (pairSigns s' s)) :
@@ -212,8 +196,8 @@ theorem hasSum_apply_homSlice_pairWeilRep_one_of_isEmpty [IsEmpty n₀]
   have h1 := D.hasSum_apply_homSlice T W μ hθ h₄ h₇
     (isThetaFunctional_evalCLM_zero ν₀)
     (W.pairWeilRep s s' (normOneAutomorphicRestriction W.υ ^ Fintype.card p) b h₄ h₇ (1, h) f)
-  simpa only [D.homSlice_pairWeilRep_one_of_isEmpty T W μ hθ h₄ h₇ h_eval b h _ f,
-    D.apply_homSlice_eq_of_isEmpty T W μ h_eval hθ₀] using h1
+  simpa only [D.homSlice_pairWeilRep_one_left_of_isEmpty T W μ hθ h₄ h₇ h_eval b h _ f,
+    D.apply_homSlice_eq_of_isEmpty T W μ hθ h_eval hθ₀] using h1
 
 include hθ h₄ h₇ hθ₀ in
 /-- **Parabolic scaling of the zero term norm for a complete splitting.** When the core `V₀` is
@@ -244,11 +228,10 @@ theorem norm_zeroTerm_homSource_pairWeilRep_mul_of_isEmpty [IsEmpty n₀]
   have hmul : W.pairWeilRep s s' a b h₄ h₇ (g * g', 1) f =
       W.pairWeilRep s s' a b h₄ h₇ (g, 1) (W.pairWeilRep s s' a b h₄ h₇ (g', 1) f) := by
     have hprod : (g * g', (1 : adelicUnitaryGroup E s')) = (g, 1) * (g', 1) := by simp
-    rw [hprod, map_mul]
-    rfl
+    rw [hprod, map_mul, mul_apply_eq_comp]
   have htriv : ∀ φ : W.spaceOfData (pairSigns s' s₀),
       W.pairWeilRep s₀ s' a' b h₄ h₇ (1, 1) φ = φ := fun φ ↦ by
-    rw [Prod.mk_one_one, map_one]; rfl
+    rw [Prod.mk_one_one, map_one, one_apply_eq_self]
   rw [hmul, ha,
     D.zeroTerm_homSource_pairWeilRep_of_smul_kVec T W μ hθ h₄ h₇ hν₀ a' b hk hcore 1,
     htriv, norm_smul, norm_mul, norm_inv, norm_pow, Complex.norm_real,
