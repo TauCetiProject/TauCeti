@@ -11,8 +11,8 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Trivialize
 # Lifting trivialised cocycles from a subgroup of index prime to `ℓ`
 
 Let `X` be a nonempty `G`-set and `P` an open subgroup of index prime to `ℓ` containing a
-conjugation-stable set `I`, and let `v : M → W` be a continuous surjective equivariant map onto a
-module killed by `ℓ`, with `I` fixing `M`. Infinite index is allowed: then `Subgroup.index` is `0`,
+conjugation-stable set `I`, and let `v : M → W` be a continuous equivariant map to a module
+killed by `ℓ`, with `I` fixing `M`. Infinite index is allowed: then `Subgroup.index` is `0`,
 so `ℓ = 1` and `W = 0`. If every trivialised cocycle of `W` for `P` lifts along
 `v`, then so does every trivialised cocycle of `W` for `G`: corestrict a lift of the restriction to
 `P`, remove a constant and divide by the index modulo `ℓ`. This is the step from a subgroup of index
@@ -49,13 +49,13 @@ attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
 
 /-- **Lifting by corestriction.** Let `X` be a nonempty `G`-set and `P` an open subgroup of index
 prime to `ℓ` containing the conjugation-stable set `I`, and let `v : M → W` be a continuous
-surjective equivariant map onto a module killed by `ℓ`, with `I` fixing `M`; let `vP` be `v` as a
-map of `P`-modules. If every trivialised cocycle of `W` for `P` lifts along `vP`, then every
+equivariant map to a module killed by `ℓ`, with `I` fixing `M`; let `vP` be `v` as a map of
+`P`-modules. If every trivialised cocycle of `W` for `P` lifts along `vP`, then every
 trivialised cocycle of `W` for `G` lifts along `v`. -/
 theorem map_surjective_of_map_surjective_subgroup [Nonempty X] (P : Subgroup G)
     (hP : IsOpen (P : Set G)) (hIP : I ⊆ P) (hI : ∀ g ∈ I, ∀ s : G, s⁻¹ * g * s ∈ I) {ℓ : ℕ}
     (hcop : ℓ.Coprime P.index) (v : M →+[G] W) (hv : Continuous v)
-    (hsurj : Function.Surjective v) (hfix : ∀ g ∈ I, ∀ m : M, g • m = m)
+    (hfix : ∀ g ∈ I, ∀ m : M, g • m = m)
     (hℓ : ∀ w : W, ℓ • w = 0) (vP : M →+[P] W) (hvP : ∀ m, vP m = v m)
     (hlift : Function.Surjective (map (X := X) (I := (Subtype.val ⁻¹' I : Set P)) vP
       (hv.congr fun m ↦ (hvP m).symm))) :
@@ -84,7 +84,13 @@ theorem map_surjective_of_map_surjective_subgroup [Nonempty X] (P : Subgroup G)
   -- the constant to remove, and the inverse of the index modulo `ℓ`
   let t : G ⧸ P → G := fun u ↦ u.out
   have ht (u : G ⧸ P) : (QuotientGroup.mk (t u) : G ⧸ P) = u := QuotientGroup.out_eq' u
-  obtain ⟨m, hm⟩ := hsurj (∑ u : G ⧸ P, x (t u))
+  -- a preimage of `∑ u, x (t u)`, built from the lift `q` at a point `y₀`
+  obtain ⟨y₀⟩ := ‹Nonempty X›
+  let m : M := ∑ u : G ⧸ P, (t u • q.val.1 ((t u)⁻¹ • y₀) - q.val.1 y₀)
+  have hm : v m = ∑ u : G ⧸ P, x (t u) := by
+    simp only [m, map_sum, map_sub, map_smul, hqf]
+    refine Finset.sum_congr rfl fun u _ ↦ ?_
+    rw [hlaw, smul_inv_smul, add_sub_cancel_left]
   have hC : ((fun _ ↦ m, fun g ↦ g • m - m) : (X → M) × (G → M)) ∈
       trivializedCocycles X I M :=
     mem_trivializedCocycles_iff.2 ⟨(continuous_id.smul continuous_const).sub continuous_const,
