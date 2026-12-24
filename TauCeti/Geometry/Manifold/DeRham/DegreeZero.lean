@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.LocallyConstant.ConnectedComponents
@@ -33,6 +34,8 @@ separation or completeness hypotheses on the model.
 * `TauCeti.mem_closedForms_zero_iff`: a smooth `0`-form is closed exactly when its
   function is locally constant.
 * `TauCeti.mextDerivₗ_ofFunction_const`: the differential of a constant function vanishes.
+* `TauCeti.SmoothForm.apply_eq_of_mextDerivₗ_eq_zero`: on a preconnected manifold, a smooth
+  vector-valued `0`-form with zero exterior derivative is constant.
 * `TauCeti.closedFormsZeroEquiv`: closed smooth `0`-forms are locally constant functions.
 * `TauCeti.exists_mextDerivₗ_eq_and_forall_eq_zero_iff`: `df` has a primitive vanishing on a set
   `s` exactly when `f|_s` extends to a locally constant function on `M`.
@@ -83,13 +86,24 @@ theorem mem_closedForms_zero_iff (φ : SmoothForm I M ℝ 0) :
     ((isSmoothForm_ofFunction_iff.mp hφ).mdifferentiable (by simp))
   rwa [← RoughForm.eq_ofFunction, ← mem_closedForms] at h
 
-/-- The exterior derivative of a constant function vanishes. -/
+/-- The exterior derivative of a constant vector-valued function vanishes. -/
 @[simp]
-theorem mextDerivₗ_ofFunction_const (c : ℝ) :
-    mextDerivₗ I 0 (SmoothForm.ofFunction (ContMDiffMap.const c : C^∞⟮I, M; ℝ⟯)) = 0 := by
-  rw [← mem_closedForms_iff_mextDerivₗ_eq_zero, mem_closedForms_zero_iff]
-  simp only [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, ContMDiffMap.const_apply]
-  exact IsLocallyConstant.const c
+theorem mextDerivₗ_ofFunction_const {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (c : F) :
+    mextDerivₗ I 0 (SmoothForm.ofFunction (ContMDiffMap.const c : C^∞⟮I, M; 𝓘(ℝ, F), F⟯)) = 0 := by
+  refine Subtype.ext (funext fun x ↦ ?_)
+  rw [mextDerivₗ_apply, SmoothForm.coe_ofFunction]
+  exact mextDeriv_ofFunction_apply_eq_zero_iff.2 mfderiv_const
+
+variable {I} in
+/-- A smooth vector-valued `0`-form with zero exterior derivative on a preconnected manifold is
+constant. -/
+theorem SmoothForm.apply_eq_of_mextDerivₗ_eq_zero {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [PreconnectedSpace M] {f : SmoothForm I M F 0} (hf : mextDerivₗ I 0 f = 0)
+    (x y : M) : f.val x 0 = f.val y 0 := by
+  refine MDifferentiable.apply_eq_of_mfderiv_eq_zero
+    (f.contMDiff_apply_zero.mdifferentiable (by simp)) (fun z ↦ ?_) x y
+  rw [← mextDeriv_ofFunction_apply_eq_zero_iff, ← RoughForm.eq_ofFunction, ← mextDerivₗ_apply, hf]
+  rfl
 
 variable (M) in
 /-- Closed smooth real `0`-forms are exactly the locally constant real functions. -/

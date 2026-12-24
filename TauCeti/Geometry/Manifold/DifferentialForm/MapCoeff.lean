@@ -37,6 +37,8 @@ the wedge of complex-valued forms given by complex multiplication.
 * `TauCeti.RoughForm.mapCoeff`, `TauCeti.SmoothForm.mapCoeff`: coefficient maps of forms.
 * `TauCeti.IsSmoothForm.mapCoeff`, `ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong`:
   coefficient maps preserve regularity, also for forms along a map.
+* `ContMDiffAt.clm_compContinuousAlternatingMap`: applying a `C^n` family of linear maps to the
+  values of a `C^n` form gives a `C^n` form.
 * `TauCeti.SmoothForm.mapCoeff_add_left`, `TauCeti.SmoothForm.mapCoeff_smul_left`,
   `TauCeti.SmoothForm.mapCoeff_sum_left`: the coefficient map is linear in the map of
   coefficient spaces.
@@ -183,6 +185,24 @@ theorem _root_.ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong [IsMa
   · ext v
     simp [ContinuousAlternatingMap.inCoordinates, Bundle.Trivial.fiberBundle_trivializationAt',
       Bundle.Trivial.continuousLinearMapAt_trivialization]
+
+/-- Applying a `C^n` family of linear maps `L x` to the values of a `C^n` form gives a `C^n`
+form. -/
+theorem _root_.ContMDiffAt.clm_compContinuousAlternatingMap [IsManifold I 1 M] {n : WithTop ℕ∞}
+    {L : M → F →L[ℝ] G} {φ : RoughForm I M F k} {x : M}
+    (hL : ContMDiffAt I 𝓘(ℝ, F →L[ℝ] G) n L x)
+    (hφ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) x) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] G)) n
+      (fun y ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] G)
+        (E := fun z : M ↦ TangentSpace I z [⋀^Fin k]→L[ℝ] Bundle.Trivial M G z) y
+        ((L y).compContinuousAlternatingMap (φ y))) x := by
+  rw [contMDiffAt_continuousAlternatingMap_bundle] at hφ ⊢
+  refine ⟨contMDiffAt_id, (hL.compContinuousAlternatingMapCLM.clm_apply
+    hφ.2).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)⟩
+  ext v
+  simp [ContinuousAlternatingMap.inCoordinates, Bundle.Trivial.fiberBundle_trivializationAt',
+    Bundle.Trivial.continuousLinearMapAt_trivialization]
 
 /-- The exterior derivative is natural in the coefficient space, at a point where the
 coordinate expression of the form is differentiable within the set. -/

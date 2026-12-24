@@ -36,6 +36,8 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 
 * `TauCeti.groupCohomology.mapCocycles₁_apply`: the value of a pulled-back `1`-cocycle.
 * `TauCeti.groupCohomology.mapCocycles₂_apply`: the value of a pulled-back `2`-cocycle.
+* `TauCeti.groupCohomology.cocycles₁CompEquiv`: a group isomorphism `G ≃* H` identifies the
+  `1`-cocycles of `H` with those of `G` with values in the restricted representation.
 * `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_sum`,
   `TauCeti.groupCohomology.map_id_nsmul` and `TauCeti.groupCohomology.map_id_smul`: the map
   induced on cohomology is `k`-linear in the morphism of representations.
@@ -103,6 +105,30 @@ Mathlib's `groupCohomology.coe_mapCocycles₂`. -/
 theorem mapCocycles₂_apply {H : Type u} [Group H] {A : Rep k H} {B : Rep k G}
     (f : G →* H) (φ : res f A ⟶ B) (c : cocycles₂ A) (q : G × G) :
     (mapCocycles₂ f φ c : G × G → B) q = φ.hom (c (f q.1, f q.2)) :=
+  (rfl)
+
+/-- **Transport of one-cocycles along a group isomorphism**: precomposition with `e : G ≃* H`
+identifies the one-cocycles of `H` with values in a representation `ρ` with the one-cocycles of `G`
+with values in the restriction of `ρ` along `e`. -/
+noncomputable def cocycles₁CompEquiv {H : Type u} [Group H] {V : Type*} [AddCommGroup V]
+    [Module k V] (ρ : Representation k H V) (e : G ≃* H) :
+    cocycles₁ (Rep.of ρ) ≃ₗ[k] cocycles₁ (Rep.of (ρ.comp (e : G →* H))) where
+  toFun c := ⟨fun g ↦ c (e g), (mem_cocycles₁_iff _).2 fun g h ↦ by
+    rw [map_mul]
+    exact (mem_cocycles₁_iff _).1 c.property (e g) (e h)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun c := ⟨fun h ↦ c (e.symm h), (mem_cocycles₁_iff _).2 fun g h ↦ by
+    rw [map_mul]
+    refine ((mem_cocycles₁_iff _).1 c.property (e.symm g) (e.symm h)).trans ?_
+    exact congrArg (fun x ↦ ρ x (c (e.symm h)) + c (e.symm g)) (e.apply_symm_apply g)⟩
+  left_inv c := cocycles₁_ext fun h ↦ congrArg c (e.apply_symm_apply h)
+  right_inv c := cocycles₁_ext fun g ↦ congrArg c (e.symm_apply_apply g)
+
+@[simp]
+theorem cocycles₁CompEquiv_apply {H : Type u} [Group H] {V : Type*} [AddCommGroup V]
+    [Module k V] (ρ : Representation k H V) (e : G ≃* H)
+    (c : cocycles₁ (Rep.of ρ)) (g : G) : cocycles₁CompEquiv ρ e c g = c (e g) :=
   (rfl)
 
 /-- Inhomogeneous cochains form a `k`-linear functor of the representation. -/
