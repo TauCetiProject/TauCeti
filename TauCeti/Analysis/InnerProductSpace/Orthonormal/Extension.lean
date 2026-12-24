@@ -22,6 +22,8 @@ linear map into a space of dimension at most `l`
 (`TauCeti.exists_orthonormalBasis_fin_apply_castLE_eq`). In the same way an orthonormal `k`-frame
 in the span of an orthonormal `n`-frame `v` consists of the first `k` vectors of an orthonormal
 `n`-frame with the span of `v` (`Orthonormal.exists_orthonormal_span_eq_apply_castLE_eq`).
+Every subspace is the space of vectors whose coordinates outside a given set of indices, of the
+right size, vanish in some orthonormal basis (`Submodule.exists_orthonormalBasis_forall_mem_iff`).
 -/
 
 public section
@@ -124,3 +126,42 @@ theorem exists_orthonormal_span_eq_apply_castLE_eq {n : ℕ} {v : Fin n → E} (
       Submodule.map_top, W.range_subtype]
 
 end Orthonormal
+
+namespace Submodule
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- **An orthonormal basis adapted to a subspace.** For a finite set `s` of indices with as many
+elements as the dimension of `L`, some orthonormal basis `b` indexed by `ι` has `L` as the space of
+vectors whose coordinates outside `s` vanish. -/
+theorem exists_orthonormalBasis_forall_mem_iff {ι : Type*} [Fintype ι]
+    [FiniteDimensional 𝕜 E] (hι : Module.finrank 𝕜 E = Fintype.card ι) (L : Submodule 𝕜 E)
+    {s : Finset ι} (hs : s.card = Module.finrank 𝕜 L) :
+    ∃ b : OrthonormalBasis ι 𝕜 E, ∀ x, x ∈ L ↔ ∀ i ∉ s, b.repr x i = 0 := by
+  classical
+  let u := stdOrthonormalBasis 𝕜 L
+  let e : s ≃ Fin (Module.finrank 𝕜 L) := s.equivFinOfCardEq hs
+  let v : ι → E := fun i ↦ if h : i ∈ s then u (e ⟨i, h⟩) else 0
+  have hv : Orthonormal 𝕜 ((s : Set ι).domRestrict v) := by
+    convert (u.orthonormal.comp_linearIsometry L.subtypeₗᵢ).comp e e.injective using 1
+    ext ⟨i, hi⟩
+    simp [v, Finset.mem_coe.1 hi]
+  obtain ⟨b, hb⟩ := hv.exists_orthonormalBasis_extension_of_card_eq hι
+  refine ⟨b, fun x ↦ ⟨fun hx i hi ↦ ?_, fun h ↦ ?_⟩⟩
+  · -- `x` is a combination of the vectors `b j` with `j ∈ s`, which are orthogonal to `b i`.
+    rw [b.repr_apply_apply, ← Subtype.coe_mk (p := (· ∈ L)) x hx, ← u.sum_repr ⟨x, hx⟩,
+      Submodule.coe_sum, inner_sum]
+    refine Finset.sum_eq_zero fun k _ ↦ ?_
+    have hk : (u k : E) = b (e.symm k) := by
+      rw [hb _ (Finset.mem_coe.2 (e.symm k).property)]
+      simp [v]
+    have hik : i ≠ e.symm k := fun h ↦ hi (h ▸ (e.symm k).property)
+    rw [Submodule.coe_smul, inner_smul_right, hk, b.orthonormal.inner_eq_zero hik, mul_zero]
+  · rw [← b.sum_repr x]
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    by_cases hi : i ∈ s
+    · rw [hb i (Finset.mem_coe.2 hi)]
+      simpa [v, hi] using L.smul_mem _ (u (e ⟨i, hi⟩)).property
+    · simp [h i hi]
+
+end Submodule
