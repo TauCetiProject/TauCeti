@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Convex.Parallelepiped
 public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
 public import TauCeti.Statistics.Learning.Risk.Basic
 
@@ -27,10 +28,10 @@ This dictionary turns the existence theorem for maximum likelihood in natural ex
 (`TauCeti.exists_isMaxOn_logLikelihood_iff_mem_interior_convexHull_support`) into a statement about
 the labelled points. The family is minimal exactly when the points span `E`. The support of the
 base measure is the finite set of the points `∑ i, [s i] x i`, and its convex hull is the zonotope
-`{∑ i, cᵢ xᵢ : c ∈ [0, 1]^κ}`. The observation `t` lies in the interior of this zonotope exactly
-when the data *overlap*: no nonzero `u` classifies every point correctly or on the boundary, that
-is, with `0 ≤ yᵢ ⟪u, xᵢ⟫` for all `i`. For points that span, the logistic log-likelihood therefore
-attains its maximum exactly when the data overlap.
+`parallelepiped ℝ x = {∑ i, cᵢ xᵢ : c ∈ [0, 1]^κ}`. The observation `t` lies in the interior of
+this zonotope exactly when the data *overlap*: no nonzero `u` classifies every point correctly or
+on the boundary, that is, with `0 ≤ yᵢ ⟪u, xᵢ⟫` for all `i`. For points that span, the logistic
+log-likelihood therefore attains its maximum exactly when the data overlap.
 
 ## Main results
 
@@ -41,6 +42,7 @@ attains its maximum exactly when the data overlap.
 * `TauCeti.isMinimalExponentialFamily_logisticBaseMeasure_iff`: minimality is spanning.
 * `TauCeti.support_logisticBaseMeasure`, `TauCeti.convexHull_support_logisticBaseMeasure`: the
   support is the set of sums of subfamilies of the points, and its convex hull is the zonotope.
+* `TauCeti.span_range_eq_top_of_overlap`: if the data overlap, the points span the space.
 * `TauCeti.mem_interior_convexHull_support_logisticBaseMeasure_iff`: the observation is interior
   exactly when the data overlap; no spanning hypothesis is needed.
 * `TauCeti.exists_isMaxOn_logisticLogLikelihood_iff_of_span_eq_top`: for points that span, the
@@ -105,32 +107,31 @@ theorem support_logisticBaseMeasure (x : κ → E) :
     continuous_of_discreteTopology, (finite_range _).isClosed.closure_eq]
   simp [Measure.support_eq_setOf_singleton_ne_zero]
 
-/-- The convex hull of the support of the logistic base measure is the zonotope
-`{∑ i, c i • x i : c ∈ [0, 1]^κ}`. -/
-theorem convexHull_support_logisticBaseMeasure [Module ℝ E] (x : κ → E) :
-    convexHull ℝ (logisticBaseMeasure x).support =
-      (fun c : κ → ℝ ↦ ∑ i, c i • x i) '' Icc 0 1 := by
-  classical
-  -- the support is the image of the vertices of the cube under `c ↦ ∑ i, c i • x i`
-  have hv : (range fun s : κ → Bool ↦ ∑ i, cond (s i) (x i) 0) =
-      Fintype.linearCombination ℝ x '' univ.pi fun _ ↦ ({0, 1} : Set ℝ) := by
-    ext y
-    simp only [mem_range, mem_image, mem_univ_pi, mem_insert_iff, mem_singleton_iff,
-      Fintype.linearCombination_apply]
-    constructor
-    · rintro ⟨s, rfl⟩
-      exact ⟨fun i ↦ cond (s i) 1 0, fun i ↦ by cases s i <;> simp,
-        Fintype.sum_congr _ _ fun i ↦ by cases h : s i <;> simp [h]⟩
-    · rintro ⟨c, hc, rfl⟩
-      refine ⟨fun i ↦ decide (c i = 1), Fintype.sum_congr _ _ fun i ↦ ?_⟩
-      rcases hc i with h | h <;> simp [h]
-  rw [support_logisticBaseMeasure, hv, ← LinearMap.image_convexHull, convexHull_pi]
-  simp_rw [convexHull_pair, segment_eq_Icc zero_le_one, ← pi_univ_Icc, Pi.zero_apply,
-    Pi.one_apply]
-  ext y
-  simp [Fintype.linearCombination_apply]
-
 end Base
+
+section Hull
+
+variable {κ E : Type*} [Fintype κ] [AddCommGroup E] [Module ℝ E] [MeasurableSpace E]
+  [TopologicalSpace E] [T1Space E] [BorelSpace E]
+
+/-- The convex hull of the support of the logistic base measure is the zonotope
+`parallelepiped ℝ x = {∑ i, c i • x i : c ∈ [0, 1]^κ}`. -/
+theorem convexHull_support_logisticBaseMeasure (x : κ → E) :
+    convexHull ℝ (logisticBaseMeasure x).support = parallelepiped ℝ x := by
+  classical
+  -- the support is the set of the vertices `∑ i, {0, x i}` of the parallelepiped
+  rw [support_logisticBaseMeasure, parallelepiped_eq_convexHull]
+  congr 1
+  ext y
+  simp only [mem_range, mem_fintype_sum, mem_insert_iff, mem_singleton_iff]
+  constructor
+  · rintro ⟨s, rfl⟩
+    exact ⟨fun i ↦ cond (s i) (x i) 0, fun i ↦ by cases h : s i <;> simp [h], rfl⟩
+  · rintro ⟨g, hg, rfl⟩
+    refine ⟨fun i ↦ decide (g i ≠ 0), Fintype.sum_congr _ _ fun i ↦ ?_⟩
+    rcases hg i with h | h <;> by_cases h0 : g i = 0 <;> simp_all
+
+end Hull
 
 variable {κ E : Type*} [Fintype κ] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -236,7 +237,7 @@ private theorem overlap_term (b : Bool) (a : ℝ) :
 omit [Fintype κ] [MeasurableSpace E] [BorelSpace E] in
 /-- If the data overlap, the points span the space: a nonzero `u` orthogonal to every point would
 have `yᵢ ⟪u, xᵢ⟫ = 0` for all `i`. -/
-private theorem span_eq_top_of_overlap [Finite κ] (z : κ → E × Bool)
+theorem span_range_eq_top_of_overlap [Finite κ] (z : κ → E × Bool)
     (hov : ¬∃ u : E, u ≠ 0 ∧ ∀ i, 0 ≤ labelSign (z i).2 * ⟪u, (z i).1⟫) :
     Submodule.span ℝ (range fun i ↦ (z i).1) = ⊤ := by
   have : FiniteDimensional ℝ (Submodule.span ℝ (range fun i ↦ (z i).1)) :=
@@ -274,12 +275,10 @@ theorem mem_interior_convexHull_support_logisticBaseMeasure_iff (z : κ → E ×
     -- correctly or on the boundary
     intro hov
     have : FiniteDimensional ℝ E :=
-      Module.finite_def.2 (span_eq_top_of_overlap z hov ▸ Submodule.fg_span (finite_range _))
+      Module.finite_def.2 (span_range_eq_top_of_overlap z hov ▸ Submodule.fg_span (finite_range _))
     by_contra ht
-    have hZ : Convex ℝ ((fun c : κ → ℝ ↦ ∑ i, c i • (z i).1) '' Icc 0 1) :=
-      convexHull_support_logisticBaseMeasure (fun i ↦ (z i).1) ▸ convex_convexHull ℝ _
-    obtain ⟨u, hu0, hu⟩ := hZ.exists_ne_zero_forall_closure_inner_sub_nonpos
-      ⟨_, 0, left_mem_Icc.2 zero_le_one, rfl⟩ ht
+    obtain ⟨u, hu0, hu⟩ := (convex_parallelepiped _).exists_ne_zero_forall_closure_inner_sub_nonpos
+      ⟨0, zero_mem_parallelepiped _⟩ ht
     refine hov ⟨u, hu0, fun i ↦ ?_⟩
     have hd := hu _ (subset_closure ⟨fun j ↦ if 0 < ⟪(z j).1, u⟫ then 1 else 0,
       ⟨fun j ↦ by dsimp only [Pi.zero_apply]; split_ifs <;> norm_num,
