@@ -28,8 +28,10 @@ times the `dA`-integral of `‖V‖²` over `(⊥, τ)`, for every simple proces
 Taking `A_{τ-}` rather than `A_τ` is what makes the hitting time `τ` of `[k, ∞]` by `A` satisfy
 `A_{τ-} ≤ k`, even when `A` jumps above `k` at `τ` (`TauCeti.leftValue_hittingAfter_Ici_le`).
 
-For a single path `a`, the left value at a time `t` is written `⨆ s < t, a s`, and the jump at `t`
-is `a t - ⨆ s < t, a s`.
+For a single path `a` with values in `ℝ≥0∞`, the left value at a time `t` is written `⨆ s < t, a s`,
+and the jump at `t` is `a t - ⨆ s < t, a s`. For a real path the left value is written
+`⨆ s : Iio t, a s`, and the jump is `a t - ⨆ s : Iio t, a s`: in `ℝ` the expression `⨆ s < t, a s`
+also takes the value `0` of the empty suprema at the times `s ≥ t` into account.
 
 ## Main definitions
 

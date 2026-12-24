@@ -26,13 +26,20 @@ term involving the jumps of `A`: if `R` is the first time at which `A ≥ η`, t
 strictly before `R`, but the jump of `A` at `R` can be large.
 
 The time index is a conditionally complete linear order with a bottom element, Polish for its order
-topology. It may have gaps, as `ℕ` does, and a greatest element. The left value of a nondecreasing
-path `a` at `t` is written `⨆ s < t, a s`. It is the left limit of `a` at a time which is a limit of
-earlier times, the value of `a` at the predecessor of `t` if `t` has one, and `0` at the bottom
-time. The jump `Δa_t` of `a` at `t` is `a t - ⨆ s < t, a s`; at the bottom time it is `a ⊥`, which
-can be negative for a real path.
+topology. It may have gaps, as `ℕ` does, and a greatest element. Lenglart's inequality is proved for
+an s-finite measure and a filtration satisfying the usual conditions, that is, right-continuous and
+complete. The bound `TauCeti.measure_le_add_div_of_lintegral_stopIndicator_le` by stopped
+expectations needs neither of these assumptions.
+
+The left value at `t` of a nondecreasing path `a` is written `⨆ s < t, a s` if `a` has values in
+`ℝ≥0∞`, and `⨆ s : Iio t, a s` if `a` is real. It is the left limit of `a` at a time which is a
+limit of earlier times, the value of `a` at the predecessor of `t` if `t` has one, and `0` at the
+bottom time. The jump `Δa_t` of `a` at `t` is `a t` minus the left value at `t`; at the bottom time
+it is `a ⊥`, which can be negative for a real path.
 
 ## Main statements
+
+In the four forms of Lenglart's inequality `0 < ε < ∞`, and `η > 0` for real processes.
 
 * `TauCeti.measure_le_iSup_le_add_div_of_dominated`: **Lenglart's inequality** for processes with
   values in `ℝ≥0∞`,
@@ -49,7 +56,7 @@ can be negative for a real path.
   `P(∃ t ≤ T, X_t ≥ ε) ≤ η P(Ω) / ε + P(A_T ≥ η)`.
 * `TauCeti.measure_le_add_div_of_lintegral_stopIndicator_le`: if the expectations of `C_T` stopped
   at `ρ ⊓ σ k` are at most `B` along stopping times `σ k` tending to infinity, then
-  `P(C_T ≥ b) ≤ P(ρ ≤ T) + B / b`.
+  `P(C_T ≥ b) ≤ P(ρ ≤ T) + B / b` for `0 < b < ∞`.
 
 ## References
 
@@ -82,8 +89,9 @@ variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [O
 
 /-- **Domination by stopped expectations.** Let `ρ` be a stopping time and `σ k` stopping times
 tending to infinity almost surely. If `E[1_{ρ ⊓ σ k > ⊥} C_{T ∧ ρ ∧ σ k}] ≤ B` for every `k`, then
-`P(C_T ≥ b) ≤ P(ρ ≤ T) + B / b`. For a real process `C`, apply this to `ENNReal.ofReal ∘ C`, using
-`MeasureTheory.stopIndicator_comp`. The process `C` need not be adapted nor have regular paths. -/
+`P(C_T ≥ b) ≤ P(ρ ≤ T) + B / b` for `0 < b < ∞`. For a real process `C`, apply this to
+`ENNReal.ofReal ∘ C`, using `MeasureTheory.stopIndicator_comp`. The process `C` need not be adapted
+nor have regular paths. -/
 theorem measure_le_add_div_of_lintegral_stopIndicator_le {C : ι → Ω → ℝ≥0∞} {T : ι}
     (hC : AEMeasurable (C T) P) {ρ : Ω → WithTop ι} (hρ : IsStoppingTime 𝓕 ρ)
     {σ : ℕ → Ω → WithTop ι} (hσ : IsPreLocalizingSequence 𝓕 σ P) {B : ℝ≥0∞}
@@ -185,9 +193,10 @@ private theorem measure_exists_le_le_of_dominated_aux {X A : ι → Ω → ℝ�
   refine (measure_mono fun ω hω ↦ ?_).trans ((measure_union_le F _).trans (add_le_add_left hPF _))
   exact (lt_or_ge (A T ω) η).imp (fun h ↦ ⟨(hS_iff ω).2 hω, h⟩) id
 
-/-- **Lenglart's inequality.** Let `X` be an adapted process with right-continuous paths, dominated
-by an adapted process `A` with nondecreasing right-continuous paths, in the sense that
-`E[X_τ] ≤ E[A_τ]` for every stopping time `τ ≤ T`. Then for `0 < ε < ∞` and every `η`,
+/-- **Lenglart's inequality.** Let `X` be a process with right-continuous paths, adapted to a
+filtration satisfying the usual conditions, and dominated by an adapted process `A` with
+nondecreasing right-continuous paths, in the sense that `E[X_τ] ≤ E[A_τ]` for every stopping time
+`τ ≤ T`. Then for `0 < ε < ∞` and every `η`,
 `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η P(Ω) + E[sup_{t ≤ T} ΔA_t]) / ε + P(A_T ≥ η)`, where
 `ΔA_t = A_t - sup_{s < t} A_s` is the jump of `A` at `t`. At the bottom time the jump is `A_⊥`. -/
 theorem measure_le_iSup_le_add_div_of_dominated {X A : ι → Ω → ℝ≥0∞}
@@ -213,10 +222,11 @@ theorem measure_le_iSup_le_add_div_of_dominated {X A : ι → Ω → ℝ≥0∞}
   obtain ⟨htT, ht⟩ := lt_iSup_iff.1 ht
   exact ⟨t, htT, ht.le⟩
 
-/-- **Lenglart's inequality for bounded jumps.** Let `X` be an adapted process with right-continuous
-paths, dominated by an adapted process `A` with nondecreasing right-continuous paths, in the sense
-that `E[X_τ] ≤ E[A_τ]` for every stopping time `τ ≤ T`. If almost surely the jumps of `A` up to `T`,
-including the initial value `A_⊥`, are at most `c` on a set `E` and vanish outside `E`, then
+/-- **Lenglart's inequality for bounded jumps.** Let `X` be a process with right-continuous paths,
+adapted to a filtration satisfying the usual conditions, and dominated by an adapted process `A`
+with nondecreasing right-continuous paths, in the sense that `E[X_τ] ≤ E[A_τ]` for every stopping
+time `τ ≤ T`. If almost surely the jumps of `A` up to `T`, including the initial value `A_⊥`, are at
+most `c` on a set `E` and vanish outside `E`, then for `0 < ε < ∞` and every `η`,
 `P(ε ≤ sup_{t ≤ T} X_t) ≤ (η P(Ω) + c P(E)) / ε + P(A_T ≥ η)`. The set `E` need not be measurable.
 For `E = Ω` the jumps are at most `c` everywhere, and the first term is `(η + c) P(Ω) / ε`. -/
 theorem measure_le_iSup_le_add_mul_div_of_dominated_of_jump_le {X A : ι → Ω → ℝ≥0∞}
@@ -236,9 +246,10 @@ theorem measure_le_iSup_le_add_mul_div_of_dominated_of_jump_le {X A : ι → Ω 
   filter_upwards [hc] with ω hω
   exact iSup₂_le fun t ht ↦ tsub_le_iff_left.2 (hω t ht)
 
-/-- **Lenglart's inequality for real processes.** Let `X` be an adapted process with
-right-continuous paths, dominated by an adapted process `A` with nondecreasing right-continuous
-paths, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for every stopping time `τ ≤ T`. Then for `ε, η > 0`,
+/-- **Lenglart's inequality for real processes.** Let `X` be a process with right-continuous paths,
+adapted to a filtration satisfying the usual conditions, and dominated by an adapted process `A`
+with nondecreasing right-continuous paths, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for every stopping
+time `τ ≤ T`. Then for `ε, η > 0`,
 `P(∃ t ≤ T, X_t ≥ ε) ≤ (η P(Ω) + E[sup_{t ≤ T} (ΔA_t)⁺]) / ε + P(A_T ≥ η)`, where
 `ΔA_t = A_t - sup_{s < t} A_s` is the jump of `A` at `t`. At the bottom time the supremum is over
 the empty set, hence is `0`, and the jump is `A_⊥`. The positive part matters only there: the later
@@ -260,7 +271,8 @@ theorem measure_exists_le_le_add_div_of_dominated {X A : ι → Ω → ℝ}
     (fun ω ↦ (hX_rc ω).continuous_comp ENNReal.continuous_ofReal)
     (fun t ↦ ENNReal.continuous_ofReal.comp_stronglyMeasurable (hA t))
     (fun ω ↦ ENNReal.ofReal_mono.comp (hA_mono ω))
-    (fun ω ↦ (hA_rc ω).continuous_comp ENNReal.continuous_ofReal) h_dom
+    (fun ω ↦ (hA_rc ω).continuous_comp ENNReal.continuous_ofReal)
+    (fun τ hτ hτT ↦ by simpa only [stoppedValue_comp ENNReal.ofReal] using h_dom τ hτ hτT)
     (ENNReal.ofReal_pos.2 hε).ne' ENNReal.ofReal_ne_top (ENNReal.ofReal η)
   have hA_event : {ω | ENNReal.ofReal η ≤ ENNReal.ofReal (A T ω)} = {ω | η ≤ A T ω} := by
     ext ω
@@ -274,9 +286,10 @@ theorem measure_exists_le_le_add_div_of_dominated {X A : ι → Ω → ℝ}
     exact (hA_mono ω).ofReal_sub_iSup_ofReal_le t
 
 /-- **Lenglart's inequality for a continuous dominating process.** Suppose that time is densely
-ordered. Let `X` be an adapted process with right-continuous paths, dominated by an adapted process
-`A` with nondecreasing continuous paths and `A_⊥ ≤ 0`, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for
-every stopping time `τ ≤ T`. Then for `ε, η > 0`,
+ordered. Let `X` be a process with right-continuous paths, adapted to a filtration satisfying the
+usual conditions, and dominated by an adapted process `A` with nondecreasing continuous paths and
+`A_⊥ ≤ 0` almost surely, in the sense that `E[X_τ⁺] ≤ E[A_τ⁺]` for every stopping time `τ ≤ T`. Then
+for `ε, η > 0`,
 `P(∃ t ≤ T, X_t ≥ ε) ≤ η P(Ω) / ε + P(A_T ≥ η)`. -/
 theorem measure_exists_le_le_add_div_of_dominated_of_continuous [DenselyOrdered ι]
     {X A : ι → Ω → ℝ} (hX : StronglyAdapted 𝓕 X) (hX_rc : ∀ ω, IsRightContinuous (X · ω))
