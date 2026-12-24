@@ -959,4 +959,12 @@ theorem sum_univ_finset_one {A : Type*} [AddCommMonoid A] (f : Finset (Fin 1) �
   have h : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
   rw [h, Finset.sum_pair (by simp)]
 
+/-- If the first `p` entries of `C` are the rows of `P` and the last `p` are their negatives,
+then a sum over `C` splits into a sum over the rows of `P` and a sum over their negatives. -/
+theorem sum_comp_eq_sum_add_sum_neg {α M : Type*} [Neg α] [AddCommMonoid M] {p : ℕ}
+    {C : Fin (p + p) → α} {P : Fin p → α} (hpos : ∀ k, C (Fin.castAdd p k) = P k)
+    (hneg : ∀ k, C (Fin.natAdd p k) = -P k) (f : α → M) :
+    ∑ k, f (C k) = ∑ k, f (P k) + ∑ k, f (-P k) := by
+  simp only [Fin.sum_univ_add, hpos, hneg]
+
 end Fin
