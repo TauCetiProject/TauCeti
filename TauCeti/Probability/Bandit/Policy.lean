@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.Gluing
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
 public import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
@@ -40,7 +41,9 @@ followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the 
 of one round (`TauCeti.Bandit.envLaw_map_reward`) and its expectations
 (`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
 Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
-play in the sets containing their choices.
+play in the sets containing their choices, so that for a nonempty countable type of arms every
+family of nonempty sets determined by the past, with measurable membership events, is played in by
+some deterministic policy (`TauCeti.Bandit.Policy.exists_playsIn`).
 
 The policy of a Markov decision process, `TauCeti.HistoryPolicy`, conditions each action on the
 current state; a bandit has no state, and its reward is drawn after the arm, so its trajectory
@@ -503,6 +506,35 @@ theorem deterministic_playsIn_iff [MeasurableSingletonClass ι] {S : ℕ → (�
     simpa [Measure.dirac_apply, hω] using h.1 ω
   · by_contra hω
     simpa [Kernel.deterministic_apply, Measure.dirac_apply, hω] using h.2 n ω
+
+/-- For a nonempty countable type of arms, some deterministic policy plays in the sets `S` if
+every `S t ω` is nonempty, is determined by the rounds before `t`, and has measurable events
+`{ω | a ∈ S t ω}`. -/
+theorem exists_playsIn [Countable ι] [Nonempty ι] {S : ℕ → (ℕ → ι × ℝ) → Set ι}
+    (hne : ∀ t ω, (S t ω).Nonempty) (hdep : ∀ t, DependsOn (S t) (Set.Iio t))
+    (hmeas : ∀ t a, MeasurableSet {ω | a ∈ S t ω}) :
+    ∃ (a₀ : ι) (f : (n : ℕ) → ((_ : Iic n) → ι × ℝ) → ι) (hf : ∀ n, Measurable (f n)),
+      (deterministic a₀ f hf).PlaysIn S := by
+  -- In every round, a measurable selector `g t` chooses an arm of `S t ω`.
+  have hg (t : ℕ) : ∃ g : (ℕ → ι × ℝ) → ι, Measurable g ∧ ∀ ω, g ω ∈ S t ω := by
+    obtain ⟨g, hg_meas, hg⟩ := TauCeti.exists_measurable_eq_of_mem_iUnion
+      (S := fun a ↦ {ω | a ∈ S t ω}) (f := fun a _ ↦ a) (hmeas t) fun _ ↦ measurable_const
+    refine ⟨g, hg_meas, fun ω ↦ ?_⟩
+    obtain ⟨a, ha⟩ := hne t ω
+    obtain ⟨a, ha, h⟩ := hg ω (Set.mem_iUnion.2 ⟨a, ha⟩)
+    exact h ▸ ha
+  choose g hg_meas hg_mem using hg
+  -- A history through round `n` is extended to a trajectory by a fixed arm and reward, which
+  -- does not change the sets `S (n + 1)`.
+  let x₀ : ι × ℝ := (Classical.arbitrary ι, 0)
+  refine ⟨g 0 fun _ ↦ x₀, fun n h ↦ g (n + 1) (Function.updateFinset (fun _ ↦ x₀) (Iic n) h),
+    fun n ↦ (hg_meas (n + 1)).comp measurable_updateFinset, deterministic_playsIn (fun ω ↦ ?_)
+    (fun n ω ↦ ?_)⟩
+  · rw [← (hdep 0).mono (by simp) |>.empty (fun _ ↦ x₀) ω]
+    exact hg_mem 0 _
+  · rw [← hdep (n + 1) (x := Function.updateFinset (fun _ ↦ x₀) (Iic n) (frestrictLe n ω))
+      fun s hs ↦ by simp [Function.updateFinset_def, Nat.lt_succ_iff.1 (Set.mem_Iio.1 hs)]]
+    exact hg_mem (n + 1) _
 
 end Policy
 
