@@ -108,6 +108,14 @@ local notation "G" => finiteAdelicUnitaryGroup E (Fin n)
 variable {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
   [DecidableEq (NumberField.InfinitePlace E)] (Φ : CMType E) (j : ℂ →+* F)
 
+/-- The matrices of a `p`-adic weight depend continuously on the point. -/
+theorem CMType.continuous_coe_padicWeightRepOn (Q : InfinitePlace E → Prop) [DecidablePred Q]
+    (ν : {τ // Q τ} → YoungDiagram) (e : {τ // Q τ} → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT n (ν τ))] :
+    Continuous fun g : G ↦ (Φ.padicWeightRepOn p j Q ν e g).val := by
+  simp only [CMType.padicWeightRepOn_apply]
+  exact (continuous_coe_prodSchurRep _ _).comp (continuous_padicComponents p _)
+
 /-- **The off-factor twist is bounded.** For a compact subgroup `K`, a character `θ'` of `K` trivial
 on an open subgroup `U` and a point `c`, the entries of `j (θ' u) • ρ (c u)⁻¹` for a `p`-adic
 weight `ρ` are bounded on `K`. -/
@@ -124,10 +132,9 @@ theorem CMType.exists_bound_character_mul_padicWeightRepOn
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have hθc := θ'.continuous_comp_of_openSubgroup U hθ' j
   have hρ : Continuous fun u : K ↦
-      (Φ.padicWeightRepOn p j Q ν e (c * (u : G))⁻¹).val := by
-    simp only [CMType.padicWeightRepOn_apply]
-    exact (continuous_coe_prodSchurRep _ _).comp ((continuous_padicComponents p _).comp
-      ((continuous_const.mul continuous_subtypeVal).inv))
+      (Φ.padicWeightRepOn p j Q ν e (c * (u : G))⁻¹).val :=
+    (Φ.continuous_coe_padicWeightRepOn p j Q ν e).comp
+      (continuous_const.mul continuous_subtypeVal).inv
   let f (u : K) (i y : ∀ τ : {τ // Q τ}, BoundedSSYT n (ν τ)) :=
     j (θ' u) * (Φ.padicWeightRepOn p j Q ν e (c * (u : G))⁻¹).val i y
   have hf : Continuous f := continuous_pi fun i ↦ continuous_pi fun y ↦
@@ -233,9 +240,8 @@ theorem ofFun_padicWeightRepOn_kronecker_one_mulVec_splitValues_mem_closure_span
   have hθc : Continuous fun u : K ↦ (j.toMonoidHom.comp θ') u⁻¹ :=
     (θ'.continuous_comp_of_openSubgroup U hθ' j).comp continuous_inv
   have hρ : Continuous fun u : K ↦
-      (Φ.padicWeightRepOn p j P (fun τ ↦ μ τ) (fun τ ↦ e τ) (c * (u : G))⁻¹).val := by
-    simp only [padicWeightRepOn_apply]
-    exact (continuous_coe_prodSchurRep _ _).comp ((continuous_padicComponents p _).comp hcu)
+      (Φ.padicWeightRepOn p j P (fun τ ↦ μ τ) (fun τ ↦ e τ) (c * (u : G))⁻¹).val :=
+    (Φ.continuous_coe_padicWeightRepOn p j P (fun τ ↦ μ τ) (fun τ ↦ e τ)).comp hcu
   have hf (x) : Continuous fun u : K ↦ Φ.splitValues μ e j P φ (c * (u : G)) x := by
     simp only [splitValues_apply]
     exact (((X).isLocallyConstant_val_of_mem_algebraicModularForms _ hφ).comp_continuous

@@ -254,7 +254,7 @@ theorem coe_padicWeightRep_extend (ν : {τ // P τ} → YoungDiagram)
     (fun τ ↦ Function.extend_val_apply' (g := ν) (j := μ) τ.property) (fun τ ↦ e τ)
     (padicComponents p (fun τ : {τ // ¬P τ} ↦ σ τ) g)
   rw [padicWeightRepOn_apply, padicWeightRepOn_apply, h₁, h₂, kroneckerMap_submatrix_submatrix,
-    submatrix_submatrix, padicWeightRepOn_apply, padicWeightRepOn_apply, combineCoordEquiv_coe]
+    submatrix_submatrix, padicWeightRepOn_apply, padicWeightRepOn_apply, coe_combineCoordEquiv]
 
 end TauCeti.CMType
 

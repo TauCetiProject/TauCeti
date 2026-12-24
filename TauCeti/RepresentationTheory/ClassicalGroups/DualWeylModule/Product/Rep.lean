@@ -9,6 +9,7 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.ZPow
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCharacter.Product
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Multi-place Schur matrices and product-group representations
@@ -408,10 +409,8 @@ theorem continuous_coe_prodSchurRep [DecidableEq Φ] (μ : Φ → YoungDiagram) 
 theorem continuous_prodSchurRep [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
     [TopologicalSpace R] [IsTopologicalRing R]
     [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] :
-    Continuous (prodSchurRep (R := R) (N := N) μ e) := by
-  refine Units.continuous_iff.2 ⟨continuous_coe_prodSchurRep μ e, ?_⟩
-  simp only [← map_inv]
-  exact (continuous_coe_prodSchurRep μ e).comp continuous_inv
+    Continuous (prodSchurRep (R := R) (N := N) μ e) :=
+  (MonoidHom.continuous_iff_continuous_val _).2 (continuous_coe_prodSchurRep μ e)
 
 end CommRing
 
@@ -431,7 +430,7 @@ def combineCoordEquiv (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ �
 variable {P}
 
 /-- The coordinate equivalence first splits the indices and then casts the tableaux. -/
-theorem combineCoordEquiv_coe (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
+theorem coe_combineCoordEquiv (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
     ⇑(combineCoordEquiv P n ν μ) = Prod.map
       (Equiv.piCongrRight fun τ ↦
         Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
@@ -446,7 +445,7 @@ theorem combineCoordEquiv_apply_pos {n : ℕ} {ν : {τ // P τ} → YoungDiagra
     (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // P τ}) :
     (combineCoordEquiv P n ν μ x).1 τ =
       Equiv.cast (congrArg (BoundedSSYT n) (Subtype.val_injective.extend_apply ν μ τ)) (x τ) := by
-  rw [combineCoordEquiv_coe]
+  rw [coe_combineCoordEquiv]
   rfl
 
 /-- The second factor reads the coordinate at an index outside `P`. -/
@@ -455,7 +454,7 @@ theorem combineCoordEquiv_apply_neg {n : ℕ} {ν : {τ // P τ} → YoungDiagra
     (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // ¬P τ}) :
     (combineCoordEquiv P n ν μ x).2 τ =
       Equiv.cast (congrArg (BoundedSSYT n) (Function.extend_val_apply' τ.property)) (x τ) := by
-  rw [combineCoordEquiv_coe]
+  rw [coe_combineCoordEquiv]
   rfl
 
 /-- The inverse reads the first factor at an index satisfying `P`. -/
