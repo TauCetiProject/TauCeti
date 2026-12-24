@@ -47,6 +47,8 @@ diagonal of Fargues and Fontaine.
 * `TauCeti.RamifiedWittVector.ghostComponent_frobenius` and
   `TauCeti.RamifiedWittVector.ghostMap_frobenius`: `w_n(F x) = w_{n+1}(x)`.
 * `TauCeti.RamifiedWittVector.map_frobenius`: the Frobenius is natural in the coefficients.
+* `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` vanishes in `A`, then
+  `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`.
 * `TauCeti.RamifiedWittVector.coeff_zero_frobenius`: the zeroth coordinate of `F x` is
   `x_0 ^ q + π x_1`.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: if `π` maps to `0` in `A`,
@@ -173,7 +175,7 @@ theorem map_frobenius_pow (f : A →ₐ[O] B) (n : ℕ) (x : W A) :
 @[simp]
 theorem coeff_zero_frobenius (x : W A) :
     (frobenius x).coeff 0 = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
-  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_apply, ramifiedGhost_one]
+  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_one]
 
 /-- If `π` maps to `0` in `A`, for instance for a perfect `𝔽_q`-algebra, the Frobenius raises
 every coordinate to its `q`-th power. -/
@@ -182,6 +184,24 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   obtain ⟨g, hg⟩ := C_dvd_frobeniusPoly_sub_pow (π := π) n
   rw [coeff_frobenius_eq_aeval, sub_eq_iff_eq_add'.1 hg]
   simp [hπ]
+
+/-- If `π` maps to `0` in `A`, multiplication by `π` shifts the coordinates and raises them to
+their `q`-th powers: `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`. The zeroth coordinate is
+`mul_coeff_zero`. -/
+theorem coeff_succ_algebraMap_mul (hπ : algebraMap O A π = 0) (x : W A) (n : ℕ) :
+    (algebraMap O (W A) π * x).coeff (n + 1) = x.coeff n ^ q := by
+  -- `π X = F (0, X_0, X_1, …)` over the universal algebra, by comparing ghost components.
+  let u : W (MvPolynomial ℕ O) := mk fun k ↦ Nat.casesOn k 0 X
+  have hu : frobenius u = algebraMap O _ π * mk X := by
+    refine ghostMap_injective (by simpa using C_mem_nonZeroDivisors Fact.out)
+      (funext fun n ↦ ?_)
+    simp only [ghostMap_apply, ghostComponent_frobenius, map_mul, AlgHom.commutes]
+    rw [ghostComponent_apply, ghostComponent_apply, ramifiedGhost_def, Finset.sum_range_succ',
+      ramifiedGhost_def, Finset.mul_sum]
+    simp [u, pow_succ', mul_assoc, Nat.card_pos.ne']
+  rw [← map_aeval_coeff_mk_X x, ← AlgHom.commutes (map (aeval x.coeff)), ← map_mul, ← hu,
+    map_frobenius, coeff_frobenius_of_algebraMap_eq_zero hπ]
+  simp [u]
 
 /-- Over the universal algebra, `F X - X ^ q` is divisible by `π`. The ghost components of the
 quotient are `(w_{n+1}(X) - w_n(X) ^ q) / π`, which satisfy Dwork's congruences. -/

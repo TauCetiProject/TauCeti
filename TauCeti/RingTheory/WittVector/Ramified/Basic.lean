@@ -35,6 +35,10 @@ the variables, reindexed along some `m : ℕ → ℕ`, give an `O`-algebra map `
 `w_n^π' (f x) = w_{m n}^π (x)`, natural in `A` (`TauCeti.RamifiedWittVector.algHomOfGhost`). The
 ring laws are checked by ghost components on a universal `π'`-torsion-free algebra and then
 specialized. The change of uniformizer and the Frobenius are of this form.
+
+The same method computes the first coordinate of a product
+(`TauCeti.RamifiedWittVector.mul_coeff_one`), and of a sum with a vector whose zeroth coordinate
+vanishes (`TauCeti.RamifiedWittVector.add_coeff_one_of_coeff_zero_eq_zero`).
 -/
 
 public section
@@ -300,6 +304,11 @@ theorem ghostComponent_mk_X (n : ℕ) :
     ghostComponent n (mk X : W (MvPolynomial ℕ O)) = ramifiedWittPolynomial π q n :=
   ramifiedGhost_X π q n
 
+/-- The first ghost component is `x_0 ^ q + π x_1`. -/
+theorem ghostComponent_one (x : W A) :
+    ghostComponent 1 x = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
+  rw [ghostComponent_apply, ramifiedGhost_one]
+
 /-- The zeroth coordinate of a sum is the sum of the zeroth coordinates. -/
 @[simp]
 theorem add_coeff_zero (x y : W A) : (x + y).coeff 0 = x.coeff 0 + y.coeff 0 := by
@@ -487,6 +496,53 @@ theorem map_algHomOfGhost
   rw [algHomOfGhost_apply, algHomOfGhost_apply, ofGhostFun_map]
 
 end OfGhost
+
+section CoeffOne
+
+/-- The first coordinate of a product is `x_0 ^ q y_1 + x_1 y_0 ^ q + π x_1 y_1`. -/
+theorem mul_coeff_one (x y : W A) :
+    (x * y).coeff 1 = x.coeff 0 ^ q * y.coeff 1 + x.coeff 1 * y.coeff 0 ^ q +
+      algebraMap O A π * (x.coeff 1 * y.coeff 1) := by
+  let u (i : Fin 2) : W (MvPolynomial (Fin 2 × ℕ) O) := mk fun k ↦ X (i, k)
+  let ev : MvPolynomial (Fin 2 × ℕ) O →ₐ[O] A := aeval fun ik ↦ (![x, y] ik.1).coeff ik.2
+  have hx : map ev (u 0) = x := by ext k; simp [u, ev]
+  have hy : map ev (u 1) = y := by ext k; simp [u, ev]
+  have hreg : algebraMap O (MvPolynomial (Fin 2 × ℕ) O) π ∈ nonZeroDivisors _ :=
+    C_mem_nonZeroDivisors Fact.out
+  have h : (u 0 * u 1).coeff 1 = (u 0).coeff 0 ^ q * (u 1).coeff 1 +
+      (u 0).coeff 1 * (u 1).coeff 0 ^ q + algebraMap O _ π * ((u 0).coeff 1 * (u 1).coeff 1) := by
+    refine (mul_cancel_left_mem_nonZeroDivisors hreg).1 ?_
+    have h := map_mul (ghostComponent (π := π) 1) (u 0) (u 1)
+    simp only [ghostComponent_one, mul_coeff_zero] at h
+    linear_combination h
+  rw [← hx, ← hy, ← map_mul, coeff_map, h]
+  simp only [coeff_map, map_add, map_mul, map_pow, AlgHom.commutes]
+
+/-- The first coordinate is additive as soon as one of the summands has vanishing zeroth
+coordinate. In general `(x + y)_1` also involves `(x_0 ^ q + y_0 ^ q - (x_0 + y_0) ^ q) / π`. -/
+theorem add_coeff_one_of_coeff_zero_eq_zero (x : W A) {y : W A} (hy : y.coeff 0 = 0) :
+    (x + y).coeff 1 = x.coeff 1 + y.coeff 1 := by
+  let u : W (MvPolynomial (Fin 2 × ℕ) O) := mk fun k ↦ X (0, k)
+  let v : W (MvPolynomial (Fin 2 × ℕ) O) := mk fun k ↦ if k = 0 then 0 else X (1, k)
+  let ev : MvPolynomial (Fin 2 × ℕ) O →ₐ[O] A := aeval fun ik ↦ (![x, y] ik.1).coeff ik.2
+  have hx : map ev u = x := by ext k; simp [u, ev]
+  have hy : map ev v = y := by
+    ext k
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp [v, hy]
+    · simp [v, ev, hk]
+  have hreg : algebraMap O (MvPolynomial (Fin 2 × ℕ) O) π ∈ nonZeroDivisors _ :=
+    C_mem_nonZeroDivisors Fact.out
+  have h : (u + v).coeff 1 = u.coeff 1 + v.coeff 1 := by
+    refine (mul_cancel_left_mem_nonZeroDivisors hreg).1 ?_
+    have h := map_add (ghostComponent (π := π) 1) u v
+    have hv : v.coeff 0 = 0 := by simp [v]
+    simp only [ghostComponent_one, add_coeff_zero, hv, add_zero, zero_pow Nat.card_pos.ne',
+      zero_add] at h
+    linear_combination h
+  rw [← hx, ← hy, ← map_add, coeff_map, h, map_add, coeff_map, coeff_map]
+
+end CoeffOne
 
 @[simp]
 theorem zero_coeff (n : ℕ) : (0 : W A).coeff n = 0 := by

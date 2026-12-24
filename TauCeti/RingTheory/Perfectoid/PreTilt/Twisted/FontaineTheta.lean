@@ -54,6 +54,8 @@ The construction follows Mathlib's `WittVector.fontaineTheta`, which is the case
   `π ^ (n + 1)`, for the twisted coordinates `y` of `x`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_twistedTeichmuller`: `θ_Q([a]_Q) = a⁽⁰⁾` if
   `Q(0) = 0`.
+* `TauCeti.RamifiedWittVector.fontaineTheta_teichmuller`: `θ_Q([a])` is the multiplicative
+  Teichmüller lift of the reduction of `a` modulo `π`, for every `Q`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_map`: naturality in `R`.
 * `TauCeti.RamifiedWittVector.surjective_fontaineTheta`: surjectivity when Frobenius is surjective
   on `R ⧸ π`.
@@ -247,6 +249,21 @@ theorem fontaineTheta_twistedTeichmuller (hQ₀ : Q.eval 0 = 0) (a : T) :
   · intro i _ hi
     simp [hi, TwistedPreTilt.coeff_zero hP₀]
   · simp
+
+/-- **`θ_Q` on Teichmüller representatives.** For every `Q`, the Teichmüller representative `[a]` is
+sent to the sharp of `a`, the multiplicative Teichmüller lift of the reduction of `a` modulo `π`.
+Under `TauCeti.TwistedPreTilt.preTiltEquiv` this is the untilt of `a`. -/
+@[simp]
+theorem fontaineTheta_teichmuller (a : T) :
+    fontaineTheta (teichmuller a : RamifiedWittVector π T) =
+      Perfection.teichmuller₀ p 𝔭 (equivPerfection a) := by
+  refine (Perfection.teichmuller₀_spec fun n ↦ ?_).symm
+  -- `θ([b ^ (p ^ n)])` is the `p ^ n`-th power of `θ([b])`, a lift of the zeroth coordinate of `b`.
+  obtain ⟨b, rfl⟩ := (powMulEquiv T (p ^ n)).surjective a
+  refine ⟨fontaineTheta (teichmuller b), ?_, by rw [powMulEquiv_apply, map_pow, map_pow]⟩
+  rw [mk_fontaineTheta, coeff_zero_teichmuller, ← coeff_equivPerfection, zero_mul,
+    powMulEquiv_apply, map_pow, ← Perfection.coeffMonoidHom_eq_coeff,
+    ← Perfection.coeffMonoidHom_eq_coeff, ← Perfection.coeffMonoidHom_pow_p_pow _ 0 n, zero_add]
 
 /-- **Surjectivity of `θ_Q`.** If Frobenius is surjective on `R ⧸ π`, then `θ_Q` is surjective. -/
 theorem surjective_fontaineTheta (hF : Function.Surjective (_root_.frobenius (R ⧸ 𝔭) p)) :

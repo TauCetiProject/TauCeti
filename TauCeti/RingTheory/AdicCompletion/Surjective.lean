@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.Polynomial.Module.AEval
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
@@ -44,6 +45,9 @@ ideal, this is the statement that `φ` is surjective exactly when the relative c
 * `TauCeti.surjective_of_isPrecomplete_of_lifts_generators`: the criterion above.
 * `AddMonoidHom.surjective_of_forall_exists_sub_eq_smul`: the criterion for additive maps which
   carry multiplication by `a` to multiplication by `b`.
+* `Submodule.le_of_le_sup_smul_of_fg`: Nakayama's lemma for a submodule `N'` with
+  `N' ≤ N ⊔ I • N'` of a separated module over a precomplete ring, where `N` rather than `N'` is
+  finitely generated.
 * `Ideal.mk_map_pow_comp_surjective`: lifting congruences modulo `J.map f` to its powers.
 * `IsLocalRing.surjective_of_maximalIdeal_le_sup_map`: the cotangent criterion for surjectivity
   onto a Noetherian local ring.
@@ -173,6 +177,25 @@ theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [
   refine Submodule.mem_span_singleton_smul_top_iff.2 ⟨z, ?_⟩
   rw [← algebraMap_smul S, hb]
   exact hz.symm
+
+/-- **Nakayama's lemma for submodules over a precomplete ring.** Let `M` be an `I`-adically
+separated module over an `I`-adically precomplete ring, and let `N` be a finitely generated
+submodule. If `N' ≤ N ⊔ I • N'`, then `N' ≤ N`. The submodule `N'` need not be finitely generated,
+unlike in Mathlib's `Submodule.le_of_le_smul_of_le_jacobson`. -/
+theorem Submodule.le_of_le_sup_smul_of_fg {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {I : Ideal R} [IsPrecomplete I R] [IsHausdorff I M] {N N' : Submodule R M} (hN : N.FG)
+    (h : N' ≤ N ⊔ I • N') : N' ≤ N := by
+  have : Module.Finite R N := Module.Finite.iff_fg.mpr hN
+  have : IsPrecomplete I N := .of_finite I N
+  have hs : Function.Surjective (inclusion (le_sup_left : N ≤ N ⊔ N')) := by
+    refine surjective_of_mkQ_comp_surjective (I := I) fun y ↦ ?_
+    obtain ⟨y, rfl⟩ := mkQ_surjective _ y
+    have hle : N ⊔ N' ≤ N ⊔ I • N' := sup_le le_sup_left h
+    obtain ⟨n, hn, n', hn', hy⟩ := mem_sup.1 (hle y.property)
+    refine ⟨⟨n, hn⟩, (Submodule.Quotient.eq _).2 <| (mem_smul_top_iff ..).2 ?_⟩
+    rw [AddSubgroupClass.coe_sub, coe_inclusion, ← hy, sub_add_cancel_left]
+    exact neg_mem (smul_mono_right (α := Submodule R M) I le_sup_right hn')
+  simpa [range_inclusion] using LinearMap.range_eq_top.mpr hs
 
 namespace IsLocalRing
 

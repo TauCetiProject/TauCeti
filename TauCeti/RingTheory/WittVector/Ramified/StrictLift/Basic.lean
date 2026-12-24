@@ -14,6 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.WittVector.Ramified.Truncated
 
 /-!
 # Strict lifts of perfect algebras
@@ -23,6 +24,11 @@ nonzerodivisor `π`, for instance the ring of integers of a nonarchimedean local
 be a perfect `𝔽_q`-algebra. A *strict lift* of `A` is a `π`-adically complete `O`-algebra `S` in
 which `π` is a nonzerodivisor, together with a surjective `O`-algebra map `ρ : S → A` with kernel
 `π S` (`TauCeti.IsStrictLift`).
+
+The ring `W_π(A)` of ramified Witt vectors is a strict lift of `A` through the zeroth Witt
+coordinate (`TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`). Indeed
+`π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`, so a Witt vector is divisible by `π ^ n` exactly when
+its first `n` coordinates vanish (`TauCeti.RamifiedWittVector.algebraMap_pow_dvd_iff`).
 
 Strict lifts are unique: if `ρ : S → A` is one, there is exactly one `O`-algebra isomorphism
 `W_π(A) ≃ S` from the ramified Witt vectors which carries the zeroth Witt coordinate to `ρ`
@@ -44,6 +50,8 @@ Strict lifts are also functorial. If `R` is any `π`-adically complete `O`-algeb
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.isStrictLift_ghostComponent_zero`: `W_π(A)` is a strict lift of `A`.
+* `TauCeti.IsStrictLift.isUnit_apply_iff`: units are detected by the reduction.
 * `TauCeti.IsStrictLift.eq_wittEquiv`: uniqueness of the isomorphism with the Witt vectors.
 * `TauCeti.IsStrictLift.pow_dvd_wittEquiv_sub_sum`: the isomorphism in Teichmüller expansions.
 * `TauCeti.IsStrictLift.wittEquiv_frobenius`: the isomorphism intertwines the Frobenius lifts.
@@ -83,6 +91,110 @@ structure IsStrictLift {O : Type*} [CommRing O] [IsLocalRing O] (π : O) {S A : 
   /-- The `q`-th power map of the residue algebra is bijective. -/
   perfectRing : PerfectRing A (Nat.card (ResidueField O))
 
+/-- A ring on which the `q`-th power map is bijective, for `q` the cardinality of a field, is
+reduced. If the field is infinite, then `q = 0` and the ring is trivial. -/
+private theorem isReduced_of_perfectRing_natCard (k : Type*) [Field k] {A : Type*} [CommRing A]
+    [PerfectRing A (Nat.card k)] : IsReduced A := by
+  have hinj := (PerfectRing.bijective_frobenius (R := A) (p := Nat.card k)).injective
+  cases finite_or_infinite k
+  · exact (isReduced_iff_pow_one_lt (Nat.card k) Finite.one_lt_card).2 fun x hx ↦
+      hinj (by simp [hx, Nat.card_pos.ne'])
+  · have : Subsingleton A := ⟨fun x y ↦ hinj (by simp)⟩
+    infer_instance
+
+namespace RamifiedWittVector
+
+variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
+  [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
+  {A : Type*} [CommRing A] [Algebra O A]
+
+local notation "q" => Nat.card (ResidueField O)
+local notation "W" => RamifiedWittVector π
+
+/-- If `A` is reduced, then `W_π(A)` has no `π`-torsion. -/
+theorem algebraMap_mul_eq_zero_iff [IsReduced A] {x : W A} :
+    algebraMap O (W A) π * x = 0 ↔ x = 0 := by
+  refine ⟨fun h ↦ RamifiedWittVector.ext (funext fun n ↦ ?_), fun h ↦ by rw [h, mul_zero]⟩
+  rw [zero_coeff, ← isNilpotent_iff_eq_zero, nilpotent_iff_mem_prime]
+  intro P _
+  -- Modulo a prime ideal, `π` is zero or a nonzerodivisor.
+  let g : W A →ₐ[O] W (A ⧸ P) := map (Ideal.Quotient.mkₐ O P)
+  have hg : algebraMap O (W (A ⧸ P)) π * g x = 0 := by rw [← g.commutes, ← map_mul, h, map_zero]
+  suffices (g x).coeff n = 0 by
+    rwa [coeff_map, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at this
+  by_cases hπ : algebraMap O (A ⧸ P) π = 0
+  · refine eq_zero_of_pow_eq_zero (n := q) ?_
+    rw [← coeff_succ_algebraMap_mul hπ, hg, zero_coeff]
+  · have hreg : algebraMap O (W (A ⧸ P)) π ∈ nonZeroDivisors _ :=
+      algebraMap_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hπ)
+    rw [mem_nonZeroDivisors_iff_left.1 hreg _ hg, zero_coeff]
+
+/-- **The `π`-adic filtration of `W_π(A)`.** For a perfect `𝔽_q`-algebra `A`, a ramified Witt
+vector is divisible by `π ^ n` exactly when its first `n` coordinates vanish. -/
+theorem algebraMap_pow_dvd_iff [PerfectRing A (Nat.card (ResidueField O))]
+    (hπ : algebraMap O A π = 0) {x : W A} {n : ℕ} :
+    algebraMap O (W A) π ^ n ∣ x ↔ ∀ i < n, x.coeff i = 0 := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    refine ⟨?_, fun h ↦ ?_⟩
+    · rintro ⟨y, rfl⟩ i hi
+      rw [pow_succ', mul_assoc]
+      cases i with
+      | zero => simp [hπ]
+      | succ i =>
+        rw [coeff_succ_algebraMap_mul hπ, ih.1 (dvd_mul_right _ y) i (by omega),
+          zero_pow Nat.card_pos.ne']
+    · -- `x = π y` for the vector `y` of `q`-th roots of the shifted coordinates of `x`.
+      let y : W A := mk fun i ↦ (powMulEquiv A q).symm (x.coeff (i + 1))
+      have hy (i : ℕ) : y.coeff i ^ q = x.coeff (i + 1) := (powMulEquiv A q).apply_symm_apply _
+      have hx : x = algebraMap O (W A) π * y := by
+        ext i
+        cases i with
+        | zero => simp [hπ, h 0 n.succ_pos]
+        | succ i => rw [coeff_succ_algebraMap_mul hπ, hy]
+      rw [hx, pow_succ']
+      refine mul_dvd_mul_left _ (ih.2 fun i hi ↦ (powMulEquiv A q).injective ?_)
+      rw [powMulEquiv_apply, powMulEquiv_apply, hy, h _ (Nat.succ_lt_succ hi),
+        zero_pow Nat.card_pos.ne']
+
+/-- For a perfect `𝔽_q`-algebra `A`, two ramified Witt vectors are congruent modulo `π ^ n` exactly
+when their first `n` coordinates agree. -/
+theorem algebraMap_pow_dvd_sub_iff [PerfectRing A (Nat.card (ResidueField O))]
+    (hπ : algebraMap O A π = 0) {x y : W A} {n : ℕ} :
+    algebraMap O (W A) π ^ n ∣ x - y ↔ ∀ i < n, x.coeff i = y.coeff i := by
+  rw [algebraMap_pow_dvd_iff hπ, ← mem_ker_truncate, RingHom.sub_mem_ker_iff]
+  simp [TruncatedRamifiedWittVector.ext_iff, funext_iff, Fin.forall_iff]
+
+/-- **`W_π(A)` is a strict lift of `A`**, through the zeroth Witt coordinate, for every perfect
+`𝔽_q`-algebra `A`. By `IsStrictLift.wittEquiv` it is the only one. -/
+theorem isStrictLift_ghostComponent_zero [PerfectRing A (Nat.card (ResidueField O))]
+    (hπ : algebraMap O A π = 0) : IsStrictLift π (ghostComponent 0 : W A →ₐ[O] A) where
+  isAdicComplete := {
+    haus' x hx := by
+      ext n
+      have := hx (n + 1)
+      rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
+        Ideal.mem_span_singleton, algebraMap_pow_dvd_iff hπ] at this
+      rw [this n n.lt_succ_self, zero_coeff]
+    prec' f hf := by
+      have h {x y : W A} {n : ℕ} : x ≡ y [SMOD (Ideal.span {algebraMap O (W A) π} ^ n • ⊤ :
+          Submodule (W A) (W A))] ↔ ∀ i < n, x.coeff i = y.coeff i := by
+        rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
+          Ideal.mem_span_singleton, algebraMap_pow_dvd_sub_iff hπ]
+      refine ⟨mk fun i ↦ (f (i + 1)).coeff i, fun n ↦ h.2 fun i hi ↦ ?_⟩
+      exact (h.1 (hf hi) i i.lt_succ_self).symm }
+  mem_nonZeroDivisors := by
+    have : IsReduced A := isReduced_of_perfectRing_natCard (ResidueField O)
+    exact mem_nonZeroDivisors_iff_left.2 fun x ↦ algebraMap_mul_eq_zero_iff.1
+  surjective a := ⟨teichmuller a, by simp⟩
+  ker_eq := by
+    ext x
+    simpa [Ideal.mem_span_singleton] using (algebraMap_pow_dvd_iff hπ (x := x) (n := 1)).symm
+  perfectRing := ‹_›
+
+end RamifiedWittVector
+
 namespace IsStrictLift
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {S A B : Type*} [CommRing S] [Algebra O S]
@@ -97,6 +209,18 @@ theorem apply_eq_zero_iff (hρ : IsStrictLift π ρ) {s : S} : ρ s = 0 ↔ alge
 /-- The element `π` vanishes in an algebra which has a strict lift along `π`. -/
 theorem algebraMap_eq_zero (hρ : IsStrictLift π ρ) : algebraMap O A π = 0 := by
   rw [← ρ.commutes, hρ.apply_eq_zero_iff]
+
+/-- An algebra which has a strict lift is reduced. -/
+theorem isReduced (hρ : IsStrictLift π ρ) : IsReduced A :=
+  have := hρ.perfectRing
+  isReduced_of_perfectRing_natCard (ResidueField O)
+
+/-- An element of a strict lift is a unit exactly when its reduction is. -/
+theorem isUnit_apply_iff (hρ : IsStrictLift π ρ) {s : S} : IsUnit (ρ s) ↔ IsUnit s := by
+  have := hρ.isAdicComplete
+  have : IsLocalHom (ρ : S →+* A) := (RingHom.isLocalHom_iff_ker_le_jacobson hρ.surjective).2 <|
+    hρ.ker_eq ▸ IsAdicComplete.le_jacobson _
+  exact isUnit_map_iff (ρ : S →+* A) s
 
 /-- Strictness of a lift is preserved by an isomorphism of the residue algebras. -/
 theorem algEquiv_comp (hρ : IsStrictLift π ρ) (e : A ≃ₐ[O] B) :
@@ -254,13 +378,6 @@ theorem existsUnique_apply_eq_pow (hρ : IsStrictLift π ρ) :
     fun s ↦ by simp [hρ.algebraMap_eq_zero], fun σ hσ ↦ ?_⟩
   refine hρ.algHom_ext_of_mk_eq fun s ↦ hρ.residueEquiv.injective ?_
   simp [hσ, hρ.algebraMap_eq_zero]
-
-/-- If `A` has a strict lift, then its ramified Witt vectors with the zeroth coordinate are one. -/
-theorem isStrictLift_ghostComponent_zero (hρ : IsStrictLift π ρ) :
-    IsStrictLift π (ghostComponent 0 : W A →ₐ[O] A) := by
-  convert hρ.comp_algEquiv hρ.wittEquiv
-  ext x
-  simp
 
 section Functoriality
 
