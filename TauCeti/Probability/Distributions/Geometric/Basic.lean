@@ -14,6 +14,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import TauCeti.Probability.GeneratingFunction
 
 import TauCeti.Probability.Distributions.NegativeBinomial.Transforms
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Elementary theory of the geometric distribution
@@ -32,6 +33,8 @@ specializations of the negative-binomial ones.
 
 ## Main results
 
+* `geometricMeasure_singleton_eq_ofReal_mul_pow` writes the singleton masses as a geometric
+  sequence in `ℝ≥0∞`.
 * `integral_id_map_cast_geometricMeasure` and `variance_id_map_cast_geometricMeasure` compute the
   mean and variance of the real cast of a geometric law.
 * `integrableExpSet_id_map_cast_geometricMeasure` and `mgf_id_map_cast_geometricMeasure` give its
@@ -165,6 +168,14 @@ theorem lintegral_cast_geometricMeasure (p : unitInterval) :
       (.of_forall fun n ↦ Nat.cast_nonneg n)]
   simp
 
+/-- At a nonzero parameter, the singleton masses form a geometric sequence in `ℝ≥0∞`, of first term
+`p` and ratio `1 - p`. -/
+theorem geometricMeasure_singleton_eq_ofReal_mul_pow (hp : p ≠ 0) (k : ℕ) :
+    geometricMeasure p {k} = ENNReal.ofReal p * ENNReal.ofReal (1 - (p : ℝ)) ^ k := by
+  have hq : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 p.property.2
+  rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k), ENNReal.ofReal_pow hq,
+    mul_comm]
+
 /-- At a nonzero parameter, each successive singleton mass is the preceding mass
 multiplied by the failure probability. -/
 theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
@@ -176,8 +187,7 @@ theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
 /-- The geometric law with parameter `½` has mass `2^(-k-1)` at `k`. -/
 theorem geometricMeasure_half_singleton (k : ℕ) :
     geometricMeasure unitInterval.half {k} = 2⁻¹ ^ (k + 1) := by
-  have h0 : unitInterval.half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
-  rw [geometricMeasure_singleton h0]
+  rw [geometricMeasure_singleton unitInterval.half_ne_zero]
   have : (1 - (unitInterval.half : ℝ)) ^ k * (unitInterval.half : ℝ) = (2⁻¹ : ℝ) ^ (k + 1) := by
     simp only [unitInterval.coe_half, pow_succ]
     norm_num

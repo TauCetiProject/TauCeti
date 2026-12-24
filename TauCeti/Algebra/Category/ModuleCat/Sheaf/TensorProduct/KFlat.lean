@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat
 public import TauCeti.Algebra.Homology.CochainComplex.ProjectiveResolution
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
 import Mathlib.CategoryTheory.Adjunction.FullyFaithful
+import TauCeti.Algebra.Homology.Monoidal.KFlat.Total
 
 /-!
 # K-flat resolutions of complexes of sheaves of modules

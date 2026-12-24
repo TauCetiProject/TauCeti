@@ -29,6 +29,7 @@ by the quadric of floor `b` with norm `δ⁻¹β` (`TauCeti.floorQuadric`).
 
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure`: the quadric measure of floor `b` is carried
   by its quadric.
+* `TauCeti.HyperbolicBasis.floorQuadricMeasure_ne_zero`: it is nonzero.
 * `TauCeti.HyperbolicBasis.ae_floorQuadricMeasure_apply_eq_zero`: for `b ≤ ϱ` it is carried by
   `V_b`, and so by the quadric of floor `b` (`TauCeti.HyperbolicBasis.ae_mem_floorQuadric`).
 
@@ -79,6 +80,13 @@ theorem ae_floorQuadricMeasure [ContinuousStar A] [PolishSpace A] [BorelSpace A]
   rw [floorQuadricMeasure, ae_map_iff (by fun_prop) hs]
   refine (P.ae_quadricMeasure β (isHermitian_hyperbolicGram isHermitian_one)).mono fun x hx ↦ ?_
   rw [← hx, ← F.gram_floorBasis, star_dotProduct_conjTranspose_mul_mul_mulVec]
+
+/-- The quadric measure of floor `b` is nonzero. -/
+@[simp]
+theorem floorQuadricMeasure_ne_zero [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+    (β : skewAdjoint A) : F.floorQuadricMeasure P ϱ b β ≠ 0 := by
+  rw [floorQuadricMeasure_def, Ne, Measure.map_eq_zero_iff (by fun_prop)]
+  exact P.quadricMeasure_ne_zero _ β
 
 /-- For `b ≤ ϱ` the quadric measure of floor `b` is carried by `V_b`: the coordinates of floor
 below `b` vanish. -/
