@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -34,6 +35,8 @@ subgroup of `GL_n(K_v)`, so that it gives a Hecke triple.
 * `IsDedekindDomain.HeightOneSpectrum.integralGL_eq_comap_map_adicCompletionCongr`: `GL_ι(𝒪_v)` is
   the preimage of `GL_ι(𝒪_w)` under the isomorphism of completions extending a field isomorphism
   that carries the `v`-adic valuation to the `w`-adic one.
+* `IsDedekindDomain.HeightOneSpectrum.integralGL_eq_comap_map_adicCompletionExtension`: for `w`
+  above `v`, `GL_ι(𝒪_v)` is the preimage of `GL_ι(𝒪_w)` under `GL_ι(K_v) → GL_ι(L_w)`.
 -/
 
 public section
@@ -95,5 +98,31 @@ theorem integralGL_eq_comap_map_adicCompletionCongr (ι : Type*) [Fintype ι] [D
     (r := (v.adicCompletionIntegers K).toSubring) (s := (w.adicCompletionIntegers K').toSubring)
     (f := (adicCompletionCongr v w e he : _ →+* _))
     (fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff he) (g := g)).symm
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+  {B : Type*} [CommRing B] [IsDedekindDomain B] [Algebra R B]
+  {L : Type*} [Field L] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
+  [Algebra B L] [IsFractionRing B L] [IsScalarTower R B L]
+
+variable (K L) in
+/-- For a place `w` above `v`, `GL_ι(𝒪_v)` is the preimage of `GL_ι(𝒪_w)` under the map
+`GL_ι(K_v) → GL_ι(L_w)` induced by `K_v → L_w`. -/
+theorem integralGL_eq_comap_map_adicCompletionExtension (v : HeightOneSpectrum R)
+    (w : HeightOneSpectrum B) [w.asIdeal.LiesOver v.asIdeal] (ι : Type*) [Fintype ι]
+    [DecidableEq ι] :
+    HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι =
+      (HeckeRing.GLn.integralGL (w.adicCompletionIntegers L) (w.adicCompletion L) ι).comap
+        (Matrix.GeneralLinearGroup.map (adicCompletionExtension K L v w)) := by
+  ext g
+  rw [Subgroup.mem_comap]
+  exact (Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff
+    (r := (v.adicCompletionIntegers K).toSubring) (s := (w.adicCompletionIntegers L).toSubring)
+    (f := adicCompletionExtension K L v w)
+    (fun y ↦ adicCompletionExtension_mem_adicCompletionIntegers_iff K L v w y) (g := g)).symm
 
 end IsDedekindDomain.HeightOneSpectrum
