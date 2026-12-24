@@ -58,7 +58,9 @@ morphism of bases carries `[n]` to `[n]`.
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_add_left`: `[0]`, `[-1]` and `[m + n]` on
   underlying schemes.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_left_comp_of_isPullback`: multiplication by
-  `n` commutes with base change.
+  `n` commutes with base change. Hence if it sends a closed subscheme to the origin, it sends the
+  inverse image to the origin
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.comap_subschemeι_comp_mulBy`).
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isPullback_mulBy_left_of_isPullback`: multiplication
   by `n` on a base change of `E` is the base change of multiplication by `n` on `E`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.mulBy_left_baseChangeIso_hom_fst`: the projection
@@ -255,6 +257,19 @@ theorem mulBy_left_comp_of_isPullback (n : ℤ) :
     apply pullback.hom_ext
     · simpa [neg_comp_of_isPullback_assoc hg h0] using ih
     · simp [neg_comp_of_isPullback hg h0]
+
+include hg h0 in
+/-- If multiplication by `n` sends a closed subscheme of `E` to the origin, then on the base change
+`E'` it sends the inverse image of that closed subscheme to the origin. -/
+theorem comap_subschemeι_comp_mulBy {I : E.carrier.IdealSheafData} {n : ℤ}
+    (h : I.subschemeι ≫ (E.mulBy n).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
+    (I.comap g).subschemeι ≫ (E'.mulBy n).left =
+      (I.comap g).subschemeι ≫ E'.structureMap ≫ E'.zero := by
+  apply hg.hom_ext
+  · simp only [Category.assoc, mulBy_left_comp_of_isPullback hg h0, h0, ← hg.w_assoc]
+    rw [← Scheme.IdealSheafData.subschemeMap_subschemeι_assoc _ _ g (I.le_map_comap g), h,
+      Scheme.IdealSheafData.subschemeMap_subschemeι_assoc]
+  · simp [mulBy_left_structureMap]
 
 include hg h0 in
 /-- **Multiplication by `n` on a base change is a base change of multiplication by `n`.** For a

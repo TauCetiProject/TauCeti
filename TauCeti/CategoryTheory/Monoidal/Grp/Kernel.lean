@@ -33,19 +33,19 @@ variable {N G Q : Grp C} (i : N ⟶ G) (q : G ⟶ Q)
 /-- Commutativity of a torsor square forces the subgroup map to have trivial composite
 with the projection. -/
 theorem comp_eq_zero_of_commSq
-    (h : CommSq (fst G.X N.X) (translationAlong i.hom.hom) q.hom.hom q.hom.hom) :
+    (h : CommSq (fst G.X N.X) (rightTranslationAlong i.hom.hom) q.hom.hom q.hom.hom) :
     i ≫ q = 0 := by
   apply Grp.hom_ext
   have hw := congrArg (lift (1 : N.X ⟶ G.X) (𝟙 N.X) ≫ ·) h.w
-  simp only [← Category.assoc, lift_fst, lift_comp_translationAlong, one_mul] at hw
+  simp only [← Category.assoc, lift_fst, lift_comp_rightTranslationAlong, one_mul] at hw
   simpa [Hom.one_def] using hw.symm
 
 /-- The subgroup in a torsor kernel-pair square is the categorical kernel of the
 projection. -/
 noncomputable def isLimitKernelForkOfIsPullback
-    (h : IsKernelPair q.hom.hom (fst G.X N.X) (translationAlong i.hom.hom)) :
+    (h : IsKernelPair q.hom.hom (fst G.X N.X) (rightTranslationAlong i.hom.hom)) :
     IsLimit (KernelFork.ofι i (comp_eq_zero_of_commSq i q h.toCommSq)) := by
-  have : Mono i.hom.hom := mono_of_isKernelPair_translationAlong _ _ h
+  have : Mono i.hom.hom := mono_of_isKernelPair_rightTranslationAlong _ _ h
   refine KernelFork.IsLimit.ofι' _ _ fun {T} f hf ↦ ?_
   have hw : (1 : T.X ⟶ G.X) ≫ q.hom.hom = f.hom.hom ≫ q.hom.hom := by
     simpa [Hom.one_def] using (congrArg (fun f ↦ f.hom.hom) hf).symm

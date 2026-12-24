@@ -393,11 +393,9 @@ theorem baseChangeIso_hom_snd : (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.sn
 the base change to the base change of that map on the original quotient. -/
 @[reassoc]
 theorem baseChangeIso_hom_fst_factorMulBy
-    (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero)
-    (hN' : (I.comap g).subschemeι ≫ (E'.mulBy N).left =
-      (I.comap g).subschemeι ≫ E'.structureMap ≫ E'.zero) :
+    (hN : I.subschemeι ≫ (E.mulBy N).left = I.subschemeι ≫ E.structureMap ≫ E.zero) :
     (Q.baseChangeIso hg h₀ Q').hom ≫ pullback.fst _ _ ≫ Q.factorMulBy hN =
-      Q'.factorMulBy hN' ≫ g := by
+      Q'.factorMulBy (comap_subschemeι_comp_mulBy hg h₀ hN) ≫ g := by
   apply (cancel_epi Q'.π).mp
   rw [π_baseChangeIso_hom_assoc, pullback.lift_fst_assoc, Category.assoc, π_factorMulBy,
     π_factorMulBy_assoc, mulBy_left_comp_of_isPullback hg h₀]

@@ -49,19 +49,19 @@ variable [HasPullback (orbitMap G x) x]
 
 /-- Right multiplication by a stabilizing point leaves the orbit morphism unchanged. -/
 @[reassoc]
-theorem translationAlong_incl_comp_orbitMap :
-    translationAlong (incl G x) ≫ orbitMap G x = fst G (stabilizer G x) ≫ orbitMap G x := by
-  rw [comp_orbitMap, translationAlong_def, SemigroupAction.mul_smul]
+theorem rightTranslationAlong_incl_comp_orbitMap :
+    rightTranslationAlong (incl G x) ≫ orbitMap G x = fst G (stabilizer G x) ≫ orbitMap G x := by
+  rw [comp_orbitMap, rightTranslationAlong_def, SemigroupAction.mul_smul]
   have h := comp_mem_stabilizerPoints G x (snd G (stabilizer G x)) (incl_mem G x)
   rw [MulAction.mem_stabilizer_iff] at h
   rw [h, ← comp_orbitMap]
 
 /-- The kernel pair of an orbit morphism is the relation of right multiplication by
 the stabilizer: its projections are `(g,h) ↦ g` and `(g,h) ↦ gh`. -/
-theorem isPullback_translationAlong_incl :
-    IsPullback (fst G (stabilizer G x)) (translationAlong (incl G x))
+theorem isPullback_rightTranslationAlong_incl :
+    IsPullback (fst G (stabilizer G x)) (rightTranslationAlong (incl G x))
       (orbitMap G x) (orbitMap G x) := by
-  refine IsPullback.of_isLimit' ⟨(translationAlong_incl_comp_orbitMap G x).symm⟩ ?_
+  refine IsPullback.of_isLimit' ⟨(rightTranslationAlong_incl_comp_orbitMap G x).symm⟩ ?_
   let k (s : PullbackCone (orbitMap G x) (orbitMap G x)) : s.pt ⟶ stabilizer G x :=
     stabilizer.lift G x (s.fst⁻¹ * s.snd)
       ((inv_mul_mem_stabilizerPoints_iff G x s.fst s.snd).mpr s.condition)
@@ -75,7 +75,7 @@ theorem isPullback_translationAlong_incl :
   · simpa using hm₁
   · apply (cancel_mono (incl G x)).mp
     have hm : s.fst * (m ≫ snd _ _ ≫ incl G x) = s.snd := by
-      simpa only [comp_translationAlong, hm₁] using hm₂
+      simpa only [comp_rightTranslationAlong, hm₁] using hm₂
     simp only [lift_snd, hk]
     rw [Category.assoc]
     exact (eq_inv_mul_iff_mul_eq).mpr hm
@@ -86,30 +86,30 @@ variable [HasPullback (orbitMap G x) (orbitMap G x)]
 of the orbit morphism with itself, sending `(g,h)` to `(g,gh)`. -/
 def kernelPairIso :
     G ⊗ stabilizer G x ≅ pullback (orbitMap G x) (orbitMap G x) :=
-  (isPullback_translationAlong_incl G x).isoPullback
+  (isPullback_rightTranslationAlong_incl G x).isoPullback
 
 @[reassoc (attr := simp)]
 theorem kernelPairIso_hom_fst :
     (kernelPairIso G x).hom ≫ pullback.fst _ _ = fst G (stabilizer G x) :=
-  (isPullback_translationAlong_incl G x).isoPullback_hom_fst
+  (isPullback_rightTranslationAlong_incl G x).isoPullback_hom_fst
 
 @[reassoc (attr := simp)]
 theorem kernelPairIso_hom_snd :
-    (kernelPairIso G x).hom ≫ pullback.snd _ _ = translationAlong (incl G x) :=
-  (isPullback_translationAlong_incl G x).isoPullback_hom_snd
+    (kernelPairIso G x).hom ≫ pullback.snd _ _ = rightTranslationAlong (incl G x) :=
+  (isPullback_rightTranslationAlong_incl G x).isoPullback_hom_snd
 
 @[reassoc (attr := simp)]
 theorem kernelPairIso_inv_fst :
     (kernelPairIso G x).inv ≫ fst G (stabilizer G x) = pullback.fst _ _ :=
-  (isPullback_translationAlong_incl G x).isoPullback_inv_fst
+  (isPullback_rightTranslationAlong_incl G x).isoPullback_inv_fst
 
 /-- The stabilizer coordinate of the inverse is the quotient `g⁻¹g'`, in that order. -/
 @[reassoc (attr := simp)]
 theorem kernelPairIso_inv_snd_incl :
     (kernelPairIso G x).inv ≫ snd G (stabilizer G x) ≫ incl G x =
       (pullback.fst (orbitMap G x) (orbitMap G x))⁻¹ * pullback.snd _ _ := by
-  have h := (isPullback_translationAlong_incl G x).isoPullback_inv_snd
-  rw [← kernelPairIso, comp_translationAlong, kernelPairIso_inv_fst] at h
+  have h := (isPullback_rightTranslationAlong_incl G x).isoPullback_inv_snd
+  rw [← kernelPairIso, comp_rightTranslationAlong, kernelPairIso_inv_fst] at h
   exact (eq_inv_mul_iff_mul_eq).mpr h
 
 end stabilizer

@@ -25,9 +25,9 @@ group structure on the chosen kernel or on the target is needed.
 For a morphism `i : K ⟶ G` to a group object and any `q : G ⟶ X`, the first projection and
 translation along `i`, `(g, k) ↦ g * i(k)`, form the kernel pair of `q` exactly when
 `(k, g) ↦ g * i(k)⁻¹` and `(k, g) ↦ g` do
-(`TauCeti.isPullback_mul_inv_iff_isKernelPair_translationAlong`). This converts a right translation
-action to a left action. When they do, `i` is a monomorphism
-(`TauCeti.mono_of_isKernelPair_translationAlong`).
+(`TauCeti.isPullback_mul_inv_iff_isKernelPair_rightTranslationAlong`). This converts a right
+translation action to a left action. When they do, `i` is a monomorphism
+(`TauCeti.mono_of_isKernelPair_rightTranslationAlong`).
 -/
 
 public section
@@ -58,8 +58,8 @@ theorem isPullback_mul_of_isPullback_one (f : G ⟶ H) [IsMonHom f] (i : K ⟶ G
 
 /-- A morphism `i : K ⟶ M` into a monoid object is a monomorphism if the first projection and
 translation along `i` form the kernel pair of some morphism `q : M ⟶ X`. -/
-theorem mono_of_isKernelPair_translationAlong {M X : C} [MonObj M] (i : K ⟶ M) (q : M ⟶ X)
-    (h : IsKernelPair q (fst M K) (translationAlong i)) : Mono i :=
+theorem mono_of_isKernelPair_rightTranslationAlong {M X : C} [MonObj M] (i : K ⟶ M) (q : M ⟶ X)
+    (h : IsKernelPair q (fst M K) (rightTranslationAlong i)) : Mono i :=
   -- if `a ≫ i = b ≫ i`, then `(1, a)` and `(1, b)` agree on both legs
   ⟨fun {T} a b hab ↦ by
     have he : lift (1 : T ⟶ M) a = lift (1 : T ⟶ M) b := h.hom_ext (by simp) (by simpa using hab)
@@ -67,19 +67,19 @@ theorem mono_of_isKernelPair_translationAlong {M X : C} [MonObj M] (i : K ⟶ M)
 
 /-- The square with maps `(k, g) ↦ g * i(k)⁻¹` and `(k, g) ↦ g` is a kernel pair of `q : G ⟶ X` if
 and only if the first projection and translation along `i` form one. -/
-theorem isPullback_mul_inv_iff_isKernelPair_translationAlong {X : C} (i : K ⟶ G) (q : G ⟶ X) :
+theorem isPullback_mul_inv_iff_isKernelPair_rightTranslationAlong {X : C} (i : K ⟶ G) (q : G ⟶ X) :
     IsPullback (snd K G * (fst K G ≫ i)⁻¹) (snd K G) q q ↔
-      IsKernelPair q (fst G K) (translationAlong i) := by
+      IsKernelPair q (fst G K) (rightTranslationAlong i) := by
   let e : K ⊗ G ≅ G ⊗ K :=
     { hom := lift (snd K G * (fst K G ≫ i)⁻¹) (fst K G)
-      inv := lift (snd G K) (translationAlong i)
+      inv := lift (snd G K) (rightTranslationAlong i)
       hom_inv_id := by ext <;> simp
-      inv_hom_id := by ext <;> simp [MonObj.comp_mul, GrpObj.comp_inv, translationAlong_def] }
+      inv_hom_id := by ext <;> simp [MonObj.comp_mul, GrpObj.comp_inv, rightTranslationAlong_def] }
   constructor <;> intro h
   · exact h.of_iso e (.refl _) (.refl _) (.refl _) (by simp [e]) (by simp [e])
       (by simp) (by simp)
   · exact h.of_iso e.symm (.refl _) (.refl _) (.refl _)
-      (by simp [e, MonObj.comp_mul, GrpObj.comp_inv, translationAlong_def]) (by simp [e])
+      (by simp [e, MonObj.comp_mul, GrpObj.comp_inv, rightTranslationAlong_def]) (by simp [e])
       (by simp) (by simp)
 
 end TauCeti

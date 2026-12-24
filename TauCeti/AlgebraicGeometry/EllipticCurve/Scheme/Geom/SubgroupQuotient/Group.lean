@@ -42,8 +42,8 @@ theorem exists_commGrpObj_isMonHom :
   have : Flat p.left := Q.flat
   have : Surjective p.left := Q.surjective
   have : LocallyOfFinitePresentation p.left := Q.locallyOfFinitePresentation
-  exact GroupScheme.exists_commGrpObj_of_isKernelPair_translationAlong_of_flat _ p
-    (isKernelPair_translationAlong_of_isKernelPair_left p Q.isKernelPair)
+  exact GroupScheme.exists_commGrpObj_of_isKernelPair_rightTranslationAlong_of_flat _ p
+    (isKernelPair_rightTranslationAlong_of_isKernelPair_left p Q.isKernelPair)
 
 /-- The commutative group scheme structure induced on the quotient by translations. -/
 noncomputable abbrev toCommGrp : CommGrp (Over S) where

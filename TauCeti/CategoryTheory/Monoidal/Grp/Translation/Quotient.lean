@@ -19,12 +19,12 @@ import TauCeti.CategoryTheory.Monoidal.Mon
 /-!
 # Commutative group objects on translation quotients
 
-Let `i : H ⟶ G` be a morphism into a monoid object of a cartesian monoidal category. Translation
-along `i` is the morphism `G ⊗ H ⟶ G`, `(x, c) ↦ x · i c` (`TauCeti.translationAlong`). Together
-with the first projection it relates `a` to `b` when `b = a · i c` for some `c`. It is an internal
-equivalence relation when `G` and `H` are group objects and `i` is a monomorphism and a
-homomorphism; the fibre product it needs is `(G ⊗ H) ⊗ H`, the pullback of the first projection
-`G ⊗ H ⟶ G` along translation.
+Let `i : H ⟶ G` be a morphism into a monoid object of a cartesian monoidal category. Right
+translation along `i` is the morphism `G ⊗ H ⟶ G`, `(x, c) ↦ x · i c`
+(`TauCeti.rightTranslationAlong`). Together with the first projection it relates `a` to `b` when
+`b = a · i c` for some `c`. It is an internal equivalence relation when `G` and `H` are group
+objects and `i` is a monomorphism and a homomorphism; the fibre product it needs is `(G ⊗ H) ⊗ H`,
+the pullback of the first projection `G ⊗ H ⟶ G` along translation.
 
 Let `p : G ⟶ Q` have this translation relation as kernel pair. Then `i` is a monomorphism and the
 fibre of `p` over the image of the unit. If `G` is a commutative group object, the square of `p` is
@@ -49,40 +49,40 @@ variable [MonObj G] (i : H ⟶ G)
 variable {i} in
 /-- The translation relation of `i` relates `a` to `b` exactly when `b = a * i c` for a point `c`
 of `H`. -/
-theorem ofPairHom_translationAlong_iff {T : C} {a b : T ⟶ G} :
-    CategoryTheory.Rel.ofPairHom (fst G H) (translationAlong i) T a b ↔
+theorem ofPairHom_rightTranslationAlong_iff {T : C} {a b : T ⟶ G} :
+    CategoryTheory.Rel.ofPairHom (fst G H) (rightTranslationAlong i) T a b ↔
       ∃ c : T ⟶ H, a * (c ≫ i) = b := by
   rw [CategoryTheory.Rel.ofPairHom_iff]
   constructor
   · rintro ⟨r, rfl, rfl⟩
     exact ⟨r ≫ snd G H, by simp⟩
   · rintro ⟨c, rfl⟩
-    exact ⟨lift a c, lift_fst _ _, lift_comp_translationAlong i a c⟩
+    exact ⟨lift a c, lift_fst _ _, lift_comp_rightTranslationAlong i a c⟩
 
-variable (p : G ⟶ Q) (h : IsKernelPair p (fst G H) (translationAlong i))
+variable (p : G ⟶ Q) (h : IsKernelPair p (fst G H) (rightTranslationAlong i))
 
 include h in
 /-- Two generalized points of `G` have the same image precisely when one is a translate of the
 other by a point of `H`. -/
-theorem comp_eq_iff_exists_translationAlong {T : C} (a b : T ⟶ G) :
+theorem comp_eq_iff_exists_rightTranslationAlong {T : C} (a b : T ⟶ G) :
     a ≫ p = b ≫ p ↔ ∃ c : T ⟶ H, a * (c ≫ i) = b := by
-  refine ⟨fun e ↦ ofPairHom_translationAlong_iff.1 (CategoryTheory.Rel.ofPairHom_iff.2
+  refine ⟨fun e ↦ ofPairHom_rightTranslationAlong_iff.1 (CategoryTheory.Rel.ofPairHom_iff.2
     ⟨h.lift a b e, h.lift_fst _ _ _, h.lift_snd _ _ _⟩), ?_⟩
   rintro ⟨c, rfl⟩
-  rw [← lift_comp_translationAlong, Category.assoc, ← h.w, lift_fst_assoc]
+  rw [← lift_comp_rightTranslationAlong, Category.assoc, ← h.w, lift_fst_assoc]
 
 include h in
 /-- The map `i` is the fibre of `p` over the image of the unit, regardless of whether the target
 has already been given a group law. -/
-theorem isPullback_one_of_isKernelPair_translationAlong :
+theorem isPullback_one_of_isKernelPair_rightTranslationAlong :
     IsPullback i (toUnit H) p (η[G] ≫ p) := by
-  have : Mono i := mono_of_isKernelPair_translationAlong i p h
+  have : Mono i := mono_of_isKernelPair_rightTranslationAlong i p h
   have hi : i ≫ p = toUnit H ≫ η[G] ≫ p := by
     rw [← Category.assoc, ← Hom.one_def]
-    exact ((comp_eq_iff_exists_translationAlong i p h 1 i).2 ⟨𝟙 H, by simp⟩).symm
+    exact ((comp_eq_iff_exists_rightTranslationAlong i p h 1 i).2 ⟨𝟙 H, by simp⟩).symm
   refine IsPullback.of_isLimit' ⟨hi⟩ ?_
   have hl (s : PullbackCone p (η[G] ≫ p)) : ∃ c : s.pt ⟶ H, c ≫ i = s.fst := by
-    obtain ⟨c, hc⟩ := (comp_eq_iff_exists_translationAlong i p h 1 s.fst).1
+    obtain ⟨c, hc⟩ := (comp_eq_iff_exists_rightTranslationAlong i p h 1 s.fst).1
       (by simpa [Hom.one_def, Subsingleton.elim s.snd (toUnit s.pt)] using s.condition.symm)
     exact ⟨c, by simpa using hc⟩
   exact PullbackCone.IsLimit.mk _ (fun s ↦ (hl s).choose) (fun s ↦ (hl s).choose_spec)
@@ -97,45 +97,46 @@ variable [GrpObj G] [GrpObj H] (i : H ⟶ G) [IsMonHom i] [Mono i]
 
 /-- Translation along a monomorphism of group objects `i : H ⟶ G` and the first projection form
 an internal equivalence relation on `G`. -/
-theorem isEquivalenceRelation_translationAlong :
-    IsEquivalenceRelation (fst G H) (translationAlong i) := by
-  have : HasPullback (translationAlong i) (fst G H) :=
-    (isPullback_fst_whiskerRight (translationAlong i) H).hasPullback
+theorem isEquivalenceRelation_rightTranslationAlong :
+    IsEquivalenceRelation (fst G H) (rightTranslationAlong i) := by
+  have : HasPullback (rightTranslationAlong i) (fst G H) :=
+    (isPullback_fst_whiskerRight (rightTranslationAlong i) H).hasPullback
   refine CategoryTheory.isEquivalenceRelation_iff.mpr ⟨⟨fun _ f g h₁ h₂ ↦ ?_⟩, fun T ↦ ?_⟩
   · refine CartesianMonoidalCategory.hom_ext _ _ h₁ ?_
-    simpa only [comp_translationAlong, h₁, mul_right_inj, ← Category.assoc,
+    simpa only [comp_rightTranslationAlong, h₁, mul_right_inj, ← Category.assoc,
       cancel_mono] using h₂
-  · refine ⟨fun a ↦ ofPairHom_translationAlong_iff.2 ⟨1, by simp⟩, fun hab ↦ ?_,
+  · refine ⟨fun a ↦ ofPairHom_rightTranslationAlong_iff.2 ⟨1, by simp⟩, fun hab ↦ ?_,
       fun hab hbd ↦ ?_⟩
-    · obtain ⟨c, rfl⟩ := ofPairHom_translationAlong_iff.1 hab
-      exact ofPairHom_translationAlong_iff.2 ⟨c⁻¹, by simp [GrpObj.inv_comp]⟩
-    · obtain ⟨c, rfl⟩ := ofPairHom_translationAlong_iff.1 hab
-      obtain ⟨c', rfl⟩ := ofPairHom_translationAlong_iff.1 hbd
-      exact ofPairHom_translationAlong_iff.2 ⟨c * c', by simp [MonObj.mul_comp, _root_.mul_assoc]⟩
+    · obtain ⟨c, rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hab
+      exact ofPairHom_rightTranslationAlong_iff.2 ⟨c⁻¹, by simp [GrpObj.inv_comp]⟩
+    · obtain ⟨c, rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hab
+      obtain ⟨c', rfl⟩ := ofPairHom_rightTranslationAlong_iff.1 hbd
+      exact ofPairHom_rightTranslationAlong_iff.2
+        ⟨c * c', by simp [MonObj.mul_comp, _root_.mul_assoc]⟩
 
 end EquivalenceRelation
 
 section Operations
 
 variable [BraidedCategory C] [GrpObj G] [IsCommMonObj G] (i : H ⟶ G) (p : G ⟶ Q)
-  (h : IsKernelPair p (fst G H) (translationAlong i))
+  (h : IsKernelPair p (fst G H) (rightTranslationAlong i))
 
 include h in
 private theorem quotient_mul_respects {T : C} {a b x y : T ⟶ G}
     (e : a ≫ p = b ≫ p) (f : x ≫ p = y ≫ p) : (a * x) ≫ p = (b * y) ≫ p := by
-  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_translationAlong i p h a b).1 e
-  obtain ⟨s, rfl⟩ := (comp_eq_iff_exists_translationAlong i p h x y).1 f
+  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_rightTranslationAlong i p h a b).1 e
+  obtain ⟨s, rfl⟩ := (comp_eq_iff_exists_rightTranslationAlong i p h x y).1 f
   calc (a * x) ≫ p = (a * x * (r ≫ i)) ≫ p :=
-        (comp_eq_iff_exists_translationAlong i p h _ _).2 ⟨r, rfl⟩
+        (comp_eq_iff_exists_rightTranslationAlong i p h _ _).2 ⟨r, rfl⟩
     _ = (a * x * (r ≫ i) * (s ≫ i)) ≫ p :=
-        (comp_eq_iff_exists_translationAlong i p h _ _).2 ⟨s, rfl⟩
+        (comp_eq_iff_exists_rightTranslationAlong i p h _ _).2 ⟨s, rfl⟩
     _ = (a * (r ≫ i) * (x * (s ≫ i))) ≫ p := by ac_rfl
 
 include h in
 private theorem quotient_inv_respects {T : C} {a b : T ⟶ G}
     (e : a ≫ p = b ≫ p) : a⁻¹ ≫ p = b⁻¹ ≫ p := by
-  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_translationAlong i p h a b).1 e
-  refine ((comp_eq_iff_exists_translationAlong i p h _ _).2 ⟨r, ?_⟩).symm
+  obtain ⟨r, rfl⟩ := (comp_eq_iff_exists_rightTranslationAlong i p h a b).1 e
+  refine ((comp_eq_iff_exists_rightTranslationAlong i p h _ _).2 ⟨r, ?_⟩).symm
   rw [mul_inv, inv_mul_cancel_right]
 
 include h in
@@ -162,10 +163,10 @@ private theorem exists_quotient_inv [EffectiveEpi p] :
 include h in
 /-- Let `p : G ⟶ Q` be a morphism out of a commutative group object whose kernel pair is the
 translation relation along a morphism `i : H ⟶ G`, the first projection and
-`translationAlong i`. If its tensor square `p ⊗ₘ p` is an effective epimorphism and its tensor
+`rightTranslationAlong i`. If its tensor square `p ⊗ₘ p` is an effective epimorphism and its tensor
 cube `(p ⊗ₘ p) ⊗ₘ p` is an epimorphism, then `Q` inherits a commutative group structure making
 `p` a homomorphism. -/
-theorem exists_commGrpObj_of_isKernelPair_translationAlong [EffectiveEpi (p ⊗ₘ p)]
+theorem exists_commGrpObj_of_isKernelPair_rightTranslationAlong [EffectiveEpi (p ⊗ₘ p)]
     [Epi ((p ⊗ₘ p) ⊗ₘ p)] :
     ∃ (_ : GrpObj Q), IsCommMonObj Q ∧ IsMonHom p := by
   have := effectiveEpi_of_effectiveEpi_tensorHom p

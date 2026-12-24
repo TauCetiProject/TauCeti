@@ -98,7 +98,7 @@ private theorem isPullback_translationAction :
       γ[(quotientSpec H I).X,(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))]
       (snd _ _) (representedQuotientProjection H I e) (representedQuotientProjection H I e) := by
   rw [translationAction_smul]
-  exact (isPullback_mul_inv_iff_isKernelPair_translationAlong _ _).2
+  exact (isPullback_mul_inv_iff_isKernelPair_rightTranslationAlong _ _).2
     (isPullback_representedQuotientTorsor H I e)
 
 /-- Let `X` represent the fppf quotient `G/N`. The base change of `N` to `X` acts on `G` over `X`

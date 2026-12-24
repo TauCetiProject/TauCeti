@@ -221,8 +221,8 @@ ambient point by a subgroup point. -/
 theorem fppfQuotientTorsorAction_def
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
     fppfQuotientTorsorAction H I =
-      translationAlong (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom :=
-  (translationAlong_def _).symm
+      rightTranslationAlong (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom :=
+  (rightTranslationAlong_def _).symm
 
 end TauCeti.CommHopfAlgCat
 

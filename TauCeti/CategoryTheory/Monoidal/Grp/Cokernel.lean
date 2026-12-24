@@ -36,7 +36,7 @@ variable {N G Q : Grp C}
 inclusion, provided its product with itself is epi. -/
 noncomputable def isColimitCokernelCoforkOfTorsor
     (i : N ⟶ G) (q : G ⟶ Q) (w : i ≫ q = 0)
-    (h : IsKernelPair q.hom.hom (fst G.X N.X) (translationAlong i.hom.hom))
+    (h : IsKernelPair q.hom.hom (fst G.X N.X) (rightTranslationAlong i.hom.hom))
     [EffectiveEpi q.hom.hom] [Epi (q.hom.hom ⊗ₘ q.hom.hom)] :
     IsColimit (CokernelCofork.ofπ q w) := by
   have : Epi q := (forget C).epi_of_epi_map (inferInstanceAs (Epi q.hom.hom))
@@ -45,7 +45,7 @@ noncomputable def isColimitCokernelCoforkOfTorsor
     simpa [Hom.one_def] using congrArg (fun a ↦ a.hom.hom) hf
   let lift := Cofork.IsColimit.desc'
     (isColimitCoforkOfEffectiveEpi q.hom.hom _ h.isLimit) f.hom.hom
-    (translationAlong_comp_of_comp_eq_one i.hom.hom f.hom.hom hf').symm
+    (rightTranslationAlong_comp_of_comp_eq_one i.hom.hom f.hom.hom hf').symm
   let d : Q.X ⟶ T.X := lift.val
   have hd : q.hom.hom ≫ d = f.hom.hom := lift.property
   have : IsMonHom d :=

@@ -25,9 +25,9 @@ The group law descends to any fppf quotient by translations. Let `G` be a commut
 over `S` and `i : H ⟶ G` a morphism of schemes over `S`. If `p : G ⟶ Q` is flat, surjective and
 locally of finite presentation, and its kernel pair is the translation relation along `i`, then the
 group law of `G` descends to `Q` and `p` is a homomorphism
-(`TauCeti.GroupScheme.exists_commGrpObj_of_isKernelPair_translationAlong_of_flat`). This is
-`TauCeti.exists_commGrpObj_of_isKernelPair_translationAlong` in `Over S`: the square and the cube
-of `p` are again fppf covers, hence effective epimorphisms.
+(`TauCeti.GroupScheme.exists_commGrpObj_of_isKernelPair_rightTranslationAlong_of_flat`). This is
+`TauCeti.exists_commGrpObj_of_isKernelPair_rightTranslationAlong` in `Over S`: the square and the
+cube of `p` are again fppf covers, hence effective epimorphisms.
 
 ## References
 
@@ -54,13 +54,13 @@ variable {S : Scheme.{u}} {G H Q : Over S} [GrpObj G] [IsCommMonObj G] (i : H �
 surjective morphism `p : G ⟶ Q` locally of finite presentation is the translation relation along
 `i : H ⟶ G`, then `Q` is a commutative group scheme and `p` is a homomorphism. No group structure
 on `H` is needed. -/
-theorem exists_commGrpObj_of_isKernelPair_translationAlong_of_flat
-    (h : IsKernelPair p (fst G H) (translationAlong i))
+theorem exists_commGrpObj_of_isKernelPair_rightTranslationAlong_of_flat
+    (h : IsKernelPair p (fst G H) (rightTranslationAlong i))
     [Flat p.left] [Surjective p.left] [LocallyOfFinitePresentation p.left] :
     ∃ (_ : GrpObj Q), IsCommMonObj Q ∧ IsMonHom p := by
   -- the square and the cube of `p` are fppf covers (`flat_tensorHom_left` and its siblings),
   -- hence effective epimorphisms
-  exact exists_commGrpObj_of_isKernelPair_translationAlong i p h
+  exact exists_commGrpObj_of_isKernelPair_rightTranslationAlong i p h
 
 end GroupLaw
 
@@ -79,7 +79,7 @@ affine and `p : G ⟶ Q` finite locally free and surjective, with kernel pair th
 relation along `i`. -/
 theorem exists_quotient_of_comp_eq_one :
     ∃ (Q : Over S) (p : G ⟶ Q) (d : Q ⟶ G'), p ≫ d = φ ∧ IsAffineHom d.left ∧
-      IsKernelPair p (fst G H) (translationAlong i) ∧ IsFinite p.left ∧ Flat p.left ∧
+      IsKernelPair p (fst G H) (rightTranslationAlong i) ∧ IsFinite p.left ∧ Flat p.left ∧
       Surjective p.left ∧ LocallyOfFinitePresentation p.left := by
   -- the first projection of the translation relation is a base change of the structure map of `H`
   have hs : IsPullback (snd G H).left (fst G H).left H.hom G.hom := by
@@ -87,11 +87,11 @@ theorem exists_quotient_of_comp_eq_one :
   have : IsFinite (fst G H).left := MorphismProperty.of_isPullback hs ‹_›
   have : Flat (fst G H).left := MorphismProperty.of_isPullback hs ‹_›
   have : LocallyOfFinitePresentation (fst G H).left := MorphismProperty.of_isPullback hs ‹_›
-  have : IsEquivalenceRelation (fst G H).left (translationAlong i).left :=
-    Over.isEquivalenceRelation_left (h := isEquivalenceRelation_translationAlong i)
+  have : IsEquivalenceRelation (fst G H).left (rightTranslationAlong i).left :=
+    Over.isEquivalenceRelation_left (h := isEquivalenceRelation_rightTranslationAlong i)
   obtain ⟨Q, q, d, hd, hda, hk, hqf, hqfl, hqs, hql⟩ := Scheme.Hom.exists_quotient_of_isAffineHom
-    (fst G H).left (translationAlong i).left φ.left (by
-      rw [← Over.comp_left, translationAlong_comp_of_comp_eq_one i φ hφ, Over.comp_left])
+    (fst G H).left (rightTranslationAlong i).left φ.left (by
+      rw [← Over.comp_left, rightTranslationAlong_comp_of_comp_eq_one i φ hφ, Over.comp_left])
   let p : G ⟶ Over.mk (d ≫ G'.hom) :=
     Over.homMk q (by simp only [Over.mk_hom, reassoc_of% hd, Over.w])
   let d' : Over.mk (d ≫ G'.hom) ⟶ G' := Over.homMk d

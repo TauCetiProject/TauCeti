@@ -72,18 +72,18 @@ private theorem exists_surjective_pullback_from_torsor (hJI : J ≤ I)
     ∃ v : G ⊗ P ⟶ pullback qJ f, Surjective v.left ∧
       v ≫ pullback.fst qJ f = fst G P ∧
       v ≫ pullback.snd qJ f =
-        translationAlong ((Spec.map
+        rightTranslationAlong ((Spec.map
           (CommRingCat.ofHom (mkQuotient H J).hom.toAlgHom.toRingHom)).asOver
           (Spec (.of R))) ≫ qI := by
   dsimp only
   let qI := representedQuotientProjection H I eI
   let qJ := representedQuotientProjection H J eJ
   let f := fppfHomogeneousQuotientSchemeMap H hJI eI eJ
-  let a := translationAlong ((Spec.map
+  let a := rightTranslationAlong ((Spec.map
     (CommRingCat.ofHom (mkQuotient H J).hom.toAlgHom.toRingHom)).asOver (Spec (.of R)))
   let v : _ ⟶ pullback qJ f := pullback.lift (fst _ _) (a ≫ qI) (by
     rw [Category.assoc, representedQuotientProjection_comp_fppfHomogeneousQuotientSchemeMap]
-    exact (translationAlong_comp_representedQuotientProjection H J eJ).symm)
+    exact (rightTranslationAlong_comp_representedQuotientProjection H J eJ).symm)
   have hfst : v ≫ pullback.fst qJ f = fst _ _ := pullback.lift_fst _ _ _
   have hsnd : v ≫ pullback.snd qJ f = a ≫ qI := pullback.lift_snd _ _ _
   have h := IsPullback.of_right (h₁₁ := v) (v₁₁ := a) (h₂₁ := qI)
@@ -161,17 +161,18 @@ private theorem exists_surjective_quotient_pullback
     rw [hP, ← Category.assoc i, toUnit_unique (i ≫ toUnit P) (toUnit P'), ← Category.assoc qZ,
       toUnit_unique (qZ ≫ toUnit Z) (toUnit P')]
   obtain ⟨w, hwfst, hwsnd⟩ := exists_lift_to_quotient_pullback eJ f j hbase
-  have hact : (G ◁ i) ≫ translationAlong (inclusion J) = translationAlong (inclusion K) := by
+  have hact : (G ◁ i) ≫ rightTranslationAlong (inclusion J) =
+      rightTranslationAlong (inclusion K) := by
     rw [← lift_comp_fst_snd (G ◁ i), whiskerLeft_fst, whiskerLeft_snd,
-      lift_comp_translationAlong, Category.assoc, translationAlong_def]
+      lift_comp_rightTranslationAlong, Category.assoc, rightTranslationAlong_def]
     exact congrArg (fun a ↦ fst G P' * (snd G P' ≫ a)) hi
   have hw : (G ◁ qZ) ≫ w = (G ◁ i) ≫ v := by
     apply pullback.hom_ext
     · rw [Category.assoc, hwfst, Category.assoc, hvfst]
       exact (whiskerLeft_fst G qZ).trans (whiskerLeft_fst G i).symm
     · rw [Category.assoc, hwsnd, Category.assoc, hvsnd, ← Category.assoc (G ◁ i),
-        hact, translationAlong_def, ModObj.comp_smul, whiskerLeft_fst, whiskerLeft_snd_assoc, hj',
-        ← Category.assoc (snd G P'), ← IsModHom.map_smul qI,
+        hact, rightTranslationAlong_def, ModObj.comp_smul, whiskerLeft_fst, whiskerLeft_snd_assoc,
+        hj', ← Category.assoc (snd G P'), ← IsModHom.map_smul qI,
         TauCeti.ModObj.regular_smul_eq_mul]
   have : Surjective ((G ◁ qZ).left ≫ w.left) := by
     rw [← Over.comp_left, hw, Over.comp_left]
