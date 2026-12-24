@@ -12,11 +12,15 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 /-!
 # Quadratic bounds from bilinear matrix tests
 
-A bound on all bilinear tests of a rectangular matrix image gives a bound on the pulled-back
-quadratic form. No invertibility or definiteness is needed: if the quadratic value is positive,
-testing against the conjugate of the image bounds that value; otherwise the upper bound is
-automatic. For rational pairing matrices the tests can also be transported by any complex field
-automorphism.
+If every bilinear test `v ⬝ᵥ H *ᵥ y` of a square matrix `H` at a vector `y` is at most `K` times
+the square root of the `H`-form at `v`, then the `H`-form at `y` has real part at most `K²`. No
+invertibility or definiteness is needed: if the quadratic value is positive, testing against
+`star y` bounds that value; otherwise the upper bound is automatic.
+
+For a rational pairing matrix `P` and an automorphism `σ` of `ℂ`, suppose `P *ᵥ (σ ∘ z) = H *ᵥ y`
+and the `G`-form at `σ ∘ z` equals the `H`-form at `y`. Then bounds on the `σ`-conjugates of the
+pairings of `z` bound the `G`-form at `σ ∘ z`. A factorization `P = H * A`, `G = Aᴴ * H * A` is
+the special case `y = A *ᵥ (σ ∘ z)`.
 
 This generalizes [`New.Data.weylNormSq_le_of_dualPairing`][dual-pairing] from grh-lean's
 `New/Determinant/AuxiliaryForms/SpanningForms.lean`.
@@ -47,10 +51,10 @@ theorem re_star_dotProduct_mulVec_le_of_forall_norm_dotProduct_le {m 𝕜 : Type
     exact (Real.sqrt_le_iff.mp hroot).2
   · exact (le_of_not_gt hs).trans (sq_nonneg _)
 
-/-- Test a conjugated quadratic form using conjugates of the original bilinear pairings,
-pointwise. The rational matrix `P` of the pairing is fixed by `σ`, so the test vector `v` at
-`σ z` is reached by testing `z` against `σ⁻¹ ∘ v`. Here `P` sends `σ ∘ z` to `H *ᵥ y` for a
-vector `y` whose `H`-quadratic value is the `G`-quadratic value of `σ ∘ z`. -/
+/-- Suppose `P *ᵥ (σ ∘ z) = H *ᵥ y` and the `G`-quadratic value of `σ ∘ z` is the `H`-quadratic
+value of `y`. If the `σ`-conjugate of the pairing of `z` with every `v` is at most `K` times the
+square root of the `H`-form at `σ ∘ v`, then the `G`-form at `σ ∘ z` has real part at most
+`K²`. -/
 theorem re_dotProduct_comp_le_of_mulVec_eq_of_forall_norm_map_dotProduct_le {m n : Type*}
     [Fintype m] [Fintype n] (P : Matrix m n ℚ) {G : Matrix n n ℂ} {H : Matrix m m ℂ}
     (σ : ℂ ≃+* ℂ) (z : n → ℂ) (y : m → ℂ)
@@ -60,6 +64,8 @@ theorem re_dotProduct_comp_le_of_mulVec_eq_of_forall_norm_map_dotProduct_le {m n
       K * Real.sqrt (((σ ∘ v) ⬝ᵥ (H *ᵥ star (σ ∘ v))).re)) :
     (star (σ ∘ z) ⬝ᵥ (G *ᵥ (σ ∘ z))).re ≤ K ^ 2 := by
   rw [hG]
+  -- `P` is rational, so it is fixed by `σ`: the test vector `v` at `σ ∘ z` is reached by testing
+  -- `z` against `σ⁻¹ ∘ v`.
   refine H.re_star_dotProduct_mulVec_le_of_forall_norm_dotProduct_le y fun v ↦ ?_
   have hmap : (P.map (algebraMap ℚ ℂ)).map σ = P.map (algebraMap ℚ ℂ) :=
     Matrix.ext fun i j ↦ by
@@ -71,10 +77,9 @@ theorem re_dotProduct_comp_le_of_mulVec_eq_of_forall_norm_map_dotProduct_le {m n
   rw [heq, hσv, hy] at ht
   exact ht
 
-/-- Test a conjugated quadratic form using conjugates of the original bilinear pairings.
-The rational matrix `P` of the pairing is fixed by `σ`, so the test vector `v` at `σ z`
-is reached by testing `z` against `σ⁻¹ ∘ v`. The factorization `P = H * A` represents the
-pairing in the test metric and `G = Aᴴ * H * A` is the induced metric on the values. -/
+/-- Suppose `P = H * A` and `G = Aᴴ * H * A`. If the `σ`-conjugate of the pairing of `z` with
+every `v` is at most `K` times the square root of the `H`-form at `σ ∘ v`, then the `G`-form at
+`σ ∘ z` has real part at most `K²`. -/
 theorem re_dotProduct_comp_le_of_forall_norm_map_dotProduct_le {m n : Type*}
     [Fintype m] [Fintype n] (P : Matrix m n ℚ) {G : Matrix n n ℂ} {H : Matrix m m ℂ}
     {A : Matrix m n ℂ}
