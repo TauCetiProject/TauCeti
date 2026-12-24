@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import TauCeti.Algebra.Polynomial.Indecomposable
 public import TauCeti.Algebra.Polynomial.Lifts
-import Mathlib.Algebra.Polynomial.EraseLead
-import Mathlib.Algebra.Ring.GeomSum
 
 /-!
 # Descent of polynomial decompositions
@@ -41,8 +39,6 @@ public section
 
 namespace Polynomial
 
-open Finset
-
 /-- For monic `h` and `q` of degree `s` differing by a polynomial of positive degree `i`,
 the coefficient of `g.comp h - C g.leadingCoeff * q ^ g.natDegree` at
 `(g.natDegree - 1) * s + i` depends only on the leading terms of `g` and `h - q`. -/
@@ -59,19 +55,38 @@ theorem coeff_comp_sub_C_mul_pow_of_isMonicOfDegree {R : Type*} [CommRing R] (g 
     simp only [add_comp, mul_comp, C_comp, pow_comp, X_comp]
   have hz := coeff_eq_zero_of_natDegree_lt (hlow.trans_lt (Nat.lt_add_of_pos_right he))
   rw [hexp, add_sub_assoc, ← mul_sub, coeff_add, hz, zero_add, coeff_C_mul]
-  rw [← geom_sum₂_mul, sum_mul, finsetSum_coeff]
   congr 1
-  trans ∑ _ ∈ range g.natDegree, (h - q).leadingCoeff
-  · apply sum_congr rfl
-    intro i hi
-    have hm := (hh.pow i).mul (hq.pow (g.natDegree - 1 - i))
-    have hi' : i + (g.natDegree - 1 - i) = g.natDegree - 1 := by
-      have := mem_range.mp hi
-      omega
-    rw [← mul_add, hi', Nat.mul_comm s] at hm
-    rw [coeff_mul_add_eq_of_natDegree_le hm.natDegree_eq.le le_rfl, ← hm.natDegree_eq,
-      hm.monic.coeff_natDegree, one_mul, coeff_natDegree]
-  · simp
+  -- Track the degree bound as well as the coefficient, which may vanish in positive characteristic.
+  suffices ∀ n : ℕ, (h ^ (n + 1) - q ^ (n + 1)).natDegree ≤ n * s + (h - q).natDegree ∧
+      (h ^ (n + 1) - q ^ (n + 1)).coeff (n * s + (h - q).natDegree) =
+        ((n + 1 : ℕ) : R) * (h - q).leadingCoeff by
+    cases g.natDegree with
+    | zero => simp
+    | succ n => exact (this n).2
+  intro n
+  induction n with
+  | zero =>
+    simp only [pow_one, zero_mul, zero_add, Nat.cast_one, one_mul]
+    exact ⟨le_rfl, coeff_natDegree⟩
+  | succ n ih =>
+    have step : h ^ (n + 2) - q ^ (n + 2) =
+        h * (h ^ (n + 1) - q ^ (n + 1)) + q ^ (n + 1) * (h - q) := by
+      rw [mul_sub, mul_sub, mul_comm (q ^ (n + 1)) h, sub_add_sub_cancel,
+        ← pow_succ', ← pow_succ]
+    have hq' := hq.pow (n + 1)
+    rw [Nat.mul_comm s] at hq'
+    have hi : (n + 1) * s + (h - q).natDegree = s + (n * s + (h - q).natDegree) := by
+      rw [Nat.succ_mul, Nat.add_comm (n * s), Nat.add_assoc]
+    rw [step]
+    constructor
+    · apply natDegree_add_le_of_degree_le
+      · rw [hi]
+        exact natDegree_mul_le_of_le hh.natDegree_eq.le ih.1
+      · exact natDegree_mul_le_of_le hq'.natDegree_eq.le le_rfl
+    · rw [coeff_add, coeff_mul_add_eq_of_natDegree_le hq'.natDegree_eq.le le_rfl,
+        hi, coeff_mul_add_eq_of_natDegree_le hh.natDegree_eq.le ih.1, ih.2,
+        ← hq'.natDegree_eq, hq'.monic.coeff_natDegree, ← hh.natDegree_eq,
+        hh.monic.coeff_natDegree, coeff_natDegree, Nat.cast_succ (n + 1), add_mul, one_mul]
 
 /-- If a composite and its nonconstant monic right component lift along a ring map, the
 outer polynomial lifts as well. -/
@@ -106,9 +121,7 @@ theorem mem_lifts_of_comp_mem_lifts_right {K : Type*} [CommRing K] {φ : F →+*
     by_contra! hz
     apply hbad
     rw [← coeff_natDegree, Nat.eq_zero_of_le_zero hz, coeff_sub]
-    obtain ⟨a, ha⟩ := h0
-    obtain ⟨b, hb⟩ := (lifts_iff_coeff_lifts _).mp hq 0
-    exact ⟨a - b, by rw [map_sub, ha, hb]⟩
+    exact φ.range.sub_mem h0 ((lifts_iff_coeff_lifts _).mp hq 0)
   have : Nontrivial K := ⟨_, _, hg⟩
   have hm : h.IsMonicOfDegree h.natDegree := ⟨rfl, hh⟩
   have hlt : (h - q).natDegree < h.natDegree := by

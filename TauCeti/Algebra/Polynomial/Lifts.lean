@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.Polynomial.Div
-import Mathlib.Algebra.Polynomial.EraseLead
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Ideal.Quotient.Basic
 import Mathlib.RingTheory.Polynomial.Basic
@@ -83,9 +82,9 @@ theorem exists_leadingCoeff_sub_notMem_range_of_notMem_lifts {R S : Type*} [Semi
   refine ⟨q, hq.1, ?_, fun _ hr ↦ hq.le hr⟩
   intro hc
   have hn : p - q ≠ 0 := sub_ne_zero.mpr fun e ↦ hp (e ▸ hq.1)
-  have ht := (lifts φ).mul_mem (C'_mem_lifts hc) (X_pow_mem_lifts φ (p - q).natDegree)
+  have ht := monomial_mem_lifts (p - q).natDegree hc
   have hle := hq.le ((lifts φ).add_mem hq.1 ht)
-  rw [← sub_sub, ← eq_sub_iff_add_eq.mpr (p - q).eraseLead_add_C_mul_X_pow] at hle
+  rw [← sub_sub, self_sub_monomial_natDegree_leadingCoeff] at hle
   exact (degree_eraseLead_lt hn).not_ge hle
 
 section Ideal
