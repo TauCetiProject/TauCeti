@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.HittingTime
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.LeftRightLim
+import TauCeti.Topology.Order.LeftRight
 
 /-!
 # The left value of a process at a random time
@@ -42,6 +45,8 @@ Taking `A_{τ-}` rather than `A_τ` is what makes the hitting time `τ` of `[k, 
   predecessor.
 * `TauCeti.leftValue_hittingAfter_Ici_le`: the left value of `A` at the hitting time of `[c, ∞]` by
   a process dominating `A ∨ 0` is at most `c`.
+* `TauCeti.measurable_leftValue`: if `A` has measurable values and right-continuous paths and `τ` is
+  measurable, then `ω ↦ A_{τ-}(ω)` is measurable.
 
 ## References
 
@@ -54,6 +59,9 @@ The definition of `leftValue` and the statements of `le_leftValue`, `leftValue_l
 (https://github.com/RemyDegenne/brownian-motion, commit `3d15729500be9c7306cd6afa050b24e05d0d98f5`,
 Apache 2.0, Copyright (c) 2026 Rémy Degenne): file `BrownianMotion/Integral/ControlProcess.lean`
 by Rémy Degenne. Here `leftValue_mono` only compares the processes before `τ`.
+The statement of `measurable_leftValue` is adapted from the file
+`BrownianMotion/Integral/ControlMeasure.lean` by Rémy Degenne at the same commit, where `τ` is a
+stopping time; the proof is different.
 -/
 
 public section
@@ -148,5 +156,53 @@ theorem leftValue_hittingAfter_Ici_le {Y : ι → Ω → ℝ≥0∞}
     (hAY t).trans (not_le.1 (Function.notMem_of_lt_hittingAfter bot_le ht)).le
 
 end HittingTime
+
+section Measurability
+
+variable {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {A : ι → Ω → ℝ} {τ : Ω → WithTop ι}
+
+/-- If `A` has measurable values and right-continuous paths, its left value at a measurable random
+time, for instance at a stopping time, is measurable. -/
+@[fun_prop]
+theorem measurable_leftValue (hA : ∀ t, Measurable (A t))
+    (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hτ : Measurable τ) :
+    Measurable (leftValue A τ) := by
+  cases isEmpty_or_nonempty ι
+  · simp [funext fun ω ↦ leftValue_def (A := A) (τ := τ) (ω := ω)]
+  -- `Y` is `A ∨ 0` strictly before `τ` and `0` from `τ` on, a right-continuous process
+  let Y (t : ι) (ω : Ω) : ℝ≥0∞ :=
+    {ω | (t : WithTop ι) < τ ω}.indicator (fun ω ↦ ENNReal.ofReal (A t ω)) ω
+  have hY (t : ι) : Measurable (Y t) :=
+    (hA t).ennreal_ofReal.indicator (measurableSet_lt measurable_const hτ)
+  have hY_rc (ω : Ω) (t : ι) : ContinuousWithinAt (Y · ω) (Ioi t) t := by
+    rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
+    · refine (ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt
+        (hA_rc ω t)).congr_of_eventuallyEq ?_ (by simp [Y, ht])
+      filter_upwards [mem_nhdsWithin_of_mem_nhds
+        (WithTop.continuous_coe.continuousAt.preimage_mem_nhds (Iio_mem_nhds ht))] with s hs
+      exact indicator_of_mem (s := {ω | (s : WithTop ι) < τ ω}) hs _
+    · have h_zero {s : ι} (hs : t ≤ s) : Y s ω = 0 :=
+        indicator_of_notMem (s := {ω | (s : WithTop ι) < τ ω})
+          (not_lt.2 (ht.trans (WithTop.coe_le_coe.2 hs))) _
+      exact continuousWithinAt_const.congr (fun s hs ↦ h_zero (le_of_lt hs)) (h_zero le_rfl)
+  -- the supremum of `Y` is a countable supremum, over a countable set below each term of a
+  -- cofinal sequence
+  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
+  choose S hS_count _ hS using fun n ↦
+    TopologicalSpace.exists_countable_subset_Iic_biSup_eq (α := ℝ≥0∞) (u n)
+  have h_eq : leftValue A τ = fun ω ↦ ⨆ n, ⨆ s ∈ S n, Y s ω := by
+    ext ω
+    simp_rw [hS _ fun t _ ↦ hY_rc ω t]
+    refine le_antisymm (leftValue_le_iff.2 fun t ht ↦ ?_)
+      (iSup_le fun n ↦ iSup₂_le fun t _ ↦ indicator_le' (fun _ ht ↦ le_leftValue ht)
+        (fun _ _ ↦ zero_le) ω)
+    obtain ⟨n, hn⟩ := (hu.eventually_ge_atTop t).exists
+    refine le_iSup_of_le n (le_iSup₂_of_le t hn ?_)
+    simp [Y, ht]
+  rw [h_eq]
+  exact .iSup fun n ↦ .biSup _ (hS_count n) fun s _ ↦ hY s
+
+end Measurability
 
 end TauCeti

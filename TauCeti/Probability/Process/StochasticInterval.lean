@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 
@@ -36,6 +37,8 @@ predictability. No right continuity or completeness of the filtration is needed.
 Stopping at a stopping time, `(t, ω) ↦ (min t (τ ω), ω)`, is measurable for the predictable
 sigma-algebra on any linearly ordered index with a bottom element, so a stopped strongly
 predictable process is strongly predictable.
+For measurable random times, without any filtration, `]]σ, τ[[` is jointly measurable
+(`MeasureTheory.measurableSet_stochIoo`).
 
 The lower integral of a nonnegative integrand cut off at `τ` is the stopped cumulative
 integral. This pathwise identity includes infinite energies and infinite stopping times;
@@ -252,6 +255,14 @@ theorem stochIco_inter_stochIco (σ₁ τ₁ σ₂ τ₂ : Ω → WithTop ι) :
   ext p
   simp only [mem_inter_iff, mem_stochIco, Pi.sup_apply, Pi.inf_apply, sup_le_iff, lt_inf_iff]
   tauto
+
+/-- The open stochastic interval `]]σ, τ[[` between two measurable random times is jointly
+measurable. -/
+theorem measurableSet_stochIoo [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [BorelSpace ι] {_ : MeasurableSpace Ω} {σ τ : Ω → WithTop ι}
+    (hσ : Measurable σ) (hτ : Measurable τ) : MeasurableSet (stochIoo σ τ) :=
+  (measurableSet_lt (hσ.comp measurable_snd) measurable_fst.withTop_coe).inter
+    (measurableSet_lt measurable_fst.withTop_coe (hτ.comp measurable_snd))
 
 end LinearOrder
 

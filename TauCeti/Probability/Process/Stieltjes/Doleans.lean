@@ -38,6 +38,8 @@ increasing processes differ by a martingale, their Doléans measures agree on pr
 * `MeasureTheory.Measure.doleansMeasureOfMono_apply`, `lintegral_doleansMeasureOfMono`,
   `integral_doleansMeasureOfMono`: the Doléans measure of a set, and the integral of a function for
   the Doléans measure, are iterated integrals.
+* `AEMeasurable.lintegral_stieltjesMeasureOfMono`: the inner integrals of these iterated integrals
+  are almost everywhere measurable functions of `ω`.
 * `MeasureTheory.Measure.doleansMeasureOfMono_Ioc_prod`: if `a ≤ b` and `A b - A a` is integrable
   on `F`, the mass of `(a, b] × F` is `E[1_F (A b - A a)]`, with variants for `[⊥, b] × F` and
   `(a, ⊤] × F`.
@@ -130,6 +132,19 @@ theorem lintegral_doleansMeasureOfMono {f : ι × Ω → ℝ≥0∞}
       = ∫⁻ ω, ∫⁻ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω) ∂P := by
   rw [doleansMeasureOfMono, lintegral_swapCompProd _ _ hf]
   simp only [stieltjesKernelOfMono_apply hA]
+
+/-- If `f` is almost everywhere measurable for the Doléans measure, then so is its integral
+`ω ↦ ∫ f(t, ω) dA_t(ω)` over the paths for `P`. -/
+theorem _root_.AEMeasurable.lintegral_stieltjesMeasureOfMono {f : ι × Ω → ℝ≥0∞}
+    (hf : AEMeasurable f (P.doleansMeasureOfMono A)) :
+    AEMeasurable (fun ω ↦ ∫⁻ t, f (t, ω) ∂stieltjesMeasureOfMono (A · ω)) P := by
+  obtain ⟨g, hg, hfg⟩ := hf
+  rw [doleansMeasureOfMono_def] at hfg
+  simp only [← stieltjesKernelOfMono_apply hA]
+  refine ⟨fun ω ↦ ∫⁻ t, g (t, ω) ∂stieltjesKernelOfMono A ω,
+    (hg.comp measurable_swap).lintegral_kernel_prod_right', ?_⟩
+  filter_upwards [ae_ae_of_ae_compProd (ae_of_ae_map measurable_swap.aemeasurable hfg)] with ω hω
+  exact lintegral_congr_ae hω
 
 /-- The Doléans measure of a measurable set is the expectation of the Stieltjes measures of its
 sections. -/
