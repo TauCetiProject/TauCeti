@@ -43,9 +43,12 @@ which splits the factorial of a sum at the cost of a geometric factor;
 of arithmetic and geometric means for a rising factorial of even length;
 `Nat.factorial_div_mul_factorial_div_dvd`, `(i / d)! * (j / d)! ∣ ((i + j) / d)!`;
 `Nat.dvd_factorial_sub_one_add_one`, `n ∣ (n - 1 + 1)!` for `n ≠ 0`, which exhibits `n!` as a
-factorial of the form `(i + 1)!` divisible by `n`; and
+factorial of the form `(i + 1)!` divisible by `n`;
 `Nat.succ_dvd_factorial_succ_div_factorial`, `N + 1 ∣ (N + 1)! / n !` for `n ≤ N`, used to clear
-denominators in linear combinations of `ξ ^ n / n!`.
+denominators in linear combinations of `ξ ^ n / n!`; and
+`Nat.le_three_of_factorial_le_mul_sub_one`, `n! ≤ n (n - 1) → n ≤ 3`, so that a ring of order `n`,
+which has at most `n (n - 1)` invertible affine maps when `n ≥ 2`, can realize all `n!` permutations
+only for `n ≤ 3`.
 -/
 
 public section
@@ -212,5 +215,16 @@ theorem succ_dvd_factorial_succ_div_factorial {N n : ℕ} (hn : n ≤ N) :
   refine Nat.dvd_div_of_mul_dvd ?_
   rw [Nat.factorial_succ, mul_comm]
   exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
+
+/-- If `n! ≤ n (n - 1)` then `n ≤ 3`: from `n = 4` on, the factorial outgrows the product of its
+two largest factors. -/
+theorem le_three_of_factorial_le_mul_sub_one {n : ℕ} (h : n ! ≤ n * (n - 1)) : n ≤ 3 := by
+  by_contra! hn
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+  -- `(m + 2)! = (m + 2) (m + 1) m!` with `m! > 1`.
+  have hm : 1 < m ! := Nat.one_lt_factorial.2 (by omega)
+  rw [Nat.factorial_succ, Nat.factorial_succ, Nat.add_succ_sub_one] at h
+  refine hm.not_ge (Nat.le_of_mul_le_mul_left ?_ (show 0 < (m + 2) * (m + 1) by positivity))
+  linarith
 
 end Nat

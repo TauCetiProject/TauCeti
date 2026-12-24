@@ -53,7 +53,8 @@ addition and continuous scalar multiplication (`HasFDerivAt.apply_eq_of_hasDeriv
 
 The derivative of the restriction of any function to a line is its directional derivative along
 the line (`TauCeti.deriv_comp_add_smul_eq_lineDeriv`); where that directional derivative exists,
-it is the derivative of the restriction (`HasLineDerivAt.hasDerivAt_add_smul`). For a coordinate
+it is the derivative of the restriction (`HasLineDerivAt.hasDerivAt_add_smul`, and
+`HasLineDerivWithinAt.hasDerivWithinAt_add_smul` for derivatives within a set). For a coordinate
 line, `HasLineDerivAt.hasDerivAt_update` gives the derivative of the coordinate slice. A function
 whose restriction to a line is a translate of a differentiable function of one variable has the
 derivative of that function as its directional derivative (`HasDerivAt.hasLineDerivAt_of_add_smul`).
@@ -230,14 +231,25 @@ theorem deriv_comp_add_smul_eq_lineDeriv {E : Type*} [AddCommGroup E] [Module �
     simp [sub_smul]
   rw [h, deriv_comp_sub_const (f := fun u : 𝕜 ↦ f ((x + t • v) + u • v)), sub_self, lineDeriv]
 
+/-- If `f` has directional derivative `f'` along `v` within `s` at the point `x + t • v`, then its
+restriction `u ↦ f (x + u • v)` to the line through `x` in the direction `v` has derivative `f'` at
+`t` within the set of parameters `u` with `x + u • v ∈ s`. -/
+theorem _root_.HasLineDerivWithinAt.hasDerivWithinAt_add_smul {E : Type*} [AddCommGroup E]
+    [Module 𝕜 E] {f : E → F} {f' : F} {s : Set E} {x v : E} {t : 𝕜}
+    (h : HasLineDerivWithinAt 𝕜 f f' s (x + t • v) v) :
+    HasDerivWithinAt (fun u : 𝕜 ↦ f (x + u • v)) f' ((fun u : 𝕜 ↦ x + u • v) ⁻¹' s) t := by
+  -- `HasLineDerivWithinAt` is by definition the derivative at `0` of `u ↦ f (x + t • v + u • v)`
+  -- within the parameters for which the point lies in `s`; shift `u` by `t`.
+  have hline (u : 𝕜) : x + t • v + (u - t) • v = x + u • v := by module
+  simpa [Function.comp_def, hline] using HasDerivWithinAt.scomp_of_eq t h
+    ((hasDerivWithinAt_id t _).sub_const t) (fun u hu ↦ by simpa [hline] using hu) (sub_self t).symm
+
 /-- If `f` has directional derivative `f'` along `v` at the point `x + t • v`, then its restriction
 `s ↦ f (x + s • v)` to the line through `x` in the direction `v` has derivative `f'` at `t`. -/
 theorem _root_.HasLineDerivAt.hasDerivAt_add_smul {E : Type*} [AddCommGroup E] [Module 𝕜 E]
     {f : E → F} {f' : F} {x v : E} {t : 𝕜} (h : HasLineDerivAt 𝕜 f f' (x + t • v) v) :
-    HasDerivAt (fun s : 𝕜 ↦ f (x + s • v)) f' t :=
-  -- `HasLineDerivAt` is the derivative at `0` of `u ↦ f (x + t • v + u • v)`; shift `u` by `t`.
-  (HasDerivAt.comp_sub_const (f := fun u : 𝕜 ↦ f ((x + t • v) + u • v)) t t
-    (by rwa [sub_self])).congr_of_eventuallyEq (.of_forall fun s ↦ by simp [sub_smul])
+    HasDerivAt (fun s : 𝕜 ↦ f (x + s • v)) f' t := by
+  simpa using (h.hasLineDerivWithinAt Set.univ).hasDerivWithinAt_add_smul
 
 /-- The directional derivative of `c • f` is `c` times that of `f`, for every constant `c` of a
 division semiring acting continuously and commuting with the base field, whether or not the

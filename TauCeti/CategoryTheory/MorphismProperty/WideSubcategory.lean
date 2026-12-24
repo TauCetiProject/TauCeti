@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
-public import Mathlib.CategoryTheory.MorphismProperty.Comma
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Widesubcategory
@@ -49,8 +47,8 @@ open Limits MorphismProperty
 
 universe v₁ v₂ v₃ u₁ u₂ u₃
 
--- The definitions of this file are exposed, as `wideSubcategoryInclusion` is: the types of the
--- component lemmas of the comparison isomorphisms contain the values of the functors on objects.
+-- `map` and `overEquivalence` are exposed, as `wideSubcategoryInclusion` is: the types of the
+-- component lemmas of the comparison isomorphisms contain the values of these functors on objects.
 
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
   {E : Type u₃} [Category.{v₃} E]
@@ -143,7 +141,6 @@ def map (F : C ⥤ D) (h : P ≤ Q.inverseImage F) : WideSubcategory P ⥤ WideS
   map f := ⟨F.map f.hom, h _ f.property⟩
 
 /-- The restriction of a functor to wide subcategories is compatible with the inclusions. -/
-@[expose, simps!]
 def mapCompInclusion (F : C ⥤ D) (h : P ≤ Q.inverseImage F) :
     map F h ⋙ wideSubcategoryInclusion Q ≅ wideSubcategoryInclusion P ⋙ F :=
   -- Both functors have the same maps by definition. `simp` does not see it, because the two
@@ -151,20 +148,50 @@ def mapCompInclusion (F : C ⥤ D) (h : P ≤ Q.inverseImage F) :
   NatIso.ofComponents (fun _ ↦ Iso.refl _)
     fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
 
+@[simp]
+theorem mapCompInclusion_hom_app (F : C ⥤ D) (h : P ≤ Q.inverseImage F) (X : WideSubcategory P) :
+    (mapCompInclusion F h).hom.app X = 𝟙 (F.obj X.obj) :=
+  (rfl)
+
+@[simp]
+theorem mapCompInclusion_inv_app (F : C ⥤ D) (h : P ≤ Q.inverseImage F) (X : WideSubcategory P) :
+    (mapCompInclusion F h).inv.app X = 𝟙 (F.obj X.obj) :=
+  (rfl)
+
 /-- The identity functor restricts to the identity functor. -/
-@[expose, simps!]
 def mapId : map (𝟭 C) (le_refl P) ≅ 𝟭 (WideSubcategory P) :=
   -- The maps agree by definition, as in `mapCompInclusion`.
   NatIso.ofComponents (fun _ ↦ Iso.refl _)
     fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
 
+@[simp]
+theorem mapId_hom_app (X : WideSubcategory P) :
+    (mapId (P := P)).hom.app X = 𝟙 X :=
+  (rfl)
+
+@[simp]
+theorem mapId_inv_app (X : WideSubcategory P) :
+    (mapId (P := P)).inv.app X = 𝟙 X :=
+  (rfl)
+
 /-- The restriction to wide subcategories is compatible with the composition of functors. -/
-@[expose, simps!]
 def mapComp (F : C ⥤ D) (G : D ⥤ E) (hF : P ≤ Q.inverseImage F) (hG : Q ≤ R.inverseImage G) :
     map (F ⋙ G) (fun _ _ f hf ↦ hG _ (hF f hf)) ≅ map F hF ⋙ map G hG :=
   -- The maps agree by definition, as in `mapCompInclusion`.
   NatIso.ofComponents (fun _ ↦ Iso.refl _)
     fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+@[simp]
+theorem mapComp_hom_app (F : C ⥤ D) (G : D ⥤ E) (hF : P ≤ Q.inverseImage F)
+    (hG : Q ≤ R.inverseImage G) (X : WideSubcategory P) :
+    (mapComp F G hF hG).hom.app X = 𝟙 ((map F hF ⋙ map G hG).obj X) :=
+  (rfl)
+
+@[simp]
+theorem mapComp_inv_app (F : C ⥤ D) (G : D ⥤ E) (hF : P ≤ Q.inverseImage F)
+    (hG : Q ≤ R.inverseImage G) (X : WideSubcategory P) :
+    (mapComp F G hF hG).inv.app X = 𝟙 ((map F hF ⋙ map G hG).obj X) :=
+  (rfl)
 
 end Map
 
@@ -186,13 +213,22 @@ def overEquivalence (S : WideSubcategory P) : P.Over ⊤ S.obj ≌ Over S where
 
 /-- The equivalence `CategoryTheory.WideSubcategory.overEquivalence` does not change the underlying
 object of `C`. -/
-@[expose, simps!]
 def overEquivalenceFunctorCompForget (S : WideSubcategory P) :
     (overEquivalence S).functor ⋙ Over.forget S ⋙ wideSubcategoryInclusion P ≅
       MorphismProperty.Over.forget P ⊤ S.obj ⋙ Over.forget S.obj :=
   -- The maps agree by definition, as in `mapCompInclusion`.
   NatIso.ofComponents (fun _ ↦ Iso.refl _)
     fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
+
+@[simp]
+theorem overEquivalenceFunctorCompForget_hom_app (S : WideSubcategory P) (A : P.Over ⊤ S.obj) :
+    (overEquivalenceFunctorCompForget S).hom.app A = 𝟙 A.left :=
+  (rfl)
+
+@[simp]
+theorem overEquivalenceFunctorCompForget_inv_app (S : WideSubcategory P) (A : P.Over ⊤ S.obj) :
+    (overEquivalenceFunctorCompForget S).inv.app A = 𝟙 A.left :=
+  (rfl)
 
 section Limits
 

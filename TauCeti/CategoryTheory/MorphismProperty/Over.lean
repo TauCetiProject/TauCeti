@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Connected
 
 /-!
 # Presentations and iterated slices of a restricted over category
@@ -28,7 +30,8 @@ On underlying objects, the base change functor `CategoryTheory.MorphismProperty.
 acts on morphisms by `CategoryTheory.Limits.pullback.map`
 (`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`). The square of a
 morphism and its base change is a pullback square
-(`CategoryTheory.MorphismProperty.Over.isPullback_pullback_map_left`).
+(`CategoryTheory.MorphismProperty.Over.isPullback_pullback_map_left`). Base change preserves the
+limits of a connected shape, if the functor from `P.Over ⊤ Y` to `C` preserves them.
 -/
 
 public section
@@ -207,6 +210,25 @@ theorem isPullback_pullback_map_left {V W : P.Over Q Y} (g : V ⟶ W) :
       g.left := by
   rw [pullback_map_left_eq_pullback_map]
   exact .pullback_map_fst (by simp) .of_id_snd
+
+/-- Let pullbacks of morphisms of `P` along `f : X ⟶ Y` exist and be in `P`. If the functor from
+`P.Over ⊤ Y` to `C` preserves the limits of a connected shape, for example pullbacks, then base
+change along `f` preserves them. -/
+instance preservesLimitsOfShape_pullback {J : Type*} [Category* J] [IsConnected J]
+    [PreservesLimitsOfShape J (Over.forget P ⊤ Y ⋙ CategoryTheory.Over.forget Y)] :
+    PreservesLimitsOfShape J (Over.pullback P ⊤ f) where
+  preservesLimit {K} := ⟨fun {c} hc ↦ ⟨by
+    let F := Over.forget P ⊤ X ⋙ CategoryTheory.Over.forget X
+    let G := Over.forget P ⊤ Y ⋙ CategoryTheory.Over.forget Y
+    let α : (K ⋙ Over.pullback P ⊤ f) ⋙ F ⟶ K ⋙ G :=
+      { app := fun j ↦ pullback.fst (K.obj j).hom f
+        naturality := fun _ _ g ↦ (isPullback_pullback_map_left P ⊤ f (K.map g)).w }
+    let φ : (Cone.postcompose α).obj (F.mapCone ((Over.pullback P ⊤ f).mapCone c)) ⟶
+        G.mapCone c :=
+      { hom := pullback.fst c.pt.hom f
+        w := fun j ↦ (isPullback_pullback_map_left P ⊤ f (c.π.app j)).w.symm }
+    exact isLimitOfReflects F (isLimitOfIsPullbackOfIsConnected α _ _ φ
+      (fun j ↦ isPullback_pullback_map_left P ⊤ f (c.π.app j)) (isLimitOfPreserves G hc))⟩⟩
 
 end Pullback
 
