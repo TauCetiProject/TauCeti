@@ -14,7 +14,9 @@ public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Symmetries.Concatenati
 
 Let `R^Λₙ` be the cyclotomic quotient on `n` strands, with finitely many colours. Placing it on
 the first `n` of `m ≥ n` strands makes `R^Λₘ` a left `R^Λₙ`-module. This file proves that the
-module is finitely generated and projective. The anti-involution `ω` exchanges this module with
+module is projective. Its finite generation is proved in
+`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.finite_toModule_initialBlockMap`.
+The anti-involution `ω` exchanges this module with
 the corresponding right module, for which one-step projectivity is Kang–Kashiwara's Theorem 4.5
 (`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.projective_initialBlockModule`).
 

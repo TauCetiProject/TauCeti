@@ -21,10 +21,11 @@ generated projectives, so it acts on Grothendieck groups of projectives.
 Inflate `M` to a module over the strand-count algebra `R^Λₙ₊ₘ`, and restrict it to the algebra
 `R^Λₙ` of the initial strands. Both steps preserve finite generation and projectivity, the second
 because `R^Λₙ₊ₘ` is a finitely generated projective left `R^Λₙ`-module
-(`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.projective_toModule_initialBlockMap`). The idempotent
-`e(β,ν)` commutes with the initial strands, so `e(β,ν)M` is an `R^Λₙ`-linear direct summand
-of `M`. The action of `R^Λₙ` on it factors through the central compression `R^Λₙ → R^Λ(β)`, along
-which finite generation and projectivity descend.
+(`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.finite_toModule_initialBlockMap` and
+`TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.projective_toModule_initialBlockMap`).
+The idempotent `e(β,ν)` commutes with the initial strands, so `e(β,ν)M` is an `R^Λₙ`-linear
+direct summand of `M`. The action of `R^Λₙ` on it factors through the central compression
+`R^Λₙ → R^Λ(β)`, along which finite generation and projectivity descend.
 
 Everything holds over every commutative coefficient ring and for all parameters, with finitely
 many colours. The graded functors have the same underlying modules, so the same holds for them.
