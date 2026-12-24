@@ -85,7 +85,7 @@ theorem laplacian_eq_laplacian_weightMatrix :
   ext x y
   rcases eq_or_ne x y with rfl | hxy
   · rw [laplacian_apply_self, WeightedGraph.laplacian_apply_self, WeightedGraph.degree_def,
-      weight_def]
+      weight_eq_sum]
     simp [weightMatrix_graph_edgeCond_apply, sum_ite, ← ne_eq, filter_ne, sum_erase_eq_sub]
   · simp [hxy, weightMatrix_graph_edgeCond_apply]
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.AsModule
+public import TauCeti.RepresentationTheory.Character.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.Semisimple.Trace.Basic
@@ -42,8 +43,6 @@ dimension.
 
 ## Main results
 
-* `Representation.trace_asAlgebraHom_eq_of_character_eq`: representations with the same character
-  have the same trace function on `k[G]`.
 * `Representation.nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation`: **semisimple
   representations with the same character are equivalent.**
 * `Representation.isSemisimpleRepresentation_prod`: a product of semisimple representations is
@@ -91,17 +90,6 @@ end CommRing
 
 variable {k G V W : Type*} [Field k] [Monoid G]
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
-
-/-- **The character determines the trace on the monoid algebra.** If two representations have the
-same character, then every element of `k[G]` acts on them with the same trace. -/
-theorem trace_asAlgebraHom_eq_of_character_eq {ρ : Representation k G V}
-    {σ : Representation k G W} (h : ρ.character = σ.character) (a : k[G]) :
-    LinearMap.trace k V (ρ.asAlgebraHom a) = LinearMap.trace k W (σ.asAlgebraHom a) := by
-  have hlin : (LinearMap.trace k V).comp ρ.asAlgebraHom.toLinearMap =
-      (LinearMap.trace k W).comp σ.asAlgebraHom.toLinearMap :=
-    MonoidAlgebra.lhom_ext' fun g => LinearMap.ext_ring <| by
-      simpa [character] using congrFun h g
-  exact LinearMap.congr_fun hlin a
 
 /-- **Semisimple representations are determined by their characters.** Over a field of
 characteristic zero, two finite-dimensional semisimple representations of a monoid with the same

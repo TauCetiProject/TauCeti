@@ -25,16 +25,19 @@ the critical point `p`. In degrees zero and one it is defined on every compact m
 Morse function `f = δ cos (2 (θ - r))` (`TauCeti.circleCosTwo`), every adapted pseudo-gradient and
 all orientation data: for every `t`, `I_t` is injective on the kernel of `d_t` on functions and
 maps it onto the Morse cocycles of degree zero. The degree-one comparison is not restated here; it
-is the general one-dimensional theorem.
+is given by general theorems: the one-dimensional exactness criterion and surjectivity in every
+dimension.
 
 * **Degree one (pointer).** For the bundled `TauCeti.circleCosTwoSmooth δ r`, whose coercion is
   `TauCeti.circleCosTwo δ r`, a `1`-form `α` is `d_t g` for some `g` exactly when `I_t α` is a
-  coboundary, and every cochain of degree one is `I_t α` for some `α`. These are the general
-  one-dimensional theorems, in the namespace `TauCeti.IsAdaptedPseudoGradient`,
-  `exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_of_finrank_eq_one` and
-  `wittenIntegralOne_surjective_of_finrank_eq_one` of
+  coboundary, and every cochain of degree one is `I_t α` for some `α`. These are general theorems,
+  in the namespace `TauCeti.IsAdaptedPseudoGradient`: the one-dimensional
+  `exists_wittenExtDerivₗ_eq_iff_exists_wittenIntegralOne_eq_comp_of_finrank_eq_one` of
   `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.DegreeOne`, applied to
-  `finrank_self ℝ`; instance search supplies the connectedness and orientability of the circle.
+  `finrank_self ℝ`, where instance search supplies the connectedness and orientability of the
+  circle, and `wittenIntegralOne_surjective` of
+  `TauCeti.Geometry.Manifold.Morse.Boundary.WittenIntegral.Surjective`, since every adapted
+  pseudo-gradient on the circle is Morse–Smale.
 * **Degree zero.** The integral of a function `g` with `d_t g = 0` is a cocycle, by the general
   `TauCeti.IsAdaptedPseudoGradient.wittenIntegralZero_comp_signedMorseBoundaryAt_eq_zero`, since
   every adapted pseudo-gradient on the circle is Morse–Smale
