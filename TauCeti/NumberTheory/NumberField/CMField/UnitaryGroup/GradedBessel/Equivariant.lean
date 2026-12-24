@@ -44,6 +44,7 @@ with `φ` locally constant and `z ↦ t(ρ(z) w)` continuous for every `w`. Ever
 * `TauCeti.FramedHermitianSpace.besselUnipotentChar`: the unipotent character `ψ_U`.
 * `TauCeti.FramedHermitianSpace.IsBesselEquivariant`: equivariant functions on `R(𝔸)`.
 * `TauCeti.FramedHermitianSpace.besselSourceFn`: the function `𝒲_F`.
+* `TauCeti.FramedHermitianSpace.besselSourceFnLinear`: `F ↦ 𝒲_F` as a linear map.
 
 ## Main results
 
@@ -56,6 +57,13 @@ with `φ` locally constant and `z ↦ t(ρ(z) w)` continuous for every `w`. Ever
 * `TauCeti.FramedHermitianSpace.besselSourceFn_mul_besselLeviSection`:
   `𝒲_F(u σ(a)) = ψ_U(u) F(a)`, in particular `𝒲_F(σ(a)) = F(a)`
   (`TauCeti.FramedHermitianSpace.besselSourceFn_besselLeviSection`).
+* `TauCeti.FramedHermitianSpace.besselUnipotentChar_mul_mul_inv_besselLeviSection_besselLevi`: for
+  `N ≠ 0`, `r ↦ ψ_U(r σ(p(r))⁻¹)` is multiplicative at `r, k` when `k σ(p(k))⁻¹ ∈ U^{≥2}`.
+* `TauCeti.FramedHermitianSpace.besselSourceFn_mul_of_eq_mul_besselLeviSection`,
+  `TauCeti.FramedHermitianSpace.besselSourceFn_mul_eq_of_eq_mul_besselLeviSection`: for `N ≠ 0`,
+  right translation by `u σ(a)`, `u ∈ U^{≥2}`, multiplies `𝒲_F(r)` by `ψ_U(u)` and moves the
+  argument of `F` from `p(r)` to `p(r) a`; so `𝒲_F` is right invariant under `u σ(a)` when
+  `ψ_U(u) = 1` and `F` is right invariant under `a`.
 * `TauCeti.FramedHermitianSpace.isBesselEquivariant_besselSourceFn`,
   `TauCeti.FramedHermitianSpace.IsBesselEquivariant.eq_besselSourceFn`: existence and uniqueness of
   the equivariant function with given values on `U(X)(𝔸)`, for odd string length and `N ≠ 0`.
@@ -67,11 +75,15 @@ with `φ` locally constant and `z ↦ t(ρ(z) w)` continuous for every `w`. Ever
 Adapted from `New.Grading.unipotentChar`, `New.Grading.unipotentChar_mul`,
 `New.Grading.unipotentChar_of_mem_Gamma`, `New.Grading.unipotentChar_conj`,
 `New.Grading.IsEquivariant`, `New.Grading.sourceFn`, `New.Grading.sourceFn_mul`,
-`New.Grading.isEquivariant_sourceFn` and `New.Grading.IsEquivariant.eq_sourceFn` in
+`New.Grading.sourceFn_mul_inclX`, `New.Grading.isEquivariant_sourceFn` and
+`New.Grading.IsEquivariant.eq_sourceFn` in
 `src/Lib/Weil/Periods/Equivariant.lean` of leanprover-community/riemann-hypothesis at commit
 `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC), which descends from
 https://github.com/lsernau/grh-lean. There `ψ` is the standard character twisted by `j / 2` and `F`
-the coefficient of an algebraic form; here both are parameters.
+the coefficient of an algebraic form; here both are parameters. The right translation results are
+adapted from `New.Filling.Fits.sourceFn_mul_of_mem_stdPrincipalLevel` in
+`src/New/Spanning/Unfolding/SeriesPeriod.lean` of the same repository and commit, where the
+computation is made for the filling data.
 -/
 
 public section
@@ -281,12 +293,8 @@ theorem besselSourceFn_mul_besselLeviSection (F : adelicUnitaryGroup E (1 : X �
     (a : adelicUnitaryGroup E (1 : X → ℤˣ))
     {r : V.besselGroup Y} (hr : (r : adelicUnitaryGroup E s) = u * V.besselLeviSection Y a) :
     V.besselSourceFn Y ψ F r = V.besselUnipotentChar Y ψ u * F a := by
-  have hp : V.besselLevi Y r = a := by
-    have hr' : r = ⟨u, V.besselUnipotent_le_besselGroup Y hu⟩ *
-        ⟨V.besselLeviSection Y a, V.besselLeviSection_mem_besselGroup Y a⟩ := Subtype.ext hr
-    rw [hr', map_mul, besselLevi_besselLeviSection,
-      V.besselLevi_eq_one_of_mem_besselUnipotent Y hu, one_mul]
-  rw [besselSourceFn_apply, hp, hr, mul_inv_cancel_right]
+  rw [besselSourceFn_apply, V.besselLevi_eq_of_eq_mul_besselLeviSection Y hu hr, hr,
+    mul_inv_cancel_right]
 
 /-- `𝒲_F(σ(a)) = F(a)` for `a ∈ U(X)(𝔸)`. -/
 @[simp] theorem besselSourceFn_besselLeviSection (F : adelicUnitaryGroup E (1 : X → ℤˣ) → M)
@@ -297,6 +305,65 @@ theorem besselSourceFn_mul_besselLeviSection (F : adelicUnitaryGroup E (1 : X �
     (r := ⟨_, V.besselLeviSection_mem_besselGroup Y a⟩) (one_mul _).symm,
     besselUnipotentChar_one, one_mul]
 
+/-- For `N ≠ 0`, `r ↦ ψ_U(r σ(p(r))⁻¹)` is multiplicative at `r, k ∈ R(𝔸)` when `k σ(p(k))⁻¹` lies
+in `U^{≥2}`. -/
+theorem besselUnipotentChar_mul_mul_inv_besselLeviSection_besselLevi (hN : N ≠ 0)
+    (r : V.besselGroup Y) {k : V.besselGroup Y}
+    (hk : (k : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y k))⁻¹ ∈
+      V.besselUnipotentFiltration Y 2) :
+    V.besselUnipotentChar Y ψ ((r : adelicUnitaryGroup E s) * k *
+        (V.besselLeviSection Y (V.besselLevi Y (r * k)))⁻¹) =
+      V.besselUnipotentChar Y ψ ((r : adelicUnitaryGroup E s) *
+          (V.besselLeviSection Y (V.besselLevi Y r))⁻¹) *
+        V.besselUnipotentChar Y ψ ((k : adelicUnitaryGroup E s) *
+          (V.besselLeviSection Y (V.besselLevi Y k))⁻¹) := by
+  -- `r k σ(p(r k))⁻¹ = (r σ(p(r))⁻¹) (σ(p(r)) n σ(p(r))⁻¹)` for `n = k σ(p(k))⁻¹`, with the first
+  -- factor in `U = U^{≥1}` and the second in `U^{≥2}`.
+  have key : (r : adelicUnitaryGroup E s) * k *
+      (V.besselLeviSection Y (V.besselLevi Y (r * k)))⁻¹ =
+        ((r : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y r))⁻¹) *
+          (V.besselLeviSection Y (V.besselLevi Y r) *
+            ((k : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y k))⁻¹) *
+            (V.besselLeviSection Y (V.besselLevi Y r))⁻¹) := by
+    simp only [map_mul, _root_.mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+  rw [key, V.besselUnipotentChar_mul Y ψ (d := 1) (by norm_num)
+    ((V.besselUnipotentFiltration_eq_besselUnipotent Y le_rfl).ge
+      (V.mul_inv_besselLeviSection_besselLevi_mem_besselUnipotent Y hN r))
+    (V.besselLeviSection_mul_mul_inv_mem_besselUnipotentFiltration Y _ hk),
+    besselUnipotentChar_besselLeviSection_mul_mul_inv]
+
+/-- For `N ≠ 0`, right translation of `𝒲_F` by `k = u σ(a)` with `u ∈ U^{≥2}` multiplies it by
+`ψ_U(u)` and moves the argument of `F` from `p(r)` to `p(r) a`:
+`𝒲_F(r k) = ψ_U(u) ψ_U(r σ(p(r))⁻¹) F(p(r) a)`. For a string of odd length `U^{≥2} = U`
+(`besselUnipotentFiltration_two`). -/
+theorem besselSourceFn_mul_of_eq_mul_besselLeviSection (hN : N ≠ 0)
+    (F : adelicUnitaryGroup E (1 : X → ℤˣ) → M) {u : adelicUnitaryGroup E s}
+    (hu : u ∈ V.besselUnipotentFiltration Y 2) (a : adelicUnitaryGroup E (1 : X → ℤˣ))
+    (r k : V.besselGroup Y) (hk : (k : adelicUnitaryGroup E s) = u * V.besselLeviSection Y a) :
+    V.besselSourceFn Y ψ F (r * k) =
+      V.besselUnipotentChar Y ψ u *
+        (V.besselUnipotentChar Y ψ ((r : adelicUnitaryGroup E s) *
+          (V.besselLeviSection Y (V.besselLevi Y r))⁻¹) * F (V.besselLevi Y r * a)) := by
+  have hpk : V.besselLevi Y k = a := V.besselLevi_eq_of_eq_mul_besselLeviSection Y
+    (V.besselUnipotentFiltration_le_besselUnipotent Y 2 hu) hk
+  have hku : (k : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y k))⁻¹ = u := by
+    rw [hpk, hk, mul_inv_cancel_right]
+  rw [besselSourceFn_apply, Subgroup.coe_mul,
+    V.besselUnipotentChar_mul_mul_inv_besselLeviSection_besselLevi Y ψ hN r (hku ▸ hu), hku,
+    map_mul, hpk]
+  ac_rfl
+
+/-- For `N ≠ 0`, `𝒲_F` is right invariant under `k = u σ(a)` when `u ∈ U^{≥2}` has `ψ_U(u) = 1` and
+`F` is right invariant under `a`. -/
+theorem besselSourceFn_mul_eq_of_eq_mul_besselLeviSection (hN : N ≠ 0)
+    (F : adelicUnitaryGroup E (1 : X → ℤˣ) → M) {u : adelicUnitaryGroup E s}
+    (hu : u ∈ V.besselUnipotentFiltration Y 2) (hψu : V.besselUnipotentChar Y ψ u = 1)
+    (a : adelicUnitaryGroup E (1 : X → ℤˣ)) (hFa : ∀ b, F (b * a) = F b)
+    (r k : V.besselGroup Y) (hk : (k : adelicUnitaryGroup E s) = u * V.besselLeviSection Y a) :
+    V.besselSourceFn Y ψ F (r * k) = V.besselSourceFn Y ψ F r := by
+  rw [V.besselSourceFn_mul_of_eq_mul_besselLeviSection Y ψ hN F hu a r k hk, hψu, one_mul,
+    hFa, besselSourceFn_apply]
+
 variable {ψ} in
 /-- For a string of odd length and `N ≠ 0`, every equivariant function `W` with `W(σ(a)) = F(a)`
 for all `a ∈ U(X)(𝔸)` is `𝒲_F`. -/
@@ -306,8 +373,7 @@ theorem IsBesselEquivariant.eq_besselSourceFn [TopologicalSpace M] (hm : Odd m) 
     (hWF : ∀ a, W ⟨V.besselLeviSection Y a, V.besselLeviSection_mem_besselGroup Y a⟩ = F a) :
     W = V.besselSourceFn Y ψ F := by
   funext r
-  have hn := (V.mem_besselUnipotent_iff Y).2
-    (V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r)
+  have hn := V.mul_inv_besselLeviSection_besselLevi_mem_besselUnipotent Y hN r
   have hr : r = ⟨_, V.besselUnipotent_le_besselGroup Y hn⟩ *
       ⟨V.besselLeviSection Y (V.besselLevi Y r),
         V.besselLeviSection_mem_besselGroup Y (V.besselLevi Y r)⟩ :=
@@ -323,40 +389,28 @@ theorem isBesselEquivariant_besselSourceFn [TopologicalSpace M] [ContinuousMul M
     {F : adelicUnitaryGroup E (1 : X → ℤˣ) → M} (hFc : Continuous F)
     (hFΓ : ∀ γ ∈ (standard E X).rationalPoints, ∀ a, F (γ * a) = F a) :
     V.IsBesselEquivariant Y ψ (V.besselSourceFn Y ψ F) := by
-  have hU : V.besselUnipotent Y ≤ V.besselUnipotentFiltration Y 2 :=
-    (V.besselUnipotentFiltration_two Y hm).ge
   have hn (r : V.besselGroup Y) :
       (r : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y r))⁻¹ ∈
-        V.besselUnipotent Y :=
-    (V.mem_besselUnipotent_iff Y).2
-      (V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN r)
+        V.besselUnipotentFiltration Y 2 :=
+    (V.besselUnipotentFiltration_two Y hm).ge
+      (V.mul_inv_besselLeviSection_besselLevi_mem_besselUnipotent Y hN r)
   refine ⟨?_, fun γ r hγ ↦ ?_, fun u r hu ↦ ?_⟩
   · exact ((V.continuous_besselUnipotentChar Y ψ hψc).comp (continuous_subtypeVal.mul
       ((V.continuous_besselLeviSection Y).comp (V.continuous_besselLevi Y)).inv)).mul
       (hFc.comp (V.continuous_besselLevi Y))
-  · -- `γ r σ(p(γ r))⁻¹ = (γ σ(p(γ))⁻¹) (σ(p(γ)) n σ(p(γ))⁻¹)` for `n = r σ(p(r))⁻¹`, and the first
-    -- factor is a rational point.
+  · -- `γ σ(p(γ))⁻¹` is a rational point, so `ψ_U` is trivial on it.
     have hpγ := V.besselLevi_mem_rationalPoints Y hγ
     have hγσ : (γ : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y γ))⁻¹ ∈
         V.rationalPoints := V.besselRationalPoints_le_rationalPoints Y <|
       mul_mem hγ (inv_mem (V.besselLeviSection_mem_besselRationalPoints Y hpγ))
-    have key : ((γ * r : V.besselGroup Y) : adelicUnitaryGroup E s) *
-        (V.besselLeviSection Y (V.besselLevi Y (γ * r)))⁻¹ =
-          ((γ : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y γ))⁻¹) *
-            (V.besselLeviSection Y (V.besselLevi Y γ) *
-              ((r : adelicUnitaryGroup E s) * (V.besselLeviSection Y (V.besselLevi Y r))⁻¹) *
-              (V.besselLeviSection Y (V.besselLevi Y γ))⁻¹) := by
-      simp only [map_mul, _root_.mul_inv_rev, Subgroup.coe_mul, mul_assoc, inv_mul_cancel_left]
-    rw [besselSourceFn_apply, besselSourceFn_apply, key, map_mul, hFΓ _ hpγ,
-      V.besselUnipotentChar_mul Y ψ (by norm_num) (hU (hn γ))
-        (V.besselLeviSection_mul_mul_inv_mem_besselUnipotentFiltration
-          Y _ (hU (hn r))), V.besselUnipotentChar_eq_one_of_mem_rationalPoints Y ψ hψ hγσ,
-      besselUnipotentChar_besselLeviSection_mul_mul_inv, one_mul]
+    rw [besselSourceFn_apply, besselSourceFn_apply, Subgroup.coe_mul,
+      V.besselUnipotentChar_mul_mul_inv_besselLeviSection_besselLevi Y ψ hN γ (hn r), map_mul,
+      hFΓ _ hpγ, V.besselUnipotentChar_eq_one_of_mem_rationalPoints Y ψ hψ hγσ, one_mul]
   · -- `p(u r) = p(r)` since `u ∈ ker p`.
     have hpu : V.besselLevi Y u = 1 := V.besselLevi_eq_one_of_mem_besselUnipotent Y
       (V.besselUnipotentFiltration_le_besselUnipotent Y 2 hu)
     rw [besselSourceFn_apply, besselSourceFn_apply, map_mul, hpu, one_mul, Subgroup.coe_mul,
-      mul_assoc, V.besselUnipotentChar_mul Y ψ (by norm_num) hu (hU (hn r)), mul_assoc]
+      mul_assoc, V.besselUnipotentChar_mul Y ψ (by norm_num) hu (hn r), mul_assoc]
 
 /-- For a string of odd length and `N ≠ 0`, the function `𝒲_φ` attached to an algebraic modular form
 `φ` on `U(X)`, a linear form `L` on its values and an additive character `ψ` of the adeles,
@@ -373,5 +427,22 @@ theorem isBesselEquivariant_besselSourceFn_adelicFunction {A W : Type*} [CommSem
   V.isBesselEquivariant_besselSourceFn Y ψ hm hN hψc hψ
     (Representation.continuous_adelicFunction ρ L hL hφc)
     fun _ hγ a ↦ Representation.adelicFunction_rationalPoint_mul ρ L hφ hγ a
+
+/-! ### Linearity in the source function -/
+
+/-- `F ↦ 𝒲_F` as a linear map on the functions on `U(X)(𝔸)` with values in a commutative semiring
+`A`: composition with `p`, followed by multiplication by `r ↦ ψ_U(r σ(p(r))⁻¹)`. -/
+def besselSourceFnLinear {A : Type*} [CommSemiring A] (ψ : AddChar 𝔸[E] A) :
+    (adelicUnitaryGroup E (1 : X → ℤˣ) → A) →ₗ[A] (V.besselGroup Y → A) :=
+  LinearMap.mulLeft A (fun r : V.besselGroup Y ↦
+      V.besselUnipotentChar Y ψ (r * (V.besselLeviSection Y (V.besselLevi Y r))⁻¹)) ∘ₗ
+    LinearMap.funLeft A A (V.besselLevi Y)
+
+/-- The linear map `besselSourceFnLinear` sends `F` to `𝒲_F`. -/
+@[simp]
+theorem besselSourceFnLinear_apply {A : Type*} [CommSemiring A] (ψ : AddChar 𝔸[E] A)
+    (F : adelicUnitaryGroup E (1 : X → ℤˣ) → A) :
+    V.besselSourceFnLinear Y ψ F = V.besselSourceFn Y ψ F :=
+  (rfl)
 
 end TauCeti.FramedHermitianSpace

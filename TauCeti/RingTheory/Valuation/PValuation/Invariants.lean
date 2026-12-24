@@ -10,6 +10,7 @@ import TauCeti.Algebra.CharP.Frobenius.Fixed
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.Valuation.PrincipalMaximalIdeal
 import TauCeti.RingTheory.Valuation.QuotientCard
 import TauCeti.RingTheory.Valuation.ValuesBelowOne
 import TauCeti.SetTheory.Cardinal.Finite
@@ -45,6 +46,8 @@ No discreteness is assumed: the value group of a p-valuation may have higher ran
 * `TauCeti.IsPValuation.finite_Ico`: a p-valuation has finitely many values in `[|p|, 1)`.
 * `TauCeti.IsPValuation.ncard_Ico_mul_eq`: **`d = e · f`** for a p-valuation of p-rank `d` whose
   residue field has `p ^ f` elements.
+* `TauCeti.IsPValuation.valuation_natCast_eq_pow_ncard`: `|p| = |π| ^ e` for a generator `π` of
+  the maximal ideal.
 * `TauCeti.IsPValuation.ncard_Ico_eq_one`, `TauCeti.IsPValuation.natCard_residueField_eq`: a
   p-valuation of p-rank `1` has `e = 1` and a residue field with `p` elements.
 * `TauCeti.IsPValuation.le_ncard_Ico_of_valuation_pow_eq`: if `|x| ^ n = |p|`, then `n ≤ e`.
@@ -163,6 +166,28 @@ residue field has at least `p ^ d` elements, then `|p|` is the only value of `V`
 theorem ncard_Ico_eq_one_of_pow_le (h : IsPValuation p d V)
     (hk : p ^ d ≤ Nat.card (ResidueField V)) : (Set.Ico (V.valuation p) 1).ncard = 1 :=
   (Nat.mul_eq_right h.rank_pos.ne').mp (h.ncard_Ico_mul_eq (h.natCard_residueField_eq_of_pow_le hk))
+
+/-- **The value of `p` at a prime element.** If `π` generates the maximal ideal of a p-valuation
+`V`, then `|p| = |π| ^ e`, where the ramification index `e` is the number of values of `V` in
+`[|p|, 1)`. -/
+theorem valuation_natCast_eq_pow_ncard (h : IsPValuation p d V) {π : V}
+    (hπ : Ideal.span {π} = maximalIdeal V) :
+    V.valuation (p : K) = V.valuation (π : K) ^ (Set.Ico (V.valuation p) 1).ncard := by
+  -- Count with a prime generator `ϖ` of the maximal ideal of `V.valuation.valuationSubring`.
+  have h' : IsPValuation p d V.valuation.valuationSubring := by
+    rwa [ValuationSubring.valuationSubring_valuation]
+  obtain ⟨ϖ, hϖp, hϖ⟩ := h'.exists_prime_span_eq_maximalIdeal
+  have hS : (Set.range V.valuation ∩ Set.Ico (V.valuation (p : K)) 1).Finite := by
+    rw [V.valuation_surjective.range_eq, Set.univ_inter]
+    exact h.finite_Ico
+  have hpe := V.valuation.map_eq_pow_ncard_range_inter_Ico hϖ.symm
+    (by exact_mod_cast hϖp.ne_zero) h.valuation_natCast_lt_one.le hS
+  rw [V.valuation_surjective.range_eq, Set.univ_inter] at hpe
+  -- `π` and `ϖ` both have the largest value below `1`.
+  rwa [le_antisymm (V.valuation_le_of_span_eq_maximalIdeal hπ
+      (V.valuation.map_lt_one_of_maximalIdeal_eq_span hϖ.symm))
+    (V.valuation.map_le_of_maximalIdeal_eq_span hϖ.symm
+      (V.valuation_lt_one_of_span_eq_maximalIdeal hπ))] at hpe
 
 end IsPValuation
 
