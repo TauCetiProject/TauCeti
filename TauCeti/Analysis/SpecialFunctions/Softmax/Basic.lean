@@ -39,6 +39,8 @@ structure of that derivative.
   `p = softmax z`.
 * `TauCeti.sum_softmaxJacobian_mulVec_smul`: weighting vectors by the coordinates of
   `softmaxJacobian p *ᵥ w` centres them at their `p`-weighted sum.
+* `TauCeti.hasFDerivAt_sum_softmax_smul`: the derivative of the softmax-weighted mean
+  `z ↦ ∑ j, softmax z j • x j` of vectors of a normed space.
 * `TauCeti.sum_abs_softmaxJacobian_apply`: for a probability vector `p`, row `i` of
   `softmaxJacobian p` has absolute sum `2 p_i (1 - p_i)`.
 * `TauCeti.softmaxJacobian_mulVec_dotProduct`: the quadratic form of `softmaxJacobian p` is
@@ -324,5 +326,22 @@ end Jacobian
 theorem differentiable_softmax : Differentiable ℝ (softmax : (ι → ℝ) → ι → ℝ) := by
   classical
   exact fun z ↦ (hasFDerivAt_softmax z).differentiableAt
+
+/-- **The derivative of a softmax-weighted mean.** For vectors `x j` of a real normed space, the
+map `z ↦ ∑ j, softmax z j • x j` has derivative `v ↦ ∑ j, (p_j v_j) • (x j - m)` at `z`, where
+`p = softmax z` and `m = ∑ l, p_l • x l` is the weighted mean. -/
+theorem hasFDerivAt_sum_softmax_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (x : ι → E) (z : ι → ℝ) :
+    HasFDerivAt (fun z ↦ ∑ j, softmax z j • x j)
+      (∑ j, (softmax z j • ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).smulRight
+        (x j - ∑ l, softmax z l • x l)) z := by
+  classical
+  refine (HasFDerivAt.fun_sum fun j _ ↦
+    ((hasFDerivAt_apply j (softmax z)).comp z (hasFDerivAt_softmax z)).smul_const
+      (x j)).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  simpa only [sum_apply, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.comp_apply,
+    LinearMap.coe_toContinuousLinearMap', toLin'_apply', mulVecBilin_apply,
+    ContinuousLinearMap.proj_apply, smul_apply, smul_eq_mul] using
+    sum_softmaxJacobian_mulVec_smul (softmax z) v x
 
 end TauCeti
