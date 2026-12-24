@@ -90,15 +90,14 @@ theorem full_liftOfFaithful_iff :
 
 section Preadditive
 
-variable [Preadditive J] [Preadditive C] [Preadditive D] [G.Additive] [W.Additive]
+variable [Preadditive J] [Preadditive C] [Preadditive D]
 
-instance : (liftOfFaithful G W obj i h).Additive :=
+instance [G.Additive] [W.Additive] : (liftOfFaithful G W obj i h).Additive :=
   have := additive_of_iso (liftOfFaithfulCompIso G W obj i h).symm
   additive_of_comp_faithful _ W
 
 instance (R : Type*) [Semiring R] [CategoryTheory.Linear R J] [CategoryTheory.Linear R C]
     [CategoryTheory.Linear R D] [G.Linear R] [W.Linear R] : (liftOfFaithful G W obj i h).Linear R :=
-  have := additive_of_iso (liftOfFaithfulCompIso G W obj i h).symm
   have := linear_of_iso R (liftOfFaithfulCompIso G W obj i h).symm
   linear_of_comp_faithful R _ W
 
