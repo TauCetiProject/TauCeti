@@ -17,6 +17,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
@@ -92,6 +93,8 @@ specialization to the adjoint representation.
   of an `x`-weight vector restrict to multiples of `x`.
 * `TauCeti.DiagonalizableGroup.map_matrixCoefficient_mem_span_single`: every matrix coefficient
   restricts into the span of the occurring weights.
+* `TauCeti.DiagonalizableGroup.exists_finite_subcomodule_weightSpace_ne_bot`: every weight in the
+  image of `π` occurs in a finitely generated comodule.
 * `TauCeti.DiagonalizableGroup.map_det_coefficientMatrix_of_forall_mem_weightSpace`: the
   determinant of a finite free comodule of pure weight `x` restricts to `x ^ n`, where `n` is the
   rank.
@@ -540,6 +543,31 @@ theorem map_matrixCoefficient_mem_span_single [CommSemiring R] [AddCommMonoid C]
       exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_image_of_mem _ hx))
   · rw [Comodule.matrixCoefficient_add, map_add]
     exact add_mem hw hw'
+
+/-- **Every weight in the image of `π` occurs in a finite comodule.** If `x` is the image under
+`π : C → R[X]` of an element of a projective coalgebra `C`, then `C` has a finitely generated
+subcomodule with a nonzero `x`-weight submodule.
+
+In particular every character of a closed diagonalizable subgroup `D(X)` of an affine group `G` over
+a field is a weight of a finite-dimensional representation of `G`. -/
+theorem exists_finite_subcomodule_weightSpace_ne_bot [CommSemiring R] [Nontrivial R]
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Projective R C]
+    (π : C →ₗc[R] MonoidAlgebra R X) {x : X} {c : C} (hc : π c = MonoidAlgebra.single x 1) :
+    ∃ N : Subcomodule R C C, Module.Finite R N ∧ weightSpace N π x ≠ ⊥ := by
+  obtain ⟨N, hN, hcN⟩ := Subcomodule.exists_finite_subcomodule_mem (R := R) (C := C) c
+  refine ⟨N, hN, fun hx ↦ ?_⟩
+  -- The element `c` is a matrix coefficient of `N`, so `x` is a combination of weights of `N`.
+  have hmem := map_matrixCoefficient_mem_span_single π
+    (Coalgebra.counit (R := R) (A := C) ∘ₗ SMulMemClass.subtype N) ⟨c, hcN⟩
+  rw [Comodule.matrixCoefficient_counit_comp_subtype, hc] at hmem
+  have hker : Submodule.span R
+      ((fun y ↦ MonoidAlgebra.single y (1 : R)) '' {y | weightSpace N π y ≠ ⊥}) ≤
+        LinearMap.ker (Comodule.monoidCoeff R X x) := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨y, hy, rfl⟩
+    have hyx : y ≠ x := fun h ↦ hy (h ▸ hx)
+    simp [hyx]
+  simpa using hker hmem
 
 /-- If every vector of a finite free comodule has weight `x`, the determinant of its coefficient
 matrix restricts to the character `x ^ n`, where `n` is the rank. -/

@@ -23,7 +23,8 @@ By strictness a vector of `Fᵃ W` lifts to `Fᵃ V` as soon as it lifts to `V`
 (`BialgHom.mem_range_weightFiltrationMap_iff`). So the induced maps `Fᵃ V → Fᵃ W`
 (`BialgHom.weightFiltrationMap`) preserve surjections (`BialgHom.weightFiltrationMap_surjective`)
 and exact pairs (`BialgHom.exact_weightFiltrationMap`). A subrepresentation has the induced
-filtration (`BialgHom.weightFiltration_eq_comap_of_injective`) and a quotient the quotient
+filtration (`BialgHom.weightFiltration_eq_comap_of_injective`) and the induced weight spaces
+(`BialgHom.cocharacterWeightSpace_eq_comap_of_injective`), and a quotient has the quotient
 filtration (`BialgHom.weightFiltration_eq_map_of_surjective`).
 
 On the weight spaces, surjectivity and exactness follow from
@@ -59,6 +60,13 @@ theorem isStrict_cocharacterWeightSpace (f : Comodule.Hom R H V W) :
   refine LinearMap.isStrict_iff.mpr fun a ↦ ?_
   rw [cocharacterWeightSpace_def, cocharacterWeightSpace_def]
   exact LinearMap.isStrict_iff.mp (isStrict_weightSpace _ f) _
+
+/-- For an injective comodule morphism `V → W`, the weight-`a` space of `V` is the preimage of that
+of `W`. -/
+theorem cocharacterWeightSpace_eq_comap_of_injective (f : Comodule.Hom R H V W)
+    (hf : Function.Injective f) (a : ℤ) :
+    l.cocharacterWeightSpace V a = (l.cocharacterWeightSpace W a).comap f.toLinearMap :=
+  ((l.isStrict_cocharacterWeightSpace f).comap_eq_of_injective hf a).symm
 
 -- A filtration step is a sum of weight submodules over a set of characters.
 private theorem weightFiltration_eq_iSup_mem (V : Type*) [AddCommMonoid V] [Module R V]
