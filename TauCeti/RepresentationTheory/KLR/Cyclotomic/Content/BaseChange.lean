@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Basic
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Restrict
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange
-public import TauCeti.RepresentationTheory.KLR.Content.BaseChange
+public import TauCeti.RepresentationTheory.KLR.Content.Restrict.BaseChange
 
 /-!
 # Scalar extension of fixed-content cyclotomic quotients
@@ -22,6 +22,9 @@ Along a surjective coefficient map, `contentQuotientKerEquiv` identifies the spe
 with the original block modulo the coefficient kernel times that block. Its representative
 formula agrees with ambient coefficient change. The construction follows the ambient
 `CyclotomicQuiverHeckeAlgebra.quotientKerEquiv`.
+
+For arbitrary colour sets, the comparison on the finite support of the content gives
+`ContentCyclotomicQuiverHeckeAlgebra.baseChangeAlgEquiv`. It also commutes with the quotient map.
 
 ## References
 
@@ -213,3 +216,82 @@ theorem map_val_eq_zero_iff (f : k →+* k') (hP : P.map f = P')
   exact Submodule.Quotient.mk_eq_zero _
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
+
+namespace TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
+
+variable {I k k' : Type*} [DecidableEq I] [CommRing k] [CommRing k'] [Algebra k k']
+  {A : SymmetrizableDatum I} {P : Parameters A k} {P' : Parameters A k'} {Λ : I → ℕ}
+  (hP : P.map (algebraMap k k') = P') (ν : I →₀ ℕ)
+
+/-- Scalar extension of a fixed-content cyclotomic quotient is the cyclotomic quotient of the
+scalar-extended parameters, even for an infinite colour type. -/
+def baseChangeAlgEquiv :
+    k' ⊗[k] ContentCyclotomicQuiverHeckeAlgebra P Λ ν ≃ₐ[k']
+      ContentCyclotomicQuiverHeckeAlgebra P' Λ ν :=
+  CyclotomicQuiverHeckeAlgebra.contentBaseChangeAlgEquiv
+    ((P.restrict_map _ _).symm.trans
+      (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP))
+    (ν.subtypeDomain (· ∈ ν.support))
+
+/-- On pure tensors the comparison applies cyclotomic coefficient change on the support. -/
+@[simp]
+theorem val_baseChangeAlgEquiv_tmul (a : k') (x : ContentCyclotomicQuiverHeckeAlgebra P Λ ν) :
+    (baseChangeAlgEquiv hP ν (a ⊗ₜ[k] x)).val =
+      a • CyclotomicQuiverHeckeAlgebra.map (algebraMap k k')
+        ((P.restrict_map _ _).symm.trans
+          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP))
+        x.val :=
+  CyclotomicQuiverHeckeAlgebra.val_contentBaseChangeAlgEquiv_tmul _ _ _ _
+
+/-- Scalar extension commutes with the quotient map from the fixed-content quiver Hecke
+algebra to its cyclotomic quotient. -/
+@[simp]
+theorem baseChangeAlgEquiv_contentMkAlgHom (x : k' ⊗[k] ContentQuiverHeckeAlgebra P ν) :
+    baseChangeAlgEquiv hP ν
+        (Algebra.TensorProduct.map (AlgHom.id k' k')
+          (CyclotomicQuiverHeckeAlgebra.contentMkAlgHom
+            (Λ := fun c : ν.support => Λ c) (ν.subtypeDomain (· ∈ ν.support))) x) =
+      CyclotomicQuiverHeckeAlgebra.contentMkAlgHom (ν.subtypeDomain (· ∈ ν.support))
+        (ContentQuiverHeckeAlgebra.baseChangeAlgEquiv hP ν x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a z =>
+    apply Subtype.ext
+    simp
+  | add x y hx hy => simp [hx, hy]
+
+section Embedding
+
+open CyclotomicQuiverHeckeAlgebra
+
+variable {J : Type*} [Fintype J] [DecidableEq J] {B : SymmetrizableDatum J}
+  {Q : Parameters B k} {Q' : Parameters B k'} {Λ' : J → ℕ}
+  (hQ : Q.map (algebraMap k k') = Q') (f : J ↪ I)
+  (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j)
+  (h' : ∀ i j, P'.Q (f i) (f j) = Q'.Q i j)
+  (hΛ : ∀ j, Λ (f j) = Λ' j) {μ : J →₀ ℕ} (hμ : μ.embDomain f = ν)
+
+/-- Computing a fixed-content cyclotomic quotient on a larger finite colour set commutes
+with scalar extension. -/
+theorem algEquivOfEmbedding_symm_contentBaseChangeAlgEquiv
+    (x : k' ⊗[k]
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := Q) (n := ν.degree)
+        (Λ := Λ') μ).Corner) :
+    (algEquivOfEmbedding f h' hΛ hμ).symm (contentBaseChangeAlgEquiv hQ μ x) =
+      baseChangeAlgEquiv hP ν
+        (Algebra.TensorProduct.map (AlgHom.id k' k')
+          (algEquivOfEmbedding f h hΛ hμ).symm.toAlgHom x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a z =>
+    apply Subtype.ext
+    simp only [val_algEquivOfEmbedding_symm_apply, val_contentBaseChangeAlgEquiv_tmul,
+      _root_.map_smul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
+      val_baseChangeAlgEquiv_tmul]
+    obtain ⟨w, hw⟩ := mkAlgHom_surjective z.val
+    rw [← hw]
+    simp only [map_mkAlgHom, restrictColors_mkAlgHom]
+    rw [QuiverHeckeAlgebra.restrictColors_map]
+  | add x y hx hy => simp [hx, hy]
+
+end Embedding
+
+end TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
