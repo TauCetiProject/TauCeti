@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Zero
-public import TauCeti.AlgebraicGeometry.LineBundle.Effective
+public import TauCeti.AlgebraicGeometry.Cohomology.Genus
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.PicZero
-import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
-import TauCeti.AlgebraicGeometry.Cohomology.Trivial
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 
@@ -36,9 +35,15 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 universe u
 
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [IsIntegral X] [IsProper (X ↘ Spec (.of k))]
-  [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
   (hdim : ∀ x : X, coheight x ≤ 1)
+
+include hdim in
+private theorem relativeDimensionLE_of_coheight_le : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
+  (relativeDimensionLE_iff_of_field _).mpr (by
+    exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le hdim)
+
+variable [IsIntegral X] [IsProper (X ↘ Spec (.of k))]
+  [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
   (hg : X.genus k = 0)
 
 include hdim hg in
@@ -48,44 +53,33 @@ theorem eulerDegree_eq_zero_iff_of_genus_eq_zero (a : LineBundleClass X) :
   refine ⟨fun ha ↦ ?_, fun h ↦ h ▸ eulerDegree_one k⟩
   obtain ⟨L, rfl⟩ := mk_surjective a
   rw [eulerDegree_mk] at ha
-  have hd : topologicalKrullDim X ≤ 1 := by
-    exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le hdim
-  have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr (by simpa using hd)
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hd 0
+  have := relativeDimensionLE_of_coheight_le (k := k) hdim
   have hp := Scheme.Modules.finrank_cohomology_zero_trivial_pos (X := X) k
   have he := L.eulerDegree_eq_finrank_sub k
   rw [ha, ← Scheme.genus_def, hg] at he
   have hpos : 0 < Module.finrank k (Scheme.Modules.Cohomology L.obj 0) := by omega
-  have := Module.nontrivial_of_finrank_pos hpos
-  obtain ⟨v, hv⟩ := exists_ne (0 : Scheme.Modules.Cohomology L.obj 0)
-  exact (L.eulerDegree_eq_zero_iff_of_ne_zero k (Scheme.Modules.cohomologyZeroEquiv L.obj v)
-    ((AddEquiv.map_ne_zero_iff _).mpr hv)).mp ha
+  obtain ⟨s, hs⟩ := (Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper k L.obj).mp hpos
+  exact (L.eulerDegree_eq_zero_iff_of_ne_zero k s hs).mp ha
 
 include hdim hg in
 /-- Degree is injective on line-bundle classes of a proper integral genus-zero curve. -/
 theorem eulerDegree_injective_of_genus_eq_zero :
     Function.Injective (eulerDegree k : LineBundleClass X → ℤ) := by
   intro a b hab
-  have hd : topologicalKrullDim X ≤ 1 := by
-    exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le hdim
-  have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr (by simpa using hd)
-  have := Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one k hd 0
+  have := relativeDimensionLE_of_coheight_le (k := k) hdim
   apply mul_inv_eq_one.mp
   rw [← eulerDegree_eq_zero_iff_of_genus_eq_zero hdim hg, eulerDegree_mul_of_isIntegral,
     eulerDegree_inv_of_isIntegral, hab, add_neg_cancel]
 
 include hdim hg in
 /-- A line bundle pulls back to the trivial bundle on a proper integral genus-zero curve
-exactly when its degree is zero or the map is constant. The target may be singular. -/
+exactly when its degree is zero or the map is constant. Both schemes are proper integral
+curves over the same field, allowing dimension zero and singular targets. -/
 theorem pullback_eq_one_iff_of_genus_eq_zero {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
     [IsIntegral Y] [IsProper (Y ↘ Spec (.of k))] [RelativeDimensionLE 1 (Y ↘ Spec (.of k))]
     (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (a : LineBundleClass Y) :
     pullback f a = 1 ↔ eulerDegree k a = 0 ∨ (Set.range f).Subsingleton := by
-  have : RelativeDimensionLE 1 (X ↘ Spec (.of k)) :=
-    (relativeDimensionLE_iff_of_field _).mpr (by
-      exact_mod_cast TauCeti.topologicalKrullDim_le_of_forall_coheight_le hdim)
+  have := relativeDimensionLE_of_coheight_le (k := k) hdim
   rw [← eulerDegree_eq_zero_iff_of_genus_eq_zero hdim hg, eulerDegree_pullback_eq_zero_iff]
 
 variable [∀ x : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (x : X))]
