@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Modulus
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Products of moduli
@@ -25,12 +26,16 @@ Iwasawa theory.
 * `Modulus.mul_finitePart`, `Modulus.mul_infinitePart`: the components of a product.
 * `Modulus.dvd_mul_right`, `Modulus.dvd_mul_left`, `Modulus.mul_dvd_mul`: a product is divisible
   by its factors, and is monotone in both of them.
+* `Modulus.finitePart_dvd_of_finitePart_mul_dvd_mul_right` cancels a common factor
+  in divisibility of finite parts.
 * `Modulus.one_mul`, `Modulus.mul_one`, `Modulus.mul_comm`, `Modulus.mul_assoc`: the trivial
   modulus is a unit for the product, which is commutative and associative.
 * `Modulus.support_mul`, `Modulus.exponent_mul`: a product has the union of the supports and the
   sum of the exponents.
 * `Modulus.ofIdeal_mul_ofIdeal`, `Modulus.spanNat_mul`: the product of purely finite moduli is
   the modulus of the product ideal.
+* `span_singleton_mem_integralIdealsPrimeTo_mul_iff` tests a nonzero generator
+  for coprimality with the product by checking that both residues are units.
 * `Modulus.exists_forall_dvd`: finitely many moduli have a common multiple.
 -/
 
@@ -76,6 +81,11 @@ theorem dvd_mul_left (m n : Modulus K) : m ∣ n * m :=
 theorem mul_dvd_mul {m m' n n' : Modulus K} (hm : m ∣ m') (hn : n ∣ n') : m * n ∣ m' * n' :=
   dvd_iff.mpr ⟨by simpa using _root_.mul_dvd_mul (dvd_iff.mp hm).1 (dvd_iff.mp hn).1,
     by simpa using Finset.union_subset_union (dvd_iff.mp hm).2 (dvd_iff.mp hn).2⟩
+
+/-- A common nonzero factor cancels from divisibility of finite parts. -/
+theorem finitePart_dvd_of_finitePart_mul_dvd_mul_right {m n f : Modulus K}
+    (h : (m * f).finitePart ∣ (n * f).finitePart) : m.finitePart ∣ n.finitePart := by
+  simpa only [mul_finitePart, mul_dvd_mul_iff_right f.finitePart_ne_zero] using h
 
 /-- The trivial modulus is a left unit for the product. -/
 @[simp] theorem one_mul (m : Modulus K) : one K * m = m := by
@@ -132,5 +142,14 @@ theorem spanNat_mul (a b : ℕ) [NeZero a] [NeZero b] :
   ext <;> simp [Ideal.span_singleton_mul_span_singleton]
 
 end Modulus
+
+/-- A nonzero principal ideal is prime to a product exactly when both residues are units. -/
+theorem span_singleton_mem_integralIdealsPrimeTo_mul_iff {𝔮 𝔣 : Modulus K} {a : 𝓞 K} (ha : a ≠ 0) :
+    Ideal.span {a} ∈ integralIdealsPrimeTo (𝔮 * 𝔣) ↔
+      IsUnit (Ideal.Quotient.mk 𝔮.finitePart a) ∧ IsUnit (Ideal.Quotient.mk 𝔣.finitePart a) := by
+  rw [Modulus.mem_integralIdealsPrimeTo, Modulus.isCoprimeTo_iff_sup_eq_top,
+    ne_eq, Ideal.span_singleton_eq_bot, and_iff_right ha]
+  simp only [Modulus.mul_finitePart, Ideal.Quotient.isUnit_mk_iff,
+    ← Ideal.isCoprime_iff_sup_eq, IsCoprime.mul_right_iff]
 
 end TauCeti.GlobalNumberFields

@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.Topology.Stratification.Finite
+import TauCeti.Order.Disjoint
 
 /-!
 # Constructible stratifications of schemes
@@ -266,11 +267,10 @@ noncomputable def inf (T : X.ConstructibleStratification U) : X.ConstructibleStr
   pairwise_disjoint_range := by
     rintro ⟨i, j⟩ ⟨i', j'⟩ h
     simp only [Pullback.range_fst_comp]
-    by_cases hi : i = i'
-    · subst hi
-      have hj : j ≠ j' := fun hj ↦ h (by rw [hj])
-      exact (T.pairwise_disjoint_range hj).mono Set.inter_subset_right Set.inter_subset_right
-    · exact (S.pairwise_disjoint_range hi).mono Set.inter_subset_left Set.inter_subset_left
+    exact S.pairwise_disjoint_range.disjoint_uncurry
+      (fun _ _ _ hj ↦ (T.pairwise_disjoint_range hj).mono Set.inter_subset_right
+        Set.inter_subset_right)
+      (fun _ _ ↦ Set.inter_subset_left) h
   iUnion_range := by
     simp only [Pullback.range_fst_comp, Set.iUnion_prod']
     rw [← Set.iUnion_inter_iUnion (fun i ↦ Set.range (S.f i)) fun j ↦ Set.range (T.f j),

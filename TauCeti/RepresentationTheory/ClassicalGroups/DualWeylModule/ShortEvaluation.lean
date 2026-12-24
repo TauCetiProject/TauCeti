@@ -10,6 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
+import Mathlib.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
@@ -166,5 +168,25 @@ theorem norm_star_smul_evalVector_mul_dotProduct_gramMatrix_mulVec_le
   simp only [smul_eq_mul, norm_mul, norm_star]
   rw [← mul_assoc, ← sq]
   exact mul_le_mul_of_nonneg_left hb (sq_nonneg _)
+
+/-- If every `‖σ (B a i)‖ ≤ C`, every `‖σ (D a i)‖ ≤ C` and every `‖σ (x a i)‖ ≤ 1`, the
+squared Gram norm of `σ ∘ (det D • evalVector μ hμ (B * x))` is at most
+`(N! Cᴺ)² (N (N C)²)^{|μ|}`; the factor `(N! Cᴺ)²` accounts for the determinant `det D`. -/
+theorem norm_star_det_smul_evalVector_mul_dotProduct_gramMatrix_mulVec_le
+    {R 𝕜 : Type*} [CommRing R] [RCLike 𝕜] {N n : ℕ}
+    (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) (B D : Matrix (Fin N) (Fin N) R)
+    (x : Matrix (Fin N) (Fin n) R) (σ : R →+* 𝕜) {C : ℝ}
+    (hB : ∀ a i, ‖σ (B a i)‖ ≤ C) (hD : ∀ a i, ‖σ (D a i)‖ ≤ C)
+    (hx : ∀ a i, ‖σ (x a i)‖ ≤ 1) :
+    let v := σ ∘ (D.det • evalVector μ hμ (B * x))
+    ‖star v ⬝ᵥ (gramMatrix 𝕜 N μ *ᵥ v)‖ ≤
+      ((N.factorial : ℝ) * C ^ N) ^ 2 * ((N : ℝ) * ((N : ℝ) * C) ^ 2) ^ μ.card := by
+  have h := norm_star_smul_evalVector_mul_dotProduct_gramMatrix_mulVec_le μ hμ B x D.det σ hB hx
+  dsimp only at h ⊢
+  refine h.trans ?_
+  have hd : ‖σ D.det‖ ≤ N.factorial * C ^ N := by
+    simpa [RingHom.map_det] using Matrix.det_le (abv := NormedField.toAbsoluteValue 𝕜)
+      (A := D.map σ) (x := C) fun a b ↦ hD a b
+  gcongr
 
 end TauCeti.DualWeylModule

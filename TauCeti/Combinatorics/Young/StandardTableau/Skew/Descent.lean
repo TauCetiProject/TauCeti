@@ -112,9 +112,9 @@ theorem mem_descents_iff_exists_cells {T : SkewStandardYoungTableau inner outer}
 
 /-- The descents of a standard skew tableau with `n` cells lie in `{0, …, n - 2}`. -/
 theorem descents_subset_range (T : SkewStandardYoungTableau inner outer) :
-    T.descents ⊆ Finset.range (outer.card - inner.card - 1) := fun i hi => by
-  have := (mem_descents.mp hi).1
-  exact Finset.mem_range.mpr (by omega)
+    T.descents ⊆ Finset.range (outer.card - inner.card - 1) := by
+  rw [descents]
+  exact descentSet_subset_range _
 
 /-- **The dichotomy for consecutive labels**: if the cell `b` carries the label after that of `a`,
 then exactly one of the following holds: `b` lies in a row strictly below `a`, or `b` lies in a
