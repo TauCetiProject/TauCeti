@@ -216,26 +216,6 @@ private theorem deriv_coneWeight_mul_energyDensity_sub_le (hε : ε ≠ 0) (t : 
       = -(d * (energyDensity w t x - a * q)) := by ring
     _ ≤ 0 := neg_nonpos.2 (mul_nonneg hd (sub_nonneg.2 haq))
 
-/-- The arithmetic behind the bound on the source term: if `|P| ≤ C (|w| + |a| + |g|)`, then
-`a (P + w) ≤ (4|C| + 1) e` for the energy `e = (a² + g² + w²) / 2`. -/
-private theorem mul_add_le_energy {a g w P C : ℝ} (hg : 0 ≤ g) (hP : |P| ≤ C * (|w| + |a| + g)) :
-    a * (P + w) ≤ (4 * |C| + 1) * ((a ^ 2 + g ^ 2 + w ^ 2) / 2) := by
-  obtain ⟨e, he⟩ : ∃ e, e = (a ^ 2 + g ^ 2 + w ^ 2) / 2 := ⟨_, rfl⟩
-  rw [← he]
-  have hwa : |a| * |w| ≤ e := by
-    linarith [he, two_mul_le_add_sq |a| |w|, sq_abs a, sq_abs w, sq_nonneg g]
-  have haa : |a| * |a| ≤ 2 * e := by nlinarith [sq_abs a, sq_nonneg w, sq_nonneg g]
-  have hag : |a| * g ≤ e := by
-    linarith [he, two_mul_le_add_sq |a| g, sq_abs a, sq_nonneg w]
-  have hP' : |P| ≤ |C| * (|w| + |a| + g) :=
-    hP.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity))
-  calc a * (P + w) ≤ |a| * (|P| + |w|) :=
-        (le_abs_self _).trans (by rw [abs_mul]; gcongr; exact abs_add_le P w)
-    _ ≤ |a| * (|C| * (|w| + |a| + g) + |w|) := by gcongr
-    _ = |C| * (|a| * |w| + |a| * |a| + |a| * g) + |a| * |w| := by ring
-    _ ≤ |C| * (e + 2 * e + e) + e := by gcongr
-    _ = (4 * |C| + 1) * e := by ring
-
 /-- The time derivative of the weighted energy density is integrable at every time. -/
 private theorem integrable_fderiv_coneEnergyDensity [MeasurableSpace E] [BorelSpace E]
     (hw : ContDiff ℝ 2 (uncurry w)) (hε : ε ≠ 0) (t : ℝ) :
@@ -258,11 +238,29 @@ private theorem coneWeight_mul_source_le {C t : ℝ}
   rcases (coneWeight_nonneg (ε := ε) (c := 1) (R := R) (x₀ := x₀) t x).eq_or_lt with h | h
   · simp [← h]
   refine (mul_le_mul_of_nonneg_left ?_ h.le).trans_eq (mul_left_comm _ _ _)
-  rw [energyDensity]
-  simp only [timeDeriv_def] at hP
-  exact mul_add_le_energy (norm_nonneg _)
-    (norm_gradient_eq_norm_fderiv (w t) x ▸ hP x (by
-      simpa only [one_mul] using support_coneWeight_subset t (Function.mem_support.mpr h.ne')))
+  set a := deriv (fun s ↦ w s x) t
+  set g := ‖∇ (w t) x‖
+  set e := energyDensity w t x
+  have he : e = (a ^ 2 + g ^ 2 + w t x ^ 2) / 2 := rfl
+  have hwa : |a| * |w t x| ≤ e := by
+    linarith [he, two_mul_le_add_sq |a| |w t x|, sq_abs a, sq_abs (w t x), sq_nonneg g]
+  have haa : |a| * |a| ≤ 2 * e := by
+    rw [← sq, sq_abs]
+    linarith [he, sq_nonneg (w t x), sq_nonneg g]
+  have hag : |a| * g ≤ e := by
+    linarith [he, two_mul_le_add_sq |a| g, sq_abs a, sq_nonneg (w t x)]
+  have hP' : |waveOp w t x| ≤ |C| * (|w t x| + |a| + g) := by
+    have hx : x ∈ ball x₀ (R - t) := by
+      simpa only [one_mul] using support_coneWeight_subset t (Function.mem_support.mpr h.ne')
+    have h1 := hP x hx
+    rw [timeDeriv_def, ← norm_gradient_eq_norm_fderiv] at h1
+    exact h1.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity))
+  calc a * (waveOp w t x + w t x) ≤ |a| * (|waveOp w t x| + |w t x|) :=
+        (le_abs_self _).trans (by rw [abs_mul]; gcongr; exact abs_add_le _ _)
+    _ ≤ |a| * (|C| * (|w t x| + |a| + g) + |w t x|) := by gcongr
+    _ = |C| * (|a| * |w t x| + |a| * |a| + |a| * g) + |a| * |w t x| := by ring
+    _ ≤ |C| * (e + 2 * e + e) + e := by gcongr
+    _ = (4 * |C| + 1) * e := by ring
 
 /-- **The differential inequality for the local energy.** If `|∂ₜ²w - Δw| ≤ C (|w| + |∂ₜw| +
 ‖Dw‖)` on the slice of the cone at time `t ≥ 0`, then `∫ ∂ₜ(φ e) ≤ (4|C| + 1) ∫ φ e`. Green's
@@ -427,9 +425,10 @@ private theorem exists_abs_waveOp_sub_le (hu : ContDiff ℝ 2 (uncurry u))
       (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith))) hx⟩
   have hdu := (hu.uncurry_left t).differentiable two_ne_zero x
   have hdv := (hv.uncurry_left t).differentiable two_ne_zero x
-  have hwave := waveOp_sub (hu.uncurry_right x).contDiffAt (hv.uncurry_right x).contDiffAt
+  have hwave := (hu.uncurry_right x).contDiffAt.waveOp_sub
+    (hv.uncurry_right x).contDiffAt
     (hu.uncurry_left t).contDiffAt (hv.uncurry_left t).contDiffAt
-  have hdt := timeDeriv_sub ((hu.uncurry_right x).differentiable two_ne_zero t)
+  have hdt := ((hu.uncurry_right x).differentiable two_ne_zero t).timeDeriv_sub
     ((hv.uncurry_right x).differentiable two_ne_zero t)
   rw [hwave, hue t ht x hx, hve t ht x hx, ← Real.dist_eq]
   refine (hL.dist_le_mul _ (Or.inl (mem_image_of_mem ju hp)) _
@@ -461,7 +460,7 @@ theorem _root_.ContDiff.eq_of_waveOp_eq_of_eqOn_initial (hu : ContDiff ℝ 2 (un
   obtain ⟨C, hC⟩ := exists_abs_waveOp_sub_le hu hv hF hue hve
   exact sub_eq_zero.1 ((hu.sub hv).eq_zero_of_abs_waveOp_le (w := u - v) hC
     (fun _ hy ↦ sub_eq_zero.2 (h₀ hy)) (fun y hy ↦ by
-      rw [timeDeriv_sub ((hu.uncurry_right y).differentiable two_ne_zero 0)
+      rw [((hu.uncurry_right y).differentiable two_ne_zero 0).timeDeriv_sub
         ((hv.uncurry_right y).differentiable two_ne_zero 0), h₁ hy, sub_self]) ht hx)
 
 /-- **Finite speed of propagation for semilinear wave equations, closed form.** Let `u` and `v` be
