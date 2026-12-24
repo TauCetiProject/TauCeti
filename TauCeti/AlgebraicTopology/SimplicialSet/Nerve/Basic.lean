@@ -67,6 +67,8 @@ with a constant simplicial set.
   faces of an outer `3`-horn.
 * `CategoryTheory.nerve.objEquiv`, `CategoryTheory.nerve.isDiscreteIso`: simplex equivalence for
   `nerve C` and nerve of a discrete category.
+* `CategoryTheory.Functor.mono_nerveMap`: the nerve of a faithful functor that is injective on
+  objects is a monomorphism.
 * `TauCeti.nerveMap_injective`, `TauCeti.nerveMap_const`: injectivity of `nerveMap` (extending
   `CategoryTheory.nerveFunctor.faithful` from `Cat.{u, u}` to `Cat.{v, u}`) and action on constant
   functors.
@@ -361,6 +363,11 @@ theorem objEquiv_symm_eq {n : ℕ} (s : ComposableArrows C n) :
     (s : (nerve C) _⦋n⦌) :
     objEquiv ((nerveMap F).app (op ⦋n⦌) s) = (F.mapComposableArrows n).obj (objEquiv s) := (rfl)
 
+/-- The nerve of a functor `F` applies `F` to each object of a chain. -/
+@[simp] theorem nerveMap_app_obj {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : SimplexCategoryᵒᵖ}
+    (s : (nerve C).obj n) (i : Fin (n.unop.len + 1)) :
+    ((nerveMap F).app n s).obj i = F.obj (s.obj i) := (rfl)
+
 @[simp] theorem nerveMap_app_objEquiv_symm {D : Type u} [Category.{v} D] (F : C ⥤ D) {n : ℕ}
     (s : ComposableArrows C n) :
     (nerveMap F).app (op ⦋n⦌) (objEquiv.symm s) = objEquiv.symm ((F.mapComposableArrows n).obj s) :=
@@ -472,6 +479,17 @@ namespace CategoryTheory.Functor
 @[simp] theorem nerveMap_comp {C D E : Type u} [Category.{v} C] [Category.{v} D]
     [Category.{v} E] (F : C ⥤ D) (G : D ⥤ E) : nerveMap (F ⋙ G) = nerveMap F ≫ nerveMap G :=
   rfl
+
+/-- The nerve of a faithful functor that is injective on objects is a monomorphism. -/
+theorem mono_nerveMap {C D : Type u} [Category.{v} C] [Category.{v} D] (F : C ⥤ D) [F.Faithful]
+    (hF : Function.Injective F.obj) : Mono (nerveMap F) := by
+  refine (NatTrans.mono_iff_mono_app _).2 fun ⟨⟨n⟩⟩ ↦ (mono_iff_injective _).2 fun s t h ↦ ?_
+  replace h := congrArg nerve.objEquiv h
+  rw [nerve.objEquiv_nerveMap_app, nerve.objEquiv_nerveMap_app] at h
+  refine nerve.objEquiv.injective (CategoryTheory.Functor.ext
+    (fun i ↦ hF (by simpa using CategoryTheory.Functor.congr_obj h i))
+    fun i j f ↦ F.map_injective ?_)
+  simpa [eqToHom_map] using CategoryTheory.Functor.congr_hom h f
 
 end CategoryTheory.Functor
 

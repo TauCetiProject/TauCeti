@@ -47,8 +47,10 @@ open TauCeti
 
 universe u v w x
 
-variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [Bialgebra R H]
-  [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
+section
+
+variable {R : Type u} {H : Type v} {X : Type w} [CommSemiring R] [Semiring H] [Bialgebra R H]
+  [Monoid X] (π : H →ₐc[R] MonoidAlgebra R X)
 
 /-- The cocharacter `𝔾ₘ → D(X) → G` given by a cocharacter `ψ` of the diagonalizable group
 `D(X)`, where `π` presents the group morphism `D(X) → G`. -/
@@ -81,6 +83,11 @@ theorem cocharacter_id_comp (ψ : X →* Multiplicative ℤ) :
     ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ).comp π = π.cocharacter ψ := by
   ext h : 1
   simp only [cocharacter, BialgHom.comp_apply, BialgHom.id_apply]
+
+end
+
+variable {R : Type u} {H : Type v} {X : Type w} [CommRing R] [CommRing H] [Bialgebra R H]
+  [CommGroup X] (π : H →ₐc[R] MonoidAlgebra R X)
 
 /-- The cocharacter of `ψ` factors through `D(X)`, so it kills every function vanishing on
 `D(X)`. -/
