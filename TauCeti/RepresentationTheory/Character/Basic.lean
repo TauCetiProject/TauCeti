@@ -69,10 +69,11 @@ Over a field of characteristic zero, a finite-dimensional representation of a fi
 character sums to `0` has norm `∑ g, σ g = 0`
 (`Representation.norm_eq_zero_of_sum_character_eq_zero`). Applied to a space of linear maps, this
 shows that, for a homomorphism `i : G →* H` from a finite group and `s ∈ H`, the twisted character
-sum `∑ g, χ_τ(i g * s) • ρ g` vanishes when `χ_τ ∘ i` is orthogonal to `χ_ρ`
+sum `∑ g, χ_τ(i g * s) • ρ g` vanishes when `∑ g, χ_τ(i g) χ_ρ(g) = 0`
 (`Representation.sum_character_mul_smul_eq_zero`). Hence the character sum
 `∑ g, χ_τ(g⁻¹) • ρ g` of `τ` acting in a finite-dimensional `ρ` vanishes exactly when the
-characters are orthogonal (`Representation.sum_character_inv_smul_eq_zero_iff`), as in
+characters are orthogonal, that is `∑ g, χ_τ(g⁻¹) χ_ρ(g) = 0`
+(`Representation.sum_character_inv_smul_eq_zero_iff`), as in
 `New.IsChar.asAlgebraHom_groupAlgElem_eq_zero_iff` in
 `src/Lib/General/Groups/CharacterTheory.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
