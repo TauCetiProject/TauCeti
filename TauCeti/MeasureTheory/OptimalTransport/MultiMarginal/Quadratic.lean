@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 public import TauCeti.MeasureTheory.OptimalTransport.Cost.CyclicalMonotonicity
 public import TauCeti.MeasureTheory.OptimalTransport.MultiMarginal.Pair
+import TauCeti.Analysis.Normed.Group.WeightedVariance
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Optimality conditions for the quadratic multi-marginal problem
@@ -26,22 +28,24 @@ whole configuration, it is optimal for the cost of the configuration with its `j
 replaced (`TauCeti.Measure.IsMultiCoupling.isOptimalCoupling_map_prodMk`). This cost is
 continuous, so when the minimum is finite the support of that plan is cyclically monotone
 (`TauCeti.IsOptimalCoupling.isCyclicallyMonotone_support`). Exchanging the `j`th coordinates of
-two configurations `x`, `y` in the support therefore does not lower their total cost, which by
-`Finset.sum_mul_norm_sub_sq_update_add_update` means
+two configurations `x`, `y` in the support therefore does not lower their total cost, which for
+`w j ≠ 0` means, by `Finset.sum_mul_norm_sub_sq_update_add_update`,
 
 `w j * ‖x j - y j‖ ^ 2 ≤ ⟪m x - m y, x j - y j⟫`.
 
-By Cauchy–Schwarz, `w j * ‖x j - y j‖ ≤ ‖m x - m y‖` there, so for `w j ≠ 0` the `j`th point of a
-configuration in the support is a `w j⁻¹`-Lipschitz function of its weighted mean.
+By Cauchy–Schwarz, `w j * ‖x j - y j‖ ≤ ‖m x - m y‖` there, so the `j`th point of a configuration
+in the support is a `w j⁻¹`-Lipschitz function of its weighted mean.
 
 Only the Borel sets of `E` need to be measurable, and `E` is assumed separable.
 
 ## Main statements
 
-* `TauCeti.exists_isClosed_forall_mul_norm_sub_sq_le_inner` — an optimal multi-coupling of finite
-  cost is concentrated on a closed set on which `w j * ‖x j - y j‖ ^ 2 ≤ ⟪m x - m y, x j - y j⟫`.
-* `TauCeti.exists_isClosed_lipschitzOnWith_forall_eq_apply` — on such a closed set of full
-  measure, the `j`th point is a `w j⁻¹`-Lipschitz function of the weighted mean.
+* `TauCeti.exists_isClosed_forall_mul_norm_sub_sq_le_inner` — for every index `j` of positive
+  weight, an optimal multi-coupling of finite cost is concentrated on a closed set on which
+  `w j * ‖x j - y j‖ ^ 2 ≤ ⟪m x - m y, x j - y j⟫`.
+* `TauCeti.exists_isClosed_lipschitzOnWith_forall_eq_apply` — for every index `j` of positive
+  weight, on such a closed set of full measure the `j`th point is a `w j⁻¹`-Lipschitz function of
+  the weighted mean.
 
 ## References
 
@@ -153,16 +157,9 @@ theorem exists_isClosed_lipschitzOnWith_forall_eq_apply
       calc (w j : ℝ) * ‖x j - y j‖ * ‖x j - y j‖ = (w j : ℝ) * ‖x j - y j‖ ^ 2 := by ring
         _ ≤ ⟪m x - m y, x j - y j⟫ := hmono x hx y hy
         _ ≤ ‖m x - m y‖ * ‖x j - y j‖ := real_inner_le_norm _ _
-  -- A choice of a configuration in `S` with given weighted mean recovers its `j`th point.
-  set g : E → E := fun z ↦ invFunOn m S z j
-  have hg (x : ι → E) (hx : x ∈ S) : g (m x) = x j := by
-    obtain ⟨hmem, heq⟩ := invFunOn_pos (b := m x) ⟨x, hx, rfl⟩
-    have h := hnorm _ hmem x hx
-    rw [heq, sub_self, norm_zero, mul_zero] at h
-    exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
-  refine ⟨S, g, hSc, hS, LipschitzOnWith.of_dist_le_mul ?_, hg⟩
-  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-  rw [hg x hx, hg y hy, dist_eq_norm, dist_eq_norm, NNReal.coe_inv]
-  exact hnorm x hx y hy
+  obtain ⟨g, hgL, hg⟩ := exists_lipschitzOnWith_image_of_dist_le (f := fun x ↦ x j) (p := m)
+    (K := (w j)⁻¹) fun x hx y hy ↦ by
+      simpa only [dist_eq_norm, NNReal.coe_inv] using hnorm x hx y hy
+  exact ⟨S, g, hSc, hS, hgL, hg⟩
 
 end TauCeti

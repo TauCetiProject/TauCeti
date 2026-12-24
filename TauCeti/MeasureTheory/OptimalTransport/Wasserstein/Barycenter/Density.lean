@@ -52,7 +52,8 @@ This argument uses neither the regularity of Brenier potentials nor the Monge–
   `TauCeti.absolutelyContinuous_of_isMinOn_sum_mul_wassersteinEDist_sq` and
   `TauCeti.eLpNorm_rnDeriv_top_le_of_isMinOn_sum_mul_wassersteinEDist_sq` — **the Agueh–Carlier
   density bound** for quadratic barycenters of finite cost;
-  `TauCeti.WassersteinSpace.eLpNorm_rnDeriv_top_le_of_isFrechetBarycenter` is its form for
+  `TauCeti.WassersteinSpace.absolutelyContinuous_of_isFrechetBarycenter` and
+  `TauCeti.WassersteinSpace.eLpNorm_rnDeriv_top_le_of_isFrechetBarycenter` are its forms for
   Fréchet barycenters in `P₂(E)`.
 
 ## References
@@ -160,8 +161,6 @@ theorem le_smul_of_isMinOn_sum_mul_wassersteinEDist_sq (hw : ∑ i, w i = 1) {μ
     (ρ : Measure E) [IsFiniteMeasureOnCompacts ρ] [ρ.IsAddLeftInvariant] {M : ℝ≥0∞}
     (hμ : μ j ≤ M • ρ) :
     ν ≤ ((w j : ℝ≥0∞)⁻¹ ^ finrank ℝ E * M) • ρ := by
-  have := isProbabilityMeasure_of_sum_mul_wassersteinEDist_rpow_ne_top (Finset.mem_univ j)
-    (ENNReal.coe_ne_zero.2 hj) two_pos (by simpa only [ENNReal.rpow_two] using hfin)
   obtain ⟨γ, hγ, hmin, hγfin, rfl⟩ := exists_isMinOn_lintegral_map_eq hw hν hfin
   exact map_sum_smul_le_smul_of_isMinOn hw hγ hmin hγfin hj ρ hμ
 
@@ -177,8 +176,6 @@ theorem absolutelyContinuous_of_isMinOn_sum_mul_wassersteinEDist_sq (hw : ∑ i,
     (hfin : ∑ i, (w i : ℝ≥0∞) * wassersteinEDist 2 ν (μ i) ^ 2 ≠ ∞) {j : ι} (hj : w j ≠ 0)
     (ρ : Measure E) [IsFiniteMeasureOnCompacts ρ] [ρ.IsAddLeftInvariant] (hμ : μ j ≪ ρ) :
     ν ≪ ρ := by
-  have := isProbabilityMeasure_of_sum_mul_wassersteinEDist_rpow_ne_top (Finset.mem_univ j)
-    (ENNReal.coe_ne_zero.2 hj) two_pos (by simpa only [ENNReal.rpow_two] using hfin)
   obtain ⟨γ, hγ, hmin, hγfin, rfl⟩ := exists_isMinOn_lintegral_map_eq hw hν hfin
   exact absolutelyContinuous_map_sum_smul_of_isMinOn hw hγ hmin hγfin hj ρ hμ
 
@@ -205,11 +202,29 @@ theorem eLpNorm_rnDeriv_top_le_of_isMinOn_sum_mul_wassersteinEDist_sq (hw : ∑ 
     le_smul_of_isMinOn_sum_mul_wassersteinEDist_sq hw hν hfin hj ρ
       ((Measure.eLpNorm_rnDeriv_top_le_iff hμ).1 le_rfl)
 
+/-- **Absolute continuity of quadratic barycenters in `P₂(E)`.** For weights summing to `1` and
+laws `μ i` of finite second moment on a finite-dimensional real inner product space `E`, let `ν` be
+a quadratic Fréchet barycenter in `P₂(E)` of `∑ i, w i • δ_{μ i}`. If `μ j ≪ ρ` for an index `j` of
+positive weight and a left-invariant measure `ρ` finite on compact sets, such as an additive Haar
+measure, then `ν ≪ ρ`. -/
+theorem WassersteinSpace.absolutelyContinuous_of_isFrechetBarycenter
+    (hw : ∑ i, w i = 1) {μ : ι → WassersteinSpace 2 E} {ν : WassersteinSpace 2 E}
+    (hν : IsFrechetBarycenter 2 (∑ i, w i • Measure.dirac (μ i)) ν) {j : ι} (hj : w j ≠ 0)
+    (ρ : Measure E) [IsFiniteMeasureOnCompacts ρ] [ρ.IsAddLeftInvariant]
+    (hμ : ((μ j : ProbabilityMeasure E) : Measure E) ≪ ρ) :
+    ((ν : ProbabilityMeasure E) : Measure E) ≪ ρ := by
+  have hfin := WassersteinSpace.sum_mul_wassersteinEDist_rpow_ne_top (w := w) μ ν
+  have hmin := WassersteinSpace.isMinOn_sum_mul_wassersteinEDist_rpow_of_isFrechetBarycenter
+    ENNReal.ofNat_ne_top hν
+  simp only [ENNReal.toReal_ofNat, ENNReal.rpow_ofNat] at hfin hmin
+  exact absolutelyContinuous_of_isMinOn_sum_mul_wassersteinEDist_sq hw hmin hfin hj ρ hμ
+
 /-- **The Agueh–Carlier `L^∞` bound in `P₂(E)`.** For weights summing to `1` and laws `μ i` of
 finite second moment on a finite-dimensional real inner product space `E`, let `ν` be a quadratic
 Fréchet barycenter in `P₂(E)` of `∑ i, w i • δ_{μ i}`. If `μ j ≪ ρ` for an index `j` of positive
 weight and a left-invariant measure `ρ` finite on compact sets, such as an additive Haar measure,
-then `‖dν/dρ‖_∞ ≤ w j ^ (-dim E) * ‖dμ j/dρ‖_∞`. -/
+then `ν ≪ ρ` (`TauCeti.WassersteinSpace.absolutelyContinuous_of_isFrechetBarycenter`) and the
+densities satisfy `‖dν/dρ‖_∞ ≤ w j ^ (-dim E) * ‖dμ j/dρ‖_∞`. -/
 theorem WassersteinSpace.eLpNorm_rnDeriv_top_le_of_isFrechetBarycenter
     (hw : ∑ i, w i = 1) {μ : ι → WassersteinSpace 2 E} {ν : WassersteinSpace 2 E}
     (hν : IsFrechetBarycenter 2 (∑ i, w i • Measure.dirac (μ i)) ν) {j : ι} (hj : w j ≠ 0)

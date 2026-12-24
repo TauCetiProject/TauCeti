@@ -301,7 +301,7 @@ law of the weighted mean `m x = ∑ j, w j • x j` under some multi-marginal co
 `μ i` that minimizes the multi-marginal cost `∫ ∑ i, w i * ‖m x - x i‖ ^ 2 dγ`, and this minimum is
 finite. -/
 theorem exists_isMinOn_lintegral_map_eq (hw : ∑ i, w i = 1) {μ : ι → Measure E}
-    [∀ i, IsProbabilityMeasure (μ i)] {ν : Measure E} [IsProbabilityMeasure ν]
+    [∀ i, IsProbabilityMeasure (μ i)] {ν : Measure E}
     (hν : IsMinOn (fun ν' ↦ ∑ i, (w i : ℝ≥0∞) * wassersteinEDist 2 ν' (μ i) ^ 2)
       {ν' | IsProbabilityMeasure ν'} ν)
     (hfin : ∑ i, (w i : ℝ≥0∞) * wassersteinEDist 2 ν (μ i) ^ 2 ≠ ∞) :
@@ -311,6 +311,10 @@ theorem exists_isMinOn_lintegral_map_eq (hw : ∑ i, w i = 1) {μ : ι → Measu
         {γ' | Measure.IsMultiCoupling γ' μ} γ ∧
       ∫⁻ x, ∑ i, (w i : ℝ≥0∞) * edist (∑ j, (w j : ℝ) • x j) (x i) ^ 2 ∂γ ≠ ∞ ∧
       γ.map (fun x ↦ ∑ j, (w j : ℝ) • x j) = ν := by
+  -- Some weight is positive, so finite cost forces `ν` to be a probability law.
+  obtain ⟨i, hi, hwi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hw.trans_ne one_ne_zero)
+  have := isProbabilityMeasure_of_sum_mul_wassersteinEDist_rpow_ne_top hi
+    (ENNReal.coe_ne_zero.2 hwi) two_pos (by simpa only [ENNReal.rpow_two] using hfin)
   obtain ⟨γ, hγ, hle⟩ := exists_isMultiCoupling_lintegral_add_wassersteinEDist_sq_le hw μ ν
   set c := ∫⁻ x, ∑ i, (w i : ℝ≥0∞) * edist (∑ j, (w j : ℝ) • x j) (x i) ^ 2 ∂γ
   -- The cost of `ν` is at most that of the weighted mean of `γ`, which is at most `c`.

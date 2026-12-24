@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import TauCeti.Analysis.Normed.Group.WeightedVariance
 
 /-!
 # Completing the square for a weighted sum of squared distances
@@ -70,8 +71,6 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
   the squared distance from `y` to the weighted mean `m = ∑ i, w i • x i` plus the weighted sum
   of the squared distances from `m`. This is the weighted variance decomposition in a real inner
   product space, of which the two-point identity above is the case of two points.
-* `Finset.sum_mul_edist_sq_eq_ofReal`: a weighted sum of squared extended distances is the image
-  in `ℝ≥0∞` of the corresponding real sum.
 * `Finset.sum_mul_norm_sub_sq_update_add_update`: exchanging the `j`th points of two
   configurations changes the sum of their weighted variances by
   `2 w j (⟪m x - m y, x j - y j⟫ - w j ‖x j - y j‖ ^ 2)`, where `m` is the weighted mean.
@@ -421,23 +420,10 @@ theorem sum_mul_edist_sq_eq (s : Finset ι) {w : ι → ℝ≥0} (hw : ∑ i ∈
     ∑ i ∈ s, (w i : ℝ≥0∞) * edist y (x i) ^ 2 =
       edist y (∑ i ∈ s, (w i : ℝ) • x i) ^ 2 +
         ∑ i ∈ s, (w i : ℝ≥0∞) * edist (∑ j ∈ s, (w j : ℝ) • x j) (x i) ^ 2 := by
-  simp only [edist_dist, dist_eq_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity,
-    ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity,
+  rw [sum_mul_edist_sq_eq_ofReal, sum_mul_edist_sq_eq_ofReal, edist_dist, dist_eq_norm,
+    ← ENNReal.ofReal_pow (norm_nonneg _),
     ← ENNReal.ofReal_add (by positivity) (sum_nonneg fun i _ ↦ by positivity),
     sum_mul_norm_sub_sq_eq s (w := fun i ↦ (w i : ℝ)) (by exact_mod_cast hw)]
-
-omit [InnerProductSpace ℝ F] in
-/-- The weighted sum `∑ i ∈ s, w i * d(y, x i) ^ 2` of squared extended distances, for
-nonnegative weights `w i`, is the image in `ℝ≥0∞` of the corresponding real sum
-`∑ i ∈ s, w i * ‖y - x i‖ ^ 2`. -/
-theorem sum_mul_edist_sq_eq_ofReal (s : Finset ι) (w : ι → ℝ≥0) (y : F) (x : ι → F) :
-    ∑ i ∈ s, (w i : ℝ≥0∞) * edist y (x i) ^ 2 =
-      ENNReal.ofReal (∑ i ∈ s, (w i : ℝ) * ‖y - x i‖ ^ 2) := by
-  simp only [edist_dist, dist_eq_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-  rw [ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
 
 /-- **Exchanging one point of two configurations.** For weights `w i` summing to `1` over `s` and
 `j ∈ s`, write `C x = ∑ i ∈ s, w i * ‖m x - x i‖ ^ 2` for the weighted variance of a configuration
