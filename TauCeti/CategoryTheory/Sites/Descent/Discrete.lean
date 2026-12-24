@@ -36,6 +36,9 @@ in setoids.
 * `CategoryTheory.Pseudofunctor.ofPresheaf`: the discrete pseudofunctor of a presheaf of types.
 * `CategoryTheory.Pseudofunctor.ofPresheaf.objEquiv`: the objects of the fibre over `X` are the
   elements of `P.obj X`.
+* `CategoryTheory.Pseudofunctor.ofPresheaf.strongTransMk`: the strong transformation from a
+  pseudofunctor `F` to `ofPresheaf P` given by functions from the objects of the fibres of `F` to
+  the sections of `P` which are constant along morphisms and commute with pullback.
 * `CategoryTheory.Pseudofunctor.ofPresheafMap`: the strong transformation induced by a morphism
   of presheaves, with `ofPresheafMapId` and `ofPresheafMapComp` comparing it with identities and
   composites.
@@ -159,6 +162,39 @@ lemma eq_of_hom {M N : (ofPresheaf.{w'} P).obj (.mk X)} (φ : M ⟶ N) :
     objEquiv X M = objEquiv X N :=
   Discrete.eq_of_hom φ
 
+/-- The strong transformation from a pseudofunctor `F` to the discrete pseudofunctor of `P` given
+by functions `s U` from the objects of the fibres of `F` to the sections of `P`, which take equal
+values at the source and target of a morphism and commute with pullback. -/
+def strongTransMk {F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{w, max w w'}}
+    (s : ∀ U : Cᵒᵖ, F.obj (.mk U) → P.obj U)
+    (hs : ∀ {U : Cᵒᵖ} {x y : F.obj (.mk U)}, (x ⟶ y) → s U x = s U y)
+    (hmap : ∀ {U V : Cᵒᵖ} (f : U ⟶ V) (x : F.obj (.mk U)),
+      s V ((F.map f.toLoc).toFunctor.obj x) = P.map f (s U x)) :
+    StrongTrans F (ofPresheaf.{w'} P) where
+  app a := Functor.toCatHom
+    { obj x := (objEquiv a.as).symm (s a.as x)
+      map φ := homMk (X := a.as) (hs φ)
+      map_id _ := Subsingleton.elim _ _
+      map_comp _ _ := Subsingleton.elim _ _ }
+  -- The two composites send `x` to `s (F.map f x)` and `P.map f (s x)`, which agree by `hmap`; all
+  -- coherence conditions hold because the fibres of `ofPresheaf P` are discrete.
+  naturality f := Cat.Hom.isoMk (NatIso.ofComponents
+    (fun x ↦ isoMk (by exact hmap f.as x)) (fun _ ↦ Subsingleton.elim _ _))
+  naturality_naturality _ := by ext; exact Subsingleton.elim _ _
+  naturality_id _ := by ext; exact Subsingleton.elim _ _
+  naturality_comp _ _ := by ext; exact Subsingleton.elim _ _
+
+/-- The strong transformation `strongTransMk s` sends an object `x` to the section `s U x`. -/
+@[simp]
+lemma objEquiv_strongTransMk_app_toFunctor_obj
+    {F : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{w, max w w'}}
+    (s : ∀ U : Cᵒᵖ, F.obj (.mk U) → P.obj U)
+    (hs : ∀ {U : Cᵒᵖ} {x y : F.obj (.mk U)}, (x ⟶ y) → s U x = s U y)
+    (hmap : ∀ {U V : Cᵒᵖ} (f : U ⟶ V) (x : F.obj (.mk U)),
+      s V ((F.map f.toLoc).toFunctor.obj x) = P.map f (s U x)) (x : F.obj (.mk X)) :
+    objEquiv X (((strongTransMk.{w'} s hs hmap).app (.mk X)).toFunctor.obj x) = s X x :=
+  (rfl)
+
 end ofPresheaf
 
 open ofPresheaf
@@ -168,20 +204,9 @@ variable {P}
 /-- The strong transformation between discrete pseudofunctors induced by a morphism of presheaves
 of types: on the fibre over `X` it applies `α.app X`. -/
 def ofPresheafMap {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q) :
-    StrongTrans (ofPresheaf.{w'} P) (ofPresheaf.{w'} Q) where
-  app a := Functor.toCatHom
-    { obj M := ⟨⟨α.app a.as M.down.as⟩⟩
-      map φ := homMk (X := a.as) (congrArg (α.app a.as) (eq_of_hom (X := a.as) φ))
-      map_id _ := Subsingleton.elim _ _
-      map_comp _ _ := Subsingleton.elim _ _ }
-  -- The two composites send `M` to `α (P.map f M)` and `Q.map f (α M)`, which agree by the
-  -- naturality of `α`; all coherence conditions hold because the fibres are discrete.
-  naturality f := Cat.Hom.isoMk (NatIso.ofComponents
-    (fun M ↦ isoMk (by exact α.naturality_apply f.as M.down.as))
-    (fun _ ↦ Subsingleton.elim _ _))
-  naturality_naturality _ := by ext; exact Subsingleton.elim _ _
-  naturality_id _ := by ext; exact Subsingleton.elim _ _
-  naturality_comp _ _ := by ext; exact Subsingleton.elim _ _
+    StrongTrans (ofPresheaf.{w'} P) (ofPresheaf.{w'} Q) :=
+  strongTransMk (fun U M ↦ α.app U (objEquiv U M)) (fun φ ↦ congrArg _ (eq_of_hom φ))
+    fun f M ↦ α.naturality_apply f (objEquiv _ M)
 
 /-- The strong transformation induced by `α` applies `α` to the underlying elements. -/
 @[simp]
