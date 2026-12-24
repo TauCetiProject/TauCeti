@@ -77,6 +77,7 @@ theorem isProperMap_jQuotient [H.FiniteIndex] : IsProperMap H.jQuotient := by
     | h z => simp
   rw [hj]
   exact TauCeti.ModularGroup.isProperMap_jQuotient.comp
-    ((isProperMap_map_of_le h).comp (H.orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul rfl).isProperMap)
+    ((isProperMap_map_of_le h).comp
+      (H.orbitRelQuotientHomeomorphMap sl2zToPSL2R_smul rfl).isProperMap)
 
 end Subgroup

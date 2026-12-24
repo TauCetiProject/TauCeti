@@ -945,8 +945,8 @@ theorem orbitRelQuotientHomeomorphMap_mk (Γ : Subgroup G) {Γ' : Subgroup K} {f
     Γ.orbitRelQuotientHomeomorphMap hf hΓ (Quotient.mk _ x) = Quotient.mk _ x :=
   Homeomorph.Quotient.congrRight_mk _ x
 
-/-- The inverse of `Subgroup.orbitRelQuotientHomeomorphMap` sends the orbit of `x` under the image of
-`Γ` to its `Γ`-orbit. -/
+/-- The inverse of `Subgroup.orbitRelQuotientHomeomorphMap` sends the orbit of `x` under the image
+of `Γ` to its `Γ`-orbit. -/
 @[simp]
 theorem orbitRelQuotientHomeomorphMap_symm_mk (Γ : Subgroup G) {Γ' : Subgroup K} {f : G →* K}
     (hf : ∀ (g : G) (x : M), f g • x = g • x) (hΓ : Γ.map f = Γ') (x : M) :
