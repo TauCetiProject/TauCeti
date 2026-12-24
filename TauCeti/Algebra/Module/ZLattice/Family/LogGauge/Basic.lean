@@ -539,7 +539,7 @@ variable [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℂ E]
 
 include hcont in
 /-- The orbit map `D_z × E → Q` of the cyclic quotient is an open quotient map. -/
-private theorem isOpenQuotientMap_logTranslationQuotient_mk :
+theorem isOpenQuotientMap_logTranslationQuotient_mk :
     letI := periodAddAction (powPullbackPeriod m r P)
     letI := logTranslationMulAction P l
     IsOpenQuotientMap (fun p : rootsOfUnityBall m r × E ↦

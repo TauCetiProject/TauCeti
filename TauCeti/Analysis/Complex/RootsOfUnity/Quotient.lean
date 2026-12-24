@@ -58,6 +58,8 @@ restricted power map with its image.
   `r ^ m`.
 * `TauCeti.rootsOfUnityBall.powMap`, `TauCeti.rootsOfUnityBall.rootMap`: the power map from the
   disc of radius `r` to the disc of radius `r ^ m`, and its principal-root section.
+* `TauCeti.rootsOfUnityBall.scale`: the radial contraction `z ↦ s z` of the disc, which commutes
+  with the rotations.
 * `TauCeti.exp_log_add_inv_mul_log_div_pow_mem_rootsOfUnityBall`: the branch
   `t ↦ exp (log z₀ + (1 / m) log (t / z₀ ^ m))` of the `m`-th root, for a nonzero `z₀` in the
   disc of radius `r`, maps the disc of radius `r ^ m` into the disc of radius `r`.
@@ -244,6 +246,36 @@ theorem coe_rootMap (hr : 0 ≤ r) (t : Metric.ball (0 : ℂ) (r ^ m)) :
 theorem powMap_rootMap (hr : 0 ≤ r) (t : Metric.ball (0 : ℂ) (r ^ m)) :
     powMap m r (rootMap hr t) = t :=
   Subtype.ext (Complex.cpow_nat_inv_pow _ (NeZero.ne m))
+
+/-- The radial contraction `z ↦ s z` of the disc of radius `r` about `0`, for `s ∈ [0, 1]`. It
+commutes with the rotations (`TauCeti.rootsOfUnityBall.scale_smul`), so it is an equivariant
+contraction of the disc to its centre. -/
+def scale (s : unitInterval) (z : rootsOfUnityBall m r) : rootsOfUnityBall m r :=
+  ⟨((s : ℝ) : ℂ) * z, by
+    rw [mem_rootsOfUnityBall, norm_mul, Complex.norm_of_nonneg s.property.1]
+    exact (mul_le_of_le_one_left (norm_nonneg _) s.property.2).trans_lt
+      (mem_rootsOfUnityBall.1 z.property)⟩
+
+@[simp]
+theorem coe_scale (s : unitInterval) (z : rootsOfUnityBall m r) :
+    (scale s z : ℂ) = ((s : ℝ) : ℂ) * z :=
+  (rfl)
+
+@[simp]
+theorem scale_one (z : rootsOfUnityBall m r) : scale 1 z = z :=
+  Subtype.ext (by simp)
+
+/-- The radial contraction commutes with the rotations. -/
+@[simp]
+theorem scale_smul (s : unitInterval) (ζ : rootsOfUnity m ℂ) (z : rootsOfUnityBall m r) :
+    scale s (ζ • z) = ζ • scale s z :=
+  Subtype.ext (by simp [rootsOfUnity.smul_eq_mul, mul_left_comm])
+
+/-- The radial contraction is jointly continuous in the scaling factor and the point. -/
+theorem continuous_scale :
+    Continuous fun p : unitInterval × rootsOfUnityBall m r ↦ scale p.1 p.2 := by
+  refine Continuous.subtype_mk ?_ _
+  fun_prop
 
 end rootsOfUnityBall
 
