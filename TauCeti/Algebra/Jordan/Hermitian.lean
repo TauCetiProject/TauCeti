@@ -531,7 +531,8 @@ theorem finrank_eq (R : Type*) [Field R] [StarRing R] [TrivialStar R]
   have : Module.Finite R (selfAdjoint K) :=
     Module.Finite.of_injective (selfAdjoint.submodule R K).subtype Subtype.coe_injective
   have hcard : Fintype.card {p : Fin m × Fin m // p.fst < p.snd} = m * (m - 1) / 2 := by
-    rw [Fintype.card_subtype, Fintype.card_product_filter_lt, Fintype.card_fin, Nat.choose_two_right]
+    rw [Fintype.card_subtype, Fintype.card_product_filter_lt, Fintype.card_fin,
+      Nat.choose_two_right]
   rw [(coordsEquiv R (n := Fin m) (K := K)).finrank_eq, Module.finrank_prod,
     Module.finrank_pi_fintype, Module.finrank_pi_fintype]
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_fin,
@@ -599,7 +600,8 @@ example :
   refine ⟨?_, ?_⟩
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [val_mul, val_mk, val_smul, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
+      simp [val_mul, val_mk, val_smul, Matrix.mul_apply, Matrix.vecMul, dotProduct,
+        Fin.sum_univ_two]
   · ext i j
     fin_cases i <;> fin_cases j <;>
       simp [val_mul, val_mk, val_one, Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
