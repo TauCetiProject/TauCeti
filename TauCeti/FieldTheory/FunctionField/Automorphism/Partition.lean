@@ -150,8 +150,8 @@ theorem genus_fixedField_add_two_mul_genus_fixedField_zpowers (hF : IsFunctionFi
   have hg (u : U) : genus k (fixedField (H (some u))) =
       genus k (fixedField (Subgroup.zpowers w)) := by
     obtain ⟨v, -, hv⟩ := Subgroup.exists_conj_eq_mul_of_conj_eq_inv hinv hU u.property
-    rw [hH, ← hv, ← MulAut.conj_apply, ← MonoidHom.coe_ofClass, ← MonoidHom.map_zpowers,
-      Subgroup.genus_fixedField_map_conj]
+    have h := Subgroup.genus_fixedField_map_conj (Subgroup.zpowers w) v
+    rwa [MonoidHom.map_zpowers, MonoidHom.coe_ofClass, MulAut.conj_apply, hv, ← hH] at h
   have key := sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq hF hex _ (hcard ▸ h2U) H hle
     fun σ hσ hσ1 ↦ Subgroup.existsUnique_mem_elim_zpowers_mul hinv hw hwU hσ hσ1
   rw [Fintype.sum_option, h0, Fintype.card_option] at key

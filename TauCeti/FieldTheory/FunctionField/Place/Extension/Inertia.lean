@@ -756,19 +756,9 @@ in the inertia group of `Q`, of its elements fixing `E` pointwise. -/
 theorem ramificationIdx_restrict_eq_relIndex (E : IntermediateField F F') :
     ramificationIdx F (Q.restrict k E) =
       E.fixingSubgroup.relIndex (inertiaField F Q).fixingSubgroup := by
-  have := isSeparable_residueField_restrict_top k F (k₁ := k) (F₁ := E) Q
-  -- The orders of the inertia groups of `Q` over `F` and over `E`, read inside `F' ≃ₐ[F] F'`.
-  have hcardF : Nat.card (inertiaField F Q).fixingSubgroup = ramificationIdx F Q := by
-    rw [IsGalois.card_fixingSubgroup_eq_finrank, finrank_inertiaField]
-  have hcardE : Nat.card ↥(E.fixingSubgroup ⊓ (inertiaField F Q).fixingSubgroup) =
-      ramificationIdx E Q := by
-    rw [← map_restrictScalarsHom_fixingSubgroup_inertiaField,
-      Subgroup.card_map_of_injective (AlgEquiv.restrictScalarsHom_injective F),
-      IsGalois.card_fixingSubgroup_eq_finrank, finrank_inertiaField]
-  have h := E.fixingSubgroup.relIndex_mul_card (inertiaField F Q).fixingSubgroup
-  rw [hcardE, hcardF, ramificationIdx_restrict_mul (k₁ := k) (F₀ := F) (F₁ := E) Q,
-    mul_comm] at h
-  exact (Nat.eq_of_mul_eq_mul_left (ramificationIdx_pos E Q) h).symm
+  have := isSeparable_residueField_restrict_bot (k₀ := k) (F₀ := F) (k₁ := k) (F₁ := E) Q
+  rw [fixingSubgroup_inertiaField, ← ramificationIdx_mul_finInsepDegree_restrict_eq_relIndex,
+    (isSeparable_iff_finInsepDegree_eq_one _ _).1 this, mul_one]
 
 end IntermediateField
 

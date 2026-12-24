@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.QuotientGroup.Basic
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.Group
 import Mathlib.Tactic.NthRewrite
+import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 
 /-!
 # A subgroup of index two inverted by one outside element
@@ -129,13 +130,7 @@ theorem sq_eq_sq_of_notMem_of_index_two (hindex : N.index = 2) {s : G} (hs : s �
   obtain ⟨n, hn, rfl⟩ : ∃ n, n ∈ N ∧ g = s * n :=
     ⟨s⁻¹ * g, by rw [Subgroup.mul_mem_iff_of_index_two hindex]; exact iff_of_false hsinv hg,
       by group⟩
-  have hconj : s⁻¹ * n * s = n⁻¹ := by
-    simpa using conj_eq_inv_of_notMem_of_index_two hindex hs hinv hsinv hn
-  have hns : n * s = s * n⁻¹ := by rw [← hconj]; group
-  rw [pow_two, pow_two]
-  calc s * n * (s * n) = s * (n * s) * n := by group
-    _ = s * (s * n⁻¹) * n := by rw [hns]
-    _ = s * s := by group
+  exact Subgroup.mul_sq_eq_sq_of_conj_eq_inv hinv hn
 
 /-- **The common square of the elements outside an inverted subgroup squares to one:**
 `(s ^ 2) ^ 2 = 1`. Only membership of `s ^ 2` in `N` is needed, which
