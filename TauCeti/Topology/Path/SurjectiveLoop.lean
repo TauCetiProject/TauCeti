@@ -23,13 +23,14 @@ A nonempty Hausdorff preconnected space covered by finitely many paths is the im
 path, and hence of a single loop. The result is meant to parametrize the compact connected
 boundary in the `gamma` field of `TauCeti.CutOpenData`. It proves the finite path-cover statement
 (and its path-connected version, with no separation assumption), records the local path-cover
-property `TauCeti.LocallyPathCovered`, and shows that spaces modelled on `Fin 1 → ℝ` (or on
-`EuclideanSpace ℝ (Fin 1)`, via its coordinate homeomorphism to `ℝ`), and open subsets of spaces
-modelled on a space admitting an open embedding into `ℝ`, are locally path-covered. In
-particular the loop theorem applies to compact, preconnected, nonempty spaces of this kind — for
-example a one-dimensional regular level (`TauCeti.regularLevelChartedSpace`), or the boundary of
-a regular sublevel of a surface, whenever it is compact, connected and nonempty. No separation
-assumption is needed for locally path-covered spaces.
+property `TauCeti.LocallyPathCovered`, and shows that spaces modelled on `Fin 1 → ℝ`, and open
+subsets of spaces modelled on a space admitting an open embedding into `ℝ`, are locally
+path-covered. The `IsOpenEmbedding` version also covers spaces modelled on
+`EuclideanSpace ℝ (Fin 1)`, via its coordinate homeomorphism to `ℝ`. In particular the loop
+theorem applies to compact, preconnected, nonempty spaces of this kind — for example a
+one-dimensional regular level (`TauCeti.regularLevelChartedSpace`), or the boundary of a regular
+sublevel of a surface, whenever it is compact, connected and nonempty. No separation assumption
+is needed for locally path-covered spaces.
 
 ## Main results
 
@@ -53,16 +54,16 @@ assumption is needed for locally path-covered spaces.
 * `TauCeti.pathConnectedSpace_of_isOpen_pathComponent`: a nonempty preconnected space whose path
   components are open is path-connected.
 * `Topology.IsOpenEmbedding.locallyPathCovered_of_chartedSpace` and
-  `TauCeti.locallyPathCovered_of_chartedSpace_finOne`: a space modelled on a space admitting an
+  `TauCeti.locallyPathCovered_of_chartedSpace_fin_one`: a space modelled on a space admitting an
   open embedding into `ℝ`, in particular on `Fin 1 → ℝ`, is locally path-covered.
 * `IsOpen.locallyPathCovered_of_chartedSpace`: an open subset of a space modelled on a space
   admitting an open embedding into `ℝ` is locally path-covered.
 
 ## Auxiliary results
 
-* `TauCeti.exists_apply_eq_of_le_of_le`: a continuous map from a preconnected space that takes a
-  value at or below `y` and a value at or above `y` in an injective continuous real coordinate
-  passes through `y`.
+* `ContinuousOn.exists_apply_eq_of_le_of_le`: a continuous map from a preconnected space that
+  takes a value at or below `y` and a value at or above `y` in an injective continuous real
+  coordinate passes through `y`.
 
 ## References
 
@@ -80,7 +81,7 @@ namespace TauCeti
 /-- If `g` is continuous and injective on a set `W`, and a continuous map `γ` into `W` from a
 preconnected space takes a value at or below `y` and a value at or above `y` in the coordinate
 `g`, then `γ` passes through `y`. -/
-theorem exists_apply_eq_of_le_of_le {X : Type*} [TopologicalSpace X] {W : Set X}
+theorem _root_.ContinuousOn.exists_apply_eq_of_le_of_le {X : Type*} [TopologicalSpace X] {W : Set X}
     {g : X → ℝ} (hg : ContinuousOn g W) (hinj : InjOn g W)
     {Y : Type*} [TopologicalSpace Y] [PreconnectedSpace Y] {γ : Y → X}
     (hγ : Continuous γ) {a b : Y} {y : X}
@@ -221,14 +222,9 @@ theorem pathConnectedSpace_of_finite_path_cover [PreconnectedSpace X] [Nonempty 
     have hmid : a i s = a j t := hs.trans ht.symm
     exact (hjoin i 0 s).trans (by rw [hmid]; exact hjoin j t 0)
   have hchain : ∀ i j, Relation.TransGen (fun i j => (range (a i) ∩ range (a j)).Nonempty) i j →
-      Joined (a i 0) (a j 0) := by
-    intro i j h
-    refine Relation.TransGen.trans_induction_on
-      (motive := fun {p q} _ => Joined (a p 0) (a q 0)) h ?_ ?_
-    · intro p q hpq
-      exact hstep p q hpq
-    · intro p q r _ _ ihpq ihqr
-      exact ihpq.trans ihqr
+      Joined (a i 0) (a j 0) := fun i j h => by
+    simpa [Relation.transGen_eq_self] using
+      Relation.TransGen.lift (p := Joined) (fun i => a i 0) (fun p q hpq => hstep p q hpq) i j h
   -- Hence every path component is the whole space, in particular open.
   have hcomponent : ∀ x : X, pathComponent x = univ := by
     intro x
@@ -349,7 +345,7 @@ theorem _root_.Topology.IsOpenEmbedding.locallyPathCovered_of_chartedSpace {H : 
   refine ⟨U, hUopen, ⟨hxW, hγx⟩, γ, ?_⟩
   intro y hy
   obtain ⟨hyW, hyIoo⟩ := hy
-  obtain ⟨t, ht⟩ := exists_apply_eq_of_le_of_le hgcont hginj γ.continuous (a := 0) (b := 1)
+  obtain ⟨t, ht⟩ := hgcont.exists_apply_eq_of_le_of_le hginj γ.continuous (a := 0) (b := 1)
     hγW hyW hyIoo.1.le hyIoo.2.le
   exact ⟨t, ht⟩
 
@@ -363,7 +359,7 @@ theorem _root_.IsOpen.locallyPathCovered_of_chartedSpace {H : Type*} [Topologica
   hφ.locallyPathCovered_of_chartedSpace (X := (⟨C, hC⟩ : TopologicalSpace.Opens X))
 
 /-- **A space modelled on `Fin 1 → ℝ` is locally path-covered.** -/
-theorem locallyPathCovered_of_chartedSpace_finOne [ChartedSpace (Fin 1 → ℝ) X] :
+theorem locallyPathCovered_of_chartedSpace_fin_one [ChartedSpace (Fin 1 → ℝ) X] :
     LocallyPathCovered X :=
   (Homeomorph.funUnique (Fin 1) ℝ).isOpenEmbedding.locallyPathCovered_of_chartedSpace
 
