@@ -115,20 +115,14 @@ theorem exists_isFiniteMeasure_forall_tvDist_le {ι : Type*} [Nonempty ι] [Semi
     (TauCeti.tendstoUniformlyOn_of_dist_le hb (.of_forall fun i s hs ↦ by
       rw [Real.dist_eq]
       exact hf_le hs i))
-  refine ⟨ν, hν, fun i ↦ ENNReal.toReal_le_of_le_ofReal (tvDist_nonneg.trans (hμ i i le_rfl)) ?_⟩
-  -- Every partition sum in the formula of `etvDist` passes to the limit.
-  rw [etvDist_eq_iSup_finPartition_eNorm]
-  refine iSup_le fun P ↦ ?_
-  have hP : ∑ p ∈ P.parts, |(μ i).real p - ν.real p| ≤ b i := by
-    refine le_of_tendsto (tendsto_finsetSum _ fun p _ ↦
-      (tendsto_const_nhds.sub ((hνf _ p.property).symm ▸ hf p.property)).abs) ?_
-    filter_upwards [eventually_ge_atTop i] with j hj
-    exact (sum_abs_measureReal_sub_le_tvDist P).trans (hμ i j hj)
-  calc ∑ p ∈ P.parts, ‖(μ i).real p - ν.real p‖ₑ
-      = ENNReal.ofReal (∑ p ∈ P.parts, |(μ i).real p - ν.real p|) := by
-        rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ abs_nonneg _]
-        simp only [Real.eNorm_eq_ofReal_abs]
-    _ ≤ ENNReal.ofReal (b i) := ENNReal.ofReal_le_ofReal hP
+  -- Every partition sum in the formula for `tvDist` passes to the limit.
+  refine ⟨ν, hν, fun i ↦ ?_⟩
+  rw [tvDist_eq_iSup_finPartition_abs]
+  refine Real.iSup_le (fun P ↦ ?_) (tvDist_nonneg.trans (hμ i i le_rfl))
+  refine le_of_tendsto (tendsto_finsetSum _ fun p _ ↦
+    (tendsto_const_nhds.sub ((hνf _ p.property).symm ▸ hf p.property)).abs) ?_
+  filter_upwards [eventually_ge_atTop i] with j hj
+  exact (sum_abs_measureReal_sub_le_tvDist P).trans (hμ i j hj)
 
 /-- A sequence of finite measures whose consecutive total variation distances are summable
 converges in total variation to a finite measure `ν`, and the distance from `μ n` to `ν` is at

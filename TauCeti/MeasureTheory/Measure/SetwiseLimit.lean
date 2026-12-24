@@ -33,8 +33,8 @@ function of a finite measure. This is used to construct limits in total variatio
 ## Related formalization
 
 B. Braams, [lean-MSSS at 6826ba2](https://github.com/bjbraams/lean-MSSS/blob/6826ba2/MSSS/Lattice/Gibbs/Existence.lean),
-`MSSS.exists_measure_of_eventually_le`, is a statement reference for the dominated case. There
-countable additivity is proved here with Mathlib's dominated convergence theorem for series.
+`MSSS.exists_measure_of_eventually_le`, is a statement reference for the dominated case. Here
+countable additivity in that case uses Mathlib's dominated convergence theorem for series.
 -/
 
 open Filter Set Function
