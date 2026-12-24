@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Flow
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.Combinatorics.ElectricalNetwork.ResistanceMetric
 
 /-!
@@ -20,6 +21,15 @@ identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}` then give the pr
 `½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = Y(e, f)`, where the sum runs over all ordered pairs. In
 the basis of the edges, `Y` is the matrix of the orthogonal projection onto the star space.
 
+The same pairing `Y(e, f) = c(f) (v_e ⬝ᵥ L v_f)` with the positive semidefinite Laplacian `L`
+shows that for every finite family `e` of ordered pairs the rescaled matrix
+`K(i, j) = √(c(e i) / c(e j)) Y(e i, e j)` is a Gram matrix, hence positive semidefinite, and it
+has the same determinant as `Y_e = (Y(e i, e j))`. So `det Y_e ≥ 0`, and by the Hadamard–Fischer
+inequality the determinant of `Y_e` over a disjoint union of two families is at most the product of
+the two determinants. These are the principal minors that give the joint inclusion probabilities
+of the uniform spanning tree, and the inequality is the negative correlation of disjoint sets of
+edges.
+
 ## Main definitions
 
 * `TauCeti.ElectricalNetwork.transferCurrent`: the transfer current `Y(e, f)`.
@@ -30,12 +40,20 @@ the basis of the edges, `Y` is the matrix of the orthogonal projection onto the 
 * `TauCeti.ElectricalNetwork.cond_mul_transferCurrent_comm`: the reciprocity law
   `c(e) Y(e, f) = c(f) Y(f, e)`.
 * `TauCeti.ElectricalNetwork.sum_transferCurrent_mul_transferCurrent`: the projection identity.
+* `TauCeti.ElectricalNetwork.posSemidef_sqrt_div_mul_transferCurrent`: the rescaled
+  transfer-current matrix `K` of a family of ordered pairs is positive semidefinite.
+* `TauCeti.ElectricalNetwork.det_transferCurrent_le_mul`: the Hadamard–Fischer inequality for
+  transfer-current determinants, `det Y_e ≤ det Y_{e ∘ inl} · det Y_{e ∘ inr}` for a family `e`
+  indexed by a sum type; `det_transferCurrent_union_le` is its form for disjoint finite sets.
 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016;
   corrected and updated paperback edition, author's version of 19 August 2026,
-  `rdlyons.pages.iu.edu/prbtree/book.pdf`: §2.4, (2.11)-(2.12), pp. 34-35.
+  `rdlyons.pages.iu.edu/prbtree/book.pdf`: §2.4, (2.11)-(2.12), pp. 34-35; the negative
+  correlation of edges, §4.2, p. 108.
+* R. Lyons, *Determinantal probability measures*, Publ. Math. IHÉS 98 (2003), 167-212: the
+  remark after Theorem 6.5, p. 21.
 -/
 
 public section
@@ -111,6 +129,17 @@ theorem cond_mul_transferCurrent_comm (e f : V × V) :
   rw [transferCurrent_apply, transferCurrent_eq_cond_mul_voltage_sub N f e]
   ring
 
+/-- The transfer current as a Laplacian pairing of voltages:
+`Y(e, f) = c(f) (v_e ⬝ᵥ L v_f)`. No connectivity is assumed: on a disconnected network every
+voltage is `0`. -/
+theorem transferCurrent_eq_cond_mul_dotProduct (e f : V × V) :
+    N.transferCurrent e f =
+      N.cond f.1 f.2 * (N.voltage e.1 e.2 ⬝ᵥ (N.laplacian *ᵥ N.voltage f.1 f.2)) := by
+  by_cases hN : N.graph.Connected
+  · rw [N.laplacian_mulVec_voltage hN.preconnected, transferCurrent_apply]
+    simp only [dotProduct_sub, dotProduct_single, mul_one]
+  · simp [transferCurrent_eq_zero_of_not_connected N hN, N.voltage_eq_zero_of_not_connected hN]
+
 /-- The sum of the projection identity as a Laplacian pairing:
 `½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = c(f) (v_e ⬝ᵥ L v_f)`. No connectivity is assumed. -/
 theorem sum_transferCurrent_mul_transferCurrent_eq_dotProduct (e f : V × V) :
@@ -131,10 +160,102 @@ transfer current is `0`. -/
 theorem sum_transferCurrent_mul_transferCurrent (e f : V × V) :
     (1 / 2 : ℝ) * ∑ x, ∑ y, transferCurrent N e (x, y) * transferCurrent N (x, y) f =
       transferCurrent N e f := by
-  by_cases hN : N.graph.Connected
-  · rw [sum_transferCurrent_mul_transferCurrent_eq_dotProduct,
-      N.laplacian_mulVec_voltage hN.preconnected, transferCurrent_apply]
-    simp only [dotProduct_sub, dotProduct_single, mul_one]
-  · simp [transferCurrent_eq_zero_of_not_connected N hN]
+  rw [sum_transferCurrent_mul_transferCurrent_eq_dotProduct,
+    transferCurrent_eq_cond_mul_dotProduct]
+
+section Determinant
+
+variable {ι ι₁ ι₂ : Type*} [Fintype ι] [Fintype ι₁] [Fintype ι₂] [DecidableEq ι₁] [DecidableEq ι₂]
+
+/-- The rescaled transfer current `√(c(e) / c(f)) Y(e, f)` is the symmetric expression
+`√c(e) √c(f) (v_e ⬝ᵥ L v_f)`. -/
+private theorem sqrt_div_mul_transferCurrent (e f : V × V) :
+    √(N.cond e.1 e.2 / N.cond f.1 f.2) * N.transferCurrent e f =
+      √(N.cond e.1 e.2) * √(N.cond f.1 f.2) *
+        (N.voltage e.1 e.2 ⬝ᵥ (N.laplacian *ᵥ N.voltage f.1 f.2)) := by
+  have hf := N.nonneg f.1 f.2
+  rw [transferCurrent_eq_cond_mul_dotProduct, Real.sqrt_div' _ hf, ← mul_assoc]
+  congr 1
+  rcases hf.eq_or_lt with h | -
+  · simp [← h]
+  · rw [div_mul_eq_mul_div, mul_div_assoc, Real.div_sqrt]
+
+omit [Fintype ι] in
+/-- **The rescaled transfer-current matrix is positive semidefinite.** For every finite family
+`e` of ordered pairs, the matrix `K(i, j) = √(c(e i) / c(e j)) Y(e i, e j)` is positive
+semidefinite: it is the Gram matrix `√c(e i) √c(e j) (v_{e i} ⬝ᵥ L v_{e j})` of the voltages for
+the positive semidefinite Laplacian `L`. No connectivity is assumed. -/
+theorem posSemidef_sqrt_div_mul_transferCurrent (e : ι → V × V) :
+    (of fun i j => √(N.cond (e i).1 (e i).2 / N.cond (e j).1 (e j).2) *
+      N.transferCurrent (e i) (e j)).PosSemidef := by
+  let W : Matrix V ι ℝ := of fun x i => √(N.cond (e i).1 (e i).2) * N.voltage (e i).1 (e i).2 x
+  have hK : (of fun i j => √(N.cond (e i).1 (e i).2 / N.cond (e j).1 (e j).2) *
+      N.transferCurrent (e i) (e j)) = Wᴴ * N.laplacian * W := by
+    ext i j
+    rw [of_apply, sqrt_div_mul_transferCurrent, Matrix.mul_apply]
+    simp only [Matrix.mul_apply, conjTranspose_apply, star_trivial, W, of_apply, dotProduct, mulVec,
+      mul_sum, sum_mul]
+    rw [sum_comm]
+    exact sum_congr rfl fun x _ => sum_congr rfl fun y _ => by ring
+  rw [hK]
+  exact N.posSemidef_laplacian.conjTranspose_mul_mul_same W
+
+/-- The rescaling by `√c` does not change the determinant: for every finite family `e` of ordered
+pairs, the matrix `K(i, j) = √(c(e i) / c(e j)) Y(e i, e j)` has the same determinant as
+`Y_e = (Y(e i, e j))`, including when some `e i` has conductance `0`. -/
+theorem det_sqrt_div_mul_transferCurrent [DecidableEq ι] (e : ι → V × V) :
+    (of fun i j => √(N.cond (e i).1 (e i).2 / N.cond (e j).1 (e j).2) *
+      N.transferCurrent (e i) (e j)).det = (of fun i j => N.transferCurrent (e i) (e j)).det := by
+  by_cases h : ∃ j, N.cond (e j).1 (e j).2 = 0
+  · obtain ⟨j, hj⟩ := h
+    rw [det_eq_zero_of_column_eq_zero j fun i => by
+        simp [N.transferCurrent_eq_zero_of_cond_eq_zero hj],
+      det_eq_zero_of_column_eq_zero j fun i => by
+        simp [N.transferCurrent_eq_zero_of_cond_eq_zero hj]]
+  simp only [not_exists] at h
+  have hK : (of fun i j => √(N.cond (e i).1 (e i).2 / N.cond (e j).1 (e j).2) *
+      N.transferCurrent (e i) (e j)) = diagonal (fun i => √(N.cond (e i).1 (e i).2)) *
+        (of fun i j => N.transferCurrent (e i) (e j)) *
+          diagonal (fun j => (√(N.cond (e j).1 (e j).2))⁻¹) := by
+    ext i j
+    simp only [of_apply, mul_diagonal, diagonal_mul]
+    rw [Real.sqrt_div' _ (N.nonneg _ _), div_eq_mul_inv]
+    ring
+  have hd (i : ι) : √(N.cond (e i).1 (e i).2) ≠ 0 :=
+    Real.sqrt_ne_zero'.2 ((N.nonneg _ _).lt_of_ne' (h i))
+  rw [hK, det_conj_of_mul_eq_one] <;> simp [diagonal_mul_diagonal, hd]
+
+/-- **Transfer-current determinants are nonnegative.** For every finite family `e` of ordered
+pairs, `det (Y(e i, e j)) ≥ 0`. No connectivity is assumed. -/
+theorem det_transferCurrent_nonneg [DecidableEq ι] (e : ι → V × V) :
+    0 ≤ (of fun i j => N.transferCurrent (e i) (e j)).det := by
+  rw [← det_sqrt_div_mul_transferCurrent]
+  exact (N.posSemidef_sqrt_div_mul_transferCurrent e).det_nonneg
+
+/-- **The Hadamard–Fischer inequality for transfer currents.** For a finite family `e` of ordered
+pairs indexed by a sum `ι₁ ⊕ ι₂`, the determinant of `Y_e = (Y(e i, e j))` is at most the product
+of the determinants of its two diagonal blocks. No connectivity is assumed, and the pairs need not
+be distinct. -/
+theorem det_transferCurrent_le_mul (e : ι₁ ⊕ ι₂ → V × V) :
+    (of fun i j => N.transferCurrent (e i) (e j)).det ≤
+      (of fun i j => N.transferCurrent (e (.inl i)) (e (.inl j))).det *
+        (of fun i j => N.transferCurrent (e (.inr i)) (e (.inr j))).det := by
+  rw [← det_sqrt_div_mul_transferCurrent, ← det_sqrt_div_mul_transferCurrent,
+    ← det_sqrt_div_mul_transferCurrent]
+  exact (N.posSemidef_sqrt_div_mul_transferCurrent e).det_le_det_toBlocks
+
+/-- **The Hadamard–Fischer inequality for transfer currents over disjoint sets.** For an
+orientation map `o` into ordered pairs and disjoint finite sets `S₁`, `S₂`, the determinant of
+the transfer currents `Y(o i, o j)` over `S₁ ∪ S₂` is at most the product of those over `S₁` and
+over `S₂`. No connectivity is assumed. -/
+theorem det_transferCurrent_union_le {α : Type*} [DecidableEq α] (o : α → V × V)
+    {S₁ S₂ : Finset α} (h : Disjoint S₁ S₂) :
+    (of fun i j : ↥(S₁ ∪ S₂) => N.transferCurrent (o i) (o j)).det ≤
+      (of fun i j : S₁ => N.transferCurrent (o i) (o j)).det *
+        (of fun i j : S₂ => N.transferCurrent (o i) (o j)).det := by
+  rw [← det_submatrix_equiv_self (Equiv.Finset.union S₁ S₂ h)]
+  exact N.det_transferCurrent_le_mul fun i => o (Equiv.Finset.union S₁ S₂ h i)
+
+end Determinant
 
 end TauCeti.ElectricalNetwork
