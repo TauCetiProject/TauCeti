@@ -151,8 +151,9 @@ theorem saturatedSubbundleInclusion_comp_π (h : A ≤ B) :
 
 /-- The defining exact sequence `0 ⟶ E_A ⟶ E_B ⟶ E_B / E_A ⟶ 0` of a subquotient. -/
 theorem shortExact_subquotient (h : A ≤ B) :
-    (ShortComplex.mk _ _ (E.saturatedSubbundleInclusion_comp_π hX h)).ShortExact :=
-  Scheme.Modules.AffineSubmoduleData.shortExact_subquotient _ _ _
+    (ShortComplex.mk _ _ (E.saturatedSubbundleInclusion_comp_π hX h)).ShortExact := by
+  simp only [saturatedSubbundleInclusion_hom, subquotientπ_hom]
+  exact Scheme.Modules.AffineSubmoduleData.shortExact_subquotient _ _ _
 
 /-- The ranks of `E_A` and of `E_B / E_A` add up to the rank of `E_B`. -/
 theorem finrank_add_rank_subquotient (h : A ≤ B) (x : X) :
@@ -208,12 +209,20 @@ instance (hB : B ≤ B') : Mono (E.subquotientMap hX (inf_le_left : A ⊓ B ≤ 
 
 /-- The subspace of the generic fiber of `E` corresponding to a subspace `W` of the generic fiber of
 the subquotient `E_B / E_A`: the inverse image of `W` in `B`. -/
-@[expose]
 def subquotientComap
     (W : Submodule X.functionField ((genericFiber X).obj (E.subquotient hX A B)).obj) :
     Submodule X.functionField ((genericFiber X).obj E).obj :=
   (W.comap ((genericFiber X).map (E.subquotientπ hX A B)).hom.hom).map
     ((genericFiber X).map (E.saturatedSubbundleι B hX)).hom.hom
+
+/-- The defining formula of `subquotientComap`: take the inverse image of `W` in the generic fiber
+of `E_B`, then its image in the generic fiber of `E`. -/
+theorem subquotientComap_def
+    (W : Submodule X.functionField ((genericFiber X).obj (E.subquotient hX A B)).obj) :
+    E.subquotientComap hX W =
+      (W.comap ((genericFiber X).map (E.subquotientπ hX A B)).hom.hom).map
+        ((genericFiber X).map (E.saturatedSubbundleι B hX)).hom.hom :=
+  (rfl)
 
 variable {E} {hX} in
 /-- A section of `E_B` has generic value in `subquotientComap W` exactly when its class in
@@ -225,10 +234,8 @@ theorem sectionsToGenericFiber_mem_subquotientComap_iff
         E.subquotientComap hX W ↔
       sectionsToGenericFiber (E.subquotient hX A B) U ((E.subquotientπ hX A B).hom.app U s) ∈
         W := by
-  rw [sectionsToGenericFiber_naturality, sectionsToGenericFiber_naturality]
-  refine ⟨?_, fun hs ↦ ⟨_, hs, rfl⟩⟩
-  rintro ⟨v, hv, hvs⟩
-  rwa [← genericFiber_map_injective (E.saturatedSubbundleι B hX) hvs]
+  rw [sectionsToGenericFiber_naturality, sectionsToGenericFiber_naturality, subquotientComap_def]
+  exact (genericFiber_map_injective (E.saturatedSubbundleι B hX)).mem_set_image
 
 variable {E} {hX} in
 /-- Forming inverse images in `B` preserves and reflects inclusions of subspaces of the generic
@@ -236,11 +243,11 @@ fiber of `E_B / E_A`. -/
 @[simp]
 theorem subquotientComap_le_subquotientComap_iff
     {W W' : Submodule X.functionField ((genericFiber X).obj (E.subquotient hX A B)).obj} :
-    E.subquotientComap hX W ≤ E.subquotientComap hX W' ↔ W ≤ W' :=
-  (Submodule.map_le_map_iff_of_injective
-    (genericFiber_map_injective (E.saturatedSubbundleι B hX)) _ _).trans
-      (Submodule.comap_le_comap_iff_of_surjective
-        (genericFiber_map_surjective (E.subquotientπ hX A B)))
+    E.subquotientComap hX W ≤ E.subquotientComap hX W' ↔ W ≤ W' := by
+  rw [subquotientComap_def, subquotientComap_def, Submodule.map_le_map_iff_of_injective
+    (genericFiber_map_injective (E.saturatedSubbundleι B hX)),
+    Submodule.comap_le_comap_iff_of_surjective
+      (genericFiber_map_surjective (E.subquotientπ hX A B))]
 
 /-- A subspace of the generic fiber of `E_B / E_A` is determined by its inverse image in `B`. -/
 theorem subquotientComap_injective :
@@ -252,14 +259,15 @@ theorem subquotientComap_injective :
 @[simp]
 theorem subquotientComap_top :
     E.subquotientComap hX (A := A) (B := B) ⊤ = B := by
-  rw [subquotientComap, Submodule.comap_top, Submodule.map_top,
+  rw [subquotientComap_def, Submodule.comap_top, Submodule.map_top,
     range_genericFiber_map_saturatedSubbundleι]
 
 /-- The subspace `subquotientComap W` lies in `B`. -/
 theorem subquotientComap_le
     (W : Submodule X.functionField ((genericFiber X).obj (E.subquotient hX A B)).obj) :
-    E.subquotientComap hX W ≤ B :=
-  LinearMap.map_le_range.trans_eq (E.range_genericFiber_map_saturatedSubbundleι B hX)
+    E.subquotientComap hX W ≤ B := by
+  rw [subquotientComap_def]
+  exact LinearMap.map_le_range.trans_eq (E.range_genericFiber_map_saturatedSubbundleι B hX)
 
 /-- The image of the generic fiber of `E_A` in that of `E_B` is the kernel of the projection onto
 the generic fiber of `E_B / E_A`. -/
@@ -280,7 +288,7 @@ is `A`. -/
 @[simp]
 theorem subquotientComap_bot (h : A ≤ B) :
     E.subquotientComap hX (A := A) (B := B) ⊥ = A := by
-  rw [subquotientComap, Submodule.comap_bot, ker_genericFiber_map_subquotientπ _ _ h,
+  rw [subquotientComap_def, Submodule.comap_bot, ker_genericFiber_map_subquotientπ _ _ h,
     Submodule.map_comap_eq, range_genericFiber_map_saturatedSubbundleι, inf_eq_right.mpr h]
 
 /-- For `A ≤ B`, the subspace `subquotientComap W` contains `A`. -/
@@ -297,7 +305,7 @@ theorem exists_subquotientComap_eq (h : A ≤ B)
       E.subquotientComap hX W = C := by
   refine ⟨(C.comap ((genericFiber X).map (E.saturatedSubbundleι B hX)).hom.hom).map
     ((genericFiber X).map (E.subquotientπ hX A B)).hom.hom, ?_⟩
-  rw [subquotientComap, Submodule.comap_map_eq, ker_genericFiber_map_subquotientπ _ _ h,
+  rw [subquotientComap_def, Submodule.comap_map_eq, ker_genericFiber_map_subquotientπ _ _ h,
     sup_eq_left.mpr (Submodule.comap_mono hAC), Submodule.map_comap_eq,
     range_genericFiber_map_saturatedSubbundleι, inf_eq_right.mpr hCB]
 

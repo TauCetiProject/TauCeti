@@ -283,6 +283,8 @@ theorem isLocallySplit_saturatedSubsheaf : (E.saturatedSubsheaf W).IsLocallySpli
 
 /-- The saturated subbundle of `E` with generic fiber `W`, on a normal curve: the subbundle of the
 sections of `E` whose generic value lies in `W`. -/
+-- Exposed because the statement of `saturatedSubbundleι_hom`, which relates a morphism of bundles
+-- to a morphism of sheaves, identifies the underlying modules.
 @[expose]
 def saturatedSubbundle : FiniteLocallyFreeSheaf X :=
   ⟨(E.saturatedSubsheaf W).sheaf, Scheme.Modules.AffineSubmoduleData.isFiniteLocallyFree_sheaf
@@ -320,8 +322,9 @@ theorem range_genericFiber_map_saturatedSubbundleι :
   have hι (t : Γ((E.saturatedSubsheaf W).sheaf, U)) :
       ((genericFiber X).map (E.saturatedSubbundleι W hX)).hom
         (sectionsToGenericFiber (E.saturatedSubbundle W hX) U t) =
-      sectionsToGenericFiber E U ((E.saturatedSubsheaf W).ι.app U t) :=
-    (sectionsToGenericFiber_naturality (E.saturatedSubbundleι W hX) U t).symm
+      sectionsToGenericFiber E U ((E.saturatedSubsheaf W).ι.app U t) := by
+    rw [← saturatedSubbundleι_hom E W hX]
+    exact (sectionsToGenericFiber_naturality (E.saturatedSubbundleι W hX) U t).symm
   refine le_antisymm ?_ fun v hv ↦ ?_
   · rintro _ ⟨v, rfl⟩
     obtain ⟨c, hc, t, ht⟩ := exists_sectionsToGenericFiber_eq_smul (E.saturatedSubbundle W hX) hU v

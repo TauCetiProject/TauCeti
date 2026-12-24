@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
@@ -479,10 +480,7 @@ theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : 
     haveI : IsScalarTower Γ(X, U) X.functionField ((genericFiber X).obj E).obj :=
       IsScalarTower.of_compHom _ _ _
     IsBaseChange X.functionField
-      ({ toFun := sectionsToGenericFiber E U
-         map_add' := map_add _
-         map_smul' := (sectionsToGenericFiber E U).map_smulₛₗ } :
-        Γ(E.obj, U) →ₗ[Γ(X, U)] ((genericFiber X).obj E).obj) := by
+      ((sectionsToGenericFiber E U).toLinearMapOfCompHom fun _ _ ↦ rfl) := by
   let := Module.compHom ((genericFiber X).obj E).obj (X.germToFunctionField U).hom
   have : IsScalarTower Γ(X, U) X.functionField ((genericFiber X).obj E).obj :=
     IsScalarTower.of_compHom _ _ _
@@ -522,9 +520,10 @@ theorem isBaseChange_sectionsToGenericFiber (E : FiniteLocallyFreeSheaf X) (U : 
   convert (hφ.comp_linearEquiv eR).compr₂_linearEquiv eN using 1
   refine LinearMap.ext fun k ↦ LinearMap.ext fun s ↦ ?_
   -- After evaluating the bilinear maps, the transported scalar is `e k`.
-  change k • sectionsToGenericFiber E U s =
+  change k • (sectionsToGenericFiber E U).toLinearMapOfCompHom (fun _ _ ↦ rfl) s =
     i (N.moduleSpecΓAddEquiv.symm (e k • φ s))
-  rw [heval, heΓ, Scheme.Modules.moduleSpecΓAddEquiv_symm_smul, map_smul]
+  rw [LinearMap.coe_toLinearMapOfCompHom, heval, heΓ,
+    Scheme.Modules.moduleSpecΓAddEquiv_symm_smul, map_smul]
   rfl
 
 /-- Over a nonempty affine open `U`, the canonical map from `Γ(E, U)` into the generic fiber `E_η`
@@ -564,7 +563,8 @@ theorem span_range_sectionsToGenericFiber_eq_top (E : FiniteLocallyFreeSheaf X)
   let := Module.compHom ((genericFiber X).obj E).obj (X.germToFunctionField U).hom
   have : IsScalarTower Γ(X, U) X.functionField ((genericFiber X).obj E).obj :=
     IsScalarTower.of_compHom _ _ _
-  exact (isBaseChange_sectionsToGenericFiber E U hU).span_range_eq_top
+  simpa only [LinearMap.coe_toLinearMapOfCompHom] using
+    (isBaseChange_sectionsToGenericFiber E U hU).span_range_eq_top
 
 /-- The `g^*`-semilinear map `E_η → (g^* E)_η` induced by a dominant morphism `g : Y ⟶ X`. -/
 def pullbackGenericSemilinear {Y : Scheme.{u}} [IsIntegral Y] (g : Y ⟶ X) [IsDominant g]
@@ -692,15 +692,14 @@ theorem exists_sectionsToGenericFiber_eq_smul_of_mem_span (E : FiniteLocallyFree
     IsScalarTower.of_compHom _ _ _
   have : IsFractionRing Γ(X, U) X.functionField :=
     functionField_isFractionRing_of_isAffineOpen X U hU
+  -- Functions on `U` act on the generic fiber through the germ map, by definition of the action.
+  have hsmul (a : Γ(X, U)) (w : ((genericFiber X).obj E).obj) :
+      a • w = (X.germToFunctionField U).hom a • w := rfl
   obtain ⟨a, ha⟩ := multiple_mem_span_of_mem_localization_span Γ(X, U)⁰ X.functionField _ v hv
-  let j : Γ(E.obj, U) →ₗ[Γ(X, U)] ((genericFiber X).obj E).obj :=
-    { toFun := sectionsToGenericFiber E U
-      map_add' := map_add _
-      map_smul' := (sectionsToGenericFiber E U).map_smulₛₗ }
-  have hj : Submodule.span Γ(X, U) (sectionsToGenericFiber E U '' N) = N.map j :=
-    (Submodule.map_span j N).symm.trans (by rw [Submodule.span_eq])
-  rw [hj] at ha
+  rw [← LinearMap.coe_toLinearMapOfCompHom (sectionsToGenericFiber E U) hsmul,
+    ← Submodule.map_span, Submodule.span_eq, Submodule.mem_map] at ha
   obtain ⟨s, hs, hsa⟩ := ha
+  rw [LinearMap.coe_toLinearMapOfCompHom, Submonoid.smul_def, hsmul] at hsa
   exact ⟨a, nonZeroDivisors.coe_ne_zero a, s, hs, hsa⟩
 
 /-- Over a nonempty affine open `U`, some nonzero multiple of every vector in the generic fiber of
