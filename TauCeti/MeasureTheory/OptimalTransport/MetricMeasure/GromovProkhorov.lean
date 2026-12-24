@@ -119,6 +119,14 @@ def gromovProkhorovEDist (μ : Measure X) (ν : Measure Y) : ℝ≥0∞ :=
     letI := hf.pseudoEMetricSpace
     levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr)
 
+/-- Every metric coupling bounds the Gromov–Prokhorov distance by the Lévy–Prokhorov edistance
+between the two embedded measures in the space it glues. -/
+theorem gromovProkhorovEDist_le_levyProkhorovEDist_map_inl_inr (hf : IsMetricCoupling f)
+    (μ : Measure X) (ν : Measure Y) :
+    letI := hf.pseudoEMetricSpace
+    gromovProkhorovEDist μ ν ≤ levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) :=
+  iInf₂_le f hf
+
 /-- In the glued space of a metric coupling `f`, the Lévy–Prokhorov edistance between the two
 embedded measures is at most `δ` as soon as `f` moves every measurable set `A ⊆ X` into the set of
 points of `Y` at cross distance less than `δ` from `A` up to mass `δ`, and symmetrically. -/
