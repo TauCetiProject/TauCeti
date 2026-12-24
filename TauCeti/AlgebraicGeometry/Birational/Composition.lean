@@ -90,31 +90,25 @@ theorem comp_domain_le (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap
   rw [comp_domain]
   exact F.domain.ι_image_le _
 
-omit [PreirreducibleSpace X] in
-/-- A dominant partial map `F` meets the dense domain of any partial map `G`. -/
-private theorem exists_hom_mem_domain (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
-    ∃ p, F.hom p ∈ G.domain := by
-  obtain ⟨_, hp, ⟨p, rfl⟩⟩ :=
-    F.hom.denseRange.inter_open_nonempty _ G.domain.isOpen G.dense_domain.nonempty
-  exact ⟨p, hp⟩
-
 /-- The domain of `F.comp G` is the domain of the corestriction of `F` to the domain of `G`. -/
-private theorem comp_domain_eq_corestrict_domain (F : X.PartialMap Y) [IsDominant F.hom]
+private theorem comp_domain_eq_restrictPreimage_domain (F : X.PartialMap Y) [IsDominant F.hom]
     (G : Y.PartialMap Z) :
-    (F.comp G).domain = (F.corestrict G.domain (exists_hom_mem_domain F G)).domain := by
-  rw [comp_domain, corestrict_domain]
+    (F.comp G).domain = (F.restrictPreimage G.domain
+      (F.hom.denseRange.exists_mem_open G.domain.isOpen G.dense_domain.nonempty)).domain := by
+  rw [comp_domain, restrictPreimage_domain]
 
 /-- The restriction of `F` to the domain of `F.comp G`, as a morphism into the domain of `G`: the
 corestriction of `F` to the domain of `G`. -/
 noncomputable def compDomainRestrict (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
     (F.comp G).domain.toScheme ⟶ G.domain.toScheme :=
-  X.homOfLE (comp_domain_eq_corestrict_domain F G).le ≫
-    (F.corestrict G.domain (exists_hom_mem_domain F G)).hom
+  X.homOfLE (comp_domain_eq_restrictPreimage_domain F G).le ≫
+    (F.restrictPreimage G.domain
+      (F.hom.denseRange.exists_mem_open G.domain.isOpen G.dense_domain.nonempty)).hom
 
 /-- `compDomainRestrict F G`, read in `Y`, is `F` on the domain of `F.comp G`. -/
 theorem compDomainRestrict_ι (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :
     compDomainRestrict F G ≫ G.domain.ι = X.homOfLE (comp_domain_le F G) ≫ F.hom := by
-  rw [compDomainRestrict, Category.assoc, corestrict_hom_ι, homOfLE_homOfLE_assoc]
+  rw [compDomainRestrict, Category.assoc, restrictPreimage_hom_ι, homOfLE_homOfLE_assoc]
 
 /-- `compDomainRestrict F G` followed by `G` is the composite `F.comp G`. -/
 theorem compDomainRestrict_hom (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.PartialMap Z) :

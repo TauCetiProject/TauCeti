@@ -41,8 +41,8 @@ In the namespace `AlgebraicGeometry.Scheme`:
   indeterminacy locus of `f` has pure codimension one;
 * `RationalMap.domain_eq_top_of_forall_codimensionOnePoint_of_grpObj`: a rational map defined at
   every codimension-one point is defined everywhere;
-* `RationalMap.domain_eq_top_of_grpObj_of_universallyClosed`: a `K`-rational map from `X` into a proper group scheme
-  over `K` is defined everywhere.
+* `RationalMap.domain_eq_top_of_grpObj_of_universallyClosed`: a `K`-rational map from `X` into a
+  proper group scheme over `K` is defined everywhere.
 
 ## Implementation notes
 
@@ -183,14 +183,14 @@ private lemma divPartialMap_hom_diagonalRes [IrreducibleSpace ↥(pullback sX sX
 
 /-- The corestriction of the difference map to an open `W` of `G` is defined at every diagonal
 point `(u, u)` that the difference map sends into `W`. -/
-private lemma diagonal_mem_corestrict_domain [IrreducibleSpace ↥(pullback sX sX)] {W : G.left.Opens}
-    (hW : ∃ p, (divPartialMap sX f).hom p ∈ W)
+private lemma diagonal_mem_restrictPreimage_domain [IrreducibleSpace ↥(pullback sX sX)]
+    {W : G.left.Opens} (hW : ∃ p, (divPartialMap sX f).hom p ∈ W)
     (u : f.domain.toScheme) (hu : (divPartialMap sX f).hom (diagonalRes sX f u) ∈ W) :
-    pullback.diagonal sX (f.domain.ι u) ∈ (corestrict (divPartialMap sX f) W hW).domain := by
+    pullback.diagonal sX (f.domain.ι u) ∈ (restrictPreimage (divPartialMap sX f) W hW).domain := by
   have h : (diagonalRes sX f ≫ (divDomain sX f).ι) u = (f.domain.ι ≫ pullback.diagonal sX) u := by
     rw [diagonalRes_ι]
   rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply] at h
-  exact h ▸ (mem_corestrict_domain_iff _ W hW).mpr hu
+  exact h ▸ (mem_restrictPreimage_domain_iff _ W hW).mpr hu
 
 section Descent
 
@@ -411,17 +411,17 @@ theorem RationalMap.mem_domain_of_forall_codimensionOnePoint_of_grpObj (f : X �
     rw [Scheme.Opens.range_ι]
     exact f'.genericPoint_mem_domain
   -- The corestriction `Ψ` of `Φ` to `W` is defined on the diagonal of `dom f`.
-  let Ψ := PartialMap.corestrict Φ W ⟨_, hΔW u₀⟩
+  let Ψ := PartialMap.restrictPreimage Φ W ⟨_, hΔW u₀⟩
   have hΨ (u : f'.domain.toScheme) :
       pullback.diagonal sX (f'.domain.ι u) ∈ Ψ.toRationalMap.domain :=
-    Ψ.le_domain_toRationalMap (PartialMap.diagonal_mem_corestrict_domain sX f' _ u (hΔW u))
+    Ψ.le_domain_toRationalMap (PartialMap.diagonal_mem_restrictPreimage_domain sX f' _ u (hΔW u))
   -- By descent, `Ψ` is not defined at `(x, x)`.
   have hxΨ : pullback.diagonal sX x ∉ Ψ.toRationalMap.domain := by
     intro h
     obtain ⟨ψ, hψ, hψΨ⟩ := RationalMap.mem_domain.mp h
     have hg : (ψ.compHom (Scheme.Opens.ι W)).toRationalMap = Φ.toRationalMap := by
       rw [RationalMap.compHom_toRationalMap, hψΨ]
-      exact PartialMap.corestrict_toRationalMap_compHom Φ W _
+      exact PartialMap.restrictPreimage_toRationalMap_compHom Φ W _
     have : (ψ.compHom (Scheme.Opens.ι W)).IsOver (pullback.fst sX sX ≫ sX) G.hom :=
       PartialMap.isOver_toRationalMap_iff_of_isSeparated.mp (by rw [hg]; infer_instance)
     refine hx ?_
@@ -459,8 +459,8 @@ theorem RationalMap.domain_eq_top_of_forall_codimensionOnePoint_of_grpObj (f : X
 /-- **Rational maps into proper group schemes are morphisms.** Let `X` be smooth and geometrically
 irreducible over a field `K` and `G` a proper group scheme over `K`, for instance an abelian
 variety. Then every `K`-rational map `f : X ⤏ G` is defined everywhere. -/
-theorem RationalMap.domain_eq_top_of_grpObj_of_universallyClosed [UniversallyClosed G.hom] [LocallyOfFiniteType G.hom]
-    (f : X ⤏ G.left) [f.IsOver sX G.hom] : f.domain = ⊤ := by
+theorem RationalMap.domain_eq_top_of_grpObj_of_universallyClosed [UniversallyClosed G.hom]
+    [LocallyOfFiniteType G.hom] (f : X ⤏ G.left) [f.IsOver sX G.hom] : f.domain = ⊤ := by
   have : IrreducibleSpace X := GeometricallyIrreducible.irreducibleSpace_of_subsingleton sX
   have : IsRegular X := IsRegular.of_smooth sX
   have : IsIntegral X := isIntegral_of_irreducibleSpace_of_isReduced X

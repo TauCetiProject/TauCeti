@@ -27,7 +27,7 @@ definition, and a rational map defined everywhere is the rational map of a morph
 
 * `AlgebraicGeometry.Scheme.RationalMap.toHom`: a rational map from a reduced scheme to a separated
   scheme that is defined everywhere, as a morphism.
-* `AlgebraicGeometry.Scheme.PartialMap.corestrict`: the corestriction of a partial map from a
+* `AlgebraicGeometry.Scheme.PartialMap.restrictPreimage`: the corestriction of a partial map from a
   preirreducible scheme to an open of the target that it meets, defined on the inverse image of
   that open.
 
@@ -48,8 +48,8 @@ definition, and a rational map defined everywhere is the rational map of a morph
   `AlgebraicGeometry.Scheme.RationalMap.representative_hom_eq`: for a reduced source and a
   separated target, any partial map representing a rational map, in particular its
   representative, is the restriction of `toPartialMap` on the domain of definition.
-* `AlgebraicGeometry.Scheme.PartialMap.corestrict_hom_ι` and
-  `AlgebraicGeometry.Scheme.PartialMap.corestrict_toRationalMap_compHom`: followed by the
+* `AlgebraicGeometry.Scheme.PartialMap.restrictPreimage_hom_ι` and
+  `AlgebraicGeometry.Scheme.PartialMap.restrictPreimage_toRationalMap_compHom`: followed by the
   inclusion of the open, the corestriction is the restriction of the partial map, and has the
   same rational map.
 * `AlgebraicGeometry.Scheme.RationalMap.toRationalMap_toHom` and
@@ -135,13 +135,15 @@ theorem RationalMap.representative_hom_eq [IsReduced X] [Y.IsSeparated] (f : X �
 
 /-! ### Corestriction to an open of the target -/
 
-section Corestrict
+section RestrictPreimage
 
 variable [PreirreducibleSpace X] (f : X.PartialMap Y) (W : Y.Opens)
 
 /-- The corestriction of a partial map `f` from a preirreducible scheme to an open `W` of the
-target that `f` meets, defined on the inverse image of `W`, which is nonempty and hence dense. -/
-noncomputable def PartialMap.corestrict (hW : ∃ p, f.hom p ∈ W) : X.PartialMap W where
+target that `f` meets, defined on the inverse image of `W`, which is nonempty and hence dense.
+When `f.hom` is dominant, `Y` is nonempty and `hW : Dense (W : Set Y)`, the hypothesis is
+Mathlib's `f.hom.denseRange.exists_mem_open W.isOpen hW.nonempty`. -/
+noncomputable def PartialMap.restrictPreimage (hW : ∃ p, f.hom p ∈ W) : X.PartialMap W where
   domain := f.domain.ι ''ᵁ (f.hom ⁻¹ᵁ W)
   dense_domain := (f.domain.ι ''ᵁ (f.hom ⁻¹ᵁ W)).isOpen.dense <| by
     obtain ⟨p, hp⟩ := hW
@@ -149,42 +151,43 @@ noncomputable def PartialMap.corestrict (hW : ∃ p, f.hom p ∈ W) : X.PartialM
   hom := (f.domain.ι.isoImage _).inv ≫ f.hom ∣_ W
 
 /-- The corestriction of `f` to `W` is defined on the inverse image of `W` under `f`. -/
-theorem PartialMap.corestrict_domain (hW : ∃ p, f.hom p ∈ W) :
-    (f.corestrict W hW).domain = f.domain.ι ''ᵁ (f.hom ⁻¹ᵁ W) := (rfl)
+theorem PartialMap.restrictPreimage_domain (hW : ∃ p, f.hom p ∈ W) :
+    (f.restrictPreimage W hW).domain = f.domain.ι ''ᵁ (f.hom ⁻¹ᵁ W) := (rfl)
 
 /-- A point of the domain of `f` lies in the domain of the corestriction of `f` to `W` exactly
 when `f` sends it into `W`. -/
 @[simp]
-theorem PartialMap.mem_corestrict_domain_iff (hW : ∃ p, f.hom p ∈ W) {q : f.domain.toScheme} :
-    f.domain.ι q ∈ (f.corestrict W hW).domain ↔ f.hom q ∈ W := by
-  rw [corestrict_domain]
+theorem PartialMap.mem_restrictPreimage_domain_iff (hW : ∃ p, f.hom p ∈ W)
+    {q : f.domain.toScheme} : f.domain.ι q ∈ (f.restrictPreimage W hW).domain ↔ f.hom q ∈ W := by
+  rw [restrictPreimage_domain]
   exact f.domain.ι.apply_mem_image_iff
 
 /-- The domain of the corestriction of `f` to `W` lies in the domain of `f`. -/
-theorem PartialMap.corestrict_domain_le (hW : ∃ p, f.hom p ∈ W) :
-    (f.corestrict W hW).domain ≤ f.domain := by
-  rw [corestrict_domain]
+theorem PartialMap.restrictPreimage_domain_le (hW : ∃ p, f.hom p ∈ W) :
+    (f.restrictPreimage W hW).domain ≤ f.domain := by
+  rw [restrictPreimage_domain]
   exact Scheme.Opens.ι_image_le _ _
 
 /-- The corestriction of `f` to `W`, followed by the inclusion of `W`, is the restriction of
 `f`. -/
 @[reassoc (attr := simp)]
-theorem PartialMap.corestrict_hom_ι (hW : ∃ p, f.hom p ∈ W) :
-    (f.corestrict W hW).hom ≫ W.ι = X.homOfLE (f.corestrict_domain_le W hW) ≫ f.hom := by
-  simp only [corestrict]
+theorem PartialMap.restrictPreimage_hom_ι (hW : ∃ p, f.hom p ∈ W) :
+    (f.restrictPreimage W hW).hom ≫ W.ι =
+      X.homOfLE (f.restrictPreimage_domain_le W hW) ≫ f.hom := by
+  simp only [restrictPreimage]
   rw [Category.assoc, morphismRestrict_ι, Scheme.Opens.isoImage_ι_inv_ι_assoc]
 
 /-- The corestriction of `f` to `W`, followed by the inclusion of `W`, has the same rational map
 as `f`. -/
 @[simp]
-theorem PartialMap.corestrict_toRationalMap_compHom (hW : ∃ p, f.hom p ∈ W) :
-    (f.corestrict W hW).toRationalMap.compHom W.ι = f.toRationalMap := by
+theorem PartialMap.restrictPreimage_toRationalMap_compHom (hW : ∃ p, f.hom p ∈ W) :
+    (f.restrictPreimage W hW).toRationalMap.compHom W.ι = f.toRationalMap := by
   rw [← RationalMap.compHom_toRationalMap, toRationalMap_eq_iff]
-  refine ⟨(f.corestrict W hW).domain, (f.corestrict W hW).dense_domain, le_rfl,
-    f.corestrict_domain_le W hW, ?_⟩
-  simp only [restrict_hom, compHom_hom, corestrict_hom_ι, Scheme.homOfLE_homOfLE_assoc]
+  refine ⟨(f.restrictPreimage W hW).domain, (f.restrictPreimage W hW).dense_domain, le_rfl,
+    f.restrictPreimage_domain_le W hW, ?_⟩
+  simp only [restrict_hom, compHom_hom, restrictPreimage_hom_ι, Scheme.homOfLE_homOfLE_assoc]
 
-end Corestrict
+end RestrictPreimage
 
 /-! ### Rational maps defined everywhere -/
 
