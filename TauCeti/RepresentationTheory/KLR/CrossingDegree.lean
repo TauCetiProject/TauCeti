@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
 
 import TauCeti.Data.Fin.Basic
+import TauCeti.GroupTheory.Coxeter.StrongExchange
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -311,10 +312,7 @@ theorem wordDegree_eq_permutationDegree (ω : List (Fin (n - 1)))
   | nil => simp
   | cons r ω ih =>
     have ht : (permCoxeterSystem n).IsReduced ω := by simpa using hω.drop 1
-    have hn : ¬(permCoxeterSystem n).IsLeftDescent
-        ((permCoxeterSystem n).wordProd ω) r := by
-      rw [CoxeterSystem.not_isLeftDescent_iff, ← CoxeterSystem.wordProd_cons,
-        hω.eq, ht.eq, List.length_cons]
+    have hn := hω.not_isLeftDescent_wordProd
     have hne := (((permCoxeterSystem n).wordProd ω)⁻¹).injective.ne
       (strand_ne_strandSucc r)
     have hlt : ((permCoxeterSystem n).wordProd ω)⁻¹ (strand r) <

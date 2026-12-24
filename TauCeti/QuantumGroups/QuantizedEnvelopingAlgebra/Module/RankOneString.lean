@@ -57,10 +57,12 @@ integrable modules behind Lusztig's braid operators on them.
   vectors for the rank-one subalgebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_normalizedF_iff`: rescaling turns a
   decomposition for `Fᵢ` into one for `fᵢ` and back.
-* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot`,
-  `TauCeti.QuantizedEnvelopingAlgebra.exists_quantumDividedPower_f_smul_eq` and their `IsIntegrable`
-  versions: if `λ` is a weight, then so is `sᵢλ`, and for `p = ⟨λ, hᵢ⟩ ≥ 0` every vector of weight
-  `sᵢλ` is `Fᵢ^(p) x` with `x ∈ M_λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot`: if `λ` is a weight, then so
+  is `sᵢλ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.bijOn_quantumDividedPower_f_smul`: if
+  `p = ⟨λ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps `M_λ` bijectively onto `M_(sᵢλ)`. The two halves, for one
+  vector, are `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_ne_zero` and
+  `TauCeti.QuantizedEnvelopingAlgebra.exists_quantumDividedPower_f_smul_eq`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_f`,
   `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF` and their
   `IsIntegrable` versions, from `exists_isStringDecomposition_f`,
@@ -626,6 +628,48 @@ theorem weightSpace_reflection_ne_bot (hgen : IsGenericQuantumParameter (q ^ D.s
   exact (Submodule.ne_bot_iff _).mpr ⟨_, hmem, f_pow_smul_ne_zero i hgen (hus.mem_weightSpace n)
     (hus.e_smul_eq_zero n) hn (by omega)⟩
 
+/-- If `p = ⟨μ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps `M_μ` into `M_(sᵢμ)`. -/
+theorem quantumDividedPower_f_smul_mem_weightSpace_reflection {mu : X}
+    (h : 0 ≤ D.pairing mu (D.coroot i)) {x : M} (hx : x ∈ weightSpace D q M mu) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (D.pairing mu (D.coroot i)).toNat • x ∈
+      weightSpace D q M (D.reflection i mu) := by
+  rw [D.reflection_apply, ← Int.toNat_of_nonneg h, natCast_zsmul, Int.toNat_natCast]
+  exact quantumDividedPower_f_smul_mem_weightSpace hx i _ _
+
+/-- For generic `qᵢ`, if `n ≤ ⟨μ, hᵢ⟩` and `x ∈ M_μ` is a nonzero vector on which `Eᵢ` and `Fᵢ` act
+nilpotently, then `Fᵢ^(n) x ≠ 0`. -/
+theorem quantumDividedPower_f_smul_ne_zero
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {mu : X} {x : M}
+    (hx : x ∈ weightSpace D q M mu) (hx0 : x ≠ 0) (hE : ∃ N : ℕ, e D q i ^ N • x = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • x = 0) {n : ℕ} (hn : (n : ℤ) ≤ D.pairing mu (D.coroot i)) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • x ≠ 0 := by
+  classical
+  obtain ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hx hE hF
+  have hS : us.support.Nonempty := Finsupp.support_nonempty_iff.mpr fun h => hx0 <| by
+    simpa [h] using hus.eq_sum
+  -- For the largest `a` with `uₐ ≠ 0`, `Eᵢ^(n+a)` kills every other term of `Fᵢⁿ x`.
+  set a := us.support.max' hS
+  have ha0 := Finsupp.mem_support_iff.mp (us.support.max'_mem hS)
+  have hterm (k : ℕ) : e D q i ^ (n + a) • f D q i ^ n •
+      quantumDividedPower (q ^ D.symmetrizer i) (f D q i) k • us k =
+        (quantumFactorial (q ^ D.symmetrizer i) k)⁻¹ •
+          e D q i ^ (n + a) • f D q i ^ (n + k) • us k := by
+    rw [quantumDividedPower_def, smul_assoc, smul_comm _ (_⁻¹ : K), smul_comm _ (_⁻¹ : K),
+      pow_add (f D q i), mul_smul]
+  rw [quantumDividedPower_def, smul_assoc]
+  refine smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero hgen n)) fun h => ?_
+  have key := congrArg (e D q i ^ (n + a) • ·) h
+  simp only [smul_zero] at key
+  rw [hus.eq_sum, Finsupp.sum, Finset.smul_sum, Finset.smul_sum,
+    Finset.sum_eq_single a (fun k hk hka => ?_)
+      (fun h => absurd (us.support.max'_mem hS) h), hterm] at key
+  · have hp := D.pairing_add_nsmul_root_coroot_self mu i a
+    exact smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero hgen a))
+      (e_pow_smul_f_pow_smul_ne_zero i hgen (hus.mem_weightSpace a) (hus.e_smul_eq_zero a) ha0
+        (by push_cast; omega)) key
+  · have hlt : k < a := lt_of_le_of_ne (us.support.le_max' k hk) hka
+    rw [hterm, e_pow_smul_f_pow_smul_eq_zero i (hus.e_smul_eq_zero k) (by omega), smul_zero]
+
 /-- For generic `qᵢ`, if `p = ⟨μ, hᵢ⟩ ≥ 0` and `y` is a vector of weight `sᵢμ` on which `Eᵢ` and
 `Fᵢ` act nilpotently, then `y = Fᵢ^(p) x` for some `x ∈ M_μ`. -/
 theorem exists_quantumDividedPower_f_smul_eq
@@ -669,15 +713,22 @@ theorem IsIntegrable.weightSpace_reflection_ne_bot (hM : IsIntegrable D q M)
     (hM.exists_pow_e_smul_eq_zero i u) (hM.exists_pow_f_smul_eq_zero i u)
 
 /-- For generic `qᵢ`, if `p = ⟨μ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps the weight space `M_μ` of an
-integrable module onto the weight space of weight `sᵢμ`. -/
-theorem IsIntegrable.exists_quantumDividedPower_f_smul_eq (hM : IsIntegrable D q M)
+integrable module bijectively onto the weight space of weight `sᵢμ`. -/
+theorem IsIntegrable.bijOn_quantumDividedPower_f_smul (hM : IsIntegrable D q M)
     (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {mu : X}
-    (h : 0 ≤ D.pairing mu (D.coroot i)) {y : M}
-    (hy : y ∈ weightSpace D q M (D.reflection i mu)) :
-    ∃ x ∈ weightSpace D q M mu, quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
-      (D.pairing mu (D.coroot i)).toNat • x = y :=
-  QuantizedEnvelopingAlgebra.exists_quantumDividedPower_f_smul_eq i hgen h hy
-    (hM.exists_pow_e_smul_eq_zero i y) (hM.exists_pow_f_smul_eq_zero i y)
+    (h : 0 ≤ D.pairing mu (D.coroot i)) :
+    Set.BijOn (quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
+      (D.pairing mu (D.coroot i)).toNat • · : M → M)
+      (weightSpace D q M mu) (weightSpace D q M (D.reflection i mu)) := by
+  refine ⟨fun x hx => quantumDividedPower_f_smul_mem_weightSpace_reflection i h hx,
+    fun x hx y hy hxy => ?_, fun y hy => exists_quantumDividedPower_f_smul_eq i hgen h hy
+      (hM.exists_pow_e_smul_eq_zero i y) (hM.exists_pow_f_smul_eq_zero i y)⟩
+  by_contra hne
+  refine quantumDividedPower_f_smul_ne_zero i hgen (sub_mem hx hy) (sub_ne_zero.mpr hne)
+    (hM.exists_pow_e_smul_eq_zero i _) (hM.exists_pow_f_smul_eq_zero i _)
+    (Int.toNat_of_nonneg h).le ?_
+  rw [smul_sub]
+  exact sub_eq_zero.mpr hxy
 
 /-! ### Passing between `Fᵢ` and `fᵢ = FᵢKᵢ` -/
 

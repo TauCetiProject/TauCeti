@@ -8,19 +8,22 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.GroupTheory.Coxeter.StrongExchange
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DotAction
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 
 /-!
 # Extremal vectors of integrable modules
 
 Let `M` be an integrable module over the quantized enveloping algebra of a Cartan datum, where every
-`qᵢ = q^dᵢ` is generic. The set of weights of `M` is stable under the Weyl group. Suppose that all
-weights of `M` lie in `λ - Q⁺`, and let `u ∈ M_λ`. For a reduced word `ω = i₁ ⋯ i_r` with product
-`w`, the **extremal vector** `F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r) u`, with
-`a_k = ⟨s_(i_(k+1)) ⋯ s_(i_r) λ, h_(i_k)⟩`, has weight `wλ` and is nonzero if `u ≠ 0`. It is killed
-by `Eᵢ` if `sᵢ w > w`, and by `Fᵢ` if `sᵢ w < w`: otherwise `λ + w⁻¹ αᵢ` in the first case, or
-`λ - w⁻¹ αᵢ` in the second, would be a weight, but it is not in `λ - Q⁺`, by the sign criterion for
-the Weyl group.
+`qᵢ = q^dᵢ` is generic. The set of weights of `M` is stable under the Weyl group. Let `λ` be a
+dominant weight and `ω = i₁ ⋯ i_r` a reduced word with product `w`. The product of divided powers
+`F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r)`, with `a_k = ⟨s_(i_(k+1)) ⋯ s_(i_r) λ, h_(i_k)⟩ ≥ 0`, maps `M_λ`
+bijectively onto `M_(wλ)`, since this holds for each factor. For `u ∈ M_λ` its value at `u` is the
+**extremal vector** of weight `wλ`.
+
+Suppose that all weights of `M` lie in `λ - Q⁺`. Then `Eᵢ` kills `M_(wλ)` if `sᵢ w > w`, and `Fᵢ`
+kills it if `sᵢ w < w`: otherwise `λ + w⁻¹ αᵢ` in the first case, or `λ - w⁻¹ αᵢ` in the second,
+would be a weight, but it is not in `λ - Q⁺`, by the sign criterion for the Weyl group.
 
 ## Main definitions
 
@@ -30,17 +33,16 @@ the Weyl group.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_ne_bot_iff`: the weights
   of an integrable module are stable under the Weyl group.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.pairing_weightAction_nonneg`: `⟨wλ, hᵢ⟩ ≥ 0` if
-  `λ` is a weight and `sᵢ w > w`.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.extremalMonomial_smul_ne_zero`: the extremal
-  vectors are nonzero if `u ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.bijOn_extremalMonomial_smul`: for `λ` dominant
+  and `ω` reduced with product `w`, the product of divided powers maps `M_λ` bijectively onto
+  `M_(wλ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_eq_span`: if `u` spans
+  `M_λ`, then the extremal vector spans `M_(wλ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.e_smul_eq_zero_of_not_isLeftDescent`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.f_smul_eq_zero_of_isLeftDescent`: `M_(wλ)` is
   killed by `Eᵢ` or by `Fᵢ`. The same for the extremal vectors is
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.e_smul_extremalMonomial_smul_eq_zero` and
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.f_smul_extremalMonomial_smul_eq_zero`.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_eq_span`: they span
-  their weight spaces if `u` spans `M_λ`.
 
 ## References
 
@@ -99,6 +101,67 @@ theorem IsIntegrable.weightSpace_weightAction_ne_bot_iff (hM : IsIntegrable D q 
 
 /-! ### Extremal vectors -/
 
+section Dominant
+
+variable {lam : X} (hlam : D.IsDominant lam) {ω : List ι} (hω : D.weylCoxeterSystem.IsReduced ω)
+
+include hlam hω
+
+/-- For `λ` dominant and a reduced word with product `w`, the monomial `F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r)`
+maps `M_λ` into `M_(wλ)`, for every module `M`. -/
+theorem extremalMonomial_smul_mem_weightSpace {u : M} (hu : u ∈ weightSpace D q M lam) :
+    extremalMonomial D q lam ω • u ∈
+      weightSpace D q M (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) := by
+  induction ω with
+  | nil => simpa using hu
+  | cons i ω ih =>
+    have hp := hlam.coweight_weightAction_nonneg hω.not_isLeftDescent_wordProd
+    rw [extremalMonomial_cons, mul_smul, CoxeterSystem.wordProd_cons, map_mul, mul_apply_eq_comp,
+      D.weightAction_weylCoxeterSystem_simple]
+    exact quantumDividedPower_f_smul_mem_weightSpace_reflection i (by rwa [← D.coweight_def])
+      (ih (by simpa using hω.drop 1))
+
+/-- **The extremal monomial of a reduced word with product `w` maps `M_λ` bijectively onto
+`M_(wλ)`**, if `λ` is dominant, `M` is integrable and all `qᵢ` are generic. -/
+theorem IsIntegrable.bijOn_extremalMonomial_smul (hM : IsIntegrable D q M)
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) :
+    Set.BijOn (extremalMonomial D q lam ω • · : M → M) (weightSpace D q M lam)
+      (weightSpace D q M (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam)) := by
+  induction ω with
+  | nil => simpa [Function.id_def] using Set.bijOn_id _
+  | cons i ω ih =>
+    have hp := hlam.coweight_weightAction_nonneg hω.not_isLeftDescent_wordProd
+    rw [CoxeterSystem.wordProd_cons, map_mul, mul_apply_eq_comp,
+      D.weightAction_weylCoxeterSystem_simple]
+    refine ((hM.bijOn_quantumDividedPower_f_smul i (hgen i) (by rwa [← D.coweight_def])).comp
+      (ih (by simpa using hω.drop 1))).congr fun x _ => ?_
+    simp [extremalMonomial_cons, mul_smul]
+
+/-- The extremal vector for a reduced word is nonzero if `u ≠ 0`. -/
+theorem IsIntegrable.extremalMonomial_smul_ne_zero (hM : IsIntegrable D q M)
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M}
+    (hu : u ∈ weightSpace D q M lam) (hu0 : u ≠ 0) : extremalMonomial D q lam ω • u ≠ 0 :=
+  fun h => hu0 <| (hM.bijOn_extremalMonomial_smul hlam hω hgen).injOn hu (zero_mem _) (by simpa)
+
+/-- **The weight space of weight `wλ` is spanned by the extremal vector** for every reduced word
+with product `w`, if `M_λ` is spanned by `u`. In particular the extremal vectors for two reduced
+words of `w` are proportional. -/
+theorem IsIntegrable.weightSpace_weightAction_eq_span (hM : IsIntegrable D q M)
+    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M}
+    (hspan : weightSpace D q M lam = K ∙ u) :
+    weightSpace D q M (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) =
+      K ∙ (extremalMonomial D q lam ω • u) := by
+  have h := hM.bijOn_extremalMonomial_smul hlam hω hgen
+  have hu : u ∈ weightSpace D q M lam := hspan ▸ Submodule.mem_span_singleton_self u
+  refine le_antisymm (fun y hy => ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 (h.mapsTo hu))
+  obtain ⟨x, hx, rfl⟩ := h.surjOn hy
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (hspan ▸ hx)
+  exact Submodule.mem_span_singleton.2 ⟨c, (smul_comm _ _ _).symm⟩
+
+end Dominant
+
+/-! ### Modules with weights in `λ - Q⁺` -/
+
 section Extremal
 
 variable (hM : IsIntegrable D q M) (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
@@ -148,102 +211,38 @@ theorem IsIntegrable.f_smul_eq_zero_of_isLeftDescent {w : D.weylGroup} {i : ι}
     (hx : x ∈ weightSpace D q M (D.weightAction w lam)) : f D q i • x = 0 := by
   simpa [hM.weightSpace_weightAction_sub_root_eq_bot hgen hwt h] using f_smul_mem_weightSpace hx i
 
-/-- If `λ` is a weight, all weights of `M` lie in `λ - Q⁺` and `sᵢ w > w`, then
-`⟨wλ, hᵢ⟩ ≥ 0`. -/
-theorem IsIntegrable.pairing_weightAction_nonneg (h0 : weightSpace D q M lam ≠ ⊥)
-    {w : D.weylGroup} {i : ι} (h : ¬D.weylCoxeterSystem.IsLeftDescent w i) :
-    0 ≤ D.pairing (D.weightAction w lam) (D.coroot i) := by
-  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    ((hM.weightSpace_weightAction_ne_bot_iff hgen w).mpr h0)
-  exact not_lt.mp fun hp => hx0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i (hgen i) hx
-    (hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt h hx) (hM.exists_pow_f_smul_eq_zero i x) hp)
+/-- If `λ` is a weight and all weights of `M` lie in `λ - Q⁺`, then `λ` is dominant. -/
+theorem IsIntegrable.isDominant (h : weightSpace D q M lam ≠ ⊥) : D.IsDominant lam := by
+  refine D.isDominant_iff.mpr fun i => not_lt.mp fun hp => ?_
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+  have he : e D q i • x = 0 := hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt
+    (D.weylCoxeterSystem.not_isLeftDescent_one i) (by simpa using hx)
+  exact hx0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i (hgen i) hx he
+    (hM.exists_pow_f_smul_eq_zero i x) (by rwa [← D.coweight_def]))
 
 include hu
-
-/-- Along a reduced word `i ω`, let `w` be the product of `ω` and `y` the extremal vector for `ω`.
-Then `y` has weight `wλ`, and `y ≠ 0` if `u ≠ 0`. -/
-private theorem IsIntegrable.extremalMonomial_aux {ω : List ι}
-    (hω : D.weylCoxeterSystem.IsReduced ω) :
-    extremalMonomial D q lam ω • u ∈
-        weightSpace D q M (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) ∧
-      (u ≠ 0 → extremalMonomial D q lam ω • u ≠ 0) := by
-  induction ω with
-  | nil => simpa using hu
-  | cons i ω ih =>
-    have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
-    obtain ⟨hy, hy0⟩ := ih hω'
-    have hd := hω.not_isLeftDescent_wordProd
-    have he := hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt hd hy
-    rw [extremalMonomial_cons, mul_smul, CoxeterSystem.wordProd_cons, map_mul, mul_apply_eq_comp,
-      D.weightAction_weylCoxeterSystem_simple]
-    rcases eq_or_ne u 0 with rfl | hu0
-    · simp
-    have hp := hM.pairing_weightAction_nonneg hgen hwt
-      ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩) hd
-    refine ⟨?_, fun _ => ?_⟩
-    · rw [D.reflection_apply, ← Int.toNat_of_nonneg hp, natCast_zsmul, Int.toNat_natCast]
-      exact quantumDividedPower_f_smul_mem_weightSpace hy i _ _
-    · rw [quantumDividedPower_def, smul_assoc]
-      exact smul_ne_zero (inv_ne_zero (quantumFactorial_ne_zero (hgen i) _))
-        (f_pow_smul_ne_zero i (hgen i) hy he (hy0 hu0) (Int.toNat_of_nonneg hp).le)
-
-/-- The extremal vector for a reduced word with product `w` has weight `wλ`. -/
-theorem IsIntegrable.extremalMonomial_smul_mem_weightSpace {ω : List ι}
-    (hω : D.weylCoxeterSystem.IsReduced ω) :
-    extremalMonomial D q lam ω • u ∈
-      weightSpace D q M (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) :=
-  (hM.extremalMonomial_aux hgen hwt hu hω).1
-
-/-- The extremal vector for a reduced word is nonzero if `u ≠ 0`. -/
-theorem IsIntegrable.extremalMonomial_smul_ne_zero {ω : List ι}
-    (hω : D.weylCoxeterSystem.IsReduced ω) (hu0 : u ≠ 0) : extremalMonomial D q lam ω • u ≠ 0 :=
-  (hM.extremalMonomial_aux hgen hwt hu hω).2 hu0
 
 /-- `Eᵢ` kills the extremal vector for `w` if `sᵢ w > w`. -/
 theorem IsIntegrable.e_smul_extremalMonomial_smul_eq_zero {ω : List ι}
     (hω : D.weylCoxeterSystem.IsReduced ω) {i : ι}
     (hi : ¬D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i) :
-    e D q i • extremalMonomial D q lam ω • u = 0 :=
-  hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt hi
-    (hM.extremalMonomial_smul_mem_weightSpace hgen hwt hu hω)
+    e D q i • extremalMonomial D q lam ω • u = 0 := by
+  rcases eq_or_ne u 0 with rfl | hu0
+  · simp
+  have hlam := hM.isDominant hgen hwt ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩)
+  exact hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt hi
+    (extremalMonomial_smul_mem_weightSpace hlam hω hu)
 
 /-- `Fᵢ` kills the extremal vector for `w` if `sᵢ w < w`. -/
 theorem IsIntegrable.f_smul_extremalMonomial_smul_eq_zero {ω : List ι}
     (hω : D.weylCoxeterSystem.IsReduced ω) {i : ι}
     (hi : D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i) :
-    f D q i • extremalMonomial D q lam ω • u = 0 :=
-  hM.f_smul_eq_zero_of_isLeftDescent hgen hwt hi
-    (hM.extremalMonomial_smul_mem_weightSpace hgen hwt hu hω)
-
-omit hu in
-/-- **The weight space of weight `wλ` is spanned by the extremal vector** for every reduced word
-with product `w`, if `M_λ` is spanned by `u`. In particular the extremal vectors for two reduced
-words of `w` are proportional. -/
-theorem IsIntegrable.weightSpace_weightAction_eq_span (hspan : weightSpace D q M lam = K ∙ u)
-    {ω : List ι} (hω : D.weylCoxeterSystem.IsReduced ω) :
-    weightSpace D q M (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) =
-      K ∙ (extremalMonomial D q lam ω • u) := by
-  have hu : u ∈ weightSpace D q M lam := hspan ▸ Submodule.mem_span_singleton_self u
-  refine le_antisymm ?_ ((Submodule.span_singleton_le_iff_mem _ _).2
-    (hM.extremalMonomial_smul_mem_weightSpace hgen hwt hu hω))
+    f D q i • extremalMonomial D q lam ω • u = 0 := by
   rcases eq_or_ne u 0 with rfl | hu0
-  · refine (le_of_eq ?_).trans bot_le
-    by_contra h
-    rw [← ne_eq, hM.weightSpace_weightAction_ne_bot_iff hgen, hspan] at h
-    exact h (Submodule.span_zero_singleton K)
-  induction ω with
-  | nil => simp [hspan]
-  | cons i ω ih =>
-    have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
-    have hd := hω.not_isLeftDescent_wordProd
-    intro y hy
-    rw [CoxeterSystem.wordProd_cons, map_mul, mul_apply_eq_comp,
-      D.weightAction_weylCoxeterSystem_simple] at hy
-    obtain ⟨x, hx, rfl⟩ := hM.exists_quantumDividedPower_f_smul_eq i (hgen i)
-      (hM.pairing_weightAction_nonneg hgen hwt ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩) hd) hy
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (ih hω' hx)
-    rw [extremalMonomial_cons, mul_smul, smul_comm _ c]
-    exact Submodule.smul_mem _ c (Submodule.mem_span_singleton_self _)
+  · simp
+  have hlam := hM.isDominant hgen hwt ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩)
+  exact hM.f_smul_eq_zero_of_isLeftDescent hgen hwt hi
+    (extremalMonomial_smul_mem_weightSpace hlam hω hu)
 
 end Extremal
 
