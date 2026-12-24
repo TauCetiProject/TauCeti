@@ -624,6 +624,7 @@ private theorem mapRingHom_map_unop_antipode (f : completedGroupAlgebra R G) :
         (map R (QuotientGroup.mk' J) QuotientGroup.continuous_mk f))).unop := by
   rw [map_mk_unop_antipode, antipode_mapRingHom, MulOpposite.unop_op]
 
+omit [T2Space R] in
 /-- **Criteria for membership in the right canonical submonoid**, finiteness at level `J`. In the
 setting of `mem_canonicalSubmonoid_iff_finite_quotient`, `R[[G]] ⧸ f R[[G]]` is finitely generated
 as a right `R[[H]]`-module exactly when the cyclic right module `k[[G ⧸ J]] ⧸ ψ_J(f) k[[G ⧸ J]]` is
@@ -643,6 +644,7 @@ theorem mem_rightCanonicalSubmonoid_iff_finite_quotient (hφ : Function.Surjecti
     mapRingHom_map_unop_antipode]
   exact ((antipode k (G ⧸ J)).quotSpanSingletonOpEquiv _).toEquiv.finite_iff.symm
 
+omit [T2Space R] in
 variable (φ) in
 /-- **Criteria for membership in the right canonical submonoid**, finiteness over `R`. In the
 setting of `mem_canonicalSubmonoid_iff_finite_quotient`, `R[[G]] ⧸ f R[[G]]` is finitely generated
@@ -663,6 +665,7 @@ theorem mem_rightCanonicalSubmonoid_iff_module_finite_quotient (hφ : Function.S
     map_mk_unop_antipode]
   exact (Module.Finite.equiv_iff ((antipode R (G ⧸ J)).quotSpanSingletonOpEquiv _)).symm
 
+omit [T2Space R] in
 /-- **The canonical submonoid is two-sided.** Let `H` be a normal subgroup of the profinite group
 `G` with `G ⧸ H ≅ ℤ_p`, and `J ≤ H` a pro-`p` subgroup, open in `H` and normal in `G`. With
 `φ : R → k` as in `mem_canonicalSubmonoid_iff_finite_quotient_of_isProP`, `R[[G]] ⧸ f R[[G]]` is
@@ -686,6 +689,7 @@ theorem rightCanonicalSubmonoid_eq_canonicalSubmonoid [TotallyDisconnectedSpace 
     isLeftRegular_iff_isRightRegular_quotient (O := k) (by simp) e hJH hJ,
     mem_canonicalSubmonoid_iff_isRightRegular hφ hφJ hφc e hJH hJ hJp]
 
+omit [T2Space R] in
 /-- **Criteria for membership in the canonical submonoid**, left regularity. In the setting of
 `mem_canonicalSubmonoid_iff_isRightRegular`, an element `f` of `R[[G]]` is canonical relative to
 `H` exactly when left multiplication by `ψ_J(f)` on `k[[G ⧸ J]]` is injective. For `R = ℤ_p` and
