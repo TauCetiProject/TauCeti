@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.RicciFlow.ReducedGeometry.Exponential.EndpointCoordinates
-public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase
+public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase.Basic
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
