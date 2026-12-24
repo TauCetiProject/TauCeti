@@ -254,45 +254,54 @@ matrix admits an invertible matrix of fixed columns on a faithfully flat finite 
 cover of the coefficient ring. -/
 theorem exists_etale_frobeniusFixedBasis {κ : Type v} [Fintype κ] [DecidableEq κ] (ha : a ≠ 0)
     (A : Matrix κ κ (TruncatedWittVector p n R)) (hA : IsUnit A) :
-    ∃ (S : Type (max u v)) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
+    ∃ (S : Type u) (_ : CommRing S) (_ : Algebra R S) (_ : Module.FaithfullyFlat R S)
       (_ : Module.Finite R S) (_ : Algebra.Etale R S) (_ : CharP S p),
       ∃ Y : Matrix κ κ (TruncatedWittVector p n S), IsUnit Y ∧
         (TruncatedWittVector.map n (algebraMap R S)).mapMatrix A *
           (TruncatedWittVector.map n (iterateFrobenius S p a)).mapMatrix Y = Y := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · let S := ULift.{v} R
-    let e : R ≃ₐ[R] S := ULift.algEquiv.symm
-    refine ⟨S, inferInstance, inferInstance, .of_linearEquiv _ _ e.symm.toLinearEquiv,
-      .equiv e.toLinearEquiv, .of_equiv e, inferInstance, 1, isUnit_one, ?_⟩
+  · refine ⟨R, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+      inferInstance, 1, isUnit_one, ?_⟩
     ext i j k
     exact Fin.elim0 k
-  let A₀ := (oneEquiv p R).mapMatrix ((truncate hn).mapMatrix A)
+  -- Reindex at length one so the fixed-basis algebra stays in the universe of R.
+  let e := Fintype.equivFin κ
+  let g := (oneEquiv p R).mapMatrix.trans (reindexRingEquiv R e)
+  let A₀ := g ((truncate hn).mapMatrix A)
   have hA₀ : IsUnit A₀.det :=
-    (isUnit_iff_isUnit_det _).mp ((hA.map (truncate hn).mapMatrix).map (oneEquiv p R).mapMatrix)
+    (isUnit_iff_isUnit_det _).mp ((hA.map (truncate hn).mapMatrix).map g)
   let S := A₀.FrobeniusFixedBasisAlgebra (p ^ a)
   have : Module.FaithfullyFlat R S := FrobeniusFixedBasisAlgebra.faithfullyFlat p a ha hA₀
   have : Module.Finite R S := FrobeniusFixedBasisAlgebra.finite p a ha hA₀
   have : Algebra.Etale R S :=
     FrobeniusFixedBasisAlgebra.etale (A := A₀) (q := p ^ a) (by simp [ha])
   have : CharP S p := charP_of_injective_algebraMap' R p
-  let U : Matrix κ κ S := FrobeniusFixedBasisAlgebra.universalMatrix
+  let U : Matrix (Fin (Fintype.card κ)) (Fin (Fintype.card κ)) S :=
+    FrobeniusFixedBasisAlgebra.universalMatrix
   have hU : IsUnit U := (isUnit_iff_isUnit_det _).mpr
     FrobeniusFixedBasisAlgebra.isUnit_det_universalMatrix
-  let B := (oneEquiv p S).symm.mapMatrix U
+  let gS := (oneEquiv p S).mapMatrix.trans (reindexRingEquiv S e)
+  let B := gS.symm U
   let f := TruncatedWittVector.map (p := p) n (algebraMap R S)
   have hfix : (truncate hn).mapMatrix (f.mapMatrix A) *
       (TruncatedWittVector.map 1 (iterateFrobenius S p a)).mapMatrix B = B := by
-    apply (oneEquiv p S).mapMatrix.injective
-    rw [map_mul]
-    have hu : (oneEquiv p S).mapMatrix B = U := (oneEquiv p S).mapMatrix.apply_symm_apply U
-    rw [hu]
-    refine Eq.trans ?_ (FrobeniusFixedBasisAlgebra.frobeniusMul_universalMatrix
-      (A := A₀) (q := p ^ a))
-    rw [frobeniusMul_def]
-    congr 1 <;> ext i j <;> simp [f, S, A₀, B, oneEquiv_apply, iterateFrobenius_def, U]
+    have hu : gS B = U := gS.apply_symm_apply U
+    have h₁ : gS ((truncate hn).mapMatrix (f.mapMatrix A)) = A₀.map (algebraMap R S) := by
+      ext i j
+      have hentry : A₀ i j = (A (e.symm i) (e.symm j)).coeff (Fin.castLE hn 0) := by
+        simp [A₀, g, oneEquiv_apply]
+      simp [gS, f, oneEquiv_apply, hentry]
+    have h₂ : gS ((TruncatedWittVector.map 1 (iterateFrobenius S p a)).mapMatrix B) =
+        U.map (· ^ p ^ a) := by
+      rw [← hu]
+      ext i j
+      simp [gS, oneEquiv_apply, iterateFrobenius_def]
+    apply gS.injective
+    rw [map_mul, h₁, h₂, hu, ← frobeniusMul_def]
+    exact FrobeniusFixedBasisAlgebra.frobeniusMul_universalMatrix
   obtain ⟨T, _, _, _, _, _, _, Y, hY, hAY, -⟩ :=
     exists_etale_lift_frobeniusFixedBasis ha Nat.one_pos hn (f.mapMatrix A) B
-      (hU.map (oneEquiv p S).symm.mapMatrix) hfix
+      (hU.map gS.symm) hfix
   let : Algebra R T := ((algebraMap S T).comp (algebraMap R S)).toAlgebra
   have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   refine ⟨T, inferInstance, inferInstance, .trans R S T, .trans S _, .comp R S T,
