@@ -45,6 +45,9 @@ module: `C a` acts coefficientwise on the left, while `X` sends `a Xⁿ` to
 * `TauCeti.OreExtension.coeff_X_mul_zero` and `coeff_X_mul_succ`: the coefficient recursion
   for left multiplication by the variable.
 * `TauCeti.OreExtension.sum_monomial_eq`: the left-coefficient expansion.
+* `TauCeti.OreExtension.X_pow_mul_C` and `TauCeti.OreExtension.coeff_mul_C`: without a skew
+  derivation, `Xⁿ * C a = C (σⁿ a) * Xⁿ`, so right multiplication by `C b` multiplies the left
+  coefficient in degree `n` on the right by `σⁿ b`.
 * `TauCeti.OreExtension.lift_C`, `TauCeti.OreExtension.lift_X`, and
   `TauCeti.OreExtension.ringHom_ext`: the universal property for ring homomorphisms.
 * `TauCeti.OreExtension.liftAlgHom_C`, `TauCeti.OreExtension.liftAlgHom_X`, and
@@ -507,6 +510,10 @@ theorem CRingHom_eq_C (a : R) : CRingHom (σ := σ) (δ := δ) a = C a := (rfl)
 theorem CRingHom_injective : Function.Injective (CRingHom (σ := σ) (δ := δ)) :=
   monomial_injective 0
 
+@[simp]
+theorem C_eq_zero {a : R} : C (σ := σ) (δ := δ) a = 0 ↔ a = 0 :=
+  map_eq_zero_iff CRingHom CRingHom_injective
+
 /-- Constants embed into the Ore extension as a `k`-algebra homomorphism. -/
 def CAlgHom : R →ₐ[k] OreExtension σ δ where
   __ := CRingHom
@@ -614,6 +621,41 @@ theorem coeff_mul_X_pow_add (p : OreExtension σ δ) (n m : ℕ) :
   induction m with
   | zero => simp
   | succ m ih => rw [pow_succ, ← mul_assoc, ← Nat.add_assoc, coeff_mul_X_succ, ih]
+
+section ZeroDerivation
+
+/-- Without a skew derivation, `Xⁿ` moves past a constant by twisting it with `σⁿ`. -/
+@[simp]
+theorem X_pow_mul_C (n : ℕ) (a : R) :
+    X (σ := σ) (δ := 0) ^ n * C a = C ((σ : R → R)^[n] a) * X ^ n := by
+  induction n generalizing a with
+  | zero => simp
+  | succ n ih =>
+    have hX : X (σ := σ) (δ := 0) * C a = C (σ a) * X := by simp [X_mul_C]
+    rw [pow_succ, mul_assoc, hX, ← mul_assoc, ih, mul_assoc, ← pow_succ,
+      Function.iterate_succ_apply]
+
+/-- Without a skew derivation, right multiplication of a monomial by a constant twists the
+constant. -/
+theorem monomial_mul_C (n : ℕ) (a b : R) :
+    monomial (σ := σ) (δ := 0) n a * C b = monomial n (a * (σ : R → R)^[n] b) := by
+  rw [← C_mul_X_pow_eq_monomial, mul_assoc, X_pow_mul_C, ← mul_assoc, ← C_mul,
+    C_mul_X_pow_eq_monomial]
+
+/-- Without a skew derivation, right multiplication by `C b` multiplies the left coefficient in
+degree `n` on the right by `σⁿ b`. -/
+@[simp]
+theorem coeff_mul_C (p : OreExtension σ 0) (b : R) (n : ℕ) :
+    coeff (p * C b) n = coeff p n * (σ : R → R)^[n] b := by
+  induction p using induction_on with
+  | zero => simp
+  | add m a p _ _ ih =>
+    simp only [add_mul, coeff_add, monomial_mul_C, coeff_monomial, ih]
+    split_ifs with h
+    · subst h; rfl
+    · simp
+
+end ZeroDerivation
 
 section UniversalProperty
 
