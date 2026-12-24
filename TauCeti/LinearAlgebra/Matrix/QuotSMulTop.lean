@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.QuotSMulTop
 import Mathlib.RingTheory.ZMod
+import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
@@ -39,17 +40,17 @@ multiplication by `A` induces the identity of `QuotSMulTop r (n → R)` if and o
 every entry of `A - 1`. -/
 theorem quotSMulTop_map_mulVecLin_eq_id_iff (A : Matrix n n R) (r : R) :
     QuotSMulTop.map r A.mulVecLin = LinearMap.id ↔ ∀ i j, r ∣ (A - 1) i j := by
-  -- Both sides say that the range of `v ↦ (A - 1) *ᵥ v` lies in `r • Rⁿ`.
-  have hmap : QuotSMulTop.map r A.mulVecLin = LinearMap.id ↔
-      LinearMap.range (A - 1).mulVecLin ≤ r • (⊤ : Submodule R (n → R)) := by
-    refine ⟨?_, fun h ↦ Submodule.linearMap_qext _ (LinearMap.ext fun v ↦ ?_)⟩
-    · rintro h _ ⟨v, rfl⟩
-      simpa [Submodule.Quotient.eq, sub_mulVec] using
-        LinearMap.congr_fun h (Submodule.Quotient.mk v)
-    · simpa [Submodule.Quotient.eq, sub_mulVec] using h ⟨v, rfl⟩
-  rw [hmap, ← Submodule.ideal_span_singleton_smul,
+  -- Up to `(r) • ⊤ = r • ⊤`, the reduction of `A` is `Ideal.endMapQ (Ideal.span {r})`.
+  have h := QuotSMulTop.map_comp_quotEquivOfEq r A.mulVecLin
+  rw [← Ideal.endMapQuot_eq_mapQSMulTop, Ideal.restrictScalars_endMapQuot] at h
+  set e := Submodule.quotEquivOfEq _ _
+    (Submodule.ideal_span_singleton_smul r (⊤ : Submodule R (n → R)))
+  rw [← LinearMap.cancel_right e.surjective, h, LinearMap.id_comp,
+    ← LinearMap.comp_id e.toLinearMap, LinearMap.comp_assoc, LinearMap.id_comp,
+    LinearMap.cancel_left e.injective, ← Module.End.one_eq_id, Ideal.endMapQ_eq_one_iff,
     LinearMap.range_le_smul_top_iff_forall_toMatrix_mem (Pi.basisFun R n) (Pi.basisFun R n)]
-  simp only [LinearMap.toMatrix_eq_toMatrix', toMatrix'_mulVecLin, Ideal.mem_span_singleton]
+  simp only [LinearMap.toMatrix_eq_toMatrix', map_sub, toMatrix'_mulVecLin,
+    LinearMap.toMatrix'_one, Ideal.mem_span_singleton]
 
 /-- **An integral matrix acts trivially on `ℤⁿ ⧸ Nℤⁿ` exactly when it reduces to `1` modulo
 `N`.** -/
