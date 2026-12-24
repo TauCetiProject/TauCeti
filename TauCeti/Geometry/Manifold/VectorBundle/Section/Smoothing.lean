@@ -10,7 +10,6 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Smoothing
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Neighborhood
 
 /-!
 # Smooth sections are dense in the `C^N` sections of a vector bundle
@@ -245,7 +244,7 @@ theorem dense_setOf_contMDiff :
     rw [smul_apply, ContMDiffMap.coeFn_mk]
   refine isClosed_closure.mem_of_tendsto (f := fun n ↦ ψ' n • s) (b := atTop) ?_
     (Eventually.of_forall fun n ↦ smul_mem_closure_setOf_contMDiff e U hU s (ψ := ψ' n) (hψc n))
-  refine tendsto_frameTopology_of_eventually_eq_nhdsSet e U hU fun C hC ↦ ?_
+  refine tendsto_frameTopology_of_eventually_eventuallyEq_nhdsSet e U hU fun C hC ↦ ?_
   obtain ⟨m, hm⟩ := K.exists_superset_of_isCompact hC
   filter_upwards [eventually_ge_atTop m] with n hn
   have hsub : C ⊆ K (n + 1) := hm.trans (K.subset (hn.trans (Nat.le_succ n)))

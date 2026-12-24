@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
+import TauCeti.Topology.Algebra.Module.AddSMul
 import TauCeti.Topology.VectorBundle.Bilinear
 
 /-!
@@ -114,16 +115,12 @@ theorem closure_positiveDefiniteSymmetricSections_frameTopology
     obtain ⟨g, hg⟩ := hne
     let := ContMDiffSection.isTopologicalAddGroup_frameTopology (I := IB) (n := n) e U hU
     let := ContMDiffSection.continuousSMul_frameTopology (I := IB) (n := n) e U hU
-    have hc : Continuous (fun r : ℝ ↦ σ + r • g) :=
-      continuous_const.add (continuous_id.smul continuous_const)
-    have ht : Tendsto (fun r : ℝ ↦ σ + r • g) (𝓝[>] 0) (𝓝 σ) := by
-      simpa only [zero_smul ℝ g, add_zero σ] using (hc.tendsto 0).mono_left
-        (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-    refine mem_closure_of_tendsto ht ?_
+    refine mem_closure_of_tendsto (tendsto_add_smul_nhdsWithin_zero (Ioi (0 : ℝ)) σ g) ?_
     filter_upwards [self_mem_nhdsWithin] with r hr
     refine (mem_positiveDefiniteSymmetricSections _).2 fun x v hv ↦ ?_
     simp only [ContMDiffSection.coe_add, ContMDiffSection.coe_smul, Pi.add_apply,
-      Pi.smul_apply, Submodule.coe_add, Submodule.coe_smul_of_tower]
+      Pi.smul_apply, Submodule.coe_add, Submodule.coe_smul_of_tower,
+      _root_.add_apply, _root_.smul_apply, smul_eq_mul]
     exact add_pos_of_nonneg_of_pos (hσ x v)
       (mul_pos (mem_Ioi.mp hr) ((mem_positiveDefiniteSymmetricSections _).1 hg x v hv))
 

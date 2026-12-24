@@ -25,7 +25,7 @@ definiteness in positive rank, has empty interior on a noncompact base.
 public noncomputable section
 
 open Bundle Filter Set Topology TopologicalSpace
-open scoped ContDiff Manifold TauCeti.ManifoldWeakWhitney
+open scoped ContDiff Manifold
 
 namespace ContMDiffSection
 
@@ -44,23 +44,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
 
-/-- Eventual agreement near each compact set implies convergence of sections in the compact
-derivative topology of any family of frames. -/
-theorem tendsto_frameTopology_of_eventually_eq_nhdsSet {P : Type*} {l : Filter P}
-    {s : P → Cₛ^n⟮I; F, V⟯} {s₀ : Cₛ^n⟮I; F, V⟯}
-    (h : ∀ K : Set M, IsCompact K → ∀ᶠ p in l, ∀ᶠ x in 𝓝ˢ K, s p x = s₀ x) :
-    let _ := frameTopology (I := I) (n := n) e U hU
-    Tendsto s l (𝓝 s₀) := by
-  intro _
-  rw [(isInducing_sectionFrameCoordinates e U hU).tendsto_nhds_iff, tendsto_pi_nhds]
-  intro i
-  refine ContMDiffMap.tendsto_manifoldWeakWhitney_of_eventually_eventuallyEq_nhdsSet
-    fun K hK ↦ ?_
-  filter_upwards [h _ (hK.image continuous_subtypeVal)] with p hp
-  filter_upwards [(continuous_subtypeVal.tendsto_nhdsSet (mapsTo_image _ K)).eventually hp]
-    with x hx
-  simp [hx]
-
 /-- Every neighbourhood of a section contains all sections with the same germ along some
 compact subset of the base. The compact set may depend on the neighbourhood. -/
 theorem exists_isCompact_forall_mem_of_mem_nhds_frameTopology {s : Cₛ^n⟮I; F, V⟯}
@@ -72,7 +55,7 @@ theorem exists_isCompact_forall_mem_of_mem_nhds_frameTopology {s : Cₛ^n⟮I; F
   by_contra! h
   -- A counterexample for each compact set would give a net outside A converging to s.
   choose t ht hn using fun K : Compacts M ↦ h K K.isCompact
-  have hlim := tendsto_frameTopology_of_eventually_eq_nhdsSet e U hU
+  have hlim := tendsto_frameTopology_of_eventually_eventuallyEq_nhdsSet e U hU
     (s := t) (s₀ := s) (l := atTop) fun K hK ↦ by
       filter_upwards [eventually_ge_atTop (⟨K, hK⟩ : Compacts M)] with L hL
       exact (ht L).filter_mono (nhdsSet_mono hL)
