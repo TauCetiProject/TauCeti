@@ -7,10 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.InfinitelyDivisible.Stable
-import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
+import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.MetricSpace.Annulus
 
@@ -312,20 +311,8 @@ theorem _root_.ProbabilityTheory.iIndepFun.exists_norm_charFun_pow_le_exp {Ω : 
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) (hθ : θ < 1) :
     ∃ δ > 0, ∃ c > 0, ∀ᶠ n in atTop, ∀ t, 1 ≤ |t| → |t| ≤ δ * |a n| →
-      ‖charFun (P.map (X 0)) (t / a n)‖ ^ n ≤ Real.exp (-(c * |t| ^ (θ * α))) := by
-  have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
-  have hφ (n : ℕ) (t : ℝ) :
-      ‖charFun (P.map fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) t‖ =
-        ‖charFun (P.map (X 0)) (t / a n)‖ ^ n := by
-    simp_rw [div_eq_inv_mul _ (a n)]
-    rw [charFun_map_mul_comp (by fun_prop), Measure.norm_charFun_map_sub_const,
-      (hindep.restrict _).charFun_map_fun_finsetSum_eq_prod fun i _ ↦ hX i]
-    simp [fun i ↦ (hident i).map_eq]
-  have h (t : ℝ) : Tendsto (fun x : ℕ × ℝ ↦ ‖charFun (P.map (X 0)) (x.2 / a x.1)‖ ^ x.1)
-      (atTop ×ˢ 𝓝 t) (𝓝 ‖charFun ν t‖) := by
-    have := (tendsto_charFun_apply_of_tendsto (hconv.tendsto.comp tendsto_fst)
-      (tendsto_snd (f := atTop) (g := 𝓝 t))).norm
-    simpa [hφ] using this
-  exact exists_norm_charFun_pow_le_exp_of_tendsto h hν hθ
+      ‖charFun (P.map (X 0)) (t / a n)‖ ^ n ≤ Real.exp (-(c * |t| ^ (θ * α))) :=
+  exists_norm_charFun_pow_le_exp_of_tendsto
+    (hindep.tendsto_norm_charFun_pow_prod_nhds hident hconv) hν hθ
 
 end TauCeti

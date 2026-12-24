@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
+import TauCeti.Topology.Algebra.Monoid
 
 /-!
 # The norming constants of a domain of attraction
@@ -31,10 +32,11 @@ growth of the scale at which limit theorems for `S n` are stated.
 The centering `b` plays no role in the proofs. With `φ` and `ψ` the characteristic functions of
 `X 0` and `ν`, the convergence in distribution gives
 
-  `‖φ(t / a n)‖ ^ n → ‖ψ(t)‖` for every `t`,
+  `‖φ(t / a n)‖ ^ n → ‖ψ(t)‖` for every `t`
 
-and the results are first proved for any real sequence `a` with this property, for `|a n|` in place
-of `a n`. The squares of these moduli are the characteristic functions of the symmetrized sums
+(`ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution`), and the results
+are first proved for any real sequence `a` with this property, for `|a n|` in place of `a n`. The
+squares of these moduli are the characteristic functions of the symmetrized sums
 (`MeasureTheory.Measure.charFun_map_smul_sub_prod_iidSumLaw`). These sums therefore converge in
 distribution (`TauCeti.tendstoInDistribution_smul_sub_prod_iidSumLaw_iff`), and the convergence of
 the moduli is locally uniform.
@@ -52,8 +54,6 @@ the moduli is locally uniform.
 * `TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow`,
   `TauCeti.isRegularlyVarying_abs_of_tendsto_norm_charFun_pow`: the results for a real sequence `a`
   with convergent moduli.
-* `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution`: the
-  convergence of the moduli for normalized sums.
 * `ProbabilityTheory.iIndepFun.tendsto_norming_atTop`: `a n → ∞` when `ν` is not a point mass.
 * `ProbabilityTheory.iIndepFun.isRegularlyVarying_norming`: `x ↦ a ⌈x⌉₊` is regularly varying with
   index `1 / α`.
@@ -141,18 +141,6 @@ theorem tendsto_abs_atTop_of_tendsto_norm_charFun_pow [IsProbabilityMeasure μ]
     ((eventually_norm_charFun_eq_one h ha0 hcon).filter_mono nhdsWithin_le_nhds).frequently
   exact ht₁ (tendsto_nhds_unique (h t₁) (by simp [hdeg.norm_charFun_eq_one]))
 
-/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` at `t = 0`, where `ν` is a probability law, then
-`μ` is a probability law. -/
-private theorem isProbabilityMeasure_of_tendsto_norm_charFun_pow [IsProbabilityMeasure ν]
-    (h : Tendsto (fun n ↦ ‖charFun μ (0 / a n)‖ ^ n) atTop (𝓝 ‖charFun ν 0‖)) :
-    IsProbabilityMeasure μ := by
-  rw [ν.norm_charFun_zero_eq_one_iff.2 inferInstance] at h
-  simp only [zero_div] at h
-  -- With `c = ‖charFun μ 0‖`, both `c ^ (n + 1)` and `c ^ n` tend to `1`, so `c = 1`.
-  refine μ.norm_charFun_zero_eq_one_iff.1
-    (tendsto_nhds_unique ?_ (h.comp (tendsto_add_atTop_nat 1)))
-  simpa [Function.comp_def, pow_succ] using h.mul_const ‖charFun μ 0‖
-
 /-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
 `ν` is stable with index `α`, then
 `‖charFun μ (c j * t / a (m j))‖ ^ m j → ‖charFun ν (r ^ (1 / α) * t)‖`, with
@@ -229,7 +217,9 @@ theorem isRegularlyVarying_abs_of_tendsto_norm_charFun_pow (hν : IsStableLawWit
     (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
     IsRegularlyVarying α⁻¹ (fun x ↦ |a ⌈x⌉₊|) := by
   have := hν.isProbabilityMeasure
-  have := isProbabilityMeasure_of_tendsto_norm_charFun_pow (h 0)
+  have : IsProbabilityMeasure μ := μ.norm_charFun_zero_eq_one_iff.1 <|
+    tendsto_pow_atTop_nhds_one_iff.1 <| by
+      simpa [ν.norm_charFun_zero_eq_one_iff.2 inferInstance] using h 0
   exact isRegularlyVarying_natCeil_of_tendsto_div
     ((tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν.not_isDegenerate h).eventually_gt_atTop 0)
     fun x hx _ _ hn hmn ↦ tendsto_abs_div_abs_of_pos hν h hx hn hmn
@@ -242,20 +232,6 @@ section Sequence
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   [IsProbabilityMeasure ν] {X : ℕ → Ω → ℝ} {b : ℕ → ℝ}
-
-/-- If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically
-distributed random variables converge in distribution to `ν`, then
-`‖φ(t / a n)‖ ^ n → ‖ψ(t)‖` for every `t`, where `φ` and `ψ` are the characteristic functions of
-`X 0` and `ν`. The centering `b` does not enter. -/
-theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution
-    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
-    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
-      (fun _ ↦ P) ν) (t : ℝ) :
-    Tendsto (fun n ↦ ‖charFun (P.map (X 0)) (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖) := by
-  refine ((hindep.tendstoInDistribution_sum_range_sub_div_iff hident).1 hconv
-    t).norm.congr fun n ↦ ?_
-  have hexp : -((b n : ℂ) / a n * t) * I = (-(b n / a n * t) : ℝ) * I := by push_cast; ring
-  rw [norm_mul, hexp, norm_exp_ofReal_mul_I, one_mul, norm_pow]
 
 /-- **Norming constants tend to infinity.** If the normalized sums
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with
