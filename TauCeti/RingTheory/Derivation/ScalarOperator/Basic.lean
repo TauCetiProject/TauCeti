@@ -147,8 +147,10 @@ theorem matrixConnection_eliminationVector_smul {A : Matrix (Fin (m + 1)) (Fin (
       Pi.single 0 ((-1 : D.OperatorRing) ^ m • D.scalarOperator A • v) := by
   have h := D.matrixConnection_comp (LinearMap.toSpanSingleton D.OperatorRing M v) A
     (D.eliminationVector A)
-  rw [D.matrixConnection_eliminationVector hA] at h
-  refine h.trans (funext fun i ↦ ?_)
+  simp only [D.matrixConnection_eliminationVector hA, Function.comp_def,
+    LinearMap.toSpanSingleton_apply] at h
+  rw [h]
+  ext1 i
   cases i using Fin.cases <;> simp [mul_smul]
 
 /-- **Elimination.** For a unit upper Hessenberg matrix `A`, all coordinates of `y' + A y` but the

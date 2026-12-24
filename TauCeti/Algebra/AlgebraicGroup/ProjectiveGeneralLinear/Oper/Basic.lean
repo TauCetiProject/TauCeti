@@ -172,7 +172,9 @@ theorem isOper_tangentOfMatrix_iff {n : ℕ} {A : Matrix (Fin n) (Fin n) B} :
   refine ⟨?_, fun h ↦ ⟨A, h.1, h.2, rfl⟩⟩
   rintro ⟨A', hA', hu, h⟩
   obtain ⟨c, rfl⟩ := (tangentOfMatrix_eq_iff n).mp h
-  have hc : (scalar (Fin n) c).IsUpperTriangular := blockTriangular_diagonal _
+  have hc : (scalar (Fin n) c).IsUpperTriangular := by
+    rw [scalar_apply]
+    exact blockTriangular_diagonal _
   refine ⟨by simpa using hA'.sub hc.isUpperHessenberg, fun j hj ↦ ?_⟩
   simpa [scalar_apply, (Order.lt_succ_of_not_isMax hj).ne'] using hu hj
 
@@ -263,7 +265,7 @@ theorem IsOper.exists_pointGauge_eq_tangentOfMatrix {m : ℕ} [Invertible ((m + 
   -- a scalar matrix removes the trace
   set c := ⅟((m + 1 : ℕ) : B) * A'.trace
   refine ⟨g, g.property, A' + scalar (Fin (m + 1)) (-c),
-    hA'.add_isUpperTriangular (blockTriangular_diagonal _), ?_, ?_⟩
+    hA'.add_isUpperTriangular (by rw [scalar_apply]; exact blockTriangular_diagonal _), ?_, ?_⟩
   · have : ((m + 1 : ℕ) : B) * c = A'.trace := mul_invOf_cancel_left' _ _
     simp [scalar_apply, ← this]
   · rw [pointGauge_pointOfMatrix_tangentOfMatrix, tangentOfMatrix_eq_iff]
