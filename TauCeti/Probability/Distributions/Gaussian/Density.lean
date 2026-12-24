@@ -733,6 +733,15 @@ theorem mutuallySingular_multivariateGaussian_volume (hS : ¬ S.PosDef)
   · rw [multivariateGaussian_of_not_posSemidef m hSS]
     exact mutuallySingular_dirac m volume
 
+/-- A multivariate Gaussian law is absolutely continuous with respect to Lebesgue measure exactly
+when its covariance is positive definite. -/
+theorem multivariateGaussian_absolutelyContinuous_volume_iff {m : EuclideanSpace ℝ ι} :
+    multivariateGaussian m S ≪ volume ↔ S.PosDef := by
+  refine ⟨fun h ↦ ?_, fun hS ↦ multivariateGaussian_absolutelyContinuous hS m⟩
+  by_contra hS
+  exact IsProbabilityMeasure.ne_zero _ (Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular
+    h (mutuallySingular_multivariateGaussian_volume hS m))
+
 /-- A degenerate multivariate Gaussian law has vanishing Radon–Nikodym derivative. -/
 theorem rnDeriv_multivariateGaussian_of_not_posDef (hS : ¬ S.PosDef)
     (m : EuclideanSpace ℝ ι) :
