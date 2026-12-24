@@ -31,7 +31,7 @@ are therefore preserved because the radical is homogeneous and stable under word
 * `TauCeti.QuantizedEnvelopingAlgebra.antipodeLinearEquiv_quantumDividedPower_e`,
   `antipodeLinearEquiv_quantumDividedPower_f`, `map_antipodeLinearEquiv`: divided-power formulas
   and naturality under `CartanDatum.Hom`.
-* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_normalizedF_mul_normalizedE`:
+* `quantumDividedPower_normalizedF_mul_quantumDividedPower_normalizedE`:
   `fᵢ^(n) eᵢ^(n) = Fᵢ^(n) Eᵢ^(n)`.
 
 ## References
@@ -96,7 +96,7 @@ theorem quantumDividedPower_normalizedF (i : ι) (n : ℕ) :
     (pow_ne_zero n (neg_ne_zero.mpr one_ne_zero)) h
 
 /-- `fᵢ^(n) eᵢ^(n) = Fᵢ^(n) Eᵢ^(n)` for Kashiwara's generators `eᵢ = Kᵢ⁻¹Eᵢ`, `fᵢ = FᵢKᵢ`. -/
-theorem quantumDividedPower_normalizedF_mul_normalizedE (i : ι) (n : ℕ) :
+theorem quantumDividedPower_normalizedF_mul_quantumDividedPower_normalizedE (i : ι) (n : ℕ) :
     quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n *
         quantumDividedPower (q ^ D.symmetrizer i) (normalizedE D q i) n =
       quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n *

@@ -23,7 +23,7 @@ Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q`, fix an index `i` 
 So `u` is recovered from the vectors `Eᵢ^(k) u` with `k ≥ n₀`. For `n₀ = 0` only the term `k = 0`
 has a nonzero coefficient, and the formula says nothing. The formula is the same for
 Kashiwara's generators `eᵢ = Kᵢ⁻¹Eᵢ` and `fᵢ = FᵢKᵢ`, because `fᵢ^(k) eᵢ^(k) = Fᵢ^(k) Eᵢ^(k)`
-(`TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_normalizedF_mul_normalizedE`).
+(`quantumDividedPower_normalizedF_mul_quantumDividedPower_normalizedE`).
 
 By the string decomposition `u = ∑ Fᵢ^(n) uₙ` it is enough to compare the coefficients of
 `Fᵢ^(n) uₙ`, and this is the identity
@@ -31,9 +31,8 @@ By the string decomposition `u = ∑ Fᵢ^(n) uₙ` it is enough to compare the 
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.eq_sum_quantumDividedPower_f_smul_e_smul`: the identity for
-  `Fᵢ` and `Eᵢ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.eq_sum_quantumDividedPower_normalizedF_smul_normalizedE_smul`:
+* `eq_sum_quantumDividedPower_f_smul_quantumDividedPower_e_smul`: the identity for `Fᵢ` and `Eᵢ`.
+* `eq_sum_quantumDividedPower_normalizedF_smul_quantumDividedPower_normalizedE_smul`:
   the identity for `fᵢ` and `eᵢ`.
 
 ## References
@@ -55,9 +54,9 @@ variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingA
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] (i : ι) {lam : X}
 
 /-- The identity on one term `Fᵢ^(n) w` of a string decomposition. -/
-private theorem sum_smul_f_smul_eq_self {w : M} {n n₀ N : ℕ} (hw : w ∈ weightSpace D q M lam)
-    (he : e D q i • w = 0) (hp : D.pairing lam (D.coroot i) = 2 * n - n₀) (hn : n₀ ≤ n)
-    (hN : n < N) :
+private theorem sum_smul_quantumDividedPower_f_smul_eq_self {w : M} {n n₀ N : ℕ}
+    (hw : w ∈ weightSpace D q M lam) (he : e D q i • w = 0)
+    (hp : D.pairing lam (D.coroot i) = 2 * n - n₀) (hn : n₀ ≤ n) (hN : n < N) :
     ∑ k ∈ Ico n₀ N, ((-1) ^ (k - n₀) * quantumBinomial (q ^ D.symmetrizer i) (k - 1) (k - n₀)) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) k •
           quantumDividedPower (q ^ D.symmetrizer i) (e D q i) k •
@@ -84,8 +83,9 @@ private theorem sum_smul_f_smul_eq_self {w : M} {n n₀ N : ℕ} (hw : w ∈ wei
       refine sum_congr rfl fun j hj => ?_
       obtain ⟨b, rfl⟩ : ∃ b, m = b + j :=
         ⟨m - j, by have := mem_range.mp hj; omega⟩
-      have h := quantumDividedPower_f_smul_e_smul_f_add_smul i hw he (a := c + 1 + j) (b := b)
-        (c := b + j) (by rw [hp]; push_cast; ring)
+      have h :=
+        quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i hw
+          he (a := c + 1 + j) (b := b) (c := b + j) (by rw [hp]; push_cast; ring)
       rw [show c + 1 + (b + j) = b + (c + 1 + j) by omega, h, smul_smul,
         show c + 1 + j - (c + 1) = j by omega, show c + 1 + j - 1 = c + j by omega,
         show b + j + c + 1 + j = b + j + (c + 1 + j) by omega, ← mul_assoc]
@@ -98,7 +98,7 @@ private theorem sum_smul_f_smul_eq_self {w : M} {n n₀ N : ℕ} (hw : w ∈ wei
 /-- **Kashiwara's identity** for `Eᵢ` and `Fᵢ`: let `qᵢ` be generic and let `u ∈ M_λ` with
 `n₀ = -⟨λ, hᵢ⟩ ≥ 0`. If `Eᵢ^N u = 0` and `Fᵢ` acts nilpotently on `u`, then
 `u = ∑ (n₀ ≤ k < N), (-1)^(k - n₀) [k - 1 choose k - n₀]ᵢ Fᵢ^(k) Eᵢ^(k) u`. -/
-theorem eq_sum_quantumDividedPower_f_smul_e_smul
+theorem eq_sum_quantumDividedPower_f_smul_quantumDividedPower_e_smul
     (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M} {n₀ N : ℕ}
     (hu : u ∈ weightSpace D q M lam) (hp : D.pairing lam (D.coroot i) = -n₀)
     (hE : e D q i ^ N • u = 0) (hF : ∃ N : ℕ, f D q i ^ N • u = 0) :
@@ -121,8 +121,8 @@ theorem eq_sum_quantumDividedPower_f_smul_e_smul
         refine Finsupp.sum_congr fun n hn => ?_
         have hpair := D.pairing_add_nsmul_root_coroot_self lam i n
         have hle := hus.le_pairing (Finsupp.mem_support_iff.mp hn)
-        exact (sum_smul_f_smul_eq_self i (hus.mem_weightSpace n) (hus.e_smul_eq_zero n)
-          (by rw [hpair, hp]; ring) (by omega) (hB n hn)).symm
+        exact (sum_smul_quantumDividedPower_f_smul_eq_self i (hus.mem_weightSpace n)
+          (hus.e_smul_eq_zero n) (by rw [hpair, hp]; ring) (by omega) (hB n hn)).symm
       _ = _ := by
         simp only [Finsupp.sum]
         rw [sum_comm]
@@ -137,7 +137,7 @@ theorem eq_sum_quantumDividedPower_f_smul_e_smul
 /-- **Kashiwara's identity** for `eᵢ = Kᵢ⁻¹Eᵢ` and `fᵢ = FᵢKᵢ`: let `qᵢ` be generic and let
 `u ∈ M_λ` with `n₀ = -⟨λ, hᵢ⟩ ≥ 0`. If `Eᵢ^N u = 0` and `Fᵢ` acts nilpotently on `u`, then
 `u = ∑ (n₀ ≤ k < N), (-1)^(k - n₀) [k - 1 choose k - n₀]ᵢ fᵢ^(k) eᵢ^(k) u`. -/
-theorem eq_sum_quantumDividedPower_normalizedF_smul_normalizedE_smul
+theorem eq_sum_quantumDividedPower_normalizedF_smul_quantumDividedPower_normalizedE_smul
     (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {u : M} {n₀ N : ℕ}
     (hu : u ∈ weightSpace D q M lam) (hp : D.pairing lam (D.coroot i) = -n₀)
     (hE : e D q i ^ N • u = 0) (hF : ∃ N : ℕ, f D q i ^ N • u = 0) :
@@ -146,8 +146,8 @@ theorem eq_sum_quantumDividedPower_normalizedF_smul_normalizedE_smul
         quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) k •
           quantumDividedPower (q ^ D.symmetrizer i) (normalizedE D q i) k • u := by
   simp only [← mul_smul (quantumDividedPower _ (normalizedF D q i) _),
-    quantumDividedPower_normalizedF_mul_normalizedE]
+    quantumDividedPower_normalizedF_mul_quantumDividedPower_normalizedE]
   simpa only [mul_smul (quantumDividedPower _ (f D q i) _)] using
-    eq_sum_quantumDividedPower_f_smul_e_smul i hgen hu hp hE hF
+    eq_sum_quantumDividedPower_f_smul_quantumDividedPower_e_smul i hgen hu hp hE hF
 
 end TauCeti.QuantizedEnvelopingAlgebra
