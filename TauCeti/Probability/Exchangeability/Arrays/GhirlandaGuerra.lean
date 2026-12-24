@@ -335,7 +335,7 @@ protected theorem map {E' : Type*} [MeasurableSpace E'] (h : GhirlandaGuerra ρ)
 /-- The case of two replicas:
 `E[φ(R (0, 1)) ψ(R (0, 2))]` is the average of `E[φ(R (0, 1))] E[ψ(R (0, 1))]` and of
 `E[φ(R (0, 1)) ψ(R (0, 1))]`, for bounded measurable `φ` and `ψ`. -/
-theorem integral_mul_eq (h : GhirlandaGuerra ρ) {φ ψ : E → ℝ}
+theorem integral_mul_eq_of_two_replicas (h : GhirlandaGuerra ρ) {φ ψ : E → ℝ}
     (hφ : Measurable φ) (hφb : ∃ C, ∀ x, |φ x| ≤ C) (hψ : Measurable ψ)
     (hψb : ∃ C, ∀ x, |ψ x| ≤ C) :
     ∫ r, φ (r (0, 1)) * ψ (r (0, 2)) ∂ρ =
@@ -353,7 +353,7 @@ bounded measurable `ψ`. When `ρ` is a probability measure, this says that `ψ(
 theorem integral_sq_eq_sq_integral (h : GhirlandaGuerra ρ) (h₀ : ∀ᵐ r ∂ρ, r (0, 1) = r (0, 2))
     {ψ : E → ℝ} (hψ : Measurable ψ) (hψb : ∃ C, ∀ x, |ψ x| ≤ C) :
     ∫ r, ψ (r (0, 1)) ^ 2 ∂ρ = (∫ r, ψ (r (0, 1)) ∂ρ) ^ 2 := by
-  have key := h.integral_mul_eq hψ hψb hψ hψb
+  have key := h.integral_mul_eq_of_two_replicas hψ hψb hψ hψb
   have h₂ : ∫ r, ψ (r (0, 1)) * ψ (r (0, 2)) ∂ρ = ∫ r, ψ (r (0, 1)) * ψ (r (0, 1)) ∂ρ :=
     integral_congr_ae (h₀.mono fun r hr ↦ by simp only [hr])
   simp only [sq]
