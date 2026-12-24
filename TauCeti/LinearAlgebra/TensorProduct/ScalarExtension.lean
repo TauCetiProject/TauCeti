@@ -59,8 +59,6 @@ same injectivity comparison (`LinearMap.injective_rTensor_iff_injective_rTensor_
   coefficient comparison.
 * `LinearMap.baseChange_ker_subtype_injective_of_surjective_of_flat`: scalar extension to
   `B ⊗[R] S` preserves the kernel inclusion of a surjection onto an `R`-flat module.
-* `AlgHom.rTensor_toLinearMap_injective`: an injective algebra homomorphism `A → B` induces an
-  injection `A ⊗[R] V → B ⊗[R] V` if `A ⊗[R] V` is flat over `A`.
 * `TensorProduct.exists_rTensor_section`, `TensorProduct.exists_smul_linearMap_eq_self`: after
   tensoring over `R` with a division ring `Q` that is an `R`-algebra, a surjection has an
   `R`-linear section, and after tensoring with any `R`-algebra `Q`, multiplication by an element
@@ -540,23 +538,6 @@ theorem smul_one_tmul_injective {R K M : Type*} [CommSemiring R] [DivisionRing K
       (Module.Flat.tensorProduct_mk_injective R M K).ne hm)
 
 end TensorProduct
-
-/-- An injective homomorphism `σ : A → B` of `R`-algebras induces an injection
-`A ⊗[R] V → B ⊗[R] V` if `A ⊗[R] V` is flat over `A`. This holds if `V` is flat over `R`, and also
-for every `V` if `A` is a field. -/
-theorem AlgHom.rTensor_toLinearMap_injective {R A B V : Type*} [CommSemiring R] [CommSemiring A]
-    [Algebra R A] [CommSemiring B] [Algebra R B] [AddCommMonoid V] [Module R V]
-    [Module.Flat A (A ⊗[R] V)] {σ : A →ₐ[R] B} (hσ : Function.Injective σ) :
-    Function.Injective (σ.toLinearMap.rTensor V) := by
-  let := σ.toRingHom.toAlgebra
-  have : IsScalarTower R A B := .of_algebraMap_eq' σ.comp_algebraMap.symm
-  have : FaithfulSMul A B := (faithfulSMul_iff_algebraMap_injective A B).2 hσ
-  convert (TensorProduct.AlgebraTensorModule.cancelBaseChange R A A B V).injective.comp
-    (Module.Flat.tensorProduct_mk_injective (R := A) (S := B) (M := A ⊗[R] V)) using 1
-  funext x
-  induction x with
-  | add x y hx hy => simp_all [TensorProduct.tmul_add]
-  | tmul a v => simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]
 
 namespace TensorProduct
 

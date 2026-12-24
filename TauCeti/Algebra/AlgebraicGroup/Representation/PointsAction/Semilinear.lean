@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Algebra.PointsAction
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.RingTheory.Flat.IsBaseChange
 
 /-!
 # The semilinear action of a point
@@ -33,6 +34,10 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
   evaluated at a linear map is again of this form.
 * `TauCeti.Comodule.endOfPoint_semilinearEndOfPoint`: the action of `g` intertwines the maps
   attached to `b` and to the `σ`-conjugate `g * b * (σ ∘ g)⁻¹`.
+* `TauCeti.Comodule.semilinearEndOfPoint_tensor`: the map of a tensor product of comodules is the
+  tensor product of the maps.
+* `TauCeti.Comodule.semilinearEndOfPoint_corestrict`: on a comodule corestricted along a morphism of
+  bialgebras, `b` acts like its image under the morphism of points.
 * `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_mul`: on a comodule algebra the map is
   multiplicative.
 * `BialgHom.baseChange_semilinearEndOfPoint_regular`: morphisms of bialgebras intertwine the maps on
@@ -127,7 +132,46 @@ theorem semilinearEndOfPoint_convMul_mapValue (b g : WithConv (H →ₐ[R] A)) (
   rw [semilinearEndOfPoint_convMul, semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, h]
   simp
 
+/-- On a comodule corestricted along a morphism `φ` of bialgebras, the semilinear action of `b` is
+that of the pullback of `b` along `φ`. -/
+@[simp]
+theorem semilinearEndOfPoint_corestrict {K : Type*} [Semiring K] [Bialgebra R K] (φ : H →ₐc[R] K)
+    (b : WithConv (K →ₐ[R] A)) :
+    (letI : Comodule R K V := Corestrict φ.toCoalgHom
+     semilinearEndOfPoint V σ b) = semilinearEndOfPoint V σ (BialgHom.mapDomain φ b) := by
+  let : Comodule R K V := Corestrict φ.toCoalgHom
+  ext x
+  rw [semilinearEndOfPoint_apply, endOfPoint_corestrict, semilinearEndOfPoint_apply,
+    BialgHom.mapDomain_apply, ofConv_toConv]
+
 end Bialgebra
+
+section Tensor
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring A]
+  [Algebra R A] {V W : Type*} [AddCommMonoid V] [Module R V] [Comodule R H V] [AddCommMonoid W]
+  [Module R W] [Comodule R H W] (σ : A →ₐ[R] A)
+
+attribute [local instance] tensor
+
+/-- The semilinear action of a point on the tensor product of two comodules is the tensor product of
+its semilinear actions. -/
+theorem semilinearEndOfPoint_tensor (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) (y : A ⊗[R] W) :
+    (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm
+        (semilinearEndOfPoint V σ b x ⊗ₜ[A] semilinearEndOfPoint W σ b y) =
+      semilinearEndOfPoint (V ⊗[R] W) σ b
+        ((TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm (x ⊗ₜ[A] y)) := by
+  induction x with
+  | add x₁ x₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, h₁, h₂]
+  | tmul a v =>
+    induction y with
+    | add y₁ y₂ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂]
+    | tmul c w =>
+      rw [semilinearEndOfPoint_tmul, semilinearEndOfPoint_tmul, endOfPoint_tensor_tmul,
+        TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul, semilinearEndOfPoint_tmul,
+        map_mul]
+
+end Tensor
 
 section HopfAlgebra
 

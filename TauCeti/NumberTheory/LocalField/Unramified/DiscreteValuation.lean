@@ -112,14 +112,12 @@ theorem mapValueGroupWithZero_breve_surjective :
   rw [Completion.algebraMap_def]
   exact (Completion.coe_veq_coe_iff.mpr hr).trans hy
 
-variable (E) in
 /-- The valuation ring `𝒪[Breve E]` is a discrete valuation ring. -/
-theorem breveIsDiscreteValuationRing : IsDiscreteValuationRing 𝒪[Breve E] :=
+instance breveIsDiscreteValuationRing : IsDiscreteValuationRing 𝒪[Breve E] :=
   Completion.isDiscreteValuationRing_integer (K := Unramified E)
 
-variable (E) in
 /-- The valuation ring `𝒪[Breve E]` is `𝓂[Breve E]`-adically complete. -/
-theorem breveIsAdicComplete : IsAdicComplete 𝓂[Breve E] 𝒪[Breve E] :=
+instance breveIsAdicComplete : IsAdicComplete 𝓂[Breve E] 𝒪[Breve E] :=
   Completion.isAdicComplete_maximalIdeal_integer (K := Unramified E)
 
 variable (E) in

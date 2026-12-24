@@ -73,10 +73,7 @@ theorem isInternal_slopeSpace (hπ : Irreducible π)
 /-- **Slope spaces over `Breve E` do not depend on the uniformizer.** -/
 theorem slopeSpace_eq_of_irreducible (hπ : Irreducible π) (hϖ : Irreducible ϖ) (q : ℚ) :
     Φ.slopeSpace (algebraMap E (Breve E) π) q = Φ.slopeSpace (algebraMap E (Breve E) ϖ) q := by
-  have := breveIsDiscreteValuationRing E
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
   rw [← algebraMap_algebraMap_integer_breve π, ← algebraMap_algebraMap_integer_breve ϖ]
   exact LinearMap.slopeSpace_eq_of_irreducible (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))

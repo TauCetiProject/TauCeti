@@ -229,13 +229,13 @@ variable (E) in
 /-- The Frobenius of the ring of integers of `Breve E` lifts a nontrivial power of the Frobenius of
 its residue field. -/
 theorem exists_residue_integerFrobenius_eq_pow :
-    ∃ p f : ℕ, p.Prime ∧ CharP 𝓀[Breve E] p ∧ f ≠ 0 ∧
+    ∃ p f : ℕ, Fact p.Prime ∧ CharP 𝓀[Breve E] p ∧ f ≠ 0 ∧
       ∀ x : 𝒪[Breve E], IsLocalRing.residue 𝒪[Breve E] (integerFrobenius E x) =
         IsLocalRing.residue 𝒪[Breve E] x ^ p ^ f := by
   obtain ⟨p, hp⟩ := CharP.exists 𝓀[E]
   have := Fintype.ofFinite 𝓀[E]
   obtain ⟨f, hp', hf⟩ := FiniteField.card 𝓀[E] p
-  exact ⟨p, f, hp', charP_of_injective_algebraMap (algebraMap 𝓀[E] 𝓀[Breve E]).injective p,
+  exact ⟨p, f, ⟨hp'⟩, charP_of_injective_algebraMap (algebraMap 𝓀[E] 𝓀[Breve E]).injective p,
     f.ne_zero, fun x ↦ by simp [Nat.card_eq_fintype_card, hf]⟩
 
 /-- For every `n : ℕ` and `x ∈ 𝒪[Breve E]`, `(σ ^ n)(x) ≡ x^{q^n} (mod 𝓂[Breve E])`. -/
@@ -369,10 +369,7 @@ theorem not_isAlgebraic : ¬ Algebra.IsAlgebraic E (Breve E) := by
 eigenvector equation `σ(y) = c y` has a nonzero solution in `Breve E`. -/
 theorem exists_frobenius_eq_mul {c : Breve E} (hc : valuation (Breve E) c = 1) :
     ∃ y : Breve E, y ≠ 0 ∧ frobenius E y = c * y := by
-  have := breveIsDiscreteValuationRing E
-  have := breveIsAdicComplete E
-  obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
-  have : Fact p.Prime := ⟨hp⟩
+  obtain ⟨p, f, _, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
   obtain ⟨u, rfl⟩ : ∃ u : 𝒪[Breve E]ˣ, ((u : 𝒪[Breve E]) : Breve E) = c :=
     ⟨((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one
       (x := ⟨c, hc.le⟩)).2 hc |>.unit, by rw [IsUnit.unit_spec]⟩

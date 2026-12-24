@@ -57,6 +57,7 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
 
 ## Main results
 
+* `TauCeti.SlopeProtorus.newtonHom_congr`: equal points have the same Newton morphism.
 * `TauCeti.SlopeProtorus.slopeSpace_le_weightSpace_newtonHom`,
   `TauCeti.SlopeProtorus.weightSpace_newtonHom`: vectors of slope `q` in `L ⊗[E] V` have weight `q`
   for `ν_b`, and conversely.
@@ -201,6 +202,13 @@ variable (hπ : π ≠ 0) (hσπ : σ π = π)
 private theorem newtonHom_toLinearMap :
     (newtonHom hπ hσπ h).toCoalgHom.toLinearMap = (newtonAlgHom hπ hσπ h).toLinearMap :=
   LinearMap.ext (BialgHom.ofAlgHom_apply _ _ _)
+
+/-- `newtonHom` depends only on the point `b`, not on the proof `h`. -/
+theorem newtonHom_congr {b' : WithConv (H →ₐ[E] L)} (hb : b' = b)
+    (h' : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b').slopeSpace π)) :
+    newtonHom hπ hσπ h' = newtonHom hπ hσπ h := by
+  subst hb
+  rfl
 
 /-- The Newton morphism sends a function `x` of slope `q` to `ε(x) [q]`. -/
 theorem newtonHom_apply_of_mem {x : L ⊗[E] H}
@@ -360,13 +368,6 @@ theorem newtonHom_mul_mul_mapValue_inv (g : WithConv (H →ₐ[E] L))
   refine hx'.trans (congrArg _ ?_)
   simpa only [one_mul, AlgHom.convOne_apply, Algebra.algebraMap_self_apply] using
     HopfAlgebra.ofConv_rightTranslationAlgHom 1 ĝ x
-
-/-- `newtonHom` depends only on the point `b`, not on the proof `h`. -/
-private theorem newtonHom_congr {b' : WithConv (H →ₐ[E] L)} (hb : b' = b)
-    (h' : DirectSum.IsInternal ((Comodule.semilinearEndOfPoint H σ b').slopeSpace π)) :
-    newtonHom hπ hσπ h' = newtonHom hπ hσπ h := by
-  subst hb
-  rfl
 
 /-- **The `σ`-centralizer of `b` centralizes the Newton morphism**: if `g b σ(g)⁻¹ = b`, then
 `g ν_b g⁻¹ = ν_b`. -/
