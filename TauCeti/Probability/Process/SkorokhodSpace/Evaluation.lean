@@ -7,18 +7,20 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
-import TauCeti.Probability.Process.SkorokhodSpace.LogConvergence
+import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
-import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
-import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
 # Continuity of evaluations on the Skorokhod space
 
 Evaluation at a time `t` is continuous at a half-line càdlàg path exactly when the path is
 continuous at `t`, and evaluation at time `0` is continuous everywhere. Together, these give
-continuity of evaluation at `t` at every path continuous at `t`. The results hold for paths
-valued in an arbitrary extended pseudometric space.
+continuity of evaluation at `t` at every path continuous at `t`. Evaluation is also jointly
+continuous in the path and the time at such pairs. The results hold for paths valued in an arbitrary
+extended pseudometric space. At a time `t` where the path `x` may jump, `x` and a path close to `x`
+differ, at times close to `t`, by asymptotically at most the jump of `x` at `t`.
 
 Consequently, J1 convergence of paths gives convergence of their values at every time where the
 limit is continuous, that is, at all but countably many times
@@ -26,8 +28,12 @@ limit is continuous, that is, at all but countably many times
 
 ## Main declarations
 
+* `TauCeti.Cadlag.continuousAt_eval₂_iff`: the characterization of joint continuity of evaluation
+  in the path and the time.
 * `TauCeti.Cadlag.continuousAt_eval_iff`: the characterization of continuity of an evaluation.
 * `TauCeti.Cadlag.continuous_eval_zero`: continuity of evaluation at the initial time.
+* `TauCeti.Cadlag.eventually_nhds_edist_apply_lt`: near any time `t`, paths close to `x`
+  differ from `x` by less than any bound exceeding the jump of `x` at `t`.
 
 ## References
 
@@ -46,26 +52,21 @@ namespace TauCeti.Cadlag
 
 variable {E : Type*} [PseudoEMetricSpace E] {x : Cadlag E} {t : ℝ≥0}
 
+/-- **Joint continuity of evaluation.** Evaluation of a path at a time is jointly continuous, for
+the J1 topology on paths, at `(x, t)` exactly when `x` is continuous at `t`. -/
+@[simp] theorem continuousAt_eval₂_iff :
+    ContinuousAt (fun p : Cadlag E × ℝ≥0 ↦ p.1 p.2) (x, t) ↔ ContinuousAt x t := by
+  refine ⟨fun h ↦ h.comp (f := fun s ↦ (x, s)) (by fun_prop), fun hx ↦ ?_⟩
+  rw [ContinuousAt, nhds_prod_eq]
+  obtain ⟨r, hr, hx'⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (tendsto_fst : Tendsto Prod.fst (𝓝 x ×ˢ 𝓝 t) (𝓝 x))
+  simpa only [OrderIso.apply_symm_apply] using
+    hx'.tendsto_comp hx (hr.tendsto_comp continuousAt_id tendsto_snd)
+
 /-- If a path is continuous at `t`, evaluation at `t` is J1-continuous at it. -/
 private theorem continuousAt_eval_of_continuousAt (hx : ContinuousAt x t) :
-    ContinuousAt (fun y : Cadlag E ↦ y t) x := by
-  obtain ⟨clocks, hlog, hstate⟩ := tendsto_iff_exists_logSlope.1
-    (tendsto_id : Tendsto (id : Cadlag E → Cadlag E) (𝓝 x) (𝓝 x))
-  rw [ContinuousAt]
-  have hclock : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t) (𝓝 x) (𝓝 t) :=
-    OrderIso.tendsto_symm_apply_of_tendsto_logSlope hlog t
-  have hclockWithin : Tendsto (fun y : Cadlag E ↦ (clocks y).symm t)
-      (𝓝 x) (𝓝[Iic (t + 1)] t) := tendsto_nhdsWithin_iff.mpr
-    ⟨hclock, hclock.eventually (Iic_mem_nhds (lt_add_one t))⟩
-  have hunif : TendstoUniformlyOn (fun y : Cadlag E ↦ fun s ↦ y (clocks y s))
-      x (𝓝 x) (Iic (t + 1)) := by
-    rw [EMetric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [(hstate (t + 1)).eventually_lt_const hε] with y hy s hs
-    rw [edist_comm]
-    exact (le_iSup₂_of_le s hs le_rfl).trans_lt hy
-  simpa only [(clocks _).apply_symm_apply] using
-    hunif.tendsto_comp hx.continuousWithinAt hclockWithin
+    ContinuousAt (fun y : Cadlag E ↦ y t) x :=
+  (continuousAt_eval₂_iff.2 hx).comp (f := fun y : Cadlag E ↦ (y, t)) (by fun_prop)
 
 /-- The dilation with ratio `max s (t / 2) / t`, which is multiplication by `s / t`
 when `t / 2 ≤ s`. -/
@@ -140,5 +141,32 @@ theorem continuous_eval_zero : Continuous fun y : Cadlag E ↦ y 0 := by
   intro x
   exact continuousAt_eval_of_continuousAt
     (x.isCadlag.isRightContinuous 0 |>.continuousAt_of_isBot isBot_zero)
+
+/-- If the jump of `x` at `t` is less than `c`, then for every path `y` close enough to `x` in the
+J1 topology and every time `s` close enough to `t`, the values `y s` and `x s` are at distance less
+than `c`. -/
+theorem eventually_nhds_edist_apply_lt {c : ℝ≥0∞} (hc : edist (leftLim x t) (x t) < c) :
+    ∀ᶠ p : Cadlag E × ℝ≥0 in 𝓝 (x, t), edist (p.1 p.2) (x p.2) < c := by
+  obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto
+    (tendsto_fst : Tendsto Prod.fst (𝓝 x ×ˢ 𝓝 t) (𝓝 x))
+  -- The aligned time `(r p).symm p.2` tends to `t`, and `p.1 p.2` is close to `x` at that time.
+  have hs : Tendsto (fun p : Cadlag E × ℝ≥0 ↦ (r p).symm p.2) (𝓝 x ×ˢ 𝓝 t) (𝓝 t) :=
+    hr.tendsto_comp continuousAt_id tendsto_snd
+  obtain ⟨d, hd, hdc⟩ := exists_between hc
+  have hclose : ∀ᶠ p : Cadlag E × ℝ≥0 in 𝓝 x ×ˢ 𝓝 t,
+      edist (p.1 p.2) (x ((r p).symm p.2)) < c - d := by
+    have h := (tendstoLocallyUniformly_iff_forall_tendsto.1 hx t).comp (tendsto_id.prodMk hs)
+    filter_upwards [h.eventually (edist_mem_uniformity (tsub_pos_of_lt hdc))] with p hp
+    simpa only [comp_apply, id_eq, OrderIso.apply_symm_apply, edist_comm] using hp
+  have hosc : ∀ᶠ p : Cadlag E × ℝ≥0 in 𝓝 x ×ˢ 𝓝 t,
+      edist (x ((r p).symm p.2)) (x p.2) < d :=
+    (hs.prodMk_nhds tendsto_snd).eventually (x.isCadlag.eventually_edist_lt hd)
+  rw [nhds_prod_eq]
+  filter_upwards [hclose, hosc] with p hp hq
+  calc edist (p.1 p.2) (x p.2)
+      ≤ edist (p.1 p.2) (x ((r p).symm p.2)) + edist (x ((r p).symm p.2)) (x p.2) :=
+        edist_triangle _ _ _
+    _ < c - d + d := ENNReal.add_lt_add hp hq
+    _ = c := tsub_add_cancel_of_le hdc.le
 
 end TauCeti.Cadlag

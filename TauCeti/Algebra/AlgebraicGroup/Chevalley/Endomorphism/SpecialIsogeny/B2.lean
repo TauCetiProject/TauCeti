@@ -516,20 +516,8 @@ theorem b2ChevalleySpecialIsogeny_apply_apply
 /-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
 Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
 theorem b2ChevalleySpecialIsogeny_bijective [PerfectRing K 2] :
-    Function.Bijective (b2ChevalleySpecialIsogeny ht K) := by
-  have hF := ((B 2).scChevalleyDatum ht).frobenius_bijective 2 1 K
-  refine ⟨fun g h hgh => Subtype.ext (hF.1 ?_), fun g => ?_⟩
-  · rw [← b2ChevalleySpecialIsogeny_apply_apply, ← b2ChevalleySpecialIsogeny_apply_apply, hgh]
-  · -- Frobenius maps `E(K)` onto itself, so `g` is the Frobenius of some `h`, and `g = τ (τ h)`.
-    have hg : (g : ((B 2).scChevalleyDatum ht).points K) ∈
-        (((B 2).scChevalleyDatum ht).elementarySubgroup K).map
-          (((B 2).scChevalleyDatum ht).frobenius 2 1 K) := by
-      rw [ChevalleyDatum.frobenius_def, ChevalleyDatum.map_elementarySubgroup_eq_of_surjective
-        _ (bijective_iterateFrobenius K 2 1).2]
-      exact g.property
-    obtain ⟨h, hh, hgh⟩ := hg
-    exact ⟨b2ChevalleySpecialIsogeny ht K ⟨h, hh⟩,
-      Subtype.ext ((b2ChevalleySpecialIsogeny_apply_apply ht K ⟨h, hh⟩).trans hgh)⟩
+    Function.Bijective (b2ChevalleySpecialIsogeny ht K) :=
+  ChevalleyDatum.bijective_of_apply_apply_eq_frobenius (b2ChevalleySpecialIsogeny_apply_apply ht K)
 
 /-- **The exceptional isogeny on the positive simple root subgroups**:
 `τ (x_{α_i}(u)) = x_{α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `B₂` and

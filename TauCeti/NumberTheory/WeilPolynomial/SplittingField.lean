@@ -52,10 +52,8 @@ omit [CharZero L] in
 `q`-polynomial. -/
 theorem apply_natCast_div_of_mem_rootSet (hP : IsWeilPolynomial q P) {r : L}
     (hr : r ∈ P.rootSet L) (φ : L →+* ℂ) : φ (q / r) = conj (φ r) := by
-  have hz : φ r ∈ P.aroots ℂ := by
-    refine mem_aroots.mpr ⟨hP.monic.ne_zero, ?_⟩
-    have h := aeval_algHom_apply φ.toIntAlgHom r P
-    rwa [aeval_eq_zero_of_mem_rootSet hr, map_zero] at h
+  have hz : φ r ∈ P.aroots ℂ :=
+    mem_aroots.mpr (mem_rootSet.mp (rootSet_mapsTo φ.toIntAlgHom hr))
   have hmul : star (φ r) * φ r = q := by
     rw [Complex.star_def, Complex.conj_mul', hP.norm_eq_of_mem_aroots hz]
     exact_mod_cast Real.sq_sqrt q.cast_nonneg

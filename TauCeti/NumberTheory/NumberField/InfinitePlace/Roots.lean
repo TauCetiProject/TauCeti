@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # Roots of rational polynomials at infinite places
@@ -69,12 +70,7 @@ theorem isTotallyReal_iff_forall_mem_rootSet_im_eq_zero (p : ℚ[X]) [p.IsSplitt
     have hφ := IsTotallyReal.complexEmbedding_isReal φ
     apply Complex.conj_eq_iff_im.mp
     simpa [conjugate_coe_eq] using RingHom.congr_fun (isReal_iff.mp hφ) x
-  · refine fun h ↦ ⟨fun v ↦ isReal_iff.mpr ?_⟩
-    let φ := v.embedding
-    have heq : (conjugate φ).toRatAlgHom = φ.toRatAlgHom :=
-      AlgHom.ext_of_adjoin_eq_top (IsSplittingField.adjoin_rootSet L p) fun x hx ↦ by
-        simpa [conjugate_coe_eq] using
-          Complex.conj_eq_iff_im.mpr (h _ (himage φ ▸ Set.mem_image_of_mem φ hx))
-    exact RingHom.ext fun x ↦ AlgHom.congr_fun heq x
+  · exact fun h ↦ isTotallyReal_of_adjoin_eq_top (IsSplittingField.adjoin_rootSet L p)
+      fun x hx φ ↦ h _ (himage φ ▸ Set.mem_image_of_mem φ hx)
 
 end NumberField

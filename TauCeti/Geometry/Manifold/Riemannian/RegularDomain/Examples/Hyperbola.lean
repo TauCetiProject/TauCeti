@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.GraphEpigraph
+public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.GraphEpigraph.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Uniform
 public import TauCeti.Analysis.SpecialFunctions.Sqrt
 
