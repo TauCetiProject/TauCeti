@@ -34,6 +34,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   sends `u⁻¹` to `B u⁻¹ * A u⁻¹`.
 * `Units.mul_mul_inv_eq_iff_eq_of_commute`: for `z` commuting with a unit `u`, the conjugate of
   `a` by `u` equals `z` exactly when `a` does.
+* `Units.inv_pow_mul_eq_iff_eq_pow_mul`: for a unit `u`, `u⁻¹ ^ n * a = b ↔ a = u ^ n * b`,
+  the cancellation used to read off the coefficient laws of a change of Weierstrass variables.
 * `Units.map_coeHom_bijective`: `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective: it is
   the inverse of Mathlib's `toUnits : Mˣ ≃* Mˣˣ`.
 * `Units.val_inv_mul_mul_mul_eq_one`: if `(a : M) = z`, then `(l * a)⁻¹ * l * z = 1`.
@@ -131,6 +133,13 @@ when `a` does. -/
 theorem mul_mul_inv_eq_iff_eq_of_commute {A : Type*} [Monoid A] {a z : A} (u : Aˣ)
     (hz : Commute z u) : (u : A) * a * ↑u⁻¹ = z ↔ a = z := by
   rw [Units.mul_inv_eq_iff_eq_mul, hz.eq, Units.mul_right_inj]
+
+/-- Multiplication by the `n`-th power of the inverse of a unit `u` is undone by multiplication by
+`u ^ n`: `u⁻¹ ^ n * a = b` exactly when `a = u ^ n * b`. -/
+theorem inv_pow_mul_eq_iff_eq_pow_mul {M : Type*} [Monoid M] (u : Mˣ) (n : ℕ) {a b : M} :
+    (↑u⁻¹ : M) ^ n * a = b ↔ a = (u : M) ^ n * b := by
+  rw [← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val, inv_pow,
+    Units.inv_mul_eq_iff_eq_mul]
 
 /-- If `(a : M) = z`, then `(l * a)⁻¹ * l * z = 1`. -/
 theorem val_inv_mul_mul_mul_eq_one {M : Type*} [Monoid M] (a l : Mˣ) {z : M} (ha : (a : M) = z) :

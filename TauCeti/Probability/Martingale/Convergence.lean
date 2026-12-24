@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.Order.Filter.AtTopBot.MonotoneSeq
 import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
@@ -49,9 +50,11 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
   backward convergence of a martingale indexed by `ℤ` as time tends to `-∞`, almost everywhere for
   real martingales and in `Lᵖ`, `1 ≤ p < ∞`, for martingales with values in a real Banach space.
   The limit is the conditional expectation of any level on the tail σ-algebra `⨅ j, F j`.
-- `MemLp.tendsto_eLpNorm_condExp`: Lévy's upward theorem in `Lᵖ` — for a filtration `ℱ` and
-  `f ∈ Lᵖ` with values in a real Banach space and `p < ∞`, `μ[f | ℱ n]` converges in `Lᵖ` to
-  `μ[f | ⨆ n, ℱ n]`, upgrading Mathlib's real `L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`.
+- `MemLp.tendsto_eLpNorm_condExp`: Lévy's upward theorem in `Lᵖ` — on a finite measure space, for a
+  filtration `ℱ` indexed by a preorder on which `atTop` is countably generated and `f ∈ Lᵖ` with
+  values in a real Banach space and `p < ∞`, `μ[f | ℱ i]` converges in `Lᵖ` to `μ[f | ⨆ i, ℱ i]`,
+  upgrading Mathlib's real `L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`, which is indexed by
+  `ℕ`.
   Both `Lᵖ` forms reduce to the real `L¹` forms by approximating `f` with simple functions.
 - `tendsto_ae_condExp_iSup`: Lévy's upward theorem almost everywhere — for a filtration `ℱ` on
   whose levels `μ` is σ-finite and every `f` with values in a real Banach space, `μ[f | ℱ n]`
@@ -67,8 +70,8 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
   `p < ∞`. An indicator `𝟙_s c` reduces to the real indicator of `s`, and its bounded step
   `tendsto_eLpNorm_condExp_of_ae_bdd` upgrades `L¹` convergence to `Lᵖ` convergence, for `p < ∞`,
   for an essentially bounded real function.
-- `tendsto_ae_condExp_iSup_int` and `MemLp.tendsto_eLpNorm_condExp_int`: the almost everywhere
-  and `Lᵖ` forms of Lévy's upward theorem for a filtration `ℱ` indexed by `ℤ`, as `j → +∞`.
+- `tendsto_ae_condExp_iSup_int`: the almost everywhere form of Lévy's upward theorem for a
+  filtration `ℱ` indexed by `ℤ`, as `j → +∞`.
 - `exists_forall_abs_measureReal_inter_sub_mul_le_of_forall_zero_or_one_iInf`: asymptotic
   independence along a decreasing filtration with `μ`-trivial intersection — for a measurable
   `A` and `ε > 0`, some `n` has `|μ (A ∩ B) - μ A * μ B| ≤ ε` for every `𝔽 n`-measurable `B`.
@@ -527,15 +530,21 @@ theorem Martingale.tendsto_eLpNorm_sub_condExp_iInf {F : Filtration ℤ mΩ}
 /-- **Conditional expectation converges in `Lᵖ` along a filtration (Lévy's upward theorem, `Lᵖ`
 form).**
 
-For a filtration `ℱ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a real Banach space, the
-sequence `μ[f | ℱ n]` converges in `Lᵖ` to `μ[f | ⨆ n, ℱ n]`. This upgrades Mathlib's real `L¹`
-form `MeasureTheory.tendsto_eLpNorm_condExp`, where no integrability hypothesis is needed. -/
-theorem MemLp.tendsto_eLpNorm_condExp [IsFiniteMeasure μ] {ℱ : Filtration ℕ mΩ}
+On a finite measure space, for a filtration `ℱ` indexed by a preorder on which `atTop` is countably
+generated (for instance `ℕ`, `ℤ` or `ℝ≥0`), a finite exponent `p` and `f ∈ Lᵖ` with values in a real
+Banach space, `μ[f | ℱ i]` converges in `Lᵖ` to `μ[f | ⨆ i, ℱ i]`. This upgrades Mathlib's real
+`L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`, where no integrability hypothesis is needed. -/
+theorem MemLp.tendsto_eLpNorm_condExp [IsFiniteMeasure μ] {ι : Type*} [Preorder ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {ℱ : Filtration ι mΩ}
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
-    Tendsto (fun n => eLpNorm (μ[f | ℱ n] - μ[f | ⨆ n, ℱ n]) p μ) atTop (𝓝 0) :=
-  hf.tendsto_eLpNorm_condExp_of_tendsto
-    (fun g => MeasureTheory.tendsto_eLpNorm_condExp g) hp
+    Tendsto (fun i => eLpNorm (μ[f | ℱ i] - μ[f | ⨆ i, ℱ i]) p μ) atTop (𝓝 0) := by
+  -- Sample `ℱ` along monotone sequences tending to infinity, which keep its supremum.
+  refine TauCeti.tendsto_of_forall_monotone_seq fun u hu hu_top => ?_
+  have hlim := hf.tendsto_eLpNorm_condExp_of_tendsto
+    (fun g => MeasureTheory.tendsto_eLpNorm_condExp (ℱ := ℱ.comp hu) g) hp
+  rw [ℱ.iSup_comp_of_tendsto_atTop hu hu_top] at hlim
+  simpa only [Function.comp_def, Filtration.comp_apply] using hlim
 
 /-- Almost everywhere convergence of the conditional expectations of a simple function with values
 in a real Banach space, given that of the conditional expectations of every real function. -/
@@ -669,11 +678,11 @@ theorem tendsto_ae_condExp_iSup {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltratio
 
 /-! ### Filtrations indexed by `ℤ`
 
-Along a filtration `ℱ` indexed by `ℤ`, the conditional expectations `μ[f | ℱ j]` converge to
-`μ[f | ⨆ j, ℱ j]` as `j → +∞` (Lévy's upward theorem); this follows from the theorems for
-filtrations indexed by `ℕ`, applied to a sampled filtration `k ↦ ℱ (k + n)`. The almost everywhere
-form only needs `μ` to be σ-finite on one level `ℱ n`; the `Lᵖ` form is stated on a finite measure
-space. -/
+Along a filtration `ℱ` indexed by `ℤ`, the conditional expectations `μ[f | ℱ j]` converge almost
+everywhere to `μ[f | ⨆ j, ℱ j]` as `j → +∞` (Lévy's upward theorem); this follows from the theorem
+for filtrations indexed by `ℕ`, applied to a sampled filtration `k ↦ ℱ (k + n)`, and only needs `μ`
+to be σ-finite on one level `ℱ n`. Convergence in `Lᵖ` along `ℤ` is a special case of
+`MemLp.tendsto_eLpNorm_condExp`. -/
 
 /-- **Lévy's upward theorem along a filtration indexed by `ℤ`.** For a filtration `ℱ` indexed by
 `ℤ` such that `μ` is σ-finite on some level `ℱ n`, and a function `f` with values in a real Banach
@@ -692,19 +701,6 @@ theorem tendsto_ae_condExp_iSup_int {ℱ : Filtration ℤ mΩ} (n : ℤ) [SigmaF
   filter_upwards [hlim] with ω hω
   simp only [Filtration.comp_apply] at hω
   exact (TauCeti.tendsto_natCast_add_atTop_iff n).1 hω
-
-/-- **Lévy's upward theorem in `Lᵖ` along a filtration indexed by `ℤ`.** On a finite measure
-space, for a filtration `ℱ` indexed by `ℤ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a
-real Banach space, `μ[f | ℱ j]` converges in `Lᵖ` to `μ[f | ⨆ j, ℱ j]` as `j → +∞`. -/
-theorem MemLp.tendsto_eLpNorm_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration ℤ mΩ}
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
-    Tendsto (fun j => eLpNorm (μ[f | ℱ j] - μ[f | ⨆ j, ℱ j]) p μ) atTop (𝓝 0) := by
-  -- Sample `ℱ` at the natural numbers, which are cofinal in `ℤ`.
-  have hlim := hf.tendsto_eLpNorm_condExp (ℱ := ℱ.comp Nat.mono_cast) hp
-  rw [ℱ.iSup_comp_of_tendsto_atTop Nat.mono_cast tendsto_natCast_atTop_atTop] at hlim
-  rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
-  simpa only [Function.comp_def, Filtration.comp_apply] using hlim
 
 /-- **Asymptotic independence along a decreasing filtration with trivial tail.** If the
 intersection of an antitone sequence of sub-σ-algebras `𝔽 n` is `μ`-trivial, then every measurable

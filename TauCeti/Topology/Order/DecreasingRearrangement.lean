@@ -10,6 +10,9 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Data.Set.Card
+import Mathlib.Order.Interval.Set.Card
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Decreasing rearrangements of nonnegative null families
@@ -24,8 +27,16 @@ and bounds every finite product, and every finite sum, by the product or sum of 
 of initial terms. This supplies ordered bounds for determinants with arbitrarily indexed rows, and
 bounds the sum of a family by the sum of its rearrangement.
 
-The positive superlevel sets of a null family are finite
-(`TauCeti.finite_setOf_le_of_tendsto_cofinite_zero`).
+For a family bounded above, every strict superlevel set at a nonnegative threshold has as many
+rearranged terms as original entries (`BddAbove.encard_setOf_lt_decreasingRearrangement`), whether
+this number is finite or not. Consequently, for a nonnegative first threshold and a subtracted
+family bounded above, a difference of two strict superlevel sets can only shrink under
+rearrangement (`BddAbove.encard_sdiff_setOf_lt_decreasingRearrangement_le`): when both original
+superlevel sets are finite and both thresholds are nonnegative, the rearranged ones are nested
+initial segments of the same sizes, and otherwise the inequality holds for simpler reasons. These
+threshold counts are what layer-cake arguments use to compare sums over the rearrangement with
+sums over the original family.
+
 A nonnegative family whose positive superlevel sets are finite attains its maximum off every
 finite set with nonempty complement (`TauCeti.exists_notMem_forall_le_of_finite_superlevel`), so a
 positive such family has a decreasing enumeration, padded by zeros
@@ -191,6 +202,52 @@ theorem setOf_lt_decreasingRearrangement {a : ℝ}
     obtain ⟨s, hsub, hs⟩ := exists_subset_card_eq (Nat.succ_le_of_lt hn)
     exact ⟨s, hs, fun i hi ↦ hfin.mem_toFinset.mp (hsub hi)⟩
 
+/-- For a family bounded above, an infinite strict superlevel set makes every rearranged term
+exceed the threshold. -/
+theorem _root_.BddAbove.setOf_lt_decreasingRearrangement_of_infinite
+    (hr : BddAbove (Set.range r)) {a : ℝ} (hinf : {i | a < r i}.Infinite) :
+    {n | a < decreasingRearrangement r n} = Set.univ :=
+  Set.eq_univ_of_forall fun n ↦ Set.mem_ofPred.2 <| lt_of_not_ge fun h ↦
+    hinf <| (finite_setOf_decreasingRearrangement_lt hr n).subset fun _ hi ↦
+      Set.mem_ofPred.2 <| h.trans_lt hi
+
+/-- **Threshold counts.** For a family bounded above, a strict superlevel set at a nonnegative
+threshold has as many rearranged terms as original entries, counted in `ℕ∞`. -/
+theorem _root_.BddAbove.encard_setOf_lt_decreasingRearrangement (hr : BddAbove (Set.range r))
+    {a : ℝ} (ha : 0 ≤ a) :
+    {n | a < decreasingRearrangement r n}.encard = {i | a < r i}.encard := by
+  rcases Set.finite_or_infinite {i | a < r i} with hfin | hinf
+  · rw [setOf_lt_decreasingRearrangement ha hfin, hfin.encard_eq_coe_toFinset_card,
+      ← Finset.coe_range, Set.encard_coe_eq_coe_finsetCard, card_range]
+  · rw [hr.setOf_lt_decreasingRearrangement_of_infinite hinf, hinf.encard_eq,
+      Set.encard_univ, ENat.card_eq_top_of_infinite]
+
+/-- Rearranging can only shrink the difference of two strict superlevel sets, counted in `ℕ∞`,
+when the first threshold `a` is nonnegative and the subtracted family `g` is bounded above.
+If both original superlevel sets are finite and `0 ≤ b`, the rearranged superlevel sets are the
+initial segments of `ℕ` of the same sizes as the original ones. Otherwise either the rearranged
+superlevel set of `g` is all of `ℕ`, or the original difference is infinite. -/
+theorem _root_.BddAbove.encard_sdiff_setOf_lt_decreasingRearrangement_le {f g : ι → ℝ}
+    (hg : BddAbove (Set.range g)) {a : ℝ} (ha : 0 ≤ a) (b : ℝ) :
+    ({n | a < decreasingRearrangement f n} \ {n | b < decreasingRearrangement g n}).encard ≤
+      ({i | a < f i} \ {i | b < g i}).encard := by
+  rcases Set.finite_or_infinite {i | b < g i} with hgfin | hginf
+  swap
+  · simp [hg.setOf_lt_decreasingRearrangement_of_infinite hginf]
+  rcases lt_or_ge b 0 with hb | hb
+  · -- Below zero every rearranged term of `g` exceeds the threshold.
+    have huniv : {n | b < decreasingRearrangement g n} = Set.univ :=
+      Set.eq_univ_of_forall fun n ↦ hb.trans_le (decreasingRearrangement_nonneg n)
+    simp [huniv]
+  rcases Set.finite_or_infinite {i | a < f i} with hffin | hfinf
+  swap
+  · simp [(hfinf.sdiff hgfin).encard_eq]
+  -- Both superlevel sets are finite, so the rearranged ones are `Iio` of their cardinalities.
+  rw [setOf_lt_decreasingRearrangement ha hffin, setOf_lt_decreasingRearrangement hb hgfin,
+    Set.Iio_sdiff_Iio, Set.encard_Ico, Nat.card_Ico, ENat.natCast_sub]
+  simpa only [hffin.encard_eq_coe_toFinset_card, hgfin.encard_eq_coe_toFinset_card] using
+    Set.tsub_encard_le_encard_sdiff {i | a < f i} {i | b < g i}
+
 /-- Discarding entries that are not positive does not change the rearrangement: restricting `r`
 to a set of indices containing every positive entry has the same rearrangement. -/
 theorem decreasingRearrangement_comp_subtypeVal {S : Set ι}
@@ -229,19 +286,12 @@ theorem decreasingRearrangement_comp_subtypeVal {S : Set ι}
   · exact h
   · exact absurd ((key _ h₁).mp h) (lt_irrefl _)
 
-/-- A null family, for instance a summable one, has finite positive superlevel sets. -/
-theorem finite_setOf_le_of_tendsto_cofinite_zero (hr : Tendsto r cofinite (𝓝 0)) {t : ℝ}
-    (ht : 0 < t) : {i | t ≤ r i}.Finite := by
-  simpa only [Filter.eventually_cofinite, not_lt] using hr.eventually_lt_const ht
-
 /-- Every positive term of the rearrangement of a null family is an original entry. -/
 theorem exists_eq_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) {n : ℕ}
     (hn : 0 < decreasingRearrangement r n) : ∃ i, r i = decreasingRearrangement r n := by
   classical
   set x := decreasingRearrangement r n
-  have hfin : {i | x / 2 < r i}.Finite := by
-    simpa only [Filter.eventually_cofinite, not_le] using
-      hr.eventually_le_const (half_pos hn)
+  have hfin := hr.finite_setOf_le (half_pos hn)
   let t := (hfin.toFinset.filter (fun i ↦ r i < x)).image r
   let s := insert (x / 2) t
   have hs : s.Nonempty := ⟨_, mem_insert_self _ _⟩
@@ -254,13 +304,13 @@ theorem exists_eq_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) {n 
     · exact half_lt_self hn
     · obtain ⟨i, hi, rfl⟩ := mem_image.mp ha
       exact (mem_filter.mp hi).2
-  -- Only finitely many entries exceed x / 2. If x is not attained, the maximum b
+  -- Only finitely many entries are at least x / 2. If x is not attained, the maximum b
   -- leaves a gap (b, x) with no entries. The superlevels at b and x then force x < x.
   by_contra! hne
   have hstep (i : ι) (hi : b < r i) : x < r i := by
     by_contra! hix
     have hlt : r i < x := hix.lt_of_ne (hne i)
-    have hit : i ∈ hfin.toFinset := hfin.mem_toFinset.mpr (hhalf.trans_lt hi)
+    have hit : i ∈ hfin.toFinset := hfin.mem_toFinset.mpr (hhalf.trans hi.le)
     have him : r i ∈ s := mem_insert_of_mem (mem_image.mpr ⟨i, mem_filter.mpr ⟨hit, hlt⟩, rfl⟩)
     exact hi.not_ge (le_max' s _ him)
   obtain ⟨u, hu, hur⟩ := (lt_decreasingRearrangement_iff hr.bddAbove_range_of_cofinite
@@ -274,7 +324,7 @@ theorem tendsto_decreasingRearrangement (hr : Tendsto r cofinite (𝓝 0)) :
   classical
   refine tendsto_order.mpr ⟨fun a ha ↦ Eventually.of_forall fun n ↦
     ha.trans_le (decreasingRearrangement_nonneg n), fun ε hε ↦ ?_⟩
-  have hfin := finite_setOf_le_of_tendsto_cofinite_zero hr (half_pos hε)
+  have hfin := hr.finite_setOf_le (half_pos hε)
   filter_upwards [eventually_ge_atTop hfin.toFinset.card] with n hn
   exact (decreasingRearrangement_le_of_card_le (half_pos hε).le hn
     (fun i hi ↦ le_of_lt (lt_of_not_ge (by simpa using hi)))).trans_lt (half_lt_self hε)

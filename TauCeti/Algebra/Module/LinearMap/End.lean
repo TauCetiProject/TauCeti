@@ -24,6 +24,8 @@ Supplements to `Mathlib.Algebra.Module.LinearMap.End`.
   actions on `M` and `N`.
 * `DistribSMul.toLinearMap_intCast`: an integer in the acting ring acts as that multiple of the
   identity.
+* `SMulCommClass.of_compatibleSMul`: a distributive action commuting with the `S`-scalars
+  commutes with any action that commutes with every `S`-linear endomorphism.
 * `LinearEquiv.isUnit_apply_one`: a linear automorphism of the free module `A` of rank one sends
   `1` to a unit.
 * `Module.End.sub_one_bijective_of_pow_sub_one_bijective`: bijectivity of `T ^ n - 1`
@@ -59,6 +61,15 @@ theorem toLinearMap_intCast (R M : Type*) {S : Type*} [Semiring R] [Ring S] [Add
   LinearMap.ext fun x ↦ Int.cast_smul_eq_zsmul S a x
 
 end DistribSMul
+
+/-- If every `S`-linear endomorphism of `M` commutes with the action of `R`, then any
+distributive action on `M` commuting with the `S`-scalars also commutes with `R`. -/
+theorem SMulCommClass.of_compatibleSMul {A R : Type*} (S : Type*) {M : Type*}
+    [Semiring S] [AddCommMonoid M] [Module S M] [DistribSMul A M] [SMulCommClass A S M]
+    [SMul R M] [LinearMap.CompatibleSMul M M R S] : SMulCommClass A R M where
+  smul_comm a r m := by
+    simpa only [DistribSMul.toLinearMap_apply] using
+      (DistribSMul.toLinearMap S M a).map_smul_of_tower r m
 
 namespace LinearEquiv
 

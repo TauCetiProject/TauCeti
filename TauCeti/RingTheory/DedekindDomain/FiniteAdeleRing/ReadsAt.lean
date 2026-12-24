@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Haar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
+public import TauCeti.Topology.LocallyConstant.CompactSupport
 import TauCeti.MeasureTheory.Group.MapRestrict
 import TauCeti.MeasureTheory.Integral.AddChar
 
@@ -51,17 +52,23 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
   `TauCeti.ReadsAt.apply_eq_zero_of_indicatorOne_mul_eq_zero`: `π x = 0` if `e_A x = 0`.
 * `TauCeti.ReadsAt.addChar_apply_map`: `ψ_F (π z) = ψ₀ (e_A z)`.
 * `TauCeti.ReadsAt.map_mem_of_mem`: `π` maps `Ô` into `O`.
+* `TauCeti.ReadsAt.mem_integralAdeles_iff_mem_sIntegralAdeles`: a finite adele `x` is integral
+  exactly when it is integral outside `A` and `π x ∈ O`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
   conductor `O`.
 * `TauCeti.ReadsAt.commute`: `F` is commutative.
 * `TauCeti.ReadsAt.isOpen`: `O` is open in `F`.
 * `TauCeti.ReadsAt.isCompact`: `O` is compact if every local integer ring is.
+* `TauCeti.ReadsAt.exists_compactlySupported_eq_ite`: if every local integer ring is compact, the
+  function equal to `c` on `Oⁿ` and to `0` elsewhere is locally constant with compact support.
 * `TauCeti.ReadsAt.isTopologicalRing`: `F` is a topological ring.
 * `TauCeti.ReadsAt.isEmbedding_lift`: the section `σ` embeds `F` into `𝔸_f`.
 * `TauCeti.ReadsAt.isTopologicalAddGroup`: `F` is a topological additive group.
 * `TauCeti.ReadsAt.secondCountableTopology`: if `𝔸_f` is second countable, so is `F`.
 * `TauCeti.ReadsAt.sigmaFinite`: if `F` is second countable and translations of `F` are
   measurable, a left invariant measure `μ` on `F` with `μ O < ∞` is σ-finite.
+* `TauCeti.ReadsAt.exists_isAddHaarMeasure_eq_one`: if every local integer ring is compact,
+  `F` carries an additive Haar measure giving `O` mass one.
 * `TauCeti.ReadsAt.map_cutGL`: `π` does not see the components of an invertible matrix outside `A`.
 * `TauCeti.ReadsAt.isSchwartzBruhatAbove_comp`: `x ↦ Φ (π ∘ x)` is Schwartz–Bruhat above `A`.
 * `TauCeti.ReadsAt.measurePreserving_comp`: if the Dedekind domain has countably many maximal
@@ -191,6 +198,16 @@ include h in
 theorem map_mem_of_mem {x : FiniteAdeleRing R K} (hx : x ∈ integralAdeles R K) : π x ∈ O :=
   (h.mem_iff x).2 (mul_mem (indicatorOne_mem_integralAdeles A) hx)
 
+include h in
+/-- **Integrality read in two parts**: if `π` reads `A`, a finite adele `x` is integral exactly when
+it is integral at every place outside `A` and `π x ∈ O`. -/
+theorem mem_integralAdeles_iff_mem_sIntegralAdeles {x : FiniteAdeleRing R K} :
+    x ∈ integralAdeles R K ↔ x ∈ sIntegralAdeles R K A ∧ π x ∈ O := by
+  rw [h.mem_iff, indicatorOne_mul_mem_integralAdeles_iff, mem_integralAdeles, mem_sIntegralAdeles]
+  refine ⟨fun hx ↦ ⟨fun v _ ↦ hx v, fun v _ ↦ hx v⟩, fun hx v ↦ ?_⟩
+  by_cases hv : v ∈ A
+  exacts [hx.2 v hv, hx.1 v hv]
+
 /-- **`ψ_F` has conductor `O`**: if `Ô` is self-dual for `ψ₀`, then `ψ_F (t s) = 1` for every
 `s ∈ O` exactly when `t ∈ O`. -/
 theorem forall_addChar_mul_eq_one_iff
@@ -305,6 +322,27 @@ theorem isCompact [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIn
   rw [← h_image]
   exact isCompact_integralAdeles.image h.continuous
 
+include h in
+/-- **The constant function on the integral points.** If every local integer ring is compact and
+`n` is finite, the function on `Fⁿ` equal to `c` on `Oⁿ` and to `0` elsewhere is locally constant
+with compact support. -/
+theorem exists_compactlySupported_eq_ite
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] (S : Type*)
+    {N : Type*} [Semiring S] [AddCommMonoid N] [Module S N] (n : Type*) [Finite n]
+    [DecidablePred fun x : n → F ↦ ∀ i, x i ∈ O] (c : N) :
+    ∃ Ψ : LocallyConstant.compactlySupported S (n → F) N,
+      ∀ x, Ψ.val x = if ∀ i, x i ∈ O then c else 0 := by
+  have : T2Space F := h.isEmbedding_lift.t2Space
+  let B : TopologicalSpace.CompactOpens (n → F) :=
+    ⟨⟨Set.univ.pi fun _ ↦ (O : Set F), isCompact_univ_pi fun _ ↦ h.isCompact⟩,
+      isOpen_set_pi Set.finite_univ fun _ _ ↦ h.isOpen⟩
+  refine ⟨⟨LocallyConstant.compactOpenIndicator B c,
+    LocallyConstant.compactOpenIndicator_mem_compactlySupported B c⟩, fun x ↦ ?_⟩
+  have hB : x ∈ B ↔ ∀ i, x i ∈ O := Set.mem_univ_pi
+  split_ifs with hx
+  · exact LocallyConstant.compactOpenIndicator_of_mem (hB.2 hx) c
+  · exact LocallyConstant.compactOpenIndicator_of_notMem (mt hB.1 hx) c
+
 open MeasureTheory in
 include h in
 /-- If `F` is second countable and its translations are measurable, a left invariant measure `μ`
@@ -316,6 +354,18 @@ theorem sigmaFinite [SecondCountableTopology F] [MeasurableSpace F] [MeasurableC
   have : IsLocallyFiniteMeasure μ := isLocallyFiniteMeasure_of_vaddInvariant F h.isOpen
     ⟨0, O.zero_mem⟩ hμ
   infer_instance
+
+open MeasureTheory in
+include h in
+/-- If every local integer ring is compact, the Borel space `F` carries an additive Haar measure
+giving `O` mass one: `O` is a compact open neighbourhood of `0`. -/
+theorem exists_isAddHaarMeasure_eq_one
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] [MeasurableSpace F]
+    [BorelSpace F] : ∃ μ : Measure F, μ.IsAddHaarMeasure ∧ μ O = 1 := by
+  have := h.isTopologicalAddGroup
+  let O' : TopologicalSpace.PositiveCompacts F :=
+    ⟨⟨O, h.isCompact⟩, by rw [h.isOpen.interior_eq]; exact ⟨0, O.zero_mem⟩⟩
+  exact ⟨Measure.addHaarMeasure O', inferInstance, Measure.addHaarMeasure_self⟩
 
 open MeasureTheory in
 include h in

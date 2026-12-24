@@ -96,7 +96,8 @@ product in elementary symmetric polynomials.
   slope `σ_{k;i}(μ)`.
 * `TauCeti.sum_eval_update_zero_esymm`: `∑_i σ_{k;i}(μ) = (n - k) σ_k(μ)` in `n` variables.
 * `TauCeti.esymm_option_succ`: separating a distinguished variable from an alphabet.
-* `TauCeti.esymm_fin_four`: the four elementary symmetric polynomials in four variables.
+* `TauCeti.esymm_fin_two`, `TauCeti.esymm_fin_four`: the elementary symmetric polynomials in
+  two and in four variables.
 
 ## References
 
@@ -470,6 +471,17 @@ theorem coe_symmetricEsymm (k : ℕ) :
     (symmetricEsymm σ R k : MvPolynomial σ R) = MvPolynomial.esymm σ R k :=
   (rfl)
 
+/-- `e_0 = 1` in the symmetric subalgebra. -/
+@[simp]
+theorem symmetricEsymm_zero : symmetricEsymm σ R 0 = 1 :=
+  Subtype.ext (by simp)
+
+/-- Renaming the variables along a bijection sends `e_k` to `e_k`. -/
+@[simp]
+theorem renameSymmetricSubalgebra_symmetricEsymm {τ : Type*} [Fintype τ] (e : σ ≃ τ) (k : ℕ) :
+    MvPolynomial.renameSymmetricSubalgebra e (symmetricEsymm σ R k) = symmetricEsymm τ R k :=
+  Subtype.ext (by simp [MvPolynomial.rename_esymm])
+
 /-- The elementary symmetric polynomial `e_k` in the symmetric subalgebra vanishes when `k`
 exceeds the number of variables. -/
 theorem symmetricEsymm_eq_zero_of_lt {k : ℕ} (h : Fintype.card σ < k) :
@@ -806,6 +818,14 @@ theorem sum_eval_update_zero_esymm (μ : σ → R) (k : ℕ) :
     card_univ, (mem_powersetCard.mp hs).2, nsmul_eq_mul]
 
 end DeletedEntry
+
+/-- The elementary symmetric polynomials in two variables, written out explicitly:
+`e₁ = x₀ + x₁` and `e₂ = x₀ x₁`. -/
+theorem esymm_fin_two {R : Type*} [CommSemiring R] :
+    MvPolynomial.esymm (Fin 2) R 1 = MvPolynomial.X 0 + MvPolynomial.X 1 ∧
+      MvPolynomial.esymm (Fin 2) R 2 = MvPolynomial.X 0 * MvPolynomial.X 1 :=
+  ⟨by simp [MvPolynomial.esymm_one, Fin.sum_univ_two],
+    by simpa [Fin.prod_univ_two] using MvPolynomial.esymm_card (Fin 2) R⟩
 
 /-- The elementary symmetric polynomials in four variables, written out explicitly. -/
 theorem esymm_fin_four {R : Type*} [CommSemiring R] :
