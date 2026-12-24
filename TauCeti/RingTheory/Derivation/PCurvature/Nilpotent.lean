@@ -169,12 +169,14 @@ theorem pCurvatureFiltration_def :
 
 /-- The zeroth step of `pCurvatureFiltration` is `⊤`. -/
 @[simp]
-theorem pCurvatureFiltration_zero : c.pCurvatureFiltration p 0 = ⊤ := (rfl)
+theorem pCurvatureFiltration_zero : c.pCurvatureFiltration p 0 = ⊤ := by
+  rw [pCurvatureFiltration_def, Module.End.wordRange_zero]
 
 /-- Recursive formula for `pCurvatureFiltration (i + 1)`. -/
 theorem pCurvatureFiltration_succ (i : ℕ) :
     c.pCurvatureFiltration p (i + 1) =
-      ⨆ D : Derivation R A A, (c.pCurvatureFiltration p i).map (c.pCurvature p D) := (rfl)
+      ⨆ D : Derivation R A A, (c.pCurvatureFiltration p i).map (c.pCurvature p D) := by
+  rw [pCurvatureFiltration_def, Module.End.wordRange_succ]
 
 /-- `pCurvatureFiltration p ν = ⊥` if and only if `c` has nilpotent `p`-curvature of exponent
 `≤ ν`. -/
@@ -199,7 +201,7 @@ theorem evalDerivation_mem_pCurvatureFiltration (hc : c.IsFlat) (i : ℕ) (E : D
     {m : M} (hm : m ∈ c.pCurvatureFiltration p i) :
     c.evalDerivation E m ∈ c.pCurvatureFiltration p i := by
   induction i generalizing m with
-  | zero => exact Submodule.mem_top
+  | zero => simp
   | succ i ih =>
     rw [pCurvatureFiltration_succ] at hm ⊢
     refine Submodule.iSup_induction (p := fun D : Derivation R A A ↦
@@ -214,7 +216,7 @@ theorem evalDerivation_mem_pCurvatureFiltration (hc : c.IsFlat) (i : ℕ) (E : D
         simpa only [mul_apply_eq_comp, LinearMap.restrictScalars_apply] using
           LinearMap.congr_fun hcomm.eq z
       rw [heq]
-      exact Module.End.map_wordRange_le (c.pCurvature p) i D (Submodule.mem_map_of_mem (ih hz))
+      exact Submodule.mem_iSup_of_mem D (Submodule.mem_map_of_mem (ih hz))
     · rw [map_add]
       exact Submodule.add_mem _ ihx ihy
 
