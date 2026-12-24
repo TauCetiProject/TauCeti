@@ -32,6 +32,8 @@ the members of the family that represent the restrictions of `s`, so these secti
 
 * `CategoryTheory.GrothendieckTopology.HasCofinalSmallCovers`: every object has a `w`-small family
   of morphisms that generates a cofinal set of covering sieves.
+* `CategoryTheory.GrothendieckTopology.hasCofinalSmallCovers_of_small`: the property holds if the
+  slices of `C` have `w`-small sets of objects.
 * `CategoryTheory.GrothendieckTopology.hasCofinalSmallCovers_over`: the property passes to slices.
 * `CategoryTheory.GrothendieckTopology.HasCofinalSmallCovers.small_obj`: a separated presheaf with a
   locally surjective morphism from a presheaf with `w`-small sections has `w`-small sections.
@@ -81,6 +83,22 @@ members of the family that lie in `R` generate a covering sieve. -/
 class HasCofinalSmallCovers : Prop where
   exists_ofArrows_mem (X : C) : ∃ (ι : Type w) (Y : ι → C) (f : ∀ i, Y i ⟶ X), ∀ R ∈ J X,
     Sieve.ofArrows (fun i : { i // R (f i) } ↦ Y i) (fun i ↦ f i) ∈ J X
+
+/-- If every object of `C` has only `w`-small many morphisms to it, then every topology on `C` has
+cofinal `w`-small covers. By `small_max`, this applies to `C : Type u` with morphisms in `Type v`
+for the universe `max u v w`. -/
+lemma hasCofinalSmallCovers_of_small [∀ X : C, Small.{w} (Over X)] :
+    HasCofinalSmallCovers.{w} J where
+  exists_ofArrows_mem X := by
+    let e := equivShrink.{w} (Over X)
+    refine ⟨Shrink.{w} (Over X), fun i ↦ (e.symm i).left, fun i ↦ (e.symm i).hom, fun R hR ↦ ?_⟩
+    refine J.superset_covering (fun Y g hg ↦ ?_) hR
+    obtain ⟨i, hi⟩ := e.symm.surjective (Over.mk g)
+    have hle : Sieve.ofArrows (fun i : { i // R (e.symm i).hom } ↦ (e.symm i).left)
+        (fun i ↦ (e.symm i).hom) (Over.mk g).hom := by
+      rw [← hi]
+      exact Sieve.ofArrows_mk _ _ (⟨i, by rw [hi]; exact hg⟩ : { i // R (e.symm i).hom })
+    exact hle
 
 /-- If `J` has cofinal `w`-small covers, so have its slices. -/
 instance hasCofinalSmallCovers_over [HasCofinalSmallCovers.{w} J] (U : C) :
