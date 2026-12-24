@@ -72,7 +72,12 @@ vertices that are actually reached, is a random locally finite tree.
   sum of the generation sizes.
 * The space of locally finite plane trees is Polish (Abraham–Delmas, Lemma 2.1).
 * `TauCeti.LocallyFiniteTree.tendsto_nhds_iff_val`: convergence along an arbitrary filter is
-  coordinatewise eventual agreement of the degree functions.
+  coordinatewise eventual agreement of the degree functions. The degree at a fixed address, the
+  number of children of the root and the subtree at a fixed address are continuous functions of the
+  tree (`List.continuous_val_apply`, `TauCeti.LocallyFiniteTree.continuous_rootDegree`,
+  `TauCeti.LocallyFiniteTree.continuous_child`, `List.continuous_foldl_child`).
+* `TauCeti.LocallyFiniteTree.noncompactSpace`: the space of locally finite plane trees is not
+  compact, since the number of children of the root is unbounded.
 * `TauCeti.measurable_prune`: for the σ-algebras induced by the product σ-algebra on
   `List ℕ → ℕ`, pruning is measurable, since whether `u` is an address of `d` depends only on the
   values of `d` at the strict prefixes of `u` (`TauCeti.measurableSet_setOf_isAddress`); the
@@ -86,9 +91,10 @@ vertices that are actually reached, is a random locally finite tree.
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, Probab. Surveys 9 (2012), 103–252.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
-  arXiv:1506.05571.
+  arXiv:1506.05571, §2.1: Lemma 2.1, and the sentence before it for the non-compactness.
 * I. Kortchemski, *random-trees-lean* v1.0.1, `BGW/LocallyFinite/Topology.lean`, for the reduction
-  of convergence in the subtype topology to coordinatewise convergence.
+  of convergence in the subtype topology to coordinatewise convergence, and for the continuity of
+  the degree at a fixed address, of the root degree and of the subtrees at the children of the root.
 -/
 
 public section
@@ -276,6 +282,12 @@ subset of the countable product `List ℕ → ℕ` of discrete spaces. -/
 instance polishSpace : PolishSpace LocallyFiniteTree :=
   isClosed_setOf_isCanonical.polishSpace
 
+/-- The degree at a fixed address is a continuous function of the tree. -/
+@[continuity, fun_prop]
+theorem _root_.List.continuous_val_apply (u : List ℕ) :
+    Continuous fun T : LocallyFiniteTree ↦ T.val u :=
+  (continuous_apply u).comp continuous_subtypeVal
+
 open Filter in
 open scoped Topology in
 /-- Convergence for the local topology is coordinatewise eventual agreement of the degree
@@ -334,6 +346,11 @@ theorem generationSize_eq_ncard (n : ℕ) :
 theorem rootDegree_eq : T.rootDegree = T.val [] := by
   rw [rootDegree]
 
+/-- The number of children of the root is a continuous function of the tree. -/
+@[continuity, fun_prop]
+theorem continuous_rootDegree : Continuous rootDegree :=
+  (List.continuous_val_apply []).congr fun _ ↦ rootDegree_eq.symm
+
 /-- The number of children of the root is a measurable function of the tree. -/
 @[fun_prop]
 theorem measurable_rootDegree : Measurable rootDegree := by
@@ -349,6 +366,13 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 /-- The root degree of the subtree at `[j]` is the degree of the vertex `[j]`. -/
 @[simp] theorem rootDegree_child (j : ℕ) : (T.child j).rootDegree = T.val [j] := by
   rw [rootDegree_eq, val_child_apply]
+
+/-- The subtree at `[j]` is a continuous function of the tree, for the local topology on both sides.
+When `[j]` is not a vertex, it is the one-vertex tree. -/
+@[continuity, fun_prop]
+theorem continuous_child (j : ℕ) : Continuous fun T : LocallyFiniteTree ↦ T.child j := by
+  refine continuous_induced_rng.2 (continuous_pi fun u ↦ ?_)
+  simpa using (j :: u).continuous_val_apply
 
 /-- The subtree at a fixed child `[j]` of the root is a measurable function of the tree: its
 degree at `u` is the degree of the tree at `j :: u`. -/
@@ -418,6 +442,12 @@ theorem not_isVertex_append_zero (u : List ℕ) : ¬T.IsVertex (u ++ [0]) := by
 @[simp] theorem rootDegree_prune (d : List ℕ → ℕ) : (prune d).rootDegree = d [] := by
   simp [rootDegree_eq]
 
+/-- The space of locally finite plane trees is not compact: the number of children of the root is
+continuous and takes every value. -/
+instance noncompactSpace : NoncompactSpace LocallyFiniteTree :=
+  not_compactSpace_iff.1 fun _ ↦ not_compactSpace_iff.2 (inferInstance : NoncompactSpace ℕ)
+    (Function.Surjective.compactSpace continuous_rootDegree fun n ↦ ⟨prune fun _ ↦ n, by simp⟩)
+
 /-- The subtree of `prune d` at a child `[j]` of the root is the pruning of the degree function
 of the subtree of `d` at `[j]`. -/
 theorem child_prune {d : List ℕ → ℕ} {j : ℕ} (hj : 1 ≤ j ∧ j ≤ d []) :
@@ -459,6 +489,14 @@ theorem val_foldl_child_eq_zero_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVerte
   funext v
   rw [val_foldl_child_apply, Pi.zero_apply]
   exact val_eq_zero_of_not_isVertex fun h ↦ hu h.of_append
+
+/-- The subtree at a fixed address is a continuous function of the tree, for the local topology on
+both sides. When the address is not a vertex, it is the one-vertex tree. -/
+@[continuity, fun_prop]
+theorem _root_.List.continuous_foldl_child (u : List ℕ) :
+    Continuous fun T : LocallyFiniteTree ↦ u.foldl child T := by
+  refine continuous_induced_rng.2 (continuous_pi fun v ↦ ?_)
+  simpa using (u ++ v).continuous_val_apply
 
 /-- The subtree at a fixed address is a measurable function of the tree. -/
 @[fun_prop]
