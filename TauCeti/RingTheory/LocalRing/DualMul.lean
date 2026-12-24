@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.LocalRing.Defs
 import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
-# Functionals on a local algebra that factor through a multiplication
+# Functionals vanishing on the nonunits factor through left multiplication
 
 Let `B` be an algebra over a field `k`, not necessarily commutative, and `t` a nonzero element of
 `B`. An element `a` with `t * a = 0` is not a unit, since otherwise `t = 0`. So every `k`-linear
