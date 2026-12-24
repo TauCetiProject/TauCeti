@@ -17,6 +17,9 @@ import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 The zero ideal of a linear form pulls back to that of its evaluation on the sections.
 In particular the coordinate hyperplanes other than a chosen one cut out a section
 of the structural morphism over the coefficient ring.
+A base-point-free pair of sections defines a morphism to the projective line.
+Its scheme-theoretic fibre over the second coordinate section of the base
+is the zero scheme of the first member of the pair.
 -/
 
 public section

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Cartier.Pencil
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.LinearEquation
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.LinearSystem
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product.Reduced
 
@@ -59,7 +60,7 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
   let : IsReduced I.subscheme :=
     isReduced_subscheme_prod J Finset.univ (fun i _ ↦ inferInstance)
       (fun i _ ↦ (hJ i).locallyPrincipal) (fun _ _ _ _ hij ↦ hn hij)
-  obtain ⟨z, hz⟩ := exists_pullbackSectionsLE_ne_zero_of_finrank_lt k I L hD hL h
+  obtain ⟨z, hz⟩ := exists_pullbackSectionsLE_ne_zero_of_finrank_unit_lt k L hD hL h
   let f := fun i ↦ inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))
   have ht : I.subschemeι ⁻¹ᵁ L.obj.nonvanishingLocus z = ⊤ := by
     rw [← I.subschemeι.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) z]
@@ -70,7 +71,8 @@ theorem exists_comap_ker_eq_prod_of_finrank_lt
   obtain ⟨u, hu⟩ := L.exists_zeroIdealSheaf_eq hD hL
   have hc : L.obj.nonvanishingLocus u ⊔ L.obj.nonvanishingLocus z = ⊤ := by
     rw [sup_nonvanishingLocus_eq_top_iff, hu, ← I.range_subschemeι, ← Set.preimage_eq_univ_iff]
-    exact congrArg (fun U : I.subscheme.Opens ↦ (U : Set I.subscheme)) ht
+    rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, TopologicalSpace.Opens.coe_top] at ht
+    exact ht
   obtain ⟨s, hs, _, _, _, hg, σ, hσ, _, heq⟩ :=
     L.exists_projectiveMap_of_sup_eq_top u z hu hc (X ↘ Spec (.of k))
   exact ⟨_, σ, hg, hσ, heq⟩

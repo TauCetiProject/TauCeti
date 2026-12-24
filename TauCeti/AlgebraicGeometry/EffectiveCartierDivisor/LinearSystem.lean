@@ -31,8 +31,8 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 
 /-- If the dimension of sections increases on twisting by D, some section of L = 𝒪_X(D)
-restricts nontrivially to D. This uses only left exactness of global sections. -/
-theorem exists_pullbackSectionsLE_ne_zero_of_finrank_lt (I : X.IdealSheafData)
+restricts nontrivially to D. No vanishing of H¹ is assumed. -/
+theorem exists_pullbackSectionsLE_ne_zero_of_finrank_unit_lt {I : X.IdealSheafData}
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
     (h : Module.finrank k (Cohomology (𝟙_ X.Modules) 0) < Module.finrank k (Cohomology L.obj 0)) :
@@ -48,7 +48,7 @@ theorem exists_pullbackSectionsLE_ne_zero_of_finrank_lt (I : X.IdealSheafData)
 /-- Let L = 𝒪_X(D) for an effective Cartier divisor D. If H⁰(X, L) is finite-dimensional and
 H¹(X, 𝒪_X) vanishes, h⁰(L) is the sum of h⁰(𝒪_X) and the dimension of the space of
 sections of the normal bundle. -/
-theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier (I : X.IdealSheafData)
+theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier {I : X.IdealSheafData}
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
     [FiniteDimensional k (Cohomology L.obj 0)]
@@ -75,7 +75,7 @@ finite closed cover by proper integral curves on which L has nonpositive degree.
 H¹(X, 𝒪_X) = 0 and H⁰(X, L) is finite-dimensional. Then
 h⁰(L) = h⁰(𝒪_X) + h⁰(𝒪_D) if the normal bundle is trivial, and otherwise
 h⁰(L) = h⁰(𝒪_X). The ground field need not be algebraically closed. -/
-theorem finrank_cohomology_zero_of_eulerDegree_pullback_nonpos (I : X.IdealSheafData)
+theorem finrank_cohomology_zero_of_eulerDegree_pullback_nonpos {I : X.IdealSheafData}
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
     [FiniteDimensional k (Cohomology L.obj 0)]
@@ -92,7 +92,7 @@ theorem finrank_cohomology_zero_of_eulerDegree_pullback_nonpos (I : X.IdealSheaf
       if LineBundleClass.mk ((InvertibleSheaf.pullback I.subschemeι).obj L) = 1 then
         Module.finrank k (Cohomology (𝟙_ I.subscheme.Modules) 0) else 0 := by
   let N := (InvertibleSheaf.pullback I.subschemeι).obj L
-  rw [finrank_cohomology_zero_eq_add_of_isEffectiveCartier k I L hI hL hvan]
+  rw [finrank_cohomology_zero_eq_add_of_isEffectiveCartier k L hI hL hvan]
   congr 1
   rw [← InvertibleSheaf.pullback_obj_obj]
   split

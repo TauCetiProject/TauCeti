@@ -12,8 +12,7 @@ import TauCeti.Topology.LocallyFinite.ClosedCover
 # Nonvanishing of sections on closed covers
 
 If the restriction of a global section to each member of a locally finite closed cover
-vanishes everywhere or nowhere, then the nonvanishing locus is closed. On a reduced
-preconnected scheme a nonzero such section therefore generates the line bundle.
+vanishes everywhere or nowhere, then the nonvanishing locus is closed.
 -/
 
 public section
@@ -39,7 +38,9 @@ theorem isClosed_nonvanishingLocus_of_cover
   · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr (hcover x)
   intro i
   rcases hs i with h | h
-  · exact Or.inr ((Set.preimage_eq_empty_iff (f := f i)).mp (congrArg SetLike.coe h)).symm
-  · exact Or.inl (Set.preimage_eq_univ_iff.mp (congrArg SetLike.coe h))
+  · rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, Opens.coe_bot] at h
+    exact Or.inr (Set.preimage_eq_empty_iff.mp h).symm
+  · rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, Opens.coe_top] at h
+    exact Or.inl (Set.preimage_eq_univ_iff.mp h)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

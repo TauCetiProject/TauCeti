@@ -282,8 +282,8 @@ theorem sup_nonvanishingLocus_eq_top_iff (s z : Γ(L.obj, ⊤)) :
   have he : (L.obj.nonvanishingLocus s : Set X)ᶜ = (L.zeroIdealSheaf s).support := by
     ext x
     simp only [Set.mem_compl_iff, SetLike.mem_coe, ← L.notMem_support_zeroIdealSheaf_iff, not_not]
-  rw [← he, Set.compl_subset_iff_union, ← SetLike.coe_set_eq]
-  rfl
+  rw [← he, Set.compl_subset_iff_union, ← SetLike.coe_set_eq,
+    TopologicalSpace.Opens.coe_sup, TopologicalSpace.Opens.coe_top]
 
 /-- The complement of the base scheme is the union of the nonvanishing loci. -/
 @[simp]

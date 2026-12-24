@@ -31,7 +31,8 @@ theorem mk_pullback_eq_one_of_range_subset_nonvanishingLocus (L : InvertibleShea
   apply (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mpr
   refine ⟨f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge z, ?_⟩
   refine (f.nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) z).trans ?_
-  exact SetLike.coe_injective ((Set.preimage_eq_univ_iff (f := f)).mpr hz)
+  rw [← SetLike.coe_set_eq, Scheme.Hom.coe_preimage, Opens.coe_top, Set.preimage_eq_univ_iff]
+  exact hz
 
 /-- A nonzero section on a reduced preconnected scheme is nowhere vanishing
 if its nonvanishing locus is closed. -/
@@ -40,7 +41,11 @@ theorem nonvanishingLocus_eq_top_of_isClosed [PreconnectedSpace X] [IsReduced X]
     L.obj.nonvanishingLocus s = ⊤ := by
   have hn : (L.obj.nonvanishingLocus s : Set X).Nonempty := by
     rw [← Set.ne_empty_iff_nonempty]
-    exact fun h ↦ hs ((Scheme.Modules.nonvanishingLocus_eq_bot_iff s).mp (SetLike.coe_injective h))
-  exact SetLike.coe_injective (IsClopen.eq_univ ⟨hc, (L.obj.nonvanishingLocus s).isOpen⟩ hn)
+    intro h
+    apply hs
+    rw [← Scheme.Modules.nonvanishingLocus_eq_bot_iff, ← SetLike.coe_set_eq, Opens.coe_bot]
+    exact h
+  rw [← SetLike.coe_set_eq, Opens.coe_top]
+  exact IsClopen.eq_univ ⟨hc, (L.obj.nonvanishingLocus s).isOpen⟩ hn
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
