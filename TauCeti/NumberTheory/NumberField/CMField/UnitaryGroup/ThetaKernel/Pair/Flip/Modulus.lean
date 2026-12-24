@@ -21,8 +21,7 @@ Let `E` be a CM field containing a primitive fourth and a primitive seventh root
 data `(j, α, υ)`, `V` and `T` hermitian spaces with adelic frames of signs `s` and `s′` on `n` and
 `n′`, `c` a unit of `Ô` with `conj c · c = -1`, `V^♭` the flipped space of `V` and `V′`, `l` with
 `V′ · l = V^♭`. Let `𝔪` be a conjugation-free modulus with support `S`, `t` a finite idele with
-`t Ô = 𝔪_f Ô` and `t_v = 1` off `S`, and `σ ∈ G_f(n)` the scalar `z`, trivial off `S ∪ conj S`,
-with `z = t` above `S`.
+`t Ô = 𝔪_f Ô`, and `σ ∈ G_f(n)` the scalar `z`, trivial off `S ∪ conj S`, with `z = t` above `S`.
 
 The kernels modulo `𝔪` (`TauCeti.WeilData.modKernel`) of `(V, T)` and `(T, V′)` are related by a
 discrete Fourier transform: there is `C` with `|C|² · #(R_𝔪^{n′ × n}) = 1`, where
@@ -68,7 +67,7 @@ namespace TauCeti.WeilData
 
 open ReproducingModel
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ}
   {s' : n' → ℤˣ} [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ}
   (hc : star c * c = -1)
@@ -101,17 +100,12 @@ theorem pairFlip_map_dataHeisenbergRep_neg_projectPlaces (w : n' × n → integr
     push_cast
     linear_combination (-(indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E))) *
       ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * (w p : 𝔸ᶠ[E]))) * h
-  rw [hy, W.pairFlip_map_dataHeisenbergRep_finVec_dataVacuum _ _ hc]
-
-variable (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-  (h₇ : IsPrimitiveRoot ζ₇ 7)
-  (ht1 : ∀ v ∉ (𝔪.support : Set (HeightOneSpectrum (𝓞 E))), (t : 𝔸ᶠ[E]) v = 1)
+  rw [hy, W.pairFlip_map_dataHeisenbergRep_finVec_dataVacuum hc]
 
 omit [DecidableEq (InfinitePlace E)] in
-include ht ht1 in
+include ht in
 /-- **The size of the constant of a scalar above `𝔪`.** For the scalar `z⁻¹` on `ι`, with `z = t`
-above the support `S` of `𝔪` and `t` trivial off `S`,
-`|χ_𝔸(det g_S)|² · #(R_𝔪^ι) = 1`, where `R_𝔪 = Ô / 𝔪 Ô`. -/
+above the support `S` of `𝔪`, `|χ_𝔸(det g_S)|² · #(R_𝔪^ι) = 1`, where `R_𝔪 = Ô / 𝔪 Ô`. -/
 theorem norm_sq_adelicChar_finitePart_det_cutGL_mul_card {ι : Type*} [Fintype ι]
     [DecidableEq ι] {g : GL ι 𝔸ᶠ[E]} {z : (𝔸ᶠ[E])ˣ}
     (hgz : g = GeneralLinearGroup.scalar ι z⁻¹)
@@ -122,35 +116,43 @@ theorem norm_sq_adelicChar_finitePart_det_cutGL_mul_card {ι : Type*} [Fintype �
       (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))).cutGL g)) : ℂ)‖ ^ 2 *
         Fintype.card (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) = 1 := by
   set e := indicatorOne (K := E) (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
-  -- `e_S z⁻¹ + (1 - e_S) = t⁻¹`: `z = t` above `S`, and `t = 1` off `S`
-  have hinv : e * ((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) + (1 - e) = ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) := by
-    have h1 : (1 - e) * (t : 𝔸ᶠ[E]) = 1 - e := by
-      refine FiniteAdeleRing.ext E fun v ↦ ?_
-      rw [FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply, FiniteAdeleRing.one_apply]
-      by_cases hv : v ∈ (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
-      · rw [indicatorOne_apply_of_mem hv, sub_self, zero_mul]
-      · rw [indicatorOne_apply_of_notMem hv, sub_zero, one_mul, ht1 v hv]
+  set u : 𝔸ᶠ[E] := e * ((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) + (1 - e)
+  -- `m = u t = e_S + (1 - e_S) t` is a local unit everywhere: it is `1` above `S`, and `t_v` at the
+  -- places `v ∉ S`, which do not divide `𝔪`
+  set m : 𝔸ᶠ[E] := e + (1 - e) * (t : 𝔸ᶠ[E])
+  have hum : u * (t : 𝔸ᶠ[E]) = m := by
     have hz : (z : 𝔸ᶠ[E]) * ((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) = 1 := z.mul_inv
-    have ht' : (t : 𝔸ᶠ[E]) * ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) = 1 := t.mul_inv
-    linear_combination (-(((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]))) * hzt +
-      (e * ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) * hz - (e * ((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) * ht' +
-      ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * h1 - (1 - e) * ht'
+    linear_combination (-((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) * hzt + e * hz
+  have hm (v : HeightOneSpectrum (𝓞 E)) : Valued.v (m v) = 1 := by
+    by_cases hv : v ∈ (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))
+    · rw [FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
+        FiniteAdeleRing.one_apply, indicatorOne_apply_of_mem hv, sub_self, zero_mul, add_zero,
+        map_one]
+    · rw [FiniteAdeleRing.add_apply, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
+        FiniteAdeleRing.one_apply, indicatorOne_apply_of_notMem hv, sub_zero, one_mul, zero_add]
+      exact valued_coe_units_apply_eq_one_of_toFractionalIdeal_eq 𝔪.finitePart_ne_bot ht
+        fun h ↦ hv (Finset.mem_coe.2 ((𝔪.mem_support_iff v).2 h))
+  have hmu : IsUnit m := FiniteAdeleRing.isUnit_iff.2
+    ⟨fun v h ↦ one_ne_zero (by rw [← hm v, h, map_zero]), Filter.Eventually.of_forall hm⟩
+  have hm1 : NumberField.FiniteAdeleRing.genIndex E m = 1 := by
+    have h1 : toFractionalIdeal hmu.unit = 1 := toFractionalIdeal_eq_one_iff.2 fun v ↦
+      adicOrd_eq_zero_iff.2 (by rw [IsUnit.unit_spec]; exact hm v)
+    rw [← hmu.unit_spec, NumberField.FiniteAdeleRing.genIndex_units, h1, Units.val_one, map_one]
   have hdet : ((det ((isIdempotentElem_indicatorOne
       (𝔪.support : Set (HeightOneSpectrum (𝓞 E)))).cutGL g) : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) =
-        ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) ^ Fintype.card ι := by
-    have hm : e • (diagonal fun _ : ι ↦ ((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) + (1 - e) • (1 : Matrix ι ι _) =
-        diagonal fun _ ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) := by
-      rw [← hinv, ← diagonal_one, ← diagonal_smul, ← diagonal_smul, diagonal_add]
+        u ^ Fintype.card ι := by
+    have hdiag : e • (diagonal fun _ : ι ↦ ((z⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) +
+        (1 - e) • (1 : Matrix ι ι _) = diagonal fun _ ↦ u := by
+      rw [← diagonal_one, ← diagonal_smul, ← diagonal_smul, diagonal_add]
       congr 1
       funext i
       rw [Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul, mul_one]
     rw [val_det_apply, IsIdempotentElem.val_cutGL, hgz, GeneralLinearGroup.coe_scalar,
-      scalar_apply, hm, det_diagonal, Finset.prod_const, Finset.card_univ]
-  have hgen : NumberField.FiniteAdeleRing.genIndex E ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) *
-      (Ideal.absNorm 𝔪.finitePart : ℚ) = 1 := by
+      scalar_apply, hdiag, det_diagonal, Finset.prod_const, Finset.card_univ]
+  have hgen : NumberField.FiniteAdeleRing.genIndex E u * (Ideal.absNorm 𝔪.finitePart : ℚ) = 1 := by
     have h := NumberField.FiniteAdeleRing.genIndex_units t
     rw [ht, FractionalIdeal.coe_mk0, FractionalIdeal.coeIdeal_absNorm] at h
-    rw [← h, ← map_mul, Units.inv_mul, map_one]
+    rw [← h, ← map_mul, hum, hm1]
   have hgenR := congrArg (Rat.cast : ℚ → ℝ) hgen
   push_cast at hgenR
   rw [W.norm_finitePart_adelicChar_sq, hdet, map_pow,
@@ -160,7 +162,25 @@ theorem norm_sq_adelicChar_finitePart_det_cutGL_mul_card {ι : Type*} [Fintype �
   push_cast
   rw [← mul_pow, hgenR, one_pow]
 
-include ht ht1 in
+end TauCeti.WeilData
+
+namespace TauCeti.WeilData
+
+open ReproducingModel
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] {s : n → ℤˣ}
+  {s' : n' → ℤˣ} [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ}
+  (hc : star c * c = -1)
+
+variable {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree) {t : (𝔸ᶠ[E])ˣ}
+  (ht : toFractionalIdeal t = FractionalIdeal.mk0 E
+    ⟨𝔪.finitePart, mem_nonZeroDivisors_of_ne_zero 𝔪.finitePart_ne_bot⟩)
+
+variable (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7)
+
+include ht in
 /-- **A scalar above `𝔪` on the datum of a point mass.** Let `σ ∈ G_f(n)` be the scalar `z`,
 trivial off `S ∪ conj S` for the support `S` of `𝔪`, with `z = t` at the places of `S`. Then
 `ω_{a,b}((1, σ), 1)` carries the datum modulo `𝔪` of the point mass at the residue of `w` and of
@@ -204,13 +224,13 @@ theorem pairWeilRep_ofFinite_scalar_modDatum_single
   rw [modDatum_def, ← map_one (adelicUnitaryGroup.ofFinite E s'),
     pairWeilRep_ofFinite_realIntegrated, pairWeilRep_apply, map_smul,
     ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite, ← hg_def,
-    W.dataWeilRep_ofFinite_schrodingerOp_single (pairSigns s' s) h₄ h₇ h𝔪 ht ht1 hgz hg hzt' w,
+    W.dataWeilRep_ofFinite_schrodingerOp_single (pairSigns s' s) h₄ h₇ h𝔪 ht hgz hg hzt' w,
     projOn_dataVacuum, map_smul, smul_smul]
 
 
 variable (V : FramedHermitianSpace E s) (T : FramedHermitianSpace E s')
 
-include hc ht ht1 in
+include hc ht in
 /-- **The kernel of a point mass under the flip.** Let `σ ∈ G_f(n)` be the scalar `z`, trivial off
 `S ∪ conj S` for the support `S` of `𝔪`, with `z = t` on `S`, and let `V′`, `l` move the frame of
 the flipped space `V^♭`. There is `C` with `|C|² · #(R_𝔪^{n′ × n}) = 1`, not depending on `a`,
@@ -277,13 +297,10 @@ theorem exists_modKernel_single_eq_mul_modKernel_pairFlip
       (pairCharacter s s' a b (adelicUnitaryGroup.ofFinite E s σ, 1) : ℂ) =
         pairCharacter s s' 1 b (adelicUnitaryGroup.ofFinite E s σ, 1) := by
     simp only [pairCharacter_apply, map_one]
-  have hpc : ‖(pairCharacter s s' 1 b (adelicUnitaryGroup.ofFinite E s σ, 1) : ℂ)‖ = 1 := by
-    rw [pairCharacter_apply, Units.val_mul, norm_mul, Units.val_inv_eq_inv_val, norm_inv,
-      norm_val_apply_normOneAutomorphicCharacters, norm_val_apply_normOneAutomorphicCharacters,
-      inv_one, one_mul]
   refine ⟨z₀⁻¹ * κ, ?_, fun a w P g h ↦ ?_⟩
-  · rw [norm_mul, norm_inv, hz₀, inv_one, one_mul, norm_mul, hpc, one_mul, Complex.norm_conj]
-    exact W.norm_sq_adelicChar_finitePart_det_cutGL_mul_card ht ht1
+  · rw [norm_mul, norm_inv, hz₀, inv_one, one_mul, norm_mul, norm_pairCharacter, one_mul,
+    Complex.norm_conj]
+    exact W.norm_sq_adelicChar_finitePart_det_cutGL_mul_card ht
       (adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_of_eq_scalar hσ) hzt
   have hgh : ((g, h) : adelicUnitaryGroup E s × adelicUnitaryGroup E s') =
       (g * (adelicUnitaryGroup.ofFinite E s σ)⁻¹, h) * (adelicUnitaryGroup.ofFinite E s σ, 1) := by
@@ -295,13 +312,13 @@ theorem exists_modKernel_single_eq_mul_modKernel_pairFlip
     (g * (adelicUnitaryGroup.ofFinite E s σ)⁻¹) h
   rw [← inv_mul_eq_iff_eq_mul₀ hz₀'] at h_flip
   rw [hgh, modKernel_mul,
-    W.pairWeilRep_ofFinite_scalar_modDatum_single h𝔪 ht a b h₄ h₇ ht1 hσ hz1 hzt w,
+    W.pairWeilRep_ofFinite_scalar_modDatum_single h𝔪 ht a b h₄ h₇ hσ hz1 hzt w,
     pairTheta_smul, ← h_flip, CoordChange.map_realIntegrated, pairFlip_realMap_polyVector,
     W.pairFlip_map_dataHeisenbergRep_neg_projectPlaces hc,
     ← W.modDatum_completedIdealAddChar_dotProduct _ h𝔪 ht, ← modKernel_apply, hκ a]
   ring
 
-include hc ht ht1 in
+include hc ht in
 /-- **Kernels modulo `𝔪` under the flip of a dual pair.** Let `σ ∈ G_f(n)` be the scalar `z`,
 trivial off `S ∪ conj S` for the support `S` of `𝔪`, with `z = t` on `S`, and let `V′`, `l` move
 the frame of the flipped space `V^♭`. There is `C` with `|C|² · #(R_𝔪^{n′ × n}) = 1`, not
@@ -347,12 +364,10 @@ theorem exists_modKernel_eq_mul_modKernel_pairFlip
               (g * (adelicUnitaryGroup.ofFinite E s σ)⁻¹)) := by
   classical
   obtain ⟨C, hC, hsingle⟩ := W.exists_modKernel_single_eq_mul_modKernel_pairFlip hc h𝔪 ht b
-    h₄ h₇ ht1 V T hl hθ hθ' hσ hz1 hzt
+    h₄ h₇ V T hl hθ hθ' hσ hz1 hzt
   refine ⟨C, hC, fun a Ψ P g h ↦ ?_⟩
   -- expand `Ψ` in point masses, and each point mass in a lift `w`
-  have hΨ : Ψ = ∑ x, Ψ x • Pi.single x 1 := by
-    funext y
-    simp [Finset.sum_apply, Pi.single_apply]
+  have hΨ : Ψ = ∑ x, Ψ x • Pi.single x 1 := pi_eq_sum_univ' Ψ
   rw [hΨ, modKernel_sum_smul_left, ← hΨ]
   have hF : (fun y ↦ ∑ x, Ψ x * (completedIdealAddChar W.selfDualAddChar
       W.forall_selfDualAddChar_mul_eq_one_iff 𝔪.finitePart_ne_bot ht

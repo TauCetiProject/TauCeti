@@ -46,7 +46,7 @@ open scoped NumberField.AdeleRing
 
 namespace TauCeti.WeilData
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
 
 variable {ν : (integralAdeles (𝓞 E) E)ˣ} (hν : star ν * ν = -1)
 
@@ -91,9 +91,8 @@ def lineFlipMove : finiteAdelicUnitaryGroup E Unit :=
 @[simp]
 theorem coe_lineFlipMove :
     (W.lineFlipMove : GL Unit 𝔸ᶠ[E]) = GeneralLinearGroup.scalar Unit (star W.α * W.α⁻¹) := by
-  rw [lineFlipMove, finiteAdelicUnitaryGroup.coe_scalar]
-  -- the unitary `conj α / α`, viewed as a unit, is the unit `conj α / α`
-  exact congrArg _ (Units.ext (rfl))
+  rw [lineFlipMove, finiteAdelicUnitaryGroup.coe_scalar, ← coe_unitarySubgroupUnitsEquiv_symm_apply,
+    MulEquiv.symm_apply_apply]
 
 include hν in
 /-- **The flipped line, moved.** For `c = lineFlipUnit ν r`, the line of sign `-r` moved by the
@@ -131,10 +130,5 @@ theorem op_lineFlipMove_smul_signed (r : Unit → ℤˣ) :
       simp only [Units.val_mul, Units.coe_star, Units.val_neg, star_mul', star_star, star_neg,
         NegMemClass.coe_neg]
       linear_combination (star (W.α : 𝔸ᶠ[E]) * ((W.α⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E])) * hν'
-
-/-- The move `conj α / α` commutes with `G_f` of rank one. -/
-theorem lineFlipMove_mul_comm (k : finiteAdelicUnitaryGroup E Unit) :
-    W.lineFlipMove * k = k * W.lineFlipMove :=
-  (finiteAdelicUnitaryGroup.commute_scalar _ k).eq
 
 end TauCeti.WeilData

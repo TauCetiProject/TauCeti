@@ -57,13 +57,9 @@ namespace TauCeti.WeilData
 
 open ReproducingModel
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+section FlipScalar
 
-variable {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree)
-
-section Line
-
-variable {ν : (integralAdeles (𝓞 E) E)ˣ} (hν : star ν * ν = -1)
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
 
 /-- The **flip scalar of a line** modulo `𝔪`: `conj α / α` times the inverse of the unitary
 generator `t / conj t` of `𝔪`, a scalar of `G_f` of rank one. -/
@@ -85,10 +81,6 @@ theorem coe_lineFlipScalar (𝔪 : Modulus E) :
   rw [lineFlipScalar_def, Subgroup.coe_mul, InvMemClass.coe_inv, coe_lineFlipMove,
     finiteAdelicUnitaryGroup.coe_scalar, ← map_inv, ← map_mul]
 
-variable {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} [DecidableEq (InfinitePlace E)]
-  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-
-omit [DecidableEq (InfinitePlace E)] in
 /-- On the line of sign `-r`, the move `conj α / α` times `k z⁻¹` moved from the line of sign `r`
 is `k` times the flip scalar of the line, where `z = t / conj t` is the unitary generator of
 `𝔪`. -/
@@ -99,7 +91,16 @@ theorem ofFinite_lineFlipMove_mul_negEquiv (r : Unit → ℤˣ) (𝔪 : Modulus 
           (finiteAdelicUnitaryGroup.scalar E Unit 𝔪.unitaryGenerator))⁻¹) =
       adelicUnitaryGroup.ofFinite E (-r) (k * W.lineFlipScalar 𝔪) := by
   rw [← map_inv, ← map_mul, adelicUnitaryGroup.negEquiv_ofFinite, ← map_mul, lineFlipScalar_def,
-    ← mul_assoc, ← mul_assoc, lineFlipMove_mul_comm]
+    ← mul_assoc, ← mul_assoc, mul_comm' W.lineFlipMove k]
+
+end FlipScalar
+
+section Line
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  {𝔪 : Modulus E} (h𝔪 : 𝔪.IsConjFree) {ν : (integralAdeles (𝓞 E) E)ˣ} (hν : star ν * ν = -1)
+  {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} [DecidableEq (InfinitePlace E)]
+  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 include hν h𝔪 in
 /-- **Kernels modulo `𝔪` under the flip of a line.** Let `L_r` be the line of sign `r` attached
@@ -140,7 +141,7 @@ theorem exists_modKernel_line_eq_mul_modKernel_line (r : Unit → ℤˣ)
             (h, adelicUnitaryGroup.ofFinite E (-r) (k * W.lineFlipScalar 𝔪)) := by
   have hc := star_lineFlipUnit_mul_self hν r
   obtain ⟨C, hC, hpair⟩ := W.exists_modKernel_eq_mul_modKernel_pairFlip hc h𝔪
-    𝔪.toFractionalIdeal_generator b h₄ h₇ (fun v hv ↦ 𝔪.generator_apply_of_notMem hv) _ S
+    𝔪.toFractionalIdeal_generator b h₄ h₇ _ S
     (W.op_lineFlipMove_smul_signed hν r) hθ hθ'
     (finiteAdelicUnitaryGroup.coe_scalar 𝔪.unitaryGenerator)
     (fun v hv ↦ 𝔪.unitsProj_toUnits_unitaryGenerator_of_notMem hv)

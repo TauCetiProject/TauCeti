@@ -54,13 +54,13 @@ noncomputable def unitaryGenerator : unitary 𝔸ᶠ[E] :=
 
 /-- The unitary generator of `𝔪`, as a unit, is `t / conj t` for the generator `t` of `𝔪`. -/
 theorem toUnits_unitaryGenerator :
-    Unitary.toUnits 𝔪.unitaryGenerator = 𝔪.generator * (star 𝔪.generator)⁻¹ :=
-  Units.ext (rfl)
+    Unitary.toUnits 𝔪.unitaryGenerator = 𝔪.generator * (star 𝔪.generator)⁻¹ := by
+  rw [unitaryGenerator, ← coe_unitarySubgroupUnitsEquiv_symm_apply, MulEquiv.symm_apply_apply]
 
 /-- The unitary generator of `𝔪` is `t / conj t` for the generator `t` of `𝔪`. -/
 theorem coe_unitaryGenerator :
-    (𝔪.unitaryGenerator : 𝔸ᶠ[E]) = ((𝔪.generator * (star 𝔪.generator)⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) :=
-  (rfl)
+    (𝔪.unitaryGenerator : 𝔸ᶠ[E]) = ((𝔪.generator * (star 𝔪.generator)⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) := by
+  rw [← Unitary.val_toUnits_apply, toUnits_unitaryGenerator]
 
 /-- At a place `v` whose conjugate is not in the support of `𝔪`, the unitary generator of `𝔪`
 is its generator. -/

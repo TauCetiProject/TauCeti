@@ -240,18 +240,6 @@ theorem pairFlip_equiv_onHom_smul (g : adelicUnitaryGroup E s) (h : adelicUnitar
         (coe_inv_eq_star_of_mem_unitarySubgroup g.property.2).symm]
     simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
 
-end WeilData
-
-namespace WeilData
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
-  (s : n → ℤˣ) (s' : n' → ℤˣ)
-
-variable [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ} (hc : star c * c = -1)
-  (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-  (h₇ : IsPrimitiveRoot ζ₇ 7)
-
 /-- The real part of the flip carries the polynomial vector of `P` to that of its signed transpose
 `X_{τ,i,j} ↦ s′_i s_j X_{τ,j,i}` (`TauCeti.Fock.pairFlipPoly`). -/
 theorem pairFlip_realMap_polyVector (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
@@ -268,6 +256,18 @@ theorem pairFlip_map_dataHeisenbergRep_finVec_dataVacuum (y : n × n' → 𝔸�
         (W.finVec ((W.pairFlip hc s s').finEquiv y)) (W.dataVacuum _)) =
       W.dataHeisenbergRep (pairSigns (-s) s') (W.finVec y) (W.dataVacuum _) := by
   rw [← CoordChange.equiv_finVec, CoordChange.map_dataHeisenbergRep, CoordChange.map_dataVacuum]
+
+end WeilData
+
+namespace WeilData
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
+  {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
+  (s : n → ℤˣ) (s' : n' → ℤˣ)
+
+variable [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ} (hc : star c * c = -1)
+  (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7)
 
 /-- **The pair representation under the flip**: for `E` containing primitive fourth and seventh
 roots of unity, `c` a unit of `Ô` with `conj c · c = -1`, `g ∈ G(s)`, `h ∈ G(s′)`, `g⁻ ∈ G(-s)`
