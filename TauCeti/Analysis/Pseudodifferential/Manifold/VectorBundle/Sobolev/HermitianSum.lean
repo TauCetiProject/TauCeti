@@ -77,6 +77,14 @@ instance, approximating the even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q`, whose
 between the summands, by classical operators between the orthogonal sums reduces to approximating
 its entries.
 
+Every bounded operator `T : H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)` is such a block operator
+(`TauCeti.exists_eq_sectionChartSobolevHermitianSumBlock`). Hence `T` has entries, read as
+operators `Aᵢⱼ : H^s(M; Eⱼ) → H⁰(M; Fᵢ)`, such that `Aᵢⱼ` sends the class of a smooth section `u`
+of `Eⱼ` to the class of a smooth section `v` of `Fᵢ` whenever the `i`-th component of `T` on the
+class of `inⱼ u` is the class of `v`, and a classical operator whose entries are close enough to
+the `Aᵢⱼ` is close to `T`
+(`TauCeti.exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt`).
+
 ## Main definitions
 
 * `TauCeti.sectionChartSobolevSpaceHermitianSumEquiv`: the isomorphism
@@ -96,12 +104,19 @@ its entries.
 * `TauCeti.sectionChartSobolevExtension_eq_add_sectionChartSobolevSpaceHermitianSumEquiv`,
   `TauCeti.sectionChartSobolevSpaceHermitianSumEquiv_sectionChartSobolevExtension`: extensions of
   operators out of and into an orthogonal sum.
+* `TauCeti.hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inlLinearMap`,
+  `TauCeti.hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inrLinearMap`: the columns of a
+  block operator on classes of smooth sections.
 * `TauCeti.norm_sectionChartSobolevHermitianSumBlock_le`: the norm of a block operator.
+* `TauCeti.exists_eq_sectionChartSobolevHermitianSumBlock`: every bounded operator
+  `H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)` is a block operator.
 * `TauCeti.comp_sectionChartSobolevExtension_eq_sectionChartSobolevHermitianSumBlock`: a classical
   operator between orthogonal sums is the block operator of its entries.
 * `TauCeti.norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianSumBlock_le`: the
   distance from a classical operator between orthogonal sums to a block operator is controlled by
   the distances of the entries.
+* `TauCeti.exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt`: approximating an
+  operator between orthogonal sums by classical operators through its entries.
 
 ## References
 
@@ -542,6 +557,28 @@ theorem hermitianSumEquiv_sectionChartSobolevHermitianSumBlock
             t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s w).2) := by
   rw [sectionChartSobolevHermitianSumBlock_apply, LinearIsometryEquiv.apply_symm_apply]
 
+/-- On the class of a section `(u, 0)` with `u ∈ Γ(E₁)`, the block operator
+`[[T₁₁, T₁₂], [T₂₁, T₂₂]]` is the first column `(T₁₁ [u], T₂₁ [u])`. -/
+theorem hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inlLinearMap
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁, E₁⟯) :
+    LpSection.hermitianSumEquiv (sectionChartSobolevHermitianSumBlock he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁
+        hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ T₁₁ T₁₂ T₂₁ T₂₂
+        (toSectionChartSobolevSpace he ψ t ρ hρ b s (in₁ u))) =
+      WithLp.toLp 2 (T₁₁ (toSectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s u),
+        T₂₁ (toSectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s u)) := by
+  simp [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock]
+
+/-- On the class of a section `(0, u)` with `u ∈ Γ(E₂)`, the block operator
+`[[T₁₁, T₁₂], [T₂₁, T₂₂]]` is the second column `(T₁₂ [u], T₂₂ [u])`. -/
+theorem hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inrLinearMap
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₂, E₂⟯) :
+    LpSection.hermitianSumEquiv (sectionChartSobolevHermitianSumBlock he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁
+        hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ T₁₁ T₁₂ T₂₁ T₂₂
+        (toSectionChartSobolevSpace he ψ t ρ hρ b s (in₂ u))) =
+      WithLp.toLp 2 (T₁₂ (toSectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s u),
+        T₂₂ (toSectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s u)) := by
+  simp [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock]
+
 /-- The block operator is additive in its entries. -/
 theorem sectionChartSobolevHermitianSumBlock_add :
     sectionChartSobolevHermitianSumBlock he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ
@@ -597,6 +634,39 @@ theorem norm_sectionChartSobolevHermitianSumBlock_le :
   calc _ ≤ _ := WithLp.prod_norm_le_norm_fst_add_norm_snd _
     _ ≤ _ := add_le_add h₁ h₂
     _ = _ := by ring
+
+/-- **Every bounded operator into `L²` of an orthogonal sum is a block operator.** A bounded
+operator `T : H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)` is the block operator `[[T₁₁, T₁₂], [T₂₁, T₂₂]]` of
+bounded operators `Tᵢⱼ : H^s(M; Eⱼ) → L²(Fᵢ, μ)`. -/
+theorem exists_eq_sectionChartSobolevHermitianSumBlock
+    (T : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
+      LpSection ℂ (W₁ × W₂) (HermitianSum ℂ F₁ F₂) 2 μ) :
+    ∃ (T₁₁ : sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s →L[ℂ] LpSection ℂ W₁ F₁ 2 μ)
+      (T₁₂ : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s →L[ℂ] LpSection ℂ W₁ F₁ 2 μ)
+      (T₂₁ : sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s →L[ℂ] LpSection ℂ W₂ F₂ 2 μ)
+      (T₂₂ : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s →L[ℂ] LpSection ℂ W₂ F₂ 2 μ),
+      T = sectionChartSobolevHermitianSumBlock he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂
+        b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ T₁₁ T₁₂ T₂₁ T₂₂ := by
+  -- Read `T` as an operator `S : H^s(M; E₁) × H^s(M; E₂) → L²(F₁, μ) × L²(F₂, μ)`.
+  set V := sectionChartSobolevSpaceHermitianSumEquiv he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂
+    ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s with hV
+  set L := (LpSection.hermitianSumEquiv (𝕜 := ℂ) (V₁ := W₁) (V₂ := W₂) (E₁ := F₁) (E₂ := F₂)
+    (μ := μ)).toContinuousLinearEquiv.trans
+      (WithLp.prodContinuousLinearEquiv 2 ℂ (LpSection ℂ W₁ F₁ 2 μ) (LpSection ℂ W₂ F₂ 2 μ))
+  set S := L.toContinuousLinearMap ∘L T ∘L V.symm.toContinuousLinearMap
+  refine ⟨(.fst ℂ _ _ ∘L S) ∘L .inl ℂ _ _, (.fst ℂ _ _ ∘L S) ∘L .inr ℂ _ _,
+    (.snd ℂ _ _ ∘L S) ∘L .inl ℂ _ _, (.snd ℂ _ _ ∘L S) ∘L .inr ℂ _ _, ?_⟩
+  -- The four entries of `S` reassemble to `S`.
+  have hS : (((.fst ℂ _ _ ∘L S) ∘L .inl ℂ _ _).coprod ((.fst ℂ _ _ ∘L S) ∘L .inr ℂ _ _)).prod
+      (((.snd ℂ _ _ ∘L S) ∘L .inl ℂ _ _).coprod ((.snd ℂ _ _ ∘L S) ∘L .inr ℂ _ _)) = S := by
+    rw [ContinuousLinearMap.coprod_comp_inl_inr, ContinuousLinearMap.coprod_comp_inl_inr]
+    exact ContinuousLinearMap.ext fun z ↦ by simp
+  ext1 w
+  have hw := DFunLike.congr_fun hS (V w)
+  rw [ContinuousLinearMap.prod_apply, ContinuousLinearMap.coprod_apply,
+    ContinuousLinearMap.coprod_apply] at hw
+  rw [sectionChartSobolevHermitianSumBlock_apply, ← hV, hw]
+  simp [S, L]
 
 /-! ### Classical operators between orthogonal sums as block operators -/
 
@@ -736,6 +806,170 @@ theorem norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianS
   congr 2
   exact comp_sectionChartSobolevExtension_eq_sectionChartSobolevHermitianSumBlock he ψ t ρ hρ b he₁
     ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ hP hm
+
+/-- If `A` and `B` are within `r` of each other, then `J ∘ B` and `J ∘ A` are within `‖J‖ r`. This
+is `ContinuousLinearMap.comp_sub` followed by `ContinuousLinearMap.opNorm_comp_le`, stated
+separately so that the four entry estimates below unify with the goal at this generic type:
+composing the two lemmas inline there exceeds the default heartbeat limit. -/
+private theorem norm_comp_sub_comp_le_of_norm_sub_le {H Y Z : Type*} [NormedAddCommGroup H]
+    [NormedSpace ℂ H] [NormedAddCommGroup Y] [NormedSpace ℂ Y] [NormedAddCommGroup Z]
+    [NormedSpace ℂ Z] (J : Y →L[ℂ] Z) {A B : H →L[ℂ] Y} {r : ℝ} (h : ‖A - B‖ ≤ r) :
+    ‖J ∘L B - J ∘L A‖ ≤ ‖J‖ * r := by
+  rw [← ContinuousLinearMap.comp_sub]
+  exact (J.opNorm_comp_le _).trans (by rw [norm_sub_rev]; gcongr)
+
+/-- **Approximating a block operator through its entries.** Let `Aᵢⱼ : H^s(M; Eⱼ) → H⁰(M; Fᵢ)` be
+bounded operators, and `T : H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)` the block operator of the `Aᵢⱼ` read
+in `L²(Fᵢ, μ)`. For every `δ > 0` there is a `δ' > 0` such that every classical pseudodifferential
+operator `P : Γ(E₁ ⊕ E₂) → Γ(F₁ ⊕ F₂)` of order `m ≤ s` whose entries `prᵢ ∘ P ∘ inⱼ` have
+extensions `H^s(M; Eⱼ) → H⁰(M; Fᵢ)` within `δ'` of the `Aᵢⱼ` has extension `H^s → L²` within `δ` of
+`T`. -/
+private theorem exists_pos_forall_norm_comp_sectionChartSobolevExtension_sub_lt (hm : m ≤ s)
+    (A₁₁ : sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s →L[ℂ]
+      sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0)
+    (A₁₂ : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s →L[ℂ]
+      sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0)
+    (A₂₁ : sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s →L[ℂ]
+      sectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0)
+    (A₂₂ : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s →L[ℂ]
+      sectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ δ' > 0, ∀ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₁ × W₂, HermitianSum ℂ F₁ F₂⟯,
+      P ∈ sectionClassicalPseudodifferentialOperators m →
+      ‖A₁₁ - sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁
+        (pr'₁ ∘ₗ P ∘ₗ in₁) s 0‖ < δ' →
+      ‖A₁₂ - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁
+        (pr'₁ ∘ₗ P ∘ₗ in₂) s 0‖ < δ' →
+      ‖A₂₁ - sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂
+        (pr'₂ ∘ₗ P ∘ₗ in₁) s 0‖ < δ' →
+      ‖A₂₂ - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂
+        (pr'₂ ∘ₗ P ∘ₗ in₂) s 0‖ < δ' →
+      ‖(sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ :
+            sectionChartSobolevSpace he' φ t' χ hχ b' 0 →L[ℂ]
+              LpSection ℂ (W₁ × W₂) (HermitianSum ℂ F₁ F₂) 2 μ) ∘L
+          sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s 0 -
+        sectionChartSobolevHermitianSumBlock he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂
+          hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ
+          ((sectionChartSobolevSpaceZeroEquivLpSection μ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ hμ hφ₁ hχφ₁ :
+            sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0 →L[ℂ] LpSection ℂ W₁ F₁ 2 μ) ∘L A₁₁)
+          ((sectionChartSobolevSpaceZeroEquivLpSection μ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ hμ hφ₁ hχφ₁ :
+            sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0 →L[ℂ] LpSection ℂ W₁ F₁ 2 μ) ∘L A₁₂)
+          ((sectionChartSobolevSpaceZeroEquivLpSection μ he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ hμ hφ₂ hχφ₂ :
+            sectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0 →L[ℂ] LpSection ℂ W₂ F₂ 2 μ) ∘L A₂₁)
+          ((sectionChartSobolevSpaceZeroEquivLpSection μ he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ hμ hφ₂ hχφ₂ :
+            sectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0 →L[ℂ] LpSection ℂ W₂ F₂ 2 μ) ∘L
+              A₂₂)‖ < δ := by
+  set J₁ : sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0 →L[ℂ] LpSection ℂ W₁ F₁ 2 μ :=
+    (sectionChartSobolevSpaceZeroEquivLpSection μ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ hμ hφ₁
+      hχφ₁).toContinuousLinearMap
+  set J₂ : sectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0 →L[ℂ] LpSection ℂ W₂ F₂ 2 μ :=
+    (sectionChartSobolevSpaceZeroEquivLpSection μ he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ hμ hφ₂
+      hχφ₂).toContinuousLinearMap
+  set C := ‖(sectionChartSobolevSpaceHermitianSumEquiv he ψ t ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂
+    ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ s : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
+      sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s ×
+        sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s)‖ with hC
+  have hC₀ : 0 ≤ C := ContinuousLinearMap.opNorm_nonneg _
+  have hK : 0 < C * (2 * ‖J₁‖ + 2 * ‖J₂‖) + 1 := by positivity
+  refine ⟨δ / (C * (2 * ‖J₁‖ + 2 * ‖J₂‖) + 1), by positivity, fun P hP h₁₁ h₁₂ h₂₁ h₂₂ ↦ ?_⟩
+  refine (norm_comp_sectionChartSobolevExtension_sub_sectionChartSobolevHermitianSumBlock_le he ψ t
+    ρ hρ b he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ
+    (he'₁ := he'₁) (φ₁ := φ₁) (t'₁ := t'₁) (hχ₁ := hχ₁) (b'₁ := b'₁) (hφ₁ := hφ₁) (hχφ₁ := hχφ₁)
+    (he'₂ := he'₂) (φ₂ := φ₂) (t'₂ := t'₂) (hχ₂ := hχ₂) (b'₂ := b'₂) (hφ₂ := hφ₂) (hχφ₂ := hχφ₂)
+    hP hm).trans_lt ?_
+  simp only [← hC]
+  -- Each entry contributes at most the norm of `H⁰(M; Fᵢ) ≃ L²(Fᵢ, μ)` times `δ'`.
+  calc _ ≤ _ := mul_le_mul_of_nonneg_left (add_le_add (add_le_add (add_le_add
+        (norm_comp_sub_comp_le_of_norm_sub_le J₁ h₁₁.le)
+        (norm_comp_sub_comp_le_of_norm_sub_le J₁ h₁₂.le))
+        (norm_comp_sub_comp_le_of_norm_sub_le J₂ h₂₁.le))
+        (norm_comp_sub_comp_le_of_norm_sub_le J₂ h₂₂.le)) hC₀
+    _ = C * (2 * ‖J₁‖ + 2 * ‖J₂‖) * (δ / (C * (2 * ‖J₁‖ + 2 * ‖J₂‖) + 1)) := by ring
+    _ < δ := by
+      rw [← mul_div_assoc, div_lt_iff₀ hK]
+      linarith
+
+include hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ hφ₁ hχφ₁ hφ₂ hχφ₂ in
+/-- **Approximating an operator between orthogonal sums through its entries.** Every bounded
+operator `T : H^s(M; E₁ ⊕ E₂) → L²(F₁ ⊕ F₂, μ)` has entries `Aᵢⱼ : H^s(M; Eⱼ) → H⁰(M; Fᵢ)`: if
+the `i`-th component of `T` on the class of `inⱼ u`, for a smooth section `u` of `Eⱼ`, is the class
+of a smooth section `v` of `Fᵢ`, then `Aᵢⱼ` sends the class of `u` to that of `v`. Moreover, for
+every `δ > 0` there is a `δ' > 0` such that every classical pseudodifferential operator
+`P : Γ(E₁ ⊕ E₂) → Γ(F₁ ⊕ F₂)` of order `m ≤ s` whose entries `prᵢ ∘ P ∘ inⱼ` have extensions
+`H^s(M; Eⱼ) → H⁰(M; Fᵢ)` within `δ'` of the `Aᵢⱼ` has extension `H^s → L²` within `δ` of `T`. -/
+theorem exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt (hm : m ≤ s)
+    (T : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
+      LpSection ℂ (W₁ × W₂) (HermitianSum ℂ F₁ F₂) 2 μ) :
+    ∃ (A₁₁ : sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s →L[ℂ]
+        sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0)
+      (A₁₂ : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s →L[ℂ]
+        sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0)
+      (A₂₁ : sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s →L[ℂ]
+        sectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0)
+      (A₂₂ : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s →L[ℂ]
+        sectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0),
+      (∀ u v, (LpSection.hermitianSumEquiv (T (toSectionChartSobolevSpace he ψ t ρ hρ b s
+          (in₁ u)))).fst = ContMDiffSection.toLp 2 μ v →
+        A₁₁ (toSectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s u) =
+          toSectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0 v) ∧
+      (∀ u v, (LpSection.hermitianSumEquiv (T (toSectionChartSobolevSpace he ψ t ρ hρ b s
+          (in₂ u)))).fst = ContMDiffSection.toLp 2 μ v →
+        A₁₂ (toSectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s u) =
+          toSectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0 v) ∧
+      (∀ u v, (LpSection.hermitianSumEquiv (T (toSectionChartSobolevSpace he ψ t ρ hρ b s
+          (in₁ u)))).snd = ContMDiffSection.toLp 2 μ v →
+        A₂₁ (toSectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s u) =
+          toSectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0 v) ∧
+      (∀ u v, (LpSection.hermitianSumEquiv (T (toSectionChartSobolevSpace he ψ t ρ hρ b s
+          (in₂ u)))).snd = ContMDiffSection.toLp 2 μ v →
+        A₂₂ (toSectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s u) =
+          toSectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0 v) ∧
+      ∀ δ > 0, ∃ δ' > 0, ∀ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₁ × W₂, HermitianSum ℂ F₁ F₂⟯,
+        P ∈ sectionClassicalPseudodifferentialOperators m →
+        ‖A₁₁ - sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁
+          (pr'₁ ∘ₗ P ∘ₗ in₁) s 0‖ < δ' →
+        ‖A₁₂ - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁
+          (pr'₁ ∘ₗ P ∘ₗ in₂) s 0‖ < δ' →
+        ‖A₂₁ - sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂
+          (pr'₂ ∘ₗ P ∘ₗ in₁) s 0‖ < δ' →
+        ‖A₂₂ - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂
+          (pr'₂ ∘ₗ P ∘ₗ in₂) s 0‖ < δ' →
+        ‖(sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ :
+              sectionChartSobolevSpace he' φ t' χ hχ b' 0 →L[ℂ]
+                LpSection ℂ (W₁ × W₂) (HermitianSum ℂ F₁ F₂) 2 μ) ∘L
+            sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s 0 - T‖ < δ := by
+  obtain ⟨T₁₁, T₁₂, T₂₁, T₂₂, rfl⟩ := exists_eq_sectionChartSobolevHermitianSumBlock he ψ t ρ hρ b
+    he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ T
+  -- The entries are those of the block operator, read in `H⁰(M; Fᵢ) ≃ L²(Fᵢ, μ)`.
+  set J₁ := sectionChartSobolevSpaceZeroEquivLpSection μ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ hμ hφ₁ hχφ₁ with hJ₁
+  set J₂ := sectionChartSobolevSpaceZeroEquivLpSection μ he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ hμ hφ₂ hχφ₂ with hJ₂
+  refine ⟨J₁.symm.toContinuousLinearMap ∘L T₁₁, J₁.symm.toContinuousLinearMap ∘L T₁₂,
+    J₂.symm.toContinuousLinearMap ∘L T₂₁, J₂.symm.toContinuousLinearMap ∘L T₂₂,
+    fun u v h ↦ ?_, fun u v h ↦ ?_, fun u v h ↦ ?_, fun u v h ↦ ?_, fun δ hδ ↦ ?_⟩
+  · simp only [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inlLinearMap,
+      WithLp.toLp_fst] at h
+    rw [ContinuousLinearMap.comp_apply, h, ContinuousLinearEquiv.coe_coe, hJ₁,
+      sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
+  · simp only [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inrLinearMap,
+      WithLp.toLp_fst] at h
+    rw [ContinuousLinearMap.comp_apply, h, ContinuousLinearEquiv.coe_coe, hJ₁,
+      sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
+  · simp only [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inlLinearMap,
+      WithLp.toLp_snd] at h
+    rw [ContinuousLinearMap.comp_apply, h, ContinuousLinearEquiv.coe_coe, hJ₂,
+      sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
+  · simp only [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inrLinearMap,
+      WithLp.toLp_snd] at h
+    rw [ContinuousLinearMap.comp_apply, h, ContinuousLinearEquiv.coe_coe, hJ₂,
+      sectionChartSobolevSpaceZeroEquivLpSection_symm_toLp]
+  · have := exists_pos_forall_norm_comp_sectionChartSobolevExtension_sub_lt he ψ t ρ hρ b he₁ ψ₁ t₁
+      ρ₁ hρ₁ b₁ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ hρψ hψ₁ hρψ₁ hψ₂ hρψ₂ μ (hφ := hφ) (hχφ := hχφ)
+      (hφ₁ := hφ₁) (hχφ₁ := hχφ₁) (hφ₂ := hφ₂) (hχφ₂ := hχφ₂) (hμ := hμ) (he' := he') (hχ := hχ)
+      (b' := b') hm (J₁.symm.toContinuousLinearMap ∘L T₁₁) (J₁.symm.toContinuousLinearMap ∘L T₁₂)
+      (J₂.symm.toContinuousLinearMap ∘L T₂₁) (J₂.symm.toContinuousLinearMap ∘L T₂₂) hδ
+    simpa only [← ContinuousLinearMap.comp_assoc, ← hJ₁, ← hJ₂,
+      ContinuousLinearEquiv.coe_comp_coe_symm, ContinuousLinearMap.id_comp] using this
 
 end Block
 
