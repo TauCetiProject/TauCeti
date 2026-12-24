@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.FunctionField
 public import TauCeti.FieldTheory.FunctionField.Idele.Basic
 
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
@@ -29,9 +30,9 @@ rings are discrete valuation rings, every rationally framed line bundle is isomo
 one of these, so `D ↦ (𝒪_X(D), ι_D)` is an equivalence from the discrete groupoid of Weil divisors
 onto the groupoid of rationally framed line bundles. Forgetting the frame recovers the surjection
 from divisors onto isomorphism classes of line bundles, whose fibres are the linear equivalence
-classes; the frame is what makes the correspondence bijective. The existence of the divisor rests
-on the fact that the morphisms from a line bundle to `𝒦_X` are the rational multiples of one of
-them (`AlgebraicGeometry.Scheme.Modules.eq_rationalTrivializationHom_comp_rationalFunctionsMul`).
+classes; the frame is what makes the correspondence bijective. The existence of the divisor is
+`SchemeWeilDivisor.exists_iso_sheaf_hom_sheafι`: every embedding of a line bundle into `𝒦_X` is
+the inclusion of some `𝒪_X(D)`, up to isomorphism.
 
 On such a scheme which is moreover proper over a field `k`, an idele `a` of `K(X)` with divisor
 `E(a) = Σ_P ord_P(a_P) P` gives the rationally framed line bundle `(𝒪_X(-E(a)), ι_{-E(a)})`.
@@ -43,8 +44,6 @@ When `H¹(X, 𝒪_X)` is finite-dimensional, its Euler-characteristic degree is 
   their groupoid structure; morphisms are unique when they exist.
 * `TauCeti.AlgebraicGeometry.SchemeWeilDivisor.toRationallyFramedLineBundle`: the framed sheaf
   `(𝒪_X(D), ι_D)` of a Weil divisor.
-* `SchemeWeilDivisor.exists_iso_sheaf_hom_sheafι`: every embedding of a line bundle into `𝒦_X`
-  is the inclusion of `𝒪_X(D)` for some Weil divisor `D`, up to isomorphism.
 * `RationallyFramedLineBundle.exists_nonempty_iso_toRationallyFramedLineBundle` and
   `SchemeWeilDivisor.nonempty_iso_toRationallyFramedLineBundle_iff`: every rationally framed line
   bundle is the framed sheaf of a divisor, and of only one.
@@ -107,11 +106,6 @@ instance (L L' : RationallyFramedLineBundle X) : Subsingleton (Hom L L') :=
   ⟨fun φ ψ ↦ Hom.ext <| Iso.ext <| (cancel_mono L'.frame).mp <|
     φ.iso_hom_frame.trans ψ.iso_hom_frame.symm⟩
 
-/-- The inverse of a morphism of rationally framed line bundles. -/
-def Hom.symm {L L' : RationallyFramedLineBundle X} (φ : Hom L L') : Hom L' L where
-  iso := φ.iso.symm
-  iso_hom_frame := by rw [Iso.symm_hom, Iso.inv_comp_eq, φ.iso_hom_frame]
-
 /-- Rationally framed line bundles form a groupoid, in which morphisms are unique when they
 exist. -/
 instance : Groupoid (RationallyFramedLineBundle X) where
@@ -121,7 +115,7 @@ instance : Groupoid (RationallyFramedLineBundle X) where
   id_comp _ := Subsingleton.elim _ _
   comp_id _ := Subsingleton.elim _ _
   assoc _ _ _ := Subsingleton.elim _ _
-  inv φ := φ.symm
+  inv φ := ⟨φ.iso.symm, by rw [Iso.symm_hom, Iso.inv_comp_eq, φ.iso_hom_frame]⟩
   inv_comp _ := Subsingleton.elim _ _
   comp_inv _ := Subsingleton.elim _ _
 
@@ -148,6 +142,21 @@ lemma isoOfHom_hom_frame {L L' : RationallyFramedLineBundle X} (φ : L ⟶ L') :
 lemma isoOfHom_homMk {L L' : RationallyFramedLineBundle X} (e : L.obj ≅ L'.obj)
     (he : e.hom ≫ L'.frame = L.frame) : isoOfHom (homMk e he) = e :=
   (rfl)
+
+@[simp]
+lemma isoOfHom_id (L : RationallyFramedLineBundle X) : isoOfHom (𝟙 L) = Iso.refl _ :=
+  (rfl)
+
+@[simp]
+lemma isoOfHom_comp {L L' L'' : RationallyFramedLineBundle X} (φ : L ⟶ L') (ψ : L' ⟶ L'') :
+    isoOfHom (φ ≫ ψ) = isoOfHom φ ≪≫ isoOfHom ψ :=
+  (rfl)
+
+@[simp]
+lemma isoOfHom_inv {L L' : RationallyFramedLineBundle X} (φ : L ⟶ L') :
+    isoOfHom (inv φ) = (isoOfHom φ).symm := by
+  rw [← Groupoid.inv_eq_inv]
+  rfl
 
 /-- The line bundle underlying a rationally framed line bundle. -/
 def toInvertibleSheaf (L : RationallyFramedLineBundle X) : InvertibleSheaf X :=
@@ -188,8 +197,7 @@ lemma toRationallyFramedLineBundle_frame (D : SchemeWeilDivisor X) :
 
 include hX in
 /-- **The framed sheaf determines the divisor.** A morphism between the framed sheaves of two Weil
-divisors exists only when the divisors are equal: an isomorphism compatible with the inclusions
-into `𝒦_X` identifies the sections of `𝒪_X(D)` and `𝒪_X(E)` inside the rational functions. -/
+divisors exists only when the divisors are equal. -/
 theorem eq_of_hom_toRationallyFramedLineBundle {D E : SchemeWeilDivisor X}
     (φ : D.toRationallyFramedLineBundle hX ⟶ E.toRationallyFramedLineBundle hX) : D = E :=
   le_antisymm
@@ -206,39 +214,6 @@ equal. -/
 theorem nonempty_iso_toRationallyFramedLineBundle_iff {D E : SchemeWeilDivisor X} :
     Nonempty (D.toRationallyFramedLineBundle hX ≅ E.toRationallyFramedLineBundle hX) ↔ D = E :=
   ⟨fun ⟨φ⟩ ↦ eq_of_hom_toRationallyFramedLineBundle hX φ.hom, fun h ↦ h ▸ ⟨Iso.refl _⟩⟩
-
-open Scheme.Modules in
-include hX in
-/-- **Every embedding of a line bundle into the rational functions is the inclusion of a divisor
-sheaf.** On a Noetherian integral scheme of dimension at most one whose codimension-one local
-rings are discrete valuation rings, a monomorphism `ι : M ⟶ 𝒦_X` from a line bundle factors as an
-isomorphism `M ≅ 𝒪_X(D)` followed by the inclusion `𝒪_X(D) ⟶ 𝒦_X`, for some Weil divisor `D`.
-
-A dense trivialization of `M` gives one such factorization through some `𝒪_X(D₀)`
-(`isoSheafOfCoeffEq_hom_sheafι`). The frame `ι` is a rational multiple `f` of that trivialized
-embedding, `f ≠ 0` since `ι` is injective, and multiplication by `f` identifies `𝒪_X(D₀)` with
-`𝒪_X(D₀ - div f)` inside `𝒦_X`. -/
-theorem exists_iso_sheaf_hom_sheafι (M : X.Modules) [SheafOfModules.isInvertible X M]
-    (ι : M ⟶ Scheme.rationalFunctions X) [Mono ι] :
-    ∃ (D : SchemeWeilDivisor X) (φ : M ≅ sheaf D), φ.hom ≫ sheafι D = ι := by
-  obtain ⟨U, hηU, hU, ⟨e⟩⟩ := TauCeti.SheafOfModules.exists_dense_open_trivialization M
-  have : Nonempty U := ⟨⟨_, hηU⟩⟩
-  obtain ⟨D₀, hD₀⟩ := M.exists_coeff_eq_neg_ord e hU
-  set f := Scheme.rationalFunctionsEquiv U (Hom.app ι U (trivializationGenerator M e))
-  have hf : f ≠ 0 := by
-    intro h0
-    have hinj : Function.Injective (Hom.app ι U) := by
-      have : Mono ι.val := (Scheme.Modules.toPresheafOfModules X).map_mono ι
-      exact PresheafOfModules.injective_of_mono _ _
-    have hgen : trivializationGenerator M e = 0 :=
-      hinj ((Scheme.rationalFunctionsEquiv U).injective (by rw [map_zero, map_zero]; exact h0))
-    simpa [hgen] using rationalFunction_trivializationGenerator M e hU
-  let g : Additive X.functionFieldˣ := Additive.ofMul (Units.mk0 f hf)
-  refine ⟨D₀ - (WeilDivisor.OrderSystem.ofScheme X).principalDivisor g,
-    isoSheafOfCoeffEq hX hD₀ ≪≫ sheafMulIso g D₀, ?_⟩
-  rw [Iso.trans_hom, Category.assoc, sheafMulIso_hom, sheafMul_ι,
-    isoSheafOfCoeffEq_hom_sheafι_assoc, toMul_ofMul, Units.val_mk0,
-    ← eq_rationalTrivializationHom_comp_rationalFunctionsMul M e hU ι]
 
 end SchemeWeilDivisor
 
@@ -299,10 +274,8 @@ lemma ofDiscrete_obj (D : Discrete (SchemeWeilDivisor X)) :
     (ofDiscrete hX).obj D = D.as.toRationallyFramedLineBundle hX :=
   (rfl)
 
-/-- The framed sheaf functor is an equivalence: it is faithful because the discrete groupoid has at
-most one morphism between two objects, full because isomorphic framed sheaves have equal
-divisors, and essentially surjective because every rationally framed line bundle is the framed
-sheaf of a divisor. -/
+/-- The functor `D ↦ (𝒪_X(D), ι_D)` from the discrete groupoid of Weil divisors to rationally
+framed line bundles is an equivalence of categories. -/
 instance isEquivalence_ofDiscrete : (ofDiscrete hX).IsEquivalence where
   faithful := ⟨fun _ ↦ Subsingleton.elim _ _⟩
   full := ⟨fun {_ _} φ ↦ ⟨Discrete.eqToHom (eq_of_hom_toRationallyFramedLineBundle hX φ),
@@ -335,13 +308,14 @@ divisor of `a` (`TauCeti.IdeleGroup.divisor`) transported to `X` along the ident
 places of `K(X)` with closed points (`SchemeWeilDivisor.equivFunctionFieldDivisor`). Thus the
 idele that is a uniformizer at `P` and `1` elsewhere gives `𝒪_X(-P)`. -/
 def ofIdele (a : IdeleGroup k X.functionField) : RationallyFramedLineBundle X :=
-  haveI : X.IsSeparated := ⟨by rw [← Limits.terminal.comp_from (X ↘ Spec (.of k))]; infer_instance⟩
+  haveI : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   ((equivFunctionFieldDivisor (UniversallyClosed.valuativeCriterion_existence _) hX).symm
     (-IdeleGroup.divisor a)).toRationallyFramedLineBundle hX
 
 /-- The rationally framed line bundle of an idele is the framed sheaf of minus its divisor:
 `ofIdele` has divisor `-E(a)`, transported to `X`. -/
-theorem divisor_ofIdele [X.IsSeparated] (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
+theorem equivFunctionFieldDivisor_divisor_ofIdele [X.IsSeparated]
+    (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
     (a : IdeleGroup k X.functionField) :
     equivFunctionFieldDivisor hex hX ((ofIdele hX k a).divisor hX) = -IdeleGroup.divisor a := by
   rw [ofIdele, divisor_toRationallyFramedLineBundle, AddEquiv.apply_symm_apply]
@@ -354,11 +328,12 @@ theorem eulerDegree_toInvertibleSheaf_ofIdele
     [FiniteDimensional k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1)]
     (a : IdeleGroup k X.functionField) :
     (ofIdele hX k a).toInvertibleSheaf.eulerDegree k = -Divisor.degree (IdeleGroup.divisor a) := by
-  have : X.IsSeparated := ⟨by rw [← Limits.terminal.comp_from (X ↘ Spec (.of k))]; infer_instance⟩
+  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   have hex := UniversallyClosed.valuativeCriterion_existence (X ↘ Spec (.of k))
   rw [InvertibleSheaf.eulerDegree_eq_relativeDegree k hX
       (isoOfHom (isoToRationallyFramedLineBundleDivisor hX (ofIdele hX k a)).hom),
-    ← degree_equivFunctionFieldDivisor hex hX, divisor_ofIdele hX k hex a, map_neg]
+    ← degree_equivFunctionFieldDivisor hex hX, equivFunctionFieldDivisor_divisor_ofIdele hX k hex a,
+    map_neg]
 
 end Idele
 

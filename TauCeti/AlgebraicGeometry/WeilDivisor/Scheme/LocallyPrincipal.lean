@@ -218,8 +218,7 @@ lemma coeff_eq_of_sections_eq {F E : SchemeWeilDivisor X}
     (le_of_sections_le hF fun U ↦ (hsec U).le) (le_of_sections_le hE fun U ↦ (hsec U).ge)
 
 /-- A locally principal divisor `D` such that the inclusion `𝒪_X(D) ⟶ 𝒦_X` factors through
-`𝒪_X(E) ⟶ 𝒦_X` is at most `E`: the factorization carries the sections of `𝒪_X(D)` into those of
-`𝒪_X(E)`. The converse is `SchemeWeilDivisor.sheafHomOfLE_ι`. -/
+`𝒪_X(E) ⟶ 𝒦_X` is at most `E`. The converse is `SchemeWeilDivisor.sheafHomOfLE_ι`. -/
 lemma le_of_comp_sheafι_eq {D E : SchemeWeilDivisor X} (hD : IsLocallyPrincipal D)
     (ψ : sheaf D ⟶ sheaf E) (hψ : ψ ≫ sheafι E = sheafι D) : D ≤ E := by
   refine le_of_sections_le hD fun U t ht ↦ ?_
