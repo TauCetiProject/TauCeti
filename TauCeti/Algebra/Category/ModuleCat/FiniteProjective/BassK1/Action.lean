@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1.ScalarChange
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.BassK1.Transfer
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Ring
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.ScalarChange
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Transfer.ProjectionFormula
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Transfer.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.TensorAction
 public import TauCeti.CategoryTheory.GrothendieckGroup.Monoidal.BassK1
 
@@ -97,12 +98,8 @@ theorem _root_.TauCeti.FiniteProjectiveRight.bassK1Equiv_smul
     (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory)
     (x : BassK1 (FiniteProjectiveRight B)) :
     FiniteProjectiveRight.bassK1Equiv B (r • x) =
-      r • FiniteProjectiveRight.bassK1Equiv B x := by
-  -- The module structure is transported along the comparison, so `r • y` is by definition the image
-  -- of `r` acting on the preimage of `y`.
-  change _ = FiniteProjectiveRight.bassK1Equiv B
-    (r • (FiniteProjectiveRight.bassK1Equiv B).symm (FiniteProjectiveRight.bassK1Equiv B x))
-  rw [AddEquiv.symm_apply_apply]
+      r • FiniteProjectiveRight.bassK1Equiv B x :=
+  ((FiniteProjectiveRight.bassK1Equiv B).symm.linearEquiv _).symm.map_smul r x
 
 /-- **The action on classes.** `[P] • [X, a] = [X ⊗[A] P, a ⊗ 1]`. -/
 theorem splitK0_of_smul_bassK1Equiv_of (P : (finiteProjectiveModules A).FullSubcategory)
@@ -189,33 +186,32 @@ end Linear
 section Projection
 
 variable {A B : Type u} [CommRing A] [Ring B] [Algebra A B]
-  (hfin : letI := (RingHom.op (algebraMap A B)).toModule; Module.Finite Aᵐᵒᵖ Bᵐᵒᵖ)
-  (hproj : letI := (RingHom.op (algebraMap A B)).toModule; Module.Projective Aᵐᵒᵖ Bᵐᵒᵖ)
 
 /-- **Transfer after extension of scalars.** For a finite projective algebra `B` over a commutative
 ring `A`, the composite `K₁(A) → K₁(B) → K₁(A)` is the action of the class `[B] ∈ K₀(A)`. -/
 theorem algebraicK1Transfer_map [Module.Finite A B] [Module.Projective A B]
     (x : Additive (AlgebraicK1 A)) :
-    ((algebraMap A B).algebraicK1Transfer hfin hproj).toAdditive
-        ((AlgebraicK1.map (algebraMap A B)).toAdditive x) =
+    ((algebraMap A B).algebraicK1Transfer (finite_op_algebraMap_iff.2 ‹_›)
+        (projective_op_algebraMap_iff.2 ‹_›)).toAdditive
+          ((AlgebraicK1.map (algebraMap A B)).toAdditive x) =
       SplitK0.of.{u} (FiniteProjectiveModules.of A B) • x := by
   obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv A).surjective x
   rw [← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul]
-  refine ((algebraMap A B).bassK1Equiv_bassK1Map_restrictScalars hfin hproj _).symm.trans
-    (congrArg _ ?_)
+  refine ((algebraMap A B).bassK1Equiv_bassK1Map_restrictScalars _ _ _).symm.trans (congrArg _ ?_)
   rw [BassK1.of_smul, ← AddMonoidHom.comp_apply, ← BassK1.map_comp,
-    BassK1.map_congr _ (FiniteProjectiveModules.extendScalarsCompRestrictScalarsIso A B hfin hproj)]
+    BassK1.map_congr _ (FiniteProjectiveModules.extendScalarsCompRestrictScalarsIso A B)]
 
 /-- **Transfer after extension of scalars along a free algebra.** If an algebra `B` over a
 commutative ring `A` has a basis of `n` elements, then the composite `K₁(A) → K₁(B) → K₁(A)` is
 `x ↦ xⁿ`. -/
 theorem algebraicK1Transfer_map_of_basis {ι : Type*} [Fintype ι] (b : Module.Basis ι A B)
     (x : AlgebraicK1 A) :
-    (algebraMap A B).algebraicK1Transfer hfin hproj (AlgebraicK1.map (algebraMap A B) x) =
+    (algebraMap A B).algebraicK1Transfer (finite_op_algebraMap_iff.2 (.of_basis b))
+        (projective_op_algebraMap_iff.2 (.of_basis b)) (AlgebraicK1.map (algebraMap A B) x) =
       x ^ Fintype.card ι := by
   have : Module.Finite A B := .of_basis b
   have : Module.Projective A B := .of_basis b
-  exact congrArg Additive.toMul <| (algebraicK1Transfer_map hfin hproj (.ofMul x)).trans
+  exact congrArg Additive.toMul <| (algebraicK1Transfer_map (.ofMul x)).trans
     (AlgebraicK1.splitK0_of_smul_of_basis (P := FiniteProjectiveModules.of A B) b _)
 
 end Projection
@@ -223,12 +219,12 @@ end Projection
 section ProjectionComm
 
 variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
-  (hfin : letI := (RingHom.op (algebraMap A B)).toModule; Module.Finite Aᵐᵒᵖ Bᵐᵒᵖ)
-  (hproj : letI := (RingHom.op (algebraMap A B)).toModule; Module.Projective Aᵐᵒᵖ Bᵐᵒᵖ)
 
 /-- **The projection formula, for classes extended from `K₀(A)`.** For a commutative finite
 projective `A`-algebra `B`, `f_* (f^* r • x) = r • f_* x` for `r ∈ K₀(A)` and `x ∈ K₁(B)`. -/
 theorem algebraicK1Transfer_extend_smul
+    (hfin : letI := (RingHom.op (algebraMap A B)).toModule; Module.Finite Aᵐᵒᵖ Bᵐᵒᵖ)
+    (hproj : letI := (RingHom.op (algebraMap A B)).toModule; Module.Projective Aᵐᵒᵖ Bᵐᵒᵖ)
     (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) (x : Additive (AlgebraicK1 B)) :
     ((algebraMap A B).algebraicK1Transfer hfin hproj).toAdditive
         ((algebraMap A B).finiteProjectiveModulesSplitK0Extend r • x) =
@@ -239,18 +235,17 @@ theorem algebraicK1Transfer_extend_smul
 /-- **The projection formula, for classes extended from `K₁(A)`.** For a commutative finite
 projective `A`-algebra `B`, `f_* (y • f^* x) = f_* y • x` for `y ∈ K₀(B)` and `x ∈ K₁(A)`, where
 `f_* y` is the transfer on projective `K₀`. -/
-theorem algebraicK1Transfer_smul_map
-    (hfin' : letI := (algebraMap A B).toModule; Module.Finite A B)
-    (hproj' : letI := (algebraMap A B).toModule; Module.Projective A B)
+theorem algebraicK1Transfer_smul_map [Module.Finite A B] [Module.Projective A B]
     (y : SplitK0.{u} (finiteProjectiveModules B).FullSubcategory) (x : Additive (AlgebraicK1 A)) :
-    ((algebraMap A B).algebraicK1Transfer hfin hproj).toAdditive
-        (y • (AlgebraicK1.map (algebraMap A B)).toAdditive x) =
-      (algebraMap A B).finiteProjectiveModulesK0Restrict hfin' hproj' y • x := by
+    ((algebraMap A B).algebraicK1Transfer (finite_op_algebraMap_iff.2 ‹_›)
+        (projective_op_algebraMap_iff.2 ‹_›)).toAdditive
+          (y • (AlgebraicK1.map (algebraMap A B)).toAdditive x) =
+      (algebraMap A B).finiteProjectiveModulesK0Restrict (by rwa [RingHom.toModule_algebraMap])
+        (by rwa [RingHom.toModule_algebraMap]) y • x := by
   obtain ⟨x, rfl⟩ := (FiniteProjectiveRight.bassK1Equiv A).surjective x
   rw [← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul,
     ← FiniteProjectiveRight.bassK1Equiv_smul]
-  refine ((algebraMap A B).bassK1Equiv_bassK1Map_restrictScalars hfin hproj _).symm.trans
-    (congrArg _ ?_)
+  refine ((algebraMap A B).bassK1Equiv_bassK1Map_restrictScalars _ _ _).symm.trans (congrArg _ ?_)
   induction y using SplitK0.induction_on with
   | zero =>
     rw [map_zero]
@@ -263,7 +258,7 @@ theorem algebraicK1Transfer_smul_map
     rw [finiteProjectiveModulesK0Restrict_of, BassK1.of_smul, BassK1.of_smul,
       ← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply, ← BassK1.map_comp, ← BassK1.map_comp,
       BassK1.map_congr _ (FiniteProjectiveModules.extendScalarsCompActionLeftCompRestrictScalarsIso
-        A B hfin' hproj' hfin hproj Q)]
+        A B Q)]
   | add y z hy hz => rw [add_smul, map_add, hy, hz, map_add, add_smul]
   | neg y hy => rw [neg_smul, map_neg, hy, map_neg, neg_smul]
 

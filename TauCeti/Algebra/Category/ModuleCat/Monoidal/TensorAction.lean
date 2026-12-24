@@ -17,11 +17,17 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.TensorRight
 Let `A` be a commutative ring and `B` a possibly noncommutative `A`-algebra. A `B`-module `X` is an
 `A`-module through `A → B`, and for an `A`-module `M` the tensor product `X ⊗[A] M` is a `B`-module
 through the factor `X`. This file records that `M ⊙ₗ X = X ⊗[A] M` is a left action of the monoidal
-category of `A`-modules on the category of `B`-modules, and compares it with change of the ring `B`:
+category of `A`-modules on the category of `B`-modules, and compares it with change of rings. Each
+comparison is a natural isomorphism, computed on pure tensors by its `_hom_app_tmul` and
+`_inv_app_tmul` lemmas.
 
-* extension of scalars along a homomorphism `f : B →ₐ[A] C` satisfies
-  `C ⊗_B (X ⊗[A] M) ≃ (C ⊗_B X) ⊗[A] M`;
-* restriction of scalars along `f` satisfies `(Y ⊗[A] M)|_B ≃ Y|_B ⊗[A] M`.
+* Change of `B`: extension of scalars along a homomorphism `f : B →ₐ[A] C` satisfies
+  `C ⊗_B (X ⊗[A] M) ≅ (C ⊗_B X) ⊗[A] M`, and restriction of scalars along `f` satisfies
+  `Y|_B ⊗[A] M ≅ (Y ⊗[A] M)|_B`.
+* Projection isomorphisms: a right `A`-module `X` satisfies `(X ⊗_A B)|_A ≅ X ⊗[A] B`, and
+  `((X ⊗_A B) ⊗[B] Q)|_A ≅ X ⊗[A] Q` for commutative `B` and a `B`-module `Q`.
+* Change of `A`: for commutative rings `A → A'`, an `A'`-algebra `B` and an `A`-module `M`,
+  `X ⊗[A'] (A' ⊗_A M) ≅ X ⊗[A] M`.
 
 ## Main definitions
 
@@ -29,6 +35,13 @@ category of `A`-modules on the category of `B`-modules, and compares it with cha
   instance, because for `B = A` the monoidal category `ModuleCat A` also acts on itself by its
   tensor product, with the two factors in the other order.
 * `ModuleCat.restrictScalarsTensorEquiv`: `Y|_B ⊗[A] M ≃ₗ[B] (Y ⊗[A] M)|_B`.
+* `ModuleCat.actionLeftCompBalancedExtensionIso` and `ModuleCat.restrictScalarsCompActionLeftIso`:
+  the action of `M` commutes with extension and with restriction of scalars along `B →ₐ[A] C`.
+* `ModuleCat.balancedExtensionCompRestrictScalarsIso`: extending the scalars of right `A`-modules
+  to `B` and restricting them back is the action of the `A`-module `B`.
+* `ModuleCat.balancedExtensionCompActionLeftCompRestrictScalarsIso`: for commutative `B`, inserting
+  the action of a `B`-module `Q` in between gives the action of `Q` as an `A`-module.
+* `ModuleCat.actionLeftBalancedExtensionIso`: the extension `A' ⊗_A M` acts as `M` does.
 -/
 
 public section
@@ -90,6 +103,48 @@ noncomputable abbrev tensorLeftAction :
   rightUnitor_actionHom _ _ := by
     exact tensor_hom_ext₂ fun x m a ↦ TensorProduct.tmul_smul a x m
 
+section Action
+
+/-! ### The action on pure tensors -/
+
+attribute [local instance] tensorLeftAction
+
+variable {A B}
+
+/-- A morphism `f` of `A`-modules acts on `X ⊗[A] M` by `x ⊗ m ↦ x ⊗ f m`. -/
+@[simp]
+theorem actionHomLeft_tmul {M N : ModuleCat.{u} A} (f : M ⟶ N) (X : ModuleCat.{u} B) (x : X)
+    (m : M) : (f ⊵ₗ X).hom (x ⊗ₜ[A] m) = x ⊗ₜ[A] f.hom m :=
+  AlgebraTensorModule.lTensor_tmul f.hom x m
+
+/-- An `A`-module `M` acts on a morphism `g` of `B`-modules by `x ⊗ m ↦ g x ⊗ m`. -/
+@[simp]
+theorem actionHomRight_tmul (M : ModuleCat.{u} A) {X Y : ModuleCat.{u} B} (g : X ⟶ Y) (x : X)
+    (m : M) : (M ⊴ₗ g).hom (x ⊗ₜ[A] m) = g.hom x ⊗ₜ[A] m :=
+  AlgebraTensorModule.rTensor_tmul g.hom x m
+
+@[simp]
+theorem actionAssocIso_hom_tmul (M N : ModuleCat.{u} A) (X : ModuleCat.{u} B) (x : X) (m : M)
+    (n : N) : (αₗ M N X).hom.hom (x ⊗ₜ[A] (m ⊗ₜ[A] n)) = (x ⊗ₜ[A] n) ⊗ₜ[A] m :=
+  rfl
+
+@[simp]
+theorem actionAssocIso_inv_tmul (M N : ModuleCat.{u} A) (X : ModuleCat.{u} B) (x : X) (m : M)
+    (n : N) : (αₗ M N X).inv.hom ((x ⊗ₜ[A] n) ⊗ₜ[A] m) = x ⊗ₜ[A] (m ⊗ₜ[A] n) :=
+  rfl
+
+@[simp]
+theorem actionUnitIso_hom_tmul (X : ModuleCat.{u} B) (x : X) (a : A) :
+    (λₗ[ModuleCat.{u} A] X).hom.hom (x ⊗ₜ[A] a) = a • x :=
+  AlgebraTensorModule.rid_tmul (R := A) (A := B) a x
+
+@[simp]
+theorem actionUnitIso_inv_apply (X : ModuleCat.{u} B) (x : X) :
+    (λₗ[ModuleCat.{u} A] X).inv.hom x = x ⊗ₜ[A] (1 : A) :=
+  rfl
+
+end Action
+
 section RestrictScalars
 
 variable {A B} {C : Type v} [Ring C] [Algebra A C] (f : B →ₐ[A] C) (Y : ModuleCat.{w} C)
@@ -108,19 +163,32 @@ noncomputable def restrictScalarsTensorEquiv :
         -- Both actions of `a` are actions of scalars of `C`, by definition.
         change f (algebraMap A B a) • (y : Y) = algebraMap A C a • (y : Y)
         rw [f.commutes] }
+  have he (b : B) (y : (restrictScalars (f : B →+* C)).obj Y) : e (b • y) = f b • e y :=
+    restrictScalars.smul_def (f : B →+* C) b y
   { TensorProduct.congr e (.refl A M) with
     map_smul' := fun b t ↦ by
+      -- The underlying function is that of `TensorProduct.congr`, and `b` acts on the restricted
+      -- module `(Y ⊗[A] M)|_B` as `f b`.
       change TensorProduct.congr e (.refl A M) (b • t) =
         f b • TensorProduct.congr e (.refl A M) t
       induction t using TensorProduct.inductionOn with
-      | tmul y m => rfl
+      | tmul y m =>
+        rw [TensorProduct.smul_tmul', TensorProduct.congr_tmul, TensorProduct.congr_tmul,
+          TensorProduct.smul_tmul', he]
       | add s t hs ht => rw [smul_add, map_add, hs, ht, map_add, smul_add] }
 
 @[simp]
 theorem restrictScalarsTensorEquiv_tmul (y : Y) (m : M) :
     restrictScalarsTensorEquiv f Y M
       ((show (restrictScalars (f : B →+* C)).obj Y from y) ⊗ₜ[A] m) = y ⊗ₜ[A] m := by
+  -- The equivalence is `TensorProduct.congr` of the identity maps of `Y` and `M`.
   rfl
+
+@[simp]
+theorem restrictScalarsTensorEquiv_symm_tmul (y : Y) (m : M) :
+    (restrictScalarsTensorEquiv f Y M).symm (y ⊗ₜ[A] m) =
+      (show (restrictScalars (f : B →+* C)).obj Y from y) ⊗ₜ[A] m := by
+  exact (LinearEquiv.symm_apply_eq _).2 (restrictScalarsTensorEquiv_tmul f Y M y m).symm
 
 /-- `ModuleCat.restrictScalarsTensorEquiv` is natural in the `C`-module. -/
 theorem restrictScalarsTensorEquiv_rTensor {Y Y' : ModuleCat.{w} C} (g : Y →ₗ[C] Y')
@@ -136,7 +204,10 @@ theorem restrictScalarsTensorEquiv_rTensor {Y Y' : ModuleCat.{w} C} (g : Y →�
 
 end RestrictScalars
 
-/-! ### Natural isomorphisms -/
+/-! ### Natural isomorphisms
+
+The component lemmas are not `@[simp]`: their left-hand sides mention composite functors, which
+`simp` unfolds. -/
 
 variable {A}
 
@@ -147,6 +218,8 @@ section Algebra
 variable {B C : Type u} [Ring B] [Ring C] [Algebra A B] [Algebra A C] (f : B →ₐ[A] C)
   (M : ModuleCat.{u} A)
 
+attribute [local instance] BalancedExtension.moduleBase
+
 /-- Extension of scalars along a homomorphism of `A`-algebras commutes with the action of an
 `A`-module: `C ⊗_B (X ⊗[A] M) ≅ (C ⊗_B X) ⊗[A] M`, naturally in `X`. -/
 noncomputable def actionLeftCompBalancedExtensionIso :
@@ -154,6 +227,18 @@ noncomputable def actionLeftCompBalancedExtensionIso :
       BalancedExtension.functor.{u, u, u} (f : B →+* C) ⋙ actionLeft (ModuleCat.{u} C) M :=
   NatIso.ofComponents (fun X ↦ (BalancedExtension.tensorRightEquiv f X M).toModuleIso)
     fun g ↦ hom_ext <| LinearMap.ext <| BalancedExtension.tensorRightEquiv_map_rTensor f M g.hom
+
+theorem actionLeftCompBalancedExtensionIso_hom_app_tmul (X : ModuleCat.{u} B) (c : C) (x : X)
+    (m : M) : ((actionLeftCompBalancedExtensionIso f M).hom.app X).hom
+      (BalancedExtension.tmul (f : B →+* C) c (x ⊗ₜ[A] m)) =
+        BalancedExtension.tmul (f : B →+* C) c x ⊗ₜ[A] m :=
+  BalancedExtension.tensorRightEquiv_tmul f X M c x m
+
+theorem actionLeftCompBalancedExtensionIso_inv_app_tmul (X : ModuleCat.{u} B) (c : C) (x : X)
+    (m : M) : ((actionLeftCompBalancedExtensionIso f M).inv.app X).hom
+      (BalancedExtension.tmul (f : B →+* C) c x ⊗ₜ[A] m) =
+        BalancedExtension.tmul (f : B →+* C) c (x ⊗ₜ[A] m) :=
+  BalancedExtension.tensorRightEquiv_symm_tmul f X M c x m
 
 /-- Restriction of scalars along a homomorphism of `A`-algebras commutes with the action of an
 `A`-module: `Y|_B ⊗[A] M ≅ (Y ⊗[A] M)|_B`, naturally in `Y`. -/
@@ -163,6 +248,16 @@ noncomputable def restrictScalarsCompActionLeftIso :
   NatIso.ofComponents (fun Y ↦ (restrictScalarsTensorEquiv f Y M).toModuleIso)
     fun {Y Y'} (g : Y ⟶ Y') ↦ hom_ext <| LinearMap.ext <|
       restrictScalarsTensorEquiv_rTensor f M g.hom
+
+theorem restrictScalarsCompActionLeftIso_hom_app_tmul (Y : ModuleCat.{u} C) (y : Y) (m : M) :
+    ((restrictScalarsCompActionLeftIso f M).hom.app Y).hom
+      ((show (restrictScalars (f : B →+* C)).obj Y from y) ⊗ₜ[A] m) = y ⊗ₜ[A] m :=
+  restrictScalarsTensorEquiv_tmul f Y M y m
+
+theorem restrictScalarsCompActionLeftIso_inv_app_tmul (Y : ModuleCat.{u} C) (y : Y) (m : M) :
+    ((restrictScalarsCompActionLeftIso f M).inv.app Y).hom (y ⊗ₜ[A] m) =
+      (show (restrictScalars (f : B →+* C)).obj Y from y) ⊗ₜ[A] m :=
+  restrictScalarsTensorEquiv_symm_tmul f Y M y m
 
 end Algebra
 
@@ -178,20 +273,34 @@ noncomputable def balancedExtensionCompRestrictScalarsIso :
         restrictScalars.{u} (RingHom.op (algebraMap A B)) ≅
       actionLeft (ModuleCat.{u} Aᵐᵒᵖ) (of A B) :=
   NatIso.ofComponents (fun X ↦ (RingHom.op (algebraMap A B)).restrictScalarsIsoOfAddEquiv
-      (BalancedExtension.opAlgebraMapCommEquiv A B X)
-      (BalancedExtension.opAlgebraMapCommEquiv_smul A B))
+      (BalancedExtension.opAlgebraMapTensorProductEquiv A B X)
+      (BalancedExtension.opAlgebraMapTensorProductEquiv_smul A B))
     fun g ↦ by
       ext t
       refine (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _).trans <|
-        (BalancedExtension.opAlgebraMapCommEquiv_map A B g.hom t).trans ?_
+        (BalancedExtension.opAlgebraMapTensorProductEquiv_map A B g.hom t).trans ?_
       refine congrArg (AlgebraTensorModule.rTensor A B g.hom) (Eq.symm ?_)
       exact RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ t
+
+theorem balancedExtensionCompRestrictScalarsIso_hom_app_tmul (X : ModuleCat.{u} Aᵐᵒᵖ) (b : Bᵐᵒᵖ)
+    (x : X) : ((balancedExtensionCompRestrictScalarsIso A B).hom.app X).hom
+      (BalancedExtension.tmul (RingHom.op (algebraMap A B)) b x) = x ⊗ₜ[A] b.unop :=
+  (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _).trans
+    (BalancedExtension.opAlgebraMapTensorProductEquiv_tmul A B X b x)
+
+theorem balancedExtensionCompRestrictScalarsIso_inv_app_tmul (X : ModuleCat.{u} Aᵐᵒᵖ) (x : X)
+    (b : B) : ((balancedExtensionCompRestrictScalarsIso A B).inv.app X).hom (x ⊗ₜ[A] b) =
+      BalancedExtension.tmul (RingHom.op (algebraMap A B)) (MulOpposite.op b) x :=
+  (RingHom.restrictScalarsIsoOfAddEquiv_inv_apply _ _ _ _).trans
+    (BalancedExtension.opAlgebraMapTensorProductEquiv_symm_tmul A B X x b)
 
 end Projection
 
 section ProjectionComm
 
 variable (B : Type u) [CommRing B] [Algebra A B] (Q : ModuleCat.{u} B)
+
+attribute [local instance] BalancedExtension.moduleBase
 
 /-- **The projection isomorphism.** For a commutative algebra `B` over a commutative ring `A`, a
 `B`-module `Q` and a right `A`-module `X`, the right `A`-module underlying `(X ⊗_A B) ⊗[B] Q` is
@@ -211,6 +320,24 @@ noncomputable def balancedExtensionCompActionLeftCompRestrictScalarsIso :
       refine congrArg (AlgebraTensorModule.rTensor A Q g.hom) (Eq.symm ?_)
       exact RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ t
 
+theorem balancedExtensionCompActionLeftCompRestrictScalarsIso_hom_app_tmul
+    (X : ModuleCat.{u} Aᵐᵒᵖ) (b : Bᵐᵒᵖ) (x : X) (q : Q) :
+    ((balancedExtensionCompActionLeftCompRestrictScalarsIso B Q).hom.app X).hom
+      (BalancedExtension.tmul (RingHom.op (algebraMap A B)) b x ⊗ₜ[B] q) =
+        x ⊗ₜ[A] (show (restrictScalars (algebraMap A B)).obj Q from b.unop • q) :=
+  letI := moduleOfAlgebra A Q
+  (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _).trans
+    (BalancedExtension.opAlgebraMapTensorEquiv_tmul A B X Q b x q)
+
+theorem balancedExtensionCompActionLeftCompRestrictScalarsIso_inv_app_tmul
+    (X : ModuleCat.{u} Aᵐᵒᵖ) (x : X) (q : Q) :
+    ((balancedExtensionCompActionLeftCompRestrictScalarsIso B Q).inv.app X).hom
+      (x ⊗ₜ[A] (show (restrictScalars (algebraMap A B)).obj Q from q)) =
+        BalancedExtension.tmul (RingHom.op (algebraMap A B)) 1 x ⊗ₜ[B] q :=
+  letI := moduleOfAlgebra A Q
+  (RingHom.restrictScalarsIsoOfAddEquiv_inv_apply _ _ _ _).trans
+    (BalancedExtension.opAlgebraMapTensorEquiv_symm_tmul A B X Q x q)
+
 end ProjectionComm
 
 section BaseChange
@@ -226,6 +353,18 @@ noncomputable def actionLeftBalancedExtensionIso :
   have (X : ModuleCat.{u} B) : IsScalarTower A A' X := IsScalarTower.to₁₂₄ A A' B X
   NatIso.ofComponents (fun X ↦ (BalancedExtension.tensorCancelEquiv A' B X M).toModuleIso)
     fun g ↦ hom_ext <| LinearMap.ext <| BalancedExtension.tensorCancelEquiv_rTensor A' B M g.hom
+
+theorem actionLeftBalancedExtensionIso_hom_app_tmul (X : ModuleCat.{u} B) (x : X) (a : A')
+    (m : M) : ((actionLeftBalancedExtensionIso B M).hom.app X).hom
+      (x ⊗ₜ[A'] BalancedExtension.tmul (algebraMap A A') a m) = (a • x) ⊗ₜ[A] m :=
+  have : IsScalarTower A A' X := IsScalarTower.to₁₂₄ A A' B X
+  BalancedExtension.tensorCancelEquiv_tmul A' B X M x a m
+
+theorem actionLeftBalancedExtensionIso_inv_app_tmul (X : ModuleCat.{u} B) (x : X) (m : M) :
+    ((actionLeftBalancedExtensionIso B M).inv.app X).hom (x ⊗ₜ[A] m) =
+      x ⊗ₜ[A'] BalancedExtension.tmul (algebraMap A A') 1 m :=
+  have : IsScalarTower A A' X := IsScalarTower.to₁₂₄ A A' B X
+  BalancedExtension.tensorCancelEquiv_symm_tmul A' B X M x m
 
 end BaseChange
 

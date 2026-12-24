@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.TensorAction
+public import TauCeti.Algebra.Module.Opposite
 public import TauCeti.CategoryTheory.Monoidal.Action.FullSubcategory
 import TauCeti.RingTheory.TensorProduct.Finite
 
@@ -87,16 +89,53 @@ theorem actionObj_obj (M : (finiteProjectiveModules A).FullSubcategory)
     (M ⊙ₗ X).obj = ModuleCat.of B (X.obj ⊗[A] M.obj) :=
   rfl
 
+@[simp]
 theorem actionHomRight_hom_hom (M : (finiteProjectiveModules A).FullSubcategory)
     {X Y : (finiteProjectiveModules B).FullSubcategory} (f : X ⟶ Y) :
     (M ⊴ₗ f).hom.hom = AlgebraTensorModule.rTensor A M.obj f.hom.hom :=
   rfl
 
+@[simp]
 theorem actionHomLeft_hom_hom {M N : (finiteProjectiveModules A).FullSubcategory} (f : M ⟶ N)
     (X : (finiteProjectiveModules B).FullSubcategory) :
     (f ⊵ₗ X).hom.hom = AlgebraTensorModule.lTensor B X.obj f.hom.hom :=
   rfl
 
+@[simp]
+theorem actionAssocIso_hom_hom_hom_tmul (M N : (finiteProjectiveModules A).FullSubcategory)
+    (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) (m : M.obj) (n : N.obj) :
+    (αₗ M N X).hom.hom.hom (x ⊗ₜ[A] (m ⊗ₜ[A] n)) = (x ⊗ₜ[A] n) ⊗ₜ[A] m :=
+  letI := ModuleCat.tensorLeftAction A B
+  congr(($(ObjectProperty.monoidalLeftActionRestrict_actionAssocIso _ M N X.obj)).hom.hom
+    (x ⊗ₜ[A] (m ⊗ₜ[A] n)))
+
+@[simp]
+theorem actionAssocIso_inv_hom_hom_tmul (M N : (finiteProjectiveModules A).FullSubcategory)
+    (X : (finiteProjectiveModules B).FullSubcategory) (x : X.obj) (m : M.obj) (n : N.obj) :
+    (αₗ M N X).inv.hom.hom ((x ⊗ₜ[A] n) ⊗ₜ[A] m) = x ⊗ₜ[A] (m ⊗ₜ[A] n) :=
+  letI := ModuleCat.tensorLeftAction A B
+  congr(($(ObjectProperty.monoidalLeftActionRestrict_actionAssocIso _ M N X.obj)).inv.hom
+    ((x ⊗ₜ[A] n) ⊗ₜ[A] m))
+
+@[simp]
+theorem actionUnitIso_hom_hom_hom_tmul (X : (finiteProjectiveModules B).FullSubcategory)
+    (x : X.obj) (a : A) :
+    (λₗ[(finiteProjectiveModules A).FullSubcategory] X).hom.hom.hom (x ⊗ₜ[A] a) = a • x :=
+  letI := ModuleCat.tensorLeftAction A B
+  congr(($(ObjectProperty.monoidalLeftActionRestrict_actionUnitIso
+    (finiteProjectiveModules A) X.obj)).hom.hom (x ⊗ₜ[A] a)).trans
+      (ModuleCat.actionUnitIso_hom_tmul X.obj x a)
+
+@[simp]
+theorem actionUnitIso_inv_hom_hom_apply (X : (finiteProjectiveModules B).FullSubcategory)
+    (x : X.obj) :
+    (λₗ[(finiteProjectiveModules A).FullSubcategory] X).inv.hom.hom x = x ⊗ₜ[A] (1 : A) :=
+  letI := ModuleCat.tensorLeftAction A B
+  congr(($(ObjectProperty.monoidalLeftActionRestrict_actionUnitIso
+    (finiteProjectiveModules A) X.obj)).inv.hom x)
+
+-- In the two instances below, the action and the sum of morphisms are computed on pure tensors by
+-- definition, so additivity is that of `⊗ₜ` in each factor.
 instance (M : (finiteProjectiveModules A).FullSubcategory) :
     (actionLeft (finiteProjectiveModules B).FullSubcategory M).Additive where
   map_add {_ _ f g} := ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <|
@@ -177,21 +216,20 @@ end BaseChange
 section Projection
 
 variable (A) (B : Type u) [Ring B] [Algebra A B] [Module.Finite A B] [Module.Projective A B]
-  (hfin : letI := (RingHom.op (algebraMap A B)).toModule; Module.Finite Aᵐᵒᵖ Bᵐᵒᵖ)
-  (hproj : letI := (RingHom.op (algebraMap A B)).toModule; Module.Projective Aᵐᵒᵖ Bᵐᵒᵖ)
 
 /-- **Extending and then restricting scalars tensors with the algebra.** For a finite projective
 algebra `B` over a commutative ring `A`, extending the scalars of finitely generated projective
 right `A`-modules to `B` and restricting them back is the action of the `A`-module `B`. -/
 noncomputable def extendScalarsCompRestrictScalarsIso :
     (RingHom.op (algebraMap A B)).finiteProjectiveModulesExtendScalars ⋙
-        (RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalars hfin hproj ≅
+        (RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalars
+          (finite_op_algebraMap_iff.2 ‹_›) (projective_op_algebraMap_iff.2 ‹_›) ≅
       actionLeft (finiteProjectiveModules Aᵐᵒᵖ).FullSubcategory (of A B) :=
   letI := ModuleCat.tensorLeftAction A Aᵐᵒᵖ
   let E := (RingHom.op (algebraMap A B)).finiteProjectiveModulesExtendScalars
   Functor.fullyFaithfulCancelRight (finiteProjectiveModules Aᵐᵒᵖ).ι <|
     (Functor.isoWhiskerLeft E
-      ((RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalarsCompιIso hfin hproj) :
+      ((RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalarsCompιIso _ _) :
         (E ⋙ _) ⋙ (finiteProjectiveModules Aᵐᵒᵖ).ι ≅ _) ≪≫
     Functor.isoWhiskerLeft (finiteProjectiveModules Aᵐᵒᵖ).ι
       (ModuleCat.balancedExtensionCompRestrictScalarsIso A B)
@@ -200,11 +238,7 @@ end Projection
 
 section ProjectionComm
 
-variable (A) (B : Type u) [CommRing B] [Algebra A B]
-  (hfin : letI := (algebraMap A B).toModule; Module.Finite A B)
-  (hproj : letI := (algebraMap A B).toModule; Module.Projective A B)
-  (hfin' : letI := (RingHom.op (algebraMap A B)).toModule; Module.Finite Aᵐᵒᵖ Bᵐᵒᵖ)
-  (hproj' : letI := (RingHom.op (algebraMap A B)).toModule; Module.Projective Aᵐᵒᵖ Bᵐᵒᵖ)
+variable (A) (B : Type u) [CommRing B] [Algebra A B] [Module.Finite A B] [Module.Projective A B]
   (Q : (finiteProjectiveModules B).FullSubcategory)
 
 /-- **The projection isomorphism.** For a finite projective commutative algebra `B` over a
@@ -214,22 +248,24 @@ action of `Q` regarded as an `A`-module. -/
 noncomputable def extendScalarsCompActionLeftCompRestrictScalarsIso :
     (RingHom.op (algebraMap A B)).finiteProjectiveModulesExtendScalars ⋙
         actionLeft (finiteProjectiveModules Bᵐᵒᵖ).FullSubcategory Q ⋙
-          (RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalars hfin' hproj' ≅
+          (RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalars
+            (finite_op_algebraMap_iff.2 ‹_›) (projective_op_algebraMap_iff.2 ‹_›) ≅
       actionLeft (finiteProjectiveModules Aᵐᵒᵖ).FullSubcategory
-        (((algebraMap A B).finiteProjectiveModulesRestrictScalars hfin hproj).obj Q) :=
+        (((algebraMap A B).finiteProjectiveModulesRestrictScalars
+          (by rwa [RingHom.toModule_algebraMap]) (by rwa [RingHom.toModule_algebraMap])).obj Q) :=
   letI := ModuleCat.tensorLeftAction A Aᵐᵒᵖ
   letI := ModuleCat.tensorLeftAction B Bᵐᵒᵖ
   let E := (RingHom.op (algebraMap A B)).finiteProjectiveModulesExtendScalars
   let T := actionLeft (finiteProjectiveModules Bᵐᵒᵖ).FullSubcategory Q
   Functor.fullyFaithfulCancelRight (finiteProjectiveModules Aᵐᵒᵖ).ι <|
     (Functor.isoWhiskerLeft (E ⋙ T)
-      ((RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalarsCompιIso hfin' hproj') :
+      ((RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalarsCompιIso _ _) :
         (E ⋙ T ⋙ _) ⋙ (finiteProjectiveModules Aᵐᵒᵖ).ι ≅ _) ≪≫
     (Functor.isoWhiskerLeft (finiteProjectiveModules Aᵐᵒᵖ).ι
       (ModuleCat.balancedExtensionCompActionLeftCompRestrictScalarsIso B Q.obj)) ≪≫
     Functor.isoWhiskerLeft (finiteProjectiveModules Aᵐᵒᵖ).ι
       ((curriedAction (ModuleCat.{u} A) (ModuleCat.{u} Aᵐᵒᵖ)).mapIso
-        (((algebraMap A B).finiteProjectiveModulesRestrictScalarsCompιIso hfin hproj).app Q).symm)
+        (((algebraMap A B).finiteProjectiveModulesRestrictScalarsCompιIso _ _).app Q).symm)
 
 end ProjectionComm
 

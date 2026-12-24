@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Action.End
 public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
@@ -36,7 +37,9 @@ The comparison functors of full subcategories are then equivariant, in the sense
   again with the lineators of `F`.
 
 One can also restrict the acting category: a full monoidal subcategory `Q.FullSubcategory` of `C`
-acts on `D` through the inclusion. Combining the two restrictions, `Q.FullSubcategory` acts on
+acts on `D` through the inclusion, by Mathlib's
+`MonoidalLeftAction.actionOfMonoidalFunctorToEndofunctorMop`, with the associators and unitors of
+the action of `C`. Combining the two restrictions, `Q.FullSubcategory` acts on
 `P.FullSubcategory` as soon as `P (c ⊙ₗ d)` holds whenever `Q c` and `P d` do.
 
 This follows Mathlib's construction of the monoidal structure on a full subcategory
@@ -196,20 +199,50 @@ end lift
 
 section Restrict
 
+attribute [local instance] endofunctorMonoidalCategory
+
 variable (D) in
-/-- The left action of `C` on `D`, restricted to a full monoidal subcategory of `C`. This is not an
-instance: a full monoidal subcategory `Q.FullSubcategory` already acts on itself by the tensor
-product. -/
+/-- The left action of `C` on `D`, restricted to a full monoidal subcategory of `C` along the
+monoidal inclusion. This is not an instance: a full monoidal subcategory `Q.FullSubcategory` already
+acts on itself by the tensor product. -/
 abbrev monoidalLeftActionRestrict (Q : ObjectProperty C) [Q.IsMonoidal] :
-    MonoidalLeftAction Q.FullSubcategory D where
-  actionObj c d := c.obj ⊙ₗ d
-  actionHomLeft f d := f.hom ⊵ₗ d
-  actionHomRight c _ _ g := c.obj ⊴ₗ g
-  actionHom f g := f.hom ⊙ₗₘ g
-  actionAssocIso c c' d := αₗ c.obj c'.obj d
-  actionUnitIso d := λₗ d
-  actionHom_def f g := actionHom_def f.hom g
-  actionAssocIso_hom_naturality f g h := actionAssocIso_hom_naturality f.hom g.hom h
+    MonoidalLeftAction Q.FullSubcategory D :=
+  actionOfMonoidalFunctorToEndofunctorMop (Q.ι ⋙ curriedActionMop C D)
+
+variable (Q : ObjectProperty C) [Q.IsMonoidal]
+
+/-- An object of the full monoidal subcategory acts by the functor by which it acts as an object of
+`C`. -/
+theorem monoidalLeftActionRestrict_actionLeft (c : Q.FullSubcategory) :
+    letI := Q.monoidalLeftActionRestrict D
+    actionLeft D c = actionLeft D c.obj :=
+  rfl
+
+/-- A morphism of the full monoidal subcategory acts as the underlying morphism of `C`. -/
+theorem monoidalLeftActionRestrict_actionHomLeft {c c' : Q.FullSubcategory} (f : c ⟶ c') (d : D) :
+    letI := Q.monoidalLeftActionRestrict D
+    f ⊵ₗ d = f.hom ⊵ₗ d :=
+  rfl
+
+/-- The associator of the restricted action is that of the action of `C`. -/
+theorem monoidalLeftActionRestrict_actionAssocIso (c c' : Q.FullSubcategory) (d : D) :
+    letI := Q.monoidalLeftActionRestrict D
+    αₗ c c' d = αₗ c.obj c'.obj d := by
+  ext
+  simp only [actionOfMonoidalFunctorToEndofunctorMop_actionObj, Functor.comp_obj, ι_obj,
+    tensorObj_obj, actionOfMonoidalFunctorToEndofunctorMop_actionAssocIso_hom,
+    Functor.OplaxMonoidal.comp_δ, ι_δ, Functor.map_id, Category.id_comp]
+  exact curriedActionMopMonoidal_δ_unmop_app C D c.obj c'.obj d
+
+/-- The unitor of the restricted action is that of the action of `C`. -/
+theorem monoidalLeftActionRestrict_actionUnitIso (d : D) :
+    letI := Q.monoidalLeftActionRestrict D
+    λₗ[Q.FullSubcategory] d = λₗ[C] d := by
+  ext
+  simp only [actionOfMonoidalFunctorToEndofunctorMop_actionObj, Functor.comp_obj, ι_obj,
+    tensorUnit_obj, actionOfMonoidalFunctorToEndofunctorMop_actionUnitIso_hom,
+    Functor.OplaxMonoidal.comp_η, ι_η, Functor.map_id, Category.id_comp]
+  exact curriedActionMopMonoidal_η_unmop_app C D d
 
 end Restrict
 

@@ -29,7 +29,8 @@ itself by the tensor product this is the `K₀(C)`-module structure of `K₁(C)`
 
 * `TauCeti.BassK1.actionHom C D`: the ring homomorphism from `SplitK0 C` to the additive
   endomorphisms of `BassK1 D`.
-* `TauCeti.BassK1.instModule`: the resulting `SplitK0 C`-module structure on `BassK1 D`.
+* `TauCeti.BassK1.instModule`: the resulting `SplitK0 C`-module structure on `BassK1 D`
+  (`TauCeti.BassK1.smul_def`).
 
 ## Main results
 
@@ -76,11 +77,21 @@ def actionHom : SplitK0.{w} C →+* AddMonoid.End (BassK1 D) :=
 instance instModule : Module (SplitK0.{w} C) (BassK1 D) :=
   Module.compHom _ (actionHom C D)
 
+/-- `TauCeti.BassK1.actionHom` sends the class of an object `c` to the map induced by
+`d ↦ c ⊙ₗ d`. -/
+@[simp]
+theorem actionHom_of (c : C) : actionHom C D (SplitK0.of.{w} c) = map (actionLeft D c) :=
+  SplitK0.liftRingHom_of _ _ _ c
+
 variable {C D}
+
+/-- Split `K₀` acts on Bass's `K₁` through `TauCeti.BassK1.actionHom`. -/
+theorem smul_def (r : SplitK0.{w} C) (x : BassK1 D) : r • x = actionHom C D r x :=
+  (rfl)
 
 /-- The class of an object `c` acts on Bass's `K₁` by the map induced by `d ↦ c ⊙ₗ d`. -/
 theorem of_smul (c : C) (x : BassK1 D) : SplitK0.of.{w} c • x = map (actionLeft D c) x :=
-  DFunLike.congr_fun (SplitK0.liftRingHom_of _ _ _ c) x
+  (smul_def _ x).trans (DFunLike.congr_fun (actionHom_of C D c) x)
 
 /-- The class of `c` sends the class of an automorphism `a` of `d` to the class of the
 automorphism `c ⊙ₗ a` of `c ⊙ₗ d`. -/

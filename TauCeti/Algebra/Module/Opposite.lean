@@ -38,6 +38,9 @@ because `algebraMap R S` is central. So `S` is finite, respectively projective, 
 `TauCeti.projective_op_algebraMap_iff`); restriction of scalars along `algebraMap` then applies to
 right modules whenever it applies to left modules.
 
+Right modules over a commutative semiring `R` are left modules; if the two actions form a scalar
+tower they agree (`IsCentralScalar.of_isScalarTower`).
+
 `TauCeti.OppositeBimodule` interchanges the left and right actions over the opposite base.
 Its left action is the original right action, and its right action is the original left
 action transported through the double-opposite equivalence.
@@ -246,6 +249,13 @@ end RingEquiv
 namespace TauCeti
 
 section Algebra
+
+/-- The left and right actions of a commutative semiring `R` on `M` agree if they form a scalar
+tower. -/
+theorem _root_.IsCentralScalar.of_isScalarTower (R M : Type*) [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Module Rᵐᵒᵖ M] [IsScalarTower R Rᵐᵒᵖ M] : IsCentralScalar R M where
+  op_smul_eq_smul r m := by
+    rw [← algebraMap_smul Rᵐᵒᵖ r m, MulOpposite.algebraMap_apply, Algebra.algebraMap_self_apply]
 
 variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
 
