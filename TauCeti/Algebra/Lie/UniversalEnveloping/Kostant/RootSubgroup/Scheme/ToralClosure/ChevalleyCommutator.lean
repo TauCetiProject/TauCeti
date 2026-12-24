@@ -121,18 +121,17 @@ private theorem commutatorElement_eq_of_triple (x y z v w o : Multiplicative A �
   push_cast
   ring_nf
 
-/-- The commutator of `commutatorElement_eq_of_triple` with the long root first. -/
-private theorem commutatorElement_eq_of_reverse_triple (x y z v w o : Multiplicative A →* G)
-    {c d a b c' d' a' b' : ℤ}
-    (h : ∀ t u : A, x (ofAdd t) * y (ofAdd u) = y (ofAdd u) * z (ofAdd ((c : A) * (t * u))) *
-      v (ofAdd ((d : A) * (t ^ 2 * u))) * w (ofAdd ((a : A) * (t ^ 3 * u))) *
-      o (ofAdd ((b : A) * (t ^ 3 * u ^ 2))) * x (ofAdd t))
-    (hc : -c = c') (hd : -d = d') (ha : -a = a') (hb : b = b') (t u : A) :
-    ⁅y (ofAdd t), x (ofAdd u)⁆ = z (ofAdd ((c' : A) * (t * u))) *
-      v (ofAdd ((d' : A) * (t * u ^ 2))) * w (ofAdd ((a' : A) * (t * u ^ 3))) *
-      o (ofAdd ((b' : A) * (t ^ 2 * u ^ 3))) := by
-  rw [← commutatorElement_inv, commutatorElement_eq_of_triple x y z v w o h, ← hc, ← hd, ← ha,
-    ← hb]
+/-- The commutator with the long root of type `G₂` first, from the commutator with the short root
+first, which is the form of `commutatorElement_eq_of_triple`. -/
+private theorem commutatorElement_eq_of_swap_triple {g h : G} (z v w o : Multiplicative A →* G)
+    {c d a b c' d' a' b' : ℤ} {t u : A}
+    (H : ⁅h, g⁆ = o (ofAdd (((-b : ℤ) : A) * (u ^ 3 * t ^ 2))) *
+      w (ofAdd ((a : A) * (u ^ 3 * t))) * v (ofAdd ((d : A) * (u ^ 2 * t))) *
+      z (ofAdd ((c : A) * (u * t))))
+    (hc : -c = c') (hd : -d = d') (ha : -a = a') (hb : b = b') :
+    ⁅g, h⁆ = z (ofAdd ((c' : A) * (t * u))) * v (ofAdd ((d' : A) * (t * u ^ 2))) *
+      w (ofAdd ((a' : A) * (t * u ^ 3))) * o (ofAdd ((b' : A) * (t ^ 2 * u ^ 3))) := by
+  rw [← commutatorElement_inv, H, ← hc, ← hd, ← ha, ← hb]
   simp only [mul_inv_rev, ← MonoidHom.map_inv, ← ofAdd_neg, ← mul_assoc]
   push_cast
   ring_nf
@@ -258,18 +257,14 @@ theorem commutatorElement_kostantRootSubgroupToToral_of_reverse_triple_chain
     ⁅x[α](t), x[β](u)⁆ =
       x[γ]((N α β : A) * (t * u)) * x[δ](((N α β * (N β γ / 2) : ℤ) : A) * (t * u ^ 2)) *
         x[ε](((N α β * (N β γ / 2) * (N β δ / 3) : ℤ) : A) * (t * u ^ 3)) *
-        x[ζ](((N α β * (N β γ / 2) * N α β * (N δ γ / 3) : ℤ) : A) * (t ^ 2 * u ^ 3)) := by
-  obtain ⟨hβα, hβγ, hβδ, hδγ, hβε, hαγ⟩ :=
-    tmul_root_lie_of_triple_chain (K := ℚ) c (hγ.trans (add_comm _ _)) hδ hε hζ
-  exact commutatorElement_eq_of_reverse_triple (c := N β α) (d := N β α * (N β γ / 2))
-    (a := N β α * (N β γ / 2) * (N β δ / 3)) (b := N β α * (N β γ / 2) * N β α * (N δ γ / 3))
-    (schemeParam c y ρ M hM hnil b wt A β) (schemeParam c y ρ M hM hnil b wt A α)
+        x[ζ](((N α β * (N β γ / 2) * N α β * (N δ γ / 3) : ℤ) : A) * (t ^ 2 * u ^ 3)) :=
+  commutatorElement_eq_of_swap_triple
     (schemeParam c y ρ M hM hnil b wt A γ) (schemeParam c y ρ M hM hnil b wt A δ)
     (schemeParam c y ρ M hM hnil b wt A ε) (schemeParam c y ρ M hM hnil b wt A ζ)
-    (fun t u ↦ kostantRootSubgroupToToral_mul_of_lie_eq_three_nsmul E H ρ M hM b hnil wt A
-      hβα hβγ hβδ hδγ hβε hαγ _ _ _ _ _ _ (by simp) (by simp) (by simp) (by simp))
+    (commutatorElement_kostantRootSubgroupToToral_of_triple_chain c y ρ M hM hnil b wt A u t
+      (hγ.trans (add_comm _ _)) hδ hε hζ)
     (by simp [c.structConst_swap α β]) (by simp [c.structConst_swap α β])
-    (by simp [c.structConst_swap α β]) (by simp [c.structConst_swap α β]) t u
+    (by simp [c.structConst_swap α β]) (by simp [c.structConst_swap α β])
 
 end Morphisms
 
@@ -395,26 +390,16 @@ theorem commutatorElement_kostantToralRootSubgroupPoints_of_reverse_triple_chain
     ⁅x[α](t), x[β](u)⁆ =
       x[γ]((N α β : A) * (t * u)) * x[δ](((N α β * (N β γ / 2) : ℤ) : A) * (t * u ^ 2)) *
         x[ε](((N α β * (N β γ / 2) * (N β δ / 3) : ℤ) : A) * (t * u ^ 3)) *
-        x[ζ](((N α β * (N β γ / 2) * N α β * (N δ γ / 3) : ℤ) : A) * (t ^ 2 * u ^ 3)) := by
-  obtain ⟨hβα, hβγ, hβδ, hδγ, hβε, hαγ⟩ :=
-    tmul_root_lie_of_triple_chain (K := ℚ) c (hγ.trans (add_comm _ _)) hδ hε hζ
-  exact commutatorElement_eq_of_reverse_triple (c := N β α) (d := N β α * (N β γ / 2))
-    (a := N β α * (N β γ / 2) * (N β δ / 3)) (b := N β α * (N β γ / 2) * N β α * (N δ γ / 3))
-    (kostantToralRootSubgroupPoints E H ρ M hM hnil b wt β A)
-    (kostantToralRootSubgroupPoints E H ρ M hM hnil b wt α A)
+        x[ζ](((N α β * (N β γ / 2) * N α β * (N δ γ / 3) : ℤ) : A) * (t ^ 2 * u ^ 3)) :=
+  commutatorElement_eq_of_swap_triple
     (kostantToralRootSubgroupPoints E H ρ M hM hnil b wt γ A)
     (kostantToralRootSubgroupPoints E H ρ M hM hnil b wt δ A)
     (kostantToralRootSubgroupPoints E H ρ M hM hnil b wt ε A)
     (kostantToralRootSubgroupPoints E H ρ M hM hnil b wt ζ A)
-    (fun t u ↦ Subtype.ext <| by
-      simpa [kostantRootSubgroupMatrix_def] using congrArg
-        (Units.map (LinearMap.toMatrixAlgEquiv (b.baseChange A)).toMonoidHom)
-        (kostantRootSubgroupPoints_mul_of_lie_eq_three_nsmul' E H ρ M hM hβα hβγ hβδ hδγ hβε hαγ
-          (hnil _) (hnil _) (hnil _) (hnil _) (hnil _) (hnil _)
-          (AdditiveGroup.gaPointsMulEquiv.symm (ofAdd t))
-          (AdditiveGroup.gaPointsMulEquiv.symm (ofAdd u))))
+    (commutatorElement_kostantToralRootSubgroupPoints_of_triple_chain c y ρ M hM hnil b wt A u t
+      (hγ.trans (add_comm _ _)) hδ hε hζ)
     (by simp [c.structConst_swap α β]) (by simp [c.structConst_swap α β])
-    (by simp [c.structConst_swap α β]) (by simp [c.structConst_swap α β]) t u
+    (by simp [c.structConst_swap α β]) (by simp [c.structConst_swap α β])
 
 end Points
 

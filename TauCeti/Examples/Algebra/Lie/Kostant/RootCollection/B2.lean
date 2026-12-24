@@ -31,19 +31,11 @@ open DynkinType
 
 local notation "P" => typeBSimplyConnectedRootDatum 2
 
-private theorem b2_sum : (P).root (b2Index 2) = (P).root (b2Index 1) + (P).root (b2Index 0) := by
-  simp only [root_b2Index]
-  decide
-
-private theorem b2_double :
-    (P).root (b2Index 3) = (P).root (b2Index 1) + (P).root (b2Index 2) := by
-  simp only [root_b2Index]
-  decide
-
 private theorem b2_length :
     (P).chainBotCoeff (b2Index 1) (b2Index 0) +
       (P).chainTopCoeff (b2Index 1) (b2Index 0) ≤ 2 := by
-  have hli := (P).linearIndependent_of_root_eq_add_of_root_eq_add b2_sum b2_double
+  have hli := (P).linearIndependent_of_root_eq_add_of_root_eq_add root_b2Index_two_eq_add
+    root_b2Index_three_eq_add
   have hnotBot : (P).root (b2Index 0) - (P).root (b2Index 1) ∉ Set.range (P).root := by
     rw [range_root_typeBSimplyConnectedRootDatum_two, root_b2Index, root_b2Index]
     decide
@@ -67,7 +59,8 @@ theorem short_two_mul_long :
       c.structConst (b2Index 1) (b2Index 0) • (e 2 * e 1) +
         ((c.structConst (b2Index 1) (b2Index 0)).sign *
           (c.structConst (b2Index 1) (b2Index 2)).sign) • e 3 :=
-  dividedPower_two_root_mul_root_of_double_chain c b2_sum b2_double b2_length
+  dividedPower_two_root_mul_root_of_double_chain c root_b2Index_two_eq_add
+    root_b2Index_three_eq_add b2_length
 
 /-- In the reversed B₂ product the final double-root term has the negative of the
 product of the ordered first bracket coefficient and the short-root bracket sign. -/
@@ -77,7 +70,8 @@ theorem long_mul_short_two :
         (c.structConst (b2Index 0) (b2Index 1) *
           (c.structConst (b2Index 1) (b2Index 2)).sign) • e 3 := by
   have h := dividedPower_root_mul_dividedPower_root_of_reverse_double_chain c
-    (by simpa only [add_comm] using b2_sum) b2_double b2_length 1 2
+    (by simpa only [add_comm] using root_b2Index_two_eq_add) root_b2Index_three_eq_add
+    b2_length 1 2
   rw [sum_chainLeTwoIndex_two_one] at h
   simpa only [dividedPower_one, pow_zero, mul_one, tsub_zero, dividedPower_zero,
     mul_zero, one_mul, pow_one, tsub_self, Nat.add_one_sub_one,
