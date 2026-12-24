@@ -73,14 +73,14 @@ theorem of_preimage {Y : C} (P : SubquotientPresentation A Y) (K : Subobject Y) 
 /-- If the values of an additive invariant `f` on the subobjects of `A` form a well-founded set, so
 do its values on the subobjects of a subquotient `Y` of `A`. For the quotient of `A` by an
 epimorphism, use `TauCeti.SubquotientPresentation.ofEpiTop`. -/
-theorem isWF_range_of_subquotientPresentation {G : Type*} [AddZero G] [Preorder G]
+theorem isWF_range_of_subquotientPresentation {G : Type*} [AddZero G] [LT G]
     [AddLeftStrictMono G] (f : AbelianK0 C →+ G) {Y : C} (P : SubquotientPresentation A Y)
     (hf : (Set.range fun K : Subobject A ↦ f (of (K : C))).IsWF) :
-    (Set.range fun K : Subobject Y ↦ f (of (K : C))).IsWF := by
-  rw [Set.isWF_iff_no_descending_seq] at hf ⊢
-  intro g hg hmem
-  choose K hK using hmem
-  exact hf _ (hg.const_add (f (of (P.B : C)))) fun n ↦
-    ⟨P.preimage (K n), by simp only [of_preimage, map_add, ← hK]⟩
+    (Set.range fun K : Subobject Y ↦ f (of (K : C))).IsWF :=
+  Set.wellFoundedOn_range.2 (Subrelation.wf
+    (fun {K L} (h : f (of (K : C)) < f (of (L : C))) ↦ by
+      simpa only [Function.onFun, InvImage, of_preimage, map_add] using
+        add_lt_add_right h (f (of (P.B : C))))
+    (InvImage.wf P.preimage (Set.wellFoundedOn_range.1 hf)))
 
 end TauCeti.AbelianK0

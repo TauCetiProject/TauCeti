@@ -183,7 +183,7 @@ theorem isEmpty_hnFiltration_rankOp_polynomialModule :
     ((rankOp k).factors_chain_one_of_slope_eq_top F
       (slope_rankOp_quotientSequence k (mul_ne_zero X_ne_zero hp₀)) _)
   have hq : (F.chain 1).arrow.unop ≫ q.unop = (quotientSequence k (X * p)).g :=
-    Quiver.Hom.op_inj ((F.chain 1).factorThru_arrow _ _)
+    Quiver.Hom.op_inj (by simp [q])
   have h : (quotientSequence k (X * p)).g.hom.hom p = 0 := by
     rw [← hq]
     simp only [FGModuleCat.hom_hom_comp, LinearMap.comp_apply, hpv', map_zero]
