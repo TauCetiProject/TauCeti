@@ -43,15 +43,16 @@ variable {R A α : Type*} [Field R] [CharZero R] [Ring A] [Algebra R A] [LinearO
   {φ : A →ₗ[R] R} {a : ℕ → A}
 
 /-- The cumulant of order `#s` of an average of free elements with identical moments is
-`N^(1-#s)` times the corresponding cumulant of one summand. The set of positions is nonempty,
-and the number of summands is positive. -/
+`N^(1-#s)` times the corresponding cumulant of one summand, for a positive number `N` of summands.
+On the empty set of positions both cumulants are `1`, and `#s - 1 = 0`. -/
 theorem IsFreelyIndependentElements.freeCumulant_inv_natCast_smul_sum
     (h : IsFreelyIndependentElements φ a) (hφ : φ 1 = 1)
-    (hm : ∀ j k, φ (a j ^ k) = φ (a 0 ^ k)) {s : Finset α} (hs : s.Nonempty)
-    {N : ℕ} (hN : N ≠ 0) :
+    (hm : ∀ j k, φ (a j ^ k) = φ (a 0 ^ k)) (s : Finset α) {N : ℕ} (hN : N ≠ 0) :
     freeCumulant φ (fun _ => (N : R)⁻¹ • ∑ j ∈ range N, a j) s =
       (N : R)⁻¹ ^ (#s - 1) * freeCumulant φ (fun _ => a 0) s := by
   classical
+  obtain rfl | hs := s.eq_empty_or_nonempty
+  · simp
   rw [freeCumulant_smul φ (fun _ => (N : R)⁻¹) (fun _ => ∑ j ∈ range N, a j),
     h.freeCumulant_sum hφ (range N) hs]
   simp only [freeCumulant_const_eq_of_apply_pow_eq φ (hm _) s, prod_const,
@@ -111,7 +112,7 @@ theorem IsFreelyIndependentElements.tendsto_freeCumulant_average
       freeCumulant φ (fun _ => (N : 𝕜)⁻¹ • ∑ j ∈ range N, a j) s) =ᶠ[atTop]
       (fun N => (N : 𝕜)⁻¹ ^ (#s - 1) * freeCumulant φ (fun _ => a 0) s) := by
     filter_upwards [eventually_ne_atTop 0] with N hN
-    exact h.freeCumulant_inv_natCast_smul_sum hφ hm hs hN
+    exact h.freeCumulant_inv_natCast_smul_sum hφ hm s hN
   rcases hs.exists_eq_singleton_or_nontrivial with ⟨i, rfl⟩ | hs'
   · simp only [card_singleton, Nat.sub_self, pow_zero, one_mul, freeCumulant_singleton] at he
     simpa [Algebra.algebraMap_eq_smul_one, hφ] using
