@@ -324,7 +324,7 @@ theorem ENNReal.tsum_zpow_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp :
         {s : ℝ≥0∞ | ⊤ ^ k < s}.indicator (fun _ => (⊤ : ℝ≥0∞) ^ k) t = 0 := by
       rcases lt_or_gt_of_ne hk with h | h
       · simp [Set.indicator_apply, ENNReal.top_zpow_def, hk, not_lt.2 h.le]
-      · simp [Set.indicator_apply, ENNReal.top_zpow_def, hk, h]
+      · simp [ENNReal.top_zpow_def, hk, h]
     rw [ENNReal.top_rpow_of_pos hp, tsum_eq_single 0 h0]
     simp only [zpow_zero, ENNReal.inv_top, tsub_zero, inv_one, one_mul, Set.indicator_apply,
       Set.mem_ofPred_eq]
@@ -337,7 +337,7 @@ theorem ENNReal.tsum_zpow_indicator_le_mul_rpow {N : ℝ≥0∞} {p : ℝ} (hp :
   have hM0 : M ≠ 0 := (zero_lt_one.trans_le (ENNReal.one_le_rpow hN.le hp)).ne'
   have hMt : M ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hp.le hNt
   rcases eq_or_ne t 0 with rfl | ht0
-  · simp [Set.indicator_apply]
+  · simp
   rcases eq_or_ne t ⊤ with rfl | htop
   · rw [ENNReal.top_rpow_of_pos hp, ENNReal.mul_top (ENNReal.inv_ne_zero.2
       (ENNReal.sub_ne_top ENNReal.one_ne_top))]
