@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Infinitesimal
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Logarithm
-public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
+public import TauCeti.Algebra.Lie.Derivation.Gauge.Slice
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
 
 /-!
@@ -64,6 +65,8 @@ identity it is the differential equation `D ∘ g = g ⋆ A - A' ⋆ g` for `g =
   points of a unipotent group mapping to `G`, and of a closed unipotent subgroup of `G`.
 * `tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv` in the same namespace: the
   gauge action of a closed unipotent subgroup in the coordinates `B ⊗ 𝔤`.
+* `tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_baseChange_layer_zero_iff` in the same
+  namespace: the affine spaces of connections that this action preserves.
 
 ## References
 
@@ -212,13 +215,8 @@ theorem pointGauge_expPoint
     (D.taylorExp_rTensor_add_leftInvariantDerivation hd had A (1 ⊗ₜ[R] h))
   set G := Bialgebra.expPoint (tangentBaseChangeLieEquiv d) hd with hG
   set A' := D.tangentLieDerivation.expGauge d A
-  have hD (z : B ⊗[R] H) : Coalgebra.counit (R := B) (D.toLinearMap.rTensor H z) =
-      D (Coalgebra.counit (R := B) z) := by
-    induction z using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul b h => simp [TensorProduct.counit_tmul, D.map_smul]
-  rw [LinearMap.rTensor_tmul, coeFn_coe, D.map_one_eq_zero, zero_tmul, zero_add, map_add, hD,
-    Bialgebra.counit_leftInvariantDerivation, ← Bialgebra.expPoint_apply,
+  rw [LinearMap.rTensor_tmul, coeFn_coe, D.map_one_eq_zero, zero_tmul, zero_add, map_add,
+    LinearMap.counit_rTensor, coeFn_coe, Bialgebra.counit_leftInvariantDerivation, ← Bialgebra.expPoint_apply,
     ← Bialgebra.expPoint_apply, Bialgebra.taylorExp_leftInvariantDerivation_apply,
     Bialgebra.leftInvariantDerivation_apply, ← hG] at key
   have hval (E : Derivation R H (Bialgebra.CounitAlgebra R H B)) (y : H) :
@@ -360,5 +358,33 @@ theorem tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv
     (Derivation.tangentScalarExtensionEquiv.symm A)
   rw [LinearEquiv.apply_symm_apply] at hcoord
   exact (LinearEquiv.symm_apply_eq _).2 (hexp.trans hcoord.symm)
+
+/-- **Closed unipotent subgroups preserve affine spaces of connections.** Let `G` have
+finite-dimensional Lie algebra `𝔤`, let `F` be a filtration of `𝔤` and `f` an element of layer `-d`
+with `d ≥ 0`. If the Lie algebra of the closed unipotent subgroup `N` cut out by `J` lies in layer
+`d`, then gauge transformations by points of `N(B)` preserve the connections `D + A` with `A - f` in
+the extension of layer `0`. -/
+theorem tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_baseChange_layer_zero_iff
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    {J : HopfIdeal k H} (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
+    {F : LieFiltration ℤ k (Module.Dual k (Bialgebra.CotangentSpace k H))} {d : ℤ}
+    (hLie : (J.lieSubalgebra (B := k)).toSubmodule.comap
+      (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap ≤ F.layer d)
+    (hd : 0 ≤ d) {f : Module.Dual k (Bialgebra.CotangentSpace k H)} (hf : f ∈ F.layer (-d))
+    (D : Derivation k B B) {A : Derivation k H (Bialgebra.CounitAlgebra k H B)}
+    {n : WithConv (H →ₐ[k] B)}
+    (hn : n ∈ CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)) :
+    Derivation.tangentScalarExtensionEquiv.symm (D.pointGauge n A) - 1 ⊗ₜ f ∈
+        (F.layer 0).baseChange B ↔
+      Derivation.tangentScalarExtensionEquiv.symm A - 1 ⊗ₜ f ∈ (F.layer 0).baseChange B := by
+  let : Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal)) :=
+    ((algebraMap k (B ⊗[k] (H ⧸ J.toIdeal))).comp (algebraMap ℚ k)).toAlgebra
+  -- Write `n = exp x` with `x` in the extension of layer `d`.
+  obtain ⟨⟨y, hy⟩, hyn⟩ := (expLieSubalgebraEquiv hJ B).surjective ⟨n, hn⟩
+  obtain rfl := congrArg Subtype.val hyn
+  obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective y
+  rw [hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv]
+  exact expGauge_sub_mem_baseChange_layer_zero_iff hd hf D
+    (Submodule.baseChange_mono B hLie (J.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff x |>.1 hy))
 
 end TauCeti.unipotentCommHopfAlgProperty

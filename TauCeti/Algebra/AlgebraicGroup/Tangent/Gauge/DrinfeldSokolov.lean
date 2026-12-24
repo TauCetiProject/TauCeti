@@ -64,16 +64,15 @@ with `Lie(G)(B)` by `Derivation.tangentScalarExtensionEquiv`.
 * `IsSl2Triple.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e`: the normal form
   for an arbitrary `sl₂` triple.
 * `IsSl2Triple.eq_one_of_pointGauge_eq_self`: the action of `N(B)` is free.
-* `IsSl2Triple.tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_layer_zero_iff`: `N(B)` preserves
-  the connections considered.
 * `IsSl2Triple.normalFormPoint_pointGauge` and
   `IsSl2Triple.exists_mem_quotientPointsSubgroup_pointGauge_eq_iff_normalForm_eq`: equivariance of
   the normalizing point, and the classification of connections up to `N(B)` by their normal forms.
 * `IsSl2Triple.mapValue_normalFormPoint`: naturality in the differential algebra.
 * `existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e_of_sub_mem_borelSubalgebra`
   and `eq_one_of_pointGauge_eq_self_of_sub_mem_borelSubalgebra`, both in the namespace `TauCeti`:
-  the normal form and the freeness for a principal triple, in terms of `𝔟` and `𝔫`. The stability
-  and the classification have principal versions there too.
+  the normal form and the freeness for a principal triple, in terms of `𝔟` and `𝔫`.
+* `tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_borelSubalgebra_iff` in the same namespace:
+  `N(B)` preserves the connections `δ + f + v` with `v ∈ B ⊗ 𝔟`.
 
 ## References
 
@@ -107,22 +106,6 @@ private theorem mem_lieSubalgebra_iff_mem_layer_two
     Derivation.tangentScalarExtensionEquiv x ∈ J.lieSubalgebra (B := B) ↔
       x ∈ ((LieFiltration.ofEigenspaceAd k h).layer 2).baseChange B := by
   rw [J.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff, hLie]
-
-include hLie in
-omit [CharZero k] in
-/-- If the Lie algebra of the unipotent subgroup `N` cut out by `J` is the part of weight at least
-`2`, then every point of `N(B)` is the exponential of an element of `B ⊗ 𝔤` of weight at least
-`2`. -/
-private theorem exists_expLieSubalgebraEquiv_eq
-    (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
-    [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))]
-    (n : CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)) :
-    ∃ x, ∃ hx : Derivation.tangentScalarExtensionEquiv x ∈ J.lieSubalgebra (B := B),
-      x ∈ ((LieFiltration.ofEigenspaceAd k h).layer 2).baseChange B ∧
-        hJ.expLieSubalgebraEquiv B ⟨_, hx⟩ = n := by
-  obtain ⟨⟨y, hy⟩, rfl⟩ := (hJ.expLieSubalgebraEquiv B).surjective n
-  obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective y
-  exact ⟨x, hy, (mem_lieSubalgebra_iff_mem_layer_two hLie x).1 hy, rfl⟩
 
 /-- **The normalizing point of the Drinfeld–Sokolov normal form.** Let `N` be the closed unipotent
 subgroup cut out by `J`, with Lie algebra the part of weight at least `2`. For a connection `δ + A`
@@ -209,7 +192,10 @@ theorem eq_normalFormPoint (t : IsSl2Triple h e f)
     n = t.normalFormPoint hLie hJ δ A := by
   let : Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal)) :=
     ((algebraMap k (B ⊗[k] (H ⧸ J.toIdeal))).comp (algebraMap ℚ k)).toAlgebra
-  obtain ⟨x, hy, hx, rfl⟩ := exists_expLieSubalgebraEquiv_eq hLie hJ n
+  -- Write `n = exp x` with `x` of weight at least `2`.
+  obtain ⟨⟨y, hy⟩, rfl⟩ := (unipotentCommHopfAlgProperty.expLieSubalgebraEquiv hJ B).surjective n
+  obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective y
+  have hx := (mem_lieSubalgebra_iff_mem_layer_two hLie x).1 hy
   rw [hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv] at hn
   have hxn := t.eq_normalFormGauge δ hx hn
   rw [t.normalFormPoint_eq_expLieSubalgebraEquiv hLie hJ δ A (by rwa [← hxn])]
@@ -259,26 +245,6 @@ theorem eq_one_of_pointGauge_eq_self (t : IsSl2Triple h e f)
   obtain ⟨m, ⟨hmJ, hm⟩, huniq⟩ :=
     t.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e hLie hJ δ hA
   exact mul_eq_left.1 (huniq (m * n) ⟨mul_mem hmJ hnJ, by rwa [δ.pointGauge_mul, hn]⟩)
-
-include hLie in
-/-- **Stability.** The points of `N(B)` preserve the connections `δ + A` with `A - f` of nonnegative
-weight. -/
-theorem tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_layer_zero_iff (t : IsSl2Triple h e f)
-    (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
-    (δ : Derivation k B B) {A : Derivation k H (Bialgebra.CounitAlgebra k H B)}
-    {n : WithConv (H →ₐ[k] B)}
-    (hnJ : n ∈ CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B)) :
-    Derivation.tangentScalarExtensionEquiv.symm (δ.pointGauge n A) - 1 ⊗ₜ f ∈
-        ((LieFiltration.ofEigenspaceAd k h).layer 0).baseChange B ↔
-      Derivation.tangentScalarExtensionEquiv.symm A - 1 ⊗ₜ f ∈
-        ((LieFiltration.ofEigenspaceAd k h).layer 0).baseChange B := by
-  let : Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal)) :=
-    ((algebraMap k (B ⊗[k] (H ⧸ J.toIdeal))).comp (algebraMap ℚ k)).toAlgebra
-  obtain ⟨x, hy, hx, hn⟩ := exists_expLieSubalgebraEquiv_eq hLie hJ ⟨n, hnJ⟩
-  obtain rfl := congrArg Subtype.val hn
-  rw [hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv]
-  exact TauCeti.expGauge_sub_mem_baseChange_layer_zero_iff zero_le_two
-    t.f_mem_ofEigenspaceAd_layer_neg_two δ hx
 
 /-- **Equivariance of the normalizing point.** For a connection `δ + A` with `A - f` of nonnegative
 weight and a point `n` of `N(B)`, the normalizing point of the gauge transform of `A` by `n` is that
@@ -419,13 +385,13 @@ theorem eq_one_of_pointGauge_eq_self_of_sub_mem_borelSubalgebra
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical] at hLie
   exact t.eq_one_of_pointGauge_eq_self hLie hJ δ hA hnJ hn
 
-/-- For a principal triple, the points of `N(B)` preserve the connections `δ + f + v` with
-`v ∈ B ⊗ 𝔟`. -/
+/-- For a principal triple, the points of a closed unipotent subgroup with Lie algebra contained in
+`𝔫` preserve the connections `δ + f + v` with `v ∈ B ⊗ 𝔟`. -/
 theorem tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_borelSubalgebra_iff
     (t : IsSl2Triple ((twoWeylVector (rootSystem 𝔥).flip b.flip : 𝔥) :
       Module.Dual k (Bialgebra.CotangentSpace k H)) e f)
     (hLie : (J.lieSubalgebra (B := k)).toSubmodule.comap
-      (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap =
+      (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap ≤
         (positiveNilradical 𝔥 b).toSubmodule)
     (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
     {B : Type*} [CommRing B] [Algebra k B] (δ : Derivation k B B)
@@ -437,7 +403,8 @@ theorem tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_borelSubalgebra_iff
         (borelSubalgebra 𝔥 b).toSubmodule.baseChange B := by
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra]
   rw [← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical] at hLie
-  exact t.tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_layer_zero_iff hLie hJ δ hnJ
+  exact hJ.tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_baseChange_layer_zero_iff hLie
+    zero_le_two t.f_mem_ofEigenspaceAd_layer_neg_two δ hnJ
 
 /-- For a principal triple, a connection `δ + A'` is a gauge transform of `δ + f + v`, with
 `v ∈ B ⊗ 𝔟`, by a point of `N(B)` exactly when the two have the same Drinfeld–Sokolov normal
