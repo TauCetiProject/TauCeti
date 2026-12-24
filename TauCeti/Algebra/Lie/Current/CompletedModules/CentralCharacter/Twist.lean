@@ -78,13 +78,6 @@ variable {Ψ : LinearMap.BilinForm R L} {hΨ : Ψ.lieInvariant L} {hΨs : Ψ.IsS
   (hαβ : ∀ x, β (toCompletedEnveloping Φ hΦ hΦs a x) = toCompletedEnveloping Ψ hΨ hΨs b (α x))
   (hβ : Continuous β.symm)
 
-include hαβ in
-/-- The inverses of compatible isomorphisms `α` of enveloping algebras and `β` of their completions
-are compatible. -/
-private theorem symm_toCompletedEnveloping (y) :
-    β.symm (toCompletedEnveloping Ψ hΨ hΨs b y) = toCompletedEnveloping Φ hΦ hΦs a (α.symm y) := by
-  rw [AlgEquiv.symm_apply_eq, hαβ, AlgEquiv.apply_symm_apply]
-
 /-- **The twist of smooth modules with a central character.** For compatible algebra isomorphisms
 `α` of enveloping algebras and `β` of their completions, with `β⁻¹` continuous, restriction of
 scalars along `α⁻¹` carries the smooth modules with central character `χ` to those with central
@@ -95,8 +88,10 @@ abbrev smoothCentralCharacterTwist :
         (χ.comp (Subalgebra.centerCongr β.symm).toAlgHom)).FullSubcategory :=
   ModuleTower.smoothCentralCharacterTwist _ χ
     (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b) α.symm.toAlgHom β
-    (by simpa only [coe_toCompletedEnveloping, AlgEquiv.coe_toAlgHom] using
-      symm_toCompletedEnveloping α β hαβ) hβ
+    (by
+      simp only [coe_toCompletedEnveloping] at hαβ
+      -- The underlying bijections of `α.symm` and `β.symm` are by definition the inverses.
+      exact ModuleTower.symm_toLimQuotients (φ := α.toEquiv) (ψ := β.toEquiv) hαβ) hβ
 
 /-- **Twisting commutes with extension to the completion**: extending to the completion a smooth
 module twisted by `α` is twisting its extension by `β`. The components are identity maps
@@ -106,10 +101,7 @@ abbrev smoothCentralCharacterTwistFunctorIso :
         (smoothCentralCharacterModulesEquivalence _).functor ≅
       (smoothCentralCharacterModulesEquivalence χ).functor ⋙
         discreteCentralCharacterTwist χ β hβ :=
-  ModuleTower.smoothCentralCharacterTwistFunctorIso _ χ
-    (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b) α.symm.toAlgHom β
-    (by simpa only [coe_toCompletedEnveloping, AlgEquiv.coe_toAlgHom] using
-      symm_toCompletedEnveloping α β hαβ) hβ
+  ModuleTower.smoothCentralCharacterTwistFunctorIso _ χ _ _ _ _ hβ
 
 /-- **Twisting commutes with restriction from the completion**: restricting to the enveloping
 algebra a discrete module twisted by `β` is twisting its restriction by `α`. The components are
@@ -119,10 +111,7 @@ abbrev smoothCentralCharacterTwistInverseIso :
         (smoothCentralCharacterModulesEquivalence _).inverse ≅
       (smoothCentralCharacterModulesEquivalence χ).inverse ⋙
         smoothCentralCharacterTwist χ α β hαβ hβ :=
-  ModuleTower.smoothCentralCharacterTwistInverseIso _ χ
-    (exists_forall_mul_mem_orderLeftIdeal_natCast Ψ hΨ hΨs b) α.symm.toAlgHom β
-    (by simpa only [coe_toCompletedEnveloping, AlgEquiv.coe_toAlgHom] using
-      symm_toCompletedEnveloping α β hαβ) hβ
+  ModuleTower.smoothCentralCharacterTwistInverseIso _ χ _ _ _ _ hβ
 
 /-- Twisting smooth modules with a central character preserves kernels, cokernels and direct
 sums. -/
@@ -164,8 +153,7 @@ abbrev leftLinearSmoothCentralCharacterModulesEquivalenceFunctor :
     letI := smoothCentralCharacterMonoidalLeftAction.{v} χ α β hαβ hβ hχ
     letI := β.discreteCentralCharacterMonoidalLeftAction.{v} χ hβ hχ
     (smoothCentralCharacterModulesEquivalence.{v} χ).functor.LeftLinear (Discrete H) :=
-  ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceFunctor _ χ α β
-    (by simpa only [coe_toCompletedEnveloping] using hαβ) hβ hχ
+  ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceFunctor _ χ α β _ hβ hχ
 
 /-- **Restriction to `U` is equivariant on character fibers**, for the twisting actions of `H`
 through `β` and through `α`, with identity lineators
@@ -174,8 +162,7 @@ abbrev leftLinearSmoothCentralCharacterModulesEquivalenceInverse :
     letI := smoothCentralCharacterMonoidalLeftAction.{v} χ α β hαβ hβ hχ
     letI := β.discreteCentralCharacterMonoidalLeftAction.{v} χ hβ hχ
     (smoothCentralCharacterModulesEquivalence.{v} χ).inverse.LeftLinear (Discrete H) :=
-  ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceInverse _ χ α β
-    (by simpa only [coe_toCompletedEnveloping] using hαβ) hβ hχ
+  ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceInverse _ χ α β _ hβ hχ
 
 end Action
 
