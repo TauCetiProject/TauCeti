@@ -166,29 +166,35 @@ theorem ringSheafAddIso_toSheafify_coeff (U : Opens X)
   have he := NatTrans.congr_app (unit_comparison Γ R) (op U)
   rw [NatTrans.comp_app, ordinaryPresheafForgetIso, Functor.isoWhiskerLeft_inv,
     Functor.whiskerLeft_app, HahnSeries.seriesForgetIso_inv_app] at he
+  -- The left composite is in the presheaf category after forgetting multiplication.
+  -- Its object types and those of the identity on the right agree only after unfolding
+  -- the forgetful functors, so ordinary rw cannot match comp_app and id_comp here.
   erw [NatTrans.comp_app, Functor.whiskerRight_app, Category.id_comp] at he
   -- Forgetting the ring structure preserves the underlying function on sections.
   exact congrArg (fun z ↦ z.val i) (ConcreteCategory.congr_hom he s)
 
 variable {U : Opens X}
 
-variable {Γ} in
-/-- On quasi-compact opens sheafification does not change the ring of series. -/
-def ringEquiv (hU : IsCompact (U : Set X)) :
-    (ringSheaf Γ R).obj.obj (op U) ≃+* HahnSeries Γ (R.obj.obj (op U)) := by
+/-- On a quasi-compact open every section comes from a unique ordinary series. -/
+theorem bijective_toSheafify_app (hU : IsCompact (U : Set X)) :
+    Function.Bijective ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)) := by
   have e := ConcreteCategory.bijective_of_isIso ((ringSheafAddIso Γ R).hom.hom.app (op U))
   let f := equiv (Γ := Γ) ((sheafCompose J forgetRing).obj R) hU
   let g := (toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)
   have he (s : HahnSeries Γ (R.obj.obj (op U))) :
-      f ((ringSheafAddIso Γ R).hom.hom.app (op U) (g s)) = s :=
-    by
-      ext i
-      exact (equiv_coeff _ hU _ i).trans (ringSheafAddIso_toSheafify_coeff Γ R U s i)
+      f ((ringSheafAddIso Γ R).hom.hom.app (op U) (g s)) = s := by
+    ext i
+    exact (equiv_coeff _ hU _ i).trans (ringSheafAddIso_toSheafify_coeff Γ R U s i)
   have hl : Function.LeftInverse (fun y ↦ f ((ringSheafAddIso Γ R).hom.hom.app (op U) y)) g := he
-  have hg : Function.Bijective g :=
-    ⟨hl.injective, fun y ↦ ⟨f ((ringSheafAddIso Γ R).hom.hom.app (op U) y),
+  exact ⟨hl.injective, fun y ↦ ⟨f ((ringSheafAddIso Γ R).hom.hom.app (op U) y),
       e.1 (f.injective (he _))⟩⟩
-  exact (RingEquiv.ofBijective g.hom hg).symm
+
+variable {Γ} in
+/-- On quasi-compact opens sheafification does not change the ring of series. -/
+def ringEquiv (hU : IsCompact (U : Set X)) :
+    (ringSheaf Γ R).obj.obj (op U) ≃+* HahnSeries Γ (R.obj.obj (op U)) :=
+  (RingEquiv.ofBijective ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)).hom
+    (bijective_toSheafify_app Γ R hU)).symm
 
 /-- For two series represented on a common open, the product has the ordinary
 convolution coefficients there. -/
@@ -225,8 +231,9 @@ theorem exists_mul_coeff_of_mem (y z : (ringSheaf Γ R).obj.obj (op U)) {x : X} 
   exact ringSheafAddIso_toSheafify_mul_coeff Γ R _ _ i
 
 theorem ringEquiv_symm_apply (hU : IsCompact (U : Set X)) (s : HahnSeries Γ (R.obj.obj (op U))) :
-    (ringEquiv R hU).symm s = (toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U) s := by
-  rfl
+    (ringEquiv R hU).symm s = (toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U) s :=
+  RingEquiv.ofBijective_apply ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)).hom
+    (bijective_toSheafify_app Γ R hU) s
 
 /-- On a quasi-compact open the additive comparison recovers each coefficient. -/
 @[simp↓]
@@ -305,6 +312,8 @@ theorem ringSheafAddIso_restrict_coeff {V : Opens X} (h : V ≤ U)
       R.obj.map (homOfLE h).op (((ringSheafAddIso Γ R).hom.hom.app (op U) y).val i) := by
   have he := ConcreteCategory.congr_hom
     ((ringSheafAddIso Γ R).hom.hom.naturality (homOfLE h).op) y
+  -- The naturality square uses the underlying additive presheaf. Both forgetful
+  -- functors preserve the function on sections of each restriction map.
   refine (congrArg (fun z ↦ z.val i) he).trans ?_
   let F := (sheafCompose J forgetRing).obj R
   let s := (ringSheafAddIso Γ R).hom.hom.app (op U) y
