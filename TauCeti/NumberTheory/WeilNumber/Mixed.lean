@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.Data.Multiset.Product
 
@@ -58,7 +59,8 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
   the dimension of the weight-`n` part.
 * `TauCeti.isPure_iff_isMixed_and_weightMultiset_eq`: purity of weight `n` is mixedness with
   constant weight multiset `n`.
-* `TauCeti.isMixed_prodMap_iff`, `TauCeti.weightMultiset_prodMap`: direct sums.
+* `TauCeti.isMixed_prodMap_iff`, `TauCeti.weightMultiset_prodMap`, `TauCeti.isMixed_piMap_iff`,
+  `TauCeti.weightMultiset_piMap`: direct sums.
 * `TauCeti.IsMixed.tensorProduct`, `TauCeti.weightMultiset_tensorProduct`: tensor products.
 * `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
@@ -209,6 +211,17 @@ theorem isMixed_iff_of_exact {i : V₁ →ₗ[K] V} {π : V →ₗ[K] V₂} (hi 
 @[simp]
 theorem isMixed_prodMap_iff : IsMixed q (F₁.prodMap F₂) ↔ IsMixed q F₁ ∧ IsMixed q F₂ :=
   isMixed_iff_of_charpoly_eq_mul (LinearMap.charpoly_prodMap F₁ F₂)
+
+/-- An endomorphism of a finite product acting coordinatewise is mixed exactly when each of its
+coordinates is. -/
+@[simp]
+theorem isMixed_piMap_iff {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module K (M i)] [∀ i, FiniteDimensional K (M i)] {f : ∀ i, End K (M i)} :
+    IsMixed q (LinearMap.piMap f) ↔ ∀ i, IsMixed q (f i) := by
+  have := Fintype.ofFinite ι
+  simp only [IsMixed, LinearMap.aroots_charpoly_piMap, Multiset.mem_sum, Finset.mem_univ, true_and,
+    forall_exists_index]
+  exact forall_comm
 
 end Extension
 
@@ -373,6 +386,15 @@ theorem weightMultiset_of_exact {i : V₁ →ₗ[K] V} {π : V →ₗ[K] V₂} (
 theorem weightMultiset_prodMap :
     weightMultiset q (F₁.prodMap F₂) = weightMultiset q F₁ + weightMultiset q F₂ :=
   weightMultiset_of_charpoly_eq_mul (LinearMap.charpoly_prodMap F₁ F₂)
+
+/-- The weight multiset of an endomorphism of a finite product acting coordinatewise is the sum of
+the weight multisets of its coordinates. -/
+@[simp]
+theorem weightMultiset_piMap {ι : Type*} [Fintype ι] {M : ι → Type*} [∀ i, AddCommGroup (M i)]
+    [∀ i, Module K (M i)] [∀ i, FiniteDimensional K (M i)] (f : ∀ i, End K (M i)) :
+    weightMultiset q (LinearMap.piMap f) = ∑ i, weightMultiset q (f i) := by
+  simp only [weightMultiset_def, LinearMap.aroots_charpoly_piMap]
+  exact map_sum (Multiset.mapAddMonoidHom (weilWeight q)) _ _
 
 end Extension
 
