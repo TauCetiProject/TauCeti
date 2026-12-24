@@ -73,6 +73,9 @@ The matching of a diagram `n → m`, read in this way, is the perfect matching
 * `TauCeti.TLDiagram.dragRight_id_one`, `TauCeti.TLDiagram.dragLeft_id_one`,
   `TauCeti.TLDiagram.dragRight_symm_id_one`: dragging a corner of the identity on one strand
   gives the cup or the cap.
+* `TauCeti.TLDiagram.verticalReflect_rowMatching_val`,
+  `TauCeti.TLDiagram.reflect_rowMatching_val`: read row by row, vertical reflection exchanges the
+  bottom and the top row, and horizontal reflection reverses each of them.
 
 ## References
 
@@ -631,6 +634,38 @@ position, straight above it. -/
 theorem id_rowMatching_val (n : ℕ) (x : Fin n ⊕ Fin n) : (id n).rowMatching.val x = x.swap := by
   apply (finSumFinRevEquiv n n (n + n) rfl).injective
   rw [finSumFinRevEquiv_rowMatching_val, id_matching_val, Fin.revPerm_apply, finSumFinRevEquiv_swap]
+
+/-- `TauCeti.TLDiagram.finSumFinRevEquiv_rowMatching_val` with the number `n + m` of boundary points
+written as `k`. -/
+private theorem finSumFinRevEquiv_rowMatching_val_of_eq {k : ℕ} (h : n + m = k) (x : TLDiagram n m)
+    (y : Fin n ⊕ Fin m) :
+    finSumFinRevEquiv n m k h (x.rowMatching.val y) =
+      (PlanarMatching.cast h x.matching).val.val (finSumFinRevEquiv n m k h y) := by
+  subst h
+  simp
+
+/-- Read row by row, vertical reflection exchanges the two rows: the bottom point in position `i`
+becomes the top point in position `i`, and the other way round. -/
+@[simp]
+theorem verticalReflect_rowMatching_val (x : TLDiagram n m) (y : Fin m ⊕ Fin n) :
+    (verticalReflect n m x).rowMatching.val y = (x.rowMatching.val y.swap).swap := by
+  obtain ⟨y, rfl⟩ := Sum.swap_rightInverse.surjective y
+  apply (finSumFinRevEquiv m n (m + n) rfl).injective
+  simp only [finSumFinRevEquiv_rowMatching_val_of_eq, finSumFinRevEquiv_swap,
+    matching_verticalReflect, PlanarMatching.cast_reflect, PlanarMatching.cast_cast,
+    PlanarMatching.reflect_apply_val_apply, Sum.swap_swap]
+
+/-- Read row by row, horizontal reflection reverses each of the two rows. -/
+@[simp]
+theorem reflect_rowMatching_val (x : TLDiagram n m) (y : Fin n ⊕ Fin m) :
+    (reflect n m x).rowMatching.val y =
+      (x.rowMatching.val (y.map Fin.rev Fin.rev)).map Fin.rev Fin.rev := by
+  obtain ⟨y, rfl⟩ := (Fin.rev_surjective.sumMap Fin.rev_surjective) y
+  have hy : (y.map Fin.rev Fin.rev).map Fin.rev Fin.rev = y := by rcases y with i | j <;> simp
+  apply (finSumFinRevEquiv n m (n + m) rfl).injective
+  simp only [finSumFinRevEquiv_rowMatching_val, finSumFinRevEquiv_map_rev, hy, matching_reflect,
+    PlanarMatching.coe_rotate_pow_apply, PerfectMatching.congr_val_apply_apply,
+    PlanarMatching.reflect_apply_val_apply]
 
 end TLDiagram
 

@@ -167,15 +167,6 @@ theorem card_isPlanar (k : ℕ) : Fintype.card {D : BrauerDiagram k // D.IsPlana
   rw [← Fintype.card_congr (PlanarMatching.brauerDiagramEquiv k), ← Nat.card_eq_fintype_card]
   exact PerfectMatching.card_isNoncrossingMatching_eq_catalan (by simp [two_mul])
 
-/-- Two Brauer diagrams are equal when they join the same positions of the counterclockwise
-numbering. -/
-private theorem ext_finSumFinRevEquiv {D D' : BrauerDiagram k}
-    (h : ∀ y, finSumFinRevEquiv k k (k + k) rfl (D.val y) =
-      finSumFinRevEquiv k k (k + k) rfl (D'.val y)) : D = D' :=
-  by
-    ext y
-    exact (finSumFinRevEquiv k k (k + k) rfl).injective (h y)
-
 end BrauerDiagram
 
 /-! ### The Brauer diagram of a Temperley–Lieb diagram -/
@@ -233,10 +224,8 @@ theorem toBrauerDiagram_id (n : ℕ) : (id n).toBrauerDiagram = permToBrauer 1 :
 @[simp]
 theorem toBrauerDiagram_verticalReflect (x : TLDiagram n n) :
     (verticalReflect n n x).toBrauerDiagram = x.toBrauerDiagram.flip := by
-  refine ext_finSumFinRevEquiv fun y => ?_
-  rw [finSumFinRevEquiv_toBrauerDiagram_val, flip_val, finSumFinRevEquiv_swap,
-    finSumFinRevEquiv_toBrauerDiagram_val, finSumFinRevEquiv_swap]
-  simp
+  ext y
+  simp only [toBrauerDiagram_eq_rowMatching, verticalReflect_rowMatching_val, flip_val]
 
 /-- **Horizontal reflection relabels both rows by `Fin.rev`**: the mirror image of a diagram in
 the vertical axis of the rectangle. -/
@@ -244,14 +233,7 @@ the vertical axis of the rectangle. -/
 theorem toBrauerDiagram_reflect (x : TLDiagram n n) :
     (reflect n n x).toBrauerDiagram = x.toBrauerDiagram.relabel Fin.revPerm Fin.revPerm := by
   have hrev : ⇑(Fin.revPerm : Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
-  refine ext_finSumFinRevEquiv fun y => ?_
-  obtain ⟨y, rfl⟩ : ∃ y', Sum.map Fin.revPerm Fin.revPerm y' = y :=
-    ⟨Sum.map Fin.revPerm Fin.revPerm y, by rcases y with i | j <;> simp⟩
-  rw [relabel_val_map, hrev, finSumFinRevEquiv_toBrauerDiagram_val, finSumFinRevEquiv_map_rev,
-    finSumFinRevEquiv_map_rev, finSumFinRevEquiv_toBrauerDiagram_val]
-  simp only [matching_reflect, PlanarMatching.coe_rotate_pow_apply,
-    PlanarMatching.coe_reflect_apply, PerfectMatching.congr_trans]
-  exact PerfectMatching.congr_val_apply_apply _ _ _
+  ext (i | j) <;> simp [toBrauerDiagram_eq_rowMatching, hrev]
 
 end TLDiagram
 

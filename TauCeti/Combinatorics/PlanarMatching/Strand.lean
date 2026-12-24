@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Glue
 public import TauCeti.Combinatorics.PlanarMatching.Associativity
-import all TauCeti.Combinatorics.PlanarMatching.Glue
 
 /-!
 # The strands and the circles of a composite of Temperley–Lieb diagrams
@@ -29,33 +28,17 @@ after the other. This file shows that it is the composite one reads off the pict
   circles closed by the contractions, the exponent of the loop value in the linear Temperley–Lieb
   category (`TauCeti.TLDiagram.glueMiddleCircles_append_eq_ncard_closedComponents`).
 
+So the matching and the circles of a composite can be found by following arcs, without contracting
+any pair of points.
+
 For three diagrams `f`, `g`, `h` stacked on top of each other, gluing `f` to `g` and then the result
 to `h` closes as many circles as gluing `g` to `h` and then `f` to the result
 (`TauCeti.TLDiagram.ncard_closedComponents_add_ncard_closedComponents_comp`).
 
-## Implementation notes
-
-The proof does not follow paths. It uses the labellings of the points of the graph by a type `L`
-that are constant along the arcs. Contracting the pair of points at a middle point removes that
-middle point. A labelling constant along the arcs restricts to the remaining points, where it is
-constant along the arcs of the contracted matching. Conversely, such a labelling of the remaining
-points extends to the removed middle point: its label there is forced when an arc joins the middle
-point to another point, and it is free when the two contracted points are joined to each other,
-which is when the contraction closes a circle. By induction, two facts follow.
-
-* A labelling constant along the arcs has the same label at two outer points joined by the
-  composite. Labelling each point by its connected component shows that a path connects the two.
-* A labelling of the outer points that is constant along the arcs of the composite has
-  `Nat.card L ^ c` extensions, where `c` is the number of circles closed. In particular the
-  labelling by `Prop` that marks the two ends of one arc of the composite extends, so no path leads
-  from them to another outer point. Comparing the count for `L = Prop` with
-  `TauCeti.PerfectMatching.natCard_labelling_eq_pow_ncard_closedComponents` identifies `c`.
-
-For Brauer diagrams the second fact is `TauCeti.BrauerDiagram.natCard_middleLabelling`.
-
-The contractions are computed through the partner numbers of the boundary points, using the private
-index arithmetic of `TauCeti.Combinatorics.PlanarMatching.Glue`, which this file imports with
-`import all`.
+For two Brauer diagrams on the same number of strands, `TauCeti.composeDiagram_val_eq_iff` describes
+the strands of the composite, `TauCeti.middleLoopCount` counts the closed loops, and
+`TauCeti.BrauerDiagram.natCard_middleLabelling` counts the extensions to the middle row, constant
+along the arcs, of a labelling of the outer points that is constant along the arcs of the composite.
 
 ## References
 
@@ -97,7 +80,7 @@ private theorem vertex_eq_inr_inr_iff {hK : K = n + m + (m + p)} {u : Fin K} {c 
   unfold vertex
   split_ifs <;> simp [Fin.ext_iff] <;> omega
 
-/-- With no middle point, the points of the glued graph are the outer points. -/
+/-- With no middle point, each boundary point sits at the outer point in the same position. -/
 private theorem vertex_zero {hK : K = n + 0 + (0 + p)} (u : Fin K) :
     vertex 0 hK u =
       ((finSumFinRevEquiv n p (n + p) rfl).symm (Fin.cast (by omega) u)).map id .inr := by
@@ -126,22 +109,22 @@ variable {hK : k + 2 = n + (m + 1) + (m + 1 + p)} {hk : k = n + m + (m + p)} {a 
 
 /-- Every boundary point other than the contracted pair `a`, `a + 1` keeps its place in the glued
 graph when the points are renumbered. -/
-private theorem vertex_eq_addMiddle (ha : (a : ℕ) = n + m) {i : Fin k} {u : Fin (k + 2)}
-    (hu : (u : ℕ) = skipN a i) : vertex (m + 1) hK u = addMiddle (vertex m hk i) := by
-  rw [skipN] at hu
+private theorem vertex_skipPair (ha : (a : ℕ) = n + m) (i : Fin k) :
+    vertex (m + 1) hK (a.skipPair i) = addMiddle (vertex m hk i) := by
+  have hi := Fin.val_skipPair a i
   rcases hv : vertex m hk i with i' | j | c
   · rw [vertex_eq_inl_iff] at hv
     refine vertex_eq_inl_iff.mpr ?_
     simp only [id]
-    split_ifs at hu <;> omega
+    split_ifs at hi <;> omega
   · rw [vertex_eq_inr_inl_iff] at hv
     refine vertex_eq_inr_inl_iff.mpr ?_
     simp only [Fin.val_succ]
-    split_ifs at hu <;> omega
+    split_ifs at hi <;> omega
   · rw [vertex_eq_inr_inr_iff] at hv
     refine vertex_eq_inr_inr_iff.mpr ?_
     simp only [id]
-    split_ifs at hu <;> omega
+    split_ifs at hi <;> omega
 
 private theorem vertex_castSucc (ha : (a : ℕ) = n + m) :
     vertex (m + 1) hK a.castSucc = .inr (.inl 0) :=
@@ -151,45 +134,17 @@ private theorem vertex_succ (ha : (a : ℕ) = n + m) :
     vertex (m + 1) hK a.succ = .inr (.inl 0) :=
   vertex_eq_inr_inl_iff.mpr (.inr (by simp; omega))
 
-private theorem eq_castSucc_or_eq_succ_or_exists_eq_skipN (a : Fin (k + 1)) (u : Fin (k + 2)) :
-    u = a.castSucc ∨ u = a.succ ∨ ∃ i : Fin k, (u : ℕ) = skipN a i := by
-  simp only [Fin.ext_iff, Fin.val_castSucc, Fin.val_succ]
-  by_cases h₁ : (u : ℕ) = a
-  · exact .inl h₁
-  by_cases h₂ : (u : ℕ) = a + 1
-  · exact .inr (.inl h₂)
-  · refine .inr (.inr ⟨⟨unskipN a u, ?_⟩, (skipN_unskipN h₁ h₂).symm⟩)
-    unfold unskipN
-    split_ifs <;> omega
-
-/-- The partner `w` of a point `u` after the contraction of `a` and `a + 1`: a point joined to one
-of the two contracted points is now joined to the partner of the other one, and every other point
-keeps its partner. -/
-private theorem eq_val_of_eq_skipN_contract (z : PlanarMatching (k + 2)) {i : Fin k}
-    {u w : Fin (k + 2)} (hu : (u : ℕ) = skipN a i)
-    (hw : (w : ℕ) = skipN a ((z.contract a).val.val i)) :
-    z.val.val u = a.castSucc ∧ w = z.val.val a.succ ∨
-      z.val.val u = a.succ ∧ w = z.val.val a.castSucc ∨ w = z.val.val u := by
-  have hi := skipN_lt_and_ne (a := a) i.isLt
-  have hj := joinN_pv_ne z a hi.2.1 hi.2.2
-  have hl := pv_coe z a.castSucc
-  have hr := pv_coe z a.succ
-  rw [Fin.val_castSucc] at hl
-  rw [Fin.val_succ] at hr
-  rw [← pv_coe, pv_contract _ _ i.isLt, skipN_unskipN hj.1 hj.2, ← hu, pv_coe, joinN, hl, hr] at hw
-  simp only [Fin.ext_iff, Fin.val_castSucc, Fin.val_succ]
-  split_ifs at hw with h₁ h₂
-  · exact .inl ⟨h₁, hw⟩
-  · exact .inr (.inl ⟨h₂, hw⟩)
-  · exact .inr (.inr hw)
-
 end Contract
 
 /-! ### Labellings constant along the arcs -/
 
+-- The strands and the circles are detected by labellings, without following a path. Contracting a
+-- pair of glued points removes a middle point. A labelling of the other points extends to it in one
+-- way when an arc leads from it to another point, and freely when the contraction closes a circle.
+
 /-- A labelling of the points of the glued graph is constant along the arcs of the planar
 matching `z` that is glued across the middle. -/
-private def IsLabelling (m : ℕ) (hK : K = n + m + (m + p)) (z : PlanarMatching K)
+private def IsLabeling (m : ℕ) (hK : K = n + m + (m + p)) (z : PlanarMatching K)
     (h : Fin n ⊕ Fin m ⊕ Fin p → L) : Prop :=
   ∀ u, h (vertex m hK (z.val.val u)) = h (vertex m hK u)
 
@@ -223,77 +178,69 @@ variable {hK : k + 2 = n + (m + 1) + (m + 1 + p)} {hk : k = n + m + (m + p)} {a 
 /-- **Contracting a middle point.** A labelling is constant along the arcs of `z` exactly when it is
 constant along the arcs of the contracted matching and the removed middle point has the label of the
 point that the arc at `a` leads to. -/
-private theorem isLabelling_succ_iff (ha : (a : ℕ) = n + m) {z : PlanarMatching (k + 2)}
+private theorem isLabeling_succ_iff (ha : (a : ℕ) = n + m) {z : PlanarMatching (k + 2)}
     {h : Fin n ⊕ Fin (m + 1) ⊕ Fin p → L} :
-    IsLabelling (m + 1) hK z h ↔
-      IsLabelling m hk (z.contract a) (h ∘ addMiddle) ∧
+    IsLabeling (m + 1) hK z h ↔
+      IsLabeling m hk (z.contract a) (h ∘ addMiddle) ∧
         h (vertex (m + 1) hK (z.val.val a.castSucc)) = h (.inr (.inl 0)) := by
   have hl : vertex (m + 1) hK a.castSucc = .inr (.inl 0) := vertex_castSucc ha
   have hr : vertex (m + 1) hK a.succ = .inr (.inl 0) := vertex_succ ha
-  -- The points `u` and `w` of `z` are the point `i` and its partner after the contraction.
-  have hlt (i : Fin k) : skipN a i < k + 2 := (skipN_lt_and_ne i.isLt).1
   constructor
   · refine fun hh => ⟨fun i => ?_, by rw [hh, hl]⟩
-    let u : Fin (k + 2) := ⟨skipN a i, hlt i⟩
-    let w : Fin (k + 2) := ⟨skipN a ((z.contract a).val.val i), hlt _⟩
-    rw [Function.comp_apply, Function.comp_apply,
-      ← vertex_eq_addMiddle (hK := hK) ha (u := w) rfl,
-      ← vertex_eq_addMiddle (hK := hK) ha (u := u) rfl]
-    obtain ⟨hu, hw⟩ | ⟨hu, hw⟩ | hw :=
-      eq_val_of_eq_skipN_contract z (i := i) (u := u) (w := w) rfl rfl
-    · rw [hw, hh, hr, ← hl, ← hu, hh]
-    · rw [hw, hh, hl, ← hr, ← hu, hh]
-    · rw [hw, hh]
+    simp only [Function.comp_apply, ← vertex_skipPair (hK := hK) ha, skipPair_contract_val]
+    split_ifs with h₁ h₂
+    · rw [hh, hr, ← hl, ← h₁, hh]
+    · rw [hh, hl, ← hr, ← h₂, hh]
+    · rw [hh]
   · rintro ⟨hh, h₀⟩
-    have key {i : Fin k} {u : Fin (k + 2)} (hu : (u : ℕ) = skipN a i) :
-        h (vertex (m + 1) hK (z.val.val u)) = h (vertex (m + 1) hK u) := by
-      let w : Fin (k + 2) := ⟨skipN a ((z.contract a).val.val i), hlt _⟩
+    have key (i : Fin k) : h (vertex (m + 1) hK (z.val.val (a.skipPair i))) =
+        h (vertex (m + 1) hK (a.skipPair i)) := by
       have hi := hh i
-      rw [Function.comp_apply, Function.comp_apply,
-        ← vertex_eq_addMiddle (hK := hK) ha (u := w) rfl,
-        ← vertex_eq_addMiddle (hK := hK) ha hu] at hi
-      obtain ⟨hu', -⟩ | ⟨hu', hw⟩ | hw := eq_val_of_eq_skipN_contract z hu (w := w) rfl
-      · rw [hu', hl, ← h₀, z.val.apply_eq_of_apply_eq hu']
-      · rw [hu', hr, ← h₀, ← hw, hi]
-      · rw [← hw, hi]
+      simp only [Function.comp_apply, ← vertex_skipPair (hK := hK) ha, skipPair_contract_val] at hi
+      split_ifs at hi with h₁ h₂
+      · rw [h₁, hl, ← h₀, z.val.apply_eq_of_apply_eq h₁]
+      · rw [h₂, hr, ← h₀, hi]
+      · exact hi
     intro u
-    obtain rfl | rfl | ⟨i, hu⟩ := eq_castSucc_or_eq_succ_or_exists_eq_skipN a u
-    · rw [h₀, hl]
-    · obtain hj | hj | ⟨j, hj⟩ := eq_castSucc_or_eq_succ_or_exists_eq_skipN a (z.val.val a.succ)
-      · rw [hj, hl, hr]
-      · exact absurd hj (z.val.apply_ne _)
-      · rw [← key hj, z.val.apply_apply]
-    · exact key hu
+    by_cases h₁ : u = a.castSucc
+    · rw [h₁, h₀, hl]
+    by_cases h₂ : u = a.succ
+    · subst h₂
+      by_cases h₃ : z.val.val a.succ = a.castSucc
+      · rw [h₃, hl, hr]
+      · obtain ⟨j, hj⟩ := Fin.exists_skipPair_eq a h₃ (z.val.apply_ne _)
+        rw [← hj, ← key j, hj, z.val.apply_apply]
+    · obtain ⟨i, rfl⟩ := Fin.exists_skipPair_eq a h₁ h₂
+      exact key i
 
 /-- The labellings with given labels `o` at the outer points are as many as those of the contracted
 matching, times the number of labels if the contraction closes a circle. -/
-private theorem natCard_isLabelling_succ (ha : (a : ℕ) = n + m) (z : PlanarMatching (k + 2))
+private theorem natCard_isLabeling_succ (ha : (a : ℕ) = n + m) (z : PlanarMatching (k + 2))
     (o : Fin n ⊕ Fin p → L) :
     Nat.card {h : Fin n ⊕ Fin (m + 1) ⊕ Fin p → L //
-        IsLabelling (m + 1) hK z h ∧ ∀ x, h (x.map id .inr) = o x} =
+        IsLabeling (m + 1) hK z h ∧ ∀ x, h (x.map id .inr) = o x} =
       Nat.card {h : Fin n ⊕ Fin m ⊕ Fin p → L //
-        IsLabelling m hk (z.contract a) h ∧ ∀ x, h (x.map id .inr) = o x} *
+        IsLabeling m hk (z.contract a) h ∧ ∀ x, h (x.map id .inr) = o x} *
         if z.val.val a.castSucc = a.succ then Nat.card L else 1 := by
   by_cases hz : z.val.val a.castSucc = a.succ
   · -- The two contracted points are joined to each other: the label at the middle point is free.
     rw [ite_eq_left hz, ← Nat.card_prod]
     refine Nat.card_congr ((splitMiddle.subtypeEquiv fun h => ?_).trans
       Equiv.prodSubtypeFstEquivSubtypeProd)
-    rw [isLabelling_succ_iff (hk := hk) ha, hz, vertex_succ ha]
+    rw [isLabeling_succ_iff (hk := hk) ha, hz, vertex_succ ha]
     simp [splitMiddle, addMiddle_map]
   · -- An arc joins the middle point to another point, whose label it must have.
-    obtain ⟨j, hj⟩ := ((eq_castSucc_or_eq_succ_or_exists_eq_skipN a _).resolve_left
-      (z.val.apply_ne _)).resolve_left hz
+    obtain ⟨j, hj⟩ := Fin.exists_skipPair_eq a (z.val.apply_ne _) hz
     have hv (h : Fin n ⊕ Fin (m + 1) ⊕ Fin p → L) :
         h (vertex (m + 1) hK (z.val.val a.castSucc)) = (h ∘ addMiddle) (vertex m hk j) := by
-      rw [vertex_eq_addMiddle (hk := hk) ha hj, Function.comp_apply]
+      rw [← hj, vertex_skipPair (hk := hk) ha, Function.comp_apply]
     rw [ite_eq_right hz, mul_one]
     refine Nat.card_congr
       { toFun := fun h => ⟨h.val ∘ addMiddle,
-          ((isLabelling_succ_iff (hk := hk) ha).mp h.property.1).1,
+          ((isLabeling_succ_iff (hk := hk) ha).mp h.property.1).1,
           fun x => by rw [Function.comp_apply, addMiddle_map, h.property.2]⟩
         invFun := fun h => ⟨splitMiddle.symm (h.val, h.val (vertex m hk j)),
-          (isLabelling_succ_iff (hk := hk) ha).mpr ⟨?_, ?_⟩, fun x => ?_⟩
+          (isLabeling_succ_iff (hk := hk) ha).mpr ⟨?_, ?_⟩, fun x => ?_⟩
         left_inv := fun h => Subtype.ext (splitMiddle.symm_apply_eq.mpr (Prod.ext rfl ?_))
         right_inv := fun h => Subtype.ext (splitMiddle_symm_comp_addMiddle _ _) }
     · rw [splitMiddle_symm_comp_addMiddle]
@@ -302,14 +249,14 @@ private theorem natCard_isLabelling_succ (ha : (a : ℕ) = n + m) (z : PlanarMat
         (splitMiddle_symm_apply_zero _ _).symm)
     · rw [← addMiddle_map, ← Function.comp_apply (f := splitMiddle.symm _),
         splitMiddle_symm_comp_addMiddle, h.property.2]
-    · exact (hv h.val).symm.trans ((isLabelling_succ_iff (hk := hk) ha).mp h.property.1).2
+    · exact (hv h.val).symm.trans ((isLabeling_succ_iff (hk := hk) ha).mp h.property.1).2
 
 end Contract
 
 /-- **Labels are carried along the strands**: a labelling constant along the arcs of `z` has the
 same label at two outer points joined by the glued matching. -/
-private theorem IsLabelling.apply_glueMiddle : ∀ (m : ℕ) {K : ℕ} (hK : K = n + m + (m + p))
-    (z : PlanarMatching K) (h : Fin n ⊕ Fin m ⊕ Fin p → L), IsLabelling m hK z h →
+private theorem IsLabeling.apply_glueMiddle : ∀ (m : ℕ) {K : ℕ} (hK : K = n + m + (m + p))
+    (z : PlanarMatching K) (h : Fin n ⊕ Fin m ⊕ Fin p → L), IsLabeling m hK z h →
       ∀ u, h (((finSumFinRevEquiv n p (n + p) rfl).symm
           ((glueMiddle m (cast hK z)).val.val u)).map id .inr) =
         h (((finSumFinRevEquiv n p (n + p) rfl).symm u).map id .inr)
@@ -320,21 +267,21 @@ private theorem IsLabelling.apply_glueMiddle : ∀ (m : ℕ) {K : ℕ} (hK : K =
     exact hh u
   | m + 1, K, hK, z, h, hh, u => by
     obtain rfl : K = n + m + (m + p) + 2 := by omega
-    have := IsLabelling.apply_glueMiddle m rfl (z.contract ⟨n + m, by omega⟩) _
-      ((isLabelling_succ_iff (hK := hK) rfl).mp hh).1 u
+    have := IsLabeling.apply_glueMiddle m rfl (z.contract ⟨n + m, by omega⟩) _
+      ((isLabeling_succ_iff (hK := hK) rfl).mp hh).1 u
     rw [glueMiddle_succ, cast_cast, cast_refl, Equiv.refl_apply]
     simpa only [cast_refl, Equiv.refl_apply, Function.comp_apply, addMiddle_map] using this
 
 /-- **Each circle carries a free label**: a labelling `o` of the outer points that is constant along
 the arcs of the glued matching has `Nat.card L ^ c` extensions to a labelling constant along the
 arcs of `z`, where `c` is the number of circles closed by the gluing. -/
-private theorem natCard_isLabelling : ∀ (m : ℕ) {K : ℕ} (hK : K = n + m + (m + p))
+private theorem natCard_isLabeling : ∀ (m : ℕ) {K : ℕ} (hK : K = n + m + (m + p))
     (z : PlanarMatching K) (o : Fin n ⊕ Fin p → L),
       (∀ u, o ((finSumFinRevEquiv n p (n + p) rfl).symm
           ((glueMiddle m (cast hK z)).val.val u)) =
         o ((finSumFinRevEquiv n p (n + p) rfl).symm u)) →
       Nat.card {h : Fin n ⊕ Fin m ⊕ Fin p → L //
-        IsLabelling m hK z h ∧ ∀ x, h (x.map id .inr) = o x} =
+        IsLabeling m hK z h ∧ ∀ x, h (x.map id .inr) = o x} =
         Nat.card L ^ glueMiddleCircles m (cast hK z)
   | 0, K, hK, z, o, ho => by
     rw [glueMiddleCircles_zero, pow_zero, Nat.card_eq_one_iff_unique]
@@ -352,8 +299,8 @@ private theorem natCard_isLabelling : ∀ (m : ℕ) {K : ℕ} (hK : K = n + m + 
   | m + 1, K, hK, z, o, ho => by
     obtain rfl : K = n + m + (m + p) + 2 := by omega
     rw [glueMiddle_succ, cast_cast, cast_refl, Equiv.refl_apply] at ho
-    rw [natCard_isLabelling_succ (hk := rfl) (a := ⟨n + m, by omega⟩) rfl,
-      natCard_isLabelling m rfl _ o (by simpa using ho), glueMiddleCircles_succ, pow_add]
+    rw [natCard_isLabeling_succ (hk := rfl) (a := ⟨n + m, by omega⟩) rfl,
+      natCard_isLabeling m rfl _ o (by simpa using ho), glueMiddleCircles_succ, pow_add]
     simp [pow_ite]
 
 end PlanarMatching
@@ -380,10 +327,11 @@ private theorem vertex_natAdd (y : Fin m ⊕ Fin p) :
   · exact vertex_eq_inr_inl_iff.mpr (.inr (by simp))
   · exact vertex_eq_inr_inr_iff.mpr (by simp; omega)
 
-/-- The arcs of the juxtaposed matchings of `f` and `g` are the edges of the glued graph. -/
-private theorem isLabelling_append_iff (f : TLDiagram n m) (g : TLDiagram m p) {L : Type*}
+/-- A labelling is constant along the arcs of the juxtaposed matchings of `f` and `g` exactly when
+it is constant along the edges of the glued graph. -/
+private theorem isLabeling_append_iff (f : TLDiagram n m) (g : TLDiagram m p) {L : Type*}
     {h : Fin n ⊕ Fin m ⊕ Fin p → L} :
-    IsLabelling m rfl (f.matching.append g.matching) h ↔
+    IsLabeling m rfl (f.matching.append g.matching) h ↔
       ∀ ⦃a b⦄, (f.rowMatching.glueGraph g.rowMatching).Adj a b → h a = h b := by
   simp only [glueGraph_adj_iff]
   constructor
@@ -403,6 +351,16 @@ private theorem isLabelling_append_iff (f : TLDiagram n m) (g : TLDiagram m p) {
       rw [append_val_natAdd, ← finSumFinRevEquiv_rowMatching_val, vertex_natAdd, vertex_natAdd]
       exact (hh (.inr ⟨y, rfl, rfl⟩)).symm
 
+/-- The matching glued across the middle joins two positions exactly when the composite, read row by
+row, joins the outer points at these positions. -/
+private theorem finSumFinRevEquiv_symm_glueMiddle_append_val (f : TLDiagram n m)
+    (g : TLDiagram m p) (u : Fin (n + p)) :
+    (finSumFinRevEquiv n p (n + p) rfl).symm
+        ((glueMiddle m (f.matching.append g.matching)).val.val u) =
+      (f.comp g).rowMatching.val ((finSumFinRevEquiv n p (n + p) rfl).symm u) := by
+  rw [Equiv.symm_apply_eq, finSumFinRevEquiv_rowMatching_val, matching_comp,
+    Equiv.apply_symm_apply]
+
 /-- **Labels are carried along the strands of a composite**: a labelling of a stack that is constant
 along the arcs has the same label at two outer points joined by the composite. -/
 private theorem apply_comp_rowMatching_val (f : TLDiagram n m) (g : TLDiagram m p) {L : Type*}
@@ -410,33 +368,31 @@ private theorem apply_comp_rowMatching_val (f : TLDiagram n m) (g : TLDiagram m 
     (hh : ∀ ⦃a b⦄, (f.rowMatching.glueGraph g.rowMatching).Adj a b → h a = h b)
     (x : Fin n ⊕ Fin p) :
     h (((f.comp g).rowMatching.val x).map _root_.id .inr) = h (x.map _root_.id .inr) := by
-  have := ((isLabelling_append_iff f g).mpr hh).apply_glueMiddle m rfl _ _
+  have := ((isLabeling_append_iff f g).mpr hh).apply_glueMiddle m rfl _ _
     (finSumFinRevEquiv n p (n + p) rfl x)
-  rwa [PlanarMatching.cast_refl, Equiv.refl_apply, ← matching_comp,
-    ← finSumFinRevEquiv_rowMatching_val, Equiv.symm_apply_apply, Equiv.symm_apply_apply] at this
+  simpa only [PlanarMatching.cast_refl, Equiv.refl_apply, Equiv.symm_apply_apply,
+    finSumFinRevEquiv_symm_glueMiddle_append_val] using this
 
 /-- **Each circle closed in the middle carries a free label**: labels `o` at the outer points that
 are constant along the arcs of the composite have `Nat.card L ^ c` extensions to a labelling of the
 stack constant along the arcs, where `c` is the number of circles closed in the middle. -/
-private theorem natCard_labelling_stack (f : TLDiagram n m) (g : TLDiagram m p) {L : Type*}
+private theorem natCard_labeling_stack (f : TLDiagram n m) (g : TLDiagram m p) {L : Type*}
     {o : Fin n ⊕ Fin p → L} (ho : ∀ x, o ((f.comp g).rowMatching.val x) = o x) :
     Nat.card {h : Fin n ⊕ Fin m ⊕ Fin p → L //
       (∀ ⦃a b⦄, (f.rowMatching.glueGraph g.rowMatching).Adj a b → h a = h b) ∧
         ∀ x, h (x.map _root_.id .inr) = o x} =
       Nat.card L ^ glueMiddleCircles m (f.matching.append g.matching) := by
-  have := natCard_isLabelling m rfl (f.matching.append g.matching) o fun u => by
-    obtain ⟨x, rfl⟩ := (finSumFinRevEquiv n p (n + p) rfl).surjective u
-    rw [PlanarMatching.cast_refl, Equiv.refl_apply, ← matching_comp,
-      ← finSumFinRevEquiv_rowMatching_val, Equiv.symm_apply_apply, Equiv.symm_apply_apply, ho]
-  simpa only [isLabelling_append_iff, PlanarMatching.cast_refl, Equiv.refl_apply] using this
+  have := natCard_isLabeling m rfl (f.matching.append g.matching) o fun u => by
+    simpa only [PlanarMatching.cast_refl, Equiv.refl_apply,
+      finSumFinRevEquiv_symm_glueMiddle_append_val] using ho _
+  simpa only [isLabeling_append_iff, PlanarMatching.cast_refl, Equiv.refl_apply] using this
 
 /-! ### The strands and the circles of a composite -/
 
 /-- **The strands of a composite.** The composite `f ≫ g`, with `g` stacked on top of `f`, joins two
 outer boundary points exactly when they are distinct and a path along the arcs of `f` and `g`
-connects them. The outer points are the bottom points of `f` and the top points of `g`. The points
-of the path other than its two ends lie in the middle row, where the top point `j` of `f` is glued
-to the bottom point `j` of `g`, both counted from the left. -/
+connects them. The outer points are the bottom points of `f` and the top points of `g`, and the top
+point `j` of `f` is glued to the bottom point `j` of `g`, both counted from the left. -/
 theorem comp_rowMatching_val_eq_iff (f : TLDiagram n m) (g : TLDiagram m p)
     {x y : Fin n ⊕ Fin p} :
     (f.comp g).rowMatching.val x = y ↔
@@ -450,7 +406,7 @@ theorem comp_rowMatching_val_eq_iff (f : TLDiagram n m) (g : TLDiagram m p)
       (fun a b => SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj) x).symm
   · rintro ⟨hne, hr⟩
     -- Mark the two ends of the arc of the composite at `x`, and extend the marking to the stack.
-    have hcard := natCard_labelling_stack f g
+    have hcard := natCard_labeling_stack f g
       (o := fun y => y = x ∨ y = (f.comp g).rowMatching.val x) fun y => by
         rw [(f.comp g).rowMatching.apply_eq_comm, (f.comp g).rowMatching.val.injective.eq_iff,
           or_comm, eq_comm (b := y)]
@@ -468,8 +424,8 @@ theorem glueMiddleCircles_append_eq_ncard_closedComponents (f : TLDiagram n m)
     glueMiddleCircles m (f.matching.append g.matching) =
       (f.rowMatching.closedComponents g.rowMatching).ncard := by
   -- Both numbers count the markings of the stack that vanish at the outer points.
-  have h₁ := natCard_labelling_stack f g (o := fun _ => False) fun _ => rfl
-  have h₂ := natCard_labelling_eq_pow_ncard_closedComponents (D := f.rowMatching)
+  have h₁ := natCard_labeling_stack f g (o := fun _ => False) fun _ => rfl
+  have h₂ := natCard_labeling_eq_pow_ncard_closedComponents (D := f.rowMatching)
     (E := g.rowMatching) (o := fun _ => False) fun _ _ _ => rfl
   rw [h₁, Nat.card_eq_fintype_card, Fintype.card_prop] at h₂
   exact Nat.pow_right_injective le_rfl h₂
@@ -495,11 +451,16 @@ theorem ncard_closedComponents_add_ncard_closedComponents_comp (f : TLDiagram n 
   simp only [circles_comp_eq_add_ncard_closedComponents] at this
   omega
 
-/-- Stacking the cap on top of the cup closes the two middle points up into a single circle. -/
-example : (cup.rowMatching.closedComponents cap.rowMatching).ncard = 1 := by
-  have h := congrArg circles cup_comp_cap
-  rw [circles_comp_eq_add_ncard_closedComponents] at h
-  simpa using h
+/-- Stacking the cap on top of the cup closes the two middle points up into a single circle. This
+circle is one edge of the stack and not a cycle, which has at least three points. -/
+example : (cup.rowMatching.closedComponents cap.rowMatching).ncard = 1 ∧
+    ∀ v (w : (cup.rowMatching.glueGraph cap.rowMatching).Walk v v), ¬w.IsCycle := by
+  refine ⟨?_, fun v w hw => ?_⟩
+  · have h := congrArg circles cup_comp_cap
+    rw [circles_comp_eq_add_ncard_closedComponents] at h
+    simpa using h
+  · have := hw.three_le_length.trans hw.length_le_natCard
+    simp at this
 
 end TLDiagram
 

@@ -33,7 +33,7 @@ A labelling of the points that is constant along the arcs has one value on each 
 the outer points, if they agree at any two connected outer points, determine it on every component
 that is not closed and leave it free on each closed component. So the closed components are counted
 by the extensions of such labels
-(`TauCeti.PerfectMatching.natCard_labelling_eq_pow_ncard_closedComponents`).
+(`TauCeti.PerfectMatching.natCard_labeling_eq_pow_ncard_closedComponents`).
 
 ## Main definitions
 
@@ -48,7 +48,7 @@ by the extensions of such labels
   `γ`.
 * `TauCeti.PerfectMatching.mem_closedComponents_iff_forall_ne`: the closed components are those
   containing no outer point.
-* `TauCeti.PerfectMatching.natCard_labelling_eq_pow_ncard_closedComponents`: when there are finitely
+* `TauCeti.PerfectMatching.natCard_labeling_eq_pow_ncard_closedComponents`: when there are finitely
   many closed components, labels at the outer points that agree at connected outer points have
   `Nat.card L ^ c` extensions to a labelling constant along the arcs, where `c` is the number of
   closed components.
@@ -142,31 +142,18 @@ along the arcs number `Nat.card L` to the power of the number of closed componen
 component contains an outer point, which fixes its label. For an infinite `L` both sides are `1`
 when there is no closed component and `0`, the value of `Nat.card` on infinite types, when there is
 one. -/
-theorem natCard_labelling_eq_pow_ncard_closedComponents {L : Type*} [Finite (D.closedComponents E)]
+theorem natCard_labeling_eq_pow_ncard_closedComponents {L : Type*} [Finite (D.closedComponents E)]
     {o : α ⊕ γ → L}
     (ho : ∀ ⦃x y⦄, (D.glueGraph E).Reachable (x.map id .inr) (y.map id .inr) → o x = o y) :
     Nat.card {f : α ⊕ β ⊕ γ → L // (∀ ⦃a b⦄, (D.glueGraph E).Adj a b → f a = f b) ∧
         ∀ x : α ⊕ γ, f (x.map id .inr) = o x} =
       Nat.card L ^ (D.closedComponents E).ncard := by
-  classical
-  have hC (C : {C // C ∉ D.closedComponents E}) :
-      ∃ x : α ⊕ γ, (D.glueGraph E).connectedComponentMk (x.map id .inr) = C.val :=
-    not_forall_not.mp (mt mem_closedComponents_iff_forall_ne.mpr C.property)
-  choose x hx using hC
-  rw [← Nat.card_coe_set_eq, ← Nat.card_fun]
-  -- A labelling constant along the arcs is a function on the components, and the condition at the
-  -- outer points prescribes its values off the closed components.
-  let e := SimpleGraph.ConnectedComponent.funEquiv (D.glueGraph E) L
-  refine Nat.card_congr (((Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm.trans
-    (e.subtypeEquiv fun g => ?_).symm).trans
-    ((Equiv.subtypePreimage (· ∉ D.closedComponents E) (o ∘ x)).trans
-      (Equiv.arrowCongr (Equiv.subtypeEquivRight fun C => not_not) (.refl L))))
-  simp only [e, SimpleGraph.ConnectedComponent.funEquiv_apply_coe]
-  refine ⟨fun h y => ?_, fun h => funext fun C => ?_⟩
-  · have hy : (D.glueGraph E).connectedComponentMk (y.map id .inr) ∉ D.closedComponents E :=
-      fun hy => mem_closedComponents_iff_forall_ne.mp hy y rfl
-    exact (congrFun h ⟨_, hy⟩).trans (ho (SimpleGraph.ConnectedComponent.exact (hx ⟨_, hy⟩)))
-  · rw [Function.comp_apply, Function.comp_apply, ← hx C, h]
+  have e : D.closedComponents E ≃ {C : (D.glueGraph E).ConnectedComponent //
+      ∀ x : α ⊕ γ, (D.glueGraph E).connectedComponentMk (x.map id .inr) ≠ C} :=
+    Equiv.subtypeEquivRight fun _ => mem_closedComponents_iff_forall_ne
+  have := Finite.of_equiv _ e
+  rw [← Nat.card_coe_set_eq, Nat.card_congr e]
+  exact (D.glueGraph E).natCard_subtype_forall_adj_eq_and_forall_apply_eq _ ho
 
 end PerfectMatching
 
