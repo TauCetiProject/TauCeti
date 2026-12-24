@@ -45,6 +45,8 @@ and `b` is a value of the Lang map of the `n`-th iterate of the endomorphism of 
 ## Main results
 
 * `MulEquiv.rTensor_intDualAddEquiv_intDualAverage`: the average is invariant under `s`.
+* `MonoidHom.toAdd_toIntDual_comp`, `MonoidHom.ofIntDual_comp`,
+  `MulEquiv.rTensor_dualMap_intDualAverage`: naturality in `X`.
 * `MonoidHom.ker_toIntDual_subset_range_commutatorMap`: the kernel of `b ↦ o ∘ b` consists of
   values of the Lang map.
 
@@ -170,6 +172,24 @@ theorem toIntDual_surjective {o : U →* Multiplicative ℤ} (ho : Surjective o)
     let ⟨_, hu⟩ := ho (.ofAdd 1)
     ⟨_, toIntDual_ofIntDual hu l⟩
 
+variable {Y : Type*} [CommGroup Y]
+
+/-- **Naturality in the character group**: composition with `f : X →* Y` corresponds to the dual
+map of `f`. -/
+theorem toAdd_toIntDual_comp (o : U →* Multiplicative ℤ) (b : Y →* U) (f : X →* Y) :
+    (toIntDual o (b.comp f)).toAdd =
+      f.toAdditive.toIntLinearMap.dualMap (toIntDual o b).toAdd :=
+  LinearMap.ext fun x ↦ by
+    rw [← ofMul_toMul x, toAdd_toIntDual_apply_ofMul, LinearMap.dualMap_apply,
+      AddMonoidHom.coe_toIntLinearMap, toAdditive_apply_apply, toMul_ofMul,
+      toAdd_toIntDual_apply_ofMul, comp_apply]
+
+/-- Composition of `y ↦ u ^ λ(y)` with `f : X →* Y` is `x ↦ u ^ (λ ∘ f)(x)`. -/
+theorem ofIntDual_comp (u : U) (l : Module.Dual ℤ (Additive Y)) (f : X →* Y) :
+    (ofIntDual u (.ofAdd l)).comp f =
+      ofIntDual u (.ofAdd (f.toAdditive.toIntLinearMap.dualMap l)) :=
+  MonoidHom.ext fun x ↦ by simp
+
 end IntDual
 
 section Classes
@@ -290,9 +310,10 @@ theorem intDualAverage_eq {n : ℕ} (hn : n ≠ 0) {l : Module.Dual ℤ (Additiv
 /-- The averages of `λ` and `m + λ - s m` agree if `m` is periodic under `s`. -/
 theorem intDualAverage_add_sub {m : Module.Dual ℤ (Additive X)}
     (hm : m ∈ periodicPts s.intDualAddEquiv) (l : Module.Dual ℤ (Additive X)) :
-    s.intDualAverage (m + l - s.intDualAddEquiv m) = s.intDualAverage l :=
-  congrArg (TensorProduct.comm ℤ ℚ _) (MonoidHom.newtonPoint_constVAddHom_add_sub
-    (τ := (s.intDualAddEquiv : _ →+ _)) hm l)
+    s.intDualAverage (m + l - s.intDualAddEquiv m) = s.intDualAverage l := by
+  have h := MonoidHom.newtonPoint_constVAddHom_add_sub (τ := (s.intDualAddEquiv : _ →+ _)) hm l
+  rw [AddMonoidHom.coe_ofClass] at h
+  rw [intDualAverage, intDualAverage, h]
 
 /-- The average of `λ` is `0` if `λ` is not periodic under `s`. -/
 theorem intDualAverage_of_notMem_periodicPts {l : Module.Dual ℤ (Additive X)}
@@ -310,8 +331,8 @@ theorem intDualAverage_add {l m : Module.Dual ℤ (Additive X)}
 theorem rTensor_intDualAddEquiv_intDualAverage (l : Module.Dual ℤ (Additive X)) :
     s.intDualAddEquiv.toAddMonoidHom.toIntLinearMap.rTensor ℚ (s.intDualAverage l) =
       s.intDualAverage l := by
-  rw [intDualAverage, LinearMap.rTensor_comm, ← LinearMap.baseChange_eq_lTensor]
-  exact congrArg _ (MonoidHom.baseChange_newtonPoint_constVAddHom _ l)
+  rw [intDualAverage, LinearMap.rTensor_comm, ← LinearMap.baseChange_eq_lTensor,
+    AddEquiv.toAddMonoidHom_eq_coe, MonoidHom.baseChange_newtonPoint_constVAddHom]
 
 /-- If `sⁿ λ = λ`, the pairing of the average of `λ` with `x` is the average of `λ(s⁻ⁱ x)` over
 `i < n`. -/
@@ -322,5 +343,36 @@ theorem dualTensorHom_intDualAverage_apply {n : ℕ} (hn : n ≠ 0) {l : Module.
   rw [s.intDualAverage_eq hn hl, dualTensorHom_apply, LinearMap.sum_apply, zsmul_eq_mul,
     div_eq_mul_inv]
   simp only [iterate_intDualAddEquiv_apply_ofMul]
+
+section Map
+
+variable {s} {Y : Type*} [CommGroup Y] {t : Y ≃* Y} {f : X →* Y}
+
+/-- If `f : X →* Y` intertwines `s` with `t`, the dual map of `f` intertwines `λ ↦ λ ∘ t⁻¹` with
+`λ ↦ λ ∘ s⁻¹`. -/
+theorem dualMap_intDualAddEquiv (hf : Semiconj f s t) (l : Module.Dual ℤ (Additive Y)) :
+    f.toAdditive.toIntLinearMap.dualMap (t.intDualAddEquiv l) =
+      s.intDualAddEquiv (f.toAdditive.toIntLinearMap.dualMap l) :=
+  LinearMap.ext fun x ↦ by
+    have hx : t.symm (f x.toMul) = f (s.symm x.toMul) := by
+      rw [MulEquiv.symm_apply_eq, ← hf.eq, MulEquiv.apply_symm_apply]
+    rw [← ofMul_toMul x, LinearMap.dualMap_apply, intDualAddEquiv_apply_ofMul,
+      LinearMap.dualMap_apply, AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply,
+      MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_ofMul, intDualAddEquiv_apply_ofMul, hx]
+
+/-- **Naturality of the average.** If `f : X →* Y` intertwines `s` with `t` and `λ` is periodic
+under `t`, the dual map of `f` carries the average of `λ` to the average of `λ ∘ f`. -/
+theorem rTensor_dualMap_intDualAverage (hf : Semiconj f s t) {l : Module.Dual ℤ (Additive Y)}
+    (hl : l ∈ periodicPts t.intDualAddEquiv) :
+    f.toAdditive.toIntLinearMap.dualMap.rTensor ℚ (t.intDualAverage l) =
+      s.intDualAverage (f.toAdditive.toIntLinearMap.dualMap l) := by
+  obtain ⟨n, hn, hl⟩ := hl
+  have h : Semiconj f.toAdditive.toIntLinearMap.dualMap t.intDualAddEquiv s.intDualAddEquiv :=
+    dualMap_intDualAddEquiv hf
+  rw [t.intDualAverage_eq hn.ne' hl, s.intDualAverage_eq hn.ne' (hl.map h),
+    LinearMap.rTensor_tmul, map_sum]
+  simp only [(h.iterate_right _).eq]
+
+end Map
 
 end MulEquiv

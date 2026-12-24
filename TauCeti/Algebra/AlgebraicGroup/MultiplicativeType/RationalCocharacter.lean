@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
+import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.LinearAlgebra.Contraction.FractionRing
 import TauCeti.RepresentationTheory.Dual
 
@@ -31,6 +32,8 @@ group, see `TauCeti.MultiplicativeTypeCommHopfAlgCat.cocharacterGaloisRepresenta
 * `TauCeti.MultiplicativeType.CharacterGroup`, `TauCeti.MultiplicativeType.CocharacterGroup`,
   `TauCeti.MultiplicativeType.RationalCocharacterGroup`: the groups `X`, `Hom(X, ℤ)` and
   `Hom(X, ℤ) ⊗ ℚ` of characters, cocharacters and rational cocharacters over `L`.
+* `TauCeti.MultiplicativeType.characterMap`, `TauCeti.MultiplicativeType.cocharacterMap`: the maps
+  on characters and cocharacters induced by a morphism of groups.
 * `TauCeti.rationalCocharacterRepresentation k L H`: the action of `Γ` on `X_*(T) ⊗ ℚ`.
 * `TauCeti.dualTensorHom_rationalCocharacterRepresentation_apply`: this action is adjoint to the
   action on characters.
@@ -69,6 +72,59 @@ over `k`. If `Spec H` is a torus which splits over `L`, this is its group of rat
 over `L`. -/
 abbrev RationalCocharacterGroup : Type _ :=
   CocharacterGroup k L H ⊗[ℤ] ℚ
+
+section Map
+
+variable {k H} {H' H'' : Type*} [CommSemiring H'] [HopfAlgebra k H'] [CommSemiring H'']
+  [HopfAlgebra k H'']
+
+/-- The map on characters over `L` induced by a morphism `φ : H →ₐc[k] H'` of coordinate rings, that
+is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/
+noncomputable abbrev characterMap (φ : H →ₐc[k] H') :
+    CharacterGroup k L H →* CharacterGroup k L H' :=
+  (Bialgebra.TensorProduct.map (BialgHom.id L L) φ).mapGroupLike
+
+/-- The map on cocharacters over `L` induced by a morphism `φ : H →ₐc[k] H'` of coordinate rings,
+that is, by a morphism of affine groups from `Spec H'` to `Spec H`: the dual of the map on
+characters. -/
+noncomputable def cocharacterMap (φ : H →ₐc[k] H') :
+    CocharacterGroup k L H' →ₗ[ℤ] CocharacterGroup k L H :=
+  (characterMap L φ).toAdditive.toIntLinearMap.dualMap
+
+/-- The defining formula of `TauCeti.MultiplicativeType.cocharacterMap`. -/
+theorem cocharacterMap_def (φ : H →ₐc[k] H') :
+    cocharacterMap L φ = (characterMap L φ).toAdditive.toIntLinearMap.dualMap :=
+  (rfl)
+
+variable {L}
+
+/-- The image of a cocharacter `λ` pairs with a character `χ` as `λ` does with the image of `χ`. -/
+@[simp]
+theorem cocharacterMap_apply_ofMul (φ : H →ₐc[k] H') (l : CocharacterGroup k L H')
+    (χ : CharacterGroup k L H) :
+    cocharacterMap L φ l (.ofMul χ) = l (.ofMul (characterMap L φ χ)) := by
+  rw [cocharacterMap_def, LinearMap.dualMap_apply, AddMonoidHom.coe_toIntLinearMap,
+    MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+
+variable (k L H) in
+/-- The identity of the coordinate ring induces the identity on cocharacters. -/
+@[simp]
+theorem cocharacterMap_id : cocharacterMap L (BialgHom.id k H) = LinearMap.id :=
+  LinearMap.ext fun l ↦ LinearMap.ext fun x ↦ by
+    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap,
+      Bialgebra.TensorProduct.map_id, BialgHom.mapGroupLike_id, MonoidHom.id_apply,
+      LinearMap.id_apply]
+
+/-- The map on cocharacters induced by a composite of morphisms of coordinate rings is the composite
+of the induced maps, in the opposite order. -/
+theorem cocharacterMap_comp (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
+    cocharacterMap L (ψ.comp φ) = cocharacterMap L φ ∘ₗ cocharacterMap L ψ :=
+  LinearMap.ext fun l ↦ LinearMap.ext fun x ↦ by
+    rw [← ofMul_toMul x, cocharacterMap_apply_ofMul, characterMap,
+      Bialgebra.TensorProduct.map_id_comp, BialgHom.mapGroupLike_comp, MonoidHom.comp_apply,
+      LinearMap.comp_apply, cocharacterMap_apply_ofMul, cocharacterMap_apply_ofMul]
+
+end Map
 
 end MultiplicativeType
 

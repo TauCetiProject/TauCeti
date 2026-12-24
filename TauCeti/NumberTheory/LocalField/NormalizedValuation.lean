@@ -52,6 +52,8 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
   `valuation K` is finite.
 * `TauCeti.toAdd_normalizedValuation_eq_neg_log`: the translation between the multiplicative
   convention of `ValuativeRel.valuation` and the additive normalization.
+* `TauCeti.normalizedValuation_eq_normalizedValuation_valuation`: comparison with the normalized
+  valuation `Valuation.normalizedValuation` of a rank-one discrete valuation on a field.
 * `TauCeti.normalizedValuation_surjective`: the normalized value group is all of `ℤ`.
 * `TauCeti.normalizedValuationMod_surjective`: every residue modulo `n` is the normalized
   valuation of a unit.
@@ -244,6 +246,13 @@ theorem toAdd_normalizedValuation_eq_ord (x : Kˣ) :
   rw [toAdd_normalizedValuation_eq_neg_log, discreteNormalization_valuation_eq_map,
     Valuation.ord_def, Valuation.map_apply, OrderMonoidWithZeroHom.coe_ofClass]
 
+/-- The normalized valuation of a local field is the normalized valuation
+`Valuation.normalizedValuation` of the rank-one discrete valuation `valuation K`. -/
+theorem normalizedValuation_eq_normalizedValuation_valuation :
+    normalizedValuation K = (valuation K).normalizedValuation :=
+  MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective <| by
+    rw [toAdd_normalizedValuation_eq_ord, Valuation.toAdd_normalizedValuation_apply]
+
 /-- On `Kˣ`, `(valuation K).intAddVal` agrees with `(normalizedValuation K x).toAdd`. -/
 @[simp]
 theorem intAddVal_valuation_coe_unit (x : Kˣ) :
@@ -268,11 +277,8 @@ theorem valueGroupWithZeroIsoInt_valuation (x : Kˣ) :
 @[simp]
 theorem normalizedValuation_eq_one_iff (x : Kˣ) :
     normalizedValuation K x = 1 ↔ valuation K (x : K) = 1 := by
-  rw [← toAdd_eq_zero, toAdd_normalizedValuation_eq_ord,
-    Valuation.ord_eq_iff_valuation_eq_exp_neg (valuation K).discreteNormalization
-      ((valuation K).discreteNormalization.ne_zero_iff.mpr x.ne_zero),
-    discreteNormalization_valuation_eq_map]
-  simp
+  rw [normalizedValuation_eq_normalizedValuation_valuation,
+    Valuation.normalizedValuation_eq_one_iff]
 
 /-- The normalized valuation vanishes on every root of unity: `Multiplicative ℤ` is torsion
 free, so a unit of finite order has normalized valuation `1`. -/
@@ -370,17 +376,8 @@ theorem mem_integer_iff_toAdd_normalizedValuation_nonneg (x : Kˣ) :
 
 /-- The normalized value group of a nonarchimedean local field is all of `ℤ`. -/
 theorem normalizedValuation_surjective : Function.Surjective (normalizedValuation K) := by
-  intro n
-  obtain ⟨x, hx⟩ := Valuation.ord_surjective (valuation K).discreteNormalization
-    (valuation K).discreteNormalization_surjective n.toAdd
-  rcases eq_or_ne x 0 with rfl | hx0
-  · have hn : n = 1 := by
-      apply Multiplicative.toAdd.injective
-      simpa using hx.symm
-    exact ⟨1, by simp [hn]⟩
-  · refine ⟨Units.mk0 x hx0, ?_⟩
-    apply Multiplicative.toAdd.injective
-    simpa [toAdd_normalizedValuation_eq_ord] using hx
+  rw [normalizedValuation_eq_normalizedValuation_valuation]
+  exact (valuation K).normalizedValuation_surjective
 
 variable (K) in
 /-- The normalized valuation of `K` reduced modulo `n`, as an additive homomorphism

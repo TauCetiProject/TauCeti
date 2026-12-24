@@ -29,6 +29,8 @@ normalized by giving uniformizers the value `1`.
 * `Valuation.intAddVal`: the normalized additive valuation `AddValuation R (WithTop ℤ)`.
 * `Valuation.normalizedRealAddVal`: the normalized real additive valuation
   `AddValuation R (WithTop ℝ)`.
+* `Valuation.normalizedValuation`: on a field `K`, the normalized valuation as a homomorphism
+  `Kˣ →* Multiplicative ℤ`.
 
 ## Main results
 
@@ -45,6 +47,9 @@ normalized by giving uniformizers the value `1`.
 * `Valuation.discreteNormalization_surjective` and `Valuation.intAddVal_surjective`: surjectivity on
   division rings.
 * `Valuation.exists_ord_discreteNormalization_eq_one`: on a field, some unit has order one.
+* `Valuation.normalizedValuation_eq_one_iff`, `Valuation.normalizedValuation_eq_ofAdd_one_iff` and
+  `Valuation.normalizedValuation_surjective`: the normalized valuation on units vanishes on the
+  elements of valuation `1`, has the value `1` exactly at the uniformizers, and is surjective.
 * `Valuation.henselianRing_discreteNormalization`,
   `Valuation.finite_residueField_discreteNormalization`,
   `Valuation.natCard_residueField_discreteNormalization` and
@@ -486,6 +491,40 @@ theorem exists_ord_discreteNormalization_eq_one :
     ∃ t : Kˣ, ord v.discreteNormalization (t : K) = 1 := by
   obtain ⟨π, hπ⟩ := v.exists_isUniformizer_of_isCyclic_of_nontrivial
   exact ⟨Units.mk0 π hπ.ne_zero, hπ.ord_discreteNormalization⟩
+
+/-- **The normalized valuation on units** of a rank-one discrete valuation `v` on a field `K`, as a
+homomorphism from `Kˣ` to `ℤ`. It has the value `1` at the uniformizers. -/
+noncomputable def normalizedValuation : Kˣ →* Multiplicative ℤ :=
+  v.discreteNormalization.powChar (.ofAdd (-1))
+
+/-- The normalized valuation of a unit is its order for `v.discreteNormalization`. -/
+@[simp]
+theorem toAdd_normalizedValuation_apply (u : Kˣ) :
+    (v.normalizedValuation u).toAdd = ord v.discreteNormalization (u : K) := by
+  simp [normalizedValuation, ord_def]
+
+/-- The normalized valuation of a unit is `0` exactly when its valuation is `1`. -/
+theorem normalizedValuation_eq_one_iff {u : Kˣ} : v.normalizedValuation u = 1 ↔ v (u : K) = 1 := by
+  rw [← Multiplicative.toAdd.injective.eq_iff, toAdd_normalizedValuation_apply, toAdd_one,
+    ord_discreteNormalization_eq_iff v (v.ne_zero_iff.mpr u.ne_zero), zpow_zero]
+
+/-- The normalized valuation of a unit is `1` exactly when it is a uniformizer. -/
+theorem normalizedValuation_eq_ofAdd_one_iff {u : Kˣ} :
+    v.normalizedValuation u = .ofAdd 1 ↔ v.IsUniformizer (u : K) := by
+  rw [← Multiplicative.toAdd.injective.eq_iff, toAdd_normalizedValuation_apply, toAdd_ofAdd,
+    ord_discreteNormalization_eq_iff v (v.ne_zero_iff.mpr u.ne_zero), zpow_one, IsUniformizer.iff]
+
+/-- The normalized valuation on units is surjective. -/
+theorem normalizedValuation_surjective : Function.Surjective v.normalizedValuation := by
+  obtain ⟨t, ht⟩ := v.exists_ord_discreteNormalization_eq_one
+  exact fun m ↦ ⟨t ^ m.toAdd, Multiplicative.toAdd.injective (by
+    rw [map_zpow, toAdd_zpow, toAdd_normalizedValuation_apply, ht, smul_eq_mul, mul_one])⟩
+
+/-- **Equivalent rank-one discrete valuations on a field have equal `normalizedValuation`.** -/
+theorem IsEquiv.normalizedValuation_eq {Γ' : Type*} [LinearOrderedCommGroupWithZero Γ']
+    {v : Valuation K Γ} {v' : Valuation K Γ'} [v.IsRankOneDiscrete] [v'.IsRankOneDiscrete]
+    (h : v.IsEquiv v') : v.normalizedValuation = v'.normalizedValuation := by
+  rw [normalizedValuation, normalizedValuation, h.discreteNormalization_eq]
 
 /-- If `R` is a discrete valuation ring of integers for `v`, every irreducible element of `R` maps
 to a uniformizer of `v` in `K`. -/

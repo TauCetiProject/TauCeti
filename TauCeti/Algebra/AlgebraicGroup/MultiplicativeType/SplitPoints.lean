@@ -38,8 +38,11 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
   sends a character to its value at the point.
-* `TauCeti.MultiplicativeType.splitPointsMulEquiv_comp_mapValue`: the isomorphism carries the action
-  of `σ` on `T(L)` to `MonoidHom.conjComp`.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapDomain`: the isomorphism is natural in the
+  group.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_comp_mapValue`,
+  `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue`: the isomorphism carries the action of
+  `σ` on `T(L)` to `MonoidHom.conjComp`.
 -/
 
 public section
@@ -91,6 +94,23 @@ theorem liftEquiv_splitPointsMulEquiv_symm_apply (f : CharacterGroup k L H →* 
     AlgHom.liftEquiv k L H A ((splitPointsMulEquiv A hsplit).symm f).ofConv χ.val = f χ := by
   rw [← val_splitPointsMulEquiv_apply A hsplit, MulEquiv.apply_symm_apply]
 
+/-- **Naturality in the group.** Let `φ : H →ₐc[k] H'` be a morphism of coordinate rings. The
+homomorphism attached to the image `b ∘ φ` of a point `b` of `Spec H'` is the composite of the map
+on characters induced by `φ` with the homomorphism attached to `b`. -/
+theorem splitPointsMulEquiv_mapDomain {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
+    [Module.IsTorsionFree L (L ⊗[k] H')] (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H')
+    (b : WithConv (H' →ₐ[k] A)) :
+    splitPointsMulEquiv A hsplit (BialgHom.mapDomain φ b) =
+      (splitPointsMulEquiv A hsplit' b).comp (characterMap L φ) := by
+  refine MonoidHom.ext fun χ ↦ Units.ext ?_
+  have h (x : L ⊗[k] H) : AlgHom.liftEquiv k L H A (b.ofConv.comp (φ : H →ₐ[k] H')) x =
+      AlgHom.liftEquiv k L H' A b.ofConv (Bialgebra.TensorProduct.map (BialgHom.id L L) φ x) := by
+    induction x with
+    | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+    | tmul a h => simp
+  rw [val_splitPointsMulEquiv_apply, MonoidHom.comp_apply, val_splitPointsMulEquiv_apply,
+    BialgHom.mapDomain_apply, h, BialgHom.val_mapGroupLike]
+
 end Points
 
 section Frobenius
@@ -117,6 +137,14 @@ theorem splitPointsMulEquiv_comp_mapValue (σ : L ≃ₐ[k] L) :
   simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply,
     val_splitPointsMulEquiv_apply, MonoidHom.conjComp_apply_apply,
     MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul] using h
+
+/-- The homomorphism attached to the image `σ(b)` of a point `b` is `σ ∘ b ∘ σ⁻¹`. -/
+theorem splitPointsMulEquiv_mapValue (σ : L ≃ₐ[k] L) (b : WithConv (H →ₐ[k] L)) :
+    splitPointsMulEquiv L hsplit (AlgHom.mapValue (σ : L →ₐ[k] L) b) =
+      MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
+        (Units.map (σ : L →* L)) (splitPointsMulEquiv L hsplit b) := by
+  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass] using
+    DFunLike.congr_fun (splitPointsMulEquiv_comp_mapValue hsplit σ) b
 
 end Frobenius
 

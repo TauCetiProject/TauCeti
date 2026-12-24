@@ -9,7 +9,7 @@ public import Mathlib.Data.Rat.Cast.CharZero
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.AffineEquiv
-import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -429,8 +429,8 @@ theorem baseChange_newtonPoint_constVAddHom (y : N) :
   by_cases hy : y ∈ periodicPts τ
   · obtain ⟨n, hn, h⟩ := hy
     rw [newtonPoint_constVAddHom hn.ne' h, LinearMap.baseChange_tmul,
-      AddMonoidHom.coe_toIntLinearMap, sub_eq_zero.mp
-        ((TauCeti.map_sum_iterate_sub τ n y).trans (by rw [h.eq, sub_self]))]
+      AddMonoidHom.coe_toIntLinearMap,
+      (Finset.isFixedPt_sum_range_iterate_of_isPeriodicPt h).eq]
   · rw [newtonPoint_constVAddHom_of_notMem_periodicPts hy, map_zero]
 
 end Translation

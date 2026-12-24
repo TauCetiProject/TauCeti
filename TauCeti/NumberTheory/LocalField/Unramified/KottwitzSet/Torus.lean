@@ -31,7 +31,7 @@ This file proves two theorems of Kottwitz.
 
 The bijection rests on Lang's theorem for the units of `Breve E`: for `n ≠ 0`, every unit of the
 valuation ring has the form `z / σⁿ z`
-(`TauCeti.MaxUnramifiedCompletion.ker_ordHom_subset_range_commutatorMap_iterate`).
+(`TauCeti.MaxUnramifiedCompletion.ker_normalizedValuation_subset_range_commutatorMap_iterate`).
 
 If `σ` acts on `X` by inversion, as for the norm-one torus of the unramified quadratic extension of
 `E`, then `B(T)` is `X_* / 2 X_*`, although all Newton points vanish. So the Newton point does not
@@ -49,10 +49,12 @@ determine the class.
   points are invariant under Frobenius.
 * `TauCeti.MaxUnramifiedCompletion.torusNewtonPoint_torusKottwitzEquiv_symm_mk`: the Newton point of
   the class that corresponds to `λ` is the average of `λ`.
+* `TauCeti.MaxUnramifiedCompletion.torusKottwitzEquiv_mapDomain`,
+  `TauCeti.MaxUnramifiedCompletion.torusNewtonPoint_mapDomain`: naturality in `T`.
 * `TauCeti.MaxUnramifiedCompletion.isSlopeCocharacter_torusNewtonPoint`: the Newton point of a class
   gives the slopes of the representations of `T`.
-* `TauCeti.MaxUnramifiedCompletion.kottwitzSet_mk_eq_mk_iff_of_inv`,
-  `TauCeti.MaxUnramifiedCompletion.torusNewtonPoint_eq_zero_of_inv`: if `σ` acts on `X` by
+* `TauCeti.MaxUnramifiedCompletion.kottwitzSet_mk_eq_mk_iff_of_smul_eq_inv`,
+  `TauCeti.MaxUnramifiedCompletion.torusNewtonPoint_eq_zero_of_smul_eq_inv`: if `σ` acts on `X` by
   inversion, the classes are determined by their cocharacters modulo `2`, and all Newton points
   vanish.
 
@@ -92,15 +94,16 @@ coinvariants of Frobenius on the group `Hom(X, ℤ)` of cocharacters. The class 
 class of the cocharacter `χ ↦ v(χ(b))`, for the normalized valuation `v` of `Breve E`. -/
 noncomputable def torusKottwitzEquiv :
     KottwitzSet E H ≃ (cocharacterAut H (frobenius E)).zpowersRepresentation.Coinvariants :=
-  twistedConjClassesEquivCoinvariants hsplit ordHom_comp_frobenius (ordHom_surjective E) fun _ hn ↦
-    ker_ordHom_subset_range_commutatorMap_iterate hn
+  twistedConjClassesEquivCoinvariants hsplit normalizedValuation_comp_frobenius
+    (Valuation.normalizedValuation_surjective _) fun _ hn ↦
+      ker_normalizedValuation_subset_range_commutatorMap_iterate hn
 
 /-- The Kottwitz map sends the class of `b` to the class of the cocharacter of `b`. -/
 @[simp]
 theorem torusKottwitzEquiv_mk (b : WithConv (H →ₐ[E] Breve E)) :
     torusKottwitzEquiv hsplit (.mk _ b) =
       Coinvariants.mk (cocharacterAut H (frobenius E)).zpowersRepresentation
-        (cocharacterOfPoint hsplit (ordHom E) b).toAdd :=
+        (cocharacterOfPoint hsplit (valuation (Breve E)).normalizedValuation b).toAdd :=
   twistedConjClassesEquivCoinvariants_mk hsplit _ _ _ b
 
 /-- The class in `B(T)` that corresponds to the class of a cocharacter `λ` is the class of `λ(π)`,
@@ -111,7 +114,19 @@ theorem torusKottwitzEquiv_symm_mk {π : Eˣ} (hπ : IsUniformizer E π)
         (Coinvariants.mk (cocharacterAut H (frobenius E)).zpowersRepresentation l) =
       .mk _ (pointOfCocharacter hsplit (Units.map (algebraMap E (Breve E) : E →* Breve E) π)
         (.ofAdd l)) :=
-  twistedConjClassesEquivCoinvariants_symm_mk hsplit _ _ _ (ordHom_algebraMap_of_isUniformizer hπ) l
+  twistedConjClassesEquivCoinvariants_symm_mk hsplit _ _ _
+    (normalizedValuation_algebraMap_of_isUniformizer hπ) l
+
+/-- **Naturality of the Kottwitz map.** For a morphism `φ : H →ₐc[E] H'` of coordinate rings, that
+is, a homomorphism of tori from `Spec H'` to `Spec H`, the Kottwitz maps carry the induced map
+`B(Spec H') → B(Spec H)` to the map on coinvariants induced by the map on cocharacters. -/
+theorem torusKottwitzEquiv_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
+    [Group.FG (CharacterGroup E (Breve E) H')] [IsMulTorsionFree (CharacterGroup E (Breve E) H')]
+    (hsplit' : SplitsOver E (Breve E) H') (φ : H →ₐc[E] H') (c : KottwitzSet E H') :
+    torusKottwitzEquiv hsplit
+        (AlgHom.TwistedConjClasses.mapDomain (frobenius E : Breve E →ₐ[E] Breve E) φ c) =
+      cocharacterCoinvariantsMap φ (frobenius E) (torusKottwitzEquiv hsplit' c) :=
+  twistedConjClassesEquivCoinvariants_mapDomain hsplit _ _ _ hsplit' φ c
 
 end Kottwitz
 
@@ -122,13 +137,14 @@ end Kottwitz
 representative `b`. -/
 noncomputable def torusNewtonPoint :
     KottwitzSet E H → RationalCocharacterGroup E (Breve E) H :=
-  newtonCocharacter hsplit ordHom_comp_frobenius
+  newtonCocharacter hsplit normalizedValuation_comp_frobenius
 
 /-- The Newton point of the class of `b` is the average of the cocharacter of `b`. -/
 @[simp]
 theorem torusNewtonPoint_mk (b : WithConv (H →ₐ[E] Breve E)) :
     torusNewtonPoint hsplit (.mk _ b) =
-      cocharacterAverage (frobenius E) (cocharacterOfPoint hsplit (ordHom E) b).toAdd :=
+      cocharacterAverage (frobenius E)
+        (cocharacterOfPoint hsplit (valuation (Breve E)).normalizedValuation b).toAdd :=
   newtonCocharacter_mk hsplit _ b
 
 /-- **Newton points are invariant under Frobenius.** -/
@@ -136,7 +152,18 @@ theorem torusNewtonPoint_mk (b : WithConv (H →ₐ[E] Breve E)) :
 theorem rationalCocharacterRepresentation_torusNewtonPoint (c : KottwitzSet E H) :
     rationalCocharacterRepresentation E (Breve E) H (frobenius E) (torusNewtonPoint hsplit c) =
       torusNewtonPoint hsplit c :=
-  rationalCocharacterRepresentation_newtonCocharacter hsplit ordHom_comp_frobenius c
+  rationalCocharacterRepresentation_newtonCocharacter hsplit normalizedValuation_comp_frobenius c
+
+/-- **Naturality of the Newton point.** For a morphism `φ : H →ₐc[E] H'` of coordinate rings, the
+Newton point of the image of a class under the induced map `B(Spec H') → B(Spec H)` is the image of
+its Newton point. -/
+theorem torusNewtonPoint_mapDomain {H' : Type*} [CommRing H'] [HopfAlgebra E H']
+    [Group.FG (CharacterGroup E (Breve E) H')] (hsplit' : SplitsOver E (Breve E) H')
+    (φ : H →ₐc[E] H') (c : KottwitzSet E H') :
+    torusNewtonPoint hsplit
+        (AlgHom.TwistedConjClasses.mapDomain (frobenius E : Breve E →ₐ[E] Breve E) φ c) =
+      (cocharacterMap (Breve E) φ).rTensor ℚ (torusNewtonPoint hsplit' c) :=
+  newtonCocharacter_mapDomain hsplit _ hsplit' φ c
 
 variable [IsMulTorsionFree (CharacterGroup E (Breve E) H)]
 
@@ -160,9 +187,9 @@ theorem isSlopeCocharacter_torusNewtonPoint (V : Type*) [AddCommGroup V] [Module
     [Comodule E H V] {π : Eˣ} (hπ : IsUniformizer E π) (b : WithConv (H →ₐ[E] Breve E)) :
     IsSlopeCocharacter V (frobenius E) (algebraMap E (Breve E) π) b
       (torusNewtonPoint hsplit (.mk _ b)) :=
-  isSlopeCocharacter_newtonCocharacter hsplit ordHom_comp_frobenius
-    (fun _ hn ↦ ker_ordHom_subset_range_commutatorMap_iterate hn)
-    (ordHom_algebraMap_of_isUniformizer hπ) b
+  isSlopeCocharacter_newtonCocharacter hsplit normalizedValuation_comp_frobenius
+    (fun _ hn ↦ ker_normalizedValuation_subset_range_commutatorMap_iterate hn)
+    (normalizedValuation_algebraMap_of_isUniformizer hπ) b
 
 /-! ### Frobenius acting by inversion -/
 
@@ -171,21 +198,22 @@ section Inv
 /-- **`B(T)` for a torus on whose characters Frobenius acts by inversion**, such as the norm-one
 torus of the unramified quadratic extension of `E`: two points have the same class exactly when
 their cocharacters agree modulo `2`. -/
-theorem kottwitzSet_mk_eq_mk_iff_of_inv
+theorem kottwitzSet_mk_eq_mk_iff_of_smul_eq_inv
     (hinv : ∀ χ : CharacterGroup E (Breve E) H, frobenius E • χ = χ⁻¹)
     (b c : WithConv (H →ₐ[E] Breve E)) :
     (.mk _ b : KottwitzSet E H) = .mk _ c ↔
-      ∃ m, m + m + (cocharacterOfPoint hsplit (ordHom E) b).toAdd =
-        (cocharacterOfPoint hsplit (ordHom E) c).toAdd :=
-  twistedConjClasses_mk_eq_mk_iff_of_inv hsplit ordHom_comp_frobenius (ordHom_surjective E)
-    (fun _ hn ↦ ker_ordHom_subset_range_commutatorMap_iterate hn) hinv b c
+      ∃ m, m + m + (cocharacterOfPoint hsplit (valuation (Breve E)).normalizedValuation b).toAdd =
+        (cocharacterOfPoint hsplit (valuation (Breve E)).normalizedValuation c).toAdd :=
+  twistedConjClasses_mk_eq_mk_iff_of_smul_eq_inv hsplit normalizedValuation_comp_frobenius
+    (Valuation.normalizedValuation_surjective _)
+    (fun _ hn ↦ ker_normalizedValuation_subset_range_commutatorMap_iterate hn) hinv b c
 
 omit [IsMulTorsionFree (CharacterGroup E (Breve E) H)] in
 /-- If Frobenius acts on the characters by inversion, all Newton points vanish. -/
-theorem torusNewtonPoint_eq_zero_of_inv
+theorem torusNewtonPoint_eq_zero_of_smul_eq_inv
     (hinv : ∀ χ : CharacterGroup E (Breve E) H, frobenius E • χ = χ⁻¹)
     (c : KottwitzSet E H) : torusNewtonPoint hsplit c = 0 :=
-  newtonCocharacter_eq_zero_of_inv hsplit ordHom_comp_frobenius hinv c
+  newtonCocharacter_eq_zero_of_smul_eq_inv hsplit normalizedValuation_comp_frobenius hinv c
 
 end Inv
 

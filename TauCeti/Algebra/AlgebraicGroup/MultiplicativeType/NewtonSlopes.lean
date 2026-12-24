@@ -40,6 +40,8 @@ that the diagonal entries are powers of `π`.
 
 ## Main results
 
+* `TauCeti.MultiplicativeType.IsSlopeCocharacter.of_basis`: slope cocharacters from an indexed
+  basis of weight vectors.
 * `TauCeti.MultiplicativeType.IsSlopeCocharacter.exists_hasNewtonSlopes`: the pairings of a slope
   cocharacter with the weights of `V` are the Newton slopes of `Φ_b`.
 * `TauCeti.MultiplicativeType.exists_iterate_endOfPoint_semilinearMap_eq_smul`: the iterates of
@@ -63,49 +65,11 @@ open scoped TensorProduct
 
 namespace TauCeti.MultiplicativeType
 
-variable {k L H : Type*} [CommRing k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
-  (V : Type*) [AddCommGroup V] [Module k V] [Comodule k H V]
+section Iterate
 
-/-- The rational cocharacter `ν` over `L` is a **slope cocharacter** of the point `b` on the
-representation `V`, with respect to `π`: the scalar extension `L ⊗[k] V` has a basis of weight
-vectors `eᵢ`, of weights `χᵢ`, on which some iterate `Φ ^ r`, with `r > 0`, of the `σ`-semilinear
-map `Φ = b ∘ (σ ⊗ id)` acts by `Φ ^ r eᵢ = π ^ aᵢ • eᵢ` with `aᵢ = r * ⟨ν, χᵢ⟩`. So the weight
-vector `eᵢ` has the slope `⟨ν, χᵢ⟩`. -/
-def IsSlopeCocharacter (σ : L ≃ₐ[k] L) (π : L) (b : WithConv (H →ₐ[k] L))
-    (ν : RationalCocharacterGroup k L H) : Prop :=
-  letI := Comodule.baseChange (R := k) (H := H) (M := V) L
-  ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H)
-    (r : ℕ) (a : s → ℤ), 0 < r ∧ (∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i)) ∧
-    (∀ i, (a i : ℚ) = r * dualTensorHom ℤ _ ℚ ν (.ofMul (χ i))) ∧
-    ∀ i, (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[r] (e i) = π ^ a i • e i
-
-/-- The defining property of a slope cocharacter. -/
-theorem isSlopeCocharacter_iff {σ : L ≃ₐ[k] L} {π : L} {b : WithConv (H →ₐ[k] L)}
-    {ν : RationalCocharacterGroup k L H} :
-    IsSlopeCocharacter V σ π b ν ↔
-      letI := Comodule.baseChange (R := k) (H := H) (M := V) L
-      ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H)
-        (r : ℕ) (a : s → ℤ), 0 < r ∧ (∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i)) ∧
-        (∀ i, (a i : ℚ) = r * dualTensorHom ℤ _ ℚ ν (.ofMul (χ i))) ∧
-        ∀ i, (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[r] (e i) =
-          π ^ a i • e i :=
-  Iff.rfl
-
-variable {V} in
-/-- The pairings of a slope cocharacter with the weights of a representation are the Newton slopes
-of `b ∘ (σ ⊗ id)`. -/
-theorem IsSlopeCocharacter.exists_hasNewtonSlopes {σ : L ≃ₐ[k] L} {π : L}
-    {b : WithConv (H →ₐ[k] L)} {ν : RationalCocharacterGroup k L H}
-    (h : IsSlopeCocharacter V σ π b ν) :
-    letI := Comodule.baseChange (R := k) (H := H) (M := V) L
-  ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H),
-    (∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i)) ∧
-    (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ).HasNewtonSlopes π
-      fun i ↦ dualTensorHom ℤ _ ℚ ν (.ofMul (χ i)) := by
-  obtain ⟨s, e, χ, r, a, hr, he, ha, hΦ⟩ := h
-  exact ⟨s, e, χ, he, LinearMap.hasNewtonSlopes_iff.mpr ⟨e, r, a, hr, ha, hΦ⟩⟩
-
-variable {V} (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
+variable {k L H V : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [CommRing H]
+  [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)] [AddCommGroup V] [Module k V]
+  [Comodule k H V] (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
 
 /-- On the weight space of `χ`, the `i`-th iterate of `b ∘ (σ ⊗ id)` is `w ↦ N • σⁱ w` for a scalar
 `N` such that `o N` is the sum of the values of the cocharacter of `b` at the `σʲ χ` for
@@ -143,6 +107,74 @@ theorem exists_iterate_endOfPoint_semilinearMap_eq_smul
       simp only [smul_smul, Units.val_mul, val_splitPointsMulEquiv_apply, Units.coe_map,
         MonoidHom.coe_ofClass]
 
+end Iterate
+
+variable {k L H : Type*} [CommRing k] [Field L] [Algebra k L] [CommRing H] [HopfAlgebra k H]
+  (V : Type*) [AddCommGroup V] [Module k V] [Comodule k H V]
+
+/-- The rational cocharacter `ν` over `L` is a **slope cocharacter** of the point `b` on the
+representation `V`, with respect to `π`: the scalar extension `L ⊗[k] V` has a basis of weight
+vectors `eᵢ`, of weights `χᵢ`, on which some iterate `Φ ^ r`, with `r > 0`, of the `σ`-semilinear
+map `Φ = b ∘ (σ ⊗ id)` acts by `Φ ^ r eᵢ = π ^ aᵢ • eᵢ` with `aᵢ = r * ⟨ν, χᵢ⟩`. So the weight
+vector `eᵢ` has the slope `⟨ν, χᵢ⟩`. -/
+def IsSlopeCocharacter (σ : L ≃ₐ[k] L) (π : L) (b : WithConv (H →ₐ[k] L))
+    (ν : RationalCocharacterGroup k L H) : Prop :=
+  letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+  ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H)
+    (r : ℕ) (a : s → ℤ), 0 < r ∧ (∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i)) ∧
+    (∀ i, (a i : ℚ) = r * dualTensorHom ℤ _ ℚ ν (.ofMul (χ i))) ∧
+    ∀ i, (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[r] (e i) = π ^ a i • e i
+
+/-- The defining property of a slope cocharacter. -/
+theorem isSlopeCocharacter_iff {σ : L ≃ₐ[k] L} {π : L} {b : WithConv (H →ₐ[k] L)}
+    {ν : RationalCocharacterGroup k L H} :
+    IsSlopeCocharacter V σ π b ν ↔
+      letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+      ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H)
+        (r : ℕ) (a : s → ℤ), 0 < r ∧ (∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i)) ∧
+        (∀ i, (a i : ℚ) = r * dualTensorHom ℤ _ ℚ ν (.ofMul (χ i))) ∧
+        ∀ i, (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[r] (e i) =
+          π ^ a i • e i :=
+  Iff.rfl
+
+variable {V} in
+/-- **Slope cocharacters from an indexed basis.** To show that `ν` is a slope cocharacter, one can
+use a basis of weight vectors indexed by any type. -/
+theorem IsSlopeCocharacter.of_basis {σ : L ≃ₐ[k] L} {π : L} {b : WithConv (H →ₐ[k] L)}
+    {ν : RationalCocharacterGroup k L H} {ι : Type*} (e : Module.Basis ι L (L ⊗[k] V))
+    (χ : ι → CharacterGroup k L H) {r : ℕ} (hr : 0 < r) (a : ι → ℤ)
+    (he : letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+      ∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i))
+    (ha : ∀ i, (a i : ℚ) = r * dualTensorHom ℤ _ ℚ ν (.ofMul (χ i)))
+    (hΦ : ∀ i, (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ)^[r] (e i) =
+      π ^ a i • e i) :
+    IsSlopeCocharacter V σ π b ν := by
+  let j (x : Set.range e) : ι := x.property.choose
+  have hj (x : Set.range e) : e.reindexRange x = e (j x) := by
+    rw [e.reindexRange_apply, x.property.choose_spec]
+  refine (isSlopeCocharacter_iff V).mpr ⟨_, e.reindexRange, χ ∘ j, r, a ∘ j, hr, fun x ↦ ?_,
+    fun x ↦ ha (j x), fun x ↦ ?_⟩
+  · rw [hj]
+    exact he (j x)
+  · rw [hj]
+    exact hΦ (j x)
+
+variable {V} in
+/-- The pairings of a slope cocharacter with the weights of a representation are the Newton slopes
+of `b ∘ (σ ⊗ id)`. -/
+theorem IsSlopeCocharacter.exists_hasNewtonSlopes {σ : L ≃ₐ[k] L} {π : L}
+    {b : WithConv (H →ₐ[k] L)} {ν : RationalCocharacterGroup k L H}
+    (h : IsSlopeCocharacter V σ π b ν) :
+    letI := Comodule.baseChange (R := k) (H := H) (M := V) L
+  ∃ (s : Set (L ⊗[k] V)) (e : Module.Basis s L (L ⊗[k] V)) (χ : s → CharacterGroup k L H),
+    (∀ i, e i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i)) ∧
+    (Comodule.endOfPoint V b.ofConv ∘ₛₗ ScalarAut.semilinearMap σ).HasNewtonSlopes π
+      fun i ↦ dualTensorHom ℤ _ ℚ ν (.ofMul (χ i)) := by
+  obtain ⟨s, e, χ, r, a, hr, he, ha, hΦ⟩ := h
+  exact ⟨s, e, χ, he, LinearMap.hasNewtonSlopes_iff.mpr ⟨e, r, a, hr, ha, hΦ⟩⟩
+
+variable {V} (hsplit : SplitsOver k L H) {σ : L ≃ₐ[k] L} {o : Lˣ →* Multiplicative ℤ}
+
 /-- **The Newton cocharacter gives the slopes of all representations.** Let `T = Spec H` be an
 affine group over `k` which splits over `L`, with finitely generated group of characters over `L`.
 Let `o : Lˣ → ℤ` be a `σ`-invariant homomorphism such that, for every `n ≠ 0`, each element of its
@@ -169,13 +201,14 @@ theorem isSlopeCocharacter_newtonCocharacter [Group.FG (CharacterGroup k L H)]
   have hw (i : s) : e.unitsSMul z i ∈ GroupLike.weightSpace (M := L ⊗[k] V) (χ i) := by
     rw [Module.Basis.unitsSMul_apply]
     exact Submodule.smul_mem _ _ (he i).1
-  refine ⟨s, e.unitsSMul z, χ, n, a, Nat.pos_of_ne_zero hn, hw, fun i ↦ ?_, fun i ↦ ?_⟩
+  refine .of_basis (e.unitsSMul z) χ (Nat.pos_of_ne_zero hn) a hw (fun i ↦ ?_) fun i ↦ ?_
   · have hinv (l : CocharacterGroup k L H) :
         dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul (σ • χ i)) =
           dualTensorHom ℤ _ ℚ (cocharacterAverage σ l) (.ofMul (χ i)) := by
       conv_lhs => rw [← rationalCocharacterRepresentation_cocharacterAverage,
         dualTensorHom_rationalCocharacterRepresentation_apply, inv_smul_smul]
-    rw [newtonCocharacter_mk, ← hinv, dualTensorHom_cocharacterAverage_apply hn hσ,
+    rw [newtonCocharacter_mk, ← hinv, dualTensorHom_cocharacterAverage_apply hn
+        (MulEquiv.isPeriodicPt_intDualAddEquiv _ hσ _),
       mul_div_cancel₀ _ (Nat.cast_ne_zero.mpr hn)]
     simp only [a, hN, pow_succ, mul_smul]
   · rw [h i _ (hw i), Module.Basis.unitsSMul_apply, Units.smul_def, ScalarAut.smul_smulₛₗ, (he i).2,

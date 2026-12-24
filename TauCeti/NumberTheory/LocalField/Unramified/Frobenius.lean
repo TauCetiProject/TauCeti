@@ -55,8 +55,9 @@ transcendence degree over both `E` and `E^{ur}`.
   `x ∈ 𝒪[Breve E]`.
 * `TauCeti.MaxUnramifiedCompletion.exists_residue_integerFrobenius_eq_pow`: `σ` lifts a nontrivial
   power `x ↦ x^(p^f)` of the Frobenius of `𝓀[Breve E]`.
-* `TauCeti.MaxUnramifiedCompletion.ker_ordHom_subset_range_commutatorMap_iterate`: Lang's theorem
-  for the units of `Breve E`: for `n ≠ 0`, every unit of `𝒪[Breve E]` has the form `z / σⁿ z`.
+* `TauCeti.MaxUnramifiedCompletion.ker_normalizedValuation_subset_range_commutatorMap_iterate`:
+  Lang's theorem for the units of `Breve E`: for `n ≠ 0`, every unit of `𝒪[Breve E]` has the form
+  `z / σⁿ z`.
 * `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
@@ -248,20 +249,22 @@ theorem frobenius_pow_congr (n : ℕ) {x : Breve E} (hx : x ∈ 𝒪[Breve E]) :
 /-! ### Frobenius on the units -/
 
 /-- The normalized valuation is invariant under Frobenius. -/
-theorem ordHom_comp_frobenius :
-    (ordHom E).comp (Units.map (frobenius E : Breve E →* Breve E)) = ordHom E :=
+theorem normalizedValuation_comp_frobenius :
+    (valuation (Breve E)).normalizedValuation.comp
+        (Units.map (frobenius E : Breve E →* Breve E)) =
+      (valuation (Breve E)).normalizedValuation :=
   MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
-    rw [MonoidHom.comp_apply, toAdd_ordHom_apply, toAdd_ordHom_apply, Units.coe_map,
-      MonoidHom.coe_ofClass]
+    rw [MonoidHom.comp_apply, Valuation.toAdd_normalizedValuation_apply,
+      Valuation.toAdd_normalizedValuation_apply, Units.coe_map, MonoidHom.coe_ofClass]
     exact Valuation.ord_discreteNormalization_eq_of_valuation_eq _ (frobenius_valuation_eq _)
 
 /-- **Lang's theorem for the units of `Breve E`**: for `n ≠ 0`, every unit of the valuation ring of
 `Breve E` has the form `z / σⁿ z`. -/
-theorem ker_ordHom_subset_range_commutatorMap_iterate {n : ℕ} (hn : n ≠ 0) :
-    ((ordHom E).ker : Set (Breve E)ˣ) ⊆
+theorem ker_normalizedValuation_subset_range_commutatorMap_iterate {n : ℕ} (hn : n ≠ 0) :
+    ((valuation (Breve E)).normalizedValuation.ker : Set (Breve E)ˣ) ⊆
       Set.range (MonoidHom.commutatorMap (Units.map (frobenius E : Breve E →* Breve E))^[n]) := by
   intro u hu
-  have hu1 := ordHom_eq_one_iff.mp hu
+  have hu1 := (valuation (Breve E)).normalizedValuation_eq_one_iff.mp hu
   let ι : 𝒪[Breve E] →* Breve E := 𝒪[Breve E].subtype
   obtain ⟨w, hw⟩ : ∃ w : 𝒪[Breve E]ˣ, ι w = u :=
     ⟨(((Valuation.integer.integers (valuation (Breve E))).isUnit_iff_valuation_eq_one

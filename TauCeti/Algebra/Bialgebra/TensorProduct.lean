@@ -171,6 +171,16 @@ theorem map_id_comp (g₂ : D →ₐc[R] F) (g₁ : B →ₐc[R] D) :
         (_root_.Bialgebra.TensorProduct.map (BialgHom.id S A) g₁) := by
   rw [← map_comp, BialgHom.id_comp]
 
+variable (R S A B) in
+/-- The tensor product of two identity maps is the identity. -/
+@[simp]
+theorem map_id :
+    _root_.Bialgebra.TensorProduct.map (BialgHom.id S A) (BialgHom.id R B) =
+      BialgHom.id S (A ⊗[R] B) := by
+  apply BialgHom.coe_toAlgHom_injective
+  simp only [_root_.Bialgebra.TensorProduct.map_toAlgHom, BialgHom.id_toAlgHom,
+    Algebra.TensorProduct.map_id]
+
 end Comp
 
 /-- Tensor products of bialgebra maps commute with the left inclusions. -/

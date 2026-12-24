@@ -56,7 +56,7 @@ theorem finite_orbit_groupLike (x : GroupLike L (L ⊗[K] A)) :
     refine ⟨σ • y, ?_⟩
     rw [map_smul_eq_of_forall_one_tmul σ _ (semilinearMap σ) (fun a ↦ by
       rw [LinearMap.baseChange_tmul, semilinearMap_apply, smul_tmul, map_one]), semilinearMap_apply]
-    exact congrArg (σ • ·) hy
+    exact (congrArg (σ • ·) hy).trans (val_smul σ x).symm
   have hli : LinearIndependent L fun z : MulAction.orbit (L ≃ₐ[K] L) x ↦
       (⟨z.val.val, hmem z⟩ : LinearMap.range (N.subtype.baseChange L)) :=
     .of_comp (Submodule.subtype _) (linearIndep_groupLikeVal.comp _ Subtype.val_injective)
