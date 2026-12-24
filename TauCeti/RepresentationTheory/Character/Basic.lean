@@ -336,7 +336,7 @@ characteristic zero, let `i : G →* H` with `G` finite, `τ` a representation o
 `χ_τ ∘ i` is orthogonal to the character of a finite-dimensional representation `ρ` of `G`, in the
 sense `∑ g, χ_τ(i g) χ_ρ(g) = 0`, then `∑ g, χ_τ(i g * s) • ρ g = 0`. The representation `τ` need
 not be finite-dimensional; if it is not, its character is `0`. -/
-theorem sum_character_mul_smul_eq_zero {H : Type*} [Group H] [FiniteDimensional k V]
+theorem sum_character_mul_smul_eq_zero {H : Type*} [Monoid H] [FiniteDimensional k V]
     (ρ : Representation k G V) (τ : Representation k H W) (i : G →* H) (s : H)
     (h : ∑ g, τ.character (i g) * ρ.character g = 0) :
     ∑ g, τ.character (i g * s) • ρ g = 0 := by
