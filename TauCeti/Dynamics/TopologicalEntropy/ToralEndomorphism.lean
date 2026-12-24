@@ -19,6 +19,9 @@ the toral endomorphism by `TauCeti.toralEndomorphism_coe_pi`. The quotient does 
 increase any coordinate norm. Hence the Lebesgue volume of a small real Bowen ball bounds the
 toral Bowen-ball volume from below. The packing estimate for additive endomorphisms then bounds
 spanning numbers. No determinant or invertibility assumption is needed.
+
+For small radii the real and toral Bowen balls have the same volume
+(`TauCeti.exists_forall_volume_bowenBall_toralEndomorphism_eq_mulVec`).
 -/
 
 public section
@@ -32,6 +35,31 @@ variable {ι : Type*} [Fintype ι]
 
 variable (A : Matrix ι ι ℤ)
 
+/-- The coordinate quotient `ℝ^ι → (ℝ / ℤ)^ι` carries Lebesgue measure on the centered fundamental
+box to the volume of the torus. -/
+private theorem measurePreserving_coe_centeredBox :
+    MeasurePreserving (fun (x : ι → ℝ) i ↦ (x i : UnitAddCircle) : (ι → ℝ) → UnitAddTorus ι)
+      (volume.restrict (univ.pi fun _ ↦ Ioc (-(1 / 2 : ℝ)) (-(1 / 2) + 1))) volume := by
+  refine ⟨measurable_pi_iff.2 fun i ↦ AddCircle.measurable_mk'.comp (measurable_pi_apply i), ?_⟩
+  rw [UnitAddTorus.volume_eq_pi_haarAddCircle]
+  simpa only [Nat.cast_one, one_pow, one_smul] using
+    UnitAddTorus.map_coe_restrict_pi_Ioc (fun _ : ι ↦ -(1 / 2)) 1
+
+/-- The coordinate quotient intertwines the real matrix action with the toral endomorphism. -/
+private theorem semiconj_coe_mulVec_toralEndomorphism :
+    Function.Semiconj (fun (x : ι → ℝ) i ↦ (x i : UnitAddCircle) : (ι → ℝ) → UnitAddTorus ι)
+      (fun x ↦ (A.map (Int.castRingHom ℝ)).mulVec x) (toralEndomorphism A) :=
+  fun x ↦ (toralEndomorphism_coe_pi A x).symm
+
+/-- Bowen balls of a toral endomorphism are measurable. -/
+private theorem measurableSet_dynEntourage_ball_toralEndomorphism (r : ℝ) (n : ℕ)
+    (x : UnitAddTorus ι) :
+    MeasurableSet ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball x) := by
+  have h := isOpen.dynEntourage (toralEndomorphism A).continuous
+    (isOpen_lt continuous_dist continuous_const : IsOpen {p : UnitAddTorus ι × UnitAddTorus ι |
+      dist p.1 p.2 < r}) n
+  exact (h.preimage (continuous_id.prodMk continuous_const)).measurableSet
+
 /-- A real Bowen ball centered at zero with radius at most half a period fits inside the
 centered fundamental box and has volume at most the toral Bowen-ball volume. -/
 theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2)
@@ -39,45 +67,74 @@ theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2
     volume ((dynEntourage (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
       {p | dist p.1 p.2 < r} n).ball 0) ≤
     volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) := by
-  let L (x : ι → ℝ) := (A.map (Int.castRingHom ℝ)).mulVec x
-  let q (x : ι → ℝ) : UnitAddTorus ι := fun i ↦ (x i : UnitAddCircle)
-  let B := (dynEntourage L {p | dist p.1 p.2 < r} n).ball 0
-  let C := (dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0
-  let Q : Set (ι → ℝ) := univ.pi fun _ ↦ Ioc (-(1 / 2 : ℝ)) (-(1 / 2) + 1)
-  have hq : MeasurePreserving q (volume.restrict Q) volume := by
-    refine ⟨measurable_pi_iff.2 fun i ↦ AddCircle.measurable_mk'.comp (measurable_pi_apply i), ?_⟩
-    rw [UnitAddTorus.volume_eq_pi_haarAddCircle]
-    simpa only [Q, q, Nat.cast_one, one_pow, one_smul] using
-      UnitAddTorus.map_coe_restrict_pi_Ioc (fun _ : ι ↦ -(1 / 2)) 1
-  have hsem : Function.Semiconj q L (toralEndomorphism A) :=
-    fun x ↦ (toralEndomorphism_coe_pi A x).symm
-  have hnorm {x : ι → ℝ} (hx : x ∈ B) (k : ℕ) (hk : k < n) : ‖L^[k] x‖ < r :=
-    (dynEntourage_dist_lt_ball_zero (T := L) (Matrix.mulVec_zero _) r n).le hx k hk
-  have hBC : B ⊆ q ⁻¹' C := by
-    intro x hx
-    refine (dynEntourage_dist_lt_ball_zero (map_zero (toralEndomorphism A)) r n).ge
-      fun k hk ↦ ?_
-    rw [← hsem.iterate_right k x]
-    exact norm_coe_unitAddTorus_lt (hnorm hx k hk)
-  have hBQ : B ⊆ Q := by
-    intro x hx i _
-    have h := hnorm hx 0 hn
+  have hq := measurePreserving_coe_centeredBox (ι := ι)
+  rw [← hq.map_eq,
+    Measure.map_apply hq.measurable (measurableSet_dynEntourage_ball_toralEndomorphism A r n 0),
+    Measure.restrict_apply' (.univ_pi fun _ ↦ measurableSet_Ioc)]
+  refine measure_mono fun x hx ↦ ?_
+  have hnorm : ∀ k < n, ‖(fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)^[k] x‖ < r :=
+    (dynEntourage_dist_lt_ball_zero (Matrix.mulVec_zero _) r n).le hx
+  refine ⟨(dynEntourage_dist_lt_ball_zero (map_zero (toralEndomorphism A)) r n).ge
+    fun k hk ↦ ?_, fun i _ ↦ ?_⟩
+  · rw [← (semiconj_coe_mulVec_toralEndomorphism A).iterate_right k x]
+    exact norm_coe_unitAddTorus_lt (hnorm k hk)
+  · have h := hnorm 0 hn
     rw [Function.iterate_zero_apply] at h
     have hi := (pi_norm_lt_iff ((norm_nonneg x).trans_lt h)).1 h i
     rw [Real.norm_eq_abs] at hi
-    simp only [mem_Ioc]
     obtain ⟨hlo, hhi⟩ := abs_lt.1 hi
     exact ⟨by linarith, by linarith⟩
-  have hQ : MeasurableSet Q := MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc
-  have hC : MeasurableSet C := by
-    have h := isOpen.dynEntourage (toralEndomorphism A).continuous
-      (isOpen_lt continuous_dist continuous_const : IsOpen {p : UnitAddTorus ι × UnitAddTorus ι |
-        dist p.1 p.2 < r}) n
-    exact (h.preimage (continuous_id.prodMk continuous_const)).measurableSet
-  have hvol : volume B ≤ volume C := by
-    rw [← hq.map_eq, Measure.map_apply hq.measurable hC, Measure.restrict_apply' hQ]
-    exact measure_mono (subset_inter hBC hBQ)
-  exact hvol
+
+/-- If the real matrix action maps the ball of radius `r` into the ball of radius half a period,
+then the toral Bowen ball of radius `r` centered at zero has volume at most that of the real Bowen
+ball: as long as the orbit of a small lift stays small, its norms are those of the orbit in the
+torus. -/
+theorem volume_bowenBall_toralEndomorphism_le_mulVec {r : ℝ}
+    (hA : ∀ x : ι → ℝ, ‖x‖ < r → ‖(A.map (Int.castRingHom ℝ)).mulVec x‖ ≤ 1 / 2) (n : ℕ) :
+    volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) ≤
+    volume ((dynEntourage (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
+      {p | dist p.1 p.2 < r} n).ball 0) := by
+  have hq := measurePreserving_coe_centeredBox (ι := ι)
+  rw [← hq.map_eq,
+    Measure.map_apply hq.measurable (measurableSet_dynEntourage_ball_toralEndomorphism A r n 0),
+    Measure.restrict_apply' (.univ_pi fun _ ↦ measurableSet_Ioc)]
+  refine measure_mono fun x hx ↦ ?_
+  obtain ⟨hxC, hxQ⟩ := hx
+  set L := fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x
+  -- The iterates have the norm of the toral iterates once they are at most `1 / 2`.
+  have hlt (k : ℕ) (hk : k < n) (h : ‖L^[k] x‖ ≤ 1 / 2) : ‖L^[k] x‖ < r := by
+    have hT : ‖(toralEndomorphism A)^[k] (fun i ↦ (x i : UnitAddCircle))‖ < r :=
+      (dynEntourage_dist_lt_ball_zero (map_zero (toralEndomorphism A)) r n).le hxC k hk
+    rw [← (semiconj_coe_mulVec_toralEndomorphism A).iterate_right k x] at hT
+    rwa [← UnitAddTorus.norm_coe_pi_of_abs_le fun i ↦ (norm_le_pi_norm _ i).trans h]
+  refine (dynEntourage_dist_lt_ball_zero (T := L) (Matrix.mulVec_zero _) r n).ge fun k hk ↦ ?_
+  induction k with
+  | zero =>
+    refine hlt 0 hk ((pi_norm_le_iff_of_nonneg (by norm_num)).2 fun i ↦ ?_)
+    obtain ⟨hlo, hhi⟩ := hxQ i (mem_univ i)
+    rw [Function.iterate_zero_apply, Real.norm_eq_abs]
+    exact abs_le.2 ⟨hlo.le, by linarith⟩
+  | succ k ih =>
+    refine hlt (k + 1) hk ?_
+    rw [Function.iterate_succ_apply']
+    exact hA _ (ih (Nat.lt_of_succ_lt hk))
+
+/-- For all small radii, the toral Bowen balls centered at zero have the volume of the real Bowen
+balls, at every positive horizon. -/
+theorem exists_forall_volume_bowenBall_toralEndomorphism_eq_mulVec :
+    ∃ r₀ > 0, ∀ r ≤ r₀, ∀ n > 0,
+      volume ((dynEntourage (toralEndomorphism A) {p | dist p.1 p.2 < r} n).ball 0) =
+        volume ((dynEntourage (fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x)
+          {p | dist p.1 p.2 < r} n).ball 0) := by
+  have hcont : Continuous fun x : ι → ℝ ↦ (A.map (Int.castRingHom ℝ)).mulVec x :=
+    (A.map (Int.castRingHom ℝ)).mulVecLin.continuous_of_finiteDimensional
+  obtain ⟨r₁, hr₁, h⟩ := Metric.continuousAt_iff.1 (hcont.continuousAt (x := 0)) (1 / 2)
+    (by norm_num)
+  simp only [dist_zero_right, Matrix.mulVec_zero] at h
+  refine ⟨min r₁ (1 / 2), lt_min hr₁ (by norm_num), fun r hr n hn ↦ le_antisymm ?_ ?_⟩
+  · exact volume_bowenBall_toralEndomorphism_le_mulVec A
+      (fun x hx ↦ (h (hx.trans_le (hr.trans (min_le_left _ _)))).le) n
+  · exact volume_bowenBall_mulVec_le_toralEndomorphism A (hr.trans (min_le_right _ _)) hn
 
 /-- The toral spanning number at twice the radius is bounded by reciprocal Lebesgue volume
 of the corresponding small real Bowen ball. -/

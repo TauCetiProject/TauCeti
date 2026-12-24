@@ -18,10 +18,14 @@ import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.End.Prod
 
 /-!
-# Volume lower bounds for real linear Bowen balls
+# Volumes of real linear Bowen balls
 
 A uniformly bounded family of inverse iterates on one summand and geometric power control
-on the other give a volume estimate by applying block diagonal rescalings to a fixed ball.
+on the other give a lower volume estimate by applying block diagonal rescalings to a fixed ball.
+An upper estimate holds for every invertible second block, since a point of the Bowen ball and its
+last iterate are both bounded. If the first block has characteristic roots of modulus at most one
+and the second block has roots of modulus greater than one, the two estimates have the same
+exponential rate.
 -/
 
 public section
@@ -82,6 +86,15 @@ private theorem norm_block_rescale (a : End ℝ U) (b : W ≃ₗ[ℝ] W)
       (mul_le_mul (le_max_right _ _) (norm_snd_le z) (norm_nonneg _)
         (hB.le.trans (le_max_right _ _)))
   exact max_le hfst hsnd
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- An endomorphism preserving two complementary subspaces is conjugate to the product of its
+restrictions. -/
+private theorem conj_prodEquivOfIsCompl_prodMap_restrict (f : End ℝ E) {S I : Submodule ℝ E}
+    (hSI : IsCompl S I) (hS : ∀ x ∈ S, f x ∈ S) (hI : ∀ x ∈ I, f x ∈ I) :
+    (S.prodEquivOfIsCompl I hSI).conj ((f.restrict hS).prodMap (f.restrict hI)) = f := by
+  rw [← Submodule.conj_symm_prodEquivOfIsCompl_eq_prodMap_restrict hSI hS hI]
+  exact (S.prodEquivOfIsCompl I hSI).conj.apply_symm_apply f
 
 /-- A product decomposition gives a finite-horizon lower bound for the volume of a real
 Bowen ball. The first block has geometric power bounds, and the second block has uniformly
@@ -170,6 +183,61 @@ theorem log_inv_det_le_expGrowthInf_measure_linearBowenBall (μ : Measure E)
     (eventually_mem_nhdsWithin |>.mono fun r hr ↦ hL r hr)
   simpa only [L, one_pow, one_mul] using hle
 
+/-- A product decomposition gives a finite-horizon upper bound for the volume of a real Bowen ball:
+a point of the Bowen ball and its last iterate are bounded, so the component of the point in the
+second summand lies in the preimage of a bounded set under an iterate of the second block. No
+assumption on the growth of either block is needed. -/
+theorem exists_measure_linearBowenBall_le_mul_pow (μ : Measure E) [μ.IsAddHaarMeasure]
+    (e : (U × W) ≃ₗ[ℝ] E) (a : End ℝ U) (b : End ℝ W) (hb : LinearMap.det b ≠ 0) (ρ : ℝ) :
+    ∃ c : ℝ≥0∞, c ≠ ∞ ∧ ∀ n : ℕ,
+      μ {x | ∀ k < n + 1, ‖(e.conj (a.prodMap b) ^ k) x‖ < ρ} ≤
+        c * ENNReal.ofReal |LinearMap.det b|⁻¹ ^ n := by
+  let F := ‖e.symm.toContinuousLinearEquiv.toContinuousLinearMap‖
+  have hef (x : E) (hx : ‖x‖ < ρ) : ‖e.symm x‖ ≤ F * ρ :=
+    (e.symm.toContinuousLinearEquiv.toContinuousLinearMap.le_opNorm x).trans
+      (mul_le_mul_of_nonneg_left hx.le (norm_nonneg _))
+  let S := e.toContinuousLinearEquiv '' Metric.closedBall 0 (F * ρ)
+  have hS : IsCompact S := (isCompact_closedBall _ _).image e.toContinuousLinearEquiv.continuous
+  refine ⟨μ S, hS.measure_lt_top.ne, fun n ↦ ?_⟩
+  -- `g` is the `n`-th iterate on the second summand only.
+  let g : End ℝ E := e.conj ((1 : End ℝ U).prodMap (b ^ n))
+  have hg : LinearMap.det g = LinearMap.det b ^ n := by
+    simp only [g]
+    rw [LinearEquiv.conj_apply, LinearMap.comp_assoc, det_conj, det_prodMap, map_one, one_mul,
+      map_pow]
+  have hsub : {x | ∀ k < n + 1, ‖(e.conj (a.prodMap b) ^ k) x‖ < ρ} ⊆ g ⁻¹' S := by
+    intro x hx
+    have h0 : ‖e.symm x‖ ≤ F * ρ := hef x (by simpa using hx 0 n.succ_pos)
+    have hn := hef _ (hx n n.lt_succ_self)
+    rw [← e.apply_symm_apply x, e.pow_apply_conj_prodMap, e.symm_apply_apply] at hn
+    refine ⟨((e.symm x).1, (b ^ n) (e.symm x).2), ?_, ?_⟩
+    · rw [mem_closedBall_zero_iff]
+      exact max_le ((norm_fst_le (e.symm x)).trans h0)
+        ((norm_snd_le ((a ^ n) (e.symm x).1, (b ^ n) (e.symm x).2)).trans hn)
+    · simp [g, LinearEquiv.conj_apply_apply]
+  refine (measure_mono hsub).trans_eq ?_
+  rw [addHaar_preimage_linearMap μ (hg ▸ pow_ne_zero n hb), hg, abs_inv, abs_pow, ← inv_pow,
+    ENNReal.ofReal_pow (by positivity), mul_comm]
+
+/-- The exponential upper growth rate of a real Bowen-ball volume is bounded above by the logarithm
+of the reciprocal absolute determinant of the second block, for any invertible second block. -/
+theorem expGrowthSup_measure_linearBowenBall_le_log_inv_det (μ : Measure E) [μ.IsAddHaarMeasure]
+    (e : (U × W) ≃ₗ[ℝ] E) (a : End ℝ U) (b : End ℝ W) (hb : LinearMap.det b ≠ 0) (ρ : ℝ) :
+    expGrowthSup (fun n ↦ μ {x | ∀ k < n, ‖(e.conj (a.prodMap b) ^ k) x‖ < ρ}) ≤
+      ENNReal.log (ENNReal.ofReal |LinearMap.det b|⁻¹) := by
+  obtain ⟨c, hc, h⟩ := exists_measure_linearBowenBall_le_mul_pow μ e a b hb ρ
+  set d := ENNReal.ofReal |LinearMap.det b|⁻¹
+  have hd0 : d ≠ 0 := (ENNReal.ofReal_pos.2 (inv_pos.2 (abs_pos.2 hb))).ne'
+  have hd : d ≠ ∞ := ENNReal.ofReal_ne_top
+  rw [← expGrowthSup_pow]
+  refine expGrowthSup_le_of_eventually_le (b := c * d⁻¹)
+    (ENNReal.mul_ne_top hc (ENNReal.inv_ne_top.2 hd0)) ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
+  refine (h m).trans_eq ?_
+  rw [Nat.succ_eq_add_one, pow_succ', mul_assoc, ← mul_assoc d⁻¹, ENNReal.inv_mul_cancel hd0 hd,
+    one_mul]
+
 /-- Complementary invariant subspaces with stable and expanding characteristic roots give a lower
 exponential growth bound for real Bowen-ball volume. -/
 theorem log_inv_det_restrict_le_expGrowthInf_measure_linearBowenBall (μ : Measure E)
@@ -179,14 +247,21 @@ theorem log_inv_det_restrict_le_expGrowthInf_measure_linearBowenBall (μ : Measu
     (hexpand : ∀ z ∈ (f.restrict hI).charpoly.aroots ℂ, 1 < ‖z‖) {ρ : ℝ} (hρ : 0 < ρ) :
     ENNReal.log (ENNReal.ofReal |LinearMap.det (f.restrict hI)|⁻¹) ≤
       expGrowthInf (fun n ↦ μ {x | ∀ k < n, ‖(f ^ k) x‖ < ρ}) := by
-  let e := S.prodEquivOfIsCompl I hSI
-  have he : e.conj ((f.restrict hS).prodMap (f.restrict hI)) = f := by
-    ext x
-    obtain ⟨p, rfl⟩ := e.surjective x
-    rw [LinearEquiv.conj_apply_apply, e.symm_apply_apply]
-    simp only [
-      prodMap_apply, e, Submodule.coe_prodEquivOfIsCompl', coe_restrict_apply, map_add]
-  simpa only [he] using
-    log_inv_det_le_expGrowthInf_measure_linearBowenBall μ e _ _ hstable hexpand hρ
+  simpa only [conj_prodEquivOfIsCompl_prodMap_restrict f hSI hS hI] using
+    log_inv_det_le_expGrowthInf_measure_linearBowenBall μ (S.prodEquivOfIsCompl I hSI) _ _
+      hstable hexpand hρ
+
+/-- Complementary invariant subspaces give an upper exponential growth bound for real Bowen-ball
+volume, in terms of the determinant of the restriction to the second subspace, which only needs to
+be nonzero. -/
+theorem expGrowthSup_measure_linearBowenBall_le_log_inv_det_restrict (μ : Measure E)
+    [μ.IsAddHaarMeasure] (f : End ℝ E) {S I : Submodule ℝ E} (hSI : IsCompl S I)
+    (hS : ∀ x ∈ S, f x ∈ S) (hI : ∀ x ∈ I, f x ∈ I) (hdet : LinearMap.det (f.restrict hI) ≠ 0)
+    (ρ : ℝ) :
+    expGrowthSup (fun n ↦ μ {x | ∀ k < n, ‖(f ^ k) x‖ < ρ}) ≤
+      ENNReal.log (ENNReal.ofReal |LinearMap.det (f.restrict hI)|⁻¹) := by
+  simpa only [conj_prodEquivOfIsCompl_prodMap_restrict f hSI hS hI] using
+    expGrowthSup_measure_linearBowenBall_le_log_inv_det μ (S.prodEquivOfIsCompl I hSI)
+      (f.restrict hS) (f.restrict hI) hdet ρ
 
 end MeasureTheory.Measure
