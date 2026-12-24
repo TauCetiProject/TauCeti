@@ -218,6 +218,42 @@ theorem e_mul_psi_prod_wordProd (ω : List (Fin (n - 1))) (j : Fin n → I) :
       (List.map_congr_left fun r _ => (BraidGroup.transposition_eq_swap r).symm)
   rw [e_mul_psi_prod, hswap]
 
+variable {P} in
+/-- Left multiplication by a sequence idempotent selects the target colours of a crossing
+word followed by a dot polynomial and a source idempotent. -/
+theorem e_mul_word (j : Fin n → I) (τ : List (Fin (n - 1))) (p : MvPolynomial (Fin n) k)
+    (c : Fin n → I) :
+    e j * ((τ.map (psi (P := P))).prod * orderedProdEval y p * e c) =
+      if j = c ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹ then
+        (τ.map psi).prod * orderedProdEval y p * e c
+      else 0 := by
+  rw [← mul_assoc, ← mul_assoc, e_mul_psi_prod_wordProd,
+    mul_assoc _ (e _), (commute_e_orderedProdEval_y _ p).eq, mul_assoc, mul_assoc, e_mul_e]
+  have hiff : j ∘ ⇑((permCoxeterSystem n).wordProd τ) = c ↔
+      j = c ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹ :=
+    (Equiv.eq_comp_symm ((permCoxeterSystem n).wordProd τ) j c).symm
+  simp only [hiff]
+  split_ifs with h
+  · rw [hiff.mpr h, mul_assoc]
+  · rw [mul_zero, mul_zero]
+
+variable {P} in
+/-- Multiplication by two sequence idempotents selects the source and target colours of an
+arbitrary crossing word followed by a dot polynomial and its source idempotent. -/
+theorem e_mul_word_mul_e (i j : Fin n → I) (τ : List (Fin (n - 1)))
+    (p : MvPolynomial (Fin n) k) (c : Fin n → I) :
+    e j * ((τ.map (psi (P := P))).prod * orderedProdEval y p * e c) * e i =
+      if j ∘ ⇑((permCoxeterSystem n).wordProd τ) = c ∧ c = i then
+        (τ.map psi).prod * orderedProdEval y p * e c
+      else 0 := by
+  have hiff : j = c ∘ ⇑((permCoxeterSystem n).wordProd τ)⁻¹ ↔
+      j ∘ ⇑((permCoxeterSystem n).wordProd τ) = c :=
+    Equiv.eq_comp_symm ((permCoxeterSystem n).wordProd τ) j c
+  simp only [e_mul_word, hiff]
+  by_cases h : j ∘ ⇑((permCoxeterSystem n).wordProd τ) = c
+  · simp only [h, ite_true, true_and, mul_assoc, e_mul_e, mul_ite, mul_zero]
+  · simp only [h, ite_false, false_and, zero_mul]
+
 /-- A sequence idempotent moves to the left of a product of crossings read backwards, with its
 colours permuted by the product of the word read forwards. -/
 theorem psi_prod_reverse_mul_e (ω : List (Fin (n - 1))) (j : Fin n → I) :
