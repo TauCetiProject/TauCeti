@@ -39,7 +39,8 @@ simultaneous eigenspaces of `f` and `g` give those of the finite-dimensional eig
   `Module.End.map_one_of_iInf_genEigenspace_ne_bot`: an eigenvalue function with a nonzero
   simultaneous generalized eigenspace is multiplicative and unital.
 * `Module.End.finrank_eq_finsum_finrank_inf_eigenspace`: the dimension of a finite-dimensional
-  subspace stable under a diagonalizable `g` is the sum of the dimensions of its intersections with the eigenspaces.
+  subspace stable under a diagonalizable `g` is the sum of the dimensions of its intersections with
+  the eigenspaces.
 * `Module.End.finrank_eigenspace_add_eq_finsum`: for commuting `f` and `g` with `g` diagonalizable,
   the dimension of the eigenspace of `f + g` at `μ` is `∑ᶠ c, dim (V_f(μ - c) ∩ V_g(c))`, if it is
   finite.
@@ -146,8 +147,8 @@ section Field
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- **An invariant subspace is graded by the eigenvalues of a diagonalizable endomorphism.** If the
-eigenspaces of `g` span `V`, then the dimension of a finite-dimensional subspace `p` stable under `g`
-is the sum over the scalars `c` of the dimensions of its intersections with the eigenspaces of
+eigenspaces of `g` span `V`, then the dimension of a finite-dimensional subspace `p` stable under
+`g` is the sum over the scalars `c` of the dimensions of its intersections with the eigenspaces of
 `g`. -/
 theorem finrank_eq_finsum_finrank_inf_eigenspace {g : End K V} (hg : ⨆ c, g.eigenspace c = ⊤)
     {p : Submodule K V} [FiniteDimensional K p] (hp : ∀ x ∈ p, g x ∈ p) :
