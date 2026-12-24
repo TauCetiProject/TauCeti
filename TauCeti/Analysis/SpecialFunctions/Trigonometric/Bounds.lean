@@ -352,13 +352,8 @@ theorem sin_mul_pi_div_pos {x l : ℝ} (h0 : 0 < x) (hx : x < l) : 0 < sin (x * 
 /-- On `(π/6, 5π/6)`, `sin θ > 1/2`. -/
 theorem two_inv_lt_sin_of_mem_Ioo {θ : ℝ} (hθ : θ ∈ Set.Ioo (π / 6) (5 * π / 6)) :
     2⁻¹ < sin θ := by
-  have hs : 0 < sin ((θ - π / 6) / 2) :=
-    sin_pos_of_pos_of_lt_pi (by linarith [hθ.1]) (by linarith [hθ.2, pi_pos])
-  have hc : 0 < cos ((θ + π / 6) / 2) :=
-    cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, pi_pos], by linarith [hθ.2]⟩
-  have := sin_sub_sin θ (π / 6)
-  rw [sin_pi_div_six] at this
-  nlinarith [mul_pos hs hc]
+  rw [← one_div, ← sin_pi_div_six]
+  exact sin_lt_sin_of_mem_Ioo (by linarith [pi_pos]) ⟨hθ.1, by linarith [hθ.2]⟩
 
 /-- On `[-π/3, π/3]`, `cos x ≥ 1/2`. -/
 theorem two_inv_le_cos_of_abs_le {x : ℝ} (hx : |x| ≤ π / 3) : 2⁻¹ ≤ cos x := by
