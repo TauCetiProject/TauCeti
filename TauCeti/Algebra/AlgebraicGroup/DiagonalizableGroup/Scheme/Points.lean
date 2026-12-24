@@ -60,6 +60,8 @@ using ordinary integers.
   `𝔾ₘ`.
 * `TauCeti.DiagonalizableGroup.multiplicativeGroupSchemePointsAlgΓMulEquiv`: points of `𝔾ₘ` on
   an arbitrary scheme `T` over `Spec R` are the units of `Γ(T, 𝒪_T)`, naturally in `T`.
+* `TauCeti.DiagonalizableGroup.groupSchemeMap_powMonoidHom`: the `n`-th power map of `G` induces
+  the `n`-th power map of `D(G)`.
 * `TauCeti.DiagonalizableGroup.characterGroupSchemeMap` and
   `TauCeti.DiagonalizableGroup.cocharacterGroupSchemeMap`: scheme-level characters and
   cocharacters.
@@ -588,6 +590,18 @@ theorem multiplicativeGroupSchemePointsAlgΓMulEquiv_precomp
     MonoidHom.comp_apply]
 
 /-! ### Scheme-level characters, cocharacters, and power maps -/
+
+/-- The `n`-th power map of the character group `G` induces the `n`-th power map of the
+diagonalizable group scheme `D(G)`. -/
+theorem groupSchemeMap_powMonoidHom (G : FGCommGrpCat.{u}) (n : ℕ) :
+    (groupSchemeMap R (FGCommGrpCat.ofHom (powMonoidHom n : G →* G))).hom.hom =
+      𝟙 (groupScheme R G).X ^ n := by
+  -- compare the characters of the universal point, with values in `R[G]`
+  rw [← cancel_epi (groupSchemeIsoSpec (R := R) G).inv, MonObj.comp_pow, Category.comp_id]
+  apply (schemePointsMulEquiv (R := R) (A := MonoidAlgebra R G) G).injective
+  rw [schemePointsMulEquiv_groupSchemeMap, map_pow]
+  ext g
+  simp
 
 /-- A group element `g : G`, viewed as a character of `D(G)`, gives the group-scheme
 morphism `D(G) ⟶ 𝔾ₘ` induced contravariantly by the homomorphism from the lifted

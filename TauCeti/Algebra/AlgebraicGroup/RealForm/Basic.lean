@@ -125,7 +125,7 @@ theorem pointsEquiv_symm_apply_equiv_one_tmul (y : WithConv (F.coordinateRing �
 theorem point_ext {x y : WithConv (H →ₐ[ℂ] ℂ)}
     (h : ∀ a : F.coordinateRing, x.ofConv (F.equiv (1 ⊗ₜ a)) = y.ofConv (F.equiv (1 ⊗ₜ a))) :
     x = y :=
-  F.pointsEquiv.injective <| WithConv.ext <| AlgHom.ext fun a ↦ by simpa using h a
+  F.equiv.point_ext h
 
 /-- The **conjugation** of a real form: complex conjugation on the complex points of the real
 group, carried to the group `H(ℂ)`. It is an automorphism of the topological group `H(ℂ)`. -/
@@ -139,6 +139,13 @@ theorem conjugation_apply_equiv_one_tmul (x : WithConv (H →ₐ[ℂ] ℂ)) (a :
     (F.conjugation x).ofConv (F.equiv (1 ⊗ₜ a)) = conj (x.ofConv (F.equiv (1 ⊗ₜ a))) := by
   rw [← pointsEquiv_apply]
   simp [conjugation]
+
+/-- The topological conjugation of a real form agrees with the action on points
+of complex conjugation on the value algebra. -/
+theorem conjugation_eq_scalarActionOnPoints (x : WithConv (H →ₐ[ℂ] ℂ)) :
+    F.conjugation x = F.equiv.scalarActionOnPoints ℂ Complex.conjAe x :=
+  F.point_ext fun a ↦ by
+    rw [conjugation_apply_equiv_one_tmul, BialgEquiv.scalarActionOnPoints_apply, Complex.conjAe_coe]
 
 /-- The conjugation of a real form is an involution. -/
 @[simp]
@@ -433,12 +440,10 @@ noncomputable abbrev complexification (A : CommHopfAlgCat.{v} ℝ) : RealForm (�
 
 /-- The conjugation on the complex points of a real group is the action of the scalar automorphism
 `Complex.conjAe` on points. -/
-theorem conjugation_complexification (A : CommHopfAlgCat.{0} ℝ) (x : WithConv (ℂ ⊗[ℝ] A →ₐ[ℂ] ℂ)) :
+theorem conjugation_complexification (A : CommHopfAlgCat.{v} ℝ) (x : WithConv (ℂ ⊗[ℝ] A →ₐ[ℂ] ℂ)) :
     (complexification A).conjugation x =
-      CommHopfAlgCat.scalarConjGroundPoint (H := A) Complex.conjAe x :=
-  (complexification A).point_ext fun a ↦ by
-    rw [conjugation_apply_equiv_one_tmul, complexification_equiv, BialgEquiv.refl_apply,
-      CommHopfAlgCat.scalarConjGroundPoint_apply_one_tmul, Complex.conjAe_coe]
+      (BialgEquiv.refl ℂ (ℂ ⊗[ℝ] A)).scalarActionOnPoints ℂ Complex.conjAe x :=
+  (complexification A).conjugation_eq_scalarActionOnPoints x
 
 end Complexification
 

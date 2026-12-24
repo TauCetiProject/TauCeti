@@ -291,7 +291,7 @@ private theorem exists_isIntegralCurveOn_of_continuous [CompleteSpace E] (hab : 
   have hprim {g q : ℝ → E} (hq : ContinuousOn q (Icc a b))
       (hg : ∀ t ∈ Icc a b, g t = x + ∫ s in a..t, q s) :
       IsIntegralCurveOn g (fun s _ ↦ q s) (Icc a b) := fun t ht ↦
-    ((intervalIntegral.hasDerivWithinAt_integral hq (left_mem_Icc.2 hab) ht).const_add
+    ((hq.hasDerivWithinAt_integral (left_mem_Icc.2 hab) ht).const_add
       x).congr_of_mem hg ht
   have hγ (n : ℕ) := hprim (hu n) (hγu n)
   have hcauchy := uniformCauchySeqOn_of_tendsto_defect hLL he hγa hγ hdef

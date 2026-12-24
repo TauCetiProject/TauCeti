@@ -40,32 +40,44 @@ section
 variable (R : Type*) [CommSemiring R] [Algebra K R] [Algebra k R] [IsScalarTower k K R]
 
 /-- Restrict the points of the given model to the original coordinate algebra. -/
-def restrictPointEquiv : WithConv (B →ₐ[K] R) ≃* WithConv (A →ₐ[k] R) :=
+def restrictPointsMulEquiv : WithConv (B →ₐ[K] R) ≃* WithConv (A →ₐ[k] R) :=
   (e.mapDomainMulEquiv (A := R)).trans
     (TauCeti.AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm
 
 variable {R}
 
-@[simp] theorem restrictPointEquiv_apply (x : WithConv (B →ₐ[K] R)) (a : A) :
-    (e.restrictPointEquiv R x).ofConv a = x.ofConv (e (1 ⊗ₜ[k] a)) := by
-  rw [restrictPointEquiv, MulEquiv.trans_apply, TauCeti.AlgHom.baseChangePointsMulEquiv_symm_apply,
-    mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply]
-  rfl
+@[simp] theorem restrictPointsMulEquiv_apply (x : WithConv (B →ₐ[K] R)) (a : A) :
+    (e.restrictPointsMulEquiv R x).ofConv a = x.ofConv (e (1 ⊗ₜ[k] a)) := by
+  rw [restrictPointsMulEquiv, MulEquiv.trans_apply,
+    TauCeti.AlgHom.baseChangePointsMulEquiv_symm_apply,
+    mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply, BialgEquiv.coe_toBialgHom]
 
-/-- Evaluation on the elements defined over the base determines a point. -/
-theorem point_ext {x y : WithConv (B →ₐ[K] R)}
-    (h : ∀ a : A, x.ofConv (e (1 ⊗ₜ[k] a)) = y.ofConv (e (1 ⊗ₜ[k] a))) : x = y := by
-  apply (e.restrictPointEquiv R).injective
-  ext a
-  simpa only [restrictPointEquiv_apply] using h a
+/-- The inverse equivalence extends a point by scalar linearity. -/
+@[simp] theorem restrictPointsMulEquiv_symm_apply_tmul (y : WithConv (A →ₐ[k] R))
+    (r : K) (a : A) :
+    ((e.restrictPointsMulEquiv R).symm y).ofConv (e (r ⊗ₜ[k] a)) = r • y.ofConv a := by
+  have hr : r ⊗ₜ[k] a = r • ((1 : K) ⊗ₜ[k] a) := by
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [hr, map_smul, map_smul, ← restrictPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
 
 end
 
+/-- Evaluation on the elements defined over the base determines a point. -/
+theorem point_ext {R : Type*} [CommSemiring R] [Algebra K R] {x y : WithConv (B →ₐ[K] R)}
+    (h : ∀ a : A, x.ofConv (e (1 ⊗ₜ[k] a)) = y.ofConv (e (1 ⊗ₜ[k] a))) : x = y := by
+  let : Algebra k R := Algebra.compHom R (algebraMap k K)
+  let : IsScalarTower k K R := IsScalarTower.of_algebraMap_eq' rfl
+  apply (e.restrictPointsMulEquiv R).injective
+  ext a
+  simpa only [restrictPointsMulEquiv_apply] using h a
+
+variable (R : Type*) [CommSemiring R] [Algebra K R] [Algebra k R] [IsScalarTower k K R]
+
 /-- The action on the model transported from the scalar action on the original points. -/
-def scalarActionOnPoints : (K ≃ₐ[k] K) →* MulAut (WithConv (B →ₐ[K] K)) where
-  toFun σ := (e.restrictPointEquiv K).mulAutCongr.symm (AlgEquiv.mapValueMulEquiv σ)
+def scalarActionOnPoints : (R ≃ₐ[k] R) →* MulAut (WithConv (B →ₐ[K] R)) where
+  toFun σ := (e.restrictPointsMulEquiv R).mulAutCongr.symm (AlgEquiv.mapValueMulEquiv σ)
   map_one' := by
-    rw [← map_one (e.restrictPointEquiv K).mulAutCongr.symm]
+    rw [← map_one (e.restrictPointsMulEquiv R).mulAutCongr.symm]
     congr 1
     ext x a
     simp [AlgEquiv.mapValueMulEquiv_apply, AlgHom.mapValue_apply]
@@ -75,25 +87,44 @@ def scalarActionOnPoints : (K ≃ₐ[k] K) →* MulAut (WithConv (B →ₐ[K] K)
     ext x a
     simp [AlgEquiv.mapValueMulEquiv_apply, AlgHom.mapValue_apply]
 
+variable {R}
+
+/-- Restricting to the original algebra intertwines the transported action with
+postcomposition on values. -/
+@[simp] theorem restrictPointsMulEquiv_scalarActionOnPoints (σ : R ≃ₐ[k] R)
+    (x : WithConv (B →ₐ[K] R)) :
+    e.restrictPointsMulEquiv R (e.scalarActionOnPoints R σ x) =
+      AlgEquiv.mapValueMulEquiv σ (e.restrictPointsMulEquiv R x) := by
+  rw [scalarActionOnPoints, MonoidHom.coe_mk, OneHom.coe_mk,
+    MulEquiv.mulAutCongr_symm_apply_apply, MulEquiv.apply_symm_apply]
+
 /-- The action is determined by applying the scalar automorphism to each value on the
 original algebra. -/
-@[simp] theorem scalarActionOnPoints_apply (σ : K ≃ₐ[k] K)
-    (x : WithConv (B →ₐ[K] K)) (a : A) :
-    (e.scalarActionOnPoints σ x).ofConv (e (1 ⊗ₜ[k] a)) = σ (x.ofConv (e (1 ⊗ₜ[k] a))) := by
-  rw [← restrictPointEquiv_apply, scalarActionOnPoints, MonoidHom.coe_mk,
-    OneHom.coe_mk, MulEquiv.mulAutCongr_symm_apply_apply, MulEquiv.apply_symm_apply,
-    AlgEquiv.mapValueMulEquiv_apply, AlgHom.mapValue_apply]
-  exact congrArg σ (e.restrictPointEquiv_apply x a)
+@[simp] theorem scalarActionOnPoints_apply (σ : R ≃ₐ[k] R)
+    (x : WithConv (B →ₐ[K] R)) (a : A) :
+    (e.scalarActionOnPoints R σ x).ofConv (e (1 ⊗ₜ[k] a)) = σ (x.ofConv (e (1 ⊗ₜ[k] a))) := by
+  rw [← restrictPointsMulEquiv_apply, restrictPointsMulEquiv_scalarActionOnPoints,
+    AlgEquiv.mapValueMulEquiv_apply, AlgHom.mapValue_apply, WithConv.ofConv_toConv,
+    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, restrictPointsMulEquiv_apply]
+
+/-- On a tensor product the formula applies directly to the embedded algebra. -/
+@[simp] theorem scalarActionOnPoints_refl_apply (σ : R ≃ₐ[k] R)
+    (x : WithConv (K ⊗[k] A →ₐ[K] R)) (a : A) :
+    ((BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints R σ x).ofConv (1 ⊗ₜ[k] a) =
+      σ (x.ofConv (1 ⊗ₜ[k] a)) := by
+  simpa only [BialgEquiv.refl_apply] using
+    (BialgEquiv.refl K (K ⊗[k] A)).scalarActionOnPoints_apply σ x a
 
 /-- Changing the identification of the model conjugates the action on its points. -/
-theorem mapDomain_scalarActionOnPoints {C : Type*} [Semiring C] [Bialgebra K C]
-    (f : B ≃ₐc[K] C) (σ : K ≃ₐ[k] K) (x : WithConv (C →ₐ[K] K)) :
-    f.mapDomainMulEquiv ((e.trans f).scalarActionOnPoints σ x) =
-      e.scalarActionOnPoints σ (f.mapDomainMulEquiv x) := by
+theorem mapDomainMulEquiv_scalarActionOnPoints {C : Type*} [Semiring C] [Bialgebra K C]
+    (f : B ≃ₐc[K] C) (σ : R ≃ₐ[k] R) (x : WithConv (C →ₐ[K] R)) :
+    f.mapDomainMulEquiv ((e.trans f).scalarActionOnPoints R σ x) =
+      e.scalarActionOnPoints R σ (f.mapDomainMulEquiv x) := by
   apply e.point_ext
   intro a
   rw [scalarActionOnPoints_apply, mapDomainMulEquiv_apply, mapDomainMulEquiv_apply,
     BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
-  exact (e.trans f).scalarActionOnPoints_apply σ x a
+  simpa only [BialgEquiv.coe_toBialgHom, BialgEquiv.trans_apply] using
+    (e.trans f).scalarActionOnPoints_apply σ x a
 
 end BialgEquiv
