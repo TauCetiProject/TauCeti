@@ -231,12 +231,18 @@ any policy is not almost surely `a`. -/
 theorem not_ae_arm_zero_eq_of_eq_bot (hm : m = ⊥) {a b : ι} (hab : a ≠ b) (π : Policy ι)
     (ρ : ℕ → Kernel ι ℝ) [∀ t, IsMarkovKernel (ρ t)] :
     ¬ ∀ᵐ ω ∂envLaw ρ π, (ω 0).1 = a := by
-  -- A measurable superset of the trajectories whose first arm is not `a` contains those whose
-  -- arms are all `b`. It sees only the rewards, so it contains every trajectory.
+  -- A measurable set of arm-reward pairs cannot tell arms apart: its section at a reward is
+  -- measurable for `⊥`, hence empty or everything.
+  have hsec (r : ℝ) (c : ι) {s : Set (ι × ℝ)} (hs : MeasurableSet s) : (b, r) ∈ s ↔ (c, r) ∈ s := by
+    have hs' := hs.preimage (measurable_prodMk_right (y := r))
+    rw [hm] at hs'
+    rcases MeasurableSpace.measurableSet_bot_iff.1 hs' with h | h <;> simp_all [Set.ext_iff]
+  -- So a measurable superset of the trajectories whose first arm is not `a`, which contains
+  -- those whose arms are all `b`, contains every trajectory.
   have hT : toMeasurable (envLaw ρ π) {ω | ¬ (ω 0).1 = a} = Set.univ :=
-    Set.eq_univ_of_forall fun ω ↦ (mem_iff_of_forall_snd_eq (fun _ ↦ hm)
-      (measurableSet_toMeasurable _ _)
-      (ω := fun t ↦ (b, (ω t).2)) (ω' := ω) fun _ ↦ rfl).1 (subset_toMeasurable _ _ hab.symm)
+    Set.eq_univ_of_forall fun ω ↦ (mem_iff_of_forall_mem_iff (x := fun t ↦ (b, (ω t).2))
+      (y := ω) (fun t _ hs ↦ hsec (ω t).2 (ω t).1 hs) (measurableSet_toMeasurable _ _)).1
+      (subset_toMeasurable _ _ hab.symm)
   rw [ae_iff, ← measure_toMeasurable, hT, measure_univ]
   exact one_ne_zero
 

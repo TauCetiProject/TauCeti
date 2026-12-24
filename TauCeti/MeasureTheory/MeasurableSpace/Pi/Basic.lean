@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
-public import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Splitting a finite block of coordinates into consecutive subblocks
@@ -53,9 +52,8 @@ The coordinate disagreement event is measurable when singletons in that coordina
 condition as well (`TauCeti.measurableSet_setOf_forall_eq`).
 For a countable index type and a codomain with a measurable diagonal, the event that a measurable
 family of functions is constant is measurable (`TauCeti.measurableSet_forall_apply_eq`).
-When every `α i` carries the trivial σ-algebra, a measurable set of families `∀ i, α i × β i`
-sees only the second components: two families with the same second components both lie in it or
-both lie outside it (`TauCeti.mem_iff_of_forall_snd_eq`).
+A measurable set of families cannot separate two families whose coordinates no measurable set
+separates (`TauCeti.mem_iff_of_forall_mem_iff`).
 
 ## Main definitions
 
@@ -96,23 +94,18 @@ theorem measurableSet_forall_apply_eq {α ι β : Type*} [MeasurableSpace α] [C
   exact .iInter fun x => .iInter fun y =>
     measurableSet_eq_fun ((measurable_pi_apply x).comp hF) ((measurable_pi_apply y).comp hF)
 
-/-- When every `α i` carries the trivial σ-algebra, a measurable set of families
-`∀ i, α i × β i` sees only the second components: two families with the same second components
-both lie in it or both lie outside it. -/
-theorem mem_iff_of_forall_snd_eq {ι : Type*} {α β : ι → Type*} [mα : ∀ i, MeasurableSpace (α i)]
-    [∀ i, MeasurableSpace (β i)] (hm : ∀ i, mα i = ⊥) {T : Set (∀ i, α i × β i)}
-    (hT : MeasurableSet T) {ω ω' : ∀ i, α i × β i} (h : ∀ i, (ω i).2 = (ω' i).2) :
-    ω ∈ T ↔ ω' ∈ T := by
-  -- Every measurable set of families is a preimage under the family of second components.
-  have hpi : (MeasurableSpace.pi : MeasurableSpace (∀ i, α i × β i)) =
-      MeasurableSpace.pi.comap (Pi.map fun i ↦ (Prod.snd : α i × β i → β i)) := by
-    rw [MeasurableSpace.comap_piMap]
-    congr 1
-    funext i
-    rw [Prod.instMeasurableSpace, MeasurableSpace.prod, hm i, MeasurableSpace.comap_bot,
-      bot_sup_eq]
-  obtain ⟨N, -, rfl⟩ := hpi ▸ hT
-  exact Iff.of_eq (congrArg (· ∈ N) (funext h))
+/-- A measurable set of families cannot separate two families `x` and `y` whose coordinates no
+measurable set separates: if every measurable set of `X i` contains both `x i` and `y i` or
+neither, then so does every measurable set of `∀ i, X i`. -/
+theorem mem_iff_of_forall_mem_iff {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    {x y : ∀ i, X i} (h : ∀ i s, MeasurableSet s → (x i ∈ s ↔ y i ∈ s))
+    {T : Set (∀ i, X i)} (hT : MeasurableSet T) : x ∈ T ↔ y ∈ T := by
+  -- It suffices to check the generators, the preimages of measurable sets under the projections.
+  rw [MeasurableSpace.pi, ← MeasurableSpace.generateFrom_iUnion_measurableSet] at hT
+  refine MeasurableSpace.forall_generateFrom_mem_iff_mem_iff.2 ?_ T hT
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, MeasurableSpace.measurableSet_comap]
+  rintro _ ⟨i, s, hs, rfl⟩
+  exact h i s hs
 
 namespace MeasureTheory
 
