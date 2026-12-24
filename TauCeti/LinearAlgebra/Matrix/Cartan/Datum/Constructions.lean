@@ -26,6 +26,7 @@ lattice, paired with `Y` by evaluation:
 * `TauCeti.CartanDatum.typeB₂`: the simply connected datum of type `B₂`, with symmetrizer `(1, 2)`.
 * `TauCeti.CartanDatum.typeAffineA₁`: a datum of affine type `A₁⁽¹⁾`, on a coweight lattice of rank
   `3`.
+* `TauCeti.CartanDatum.glTwo`: the datum of `GL₂`, on `Y = ℤ²`.
 
 The last section checks the conventions on small examples: the full lattice keeps central and
 isogeny directions, the coreflection is `y ↦ y − ⟨α, y⟩ h` and not `y ↦ y + ⟨α, y⟩ h`, the
@@ -163,6 +164,50 @@ lemma coreflection_rankOne_apply (i : Unit) (y : Y) :
 
 end RankOne
 
+/-! ### The datum of `GL₂` -/
+
+/-- The **Cartan datum of `GL₂`**: the coweight lattice is `ℤ²`, the weight lattice is its dual, the
+simple root is `e₁* - e₂*` and the simple coroot is `e₁ - e₂`. -/
+noncomputable def glTwo : CartanDatum Unit (Dual ℤ (Fin 2 → ℤ)) (Fin 2 → ℤ) :=
+  rankOne (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1)
+    (Pi.single 0 1 - Pi.single 1 1) (by simp)
+
+theorem glTwo_def : glTwo =
+    rankOne (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1)
+      (Pi.single 0 1 - Pi.single 1 1) (by simp) := (rfl)
+
+@[simp]
+lemma glTwo_pairing_apply (x : Dual ℤ (Fin 2 → ℤ)) (y : Fin 2 → ℤ) :
+    glTwo.pairing x y = x y := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_root_apply (i : Unit) (y : Fin 2 → ℤ) : glTwo.root i y = y 0 - y 1 := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_coroot (i : Unit) : glTwo.coroot i = Pi.single 0 1 - Pi.single 1 1 := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_symmetrizer (i : Unit) : glTwo.symmetrizer i = 1 := by
+  simp [glTwo]
+
+@[simp]
+lemma glTwo_coweight (x : Dual ℤ (Fin 2 → ℤ)) (i : Unit) :
+    glTwo.coweight x i = x (Pi.single 0 1) - x (Pi.single 1 1) := by
+  simp [coweight_def]
+
+@[simp]
+lemma glTwo_simpleTorus (i : Unit) : glTwo.simpleTorus i = Pi.single 0 1 - Pi.single 1 1 := by
+  simp [simpleTorus_def]
+
+/-- The dominant weights of `GL₂` are the pairs `(a, b)` with `b ≤ a`. -/
+@[simp]
+lemma isDominant_glTwo_iff {x : Dual ℤ (Fin 2 → ℤ)} :
+    glTwo.IsDominant x ↔ x (Pi.single 1 1) ≤ x (Pi.single 0 1) := by
+  simp [isDominant_iff]
+
 /-! ### Two data of rank two -/
 
 section RankTwo
@@ -270,18 +315,14 @@ example :
   simp at hy
   omega
 
-/-- `GL₂`: on `Y = ℤ²` with `h = e₁ − e₂` and `α = e₁* − e₂*`, the coreflection swaps `e₁` and
-`e₂` and fixes the central direction `e₁ + e₂`. -/
+/-- For `GL₂` the coreflection swaps `e₁` and `e₂` and fixes the central direction `e₁ + e₂`. -/
 example :
-    let D := rankOne
-      (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1 : Dual ℤ (Fin 2 → ℤ))
-      (Pi.single 0 1 - Pi.single 1 1) (by simp)
-    D.coreflection () (Pi.single 0 1) = Pi.single 1 1 ∧
-      D.coreflection () (Pi.single 1 1) = Pi.single 0 1 ∧
-      D.coreflection () (fun _ ↦ 1) = fun _ ↦ 1 := by
+    glTwo.coreflection () (Pi.single 0 1) = Pi.single 1 1 ∧
+      glTwo.coreflection () (Pi.single 1 1) = Pi.single 0 1 ∧
+      glTwo.coreflection () (fun _ ↦ 1) = fun _ ↦ 1 := by
   refine ⟨?_, ?_, ?_⟩ <;>
   · ext k
-    fin_cases k <;> simp [coreflection_rankOne_apply]
+    fin_cases k <;> simp [coreflection_apply]
 
 /-- `B₂` with `a₁₂ = −2`, `a₂₁ = −1`: the symmetrizer `(1, 2)` is accepted, its second toral
 direction is `2h₂`, and its braid length is `4`; the symmetrizer `(1, 1)` fails the symmetrizing

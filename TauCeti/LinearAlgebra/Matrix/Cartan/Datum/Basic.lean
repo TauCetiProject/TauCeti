@@ -318,6 +318,12 @@ theorem pairing_linearCombination_root_coroot (c : ι →₀ ℤ) (i : ι) :
   rw [← LinearMap.flip_apply, Finsupp.apply_linearCombination]
   simp only [Function.comp_def, LinearMap.flip_apply, pairing_root_coroot]
 
+/-- The pairing of the simple root `αⱼ` with an integral combination `Σᵢ cᵢ hᵢ` of simple coroots is
+the `j`-th entry of `Aᵀ c`. -/
+theorem pairing_root_sum_smul_coroot [Fintype ι] (c : ι → ℤ) (j : ι) :
+    D.pairing (D.root j) (∑ i, c i • D.coroot i) = (D.cartan.transpose.mulVec c) j := by
+  simp [Matrix.mulVec, dotProduct, mul_comm]
+
 /-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
 coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
 theorem reflection_linearCombination_root (i : ι) (c : ι →₀ ℤ) :
