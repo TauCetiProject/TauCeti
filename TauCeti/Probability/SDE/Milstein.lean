@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 public import TauCeti.Probability.BrownianMotion.Filtered
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
@@ -28,7 +29,8 @@ drift step.
 ## Main results
 
 * `TauCeti.milsteinScheme_zero_diffusion`, `TauCeti.milsteinScheme_const_succ`: the special cases
-  `g = 0` and `g` constant.
+  `g = 0` (the explicit Euler method `TauCeti.explicitEuler` as a one-step method) and `g`
+  constant.
 * `MeasureTheory.Adapted.measurable_milsteinScheme`: `u_n` is known at time `n h`.
 * `ProbabilityTheory.IsPreBrownianReal.integral_milsteinScheme_one`: one step from `x₀` has mean
   `x₀ + f(x₀) h`, for a pre-Brownian motion `B`.
@@ -82,12 +84,16 @@ theorem milsteinScheme_succ (n : ℕ) (ω : Ω) : milsteinScheme f g h B x₀ (n
         ((B ((n + 1 : ℕ) * h) ω - B (n * h) ω) ^ 2 - h) :=
   (rfl)
 
-/-- Without noise the Milstein scheme is the explicit Euler method for `u' = f(u)`. -/
+/-- Without noise the Milstein scheme is the explicit Euler method for `u' = f(u)` with constant
+step `h`, as a one-step method (`TauCeti.oneStepSeq` of `TauCeti.explicitEuler`). -/
 theorem milsteinScheme_zero_diffusion (n : ℕ) (ω : Ω) :
-    milsteinScheme f (fun _ ↦ 0) h B x₀ n ω = (fun u ↦ u + f u * h)^[n] x₀ := by
+    milsteinScheme f (fun _ ↦ 0) h B x₀ n ω =
+      oneStepSeq (explicitEuler.increment fun _ u ↦ f u) 0 (fun _ ↦ (h : ℝ)) x₀ n := by
   induction n with
   | zero => simp
-  | succ n ih => rw [milsteinScheme_succ, ih, Function.iterate_succ_apply']; simp
+  | succ n ih =>
+    rw [milsteinScheme_succ, ih, oneStepSeq_succ, explicitEuler_increment, smul_eq_mul]
+    simp [mul_comm]
 
 /-- For additive noise, `g = c`, the correction term vanishes and the Milstein scheme is the
 Euler–Maruyama scheme. -/
