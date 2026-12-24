@@ -175,7 +175,6 @@ theorem exists_pow_eq_of_isAlgebraic (p : ℕ) {k F : Type*} [Field k] [Field F]
   have : Algebra.IsAlgebraic k k⟮x⟯ := isAlgebraic_adjoin_simple hx.isIntegral
   have := PerfectRing.toPerfectField k p
   have : PerfectField k⟮x⟯ := Algebra.IsAlgebraic.perfectField k
-  have : ExpChar k⟮x⟯ p := expChar_of_injective_algebraMap (algebraMap k _).injective p
   rw [← AdjoinSimple.algebraMap_gen k x]
   exact (mem_frobeniusPowers k⟮x⟯ F p n _).mp ((frobeniusPowers k⟮x⟯ F p n).algebraMap_mem _)
 
