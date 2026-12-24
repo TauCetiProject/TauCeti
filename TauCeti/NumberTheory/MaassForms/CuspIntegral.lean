@@ -53,6 +53,8 @@ of every cusp it has period `N`. Its cusp integral over `k N` is therefore `k` t
 * `TauCeti.MaassForms.not_isCuspidal_const`: a nonzero constant is not cuspidal.
 * `TauCeti.MaassForms.IsAutomorphic.apply_cuspGeneratorGamma0_smul`: an automorphic function
   transforms under the generator of the stabilizer of `σ ∞` by the multiplier of the cusp.
+* `TauCeti.MaassForms.IsAutomorphic.periodic_pt`: an automorphic function has period `1` in the
+  coordinate `x + iy`.
 * `TauCeti.MaassForms.IsAutomorphic.periodic_smul_pt`: an automorphic function of level `N` has
   period `N` in the coordinate of every cusp.
 * `TauCeti.MaassForms.IsCuspidal.of_dvd`: an automorphic function cuspidal at level `M` is
@@ -287,6 +289,16 @@ theorem isCuspidal_iff_constantTerm_eq_zero
     · exact horizontalCuspIntegral_eq_zero_of_not_isRegularCusp (hf σ) hσ hy
 
 /-! ### Raising the level -/
+
+/-- **An automorphic function has period `1` in the coordinate `x + iy`**, whatever its level. For
+`y ≤ 0` the point `pt x y` does not depend on `x`. -/
+theorem IsAutomorphic.periodic_pt (hf : IsAutomorphic N χ f) (y : ℝ) :
+    Function.Periodic (fun x : ℝ ↦ f (pt x y)) 1 := by
+  intro x
+  rcases lt_or_ge 0 y with hy | hy
+  · simpa [pt_add x 1 hy] using hf.apply_intCast_vadd 1 (pt x y)
+  · simp only [pt, ofComplex_apply_eq_of_im_nonpos (w := (x + 1 : ℝ) + y * Complex.I)
+      (w' := x + y * Complex.I) (by simpa using hy) (by simpa using hy)]
 
 /-- **An automorphic function has period `N` in the coordinate of every cusp**: for
 `σ ∈ SL₂(ℤ)` the conjugate `σ T^N σ⁻¹` lies in `Γ(N) ≤ Γ₁(N)`, under which an automorphic function

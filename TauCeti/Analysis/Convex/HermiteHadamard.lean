@@ -30,8 +30,8 @@ A convex function on `[a, b]` need not be continuous at the endpoints, but it is
 * `ConvexOn.sub_mul_le_intervalIntegral_midpoint`: the lower bound without normalization.
 * `ConvexOn.sum_mul_le_intervalIntegral_midpoint`: the lower bound summed over separated
   centered intervals.
-* `ConvexOn.isBigO_sq_of_integrableOn_div_sq`: a nonnegative convex function `φ` with `φ(t) / t²`
-  integrable at infinity is `O(t²)`.
+* `ConvexOn.isBigO_sq_of_integrableOn_div_sq`: a convex function `φ` with `φ(t) / t²` integrable at
+  infinity is `O(t²)`.
 
 ## Implementation notes
 
@@ -134,38 +134,53 @@ theorem ConvexOn.sum_mul_le_intervalIntegral_midpoint {ι : Type*} {s : Finset �
       (ae_restrict_of_forall_mem measurableSet_Ioc fun t ht ↦ hφ₀ t (Ioc_subset_Icc_self ht))
       (.of_forall fun _ ht ↦ iUnion₂_subset hsubIoc ht)
 
-/-- **A convex function integrable against `t⁻²` grows at most quadratically.** If `φ ≥ 0` is
-convex on `[Y, ∞)` and `φ(t) / t²` is integrable on `(Y, ∞)`, then `φ(t) = O(t²)` as `t → ∞`: by
-the lower Hermite–Hadamard bound, `φ(t)` is at most the mean of `φ` over `[t - 1, t + 1]`. -/
+/-- **A convex function integrable against `t⁻²` grows at most quadratically.** If `φ` is convex on
+`[Y, ∞)` and `φ(t) / t²` is integrable on `(Y, ∞)`, then `φ(t) = O(t²)` as `t → ∞`. -/
 theorem ConvexOn.isBigO_sq_of_integrableOn_div_sq {Y : ℝ} (hφ : ConvexOn ℝ (Ici Y) φ)
-    (hφ₀ : ∀ t ∈ Ici Y, 0 ≤ φ t) (hint : IntegrableOn (fun t ↦ φ t / t ^ 2) (Ioi Y)) :
-    φ =O[atTop] fun t ↦ t ^ 2 := by
-  refine IsBigO.of_bound (2 * ∫ t in Ioi Y, φ t / t ^ 2)
-    (eventually_atTop.mpr ⟨max (Y + 1) 2, fun y hy ↦ ?_⟩)
-  have hy1 : Y + 1 ≤ y := (le_max_left _ _).trans hy
+    (hint : IntegrableOn (fun t ↦ φ t / t ^ 2) (Ioi Y)) : φ =O[atTop] fun t ↦ t ^ 2 := by
+  set C : ℝ := ∫ t in Ioi Y, |φ t / t ^ 2|
+  have hC : 0 ≤ C := integral_nonneg fun _ ↦ abs_nonneg _
+  set D : ℝ := φ (Y + 1) - φ Y
+  refine IsBigO.of_bound (2 * C + (|φ (Y + 1)| + |D| * (1 + |Y + 1|)))
+    (eventually_atTop.mpr ⟨max (Y + 2) 2, fun y hy ↦ ?_⟩)
+  have hy1 : Y + 2 ≤ y := (le_max_left _ _).trans hy
   have hy2 : 2 ≤ y := (le_max_right _ _).trans hy
-  have hsub : Icc (y - 1) (y + 1) ⊆ Ici Y := fun t ht ↦ mem_Ici.mpr (by linarith [ht.1])
-  have hsub' : Ioc (y - 1) (y + 1) ⊆ Ioi Y := fun t ht ↦ mem_Ioi.mpr (by linarith [ht.1])
-  have hconv : ConvexOn ℝ (Icc (y - 1) (y + 1)) φ := hφ.subset hsub (convex_Icc _ _)
-  have hmid := hconv.sub_mul_le_intervalIntegral_midpoint (by linarith)
-  rw [show (y - 1 + (y + 1)) / 2 = y by ring, show y + 1 - (y - 1) = 2 by ring,
-    intervalIntegral.integral_of_le (by linarith)] at hmid
-  have hle : ∫ t in Ioc (y - 1) (y + 1), φ t ≤ (y + 1) ^ 2 * ∫ t in Ioi Y, φ t / t ^ 2 := by
-    rw [← integral_const_mul]
-    refine (setIntegral_mono_on (hconv.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
-      ((hint.mono_set hsub').const_mul _) measurableSet_Ioc fun t ht ↦ ?_).trans
-      (setIntegral_mono_set (hint.const_mul _)
-        (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_) (.of_forall hsub'))
-    · have ht0 : 0 < t := by linarith [ht.1]
-      rw [mul_div_assoc', le_div_iff₀ (by positivity), mul_comm]
-      have := hφ₀ t (hsub (Ioc_subset_Icc_self ht))
-      gcongr
-      exact ht.2
-    · have := hφ₀ t (mem_Ici.mpr (mem_Ioi.mp ht).le)
-      simp only [Pi.zero_apply]
-      positivity
-  have hI : 0 ≤ ∫ t in Ioi Y, φ t / t ^ 2 := setIntegral_nonneg measurableSet_Ioi fun t ht ↦
-    div_nonneg (hφ₀ t (mem_Ici.mpr (mem_Ioi.mp ht).le)) (sq_nonneg _)
-  rw [Real.norm_of_nonneg (hφ₀ y (by linarith [mem_Ici.mpr hy1] : Y ≤ y)),
-    Real.norm_of_nonneg (sq_nonneg y)]
-  nlinarith [mul_nonneg hI (by nlinarith : (0 : ℝ) ≤ 4 * y ^ 2 - (y + 1) ^ 2)]
+  -- above, `φ(y)` is at most the mean of `φ` over `[y - 1, y + 1]`
+  have hupper : φ y ≤ 2 * C * y ^ 2 := by
+    have hconv : ConvexOn ℝ (Icc (y - 1) (y + 1)) φ :=
+      hφ.subset (fun t ht ↦ mem_Ici.mpr (by linarith [ht.1])) (convex_Icc _ _)
+    have hsub : Ioc (y - 1) (y + 1) ⊆ Ioi Y := fun t ht ↦ mem_Ioi.mpr (by linarith [ht.1])
+    have hmid := hconv.sub_mul_le_intervalIntegral_midpoint (by linarith)
+    rw [show (y - 1 + (y + 1)) / 2 = y by ring, show y + 1 - (y - 1) = 2 by ring,
+      intervalIntegral.integral_of_le (by linarith)] at hmid
+    have hle : ∫ t in Ioc (y - 1) (y + 1), φ t ≤ (y + 1) ^ 2 * C := by
+      rw [← integral_const_mul]
+      refine (setIntegral_mono_on (hconv.integrableOn_Icc.mono_set Ioc_subset_Icc_self)
+        ((hint.mono_set hsub).abs.const_mul _) measurableSet_Ioc fun t ht ↦ ?_).trans
+        (setIntegral_mono_set (hint.abs.const_mul _) (.of_forall fun t ↦ by positivity)
+          (.of_forall hsub))
+      have ht0 : 0 < t := by linarith [ht.1]
+      rw [abs_div, abs_of_pos (pow_pos ht0 2), mul_div_assoc', le_div_iff₀ (pow_pos ht0 2)]
+      calc φ t * t ^ 2 ≤ |φ t| * (y + 1) ^ 2 := by
+            gcongr
+            exacts [le_abs_self _, ht.2]
+        _ = (y + 1) ^ 2 * |φ t| := mul_comm _ _
+    nlinarith [mul_nonneg hC (by nlinarith : (0 : ℝ) ≤ 4 * y ^ 2 - (y + 1) ^ 2)]
+  -- below, `φ` lies above the line through its values at `Y` and `Y + 1`
+  have hlower : -((|φ (Y + 1)| + |D| * (1 + |Y + 1|)) * y ^ 2) ≤ φ y := by
+    have hslope : D * (y - (Y + 1)) ≤ φ y - φ (Y + 1) := by
+      have h := hφ.slope_mono_adjacent (mem_Ici.mpr le_rfl) (mem_Ici.mpr (by linarith : Y ≤ y))
+        (lt_add_one Y) (by linarith : Y + 1 < y)
+      rwa [add_sub_cancel_left, div_one, le_div_iff₀ (by linarith)] at h
+    have hsq : 1 ≤ y ^ 2 := by nlinarith
+    have hlin : y - (Y + 1) ≤ (1 + |Y + 1|) * y ^ 2 := by
+      nlinarith [neg_abs_le (Y + 1), le_mul_of_one_le_right (abs_nonneg (Y + 1)) hsq]
+    have hD : -(|D| * ((1 + |Y + 1|) * y ^ 2)) ≤ D * (y - (Y + 1)) :=
+      (neg_le_neg (mul_le_mul_of_nonneg_left hlin (abs_nonneg D))).trans <| by
+        rw [← neg_mul]
+        exact mul_le_mul_of_nonneg_right (neg_abs_le D) (by linarith)
+    linarith [neg_abs_le (φ (Y + 1)), le_mul_of_one_le_right (abs_nonneg (φ (Y + 1))) hsq]
+  rw [Real.norm_of_nonneg (sq_nonneg y), Real.norm_eq_abs, abs_le]
+  have h1 : 0 ≤ 2 * C * y ^ 2 := by positivity
+  have h2 : 0 ≤ (|φ (Y + 1)| + |D| * (1 + |Y + 1|)) * y ^ 2 := by positivity
+  constructor <;> linarith

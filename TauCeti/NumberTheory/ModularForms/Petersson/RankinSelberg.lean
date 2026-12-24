@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.Modular.TranslationDomain
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.Petersson.FiniteIndex
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.EpsteinZeta
@@ -105,76 +104,30 @@ private theorem continuous_weight_smul {N : ℕ} {k : ℤ}
 
 /-! ### The vertical strip `{0 ≤ Re τ < 1}` and Parseval's identity -/
 
-private def stripDensity {N : ℕ} {k : ℤ}
-    (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (s : ℝ) (w : ℂ) : ℝ≥0∞ :=
-  let z := UpperHalfPlane.ofComplex w
-  ENNReal.ofReal (weight f z * z.im ^ s * (z.im ^ 2)⁻¹)
-
-private theorem setLIntegral_unitVerticalStrip_eq_iterated {N : ℕ} {k : ℤ}
-    (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (s : ℝ) :
-    ∫⁻ τ in unitVerticalStrip, ENNReal.ofReal (weight f τ * τ.im ^ s) =
-      ∫⁻ y in Set.Ioi (0 : ℝ), ∫⁻ x in Set.Ico (0 : ℝ) 1,
-        stripDensity f s (Complex.measurableEquivRealProd.symm (x, y)) := by
-  let G := stripDensity f s
-  have hF_cont : Continuous fun τ : ℍ ↦ weight f τ * τ.im ^ s := (continuous_weight f).mul
-    (UpperHalfPlane.continuous_im.rpow continuous_const fun τ ↦ Or.inl τ.im_pos.ne')
-  have hG_meas : Measurable G := (ENNReal.measurable_ofReal.comp
-    (hF_cont.measurable.mul (UpperHalfPlane.continuous_im.measurable.pow_const 2).inv)).comp
-    measurable_ofComplex
-  have hd_meas : Measurable fun z : ℍ ↦
-      (((1 / NNReal.mk z.im z.im_pos.le : ℝ≥0) ^ 2 : ℝ≥0) : ℝ≥0∞) := by fun_prop
-  have hF_meas : Measurable fun τ : ℍ ↦ ENNReal.ofReal (weight f τ * τ.im ^ s) :=
-    ENNReal.measurable_ofReal.comp hF_cont.measurable
-  have hmp : MeasurePreserving UpperHalfPlane.coe (volume.comap UpperHalfPlane.coe)
-      (volume.restrict (.range UpperHalfPlane.coe)) :=
-    ⟨UpperHalfPlane.measurable_coe, by rw [UpperHalfPlane.measurableEmbedding_coe.map_comap]⟩
-  rw [UpperHalfPlane.volume_def,
-    setLIntegral_withDensity_eq_setLIntegral_mul _ hd_meas hF_meas measurableSet_unitVerticalStrip]
-  simp_rw [Pi.mul_apply, show ∀ τ : ℍ,
-      (((1 / NNReal.mk τ.im τ.im_pos.le : ℝ≥0) ^ 2 : ℝ≥0) : ℝ≥0∞) *
-        ENNReal.ofReal (weight f τ * τ.im ^ s) = G τ from fun τ ↦ by
-    have hnn1 : 0 ≤ (τ.im ^ 2)⁻¹ := by positivity
-    rw [show (((1 / NNReal.mk τ.im τ.im_pos.le : ℝ≥0) ^ 2 : ℝ≥0) : ℝ≥0∞) =
-        ENNReal.ofReal ((τ.im ^ 2)⁻¹) by
-          rw [ENNReal.ofReal_eq_coe_nnreal hnn1]; congr 1; ext; simp [one_div, inv_pow],
-      ← ENNReal.ofReal_mul hnn1]
-    simp only [G, stripDensity, UpperHalfPlane.ofComplex_apply]; congr 1; ring]
-  rw [hmp.setLIntegral_comp_emb UpperHalfPlane.measurableEmbedding_coe G unitVerticalStrip,
-    Measure.restrict_restrict' UpperHalfPlane.measurableEmbedding_coe.measurableSet_range,
-    Set.inter_eq_self_of_subset_left (Set.image_subset_range _ _),
-    show UpperHalfPlane.coe '' unitVerticalStrip =
-        Complex.measurableEquivRealProd ⁻¹' (Set.Ico (0 : ℝ) 1 ×ˢ Set.Ioi (0 : ℝ)) by
-      ext w
-      exact ⟨fun ⟨τ, hτ, h⟩ ↦ h ▸ ⟨mem_unitVerticalStrip.mp hτ, τ.im_pos⟩,
-        fun ⟨hre, him⟩ ↦ ⟨⟨w, him⟩, mem_unitVerticalStrip.mpr hre, rfl⟩⟩]
-  have hcomp := Complex.volume_preserving_equiv_real_prod.setLIntegral_comp_preimage_emb
-    Complex.measurableEquivRealProd.measurableEmbedding
-    (fun p : ℝ × ℝ ↦ G (Complex.measurableEquivRealProd.symm p))
-    (Set.Ico (0 : ℝ) 1 ×ˢ Set.Ioi (0 : ℝ))
-  simp only [MeasurableEquiv.symm_apply_apply] at hcomp
-  rw [hcomp, Measure.volume_eq_prod]
-  exact setLIntegral_prod_symm _
-    (hG_meas.comp Complex.measurableEquivRealProd.symm.measurable).aemeasurable
-
 private theorem setLIntegral_re_Ico_eq_parseval {N : ℕ} [NeZero N] {k : ℤ}
     (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (s : ℝ) :
     ∫⁻ τ in unitVerticalStrip, ENNReal.ofReal (weight f τ * τ.im ^ s) =
       ∫⁻ y in Set.Ioi (0 : ℝ), ENNReal.ofReal
         ((∑' n : ℕ, ‖(qExpansion 1 f).coeff n‖ ^ 2 * Real.exp (-(4 * π * n * y))) *
           (y ^ k * y ^ s * (y ^ 2)⁻¹)) := by
-  rw [setLIntegral_unitVerticalStrip_eq_iterated f s]
+  have hstrip : unitVerticalStrip = {τ : ℍ | τ.re ∈ Set.Ico (0 : ℝ) 1 ∧ 0 < τ.im} := by
+    ext τ
+    simp [mem_unitVerticalStrip, τ.im_pos]
+  have hF : Continuous fun τ : ℍ ↦ weight f τ * τ.im ^ s := (continuous_weight f).mul
+    (UpperHalfPlane.continuous_im.rpow continuous_const fun τ ↦ Or.inl τ.im_pos.ne')
+  rw [hstrip, UpperHalfPlane.setLIntegral_setOf_re_mem_and_lt_im measurableSet_Ico le_rfl
+    hF.measurable.ennreal_ofReal.aemeasurable]
   refine setLIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
   have hy' : 0 < y := Set.mem_Ioi.mp hy
   let pt (x : ℝ) : ℍ := ⟨(x : ℂ) + (y : ℂ) * Complex.I, by simpa using hy'⟩
-  simp_rw [show ∀ x : ℝ, stripDensity f s (Complex.measurableEquivRealProd.symm (x, y)) =
-      ENNReal.ofReal (‖f (pt x)‖ ^ 2) * ENNReal.ofReal (y ^ k * y ^ s * (y ^ 2)⁻¹) from fun x ↦ by
-    have hxy : Complex.measurableEquivRealProd.symm (x, y) = (pt x : ℂ) := by
-      rw [Complex.measurableEquivRealProd_symm_apply]; apply Complex.ext <;> simp [pt]
-    rw [← ENNReal.ofReal_mul (sq_nonneg _)]
-    simp only [stripDensity, hxy, UpperHalfPlane.ofComplex_apply, weight,
-      show (pt x).im = y by simp [pt]]
-    congr 1
-    ring]
+  have hslice (x : ℝ) : ENNReal.ofReal (weight f (UpperHalfPlane.ofComplex (x + y * Complex.I)) *
+      (UpperHalfPlane.ofComplex (x + y * Complex.I)).im ^ s) =
+        ENNReal.ofReal (‖f (pt x)‖ ^ 2) * ENNReal.ofReal (y ^ k * y ^ s) := by
+    have hpt : UpperHalfPlane.ofComplex (x + y * Complex.I) = pt x :=
+      UpperHalfPlane.ofComplex_apply_of_im_pos (by simpa using hy')
+    have him : (pt x).im = y := by simp [pt]
+    rw [hpt, ← ENNReal.ofReal_mul (sq_nonneg _), weight, him, mul_assoc]
+  simp only [hslice]
   have hcont_line : Continuous fun x : ℝ ↦ f (pt x) := (ModularFormClass.continuous f).comp
     (continuous_induced_rng.mpr (Complex.continuous_ofReal.add continuous_const))
   have hmeas_line : Measurable fun x : ℝ ↦ ENNReal.ofReal (‖f (pt x)‖ ^ 2) :=
@@ -190,7 +143,10 @@ private theorem setLIntegral_re_Ico_eq_parseval {N : ℕ} [NeZero N] {k : ℤ}
   rw [Measure.restrict_congr_set Ico_ae_eq_Ioc,
     ← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ sq_nonneg _),
     ← intervalIntegral.integral_of_le zero_le_one, ← hparseval.tsum_eq,
-    ← ENNReal.ofReal_mul (tsum_nonneg fun n ↦ by positivity)]
+    ← ENNReal.ofReal_mul (tsum_nonneg fun n ↦ by positivity),
+    ← ENNReal.ofReal_mul (by positivity)]
+  congr 1
+  ring
 
 /-! ### `Γ₀(N)`-invariance and Rankin–Selberg unfolding -/
 

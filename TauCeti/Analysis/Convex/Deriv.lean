@@ -47,8 +47,8 @@ positive derivative at the second.
   is positive at the ends of an interval and negative inside.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
-* `TauCeti.convexOn_norm_sq_of_hasDerivWithinAt2`: convexity of `‖f‖²` for a curve `f` in a real
-  inner product space with `‖f'‖² + ⟪f, f''⟫ ≥ 0`.
+* `TauCeti.convexOn_norm_sq_of_hasDerivWithinAt2_nonneg`: convexity of `‖f‖²` for a curve `f` in a
+  real inner product space with `‖f'‖² + ⟪f, f''⟫ ≥ 0`.
 
 ## References
 
@@ -226,7 +226,7 @@ theorem strictConvexOn_Icc_of_deriv3_pos {g : ℝ → ℝ} {a b : ℝ} (hc : Con
 continuous on a convex set `D` of parameters and twice differentiable in its interior. If
 `‖f'‖² + ⟪f, f''⟫ ≥ 0` there, for instance if `f'' = q • f` with `q ≥ 0`, then `‖f‖²` is convex
 on `D`. -/
-theorem convexOn_norm_sq_of_hasDerivWithinAt2 {F : Type*} [NormedAddCommGroup F]
+theorem convexOn_norm_sq_of_hasDerivWithinAt2_nonneg {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] {D : Set ℝ} (hD : Convex ℝ D) {f f' f'' : ℝ → F}
     (hf : ContinuousOn f D)
     (hf' : ∀ x ∈ interior D, HasDerivWithinAt f (f' x) (interior D) x)

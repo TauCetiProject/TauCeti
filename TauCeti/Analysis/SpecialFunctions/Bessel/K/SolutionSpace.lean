@@ -85,7 +85,7 @@ For the growth of `I_ν`, write `G(u) = K_ν(u) I_ν(u) − log u`. By the Wrons
 * `Complex.not_isBigO_besselI_exp`: `I_ν(u)` is not `O(e^{a u})` as `u → ∞`, for `a < 1`.
 * `Complex.exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode_of_isBigO`: a solution that is
   `O(e^{a u})` as `u → ∞`, for some `a < 1`, is a constant multiple of `K_ν` on `(0, ∞)`.
-* `Complex.exists_eqOn_mul_sqrt_mul_positiveAxisBesselK`: a solution of
+* `Complex.exists_eqOn_mul_sqrt_mul_positiveAxisBesselK_of_deriv_deriv_eq_of_isBigO`: a solution of
   `g'' = (c² + (ν² - 1/4)/y²) g` on `(0, ∞)` that is `O(e^{a y})` as `y → ∞`, for some `a < c`, is a
   constant multiple of `√y K_ν(c y)`.
 
@@ -442,15 +442,16 @@ private lemma hasDerivAt_rpow_mul_comp_div {g : ℝ → ℂ} {c : ℝ} (hc : 0 <
   field_simp
   ring
 
-/-- **The decaying solutions of `g'' = (c² + (ν² - 1/4)/y²) g`.** The substitution `g(y) = √y h(c
-y)` turns this equation into the modified Bessel equation of order `ν` for `h`. Hence, for `c > 0`,
-a solution `g : ℝ → ℂ` on `(0, ∞)` that is `O(e^{a y})` as `y → ∞` for some `a < c`, for instance
-one of polynomial growth, is a constant multiple of `√y K_ν(c y)`. -/
-theorem exists_eqOn_mul_sqrt_mul_positiveAxisBesselK {g : ℝ → ℂ} {c : ℝ} (hc : 0 < c)
-    (hg : DifferentiableOn ℝ g (Ioi 0)) (hg' : DifferentiableOn ℝ (deriv g) (Ioi 0))
+/-- **The decaying solutions of `g'' = (c² + (ν² - 1/4)/y²) g`.** For `c > 0`, a solution
+`g : ℝ → ℂ` on `(0, ∞)` that is `O(e^{a y})` as `y → ∞` for some `a < c`, for instance one of
+polynomial growth, is a constant multiple of `√y K_ν(c y)`. -/
+theorem exists_eqOn_mul_sqrt_mul_positiveAxisBesselK_of_deriv_deriv_eq_of_isBigO {g : ℝ → ℂ}
+    {c : ℝ} (hc : 0 < c) (hg : DifferentiableOn ℝ g (Ioi 0))
+    (hg' : DifferentiableOn ℝ (deriv g) (Ioi 0))
     (hode : ∀ y : ℝ, 0 < y → deriv (deriv g) y = ((c : ℂ) ^ 2 + (ν ^ 2 - 1 / 4) / y ^ 2) * g y)
     {a : ℝ} (ha : a < c) (hO : g =O[atTop] fun y ↦ Real.exp (a * y)) :
     ∃ α : ℂ, EqOn g (fun y ↦ α * √y * positiveAxisBesselK ν (c * y)) (Ioi 0) := by
+  -- the substitution `g(y) = √y h(c y)` gives the modified Bessel equation of order `ν` for `h`
   have hc0 : (c : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc.ne'
   set p : ℝ → ℂ := fun u ↦ ((u ^ (-(1 / 2) : ℝ) : ℝ) : ℂ)
   set h : ℝ → ℂ := fun u ↦ p u * g (u / c)
