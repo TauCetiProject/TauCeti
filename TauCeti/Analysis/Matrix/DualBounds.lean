@@ -47,18 +47,6 @@ theorem re_star_dotProduct_mulVec_le_of_forall_norm_dotProduct_le {m 𝕜 : Type
     exact (Real.sqrt_le_iff.mp hroot).2
   · exact (le_of_not_gt hs).trans (sq_nonneg _)
 
-/-- If all bilinear tests of `(H * A) *ᵥ x` are bounded by `K` times the square root
-of the test quadratic form, the pulled-back quadratic form evaluated at `x` is at most `K²`. -/
-theorem re_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_le
-    {m n 𝕜 : Type*} [Fintype m] [Fintype n] [RCLike 𝕜] (H : Matrix m m 𝕜)
-    (A : Matrix m n 𝕜) (x : n → 𝕜) {K : ℝ}
-    (htest : ∀ v : m → 𝕜, ‖v ⬝ᵥ ((H * A) *ᵥ x)‖ ≤
-      K * Real.sqrt (RCLike.re (v ⬝ᵥ (H *ᵥ star v)))) :
-    RCLike.re (star x ⬝ᵥ ((Aᴴ * H * A) *ᵥ x)) ≤ K ^ 2 := by
-  rw [star_dotProduct_conjTranspose_mul_mul_mulVec]
-  exact H.re_star_dotProduct_mulVec_le_of_forall_norm_dotProduct_le (A *ᵥ x) fun v ↦ by
-    simpa only [mulVec_mulVec] using htest v
-
 /-- Test a conjugated quadratic form using conjugates of the original bilinear pairings,
 pointwise. The rational matrix `P` of the pairing is fixed by `σ`, so the test vector `v` at
 `σ z` is reached by testing `z` against `σ⁻¹ ∘ v`. Here `P` sends `σ ∘ z` to `H *ᵥ y` for a
