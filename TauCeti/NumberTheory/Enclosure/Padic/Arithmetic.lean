@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.NumberTheory.Enclosure.Padic
+public import TauCeti.NumberTheory.Enclosure.Padic.Basic
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.RingTheory.Valuation.Polynomial.Precision
 import TauCeti.RingTheory.Valuation.Precision
@@ -43,8 +44,13 @@ valuation component is smaller than the precision. Then `s = v_p(c)` is the valu
 
 ## Main results
 
-* `TauCeti.PadicEnclosure.norm_eq_zpow_neg_normalizedVal`: if the valuation component is smaller
-  than the precision, then `‖x‖ = p ^ (-v)`.
+* `TauCeti.PadicEnclosure.normalizedVal_neg`, `TauCeti.PadicEnclosure.normalizedVal_inv`,
+  `TauCeti.PadicEnclosure.normalizedVal_div`: the valuation components of negatives, inverses and
+  quotients are `a`, `-s` and `a - s`.
+* `TauCeti.PadicEnclosure.min_normalizedVal_le_normalizedVal_add`,
+  `TauCeti.PadicEnclosure.min_normalizedVal_le_normalizedVal_sub`: the valuation component of a sum
+  or a difference is at least the smaller of the two. It can be larger, because the centres can
+  cancel.
 * `TauCeti.PadicEnclosure.le_div_prec`: the quotient by a pivot of minimal valuation `s` has
   precision at least `m` when both terms have precision at least `m + s`.
 
@@ -64,16 +70,7 @@ namespace PadicEnclosure
 
 variable {p : ℕ} [hp : Fact p.Prime] {x y : ℚ_[p]}
 
-/-! ### Valuations of the enclosed number and of the centre -/
-
-/-- The centre has valuation at least the valuation component of the enclosure. -/
-theorem norm_center_le (E : PadicEnclosure p x) :
-    ‖(E.center : ℚ_[p])‖ ≤ (p : ℝ) ^ (-E.normalizedVal) :=
-  (le_max_left _ _).trans_eq E.zpow_neg_normalizedVal.symm
-
-/-- The enclosed number has valuation at least the valuation component of the enclosure. -/
-theorem norm_le (E : PadicEnclosure p x) : ‖x‖ ≤ (p : ℝ) ^ (-E.normalizedVal) :=
-  (le_max_left _ _).trans_eq E.max_norm_eq_zpow_neg_normalizedVal
+/-! ### Multiplicative valuations of the enclosed number and of the centre -/
 
 private theorem mulValuation_sub_le (E : PadicEnclosure p x) :
     Padic.mulValuation (x - (E.center : ℚ_[p])) ≤ exp (-E.prec) :=
@@ -87,21 +84,10 @@ private theorem mulValuation_le (E : PadicEnclosure p x) :
     Padic.mulValuation x ≤ exp (-E.normalizedVal) :=
   Padic.norm_le_zpow_iff_mulValuation_le_exp.mp E.norm_le
 
-private theorem mulValuation_ratCast {q : ℚ} (hq : q ≠ 0) :
-    Padic.mulValuation (q : ℚ_[p]) = exp (-padicValRat p q) := by
-  rw [Padic.mulValuation_toFun, ite_eq_right (Rat.cast_ne_zero.mpr hq), Padic.valuation_ratCast]
-
 private theorem mulValuation_center_eq (E : PadicEnclosure p x) (h : E.normalizedVal < E.prec) :
     Padic.mulValuation (E.center : ℚ_[p]) = exp (-E.normalizedVal) := by
-  rw [mulValuation_ratCast (E.normalizedVal_lt_prec_iff.mp h).1, E.normalizedVal_eq_padicValRat h]
-
-/-- If the valuation component of an enclosure is smaller than the precision, then it determines the
-norm of the enclosed number. This is `TauCeti.PadicEnclosure.valuation_eq_normalizedVal` for the
-norm. -/
-theorem norm_eq_zpow_neg_normalizedVal (E : PadicEnclosure p x) (h : E.normalizedVal < E.prec) :
-    ‖x‖ = (p : ℝ) ^ (-E.normalizedVal) := by
-  rw [Padic.norm_eq_zpow_neg_valuation (E.normalizedVal_lt_prec_iff_valuation_lt.mp h).1,
-    E.valuation_eq_normalizedVal h]
+  rw [Padic.mulValuation_ratCast_of_ne_zero (E.normalizedVal_lt_prec_iff.mp h).1,
+    E.normalizedVal_eq_padicValRat h]
 
 /-! ### Sums and differences -/
 
@@ -123,6 +109,15 @@ theorem add_prec (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
     (E.add F).prec = min E.prec F.prec :=
   (rfl)
 
+/-- The valuation component of a sum is at least the smaller of the two valuation components. -/
+theorem min_normalizedVal_le_normalizedVal_add (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
+    min E.normalizedVal F.normalizedVal ≤ (E.add F).normalizedVal := by
+  rw [le_normalizedVal_iff, add_center, add_prec, Rat.cast_add]
+  exact ⟨min_le_min E.normalizedVal_le_prec F.normalizedVal_le_prec,
+    (IsUltrametricDist.norm_add_le_max _ _).trans (max_le
+      (E.le_normalizedVal_iff.mp (min_le_left _ _)).2
+      (F.le_normalizedVal_iff.mp (min_le_right _ _)).2)⟩
+
 /-- The negative of an enclosure, with the same precision. -/
 protected def neg (E : PadicEnclosure p x) : PadicEnclosure p (-x) where
   center := -E.center
@@ -138,6 +133,15 @@ theorem neg_center (E : PadicEnclosure p x) : E.neg.center = -E.center :=
 @[simp]
 theorem neg_prec (E : PadicEnclosure p x) : E.neg.prec = E.prec :=
   (rfl)
+
+/-- The negative of an enclosure has the same valuation component. -/
+@[simp]
+theorem normalizedVal_neg (E : PadicEnclosure p x) : E.neg.normalizedVal = E.normalizedVal := by
+  by_cases h : E.center = 0
+  · rw [E.normalizedVal_of_center_eq_zero h, normalizedVal_of_center_eq_zero _ (by simp [h]),
+      neg_prec]
+  · rw [E.normalizedVal_of_center_ne_zero h, normalizedVal_of_center_ne_zero _ (by simp [h]),
+      neg_center, neg_prec, padicValRat.neg]
 
 /-- The difference of two enclosures: the centres are subtracted, and the precision is the smaller
 one. -/
@@ -157,6 +161,16 @@ theorem sub_center (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
 theorem sub_prec (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
     (E.sub F).prec = min E.prec F.prec :=
   (rfl)
+
+/-- The valuation component of a difference is at least the smaller of the two valuation
+components. -/
+theorem min_normalizedVal_le_normalizedVal_sub (E : PadicEnclosure p x) (F : PadicEnclosure p y) :
+    min E.normalizedVal F.normalizedVal ≤ (E.sub F).normalizedVal := by
+  rw [le_normalizedVal_iff, sub_center, sub_prec, Rat.cast_sub]
+  exact ⟨min_le_min E.normalizedVal_le_prec F.normalizedVal_le_prec,
+    (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le
+      (E.le_normalizedVal_iff.mp (min_le_left _ _)).2
+      (F.le_normalizedVal_iff.mp (min_le_right _ _)).2)⟩
 
 /-! ### Inverses and quotients -/
 
@@ -180,6 +194,15 @@ theorem inv_prec (E : PadicEnclosure p x) (h : E.normalizedVal < E.prec) :
     (E.inv h).prec = E.prec - 2 * E.normalizedVal :=
   (rfl)
 
+/-- The valuation component of an inverse is the negative of that of the enclosure. -/
+@[simp]
+theorem normalizedVal_inv (E : PadicEnclosure p x) (h : E.normalizedVal < E.prec) :
+    (E.inv h).normalizedVal = -E.normalizedVal := by
+  have hc := (E.normalizedVal_lt_prec_iff.mp h).1
+  rw [normalizedVal_of_center_ne_zero _ (by simp [hc]), inv_center, inv_prec, padicValRat.inv,
+    ← E.normalizedVal_eq_padicValRat h]
+  omega
+
 /-- The quotient of two enclosures, for a denominator whose ball does not contain `0`. The centres
 are divided; if the terms have precisions `N` and `M` and valuation components `a` and `s`, then the
 precision is `min (N - s) (M + a - 2 * s)`. -/
@@ -202,6 +225,22 @@ theorem div_prec (E : PadicEnclosure p x) (F : PadicEnclosure p y) (h : F.normal
     (E.div F h).prec =
       min (E.prec - F.normalizedVal) (F.prec + E.normalizedVal - 2 * F.normalizedVal) :=
   (rfl)
+
+/-- The valuation component of a quotient is the difference of the valuation components, also when
+the centre of the numerator is `0`. -/
+@[simp]
+theorem normalizedVal_div (E : PadicEnclosure p x) (F : PadicEnclosure p y)
+    (h : F.normalizedVal < F.prec) :
+    (E.div F h).normalizedVal = E.normalizedVal - F.normalizedVal := by
+  have hd := (F.normalizedVal_lt_prec_iff.mp h).1
+  by_cases hc : E.center = 0
+  · rw [normalizedVal_of_center_eq_zero _ (by simp [hc]), div_prec,
+      E.normalizedVal_of_center_eq_zero hc]
+    omega
+  · rw [normalizedVal_of_center_ne_zero _ (by simp [hc, hd]), div_center, div_prec,
+      padicValRat.div hc hd, ← F.normalizedVal_eq_padicValRat h,
+      E.normalizedVal_of_center_ne_zero hc]
+    omega
 
 /-- The quotient by a pivot: if the valuation component `s` of the denominator is at most that of
 the numerator, and both terms have precision at least `m + s`, then the quotient has precision at
@@ -227,7 +266,7 @@ def linearCombination {ι : Type*} (s : Finset ι) (u : ι → ℚ) {x : ι → 
     rw [Padic.norm_le_zpow_iff_mulValuation_le_exp]
     push_cast
     exact Valuation.map_sum_mul_sub_sum_mul_le_exp _ (fun j _ _ ↦ (E j).mulValuation_sub_le)
-      (fun j _ hj ↦ (mulValuation_ratCast (Rat.cast_ne_zero.mp hj)).le)
+      (fun j _ hj ↦ (Padic.mulValuation_ratCast_of_ne_zero (Rat.cast_ne_zero.mp hj)).le)
       fun j hj hj0 ↦ hm j hj (Rat.cast_ne_zero.mp hj0)
 
 @[simp]
@@ -262,7 +301,7 @@ protected noncomputable def aeval (E : PadicEnclosure p x) (f : ℚ[X]) (m : ℤ
     refine Valuation.map_eval_sub_eval_le_exp _ _ (o := fun n ↦ padicValRat p (f.coeff n))
       E.mulValuation_sub_le E.mulValuation_le E.mulValuation_center_le ?_ ?_ <;>
       intro n hn hfn <;> rw [coeff_map, eq_ratCast, Rat.cast_ne_zero] at hfn
-    · rw [coeff_map, eq_ratCast, mulValuation_ratCast hfn]
+    · rw [coeff_map, eq_ratCast, Padic.mulValuation_ratCast_of_ne_zero hfn]
     · exact hm n hn hfn
 
 @[simp]

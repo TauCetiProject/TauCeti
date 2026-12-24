@@ -60,7 +60,8 @@ precision above its valuation excludes `0` and reads off that valuation.
 * `TauCeti.PadicEnclosure.zpow_neg_normalizedVal`: `p ^ (-v) = max (‖c‖, p ^ (-N))`, and
   `TauCeti.PadicEnclosure.max_norm_eq_zpow_neg_normalizedVal`: `max (‖x‖, p ^ (-N)) = p ^ (-v)`.
 * `TauCeti.PadicEnclosure.normalizedVal_lt_prec_iff_valuation_lt`: `v < N` exactly when `x ≠ 0`
-  and `v_p(x) < N`; `TauCeti.PadicEnclosure.valuation_eq_normalizedVal`: then `v_p(x) = v`.
+  and `v_p(x) < N`; `TauCeti.PadicEnclosure.valuation_eq_normalizedVal`: then `v_p(x) = v`, and
+  `TauCeti.PadicEnclosure.norm_eq_zpow_neg_normalizedVal`: `‖x‖ = p ^ (-v)`.
 * `TauCeti.PadicEnclosure.normalizedResidue_lt`, `TauCeti.PadicEnclosure.coprime_normalizedResidue`:
   the residue lies in `[0, p ^ (N - v))` and is prime to `p` when `v < N`.
 * `TauCeti.PadicEnclosure.normalizedResidue_eq_of_norm_sub_le`: the residue is the unique
@@ -428,6 +429,23 @@ theorem max_norm_eq_zpow_neg_normalizedVal (E : PadicEnclosure p x) :
   rw [E.zpow_neg_normalizedVal]
   exact IsUltrametricDist.max_norm_eq_of_norm_sub_le E.norm_sub_le
 
+/-- The valuation component is at least `n` exactly when the precision and the valuation of the
+centre are, with infinite valuation for the centre `0`. -/
+theorem le_normalizedVal_iff (E : PadicEnclosure p x) {n : ℤ} :
+    n ≤ E.normalizedVal ↔ n ≤ E.prec ∧ ‖(E.center : ℚ_[p])‖ ≤ (p : ℝ) ^ (-n) := by
+  have hp1 : (1 : ℝ) < p := Nat.one_lt_cast.mpr hp.out.one_lt
+  rw [← neg_le_neg_iff, ← zpow_le_zpow_iff_right₀ hp1, E.zpow_neg_normalizedVal, max_le_iff,
+    zpow_le_zpow_iff_right₀ hp1, neg_le_neg_iff, and_comm]
+
+/-- The centre has valuation at least the valuation component of the enclosure. -/
+theorem norm_center_le (E : PadicEnclosure p x) :
+    ‖(E.center : ℚ_[p])‖ ≤ (p : ℝ) ^ (-E.normalizedVal) :=
+  (le_max_left _ _).trans_eq E.zpow_neg_normalizedVal.symm
+
+/-- The enclosed number has valuation at least the valuation component of the enclosure. -/
+theorem norm_le (E : PadicEnclosure p x) : ‖x‖ ≤ (p : ℝ) ^ (-E.normalizedVal) :=
+  (le_max_left _ _).trans_eq E.max_norm_eq_zpow_neg_normalizedVal
+
 /-- **Exclusion of zero, characterised by the enclosed number.** The valuation component of the
 record is smaller than the precision (equivalently, `c ≠ 0` and `v_p(c) < N`, see
 `TauCeti.PadicEnclosure.normalizedVal_lt_prec_iff`) exactly when the enclosed number is nonzero
@@ -442,6 +460,16 @@ theorem normalizedVal_lt_prec_iff_valuation_lt (E : PadicEnclosure p x) :
   · simpa [hx] using zpow_nonneg (Nat.cast_nonneg (α := ℝ) p) _
   · rw [Padic.norm_eq_zpow_neg_valuation hx, zpow_lt_zpow_iff_right₀ hp1, neg_lt_neg_iff]
     exact (and_iff_right hx).symm
+
+/-- If the valuation component of an enclosure is smaller than the precision, then it determines the
+norm of the enclosed number. `TauCeti.PadicEnclosure.valuation_eq_normalizedVal` is the statement
+for the valuation. -/
+theorem norm_eq_zpow_neg_normalizedVal (E : PadicEnclosure p x) (h : E.normalizedVal < E.prec) :
+    ‖x‖ = (p : ℝ) ^ (-E.normalizedVal) := by
+  have hlt : (p : ℝ) ^ (-E.prec) < (p : ℝ) ^ (-E.normalizedVal) :=
+    zpow_lt_zpow_right₀ (Nat.one_lt_cast.mpr hp.out.one_lt) (neg_lt_neg h)
+  rw [← E.max_norm_eq_zpow_neg_normalizedVal] at hlt ⊢
+  exact (max_eq_left ((lt_max_iff.mp hlt).resolve_right (lt_irrefl _)).le).symm
 
 /-- **The valuation certified by an enclosure.** If the valuation component `v` of the record is
 smaller than the precision, then `v` is the valuation of the enclosed number; it is then also the

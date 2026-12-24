@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerBasis
 import Mathlib.Algebra.Algebra.Hom.Rat
-public import TauCeti.NumberTheory.Enclosure.Padic
+public import TauCeti.NumberTheory.Enclosure.Padic.Basic
 public import TauCeti.NumberTheory.Padics.Hensel
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.FieldTheory.Separable
