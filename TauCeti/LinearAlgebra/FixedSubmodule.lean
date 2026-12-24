@@ -217,6 +217,21 @@ end LinearEquiv
 
 namespace Module.End
 
+section
+variable {R M : Type*} [Semiring R] [AddCommGroup M] [Module R M] (T : End R M)
+
+/-- The kernel of the difference from the identity consists of fixed vectors. -/
+theorem mem_ker_sub_one_iff {x : M} : x ∈ LinearMap.ker (T - 1) ↔ T x = x := by
+  rw [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero]
+
+/-- Every power acts as the identity on the kernel of `T - 1`. -/
+theorem pow_apply_of_ker_sub_one (x : LinearMap.ker (T - 1)) (n : ℕ) :
+    (T ^ n) x.val = x.val :=
+  T.pow_apply_of_mem_fixedSubmodule
+    (LinearMap.mem_fixedSubmodule_iff.mpr (T.mem_ker_sub_one_iff.mp x.prop)) n
+
+end
+
 variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
 
 /-- The eigenspace of an endomorphism for the eigenvalue `1` is its fixed submodule. -/
