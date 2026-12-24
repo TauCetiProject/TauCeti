@@ -234,6 +234,13 @@ theorem symbol_smul (U : EuclideanSpace ℝ (Fin N)) (r : ℝ)
     Q.symbol U (r • ζ) = r • Q.symbol U ζ := by
   simp only [symbol, smul_apply, smul_eq_mul, mul_smul, smul_add, Finset.smul_sum]
 
+/-- The symbol of a negated covector is the negated symbol. -/
+@[simp]
+theorem symbol_neg (U : EuclideanSpace ℝ (Fin N))
+    (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
+    Q.symbol U (-ζ) = -Q.symbol U ζ := by
+  rw [← neg_one_smul ℝ ζ, symbol_smul, neg_one_smul]
+
 /-- The symbol is symmetric at every state: the coefficients are symmetric at admissible states
 and vanish elsewhere. -/
 theorem isHermitian_symbol (U : EuclideanSpace ℝ (Fin N))

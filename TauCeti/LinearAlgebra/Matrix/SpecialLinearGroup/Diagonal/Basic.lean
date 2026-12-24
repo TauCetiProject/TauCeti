@@ -39,7 +39,8 @@ endomorphism of `SL₂`.
 * `Matrix.GeneralLinearGroup.exists_toGL_mul_eq`: every invertible matrix is a determinant-one
   matrix times a diagonal matrix.
 * `Matrix.GeneralLinearGroup.slFactor`: in rank two, the explicit determinant-one factor `g` of
-  `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`).
+  `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`, and as a matrix
+  identity `Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal`).
 * `Matrix.SpecialLinearGroup.diag2nUnit_mul`: multiplicativity in the defining unit.
 * `Matrix.SpecialLinearGroup.map_diag2nUnit`: naturality under a ring homomorphism.
 * `TauCeti.diagInvGL`: the homomorphism `μ ↦ diag(μ, μ⁻¹)` from `Rˣ` to `GL₂(R)`, the image of
@@ -309,6 +310,16 @@ theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL (γ : GL (Fin 
         Matrix.GeneralLinearGroup.det γ] =
       γ := by
   rw [Matrix.GeneralLinearGroup.toGL_slFactor, inv_mul_cancel_right]
+
+/-- An invertible `2 × 2` matrix `γ` is, as a matrix, its special linear factor times
+`diag(1, det γ)`: the matrix form of `Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`. -/
+theorem _root_.Matrix.GeneralLinearGroup.coe_eq_slFactor_mul_diagonal (γ : GL (Fin 2) R) :
+    (γ : Matrix (Fin 2) (Fin 2) R) =
+      (γ.slFactor : Matrix (Fin 2) (Fin 2) R) *
+        Matrix.diagonal ![1, (Matrix.GeneralLinearGroup.det γ : R)] := by
+  conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
+  rw [Units.val_mul, diagGL_coe_fin_two, Units.val_one,
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
 
 /-- An invertible `2 × 2` matrix of determinant one is its own special linear factor. -/
 theorem _root_.Matrix.GeneralLinearGroup.toGL_slFactor_of_det_eq_one {γ : GL (Fin 2) R}

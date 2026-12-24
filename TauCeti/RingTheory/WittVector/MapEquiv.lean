@@ -13,7 +13,8 @@ public import Mathlib.RingTheory.WittVector.Basic
 A ring isomorphism `e : R ≃+* S` induces a ring isomorphism `WittVector p R ≃+* WittVector p S`,
 acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades Mathlib's
 `WittVector.map` to ring isomorphisms. Alongside Mathlib's `WittVector.map_id`, it records that
-`WittVector.map` respects composition and commutes with the ghost components.
+`WittVector.map` respects composition and commutes with the ghost components, and that every Witt
+vector is a specialisation of the universal Witt vector over `ℤ[X₀, X₁, …]`.
 
 ## Main definitions
 
@@ -27,6 +28,8 @@ acting on Witt coordinates by `e`, with inverse induced by `e.symm`. It upgrades
 * `WittVector.map_map_algebraMap`: an `R`-algebra map `S → T` carries the Witt vectors coming
   from `R` over `S` to the same Witt vectors over `T`.
 * `WittVector.ghostComponent_map`: `W(f)` commutes with the ghost components.
+* `WittVector.map_eval₂Hom_mk_X`: the universal Witt vector `(X₀, X₁, …)` over `ℤ[X₀, X₁, …]`
+  specialises to every Witt vector `x` under the coefficient map `Xₙ ↦ xₙ`.
 * `WittVector.toRingHom_mapEquiv`: the underlying ring homomorphism of `mapEquiv e` is `map e`.
 -/
 
@@ -57,6 +60,13 @@ theorem ghostComponent_map (f : R →+* S) (n : ℕ) (x : WittVector p R) :
   simp only [ghostComponent_apply, funext (map_coeff f x)]
   simpa only [RingHom.toIntAlgHom_apply] using
     (MvPolynomial.comp_aeval_apply x.coeff f.toIntAlgHom (wittPolynomial p ℤ n)).symm
+
+/-- The universal Witt vector `(X₀, X₁, …)` over `ℤ[X₀, X₁, …]` specialises to every Witt vector
+`x` under the coefficient map `Xₙ ↦ xₙ`. -/
+theorem map_eval₂Hom_mk_X (x : WittVector p R) :
+    map (MvPolynomial.eval₂Hom (Int.castRingHom R) x.coeff)
+      (mk p (MvPolynomial.X : ℕ → MvPolynomial ℕ ℤ)) = x :=
+  ext fun n ↦ by simp
 
 /-- The ring isomorphism `WittVector p R ≃+* WittVector p S` induced by a ring isomorphism
 `e : R ≃+* S`, acting on Witt coordinates by `e`. -/
