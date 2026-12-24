@@ -37,8 +37,7 @@ open Limits
 variable {T : Type*} [Category* T] (P : MorphismProperty T) {X : T}
 
 /-- The cone point of a limit binary fan in `Over X` has its structure morphism in every property,
-stable under base change and under composition with morphisms into `X`, that both factors have: it
-is the base change of `Y ⟶ X` along `Z ⟶ X` followed by `Z ⟶ X`. -/
+stable under base change and under composition with morphisms into `X`, that both factors have. -/
 theorem MorphismProperty.pt_hom_mem_of_isLimit_binaryFan [P.IsStableUnderBaseChange]
     (hcomp : ∀ {A B : T} (f : A ⟶ B) (g : B ⟶ X), P f → P g → P (f ≫ g)) {Y Z : Over X}
     {c : BinaryFan Y Z} (hc : IsLimit c) (hY : P Y.hom) (hZ : P Z.hom) : P c.pt.hom := by

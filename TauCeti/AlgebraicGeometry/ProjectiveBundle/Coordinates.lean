@@ -232,9 +232,7 @@ theorem eq_ofSections_iff_exists_iso
 
 variable (S I) in
 /-- **The standard opens of the homogeneous coordinates cover projective space.** The standard
-opens `D₊(eᵢ)` of the basis sections `eᵢ` of `𝒪_S^I` cover `P(𝒪_S^I)`: every section of `𝒪_S^I`
-over an open is a combination of the restrictions of the `eᵢ`, and the tautological section is
-semilinear. -/
+opens `D₊(eᵢ)` of the basis sections `eᵢ` of `𝒪_S^I` cover `P(𝒪_S^I)`. -/
 theorem iSup_basicOpen_freeSection_eq_top :
     ⨆ i : I, basicOpen S (QuasicoherentSheaf.free S I).obj ⊤
       ((SheafOfModules.freeSection i).eval (.op ⊤)) = ⊤ := by
@@ -248,26 +246,7 @@ theorem iSup_basicOpen_freeSection_eq_top :
       (R := S.ringCatSheaf) (I := I) (Y := .op U.toOpens) e
     rw [ha]
     exact Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
-  -- The tautological section is semilinear, so `D₊(e)` lies in the union of the `D₊(x k)`.
-  have hle : basicOpen S E U.toOpens e ≤ ⨆ k, basicOpen S E U.toOpens (x k) := by
-    induction he using Submodule.span_induction with
-    | mem t ht =>
-      obtain ⟨k, rfl⟩ := ht
-      exact le_iSup (fun k ↦ basicOpen S E U.toOpens (x k)) k
-    | zero =>
-      rw [basicOpen_def, tautologicalSection_def, map_zero, map_zero,
-        Scheme.Modules.nonvanishingLocus_zero]
-      exact bot_le
-    | add t t' _ _ ht ht' =>
-      rw [basicOpen_def, tautologicalSection_def] at ht ht' ⊢
-      rw [map_add, map_add]
-      exact (Scheme.Modules.nonvanishingLocus_add_le _ _).trans (sup_le ht ht')
-    | smul r t _ ht =>
-      rw [basicOpen_def, tautologicalSection_def] at ht ⊢
-      rw [map_smulₛₗ, Scheme.Modules.Hom.app_smul,
-        Scheme.Modules.nonvanishingLocus_smul]
-      exact inf_le_right.trans ht
-  refine hle.trans (iSup_mono fun k ↦ ?_)
+  refine (basicOpen_le_iSup_of_mem_span S E x he).trans (iSup_mono fun k ↦ ?_)
   -- `x k` is the restriction of the global basis section `y`.
   let y : Γ(E, ⊤) := (SheafOfModules.freeSection k).eval (.op ⊤)
   -- The restriction maps of `E` are those of the underlying presheaf of modules.
@@ -276,9 +255,9 @@ theorem iSup_basicOpen_freeSection_eq_top :
   rw [hx, basicOpen_res]
   exact inf_le_right
 
-/-- **Every point of projective space is given by sections.** A point `a` of `P(𝒪_S^I)` over `f`
-is the point given by the pullbacks to `a^* 𝒪(1)` of the homogeneous coordinates, which have no
-common zero. -/
+/-- **Every point of projective space is given by sections.** Every point `a` of `P(𝒪_S^I)`
+over `f` is `ofSections f L s hs` for some line bundle `L` on `T` and global sections `s` of `L`
+without common zero. -/
 theorem exists_eq_ofSections {a : T ⟶ projectiveBundle S (QuasicoherentSheaf.free S I).obj}
     (ha : a ≫ projection S _ = f) :
     ∃ (L : InvertibleSheaf T) (s : I → Γ(L.obj, ⊤))

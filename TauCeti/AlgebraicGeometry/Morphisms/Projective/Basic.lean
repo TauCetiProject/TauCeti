@@ -61,22 +61,20 @@ class IsProjective (f : X ⟶ S) : Prop where
   exists_isClosedImmersion : ∃ (F : QuasicoherentSheaf S) (_ : F.obj.IsFiniteType)
     (i : X ⟶ projectiveBundle S F.obj), IsClosedImmersion i ∧ i ≫ projection S F.obj = f
 
-namespace IsProjective
+namespace ProjectiveBundles.projectiveBundle
 
 /-- A projective bundle of a finite-type module is projective over its base. -/
-instance (F : S.Modules) [F.IsQuasicoherent] [F.IsFiniteType] :
+instance isProjective_projection (F : S.Modules) [F.IsQuasicoherent] [F.IsFiniteType] :
     IsProjective (projection S F) :=
   ⟨⟨⟨F, inferInstance⟩, inferInstance, 𝟙 _, inferInstance, Category.id_comp _⟩⟩
 
-end IsProjective
-
-namespace ProjectiveBundles.projectiveBundle
-
+-- Instance search does not find `isProjective_projection` for the underlying module `F.obj` of a
+-- bundled sheaf `F`, so this case is a separate instance.
 /-- The projective bundle of the underlying module of a finite-type quasi-coherent sheaf is
 projective over `S`. -/
 instance isProjective_projection_obj (F : QuasicoherentSheaf S) [F.obj.IsFiniteType] :
     IsProjective (projection S F.obj) :=
-  ⟨⟨F, inferInstance, 𝟙 _, inferInstance, Category.id_comp _⟩⟩
+  isProjective_projection F.obj
 
 -- Instance search finds neither instance above for `𝒪_S^I`: the module
 -- `(QuasicoherentSheaf.free S I).obj` unfolds to `SheafOfModules.free I`, which does not unify
@@ -84,7 +82,7 @@ instance isProjective_projection_obj (F : QuasicoherentSheaf S) [F.obj.IsFiniteT
 /-- Projective space `P(𝒪_S^I)` over `S` is projective over `S`. -/
 instance isProjective_projection_free (I : Type u) [Finite I] :
     IsProjective (projection S (QuasicoherentSheaf.free S I).obj) :=
-  isProjective_projection_obj (QuasicoherentSheaf.free S I)
+  isProjective_projection (QuasicoherentSheaf.free S I).obj
 
 end ProjectiveBundles.projectiveBundle
 
