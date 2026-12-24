@@ -502,6 +502,41 @@ theorem pushforwardSpaYRingSheafRestrict_spaXRingSheafι (V : Opens (spaY p ϖ))
   -- a composite of morphisms of topological rings is evaluated one morphism at a time
   rfl
 
+/-- `pushforwardSpaYRingSheafRestrict` is compatible with shrinking `V`: restricting a function on
+`q⁻¹(q V)` to `V` and then to `V' ⊆ V` is restricting it to `q⁻¹(q V')` and then to `V'`. -/
+theorem map_pushforwardSpaYRingSheafRestrict {V V' : Opens (spaY p ϖ)} (i : V' ⟶ V)
+    (s : (pushforwardSpaYRingSheaf P hI h).obj.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
+      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V))) :
+    ((spaYPresheaf P ϖ).map i.op).hom.val (pushforwardSpaYRingSheafRestrict P hI h V s) =
+      pushforwardSpaYRingSheafRestrict P hI h V' ((pushforwardSpaYRingSheaf P hI h).obj.map
+        ((IsOpenMap.functor (f := quotientTopHom hI)
+          (isOpenQuotientMap_quotientMap hI).isOpenMap).map i).op s) := by
+  let W := IsOpenMap.functor (f := quotientTopHom hI) (isOpenQuotientMap_quotientMap hI).isOpenMap
+  let adj := IsOpenMap.adjunction (f := quotientTopHom hI)
+    (isOpenQuotientMap_quotientMap hI).isOpenMap
+  rw [pushforwardSpaYRingSheafRestrict_apply, pushforwardSpaYRingSheafRestrict_apply,
+    pushforwardSpaYRingSheaf_map_apply]
+  -- both sides restrict a function on `q⁻¹(q V)` to `V'`
+  have e : (spaYPresheaf P ϖ).map (adj.unit.app V).op ≫ (spaYPresheaf P ϖ).map i.op =
+      (spaYPresheaf P ϖ).map ((Opens.map (quotientTopHom hI)).map (W.map i)).op ≫
+        (spaYPresheaf P ϖ).map (adj.unit.app V').op := by
+    rw [← Functor.map_comp, ← Functor.map_comp]
+    exact congrArg _ (Subsingleton.elim _ _)
+  -- a composite of morphisms of topological rings is evaluated one map at a time, by definition
+  exact congrArg (fun m ↦ m.hom.val s) e
+
+/-- `spaXRingSheafRestrict` is compatible with shrinking `V`: restricting a section of `𝒪_𝒳` over
+`q V` to `V` and then to `V' ⊆ V` is restricting it to `q V'` and then to `V'`. -/
+theorem map_spaXRingSheafRestrict {V V' : Opens (spaY p ϖ)} (i : V' ⟶ V)
+    (r : (spaXRingSheaf P hI h).obj.obj (op ((IsOpenMap.functor (f := quotientTopHom hI)
+      (isOpenQuotientMap_quotientMap hI).isOpenMap).obj V))) :
+    ((spaYPresheaf P ϖ).map i.op).hom.val (spaXRingSheafRestrict P hI h V r) =
+      spaXRingSheafRestrict P hI h V' ((spaXRingSheaf P hI h).obj.map
+        ((IsOpenMap.functor (f := quotientTopHom hI)
+          (isOpenQuotientMap_quotientMap hI).isOpenMap).map i).op r) := by
+  rw [← pushforwardSpaYRingSheafRestrict_spaXRingSheafι, map_pushforwardSpaYRingSheafRestrict,
+    ← NatTrans.naturality_apply, pushforwardSpaYRingSheafRestrict_spaXRingSheafι]
+
 end RingSheaf
 
 end TauCeti.FarguesFontaine

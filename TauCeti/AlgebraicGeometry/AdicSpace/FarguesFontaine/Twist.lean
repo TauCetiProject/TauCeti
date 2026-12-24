@@ -112,6 +112,18 @@ abbrev twist (n : ℤ) : _root_.SheafOfModules.{v} (ringCatSheaf (spaXRingSheaf 
 
 variable {P hI h}
 
+/-- The eigenvalue `pᵐ⁺ⁿ` is the product of `pᵐ` and `pⁿ`. -/
+theorem primeUnit_zpow_mul_zpow (m n : ℤ) :
+    (↑(primeUnit P hI h ^ m) * ↑(primeUnit P hI h ^ n) :
+      (spaXRingSheaf P hI h).obj.obj (op ⊤)) = ↑(primeUnit P hI h ^ (m + n)) := by
+  rw [zpow_add, Units.val_mul]
+
+/-- The eigenvalues `pⁿ` and `p⁻ⁿ` are inverse to each other. -/
+theorem primeUnit_zpow_mul_zpow_neg (n : ℤ) :
+    (↑(primeUnit P hI h ^ n) * ↑(primeUnit P hI h ^ (-n)) :
+      (spaXRingSheaf P hI h).obj.obj (op ⊤)) = 1 := by
+  rw [primeUnit_zpow_mul_zpow, add_neg_cancel, zpow_zero, Units.val_one]
+
 /-- **The sections of `𝒪(n)`** are the functions `f` with `φ f = pⁿ f`. -/
 theorem isEigensection_primeUnit_zpow_iff {n : ℤ} {U : (Opens (spaX hI))ᵒᵖ}
     {s : (pushforwardSpaYRingSheaf P hI h).obj.obj U} :
@@ -202,7 +214,7 @@ def twistZeroIso : _root_.SheafOfModules.unit.{v} (ringCatSheaf (spaXRingSheaf P
     twist P hI h 0 :=
   unitIsoEigensheafOne.{v} (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq isTerminalTop
       (isFixedSubsheaf_spaXRingSheafι P hI h) ≪≫
-    eigensheafCongr.{v} _ _ _ _ (congrArg Units.val (zpow_zero (primeUnit P hI h))).symm
+    eigensheafCongr.{v} _ _ _ _ (by rw [zpow_zero, Units.val_one])
 
 /-- **Twists add under tensor products**: multiplication of functions is an isomorphism
 `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)`. -/
@@ -210,14 +222,7 @@ def twistTensorIso (m n : ℤ) : twist P hI h m ⊗ twist P hI h n ≅ twist P h
   eigensheafTensorIso.{v} (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq
       ↑(primeUnit P hI h ^ n) (isFixedSubsheaf_spaXRingSheafι P hI h)
       (hasLocalEigenunits_spaXRingSheafι (primeUnit P hI h ^ m)) ≪≫
-    eigensheafCongr.{v} _ _ _ _ (congrArg Units.val (zpow_add (primeUnit P hI h) m n)).symm
-
-variable {P hI h} in
-/-- The eigenvalues `pⁿ` and `p⁻ⁿ` are inverse to each other. -/
-theorem primeUnit_zpow_mul_zpow_neg (n : ℤ) :
-    (↑(primeUnit P hI h ^ n) * ↑(primeUnit P hI h ^ (-n)) :
-      (spaXRingSheaf P hI h).obj.obj (op ⊤)) = 1 := by
-  rw [← Units.val_mul, ← zpow_add, add_neg_cancel, zpow_zero, Units.val_one]
+    eigensheafCongr.{v} _ _ _ _ (primeUnit_zpow_mul_zpow m n)
 
 /-- Multiplication of functions is an isomorphism of `𝒪(n) ⊗ 𝒪(-n)` with the structure sheaf. -/
 def twistTensorNegIso (n : ℤ) : twist P hI h n ⊗ twist P hI h (-n) ≅
@@ -258,8 +263,7 @@ theorem twistTensorIso_hom (m n : ℤ) : (twistTensorIso P hI h m n).hom =
     eigensheafMul.{v} (spaXRingSheafι P hI h) (pushforwardSpaYRingSheafFrobenius P hI h)
         (isFixedSubsheaf_spaXRingSheafι P hI h).comp_eq isTerminalTop
         ↑(primeUnit P hI h ^ m) ↑(primeUnit P hI h ^ n) ≫
-      (eigensheafCongr.{v} _ _ _ _
-        (congrArg Units.val (zpow_add (primeUnit P hI h) m n)).symm).hom := by
+      (eigensheafCongr.{v} _ _ _ _ (primeUnit_zpow_mul_zpow m n)).hom := by
   rw [twistTensorIso, Iso.trans_hom, eigensheafTensorIso_hom.{v}]
 
 /-- **`twistTensorIso` multiplies functions**: the image in `𝒪(m) ⊗ 𝒪(n)` of an elementary tensor
@@ -330,24 +334,11 @@ theorem map_twistRestrict (n : ℤ) {V V' : Opens (spaY p ϖ)} (i : V' ⟶ V)
       twistRestrict P hI h n V' ((twist P hI h n).val.map
         ((IsOpenMap.functor (f := quotientTopHom hI)
           (isOpenQuotientMap_quotientMap hI).isOpenMap).map i).op s) := by
-  let W := IsOpenMap.functor (f := quotientTopHom hI) (isOpenQuotientMap_quotientMap hI).isOpenMap
-  let adj := IsOpenMap.adjunction (f := quotientTopHom hI)
-    (isOpenQuotientMap_quotientMap hI).isOpenMap
-  refine Eq.trans ?_ ((twistRestrict_apply n V' _).trans <|
-    congrArg (pushforwardSpaYRingSheafRestrict P hI h V')
-      (eigensheaf.coe_map.{v} (W.map i).op s)).symm
-  rw [twistRestrict_apply, pushforwardSpaYRingSheafRestrict_apply]
-  refine Eq.trans ?_ ((pushforwardSpaYRingSheafRestrict_apply P hI h V' _).trans <|
-    congrArg ((spaYPresheaf P ϖ).map (adj.unit.app V').op).hom.val
-      (pushforwardSpaYRingSheaf_map_apply P hI h (W.map i).op _)).symm
-  -- both sides restrict a function on `q⁻¹(q V)` to `V'`
-  have e : (spaYPresheaf P ϖ).map (adj.unit.app V).op ≫ (spaYPresheaf P ϖ).map i.op =
-      (spaYPresheaf P ϖ).map ((Opens.map (quotientTopHom hI)).map (W.map i)).op ≫
-        (spaYPresheaf P ϖ).map (adj.unit.app V').op := by
-    rw [← Functor.map_comp, ← Functor.map_comp]
-    exact congrArg _ (Subsingleton.elim _ _)
-  -- a composite of morphisms of topological rings is evaluated one map at a time, by definition
-  exact congrArg (fun m ↦ m.hom.val (eigensheaf.coe.{v} s)) e
+  rw [twistRestrict_apply, map_pushforwardSpaYRingSheafRestrict]
+  -- `rw` cannot be used on the right, where the restriction maps of `𝒪(n)` take values in a
+  -- restriction of scalars of the module of sections
+  exact ((twistRestrict_apply n V' _).trans <|
+    congrArg (pushforwardSpaYRingSheafRestrict P hI h V') (eigensheaf.coe_map.{v} _ s)).symm
 
 /-- **Local triviality of `𝒪(n)` on opens of `𝒴`**: when `V ⊆ 𝒴` meets none of its nontrivial
 integer Frobenius translates, restriction `𝒪(n)(q V) → 𝒪_𝒴(V)` is bijective. -/

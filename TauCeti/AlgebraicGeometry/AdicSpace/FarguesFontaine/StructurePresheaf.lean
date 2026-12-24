@@ -454,6 +454,13 @@ pre-adic space `TauCeti.FarguesFontaine.spaXPreAdicSpace`, which is built on thi
       forget₂ _root_.TopCommRingCat CommRingCat,
     Presheaf.isSheaf_comp_of_isSheaf _ _ _ (isSheaf_spaXPresheaf P hI h)⟩
 
+/-- The restriction maps of `spaXRingSheaf` are those of `spaXPresheaf`. -/
+theorem spaXRingSheaf_map_apply {U V : (Opens (spaX hI))ᵒᵖ} (f : U ⟶ V)
+    (r : (spaXRingSheaf P hI h).obj.obj U) :
+    (spaXRingSheaf P hI h).obj.map f r = ((spaXPresheaf P hI).map f).hom.val r :=
+  -- the forgetful functors to commutative rings do not change the underlying function
+  (rfl)
+
 /-- The direct image `q_* 𝒪_𝒴` of the structure sheaf of `𝒴`, as a sheaf of commutative rings on
 `𝒳`. For `𝒴` as a pre-adic space, see
 `TauCeti.FarguesFontaine.pushforwardSpaYRingSheaf_eq_pushforward_sheaf`. -/
