@@ -39,6 +39,12 @@ counterparts.
   that is linear in the position is annihilated there.
 * `TauCeti.sum_range_chainEntry_mul_affine`: the resulting formula for an affine weight.
 * `TauCeti.sum_range_chainBEntry_mul`: the corresponding row sum with a double last edge.
+* `TauCeti.mulVec_apply_of_eq_chainBEntry`: the same row sum for a matrix indexed by `Fin n`, one
+  of whose rows is that of a chain.
+* `TauCeti.cartanMatrix_D_mulVec_of_lt_two`, `TauCeti.cartanMatrix_D_mulVec_two` and
+  `TauCeti.cartanMatrix_D_mulVec_add_three`: the rows of Mathlib's `CartanMatrix.D n`, evaluated at
+  a vector. The diagram is a chain with a fork at its head, and its nodes from `3` on have the rows
+  of a chain.
 
 ## References
 
@@ -49,6 +55,8 @@ Representation Theory*, §11.4, and Bourbaki, *Lie Groups and Lie Algebras, Chap
 public section
 
 namespace TauCeti
+
+open Matrix
 
 /-- The Cartan-matrix entry of a **chain of type `B`** between the positions `s` and `t`, the last
 position being `L`: `2` on the diagonal, `-1` between consecutive positions, and `-2` from the
@@ -120,6 +128,21 @@ theorem sum_range_chainBEntry_mul {R : Type*} [NonAssocRing R] {L m a : ℕ} (ha
   simp only [chainBEntry_mul_eq_add_add, Finset.sum_add_distrib, Finset.sum_ite_eq',
     Finset.mem_range, ha, ite_true, h]
   split_ifs <;> first | omega | noncomm_ring
+
+/-- **A row of a matrix that is a row of a chain of type `B`, evaluated at a vector.** This is
+`TauCeti.sum_range_chainBEntry_mul` for a matrix indexed by `Fin n`. Only the row `i` has to be that
+of a chain. -/
+theorem mulVec_apply_of_eq_chainBEntry {R : Type*} [NonAssocRing R] {n L : ℕ}
+    {M : Matrix (Fin n) (Fin n) R} {i : Fin n} (hM : ∀ s : Fin n, M i s = chainBEntry L i s)
+    (x : Fin n → R) :
+    (M *ᵥ x) i = 2 * x i - (if (i : ℕ) = 0 then 0 else x ⟨i - 1, by omega⟩)
+      - (if h : (i : ℕ) + 1 < n then (if (i : ℕ) + 1 = L then 2 else 1) * x ⟨i + 1, h⟩ else 0) := by
+  -- Every vector is the restriction of a function on `ℕ`.
+  obtain ⟨g, rfl⟩ := Fin.val_injective.surjective_comp_right x
+  simp only [mulVec, dotProduct, hM, Function.comp_apply,
+    Fin.sum_univ_eq_sum_range (fun s ↦ (chainBEntry L i s : R) * g s),
+    sum_range_chainBEntry_mul i.isLt, dite_eq_ite]
+  grind
 
 /-- The Cartan-matrix entry of a **chain** between the positions `s` and `t` along it: `2` on the
 diagonal, `-1` between consecutive positions, and `0` otherwise. A chain is simply laced, so this
@@ -194,5 +217,50 @@ theorem sum_range_chainEntry_mul_affine {R : Type*} [NonAssocRing R] {n m : ℕ}
   simp only [chainEntry, sum_range_chainBEntry_mul hm]
   rcases m with _ | m <;> split_ifs <;> subst_vars <;>
     first | contradiction | omega | (push_cast; noncomm_ring)
+
+/-! ### The rows of the Cartan matrix of type `D` -/
+
+/-- The rows of the Cartan matrix of type `D` at the two fork nodes `0` and `1`, which are joined
+only to the branch node `2`. -/
+theorem cartanMatrix_D_mulVec_of_lt_two {n : ℕ} (x : Fin n → ℤ) {i : Fin n} (hi : (i : ℕ) < 2)
+    (hn : 2 < n) : (CartanMatrix.D n *ᵥ x) i = 2 * x i - x ⟨2, hn⟩ := by
+  have hne : i ≠ ⟨2, hn⟩ := by simp only [ne_eq, Fin.ext_iff]; omega
+  rw [mulVec, dotProduct, Fintype.sum_eq_add i ⟨2, hn⟩ hne fun j hj ↦ ?_]
+  · simp only [CartanMatrix.D, of_apply, hne, hn.not_ge, hi, ite_true, ite_false, and_true,
+      show ¬((i : ℕ) = 2) by omega, false_and]
+    ring
+  · have : CartanMatrix.D n i j = 0 := by
+      simp only [ne_eq, Fin.ext_iff] at hj
+      simp only [CartanMatrix.D, of_apply, Fin.ext_iff]
+      split_ifs <;> omega
+    rw [this, zero_mul]
+
+/-- The row of the Cartan matrix of type `D` at the branch node `2`, which is joined to the fork
+nodes `0` and `1` and to the node `3`. -/
+theorem cartanMatrix_D_mulVec_two {n : ℕ} (x : Fin n → ℤ) (hn : 3 < n) :
+    (CartanMatrix.D n *ᵥ x) ⟨2, by omega⟩ =
+      2 * x ⟨2, by omega⟩ - x ⟨0, by omega⟩ - x ⟨1, by omega⟩ - x ⟨3, hn⟩ := by
+  have h0 : 0 < n := by omega
+  have h2 : 2 < n := by omega
+  -- The row is that of a chain, except for the entry at the node `0`.
+  have hrow (s : Fin n) : CartanMatrix.D n ⟨2, h2⟩ s =
+      chainBEntry 0 2 s - if s = ⟨0, h0⟩ then 1 else 0 := by
+    simp only [CartanMatrix.D, chainBEntry_def, of_apply, Fin.ext_iff, true_and]
+    split_ifs <;> omega
+  have hchain := mulVec_apply_of_eq_chainBEntry (L := 0) (i := ⟨2, h2⟩)
+    (M := of fun i s : Fin n ↦ chainBEntry 0 i s) (fun _ ↦ rfl) x
+  have hsum : ∑ s, (if s = ⟨0, h0⟩ then 1 else 0) * x s = x ⟨0, h0⟩ := by simp
+  simp only [mulVec, dotProduct, of_apply] at hchain
+  simp only [mulVec, dotProduct, hrow, sub_mul, Finset.sum_sub_distrib, hchain, hsum]
+  grind
+
+/-- The rows of the Cartan matrix of type `D` at the nodes from `3` on, which form a chain. -/
+theorem cartanMatrix_D_mulVec_add_three {n : ℕ} (x : Fin n → ℤ) {k : ℕ} (hk : k + 3 < n) :
+    (CartanMatrix.D n *ᵥ x) ⟨k + 3, hk⟩ = 2 * x ⟨k + 3, hk⟩ - x ⟨k + 2, by omega⟩
+      - (if h : k + 4 < n then x ⟨k + 4, h⟩ else 0) := by
+  rw [mulVec_apply_of_eq_chainBEntry (L := 0) fun s ↦ by
+    simp only [CartanMatrix.D, chainBEntry_def, of_apply, Fin.ext_iff, Int.cast_id]
+    split_ifs <;> omega]
+  simp
 
 end TauCeti

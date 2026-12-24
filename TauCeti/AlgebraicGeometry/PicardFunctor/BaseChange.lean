@@ -44,6 +44,8 @@ pointed scheme over a field `k` and a field extension `K` of `k`, the base chang
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheafBaseChangeIso`: the same for the relative
   Picard fppf sheaves; on the class of a line bundle it is the class of its pullback
   (`relativePicardFppfSheafBaseChangeIso_hom_app_toFppfSheaf_mk`);
+* `TauCeti.AlgebraicGeometry.relativePicardFppfSheafTypeBaseChangeIso`: the underlying
+  comparison of type-valued presheaves;
 * `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctorBaseChangeIso`: the same for the rigidified
   Picard functors, with the base-changed section; it is pullback of rigidified classes
   (`rigidifiedPicardFunctorBaseChangeIso_hom_app_apply`);
@@ -206,6 +208,28 @@ def relativePicardFppfSheafBaseChangeIso :
     ((Over.map g).sheafPushforwardContinuous AddCommGrpCat.{u + 1}
       (Scheme.fppfTopology.over S') (Scheme.fppfTopology.over S)).mapIso
         (eqToIso (relativePicardFppfSheaf_eq f).symm)
+
+/-- Base change of the relative Picard fppf sheaf on underlying types. -/
+def relativePicardFppfSheafTypeBaseChangeIso :
+    (relativePicardFppfSheaf (pullback.fst g f)).obj ⋙ forget AddCommGrpCat ≅
+      (Over.map g).op ⋙ ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat) :=
+  Functor.isoWhiskerRight
+    ((sheafToPresheaf _ _).mapIso (relativePicardFppfSheafBaseChangeIso f g)) _ ≪≫
+    Functor.associator _ _ _
+
+/-- The forward comparison on types applies the forward sheaf comparison to a section. -/
+@[simp↓]
+theorem relativePicardFppfSheafTypeBaseChangeIso_hom_app {T : (Over S')ᵒᵖ}
+    (σ : (relativePicardFppfSheaf (pullback.fst g f)).obj.obj T) :
+    (relativePicardFppfSheafTypeBaseChangeIso f g).hom.app T σ =
+      (relativePicardFppfSheafBaseChangeIso f g).hom.hom.app T σ := (rfl)
+
+/-- The inverse comparison on types applies the inverse sheaf comparison to a section. -/
+@[simp↓]
+theorem relativePicardFppfSheafTypeBaseChangeIso_inv_app {T : (Over S')ᵒᵖ}
+    (σ : (relativePicardFppfSheaf f).obj.obj ((Over.map g).op.obj T)) :
+    (relativePicardFppfSheafTypeBaseChangeIso f g).inv.app T σ =
+      (relativePicardFppfSheafBaseChangeIso f g).inv.hom.app T σ := (rfl)
 
 /-- After identifying the source with its sheafification, the comparison is the sheafified
 presheaf comparison followed by the pushforward comparison and the target identification. -/
