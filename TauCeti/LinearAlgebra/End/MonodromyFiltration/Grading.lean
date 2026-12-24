@@ -40,6 +40,8 @@ geometric Frobenius lift, `(r, N)` is pure of weight `c` (Deligne, *La conjectur
   has only finitely many nonzero pieces.
 * `Module.End.IsMonodromyGrading.isMonodromyFiltration`: the filtration of a monodromy grading by
   degrees `≤ a` is a monodromy filtration centred at `c`.
+* `Module.End.IsMonodromyGrading.monodromyFiltration_eq_biSup_le`: the kernel-image filtration in
+  degree `a` is the sum of the pieces of degree at most `c + a`.
 * `Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq` and
   `Module.End.IsMonodromyGrading.eq_bot_of_le`: the degrees of the nonzero pieces are symmetric
   about the centre and form unbroken strings with step two.
@@ -134,6 +136,13 @@ theorem IsMonodromyGrading.isMonodromyFiltration [Module.Finite R V]
       (hind.disjoint_biSup (y := Set.Iic (c - r - 1)) (by simp)) ⟨hNy, hNy'⟩
     obtain rfl : y = 0 := (disjoint_iff_inf_le.1 (hinj r)) ⟨hy, hy0⟩
     rwa [zero_add]
+
+/-- **The monodromy filtration of a grading**, in degree `a`. For a monodromy grading `G`, centred
+at `c`, of an endomorphism `N` of a finitely generated module, the monodromy filtration of `N`,
+centred at `0`, is the sum of the pieces of degree at most `c + a`. -/
+theorem IsMonodromyGrading.monodromyFiltration_eq_biSup_le [Module.Finite R V]
+    (h : N.IsMonodromyGrading c G) (a : ℤ) : N.monodromyFiltration a = ⨆ k ≤ c + a, G k :=
+  h.isMonodromyFiltration.monodromyFiltration_eq a
 
 /-- The piece of degree `c - j` of a monodromy grading is the image of the piece of degree `c + j`
 under `N ^ j`. -/

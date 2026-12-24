@@ -20,9 +20,8 @@ isomorphically onto `G (c - j)`. The *primitive part* in degree `c + r` is
 `P r = G (c + r) ∩ ker N ^ (r + 1)`, the module of the top vectors of the `N`-strings of length
 `r + 1`. Every piece above the centre splits as `G (c + r) = N (G (c + r + 2)) ⊕ P r`. If `V` is
 finitely generated, for instance a finite-dimensional vector space, then only finitely many pieces
-are nonzero. Hence the kernel-image formula for the monodromy filtration gives
-`a ↦ ⨆_{k ≤ c + a} G k`, and the whole space is the direct sum of the images of the primitive parts
-along their strings, `V = ⨁_{a ≤ r} N ^ a (P r)`, where `N ^ a` is injective on `P r`.
+are nonzero. Hence the whole space is the direct sum of the images of the primitive parts along
+their strings, `V = ⨁_{a ≤ r} N ^ a (P r)`, where `N ^ a` is injective on `P r`.
 
 This is the primitive decomposition of the graded pieces of a monodromy filtration
 (`Module.End.IsMonodromyFiltration.isInternal_map_comap_primitivePart`) for a filtration split by a
@@ -46,8 +45,6 @@ endomorphisms.
 * `Module.End.IsMonodromyGrading.map_sup_gradedPrimitivePart` and
   `Module.End.IsMonodromyGrading.disjoint_map_gradedPrimitivePart`: the splitting
   `G (c + r) = N (G (c + r + 2)) ⊕ P r`.
-* `Module.End.IsMonodromyGrading.monodromyFiltration_eq_biSup_le`: the monodromy filtration in
-  degree `a` is the sum of the graded pieces of degree at most `c + a`.
 * `Module.End.IsMonodromyGrading.isInternal_map_pow_gradedPrimitivePart`: the primitive
   decomposition `V = ⨁_{a ≤ r} N ^ a (P r)`.
 * `Module.End.IsMonodromyGrading.linearMap_ext`: a linear map is determined by its values on the
@@ -139,48 +136,6 @@ theorem map_pow_gradedPrimitivePart_le (h : N.IsMonodromyGrading c G) (r a : ℕ
     (N.gradedPrimitivePart c G r).map (N ^ a) ≤ G (c + r - 2 * a) :=
   (map_mono (gradedPrimitivePart_le r)).trans (map_pow_le_of_map_le h.map_le a _)
 
-/-- Let `F` be a family of submodules indexed by `ℤ`, for instance an increasing filtration. If
-`N ^ a (P r)` lies in `F (r - 2 a)` for all `r` and `a`, then every piece `G k` of a monodromy
-grading of a finitely generated module lies in `F (k - c)`. -/
-private theorem le_of_map_pow_gradedPrimitivePart_le [Module.Finite R V]
-    (h : N.IsMonodromyGrading c G) {F : ℤ → Submodule R V}
-    (hF : ∀ r a : ℕ, (N.gradedPrimitivePart c G r).map (N ^ a) ≤ F (r - 2 * a)) (k : ℤ) :
-    G k ≤ F (k - c) := by
-  -- Above the centre, use `G (c + r) = N (G (c + r + 2)) ⊕ P r` and descending induction.
-  have hup (r : ℕ) : ∀ a : ℕ, (G (c + r)).map (N ^ a) ≤ F (r - 2 * a) := by
-    induction r using Nat.strong_decreasing_induction with
-    | base =>
-      obtain ⟨B, hB⟩ := h.finite_ne_bot.bddAbove
-      refine ⟨(B - c).toNat, fun r hr a ↦ ?_⟩
-      have h0 : G (c + r) = ⊥ := by_contra fun h0 ↦ absurd (hB h0) (by omega)
-      simp [h0]
-    | step r ih =>
-      intro a
-      rw [← h.map_sup_gradedPrimitivePart r, Submodule.map_sup, ← Submodule.map_comp,
-        ← Module.End.mul_eq_comp, ← pow_succ]
-      exact sup_le ((ih (r + 2) (by omega) (a + 1)).trans_eq (by congr 1; push_cast; ring)) (hF r a)
-  rcases le_total c k with hk | hk <;> obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hk)
-  · simpa [show k = c + j by omega, Module.End.one_eq_id] using hup j 0
-  · rw [show k = c - j by omega, ← h.map_pow_eq]
-    exact (hup j j).trans_eq (by congr 1; ring)
-
-/-- **The monodromy filtration of a grading**, in degree `a`. For a monodromy grading `G`, centred
-at `c`, of an endomorphism `N` of a finitely generated module, the monodromy filtration of `N`,
-centred at `0`, is the sum of the pieces of degree at most `c + a`. -/
-theorem monodromyFiltration_eq_biSup_le [Module.Finite R V] (h : N.IsMonodromyGrading c G) (a : ℤ) :
-    N.monodromyFiltration a = ⨆ k ≤ c + a, G k := by
-  have hF := h.isMonodromyFiltration
-  refine le_antisymm (N.monodromyFiltration_le_iff.2 ?_) (iSup₂_le fun k hk ↦ ?_)
-  · rintro i j rfl _ ⟨hx, y, rfl⟩
-    have hy : y ∈ LinearMap.ker (N ^ (i + j + 1)) := by
-      rwa [SetLike.mem_coe, LinearMap.mem_ker, ← _root_.mul_apply_eq_comp, ← pow_add,
-        add_right_comm] at hx
-    exact hF.le_comap_pow (by push_cast; omega) (hF.ker_pow_succ_le (i + j) hy)
-  refine (h.le_of_map_pow_gradedPrimitivePart_le (F := N.monodromyFiltration) (fun r a ↦ ?_)
-    k).trans (N.monodromyFiltration_mono (by omega))
-  refine (Submodule.map_mono fun x hx ↦ ?_).trans (N.map_pow_monodromyFiltration_le a r)
-  simpa using N.ker_pow_le_monodromyFiltration (r + 1) (mem_gradedPrimitivePart.1 hx).2
-
 variable [Module.Finite R V]
 
 /-- The images of the primitive parts along their strings span the space. -/
@@ -194,8 +149,25 @@ private theorem iSup_map_pow_gradedPrimitivePart (h : N.IsMonodromyGrading c G) 
     · rintro _ ⟨x, hx, rfl⟩
       rw [pow_map_zero_of_le (by omega) (mem_gradedPrimitivePart.1 hx).2]
       exact zero_mem _
+  -- Above the centre, use `G (c + r) = N (G (c + r + 2)) ⊕ P r` and descending induction.
+  have hup (r : ℕ) : ∀ a : ℕ, (G (c + r)).map (N ^ a) ≤ S := by
+    induction r using Nat.strong_decreasing_induction with
+    | base =>
+      obtain ⟨B, hB⟩ := h.finite_ne_bot.bddAbove
+      refine ⟨(B - c).toNat, fun r hr a ↦ ?_⟩
+      have h0 : G (c + r) = ⊥ := by_contra fun h0 ↦ absurd (hB h0) (by omega)
+      simp [h0]
+    | step r ih =>
+      intro a
+      rw [← h.map_sup_gradedPrimitivePart r, Submodule.map_sup, ← Submodule.map_comp,
+        ← Module.End.mul_eq_comp, ← pow_succ]
+      exact sup_le (ih (r + 2) (by omega) (a + 1)) (hP r a)
   rw [eq_top_iff, ← h.isInternal.submodule_iSup_eq_top]
-  exact iSup_le (h.le_of_map_pow_gradedPrimitivePart_le (F := fun _ ↦ S) hP)
+  refine iSup_le fun k ↦ ?_
+  rcases le_total c k with hk | hk <;> obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.2 hk)
+  · simpa [show k = c + j by omega, Module.End.one_eq_id] using hup j 0
+  · rw [show k = c - j by omega, ← h.map_pow_eq]
+    exact hup j j
 
 /-- The images of the primitive parts along their strings are independent: if a finite sum of
 vectors `N ^ a (y (r, a))` with `y (r, a)` in `P r` and `a ≤ r` is zero, then every `y (r, a)` is
