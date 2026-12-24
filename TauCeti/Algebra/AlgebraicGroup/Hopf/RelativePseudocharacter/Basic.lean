@@ -103,6 +103,7 @@ theorem ext_apply {Θ Θ' : RelativePseudocharacter r Γ A}
 
 /-- In arity zero a relative pseudocharacter is the coefficient map: its value at a function on the
 one-point space `H⁰` is the image of the scalar that this function is. -/
+@[simp]
 theorem toAlgHom_zero_apply (Θ : RelativePseudocharacter r Γ A)
     (f : tupleInvariantsAlong r (Fin 0)) (γ : Fin 0 → Γ) :
     Θ.toAlgHom 0 f γ =
@@ -215,6 +216,7 @@ theorem comap_restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {r' : C �
   ext_apply fun _ g γ ↦ by simp
 
 /-- Restriction along a homomorphism `Γ' → Γ` commutes with the change of coefficients. -/
+@[simp]
 theorem map_comap (φ : A →ₐ[O] B) (h : Γ' →* Γ) (Θ : RelativePseudocharacter r Γ A) :
     (Θ.comap h).map φ = (Θ.map φ).comap h :=
   ext_apply fun _ f γ ↦ by simp

@@ -12,9 +12,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.RelativePseudocharacter.Basic
 # Pseudocharacters with prescribed finite projection
 
 Let `H` be an affine group over `O`, let `N → H` be a homomorphism of affine groups, and let
-`π : H → Q` be a homomorphism to a finite constant group that is trivial on `N`. The main example is
-`Q = H / H⁰` and `N = H⁰`. For `q ∈ Qⁿ` the indicator function `e_q` of the preimage of `q` in `Hⁿ`
-is an idempotent in `O[Hⁿ]^N`.
+`π : H → Q` be a homomorphism to a finite constant monoid that is trivial on `N`. The main example
+is `Q = H / H⁰` and `N = H⁰`. For `q ∈ Qⁿ` the indicator function `e_q` of the preimage of `q` in
+`Hⁿ` is an idempotent in `O[Hⁿ]^N`.
 
 For a homomorphism `η : Γ → Q`, a pseudocharacter `Θ` for conjugation by `N` has the projection `η`
 when `Θₙ(e_q)(γ)` is `1` for `η(γ) = q` and `0` otherwise. A homomorphism `ρ : Γ → H(A)` has a
@@ -50,13 +50,13 @@ namespace TauCeti.HopfAlgebra
 universe u v w
 
 variable {O : Type u} {C : Type v} {N : Type w} [CommRing O] [CommSemiring C] [HopfAlgebra O C]
-  [CommSemiring N] [Bialgebra O N] {Q : Type*} [Group Q] [Finite Q]
+  [CommSemiring N] [Bialgebra O N] {Q : Type*} [Monoid Q] [Finite Q]
   {r : C →ₐc[O] N} {p : ConstantGroup.coordinateRing O Q →ₐc[O] C}
   (hp : ∀ x, r (p x) = algebraMap O N (Coalgebra.counit x))
 
 namespace RelativePseudocharacter
 
-variable {Γ Γ' A B : Type*} [MulOne Γ] [MulOne Γ'] [CommSemiring A] [Algebra O A] [CommSemiring B]
+variable {Γ Γ' A B : Type*} [MulOne Γ] [MulOne Γ'] [Semiring A] [Algebra O A] [Semiring B]
   [Algebra O B] [DecidableEq Q]
 
 /-- The relative pseudocharacter `Θ` has the projection `η : Γ → Q` when `Θₙ(e_q)(γ)` is `1` for
@@ -85,9 +85,19 @@ theorem hasProjection_iff : Θ.HasProjection hp η ↔
       have hortho := (completeOrthogonalIdempotents_componentIdempotent (ι := Fin 1) hp).ortho
         (i := fun _ ↦ a) (j := fun _ ↦ η g) fun hq ↦ ha (congrFun hq 0).symm
       simpa [h g] using congrArg (fun f ↦ Θ.toAlgHom 1 f fun _ ↦ g) hortho
-  rw [componentIdempotent_eq_prod, map_prod, Finset.prod_apply]
-  simp only [toAlgHom_reindexInvariants, Function.comp_def, hone, Finset.prod_ite_zero,
-    Finset.prod_const_one, Finset.mem_univ, true_implies, funext_iff]
+  -- The coefficients need not commute, so `map_prod` does not apply to the values.
+  have hprod (s : Finset (Fin n)) :
+      Θ.toAlgHom n (∏ i ∈ s,
+          reindexInvariants (fun _ : Fin 1 ↦ i) (componentIdempotent hp fun _ ↦ q i)) γ =
+        if ∀ i ∈ s, η (γ i) = q i then 1 else 0 := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert i s hi ih =>
+      rw [Finset.prod_insert hi, map_mul, Pi.mul_apply, ih, toAlgHom_reindexInvariants,
+        Function.comp_def, hone, ite_zero_mul_ite_zero, one_mul]
+      simp only [Finset.forall_mem_insert]
+  rw [componentIdempotent_eq_prod, hprod]
+  simp only [Finset.mem_univ, true_implies, funext_iff, Function.comp_apply]
 
 /-- Over a nontrivial algebra a relative pseudocharacter has at most one projection. -/
 theorem HasProjection.unique [Nontrivial A] (h : Θ.HasProjection hp η)
@@ -119,6 +129,7 @@ theorem HasProjection.restrict {N' : Type*} [CommSemiring N'] [Bialgebra O N'] {
 
 /-- When `Q` is trivial, for example for connected `H` and `Q = H / H⁰`, the condition on the
 projection is always true. -/
+@[simp]
 theorem hasProjection_of_subsingleton [Subsingleton Q] (Θ : RelativePseudocharacter r Γ A)
     (η : Γ →* Q) : Θ.HasProjection hp η :=
   hasProjection_iff.mpr fun γ ↦ by
@@ -126,6 +137,10 @@ theorem hasProjection_of_subsingleton [Subsingleton Q] (Θ : RelativePseudochara
     have hsum := (completeOrthogonalIdempotents_componentIdempotent (ι := Fin 1) hp).complete
     rw [Fintype.sum_subsingleton _ fun _ ↦ η γ] at hsum
     rw [hsum, map_one, Pi.one_apply]
+
+section CommSemiring
+
+variable {A : Type*} [CommSemiring A] [Algebra O A]
 
 /-- **The projection of a homomorphism.** The relative pseudocharacter of `ρ : Γ → H(A)` has the
 projection `η` exactly when the composite of `ρ` with `H(A) → Q(A)` is the constant point `η`. -/
@@ -143,6 +158,8 @@ theorem hasProjection_ofHom_iff {ρ : Γ →* WithConv (C →ₐ[O] A)} :
     simp [hδ, Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
   · have hγ := congrArg (fun y ↦ y.ofConv (ConstantGroup.delta O Q (η γ))) (DFunLike.congr_fun h γ)
     simpa using hγ
+
+end CommSemiring
 
 end RelativePseudocharacter
 

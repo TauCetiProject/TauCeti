@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 
 Let `H` be an affine group over `O` with the coordinate algebra `C`, let `N → H` be a homomorphism
 of affine groups with the map `r : C → O[N]` on coordinate algebras, and let `π : H → Q` be a
-homomorphism to a finite constant group that is trivial on `N`. For a finite index type `ι` and
+homomorphism to a finite constant monoid that is trivial on `N`. For a finite index type `ι` and
 `q ∈ Q^ι`, the indicator function `e_q` of the preimage of `q` under `H^ι → Q^ι` is invariant under
 simultaneous conjugation by `N`. These functions are complete orthogonal idempotents in the algebra
 `O[H^ι]^N`.
@@ -41,11 +41,11 @@ namespace TauCeti.HopfAlgebra
 universe u v w
 
 variable {O : Type u} {C : Type v} {N : Type w} [CommRing O] [CommSemiring C] [HopfAlgebra O C]
-  [CommSemiring N] [Bialgebra O N] {Q : Type*} [Group Q] [Finite Q]
+  [CommSemiring N] [Bialgebra O N] {Q : Type*} [Monoid Q] [Finite Q]
   {r : C →ₐc[O] N} {p : ConstantGroup.coordinateRing O Q →ₐc[O] C}
   {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Type*} [CommSemiring S] [Algebra O S]
 
-/-- The component idempotent `e_q` of a tuple `q` in the finite group `Q`: the indicator function
+/-- The component idempotent `e_q` of a tuple `q` in the finite monoid `Q`: the indicator function
 of the preimage of `q` under `H^ι → Q^ι`. Here `p` is the map of the projection `H → Q` on
 coordinate algebras. By the hypothesis `hp` the projection is trivial on `N`, so `e_q` is invariant
 under conjugation by `N`. -/
@@ -56,10 +56,10 @@ def componentIdempotent (hp : ∀ x, r (p x) = algebraMap O N (Coalgebra.counit 
       have h (i : ι) : BialgHom.mapDomain p
           (BialgHom.mapDomain r g * x i * (BialgHom.mapDomain r g)⁻¹) =
             BialgHom.mapDomain p (x i) := by
-        have hinv : BialgHom.mapDomain p (BialgHom.mapDomain r g)⁻¹ = 1 := by
-          simpa only [map_mul, BialgHom.mapDomain_mapDomain_eq_one hp, one_mul, map_one] using
-            congrArg (BialgHom.mapDomain p) (mul_inv_cancel (BialgHom.mapDomain r g))
-        rw [map_mul, map_mul, BialgHom.mapDomain_mapDomain_eq_one hp, hinv, one_mul, mul_one]
+        have hinv : BialgHom.mapDomain p (BialgHom.mapDomain r g)⁻¹ = 1 :=
+          MonoidHom.mem_ker.mp <| inv_mem <| MonoidHom.mem_ker.mpr <|
+            BialgHom.mapDomain_mapDomain_eq_one hp g
+        simp only [map_mul, BialgHom.mapDomain_mapDomain_eq_one hp, hinv, one_mul, mul_one]
       rw [tupleEval_tprod, tupleEval_tprod]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       simpa using congrArg (fun y ↦ y.ofConv (ConstantGroup.delta O Q (q i))) (h i)⟩
@@ -91,9 +91,8 @@ theorem completeOrthogonalIdempotents_componentIdempotent [Fintype Q] :
       (componentIdempotent hp : (ι → Q) → tupleInvariantsAlong r ι) := by
   have hδ := ConstantGroup.completeOrthogonalIdempotents_map_delta O Q
     (p : ConstantGroup.coordinateRing O Q →+* C)
-  refine ⟨⟨fun q ↦ Subtype.ext ?_, fun q q' hq ↦ Subtype.ext ?_⟩, Subtype.ext ?_⟩
-  · rw [Subalgebra.coe_mul, coe_componentIdempotent, tprod_mul_tprod]
-    exact congrArg (tprod O) (funext fun i ↦ hδ.idem (q i))
+  refine CompleteOrthogonalIdempotents.iff_ortho_complete.mpr
+    ⟨fun q q' hq ↦ Subtype.ext ?_, Subtype.ext ?_⟩
   · obtain ⟨i, hi⟩ := Function.ne_iff.mp hq
     simp only [Subalgebra.coe_mul, coe_componentIdempotent, tprod_mul_tprod,
       Subalgebra.coe_zero]

@@ -115,7 +115,7 @@ of `ρ`. -/
 theorem toPseudocharacter_ofHom {Γ A : Type*} [MulOne Γ] [CommSemiring A] [Algebra O A]
     (ρ : Γ →* WithConv (C →ₐ[O] A)) :
     (ofHom r ρ).toPseudocharacter = ofHom (BialgHom.id O C) ρ :=
-  ext_apply fun _ f γ ↦ by simp
+  by simp only [toPseudocharacter, restrict_ofHom]
 
 /-- For an isomorphism `N ≃ H`, for example for `N = H⁰` and connected `H`, the relative
 pseudocharacters are the pseudocharacters with values in `H`. -/
@@ -123,15 +123,13 @@ def equivPseudocharacter (hr : Bijective r) :
     RelativePseudocharacter r Γ A ≃ Pseudocharacter O C Γ A where
   toFun := toPseudocharacter
   invFun := restrict fun _ ↦ (tupleInvariantsAlong_eq_of_bijective hr).le
-  left_inv Θ := ext_apply fun _ f γ ↦ by simp
-  right_inv Θ := ext_apply fun _ f γ ↦ by simp
+  left_inv Θ := by simp only [toPseudocharacter, restrict_restrict, restrict_self]
+  right_inv Θ := by simp only [toPseudocharacter, restrict_restrict, restrict_self]
 
-@[simp]
 theorem equivPseudocharacter_apply (hr : Bijective r) (Θ : RelativePseudocharacter r Γ A) :
     equivPseudocharacter hr Θ = Θ.toPseudocharacter :=
   (rfl)
 
-@[simp]
 theorem equivPseudocharacter_symm_apply (hr : Bijective r) (Θ : Pseudocharacter O C Γ A) :
     (equivPseudocharacter hr).symm Θ =
       Θ.restrict fun _ ↦ (tupleInvariantsAlong_eq_of_bijective hr).le :=
