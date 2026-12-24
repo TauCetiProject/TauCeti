@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Module.Multilinear.Curry
+public import TauCeti.Analysis.Normed.Module.Multilinear.Pairing
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetrize
 
@@ -25,12 +25,13 @@ In characteristic zero, a symmetric multilinear map is determined by its diagona
 (`TauCeti.Lie.mem_invariantPolynomials_iff_apply_const`).
 
 Scalar-valued invariant polynomials multiply (`TauCeti.Lie.invariantPolynomialMul`), by
-symmetrizing the tensor product of the polarizations, and invariant polynomials pull back along Lie
-group homomorphisms (`TauCeti.Lie.invariantPolynomialComap`), functorially and compatibly with
-products. A representation
-`ρ : G → A` in a normed algebra, such as the matrices, and a trace `τ` on `A` give the invariant
-polynomials `X ↦ τ((dρ X)^k)` (`TauCeti.Lie.traceInvariantPolynomial`). For `k = 2` the
-polarization is `(X, Y) ↦ τ(dρ X * dρ Y)`
+symmetrizing the tensor product of the polarizations. More generally, polynomials with values in
+`W₁` and `W₂` multiply along a bilinear map `W₁ × W₂ → W₃`
+(`TauCeti.Lie.invariantPolynomialPair`). Invariant polynomials pull back along Lie group
+homomorphisms (`TauCeti.Lie.invariantPolynomialComap`), functorially and compatibly with products.
+A representation `ρ : G → A` in a normed algebra, such as the matrices, and a trace `τ` on `A` give
+the invariant polynomials `X ↦ τ((dρ X)^k)` (`TauCeti.Lie.traceInvariantPolynomial`). For `k = 2`
+the polarization is `(X, Y) ↦ τ(dρ X * dρ Y)`
 (`TauCeti.Lie.traceInvariantPolynomial_two_apply`).
 
 ## Main definitions
@@ -38,8 +39,16 @@ polarization is `(X, Y) ↦ τ(dρ X * dρ Y)`
 * `TauCeti.Lie.invariantPolynomials I G W k`: the `Ad`-invariant symmetric continuous `k`-linear
   maps on the Lie algebra with values in `W`.
 * `TauCeti.Lie.invariantPolynomialComap φ`: pullback along a homomorphism `φ`.
-* `TauCeti.Lie.invariantPolynomialMul f g`: the product.
+* `TauCeti.Lie.invariantPolynomialMapCoeff L`: composition with a linear map `L` of the values.
+* `TauCeti.Lie.invariantPolynomialPair μ f g`: the product along a pairing `μ` of the values.
+* `TauCeti.Lie.invariantPolynomialMul f g`: the product of scalar-valued polynomials.
 * `TauCeti.Lie.traceInvariantPolynomial ρ τ k`: the polynomial `X ↦ τ((dρ X)^k)`.
+
+## Main results
+
+* `TauCeti.Lie.invariantPolynomials_ext`: polarization.
+* `TauCeti.Lie.traceInvariantPolynomial_apply_groupLieAlgebraMap`: the polynomials `X ↦ tr(X^k)`
+  are additive on block-diagonal matrices, `tr((X ⊕ Y)^k) = tr(X^k) + tr(Y^k)`.
 
 ## References
 
@@ -190,20 +199,80 @@ theorem invariantPolynomialComap_comp {E'' : Type*} [NormedAddCommGroup E''] [No
 
 end Comap
 
+/-! ### Linear maps of the values -/
+
+section MapCoeff
+
+variable {W' : Type*} [NormedAddCommGroup W'] [NormedSpace 𝕜 W']
+
+/-- **Composition of invariant polynomials with a continuous linear map** `L` of their values:
+`(L ∘ f)(X₁, …, X_k) = L (f(X₁, …, X_k))`. For `L` the inclusion `ℝ → ℂ` this views a real-valued
+invariant polynomial as a complex-valued one. -/
+def invariantPolynomialMapCoeff (L : W →L[𝕜] W') :
+    invariantPolynomials I G W k →ₗ[𝕜] invariantPolynomials I G W' k where
+  toFun f := ⟨L.compContinuousMultilinearMap f.val,
+    mem_symmetric.2 fun v σ ↦ congrArg L (mem_symmetric.1 f.property.1 v σ),
+    fun g v ↦ congrArg L (f.property.2 g v)⟩
+  map_add' f f' := Subtype.ext <| ContinuousMultilinearMap.ext fun v ↦
+    map_add L (f.val v) (f'.val v)
+  map_smul' c f := Subtype.ext <| ContinuousMultilinearMap.ext fun v ↦ map_smul L c (f.val v)
+
+@[simp]
+theorem coe_invariantPolynomialMapCoeff (L : W →L[𝕜] W') (f : invariantPolynomials I G W k) :
+    (invariantPolynomialMapCoeff L f).val = L.compContinuousMultilinearMap f.val := (rfl)
+
+/-- The composite of an invariant polynomial `f` with `L` evaluates `L` on the values of `f`. -/
+theorem invariantPolynomialMapCoeff_apply (L : W →L[𝕜] W') (f : invariantPolynomials I G W k)
+    (v : Fin k → E) : (invariantPolynomialMapCoeff L f).val v = L (f.val v) := (rfl)
+
+end MapCoeff
+
 /-! ### Products -/
 
 section Mul
 
-variable [CharZero 𝕜]
+variable [CharZero 𝕜] {W₁ W₂ W₃ : Type*} [NormedAddCommGroup W₁] [NormedSpace 𝕜 W₁]
+  [NormedAddCommGroup W₂] [NormedSpace 𝕜 W₂] [NormedAddCommGroup W₃] [NormedSpace 𝕜 W₃]
 
-/-- The **product of invariant polynomials**, of degree `k + l`. Its polarization is the
+/-- The **product of invariant polynomials along a pairing** `μ : W₁ × W₂ → W₃` of their values, of
+degree `k + l`. Its polarization is the symmetrization of `(X, Y) ↦ μ(f(X), g(Y))`, and its value at
+`X` is `μ(f(X, …, X), g(X, …, X))` (`TauCeti.Lie.invariantPolynomialPair_apply_const`). For scalar
+values and the multiplication it is `TauCeti.Lie.invariantPolynomialMul`. -/
+def invariantPolynomialPair (μ : W₁ →L[𝕜] W₂ →L[𝕜] W₃) (f : invariantPolynomials I G W₁ k)
+    (g : invariantPolynomials I G W₂ l) : invariantPolynomials I G W₃ (k + l) :=
+  invariantPolynomialOfDiagonal (f.val.pairFinAdd μ g.val) fun a X ↦
+    (pairFinAdd_apply μ f.val g.val _).trans <| (congrArg₂ (fun x y ↦ μ x y)
+      (f.property.2 a fun _ ↦ X) (g.property.2 a fun _ ↦ X)).trans
+        (pairFinAdd_apply μ f.val g.val fun _ ↦ X).symm
+
+/-- The polarization of the product of `f` and `g` along `μ` is the symmetrization of
+`(X, Y) ↦ μ(f(X), g(Y))`. -/
+theorem coe_invariantPolynomialPair (μ : W₁ →L[𝕜] W₂ →L[𝕜] W₃)
+    (f : invariantPolynomials I G W₁ k) (g : invariantPolynomials I G W₂ l) :
+    (invariantPolynomialPair μ f g).val =
+      symmetrize 𝕜 (Fin (k + l)) E W₃ (f.val.pairFinAdd μ g.val) := (rfl)
+
+/-- The value of the product of `f` and `g` along `μ` is `μ` of the values. -/
+@[simp]
+theorem invariantPolynomialPair_apply_const (μ : W₁ →L[𝕜] W₂ →L[𝕜] W₃)
+    (f : invariantPolynomials I G W₁ k) (g : invariantPolynomials I G W₂ l) (X : E) :
+    (invariantPolynomialPair μ f g).val (fun _ ↦ X) = μ (f.val fun _ ↦ X) (g.val fun _ ↦ X) := by
+  rw [coe_invariantPolynomialPair, symmetrize_apply_const, pairFinAdd_apply]
+
+/-- The **product of invariant polynomials**, of degree `k + l`: the product
+`TauCeti.Lie.invariantPolynomialPair` along the multiplication of `𝕜`. Its polarization is the
 symmetrization of `(X, Y) ↦ f(X) g(Y)`, and its value at `X` is `f(X, …, X) g(X, …, X)`
 (`TauCeti.Lie.invariantPolynomialMul_apply_const`). -/
 def invariantPolynomialMul (f : invariantPolynomials I G 𝕜 k) (g : invariantPolynomials I G 𝕜 l) :
     invariantPolynomials I G 𝕜 (k + l) :=
-  invariantPolynomialOfDiagonal (f.val.smulFinAdd g.val) fun a X ↦
-    (smulFinAdd_apply f.val g.val _).trans <| (congrArg₂ (· • ·) (f.property.2 a fun _ ↦ X)
-      (g.property.2 a fun _ ↦ X)).trans (smulFinAdd_apply f.val g.val fun _ ↦ X).symm
+  invariantPolynomialPair (ContinuousLinearMap.mul 𝕜 𝕜) f g
+
+/-- The product of scalar-valued invariant polynomials is their product along the
+multiplication. -/
+theorem invariantPolynomialMul_def (f : invariantPolynomials I G 𝕜 k)
+    (g : invariantPolynomials I G 𝕜 l) :
+    invariantPolynomialMul f g = invariantPolynomialPair (ContinuousLinearMap.mul 𝕜 𝕜) f g :=
+  (rfl)
 
 /-- The polarization of a product of invariant polynomials is the average of
 `f(v_{σ 1}, …, v_{σ k}) g(v_{σ (k + 1)}, …, v_{σ (k + l)})` over the permutations `σ`. -/
@@ -212,17 +281,31 @@ theorem invariantPolynomialMul_apply (f : invariantPolynomials I G 𝕜 k)
     (invariantPolynomialMul f g).val v = ((k + l).factorial : 𝕜)⁻¹ *
       ∑ σ : Equiv.Perm (Fin (k + l)),
         f.val (fun i ↦ v (σ (Fin.castAdd l i))) * g.val fun j ↦ v (σ (Fin.natAdd k j)) := by
-  rw [invariantPolynomialMul, coe_invariantPolynomialOfDiagonal, symmetrize_apply,
+  rw [invariantPolynomialMul_def, coe_invariantPolynomialPair, symmetrize_apply,
     Fintype.card_perm, Fintype.card_fin, smul_eq_mul]
-  simp only [Function.comp_apply, smulFinAdd_apply, smul_eq_mul]
+  simp only [Function.comp_apply, pairFinAdd_apply, ContinuousLinearMap.mul_apply']
 
 /-- The value of a product of invariant polynomials is the product of the values. -/
 @[simp]
 theorem invariantPolynomialMul_apply_const (f : invariantPolynomials I G 𝕜 k)
     (g : invariantPolynomials I G 𝕜 l) (X : E) :
     (invariantPolynomialMul f g).val (fun _ ↦ X) = f.val (fun _ ↦ X) * g.val fun _ ↦ X := by
-  rw [invariantPolynomialMul, coe_invariantPolynomialOfDiagonal, symmetrize_apply_const,
-    smulFinAdd_apply, smul_eq_mul]
+  rw [invariantPolynomialMul_def, invariantPolynomialPair_apply_const,
+    ContinuousLinearMap.mul_apply']
+
+/-- Pullback along a homomorphism is compatible with products of invariant polynomials along a
+pairing. -/
+theorem invariantPolynomialComap_invariantPolynomialPair {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+    {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' 1 G']
+    (φ : G' →* G) (μ : W₁ →L[𝕜] W₂ →L[𝕜] W₃) (f : invariantPolynomials I G W₁ k)
+    (g : invariantPolynomials I G W₂ l) :
+    invariantPolynomialComap (I' := I') φ (invariantPolynomialPair μ f g) =
+      invariantPolynomialPair μ (invariantPolynomialComap φ f) (invariantPolynomialComap φ g) :=
+  invariantPolynomials_ext fun X ↦ by
+    simp only [invariantPolynomialPair_apply_const, invariantPolynomialComap_apply]
+    -- The values `dφ X` lie in the Lie algebra `GroupLieAlgebra I G`, a synonym of `E`.
+    exact invariantPolynomialPair_apply_const μ f g _
 
 /-- Pullback along a homomorphism is compatible with products of invariant polynomials. -/
 theorem invariantPolynomialComap_invariantPolynomialMul {E' : Type*} [NormedAddCommGroup E']
@@ -231,10 +314,7 @@ theorem invariantPolynomialComap_invariantPolynomialMul {E' : Type*} [NormedAddC
     (φ : G' →* G) (f : invariantPolynomials I G 𝕜 k) (g : invariantPolynomials I G 𝕜 l) :
     invariantPolynomialComap (I' := I') φ (invariantPolynomialMul f g) =
       invariantPolynomialMul (invariantPolynomialComap φ f) (invariantPolynomialComap φ g) :=
-  invariantPolynomials_ext fun X ↦ by
-    simp only [invariantPolynomialMul_apply_const, invariantPolynomialComap_apply]
-    -- The values `dφ X` lie in the Lie algebra `GroupLieAlgebra I G`, a synonym of `E`.
-    exact invariantPolynomialMul_apply_const f g _
+  invariantPolynomialComap_invariantPolynomialPair φ (ContinuousLinearMap.mul 𝕜 𝕜) f g
 
 end Mul
 
@@ -307,5 +387,75 @@ theorem traceInvariantPolynomial_two_apply (ρ : G →* A) (τ : A →L[𝕜] W)
   rw [hτ (mvfderiv I ρ 1 Y), ← two_smul 𝕜, smul_smul, inv_mul_cancel₀ h2, one_smul]
 
 end Trace
+
+/-! ### Traces of powers of block-diagonal matrices -/
+
+section BlockDiagonal
+
+variable [CharZero 𝕜] {A A₁ A₂ : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] [NormedRing A₁]
+  [NormedAlgebra 𝕜 A₁] [NormedRing A₂] [NormedAlgebra 𝕜 A₂]
+  {E₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] {H₁ : Type*} [TopologicalSpace H₁]
+  {I₁ : ModelWithCorners 𝕜 E₁ H₁} {G₁ : Type*} [TopologicalSpace G₁] [ChartedSpace H₁ G₁]
+  [Group G₁] [LieGroup I₁ 1 G₁]
+  {E₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] {H₂ : Type*} [TopologicalSpace H₂]
+  {I₂ : ModelWithCorners 𝕜 E₂ H₂} {G₂ : Type*} [TopologicalSpace G₂] [ChartedSpace H₂ G₂]
+  [Group G₂] [LieGroup I₂ 1 G₂]
+
+omit [LieGroup I 1 G] [LieGroup I₁ 1 G₁] [LieGroup I₂ 1 G₂] [CharZero 𝕜] in
+/-- If `ρ(φ(g, h)) = j(ρ₁ g, ρ₂ h)` for a homomorphism `φ : G₁ × G₂ → G` and an algebra
+homomorphism `j`, then `dρ(dφ X) = j(dρ₁ X₁, dρ₂ X₂)`. -/
+private theorem mvfderiv_groupLieAlgebraMap_eq (φ : G₁ × G₂ →* G)
+    (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1) {ρ : G →* A} (hρ : MDifferentiableAt I 𝓘(𝕜, A) ρ 1)
+    {ρ₁ : G₁ →* A₁} (hρ₁ : MDifferentiableAt I₁ 𝓘(𝕜, A₁) ρ₁ 1) {ρ₂ : G₂ →* A₂}
+    (hρ₂ : MDifferentiableAt I₂ 𝓘(𝕜, A₂) ρ₂ 1) (j : A₁ × A₂ →A[𝕜] A)
+    (hj : ∀ g, ρ (φ g) = j (ρ₁ g.1, ρ₂ g.2)) (X : E₁ × E₂) :
+    mvfderiv I ρ 1 (φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
+      j (mvfderiv I₁ ρ₁ 1 X.1, mvfderiv I₂ ρ₂ 1 X.2) := by
+  have h₁ : HasMFDerivAt (I₁.prod I₂) 𝓘(𝕜, A₁) (fun g : G₁ × G₂ ↦ ρ₁ g.1) 1
+      ((mfderiv I₁ 𝓘(𝕜, A₁) ρ₁ 1).comp (ContinuousLinearMap.fst 𝕜 E₁ E₂)) :=
+    HasMFDerivAt.comp (1 : G₁ × G₂) hρ₁.hasMFDerivAt (hasMFDerivAt_fst (1 : G₁ × G₂))
+  have h₂ : HasMFDerivAt (I₁.prod I₂) 𝓘(𝕜, A₂) (fun g : G₁ × G₂ ↦ ρ₂ g.2) 1
+      ((mfderiv I₂ 𝓘(𝕜, A₂) ρ₂ 1).comp (ContinuousLinearMap.snd 𝕜 E₁ E₂)) :=
+    HasMFDerivAt.comp (1 : G₁ × G₂) hρ₂.hasMFDerivAt (hasMFDerivAt_snd (1 : G₁ × G₂))
+  have hr :=
+    ((j.toContinuousLinearMap.comp (.inl 𝕜 A₁ A₂)).hasMFDerivAt.comp (1 : G₁ × G₂) h₁).add
+      ((j.toContinuousLinearMap.comp (.inr 𝕜 A₁ A₂)).hasMFDerivAt.comp (1 : G₁ × G₂) h₂)
+  have hl : HasMFDerivAt (I₁.prod I₂) 𝓘(𝕜, A) (ρ ∘ φ) 1
+      ((mfderiv I 𝓘(𝕜, A) ρ 1).comp (mfderiv (I₁.prod I₂) I φ 1)) := by
+    have hρ' : HasMFDerivAt I 𝓘(𝕜, A) ρ (φ 1) (mfderiv I 𝓘(𝕜, A) ρ 1) := by
+      rw [map_one φ]
+      exact hρ.hasMFDerivAt
+    exact hρ'.comp 1 hφ.hasMFDerivAt
+  have hsplit (a : A₁) (b : A₂) : j (a, 0) + j (0, b) = j (a, b) := by
+    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
+  have h : (ρ ∘ φ : G₁ × G₂ → A) = fun g ↦ j (ρ₁ g.1, 0) + j (0, ρ₂ g.2) :=
+    funext fun g ↦ (hj g).trans (hsplit _ _).symm
+  rw [h] at hl
+  -- The tangent spaces of the normed algebras are the algebras by definition.
+  exact (DFunLike.congr_fun (hasMFDerivAt_unique hl hr) X).trans (hsplit _ _)
+
+/-- **Traces of powers are additive on block-diagonal matrices.** Let `φ : G₁ × G₂ → G` be a
+homomorphism and let `ρ`, `ρ₁`, `ρ₂` be representations of `G`, `G₁`, `G₂` in normed algebras such
+that `ρ(φ(g, h)) = j(ρ₁ g, ρ₂ h)` for a continuous algebra homomorphism `j : A₁ × A₂ → A` with
+`τ(j(a, b)) = τ₁ a + τ₂ b`. The main example is the inclusion `j` of the block-diagonal matrices,
+with the matrix traces. Then the polynomial `X ↦ τ((dρ X)^k)` takes the value
+`τ₁((dρ₁ X₁)^k) + τ₂((dρ₂ X₂)^k)` at `dφ(X₁, X₂)`. -/
+theorem traceInvariantPolynomial_apply_groupLieAlgebraMap {φ : G₁ × G₂ →* G}
+    (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1) {ρ : G →* A} (hρ : MDifferentiableAt I 𝓘(𝕜, A) ρ 1)
+    {ρ₁ : G₁ →* A₁} (hρ₁ : MDifferentiableAt I₁ 𝓘(𝕜, A₁) ρ₁ 1) {ρ₂ : G₂ →* A₂}
+    (hρ₂ : MDifferentiableAt I₂ 𝓘(𝕜, A₂) ρ₂ 1) (j : A₁ × A₂ →A[𝕜] A)
+    (hj : ∀ g, ρ (φ g) = j (ρ₁ g.1, ρ₂ g.2)) {τ : A →L[𝕜] W} (hτ : ∀ a b, τ (a * b) = τ (b * a))
+    {τ₁ : A₁ →L[𝕜] W} (hτ₁ : ∀ a b, τ₁ (a * b) = τ₁ (b * a)) {τ₂ : A₂ →L[𝕜] W}
+    (hτ₂ : ∀ a b, τ₂ (a * b) = τ₂ (b * a)) (hτj : ∀ a, τ (j a) = τ₁ a.1 + τ₂ a.2) (k : ℕ)
+    (X : E₁ × E₂) :
+    (traceInvariantPolynomial (I := I) ρ τ hτ k).val
+        (fun _ ↦ φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
+      (traceInvariantPolynomial (I := I₁) ρ₁ τ₁ hτ₁ k).val (fun _ ↦ X.1) +
+        (traceInvariantPolynomial (I := I₂) ρ₂ τ₂ hτ₂ k).val fun _ ↦ X.2 := by
+  refine (traceInvariantPolynomial_apply_const ρ τ hτ _).trans ?_
+  rw [mvfderiv_groupLieAlgebraMap_eq φ hφ hρ hρ₁ hρ₂ j hj X, ← map_pow, hτj, Prod.pow_mk,
+    traceInvariantPolynomial_apply_const, traceInvariantPolynomial_apply_const]
+
+end BlockDiagonal
 
 end TauCeti.Lie
