@@ -19,7 +19,8 @@ For a point `(x, y)` on an affine Weierstrass curve `W` over a field, Mathlib's
 `CoordinateRing.quotientXYIdealEquiv` identifies the quotient by it with the base field. This file
 records the consequences: that ideal is maximal, it is nonzero, and it determines the coordinates
 it was built from. Conversely, every ideal whose quotient has rank one over the base field is the
-ideal of a point.
+ideal of a point. The ideal of the line through two nonsingular points `P` and `Q`, with `Q ≠ -P`,
+is the product of the ideals of `P`, `Q` and `-(P + Q)`.
 
 Evaluation kernels identify point ideals over any commutative base ring, and equality of point
 ideals determines their coordinates over any such ring. Maximality and the classification by
@@ -59,7 +60,9 @@ all about products and rewriting, not about the ideal's place in the spectrum. I
 the two generators are nonzero (`XClass_ne_zero`, `YClass_ne_zero`), which is what `XYIdeal_ne_bot`
 rests on.
 
-Only the curve equation is needed, not nonsingularity: the quotient is the base field either way.
+For the ideal of a single point only the curve equation is needed, not nonsingularity: the quotient
+is the base field either way. The factorisation of the ideal of a line needs both points to be
+nonsingular: on the cusp `y² = x³` it fails for the line through `(0, 0)` and `(1, 1)`.
 
 Evaluation at a point of the curve is an `F`-algebra map out of the coordinate ring whose kernel
 is that point's ideal, so a function lies in the ideal exactly when it vanishes at the point. The

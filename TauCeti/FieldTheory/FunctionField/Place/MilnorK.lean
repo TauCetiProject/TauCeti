@@ -26,6 +26,8 @@ place of degree one that map is injective, so there `λ_t` detects constant clas
 
 * `TauCeti.Place.milnorSpecialization_ofUnit`, `TauCeti.Place.milnorSpecialization_ofUnit_self`:
   `λ_t{f} = {f(P)}` for `f` of order zero at `P`, and `λ_t{t} = 0`.
+* `TauCeti.Place.milnorSpecialization_ofUnit_eq_residueUnit`: for any `f`, `λ_t{f}` is the class of
+  the residue of `f t^{-ord_P f}`.
 * `TauCeti.Place.milnorSpecialization_map_algebraMap`: `λ_t` restricts to constants as the map to
   the residue field.
 * `TauCeti.Place.milnorSpecialization_mem_degree`: `λ_t` preserves degrees.
@@ -81,6 +83,15 @@ theorem milnorSpecialization_ofUnit_self {t : Kˣ} (ht : P.ord (t : K) = 1) :
     P.milnorSpecialization ht (ofUnit t) = 0 := by
   rw [milnorSpecialization_apply, Valuation.milnorSpecialization_ofUnit,
     Valuation.unitPartResidue_self, ofUnit_one, map_zero]
+
+/-- **The specialization of any function**: `λ_t{f}` is the class of the residue of `f t^{-ord_P f}`,
+a function of order zero. -/
+theorem milnorSpecialization_ofUnit_eq_residueUnit {t : Kˣ} (ht : P.ord (t : K) = 1) (f : Kˣ) :
+    P.milnorSpecialization ht (ofUnit f) =
+      ofUnit (P.residueUnit (f * t ^ (-P.ord (f : K)))
+        (by simp [ord_mul, ord_zpow, ht, -zpow_neg])) := by
+  rw [← P.milnorSpecialization_ofUnit ht, ofUnit_mul, map_add, ofUnit_zpow, map_zsmul,
+    milnorSpecialization_ofUnit_self, smul_zero, add_zero]
 
 /-- **The specialization at a place restricts to constants as the map to the residue field.** -/
 @[simp]
