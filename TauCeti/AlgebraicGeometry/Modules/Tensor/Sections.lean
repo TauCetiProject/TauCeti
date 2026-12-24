@@ -552,6 +552,30 @@ theorem mulTensorPowSections_smul_right (r : Γ(X, U)) (s : Γ(tensorPow L m, U)
     mulTensorPowSections s (r • t) = r • mulTensorPowSections s t := by
   rw [mulTensorPowSections_def, mulTensorPowSections_def, tmulRight_smul, Hom.app_smul]
 
+/-- The product of sections of tensor powers is additive in the first factor. -/
+@[simp]
+theorem mulTensorPowSections_add_left (s₁ s₂ : Γ(tensorPow L m, U)) (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (s₁ + s₂) t = mulTensorPowSections s₁ t + mulTensorPowSections s₂ t := by
+  simp only [mulTensorPowSections_def, map_add]
+
+/-- The product of sections of tensor powers is additive in the second factor. -/
+@[simp]
+theorem mulTensorPowSections_add_right (s : Γ(tensorPow L m, U)) (t₁ t₂ : Γ(tensorPow L n, U)) :
+    mulTensorPowSections s (t₁ + t₂) = mulTensorPowSections s t₁ + mulTensorPowSections s t₂ := by
+  simp only [mulTensorPowSections_def, tmulRight_add, map_add]
+
+/-- The product of sections of tensor powers vanishes when the first factor is zero. -/
+@[simp]
+theorem mulTensorPowSections_zero_left (t : Γ(tensorPow L n, U)) :
+    mulTensorPowSections (0 : Γ(tensorPow L m, U)) t = 0 := by
+  simp only [mulTensorPowSections_def, map_zero]
+
+/-- The product of sections of tensor powers vanishes when the second factor is zero. -/
+@[simp]
+theorem mulTensorPowSections_zero_right (s : Γ(tensorPow L m, U)) :
+    mulTensorPowSections s (0 : Γ(tensorPow L n, U)) = 0 := by
+  simp only [mulTensorPowSections_def, tmulRight_zero, map_zero]
+
 /-- The product of the powers `eᵐ` and `eⁿ` of a section is `eⁿ⁺ᵐ`. -/
 @[simp]
 theorem mulTensorPowSections_tensorPowSection (e : Γ(L, U)) (m n : ℕ) :
