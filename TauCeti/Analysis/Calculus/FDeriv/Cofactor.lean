@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 public import TauCeti.Analysis.Matrix.DesignCol
 
 import TauCeti.Analysis.Calculus.FDeriv.Adjugate
-import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Matrix.DeterminantBound.Hadamard
 
 /-!
@@ -106,11 +106,12 @@ theorem norm_fderivCofactorRow_le_prod_norm_gradient
   rw [fderivCofactorRow, Matrix.designCol_def]
   refine (Matrix.norm_toLp_col_adjugate_le_prod_norm_toLp _ i).trans
     (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun k _ => ?_)
+  have hrow : Matrix.of (derivMatrix u x) k = derivMatrix u x k := by ext j; rw [Matrix.of_apply]
+  rw [hrow]
   by_cases hu : DifferentiableAt ℝ u x
-  · exact (congrArg norm (hu.toLp_derivMatrix_apply_eq_gradient k)).le
-  · have h0 : Matrix.of (derivMatrix u x) k = 0 := by
-      ext j; simp [derivMatrix_zero_of_not_differentiableAt hu]
-    simp [h0]
+  · rw [hu.toLp_derivMatrix_apply_eq_gradient]
+  · rw [derivMatrix_zero_of_not_differentiableAt hu]
+    simp
 
 /-- For every map `u : ℝⁿ → ℝⁿ` and every point `x`, the norm of each cofactor row is at most the
 `(n - 1)`-st power of the operator norm of `fderiv ℝ u x`. -/
