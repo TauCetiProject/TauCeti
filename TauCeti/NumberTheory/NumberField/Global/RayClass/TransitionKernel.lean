@@ -24,8 +24,8 @@ congruent to one modulo `𝔪`. In other words
 ```
 
 is exact, where `A 𝔫 = (𝓞 K ⧸ 𝔫.finitePart)ˣ × (𝔫.infinitePart → ℤˣ)` and `U_𝔪` is
-`unitsCongruenceSubgroup 𝔪`. When `𝔫` has no more real places than `𝔪`, the signs disappear and
-the kernel is the image under `residueRayClass 𝔫` of the kernel of
+`unitsCongruenceSubgroup 𝔪`. When every real place of `𝔫` is a real place of `𝔪`, the signs
+disappear and the kernel is the image under `residueRayClass 𝔫` of the kernel of
 `finiteUnitsMap : (𝓞 K ⧸ 𝔫.finitePart)ˣ → (𝓞 K ⧸ 𝔪.finitePart)ˣ`.
 
 The second half of the file treats a product `𝔮 * 𝔪` of two moduli with coprime finite parts, where
@@ -39,8 +39,9 @@ the pairs of a residue unit of `𝔮` and one of `𝔪`, so the kernel of `finit
 
 Its left map `coprimeResidueRayClass` sends the class of `u` to the ray class of the principal ideal
 `(α)`, for any nonzero `α` in `𝓞 K` that is `u` modulo `𝔮.finitePart`, is `1` modulo `𝔪.finitePart`,
-and is positive at the real places of `𝔮 * 𝔪`, and it is natural in `𝔮`. For `𝔮 = (pⁿ)` and `𝔪 = 𝔣`
-prime to `p` this is the unit kernel at level `n` of the ray class tower of `𝔣 p^∞`.
+and is positive at the real places of `𝔮 * 𝔪`, and it is natural in `𝔮`. For a nonzero natural
+number `p`, `𝔮 = (pⁿ)` and `𝔪 = 𝔣` with finite part prime to `p`, this is the unit kernel at level
+`n` of the ray class tower of `𝔣 p^∞`.
 
 ## Main definitions
 
@@ -63,11 +64,9 @@ prime to `p` this is the unit kernel at level `n` of the ray class tower of `�
   `IsCoprime.ker_coprimeResidueRayClass`: exactness of the sequence of coprime
   moduli at `Cl_{𝔮𝔪}` and at `(𝓞 K ⧸ 𝔮.finitePart)ˣ`, when every real place of `𝔮` is a real place
   of `𝔪`; exactness at `Cl_𝔪` is `classMap_surjective`.
-* `IsCoprime.idealClass_eq_coprimeResidueRayClass` and
-  `IsCoprime.exists_coe_eq_span_singleton_and_isTotallyPositive_and_sub_one_mem_and_mk_eq`: the left
-  map on the class of `u` is the ray class of `(α)` for every nonzero `α` that is `u` modulo
-  `𝔮.finitePart`, is `1` modulo `𝔪.finitePart` and is positive at the real places of `𝔮 * 𝔪`, and
-  such `α` exist, even totally positive.
+* `IsCoprime.idealClass_eq_coprimeResidueRayClass`: the left map on the class of `u` is the ray
+  class of `(α)` for every nonzero `α` that is `u` modulo `𝔮.finitePart`, is `1` modulo
+  `𝔪.finitePart` and is positive at the real places of `𝔮 * 𝔪`.
 * `IsCoprime.classMap_coprimeResidueRayClass`: the left maps commute with the
   transition maps as `𝔮` shrinks.
 
