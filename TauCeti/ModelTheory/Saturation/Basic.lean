@@ -139,8 +139,11 @@ theorem Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv {L : Langu
       Formula.Realize (BoundedFormula.constantsVarsEquiv (Formula.equivSentence.symm σ))
         (Sum.elim a x) := by
   let : (constantsOn ι).Structure M := constantsOn.structure a
+  -- The chosen expansion interprets the constant `i` as `a i`.
+  have ha : (fun i => (L.con i : M)) = a := rfl
   rw [Theory.CompleteType.mem_typeOf]
-  exact (BoundedFormula.realize_constantsVarsEquiv (φ := Formula.equivSentence.symm σ) (v := x)
-    (xs := default)).symm
+  simpa only [Formula.Realize, ha] using
+    (BoundedFormula.realize_constantsVarsEquiv (φ := Formula.equivSentence.symm σ) (v := x)
+      (xs := default)).symm
 
 end FirstOrder.Language

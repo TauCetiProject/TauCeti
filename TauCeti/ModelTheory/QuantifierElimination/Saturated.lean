@@ -99,7 +99,12 @@ theorem HasQuantifierElimination.exists_comp_inclusion_eq (h : HasQuantifierElim
   refine Embedding.toHom_injective (Hom.eq_of_eqOn_dense hSA ?_)
   rw [← ha']
   rintro _ ⟨i, rfl⟩
-  exact hg₀ (Sum.inl i)
+  -- Included into the closure of the range of `v`, the generator `a' i` is `v (Sum.inl i)`.
+  have hi : Substructure.inclusion hle (Substructure.inclusion le_sup_left (a' i)) =
+      ⟨v (Sum.inl i), Substructure.subset_closure (Set.mem_range_self _)⟩ := rfl
+  rw [Embedding.coe_toHom, Embedding.coe_toHom, Embedding.comp_apply, Embedding.comp_apply, hi,
+    hg₀]
+  simp only [w, Sum.elim_inl, Function.comp_apply]
 
 /-- **The saturated extension test for quantifier elimination.** A theory `T` eliminates
 quantifiers if, for all models `M` and `N` of `T` with `N` `ℵ₀`-saturated, every embedding into
@@ -139,7 +144,12 @@ theorem hasQuantifierElimination_of_isSaturated_extend
   have hgt : g' ∘ t = Sum.elim (e ∘ g ∘ a) (Fin.snoc default (g' (t (Sum.inr 0)))) := by
     rw [Fin.snoc_zero]
     ext (i | i)
-    · exact (DFunLike.congr_fun hg' _).trans (hh₀ i)
+    · -- The entry `t (Sum.inl i)` is the generator `f (a i)`, included into `C`.
+      have hti : t (Sum.inl i) = Substructure.inclusion le_sup_left
+          ⟨(f ∘ a) i, Substructure.subset_closure (Set.mem_range_self i)⟩ := rfl
+      rw [Function.comp_apply, hti, ← Embedding.comp_apply, hg', hh₀]
+      simp only [Function.comp_apply, Embedding.comp_apply, Sum.elim_inl,
+        ElementaryEmbedding.coe_toEmbedding]
     · rfl
   -- The image of `b` in `N'` is a witness over the image of `a`.
   have hφN' : φ.Realize (Sum.elim (e ∘ g ∘ a) (Fin.snoc default (g' (t (Sum.inr 0))))) := by

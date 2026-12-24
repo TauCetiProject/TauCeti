@@ -176,9 +176,12 @@ theorem exists_realize (h : L.IsSaturated κ M) {ι : Type w} (a : ι → M)
       refine ⟨Theory.ModelType.of T M, fun _ => x, fun ψ hψ => ?_⟩
       obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hψ
       obtain ⟨φ, hφ, rfl⟩ := Finset.mem_image.1 hσ
-      exact Theory.CompleteType.mem_typeOf.1
-        ((Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a _ _).2
-          (by simpa [E] using hx φ hφ))
+      have hM : Formula.Realize (M := M) (Formula.equivSentence.symm (E.symm φ)) fun _ => x :=
+        Theory.CompleteType.mem_typeOf.1
+          ((Theory.CompleteType.mem_typeOf_iff_realize_constantsVarsEquiv a _ _).2
+            (by simpa [E] using hx φ hφ))
+      -- The carrier of `Theory.ModelType.of T M` is `M` by definition, with the same structure.
+      exact hM
   obtain ⟨_, v, hv⟩ := h.realize a hι (T.typeOf z)
   refine ⟨v (), fun φ hφ => ?_⟩
   have hmem : E.symm φ ∈ T.typeOf v :=
