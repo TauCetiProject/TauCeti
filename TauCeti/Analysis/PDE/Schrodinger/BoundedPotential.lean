@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.KatoRellich
 import TauCeti.MeasureTheory.Function.EssSup.Basic
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
@@ -174,15 +175,10 @@ theorem mul_norm_sq_le_re_inner_schrodingerOperator {γ : ℝ} (hγ : ∀ᵐ x �
     ⟨u, Lp.mem_domain_maximalMultiplication.2 (mem_domain_schrodingerOperator_iff.1 hu).2⟩
   have h₂ : γ * ‖u‖ ^ 2 ≤
       (⟪Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ)) u₂, u⟫_ℂ).re := by
-    have h : (⟪Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ)) u₂, u⟫_ℂ).re =
-        ∫ x, V x * ‖u x‖ ^ 2 := Lp.re_inner_maximalMultiplication_self u₂
-    rw [h, ← inner_self_eq_norm_sq (𝕜 := ℂ) u, L2.inner_def,
-      ← integral_re (L2.integrable_inner _ _), ← integral_const_mul]
-    refine integral_mono_ae ((L2.integrable_inner u u).re.const_mul γ)
-      (Lp.integrable_mul_norm_sq_of_mem_domain_maximalMultiplication u₂) ?_
-    filter_upwards [hγ] with x hx
-    rw [inner_self_eq_norm_sq]
-    exact mul_le_mul_of_nonneg_right hx (sq_nonneg _)
+    rw [← RCLike.re_eq_complex_re]
+    refine L2.mul_norm_sq_le_re_inner_of_ae ?_
+    filter_upwards [hγ, Lp.re_inner_maximalMultiplication_self_ae u₂] with x hx hu₂
+    exact (mul_le_mul_of_nonneg_right hx (sq_nonneg _)).trans_eq hu₂.symm
   rw [schrodingerOperator_apply, inner_add_left, Complex.add_re]
   linarith [re_inner_freeHamiltonian_self_nonneg (by norm_num) u₁]
 
