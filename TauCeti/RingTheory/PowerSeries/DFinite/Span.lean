@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 import TauCeti.RingTheory.Localization.Finiteness
 
 /-!
@@ -33,9 +34,6 @@ inside the Laurent series field. -/
 theorem isDFinite_iff_finiteDimensional_span {K : Type*} [Field K] {f : K⟦X⟧} :
     IsDFinite K f ↔ FiniteDimensional (RatFunc K)
       (Submodule.span (RatFunc K) (Set.range fun i : ℕ ↦ ((d⁄dX)^[i] f : K⸨X⸩))) := by
-  have : IsScalarTower K[X] K⟦X⟧ K⸨X⸩ := IsScalarTower.of_algebraMap_eq fun p ↦ by
-    rw [IsScalarTower.algebraMap_apply K[X] (RatFunc K) K⸨X⸩, algebraMap_apply']
-    simpa using (RatFunc.coe_coe p).symm
   -- The underlying map of this linear map is the canonical Laurent series inclusion.
   let e := (IsScalarTower.toAlgHom K[X] K⟦X⟧ K⸨X⸩).toLinearMap
   have he : Function.Injective e := IsFractionRing.injective K⟦X⟧ K⸨X⸩
