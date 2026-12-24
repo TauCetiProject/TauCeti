@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Smooth
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Algebra.Lie.InvariantForm
+public import Mathlib.Analysis.InnerProductSpace.Defs
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 
 /-!
@@ -20,9 +21,9 @@ can be used as the model fibre of associated bundles, such as the adjoint bundle
 principal `G`-bundle. The synonym keeps the action off the tangent space `GroupLieAlgebra I G`,
 on which other groups act in other ways.
 
-The synonym carries the normed space structure and the Lie bracket of `𝔤`, and the continuous
-linear equivalence `TauCeti.Lie.AdjointModule.of` identifies it with `𝔤`. The action is a
-smooth linear action by Lie algebra automorphisms:
+The synonym carries the normed space structure, the inner product if there is one, and the Lie
+bracket of `𝔤`, and the continuous linear equivalence `TauCeti.Lie.AdjointModule.of` identifies it
+with `𝔤`. The action is a smooth linear action by Lie algebra automorphisms:
 
 * `g • of X = of (Ad_g X)` (`TauCeti.Lie.AdjointModule.smul_of`);
 * the action is jointly smooth (`TauCeti.Lie.AdjointModule.instContMDiffSMul`);
@@ -67,6 +68,12 @@ instance instNormedAddCommGroup : NormedAddCommGroup (AdjointModule I G) :=
 
 instance instNormedSpace : NormedSpace ℝ (AdjointModule I G) :=
   inferInstanceAs (NormedSpace ℝ E)
+
+/-- The inner product of the adjoint module is that of the model space of `G`. It is `Ad`-invariant
+exactly when `G` acts on the adjoint module by isometries. -/
+instance instInnerProductSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    {I : ModelWithCorners ℝ E H} : InnerProductSpace ℝ (AdjointModule I G) :=
+  inferInstanceAs (InnerProductSpace ℝ E)
 
 instance instFiniteDimensional [FiniteDimensional ℝ E] : FiniteDimensional ℝ (AdjointModule I G) :=
   inferInstanceAs (FiniteDimensional ℝ E)
