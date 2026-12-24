@@ -268,19 +268,19 @@ theorem twistedCochainComplexXEquiv_dgMorseStrictSublevelComplexUmkehrHom_f_appl
                 {z : criticalPoints 𝓘(ℝ, E') (-f₁) | (-f₁) z < -b} → 𝓕)
                 (((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_lt_neg_iff).symm
                   z)) := by
-  rw [dgMorseStrictSublevelComplexUmkehrHom_def, Iso.shiftedConjugate_def]
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    CochainComplex.shiftFunctor_map_f', CochainComplex.shiftFunctorAdd'_hom_app_f']
-  rw [twistedCochainComplexXEquiv_dgMorseStrictSublevelPoincareLefschetzIso_inv_f_apply]
-  -- The sublevel cochain complexes are twisted complexes only after unfolding their definitions.
-  erw [twistedCochainComplexXEquiv_XIsoOfEq_hom_apply]
-  rw [twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f]
-  simp_rw [twistedCochainComplexXEquiv_dgMorseStrictSublevelPoincareLefschetzIso_hom_f_apply]
-  funext x
-  simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, mul_smul, smul_comm _
-    ((((Module.finrank ℝ E' : ℤ) * k).negOnePow : ℤˣ) : ℤ), ← Finset.smul_sum, map_zsmul]
-  -- The points of the two index sets are matched by the identity on the underlying points.
-  rfl
+  rw [dgMorseStrictSublevelComplexUmkehrHom_def]
+  -- The complexes unfold to twisted complexes only at default transparency, and the points of the
+  -- two index sets are matched by the identity on the underlying points.
+  exact TwistingCocycle.twistedCochainComplexXEquiv_shiftedConjugate_f_apply _ _ _
+    ((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_lt_neg_iff).symm
+    ((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_lt_neg_iff) _
+    (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕).symm.toLinearMap
+    (hX₁.twistedCochainComplexXEquiv_dgMorseStrictSublevelPoincareLefschetzIso_hom_f_apply hf₁
+      hdense₁ hθ hc₁ S₁ b 𝓕)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseStrictSublevelPoincareLefschetzIso_inv_f_apply
+      hf₀ hdense₀ hθ₀ hc₀ S₀ a _)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f φ hX₁ h₀ h₁ hf₀
+      hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕) k u
 
 /-- **The Umkehr map of the sublevels relative to their boundaries on the underlying families.** In
 degree `k`, it sends a family `u` on the critical points of `f₁` at or below `b` to the family on
@@ -315,19 +315,19 @@ theorem twistedCochainComplexXEquiv_dgMorseSuperlevelComplexUmkehrHom_f_apply
                 {z : criticalPoints 𝓘(ℝ, E') (-f₁) | -b ≤ (-f₁) z} → 𝓕)
                 (((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_le_neg_iff).symm
                   z)) := by
-  rw [dgMorseSuperlevelComplexUmkehrHom_def, Iso.shiftedConjugate_def]
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    CochainComplex.shiftFunctor_map_f', CochainComplex.shiftFunctorAdd'_hom_app_f']
-  rw [twistedCochainComplexXEquiv_dgMorseSuperlevelPoincareLefschetzIso_inv_f_apply]
-  -- The sublevel cochain complexes are twisted complexes only after unfolding their definitions.
-  erw [twistedCochainComplexXEquiv_XIsoOfEq_hom_apply]
-  rw [twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f]
-  simp_rw [twistedCochainComplexXEquiv_dgMorseSuperlevelPoincareLefschetzIso_hom_f_apply]
-  funext x
-  simp only [Function.comp_apply, Pi.smul_apply, Units.smul_def, mul_smul, smul_comm _
-    ((((Module.finrank ℝ E' : ℤ) * k).negOnePow : ℤˣ) : ℤ), ← Finset.smul_sum, map_zsmul]
-  -- The points of the two index sets are matched by the identity on the underlying points.
-  rfl
+  rw [dgMorseSuperlevelComplexUmkehrHom_def]
+  -- The complexes unfold to twisted complexes only at default transparency, and the points of the
+  -- two index sets are matched by the identity on the underlying points.
+  exact TwistingCocycle.twistedCochainComplexXEquiv_shiftedConjugate_f_apply _ _ _
+    ((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_le_neg_iff).symm
+    ((Set.equivOfEq criticalPoints_neg).subtypeEquiv fun _ ↦ neg_le_neg_iff) _
+    (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕).symm.toLinearMap
+    (hX₁.twistedCochainComplexXEquiv_dgMorseSuperlevelPoincareLefschetzIso_hom_f_apply hf₁ hdense₁
+      hθ hc₁ S₁ b 𝓕)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseSuperlevelPoincareLefschetzIso_inv_f_apply hf₀
+      hdense₀ hθ₀ hc₀ S₀ a _)
+    (hX₀.twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f φ hX₁ h₀ h₁ hf₀
+      hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕) k u
 
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E) (-f₀))] [DecidableEq (criticalPoints 𝓘(ℝ, E') (-f₁))]
 

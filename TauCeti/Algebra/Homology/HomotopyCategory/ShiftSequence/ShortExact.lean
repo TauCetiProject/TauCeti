@@ -80,9 +80,9 @@ lemma δ_map_shiftFunctor_comp_shiftIso_hom_app (n i j i' j' : ℤ) (hij : i + 1
     (by rw [Linear.units_smul_comp, h₁, smul_smul, Int.units_mul_self, one_smul]) _ rfl
   rw [e₃'] at key
   rw [← cancel_epi ((S.X₃⟦n⟧).homologyπ i), ← cancel_epi a₃]
-  replace hδ : a₃ ≫ (S.X₃⟦n⟧).homologyπ i ≫
-      (hS.map_of_exact (shiftFunctor (CochainComplex C ℤ) n)).δ i j hij =
-        (S.X₁⟦n⟧).liftCycles a₁ _ rfl ha₁ ≫ (S.X₁⟦n⟧).homologyπ j := hδ
+  -- `hδ` is stated on the objects of `S.map (shiftFunctor _ n)`; projecting them out reads it on
+  -- `S.X₁⟦n⟧` and `S.X₃⟦n⟧`, the form in which the goal and the shift lemmas are stated.
+  dsimp only [ShortComplex.map_X₁, ShortComplex.map_X₃] at hδ
   rw [reassoc_of% hδ, CochainComplex.homologyπ_homologyFunctor_shiftIso_hom_app,
     Linear.comp_units_smul, Linear.comp_units_smul,
     CochainComplex.homologyπ_homologyFunctor_shiftIso_hom_app_assoc,
@@ -107,10 +107,11 @@ lemma δ_comp_shiftMap_τ₁ {T : ShortComplex (CochainComplex C ℤ)} (hT : T.S
         i i' hi ≫ hT.δ i' j' (by simp only [ComplexShape.up_Rel]; lia)) := by
   have h := HomologicalComplex.HomologySequence.δ_naturality φ hS
     (hT.map_of_exact (shiftFunctor (CochainComplex C ℤ) n)) i j hij
-  -- `shiftMap` is the map induced in cohomology followed by the identification of the shift.
-  exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h).trans <|
-    (Category.assoc _ _ _).trans <| (congrArg (HomologicalComplex.homologyMap φ.τ₃ i ≫ ·)
-      (hT.δ_map_shiftFunctor_comp_shiftIso_hom_app n i j i' j' hij hi hj)).trans <|
-        (Linear.comp_units_smul ..).trans (congrArg (n.negOnePow • ·) (Category.assoc _ _ _).symm)
+  -- `shiftMap` is the map induced in cohomology followed by the identification of the shift, since
+  -- the shift by `i` of the homology functor in degree `0` is the homology functor in degree `i`.
+  dsimp only [Functor.shiftMap, CochainComplex.homologyFunctor_shift,
+    HomologicalComplex.homologyFunctor_map]
+  rw [reassoc_of% h, hT.δ_map_shiftFunctor_comp_shiftIso_hom_app n i j i' j' hij hi hj,
+    Linear.comp_units_smul, Category.assoc]
 
 end CategoryTheory.ShortComplex.ShortExact

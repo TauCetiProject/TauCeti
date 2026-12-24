@@ -273,6 +273,7 @@ theorem dgMorseSublevelCochainPullbackHom_def (𝓕 : DGLocalSystem Y y₀ R) :
               a))).twistedCochainComplexRestrictScalarsObjIso (loopChainMap R g hg) 𝓕).inv :=
   (rfl)
 
+open ContinuationCocycle in
 /-- **The relative cochain pullback on the underlying functions**: it sends a function `u` on the
 critical points of `f₁` above `b` to the function on the critical points of `f₀` above `a` whose
 value at `x` is `Σ_z u z · νᵀ z x`, the sum over the critical points `z` above `b` of the right
@@ -293,20 +294,13 @@ theorem twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f
           (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule n u :
             {z : criticalPoints 𝓘(ℝ, E') f₁ | b < f₁ z} → 𝓕) z) := by
   rw [dgMorseStrictSuperlevelCochainPullbackHom_def]
-  -- The strict superlevel complexes unfold to twisted complexes only at default transparency, so
-  -- the components of the three factors are composed as terms.
-  refine (((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict {x | a < f₀ x}
-    ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).mul_eq_zero_of_forall_eq_zero
-      (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀ hθ₀ hc₀ S₀
-        a))).twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_inv_f
-          (loopChainMap R g hg) 𝓕 n _).trans ?_
-  funext x
-  refine congrArg _ ((congrFun (ContinuationCocycle.continuationHom_f_apply _ 𝓕.isDGRightModule n
-    _) x).trans ?_)
-  rw [ContinuationCocycle.ofEq_ν, continuationMap_kronecker, LinearMap.id_apply]
-  refine (congrFun (ContinuationCocycle.continuationHom_f_apply _ 𝓕.isDGRightModule n u) x).trans ?_
-  simp only [continuationMap_apply, ContinuationCocycle.restrictSubcomplex_ν]
+  -- The cochain complexes unfold to twisted complexes only at default transparency, so the general
+  -- formula is applied as a term.
+  refine (twistedCochainComplexXEquiv_continuationHom_comp_restrictScalarsObjIso_inv_f
+    (loopChainMap R g hg) _ 𝓕 _ _ n u).trans ?_
+  simp only [ContinuationCocycle.restrictSubcomplex_ν]
 
+open ContinuationCocycle in
 /-- **The cochain pullback of the sublevels on the underlying functions**: it sends a function `u`
 on the critical points of `f₁` at or below `b` to the function on the critical points of `f₀` at or
 below `a` whose value at `x` is `Σ_z u z · νᵀ z x`, the sum over the critical points `z` at or below
@@ -327,18 +321,11 @@ theorem twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f
           (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule n u :
             {z : criticalPoints 𝓘(ℝ, E') f₁ | f₁ z ≤ b} → 𝓕) z) := by
   rw [dgMorseSublevelCochainPullbackHom_def]
-  -- As for the relative pullback, the components of the three factors are composed as terms.
-  refine (((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict {x | f₀ x ≤ a}
-    ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).mul_eq_zero_of_forall_eq_zero'
-      (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀
-        a))).twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_inv_f
-          (loopChainMap R g hg) 𝓕 n _).trans ?_
-  funext x
-  refine congrArg _ ((congrFun (ContinuationCocycle.continuationHom_f_apply _ 𝓕.isDGRightModule n
-    _) x).trans ?_)
-  rw [ContinuationCocycle.ofEq_ν, continuationMap_kronecker, LinearMap.id_apply]
-  refine (congrFun (ContinuationCocycle.continuationHom_f_apply _ 𝓕.isDGRightModule n u) x).trans ?_
-  simp only [continuationMap_apply, ContinuationCocycle.restrictQuotient_ν]
+  -- The cochain complexes unfold to twisted complexes only at default transparency, so the general
+  -- formula is applied as a term.
+  refine (twistedCochainComplexXEquiv_continuationHom_comp_restrictScalarsObjIso_inv_f
+    (loopChainMap R g hg) _ 𝓕 _ _ n u).trans ?_
+  simp only [ContinuationCocycle.restrictQuotient_ν]
 
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E') f₁)]
 
@@ -524,35 +511,17 @@ theorem quasiIso_dgMorseStrictSuperlevelCochainPullbackHom_id
     (𝓕 : DGLocalSystem Y y₀ R) :
     QuasiIso (hX.dgMorseStrictSuperlevelCochainPullbackHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
       hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T (a := a) (b := a) (mapsTo_id _) 𝓕) := by
-  have hν : QuasiIso (((hX.morseDirectCochainCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
-      hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T).restrictSubcomplex {z | a < f z}
-        (hX.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf hdense₁ hθ hc₁ S₁ a)
-        {x | a < f x}
-        ((hX.barraudCorneaCochainCocycle hf hdense₀ hθ₀ hc₀ S₀).map_m_eq_zero_of_forall_eq_zero
-          (loopChainMap R g hg)
-          (hX.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf hdense₀ hθ₀ hc₀ S₀ a))
-        (fun _ _ hz hx ↦ hX.morseDirectCochainCocycle_ν_eq_zero_of_mapsTo (ContinuousMap.id M) hX h
-          h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T (mapsTo_id _) hz
-          (not_lt.1 hx))).continuationHom
-          𝓕.isDGRightModule) :=
-    ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
-      (fun (z x : {x : criticalPoints 𝓘(ℝ, E) f | a < f x}) hzx hne ↦
-        (ContinuationCocycle.restrictSubcomplex_ν ..).trans
-          (h.morseDirectCochainCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm
-            (by omega) (Subtype.coe_injective.ne hne)))
-      (fun (x : {x : criticalPoints 𝓘(ℝ, E) f | a < f x}) ↦ by
-        rw [ContinuationCocycle.restrictSubcomplex_ν]
-        exact h.isUnit_loopChainToGroupAlgebra_morseDirectCochainCocycle_id_ν_self hf hc₀ hc₁
-          hdense₀ hdense₁ hθ T hθ₀ g hg H Tm x (hT x x.property)) 𝓕.isDGRightModule
   rw [dgMorseStrictSuperlevelCochainPullbackHom_def (hθφ := hθ) (hφ := mapsTo_id _)]
-  -- The two identifications of the coefficients are isomorphisms. Naming the second lets instance
-  -- search find `IsIso` of its inverse in its own category.
-  have := quasiIso_of_isIso (((hX.barraudCorneaCochainCocycle hf hdense₀ hθ₀ hc₀ S₀).restrict
-    {x | a < f x} ((hX.barraudCorneaCochainCocycle hf hdense₀ hθ₀ hc₀
-      S₀).mul_eq_zero_of_forall_eq_zero (hX.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf
-        hdense₀ hθ₀ hc₀ S₀ a))).twistedCochainComplexRestrictScalarsObjIso (loopChainMap R g hg)
-          𝓕).inv
-  exact quasiIso_comp (hφ := hν) (hφ' := quasiIso_comp (hφ' := this) _ _) _ _
+  refine ContinuationCocycle.quasiIso_continuationHom_comp_restrictScalarsObjIso_inv
+    (loopChainMap R g hg) _ 𝓕 _ _
+      (ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
+        (fun z x hzx hne ↦ ?_) (fun x ↦ ?_) 𝓕.isDGRightModule)
+  · rw [ContinuationCocycle.restrictSubcomplex_ν]
+    exact h.morseDirectCochainCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm
+      (by omega) (Subtype.coe_injective.ne hne)
+  · rw [ContinuationCocycle.restrictSubcomplex_ν]
+    exact h.isUnit_loopChainToGroupAlgebra_morseDirectCochainCocycle_id_ν_self hf hc₀ hc₁ hdense₀
+      hdense₁ hθ T hθ₀ g hg H Tm x (hT x x.property)
 
 /-- **The cochain pullback of the sublevels along the identity is a quasi-isomorphism.** For a
 continuation chain system `T` on the continuation spaces along the identity of `M` whose diagonal
@@ -566,36 +535,17 @@ theorem quasiIso_dgMorseSublevelCochainPullbackHom_id
     (𝓕 : DGLocalSystem Y y₀ R) :
     QuasiIso (hX.dgMorseSublevelCochainPullbackHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
       hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T (a := a) (b := a) (mapsTo_id _) 𝓕) := by
-  have hν : QuasiIso (((hX.morseDirectCochainCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
-      hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T).restrictQuotient {z | f z ≤ a}
-        (hX.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf hdense₁ hθ hc₁ S₁ a)
-        {x | f x ≤ a}
-        ((hX.barraudCorneaCochainCocycle hf hdense₀ hθ₀ hc₀ S₀).map_m_eq_zero_of_forall_eq_zero'
-          (loopChainMap R g hg)
-          (hX.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf hdense₀ hθ₀ hc₀ S₀ a))
-        (fun _ _ hz hx ↦ hX.morseDirectCochainCocycle_ν_eq_zero_of_mapsTo (ContinuousMap.id M) hX h
-          h hf hf hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T (mapsTo_id _)
-          (not_le.1 hz) hx)).continuationHom
-          𝓕.isDGRightModule) :=
-    ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
-      (fun (z x : {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a}) hzx hne ↦
-        (ContinuationCocycle.restrictQuotient_ν ..).trans
-          (h.morseDirectCochainCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm
-            (by omega) (Subtype.coe_injective.ne hne)))
-      (fun (x : {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a}) ↦ by
-        rw [ContinuationCocycle.restrictQuotient_ν]
-        exact h.isUnit_loopChainToGroupAlgebra_morseDirectCochainCocycle_id_ν_self hf hc₀ hc₁
-          hdense₀ hdense₁ hθ T hθ₀ g hg H Tm x (hT x x.property)) 𝓕.isDGRightModule
   rw [dgMorseSublevelCochainPullbackHom_def (hθφ := hθ) (hφ := mapsTo_id _)]
-  -- The two identifications of the coefficients are isomorphisms. Naming the second lets instance
-  -- search find `IsIso` of its inverse in its own category.
-  have := quasiIso_of_isIso (((hX.barraudCorneaCochainCocycle hf hdense₀ hθ₀ hc₀ S₀).restrict
-    {x | f x ≤ a} ((hX.barraudCorneaCochainCocycle hf hdense₀ hθ₀ hc₀
-      S₀).mul_eq_zero_of_forall_eq_zero'
-        (hX.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf hdense₀ hθ₀ hc₀ S₀
-          a))).twistedCochainComplexRestrictScalarsObjIso (loopChainMap R g hg)
-          𝓕).inv
-  exact quasiIso_comp (hφ := hν) (hφ' := quasiIso_comp (hφ' := this) _ _) _ _
+  refine ContinuationCocycle.quasiIso_continuationHom_comp_restrictScalarsObjIso_inv
+    (loopChainMap R g hg) _ 𝓕 _ _
+      (ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
+        (fun z x hzx hne ↦ ?_) (fun x ↦ ?_) 𝓕.isDGRightModule)
+  · rw [ContinuationCocycle.restrictQuotient_ν]
+    exact h.morseDirectCochainCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm
+      (by omega) (Subtype.coe_injective.ne hne)
+  · rw [ContinuationCocycle.restrictQuotient_ν]
+    exact h.isUnit_loopChainToGroupAlgebra_morseDirectCochainCocycle_id_ν_self hf hc₀ hc₁ hdense₀
+      hdense₁ hθ T hθ₀ g hg H Tm x (hT x x.property)
 
 end IsMorseSmale
 
