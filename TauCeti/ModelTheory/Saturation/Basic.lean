@@ -126,4 +126,47 @@ theorem Theory.CompleteType.exists_forall_mem_typeOf.{u, v, w₁, w₂}
   obtain ⟨x, hx⟩ := hMθ
   exact ⟨x, fun σ hσ => Theory.CompleteType.mem_typeOf.2 (hx ⟨σ, hσ⟩)⟩
 
+/-- The complete theory of `M` has a complete type only when `M` is nonempty. -/
+theorem Theory.CompleteType.nonempty_of_completeTheory {L : Language} {M : Type*}
+    [L.Structure M] {α : Type*} (p : (L.completeTheory M).CompleteType α) : Nonempty M := by
+  -- `p` is realized in a model `N` of the theory, and `N` is nonempty, while the theory of an
+  -- empty structure says that there is no element.
+  by_contra h
+  obtain ⟨N, -⟩ := Theory.exists_modelType_is_realized_in _ p
+  have hσ : (Sentence.cardGe L 1).not ∈ L.completeTheory M := by
+    rw [mem_completeTheory, Sentence.realize_not, Sentence.realize_cardGe]
+    simpa [Cardinal.one_le_iff_ne_zero, Cardinal.mk_ne_zero_iff] using h
+  have hN : N ⊨ (Sentence.cardGe L 1).not := Theory.realize_sentence_of_mem _ hσ
+  rw [Sentence.realize_not, Sentence.realize_cardGe] at hN
+  exact hN (by simp [Cardinal.one_le_iff_ne_zero])
+
+/-- Of two different complete types, the first has a sentence that the second lacks. -/
+theorem Theory.CompleteType.exists_mem_notMem_of_ne {L : Language} {T : L.Theory} {α : Type*}
+    {p q : T.CompleteType α} (h : p ≠ q) : ∃ σ ∈ p, σ ∉ q := by
+  by_contra! hpq
+  exact h (eq_of_subset hpq)
+
+/-- A finite structure is `κ`-saturated for every cardinal `κ`. -/
+theorem isSaturated_of_finite {L : Language} {κ : Cardinal.{w}} {M : Type*} [L.Structure M]
+    [Finite M] : L.IsSaturated κ M := by
+  classical
+  refine ⟨fun {ι} a _ p => ?_⟩
+  let : (constantsOn ι).Structure M := constantsOn.structure a
+  let T := L[[ι]].completeTheory M
+  have hM : Nonempty M := p.nonempty_of_completeTheory
+  refine ⟨hM, ?_⟩
+  let := hM
+  -- If no element realized `p`, each element `m` would fail some sentence `σ m` of `p`. Finitely
+  -- many sentences of `p` are realized together, and an element realizing all the `σ m` gives a
+  -- contradiction.
+  by_contra hp
+  have hσ (m : M) : ∃ σ ∈ p, σ ∉ T.typeOf fun _ : Unit => m :=
+    Theory.CompleteType.exists_mem_notMem_of_ne fun h => hp ⟨_, h.symm⟩
+  choose σ hσp hσm using hσ
+  let := Fintype.ofFinite M
+  obtain ⟨x, hx⟩ := Theory.CompleteType.exists_forall_mem_typeOf p (Finset.univ.image σ)
+    (by simpa [Set.subset_def] using hσp)
+  have hx' : x = fun _ => x () := funext fun i => congrArg x (Subsingleton.elim i ())
+  exact hσm (x ()) (hx' ▸ hx _ (Finset.mem_image_of_mem σ (Finset.mem_univ _)))
+
 end FirstOrder.Language

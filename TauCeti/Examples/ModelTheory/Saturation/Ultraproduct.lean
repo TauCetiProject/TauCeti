@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.ModelTheory.Order
-import TauCeti.ModelTheory.Order
+import TauCeti.ModelTheory.Saturation.Order
 import TauCeti.ModelTheory.Saturation.Ultraproduct
 import TauCeti.ModelTheory.Ultrapower
 
@@ -19,11 +19,11 @@ countably complete, and the ultrapower of `(ℕ, ≤)` along it collapses: it is
 `(ℚ, ≤)` is `ℵ₁`-saturated, and the class of the sequence `(n)ₙ` realizes the type
 `{n < x : n ∈ ℕ}` over the diagonal copy of `ℕ`.
 
-That `(ℕ, ≤)` itself is not `ℵ₀`-saturated, so that the collapsed ultrapower is not saturated
-either, is not stated here.
+Since `(ℕ, ≤)` is not `ℵ₀`-saturated, neither is its principal ultrapower: Keisler's hypothesis
+that the ultrafilter is countably incomplete cannot be dropped.
 -/
 
-open FirstOrder FirstOrder.Language Filter
+open Cardinal FirstOrder FirstOrder.Language Filter
 
 -- A principal ultrafilter on `ℕ` is countably complete, and the ultrapower of `(ℕ, ≤)` along it
 -- is isomorphic to `(ℕ, ≤)` by the diagonal embedding.
@@ -36,10 +36,18 @@ example (j : ℕ) :
   rw [Ultrafilter.coe_pure, ← principal_singleton]
   infer_instance
 
+-- The ultrapower of `(ℕ, ≤)` along a principal ultrafilter is not `ℵ₀`-saturated.
+example (j : ℕ) :
+    letI := orderStructure ℕ
+    ¬ Language.order.IsSaturated (ℵ₀ : Cardinal.{0})
+      (((pure j : Ultrafilter ℕ) : Filter ℕ).Product fun _ => ℕ) := by
+  let := orderStructure ℕ
+  exact fun h => not_isSaturated_aleph0_nat (h.of_equiv (Ultraproduct.diagonalEquivPure _ ℕ j).symm)
+
 -- Along a nonprincipal ultrafilter on `ℕ`, the ultrapower of `(ℚ, ≤)` is `ℵ₁`-saturated.
 example (U : Ultrafilter ℕ) (hU : (U : Filter ℕ) ≤ cofinite) :
     letI := orderStructure ℚ
-    Language.order.IsSaturated (Cardinal.aleph.{0} 1) ((U : Filter ℕ).Product fun _ => ℚ) :=
+    Language.order.IsSaturated (aleph.{0} 1) ((U : Filter ℕ).Product fun _ => ℚ) :=
   letI := orderStructure ℚ
   Ultraproduct.isSaturated_aleph_one_product_of_le_cofinite U hU fun _ => ℚ
 

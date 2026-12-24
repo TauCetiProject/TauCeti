@@ -109,16 +109,7 @@ theorem isSaturated_aleph_one_product [Countable L.Symbols] {ι : Type w'} (U : 
   let : (constantsOn γ).Structure P := constantsOn.structure a
   intro p
   let T := L[[γ]].completeTheory P
-  -- The type is realized in a model of `T`, which makes `P` nonempty.
-  obtain ⟨N, -⟩ := Theory.exists_modelType_is_realized_in T p
-  have hP : Nonempty P := by
-    by_contra h
-    have hσ : (Sentence.cardGe L[[γ]] 1).not ∈ T := by
-      rw [mem_completeTheory, Sentence.realize_not, Sentence.realize_cardGe]
-      simpa [Cardinal.one_le_iff_ne_zero, mk_ne_zero_iff] using h
-    have hN : N ⊨ (Sentence.cardGe L[[γ]] 1).not := Theory.realize_sentence_of_mem T hσ
-    rw [Sentence.realize_not, Sentence.realize_cardGe] at hN
-    exact hN (by simp [Cardinal.one_le_iff_ne_zero])
+  have hP : Nonempty P := p.nonempty_of_completeTheory
   refine ⟨hP, ?_⟩
   -- A sentence of the type, read as an `L`-formula in the parameters and one variable.
   let f : L[[γ]][[Unit]].Sentence → L.Formula (γ ⊕ Unit) := fun σ =>
