@@ -10,11 +10,9 @@ public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Topology.Algebra.Group.Quotient
-import TauCeti.Topology.Algebra.GroupAction.Quotient
-import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
+import TauCeti.MeasureTheory.Group.OrbitSection
 import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 
 /-!
 # Invariant probabilities on stabilizer quotients
@@ -38,19 +36,11 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 variable {y : X} [MeasurableSpace (G ⧸ stabilizer G y)]
   [BorelSpace (G ⧸ stabilizer G y)]
 
-/-- If the orbit map at `y` is continuous, the map from the quotient by the stabilizer
-of `y` to the ambient space is a measurable embedding. -/
-theorem measurableEmbedding_ofQuotientStabilizer (hc : Continuous (fun g : G ↦ g • y)) :
-    MeasurableEmbedding (ofQuotientStabilizer G y) := by
-  have hq := TauCeti.continuous_ofQuotientStabilizer G y hc
-  have := T2Space.of_injective_continuous (injective_ofQuotientStabilizer G y) hq
-  have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace (G ⧸ stabilizer G y)
-  exact hq.measurableEmbedding (injective_ofQuotientStabilizer G y)
-
 /-- An invariant probability on an orbit gives an invariant probability
 on the quotient by the point stabilizer. The orbit map preserves these measures
 even when the orbit is not closed. -/
-theorem exists_quotient_probability_of_orbit [IsProbabilityMeasure μ]
+theorem exists_isProbabilityMeasure_measurePreserving_ofQuotientStabilizer
+    [IsProbabilityMeasure μ]
     [SMulInvariantMeasure G X μ] (hc : Continuous (fun g : G ↦ g • y))
     (hy : μ (orbit G y)ᶜ = 0) :
     ∃ ν : Measure (G ⧸ stabilizer G y), IsProbabilityMeasure ν ∧

@@ -5,15 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.MetricSpace.Polish
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Topology.Algebra.Group.Quotient
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import Mathlib.Topology.Algebra.Group.Quotient
 import TauCeti.MeasureTheory.MeasurableSpace.Selection
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
-# Borel sections of orbit maps
+# Borel sections and measurable embeddings of orbit maps
+
+For a locally compact second countable group and a continuous orbit map,
+`MulAction.measurableEmbedding_ofQuotientStabilizer` gives a measurable embedding
+from the quotient by the stabilizer into the ambient Hausdorff space.
+Both spaces carry their Borel σ-algebras.
 
 Let a Polish group act on a Hausdorff space. The group is Hausdorff,
 and the ambient space can carry any σ-algebra that contains its open sets. A continuous
@@ -27,6 +35,27 @@ map alone need not give a Borel orbit.
 public section
 
 open Set Topology MulAction
+
+namespace MulAction
+
+variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [LocallyCompactSpace G] [SecondCountableTopology G]
+  [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
+  [MulAction G X]
+
+variable {y : X} [MeasurableSpace (G ⧸ stabilizer G y)]
+  [BorelSpace (G ⧸ stabilizer G y)]
+
+/-- If the orbit map at `y` is continuous, the map from the quotient by the stabilizer
+of `y` to the ambient space is a measurable embedding. -/
+theorem measurableEmbedding_ofQuotientStabilizer (hc : Continuous (fun g : G ↦ g • y)) :
+    MeasurableEmbedding (ofQuotientStabilizer G y) := by
+  have hq := TauCeti.continuous_ofQuotientStabilizer G y hc
+  have := T2Space.of_injective_continuous (injective_ofQuotientStabilizer G y) hq
+  have := TauCeti.polishSpace_of_weaklyLocallyCompactSpace (G ⧸ stabilizer G y)
+  exact hq.measurableEmbedding (injective_ofQuotientStabilizer G y)
+
+end MulAction
 
 namespace TauCeti
 

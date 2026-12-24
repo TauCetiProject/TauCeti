@@ -8,7 +8,6 @@ module
 import Mathlib.Algebra.Star.StarProjection
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.VonNeumannAlgebra.BorelCalculus
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
@@ -26,9 +25,8 @@ consists of the operators commuting with every `π g`, because that range is clo
 projections of the commutant are `0` or `1`
 (`ContRepresentation.IsTopologicallyIrreducible.eq_zero_or_eq_one_of_isIdempotentElem` in
 `TauCeti/RepresentationTheory/Continuous/Irreducible.lean`).
-A von Neumann algebra is the norm closure of the span of its star projections
-(`VonNeumannAlgebra.closure_span_isStarProjection`), so the commutant lies in the closed line
-spanned by `1`.
+A von Neumann algebra whose only star projections are `0` and `1` consists of the scalars
+(`VonNeumannAlgebra.eq_bot_iff_forall_isStarProjection`), so the commutant is `ℂ • 1`.
 
 ## Main statements
 
@@ -56,24 +54,12 @@ with every operator of a topologically irreducible unitary representation is a s
 the identity. -/
 theorem exists_eq_smul_one (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
     {T : H →L[ℂ] H} (hT : ∀ g, π g * T = T * π g) : ∃ c : ℂ, T = c • 1 := by
-  set M := VonNeumannAlgebra.adjoin (Set.range π)
-  have hTM : T ∈ M.commutant := hπ.mem_commutant_adjoin_range_iff.2 hT
-  have hsub : (Submodule.span ℂ {p : H →L[ℂ] H | p ∈ M.commutant ∧ IsStarProjection p} :
-      Set (H →L[ℂ] H)) ⊆ (ℂ ∙ (1 : H →L[ℂ] H) : Set (H →L[ℂ] H)) := by
-    refine Submodule.span_le.2 fun p ⟨hpM, hp⟩ ↦ ?_
-    rcases hirr.eq_zero_or_eq_one_of_isIdempotentElem hp.isIdempotentElem
-        (hπ.mem_commutant_adjoin_range_iff.1 hpM) with rfl | rfl
-    · exact Submodule.zero_mem _
-    · exact Submodule.mem_span_singleton_self _
-  have hclosed : IsClosed (ℂ ∙ (1 : H →L[ℂ] H) : Set (H →L[ℂ] H)) :=
-    Submodule.isClosed_of_finiteDimensional _
-  have hT' : T ∈ (ℂ ∙ (1 : H →L[ℂ] H)) := by
-    rw [← SetLike.mem_coe]
-    refine closure_minimal hsub hclosed ?_
-    rw [M.commutant.closure_span_isStarProjection]
-    exact hTM
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 hT'
-  exact ⟨c, hc.symm⟩
+  have hbot : (VonNeumannAlgebra.adjoin (Set.range π)).commutant = ⊥ :=
+    VonNeumannAlgebra.eq_bot_iff_forall_isStarProjection.2 fun p hpM hp ↦
+      hirr.eq_zero_or_eq_one_of_isIdempotentElem hp.isIdempotentElem
+        (hπ.mem_commutant_adjoin_range_iff.1 hpM)
+  obtain ⟨c, hc⟩ := VonNeumannAlgebra.mem_bot.1 (hbot ▸ hπ.mem_commutant_adjoin_range_iff.2 hT)
+  exact ⟨c, by rw [← hc, Algebra.algebraMap_eq_smul_one]⟩
 
 section Intertwining
 

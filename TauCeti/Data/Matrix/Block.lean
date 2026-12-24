@@ -133,6 +133,8 @@ them.
 * `Matrix.toCols₁_one`, `Matrix.toCols₂_one`: the blocks of columns of the identity matrix.
 * `Matrix.toCols₁_mul_fromBlocks`, `Matrix.toCols₂_mul_fromBlocks`: the blocks of columns of a
   product with a block matrix on the right.
+* `Matrix.toRows₁_fromBlocks_mul`, `Matrix.toRows₂_fromBlocks_mul`: the blocks of rows of a
+  product with a block matrix on the left.
 * `Matrix.toRows₁_conjTranspose`, `Matrix.toRows₂_conjTranspose`: the blocks of rows of a conjugate
   transpose are the conjugate transposes of the blocks of columns.
 * `Matrix.toCols₁_toRows₂`, `Matrix.toRows₂_toCols₁` and their six companions: a block of rows
@@ -905,6 +907,22 @@ public theorem toCols₂_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m
     (X * fromBlocks A B C D).toCols₂ = X.toCols₁ * B + X.toCols₂ * D := by
   ext i j
   simp [Matrix.mul_apply, toCols₁, toCols₂]
+
+/-- The first rows of `fromBlocks A B C D * X` are `A * X₁ + B * X₂`, where `X₁` and `X₂` are the
+first and last rows of `X`. -/
+public theorem toRows₁_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
+    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
+    (fromBlocks A B C D * X).toRows₁ = A * X.toRows₁ + B * X.toRows₂ := by
+  ext i j
+  simp [Matrix.mul_apply, toRows₁, toRows₂]
+
+/-- The last rows of `fromBlocks A B C D * X` are `C * X₁ + D * X₂`, where `X₁` and `X₂` are the
+first and last rows of `X`. -/
+public theorem toRows₂_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
+    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
+    (fromBlocks A B C D * X).toRows₂ = C * X.toRows₁ + D * X.toRows₂ := by
+  ext i j
+  simp [Matrix.mul_apply, toRows₁, toRows₂]
 
 end ColsMulFromBlocks
 

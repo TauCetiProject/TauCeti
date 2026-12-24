@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantMultiplication.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.Category.LieAlgCat.Basic
 public import TauCeti.LinearAlgebra.Matrix.ToLin
-import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.Basis.MatrixLinearEquiv
 import Mathlib.Algebra.Lie.NonUnitalNonAssocAlgebra
 
 /-!
@@ -151,41 +151,20 @@ theorem pointsEquiv_mul_apply (S : CommAlgCat.{w} R)
     pointsEquiv b S (q * p) = (pointsEquiv b S p).trans (pointsEquiv b S q) :=
   LieEquiv.ext (pointsEquiv_mul_apply b S q p)
 
-private theorem toMatrix_pointsEquiv_mapPoints {S T : CommAlgCat.{w} R} (φ : S ⟶ T)
-    (q : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) :
-    LinearMap.toMatrix (b.baseChange T) (b.baseChange T)
-      (pointsEquiv b T (HopfAlgebra.mapPoints φ q)).toLinearEquiv.toLinearMap =
-      (LinearMap.toMatrix (b.baseChange S) (b.baseChange S)
-        (pointsEquiv b S q).toLinearEquiv.toLinearMap).map φ.hom := by
-  rw [toMatrix_pointsEquiv, toMatrix_pointsEquiv,
-    GeneralLinear.hopfIdealPointsSubgroupMulEquiv_mapPoints,
-    GeneralLinear.coe_mapHopfIdealPointsSubgroup]
-  ext i j
-  exact Matrix.GeneralLinearGroup.map_apply _ i j _
-
 /-- Coefficient change intertwines the two Lie automorphisms on every tensor. -/
 theorem pointsEquiv_mapPoints {S T : CommAlgCat.{w} R} (φ : S ⟶ T)
     (q : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) S) (x : S ⊗[R] L) :
     pointsEquiv b T (HopfAlgebra.mapPoints φ q)
         (LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) x) =
       LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) (pointsEquiv b S q x) := by
-  apply (b.baseChange T).repr.injective
-  ext i
-  have h₁ := congrFun (LinearMap.toMatrix_mulVec_repr (b.baseChange S) (b.baseChange S)
-    (pointsEquiv b S q).toLinearEquiv.toLinearMap x) i
-  have h₂ := congrFun (LinearMap.toMatrix_mulVec_repr (b.baseChange T) (b.baseChange T)
-    (pointsEquiv b T (HopfAlgebra.mapPoints φ q)).toLinearEquiv.toLinearMap
-      (LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) x)) i
-  rw [toMatrix_pointsEquiv_mapPoints] at h₂
-  simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv] at h₁ h₂
-  have coord (z : S ⊗[R] L) (j : Fin n) :
-      (b.baseChange T).repr (LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) z) j =
-        φ ((b.baseChange S).repr z j) := by
+  have hmap (z : S ⊗[R] L) : LieAlgebra.ExtendScalars.map φ.hom (LieHom.id : L →ₗ⁅R⁆ L) z =
+      φ.hom.toLinearMap.rTensor L z := by
+    -- `rTensor` is by definition the tensor product with the identity map.
     rw [LieAlgebra.ExtendScalars.map_apply]
-    exact (b.map_baseChange_repr φ.hom.toLinearMap z j).symm
-  rw [coord, ← h₁, ← h₂]
-  refine Eq.trans ?_ (φ.hom.toRingHom.map_mulVec _ _ i).symm
-  exact congrArg (fun v ↦ Matrix.mulVec _ v i) (funext (coord x))
+    rfl
+  rw [hmap, hmap, pointsEquiv_apply, pointsEquiv_apply,
+    GeneralLinear.hopfIdealPointsSubgroupMulEquiv_mapPoints,
+    GeneralLinear.coe_mapHopfIdealPointsSubgroup, b.rTensor_matrixLinearEquiv_baseChange]
 
 /-- A group isomorphism to automorphisms of the Lie algebra object. -/
 def pointsMulEquiv (S : CommAlgCat.{w} R) :

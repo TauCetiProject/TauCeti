@@ -83,6 +83,7 @@ strongly concave or convex there, by the one-dimensional second-derivative test 
   convex with the same modulus.
 * `StrongConcaveOn.add`, `StrongConcaveOn.smul`: the moduli of a sum add, and a nonnegative
   multiple scales the modulus.
+* `TauCeti.strongConvexOn_sum`: the moduli of a finite sum of strongly convex functions add.
 * `TauCeti.strongConcaveOn_iff_fderiv_fderiv_self_le`: a function twice differentiable on an open
   convex set is `m`-strongly concave exactly when `D²f(x)(v, v) ≤ -m * ‖v‖ ^ 2` everywhere.
 * `ConvexOn.add_le_of_hasFDerivWithinAt`: a convex function lies above its tangent hyperplanes.
@@ -243,6 +244,18 @@ theorem StrongConcaveOn.add {n : ℝ} {g : E → ℝ} (hf : StrongConcaveOn s m 
 theorem StrongConvexOn.add {n : ℝ} {g : E → ℝ} (hf : StrongConvexOn s m f)
     (hg : StrongConvexOn s n g) : StrongConvexOn s (m + n) (f + g) :=
   (UniformConvexOn.add hf hg).mono fun r ↦ le_of_eq <| by simp only [Pi.add_apply]; ring
+
+/-- A finite sum of signed strongly convex functions on a convex set is strongly convex: the moduli
+of the summands add. -/
+theorem TauCeti.strongConvexOn_sum {ι : Type*} {t : Finset ι} {μ : ι → ℝ} {F : ι → E → ℝ}
+    (hs : Convex ℝ s) (hF : ∀ i ∈ t, StrongConvexOn s (μ i) (F i)) :
+    StrongConvexOn s (∑ i ∈ t, μ i) fun x ↦ ∑ i ∈ t, F i x := by
+  induction t using Finset.cons_induction with
+  | empty => simpa only [Finset.sum_empty] using strongConvexOn_zero.2 (convexOn_const 0 hs)
+  | cons a t ha ih =>
+    simp only [Finset.sum_cons]
+    exact (hF a (Finset.mem_cons_self a t)).add
+      (ih fun i hi ↦ hF i (Finset.mem_cons_of_mem hi))
 
 /-- Multiplying a signed strongly concave function by a nonnegative constant multiplies its
 modulus by that constant. -/
