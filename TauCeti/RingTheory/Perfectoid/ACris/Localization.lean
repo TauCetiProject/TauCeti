@@ -138,24 +138,24 @@ theorem closure_nonzero_rationalTateLogarithm_le_comap_galoisAction (g : G) :
 
 /-- Translates of Tate denominators become units in the localization. -/
 theorem isUnit_algebraMap_smul (g : G) (s : Dₜ) :
-    let _ := plusAction hξ G
+    let _ := mulSemiringAction hξ G
     IsUnit (algebraMap (BCrisPlus p ξ) B (g • (s : BCrisPlus p ξ))) := by
   dsimp only
-  rw [plusAction_smul]
+  rw [smul_def]
   exact IsLocalization.map_units B
     (⟨galoisAction hξ g s, by
       exact closure_nonzero_rationalTateLogarithm_le_comap_galoisAction hξ g s.property⟩ : Dₜ)
 
 /-- The action on the Tate-period localization induced by the action on the untilt. -/
 scoped instance instMulSemiringActionLocalization : MulSemiringAction G B :=
-  let _ := plusAction hξ G
+  let _ := mulSemiringAction hξ G
   MulSemiringAction.compHom B
     (TauCeti.IsLocalization.localizationRingEnd B (isUnit_algebraMap_smul hξ))
 
 private theorem smul_eq_localizationRingEnd (g : G) (x : B) :
-    let _ := plusAction hξ G
+    let _ := mulSemiringAction hξ G
     g • x = TauCeti.IsLocalization.localizationRingEnd B (isUnit_algebraMap_smul hξ) g x :=
-  let _ := plusAction hξ G
+  let _ := mulSemiringAction hξ G
   (MulAction.compHom_smul_def
     (TauCeti.IsLocalization.localizationRingEnd B (isUnit_algebraMap_smul hξ)) g x).trans
     (RingHom.smul_def _ _ _)
@@ -165,9 +165,9 @@ private theorem smul_eq_localizationRingEnd (g : G) (x : B) :
 theorem smul_algebraMap (g : G) (x : BCrisPlus p ξ) :
     g • algebraMap (BCrisPlus p ξ) B x =
       algebraMap (BCrisPlus p ξ) B (galoisAction hξ g x) := by
-  let _ := plusAction hξ G
+  let _ := mulSemiringAction hξ G
   rw [smul_eq_localizationRingEnd, TauCeti.IsLocalization.localizationRingEnd_algebraMap,
-    plusAction_smul]
+    smul_def]
 
 /-- The localized action sends a fraction to the fraction of the two Galois translates. -/
 @[simp]
@@ -175,12 +175,12 @@ theorem smul_mk' (g : G) (a : BCrisPlus p ξ) (s : Dₜ) :
     g • IsLocalization.mk' B a s = IsLocalization.mk' (M := Dₜ) B (galoisAction hξ g a)
       ⟨galoisAction hξ g s, by
         exact closure_nonzero_rationalTateLogarithm_le_comap_galoisAction hξ g s.property⟩ := by
-  let _ := plusAction hξ G
+  let _ := mulSemiringAction hξ G
   rw [smul_eq_localizationRingEnd, TauCeti.IsLocalization.localizationRingEnd_mk' _ _ g a s
     (by
-      rw [plusAction_smul]
+      rw [smul_def]
       exact closure_nonzero_rationalTateLogarithm_le_comap_galoisAction hξ g s.property)]
-  simp only [plusAction_smul]
+  simp only [smul_def]
 
 scoped instance instSMulCommClassLocalization : SMulCommClass G ℚ_[p] B where
   smul_comm g a x := by
@@ -211,8 +211,8 @@ theorem localizedUnramifiedAlgebra_algebraMap_apply (x : K(p, k)) :
   dsimp only
   rw [localizedUnramifiedAlgebra, RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
 
-/-- For a fixed Cohen inclusion the action commutes with the unramified scalar action
-used to form crystalline period invariants. -/
+/-- If every group element fixes the Cohen inclusion `ι` pointwise, the action commutes
+with the unramified scalar action on the Tate-period localization. -/
 theorem smulCommClass_unramifiedConstants (hι : ∀ (g : G) w, g • ι w = ι w) :
     let _ := localizedUnramifiedAlgebra hξ ι
     SMulCommClass G K(p, k) B := by
