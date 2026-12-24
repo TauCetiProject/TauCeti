@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Independence.IdenticallyDistributed
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Laws of finite sums of independent random variables
@@ -20,11 +21,10 @@ An independent natural-valued count gives the mixture of these convolution power
 the random-sum construction underlying compound Poisson laws; the count may have any law,
 and zero counts select the empty sum.
 
-For a finite product of copies of a σ-finite measure `μ`, the law of the sum of the coordinates is
-the convolution power as well (`MeasureTheory.Measure.map_sum_pi_eq_convolutionPower`). The file
-gives the mass of the event that this sum lies in a set (`MeasureTheory.Measure.pi_setOf_sum_mem`),
-and of this event together with a prescribed value of one coordinate
-(`MeasureTheory.Measure.pi_setOf_eq_and_sum_mem`).
+For independent variables of common law `μ`, realized as the coordinates of an infinite product, the
+file also computes the probability of prescribing some of them together with the sum of a finite
+number of them (`MeasureTheory.Measure.infinitePi_setOf_sum_mem_inter_setOf_forall_eq`). This is the
+starting point for the law of independent variables conditioned on the value of their sum.
 -/
 
 public section
@@ -32,7 +32,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped MeasureTheory
+open scoped MeasureTheory NNReal ENNReal
 
 namespace ProbabilityTheory
 
@@ -92,60 +92,92 @@ theorem hasLaw_finset_sum_infinitePi_convolutionPower {ι : Type*} (μ : Measure
   simpa only [Finset.sum_fn] using
     hiid.iIndepFun.hasLaw_finset_sum_convolutionPower hiid.hasLaw s
 
-/-- Summing the coordinates of a finite product of a σ-finite measure gives its convolution
+/-- Under an infinite product of copies of `μ`, the sum of the coordinates in a finite set `s` lies
+in a set `T` with probability the mass of `T` under the convolution power of `μ` of exponent `#s`,
+for a set `T` that is null-measurable for this convolution power. -/
+theorem infinitePi_setOf_sum_mem {ι : Type*} (μ : Measure α) [IsProbabilityMeasure μ]
+    (s : Finset ι) {T : Set α} (hT : NullMeasurableSet T (μ.convolutionPower s.card)) :
+    infinitePi (fun _ : ι ↦ μ) {x | ∑ i ∈ s, x i ∈ T} = μ.convolutionPower s.card T := by
+  have hlaw := hasLaw_finset_sum_infinitePi_convolutionPower μ s
+  rw [← hlaw.map_eq] at hT ⊢
+  exact (map_apply₀ hlaw.aemeasurable hT).symm
+
+/-- **Prescribed coordinates and a sum.** Under an infinite product of copies of `μ`, consider the
+event that the coordinates at the distinct places `e a` in a finite set `s` take the values `y a`,
+and that the sum of the coordinates in `s` lies in a set `T`. Its probability is the product of the
+masses of the `y a` and of the probability that the sum of the other `#s - card κ` coordinates
+completes `∑ a, y a` to an element of `T`. It does not depend on the places. The set of these
+completing values has to be null-measurable for the law of the sum of the other coordinates, which
+holds when `T` is measurable. -/
+theorem infinitePi_setOf_sum_mem_inter_setOf_forall_eq {ι κ : Type*} [Fintype κ] (μ : Measure α)
+    [IsProbabilityMeasure μ] {e : κ → ι} (he : Function.Injective e) {s : Finset ι}
+    (hes : ∀ a, e a ∈ s) (y : κ → α) {T : Set α}
+    (hT : NullMeasurableSet {r | r + ∑ a, y a ∈ T}
+      (μ.convolutionPower (s.card - Fintype.card κ))) :
+    infinitePi (fun _ : ι ↦ μ) ({x | ∑ i ∈ s, x i ∈ T} ∩ {x | ∀ a, x (e a) = y a}) =
+      (∏ a, μ {y a}) *
+        μ.convolutionPower (s.card - Fintype.card κ) {r | r + ∑ a, y a ∈ T} := by
+  classical
+  let S : Finset ι := Finset.univ.map ⟨e, he⟩
+  have hmem (a : κ) : e a ∈ S := Finset.mem_map_of_mem _ (Finset.mem_univ a)
+  have hS : S ⊆ s := fun i hi ↦ by
+    obtain ⟨a, -, rfl⟩ := Finset.mem_map.1 hi
+    exact hes a
+  let R : Finset {i // i ∉ S} := (s \ S).subtype (· ∉ S)
+  have hR : R.card = s.card - Fintype.card κ := by
+    rw [Finset.card_subtype, Finset.filter_true_of_mem fun i hi ↦ (Finset.mem_sdiff.1 hi).2,
+      Finset.card_sdiff_of_subset hS, Finset.card_map, Finset.card_univ]
+  -- The prescribed coordinates are the block over `S`, the other ones the complementary block.
+  have hmp := (TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi (fun _ : ι ↦ μ)
+    (· ∈ S)).symm
+  have hset : (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ α) (· ∈ S)).symm ⁻¹'
+      ({x | ∑ i ∈ s, x i ∈ T} ∩ {x | ∀ a, x (e a) = y a}) =
+        {z | ∀ a, z ⟨e a, hmem a⟩ = y a} ×ˢ {w | ∑ i ∈ R, w i ∈ {r | r + ∑ a, y a ∈ T}} := by
+    ext ⟨z, w⟩
+    let x := (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ α) (· ∈ S)).symm (z, w)
+    have hx (a : κ) : x (e a) = z ⟨e a, hmem a⟩ := by
+      simp [x, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, hmem a]
+    have hw : ∑ i ∈ s \ S, x i = ∑ i ∈ R, w i := by
+      rw [← Finset.sum_subtype_of_mem _ fun i hi ↦ (Finset.mem_sdiff.1 hi).2]
+      exact Finset.sum_congr rfl fun i _ ↦ by
+        simp [x, MeasurableEquiv.piEquivPiSubtypeProd_symm_apply, i.property]
+    have hiff : (∑ i ∈ s, x i ∈ T ∧ ∀ a, x (e a) = y a) ↔
+        (∀ a, z ⟨e a, hmem a⟩ = y a) ∧ ∑ i ∈ R, w i + ∑ a, y a ∈ T := by
+      simp only [← hx, and_comm (b := ∀ a, x (e a) = y a)]
+      refine and_congr_right fun hy ↦ ?_
+      rw [← Finset.sum_sdiff hS, hw, Finset.sum_map]
+      simp [hy]
+    exact hiff
+  rw [← hR] at hT ⊢
+  rw [← hmp.measure_preimage_equiv, hset, prod_prod,
+    TauCeti.infinitePi_setOf_forall_eq _ (fun a b h ↦ he (congrArg Subtype.val h)),
+    infinitePi_setOf_sum_mem μ R hT]
+
+/-- Summing the coordinates of a finite product of a finite measure gives its convolution
 power indexed by the cardinality of the product. This includes the empty product. -/
-theorem map_sum_pi_eq_convolutionPower {ι : Type*} [Fintype ι] (μ : Measure α) [SigmaFinite μ] :
+theorem map_sum_pi_eq_convolutionPower {ι : Type*} [Fintype ι] (μ : Measure α)
+    [IsFiniteMeasure μ] :
     (Measure.pi fun _ : ι ↦ μ).map (fun x ↦ ∑ i, x i) =
       μ.convolutionPower (Fintype.card ι) := by
-  have hfin (n : ℕ) : (Measure.pi fun _ : Fin n ↦ μ).map (fun x ↦ ∑ i, x i) =
-      μ.convolutionPower n := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      -- Split off the first coordinate.
-      have hsum : (fun x : Fin (n + 1) → α ↦ ∑ i, x i) =
-          (fun p : α × α ↦ p.1 + p.2) ∘ Prod.map id (fun x : Fin n → α ↦ ∑ i, x i) ∘
-            MeasurableEquiv.piFinSuccAbove (fun _ ↦ α) 0 :=
-        funext fun x ↦ Fin.sum_univ_succAbove x 0
-      rw [hsum, ← map_map (by fun_prop) (by fun_prop), ← map_map (by fun_prop) (by fun_prop),
-        (measurePreserving_piFinSuccAbove (fun _ ↦ μ) 0).map_eq,
-        ← map_prod_map _ _ measurable_id (by fun_prop), map_id, ih, convolutionPower_succ', conv]
-  have he := (TauCeti.measurePreserving_pi_comp_equiv (fun _ : ι ↦ μ)
-    (Fintype.equivFin ι).symm).map_eq
-  rw [← hfin, ← he, map_map (by fun_prop) (by fun_prop)]
-  congr 1
-  exact funext fun x ↦ ((Fintype.equivFin ι).symm.sum_comp x).symm
-
-/-- Under a finite product of copies of a σ-finite measure `μ`, the event that the sum of the
-coordinates lies in a measurable set `T` has the mass of `T` under the convolution power of `μ`
-indexed by the cardinality of the product. -/
-theorem pi_setOf_sum_mem {ι : Type*} [Fintype ι] (μ : Measure α) [SigmaFinite μ] {T : Set α}
-    (hT : MeasurableSet T) :
-    Measure.pi (fun _ : ι ↦ μ) {x | ∑ i, x i ∈ T} = μ.convolutionPower (Fintype.card ι) T :=
-  have hlaw : ProbabilityTheory.HasLaw (fun x : ι → α ↦ ∑ i, x i)
-      (μ.convolutionPower (Fintype.card ι)) (Measure.pi fun _ ↦ μ) :=
-    ⟨by fun_prop, map_sum_pi_eq_convolutionPower μ⟩
-  hlaw.measure_eq (p := (· ∈ T)) hT
-
-/-- **A prescribed coordinate and the sum.** Under a finite product of copies of a σ-finite measure
-`μ`, the event that the coordinate at `i` is `a` and that the sum of all coordinates lies in a
-measurable set `T` has mass `μ {a}` times the mass, under the convolution power of `μ` for the other
-coordinates, of the values that `a` completes to an element of `T`. It does not depend on `i`. -/
-theorem pi_setOf_eq_and_sum_mem {ι : Type*} [Fintype ι] (μ : Measure α) [SigmaFinite μ]
-    (i : ι) (a : α) {T : Set α} (hT : MeasurableSet T) :
-    Measure.pi (fun _ : ι ↦ μ) {x | x i = a ∧ ∑ j, x j ∈ T} =
-      μ {a} * μ.convolutionPower (Fintype.card ι - 1) {r | a + r ∈ T} := by
-  classical
-  have hcard : Fintype.card {j // j ≠ i} = Fintype.card ι - 1 := Set.card_ne_eq i
-  have hT' : MeasurableSet {r | a + r ∈ T} := measurable_const_add a hT
-  rw [← hcard, ← pi_setOf_sum_mem μ hT', ← prod_prod,
-    ← (TauCeti.measurePreserving_piSplitAt (fun _ : ι ↦ μ) i).measure_preimage_equiv]
-  congr 1
-  ext x
-  have hsum : ∑ j, x j = x i + ∑ j : {j // j ≠ i}, x j := Fintype.sum_eq_add_sum_subtype_ne x i
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_prod, Set.mem_singleton_iff,
-    MeasurableEquiv.piSplitAt_apply, hsum]
-  exact and_congr_right fun h ↦ by rw [h]
+  -- Write `μ = c • ν` with `ν` a probability law (`ν = δ₀` when `μ = 0`); both sides scale by
+  -- `c ^ Fintype.card ι`.
+  obtain ⟨c, ν, hν, rfl⟩ : ∃ (c : ℝ≥0) (ν : Measure α), IsProbabilityMeasure ν ∧ μ = c • ν := by
+    rcases eq_zero_or_neZero μ with rfl | hμ
+    · exact ⟨0, Measure.dirac 0, inferInstance, by simp⟩
+    refine ⟨(μ Set.univ).toNNReal, (μ Set.univ)⁻¹ • μ, inferInstance, ?_⟩
+    rw [ENNReal.smul_def, ENNReal.coe_toNNReal (measure_ne_top μ _), smul_smul,
+      ENNReal.mul_inv_cancel (NeZero.ne _) (measure_ne_top μ _), one_smul]
+  have hprob : (Measure.pi fun _ : ι ↦ ν).map (fun x ↦ ∑ i, x i) =
+      ν.convolutionPower (Fintype.card ι) := by
+    have hindep := ProbabilityTheory.iIndepFun_pi (μ := fun _ : ι ↦ ν)
+      (X := fun _ ↦ (id : α → α)) (fun _ ↦ aemeasurable_id)
+    simpa only [Finset.sum_fn, id_eq] using
+      (hindep.hasLaw_sum_convolutionPower fun i ↦
+        (measurePreserving_eval (fun _ : ι ↦ ν) i).hasLaw).map_eq
+  rw [Measure.pi_smul, Measure.map_smul, hprob]
+  · simp only [ENNReal.smul_def, Measure.convolutionPower_smul,
+      Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
+  · exact (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable
 
 /-- Summing an independent sequence up to a separately drawn natural-valued count gives the
 mixture of convolution powers against the count law. No finiteness assumption on that law

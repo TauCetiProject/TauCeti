@@ -344,8 +344,10 @@ numbers add up to `n - r`. -/
 theorem natCast_mul_bgwForestLaw_sum_vertexCount {r n : ℕ} (hrn : r ≤ n) :
     (n : ℝ≥0∞) * bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} =
       r * ν.convolutionPower n {n - r} := by
-  have h := pi_setOf_sum_mem (ι := Fin n) ν (measurableSet_singleton (n - r))
-  simp only [Set.mem_singleton_iff, eq_tsub_iff_add_eq_of_le hrn, Fintype.card_fin] at h
+  have h := infinitePi_setOf_sum_mem ν (Finset.univ : Finset (Fin n))
+    (measurableSet_singleton (n - r)).nullMeasurableSet
+  simp only [infinitePi_eq_pi, Set.mem_singleton_iff, eq_tsub_iff_add_eq_of_le hrn,
+    Finset.card_univ, Fintype.card_fin] at h
   rw [natCast_mul_bgwForestLaw_sum_vertexCount_eq_pi, h]
 
 /-- Let `r ≥ 1` and let `G` be a nonnegative function of words that is invariant under rotations of
@@ -402,13 +404,15 @@ theorem setLIntegral_bgwForestLaw_count_degrees {r n k : ℕ} (h : k + r ≤ n) 
   -- Every offspring number is equal to `k` with the same probability on the event of the sum.
   have hset (i : Fin (n + 1)) : Measure.pi (fun _ : Fin (n + 1) ↦ ν)
       {x | x i = k ∧ ∑ j, x j + r = n + 1} = ν {k} * ν.convolutionPower n {n + 1 - r - k} := by
-    have h' := pi_setOf_eq_and_sum_mem ν i k (measurableSet_singleton (n + 1 - r))
-    have hk : {s | k + s ∈ ({n + 1 - r} : Set ℕ)} = {n + 1 - r - k} := by
+    have h' := infinitePi_setOf_sum_mem_inter_setOf_forall_eq ν (e := fun _ : Unit ↦ i)
+      (Function.injective_of_subsingleton _) (fun _ ↦ Finset.mem_univ i) (fun _ ↦ k)
+      (T := {n + 1 - r}) MeasurableSet.of_discrete.nullMeasurableSet
+    have hk : {s | s + k + r = n + 1} = {n + 1 - r - k} := by
       ext s
       simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
       omega
-    rw [hk, Fintype.card_fin, Nat.add_sub_cancel] at h'
-    simpa only [Set.mem_singleton_iff, eq_tsub_iff_add_eq_of_le (Nat.le_of_add_left_le h)] using h'
+    simpa [infinitePi_eq_pi, hk, eq_tsub_iff_add_eq_of_le (Nat.le_of_add_left_le h),
+      Set.ofPred_and, Set.inter_comm] using h'
   have hcount (x : Fin (n + 1) → ℕ) : ((List.ofFn x).count k : ℝ≥0∞) =
       ∑ i, {x : Fin (n + 1) → ℕ | x i = k}.indicator 1 x := by
     rw [List.count_ofFn]
