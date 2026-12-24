@@ -98,7 +98,7 @@ theorem constantCoeff_oneSubModularLambdaRoot (n : ℕ) :
 theorem oneSubModularLambdaRoot_pow (n : ℕ) [NeZero n] :
     oneSubModularLambdaRoot n ^ n =
       map (Int.castRingHom ℚ) (1 - 16 * modularLambdaCoordinate.toPowerSeries) :=
-  binomialPow_pow_of_nsmul_eq_one constantCoeff_one_sub_sixteen_mul <| by
+  pow_binomialPow_of_nsmul_eq_one constantCoeff_one_sub_sixteen_mul <| by
     rw [nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (NeZero.ne n))]
 
 /-- **Uniqueness of the branch**: for `n ≥ 1`, the branch `v = (1 - 16 x) ^ (1 / n)` is the only

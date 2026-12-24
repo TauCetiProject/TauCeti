@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.RingTheory.HahnSeries.Map
+import Mathlib.RingTheory.Int.Basic
 import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!
@@ -73,6 +74,8 @@ to power series too.
 * `HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow`: the root property
   for power series: a power series some power of which is integral has bounded denominators
   exactly when it is integral.
+* `HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map`: the root property over `ℤ`,
+  for a power series some power of which is the image of an integer power series.
 
 ## References
 
@@ -302,6 +305,23 @@ theorem hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow [CommRin
   intro k
   simpa only [coeff_toPowerSeries_symm] using
     hf.isInteger_coeff_of_isInteger_coeff_pow hn (fun k ↦ by simpa [← map_pow] using hfn k) k
+
+/-- **The root property over `ℤ`.** Let `A` be a domain of characteristic zero, for instance `ℚ`
+or `ℂ`, and `f` a power series over `A` some power `f ^ n`, `n ≠ 0`, of which is the image of an
+integer power series `g`. Then `f` has bounded denominators over `ℤ` exactly when it has integer
+coefficients. -/
+theorem hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map [CommRing A] [IsDomain A]
+    [CharZero A] {f : PowerSeries A} {g : PowerSeries ℤ} {n : ℕ} (hn : n ≠ 0)
+    (hfg : f ^ n = PowerSeries.map (Int.castRingHom A) g) :
+    (ofPowerSeries Γ A f).HasBoundedDenominators ℤ ↔
+      ∀ k, PowerSeries.coeff k f ∈ (Int.castRingHom A).range := by
+  -- `IsInteger ℤ x` is membership in the range of `algebraMap ℤ A = Int.castRingHom A`
+  have hint (x : A) : IsInteger ℤ x ↔ x ∈ (Int.castRingHom A).range := by
+    rw [IsInteger, algebraMap_int_eq, RingHom.mem_rangeS, RingHom.mem_range]
+  refine (hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow hn
+    fun k ↦ ?_).trans (forall_congr' fun k ↦ hint _)
+  rw [hint, hfg, PowerSeries.coeff_map]
+  exact RingHom.mem_range_self _ _
 
 end PowerSeries
 

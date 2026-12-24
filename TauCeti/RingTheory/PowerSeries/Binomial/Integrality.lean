@@ -70,7 +70,8 @@ private theorem exists_binomialPow_inv_eq_one_add_pow_mul {g : S⟦X⟧} (hg₀ 
     simp [Y, w, constantCoeff_binomialPow hf]
   -- `w` is an `n`-th root of `1 + n ^ (j + 2) g`, so `Y` is integral
   have hpow : w ^ n = 1 + (n : S⟦X⟧) ^ (j + 2) * g :=
-    binomialPow_pow_of_nsmul_eq_one hf (by rw [nsmul_eq_mul, mul_inv_cancel₀ (by simpa using hn)])
+    pow_binomialPow_of_nsmul_eq_one hf <| by
+      rw [nsmul_eq_mul, mul_inv_cancel₀ (by simpa using hn)]
   have hreg : IsLeftRegular (n : S⟦X⟧) := fun A B h ↦ by
     have h' : (n : S⟦X⟧) ^ 1 * A = (n : S⟦X⟧) ^ 1 * B := by simpa using h
     rw [hcast, hcast] at h'

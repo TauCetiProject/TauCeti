@@ -25,7 +25,7 @@ exponents `1, 2, 4, 8` for both. Calegari, Dimitrov and Tang observe that these 
 unbounded denominators theorem; this file proves the statement about denominators only.
 
 In both cases a power of the branch is integral, so by the root property of bounded denominators
-(`HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow`) the branch has
+(`HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map`) the branch has
 bounded denominators exactly when it is integral, which happens exactly when `n ∣ 8`
 (`TauCeti.ModularForm.forall_coeff_oneSubModularLambdaRoot_mem_range_iff`,
 `TauCeti.ModularForm.forall_coeff_modularLambdaKummerCoordinate_mem_range_iff`).
@@ -49,28 +49,13 @@ open PowerSeries
 
 namespace TauCeti.ModularForm
 
-/-- The root property over `ℤ ⊆ ℚ`, stated with `Int.castRingHom`: a rational power series `f`
-some power `f ^ n`, `n ≠ 0`, of which has integer coefficients has bounded denominators exactly
-when it has integer coefficients. -/
-private theorem hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map {f : ℚ⟦X⟧} {g : ℤ⟦X⟧}
-    {n : ℕ} (hn : n ≠ 0) (hfg : f ^ n = map (Int.castRingHom ℚ) g) :
-    (HahnSeries.ofPowerSeries ℤ ℚ f).HasBoundedDenominators ℤ ↔
-      ∀ k, coeff k f ∈ (Int.castRingHom ℚ).range := by
-  -- `IsInteger ℤ x` is membership in the range of `algebraMap ℤ ℚ = Int.castRingHom ℚ`
-  have hint (x : ℚ) : IsLocalization.IsInteger ℤ x ↔ x ∈ (Int.castRingHom ℚ).range := by
-    rw [IsLocalization.IsInteger, algebraMap_int_eq, RingHom.mem_rangeS, RingHom.mem_range]
-  refine (HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow hn
-    fun k ↦ ?_).trans (forall_congr' fun k ↦ hint _)
-  rw [hint, hfg, coeff_map]
-  exact RingHom.mem_range_self _ _
-
 /-- **Bounded denominators of the branch `v`**: for `n ≥ 1`, the branch
 `v = (1 - 16 x) ^ (1 / n)` of `(1 - λ) ^ (1 / n)` has bounded denominators exactly when `n ∣ 8`.
 Since `vⁿ` is integral, bounded denominators force `v` to be integral. -/
 theorem hasBoundedDenominators_oneSubModularLambdaRoot_iff (n : ℕ) [NeZero n] :
     (HahnSeries.ofPowerSeries ℤ ℚ (oneSubModularLambdaRoot n)).HasBoundedDenominators ℤ ↔
       n ∣ 8 := by
-  rw [hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map (NeZero.ne n)
+  rw [HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map (NeZero.ne n)
     (oneSubModularLambdaRoot_pow n), forall_coeff_oneSubModularLambdaRoot_mem_range_iff]
 
 /-- **Bounded denominators of the branch `u`**: for `n ≥ 1`, the Kummer coordinate `x_n`, with
@@ -79,7 +64,7 @@ integral, bounded denominators force `x_n` to be integral. -/
 theorem hasBoundedDenominators_modularLambdaKummerCoordinate_iff (n : ℕ) [NeZero n] :
     (HahnSeries.ofPowerSeries ℤ ℚ (modularLambdaKummerCoordinate n)).HasBoundedDenominators ℤ ↔
       n ∣ 8 := by
-  rw [hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map (NeZero.ne n)
+  rw [HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map (NeZero.ne n)
     ((modularLambdaKummerCoordinate_pow n).trans (map_expand _ _ _ _).symm),
     forall_coeff_modularLambdaKummerCoordinate_mem_range_iff]
 
