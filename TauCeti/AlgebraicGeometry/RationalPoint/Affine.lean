@@ -60,8 +60,8 @@ theorem Scheme.Hom.isoSpec_hom_comp_specAlgebraMap (f : X ⟶ Spec (.of R)) [IsA
     [Algebra R Γ(X, ⊤)]
     (hf : algebraMap R Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom) :
     X.isoSpec.hom ≫ Spec.algebraMap R Γ(X, ⊤) = f := by
-  rw [Spec.algebraMap, hf, CommRingCat.ofHom_hom, Spec.map_comp, Scheme.isoSpec_hom,
-    ← Scheme.toSpecΓ_naturality_assoc, toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
+  rw [Scheme.isoSpec_hom]
+  exact Scheme.toSpecΓ_SpecMap_eq_iff.mpr (by rw [hf, CommRingCat.ofHom_hom])
 
 /-- **The points of an affine scheme over `Spec R` with values in an `R`-algebra.** Let
 `f : X ⟶ Spec R` be a morphism from an affine scheme, and give `Γ(X, ⊤)` the `R`-algebra
@@ -141,7 +141,7 @@ theorem Scheme.Hom.specPointsEquivAlgHom_symm_comp_left (f : X ⟶ Spec (.of R))
 
 /-- The points over `Spec R` are the morphisms from `Spec R` with the identity structure
 morphism, since `Spec.algebraMap R R` is the identity. -/
-noncomputable def unitIsoOverMkSpecAlgebraMap :
+private noncomputable def unitIsoOverMkSpecAlgebraMap :
     𝟙_ (Over (Spec (.of R))) ≅ Over.mk (Spec.algebraMap R R) :=
   Over.isoMk (Iso.refl _) (by simp [Spec.algebraMap])
 
