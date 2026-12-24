@@ -45,7 +45,7 @@ on `G` by conjugation.
 
 ## Main results
 
-* `TauCeti.TateCohomology.TateRing.of_cupMul`: the product of homogeneous classes is `cupMul`.
+* `TauCeti.TateCohomology.TateRing.of_mul_of`: the product of homogeneous classes is `cupMul`.
 * `TauCeti.TateCohomology.TateRing.of_mul_comm`: graded commutativity.
 * `TauCeti.TateCohomology.TateRing.nsmul_eq_zero`: a natural number that is zero in `R` kills
   `Ĥ*(G, R)`.
@@ -170,13 +170,20 @@ theorem trivialGRing_mul {p q : ℤ} (x : tateCohomology (Rep.trivial k G R) p)
   (TauCeti.ModuleCat.gRingOfHomogeneous_gMul _ trivialOneHom
     (fun p q ↦ cupMulHom p q (p + q) rfl) _ _ _ x y).trans (cupMulHom_tmul rfl x y)
 
-/-- **The product of homogeneous classes in the Tate cohomology ring is `cupMul`**, in any degree
-`r` equal to the sum of the degrees. -/
+/-- **The product of homogeneous classes in the Tate cohomology ring is `cupMul`.** -/
+@[simp]
+theorem TateRing.of_mul_of {p q : ℤ} (x : tateCohomology (Rep.trivial k G R) p)
+    (y : tateCohomology (Rep.trivial k G R) q) :
+    TateRing.of p x * TateRing.of q y = TateRing.of (p + q) (cupMul R p q (p + q) rfl x y) := by
+  rw [DirectSum.of_mul_of, trivialGRing_mul]
+
+/-- The class `cupMul x y`, in any degree `r` equal to the sum of the degrees of `x` and `y`, is the
+product of `x` and `y` in the Tate cohomology ring. -/
 theorem TateRing.of_cupMul {p q r : ℤ} (h : p + q = r)
     (x : tateCohomology (Rep.trivial k G R) p) (y : tateCohomology (Rep.trivial k G R) q) :
     TateRing.of r (cupMul R p q r h x y) = TateRing.of p x * TateRing.of q y := by
   subst h
-  rw [DirectSum.of_mul_of, trivialGRing_mul]
+  rw [TateRing.of_mul_of]
 
 /-- **Graded commutativity of the Tate cohomology ring** of a commutative algebra:
 `x y = (-1)^(p q) y x` for `x` of degree `p` and `y` of degree `q`. -/
@@ -210,6 +217,7 @@ theorem trivialGAlgebra_toFun (c : k) :
     (fun p q ↦ cupMulHom p q (p + q) rfl) _ _ _ c).trans (trivialOneHom_apply c)
 
 /-- The scalar `c` in the Tate cohomology ring is the class `c • 1` of degree zero. -/
+@[simp]
 theorem TateRing.algebraMap_apply (c : k) :
     algebraMap k (TateRing k G R) c = TateRing.of 0 (c • trivialOne R) := by
   rw [DirectSum.algebraMap_apply, trivialGAlgebra_toFun]
@@ -274,9 +282,8 @@ theorem mapTateRing_refl : mapTateRing k R (MulEquiv.refl G) = AlgHom.id k _ := 
 theorem mapTateRing_trans (e : G ≃* H) (f : H ≃* K) :
     mapTateRing k R (e.trans f) = (mapTateRing k R f).comp (mapTateRing k R e) := by
   refine AlgHom.ext fun x ↦ DFinsupp.ext fun r ↦ (mapTateRing_apply _ x r).trans ?_
-  rw [AlgHom.comp_apply, mapTateRing_apply, mapTateRing_apply, ← ModuleCat.comp_apply,
-    ← TateCohomology.map_comp]
-  exact ConcreteCategory.congr_hom (TateCohomology.map_congr rfl (by simp) r) (x r)
+  rw [AlgHom.comp_apply, mapTateRing_apply, mapTateRing_apply, ← ModuleCat.comp_apply]
+  exact ConcreteCategory.congr_hom (map_comp_map _ _ rfl _ (by simp) r).symm (x r)
 
 end Map
 
