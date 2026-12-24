@@ -42,7 +42,7 @@ public section
 
 namespace Module.End
 
-variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+variable {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- If every `f i` shifts `F k` into `F (k + 1)` and `F N = ⊥`, then `F (N - d) ≤ wordKer f d`
 for every `d ≤ N`. -/
