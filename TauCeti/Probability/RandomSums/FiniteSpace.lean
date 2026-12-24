@@ -44,6 +44,14 @@ abbrev finiteCoefficientSpace (hν : MemLp id p ν) (ι X : Type*) [Fintype ι]
   LinearMap.range (synthesisLp (X := X) fun i : ι ↦
     hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i))
 
+/-- Synthesis along the independent coordinate functions realizes the product-law norm. -/
+theorem eNorm_synthesisLp_coordinates (hν : MemLp id p ν) (x : ι → X) :
+    ‖synthesisLp (X := X) (fun i : ι ↦
+      hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)) x‖ₑ =
+        lawNorm ν p x := by
+  simp only [enorm_synthesisLp, jointSumNorm_def, lawNorm_def, Function.comp_apply,
+    id_eq, Function.eval]
+
 variable [ν.IsNegInvariant]
 
 /-- Finite tuples identify linearly with the finite coefficient space of a sign-symmetric law
@@ -58,9 +66,7 @@ def finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) :
     apply LinearMap.ker_eq_bot'.mpr
     intro x hx
     have hz : lawNorm ν p x = 0 := by
-      have he := enorm_synthesisLp ha x
-      rw [hx, eNorm_zero, jointSumNorm_def] at he
-      simpa only [lawNorm_def, Function.comp_apply, id_eq, Function.eval] using he.symm
+      rw [← eNorm_synthesisLp_coordinates hν, hx, eNorm_zero]
     exact (lawNorm_eq_zero_iff h0).mp hz
   exact LinearEquiv.ofInjective (synthesisLp (X := X) ha) hinj
 
@@ -70,13 +76,19 @@ theorem finiteCoefficientEquiv_apply (hν : MemLp id p ν) (h0 : eLpNorm id p ν
       hν.comp_measurePreserving
         (measurePreserving_eval (fun _ : ι ↦ ν) i)).rangeRestrict x := (rfl)
 
+/-- The underlying `Lp` class of a coefficient tuple is its finite synthesis. -/
+@[simp]
+theorem coe_finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0)
+    (x : ι → X) :
+    (finiteCoefficientEquiv hν h0 x : Lp X p (Measure.pi fun _ : ι ↦ ν)) =
+      synthesisLp (fun i ↦ hν.comp_measurePreserving
+        (measurePreserving_eval (fun _ : ι ↦ ν) i)) x := (rfl)
+
 /-- The coefficient equivalence realizes the random-sum norm on its target. -/
 @[simp]
-theorem enorm_finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) (x : ι → X) :
+theorem eNorm_finiteCoefficientEquiv (hν : MemLp id p ν) (h0 : eLpNorm id p ν ≠ 0) (x : ι → X) :
     ‖finiteCoefficientEquiv (p := p) hν h0 x‖ₑ = lawNorm ν p x := by
-  rw [finiteCoefficientEquiv_apply, ← ofReal_norm, ← Submodule.norm_coe, ofReal_norm]
-  simp only [LinearMap.rangeRestrict, LinearMap.codRestrict_apply]
-  rw [enorm_synthesisLp, jointSumNorm_def, lawNorm_def]
-  rfl
+  rw [← ofReal_norm, ← Submodule.norm_coe, ofReal_norm, coe_finiteCoefficientEquiv,
+    eNorm_synthesisLp_coordinates hν]
 
 end TauCeti

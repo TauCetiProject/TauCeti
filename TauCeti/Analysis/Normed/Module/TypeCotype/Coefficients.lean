@@ -11,9 +11,9 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.PisierDomination
 import TauCeti.MeasureTheory.Function.Lorentz.Distribution
 import TauCeti.MeasureTheory.Function.Lorentz.MixedDomination
-import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteIndex
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
+import TauCeti.Probability.RandomSums.FiniteSpace
 import TauCeti.Probability.RandomSums.UnitRandomization
 
 /-!
@@ -60,8 +60,7 @@ private theorem synthesis_apply (hν : IsUnitLaw ν) (x : ι → E) (a : C(ι, �
 
 private theorem enorm_synthesis (hν : IsUnitLaw ν) (x : ι → E) (a : C(ι, 𝕜)) :
     ‖synthesis (q := q) hν x a‖ₑ = lawNorm ν q (fun i ↦ a i • x i) := by
-  rw [synthesis_apply, enorm_synthesisLp, jointSumNorm_def, lawNorm_def]
-  rfl
+  rw [synthesis_apply, eNorm_synthesisLp_coordinates (hν.memLp_id q)]
 
 private theorem norm_synthesis_le (hν : IsUnitLaw ν) (x : ι → E) :
     ‖synthesis (q := q) hν x‖ ≤ (lawNorm ν q x).toReal := by
