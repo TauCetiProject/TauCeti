@@ -480,11 +480,7 @@ family by scalars. -/
 def canAdjunction :
     can.{max u₁ u₂ v w} R S f ⊣ sectionsFunctor.{max u₁ u₂ v w, max u₁ u₂ v w} R S f :=
   .mkOfHomEquiv
-    { homEquiv _ D :=
-        { toFun g := ModuleCat.ofHom (homEquivSections D g)
-          invFun h := (homEquivSections D).symm h.hom
-          left_inv g := (homEquivSections D).left_inv g
-          right_inv h := ModuleCat.hom_ext ((homEquivSections D).right_inv h.hom) }
+    { homEquiv _ D := (homEquivSections D).trans (ModuleCat.homEquiv (N := .of R D.sections)).symm
       homEquiv_naturality_left_symm g h := homOfSections_comp h.hom g.hom
       homEquiv_naturality_right g h := ModuleCat.hom_ext (homEquivSections_comp g h) }
 
