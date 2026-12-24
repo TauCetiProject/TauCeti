@@ -18,8 +18,10 @@ the regularized phase specify `U t` on the range of `P * (1 - P)`.
 
 An antiunitary polar factor forces `K` to be standard. The range of the regularizer is then
 dense, so the three identities determine the entire family. Conversely every standard subspace
-admits such a triple, given by `StandardSubspace.modularConjugation` and the spectral group
-of `ContinuousLinearMap.exists_unitaryGroup_regularized`.
+admits such a triple. The conjugation is `StandardSubspace.modularConjugation`.
+The strongly continuous unitary group `StandardSubspace.modularGroup` is the spectral
+group of `ContinuousLinearMap.exists_unitaryGroup_regularized`. Both operators fix
+the intersection of the real subspace and its symplectic complement pointwise.
 
 ## References
 
@@ -62,7 +64,7 @@ the modular conjugation and the half-sum of projections of the resulting standar
 public theorem isBoundedModularData_iff_exists_standardSubspace :
     K.IsBoundedModularData J P U ↔
       ∃ S : StandardSubspace H, S.toClosedSubmodule = K ∧ J = S.modularConjugation ∧
-        P = (2 : ℝ)⁻¹ • S.toClosedSubmodule.projectionSum ∧
+        P = S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart ∧
         (let : CStarAlgebra (H →L[ℂ] H) := CStarAlgebra.mk
          ∀ t v, U t (P (v - P v)) = cfc (regularizedMultiplier t) P v) := by
   rw [isBoundedModularData_iff]
@@ -78,60 +80,78 @@ public theorem isBoundedModularData_iff_exists_standardSubspace :
       DFunLike.coe_injective ((funext hj).trans S.coe_modularConjugation.symm)
     refine ⟨S, rfl, e, ?_, hu⟩
     ext v
-    rw [hp, smul_apply, projectionSum_apply]
+    rw [hp, complexLinearPart_starProjection_apply]
   · rintro ⟨S, rfl, rfl, rfl, hu⟩
-    refine ⟨congrFun S.coe_modularConjugation, ?_, hu⟩
-    intro v
-    rw [smul_apply, projectionSum_apply]
+    exact ⟨congrFun S.coe_modularConjugation,
+      S.toClosedSubmodule.complexLinearPart_starProjection_apply, hu⟩
 
 namespace IsBoundedModularData
 
+variable (h : K.IsBoundedModularData J P U)
+include h
+
+/-- The bounded resolvent is self-adjoint. -/
+public theorem isSelfAdjoint : IsSelfAdjoint P := by
+  obtain ⟨S, _, _, rfl, _⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
+  exact S.toClosedSubmodule.complexLinearPart_starProjection_nonneg.isSelfAdjoint
+
+/-- Regularization determines the modular unitaries by the Borel phase of the resolvent. -/
+public theorem apply_eq_borelCalculus [IsStarNormal P] (t : ℝ) (v : H) :
+    U t v = P.borelCalculus (P.borelPhase t) v := by
+  obtain ⟨S, _, _, he, hu⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
+  have hd : DenseRange (fun x : H => P (x - P x)) := by
+    rw [he]
+    exact S.denseRange_complexLinearPart_starProjection_mul_one_sub
+  exact DFunLike.congr_fun (P.eq_borelCalculus_of_regularized hd
+    (U t).toContinuousLinearEquiv.toContinuousLinearMap t (hu t) _ (fun _ _ _ => rfl)) v
+
 /-- The three identities determine the conjugation, the resolvent and every modular unitary. -/
 public theorem unique {J' : H ≃ₗᵢ⋆[ℂ] H} {P' : H →L[ℂ] H} {U' : ℝ → H ≃ₗᵢ[ℂ] H}
-    (h : K.IsBoundedModularData J P U) (h' : K.IsBoundedModularData J' P' U') :
-    J = J' ∧ P = P' ∧ U = U' := by
-  obtain ⟨S, rfl, rfl, rfl, hu⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
-  obtain ⟨T, e, rfl, rfl, hu'⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h'
-  obtain rfl := StandardSubspace.toClosedSubmodule_inj.mp e
-  refine ⟨rfl, rfl, ?_⟩
+    (h' : K.IsBoundedModularData J' P' U') : J = J' ∧ P = P' ∧ U = U' := by
+  obtain ⟨hj, hp, _⟩ := isBoundedModularData_iff.mp h
+  obtain ⟨hj', hp', _⟩ := isBoundedModularData_iff.mp h'
+  have e : P = P' := ContinuousLinearMap.ext fun v => (hp v).trans (hp' v).symm
+  refine ⟨LinearIsometryEquiv.ext fun v => (hj v).trans (hj' v).symm, e, ?_⟩
+  subst P'
+  let := h.isSelfAdjoint.isStarNormal
   funext t
-  apply DFunLike.coe_injective
-  apply T.denseRange_half_projectionSum_mul_one_sub.equalizer (U t).continuous (U' t).continuous
-  funext v
-  simp only [Function.comp_apply, mul_apply_eq_comp, sub_apply, one_apply_eq_self, hu, hu']
+  exact LinearIsometryEquiv.ext fun v =>
+    (h.apply_eq_borelCalculus t v).trans (h'.apply_eq_borelCalculus t v).symm
 
-/-- The regularized family is a strongly continuous unitary group given by the Borel phase. -/
-public theorem unitaryGroup (h : K.IsBoundedModularData J P U) :
-    (∀ v, U 0 v = v) ∧ (∀ s t v, U (s + t) v = U s (U t v)) ∧
-      (∀ v, Continuous (fun t => U t v)) ∧
-      ∃ hp : IsSelfAdjoint P,
-        let : IsStarNormal P := hp.isStarNormal
-        ∀ t v, U t v = P.borelCalculus (P.borelPhase t) v := by
-  obtain ⟨S, hs, hj, he, _⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
-  have hp : IsSelfAdjoint P := by
-    rw [he]
-    exact IsSelfAdjoint.smul (IsSelfAdjoint.all _)
-      S.toClosedSubmodule.projectionSum_nonneg.isSelfAdjoint
-  let := hp.isStarNormal
-  obtain ⟨V, zero, add, cont, reg, phase⟩ := P.exists_unitaryGroup_regularized
-  have hv : K.IsBoundedModularData J P V :=
-    isBoundedModularData_iff_exists_standardSubspace.mpr ⟨S, hs, hj, he, reg⟩
-  rw [(h.unique hv).2.2]
-  exact ⟨zero, add, cont, hp, phase⟩
+/-- The unitary at time zero acts as the identity. -/
+public theorem map_zero_apply (v : H) : U 0 v = v := by
+  let := h.isSelfAdjoint.isStarNormal
+  rw [h.apply_eq_borelCalculus, ContinuousLinearMap.borelPhase_zero, map_one, one_apply_eq_self]
 
-/-- Both the conjugation and the modular unitaries fix the intersection of the subspace
-and its symplectic complement pointwise. -/
-public theorem fixed_of_mem_symplComp (h : K.IsBoundedModularData J P U) {x : H}
-    (hx : x ∈ K) (hy : x ∈ K.symplComp) : J x = x ∧ ∀ t, U t x = x := by
-  obtain ⟨S, rfl, rfl, he, _⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
-  refine ⟨S.modularConjugation_eq_self_of_mem_symplComp hx hy, ?_⟩
-  intro t
-  obtain ⟨_, _, _, hp, phase⟩ := h.unitaryGroup
-  let := hp.isStarNormal
+/-- Addition of modular times corresponds to composition. -/
+public theorem map_add_apply (s t : ℝ) (v : H) : U (s + t) v = U s (U t v) := by
+  let := h.isSelfAdjoint.isStarNormal
+  simp only [h.apply_eq_borelCalculus, ContinuousLinearMap.borelPhase_add, map_mul,
+    mul_apply_eq_comp]
+
+/-- Each vector has a continuous orbit under modular time. -/
+public theorem continuous_apply (v : H) : Continuous (fun t => U t v) := by
+  let := h.isSelfAdjoint.isStarNormal
+  obtain ⟨V, _, _, cont, _, phase⟩ := P.exists_unitaryGroup_regularized
+  simp_rw [h.apply_eq_borelCalculus, ← phase]
+  exact cont v
+
+/-- The conjugation fixes the intersection of the subspace and its symplectic complement. -/
+public theorem conj_apply_eq_self_of_mem_symplComp {x : H}
+    (hx : x ∈ K) (hy : x ∈ K.symplComp) : J x = x := by
+  obtain ⟨S, rfl, rfl, _, _⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
+  exact S.modularConjugation_eq_self_of_mem_symplComp hx hy
+
+/-- The modular unitaries fix the intersection of the subspace and its symplectic complement. -/
+public theorem apply_eq_self_of_mem_symplComp {x : H}
+    (hx : x ∈ K) (hy : x ∈ K.symplComp) (t : ℝ) : U t x = x := by
+  obtain ⟨S, rfl, _, he, _⟩ := isBoundedModularData_iff_exists_standardSubspace.mp h
+  let := h.isSelfAdjoint.isStarNormal
   have half : P x = (2 : ℂ)⁻¹ • x := by
-    rw [he, smul_apply, S.toClosedSubmodule.projectionSum_eq_self_of_mem_symplComp hx hy]
+    rw [he, complexLinearPart_starProjection_apply, ← projectionSum_apply,
+      S.toClosedSubmodule.projectionSum_eq_self_of_mem_symplComp hx hy]
     rw [← Complex.coe_smul, Complex.ofReal_inv, Complex.ofReal_ofNat]
-  rw [phase]
+  rw [h.apply_eq_borelCalculus]
   refine Eq.trans (P.borelCalculus_apply_of_apply_eq_smul half _ ?_) (one_smul ℂ x)
   intro z hz
   rw [ContinuousLinearMap.borelPhase_apply, hz]
@@ -140,19 +160,66 @@ public theorem fixed_of_mem_symplComp (h : K.IsBoundedModularData J P U) {x : H}
 end IsBoundedModularData
 end ClosedSubmodule
 
+namespace StandardSubspace
+
+variable (S : StandardSubspace H)
+
+local notation "P" => S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart
+
+/-- The modular unitary group of a standard real subspace, with the phase
+`((1 - s) / s)^(it)` for the spectral parameter of the projection average. -/
+public noncomputable def modularGroup : ℝ → H ≃ₗᵢ[ℂ] H :=
+  let : IsStarNormal P :=
+    S.toClosedSubmodule.complexLinearPart_starProjection_nonneg.isSelfAdjoint.isStarNormal
+  (P).exists_unitaryGroup_regularized.choose
+
+/-- The modular conjugation, projection average and modular group realize the three identities. -/
+public theorem isBoundedModularData :
+    S.toClosedSubmodule.IsBoundedModularData S.modularConjugation P S.modularGroup := by
+  let : IsStarNormal P :=
+    S.toClosedSubmodule.complexLinearPart_starProjection_nonneg.isSelfAdjoint.isStarNormal
+  refine isBoundedModularData_iff_exists_standardSubspace.mpr ⟨S, rfl, rfl, rfl, ?_⟩
+  exact (P).exists_unitaryGroup_regularized.choose_spec.2.2.2.1
+
+/-- The modular group acts by the Borel phase of the projection average. -/
+public theorem modularGroup_apply (t : ℝ) (v : H) :
+    let : IsStarNormal P := S.isBoundedModularData.isSelfAdjoint.isStarNormal
+    S.modularGroup t v = (P).borelCalculus ((P).borelPhase t) v := by
+  intro inst
+  exact S.isBoundedModularData.apply_eq_borelCalculus t v
+
+/-- The time-zero modular unitary acts as the identity. -/
+@[simp] public theorem modularGroup_zero_apply (v : H) : S.modularGroup 0 v = v :=
+  S.isBoundedModularData.map_zero_apply v
+
+/-- Addition of times corresponds to composition of the modular unitaries. -/
+@[simp] public theorem modularGroup_add_apply (s t : ℝ) (v : H) :
+    S.modularGroup (s + t) v = S.modularGroup s (S.modularGroup t v) :=
+  S.isBoundedModularData.map_add_apply s t v
+
+/-- The modular group is strongly continuous. -/
+public theorem continuous_modularGroup_apply (v : H) : Continuous (fun t => S.modularGroup t v) :=
+  S.isBoundedModularData.continuous_apply v
+
+/-- The modular group fixes the intersection with the symplectic complement pointwise. -/
+public theorem modularGroup_apply_eq_self_of_mem_symplComp {x : H} (hx : x ∈ S.toClosedSubmodule)
+    (hy : x ∈ S.toClosedSubmodule.symplComp) (t : ℝ) : S.modularGroup t x = x :=
+  S.isBoundedModularData.apply_eq_self_of_mem_symplComp hx hy t
+
 /-- Every standard real subspace has a unique triple of bounded modular data. -/
-public theorem StandardSubspace.existsUnique_boundedModularData (S : StandardSubspace H) :
+public theorem existsUnique_isBoundedModularData :
     ∃! d : (H ≃ₗᵢ⋆[ℂ] H) × (H →L[ℂ] H) × (ℝ → H ≃ₗᵢ[ℂ] H),
       S.toClosedSubmodule.IsBoundedModularData d.1 d.2.1 d.2.2 := by
-  let K := S.toClosedSubmodule
-  let P := (2 : ℝ)⁻¹ • K.projectionSum
-  have hp : IsSelfAdjoint P :=
-    IsSelfAdjoint.smul (IsSelfAdjoint.all _) K.projectionSum_nonneg.isSelfAdjoint
-  let := hp.isStarNormal
-  obtain ⟨U, _, _, _, hu, _⟩ := P.exists_unitaryGroup_regularized
-  have h : K.IsBoundedModularData S.modularConjugation P U :=
-    isBoundedModularData_iff_exists_standardSubspace.mpr ⟨S, rfl, rfl, rfl, hu⟩
-  refine ⟨⟨S.modularConjugation, P, U⟩, h, ?_⟩
+  refine ⟨⟨S.modularConjugation, P, S.modularGroup⟩, S.isBoundedModularData, ?_⟩
   rintro ⟨J', P', U'⟩ h'
-  obtain ⟨hj, hp', hu'⟩ := h'.unique h
-  exact Prod.ext hj (Prod.ext hp' hu')
+  obtain ⟨hj, hp, hu⟩ := h'.unique S.isBoundedModularData
+  exact Prod.ext hj (Prod.ext hp hu)
+
+end StandardSubspace
+
+/-- Any unitary family satisfying the modular identities for a standard subspace is
+its modular group. -/
+public theorem ClosedSubmodule.IsBoundedModularData.eq_modularGroup
+    {S : StandardSubspace H} {J : H ≃ₗᵢ⋆[ℂ] H} {P : H →L[ℂ] H} {U : ℝ → H ≃ₗᵢ[ℂ] H}
+    (h : S.toClosedSubmodule.IsBoundedModularData J P U) : U = S.modularGroup :=
+  (h.unique S.isBoundedModularData).2.2

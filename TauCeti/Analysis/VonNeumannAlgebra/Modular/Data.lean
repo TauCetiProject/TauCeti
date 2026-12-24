@@ -24,16 +24,27 @@ namespace VonNeumannAlgebra
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
     {M : VonNeumannAlgebra H} {Ω : H}
 
+/-- The modular conjugation of the standard orbit subspace fixes the given vector. -/
+@[simp] public theorem modularConjugation_standardSubspace_apply_self (hc : M.IsCyclic Ω)
+    (hs : M.IsSeparating Ω) : (standardSubspace hc hs).modularConjugation Ω = Ω :=
+  (standardSubspace hc hs).modularConjugation_eq_self_of_mem_symplComp (by simp) (by simp)
+
+/-- The modular group of the standard orbit subspace fixes the given vector. -/
+@[simp] public theorem modularGroup_standardSubspace_apply_self (hc : M.IsCyclic Ω)
+    (hs : M.IsSeparating Ω) (t : ℝ) : (standardSubspace hc hs).modularGroup t Ω = Ω :=
+  (standardSubspace hc hs).modularGroup_apply_eq_self_of_mem_symplComp (by simp) (by simp) t
+
 /-- The conjugation and modular unitaries in the unique bounded modular data of a cyclic
 separating vector fix that vector. -/
-public theorem existsUnique_boundedModularData (hc : M.IsCyclic Ω) (hs : M.IsSeparating Ω) :
+public theorem existsUnique_isBoundedModularData (hc : M.IsCyclic Ω) (hs : M.IsSeparating Ω) :
     ∃! d : (H ≃ₗᵢ⋆[ℂ] H) × (H →L[ℂ] H) × (ℝ → H ≃ₗᵢ[ℂ] H),
       (M.selfAdjointOrbitClosure Ω).IsBoundedModularData d.1 d.2.1 d.2.2 ∧
         d.1 Ω = Ω ∧ ∀ t, d.2.2 t Ω = Ω := by
-  have ex := (standardSubspace hc hs).existsUnique_boundedModularData
+  have ex := (standardSubspace hc hs).existsUnique_isBoundedModularData
   rw [toClosedSubmodule_standardSubspace] at ex
   refine (existsUnique_congr ?_).mp ex
   intro d
-  exact ⟨fun h => ⟨h, h.fixed_of_mem_symplComp (by simp) (by simp)⟩, And.left⟩
+  exact ⟨fun h => ⟨h, h.conj_apply_eq_self_of_mem_symplComp (by simp) (by simp),
+    h.apply_eq_self_of_mem_symplComp (by simp) (by simp)⟩, And.left⟩
 
 end VonNeumannAlgebra

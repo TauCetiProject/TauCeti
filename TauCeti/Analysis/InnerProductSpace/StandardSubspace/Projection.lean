@@ -60,25 +60,27 @@ public theorem _root_.ClosedSubmodule.injective_starProjection_sub_starProjectio
   rw [← orthogonal_eq_top_iff (K ⊔ K.mulI)ᗮ, orthogonal_orthogonal_eq]
 
 /-- For the projection average `P` of a standard subspace, `P * (1 - P)` has dense range. -/
-public theorem denseRange_half_projectionSum_mul_one_sub :
-    let P := (2 : ℝ)⁻¹ • S.toClosedSubmodule.projectionSum
-    DenseRange ⇑(P * (1 - P)) := by
+public theorem denseRange_complexLinearPart_starProjection_mul_one_sub :
+    let P := S.toClosedSubmodule.toSubmodule.starProjection.complexLinearPart
+    DenseRange (fun v : H => P (v - P v)) := by
   intro P
   let K := S.toClosedSubmodule
-  have hp : IsSelfAdjoint P :=
-    IsSelfAdjoint.smul (IsSelfAdjoint.all _) K.projectionSum_nonneg.isSelfAdjoint
-  have hi := smul_right_injective H (inv_ne_zero (two_ne_zero : (2 : ℝ) ≠ 0))
+  have hp : IsSelfAdjoint P := K.complexLinearPart_starProjection_nonneg.isSelfAdjoint
   have hd : DenseRange P := by
     rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange, hp.adjoint_eq]
-    exact hi.comp (K.injective_projectionSum S.IsCyclic)
+    apply Function.Injective.of_comp (f := fun x : H => (2 : ℝ) • x)
+    have hi := K.injective_projectionSum S.IsCyclic
+    rw [projectionSum_def] at hi
+    exact hi
   have hd' : DenseRange ⇑(1 - P) := by
-    have h' : 1 - P = (2 : ℝ)⁻¹ • ((2 : H →L[ℂ] H) - K.projectionSum) := by
-      rw [smul_sub]
-      congr 1
-      rw [eq_inv_smul_iff₀ two_ne_zero, two_smul, one_add_one_eq_two]
+    have h' : (2 : H →L[ℂ] H) - K.projectionSum = (2 : ℝ) • (1 - P) := by
+      rw [smul_sub, two_smul ℝ (1 : H →L[ℂ] H), one_add_one_eq_two, projectionSum_def]
     rw [← ContinuousLinearMap.adjoint_injective_iff_denseRange,
-      ((IsSelfAdjoint.one _).sub hp).adjoint_eq, h']
-    exact hi.comp (K.injective_two_sub_projectionSum S.IsSeparating)
+      ((IsSelfAdjoint.one _).sub hp).adjoint_eq]
+    apply Function.Injective.of_comp (f := fun x : H => (2 : ℝ) • x)
+    have hi := K.injective_two_sub_projectionSum S.IsSeparating
+    rw [h'] at hi
+    exact hi
   exact hd.comp hd' P.continuous
 
 /-- The complex-linear modulus of a standard subspace is injective. -/

@@ -151,6 +151,15 @@ theorem projectionSum_nonneg : 0 ≤ K.projectionSum := by
   exact (Submodule.isSymmetricProjection_starProjection _).isPositive.add
     (Submodule.isSymmetricProjection_starProjection _).isPositive
 
+open scoped ComplexOrder in
+/-- The complex-linear part of the real orthogonal projection is positive. -/
+theorem complexLinearPart_starProjection_nonneg :
+    0 ≤ K.toSubmodule.starProjection.complexLinearPart := by
+  have hp := (ContinuousLinearMap.nonneg_iff_isPositive.mp K.projectionSum_nonneg).smul_of_nonneg
+    (Complex.zero_le_real.mpr (by positivity : (0 : ℝ) ≤ 2⁻¹))
+  rw [Complex.coe_smul, projectionSum_def, inv_smul_smul₀ two_ne_zero] at hp
+  exact ContinuousLinearMap.nonneg_iff_isPositive.mpr hp
+
 /-- Taking the real orthogonal complement reflects the sum about the identity. -/
 @[simp]
 theorem projectionSum_orthogonal : Kᗮ.projectionSum = 2 - K.projectionSum := by
