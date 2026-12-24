@@ -44,7 +44,8 @@ in `CovariantDerivative.curvatureTensor_summand`.
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. II, Interscience,
-  1969, Chapter VII, §1 and §3 (connections induced on subbundles, and the Gauss equation).
+  1969, Chapter VII, §1 and §3 (for submanifolds: frame bundles, covariant differentiation
+  and the second fundamental form).
 -/
 
 public section
@@ -187,11 +188,10 @@ theorem hom_summand_projected_eq_zero [IsManifold I 1 M]
       (fun y ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun z ↦ W z →L[ℝ] W z) y ((ι y).comp (ρ y))) x) :
     (cov.summand ι ρ hι hρι).hom (cov.projected fun y ↦ (ι y).comp (ρ y)) ι x = 0 := by
   ext v a
-  have hs : MDiffAt (T% (extend F a)) x := mdifferentiableAt_extend I F a
-  have h := hom_apply (cov.summand ι ρ hι hρι) (cov.projected fun y ↦ (ι y).comp (ρ y)) (hι x) hs v
-  rw [extend_apply_self, cov.projected_apply_of_apply_eq_self (fun y ↦ by simp [hρι]) hP
-    ((hι x).clm_bundle_apply hs), summand_apply] at h
-  simpa using h
+  rw [hom_apply_eq_extend _ _ (hι x), cov.projected_apply_of_apply_eq_self
+    (fun y ↦ by simp [hρι]) hP ((hι x).clm_bundle_apply (mdifferentiableAt_extend I F a)),
+    summand_apply]
+  simp
 
 end Real
 

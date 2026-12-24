@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Summand
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Projected
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Topology.VectorBundle.FiberNorm
 
 /-!
 # The curvature of the connection induced on a direct summand
@@ -31,7 +32,7 @@ connection `∇ᴾ` on `W`, so this is the Gauss equation of `∇ᴾ` on the ima
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. II, Interscience,
-  1969, Chapter VII, §3 (the Gauss equation).
+  1969, Chapter VII, §4 (the equations of Gauss and Codazzi, for submanifolds).
 -/
 
 public section
@@ -75,13 +76,8 @@ theorem curvatureTensor_summand
           cov.hom cov (fun y ↦ (ι y).comp (ρ y)) x v
             (cov.hom cov (fun y ↦ (ι y).comp (ρ y)) x u (ι x a)))) := by
   -- Norm the fibres of `W` compatibly with their topology, as the projected connection requires.
-  have (x : M) : IsNormableSpace ℝ (W x) :=
-    (VectorBundle.continuousLinearEquivAt ℝ G W x).isNormableSpace
-  have (x : M) : T2Space (W x) := FiberBundle.t2Space G W x
-  let _ (x : M) : SeminormedAddCommGroup (W x) := IsNormableSpace.toSeminormedAddCommGroup ℝ (W x)
-  let _ (x : M) : NormedAddCommGroup (W x) :=
-    NormedAddCommGroup.ofSeparation fun _ hv ↦ (inseparable_zero_iff_norm.2 hv).eq
-  let _ (x : M) : NormedSpace ℝ (W x) := IsNormableSpace.toNormedSpace ℝ (W x)
+  let _ (x : M) : NormedAddCommGroup (W x) := TauCeti.fiberNormedAddCommGroup G x
+  let _ (x : M) : NormedSpace ℝ (W x) := TauCeti.fiberNormedSpace G x
   have hP := hι.clm_bundle_comp hρ
   have := ContMDiffCovariantDerivative.summand cov (n := ∞) (hι.of_le (by simp)) hρ hρι
   have := ContMDiffCovariantDerivative.projected cov hP
