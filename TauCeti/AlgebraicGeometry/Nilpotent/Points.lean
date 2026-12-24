@@ -113,8 +113,9 @@ theorem flip_baseChange_nilpotentConePointVectorEquiv
     (f : {f : Spec (.of A) ⟶ nilpotentCone k H // f.IsOver (Spec (.of k))}) :
     (Module.Dual.baseChange A).flip (nilpotentConePointVectorEquiv k H f : A ⊗[k] 𝔤) =
       (nilpotentConePointEquiv k H f).val := by
-  rw [← LinearMap.tensorComponentEquiv_eq_flip_baseChange]
-  exact LinearEquiv.apply_symm_apply _ _
+  simp only [← LinearMap.tensorComponentEquiv_eq_flip_baseChange, nilpotentConePointVectorEquiv,
+    Equiv.trans_apply, Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply,
+    LinearEquiv.coe_symm_toEquiv, LinearEquiv.apply_symm_apply]
 
 /-- The cone point of a vector `z` has the coordinates of `z` as its linear coordinates. -/
 @[simp]

@@ -180,7 +180,7 @@ theorem semidirectAdjoint_mem_nilpotentConePoints_iff (ρ : Θ →* Aut H)
   simpa using h x⁻¹ hz
 
 /-- Every element of the semidirect product maps the nilpotent cone to itself. -/
-theorem mapsTo_semidirectAdjoint (ρ : Θ →* Aut H)
+theorem mapsTo_semidirectAdjoint_nilpotentConePoints (ρ : Θ →* Aut H)
     (x : WithConv (H →ₐ[k] A) ⋊[pointsAction ρ A] Θ) :
     Set.MapsTo (semidirectAdjoint ρ A x) (nilpotentConePoints k H A) (nilpotentConePoints k H A) :=
   fun _ ↦ (semidirectAdjoint_mem_nilpotentConePoints_iff ρ x).mpr

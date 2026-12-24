@@ -155,8 +155,8 @@ theorem mem_nilpotentConePoints_of_forall_apply_eq_smul [Finite Q]
   have hx : c.toSemidirectHom (w ^ orderOf (η w)) =
       SemidirectProduct.inl (c (w ^ orderOf (η w))) := by
     refine SemidirectProduct.ext (CrossedCocycle.left_toSemidirectHom c _) ?_
-    rw [CrossedCocycle.right_toSemidirectHom, SemidirectProduct.right_inl, map_pow]
-    exact pow_orderOf_eq_one (η w)
+    rw [CrossedCocycle.right_toSemidirectHom, SemidirectProduct.right_inl, map_pow,
+      ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, pow_orderOf_eq_one]
   have h := hN (w ^ orderOf (η w))
   rw [hx, semidirectAdjoint_inl, map_pow (weilUnramifiedHom K _),
     weilUnramifiedHom_apply_of_isArithFrobeniusLift _ hw, Units.val_pow_eq_pow_val] at h
@@ -217,12 +217,14 @@ variable [DiscreteTopology Q]
 `h • (c, N) = (h • c, Ad h N)`. -/
 instance instMulAction : MulAction (WithConv (H →ₐ[k] Λ))
     (LocalCrossedWeilDeligneParameter K ρ η Λ) where
-  smul h D := D.gauge (fun h ↦ mapsTo_semidirectAdjoint ρ (SemidirectProduct.inl h)) h
+  smul h D :=
+    D.gauge (fun h ↦ mapsTo_semidirectAdjoint_nilpotentConePoints ρ (SemidirectProduct.inl h)) h
   one_smul := CrossedWeilDeligneParameter.gauge_one _
   mul_smul := CrossedWeilDeligneParameter.gauge_mul _
 
 theorem smul_eq_gauge (h : WithConv (H →ₐ[k] Λ)) (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
-    h • D = D.gauge (fun h ↦ mapsTo_semidirectAdjoint ρ (SemidirectProduct.inl h)) h :=
+    h • D =
+      D.gauge (fun h ↦ mapsTo_semidirectAdjoint_nilpotentConePoints ρ (SemidirectProduct.inl h)) h :=
   (rfl)
 
 @[simp]
