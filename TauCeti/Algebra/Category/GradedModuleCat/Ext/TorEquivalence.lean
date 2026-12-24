@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.Free
 public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.Algebra.Homology.EulerCharacteristic.ExtEuler.Graded.Basic
-public import TauCeti.Algebra.Homology.Ext.EquivFor
+public import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 
 import Mathlib.Algebra.Category.ModuleCat.Injective
@@ -171,7 +171,10 @@ private theorem gradedEvalAt_add (x₀ : K) {P : GradedModuleCat.{v} 𝒜}
   have h : evalAt hneg h₀ hK hN x₀ (φ + φ') =
       evalAt hneg h₀ hK hN x₀ φ + evalAt hneg h₀ hK hN x₀ φ' := LinearMap.ext fun m ↦ by
     rw [LinearMap.add_apply, evalAt_apply, evalAt_apply, evalAt_apply]
-    exact LinearMap.add_apply φ.hom φ'.hom _
+    -- `rw [ModuleCat.hom_add]` cannot fire here: a pure tensor is an element of
+    -- `(tensorFunctor K).obj P` only after unfolding the functor.
+    exact (LinearMap.congr_fun (ModuleCat.hom_add φ φ') _).trans
+      (LinearMap.add_apply φ.hom φ'.hom _)
   refine hom_ext ?_
   rw [hom_add, gradedEvalAt, hom_ofHom, h]
   exact P.grading.homogeneousPartOfGradedSMul_add N.grading 𝒜 _ _ 0

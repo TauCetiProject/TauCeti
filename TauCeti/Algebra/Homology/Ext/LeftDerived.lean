@@ -14,7 +14,7 @@ import TauCeti.Algebra.Homology.Opposite
 import TauCeti.CategoryTheory.Abelian.Projective.Ext
 
 /-!
-# Ext detects isomorphisms on left derived functors
+# Isomorphisms on left derived functors induce bijections on Ext
 
 Let `T : 𝒜 ⥤ ℬ` be an additive functor between abelian categories, where `𝒜` has projective
 resolutions, and let `E` be an injective object of `ℬ`. Suppose that `Y` is an object of `𝒜` such

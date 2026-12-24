@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 public import TauCeti.CategoryTheory.Subfunctor.Representable
 import TauCeti.Algebra.Category.Grp.Adjunctions
-import TauCeti.Algebra.Homology.Ext.EquivFor
+import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 
 /-!
 # Quotient sieves cut out by a map to an acyclic object

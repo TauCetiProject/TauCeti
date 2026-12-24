@@ -41,6 +41,8 @@ homogeneous pieces, so all of its truncations are zero.
   exactly when `j ≤ p`.
 * `TauCeti.GradedModuleCat.truncationConeIsLimit`: over a nonnegatively graded algebra, every
   graded module is the limit of its truncations.
+* `TauCeti.GradedModuleCat.kernelObj_truncationTower_map_piece_eq_bot`: over a nonnegatively graded
+  algebra, the kernel of `M ⧸ M_{≥ b + n + 1} ⟶ M ⧸ M_{≥ b + n}` is concentrated in degree `b + n`.
 * `TauCeti.GradedModuleCat.prop_of_boundedBelow`: dévissage of bounded-below graded modules to
   modules concentrated in a single degree.
 
@@ -167,11 +169,10 @@ def truncationConeIsLimit (hneg : ∀ i < 0, 𝒜 i = ⊥) (M : GradedModuleCat.
     IsLimit (M.truncationCone b) :=
   IsLimit.ofExistsUnique (M.existsUnique_truncationCone_lift hneg b)
 
-/-! ### Dévissage of bounded-below modules -/
-
-/-- The kernel of the transition from the truncation of `M` below degree `b + n + 1` to the
-truncation below degree `b + n` is concentrated in degree `b + n`. -/
-private theorem kernelObj_truncationTower_map_piece_eq_bot (hneg : ∀ i < 0, 𝒜 i = ⊥)
+/-- Over a nonnegatively graded algebra, the kernel of the transition map from the truncation of
+`M` below degree `b + n + 1` to the truncation below degree `b + n` is concentrated in degree
+`b + n`. -/
+theorem kernelObj_truncationTower_map_piece_eq_bot (hneg : ∀ i < 0, 𝒜 i = ⊥)
     (M : GradedModuleCat.{v} 𝒜) (b : ℤ) (n : ℕ) {q : ℤ} (hq : q ≠ b + n) :
     (kernelObj ((M.truncationTower b).map (homOfLE n.le_succ).op)).grading.piece q = ⊥ := by
   rcases lt_or_gt_of_ne hq with hq | hq
@@ -184,6 +185,8 @@ private theorem kernelObj_truncationTower_map_piece_eq_bot (hneg : ∀ i < 0, �
     simp [hx₀]
   · exact InternalGrading.ker_piece_eq_bot _ _
       (M.degreeSpanQuotient_piece_eq_bot (Set.mem_Ici.2 (by push_cast; omega)))
+
+/-! ### Dévissage of bounded-below modules -/
 
 /-- **Dévissage of bounded-below graded modules.** Over a nonnegatively graded algebra, let `P` be
 a property of graded modules which is closed under extensions, holds for every module concentrated

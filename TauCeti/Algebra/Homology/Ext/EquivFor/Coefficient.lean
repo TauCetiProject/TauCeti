@@ -7,12 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
-public import TauCeti.Algebra.Homology.Ext.EquivFor
+public import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 public import TauCeti.CategoryTheory.Limits.Replete
 
 import TauCeti.Algebra.Homology.Ext.CovariantSequence
 import TauCeti.Algebra.Homology.Ext.Product
 import TauCeti.CategoryTheory.Abelian.Replete
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Changing the coefficients of an Ext-equivalence
@@ -82,11 +83,8 @@ theorem isExtEquivFor_iff_of_isLimit_fan {J : Type*} {F : J → 𝒜} {c : Fan F
       exact Ext.comp_assoc _ _ _ (zero_add n) (add_zero n) (by lia)
     rw [← (Ext.addEquivProduct X' hc n).bijective.of_comp_iff', hsq,
       Function.Bijective.of_comp_iff _ (Ext.addEquivProduct X hc n).bijective]
-  simp only [isExtEquivFor_iff, key]
-  refine ⟨fun h j n ↦ ⟨Pi.map_injective.1 (h n).1 j, fun y ↦ ?_⟩, fun h n ↦ .piMap fun j ↦ h j n⟩
-  classical
-  obtain ⟨x, hx⟩ := (h n).2 (Function.update (fun i ↦ (0 : Ext.{t} X' (F i) n)) j y)
-  exact ⟨x j, (congrFun hx j).trans (Function.update_self ..)⟩
+  simp only [isExtEquivFor_iff, key, Pi.map_bijective]
+  exact forall_comm
 
 /-- **Limits of towers of coefficients.** In a replete abelian category, let `c` be a limit cone
 over a tower `⋯ ⟶ F 2 ⟶ F 1 ⟶ F 0` of epimorphisms whose terms have a product. A morphism between

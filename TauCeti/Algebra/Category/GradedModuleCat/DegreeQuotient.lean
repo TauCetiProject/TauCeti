@@ -50,11 +50,6 @@ abbrev degreeQuotient (M : GradedModuleCat.{v} 𝒜) (p : ℤ) : GradedModuleCat
 abbrev degreeQuotientπ (M : GradedModuleCat.{v} 𝒜) (p : ℤ) : M ⟶ M.degreeQuotient p :=
   M.degreeSpanQuotientπ {p}ᶜ
 
-/-- The quotient projection is surjective. -/
-theorem degreeQuotientπ_surjective (M : GradedModuleCat.{v} 𝒜) (p : ℤ) :
-    Function.Surjective (M.degreeQuotientπ p).hom :=
-  M.degreeSpanQuotientπ_surjective _
-
 /-- The degree quotient vanishes outside its specified degree. -/
 theorem degreeQuotient_piece_eq_bot (M : GradedModuleCat.{v} 𝒜) {p q : ℤ} (hq : q ≠ p) :
     (M.degreeQuotient p).grading.piece q = ⊥ :=

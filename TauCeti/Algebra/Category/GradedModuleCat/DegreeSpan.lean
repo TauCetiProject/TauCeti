@@ -123,13 +123,16 @@ def degreeSpanQuotientπ (M : GradedModuleCat.{v} 𝒜) (S : Set ℤ) : M ⟶ M.
 @[simp]
 theorem degreeSpanQuotientπ_eq_zero_iff (M : GradedModuleCat.{v} 𝒜) (S : Set ℤ) (x : M) :
     (M.degreeSpanQuotientπ S).hom x = 0 ↔ x ∈ M.degreeSpan S := by
-  refine (Submodule.Quotient.mk_eq_zero _).trans ?_
-  rw [hom_degreeSpanι, Submodule.range_subtype]
+  unfold degreeSpanQuotientπ degreeSpanQuotient
+  rw [cokernelπ, hom_ofHom, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, hom_degreeSpanι,
+    Submodule.range_subtype]
 
 /-- The projection onto the quotient by a degree span is surjective. -/
 theorem degreeSpanQuotientπ_surjective (M : GradedModuleCat.{v} 𝒜) (S : Set ℤ) :
-    Function.Surjective (M.degreeSpanQuotientπ S).hom :=
-  Submodule.mkQ_surjective _
+    Function.Surjective (M.degreeSpanQuotientπ S).hom := by
+  unfold degreeSpanQuotientπ degreeSpanQuotient
+  rw [cokernelπ, hom_ofHom]
+  exact Submodule.mkQ_surjective _
 
 /-- The projection onto the quotient by a degree span is an epimorphism. -/
 instance (M : GradedModuleCat.{v} 𝒜) (S : Set ℤ) : Epi (M.degreeSpanQuotientπ S) :=
@@ -140,7 +143,8 @@ theorem mem_degreeSpanQuotient_piece_iff (M : GradedModuleCat.{v} 𝒜) (S : Set
     (y : M.degreeSpanQuotient S) :
     y ∈ (M.degreeSpanQuotient S).grading.piece q ↔
       ∃ x ∈ M.grading.piece q, (M.degreeSpanQuotientπ S).hom x = y :=
-  mem_cokernelGrading_piece_iff _
+  ⟨exists_mem_piece_of_surjective _ (M.degreeSpanQuotientπ_surjective S) q,
+    fun ⟨_, hx, hxy⟩ ↦ hxy ▸ map_mem _ hx⟩
 
 /-- The pieces of degree in `S` of the quotient by the degree span of `S` vanish. -/
 @[simp]
