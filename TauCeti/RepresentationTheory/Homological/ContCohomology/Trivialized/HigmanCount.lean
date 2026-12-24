@@ -12,7 +12,6 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # Counting trivialised cocycles through symbols
@@ -29,15 +28,17 @@ the equivariant maps `E × ℤ → V`, and gives finitely many trivialised cocyc
 the equivariant maps `E × ℤ → V`; exactly that many if moreover every family of values satisfying
 the relations is realised and the two counts agree.
 
-For a Higman-projective `V`, the equivariant functions on `X` are counted by the equivariant maps
-`E × ℤ → V` killing torsion, when `E × ℤ` has rank at most the number of `U`-orbits of `X` and
-carries independent forms permuted like them
+For a Higman-projective `V`, take `z ∈ G ⧸ U` and `n : ℕ` such that `a ↦ z • a - n • a` is
+injective on `V` and `z • y - n • y ∈ ℓ • E` whenever the symbols of all translates of `y` vanish;
+this gives the vanishing of equivariant maps assumed above. The equivariant functions on `X` are
+then counted by the equivariant maps `E × ℤ → V` killing torsion, when `E × ℤ` has rank at most
+the number of `U`-orbits of `X` and carries independent forms permuted like them
 (`TauCeti.natCard_equivariantHomsProdInt_torsion_le_ker_eq_natCard_equivariant`). This gives
 finiteness and the upper bound, in
 `TauCeti.ContCohomology.TrivializedCocycles.hasFewTrivializedCocycles_of_isHigmanProjective`.
 Equality, in `TauCeti.ContCohomology.TrivializedCocycles.natCard_eq_pow_of_isHigmanProjective`, also
-needs the realisation of values, and `z • y - n • y ∈ ℓ • E` for the torsion elements `y` of `E`,
-so that every equivariant map kills torsion. In the application to Galois
+needs the realisation of values, and `z • y - n • y ∈ ℓ • E` also for the torsion elements `y` of
+`E`, so that every equivariant map kills torsion. In the application to Galois
 cohomology, the relations come from power residue reciprocity at split primes and the forms from
 Dirichlet's unit theorem.
 

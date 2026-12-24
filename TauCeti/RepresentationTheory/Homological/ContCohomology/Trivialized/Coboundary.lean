@@ -16,9 +16,10 @@ import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 Let `U` be a normal subgroup of finite index of `G` such that the action of `G` on `M` factors
 through `G ⧸ U`, and let `τ` be a Higman trace for `M`: `∑ δ, δ • τ (δ⁻¹ • a) = a`. If the cocycle
 `z` of a trivialised cocycle `(f, z)` vanishes on `U`, it is the coboundary of the average
-`∑ δ, δ • τ (δ⁻¹ • f (δ.out • x₀))` along the orbit of any `x₀`. Hence taking the cocycle maps the
-trivialised cocycles whose cocycle vanishes on `U` onto the coboundaries, and the
-kernel corresponds to the equivariant functions on `X`.
+`∑ δ, δ • τ (δ⁻¹ • f (δ.out • x₀))` along the orbit of any `x₀`. Hence, when `U` is open and
+contains `I` and `X` is nonempty, taking the cocycle maps the trivialised cocycles whose cocycle
+vanishes on `U` onto the coboundaries, and the kernel corresponds to the equivariant functions on
+`X`.
 
 ## Main results
 
