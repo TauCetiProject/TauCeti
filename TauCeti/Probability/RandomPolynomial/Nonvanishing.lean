@@ -66,7 +66,8 @@ theorem lintegral_encard_zeros_eq_zero_of_eqOn (hS : S.PosSemidef)
   simpa [Set.eq_empty_iff_forall_notMem] using hω
 
 /-- A point `x` at which the value vector `(φ i x)ᵢ` has positive variance carries mean number of
-zeros `0`: almost surely `x` is not a zero of `∑ i, a i * φ i`. -/
+zeros `0`. For the almost-sure statement, apply `TauCeti.ae_forall_mem_sum_mul_ne_zero` with
+`B = {x}`. -/
 theorem lintegral_encard_zeros_singleton_eq_zero (hS : S.PosSemidef)
     (ha : HasLaw a (multivariateGaussian 0 S) P) {x : X}
     (hx : 0 < (φ · x) ⬝ᵥ S *ᵥ (φ · x)) :

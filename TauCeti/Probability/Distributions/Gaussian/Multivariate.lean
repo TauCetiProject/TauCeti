@@ -272,16 +272,6 @@ theorem integral_eval_multivariateGaussian [Fintype ι] [DecidableEq ι] (m : Eu
   simpa using (EuclideanSpace.proj (𝕜 := ℝ) i).integral_comp_comm
     (IsGaussian.integrable_id (μ := multivariateGaussian m S))
 
-/-- A coordinate of a multivariate Gaussian vector with nonzero variance almost surely avoids
-any given value. -/
-theorem ae_eval_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
-    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {i : ι} (hi : S i i ≠ 0)
-    (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, x i ≠ c := by
-  have := nullSingletonClass_gaussianReal (μ := m i) (v := (S i i).toNNReal)
-    (by simpa using hS.diag_nonneg.lt_of_ne' hi)
-  exact (measurePreserving_eval_multivariateGaussian hS).quasiMeasurePreserving.ae
-    (Measure.ae_ne _ c)
-
 /-- A linear functional `⟪t, x⟫` of a multivariate Gaussian vector with nonzero variance
 `t ⬝ᵥ S *ᵥ t` almost surely avoids any given value. -/
 theorem ae_inner_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
@@ -291,6 +281,15 @@ theorem ae_inner_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
     (by simpa using (hS.dotProduct_mulVec_nonneg t).lt_of_ne' ht)
   exact (measurePreserving_inner_multivariateGaussian hS t).quasiMeasurePreserving.ae
     (Measure.ae_ne _ c)
+
+/-- A coordinate of a multivariate Gaussian vector with nonzero variance almost surely avoids
+any given value. -/
+theorem ae_eval_ne_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (m : EuclideanSpace ℝ ι) {i : ι} (hi : S i i ≠ 0)
+    (c : ℝ) : ∀ᵐ x ∂multivariateGaussian m S, x i ≠ c := by
+  simpa [EuclideanSpace.inner_single_left] using
+    ae_inner_ne_multivariateGaussian hS m (t := EuclideanSpace.single i 1)
+    (by simpa using hi) c
 
 /-- Each coordinate of a finite Gaussian family has the prescribed mean, without any
 hypothesis on the covariance parameter. -/

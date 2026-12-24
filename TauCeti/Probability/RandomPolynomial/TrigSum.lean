@@ -69,8 +69,8 @@ theorem trigFamily_inr (k : κ) (t : ℝ) : trigFamily σ ν (.inr k) t = σ k *
 /-- Every function of the family is smooth. -/
 theorem contDiff_trigFamily {n : WithTop ℕ∞} (i : κ ⊕ κ) : ContDiff ℝ n (trigFamily σ ν i) := by
   rcases i with k | k
-  · exact contDiff_const.mul (contDiff_cos.comp (contDiff_const.mul contDiff_id))
-  · exact contDiff_const.mul (contDiff_sin.comp (contDiff_const.mul contDiff_id))
+  · rw [funext (trigFamily_inl σ ν k)]; fun_prop
+  · rw [funext (trigFamily_inr σ ν k)]; fun_prop
 
 @[simp]
 theorem deriv_trigFamily_inl (k : κ) (t : ℝ) :
@@ -103,6 +103,7 @@ theorem sum_mul_trigFamily (c : κ ⊕ κ → ℝ) (t : ℝ) :
   exact Finset.sum_congr rfl fun k _ ↦ by ring
 
 /-- The value vector of the family has squared length `∑ k, σ k ^ 2` at every point. -/
+@[simp]
 theorem trigFamily_dotProduct_trigFamily (t : ℝ) :
     (trigFamily σ ν · t) ⬝ᵥ (trigFamily σ ν · t) = ∑ k, σ k ^ 2 := by
   simp only [dotProduct, Fintype.sum_sum_type, trigFamily_inl, trigFamily_inr,
@@ -111,6 +112,7 @@ theorem trigFamily_dotProduct_trigFamily (t : ℝ) :
   linear_combination σ k ^ 2 * cos_sq_add_sin_sq (ν k * t)
 
 /-- The value and derivative vectors of the family are orthogonal at every point. -/
+@[simp]
 theorem trigFamily_dotProduct_deriv_trigFamily (t : ℝ) :
     (trigFamily σ ν · t) ⬝ᵥ (fun i ↦ deriv (trigFamily σ ν i) t) = 0 := by
   simp only [dotProduct, Fintype.sum_sum_type, trigFamily_inl, trigFamily_inr,
@@ -119,6 +121,7 @@ theorem trigFamily_dotProduct_deriv_trigFamily (t : ℝ) :
 
 /-- The derivative vector of the family has squared length `∑ k, ν k ^ 2 * σ k ^ 2` at every
 point. -/
+@[simp]
 theorem deriv_trigFamily_dotProduct_deriv_trigFamily (t : ℝ) :
     (fun i ↦ deriv (trigFamily σ ν i) t) ⬝ᵥ (fun i ↦ deriv (trigFamily σ ν i) t) =
       ∑ k, ν k ^ 2 * σ k ^ 2 := by
@@ -133,11 +136,11 @@ variable [DecidableEq κ]
 
 /-- For independent standard normal coefficients, the Gram expression of the family is the
 constant `(∑ k, σ k ^ 2) * ∑ k, ν k ^ 2 * σ k ^ 2`. -/
+@[simp]
 theorem zeroGram_one_trigFamily (t : ℝ) :
     (1 : Matrix (κ ⊕ κ) (κ ⊕ κ) ℝ).zeroGram (trigFamily σ ν) t =
       (∑ k, σ k ^ 2) * ∑ k, ν k ^ 2 * σ k ^ 2 := by
-  simp [Matrix.zeroGram_def, trigFamily_dotProduct_trigFamily,
-    trigFamily_dotProduct_deriv_trigFamily, deriv_trigFamily_dotProduct_deriv_trigFamily]
+  simp [Matrix.zeroGram_def]
 
 /-- The Gram expression of the family is positive exactly when some product `ν k * σ k` of a
 frequency and its amplitude is nonzero. -/
@@ -160,8 +163,9 @@ variable {σ ν}
 
 /-- **Random trigonometric sums with zero frequencies.** If every product `ν k * σ k` of a
 frequency and its amplitude vanishes and `∑ k, σ k ^ 2 > 0`, then for independent standard
-normal coefficients the random sum `∑ k, σ k * (c (inl k) * cos (ν k * t) + c (inr k) * sin
-(ν k * t))` does not depend on `t`, and its mean number of zeros in any set is `0`. -/
+normal coefficients the mean number of zeros of the random sum
+`∑ k, σ k * (c (inl k) * cos (ν k * t) + c (inr k) * sin (ν k * t))` in any set is `0`. The sum
+does not depend on `t` there, by `TauCeti.trigFamily_eq_of_forall_mul_eq_zero`. -/
 theorem lintegral_encard_trigSum_zeros_eq_zero {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {c : Ω → EuclideanSpace ℝ (κ ⊕ κ)} (hc : HasLaw c (stdGaussian (EuclideanSpace ℝ (κ ⊕ κ))) P)
     (hσ : 0 < ∑ k, σ k ^ 2) (hνσ : ∀ k, ν k * σ k = 0) (B : Set ℝ) :
