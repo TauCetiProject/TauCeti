@@ -112,14 +112,7 @@ theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
       (homOfLE (inf_le_left : W ⊓ V ≤ W)) (homOfLE inf_le_right)
     simp only [rationalFunction_map] at hr
     have hr0 := (r.isUnit.map (X.germToFunctionField (W ⊓ V)).hom).ne_zero
-    have hu : (X.toPlace (k := k) (y : X)).ord (X.germToFunctionField (W ⊓ V) r) = 0 := by
-      rw [← X.algebraMap_germ_eq_germToFunctionField hy',
-        ← X.coe_stalkToPlaceIntegersAlgEquiv (k := k)]
-      apply (Place.isUnit_iff_ord_eq_zero _ ?_).mp
-      · exact (r.isUnit.map (X.presheaf.germ _ _ hy').hom).map
-          (X.stalkToPlaceIntegersAlgEquiv (k := k) (y : X))
-      · rw [X.coe_stalkToPlaceIntegersAlgEquiv, X.algebraMap_germ_eq_germToFunctionField hy']
-        exact hr0
+    have hu := X.ord_germToFunctionField_of_isUnit (k := k) hy' r.isUnit
     rw [hs, coe_trivializationGeneratorRationalUnit, coe_trivializationGeneratorRationalUnit,
       hr,
       Place.ord_mul _ hr0 (isUnit_rationalFunction_trivializationGenerator L.obj e hU t).ne_zero,

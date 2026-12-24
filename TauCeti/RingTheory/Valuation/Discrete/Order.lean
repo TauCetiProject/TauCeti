@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Algebra.Ring.Units
+import TauCeti.RingTheory.Valuation.FractionalIdeal
 
 /-!
 # Additive orders of discrete valuations
@@ -492,22 +493,16 @@ theorem exists_eq_neg_mul_of_add_eq_one (v : _root_.Valuation F ℤᵐ⁰) {r s 
 least that of the generator. -/
 theorem mem_span_singleton_iff_ord_le (v : _root_.Valuation F ℤᵐ⁰) (a b : Fˣ) :
     (a : F) ∈ Submodule.span v.valuationSubring.toSubring {(b : F)} ↔ ord v b ≤ ord v a := by
-  rw [← sub_nonneg, ← ord_div v a.ne_zero b.ne_zero, ← mem_valuationSubring_iff_ord_nonneg v,
-    Submodule.mem_span_singleton]
-  simp only [Subring.smul_def, smul_eq_mul]
-  constructor
-  · rintro ⟨r, hr⟩
-    rw [show (a : F) / b = (r : F) from (div_eq_iff b.ne_zero).mpr hr.symm]
-    exact r.property
-  · exact fun h ↦ ⟨⟨_, h⟩, div_mul_cancel₀ _ b.ne_zero⟩
+  rw [v.mem_span_singleton_iff_valuation_le, ← not_lt, ← not_lt,
+    ord_lt_ord_iff_valuation_gt v (v.ne_zero_iff.mpr a.ne_zero) (v.ne_zero_iff.mpr b.ne_zero)]
 
 /-- Two nonzero generators give the same lattice precisely when their orders agree. -/
 theorem span_singleton_eq_iff_ord_eq (v : _root_.Valuation F ℤᵐ⁰) (a b : Fˣ) :
     Submodule.span v.valuationSubring.toSubring {(a : F)} =
       Submodule.span v.valuationSubring.toSubring {(b : F)} ↔ ord v a = ord v b := by
-  rw [le_antisymm_iff]
-  simp only [Submodule.span_singleton_le_iff_mem, mem_span_singleton_iff_ord_le]
-  omega
+  rw [v.span_singleton_eq_iff_valuation_eq,
+    ord_eq_iff_valuation_eq_exp_neg v (v.ne_zero_iff.mpr a.ne_zero),
+    ← valuation_eq_exp_neg_ord v (v.ne_zero_iff.mpr b.ne_zero)]
 
 end Field
 

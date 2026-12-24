@@ -148,6 +148,20 @@ theorem _root_.AlgebraicGeometry.Scheme.coe_stalkToPlaceIntegersAlgEquiv (X : Sc
   rw [RingEquiv.coe_subringCongr_apply,
     IsDiscreteValuationRing.coe_equivValuationSubring]
 
+/-- An invertible regular function has order zero at every point of its domain
+whose stalk is a discrete valuation ring. -/
+theorem _root_.AlgebraicGeometry.Scheme.ord_germToFunctionField_of_isUnit (X : Scheme.{u})
+    [IsIntegral X] [X.Over (Spec (.of k))] {y : X}
+    [IsDiscreteValuationRing (X.presheaf.stalk y)] {W : X.Opens} [Nonempty W]
+    (hy : y ∈ W) {a : Γ(X, W)} (ha : IsUnit a) :
+    (X.toPlace (k := k) y).ord (X.germToFunctionField W a) = 0 := by
+  rw [← X.algebraMap_germ_eq_germToFunctionField hy,
+    ← X.coe_stalkToPlaceIntegersAlgEquiv (k := k)]
+  apply (Place.isUnit_iff_ord_eq_zero _ ?_).mp
+  · exact (ha.map (X.presheaf.germ _ _ hy).hom).map (X.stalkToPlaceIntegersAlgEquiv (k := k) y)
+  · rw [X.coe_stalkToPlaceIntegersAlgEquiv, X.algebraMap_germ_eq_germToFunctionField hy]
+    exact (ha.map (X.germToFunctionField W).hom).ne_zero
+
 /-- Two points with discrete valuation ring stalks and the same function-field place have
 isomorphic stalks, by an isomorphism compatible with the maps to the function field. -/
 theorem _root_.AlgebraicGeometry.Scheme.exists_stalkRingEquiv_of_toPlace_eq (X : Scheme.{u})
