@@ -28,8 +28,10 @@ The automorphism `g ↦ g ^ c` is the substitution `t ↦ c t`, `e ↦ e`
 For a prime `p` and a ring `R` with trivial action, an element of `Ĥ*(G, R)` killed by `p` is
 invariant if and only if its nonzero components have degrees `r` such that `p - 1` divides `⌈r/2⌉`
 (`TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero`). If `G` has order `p`, this
-applies to every element (`TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_card_eq`). For `R = 𝔽_p`, with `p`
-an odd prime divisor of the order of the cyclic group `G`, the invariants are the subring
+applies to every element (`TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff_of_card_eq`).
+
+For `R = 𝔽_p`, with `p` an odd prime divisor of the order of the cyclic group `G`, the invariants
+are the subring
 
 `Ĥ*(G, 𝔽_p)^{Aut G} = 𝔽_p[t^(p-1), t^(1-p)] ⊗ Λ(e)`
 
@@ -104,9 +106,9 @@ section Prime
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- **The invariants of `Ĥ*(G, R)` killed by a prime `p`**, for a cyclic group `G` and a ring `R` with
-trivial action: an element `x` with `p x = 0` is fixed by every automorphism of `G` if and only if
-its component of degree `r` is zero unless `p - 1` divides `⌈r/2⌉`. -/
+/-- **The invariants of `Ĥ*(G, R)` killed by a prime `p`**, for a cyclic group `G` and a ring `R`
+with trivial action: an element `x` with `p x = 0` is fixed by every automorphism of `G` if and only
+if its component of degree `r` is zero unless `p - 1` divides `⌈r/2⌉`. -/
 theorem mem_fixedPoints_tateRing_iff_of_nsmul_eq_zero {G : Type} [Group G] [Fintype G] [IsCyclic G]
     {R : Type} [Ring R] {x : TateRing ℤ G R} (hx : p • x = 0) :
     x ∈ FixedPoints.subring (TateRing ℤ G R) (MulAut G) ↔
@@ -213,9 +215,6 @@ theorem TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators {g' : G}
     (hg' : ∀ x, x ∈ Subgroup.zpowers g') :
     TateRing.of (-2) (zmodPeriodicityClassInv (n := p) hg) ^ (p - 1) =
       TateRing.of (-2) (zmodPeriodicityClassInv (n := p) hg') ^ (p - 1) := by
-  -- `p` kills the Tate ring, which is therefore an `𝔽_p`-vector space.
-  let := AddCommGroup.zmodModule (TateRing.nsmul_eq_zero (k := ℤ) (G := G) (R := ZMod p)
-    (CharP.cast_eq_zero _ p))
   by_cases hn : p ∣ Nat.card G
   · -- `g' = g ^ c` for a unit `c`, so the class of `g'` is `c t`, and `c ^ (p - 1) = 1`.
     obtain ⟨c, hc⟩ := (mulEquivOfOrderOfEq hg hg' (by
@@ -224,15 +223,17 @@ theorem TateRing.of_zmodPeriodicityClassInv_pow_eq_of_generators {g' : G}
     rw [mulEquivOfOrderOfEq_apply_gen] at hc
     subst hc
     have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
+    -- `p` kills the Tate ring, which is therefore an `𝔽_p`-vector space.
+    let := AddCommGroup.zmodModule (TateRing.nsmul_eq_zero (k := ℤ) (G := G) (R := ZMod p)
+      (CharP.cast_eq_zero _ p))
     rw [zmodPeriodicityClassInv_pow_val hg c hg', map_nsmul, smul_pow,
-      ← Nat.cast_smul_eq_nsmul (ZMod p)]
-    rw [Nat.cast_pow, ZMod.natCast_val, ← ZMod.unitsMap_val hn,
+      ← Nat.cast_smul_eq_nsmul (ZMod p), Nat.cast_pow, ZMod.natCast_val, ← ZMod.unitsMap_val hn,
       ZMod.pow_card_sub_one_eq_one (ZMod.unitsMap hn c).ne_zero, one_smul]
-  · -- The order of `G` kills the Tate ring and is invertible in `𝔽_p`, so the Tate ring is zero.
-    have hzero (r : ℤ) (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) r) : TateRing.of r x = 0 := by
-      have h : (Nat.card G : ZMod p) • TateRing.of r x = 0 := by
-        rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, natCard_nsmul_eq_zero, map_zero]
-      exact (isUnit_iff_ne_zero.2 (mt (ZMod.natCast_eq_zero_iff _ _).1 hn)).smul_eq_zero.1 h
+  · -- `p` and the order of `G` kill the Tate ring and are coprime, so the Tate ring is zero.
+    have hzero (r : ℤ) (x : tateCohomology (Rep.trivial ℤ G (ZMod p)) r) : TateRing.of r x = 0 :=
+      (nsmul_eq_zero_iff_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hn)).1
+        ⟨TateRing.nsmul_eq_zero (CharP.cast_eq_zero _ p) _, by
+          rw [← map_nsmul, natCard_nsmul_eq_zero, map_zero]⟩
     rw [hzero, hzero]
 
 /-- **The coordinates on the invariant subring do not depend on the generator of `G`.** Another
@@ -249,19 +250,13 @@ theorem fixedPointsTateRingEquiv_eq_of_generators {g' : G}
       ((fixedPointsTateRingEquiv hg hn hodd).symm ε) = ε := by
     rw [eq_comm, ← RingEquiv.symm_apply_eq, Subtype.ext_iff,
       coe_fixedPointsTateRingEquiv_symm_eps, coe_fixedPointsTateRingEquiv_symm_eps]
-  -- The change of coordinates is a ring homomorphism, hence `𝔽_p`-linear, so it is determined by the
-  -- images of `T` and `ε`.
-  let e := (fixedPointsTateRingEquiv hg hn hodd).symm.trans (fixedPointsTateRingEquiv hg' hn hodd)
-  let f : (ZMod p)[T;T⁻¹][ε] →ₐ[ZMod p] (ZMod p)[T;T⁻¹][ε] :=
-    { e.toRingHom with
-      commutes' := RingHom.congr_fun
-        (Subsingleton.elim (e.toRingHom.comp (algebraMap (ZMod p) _)) (algebraMap (ZMod p) _)) }
-  have hinl : f.comp (inlAlgHom _ _ _) = inlAlgHom _ _ _ :=
-    LaurentPolynomial.algHom_ext (by simpa [f, e] using hT)
-  have h : f.toRingHom = RingHom.id _ :=
-    DualNumber.ringHom_ext (congrArg AlgHom.toRingHom hinl) (by simpa [f, e] using hε)
+  -- A ring homomorphism out of `𝔽_p[T;T⁻¹][ε]` is determined by the images of `T` and `ε`.
+  have h : ((fixedPointsTateRingEquiv hg hn hodd).symm.trans
+      (fixedPointsTateRingEquiv hg' hn hodd)).toRingHom = RingHom.id _ :=
+    DualNumber.ringHom_ext (LaurentPolynomial.ringHom_ext' (Subsingleton.elim _ _)
+      (by simpa [algebraMap_eq_inl] using hT)) (by simpa using hε)
   refine RingEquiv.ext fun x ↦ ?_
-  simpa [f, e] using (RingHom.congr_fun h (fixedPointsTateRingEquiv hg hn hodd x)).symm
+  simpa using (RingHom.congr_fun h (fixedPointsTateRingEquiv hg hn hodd x)).symm
 
 end Prime
 

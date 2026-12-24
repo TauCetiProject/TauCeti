@@ -398,10 +398,9 @@ theorem forall_map_trivial_eq_self_iff {p : ℕ} [Fact p.Prime] {r : ℤ}
         rw [hw α c hc, h]
     rw [hfix, FiniteField.forall_zpow_smul_eq_self_iff, Nat.card_zmod, ZeroMemClass.coe_eq_zero]
   · -- The order of `G` also kills `x` and is prime to `p`, so `x = 0`.
-    obtain rfl : x = 0 := AddMonoid.addOrderOf_eq_one_iff.1 <|
-      Nat.eq_one_of_dvd_coprimes ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hpG)
-        (addOrderOf_dvd_of_nsmul_eq_zero hx)
-        (addOrderOf_dvd_of_nsmul_eq_zero (natCard_nsmul_eq_zero x))
+    obtain rfl : x = 0 :=
+      (nsmul_eq_zero_iff_of_coprime ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hpG)).1
+        ⟨hx, natCard_nsmul_eq_zero x⟩
     simp
 
 end Prime

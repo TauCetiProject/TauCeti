@@ -26,9 +26,9 @@ products are `k`-bilinear, so `Ĥ*(G, R)` is a graded `k`-algebra, in which the
 class `c • 1` of degree zero.
 
 An isomorphism `G ≃* H` of finite groups, paired with the identity of `R`, induces a
-homomorphism of `k`-algebras `Ĥ*(G, R) → Ĥ*(H, R)`, functorially. In particular the group `MulAut G`
-acts on `Ĥ*(G, R)` by `k`-algebra automorphisms that preserve the degree. A class is fixed by this
-action exactly when each of its homogeneous components is
+homomorphism of `k`-algebras `Ĥ*(G, R) → Ĥ*(H, R)`, functorially. In particular the group
+`MulAut G` acts on `Ĥ*(G, R)` by `k`-algebra automorphisms that preserve the degree. A class is
+fixed by this action exactly when each of its homogeneous components is
 (`TauCeti.TateCohomology.mem_fixedPoints_tateRing_iff`).
 If `G` is a subgroup of a larger group, the normalizer of `G` acts on `Ĥ*(G, R)` through its action
 on `G` by conjugation.
@@ -156,13 +156,17 @@ degree zero. -/
 instance trivialGAlgebra :
     DirectSum.GAlgebra k fun r : ℤ ↦ tateCohomology (Rep.trivial k G R) r where
   toFun := (LinearMap.toSpanSingleton k _ (trivialOne R)).toAddMonoidHom
-  map_one := (one_smul k (trivialOne R)).trans trivialGRing_one.symm
+  map_one := by
+    rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply, one_smul, trivialGRing_one]
   map_mul c d := by
-    exact (congrArg (GradedMonoid.mk 0) (mul_smul c d (trivialOne R))).trans
-      (mk_smul_trivialOne_mul c _).symm
-  commutes c := fun ⟨_, x⟩ ↦ by
+    simp only [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply]
+    rw [← GradedMonoid.mk_mul_mk, mk_smul_trivialOne_mul, mul_smul]
+  commutes c := fun ⟨q, x⟩ ↦ by
+    rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply]
     exact (mk_smul_trivialOne_mul c x).trans (mk_mul_smul_trivialOne c x).symm
-  smul_def c := fun ⟨_, x⟩ ↦ by exact (mk_smul_trivialOne_mul c x).symm
+  smul_def c := fun ⟨q, x⟩ ↦ by
+    rw [LinearMap.toAddMonoidHom_coe, LinearMap.toSpanSingleton_apply]
+    exact (mk_smul_trivialOne_mul c x).symm
 
 /-- The scalar `c` of the graded algebra `TauCeti.TateCohomology.trivialGAlgebra` is `c • 1`. -/
 @[simp]

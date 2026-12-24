@@ -62,7 +62,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
   `Tᵐ` to `T^{mn}` and fixes constants. It is injective for `n ≠ 0`
   (`LaurentPolynomial.mapDomainAlgHom_mulRight_injective`).
 * `TauCeti.laurentEval_unique`: an algebra map out of `R[T;T⁻¹]` is determined by its value at `T`;
-  `LaurentPolynomial.algHom_ext` is the form comparing two algebra maps.
+  `LaurentPolynomial.algHom_ext` is the form comparing two algebra maps, and
+  `LaurentPolynomial.ringHom_ext'` compares two ring homomorphisms.
 * `TauCeti.laurentEval_toLaurent`: evaluation at `u` extends evaluation of polynomials at `u`.
 * `AlgHom.apply_laurentPolynomial_C` and `AlgHom.apply_laurentPolynomial_T_of_apply_T_one`: an
   algebra map out of `R[T;T⁻¹]` sends a constant `C x` to `algebraMap R A x`, and, if it sends
@@ -326,6 +327,16 @@ theorem _root_.LaurentPolynomial.algHom_ext {f g : R[T;T⁻¹] →ₐ[R] A} (h :
     f = g :=
   laurentEvalEquiv.symm.injective <| Units.ext <| by
     rw [laurentEvalEquiv_symm_apply, laurentEvalEquiv_symm_apply, h]
+
+/-- Ring homomorphisms out of `R[T;T⁻¹]` that agree on constants and at `T` are equal. This is the
+Laurent analogue of `Polynomial.ringHom_ext'`. -/
+theorem _root_.LaurentPolynomial.ringHom_ext' {R A : Type*} [Semiring R] [Semiring A]
+    {f g : R[T;T⁻¹] →+* A} (hC : f.comp C = g.comp C) (hT : f (T 1) = g (T 1)) : f = g :=
+  -- `C` is by definition the inclusion of the monomials of exponent zero.
+  AddMonoidAlgebra.ringHom_ext' hC
+    (MonoidHom.ext_mint (by
+      simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AddMonoidAlgebra.of_apply,
+        toAdd_ofAdd, T] using hT))
 
 /-- Reading a Laurent algebra map as a unit is natural in the target algebra. -/
 @[simp]
