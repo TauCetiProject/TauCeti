@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.LineTerm
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.TamePart
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.FiniteTateIntegral.Uniformizer
-import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted.IntegralBox
 
 /-!
@@ -30,8 +29,6 @@ its character value into the line factor
 
 ## Main results
 
-* `TauCeti.CMType.HasWeightTamePart.tameReduction`: the tame hypotheses of the terms along a line
-  on the plane datum, for a character with a tame part nontrivial at every place.
 * `TauCeti.IsotropicSplitting.ite_mul_invExtend_mul_dite_eq_lineFiniteFactor`: the coefficient
   of the terms along a line (of either sign) on the plane datum at `x κ conj(ϖ_P)⁻¹` is a multiple
   of the line factor at `x`.
@@ -67,36 +64,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
   {T' : FramedHermitianSpace E t'}
   {D : IsotropicSplitting S'.gram S.gram Unit} (hD : IsBaseAdapted S' S D)
   {X : IsotropicSplitting T'.gram T.gram Unit} (hX : IsBaseAdapted T' T X)
-
-/-- **The tame reduction of a character with a tame part.** Let `ν` have tame part `ψ` on `P`,
-nontrivial at every place, where `P` contains no place together with its conjugate, and let `ϖ_P`
-have components of valuation `exp (-1)`. Then `ϖ_P` is integral and generates the kernel of the
-reduction `𝒪_P → ∏_{v ∈ P} k_v`, the inverse `η` of `∏_{v ∈ P} ψ_v` is primitive on the reduction,
-and `η` at the reduction of a unit is the inverse of the integral character of `ν`. These are the
-tame hypotheses of `TauCeti.IsotropicSplitting.exists_lineTerm_planeDatum_eq` and
-`TauCeti.IsotropicSplitting.exists_dualLineTerm_planeDatum_eq`. -/
-theorem _root_.TauCeti.CMType.HasWeightTamePart.tameReduction {Φ' : CMType E}
-    {e : InfinitePlace E → ℤ} {P : Finset (HeightOneSpectrum (𝓞 E))}
-    {ψ : (v : P) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
-    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (hν : Φ'.HasWeightTamePart e ψ ν)
-    (hψ : ∀ v, ψ v ≠ 1) (hS : ∀ v ∈ P, v.conjPlace ∉ P)
-    {ϖP : (∀ v : (P : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E)ˣ}
-    (hϖP : ∀ v, Valued.v (ϖP.val v) = exp (-1)) :
-    ∃ hϖ : (ϖP : ∀ v : (P : Set (HeightOneSpectrum (𝓞 E))), v.val.adicCompletion E) ∈
-        piIntegers E (P : Set (HeightOneSpectrum (𝓞 E))),
-      RingHom.ker (piIntegersResidue E (P : Set (HeightOneSpectrum (𝓞 E)))) =
-        Ideal.span {⟨_, hϖ⟩} ∧
-      (∀ a : ∀ v : P, IsLocalRing.ResidueField (v.val.adicCompletionIntegers E), a ≠ 0 →
-        ∃ c, IsUnit (1 + c * a) ∧
-          (MulChar.piCoprod fun v ↦ Circle.toUnits.comp (ψ v))⁻¹ (1 + c * a) ≠ 1) ∧
-      ∀ x : piIntegers E (P : Set (HeightOneSpectrum (𝓞 E))), IsUnit x →
-        (MulChar.piCoprod fun v ↦ Circle.toUnits.comp (ψ v))⁻¹
-            (piIntegersResidue E (P : Set (HeightOneSpectrum (𝓞 E))) x) =
-          (semilocalIntegerCharacter P.finite_toSet ν)⁻¹ x :=
-  ⟨mem_piIntegers_of_valued_eq hϖP, ker_piIntegersResidue hϖP,
-    fun _ ↦ MulChar.exists_isUnit_one_add_mul_and_inv_piCoprod_ne_one fun v ↦
-      Circle.toUnits_comp_ne_one (hψ v),
-    fun x _ ↦ hν.inv_piCoprod_piIntegersResidue hS x⟩
 
 variable (σ : b ⊕ m' ≃ n') {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
   (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {P : Finset (HeightOneSpectrum (𝓞 E))}
@@ -214,9 +181,10 @@ theorem exists_lineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (Infini
     congr 1
     exact ite_mul_invExtend_mul_dite_eq_lineFiniteFactor ν hS ϖP W.α x
       (hX.smul_vec_k_mul_scalar_mem_integralBox_iff W.α _ _) _ γ
-  · simp only [h_term, Matrix.zero_apply, mul_zero,
+  · have : Nonempty (P : Set (HeightOneSpectrum (𝓞 E))) := ⟨w, hw⟩
+    simp only [h_term, Matrix.zero_apply, mul_zero,
       map_zero (restrictAt E (P : Set (HeightOneSpectrum (𝓞 E)))),
-      invExtend_piIntegers_zero ⟨w, hw⟩, zero_mul, zero_smul]
+      Subring.invExtend_zero, zero_mul, zero_smul]
 
 end IsotropicSplitting
 

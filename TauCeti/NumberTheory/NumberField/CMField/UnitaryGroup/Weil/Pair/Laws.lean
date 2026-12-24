@@ -130,6 +130,42 @@ theorem pairWeilRep_ofFinite_realIntegrated (k : finiteAdelicUnitaryGroup E n)
 
 variable {γ γ' : InfinitePlace E → ℤ}
 
+/-- Real points `x`, `y` act through the Fock vector if `a` has weight `γ` and `b` takes the value
+of the weight character of `γ′` at the determinant of `x`, the only point where it is evaluated. -/
+private theorem pairWeilRep_ofInfinite_realIntegrated_of_apply_det_eq
+    (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
+      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (a.val u : ℂ) = Φ.normOneWeightCharacter γ u)
+    (x : infiniteAdelicUnitaryGroup E s) (y : infiniteAdelicUnitaryGroup E s')
+    (hb : (b.val (det E s (ofInfinite E s x)) : ℂ) =
+      Φ.normOneWeightCharacter γ' (det E s (ofInfinite E s x)))
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
+    (f : W.spaceOfData (pairSigns s' s)) :
+    W.pairWeilRep s s' a b h₄ h₇ (ofInfinite E s x, ofInfinite E s' y)
+        (W.realIntegrated (pairSigns s' s) v f) =
+      W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' γ γ' (x, y) v) f := by
+  -- The operator: the real part of `x ↦ h x g⁻¹` has the actions `x ↦ y_w x x_w⁻¹` as blocks.
+  have hop : fockBlockUnitary Φ (pairSigns s' s)
+      (infinitePart E _ (onHom E s s' (ofInfinite E s x, ofInfinite E s' y))) =
+        Fock.piPairHom s' s (InfinitePlace E)
+          (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) := by
+    simp [fockBlockUnitary_infinitePart_onHom]
+  -- The scalar: the determinant of `y` has trivial finite part, so there `a` is the weight
+  -- character of `γ`, and `b` is that of `γ′` at the determinant of `x`; both scalars are
+  -- `∏_w det(Φ_w y_w)^{γ_w} · (det(Φ_w x_w)^{γ′_w})⁻¹`.
+  have hχ : (pairCharacter s s' a b (ofInfinite E s x, ofInfinite E s' y) : ℂ) =
+      Fock.piPairCharacter s' s (InfinitePlace E) γ (-γ')
+        (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) := by
+    rw [pairCharacter_apply, Units.val_mul, Units.val_inv_eq_inv_val,
+      ha _ (by simp), hb,
+      CMType.coe_normOneWeightCharacter_det_ofInfinite,
+      CMType.coe_normOneWeightCharacter_det_ofInfinite]
+    simp [Fock.piPairCharacter_apply, Fock.pairCharacter_apply, coe_fockUnitaryAt, _root_.zpow_neg,
+      Finset.prod_mul_distrib]
+  -- The finite part of `x ↦ h x g⁻¹` is `1`, so `ω_{a,b}` acts on `v` alone.
+  rw [pairWeilRep_apply, dataWeilRep_realIntegrated, hop, hχ, realPairWeil_apply,
+    Fock.piPairWeil_def]
+  simp
+
 /-- **Real points act through the Fock vector**: suppose `a` has weight `γ` and `b` has weight
 `γ′`, in the sense that `a(u) = ∏_w Φ_w(u_w)^{γ_w}` and `b(u) = ∏_w Φ_w(u_w)^{γ′_w}` (the weight
 characters `Φ.normOneWeightCharacter γ`, `Φ.normOneWeightCharacter γ′`) for every norm-one idele `u`
@@ -146,29 +182,8 @@ theorem pairWeilRep_ofInfinite_realIntegrated
     (f : W.spaceOfData (pairSigns s' s)) :
     W.pairWeilRep s s' a b h₄ h₇ (ofInfinite E s x, ofInfinite E s' y)
         (W.realIntegrated (pairSigns s' s) v f) =
-      W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' γ γ' (x, y) v) f := by
-  -- The operator: the real part of `x ↦ h x g⁻¹` has the actions `x ↦ y_w x x_w⁻¹` as blocks.
-  have hop : fockBlockUnitary Φ (pairSigns s' s)
-      (infinitePart E _ (onHom E s s' (ofInfinite E s x, ofInfinite E s' y))) =
-        Fock.piPairHom s' s (InfinitePlace E)
-          (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) := by
-    simp [fockBlockUnitary_infinitePart_onHom]
-  -- The scalar: the determinants of real points have trivial finite part, so there `a`, `b` are
-  -- the weight characters of `γ`, `γ′`, and both scalars are
-  -- `∏_w det(Φ_w y_w)^{γ_w} · (det(Φ_w x_w)^{γ′_w})⁻¹`.
-  have hχ : (pairCharacter s s' a b (ofInfinite E s x, ofInfinite E s' y) : ℂ) =
-      Fock.piPairCharacter s' s (InfinitePlace E) γ (-γ')
-        (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) := by
-    rw [pairCharacter_apply, Units.val_mul, Units.val_inv_eq_inv_val,
-      ha _ (by simp), hb _ (by simp),
-      CMType.coe_normOneWeightCharacter_det_ofInfinite,
-      CMType.coe_normOneWeightCharacter_det_ofInfinite]
-    simp [Fock.piPairCharacter_apply, Fock.pairCharacter_apply, coe_fockUnitaryAt, _root_.zpow_neg,
-      Finset.prod_mul_distrib]
-  -- The finite part of `x ↦ h x g⁻¹` is `1`, so `ω_{a,b}` acts on `v` alone.
-  rw [pairWeilRep_apply, dataWeilRep_realIntegrated, hop, hχ, realPairWeil_apply,
-    Fock.piPairWeil_def]
-  simp
+      W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' γ γ' (x, y) v) f :=
+  W.pairWeilRep_ofInfinite_realIntegrated_of_apply_det_eq a b h₄ h₇ ha x y (hb _ (by simp)) v f
 
 /-- **Real points of the second group act through the Fock vector**: suppose `a` has weight `γ`.
 Then for a real point `y`, `ω_{a,b}((1, 1), (y, 1))(v ⊗ f) = (ω_∞(1, y) v) ⊗ f`, with `ω_∞` the
@@ -182,22 +197,8 @@ theorem pairWeilRep_ofInfinite_one_realIntegrated
     (f : W.spaceOfData (pairSigns s' s)) :
     W.pairWeilRep s s' a b h₄ h₇ (ofInfinite E s 1, ofInfinite E s' y)
         (W.realIntegrated (pairSigns s' s) v f) =
-      W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' γ γ' (1, y) v) f := by
-  have hop : fockBlockUnitary Φ (pairSigns s' s)
-      (infinitePart E _ (onHom E s s' (ofInfinite E s 1, ofInfinite E s' y))) =
-        Fock.piPairHom s' s (InfinitePlace E)
-          (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s 1) := by
-    simp [fockBlockUnitary_infinitePart_onHom]
-  -- the scalar: `b` is evaluated at the determinant of the trivial point
-  have hχ : (pairCharacter s s' a b (ofInfinite E s 1, ofInfinite E s' y) : ℂ) =
-      Fock.piPairCharacter s' s (InfinitePlace E) γ (-γ')
-        (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s 1) := by
-    rw [pairCharacter_apply, Units.val_mul, Units.val_inv_eq_inv_val, ha _ (by simp),
-      CMType.coe_normOneWeightCharacter_det_ofInfinite]
-    simp [Fock.piPairCharacter_apply, Fock.pairCharacter_apply, coe_fockUnitaryAt, _root_.zpow_neg]
-  rw [pairWeilRep_apply, dataWeilRep_realIntegrated, hop, hχ, realPairWeil_apply,
-    Fock.piPairWeil_def, finitePart_onHom_ofInfinite]
-  simp
+      W.realIntegrated (pairSigns s' s) (realPairWeil Φ s s' γ γ' (1, y) v) f :=
+  W.pairWeilRep_ofInfinite_realIntegrated_of_apply_det_eq a b h₄ h₇ ha 1 y (by simp) v f
 
 /-- **The tensor law of the Weil representation of a pair**: suppose `a` has weight `γ` and `b` has
 weight `γ′`, in the sense that `a(u) = ∏_w Φ_w(u_w)^{γ_w}` and `b(u) = ∏_w Φ_w(u_w)^{γ′_w}` for

@@ -103,6 +103,10 @@ theorem coe_piIntegersEval_apply (v : S) (x : piIntegers K S) :
     (piIntegersEval K S v x : v.val.adicCompletion K) = x.val v :=
   (rfl)
 
+/-- For nonempty `S`, the ring `∏_{v ∈ S} 𝒪_v` is not the zero ring. -/
+instance [Nonempty S] : Nontrivial (piIntegers K S) :=
+  (piIntegersEval K S (Classical.arbitrary S)).domain_nontrivial
+
 /-- The reduction `∏_{v ∈ S} 𝒪_v → ∏_{v ∈ S} k_v` to the residue fields at every place of
 `S`. -/
 def piIntegersResidue :

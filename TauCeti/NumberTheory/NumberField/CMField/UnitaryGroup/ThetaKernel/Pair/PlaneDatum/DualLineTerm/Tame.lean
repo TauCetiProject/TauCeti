@@ -132,9 +132,10 @@ theorem exists_dualLineTerm_planeDatum_eq_lineFiniteFactor_smul [DecidableEq (In
     congr 1
     exact ite_mul_invExtend_mul_dite_eq_lineFiniteFactor ν hS ϖP W.α x
       (hD.smul_vec_scalar_mul_lCoord_mem_integralBox_iff W.α _ _) _ γ
-  · simp only [h_term, Matrix.zero_apply, mul_zero,
+  · have : Nonempty (P : Set (HeightOneSpectrum (𝓞 E))) := ⟨w, hw⟩
+    simp only [h_term, Matrix.zero_apply, mul_zero,
       map_zero (restrictAt E (P : Set (HeightOneSpectrum (𝓞 E)))),
-      invExtend_piIntegers_zero ⟨w, hw⟩, zero_mul, zero_smul]
+      Subring.invExtend_zero, zero_mul, zero_smul]
 
 end IsotropicSplitting
 

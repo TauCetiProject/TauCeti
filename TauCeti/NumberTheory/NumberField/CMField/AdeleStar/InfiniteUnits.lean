@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.InfiniteHaar
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
 
 /-!
@@ -16,11 +15,10 @@ public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar
 
 A CM type `Φ` of a totally complex field `E` identifies the completion `E_w` with `ℂ` at every
 infinite place `w`, through `Φ_w`. This file reads the units of the infinite adeles `E_∞` through
-these coordinates, and computes the idele norm and, for a CM field, the base change of a character
-of weight `μ` at an idele with trivial finite part in them: the norm of `x` is `∏_w |x_w|²` and the
-base change is `∏_w (x_w / |x_w|)^{2 μ_w}`. Read in these coordinates, the Haar measure `d^×x_∞`
-on `E_∞ˣ` (`TauCeti.GlobalNumberFields.infiniteIdeleHaar`) is the product of the multiplicative
-Haar measures `d^×z` of the copies of `ℂˣ`.
+these coordinates, and computes the idele norm of an idele `x` with trivial finite part in them: it
+is `∏_w |x_w|²`. Read in these coordinates, the Haar measure `d^×x_∞` on `E_∞ˣ`
+(`TauCeti.GlobalNumberFields.infiniteIdeleHaar`) is the product of the multiplicative Haar measures
+`d^×z` of the copies of `ℂˣ`.
 
 ## Main definitions
 
@@ -33,8 +31,6 @@ Haar measures `d^×z` of the copies of `ℂˣ`.
   equivalence and of its inverse (the simp form of the latter is
   `TauCeti.CMType.completionEmbedding_infiniteAdeleUnitsEquiv_symm_apply`).
 * `TauCeti.CMType.coe_ideleNorm_ofInfiniteIdele`: the idele norm of an infinite idele.
-* `TauCeti.CMType.coe_ofNormOneHom_mk_ofInfiniteIdele`: the base change of a character of weight
-  `μ` at an infinite idele.
 * `TauCeti.CMType.map_infiniteIdeleHaar_infiniteAdeleUnitsEquiv`: `d^×x_∞` in the coordinates of
   `Φ` is the product of the measures `d^×z`.
 * `TauCeti.CMType.integral_prod_infiniteIdeleHaar`: an integral against `d^×x_∞` in the
@@ -107,40 +103,6 @@ theorem coe_ideleNorm_ofInfiniteIdele (x : (InfiniteAdeleRing E)ˣ) :
   simp only [hfin, finprod_one, mul_one, InfinitePlace.completionNormalizedAbsValue_apply,
     IsTotallyComplex.mult_eq, InfinitePlace.coe_ideleInfiniteCoord, IdeleGroup.coe_ofInfiniteIdele,
     infiniteAdeleToComplex_apply, norm_completionEmbedding]
-
-/-- **The base change of a character of weight `μ` at an infinite idele**: for `ν` trivial on
-the principal norm-one ideles and equal to the weight character of `μ` on the norm-one ideles with
-trivial finite part, the base change `ν(x / conj x)` at an idele `x` with trivial finite part is
-`∏_w (Φ_w(x_w) / |Φ_w(x_w)|)^{2 μ_w}`. -/
-theorem coe_ofNormOneHom_mk_ofInfiniteIdele [IsCMField E] {μ : InfinitePlace E → ℤ}
-    {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
-    (h : ∀ u : normOneIdeles (maximalRealSubfield E) E,
-      IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → ν u = Φ.normOneWeightCharacter μ u)
-    (hprin : ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
-    (x : (InfiniteAdeleRing E)ˣ) :
-    ((GlobalNumberFields.HeckeCharacter.ofNormOneHom
-        (GlobalNumberFields.HeckeCharacter.circleNormOneAutomorphicCharacter ν hprin)
-        (QuotientGroup.mk (IdeleGroup.ofInfiniteIdele (𝓞 E) E x)) : ℂˣ) : ℂ) =
-      ∏ w, (Φ.infiniteAdeleToComplex w x / ‖Φ.infiniteAdeleToComplex w x‖) ^ (2 * μ w) := by
-  have hdiv : (GlobalNumberFields.ideleDivConj (IdeleGroup.ofInfiniteIdele (𝓞 E) E x)).val =
-      IdeleGroup.ofInfiniteIdele (𝓞 E) E (x / star x) := by
-    rw [GlobalNumberFields.coe_ideleDivConj_apply, ← ofInfiniteIdele_star, ← map_div]
-  rw [GlobalNumberFields.HeckeCharacter.ofNormOneHom_apply_mk,
-    GlobalNumberFields.HeckeCharacter.coe_circleNormOneAutomorphicCharacter_apply,
-    h _ (by rw [hdiv, IdeleGroup.toFiniteIdele_ofInfiniteIdele]),
-    coe_normOneWeightCharacter_apply]
-  refine Finset.prod_congr rfl fun w _ ↦ ?_
-  have hc := InfinitePlace.extensionEmbedding_ideleInfiniteCoord_ideleDivConj w
-    (IdeleGroup.ofInfiniteIdele (𝓞 E) E x)
-  rw [zpow_mul, zpow_ofNat, infiniteAdeleToComplex_apply]
-  congr 1
-  simp only [InfinitePlace.coe_ideleInfiniteCoord, IdeleGroup.coe_ofInfiniteIdele] at hc ⊢
-  rw [Φ.completionEmbedding_def]
-  split_ifs
-  · exact hc
-  · rw [RingHom.comp_apply, RingHom.comp_apply, hc, map_pow, map_div₀, Complex.conj_ofReal,
-      RCLike.norm_conj]
 
 end Values
 

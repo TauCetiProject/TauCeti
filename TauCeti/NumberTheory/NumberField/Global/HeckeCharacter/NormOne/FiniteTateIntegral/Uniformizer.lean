@@ -25,8 +25,6 @@ datum into line factors.
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor_mul_star_extendByOneUnits`: the line
   factor at `a · conj c`.
-* `IsDedekindDomain.FiniteAdeleRing.invExtend_piIntegers_zero`: for nonempty `S`, the inverse of a
-  character of `𝒪_S`, extended by zero, vanishes at `0`.
 
 ## References
 
@@ -42,18 +40,6 @@ noncomputable section
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum IsDedekindDomain.FiniteAdeleRing
   NumberField NumberField.IsCMField
 open scoped NumberField.AdeleRing
-
-/-- For nonempty `S`, the inverse of a character of `∏_{v ∈ S} 𝒪_v`, extended by zero, vanishes
-at `0`: the ring `∏_{v ∈ S} 𝒪_v` is not the zero ring. -/
-theorem IsDedekindDomain.FiniteAdeleRing.invExtend_piIntegers_zero {E : Type} [Field E]
-    [NumberField E] {S : Finset (HeightOneSpectrum (𝓞 E))} (hS : S.Nonempty)
-    (χ : MulChar (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) ℂ) :
-    (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))).invExtend χ 0 = 0 := by
-  obtain ⟨w, hw⟩ := hS
-  have : Nontrivial (piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) :=
-    ⟨0, 1, fun h01 ↦ by simpa using congrFun (congrArg Subtype.val h01) ⟨w, hw⟩⟩
-  rw [Subring.invExtend_of_mem _ _ (zero_mem _), (Subring.mk_eq_zero _ (zero_mem _)).2 rfl,
-    MulChar.map_zero, _root_.inv_zero]
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 

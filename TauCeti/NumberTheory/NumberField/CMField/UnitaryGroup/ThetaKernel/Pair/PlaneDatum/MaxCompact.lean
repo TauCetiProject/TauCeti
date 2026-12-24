@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.StandardRow
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum.StandardRow
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 
@@ -86,20 +86,9 @@ theorem pairWeilRep_one_planeDatum_of_finitePart_mem {e : InfinitePlace E → �
       (1, ofFinite E t' (adelicUnitaryGroup.finitePart E t' k)) *
         (ofInfinite E s' 1, ofInfinite E t' (infinitePart E t' k)) := by
     rw [Prod.mk_mul_mk, map_one, mul_one, ofFinite_finitePart_mul_ofInfinite_infinitePart]
-  -- The plane row datum of `ν` is its standard row datum at the plane row of `y`.
-  have hrow : IsotropicSplitting.planeRowDatum hD (readsAt_restrictAt P.finite_toSet) σ y
-      (semilocalIntegerCharacter P.finite_toSet ν)
-        (hν.isLocallyConstant_semilocalIntegerCharacter hS) =
-        hν.standardRowDatum hS σ
-          ((IsotropicSplitting.planeRow hD (readsAt_restrictAt P.finite_toSet) σ y).submatrix
-            id σ.symm) := by
-    rw [hν.standardRowDatum_def hS]
-    refine Subtype.ext (LocallyConstant.ext fun x ↦ ?_)
-    rw [IsotropicSplitting.planeRowDatum_apply, Subring.standardRowSchwartzBruhat_apply,
-      submatrix_submatrix, Equiv.symm_comp_self, Function.comp_id, submatrix_id_id]
   rw [hsplit, map_mul, mul_apply_eq_comp, planeDatum_def, localDatum_def,
     W.pairWeilRep_ofInfinite_one_realIntegrated _ _ h₄ h₇ ha γ', ← localDatum_def, planeDatum_def,
-    hrow]
+    ← hν.standardRowDatum_planeRow_submatrix_eq_planeRowDatum hD hS]
   exact W.pairWeilRep_ofFinite_localDatum_standardRowDatum_eq_self h₄ h₇ hν hS hprin m c σ _ hk _
 
 end TauCeti.WeilData
