@@ -529,20 +529,19 @@ private theorem extendLast_last (α : Fin (m + 1) →o Fin (n + 1)) :
     extendLast α (Fin.last (m + 1)) = Fin.last (n + 1) :=
   SimplexCategory.joinVertex_map_last (SimplexCategory.Hom.mk α : ⦋m⦌ ⟶ ⦋n⦌)
 
+/-- The functor law `SimplexCategory.joinVertex.map_id`, read on monotone maps. -/
 private theorem extendLast_id : extendLast (OrderHom.id : Fin (n + 1) →o Fin (n + 1)) =
-    OrderHom.id := by
-  refine OrderHom.ext _ _ (funext fun i ↦ ?_)
-  cases i using Fin.lastCases with
-  | last => exact extendLast_last _
-  | cast i => exact extendLast_castSucc _ i
+    OrderHom.id :=
+  -- The identity of `⦋n⦌` in `SimplexCategory` is `Hom.mk OrderHom.id` by definition.
+  congrArg SimplexCategory.Hom.toOrderHom (SimplexCategory.joinVertex.map_id ⦋n⦌)
 
+/-- The functor law `SimplexCategory.joinVertex.map_comp`, read on monotone maps. -/
 private theorem extendLast_comp {k : ℕ} (α : Fin (m + 1) →o Fin (n + 1))
     (β : Fin (k + 1) →o Fin (m + 1)) :
-    extendLast (α.comp β) = (extendLast α).comp (extendLast β) := by
-  refine OrderHom.ext _ _ (funext fun i ↦ ?_)
-  cases i using Fin.lastCases with
-  | last => simp only [OrderHom.comp_coe, Function.comp_apply, extendLast_last]
-  | cast i => simp only [OrderHom.comp_coe, Function.comp_apply, extendLast_castSucc]
+    extendLast (α.comp β) = (extendLast α).comp (extendLast β) :=
+  -- Composition in `SimplexCategory` is composition of the monotone maps by definition.
+  congrArg SimplexCategory.Hom.toOrderHom (SimplexCategory.joinVertex.map_comp
+    (SimplexCategory.Hom.mk β : ⦋k⦌ ⟶ ⦋m⦌) (SimplexCategory.Hom.mk α : ⦋m⦌ ⟶ ⦋n⦌))
 
 private theorem extendLast_comp_castSucc (α : Fin (m + 1) →o Fin (n + 1)) :
     (extendLast α).comp Fin.castSuccOrderEmb.toOrderHom =
