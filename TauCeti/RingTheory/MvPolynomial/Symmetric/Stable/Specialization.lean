@@ -67,8 +67,11 @@ for every `n`.
   restricts to it along the change of coefficients.
 * `TauCeti.SymmetricFunction.eval_comp_perm`, `TauCeti.SymmetricFunction.eval_snoc_zero`: the
   evaluation is invariant under permutations and under adjoining a zero.
-* `TauCeti.SymmetricFunction.eval_of_stableEsymm_of_lt`: an evaluation at `d` elements kills `eₙ`
-  for `n > d`.
+* `TauCeti.SymmetricFunction.eval_of_stableEsymm_of_lt`,
+  `TauCeti.SymmetricFunction.eval_of_stableSchur_of_lt`: an evaluation at `d` elements kills `eₙ`
+  for `n > d`, and `s_μ` when `μ` has more than `d` parts.
+* `TauCeti.SymmetricFunction.eval_single_of_stableSchur`: the evaluation at one element `x` sends
+  `s_μ`, for `μ` a partition of `n`, to `xⁿ` when `μ` has at most one part and to `0` otherwise.
 * `TauCeti.SymmetricFunction.toConv_eval_elim0`: the evaluation at the empty family is the identity
   of the convolution group.
 * `TauCeti.SymmetricFunction.toConv_eval_mul_toConv_eval`: `eval_a ∗ eval_b = eval_(a, b)`.
@@ -306,10 +309,26 @@ theorem eval_of_stableEsymm_of_lt {d n : ℕ} (a : Fin d → A) (h : d < n) :
   rw [eval_of, coe_stableSymmetricProj_stableEsymm,
     MvPolynomial.esymm_eq_zero_of_card_lt (by simpa using h), map_zero]
 
+/-- **An evaluation at `d` elements kills `s_μ` when `μ` has more than `d` parts.** -/
+theorem eval_of_stableSchur_of_lt {d n : ℕ} (a : Fin d → A) {μ : n.Partition}
+    (h : d < μ.parts.card) : eval R a (DirectSum.of _ n (stableSchur R μ)) = 0 := by
+  rw [eval_of, coe_stableSymmetricProj_stableSchur,
+    schurPoly_eq_zero_of_card_lt μ (by rwa [Fintype.card_fin]), map_zero]
+
 /-- The evaluation at one element `x` sends `hₙ` to `xⁿ`. -/
 theorem eval_single_of_stableHsymm (x : A) (n : ℕ) :
     eval R ![x] (DirectSum.of _ n (stableHsymm R n)) = x ^ n := by
   simp [hsymm, Fin.fin_one_eq_zero]
+
+/-- **The evaluation of a Schur function at one element**: for a partition `μ` of `n`, the
+evaluation at `x` sends `s_μ` to `xⁿ` when `μ` has at most one part, and to `0` otherwise. -/
+theorem eval_single_of_stableSchur (x : A) {n : ℕ} (μ : n.Partition) :
+    eval R ![x] (DirectSum.of _ n (stableSchur R μ)) =
+      if μ.parts.card ≤ 1 then x ^ n else 0 := by
+  split_ifs with h
+  · rw [(Nat.Partition.card_parts_le_one_iff μ).mp h, stableSchur_indiscrete,
+      eval_single_of_stableHsymm]
+  · exact eval_of_stableSchur_of_lt ![x] (not_le.mp h)
 
 end Eval
 

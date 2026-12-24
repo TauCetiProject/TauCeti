@@ -10,11 +10,13 @@ public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Topology.Algebra.Lie.Bracket
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
@@ -120,10 +122,8 @@ theorem connectionCurvature_eq_coe_curvatureOfFDeriv {A : E → E →L[ℝ] S.No
     (hA : DifferentiableAt ℝ A x) (v w : E) :
     connectionCurvature ℝ A' x v w =
       (S.curvatureOfFDeriv (A x) (fderiv ℝ A x) v w : Matrix n n ℂ) := by
-  let T : S.NormedLieAlgebra →L[ℝ] Matrix n n ℂ := LinearMap.toContinuousLinearMap
-    (S.group.matrixLieAlgebra.toSubmodule.subtype ∘ₗ
-      S.lieEquivMatrixLieAlgebra.toLinearEquiv.toLinearMap)
-  have hT (X : S.NormedLieAlgebra) : T X = (X : Matrix n n ℂ) := by simp [T]
+  let T : S.NormedLieAlgebra →L[ℝ] Matrix n n ℂ := S.toMatrixCLM
+  have hT (X : S.NormedLieAlgebra) : T X = (X : Matrix n n ℂ) := S.toMatrixCLM_apply X
   let L := ContinuousLinearMap.compL ℝ E S.NormedLieAlgebra (Matrix n n ℂ) T
   have hA' : A' = fun y => L (A y) := funext fun y => ContinuousLinearMap.ext fun v =>
     (hAA' y v).trans (hT _).symm
@@ -363,8 +363,7 @@ theorem HasCurvatureOn.memLpLoc [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsA
     (h : S.HasCurvatureOn Ω A F μ) (hA : S.IsRoughPotential Ω A μ) :
     MemLpLoc (finrank ℝ E / 2) Ω F μ := by
   obtain ⟨D, hD, hFD⟩ := h
-  have : ENNReal.HolderTriple (finrank ℝ E) (finrank ℝ E) (finrank ℝ E / 2) := ⟨by
-    rw [ENNReal.inv_div (by simp) (by simp), ENNReal.div_eq_inv_mul, mul_two]⟩
+  have := ENNReal.HolderTriple.div_two (finrank ℝ E)
   have hDp := memLpLoc_iff.1 (MemW1pLoc.memLpLoc_of_hasWeakFDerivOn hA hD)
   have hAd := memLpLoc_iff.1 hA.memLpLoc_finrank
   -- The bracket term `[A, A]` is the bilinear map `(b, c) ↦ [b ·, c ·]` applied to `(A, A)`.
