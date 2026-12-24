@@ -432,7 +432,7 @@ theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [Normed
     ‖WithLp.toLp p fun i => c i • ∫ a in A i, f a ∂μ‖ ≤ ‖f‖ := by
   have hf := Lp.aestronglyMeasurable f
   have hle (i : ι) : ‖c i • ∫ a in A i, f a ∂μ‖ₑ ≤ eLpNorm f p (μ.restrict (A i)) :=
-    eNorm_smul_setIntegral_le Fact.out (hμA i) (hc i) hf.restrict
+    eNorm_smul_setIntegral_le Fact.out (hμA i) (hc i) f
   rcases eq_or_ne p ∞ with rfl | hp
   · rw [PiLp.norm_eq_ciSup]
     refine Real.iSup_le (fun i => ?_) (norm_nonneg f)
