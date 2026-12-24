@@ -45,6 +45,7 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.of_flat_of_comp_eq_id`: a flat ring homomorphism with a retraction is
   faithfully flat.
 * `RingHom.FaithfullyFlat.lTensor`: scalar extension preserves faithful flatness.
+* `RingHom.FaithfullyFlat.tensorProductMap`: tensor products preserve faithful flatness.
 * `RingHom.FaithfullyFlat.pi_of_exists_map_ne_top`: the criterion above.
 * `TauCeti.faithfullyFlat_pi_iff_module`: faithful flatness of `RingHom.pi` is faithful
   flatness of the product module.
@@ -136,6 +137,24 @@ theorem lTensor {f : B →ₐ[R] D} (hf : f.FaithfullyFlat) :
   exact Module.FaithfullyFlat.of_linearEquiv _ _ e.toLinearEquiv
 
 end lTensor
+
+/-- A tensor product of faithfully flat homomorphisms of algebras is faithfully flat. -/
+theorem tensorProductMap {R S S' T T' : Type*} [CommRing R] [CommRing S] [CommRing S'] [CommRing T]
+    [CommRing T'] [Algebra R S] [Algebra R S'] [Algebra R T] [Algebra R T'] {f : S →ₐ[R] S'}
+    {g : T →ₐ[R] T'} (hf : f.FaithfullyFlat) (hg : g.FaithfullyFlat) :
+    (Algebra.TensorProduct.map f g).FaithfullyFlat := by
+  have heq : Algebra.TensorProduct.map f g =
+      (Algebra.TensorProduct.comm R T' S').toAlgHom.comp
+        ((Algebra.TensorProduct.lTensor (S := R) T' f).comp
+          ((Algebra.TensorProduct.comm R S T').toAlgHom.comp
+            (Algebra.TensorProduct.lTensor (S := R) S g))) := by
+    ext <;> simp
+  have hS : (Algebra.TensorProduct.comm R S T').toRingHom.FaithfullyFlat :=
+    .of_bijective (Algebra.TensorProduct.comm R S T').bijective
+  have hS' : (Algebra.TensorProduct.comm R T' S').toRingHom.FaithfullyFlat :=
+    .of_bijective (Algebra.TensorProduct.comm R T' S').bijective
+  rw [heq]
+  exact comp (comp (comp (lTensor (S := R) S hg) hS) (lTensor (S := R) T' hf)) hS'
 
 /-- **A flat ring homomorphism is faithfully flat as soon as every maximal ideal is contracted from
 a prime of the target.** Compared with `RingHom.FaithfullyFlat.iff_flat_and_comap_surjective`, the

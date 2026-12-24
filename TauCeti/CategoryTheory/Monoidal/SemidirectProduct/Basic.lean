@@ -31,6 +31,8 @@ their semidirect product is then a group-scheme morphism whose image is their pr
 * `TauCeti.GrpObj.Action.semidirectProduct`: the internal semidirect-product group object.
 * `TauCeti.GrpObj.Action.pointMulEquiv`: its generalized points are an ordinary
   semidirect product.
+* `TauCeti.GrpObj.Action.map`: the homomorphism of semidirect products induced by homomorphisms of
+  the factors that intertwine the actions.
 
 ## References
 
@@ -234,6 +236,23 @@ theorem pointMulEquiv_symm_apply {X : C}
   · rw [lift_fst, ← pointMulEquiv_left, MulEquiv.apply_symm_apply]
   · rw [lift_snd, ← pointMulEquiv_right, MulEquiv.apply_symm_apply]
 
+/-- The first component of a product of generalized points of the internal semidirect product. -/
+theorem mul_comp_fst {X : C} (x y : X ⟶ N ⊗ G) :
+    letI := A.semidirectProductGrpObj
+    (x * y) ≫ fst N G = (x ≫ fst N G) * A.act (x ≫ snd N G) (y ≫ fst N G) := by
+  let _ := A.semidirectProductGrpObj
+  have h := congrArg SemidirectProduct.left (map_mul (A.pointMulEquiv X) x y)
+  simpa only [pointMulEquiv_left, pointMulEquiv_right, SemidirectProduct.mul_left,
+    toMulAutHom_apply] using h
+
+/-- The second component of a product of generalized points of the internal semidirect product. -/
+theorem mul_comp_snd {X : C} (x y : X ⟶ N ⊗ G) :
+    letI := A.semidirectProductGrpObj
+    (x * y) ≫ snd N G = (x ≫ snd N G) * (y ≫ snd N G) := by
+  let _ := A.semidirectProductGrpObj
+  have h := congrArg SemidirectProduct.right (map_mul (A.pointMulEquiv X) x y)
+  simpa only [pointMulEquiv_right, SemidirectProduct.mul_right] using h
+
 /-- The natural inclusion of the normal factor into the pointwise semidirect product. -/
 private def inlNatTrans : (yonedaGrp (C := C)).obj (Grp.mk N) ⟶
     A.pointSemidirectProduct :=
@@ -359,6 +378,76 @@ theorem comp_rightHom {X : C} (x : X ⟶ N ⊗ G) :
   have h := congrArg (fun F ↦ F.app (op X) x)
     (yonedaGrpFullyFaithful.map_preimage (A.pointIso.hom ≫ A.rightHomNatTrans))
   exact h.trans (A.rightHomNatTrans_app_apply (op X) _)
+
+/-- On underlying products, the canonical projection to the acting factor is the second
+projection. -/
+theorem rightHom_hom_hom : A.rightHom.hom.hom = snd N G := by
+  have h := A.comp_rightHom (𝟙 (N ⊗ G))
+  rw [Category.id_comp] at h
+  exact h.trans (by simp)
+
+section Map
+
+variable {G' N' : C} [GrpObj G'] [GrpObj N'] {A} {A' : Action G' N'} {α : G ⟶ G'} {β : N ⟶ N'}
+
+/-- A pair of morphisms intertwining two actions intertwines them on generalized points. -/
+theorem act_comp (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) {X : C} (g : X ⟶ G) (n : X ⟶ N) :
+    A.act g n ≫ β = A'.act (g ≫ α) (n ≫ β) := by
+  rw [act_def, act_def, Category.assoc, h, lift_map_assoc]
+
+variable [IsMonHom α] [IsMonHom β]
+
+/-- **Functoriality of the semidirect product.** Homomorphisms `α : G ⟶ G'` and `β : N ⟶ N'` that
+intertwine an action of `G` on `N` with an action of `G'` on `N'` induce a homomorphism
+`N ⋊ G ⟶ N' ⋊ G'`, given by `β ⊗ₘ α` on the underlying products. -/
+noncomputable def map (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
+    A.semidirectProduct ⟶ A'.semidirectProduct :=
+  letI := A.semidirectProductGrpObj
+  letI := A'.semidirectProductGrpObj
+  have hmul {X : C} (x y : X ⟶ N ⊗ G) :
+      (x * y) ≫ (β ⊗ₘ α) = (x ≫ (β ⊗ₘ α)) * (y ≫ (β ⊗ₘ α)) := by
+    ext
+    · rw [Category.assoc, tensorHom_fst, ← Category.assoc, mul_comp_fst, MonObj.mul_comp,
+        act_comp h, mul_comp_fst]
+      simp
+    · rw [Category.assoc, tensorHom_snd, ← Category.assoc, mul_comp_snd, MonObj.mul_comp,
+        mul_comp_snd]
+      simp
+  Grp.homMk'' (A := A.semidirectProduct) (B := A'.semidirectProduct) (β ⊗ₘ α)
+    (by
+      rw [MonObj.one_eq_one, MonObj.one_eq_one]
+      exact mul_eq_left.mp ((hmul 1 1).symm.trans (by rw [_root_.mul_one])))
+    (by rw [MonObj.mul_eq_mul, hmul, MonObj.mul_eq_mul, MonObj.comp_mul, tensorHom_fst,
+      tensorHom_snd])
+
+/-- The homomorphism of semidirect products induced by `α` and `β` is `β ⊗ₘ α` on the underlying
+products. -/
+@[simp]
+theorem map_hom_hom (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) : (map h).hom.hom = β ⊗ₘ α :=
+  (rfl)
+
+/-- The induced homomorphism of semidirect products restricts to `β` on the normal factors. -/
+@[reassoc]
+theorem inl_comp_map (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
+    A.inl ≫ map h = Grp.ofHom β ≫ A'.inl := by
+  apply Grp.hom_ext
+  ext <;> simp [A.inl_hom_fst_assoc, A.inl_hom_snd_assoc]
+
+/-- The induced homomorphism of semidirect products restricts to `α` on the acting factors. -/
+@[reassoc]
+theorem inr_comp_map (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
+    A.inr ≫ map h = Grp.ofHom α ≫ A'.inr := by
+  apply Grp.hom_ext
+  ext <;> simp [A.inr_hom_fst_assoc, A.inr_hom_snd_assoc]
+
+/-- The induced homomorphism of semidirect products lies over `α` on the acting quotients. -/
+@[reassoc]
+theorem map_comp_rightHom (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
+    map h ≫ A'.rightHom = A.rightHom ≫ Grp.ofHom α := by
+  apply Grp.hom_ext
+  simp [A.rightHom_hom_hom]
+
+end Map
 
 end Action
 

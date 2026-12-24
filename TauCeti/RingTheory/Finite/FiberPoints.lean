@@ -50,9 +50,10 @@ conjugacy classes.
 * `AlgHom.Finite.finite_quotient_map_ker`: the fiber algebra of a finite map is a finite
   `k`-module.
 * `AlgHom.Finite.finite_range_of_comp_eq`: the image of a point over `y` is a finite `k`-module.
-* `AlgHom.Finite.finite_setOf_comp_eq`, `AlgHom.Finite.ncard_setOf_comp_eq_le`: over a field,
-  a finite map has finitely many points with values in a domain over `y`, at most the dimension
-  of the fiber algebra.
+* `AlgHom.Finite.finite_setOf_comp_eq`: a finite map has finitely many points with values in a
+  domain `Ω` over a given `Ω`-point of `A`.
+* `AlgHom.Finite.ncard_setOf_comp_eq_le`: over a field, the number of points with values in a
+  domain over `y` is at most the dimension of the fiber algebra.
 * `AlgHom.Finite.exists_finrank_quotient_map_ker_le`: a uniform dimension bound on the
   fiber algebras over rational points.
 
@@ -151,6 +152,37 @@ theorem finite_range_of_comp_eq {f : A →ₐ[k] B} {y : A →ₐ[k] k} {x : B �
   hf.finite_of_surjective_of_comp_eq x.rangeRestrict_surjective <| AlgHom.ext fun a ↦
     Subtype.ext (by simpa using DFunLike.congr_fun h a)
 
+/-- A finite map `f` has only finitely many points with values in a domain `Ω` lying over a given
+`Ω`-point of `A`: such a point is determined by its values at finitely many generators of `B` over
+`A`, and these are roots of monic polynomials that depend only on the point of `A`. -/
+theorem finite_setOf_comp_eq [IsDomain Ω] {f : A →ₐ[k] B} (hf : f.Finite) (y : A →ₐ[k] Ω) :
+    {x : B →ₐ[k] Ω | x.comp f = y}.Finite := by
+  classical
+  let : Algebra A B := f.toRingHom.toAlgebra
+  have : Module.Finite A B := hf
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A) (M := B)
+  choose p hp hpb using hf.to_isIntegral
+  refine Set.Finite.of_finite_image (f := fun x (b : s) ↦ x b)
+    ((Set.Finite.pi' fun b : s ↦ ((p b).map (y : A →+* Ω)).roots.toFinset.finite_toSet).subset ?_)
+    fun x hx x' hx' h ↦ ?_
+  · rintro _ ⟨x, rfl, rfl⟩ b
+    have h := congrArg x (hpb b)
+    rw [map_zero, ← AlgHom.coe_toRingHom, Polynomial.hom_eval₂] at h
+    rw [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots ((hp b).map _).ne_zero,
+      Polynomial.IsRoot.def, Polynomial.eval_map]
+    exact h
+  · have hsmul (z : B →ₐ[k] Ω) (hz : z.comp f = y) (a : A) (b : B) : z (a • b) = y a * z b := by
+      rw [Algebra.smul_def, map_mul, ← hz]
+      -- the structure map of the `A`-algebra `B` is `f` by definition
+      rfl
+    refine AlgHom.ext fun b ↦ ?_
+    induction (hs ▸ Submodule.mem_top : b ∈ Submodule.span A (s : Set B)) using
+      Submodule.span_induction with
+    | mem b hb => exact congrFun h ⟨b, hb⟩
+    | zero => simp
+    | add b c _ _ hb hc => rw [map_add, map_add, hb, hc]
+    | smul a b _ hb => rw [hsmul x hx, hsmul x' hx', hb]
+
 end Finite
 
 end CommRing
@@ -159,13 +191,6 @@ namespace Finite
 
 variable {k A B Ω : Type*} [Field k] [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
   [CommRing Ω] [IsDomain Ω] [Algebra k Ω]
-
-/-- Over a field `k`, a finite map `f` has only finitely many points with values in a domain
-lying over a given `k`-point of `A`. -/
-theorem finite_setOf_comp_eq {f : A →ₐ[k] B} (hf : f.Finite) (y : A →ₐ[k] k) :
-    {x : B →ₐ[k] Ω | x.comp f = (Algebra.ofId k Ω).comp y}.Finite := by
-  have := hf.finite_quotient_map_ker y
-  exact Set.finite_coe_iff.mp (_root_.Finite.of_equiv _ (fiberPointsEquiv f y).symm)
 
 /-- Over a field `k`, the number of points with values in a domain lying over a `k`-point `y` of
 `A` along a finite map `f` is at most the `k`-dimension of the fiber algebra `B ⧸ (ker y) B`. -/

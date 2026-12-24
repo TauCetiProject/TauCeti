@@ -65,6 +65,8 @@ finite type.
   `TauCeti.HopfAlgebra.isMixedPoint_mapValue_iff`,
   `TauCeti.HopfAlgebra.isMixedPoint_baseChangePointsMulEquiv_iff`: independence of the field of
   values and of the field of definition of the group.
+* `TauCeti.Comodule.isPure_endOfPoint_comp_iff`: purity of the action of a point on a comodule does
+  not depend on the field of values.
 * `TauCeti.Comodule.weightMultiset_endOfPoint_comp`,
   `TauCeti.Comodule.weightMultiset_endOfPoint_baseChangePointsMulEquiv`: the weights of a point are
   unchanged by extending the field of values or the field of definition of the group.
@@ -108,6 +110,18 @@ theorem isMixed_endOfPoint_comp_iff {L : Type*} [Field L] [Algebra k L] [Algebra
     (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
     IsMixed q (endOfPoint M (f.comp g)) ↔ IsMixed q (endOfPoint M g) :=
   isMixed_iff_of_charpoly_eq_map (f : K →+* L) (charpoly_endOfPoint_comp g f)
+
+/-- Extending the field of values of a point does not change whether it acts by a pure endomorphism
+of a given weight on a comodule. -/
+@[simp]
+theorem isPure_endOfPoint_comp_iff {L : Type*} [Field L] [Algebra k L] [Algebra ℚ L] {n : ℤ}
+    (f : K →ₐ[k] L) (g : H →ₐ[k] K) :
+    IsPure q n (endOfPoint M (f.comp g)) ↔ IsPure q n (endOfPoint M g) := by
+  let : Algebra K L := f.toRingHom.toAlgebra
+  have h : (endOfPoint M (f.comp g)).charpoly =
+      (endOfPoint M g).charpoly.map (algebraMap K L) := charpoly_endOfPoint_comp g f
+  rw [isPure_iff_forall_mem_aroots (AlgebraicClosure L),
+    isPure_iff_forall_mem_aroots (AlgebraicClosure L), h, Polynomial.aroots_map]
 
 /-- Extending the field of values of a point does not change its weights on a comodule. -/
 @[simp]

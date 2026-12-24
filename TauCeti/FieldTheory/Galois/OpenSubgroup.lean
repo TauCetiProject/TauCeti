@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.ClosedSubgroup
 import TauCeti.FieldTheory.Galois.FiniteIndex
@@ -25,6 +26,8 @@ the object descends to it.
 
 ## Main results
 
+* `krullTopology.instNonarchimedeanGroup`: the open subgroups of `Gal(M/K)` form a basis of
+  neighbourhoods of `1`.
 * `IntermediateField.fixingSubgroup_fixedField_of_isOpen`: an open subgroup is recovered from its
   fixed field.
 * `IntermediateField.fixedField_le_iff_fixingSubgroup_le_of_isOpen`: the intermediate fields
@@ -48,6 +51,14 @@ leanprover-community/riemann-hypothesis at `bc0e48a9c6`.
 -/
 
 public section
+
+/-- The Galois group of any field extension is a nonarchimedean group for the Krull topology: the
+fixing subgroups of the finite subextensions are open and form a basis of neighbourhoods of `1`. -/
+instance krullTopology.instNonarchimedeanGroup (K M : Type*) [Field K] [Field M] [Algebra K M] :
+    NonarchimedeanGroup Gal(M/K) where
+  is_nonarchimedean U hU :=
+    have ⟨E, _, hE⟩ := (krullTopology_mem_nhds_one_iff K M U).mp hU
+    ⟨⟨E.fixingSubgroup, E.fixingSubgroup_isOpen⟩, hE⟩
 
 namespace IntermediateField
 

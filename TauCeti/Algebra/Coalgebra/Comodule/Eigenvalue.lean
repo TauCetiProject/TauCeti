@@ -26,6 +26,10 @@ inverses of the eigenvalues of the point on the comodule.
 
 ## Main declarations
 
+* `TauCeti.Comodule.hasEigenvalue_endOfPoint_comp`: eigenvalues persist under extension of the field
+  of values.
+* `TauCeti.Comodule.exists_hasEigenvector_endOfPoint_regular`: an eigenvalue of a point on any
+  comodule has an eigenvector for right translation on which the counit does not vanish.
 * `TauCeti.Comodule.hasEigenvalue_endOfPoint_regular`: an eigenvalue of a point on any comodule is
   an eigenvalue of right translation on the coordinate algebra.
 * `TauCeti.Comodule.one_tmul_matrixCoefficient_mem_iSup_maxGenEigenspace`: a matrix coefficient
@@ -46,28 +50,67 @@ namespace TauCeti.Comodule
 
 section Coalgebra
 
+/-- Eigenvalues of a point on a comodule persist when the field of values is extended. -/
+theorem hasEigenvalue_endOfPoint_comp {k H Ω Ω' W : Type*} [CommRing k] [Semiring H] [Algebra k H]
+    [Coalgebra k H] [Field Ω] [Algebra k Ω] [Field Ω'] [Algebra k Ω'] [AddCommGroup W] [Module k W]
+    [Comodule k H W] (g : H →ₐ[k] Ω) (f : Ω →ₐ[k] Ω') {ν : Ω}
+    (hν : Module.End.HasEigenvalue (endOfPoint W g) ν) :
+    Module.End.HasEigenvalue (endOfPoint W (f.comp g)) (f ν) := by
+  obtain ⟨x, hx⟩ := hν.exists_hasEigenvector
+  let F := f.toLinearMap.rTensor W
+  -- `f` has an `Ω`-linear retraction, so `F` is injective
+  have hinj : Function.Injective F := by
+    let : Algebra Ω Ω' := f.toRingHom.toAlgebra
+    have : IsScalarTower k Ω Ω' := .of_algebraMap_eq' f.comp_algebraMap.symm
+    obtain ⟨r, hr⟩ := (Algebra.linearMap Ω Ω').exists_leftInverse_of_injective
+      (LinearMap.ker_eq_bot.2 f.injective)
+    refine Function.LeftInverse.injective (g := (r.restrictScalars k).rTensor W) fun y ↦ ?_
+    have hrf : r.restrictScalars k ∘ₗ f.toLinearMap = .id :=
+      LinearMap.ext fun a ↦ LinearMap.congr_fun hr a
+    rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hrf, LinearMap.rTensor_id,
+      LinearMap.id_apply]
+  have hsmul (y : Ω ⊗[k] W) : F (ν • y) = f ν • F y := by
+    induction y using TensorProduct.inductionOn with
+    | tmul a w => simp [F, TensorProduct.smul_tmul']
+    | add y z hy hz => rw [smul_add, map_add, hy, hz, map_add, smul_add]
+  refine Module.End.hasEigenvalue_of_hasEigenvector (x := F x)
+    ⟨Module.End.mem_eigenspace_iff.2 ?_, (map_ne_zero_iff _ hinj).2 hx.2⟩
+  have h := LinearMap.congr_fun (rTensor_comp_endOfPoint (V := W) f g) x
+  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hx.apply_eq_smul] at h
+  exact h.symm.trans (hsmul x)
+
 variable {k H Ω : Type*} [Field k] [Semiring H] [Algebra k H] [Coalgebra k H] [Field Ω]
   [Algebra k Ω]
 
-/-- **Eigenvalues on a comodule are eigenvalues of right translation.** If a point `g` has the
-eigenvalue `ν` on a comodule `W`, then right translation by `g` on the scalar extension of the
-coordinate algebra has the eigenvalue `ν`: a matrix-coefficient morphism `W → H` carries an
-eigenvector to a nonzero eigenvector. -/
-theorem hasEigenvalue_endOfPoint_regular {W : Type*} [AddCommGroup W] [Module k W]
+/-- If a point `g` has the eigenvalue `ν` on a comodule `W`, then right translation by `g` on the
+scalar extension of the coordinate algebra has a `ν`-eigenvector on which the counit does not
+vanish: a matrix-coefficient morphism `W → H` carries an eigenvector to such an element. -/
+theorem exists_hasEigenvector_endOfPoint_regular {W : Type*} [AddCommGroup W] [Module k W]
     [Comodule k H W] (g : H →ₐ[k] Ω) {ν : Ω}
     (hν : Module.End.HasEigenvalue (endOfPoint W g) ν) :
-    Module.End.HasEigenvalue (endOfPoint H g) ν := by
+    ∃ a, Module.End.HasEigenvector (endOfPoint H g) ν a ∧
+      (Coalgebra.counit (R := k) (A := H)).baseChange Ω a ≠ 0 := by
   obtain ⟨x, hx⟩ := hν.exists_hasEigenvector
   -- Some functional of `W` does not vanish on `x` after scalar extension.
   obtain ⟨φ, hφ⟩ : ∃ φ : Module.Dual k W, φ.baseChange Ω x ≠ 0 := by
     by_contra! h
     exact hx.2 (TauCeti.Module.Dual.eq_of_baseChange_eq fun φ ↦ by simp [h φ])
   let c := (matrixCoefficientHom (C := H) φ).toLinearMap.baseChange Ω
-  refine Module.End.hasEigenvalue_of_hasEigenvector (x := c x) ⟨?_, fun h0 ↦ hφ ?_⟩
-  · rw [Module.End.mem_eigenspace_iff, ← LinearMap.comp_apply,
-      ← baseChange_comp_endOfPoint, LinearMap.comp_apply, hx.apply_eq_smul, map_smul]
-  · have h0' : (matrixCoefficientHom (C := H) φ).toLinearMap.baseChange Ω x = 0 := h0
-    rw [← counit_baseChange_matrixCoefficientHom (C := H) Ω φ x, h0', map_zero, map_zero]
+  have hc : (Coalgebra.counit (R := k) (A := H)).baseChange Ω (c x) ≠ 0 := fun h0 ↦ hφ <| by
+    rw [← counit_baseChange_matrixCoefficientHom (C := H) Ω φ x, h0, map_zero]
+  refine ⟨c x, ⟨?_, fun h0 ↦ hc (by rw [h0, map_zero])⟩, hc⟩
+  rw [Module.End.mem_eigenspace_iff, ← LinearMap.comp_apply,
+    ← baseChange_comp_endOfPoint, LinearMap.comp_apply, hx.apply_eq_smul, map_smul]
+
+/-- **Eigenvalues on a comodule are eigenvalues of right translation.** If a point `g` has the
+eigenvalue `ν` on a comodule `W`, then right translation by `g` on the scalar extension of the
+coordinate algebra has the eigenvalue `ν`. -/
+theorem hasEigenvalue_endOfPoint_regular {W : Type*} [AddCommGroup W] [Module k W]
+    [Comodule k H W] (g : H →ₐ[k] Ω) {ν : Ω}
+    (hν : Module.End.HasEigenvalue (endOfPoint W g) ν) :
+    Module.End.HasEigenvalue (endOfPoint H g) ν :=
+  have ⟨_, ha, _⟩ := exists_hasEigenvector_endOfPoint_regular g hν
+  Module.End.hasEigenvalue_of_hasEigenvector ha
 
 /-- **Matrix coefficients are sums of generalized eigenvectors of right translation.** For a
 finite-dimensional comodule `W` and a point `g` with values in an algebraically closed field,

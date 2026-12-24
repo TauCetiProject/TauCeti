@@ -10,13 +10,26 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
+public import Mathlib.Order.Filter.Ultrafilter.Defs
+import Mathlib.Analysis.Polynomial.CauchyBound
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
 import TauCeti.Topology.Algebra.Polynomial.Basic
 import TauCeti.Topology.Algebra.Polynomial.Root.Extension
 
 /-!
-# Roots at a puncture
+# Limits of roots
+
+## Roots along an ultrafilter
+
+Over any normed field, choose roots of monic polynomials whose coefficients converge along an
+ultrafilter to those of a split monic polynomial `f` of the same degree. The roots then converge
+along the ultrafilter to a root of `f`
+(`Polynomial.Monic.exists_mem_roots_tendsto_of_ultrafilter`): they are bounded, so the product of
+their differences with the roots of `f` tends to zero, and along an ultrafilter one of the factors
+does. The field need not be complete or locally compact.
+
+## Roots at a puncture
 
 Let `F y` be polynomials over a proper algebraically closed normed field, such as `ℂ`, whose
 coefficients are continuous at a point `c`. If `F y` has degree exactly `d` near `c`, a root of
@@ -33,6 +46,72 @@ of `F c` (`TauCeti.subsingleton_clusterSetOn_of_polynomial_root`). Taking these 
 public section
 
 open Filter Metric Polynomial Set Topology
+
+/-- If a product of factors `a x - b`, with `b` in a finite multiset, tends to zero along an
+ultrafilter, then `a` tends to one of the `b`. -/
+theorem Ultrafilter.exists_mem_tendsto_of_tendsto_prod_sub {X K : Type*} [NormedField K]
+    {𝒰 : Ultrafilter X} {s : Multiset K} {a : X → K}
+    (h : Tendsto (fun x ↦ (s.map (a x - ·)).prod) 𝒰 (𝓝 0)) : ∃ b ∈ s, Tendsto a 𝒰 (𝓝 b) := by
+  induction s using Multiset.induction_on with
+  | empty => simp [tendsto_const_nhds_iff] at h
+  | cons b s ih =>
+    by_cases hb : Tendsto a 𝒰 (𝓝 b)
+    · exact ⟨b, Multiset.mem_cons_self b s, hb⟩
+    -- otherwise the factor `a x - b` is bounded away from zero, so the remaining product tends to
+    -- zero
+    obtain ⟨ε, hε, hb⟩ : ∃ ε > 0, ∀ᶠ x in 𝒰, ε ≤ ‖a x - b‖ := by
+      simpa only [Metric.tendsto_nhds, not_forall, dist_eq_norm, not_lt,
+        ← Ultrafilter.eventually_not, exists_prop] using hb
+    obtain ⟨c, hc, hac⟩ := ih <| squeeze_zero_norm' (a := fun x ↦
+        ε⁻¹ * ‖((b ::ₘ s).map (a x - ·)).prod‖) (by
+      filter_upwards [hb] with x hx
+      rw [Multiset.map_cons, Multiset.prod_cons, norm_mul, ← mul_assoc]
+      exact le_mul_of_one_le_left (norm_nonneg _) ((one_le_inv_mul₀ hε).2 hx))
+      (by simpa using h.norm.const_mul ε⁻¹)
+    exact ⟨c, Multiset.mem_cons_of_mem hc, hac⟩
+
+namespace Polynomial
+
+/-- **Continuity of roots along an ultrafilter.** Let `F x` be monic polynomials of the degree of a
+split monic polynomial `f` over a normed field, whose coefficients converge to those of `f` along
+an ultrafilter. Then any choice of roots `a x` of the `F x` converges along the ultrafilter to a
+root of `f`. -/
+theorem Monic.exists_mem_roots_tendsto_of_ultrafilter {X K : Type*} [NormedField K]
+    {𝒰 : Ultrafilter X} {f : K[X]} (hf : f.Monic) (hs : f.Splits) {F : X → K[X]} {a : X → K}
+    (hFm : ∀ᶠ x in 𝒰, (F x).Monic) (hdeg : ∀ᶠ x in 𝒰, (F x).natDegree = f.natDegree)
+    (hF : ∀ i < f.natDegree, Tendsto (fun x ↦ (F x).coeff i) 𝒰 (𝓝 (f.coeff i)))
+    (ha : ∀ᶠ x in 𝒰, (F x).IsRoot (a x)) :
+    ∃ b ∈ f.roots, Tendsto a 𝒰 (𝓝 b) := by
+  -- the coefficients of the `F x` are bounded, hence so are their roots
+  have hbdd : IsBoundedUnder (· ≤ ·) 𝒰 fun x ↦ ‖a x‖ := by
+    let B := (Finset.range f.natDegree).sup (‖f.coeff ·‖₊) + 1
+    have hB : ∀ᶠ x in 𝒰, ∀ i ∈ Finset.range f.natDegree, ‖(F x).coeff i‖₊ ≤ B := by
+      refine (Filter.eventually_all_finset _).2 fun i hi ↦ ?_
+      refine (hF i (Finset.mem_range.1 hi)).nnNorm.eventually_le_const ?_
+      exact (Finset.le_sup (f := (‖f.coeff ·‖₊)) hi).trans_lt (lt_add_one _)
+    refine isBoundedUnder_of_eventually_le (a := (B + 1 : ℝ)) ?_
+    filter_upwards [hB, hFm, hdeg, ha] with x hx hm hd hr
+    exact_mod_cast (hr.norm_lt_cauchyBound hm.ne_zero).le.trans
+      (hm.cauchyBound_le fun i hi ↦ hx i (Finset.mem_range.2 (hd ▸ hi)))
+  refine Ultrafilter.exists_mem_tendsto_of_tendsto_prod_sub ?_
+  have h0 : Tendsto (fun x ↦ ∑ i ∈ Finset.range f.natDegree,
+      (f.coeff i - (F x).coeff i) * a x ^ i) 𝒰 (𝓝 0) := by
+    rw [← Finset.sum_const_zero (s := Finset.range f.natDegree)]
+    refine tendsto_finsetSum _ fun i hi ↦ ?_
+    refine (sub_self (f.coeff i) ▸ tendsto_const_nhds.sub
+      (hF i (Finset.mem_range.1 hi))).zero_mul_isBoundedUnder_le ?_
+    obtain ⟨B, hB⟩ := hbdd
+    refine ⟨B ^ i, ?_⟩
+    simp only [eventually_map] at hB ⊢
+    filter_upwards [hB] with x hx
+    simpa using pow_le_pow_left₀ (norm_nonneg _) hx i
+  refine h0.congr' ?_
+  filter_upwards [hFm, hdeg, ha] with x hm hd hx
+  rw [← hs.eval_eq_prod_roots_of_monic hf, ← sub_zero (f.eval (a x)), ← hx.eq_zero,
+    eval_eq_sum_range, eval_eq_sum_range, hd, ← Finset.sum_sub_distrib, Finset.sum_range_succ]
+  simp [sub_mul, hf.coeff_natDegree, hd ▸ hm.coeff_natDegree]
+
+end Polynomial
 
 namespace TauCeti.Polynomial
 

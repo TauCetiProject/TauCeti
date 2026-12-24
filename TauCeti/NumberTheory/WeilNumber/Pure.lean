@@ -59,6 +59,8 @@ space of dimension `d` is a Weil number of weight `d * n`.
   in any field over `K` is a Weil number of its weight.
 * `TauCeti.IsPure.isWeilNumber_of_hasEigenvalue`: every eigenvalue in `K` of a pure endomorphism
   is a Weil number of its weight.
+* `TauCeti.isPure_iff_forall_hasEigenvalue`: over an algebraically closed field, purity is a
+  condition on the eigenvalues.
 * `TauCeti.isPure_baseChange_iff`: purity is preserved and reflected by extension of scalars.
 * `TauCeti.isPure_conj_iff`: purity is invariant under conjugation by a linear equivalence.
 * `TauCeti.IsPure.isUnit`: a pure endomorphism is invertible.
@@ -113,6 +115,14 @@ theorem isPure_iff_forall_mem_aroots (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [A
   rw [IsPure, ← (IsAlgClosed.splits _).map_aroots_algHom
     (IsAlgClosed.lift : AlgebraicClosure K →ₐ[K] Ω), Multiset.forall_mem_map_iff]
   simp only [isWeilNumber_map_iff]
+
+/-- Over an algebraically closed field, `F` is pure of weight `n` exactly when each of its
+eigenvalues is a Weil `q`-number of weight `n`. -/
+theorem isPure_iff_forall_hasEigenvalue [IsAlgClosed K] :
+    IsPure q n F ↔ ∀ α, F.HasEigenvalue α → IsWeilNumber q n α := by
+  simp only [isPure_iff_forall_mem_aroots K, LinearMap.mem_aroots_charpoly_iff,
+    End.hasEigenvalue_iff_isRoot_charpoly, IsRoot.def, aeval_def, eval₂_eq_eval_map,
+    Algebra.algebraMap_self, map_id]
 
 /-- Purity is preserved and reflected by extension of scalars to any field `L` over `K`. -/
 @[simp]

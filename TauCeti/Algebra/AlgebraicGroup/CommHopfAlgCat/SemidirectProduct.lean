@@ -28,6 +28,9 @@ algebra-valued points.
 * `TauCeti.GrpObj.Action.pointMulEquiv_mapDomain_coordinateInl` and
   `pointMulEquiv_mapDomain_coordinateInr`: their formulas under the semidirect-product point
   equivalence.
+* `TauCeti.GrpObj.Action.coordinateMap`: the coordinate morphism of the homomorphism induced by
+  equivariant homomorphisms of the factors; on tensor products it is the tensor product of their
+  coordinate maps (`TauCeti.GrpObj.Action.coordinateAlgEquiv_coordinateMap`).
 
 ## See also
 
@@ -38,7 +41,7 @@ algebra-valued points.
 
 public section
 
-open CategoryTheory Opposite WithConv
+open CategoryTheory MonoidalCategory Opposite WithConv
 open scoped CategoryTheory.MonObj TensorProduct
 
 namespace TauCeti.GrpObj.Action
@@ -167,6 +170,53 @@ theorem pointMulEquiv_mapDomain_coordinateInr
     rw [grpObjPointsMulEquiv_symm_mapDomain]
     rw [A.grpObjMap_coordinateInr]
   rw [hcat, A.pointMulEquiv_comp_inr]
+
+section Map
+
+variable {H' K' : _root_.CommHopfAlgCat.{u} k}
+  {A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H)}
+  {A' : GrpObj.Action (CommHopfAlgCat.grpObj K') (CommHopfAlgCat.grpObj H')}
+  {e : K ⟶ K'} {f : H ⟶ H'}
+
+/-- The coordinate morphism of the homomorphism of semidirect products induced by homomorphisms of
+the factors that intertwine the actions. The coordinate morphisms `e : K ⟶ K'` and `f : H ⟶ H'`
+represent homomorphisms from the affine groups of `K'` and `H'` to those of `K` and `H`. -/
+noncomputable def coordinateMap
+    (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
+      (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom) :
+    A.coordinateHopfAlgebra ⟶ A'.coordinateHopfAlgebra :=
+  (commHopfAlgCatEquivCogrpCommAlgCat k).inverse.map (op (map h))
+
+/-- The represented group-object morphism associated to `coordinateMap` is the induced homomorphism
+of semidirect products. -/
+@[simp]
+theorem grpObjMap_coordinateMap
+    (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
+      (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom) :
+    letI := A.semidirectProductGrpObj
+    letI := A'.semidirectProductGrpObj
+    CommHopfAlgCat.Hom.grpObjMap (coordinateMap h) = (map h).hom.hom := by
+  let _ := A.semidirectProductGrpObj
+  let _ := A'.semidirectProductGrpObj
+  apply Quiver.Hom.unop_inj
+  rw [CommHopfAlgCat.Hom.grpObjMap_unop]
+  rfl
+
+/-- On the tensor products underlying the coordinate algebras, `coordinateMap` is `f ⊗ e`. -/
+theorem coordinateAlgEquiv_coordinateMap
+    (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
+      (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom)
+    (x : A.coordinateHopfAlgebra) :
+    A'.coordinateAlgEquiv ((coordinateMap h).hom x) =
+      Algebra.TensorProduct.map (f.hom : H →ₐ[k] H') (e.hom : K →ₐ[k] K')
+        (A.coordinateAlgEquiv x) := by
+  have hx := congrArg (fun φ ↦ φ.unop.hom x) (grpObjMap_coordinateMap h)
+  rw [map_hom_hom, CommHopfAlgCat.Hom.grpObjMap_unop, unop_tensorHom,
+    CommHopfAlgCat.Hom.grpObjMap_unop, CommHopfAlgCat.Hom.grpObjMap_unop,
+    CommAlgCat.tensorHom_hom] at hx
+  exact hx
+
+end Map
 
 end
 
