@@ -44,7 +44,8 @@ still strictly increasing and maps `[a, b]` onto `[0, L + (b - a)]`, where `L` i
 the curve; its inverse and the curve read through that inverse are 1-Lipschitz.
 
 We use Mathlib's `variationOnFromTo`, the continuity criterion
-`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`, and the exact variation formula for
+`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc` from
+`TauCeti/Topology/EMetricSpace/VariationOnFromTo.lean`, and the exact variation formula for
 composition with a monotone map. Length is always `eVariationOn`; its conversion to a real
 parameter is justified by the bounded-variation hypothesis.
 
@@ -511,8 +512,8 @@ theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {M : T
   have hgLip' : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) := by
     simpa only [hE] using hgLip
   have h0 : variationOnFromTo p (Icc (0 : I) 1) 0 0 = 0 := variationOnFromTo.self p _ 0
-  have h1 : variationOnFromTo p (Icc (0 : I) 1) 0 1 = (eVariationOn p univ).toReal := by
-    rw [variationOnFromTo.eq_of_le p _ (by simp), inter_self, hE]
+  have h1 : variationOnFromTo p (Icc (0 : I) 1) 0 1 = (eVariationOn p univ).toReal :=
+    (variationOnFromTo.eq_toReal_eVariationOn_Icc p 0 1).trans hE
   have h0mem : (0 : I) ∈ Icc (0 : I) 1 := left_mem_Icc.mpr (by simp)
   have h1mem : (1 : I) ∈ Icc (0 : I) 1 := right_mem_Icc.mpr (by simp)
   have hg0 : g 0 = p 0 := by simpa [h0] using hgEq h0mem

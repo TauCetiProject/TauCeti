@@ -13,9 +13,9 @@ public import TauCeti.Geometry.Manifold.Topology
 /-!
 # Smooth noncontractible free loops
 
-On a connected Hausdorff manifold without boundary that is not simply connected, there is a smooth
-free loop which is not freely homotopic to a constant loop. The loop is obtained by first applying
-the fundamental-group criterion for a noncontractible loop
+On a connected finite-dimensional Hausdorff manifold without boundary that is not simply connected,
+there is a smooth free loop which is not freely homotopic to a constant loop. The loop is obtained
+by first applying the fundamental-group criterion for a noncontractible loop
 (`TauCeti.exists_noncontractible_loop_of_not_simplyConnectedSpace`) and then replacing it by a
 homotopic smooth loop by Whitney approximation
 (`ContinuousMap.exists_contMDiff_homotopic_of_isCompact_closure_range`).
@@ -30,8 +30,8 @@ noncomputable section
 
 namespace TauCeti.Manifold
 
-/-- On a connected Hausdorff manifold without boundary that is not simply connected, there is a
-smooth free loop not freely homotopic to a constant loop. -/
+/-- On a connected finite-dimensional Hausdorff manifold without boundary that is not simply
+connected, there is a smooth free loop not freely homotopic to a constant loop. -/
 theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace
     {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]

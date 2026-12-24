@@ -48,10 +48,12 @@ interval, and its total variation on each subinterval `[s, t]` is exactly `L * (
 ## Main results
 
 * `TauCeti.Manifold.exists_length_minimizer_mem_pathComponent`: on a compact finite-dimensional
-  manifold without boundary, existence of a length minimizer in `pathComponent γ₀`, with finite
-  length `L`, `L`-Lipschitz regularity, and subinterval variation equal to `L * (t - s)`.
+  Riemannian manifold without boundary (with the Riemannian distance), existence of a length
+  minimizer in `pathComponent γ₀`, with finite length `L`, `L`-Lipschitz regularity, and
+  subinterval variation equal to `L * (t - s)`.
 * `TauCeti.Manifold.exists_mem_pathComponent_freeLoopLength_lt_top`: on a finite-dimensional
-  manifold without boundary, every free loop is homotopic to a loop of finite length.
+  Riemannian manifold without boundary (with the Riemannian distance), every free loop is
+  homotopic to a loop of finite length.
 
 ## References
 
@@ -77,9 +79,9 @@ variable {M : Type*} [MetricSpace M]
 private noncomputable def loopLengths (γ₀ : C(Circle, M)) : Set ℝ≥0∞ :=
   freeLoopLength '' pathComponent γ₀
 
-/-- Given a sequence of closed paths of lengths `l n` in a free homotopy class, there is a
-sequence of closed paths in the same class that are `l n`-Lipschitz and joined to the originals in
-the free loop space. -/
+/-- Given a sequence of closed paths of finite lengths `v n` in a free homotopy class, there is a
+sequence of closed paths in the same class that are `(v n).toNNReal`-Lipschitz and joined to the
+originals in the free loop space. -/
 private lemma exists_lipschitzOnWith_symm_mem_pathComponent_sequence
     {γ₀ : C(Circle, M)} {v : ℕ → ℝ≥0∞}
     (p : ℕ → C(unitInterval, M)) (hp : ∀ n, p n 0 = p n 1)
@@ -194,9 +196,8 @@ private lemma exists_limit_loop
 
 omit [CompactSpace M] in
 /-- From a free loop `γ₀`, extract a sequence of lengths `l n` tending to the infimum `L : ℝ≥0` of
-the finite lengths in the path component of `γ₀`, together with `l n`-Lipschitz closed paths `q n`
-in that path component. Moreover, every finite length in the path
-component is at least `L`. -/
+the lengths in the path component of `γ₀`, together with `l n`-Lipschitz closed paths `q n` in that
+path component. Moreover, every length in the path component is at least `L`. -/
 private lemma exists_lipschitz_sequence
     (γ₀ : C(Circle, M)) :
     ∃ (L : ℝ≥0) (l : ℕ → ℝ≥0) (q : ℕ → C(unitInterval, M))
@@ -257,9 +258,9 @@ private lemma exists_lipschitz_sequence
 omit [RiemannianBundle (fun x : M ↦ TangentSpace IM x)]
   [IsContMDiffRiemannianBundle IM ∞ E (fun x : M ↦ TangentSpace IM x)]
   [IsRiemannianManifold IM M] in
-/-- Given a sequence of `l n`-Lipschitz closed paths with lengths bounded by `l n` tending to `L`,
-and such that `L` is a lower bound for all finite lengths in the path component,
-Arzelà–Ascoli produces a limit loop of minimal length `L` which is `L`-Lipschitz. -/
+/-- Given a sequence of `l n`-Lipschitz closed paths with constants `l n` tending to `L`, and such
+that `L` is a lower bound for every length in the path component, Arzelà–Ascoli produces a limit
+loop of minimal length `L` which is `L`-Lipschitz. -/
 private lemma exists_minimizer_of_lipschitz_sequence
     (γ₀ : C(Circle, M))
     {L : ℝ≥0} {l : ℕ → ℝ≥0} {q : ℕ → C(unitInterval, M)}
@@ -278,9 +279,8 @@ private lemma exists_minimizer_of_lipschitz_sequence
   have hγcomp : γ.comp TauCeti.unitToCircle = qlim := by
     ext t
     exact circleMapHomeomorphClosedUnitPath_symm_unitToCircle ⟨qlim, hcl⟩ t
-  have hγ_len_le : freeLoopLength γ ≤ (L : ℝ≥0∞) := by
-    rw [freeLoopLength_def, hγcomp]
-    exact hlen_le
+  have hγ_len_le : freeLoopLength γ ≤ (L : ℝ≥0∞) :=
+    (freeLoopLength_circleMapHomeomorphClosedUnitPath_symm qlim hcl).trans_le hlen_le
   have hγ_len_eq : freeLoopLength γ = (L : ℝ≥0∞) :=
     le_antisymm hγ_len_le (hL_le_of_mem γ hmem)
   have hmin : ∀ δ ∈ pathComponent γ₀, freeLoopLength γ ≤ freeLoopLength δ := by

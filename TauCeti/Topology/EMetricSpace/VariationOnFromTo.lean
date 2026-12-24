@@ -442,7 +442,8 @@ variable {M : Type*} [PseudoEMetricSpace M]
 /-- The cumulative variation of a path at `1` is the `toReal` of its total variation. -/
 theorem variationOnFromTo_unitInterval_one {f : I → M} :
     variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
-  rw [variationOnFromTo.eq_of_le f univ (by simp), ← unitInterval.univ_eq_Icc, inter_univ]
+  rw [unitInterval.univ_eq_Icc]
+  exact variationOnFromTo.eq_toReal_eVariationOn_Icc f 0 1
 
 /-- The cumulative variation of a finite-length path takes values between zero and its total
 length. -/
