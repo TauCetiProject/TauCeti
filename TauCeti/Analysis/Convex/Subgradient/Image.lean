@@ -78,6 +78,8 @@ therefore remain inside `ball x₀ δ`.
 * `TauCeti.differentiableAt_toReal_iff_subsingleton_subdifferential` — **Rockafellar's
   differentiability criterion**: on `D`, `(f ·).toReal` is differentiable at `x` if and only if
   `(subdifferential (innerₗ E) f x).Subsingleton`;
+* `TauCeti.mem_interior_of_subsingleton_subdifferential` — a point with exactly one subgradient is
+  an interior point of the effective domain;
 * `TauCeti.ne_top_of_tendsto_of_mem_subdifferential` and
   `TauCeti.nonempty_subdifferential_of_tendsto` — a lower semicontinuous function is finite and has
   a subgradient at the limit of a sequence with uniformly bounded subgradients;
@@ -305,6 +307,20 @@ theorem differentiableAt_toReal_iff_subsingleton_subdifferential {x : E}
     exact hz.choose_spec
   exact (hasGradientAt_toReal_of_continuousAt_subgradient
     (continuousAt_of_subsingleton_subdifferential hf hbot hx hsub hT) hT).differentiableAt
+
+omit hbot in
+/-- A point at which a convex function has exactly one subgradient is an interior point of the
+effective domain. -/
+theorem mem_interior_of_subsingleton_subdifferential {x : E}
+    (hne : (subdifferential (innerₗ E) f x).Nonempty)
+    (hsub : (subdifferential (innerₗ E) f x).Subsingleton) : x ∈ interior {x | f x ≠ ⊤} := by
+  by_contra hx
+  obtain ⟨y, hy⟩ := hne
+  -- Otherwise a nonzero outer normal of the effective domain can be added to the subgradient.
+  obtain ⟨v, hv0, hv⟩ := (convex_setOf_ne_top hf).exists_ne_zero_forall_closure_inner_sub_nonpos
+    ⟨x, ne_top_of_mem_subdifferential _ hy⟩ hx
+  exact hv0 (left_eq_add.1 (hsub hy (add_mem_subdifferential_of_forall_apply_sub_nonpos _ hy
+    fun x' hx' => hv x' (subset_closure hx'))))
 
 omit [FiniteDimensional ℝ E] hf hbot in
 open Filter Topology RealInnerProductSpace in

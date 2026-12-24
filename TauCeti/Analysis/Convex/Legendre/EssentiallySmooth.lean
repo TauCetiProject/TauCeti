@@ -8,20 +8,22 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.Convex.ClosedProperConvex
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.FenchelMoreau
-import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
 import TauCeti.Analysis.Convex.Subdifferential.Quadratic
 import TauCeti.Analysis.Convex.Subgradient.Image
+import TauCeti.Analysis.Convex.SupportFunction
 
 /-!
 # Convex functions of Legendre type
 
 Let `f : E → EReal` be a convex function on a finite-dimensional real inner product space, with
-effective domain `{x | f x ≠ ⊤}`, and write `∂f` for its subdifferential for the inner product.
+effective domain `{x | f x ≠ ⊤}`, and write `∂f` for its subdifferential for the inner product. The
+definitions, and the results that do not need it, are stated without finite-dimensionality.
 
 * `f` is *essentially smooth* if the interior of its effective domain is nonempty, `f` is
   differentiable there, and `f` has no subgradient at any other point.
@@ -29,17 +31,17 @@ effective domain `{x | f x ≠ ⊤}`, and write `∂f` for its subdifferential f
   which it has a subgradient.
 * `f` is *of Legendre type* if it is both.
 
-Both conditions are statements about the graph of `∂f`. A convex `f` that is finite somewhere is
-essentially smooth exactly when every `∂f(x)` has at most one element, and a convex `f` is
-essentially strictly convex exactly when distinct points have no common subgradient. For a closed
+Both conditions are statements about the graph of `∂f`. A convex `f` that is never `⊥` and is finite
+somewhere is essentially smooth exactly when every `∂f(x)` has at most one element, and a convex `f`
+is essentially strictly convex exactly when distinct points have no common subgradient. For a closed
 proper convex `f` the graph of `∂f⋆` is the transpose of the graph of `∂f`, so conjugation
-exchanges the two conditions, and `∇f` is a bijection between the interiors of the effective
-domains of `f` and `f⋆`, with inverse `∇f⋆`.
+exchanges the two conditions. If moreover `f` is of Legendre type, then `∇f` is a bijection from the
+interior of the effective domain of `f` onto that of `f⋆`, with inverse `∇f⋆`.
 
-Essential smoothness is also a boundary condition: a lower semicontinuous convex `f`, differentiable
-on the nonempty interior `D` of its effective domain, is essentially smooth exactly when it is
-*steep*, that is, `‖∇f(y)‖ → ∞` as `y ∈ D` tends to a frontier point of `D`. This is the form of the
-condition used in the Gärtner–Ellis theorem of large deviations.
+Essential smoothness is also a boundary condition: a lower semicontinuous convex `f` that is never
+`⊥` and is differentiable on the nonempty interior `D` of its effective domain is essentially smooth
+exactly when it is *steep*, that is, `‖∇f(y)‖ → ∞` as `y ∈ D` tends to a frontier point of `D`. This
+is the form of the condition used in the Gärtner–Ellis theorem of large deviations.
 
 ## Main definitions
 
@@ -153,9 +155,9 @@ theorem isEssentiallyStrictlyConvex_iff_forall_eq (hf : Convex ℝ {p : E × ℝ
 
 end Defs
 
-section FiniteDimensional
+section Complete
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → EReal}
 
 /-- For an essentially smooth convex function, `y` is a subgradient at `x` if and only if `x` is an
@@ -172,19 +174,12 @@ theorem IsEssentiallySmooth.mem_subdifferential_iff (hs : IsEssentiallySmooth f)
     exact gradient_toReal_mem_subdifferential hf hbot (interior_subset hx)
       (hs.differentiableAt x hx)
 
-/-- A point at which a convex function has exactly one subgradient is an interior point of the
-effective domain. -/
-theorem mem_interior_of_subsingleton_subdifferential
-    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) {x : E}
-    (hne : (subdifferential (innerₗ E) f x).Nonempty)
-    (hsub : (subdifferential (innerₗ E) f x).Subsingleton) : x ∈ interior {x | f x ≠ ⊤} := by
-  by_contra hx
-  obtain ⟨y, hy⟩ := hne
-  -- Otherwise a nonzero outer normal of the effective domain can be added to the subgradient.
-  obtain ⟨v, hv0, hv⟩ := (convex_setOf_ne_top hf).exists_ne_zero_forall_closure_inner_sub_nonpos
-    ⟨x, ne_top_of_mem_subdifferential _ hy⟩ hx
-  exact hv0 (left_eq_add.1 (hsub hy (add_mem_subdifferential_of_forall_apply_sub_nonpos _ hy
-    fun x' hx' => hv x' (subset_closure hx'))))
+end Complete
+
+section FiniteDimensional
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → EReal}
 
 /-- **Essential smoothness by subgradients** (Rockafellar, *Convex Analysis*, Theorem 26.1). A
 convex function that is never `⊥` and finite somewhere is essentially smooth if and only if it has
@@ -204,16 +199,6 @@ theorem isEssentiallySmooth_iff_subsingleton_subdifferential
 
 /-! ### Conjugation -/
 
-/-- The graph of the subdifferential of the conjugate is the transpose of the graph of the
-subdifferential. -/
-private theorem mem_subdifferential_fenchelConjugate_innerₗ_iff (hf : ClosedProperConvex f)
-    {x y : E} : x ∈ subdifferential (innerₗ E) (fenchelConjugate (innerₗ E) f) y ↔
-      y ∈ subdifferential (innerₗ E) f x := by
-  have h := mem_subdifferential_fenchelConjugate_iff (innerₗ E) (f := f) (x := x) (y := y)
-  rw [flip_innerₗ] at h
-  exact h (congrFun (fenchelConjugate_innerₗ_fenchelConjugate_innerₗ hf.convex_epigraph
-    hf.lowerSemicontinuous hf.ne_bot) x)
-
 /-- **Strict–smooth duality** (Rockafellar, *Convex Analysis*, Theorem 26.3). A closed proper convex
 function is essentially smooth if and only if its conjugate is essentially strictly convex. -/
 theorem isEssentiallySmooth_iff_isEssentiallyStrictlyConvex_fenchelConjugate
@@ -222,7 +207,7 @@ theorem isEssentiallySmooth_iff_isEssentiallyStrictlyConvex_fenchelConjugate
   rw [isEssentiallySmooth_iff_subsingleton_subdifferential hf.convex_epigraph hf.ne_bot
       hf.exists_ne_top,
     isEssentiallyStrictlyConvex_iff_forall_eq (convex_epigraph_fenchelConjugate _ f)]
-  simp only [mem_subdifferential_fenchelConjugate_innerₗ_iff hf]
+  simp only [hf.mem_subdifferential_fenchelConjugate_innerₗ_iff]
   exact ⟨fun h _ _ x h₁ h₂ => h x h₁ h₂, fun h x _ h₁ _ h₂ => h h₁ h₂⟩
 
 /-- **Strict–smooth duality**, for the conjugate. The conjugate of a closed proper convex function
@@ -253,7 +238,7 @@ theorem IsLegendre.gradient_eq_iff (hL : IsLegendre f) (hf : ClosedProperConvex 
   have hf' := hf.fenchelConjugate_innerₗ
   rw [← hL.isEssentiallySmooth.mem_subdifferential_iff hf.convex_epigraph hf.ne_bot,
     ← ((isLegendre_fenchelConjugate_iff hf).2 hL).isEssentiallySmooth.mem_subdifferential_iff
-      hf'.convex_epigraph hf'.ne_bot, mem_subdifferential_fenchelConjugate_innerₗ_iff hf]
+      hf'.convex_epigraph hf'.ne_bot, hf.mem_subdifferential_fenchelConjugate_innerₗ_iff]
 
 /-- **The Legendre transform inverts the gradient.** For a closed proper convex function `f` of
 Legendre type, `∇f⋆(∇f(x)) = x` at every interior point `x` of the effective domain. -/
@@ -284,31 +269,25 @@ private theorem mul_norm_le_of_mem_subdifferential_add_smul {x x₀ u q : E} {r 
     (hq : q ∈ subdifferential (innerₗ E) f (x + t • (x₀ - x))) (hr : 0 ≤ r) (ht : 0 < t)
     (ht1 : t ≤ 1) (hM : ∀ w ∈ closedBall x₀ r, f w ≤ M) :
     r * ‖q‖ ≤ M - (f x).toReal - ⟪x₀ - x, u⟫ := by
-  -- Compare `f` at `x + t • (x₀ - x)` with its value at the point of the ball in direction `q`.
-  have hw : x₀ + (r / ‖q‖) • q ∈ closedBall x₀ r := by
-    rw [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul, norm_div, norm_norm,
-      Real.norm_of_nonneg hr]
-    rcases eq_or_ne q 0 with rfl | hq0
-    · simpa using hr
-    · exact (div_mul_cancel₀ r (norm_ne_zero_iff.2 hq0)).le
-  have hqq : r / ‖q‖ * ⟪q, q⟫ = r * ‖q‖ := by
-    rcases eq_or_ne q 0 with rfl | hq0
-    · simp
-    · rw [real_inner_self_eq_norm_sq]
-      field_simp [norm_ne_zero_iff.2 hq0]
-  have hwt := ne_top_of_le_ne_top (EReal.coe_ne_top M) (hM _ hw)
-  have h₁ := toReal_add_le_toReal_of_mem_subdifferential _ hq hwt
   have h₂ := toReal_add_le_toReal_of_mem_subdifferential _ hu
     (ne_top_of_mem_subdifferential _ hq)
   have h₃ := apply_le_apply_of_mem_subdifferential _ hu hq
-  have h₄ := EReal.toReal_le_toReal (hM _ hw)
-    (apply_ne_bot_of_mem_subdifferential _ hu _) (EReal.coe_ne_top M)
-  have hsplit : x₀ + (r / ‖q‖) • q - (x + t • (x₀ - x)) =
-      (1 - t) • (x₀ - x) + (r / ‖q‖) • q := by module
-  rw [hsplit] at h₁
-  simp only [innerₗ_apply_apply, add_sub_cancel_left, inner_add_left, real_inner_smul_left,
-    EReal.toReal_coe, hqq] at h₁ h₂ h₃ h₄
+  simp only [innerₗ_apply_apply, add_sub_cancel_left, real_inner_smul_left] at h₂ h₃
   have h₅ : ⟪x₀ - x, u⟫ ≤ ⟪x₀ - x, q⟫ := le_of_mul_le_mul_left h₃ ht
+  -- The subgradient inequality at `x + t • (x₀ - x)` bounds the support function of the ball.
+  have h₁ : (closedBall x₀ r).realSupportFunction q ≤
+      M - (f (x + t • (x₀ - x))).toReal + ⟪x + t • (x₀ - x), q⟫ := by
+    refine (realSupportFunction_le_iff (nonempty_closedBall.2 hr)
+      (isBounded_closedBall.image_inner q).bddAbove).2 fun w hw => ?_
+    have h := toReal_add_le_toReal_of_mem_subdifferential _ hq
+      (ne_top_of_le_ne_top (EReal.coe_ne_top M) (hM w hw))
+    have h' := EReal.toReal_le_toReal (hM w hw) (apply_ne_bot_of_mem_subdifferential _ hu _)
+      (EReal.coe_ne_top M)
+    rw [innerₗ_apply_apply, inner_sub_left] at h
+    rw [EReal.toReal_coe] at h'
+    linarith
+  rw [realSupportFunction_closedBall x₀ q hr, inner_add_left, real_inner_smul_left] at h₁
+  have h₆ : ⟪x₀, q⟫ = ⟪x, q⟫ + ⟪x₀ - x, q⟫ := by rw [inner_sub_left]; ring
   nlinarith [mul_le_mul_of_nonneg_left h₅ (sub_nonneg.2 ht1)]
 
 /-- **Essentially smooth functions are steep.** The norm of the gradient of an essentially smooth,
@@ -374,22 +353,24 @@ theorem isEssentiallySmooth_iff_tendsto_norm_gradient
   rw [Function.comp_apply, div_lt_iff₀ hr] at htlt
   linarith
 
+end FiniteDimensional
+
 /-! ### The quadratic example -/
 
-/-- The function `½ ‖·‖²` is of Legendre type. -/
-theorem isLegendre_half_sq_norm : IsLegendre fun x : E => ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
+/-- The function `½ ‖·‖²` is of Legendre type, on every real inner product space. -/
+theorem isLegendre_half_sq_norm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
+    IsLegendre fun x : E => ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
   have hc : ConvexOn ℝ univ fun x : E => ‖x‖ ^ 2 / 2 :=
     (convexOn_mul_norm_sq_add convex_univ zero_le_one 0).congr fun x _ => by ring
-  have hf := hc.convex_epigraph_coe
   have key {x y : E} : y ∈ subdifferential (innerₗ E)
       (fun x : E => ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) x ↔ y = x := by
     rw [mem_subdifferential_innerₗ_iff, mem_subdifferential_half_sq_norm_iff, innerSL_inj]
-  refine ⟨(isEssentiallySmooth_iff_subsingleton_subdifferential hf (fun _ => EReal.coe_ne_bot _)
-    ⟨0, EReal.coe_ne_top _⟩).2 fun x y hy z hz => ?_,
-    (isEssentiallyStrictlyConvex_iff_forall_eq hf).2 fun x₁ x₂ y h₁ h₂ => ?_⟩
-  · rw [key.1 hy, key.1 hz]
+  -- The effective domain is the whole space.
+  have hint : interior {x : E | ((‖x‖ ^ 2 / 2 : ℝ) : EReal) ≠ ⊤} = univ := by simp
+  refine ⟨⟨hint ▸ univ_nonempty, fun x _ => ?_, fun x hx => (hx (hint ▸ mem_univ x)).elim⟩,
+    (isEssentiallyStrictlyConvex_iff_forall_eq hc.convex_epigraph_coe).2 fun x₁ x₂ y h₁ h₂ => ?_⟩
+  · simp only [EReal.toReal_coe]
+    exact (differentiableAt_fun_id.norm_sq ℝ).mul_const 2⁻¹
   · rw [← key.1 h₁, ← key.1 h₂]
-
-end FiniteDimensional
 
 end TauCeti
