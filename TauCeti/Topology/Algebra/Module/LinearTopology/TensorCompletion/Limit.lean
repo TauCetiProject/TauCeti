@@ -124,7 +124,7 @@ theorem isOpen_ker_proj :
 
 /-- The projections are compatible with the transition maps. -/
 @[simp]
-theorem map_factor_proj (hU' : IsOpen (U' : Set V)) (hT' : IsOpen (T' : Set W)) (h : U ≤ U')
+theorem tensorMap_factor_proj (hU' : IsOpen (U' : Set V)) (hT' : IsOpen (T' : Set W)) (h : U ≤ U')
     (h' : T ≤ T') (x : TensorCompletion R V W) :
     TensorProduct.map (Submodule.factor h) (Submodule.factor h') (proj hU hT x) =
       proj hU' hT' x := by
@@ -175,9 +175,9 @@ theorem exists_forall_proj_eq {y : ∀ i, (V ⧸ U i) ⊗[R] (W ⧸ T i)} (hy : 
   obtain ⟨k, hkU, hkT⟩ := hUT (U i ⊓ U j) (T i ⊓ T j) ((hU i).inter (hU j)) ((hT i).inter (hT j))
   obtain ⟨z, hz⟩ := proj_surjective (hU k) (hT k) (y k)
   have hzi : proj (hU i) (hT i) z = y i := by
-    rw [← hy k i (hkU.trans inf_le_left) (hkT.trans inf_le_left), ← hz, map_factor_proj]
+    rw [← hy k i (hkU.trans inf_le_left) (hkT.trans inf_le_left), ← hz, tensorMap_factor_proj]
   have hzj : proj (hU j) (hT j) z = y j := by
-    rw [← hy k j (hkU.trans inf_le_right) (hkT.trans inf_le_right), ← hz, map_factor_proj]
+    rw [← hy k j (hkU.trans inf_le_right) (hkT.trans inf_le_right), ← hz, tensorMap_factor_proj]
   have := hij (x := x - z) (by simpa [AddMonoidHom.mem_ker, sub_eq_zero, hzi] using hx)
   simpa [AddMonoidHom.mem_ker, sub_eq_zero, hzj] using this
 
@@ -186,7 +186,7 @@ variable (U T) in
 `(V / U i) ⊗ (W / T i)`, for open submodules `U i` and `T i`. Its components are the projections. -/
 noncomputable def toLimit : TensorCompletion R V W →L[R] limit U T :=
   (ContinuousLinearMap.pi fun i ↦ proj (hU i) (hT i)).codRestrict (limit U T) fun x ↦
-    mem_limit.2 fun i j h h' ↦ map_factor_proj (hU i) (hT i) (hU j) (hT j) h h' x
+    mem_limit.2 fun i j h h' ↦ tensorMap_factor_proj (hU i) (hT i) (hU j) (hT j) h h' x
 
 /-- The components of the canonical map to the inverse limit are the projections. -/
 @[simp]
