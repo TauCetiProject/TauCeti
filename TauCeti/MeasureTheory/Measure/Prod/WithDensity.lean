@@ -178,18 +178,14 @@ theorem map_add_prod_withDensity [MeasurableAdd₂ G] [MeasurableSub₂ G] (μ :
 /-- **The law of `η + f x` has a finite density almost everywhere.** If `μ` is finite and `ρ` has
 finite integral, then `y ↦ ∫ ρ (y - f x) dμ(x)` is finite for `ν`-almost every `y`: its integral
 is `μ univ * ∫ ρ dν`. -/
-theorem ae_lintegral_sub_ne_top [MeasurableAdd₂ G] [MeasurableSub₂ G] {μ : Measure α}
+theorem ae_lintegral_sub_ne_top [MeasurableAdd G] [MeasurableSub₂ G] {μ : Measure α}
     [IsFiniteMeasure μ] {f : α → G} (hf : Measurable f) {ρ : G → ℝ≥0∞} (hρ : AEMeasurable ρ ν)
     (hρ₁ : ∫⁻ z, ρ z ∂ν ≠ ∞) : ∀ᵐ y ∂ν, ∫⁻ x, ρ (y - f x) ∂μ ≠ ∞ := by
   refine (ae_lt_top' (hρ.comp_sub_comp_fst μ hf).lintegral_prod_left' (ne_of_lt ?_)).mono
     fun y hy ↦ hy.ne
-  have hT : Measurable fun p : α × G ↦ p.2 + f p.1 := measurable_snd.add (hf.comp measurable_fst)
-  -- The integral is the total mass of the law of η + f x. The pushforward preserves
-  -- this mass, so we can compute it on the product as μ univ times the integral of ρ.
-  rw [← setLIntegral_univ, ← withDensity_apply _ .univ, ← map_add_prod_withDensity μ hf hρ,
-    map_apply hT .univ, Set.preimage_univ, ← Set.univ_prod_univ, prod_prod,
-    withDensity_apply _ .univ, setLIntegral_univ]
-  exact ENNReal.mul_lt_top (measure_lt_top μ _) hρ₁.lt_top
+  rw [← lintegral_lintegral_swap (f := fun x y ↦ ρ (y - f x)) (hρ.comp_sub_comp_fst μ hf)]
+  simp_rw [lintegral_sub_right_eq_self, lintegral_const]
+  exact ENNReal.mul_lt_top hρ₁.lt_top (measure_lt_top μ _)
 
 end Skew
 
