@@ -20,9 +20,8 @@ distance `dist (Y i) (X i)` need not be measurable: convergence in probability i
 outer measure (`TauCeti.TendstoInProbability`). With a constant `c`, `Y i → Z` in distribution and
 `W i → c` in probability, with every `W i` almost everywhere measurable, give the joint convergence
 `(Y i, W i) → (Z, c)` (van der Vaart, Theorem 2.7 (v)) whenever the open sets of `E × F` are
-measurable for the product σ-algebra (for instance when one factor is second countable). A family
-converging in distribution to a constant converges to it in probability (van der Vaart, Theorem 2.7
-(iii)), and a family converging in distribution is bounded in probability.
+measurable for the product σ-algebra (for instance when one factor is second countable), and a
+family converging in distribution is bounded in probability.
 
 Mathlib's `MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub` and
 `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInMeasure_const` are the fixed-space,
@@ -39,8 +38,6 @@ bounded continuous function is approximated from below and above by bounded Lips
   spaces.
 * `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability`: the joint form with a
   constant limit.
-* `MeasureTheory.TendstoInDistribution.tendstoInProbability`: convergence in distribution to a
-  constant implies convergence in probability.
 * `MeasureTheory.TendstoInDistribution.isBoundedInProbabilityAlong`: convergence in distribution
   implies boundedness in probability.
 
@@ -163,18 +160,6 @@ theorem TendstoInDistribution.prodMk_of_tendstoInProbability {E F : Type*}
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
   simpa only [Prod.dist_eq, dist_self, dist_nonneg, sup_of_le_right, Real.dist_eq, sub_zero,
     abs_dist] using tendstoInProbability_iff_dist.1 hWc ε hε
-
-/-- **Convergence in distribution to a constant implies convergence in probability** to it (van der
-Vaart, Theorem 2.7 (iii)), along any filter. -/
-theorem TendstoInDistribution.tendstoInProbability {E : Type*} [PseudoMetricSpace E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] {X : ∀ i, Ω i → E} {c : E}
-    (h : TendstoInDistribution X l (fun _ : Ω' ↦ c) μ μ') : TendstoInProbability μ X l c := by
-  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
-  have hcl : IsClosed {y | ε ≤ dist y c} := isClosed_le (by fun_prop) (by fun_prop)
-  have hc : c ∉ frontier {y | ε ≤ dist y c} := fun hc ↦ by
-    simpa [hε.not_ge] using hcl.frontier_subset hc
-  simpa [hε.not_ge] using h.tendsto_measure_preimage_of_null_frontier
-    (s := {y | ε ≤ dist y c}) (by simp [hc])
 
 /-- **Convergence in distribution implies boundedness in probability.** If `X i → Z` in
 distribution along `l`, then `X` is bounded in probability along `l`. -/

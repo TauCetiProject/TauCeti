@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Group.NullSequence
 import TauCeti.Analysis.Normed.Module.Dual.Norming
@@ -153,6 +154,8 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
 * `TauCeti.SigmaIntegrable.exists_isRelativeCondExp`: existence when `μ.trim hm` is σ-finite.
 * `TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`: agreement with Mathlib's conditional
   expectation on sets where `f` is integrable.
+* `MeasureTheory.condExp_smul_measure`: Mathlib's conditional expectation is unchanged when the
+  measure is scaled by a finite constant.
 * `TauCeti.IsRelativeCondExp.ofReal_ae_eq_condLExp`: agreement with Mathlib's nonnegative
   conditional expectation `MeasureTheory.condLExp` for nonnegative real functions.
 * `TauCeti.isRelativeCondExp_iff_forall_indicator_ae_eq_condExp`: the indicator identities along
@@ -841,6 +844,63 @@ theorem setLIntegral_eNorm_rpow_le [SigmaFinite (μ.trim hm)] (h : IsRelativeCon
   exact hle
 
 end IsRelativeCondExp
+
+/-- In an incomplete space, Mathlib's conditional expectation of a function that is not strongly
+`m`-measurable vanishes almost everywhere, by convention. -/
+private theorem condExp_ae_eq_zero_of_not_completeSpace (hE : ¬CompleteSpace E)
+    (hf : ¬StronglyMeasurable[m] f) : μ[f | m] =ᵐ[μ] 0 := by
+  by_cases hm : m ≤ m0
+  swap
+  · rw [condExp_of_not_le hm]
+  by_cases hμ : SigmaFinite (μ.trim hm)
+  swap
+  · rw [condExp_of_not_sigmaFinite hm hμ]
+  have h0 : condExpL1 hm μ f = 0 := by
+    by_cases h : CompleteSpace (Lp E 1 μ)
+    · have : Subsingleton (Lp E 1 μ) := not_nontrivial_iff_subsingleton.1 fun _ ↦
+        hE (completeSpace_of_completeSpace_Lp E 1 μ)
+      exact Subsingleton.elim _ _
+    · simp [condExpL1, setToFun, h]
+  rw [condExp_of_sigmaFinite hm, ite_eq_right hf]
+  split_ifs
+  · refine aestronglyMeasurable_condExpL1.ae_eq_mk.symm.trans ?_
+    rw [h0]
+    exact Lp.coeFn_zero E 1 μ
+  · rfl
+
+/-- Scaling the measure by a finite constant `c` does not change Mathlib's conditional expectation,
+up to a null set for the scaled measure. No integrability, σ-finiteness or completeness is needed:
+the two sides then take the same conventional values, and for `c = 0` every set is null. For `c = ∞`
+the conditional expectation for `c • μ` is `0` by convention as soon as `μ ≠ 0`. -/
+theorem _root_.MeasureTheory.condExp_smul_measure {c : ℝ≥0∞} (hc : c ≠ ∞) (f : α → E)
+    (m : MeasurableSpace α) : (c • μ)[f | m] =ᵐ[c • μ] μ[f | m] := by
+  rcases eq_or_ne c 0 with rfl | hc0
+  · simp [Filter.EventuallyEq]
+  by_cases hm : m ≤ m0
+  swap
+  · rw [condExp_of_not_le hm, condExp_of_not_le hm]
+  by_cases hf : Integrable f μ
+  swap
+  · rw [condExp_of_not_integrable hf,
+      condExp_of_not_integrable (mt (integrable_smul_measure hc0 hc).1 hf)]
+  have hσ : SigmaFinite ((c • μ).trim hm) ↔ SigmaFinite (μ.trim hm) := by
+    lift c to ℝ≥0 using hc
+    rw [trim_smul, ← ENNReal.smul_def]
+    refine ⟨fun h ↦ ?_, fun h ↦ inferInstance⟩
+    rw [← inv_smul_smul₀ (ENNReal.coe_ne_zero.1 hc0) (μ.trim hm)]
+    infer_instance
+  by_cases hμ : SigmaFinite (μ.trim hm)
+  swap
+  · rw [condExp_of_not_sigmaFinite hm hμ, condExp_of_not_sigmaFinite hm (mt hσ.1 hμ)]
+  have := hσ.2 hμ
+  have hfc := hf.smul_measure hc
+  by_cases hfm : StronglyMeasurable[m] f
+  · rw [condExp_of_stronglyMeasurable hm hfm hf, condExp_of_stronglyMeasurable hm hfm hfc]
+  by_cases hE : CompleteSpace E
+  · exact ((hf.isRelativeCondExp_condExp (hm := hm)).smul_measure hc |>.ae_eq_condExp hfc).symm
+  · exact (condExp_ae_eq_zero_of_not_completeSpace hE hfm).trans
+      (Measure.smul_absolutelyContinuous.ae_eq
+        (condExp_ae_eq_zero_of_not_completeSpace hE hfm).symm)
 
 /-- **Existence by gluing.** Let `A n` be pairwise disjoint `m`-measurable sets covering the space,
 on each of which `f` is integrable, and let `μ.trim hm` be σ-finite. Pasting together the

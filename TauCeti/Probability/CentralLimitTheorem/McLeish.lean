@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.DeLaValleePoussin
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Lebesgue.Supremum
+import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 
 /-!
 # McLeish's central limit theorem for martingale difference arrays
@@ -672,13 +673,15 @@ theorem tendstoInMeasure_sum_Ico_of_sum_sq [IsFiniteMeasure μ]
   have hP : IsProbabilityMeasure P := isProbabilityMeasureSMul
   have hPμ : P ≪ μ := Measure.smul_absolutelyContinuous
   have hμP : μ ≪ P := Measure.absolutelyContinuous_smul (by simp)
-  have hlaw : HasLaw (fun _ : Ω ↦ (0 : ℝ)) (gaussianReal 0 0) P := by
+  have hlaw : HasLaw id (gaussianReal 0 0) (.dirac 0) := by
     rw [gaussianReal_zero_var]
-    exact hasLaw_dirac_of_ae_eq (ae_of_all _ fun _ ↦ rfl)
-  refine (tendstoInProbability_iff_tendstoInMeasure.1 ((hX.smul_measure hc)
-    |>.tendstoInDistribution_sum_Ico_of_sum_sq ⟨(μ .univ)⁻¹.toNNReal * C, fun n ↦ ?_⟩
-      (hmax0.mono_ac hPμ) hρ hτ hτk 0 (by simpa using hsq.mono_ac hPμ)
-      hlaw).tendstoInProbability).mono_ac hμP
+    exact HasLaw.id
+  -- Convergence in law to the Dirac mass at `0` is convergence in probability to `0`.
+  have h := (hX.smul_measure hc).tendstoInDistribution_sum_Ico_of_sum_sq
+    ⟨(μ .univ)⁻¹.toNNReal * C, fun n ↦ ?_⟩ (hmax0.mono_ac hPμ) hρ hτ hτk 0
+    (by simpa using hsq.mono_ac hPμ) hlaw
+  · exact (tendstoInProbability_iff_tendstoInMeasure.1
+      (tendstoInOuterDistribution_dirac_iff.1 h.tendstoInOuterDistribution)).mono_ac hμP
   rw [lintegral_smul_measure, ENNReal.coe_mul, ENNReal.coe_toNNReal hc, smul_eq_mul]
   exact mul_le_mul_right (hC n) _
 
