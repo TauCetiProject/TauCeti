@@ -46,7 +46,7 @@ Hodge pairs along submonoid and principal localizations.
 * `TauCeti.CommAlgCat.HodgePair.exteriorAlg`: the exterior algebra functor `(A, A^ι) ↦ ⋀_A A^ι`,
   with `exteriorAlg_obj` and `exteriorAlg_map_hom_apply`.
 * `TauCeti.CommAlgCat.HodgePair.exteriorAddCommGrp` (`exteriorAddCommGrp_map_apply`,
-  `exteriorAddCommGrp_map_scaleEnd_app`) and
+  `exteriorAddCommGrp_map_det_smul_ιMulti`, `exteriorAddCommGrp_map_scaleEnd_app`) and
   `TauCeti.CommAlgCat.HodgePair.scaleEnd` (`scaleEnd_app_alg`, `scaleEnd_app_mod_apply`):
   the `AddCommGrpCat`-valued exterior-algebra coefficient functor (an abbreviation for
   `Functor.moduleCoeff`) and the module-scaling endomorphism `(A, A^ι) ↦ (id_A, m ↦ t • m)` on
@@ -275,6 +275,25 @@ theorem exteriorAddCommGrp_map_apply {X Y : HodgePair.{u} k} (f : X ⟶ Y)
     (x : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
     exteriorAddCommGrp.map f x = ExteriorAlgebra.semilinearMap f.mod x :=
   (rfl)
+
+/-- A map `f` of Hodge pairs carries `det(l) · (v_1)_ι ∧ ⋯ ∧ (v_d)_ι`, the determinant taken on
+the components in `A` of the matrix `l` and the exterior product on the components in `A^ι` of the
+tuple `v`, to the same expression in the images of `l` and `v` under `f`. -/
+lemma exteriorAddCommGrp_map_det_smul_ιMulti {X Y : HodgePair.{u} k} (f : X ⟶ Y) {d : ℕ}
+    (l : Fin d → Fin d → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg))
+    (v : Fin d → TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) :
+    exteriorAddCommGrp.map f (Matrix.det (fun i j ↦ (l i j).fst) •
+        ExteriorAlgebra.ιMulti X.baseAlg d (fun j ↦ (v j).snd) :
+          ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) =
+      (Matrix.det (fun i j ↦ ((sqZeroExt.map f).hom (l i j)).fst) •
+        ExteriorAlgebra.ιMulti Y.baseAlg d (fun j ↦ ((sqZeroExt.map f).hom (v j)).snd) :
+          ExteriorAlgebra Y.baseAlg (Y.Index → Y.baseAlg)) := by
+  rw [exteriorAddCommGrp_map_apply, ExteriorAlgebra.semilinearMap_smul,
+    ExteriorAlgebra.semilinearMap_ιMulti]
+  refine congrArg₂ (· • ·) ((AlgHom.map_det _ _).trans (congrArg Matrix.det ?_))
+    (congrArg _ (funext fun j ↦ (snd_sqZeroExt_map_hom_apply f _).symm))
+  ext i j
+  exact (fst_sqZeroExt_map_hom_apply f _).symm
 
 /-- Module scaling `(A, M) ↦ (id_A, m ↦ t • m)` as an endomorphism of the identity functor on
 `HodgePair k`. -/

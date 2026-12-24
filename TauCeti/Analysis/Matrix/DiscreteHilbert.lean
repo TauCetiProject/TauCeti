@@ -1,0 +1,118 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.NumberTheory.Harmonic.Defs
+import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Analysis.Fourier.DiscreteHilbert
+import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.NumberTheory.Harmonic.Basic
+
+/-!
+# Finite sections of the discrete Hilbert transform and triangular truncation
+
+The `n × n` section of the discrete Hilbert transform is the matrix with entries
+`(i - j)⁻¹`, with zero diagonal. As an operator on `EuclideanSpace 𝕜 (Fin n)` it has norm at most
+`π`, uniformly in `n`, by Hilbert's inequality `Finset.sum_norm_sum_div_intCast_sub_sq_le`.
+
+Its lower triangular part, the entries with `j ≤ i`, has norm at least `H_n - 1`, where `H_n` is
+the `n`-th harmonic number. The all-ones vector gives this bound: the entries of the lower
+triangle add up to `∑_{i < n} H_i = n H_n - n`. Hence triangular truncation is not uniformly
+bounded on the operators on `ℓ²_n`: its norm is at least `(log n - 1) / π`. This logarithmic
+growth is the obstruction behind the failure of triangular truncation on the compact and
+trace-class operators on `ℓ²`.
+
+## Main results
+
+* `TauCeti.norm_toEuclideanCLM_inv_sub_le`: the finite section has norm at most `π`.
+* `TauCeti.harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub`: its lower triangle has norm
+  at least `H_n - 1`.
+* `TauCeti.exists_norm_le_pi_and_log_sub_one_le_norm_triangularTruncation`: some operator of
+  norm at most `π` on `EuclideanSpace 𝕜 (Fin n)` has a lower triangle of norm at least
+  `log n - 1`.
+
+## References
+
+* S. Kwapień and A. Pełczyński, *The main triangle projection in matrix spaces and its
+  applications*, Studia Math. **34** (1970), 43–68.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces, Volume II*,
+  Springer, 2017, §7.5.
+-/
+
+public section
+
+open Matrix Finset
+open scoped Real InnerProductSpace Matrix.Norms.L2Operator
+
+namespace TauCeti
+
+variable {𝕜 : Type*} [RCLike 𝕜]
+
+/-- The `n × n` section `(i - j)⁻¹` of the discrete Hilbert transform has operator norm at most
+`π` on `EuclideanSpace 𝕜 (Fin n)`. Its diagonal vanishes since `0⁻¹ = 0`. -/
+theorem norm_toEuclideanCLM_inv_sub_le (n : ℕ) :
+    ‖toEuclideanCLM (n := Fin n) (𝕜 := 𝕜) (of fun i j : Fin n ↦ (((i : ℕ) : 𝕜) - (j : ℕ))⁻¹)‖ ≤
+      π := by
+  rw [l2_opNorm_toEuclideanCLM]
+  refine le_of_pow_le_pow_left₀ two_ne_zero Real.pi_pos.le
+    ((l2_opNorm_sq_le_iff (sq_nonneg π)).2 fun x ↦ ?_)
+  -- Transport the coordinates to the integers and apply Hilbert's inequality there.
+  let e : Fin n ↪ ℤ := ⟨fun i ↦ ((i : ℕ) : ℤ), Nat.cast_injective.comp Fin.val_injective⟩
+  let v : ℤ → 𝕜 := Function.extend e x 0
+  have hv (j : Fin n) : v (e j) = x j := e.injective.extend_apply _ _ _
+  have h := sum_norm_sum_div_intCast_sub_sq_le (univ.map e) (univ.map e) v
+  simp only [sum_map, hv] at h
+  convert h using 4 with i _ j _
+  simp [e, mulVec, dotProduct, div_eq_inv_mul, Function.Embedding.coeFn_mk, Int.cast_natCast]
+
+/-- The lower triangular part of the `n × n` section of the discrete Hilbert transform, the
+entries `(i - j)⁻¹` with `j ≤ i`, has operator norm at least `H_n - 1`. -/
+theorem harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub (n : ℕ) :
+    (harmonic n : ℝ) - 1 ≤ ‖toEuclideanCLM (n := Fin n) (𝕜 := 𝕜)
+      (of fun i j : Fin n ↦ if j ≤ i then (((i : ℕ) : 𝕜) - (j : ℕ))⁻¹ else 0)‖ := by
+  set T := toEuclideanCLM (n := Fin n) (𝕜 := 𝕜)
+      (of fun i j : Fin n ↦ if j ≤ i then (((i : ℕ) : 𝕜) - (j : ℕ))⁻¹ else 0)
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  -- Test `T` against the all-ones vector `u`, of norm `√n`.
+  let u : EuclideanSpace 𝕜 (Fin n) := WithLp.toLp 2 fun _ ↦ 1
+  have hu : ‖u‖ ^ 2 = n := by simp [u, EuclideanSpace.norm_sq_eq]
+  have hrow (i : Fin n) : ∑ j : Fin n, (if j ≤ i then (((i : ℕ) : 𝕜) - (j : ℕ))⁻¹ else 0) =
+      ((harmonic (i : ℕ) : ℝ) : 𝕜) := by
+    rw [← sum_filter, filter_ge_eq_Iic, Fin.sum_Iic_eq_sum_range (fun j ↦ (((i : ℕ) : 𝕜) - j)⁻¹),
+      ← cast_harmonic_eq_sum_range_succ_inv_sub, RCLike.ofReal_ratCast]
+  have hinner : ⟪u, T u⟫_𝕜 = ((n * harmonic n - n : ℝ) : 𝕜) := by
+    rw [EuclideanSpace.inner_eq_star_dotProduct]
+    simp only [T, u, ofLp_toEuclideanCLM, dotProduct, mulVec, of_apply, Pi.star_apply, star_one,
+      mul_one, hrow]
+    rw [Fin.sum_univ_eq_sum_range (fun i ↦ ((harmonic i : ℝ) : 𝕜)) n, ← RCLike.ofReal_sum]
+    exact_mod_cast congrArg (fun q : ℚ ↦ ((q : ℝ) : 𝕜)) (sum_range_harmonic n)
+  have hle : n * (harmonic n : ℝ) - n ≤ n * ‖T‖ := by
+    have h := le_of_abs_le (T.abs_re_inner_map_self_le_opNorm u)
+    rwa [inner_re_symm, hinner, RCLike.ofReal_re, hu, mul_comm ‖T‖] at h
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  nlinarith
+
+variable (𝕜) in
+/-- **Triangular truncation is unbounded on operator matrices.** On `EuclideanSpace 𝕜 (Fin n)`
+there is an operator `B` of norm at most `π` whose lower triangular part `T`, the matrix entries
+of `B` with `j ≤ i` and zeros elsewhere, has norm at least `log n - 1`. -/
+theorem exists_norm_le_pi_and_log_sub_one_le_norm_triangularTruncation (n : ℕ) :
+    ∃ B T : EuclideanSpace 𝕜 (Fin n) →L[𝕜] EuclideanSpace 𝕜 (Fin n),
+      ‖B‖ ≤ π ∧ Real.log n - 1 ≤ ‖T‖ ∧
+      ∀ i j, T (EuclideanSpace.single j 1) i =
+        if j ≤ i then B (EuclideanSpace.single j 1) i else 0 := by
+  refine ⟨_, _, norm_toEuclideanCLM_inv_sub_le n,
+    le_trans ?_ (harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub n), fun i j ↦ ?_⟩
+  · gcongr
+    simpa only [Nat.floor_natCast] using log_le_harmonic_floor (n : ℝ) (Nat.cast_nonneg _)
+  · simp
+
+end TauCeti

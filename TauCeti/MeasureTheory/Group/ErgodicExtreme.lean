@@ -26,7 +26,10 @@ Two general facts about an ergodic action carry the characterisation and are use
 own: an almost invariant function is almost everywhere constant
 (`ErgodicSMul.ae_eq_const_of_forall_ae_eq_comp_smul₀`), and an invariant measure absolutely
 continuous with respect to an ergodic one is a multiple of it
-(`ErgodicSMul.eq_smul_of_absolutelyContinuous`). The reverse direction conditions on a
+(`ErgodicSMul.eq_smul_of_absolutelyContinuous`). For group actions, the proportionality
+result also holds for σ-finite measures with a finite scalar.
+
+The reverse direction conditions on a
 measurable almost invariant event and its complement. These conditional probabilities are
 invariant under every scalar map.
 
@@ -40,8 +43,10 @@ from a functional representation of an ergodic law.
 * `TauCeti.MeasureTheory.invariantMeasuresOfMeasureUnivEq`, with its membership and convexity
   lemmas; the invariant probability measures are the case of total mass one
 * `ErgodicSMul.ae_eq_const_of_forall_ae_eq_comp_smul₀`
-* `ErgodicSMul.eq_smul_of_absolutelyContinuous`,
-  `ErgodicSMul.eq_of_absolutelyContinuous_measure_univ_eq`, `ErgodicSMul.eq_of_absolutelyContinuous`
+* `ErgodicSMul.eq_smul_of_absolutelyContinuous` and
+  `ErgodicSMul.eq_smul_of_absolutelyContinuous_of_sigmaFinite` for σ-finite measures
+  under group actions, with a finite scalar in the latter result
+* `ErgodicSMul.eq_of_absolutelyContinuous_measure_univ_eq`, `ErgodicSMul.eq_of_absolutelyContinuous`
 * `ErgodicSMul.iff_mem_extremePoints_measure_univ_eq`, `ErgodicSMul.iff_mem_extremePoints`
 * `TauCeti.MeasureTheory.smulInvariantMeasure_comp`, `ErgodicSMul.ae_eq_of_comp_eq`: a mixture of
   invariant measures is invariant, and an ergodic probability measure written as such a mixture
