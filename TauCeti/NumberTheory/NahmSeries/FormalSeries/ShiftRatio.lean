@@ -148,8 +148,8 @@ private theorem exists_shiftRatio [Finite ι] {A : Matrix ι ι ℤ} (hA : A.IsS
 
 /-- The *shift ratio* `R_a(t, q)` of the formal Nahm series `F_A` of a symmetric integral matrix
 `A`, for an integer vector `a` and any unit `q` of a commutative ring. It is the specialization at
-`q` of a power series over `ℤ[T;T⁻¹]`, and equals `σ^a F_A / F_A` when every `1 - q ^ n` with `n > 0`
-is a unit (`nahmShiftRatio_mul_formalNahmSeries`). At roots of unity the denominators `(q; q)_n` of
+`q` of a power series over `ℤ[T;T⁻¹]`, and equals `σ^a F_A / F_A` when every `1 - q ^ n` with
+`n > 0` is a unit (`nahmShiftRatio_mul_formalNahmSeries`). At roots of unity the denominators `(q; q)_n` of
 `F_A` are not invertible, but `R_a` is still defined. It is characterized by
 `eq_nahmShiftRatio_iff`. -/
 noncomputable def nahmShiftRatio [Finite ι] {A : Matrix ι ι ℤ} (hA : A.IsSymm) (q : Rˣ)

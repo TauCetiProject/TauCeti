@@ -52,7 +52,8 @@ theorem nahmShiftRatio_zero_left_single (q : Rˣ) (j : ι) :
 theorem nahmShiftRatio_zero_left_neg_single_mul (q : Rˣ) (j : ι) :
     (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio q (-Pi.single j 1) *
       (1 - C ((q⁻¹ : Rˣ) : R) * X j) = 1 := by
-  have h := (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio_mul_torusScale_neg q (-Pi.single j 1)
+  have h := (isSymm_zero : (0 : Matrix ι ι ℤ).IsSymm).nahmShiftRatio_mul_torusScale_neg q
+    (-Pi.single j 1)
   rw [neg_neg, nahmShiftRatio_zero_left_single, map_sub, map_one, torusScale_X] at h
   simpa using h
 
