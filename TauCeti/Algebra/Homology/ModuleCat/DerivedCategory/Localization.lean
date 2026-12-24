@@ -17,7 +17,7 @@ import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Localization
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.Epi
 import TauCeti.Algebra.Homology.DerivedCategory.Adjunction
-import TauCeti.Algebra.Homology.DerivedCategory.Linear
+import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Linear
 
 /-!
 # The derived category of a localization
@@ -38,20 +38,9 @@ public section
 
 open CategoryTheory Limits ModuleCat
 
-universe w w' v u
+universe w w' u
 
 namespace DerivedCategory
-
-/-- A scalar acts invertibly on an object of `D(A)` exactly when it acts bijectively on every
-cohomology module. -/
-theorem isIso_smul_id_iff_bijective_homology {A : Type u} [CommRing A]
-    [HasDerivedCategory.{w} (ModuleCat.{v} A)] (a : A) (M : DerivedCategory (ModuleCat.{v} A)) :
-    IsIso (a • 𝟙 M) ↔ ∀ n : ℤ, Function.Bijective
-      fun x : (homologyFunctor (ModuleCat.{v} A) n).obj M ↦ a • x := by
-  refine (isIso_iff _ _).trans (forall_congr' fun n ↦ ?_)
-  rw [Functor.map_smul, CategoryTheory.Functor.map_id, ConcreteCategory.isIso_iff_bijective]
-  simp only [ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.coe_smul, LinearMap.id_coe,
-    Pi.smul_def, id_eq]
 
 variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
   [HasDerivedCategory.{w} (ModuleCat.{u} A)] [HasDerivedCategory.{w'} (ModuleCat.{u} B)]

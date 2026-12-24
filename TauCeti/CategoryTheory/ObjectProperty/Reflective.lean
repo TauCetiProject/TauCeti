@@ -54,9 +54,9 @@ completion along a finitely generated ideal from derived completions along its g
 Let `F ⊣ G` be an adjunction between `C` and `D` such that `G` sends objects satisfying `Q` to
 objects satisfying `P`. If `Q` is reflective, then `F` followed by the reflection onto `Q` is left
 adjoint to the restriction of `G` to the objects satisfying `Q`
-(`CategoryTheory.ObjectProperty.reflectiveAdjunction`). If `P` is reflective too, then `F` followed
+(`CategoryTheory.Adjunction.restrictReflective`). If `P` is reflective too, then `F` followed
 by the reflection onto `Q` does not change when an object is replaced by its reflection onto `P`
-(`CategoryTheory.ObjectProperty.reflectorCompIso`).
+(`CategoryTheory.Adjunction.reflectorCompIso`).
 -/
 
 public section
@@ -251,7 +251,11 @@ theorem isRightAdjoint_ι_inf : (P ⊓ Q).ι.IsRightAdjoint :=
 
 end Inf
 
-section Adjunction
+end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Adjunction
+
+section Restrict
 
 variable {C D : Type*} [Category* C] [Category* D] {P : ObjectProperty C} {Q : ObjectProperty D}
   {F : C ⥤ D} {G : D ⥤ C} {L : C ⥤ P.FullSubcategory} {L' : D ⥤ Q.FullSubcategory}
@@ -260,28 +264,28 @@ variable {C D : Type*} [Category* C] [Category* D] {P : ObjectProperty C} {Q : O
 /-- **Adjunctions between reflective subcategories.** Let `F ⊣ G` be an adjunction such that `G`
 sends objects satisfying `Q` to objects satisfying `P`, and let `L'` be a reflection onto `Q`. Then
 `F` followed by `L'`, on the objects satisfying `P`, is left adjoint to the restriction of `G`. -/
-noncomputable def reflectiveAdjunction :
+noncomputable def restrictReflective :
     P.ι ⋙ F ⋙ L' ⊣ P.lift (Q.ι ⋙ G) fun Y ↦ h Y.obj Y.property :=
   (adj.comp adjQ).restrictFullyFaithful P.fullyFaithfulι (Functor.FullyFaithful.id _)
     (Functor.rightUnitor _).symm (Iso.refl _)
 
-/-- The unit of `reflectiveAdjunction` is the unit of `F ⊣ G` followed by the image under `G` of the
+/-- The unit of `restrictReflective` is the unit of `F ⊣ G` followed by the image under `G` of the
 unit of the reflection onto `Q`. -/
 @[simp]
-theorem reflectiveAdjunction_unit_app_hom (X : P.FullSubcategory) :
-    ((reflectiveAdjunction adj adjQ h).unit.app X).hom =
+theorem restrictReflective_unit_app_hom (X : P.FullSubcategory) :
+    ((adj.restrictReflective adjQ h).unit.app X).hom =
       adj.unit.app X.obj ≫ G.map (adjQ.unit.app (F.obj X.obj)) := by
-  simpa [reflectiveAdjunction] using (adj.comp adjQ).map_restrictFullyFaithful_unit_app
+  simpa [restrictReflective] using (adj.comp adjQ).map_restrictFullyFaithful_unit_app
     P.fullyFaithfulι (Functor.FullyFaithful.id _) (L := P.ι ⋙ F ⋙ L')
     (R := P.lift (Q.ι ⋙ G) fun Y ↦ h Y.obj Y.property) (Functor.rightUnitor _).symm (Iso.refl _) X
 
-/-- The counit of `reflectiveAdjunction` is the image under `L'` of the counit of `F ⊣ G`, followed
+/-- The counit of `restrictReflective` is the image under `L'` of the counit of `F ⊣ G`, followed
 by the counit of the reflection onto `Q`. -/
 @[simp]
-theorem reflectiveAdjunction_counit_app (Y : Q.FullSubcategory) :
-    (reflectiveAdjunction adj adjQ h).counit.app Y =
+theorem restrictReflective_counit_app (Y : Q.FullSubcategory) :
+    (adj.restrictReflective adjQ h).counit.app Y =
       L'.map (adj.counit.app Y.obj) ≫ adjQ.counit.app Y := by
-  simpa [reflectiveAdjunction] using (adj.comp adjQ).map_restrictFullyFaithful_counit_app
+  simpa [restrictReflective] using (adj.comp adjQ).map_restrictFullyFaithful_counit_app
     P.fullyFaithfulι (Functor.FullyFaithful.id _) (L := P.ι ⋙ F ⋙ L')
     (R := P.lift (Q.ι ⋙ G) fun Y ↦ h Y.obj Y.property) (Functor.rightUnitor _).symm (Iso.refl _) Y
 
@@ -300,14 +304,10 @@ noncomputable def reflectorCompIso : F ⋙ L' ≅ L ⋙ P.ι ⋙ F ⋙ L' :=
 /-- The comparison `reflectorCompIso` is the image of the unit of the reflection onto `P`. -/
 @[simp]
 theorem reflectorCompIso_hom_app (X : C) :
-    (reflectorCompIso adj adjP adjQ h).hom.app X = L'.map (F.map (adjP.unit.app X)) :=
+    (adj.reflectorCompIso adjP adjQ h).hom.app X = L'.map (F.map (adjP.unit.app X)) :=
   (rfl)
 
-end Adjunction
-
-end CategoryTheory.ObjectProperty
-
-namespace CategoryTheory.Adjunction
+end Restrict
 
 variable {C : Type*} [Category* C] {P : ObjectProperty C} {L : C ⥤ P.FullSubcategory} {X Y : C}
 

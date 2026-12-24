@@ -16,10 +16,11 @@ import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Localization
 # Completed base change of derived complete objects
 
 Let `f : A → B` be a homomorphism of commutative rings, `S` a multiplicative subset of `A` and
-`T = f(S)` its image in `B`. The derived base change `M ⊗^L_A B` of a derived `S`-complete object
-`M` of `D(A)` is usually not derived complete at `T`, even if `f` is flat. The *completed base
-change* (`TauCeti.completedBaseChangeAt`) is its derived completion at `T`, a functor from the
-derived `S`-complete objects of `D(A)` to the derived `T`-complete objects of `D(B)`.
+`T ⊆ f(S)` a multiplicative subset of `B`, for instance `T = f(S)`. The derived base
+change `M ⊗^L_A B` of a derived `S`-complete object `M` of `D(A)` is usually not derived complete at
+`T`, even if `f` is flat. The *completed base change* (`TauCeti.completedBaseChangeAt`) is its
+derived completion at `T`, a functor from the derived `S`-complete objects of `D(A)` to the derived
+`T`-complete objects of `D(B)`.
 
 Restriction of scalars sends derived `T`-complete objects to derived `S`-complete objects
 (`TauCeti.restrictScalarsDerivedCompleteAt`), and completed base change is its left adjoint
@@ -70,23 +71,23 @@ abbrev completedBaseChangeAt :
     (derivedCompleteAt.{w} S).FullSubcategory ⥤ (derivedCompleteAt.{w'} T).FullSubcategory :=
   (derivedCompleteAt S).ι ⋙ derivedExtendScalars f ⋙ reflector (derivedCompleteAt T).ι
 
-variable {S T} (h : S.map f = T)
+variable {S T} (h : T ≤ S.map f)
 
 /-- Restriction of scalars along `f : A → B`, as a functor from the derived `T`-complete objects of
-`D(B)` to the derived `S`-complete objects of `D(A)`, where `T` is the image of `S`. -/
+`D(B)` to the derived `S`-complete objects of `D(A)`, where `T` is contained in the image of
+`S`. -/
 abbrev restrictScalarsDerivedCompleteAt :
     (derivedCompleteAt.{w'} T).FullSubcategory ⥤ (derivedCompleteAt.{w} S).FullSubcategory :=
   (derivedCompleteAt S).lift
     ((derivedCompleteAt T).ι ⋙ (ModuleCat.restrictScalars.{u} f).mapDerivedCategory)
-    fun M ↦ (derivedCompleteAt_restrictScalars_iff f h M.obj).2 M.property
+    fun M ↦ M.property.restrictScalars h
 
 /-- **Completed base change is left adjoint to restriction of scalars** between derived complete
 objects. -/
 def completedBaseChangeAtAdj :
     completedBaseChangeAt.{w, w'} f S T ⊣ restrictScalarsDerivedCompleteAt.{w, w'} f h :=
-  ObjectProperty.reflectiveAdjunction (derivedExtendScalarsAdj f)
-    (reflectorAdjunction (derivedCompleteAt T).ι)
-    fun M hM ↦ (derivedCompleteAt_restrictScalars_iff f h M).2 hM
+  (derivedExtendScalarsAdj f).restrictReflective (reflectorAdjunction (derivedCompleteAt T).ι)
+    fun _ hM ↦ hM.restrictScalars h
 
 /-- The unit of the completed base change adjunction is the unit `M ⟶ M ⊗^L_A B` of the derived base
 change, followed by the unit of the derived completion of `M ⊗^L_A B`. -/
@@ -96,7 +97,7 @@ theorem completedBaseChangeAtAdj_unit_app_hom (M : (derivedCompleteAt.{w} S).Ful
       (derivedExtendScalarsAdj f).unit.app M.obj ≫
         (ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map
           ((derivedCompletionAtUnit T).app ((derivedExtendScalars f).obj M.obj)) :=
-  ObjectProperty.reflectiveAdjunction_unit_app_hom ..
+  Adjunction.restrictReflective_unit_app_hom ..
 
 /-- The counit of the completed base change adjunction is the derived completion of the counit of
 the derived base change adjunction, followed by the counit of the derived completion. -/
@@ -105,17 +106,16 @@ theorem completedBaseChangeAtAdj_counit_app (M : (derivedCompleteAt.{w'} T).Full
     dsimp% (completedBaseChangeAtAdj.{w, w'} f h).counit.app M =
       (reflector (derivedCompleteAt T).ι).map ((derivedExtendScalarsAdj f).counit.app M.obj) ≫
         (reflectorAdjunction (derivedCompleteAt T).ι).counit.app M :=
-  ObjectProperty.reflectiveAdjunction_counit_app ..
+  Adjunction.restrictReflective_counit_app ..
 
 /-- **Base change of a completion is completed base change.** For `M` in `D(A)`, the derived
-completion of `M ⊗^L_A B` at the image `T` of `S` is the completed base change of the derived
-completion of `M` at `S`, naturally in `M`. -/
+completion of `M ⊗^L_A B` at `T`, contained in the image of `S`, is the completed base change of the
+derived completion of `M` at `S`, naturally in `M`. -/
 def reflectorCompCompletedBaseChangeAtIso :
     derivedExtendScalars f ⋙ reflector (derivedCompleteAt.{w'} T).ι ≅
       reflector (derivedCompleteAt.{w} S).ι ⋙ completedBaseChangeAt f S T :=
-  ObjectProperty.reflectorCompIso (derivedExtendScalarsAdj f)
-    (reflectorAdjunction (derivedCompleteAt S).ι) (reflectorAdjunction (derivedCompleteAt T).ι)
-    fun M hM ↦ (derivedCompleteAt_restrictScalars_iff f h M).2 hM
+  (derivedExtendScalarsAdj f).reflectorCompIso (reflectorAdjunction (derivedCompleteAt S).ι)
+    (reflectorAdjunction (derivedCompleteAt T).ι) fun _ hM ↦ hM.restrictScalars h
 
 /-- The comparison `reflectorCompCompletedBaseChangeAtIso` is induced by the unit
 `M ⟶ derivedCompletionAt S M`. -/
@@ -124,10 +124,10 @@ theorem reflectorCompCompletedBaseChangeAtIso_hom_app (M : DerivedCategory (Modu
     dsimp% (reflectorCompCompletedBaseChangeAtIso.{w, w'} f h).hom.app M =
       (reflector (derivedCompleteAt T).ι).map
         ((derivedExtendScalars f).map ((derivedCompletionAtUnit S).app M)) :=
-  ObjectProperty.reflectorCompIso_hom_app ..
+  Adjunction.reflectorCompIso_hom_app ..
 
 /-- **Completed base change preserves the unit object**: it sends the derived completion of `A` at
-`S` to the derived completion of `B` at the image `T` of `S`. -/
+`S` to the derived completion of `B` at `T`, contained in the image of `S`. -/
 def completedBaseChangeAtReflectorSelfIso :
     (completedBaseChangeAt.{w, w'} f S T).obj ((reflector (derivedCompleteAt S).ι).obj
         ((singleFunctor (ModuleCat.{u} A) 0).obj (.of A A))) ≅
@@ -142,10 +142,10 @@ theorem map_unit_comp_completedBaseChangeAtReflectorSelfIso_hom :
         ((derivedCompletionAtUnit.{w} S).app ((singleFunctor (ModuleCat.{u} A) 0).obj (.of A A)))) ≫
       (completedBaseChangeAtReflectorSelfIso.{w, w'} f h).hom =
         (reflector (derivedCompleteAt T).ι).map (derivedExtendScalarsSingleSelfIso f).hom := by
-  rw [completedBaseChangeAtReflectorSelfIso, Iso.trans_hom, Iso.symm_hom, Iso.app_inv,
-    Functor.mapIso_hom]
-  exact (congrArg (· ≫ _) (reflectorCompCompletedBaseChangeAtIso_hom_app f h _).symm).trans
-    (Iso.hom_inv_id_app_assoc _ _ _)
+  have h' := reflectorCompCompletedBaseChangeAtIso_hom_app.{w, w'} f h
+    ((singleFunctor (ModuleCat.{u} A) 0).obj (.of A A))
+  rw [completedBaseChangeAtReflectorSelfIso, ← h']
+  simp [-reflectorCompCompletedBaseChangeAtIso_hom_app]
 
 end Adjunction
 
@@ -170,7 +170,7 @@ theorem completedBaseChangeAtId_hom_app (S : Submonoid A)
   simp [completedBaseChangeAtId]
 
 variable (f : A →+* B) (g : B →+* C) (S : Submonoid A) {T : Submonoid B} {W : Submonoid C}
-  (h : T.map g = W)
+  (h : W ≤ T.map g)
 
 /-- **Completed base changes compose.** Completed base change along `A → B → C` is completed base
 change along `A → B` followed by completed base change along `B → C`: completing `M ⊗^L_A B` before
@@ -207,10 +207,10 @@ include U hU in
 derived `S`-complete object of `D(A)`, then restriction of scalars from the derived complete objects
 of `D(B)` to those of `D(A)` is an equivalence. -/
 theorem isEquivalence_restrictScalarsDerivedCompleteAt :
-    (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h).IsEquivalence := by
+    (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h.ge).IsEquivalence := by
   have := IsLocalization.flat B U
   have := IsLocalization.isEpi U B
-  have : (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h).EssSurj := ⟨fun M ↦ by
+  have : (restrictScalarsDerivedCompleteAt.{w, w'} (algebraMap A B) h.ge).EssSurj := ⟨fun M ↦ by
     obtain ⟨N, ⟨e⟩⟩ := (essImage_mapDerivedCategory_restrictScalars_iff.{w, w'} (B := B) U M.obj).2
       (hU M.obj M.property)
     exact ⟨⟨N, (derivedCompleteAt_restrictScalars_iff _ h N).1
@@ -226,7 +226,7 @@ of `D(A)` and of `D(B)`. It is exposed because its unit and counit, which are th
 def derivedCompleteAtEquivalence :
     (derivedCompleteAt.{w} S).FullSubcategory ≌ (derivedCompleteAt.{w'} T).FullSubcategory :=
   haveI := isEquivalence_restrictScalarsDerivedCompleteAt.{w, w'} U h hU
-  let adj := completedBaseChangeAtAdj.{w, w'} (algebraMap A B) h
+  let adj := completedBaseChangeAtAdj.{w, w'} (algebraMap A B) h.ge
   haveI := adj.isEquivalence_left_of_isEquivalence_right
   adj.toEquivalence
 
@@ -241,23 +241,25 @@ theorem derivedCompleteAtEquivalence_functor :
 @[simp]
 theorem derivedCompleteAtEquivalence_inverse :
     (derivedCompleteAtEquivalence.{w, w'} U h hU).inverse =
-      restrictScalarsDerivedCompleteAt (algebraMap A B) h :=
+      restrictScalarsDerivedCompleteAt (algebraMap A B) h.ge :=
   (rfl)
 
 /-- The unit of `derivedCompleteAtEquivalence` is the unit of the completed base change
 adjunction. -/
 @[simp]
-theorem derivedCompleteAtEquivalence_unitIso_hom :
-    (derivedCompleteAtEquivalence.{w, w'} U h hU).unitIso.hom =
-      (completedBaseChangeAtAdj (algebraMap A B) h).unit :=
+theorem derivedCompleteAtEquivalence_unitIso_hom_app
+    (M : (derivedCompleteAt.{w} S).FullSubcategory) :
+    (derivedCompleteAtEquivalence.{w, w'} U h hU).unitIso.hom.app M =
+      (completedBaseChangeAtAdj (algebraMap A B) h.ge).unit.app M :=
   (rfl)
 
 /-- The counit of `derivedCompleteAtEquivalence` is the counit of the completed base change
 adjunction. -/
 @[simp]
-theorem derivedCompleteAtEquivalence_counitIso_hom :
-    (derivedCompleteAtEquivalence.{w, w'} U h hU).counitIso.hom =
-      (completedBaseChangeAtAdj (algebraMap A B) h).counit :=
+theorem derivedCompleteAtEquivalence_counitIso_hom_app
+    (N : (derivedCompleteAt.{w'} T).FullSubcategory) :
+    (derivedCompleteAtEquivalence.{w, w'} U h hU).counitIso.hom.app N =
+      (completedBaseChangeAtAdj (algebraMap A B) h.ge).counit.app N :=
   (rfl)
 
 end IsLocalization

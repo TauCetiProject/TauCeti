@@ -31,7 +31,7 @@ variable {R R' R'' : Type u} [CommRing R] [CommRing R'] [CommRing R'']
 noncomputable example :
     completedBaseChangeAt.{w, w'} (mapRingHom φ) (xPowSubOneSubmonoid R)
         (xPowSubOneSubmonoid R') ⊣
-      restrictScalarsDerivedCompleteAt (mapRingHom φ) (map_mapRingHom_xPowSubOneSubmonoid φ) :=
+      restrictScalarsDerivedCompleteAt (mapRingHom φ) (map_mapRingHom_xPowSubOneSubmonoid φ).ge :=
   completedBaseChangeAtAdj _ _
 
 -- It sends the Habiro completion of `R[X]` to the Habiro completion of `R'[X]`.
@@ -42,7 +42,7 @@ noncomputable example :
             ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] R[X]))) ≅
       (reflector (derivedCompleteAt (xPowSubOneSubmonoid R')).ι).obj
         ((singleFunctor (ModuleCat.{u} R'[X]) 0).obj (.of R'[X] R'[X])) :=
-  completedBaseChangeAtReflectorSelfIso _ (map_mapRingHom_xPowSubOneSubmonoid φ)
+  completedBaseChangeAtReflectorSelfIso _ (map_mapRingHom_xPowSubOneSubmonoid φ).ge
 
 -- Completed base changes along `R → R' → R''` compose.
 noncomputable example :
@@ -51,7 +51,7 @@ noncomputable example :
       completedBaseChangeAt.{w, w'} (mapRingHom φ) (xPowSubOneSubmonoid R)
           (xPowSubOneSubmonoid R') ⋙
         completedBaseChangeAt (mapRingHom ψ) (xPowSubOneSubmonoid R') (xPowSubOneSubmonoid R'') :=
-  completedBaseChangeAtComp _ _ _ (map_mapRingHom_xPowSubOneSubmonoid ψ)
+  completedBaseChangeAtComp _ _ _ (map_mapRingHom_xPowSubOneSubmonoid ψ).ge
 
 -- For `R' = 0`, completed base change is zero.
 example [Subsingleton R']
