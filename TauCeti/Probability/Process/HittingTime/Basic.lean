@@ -49,6 +49,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
 
 * `Function.hittingAfter_eq_iff`: in well-founded time, a first hit is a hit with no earlier
   visit since the start.
+* `Function.min_hittingAfter_congr`: functions which are in the target at the same times before `T`
+  have the same hitting time when it is cut at `T`.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
@@ -102,6 +104,19 @@ theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
   intro t ht htB
   have hnt := h.trans (hittingAfter_le_of_mem ht htB)
   exact hittingAfter_le_of_mem (WithTop.coe_le_coe.mp hnt) htB
+
+/-- If two functions are in a set `A` at the same times between `t₀` and `T`, the time `T`
+excluded, then their first hitting times of `A` after `t₀` agree when cut at `T`. -/
+theorem Function.min_hittingAfter_congr {ι α : Type*} [ConditionallyCompleteLinearOrder ι]
+    {f g : ι → α} {A : Set α} {t₀ : ι} {T : WithTop ι}
+    (h : ∀ t, t₀ ≤ t → (t : WithTop ι) < T → (f t ∈ A ↔ g t ∈ A)) :
+    min T (hittingAfter f A t₀) = min T (hittingAfter g A t₀) := by
+  refine eq_of_forall_le_iff fun c ↦ ?_
+  simp only [le_min_iff, le_hittingAfter_iff]
+  refine and_congr_right fun hc ↦ forall₂_congr fun t ht ↦ ?_
+  rcases lt_or_ge (t : WithTop ι) T with hT | hT
+  · rw [h t ht hT]
+  · simp [hc.trans hT]
 
 namespace MeasureTheory
 
