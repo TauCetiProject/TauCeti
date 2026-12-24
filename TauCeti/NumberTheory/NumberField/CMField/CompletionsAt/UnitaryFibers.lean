@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.Fibers
 public import TauCeti.Data.Matrix.Basic
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Pi
 
 /-!
 # The unitary group over the completions at finitely many places along fibres
@@ -23,10 +23,10 @@ fibres, as a topological group. The form `J` need not be invertible.
 
 * `NumberField.IsCMField.CompletionsAt.unitaryRestrict`: restriction of unitary groups.
 * `NumberField.IsCMField.CompletionsAt.unitaryFibersEquiv`: the group isomorphism from the unitary
-  group over `E_V` to the product of the unitary groups over the fibres; its inverse comes from
-  `GL n E_V ≃* ∏ᵢ GL n E_{fiber V blk i}`.
+  group over `E_V` to the product of the unitary groups over the fibres, the case of `fibersEquiv`
+  of the general `Matrix.unitaryGroupOf.piEquiv`.
 * `NumberField.IsCMField.CompletionsAt.unitaryFibersContinuousMulEquiv`: the same as an
-  isomorphism of topological groups.
+  isomorphism of topological groups, from `Matrix.unitaryGroupOf.piContinuousMulEquiv`.
 
 ## Main results
 
@@ -129,23 +129,36 @@ theorem mem_matrix_integers_iff_fibers (hblk : ∀ w, blk w.conjPlace = blk w) {
   exact ⟨fun h i a b ↦ (mem_integers_iff_restrictTo_fibers hblk).1 (h a b) i,
     fun h a b ↦ (mem_integers_iff_restrictTo_fibers hblk).2 fun i ↦ h i a b⟩
 
-/-- Glue unitary matrices over the fibres to one over `E_V`: the preimage of the family under
-`GL n E_V ≃* ∏ᵢ GL n E_{fiber V blk i}`. -/
+/-- The unitary group over `E_V` is the product of the unitary groups over the fibres:
+`Matrix.unitaryGroupOf.piEquiv` for the ring isomorphism `fibersEquiv`. -/
+def unitaryFibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w)
+    (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
+    unitaryGroupOf J ≃* ∀ i, unitaryGroupOf (J' i) :=
+  unitaryGroupOf.piEquiv (fibersEquiv V blk hblk) (fun r i ↦ by simp)
+    fun i ↦ by simpa using hJ' i
+
+/-- As a function, `unitaryFibersEquiv` is `unitaryToFibers`. -/
+@[simp]
+theorem coe_unitaryFibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w)
+    (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
+    ⇑(unitaryFibersEquiv hblk hJ') = unitaryToFibers hJ' :=
+  funext fun g ↦ funext fun i ↦ unitaryGroupOf.ext <| Matrix.ext fun a b ↦ by
+    simp [unitaryFibersEquiv]
+
+/-- Glue unitary matrices over the fibres to one over `E_V`: the inverse of
+`unitaryFibersEquiv`. -/
 def unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i)
-    (u : ∀ i, unitaryGroupOf (J' i)) : unitaryGroupOf J where
-  val := ((GeneralLinearGroup.mapEquiv n (fibersEquiv V blk hblk)).trans
-    (GeneralLinearGroup.piEquiv _)).symm fun i ↦ (u i).val
-  property := by
-    have h_map (i : ι) : (((GeneralLinearGroup.mapEquiv n (fibersEquiv V blk hblk)).trans
-        (GeneralLinearGroup.piEquiv _)).symm fun i ↦ (u i).val).val.map
-          (restrictTo (fiber_subset V blk i)) = (u i).val.val :=
-      Matrix.ext fun a b ↦ by simp
-    refine mem_unitaryGroupOf_iff.2 (matrix_ext_restrictTo hblk fun i ↦ ?_)
-    rw [Matrix.map_mul, Matrix.map_mul, star_eq_conjTranspose,
-      conjTranspose_map _ (restrictTo_star (fiber_subset V blk i)), ← star_eq_conjTranspose, hJ',
-      h_map]
-    exact mem_unitaryGroupOf_iff.1 (u i).property
+    (u : ∀ i, unitaryGroupOf (J' i)) : unitaryGroupOf J :=
+  (unitaryFibersEquiv hblk hJ').symm u
+
+/-- The inverse of `unitaryFibersEquiv` is gluing. -/
+@[simp]
+theorem unitaryFibersEquiv_symm_apply (hblk : ∀ w, blk w.conjPlace = blk w)
+    (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i)
+    (u : ∀ i, unitaryGroupOf (J' i)) :
+    (unitaryFibersEquiv hblk hJ').symm u = unitaryOfFibers hblk hJ' u :=
+  (rfl)
 
 /-- The entries of a glued unitary matrix are the glued entries. -/
 @[simp]
@@ -156,7 +169,7 @@ theorem coe_unitaryOfFibers_apply (hblk : ∀ w, blk w.conjPlace = blk w)
       Matrix n n (CompletionsAt E V)) a b =
       ofFibers hblk fun i ↦ ((u i : GL n (CompletionsAt E (fiber V blk i))) :
         Matrix n n (CompletionsAt E (fiber V blk i))) a b := by
-  simp [unitaryOfFibers]
+  simp [unitaryOfFibers, unitaryFibersEquiv, -unitaryFibersEquiv_symm_apply]
 
 /-- The components of a glued unitary matrix are the given ones. -/
 @[simp]
@@ -164,73 +177,30 @@ theorem unitaryToFibers_unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i)
     (u : ∀ i, unitaryGroupOf (J' i)) :
     unitaryToFibers hJ' (unitaryOfFibers hblk hJ' u) = u := by
-  funext i
-  refine unitaryGroupOf.ext (Matrix.ext fun a b ↦ ?_)
-  rw [coe_unitaryToFibers_apply, coe_unitaryOfFibers_apply, restrictTo_ofFibers]
+  rw [← coe_unitaryFibersEquiv hblk, ← unitaryFibersEquiv_symm_apply, MulEquiv.apply_symm_apply]
 
 /-- Gluing the components of a unitary matrix gives it back. -/
 @[simp]
 theorem unitaryOfFibers_unitaryToFibers (hblk : ∀ w, blk w.conjPlace = blk w)
     (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) (g : unitaryGroupOf J) :
     unitaryOfFibers hblk hJ' (unitaryToFibers hJ' g) = g := by
-  refine unitaryGroupOf.ext (Matrix.ext fun a b ↦ ?_)
-  simp only [coe_unitaryOfFibers_apply, coe_unitaryToFibers_apply, ofFibers_restrictTo]
+  rw [← coe_unitaryFibersEquiv hblk, ← unitaryFibersEquiv_symm_apply, MulEquiv.symm_apply_apply]
 
-/-- The unitary group over `E_V` is the product of the unitary groups over the fibres. -/
-def unitaryFibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w)
-    (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
-    unitaryGroupOf J ≃* ∀ i, unitaryGroupOf (J' i) where
-  toFun := unitaryToFibers hJ'
-  invFun := unitaryOfFibers hblk hJ'
-  left_inv := unitaryOfFibers_unitaryToFibers hblk hJ'
-  right_inv := unitaryToFibers_unitaryOfFibers hblk hJ'
-  map_mul' := map_mul _
-
-/-- As a function, `unitaryFibersEquiv` is `unitaryToFibers`. -/
-@[simp]
-theorem coe_unitaryFibersEquiv (hblk : ∀ w, blk w.conjPlace = blk w)
-    (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
-    ⇑(unitaryFibersEquiv hblk hJ') = unitaryToFibers hJ' :=
-  (rfl)
-
-/-- The inverse of `unitaryFibersEquiv` is gluing. -/
-@[simp]
-theorem unitaryFibersEquiv_symm_apply (hblk : ∀ w, blk w.conjPlace = blk w)
-    (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i)
-    (u : ∀ i, unitaryGroupOf (J' i)) :
-    (unitaryFibersEquiv hblk hJ').symm u = unitaryOfFibers hblk hJ' u :=
-  (rfl)
-
-/-- Gluing unitary matrices along the fibres is continuous. -/
-@[fun_prop]
-theorem continuous_unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
-    (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
-    Continuous (unitaryOfFibers hblk hJ') := by
-  have h_val : Continuous fun u ↦ ((unitaryOfFibers hblk hJ' u : GL n (CompletionsAt E V)) :
-      Matrix n n (CompletionsAt E V)) := by
-    refine continuous_matrix fun a b ↦ ?_
-    simp only [coe_unitaryOfFibers_apply]
-    exact (continuous_ofFibers hblk).comp (continuous_pi fun i ↦
-      (unitaryGroupOf.continuous_val.matrix_elem a b).comp (continuous_apply i))
-  -- Gluing is a homomorphism, so the inverse of the glued matrix is glued from the inverses.
-  refine continuous_induced_rng.2 (Units.continuous_iff.2 ⟨h_val, ?_⟩)
-  refine (h_val.comp continuous_inv).congr fun u ↦ ?_
-  simp only [Function.comp_apply, ← unitaryFibersEquiv_symm_apply, map_inv, Subgroup.coe_inv]
-
-/-- The decomposition along the fibres as an isomorphism of topological groups. -/
+/-- The decomposition along the fibres as an isomorphism of topological groups:
+`Matrix.unitaryGroupOf.piContinuousMulEquiv` for the ring isomorphism `fibersEquiv`. -/
 def unitaryFibersContinuousMulEquiv (hblk : ∀ w, blk w.conjPlace = blk w)
     (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
-    unitaryGroupOf J ≃ₜ* ∀ i, unitaryGroupOf (J' i) where
-  __ := unitaryFibersEquiv hblk hJ'
-  continuous_toFun := continuous_unitaryToFibers hJ'
-  continuous_invFun := continuous_unitaryOfFibers hblk hJ'
+    unitaryGroupOf J ≃ₜ* ∀ i, unitaryGroupOf (J' i) :=
+  unitaryGroupOf.piContinuousMulEquiv (fibersEquiv V blk hblk)
+    (by simpa using continuous_toFibers V blk) (by simpa using continuous_ofFibers hblk)
+    (fun r i ↦ by simp) fun i ↦ by simpa using hJ' i
 
 /-- The topological group isomorphism is `unitaryFibersEquiv` as a function. -/
 @[simp]
 theorem coe_unitaryFibersContinuousMulEquiv (hblk : ∀ w, blk w.conjPlace = blk w)
     (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
     ⇑(unitaryFibersContinuousMulEquiv hblk hJ') = unitaryFibersEquiv hblk hJ' :=
-  (rfl)
+  unitaryGroupOf.coe_piContinuousMulEquiv _ _ _ _
 
 /-- The inverse of `unitaryFibersContinuousMulEquiv` is gluing. -/
 @[simp]
@@ -238,7 +208,15 @@ theorem unitaryFibersContinuousMulEquiv_symm_apply (hblk : ∀ w, blk w.conjPlac
     (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i)
     (u : ∀ i, unitaryGroupOf (J' i)) :
     (unitaryFibersContinuousMulEquiv hblk hJ').symm u = unitaryOfFibers hblk hJ' u :=
-  (rfl)
+  congrFun (unitaryGroupOf.coe_piContinuousMulEquiv_symm _ _ _ _) u
+
+/-- Gluing unitary matrices along the fibres is continuous. -/
+@[fun_prop]
+theorem continuous_unitaryOfFibers (hblk : ∀ w, blk w.conjPlace = blk w)
+    (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
+    Continuous (unitaryOfFibers hblk hJ') :=
+  (unitaryFibersContinuousMulEquiv hblk hJ').symm.continuous.congr
+    (unitaryFibersContinuousMulEquiv_symm_apply hblk hJ')
 
 variable [MeasurableSpace (CompletionsAt E V)]
   [∀ i, MeasurableSpace (CompletionsAt E (fiber V blk i))]
@@ -247,7 +225,8 @@ variable [MeasurableSpace (CompletionsAt E V)]
 /-- The decomposition along the fibres is a measurable embedding. -/
 theorem measurableEmbedding_unitaryFibersEquiv [Finite ι] (hblk : ∀ w, blk w.conjPlace = blk w)
     (hJ' : ∀ i, J.map (restrictTo (fiber_subset V blk i)) = J' i) :
-    MeasurableEmbedding (unitaryFibersEquiv hblk hJ') :=
-  (unitaryFibersContinuousMulEquiv hblk hJ').toHomeomorph.toMeasurableEquiv.measurableEmbedding
+    MeasurableEmbedding (unitaryFibersEquiv hblk hJ') := by
+  rw [← coe_unitaryFibersContinuousMulEquiv]
+  exact (unitaryFibersContinuousMulEquiv hblk hJ').toHomeomorph.measurableEmbedding
 
 end NumberField.IsCMField.CompletionsAt
