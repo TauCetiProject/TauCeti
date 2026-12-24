@@ -23,7 +23,8 @@ target is written with `C.map u` itself, the unit and composition laws of `ιNat
 equalities of natural transformations between functors written with `𝟭` and `G ⋙ G'`, with no
 correction by `eqToHom`.
 
-Adapted from `Mei/CategoryTheory/Grothendieck/Basic.lean` in
+The results on `fromConstant` and `ιNatTrans` are adapted from
+`Mei/CategoryTheory/Grothendieck/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `bac6f02d25746bc1c2ec808601d4e9284911c475` (Apache 2.0).
 -/
