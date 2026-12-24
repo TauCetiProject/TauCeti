@@ -43,6 +43,16 @@ theorem brokenGradientForm_apply (u v : M.CellPolynomials) :
     M.brokenGradientForm u v = ∑ i, (M.cell i).polynomialGradientForm (u i) (v i) := by
   rw [brokenGradientForm, LinearMap.BilinForm.pi_apply]
 
+/-- The broken gradient form as a sum of volume integrals of products of partial derivatives. -/
+theorem brokenGradientForm_eq_sum_setIntegral (u v : M.CellPolynomials) :
+    M.brokenGradientForm u v = ∑ i, ∫ x in (M.cell i).closedInterior, ∑ l,
+      polynomialEvalₗ (Fin d) (pderiv l (u i)) x * polynomialEvalₗ (Fin d) (pderiv l (v i)) x := by
+  rw [brokenGradientForm_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← EuclideanSpace.euclideanHausdorffMeasure_eq_volume,
+    integral_finsetSum _ fun _ _ ↦ (M.cell i).integrableOn_polynomialEvalₗ_mul _ _]
+  simp only [Affine.Simplex.polynomialGradientForm_apply, Affine.Simplex.polynomialL2_apply]
+
 theorem brokenGradientForm_comm (u v : M.CellPolynomials) :
     M.brokenGradientForm u v = M.brokenGradientForm v u := by
   simp only [brokenGradientForm_apply, Affine.Simplex.polynomialGradientForm_apply,
