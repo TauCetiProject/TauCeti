@@ -270,15 +270,16 @@ of linear maps `A → B`, and the bracket of tangent vectors is the commutator o
 is a morphism of Lie algebras over the coefficient ring `B`. -/
 noncomputable def toConvLieHom :
     Derivation R A (Bialgebra.CounitAlgebra R A B) →ₗ⁅B⁆ WithConv (A →ₗ[R] B) where
-  toFun d := toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
-    (d : A →ₗ[R] Bialgebra.CounitAlgebra R A B))
+  toFun d := (Bialgebra.CounitAlgebra.algEquivSelf R A B).toAlgHom.convPostcomp
+    (toConv (d : A →ₗ[R] Bialgebra.CounitAlgebra R A B))
   map_add' d₁ d₂ := by
-    simp only [coe_add_linearMap, LinearMap.comp_add, toConv_add]
+    simp only [coe_add_linearMap, toConv_add, map_add]
   map_smul' b d := WithConv.ext <| LinearMap.ext fun a ↦ by
     simp only [RingHom.id_apply, ofConv_smul, LinearMap.smul_apply, LinearMap.comp_apply,
-      AlgEquiv.toLinearMap_apply, coeFn_coe, algEquivSelf_derivation_smul_apply, smul_eq_mul]
+      AlgEquiv.toLinearMap_apply, coeFn_coe, algEquivSelf_derivation_smul_apply, smul_eq_mul,
+      AlgHom.convPostcomp_apply_ofConv, AlgEquiv.toAlgHom_toLinearMap]
   map_lie' {d₁ d₂} := by
-    simp [Ring.lie_def, LinearMap.comp_sub, WithConv.algEquivSelf_comp_convMul]
+    simp [Ring.lie_def]
 
 /-- The element of the convolution algebra attached to a tangent vector `d` is the linear map
 `algEquivSelf ∘ d`. -/
