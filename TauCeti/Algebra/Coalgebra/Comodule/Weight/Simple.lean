@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Decomposition
+import TauCeti.Algebra.Coalgebra.Subcomodule.Cyclic
 
 /-!
 # Comodules of a single weight and the simple comodules of a diagonalizable group
@@ -16,34 +17,39 @@ its coaction is `m ↦ m ⊗ c`, that is, if its weight space
 group `G`, the group-like elements are the characters of `G`, and `M` has weight `c` when `G`
 acts on `M` through the character `c`.
 
-Every linear map between comodules of the same weight is a morphism of comodules. Over a domain,
-a torsion-free comodule of weight `d` has no nonzero vector of another weight, so there is no
-nonzero morphism from a comodule of weight `c ≠ d` to it.
+Every linear map between comodules of the same weight is a morphism of comodules. Over a domain
+`k`, if `C` is projective over `k`, a torsion-free comodule of weight `d` has no nonzero vector
+of any other weight, so there is no nonzero morphism from a comodule of weight `c ≠ d` to it.
 
-Over a field, a one-dimensional comodule has a unique weight, its endomorphisms are the
-scalars, and two one-dimensional comodules are isomorphic exactly when they have the same weight.
+Over a field, a one-dimensional comodule has a unique weight, and two nonzero finite-dimensional
+comodules of the same dimension, of weights `c` and `d`, are isomorphic exactly when `c = d`. In
+particular two one-dimensional comodules are isomorphic exactly when they have the same weight.
 
 Now suppose that the coalgebra `C` over the field `k` is spanned by its group-like elements. For
 a commutative Hopf algebra this says that `C` is the coordinate ring of a diagonalizable group,
 for instance the monoid algebra `k[X]` of a split torus with character group `X`. Every comodule
-is then the direct sum of its weight spaces, and every line in a weight space is a subcomodule,
-so a simple comodule is one-dimensional. Hence the simple representations of a diagonalizable
-group are its characters: a simple comodule has a unique weight, which determines it up to
-isomorphism. Each group-like element is the weight of a simple comodule, the line it spans in
-`C`; that line and the resulting decomposition of `C` are in
+is then the direct sum of its weight spaces, and a weight vector generates only the line it
+spans, so a simple comodule is one-dimensional. Hence the simple representations of a
+diagonalizable group are its characters: a simple comodule has a unique weight, which determines
+it up to isomorphism. Each group-like element is the weight of a simple comodule, the line it
+spans in `C`; that line and the resulting decomposition of `C` are in
 `TauCeti.Algebra.Coalgebra.Comodule.Weight.PeterWeyl`.
 
 ## Main declarations
 
-* `GroupLike.weightSpace_weightSubcomodule`: the weight subcomodule of `c` has weight `c`.
 * `TauCeti.Comodule.Hom.ofGroupLikeWeightSpaceEqTop`: a linear map between comodules of the same
   weight, as a morphism of comodules.
-* `TauCeti.Comodule.Hom.eq_zero_of_groupLikeWeightSpace_eq_top`: there is no nonzero morphism
-  between comodules of different weights.
+* `GroupLike.weightSpace_eq_bot_of_weightSpace_eq_top`: over a domain, with `C` projective, a
+  torsion-free comodule of weight `d` has no nonzero vector of any other weight.
+* `TauCeti.Comodule.Hom.eq_zero_of_groupLikeWeightSpace_eq_top`: over a domain, with `C`
+  projective, there is no nonzero morphism from a comodule of weight `c` to a torsion-free
+  comodule of a different weight.
 * `TauCeti.Comodule.existsUnique_groupLikeWeightSpace_eq_top_of_finrank_eq_one`: a one-dimensional
   comodule has a unique weight.
-* `TauCeti.Comodule.exists_bijective_hom_iff_of_finrank_eq_one`: one-dimensional comodules are
-  isomorphic exactly when their weights agree.
+* `TauCeti.Comodule.exists_bijective_hom_iff_of_finrank_eq`: over a field, nonzero
+  finite-dimensional comodules of the same dimension, each of a single weight, are isomorphic
+  exactly when their weights agree, and
+  `TauCeti.Comodule.exists_bijective_hom_iff_of_finrank_eq_one`, the one-dimensional case.
 * `TauCeti.Comodule.finrank_eq_one_of_groupLikeSetSpan_eq_top`: over a coalgebra spanned by its
   group-like elements, a simple comodule is one-dimensional.
 * `TauCeti.Comodule.existsUnique_groupLikeWeightSpace_eq_top_of_groupLikeSetSpan_eq_top`: such a
@@ -69,17 +75,6 @@ variable {R : Type u} {C : Type v} {M : Type w} {N : Type x}
 variable [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
 variable [AddCommMonoid M] [Module R M] [TauCeti.Comodule R C M]
 variable [AddCommMonoid N] [Module R N] [TauCeti.Comodule R C N]
-
-/-- The weight subcomodule of a group-like element `c` has weight `c`: with its inherited
-coaction, all its vectors are weight vectors of weight `c`. -/
-@[simp]
-theorem GroupLike.weightSpace_weightSubcomodule [Module.Flat R C] (c : GroupLike R C) :
-    weightSpace (M := weightSubcomodule (M := M) c) c = ⊤ := by
-  refine eq_top_iff.mpr fun n _ ↦ mem_weightSpace.mpr ?_
-  refine Module.Flat.rTensor_preserves_injective_linearMap
-    (SMulMemClass.subtype (weightSubcomodule (M := M) c)) Subtype.val_injective ?_
-  rw [TauCeti.Subcomodule.subtype_rTensor_coact, LinearMap.rTensor_tmul,
-    SMulMemClass.subtype_apply, mem_weightSubcomodule.mp n.property]
 
 namespace TauCeti.Comodule.Hom
 
@@ -124,8 +119,8 @@ variable [Module.Projective k C]
 variable [AddCommGroup M] [Module k M] [Comodule k C M]
 variable [AddCommGroup N] [Module k N] [Module.IsTorsionFree k N] [Comodule k C N]
 
-/-- A torsion-free comodule of weight `d` over a domain has no nonzero vector of any other
-weight. -/
+/-- Over a domain `k`, if the coalgebra `C` is projective over `k`, a torsion-free comodule of
+weight `d` has no nonzero vector of any other weight. -/
 theorem _root_.GroupLike.weightSpace_eq_bot_of_weightSpace_eq_top {c d : GroupLike k C}
     (hd : GroupLike.weightSpace (M := N) d = ⊤) (hcd : c ≠ d) :
     GroupLike.weightSpace (M := N) c = ⊥ := by
@@ -133,8 +128,8 @@ theorem _root_.GroupLike.weightSpace_eq_bot_of_weightSpace_eq_top {c d : GroupLi
     (iSupIndep_groupLikeWeightSpace (k := k) (C := C) (M := N)).pairwiseDisjoint hcd
   rwa [hd, disjoint_top] at h
 
-/-- There is no nonzero morphism from a comodule of weight `c` to a torsion-free comodule of a
-different weight `d`. -/
+/-- Over a domain `k`, if the coalgebra `C` is projective over `k`, there is no nonzero morphism
+from a comodule of weight `c` to a torsion-free comodule of a different weight `d`. -/
 theorem Hom.eq_zero_of_groupLikeWeightSpace_eq_top {c d : GroupLike k C}
     (hc : GroupLike.weightSpace (M := M) c = ⊤) (hd : GroupLike.weightSpace (M := N) d = ⊤)
     (hcd : c ≠ d) (f : Hom k C M N) : f = 0 := by
@@ -161,29 +156,32 @@ theorem existsUnique_groupLikeWeightSpace_eq_top_of_finrank_eq_one
     Subcomodule.existsUnique_le_groupLikeWeightSpace_of_finrank_eq_one
       (⊤ : Subcomodule k C M) (by rwa [Subcomodule.top_toSubmodule, finrank_top])
 
-/-- The comodule endomorphisms of a one-dimensional comodule are the scalars. -/
-theorem Hom.exists_eq_smul_id_of_finrank_eq_one (h : Module.finrank k M = 1)
-    (f : Hom k C M M) : ∃ c : k, f = c • Hom.id k C M := by
-  obtain ⟨c, hc, -⟩ := LinearMap.existsUnique_eq_smul_id_of_finrank_eq_one h f.toLinearMap
-  exact ⟨c, Hom.toLinearMap_injective (by rw [hc, Hom.smul_toLinearMap, Hom.id_toLinearMap])⟩
+/-- **Comodules of a single weight are classified by their weights and dimensions:** over a
+field, two nonzero finite-dimensional comodules of the same dimension, of weights `c` and `d`,
+are isomorphic exactly when `c = d`. -/
+theorem exists_bijective_hom_iff_of_finrank_eq [Module.Finite k M] [Module.Finite k N]
+    [Nontrivial M] (h : Module.finrank k M = Module.finrank k N) {c d : GroupLike k C}
+    (hc : GroupLike.weightSpace (M := M) c = ⊤) (hd : GroupLike.weightSpace (M := N) d = ⊤) :
+    (∃ f : Hom k C M N, Function.Bijective f) ↔ c = d := by
+  refine ⟨fun ⟨f, hf⟩ ↦ ?_, ?_⟩
+  · by_contra hcd
+    exact Hom.ne_zero_of_injective hf.injective (f.eq_zero_of_groupLikeWeightSpace_eq_top hc hd hcd)
+  · rintro rfl
+    let e : M ≃ₗ[k] N := LinearEquiv.ofFinrankEq M N h
+    refine ⟨Hom.ofGroupLikeWeightSpaceEqTop e.toLinearMap hc hd, ?_⟩
+    rw [Hom.coe_ofGroupLikeWeightSpaceEqTop]
+    exact e.bijective
 
 /-- **One-dimensional comodules are classified by their weights:** two one-dimensional comodules
 of weights `c` and `d` are isomorphic exactly when `c = d`. -/
 theorem exists_bijective_hom_iff_of_finrank_eq_one (hM : Module.finrank k M = 1)
     (hN : Module.finrank k N = 1) {c d : GroupLike k C}
     (hc : GroupLike.weightSpace (M := M) c = ⊤) (hd : GroupLike.weightSpace (M := N) d = ⊤) :
-    (∃ f : Hom k C M N, Function.Bijective f) ↔ c = d := by
-  refine ⟨fun ⟨f, hf⟩ ↦ ?_, ?_⟩
-  · have : Nontrivial M := Module.nontrivial_of_finrank_eq_succ hM
-    by_contra hcd
-    exact Hom.ne_zero_of_injective hf.injective (f.eq_zero_of_groupLikeWeightSpace_eq_top hc hd hcd)
-  · rintro rfl
-    have := Module.finite_of_finrank_eq_succ hM
-    have := Module.finite_of_finrank_eq_succ hN
-    let e : M ≃ₗ[k] N := LinearEquiv.ofFinrankEq M N (hM.trans hN.symm)
-    refine ⟨Hom.ofGroupLikeWeightSpaceEqTop e.toLinearMap hc hd, ?_⟩
-    rw [Hom.coe_ofGroupLikeWeightSpaceEqTop]
-    exact e.bijective
+    (∃ f : Hom k C M N, Function.Bijective f) ↔ c = d :=
+  have := Module.finite_of_finrank_eq_succ hM
+  have := Module.finite_of_finrank_eq_succ hN
+  have := Module.nontrivial_of_finrank_eq_succ hM
+  exists_bijective_hom_iff_of_finrank_eq (hM.trans hN.symm) hc hd
 
 /-! ### Coalgebras spanned by their group-like elements -/
 
@@ -200,15 +198,14 @@ theorem finrank_eq_one_of_groupLikeSetSpan_eq_top
     exact top_ne_bot (α := Submodule k M)
       ((iSup_groupLikeWeightSpace_eq_top (M := M) hC).symm.trans (iSup_eq_bot.mpr h))
   obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).mp hc
-  -- The line spanned by `v` is a nonzero subcomodule, hence everything.
-  let L : Subcomodule k C M := Subcomodule.ofSubmodule (k ∙ v) fun m hm ↦
-    ⟨⟨m, hm⟩ ⊗ₜ[k] c.val, by
-      rw [TensorProduct.map_tmul, Submodule.subtype_apply, LinearMap.id_apply,
-        coact_eq_tmul_of_mem_span (GroupLike.mem_weightSpace.mp hv) hm]⟩
-  have hLv : L.toSubmodule = k ∙ v := Subcomodule.ofSubmodule_carrier _ _
-  have hL : L = ⊤ := (eq_bot_or_eq_top L).resolve_left
-    (Subcomodule.ne_bot_iff.mpr ⟨v, Submodule.mem_span_singleton_self v, hv0⟩)
-  rw [finrank_eq_one_iff_of_ne_zero v hv0, ← hLv, hL, Subcomodule.top_toSubmodule]
+  -- The subcomodule generated by the weight vector `v` lies in the line through `v`, and it is
+  -- everything because `M` is simple.
+  have h : (Subcomodule.cyclic k C v).toSubmodule.map LinearMap.id ≤ k ∙ v :=
+    Subcomodule.map_cyclic_le_span_of_rTensor_coact_eq
+      (by rw [LinearMap.rTensor_id, LinearMap.id_apply, GroupLike.mem_weightSpace.mp hv])
+  rw [Subcomodule.cyclic_eq_top_of_ne_zero hv0, Subcomodule.top_toSubmodule, Submodule.map_id,
+    top_le_iff] at h
+  exact (finrank_eq_one_iff_of_ne_zero v hv0).mpr h
 
 /-- **A simple comodule over a coalgebra spanned by its group-like elements has a unique
 weight:** its coaction is `m ↦ m ⊗ c` for exactly one group-like element `c`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Adjoin
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Trivial
 
 /-!
 # Matrix coefficients of weight vectors
@@ -45,14 +46,14 @@ theorem matrixCoefficientSubmodule_eq_span_singleton [Module.Free R M] [Nontrivi
     {c : GroupLike R C} (hc : GroupLike.weightSpace (M := M) c = ⊤) :
     matrixCoefficientSubmodule (R := R) (C := C) (M := M) = R ∙ c.val := by
   have hmem (m : M) : m ∈ GroupLike.weightSpace (M := M) c := hc ▸ Submodule.mem_top
-  refine le_antisymm (matrixCoefficientSubmodule_le fun φ m ↦ ?_)
+  refine le_antisymm
+    (matrixCoefficientSubmodule_le_span_singleton_of_coact_eq c.val fun m ↦
+      GroupLike.mem_weightSpace.mp (hmem m))
     ((Submodule.span_singleton_le_iff_mem _ _).mpr ?_)
-  · rw [matrixCoefficient_of_mem_weightSpace (hmem m)]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  · -- The coefficient of a basis vector against its own coordinate is `c`.
-    let b := Module.Free.chooseBasis R M
-    obtain ⟨i⟩ : Nonempty (Module.Free.ChooseBasisIndex R M) := b.index_nonempty
-    simpa [matrixCoefficient_of_mem_weightSpace (hmem (b i))] using
-      matrixCoefficient_mem_submodule (R := R) (C := C) (b.coord i) (b i)
+  -- The coefficient of a basis vector against its own coordinate is `c`.
+  let b := Module.Free.chooseBasis R M
+  obtain ⟨i⟩ : Nonempty (Module.Free.ChooseBasisIndex R M) := b.index_nonempty
+  simpa [matrixCoefficient_of_mem_weightSpace (hmem (b i))] using
+    matrixCoefficient_mem_submodule (R := R) (C := C) (b.coord i) (b i)
 
 end GroupLike

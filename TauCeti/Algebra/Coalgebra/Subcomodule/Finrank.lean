@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
 /-!
 # The dimension of a subcomodule
@@ -19,6 +20,8 @@ through this definitional equality to reach linear-algebra dimension lemmas stat
 
 * `TauCeti.Subcomodule.finrank_toSubmodule`: a subcomodule has the `Module.finrank` of its carrier
   submodule.
+* `TauCeti.Subcomodule.isAtom_of_finrank_eq_one`: over a field, a one-dimensional subcomodule is
+  minimal among the nonzero subcomodules.
 -/
 
 public section
@@ -34,5 +37,11 @@ two have the same `Module.finrank`. -/
 theorem finrank_toSubmodule (N : Subcomodule R C M) :
     Module.finrank R N.toSubmodule = Module.finrank R N :=
   rfl
+
+/-- Over a field, a one-dimensional subcomodule is minimal among the nonzero subcomodules. -/
+theorem isAtom_of_finrank_eq_one {k C M : Type*} [Field k] [AddCommMonoid C] [Module k C]
+    [Coalgebra k C] [AddCommGroup M] [Module k M] [Comodule k C M] {N : Subcomodule k C M}
+    (h : Module.finrank k N = 1) : IsAtom N :=
+  isAtom_of_isAtom_toSubmodule (Submodule.isAtom_iff_finrank_eq_one.mpr h)
 
 end TauCeti.Subcomodule

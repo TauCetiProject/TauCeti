@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Vector
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -36,7 +38,10 @@ weights in Lie--Kolchin arguments.
 ## Main declarations
 
 * `GroupLike.weightSpace`: the weight space belonging to a group-like element.
+* `GroupLike.weightSpace_self_eq_span_singleton`: the weight space of a group-like element `c`
+  in the regular comodule is the line spanned by `c`.
 * `GroupLike.weightSubcomodule`: the weight space as a subcomodule.
+* `GroupLike.weightSpace_weightSubcomodule`: the weight subcomodule of `c` has weight `c`.
 * `TauCeti.Subcomodule.existsUnique_le_groupLikeWeightSpace_of_finrank_eq_one`: a line
   subcomodule lies in the weight space of a unique group-like element.
 * `TauCeti.Comodule.iSupIndep_groupLikeWeightSpace`: distinct group-like weight spaces are
@@ -85,6 +90,18 @@ theorem mem_weightSpace {c : GroupLike R C} {m : M} :
       TauCeti.Comodule.coact (R := R) (C := C) m = m ⊗ₜ[R] c.val :=
   LinearMap.mem_eqLocus
 
+/-- **The weight space of a group-like element `c` in the regular comodule is the line spanned by
+`c`.** For a coordinate Hopf algebra, the functions on which the group acts by right translation
+through the character `c` are the multiples of `c`. -/
+theorem weightSpace_self_eq_span_singleton (c : GroupLike R C) :
+    weightSpace (M := C) c = R ∙ c.val := by
+  ext x
+  rw [mem_weightSpace, TauCeti.Comodule.instSelf_coact, Submodule.mem_span_singleton]
+  refine ⟨fun h ↦ ⟨Coalgebra.counit x, (TauCeti.Coalgebra.eq_counit_smul_of_comul_eq_tmul h).symm⟩,
+    ?_⟩
+  rintro ⟨r, rfl⟩
+  rw [map_smul, c.isGroupLikeElem_val.comul_eq_tmul_self, TensorProduct.smul_tmul']
+
 /-- A group-like weight space, regarded as a subcomodule. -/
 def weightSubcomodule (c : GroupLike R C) : TauCeti.Subcomodule R C M :=
   TauCeti.Subcomodule.ofSubmodule (weightSpace (M := M) c) fun m hm => by
@@ -104,6 +121,17 @@ theorem mem_weightSubcomodule {c : GroupLike R C} {m : M} :
     m ∈ weightSubcomodule (M := M) c ↔
       TauCeti.Comodule.coact (R := R) (C := C) m = m ⊗ₜ[R] c.val :=
   mem_weightSpace
+
+/-- The weight subcomodule of a group-like element `c` has weight `c`: with its inherited
+coaction, all its vectors are weight vectors of weight `c`. -/
+@[simp]
+theorem weightSpace_weightSubcomodule [Module.Flat R C] (c : GroupLike R C) :
+    weightSpace (M := weightSubcomodule (M := M) c) c = ⊤ := by
+  refine eq_top_iff.mpr fun n _ ↦ mem_weightSpace.mpr ?_
+  refine Module.Flat.rTensor_preserves_injective_linearMap
+    (SMulMemClass.subtype (weightSubcomodule (M := M) c)) Subtype.val_injective ?_
+  rw [TauCeti.Subcomodule.subtype_rTensor_coact, LinearMap.rTensor_tmul,
+    SMulMemClass.subtype_apply, mem_weightSubcomodule.mp n.property]
 
 end GroupLike
 

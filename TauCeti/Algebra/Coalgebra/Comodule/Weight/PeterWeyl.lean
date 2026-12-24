@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.PeterWeyl
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Simple
-import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Decomposition
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Weight
+import TauCeti.Algebra.Coalgebra.Comodule.Schur
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finrank
 
 /-!
 # The algebraic Peter–Weyl theorem for a diagonalizable group
@@ -43,17 +44,19 @@ monoid algebra `k[G]` is spanned by its group-like elements
 whose simple representations are the characters `t ^ n`, with coefficient spaces the lines
 `k t ^ n`, which together span `k[t, t⁻¹]`.
 
-For a Hopf algebra the two-sided regular coaction of a group-like element `c` is
-`c ⊗ (S c ⊗ c)` (`TauCeti.Comodule.biregularCoact_of_isGroupLikeElem`): the pair `(a, b)` of
-points of the group acts on the character `c` by `c(a)⁻¹ c(b)`, the first factor through the
-inverse character.
+For a Hopf algebra `H` spanned by its group-like elements, the Peter–Weyl isomorphism intertwines
+the direct sum of the external coactions of the dual lines `(k c)*` and the lines `k c` with the
+two-sided regular coaction of `H ⊗ H` on `H`
+(`TauCeti.Coalgebra.biregularCoact_groupLikePeterWeylEquiv`). The two-sided regular coaction of a
+group-like element `c` is `c ⊗ (S c ⊗ c)` (`TauCeti.Comodule.biregularCoact_of_isGroupLikeElem`):
+the pair `(a, b)` of points of the group acts on the character `c` by `c(a)⁻¹ c(b)`, the first
+factor through the inverse character.
 
 ## Main declarations
 
-* `GroupLike.weightSpace_self_eq_span_singleton`: the weight space of a group-like element `c`
-  in the regular comodule is the line `k c`.
-* `GroupLike.isAtom_weightSubcomodule_self`: over a field that line is a minimal nonzero
-  subcomodule of the regular comodule, so it is a simple comodule.
+* `GroupLike.isAtom_weightSubcomodule_self`: over a field, the line `k c` spanned by a group-like
+  element `c` is a minimal nonzero subcomodule of the regular comodule, so it is a simple
+  comodule.
 * `TauCeti.Comodule.existsUnique_hom_weightSubcomodule_bijective`: every simple comodule over a
   coalgebra spanned by its group-like elements is isomorphic to the line of exactly one
   group-like element.
@@ -62,8 +65,11 @@ inverse character.
 * `TauCeti.Coalgebra.isLinearlyReductive_of_groupLikeSetSpan_eq_top`: a coalgebra over a field
   spanned by its group-like elements is linearly reductive.
 * `TauCeti.Coalgebra.groupLikePeterWeylEquiv`: the algebraic Peter–Weyl isomorphism of such a
-  coalgebra, and `TauCeti.Coalgebra.groupLikePeterWeylEquiv_lof_tmul`, its value on a pure
-  tensor.
+  coalgebra, `TauCeti.Coalgebra.groupLikePeterWeylEquiv_lof_tmul`, its value on a pure tensor,
+  and `TauCeti.Coalgebra.groupLikePeterWeylEquiv_symm_matrixCoefficient`, the value of its
+  inverse on a matrix coefficient.
+* `TauCeti.Coalgebra.biregularCoact_groupLikePeterWeylEquiv`: for a Hopf algebra, the
+  Peter–Weyl isomorphism is equivariant for the two-sided regular coaction.
 
 ## References
 
@@ -78,19 +84,6 @@ universe u v w
 
 namespace GroupLike
 
-/-- **The weight space of a group-like element `c` in the regular comodule is the line spanned by
-`c`.** For a coordinate Hopf algebra, the functions on which the group acts by right translation
-through the character `c` are the multiples of `c`. -/
-theorem weightSpace_self_eq_span_singleton {R : Type u} {C : Type v} [CommSemiring R]
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] (c : GroupLike R C) :
-    weightSpace (M := C) c = R ∙ c.val := by
-  ext x
-  rw [mem_weightSpace, TauCeti.Comodule.instSelf_coact, Submodule.mem_span_singleton]
-  refine ⟨fun h ↦ ⟨Coalgebra.counit x, (TauCeti.Coalgebra.eq_counit_smul_of_comul_eq_tmul h).symm⟩,
-    ?_⟩
-  rintro ⟨r, rfl⟩
-  rw [map_smul, c.isGroupLikeElem_val.comul_eq_tmul_self, TensorProduct.smul_tmul']
-
 variable {k : Type u} {C : Type v} [Field k] [AddCommGroup C] [Module k C] [Coalgebra k C]
 
 /-- Over a field, the weight subcomodule of a group-like element `c` in the regular comodule,
@@ -104,15 +97,8 @@ theorem finrank_weightSubcomodule_self (c : GroupLike k C) :
 /-- **Over a field, the line spanned by a group-like element is a minimal nonzero subcomodule of
 the regular comodule.** -/
 theorem isAtom_weightSubcomodule_self (c : GroupLike k C) :
-    IsAtom (weightSubcomodule (M := C) c) := by
-  have hatom : IsAtom (weightSubcomodule (M := C) c).toSubmodule := by
-    rw [weightSubcomodule_toSubmodule, weightSpace_self_eq_span_singleton]
-    exact Submodule.isAtom_iff_finrank_eq_one.mpr
-      (finrank_span_singleton c.isGroupLikeElem_val.ne_zero)
-  refine ⟨fun h ↦ hatom.1 (by rw [h, TauCeti.Subcomodule.bot_toSubmodule]), fun N hN ↦ ?_⟩
-  refine TauCeti.Subcomodule.toSubmodule_eq_bot.mp (hatom.2 _ (lt_of_le_of_ne
-    (TauCeti.Subcomodule.toSubmodule_le_toSubmodule.mpr hN.le) fun h ↦ hN.ne ?_))
-  exact le_antisymm hN.le (TauCeti.Subcomodule.toSubmodule_le_toSubmodule.mp h.ge)
+    IsAtom (weightSubcomodule (M := C) c) :=
+  TauCeti.Subcomodule.isAtom_of_finrank_eq_one (finrank_weightSubcomodule_self c)
 
 /-- Over a field, the line spanned by a group-like element is a simple comodule. -/
 instance isSimpleOrder_weightSubcomodule_self (c : GroupLike k C) :
@@ -229,6 +215,47 @@ theorem groupLikePeterWeylEquiv_lof_tmul
   rw [coe_groupLikePeterWeylEquiv, Comodule.directSumMatrixCoefficientTensor_lof,
     Comodule.matrixCoefficientTensor_tmul, GroupLike.matrixCoefficient_of_mem_weightSpace
       (GroupLike.weightSpace_weightSubcomodule (M := C) c ▸ Submodule.mem_top)]
+
+/-- The inverse Peter–Weyl isomorphism of a coalgebra spanned by its group-like elements sends
+the matrix coefficient of a functional `φ` on the line `k c` and a vector `v` of that line to
+`φ ⊗ v` in the summand of the group-like element `c`. -/
+@[simp]
+theorem groupLikePeterWeylEquiv_symm_matrixCoefficient
+    (hC : Subcoalgebra.groupLikeSetSpan (R := k) (C := C) Set.univ = ⊤) (c : GroupLike k C)
+    (φ : Module.Dual k (GroupLike.weightSubcomodule (M := C) c))
+    (v : GroupLike.weightSubcomodule (M := C) c) :
+    (groupLikePeterWeylEquiv hC).symm (Comodule.matrixCoefficient (C := C) φ v) =
+      DirectSum.lof k (GroupLike k C)
+        (fun c ↦ Module.Dual k (GroupLike.weightSubcomodule (M := C) c) ⊗[k]
+          GroupLike.weightSubcomodule (M := C) c) c (φ ⊗ₜ v) :=
+  IsLinearlyReductive.peterWeylEquivOfForallExistsEqSmulId_symm_matrixCoefficient ..
+
+/-- **Two-sided equivariance of the Peter–Weyl isomorphism of a Hopf algebra spanned by its
+group-like elements.** The isomorphism `⨁_c (k c)* ⊗ (k c) ≃ H` intertwines the direct sum of the
+external coactions of the dual lines `(k c)*` and the lines `k c` with the two-sided regular
+coaction of `H ⊗ H` on `H`. For the coordinate ring of a diagonalizable group `G`, it is an
+isomorphism of representations of `G × G`, where `(a, b)` acts on a function `f` by
+`((a, b) · f)(g) = f(a⁻¹ g b)`, the first factor acts on the `(k c)*` and the second on the
+`k c`. -/
+theorem biregularCoact_groupLikePeterWeylEquiv {H : Type v} [Ring H] [HopfAlgebra k H]
+    [DecidableEq (GroupLike k H)]
+    (hH : Subcoalgebra.groupLikeSetSpan (R := k) (C := H) Set.univ = ⊤)
+    (x : ⨁ c : GroupLike k H, Module.Dual k (GroupLike.weightSubcomodule (M := H) c) ⊗[k]
+      GroupLike.weightSubcomodule (M := H) c) :
+    haveI (c : GroupLike k H) : Module.Finite k (GroupLike.weightSubcomodule (M := H) c) :=
+      Comodule.finite_of_isSimpleOrder (C := H)
+    letI : ∀ c : GroupLike k H, Comodule k (H ⊗[k] H)
+        (Module.Dual k (GroupLike.weightSubcomodule (M := H) c) ⊗[k]
+          GroupLike.weightSubcomodule (M := H) c) := fun c ↦
+      letI := Comodule.dual k H (GroupLike.weightSubcomodule (M := H) c)
+      Comodule.externalTensor
+    Comodule.biregularCoact k H (groupLikePeterWeylEquiv hH x) =
+      (groupLikePeterWeylEquiv hH).toLinearMap.rTensor (H ⊗[k] H)
+        (Comodule.directSumCoact (R := k) (C := H ⊗[k] H)
+          (fun c : GroupLike k H ↦
+            Module.Dual k (GroupLike.weightSubcomodule (M := H) c) ⊗[k]
+              GroupLike.weightSubcomodule (M := H) c) x) :=
+  IsLinearlyReductive.biregularCoact_peterWeylEquivOfForallExistsEqSmulId ..
 
 end Coalgebra
 

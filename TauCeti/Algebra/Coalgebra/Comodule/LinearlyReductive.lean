@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.Order.Bounds.OrderIso
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Projection
@@ -24,12 +22,8 @@ An affine group over a field is linearly reductive when every finite-dimensional
 representation is completely reducible. On coordinate rings, rational representations are
 comodules, and complete reducibility says that every subcomodule has a subcomodule complement.
 
-This file introduces that intrinsic comodule formulation, proves that complete reducibility is
-invariant under corestriction along a coalgebra equivalence, and proves linear reductivity for
-every monoid-algebra coalgebra `k[G]`. The last proof makes an arbitrary linear projection onto a
-subcomodule equivariant: decompose a vector into its weights, apply the projection separately on
-each weight, and project the result back to that weight. The resulting idempotent comodule
-endomorphism has the original subcomodule as its range, so its kernel is an invariant complement.
+This file introduces that intrinsic comodule formulation and proves that complete reducibility is
+invariant under corestriction along a coalgebra equivalence.
 
 Complete reducibility also turns a supply of fixed vectors into fixedness of the whole comodule:
 if every nonzero subcomodule of `V` contains a nonzero fixed vector, then a subcomodule
@@ -46,9 +40,10 @@ comodule is the sum of its finite-dimensional subcomodules. In particular this a
 regular comodule of a linearly reductive coalgebra, which is therefore the sum of its simple right
 coideals; this is the starting point of the cosemisimple coefficient decomposition.
 
-For an abelian group `G`, `k[G]` is the coordinate Hopf algebra of the diagonalizable group `D(G)`.
-Thus every diagonalizable group, and in particular every split torus, is linearly reductive over an
-arbitrary field.
+Every monoid-algebra coalgebra `k[G]`, and more generally every coalgebra over a field spanned by
+its group-like elements, is linearly reductive: see
+`TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.LinearlyReductive` and
+`TauCeti.Algebra.Coalgebra.Comodule.Weight.PeterWeyl`.
 
 ## Main declarations
 
@@ -95,8 +90,6 @@ arbitrary field.
 * `TauCeti.Comodule.isCompletelyReducible_iff_sSup_atoms_eq_top`: over a commutative ring and a
   projective coalgebra, a comodule is completely reducible exactly when it is the sum of its
   simple subcomodules.
-* `TauCeti.Coalgebra.isLinearlyReductive_monoidAlgebra`: monoid-algebra coalgebras are linearly
-  reductive over a field.
 
 ## References
 
@@ -626,137 +619,5 @@ theorem sSup_atoms_eq_top
   exact Comodule.isCompletelyReducible_iff_sSup_atoms_eq_top.mp hC.isCompletelyReducible
 
 end Coalgebra.IsLinearlyReductive
-
-namespace Comodule
-
-section Projection
-
-variable (k : Type u) (G : Type v) (V : Type w)
-variable [Field k]
-variable [AddCommMonoid V] [Module k V] [Comodule k (MonoidAlgebra k G) V]
-
-/-- Sum the result of applying `p` weightwise and projecting each result back to its source
-weight. -/
-private noncomputable def projectedWeightSum (p : V →ₗ[k] V) : (G →₀ V) →ₗ[k] V :=
-  Finsupp.lsum k fun g ↦ weightProj k G V g ∘ₗ p
-
-/-- The weight-diagonal part of `p`: the endomorphism `v ↦ Σ_g π_g (p v_g)`, where `v_g` is the
-weight-`g` component of `v` and `π_g` projects onto the weight space of `g`. If `p` maps into a
-subcomodule `N` and fixes it pointwise, so does this endomorphism. -/
-private noncomputable def equivariantProjection (p : V →ₗ[k] V) : V →ₗ[k] V :=
-  (projectedWeightSum k G V p).comp (weightDecomposition k G V)
-
-private theorem equivariantProjection_apply (p : V →ₗ[k] V) (v : V) :
-    equivariantProjection k G V p v =
-      (weightDecomposition k G V v).sum fun g w ↦ weightProj k G V g (p w) := by
-  rfl
-
-private theorem equivariantProjection_of_mem_weightSpace (p : V →ₗ[k] V)
-    {g : G} {v : V} (hv : v ∈ weightSpace k G V g) :
-    equivariantProjection k G V p v = weightProj k G V g (p v) := by
-  rw [equivariantProjection_apply]
-  have hdecomp : weightDecomposition k G V v = Finsupp.single g v := by
-    apply Finsupp.ext
-    intro h
-    rw [weightDecomposition_apply]
-    by_cases hh : h = g
-    · subst h
-      simp [weightProj_of_mem hv]
-    · simp [hh, weightProj_of_mem_of_ne hh hv]
-  rw [hdecomp]
-  simp
-
-private theorem equivariantProjection_mem_weightSpace (p : V →ₗ[k] V)
-    {g : G} {v : V} (hv : v ∈ weightSpace k G V g) :
-    equivariantProjection k G V p v ∈ weightSpace k G V g := by
-  rw [equivariantProjection_of_mem_weightSpace k G V p hv]
-  exact weightProj_mem_weightSpace g (p v)
-
-/-- The weightwise version of a linear endomorphism, bundled as a comodule morphism. -/
-private noncomputable def equivariantProjectionHom (p : V →ₗ[k] V) :
-    Hom k (MonoidAlgebra k G) V V :=
-  Hom.ofMapWeightSpace (equivariantProjection k G V p)
-    (fun g _ hv ↦ equivariantProjection_mem_weightSpace k G V p (g := g) hv)
-
-private theorem equivariantProjection_mem_subcomodule
-    (N : Subcomodule k (MonoidAlgebra k G) V) (p : V →ₗ[k] V)
-    (hp : ∀ v, p v ∈ N) (v : V) : equivariantProjection k G V p v ∈ N := by
-  rw [equivariantProjection_apply]
-  exact Submodule.sum_mem N.toSubmodule fun g _ ↦
-    weightProj_mem_subcomodule (R := k) (G := G) (V := V) N g (hp _)
-
-private theorem equivariantProjection_apply_of_mem
-    (N : Subcomodule k (MonoidAlgebra k G) V) (p : V →ₗ[k] V)
-    (hp : ∀ {v}, v ∈ N → p v = v) {v : V} (hv : v ∈ N) :
-    equivariantProjection k G V p v = v := by
-  rw [equivariantProjection_apply]
-  have hterm : ∀ g ∈ (weightDecomposition k G V v).support,
-      weightProj k G V g (p (weightProj k G V g v)) = weightProj k G V g v := by
-    intro g _
-    rw [hp (weightProj_mem_subcomodule (R := k) (G := G) (V := V) N g hv),
-      weightProj_weightProj_self]
-  rw [Finsupp.sum]
-  simp_rw [weightDecomposition_apply]
-  rw [Finset.sum_congr rfl hterm]
-  simpa only [Finsupp.sum, weightDecomposition_apply] using
-    weightDecomposition_sum (R := k) (G := G) (V := V) v
-
-private theorem exists_equivariantProjection
-    (N : Subcomodule k (MonoidAlgebra k G) V) :
-    ∃ P : Hom k (MonoidAlgebra k G) V V,
-      LinearMap.range P.toLinearMap = N.toSubmodule ∧
-        IsIdempotentElem P.toLinearMap := by
-  classical
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
-  obtain ⟨Q, hNQ⟩ := Submodule.exists_isCompl N.toSubmodule
-  let p : V →ₗ[k] V := N.toSubmodule.projection Q hNQ
-  let P := equivariantProjectionHom k G V p
-  have hP : P.toLinearMap = equivariantProjection k G V p := by
-    simp only [P, equivariantProjectionHom, Hom.ofMapWeightSpace_toLinearMap]
-  refine ⟨P, ?_, ?_⟩
-  · rw [hP]
-    apply le_antisymm
-    · rintro _ ⟨v, rfl⟩
-      exact equivariantProjection_mem_subcomodule k G V N p
-        (fun w ↦ Submodule.projection_apply_mem hNQ w) v
-    · intro n hn
-      refine ⟨n, ?_⟩
-      exact equivariantProjection_apply_of_mem k G V N p
-        (fun hv ↦ Submodule.projection_apply_of_mem_left hNQ hv) hn
-  · unfold IsIdempotentElem
-    rw [hP]
-    ext v
-    apply equivariantProjection_apply_of_mem k G V N p
-      (fun hv ↦ Submodule.projection_apply_of_mem_left hNQ hv)
-    exact equivariantProjection_mem_subcomodule k G V N p
-      (fun w ↦ Submodule.projection_apply_mem hNQ w) v
-
-/-- Every comodule over a monoid-algebra coalgebra over a field is completely reducible. -/
-theorem isCompletelyReducible_monoidAlgebra :
-    IsCompletelyReducible k (MonoidAlgebra k G) V := by
-  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup k
-  intro N
-  obtain ⟨P, hrange, hidem⟩ := exists_equivariantProjection k G V N
-  refine ⟨P.ker, ?_⟩
-  rw [Comodule.Hom.ker_toSubmodule, ← hrange]
-  exact LinearMap.IsIdempotentElem.isCompl (f := P.toLinearMap) hidem
-
-end Projection
-
-end Comodule
-
-namespace Coalgebra
-
-universe u' v' w'
-
-/-- A monoid-algebra coalgebra over a field is linearly reductive. For a commutative group `G`,
-this is the coordinate algebra statement that the diagonalizable group `D(G)` is linearly
-reductive. -/
-theorem isLinearlyReductive_monoidAlgebra (k : Type u') (G : Type v') [Field k] :
-    IsLinearlyReductive.{u', max u' v', w'} k (MonoidAlgebra k G) := by
-  intro V _ _ _ _
-  exact Comodule.isCompletelyReducible_monoidAlgebra k G V
-
-end Coalgebra
 
 end TauCeti

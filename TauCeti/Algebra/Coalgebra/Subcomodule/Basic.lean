@@ -44,6 +44,8 @@ groups.
   underlying submodule detects the extreme subcomodules.
 * `TauCeti.Subcomodule.ne_bot_iff`: a subcomodule is nonzero exactly when it contains a nonzero
   vector.
+* `TauCeti.Subcomodule.isAtom_of_isAtom_toSubmodule`: a subcomodule whose underlying submodule is
+  an atom is an atom.
 * `TauCeti.Subcomodule.nontrivial_iff`: the subcomodule lattice is nontrivial if and only if the
   comodule is nontrivial.
 * `TauCeti.Subcomodule.isSimpleOrder_of_transitive`: a family of maps that preserves every
@@ -299,6 +301,14 @@ theorem toSubmodule_eq_bot {N : Subcomodule R C M} : N.toSubmodule = ⊥ ↔ N =
 /-- A subcomodule is nonzero exactly when it contains a nonzero vector. -/
 theorem ne_bot_iff {N : Subcomodule R C M} : N ≠ ⊥ ↔ ∃ m ∈ N, m ≠ 0 :=
   (not_congr toSubmodule_eq_bot).symm.trans (Submodule.ne_bot_iff N.toSubmodule)
+
+/-- A subcomodule whose underlying submodule is minimal among the nonzero submodules is minimal
+among the nonzero subcomodules. -/
+theorem isAtom_of_isAtom_toSubmodule {N : Subcomodule R C M} (h : IsAtom N.toSubmodule) :
+    IsAtom N :=
+  (OrderEmbedding.ofMapLEIff (toSubmodule (R := R) (C := C) (M := M))
+    fun _ _ ↦ toSubmodule_le_toSubmodule).isAtom_of_map_bot_of_image
+      (bot_toSubmodule (C := C)) h
 
 /-- The subcomodule lattice is nontrivial if and only if the comodule is nontrivial. -/
 @[simp]

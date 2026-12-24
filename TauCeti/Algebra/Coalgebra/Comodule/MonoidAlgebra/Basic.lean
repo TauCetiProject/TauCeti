@@ -119,9 +119,9 @@ For a commutative group `G`, this specializes to the standard statement that rep
 diagonalizable group are diagonalizable; see Waterhouse, *Introduction to Affine Group Schemes*,
 §3.2, and Milne, *Algebraic Groups* (2017), Theorem 12.12.
 
-The weight projections are the main input to `TauCeti.Coalgebra.isLinearlyReductive_monoidAlgebra`,
-which shows that a monoid algebra over a field is linearly reductive; for a commutative group `G`
-this is the linear reductivity of the diagonalizable group `D(G)`, in particular of a split torus.
+A monoid algebra over a field is linearly reductive
+(`TauCeti.Coalgebra.isLinearlyReductive_monoidAlgebra`); for a commutative group `G` this is the
+linear reductivity of the diagonalizable group `D(G)`, in particular of a split torus.
 The diagonalizable group `D(G) = Spec R[G]` itself is in
 `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic`.
 -/
