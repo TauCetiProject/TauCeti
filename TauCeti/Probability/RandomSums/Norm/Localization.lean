@@ -22,10 +22,10 @@ by `MeasureTheory.MemLp.integral_norm_sub_toReal_eLpNorm_one_sq`.
 For a unit law, a box of radius `π / K` around a prescribed tuple of unit coefficients has
 probability at least `K ^ (-N)`. Localizing the mean deficit or the variance to this box gives:
 
-* `MeasureTheory.Measure.one_sub_mul_sum_norm_le_norm_sum_smul`: a mean square at least
+* `MeasureTheory.Measure.IsUnitLaw.one_sub_mul_sum_norm_le_norm_sum_smul`: a mean square at least
   `(1 - δ) (∑ ‖xᵢ‖)²` forces every unit-coefficient sum to have norm at least
   `(1 - K ^ N δ - π / K) ∑ ‖xᵢ‖`.
-* `MeasureTheory.Measure.norm_sum_smul_le_one_add_mul_lawNorm_one`: a mean square at most
+* `MeasureTheory.Measure.IsUnitLaw.norm_sum_smul_le_one_add_mul_lawNorm_one`: a mean square at most
   `1 + t²` times the square of the mean `H₁` bounds every unit-coefficient sum by
   `(1 + K ^ N t) H₁ + (π / K) ∑ ‖xᵢ‖`.
 
@@ -64,7 +64,7 @@ private theorem one_sub_sub_mul_le_of_sq_sub_le {A T r η : ℝ} (hA : 0 ≤ A) 
 /-- If the random sum with independent coefficients of a unit law has mean square at least
 `(1 - δ) (∑ ‖xᵢ‖)²`, then every sum with deterministic unit coefficients has norm at least
 `(1 - K ^ N δ - π / K) ∑ ‖xᵢ‖`, where `N` is the number of vectors and `K ≥ 1` is arbitrary. -/
-theorem one_sub_mul_sum_norm_le_norm_sum_smul [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
+theorem IsUnitLaw.one_sub_mul_sum_norm_le_norm_sum_smul [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
     {x : ι → E} {θ : ι → 𝕜} (hθ : ∀ i, ‖θ i‖ = 1) {K : ℕ} (hK : K ≠ 0) {δ : ℝ}
     (hH : (1 - δ) * (∑ i, ‖x i‖) ^ 2 ≤ (lawNorm ν 2 x).toReal ^ 2) :
     (1 - (K : ℝ) ^ Fintype.card ι * δ - π / K) * ∑ i, ‖x i‖ ≤ ‖∑ i, θ i • x i‖ := by
@@ -114,7 +114,8 @@ theorem one_sub_mul_sum_norm_le_norm_sum_smul [IsProbabilityMeasure ν] (hν : I
 `1 + t²` times the square of its mean, then every sum with deterministic unit coefficients has
 norm at most `(1 + K ^ N t)` times that mean plus `(π / K) ∑ ‖xᵢ‖`, where `N` is the number of
 vectors and `K ≥ 1` is arbitrary. -/
-theorem norm_sum_smul_le_one_add_mul_lawNorm_one [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
+theorem IsUnitLaw.norm_sum_smul_le_one_add_mul_lawNorm_one [IsProbabilityMeasure ν]
+    (hν : IsUnitLaw ν)
     {x : ι → E} {θ : ι → 𝕜} (hθ : ∀ i, ‖θ i‖ = 1) {K : ℕ} (hK : K ≠ 0) {t : ℝ} (ht : 0 ≤ t)
     (hH : (lawNorm ν 2 x).toReal ^ 2 ≤ (1 + t ^ 2) * (lawNorm ν 1 x).toReal ^ 2) :
     ‖∑ i, θ i • x i‖ ≤

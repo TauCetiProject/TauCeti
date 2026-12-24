@@ -229,7 +229,7 @@ private theorem exists_mul_sum_norm_le_norm_sum_smul_of_lt_typeAt [IsProbability
   obtain ⟨hb0, hb1⟩ := ell_one_scale hε hε1 hspos hηA
   refine ⟨x, s - ε / 19 * s - η * A, hb0, fun a ↦ ⟨?_, ?_⟩⟩
   · refine sub_mul_sum_norm_le_norm_sum_smul (fun i ↦ (hlen i).1) (fun θ hθ ↦ ?_) a
-    have := one_sub_mul_sum_norm_le_norm_sum_smul hν hθ hK0 hH
+    have := hν.one_sub_mul_sum_norm_le_norm_sum_smul hθ hK0 hH
     simp only [Fintype.card_fin] at this
     linarith
   · refine (TauCeti.norm_sum_smul_le_sum_norm_mul
@@ -349,7 +349,7 @@ private theorem exists_mul_norm_le_norm_sum_smul_of_lt_cotypeAt [IsProbabilityMe
   obtain ⟨K, hK0, hpiK, hKt⟩ := exists_nat_pi_div_le N hh0 (by linarith)
   have hU (θ : Fin N → 𝕜) (hθ : ∀ i, ‖θ i‖ = 1) :
       ‖∑ i, θ i • x i‖ ≤ (1 + 99 / 380 * ε) * H₁ := by
-    have h1 := norm_sum_smul_le_one_add_mul_lawNorm_one hν hθ hK0 (Real.sqrt_nonneg δ) hvar
+    have h1 := hν.norm_sum_smul_le_one_add_mul_lawNorm_one hθ hK0 (Real.sqrt_nonneg δ) hvar
     simp only [Fintype.card_fin] at h1
     have h2 : (1 + (K : ℝ) ^ N * √δ) * H₁ ≤ (1 + ε / 20) * H₁ :=
       mul_le_mul_of_nonneg_right (by linarith [hKt _ ht]) hH₁.le
