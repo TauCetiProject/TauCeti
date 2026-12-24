@@ -28,7 +28,9 @@ gives the identifications explicitly. Let `A` be the realization in `L²(E, μ)`
 elliptic operator `Q` of order `d ≥ 0` that is self-adjoint, strictly positive and has compact
 resolvent, such as `1 + ∇*∇` for an invariant metric connection `∇`, and let `P'` be a formal
 adjoint of `P`. In each of the following cases the source map is an equivalence of `ker T` with
-`ker P`, and the identity of `L²(F, μ)` induces an equivalence of `coker T` with `coker P`:
+`ker P`, and the identity of `L²(F, μ)` induces an equivalence of `coker T` with `coker P`; in the
+last two cases the Hermitian metrics of `E` and `F` are assumed smooth and `2 m` a positive natural
+number:
 
 | normalization `T` | source | source map |
 | --- | --- | --- |
@@ -46,13 +48,12 @@ where the resulting equality of equivariant indices is proved.
 
 In the namespace `TauCeti.IsSectionClassicalElliptic`:
 
-* `range_negPow_eq_domain_sectionChartSobolevRealization`: for `σ d = m`, the range of `A^{-σ}` is
-  the domain `H^m(M; E)` of the realization of `P`.
 * `exists_equiv_ker_coker_comp_negPow`, `exists_equiv_ker_coker_comp_negPow_graphFst`: the kernel
   and the cokernel of `P A^{-σ}`, on `L²(E, μ)` and on `H^{τ d}(M; E)`.
 * `exists_equiv_ker_coker_comp_negPow_id_add_comp`,
   `exists_equiv_ker_coker_comp_negPow_id_add_comp_comp_posPow`: the kernel and the cokernel of
-  `P (1 + P' P)^{-1/2}` and of `P (1 + P' P)^{-1/2} A^τ`.
+  `P (1 + P' P)^{-1/2}` and of `P (1 + P' P)^{-1/2} A^τ`, for bundles with smooth Hermitian metrics
+  and `2 m` a positive natural number.
 
 ## References
 
@@ -84,7 +85,7 @@ private theorem LinearPMap.exists_equiv_ker_coker_of_comp {G X H K : Type*} [Mon
         ∀ w, C (Submodule.Quotient.mk w) = Submodule.Quotient.mk w := by
   obtain rfl : B = b := funext hB
   exact ⟨kerRepresentationEquivOfComp hf hcl B hinj hrange hT,
-    cokerRepresentationEquivOfRange hf (range_eq_range_toFun_of_comp B hrange hT),
+    cokerRepresentationEquivOfRange hf (range_eq_range_toFun_of_comp hrange hT),
     coe_kerRepresentationEquivOfComp_apply hf hcl B hinj hrange hT,
     cokerRepresentationEquivOfRange_apply_mk hf _⟩
 
@@ -148,25 +149,6 @@ variable {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^
   (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
     hd).ker = ⊥)
 
-include hQ hQe hpos hker in
-/-- **The range of `A^{-σ}` is the domain of an operator of order `σ d`.** On a compact manifold,
-let `Q : Γ(E) → Γ(E)` be an elliptic operator of order `d ≥ 0` whose realization `A` in `L²(E, μ)`
-is self-adjoint, strictly positive and has compact resolvent. For `σ ≥ 0` with `σ d = m`, the range
-of `A^{-σ}` is the domain `H^m(M; E)` of the realization of every operator `P : Γ(E) → Γ(F)` with
-order `m`. -/
-theorem IsSectionClassicalElliptic.range_negPow_eq_domain_sectionChartSobolevRealization
-    {σ : ℝ≥0} (hσ : σ * d = m) :
-    LinearMap.range ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
-          hd).negPow hA h σ :
-        LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ V E 2 μ) =
-      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
-          hm).domain := by
-  ext f
-  rw [mem_domain_sectionChartSobolevRealization_iff,
-    hQe.range_negPow_sectionChartSobolevRealization hA h hpos hQ hker σ, LinearMap.mem_range]
-  exact Set.ext_iff.1 (range_sectionChartSobolevToLpSection_congr he ψ t ρ hρ b hμ hψ hρψ hσ
-    (mul_nonneg σ.coe_nonneg hd) hm) f
-
 include hQ hQe hQG hpos hker
 
 /-- **The kernel and the cokernel of `P A^{-σ}` on `L²(E, μ)`.** On a compact manifold, let
@@ -204,7 +186,7 @@ theorem IsSectionClassicalElliptic.exists_equiv_ker_coker_comp_negPow
   refine exists_equiv_ker_coker_of_comp hR hcl (negPowIntertwiningMap hA h hAπ σ)
     (negPowIntertwiningMap_apply hAπ σ) (negPow_injective hpos hker σ) ?_ hT
   rw [toContinuousLinearMap_negPowIntertwiningMap]
-  exact hQe.range_negPow_eq_domain_sectionChartSobolevRealization hQ hA h hpos hker hσ
+  exact hQe.range_negPow_eq_domain_sectionChartSobolevRealization hA h hpos hQ hker hσ
 
 /-- **The kernel and the cokernel of `P A^{-σ}` on `H^{τ d}(M; E)`.** On a compact manifold, let
 `P : Γ(E) → Γ(F)` be an equivariant elliptic classical pseudodifferential operator of order
@@ -253,7 +235,7 @@ theorem IsSectionClassicalElliptic.exists_equiv_ker_coker_comp_negPow_graphFst
     (fun z ↦ by simp) ((negPow_injective hpos hker σ).comp (graphFst_injective _)) ?_ hT
   -- The range of `A^{-σ}` on the domain of `A^τ`, the range of `A^{-τ}`, is that of
   -- `A^{-(σ + τ)}`.
-  rw [← hQe.range_negPow_eq_domain_sectionChartSobolevRealization hQ hA h hpos hker hστ,
+  rw [← hQe.range_negPow_eq_domain_sectionChartSobolevRealization hA h hpos hQ hker hστ,
     negPow_add hpos, ContIntertwiningMap.toContinuousLinearMap_comp,
     toContinuousLinearMap_negPowIntertwiningMap, toContinuousLinearMap_graphFstIntertwiningMap]
   refine (LinearMap.range_comp _ _).trans (.trans ?_ (LinearMap.range_comp _ _).symm)
@@ -266,32 +248,6 @@ end Power
 section IdAddComp
 
 variable {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-
-include hP hPe hΦ hPG in
-/-- **`1 + P' P` commutes with the actions.** For an equivariant elliptic classical
-pseudodifferential operator `P` of order `m ≥ 0`, with `2 m` a positive natural number, between
-bundles with smooth Hermitian metrics, and a formal adjoint `P'` of `P`, the realization of
-`1 + P' P` in `L²(E, μ)` is equivariant. -/
-theorem IsSectionClassicalElliptic.isEquivariant_sectionChartSobolevRealization_id_add_comp
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (hF : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (F x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F)
-    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) {k : ℕ}
-    (hk : m + m = k + 1) :
-    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      (LinearMap.id + P' ∘ₗ P) (add_nonneg hm hm)).IsEquivariant (Φ.lpSectionRepresentation hμG 2)
-        (Φ.lpSectionRepresentation hμG 2) := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  refine (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP'
-    hk).isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      (add_nonneg hm hm) Φ Φ hμG
-      (id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ
-        hE hF hP hPP' (hk.trans (Nat.cast_succ k).symm)) hΦ fun g u v hv y ↦ ?_
-  simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
-    ContMDiffSection.coe_add, Pi.add_apply, hv y,
-    IsometricBundleAction.formalAdjoint_apply_eq Φ Ψ hμG hPP' hΦ hPG (hPG g u v hv) y,
-    _root_.map_add]
 
 /-- **The kernel and the cokernel of `P (1 + P' P)^{-1/2}`.** On a compact manifold, let `E`, `F`
 be bundles with smooth Hermitian metrics, `P : Γ(E) → Γ(F)` an equivariant elliptic classical
@@ -332,33 +288,20 @@ theorem IsSectionClassicalElliptic.exists_equiv_ker_coker_comp_negPow_id_add_com
             (hPe.hasCompactResolvent_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm)
               hE hF hP hPP' hk) 2⁻¹ x) ∧
         ∀ w, C (Submodule.Quotient.mk w) = Submodule.Quotient.mk w := by
-  have hR := hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ
-    hχ b' hφ hχφ hm Φ Ψ hμG hP hΦ hPG
-  have hcl := hPe.isClosed_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b'
-    hφ hχφ hm hP
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hP' := mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE hF
     hP hPP'
-  have hSπ := hPe.isEquivariant_sectionChartSobolevRealization_id_add_comp (hμG := hμG) (t := t)
-    (hμ := hμ) (he := he) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) (hm := hm) hP hΦ hPG hE hF
-    hPP' hk
-  have hpos' := re_inner_nonneg_sectionChartSobolevRealization_id_add_comp (hμ := hμ) (he := he)
-    (t := t) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) (add_nonneg hm hm) hP hP' hPP'
-  have hker' := ker_sectionChartSobolevRealization_id_add_comp (hμ := hμ) (he := he)
-    (t := t) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) (add_nonneg hm hm) hP hP' hPP'
-  have hS := hPe.isSelfAdjoint_sectionChartSobolevRealization_id_add_comp (hμ := hμ) (he := he)
-    (t := t) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) (add_nonneg hm hm) hE hF hP hPP' hk
-  have hSc := hPe.hasCompactResolvent_sectionChartSobolevRealization_id_add_comp (hμ := hμ)
-    (he := he) (t := t) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) (add_nonneg hm hm) hE hF hP
-    hPP' hk
-  have hS' := (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP'
-    hk).range_negPow_eq_domain_sectionChartSobolevRealization (he' := he') (φ := φ) (t' := t')
-      (χ := χ) (hχ := hχ) (b' := b') (hφ := hφ) (hχφ := hχφ) (P := P) (hm := hm) (σ := 2⁻¹)
-      (id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ
-        hE hF hP hPP' (hk.trans (Nat.cast_succ k).symm)) hS hSc hpos' hker' (by push_cast; ring)
-  refine exists_equiv_ker_coker_of_comp hR hcl (negPowIntertwiningMap hS hSc hSπ 2⁻¹)
-    (negPowIntertwiningMap_apply hSπ 2⁻¹) (negPow_injective hpos' hker' 2⁻¹) ?_ hT
-  rw [toContinuousLinearMap_negPowIntertwiningMap]
-  exact hS'
+  -- This is the case `Q = 1 + P' P`, `d = 2 m`, `σ = 1/2` of
+  -- `exists_equiv_ker_coker_comp_negPow`. `1 + P' P` commutes with the actions, since `P` does and
+  -- hence so does its formal adjoint `P'`.
+  exact hPe.exists_equiv_ker_coker_comp_negPow hP hΦ hPG
+    (id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE
+      hF hP hPP' (hk.trans (Nat.cast_succ k).symm))
+    (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP' hk)
+    (Φ.id_add_comp_apply_eq_of_forall_integral_inner_eq Ψ hμG hΦ hPG hPP') _ _
+    (re_inner_nonneg_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hP hP' hPP')
+    (ker_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hP hP' hPP')
+    (by push_cast; ring) hT
 
 /-- **The kernel and the cokernel of `P (1 + P' P)^{-1/2} A^τ`.** On a compact manifold, let `E`,
 `F` be bundles with smooth Hermitian metrics, `P : Γ(E) → Γ(F)` an equivariant elliptic classical
@@ -441,11 +384,10 @@ theorem IsSectionClassicalElliptic.exists_equiv_ker_coker_comp_negPow_id_add_com
   have hrange : T.toContinuousLinearMap.range.map
       (ContRepresentation.Equiv.refl (Ψ.lpSectionRepresentation hμG 2)).toLinearMap =
         T₀.toContinuousLinearMap.range := by
-    refine (Submodule.map_id _).trans (Submodule.ext fun w ↦ ⟨?_, ?_⟩)
-    · rintro ⟨z, rfl⟩
-      exact ⟨e z, by simp [T₀, ContRepresentation.Equiv.toContinuousLinearEquiv_apply]⟩
-    · rintro ⟨f, rfl⟩
-      exact ⟨e.symm f, by simp [T₀, ContRepresentation.Equiv.toContinuousLinearEquiv_apply]⟩
+    rw [ContRepresentation.Equiv.map_toLinearEquiv_refl,
+      ContIntertwiningMap.toContinuousLinearMap_comp]
+    exact (LinearMap.range_comp_of_range_eq_top _
+      (LinearMap.range_eq_top.2 e.symm.surjective)).symm
   refine ⟨(T.kerRepresentationCongr e fun v ↦ by simp [T₀]).trans K,
     (T.cokerRepresentationCongr (.refl _) hrange).trans C, fun x ↦ ?_, fun w ↦ ?_⟩
   · rw [ContRepresentation.Equiv.trans_apply, hK,

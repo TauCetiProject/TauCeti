@@ -363,6 +363,22 @@ theorem coe_kerRepresentationGraphSndEquiv_apply
 
 /-! ### Invertible maps onto the domain -/
 
+/-- If a linear map `B` maps onto the domain of a partial linear map `f`, then `T = f ∘ B` has the
+range of `f`. -/
+theorem range_eq_range_toFun_of_comp {R X E F : Type*} [Ring R] [AddCommGroup X] [Module R X]
+    [AddCommGroup E] [Module R E] [AddCommGroup F] [Module R F] {f : E →ₗ.[R] F}
+    {B : X →ₗ[R] E} {T : X →ₗ[R] F} (hrange : LinearMap.range B = f.domain)
+    (hT : ∀ x, ∃ hx : B x ∈ f.domain, T x = f ⟨B x, hx⟩) :
+    LinearMap.range T = LinearMap.range f.toFun := by
+  ext y
+  refine ⟨?_, ?_⟩
+  · rintro ⟨x, rfl⟩
+    obtain ⟨hx, hTx⟩ := hT x
+    exact ⟨⟨B x, hx⟩, hTx.symm⟩
+  · rintro ⟨⟨u, hu⟩, rfl⟩
+    obtain ⟨x, rfl⟩ : u ∈ LinearMap.range B := hrange ▸ hu
+    exact ⟨x, (hT x).choose_spec⟩
+
 section SourceEquiv
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
@@ -402,7 +418,7 @@ theorem graphSpaceRepresentationEquiv_apply (x : X) :
   have := hcl.completeSpace_graphSpace
   rw [graphSpaceRepresentationEquiv, ContRepresentation.Equiv.mk_apply,
     ContinuousLinearEquiv.coeFn_ofBijective, IsClosed.graphSpaceLift_apply]
-  rfl
+  simp only [ContIntertwiningMap.toContinuousLinearMap_apply]
 
 /-- The inverse of `LinearPMap.graphSpaceRepresentationEquiv` sends `(u, f u)` to the preimage of
 `u` under `B`. -/
@@ -415,20 +431,6 @@ theorem apply_graphSpaceRepresentationEquiv_symm (z : f.graphSpace) :
   exact ((congrArg f.graphFst h).trans (f.graphFst_toGraphSpace _)).symm
 
 variable {T : η →ⁱL ρ} (hT : ∀ x, ∃ hx : B x ∈ f.domain, T x = f ⟨B x, hx⟩)
-
-omit [CompleteSpace X] [CompleteSpace E] [CompleteSpace F] in
-include hrange hT in
-/-- If `B` maps onto the domain of `f`, then `T = f ∘ B` has the range of `f`. -/
-theorem range_eq_range_toFun_of_comp :
-    T.toContinuousLinearMap.range = LinearMap.range f.toFun := by
-  ext y
-  refine ⟨?_, ?_⟩
-  · rintro ⟨x, rfl⟩
-    obtain ⟨hx, hTx⟩ := hT x
-    exact ⟨⟨B x, hx⟩, hTx.symm⟩
-  · rintro ⟨⟨u, hu⟩, rfl⟩
-    obtain ⟨x, rfl⟩ : u ∈ B.toContinuousLinearMap.range := hrange ▸ hu
-    exact ⟨x, (hT x).choose_spec⟩
 
 /-- **The kernel after an invertible change of the source.** Let `f` be a closed operator between
 Banach spaces commuting with `π` and `ρ`, `B` an injective intertwining map from a Banach
@@ -467,7 +469,7 @@ def cokerRepresentationEquivOfRange {X : Type*} [NormedAddCommGroup X] [NormedSp
     T.cokerRepresentation.Equiv (graphSndIntertwiningMap hf).cokerRepresentation :=
   ContIntertwiningMap.cokerRepresentationCongr (.refl ρ) <| by
     rw [toContinuousLinearMap_graphSndIntertwiningMap, range_graphSnd, ← hT]
-    exact Submodule.map_id _
+    exact ContRepresentation.Equiv.map_toLinearEquiv_refl _
 
 @[simp]
 theorem cokerRepresentationEquivOfRange_apply_mk {X : Type*} [NormedAddCommGroup X]

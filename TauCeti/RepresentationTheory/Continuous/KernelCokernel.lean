@@ -144,6 +144,13 @@ theorem coe_kerRepresentationCongr_symm_apply (e : π.Equiv π')
     ((kerRepresentationCongr e h).symm v : V) = e.symm v :=
   (rfl)
 
+/-- The identity equivalence of a representation maps every submodule to itself. This is the range
+condition of `ContIntertwiningMap.cokerRepresentationCongr` for `e` the identity. -/
+theorem _root_.ContRepresentation.Equiv.map_toLinearEquiv_refl (p : Submodule R W) :
+    p.map ((ContRepresentation.Equiv.refl ρ).toLinearEquiv : W →ₗ[R] W) = p :=
+  -- The identity equivalence is `ContinuousLinearEquiv.refl`, whose linear map is `LinearMap.id`.
+  Submodule.map_id p
+
 /-- **Equivalent cokernels.** An equivalence `e` between the targets of two intertwining maps `T`
 and `T'` that maps the range of `T` onto the range of `T'` descends to an equivalence of the
 cokernel representations. For `e` the identity this identifies the cokernels of two intertwining

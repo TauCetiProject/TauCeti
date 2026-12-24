@@ -259,7 +259,10 @@ theorem negPowGraphSpaceEquiv_apply (f : H) :
       hR.graphSpaceLift (A.negPow hA h s) (fun f ↦ hdom ▸ negPow_mem_posPow_domain s f)
         f := by
   rw [IsClosed.graphSpaceLift_apply]
-  exact graphSpaceRepresentationEquiv_apply _ _ _ _ _ f
+  -- By definition, `negPowGraphSpaceEquiv` is `graphSpaceRepresentationEquiv` for the intertwining
+  -- map `A^{-s}`.
+  refine (graphSpaceRepresentationEquiv_apply hRπ hR _ _ _ f).trans ?_
+  simp only [negPowIntertwiningMap_apply]
 
 /-- The equivalence `LinearPMap.negPowGraphSpaceEquiv` sends `f` to `(A^{-s} f, R A^{-s} f)`. -/
 theorem graphFst_negPowGraphSpaceEquiv_apply (f : H) :

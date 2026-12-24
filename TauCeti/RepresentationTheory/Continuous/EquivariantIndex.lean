@@ -308,8 +308,12 @@ theorem equivariantIndex_comp_equiv (T : ρ →ⁱL σ) (e : π.Equiv ρ)
     (T.comp e.toContIntertwiningMap).equivariantIndex
         (hT.comp_equiv e.toContinuousLinearEquiv) hπ hσ =
       T.equivariantIndex hT hρ hσ :=
-  equivariantIndex_eq_of_equiv e (.refl σ) (fun _ ↦ Iff.rfl)
-    ((Submodule.map_id _).trans
+  -- The Fredholm proof in the statement has the type of a `∘SL` composite, which matches the
+  -- intertwining-map composite only after unfolding, so it is left for unification to fill in.
+  equivariantIndex_eq_of_equiv e (.refl σ)
+    (fun v ↦ by
+      rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap])
+    ((ContRepresentation.Equiv.map_toLinearEquiv_refl _).trans
       (LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr e.surjective)))
     _ hT hπ hσ hρ hσ
 
@@ -324,8 +328,12 @@ theorem equivariantIndex_equiv_comp (T : π →ⁱL ρ) (e : ρ.Equiv σ)
     (e.toContIntertwiningMap.comp T).equivariantIndex
         (hT.equiv_comp e.toContinuousLinearEquiv) hπ hσ =
       T.equivariantIndex hT hπ hρ :=
+  -- As in `equivariantIndex_comp_equiv`, the Fredholm proof of the composite is left to
+  -- unification.
   (equivariantIndex_eq_of_equiv (.refl π) e
-    (fun v ↦ EmbeddingLike.map_eq_zero_iff (f := e.toContinuousLinearEquiv) (x := T v))
+    (fun v ↦ by
+      rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap,
+        ContRepresentation.Equiv.refl_apply, EmbeddingLike.map_eq_zero_iff])
     (LinearMap.range_comp _ _).symm hT _ hπ hρ hπ hσ).symm
 
 end Composition
