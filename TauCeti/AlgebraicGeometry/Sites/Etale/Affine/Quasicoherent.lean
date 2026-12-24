@@ -73,17 +73,15 @@ namespace Modules
 
 variable {S : Scheme.{u}}
 
+-- TODO: replace by `Etale.cohomologyPresheafEvaluationIsoSmallEtaleMapObjId` of Tau Ceti PR
+-- #67387 (https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/67387), whose localization
+-- comparison this restates for the sheaf `F^a`, once that PR lands.
 /-- Reduction to spectra: if the étale sheaves of quasi-coherent modules on spectra have no
 cohomology of degree `n` at the terminal object, then the étale sheaf of a quasi-coherent module
 on any scheme has no cohomology of degree `n` at an affine étale object `V`. Replacing `V` by the
 isomorphic étale scheme with underlying scheme `Spec Γ(V.left, ⊤)`, its cohomology is that of the
 restricted sheaf on the localized site at `V`, that is on the small étale site of `V.left`, where
-the restriction is the étale sheaf of the pullback of `F`.
-
-This restates, for the sheaf `F^a`, the localization comparison
-`Etale.cohomologyPresheafEvaluationIsoSmallEtaleMapObjId` of the open Tau Ceti PR #67387
-(https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/67387), and is to be replaced by it
-once that PR lands. -/
+the restriction is the étale sheaf of the pullback of `F`. -/
 private theorem subsingleton_H'_etaleSheaf_of_forall_spec (n : ℕ)
     (h : ∀ (R : CommRingCat.{u}) (F : (Spec R).Modules) [F.IsQuasicoherent],
       Subsingleton ((etaleSheaf F).H'.{u} n (Etale.mk (𝟙 (Spec R)))))
@@ -124,13 +122,12 @@ private theorem subsingleton_H'_etaleSheaf_of_forall_spec (n : ℕ)
       (Etale.mk (𝟙 V'.left))) := h Γ(V.left, ⊤) _
   exact (ConcreteCategory.bijective_of_isIso φ.hom).injective.subsingleton
 
+-- TODO: replace by `Etale.isAffine_pi_left` of Tau Ceti PR #67387
+-- (https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/67387), which this restates, once
+-- that PR lands.
 /-- A finite product, in the small étale site of an affine scheme `S`, of étale `S`-schemes with
 affine underlying schemes has an affine underlying scheme: it is the wide fibre product over `S`,
-a limit of affine schemes.
-
-This restates `Etale.isAffine_pi_left` of the open Tau Ceti PR #67387
-(https://git.taucetiproject.org/TauCetiProject/TauCeti/pulls/67387), and is to be replaced by it
-once that PR lands. -/
+a limit of affine schemes. -/
 private theorem isAffine_pi_left [IsAffine S] {ι : Type*} [Finite ι] (V : ι → S.Etale)
     [∀ i, IsAffine (V i).left] : IsAffine (∏ᶜ V).left := by
   let F := Discrete.functor V ⋙ Etale.forget S
