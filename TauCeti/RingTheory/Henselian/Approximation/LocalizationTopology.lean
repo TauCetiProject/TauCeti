@@ -31,6 +31,8 @@ since `t` is a unit in `S`.
 * `TauCeti.HenselianApproximation.continuous_algebraMap_localizedTopology` and
   `TauCeti.HenselianApproximation.isOpenMap_algebraMap_localizedTopology`: the map `R → S` is
   continuous and open for the `(t, I)`-adic topology of `R`.
+* `TauCeti.HenselianApproximation.localizedTopology_nonarchimedeanRing`: the topology is
+  nonarchimedean.
 
 ## References
 
@@ -62,12 +64,18 @@ theorem mem_localizedSubgroup {n : ℕ} {x : S} :
     x ∈ localizedSubgroup t I S n ↔ ∃ a ∈ filtrationIdeal t I n, algebraMap R S a = x := by
   simp [localizedSubgroup]
 
+/-- The product of two elements of the image of `tⁿ I` lies in that image. -/
+theorem mul_mem_localizedSubgroup {n : ℕ} {x y : S} (hx : x ∈ localizedSubgroup t I S n)
+    (hy : y ∈ localizedSubgroup t I S n) : x * y ∈ localizedSubgroup t I S n := by
+  obtain ⟨a, -, rfl⟩ := mem_localizedSubgroup.mp hx
+  obtain ⟨b, hb, rfl⟩ := mem_localizedSubgroup.mp hy
+  exact mem_localizedSubgroup.mpr ⟨a * b, Ideal.mul_mem_left _ a hb, map_mul _ _ _⟩
+
 variable (t I S)
 
 /-- The images of the ideals `tⁿ I` decrease with `n`. -/
-theorem localizedSubgroup_antitone : Antitone (localizedSubgroup t I S) := fun _ _ h _ hx ↦
-  let ⟨a, ha, hax⟩ := mem_localizedSubgroup.mp hx
-  mem_localizedSubgroup.mpr ⟨a, filtrationIdeal_antitone t I h ha, hax⟩
+theorem localizedSubgroup_antitone : Antitone (localizedSubgroup t I S) := fun _ _ h ↦
+  AddSubgroup.map_mono (Submodule.toAddSubgroup_mono (filtrationIdeal_antitone t I h))
 
 end Subgroup
 
@@ -81,9 +89,7 @@ theorem ringSubgroupsBasis_localizedSubgroup :
     (localizedSubgroup_antitone t I S (le_max_left m n))
     (localizedSubgroup_antitone t I S (le_max_right m n))⟩) (fun n ↦ ⟨n, ?_⟩) fun x n ↦ ?_
   · rintro _ ⟨x, hx, y, hy, rfl⟩
-    obtain ⟨a, -, rfl⟩ := mem_localizedSubgroup.mp hx
-    obtain ⟨b, hb, rfl⟩ := mem_localizedSubgroup.mp hy
-    exact mem_localizedSubgroup.mpr ⟨a * b, Ideal.mul_mem_left _ a hb, map_mul _ _ _⟩
+    exact mul_mem_localizedSubgroup hx hy
   · obtain ⟨k, a, ha⟩ := IsLocalization.Away.surj t x
     refine ⟨k + n, fun y hy ↦ ?_⟩
     obtain ⟨b, hb, rfl⟩ := mem_localizedSubgroup.mp hy
@@ -102,6 +108,11 @@ def localizedTopology : TopologicalSpace S :=
 theorem localizedTopology_isTopologicalRing :
     @IsTopologicalRing S (localizedTopology t I S) _ :=
   (ringSubgroupsBasis_localizedSubgroup t I S).toRingFilterBasis.isTopologicalRing
+
+/-- The `(t, I)`-adic topology on `R[1/t]` is nonarchimedean. -/
+theorem localizedTopology_nonarchimedeanRing :
+    @NonarchimedeanRing S _ (localizedTopology t I S) :=
+  (ringSubgroupsBasis_localizedSubgroup t I S).nonarchimedean
 
 /-- The neighbourhoods of `x` in `R[1/t]` are the supersets of the classes `x + image(tⁿ I)`. -/
 theorem hasBasis_nhds_localizedTopology (x : S) :
