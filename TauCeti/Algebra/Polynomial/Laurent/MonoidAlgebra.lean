@@ -25,6 +25,8 @@ acts as the group element `g` with `e g = ofAdd n` (`TauCeti.T_smul_eq_asModuleE
 
 * `TauCeti.monoidAlgebraRingEquivLaurentPolynomial`: the group ring of an infinite cyclic group,
   with a chosen generator, is the ring of Laurent polynomials.
+* `TauCeti.monoidAlgebraAlgEquivLaurentPolynomial`: the same identification as an isomorphism of
+  `R`-algebras.
 
 ## Main results
 
@@ -70,6 +72,33 @@ theorem monoidAlgebraRingEquivLaurentPolynomial_symm_T (e : G ≃* Multiplicativ
   simp
 
 end Semiring
+
+section CommSemiring
+
+variable (R : Type*) [CommSemiring R] {G : Type*} [Monoid G]
+
+/-- **The group algebra of an infinite cyclic group is the algebra of Laurent polynomials**: the
+`R`-algebra version of `TauCeti.monoidAlgebraRingEquivLaurentPolynomial`. -/
+def monoidAlgebraAlgEquivLaurentPolynomial (e : G ≃* Multiplicative ℤ) :
+    MonoidAlgebra R G ≃ₐ[R] R[T;T⁻¹] :=
+  .ofCommutes (monoidAlgebraRingEquivLaurentPolynomial R e) fun r ↦ by simp
+
+/-- The monomial `r g` goes to `C r * T n` for `e g = ofAdd n`. -/
+@[simp]
+theorem monoidAlgebraAlgEquivLaurentPolynomial_single (e : G ≃* Multiplicative ℤ) (g : G)
+    (r : R) :
+    monoidAlgebraAlgEquivLaurentPolynomial R e (MonoidAlgebra.single g r) =
+      C r * T (e g).toAdd :=
+  monoidAlgebraRingEquivLaurentPolynomial_single R e g r
+
+/-- `T ^ n` comes from the group element `g` with `e g = ofAdd n`. -/
+@[simp]
+theorem monoidAlgebraAlgEquivLaurentPolynomial_symm_T (e : G ≃* Multiplicative ℤ) (n : ℤ) :
+    (monoidAlgebraAlgEquivLaurentPolynomial R e).symm (T n) =
+      MonoidAlgebra.single (e.symm (.ofAdd n)) 1 :=
+  monoidAlgebraRingEquivLaurentPolynomial_symm_T R e n
+
+end CommSemiring
 
 variable (R : Type*) [CommRing R] {G : Type*} [Group G]
 

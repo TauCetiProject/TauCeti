@@ -270,6 +270,11 @@ lemma polynomialPoint_scaling (f : LaurentPolynomial R →+* A) (a : A) :
 noncomputable def scalingUnit : Spec (.of R) ⟶ scalingBase R :=
   Spec.map (CommRingCat.ofHom (LaurentPolynomial.eval₂ (RingHom.id R) 1))
 
+/-- The parameter section `t = 1` is the spectrum of evaluation at one. -/
+lemma scalingUnit_def :
+    scalingUnit R = Spec.map (CommRingCat.ofHom (LaurentPolynomial.eval₂ (RingHom.id R) 1)) := by
+  rw [scalingUnit]
+
 /-- Evaluation at one is a section of the parameter projection. -/
 @[reassoc (attr := simp)]
 lemma scalingUnit_over : scalingUnit R ≫ scalingToBase R = 𝟙 _ := by
