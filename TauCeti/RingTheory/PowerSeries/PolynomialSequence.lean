@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Data.Nat.Factorial.NatCast
-import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Generating functions of polynomial sequences
@@ -76,11 +76,8 @@ theorem exists_one_sub_X_pow_mul_mk_eq_iff (f : ℕ → R) (d : ℕ) :
     Nat.lt_succ_iff.1 (natDegree_trunc_lt _ d), ?_⟩⟩
   · rintro ⟨P, hP, h⟩ n
     rw [h, Polynomial.coeff_coe, coeff_eq_zero_of_natDegree_lt (by omega)]
-  · ext m
-    rw [Polynomial.coeff_coe, coeff_trunc]
-    split_ifs with hm
-    · rfl
-    · simpa [Nat.sub_add_cancel (not_lt.1 hm)] using h (m - (d + 1))
+  · exact (coe_trunc_eq_self_of_coeff_eq_zero fun m hm ↦ by
+      simpa [Nat.sub_add_cancel hm] using h (m - (d + 1))).symm
 
 /-- If `(1 - X) ^ (d + 1) * ∑ f(n) Xⁿ` is a polynomial `P` of degree at most `d`, then `P(1)` is the
 `d`-th forward difference of `f` at `0`. -/

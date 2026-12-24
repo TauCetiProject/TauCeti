@@ -512,9 +512,9 @@ theorem exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero {R : Type*} [Ring R]
   refine ⟨∑ j ∈ range (d + 1), C (Δ_[1]^[j] f 0 * Ring.inverse (j.factorial : R)) *
     descPochhammer R j, natDegree_sum_le_of_forall_le _ _ fun j hj ↦ ?_, fun n ↦ ?_⟩
   · refine (natDegree_C_mul_le _ _).trans ?_
-    rw [← descPochhammer_map (Int.castRingHom R)]
-    exact natDegree_map_le.trans ((descPochhammer_natDegree ℤ j).trans_le
-      (Nat.lt_succ_iff.1 (mem_range.1 hj)))
+    nontriviality R
+    rw [TauCeti.descPochhammer_natDegree]
+    exact Nat.lt_succ_iff.1 (mem_range.1 hj)
   · have hterm (j : ℕ) (hj : j ∈ range (d + 1)) :
         (C (Δ_[1]^[j] f 0 * Ring.inverse (j.factorial : R)) *
           descPochhammer R j).eval (n : R) = n.choose j • Δ_[1]^[j] f 0 := by
