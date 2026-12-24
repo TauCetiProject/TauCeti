@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Fischer
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Polarization
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.RelativeWeight
+import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
 
 /-!
 # The Laplacians of the rows in Howe's argument

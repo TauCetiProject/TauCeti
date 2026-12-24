@@ -81,7 +81,8 @@ degree from below (`TauCeti.sum_abs_le_of_fockRowHom_single_self`).
   `∑_{a ∈ I₊} |μ a - (r - s) / 2| + ∑_{a ∈ I₋} |μ a + (r - s) / 2|`.
 * `TauCeti.rename_swap_fockColHom`, `TauCeti.rename_swap_fockRowHom`: exchanging the two members
   of the pair, by renaming `z a c` as `z c a`, exchanges the two actions;
-  `TauCeti.rename_swap_fockColLower` does the same for the Laplacians.
+  `TauCeti.rename_swap_fockColLower` and `TauCeti.rename_swap_fockRowLower` do the same for the
+  Laplacians.
 
 ## References
 
@@ -277,6 +278,16 @@ theorem rename_swap_fockColLower [Fintype I] (c d : I') (P : MvPolynomial (I × 
   refine sum_congr (filter_congr fun _ _ ↦ ne_comm) fun a _ ↦ ?_
   rw [← pderiv_rename Prod.swap_injective, ← pderiv_rename Prod.swap_injective]
   rfl
+
+/-- Exchanging the two members of the pair, by renaming `z a c` as `z c a`, turns the Laplacian
+`fockRowLower a b` of the rows into the Laplacian `fockColLower a b` of the columns. -/
+theorem rename_swap_fockRowLower [Fintype I'] (a b : I) (P : MvPolynomial (I × I') K) :
+    rename Prod.swap (fockRowLower K ε ε' a b P) =
+      fockColLower K ε' ε a b (rename Prod.swap P) := by
+  -- Apply `TauCeti.rename_swap_fockColLower` to the exchanged pair.
+  have h := rename_swap_fockColLower (ε := ε') (ε' := ε) a b (rename Prod.swap P)
+  rw [rename_rename, Prod.swap_swap_eq, rename_id_apply] at h
+  rw [← h, rename_rename, Prod.swap_swap_eq, rename_id_apply]
 
 end RaiseLower
 

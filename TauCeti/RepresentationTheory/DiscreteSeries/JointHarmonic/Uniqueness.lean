@@ -112,10 +112,7 @@ private theorem sum_col_eq_zero (hm : m.Injective)
   apply rename_injective _ Prod.swap_injective
   have h := sum_row_eq_zero (s := t) (t := s) (P := rename Prod.swap P) hm
     (fun c d hcd hlt ↦ by rw [← rename_swap_fockColHom, hP c d hcd hlt, map_zero])
-    (fun a b hab ↦ by
-      apply rename_injective _ Prod.swap_injective
-      rw [rename_swap_fockColLower, rename_rename, Prod.swap_swap_eq, rename_id_apply,
-        h_lap a b hab, map_zero]) u hcd hlt
+    (fun a b hab ↦ by rw [← rename_swap_fockRowLower, h_lap a b hab, map_zero]) u hcd hlt
   simpa [map_sum, hpd, mul_comm] using h
 
 /-- If the relative weight of the row `a` has the sign `u` or vanishes, then a pre-joint harmonic
