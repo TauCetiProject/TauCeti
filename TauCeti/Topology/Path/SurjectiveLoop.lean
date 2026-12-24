@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.Path
-import Mathlib.Data.Fin.SuccPred
+import Mathlib.Data.Fintype.Order
 import Mathlib.Geometry.Manifold.HasGroupoid
 import Mathlib.Topology.Connected.Clopen
 import Mathlib.Topology.Order.IntermediateValue
@@ -68,7 +68,9 @@ is needed for locally path-covered spaces.
 ## References
 
 * C. Anghel and R. Stan, *Uniformization of Riemann surfaces revisited*, arXiv:2008.12189v2,
-  §6 (Theorem 12): the result is used there for the boundary parametrization.
+  §6 (Theorem 12): the exhaustion argument whose cut-open retraction step, formalized through
+  `TauCeti.CutOpenData`, motivates the boundary parametrization here. The finite path-cover and
+  surjective-loop results are this library's own topological input for that parametrization.
 -/
 
 public section
@@ -95,83 +97,37 @@ section PathConnectedCover
 
 variable {X : Type*} [TopologicalSpace X] [PathConnectedSpace X]
 
-/-- Merge the first two paths of a finite cover of a path-connected space, using a connecting path,
-and reindex the remaining cover by `Fin (n + 1)`. -/
-private theorem exists_fin_path_cover_merge {n : ℕ} (a : Fin (n + 2) → C(I, X))
-    (hcover : ∀ x : X, ∃ i, x ∈ range (a i)) :
-    ∃ b : Fin (n + 1) → C(I, X), ∀ x : X, ∃ i, x ∈ range (b i) := by
-  let P : Path (a 0 0) (a 0 1) := ⟨a 0, rfl, rfl⟩
-  let Q : Path (a 1 0) (a 1 1) := ⟨a 1, rfl, rfl⟩
-  let R : Path (a 0 1) (a 1 0) := PathConnectedSpace.somePath (a 0 1) (a 1 0)
-  let P' : Path (a 0 0) (a 1 0) := P.trans R
-  let m : Path (a 0 0) (a 1 1) := P'.trans Q
-  have hP_range : range P = range (a 0) := by rw [Path.coe_mk']
-  have hQ_range : range Q = range (a 1) := by rw [Path.coe_mk']
-  have hP'_range : range P' = range P ∪ range R := Path.trans_range P R
-  have hm_range : range (m.toContinuousMap) = range P' ∪ range Q := by
-    rw [Path.coe_toContinuousMap, Path.trans_range]
-  have hm_sub : range (a 0) ∪ range (a 1) ⊆ range (m.toContinuousMap) := by
-    intro x hx
-    rw [hm_range, hP'_range]
-    rcases hx with hx0 | hx1
-    · exact Or.inl (Or.inl (by rwa [hP_range]))
-    · exact Or.inr (by rwa [hQ_range])
-  let b : Fin (n + 1) → C(I, X) := fun i =>
-    Fin.cases m.toContinuousMap (fun k => a k.succ.succ) i
-  have hb0 : b 0 = m.toContinuousMap := by simp [b]
-  have hb1 : ∀ k : Fin n, b k.succ = a k.succ.succ := by
-    intro k
-    simp [b]
-  have hbk : range (a 0) ∪ range (a 1) ⊆ range (b 0) := by
-    rw [hb0]
-    exact hm_sub
-  refine ⟨b, ?_⟩
-  intro x
-  obtain ⟨i, hi⟩ := hcover x
-  by_cases hi0 : i = 0
-  · exact ⟨0, hbk (Or.inl (hi0 ▸ hi))⟩
-  · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq_of_ne_zero hi0
-    by_cases hj0 : j = 0
-    · exact ⟨0, hbk (Or.inr (by simpa [hj0] using hi))⟩
-    · obtain ⟨k, rfl⟩ := Fin.exists_succ_eq_of_ne_zero hj0
-      exact ⟨k.succ, by rw [hb1 k]; exact hi⟩
-
-/-- **Merging a finite path cover.** A path-connected space covered by the ranges of finitely many
-paths is the range of a single path. -/
-private theorem exists_surjective_of_finite_path_cover_fin (n : ℕ) :
-    ∀ (a : Fin n → C(I, X)), (∀ x : X, ∃ i, x ∈ range (a i)) →
-      ∃ f : C(I, X), Function.Surjective f := by
-  induction n with
-  | zero =>
-      intro a hcover
-      obtain ⟨x⟩ := (inferInstance : PathConnectedSpace X).nonempty
-      obtain ⟨i, _⟩ := hcover x
-      exact i.elim0
-  | succ n ih =>
-      intro a hcover
-      cases n with
-      | zero =>
-          refine ⟨a 0, fun x => ?_⟩
-          obtain ⟨i, hi⟩ := hcover x
-          fin_cases i
-          exact hi
-      | succ n =>
-          obtain ⟨b, hcover_b⟩ := exists_fin_path_cover_merge a hcover
-          exact ih b hcover_b
-
 /-- **Merging a finite path cover.** If a path-connected space is covered by the ranges of finitely
 many paths, then it is the range of a single path. -/
 theorem exists_surjective_of_finite_path_cover_of_pathConnectedSpace {ι : Type*} [Finite ι]
     (a : ι → C(I, X)) (hcover : ∀ x : X, ∃ i, x ∈ range (a i)) :
     ∃ f : C(I, X), Function.Surjective f := by
-  have : Fintype ι := Fintype.ofFinite ι
-  let e := Fintype.equivFin ι
-  let b : Fin (Fintype.card ι) → C(I, X) := fun k => a (e.symm k)
-  have hcover_b : ∀ x : X, ∃ k, x ∈ range (b k) := by
-    intro x
+  have : Nonempty C(I, X) :=
+    ⟨ContinuousMap.const I (inferInstance : PathConnectedSpace X).nonempty.some⟩
+  have hD : Directed (· ⊆ ·) (fun f : C(I, X) => range f) := by
+    intro f g
+    let P : Path (f 0) (f 1) := ⟨f, rfl, rfl⟩
+    let Q : Path (g 0) (g 1) := ⟨g, rfl, rfl⟩
+    let R : Path (f 1) (g 0) := PathConnectedSpace.somePath (f 1) (g 0)
+    let h : C(I, X) := (P.trans (R.trans Q)).toContinuousMap
+    have hh : range h = range P ∪ range R ∪ range Q := by
+      change range (P.trans (R.trans Q)) = _
+      rw [Path.trans_range, Path.trans_range, union_assoc]
+    have hP : range P = range f := by rw [Path.coe_mk']
+    have hQ : range Q = range g := by rw [Path.coe_mk']
+    refine ⟨h, ?_, ?_⟩
+    · change range f ⊆ range h
+      rw [hh, ← hP]
+      intro x hx
+      exact Or.inl (Or.inl hx)
+    · change range g ⊆ range h
+      rw [hh, ← hQ]
+      intro x hx
+      exact Or.inr hx
+  obtain ⟨f, hf⟩ := hD.finite_le a
+  exact ⟨f, fun x => by
     obtain ⟨i, hi⟩ := hcover x
-    exact ⟨e i, by simpa [b] using hi⟩
-  exact exists_surjective_of_finite_path_cover_fin (Fintype.card ι) b hcover_b
+    exact hf i hi⟩
 
 /-- **A path-connected space covered by finitely many paths admits a surjective loop.** -/
 theorem exists_surjective_loop_of_finite_path_cover_of_pathConnectedSpace {ι : Type*} [Finite ι]
@@ -225,21 +181,14 @@ theorem pathConnectedSpace_of_finite_path_cover [PreconnectedSpace X] [Nonempty 
       Joined (a i 0) (a j 0) := fun i j h => by
     simpa [Relation.transGen_eq_self] using
       Relation.TransGen.lift (p := Joined) (fun i => a i 0) (fun p q hpq => hstep p q hpq) i j h
-  -- Hence every path component is the whole space, in particular open.
-  have hcomponent : ∀ x : X, pathComponent x = univ := by
-    intro x
-    ext y
-    simp only [mem_univ, iff_true]
-    obtain ⟨i, hi⟩ := hcover x
-    obtain ⟨j, hj⟩ := hcover y
-    obtain ⟨s, rfl⟩ := hi
-    obtain ⟨t, rfl⟩ := hj
-    have hbase := hchain i j (htrans i j ⟨a i 0, mem_range_self _⟩
-      ⟨a j 0, mem_range_self _⟩)
-    exact (hjoin i 0 s).symm.trans (hbase.trans (hjoin j 0 t))
-  exact pathConnectedSpace_of_isOpen_pathComponent fun x => by
-    rw [hcomponent x]
-    exact isOpen_univ
+  refine ⟨‹Nonempty X›, fun x y => ?_⟩
+  obtain ⟨i, hi⟩ := hcover x
+  obtain ⟨j, hj⟩ := hcover y
+  obtain ⟨s, rfl⟩ := hi
+  obtain ⟨t, rfl⟩ := hj
+  have hbase := hchain i j (htrans i j ⟨a i 0, mem_range_self _⟩
+    ⟨a j 0, mem_range_self _⟩)
+  exact (hjoin i 0 s).symm.trans (hbase.trans (hjoin j 0 t))
 
 /-- **Merging a finite path cover.** If a nonempty Hausdorff preconnected space is covered by the
 ranges of finitely many paths, then it is the range of a single path. -/
@@ -298,14 +247,8 @@ theorem LocallyPathCovered.pathConnectedSpace [PreconnectedSpace X] [Nonempty X]
   rw [isOpen_iff_mem_nhds]
   intro y hy
   obtain ⟨U, hUopen, hyU, f, hUf⟩ := hX y
-  have hUcomp : U ⊆ pathComponent x := by
-    intro z hz
-    have hyz : z ∈ pathComponent y := by
-      obtain ⟨s, rfl⟩ := hUf hyU
-      obtain ⟨t, rfl⟩ := hUf hz
-      exact (PathConnectedSpace.joined s t).map f.continuous
-    exact hy.trans hyz
-  exact Filter.mem_of_superset (hUopen.mem_nhds hyU) hUcomp
+  exact Filter.mem_of_superset (hUopen.mem_nhds hyU) fun z hz =>
+    hy.trans ((isPathConnected_range f.continuous).subset_pathComponent (hUf hyU) (hUf hz))
 
 /-- **A compact preconnected nonempty locally path-covered space admits a surjective loop.** -/
 theorem LocallyPathCovered.exists_surjective_loop [CompactSpace X] [PreconnectedSpace X]
