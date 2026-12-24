@@ -83,17 +83,15 @@ variable {F E : Type*} [Field F] [Field E] [Algebra F E] {n : ℕ} {ζ : E}
 
 open scoped Classical in
 /-- The *Kummer value* `P_ζ(X)` of an element `X` of `F`: the value of `TauCeti.kummerValue` at an
-`n`-th root of `X`
-in the extension `E` of `F`, and `1` if there is no such root. If `ζ ^ n = 1` and `1 - X` has an
-`n`-th root in `E` as well, it does not depend on the choice of the root of `X`
+`n`-th root of `X` in the extension `E` of `F`, and `1` if there is no such root. If `ζ ^ n = 1` and
+`1 - X` has an `n`-th root in `E` as well, it does not depend on the choice of the root of `X`
 (`TauCeti.kummerValueOfPow_eq_kummerValue`). -/
 noncomputable def kummerValueOfPow (n : ℕ) (ζ : E) (X : F) : powerClassQuotient Eˣ n :=
   if h : ∃ x : E, x ^ n = algebraMap F E X then kummerValue n ζ h.choose else 1
 
 /-- If `X` has an `n`-th root in `E`, its Kummer value is the value of `TauCeti.kummerValue` at the
-chosen root. No
-root of `1 - X` is needed here; with one, `TauCeti.kummerValueOfPow_eq_kummerValue` allows any
-root of `X`. -/
+chosen root. No root of `1 - X` is needed here; with one, `TauCeti.kummerValueOfPow_eq_kummerValue`
+allows any root of `X`. -/
 theorem kummerValueOfPow_eq_kummerValue_choose {X : F} (h : ∃ x : E, x ^ n = algebraMap F E X) :
     kummerValueOfPow n ζ X = kummerValue n ζ h.choose := by
   rw [kummerValueOfPow, dite_eq_left_of_eq_true (eq_true h)]

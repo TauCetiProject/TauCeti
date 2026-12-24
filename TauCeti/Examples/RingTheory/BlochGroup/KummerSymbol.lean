@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.BlochGroup.KummerSymbol
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NormNum.IsSquare
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -16,9 +15,13 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 
 At order three the degenerate symbol `[0]` matters: for `𝔽₂ ⊆ 𝔽₄` its image under the Kummer
 homomorphism is not trivial, although the pre-Bloch group of `𝔽₂` vanishes. At order two the
-inversion law `P_ζ(x) * P_ζ(x⁻¹) = 1` fails, for instance at `x = 2` over `ℚ`, which is why the
-Kummer homomorphism on the extended pre-Bloch group is restricted to odd orders.
+formula `[X] ↦ P_ζ(X)` need not define a homomorphism on the extended pre-Bloch group, even if every
+element of `F` has a square root in `E`: for `𝔽₅ ⊆ 𝔽₂₅` the inversion law `P_ζ(X) * P_ζ(X⁻¹) = 1`
+fails at `X = 2`. So the Kummer homomorphism on that group needs its hypothesis that the order is
+odd.
 -/
+
+public section
 
 open Additive OnePoint
 
@@ -51,15 +54,54 @@ example {E : Type*} [Field E] [Fintype E] (hcard : Fintype.card E = 4) [Algebra 
   rw [hcard] at hz3
   exact hζ.ne_one (by decide) (hz.symm.trans hz3)
 
-/-- At order two and `x = 2` over `ℚ`, the product `P_ζ(x) * P_ζ(x⁻¹)` is the class of `2⁻¹`, which
-is not a square. -/
-example : kummerValue 2 (-1 : ℚ) 2 * kummerValue 2 (-1 : ℚ) 2⁻¹ ≠ 1 := by
-  have h := kummerValue_mul_kummerValue_inv (IsPrimitiveRoot.neg_one 0 (by norm_num))
-    (Units.mk0 (2 : ℚ) two_ne_zero) (by norm_num)
-  rw [Units.val_inv_eq_inv_val, Units.val_mk0] at h
-  rw [h, ne_eq, inv_eq_one, show 2 * (2 - 1) / 2 = 1 from rfl, pow_one,
-    Units.powerClassHom_eq_one_iff_exists_pow]
-  rintro ⟨z, hz⟩
-  exact (by norm_num : ¬IsSquare (2 : ℚ)) ⟨z, by rw [← sq, hz, Units.val_mk0]⟩
+local instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+
+/-- For `𝔽₅ ⊆ 𝔽₂₅` and `n = 2`, every element of `𝔽₅` has a square root in `𝔽₂₅`, but no homomorphism
+on the extended pre-Bloch group sends `[X]` to `P_ζ(X)` for all `X ∈ 𝔽₅`. The five-term element of
+the pair `(2, 1)` gives `[2] + [2⁻¹] = 0`, while `P_ζ(2) * P_ζ(2⁻¹)` is the class of `x⁻¹` for a
+square root `x` of `2`. This `x` has order `8`, so it is not a square in `𝔽₂₅`. -/
+example {E : Type*} [Field E] [Fintype E] (hcard : Fintype.card E = 25) [Algebra (ZMod 5) E] :
+    (∀ a : ZMod 5, ∃ x : E, x ^ 2 = algebraMap (ZMod 5) E a) ∧
+      ¬∃ f : extendedPreBloch (ZMod 5) →+ Additive (powerClassQuotient Eˣ 2),
+        ∀ X : ZMod 5, f (extendedPreBloch.mk _ (.of (X : OnePoint (ZMod 5)))) =
+          ofMul (kummerValueOfPow 2 (-1 : E) X) := by
+  have : CharP E 5 := charP_of_injective_algebraMap (algebraMap (ZMod 5) E).injective 5
+  have hE (a : ZMod 5) : ∃ x : E, x ^ 2 = algebraMap (ZMod 5) E a := by
+    rcases eq_or_ne a 0 with rfl | ha
+    · exact ⟨0, by simp⟩
+    obtain ⟨x, hx⟩ := (FiniteField.isSquare_iff (by rw [ringChar.eq E 5]; decide)
+      ((map_ne_zero (algebraMap (ZMod 5) E)).2 ha)).2
+      (by rw [hcard, ← map_pow, show a ^ (25 / 2) = 1 by decide +revert, map_one])
+    exact ⟨x, by rw [sq, hx]⟩
+  refine ⟨hE, fun ⟨f, hf⟩ => ?_⟩
+  have h2 : (2 : ZMod 5) ≠ 0 := by decide
+  -- The five-term element of `(2, 1)` is `[2] - [1] + [2⁻¹]`.
+  have hinv := congrArg f (extendedPreBloch.mk_projFiveTerm (F := ZMod 5) (X := (2 : ZMod 5))
+    (Y := (1 : ZMod 5)) (isProjFiveTermAdmissible_iff.2 fun h =>
+      absurd (OnePoint.coe_injective h) (by decide)))
+  simp only [projFiveTerm_def, coe_projDiv_coe _ h2, map_add, map_sub, hf,
+    extendedPreBloch.mk_of_one, map_zero, sub_zero, one_div, map_some, ne_eq, one_ne_zero,
+    not_false_eq_true, coe_projDiv_coe, div_self, sub_self, coe_projDiv_coe_zero,
+    sub_add_cancel] at hinv
+  obtain ⟨x, hx⟩ := hE 2
+  obtain ⟨w, hw⟩ := hE (1 - 2)
+  obtain ⟨v, hv⟩ := hE (1 - 2⁻¹)
+  have hx0 : x ≠ 0 := ne_zero_pow two_ne_zero (hx ▸ (map_ne_zero _).2 h2)
+  have hx1 : x ^ 2 ≠ 1 := by
+    rw [hx, ← map_one (algebraMap (ZMod 5) E)]
+    exact (algebraMap (ZMod 5) E).injective.ne (by decide)
+  have h := kummerValue_mul_kummerValue_inv (IsPrimitiveRoot.neg_one 5 (by decide))
+    (Units.mk0 x hx0) hx1
+  rw [Units.val_inv_eq_inv_val, Units.val_mk0, ← kummerValueOfPow_eq_kummerValue (by simp) hx hw,
+    ← kummerValueOfPow_eq_kummerValue (by simp) (by rw [inv_pow, hx, map_inv₀]) hv] at h
+  rw [← ofMul_mul, h, ofMul_eq_zero, inv_eq_one, show 2 * (2 - 1) / 2 = 1 from rfl, pow_one,
+    Units.powerClassHom_eq_one_iff_exists_pow] at hinv
+  obtain ⟨z, hz⟩ := hinv
+  rw [Units.val_mk0] at hz
+  -- If `z ^ 2 = x`, then `1 = z ^ 24 = 2 ^ 6 = -1`.
+  have hz24 := FiniteField.pow_card_sub_one_eq_one z (ne_zero_pow two_ne_zero (hz ▸ hx0))
+  rw [hcard, show 25 - 1 = 2 * (2 * 6) from rfl, pow_mul, hz, pow_mul, hx, ← map_pow,
+    ← map_one (algebraMap (ZMod 5) E)] at hz24
+  exact absurd ((algebraMap (ZMod 5) E).injective hz24) (by decide)
 
 end TauCeti.Examples
