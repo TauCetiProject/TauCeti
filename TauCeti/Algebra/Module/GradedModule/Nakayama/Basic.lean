@@ -57,21 +57,21 @@ namespace TauCeti.Graded
 
 /-- For a naturally graded algebra, the action of its irrelevant ideal on a module, restricted
 to the base scalars, is the action of the positive pieces of the grading extended to integers. -/
-theorem restrictScalars_irrelevant_smul_top {R A M : Type*} [CommSemiring R] [CommSemiring A]
+theorem restrictScalars_irrelevant_smul_top {R A M : Type*} [CommSemiring R] [Semiring A]
     [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
     (𝒜 : ℕ → Submodule R A) [GradedAlgebra 𝒜] :
     ((HomogeneousIdeal.irrelevant 𝒜).toIdeal • (⊤ : Submodule A M)).restrictScalars R =
       (⨆ (d : ℤ) (_ : 0 < d), extendByZero 𝒜 d) • (⊤ : Submodule R M) := by
+  have hirrelevant : (HomogeneousIdeal.irrelevant 𝒜).toIdeal.toAddSubmonoid =
+      ⨆ (d : ℕ) (_ : 0 < d), (𝒜 d).toAddSubmonoid :=
+    HomogeneousIdeal.irrelevant_eq_iSup 𝒜
   apply Submodule.toAddSubmonoid_injective
   rw [Submodule.toAddSubmonoid_restrictScalars, Submodule.smul_toAddSubmonoid,
     Submodule.smul_toAddSubmonoid]
   congr 1
-  change (HomogeneousIdeal.irrelevant 𝒜).toAddSubmonoid =
-    (⨆ (d : ℤ) (_ : 0 < d), extendByZero 𝒜 d).toAddSubmonoid
-  rw [HomogeneousIdeal.irrelevant_eq_iSup, Submodule.iSup_toAddSubmonoid]
+  rw [hirrelevant, Submodule.iSup_toAddSubmonoid]
   simp_rw [Submodule.iSup_toAddSubmonoid]
-  change (⨆ (d : ℕ) (_ : d ∈ Set.Ioi 0), (𝒜 d).toAddSubmonoid) =
-    ⨆ (d : ℤ) (_ : d ∈ Set.Ioi 0), (extendByZero 𝒜 d).toAddSubmonoid
+  simp_rw [← Set.mem_Ioi]
   rw [← Int.ofNat_zero, ← Nat.image_cast_int_Ioi, iSup_image]
   simp only [extendByZero_natCast]
 
