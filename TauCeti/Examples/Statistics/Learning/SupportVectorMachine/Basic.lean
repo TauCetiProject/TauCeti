@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Polynomial
+import TauCeti.Analysis.InnerProductSpace.Reproducing
 
 /-!
 # Examples: the kernel support vector machine and its box-constrained dual
@@ -19,20 +18,22 @@ computed exactly. Each example is stated for every reproducing-kernel Hilbert sp
 stated kernel.
 
 * One point `x` with `K(x, x) = 1`, labelled `true`: the objective at `c K(·, x)` is
-  `max(0, 1 - c) + λc²`. The machine is `K(·, x)` at `λ = 1/8`, with least value `1/8`, and
-  `K(·, x)/2` at `λ = 1`, with least value `3/4`. At `λ = 0` the minimizers among the multiples
-  `c K(·, x)` are exactly those with `c ≥ 1`, so the minimizer is not unique.
-* The empty sample: the objective is `λ‖h‖²` and the machine is `0`.
-* A kernel vanishing at the sample points (for instance the zero kernel): the unique maximizer
-  of the dual on the box is the corner `(C, …, C)`, with dual value `nC = (2λ)⁻¹`; the machine is
-  `0`, with least value `1`.
+  `max(0, 1 - c) + λc²`. The machine (the unique minimizer, since `λ > 0`) is `K(·, x)` at
+  `λ = 1/8`, with least value `1/8`, and `K(·, x)/2` at `λ = 1`, with least value `3/4`. At
+  `λ = 0` the minimizers among the multiples `c K(·, x)` are exactly those with `c ≥ 1`, so the
+  minimizer is not unique.
+* The empty sample: the objective is `λ‖h‖²` and, for `λ > 0`, the machine is `0`
+  (`TauCeti.svmObjective_of_isEmpty` and `TauCeti.svm_of_isEmpty`).
+* A kernel vanishing at the points of a nonempty sample (`n > 0`; for instance the zero kernel),
+  for `λ > 0`: the unique maximizer of the dual on the box is the corner `(C, …, C)`, with dual
+  value `nC = (2λ)⁻¹`; the machine is `0`, with least value `1`.
 * Four points of `ℝ²` with the linear kernel, `(1, 0)` and `(0, 1)` labelled `true`, `(-1, 0)`
   and `(1/2, 1/2)` labelled `false`, at `λ = 1/4`, so `C = 1/2`: the corner `(1/2, …, 1/2)`
   maximizes the dual, with value `27/16`; the machine is `⟪(3/4, 1/4), ·⟫`, with least value
   `27/32 = 2λ · 27/16`.
-* Two copies of the point `1 ∈ ℝ`, labelled `true`, with the linear kernel, at `λ = 1/4`, so
-  `C = 1`: the maximizers of the dual are the `α` of the box with `α₀ + α₁ = 1`, so they are not
-  unique, while the machine `K(·, 1)` is.
+* Two copies of a point `x` with `K(x, x) = 1` (for instance `1 ∈ ℝ` with the linear kernel),
+  labelled `true`, at `λ = 1/4`, so `C = 1`: the maximizers of the dual are the `α` of the box
+  with `α₀ + α₁ = 1`, so they are not unique, while the machine `K(·, x)` is.
 * The quadratic kernel `(1 + xy)²` on the points `-1, 0, 1 ∈ ℝ`, labelled `true, false, true`, a
   sample that is not linearly separable: at `λ = 1, 1/4, 1/16` the dual maximizers are
   `(1/6, 1/6, 1/6)`, `(5/12, 2/3, 5/12)` and `(11/12, 8/3, 11/12)`, the machines are
@@ -67,10 +68,10 @@ section Certificate
 
 variable {ι : Type*} [Fintype ι] [RKHS ℝ H X ℝ]
 
-/-- A point `α` of the box `[0, C]ⁿ`, `C = (2λn)⁻¹`, whose margins satisfy complementary slackness
-maximizes the dual objective on the box; the machine is then its kernel expansion, and the least
-value of the objective is `2λ` times its dual value. This packages `TauCeti.isMaxOn_kernelDual_iff`
-for the computations below. -/
+/-- For `λ > 0`, a point `α` of the box `[0, C]ⁿ`, `C = (2λn)⁻¹`, whose margins satisfy
+complementary slackness maximizes the dual objective on the box; the machine is then its kernel
+expansion, and the least value of the objective is `2λ` times its dual value. This packages
+`TauCeti.isMaxOn_kernelDual_iff` for the computations below. -/
 private theorem isMaxOn_kernelDual_of_margins (S : ι → X × Bool) (lam C : ℝ) (α : ι → ℝ)
     (hlam : 0 < lam) (hC : (2 * lam * Fintype.card ι)⁻¹ = C) (hα : α ∈ Icc 0 fun _ ↦ C)
     (hs : ∀ i, (0 < α i → labelSign (S i).2 * kernelExpansion H S α (S i).1 ≤ 1) ∧
@@ -96,8 +97,7 @@ variable [RKHS ℝ H X ℝ] {x : X}
 theorem svmObjective_smul_kerFun (hx : RKHS.kernel H x x 1 = 1) (lam c : ℝ) :
     svmObjective H lam ![(x, true)] (c • RKHS.kerFun H x 1) = max 0 (1 - c) + lam * c ^ 2 := by
   have hn : ‖RKHS.kerFun H x 1‖ ^ 2 = 1 := by
-    rw [← real_inner_self_eq_norm_sq, RKHS.inner_kerFun, RKHS.kerFun_apply, hx]
-    simp
+    simpa [hx] using (RKHS.kernel_self_one_eq_norm_sq (H := H) x).symm
   rw [svmObjective_def, norm_smul, mul_pow, hn]
   simp [RKHS.coe_smul, RKHS.kerFun_apply, hx, labelSign_true]
 
@@ -147,35 +147,16 @@ theorem isMinOn_svmObjective_zero_smul_kerFun_iff (hx : RKHS.kernel H x x 1 = 1)
 
 end OnePoint
 
-/-! ### The empty sample -/
-
-section Empty
-
-variable [RKHS ℝ H X ℝ] {ι : Type*} [Fintype ι] [IsEmpty ι]
-
-/-- On the empty sample the objective is `λ‖h‖²`. -/
-example (lam : ℝ) (S : ι → X × Bool) (h : H) : svmObjective H lam S h = lam * ‖h‖ ^ 2 := by
-  simp [svmObjective_def]
-
-/-- On the empty sample the machine is `0`, for `λ > 0`. -/
-example {lam : ℝ} (hlam : 0 < lam) (S : ι → X × Bool) : svm H lam S = 0 := by
-  refine ((isMinOn_svmObjective_iff hlam S).1 (isMinOn_univ_iff.2 fun h ↦ ?_)).symm
-  simp only [svmObjective_def, Finset.univ_eq_empty, Finset.sum_empty, zero_div, zero_add,
-    norm_zero, zero_pow two_ne_zero, mul_zero]
-  positivity
-
-end Empty
-
 /-! ### A kernel vanishing at the sample points -/
 
 section ZeroKernel
 
 variable [RKHS ℝ H X ℝ] {ι : Type*} [Fintype ι] [Nonempty ι]
 
-/-- If the kernel vanishes at every sample point (for instance, for the zero kernel), then for
-`λ > 0` the unique maximizer of the dual objective on the box `[0, C]ⁿ`, `C = (2λn)⁻¹`, is the
-corner `(C, …, C)`, with dual value `nC = (2λ)⁻¹`; the machine is `0`, and the least value of the
-objective is `1`. -/
+/-- If the kernel vanishes at every point of a nonempty sample (`n > 0`; for instance, for the
+zero kernel), then for `λ > 0` the unique maximizer of the dual objective on the box `[0, C]ⁿ`,
+`C = (2λn)⁻¹`, is the corner `(C, …, C)`, with dual value `nC = (2λ)⁻¹`; the machine is `0`, and
+the least value of the objective is `1`. -/
 theorem isMaxOn_kernelDual_iff_of_kernel_eq_zero {lam : ℝ} (hlam : 0 < lam) (S : ι → X × Bool)
     (h0 : ∀ i, RKHS.kernel H (S i).1 (S i).1 1 = 0) :
     (∀ α ∈ Icc (0 : ι → ℝ) (fun _ ↦ (2 * lam * Fintype.card ι)⁻¹),
@@ -186,9 +167,7 @@ theorem isMaxOn_kernelDual_iff_of_kernel_eq_zero {lam : ℝ} (hlam : 0 < lam) (S
   set C := (2 * lam * Fintype.card ι)⁻¹ with hC
   have hCpos : 0 < C := by positivity
   have hker : ∀ i, RKHS.kerFun H (S i).1 1 = 0 := fun i ↦ by
-    rw [← norm_eq_zero, ← pow_eq_zero_iff two_ne_zero, ← real_inner_self_eq_norm_sq,
-      RKHS.inner_kerFun, RKHS.kerFun_apply, h0]
-    simp
+    simpa [h0] using (RKHS.kernel_self_one_eq_norm_sq (H := H) (S i).1).symm
   have hexp : ∀ α, kernelExpansion H S α = 0 := fun α ↦ by
     simp [kernelExpansion_def, hker]
   have hcorner : (fun _ ↦ C) ∈ Icc (0 : ι → ℝ) (fun _ ↦ C) :=
@@ -252,22 +231,22 @@ end FourPoints
 
 section TwoCopies
 
-variable [RKHS ℝ H ℝ ℝ]
+variable [RKHS ℝ H X ℝ] {x : X}
 
-/-- For the linear kernel on `ℝ` and two copies of the point `1` labelled `true`, at `λ = 1/4`
-(so `C = 1`) a point `α` of the box maximizes the dual objective exactly when `α₀ + α₁ = 1`, and
-the machine is `K(·, 1)`. The dual maximizers are not unique, while the machine is. -/
-theorem isMaxOn_kernelDual_twoCopies_iff (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = x * y) :
+/-- For two copies of a point `x` with `K(x, x) = 1`, labelled `true`, at `λ = 1/4` (so `C = 1`)
+a point `α` of the box maximizes the dual objective exactly when `α₀ + α₁ = 1`, and the machine
+is `K(·, x)`. The dual maximizers are not unique, while the machine is. -/
+theorem isMaxOn_kernelDual_twoCopies_iff (hx : RKHS.kernel H x x 1 = 1) :
     (∀ α ∈ Icc (0 : Fin 2 → ℝ) (fun _ ↦ 1),
-      IsMaxOn (kernelDual H ![((1 : ℝ), true), (1, true)]) (Icc 0 fun _ ↦ 1) α ↔
+      IsMaxOn (kernelDual H ![(x, true), (x, true)]) (Icc 0 fun _ ↦ 1) α ↔
         α 0 + α 1 = 1) ∧
-      svm H (1 / 4) ![((1 : ℝ), true), (1, true)] = RKHS.kerFun H 1 1 := by
-  have hm : ∀ (α : Fin 2 → ℝ) (i : Fin 2), labelSign (![((1 : ℝ), true), (1, true)] i).2 *
-      kernelExpansion H ![((1 : ℝ), true), (1, true)] α (![((1 : ℝ), true), (1, true)] i).1 =
+      svm H (1 / 4) ![(x, true), (x, true)] = RKHS.kerFun H x 1 := by
+  have hm : ∀ (α : Fin 2 → ℝ) (i : Fin 2), labelSign (![(x, true), (x, true)] i).2 *
+      kernelExpansion H ![(x, true), (x, true)] α (![(x, true), (x, true)] i).1 =
         α 0 + α 1 := fun α i ↦ by
-    fin_cases i <;> simp [hK, Fin.sum_univ_two, labelSign_true]
+    fin_cases i <;> simp [hx, Fin.sum_univ_two, labelSign_true]
   have key : ∀ α ∈ Icc (0 : Fin 2 → ℝ) (fun _ ↦ 1),
-      IsMaxOn (kernelDual H ![((1 : ℝ), true), (1, true)]) (Icc 0 fun _ ↦ 1) α ↔
+      IsMaxOn (kernelDual H ![(x, true), (x, true)]) (Icc 0 fun _ ↦ 1) α ↔
         α 0 + α 1 = 1 := fun α hα ↦ by
     rw [isMaxOn_kernelDual_iff_of_mem_Icc _ hα]
     simp only [hm]
@@ -286,7 +265,7 @@ theorem isMaxOn_kernelDual_twoCopies_iff (hK : ∀ x y : ℝ, RKHS.kernel H x y 
   have hα : (![1, 0] : Fin 2 → ℝ) ∈ Icc (0 : Fin 2 → ℝ) (fun _ ↦ 1) :=
     ⟨fun i ↦ by fin_cases i <;> simp, fun i ↦ by fin_cases i <;> simp⟩
   obtain ⟨-, hsvm, -⟩ := isMaxOn_kernelDual_of_margins (H := H)
-    ![((1 : ℝ), true), (1, true)] (1 / 4) 1 ![1, 0] (by norm_num) (by norm_num) hα fun i ↦ by
+    ![(x, true), (x, true)] (1 / 4) 1 ![1, 0] (by norm_num) (by norm_num) hα fun i ↦ by
       rw [hm]
       simp
   refine ⟨key, ?_⟩
@@ -304,6 +283,23 @@ variable [RKHS ℝ H ℝ ℝ]
 /-- The sample of the points `-1, 0, 1 ∈ ℝ` labelled `true, false, true`. -/
 abbrev threePoints : Fin 3 → ℝ × Bool := ![(-1, true), (0, false), (1, true)]
 
+/-- For the quadratic kernel `(1 + xy)²`, the kernel expansion of the symmetric coefficients
+`(a, b, a)` on `threePoints` is `2a - b + 2az²`. -/
+private theorem kernelExpansion_threePoints (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = (1 + x * y) ^ 2)
+    (a b z : ℝ) : kernelExpansion H threePoints ![a, b, a] z = 2 * a - b + 2 * a * z ^ 2 := by
+  simp only [kernelExpansion_apply, hK, Fin.sum_univ_three, threePoints]
+  simp [labelSign_true, labelSign_false]
+  ring
+
+/-- For the quadratic kernel `(1 + xy)²`, the dual objective at the symmetric coefficients
+`(a, b, a)` on `threePoints` is `2a + b - ((2a - b)² + 4a²)/2`. -/
+private theorem kernelDual_threePoints (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = (1 + x * y) ^ 2)
+    (a b : ℝ) :
+    kernelDual H threePoints ![a, b, a] = 2 * a + b - ((2 * a - b) ^ 2 + 4 * a ^ 2) / 2 := by
+  rw [kernelDual_eq_sum_sub_norm_sq, ← real_inner_self_eq_norm_sq, inner_kernelExpansion]
+  simp [Fin.sum_univ_three, kernelExpansion_threePoints hK, labelSign_true, labelSign_false]
+  ring
+
 /-- For the quadratic kernel `(1 + xy)²` and the sample `threePoints`, at `λ = 1` (so `C = 1/6`)
 the corner `(1/6, 1/6, 1/6)` maximizes the dual objective on the box, with value `31/72`; the
 machine is `1/6 + x²/3`, and the least value of the objective is `31/36 = 2λ · 31/72`. -/
@@ -312,15 +308,12 @@ theorem svm_threePoints_one (hK : ∀ x y : ℝ, RKHS.kernel H x y 1 = (1 + x * 
       kernelDual H threePoints (fun _ ↦ 1 / 6) = 31 / 72 ∧
       (∀ z, svm H 1 threePoints z = 1 / 6 + z ^ 2 / 3) ∧
       svmObjective H 1 threePoints (svm H 1 threePoints) = 31 / 36 := by
+  have hα : (fun _ ↦ 1 / 6 : Fin 3 → ℝ) = ![1 / 6, 1 / 6, 1 / 6] := by
+    funext i; fin_cases i <;> rfl
   have hexp : ∀ z, kernelExpansion H threePoints (fun _ ↦ 1 / 6) z = 1 / 6 + z ^ 2 / 3 :=
-    fun z ↦ by
-      simp only [kernelExpansion_apply, hK, Fin.sum_univ_three, threePoints]
-      simp [labelSign_true, labelSign_false]
-      ring
+    fun z ↦ by rw [hα, kernelExpansion_threePoints hK]; ring
   have hdual : kernelDual H threePoints (fun _ ↦ 1 / 6) = 31 / 72 := by
-    simp only [kernelDual_def, hK, Fin.sum_univ_three, threePoints]
-    simp [labelSign_true, labelSign_false]
-    norm_num
+    rw [hα, kernelDual_threePoints hK]; norm_num
   obtain ⟨hmax, hsvm, hval⟩ := isMaxOn_kernelDual_of_margins (H := H) threePoints 1 (1 / 6)
     (fun _ ↦ 1 / 6) one_pos (by norm_num) ⟨fun _ ↦ by norm_num, fun _ ↦ le_rfl⟩ fun i ↦ by
       refine ⟨fun _ ↦ ?_, fun h ↦ absurd h (lt_irrefl _)⟩
@@ -339,14 +332,9 @@ theorem svm_threePoints_one_div_four
       (∀ z, svm H (1 / 4) threePoints z = 1 / 6 + 5 * z ^ 2 / 6) ∧
       svmObjective H (1 / 4) threePoints (svm H (1 / 4) threePoints) = 41 / 72 := by
   have hexp : ∀ z, kernelExpansion H threePoints ![5 / 12, 2 / 3, 5 / 12] z =
-      1 / 6 + 5 * z ^ 2 / 6 := fun z ↦ by
-    simp only [kernelExpansion_apply, hK, Fin.sum_univ_three, threePoints]
-    simp [labelSign_true, labelSign_false]
-    ring
+      1 / 6 + 5 * z ^ 2 / 6 := fun z ↦ by rw [kernelExpansion_threePoints hK]; ring
   have hdual : kernelDual H threePoints ![5 / 12, 2 / 3, 5 / 12] = 41 / 36 := by
-    simp only [kernelDual_def, hK, Fin.sum_univ_three, threePoints]
-    simp [labelSign_true, labelSign_false]
-    norm_num
+    rw [kernelDual_threePoints hK]; norm_num
   obtain ⟨hmax, hsvm, hval⟩ := isMaxOn_kernelDual_of_margins (H := H) threePoints (1 / 4) (2 / 3)
     ![5 / 12, 2 / 3, 5 / 12] (by norm_num) (by norm_num)
     ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩ fun i ↦ by
@@ -365,14 +353,9 @@ theorem svm_threePoints_one_div_sixteen
       (∀ z, svm H (1 / 16) threePoints z = -5 / 6 + 11 * z ^ 2 / 6) ∧
       svmObjective H (1 / 16) threePoints (svm H (1 / 16) threePoints) = 89 / 288 := by
   have hexp : ∀ z, kernelExpansion H threePoints ![11 / 12, 8 / 3, 11 / 12] z =
-      -5 / 6 + 11 * z ^ 2 / 6 := fun z ↦ by
-    simp only [kernelExpansion_apply, hK, Fin.sum_univ_three, threePoints]
-    simp [labelSign_true, labelSign_false]
-    ring
+      -5 / 6 + 11 * z ^ 2 / 6 := fun z ↦ by rw [kernelExpansion_threePoints hK]; ring
   have hdual : kernelDual H threePoints ![11 / 12, 8 / 3, 11 / 12] = 89 / 36 := by
-    simp only [kernelDual_def, hK, Fin.sum_univ_three, threePoints]
-    simp [labelSign_true, labelSign_false]
-    norm_num
+    rw [kernelDual_threePoints hK]; norm_num
   obtain ⟨hmax, hsvm, hval⟩ := isMaxOn_kernelDual_of_margins (H := H) threePoints (1 / 16) (8 / 3)
     ![11 / 12, 8 / 3, 11 / 12] (by norm_num) (by norm_num)
     ⟨fun i ↦ by fin_cases i <;> norm_num, fun i ↦ by fin_cases i <;> norm_num⟩ fun i ↦ by
@@ -397,7 +380,7 @@ kernel on `ℝ`. -/
 example : svm (posSemidef_polynomialKernel (E := ℝ) le_rfl 1).KolmogorovSpace (1 / 4)
       ![((1 : ℝ), true), (1, true)] =
     RKHS.kerFun (posSemidef_polynomialKernel (E := ℝ) le_rfl 1).KolmogorovSpace 1 1 :=
-  (isMaxOn_kernelDual_twoCopies_iff fun x y ↦ by simp [polynomialKernel_def, mul_comm]).2
+  (isMaxOn_kernelDual_twoCopies_iff (by simp)).2
 
 /-- The least value of `svm_threePoints_one_div_sixteen`, in the Kolmogorov space of the quadratic
 kernel on `ℝ`. -/
@@ -408,8 +391,8 @@ example :
         threePoints) = 89 / 288 :=
   (svm_threePoints_one_div_sixteen fun x y ↦ by simp [polynomialKernel_def, mul_comm]).2.2.2
 
-/-- The machine of `svm_one`, at the point `1` of the Kolmogorov space of the linear kernel on
-`ℝ`. -/
+/-- The machine of `svm_one`, trained on the point `1 ∈ ℝ` of the input space, in the Kolmogorov
+space of the linear kernel on `ℝ`. -/
 example : svm (posSemidef_polynomialKernel (E := ℝ) le_rfl 1).KolmogorovSpace 1 ![(1, true)] =
     (1 / 2 : ℝ) • RKHS.kerFun (posSemidef_polynomialKernel (E := ℝ) le_rfl 1).KolmogorovSpace 1 1 :=
   (svm_one (by simp)).1

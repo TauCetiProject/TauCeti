@@ -99,6 +99,12 @@ theorem svm_def (lam : ℝ) (S : ι → X × Bool) :
     svm H lam S = Classical.epsilon fun h : H ↦ IsMinOn (svmObjective H lam S) univ h :=
   (rfl)
 
+/-- On the empty sample the objective of the support vector machine is `λ‖h‖²`. -/
+@[simp]
+theorem svmObjective_of_isEmpty [IsEmpty ι] (lam : ℝ) (S : ι → X × Bool) (h : H) :
+    svmObjective H lam S h = lam * ‖h‖ ^ 2 := by
+  simp [svmObjective_def]
+
 end Objective
 
 variable [CompleteSpace H] [RKHS ℝ H X ℝ]
@@ -385,6 +391,14 @@ theorem isMinOn_svmObjective_iff (hlam : 0 < lam) (S : ι → X × Bool) {h : H}
   rw [svm_eq_kernelExpansion hlam S hα hmax]
   exact ⟨eq_kernelExpansion_of_isMinOn hlam S hα hmax,
     fun hh ↦ hh ▸ isMinOn_kernelExpansion hlam S hα hmax⟩
+
+/-- For `λ > 0`, the support vector machine on the empty sample is `0`. -/
+@[simp]
+theorem svm_of_isEmpty [IsEmpty ι] (hlam : 0 < lam) (S : ι → X × Bool) : svm H lam S = 0 :=
+  ((isMinOn_svmObjective_iff hlam S).1 (isMinOn_univ_iff.2 fun h ↦ by
+    simp only [svmObjective_of_isEmpty, norm_zero, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow, mul_zero]
+    positivity)).symm
 
 /-- **The box-constrained dual without offset.** For `λ > 0` and `C = (2λn)⁻¹`, the dual
 objective has a maximizer on the box `[0, C]ⁿ`. A box point `α` is a maximizer exactly when the
