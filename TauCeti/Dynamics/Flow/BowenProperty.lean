@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 public import TauCeti.Dynamics.Flow.DynamicalDistance
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Dynamics.Flow.OrbitIntegral
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.ExponentialBounds
 
 /-!
 # The Bowen property of potentials for flows
@@ -21,10 +21,10 @@ integrals `∫ t in 0..T, F (g t x)` and `∫ t in 0..T, F (g t y)` of two orbit
 the regularity hypothesis on the potential in the uniqueness theorem for equilibrium states of
 expansive flows with specification.
 
-The property is closed under the linear operations, does not change when a constant and the flow
-coboundary of a bounded function are added, and is invariant under time reversal and under time
-changes by a nonzero factor. For the identity flow it says that the potential is constant on the
-balls of some uniform radius.
+Among continuous potentials, the property is closed under the linear operations and does not change
+when a constant and a continuous flow coboundary of a bounded function are added. For every
+potential it is invariant under time reversal and under time changes by a nonzero factor. For the
+identity flow it says that the potential is constant on the balls of some uniform radius.
 
 A bounded Hölder potential has the Bowen property when, for close orbit segments of `x` and `y`,
 some orbit follows that of a point `g v x`, with a bounded phase `v`, exponentially well in forward
@@ -213,8 +213,8 @@ theorem hasFlowBowenProperty_of_sub_eq_intervalIntegral {u : X → ℝ} {M : ℝ
   exact abs_le.2 ⟨by linarith [(h (g T x)).1, (h x).2, (h (g T y)).2, (h y).1],
     by linarith [(h (g T x)).2, (h x).1, (h (g T y)).1, (h y).2]⟩
 
-/-- Adding a flow coboundary of a bounded function and a constant does not change the Bowen
-property. -/
+/-- Adding to a continuous potential `F` a constant and a continuous flow coboundary `G` of a
+bounded function `u` does not change the Bowen property. -/
 theorem hasFlowBowenProperty_add_coboundary_add_const_iff (hF : Continuous F) (hG : Continuous G)
     {u : X → ℝ} {M : ℝ} (hu : ∀ (t : ℝ) (x : X), u (g t x) - u x = ∫ s in 0..t, G (g s x))
     (hM : ∀ x, |u x| ≤ M) (c : ℝ) :
@@ -269,15 +269,20 @@ theorem abs_intervalIntegral_sub_le_of_exp_tracking (hF : HolderWith C θ F) (h�
       C * B ^ (θ : ℝ) * Real.exp (-(κ * θ * s)) := by
     rw [Real.mul_rpow hB (Real.exp_nonneg _), ← Real.exp_mul, ← mul_assoc]
     ring_nf
-  rw [← intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _), ← Real.norm_eq_abs]
-  refine (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_exp_add_exp
-    (A := C * B ^ (θ : ℝ)) (B := C * B ^ (θ : ℝ)) (κ := κ * θ) hT (by positivity) (by positivity)
-    fun t ht ↦ ?_).trans_eq (by ring)
-  have ht := Ioc_subset_Icc_self ht
-  rw [← dist_eq_norm, sub_zero, ← hpow, ← hpow]
-  exact (dist_triangle _ (F (g t z)) _).trans
-    (add_le_add (hF.dist_le_of_le (hx t ht)) (hF.dist_le_of_le (hy t ht)))
+  have hsub (p q : X) : (∫ t in 0..T, F (g t p)) - ∫ t in 0..T, F (g t q) =
+      ∫ t in 0..T, (F (g t p) - F (g t q)) :=
+    (intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _)).symm
+  have hκθ : 0 < κ * θ := by positivity
+  refine (abs_sub_le _ (∫ t in 0..T, F (g t z)) _).trans ?_
+  rw [hsub, hsub, ← Real.norm_eq_abs, ← Real.norm_eq_abs, show 2 * C * B ^ (θ : ℝ) / (κ * θ) =
+    C * B ^ (θ : ℝ) / (κ * θ) + C * B ^ (θ : ℝ) / (κ * θ) by ring]
+  refine add_le_add (norm_integral_le_of_exp_bound hκθ hT fun t ht ↦ ?_)
+    (norm_integral_le_of_exp_terminal_bound hκθ hT fun t ht ↦ ?_)
+  · rw [← dist_eq_norm, ← hpow]
+    exact hF.dist_le_of_le (hx t ht)
+  · rw [← dist_eq_norm, ← hpow]
+    exact hF.dist_le_of_le (hy t ht)
 
 /-- **Exponential tracking gives the Bowen property.** A bounded Hölder potential has the Bowen
 property when, for any two `ε`-close orbit segments of `x` and `y`, the orbit of some `z` follows

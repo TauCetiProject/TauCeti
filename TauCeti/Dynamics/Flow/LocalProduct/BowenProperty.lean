@@ -22,7 +22,8 @@ at most a constant independent of their length: every Hölder potential has the 
 (`TauCeti.HasFlowBowenProperty`).
 
 The time shift `v` is only known to be small, not to be bounded by a multiple of the distance of `x`
-and `y`. It changes the orbit integral by at most `2 * |v|` times the supremum of the potential.
+and `y`. It changes the orbit integral by at most `2 * |v|` times the supremum of the absolute value
+of the potential.
 
 ## Main results
 
