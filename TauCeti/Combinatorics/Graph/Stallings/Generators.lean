@@ -258,7 +258,8 @@ private theorem IsFolded.subgroup_le_closure_generatorWords (hS : S.IsFolded)
   -- It suffices to check positive darts of the based core, whose vertices are reachable.
   let f := S.coreInclusion.graphHom
   have reach (b : S.core.graph.V) : Nonempty (S.graph.Path S.base (f.mapV b)) := by
-    obtain ⟨p⟩ := S.graph.core_reachable S.base b
+    rw [← S.coreInclusion.map_base]
+    obtain ⟨p⟩ := ((SerreGraph.isCore_iff _ _).mp S.core_isCore).1 b
     exact ⟨f.toPrefunctor.mapPath p⟩
   choose word hword using fun b =>
     Option.isSome_iff_exists.mp ((hS.isSome_wordTo?_iff hn hs _ _).mpr (reach b))
