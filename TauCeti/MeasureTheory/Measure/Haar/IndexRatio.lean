@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
-public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex

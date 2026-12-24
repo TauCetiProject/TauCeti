@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+public import TauCeti.RingTheory.Kaehler.DualDerivation
 public import TauCeti.RingTheory.Kaehler.LieDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
@@ -75,6 +76,8 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
   forms induced by `D` and `E` as the restriction of `D.evalForm E` to `2`-forms.
 * `Derivation.evalForm_extDeriv_ι`: the exterior derivative of a `1`-form `ω` takes the value
   `D (ω E) - E (ω D) - ω ⁅D, E⁆` on two `R`-derivations `D` and `E`.
+* `Module.Basis.dualDerivation_repr_comm`: the coefficients of a closed `1`-form `∑ ωᵢ dsᵢ` satisfy
+  `∂ᵢ ωⱼ = ∂ⱼ ωᵢ`.
 * `Derivation.algebraMap_smul_deRhamLieDeriv`: scaling a derivation by `algebraMap R S r` scales
   its de Rham Lie derivative on `ExteriorAlgebra S Ω[S⁄R]` by `r : R`.
 
@@ -499,6 +502,17 @@ theorem evalForm_extDeriv_ι (D E : Derivation R S S) (ω : Ω[S⁄R]) :
   | add ω ω' ih ih' =>
     simp only [map_add, ih, ih']
     ring
+
+/-- **Cross-derivatives of a closed `1`-form.** If `b` is the basis `ds_i` of exact differentials
+and the `1`-form `ω = ∑ ω_i ds_i` is closed, then `∂_i ω_j = ∂_j ω_i`. -/
+theorem _root_.Module.Basis.dualDerivation_repr_comm {ι : Type*} {b : Module.Basis ι S Ω[S⁄R]}
+    {s : ι → S} (hs : ∀ i, KaehlerDifferential.D R S (s i) = b i) {ω : Ω[S⁄R]}
+    (hω : extDeriv R S (ExteriorAlgebra.ι S ω) = 0) (i j : ι) :
+    b.dualDerivation i (b.repr ω j) = b.dualDerivation j (b.repr ω i) := by
+  have h := (b.dualDerivation i).evalForm_extDeriv_ι (b.dualDerivation j) ω
+  simp only [hω, map_zero, b.lie_dualDerivation_eq_zero hs, liftKaehlerDifferential_zero,
+    LinearMap.zero_apply, sub_zero, b.liftKaehlerDifferential_dualDerivation, b.coord_apply] at h
+  exact sub_eq_zero.mp h.symm
 
 /-- **Cartan commutator.** The commutator of the Lie derivative along `δ` and contraction
 along `ε` is contraction along the commutator `⁅δ, ε⁆`. -/

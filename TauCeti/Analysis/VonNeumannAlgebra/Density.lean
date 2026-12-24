@@ -106,11 +106,14 @@ theorem starProjection_topologicalClosure_map_apply_mem_centralizer
       ⟨t * a, A.mul_mem ht ha, by simp [_root_.mul_apply_eq_comp]⟩
   -- since `A` is closed under adjoints, the orthogonal projection onto `K` commutes with `A`
   intro t ht
-  have hadj : K ∈ Module.End.invtSubmodule (t.adjoint : Module.End 𝕜 H) := by
-    simpa [← ContinuousLinearMap.star_eq_adjoint] using hinv (star t) (star_mem ht)
-  have hred : K.IsReducing (t : Module.End 𝕜 H) :=
-    ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint.mpr ⟨hinv t ht, hadj⟩
-  exact (Submodule.isReducing_coe_iff_commute_starProjection.mp hred).eq.symm
+  have hcomm : Commute K.starProjection t := by
+    simpa only [NonUnitalStarSubalgebraClass.subtype_apply] using
+      NonUnitalStarAlgHom.commute_starProjection_of_forall_apply_mem (U := K)
+        (π := NonUnitalStarSubalgebraClass.subtype (R := 𝕜) A)
+        (fun (a : A) x hx => by
+          simpa using (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
+            (hinv a (SetLike.coe_mem a)) x hx) ⟨t, ht⟩
+  exact hcomm.eq.symm
 
 /-- **Nonunital von Neumann density for one vector.** If `x ∈ A''` vanishes on the common
 annihilator `A.essentialSubspaceᗮ`, then `x v` lies in the closure of the orbit `A v` for every

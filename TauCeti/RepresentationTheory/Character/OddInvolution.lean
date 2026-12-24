@@ -18,6 +18,7 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.Algebra.MonoidAlgebra.CyclicLinearForm
+import TauCeti.LinearAlgebra.Basis.Expansion
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.Involution
@@ -251,16 +252,6 @@ private lemma toMatrix_entries {ρ : Representation K G V} (b : Basis (Fin 2) K 
     Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq N hNe,
     and_self]
 
-/-- A vector of a plane is the sum of its two coordinates along a basis. -/
-private lemma repr_smul_add_repr_smul (b : Basis (Fin 2) K V) {i j : Fin 2} (hij : i ≠ j)
-    (v : V) : b.repr v i • b i + b.repr v j • b j = v := by
-  conv_rhs => rw [← b.sum_repr v, Fin.sum_univ_two]
-  fin_cases i <;> fin_cases j
-  · exact absurd rfl hij
-  · rfl
-  · exact add_comm _ _
-  · exact absurd rfl hij
-
 /-- A complement of the line through `b i` on which the `i`-th coordinate vanishes contains
 `b j`. -/
 private lemma mem_of_isCompl_span_singleton (b : Basis (Fin 2) K V) {i j : Fin 2} (hij : i ≠ j)
@@ -273,7 +264,7 @@ private lemma mem_of_isCompl_span_singleton (b : Basis (Fin 2) K V) {i j : Fin 2
     have hjL : b j ∈ K ∙ b i := htop ▸ Submodule.mem_top
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hjL
     simpa [hij] using congrArg (fun v => b.repr v j) hr
-  have hw' := repr_smul_add_repr_smul b hij w
+  have hw' := b.repr_smul_add_repr_smul hij w
   rw [hWi w hw, zero_smul, zero_add] at hw'
   set r := b.repr w j
   have hr : r ≠ 0 := fun h0 => hw0 (by rw [← hw', h0, zero_smul])
@@ -291,7 +282,7 @@ private lemma toMatrix_offDiag_eq_zero {ρ : Representation K G V}
       LinearMap.toMatrix b b (ρ.asAlgebraHom u) i k • b i +
         LinearMap.toMatrix b b (ρ.asAlgebraHom u) j k • b j := by
     rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply,
-      repr_smul_add_repr_smul b hij]
+      b.repr_smul_add_repr_smul hij]
   have hline {r : K} : r • b i ∈ K ∙ b i :=
     Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   -- The line `L` through `b i` is a subrepresentation; let `W` be a complement.
@@ -307,7 +298,7 @@ private lemma toMatrix_offDiag_eq_zero {ρ : Representation K G V}
   -- `q` projects `W` into `L ⊓ W = 0`, so `W` is the line through `b j`.
   have hbj : b j ∈ W := mem_of_isCompl_span_singleton b hij hLW' fun w hw => hsmul <| by
     have hq' : ρ.asAlgebraHom q w = b.repr w i • b i := by
-      conv_lhs => rw [← repr_smul_add_repr_smul b hij w]
+      conv_lhs => rw [← b.repr_smul_add_repr_smul hij w]
       rw [map_add, map_smul, map_smul, hexp, hexp, hq]
       simp [hij]
     exact hq' ▸ asAlgebraHom_mem W hw q
