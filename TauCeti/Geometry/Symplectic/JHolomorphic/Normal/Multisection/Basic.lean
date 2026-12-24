@@ -11,9 +11,7 @@ import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Descent
-import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 
 /-!
 # Curves in the total space of a line bundle over a branched cover of the base
@@ -41,9 +39,6 @@ branched or constant: a multisection of `V`.
   are the equation `∂bar w + conj p' (ν(p) w + μ(p) conj w) = 0`: the curve by
   `TauCeti.isJHolomorphicAt_prodMk_normalModelStructure_iff`, and `φ*D` by its chart formula
   `TauCeti.FiniteBundleAtlas.triv_cauchyRiemannOperatorPullback_apply`.
-* **Vertical curves.** A closed `J_N`-curve lying in one fibre is constant
-  (`TauCeti.FiniteBundleAtlas.apply_eq_of_proj_eq`), so a nonconstant closed `J_N`-curve has
-  nonconstant projection (`TauCeti.FiniteBundleAtlas.exists_proj_ne`).
 
 In Taubes's analysis of Seiberg–Witten solutions concentrating along an embedded pseudoholomorphic
 curve `C`, the limits are cycles of `J_N`-curves in the normal line of `C`, whose components project
@@ -57,8 +52,6 @@ the kernel of the normal operator pulled back to its domain.
   of `φ*D`.
 * `TauCeti.FiniteBundleAtlas.exists_contMDiffMap_and_cauchyRiemannOperatorPullback_eq_zero`: every
   `J_N`-curve is given by a section of a pullback bundle in the kernel of the pullback operator.
-* `TauCeti.FiniteBundleAtlas.apply_eq_of_proj_eq`, `TauCeti.FiniteBundleAtlas.exists_proj_ne`:
-  there are no nonconstant closed vertical curves.
 
 ## References
 
@@ -82,32 +75,6 @@ namespace FiniteBundleAtlas
 open SmoothAlmostComplexStructure
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ, ℂ) ∞ X] {x : X}
-
-/-! ### The preferred chart of a Riemann surface -/
-
-omit [IsManifold 𝓘(ℂ, ℂ) ∞ X] in
-/-- The inverse of the preferred chart at `x` is a local diffeomorphism at the chart point. -/
-private theorem isLocalDiffeomorphAt_chartAt_symm [IsManifold 𝓘(ℝ, ℂ) ∞ X] (x : X) :
-    IsLocalDiffeomorphAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (chartAt ℂ x).symm (chartAt ℂ x x) :=
-  (chartAt ℂ x).isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-    (IsManifold.chart_mem_maximalAtlas x) ((chartAt ℂ x).map_source (mem_chart_source ℂ x))
-
-/-- A `(0,1)`-form at a point of a Riemann surface vanishes when it vanishes on the tangent vector
-with coordinate `1` in the preferred chart there. -/
-private theorem eq_zero_of_isZeroOneForm_of_apply_one {W : X → Type*}
-    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, Module ℂ (W x)]
-    [∀ x, TopologicalSpace (W x)] {x : X} {η : TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] W x}
-    (hη : (ofComplexManifold ℂ X).IsZeroOneForm η) (h : η (1 : ℂ) = 0) : η = 0 := by
-  let e : TangentSpace 𝓘(ℝ, ℂ) x := (1 : ℂ)
-  ext v
-  have hv : v = (v : ℂ).re • e + (v : ℂ).im • ofComplexManifold ℂ X x e := by
-    refine Eq.trans ?_ (congrArg (fun w : ℂ ↦ (v : ℂ).re • (1 : ℂ) + (v : ℂ).im • w)
-      (ofComplexManifold_apply (E := ℂ) x (1 : ℂ)).symm)
-    have hz (z : ℂ) : z = z.re • (1 : ℂ) + z.im • I • (1 : ℂ) := by simp
-    exact hz v
-  have h' : η e = 0 := h
-  rw [hv, map_add, map_smul, map_smul, isZeroOneForm_iff.1 hη, h']
-  simp
 
 /-! ### Curves in the total space in coordinates -/
 
@@ -142,15 +109,11 @@ variable {φ : C^∞⟮𝓘(ℝ, ℂ), X; 𝓘(ℝ, ℂ), M⟯} {σ : Π x, ((φ
 private theorem differentiableAt_chart_comp (hi : φ x ∈ A.dom i)
     (hφ : IsPseudoholomorphic (ofComplexManifold ℂ X) (ofComplexManifold ℂ M) φ) :
     DifferentiableAt ℂ (A.baseReading i φ x) (chartAt ℂ x x) := by
-  have hp : IsPseudoholomorphicAt (ofComplexManifold ℂ X)
-      (AlmostComplexStructure.ofComplexModule ℂ).constSmooth (A.chart i ∘ φ) x :=
-    (isPseudoholomorphicAt_chartAt (A.dom_subset_chart_source i hi)).comp
-      (hφ.isPseudoholomorphicAt x)
-  rw [← (chartAt ℂ x).left_inv (mem_chart_source ℂ x)] at hp
-  have h1 := hp.comp (isPseudoholomorphicAt_chartAt_symm
-    ((chartAt ℂ x).map_source (mem_chart_source ℂ x)))
-  rw [← ofComplexManifold_self_eq_constSmooth, isPseudoholomorphicAt_ofComplexManifold_iff] at h1
-  exact h1.differentiableAt
+  have hp : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (A.chart i ∘ φ) x :=
+    (mdifferentiableAt_atlas (chart_mem_atlas ℂ (A.center i))
+      (A.dom_subset_chart_source i hi)).comp x (isPseudoholomorphic_ofComplexManifold_iff.1 hφ x)
+  have h := hp.differentiableAt_comp_extChartAt_symm
+  rwa [extChartAt_model_symm_eq_chartAt_symm, extChartAt_model_apply_eq_chartAt_apply] at h
 
 variable [∀ x, AddCommGroup (V x)]
 
@@ -209,7 +172,10 @@ private theorem isPseudoholomorphicAt_mk_iff_conjWirtingerDeriv
   have hwc := (A.mdifferentiableAt_triv_snd hi hσ).differentiableAt_comp_extChartAt_symm
   rw [extChartAt_model_symm_eq_chartAt_symm, extChartAt_model_apply_eq_chartAt_apply] at hwc
   -- Reparametrize by the inverse chart of `X`, a holomorphic local diffeomorphism.
-  have h1 := (isLocalDiffeomorphAt_chartAt_symm x).isPseudoholomorphicAt_comp_iff
+  have hloc : IsLocalDiffeomorphAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (chartAt ℂ x).symm (chartAt ℂ x x) :=
+    (chartAt ℂ x).isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
+      (IsManifold.chart_mem_maximalAtlas x) ((chartAt ℂ x).map_source (mem_chart_source ℂ x))
+  have h1 := hloc.isPseudoholomorphicAt_comp_iff
     (L := h.smoothNormalModelStructure) (v := fun y ↦ TotalSpace.mk' ℂ (φ y) (σ y))
     (isPseudoholomorphicAt_chartAt_symm ((chartAt ℂ x).map_source (mem_chart_source ℂ x)))
   rw [hcx] at h1
@@ -310,9 +276,10 @@ theorem isPseudoholomorphicAt_mk_iff
   have hb := A.dom_subset_baseSet i hi
   rw [A.isPseudoholomorphicAt_mk_iff_conjWirtingerDeriv h hφ hi hσ,
     ← A.triv_cauchyRiemannOperatorPullback_apply_one hD hZ hφ hi hσ]
-  refine ⟨fun h0 ↦ eq_zero_of_isZeroOneForm_of_apply_one ((hD.pullback hφ).isZeroOneForm σ x) ?_,
-    fun h0 ↦ ?_⟩
-  · exact (Trivialization.snd_apply_eq_zero_iff ℝ _ hb).1 h0
+  refine ⟨fun h0 ↦ ?_, fun h0 ↦ ?_⟩
+  · by_contra hne
+    exact ((hD.pullback hφ).isZeroOneForm σ x).apply_ne_zero hne one_ne_zero
+      ((Trivialization.snd_apply_eq_zero_iff ℝ _ hb).1 h0)
   · rw [h0]
     exact (Trivialization.snd_apply_eq_zero_iff ℝ _ hb).2 rfl
 
@@ -376,75 +343,6 @@ theorem exists_contMDiffMap_and_cauchyRiemannOperatorPullback_eq_zero
   refine ⟨φ, σ, rfl, hp, fun _ ↦ rfl, ?_,
     (A.isPseudoholomorphic_mk_iff (φ := φ) (σ := σ) hD h hZ hp hd).1 hhol⟩
   exact (Pullback.contMDiff_mk_iff φ hps.contMDiff_real).2 hu
-
-/-! ### Vertical curves -/
-
-omit [∀ x, Module ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [VectorBundle ℂ ℂ V] in
-/-- **Closed vertical curves are constant.** Let `u : X → TotalSpace ℂ V` be a `C¹` map from a
-closed connected Riemann surface, pseudoholomorphic for the normal model structure. If its
-projection to the base is constant, then `u` is constant: in a bundle chart it is a closed
-holomorphic curve in one fibre `ℂ`. -/
-theorem apply_eq_of_proj_eq [CompactSpace X] [T2Space X] [PreconnectedSpace X]
-    (h : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
-      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
-    {u : X → TotalSpace ℂ V} (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
-    (hhol : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
-      haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
-        (M := TotalSpace ℂ V)
-      IsPseudoholomorphic (ofComplexManifold ℂ X) h.smoothNormalModelStructure u)
-    (hproj : ∀ x x', (u x).proj = (u x').proj) (x x' : X) : u x = u x' := by
-  let _ := chartedSpaceTotalSpaceProd ℂ ℂ V
-  have _ := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
-      (M := TotalSpace ℂ V)
-  have : IsManifold 𝓘(ℝ, ℂ) ∞ X :=
-    IsManifold.restrictScalars ℝ (inferInstance : IsManifold 𝓘(ℂ, ℂ) ∞ X)
-  have : IsManifold 𝓘(ℝ, ℂ) ∞ M :=
-    IsManifold.restrictScalars ℝ (inferInstance : IsManifold 𝓘(ℂ, ℂ) ∞ M)
-  have hu' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) ∞ u := by
-    refine hhol.contMDiff ?_
-    rwa [modelWithCornersSelf_prod]
-  have hus : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) ∞ u := by
-    rwa [modelWithCornersSelf_prod] at hu'
-  obtain ⟨i, hi⟩ := A.exists_mem_dom (u x).proj
-  have hdom (y : X) : (u y).proj ∈ A.dom i := hproj x y ▸ hi
-  -- The curve in the bundle chart `i`, where its base coordinate is constant.
-  let v : X → ℂ × ℂ := fun y ↦ (A.chart i (u x).proj, (A.triv i (u y)).2)
-  have huv : u = A.totalSpaceChart i ∘ v := funext fun y ↦ by
-    have := A.totalSpaceChart_chart_triv (hdom y)
-    rw [hproj y x] at this
-    exact this.symm
-  have hv : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) ∞ v := fun y ↦ contMDiffAt_const.prodMk_space
-    (((A.triv i).contMDiffAt_iff (IB := 𝓘(ℝ, ℂ))
-      ((A.triv i).mem_source.2 (A.dom_subset_baseSet i (hdom y)))).1 (hus y)).2
-  have hmem (y : X) : v y ∈ (A.image i : Set ℂ) ×ˢ (univ : Set ℂ) :=
-    ⟨A.mem_image.2 ⟨_, hi, rfl⟩, trivial⟩
-  have hvhol (y : X) : IsPseudoholomorphicAt (ofComplexManifold ℂ X) (h.chartStructure i) v y :=
-    (h.isPseudoholomorphicAt_comp_iff ((hv y).mdifferentiableAt (by simp)) (hmem y)).1
-      (huv ▸ hhol.isPseudoholomorphicAt y)
-  have hvc := apply_eq_of_isPseudoholomorphicAt_smoothNormalModelStructure
-    (h.contDiff_coeff i).1 (h.contDiff_coeff i).2
-    (o := (complexManifoldOrientation ℂ X).reindex
-      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-    hv (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold _) hvhol x x'
-  rw [huv, Function.comp_apply, Function.comp_apply, hvc]
-
-omit [∀ x, Module ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [VectorBundle ℂ ℂ V] in
-/-- A nonconstant closed `J_N`-curve in the total space has nonconstant projection to the base,
-since a closed curve in one fibre is constant (`TauCeti.FiniteBundleAtlas.apply_eq_of_proj_eq`). -/
-theorem exists_proj_ne [CompactSpace X] [T2Space X] [PreconnectedSpace X]
-    (h : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
-      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
-    {u : X → TotalSpace ℂ V} (hu : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1 u)
-    (hhol : letI := chartedSpaceTotalSpaceProd ℂ ℂ V
-      haveI := isManifold_chartedSpaceOfModelProd (𝕜 := ℝ) (E := ℂ) (E' := ℂ) (n := ∞)
-        (M := TotalSpace ℂ V)
-      IsPseudoholomorphic (ofComplexManifold ℂ X) h.smoothNormalModelStructure u)
-    (hne : ∃ x x', u x ≠ u x') : ∃ x x', (u x).proj ≠ (u x').proj := by
-  by_contra! hc
-  obtain ⟨x, x', hxx'⟩ := hne
-  exact hxx' (A.apply_eq_of_proj_eq h hu hhol hc x x')
 
 end FiniteBundleAtlas
 

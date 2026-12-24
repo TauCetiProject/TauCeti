@@ -54,9 +54,16 @@ with `D_N s = 0`
 (`TauCeti.SmoothEmbedding.`
 `exists_diffeomorph_and_normalCauchyRiemannOperator_eq_zero_of_degree_eq_one`). So such a curve
 lies on the zero section if it meets the zero section over points of nonzero incidence sign
-(`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`). Curves
-whose projection has another degree, and all closed curves when `c₁(N)[S] < 0`, are treated in
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.NormalLine`.
+(`TauCeti.SmoothEmbedding.snd_eq_zero_of_degree_eq_one_of_normalIncidenceSign_ne_zero`).
+
+For curves of any projection degree in the total space of a line bundle, the description as the
+kernel of a pullback operator is in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Basic` and the zero count in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Compact`. For the normal line,
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.NormalLine` shows that every
+nonconstant closed curve lies on the zero section when `c₁(N)[S] < 0`, and also when `χ(S) = 0`, the
+domain has genus at most one and `D_N` is nondegenerate on the unbranched covers of `S` by the
+domain.
 
 The vanishing theorems are about graphs of `C¹` sections, and every statement here holds for every
 finite bundle atlas of `N` and every choice of coefficients of `D_N` in it.

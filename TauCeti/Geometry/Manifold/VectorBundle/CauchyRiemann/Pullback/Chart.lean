@@ -39,6 +39,8 @@ the value of `D` is the zeroth-order term
 
 * `TauCeti.FiniteBundleAtlas.triv_apply_symm_eq_chartZeroOrder`: the value of `D` on a section with
   constant fibre coordinate is given by the zeroth-order term.
+* `TauCeti.FiniteBundleAtlas.triv_formPullback_symm_eq_chartZeroOrder`: the pullback of this value
+  along a map `φ`.
 * `TauCeti.FiniteBundleAtlas.triv_cauchyRiemannOperatorPullback_apply`: the pullback operator in a
   bundle chart.
 
@@ -104,32 +106,26 @@ theorem triv_apply_symm_eq_chartZeroOrder [ContMDiffVectorBundle 1 F V 𝓘(ℝ,
 
 variable {E' H X : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E' H} [TopologicalSpace X] [ChartedSpace H X]
-  {φ : C^∞⟮I, X; 𝓘(ℝ, E), M⟯}
 
-omit [IsManifold 𝓘(ℂ, E) ∞ M] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℝ F]
-  [∀ x, Module ℂ (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [VectorBundle ℂ F V] in
-/-- Near a point over the base set of a trivialization `e`, a section of `φ*V` is the combination of
-the pullbacks of the constant sections of `e`, with the real coefficients of its fibre
-coordinate. -/
-private theorem eventually_eq_sum_smul_sectionPullback {κ : Type*} [Fintype κ] (b : Basis κ ℝ F)
-    (e : Trivialization F (TotalSpace.proj : TotalSpace F V → M)) [MemTrivializationAtlas e]
-    (σ : Π x, ((φ : X → M) *ᵖ V) x) {x : X} (hx : φ x ∈ e.baseSet) :
-    ∀ᶠ z in 𝓝 x, σ z = ∑ k, b.coord k (e ⟨φ z, σ z⟩).2 •
-      sectionPullback φ (fun y ↦ e.symm y (b k)) z := by
-  filter_upwards [φ.contMDiff.continuous.continuousAt.preimage_mem_nhds
-    (e.open_baseSet.mem_nhds hx)] with z hz
-  have h (k) : b.coord k (e ⟨φ z, σ z⟩).2 • sectionPullback φ (fun y ↦ e.symm y (b k)) z =
-      e.symmL ℝ (φ z) (b.coord k (e ⟨φ z, σ z⟩).2 • b k) := by
-    rw [map_smul, e.symmL_apply hz]
-    exact congrArg (b.coord k (e ⟨φ z, σ z⟩).2 • ·) (sectionPullback_apply φ _ z)
-  refine Eq.trans ?_ (Finset.sum_congr rfl fun k _ ↦ (h k).symm)
-  refine Eq.trans ?_ (map_sum (e.symmL ℝ (φ z)) _ _)
-  rw [show ∑ k, b.coord k (e ⟨φ z, σ z⟩).2 • b k = (e ⟨φ z, σ z⟩).2 from b.sum_repr _,
-    e.symmL_apply hz]
-  exact (e.symm_apply_apply_mk hz (σ z)).symm
+/-- **The pullback of `D s` for a constant section `s`.** Let `φ : X → M` be differentiable at `x`,
+with `φ x` in the domain of chart `i`, and let `s` be the section with constant fibre coordinate `c`
+in the trivialization of chart `i`. The fibre coordinate of the pulled-back form `φ^*(D s)` in the
+direction `v` is `Zᵢ c (dp v)`, for the zeroth-order term `Zᵢ` and the coordinate `p` of `φ` in
+chart `i`. -/
+theorem triv_formPullback_symm_eq_chartZeroOrder [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)]
+    (hD : IsRealCauchyRiemannOperator F (ofComplexManifold E M) D) {φ : X → M} {x : X}
+    (hφ : MDifferentiableAt I 𝓘(ℝ, E) φ x) {i : Fin A.n} (hx : φ x ∈ A.dom i) (c : F)
+    (v : TangentSpace I x) :
+    (A.triv i ⟨φ x, formPullback I 𝓘(ℝ, E) φ (D fun y ↦ (A.triv i).symm y c) x v⟩).2 =
+      A.chartZeroOrder D i (A.chart i (φ x)) c (mvfderiv I (A.chart i ∘ φ) x v) := by
+  have hdφ : mvfderiv I (A.chart i ∘ φ) x v =
+      mvfderiv 𝓘(ℝ, E) (A.chart i) (φ x) (mfderiv I 𝓘(ℝ, E) φ x v) :=
+    mvfderiv_comp_apply x (mdifferentiableAt_atlas (chart_mem_atlas E (A.center i))
+      (A.dom_subset_chart_source i hx)) hφ v
+  rw [hdφ, ← A.triv_apply_symm_eq_chartZeroOrder hD hx]
+  exact congrArg (fun u : V (φ x) ↦ (A.triv i ⟨φ x, u⟩).2) (formPullback_apply _ x v)
 
-variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] [IsManifold I ∞ X]
+variable {φ : C^∞⟮I, X; 𝓘(ℝ, E), M⟯} [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)] [IsManifold I ∞ X]
   {j : SmoothAlmostComplexStructure I X}
 
 /-- **The pullback operator in a bundle chart.** Let `φ : X → M` be a smooth pseudoholomorphic map,
@@ -162,41 +158,43 @@ theorem triv_cauchyRiemannOperatorPullback_apply
     (L k).differentiableAt.comp_mdifferentiableAt hw
   have hdg (k) (u : TangentSpace I x) : mvfderiv I (L k ∘ w) x u = L k (mvfderiv I w x u) :=
     (L k).mvfderiv_comp_apply hw u
+  -- Expand `σ` in the pullbacks of the constant sections of `e`, and `(φ*D) σ` accordingly.
   have hsum := hD.cauchyRiemannOperatorPullback_eq_sum hφ Finset.univ (fun k _ ↦ hg k)
     (fun k _ ↦ Manifold.mdifferentiableAt_symm_of_mem_baseSet (b k) hb)
-    (eventually_eq_sum_smul_sectionPullback b e σ hb)
+    (Manifold.eventually_eq_sum_repr_smul_sectionPullback b e σ
+      φ.contMDiff.continuous.continuousAt hb)
+  -- Read the terms through the trivialization at `φ x`, a real and complex linear map `T`.
   let T : ((φ : X → M) *ᵖ V) x →L[ℝ] F := e.continuousLinearMapAt ℝ (φ x)
   have hT (u : V (φ x)) : T u = (e ⟨φ x, u⟩).2 := congrFun (e.coe_linearMapAt_of_mem hb) u
   have hTI (u : ((φ : X → M) *ᵖ V) x) : T (Complex.I • u) = Complex.I • T u := by
-    have h := map_smul (e.continuousLinearMapAt ℂ (φ x)) Complex.I u
-    have h' (u : V (φ x)) : e.continuousLinearMapAt ℂ (φ x) u = (e ⟨φ x, u⟩).2 :=
-      congrFun (e.coe_linearMapAt_of_mem hb) u
-    exact (hT _).trans ((h' _).symm.trans (h.trans (congrArg _ ((h' _).trans (hT u).symm))))
+    have hTC (u : V (φ x)) : T u = e.continuousLinearMapAt ℂ (φ x) u :=
+      (hT u).trans (congrFun (e.coe_linearMapAt_of_mem hb) u).symm
+    calc T (Complex.I • u) = e.continuousLinearMapAt ℂ (φ x) (Complex.I • u) := hTC _
+      _ = Complex.I • e.continuousLinearMapAt ℂ (φ x) u := map_smul _ _ _
+      _ = Complex.I • T u := congrArg _ (hTC u).symm
   have hTs (k) : T (sectionPullback φ (fun y ↦ e.symm y (b k)) x) = b k :=
     (congrArg T (sectionPullback_apply φ _ x)).trans
       ((hT _).trans (congrArg Prod.snd (e.apply_mk_symm hb (b k))))
-  have hdφ : mvfderiv I (A.chart i ∘ φ) x v =
-      mvfderiv 𝓘(ℝ, E) (A.chart i) (φ x) (mfderiv I 𝓘(ℝ, E) φ x v) :=
-    mvfderiv_comp_apply x (mdifferentiableAt_atlas (chart_mem_atlas E (A.center i))
-      (A.dom_subset_chart_source i hx)) (φ.contMDiff.mdifferentiableAt (by simp)) v
   have h1 (k) : T (formPullback I 𝓘(ℝ, E) φ (D fun y ↦ e.symm y (b k)) x v) =
-      A.chartZeroOrder D i (A.chart i (φ x)) (b k) (mvfderiv I (A.chart i ∘ φ) x v) := by
-    rw [hdφ, ← A.triv_apply_symm_eq_chartZeroOrder hD hx]
-    exact (congrArg T (formPullback_apply _ x v)).trans (hT _)
+      A.chartZeroOrder D i (A.chart i (φ x)) (b k) (mvfderiv I (A.chart i ∘ φ) x v) :=
+    (hT _).trans (A.triv_formPullback_symm_eq_chartZeroOrder hD
+      (φ.contMDiff.mdifferentiable (by simp) x) hx (b k) v)
   have h2 (k) : T (j.dbarSMulRight (L k ∘ w) (sectionPullback φ fun y ↦ e.symm y (b k)) x v) =
       (2⁻¹ : ℝ) • (L k (mvfderiv I w x v) • b k +
         Complex.I • L k (mvfderiv I w x (j x v)) • b k) := by
     rw [dbarSMulRight_apply, map_smul, map_add, map_smul, map_smul, hTI, hTs, hdg, hdg,
       smul_comm Complex.I]
-  rw [hsum]
+  -- The zeroth-order term, by linearity in the fibre coordinate `w x`.
+  have h3 : ∑ k, L k (w x) • A.chartZeroOrder D i (A.chart i (φ x)) (b k)
+      (mvfderiv I (A.chart i ∘ φ) x v) =
+      A.chartZeroOrder D i (A.chart i (φ x)) (w x) (mvfderiv I (A.chart i ∘ φ) x v) := by
+    conv_rhs => rw [← hL (w x)]
+    simp only [map_sum, map_smul, sum_apply, smul_apply]
+  -- Sum the two kinds of terms separately.
   refine (hT _).symm.trans ?_
-  rw [sum_apply, map_sum]
-  simp only [add_apply, smul_apply, map_add, map_smul, h1, h2]
-  rw [Finset.sum_add_distrib, ← Finset.smul_sum, Finset.sum_add_distrib, ← Finset.smul_sum, hL, hL,
-    add_comm]
-  congr 1
-  conv_rhs => rw [← hL (e ⟨φ x, σ x⟩).2]
-  simp only [map_sum, map_smul, sum_apply, smul_apply]
-  rfl
+  rw [hsum, sum_apply, map_sum]
+  simp only [add_apply, smul_apply, map_add, map_smul, h1, h2, Function.comp_apply,
+    Finset.sum_add_distrib, ← Finset.smul_sum, hL, h3]
+  exact add_comm _ _
 
 end TauCeti.FiniteBundleAtlas
