@@ -100,7 +100,8 @@ def modeBasis : Basis (ι × ℤ) k (LieAlgebra.loopAlgebra k ℤ L) :=
   ((AddMonoidAlgebra.basis ℤ k).tensorProduct b).reindex
     ((Equiv.prodComm ℤ ι).trans ((Equiv.refl ι).prodCongr (Equiv.subLeft (-1))))
 
-@[simp]
+/-- The vector of the mode basis at `(i, j)` is `t^(-1-j) ⊗ b i`. This is not a simp lemma, because
+`Basis.repr_self` and `Basis.constr_basis` are stated in terms of `modeBasis b p`. -/
 theorem modeBasis_apply (p : ι × ℤ) :
     modeBasis b p = AddMonoidAlgebra.single (-1 - p.2) 1 ⊗ₜ b p.1 := by
   obtain ⟨i, j⟩ := p
@@ -121,9 +122,9 @@ theorem modeBasis_repr_apply (u : LieAlgebra.loopAlgebra k ℤ L) (p : ι × ℤ
       FunLike.evalLinearMap_apply]
     by_cases hj : j' = j
     · subst hj
-      simp [Finsupp.single_apply]
+      simp [modeBasis_apply, Finsupp.single_apply]
     · have hj' : (-1 - j' : ℤ) ≠ -1 - j := by omega
-      simp [hj, HahnSeries.coeff_single_of_ne hj'.symm]
+      simp [modeBasis_apply, hj, HahnSeries.coeff_single_of_ne hj'.symm]
   exact LinearMap.congr_fun h u
 
 /-- The linear polynomial attached to a polynomial current of order at least `N` vanishes in the
@@ -167,8 +168,8 @@ theorem proj_hamiltonian_eq_zero {N : ℕ} {x : currentAlgebra k L}
     (hx : x ∈ orderSubmodule k L N) : proj N (hamiltonian b x) = 0 := by
   rw [proj_hamiltonian, trunc_eq_zero_of_mem_orderSubmodule k L hx, map_zero, map_zero, map_zero]
 
-/-- On polynomial currents, `H` is the linear polynomial in the coordinates. -/
-@[simp]
+/-- On polynomial currents, `H` is the linear polynomial in the coordinates. This is not a simp
+lemma, because the brackets and values of linear functions are stated in terms of `H`. -/
 theorem hamiltonian_ofLoop (u : LieAlgebra.loopAlgebra k ℤ L) :
     hamiltonian b (ofLoop k L u) = ofMvPolynomial ι k ((modeBasis b).constr k X u) := by
   ext N : 1
@@ -384,7 +385,7 @@ theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
     refine (modeBasis b).ext fun p ↦ ?_
     simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, AlgHom.toLinearMap_apply,
       hamiltonian_ofLoop, Basis.constr_basis, ofMvPolynomial_X, evalConnection_coord]
-    simp [residueProductPairing_single_tmul_right]
+    simp [modeBasis_apply, residueProductPairing_single_tmul_right]
   -- Both sides kill the currents of order at least `N`.
   have hx := sub_ofLoop_trunc_mem_orderSubmodule k L N x
   have hx₀ : evalConnection b κ A (hamiltonian b (x - ofLoop k L (trunc k L N x))) = 0 := by
@@ -430,6 +431,17 @@ theorem evalFirstOrder_coord (A B : currentAlgebra k L) (i : ι) (j : ℤ) :
     evalFirstOrder b κ A B (coord i j) =
       inl (κ (coeff k L j A) (b i)) + inr (κ (coeff k L j B) (b i)) := by
   simp [evalFirstOrder]
+
+/-- Modulo `ε`, evaluation at the first-order deformation `d + (A + ε B) dt` is evaluation at the
+connection `d + A dt`. -/
+@[simp]
+theorem fst_evalFirstOrder (A B : currentAlgebra k L) (f : LaurentCoordinateAlgebra ι k) :
+    (evalFirstOrder b κ A B f).fst = evalConnection b κ A f := by
+  rw [← fstHom_apply k k k, evalFirstOrder, ← AlgHom.comp_apply, ← LaurentCoordinateAlgebra.eval_map,
+    evalConnection]
+  congr 2
+  ext i j
+  simp
 
 variable (κ) in
 /-- Evaluation at a first-order deformation is continuous, for any topology on the dual numbers. -/

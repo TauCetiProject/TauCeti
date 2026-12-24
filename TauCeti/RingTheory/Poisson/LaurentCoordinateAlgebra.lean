@@ -170,10 +170,24 @@ theorem extendPoisson_ofMvPolynomial (f g : MvPolynomial (ι × ℤ) k) :
     .induced (ofMvPolynomial ι k) inferInstance
   PoissonBracket.extend_apply_apply ..
 
+/-- The bracket of a coordinate and a polynomial. -/
+@[simp]
+theorem extendPoisson_coord_ofMvPolynomial (i : ι) (j : ℤ) (g : MvPolynomial (ι × ℤ) k) :
+    extendPoisson hπ (coord i j) (ofMvPolynomial ι k g) = ofMvPolynomial ι k (π (X (i, j)) g) := by
+  simpa only [ofMvPolynomial_X] using extendPoisson_ofMvPolynomial hπ (X (i, j)) g
+
+/-- The bracket of a polynomial and a coordinate. -/
+@[simp]
+theorem extendPoisson_ofMvPolynomial_coord (f : MvPolynomial (ι × ℤ) k) (i : ι) (j : ℤ) :
+    extendPoisson hπ (ofMvPolynomial ι k f) (coord i j) = ofMvPolynomial ι k (π f (X (i, j))) := by
+  simpa only [ofMvPolynomial_X] using extendPoisson_ofMvPolynomial hπ f (X (i, j))
+
 /-- The bracket of two coordinates. -/
-theorem extendPoisson_coord_coord (p q : ι × ℤ) :
-    extendPoisson hπ (coord p.1 p.2) (coord q.1 q.2) = ofMvPolynomial ι k (π (X p) (X q)) := by
-  simpa only [ofMvPolynomial_X] using extendPoisson_ofMvPolynomial hπ (X p) (X q)
+@[simp]
+theorem extendPoisson_coord_coord (i i' : ι) (j j' : ℤ) :
+    extendPoisson hπ (coord i j) (coord i' j') =
+      ofMvPolynomial ι k (π (X (i, j)) (X (i', j'))) := by
+  simpa only [ofMvPolynomial_X] using extendPoisson_ofMvPolynomial hπ (X (i, j)) (X (i', j'))
 
 /-- The inclusion of the polynomials is a Poisson homomorphism. -/
 theorem isPoissonHom_ofMvPolynomial :

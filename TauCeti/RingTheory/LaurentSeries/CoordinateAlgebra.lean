@@ -334,7 +334,6 @@ def stageLift (N : ℕ) : Stage ι k N →ₐ[k] LaurentCoordinateAlgebra ι k :
 
 /-- On the polynomials in the coordinates `q_(i,j)` with `j ≥ -N`, the map `ofMvPolynomial` is the
 polynomial section of the projection to the stage `N`. -/
-@[simp]
 theorem ofMvPolynomial_rename_val {N : ℕ} (x : Stage ι k N) :
     ofMvPolynomial ι k (rename Subtype.val x) = stageLift N x :=
   (rfl)

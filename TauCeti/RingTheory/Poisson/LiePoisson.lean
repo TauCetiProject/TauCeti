@@ -80,22 +80,25 @@ noncomputable def liePoisson : PoissonBracket R (MvPolynomial σ R) :=
       simp only [map_add, map_zero, map_neg] at h₁ h₂
       linear_combination h₁ + h₂
 
+/-- The bracket of a variable and a linear function. -/
+@[simp]
+theorem liePoisson_X_constr (s : σ) (v : L) :
+    liePoisson b ω hω hcocycle (X s) (b.constr R X v) = b.constr R X ⁅b s, v⁆ + C (ω (b s) v) := by
+  rw [liePoisson, mvPolynomial_X, mkDerivation_constr]
+
 /-- The bracket of two linear functions. -/
 @[simp]
 theorem liePoisson_constr_constr (u v : L) :
     liePoisson b ω hω hcocycle (b.constr R X u) (b.constr R X v) =
       b.constr R X ⁅u, v⁆ + C (ω u v) := by
-  -- For a basis vector `u` the bracket with `ℓ_u = X_s` is the derivation prescribed on variables;
-  -- exchanging the arguments extends this to all `u`.
-  have hX (s : σ) (w : L) : liePoisson b ω hω hcocycle (X s) (b.constr R X w) =
-      b.constr R X ⁅b s, w⁆ + C (ω (b s) w) := by
-    rw [liePoisson, mvPolynomial_X, mkDerivation_constr]
+  -- For a basis vector `u` this is `liePoisson_X_constr`; exchanging the arguments extends it to
+  -- all `u`.
   have h : (liePoisson b ω hω hcocycle (b.constr R X v)).toLinearMap ∘ₗ b.constr R X =
       b.constr R X ∘ₗ LieModule.toEnd R L L v + Algebra.linearMap R _ ∘ₗ ω v :=
     b.ext fun s ↦ by
       simp only [LinearMap.comp_apply, Derivation.coeFn_coe, Basis.constr_basis,
         LinearMap.add_apply, LieModule.toEnd_apply_apply, Algebra.linearMap_apply, algebraMap_eq]
-      rw [← apply_skew, hX, ← lie_skew, ← hω.neg_eq v, map_neg, map_neg]
+      rw [← apply_skew, liePoisson_X_constr, ← lie_skew, ← hω.neg_eq v, map_neg, map_neg]
       ring
   have h' := LinearMap.congr_fun h u
   simp only [LinearMap.comp_apply, Derivation.coeFn_coe, LinearMap.add_apply,
@@ -103,10 +106,17 @@ theorem liePoisson_constr_constr (u v : L) :
   rw [← apply_skew, h', ← lie_skew, ← hω.neg_eq u, map_neg, map_neg]
   ring
 
+/-- The bracket of a linear function and a variable. -/
+@[simp]
+theorem liePoisson_constr_X (u : L) (t : σ) :
+    liePoisson b ω hω hcocycle (b.constr R X u) (X t) = b.constr R X ⁅u, b t⁆ + C (ω u (b t)) := by
+  simpa only [Basis.constr_basis] using liePoisson_constr_constr b ω hω hcocycle u (b t)
+
 /-- The bracket of two variables. -/
+@[simp]
 theorem liePoisson_X_X (s t : σ) :
     liePoisson b ω hω hcocycle (X s) (X t) = b.constr R X ⁅b s, b t⁆ + C (ω (b s) (b t)) := by
-  simpa only [Basis.constr_basis] using liePoisson_constr_constr b ω hω hcocycle (b s) (b t)
+  simpa only [Basis.constr_basis] using liePoisson_X_constr b ω hω hcocycle s (b t)
 
 /-- The Lie–Poisson bracket is determined by its values on linear functions. -/
 theorem eq_liePoisson_iff {π : PoissonBracket R (MvPolynomial σ R)} :
