@@ -27,6 +27,7 @@ zero of `P` is disjoint, `P = M₊` for a monoid `M`, then `B^cy(M₊) = B^cy(M)
 
 * `TauCeti.reducedCyclicBar P`: the reduced cyclic bar construction, a cyclic object of `Pointed`.
 * `TauCeti.reducedCyclicBar.mk x`: the simplex given by a tuple `x`.
+* `TauCeti.reducedCyclicBar.objIso`: the identification of the simplices with a smash power.
 * `TauCeti.reducedCyclicBar.elim`: the function out of the simplices with given values at the
   basepoint and at the tuples of nonzero elements.
 * `TauCeti.reducedCyclicBarMap φ`: the morphism induced by a homomorphism of monoids with zero.
@@ -126,6 +127,21 @@ lemma map_toCyclic_map_mk {a b : ParacyclicCategory} (f : a ⟶ b) (x : Fin (b.l
       mk (a := toCyclic.obj a) (barMap f x) :=
   smashBarMap_mk f x
 
+/-- The pointed set of simplices of `B^cy(P)` over an object `a` of `Λ` is a smash power of `P`. -/
+def objIso (a : CyclicCategoryᵒᵖ) :
+    (reducedCyclicBar P).obj a ≅ (Pointed.of (0 : P)).smashPow (Fin (a.unop.len + 1)) :=
+  .refl _
+
+@[simp]
+lemma objIso_hom_mk (x : Fin (a.len + 1) → P) :
+    (objIso (op a)).hom.toFun (mk x) = Pointed.smashPow.mk (X := Pointed.of (0 : P)) x :=
+  (rfl)
+
+@[simp]
+lemma objIso_inv_mk (x : Fin (a.len + 1) → P) :
+    (objIso (op a)).inv.toFun (Pointed.smashPow.mk (X := Pointed.of (0 : P)) x) = mk x :=
+  (rfl)
+
 /-- The function out of a degree of the reduced cyclic bar construction with value `d` at the
 basepoint and value `F x` at the class of a tuple `x` of nonzero elements. -/
 def elim {β : Sort*} (d : β) (F : (Fin (a.len + 1) → P) → β) :
@@ -215,6 +231,17 @@ lemma reducedCyclicBarMap_app_mk (φ : P →*₀ Q) {a : CyclicCategory} (x : Fi
     ((reducedCyclicBarMap φ).app (op a)).toFun (mk x) = mk (φ ∘ x) := by
   rw [reducedCyclicBarMap, ConnesCyclicObject.homMk_app]
   exact reducedCyclicBarMapApp_mk φ x
+
+/-- In every degree, `reducedCyclicBarMap φ` is the smash power of the pointed map `φ`. -/
+@[reassoc]
+lemma reducedCyclicBarMap_app_comp_objIso_hom (φ : P →*₀ Q) (a : CyclicCategoryᵒᵖ) :
+    (reducedCyclicBarMap φ).app a ≫ (objIso a).hom =
+      (objIso a).hom ≫ Pointed.smashPow.map (X := Pointed.of (0 : P)) (Y := Pointed.of (0 : Q))
+        (Fin (a.unop.len + 1)) ⟨φ, map_zero φ⟩ := by
+  obtain ⟨a⟩ := a
+  refine hom_ext fun x ↦ ?_
+  simp only [Pointed.Hom.comp_toFun', Function.comp_apply, reducedCyclicBarMap_app_mk,
+    objIso_hom_mk, Pointed.smashPow.map_mk]
 
 @[simp]
 lemma reducedCyclicBarMap_id : reducedCyclicBarMap (.id P) = 𝟙 (reducedCyclicBar P) := by
@@ -312,6 +339,26 @@ def reducedCyclicBarWithZeroPUnitIso :
   (cyclicBarWithZeroIso PUnit).symm ≪≫
     Functor.isoWhiskerRight (cyclicBarIsoOfSubsingleton PUnit) typeToPointed ≪≫
       Functor.constComp _ _ _
+
+@[simp]
+lemma reducedCyclicBarWithZeroPUnitIso_hom_app_mk (a : CyclicCategory)
+    (x : Fin (a.len + 1) → PUnit.{u + 1}) :
+    (reducedCyclicBarWithZeroPUnitIso.hom.app (op a)).toFun
+      (mk fun i ↦ (x i : WithZero PUnit.{u + 1})) = some PUnit.unit := by
+  simp only [reducedCyclicBarWithZeroPUnitIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.constComp_hom_app,
+    Category.comp_id, Pointed.Hom.comp_toFun', Function.comp_apply, cyclicBarWithZeroIso_inv_app_mk]
+  -- `typeToPointed.map g` sends `some x` to `some (g x)` by definition.
+  exact congrArg some (Subsingleton.elim (α := PUnit) _ _)
+
+@[simp]
+lemma reducedCyclicBarWithZeroPUnitIso_inv_app_some (a : CyclicCategory) :
+    (reducedCyclicBarWithZeroPUnitIso.inv.app (op a)).toFun (some PUnit.unit) =
+      mk fun _ ↦ ((PUnit.unit : PUnit.{u + 1}) : WithZero PUnit.{u + 1}) := by
+  have h := congrFun (congrArg Pointed.Hom.toFun
+    (reducedCyclicBarWithZeroPUnitIso.hom_inv_id_app (op a))) (mk fun _ ↦ (PUnit.unit : PUnit))
+  rwa [Pointed.Hom.comp_toFun', Pointed.Hom.id_toFun', Function.comp_apply, id_eq,
+    reducedCyclicBarWithZeroPUnitIso_hom_app_mk] at h
 
 end WithZero
 
