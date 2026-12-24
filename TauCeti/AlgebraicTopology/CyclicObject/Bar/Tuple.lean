@@ -105,13 +105,13 @@ lemma periodicExtension_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) (i : �
     have hf (i : ℤ) : f (i + ((a.len + 1 : ℕ) : ℤ)) = f i + ((b.len + 1 : ℕ) : ℤ) := by
       simpa using map_add_mul_len f i 1
     simp only [add_sub_right_comm i, hf, add_right_comm _ _ (1 : ℤ),
-      (periodic_periodicExtension x).map_range_add_add]
+      (periodic_periodicExtension x).map_intRange_add_add]
   exact (congrArg (periodicExtension · i) (funext (barMap_apply f x))).trans
     (congrFun (periodicExtension_comp_natCast h) i)
 
 /-- The product of the periodic extension of `barMap f x` over `(i, j]` is the product of the
 periodic extension of `x` over `(f i, f j]`. -/
-lemma prod_map_range_periodicExtension_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) (i j : ℤ) :
+lemma prod_map_intRange_periodicExtension_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) (i j : ℤ) :
     ((Int.range (i + 1) (j + 1)).map (periodicExtension (barMap f x))).prod =
       ((Int.range (f i + 1) (f j + 1)).map (periodicExtension x)).prod := by
   rcases le_total j i with hij | hij
@@ -139,7 +139,7 @@ lemma barMap_id (x : Fin (a.len + 1) → M) : barMap (𝟙 a) x = x := by
 lemma barMap_comp (f : a ⟶ b) (g : b ⟶ c) (x : Fin (c.len + 1) → M) :
     barMap (f ≫ g) x = barMap f (barMap g x) := by
   ext j
-  exact (prod_map_range_periodicExtension_barMap g x _ _).symm
+  exact (prod_map_intRange_periodicExtension_barMap g x _ _).symm
 
 /-- Morphisms of `Λ_∞` with the same image in `Λ` act in the same way on tuples. -/
 lemma barMap_eq_of_homRel {f g : a ⟶ b} (h : homRel f g) (x : Fin (b.len + 1) → M) :
@@ -149,7 +149,7 @@ lemma barMap_eq_of_homRel {f g : a ⟶ b} (h : homRel f g) (x : Fin (b.len + 1) 
   have hx : Function.Periodic (periodicExtension x) (k * ((b.len : ℤ) + 1)) := by
     simpa using (periodic_periodicExtension x).int_mul k
   rw [barMap_apply, barMap_apply, hk, hk, add_right_comm (f (_ - 1)), add_right_comm (f (j : ℕ)),
-    hx.map_range_add_add]
+    hx.map_intRange_add_add]
 
 /-- A homomorphism of monoids commutes with the action of `Λ_∞` on tuples. -/
 lemma comp_barMap {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (f : a ⟶ b)
@@ -240,10 +240,10 @@ lemma prod_barMap (f : a ⟶ b) (x : Fin (b.len + 1) → M) : ∏ j, barMap f x 
   have key {n : ℕ} (y : Fin (n + 1) → M) (u : ℤ) :
       ∏ i, y i =
         ((Int.range (u + 1) (u + 1 * ((n : ℤ) + 1) + 1)).map (periodicExtension y)).prod := by
-    have h := (periodic_periodicExtension y).prod_map_range_add (u + 1)
+    have h := (periodic_periodicExtension y).prod_map_intRange_add (u + 1)
     rw [add_right_comm, Nat.cast_succ] at h
     simpa using h.symm
-  rw [key _ (-1), prod_map_range_periodicExtension_barMap, map_add_mul_len, ← key]
+  rw [key _ (-1), prod_map_intRange_periodicExtension_barMap, map_add_mul_len, ← key]
 
 end CommMonoid
 

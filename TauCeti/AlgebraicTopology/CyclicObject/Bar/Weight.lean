@@ -107,21 +107,15 @@ lemma weight_map (w : PointedMonoidWeight P W) ⦃a b : CyclicCategoryᵒᵖ⦄ 
       ((w.sum_barMap f x hf).trans (weight_mk w hx).symm))
 
 /-- The weight `m` part `B^cy(P; m)` of the reduced cyclic bar construction: the basepoint and the
-tuples of nonzero elements of total weight `m`. -/
-def weightPart (w : PointedMonoidWeight P W) (m : W) : ConnesCyclicObject Pointed.{u} :=
+tuples of nonzero elements of total weight `m`. It is an abbreviation, so that the lemmas on
+`Pointed.wedgeSummand` and `Pointed.wedgeSummandι` apply, for example that the inclusion into
+`B^cy(P)` is injective. -/
+abbrev weightPart (w : PointedMonoidWeight P W) (m : W) : ConnesCyclicObject Pointed.{u} :=
   Pointed.wedgeSummand (weight w) (weight_map w) m
 
 /-- The inclusion of the weight `m` part into the reduced cyclic bar construction. -/
-def weightPartι (w : PointedMonoidWeight P W) (m : W) : weightPart w m ⟶ reducedCyclicBar P :=
+abbrev weightPartι (w : PointedMonoidWeight P W) (m : W) : weightPart w m ⟶ reducedCyclicBar P :=
   Pointed.wedgeSummandι (weight w) (weight_map w) m
-
-/-- In every degree, the inclusion of the weight `m` part is injective. -/
-lemma weightPartι_app_injective (w : PointedMonoidWeight P W) (m : W) (a : CyclicCategoryᵒᵖ) :
-    Function.Injective ((weightPartι w m).app a).toFun :=
-  Pointed.wedgeSummandι_app_injective _ _ m a
-
-instance (w : PointedMonoidWeight P W) (m : W) : Mono (weightPartι w m) :=
-  inferInstanceAs (Mono (Pointed.wedgeSummandι (weight w) (weight_map w) m))
 
 /-- **The weight decomposition.** The reduced cyclic bar construction is the coproduct of its weight
 parts in cyclic pointed sets, that is, their wedge. -/
