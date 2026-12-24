@@ -103,8 +103,8 @@ variable (V : Type*) [AddCommGroup V] [Module R V] [Module ℚ V]
 vanishes on currents of nonnegative order. -/
 def congruenceLieAction (N : ℕ) : 𝔩[N] →ₗ⁅ℚ⁆ Module.End R V where
   toLinearMap := AddMonoidHom.toRatLinearMap <|
-    (envelopingAction (M := V) Φ hΦ hΦs a ∘ₗ (tangentToCurrent R H).toLinearMap).toAddMonoidHom.comp
-      (𝔩[N]).toSubmodule.subtype.toAddMonoidHom
+    AddMonoidHom.mk' (fun d : 𝔩[N] ↦ envelopingAction (M := V) Φ hΦ hΦs a (tangentToCurrent R H d))
+      fun d e ↦ by simp only [LieSubmodule.coe_add, map_add]
   map_lie' {d e} := by
     have h0 (d : 𝔩[N]) : tangentToCurrent R H d ∈ orderSubmodule R 𝔤 0 := by
       rw [← range_tangentToCurrent]
@@ -113,15 +113,19 @@ def congruenceLieAction (N : ℕ) : 𝔩[N] →ₗ⁅ℚ⁆ Module.End R V where
       (tangentToCurrent R H e)
     rw [residuePairing_eq_zero_of_mem_orderSubmodule_zero R 𝔤 Φ (h0 d) (h0 e), mul_zero, map_zero,
       add_zero, ← LieHom.map_lie] at h
-    exact h.symm
+    simpa only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, AddMonoidHom.coe_toRatLinearMap,
+      AddMonoidHom.mk'_apply, LieIdeal.coe_bracket_of_module, LieSubmodule.coe_bracket,
+      LieRing.of_associative_ring_bracket] using h.symm
 
 variable {Φ hΦ hΦs a V} {N : ℕ}
 
 /-- A tangent vector acts by its current. -/
 @[simp]
 theorem congruenceLieAction_apply (d : 𝔩[N]) (v : V) :
-    congruenceLieAction Φ hΦ hΦs a V N d v = envelopingι c a (tangentToCurrent R H d) • v :=
-  envelopingAction_apply Φ hΦ hΦs a _ v
+    congruenceLieAction Φ hΦ hΦs a V N d v = envelopingι c a (tangentToCurrent R H d) • v := by
+  rw [← LieHom.coe_toLinearMap]
+  simp only [congruenceLieAction, AddMonoidHom.coe_toRatLinearMap, AddMonoidHom.mk'_apply,
+    envelopingAction_apply]
 
 /-- Powers of the operator of a tangent vector are the operators of the powers of its current. -/
 @[simp]
@@ -199,8 +203,9 @@ theorem congruenceAction_congruenceLoopExpEquiv
     (d : 𝔩[N]) :
     congruenceAction hV (congruenceLoopExpEquiv R H R (NeZero.ne N) d) =
       (locallyNilpotentExp (congruenceLieAction Φ hΦ hΦs a V N d)
-        ((isCongruenceIntegrable_congruenceLieAction hV).exists_pow_apply_eq_zero d)).toLinearMap :=
-  congruenceRepresentation_congruenceLoopExpEquiv _ d
+        ((isCongruenceIntegrable_congruenceLieAction hV).exists_pow_apply_eq_zero
+          d)).toLinearMap := by
+  rw [congruenceAction_eq_congruenceRepresentation, congruenceRepresentation_congruenceLoopExpEquiv]
 
 /-- The Lie algebra action is recovered from the group action: the operator of the current of `d` is
 the logarithm of the operator of `exp d`. -/
@@ -210,8 +215,9 @@ theorem locallyUnipotentLog_congruenceAction
     (h : ∀ v, ∃ n : ℕ, ((congruenceAction hV
       (congruenceLoopExpEquiv R H R (NeZero.ne N) d) - 1) ^ n) v = 0) :
     locallyUnipotentLog (congruenceAction hV (congruenceLoopExpEquiv R H R (NeZero.ne N) d)) h =
-      congruenceLieAction Φ hΦ hΦs a V N d :=
-  locallyUnipotentLog_congruenceRepresentation _ d h
+      congruenceLieAction Φ hΦ hΦs a V N d := by
+  simp only [congruenceAction_eq_congruenceRepresentation,
+    locallyUnipotentLog_congruenceRepresentation]
 
 /-- **The finite exponential formula.** If the `n`-th power of the current `u` of `d` kills `v`, the
 loop `exp d` sends `v` to `∑_{i < n} (i!)⁻¹ uⁱ v`. -/
@@ -231,16 +237,18 @@ by the currents of order at least `N`. -/
 theorem congruenceAction_apply_eq_self
     (hV : Submodule.span U {v : V | ∀ u ∈ orderSubmodule R 𝔤 N, envelopingι c a u • v = 0} = ⊤)
     {M : ℕ} {v : V} (hv : ∀ u ∈ orderSubmodule R 𝔤 M, envelopingι c a u • v = 0) {g : K[N]}
-    (hg : (g : WithConv (H →ₐ[R] R⟦X⟧)) ∈ K[M]) : congruenceAction hV g v = v :=
-  congruenceRepresentation_apply_eq_self _ (fun d hd ↦ by
+    (hg : (g : WithConv (H →ₐ[R] R⟦X⟧)) ∈ K[M]) : congruenceAction hV g v = v := by
+  rw [congruenceAction_eq_congruenceRepresentation]
+  exact congruenceRepresentation_apply_eq_self _ (fun d hd ↦ by
     rw [congruenceLieAction_apply, hv _ (tangentToCurrent_mem_orderSubmodule_iff.2 hd)]) hg
 
 /-- An `R`-submodule stable under the currents of order at least `N` is stable under `K_N(R)`. -/
 theorem congruenceAction_apply_mem
     (hV : Submodule.span U {v : V | ∀ u ∈ orderSubmodule R 𝔤 N, envelopingι c a u • v = 0} = ⊤)
     {W : Submodule R V} (hW : ∀ u ∈ orderSubmodule R 𝔤 N, ∀ w ∈ W, envelopingι c a u • w ∈ W)
-    (g : K[N]) {w : V} (hw : w ∈ W) : congruenceAction hV g w ∈ W :=
-  congruenceRepresentation_apply_mem _ (fun d w hw ↦ by
+    (g : K[N]) {w : V} (hw : w ∈ W) : congruenceAction hV g w ∈ W := by
+  rw [congruenceAction_eq_congruenceRepresentation]
+  exact congruenceRepresentation_apply_mem _ (fun d w hw ↦ by
     rw [congruenceLieAction_apply]
     exact hW _ (tangentToCurrent_mem_orderSubmodule_iff.2 d.property) w hw) g hw
 
@@ -264,8 +272,11 @@ theorem isIntertwiningMap_congruenceAction {V' : Type*} [AddCommGroup V'] [Modul
     (hV' : Submodule.span U {v : V' | ∀ u ∈ orderSubmodule R 𝔤 N, envelopingι c a u • v = 0} = ⊤)
     (T : V →ₗ[U] V') :
     Representation.IsIntertwiningMap (congruenceAction hV) (congruenceAction hV')
-      (T.restrictScalars R) :=
-  (isIntertwiningMap_congruenceRepresentation_iff _ _ _).2 fun d v ↦ by simp
+      (T.restrictScalars R) := by
+  rw [congruenceAction_eq_congruenceRepresentation, congruenceAction_eq_congruenceRepresentation,
+    isIntertwiningMap_congruenceRepresentation_iff]
+  intro d v
+  simp
 
 /-- **Compatibility in `N`.** For `N ≤ N'`, the action of `K_N'(R)` is the restriction of the action
 of `K_N(R)`. -/
@@ -275,7 +286,8 @@ theorem congruenceAction_inclusion {N' : ℕ} [NeZero N'] (h : N ≤ N')
     (g : K[N']) :
     congruenceAction hV
         (Subgroup.inclusion (congruenceSubgroup_span_X_pow_antitone R H R h) g) =
-      congruenceAction hV' g :=
-  congruenceRepresentation_inclusion _ h _ (fun d ↦ LinearMap.ext fun v ↦ by simp) g
+      congruenceAction hV' g := by
+  rw [congruenceAction_eq_congruenceRepresentation, congruenceAction_eq_congruenceRepresentation]
+  exact congruenceRepresentation_inclusion _ h _ (fun d ↦ LinearMap.ext fun v ↦ by simp) g
 
 end TauCeti.CurrentAlgebra

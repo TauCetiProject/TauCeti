@@ -93,8 +93,10 @@ variable {R H}
 theorem tangentScalarExtensionEquiv_tangentToCurrent
     (d : Derivation R H (CounitAlgebra R H R⟦X⟧)) :
     Derivation.tangentScalarExtensionEquiv (R := R) (A := H) (B := R⸨X⸩) (tangentToCurrent R H d) =
-      Derivation.mapValue (ofPowerSeriesAlg ℤ R) d :=
-  LinearEquiv.apply_symm_apply _ _
+      Derivation.mapValue (ofPowerSeriesAlg ℤ R) d := by
+  rw [← LieHom.coe_toLinearMap]
+  simp only [tangentToCurrent, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
 
 /-- The coefficients of a current `u` are read off from the values of the tangent vector with values
 in `R((t))` which it represents. -/
@@ -194,8 +196,8 @@ def congruenceTangentEquiv (N : ℕ) : 𝔩[N] ≃ₗ[R] orderLieSubalgebra R �
   LinearEquiv.ofBijective
     { toFun (d : 𝔩[N]) := (⟨tangentToCurrent R H d, (mem_orderLieSubalgebra R 𝔤 N _).2
         (tangentToCurrent_mem_orderSubmodule_iff.2 d.property)⟩ : orderLieSubalgebra R 𝔤 N)
-      map_add' d e := Subtype.ext (map_add (tangentToCurrent R H) _ _)
-      map_smul' r d := Subtype.ext (map_smul (tangentToCurrent R H) r _) }
+      map_add' d e := Subtype.ext <| by simp
+      map_smul' r d := Subtype.ext <| by simp }
     ⟨fun d e h ↦ Subtype.ext (tangentToCurrent_injective R H (congrArg Subtype.val h)), fun u ↦ by
       obtain ⟨d, hd⟩ : (u : C) ∈ LinearMap.range (tangentToCurrent R H).toLinearMap := by
         rw [range_tangentToCurrent]
