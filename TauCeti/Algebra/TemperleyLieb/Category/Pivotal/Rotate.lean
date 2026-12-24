@@ -72,6 +72,16 @@ theorem pivotalRotate_coevaluation_comp_whiskerLeft {X Y : TLCat R δ} (h : X �
   refine (pivotalRotate_comp_whiskerLeft (η_ X Xᘁ) h).trans ?_
   rw [pivotalRotate_coevaluation, pivotalExactPairing_coevaluation_eq]
 
+/-- The pivotal rotation of a morphism bent up on the right is the morphism bent up on the
+left. -/
+theorem pivotalRotate_coevaluation_comp_whiskerRight {X Y : TLCat R δ} (h : X ⟶ Y) :
+    pivotalRotate (η_ X X ≫ h ▷ X) = η_ X X ≫ X ◁ h := by
+  -- As above, `Xᘁ` is `X` by definition: `η_ X X` is matched with `η_ X Xᘁ`, and the final `rfl`
+  -- identifies whiskering by `Xᘁ` with whiskering by `X`.
+  refine (pivotalRotate_comp_whiskerRight (η_ X Xᘁ) h).trans ?_
+  rw [pivotalRotate_coevaluation, pivotalExactPairing_coevaluation_eq]
+  rfl
+
 /-- Bending up on the right rather than on the left is an iterated rotation. -/
 private theorem coevaluation_comp_whiskerRight_eq {X Y : TLCat R δ} (h : X ⟶ Y) :
     η_ X X ≫ h ▷ X =
