@@ -54,14 +54,6 @@ namespace TauCeti.Semigroups.StronglyContinuousSemigroup
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-/-- The form of `StronglyContinuousSemigroup.generator_tendsto` for nonnegative times: for `x` in
-the domain of the generator `A` of `S`, the difference quotient `(S τ x - x) / τ` tends to `A x` as
-`τ → 0⁺` in `ℝ≥0`. -/
-theorem generator_tendsto_nnreal (S : StronglyContinuousSemigroup X) (x : S.generator.domain) :
-    Tendsto (fun τ : ℝ≥0 ↦ (τ : ℝ)⁻¹ • (S τ x - x)) (𝓝[>] 0) (𝓝 (S.generator x)) := by
-  simpa only [Function.comp_def, S.realOperator_coe, one_div] using
-    (S.generator_tendsto ⟨x, S.generator_domain.le x.property⟩).comp (NNReal.map_coe_nhdsGT 0).le
-
 variable [CompleteSpace X]
 
 /-- **Operators approximating the generator approximate it uniformly along orbits.** Let the bounded
