@@ -39,8 +39,7 @@ A nonzero top-degree form vanishes exactly on the linearly dependent families
 (`AlternatingMap.map_eq_zero_iff_not_linearIndependent`): a linearly independent family of the
 right size is a basis, on which a nonzero form does not vanish. In dimension two this says that
 `ω (u, w) = 0` for a nonzero `u` exactly when `w` is a multiple of `u`
-(`AlternatingMap.map_eq_zero_iff_exists_smul_eq`), and every vector is a linear combination of
-two vectors on which `ω` does not vanish (`AlternatingMap.mem_span_pair_of_map_ne_zero`).
+(`AlternatingMap.map_eq_zero_iff_exists_smul_eq`).
 
 An alternating map of top degree with values in any module vanishes exactly when it vanishes on a
 basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathlib's
@@ -49,7 +48,8 @@ basis (`AlternatingMap.map_basis_eq_zero_iff'`), the module-valued form of Mathl
 On a free rank-two module over a commutative ring, any alternating 2-form `f` satisfies the
 expansion `f ![z, y] • x + f ![x, z] • y = f ![x, y] • z`
 (`AlternatingMap.smul_add_smul_eq_smul_of_finrank_eq_two`), and if `f ![x, y]` is a
-unit then `f` is nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq_zero`).
+unit then `x` and `y` span the module (`AlternatingMap.mem_span_pair_of_isUnit_map`) and `f` is
+nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq_zero`).
 
 These are the steps from a top wedge power to nondegeneracy: a two-form with a nonzero vector in
 its kernel has vanishing top power, and the top-degree form `α ∧ (dα)ⁿ` on a space of dimension
@@ -108,6 +108,16 @@ theorem smul_add_smul_eq_smul_of_finrank_eq_two {S M : Type*} [CommRing S]
   simp only [map_add, map_smul, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
     smul_eq_mul, hexp]
   fin_cases k <;> dsimp <;> ring
+
+/-- **Two vectors on which an alternating 2-form takes a unit value span the module.** On a free
+module of rank two, if `f ![x, y]` is a unit, then every vector is a linear combination of `x` and
+`y`. -/
+theorem mem_span_pair_of_isUnit_map {S M : Type*} [CommRing S] [AddCommGroup M] [Module S M]
+    [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S) (hM : Module.finrank S M = 2) {x y : M}
+    (hxy : IsUnit (f ![x, y])) (z : M) : z ∈ Submodule.span S {x, y} := by
+  rw [← Submodule.smul_mem_iff_of_isUnit _ hxy,
+    ← f.smul_add_smul_eq_smul_of_finrank_eq_two hM x y z]
+  exact Submodule.mem_span_pair.2 ⟨_, _, rfl⟩
 
 /-- On a free module of rank two, an alternating 2-form taking a unit value on some pair is
 nondegenerate: any vector orthogonal to all vectors is zero. -/
@@ -253,18 +263,5 @@ theorem map_eq_zero_iff_exists_smul_eq (hV : finrank K V = 2) {ω : V [⋀^Fin 2
   have := Module.finite_of_finrank_eq_succ hV
   rw [map_eq_zero_iff_not_linearIndependent (by simp [hV]) hω, LinearIndependent.pair_iff' hu]
   simp only [not_forall, not_not]
-
-/-- **Two vectors on which an area form does not vanish span the plane.** On a space of dimension
-two, if an alternating form `ω` of degree two does not vanish on `(u, w)`, then every vector is a
-linear combination of `u` and `w`. -/
-theorem mem_span_pair_of_map_ne_zero (hV : finrank K V = 2) (ω : V [⋀^Fin 2]→ₗ[K] K) {u w : V}
-    (h : ω ![u, w] ≠ 0) (v : V) : v ∈ Submodule.span K {u, w} := by
-  have := Module.finite_of_finrank_eq_succ hV
-  have hli : LinearIndependent K ![u, w] := by
-    by_contra hli
-    exact h (ω.map_linearDependent _ hli)
-  have hspan := hli.span_eq_top_of_card_eq_finrank' (by rw [hV, Fintype.card_fin])
-  rw [Matrix.range_cons_cons_empty] at hspan
-  exact hspan ▸ Submodule.mem_top
 
 end AlternatingMap

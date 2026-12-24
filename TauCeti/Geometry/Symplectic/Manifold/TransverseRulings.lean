@@ -14,6 +14,7 @@ import TauCeti.Geometry.Symplectic.ComplexPlanes
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Orientation
 import TauCeti.Geometry.Symplectic.Manifold.Prod.RelativeMoser
 import TauCeti.LinearAlgebra.Alternating.TopDegree
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Symplectic forms and the diffeomorphism built from two transverse rulings
@@ -191,8 +192,8 @@ theorem eval₂_mfderiv_intersectionDiffeomorph_pos [PreconnectedSpace T] (hS : 
     rw [← SmoothBundleForm.eval₂_apply, SmoothForm.eval₂_mpullback]
     exact hpos.ne'
   have hspan (η : TangentSpace KS z) : ∃ s t : ℝ, s • ξ + t • ξ' = η := mem_span_pair.1
-    (((SmoothForm.mpullback u hu.contMDiff Ω).val z).toAlternatingMap.mem_span_pair_of_map_ne_zero
-      hS hu0 η)
+    (((SmoothForm.mpullback u hu.contMDiff Ω).val z).toAlternatingMap.mem_span_pair_of_isUnit_map
+      hS hu0.isUnit η)
   -- `g` has no zero, since `ξ, ξ'` span `T_z S` and `Ω` is nondegenerate on the leaf.
   have hne (w : T) : g w ≠ 0 := fun h0 ↦ by
     have hslice := h.isLeafParametrization_left hu hv (by simp) w
@@ -215,9 +216,8 @@ theorem eval₂_mfderiv_intersectionDiffeomorph_pos [PreconnectedSpace T] (hS : 
     simp only [g]
     rw [hseed]
     exact hpos.trans_eq (by rw [← congrFun hseed z])
-  by_contra hw
-  obtain ⟨w', hw'⟩ := mem_range_of_exists_le_of_exists_ge hg ⟨w, not_lt.1 hw⟩ ⟨w₀, hw₀.le⟩
-  exact hne w' hw'
+  exact isPreconnected_univ.forall_lt_of_lt continuousOn_const hg.continuousOn
+    (.inr fun w _ ↦ (hne w).symm) (mem_univ w₀) hw₀ w (mem_univ w)
 
 /-- **The pullback is positive on the horizontal planes.** Suppose that `Ω` restricts to a
 nondegenerate form on the tangent planes `ker dp` of the leaves of the second ruling, and that the
@@ -289,8 +289,8 @@ private theorem mfderiv_mem_span_pair (hu : IsLeafParametrization I JB KS ∞ p 
     rw [← SmoothBundleForm.eval₂_apply, SmoothForm.eval₂_mpullback]
     exact hpos.ne'
   have hspan : ∃ s t : ℝ, s • ξ + t • ξ' = η := mem_span_pair.1
-    (((SmoothForm.mpullback u hu.contMDiff Ω).val z).toAlternatingMap.mem_span_pair_of_map_ne_zero
-      hS hu0 η)
+    (((SmoothForm.mpullback u hu.contMDiff Ω).val z).toAlternatingMap.mem_span_pair_of_isUnit_map
+      hS hu0.isUnit η)
   obtain ⟨s, t, rfl⟩ := hspan
   rw [map_add, map_smul, map_smul] at hη
   have hξ : mfderiv KS I u z ξ ≠ 0 := fun h0 ↦ by
