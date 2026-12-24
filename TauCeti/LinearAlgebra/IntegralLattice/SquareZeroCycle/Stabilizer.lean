@@ -184,8 +184,8 @@ theorem cycleOrthogonalRestrictHom_apply (g : C.rotationStabilizer) (x : C.cycle
 /-- The kernel consists of the isometries fixing the orthogonal complement pointwise. -/
 theorem mem_ker_cycleOrthogonalRestrictHom_iff (g : C.rotationStabilizer) :
     g ∈ C.cycleOrthogonalRestrictHom.ker ↔ ∀ x ∈ C.cycleOrthogonal, g.val.carrierEquiv x = x := by
-  exact Isometry.mem_ker_restrictHom_iff _
-    (Subgroup.inclusion C.rotationStabilizer_le_submoduleStabilizer g)
+  rw [MonoidHom.mem_ker, cycleOrthogonalRestrictHom, MonoidHom.comp_apply,
+    ← MonoidHom.mem_ker, Isometry.mem_ker_restrictHom_iff, Subgroup.coe_inclusion]
 
 variable [L.IsNondegenerate]
 
@@ -194,13 +194,13 @@ theorem cycleOrthogonalRestrictHom_prod_rotationHom_injective :
     Function.Injective (C.cycleOrthogonalRestrictHom.prod C.rotationHom) := by
   refine (injective_iff_map_eq_one _).mpr ?_
   intro g h
-  obtain ⟨hk, hr⟩ := Prod.mk.inj h
+  rw [MonoidHom.prod_apply, Prod.mk_eq_one] at h
+  obtain ⟨hk, hr⟩ := h
   apply Subtype.ext
   apply C.eq_one_of_fixes_comp_of_fixes_cycleOrthogonal
   · intro i
-    rw [C.carrierEquiv_comp_eq_comp_add_rotationHom, hr]
-    exact congrArg C.comp (add_zero i)
-  · exact (C.mem_ker_cycleOrthogonalRestrictHom_iff g).mp hk
+    rw [C.carrierEquiv_comp_eq_comp_add_rotationHom, hr, toAdd_one, add_zero]
+  · exact (C.mem_ker_cycleOrthogonalRestrictHom_iff g).mp (MonoidHom.mem_ker.mpr hk)
 
 /-- Rotation embeds the isometries rotating the cycle and fixing its orthogonal complement
 pointwise in `ℤ/n`. -/
@@ -209,7 +209,10 @@ theorem rotationHom_comp_ker_cycleOrthogonalRestrictHom_subtype_injective :
   intro g h he
   apply Subtype.ext
   apply C.cycleOrthogonalRestrictHom_prod_rotationHom_injective
-  exact Prod.ext (g.property.trans h.property.symm) he
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    Subgroup.subtype_apply] at he
+  rw [MonoidHom.prod_apply, MonoidHom.prod_apply, Prod.mk.injEq]
+  exact ⟨(MonoidHom.mem_ker.mp g.property).trans (MonoidHom.mem_ker.mp h.property).symm, he⟩
 
 /-- The isometries rotating the cycle and fixing its orthogonal complement form a cyclic group. -/
 instance isCyclic_ker_cycleOrthogonalRestrictHom : IsCyclic C.cycleOrthogonalRestrictHom.ker :=

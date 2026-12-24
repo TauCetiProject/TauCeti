@@ -52,16 +52,13 @@ def submoduleStabilizer : Subgroup (Isometry L L) where
     simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, carrierEquiv_one_apply,
       exists_eq_right]
   mul_mem' {g h} hg hh := by
-    change S.map g.carrierEquiv.toLinearMap = S at hg
-    change S.map h.carrierEquiv.toLinearMap = S at hh
+    simp only [Set.mem_ofPred_eq] at hg hh ⊢
     have he : (g * h).carrierEquiv.toLinearMap =
         g.carrierEquiv.toLinearMap.comp h.carrierEquiv.toLinearMap :=
       LinearMap.ext (carrierEquiv_mul_apply g h)
-    change S.map (g * h).carrierEquiv.toLinearMap = S
     rw [he, Submodule.map_comp, hh, hg]
   inv_mem' {g} hg := by
-    change S.map g.carrierEquiv.toLinearMap = S at hg
-    change S.map (g⁻¹).carrierEquiv.toLinearMap = S
+    simp only [Set.mem_ofPred_eq] at hg ⊢
     rw [carrierEquiv_inv]
     rw [Submodule.map_symm_eq_iff]
     exact hg
