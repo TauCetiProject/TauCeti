@@ -25,8 +25,6 @@ There is no boundary term, although `F` may be unbounded. So the partial derivat
 * `TauCeti.PartiallyPeriodicSobolev.setIntegral_weakDeriv_mul_eq_neg`: integration by parts for two
   elements of `Hᵏ⁺¹_Λ`, and `TauCeti.PartiallyPeriodicSobolev.sum_setIntegral_weakDeriv_mul_eq_neg`
   for maps to `ℝᴺ`.
-* `TauCeti.PartiallyPeriodicSobolev.inner_eq_setIntegral`: the inner product of `H⁰_Λ` is that of
-  `L²` over any fundamental domain.
 * `TauCeti.PartiallyPeriodicSobolev.inner_weakDeriv_inclusion_eq_neg`: the partial derivatives are
   skew-symmetric.
 -/
@@ -56,15 +54,6 @@ theorem setIntegral_weakDeriv_mul_eq_neg (hF : IsAddFundamentalDomain Λ F volum
   exact hF.setIntegral_mul_eq_neg_of_hasWeakLineDerivOn (hasWeakLineDerivOn_weakDeriv i x)
     (hasWeakLineDerivOn_weakDeriv i y) (fun _ ha ↦ ae_periodic x ha) (fun _ ha ↦ ae_periodic y ha)
     (hL x) (hL _) (hL y) (hL _)
-
-/-- The inner product of `H⁰_Λ` is the `L²` inner product over any fundamental domain. -/
-theorem inner_eq_setIntegral (hF : IsAddFundamentalDomain Λ F volume) (x y : sobolevSpace Λ 0) :
-    ⟪x, y⟫_ℝ = ∫ z in F, (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z *
-      (y : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z := by
-  obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
-  obtain ⟨h, hh⟩ := exists_isWeakDerivFamily y
-  rw [inner_eq_sum_setIntegral hF hg hh]
-  simp [Finset.Nat.antidiagonalTuple_zero_right, hg.zero_eq, hh.zero_eq]
 
 /-- **Integration by parts as skew-symmetry of `∂ᵢ`**: in the inner product of `H⁰_Λ`,
 `⟪∂ᵢ x, y⟫ = -⟪x, ∂ᵢ y⟫` for `x y : H¹_Λ`. -/

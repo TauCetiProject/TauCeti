@@ -32,18 +32,6 @@ namespace MeasureTheory
 variable {T β : Type*} [CommGroup T] [MeasurableSpace T] [MeasurableMul T] {μ : Measure T}
   [μ.IsMulLeftInvariant]
 
-/-- Right translation by `b` maps the restriction of an invariant measure to `s` to its restriction
-to `b • s`. -/
-@[to_additive /-- Translation by `b` maps the restriction of an invariant measure to `s` to its
-restriction to `b +ᵥ s`. -/]
-theorem measurePreserving_mul_right_restrict (b : T) (s : Set T) :
-    MeasurePreserving (· * b) (μ.restrict s) (μ.restrict (b • s)) := by
-  have h : (· * b) ⁻¹' (b • s) = s := by
-    ext x
-    simp [mem_smul_set_iff_inv_smul_mem, mul_comm x b]
-  simpa only [h] using (measurePreserving_mul_right μ b).restrict_preimage_emb
-    (measurableEmbedding_mulRight b) (b • s)
-
 namespace IsFundamentalDomain
 
 variable [NormedAddCommGroup β] {Γ : Subgroup T} [Countable Γ] {s : Set T} {f : T → β}
@@ -58,8 +46,9 @@ theorem integrableOn_comp_mul_right_iff (hs : IsFundamentalDomain Γ s μ)
   obtain ⟨f', hinv, hf'⟩ := hs.exists_invariant_ae_eq hf
   have hcongr (t : Set T) : IntegrableOn f' t μ ↔ IntegrableOn f t μ :=
     integrable_congr (ae_restrict_of_ae hf')
-  exact ((measurePreserving_mul_right_restrict b s).integrable_comp_emb
-    (measurableEmbedding_mulRight b)).trans <| (hcongr _).symm.trans <|
+  simp only [mul_comm _ b]
+  exact ((measurePreserving_mul_left μ b).integrableOn_image
+    (measurableEmbedding_mulLeft b)).symm.trans <| (hcongr _).symm.trans <|
       ((hs.smul_of_comm b).integrableOn_iff hs hinv).trans (hcongr s)
 
 /-- An almost everywhere invariant function and its translates have the same integral over a
@@ -68,9 +57,11 @@ fundamental domain. -/
 over a fundamental domain. -/]
 theorem setIntegral_comp_mul_right [NormedSpace ℝ β] (hs : IsFundamentalDomain Γ s μ)
     (hf : ∀ g : Γ, (fun x ↦ f (g • x)) =ᵐ[μ] f) (b : T) :
-    ∫ x in s, f (x * b) ∂μ = ∫ x in s, f x ∂μ :=
-  ((measurePreserving_mul_right_restrict b s).integral_comp
-    (measurableEmbedding_mulRight b) f).trans ((hs.smul_of_comm b).setIntegral_eq_of_ae hs hf)
+    ∫ x in s, f (x * b) ∂μ = ∫ x in s, f x ∂μ := by
+  simp only [mul_comm _ b]
+  exact ((measurePreserving_mul_left μ b).setIntegral_image_emb
+    (measurableEmbedding_mulLeft b) f s).symm.trans
+      ((hs.smul_of_comm b).setIntegral_eq_of_ae hs hf)
 
 end IsFundamentalDomain
 
