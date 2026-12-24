@@ -216,9 +216,10 @@ theorem pointGauge_expPoint
   set G := Bialgebra.expPoint (tangentBaseChangeLieEquiv d) hd with hG
   set A' := D.tangentLieDerivation.expGauge d A
   rw [LinearMap.rTensor_tmul, coeFn_coe, D.map_one_eq_zero, zero_tmul, zero_add, map_add,
-    LinearMap.counit_rTensor, coeFn_coe, Bialgebra.counit_leftInvariantDerivation, ← Bialgebra.expPoint_apply,
-    ← Bialgebra.expPoint_apply, Bialgebra.taylorExp_leftInvariantDerivation_apply,
-    Bialgebra.leftInvariantDerivation_apply, ← hG] at key
+    LinearMap.counit_rTensor, coeFn_coe, Bialgebra.counit_leftInvariantDerivation,
+    ← Bialgebra.expPoint_apply, ← Bialgebra.expPoint_apply,
+    Bialgebra.taylorExp_leftInvariantDerivation_apply, Bialgebra.leftInvariantDerivation_apply,
+    ← hG] at key
   have hval (E : Derivation R H (Bialgebra.CounitAlgebra R H B)) (y : H) :
       Bialgebra.CounitAlgebra.algEquivSelf B (B ⊗[R] H) B
           (tangentBaseChangeLieEquiv E (1 ⊗ₜ[R] y)) =
@@ -385,6 +386,7 @@ theorem tangentScalarExtensionEquiv_symm_pointGauge_sub_mem_baseChange_layer_zer
   obtain ⟨x, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective y
   rw [hJ.tangentScalarExtensionEquiv_symm_pointGauge_expLieSubalgebraEquiv]
   exact expGauge_sub_mem_baseChange_layer_zero_iff hd hf D
-    (Submodule.baseChange_mono B hLie (J.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff x |>.1 hy))
+    (Submodule.baseChange_mono B hLie
+      ((J.tangentScalarExtensionEquiv_mem_lieSubalgebra_iff x).1 hy))
 
 end TauCeti.unipotentCommHopfAlgProperty
