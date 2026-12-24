@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Combinatorics.Enumerative.CdIndex.AbIndex
-import Mathlib.Algebra.Module.Submodule.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Inversion
 

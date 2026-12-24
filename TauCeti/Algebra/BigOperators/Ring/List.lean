@@ -61,6 +61,13 @@ generator of an exterior algebra, kills every product in which it occurs twice.
   over all words `w : Fin n → ι` of the ordered products `f (w 0) * ⋯ * f (w (n - 1))`.
 * `List.prod_map_add_eq_sum_powerset`: an ordered product of sums `f i + g i` over a duplicate-free
   list expands over the sets of positions where the summand `g i` is chosen.
+
+## References
+
+* `List.prod_map_add_eq_sum_powerset` is adapted from `list_prod_map_add_eq_sum_powerset` in
+  `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant).
 -/
 
 public section
@@ -181,12 +188,13 @@ end Anticommute
 
 section Expand
 
-variable {ι R : Type*} [DecidableEq ι] [Semiring R]
+variable {ι R : Type*} [DecidableEq ι] [NonAssocSemiring R]
 
 /-- **Expanding an ordered product of sums.** For a duplicate-free list `l`, the ordered product of
 the sums `f i + g i` over `i ∈ l` is the sum, over the sets `T` of elements of `l`, of the ordered
 product with factor `g i` for `i ∈ T` and `f i` otherwise. This is the noncommutative form of
-`Finset.prod_add`. -/
+`Finset.prod_add`; multiplication need not be associative, as the product of a list is bracketed to
+the right. -/
 theorem prod_map_add_eq_sum_powerset {l : List ι} (hl : l.Nodup) (f g : ι → R) :
     (l.map fun i => f i + g i).prod =
       ∑ T ∈ l.toFinset.powerset, (l.map fun i => if i ∈ T then g i else f i).prod := by

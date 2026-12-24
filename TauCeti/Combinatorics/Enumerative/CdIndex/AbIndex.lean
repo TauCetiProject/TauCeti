@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Data.Finset.Interval
+public import Mathlib.Data.List.Intervals
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.Data.Finset.Basic
 
 /-!
 # The ab-index of a graded poset
@@ -45,9 +47,10 @@ the substitutions are instances of the general statements.
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.17, (3.80) and (3.81).
-* The statements and proofs are adapted from the files
+* The definition of the ab-index is adapted from `posetABIndex` in
+  `EnumerativeCombinatorics/Definitions.lean`, and the statements and proofs from the files
   `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` and
-  `EnumerativeCombinatorics/Poset/Eulerian/CDIndex.lean` of
+  `EnumerativeCombinatorics/Poset/Eulerian/CDIndex.lean`, of
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
   commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant).
 -/
@@ -67,10 +70,10 @@ variable {M N : Type*} [Monoid M] [Monoid N]
 /-- The word `e₁ e₂ ⋯ e_{n-1}` of length `n - 1` with `e_i = b` for `i ∈ S` and `e_i = a`
 otherwise. Elements of `S` outside `(0, n)` play no role. -/
 def abWord (a b : M) (n : ℕ) (S : Finset ℕ) : M :=
-  ((List.range' 1 (n - 1)).map fun i => if i ∈ S then b else a).prod
+  ((List.Ico 1 n).map fun i => if i ∈ S then b else a).prod
 
 theorem abWord_def (a b : M) (n : ℕ) (S : Finset ℕ) :
-    abWord a b n S = ((List.range' 1 (n - 1)).map fun i => if i ∈ S then b else a).prod := by
+    abWord a b n S = ((List.Ico 1 n).map fun i => if i ∈ S then b else a).prod := by
   rw [abWord]
 
 /-- The word of the empty set is a power of `a`. -/
@@ -84,8 +87,7 @@ theorem abWord_congr (a b : M) {n : ℕ} {S T : Finset ℕ} (h : ∀ i ∈ Ioo 0
   rw [abWord_def, abWord_def]
   congr 1
   refine List.map_congr_left fun i hi => ?_
-  rw [List.mem_range'_1] at hi
-  simp only [h i (mem_Ioo.2 (by omega))]
+  simp only [h i (mem_Ioo.2 (List.Ico.mem.1 hi))]
 
 /-- Restricting `S` to `(0, n)` does not change its word. -/
 @[simp]
@@ -104,21 +106,17 @@ of `S` of length `m - 1`, followed by `b` and by a power of `a`. -/
 theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) (hmn : m < n)
     (hS : ∀ i ∈ S, i < m) :
     abWord a b n (insert m S) = abWord a b m S * b * a ^ (n - m - 1) := by
-  have hrange : List.range' 1 (n - 1) =
-      List.range' 1 (m - 1) ++ m :: List.range' (m + 1) (n - m - 1) := by
-    rw [← List.range'_succ, show n - 1 = (m - 1) + (n - m - 1 + 1) by omega,
-      ← List.range'_append_1, show 1 + (m - 1) = m by omega]
-  have hlt : ∀ i ∈ List.range' 1 (m - 1),
+  have hIco : List.Ico 1 n = List.Ico 1 m ++ m :: List.Ico (m + 1) n := by
+    rw [← List.Ico.eq_cons hmn, List.Ico.append_consecutive hm hmn.le]
+  have hlt : ∀ i ∈ List.Ico 1 m,
       (if i ∈ insert m S then b else a) = if i ∈ S then b else a := fun i hi => by
-    rw [List.mem_range'_1] at hi
-    simp [show i ≠ m by omega]
-  have hgt : ∀ i ∈ List.range' (m + 1) (n - m - 1),
-      (if i ∈ insert m S then b else a) = a := fun i hi => by
-    rw [List.mem_range'_1] at hi
-    have hiS : i ∉ S := fun h => by have := hS i h; omega
-    simp [show i ≠ m by omega, hiS]
-  simp [abWord_def, hrange, List.map_congr_left hlt, List.map_congr_left hgt, mul_assoc,
-    -mem_insert, mem_insert_self]
+    simp [(List.Ico.mem.1 hi).2.ne]
+  have hgt : ∀ i ∈ List.Ico (m + 1) n, (if i ∈ insert m S then b else a) = a := fun i hi => by
+    have hmi : m < i := (List.Ico.mem.1 hi).1
+    have hiS : i ∉ S := fun h => hmi.not_gt (hS i h)
+    simp [hmi.ne', hiS]
+  simp [abWord_def, hIco, List.map_congr_left hlt, List.map_congr_left hgt, mul_assoc,
+    Nat.sub_sub, -mem_insert, mem_insert_self]
 
 end Monoid
 
@@ -126,16 +124,15 @@ end Monoid
 all sets `T` with `S ⊆ T ⊆ (0, n)`. -/
 theorem abWord_add_self_left {A : Type*} [Semiring A] (a b : A) {n : ℕ} {S : Finset ℕ}
     (hS : S ⊆ Ioo 0 n) : abWord (a + b) b n S = ∑ T ∈ Icc S (Ioo 0 n), abWord a b n T := by
-  have hIoo : (List.range' 1 (n - 1)).toFinset = Ioo 0 n := by
-    ext i
-    simp only [List.mem_toFinset, List.mem_range'_1, mem_Ioo]
-    omega
+  have hIoo : (List.Ico 1 n).toFinset = Ioo 0 n := by
+    rw [Nat.Ioo_eq_range', List.toFinset_eq]
+    simp [List.Ico]
   have h : abWord (a + b) b n S =
-      ((List.range' 1 (n - 1)).map fun i => (if i ∈ S then 0 else a) + b).prod := by
+      ((List.Ico 1 n).map fun i => (if i ∈ S then 0 else a) + b).prod := by
     rw [abWord_def]
     congr 2 with i
     split_ifs <;> simp
-  rw [h, List.prod_map_add_eq_sum_powerset List.nodup_range', hIoo]
+  rw [h, List.prod_map_add_eq_sum_powerset (List.Ico.nodup 1 n), hIoo]
   symm
   refine sum_subset_zero_on_sdiff (fun T hT => mem_powerset.2 (mem_Icc.1 hT).2) (fun T hT => ?_)
     fun T hT => ?_
@@ -166,9 +163,7 @@ theorem sum_flagH_smul_abWord_add_self_left {A : Type*} [Ring A] (a b : A) (n : 
   calc _ = ∑ S ∈ (Ioo 0 n).powerset, ∑ T ∈ Icc S (Ioo 0 n), flagH P S • abWord a b n T :=
         sum_congr rfl fun S hS => by rw [abWord_add_self_left a b (mem_powerset.1 hS), smul_sum]
     _ = ∑ T ∈ (Ioo 0 n).powerset, ∑ S ∈ T.powerset, flagH P S • abWord a b n T :=
-        sum_comm' fun S T => by
-          simp only [mem_powerset, mem_Icc]
-          exact ⟨fun h => ⟨h.2.1, h.2.2⟩, fun h => ⟨h.1.trans h.2, h.1, h.2⟩⟩
+        (sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc _ _).symm
     _ = _ := sum_congr rfl fun T _ => by rw [← sum_smul, sum_powerset_flagH, natCast_zsmul]
 
 /-- The **ab-index** of a bounded graded poset `P` of rank `n = grade ℕ ⊤`, with coefficients
@@ -202,7 +197,7 @@ theorem abChainSum_def [OrderBot P] (a b : A) (u : P) :
 
 @[simp]
 theorem abChainSum_bot [OrderBot P] (a b : A) : abChainSum a b (⊥ : P) = 1 := by
-  simp [abChainSum_def, chainsBetween_self, abWord_def]
+  simp [abChainSum_def, chainsBetween_self, abWord_def, List.Ico.eq_nil_of_le]
 
 /-- The word of a chain from `⊥` to `y < u`, extended by the step from `y` to `u`. -/
 private theorem abWord_image_insert [OrderBot P] (a b : A) {y u : P} (hy : ⊥ < y) (hyu : y < u)

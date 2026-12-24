@@ -33,6 +33,10 @@ Let `P` be a poset graded by `ℕ`. For a finite set `S : Finset ℕ` of grades,
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.13.
+* `TauCeti.sum_powerset_flagH` is adapted from the lemma of the same name in
+  `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant).
 -/
 
 public section
