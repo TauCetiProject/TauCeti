@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.LocalCondition
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.SelmerGroupA
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.SquarefreeDiscriminant
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # The semilocal comparison of `2`-descent at the finite places
@@ -376,9 +377,10 @@ theorem range_μ_le_selmerGroupA_empty {v : HeightOneSpectrum (𝓞 F)}
     (fun P _ ↦ ?_) fun P _ ↦ ?_
   · simpa [toAffine, key] using ha₂
   · simpa [toAffine, key] using ha₄
-  · simpa [toAffine, key] using ha₆
   · rw [W.baseChange_discr_f, key]
     exact hd
+  · rw [W.baseChange_discr_f, key, W.discr_f]
+    exact Valuation.map_cubic_discr_le_one _ ha₂ ha₄ ha₆
 
 open AdjoinRoot in
 open scoped Classical in
