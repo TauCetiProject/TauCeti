@@ -23,7 +23,8 @@ throughout that open extended disc. Packaging this with term decay on every smal
 (`DifferentiableOn.hasFPowerSeriesOnBall_eball` and the scalar specialization
 `DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball`), without requiring continuity on the
 boundary or a finite radius. The termwise `j`-th derivative of the Taylor series on an open disc
-sums to the `j`-th derivative of the function (`Complex.hasSum_iteratedDeriv_taylorSeries`).
+sums to the `j`-th derivative of the function
+(`Complex.hasSum_iteratedDeriv_taylorSeries_on_ball`).
 We also record
 uniqueness of entire functions from their formal Taylor series at a point
 (`Differentiable.eq_of_taylorSeries_eq`, adapted from
@@ -75,7 +76,7 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball
 
 /-- The termwise `j`-th derivative of a holomorphic function's Taylor series sums to
 `iteratedDeriv j f z` throughout the same open disc. -/
-theorem Complex.hasSum_iteratedDeriv_taylorSeries
+theorem Complex.hasSum_iteratedDeriv_taylorSeries_on_ball
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     {f : ℂ → E} {c z : ℂ} {r : ℝ} (hf : DifferentiableOn ℂ f (ball c r)) (hz : z ∈ ball c r)
     (j : ℕ) :
@@ -108,7 +109,7 @@ theorem Complex.hasSum_deriv_taylorSeries_on_ball
     HasSum (fun n : ℕ ↦ (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c)
       (deriv f z) := by
   simpa only [Nat.descFactorial_one, iteratedDeriv_one] using
-    Complex.hasSum_iteratedDeriv_taylorSeries hf hz 1
+    Complex.hasSum_iteratedDeriv_taylorSeries_on_ball hf hz 1
 
 /-- **Uniqueness of entire functions from their Taylor series.** Two entire functions `f, g : ℂ → A`
 with the same formal Taylor series at a point `a : ℂ` are equal everywhere. -/

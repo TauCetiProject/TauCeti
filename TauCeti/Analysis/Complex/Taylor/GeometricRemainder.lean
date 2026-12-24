@@ -186,7 +186,7 @@ theorem summable_iSup_norm_deriv_taylorSeries_term (hf : DifferentiableOn ℂ f 
   have ht0 : 0 ≤ r / ρ' := div_nonneg hr hρ'.le
   have hsum : Summable fun n : ℕ ↦ (n : ℝ) * (r / ρ') ^ (n - 1) := by
     simpa only [Nat.add_zero, Nat.descFactorial_one] using
-      (TauCeti.hasSum_descFactorial_geometric_tail 0 1 (t := r / ρ')
+      (TauCeti.hasSum_descFactorial_mul_geometric_tail_of_norm_lt_one 0 1 (t := r / ρ')
         (by rwa [Real.norm_of_nonneg ht0, div_lt_one hρ'])).summable
   exact TauCeti.summable_iSup_norm_of_le
     (u := fun n z ↦ (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c)

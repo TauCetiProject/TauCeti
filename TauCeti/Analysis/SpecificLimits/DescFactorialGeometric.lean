@@ -24,7 +24,8 @@ namespace TauCeti
 open scoped BigOperators
 
 /-- A descending-factorial geometric series with its exponent shifted to start at zero. -/
-theorem hasSum_descFactorial_mul_geometric_sub (j : ℕ) {𝕜 : Type*} [NormedField 𝕜]
+theorem hasSum_descFactorial_mul_geometric_sub_of_norm_lt_one
+    (j : ℕ) {𝕜 : Type*} [NormedField 𝕜]
     {t : 𝕜} (ht : ‖t‖ < 1) :
     HasSum (fun n : ℕ ↦ (n.descFactorial j : 𝕜) * t ^ (n - j))
       ((j.factorial : 𝕜) / (1 - t) ^ (j + 1)) := by
@@ -41,7 +42,8 @@ theorem hasSum_descFactorial_mul_geometric_sub (j : ℕ) {𝕜 : Type*} [NormedF
   · simp [div_eq_mul_inv]
 
 /-- Exact closed sum of the descending-factorial geometric tail. -/
-theorem hasSum_descFactorial_geometric_tail (N j : ℕ) {𝕜 : Type*} [NormedField 𝕜]
+theorem hasSum_descFactorial_mul_geometric_tail_of_norm_lt_one
+    (N j : ℕ) {𝕜 : Type*} [NormedField 𝕜]
     {t : 𝕜} (ht : ‖t‖ < 1) :
     HasSum (fun n : ℕ ↦ ((n + N).descFactorial j : 𝕜) * t ^ (n + N - j))
       (∑ ℓ ∈ Finset.range (j + 1),
@@ -54,7 +56,7 @@ theorem hasSum_descFactorial_geometric_tail (N j : ℕ) {𝕜 : Type*} [NormedFi
         ((j.choose ℓ * N.descFactorial ℓ : ℕ) : 𝕜) * t ^ (N - ℓ) *
           ((j - ℓ).factorial / (1 - t) ^ (j - ℓ + 1))) := by
     exact hasSum_sum fun ℓ _ ↦
-      (hasSum_descFactorial_mul_geometric_sub (j - ℓ) ht).mul_left
+      (hasSum_descFactorial_mul_geometric_sub_of_norm_lt_one (j - ℓ) ht).mul_left
         (((j.choose ℓ * N.descFactorial ℓ : ℕ) : 𝕜) * t ^ (N - ℓ))
   convert hs using 1
   · funext n

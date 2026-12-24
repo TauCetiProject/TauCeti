@@ -44,7 +44,7 @@ theorem hasSum_iteratedDeriv_taylorRemainder
           (z - c) ^ n • ((n ! : ℂ)⁻¹ • iteratedDeriv n H c)) q) := by
   rw [TauCeti.iteratedDeriv_sum_range_pow_sub_smul]
   simpa only [smul_comm _ ((_ : ℂ)⁻¹)] using
-    (hasSum_nat_add_iff' N).mpr (hasSum_iteratedDeriv_taylorSeries hH hq j)
+    (hasSum_nat_add_iff' N).mpr (hasSum_iteratedDeriv_taylorSeries_on_ball hH hq j)
 
 /-- Cauchy's estimate majorizes each differentiated Taylor term at `‖q - c‖ ≤ r` by
 `(M / ρ ^ j) (n.descFactorial j) (r / ρ) ^ (n - j)`. -/
@@ -83,7 +83,7 @@ theorem summable_norm_iteratedDeriv_taylorRemainder
   have ht1 : ‖q - c‖ / R < 1 := (div_lt_one hR).mpr hqR
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦
     hH'.norm_iteratedDeriv_taylorSeries_term_le hR hM (n + N) j le_rfl) ?_
-  exact ((TauCeti.hasSum_descFactorial_geometric_tail N j (t := ‖q - c‖ / R)
+  exact ((TauCeti.hasSum_descFactorial_mul_geometric_tail_of_norm_lt_one N j (t := ‖q - c‖ / R)
     (by simpa [Real.norm_of_nonneg ht0] using ht1)).mul_left
     (M / R ^ j)).summable
 
@@ -104,7 +104,7 @@ theorem norm_iteratedDeriv_sub_taylorPolynomial_le
   have ht1 : r / ρ < 1 := (div_lt_one hρ).mpr hrρ
   have hqball : q ∈ Metric.ball c ρ := mem_ball_iff_norm.mpr (hq.trans_lt hrρ)
   have htail := hasSum_iteratedDeriv_taylorRemainder hH.differentiableOn hqball j N
-  have hmajor := (TauCeti.hasSum_descFactorial_geometric_tail N j (t := r / ρ)
+  have hmajor := (TauCeti.hasSum_descFactorial_mul_geometric_tail_of_norm_lt_one N j (t := r / ρ)
     (by simpa [Real.norm_of_nonneg ht0] using ht1)).mul_left
     (M / ρ ^ j)
   exact htail.norm_le_of_bounded hmajor fun n ↦
