@@ -12,6 +12,8 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Polar.Shampoo
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
 # Distance from the base point to the Stiefel polar retraction
@@ -58,18 +60,14 @@ theorem trace_transpose_mul_polarFactor_add_of_tangent
         (√(1 + (toEuclideanLin Z).singularValues i ^ 2))⁻¹ := by
   have hH := isHermitian_conjTranspose_mul_self (X + Z)
   set N := cfc (fun t ↦ (√t)⁻¹) ((X + Z)ᴴ * (X + Z)) with hN
-  have hNT : Nᵀ = N := by
-    have h := (cfc_predicate (fun t ↦ (√t)⁻¹) ((X + Z)ᴴ * (X + Z)) : IsSelfAdjoint N).star_eq
-    rwa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] at h
-  have hΩ : Zᵀ * X = -(Xᵀ * Z) := eq_neg_of_add_eq_zero_right hZ
+  have hN' : N.IsHermitian := cfc_predicate (fun t ↦ (√t)⁻¹) ((X + Z)ᴴ * (X + Z))
+  have hS : (Xᵀ * Z)ᴴ = -(Xᵀ * Z) := by
+    rw [conjTranspose_eq_transpose_of_trivial, transpose_mul, transpose_transpose,
+      eq_neg_of_add_eq_zero_right hZ]
   -- The skew-symmetric part `Xᵀ Z` pairs to zero with the symmetric `N`.
   have hskew : (Xᵀ * Z * N).trace = 0 := by
-    have h : (Xᵀ * Z * N).trace = -(Xᵀ * Z * N).trace := calc
-      _ = (Xᵀ * Z * N)ᵀ.trace := (trace_transpose _).symm
-      _ = _ := by
-        rw [transpose_mul, transpose_mul, transpose_transpose, hNT, hΩ, trace_mul_comm,
-          Matrix.neg_mul, trace_neg]
-    linarith
+    rw [trace_mul_comm]
+    simpa using hN'.re_trace_mul_eq_zero_of_conjTranspose_eq_neg hS
   rw [← (X + Z).mul_cfc_inv_sqrt_eq_polarFactor, ← hN, ← Matrix.mul_assoc, Matrix.mul_add, hX,
     Matrix.add_mul, Matrix.one_mul, trace_add, hskew, add_zero, hH.trace_cfc_eq_sum_eigenvalues₀,
     Finset.sum_range]
@@ -88,12 +86,10 @@ theorem frobenius_norm_polarFactor_add_sub_sq_of_tangent
         (1 - (√(1 + (toEuclideanLin Z).singularValues i ^ 2))⁻¹) := by
   have hR := X.transpose_polarFactor_add_mul_self_eq_one_of_tangent hX hZ
   have htr := X.trace_transpose_mul_polarFactor_add_of_tangent hX hZ
-  have hRX : ((X + Z).polarFactorᵀ * X).trace = (Xᵀ * (X + Z).polarFactor).trace := by
-    rw [← trace_transpose, transpose_mul, transpose_transpose]
   rw [← re_trace_conjTranspose_mul_self, conjTranspose_eq_transpose_of_trivial,
     RCLike.re_to_real, transpose_sub, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, hR, hX,
-    trace_sub, trace_sub, trace_sub, hRX, htr, trace_one, Finset.sum_sub_distrib,
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+    trace_sub, trace_sub, trace_sub, trace_transpose_mul_comm (X + Z).polarFactor X, htr,
+    trace_one, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
   ring
 
 /-- **The polar retraction moves a point by at most the step.** If `X` has orthonormal
