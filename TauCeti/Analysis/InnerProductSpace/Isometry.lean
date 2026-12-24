@@ -130,7 +130,8 @@ variable {𝕜 E E' : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProd
 preserves the real part of the inner product. The target need only be a module over the codomain
 `R₂` of `σ`, unrelated to its scalar field: for instance a real-linear isometry into a complex
 inner product space. -/
-@[simp]
+-- `simp↓`, so that it applies before `inner_map_map_eq_conj` rewrites the inner product.
+@[simp↓]
 theorem re_inner_map_map {R₂ 𝕜₂ F : Type*} [Semiring R₂] [RCLike 𝕜₂] [SeminormedAddCommGroup F]
     [InnerProductSpace 𝕜₂ F] [Module R₂ F] {σ : 𝕜 →+* R₂} (f : E →ₛₗᵢ[σ] F) (x y : E) :
     RCLike.re ⟪f x, f y⟫_𝕜₂ = RCLike.re ⟪x, y⟫_𝕜 := by
@@ -184,7 +185,8 @@ open scoped InnerProductSpace
 
 /-- A semilinear isometric equivalence, possibly between inner product spaces over different scalar
 fields, preserves the real part of the inner product. -/
-@[simp]
+-- `simp↓`, so that it applies before `inner_map_map_eq_flip` rewrites the inner product.
+@[simp↓]
 theorem re_inner_map_map {𝕜 𝕜₂ E F : Type*} [RCLike 𝕜] [RCLike 𝕜₂] [SeminormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [SeminormedAddCommGroup F] [InnerProductSpace 𝕜₂ F] {σ : 𝕜 →+* 𝕜₂}
     {σ' : 𝕜₂ →+* 𝕜} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] (f : E ≃ₛₗᵢ[σ] F) (x y : E) :
