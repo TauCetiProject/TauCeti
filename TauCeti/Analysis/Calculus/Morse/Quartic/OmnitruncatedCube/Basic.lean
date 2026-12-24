@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Quartic.UnstableCell
+public import TauCeti.Analysis.Convex.OmnitruncatedCube
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic.EReal
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
@@ -21,15 +22,10 @@ coordinates arrive at `±1`. This file shows that, for `n = #ι`, it is homeomor
 
 `TauCeti.omnitruncatedCube ι = {a | ∑ i ∈ S, |a i| ≤ #S (2 n - #S) for every S}`,
 
-in every finite dimension (`TauCeti.quarticCompactifiedCellHomeomorphOmnitruncatedCube`). The
-sets `S` with one element cut out a cube, those with `n` elements truncate its vertices, and the
-others truncate its faces of intermediate dimension; this is the cube truncated at all its faces of
-codimension at least two, also known as the permutohedron of type `B`. In the plane it is an octagon
-(`TauCeti.mem_omnitruncatedCube_fin_two_iff`). In three dimensions it is the cube `|a i| ≤ 5`
-truncated at its vertices by `|a 0| + |a 1| + |a 2| ≤ 9` and at its edges by `|a i| + |a j| ≤ 8`
-(`TauCeti.mem_omnitruncatedCube_fin_three_iff`): the truncated cuboctahedron, with six octagons,
-twelve quadrilaterals and eight hexagons as faces. It is not the Archimedean truncated cube, which
-truncates only the vertices. The faces are described in
+in every finite dimension (`TauCeti.quarticCompactifiedCellHomeomorphOmnitruncatedCube`). This is
+the cube truncated at all its faces of codimension at least two, also known as the permutohedron of
+type `B` (`TauCeti.Analysis.Convex.OmnitruncatedCube`). In the plane it is an octagon, and in three
+dimensions it has the combinatorial type of the truncated cuboctahedron. The faces are matched in
 `TauCeti.Analysis.Calculus.Morse.Quartic.OmnitruncatedCube.Faces`.
 
 **The map.** The truncation map (`TauCeti.quarticTruncationMap`) sends `(y, D)` to the point with
@@ -66,7 +62,6 @@ onto an octagon, which is the identity near the origin.
 
 ## Main definitions
 
-* `TauCeti.omnitruncatedCube ι`: the cube truncated at all its faces of codimension at least two.
 * `TauCeti.quarticTruncationMap`: the truncation map.
 * `TauCeti.quarticCompactifiedCellHomeomorphOmnitruncatedCube`: the compactified unstable cell is
   homeomorphic to the omnitruncated cube.
@@ -101,63 +96,12 @@ namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
 
-/-! ### The omnitruncated cube -/
-
-variable (ι) in
-/-- The **omnitruncated cube** in `ι → ℝ`, for `n = #ι`: the points `a` with
-`∑ i ∈ S, |a i| ≤ #S (2 n - #S)` for every set `S` of coordinates. The sets `S` with one element cut
-out the cube `|a i| ≤ 2 n - 1`, and those with `k ≥ 2` elements truncate its faces of
-codimension `k`. In three dimensions it is the truncated cuboctahedron. -/
-def omnitruncatedCube : Set (ι → ℝ) :=
-  {a | ∀ S : Finset ι, ∑ i ∈ S, |a i| ≤ #S * (2 * Fintype.card ι - #S)}
-
-theorem mem_omnitruncatedCube_iff {a : ι → ℝ} :
-    a ∈ omnitruncatedCube ι ↔ ∀ S : Finset ι, ∑ i ∈ S, |a i| ≤ #S * (2 * Fintype.card ι - #S) :=
-  Iff.rfl
-
-variable (ι) in
-theorem isClosed_omnitruncatedCube : IsClosed (omnitruncatedCube ι) := by
-  rw [omnitruncatedCube, Set.ofPred_forall]
-  exact isClosed_iInter fun S ↦ isClosed_le (by fun_prop) continuous_const
-
 /-- The bound of a nonempty set of coordinates in the omnitruncated cube is positive. -/
 private theorem card_mul_two_mul_card_sub_card_pos {S : Finset ι} (hS : S.Nonempty) :
     (0 : ℝ) < #S * (2 * Fintype.card ι - #S) := by
   have h₁ : (0 : ℝ) < #S := by exact_mod_cast hS.card_pos
   have h₂ : (#S : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_le_univ S
   exact mul_pos h₁ (by linarith)
-
-/-- In the plane, the omnitruncated cube is an octagon. -/
-theorem mem_omnitruncatedCube_fin_two_iff {a : Fin 2 → ℝ} :
-    a ∈ omnitruncatedCube (Fin 2) ↔ (∀ i, |a i| ≤ 3) ∧ |a 0| + |a 1| ≤ 4 := by
-  refine ⟨fun h ↦ ⟨fun i ↦ ?_, ?_⟩, fun ⟨h₁, h₂⟩ S ↦ ?_⟩
-  · have := h {i}
-    norm_num at this
-    exact this
-  · have := h {0, 1}
-    norm_num at this
-    exact this
-  · fin_cases S <;> simp <;> linarith [h₁ 0, h₁ 1, h₂]
-
-/-- In three dimensions, the omnitruncated cube is cut out by `|a i| ≤ 5`, by `|a i| + |a j| ≤ 8`
-for `i ≠ j`, and by `|a 0| + |a 1| + |a 2| ≤ 9`. -/
-theorem mem_omnitruncatedCube_fin_three_iff {a : Fin 3 → ℝ} :
-    a ∈ omnitruncatedCube (Fin 3) ↔
-      (∀ i, |a i| ≤ 5) ∧ (∀ i j, i ≠ j → |a i| + |a j| ≤ 8) ∧ |a 0| + |a 1| + |a 2| ≤ 9 := by
-  refine ⟨fun h ↦ ⟨fun i ↦ ?_, fun i j hij ↦ ?_, ?_⟩, fun ⟨h₁, h₂, h₃⟩ S ↦ ?_⟩
-  · have := h {i}
-    norm_num at this
-    exact this
-  · have := h {i, j}
-    rw [sum_pair hij, card_pair hij] at this
-    norm_num at this
-    exact this
-  · have := h univ
-    rw [Fin.sum_univ_three] at this
-    norm_num at this
-    exact this
-  · fin_cases S <;> simp <;>
-      linarith [h₁ 0, h₁ 1, h₁ 2, h₂ 0 1 (by decide), h₂ 0 2 (by decide), h₂ 1 2 (by decide), h₃]
 
 /-! ### The truncation map -/
 
@@ -287,7 +231,7 @@ private theorem two_mul_card_mul (S : Finset ι) [DecidableEq ι] :
 theorem quarticTruncationMap_mem_omnitruncatedCube (hx : x ∈ quarticCompactifiedCell ι) :
     quarticTruncationMap x ∈ omnitruncatedCube ι := by
   classical
-  intro S
+  refine mem_omnitruncatedCube_iff.2 fun S ↦ ?_
   have h := two_mul_sum_abs_quarticTruncationMap hx S
   have h₁ := two_mul_card_mul S
   have h₂ : ∑ i ∈ S, ∑ j ∈ Sᶜ, |x.1 i| * (1 + (x.2 i j).tanh) ≤ ∑ _i ∈ S, ∑ _j ∈ Sᶜ, (2 : ℝ) :=
@@ -543,7 +487,8 @@ theorem forall_sum_abs_quarticTruncationMap_lt_iff {x : (ι → ℝ) × (ι → 
       ∑ i ∈ S, |quarticTruncationMap x i| < #S * (2 * Fintype.card ι - #S)) ↔
       ∀ i, |x.1 i| < 1 := by
   refine ⟨fun h i ↦ (abs_le_one_of_mem_quarticCompactifiedCell hx i).lt_of_ne fun hi ↦ ?_,
-    fun h S ⟨i, hi⟩ ↦ (quarticTruncationMap_mem_omnitruncatedCube hx S).lt_of_ne fun hS ↦ ?_⟩
+    fun h S ⟨i, hi⟩ ↦ (mem_omnitruncatedCube_iff.1 (quarticTruncationMap_mem_omnitruncatedCube hx)
+      S).lt_of_ne fun hS ↦ ?_⟩
   · obtain ⟨S, hS, hS'⟩ := exists_finset_nonempty_forall_eq_top_of_mem_quarticCompactifiedCell hx hi
     exact (h S hS).ne ((sum_abs_quarticTruncationMap_eq_iff hx).2 hS')
   · exact (h i).ne ((sum_abs_quarticTruncationMap_eq_iff hx).1 hS i hi).1
@@ -679,7 +624,7 @@ theorem image_quarticTruncationMap_quarticCompactifiedCell :
   filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with c hc
   obtain ⟨y, hy, hya⟩ := exists_quarticTruncationMap_quarticCellPoint_eq (a := c • a) fun S hS ↦ by
     simp only [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos hc.1, ← mul_sum]
-    nlinarith [ha S, card_mul_two_mul_card_sub_card_pos hS, hc.1, hc.2]
+    nlinarith [mem_omnitruncatedCube_iff.1 ha S, card_mul_two_mul_card_sub_card_pos hS, hc.1, hc.2]
   exact ⟨_, quarticCellPoint_mem_quarticCompactifiedCell fun i _ ↦ abs_lt.1 (hy i), hya⟩
 
 /-! ### The homeomorphism -/

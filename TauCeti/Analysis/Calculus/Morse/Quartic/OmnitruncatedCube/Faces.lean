@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Quartic.OmnitruncatedCube.Basic
 public import TauCeti.Analysis.Calculus.Morse.Quartic.UnstableCell.Faces
 import TauCeti.Data.SignType.Basic
+import TauCeti.Data.SignType.Sum
 
 /-!
 # The faces of the omnitruncated cube are labelled by the breaks
@@ -18,17 +19,14 @@ broken ones. The truncation map identifies it with the omnitruncated cube
 (`TauCeti.quarticCompactifiedCellHomeomorphOmnitruncatedCube`). The faces of the compactified cell
 are the points `TauCeti.quarticCellFace r` broken at the critical points `r`, the sign vectors
 (`TauCeti.Analysis.Calculus.Morse.Quartic.UnstableCell.Faces`). This file matches them with the
-faces of the omnitruncated cube.
+faces `TauCeti.omnitruncatedCubeFace r` of the omnitruncated cube.
 
 Under the truncation map the face of `r` corresponds to the face
 `∑ i, r i * a i = k (2 n - k)` of the omnitruncated cube, where `k` is the number of nonzero
 coordinates of `r` and `n = #ι` (`TauCeti.quarticTruncationMap_mem_omnitruncatedCubeFace_iff`,
 `TauCeti.image_quarticTruncationMap_quarticCellFace`). In dimension three these are the six
-octagons, twelve quadrilaterals and eight hexagons of the truncated cuboctahedron.
-
-## Main definitions
-
-* `TauCeti.omnitruncatedCubeFace r`: the face of the omnitruncated cube at `r`.
+octagons, twelve quadrilaterals and eight hexagons of the omnitruncated cube, which has the
+combinatorial type of the truncated cuboctahedron.
 
 ## Main results
 
@@ -56,36 +54,6 @@ open Finset
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The **face of the omnitruncated cube** at the sign vector `r`, for `k` the number of nonzero
-coordinates of `r`: the points `a` of the omnitruncated cube on the supporting hyperplane
-`∑ i, r i * a i = k (2 n - k)`, where `n = #ι`. -/
-def omnitruncatedCubeFace (r : ι → SignType) : Set (ι → ℝ) :=
-  {a ∈ omnitruncatedCube ι |
-    ∑ i, (r i : ℝ) * a i = #(signSupport r) * (2 * Fintype.card ι - #(signSupport r))}
-
-theorem mem_omnitruncatedCubeFace_iff {r : ι → SignType} {a : ι → ℝ} :
-    a ∈ omnitruncatedCubeFace r ↔ a ∈ omnitruncatedCube ι ∧
-      ∑ i, (r i : ℝ) * a i = #(signSupport r) * (2 * Fintype.card ι - #(signSupport r)) :=
-  Iff.rfl
-
-theorem omnitruncatedCubeFace_subset (r : ι → SignType) :
-    omnitruncatedCubeFace r ⊆ omnitruncatedCube ι :=
-  fun _ ha ↦ ha.1
-
-private theorem sum_coe_mul_eq_sum_signSupport (r : ι → SignType) (a : ι → ℝ) :
-    ∑ i, (r i : ℝ) * a i = ∑ i ∈ signSupport r, (r i : ℝ) * a i :=
-  (sum_subset (subset_univ _) fun i _ hi ↦ by
-    rw [mem_signSupport, not_not] at hi
-    simp [hi]).symm
-
-/-- The hyperplane of the face of `r` supports the omnitruncated cube. -/
-theorem sum_coe_mul_le_of_mem_omnitruncatedCube {a : ι → ℝ} (ha : a ∈ omnitruncatedCube ι)
-    (r : ι → SignType) :
-    ∑ i, (r i : ℝ) * a i ≤ #(signSupport r) * (2 * Fintype.card ι - #(signSupport r)) := by
-  rw [sum_coe_mul_eq_sum_signSupport]
-  exact (sum_le_sum fun i _ ↦ SignType.coe_mul_le_abs _ _).trans
-    (mem_omnitruncatedCube_iff.1 ha _)
 
 /-- **The truncation map respects the labels of the faces**: a point of the compactified cell is
 broken at `r` exactly when its image lies on the face of the omnitruncated cube at `r`. -/

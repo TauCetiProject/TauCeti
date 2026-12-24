@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Quartic.UnstableCell
 public import TauCeti.Data.SignType.Specializes
+public import TauCeti.Topology.Compactification.SeparationMatrix.Stratum
 import TauCeti.Data.SignType.Basic
 
 /-!
@@ -122,25 +123,29 @@ theorem isCompact_quarticCellFace (r : ι → SignType) : IsCompact (quarticCell
 /-- **The boundary of the compactified cell is the union of its faces.** A point of the compactified
 cell lies over the boundary of the cube exactly when it lies in the face of some critical point
 `r ≠ 0`. -/
-theorem exists_mem_quarticCellFace_iff [Finite ι] {x : (ι → ℝ) × (ι → ι → EReal)}
+theorem exists_mem_quarticCellFace_iff {x : (ι → ℝ) × (ι → ι → EReal)}
     (hx : x ∈ quarticCompactifiedCell ι) :
     (∃ r ≠ 0, x ∈ quarticCellFace r) ↔ ∃ i, |x.1 i| = 1 := by
   classical
   refine ⟨fun ⟨r, hr, hxr⟩ ↦ ?_, fun ⟨i, hi⟩ ↦ ?_⟩
   · obtain ⟨i, hi⟩ := Function.ne_iff.1 hr
     exact ⟨i, by rw [(hxr.2 i hi).1, SignType.abs_coe_of_ne_zero hi]⟩
-  · obtain ⟨S, ⟨j, hj⟩, hS⟩ :=
-      exists_finset_nonempty_forall_eq_top_of_mem_quarticCompactifiedCell hx hi
-    have hne {i : ι} (hi : i ∈ S) : SignType.sign (x.1 i) ≠ 0 :=
-      sign_ne_zero.2 (abs_ne_zero.1 ((hS i hi).1.trans_ne one_ne_zero))
-    have hr (i : ι) : (if i ∈ S then SignType.sign (x.1 i) else 0) ≠ 0 ↔ i ∈ S := by
-      by_cases h : i ∈ S <;> simp [h, hne]
-    refine ⟨fun i ↦ if i ∈ S then SignType.sign (x.1 i) else 0,
-      Function.ne_iff.2 ⟨j, (hr j).2 hj⟩, hx, fun i hi ↦ ?_⟩
-    rw [hr] at hi
-    refine ⟨?_, fun k hk ↦ (hS i hi).2 k fun h ↦ (hr k).2 h hk⟩
-    simp only [ite_eq_left hi]
-    conv_lhs => rw [← sign_mul_abs (x.1 i), (hS i hi).1, mul_one]
+  -- The point is broken at the signs of the coordinates at `±1`: they have arrived infinitely
+  -- earlier than the others.
+  have hr (j : ι) : (if |x.1 j| = 1 then SignType.sign (x.1 j) else 0) ≠ 0 ↔ |x.1 j| = 1 := by
+    by_cases h : |x.1 j| = 1
+    · simpa [h] using abs_ne_zero.1 (h.trans_ne one_ne_zero)
+    · simp [h]
+  refine ⟨fun j ↦ if |x.1 j| = 1 then SignType.sign (x.1 j) else 0,
+    Function.ne_iff.2 ⟨i, (hr i).2 hi⟩, hx, fun j hj ↦ ?_⟩
+  rw [hr] at hj
+  refine ⟨?_, fun k hk ↦ ?_⟩
+  · simp only [ite_eq_left hj]
+    conv_lhs => rw [← sign_mul_abs (x.1 j), hj, mul_one]
+  · have hk : |x.1 k| ≠ 1 := fun h ↦ (hr k).2 h hk
+    rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inr hk),
+      quarticCellTimeEReal_of_abs_eq_one hj, quarticCellTimeEReal_of_abs_ne_one hk,
+      EReal.top_sub_coe]
 
 /-- **The faces through a point form a chain.** Two critical points at which a half-trajectory
 breaks are comparable: one is obtained from the other by replacing zero coordinates by `±1`. -/
@@ -151,13 +156,12 @@ theorem signSpecializes_or_signSpecializes_of_mem_quarticCellFace {r r' : ι →
   -- earlier than the other.
   simp only [signSpecializes_iff]
   by_contra! ⟨⟨i, hi, hii'⟩, j, hj, hjj'⟩
-  have hinj : Function.Injective ((↑) : SignType → ℝ) := SignType.coe_injective
   have hi' : r' i = 0 := by
     by_contra h
-    exact hii' (hinj ((hr.2 i hi).1.symm.trans (hr'.2 i h).1))
+    exact hii' (SignType.coe_inj.1 ((hr.2 i hi).1.symm.trans (hr'.2 i h).1))
   have hj' : r j = 0 := by
     by_contra h
-    exact hjj' (hinj ((hr'.2 j hj).1.symm.trans (hr.2 j h).1))
+    exact hjj' (SignType.coe_inj.1 ((hr'.2 j hj).1.symm.trans (hr.2 j h).1))
   have h := (hr.2 i hi).2 j hj'
   have h' := (hr'.2 j hj).2 i hi'
   rw [(isSeparationMatrix_snd_of_mem_quarticCompactifiedCell hr.1).apply_swap i j, h] at h'
@@ -184,51 +188,19 @@ private theorem chainRank_lt (hs : IsChain SignSpecializes s) {r : ι → SignTy
   · exact absurd (h.apply_eq hr'.2 ▸ hj) hr'.2
 
 omit [Finite ι] in
-/-- The sign vector which all members of a chain specialize to. -/
-private theorem exists_forall_signSpecializes (hs : IsChain SignSpecializes s) :
-    ∃ σ : ι → SignType, (∀ r ∈ s, SignSpecializes r σ) ∧ ∀ i, σ i ≠ 0 ↔ ∃ r ∈ s, r i ≠ 0 := by
-  classical
-  let σ : ι → SignType := fun i ↦ if h : ∃ r ∈ s, r i ≠ 0 then h.choose i else 0
-  have hσ {r : ι → SignType} (hr : r ∈ s) {i : ι} (hi : r i ≠ 0) : σ i = r i := by
-    have h : ∃ r ∈ s, r i ≠ 0 := ⟨r, hr, hi⟩
-    have hi' : σ i = h.choose i := dite_eq_left h
-    rw [hi']
-    rcases eq_or_ne h.choose r with heq | hne
-    · rw [heq]
-    rcases hs h.choose_spec.1 hr hne with h' | h'
-    · exact (h'.apply_eq h.choose_spec.2).symm
-    · exact h'.apply_eq hi
-  refine ⟨σ, fun r hr ↦ signSpecializes_iff.2 fun i ↦ ?_, fun i ↦ ⟨fun hi ↦ ?_, ?_⟩⟩
-  · exact or_iff_not_imp_left.2 fun hi ↦ (hσ hr hi).symm
-  · by_contra h
-    exact hi (dite_eq_right h)
-  · rintro ⟨r, hr, hi⟩
-    rwa [hσ hr hi]
-
-/-- The matrix of a rank function: a coordinate of larger rank is infinitely far ahead. -/
-private def rankMatrix (ρ : ι → ℕ) (i j : ι) : EReal :=
-  if ρ j < ρ i then ⊤ else if ρ i < ρ j then ⊥ else 0
-
-omit [Finite ι] in
-private theorem rankMatrix_eq_top_iff {ρ : ι → ℕ} {i j : ι} :
-    rankMatrix ρ i j = ⊤ ↔ ρ j < ρ i := by
-  unfold rankMatrix
-  split_ifs <;> simp_all
-
-omit [Finite ι] in
-private theorem isSeparationMatrix_rankMatrix (ρ : ι → ℕ) : IsSeparationMatrix (rankMatrix ρ) where
-  apply_swap i j := by
-    unfold rankMatrix
-    split_ifs <;> first | omega | simp
-  apply_add i j k h₁ h₂ := by
-    unfold rankMatrix at h₁ h₂ ⊢
-    split_ifs at h₁ h₂ ⊢ <;> first | omega | simp_all
+/-- The matrix of the ranks of a chain `s`: a coordinate of larger rank is infinitely far ahead,
+and coordinates of equal rank are at separation `0`. -/
+private theorem blockSeparationMatrix_chainRank_mem_separationStratum (s : Set (ι → SignType)) :
+    blockSeparationMatrix (chainRank s) (fun _ ↦ separationMatrix 0) ∈
+      separationStratum (chainRank s) :=
+  blockSeparationMatrix_mem_separationStratum_of_mem_range fun _ ↦ Set.mem_range_self _
 
 /-- For a chain `s` whose members specialize to `σ`, with no unnecessary nonzero coordinates in `σ`,
 the point `σ` with the matrix of the ranks of the coordinates lies in the compactified cell. -/
-private theorem coe_rankMatrix_mem_quarticCompactifiedCell (hs : IsChain SignSpecializes s)
-    {σ : ι → SignType} (hσ₀ : ∀ i, σ i ≠ 0 ↔ ∃ r ∈ s, r i ≠ 0) :
-    ((fun i ↦ (σ i : ℝ)), rankMatrix (chainRank s)) ∈ quarticCompactifiedCell ι := by
+private theorem coe_blockSeparationMatrix_chainRank_mem_quarticCompactifiedCell
+    (hs : IsChain SignSpecializes s) {σ : ι → SignType} (hσ₀ : ∀ i, σ i ≠ 0 ↔ ∃ r ∈ s, r i ≠ 0) :
+    ((fun i ↦ (σ i : ℝ)), blockSeparationMatrix (chainRank s) (fun _ ↦ separationMatrix 0)) ∈
+      quarticCompactifiedCell ι := by
   have hrank {i : ι} (hi : σ i = 0) (j : ι) : chainRank s i ≤ chainRank s j := by
     have : {r ∈ s | r i ≠ 0} = ∅ := Set.eq_empty_of_forall_notMem fun r hr ↦
       (hσ₀ i).2 ⟨r, hr⟩ hi
@@ -238,20 +210,21 @@ private theorem coe_rankMatrix_mem_quarticCompactifiedCell (hs : IsChain SignSpe
     refine chainRank_lt hs hr hrj ?_
     by_contra h
     exact (hσ₀ i).2 ⟨r, hr, h⟩ hi
-  have hone (i : ι) : |(σ i : ℝ)| = 1 ↔ σ i ≠ 0 :=
-    ⟨fun h h₀ ↦ by simp [h₀] at h, SignType.abs_coe_of_ne_zero⟩
+  have hD := mem_separationStratum_iff.1 (blockSeparationMatrix_chainRank_mem_separationStratum s)
   refine mem_quarticCompactifiedCell_iff.2 ⟨⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun i j hij ↦ ?_,
-    (isSeparationMatrix_rankMatrix _).comp _⟩
+    hD.1.comp _⟩
   · cases h : σ i <;> simp [h]
   · cases h : σ i <;> simp [h]
-  · simp only [hone, not_not, ne_eq] at hij
+  · simp only [SignType.abs_coe_eq_one_iff, not_not, ne_eq] at hij
     by_cases hi : σ i = 0 <;> by_cases hj : σ j = 0
-    · have := (hrank hi j).antisymm (hrank hj i)
-      simp [rankMatrix, this, hi, hj]
-    · simp [rankMatrix, hrank' hi hj, (hrank' hi hj).not_gt, hi,
-        quarticCellTimeEReal_of_abs_eq_one ((hone j).2 hj)]
-    · rw [quarticCellTimeEReal_of_abs_eq_one ((hone i).2 hi), hj, SignType.coe_zero,
-        quarticCellTimeEReal_of_abs_ne_one (by simp), EReal.top_sub_coe, rankMatrix_eq_top_iff]
+    · rw [blockSeparationMatrix_apply_of_eq rfl ((hrank hi j).antisymm (hrank hj i)).symm]
+      simp [separationMatrix_apply, hi, hj]
+    · rw [blockSeparationMatrix_apply_of_gt (hrank' hi hj), hi, SignType.coe_zero,
+        quarticCellTimeEReal_of_abs_ne_one (by simp),
+        quarticCellTimeEReal_of_abs_eq_one (SignType.abs_coe_of_ne_zero hj), EReal.sub_top]
+    · rw [quarticCellTimeEReal_of_abs_eq_one (SignType.abs_coe_of_ne_zero hi), hj,
+        SignType.coe_zero, quarticCellTimeEReal_of_abs_ne_one (by simp), EReal.top_sub_coe,
+        hD.2 i j]
       exact hrank' hj hi
     · tauto
 
@@ -287,16 +260,17 @@ when `r` is a member of `s`. -/
 theorem exists_forall_mem_quarticCellFace_iff (hs : IsChain SignSpecializes s) :
     ∃ x ∈ quarticCompactifiedCell ι, ∀ r ≠ 0, x ∈ quarticCellFace r ↔ r ∈ s := by
   -- The coordinates arrive in the order of the number of members of `s` in which they are nonzero.
-  obtain ⟨σ, hσ, hσ₀⟩ := exists_forall_signSpecializes hs
-  have hcell := coe_rankMatrix_mem_quarticCompactifiedCell hs hσ₀
+  obtain ⟨σ, hσ, hσ₀⟩ := exists_forall_signSpecializes_of_isChain hs
+  have hD := mem_separationStratum_iff.1 (blockSeparationMatrix_chainRank_mem_separationStratum s)
+  have hcell := coe_blockSeparationMatrix_chainRank_mem_quarticCompactifiedCell hs hσ₀
   refine ⟨_, hcell, fun r hr₀ ↦ ⟨fun hr ↦ ?_, fun hr ↦ ⟨hcell, fun i hi ↦
     ⟨congrArg ((↑) : SignType → ℝ) ((hσ r hr).apply_eq hi), fun j hj ↦
-      rankMatrix_eq_top_iff.2 (chainRank_lt hs hr hi hj)⟩⟩⟩⟩
+      (hD.2 i j).2 (chainRank_lt hs hr hi hj)⟩⟩⟩⟩
   have hrσ : SignSpecializes r σ := signSpecializes_iff.2 fun i ↦
-    or_iff_not_imp_left.2 fun hi ↦ (SignType.coe_injective (hr.2 i hi).1).symm
+    or_iff_not_imp_left.2 fun hi ↦ (SignType.coe_inj.1 (hr.2 i hi).1).symm
   obtain ⟨r', hr', hrr'⟩ := exists_mem_forall_ne_zero_iff hs (T := {i | r i ≠ 0})
     (Function.ne_iff.1 hr₀)
-    (fun j hj k hk ↦ rankMatrix_eq_top_iff.1 ((hr.2 j hj).2 k (not_not.1 hk)))
+    (fun j hj k hk ↦ (hD.2 j k).1 ((hr.2 j hj).2 k (not_not.1 hk)))
     fun i hi ↦ (hσ₀ i).1 (hrσ.apply_eq hi ▸ hi)
   have : r = r' := funext fun j ↦ by
     by_cases hj : r j = 0
@@ -312,32 +286,39 @@ section Product
 
 variable {r : ι → SignType}
 
+/-- The blocks of `faceMatrix`: `E` on the nonzero coordinates of `r` and `F` on its zero
+coordinates. -/
+private def faceBlock (r : ι → SignType) (E : {i // r i ≠ 0} → {i // r i ≠ 0} → EReal)
+    (F : {i // r i = 0} → {i // r i = 0} → EReal) :
+    ∀ m : Bool, {i // decide (r i ≠ 0) = m} → {i // decide (r i ≠ 0) = m} → EReal
+  | true, i, j => E ⟨i, of_decide_eq_true i.property⟩ ⟨j, of_decide_eq_true j.property⟩
+  | false, i, j => F ⟨i, not_not.1 (of_decide_eq_false i.property)⟩
+      ⟨j, not_not.1 (of_decide_eq_false j.property)⟩
+
 /-- The matrix with the entries of `E` between the nonzero coordinates of `r` and those of `F`
-between its zero coordinates, where the nonzero coordinates are infinitely far ahead. -/
+between its zero coordinates, where the nonzero coordinates are infinitely far ahead: the block
+matrix of the two blocks. -/
 private def faceMatrix (r : ι → SignType) (E : {i // r i ≠ 0} → {i // r i ≠ 0} → EReal)
-    (F : {i // r i = 0} → {i // r i = 0} → EReal) (i j : ι) : EReal :=
-  if hi : r i = 0 then if hj : r j = 0 then F ⟨i, hi⟩ ⟨j, hj⟩ else ⊥
-  else if hj : r j = 0 then ⊤ else E ⟨i, hi⟩ ⟨j, hj⟩
+    (F : {i // r i = 0} → {i // r i = 0} → EReal) : ι → ι → EReal :=
+  blockSeparationMatrix (fun i ↦ decide (r i ≠ 0)) (faceBlock r E F)
+
+private theorem faceMatrix_apply (E : {i // r i ≠ 0} → {i // r i ≠ 0} → EReal)
+    (F : {i // r i = 0} → {i // r i = 0} → EReal) (i j : ι) :
+    faceMatrix r E F i j = if hi : r i = 0 then if hj : r j = 0 then F ⟨i, hi⟩ ⟨j, hj⟩ else ⊥
+      else if hj : r j = 0 then ⊤ else E ⟨i, hi⟩ ⟨j, hj⟩ := by
+  unfold faceMatrix
+  by_cases hi : r i = 0 <;> by_cases hj : r j = 0 <;> simp only [hi, hj, dite_true, dite_false]
+  · rw [blockSeparationMatrix_apply_of_eq (m := false) (by simp [hi]) (by simp [hj]), faceBlock]
+  · exact blockSeparationMatrix_apply_of_gt (by simp [hi, hj])
+  · exact blockSeparationMatrix_apply_of_lt (by simp [hi, hj])
+  · rw [blockSeparationMatrix_apply_of_eq (m := true) (by simp [hi]) (by simp [hj]), faceBlock]
 
 private theorem isSeparationMatrix_faceMatrix {E : {i // r i ≠ 0} → {i // r i ≠ 0} → EReal}
     {F : {i // r i = 0} → {i // r i = 0} → EReal} (hE : IsSeparationMatrix E)
-    (hF : IsSeparationMatrix F) : IsSeparationMatrix (faceMatrix r E F) where
-  apply_swap i j := by
-    by_cases hi : r i = 0 <;> by_cases hj : r j = 0 <;> simp only [faceMatrix, hi, hj, dite_true,
-      dite_false, EReal.neg_bot, EReal.neg_top]
-    · exact hF.apply_swap _ _
-    · exact hE.apply_swap _ _
-  apply_add i j k h₁ h₂ := by
-    by_cases hi : r i = 0 <;> by_cases hj : r j = 0 <;> by_cases hk : r k = 0 <;>
-      simp only [faceMatrix, hi, hj, hk, dite_true, dite_false] at h₁ h₂ ⊢
-    · exact hF.apply_add _ _ _ h₁ h₂
-    · exact (EReal.add_bot _).symm
-    · simp at h₂
-    · exact (EReal.bot_add _).symm
-    · exact (EReal.top_add_of_ne_bot (by simpa using h₁)).symm
-    · simp at h₁
-    · exact (EReal.add_top_of_ne_bot (by simpa using h₂)).symm
-    · exact hE.apply_add _ _ _ h₁ h₂
+    (hF : IsSeparationMatrix F) : IsSeparationMatrix (faceMatrix r E F) :=
+  isSeparationMatrix_blockSeparationMatrix fun
+    | true => hE.comp _
+    | false => hF.comp _
 
 /-- The coordinates of a point of the face of `r`, from those of its half-trajectory from `r`. -/
 private def faceCoord (r : ι → SignType) (u : {i // r i = 0} → ℝ) (i : ι) : ℝ :=
@@ -355,9 +336,9 @@ private theorem faceCoord_faceMatrix_mem [Finite ι]
   refine ⟨mem_quarticCompactifiedCell_iff.2 ⟨⟨fun i ↦ (abs_le.1 (hy i)).1, fun i ↦
     (abs_le.1 (hy i)).2⟩, fun i j hij ↦ ?_, (isSeparationMatrix_faceMatrix hE
       (isSeparationMatrix_snd_of_mem_quarticCompactifiedCell hz)).comp _⟩,
-    fun i hi ↦ ⟨by simp [faceCoord, hi], fun j hj ↦ by simp [faceMatrix, hi, hj]⟩⟩
+    fun i hi ↦ ⟨by simp [faceCoord, hi], fun j hj ↦ by simp [faceMatrix_apply, hi, hj]⟩⟩
   by_cases hi : r i = 0 <;> by_cases hj : r j = 0 <;>
-    simp only [faceCoord, faceMatrix, hi, hj, dite_true, dite_false] at hij ⊢
+    simp only [faceCoord, faceMatrix_apply, hi, hj, dite_true, dite_false] at hij ⊢
   · exact apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hz hij
   · rw [quarticCellTimeEReal_of_abs_eq_one (SignType.abs_coe_of_ne_zero hj), EReal.sub_top]
   · rw [quarticCellTimeEReal_of_abs_eq_one (SignType.abs_coe_of_ne_zero hi),
@@ -390,17 +371,17 @@ def quarticCellFaceHomeomorph [Finite ι] (r : ι → SignType) :
             · simp [faceCoord, hi]
             · simp [faceCoord, hi, (x.property.2 i hi).1]
           · by_cases hi : r i = 0 <;> by_cases hj : r j = 0
-            · simp [faceMatrix, hi, hj]
-            · simp [faceMatrix, hi, hj, (isSeparationMatrix_snd_of_mem_quarticCompactifiedCell
+            · simp [faceMatrix_apply, hi, hj]
+            · simp [faceMatrix_apply, hi, hj, (isSeparationMatrix_snd_of_mem_quarticCompactifiedCell
                 x.property.1).apply_eq_bot_iff.2 ((x.property.2 j hj).2 i hi)]
-            · simp [faceMatrix, hi, hj, (x.property.2 i hi).2 j hj]
-            · simp [faceMatrix, hi, hj]
+            · simp [faceMatrix_apply, hi, hj, (x.property.2 i hi).2 j hj]
+            · simp [faceMatrix_apply, hi, hj]
         right_inv := fun p ↦ by
           refine Prod.ext (Subtype.ext (funext₂ fun i j ↦ ?_)) (Subtype.ext (Prod.ext
             (funext fun i ↦ ?_) (funext₂ fun i j ↦ ?_)))
-          · simp [faceMatrix, i.property, j.property]
+          · simp [faceMatrix_apply, i.property, j.property]
           · simp [faceCoord, i.property]
-          · simp [faceMatrix, i.property, j.property] })
+          · simp [faceMatrix_apply, i.property, j.property] })
     (by
       refine .prodMk (.subtype_mk ?_ _) (.subtype_mk ?_ _)
       · fun_prop
@@ -437,7 +418,7 @@ theorem quarticCellFaceHomeomorph_symm_apply_coe_snd [Finite ι]
     ((quarticCellFaceHomeomorph r).symm p).val.2 i j =
       if hi : r i = 0 then if hj : r j = 0 then p.2.val.2 ⟨i, hi⟩ ⟨j, hj⟩ else ⊥
       else if hj : r j = 0 then ⊤ else p.1.val ⟨i, hi⟩ ⟨j, hj⟩ :=
-  (rfl)
+  faceMatrix_apply _ _ i j
 
 end Product
 

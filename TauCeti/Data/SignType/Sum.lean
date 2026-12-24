@@ -18,10 +18,15 @@ The sign vectors `r : ι → SignType` that a fixed sign vector `p` specializes
 sign `(-1)` to the number of zero coordinates of `r`, add up to `1`: the sum is a product with one
 factor `-1 + 1 + 1 = 1` for each zero coordinate of `p`.
 
+A sum `∑ i, r i * a i` weighted by a sign vector `r` only sees the coordinates in the support of
+`r`.
+
 ## Main results
 
 * `TauCeti.sum_signSpecializes_neg_one_pow_card_filter_eq_zero_eq_one`: the alternating count is
   `1`.
+* `TauCeti.sum_coe_mul_eq_sum_signSupport`: a sum weighted by a sign vector is a sum over its
+  support.
 -/
 
 public section
@@ -52,5 +57,13 @@ theorem sum_signSpecializes_neg_one_pow_card_filter_eq_zero_eq_one {ι : Type*} 
   split_ifs with h
   · decide
   · simp [h]
+
+/-- A sum weighted by a sign vector `r` is the sum over the support of `r`. -/
+theorem sum_coe_mul_eq_sum_signSupport {ι R : Type*} [Fintype ι] [NonAssocRing R]
+    (r : ι → SignType) (a : ι → R) :
+    ∑ i, (r i : R) * a i = ∑ i ∈ signSupport r, (r i : R) * a i :=
+  (sum_subset (subset_univ _) fun i _ hi ↦ by
+    rw [mem_signSupport, not_not] at hi
+    simp [hi]).symm
 
 end TauCeti

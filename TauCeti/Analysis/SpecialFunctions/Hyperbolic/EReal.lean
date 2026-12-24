@@ -26,6 +26,8 @@ coordinates.
 
 * `EReal.tanh_strictMono`, `EReal.continuous_tanh`, `EReal.tanh_neg`: it is strictly increasing,
   continuous and odd.
+* `EReal.tanh_lt_tanh_iff`, `EReal.tanh_le_tanh_iff`, `EReal.tanh_inj`: it preserves and reflects
+  the order, and its sign is that of its argument (`EReal.tanh_pos_iff` and its variants).
 * `EReal.abs_tanh_le_one`, `EReal.tanh_eq_one_iff`, `EReal.tanh_eq_neg_one_iff`: its values lie in
   `[-1, 1]`, and the endpoints are the values at `⊤` and `⊥`.
 -/
@@ -93,6 +95,44 @@ theorem tanh_eq_one_iff {d : EReal} : tanh d = 1 ↔ d = ⊤ := by
 @[simp]
 theorem tanh_eq_neg_one_iff {d : EReal} : tanh d = -1 ↔ d = ⊥ := by
   rw [← tanh_bot, tanh_strictMono.injective.eq_iff]
+
+section Order
+
+variable {d e : EReal}
+
+@[simp]
+theorem tanh_lt_tanh_iff : tanh d < tanh e ↔ d < e :=
+  tanh_strictMono.lt_iff_lt
+
+@[simp]
+theorem tanh_le_tanh_iff : tanh d ≤ tanh e ↔ d ≤ e :=
+  tanh_strictMono.le_iff_le
+
+@[simp]
+theorem tanh_inj : tanh d = tanh e ↔ d = e :=
+  tanh_strictMono.injective.eq_iff
+
+@[simp]
+theorem tanh_eq_zero_iff : tanh d = 0 ↔ d = 0 := by
+  rw [← tanh_zero, tanh_inj]
+
+@[simp]
+theorem tanh_pos_iff : 0 < tanh d ↔ 0 < d := by
+  rw [← tanh_zero, tanh_lt_tanh_iff]
+
+@[simp]
+theorem tanh_nonneg_iff : 0 ≤ tanh d ↔ 0 ≤ d := by
+  rw [← tanh_zero, tanh_le_tanh_iff]
+
+@[simp]
+theorem tanh_neg_iff : tanh d < 0 ↔ d < 0 := by
+  rw [← tanh_zero, tanh_lt_tanh_iff]
+
+@[simp]
+theorem tanh_nonpos_iff : tanh d ≤ 0 ↔ d ≤ 0 := by
+  rw [← tanh_zero, tanh_le_tanh_iff]
+
+end Order
 
 @[fun_prop]
 theorem continuous_tanh : Continuous tanh := by
