@@ -1,0 +1,223 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.IsomSheaf
+public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Restrict
+
+/-!
+# The sheaf of automorphisms of a torsor
+
+Let `G` be a sheaf of groups on a site `(C, J)` and `P` a `G`-torsor. The `G`-equivariant
+automorphisms of `P` form a sheaf of groups `Aut(P)`, whose underlying sheaf of sets is the sheaf
+`Isom(P, P)` of `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.IsomSheaf` and whose
+product is composition. This is the pure inner form of `G` defined by `P`. The action of `Aut(P)` on
+`P` is simply transitive, so `P` is also a torsor under `Aut(P)`.
+
+A global section `s` of `P` identifies `G` with `Aut(P)`: a section `g` of `G` goes to the
+automorphism that sends `g • s` to `s`, that is `x • s ↦ x • g⁻¹ • s`. The inverse makes this a
+homomorphism, since `G` acts on `P` on the left.
+
+## Main declarations
+
+* `CategoryTheory.Sheaf.Torsor.autSheaf P`: the sheaf of groups `Aut(P)`.
+* `CategoryTheory.Sheaf.Torsor.autSheafEquivAut`: its sections over `U` are the automorphisms of the
+  restriction of `P` to the slice site of `U`.
+* `CategoryTheory.Sheaf.Torsor.autTorsor P`: the sheaf `P` as a torsor under `Aut(P)`.
+* `CategoryTheory.Sheaf.Torsor.isoAutSheafOfSection`: the isomorphism from `G` to `Aut(P)` given by
+  a global section of `P`.
+
+## References
+
+* [Jean Giraud, *Cohomologie non abélienne*][giraud1971], Chapitre III, for the sheaf of
+  automorphisms of a torsor and inner forms.
+-/
+
+public noncomputable section
+
+open CategoryTheory Opposite MonoidalCategory CartesianMonoidalCategory
+
+universe w v u
+
+namespace CategoryTheory.Sheaf.Torsor
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  {G : Sheaf J GrpCat.{w}} [HasWeakSheafify J (Type w)] [J.WEqualsLocallyBijective (Type w)]
+  (P : Torsor G)
+
+section Group
+
+variable {P} {U V : Cᵒᵖ}
+
+/-- The product of two automorphisms of `P` over `U` is their composite. -/
+instance : Mul ((isomSheaf P P).obj.obj U) where
+  mul x y := (isomSheafComp P P P).hom.app U (x, y)
+
+/-- The unit of the group of automorphisms of `P` over `U` is the identity of `P`. -/
+instance : One ((isomSheaf P P).obj.obj U) where
+  one := isomOfHom (𝟙 P) U
+
+/-- The inverse in the group of automorphisms of `P` over `U` is the inverse isomorphism. -/
+instance : Inv ((isomSheaf P P).obj.obj U) where
+  inv x := (isomSheafSymm P P).hom.app U x
+
+/-- The value of a product of automorphisms is the composite of the values. -/
+@[simp]
+lemma isomApply_mul (x y : (isomSheaf P P).obj.obj U) (p : P.sheaf.obj.obj U) :
+    isomApply (x * y) p = isomApply x (isomApply y p) :=
+  isomApply_isomSheafComp x y p
+
+/-- The unit automorphism has value `p` at `p`. -/
+@[simp]
+lemma isomApply_one (p : P.sheaf.obj.obj U) :
+    isomApply (1 : (isomSheaf P P).obj.obj U) p = p :=
+  isomApply_isomOfHom (𝟙 P) p
+
+/-- The product of the automorphisms `q ↦ r` and `p ↦ q` is the automorphism `p ↦ r`. -/
+lemma isomMk_mul_isomMk (p q r : P.sheaf.obj.obj U) :
+    (isomMk q r * isomMk p q : (isomSheaf P P).obj.obj U) = isomMk p r :=
+  isomSheafComp_hom_app_isomMk p q r
+
+/-- The inverse of an automorphism `x` sends `x p` to `p`. -/
+private lemma isomApply_inv_isomApply (x : (isomSheaf P P).obj.obj U) (p : P.sheaf.obj.obj U) :
+    isomApply x⁻¹ (isomApply x p) = p :=
+  isomApply_isomSheafSymm x p
+
+/-- The product of automorphisms commutes with restriction. -/
+lemma map_isom_mul (f : U ⟶ V) (x y : (isomSheaf P P).obj.obj U) :
+    (isomSheaf P P).obj.map f (x * y) =
+      (isomSheaf P P).obj.map f x * (isomSheaf P P).obj.map f y :=
+  map_isomSheafComp f x y
+
+/-- The unit automorphism commutes with restriction. -/
+lemma map_isom_one (f : U ⟶ V) : (isomSheaf P P).obj.map f 1 = 1 :=
+  map_isomOfHom (𝟙 P) f
+
+omit [J.WEqualsLocallyBijective (Type w)] in
+private lemma map_isom_inv (f : U ⟶ V) (x : (isomSheaf P P).obj.obj U) :
+    (isomSheaf P P).obj.map f x⁻¹ = ((isomSheaf P P).obj.map f x)⁻¹ :=
+  (NatTrans.naturality_apply (isomSheafSymm P P).hom f x).symm
+
+/-- The automorphisms of `P` over `U` form a group under composition. -/
+instance : Group ((isomSheaf P P).obj.obj U) where
+  mul_assoc x y z := isom_ext fun V f p ↦ by simp [map_isom_mul]
+  one_mul x := isom_ext fun V f p ↦ by simp [map_isom_mul, map_isom_one]
+  mul_one x := isom_ext fun V f p ↦ by simp [map_isom_mul, map_isom_one]
+  inv_mul_cancel x := isom_ext fun V f p ↦ by
+    simp [map_isom_mul, map_isom_inv, map_isom_one, isomApply_inv_isomApply]
+
+end Group
+
+/-- The sheaf of groups `Aut(P)` of `G`-equivariant automorphisms of the `G`-torsor `P`, with
+composition as product. The body is exposed because its sections are those of `isomSheaf P P` by
+definition, and are evaluated by `isomApply`. -/
+@[expose] def autSheaf : Sheaf J GrpCat.{w} where
+  obj :=
+    { obj U := GrpCat.of ((isomSheaf P P).obj.obj U)
+      map f := GrpCat.ofHom
+        { toFun := (isomSheaf P P).obj.map f
+          map_one' := map_isom_one f
+          map_mul' := map_isom_mul f }
+      map_id U := by
+        ext x
+        exact congrArg (fun k ↦ k x) ((isomSheaf P P).obj.map_id U)
+      map_comp f g := by
+        ext x
+        exact congrArg (fun k ↦ k x) ((isomSheaf P P).obj.map_comp f g) }
+  property := Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{w}) (isomSheaf P P).property
+
+/-- The sheaf underlying the `G`-torsor `P`, as a torsor under the sheaf of groups `Aut(P)`, which
+acts on it by evaluation. The body is exposed because its sheaf is that of `P` by definition. -/
+@[expose] def autTorsor : Torsor P.autSheaf where
+  sheaf := P.sheaf
+  mulAction U :=
+    { smul (x : (isomSheaf P P).obj.obj U) p := isomApply x p
+      one_smul := isomApply_one
+      mul_smul := isomApply_mul }
+  map_smul _ _ f x p := map_isomApply f x p
+  coversTop := P.coversTop
+  bijective U := by
+    refine ⟨fun ⟨x, p⟩ ⟨y, q⟩ h ↦ ?_, fun ⟨q, p⟩ ↦ ⟨(isomMk p q, p), ?_⟩⟩
+    · obtain ⟨h₁, rfl⟩ := Prod.ext_iff.1 h
+      exact Prod.ext (((isomApply_eq_iff.1 h₁).trans (isomMk_isomApply y p))) rfl
+    · exact Prod.ext (isomApply_isomMk p q) rfl
+
+/-- A section `x` of `Aut(P)` sends `p` to its value at `p`. -/
+lemma autTorsor_smul {U : Cᵒᵖ} (x : P.autSheaf.obj.obj U) (p : P.autTorsor.sheaf.obj.obj U) :
+    x • p = isomApply (P := P) (Q := P) x p :=
+  (rfl)
+
+/-- **The sheaf `Aut(P)` represents the automorphisms of `P`.** Its group of sections over `U` is
+the group of automorphisms of the restriction of `P` to the slice site of `U`. -/
+def autSheafEquivAut (U : C) :
+    P.autSheaf.obj.obj (op U) ≃* Aut (P.restrict (J.over U) (Over.forget U)) where
+  toFun x := .of (asIso (isomSheafEquivHom U x))
+  invFun e := (isomSheafEquivHom U).symm e.asIso.hom
+  left_inv x := (isomSheafEquivHom U).symm_apply_apply x
+  right_inv e := by
+    ext1
+    exact Iso.ext ((isomSheafEquivHom U).apply_symm_apply _)
+  map_mul' x y := by
+    ext V p
+    refine (isomSheafEquivHom_apply_hom_hom_app (P := P) (Q := P) (x * y) V p).trans ?_
+    refine (congrArg (isomApply (P := P) (Q := P) (U := op V.unop.left) · p)
+      (map_isom_mul V.unop.hom.op x y)).trans ((isomApply_mul _ _ _).trans ?_)
+    refine Eq.trans ?_ (isomSheafEquivHom_apply_hom_hom_app (P := P) (Q := P) x V _).symm
+    exact congrArg (isomApply (P := P) (Q := P) (U := op V.unop.left) _)
+      (isomSheafEquivHom_apply_hom_hom_app (P := P) (Q := P) y V p).symm
+
+/-- The morphism underlying the automorphism `P.autSheafEquivAut U x` is `isomSheafEquivHom U x`. -/
+@[simp]
+lemma autSheafEquivAut_asIso_hom (U : C) (x : P.autSheaf.obj.obj (op U)) :
+    (P.autSheafEquivAut U x).asIso.hom = isomSheafEquivHom (P := P) (Q := P) U x :=
+  (rfl)
+
+/-- If the groups of sections of `G` are trivial, so are those of `Aut(P)`. -/
+instance [∀ U, Subsingleton (G.obj.obj U)] (U : Cᵒᵖ) : Subsingleton (P.autSheaf.obj.obj U) where
+  allEq x y := isom_ext (P := P) (Q := P) fun V f p ↦ by
+    obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (G.obj.obj V)
+      (isomApply (P := P) (Q := P) ((isomSheaf P P).obj.map f x) p)
+      (isomApply (P := P) (Q := P) ((isomSheaf P P).obj.map f y) p)
+    rw [← hg, Subsingleton.elim g 1, one_smul]
+
+section OfSection
+
+variable (s : P.sheaf.obj.sections)
+
+/-- A section `p` of `P` over `U` identifies `G(U)` with the automorphisms of `P` over `U`: a
+section `g` goes to the automorphism that sends `g • p` to `p`. -/
+private def mulEquivOfSection (U : Cᵒᵖ) (p : P.sheaf.obj.obj U) :
+    G.obj.obj U ≃* (isomSheaf P P).obj.obj U :=
+  MulEquiv.ofBijective
+    (MonoidHom.mk' (fun g ↦ isomMk (g • p) p) fun g h ↦ by
+      rw [← isomMk_smul_smul g (h • p) p, isomMk_mul_isomMk, mul_smul])
+    ⟨fun g h (e : isomMk (g • p) p = isomMk (h • p) p) ↦
+        P.smul_left_injective (isomApply (isomMk (g • p) p) p) (by
+          -- `smul_left_injective` is about the function `g ↦ g • q`; state its values.
+          change g • _ = h • _
+          rw [← isomApply_smul, ← isomApply_smul, isomApply_isomMk, e, isomApply_isomMk]),
+      fun x ↦ ⟨P.sdiv p (isomApply x p),
+        (isomApply_eq_iff.1 (by rw [isomApply_smul, sdiv_smul])).symm⟩⟩
+
+/-- A global section `s` of the `G`-torsor `P` identifies `G` with the sheaf of automorphisms of
+`P`: a section `g` of `G` goes to the automorphism that sends `g • s` to `s`. For the trivial torsor
+and its unit section, this identifies `G` with the automorphisms of the trivial torsor. -/
+def isoAutSheafOfSection : G ≅ P.autSheaf :=
+  (fullyFaithfulSheafToPresheaf J _).preimageIso <| NatIso.ofComponents
+    (fun U ↦ (P.mulEquivOfSection U (s.val U)).toGrpIso) fun {U V} f ↦ by
+      ext g
+      exact (congrArg₂ isomMk ((congrArg _ (s.property f).symm).trans (P.map_smul f g _).symm)
+        (s.property f).symm).trans (map_isomMk f _ _).symm
+
+/-- The automorphism of `P` given by a section `g` of `G` sends `g • s` to `s`. -/
+@[simp]
+lemma isoAutSheafOfSection_hom_app {U : Cᵒᵖ} (g : G.obj.obj U) :
+    (P.isoAutSheafOfSection s).hom.hom.app U g = isomMk (P := P) (Q := P) (g • s.val U) (s.val U) :=
+  (rfl)
+
+end OfSection
+
+end CategoryTheory.Sheaf.Torsor

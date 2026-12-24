@@ -44,7 +44,8 @@ on `H¹` is in `NonabelianCohomology.Map`.
   category of these, whose morphisms are the `G`-equivariant morphisms of sheaves.
 * `CategoryTheory.Sheaf.MulActionSheaf.mulRight φ`: the sheaf `G'` with `G` acting through
   `φ : G ⟶ G'` by right multiplication with the inverse.
-* `CategoryTheory.Sheaf.MulActionSheaf.point G`: the terminal sheaf with the trivial action of `G`.
+* `CategoryTheory.Sheaf.MulActionSheaf.trivial G X`: a sheaf of sets `X` with the trivial action
+  of `G`, and `CategoryTheory.Sheaf.MulActionSheaf.point G`, the case of the terminal sheaf.
 * `CategoryTheory.Sheaf.Torsor.contractedProduct P X`: the contracted product `P ×^G X`.
 * `CategoryTheory.Sheaf.Torsor.toContractedProduct P X`: the quotient map `P × X → P ×^G X`,
   with `Torsor.contractedProductDesc` and `Torsor.contractedProduct_hom_ext` (the universal
@@ -61,6 +62,8 @@ on `H¹` is in `NonabelianCohomology.Map`.
   `CategoryTheory.Sheaf.Torsor.contractedProductTrivialIso`,
   `CategoryTheory.Sheaf.Torsor.contractedProductIsoOfSMulEqSelf` and
   `CategoryTheory.Sheaf.Torsor.contractedProductMulRightIso`: the identifications above.
+* `CategoryTheory.Sheaf.Torsor.descOfSMulInvariant`: a morphism `P × X ⟶ Y` of sheaves of sets
+  which is invariant under the action of `G` on `P` descends to a morphism `X ⟶ Y`.
 * `CategoryTheory.Sheaf.Torsor.contractedProductMap` and
   `CategoryTheory.Sheaf.Torsor.contractedProductFunctor P`: `X ↦ P ×^G X` as a functor.
 * `CategoryTheory.Sheaf.Torsor.map φ P`: the `G'`-torsor `P ×^G G'` obtained by extending the
@@ -158,15 +161,28 @@ lemma mulRight_smul (φ : G ⟶ G') {U : Cᵒᵖ} (g : G.obj.obj U)
     g • a = @HMul.hMul (G'.obj.obj U) (G'.obj.obj U) _ _ a (φ.hom.app U g)⁻¹ :=
   rfl
 
-/-- The terminal sheaf of sets `Sheaf.terminal`, with one section over every object, and the
-trivial action of a sheaf of groups `G`. -/
-@[expose] def point (G : Sheaf J GrpCat.{w}) : MulActionSheaf G where
-  sheaf := Sheaf.terminal J Limits.Types.isTerminalPUnit
+/-- A sheaf of sets `X` with the trivial action of a sheaf of groups `G`.
+
+The body is exposed because the sections of `trivial G X` are, by definition, the sections of `X`.
+Use `trivial_smul` rather than unfolding it. -/
+@[expose] def trivial (G : Sheaf J GrpCat.{w}) (X : Sheaf J (Type w)) : MulActionSheaf G where
+  sheaf := X
   mulAction _ :=
     { smul _ x := x
       one_smul _ := rfl
       mul_smul _ _ _ := rfl }
   map_smul _ _ _ _ _ := rfl
+
+/-- `G` acts trivially on `trivial G X`. -/
+@[simp]
+lemma trivial_smul (X : Sheaf J (Type w)) {U : Cᵒᵖ} (g : G.obj.obj U)
+    (x : (trivial G X).sheaf.obj.obj U) : g • x = x :=
+  rfl
+
+/-- The terminal sheaf of sets `Sheaf.terminal`, with one section over every object, and the
+trivial action of a sheaf of groups `G`. -/
+@[expose] def point (G : Sheaf J GrpCat.{w}) : MulActionSheaf G :=
+  trivial G (Sheaf.terminal J Limits.Types.isTerminalPUnit)
 
 instance (G : Sheaf J GrpCat.{w}) (U : Cᵒᵖ) : Unique ((point G).sheaf.obj.obj U) :=
   inferInstanceAs (Unique PUnit)
@@ -550,6 +566,35 @@ lemma contractedProductIsoOfSMulEqSelf_hom_hom_app_contractedProductMk
         (contractedProductMk p x) = x :=
   contractedProductDesc_hom_app_contractedProductMk (P := P) (snd P.sheaf X.sheaf)
     (fun U g _ x ↦ hX U g x) p x
+
+section DescOfSMulInvariant
+
+variable (P) {X Y : Sheaf J (Type w)} (u : P.sheaf ⊗ X ⟶ Y)
+  (hu : ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U) (x : X.obj.obj U),
+    u.hom.app U (g • p, x) = u.hom.app U (p, x))
+
+/-- A morphism `u : P × X ⟶ Y` which is invariant under the action of `G` on the torsor `P`
+descends to a morphism `X ⟶ Y`, with value `u (p, x)` at `x` for every section `p` of `P`
+(`descOfSMulInvariant_hom_app`). -/
+def descOfSMulInvariant : X ⟶ Y :=
+  (P.contractedProductIsoOfSMulEqSelf (X := .trivial G X) fun _ ↦
+      MulActionSheaf.trivial_smul X).inv ≫
+    contractedProductDesc (X := .trivial G X) u hu
+
+/-- The morphism induced by a `G`-invariant `u : P × X ⟶ Y` takes the value `u (p, x)` at `x`, for
+every section `p` of `P`. -/
+lemma descOfSMulInvariant_hom_app {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) (x : X.obj.obj U) :
+    (P.descOfSMulInvariant u hu).hom.app U x = u.hom.app U (p, x) := by
+  let e := P.contractedProductIsoOfSMulEqSelf (X := .trivial G X) fun _ ↦
+    MulActionSheaf.trivial_smul X
+  have h : e.inv.hom.app U x = contractedProductMk (X := .trivial G X) p x :=
+    (congrArg (e.inv.hom.app U)
+      (contractedProductIsoOfSMulEqSelf_hom_hom_app_contractedProductMk _ p x).symm).trans
+      (congrArg (fun k ↦ k.hom.app U (contractedProductMk (X := .trivial G X) p x)) e.hom_inv_id)
+  exact (congrArg _ h).trans
+    (contractedProductDesc_hom_app_contractedProductMk (X := .trivial G X) u hu p x)
+
+end DescOfSMulInvariant
 
 end Torsor
 
