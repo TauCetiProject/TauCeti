@@ -18,8 +18,6 @@ over `K R` for `R : A'`, so restriction preserves linearity.
 
 ## Main declarations
 
-* `TauCeti.relativeParametersPre`, `TauCeti.prescribedParametersPre`: the functors induced by `K` on
-  the index categories;
 * `TauCeti.RelativeEquivariantLift.pullback`: the restriction of a relative lift along `K`;
 * `TauCeti.RelativeEquivariantLift.pullback_lift_transport`: its transport functors;
 * `TauCeti.RelativeEquivariantLift.pullback_total_mapId'`,
@@ -47,82 +45,6 @@ namespace TauCeti
 
 variable {A : Type u} [Category.{v} A] {A' : Type u'} [Category.{v'} A']
   {Γ : A ⥤ Cat.{v₁, u₁}} {H : A ⥤ MonCat.{u₂}} (K : A' ⥤ A)
-
-/-- The functor of total index categories induced by a functor `K` of coefficient categories. -/
--- The body is exposed so that the objects of the pulled back pseudofunctors unfold.
-@[expose] def relativeParametersPre :
-    RelativeParameters (K ⋙ Γ) (K ⋙ H) ⥤ RelativeParameters Γ H :=
-  Grothendieck.pre (equivariantParameters Γ H) K
-
-@[simp]
-theorem relativeParametersPre_obj (X : RelativeParameters (K ⋙ Γ) (K ⋙ H)) :
-    (relativeParametersPre (Γ := Γ) (H := H) K).obj X = ⟨K.obj X.base, X.fiber⟩ :=
-  rfl
-
-@[simp]
-theorem relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ Y) :
-    (relativeParametersPre (Γ := Γ) (H := H) K).map φ = ⟨K.map φ.base, φ.fiber⟩ :=
-  rfl
-
-/-- The functor induced by `K` preserves the arrows with trivial component in the parameter
-categories. -/
-theorem parameterTrivial_relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)}
-    {φ : X ⟶ Y} (hφ : parameterTrivial (K ⋙ Γ) (K ⋙ H) φ) :
-    parameterTrivial Γ H ((relativeParametersPre K).map φ) := by
-  rw [parameterTrivial_iff] at hφ ⊢
-  -- `relativeParametersPre K` keeps the fibre component of `φ`, and `(K ⋙ Γ).map φ.base` is
-  -- `Γ.map (K.map φ.base)` by definition, so the two conditions are the same.
-  exact hφ
-
-/-- The functor of prescribed index categories induced by a functor `K` of coefficient
-categories. -/
--- The body is exposed so that the objects of the pulled back pseudofunctors unfold.
-@[expose] def prescribedParametersPre :
-    PrescribedParameters (K ⋙ Γ) (K ⋙ H) ⥤ PrescribedParameters Γ H where
-  obj X := ⟨(relativeParametersPre K).obj X.obj⟩
-  map φ := ⟨(relativeParametersPre K).map φ.hom,
-    parameterTrivial_relativeParametersPre_map K φ.property⟩
-  map_id X := WideSubcategory.hom_ext _ ((relativeParametersPre K).map_id X.obj)
-  map_comp φ ψ := WideSubcategory.hom_ext _ ((relativeParametersPre K).map_comp φ.hom ψ.hom)
-
-@[simp]
-theorem prescribedParametersPre_obj (X : PrescribedParameters (K ⋙ Γ) (K ⋙ H)) :
-    (prescribedParametersPre (Γ := Γ) (H := H) K).obj X = ⟨(relativeParametersPre K).obj X.obj⟩ :=
-  rfl
-
-@[simp]
-theorem prescribedParametersPre_map_hom {X Y : PrescribedParameters (K ⋙ Γ) (K ⋙ H)}
-    (φ : X ⟶ Y) :
-    ((prescribedParametersPre (Γ := Γ) (H := H) K).map φ).hom =
-      (relativeParametersPre K).map φ.hom :=
-  rfl
-
-/-- The two induced functors agree on the prescribed arrows. -/
-theorem prescribedParametersPre_comp_wideSubcategoryInclusion :
-    prescribedParametersPre (Γ := Γ) (H := H) K ⋙ wideSubcategoryInclusion _ =
-      wideSubcategoryInclusion _ ⋙ relativeParametersPre K :=
-  rfl
-
-/-- The functor induced by `K` sends the transport arrow over `u` to that over `K u`. -/
-@[simp]
-theorem prescribedParametersPre_map_prescribedTransport {R S : A'} (u : R ⟶ S)
-    {p : Γ.obj (K.obj R)} {q : Γ.obj (K.obj S)}
-    (h : (Γ.map (K.map u)).toFunctor.obj p = q) :
-    (prescribedParametersPre K).map (prescribedTransport (Γ := K ⋙ Γ) (H := K ⋙ H) u h) =
-      prescribedTransport (Γ := Γ) (H := H) (K.map u) h :=
-  -- Both arrows are the pair of `K.map u` and an `eqToHom` in the fibre.
-  rfl
-
-/-- The functor induced by `K` sends the inclusion of the parameter category over `R : A'` to that
-of the parameter category over `K R`. -/
-theorem relativeParametersPre_map_parameterInclusion_map (R : A') {p q : Γ.obj (K.obj R)}
-    (g : p ⟶ q) :
-    (relativeParametersPre K).map
-        ((parameterInclusion (Γ := K ⋙ Γ) (H := K ⋙ H) R).map g) =
-      (parameterInclusion (Γ := Γ) (H := H) (K.obj R)).map g :=
-  -- The base components are `K.map (𝟙 R)` and `𝟙 (K.obj R)`, and the fibre components are `g`
-  -- preceded by `eqToHom`s.
-  Grothendieck.ext _ _ (K.map_id R) (eqToHom_trans_assoc _ _ _)
 
 namespace RelativeEquivariantLift
 
@@ -187,16 +109,11 @@ theorem pullback_total_mapId' {X : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ 
     (L.pullback K).total.mapId' φ.toLoc (congrArg Quiver.Hom.toLoc hφ) =
       L.total.mapId' ((relativeParametersPre K).map φ).toLoc
         (congrArg Quiver.Hom.toLoc ((congrArg (relativeParametersPre K).map hφ).trans
-          ((relativeParametersPre K).map_id X))) := by
-  ext M
-  refine ((L.pullback K).total_mapId'_hom_toNatTrans_app φ _ M).trans (Eq.trans ?_
-    (L.total_mapId'_hom_toNatTrans_app ((relativeParametersPre K).map φ) _ M).symm)
-  -- The fibre comparisons on the two sides are the same, by `pullback_fiberEquivalence`.
-  exact congrArg (fun t ↦ (L.fiberEquivalence ((relativeParametersPre K).obj X)).functor.map
-      (t.hom.toNatTrans.app
-        ((L.fiberEquivalence ((relativeParametersPre K).obj X)).inverse.obj M)) ≫ _)
-    ((relativeParametersPre K).toPseudofunctor.comp_mapId'_eq_mapId' L.joint φ.toLoc
-      (congrArg Quiver.Hom.toLoc hφ))
+          ((relativeParametersPre K).map_id X))) :=
+  -- `(L.pullback K).total` is the transport of the pullback of `L.joint`, by
+  -- `pullback_fiberEquivalence`.
+  Pseudofunctor.toPseudofunctor_comp_transport_mapId' L.joint L.fiberEquivalence
+    (relativeParametersPre K) φ hφ
 
 /-- The composition isomorphisms of the total pseudofunctor of the restriction are those of `L`. -/
 @[simp]
@@ -206,17 +123,10 @@ theorem pullback_total_mapComp' {X Y Z : RelativeParameters (K ⋙ Γ) (K ⋙ H)
       L.total.mapComp' ((relativeParametersPre K).map φ).toLoc
         ((relativeParametersPre K).map ψ).toLoc ((relativeParametersPre K).map χ).toLoc
         (congrArg Quiver.Hom.toLoc (((relativeParametersPre K).map_comp φ ψ).symm.trans
-          (congrArg (relativeParametersPre K).map h))) := by
-  ext M
-  refine ((L.pullback K).total_mapComp'_hom_toNatTrans_app φ ψ χ _ M).trans (Eq.trans ?_
-    (L.total_mapComp'_hom_toNatTrans_app ((relativeParametersPre K).map φ)
-      ((relativeParametersPre K).map ψ) ((relativeParametersPre K).map χ) _ M).symm)
-  -- As above, for a composition isomorphism of the joint pseudofunctor.
-  exact congrArg (fun t ↦ (L.fiberEquivalence ((relativeParametersPre K).obj Z)).functor.map
-      (t.hom.toNatTrans.app
-        ((L.fiberEquivalence ((relativeParametersPre K).obj X)).inverse.obj M) ≫ _))
-    ((relativeParametersPre K).toPseudofunctor.comp_mapComp'_eq_mapComp' L.joint φ.toLoc ψ.toLoc
-      χ.toLoc (congrArg Quiver.Hom.toLoc h))
+          (congrArg (relativeParametersPre K).map h))) :=
+  -- As above.
+  Pseudofunctor.toPseudofunctor_comp_transport_mapComp' L.joint L.fiberEquivalence
+    (relativeParametersPre K) φ ψ χ h
 
 /-- The isomorphisms which the total pseudofunctor of the restriction attaches to commutative
 squares are those of `L`. -/

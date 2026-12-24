@@ -29,8 +29,8 @@ compatible with the comparisons of the vertical functors. These lemmas are state
   `CategoryTheory.TwoSquare.conjVertical_vComp_app`: conjugation of the vertical functors
   preserves horizontal and vertical pasting.
 * `CategoryTheory.TwoSquare.conjVertical_app_comp_eq_map_app`,
-  `CategoryTheory.TwoSquare.conjVertical_app_comp_map_app_eq`: it preserves compatibility with comparisons
-  of the horizontal, respectively the vertical, functors with identities.
+  `CategoryTheory.TwoSquare.conjVertical_app_comp_map_app_eq`: it preserves compatibility with
+  comparisons of the horizontal, respectively the vertical, functors with identities.
 -/
 
 public section
@@ -63,8 +63,8 @@ namespace CategoryTheory.TwoSquare
 the square `σ` over the vertical functor `t` is compatible with the comparisons `c` and `d`, then so
 is the square obtained by replacing `t` by an isomorphic functor. -/
 lemma conjVertical_app_comp_eq_map_app {X Y : Type*} [Category* X] [Category* Y] {T : X ⥤ X}
-    {S : Y ⥤ Y} {t B : X ⥤ Y} (σ : TwoSquare T t t S) (I : t ≅ B) (c : T ⟶ 𝟭 X) (d : S ⟶ 𝟭 Y) (M : X)
-    (h : σ.app M ≫ d.app (t.obj M) = t.map (c.app M)) :
+    {S : Y ⥤ Y} {t B : X ⥤ Y} (σ : TwoSquare T t t S) (I : t ≅ B) (c : T ⟶ 𝟭 X) (d : S ⟶ 𝟭 Y)
+    (M : X) (h : σ.app M ≫ d.app (t.obj M) = t.map (c.app M)) :
     (I.inv.app (T.obj M) ≫ σ.app M ≫ S.map (I.hom.app M)) ≫ d.app (B.obj M) =
       B.map (c.app M) := by
   have hd := d.naturality (I.hom.app M)

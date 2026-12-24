@@ -23,7 +23,8 @@ Its arrows whose component in `Γ S` is an identity, up to the equality of the e
 wide subcategory `PrescribedParameters Γ H`. It contains the elements of the monoids `H R`, included
 by `monoidInclusion`, and the transport arrows `(R, p) ⟶ (S, u p)`, which form the natural
 transformations `monoidInclusionBaseChange`. Transport arrows compose strictly, and each arrow is a
-transport arrow followed by an element of a monoid, by `prescribedTransport_comp_monoidInclusion_map`.
+transport arrow followed by an element of a monoid, by
+`prescribedTransport_comp_monoidInclusion_map`.
 A pseudofunctor on it is therefore a family of categories with actions of the monoids `H R` and with
 base change functors, but with no functors attached to the nontrivial arrows of `Γ R`. Such functors
 are what a relative lift adds; see `TauCeti.RelativeEquivariantLift`.
@@ -39,7 +40,9 @@ are what a relative lift adds; see `TauCeti.RelativeEquivariantLift`.
 * `TauCeti.monoidInclusion`, `TauCeti.monoidInclusionBaseChange`: the inclusion of `H R` at a
   parameter, and its compatibility with the arrows of `A`;
 * `TauCeti.parameterInclusion`, `TauCeti.parameterInclusion_map_comp_prescribedTransport_hom`: the
-  inclusion of `Γ R`, and its compatibility with the arrows of `A`.
+  inclusion of `Γ R`, and its compatibility with the arrows of `A`;
+* `TauCeti.relativeParametersPre`, `TauCeti.prescribedParametersPre`: the functors on the index
+  categories induced by a functor `A' ⥤ A`.
 
 ## References
 
@@ -51,7 +54,7 @@ are what a relative lift adds; see `TauCeti.RelativeEquivariantLift`.
 
 public section
 
-universe u₂ v₁ u₁ v u
+universe u₂ v₁ u₁ v' u' v u
 
 open CategoryTheory CategoryTheory.Prod
 
@@ -180,8 +183,8 @@ theorem monoidInclusion_map_hom (R : A) (p : Γ.obj R) {x y : SingleObj (H.obj R
       (Grothendieck.ι (equivariantParameters Γ H) R).map (𝟙 p ×ₘ a) :=
   rfl
 
-/-- In the total index category, `monoidInclusion R p` is the inclusion of `{p} × SingleObj (H R)` in
-the fibre over `R`. -/
+/-- In the total index category, `monoidInclusion R p` is the inclusion of `{p} × SingleObj (H R)`
+in the fibre over `R`. -/
 theorem monoidInclusion_comp_wideSubcategoryInclusion (R : A) (p : Γ.obj R) :
     monoidInclusion (H := H) R p ⋙ wideSubcategoryInclusion _ =
       Prod.sectR p (SingleObj (H.obj R)) ⋙ Grothendieck.ι (equivariantParameters Γ H) R :=
@@ -284,5 +287,89 @@ theorem parameterInclusion_map_comp_prescribedTransport_hom {R S : A} (u : R ⟶
       (g ×ₘ 𝟙 (SingleObj.star (H.obj R)))).trans
     (congrArg (_ ≫ (Grothendieck.ι (equivariantParameters Γ H) S).map ·)
       (Prod.hom_ext rfl ((H.map u).hom.toFunctor.map_id _)))
+
+/-! ### Functors of coefficient categories -/
+
+section Pre
+
+variable {A' : Type u'} [Category.{v'} A'] (K : A' ⥤ A)
+
+/-- The functor of total index categories induced by a functor `K` of coefficient categories. -/
+-- The body is exposed so that the objects of the pulled back pseudofunctors unfold.
+@[expose] def relativeParametersPre :
+    RelativeParameters (K ⋙ Γ) (K ⋙ H) ⥤ RelativeParameters Γ H :=
+  Grothendieck.pre (equivariantParameters Γ H) K
+
+@[simp]
+theorem relativeParametersPre_obj (X : RelativeParameters (K ⋙ Γ) (K ⋙ H)) :
+    (relativeParametersPre (Γ := Γ) (H := H) K).obj X = ⟨K.obj X.base, X.fiber⟩ :=
+  rfl
+
+@[simp]
+theorem relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)} (φ : X ⟶ Y) :
+    (relativeParametersPre (Γ := Γ) (H := H) K).map φ = ⟨K.map φ.base, φ.fiber⟩ :=
+  rfl
+
+/-- The functor induced by `K` preserves the arrows with trivial component in the parameter
+categories. -/
+theorem parameterTrivial_relativeParametersPre_map {X Y : RelativeParameters (K ⋙ Γ) (K ⋙ H)}
+    {φ : X ⟶ Y} (hφ : parameterTrivial (K ⋙ Γ) (K ⋙ H) φ) :
+    parameterTrivial Γ H ((relativeParametersPre K).map φ) := by
+  rw [parameterTrivial_iff] at hφ ⊢
+  -- `relativeParametersPre K` keeps the fibre component of `φ`, and `(K ⋙ Γ).map φ.base` is
+  -- `Γ.map (K.map φ.base)` by definition, so the two conditions are the same.
+  exact hφ
+
+/-- The functor of prescribed index categories induced by a functor `K` of coefficient
+categories. -/
+-- The body is exposed so that the objects of the pulled back pseudofunctors unfold.
+@[expose] def prescribedParametersPre :
+    PrescribedParameters (K ⋙ Γ) (K ⋙ H) ⥤ PrescribedParameters Γ H where
+  obj X := ⟨(relativeParametersPre K).obj X.obj⟩
+  map φ := ⟨(relativeParametersPre K).map φ.hom,
+    parameterTrivial_relativeParametersPre_map K φ.property⟩
+  map_id X := WideSubcategory.hom_ext _ ((relativeParametersPre K).map_id X.obj)
+  map_comp φ ψ := WideSubcategory.hom_ext _ ((relativeParametersPre K).map_comp φ.hom ψ.hom)
+
+@[simp]
+theorem prescribedParametersPre_obj (X : PrescribedParameters (K ⋙ Γ) (K ⋙ H)) :
+    (prescribedParametersPre (Γ := Γ) (H := H) K).obj X = ⟨(relativeParametersPre K).obj X.obj⟩ :=
+  rfl
+
+@[simp]
+theorem prescribedParametersPre_map_hom {X Y : PrescribedParameters (K ⋙ Γ) (K ⋙ H)}
+    (φ : X ⟶ Y) :
+    ((prescribedParametersPre (Γ := Γ) (H := H) K).map φ).hom =
+      (relativeParametersPre K).map φ.hom :=
+  rfl
+
+/-- The two induced functors agree on the prescribed arrows. -/
+theorem prescribedParametersPre_comp_wideSubcategoryInclusion :
+    prescribedParametersPre (Γ := Γ) (H := H) K ⋙ wideSubcategoryInclusion _ =
+      wideSubcategoryInclusion _ ⋙ relativeParametersPre K :=
+  rfl
+
+/-- The functor induced by `K` sends the transport arrow over `u` to that over `K u`. -/
+@[simp]
+theorem prescribedParametersPre_map_prescribedTransport {R S : A'} (u : R ⟶ S)
+    {p : Γ.obj (K.obj R)} {q : Γ.obj (K.obj S)}
+    (h : (Γ.map (K.map u)).toFunctor.obj p = q) :
+    (prescribedParametersPre K).map (prescribedTransport (Γ := K ⋙ Γ) (H := K ⋙ H) u h) =
+      prescribedTransport (Γ := Γ) (H := H) (K.map u) h :=
+  -- Both arrows are the pair of `K.map u` and an `eqToHom` in the fibre.
+  rfl
+
+/-- The functor induced by `K` sends the inclusion of the parameter category over `R : A'` to that
+of the parameter category over `K R`. -/
+theorem relativeParametersPre_map_parameterInclusion_map (R : A') {p q : Γ.obj (K.obj R)}
+    (g : p ⟶ q) :
+    (relativeParametersPre K).map
+        ((parameterInclusion (Γ := K ⋙ Γ) (H := K ⋙ H) R).map g) =
+      (parameterInclusion (Γ := Γ) (H := H) (K.obj R)).map g :=
+  -- The base components are `K.map (𝟙 R)` and `𝟙 (K.obj R)`, and the fibre components are `g`
+  -- preceded by `eqToHom`s.
+  Grothendieck.ext _ _ (K.map_id R) (eqToHom_trans_assoc _ _ _)
+
+end Pre
 
 end TauCeti

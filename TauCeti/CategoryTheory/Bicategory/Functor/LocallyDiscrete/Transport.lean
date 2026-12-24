@@ -37,6 +37,9 @@ when `F` is, is `CategoryTheory.Pseudofunctor.isStack_transport_iff`, in
   `CategoryTheory.Pseudofunctor.transport_mapId'_hom_toNatTrans_app` and
   `CategoryTheory.Pseudofunctor.transport_mapComp'_hom_toNatTrans_app`: its pullback functors and
   its unit and composition isomorphisms.
+* `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapId'` and
+  `CategoryTheory.Pseudofunctor.toPseudofunctor_comp_transport_mapComp'`: transport commutes with
+  pullback along a functor.
 * `CategoryTheory.Pseudofunctor.transportMapIso`: for a strong transformation `η : F ⟶ G` whose
   components are equivalences, the functors of the transport of `F` along them are isomorphic to
   those of `G`, compatibly with the unit and composition isomorphisms
@@ -199,6 +202,49 @@ lemma transport_mapComp'_hom_toNatTrans_app {b₀ b₁ b₂ : LocallyDiscrete B�
   conv_lhs => rw [mapComp'_eq_mapComp]
   exact transport.mapCompIso_hom_app F e f.as g.as _ rfl x
 
+/-! ### Transport and pullback along a functor -/
+
+section Comp
+
+variable {C₀ : Type*} [Category* C₀] (K : C₀ ⥤ B₀) (F e)
+
+/-- Transport commutes with pullback along a functor `K`: the unit isomorphisms of the transport of
+the pullback of `F` are those of `F.transport e` at the images under `K`. -/
+lemma toPseudofunctor_comp_transport_mapId' {b : C₀} (f : b ⟶ b) (hf : f = 𝟙 b) :
+    ((K.toPseudofunctor.comp F).transport (fun b ↦ e (K.obj b))).mapId' f.toLoc
+        (congrArg Quiver.Hom.toLoc hf) =
+      (F.transport e).mapId' (K.map f).toLoc
+        (congrArg Quiver.Hom.toLoc ((congrArg K.map hf).trans (K.map_id b))) := by
+  ext x
+  -- The fibres of the two pseudofunctors agree by definition, so the lemmas are applied as terms.
+  refine (transport_mapId'_hom_toNatTrans_app (F := K.toPseudofunctor.comp F)
+    (e := fun b ↦ e (K.obj b)) f.toLoc _ x).trans (Eq.trans ?_
+      (transport_mapId'_hom_toNatTrans_app (e := e) (K.map f).toLoc _ x).symm)
+  exact congrArg (fun t ↦ (e (K.obj b)).functor.map
+      (t.hom.toNatTrans.app ((e (K.obj b)).inverse.obj x)) ≫ _)
+    (K.toPseudofunctor.comp_mapId'_eq_mapId' F f.toLoc (congrArg Quiver.Hom.toLoc hf))
+
+/-- Transport commutes with pullback along a functor `K`: the composition isomorphisms of the
+transport of the pullback of `F` are those of `F.transport e` at the images under `K`. -/
+lemma toPseudofunctor_comp_transport_mapComp' {b₀ b₁ b₂ : C₀} (f : b₀ ⟶ b₁) (g : b₁ ⟶ b₂)
+    (fg : b₀ ⟶ b₂) (h : f ≫ g = fg) :
+    ((K.toPseudofunctor.comp F).transport (fun b ↦ e (K.obj b))).mapComp' f.toLoc g.toLoc fg.toLoc
+        (congrArg Quiver.Hom.toLoc h) =
+      (F.transport e).mapComp' (K.map f).toLoc (K.map g).toLoc (K.map fg).toLoc
+        (congrArg Quiver.Hom.toLoc ((K.map_comp f g).symm.trans (congrArg K.map h))) := by
+  ext x
+  -- As above, the lemmas are applied as terms.
+  refine (transport_mapComp'_hom_toNatTrans_app (F := K.toPseudofunctor.comp F)
+    (e := fun b ↦ e (K.obj b)) f.toLoc g.toLoc fg.toLoc _ x).trans (Eq.trans ?_
+      (transport_mapComp'_hom_toNatTrans_app (e := e) (K.map f).toLoc (K.map g).toLoc
+        (K.map fg).toLoc _ x).symm)
+  exact congrArg (fun t ↦ (e (K.obj b₂)).functor.map
+      (t.hom.toNatTrans.app ((e (K.obj b₀)).inverse.obj x) ≫ _))
+    (K.toPseudofunctor.comp_mapComp'_eq_mapComp' F f.toLoc g.toLoc fg.toLoc
+      (congrArg Quiver.Hom.toLoc h))
+
+end Comp
+
 /-! ### Transport along the components of a strong transformation -/
 
 section StrongTrans
@@ -236,7 +282,8 @@ lemma transportMapIso_hom_app {b b' : LocallyDiscrete B₀} (f : b ⟶ b') (x : 
 lemma transportMapIso_inv_app {b b' : LocallyDiscrete B₀} (f : b ⟶ b') (x : G.obj b) :
     (transportMapIso η f).inv.app x =
       (G.map f).toFunctor.map ((StrongTrans.appEquivalence η b.as).counitInv.app x) ≫
-        (η.naturality f).inv.toNatTrans.app ((StrongTrans.appEquivalence η b.as).inverse.obj x) := by
+        (η.naturality f).inv.toNatTrans.app
+          ((StrongTrans.appEquivalence η b.as).inverse.obj x) := by
   rw [transportMapIso]
   -- The last factor is a whiskering of the naturality isomorphism, with these components by
   -- definition.
@@ -251,11 +298,13 @@ lemma transportMapIso_hom_app_comp_mapId'_hom_app {b : LocallyDiscrete B₀} (f 
       ((F.transport (StrongTrans.appEquivalence η)).mapId' f hf).hom.toNatTrans.app x := by
   have hn := StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app η f hf
     ((StrongTrans.appEquivalence η b.as).inverse.obj x)
-  have hε := (G.mapId' f hf).hom.toNatTrans.naturality ((StrongTrans.appEquivalence η b.as).counit.app x)
+  have hε := (G.mapId' f hf).hom.toNatTrans.naturality
+    ((StrongTrans.appEquivalence η b.as).counit.app x)
   -- The equations are composed as terms, because the objects in them are written through `F`,
   -- through its transport and through `G`, and agree only after unfolding.
   refine (congrArg (· ≫ _) (transportMapIso_hom_app η f x)).trans (Eq.trans ?_
-    (transport_mapId'_hom_toNatTrans_app (e := StrongTrans.appEquivalence η) f hf x).symm)
+    (transport_mapId'_hom_toNatTrans_app (e := StrongTrans.appEquivalence η) f hf
+      x).symm)
   refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hε).trans ?_)
   exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hn)
 
@@ -288,7 +337,8 @@ lemma transportMapIso_hom_app_comp_mapComp'_hom_app {b₀ b₁ b₂ : LocallyDis
       (congrArg₂ (· ≫ ·) (transportMapIso_hom_app η g _)
         (congrArg (G.map g).toFunctor.map (transportMapIso_hom_app η f x)))).symm)
   exact cancel (G.map g).toFunctor
-    ((G.mapComp' f g fg h).hom.toNatTrans.naturality ((StrongTrans.appEquivalence η b₀.as).counit.app x)) hn
+    ((G.mapComp' f g fg h).hom.toNatTrans.naturality
+      ((StrongTrans.appEquivalence η b₀.as).counit.app x)) hn
     ((η.naturality g).hom.toNatTrans.naturality ((StrongTrans.appEquivalence η b₁.as).unit.app y))
     ((StrongTrans.appEquivalence η b₁.as).functor_unit_comp y)
 
