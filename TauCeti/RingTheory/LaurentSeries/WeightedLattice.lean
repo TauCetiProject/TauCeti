@@ -132,23 +132,20 @@ variable {S} {c : Γ} {w : ι → Γ} [AddCommGroup V] [Module S V]
 
 variable [Archimedean Γ]
 
-/-- Any positive arithmetic progression of cutoffs gives a complete filtration. -/
-theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
-    (hd : 0 < d) (w : ι → Γ) (c : Γ) :
-    TauCeti.IsCompleteFiltration (fun n : ℕ ↦ weightedLattice A (V := V) w (c + n * d)) := by
-  unfold weightedLattice
-  apply TauCeti.IsCompleteFiltration.pi
-  intro i
-  let L (k : ℤ) (n : ℕ) : Submodule A V := if (k : Γ) + w i < c + n * d then ⊥ else ⊤
+/-- The filtration on a single series is complete along positive progressions of cutoffs. -/
+theorem isCompleteFiltration_lattice_progression {A : Type*} [Ring A] [Module A V]
+    (hd : 0 < d) (w c : Γ) :
+    TauCeti.IsCompleteFiltration (fun n : ℕ ↦ lattice A V ⌈c + n * d - w⌉) := by
+  let L (k : ℤ) (n : ℕ) : Submodule A V := if (k : Γ) + w < c + n * d then ⊥ else ⊤
   have hL (k : ℤ) : TauCeti.IsCompleteFiltration (L k) := by
-    obtain ⟨n, hn⟩ := exists_lt_nsmul hd ((k : Γ) + w i - c)
+    obtain ⟨n, hn⟩ := exists_lt_nsmul hd ((k : Γ) + w - c)
     rw [nsmul_eq_mul, sub_lt_iff_lt_add'] at hn
     refine TauCeti.IsCompleteFiltration.of_eq_bot ?_ (N := n) (ite_eq_left hn)
     intro a b hab
     have h : c + a * d ≤ c + b * d := by
       rw [add_le_add_iff_left, ← nsmul_eq_mul, ← nsmul_eq_mul]
       exact nsmul_le_nsmul_left hd.le hab
-    by_cases ha : (k : Γ) + w i < c + a * d
+    by_cases ha : (k : Γ) + w < c + a * d
     · simp [L, ha, ha.trans_le h]
     · simp [L, ha]
   let f : HahnSeries ℤ V →ₗ[A] (ℤ → V) := LinearMap.pi fun k ↦ coeff.linearMap k
@@ -161,7 +158,7 @@ theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
   have hr : Submodule.pi Set.univ (fun k ↦ L k 0) ≤ LinearMap.range f := by
     intro g hg
     have hb : BddBelow (Function.support g) := by
-      refine ⟨⌈c - w i⌉, fun k hk ↦ le_of_not_gt fun h ↦ hk ?_⟩
+      refine ⟨⌈c - w⌉, fun k hk ↦ le_of_not_gt fun h ↦ hk ?_⟩
       have hh := Submodule.mem_pi.mp hg k trivial
       simpa [L, lt_sub_iff_add_lt.mp (Int.lt_ceil.mp h)] using hh
     refine ⟨HahnSeries.ofSuppBddBelow g hb, ?_⟩
@@ -171,19 +168,28 @@ theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
   ext x
   simp only [mem_lattice_iff, Int.lt_ceil, lt_sub_iff_add_lt, mem_comap, mem_pi, Set.mem_univ,
     forall_const, L, f, LinearMap.pi_apply, coeff.linearMap_apply]
-  exact forall_congr' fun k ↦ by split <;> simp [*]
+  exact forall_congr' fun k ↦ by split <;> rename_i h <;> simp [h]
 
-variable (T : Module.End S (ι → HahnSeries ℤ V))
+/-- Any positive arithmetic progression of cutoffs gives a complete filtration. -/
+theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
+    (hd : 0 < d) (w : ι → Γ) (c : Γ) :
+    TauCeti.IsCompleteFiltration (fun n : ℕ ↦ weightedLattice A (V := V) w (c + n * d)) := by
+  unfold weightedLattice
+  apply TauCeti.IsCompleteFiltration.pi
+  intro i
+  exact isCompleteFiltration_lattice_progression hd (w i) c
+
+variable (T : (ι → HahnSeries ℤ V) →+ (ι → HahnSeries ℤ V))
     (hT : ∀ a : Γ, ∀ x ∈ weightedLattice S w a, T x ∈ weightedLattice S w (a + d))
 
 include hT in
 /-- If `T` raises every cutoff by at least the same `d > 0`, then `1 - T` is bijective on
 each weighted lattice, even for an infinite index type. -/
-theorem _root_.Module.End.bijOn_one_sub_weightedLattice_of_pos (hd : 0 < d) (c : Γ) :
+theorem _root_.AddMonoidHom.bijOn_one_sub_weightedLattice_of_pos (hd : 0 < d) (c : Γ) :
     Set.BijOn (fun x ↦ x - T x) (weightedLattice S (V := V) w c : Set (ι → HahnSeries ℤ V))
       (weightedLattice S (V := V) w c) := by
   let L := fun n : ℕ ↦ weightedLattice ℤ (V := V) w (c + n * d)
-  let A := T.toAddMonoidHom.toIntLinearMap
+  let A := T.toIntLinearMap
   have he : ⇑A = ⇑T := by simp [A]
   have hL : TauCeti.IsCompleteFiltration L := isCompleteFiltration_weightedLattice hd w c
   have hA (n : ℕ) : (L n).map A ≤ L (n + 1) := by
@@ -205,8 +211,8 @@ theorem _root_.Module.End.bijOn_one_sub_weightedLattice_of_pos (hd : 0 < d) (c :
 
 /-- For an invertible negative shift, the difference maps each lattice bijectively to
 the shifted lattice. -/
-theorem _root_.LinearEquiv.bijOn_one_sub_weightedLattice_of_neg
-    (U : (ι → HahnSeries ℤ V) ≃ₗ[S] (ι → HahnSeries ℤ V)) (hd : d < 0)
+theorem _root_.AddEquiv.bijOn_one_sub_weightedLattice_of_neg
+    (U : (ι → HahnSeries ℤ V) ≃+ (ι → HahnSeries ℤ V)) (hd : d < 0)
     (hu : ∀ a : Γ, Set.BijOn U (weightedLattice S (V := V) w a)
       (weightedLattice S (V := V) w (a + d))) (c : Γ) :
     Set.BijOn (fun x ↦ x - U x) (weightedLattice S (V := V) w c)
@@ -215,9 +221,10 @@ theorem _root_.LinearEquiv.bijOn_one_sub_weightedLattice_of_neg
       U.symm x ∈ weightedLattice S w (a + -d) := by
     have he : Set.BijOn U.toEquiv (weightedLattice S (V := V) w (a + -d))
         (weightedLattice S (V := V) w a) := by
-      simpa only [neg_add_cancel_right, LinearEquiv.coe_toEquiv] using hu (a + -d)
+      simpa only [neg_add_cancel_right, AddEquiv.toEquiv_eq_coe, AddEquiv.coe_toEquiv] using
+        hu (a + -d)
     exact he.equiv_symm.mapsTo hx
-  have hv := Module.End.bijOn_one_sub_weightedLattice_of_pos U.symm.toLinearMap ht
+  have hv := AddMonoidHom.bijOn_one_sub_weightedLattice_of_pos U.symm.toAddMonoidHom ht
     (neg_pos.mpr hd) (c + d)
   have hn : Set.BijOn (fun x : ι → HahnSeries ℤ V ↦ -x) (weightedLattice S (V := V) w (c + d))
       (weightedLattice S (V := V) w (c + d)) :=
@@ -229,27 +236,27 @@ theorem _root_.LinearEquiv.bijOn_one_sub_weightedLattice_of_neg
 
 /-- For a nonzero weight shift, the difference from the identity is bijective onto the
 lattice with cutoff `c + min 0 d`. -/
-theorem _root_.LinearEquiv.bijOn_one_sub_weightedLattice_of_ne_zero
-    (U : (ι → HahnSeries ℤ V) ≃ₗ[S] (ι → HahnSeries ℤ V)) (hd : d ≠ 0)
+theorem _root_.AddEquiv.bijOn_one_sub_weightedLattice_of_ne_zero
+    (U : (ι → HahnSeries ℤ V) ≃+ (ι → HahnSeries ℤ V)) (hd : d ≠ 0)
     (hu : ∀ a : Γ, Set.BijOn U (weightedLattice S (V := V) w a)
       (weightedLattice S (V := V) w (a + d))) (c : Γ) :
     Set.BijOn (fun x ↦ x - U x) (weightedLattice S (V := V) w c)
       (weightedLattice S (V := V) w (c + min 0 d)) := by
   rcases hd.lt_or_gt with h|h
   · rw [min_eq_right h.le]
-    exact LinearEquiv.bijOn_one_sub_weightedLattice_of_neg U h hu c
+    exact AddEquiv.bijOn_one_sub_weightedLattice_of_neg U h hu c
   rw [min_eq_left h.le, add_zero]
-  exact Module.End.bijOn_one_sub_weightedLattice_of_pos U.toLinearMap
+  exact AddMonoidHom.bijOn_one_sub_weightedLattice_of_pos U.toAddMonoidHom
     (fun a _ hx ↦ (hu a).mapsTo hx) h c
 
 /-- With finitely many components a nonzero uniform weight shift gives a bijective
 difference operator on the full product. -/
-theorem _root_.LinearEquiv.one_sub_bijective_of_weightedLattice_shift [Finite ι]
-    (U : (ι → HahnSeries ℤ V) ≃ₗ[S] (ι → HahnSeries ℤ V)) (hd : d ≠ 0)
+theorem _root_.AddEquiv.one_sub_bijective_of_weightedLattice_shift [Finite ι]
+    (U : (ι → HahnSeries ℤ V) ≃+ (ι → HahnSeries ℤ V)) (hd : d ≠ 0)
     (hu : ∀ a : Γ, Set.BijOn U (weightedLattice S (V := V) w a)
       (weightedLattice S (V := V) w (a + d))) :
     Function.Bijective (fun x ↦ x - U x) :=
-  bijective_of_bijOn_weightedLattice (LinearEquiv.bijOn_one_sub_weightedLattice_of_ne_zero U hd hu)
+  bijective_of_bijOn_weightedLattice (AddEquiv.bijOn_one_sub_weightedLattice_of_ne_zero U hd hu)
 
 variable {R : Type*} [CommSemiring R]
 

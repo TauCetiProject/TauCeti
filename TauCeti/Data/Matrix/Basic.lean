@@ -9,12 +9,17 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Algebra.Module.Equiv.Basic
 
 /-!
-# Entrywise matrix maps, products of coefficient rings and matrix subrings
+# Entrywise matrix maps, row-first coordinates and matrix subrings
 
 This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEquiv` and
 `Subring.matrix` API of `Mathlib.Data.Matrix.Basic`.
 
+Row-first currying identifies functions on pairs with matrices, keeping the row index first
+instead of the column-major order of `Matrix.vecLinearEquiv`.
+
 ## Main results
+
+* `TauCeti.curryMatrixLinearEquiv`: the linear equivalence `(ι × κ → V) ≃ₗ[S] Matrix ι κ V`.
 
 * `Subring.mem_matrix`: membership in the matrix subring `S.matrix` is entrywise membership.
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.

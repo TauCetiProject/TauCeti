@@ -12,7 +12,9 @@ public import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Monomial
 import TauCeti.Data.ZMod.IntCast
 import TauCeti.RingTheory.LaurentSeries.Basic
+public import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
 
 /-!
 # Formal difference equations between cyclic blocks
@@ -26,6 +28,9 @@ weighted lattices.
 The exponents may be signed. Neither slope needs to be reduced, and the dilation may be
 of finite order. Specializing to `q = 1` gives ordinary left and right multiplication.
 
+`ZMod.ediv_add_val_div` splits a translated weight into its integer quotient and fractional
+residue. This gives the weight shift for both cyclic indices.
+
 ## References
 
 * J.-P. Ramis, J. Sauloy and C. Zhang, *Local analytic classification of q-difference
@@ -36,6 +41,16 @@ public section
 
 open HahnSeries Equiv
 open scoped LaurentSeries
+
+/-- The whole and fractional parts of a translated cyclic index recover its signed weight. -/
+theorem ZMod.ediv_add_val_div {m : ℕ} [NeZero m] (a : ℤ) (i : ZMod m) :
+    (((a + i.val) / m : ℤ) : ℚ) + ((i + a).val : ℚ) / m = (i.val : ℚ) / m + (a : ℚ) / m := by
+  have he := ZMod.val_add_intCast_add_mul_ediv a i
+  have hq := congrArg (Int.cast : ℤ → ℚ) he
+  push_cast at hq
+  have hm : (m : ℚ) ≠ 0 := by exact_mod_cast NeZero.ne m
+  field_simp
+  linarith
 
 namespace TauCeti.LaurentSeries
 
@@ -104,7 +119,8 @@ theorem bijOn_one_sub_cyclicBlockShift {R : Type*} [CommRing R]
       (weightedLattice R (V := R) (cyclicWeight m n) c)
       (weightedLattice R (V := R) (cyclicWeight m n)
         (c + min 0 ((a : ℚ) / m - (b : ℚ) / n))) :=
-  LinearEquiv.bijOn_one_sub_weightedLattice_of_ne_zero _ (sub_ne_zero.mpr hne)
+  AddEquiv.bijOn_one_sub_weightedLattice_of_ne_zero (cyclicBlockShift a b u q).toAddEquiv
+    (sub_ne_zero.mpr hne)
     (bijOn_cyclicBlockShift a b u q) c
 
 open Matrix
@@ -145,11 +161,13 @@ theorem of_curry_cyclicBlockShift_mul_cyclicMonomialMatrix
       cyclicMonomialMatrix a u * (Matrix.of (Function.curry x)).map (rescale q) := by
   ext i j : 1
   obtain ⟨i, rfl⟩ := (Equiv.addRight (a : ZMod m)).surjective i
-  simp only [Matrix.mul_apply, cyclicMonomialMatrix_apply, Equiv.coe_addRight, mul_ite_zero,
-    ite_zero_mul, add_left_inj, Finset.sum_ite_eq, Finset.sum_ite_eq', Finset.mem_univ,
-    ↓reduceIte, of_apply, Function.curry_apply, Matrix.map_apply]
-  rw [cyclicBlockShift_apply_add a b _ _ x i j, mul_right_comm, single_mul_single]
-  simp [mul_assoc]
+  have hmul (c d : ℤ) (r s : Rˣ) (z : R⸨X⸩) :
+      HahnSeries.single d (s : R) * (HahnSeries.single (c-d) ((r : R) * ↑s⁻¹) * z) =
+        HahnSeries.single c (r : R) * z := by
+    rw [← mul_assoc, single_mul_single]
+    simp [mul_left_comm]
+  simpa [Matrix.mul_apply, cyclicMonomialMatrix_apply, cyclicBlockShift_apply_add, mul_comm] using
+    hmul ((a + i.val) / m) ((b + j.val) / n) (u i) (v j) (rescale q (x (i, j)))
 
 /-- A cyclic monomial matrix is invertible over Laurent series over any commutative semiring. -/
 theorem isUnit_cyclicMonomialMatrix (a : ℤ) (u : ZMod m → Rˣ) :
@@ -215,12 +233,6 @@ theorem mem_cyclicMatrixLattice_iff (c : ℚ) (X : Matrix (ZMod m) (ZMod n) (Hah
   simp only [mem_cyclicMatrixLattice_iff_uncurry, mem_weightedLattice_iff, Prod.forall,
     cyclicWeight_apply, Function.uncurry]
 
-/-- Every Laurent matrix is contained in some cyclic matrix lattice. -/
-theorem exists_mem_cyclicMatrixLattice (X : Matrix (ZMod m) (ZMod n) (HahnSeries ℤ V)) :
-    ∃ c, X ∈ cyclicMatrixLattice S m n c := by
-  simp_rw [mem_cyclicMatrixLattice_iff_uncurry]
-  exact exists_mem_weightedLattice S _ _
-
 end Lattice
 
 private theorem transport_shift (a b : ℤ) (u : ZMod m → Rˣ) (v : ZMod n → Rˣ) (q : Rˣ) :
@@ -232,9 +244,11 @@ private theorem transport_shift (a b : ℤ) (u : ZMod m → Rˣ) (v : ZMod n →
   intro e
   funext X
   rw [Function.comp_apply, Function.comp_apply, map_sub, LinearEquiv.apply_symm_apply]
-  have h := e.apply_symm_apply X
-  simp only [e, curryMatrixLinearEquiv_apply] at h
-  simp only [e, curryMatrixLinearEquiv_apply, of_curry_cyclicBlockShift, h]
+  have h : Matrix.of (Function.curry (Function.uncurry X)) = X := by
+    ext i j : 1
+    simp [Function.uncurry]
+  simp only [e, curryMatrixLinearEquiv_apply, of_curry_cyclicBlockShift,
+    curryMatrixLinearEquiv_symm_apply, h]
 
 /-- For unequal slopes the difference from twisted conjugation maps a matrix lattice
 bijectively onto the lattice shifted by the minimum of zero and the slope difference. -/
@@ -248,12 +262,8 @@ theorem bijOn_sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv (a b : ℤ)
   let e := curryMatrixLinearEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
   have he (z : ℚ) : Set.BijOn e.symm.toEquiv (cyclicMatrixLattice R (V := R) m n z)
       (weightedLattice R (V := R) (cyclicWeight m n) z) := by
-    have hpre : (cyclicMatrixLattice R (V := R) m n z : Set _) =
-        e.symm ⁻¹' (weightedLattice R (V := R) (cyclicWeight m n) z : Set _) := by
-      ext X
-      simp only [SetLike.mem_coe, Set.mem_preimage, mem_cyclicMatrixLattice_iff_uncurry,
-        e, curryMatrixLinearEquiv_symm_apply]
-    rw [hpre, LinearEquiv.coe_toEquiv]
+    rw [cyclicMatrixLattice, Submodule.comap_coe, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toEquiv]
     exact e.symm.bijective.bijOn_preimage
   have ht := bijOn_one_sub_cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹)
     (fun _ ↦ q) hne c
@@ -268,7 +278,8 @@ theorem sub_cyclicMonomialMatrix_mul_map_rescale_mul_inv_bijective
     Function.Bijective (fun X : Matrix (ZMod m) (ZMod n) R⸨X⸩ ↦
       X - cyclicMonomialMatrix a u * X.map (rescale q) * (cyclicMonomialMatrix b v)⁻¹) := by
   let e := curryMatrixLinearEquiv R (V := R⸨X⸩) (ZMod m) (ZMod n)
-  have ht := LinearEquiv.one_sub_bijective_of_weightedLattice_shift _ (sub_ne_zero.mpr hne)
+  have ht := AddEquiv.one_sub_bijective_of_weightedLattice_shift
+    (cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹) (fun _ ↦ q)).toAddEquiv (sub_ne_zero.mpr hne)
     (bijOn_cyclicBlockShift a b (fun i ↦ u i.1 * (v i.2)⁻¹) (fun _ ↦ q))
   rw [← transport_shift a b u v q]
   exact e.bijective.comp (ht.comp e.symm.bijective)

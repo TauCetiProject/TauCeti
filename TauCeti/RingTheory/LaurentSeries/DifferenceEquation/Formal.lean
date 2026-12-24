@@ -44,11 +44,11 @@ private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι �
   have hs (a : ℤ) (x : ι → HahnSeries ℤ V) :
       x ∈ weightedLattice ℤ (fun _ ↦ (0 : ℤ)) a ↔ ∀ i, x i ∈ lattice S V a := by
     simp [mem_weightedLattice_iff_forall_mem_lattice, mem_lattice_iff]
-  have h := T.bijOn_one_sub_weightedLattice_of_pos (w := fun _ ↦ (0 : ℤ))
+  have h := T.toAddMonoidHom.bijOn_one_sub_weightedLattice_of_pos (S := ℤ) (w := fun _ ↦ (0 : ℤ))
     (fun a x hx ↦ (hs _ _).mpr (hT a x ((hs a x).mp hx))) (show (0 : ℤ) < 1 by decide)
   have hb : Function.Bijective (fun x ↦ x - T x) :=
     bijective_of_bijOn_weightedLattice (S := ℤ) (w := fun _ ↦ (0 : ℤ)) (d := 0)
-      (fun a ↦ by simpa only [add_zero] using h a)
+      (fun a ↦ by simpa using h a)
   convert (Equiv.neg _).bijective.comp hb using 1
   funext x
   simp
