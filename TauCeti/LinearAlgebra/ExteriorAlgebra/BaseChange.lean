@@ -206,8 +206,8 @@ theorem baseChangeHom_algebraMap (r : R) :
 /-- `baseChangeHom` sends a degree-one generator `ι R m` to `ι A (1 ⊗ₜ[R] m)`. -/
 @[simp]
 theorem baseChangeHom_ι (m : M) :
-    baseChangeHom R A M (ι R m) = ι A ((1 : A) ⊗ₜ[R] m) :=
-  baseChangeEquiv_apply R M A 1 m
+    baseChangeHom R A M (ι R m) = ι A ((1 : A) ⊗ₜ[R] m) := by
+  rw [baseChangeHom_apply, baseChangeEquiv_apply]
 
 /-- `baseChangeHom` commutes with `CliffordAlgebra.involute`. -/
 @[simp]
