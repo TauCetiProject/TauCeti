@@ -233,12 +233,25 @@ private theorem overlap_term (b : Bool) (a : ℝ) :
     simp only [Bool.cond_true, Bool.cond_false, labelSign_true, labelSign_false] <;>
     constructor <;> intros <;> linarith
 
+omit [Fintype κ] [MeasurableSpace E] [BorelSpace E] in
+/-- If the data overlap, the points span the space: a nonzero `u` orthogonal to every point would
+have `yᵢ ⟪u, xᵢ⟫ = 0` for all `i`. -/
+private theorem span_eq_top_of_overlap [Finite κ] (z : κ → E × Bool)
+    (hov : ¬∃ u : E, u ≠ 0 ∧ ∀ i, 0 ≤ labelSign (z i).2 * ⟪u, (z i).1⟫) :
+    Submodule.span ℝ (range fun i ↦ (z i).1) = ⊤ := by
+  have : FiniteDimensional ℝ (Submodule.span ℝ (range fun i ↦ (z i).1)) :=
+    FiniteDimensional.span_of_finite ℝ (finite_range _)
+  rw [← Submodule.orthogonal_eq_bot_iff, Submodule.eq_bot_iff]
+  intro u hu
+  by_contra hu0
+  refine hov ⟨u, hu0, fun i ↦ ?_⟩
+  rw [(Submodule.mem_orthogonal' _ _).1 hu _ (Submodule.subset_span (mem_range_self i)), mul_zero]
+
 /-- **The observation is interior exactly under overlap.** The observation `t = ∑ i, [bᵢ] xᵢ` of
 a labelled sample `zᵢ = (xᵢ, bᵢ)` lies in the interior of the convex hull of the support of the
 logistic base measure exactly when the data overlap: no nonzero `u` has `0 ≤ yᵢ ⟪u, xᵢ⟫` for all
 `i`, where `yᵢ = labelSign bᵢ`. No hypothesis on the rank of the points is needed. -/
-theorem mem_interior_convexHull_support_logisticBaseMeasure_iff [FiniteDimensional ℝ E]
-    (z : κ → E × Bool) :
+theorem mem_interior_convexHull_support_logisticBaseMeasure_iff (z : κ → E × Bool) :
     ∑ i, cond (z i).2 (z i).1 0 ∈
         interior (convexHull ℝ (logisticBaseMeasure fun i ↦ (z i).1).support) ↔
       ¬∃ u : E, u ≠ 0 ∧ ∀ i, 0 ≤ labelSign (z i).2 * ⟪u, (z i).1⟫ := by
@@ -260,6 +273,8 @@ theorem mem_interior_convexHull_support_logisticBaseMeasure_iff [FiniteDimension
   · -- a supporting hyperplane at the observation gives a direction classifying every point
     -- correctly or on the boundary
     intro hov
+    have : FiniteDimensional ℝ E :=
+      Module.finite_def.2 (span_eq_top_of_overlap z hov ▸ Submodule.fg_span (finite_range _))
     by_contra ht
     have hZ : Convex ℝ ((fun c : κ → ℝ ↦ ∑ i, c i • (z i).1) '' Icc 0 1) :=
       convexHull_support_logisticBaseMeasure (fun i ↦ (z i).1) ▸ convex_convexHull ℝ _
@@ -280,13 +295,14 @@ theorem mem_interior_convexHull_support_logisticBaseMeasure_iff [FiniteDimension
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **Existence of the logistic maximum-likelihood estimate for spanning points.** If the points
-`xᵢ` of a labelled sample `zᵢ = (xᵢ, bᵢ)` span a finite-dimensional space `E`, the logistic
-log-likelihood `w ↦ -∑ i, log (1 + exp (-yᵢ ⟪w, xᵢ⟫))`, with `yᵢ = labelSign bᵢ`, attains its
-maximum exactly when the data overlap: no nonzero `u` has `0 ≤ yᵢ ⟪u, xᵢ⟫` for all `i`. -/
-theorem exists_isMaxOn_logisticLogLikelihood_iff_of_span_eq_top [FiniteDimensional ℝ E]
-    (z : κ → E × Bool) (hspan : Submodule.span ℝ (range fun i ↦ (z i).1) = ⊤) :
+`xᵢ` of a labelled sample `zᵢ = (xᵢ, bᵢ)` span `E`, the logistic log-likelihood
+`w ↦ -∑ i, log (1 + exp (-yᵢ ⟪w, xᵢ⟫))`, with `yᵢ = labelSign bᵢ`, attains its maximum exactly
+when the data overlap: no nonzero `u` has `0 ≤ yᵢ ⟪u, xᵢ⟫` for all `i`. -/
+theorem exists_isMaxOn_logisticLogLikelihood_iff_of_span_eq_top (z : κ → E × Bool)
+    (hspan : Submodule.span ℝ (range fun i ↦ (z i).1) = ⊤) :
     (∃ w, IsMaxOn (fun w ↦ -∑ i, log (1 + exp (-(labelSign (z i).2 * ⟪w, (z i).1⟫)))) univ w) ↔
       ¬∃ u : E, u ≠ 0 ∧ ∀ i, 0 ≤ labelSign (z i).2 * ⟪u, (z i).1⟫ := by
+  have : FiniteDimensional ℝ E := Module.finite_def.2 (hspan ▸ Submodule.fg_span (finite_range _))
   borelize E
   rw [← mem_interior_convexHull_support_logisticBaseMeasure_iff,
     ← exists_isMaxOn_logLikelihood_iff_mem_interior_convexHull_support _ (NeZero.ne _)
