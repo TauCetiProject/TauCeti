@@ -48,6 +48,12 @@ tensors are not indexed: a pure tensor contains the types of its two factors, an
 
 ## References
 
+The construction by `Monoidal.induced` and `BraidedCategory.ofFaithful` along the forgetful functor
+to modules follows `Mathlib.Algebra.Category.CoalgCat.Monoidal`,
+`Mathlib.Algebra.Category.AlgCat.Monoidal` and `Mathlib.Algebra.Category.AlgCat.Symmetric`. The
+lemmas on elements, `tensorLift` and the extensionality lemmas follow
+`Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic`.
+
 * P. Deligne, *Catégories tannakiennes*, The Grothendieck Festschrift II, 1990, §1.7, for the tensor
   product of representations of a groupoid.
 * M. Takeuchi, *Relative Hopf modules: equivalences and freeness criteria*, J. Algebra **60**

@@ -51,6 +51,8 @@ them on its way down, before it reduces the types.
 
 ## References
 
+The bundled-category API follows the pattern of `Mathlib.Algebra.Category.ModuleCat.Basic`.
+
 * M. Takeuchi, *Relative Hopf modules: equivalences and freeness criteria*, J. Algebra **60**
   (1979), 452–471.
 * S. Montgomery, *Hopf Algebras and Their Actions on Rings*, CBMS Regional Conference Series in
