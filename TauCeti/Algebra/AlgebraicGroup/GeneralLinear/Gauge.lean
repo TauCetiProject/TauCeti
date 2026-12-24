@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
-public import TauCeti.RingTheory.Derivation.Matrix
+public import TauCeti.RingTheory.Derivation.Matrix.Basic
 
 /-!
 # The gauge action of the general linear group on connection matrices
