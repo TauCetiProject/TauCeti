@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Dual
@@ -313,11 +314,12 @@ theorem length_discriminantModule (hH : H.SeparatingLeft) :
 
 /-- **The valuation is the valuation of the Gram determinant.** For a nondegenerate form and an
 `R`-basis `b` of `L`, `val(L) = v(det (H (bᵢ) (bⱼ)))`, where `v = log ∘ Ring.ordFrac R` is the
-normalized valuation of `K`, with `v(π) = 1` for a uniformizer `π`. -/
+normalized valuation of `K`, with `v(π) = 1` for a uniformizer `π`. The Gram matrix is that of `H`
+in the `K`-basis of `V` extended from `b`. -/
 theorem valuation_eq_log_ordFrac_det (hH : H.SeparatingLeft) {ι : Type*} [Fintype ι]
     [DecidableEq ι] (b : Basis ι R L.carrier) :
-    (L.valuation : ℤ) =
-      WithZero.log (Ring.ordFrac R (Matrix.of fun i j ↦ H (b i) (b j)).det) := by
+    (L.valuation : ℤ) = WithZero.log (Ring.ordFrac R
+      (LinearMap.toMatrix₂ (b.extendOfIsFullLattice K) (b.extendOfIsFullLattice K) H).det) := by
   set b' := b.extendOfIsFullLattice K
   have : FiniteDimensional K V := Module.Finite.of_basis b'
   have := L.isFullLattice_dual hH
@@ -328,17 +330,21 @@ theorem valuation_eq_log_ordFrac_det (hH : H.SeparatingLeft) {ι : Type*} [Finty
   have hgψ (y : V) (i : ι) : b'.repr (g y) i = H (b i) y := by
     simp only [g, ψ, ← Basis.equivFun_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.pi_apply]
-  have hg : LinearMap.toMatrix b' b' g = Matrix.of fun i j ↦ H (b i) (b j) := by
+  have hg : LinearMap.toMatrix b' b' g = LinearMap.toMatrix₂ b' b' H := by
     ext i j
-    rw [LinearMap.toMatrix_apply, hgψ, Basis.extendOfIsFullLattice_apply, Matrix.of_apply]
+    rw [LinearMap.toMatrix_apply, hgψ, LinearMap.toMatrix₂_apply, Basis.extendOfIsFullLattice_apply,
+      Basis.extendOfIsFullLattice_apply]
   have hinj : Function.Injective g := by
+    -- `H` is hermitian, so it is also nondegenerate in its second argument.
+    have hker : LinearMap.ker H.flip = ⊥ := by
+      rw [L.isSymm.isRefl.ker_flip, ← LinearMap.separatingLeft_iff_ker_eq_bot]
+      exact hH
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro y hy
     have hy' : H.flip y = 0 := b'.ext fun i ↦ by
       rw [LinearMap.flip_apply, LinearMap.zero_apply, Basis.extendOfIsFullLattice_apply, ← hgψ,
         hy, map_zero, FunLike.coe_zero, Pi.zero_apply]
-    refine hH y fun x ↦ ?_
-    rw [← L.isSymm.eq x y, ← LinearMap.flip_apply (f := H), hy', LinearMap.zero_apply, map_zero]
+    simpa [hker] using (LinearMap.mem_ker.2 hy' : y ∈ LinearMap.ker H.flip)
   have hdet : LinearMap.det g ≠ 0 := by
     rwa [Ne, LinearMap.det_eq_zero_iff_ker_ne_bot, not_not, LinearMap.ker_eq_bot]
   have hmap : L.dual.map (g.restrictScalars R) = L.carrier := by
@@ -346,9 +352,9 @@ theorem valuation_eq_log_ordFrac_det (hH : H.SeparatingLeft) {ι : Type*} [Finty
       ext y
       have hmemL (v : V) : v ∈ L.carrier ↔ ∀ i, b'.repr v i ∈ Set.range (algebraMap R K) := by
         rw [← b'.mem_span_range_iff_forall_repr_mem, b.span_range_extendOfIsFullLattice]
-      rw [mem_dual_iff_forall_basis b, Submodule.mem_comap, LinearMap.restrictScalars_apply,
-        hmemL]
-      simp only [hgψ]
+      rw [mem_dual_iff_forall_mem_span (b.span_range_extendOfIsFullLattice (K := K)),
+        Set.forall_mem_range, Submodule.mem_comap, LinearMap.restrictScalars_apply, hmemL]
+      simp only [hgψ, b', Basis.extendOfIsFullLattice_apply]
       refine forall_congr' fun i ↦ ⟨fun h ↦ ⟨⟨_, h⟩, rfl⟩, ?_⟩
       rintro ⟨a, ha⟩
       rw [← ha, Algebra.algebraMap_ofSubsemiring_apply]

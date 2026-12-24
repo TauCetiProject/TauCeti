@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Invariants
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
@@ -26,7 +27,8 @@ checks that the lattice invariants read off in the linear-first convention are t
   discriminant module `L^∨ / L`, hence the same fundamental invariants, valuation and type;
 * the valuation is the valuation of the linear-first Gram determinant `det (h(bᵢ, bⱼ))` of any basis
   `b` of `L` (`TauCeti.IntegralHermitianLattice.valuation_eq_log_ordFrac_det_linearFirst`): this
-  Gram matrix is the transpose of the conjugate-first one, which has the same determinant.
+  Gram matrix is the transpose of the conjugate-first one (`LinearMap.toMatrix₂_flip`), which has
+  the same determinant.
 
 The representation counts of the two conventions are compared in
 `TauCeti/LinearAlgebra/Matrix/Hermitian/LinearFirst.lean`, and the underlying spaces in
@@ -81,21 +83,19 @@ variable {K V : Type*} [Field K] [StarRing K] [AddCommGroup V] [Module K V] {R :
 
 /-- **The valuation from the linear-first Gram matrix.** For a form `h` that is nondegenerate in
 its first argument and an `R`-basis `b` of `L`, `val(L) = v(det (h(bᵢ, bⱼ)))`, where
-`v = log ∘ Ring.ordFrac R` is the normalized valuation of `K`. -/
+`v = log ∘ Ring.ordFrac R` is the normalized valuation of `K`. The Gram matrix is that of `h` in the
+`K`-basis of `V` extended from `b`. -/
 theorem valuation_eq_log_ordFrac_det_linearFirst [IsFractionRing R K]
     {L : IntegralHermitianLattice R h.flip} (hh : h.SeparatingLeft) {ι : Type*} [Fintype ι]
     [DecidableEq ι] (b : Basis ι R L.carrier) :
-    (L.valuation : ℤ) =
-      WithZero.log (Ring.ordFrac R (Matrix.of fun i j ↦ h (b i) (b j)).det) := by
+    (L.valuation : ℤ) = WithZero.log (Ring.ordFrac R
+      (LinearMap.toMatrix₂ (b.extendOfIsFullLattice K) (b.extendOfIsFullLattice K) h).det) := by
   -- `h.flip` is nondegenerate in its first argument because it is hermitian.
-  have hH : h.flip.SeparatingLeft := fun x hx ↦ hh x fun y ↦ by
-    rw [← LinearMap.flip_apply h, ← L.isSymm.eq x y, hx y, map_zero]
-  -- The linear-first Gram matrix is the transpose of the conjugate-first one.
-  have hT : (Matrix.of fun i j ↦ h.flip (b i) (b j)).transpose =
-      Matrix.of fun i j ↦ h (b i) (b j) := by
-    ext i j
-    simp only [Matrix.transpose_apply, Matrix.of_apply, LinearMap.flip_apply]
-  rw [valuation_eq_log_ordFrac_det hH b, ← Matrix.det_transpose, hT]
+  have hH : h.flip.SeparatingLeft := by
+    rw [LinearMap.separatingLeft_iff_ker_eq_bot, ← L.isSymm.isRefl.ker_flip, LinearMap.flip_flip,
+      ← LinearMap.separatingLeft_iff_ker_eq_bot]
+    exact hh
+  rw [valuation_eq_log_ordFrac_det hH b, LinearMap.det_toMatrix₂_flip]
 
 /-- In rank one both conventions give the single invariant `a` of `h(e, e) = π ^ a`: the lattice
 `R e` with `h(e, e) = π ^ 3` has valuation `3` and type `1`, and its dual is `R (h(e, e))⁻¹ e`. -/
