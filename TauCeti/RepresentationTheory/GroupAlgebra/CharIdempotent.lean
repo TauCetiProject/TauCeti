@@ -91,6 +91,9 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
   (`Representation.asAlgebraHom_charIdempotent_apply_of_mem`).
 * `Representation.asAlgebraHom_charIdempotent_apply_of_mem_of_ne`: over a domain it kills the
   joint eigenspace of every other character.
+* `Representation.isInternal_charEigenspace_of_completeOrthogonalIdempotents`: a family of
+  characters whose idempotents form a complete orthogonal family decomposes a representation into
+  their eigensubmodules.
 * `Representation.isInternal_charEigenspace`: for a finite commutative group and a domain with
   enough roots of unity in which `#H` is a unit, a representation is the internal direct sum of
   its character eigensubmodules.
@@ -429,6 +432,26 @@ theorem range_asAlgebraHom_charIdempotent (hH : IsUnit (Nat.card H : k)) (χ : H
       asAlgebraHom_charIdempotent_apply_mem ρ χ v)
     fun v hv ↦ ⟨v, asAlgebraHom_charIdempotent_apply_of_mem ρ hH hv⟩
 
+/-- **A complete orthogonal family of character idempotents decomposes a representation**: if the
+idempotents `e_{χ_i}` of a finite family of characters form a complete orthogonal family of
+`k[H]`, then `V` is the internal direct sum of the eigensubmodules `V^(χ_i)`. Completeness forces
+`#H` to be a unit of `k`, since otherwise every `e_{χ_i}` vanishes. -/
+theorem isInternal_charEigenspace_of_completeOrthogonalIdempotents {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {χ : ι → H →* kˣ}
+    (he : CompleteOrthogonalIdempotents fun i ↦ charIdempotent (χ i)) :
+    DirectSum.IsInternal fun i ↦ ρ.charEigenspace (χ i) := by
+  have hH : IsUnit (Nat.card H : k) := by
+    nontriviality k
+    by_contra h
+    have h1 := he.complete
+    simp only [charIdempotent, Ring.inverse_non_unit _ h, zero_smul, Finset.sum_const_zero] at h1
+    exact zero_ne_one h1
+  have hrange (i : ι) :
+      (ρ.asAlgebraHom (charIdempotent (χ i))) • (⊤ : Submodule k V) = ρ.charEigenspace (χ i) :=
+    (Module.End.smul_top_eq_range _).trans (ρ.range_asAlgebraHom_charIdempotent hH _)
+  simpa only [Function.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hrange] using
+    isInternal_smul_top (S := k) (M := V) (he.map ρ.asAlgebraHom.toRingHom)
+
 end Group
 
 section Faithful
@@ -444,14 +467,8 @@ theorem isInternal_charEigenspace_pow {χ : H →* kˣ} (hχ : Function.Injectiv
     (hH : IsUnit (Nat.card H : k)) :
     DirectSum.IsInternal fun i : Fin (Nat.card H) ↦ ρ.charEigenspace (χ ^ (i : ℕ)) := by
   have : Fintype H := Fintype.ofFinite H
-  have he := (completeOrthogonalIdempotents_charIdempotent_pow hχ hH).map
-    ρ.asAlgebraHom.toRingHom
-  have hrange (i : Fin (Nat.card H)) :
-      (ρ.asAlgebraHom (charIdempotent (χ ^ (i : ℕ)))) • (⊤ : Submodule k V) =
-        ρ.charEigenspace (χ ^ (i : ℕ)) :=
-    (Module.End.smul_top_eq_range _).trans (ρ.range_asAlgebraHom_charIdempotent hH _)
-  simpa only [Function.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hrange] using
-    isInternal_smul_top (S := k) (M := V) he
+  exact ρ.isInternal_charEigenspace_of_completeOrthogonalIdempotents
+    (completeOrthogonalIdempotents_charIdempotent_pow hχ hH)
 
 end Faithful
 
@@ -468,12 +485,8 @@ complete orthogonal family of idempotents of `End V`, whose images are the `V^χ
 theorem isInternal_charEigenspace [DecidableEq (H →* kˣ)] (hH : IsUnit (Nat.card H : k)) :
     DirectSum.IsInternal ρ.charEigenspace := by
   have : Fintype H := Fintype.ofFinite H
-  have he := (completeOrthogonalIdempotents_charIdempotent hH).map ρ.asAlgebraHom.toRingHom
-  have hrange (χ : H →* kˣ) :
-      (ρ.asAlgebraHom (charIdempotent χ)) • (⊤ : Submodule k V) = ρ.charEigenspace χ :=
-    (Module.End.smul_top_eq_range _).trans (ρ.range_asAlgebraHom_charIdempotent hH χ)
-  simpa only [Function.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hrange] using
-    isInternal_smul_top (S := k) (M := V) he
+  exact ρ.isInternal_charEigenspace_of_completeOrthogonalIdempotents
+    (completeOrthogonalIdempotents_charIdempotent hH)
 
 end CommGroup
 

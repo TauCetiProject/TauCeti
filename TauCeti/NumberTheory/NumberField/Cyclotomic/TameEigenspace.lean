@@ -10,6 +10,7 @@ public import TauCeti.Data.ZMod.RootsOfUnity
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.ClassGroupAction
 public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
 import TauCeti.Data.ZMod.OrderOf
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.GroupTheory.Exponent
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
@@ -81,7 +82,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-variable (p r : ℕ) [hp : Fact p.Prime] [NeZero r] (K : Type*) [Field K] [NumberField K]
+variable (p r : ℕ) [Fact p.Prime] [NeZero r] (K : Type*) [Field K] [NumberField K]
   [IsCyclotomicExtension {p ^ r} ℚ K]
 
 /-- **The tame action** of `(ZMod p)ˣ` on the `p`-adic class tensor of the `p ^ r`-th cyclotomic
@@ -173,12 +174,6 @@ theorem cyclotomicClassProjector_eq_sum (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : �
     Nat.card_eq_fintype_card, ZMod.card_units]
   simp [cyclotomicClassTameAction_apply, zpow_neg]
 
-/-- The number `p - 1` of tame characters is a unit of `ℤ_p`. -/
-private theorem isUnit_natCard_units : IsUnit (Nat.card (ZMod p)ˣ : ℤ_[p]) := by
-  rw [Nat.card_eq_fintype_card, ZMod.card_units]
-  exact PadicInt.isUnit_natCast_of_coprime <|
-    (Nat.coprime_self_sub_right hp.out.one_le).2 (Nat.coprime_one_right p)
-
 /-- **Periodicity of the eigenspaces.** The tame `ω^i`-eigenspace depends only on `i` modulo
 `p - 1`. -/
 theorem cyclotomicClassEigenspace_eq_of_modEq (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) {i j : ℤ}
@@ -205,7 +200,8 @@ theorem cyclotomicClassProjector_apply_mem (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i :
 theorem cyclotomicClassProjector_apply_of_mem {ω : (ZMod p)ˣ →* ℤ_[p]ˣ} {i : ℤ}
     {x : ℤ_[p] ⊗[ℤ] Additive (ClassGroup (𝓞 K))} (hx : x ∈ cyclotomicClassEigenspace p r K ω i) :
     cyclotomicClassProjector p r K ω i x = x :=
-  (cyclotomicClassTameAction p r K).asAlgebraHom_charIdempotent_apply_of_mem isUnit_natCard_units hx
+  (cyclotomicClassTameAction p r K).asAlgebraHom_charIdempotent_apply_of_mem
+    PadicInt.isUnit_natCard_units_zmod hx
 
 /-- A vector is fixed by the tame projector `e_i` exactly when it lies in the tame
 `ω^i`-eigenspace. -/
@@ -218,7 +214,8 @@ theorem cyclotomicClassProjector_apply_eq_self_iff {ω : (ZMod p)ˣ →* ℤ_[p]
 @[simp]
 theorem range_cyclotomicClassProjector (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ) :
     LinearMap.range (cyclotomicClassProjector p r K ω i) = cyclotomicClassEigenspace p r K ω i :=
-  (cyclotomicClassTameAction p r K).range_asAlgebraHom_charIdempotent isUnit_natCard_units _
+  (cyclotomicClassTameAction p r K).range_asAlgebraHom_charIdempotent
+    PadicInt.isUnit_natCard_units_zmod _
 
 /-- The tame projector `e_i` is idempotent. -/
 theorem isIdempotentElem_cyclotomicClassProjector (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ) :
@@ -248,7 +245,7 @@ for `0 ≤ i < p - 1` sum to the identity. -/
 theorem sum_range_cyclotomicClassProjector {ω : (ZMod p)ˣ →* ℤ_[p]ˣ}
     (hω : Function.Injective ω) :
     ∑ i ∈ Finset.range (p - 1), cyclotomicClassProjector p r K ω i = 1 := by
-  have h := sum_range_charIdempotent_pow hω isUnit_natCard_units
+  have h := sum_range_charIdempotent_pow hω PadicInt.isUnit_natCard_units_zmod
   rw [Nat.card_eq_fintype_card, ZMod.card_units] at h
   simp only [cyclotomicClassProjector, zpow_natCast (a := ω), ← map_sum, h, map_one]
 
@@ -258,7 +255,8 @@ cyclotomic field is the internal direct sum of its tame `ω^i`-eigenspaces for `
 theorem isInternal_cyclotomicClassEigenspace {ω : (ZMod p)ˣ →* ℤ_[p]ˣ}
     (hω : Function.Injective ω) :
     DirectSum.IsInternal fun i : Fin (p - 1) ↦ cyclotomicClassEigenspace p r K ω i := by
-  have h := (cyclotomicClassTameAction p r K).isInternal_charEigenspace_pow hω isUnit_natCard_units
+  have h := (cyclotomicClassTameAction p r K).isInternal_charEigenspace_pow hω
+    PadicInt.isUnit_natCard_units_zmod
   rw [Nat.card_eq_fintype_card, ZMod.card_units] at h
   convert h using 2 with i
   exact congrArg _ (zpow_natCast ω (i : ℕ))
@@ -267,11 +265,10 @@ theorem isInternal_cyclotomicClassEigenspace {ω : (ZMod p)ˣ →* ℤ_[p]ˣ}
 theorem commute_cyclotomicClassProjector_cyclotomicClassAction (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ)
     (a : (ZMod (p ^ r))ˣ) :
     Commute (cyclotomicClassProjector p r K ω i) (cyclotomicClassAction ℤ_[p] (p ^ r) K a) := by
-  rw [cyclotomicClassProjector_eq_sum]
-  apply Commute.smul_left
-  refine Commute.sum_left _ _ _ fun b _ ↦ ?_
-  apply Commute.smul_left
-  exact (Commute.all _ a).map _
+  refine (Representation.commute_asAlgebraHom_of_forall_commute (cyclotomicClassTameAction p r K)
+    (fun b ↦ ?_) _).symm
+  rw [cyclotomicClassTameAction_apply]
+  exact (Commute.all a _).map _
 
 /-- **The tame eigenspaces are Galois stable**: every `σ_a`, including the wild part of the Galois
 group, preserves the tame `ω^i`-eigenspace. -/
