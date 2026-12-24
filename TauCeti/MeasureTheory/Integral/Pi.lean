@@ -168,22 +168,8 @@ theorem integral_integral_update_eval_swap {E : Type*} [NormedAddCommGroup E] [N
     (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (i : ι) {K : (∀ j, α j) → α i → E}
     (hK : Integrable (Function.uncurry K) ((Measure.pi μ).prod (μ i))) :
     ∫ x, ∫ z, K (Function.update x i z) (x i) ∂μ i ∂Measure.pi μ =
-      ∫ x, ∫ z, K x z ∂μ i ∂Measure.pi μ := by
-  have hT := measurePreserving_update_eval_swap μ i
-  have hKT : Integrable (Function.uncurry K ∘
-      fun q : (∀ j, α j) × α i ↦ (Function.update q.1 i q.2, q.1 i))
-      ((Measure.pi μ).prod (μ i)) :=
-    (hT.integrable_comp hK.aestronglyMeasurable).2 hK
-  have hmap := integral_map hT.measurable.aemeasurable
-    (hT.map_eq.symm ▸ hK.aestronglyMeasurable : AEStronglyMeasurable (Function.uncurry K)
-      (Measure.map (fun q : (∀ j, α j) × α i ↦ (Function.update q.1 i q.2, q.1 i))
-        ((Measure.pi μ).prod (μ i))))
-  rw [hT.map_eq] at hmap
-  calc ∫ x, ∫ z, K (Function.update x i z) (x i) ∂μ i ∂Measure.pi μ
-      = ∫ q, Function.uncurry K (Function.update q.1 i q.2, q.1 i)
-          ∂(Measure.pi μ).prod (μ i) := (integral_prod _ hKT).symm
-    _ = ∫ q, Function.uncurry K q ∂(Measure.pi μ).prod (μ i) := hmap.symm
-    _ = ∫ x, ∫ z, K x z ∂μ i ∂Measure.pi μ := integral_prod _ hK
+      ∫ x, ∫ z, K x z ∂μ i ∂Measure.pi μ :=
+  ((measurePreserving_update_eval_swap μ i).integral_integral_comp hK).trans (integral_prod _ hK)
 
 /-- **Symmetrization under the exchange of a coordinate.** If two functions `K` and `L` of the pair
 `(x, z)` have the same sum with their composition with the exchange

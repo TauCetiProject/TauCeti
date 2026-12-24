@@ -23,22 +23,21 @@ The replace-one identity: the pair `(update S i z, S i)` has the same law as `(S
 the same expectation as its loss at the point `S i`, for the predictor trained on `update S i z`,
 which never saw that point. Averaging over `i`:
 
-* `TauCeti.integral_sub_eq_integral_integral_sum_update`: the expected generalization gap is the
-  *average stability*, the expectation of
+* `MeasureTheory.Measure.integral_sub_eq_integral_integral_sum_update`: the expected
+  generalization gap is the *average stability*, the expectation of
   `n⁻¹ ∑ i, (L S z - L (update S i z) z)`, which compares the loss at a fresh point `z` of the
   predictor that did not see it with that of the predictor trained on `update S i z`, which did.
   This is Hardt and Recht's Prop. 7 and Shalev-Shwartz and Ben-David's Thm. 13.2.
-* `TauCeti.lintegral_sum_comp_eval_div_card`: for a fixed predictor, the expected empirical risk
-  is the risk.
-* `TauCeti.lintegral_lintegral_le_lintegral_add_of_update_le`: if replacing one sample point
-  raises the loss at the replaced point by at most `β`, then the expected risk is at most the
-  expected empirical risk plus `β`. It is stated for losses valued in `ℝ≥0∞`, so it needs only
-  measurability, not integrability.
+* `MeasureTheory.Measure.lintegral_lintegral_le_lintegral_add_of_update_le`: if replacing one
+  sample point raises the loss at the replaced point by at most `β`, then the expected risk is at
+  most the expected empirical risk plus `β`. It is stated for losses valued in `ℝ≥0∞`, so it
+  needs only measurability, not integrability.
 
 Combined with a uniform stability bound for a learning rule, such as regularized empirical risk
 minimization over a reproducing-kernel Hilbert space, the last statement bounds its expected
-risk by its expected empirical risk. With the minimality of the rule and the unbiasedness of the
-empirical risk of a fixed comparison predictor, this gives oracle inequalities in expectation.
+risk by its expected empirical risk plus the stability constant `β`. With the minimality of the
+rule and the unbiasedness of the empirical risk of a fixed comparison predictor
+(`TauCeti.lintegral_sum_comp_eval_div_card`), this gives oracle inequalities in expectation.
 
 ## References
 
@@ -53,26 +52,9 @@ public section
 open MeasureTheory Function
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 variable {Z : Type*} [MeasurableSpace Z] {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-omit [DecidableEq ι] in
-/-- **The empirical risk of a fixed predictor is unbiased.** For a measurable loss `g`, valued in
-`ℝ≥0∞`, the expectation of its average `(∑ i, g (S i)) / n` over an i.i.d. sample of a
-probability law `P` is `∫⁻ g ∂P`. -/
-theorem lintegral_sum_comp_eval_div_card [Nonempty ι] (P : Measure Z) [IsProbabilityMeasure P]
-    {g : Z → ℝ≥0∞} (hg : Measurable g) :
-    ∫⁻ S : ι → Z, (∑ i, g (S i)) / Fintype.card ι ∂Measure.pi (fun _ ↦ P) = ∫⁻ z, g z ∂P := by
-  have hn : (Fintype.card ι : ℝ≥0∞) ≠ 0 := by simp
-  have hn' : (Fintype.card ι : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
-  have hgi (i : ι) : Measurable fun S : ι → Z ↦ g (S i) := hg.comp (measurable_pi_apply i)
-  simp_rw [ENNReal.div_eq_inv_mul]
-  rw [lintegral_const_mul _ (Finset.measurable_sum _ fun i _ ↦ hgi i),
-    lintegral_finsetSum _ fun i _ ↦ hgi i]
-  simp_rw [fun i ↦ (measurePreserving_eval (fun _ : ι ↦ P) i).lintegral_comp hg]
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
-    ENNReal.inv_mul_cancel hn hn', one_mul]
 
 /-- **Uniform stability bounds the expected generalization gap.** For a loss `L S z` of the
 predictor trained on the sample `S`, measurable in `(S, z)`, if replacing the `i`-th sample point
@@ -88,9 +70,9 @@ theorem lintegral_lintegral_le_lintegral_add_of_update_le [Nonempty ι] (P : Mea
   have hn' : (Fintype.card ι : ℝ≥0∞) ≠ ∞ := ENNReal.natCast_ne_top _
   have hdiag (i : ι) : Measurable fun S : ι → Z ↦ L S (S i) :=
     hL.comp (measurable_id.prodMk (measurable_pi_apply i))
-  -- For each `i`, the risk has the law of the loss at the replaced point `S i`.
+  -- For each `i`, the fresh-point loss `L S z` has the law of `L (update S i z) (S i)`.
   have hi (i : ι) : ∫⁻ S, ∫⁻ z, L S z ∂P ∂π ≤ ∫⁻ S, L S (S i) ∂π + β := by
-    rw [← lintegral_lintegral_update_eval_swap (fun _ ↦ P) i hL]
+    rw [← TauCeti.lintegral_lintegral_update_eval_swap (fun _ ↦ P) i hL]
     calc ∫⁻ S, ∫⁻ z, L (update S i z) (S i) ∂P ∂π ≤ ∫⁻ S, ∫⁻ _ : Z, (L S (S i) + β) ∂P ∂π :=
           lintegral_mono fun S ↦ lintegral_mono fun z ↦ hβ S i z
       _ = ∫⁻ S, L S (S i) ∂π + β := by
@@ -127,13 +109,9 @@ theorem integral_sub_eq_integral_integral_sum_update [Nonempty ι] (P : Measure 
   have hn : (Fintype.card ι : ℝ) ≠ 0 := by simp
   -- The loss of the predictor trained on the replace-one sample, at the replacing point.
   have hupd (i : ι) : Integrable (fun q : (ι → Z) × Z ↦ L (update q.1 i q.2) q.2) (π.prod P) := by
-    have h := ((measurePreserving_update_eval_swap (fun _ ↦ P) i).integrable_comp
-      ((hdiag i).comp_fst P).aestronglyMeasurable).2 ((hdiag i).comp_fst P)
-    simpa only [comp_def, update_self] using h
+    simpa only [update_self] using TauCeti.integrable_comp_update_prod (fun _ ↦ P) i (hdiag i)
   have heq (i : ι) : ∫ S, ∫ z, L (update S i z) z ∂P ∂π = ∫ S, L S (S i) ∂π := by
-    have h := integral_integral_update_eval_swap (fun _ ↦ P) i
-      (K := fun S _ ↦ L S (S i)) ((hdiag i).comp_fst P)
-    simpa only [update_self, integral_const, probReal_univ, one_smul] using h
+    simpa only [update_self] using TauCeti.integral_integral_update_pi (fun _ ↦ P) i (hdiag i)
   have hrisk : Integrable (fun S ↦ ∫ z, L S z ∂P) π := hL.integral_prod_left
   have hsum : Integrable (fun S ↦ (∑ i, L S (S i)) / Fintype.card ι) π :=
     (integrable_finsetSum _ fun i _ ↦ hdiag i).div_const _
@@ -152,4 +130,4 @@ theorem integral_sub_eq_integral_integral_sum_update [Nonempty ι] (P : Measure 
   rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, sub_div,
     mul_div_cancel_left₀ _ hn]
 
-end TauCeti
+end MeasureTheory.Measure
