@@ -13,7 +13,8 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 Suppose an endomorphism acts by a scalar on each graded piece of a descending filtration.
 A class at degree `s` lifts to an eigenvector modulo any deeper term if the differences
 between its eigenvalue and the intervening eigenvalues are units. The lift is unique
-modulo that term. No basis, field or finite generation hypothesis is needed.
+modulo that term. Extract a coefficient by reducing modulo the image of the shifted operator
+and the next filtration step. No basis, field or finite generation hypothesis is needed.
 -/
 
 public section
@@ -41,6 +42,36 @@ theorem mem_of_apply_mem_of_isUnit (hF : Antitone F) (hab : a ≤ b)
     simpa only [sub_sub_cancel] using (F (i + 1)).sub_mem (hF hj hy)
       (hT i hm x (ih hi (by omega)))
 
+/-- An endomorphism acting by units on the graded pieces is surjective modulo the
+last term of the interval. -/
+theorem exists_sub_apply_mem_of_isUnit (hF : Antitone F) (hab : a ≤ b)
+    (hT : ∀ i ∈ Set.Ico a b, ∀ x ∈ F i, T x - μ i • x ∈ F (i + 1))
+    (hu : ∀ i ∈ Set.Ico a b, IsUnit (μ i)) {x : M} (hx : x ∈ F a) :
+    ∃ y ∈ F a, x - T y ∈ F b := by
+  induction b using Int.inductionOn' (b := a) with
+  | zero => exact ⟨0, zero_mem _, by simpa⟩
+  | pred i hi _ => omega
+  | succ i hi ih =>
+    have hs : Set.Ico a i ⊆ Set.Ico a (i + 1) := Set.Ico_subset_Ico_right (by omega)
+    obtain ⟨y, hy, hd⟩ := ih hi (fun j hj ↦ hT j (hs hj)) (fun j hj ↦ hu j (hs hj))
+    let d := x - T y
+    have hm : i ∈ Set.Ico a (i + 1) := ⟨hi, by omega⟩
+    obtain ⟨u, hunit⟩ := hu i hm
+    let r : R := ↑u⁻¹
+    have hr : r * μ i = 1 := by rw [← hunit]; exact u.inv_mul
+    refine ⟨y + r • d, (F a).add_mem hy (hF hi ((F i).smul_mem r hd)), ?_⟩
+    rw [map_add, map_smul, ← sub_sub]
+    simpa only [smul_sub, smul_smul, hr, one_smul, neg_sub] using
+      (F (i + 1)).neg_mem ((F (i + 1)).smul_mem r (hT i hm d hd))
+
+private theorem sub_scalar_on_graded (c : R)
+    (hT : ∀ i ∈ Set.Ico a b, ∀ x ∈ F i, T x - μ i • x ∈ F (i + 1)) :
+    ∀ i ∈ Set.Ico a b, ∀ x ∈ F i, (T - c • 1) x - (μ i - c) • x ∈ F (i + 1) := by
+  intro i hi z hz
+  rw [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, sub_smul,
+    sub_sub_sub_cancel_right]
+  exact hT i hi z hz
+
 /-- Correct an approximate eigenvector with error in `F a` to precision `F b`, preserving
 its class modulo `F a`. Only the eigenvalue differences on this interval matter. -/
 theorem exists_sub_mem_and_sub_smul_mem (hF : Antitone F) (hab : a ≤ b)
@@ -48,31 +79,12 @@ theorem exists_sub_mem_and_sub_smul_mem (hF : Antitone F) (hab : a ≤ b)
     {c : R} (hu : ∀ i ∈ Set.Ico a b, IsUnit (μ i - c))
     {x : M} (hx : T x - c • x ∈ F a) :
     ∃ y, y - x ∈ F a ∧ T y - c • y ∈ F b := by
-  induction b using Int.inductionOn' (b := a) with
-  | zero => exact ⟨x, by simp, hx⟩
-  | pred i hi _ => omega
-  | succ i hi ih =>
-    have hs : Set.Ico a i ⊆ Set.Ico a (i + 1) := Set.Ico_subset_Ico_right (by omega)
-    obtain ⟨y, hy, hd⟩ := ih hi (fun j hj ↦ hT j (hs hj)) (fun j hj ↦ hu j (hs hj))
-    let d := T y - c • y
-    have hm : i ∈ Set.Ico a (i + 1) := ⟨hi, by omega⟩
-    obtain ⟨u, hunit⟩ := hu i hm
-    let r : R := ↑u⁻¹
-    have hr : r * (μ i - c) = 1 := by rw [← hunit]; exact u.inv_mul
-    refine ⟨y - r • d, ?_, ?_⟩
-    · rw [sub_right_comm]
-      exact (F a).sub_mem hy (hF hi ((F i).smul_mem r hd))
-    have he : T (y - r • d) - c • (y - r • d) = -(r • (T d - μ i • d)) := by
-      have hh : r • (μ i • d - c • d) = d := by
-        rw [← sub_smul, smul_smul, hr, one_smul]
-      rw [map_sub, map_smul, smul_sub, smul_comm c r, sub_sub_sub_comm]
-      change d - (r • T d - r • (c • d)) = _
-      rw [smul_sub] at hh
-      rw [smul_sub r (T d)]
-      conv_lhs => lhs; rw [← hh]
-      rw [sub_sub_sub_cancel_right, neg_sub]
-    rw [he]
-    exact (F (i + 1)).neg_mem ((F (i + 1)).smul_mem r (hT i hm d hd))
+  let D := T - c • 1
+  obtain ⟨y, hy, he⟩ := exists_sub_apply_mem_of_isUnit (T := D) (μ := fun i ↦ μ i - c)
+    hF hab (sub_scalar_on_graded c hT) hu (x := D x) hx
+  refine ⟨x - y, by simpa using (F a).neg_mem hy, ?_⟩
+  change D (x - y) ∈ F b
+  rwa [map_sub]
 
 /-- Two lifts with the same leading class and eigenvalue agree modulo the last term. -/
 theorem sub_mem_of_sub_smul_mem (hF : Antitone F) (hab : a ≤ b)
@@ -81,14 +93,10 @@ theorem sub_mem_of_sub_smul_mem (hF : Antitone F) (hab : a ≤ b)
     {x y : M} (hxy : x - y ∈ F a) (hx : T x - c • x ∈ F b)
     (hy : T y - c • y ∈ F b) : x - y ∈ F b := by
   apply mem_of_apply_mem_of_isUnit (T := T - c • 1) (μ := fun i ↦ μ i - c)
-    hF hab _ hu hxy
+    hF hab (sub_scalar_on_graded c hT) hu hxy
   · rw [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, map_sub, smul_sub,
       sub_sub_sub_comm]
     exact (F b).sub_mem hx hy
-  · intro i hi z hz
-    rw [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, sub_smul,
-      sub_sub_sub_cancel_right]
-    exact hT i hi z hz
 
 /-- A class in degree `a` has a unique lift to an eigenclass modulo `F b`. Only the
 difference of its own eigenvalue from each later scalar must be a unit. -/
@@ -145,5 +153,76 @@ theorem exists_linearMap_eigenclass (hF : Antitone F) (hab : a < b)
     intro x
     obtain ⟨y, hy, hx, ht⟩ := hz x
     exact (hL x y hx ht).trans hy
+
+/-- Extract the coefficient in degree `b` as a class modulo `F (b+1)`. The residual
+after subtracting any multiple of `T - μ b` in the filtration that leaves a representative
+in `F b` gives the same answer. Only separation from earlier degrees is needed. -/
+theorem exists_linearMap_gradedCoefficient (hF : Antitone F) (hab : a ≤ b)
+    (hT : ∀ i ∈ Set.Icc a b, ∀ x ∈ F i, T x - μ i • x ∈ F (i + 1))
+    (hu : ∀ i ∈ Set.Ico a b, IsUnit (μ i - μ b)) :
+    ∃! C : F a →ₗ[R] M ⧸ F (b + 1), ∀ (x y : F a),
+      x.val - (T - μ b • 1) y.val ∈ F b →
+      C x = (F (b + 1)).mkQ (x.val - (T - μ b • 1) y.val) := by
+  let D := T - μ b • 1
+  have hd := sub_scalar_on_graded (μ b) (a := a) (b := b) (F := F) (μ := μ) (T := T)
+    (fun i hi ↦ hT i ⟨hi.1, hi.2.le⟩)
+  have H (x : F a) : ∃ y : F a, x.val - D y.val ∈ F b := by
+    obtain ⟨y, hy, hz⟩ := exists_sub_apply_mem_of_isUnit (μ := fun i ↦ μ i - μ b)
+      hF hab hd hu x.property
+    exact ⟨⟨y, hy⟩, hz⟩
+  choose f hf using H
+  let c (x : F a) := (F (b + 1)).mkQ (x.val - D (f x).val)
+  have he (x y : F a) (hy : x.val - D y.val ∈ F b) :
+      c x = (F (b + 1)).mkQ (x.val - D y.val) := by
+    apply (Submodule.Quotient.eq _).mpr
+    rw [sub_sub_sub_cancel_left, ← map_sub]
+    apply hT b ⟨hab, le_rfl⟩
+    apply mem_of_apply_mem_of_isUnit (μ := fun i ↦ μ i - μ b) hF hab hd hu
+      ((F a).sub_mem y.property (f x).property)
+    simpa only [map_sub, sub_sub_sub_cancel_left] using (F b).sub_mem (hf x) hy
+  refine ⟨{ toFun := c, map_add' := ?_, map_smul' := ?_ }, he, ?_⟩
+  · intro x z
+    rw [he (x + z) (f x + f z)]
+    · rw [Submodule.coe_add, Submodule.coe_add, map_add, add_sub_add_comm, map_add]
+    · rw [Submodule.coe_add, Submodule.coe_add, map_add, add_sub_add_comm]
+      exact (F b).add_mem (hf x) (hf z)
+  · intro r x
+    rw [he (r • x) (r • f x)]
+    · rw [Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower, map_smul, ← smul_sub,
+        map_smul, RingHom.id_apply]
+    · rw [Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower, map_smul, ← smul_sub]
+      exact (F b).smul_mem r (hf x)
+  · intro C hC
+    exact LinearMap.ext fun x ↦ hC x (f x) (hf x)
+
+/-- Coefficients detect the filtration on a finite interval. On each level `F i`
+the corresponding map agrees with reduction modulo `F (i+1)`. -/
+theorem exists_gradedCoefficients_ker (hF : Antitone F) (hab : a ≤ b)
+    (hT : ∀ i ∈ Set.Ico a b, ∀ x ∈ F i, T x - μ i • x ∈ F (i + 1))
+    (hu : ∀ i ∈ Set.Ico a b, ∀ j ∈ Set.Ico a i, IsUnit (μ j - μ i)) :
+    ∃ C : ∀ i : Set.Ico a b, F a →ₗ[R] M ⧸ F (i.val + 1),
+      (∀ i (x y : F a), x.val - (T - μ i.val • 1) y.val ∈ F i.val →
+        C i x = (F (i.val + 1)).mkQ (x.val - (T - μ i.val • 1) y.val)) ∧
+      ∀ x : F a, x.val ∈ F b ↔ ∀ i, C i x = 0 := by
+  choose C hC using fun i : Set.Ico a b ↦ (exists_linearMap_gradedCoefficient
+    (μ := μ) (T := T) hF i.property.1
+    (fun j hj ↦ hT j ⟨hj.1, hj.2.trans_lt i.property.2⟩) (hu i i.property)).exists
+  refine ⟨C, hC, fun x ↦ ?_⟩
+  have he (i : Set.Ico a b) (hx : x.val ∈ F i.val) : C i x = 0 ↔ x.val ∈ F (i.val + 1) := by
+    rw [hC i x 0 (by simpa using hx)]
+    simp only [Submodule.coe_zero, map_zero, sub_zero, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero]
+  constructor
+  · intro hx i
+    exact (he i (hF i.property.2.le hx)).mpr (hF (by have := i.property.2; omega) hx)
+  intro hx
+  suffices ∀ i, a ≤ i → i ≤ b → x.val ∈ F i from this b hab le_rfl
+  intro i
+  induction i using Int.inductionOn' (b := a) with
+  | zero => exact fun _ _ ↦ x.property
+  | pred i hi _ => intro h; omega
+  | succ i hi ih =>
+    intro _ hj
+    exact (he ⟨i, hi, by omega⟩ (ih hi (by omega))).mp (hx _)
 
 end Module.End
