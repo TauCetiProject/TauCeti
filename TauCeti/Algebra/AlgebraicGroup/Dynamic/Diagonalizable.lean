@@ -180,12 +180,8 @@ theorem iSup_adjointWeightSpace_cocharacter (ψ : X →* Multiplicative ℤ) (p 
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.cocharacter ψ))
         (Multiplicative.ofAdd n) =
       ⨆ (χ) (_ : p (DiagonalizableGroup.pairing χ ψ)), Derivation.adjointWeightSpace π χ := by
-  simp_rw [adjointWeightSpace_cocharacter]
-  refine le_antisymm (iSup₂_le fun n hn ↦ iSup₂_le fun χ hχ ↦ ?_)
-    (iSup₂_le fun χ hχ ↦ ?_)
-  · exact le_iSup₂_of_le (f := fun χ (_ : p (DiagonalizableGroup.pairing χ ψ)) ↦
-      Derivation.adjointWeightSpace π χ) χ (hχ ▸ hn) le_rfl
-  · exact le_iSup₂_of_le (DiagonalizableGroup.pairing χ ψ) hχ (le_iSup₂_of_le χ rfl le_rfl)
+  simp_rw [adjointWeightSpace_eq_cocharacterWeightSpace, iSup_cocharacterWeightSpace_cocharacter,
+    Derivation.adjointWeightSpace_eq_weightSpace]
 
 /-- The Lie algebra of the dynamic parabolic subgroup of the cocharacter of `ψ` is the sum of the
 `D(X)`-weight spaces of the characters `χ` with `⟨χ, ψ⟩ ≥ 0`. -/
