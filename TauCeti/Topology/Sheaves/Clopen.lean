@@ -13,6 +13,8 @@ import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import Mathlib.Topology.Separation.Regular
 import TauCeti.CategoryTheory.Sites.FiniteGluing
 import TauCeti.CategoryTheory.Sites.IsSheafFor
+import TauCeti.CategoryTheory.Limits.Types.Products
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Sheaves on a profinite space are functors on its clopens
@@ -81,64 +83,11 @@ apply to it. -/
 private abbrev res {U V : Clopens X} (h : U ≤ V) (s : F.obj (op V)) : F.obj (op U) :=
   F.map (homOfLE h).op s
 
-/-- Restriction in two steps is restriction in one step. -/
-private theorem res_res {U V W : Clopens X} (h : U ≤ V) (h' : V ≤ W) (s : F.obj (op W)) :
-    res F h (res F h' s) = res F (h.trans h') s := by
-  simp only [res, ← ConcreteCategory.comp_apply, ← F.map_comp, ← op_comp, homOfLE_comp]
-
 /-- Sections over a disjoint union are pairs of sections. An `abbrev`, so that a proof of it can be
 applied to two clopens. -/
 private abbrev BijectiveOnDisjoint (F : (Clopens X)ᵒᵖ ⥤ Type w) : Prop :=
   ∀ U V : Clopens X, Disjoint U V → Function.Bijective fun s : F.obj (op (U ⊔ V)) =>
     (res F le_sup_left s, res F le_sup_right s)
-
-variable {F}
-
-/-- The condition on disjoint unions, for a clopen that is equal to a disjoint union. -/
-private theorem bijective_of_sup_eq (h2 : BijectiveOnDisjoint F)
-    {U V W : Clopens X} (hd : Disjoint U V) (hU : U ≤ W)
-    (hV : V ≤ W) (hW : U ⊔ V = W) :
-    Function.Bijective fun s : F.obj (op W) => (res F hU s, res F hV s) := by
-  subst hW
-  exact h2 U V hd
-
-/-- Two sections over `U ⊔ V` that agree on `U` and on `V` are equal. -/
-private theorem eq_of_res_sup (h2 : BijectiveOnDisjoint F)
-    {U V : Clopens X} {s s' : F.obj (op (U ⊔ V))}
-    (hU : res F le_sup_left s = res F le_sup_left s')
-    (hV : res F le_sup_right s = res F le_sup_right s') : s = s' := by
-  have hle : V \ U ≤ V := sdiff_le
-  refine (bijective_of_sup_eq h2 disjoint_sdiff_self_right le_sup_left (hle.trans le_sup_right)
-    (sup_sdiff_self_right _ _)).1 (Prod.ext hU ?_)
-  simpa only [res_res] using congrArg (res F hle) hV
-
-/-- Sections over `U` and `V` that agree on `U ⊓ V` glue to a section over `U ⊔ V`. -/
-private theorem exists_res_sup (h2 : BijectiveOnDisjoint F)
-    {U V : Clopens X} (a : F.obj (op U)) (b : F.obj (op V))
-    (hab : res F inf_le_left a = res F inf_le_right b) :
-    ∃ s : F.obj (op (U ⊔ V)), res F le_sup_left s = a ∧ res F le_sup_right s = b := by
-  have hle : V \ U ≤ V := sdiff_le
-  obtain ⟨s, hs⟩ := (bijective_of_sup_eq h2 disjoint_sdiff_self_right le_sup_left
-    (hle.trans le_sup_right) (sup_sdiff_self_right _ _)).2 (a, res F hle b)
-  obtain ⟨hsa, hsb⟩ := Prod.ext_iff.1 hs
-  refine ⟨s, hsa, (bijective_of_sup_eq h2 (disjoint_sdiff_self_right.mono_left
-    (inf_le_left : U ⊓ V ≤ U)) inf_le_right hle (by rw [inf_comm]; exact sup_inf_sdiff V U)).1
-    (Prod.ext ?_ ?_)⟩
-  · have := congrArg (res F (inf_le_left : U ⊓ V ≤ U)) hsa
-    rw [hab] at this
-    simpa only [res_res] using this
-  · simpa only [res_res] using hsb
-
-/-- A presheaf which takes disjoint unions to products takes the square of `U ⊓ V, U, V, U ⊔ V` to
-a pullback square. -/
-private theorem isPullback_of_bijective (h2 : BijectiveOnDisjoint F) {a b c d : Clopens X}
-    (h : Lattice.BicartSq a b c d) :
-    IsPullback (F.map (homOfLE h.le₂₄).op) (F.map (homOfLE h.le₃₄).op) (F.map (homOfLE h.le₁₂).op)
-      (F.map (homOfLE h.le₁₃).op) := by
-  obtain ⟨rfl, rfl⟩ : d = b ⊔ c ∧ a = b ⊓ c := ⟨h.sup_eq.symm, h.inf_eq.symm⟩
-  refine (Types.isPullback_iff _ _ _ _).2 ⟨?_, fun s s' hs => eq_of_res_sup h2 hs.1 hs.2,
-    fun s t hst => exists_res_sup h2 s t hst⟩
-  simp only [← F.map_comp, ← op_comp, homOfLE_comp]
 
 end Types
 
@@ -241,7 +190,8 @@ private theorem isSheaf_of_bijective {F : (Clopens X)ᵒᵖ ⥤ Type w} (h2 : Bi
   obtain ⟨t, htW⟩ := exists_finset_le_sup hR
   let K : {V : Clopens X // ∃ h : V ≤ W, R (homOfLE h)} → Clopens X := Subtype.val
   let y (i) : F.obj (op (K i)) := x (homOfLE i.property.choose) i.property.choose_spec
-  have hG {a b c d : Clopens X} (h : Lattice.BicartSq a b c d) := isPullback_of_bijective h2 h
+  have hG {a b c d : Clopens X} (h : Lattice.BicartSq a b c d) :=
+    F.isPullback_of_bijective_map_sup h2 h
   -- The member at `i`, restricted to a smaller clopen, is the member of the family at that clopen.
   have hy : ∀ i (M : Clopens X) (hM : M ≤ W) (hR : R (homOfLE hM)) (hMi : M ≤ K i),
       res F hMi (y i) = x (homOfLE hM) hR :=
@@ -256,15 +206,16 @@ private theorem isSheaf_of_bijective {F : (Clopens X)ᵒᵖ ⥤ Type w} (h2 : Bi
     intro M f hf
     obtain ⟨hM, rfl⟩ : ∃ hM : M ≤ W, f = homOfLE hM := ⟨f.le, Subsingleton.elim _ _⟩
     refine F.eq_of_forall_map_eq_of_finset h0 hG K t (hM.trans htW) fun i hi N hN hNi => ?_
-    exact (res_res F hN hM s).trans <| (hs i hi N (hN.trans hM) hNi).trans <|
+    exact (F.map_map_apply _ _ (homOfLE (hN.trans hM)).op s).trans <|
+      (hs i hi N (hN.trans hM) hNi).trans <|
       (hy i N (hN.trans hM) (R.downward_closed hf (homOfLE hN)) hNi).trans
         (hx _ (homOfLE hN) hf)
   refine ⟨s, hamalg, fun s' hs' => ?_⟩
   refine F.eq_of_forall_map_eq_of_finset h0 hG K t htW fun i _ N _ hNi => ?_
   have h : res F i.property.choose s' = res F i.property.choose s :=
     (hs' _ i.property.choose_spec).trans (hamalg _ i.property.choose_spec).symm
-  exact (res_res F hNi i.property.choose s').symm.trans <|
-    (congrArg (res F hNi) h).trans (res_res F hNi i.property.choose s)
+  exact (F.map_map_apply (homOfLE i.property.choose).op (homOfLE hNi).op _ s').symm.trans <|
+    (congrArg (res F hNi) h).trans (F.map_map_apply _ _ _ s)
 
 variable {A : Type u'} [Category.{v} A]
 
@@ -283,24 +234,16 @@ omit [ZeroDimensionalSpace X] [CompactSpace X] in
 on the empty clopen. -/
 private theorem IsClopenSheaf.nonempty_isTerminal_coyoneda {P : (Clopens X)ᵒᵖ ⥤ A}
     (hP : IsClopenSheaf P) (E : A) :
-    Nonempty (IsTerminal ((P ⋙ coyoneda.obj (op E)).obj (op (⊥ : Clopens X)))) := by
-  obtain ⟨h0⟩ := hP.nonempty_isTerminal
-  exact ⟨(Types.isTerminalEquivUnique _).symm
-    { default := h0.from E
-      uniq := fun f => h0.hom_ext _ _ }⟩
+    Nonempty (IsTerminal ((P ⋙ coyoneda.obj (op E)).obj (op (⊥ : Clopens X)))) :=
+  hP.nonempty_isTerminal.map fun h => h.isTerminalObj (coyoneda.obj (op E))
 
 omit [ZeroDimensionalSpace X] [CompactSpace X] in
 /-- The sections from a fixed object of a presheaf with the two conditions take disjoint unions to
 products. -/
 private theorem IsClopenSheaf.bijectiveOnDisjoint_coyoneda {P : (Clopens X)ᵒᵖ ⥤ A}
-    (hP : IsClopenSheaf P) (E : A) : BijectiveOnDisjoint (P ⋙ coyoneda.obj (op E)) := by
-  intro U V hd
-  obtain ⟨hl⟩ := hP.nonempty_isLimit U V hd
-  refine ⟨fun f g h => ?_, fun ⟨a, b⟩ => ?_⟩
-  · obtain ⟨ha, hb⟩ := Prod.ext_iff.1 h
-    exact BinaryFan.IsLimit.hom_ext hl ha hb
-  · obtain ⟨l, ha, hb⟩ := BinaryFan.IsLimit.lift' hl a b
-    exact ⟨l, Prod.ext ha hb⟩
+    (hP : IsClopenSheaf P) (E : A) : BijectiveOnDisjoint (P ⋙ coyoneda.obj (op E)) :=
+  fun U V hd => (coyoneda.obj (op E)).bijective_map_of_isLimit_binaryFan
+    (hP.nonempty_isLimit U V hd).some
 
 omit [ZeroDimensionalSpace X] [CompactSpace X] in
 /-- A presheaf with the two conditions takes a finite disjoint union of clopens to the product. -/
@@ -317,7 +260,7 @@ theorem IsClopenSheaf.nonempty_isLimit_fan {P : (Clopens X)ᵒᵖ ⥤ A} (hP : I
     let G := P ⋙ coyoneda.obj (op E)
     have h0 := hP.nonempty_isTerminal_coyoneda E
     have hG {a b c d : Clopens X} (h : Lattice.BicartSq a b c d) :=
-      isPullback_of_bijective (hP.bijectiveOnDisjoint_coyoneda E) h
+      G.isPullback_of_bijective_map_sup (hP.bijectiveOnDisjoint_coyoneda E) h
     obtain ⟨g, hg⟩ := G.exists_forall_map_eq_of_finset h0 hG U f (fun i j M hi hj => by
       obtain rfl | hij := eq_or_ne i j
       · rfl
@@ -330,8 +273,8 @@ theorem IsClopenSheaf.nonempty_isLimit_fan {P : (Clopens X)ᵒᵖ ⥤ A} (hP : I
     refine ⟨g, hfac, fun g' hg' => ?_⟩
     refine G.eq_of_forall_map_eq_of_finset h0 hG U Finset.univ le_rfl fun i _ M _ hMi => ?_
     have hi := Finset.le_sup (f := U) (Finset.mem_univ i)
-    exact (res_res G hMi hi g').symm.trans <|
-      (congrArg (res G hMi) ((hg' i).trans (hfac i).symm)).trans (res_res G hMi hi g)
+    exact (G.map_map_apply (homOfLE hi).op (homOfLE hMi).op _ g').symm.trans <|
+      (congrArg (res G hMi) ((hg' i).trans (hfac i).symm)).trans (G.map_map_apply _ _ _ g)
   choose lift hfac huniq using fun s : Fan fun i => P.obj (op (U i)) => glue s.pt s.proj
   exact ⟨Fan.IsLimit.mk _ lift hfac huniq⟩
 
