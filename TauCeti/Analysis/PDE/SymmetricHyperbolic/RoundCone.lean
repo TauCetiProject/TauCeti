@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Quasilinear
-import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # Systems whose symbol is positive exactly on the dual of a round cone
@@ -19,7 +18,6 @@ when `c + |v - w| ≤ c'`. Both compressible Euler systems, full and barotropic,
 
 ## Main declarations
 
-* `TauCeti.exists_spatial_representative`: the spatial part of a covector on `ℝ × ℝⁿ` as a vector.
 * `TauCeti.QuasilinearSystem.dominates_of_posSemidef_symbol`: a sufficient condition for a round
   cone to dominate, in every space dimension.
 * `TauCeti.QuasilinearSystem.dominates_iff_of_posSemidef_symbol_iff`: the dominating round cones.
@@ -33,15 +31,6 @@ open scoped RealInnerProductSpace
 namespace TauCeti
 
 variable {n : ℕ}
-
-/-- The spatial part of a spacetime covector is represented by a vector `k` with the same norm. -/
-theorem exists_spatial_representative (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
-    ∃ k : EuclideanSpace ℝ (Fin n), ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ = ‖k‖ ∧
-      (∀ i, ζ (0, EuclideanSpace.single i 1) = k i) ∧ ∀ w, ζ (1, w) = ζ (1, 0) + ⟪k, w⟫ := by
-  refine ⟨_, ((InnerProductSpace.toDual ℝ _).symm.norm_map _).symm, fun i ↦ ?_, fun w ↦ ?_⟩
-  · rw [← InnerProductSpace.inner_toDual_symm_comp_inr, EuclideanSpace.inner_single_right]
-    simp
-  · exact InnerProductSpace.apply_eq_apply_zero_add_inner_toDual_symm_comp_inr ζ 1 w
 
 /-- If the symbol at a state `U` is positive semidefinite at every covector `ζ` with
 `c |ζ'| ≤ ζ (1, v)`, then in every space dimension the round cone of speed `c'` about `w` dominates

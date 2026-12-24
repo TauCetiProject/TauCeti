@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Symmetrizer
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Young
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.RoundCone
 
@@ -138,7 +139,7 @@ theorem posSemidef_quasilinearSystem_symbol_iff (hU : (U.1, U.2.2) ∈ e.domain)
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).PosSemidef ↔
       e.soundSpeed (U.1, U.2.2) * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ ≤
         ζ (1, U.2.1) := by
-  obtain ⟨k, hnorm, hk, hζ⟩ := exists_spatial_representative ζ
+  obtain ⟨k, hnorm, hk, hζ⟩ := ζ.exists_spatial_representative
   have hρ : 0 < U.1 := (e.domain_subset hU).1
   have hc := e.soundSpeed_pos hU
   rw [hnorm, posSemidef_iff_dotProduct_mulVec]
@@ -164,7 +165,7 @@ theorem posDef_quasilinearSystem_symbol_iff (hU : (U.1, U.2.2) ∈ e.domain)
     ((e.quasilinearSystem n).symbol (stateEquiv n U) ζ).PosDef ↔
       e.soundSpeed (U.1, U.2.2) * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ <
         ζ (1, U.2.1) := by
-  obtain ⟨k, hnorm, hk, hζ⟩ := exists_spatial_representative ζ
+  obtain ⟨k, hnorm, hk, hζ⟩ := ζ.exists_spatial_representative
   have hρ : 0 < U.1 := (e.domain_subset hU).1
   have hc := e.soundSpeed_pos hU
   rw [hnorm, posDef_iff_dotProduct_mulVec]
@@ -241,7 +242,7 @@ theorem det_quasilinearSystem_symbol_sub_smul (hU : (U.1, U.2.2) ∈ e.domain)
       (e.symmetrizer U).det * ((ζ (1, U.2.1) - r) ^ n * ((ζ (1, U.2.1) - r) ^ 2 -
         e.soundSpeed (U.1, U.2.2) ^ 2 *
           ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ ^ 2)) := by
-  obtain ⟨k, hnorm, hk, hζ⟩ := exists_spatial_representative ζ
+  obtain ⟨k, hnorm, hk, hζ⟩ := ζ.exists_spatial_representative
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).1.ne'
   obtain ⟨B, C, hBC, hCB⟩ := sum_smul_materialCoefficient_eq (e := e) (U := U) k
   have hfactor : (e.quasilinearSystem n).symbol (stateEquiv n U) ζ - r • e.symmetrizer U =

@@ -28,8 +28,8 @@ States `(ρ, v)` are identified with vectors of `ℝⁿ⁺¹` by the linear equi
 `EuclideanSpace.consEquivL`, which lists the density and then the components of the velocity.
 
 The symmetrizer of the full Euler system for the law `P(ρ, s) = p(ρ)` restricts to `ρ A⁰` on the
-variations of density and velocity. The solutions of the full symmetric hyperbolic system with
-constant entropy are the solutions of the barotropic one.
+variations of density and velocity. Classical solutions `(ρ, v)` of the barotropic system are
+recognized by comparing it with the full system for the field `(ρ, v, 0)`.
 
 ## Main declarations
 
@@ -39,7 +39,7 @@ constant entropy are the solutions of the barotropic one.
   hyperbolic system.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.isClassicalSolution_quasilinearSystem_iff`:
   its classical solutions are the classical solutions of the barotropic Euler system.
-* `TauCeti.CompressibleEuler.BarotropicEquationOfState.symmetrizer_toEquationOfState_submatrix`:
+* `TauCeti.CompressibleEuler.BarotropicEquationOfState.submatrix_symmetrizer_toEquationOfState`:
   the comparison with the symmetrizer of the full system.
 
 ## References
@@ -53,26 +53,12 @@ constant entropy are the solutions of the barotropic one.
 public section
 
 open Set Matrix
-open EuclideanSpace (consEquivL)
+open EuclideanSpace (consEquivL consEquivL_dotProduct matrix_ext_consEquivL ofLp_dotProduct_ofLp)
 open scoped ContDiff Matrix.Norms.Elementwise RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
 
 variable {n : ℕ}
-
-/-! ### Barotropic states as vectors -/
-
-/-- The dot product of the vectors of two barotropic states. -/
-theorem consEquivL_dotProduct (U V : ℝ × EuclideanSpace ℝ (Fin n)) :
-    (consEquivL ℝ n U).ofLp ⬝ᵥ (consEquivL ℝ n V).ofLp = U.1 * V.1 + ⟪U.2, V.2⟫ := by
-  rw [dotProduct_comm]
-  exact (EuclideanSpace.inner_consEquivL U V).trans (by simp [mul_comm])
-
-/-- Two matrices agree when they agree on the vectors of all barotropic states. -/
-theorem matrix_ext_consEquivL {A B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-    (h : ∀ Y, A *ᵥ (consEquivL ℝ n Y).ofLp = B *ᵥ (consEquivL ℝ n Y).ofLp) : A = B := by
-  refine Matrix.mulVec_injective (funext fun x ↦ ?_)
-  simpa using h ((consEquivL ℝ n).symm (WithLp.toLp 2 x))
 
 namespace BarotropicEquationOfState
 
@@ -132,7 +118,7 @@ theorem symmetrizer_mulVec (U Y : ℝ × EuclideanSpace ℝ (Fin n)) :
 theorem dotProduct_symmetrizer_mulVec (U Y Z : ℝ × EuclideanSpace ℝ (Fin n)) :
     (consEquivL ℝ n Y).ofLp ⬝ᵥ e.symmetrizer U *ᵥ (consEquivL ℝ n Z).ofLp =
       e.soundSpeed U.1 ^ 2 / U.1 ^ 2 * (Y.1 * Z.1) + ⟪Y.2, Z.2⟫ := by
-  rw [symmetrizer_mulVec, consEquivL_dotProduct]
+  rw [symmetrizer_mulVec, consEquivL_dotProduct, ofLp_dotProduct_ofLp]
   ring
 
 /-- A linear combination `Σᵢ kᵢ Mⁱ(U)` maps the variation `(r, y)` to
@@ -213,7 +199,7 @@ private theorem stateEquiv_mk_zero_ofLp (Y : ℝ × EuclideanSpace ℝ (Fin n)) 
 
 /-- The symmetrizer of the full Euler system for the law `P(ρ, s) = p(ρ)`, restricted to the
 variations of density and velocity, is `ρ` times the symmetrizer of the barotropic system. -/
-theorem symmetrizer_toEquationOfState_submatrix (U : ℝ × EuclideanSpace ℝ (Fin n))
+theorem submatrix_symmetrizer_toEquationOfState (U : ℝ × EuclideanSpace ℝ (Fin n))
     (hU : U.1 ∈ e.domain) (s : ℝ) :
     (e.toEquationOfState.symmetrizer (U.1, U.2, s)).submatrix Fin.castSucc Fin.castSucc =
       U.1 • e.symmetrizer U := by
@@ -398,7 +384,7 @@ theorem isClassicalSolution_quasilinearSystem_iff {D : Set (ℝ × EuclideanSpac
     congr($((consEquivL ℝ n).comp_fderivWithin (f := U) (hD q hq)) y)
   have h' (y) : fderivWithin ℝ (fun q ↦ stateEquiv n ((U q).1, (U q).2, 0)) D q y =
       stateEquiv n ((fderivWithin ℝ U D q y).1, (fderivWithin ℝ U D q y).2, 0) := by
-    rw [← fderivWithin_constEntropy_apply (hD q hq) (hU.differentiableOn one_ne_zero q hq)]
+    rw [← fderivWithin_prodMk_const_apply (hD q hq) (hU.differentiableOn one_ne_zero q hq)]
     exact congr($((stateEquiv n).comp_fderivWithin (f := fun q ↦ ((U q).1, (U q).2, (0 : ℝ)))
       (hD q hq)) y)
   simp only [ContinuousLinearEquiv.symm_apply_apply, WithLp.ofLp_zero, h, h']

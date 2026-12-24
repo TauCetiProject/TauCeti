@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Barotropic.Symmetrizer
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Young
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.RoundCone
 
@@ -54,7 +55,7 @@ least dominating cone.
 public section
 
 open Set Matrix ContinuousLinearMap
-open EuclideanSpace (consEquivL)
+open EuclideanSpace (consEquivL consEquivL_dotProduct matrix_ext_consEquivL ofLp_dotProduct_ofLp)
 open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler.BarotropicEquationOfState
@@ -126,7 +127,7 @@ theorem posSemidef_quasilinearSystem_symbol_iff (hU : U.1 ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ((e.quasilinearSystem n).symbol (consEquivL ℝ n U) ζ).PosSemidef ↔
       e.soundSpeed U.1 * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ ≤ ζ (1, U.2) := by
-  obtain ⟨k, hnorm, hk, hζ⟩ := exists_spatial_representative ζ
+  obtain ⟨k, hnorm, hk, hζ⟩ := ζ.exists_spatial_representative
   rw [hnorm, posSemidef_iff_dotProduct_mulVec]
   constructor
   · rintro ⟨-, h⟩
@@ -147,7 +148,7 @@ theorem posDef_quasilinearSystem_symbol_iff (hU : U.1 ∈ e.domain)
     (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ((e.quasilinearSystem n).symbol (consEquivL ℝ n U) ζ).PosDef ↔
       e.soundSpeed U.1 * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ < ζ (1, U.2) := by
-  obtain ⟨k, hnorm, hk, hζ⟩ := exists_spatial_representative ζ
+  obtain ⟨k, hnorm, hk, hζ⟩ := ζ.exists_spatial_representative
   have hρ : 0 < U.1 := e.domain_subset hU
   have hc := e.soundSpeed_pos hU
   rw [hnorm, posDef_iff_dotProduct_mulVec]
@@ -191,6 +192,7 @@ private theorem sum_smul_materialCoefficient_eq (k : EuclideanSpace ℝ (Fin n))
       C *ᵥ (consEquivL ℝ n Y).ofLp = ![⟪k, Y.2⟫, Y.1] := by
     funext j
     refine (consEquivL_dotProduct (c j) Y).trans ?_
+    rw [ofLp_dotProduct_ofLp]
     fin_cases j <;> simp [c]
   refine ⟨B, C, matrix_ext_consEquivL fun Y ↦ ?_, ?_⟩
   · rw [sum_smul_materialCoefficient_mulVec, sub_mulVec, smul_mulVec, one_mulVec,
@@ -202,6 +204,7 @@ private theorem sum_smul_materialCoefficient_eq (k : EuclideanSpace ℝ (Fin n))
     · simp [b, smul_smul, mul_div_assoc, mul_comm]
   · ext j l
     refine (consEquivL_dotProduct (c j) (b l)).trans ?_
+    rw [ofLp_dotProduct_ofLp]
     fin_cases j <;> fin_cases l <;> simp [b, c, real_inner_smul_right]
 
 /-- **The characteristic speeds of the barotropic Euler system.** In space dimension `n ≥ 1`, at an
@@ -214,7 +217,7 @@ theorem det_quasilinearSystem_symbol_sub_smul [NeZero n] (hU : U.1 ∈ e.domain)
     ((e.quasilinearSystem n).symbol (consEquivL ℝ n U) ζ - r • e.symmetrizer U).det =
       e.soundSpeed U.1 ^ 2 / U.1 ^ 2 * ((ζ (1, U.2) - r) ^ (n - 1) * ((ζ (1, U.2) - r) ^ 2 -
         e.soundSpeed U.1 ^ 2 * ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ ^ 2)) := by
-  obtain ⟨k, hnorm, hk, hζ⟩ := exists_spatial_representative ζ
+  obtain ⟨k, hnorm, hk, hζ⟩ := ζ.exists_spatial_representative
   have hρ : U.1 ≠ 0 := (e.domain_subset hU).ne'
   have hn : 0 < n := NeZero.pos n
   obtain ⟨B, C, hBC, hCB⟩ := sum_smul_materialCoefficient_eq (e := e) (U := U) k
