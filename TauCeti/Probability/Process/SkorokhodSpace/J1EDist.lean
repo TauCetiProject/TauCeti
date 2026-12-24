@@ -95,7 +95,7 @@ theorem ae_continuousAt_toNNReal [TopologicalSpace E]
   · by_contra hn
     exact hu ⟨u.toNNReal, hn, Real.coe_toNNReal u hu0⟩
   · rw [Real.toNNReal_of_nonpos (not_le.mp hu0).le]
-    exact (x.isCadlag.isRightContinuous 0).continuousAt_of_isBot isBot_zero
+    exact x.continuousAt_zero
 
 section PseudoEMetric
 

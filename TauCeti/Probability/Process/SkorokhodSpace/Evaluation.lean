@@ -143,8 +143,7 @@ private theorem continuousAt_of_continuousAt_eval
 theorem continuous_eval_zero : Continuous fun y : Cadlag E ↦ y 0 := by
   rw [continuous_iff_continuousAt]
   intro x
-  exact continuousAt_eval_of_continuousAt
-    (x.isCadlag.isRightContinuous 0 |>.continuousAt_of_isBot isBot_zero)
+  exact continuousAt_eval_of_continuousAt x.continuousAt_zero
 
 /-- If the jump of `x` at `t` is less than `c`, then for every path `y` close enough to `x` in the
 J1 topology and every time `s` close enough to `t`, the values `y s` and `x s` are at distance less

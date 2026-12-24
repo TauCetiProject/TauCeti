@@ -86,8 +86,7 @@ private theorem exists_cadlag_forall_ae_continuousAt [MeasurableSpace E] [BorelS
         (x.isCadlag.isRightContinuous t))).tendsto
   -- At a continuity time, a path has the same joint law with its value as with its left limit.
   rcases eq_or_ne t 0 with rfl | ht0
-  · exact ae_of_all _ fun x ↦
-      ContinuousWithinAt.continuousAt_of_isBot (x.isCadlag.isRightContinuous 0) isBot_zero
+  · exact ae_of_all _ fun x ↦ x.continuousAt_zero
   have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, pos_of_ne_zero ht0⟩
   have heq : P.map (fun x : Cadlag E ↦ (x, leftLim x t)) = P.map fun x : Cadlag E ↦ (x, x t) := by
     simpa using congrArg ProbabilityMeasure.toMeasure
