@@ -212,6 +212,14 @@ theorem localModelMap_zero : localModelMap ωV ν P R 0 = ν := by
   simp [localModelMap_apply]
 
 omit [FiniteDimensional ℝ V] in
+/-- **The fibre momentum map at a fixed vector.** At a vector `v` fixed by `K`, the quadratic
+momentum map `μ_V` vanishes, so `f (a, v) = ν + a ∘ P`. -/
+theorem localModelMap_eq_add_comp_of_mem_fixedPoints (a : StrongDual ℝ 𝔪) {v : V}
+    (hv : v ∈ MulAction.fixedPoints K V) : localModelMap ωV ν P R (a, v) = ν + a.comp P := by
+  ext ξ
+  simp [localModelMap_apply, SymplecticForm.linearActionMomentMap_eq_zero_of_mem_fixedPoints _ hv]
+
+omit [FiniteDimensional ℝ V] in
 /-- Along the line through `u = (a, v)`, `f (t u) = ν + t (a ∘ P) + t² μ_V(v) ∘ R`. -/
 private theorem localModelMap_real_smul (t : ℝ) (u : StrongDual ℝ 𝔪 × V) :
     localModelMap ωV ν P R (t • u) =

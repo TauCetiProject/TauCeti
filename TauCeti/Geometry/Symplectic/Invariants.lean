@@ -78,6 +78,8 @@ vectors again form a symplectic subspace
   under a group preserving `ω` is stable too.
 * `TauCeti.SymplecticForm.apply_mem_orthogonal_range`: in particular so is the symplectic
   complement of the image of an equivariant linear map.
+* `TauCeti.SymplecticForm.apply_eq_self_of_mem_orthogonal`: a representation preserving `ω` and
+  trivial modulo a subspace `L` fixes the symplectic complement of `L`.
 * `TauCeti.SymplecticForm.IsSymplectic.invariants_normalSubrepresentation`: when the invariants
   are symplectic, the normal representation has no nonzero fixed vector.
 * `TauCeti.SymplecticForm.isSymplectic_invariants`: the fixed vectors of a continuous symplectic
@@ -160,6 +162,19 @@ theorem apply_mem_orthogonal_range (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u
     (hισ : ∀ g w, ι (σ g w) = ρ g (ι w)) (g : G) {v : V}
     (hv : v ∈ ω.orthogonal (LinearMap.range ι)) : ρ g v ∈ ω.orthogonal (LinearMap.range ι) :=
   apply_mem_orthogonal hρ (by rintro g _ ⟨w, rfl⟩; exact ⟨σ g w, hισ g w⟩) g hv
+
+/-- **A representation trivial modulo a subspace fixes its symplectic complement.** If a
+representation preserving `ω` acts trivially on `V ⧸ L`, that is `ρ g u - u ∈ L` for all `u`, then
+it fixes every vector of `L^ω`, which pairs `V ⧸ L` with itself: `ω (ρ g v - v, u)` is
+`ω (v, ρ g⁻¹ u - u)`, which vanishes. -/
+theorem apply_eq_self_of_mem_orthogonal (hρ : ∀ g u v, ω (ρ g u) (ρ g v) = ω u v)
+    {L : Submodule ℝ V} (hL : ∀ g u, ρ g u - u ∈ L) (g : G) {v : V} (hv : v ∈ ω.orthogonal L) :
+    ρ g v = v := by
+  refine sub_eq_zero.1 (ω.nondegenerate.1 _ fun u ↦ ?_)
+  have h : ω.toBilinForm v (ρ g⁻¹ u - u) = 0 := (mem_orthogonal_iff' (ω := ω)).1 hv _ (hL g⁻¹ u)
+  have hg : ω.toBilinForm (ρ g v) u = ω.toBilinForm v (ρ g⁻¹ u) := by
+    simpa only [ρ.self_inv_apply] using hρ g v (ρ g⁻¹ u)
+  rw [map_sub, LinearMap.sub_apply, hg, ← map_sub, h]
 
 variable (ω) in
 /-- The **normal representation** of a representation `ρ` preserving `ω`: the restriction of `ρ`

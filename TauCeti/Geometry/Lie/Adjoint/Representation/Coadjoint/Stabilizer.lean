@@ -244,11 +244,9 @@ theorem mulInvariantExp_smul_mem_stabilizer_coadjointRepresentation_iff
   constructor
   · -- If the curve is constant, its derivative `ν ⁅ξ, η⁆` at `0` vanishes.
     intro h η
-    have hderiv : HasDerivAt (f η) (ν ⁅ξ, η⁆) 0 :=
-      φ.hasFDerivAt.comp_hasDerivAt 0
-        (hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) (G := G) ξ η)
-    have hconst : f η = fun _ ↦ ν η := funext fun t ↦ h t η
-    rw [hconst] at hderiv
+    have hderiv : HasDerivAt (fun _ : ℝ ↦ ν η) (ν ⁅ξ, η⁆) 0 :=
+      (hasDerivAt_apply_adjointContinuousLinearMap_mulInvariantExp_smul_apply_zero ν ξ
+        η).congr_of_eventuallyEq (.of_forall fun t ↦ ((hf η t).symm.trans (h t η)).symm)
     exact hderiv.unique (hasDerivAt_const 0 (ν η))
   · -- If `ν ⁅ξ, ·⁆ = 0`, the derivative `ν ⁅ξ, Ad_{exp (s ξ)} η⁆` vanishes at every time `s`.
     intro h t η

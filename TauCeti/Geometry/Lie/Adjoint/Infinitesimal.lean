@@ -369,6 +369,21 @@ theorem hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero
   rw [hleftDeriv] at hmixed
   exact hmixed.trans (f.deriv_mvfderiv_conjugationGenerator_mulInvariantExp X Y)
 
+/-- **A linear form along the adjoint orbit of the exponential line.** For a linear form `φ` on
+`𝔤`, the derivative at `t = 0` of `t ↦ φ (Ad_{exp (t • X)} Y)` is `φ ⁅X, Y⁆`. -/
+theorem hasDerivAt_apply_adjointContinuousLinearMap_mulInvariantExp_smul_apply_zero
+    (φ : Module.Dual ℝ (GroupLieAlgebra I G)) (X Y : GroupLieAlgebra I G) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    HasDerivAt (fun t : ℝ ↦ φ (adjointContinuousLinearMap (I := I)
+      (mulInvariantExp (I := I) (G := G) (t • X)) Y)) (φ ⁅X, Y⁆) 0 := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  -- `φ` read on the model space `E`, to which `GroupLieAlgebra I G` reduces definitionally, and on
+  -- which `hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` is stated.
+  let φ' : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] ℝ from φ)
+  have h := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) (G := G) X Y
+  simp only [tangentAd_apply, LieAlgebra.ad_apply] at h
+  exact φ'.hasFDerivAt.comp_hasDerivAt 0 h
+
 /-- The derivative at `1` of `g ↦ tangentAd g Y`, in the direction `X`, is the Lie-algebra
 adjoint `LieAlgebra.ad ℝ _ X Y`.
 
