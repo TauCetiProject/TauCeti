@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.TransfiniteComposition
 import TauCeti.CategoryTheory.Subobject.Cokernel
 
@@ -31,11 +32,11 @@ and `CategoryTheory.MorphismProperty.TransfiniteCompositionOfShape.hasProjective
 applies. When it has a largest element `m`, the chain ends at `B m`, and `A m = X` is an extension
 of `A m / B m` by `B m`.
 
-The continuity of the chain is proved as in Mathlib's continuity instance for
+The continuity of the chain is
+`CategoryTheory.IsGrothendieckAbelian.isWellOrderContinuous_of_subobjectMk_eq_iSup`, whose proof
+follows Mathlib's continuity instance for
 `CategoryTheory.IsGrothendieckAbelian.generatingMonomorphisms.functor` in
-`Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives` (Joël Riou), which also
-applies `CategoryTheory.IsGrothendieckAbelian.isColimitMapCoconeOfSubobjectMkEqISup` to the
-restriction of a chain of subobjects to `Set.Iio m`.
+`Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives` (Joël Riou).
 
 ## References
 
@@ -77,17 +78,11 @@ private lemma strictSup_eq_iSup {m : J} (hm : Order.IsSuccLimit m) :
 
 variable [WellFoundedLT J]
 
-/- The proof follows Mathlib's continuity instance for
-`IsGrothendieckAbelian.generatingMonomorphisms.functor` (Joël Riou). -/
-private instance : (chain A).IsWellOrderContinuous where
-  nonempty_isColimit m hm := ⟨by
-    have := hm.nonempty_Iio.to_subtype
-    let G := (monotone_strictSup A).functor ⋙ Subobject.representative
-    let c := (Set.principalSegIio m).cocone (G ⋙ MonoOver.forget _)
-    have : Mono c.pt.hom := by dsimp [c]; infer_instance
-    apply isColimitMapCoconeOfSubobjectMkEqISup ((Set.principalSegIio m).monotone.functor ⋙ G) c
-    dsimp [c, G]
-    simpa only [Subobject.mk_arrow] using strictSup_eq_iSup A hm⟩
+private instance : (chain A).IsWellOrderContinuous :=
+  isWellOrderContinuous_of_subobjectMk_eq_iSup
+    ((monotone_strictSup A).functor ⋙ Subobject.representative) fun m hm ↦ by
+      dsimp
+      simpa only [Subobject.mk_arrow] using strictSup_eq_iSup A hm
 
 /-- The cocone over the chain `i ↦ ⋃_{j < i} A j` with vertex `X`, given by the inclusions. -/
 private noncomputable def coconeTop :
@@ -128,9 +123,8 @@ private lemma hasProjectiveDimensionLE_cokernel_chain_map (hA : Monotone A) {n :
       (cokernel (Subobject.ofLE (strictSup A i) (A i) (iSup₂_le fun _ hj ↦ hA hj.le))) n)
     (j : J) (hj : ¬IsMax j) :
     HasProjectiveDimensionLE (cokernel ((chain A).map (homOfLE (Order.le_succ j)))) n := by
-  have heq : strictSup A (Order.succ j) = A j :=
-    le_antisymm (iSup₂_le fun k hk ↦ hA ((Order.lt_succ_iff_of_not_isMax hj).1 hk))
-      (le_iSup₂_of_le j (Order.lt_succ_of_not_isMax hj) le_rfl)
+  have heq : strictSup A (Order.succ j) = A j := by
+    simpa only [strictSup, Order.lt_succ_iff_of_not_isMax hj] using biSup_le_eq_of_monotone hA j
   exact hasProjectiveDimensionLT_of_iso
     (Subobject.cokernelOfLEIsoOfEq rfl heq _ (iSup₂_le fun _ hk ↦ hA hk.le)).symm (n + 1)
 
@@ -163,7 +157,8 @@ theorem hasProjectiveDimensionLE_of_iSup_eq_top {J : Type w} [LinearOrder J] [We
     have hS := TauCeti.cokernelSequence_shortExact
       (Subobject.ofLE (strictSup A ⊤) (A ⊤) (iSup₂_le fun _ hj ↦ hA hj.le))
     have : HasProjectiveDimensionLE (A ⊤ : C) n := hS.hasProjectiveDimensionLT_X₂ (n + 1) this (h ⊤)
-    have hAtop : A ⊤ = ⊤ := top_unique (htop ▸ iSup_le fun _ ↦ hA le_top)
+    have hAtop : A ⊤ = ⊤ := by
+      simpa only [le_top, iSup_pos, htop] using (biSup_le_eq_of_monotone hA (⊤ : J)).symm
     exact hasProjectiveDimensionLT_of_iso
       (Subobject.isoOfEq _ _ hAtop ≪≫ asIso (⊤ : Subobject X).arrow) (n + 1)
   · simp only [not_exists] at hmax

@@ -65,8 +65,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective_of_injective`);
 * in degree one, the connecting map kills the class of `a : X ⟶ S.X₃` exactly when `a` lifts
   along `S.g` (`CategoryTheory.ShortComplex.ShortExact.mk₀_comp_extClass_eq_zero_iff`), and every
-  class of `Ext¹(X, S.X₁)` comes from such a morphism when `S.X₂` is injective
-  (`CategoryTheory.ShortComplex.ShortExact.exists_mk₀_comp_extClass_eq`);
+  class of `Ext¹(X, S.X₁)` comes from such a morphism when `Ext¹(X, S.X₂) = 0`, for instance when
+  `S.X₂` is injective (`CategoryTheory.ShortComplex.ShortExact.exists_mk₀_comp_extClass_eq`);
 * restriction along `S.f` is a bijection `Extⁿ⁺¹(S.X₂, Y) ⟶ Extⁿ⁺¹(S.X₁, Y)` when the cokernel
   `S.X₃` is projective
   (`CategoryTheory.ShortComplex.ShortExact.precomp_mk₀_f_bijective_of_projective`);
@@ -532,12 +532,13 @@ theorem extClass_postcomp_bijective_of_injective [Injective S.X₂] (P : C) {n m
   exact hS.extClass_postcomp_bijective P rfl (Ext.subsingleton_of_injective P S.X₂ n)
     (Ext.subsingleton_of_injective P S.X₂ (n + 1))
 
-/-- **Degree-one classes into the kernel of an injective copresentation.** If
-`0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and `S.X₂` is injective, every class of
-`Ext¹(X, S.X₁)` is the image of a morphism `X ⟶ S.X₃` under the connecting map. -/
-theorem exists_mk₀_comp_extClass_eq [Injective S.X₂] {X : C} (e : Ext.{w} X S.X₁ 1) :
-    ∃ a : X ⟶ S.X₃, (Ext.mk₀ a).comp hS.extClass (zero_add 1) = e := by
-  obtain ⟨a, ha⟩ := Ext.covariant_sequence_exact₁ X hS e (Ext.eq_zero_of_injective _) rfl
+/-- **Degree-one classes into the kernel of a short exact sequence.** If
+`0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and `Ext¹(X, S.X₂) = 0`, for instance when `S.X₂` is
+injective, every class of `Ext¹(X, S.X₁)` is the image of a morphism `X ⟶ S.X₃` under the
+connecting map. -/
+theorem exists_mk₀_comp_extClass_eq {X : C} [Subsingleton (Ext.{w} X S.X₂ 1)]
+    (e : Ext.{w} X S.X₁ 1) : ∃ a : X ⟶ S.X₃, (Ext.mk₀ a).comp hS.extClass (zero_add 1) = e := by
+  obtain ⟨a, ha⟩ := Ext.covariant_sequence_exact₁ X hS e (Subsingleton.elim _ _) rfl
   exact ⟨Ext.addEquiv₀ a, by simpa using ha⟩
 
 /-- **Lifting along the quotient map.** If `S` is short exact, the connecting map kills the class
@@ -631,9 +632,7 @@ theorem subsingleton_ext_one_of_hasLiftingProperty {A B : C} (i : A ⟶ B)
     [HasLiftingProperty i S.g] [Subsingleton (Ext.{w} (cokernel i) S.X₂ 1)] :
     Subsingleton (Ext.{w} (cokernel i) S.X₁ 1) := by
   refine subsingleton_of_forall_eq 0 fun e ↦ ?_
-  obtain ⟨g, rfl⟩ : ∃ g : cokernel i ⟶ S.X₃, (Ext.mk₀ g).comp hS.extClass (zero_add 1) = e := by
-    obtain ⟨g, hg⟩ := Ext.covariant_sequence_exact₁ _ hS e (Subsingleton.elim _ _) rfl
-    exact ⟨Ext.addEquiv₀ g, by simpa using hg⟩
+  obtain ⟨g, rfl⟩ := hS.exists_mk₀_comp_extClass_eq e
   have sq : CommSq 0 i S.g (cokernel.π i ≫ g) := ⟨by simp⟩
   refine (hS.mk₀_comp_extClass_eq_zero_iff g).2 ⟨cokernel.desc i sq.lift (by rw [sq.fac_left]), ?_⟩
   rw [← cancel_epi (cokernel.π i), cokernel.π_desc_assoc, sq.fac_right]
