@@ -152,14 +152,18 @@ theorem log_normalizedValuationWithZero_zpow_sub_one_le {x : Kˣ} {M i : ℕ} (h
   rw [Units.val_pow_eq_pow_val, hγn] at this
   omega
 
-/-- **Nonunits.** If `x` is not a unit of `𝒪[K]` and `b ≠ 0`, then `v_K(x ^ b - 1) ≤ 0`: a positive
-valuation would make `x ^ b`, hence `x`, a unit. -/
+/-- **Nonunits.** If `x` is not a unit of `𝒪[K]`, then `v_K(x ^ b - 1) ≤ 0` for every integer `b`:
+for `b ≠ 0` a positive valuation would make `x ^ b`, hence `x`, a unit. At `b = 0` the left side is
+the junk value `0`. -/
 theorem log_normalizedValuationWithZero_zpow_sub_one_nonpos {x : Kˣ}
-    (hx : x ∉ unitFiltration K 0) {b : ℤ} (hb : b ≠ 0) :
+    (hx : x ∉ unitFiltration K 0) (b : ℤ) :
     WithZero.log (normalizedValuationWithZero K ((x : K) ^ b - 1)) ≤ 0 := by
   by_contra! hpos
   have hb1 : x ^ b ≠ 1 := fun h ↦ by
     simp [← Units.val_zpow_eq_zpow_val, h] at hpos
+  have hb : b ≠ 0 := by
+    rintro rfl
+    exact hb1 (zpow_zero x)
   have hmem : x ^ b ∈ unitFiltration K 1 :=
     (mem_unitFiltration_iff_le_log_normalizedValuationWithZero_sub_one one_ne_zero hb1).mpr
       (by rw [Units.val_zpow_eq_zpow_val]; exact_mod_cast hpos)
@@ -199,7 +203,7 @@ private theorem log_normalizedValuationWithZero_zpow_sub_one_le_or_le [CharZero 
   swap
   · left
     rw [← ha]
-    exact (log_normalizedValuationWithZero_zpow_sub_one_nonpos ha0 hb0).trans (Int.natCast_nonneg _)
+    exact (log_normalizedValuationWithZero_zpow_sub_one_nonpos ha0 b).trans (Int.natCast_nonneg _)
   have hM := pow_natCard_sub_one_mul_pow_mem_unitFiltration_succ ha0 e
   have hq : 1 < Nat.card 𝓀[K] := Finite.one_lt_card
   have hM0 : M ≠ 0 := Nat.mul_ne_zero (by omega) (pow_ne_zero _ (by omega))
