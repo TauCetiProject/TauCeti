@@ -89,7 +89,7 @@ private theorem euclideanHausdorffMeasure_image_exists_weights_succ_eq_zero
       (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).toLinearMap :
         Set (EuclideanSpace ℝ (Fin n)))) ?_ (measure_iUnion_null fun i ↦ ?_)
     · rintro _ ⟨t, ⟨i, hi⟩, rfl⟩
-      exact mem_iUnion.2 ⟨i, hi⟩
+      exact mem_iUnion.2 ⟨i, by simpa using hi⟩
     · refine Measure.addHaar_submodule _ _ fun h ↦ ?_
       have hmem : EuclideanSpace.single i (1 : ℝ) ∈ LinearMap.ker
           (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).toLinearMap :=

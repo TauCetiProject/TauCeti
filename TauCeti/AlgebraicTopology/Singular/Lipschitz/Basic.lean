@@ -298,10 +298,12 @@ theorem lipschitzSingularChainComplex_d_ιChainComplex {n : ℕ}
   have h := congrArg (fun k ↦ k.hom (ULift.up a))
     ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex_d
       (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ)
-  simp only [ModuleCat.hom_sum, LinearMap.sum_apply, ModuleCat.hom_zsmul] at h
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_sum, LinearMap.sum_apply,
+    ModuleCat.hom_zsmul] at h
   -- The remaining difference is the integer action on linear maps, which is pointwise. In `h` it
   -- comes from `ModuleCat.hom_zsmul`, and `simp` does not rewrite it with `LinearMap.smul_apply`.
-  exact h
+  -- Only instances have to be unfolded to identify the two actions.
+  with_reducible_and_instances exact h
 
 /-- The boundary of a Lipschitz one-simplex `σ` with coefficient `a` is
 `a ⟨σ(e₁)⟩ - a ⟨σ(e₀)⟩`, written with the two faces of `σ`. -/
