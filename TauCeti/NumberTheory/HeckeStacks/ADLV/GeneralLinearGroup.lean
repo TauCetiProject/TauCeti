@@ -48,8 +48,8 @@ characteristic.
 
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes`: `X_w(b)` is nonempty if
   and only if `ν ≼ w`, for the decreasing vector `ν` of Newton slopes of `x ↦ b σ(x)`.
-* `TauCeti.ADLV.iUnion_affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes`: the same for the
-  union of the `X_{w'}(b)` over `w' ≼ w`.
+* `TauCeti.ADLV.biUnion_affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes`: the same for
+  the union of the `X_{w'}(b)` over `w' ≼ w`.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_mem_admissibleNewtonVectors`: `X_w(b)` is
   nonempty if and only if the class of `b` lies in `B(GL_n, w)`.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_dominates_mk_diagonal`: `X_w(b)` is
@@ -136,13 +136,15 @@ theorem affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes {ν : Fin n �
       (by simpa using hπ.ne_zero) (hvπ.trans_lt (by simp)) (by rw [hσ, hφπ]) hν h
     let k : GL (Fin n) L := GeneralLinearGroup.mk'' (Matrix.companion a)
       (isUnit_iff_ne_zero.2 fun h0 ↦ by simp [h0] at hda)
+    have hka : (k : Matrix (Fin n) (Fin n) L) = Matrix.companion a :=
+      GeneralLinearGroup.val_mk'' _ _
     have hk : k ∈ (GeneralLinearGroup.map (algebraMap O L)).range := by
-      refine hint.mem_range_map_algebraMap_iff.2 ⟨fun i j ↦ ?_, hda⟩
-      rw [GeneralLinearGroup.val_mk'', Matrix.companion_apply]
+      refine hint.mem_range_map_algebraMap_iff.2 ⟨fun i j ↦ ?_, by rwa [hka]⟩
+      rw [hka, Matrix.companion_apply]
       split_ifs <;> simp [ha]
     obtain ⟨g, hg⟩ := TwistedConjClasses.mk_eq_mk_iff.1
       ((hmk (k * GeneralLinearGroup.diagonal fun i ↦ u ^ w i)).2
-        (by rwa [Units.val_mul, coe_diagonal_zpow hu])).symm
+        (by rwa [Units.val_mul, hka, coe_diagonal_zpow hu])).symm
     refine ⟨g, mem_affineDeligneLusztigPoints_iff.2
       ⟨g, DoubleCoset.mem_doubleCoset.2 ⟨k, hk, 1, one_mem _, ?_⟩, rfl⟩⟩
     rw [twistedConjugate_apply, ← hg]
@@ -152,7 +154,7 @@ theorem affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes {ν : Fin n �
 `x ↦ b σ(x)`, and let `w` be a decreasing integral vector. The union of the affine Deligne–Lusztig
 sets of `b` over the decreasing integral vectors `w' ≼ w` is nonempty if and only if `ν ≼ w`, that
 is, if and only if the set for `w` itself is nonempty. -/
-theorem iUnion_affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes {ν : Fin n → ℚ}
+theorem biUnion_affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes {ν : Fin n → ℚ}
     (hν : Antitone ν)
     (hb : ((b : Matrix (Fin n) (Fin n) L).mulVecSemilinear σ).HasNewtonSlopes (algebraMap O L π) ν)
     (hw : Antitone w) :
@@ -164,9 +166,8 @@ theorem iUnion_affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes {ν : 
   have h {w : Fin n → ℤ} (hw : Antitone w) :=
     affineDeligneLusztigPoints_nonempty_iff_of_hasNewtonSlopes hσ hf hφ hπ hφπ hu hν hb hw
   rw [Set.nonempty_biUnion]
-  refine ⟨fun ⟨w', ⟨hw', hle⟩, hne⟩ ↦ ((h hw').1 hne).trans ?_, fun hle ↦
-    ⟨w, ⟨hw, .refl w⟩, (h hw).2 hle⟩⟩
-  exact dominates_def.2 (mod_cast dominates_def.1 hle)
+  refine ⟨fun ⟨w', ⟨hw', hle⟩, hne⟩ ↦ ((h hw').1 hne).trans
+    (dominates_intCast_iff.2 hle), fun hle ↦ ⟨w, ⟨hw, .refl w⟩, (h hw).2 hle⟩⟩
 
 /-- **The classes with a nonempty affine Deligne–Lusztig set.** For a decreasing integral vector
 `w`, the set of `b` and `w` is nonempty if and only if the Newton vector of the `σ`-conjugacy class
@@ -192,12 +193,8 @@ theorem affineDeligneLusztigPoints_nonempty_iff_dominates_mk_diagonal (hw : Anti
       Dominates (IsDiscreteValuationRing.newtonVectorEquiv hσ hf hφ hπ hφπ n (.mk _ b) : Fin n → ℚ)
         (IsDiscreteValuationRing.newtonVectorEquiv hσ hf hφ hπ hφπ n
           (.mk _ (GeneralLinearGroup.diagonal fun i ↦ u ^ w i)) : Fin n → ℚ) := by
-  have h := (IsDiscreteValuationRing.newtonVectorEquiv_mk_eq_iff hσ hf hφ hπ hφπ
-    (b := GeneralLinearGroup.diagonal fun i ↦ u ^ w i)
-    (ν := ⟨fun i ↦ (w i : ℚ), isNewtonVector_intCast hw⟩)).2 <| by
-      rw [coe_diagonal_zpow hu]
-      exact LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow σ _ w
-  rw [h, affineDeligneLusztigPoints_nonempty_iff_mem_admissibleNewtonVectors hσ hf hφ hπ hφπ hu hw,
+  rw [IsDiscreteValuationRing.newtonVectorEquiv_mk_diagonal_zpow hσ hf hφ hπ hφπ hu hw,
+    affineDeligneLusztigPoints_nonempty_iff_mem_admissibleNewtonVectors hσ hf hφ hπ hφπ hu hw,
     mem_admissibleNewtonVectors, and_iff_right (Subtype.property _)]
 
 end DiscreteValuationRing

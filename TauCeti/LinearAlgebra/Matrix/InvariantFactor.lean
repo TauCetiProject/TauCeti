@@ -100,10 +100,15 @@ valuation which is nonnegative on the whole ring, if every `ι`-minor of `B` has
 theorem le_valuation_det_submatrix_mul_left [Fintype ι] [DecidableEq ι] [Fintype m]
     (hv : ∀ x, 0 ≤ v x) {B : Matrix m n R} {c : Γ₀}
     (hc : ∀ (f : ι → m) (g : ι → n), c ≤ v (B.submatrix f g).det)
-    (A : Matrix l m R) (f : ι → l) (g : ι → n) : c ≤ v ((A * B).submatrix f g).det :=
+    (A : Matrix l m R) (f : ι → l) (g : ι → n) : c ≤ v ((A * B).submatrix f g).det := by
   -- in the multiplicative form of `v` the order is reversed
-  valuation_det_submatrix_mul_le (v := v.toValuation) (c := .ofAdd (.toDual c)) fun r _ ↦
-    mul_le_of_le_one_of_le (prod_le_one fun _ _ ↦ hv _) (hc r g)
+  have hle {x : R} {d : Γ₀} : v.toValuation x ≤ .ofAdd (.toDual d) ↔ d ≤ v x := by
+    rw [AddValuation.toValuation_apply, Multiplicative.ofAdd_le, OrderDual.toDual_le_toDual]
+  have hone (x : R) : v.toValuation x ≤ 1 := by
+    rw [← ofAdd_zero, ← toDual_zero, hle]
+    exact hv x
+  exact hle.1 <| valuation_det_submatrix_mul_le fun r _ ↦
+    mul_le_of_le_one_of_le (prod_le_one fun _ _ ↦ hone _) (hle.2 (hc r g))
 
 /-- **A lower bound for the valuations of the minors survives two-sided multiplication.** For a
 valuation which is nonnegative on the whole ring, if every `ι`-minor of `A` has valuation at least

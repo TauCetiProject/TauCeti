@@ -102,7 +102,8 @@ theorem sum_sub_prefixSum_le_newtonNumber_restrict_of_toMatrix_eq [FiniteDimensi
   let M := toMatrix b e W.subtype
   let B := b.toMatrix (Φ.restrict hW ∘ b)
   have hMB : M * B = e.toMatrix (Φ ∘ e) * M.map σ :=
-    (forall_map_apply_eq_iff_toMatrix_mul_eq W.subtype).1 fun _ ↦ rfl
+    (forall_map_apply_eq_iff_toMatrix_mul_eq W.subtype).1 fun u ↦ by
+      rw [W.subtype_apply, W.subtype_apply, coe_restrict_apply]
   -- `M` has a left inverse `P`, so some maximal minor of `M` is nonzero, and `B` is invertible
   obtain ⟨q, hq⟩ := W.subtype.exists_leftInverse_of_injective W.ker_subtype
   have hPM : toMatrix e b q * M = 1 := by rw [← toMatrix_comp, hq, toMatrix_id]

@@ -56,11 +56,15 @@ theorem Valuation.Integers.mem_range_map_algebraMap_iff {K Γ₀ O m : Type*} [C
     rw [GeneralLinearGroup.val_map_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
     exact hv.one_of_isUnit (isUnits_det_units k)
   · choose M hM using fun i j ↦ hv.exists_of_le_one (hg i j)
-    have hM' : (algebraMap O K).mapMatrix (of M) = g := Matrix.ext hM
-    refine ⟨GeneralLinearGroup.mk'' (of M) (hv.isUnit_of_one ?_ ?_), Units.ext hM'⟩
+    have hM' : (algebraMap O K).mapMatrix (of M) = g := by
+      ext i j
+      rw [RingHom.mapMatrix_apply, Matrix.map_apply, of_apply, hM]
+    refine ⟨GeneralLinearGroup.mk'' (of M) (hv.isUnit_of_one ?_ ?_), Units.ext ?_⟩
     · rw [RingHom.map_det, hM']
       exact isUnits_det_units g
     · rw [RingHom.map_det, hM', hdet]
+    · rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'', ← RingHom.mapMatrix_apply,
+        hM']
 
 namespace ValuationSubring
 

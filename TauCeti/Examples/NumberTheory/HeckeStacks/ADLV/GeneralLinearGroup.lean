@@ -32,15 +32,9 @@ example (hu : (u : K(p, k)) = p) :
       (GeneralLinearGroup.map (algebraMap (WittVector p k) K(p, k))).range
         (GeneralLinearGroup.diagonal fun _ : Fin 1 ↦ u ^ (1 : ℤ))
           (GeneralLinearGroup.diagonal fun _ : Fin 1 ↦ u ^ (0 : ℤ)) = ∅ := by
-  have hb : TauCeti.WittVector.newtonVectorEquiv p k 1
-      (.mk _ (GeneralLinearGroup.diagonal fun _ : Fin 1 ↦ u ^ (1 : ℤ))) =
-        ⟨fun _ ↦ ((1 : ℤ) : ℚ), isNewtonVector_intCast antitone_const⟩ := by
-    rw [TauCeti.WittVector.newtonVectorEquiv_mk_eq_iff_mulVecSemilinear,
-      GeneralLinearGroup.coe_diagonal_apply]
-    simpa [hu] using LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow φ(p, k)
-      (p : K(p, k)) fun _ : Fin 1 ↦ 1
   rw [← Set.not_nonempty_iff_eq_empty,
-    affineDeligneLusztigPoints_nonempty_iff_wittVector hu (w := fun _ ↦ 0) antitone_const, hb,
+    affineDeligneLusztigPoints_nonempty_iff_wittVector hu (w := fun _ ↦ 0) antitone_const,
+    TauCeti.WittVector.newtonVectorEquiv_mk_diagonal_zpow hu (w := fun _ ↦ 1) antitone_const,
     mem_admissibleNewtonVectors, dominates_iff_eq_fin_one]
   exact fun h ↦ by simpa using congrFun h.2 0
 

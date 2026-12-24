@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Algebra.Polynomial.XPow.SubC
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Realization
 
@@ -69,16 +70,14 @@ private theorem exists_semilinearMap_mk_eq (σ : L →+* L) {P : L[X]} (h : P.ma
             map_smul' c x := by
               rw [Algebra.smul_def, map_mul, AdjoinRoot.algebraMap_eq, AdjoinRoot.map_of,
                 Algebra.smul_def, AdjoinRoot.algebraMap_eq, mul_left_comm] }, fun p ↦ ?_⟩
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => rw [map_add, map_add, hp, hq, Polynomial.map_add, mul_add, map_add]
-  | monomial i a => simp [← C_mul_X_pow_eq_monomial]
+  rw [LinearMap.coe_mk, AddHom.coe_mk, AdjoinRoot.map_mk, map_mul, AdjoinRoot.mk_X]
 
 /-- The iterates of `p ↦ X * σ(p)` on the powers of the root. -/
 private theorem iterate_root_pow {P : L[X]} {Φ : AdjoinRoot P →ₛₗ[σ] AdjoinRoot P}
     (hΦ : ∀ p, Φ (AdjoinRoot.mk P p) = AdjoinRoot.mk P (X * p.map σ)) (r i : ℕ) :
     Φ^[r] (AdjoinRoot.root P ^ i) = AdjoinRoot.root P ^ (i + r) := by
   induction r with
-  | zero => rfl
+  | zero => rw [Function.iterate_zero_apply, add_zero]
   | succ r ih =>
     rw [Function.iterate_succ_apply', ih, ← AdjoinRoot.mk_X, ← map_pow, hΦ, Polynomial.map_pow,
       map_X, ← pow_succ', map_pow, add_assoc]
@@ -90,12 +89,10 @@ private theorem hasNewtonSlopes_X_pow_sub_C (m : ℤ) {k : ℕ} (hk : k ≠ 0)
     (hΦ : ∀ p, Φ (AdjoinRoot.mk _ p) = AdjoinRoot.mk _ (X * p.map σ)) :
     Φ.HasNewtonSlopes π fun _ : Fin k ↦ (m / k : ℚ) := by
   refine LinearMap.hasNewtonSlopes_iff.2
-    ⟨(AdjoinRoot.powerBasis' (monic_X_pow_sub_C _ hk)).basis.reindex
-      (finCongr ((AdjoinRoot.powerBasis'_dim _).trans (natDegree_X_pow_sub_C _))), k, fun _ ↦ m,
+    ⟨AdjoinRoot.rootPowBasis (monic_X_pow_sub_C _ hk) (natDegree_X_pow_sub_C _), k, fun _ ↦ m,
       hk.bot_lt, fun _ ↦ by field_simp, fun i ↦ ?_⟩
-  rw [Basis.reindex_apply, PowerBasis.basis_eq_pow, AdjoinRoot.powerBasis'_gen,
-    iterate_root_pow hΦ, pow_add, root_X_pow_sub_C_pow, Algebra.smul_def, AdjoinRoot.algebraMap_eq,
-    mul_comm]
+  rw [AdjoinRoot.rootPowBasis_apply, iterate_root_pow hΦ, pow_add, root_X_pow_sub_C_pow,
+    Algebra.smul_def, AdjoinRoot.algebraMap_eq, mul_comm]
 
 /-- Let the fractions `m q / k q` be distinct and let the powers of `π` be distinct. On the quotient
 of `L[X]` by the product of the polynomials `X ^ (k q) - π ^ (m q)`, the map `p ↦ X * σ(p)` has the
@@ -130,14 +127,6 @@ private theorem hasNewtonSlopes_prod_X_pow_sub_C {J : Type*} [Fintype J]
   ext q
   simp only [Ψ', LinearMap.coe_mk, AddHom.coe_mk, E, AdjoinRoot.equivPiOfPairwiseCoprime_mk, hΨ]
 
-/-- The relation given by a monic polynomial `P` of degree `n` in `L[X] / (P)`. -/
-private theorem root_pow_eq_sum {P : L[X]} (hP : P.Monic) {n : ℕ} (hPn : P.natDegree = n) :
-    AdjoinRoot.root P ^ n = ∑ i : Fin n, (-P.coeff i) • AdjoinRoot.root P ^ (i : ℕ) := by
-  have h := congrArg (AdjoinRoot.mk P) hP.as_sum
-  rw [AdjoinRoot.mk_self, map_add, map_pow, AdjoinRoot.mk_X, map_sum, eq_comm,
-    add_eq_zero_iff_eq_neg, hPn, Finset.sum_range] at h
-  simpa [Algebra.smul_def] using h
-
 /-- For a monic polynomial `P` of degree `n`, the map `p ↦ X * σ(p)` on `L[X] / (P)` has the matrix
 `k * diag(π ^ w)` in the basis `π ^ (-(w₀ + ⋯ + wᵢ₋₁)) X ^ i`, where `k` is a companion matrix. -/
 private theorem exists_basis_toMatrix_eq_companion_mul_diagonal (hπ : π ≠ 0) (hσπ : σ π = π)
@@ -147,17 +136,13 @@ private theorem exists_basis_toMatrix_eq_companion_mul_diagonal (hπ : π ≠ 0)
     ∃ e : Basis (Fin n) L (AdjoinRoot P), e.toMatrix (Φ ∘ e) =
       Matrix.companion (fun i : Fin n ↦ -P.coeff i * π ^ (prefixSum i w - ∑ i, w i)) *
         Matrix.diagonal fun i ↦ π ^ w i := by
-  let b := (AdjoinRoot.powerBasis' hP).basis.reindex
-    (finCongr ((AdjoinRoot.powerBasis'_dim hP).trans hPn))
-  have hb (i : Fin n) : b i = AdjoinRoot.root P ^ (i : ℕ) := by
-    rw [Basis.reindex_apply, PowerBasis.basis_eq_pow, AdjoinRoot.powerBasis'_gen, finCongr_symm,
-      finCongr_apply_coe]
-  let e := b.unitsSMul fun i : Fin n ↦ Units.mk0 π hπ ^ (-prefixSum i w)
+  let e := (AdjoinRoot.rootPowBasis hP hPn).unitsSMul
+    fun i : Fin n ↦ Units.mk0 π hπ ^ (-prefixSum i w)
   have he (i : Fin n) : e i = π ^ (-prefixSum i w) • AdjoinRoot.root P ^ (i : ℕ) := by
-    rw [Basis.unitsSMul_apply, hb, Units.smul_def, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+    rw [Basis.unitsSMul_apply, AdjoinRoot.rootPowBasis_apply, Units.smul_def,
+      Units.val_zpow_eq_zpow_val, Units.val_mk0]
   have hΦe (i : Fin n) : Φ (e i) = π ^ (-prefixSum i w) • AdjoinRoot.root P ^ (i + 1 : ℕ) := by
-    rw [he, map_smulₛₗ, map_zpow₀, hσπ]
-    exact congrArg _ (iterate_root_pow hΦ 1 i)
+    rw [he, map_smulₛₗ, map_zpow₀, hσπ, ← iterate_root_pow hΦ 1 i, Function.iterate_one]
   refine ⟨e, Matrix.ext fun i j ↦ ?_⟩
   -- it suffices to expand `Φ (e j)` along the columns of the right-hand side
   suffices h : Φ (e j) = ∑ i, (Matrix.companion (fun i : Fin n ↦
@@ -169,8 +154,8 @@ private theorem exists_basis_toMatrix_eq_companion_mul_diagonal (hπ : π ≠ 0)
   · exact j.elim0
   induction j using Fin.lastCases with
   | cast j =>
-    have hsucc : prefixSum (j + 1) w = prefixSum j w + w j.castSucc :=
-      prefixSum_succ (j.isLt.trans n.lt_succ_self) w
+    have hsucc : prefixSum (j + 1) w = prefixSum j w + w j.castSucc := by
+      rw [← Fin.val_castSucc j, prefixSum_succ j.castSucc.isLt, Fin.eta]
     simp only [Matrix.companion_apply_castSucc, ite_mul, one_mul, zero_mul, ite_smul, zero_smul,
       sum_ite_eq, mem_univ, ite_true]
     rw [he, smul_smul, ← zpow_add₀ hπ, Fin.val_succ, Fin.val_castSucc, hsucc]
@@ -178,11 +163,11 @@ private theorem exists_basis_toMatrix_eq_companion_mul_diagonal (hπ : π ≠ 0)
     ring
   | last =>
     have hlast : ∑ i, w i = prefixSum n w + w (Fin.last n) := by
-      rw [← prefixSum_of_le le_rfl w]
-      exact prefixSum_succ n.lt_succ_self w
+      have h := prefixSum_succ (Fin.last n).isLt w
+      rwa [Fin.eta, Fin.val_last, prefixSum_of_le le_rfl] at h
     simp only [Matrix.companion_apply_last]
     -- the last column expresses the relation `P = 0`
-    rw [Fin.val_last, root_pow_eq_sum hP hPn, smul_sum]
+    rw [Fin.val_last, AdjoinRoot.root_pow_eq_sum hP hPn, smul_sum]
     refine sum_congr rfl fun i _ ↦ ?_
     rw [he, smul_smul, smul_smul, mul_assoc, mul_assoc, ← zpow_add₀ hπ, ← zpow_add₀ hπ, mul_comm,
       hlast]
