@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.TightFrameProduct
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Integrality
-public import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Jets of translates of theta resolution products
