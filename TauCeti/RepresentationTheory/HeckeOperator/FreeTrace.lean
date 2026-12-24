@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.RepresentationTheory.HeckeOperator.WeightedTrace
+import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
 # The trace of a Hecke operator on equivariant functions, for a free action
@@ -67,9 +68,10 @@ namespace ClassOff
 /-- When `D` is stable under `e(Γ)` on the left and `K` on the right, the chosen representative of
 the double coset of `g` lies in `D` exactly when `g` does. -/
 theorem out_mk_mem_iff (hD : ∀ γ g, ∀ k ∈ K, e γ * g * k ∈ D ↔ g ∈ D) (g : G) :
-    (DoubleCoset.mk e.range K g).out ∈ D ↔ g ∈ D := by
-  obtain ⟨_, ⟨γ, rfl⟩, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul e.range K g
-  rw [h_out, hD γ g k hk]
+    (DoubleCoset.mk e.range K g).out ∈ D ↔ g ∈ D :=
+  (DoubleCoset.apply_out_mk (H := e.range) (f := (· ∈ D))
+    (fun _ ⟨γ, hγ⟩ g ↦ propext (by simpa [← hγ] using hD γ g 1 K.one_mem))
+    (fun g k hk ↦ propext (by simpa using hD 1 g k hk)) g).to_iff
 
 /-- **Every `g ∉ D` lies in `e(γ) x_c K` for exactly one class `c` and one `γ`**, when `D` is stable
 under `e(Γ)` on the left and `K` on the right and `Γ` acts freely on the cosets `g K` with `g ∉ D`.
