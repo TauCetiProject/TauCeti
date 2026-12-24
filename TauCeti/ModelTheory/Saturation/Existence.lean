@@ -176,10 +176,26 @@ private noncomputable instance (M : Type w) [L.Structure M] (n : ℕ) :
     L.Structure (stage (L := L) M n).1 :=
   (stage M n).2
 
+/-- The elementary embedding of `M` into the first stage. -/
+private noncomputable def baseEmb (M : Type w) [L.Structure M] : M ↪ₑ[L] (stage (L := L) M 0).1 :=
+  -- `stage M 0` unfolds by definition to the step over `M`.
+  (step M).emb
+
 /-- The elementary embedding of a stage into the next one. -/
 private noncomputable def stageEmb (M : Type w) [L.Structure M] (n : ℕ) :
     (stage (L := L) M n).1 ↪ₑ[L] (stage (L := L) M (n + 1)).1 :=
+  -- `stage M (n + 1)` unfolds by definition to the step over `stage M n`.
   (step (stage M n).1).emb
+
+/-- The next stage realizes every set of formulas in one variable with parameters from a stage
+that is finitely satisfiable in that stage. -/
+private theorem stageEmb_exists_realize (M : Type w) [L.Structure M] (n : ℕ)
+    (Φ : Set (L.Formula ((stage (L := L) M n).1 ⊕ Unit)))
+    (hΦ : ∀ s : Finset (L.Formula ((stage (L := L) M n).1 ⊕ Unit)), ↑s ⊆ Φ →
+      ∃ x : (stage (L := L) M n).1, ∀ φ ∈ s, φ.Realize (Sum.elim id fun _ => x)) :
+    ∃ y : (stage (L := L) M (n + 1)).1, ∀ φ ∈ Φ, φ.Realize (Sum.elim (stageEmb M n) fun _ => y) :=
+  -- `stage M (n + 1)` and `stageEmb M n` unfold by definition to the step over `stage M n`.
+  (step (stage M n).1).realize Φ hΦ
 
 /-- The transition embeddings between the stages. -/
 private noncomputable abbrev stageMap (M : Type w) [L.Structure M] :
@@ -217,7 +233,7 @@ private theorem isSaturated_limit (M : Type w) [L.Structure M] [Nonempty (Limit 
   -- The partial type, with its parameters read in stage `n`.
   let r : L.Formula (ι ⊕ Unit) → L.Formula ((stage (L := L) M n).1 ⊕ Unit) :=
     fun φ => φ.relabel (Sum.map b id)
-  obtain ⟨z, hz⟩ := (step (stage (L := L) M n).1).realize (r '' Φ) fun s hs => by
+  obtain ⟨z, hz⟩ := stageEmb_exists_realize M n (r '' Φ) fun s hs => by
     classical
     obtain ⟨t, ht, rfl⟩ := Finset.subset_set_image_iff.1 hs
     obtain ⟨y, hy⟩ := Formula.exists_forall_realize_of_forall_realize_imp
@@ -241,7 +257,7 @@ theorem exists_elementaryEmbedding_isSaturated_aleph0 (M : Type w) [L.Structure 
     [Nonempty M] :
     ∃ (N : Type (max u v w)) (_ : L.Structure N),
       L.IsSaturated (ℵ₀ : Cardinal.{w'}) N ∧ Nonempty (M ↪ₑ[L] N) := by
-  let e : M ↪ₑ[L] Limit (L := L) M := (limitEmb M 0).comp (step (L := L) M).emb
+  let e : M ↪ₑ[L] Limit (L := L) M := (limitEmb M 0).comp (baseEmb M)
   have : Nonempty (Limit (L := L) M) := ⟨e (Classical.arbitrary M)⟩
   exact ⟨Limit M, inferInstance, isSaturated_limit M, ⟨e⟩⟩
 
