@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.ModP.Basic
-public import TauCeti.RingTheory.WittVector.ResidueAlgebra
 public import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 
 import TauCeti.RingTheory.WittVector.Teichmuller.Congruence

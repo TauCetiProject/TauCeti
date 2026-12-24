@@ -64,8 +64,8 @@ local notation "𝕎" => WittVector p
 /-- Modulo `p`, the Witt vector Frobenius is the `p`-th power map. -/
 theorem map_frobenius_modP (x : ModP (𝕎 R) p) : ModP.map p frobenius x = x ^ p := by
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [ModP.map_mk, ← map_pow, Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton]
-  exact (isFrobeniusLift_frobenius p R).dvd_sub_pow x
+  rw [ModP.map_mk, ← map_pow]
+  exact (isFrobeniusLift_frobenius p R).mk_eq x
 
 /-- The Verschiebung of `W(R)` modulo `p`. -/
 def verschiebungModP : ModP (𝕎 R) p →+ ModP (𝕎 R) p :=
