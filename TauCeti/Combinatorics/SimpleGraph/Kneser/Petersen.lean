@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Cayley
-public import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
+public import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado.Basic
 import TauCeti.Combinatorics.SimpleGraph.Cayley.Sabidussi
 import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Cycle.Type

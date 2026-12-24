@@ -7,14 +7,15 @@ module
 
 public import Mathlib.Combinatorics.SetFamily.Intersecting
 public import Mathlib.Data.Finset.Slice
+public import TauCeti.Combinatorics.AssociationScheme.Johnson
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.Combinatorics.AssociationScheme.Johnson
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.IndepNum
-import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado
+import TauCeti.Combinatorics.SimpleGraph.Kneser.ErdosKoRado.Basic
+import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.Choose.Monotone
 
 /-!
@@ -32,8 +33,14 @@ span of the vectors `T.containsVec k` with `#T = j`, and acts on `U_j / U_(j - 1
 lies in `U_1`, that is, it has the form `B ↦ ∑ p ∈ B, x p` for some weights `x : α → ℝ`. A point of
 maximal weight then lies in every member of the family.
 
+## Main definitions
+
+* `TauCeti.kneserVertexEquiv`: the vertices of `KG(α, k)` as vertices of the Johnson scheme.
+
 ## Main results
 
+* `TauCeti.adjMatrix_kneserGraph_eq_submatrix`: for `k ≥ 1`, the adjacency matrix of `KG(α, k)` is
+  the matrix of class `k` of the Johnson scheme.
 * `TauCeti.smallestEigenvalue_kneserGraph`: for `1 ≤ k` and `2k ≤ n`, the smallest eigenvalue of
   `KG(α, k)` is `-C(n - k - 1, k - 1)`.
 * `TauCeti.exists_eq_filter_mem_of_intersecting`: uniqueness in the Erdős–Ko–Rado theorem for
@@ -66,14 +73,24 @@ private abbrev containsSpan (α : Type*) [DecidableEq α] (k j : ℕ) :
 /-- The identification of the vertices of the Kneser graph `KG(α, k)` with those of the Johnson
 scheme; it does not change the underlying finset. Vectors and matrices are carried from one index
 type to the other along this bijection. -/
-private def kneserVertexEquiv (α : Type*) (k : ℕ) :
+def kneserVertexEquiv (α : Type*) (k : ℕ) :
     {s : Finset α | s.card = k} ≃ Set.powersetCard α k :=
   Equiv.subtypeEquivRight fun _ => Set.powersetCard.mem_iff.symm
+
+omit [Fintype α] [DecidableEq α] in
+@[simp]
+theorem coe_kneserVertexEquiv (A : {s : Finset α | s.card = k}) :
+    (kneserVertexEquiv α k A : Finset α) = A := (rfl)
+
+omit [Fintype α] [DecidableEq α] in
+@[simp]
+theorem coe_kneserVertexEquiv_symm (A : Set.powersetCard α k) :
+    ((kneserVertexEquiv α k).symm A : Finset α) = A := (rfl)
 
 omit [Fintype α] in
 /-- For `k ≥ 1` the adjacency matrix of the Kneser graph is the matrix of class `k` of the Johnson
 scheme. -/
-private theorem adjMatrix_kneserGraph_eq_submatrix (hk : 0 < k) :
+theorem adjMatrix_kneserGraph_eq_submatrix (hk : 0 < k) :
     (kneserGraph α k).adjMatrix ℝ = (adjMat (johnsonRel (α := α) (k := k)) (Fin.last k)).submatrix
       (kneserVertexEquiv α k) (kneserVertexEquiv α k) := by
   ext A B
@@ -81,7 +98,7 @@ private theorem adjMatrix_kneserGraph_eq_submatrix (hk : 0 < k) :
   refine if_congr ?_ rfl rfl
   rw [johnsonRel_eq_iff_card_inter, kneserGraph_adj_iff_disjoint hk, Fin.val_last, Nat.sub_self,
     card_eq_zero, disjoint_iff_inter_eq_empty]
-  simp [kneserVertexEquiv]
+  simp
 
 /-- For `k ≥ 1`, an eigenvector of the Kneser graph, carried to the vertices of the Johnson scheme,
 is an eigenvector of the matrix of class `k` for the same eigenvalue. -/
@@ -94,46 +111,15 @@ private theorem adjMat_johnsonRel_mulVec_eq_smul (hk : 0 < k) {μ : ℝ}
   funext A
   simpa using congrFun hv ((kneserVertexEquiv α k).symm A)
 
-/-- An eigenvector in `U_(j + 1)` lies in `U_j` unless its eigenvalue is the Eberlein value of
-index `j + 1`. -/
-private theorem mem_containsSpan_of_mem_succ {i : Fin (k + 1)} {j : ℕ} {μ : ℝ}
-    {v : Set.powersetCard α k → ℝ} (hv : adjMat johnsonRel i *ᵥ v = μ • v)
-    (hμ : μ ≠ eberlein (Fintype.card α) k i (j + 1)) (hmem : v ∈ containsSpan α k (j + 1)) :
-    v ∈ containsSpan α k j := by
-  have h := adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec i hmem
-  rw [hv, ← sub_smul] at h
-  exact (Submodule.smul_mem_iff _ (sub_ne_zero.2 hμ)).1 h
-
-/-- An eigenvector lies in `U_j` when its eigenvalue is none of the Eberlein values of index
-`j + 1, …, k`. -/
-private theorem mem_containsSpan_of_forall_ne {i : Fin (k + 1)} {j : ℕ} (hj : j ≤ k) {μ : ℝ}
-    {v : Set.powersetCard α k → ℝ} (hv : adjMat johnsonRel i *ᵥ v = μ • v)
-    (hμ : ∀ m, j < m → m ≤ k → μ ≠ eberlein (Fintype.card α) k i m) :
-    v ∈ containsSpan α k j := by
-  induction hj using Nat.decreasingInduction with
-  | self => exact (span_range_containsVec_self_eq_top (α := α) k).ge Submodule.mem_top
-  | of_succ m hm ih =>
-    exact mem_containsSpan_of_mem_succ hv (hμ _ (Nat.lt_succ_self m) hm)
-      (ih fun l hl => hμ l (by omega))
-
-omit [Fintype α] in
-/-- The bottom layer `U_0` consists of the constant functions. -/
-private theorem mem_containsSpan_zero_iff {v : Set.powersetCard α k → ℝ} :
-    v ∈ containsSpan α k 0 ↔ ∃ c : ℝ, c • (1 : Set.powersetCard α k → ℝ) = v := by
-  have h : (Set.range fun T : Set.powersetCard α 0 => T.val.containsVec k) = {1} := by
-    refine Set.eq_singleton_iff_unique_mem.2 ⟨⟨⟨∅, card_empty⟩, containsVec_empty k⟩, ?_⟩
-    rintro _ ⟨T, rfl⟩
-    simp only [card_eq_zero.1 (Set.powersetCard.card_eq T), containsVec_empty]
-  rw [containsSpan, h, Submodule.mem_span_singleton]
-
 /-- Every eigenvalue of the Kneser graph is one of the Eberlein values `eberlein n k k m`. -/
 private theorem exists_eq_eberlein (hk : 0 < k) {μ : ℝ}
     {v : {s : Finset α | s.card = k} → ℝ} (hv0 : v ≠ 0)
     (hv : (kneserGraph α k).adjMatrix ℝ *ᵥ v = μ • v) :
     ∃ m ≤ k, μ = eberlein (Fintype.card α) k k m := by
   by_contra! h
-  obtain ⟨c, hc⟩ := mem_containsSpan_zero_iff.1 (mem_containsSpan_of_forall_ne (Nat.zero_le k)
-    (adjMat_johnsonRel_mulVec_eq_smul hk hv) fun m _ hm => h m hm)
+  obtain ⟨c, hc⟩ := mem_span_range_containsVec_zero_iff.1
+    (mem_span_containsVec_of_adjMat_mulVec_eq_smul (Nat.zero_le k)
+      (adjMat_johnsonRel_mulVec_eq_smul hk hv) fun m _ hm => h m hm)
   obtain rfl : c • 1 = v := funext fun B => by
     simpa using congrFun hc (kneserVertexEquiv α k B)
   have hreg := isRegularOfDegree_kneserGraph (α := α) hk
@@ -163,26 +149,6 @@ private theorem neg_choose_lt_eberlein {n m : ℕ} (hn : 2 * k < n) (hmk : m ≤
     rw [abs_mul, abs_neg_one_pow, one_mul, Nat.abs_cast]
     exact Nat.cast_lt.2 h
 
-/-- The binomial identity expressing equality in Hoffman's ratio bound for `KG(α, k)`. -/
-private theorem choose_mul_choose_add_choose {n : ℕ} (hk : 0 < k) (hn : 2 * k ≤ n) :
-    (n - 1).choose (k - 1) * ((n - k).choose k + (n - k - 1).choose (k - 1)) =
-      n.choose k * (n - k - 1).choose (k - 1) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
-  have e1 : 2 * (k + 1) + m - 1 = 2 * k + m + 1 := by omega
-  have e2 : 2 * (k + 1) + m - (k + 1) = k + m + 1 := by omega
-  have e3 : 2 * (k + 1) + m = 2 * k + m + 1 + 1 := by omega
-  have h1 := Nat.add_one_mul_choose_eq (2 * k + m + 1) k
-  have h2 := Nat.add_one_mul_choose_eq (k + m) k
-  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel, e2, e1]
-  rw [e3]
-  refine Nat.eq_of_mul_eq_mul_right (Nat.succ_pos k) ?_
-  calc _ = (2 * k + m + 1).choose k * ((k + m + 1).choose (k + 1) * (k + 1) +
-        (k + 1) * (k + m).choose k) := by rw [Nat.succ_eq_add_one]; ring
-    _ = (2 * k + m + 1 + 1) * (2 * k + m + 1).choose k * (k + m).choose k := by
-      rw [← h2]; ring
-    _ = _ := by rw [h1, Nat.succ_eq_add_one]; ring
-
 /-- For `1 ≤ k` and `2k ≤ |α|`, the smallest eigenvalue of the Kneser graph `KG(α, k)` is
 `-C(|α| - k - 1, k - 1)`. -/
 theorem smallestEigenvalue_kneserGraph (hk : 0 < k) (hn : 2 * k ≤ Fintype.card α)
@@ -198,7 +164,7 @@ theorem smallestEigenvalue_kneserGraph (hk : 0 < k) (hn : 2 * k ≤ Fintype.card
     have hid : ((Fintype.card α - 1).choose (k - 1) : ℝ) * ((Fintype.card α - k).choose k +
         (Fintype.card α - k - 1).choose (k - 1)) =
           (Fintype.card α).choose k * (Fintype.card α - k - 1).choose (k - 1) := by
-      exact_mod_cast choose_mul_choose_add_choose hk hn
+      exact_mod_cast Nat.choose_mul_choose_add_choose_eq hk hn
     have hlt : ((Fintype.card α - 1).choose (k - 1) : ℝ) < (Fintype.card α).choose k := by
       have h := Nat.choose_lt_choose_add_add (a := Fintype.card α - 1) (b := k - 1) (by omega)
         one_pos
@@ -223,24 +189,6 @@ theorem smallestEigenvalue_kneserGraph (hk : 0 < k) (hn : 2 * k ≤ Fintype.card
 
 /-! ### Maximum intersecting families -/
 
-omit [Fintype α] in
-/-- A function in the layer `U_1` is given by weights on the points. -/
-private theorem exists_weights_of_mem_containsSpan_one {v : Set.powersetCard α k → ℝ}
-    (hv : v ∈ containsSpan α k 1) : ∃ x : α → ℝ, ∀ B, v B = ∑ p ∈ B.val, x p := by
-  induction hv using Submodule.span_induction with
-  | mem u hu =>
-    obtain ⟨T, rfl⟩ := hu
-    obtain ⟨p, hp⟩ := card_eq_one.1 (Set.powersetCard.card_eq T)
-    exact ⟨Pi.single p 1, fun B => by simp [hp, sum_pi_single']⟩
-  | zero => exact ⟨0, fun B => by simp⟩
-  | add u w _ _ hu hw =>
-    obtain ⟨x, hx⟩ := hu
-    obtain ⟨y, hy⟩ := hw
-    exact ⟨x + y, fun B => by simp [hx, hy, sum_add_distrib]⟩
-  | smul c u _ hu =>
-    obtain ⟨x, hx⟩ := hu
-    exact ⟨c • x, fun B => by simp [hx, mul_sum]⟩
-
 /-- The characteristic vector of a coclique of `C(|α| - 1, k - 1)` vertices of the Kneser graph,
 carried to the vertices of the Johnson scheme, lies in the layer `U_1`. -/
 private theorem indicator_mem_containsSpan_one (hk : 0 < k) (hn : 2 * k < Fintype.card α)
@@ -257,13 +205,14 @@ private theorem indicator_mem_containsSpan_one (hk : 0 < k) (hn : 2 * k < Fintyp
   have hw := adjMatrix_mulVec_eq_smallestEigenvalue_smul_of_eq
     (isRegularOfDegree_kneserGraph (α := α) hk) hS (by
       rw [hθ, hcard, hN, sub_neg_eq_add, neg_neg]
-      exact_mod_cast choose_mul_choose_add_choose hk hn.le)
+      exact_mod_cast Nat.choose_mul_choose_add_choose_eq hk hn.le)
   rw [hθ] at hw
-  have hU := mem_containsSpan_of_forall_ne hk (adjMat_johnsonRel_mulVec_eq_smul hk hw)
+  have hU := mem_span_containsVec_of_adjMat_mulVec_eq_smul hk
+    (adjMat_johnsonRel_mulVec_eq_smul hk hw)
     fun m hm1 hm => (neg_choose_lt_eberlein hn hm hm1.ne').ne
   -- Add a constant function, which lies in `U_0 ⊆ U_1`, and divide by the number of vertices.
   have h1 : (#S : ℝ) • (1 : Set.powersetCard α k → ℝ) ∈ containsSpan α k 1 :=
-    span_range_containsVec_mono zero_le_one hk (mem_containsSpan_zero_iff.2 ⟨_, rfl⟩)
+    span_range_containsVec_mono zero_le_one hk (mem_span_range_containsVec_zero_iff.2 ⟨_, rfl⟩)
   refine (Submodule.smul_mem_iff _ (Nat.cast_ne_zero.2 hN0.ne' :
     (Fintype.card {s : Finset α | s.card = k} : ℝ) ≠ 0)).1 ?_
   convert add_mem hU h1 using 1
@@ -272,7 +221,7 @@ private theorem indicator_mem_containsSpan_one (hk : 0 < k) (hn : 2 * k < Fintyp
 
 /-- If the characteristic function of an intersecting family of `k`-subsets, `2k < |α|`, is
 given by weights on the points, then some point lies in every member of the family. -/
-private theorem exists_forall_mem_of_weights (hk : 0 < k) (hn : 2 * k < Fintype.card α)
+private theorem exists_forall_mem_of_weights (hn : 2 * k < Fintype.card α)
     {𝒜 : Finset (Finset α)} (h𝒜 : (𝒜 : Set (Finset α)).Intersecting)
     (hsize : (𝒜 : Set (Finset α)).Sized k) {x : α → ℝ}
     (hx : ∀ B : Finset α, #B = k → (if B ∈ 𝒜 then (1 : ℝ) else 0) = ∑ p ∈ B, x p) :
@@ -283,6 +232,7 @@ private theorem exists_forall_mem_of_weights (hk : 0 < k) (hn : 2 * k < Fintype.
   refine ⟨p, fun B hB => by_contra fun hpB => ?_⟩
   -- Take a `(k - 1)`-set `R` avoiding `B`, `p` and `q`.
   have hBk : #B = k := hsize hB
+  have hk : 0 < k := hBk ▸ card_pos.2 (ne_empty_iff_nonempty.1 (h𝒜.ne_bot hB))
   obtain ⟨R, hR, hRk⟩ := exists_subset_card_eq (s := (insert p (insert q B))ᶜ) (n := k - 1) (by
     have h1 := card_insert_le p (insert q B)
     have h2 := card_insert_le q B
@@ -325,8 +275,8 @@ theorem exists_eq_filter_mem_of_intersecting (hn : 2 * k < Fintype.card α)
       (Fintype.card α - 1).choose (k - 1) := by
     rw [card_subtype, filter_true_of_mem (fun A hA => by exact hsize hA), hcard]
   obtain ⟨x, hx⟩ :=
-    exists_weights_of_mem_containsSpan_one (indicator_mem_containsSpan_one hk hn hS hScard)
-  obtain ⟨a, ha⟩ := exists_forall_mem_of_weights hk hn h𝒜 hsize (x := x) fun B hB => by
+    exists_sum_eq_of_mem_span_range_containsVec_one (indicator_mem_containsSpan_one hk hn hS hScard)
+  obtain ⟨a, ha⟩ := exists_forall_mem_of_weights hn h𝒜 hsize (x := x) fun B hB => by
     simpa [kneserVertexEquiv, Set.indicator_apply] using hx ⟨B, Set.powersetCard.mem_iff.2 hB⟩
   refine ⟨a, eq_of_subset_of_card_le (fun A hA => by simp [hsize hA, ha A hA]) ?_⟩
   rw [hcard, ← card_kneserStar hk a, ← card_map (Function.Embedding.subtype _)]

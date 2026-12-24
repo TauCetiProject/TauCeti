@@ -737,4 +737,30 @@ theorem adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec [Fintype
     pairVec_apply_eq_one p ha hb, smul_eq_mul, mul_one, Fintype.card_fin] at hB
   exact hB ▸ hc v hv
 
+/-- An eigenvector in `U_(j + 1)` lies in `U_j` unless its eigenvalue is the Eberlein value of
+index `j + 1`. -/
+theorem mem_span_containsVec_of_mem_succ_of_adjMat_mulVec_eq_smul [Fintype α]
+    {i : Fin (k + 1)} {j : ℕ} {μ : ℝ}
+    {v : Set.powersetCard α k → ℝ} (hv : adjMat johnsonRel i *ᵥ v = μ • v)
+    (hμ : μ ≠ eberlein (Fintype.card α) k i (j + 1))
+    (hmem : v ∈ Submodule.span ℝ
+      (Set.range fun T : Set.powersetCard α (j + 1) => T.val.containsVec k)) :
+    v ∈ Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) := by
+  have h := adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec i hmem
+  rw [hv, ← sub_smul] at h
+  exact (Submodule.smul_mem_iff _ (sub_ne_zero.2 hμ)).1 h
+
+/-- An eigenvector lies in `U_j` when its eigenvalue is none of the Eberlein values of index
+`j + 1, …, k`. -/
+theorem mem_span_containsVec_of_adjMat_mulVec_eq_smul [Fintype α]
+    {i : Fin (k + 1)} {j : ℕ} (hj : j ≤ k) {μ : ℝ}
+    {v : Set.powersetCard α k → ℝ} (hv : adjMat johnsonRel i *ᵥ v = μ • v)
+    (hμ : ∀ m, j < m → m ≤ k → μ ≠ eberlein (Fintype.card α) k i m) :
+    v ∈ Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) := by
+  induction hj using Nat.decreasingInduction with
+  | self => exact (span_range_containsVec_self_eq_top (α := α) k).ge Submodule.mem_top
+  | of_succ m hm ih =>
+    exact mem_span_containsVec_of_mem_succ_of_adjMat_mulVec_eq_smul hv
+      (hμ _ (Nat.lt_succ_self m) hm) (ih fun l hl => hμ l (by omega))
+
 end TauCeti
