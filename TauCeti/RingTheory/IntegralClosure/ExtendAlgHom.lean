@@ -107,24 +107,18 @@ theorem existsUnique_ringHom_comp_eq_of_isIntegral_of_bijective_awayMap {A C V :
   -- The values of `θ` are integral over `V`, so that `θ` factors through `V`.
   algebraize [φ, ψ]
   let θ' : C →ₐ[A] K := { θ with commutes' := hθ }
-  let F : V ⊗[A] C →ₐ[V] K :=
-    Algebra.TensorProduct.lift (Algebra.ofId V K) θ' fun _ _ ↦ Commute.all _ _
-  let χ : C →+* V := (F.codRestrictOfIsIntegrallyClosedIn : V ⊗[A] C →+* V).comp
-    (Algebra.TensorProduct.includeRight : C →ₐ[A] V ⊗[A] C)
-  have hχ (c : C) : algebraMap V K (χ c) = θ c := by simp [χ, F, θ']
-  refine ⟨χ, RingHom.ext fun x ↦ IsFractionRing.injective V K ?_, fun χ' hχ' ↦
-    RingHom.ext fun c ↦ ?_⟩
-  · rw [RingHom.comp_apply, hχ, hθ]
-  · -- Some `φ a ^ n * c` lies in the image of `φ`, and `ψ a` is not a zero divisor.
-    obtain ⟨x, n, hx⟩ := Localization.awayMap_surjective_iff.mp ha.2 c
-    have hχφ (y : A) : χ (φ y) = ψ y :=
-      IsFractionRing.injective V K (by rw [hχ, hθ])
-    have hχ'φ (y : A) : χ' (φ y) = ψ y := congr($hχ' y)
-    refine (mul_cancel_left_mem_nonZeroDivisors (pow_mem hψ n)).mp ?_
-    have h₁ := congr(χ' $hx)
-    have h₂ := congr(χ $hx)
-    simp only [map_mul, map_pow, hχφ, hχ'φ] at h₁ h₂
-    exact h₁.symm.trans h₂
+  let F : V ⊗[A] C →ₐ[V] K := AlgHom.liftEquiv A V C K θ'
+  let χ : C →ₐ[A] V := (AlgHom.liftEquiv A V C V).symm F.codRestrictOfIsIntegrallyClosedIn
+  refine ⟨χ, RingHom.ext fun x ↦ χ.commutes x, fun χ' hχ' ↦ RingHom.ext fun c ↦ ?_⟩
+  -- Some `φ a ^ n * c` lies in the image of `φ`, and `ψ a` is not a zero divisor.
+  obtain ⟨x, n, hx⟩ := Localization.awayMap_surjective_iff.mp ha.2 c
+  have hχφ (y : A) : χ (φ y) = ψ y := χ.commutes y
+  have hχ'φ (y : A) : χ' (φ y) = ψ y := congr($hχ' y)
+  refine (mul_cancel_left_mem_nonZeroDivisors (pow_mem hψ n)).mp ?_
+  have h₁ := congr(χ' $hx)
+  have h₂ := congr(χ $hx)
+  simp only [map_mul, map_pow, hχφ, hχ'φ] at h₁ h₂
+  exact h₁.symm.trans h₂
 
 end RingHom
 

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Bijective
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
@@ -157,19 +158,18 @@ theorem isArcEquivalence_restrictScalars_iff (f : R →ₐ[A'] S) :
       have hk' (r : R) : k (f r) = g r := congr($hk r)
       exact ⟨{ (k : S →+* V) with commutes' := key k g hk' }, AlgHom.ext hk'⟩
   · refine (Function.bijective_iff_existsUnique _).mpr fun g ↦ ?_
-    let : Algebra A' V := (g.comp (IsScalarTower.toAlgHom A A' R)).toRingHom.toAlgebra
-    have : IsScalarTower A A' V :=
-      .of_algebraMap_eq' (g.comp (IsScalarTower.toAlgHom A A' R)).comp_algebraMap.symm
+    let : Algebra A' V := (g.domRestrict A').toRingHom.toAlgebra
+    have : IsScalarTower A A' V := .of_algebraMap_eq' (g.domRestrict A').comp_algebraMap.symm
     rw [IsScalarTower.algebraMap_apply A A' V] at ht
     have : IsAdicComplete (Ideal.span {algebraMap A' V (algebraMap A A' t)}) V := by
       rwa [← IsScalarTower.algebraMap_apply A A' V]
-    -- The algebra structure of `V` over `A'` is the one for which `g` is `A'`-linear.
-    let g' : R →ₐ[A'] V := { (g : R →+* V) with commutes' := fun _ ↦ rfl }
-    obtain ⟨k, hk, huniq⟩ := (Function.bijective_iff_existsUnique _).mp (h V ht) g'
+    obtain ⟨k, hk, huniq⟩ := (Function.bijective_iff_existsUnique _).mp
+      (h V ht) (g.extendScalars A')
     have hk' (r : R) : k (f r) = g r := congr($hk r)
     refine ⟨k.restrictScalars A, AlgHom.ext hk', fun l hl ↦ ?_⟩
-    have hl' (r : R) : l (f r) = g' r := congr($hl r)
-    have := huniq { (l : S →+* V) with commutes' := key l g' hl' } (AlgHom.ext hl')
+    have hl' (r : R) : l (f r) = g.extendScalars A' r := congr($hl r)
+    have := huniq { (l : S →+* V) with commutes' := key l (g.extendScalars A') hl' }
+      (AlgHom.ext hl')
     exact AlgHom.ext fun s ↦ congr($this s)
 
 end BaseRing
@@ -181,31 +181,22 @@ namespace IsArcEquivalence
 theorem baseChange [Algebra R S] [IsScalarTower A R S] [Algebra R T] [IsScalarTower A R T]
     (h : (IsScalarTower.toAlgHom A R S).IsArcEquivalence t) :
     (IsScalarTower.toAlgHom A T (T ⊗[R] S)).IsArcEquivalence t := by
-  intro V _ _ _ _ _ _ _ ht
-  refine (Function.bijective_iff_existsUnique _).mpr fun g ↦ ?_
-  let : Algebra R V := (g.comp (IsScalarTower.toAlgHom A R T)).toRingHom.toAlgebra
-  have : IsScalarTower A R V :=
-    .of_algebraMap_eq' (g.comp (IsScalarTower.toAlgHom A R T)).comp_algebraMap.symm
-  have hR (r : R) : g (algebraMap R T r) = algebraMap R V r := rfl
-  obtain ⟨k, hk, huniq⟩ :=
-    (Function.bijective_iff_existsUnique _).mp (h V ht) (IsScalarTower.toAlgHom A R V)
-  let g' : T →ₐ[R] V := { (g : T →+* V) with commutes' := hR }
-  let k' : S →ₐ[R] V := { (k : S →+* V) with commutes' := fun r ↦ congr($hk r) }
-  -- `g'` and `k'` are `g` and `k` with another base ring.
-  have hg' (x : T) : g' x = g x := rfl
-  have hk' (s : S) : k' s = k s := rfl
-  refine ⟨(Algebra.TensorProduct.lift g' k' fun _ _ ↦ Commute.all _ _).restrictScalars A,
-    AlgHom.ext fun x ↦ ?_, fun l hl ↦ ?_⟩
-  · simp [Algebra.TensorProduct.algebraMap_apply, hg']
-  · have hlT (x : T) : l (x ⊗ₜ 1) = g x := congr($hl x)
-    have hlS : l.comp (Algebra.TensorProduct.includeRight.restrictScalars A) = k :=
-      huniq _ <| AlgHom.ext fun r ↦ by
-        simp [← hR, ← hlT, Algebra.TensorProduct.tmul_one_eq_one_tmul]
-    have hlS' (s : S) : l (1 ⊗ₜ s) = k s := congr($hlS s)
-    refine AlgHom.toRingHom_injective <| Algebra.TensorProduct.ringHom_ext
-      (RingHom.ext fun x ↦ ?_) (RingHom.ext fun s ↦ ?_)
-    · simp [hlT, hg']
-    · simp [hlS', hk']
+  have h' := (isArcEquivalence_restrictScalars_iff (A := A) (Algebra.ofId R S)).mp h
+  refine (isArcEquivalence_restrictScalars_iff (A := A) (Algebra.ofId T (T ⊗[R] S))).mpr
+    fun V _ _ _ _ _ _ _ ht ↦ ?_
+  let : Algebra R V := Algebra.compHom V (algebraMap R T)
+  have : IsScalarTower R T V := .of_algebraMap_eq' rfl
+  have hRT : algebraMap R V (algebraMap A R t) = algebraMap T V (algebraMap A T t) := by
+    rw [IsScalarTower.algebraMap_apply A R T, ← IsScalarTower.algebraMap_apply R T V]
+  have : IsAdicComplete (Ideal.span {algebraMap R V (algebraMap A R t)}) V := by rwa [hRT]
+  have hbij := h' V (by rwa [hRT])
+  have : Subsingleton (R →ₐ[R] V) := 
+    ⟨fun a b ↦ AlgHom.ext fun r ↦ (a.commutes r).trans (b.commutes r).symm⟩
+  have : Subsingleton (S →ₐ[R] V) := hbij.1.subsingleton
+  obtain ⟨k, -⟩ := hbij.2 (Algebra.ofId R V)
+  have : Subsingleton (T ⊗[R] S →ₐ[T] V) := (AlgHom.liftEquiv R T S V).symm.subsingleton
+  have : Nonempty (T ⊗[R] S →ₐ[T] V) := ⟨AlgHom.liftEquiv R T S V k⟩
+  exact Function.bijective_of_subsingleton' _
 
 /-- An integral homomorphism of `A`-algebras which becomes bijective after inverting `t` is an
 arc_t-equivalence. -/
@@ -271,8 +262,8 @@ theorem IsArcEquivalence.of_bijective_adicCompletionMap {f : R →ₐ[A] S}
     (h : Function.Bijective (AdicCompletion.map (Ideal.span {t}) f.toLinearMap)) :
     f.IsArcEquivalence t := by
   intro V _ _ _ _ _ _ _ _
-  have : IsAdicComplete (Ideal.span {t}) V := by
-    rwa [← IsAdicComplete.map_algebraMap_iff (S := V), Ideal.map_span, Set.image_singleton]
+  have : IsAdicComplete (Ideal.span {t}) V :=
+    (IsAdicComplete.span_algebraMap_iff (S := V) t).mp inferInstance
   exact AdicCompletion.bijective_algHom_comp_of_map_bijective h
 
 /-- The homomorphism from an `A`-algebra to its `t`-adic completion is an arc_t-equivalence. -/
