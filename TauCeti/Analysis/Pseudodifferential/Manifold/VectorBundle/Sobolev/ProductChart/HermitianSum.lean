@@ -164,25 +164,44 @@ private theorem norm_sub_sectionChartSobolevExtension_entry_blockLinearMap_lt
             Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ]
               Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₁ × W₂, HermitianSum ℂ F₁ F₂⟯) ∘ₗ
           HermitianSum.inrLinearMap E₁ E₂ V₁ V₂ 𝓘(ℝ, CoordinateSpace n) ∞) m 0‖ < δ := by
+  -- The projections and inclusions of sections of `HermitianSum ℂ E₁ E₂` are by definition those of
+  -- `E₁ ×ᵇ E₂`, so these are the product lemmas after unfolding `HermitianSum`. They are stated
+  -- here because `rw` does not unfold it to match the product lemmas with the goal.
+  have e₁₁ : HermitianSum.fstLinearMap F₁ F₂ W₁ W₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∘ₗ
+      (ContMDiffSection.blockLinearMap X₁₁ (-X₁₂) X₂₁ X₂₂ :
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₁ × W₂, HermitianSum ℂ F₁ F₂⟯) ∘ₗ
+      HermitianSum.inlLinearMap E₁ E₂ V₁ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ = X₁₁ :=
+    ContMDiffSection.fstLinearMap_comp_blockLinearMap_comp_inlLinearMap ..
+  have e₁₂ : HermitianSum.fstLinearMap F₁ F₂ W₁ W₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∘ₗ
+      (ContMDiffSection.blockLinearMap X₁₁ (-X₁₂) X₂₁ X₂₂ :
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₁ × W₂, HermitianSum ℂ F₁ F₂⟯) ∘ₗ
+      HermitianSum.inrLinearMap E₁ E₂ V₁ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ = -X₁₂ :=
+    ContMDiffSection.fstLinearMap_comp_blockLinearMap_comp_inrLinearMap ..
+  have e₂₁ : HermitianSum.sndLinearMap F₁ F₂ W₁ W₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∘ₗ
+      (ContMDiffSection.blockLinearMap X₁₁ (-X₁₂) X₂₁ X₂₂ :
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₁ × W₂, HermitianSum ℂ F₁ F₂⟯) ∘ₗ
+      HermitianSum.inlLinearMap E₁ E₂ V₁ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ = X₂₁ :=
+    ContMDiffSection.sndLinearMap_comp_blockLinearMap_comp_inlLinearMap ..
+  have e₂₂ : HermitianSum.sndLinearMap F₁ F₂ W₁ W₂ 𝓘(ℝ, CoordinateSpace n) ∞ ∘ₗ
+      (ContMDiffSection.blockLinearMap X₁₁ (-X₁₂) X₂₁ X₂₂ :
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ]
+          Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₁ × W₂, HermitianSum ℂ F₁ F₂⟯) ∘ₗ
+      HermitianSum.inrLinearMap E₁ E₂ V₁ V₂ 𝓘(ℝ, CoordinateSpace n) ∞ = X₂₂ :=
+    ContMDiffSection.sndLinearMap_comp_blockLinearMap_comp_inrLinearMap ..
   refine ⟨?_, ?_, ?_, ?_⟩
-  · exact (congrArg (fun Y ↦ ‖A₁₁ - sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁
-      he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ Y m 0‖)
-      (ContMDiffSection.fstLinearMap_comp_blockLinearMap_comp_inlLinearMap ..)).trans_lt h₁₁
-  · refine (congrArg (fun Y ↦ ‖A₁₂ - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂
-      he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ Y m 0‖)
-      (ContMDiffSection.fstLinearMap_comp_blockLinearMap_comp_inrLinearMap ..)).trans_lt ?_
-    rw [sectionChartSobolevExtension_neg_of_mem (neg_mem_iff.1
+  · rwa [e₁₁]
+  · rw [e₁₂,
+      sectionChartSobolevExtension_neg_of_mem (neg_mem_iff.1
         (blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_iff.1 hX).2.1) hψ₂ hρψ₂
         (sub_self m).ge]
     have h' (S : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ m →L[ℂ]
         sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0) : A₁₂ - -S = -(-A₁₂ - S) := by abel
     exact ((congrArg norm (h' _)).trans (ContinuousLinearMap.opNorm_neg _)).trans_lt h₁₂
-  · exact (congrArg (fun Y ↦ ‖A₂₁ - sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁
-      he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ Y m 0‖)
-      (ContMDiffSection.sndLinearMap_comp_blockLinearMap_comp_inlLinearMap ..)).trans_lt h₂₁
-  · exact (congrArg (fun Y ↦ ‖A₂₂ - sectionChartSobolevExtension he₂ ψ₂ t₂ ρ₂ hρ₂ b₂
-      he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ Y m 0‖)
-      (ContMDiffSection.sndLinearMap_comp_blockLinearMap_comp_inrLinearMap ..)).trans_lt h₂₂
+  · rwa [e₂₁]
+  · rwa [e₂₂]
 
 end Generic
 
@@ -546,9 +565,9 @@ private theorem IsSectionClassicalElliptic.exists_blockLinearMap_norm_sub_lt
       (fun x ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x))
       (fun y ↦ isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hQe y))
       ha ha' hb hb' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ A₁₁ A₁₂ A₂₁ A₂₂ hA₁₁ hA₁₂ hA₂₁ hA₂₂ hδ
-  exact ⟨X₁₁, X₁₂, X₂₁, X₂₂, h₁₁, h₁₂, h₂₁, h₂₂, hcl, fun p ζ hζ w hw ↦
-    (hpos p ζ hζ w hw).trans_eq (congrArg RCLike.re
-      (inner_toProd_symm_sectionUncutExternalProductCotangentSymbol ..).symm)⟩
+  refine ⟨X₁₁, X₁₂, X₂₁, X₂₂, h₁₁, h₁₂, h₂₁, h₂₂, hcl, fun p ζ hζ w hw ↦ ?_⟩
+  rw [inner_toProd_symm_sectionUncutExternalProductCotangentSymbol, LinearEquiv.apply_symm_apply]
+  exact hpos p ζ hζ (HermitianSum.toProd p w) ((HermitianSum.toProd p).map_ne_zero_iff.2 hw)
 
 variable [VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
     (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))]
@@ -680,6 +699,10 @@ private theorem IsSectionClassicalElliptic.exists_hermitianSum_norm_sub_lt
   -- Stated without its expected type, which would make the unification of the bundles expensive.
   have := norm_sub_sectionChartSobolevExtension_entry_blockLinearMap_lt (hX := hcl) (h₁₁ := h₁₁)
     (h₁₂ := h₁₂) (h₂₁ := h₂₁) (h₂₂ := h₂₂) (hψ₂ := hψ₁₁) (hρψ₂ := hρψ₁₁)
+  -- `hcl` and `hpos` are about the block operator between the bundles `· ×ᵇ ·`. They apply to the
+  -- orthogonal sums since `HermitianSum` unfolds to `×ᵇ`, with the same smooth sections, and
+  -- `HermitianSum.toProd p` is by definition `LinearEquiv.refl`, so that
+  -- `(toProd p).symm (σ_m(X)(p, ζ) (toProd p v))` in `hpos` is `σ_m(X)(p, ζ) v`.
   exact ⟨ContMDiffSection.blockLinearMap X₁₁ (-X₁₂) X₂₁ X₂₂, hcl, this, hpos⟩
 
 variable
@@ -779,13 +802,16 @@ private theorem IsSectionClassicalElliptic.exists_approximation_of_summand_chart
   have := Fintype.ofFinite ι₁₀
   have := Fintype.ofFinite ι₀₁
   -- The entries of `T`, and how close classical entries have to be to them.
-  obtain ⟨A₁₁, A₁₂, A₂₁, A₂₂, hA₁₁, hA₁₂, hA₂₁, hA₂₂, δ', hδ', hclose⟩ :=
+  obtain ⟨A₁₁, A₁₂, A₂₁, A₂₂, hA₁₁, hA₁₂, hA₂₁, hA₂₂, hentries⟩ :=
     exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt hc ψ t ρ hρ β hc₀₀ ψ₀₀
       t₀₀ ρ₀₀ hρ₀₀ β₀₀ hc₁₁ ψ₁₁ t₁₁ ρ₁₁ hρ₁₁ β₁₁ hψ hρψ hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ (μ.prod ν)
       (hμ := hμ.prod hν) (he' := hc') (φ := φ) (t' := t') (hχ := hχ) (b' := β') (hφ := hφ)
       (hχφ := hχφ) (he'₁ := hc₁₀) (φ₁ := ψ₁₀) (t'₁ := t₁₀) (hχ₁ := hρ₁₀) (b'₁ := β₁₀)
       (hφ₁ := hψ₁₀) (hχφ₁ := hρψ₁₀) (he'₂ := hc₀₁) (φ₂ := ψ₀₁) (t'₂ := t₀₁) (hχ₂ := hρ₀₁)
-      (b'₂ := β₀₁) (hφ₂ := hψ₀₁) (hχφ₂ := hρψ₀₁) (le_refl m) T hδ
+      (b'₂ := β₀₁) (hφ₂ := hψ₀₁) (hχφ₂ := hρψ₀₁) (le_refl m) T
+  -- `obtain` would eliminate into the large goal, which is expensive.
+  replace hentries := hentries δ hδ
+  choose δ' hδ' hclose using hentries
   refine (hPe.exists_hermitianSum_norm_sub_lt hμ hν hgE₀ hgE₁ hgF₀ hgF₁ hm hP hPP' hQe
     hQ hQQ' hψ₀₀ hρψ₀₀ hψ₁₁ hρψ₁₁ A₁₁ A₁₂ A₂₁ A₂₂
     (fun w w' s u hw hw' ↦ hA₁₁ w w' ?_) (fun w w' s u hw hw' ↦ hA₁₂ w (-w') ?_)

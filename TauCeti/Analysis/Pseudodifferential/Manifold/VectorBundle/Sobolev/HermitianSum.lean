@@ -899,7 +899,7 @@ every `δ > 0` there is a `δ' > 0` such that every classical pseudodifferential
 `H^s(M; Eⱼ) → H⁰(M; Fᵢ)` within `δ'` of the `Aᵢⱼ` has extension `H^s → L²` within `δ` of `T`. -/
 theorem exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt (hm : m ≤ s)
     (T : sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
-      LpSection ℂ (W₁ × W₂) (HermitianSum ℂ F₁ F₂) 2 μ) {δ : ℝ} (hδ : 0 < δ) :
+      LpSection ℂ (W₁ × W₂) (HermitianSum ℂ F₁ F₂) 2 μ) :
     ∃ (A₁₁ : sectionChartSobolevSpace he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ s →L[ℂ]
         sectionChartSobolevSpace he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁ 0)
       (A₁₂ : sectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s →L[ℂ]
@@ -924,7 +924,7 @@ theorem exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt (hm 
           (in₂ u)))).snd = ContMDiffSection.toLp 2 μ v →
         A₂₂ (toSectionChartSobolevSpace he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ s u) =
           toSectionChartSobolevSpace he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ 0 v) ∧
-      ∃ δ' > 0, ∀ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ]
+      ∀ δ > 0, ∃ δ' > 0, ∀ P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V₁ × V₂, HermitianSum ℂ E₁ E₂⟯ →ₗ[ℂ]
           Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W₁ × W₂, HermitianSum ℂ F₁ F₂⟯,
         P ∈ sectionClassicalPseudodifferentialOperators m →
         ‖A₁₁ - sectionChartSobolevExtension he₁ ψ₁ t₁ ρ₁ hρ₁ b₁ he'₁ φ₁ t'₁ χ₁ hχ₁ b'₁
@@ -946,7 +946,7 @@ theorem exists_entries_forall_norm_comp_sectionChartSobolevExtension_sub_lt (hm 
   set J₂ := sectionChartSobolevSpaceZeroEquivLpSection μ he'₂ φ₂ t'₂ χ₂ hχ₂ b'₂ hμ hφ₂ hχφ₂ with hJ₂
   refine ⟨J₁.symm.toContinuousLinearMap ∘L T₁₁, J₁.symm.toContinuousLinearMap ∘L T₁₂,
     J₂.symm.toContinuousLinearMap ∘L T₂₁, J₂.symm.toContinuousLinearMap ∘L T₂₂,
-    fun u v h ↦ ?_, fun u v h ↦ ?_, fun u v h ↦ ?_, fun u v h ↦ ?_, ?_⟩
+    fun u v h ↦ ?_, fun u v h ↦ ?_, fun u v h ↦ ?_, fun u v h ↦ ?_, fun δ hδ ↦ ?_⟩
   · simp only [hermitianSumEquiv_sectionChartSobolevHermitianSumBlock_inlLinearMap,
       WithLp.toLp_fst] at h
     rw [ContinuousLinearMap.comp_apply, h, ContinuousLinearEquiv.coe_coe, hJ₁,
