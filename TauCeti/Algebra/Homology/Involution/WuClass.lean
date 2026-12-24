@@ -52,8 +52,8 @@ are studied in `TauCeti.LinearAlgebra.BilinearForm.Tate.Symm`.
 
 * `TauCeti.ModuleWithInvolution.wuClass_homologyπ_homologyπ`: the Wu class on cycles.
 * `TauCeti.ModuleWithInvolution.wuClass_homologyMap_symmetricPairingComplexMap`: naturality in `K`.
-* `TauCeti.ModuleWithInvolution.wuClass_succ_strictSymmetricClass`: the Wu class of a strictly
-  symmetric pairing of positive dimension vanishes.
+* `TauCeti.ModuleWithInvolution.wuClass_succ_strictSymmetricClass_eq_zero`: the Wu class of a
+  strictly symmetric pairing of positive dimension vanishes.
 * `TauCeti.ModuleWithInvolution.wuClass_singleFormClass` and
   `TauCeti.ModuleWithInvolution.wuClass_singleFormClass_eq_zero_iff`: the Wu class of a form on a
   module, and its vanishing.
@@ -150,10 +150,9 @@ private lemma coeff_succ_d_apply_d_apply {n : ℤ} {s : ℕ} {p r : ℤ} (hr : p
     z ((K.d r p).hom z)
   rw [coeff_d_apply_eq_zero hφ, K.d_comp_d_apply, Int.negOnePow_odd (r + p) ⟨p, by omega⟩,
     Int.negOnePow_odd (n + s) ⟨-p - 1, by omega⟩,
-    Int.negOnePow_even (r * p) (by rw [← hr, mul_comm]; exact Int.even_mul_succ_self p),
-    one_smul, Units.neg_smul, one_smul, Units.neg_smul, one_smul, map_zero, smul_zero,
-    zero_add, ← neg_add, eq_comm, neg_eq_zero] at key
-  exact eq_neg_of_add_eq_zero_left key
+    Int.negOnePow_even (r * p) (by rw [← hr, mul_comm]; exact Int.even_mul_succ_self p)] at key
+  simp only [map_zero, smul_zero, zero_add, Units.neg_smul, one_smul] at key
+  linear_combination (norm := module) key
 
 /-- The equation `d φ = 0` in position `s` for a cycle `φ` of `Hom_R(K, DK)^{hC₂}`, evaluated at
 `(z, z)`, in the parity where the transposition contributes a norm. -/
@@ -170,16 +169,16 @@ private lemma exists_coeff_d_apply_add_eq_zero {n : ℤ} {s : ℕ} {p r : ℤ} (
   rcases s with _ | s
   · have key := symmetricPairingComplex_d_coeff_zero_apply φ (m := n - 1) (p' := p) (q' := p)
       (by push_cast at h ⊢; omega) (by push_cast at h ⊢; omega) h z z
-    rw [coeff_d_apply_eq_zero hφ, Int.negOnePow_even (r + r) ⟨r, rfl⟩, Units.smul_def, hrs,
-      one_smul] at key
-    exact ⟨0, by rw [map_zero, add_zero, add_zero]; exact key.symm⟩
+    rw [coeff_d_apply_eq_zero hφ, Int.negOnePow_even (r + r) ⟨r, rfl⟩, Units.smul_def, hrs] at key
+    exact ⟨0, by simpa using key.symm⟩
   · push_cast at h hs
     have key := symmetricPairingComplex_d_coeff_succ_apply (show n - 1 + 1 = n by omega) s φ
       (p' := p) (q' := p) (by push_cast; omega) (by push_cast; omega) (by push_cast; omega) z z
     rw [coeff_d_apply_eq_zero hφ, Int.negOnePow_even (r + r) ⟨r, rfl⟩, Units.smul_def, hrs,
       neg_one_pow_succ_smul_negOnePow_mul_self,
       Int.negOnePow_even (r + s + 1) (by rwa [add_assoc]),
-      Int.negOnePow_even (n + s) ⟨-p - 1, by omega⟩, one_smul, one_smul, one_smul] at key
+      Int.negOnePow_even (n + s) ⟨-p - 1, by omega⟩] at key
+    simp only [one_smul] at key
     exact ⟨_, key.symm⟩
 
 /-- On a boundary `d z`, a coefficient `φ_s` of a cycle `φ` of `Hom_R(K, DK)^{hC₂}` is a norm when
@@ -194,9 +193,9 @@ private lemma exists_add_apply_eq_coeff_d_apply {n : ℤ} {s : ℕ} {p r : ℤ} 
   · -- In position `0` the value is that of `d φ₀ = 0` at `(z, d z)`, up to sign.
     have key := symmetricPairingComplex_d_coeff_zero_apply φ (m := n - 1) (p' := p) (q' := p - 1)
       (by push_cast at h ⊢; omega) (by push_cast at h ⊢; omega) h z ((K.d r p).hom z)
-    rw [coeff_d_apply_eq_zero hφ, K.d_comp_d_apply, Int.negOnePow_odd (r + p) ⟨p, by omega⟩,
-      Units.neg_smul, one_smul, map_zero, smul_zero, zero_add, eq_comm, neg_eq_zero] at key
-    exact ⟨0, by rw [map_zero, add_zero]; exact key.symm⟩
+    rw [coeff_d_apply_eq_zero hφ, K.d_comp_d_apply,
+      Int.negOnePow_odd (r + p) ⟨p, by omega⟩] at key
+    exact ⟨0, by simpa [eq_comm (a := (0 : M))] using key⟩
   · obtain ⟨a, ha⟩ := exists_coeff_d_apply_add_eq_zero (s := s) hr hφ
       (by push_cast at h; omega) (by push_cast at hs; convert hs using 1; omega) z
     rw [coeff_succ_d_apply_d_apply hr hφ h]
@@ -246,13 +245,16 @@ private def wuCycles (φ : (J.symmetricPairingComplex K).cycles m) :
     congr 1
     simp only [map_smul, FormDual.smul_apply]
 
+private lemma wuCycles_apply (φ : (J.symmetricPairingComplex K).cycles m) (y : K.cycles p) :
+    wuCycles n hm hp φ y = .mk J _ (apply_symmetricPairingCoeff_iCycles_self n hm hp φ y) :=
+  rfl
+
 /-- The map `y ↦ [φ_n(y, y)]` vanishes on boundaries. -/
 private lemma wuCycles_toCycles (φ : (J.symmetricPairingComplex K).cycles m) (z : K.X (p + 1)) :
-    wuCycles n hm hp φ (K.toCycles (p + 1) p z) = 0 :=
-  (TateZero.mk_eq_zero_iff _).2 <| by
-    rw [K.moduleCat_iCycles_toCycles_apply]
-    exact exists_add_apply_eq_coeff_d_apply rfl (addCommGrpCat_d_iCycles_apply _ _ _ φ) _
-      ⟨0, by omega⟩ z
+    wuCycles n hm hp φ (K.toCycles (p + 1) p z) = 0 := by
+  rw [wuCycles_apply, TateZero.mk_eq_zero_iff, K.moduleCat_iCycles_toCycles_apply]
+  exact exists_add_apply_eq_coeff_d_apply rfl (addCommGrpCat_d_iCycles_apply _ _ _ φ) _
+    ⟨0, by omega⟩ z
 
 /-- The Wu class of a cycle of `Hom_R(K, DK)^{hC₂}`. -/
 private def wuOfCycle (φ : (J.symmetricPairingComplex K).cycles m) :
@@ -269,17 +271,14 @@ private lemma wuOfCycle_homologyπ (φ : (J.symmetricPairingComplex K).cycles m)
 private lemma wuOfCycle_add (φ ψ : (J.symmetricPairingComplex K).cycles m) :
     wuOfCycle n hm hp (φ + ψ) = wuOfCycle n hm hp φ + wuOfCycle n hm hp ψ :=
   moduleCat_linearMap_ext_homologyπ fun y ↦ by
-    simp only [LinearMap.add_apply, wuOfCycle_homologyπ]
-    refine Eq.trans ?_ (TateZero.mk_add _ _)
-    simp [wuCycles]
+    simp [wuOfCycle_homologyπ, wuCycles_apply, ← TateZero.mk_add]
 
 /-- The Wu class of a boundary vanishes. -/
 private lemma wuOfCycle_toCycles (ψ : (J.symmetricPairingComplex K).X (m + 1)) :
     wuOfCycle n hm hp (((J.symmetricPairingComplex K).toCycles (m + 1) m).hom ψ) = 0 :=
   moduleCat_linearMap_ext_homologyπ fun y ↦ by
-    rw [wuOfCycle_homologyπ, LinearMap.zero_apply]
-    refine (TateZero.mk_eq_zero_iff _).2 ?_
-    rw [addCommGrpCat_iCycles_toCycles_apply]
+    rw [wuOfCycle_homologyπ, LinearMap.zero_apply, wuCycles_apply, TateZero.mk_eq_zero_iff,
+      addCommGrpCat_iCycles_toCycles_apply]
     exact exists_add_apply_eq_coeff_d rfl ψ _ ⟨0, by omega⟩ (K.moduleCat_d_iCycles_apply _ _ y)
 
 variable (J K) in
@@ -309,7 +308,7 @@ theorem wuClass_homologyπ_homologyπ (φ : (J.symmetricPairingComplex K).cycles
     (y : K.cycles p) :
     J.wuClass K n hm hp (((J.symmetricPairingComplex K).homologyπ m).hom φ) (K.homologyπ p y) =
       .mk J _ (apply_symmetricPairingCoeff_iCycles_self n hm hp φ y) := by
-  rw [wuClass_homologyπ, wuOfCycle_homologyπ, wuCycles, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [wuClass_homologyπ, wuOfCycle_homologyπ, wuCycles_apply]
 
 /-- **Naturality of the Wu class.** For a chain map `f : K' ⟶ K`, the Wu class of the pullback of
 `q` along `f` is the Wu class of `q` composed with the map induced by `f` on homology. -/
@@ -354,6 +353,17 @@ def strictSymmetricClass : (J.symmetricPairingComplex K).homology m :=
         (J.pairingTranspose_comp_pairingTranspose K K) m).hom b) (m - 1) (by simp) <| by
       rw [ChainComplex.addCommGrpCat_d_homotopyFixedPointsι_apply _ hb, hd, map_zero]
 
+/-- The class of a closed symmetric pairing `b` is the class of the cycle `(b, 0, 0, …)`. The
+hypothesis `h` always holds; it is needed to state the equation. -/
+theorem strictSymmetricClass_def
+    (h : ((J.symmetricPairingComplex K).d m (m - 1)).hom
+      (((J.pairingComplex K K).homotopyFixedPointsι (J.pairingTranspose K K)
+        (J.pairingTranspose_comp_pairingTranspose K K) m).hom b) = 0) :
+    strictSymmetricClass b hb hd =
+      ((J.symmetricPairingComplex K).homologyπ m).hom
+        ((J.symmetricPairingComplex K).addCommGrpCatCyclesMk _ (m - 1) (by simp) h) :=
+  (rfl)
+
 /-- The underlying pairing of the class of a closed symmetric pairing `b` is the class of `b`. -/
 theorem homologyMap_homotopyFixedPointsπ_strictSymmetricClass :
     (homologyMap ((J.pairingComplex K K).homotopyFixedPointsπ (J.pairingTranspose K K)
@@ -369,7 +379,7 @@ theorem homologyMap_homotopyFixedPointsπ_strictSymmetricClass :
 
 /-- In dimension `0` the Wu class of a closed symmetric pairing `b` is its diagonal,
 `[y] ↦ [b(y, y)]`. -/
-theorem wuClass_zero_strictSymmetricClass (hm : ((0 : ℕ) : ℤ) = m) (y : K.cycles p)
+theorem wuClass_zero_strictSymmetricClass_homologyπ (hm : ((0 : ℕ) : ℤ) = m) (y : K.cycles p)
     (h : J (b p p ⟨by omega⟩ (K.iCycles p y) (K.iCycles p y)) =
       b p p ⟨by omega⟩ (K.iCycles p y) (K.iCycles p y)) :
     J.wuClass K 0 hm hp (strictSymmetricClass b hb hd) (K.homologyπ p y) = .mk J _ h := by
@@ -380,7 +390,7 @@ theorem wuClass_zero_strictSymmetricClass (hm : ((0 : ℕ) : ℤ) = m) (y : K.cy
 
 /-- In positive dimension the Wu class of a closed symmetric pairing vanishes: the Wu class
 only sees the higher coherences of a symmetric structure. -/
-theorem wuClass_succ_strictSymmetricClass (n : ℕ) (hm : ((n + 1 : ℕ) : ℤ) = m) :
+theorem wuClass_succ_strictSymmetricClass_eq_zero (n : ℕ) (hm : ((n + 1 : ℕ) : ℤ) = m) :
     J.wuClass K (n + 1) hm hp (strictSymmetricClass b hb hd) = 0 :=
   moduleCat_linearMap_ext_homologyπ fun y ↦ by
     rw [strictSymmetricClass, wuClass_homologyπ_homologyπ, LinearMap.zero_apply,
@@ -407,12 +417,21 @@ def symmetricFormClass : (J.symmetricPairingComplex K).homology 0 :=
     (d_formPairing_eq_zero b hd (fun x y ↦ by
       rw [← hb, formTranspose_apply, hd, map_zero]) _)
 
+/-- The class of a symmetric form `b` is the class of the closed symmetric pairing given by `b` in
+degrees `(0, 0)`. The hypotheses `hb'` and `hd'` always hold; they are needed to state the
+equation. -/
+theorem symmetricFormClass_def
+    (hb' : ((J.pairingTranspose K K).f 0).hom (J.formPairing K K b) = J.formPairing K K b)
+    (hd' : ((J.pairingComplex K K).d 0 (0 - 1)).hom (J.formPairing K K b) = 0) :
+    symmetricFormClass b hb hd = strictSymmetricClass (J.formPairing K K b) hb' hd' :=
+  (rfl)
+
 /-- **The Wu class of a symmetric form** is its diagonal `[y] ↦ [b(y, y)]`. -/
-theorem wuClass_symmetricFormClass (y : K.cycles 0)
+theorem wuClass_symmetricFormClass_homologyπ (y : K.cycles 0)
     (h : J (b (K.iCycles 0 y) (K.iCycles 0 y)) = b (K.iCycles 0 y) (K.iCycles 0 y)) :
     J.wuClass K 0 Nat.cast_zero (add_zero 0) (symmetricFormClass b hb hd) (K.homologyπ 0 y) =
       .mk J _ h := by
-  rw [symmetricFormClass, wuClass_zero_strictSymmetricClass]
+  rw [symmetricFormClass, wuClass_zero_strictSymmetricClass_homologyπ]
   · congr 1
     exact formPairing_apply ..
   · rwa [formPairing_apply]
@@ -427,12 +446,12 @@ theorem wuClass_symmetricFormClass_eq_zero_iff :
   · intro h x hx
     have := LinearMap.congr_fun h
       (K.homologyπ 0 (K.moduleCatCyclesMk x (-1) (by simp) hx))
-    rw [wuClass_symmetricFormClass _ _ _ _ (hbs _), LinearMap.zero_apply,
+    rw [wuClass_symmetricFormClass_homologyπ _ _ _ _ (hbs _), LinearMap.zero_apply,
       TateZero.mk_eq_zero_iff, K.iCycles_moduleCatCyclesMk] at this
     exact this
   · intro h
     refine moduleCat_linearMap_ext_homologyπ fun y ↦ ?_
-    rw [wuClass_symmetricFormClass _ _ _ _ (hbs _), LinearMap.zero_apply,
+    rw [wuClass_symmetricFormClass_homologyπ _ _ _ _ (hbs _), LinearMap.zero_apply,
       TateZero.mk_eq_zero_iff]
     exact h _ (K.moduleCat_d_iCycles_apply _ _ y)
 
@@ -456,6 +475,20 @@ def singleFormClass :
       simpa using DFunLike.congr_fun (LinearMap.congr_fun hb _) _)
     (by simp)
 
+/-- The class of a form `b` on `P` is the class of the form on the term of degree `0` of the complex
+with `P` in degree `0` which corresponds to `b`. The hypotheses `hb'` and `hd'` always hold; they
+are needed to state the equation. -/
+theorem singleFormClass_def
+    (hb' : J.formTranspose (J.formDualMap (singleObjXSelf (down ℤ) 0 P).hom.hom ∘ₗ b ∘ₗ
+        (singleObjXSelf (down ℤ) 0 P).hom.hom) =
+      J.formDualMap (singleObjXSelf (down ℤ) 0 P).hom.hom ∘ₗ b ∘ₗ
+        (singleObjXSelf (down ℤ) 0 P).hom.hom)
+    (hd' : ∀ x y, (J.formDualMap (singleObjXSelf (down ℤ) 0 P).hom.hom ∘ₗ b ∘ₗ
+      (singleObjXSelf (down ℤ) 0 P).hom.hom)
+        ((((single (ModuleCat.{v} R) (down ℤ) 0).obj P).d 1 0).hom x) y = 0) :
+    singleFormClass b hb = symmetricFormClass _ hb' hd' :=
+  (rfl)
+
 /-- **The Wu class of a form `b` on `P`** is its diagonal `x ↦ [b(x, x)]`, for the identification of
 `P` with the homology of the complex with `P` in degree `0`. -/
 theorem wuClass_singleFormClass (x : P) (h : J (b x x) = b x x) :
@@ -477,8 +510,8 @@ theorem wuClass_singleFormClass (x : P) (h : J (b x x) = b x x) :
         (((single (ModuleCat.{v} R) (down ℤ) 0).obj P).iCycles 0
           ((singleObjCyclesSelfIso (down ℤ) 0 P).inv x)) = b x x := by
     simpa using congr(b $hx' $hx')
-  rw [hx, singleFormClass, wuClass_symmetricFormClass _ _ _ _ (key ▸ h)]
-  congr 1
+  rw [hx, singleFormClass, wuClass_symmetricFormClass_homologyπ _ _ _ _ (by rw [key]; exact h)]
+  simp only [key]
 
 /-- **The Wu class of a form `b` on `P` vanishes exactly when `b` is even on the diagonal**, that is
 when all the values `b(x, x)` are norms `a + J a`. In particular it vanishes for alternating

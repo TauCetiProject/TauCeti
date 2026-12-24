@@ -657,6 +657,24 @@ theorem pairingComplex_inv (e₁ : HomotopyEquiv K' K) (e₂ : HomotopyEquiv L' 
 
 end HomotopyEquiv
 
+namespace ChainComplex
+
+/-- In a complex of abelian groups, the differential of `X^{hC₂}` sends the family `(x, 0, 0, …)` of
+an element `x` fixed by the involution to `(d x, 0, 0, …)`. -/
+lemma addCommGrpCat_d_homotopyFixedPointsι_apply {X : ChainComplex AddCommGrpCat.{v} ℤ} {T : X ⟶ X}
+    (hT : T ≫ T = 𝟙 X) {n m : ℤ} {x : X.X n} (hx : (T.f n).hom x = x) :
+    ((X.homotopyFixedPoints T hT).d n m).hom ((X.homotopyFixedPointsι T hT n).hom x) =
+      (X.homotopyFixedPointsι T hT m).hom ((X.d n m).hom x) := by
+  -- Apply the statement for morphisms to the inclusion of the subgroup of fixed elements, written
+  -- as a kernel.
+  have key := comp_homotopyFixedPointsι_d (m := m) (hT := hT)
+    (AddCommGrpCat.ofHom ((T.f n).hom - AddMonoidHom.id _).ker.subtype) (by
+      ext ⟨a, ha⟩
+      simpa [AddMonoidHom.mem_ker, sub_eq_zero] using ha)
+  simpa using ConcreteCategory.congr_hom key ⟨x, by simp [AddMonoidHom.mem_ker, hx]⟩
+
+end ChainComplex
+
 namespace TauCeti.ModuleWithInvolution
 
 variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]

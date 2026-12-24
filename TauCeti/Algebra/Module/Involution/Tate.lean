@@ -121,17 +121,13 @@ theorem mk_eq_mk_iff {m n : M} (hm : J m = m) (hn : J n = n) :
 
 /-- The class of a norm is zero. -/
 @[simp]
-theorem mk_add_apply (n : M) (h : J (n + J n) = n + J n) : mk J (n + J n) h = 0 :=
+theorem mk_add_apply_eq_zero (n : M) (h : J (n + J n) = n + J n) : mk J (n + J n) h = 0 :=
   (mk_eq_zero_iff h).2 ⟨n, rfl⟩
-
-/-- A norm `n + J n` is symmetric. -/
-theorem apply_add_apply (n : M) : J (n + J n) = n + J n := by
-  rw [map_add, apply_apply, add_comm]
 
 /-- **The universal property of `H_T⁰(C₂; M)`.** An additive map on the symmetric elements which
 vanishes on norms descends to the Tate group. -/
 def lift {A : Type*} [AddCommMonoid A] (f : J.toAddMonoidHom.eqLocus (AddMonoidHom.id M) →+ A)
-    (hf : ∀ n, f ⟨n + J n, apply_add_apply n⟩ = 0) : J.TateZero →+ A :=
+    (hf : ∀ n, f ⟨n + J n, J.apply_add_apply n⟩ = 0) : J.TateZero →+ A :=
   QuotientAddGroup.lift _ f fun ⟨m, hm⟩ h ↦ by
     obtain ⟨n, rfl⟩ := AddSubgroup.mem_addSubgroupOf.1 h
     exact hf n
@@ -139,7 +135,7 @@ def lift {A : Type*} [AddCommMonoid A] (f : J.toAddMonoidHom.eqLocus (AddMonoidH
 @[simp]
 theorem lift_mk {A : Type*} [AddCommMonoid A]
     (f : J.toAddMonoidHom.eqLocus (AddMonoidHom.id M) →+ A)
-    (hf : ∀ n, f ⟨n + J n, apply_add_apply n⟩ = 0) {m : M} (hm : J m = m) :
+    (hf : ∀ n, f ⟨n + J n, J.apply_add_apply n⟩ = 0) {m : M} (hm : J m = m) :
     lift f hf (mk J m hm) = f ⟨m, hm⟩ :=
   (rfl)
 
@@ -152,23 +148,18 @@ theorem addMonoidHom_ext {A : Type*} [AddZeroClass A] {f g : J.TateZero →+ A}
 
 /-! ### The Tate-diagonal action -/
 
-/-- The operation `r ⊗ r` preserves symmetric elements. -/
-theorem apply_smul_secondAction_self {m : M} (hm : J m = m) (r : R) :
-    J (r • J.secondAction r m) = r • J.secondAction r m := by
-  rw [apply_smul_secondAction, hm]
-
 variable (J) in
 /-- The Tate-diagonal operation `[m] ↦ [(r ⊗ r) m]` on `H_T⁰(C₂; M)`. -/
 private def diagonalSMul (r : R) : J.TateZero →+ J.TateZero :=
   lift
-    { toFun m := mk J (r • J.secondAction r (m : M)) (apply_smul_secondAction_self m.property r)
+    { toFun m := mk J (r • J.secondAction r (m : M)) (J.apply_smul_secondAction_self m.property r)
       map_zero' := by simp
       map_add' m n := by simp [← mk_add] }
     fun n ↦ (mk_eq_zero_iff _).2 ⟨r • J.secondAction r n, by simp⟩
 
 private theorem diagonalSMul_mk (r : R) (m : M) (hm : J m = m) :
     diagonalSMul J r (mk J m hm) =
-      mk J (r • J.secondAction r m) (apply_smul_secondAction_self hm r) :=
+      mk J (r • J.secondAction r m) (J.apply_smul_secondAction_self hm r) :=
   rfl
 
 /-- `R` acts on `H_T⁰(C₂; M)` through the Tate-diagonal action `r • [m] = [(r ⊗ r) m]`. It is
@@ -198,8 +189,9 @@ additive in `r` because `(r ⊗ s + s ⊗ r) m` is a norm when `m` is symmetric.
     induction x with | mk m hm => exact (diagonalSMul_mk ..).trans (by simp)
 
 /-- **The Tate-diagonal action** on classes: `r • [m] = [(r ⊗ r) m]`. -/
+@[simp]
 theorem smul_mk (r : R) {m : M} (hm : J m = m) :
-    r • mk J m hm = mk J (r • J.secondAction r m) (apply_smul_secondAction_self hm r) :=
+    r • mk J m hm = mk J (r • J.secondAction r m) (J.apply_smul_secondAction_self hm r) :=
   diagonalSMul_mk r m hm
 
 /-- The group `H_T⁰(C₂; M)` is killed by `2`: twice a symmetric element is its norm. -/
@@ -256,7 +248,7 @@ def tateZeroCongr (e : J.Equiv K) : J.TateZero ≃ₗ[R] K.TateZero where
   map_smul' r x := by
     induction x with | mk m hm =>
     rw [TateZero.smul_mk]
-    exact (tateZeroMap_mk e _).trans (by simp [tateZeroMap_mk, TateZero.smul_mk])
+    exact (tateZeroMap_mk e _).trans (by simp [tateZeroMap_mk])
 
 @[simp]
 theorem tateZeroCongr_mk (e : J.Equiv K) {m : M} (hm : J m = m) :
