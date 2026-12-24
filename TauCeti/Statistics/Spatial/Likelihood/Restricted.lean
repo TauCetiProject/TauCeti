@@ -192,9 +192,8 @@ theorem remlLogLik_smul_lt (hS : S.PosDef) (hX : Function.Injective X.mulVec)
   set m := (Fintype.card ι : ℝ) - Fintype.card κ
   -- the strict minimum of `σ ↦ m log σ + m (Q / m) / σ` at `σ = Q / m`
   have h := Real.mul_log_add_lt_mul_log_add_mul_div hm (div_pos hQ0 hm) hs hne
-  have h2 : m * (Q / m) / s = Q / s := by field_simp
-  have h3 : Q / (Q / m) = m := by field_simp
-  rw [h3]
+  rw [mul_div_cancel₀ Q hm.ne'] at h
+  rw [div_div_cancel₀ hQ0.ne']
   linarith
 
 /-- **Data without residual.** For `y = 𝐗β`, with `𝐗` of full column rank `q < n`, the restricted

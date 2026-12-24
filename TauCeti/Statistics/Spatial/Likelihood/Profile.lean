@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Statistics.Spatial.Kriging.ClosedForm
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.SpecialFunctions.Log.SubMulLog
 
 /-!
@@ -81,9 +82,9 @@ theorem isMaxOn_gaussianLikelihood_profile {X : Matrix ι κ ℝ}
   have hlog (β : κ → ℝ) {σ2 : ℝ} (hσ : 0 < σ2) : Real.log (L β σ2) =
       -(n / 2) * Real.log (2 * Real.pi) - Real.log R.det / 2 -
         (n * Real.log σ2 + Q β / σ2) / 2 := by
-    simp only [L, Probability.log_multivariateGaussianPDFReal_smul hσ hR.det_pos,
-      ← WithLp.toLp_sub, toLpLin_toLp, EuclideanSpace.inner_toLp_toLp, star_trivial, Q, n,
-      dotProduct_comm]
+    simp only [L, Q, n]
+    rw [Probability.log_multivariateGaussianPDFReal_smul hσ hR.det_pos, ← WithLp.toLp_sub,
+      real_inner_comm, inner_toEuclideanLin_toLp_eq_dotProduct_mulVec]
     field_simp
     ring
   have hpos (β : κ → ℝ) {σ2 : ℝ} (hσ : 0 < σ2) : 0 < L β σ2 :=
@@ -91,7 +92,7 @@ theorem isMaxOn_gaussianLikelihood_profile {X : Matrix ι κ ℝ}
       (by rw [det_smul]; exact mul_pos (pow_pos hσ _) hR.det_pos) _ _
   have hβle (β : κ → ℝ) {σ2 : ℝ} (hσ : 0 < σ2) : n * s2 / σ2 ≤ Q β / σ2 :=
     hQs ▸ div_le_div_of_nonneg_right (dotProduct_inv_mulVec_gls_residual_le hR hX y β) hσ.le
-  have hQs2 : Q βh / s2 = n := by rw [hQs, mul_div_assoc, div_self hs2.ne', mul_one]
+  have hQs2 : Q βh / s2 = n := div_div_cancel₀ hQ.ne'
   have hmax : Real.log (L βh s2) =
       -(n / 2) * Real.log (2 * Real.pi) - Real.log R.det / 2 - (n * Real.log s2 + n) / 2 := by
     rw [hlog βh hs2, hQs2]

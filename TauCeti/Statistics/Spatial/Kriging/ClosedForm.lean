@@ -132,12 +132,10 @@ theorem dotProduct_inv_mulVec_sub_mulVec_eq_add {K : Matrix ι ι R}
   have hcross (δ : κ → R) : (X *ᵥ δ) ⬝ᵥ (K⁻¹ *ᵥ r) = 0 := by
     rw [dotProduct_comm, ← dotProduct_transpose_mulVec, hr, hb,
       transpose_mulVec_inv_mulVec_gls_residual h, dotProduct_zero]
-  have hcross' (δ : κ → R) : r ⬝ᵥ (K⁻¹ *ᵥ (X *ᵥ δ)) = 0 := by
-    rw [← dotProduct_transpose_mulVec, hK.eq, hcross]
   have hsum : y - X *ᵥ β = r + X *ᵥ (b - β) := by
     rw [hr, mulVec_sub, sub_add_sub_cancel]
-  rw [hsum, mulVec_add, add_dotProduct, dotProduct_add, dotProduct_add, hcross, hcross',
-    add_zero, zero_add]
+  rw [hsum, hK.add_dotProduct_mulVec_add, hK.dotProduct_mulVec_comm (x := r) (y := X *ᵥ (b - β)),
+    hcross, mul_zero, add_zero]
 
 /-- **Generalized least squares minimizes the `K⁻¹`-weighted residual sum of squares.** For a
 positive definite `K` and `𝐗` of full column rank, `β̂ = glsMatrix K 𝐗 *ᵥ y` satisfies
