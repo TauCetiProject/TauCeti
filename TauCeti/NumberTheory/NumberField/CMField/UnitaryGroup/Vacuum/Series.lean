@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Summable
 
 /-!
@@ -29,15 +28,8 @@ The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, 
 `|c(r(q))| ≤ [L : L ∩ r(q)⁻¹L]^{-M/2}` on the representatives
 (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
 
-This file also establishes the further properties of `rallisSeries`:
-* **Right invariance**: for the series itself this is `rallisSeries_mul_ofFinite` in
-  `AutomorphicFunction/TranslateSeries.lean`; the automorphic-form construction there
-  applies it to give `rallisSeriesAutomorphic` its level.
-* **Forms of type `e`**: the bounded automorphic function `rallisSeriesAutomorphic` built
-  from `F`, and its preservation of forms of type `e` and of level `J`
-  (`rallisSeriesAutomorphic_mem_formsOfType`, `rallisSeriesAutomorphic_mem_formsOfTypeOfLevel`),
-  are in `AutomorphicFunction/TranslateSeries.lean`, with the results on the series
-  (`rallisSeries_mul_ofFinite`, `infiniteConv_rallisSeries`) their proofs depend on.
+Beyond the basic properties above, this file establishes two further properties of
+`rallisSeries`:
 * **Multiplicativity** (`rallisSeries_union`): for `A₂` disjoint from `A₁ ∪ conj A₁`,
   `rallisSeries c (A₁ ∪ A₂) y = rallisSeries c A₁ (rallisSeries c A₂ y)`.
 * **Injectivity** (`eq_zero_of_rallisSeries_eq_zero_of_tsum_lt`, `eq_zero_of_rallisSeries_eq_zero`):
@@ -45,6 +37,10 @@ This file also establishes the further properties of `rallisSeries`:
   `X² + X + 1` and `X² + 1`, `2n < M`, `‖c‖ ≤ vacuumCoeffNorm M` on `G_f^A`, `3/4 < ‖c 1‖` and
   `c` is multiplicative on disjoint supports and right-invariant under `K₀ ∩ G_f^A`,
   `rallisSeries c A y = 0` forces `y = 0` on bounded functions fixed by `K₀ ∩ G_f^A`.
+
+The right invariance of the series (`rallisSeries_mul_ofFinite`) and the automorphic-form
+construction built from it (`rallisSeriesAutomorphic`, with its preservation of forms of
+type `e` and of level `J`) are in `AutomorphicFunction/TranslateSeries.lean`.
 
 With `c` the vacuum coefficient `(b(det g)·Δ(g)^M)⁻¹`, whose modulus is `[L : L ∩ g⁻¹L]^{-M/2}`,
 this is the series of translates used in the unramified part of the Rallis inner product formula
@@ -58,8 +54,7 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean, commit
 `New.SiegelWeil.rallisSeries`, `New.SiegelWeil.tendstoUniformly_rallisSeries`,
 `New.SiegelWeil.norm_rallisSeries_le`, `New.SiegelWeil.continuous_rallisSeries` and
 `New.SiegelWeil.rallisSeries_comp_mul_left` of `src/Lib/SiegelWeil/UnramifiedSeries/`.
-`New.SiegelWeil.exists_form_eq_rallisSeries`
-and `New.SiegelWeil.eq_zero_of_rallisSeries_eq_zero` are adapted from the same source.
+`New.SiegelWeil.eq_zero_of_rallisSeries_eq_zero` is adapted from the same source.
 `rallisSeries_union` and `rallisSeries_const` are adapted from
 leanprover-community/riemann-hypothesis at bc0e48a9c6,
 `src/Lib/SiegelWeil/UnramifiedSeries/RallisSeries.lean` (`New.SiegelWeil.rallisSeries_union`,
@@ -69,9 +64,8 @@ leanprover-community/riemann-hypothesis at bc0e48a9c6,
 public section
 noncomputable section
 
-open BoundedContinuousFunction IsDedekindDomain IsDedekindDomain.HeightOneSpectrum MeasureTheory
-  NumberField
-open scoped ComplexConjugate ENNReal NumberField.AdeleRing
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
+open scoped NumberField.AdeleRing
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
