@@ -65,9 +65,8 @@ and the smaller positive powers carry it into `β`. -/
 theorem firstReturnInl_apply_eq_iff {a b : α} : σ.firstReturnInl a = b ↔
     ∃ n, 0 < n ∧ (σ ^ n) (.inl a) = .inl b ∧
       ∀ i, 0 < i → i < n → ¬ ((σ ^ i) (.inl a)).isLeft := by
-  have hrange (x : α ⊕ β) : x ∈ Set.range Sum.inl ↔ x.isLeft := by
-    cases x <;> simp
-  simp only [firstReturnInl, Injective.inducedPerm_apply_eq_iff, hrange, coe_pow]
+  simp only [firstReturnInl, Injective.inducedPerm_apply_eq_iff, Set.range_inl,
+    Set.mem_ofPred_eq, coe_pow]
 
 /-- When `σ` carries `inl a` to a point of `α`, that point is the first return. -/
 theorem firstReturnInl_apply_of_apply_inl {a b : α} (h : σ (.inl a) = .inl b) :

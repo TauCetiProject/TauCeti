@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.ContourMap
+public import TauCeti.Examples.Combinatorics.CombinatorialMap.SmallMaps
 
 /-!
 # Examples of contour maps of plane trees
@@ -21,21 +22,19 @@ public section
 
 namespace TauCeti.Examples.ContourMap
 
-open Equiv PlaneTree CombinatorialMap
+open Equiv PlaneTree CombinatorialMap SmallMaps
 
 /-- The single edge is the contour map of the plane tree with one edge. -/
-theorem isContourMap_singleEdge : (node () [leaf ()]).IsContourMap
-    (ofFacePerm (finRotate (2 * 1))
-      (swap 0 1) (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)) where
+theorem isContourMap_singleEdge : (node () [leaf ()]).IsContourMap (n := 1) singleEdge where
   size_eq := by simp
-  facePerm_eq := by rw [facePerm_ofFacePerm]
+  facePerm_eq := by
+    rw [facePerm_def]
+    decide
   contourAddr_α i := by
-    rw [ofFacePerm_α]
-    fin_cases i <;> simp [contourAddr_def]
+    fin_cases i <;> simp [singleEdge, ofFinTwo, contourAddr_def]
 
 /-- The single edge is a tree. -/
-example : (ofFacePerm (finRotate (2 * 1))
-    (swap 0 1) (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)).IsTree :=
+example : singleEdge.IsTree :=
   isContourMap_singleEdge.isTree one_ne_zero
 
 /-- The loop has two faces, so it is not a tree. -/
@@ -50,7 +49,7 @@ def path : CombinatorialMap (Fin (2 * 2)) :=
     (swap 0 3 * swap 1 2) (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)
 
 /-- The path with two edges, rooted at its middle vertex. -/
-def cherry : CombinatorialMap (Fin (2 * 2)) :=
+@[expose] def cherry : CombinatorialMap (Fin (2 * 2)) :=
   ofFacePerm (finRotate (2 * 2))
     (swap 0 1 * swap 2 3) (isPerfectMatching_iff.2 ⟨by decide, by decide⟩)
 

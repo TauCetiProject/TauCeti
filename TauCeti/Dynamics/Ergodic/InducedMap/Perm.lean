@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.InducedMap.NextVisit
 import TauCeti.Dynamics.Ergodic.InducedMap.PeriodicPts
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 import TauCeti.Logic.Equiv.Set
 
 /-!
@@ -79,10 +80,7 @@ theorem sameCycle_inducedPerm_iff {x y : E} :
     exact Perm.sameCycle_pow_right.2 (.refl _ _)
   constructor
   · intro h
-    have hq : Quotient.mk (Perm.SameCycle.setoid σ) (ι x) = Quotient.mk _ (ι y) :=
-      h.apply_eq_of_apply_eq (f := fun z ↦ Quotient.mk (Perm.SameCycle.setoid σ) (ι z))
-        fun z ↦ Quotient.sound (hstep z).symm
-    exact Quotient.exact hq
+    exact h.map_of_forall_sameCycle_apply (g := ι) hstep
   · intro h
     obtain ⟨n, -, hn⟩ := h.exists_pos_pow_eq_of_mem_periodicPts (hσ x)
     rw [Perm.coe_pow] at hn

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Basic
+public import TauCeti.Examples.Combinatorics.CombinatorialMap.ContourMap
 import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 
 /-!
@@ -29,7 +30,7 @@ open Equiv Function Set
 
 namespace TauCeti.Examples.SuccessorClosure
 
-open CombinatorialMap
+open CombinatorialMap ContourMap SmallMaps
 
 /-! ### General facts -/
 
@@ -70,45 +71,31 @@ theorem closureMap_σ_false_of_two_steps {n : ℕ} {M : CombinatorialMap (Fin n)
 
 /-! ### One edge -/
 
-/-- The single edge: the dart `0` leaves the root and the dart `1` leaves the child. -/
-def edgeTree : CombinatorialMap (Fin 2) where
-  σ := 1
-  α := swap 0 1
-  α_involutive := by unfold Involutive; decide
-  α_free := by decide
-
-/-- The face permutation of the single edge. -/
-theorem facePerm_edgeTree : edgeTree.facePerm = finRotate 2 := by
-  rw [facePerm_def]
-  decide
-
 /-- The labels `0` at the root and `1` at the child. -/
 def edgeLabel : Fin 2 → ℤ := ![0, 1]
 
 /-- The successor of the corner of the child is the corner of the root, which has no successor. -/
-theorem closureSucc_edgeTree (d : Fin 2) :
-    edgeTree.closureSucc edgeLabel univ d = ![none, some 0] d := by
+theorem closureSucc_singleEdge (d : Fin 2) :
+    singleEdge.closureSucc edgeLabel univ d = ![none, some 0] d := by
   fin_cases d
   · refine closureSucc_eq_none_iff_forall_faceOf.2 fun d' _ _ ↦ ?_
     fin_cases d' <;> decide
-  · exact closureSucc_eq_some_iff.2 ⟨1, one_pos, by rw [facePerm_edgeTree]; decide,
+  · exact closureSucc_eq_some_iff.2 ⟨1, one_pos,
+      by rw [isContourMap_singleEdge.facePerm_eq]; decide,
       ⟨mem_univ _, by decide⟩, by omega⟩
 
 /-- The closure of the single edge with both corners active. -/
 noncomputable def edgeClosure : CombinatorialMap (↥(univ : Set (Fin 2)) × Bool) :=
-  edgeTree.closureMap edgeLabel univ (mapsTo_univ _ _)
+  singleEdge.closureMap edgeLabel univ (mapsTo_univ _ _)
 
 -- The labels satisfy the unit-drop condition.
-example : edgeTree.IsUnitDrop edgeLabel univ := isUnitDrop_univ_iff.2 (by decide)
+example : singleEdge.IsUnitDrop edgeLabel univ := isUnitDrop_univ_iff.2 (by decide)
 
 /-- The closure of the single edge has three vertices. -/
 theorem vertexCount_edgeClosure : edgeClosure.vertexCount = 3 := by
-  have hV : edgeTree.vertexCount = 2 := by
-    rw [vertexCount_def, edgeTree, orbitCount_one, Nat.card_fin]
-  have hF : edgeTree.faceCount = 1 := by
-    rw [faceCount_def, facePerm_edgeTree]
-    simp [orbitCount_finRotate]
-  rw [edgeClosure, vertexCount_closureMap_univ, hV, hF]
+  rw [edgeClosure, vertexCount_closureMap_univ, isContourMap_singleEdge.vertexCount_eq one_ne_zero,
+    isContourMap_singleEdge.faceCount_eq_one one_ne_zero]
+  simp
 
 /-- The closure of the single edge has two edges. -/
 theorem edgeCount_edgeClosure : edgeClosure.edgeCount = 2 := by
@@ -118,7 +105,8 @@ theorem edgeCount_edgeClosure : edgeClosure.edgeCount = 2 := by
 example : edgeClosure.IsPlanar ∧ edgeClosure.faceCount = 1 := by
   obtain ⟨hconn, hpos, hle⟩ : edgeClosure.IsConnected ∧ 0 < edgeClosure.faceCount ∧
       (edgeClosure.vertexCount : ℤ) - edgeClosure.edgeCount + edgeClosure.faceCount ≤ 2 :=
-    isConnected_closureMap_univ_of_finRotate (by decide) facePerm_edgeTree edgeLabel
+    isConnected_closureMap_univ_of_finRotate (by decide) isContourMap_singleEdge.facePerm_eq
+      edgeLabel
   rw [isPlanar_iff, eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount]
   rw [vertexCount_edgeClosure, edgeCount_edgeClosure] at *
   exact ⟨⟨hconn, by omega⟩, by omega⟩
@@ -127,17 +115,18 @@ example : edgeClosure.faceDegree (⟨0, mem_univ _⟩, true) = 4 := by
   have hφ (d : Fin 2) (b : Bool) : edgeClosure.facePerm (⟨d, mem_univ d⟩, b) =
       edgeClosure.σ (⟨d, mem_univ d⟩, !b) := by
     rw [facePerm_apply, edgeClosure, closureMap_α_apply]
-  have harrive := closureMap_σ_of_unique_arrival (M := edgeTree) (ℓ := edgeLabel)
+  have harrive := closureMap_σ_of_unique_arrival (M := singleEdge) (ℓ := edgeLabel)
     (mapsTo_univ _ _) (d := ⟨0, mem_univ _⟩) (i := ⟨1, mem_univ _⟩)
-    (by simp only [closureSucc_edgeTree]; decide)
+    (by simp only [closureSucc_singleEdge]; decide)
   have h₀ : edgeClosure.facePerm (⟨0, mem_univ _⟩, true) = (⟨0, mem_univ _⟩, false) :=
-    (hφ 0 true).trans <| closureMap_σ_false_of_two_steps facePerm_edgeTree (closureSucc_edgeTree 0)
-      (closureSucc_edgeTree 0) (by decide) (by rw [closureSucc_edgeTree]; decide)
+    (hφ 0 true).trans <| closureMap_σ_false_of_two_steps isContourMap_singleEdge.facePerm_eq
+      (closureSucc_singleEdge 0) (closureSucc_singleEdge 0) (by decide)
+      (by rw [closureSucc_singleEdge]; decide)
   have h₁ : edgeClosure.facePerm (⟨0, mem_univ _⟩, false) = (⟨1, mem_univ _⟩, false) :=
     (hφ 0 false).trans harrive.1
   have h₂ : edgeClosure.facePerm (⟨1, mem_univ _⟩, false) = (⟨1, mem_univ _⟩, true) := by
     refine (hφ 1 false).trans ((closureMap_σ_true_eq_true_iff _).2 ⟨rfl, fun i _ ↦ ?_⟩)
-    rw [closureSucc_edgeTree]
+    rw [closureSucc_singleEdge]
     revert i
     decide
   have h₃ : edgeClosure.facePerm (⟨1, mem_univ _⟩, true) = (⟨0, mem_univ _⟩, true) :=
@@ -147,19 +136,6 @@ example : edgeClosure.faceDegree (⟨0, mem_univ _⟩, true) = 4 := by
   simp
 
 /-! ### The cherry -/
-
-/-- The cherry in contour order: the darts `0` and `2` leave the root, the darts `1` and `3` leave
-the two children. -/
-def cherry : CombinatorialMap (Fin 4) where
-  σ := swap 0 2
-  α := swap 0 1 * swap 2 3
-  α_involutive := by unfold Involutive; decide
-  α_free := by decide
-
-/-- The contour of the cherry. -/
-theorem facePerm_cherry : cherry.facePerm = finRotate 4 := by
-  rw [facePerm_def]
-  decide
 
 /-- The labels `0` at the root and `1` at the two children. -/
 def cherryLabel : Fin 4 → ℤ := ![0, 1, 0, 1]
@@ -171,11 +147,11 @@ theorem closureSucc_cherry (d : Fin 4) :
   fin_cases d
   · refine closureSucc_eq_none_iff_forall_faceOf.2 fun d' _ _ ↦ ?_
     fin_cases d' <;> decide
-  · exact closureSucc_eq_some_iff.2 ⟨1, one_pos, by rw [facePerm_cherry]; decide,
+  · exact closureSucc_eq_some_iff.2 ⟨1, one_pos, by rw [isContourMap_cherry.facePerm_eq]; decide,
       ⟨mem_univ _, by decide⟩, by omega⟩
   · refine closureSucc_eq_none_iff_forall_faceOf.2 fun d' _ _ ↦ ?_
     fin_cases d' <;> decide
-  · exact closureSucc_eq_some_iff.2 ⟨1, one_pos, by rw [facePerm_cherry]; decide,
+  · exact closureSucc_eq_some_iff.2 ⟨1, one_pos, by rw [isContourMap_cherry.facePerm_eq]; decide,
       ⟨mem_univ _, by decide⟩, by omega⟩
 
 /-- The closure of the cherry with all corners active. -/
@@ -201,7 +177,7 @@ theorem σ_cherryClosure (d : Fin 4) (b : Bool) : cherryClosure.σ (cherryDart d
       cherry.closureSucc cherryLabel univ i' = none ∧ (finRotate 4).symm^[2] i = i' ∧
       cherry.closureSucc cherryLabel univ ((finRotate 4).symm i) ≠ none) :
       cherryClosure.σ (cherryDart i false) = cherryDart i' false :=
-    closureMap_σ_false_of_two_steps facePerm_cherry h.1 h.2.1 h.2.2.1 h.2.2.2
+    closureMap_σ_false_of_two_steps isContourMap_cherry.facePerm_eq h.1 h.2.1 h.2.2.1 h.2.2.2
   have harrive (d i : Fin 4)
       (h : ∀ i', cherry.closureSucc cherryLabel univ i' = some (cherry.σ d) ↔ i' = i) :
       cherryClosure.σ (cherryDart d true) = cherryDart i false ∧
@@ -211,7 +187,10 @@ theorem σ_cherryClosure (d : Fin 4) (b : Bool) : cherryClosure.σ (cherryDart d
       (h : ∀ i, cherry.closureSucc cherryLabel univ i ≠ some d) :
       cherryClosure.σ (cherryDart d true) = cherryDart d true :=
     (closureMap_σ_true_eq_true_iff _).2 ⟨hd.symm, fun i _ ↦ by rw [hd]; exact h i⟩
-  simp only [closureSucc_cherry] at hnone harrive hleaf
+  have hσ : cherry.σ = swap 0 2 := by
+    rw [cherry, ofFacePerm_σ]
+    decide
+  simp only [closureSucc_cherry, hσ] at hnone harrive hleaf
   fin_cases d <;> cases b
   · exact hnone 0 2 (by decide)
   · exact (harrive 0 1 (by decide)).1
@@ -230,14 +209,9 @@ theorem facePerm_cherryClosure (d : Fin 4) (b : Bool) :
 
 /-- The closure of the cherry has four vertices. -/
 theorem vertexCount_cherryClosure : cherryClosure.vertexCount = 4 := by
-  have hV : 2 * cherry.vertexCount = 6 := by
-    rw [vertexCount_def, Perm.mul_orbitCount_of_pow_prime_eq_one (p := 2) (by decide)]
-    decide
-  have hF : cherry.faceCount = 1 := by
-    rw [faceCount_def, facePerm_cherry]
-    simp [orbitCount_finRotate]
-  rw [cherryClosure, vertexCount_closureMap_univ, hF]
-  omega
+  rw [cherryClosure, vertexCount_closureMap_univ, isContourMap_cherry.vertexCount_eq two_ne_zero,
+    isContourMap_cherry.faceCount_eq_one two_ne_zero]
+  simp
 
 /-- The closure of the cherry has four edges. -/
 theorem edgeCount_cherryClosure : cherryClosure.edgeCount = 4 := by
@@ -247,7 +221,7 @@ theorem edgeCount_cherryClosure : cherryClosure.edgeCount = 4 := by
 example : cherryClosure.IsPlanar ∧ cherryClosure.faceCount = 2 := by
   obtain ⟨hconn, hpos, hle⟩ : cherryClosure.IsConnected ∧ 0 < cherryClosure.faceCount ∧
       (cherryClosure.vertexCount : ℤ) - cherryClosure.edgeCount + cherryClosure.faceCount ≤ 2 :=
-    isConnected_closureMap_univ_of_finRotate (by decide) facePerm_cherry cherryLabel
+    isConnected_closureMap_univ_of_finRotate (by decide) isContourMap_cherry.facePerm_eq cherryLabel
   obtain ⟨k, hk⟩ := cherryClosure.even_eulerChar
   rw [isPlanar_iff]
   rw [eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount] at *
@@ -269,12 +243,12 @@ example : cherryClosure.faceDegree (cherryDart 0 false) = 4 := by
 -- The root has two corners, and the arcs of the two leaves arrive there: its degree is `2 + 2`.
 example : cherryClosure.vertexDegree (cherryDart 0 true) = 4 := by
   have hdeg : cherry.vertexDegree 0 = 2 := by
-    rw [vertexDegree_def]
-    exact minimalPeriod_eq_prime (p := 2) (by decide) (by decide)
+    simp [isContourMap_cherry.vertexDegree_eq]
   have harrive : {i | i ∈ univ ∧ ∃ j, cherry.closureSucc cherryLabel univ i = some j ∧
       cherry.vertexOf j = cherry.vertexOf 0} = {1, 3} := by
     ext i
-    have h20 : cherry.vertexOf 2 = cherry.vertexOf 0 := cherry.vertexOf_σ 0
+    have h20 : cherry.vertexOf 2 = cherry.vertexOf 0 :=
+      isContourMap_cherry.vertexOf_eq_vertexOf_iff.2 (by simp [PlaneTree.contourAddr_def])
     rw [mem_ofPred_eq, closureSucc_cherry]
     fin_cases i <;> simp [h20]
   rw [cherryClosure, cherryDart, vertexDegree_closureMap_true, hdeg, harrive,

@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Successor
 import TauCeti.Data.Set.Card
 import TauCeti.Dynamics.Ergodic.InducedMap.Perm
+import TauCeti.GroupTheory.Perm.ProdCongr
 
 /-!
 # The successor closure of a labelled map
@@ -451,13 +452,9 @@ theorem vertexOf_closureMap_eq_iff {x y : A × Bool} :
         (hf : M.faceOf (i : D) = M.faceOf i') :
         (M.closureMap ℓ A hA).vertexOf (i, false) = (M.closureMap ℓ A hA).vertexOf (i', false) := by
       have hcycle : (M.closureTurn ℓ A).SameCycle (i, false) (i', false) := by
-        rw [closureTurn, Injective.sameCycle_inducedPerm_iff]
-        obtain ⟨n, -, hn⟩ := (Perm.sameCycle_inv.2
-          (M.faceOf_eq_faceOf_iff.1 hf)).exists_pos_pow_eq_of_mem_periodicPts
-            (M.facePerm.symm.injective.mem_periodicPts _)
-        refine ⟨n, ?_⟩
-        rw [zpow_natCast, Perm.coe_pow, iterate_closureContour]
-        exact Prod.ext hn (hi.trans hi'.symm)
+        rw [closureTurn, Injective.sameCycle_inducedPerm_iff, closureContour,
+          Equiv.prodCongr_refl_right, Perm.sameCycle_prodCongrLeft_iff]
+        exact ⟨Perm.sameCycle_inv.2 (M.faceOf_eq_faceOf_iff.1 hf), hi.trans hi'.symm⟩
       exact hcycle.apply_eq_of_apply_eq (vertexOf_closureMap_closureTurn hA)
     -- every dart starts at the vertex of an end of one of these two kinds
     have hred (x : A × Bool) : (∃ d : A, M.closureCell ℓ A x = .inl (M.vertexOf d) ∧
@@ -505,16 +502,11 @@ theorem range_closureCell :
 one extra vertex for each face of `M` with an active corner. -/
 theorem vertexCount_closureMap : (M.closureMap ℓ A hA).vertexCount =
     (M.vertexOf '' A).ncard + (M.faceOf '' A).ncard := by
-  let f (v : (M.closureMap ℓ A hA).Vertex) : M.Vertex ⊕ M.Face := M.closureCell ℓ A v.out
-  have hf : Injective f := fun v w h ↦ by
-    rw [← vertexOf_out _ v, ← vertexOf_out _ w]
-    exact (vertexOf_closureMap_eq_iff hA).2 h
-  have hrange : range f = range (M.closureCell ℓ A) := by
-    refine Subset.antisymm (range_subset_iff.2 fun v ↦ ⟨v.out, rfl⟩)
-      (range_subset_iff.2 fun x ↦ ⟨(M.closureMap ℓ A hA).vertexOf x, ?_⟩)
-    exact (vertexOf_closureMap_eq_iff hA).1 (vertexOf_out _ _)
   have hcard : (M.closureMap ℓ A hA).vertexCount = (range (M.closureCell ℓ A)).ncard := by
-    rw [← natCard_vertex, ← Nat.card_range_of_injective hf, hrange, Nat.card_coe_set_eq]
+    have h := encard_image_eq_encard_image_of_eq_iff (f := (M.closureMap ℓ A hA).vertexOf)
+      (g := M.closureCell ℓ A) (I := univ) fun _ _ _ _ ↦ vertexOf_closureMap_eq_iff hA
+    rw [image_univ, image_univ, (vertexOf_surjective _).range_eq] at h
+    rw [← natCard_vertex, ← ncard_univ, ncard_def, h, ncard_def]
   rw [hcard, range_closureCell, ncard_union_eq disjoint_image_inl_image_inr (Set.toFinite _)
       (Set.toFinite _), ncard_image_of_injective _ Sum.inl_injective,
     ncard_image_of_injective _ Sum.inr_injective]
@@ -597,10 +589,8 @@ theorem isConnected_closureMap (hne : A.Nonempty)
     (hface : ∀ d ∈ A, ∀ d' ∈ A, M.faceOf d = M.faceOf d') : (M.closureMap ℓ A hA).IsConnected := by
   set Q := M.closureMap ℓ A hA
   let c (x : A × Bool) : Q.ConnectedComponent := Quotient.mk'' x
-  have hc {g : Perm (A × Bool)} (hg : g ∈ Q.cartographicGroup) (x : A × Bool) : c (g x) = c x := by
-    have horbit := MulAction.mem_orbit x (⟨g, hg⟩ : Q.cartographicGroup)
-    rw [Subgroup.smul_def, Perm.smul_def] at horbit
-    exact Quotient.sound' (MulAction.orbitRel_apply.2 horbit)
+  have hc {g : Perm (A × Bool)} (hg : g ∈ Q.cartographicGroup) (x : A × Bool) : c (g x) = c x :=
+    MulAction.orbitRel.Quotient.quotient_smul_eq (g := (⟨g, hg⟩ : Q.cartographicGroup)) (a := x)
   have hvertex {x y : A × Bool} (h : M.closureCell ℓ A x = M.closureCell ℓ A y) : c x = c y :=
     ((vertexOf_eq_vertexOf_iff _).1 ((vertexOf_closureMap_eq_iff hA).2 h)).apply_eq_of_apply_eq
       (hc Q.σ_mem_cartographicGroup)
