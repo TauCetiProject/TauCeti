@@ -15,7 +15,10 @@ import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 # Base change of irreducible polynomials over finite fields
 
 Let `k'` be a finite field and `k` a subfield, with `l = [k' : k]`, and let `P ∈ k[X]` be
-irreducible of degree `m` with a root `x` in an extension field `K` of `k'`. Put `d = gcd(m, l)`.
+irreducible of degree `m` with a root `x` in a ring `K` over `k`, which outside the Frobenius coset
+lemmas is also an algebra over `k'`. The results on minimal polynomials take `K` to be a domain and
+those on common roots only ask it to be nontrivial; the compatible tower `k → k' → K` is needed
+only for the two factorisation theorems. Put `d = gcd(m, l)`.
 
 Over `k'`, the minimal polynomial of `x` has degree `m / d`
 (`Irreducible.natDegree_minpoly_baseChange`), the `d` polynomials

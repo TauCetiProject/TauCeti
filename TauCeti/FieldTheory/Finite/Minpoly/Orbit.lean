@@ -54,8 +54,6 @@ polynomial be irreducible.
   `x ^ q ^ n = x` if and only if `deg P ∣ n`.
 * `Irreducible.pow_card_pow_natDegree_sub_one_eq_one`: a root of an irreducible `P` with
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
-* `TauCeti.FiniteField.isIntegral_of_aeval_eq_zero`: a root of a nonzero polynomial over a field
-  integral over `ℤ`, such as a finite field, is integral over every commutative ring acting on it.
 * `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
   `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
 * `TauCeti.FiniteField.notMem_range_algebraMap_of_orderOf_eq`: such an element with `r ≥ 2`
@@ -209,13 +207,6 @@ theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 
     (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl]
 
 end RootOfUnity
-
-/-- A root of a nonzero polynomial over a field `k` that is integral over `ℤ`, such as a finite
-field, is integral over every commutative ring acting on the algebra containing the root. -/
-theorem isIntegral_of_aeval_eq_zero {k K : Type*} [Field k] [Algebra.IsIntegral ℤ k] [Ring K]
-    [Algebra k K] {P : k[X]} (hP : P ≠ 0) (R : Type*) [CommRing R] [Algebra R K] {x : K}
-    (hx : aeval x P = 0) : IsIntegral R x :=
-  (isIntegral_trans (R := ℤ) (A := k) x (IsAlgebraic.isIntegral ⟨P, hP, hx⟩)).tower_top
 
 omit [Fintype k] in
 /-- For an irreducible polynomial `P ∈ k[X]` and a root `x : K` of `P` in a nontrivial `k`-algebra
