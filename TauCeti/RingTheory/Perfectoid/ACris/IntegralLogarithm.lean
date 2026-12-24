@@ -65,6 +65,12 @@ theorem logTeichmuller_add (x y : Additive (tateSubgroup O p)) :
     Submodule.coe_smul, smul_eq_mul, mu_eq, map_sub, map_one, map_mul]
   ring
 
+/-- The logarithm takes natural multiples of a Tate system to multiples of its logarithm. -/
+@[simp]
+theorem logTeichmuller_nsmul (n : ℕ) (x : Additive (tateSubgroup O p)) :
+    logTeichmuller p (n • x) = n • logTeichmuller p x :=
+  map_nsmul (AddMonoidHom.mk' (logTeichmuller p) (logTeichmuller_add p)) n x
+
 variable {ξ : _root_.WittVector p (PreTilt O p)}
 
 /-- In any principal presentation the intrinsic series gives the usual logarithm. -/
@@ -164,7 +170,6 @@ theorem frobeniusLift_tateLogarithm (x : T) :
     frobeniusLift p kerθ φ hφ (tateLogarithm p O x) = p * tateLogarithm p O x := by
   obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
   rw [tateLogarithm_tateModuleEquiv, frobeniusLift_logTeichmuller,
-    ← tateLogarithm_tateModuleEquiv p, map_nsmul, map_nsmul, nsmul_eq_mul,
-    tateLogarithm_tateModuleEquiv]
+    logTeichmuller_nsmul, nsmul_eq_mul]
 
 end TauCeti.periodPDEnvelopeOfIdeal.Completion
