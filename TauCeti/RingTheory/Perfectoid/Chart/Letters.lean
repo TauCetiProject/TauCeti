@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.Chart
 
+import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.WittVector.Teichmuller.Basic
@@ -44,6 +45,8 @@ the character orthogonality `sum_letterTeich_inv_pow` says that they sum to `1`.
 * `TauCeti.Perfectoid.Chart.sum_letterTeich_inv_pow`: character orthogonality, `Σ_i [i]⁻ⁿ` is the
   number `q` of letters if `q ∣ n` and `0` otherwise.
 * `TauCeti.Perfectoid.Chart.frobenius_letterTeich`: `φ [i] = [i ^ p]`.
+* `TauCeti.Perfectoid.Chart.isUnit_letterTeich_sub`: the lifts of two distinct letters differ by
+  a unit of `S`.
 
 ## Provenance
 
@@ -184,6 +187,21 @@ theorem frobenius_letterTeich [NeZero f] (i : Letter A p f) :
       c.letterTeich (letterFrob A p f i) := by
   rw [letterFrob_apply, map_pow, SubmonoidClass.coe_pow, coe_letterTeich,
     WittVector.frobenius_teichmuller]
+
+/-- When `A♭` is a domain, the Teichmüller lifts of two distinct letters differ by a unit of the
+ring `S` of the chart: `[i'] - [i]` is the image of a Witt vector over the field `𝔽_{p^f}` whose
+coefficient of index `0` is `i' - i ≠ 0`. -/
+theorem isUnit_letterTeich_sub [IsDomain (PreTilt A p)] {i i' : Letter A p f} (h : i' ≠ i) :
+    IsUnit (c.letterTeich i' - c.letterTeich i) := by
+  let := (isField_frobeniusFixedSubring (PreTilt A p) p c.f_ne_zero).toField
+  have hu : IsUnit (WittVector.teichmuller p (i' : frobeniusFixedSubring (PreTilt A p) p f) -
+      WittVector.teichmuller p (i : frobeniusFixedSubring (PreTilt A p) p f)) := by
+    refine WittVector.isUnit_of_coeff_zero_ne_zero _ ?_
+    rw [WittVector.sub_coeff_zero, WittVector.teichmuller_coeff_zero,
+      WittVector.teichmuller_coeff_zero, sub_ne_zero]
+    exact fun h' ↦ h (Units.ext h')
+  convert hu.map (c.seriesMapS.comp PowerSeries.C) using 1
+  simp [letterTeich]
 
 end Chart
 
