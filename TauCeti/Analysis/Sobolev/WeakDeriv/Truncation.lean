@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.Group.PosPart
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import Mathlib.Algebra.Order.Module.Basic
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.BumpFunction.TruncatedIdentity
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
@@ -41,16 +44,28 @@ Conversely a weak derivative can be reconstructed from truncations. Let `T n : �
 the identity on `[-n, n]` and suppose that every `T n ∘ u` has a weak derivative `Dn n`. These
 derivatives agree on the increasing regions `{|u| ≤ n}`, so they determine almost everywhere a
 single field `D` (`TauCeti.exists_forall_ae_eq_of_forall_truncation`,
-`TauCeti.ae_eq_of_forall_truncation`). If the `T n` are monotone and `u` and `D` are locally
-integrable, then `D` is the weak derivative of `u`
-(`TauCeti.hasWeakFDerivOn_of_forall_truncation`).
+`TauCeti.ae_eq_of_forall_ae_abs_le_imp_eq`). If `u` and `D` are locally integrable, and if `T n s`
+is `0` or at least `n` in absolute value for large `|s|`, then `D` is the weak derivative of `u`
+(`TauCeti.hasWeakFDerivOn_of_forall_truncation`). This covers monotone and compactly supported
+truncations (`TauCeti.hasWeakFDerivOn_of_forall_monotone_truncation`,
+`TauCeti.hasWeakFDerivOn_of_forall_hasCompactSupport_truncation`).
+
+Some condition on `T n s` for large `|s|` is needed, even for smooth `T n`. There is an integrable
+function `u` on `[0, 1]` that is smooth and nondecreasing on each gap of a null Cantor set, with
+total increase less than `1` over all the gaps and with values that are unbounded near the Cantor
+set, and there are smooth `T n` for which `T n ∘ u` is constant on all but finitely many gaps and
+agrees almost everywhere with a smooth function that goes from `T n 0` to `T n 1`. Extend `u` by `0`
+to the left and by `1` to the right. The derivative `D` of `u` on the gaps is integrable and is the
+field determined by the `T n ∘ u`, but its integral is less than `1`, so it is not the weak
+derivative of `u`.
 
 For a map `u` into a finite-dimensional space `F` the same is true with the compactly supported `C¹`
 functions `φ : F → ℝ` in place of truncations: if `φ ∘ u` has the weak derivative `Dφ(u) ∘ D` for
-every such `φ`, and `u` and `D` are locally integrable, then `D` is the weak derivative of `u`
-(`TauCeti.hasWeakFDerivOn_of_forall_hasCompactSupport`). Local integrability cannot be dropped:
-`x ↦ x⁻¹` on `ℝ` is not locally integrable, although its compositions with such `φ` are `C¹` up to
-the value at `0`.
+every such `φ` with `φ 0 = 0`, and `u` and `D` are locally integrable, then `D` is the weak
+derivative of `u` (`TauCeti.hasWeakFDerivOn_of_forall_hasCompactSupport`). The two integrability
+hypotheses cannot both be dropped: `x ↦ x⁻¹` on `ℝ` is not locally integrable, and neither is its
+derivative, although its compositions with such `φ` are `C¹` up to the value at `0`. Nor can that on
+`D` alone: `x ↦ |x| ^ (-1/2)` is locally integrable on `ℝ`, but its derivative is not.
 
 ## References
 
@@ -92,13 +107,8 @@ protected theorem HasWeakFDerivOn.max (hu : HasWeakFDerivOn μ Ω u Du)
     HasWeakFDerivOn μ Ω (fun x ↦ max (u x) (v x)) fun x ↦ if v x ≤ u x then Du x else Dv x := by
   refine (((hu.add hv).add (hu.sub hv).abs).const_smul (2⁻¹ : ℝ)).congr_ae (.of_forall fun x ↦ ?_)
     |>.congr_ae_deriv ?_
-  · rcases le_total (u x) (v x) with h | h
-    · simp only [Pi.smul_apply, Pi.add_apply, Pi.sub_apply, abs_of_nonpos (sub_nonpos.2 h),
-        max_eq_right h, smul_eq_mul]
-      ring
-    · simp only [Pi.smul_apply, Pi.add_apply, Pi.sub_apply, abs_of_nonneg (sub_nonneg.2 h),
-        max_eq_left h, smul_eq_mul]
-      ring
+  · simpa only [abs_sub_comm (v x), Pi.smul_apply, Pi.add_apply, Pi.sub_apply] using
+      (sup_eq_half_smul_add_add_abs_sub' ℝ (u x) (v x)).symm
   · filter_upwards [hu.ae_eq_on_eq hv] with x hx
     ext w
     rcases lt_trichotomy (u x) (v x) with h | h | h
@@ -163,9 +173,9 @@ theorem HasWeakFDerivOn.max_min_const (hu : HasWeakFDerivOn μ Ω u Du) (a b : �
 
 end Lattice
 
-/-! ### Reconstruction from truncations -/
+/-! ### The derivative field determined by truncations -/
 
-section Reconstruction
+section DerivativeField
 
 variable {u : E → ℝ} {D D' : E → E →L[ℝ] ℝ} {T : ℕ → ℝ → ℝ} {Dn : ℕ → E → E →L[ℝ] ℝ}
 
@@ -184,69 +194,14 @@ theorem exists_forall_ae_eq_of_forall_truncation (hT : ∀ n : ℕ, EqOn (T n) i
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- The field determined by the derivatives of the truncations is unique almost everywhere. -/
-theorem ae_eq_of_forall_truncation
+theorem ae_eq_of_forall_ae_abs_le_imp_eq
     (hD : ∀ n : ℕ, ∀ᵐ x ∂μ.restrict Ω, |u x| ≤ n → Dn n x = D x)
     (hD' : ∀ n : ℕ, ∀ᵐ x ∂μ.restrict Ω, |u x| ≤ n → Dn n x = D' x) :
     D =ᵐ[μ.restrict Ω] D' := by
   filter_upwards [ae_all_iff.2 hD, ae_all_iff.2 hD'] with x hx hx'
   exact (hx _ (Nat.le_ceil _)).symm.trans (hx' _ (Nat.le_ceil _))
 
-/-- For a monotone function `f` that is the identity on `[-c, c]`, the values `f s` and `s` lie in
-`(-c, c)` for the same `s` and have the same truncation to `[-c, c]`. -/
-private theorem mem_Ioo_iff_and_max_min_eq {f : ℝ → ℝ} {c : ℝ} (hc : 0 ≤ c) (hfm : Monotone f)
-    (hf : EqOn f id (Icc (-c) c)) (s : ℝ) :
-    (f s ∈ Ioo (-c) c ↔ s ∈ Ioo (-c) c) ∧ max (-c) (min (f s) c) = max (-c) (min s c) := by
-  have hneg : -c ≤ c := neg_le_self hc
-  rcases lt_or_ge s (-c) with hs | hs
-  · have h1 : f s ≤ -c := (hfm hs.le).trans_eq (hf (left_mem_Icc.2 hneg))
-    refine ⟨iff_of_false (fun h ↦ h.1.not_ge h1) fun h ↦ h.1.not_ge hs.le, ?_⟩
-    rw [max_eq_left ((min_le_left _ _).trans h1), max_eq_left ((min_le_left _ _).trans hs.le)]
-  rcases le_or_gt s c with hs' | hs'
-  · rw [hf ⟨hs, hs'⟩, id]
-    exact ⟨Iff.rfl, rfl⟩
-  · have h1 : c ≤ f s := (hf (right_mem_Icc.2 hneg)).symm.trans_le (hfm hs'.le)
-    refine ⟨iff_of_false (fun h ↦ h.2.not_ge h1) fun h ↦ h.2.not_ge hs'.le, ?_⟩
-    rw [min_eq_right h1, min_eq_right hs'.le]
-
-/-- **Reconstruction of a weak derivative from truncations.** Let the monotone functions `T n` be
-the identity on `[-n, n]`, let `Dn n` be a weak derivative of `T n ∘ u`, and let `D` be the field
-that agrees almost everywhere with `Dn n` on `{|u| ≤ n}` for every `n`
-(`TauCeti.exists_forall_ae_eq_of_forall_truncation`). If `u` and `D` are locally integrable on `Ω`,
-then `D` is a weak derivative of `u`. -/
-theorem hasWeakFDerivOn_of_forall_truncation (hTm : ∀ n, Monotone (T n))
-    (hT : ∀ n : ℕ, EqOn (T n) id (Icc (-n : ℝ) n))
-    (h : ∀ n, HasWeakFDerivOn μ Ω (fun x ↦ T n (u x)) (Dn n))
-    (hu : LocallyIntegrableOn u Ω μ) (hD : LocallyIntegrableOn D Ω μ)
-    (hDn : ∀ n : ℕ, ∀ᵐ x ∂μ.restrict Ω, |u x| ≤ n → Dn n x = D x) :
-    HasWeakFDerivOn μ Ω u D := by
-  -- The truncations of `u` to `[-n, n]` are those of `T n ∘ u`.
-  have hcases (n : ℕ) := mem_Ioo_iff_and_max_min_eq n.cast_nonneg (hTm n) (hT n)
-  have hclamp (n : ℕ) : HasWeakFDerivOn μ Ω (fun x ↦ max (-n : ℝ) (min (u x) n))
-      ({x | u x ∈ Ioo (-n : ℝ) n}.indicator D) := by
-    refine ((h n).max_min_const (-n) n).congr_ae (.of_forall fun x ↦ (hcases n (u x)).2)
-      |>.congr_ae_deriv ?_
-    filter_upwards [hDn n] with x hx
-    by_cases hxn : u x ∈ Ioo (-n : ℝ) n
-    · simp only [indicator_apply, mem_ofPred_eq, (hcases n (u x)).1, hxn, ite_true]
-      exact hx (abs_le.2 ⟨hxn.1.le, hxn.2.le⟩)
-    · simp only [indicator_apply, mem_ofPred_eq, (hcases n (u x)).1, hxn, ite_false]
-  have hev (x : E) : ∀ᶠ n : ℕ in atTop, u x ∈ Ioo (-n : ℝ) n := by
-    filter_upwards [eventually_gt_atTop ⌈|u x|⌉₊] with n hn
-    exact abs_lt.1 (Nat.lt_of_ceil_lt hn)
-  refine hasWeakFDerivOn_of_dominated_convergence hclamp hu.norm hD.norm
-    (fun n ↦ .of_forall fun x ↦ ?_) (fun n ↦ .of_forall fun x ↦ norm_indicator_le_norm_self _ _)
-    (.of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)
-  · have hn : (0 : ℝ) ≤ n := n.cast_nonneg
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_le]
-    refine ⟨?_, max_le ((neg_nonpos.2 hn).trans (abs_nonneg _))
-      ((min_le_left _ _).trans (le_abs_self _))⟩
-    exact le_max_of_le_right (le_min (neg_abs_le _) ((neg_nonpos.2 (abs_nonneg _)).trans hn))
-  · refine tendsto_const_nhds.congr' ((hev x).mono fun n hn ↦ ?_)
-    simp only [min_eq_left hn.2.le, max_eq_right hn.1.le]
-  · refine tendsto_const_nhds.congr' ((hev x).mono fun n hn ↦ ?_)
-    exact (indicator_of_mem (s := {x | u x ∈ Ioo (-n : ℝ) n}) hn D).symm
-
-end Reconstruction
+end DerivativeField
 
 /-! ### Reconstruction from compactly supported functions of a vector-valued map -/
 
@@ -258,22 +213,24 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
 omit [μ.IsAddHaarMeasure] in
 /-- **Reconstruction of a weak derivative from compactly supported test functions on the target.**
 Let `u` take values in a finite-dimensional space `F`, and let `D` be such that `φ ∘ u` has the weak
-derivative `Dφ(u) ∘ D` on `Ω` for every compactly supported `C¹` function `φ : F → ℝ`. If `u` and
-`D` are locally integrable on `Ω`, then `D` is a weak derivative of `u`. -/
+derivative `Dφ(u) ∘ D` on `Ω` for every compactly supported `C¹` function `φ : F → ℝ` with
+`φ 0 = 0`. If `u` and `D` are locally integrable on `Ω`, then `D` is a weak derivative of `u`. -/
 theorem hasWeakFDerivOn_of_forall_hasCompactSupport (hu : LocallyIntegrableOn u Ω μ)
     (hD : LocallyIntegrableOn D Ω μ)
-    (h : ∀ φ : F → ℝ, ContDiff ℝ 1 φ → HasCompactSupport φ →
+    (h : ∀ φ : F → ℝ, ContDiff ℝ 1 φ → HasCompactSupport φ → φ 0 = 0 →
       HasWeakFDerivOn μ Ω (fun x ↦ φ (u x)) fun x ↦ (fderiv ℝ φ (u x)).comp (D x)) :
     HasWeakFDerivOn μ Ω u D := by
   obtain ⟨Φ, C, hΦ, hΦc, hΦle, hΦC, hΦev⟩ :=
     exists_seq_contDiff_hasCompactSupport_eventuallyEq_id F
+  have hΦ0 (n : ℕ) : Φ n 0 = 0 := norm_le_zero_iff.1 (by simpa using hΦle n 0)
   -- The hypothesis passes to the `F`-valued maps `Φ n` through coordinates.
   have hΦu (n : ℕ) : HasWeakFDerivOn μ Ω (fun x ↦ Φ n (u x))
       fun x ↦ (fderiv ℝ (Φ n) (u x)).comp (D x) := by
     refine (hasWeakFDerivOn_iff_coordinates (Module.finBasis ℝ F)).2 fun i ↦ ?_
     set L : F →L[ℝ] ℝ := ((Module.finBasis ℝ F).coord i).toContinuousLinearMap
     refine (h (fun y ↦ L (Φ n y)) (L.contDiff.comp ((hΦ n).of_le (by simp)))
-      ((hΦc n).comp_left (map_zero L))).congr_ae_deriv (.of_forall fun x ↦ ?_)
+      ((hΦc n).comp_left (map_zero L)) (by rw [hΦ0, map_zero])).congr_ae_deriv
+      (.of_forall fun x ↦ ?_)
     have hd : fderiv ℝ (fun y ↦ L (Φ n y)) (u x) = L.comp (fderiv ℝ (Φ n) (u x)) :=
       (L.hasFDerivAt.comp _ ((hΦ n).differentiable (by simp) (u x)).hasFDerivAt).fderiv
     exact (congrArg (·.comp (D x)) hd).trans (ContinuousLinearMap.comp_assoc _ _ _)
@@ -288,5 +245,117 @@ theorem hasWeakFDerivOn_of_forall_hasCompactSupport (hu : LocallyIntegrableOn u 
     simp only [hn.fderiv_eq, fderiv_id, ContinuousLinearMap.id_comp]
 
 end CompactSupport
+
+/-! ### Reconstruction from truncations -/
+
+section TruncationReconstruction
+
+variable {u : E → ℝ} {D : E → E →L[ℝ] ℝ} {T : ℕ → ℝ → ℝ} {Dn : ℕ → E → E →L[ℝ] ℝ}
+
+/-- Let `T n` be the identity on `[-n, n]`, and for large `|s|` let `T n s` be `0` or at least `n`
+in absolute value. Then a function `φ` that vanishes at `0` and outside `[-M, M]` satisfies
+`φ s = φ (T n s) * χ (T m s)`, for some `n` and `m`, whenever `χ` is `1` on `[-M, M]` and `0`
+outside `(-(M + 1), M + 1)`. -/
+private theorem exists_eq_comp_mul_comp_of_forall_truncation {φ χ : ℝ → ℝ} {M : ℕ}
+    (hT : ∀ n : ℕ, EqOn (T n) id (Icc (-n : ℝ) n))
+    (hT' : ∀ n : ℕ, ∀ᶠ s in cocompact ℝ, T n s = 0 ∨ n ≤ |T n s|) (hφ0 : φ 0 = 0)
+    (hφ : ∀ s : ℝ, M < |s| → φ s = 0) (hχ1 : ∀ s : ℝ, |s| ≤ M → χ s = 1)
+    (hχ0 : ∀ s : ℝ, M + 1 ≤ |s| → χ s = 0) :
+    ∃ n m : ℕ, ∀ s, φ (T n s) * χ (T m s) = φ s := by
+  have hTn (n : ℕ) {s : ℝ} (hs : |s| ≤ n) : T n s = s := hT n (abs_le.1 hs)
+  have hev := hT' (M + 1)
+  rw [← Metric.cobounded_eq_cocompact, hasBasis_cobounded_norm.eventually_iff] at hev
+  obtain ⟨R, -, hR⟩ := hev
+  refine ⟨M + 1, max (M + 1) ⌈R⌉₊, fun s ↦ ?_⟩
+  have hM : (M : ℝ) < M + 1 := lt_add_one _
+  rcases le_or_gt |s| (M + 1 : ℕ) with hs | hs
+  · rw [hTn _ hs, hTn _ (hs.trans (by exact_mod_cast le_max_left _ _))]
+    rcases le_or_gt |s| M with hsM | hsM
+    · rw [hχ1 s hsM, mul_one]
+    · rw [hφ s hsM, zero_mul]
+  push_cast at hs
+  rw [hφ s (hM.trans hs)]
+  rcases le_or_gt |s| (max (M + 1) ⌈R⌉₊ : ℕ) with hsm | hsm
+  · rw [hTn _ hsm, hχ0 s hs.le, mul_zero]
+  · have hRs : R ≤ ‖s‖ := (Nat.le_ceil R).trans
+      ((Nat.cast_le.2 (le_max_right _ _)).trans hsm.le)
+    rcases hR hRs with h | h
+    · rw [h, hφ0, zero_mul]
+    · push_cast at h
+      rw [hφ _ (hM.trans_le h), zero_mul]
+
+/-- **Reconstruction of a weak derivative from truncations.** Let `T n` be the identity on
+`[-n, n]`, and for large `|s|` let `T n s` be `0` or at least `n` in absolute value. Let `Dn n` be a
+weak derivative of `T n ∘ u`, and let `D` be the field that agrees almost everywhere with `Dn n` on
+`{|u| ≤ n}` for every `n` (`TauCeti.exists_forall_ae_eq_of_forall_truncation`). If `u` and `D` are
+locally integrable on `Ω`, then `D` is a weak derivative of `u`.
+
+Monotone and compactly supported truncations satisfy the condition for large `|s|`
+(`TauCeti.hasWeakFDerivOn_of_forall_monotone_truncation`,
+`TauCeti.hasWeakFDerivOn_of_forall_hasCompactSupport_truncation`). -/
+theorem hasWeakFDerivOn_of_forall_truncation (hT : ∀ n : ℕ, EqOn (T n) id (Icc (-n : ℝ) n))
+    (hT' : ∀ n : ℕ, ∀ᶠ s in cocompact ℝ, T n s = 0 ∨ n ≤ |T n s|)
+    (h : ∀ n, HasWeakFDerivOn μ Ω (fun x ↦ T n (u x)) (Dn n))
+    (hu : LocallyIntegrableOn u Ω μ) (hD : LocallyIntegrableOn D Ω μ)
+    (hDn : ∀ n : ℕ, ∀ᵐ x ∂μ.restrict Ω, |u x| ≤ n → Dn n x = D x) :
+    HasWeakFDerivOn μ Ω u D := by
+  refine hasWeakFDerivOn_of_forall_hasCompactSupport hu hD fun φ hφ hφc hφ0 ↦ ?_
+  obtain ⟨r, hr⟩ := hφc.isCompact.isBounded.exists_norm_le
+  have hφM (s : ℝ) (hs : ⌈r⌉₊ + 1 < |s|) : φ s = 0 := by
+    by_contra hne
+    exact absurd (hr s (subset_tsupport φ hne)) (not_le.2 (by
+      rw [Real.norm_eq_abs]; linarith [Nat.le_ceil r]))
+  let χ : ContDiffBump (0 : ℝ) := ⟨(⌈r⌉₊ + 1 : ℕ), (⌈r⌉₊ + 1 : ℕ) + 1, by positivity, lt_add_one _⟩
+  obtain ⟨n, m, hnm⟩ := exists_eq_comp_mul_comp_of_forall_truncation (M := ⌈r⌉₊ + 1) (χ := χ) hT hT'
+    hφ0 (by exact_mod_cast hφM) (fun s hs ↦ χ.one_of_mem_closedBall (by simpa [χ] using hs))
+    fun s hs ↦ χ.zero_of_le_dist (by simpa [χ] using hs)
+  -- `φ ∘ u` is a compactly supported `C¹` function of the pair `(T n ∘ u, T m ∘ u)`.
+  have hψ : ContDiff ℝ 1 fun y : ℝ × ℝ ↦ φ y.1 * χ y.2 :=
+    (hφ.comp contDiff_fst).mul (χ.contDiff.comp contDiff_snd)
+  have hψc : HasCompactSupport fun y : ℝ × ℝ ↦ φ y.1 * χ y.2 := by
+    refine .intro (hφc.isCompact.prod χ.hasCompactSupport.isCompact) fun y hy ↦ ?_
+    rcases not_and_or.1 (mt mem_prod.2 hy) with hy | hy
+    · rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
+    · rw [image_eq_zero_of_notMem_tsupport hy, mul_zero]
+  obtain ⟨K, hK⟩ := hψ.lipschitzWith_of_hasCompactSupport hψc one_ne_zero
+  have hφu := (((h n).prodMk (h m)).contDiff_comp_of_lipschitzWith hψ hK).congr_ae
+    (.of_forall fun x ↦ hnm (u x))
+  -- Its derivative is found by comparison with `φ ∘ T k ∘ u` on `{|u| ≤ k}`.
+  obtain ⟨C, hC⟩ := hφ.lipschitzWith_of_hasCompactSupport hφc one_ne_zero
+  have hloc := ae_all_iff.2 fun k ↦ hφu.ae_eq_on_eq ((h k).contDiff_comp_of_lipschitzWith hφ hC)
+  refine hφu.congr_ae_deriv ?_
+  filter_upwards [hloc, ae_all_iff.2 hDn] with x hx hxD
+  have hTx : T ⌈|u x|⌉₊ (u x) = u x := hT _ (abs_le.1 (Nat.le_ceil _))
+  rw [hx ⌈|u x|⌉₊ (by rw [hTx]), hTx, hxD _ (Nat.le_ceil _)]
+
+/-- **Reconstruction of a weak derivative from monotone truncations.** This is
+`TauCeti.hasWeakFDerivOn_of_forall_truncation` for monotone functions `T n`. -/
+theorem hasWeakFDerivOn_of_forall_monotone_truncation (hTm : ∀ n, Monotone (T n))
+    (hT : ∀ n : ℕ, EqOn (T n) id (Icc (-n : ℝ) n))
+    (h : ∀ n, HasWeakFDerivOn μ Ω (fun x ↦ T n (u x)) (Dn n))
+    (hu : LocallyIntegrableOn u Ω μ) (hD : LocallyIntegrableOn D Ω μ)
+    (hDn : ∀ n : ℕ, ∀ᵐ x ∂μ.restrict Ω, |u x| ≤ n → Dn n x = D x) :
+    HasWeakFDerivOn μ Ω u D := by
+  refine hasWeakFDerivOn_of_forall_truncation hT (fun n ↦ ?_) h hu hD hDn
+  rw [← Metric.cobounded_eq_cocompact, hasBasis_cobounded_norm.eventually_iff]
+  have hn : (-n : ℝ) ≤ n := neg_le_self n.cast_nonneg
+  refine ⟨n, trivial, fun s hs ↦ .inr ?_⟩
+  rcases le_abs'.1 (show (n : ℝ) ≤ |s| from hs) with hs | hs
+  · exact le_abs'.2 (.inl ((hTm n hs).trans_eq (hT n (left_mem_Icc.2 hn))))
+  · exact le_abs'.2 (.inr ((hT n (right_mem_Icc.2 hn)).symm.trans_le (hTm n hs)))
+
+/-- **Reconstruction of a weak derivative from compactly supported truncations.** This is
+`TauCeti.hasWeakFDerivOn_of_forall_truncation` for compactly supported functions `T n`. -/
+theorem hasWeakFDerivOn_of_forall_hasCompactSupport_truncation (hTc : ∀ n, HasCompactSupport (T n))
+    (hT : ∀ n : ℕ, EqOn (T n) id (Icc (-n : ℝ) n))
+    (h : ∀ n, HasWeakFDerivOn μ Ω (fun x ↦ T n (u x)) (Dn n))
+    (hu : LocallyIntegrableOn u Ω μ) (hD : LocallyIntegrableOn D Ω μ)
+    (hDn : ∀ n : ℕ, ∀ᵐ x ∂μ.restrict Ω, |u x| ≤ n → Dn n x = D x) :
+    HasWeakFDerivOn μ Ω u D := by
+  refine hasWeakFDerivOn_of_forall_truncation hT (fun n ↦ ?_) h hu hD hDn
+  filter_upwards [(hTc n).isCompact.compl_mem_cocompact] with s hs
+  exact .inl (image_eq_zero_of_notMem_tsupport hs)
+
+end TruncationReconstruction
 
 end TauCeti

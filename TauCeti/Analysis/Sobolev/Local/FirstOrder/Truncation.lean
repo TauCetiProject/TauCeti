@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Group.PosPart
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
+import Mathlib.Algebra.Order.Module.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.PointwiseNorm
 
 /-!
@@ -53,12 +54,8 @@ protected theorem MemW1pLoc.abs (hu : MemW1pLoc p Ω u μ) : MemW1pLoc p Ω (fun
 protected theorem MemW1pLoc.max (hu : MemW1pLoc p Ω u μ) (hv : MemW1pLoc p Ω v μ) :
     MemW1pLoc p Ω (fun x ↦ max (u x) (v x)) μ := by
   refine (((hu.add hv).add (hu.sub hv).abs).const_smul 2⁻¹).congr fun x _ ↦ ?_
-  simp only [Pi.smul_apply, Pi.add_apply, Pi.sub_apply, smul_eq_mul]
-  rcases le_total (u x) (v x) with h | h
-  · rw [max_eq_right h, abs_of_nonpos (sub_nonpos.2 h)]
-    ring
-  · rw [max_eq_left h, abs_of_nonneg (sub_nonneg.2 h)]
-    ring
+  simpa only [abs_sub_comm (v x), Pi.smul_apply, Pi.add_apply, Pi.sub_apply] using
+    sup_eq_half_smul_add_add_abs_sub' ℝ (u x) (v x)
 
 /-- The minimum of two local Sobolev functions is one. -/
 protected theorem MemW1pLoc.min (hu : MemW1pLoc p Ω u μ) (hv : MemW1pLoc p Ω v μ) :

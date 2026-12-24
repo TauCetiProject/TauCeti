@@ -31,27 +31,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure E} {Ω : Opens E}
 
-/-- The two consequences of dominated convergence that a limit of weak derivatives needs, on a set
-`V` with compact closure in `Ω`: the limit is integrable on `V`, and the convergence holds in
-`L¹(V)`. -/
-private theorem integrableOn_and_tendsto_of_dominated {X G : Type*} [TopologicalSpace X]
-    [MeasurableSpace X] [NormedAddCommGroup G] {μ : Measure X} {V Ω : Set X} {f : ℕ → X → G}
-    {k : X → G} {b : X → ℝ} (hVc : IsCompact (closure V)) (hVΩ : closure V ⊆ Ω)
-    (hf : ∀ n, AEStronglyMeasurable (f n) (μ.restrict V)) (hb : LocallyIntegrableOn b Ω μ)
-    (hfb : ∀ n, ∀ᵐ x ∂μ.restrict Ω, ‖f n x‖ ≤ b x)
-    (hlim : ∀ᵐ x ∂μ.restrict Ω, Tendsto (f · x) atTop (𝓝 (k x))) :
-    IntegrableOn k V μ ∧ Tendsto (fun n ↦ ∫⁻ x in V, ‖f n x - k x‖ₑ ∂μ) atTop (𝓝 0) := by
-  have hμ : μ.restrict V ≤ μ.restrict Ω := Measure.restrict_mono_set μ (subset_closure.trans hVΩ)
-  have hbV : IntegrableOn b V μ :=
-    (hb.integrableOn_compact_subset hVΩ hVc).mono_set subset_closure
-  have hfb' (n : ℕ) := ae_mono hμ (hfb n)
-  have hlim' := ae_mono hμ hlim
-  refine ⟨Integrable.mono' hbV (aestronglyMeasurable_of_tendsto_ae atTop hf hlim') ?_, ?_⟩
-  · filter_upwards [ae_all_iff.2 hfb', hlim'] with x hx hxl
-    exact le_of_tendsto hxl.norm (.of_forall hx)
-  · simpa only [ofReal_norm] using
-      tendsto_lintegral_norm_of_dominated_convergence hf hbV.hasFiniteIntegral hfb' hlim'
-
 /-- **Dominated convergence for weak derivatives.** If `u n` has the weak derivative `U n` on `Ω`
 for every `n`, if `‖u n‖ ≤ g` and `‖U n‖ ≤ G` almost everywhere on `Ω` with `g` and `G` locally
 integrable on `Ω`, and if `u n → w` and `U n → W` almost everywhere on `Ω`, then `w` has the weak
@@ -67,10 +46,25 @@ theorem hasWeakFDerivOn_of_dominated_convergence {u : ℕ → E → F} {U : ℕ 
   have : ProperSpace E := FiniteDimensional.proper ℝ E
   refine hasWeakFDerivOn_iff_forall_isCompact_closure.2 fun V hVc hVΩ ↦ ?_
   have hV (n : ℕ) := (h n).mono (subset_closure.trans hVΩ)
-  obtain ⟨hwV, hwt⟩ := integrableOn_and_tendsto_of_dominated hVc hVΩ
-    (fun n ↦ (hV n).locallyIntegrableOn.aestronglyMeasurable) hg hug hu
-  obtain ⟨hWV, hWt⟩ := integrableOn_and_tendsto_of_dominated hVc hVΩ
-    (fun n ↦ (hV n).locallyIntegrableOn_deriv.aestronglyMeasurable) hG hUG hU
+  have hμ : μ.restrict V ≤ μ.restrict Ω := Measure.restrict_mono_set μ (subset_closure.trans hVΩ)
+  have hgV : IntegrableOn g V μ :=
+    (hg.integrableOn_compact_subset hVΩ hVc).mono_set subset_closure
+  have hGV : IntegrableOn G V μ :=
+    (hG.integrableOn_compact_subset hVΩ hVc).mono_set subset_closure
+  have hum (n : ℕ) := (hV n).locallyIntegrableOn.aestronglyMeasurable
+  have hUm (n : ℕ) := (hV n).locallyIntegrableOn_deriv.aestronglyMeasurable
+  have hug' (n : ℕ) := ae_mono hμ (hug n)
+  have hUG' (n : ℕ) := ae_mono hμ (hUG n)
+  -- The limits are integrable on `V`, and the convergence holds in `L¹(V)`.
+  have hwV : IntegrableOn w V μ := ⟨aestronglyMeasurable_of_tendsto_ae atTop hum (ae_mono hμ hu),
+    hasFiniteIntegral_of_dominated_convergence hgV.hasFiniteIntegral hug' (ae_mono hμ hu)⟩
+  have hWV : IntegrableOn W V μ := ⟨aestronglyMeasurable_of_tendsto_ae atTop hUm (ae_mono hμ hU),
+    hasFiniteIntegral_of_dominated_convergence hGV.hasFiniteIntegral hUG' (ae_mono hμ hU)⟩
+  have hwt := tendsto_lintegral_norm_of_dominated_convergence hum hgV.hasFiniteIntegral hug'
+    (ae_mono hμ hu)
+  have hWt := tendsto_lintegral_norm_of_dominated_convergence hUm hGV.hasFiniteIntegral hUG'
+    (ae_mono hμ hU)
+  simp only [ofReal_norm] at hwt hWt
   exact hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub (l := atTop) hwV.locallyIntegrableOn
     (fun v ↦ (ContinuousLinearMap.apply ℝ F v).locallyIntegrableOn_comp hWV.locallyIntegrableOn)
     hV hwt hWt
