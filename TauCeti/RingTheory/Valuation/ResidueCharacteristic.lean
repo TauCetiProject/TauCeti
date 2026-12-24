@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 
 /-!
 # The characteristic of the residue field of a valuation subring
@@ -39,14 +40,16 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
   contains the constant field of `K`.
 * `ValuationSubring.valuation_natCast_eq_one_iff`: a natural number has valuation `1` at `O`
   exactly when the residue characteristic does not divide it.
+* `Valuation.eq_zero_of_intCast_lt_one`: if the residue characteristic is `0`, then no nonzero
+  integer has valuation less than `1`.
 * `ValuationSubring.ringChar_residueField_of_ringChar_ne_zero`: in positive characteristic the
   residue field always has the characteristic of the field.
 * `ValuationSubring.residue_mem_bot`: the residue of an element of the prime subfield lies in the
   prime subfield of the residue field.
 * `ValuationSubring.isAlgebraic_residueField_of_subsingleton`: the residue field of a valuation
   subring of a prime field is algebraic over its prime subfield.
-* `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a field
-  isomorphism does not change the characteristic of its residue field.
+* `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a
+  homomorphism of fields does not change the characteristic of its residue field.
 * `ValuationSubring.ringChar_residueField_eq_of_le`,
   `ValuationSubring.ringExpChar_residueField_eq_of_le`: a coarsening with residue characteristic
   `q > 0` forces residue characteristic `q`.
@@ -63,6 +66,20 @@ residue characteristic `p`, so residue characteristic `0` does not persist.
 public section
 
 open IsLocalRing
+
+namespace Valuation
+
+/-- If the residue field of a valuation has characteristic zero, then no nonzero integer is in
+the maximal ideal. -/
+theorem eq_zero_of_intCast_lt_one {K Γ₀ : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+    (v : Valuation K Γ₀) [CharZero (ResidueField v.valuationSubring)] {n : ℤ}
+    (h : v (n : K) < 1) : n = 0 := by
+  have hval : v ((n : v.valuationSubring) : K) < 1 := by simpa using h
+  have h0 : residue v.valuationSubring n = 0 :=
+    (residue_eq_zero_iff _).2 (v.mem_maximalIdeal_iff.2 hval)
+  rwa [map_intCast, Int.cast_eq_zero] at h0
+
+end Valuation
 
 namespace ValuationSubring
 
@@ -169,11 +186,12 @@ theorem isAlgebraic_residueField_of_subsingleton [Subsingleton (Subfield K)] :
     exact Subfield.mem_top _
   exact isAlgebraic_algebraMap (⟨_, O.residue_mem_bot hx⟩ : (⊥ : Subfield (ResidueField O)))
 
-/-- The residue fields of `O.comap e` and of `O` have the same characteristic, for a field
-isomorphism `e : K ≃+* L` and a valuation subring `O` of `L`. -/
-theorem ringChar_residueField_comap {L : Type*} [Field L] (e : K ≃+* L) (O : ValuationSubring L) :
-    ringChar (ResidueField (O.comap (e : K →+* L))) = ringChar (ResidueField O) :=
-  letI := (ResidueField.mapEquiv (e.valuationSubringComap O)).toRingHom.toAlgebra
+/-- The residue fields of `O.comap f` and of `O` have the same characteristic, for a
+homomorphism of fields `f : K →+* L` and a valuation subring `O` of `L`: the residue field of
+`O.comap f` embeds in that of `O` (`ValuationSubring.residueFieldMapComap`). -/
+theorem ringChar_residueField_comap {L : Type*} [Field L] (f : K →+* L) (O : ValuationSubring L) :
+    ringChar (ResidueField (O.comap f)) = ringChar (ResidueField O) :=
+  letI := (O.residueFieldMapComap f).toAlgebra
   Algebra.ringChar_eq _ _
 
 /-- **A positive residue characteristic persists under refinement.** If `B` is a coarsening of a

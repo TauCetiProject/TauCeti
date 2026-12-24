@@ -39,6 +39,9 @@ piece `D_A⁺ : Γ(W⁺) → Γ(W⁻)` is the Dirac operator of the Seiberg–Wi
 
 The chiral pieces have the first-order calculus of the Dirac operator of a Clifford module:
 
+* **the frame bound** `‖D_A ψ‖ ≤ √n (∑ᵢ ‖∇_(A, eᵢ) ψ‖²)^(1/2)` in an orthonormal frame with `n`
+  vectors (`TauCeti.SpinCStructure.norm_halfSpinorDiracOperator_le`), since Clifford multiplication
+  by a unit vector is an isometry;
 * **smoothness**: `D_A ψ` is smooth for a smooth section `ψ`
   (`TauCeti.SpinCStructure.contMDiff_halfSpinorDiracOperator`), since the `Spinᶜ` connection and
   Clifford multiplication are smooth;
@@ -186,6 +189,26 @@ theorem halfSpinorDiracOperator_eq_sum (hε : ε' = -ε)
             hcov) A') ψ x (e i)) := by
   simp only [halfSpinorDiracOperator_def, CovariantDerivative.diracOperator_eq_sum _ _ ψ x e,
     cliffordMulL_apply_apply]
+
+/-- **The chiral Dirac operator is bounded by the covariant derivative.** For every orthonormal
+basis `eᵢ`, `i ∈ ι`, of the tangent space at `x`,
+`‖D_A^ε ψ‖ ≤ √|ι| (∑ᵢ ‖∇_(A, eᵢ) ψ‖²)^(1/2)` at `x`, since Clifford multiplication by a unit vector
+is an isometry. -/
+theorem norm_halfSpinorDiracOperator_le (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y) (x : B) {ι : Type*} [Fintype ι]
+    (e : OrthonormalBasis ι ℝ (TangentSpace IB x)) :
+    ‖s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x‖ ≤
+      √(Fintype.card ι) * √(∑ i, ‖AssociatedBundle.covariantDerivative
+        (F := o.HalfSpinModel hQ b ρ hρ ε) (s.connectionForm hs
+          (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A') ψ x (e i)‖ ^
+            2) := by
+  rw [halfSpinorDiracOperator_eq_sum s hs A' cov hε hcov ψ x e]
+  refine (norm_sum_le _ _).trans ?_
+  simp only [norm_cliffordMul, e.orthonormal.1, one_mul]
+  -- Cauchy–Schwarz over the elements of the basis.
+  rw [← Real.sqrt_mul (Nat.cast_nonneg _)]
+  exact Real.le_sqrt_of_sq_le (by simpa using sq_sum_le_card_mul_sum_sq (s := Finset.univ))
 
 /-- **The chiral Dirac operator preserves smooth sections.** For a smooth section `ψ` of `W^ε`,
 the section `D_A^ε ψ` of `W^{ε'}`, `ε' = -ε`, is smooth: the `Spinᶜ` connection of a connection form

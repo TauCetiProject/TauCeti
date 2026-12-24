@@ -56,6 +56,8 @@ ones, so the public `LinearMap.baseChange` API applies.
   `Algebra.TensorProduct.map (AlgHom.id R S) f`.
 * `AlgHom.rTensor_toLinearMap_apply`: `f.toLinearMap.rTensor S` is
   `Algebra.TensorProduct.map f (AlgHom.id R S)`.
+* `AlgHom.coe_range_map_id_eq_range_rTensor`: the range of `Algebra.TensorProduct.map f
+  (AlgHom.id R S)` is the range of `f.toLinearMap.rTensor S`.
 * `Algebra.TensorProduct.rTensor_comp`, `Subalgebra.rTensor_val_comp_rTensor_inclusion`:
   composition of right tensor-product maps and its specialization to coefficient inclusions.
 * `Ideal.map_rTensor_map_rTensor`, `Ideal.map_rTensor_inclusion_map_rTensor_inclusion`:
@@ -82,6 +84,7 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.liftRingHomOfCommute x y h hxy`: the ring homomorphism
   `a ⊗ b ↦ x a * y b` for ring homomorphisms with commuting images, and
   `Algebra.TensorProduct.liftRingHom x y h` for a commutative target.
+* `Algebra.TensorProduct.productMap_eq_lift`: the product map is the tensor lift.
 * `Algebra.TensorProduct.map_productMap_eq_zero_of_comp_eq`: if `p : T → U` equalizes
   `f, g : S → T`, then `p` kills `productMap f g e` (`s ⊗ t ↦ f s * g t`) for every `e` in the
   kernel of multiplication `S ⊗[R] S → S`.
@@ -250,6 +253,16 @@ theorem AlgHom.rTensor_toLinearMap_apply {R B C : Type*} (S : Type*) [CommSemiri
   | tmul b s => simp
   | add x y hx hy => simp [hx, hy]
 
+/-- The range of the right base change of an algebra map, as a set, is the range of the right base
+change of its underlying linear map. -/
+theorem AlgHom.coe_range_map_id_eq_range_rTensor {R B C : Type*} (S : Type*) [CommSemiring R]
+    [Semiring S] [Algebra R S] [Semiring B] [Algebra R B] [Semiring C] [Algebra R C]
+    (f : B →ₐ[R] C) :
+    ((Algebra.TensorProduct.map f (AlgHom.id R S)).range : Set (C ⊗[R] S)) =
+      LinearMap.range (f.toLinearMap.rTensor S) := by
+  ext x
+  simp [AlgHom.rTensor_toLinearMap_apply]
+
 /-- The natural map `A ⊗[R] (M →ₗ[R] N) → (A ⊗[R] M →ₗ[A] A ⊗[R] N)` sends `a ⊗ f` to
 `a • f.baseChange A`, so that `LinearMap.baseChange_tmul` computes its values on pure tensors. -/
 @[simp high]
@@ -332,6 +345,13 @@ theorem AlgHom.map_comp_productMap_includeRight {R A S T B : Type*}
     map_comp_includeRight, AlgHom.comp_id]
 
 namespace Algebra.TensorProduct
+
+/-- The product map is the tensor lift given by commutativity of the target. -/
+theorem productMap_eq_lift {R A B S : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+    [CommSemiring S] [Algebra R A] [Algebra R B] [Algebra R S]
+    (f : A →ₐ[R] S) (g : B →ₐ[R] S) :
+    productMap f g = lift f g (fun _ _ ↦ .all _ _) :=
+  (productMap_eq_comp_map f g).trans (lmul'_comp_map f g)
 
 /-- Specializing the left tensor factor to a scalar evaluates the product map. -/
 theorem lid_map_toLinearMap_apply {R A C B : Type*} [CommSemiring R] [Semiring A]

@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Topology.Sequences
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Order.OrderIsoNat
+import Mathlib.Topology.Instances.ENNReal.Lemmas
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.EMetricSpace.Truncated
+import TauCeti.Topology.Sequences
 
 /-!
 # Partitions, jumps and relative compactness of càdlàg paths
@@ -24,7 +29,11 @@ facts that make the Skorokhod space of càdlàg paths workable.
   pseudo-emetric space, with `edist (f s) (f r) < ε` on every cell.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`;
+  `IsCadlag.finite_setOf_dist_leftLim_ge`: if `f` has a limit at infinity, only finitely many
+  times in all carry a jump of size at least `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
+* `IsCadlag.eventually_edist_lt`: near a time `t`, any two values of `f` are closer than any bound
+  exceeding the jump of `f` at `t`.
 * `IsCadlag.tendsto_subseq`: along any sequence of times in a compact set, the values of `f`
   have a subsequence converging to a value `f σ` or a left limit `f.leftLim σ` at a time `σ` of
   that set. Consequently the closure of the image of a compact set consists of values and left
@@ -33,7 +42,8 @@ facts that make the Skorokhod space of càdlàg paths workable.
 The jump statements take the time domain to be a conditionally complete linear order with a
 bottom element, such as `ℝ≥0`, and read off the jumps from the iterated oscillation exit times
 `TauCeti.oscillationExit`: a jump of size at least `2ε` can only occur at an `ε`-oscillation
-exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`).
+exit time (`IsCadlag.exists_oscillationExit_eq_of_two_mul_le_dist_leftLim`). The exception is
+`IsCadlag.eventually_edist_lt`, which needs only a linear order with the order topology.
 
 ## References
 
@@ -75,13 +85,9 @@ theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T 
     ∃ (v : ℕ) (p : Fin (v + 1) → X), p 0 = ⊥ ∧ p (Fin.last v) = T ∧ StrictMono p ∧
       ∀ i : Fin v, ∀ s ∈ Ico (p i.castSucc) (p i.succ), ∀ r ∈ Ico (p i.castSucc) (p i.succ),
         dist (f s) (f r) < ε := by
-  classical
   -- The partition consists of the `ε / 2`-oscillation exit times before `T`, followed by `T`.
   set τ := TauCeti.oscillationExit f (ε / 2) with hτ
-  have hex : ∃ n, (T : WithTop X) ≤ τ n :=
-    (hf.eventually_lt_oscillationExit (half_pos hε) T).exists.imp fun _ h ↦ h.le
-  set v := Nat.find hex
-  have hτT : ∀ n < v, τ n < T := fun n hn ↦ not_le.1 (Nat.find_min hex hn)
+  obtain ⟨v, hTv, hτT⟩ := hf.exists_le_oscillationExit_and_forall_lt (half_pos hε) T
   let q : ℕ → X := fun n ↦ min ((τ n).untopD T) T
   have hq (n : ℕ) : (q n : WithTop X) = min (τ n) T := by
     cases h : τ n <;> simp [q, h]
@@ -95,22 +101,19 @@ theorem exists_partition_dist_lt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) (T 
     exact min_eq_left (WithTop.coe_le_coe.2 bot_le)
   · dsimp only
     rw [← WithTop.coe_eq_coe, Fin.val_last, hq]
-    exact min_eq_right (Nat.find_spec hex)
+    exact min_eq_right hTv
   · refine Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_
     rw [← WithTop.coe_lt_coe, Fin.val_succ, Fin.val_castSucc, hq_lt i.isLt, hq, hτ_succ]
     exact lt_min (hf.lt_oscillationExitAfter (half_pos hε) (hτT i i.isLt).ne_top) (hτT i i.isLt)
-  -- On `[p i, p (i + 1)) ⊆ [τ i, τ (i + 1))`, values stay within `ε / 2` of `f (τ i)`.
+  -- Two values on `[p i, p (i + 1)) ⊆ [τ i, τ (i + 1))` are at distance less than `2 (ε / 2)`.
   simp only [Fin.val_succ, Fin.val_castSucc] at hs hr
-  have hupper : ((q (i + 1) : X) : WithTop X) ≤ TauCeti.oscillationExitAfter f (ε / 2) (τ i) := by
-    rw [hq, ← hτ_succ]
-    exact min_le_left _ _
-  have hdist {s : X} (hs : s ∈ Ico (q i) (q (i + 1))) : dist (f s) (f (τ i).untopA) < ε / 2 := by
-    refine TauCeti.dist_lt_of_lt_oscillationExitAfter (half_pos hε) ?_
-      ((WithTop.coe_lt_coe.2 hs.2).trans_le hupper)
-    rw [← hq_lt i.isLt]
-    exact WithTop.coe_le_coe.2 hs.1
-  have := dist_triangle_right (f s) (f r) (f (τ i).untopA)
-  linarith [hdist hs, hdist hr]
+  have hmem {s : X} (hs : s ∈ Ico (q i) (q (i + 1))) :
+      (s : WithTop X) ∈ Ico (τ i) (TauCeti.oscillationExitAfter f (ε / 2) (τ i)) := by
+    rw [← hτ_succ, ← hq_lt i.isLt]
+    exact ⟨WithTop.coe_le_coe.2 hs.1,
+      (WithTop.coe_lt_coe.2 hs.2).trans_le ((hq _).trans_le (min_le_left _ _))⟩
+  exact (TauCeti.dist_lt_two_mul_of_mem_Ico_oscillationExitAfter (half_pos hε) (hmem hs)
+    (hmem hr)).trans_eq (mul_div_cancel₀ ε two_ne_zero)
 
 end Jumps
 
@@ -156,6 +159,25 @@ theorem finite_setOf_dist_leftLim_gt (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε)
   rw [hn, WithTop.coe_lt_coe] at hTt
   exact not_le.2 hTt htT
 
+/-- A càdlàg path with a limit at infinity has only finitely many jumps of size at least
+`ε > 0`. -/
+theorem finite_setOf_dist_leftLim_ge (hf : IsCadlag f) {l : E} (hl : Tendsto f atTop (𝓝 l))
+    {ε : ℝ} (hε : 0 < ε) : {t | ε ≤ dist (f.leftLim t) (f t)}.Finite := by
+  obtain ⟨T, hT⟩ := Metric.tendsto_atTop.1 hl (ε / 3) (by positivity)
+  refine (hf.finite_setOf_dist_leftLim_gt (ε := ε / 2) (by positivity) T).subset fun t ht ↦ ?_
+  have hjump : ε ≤ dist (f.leftLim t) (f t) := ht
+  refine ⟨le_of_not_gt fun hTt ↦ ?_, by linarith⟩
+  -- Without times just before `t`, the left limit is the value itself, so there is no jump.
+  rcases (𝓝[<] t).eq_or_neBot with hbot | _
+  · rw [leftLim_eq_of_eq_bot f hbot, dist_self] at hjump
+    linarith
+  have hleft : dist (f.leftLim t) l ≤ ε / 3 :=
+    le_of_tendsto ((hf.tendsto_nhdsLT_leftLim t).dist tendsto_const_nhds)
+      (eventually_of_mem (Ioo_mem_nhdsLT hTt) fun s hs ↦ (hT s hs.1.le).le)
+  have hright := hT t hTt.le
+  have := dist_triangle_right (f.leftLim t) (f t) l
+  linarith
+
 /-- A càdlàg path has at most countably many jump times. -/
 theorem countable_setOf_dist_leftLim_pos (hf : IsCadlag f) :
     {t | 0 < dist (f.leftLim t) (f t)}.Countable := by
@@ -187,6 +209,29 @@ theorem dist_leftLim_le (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ}
     exact h s (hs.le.trans ht)
 
 end LeftLimitBound
+
+section Oscillation
+
+variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+  [PseudoEMetricSpace E] {f : X → E}
+
+/-- **Local oscillation of a càdlàg function.** If the jump of `f` at `x` is less than `c`, then any
+two values of `f` at times close enough to `x` lie at distance less than `c`. -/
+theorem eventually_edist_lt (hf : IsCadlag f) {x : X} {c : ℝ≥0∞}
+    (hc : edist (f.leftLim x) (f x) < c) :
+    ∀ᶠ p in 𝓝 (x, x), edist (f p.1) (f p.2) < c := by
+  have hc0 : 0 < c := pos_of_gt hc
+  have hl : Tendsto f (𝓝[<] x) (𝓝 (f.leftLim x)) := hf.tendsto_nhdsLT_leftLim x
+  have hr : Tendsto f (𝓝[≥] x) (𝓝 (f x)) :=
+    continuousWithinAt_Ioi_iff_Ici.1 (hf.isRightContinuous x)
+  have key {F G : Filter X} {a b : E} (hF : Tendsto f F (𝓝 a)) (hG : Tendsto f G (𝓝 b))
+      (hab : edist a b < c) : ∀ᶠ p in F ×ˢ G, edist (f p.1) (f p.2) < c :=
+    ((hF.comp tendsto_fst).edist (hG.comp tendsto_snd)).eventually_lt_const hab
+  simp only [nhds_prod_eq, ← nhdsLT_sup_nhdsGE, sup_prod, prod_sup, eventually_sup]
+  exact ⟨⟨key hl hl (by simpa), key hr hl (by rwa [edist_comm])⟩, key hl hr hc,
+    key hr hr (by simpa)⟩
+
+end Oscillation
 
 section Compact
 
@@ -238,22 +283,15 @@ theorem closure_image_subset [TopologicalSpace E] [T2Space E] [FrechetUrysohnSpa
   · exact Or.inr ⟨σ, hσ, tendsto_nhds_unique hlim hya'⟩
   · exact Or.inl ⟨σ, hσ, tendsto_nhds_unique hlim hya'⟩
 
-/-- The image of a compact set under a càdlàg function into a pseudometric space has compact
+/-- The image of a compact set under a càdlàg function into a pseudometrizable space has compact
 closure. -/
-theorem isCompact_closure_image [PseudoMetricSpace E] (hf : IsCadlag f) (hs : IsCompact s) :
-    IsCompact (closure (f '' s)) := by
-  refine IsSeqCompact.isCompact fun y hy ↦ ?_
-  -- Approximate each `y n` by a value `f (t n)` with `t n ∈ s`, up to `1 / (n + 1)`.
-  have (n : ℕ) : ∃ t ∈ s, dist (f t) (y n) < 1 / ((n : ℝ) + 1) := by
-    obtain ⟨_, ⟨t, ht, rfl⟩, hd⟩ := Metric.mem_closure_iff.1 (hy n) _ Nat.one_div_pos_of_nat
-    exact ⟨t, ht, dist_comm (y n) (f t) ▸ hd⟩
-  choose t ht hdist using this
+theorem isCompact_closure_image [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+    (hf : IsCadlag f) (hs : IsCompact s) : IsCompact (closure (f '' s)) := by
+  refine TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq fun u hu ↦ ?_
+  choose t ht htu using hu
+  obtain rfl : f ∘ t = u := funext htu
   obtain ⟨σ, -, φ, hφ, hlim⟩ := hf.tendsto_subseq hs ht
-  obtain ⟨a, ha⟩ : ∃ a, Tendsto (f ∘ t ∘ φ) atTop (𝓝 a) := hlim.elim (⟨_, ·⟩) (⟨_, ·⟩)
-  refine ⟨a, mem_closure_of_tendsto ha (Eventually.of_forall fun n ↦
-    mem_image_of_mem f (ht (φ n))), φ, hφ, ha.congr_dist ?_⟩
-  exact squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hdist (φ n)).le)
-    (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop)
+  exact hlim.elim (⟨_, φ, hφ, ·⟩) (⟨_, φ, hφ, ·⟩)
 
 end Compact
 

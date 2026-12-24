@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 public import TauCeti.Topology.Algebra.Valued.WithVal
 
@@ -36,7 +37,10 @@ how an automorphism permuting the places above a given place acts on their compl
 
 * `IsDedekindDomain.HeightOneSpectrum.intValuation_ringEquiv` and
   `IsDedekindDomain.HeightOneSpectrum.valuation_ringEquivOfRingEquiv`: the integer-valued and the
-  fraction-field adic valuations transport.
+  fraction-field adic valuations transport; `IsDedekindDomain.HeightOneSpectrum.valuation_ringEquiv`
+  states the latter for any field isomorphism extending `e`, and
+  `IsDiscreteValuationRing.valuation_maximalIdeal_ringEquiv` specialises it to the maximal ideals
+  of two discrete valuation rings.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_equivOfRingEquiv` and
   `IsDedekindDomain.HeightOneSpectrum.eq_equivOfRingEquiv_iff`: the transport `e v` of `v` carries
   the `v`-adic valuation along `σ`, and is the only height one prime of `R'` doing so.
@@ -126,6 +130,20 @@ theorem valuation_ringEquivOfRingEquiv (e : R ≃+* R') {v : HeightOneSpectrum R
   rw [map_div₀, Valuation.map_div, Valuation.map_div,
     valuation_ringEquivOfRingEquiv_algebraMap e hvw a,
     valuation_ringEquivOfRingEquiv_algebraMap e hvw b]
+
+/-- **The adic valuation transports along any isomorphism of fraction fields extending `e`.** A
+field isomorphism `σ : K ≃+* K'` with `σ ∘ algebraMap R K = algebraMap R' K' ∘ e` is
+`IsFractionRing.ringEquivOfRingEquiv e`, so, with `w` the image of `v` under `e`, the `w`-adic
+valuation of `σ f` is the `v`-adic valuation of `f`. -/
+theorem valuation_ringEquiv (e : R ≃+* R') {σ : K ≃+* K'}
+    (hσ : ∀ r, σ (algebraMap R K r) = algebraMap R' K' (e r)) {v : HeightOneSpectrum R}
+    {w : HeightOneSpectrum R'} (hvw : w.asIdeal = Ideal.map e v.asIdeal) (f : K) :
+    w.valuation K' (σ f) = v.valuation K f := by
+  have hσe : σ = IsFractionRing.ringEquivOfRingEquiv e :=
+    RingEquiv.toRingHom_injective <| IsLocalization.ringHom_ext (nonZeroDivisors R) <|
+      RingHom.ext fun r ↦ by simp [hσ]
+  rw [hσe]
+  exact valuation_ringEquivOfRingEquiv e hvw f
 
 /-- **The image of a height one prime.** The transport `e v = equivOfRingEquiv e v` of a height
 one prime `v` of `R` carries the `v`-adic valuation along the induced isomorphism
@@ -250,3 +268,20 @@ theorem adicCompletionCongr_mem_adicCompletionIntegers_iff {x : v.adicCompletion
 end Completion
 
 end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDiscreteValuationRing
+
+variable {R R' : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [CommRing R']
+  [IsDomain R'] [IsDiscreteValuationRing R'] {K K' : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] [Field K'] [Algebra R' K'] [IsFractionRing R' K']
+
+/-- **An isomorphism of discrete valuation rings is an isometry of their fraction fields.** If
+`σ : K ≃+* K'` extends `e : R ≃+* R'`, then the valuation at the maximal ideal of `R'` of `σ x` is
+the valuation at the maximal ideal of `R` of `x`. -/
+theorem valuation_maximalIdeal_ringEquiv (e : R ≃+* R') {σ : K ≃+* K'}
+    (hσ : ∀ r, σ (algebraMap R K r) = algebraMap R' K' (e r)) (x : K) :
+    (maximalIdeal R').valuation K' (σ x) = (maximalIdeal R).valuation K x :=
+  IsDedekindDomain.HeightOneSpectrum.valuation_ringEquiv e hσ
+    (IsLocalRing.map_ringEquiv_maximalIdeal e).symm x
+
+end IsDiscreteValuationRing

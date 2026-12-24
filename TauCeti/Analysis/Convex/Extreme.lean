@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
 public import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 /-!
@@ -39,11 +40,13 @@ topological, field, linear-order, or finite-dimensional assumptions.
 Over a linearly ordered field, an extreme subset `B` of `A` absorbs every point with strictly
 positive weight in a nonnegative convex combination that lands in `B`, as long as the convex hull
 of the combined points lies in `A` (`IsExtreme.mem_of_centerMass_mem`); its finite-set form with
-strictly positive weights is `IsExtreme.subset_of_centerMass_mem`.
+strictly positive weights is `IsExtreme.subset_of_centerMass_mem`. The convex hull of a nonempty
+finite set has an extreme point (`Set.Finite.extremePoints_convexHull_nonempty`), with no topology
+or finite dimension.
 
-An extreme subset meeting the intrinsic interior of its ambient set is the whole set
-(`IsExtreme.eq_of_mem_intrinsicInterior`); hence proper extreme subsets lie in the intrinsic
-frontier, without convexity or finite dimension.
+Over a linearly ordered field with the order topology, an extreme subset meeting the intrinsic
+interior of its ambient set is the whole set (`IsExtreme.eq_of_mem_intrinsicInterior`); hence
+proper extreme subsets lie in the intrinsic frontier, without convexity or finite dimension.
 
 An extreme point `p + q` of a Minkowski sum `P + Q`, with `p ∈ P` and `q ∈ Q`, has extreme
 summands (`TauCeti.mem_extremePoints_of_add_mem_extremePoints_add_left` and `_right`), and over a
@@ -295,6 +298,24 @@ theorem IsExtreme.subset_of_centerMass_mem (hAB : IsExtreme 𝕜 A B) {s : Finse
   hAB.mem_of_centerMass_mem (t := s) (z := id) (fun j hj ↦ (hw j hj).le)
     (by simpa only [Set.image_id] using hsA) hB (mem_coe.1 hi) (hw i (mem_coe.1 hi))
 
+/-- **The convex hull of a nonempty finite set has an extreme point**, over any linearly ordered
+field and without a topology. -/
+theorem Set.Finite.extremePoints_convexHull_nonempty {s : Set E} (hs : s.Finite)
+    (hne : s.Nonempty) : ((convexHull 𝕜 s).extremePoints 𝕜).Nonempty := by
+  induction s, hs using Set.Finite.induction_on with
+  | empty => exact absurd hne not_nonempty_empty
+  | @insert a s _ hs ih =>
+    by_cases ha : a ∈ convexHull 𝕜 s
+    · rw [(convexHull_mono (subset_insert a s)).antisymm'
+        (convexHull_min (insert_subset ha (subset_convexHull 𝕜 s)) (convex_convexHull 𝕜 s))]
+      exact ih (convexHull_nonempty_iff.mp ⟨a, ha⟩)
+    · -- A linear functional separating `a` from `s` has a strict maximum at `a`.
+      rw [hs.mem_convexHull_iff_forall_exists_apply_le] at ha
+      push Not at ha
+      obtain ⟨f, hf⟩ := ha
+      exact ⟨a, TauCeti.mem_extremePoints_convexHull_of_strict_max (mem_insert a s) f
+        fun q hq hqa ↦ hf q (hq.resolve_left hqa)⟩
+
 end LinearOrderedField
 
 section MinkowskiSum
@@ -409,20 +430,22 @@ end Simplex
 
 section IntrinsicInterior
 
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [ContinuousAdd V]
-  [ContinuousSMul ℝ V] {P F : Set V}
+variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
+  [OrderTopology 𝕜] [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] [ContinuousAdd V]
+  [ContinuousSMul 𝕜 V] {P F : Set V}
 
 /-- An extreme subset meeting the intrinsic interior of its ambient set is that entire set.
 Neither convexity nor finite dimension is required. -/
-theorem IsExtreme.eq_of_mem_intrinsicInterior (hF : IsExtreme ℝ P F) {x : V} (hxF : x ∈ F)
-    (hx : x ∈ intrinsicInterior ℝ P) : F = P := by
+theorem IsExtreme.eq_of_mem_intrinsicInterior (hF : IsExtreme 𝕜 P F) {x : V} (hxF : x ∈ F)
+    (hx : x ∈ intrinsicInterior 𝕜 P) : F = P := by
   refine hF.subset.antisymm fun y hy => ?_
-  obtain ⟨z, hz, hseg⟩ := TauCeti.exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hx hy
+  obtain ⟨z, hz, hseg⟩ :=
+    TauCeti.exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hx (subset_affineSpan 𝕜 P hy)
   exact hF.left_mem_of_mem_openSegment hy hz hxF hseg
 
 /-- Every proper extreme subset lies in the intrinsic frontier of its ambient set. -/
-theorem IsExtreme.subset_intrinsicFrontier (hF : IsExtreme ℝ P F) (hne : F ≠ P) :
-    F ⊆ intrinsicFrontier ℝ P := by
+theorem IsExtreme.subset_intrinsicFrontier (hF : IsExtreme 𝕜 P F) (hne : F ≠ P) :
+    F ⊆ intrinsicFrontier 𝕜 P := by
   rw [← intrinsicClosure_sdiff_intrinsicInterior]
   exact fun _ hx => ⟨subset_intrinsicClosure (hF.subset hx),
     fun hi => hne (hF.eq_of_mem_intrinsicInterior hx hi)⟩
