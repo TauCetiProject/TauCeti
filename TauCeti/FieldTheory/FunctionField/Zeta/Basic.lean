@@ -303,6 +303,7 @@ theorem pointCount_eq_finsum (hF : IsFunctionField k F) [Finite k] (r : ℕ) :
   rw [hdiv, ← finsum_mem_fiberwise _ _ _ ((hdiv ▸ hfin).subset Set.inter_subset_left),
     finsum_mem_congr rfl fun d _ ↦ (finsum_mem_congr (g := fun _ ↦ d) rfl fun _ hP ↦ hP).trans
       (Set.finsum_mem_const _ d), finsum_mem_coe_finset, pointCount_def]
-  exact Finset.sum_congr rfl fun d _ ↦ by rw [smul_eq_mul, placeCount_def, mul_comm]; rfl
+  exact Finset.sum_congr rfl fun d _ ↦ by
+    simp only [smul_eq_mul, placeCount_def, Set.preimage, Set.mem_singleton_iff, mul_comm]
 
 end TauCeti
