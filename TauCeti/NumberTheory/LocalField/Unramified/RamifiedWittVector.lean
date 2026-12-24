@@ -32,8 +32,8 @@ If `E` has characteristic zero, this applies to `S = 𝒪_E ⊗ W(k)`, the tenso
 (`TauCeti.MaxUnramifiedCompletion.isStrictLift_tensorReduction`). It gives the classical description
 `Breve E = (𝒪_E ⊗ W(k))[1/π]`, in which the arithmetic Frobenius is `id ⊗ φ ^ f` for `q = p ^ f`.
 The two maps out of `W(𝔽_q)` used here are the maps `W(𝔽_q) → 𝒪_E`
-(`TauCeti.WittVector.ofResidueField`) and `W(𝔽_q) → W(k)` (`WittVector.map`) lifting the identity
-of `𝔽_q` and the inclusion `𝔽_q → k`. They enter as algebra structures, characterized by their
+(`TauCeti.WittVector.existsUnique_comp_eq_constantCoeff`) and `W(𝔽_q) → W(k)` (`WittVector.map`)
+lifting the identity of `𝔽_q` and the inclusion `𝔽_q → k`. They enter as algebra structures, characterized by their
 constant coefficients.
 
 ## Main definitions
@@ -258,9 +258,22 @@ theorem isStrictLift_tensorReduction (hπ : 𝓂[E] = Ideal.span {π}) :
   exact WittVector.isStrictLift_tensorReduction _ (WittVector.irreducible p).maximalIdeal_eq
     (WittVector.surjective_algebraMap_residueField hO) hπ
 
-variable [Fact (𝓂[E] = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors 𝒪[E])]
-
 variable [CharP 𝓀[E] p] {f : ℕ} (hf : Nat.card 𝓀[E] = p ^ f)
+
+/-- If `E` has residue field `𝔽_q` with `q = p ^ f`, then `id ⊗ φ ^ f` lifts `a ↦ a ^ q` to
+`𝒪[E] ⊗ W(k)`, where `φ` is the Frobenius of `W(k)`. -/
+private theorem tensorReduction_tensorFrobenius
+    (t : 𝒪[E] ⊗[WittVector p 𝓀[E]] WittVector p 𝓀[Breve E]) :
+    WittVector.tensorReduction (coeff_zero_algebraMap_wittVector hO hW)
+        ((WittVector.tensorFrobenius 𝓀[Breve E] 𝒪[E] (WittVector.irreducible p).maximalIdeal_eq
+          ((WittVector.natCard_residueField p _).trans hf)).toAlgHom t) =
+      WittVector.tensorReduction (coeff_zero_algebraMap_wittVector hO hW) t ^ Nat.card 𝓀[E] := by
+  have := WittVector.moduleFinite_of_residue_algebraMap hO
+  rw [AlgEquiv.coe_toAlgHom]
+  exact WittVector.tensorReduction_tensorFrobenius _ _
+    (WittVector.surjective_algebraMap_residueField hO) _ t
+
+variable [Fact (𝓂[E] = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors 𝒪[E])]
 
 /-- **Frobenius on `𝒪_E ⊗ W(k)`.** If `E` has residue field `𝔽_q` with `q = p ^ f`, then the
 isomorphism `𝒪[E] ⊗ W(k) ≃ 𝒪[Breve E]` carries `id ⊗ φ ^ f` to the arithmetic Frobenius, where `φ`
@@ -273,13 +286,9 @@ theorem breveIntegerEquiv_tensorFrobenius
           ((WittVector.natCard_residueField p _).trans hf) t) =
       integerFrobenius E
         ((isStrictLift_tensorReduction (π := π) hO hW Fact.out).breveIntegerEquiv t) := by
-  have := WittVector.moduleFinite_of_residue_algebraMap hO
+  rw [← AlgEquiv.coe_toAlgHom]
   exact (isStrictLift_tensorReduction (π := π) hO hW Fact.out).breveIntegerEquiv_frobenius
-    (σ := (WittVector.tensorFrobenius 𝓀[Breve E] 𝒪[E]
-      (WittVector.irreducible p).maximalIdeal_eq
-      ((WittVector.natCard_residueField p _).trans hf) : _ →ₐ[𝒪[E]] _))
-    (WittVector.tensorReduction_tensorFrobenius _ _
-      (WittVector.surjective_algebraMap_residueField hO) (Fact.out : 𝓂[E] = Ideal.span {π}) _) t
+    (tensorReduction_tensorFrobenius hO hW hf) t
 
 /-- **`Breve E` in mixed characteristic.** Let `F` be the localization `(𝒪[E] ⊗ W(k))[1/π]`, and let
 `τ` be its endomorphism extending `id ⊗ φ ^ f`, where the residue field of `E` has `p ^ f` elements.
@@ -295,14 +304,10 @@ theorem breveEquiv_tensorFrobenius {F : Type*} [CommRing F]
         (WittVector.irreducible p).maximalIdeal_eq
         ((WittVector.natCard_residueField p _).trans hf) t)) (x : F) :
     (isStrictLift_tensorReduction (π := π) hO hW Fact.out).breveEquiv F (τ x) =
-      frobenius E ((isStrictLift_tensorReduction (π := π) hO hW Fact.out).breveEquiv F x) := by
-  have := WittVector.moduleFinite_of_residue_algebraMap hO
-  exact (isStrictLift_tensorReduction (π := π) hO hW Fact.out).breveEquiv_frobenius
-    (σ := (WittVector.tensorFrobenius 𝓀[Breve E] 𝒪[E]
-      (WittVector.irreducible p).maximalIdeal_eq
-      ((WittVector.natCard_residueField p _).trans hf) : _ →ₐ[𝒪[E]] _))
-    (WittVector.tensorReduction_tensorFrobenius _ _
-      (WittVector.surjective_algebraMap_residueField hO) (Fact.out : 𝓂[E] = Ideal.span {π}) _) hτ x
+      frobenius E ((isStrictLift_tensorReduction (π := π) hO hW Fact.out).breveEquiv F x) :=
+  (isStrictLift_tensorReduction (π := π) hO hW Fact.out).breveEquiv_frobenius
+    (tensorReduction_tensorFrobenius hO hW hf)
+    (fun t ↦ by rw [hτ, AlgEquiv.coe_toAlgHom]) x
 
 end MaxUnramifiedCompletion
 

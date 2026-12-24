@@ -123,14 +123,13 @@ include hp hres
 
 /-- If the residue field of `O₀` has `q = p ^ f` elements, then `id ⊗ φ ^ f` lifts `a ↦ a ^ q` to
 `O ⊗[O₀] W(k)`, where `φ` is the Frobenius of `W(k)`. -/
-theorem tensorReduction_tensorFrobenius (hπ : maximalIdeal O = Ideal.span {π}) {f : ℕ}
-    (hf : Nat.card (ResidueField O₀) = p ^ f) (t : O ⊗[O₀] 𝕎 k) :
+theorem tensorReduction_tensorFrobenius {f : ℕ} (hf : Nat.card (ResidueField O₀) = p ^ f) (t : O ⊗[O₀] 𝕎 k) :
     tensorReduction hk (tensorFrobenius k O hp hf t) =
       tensorReduction hk t ^ Nat.card (ResidueField O) := by
   have := finite_of_natCard_eq_pow (Fact.out : p.Prime).ne_zero hf
   obtain ⟨_, _, ρ, hρ, h⟩ := exists_tensorReduction_eq_lift hk
   rw [h, ← AlgEquiv.coe_toAlgHom, tensorFrobenius_eq_map]
-  exact (isStrictLift_constantCoeff hρ).baseChange_map_apply_eq_pow hp hπ hres
+  exact (isStrictLift_constantCoeff hρ).baseChange_map_apply_eq_pow hp hres
     (fun x ↦ by rw [hρ, hρ, AlgEquiv.coe_toAlgHom, coeff_frobeniusPowAlgEquiv]) t
 
 variable [Finite (ResidueField O)] [Module.Projective O₀ O]
@@ -169,7 +168,6 @@ noncomputable def tensorRamifiedEquiv : O ⊗[O₀] 𝕎 k ≃ₐ[O] RamifiedWit
   (isStrictLift_tensorReduction hk hp hres Fact.out).wittEquiv.symm
 
 /-- The inverse of `tensorRamifiedEquiv` is the isomorphism of `W_π(k)` with a strict lift. -/
-@[simp]
 theorem tensorRamifiedEquiv_symm :
     (tensorRamifiedEquiv (π := π) hk hp hres).symm =
       (isStrictLift_tensorReduction hk hp hres Fact.out).wittEquiv :=
@@ -180,6 +178,12 @@ theorem tensorRamifiedEquiv_symm :
 theorem coeff_zero_tensorRamifiedEquiv (t : O ⊗[O₀] 𝕎 k) :
     (tensorRamifiedEquiv (π := π) hk hp hres t).coeff 0 = tensorReduction hk t :=
   IsStrictLift.coeff_zero_wittEquiv_symm ..
+
+/-- The inverse of the comparison carries the zeroth Witt coordinate to the reduction. -/
+@[simp]
+theorem tensorReduction_tensorRamifiedEquiv_symm (x : RamifiedWittVector π k) :
+    tensorReduction hk ((tensorRamifiedEquiv hk hp hres).symm x) = x.coeff 0 := by
+  rw [← coeff_zero_tensorRamifiedEquiv (π := π) hk hp hres, AlgEquiv.apply_symm_apply]
 
 /-- `tensorRamifiedEquiv` is the only `O`-algebra map `O ⊗[O₀] W(k) → W_π(k)` which carries the
 reduction to the zeroth Witt coordinate. -/
@@ -198,6 +202,13 @@ theorem tensorRamifiedEquiv_one_tmul_teichmuller (a : k) :
       RamifiedWittVector.teichmuller a := by
   rw [← AlgEquiv.eq_symm_apply, tensorRamifiedEquiv_symm, wittEquiv_tensorReduction_teichmuller]
 
+/-- The inverse of the comparison carries the Teichmüller representative of `a` to `1 ⊗ [a]`. -/
+@[simp]
+theorem tensorRamifiedEquiv_symm_teichmuller (a : k) :
+    (tensorRamifiedEquiv (π := π) hk hp hres).symm (RamifiedWittVector.teichmuller a) =
+      1 ⊗ₜ teichmuller p a := by
+  rw [AlgEquiv.symm_apply_eq, tensorRamifiedEquiv_one_tmul_teichmuller]
+
 /-- **Frobenius in the comparison.** If the residue field of `O₀` has `q = p ^ f` elements, then the
 comparison carries `id ⊗ φ ^ f` to the Frobenius of `W_π(k)`, where `φ` is the Frobenius of
 `W(k)`. -/
@@ -210,7 +221,7 @@ theorem tensorRamifiedEquiv_tensorFrobenius {f : ℕ}
   rw [tensorRamifiedEquiv, AlgEquiv.symm_apply_eq]
   refine .trans ?_ (h.wittEquiv_frobenius
     (σ := (tensorFrobenius k O hp hf : O ⊗[O₀] 𝕎 k →ₐ[O] O ⊗[O₀] 𝕎 k))
-    (tensorReduction_tensorFrobenius (π := π) hk hp hres Fact.out hf) _).symm
+    (tensorReduction_tensorFrobenius hk hp hres hf) _).symm
   rw [AlgEquiv.apply_symm_apply, AlgEquiv.coe_toAlgHom]
 
 end Tensor

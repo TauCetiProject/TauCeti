@@ -53,6 +53,7 @@ theorem residueFieldEquiv_symm_coeff_zero (x : WittVector p k) :
 
 variable (p k) in
 /-- The residue field of `W(k)` has as many elements as `k`. -/
+@[simp]
 theorem natCard_residueField : Nat.card (ResidueField (WittVector p k)) = Nat.card k :=
   Nat.card_congr (residueFieldEquiv p k).toEquiv
 

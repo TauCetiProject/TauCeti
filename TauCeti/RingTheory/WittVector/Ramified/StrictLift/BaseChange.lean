@@ -148,16 +148,30 @@ theorem baseChange [Module.Finite O O'] [Module.Projective O O'] (hρ : IsStrict
 lift `O' ⊗[O] S` over `O'`. The formula does not require `O'` to be projective over `O`. -/
 theorem baseChange_map_apply_eq_pow [Module.Finite O O']
     (hρ : IsStrictLift π ρ) (hπ : maximalIdeal O = Ideal.span {π})
-    (hπ' : maximalIdeal O' = Ideal.span {π'})
     (hres : Function.Surjective (algebraMap O (ResidueField O'))) {σ : S →ₐ[O] S}
     (hσ : ∀ s, ρ (σ s) = ρ s ^ Nat.card (ResidueField O)) (t : O' ⊗[O] S) :
     Algebra.TensorProduct.lift (Algebra.ofId O' A) ρ (fun _ _ ↦ .all _ _)
         (Algebra.TensorProduct.map (AlgHom.id O' O') σ t) =
       Algebra.TensorProduct.lift (Algebra.ofId O' A) ρ (fun _ _ ↦ .all _ _) t ^
         Nat.card (ResidueField O') := by
-  obtain ⟨s, u, rfl⟩ := Algebra.TensorProduct.exists_eq_one_tmul_add hπ'.le hres t
-  have h := hρ.algebraMap_eq_zero_of_mem_maximalIdeal hπ (hπ' ▸ Ideal.mem_span_singleton_self π')
-  simp [h, hσ, natCard_eq_natCard_residueField_of_surjective hres]
+  -- It suffices that `t` and its image under `id ⊗ σ` reduce as `s` and `σ s`, for some `s` in `S`.
+  suffices h : ∃ s, Algebra.TensorProduct.lift (Algebra.ofId O' A) ρ (fun _ _ ↦ .all _ _) t = ρ s ∧
+      Algebra.TensorProduct.lift (Algebra.ofId O' A) ρ (fun _ _ ↦ .all _ _)
+        (Algebra.TensorProduct.map (AlgHom.id O' O') σ t) = ρ (σ s) by
+    obtain ⟨s, h₁, h₂⟩ := h
+    rw [h₁, h₂, hσ, natCard_eq_natCard_residueField_of_surjective hres]
+  induction t with
+  | add t u ht hu =>
+    obtain ⟨s, h₁, h₂⟩ := ht
+    obtain ⟨s', h₁', h₂'⟩ := hu
+    exact ⟨s + s', by simp only [map_add, h₁, h₁'], by simp only [map_add, h₂, h₂']⟩
+  | tmul a s =>
+    obtain ⟨c, hc⟩ := hres (residue O' a)
+    rw [IsScalarTower.algebraMap_apply O O' (ResidueField O'), ResidueField.algebraMap_eq,
+      ← sub_eq_zero, ← map_sub, residue_eq_zero_iff] at hc
+    have h := hρ.algebraMap_eq_zero_of_mem_maximalIdeal hπ hc
+    rw [map_sub, sub_eq_zero, ← IsScalarTower.algebraMap_apply] at h
+    exact ⟨c • s, by simp [← h, Algebra.smul_def], by simp [← h, Algebra.smul_def]⟩
 
 /-- **Frobenius after base change.** If `σ` lifts `a ↦ a ^ q` to the strict lift `S` over `O`, then
 the isomorphism `W_π'(A) ≃ O' ⊗[O] S` carries the Witt vector Frobenius to `id ⊗ σ`. -/
@@ -170,7 +184,7 @@ theorem baseChange_wittEquiv_frobenius [Module.Finite O O'] [Module.Projective O
     (hρ.baseChange hπ Fact.out hres).wittEquiv (RamifiedWittVector.frobenius x) =
       Algebra.TensorProduct.map (AlgHom.id O' O') σ
         ((hρ.baseChange hπ Fact.out hres).wittEquiv x) :=
-  wittEquiv_frobenius _ (hρ.baseChange_map_apply_eq_pow (π' := π') hπ Fact.out hres hσ) x
+  wittEquiv_frobenius _ (hρ.baseChange_map_apply_eq_pow hπ hres hσ) x
 
 end IsStrictLift
 
