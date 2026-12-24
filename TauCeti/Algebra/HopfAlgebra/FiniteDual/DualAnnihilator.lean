@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Bialgebra.Quotient
 public import TauCeti.Algebra.Coalgebra.Quotient
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 import TauCeti.Algebra.Coalgebra.Convolution
-import TauCeti.LinearAlgebra.Dual.Rank
+import TauCeti.LinearAlgebra.Dual.Basis
 
 /-!
 # The annihilator of a coideal in the convolution dual
@@ -141,7 +141,7 @@ theorem finrank_dualAnnihilatorSubalgebra_of_surjective [Module.Free R D] (f : C
     (hf : Function.Surjective f) (hI : LinearMap.ker (f : C →ₗ[R] D) = I) :
     Module.finrank R I.dualAnnihilatorSubalgebra = Module.finrank R D := by
   rw [← (dualEquivDualAnnihilatorSubalgebraOfSurjective f hf hI).toLinearEquiv.finrank_eq,
-    (WithConv.linearEquiv R _).finrank_eq, Module.finrank_dual]
+    (WithConv.linearEquiv R _).finrank_eq, Module.dual_finrank_eq]
 
 end CoalgHom
 

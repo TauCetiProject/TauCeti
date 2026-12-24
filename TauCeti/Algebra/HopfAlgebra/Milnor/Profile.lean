@@ -230,14 +230,13 @@ private theorem quotientEquiv_mk {h : ℕ → ℕ} (hh : IsProfile h) (y : MvPol
       Ideal.Quotient.mk (profileHopfIdeal R p hh).toIdeal (mvPolynomialEquiv R p y) := by
   rw [quotientEquiv, Ideal.quotientEquivAlg_mk]
 
-variable [Nontrivial R]
-
 variable (R p) in
 /-- **The monomial basis of the quotient by a profile function** `h`: the classes of the monomials
 `∏ ξ (s + 1) ^ c s` with `c s < p ^ h (s + 1)` for all `s`. -/
 noncomputable def profileBasis {h : ℕ → ℕ} (hh : IsProfile h) :
     Module.Basis {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)} R
       (MilnorHopfAlgebra R p ⧸ (profileHopfIdeal R p hh).toIdeal) :=
+  haveI := nontrivial_of_expChar R p
   (basisQuotientSpanRangeXPow fun s ↦ p ^ h (s + 1)).map (quotientEquiv hh).toLinearEquiv
 
 @[simp]
@@ -245,6 +244,7 @@ theorem profileBasis_apply {h : ℕ → ℕ} (hh : IsProfile h)
     (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
     profileBasis R p hh c = Ideal.Quotient.mk (profileHopfIdeal R p hh).toIdeal
       ((c : ℕ →₀ ℕ).prod fun s k ↦ xi (s + 1) ^ k) := by
+  have := nontrivial_of_expChar R p
   rw [profileBasis, Module.Basis.map_apply, basisQuotientSpanRangeXPow_apply,
     AlgEquiv.toLinearEquiv_apply, quotientEquiv_mk, mvPolynomialEquiv_monomial, one_smul]
 
@@ -254,6 +254,7 @@ theorem profileBasis_repr_mk {h : ℕ → ℕ} (hh : IsProfile h) (x : MilnorHop
     (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
     (profileBasis R p hh).repr (Ideal.Quotient.mk (profileHopfIdeal R p hh).toIdeal x) c =
       ((mvPolynomialEquiv R p).symm x).coeff c := by
+  have := nontrivial_of_expChar R p
   obtain ⟨y, rfl⟩ := (mvPolynomialEquiv R p).surjective x
   rw [AlgEquiv.symm_apply_apply, ← quotientEquiv_mk, profileBasis, Module.Basis.map_repr,
     LinearEquiv.trans_apply, ← AlgEquiv.toLinearEquiv_apply, LinearEquiv.symm_apply_apply,
@@ -264,6 +265,7 @@ some exponent `c s` is at least `p ^ h (s + 1)`. -/
 theorem prod_xi_pow_mem_profileHopfIdeal_iff {h : ℕ → ℕ} (hh : IsProfile h) {c : ℕ →₀ ℕ} :
     (c.prod fun s k ↦ (xi (s + 1) : MilnorHopfAlgebra R p) ^ k) ∈ profileHopfIdeal R p hh ↔
       ∃ s, p ^ h (s + 1) ≤ c s := by
+  have := nontrivial_of_expChar R p
   rw [mem_profileHopfIdeal_iff, ← one_smul R (c.prod _), ← mvPolynomialEquiv_monomial,
     AlgEquiv.symm_apply_apply]
   simp only [MvPolynomial.coeff_monomial, ite_eq_right_iff, one_ne_zero, imp_false]
@@ -271,13 +273,11 @@ theorem prod_xi_pow_mem_profileHopfIdeal_iff {h : ℕ → ℕ} (hh : IsProfile h
   by_contra! hc
   exact H c hc rfl
 
-omit [Nontrivial R] in
 /-- The quotient of the Milnor Hopf algebra by a profile function is a free module. -/
 instance moduleFree_quotient_profileHopfIdeal {h : ℕ → ℕ} (hh : IsProfile h) :
     Module.Free R (MilnorHopfAlgebra R p ⧸ (profileHopfIdeal R p hh).toIdeal) :=
   .of_equiv (quotientEquiv hh).toLinearEquiv
 
-omit [Nontrivial R] in
 /-- The quotient of the Milnor Hopf algebra by a profile function with finite support is a finite
 module. -/
 theorem moduleFinite_quotient_profileHopfIdeal {h : ℕ → ℕ} (hh : IsProfile h) {L : ℕ}
@@ -294,6 +294,7 @@ theorem finrank_quotient_profileHopfIdeal {h : ℕ → ℕ} (hh : IsProfile h) {
     (hL : ∀ s, L < s → h s = 0) :
     Module.finrank R (MilnorHopfAlgebra R p ⧸ (profileHopfIdeal R p hh).toIdeal) =
       p ^ ∑ s ∈ range L, h (s + 1) := by
+  have := nontrivial_of_expChar R p
   rw [← (quotientEquiv hh).toLinearEquiv.finrank_eq,
     finrank_quotient_span_range_X_pow_of_eq_one (s := range L) fun s hs ↦ by
       rw [hL _ (by simpa [Nat.lt_succ_iff] using hs), pow_zero],
