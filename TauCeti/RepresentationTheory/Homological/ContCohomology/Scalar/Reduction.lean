@@ -169,11 +169,9 @@ theorem natCard_invariants_quotient_pow_of_natCard_eq_two (hG : Nat.card G = 2) 
       p ^ (n * Module.finrank ℚ_[p]
         (Representation.baseChange ℚ_[p] T.ρ.toRepresentation).invariants) *
         Nat.card (continuousCohomology 1 T) := by
-  -- the invariants of `T` do not depend on its topology
-  have hT : T.ρ.toRepresentation.invariants = T.ρ.invariants := Submodule.ext fun v ↦
-    (Representation.mem_invariants _ v).trans (ContRepresentation.mem_invariants v).symm
   have : Module.Flat ℤ_[p] ℚ_[p] := IsLocalization.flat ℚ_[p] (nonZeroDivisors ℤ_[p])
-  rw [Representation.finrank_invariants_baseChange, hT]
+  rw [Representation.finrank_invariants_baseChange,
+    ContRepresentation.invariants_toRepresentation]
   refine T.natCard_invariants_quotient_pow_of_natCard_dvd hρ ?_
   rw [hG]
   by_cases hp : p = 2
