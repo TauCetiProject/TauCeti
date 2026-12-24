@@ -78,20 +78,21 @@ private lemma facePullback_mem_cubicalCycles (i : Fin (n + 1)) (ε : Bool)
     {α : AlgebraicCycle 𝔸(ULift.{u} (Fin (n + 1)); X) ℤ} (hα : α ∈ cubicalCycles X j (n + 1)) :
     facePullback i ε α ∈ cubicalCycles X j n := by
   let F := cubeFace X i (if ε then 1 else 0)
+  have hdim := principalIntersection_mem_cyclesOfDimension k (k := j + n)
+    (cubeFaceEquation X i (if ε then 1 else 0)) (α := α)
+    (by simpa only [Nat.cast_add, Nat.cast_one, add_assoc] using
+      cubicalCycles_le_cyclesOfDimension hα)
   refine mem_cubicalCycles_iff.mpr fun y hy ↦ ?_
   rw [Function.mem_support, facePullback_apply] at hy
-  obtain ⟨v, hv, hvy, -, hh⟩ := exists_height_add_one_eq_of_mem_support_principalIntersection k
+  obtain ⟨v, hv, hvy, -⟩ := exists_height_add_one_eq_of_mem_support_principalIntersection k
     (x := F y) hy
-  obtain ⟨hdim, hadm⟩ := mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp hα hv)
+  have hadm := (mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp hα hv)).2
   refine mem_admissibleCubePoints_iff.mpr
     ⟨?_, ((isAdmissibleCubeSupport_succ_iff.mp hadm).2 i ε).mono ?_⟩
-  · -- The dimension drops by one.
-    obtain ⟨m, hm, hmj⟩ := mem_pointsOfDimension.mp hdim
-    rw [hm, F.height_apply_eq_height] at hh
-    have hne : height y ≠ ⊤ := fun h ↦ by simp [h] at hh
-    lift height y to ℕ using hne with b hb
-    have hb' : b + 1 = m := by exact_mod_cast hh
-    exact mem_pointsOfDimension.mpr ⟨b, hb.symm, by push_cast at hmj; omega⟩
+  · -- The intersection has dimension `j + n`, and `F` preserves the dimension of points.
+    have h := mem_cyclesOfDimension_iff.mp hdim hy
+    rw [mem_pointsOfDimension, Scheme.Hom.height_apply_eq_height] at h
+    exact mem_pointsOfDimension.mpr h
   · -- The closure of `y` lies in the face of the closure of `v`.
     exact closure_minimal (Set.singleton_subset_iff.mpr (specializes_iff_mem_closure.mp hvy))
       (isClosed_closure.preimage F.continuous)

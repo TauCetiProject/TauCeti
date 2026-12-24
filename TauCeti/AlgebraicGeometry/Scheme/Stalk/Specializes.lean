@@ -49,8 +49,6 @@ off.
   primes of `𝒪_{X,y}` of two generizations of `y` are ordered as the generizations are.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk`: the prime
   of the image in `X` of a point `q` of `Spec 𝒪_{X,x}` is `q` itself.
-* `TauCeti.AlgebraicGeometry.Scheme.coheight_fromSpecStalk`: the codimension of that image is the
-  height of `q`.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq`:
   every prime ideal `P` of `𝒪_{X,x}` arises from a generization `η ⤳ x` of codimension `P.height`.
 * `TauCeti.AlgebraicGeometry.Scheme.residueFieldAlgEquivOfSpecializes`: over a base ring `k`,
@@ -244,14 +242,6 @@ theorem comap_stalkSpecializes_maximalIdeal_fromSpecStalk {x : X} (q : Spec (X.p
         _root_.AlgebraicGeometry.Scheme.fromSpecStalk_closedPoint]
   exact congrArg PrimeSpectrum.asIdeal hq
 
-/-- The codimension in `X` of the image of a point of `Spec 𝒪_{X,x}` is the height of the
-corresponding prime. -/
-theorem coheight_fromSpecStalk {x : X} (q : Spec (X.presheaf.stalk x)) :
-    Order.coheight (X.fromSpecStalk x q) = q.asIdeal.height := by
-  have h := X.height_eq_ringKrullDim_fromSpecStalk x q
-  rw [ringKrullDim_stalk_eq_coheight] at h
-  exact_mod_cast h.symm
-
 /-- Every prime ideal `P` of `𝒪_{X,x}` arises from a generization `η ⤳ x` of codimension
 `P.height`. -/
 theorem exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq {x : X}
@@ -261,7 +251,8 @@ theorem exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq {x : X}
   let q : Spec (X.presheaf.stalk x) := ⟨P, ‹_›⟩
   have hqx : X.fromSpecStalk x q ⤳ x :=
     _root_.AlgebraicGeometry.Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
-  exact ⟨_, coheight_fromSpecStalk q, hqx, comap_stalkSpecializes_maximalIdeal_fromSpecStalk q hqx⟩
+  exact ⟨_, X.coheight_fromSpecStalk x q, hqx,
+    comap_stalkSpecializes_maximalIdeal_fromSpecStalk q hqx⟩
 
 variable (k : Type u) [CommRing k] [X.Over (Spec (.of k))] in
 /-- **Residue fields at a generization.** For a specialization `x ⤳ y` of a scheme over `Spec k`,

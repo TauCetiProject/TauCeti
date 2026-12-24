@@ -7,10 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.Chow.FirstChernClass
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
-import TauCeti.AlgebraicGeometry.Scheme.Stalk.MinimalPrimes
-import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.ZeroLocus
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
+import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 import TauCeti.RingTheory.Intersection.PrincipalDivisor
 import TauCeti.RingTheory.OrderOfVanishing
 
@@ -78,19 +82,6 @@ private noncomputable def restrictDivisor (f : Γ(X, ⊤)) (v : X) :
   if h : Scheme.germToFunctionField _ ⊤
       ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0 then 0
   else Scheme.principalCartierDivisor _ (Units.mk0 _ h)
-
-omit [IsLocallyNoetherian X] in
-/-- The restriction of `f` to the closure of `v` is zero exactly when `f` vanishes at `v`. -/
-private lemma germToFunctionField_appTop_eq_zero_iff {f : Γ(X, ⊤)} {v : X} :
-    Scheme.germToFunctionField _ ⊤
-      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f) = 0 ↔
-        v ∉ X.basicOpen f := by
-  let W := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme
-  let i : W ⟶ X := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
-  have h : genericPoint W ∈ W.basicOpen (i.appTop f) ↔ i (genericPoint W) ∈ X.basicOpen f := by
-    rw [← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
-  rw [subschemeι_genericPoint_vanishingIdeal_closure_singleton, W.mem_basicOpen_top] at h
-  exact (isUnit_iff_ne_zero.symm.trans h).not_right
 
 /-- The coefficients of `restrictDivisor f v` are orders of vanishing, also when `f` vanishes on the
 closure of `v`, since `Scheme.ord 0 = 0`. -/
@@ -186,7 +177,7 @@ private lemma exists_of_principalIntersection_single_apply_ne_zero [DecidableEq 
     not_not.mp fun hvx ↦ h (principalIntersection_single_apply_of_not_specializes f hvx)
   obtain ⟨w, rfl⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff v x).mpr hvx
   rw [principalIntersection_single_subschemeι_apply] at h
-  refine ⟨hvx, fun hw ↦ h (Scheme.ord_germToFunctionField_eq_zero_of_mem_basicOpen ?_), w, rfl,
+  refine ⟨hvx, fun hw ↦ h (Scheme.ord_eq_zero_of_mem_basicOpen (U := ⊤) ⟨w, trivial⟩ ?_), w, rfl,
     Scheme.coheight_eq_one_of_ord_ne_zero h⟩
   rwa [← Scheme.preimage_basicOpen_top, Scheme.Hom.mem_preimage]
 
@@ -211,7 +202,7 @@ theorem principalIntersection_eq_zero {f : Γ(X, ⊤)} {α : AlgebraicCycle X �
   have hD (v : X) (hv : v ∈ α.support) :
       restrictDivisor f v = (0 : ∀ v : X, Scheme.CartierDivisor
         (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme) v :=
-    dite_eq_left (germToFunctionField_appTop_eq_zero_iff.mpr (h v hv))
+    dite_eq_left (germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mpr (h v hv))
   rw [principalIntersection, cartierIntersection_congr hD, cartierIntersection_zero, zero_apply]
 
 /-- `(f g) · α = f · α + g · α` if neither `f` nor `g` vanishes at a point of `α`. -/
@@ -221,7 +212,8 @@ theorem principalIntersection_mul {f g : Γ(X, ⊤)} {α : AlgebraicCycle X ℤ}
   have hD (v : X) (hv : v ∈ α.support) :
       restrictDivisor (f * g) v = (restrictDivisor f + restrictDivisor g) v := by
     have hne {s : Γ(X, ⊤)} (hs : v ∈ X.basicOpen s) :=
-      mt germToFunctionField_appTop_eq_zero_iff.mp (not_not.mpr hs)
+      mt germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mp
+        (not_not.mpr hs)
     have hfg : v ∈ X.basicOpen (f * g) := by
       rw [Scheme.basicOpen_mul]
       exact ⟨hf v hv, hg v hv⟩
@@ -353,7 +345,7 @@ private lemma ord_mul_principalIntersection_single_fromSpecStalk [DecidableEq X]
         (Ring.ord (X.presheaf.stalk z ⧸ q.asIdeal)
           (Ideal.Quotient.mk _ (X.presheaf.germ ⊤ z trivial g))).toNat : ℕ) := by
   have h : X.fromSpecStalk z q ⤳ z := Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
-  have hy : coheight (X.fromSpecStalk z q) = 1 := (Scheme.coheight_fromSpecStalk q).trans hq
+  have hy : coheight (X.fromSpecStalk z q) = 1 := (X.coheight_fromSpecStalk z q).trans hq
   obtain ⟨w, hwz⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff _ z).mpr h
   have hw : coheight w = 1 := by
     have h2 := coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton κ _ w
@@ -366,15 +358,12 @@ private lemma ord_mul_principalIntersection_single_fromSpecStalk [DecidableEq X]
     have := Scheme.isLocalization_stalkSpecializes h
     simp only [hq'] at this
     exact this
-  let e := IsLocalization.algEquiv q.asIdeal.primeCompl (Localization.AtPrime q.asIdeal)
-    (X.presheaf.stalk (X.fromSpecStalk z q))
   rw [principalIntersection_single_apply_eq_toNat_ord g h hwz hw,
     ← X.algebraMap_germ_eq_germToFunctionField (x := z) trivial,
     Scheme.ord_algebraMap_stalk_of_specializes hy h,
     ← TauCeti.Ring.ord_ringEquiv (Ideal.quotEquivOfEq hq'), Ideal.quotEquivOfEq_mk, Nat.cast_mul]
   congr 3
-  rw [← TauCeti.Ring.ord_ringEquiv e.toRingEquiv]
-  exact congrArg _ (e.commutes _).symm
+  exact TauCeti.Ring.ord_algebraMap_isLocalization q.asIdeal.primeCompl _ _ _
 
 include κ in
 /-- On an integral scheme over a field, the coefficient of `g · (f · [X])` at a point `z` of
@@ -395,7 +384,7 @@ private lemma principalIntersection_principalIntersection_single_apply [Decidabl
     (Nat.castAddMonoidHom ℤ).map_finsum_of_injective Nat.cast_injective]
   simp only [principalIntersection_single_genericPoint_apply,
     (Nat.castAddMonoidHom ℤ).map_finsum_of_injective Nat.cast_injective, Nat.coe_castAddMonoidHom]
-  refine Eq.trans ?_ (finsum_mem_eq_of_bijOn (g := F) _ (Scheme.bijOn_fromSpecStalk z 1) fun q hq ↦
+  refine Eq.trans ?_ (finsum_mem_eq_of_bijOn (g := F) _ (X.bijOn_fromSpecStalk z 1) fun q hq ↦
     (ord_mul_principalIntersection_single_fromSpecStalk κ f g hz q hq).symm).symm
   rw [← finsum_mem_univ]
   refine finsum_mem_inter_support_eq' F _ _ fun y hy ↦ iff_of_true trivial ⟨?_, ?_⟩
@@ -447,15 +436,9 @@ private lemma principalIntersection_comm_genericPoint [DecidableEq X] [IsIntegra
   refine congrArg _ (finsum_toNat_ord_localization_mul_toNat_ord_quotient_comm (hne hf) (hne hg)
     fun q hq hq1 hfq hgq ↦ ?_)
   -- A prime of height one containing both germs is a common zero of codimension one.
-  obtain ⟨y, hy, hyz, rfl⟩ :=
-    Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq q
-  have hmem (s : Γ(X, ⊤)) : X.presheaf.germ ⊤ z trivial s ∈
-      (IsLocalRing.maximalIdeal (X.presheaf.stalk y)).comap
-        (X.presheaf.stalkSpecializes hyz).hom ↔ y ∉ X.basicOpen s := by
-    rw [X.mem_basicOpen_top s y, Ideal.mem_comap, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-    exact not_congr (iff_of_eq (congrArg IsUnit
-      (TopCat.Presheaf.germ_stalkSpecializes_apply _ _ _ _)))
-  exact (hmem g).mp hgq (h y (hy.trans hq1) ((hmem f).mp hfq))
+  have hzero {s : Γ(X, ⊤)} := Scheme.fromSpecStalk_mem_basicOpen_iff trivial s ⟨q, hq⟩
+  exact hzero.mp (h _ ((X.coheight_fromSpecStalk z ⟨q, hq⟩).trans hq1)
+    (hzero.not.mpr (not_not.mpr hfq))) hgq
 
 include κ in
 /-- Commutativity for the closure of a point, by reduction to the integral scheme
@@ -468,12 +451,10 @@ private lemma principalIntersection_comm_single [DecidableEq X] {f g : Γ(X, ⊤
         (Function.locallyFinsuppWithin.single v 1)) := by
   classical
   let i := (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι
-  let : (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.Over (Spec (.of κ)) :=
-    ⟨i ≫ X ↘ Spec (.of κ)⟩
   have : LocallyOfFiniteType
-      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ↘ Spec (.of κ)) :=
-    -- The structure morphism was just defined to be this composite.
-    inferInstanceAs (LocallyOfFiniteType (i ≫ X ↘ Spec (.of κ)))
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme ↘ Spec (.of κ)) := by
+    rw [over_eq_subschemeι_comp]
+    infer_instance
   have hs : (Function.locallyFinsuppWithin.single v 1 : AlgebraicCycle X ℤ) =
       AlgebraicCycle.map i height height
         (Function.locallyFinsuppWithin.single (genericPoint _) 1) := by

@@ -22,8 +22,6 @@ this correspondence the minimal primes of `𝒪_{X,x}` are the primes `𝔭_ξ` 
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.Scheme.bijOn_fromSpecStalk`: the primes of height `c` of `𝒪_{X,x}` are
-  the points of codimension `c` specializing to `x`.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_mem_minimalPrimes_iff`: for
   a generization `η ⤳ x`, the prime `𝔭_η` is a minimal prime of `𝒪_{X,x}` exactly when `η` is the
   generic point of an irreducible component of `X`.
@@ -50,17 +48,6 @@ theorem eq_of_comap_stalkSpecializes_maximalIdeal_eq {η η' : X} (h : η ⤳ x)
     η = η' :=
   (specializes_of_comap_stalkSpecializes_maximalIdeal_le h h' heq.le).antisymm
     (specializes_of_comap_stalkSpecializes_maximalIdeal_le h' h heq.ge) |>.eq
-
-/-- The primes of height `c` of `𝒪_{X,x}` are the points of codimension `c` of `X` specializing
-to `x`. -/
-theorem bijOn_fromSpecStalk (x : X) (c : ℕ∞) :
-    Set.BijOn (X.fromSpecStalk x) {q | q.asIdeal.height = c}
-      {y | Order.coheight y = c ∧ y ⤳ x} := by
-  refine ⟨fun q hq ↦ ⟨(coheight_fromSpecStalk q).trans hq,
-    Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩⟩,
-    (X.fromSpecStalk x).isEmbedding.injective.injOn, fun y ⟨hy, hyx⟩ ↦ ?_⟩
-  obtain ⟨q, rfl⟩ := Scheme.range_fromSpecStalk.superset hyx
-  exact ⟨q, (coheight_fromSpecStalk q).symm.trans hy, rfl⟩
 
 /-- For a generization `η ⤳ x`, the prime of `𝒪_{X,x}` lying under the maximal ideal of `𝒪_{X,η}`
 is a minimal prime exactly when `η` is the generic point of an irreducible component of `X`. -/
