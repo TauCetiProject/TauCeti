@@ -37,6 +37,8 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
   class in the fundamental group.
 * `FundamentalGroup.fromPath_mk_out`: every element of the fundamental group is the class of a
   chosen representative loop.
+* `FundamentalGroup.fromPath_mk_eq_one_iff`: the class of a loop is trivial exactly when the loop
+  is nullhomotopic.
 * `FundamentalGroup.mapOfEq_comp`: the induced map of a composite is the composite of the
   induced maps.
 * `FundamentalGroup.mapOfEq_rfl`: along the reflexivity proof, `mapOfEq` is `map`.
@@ -127,6 +129,14 @@ namespace FundamentalGroup
 theorem fromPath_mk_out {X : Type*} [TopologicalSpace X] {x : X} (g : FundamentalGroup X x) :
     fromPath (Path.Homotopic.Quotient.mk (Quotient.out (toPath g))) = g :=
   congrArg End.of (Quotient.out_eq _)
+
+/-- **A loop class is trivial exactly when the loop is nullhomotopic.** The class of a loop `q`
+in the fundamental group is `1` if and only if `q` is homotopic, relative to its endpoints, to
+the constant path. -/
+theorem fromPath_mk_eq_one_iff {X : Type*} [TopologicalSpace X] {x : X} (q : Path x x) :
+    fromPath (Path.Homotopic.Quotient.mk q) = 1 ↔ q.Homotopic (Path.refl x) := by
+  rw [one_def, ← Path.Homotopic.Quotient.mk_refl, ← Path.Homotopic.Quotient.eq]
+  exact ⟨congrArg toPath, congrArg fromPath⟩
 
 variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
 variable {x : X} {y : Y} {z : Z}
@@ -230,9 +240,8 @@ theorem mapOfEq_fromPath_eq_one_iff (f : C(X, Y)) (h : f x = y) (q : Path x x) :
       (q.map f.continuous).Homotopic (Path.refl (f x)) := by
   subst h
   rw [FundamentalGroup.mapOfEq_apply, Path.Homotopic.Quotient.cast_rfl_rfl,
-    FundamentalGroup.one_def, ← Path.Homotopic.Quotient.mk_map]
-  exact ⟨fun h => Quotient.exact (congrArg CategoryTheory.End.asHom h),
-    fun h => congrArg CategoryTheory.End.of (Quotient.sound h)⟩
+    ← Path.Homotopic.Quotient.mk_map]
+  exact fromPath_mk_eq_one_iff _
 
 /-- The homomorphism induced by a pointed map on the class of a loop written as `p · q · r⁻¹`. -/
 theorem mapOfEq_fromPath_trans_symm (f : C(X, Y)) {a₁ a₂ : X} (hf : f x = y)

@@ -250,9 +250,7 @@ noncomputable def π₁GraphTwistedIso : b.π₁Graph.TwistedIso b'.π₁Graph w
 theorem π₁GraphTwistedIso_twist_eq_one_iff (e : Γ.E) :
     (b.π₁GraphTwistedIso b' δ η).twist e = 1 ↔
       (b.twistLoop b' δ η e).Homotopic (Path.refl _) := by
-  rw [π₁GraphTwistedIso_twist, one_def, ← Path.Homotopic.Quotient.mk_refl,
-    ← Path.Homotopic.Quotient.eq]
-  exact ⟨congrArg FundamentalGroup.toPath, congrArg FundamentalGroup.fromPath⟩
+  rw [π₁GraphTwistedIso_twist, fromPath_mk_eq_one_iff]
 
 /-- The twisting element of a dart is trivial when the connecting path of `b'` is, up to
 homotopy, the connecting path of `b` moved along `δ` and `η`: `β'_e ≃ δ_{tgt e}⁻¹ · β_e · ω_e(η_e)`.
