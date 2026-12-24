@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.Data.Matrix.Basis
+public import TauCeti.Data.Matrix.Basis
 import Mathlib.Algebra.GroupWithZero.Pi
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
@@ -36,6 +37,10 @@ This file develops matrix-unit identities for `CStarMatrix`:
   `CStarMatrix.matrixUnit_mul_matrixUnit`, `CStarMatrix.isStarProjection_matrixUnit` (`e_ii` is a
   projection), `CStarMatrix.norm_matrixUnit`: `‖e_ij‖ = 1`, and
   `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix `[e_ij]_ij` is positive.
+* `CStarMatrix.singleNonUnitalStarAlgHom`: the corner embedding `a ↦ a eᵢᵢ` of a complex star
+  algebra into its C⋆-matrices, as a star homomorphism, with the entries
+  `CStarMatrix.singleNonUnitalStarAlgHom_apply_apply`; it commutes with entrywise star
+  homomorphisms (`CStarMatrix.mapₙₐ_comp_singleNonUnitalStarAlgHom`).
 -/
 
 public section
@@ -289,5 +294,45 @@ theorem ofMatrix_of_matrixUnit_nonneg :
   split_ifs <;> simp_all
 
 end MatrixUnit
+
+end CStarMatrix
+
+/-! ### Corner embeddings -/
+
+namespace CStarMatrix
+
+variable (A : Type*) {n : Type*} [NonUnitalSemiring A] [StarRing A] [Module ℂ A]
+  [Fintype n] [DecidableEq n]
+
+/-- The corner embedding `a ↦ a eᵢᵢ` of a complex star algebra into its C⋆-matrices, as a star
+homomorphism. -/
+def singleNonUnitalStarAlgHom (i : n) : A →⋆ₙₐ[ℂ] CStarMatrix n n A :=
+  ofMatrixStarAlgEquiv.toNonUnitalStarAlgHom.comp (Matrix.singleNonUnitalStarAlgHom ℂ A i)
+
+@[simp]
+theorem singleNonUnitalStarAlgHom_apply (i : n) (a : A) :
+    singleNonUnitalStarAlgHom A i a = ofMatrix (single i i a) :=
+  congrArg ofMatrix (Matrix.singleNonUnitalStarAlgHom_apply ℂ A i a)
+
+/-- The corner embedding into C⋆-matrices is the corner embedding into matrices followed by
+`CStarMatrix.ofMatrixStarAlgEquiv`. -/
+theorem singleNonUnitalStarAlgHom_eq_comp (i : n) :
+    singleNonUnitalStarAlgHom A i =
+      ofMatrixStarAlgEquiv.toNonUnitalStarAlgHom.comp (Matrix.singleNonUnitalStarAlgHom ℂ A i) :=
+  (rfl)
+
+variable {A}
+
+/-- The entries of the corner embedding `a ↦ a eᵢᵢ`. -/
+theorem singleNonUnitalStarAlgHom_apply_apply (i : n) (a : A) (j k : n) :
+    singleNonUnitalStarAlgHom A i a j k = if i = j ∧ i = k then a else 0 := by
+  rw [singleNonUnitalStarAlgHom_apply, ofMatrix_apply, Matrix.single_apply]
+
+/-- Applying a star homomorphism entrywise commutes with the corner embedding `a ↦ a eᵢᵢ`. -/
+theorem mapₙₐ_comp_singleNonUnitalStarAlgHom {B : Type*} [NonUnitalSemiring B] [StarRing B]
+    [Module ℂ B] (φ : A →⋆ₙₐ[ℂ] B) (i : n) :
+    (mapₙₐ φ).comp (singleNonUnitalStarAlgHom A i) = (singleNonUnitalStarAlgHom B i).comp φ := by
+  ext a j k
+  simp [Matrix.single_apply, map_apply, apply_ite φ]
 
 end CStarMatrix
