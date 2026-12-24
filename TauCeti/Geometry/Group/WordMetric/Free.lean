@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.FreeGroup.Reduce
 public import TauCeti.Geometry.Group.WordMetric.Basic
-public import TauCeti.LinearAlgebra.Basis.IntSpan
+public import TauCeti.LinearAlgebra.Basis.Basic
 import Mathlib.Analysis.Normed.Group.Int
 
 /-!
@@ -16,6 +16,10 @@ import Mathlib.Analysis.Normed.Group.Int
 For a free basis of a group, the word length is the length of the reduced word. For a `ℤ`-basis of
 an abelian group, it is the `ℓ¹` norm `∑ |cᵢ|` of the coordinates. In particular the word length on
 `ℤⁿ` for the standard basis is the `ℓ¹` norm. The bases may be infinite.
+
+## Main definitions
+
+* `Module.Basis.addGenerators`: a `ℤ`-basis as a generating family of the additive group.
 
 ## Main results
 
@@ -44,6 +48,15 @@ theorem Group.Generators.wordLength_lift_of_lift_injective {G ι : Type*} [Group
 namespace Module.Basis
 
 variable {M ι : Type*} [AddCommGroup M] (b : Basis ι ℤ M)
+
+/-- A `ℤ`-basis of an abelian group, as a generating family. -/
+noncomputable def addGenerators : AddGroup.Generators M ι where
+  val := b
+  closure_eq_top := b.addSubgroupClosure_range_eq_top
+
+@[simp]
+theorem addGenerators_val : b.addGenerators.val = b :=
+  (rfl)
 
 /-- The word length for a `ℤ`-basis is the sum of the absolute values of the coordinates. -/
 theorem wordLength_addGenerators (x : M) :
