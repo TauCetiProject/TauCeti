@@ -135,14 +135,9 @@ theorem ker_fontaineTheta_eq_span_iff_isDistinguished {ξ : WittVector p (PreTil
     rw [h] at hd
     obtain ⟨y, rfl⟩ := mem_span_singleton'.mp hd
     exact ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson hξ₀ y).mp hdd).2
-  · -- `ξ` is a multiple `y g` of a generator `g` of `ker θ`, and `y` is a unit.
-    obtain ⟨g, hg⟩ := (isPrincipal_ker_fontaineTheta (p := p) (A := A)).principal
+  · obtain ⟨g, hg⟩ := (isPrincipal_ker_fontaineTheta (p := p) (A := A)).principal
     rw [submodule_span_eq] at hg
-    have hg₀ := coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta
-      (hg ▸ mem_span_singleton_self g : g ∈ RingHom.ker (fontaineTheta A p))
-    obtain ⟨y, rfl⟩ := mem_span_singleton'.mp (hg ▸ hξ)
-    rw [hg, span_singleton_mul_left_unit
-      ((isDistinguished_mul_iff_of_coeff_zero_mem_jacobson hg₀ y).mp h).1]
+    exact ker_fontaineTheta_eq_span_of_isDistinguished hg hξ h
 
 /-- **A generator of `ker θ` is distinguished** (Bhatt–Morrow–Scholze, *Integral `p`-adic Hodge
 theory*, Remark 3.11): the forward direction of `ker_fontaineTheta_eq_span_iff_isDistinguished`. -/

@@ -69,7 +69,7 @@ theorem preservesColimitsOfShape_discrete_of_rightOrthogonal_le_isZero (adj : F 
   exact adj.preservesColimitsOfShape_discrete_of_isDetecting
     (Q.isDetecting_of_rightOrthogonal_le_isZero h) hQ hF J
 
-variable [HasShift D ℤ] [∀ n : ℤ, (shiftFunctor D n).Additive] [F.CommShift ℤ]
+variable [HasShift D ℤ] [F.CommShift ℤ]
   {P : ObjectProperty C}
 
 /-- Let `F ⊣ G` be an adjunction whose left adjoint commutes with shifts. Let `P` be a class of

@@ -123,10 +123,9 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pullback (L : InvertibleSheaf 
     (a : T ⟶ G) :
     RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩) =
       LineBundleClass.pullback (a ▷ G).left (mumfordClass G (LineBundleClass.mk L)) := by
-  have hmap : ((Over.pullback G.hom).map a).left = (a ▷ G).left := by
-    apply pullback.hom_ext <;> simp
   rw [mumfordPicardMap_app, RigidifiedLineBundleClass.toLineBundleClass_pullback,
-    RigidifiedLineBundleClass.toLineBundleClass_mk, hmap]
+    RigidifiedLineBundleClass.toLineBundleClass_mk,
+    Over.pullback_map_left_eq_whiskerRight_left]
   exact congrArg (LineBundleClass.pullback (a ▷ G).left) (mk_mumfordLineBundle G L)
 
 /-- The underlying line-bundle class of the Mumford family at a point `a : T ⟶ G` is the

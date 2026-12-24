@@ -30,19 +30,21 @@ in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Fibration`), and the torus
 of a closed coframe is the model example
 (`TauCeti.CotangentBundle.LatticeQuotient.isLagrangianTorusFibration_proj`).
 
-With the conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`, the functions pulled
-back from the base generate the vertical motions:
+When the flat map is invertible, we use `ι_{X_f} σ = df` and
+`{f, g} = σ(X_f, X_g) = df(X_g)`. At other points the Hamiltonian vector field is zero.
+Thus verticality and Poisson commutation below also hold in infinite dimension.
+The dimension, section and flow results use a finite-dimensional model for `M`.
 
 * for a Lagrangian fibration `dim M = 2 dim B` (`IsLagrangianFibration.two_mul_finrank`);
 * so a differentiable section of a Lagrangian fibration, an immersion of the base, is a
   Lagrangian map as soon as it is isotropic
   (`IsLagrangianFibration.isLagrangianMap_iff_isIsotropicMap`), that is, for a smooth section, as
   soon as it pulls `σ` back to zero (`IsLagrangianFibration.isLagrangianMap_iff_mpullback_eq_zero`);
-* the Hamiltonian vector field of a pulled-back function `g ∘ π` is vertical, tangent to the fibres
+* the Hamiltonian vector field of an arbitrary pullback `g ∘ π` is vertical, tangent to the fibres
   (`IsLagrangianFibration.hamiltonianVectorField_comp_mem_ker_mfderiv`), because `d(g ∘ π)`
   vanishes on `ker dπ`, so `X_(g ∘ π)` lies in the symplectic complement of `ker dπ`, which is
   `ker dπ` itself;
-* consequently pulled-back functions Poisson-commute
+* consequently pullbacks of arbitrary base functions Poisson-commute
   (`IsLagrangianFibration.poissonBracket_comp_eq_zero`): the coordinates of a chart of `B`, pulled
   back to `M`, form an involutive family with independent differentials;
 * every maximal integral curve of such a vertical field stays in one fibre, so for a proper `π` the
@@ -163,48 +165,27 @@ theorem isLagrangianMap_iff_mpullback_eq_zero [FiniteDimensional ℝ E] [IsManif
   rw [h.isLagrangianMap_iff_isIsotropicMap hs (hsm.mdifferentiable (by simp)),
     isIsotropicMap_iff_mpullback_eq_zero hsm]
 
-/-- **Hamiltonian vector fields of pulled-back functions are vertical.** If `g` is differentiable
-at `π x`, the Hamiltonian vector of `g ∘ π` at `x` is tangent to the fibre: it lies in `ker dπ_x`.
--/
-theorem hamiltonianVectorField_comp_mem_ker_mfderiv [FiniteDimensional ℝ E] {g : B → ℝ} {x : M}
-    (hg : MDifferentiableAt J 𝓘(ℝ) g (π x)) :
+/-- **Hamiltonian vector fields of arbitrary pulled-back functions are vertical.** Even on a
+fibre meeting the boundary, the differential of the pullback kills all vertical vectors. -/
+theorem hamiltonianVectorField_comp_mem_ker_mfderiv (g : B → ℝ) (x : M) :
     σ.hamiltonianVectorField (g ∘ π) x ∈ (mfderiv I J π x).ker :=
-  -- `d(g ∘ π)` vanishes on `ker dπ`, which is Lagrangian and hence coisotropic.
-  hσ.hamiltonianVectorField_mem_of_forall_mvfderiv_eq_zero
-    (h.isLagrangian_ker_mfderiv x).isCoisotropic fun v hv ↦ by
-      have hv' : mfderiv I J π x v = 0 := LinearMap.mem_ker.1 hv
-      rw [mvfderiv_comp_apply x hg (h.mdifferentiableAt x), hv', map_zero]
+  hσ.hamiltonianVectorField_comp_mem_ker_mfderiv_of_isCoisotropic
+    ((h.isSubmersion.isSubmersionAt x).of_le (by simp))
+    (h.isLagrangian_ker_mfderiv x).isCoisotropic g
 
-/-- The projection of a Lagrangian fibration kills the Hamiltonian vector field of a pulled-back
+/-- **Pulled-back functions Poisson-commute**, with no regularity hypothesis on either
 function. -/
-theorem mfderiv_hamiltonianVectorField_comp_eq_zero [FiniteDimensional ℝ E] {g : B → ℝ} {x : M}
-    (hg : MDifferentiableAt J 𝓘(ℝ) g (π x)) :
-    mfderiv I J π x (σ.hamiltonianVectorField (g ∘ π) x) = 0 :=
-  LinearMap.mem_ker.1 (h.hamiltonianVectorField_comp_mem_ker_mfderiv hg)
+theorem poissonBracket_comp_eq_zero (g k : B → ℝ) (x : M) :
+    σ.poissonBracket (g ∘ π) (k ∘ π) x = 0 :=
+  hσ.poissonBracket_comp_eq_zero_of_isCoisotropic
+    ((h.isSubmersion.isSubmersionAt x).of_le (by simp))
+    (h.isLagrangian_ker_mfderiv x).isCoisotropic g k
 
-/-- **Pulled-back functions Poisson-commute.** For a Lagrangian fibration `π` and functions `g`,
-`k` on the base, differentiable at `π x`, the Poisson bracket `{g ∘ π, k ∘ π}` vanishes at `x`. -/
-theorem poissonBracket_comp_eq_zero [FiniteDimensional ℝ E] {g k : B → ℝ} {x : M}
-    (hg : MDifferentiableAt J 𝓘(ℝ) g (π x)) (hk : MDifferentiableAt J 𝓘(ℝ) k (π x)) :
-    σ.poissonBracket (g ∘ π) (k ∘ π) x = 0 := by
-  rw [σ.poissonBracket_eq_mvfderiv, mvfderiv_comp_apply x hg (h.mdifferentiableAt x),
-    h.mfderiv_hamiltonianVectorField_comp_eq_zero hk, map_zero]
-
-/-- The components of a family `κ ∘ π` of functions pulled back from the base Poisson-commute at
-`x` when `κ` is differentiable at `π x`. -/
-theorem poissonBracket_comp_apply_eq_zero [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
-    {κ : B → ι → ℝ} {x : M} (hκ : MDifferentiableAt J 𝓘(ℝ, ι → ℝ) κ (π x)) (i j : ι) :
+/-- The components of a family pulled back from the base Poisson-commute everywhere. -/
+theorem poissonBracket_comp_apply_eq_zero {ι : Type*}
+    (κ : B → ι → ℝ) (i j : ι) (x : M) :
     σ.poissonBracket ((κ ∘ π) · i) ((κ ∘ π) · j) x = 0 :=
-  h.poissonBracket_comp_eq_zero (mdifferentiableAt_pi_space.1 hκ i)
-    (mdifferentiableAt_pi_space.1 hκ j)
-
-/-- **Pulled-back functions Poisson-commute everywhere.** For `κ : B → ℝ^ι` differentiable on the
-base, the components of `κ ∘ π` Poisson-commute at every point of `M`. -/
-theorem poissonBracket_comp_apply_eq_zero_of_mdifferentiable [FiniteDimensional ℝ E]
-    {ι : Type*} [Fintype ι] {κ : B → ι → ℝ} (hκ : MDifferentiable J 𝓘(ℝ, ι → ℝ) κ)
-    (i j : ι) (x : M) :
-    σ.poissonBracket ((κ ∘ π) · i) ((κ ∘ π) · j) x = 0 :=
-  h.poissonBracket_comp_apply_eq_zero (hκ (π x)) i j
+  h.poissonBracket_comp_eq_zero (κ · i) (κ · j) x
 
 /-- The Hamiltonian vector field of a `C²` pulled-back function `g ∘ π` is `C¹`. -/
 theorem contMDiff_hamiltonianVectorField_comp [FiniteDimensional ℝ E] {g : B → ℝ}
@@ -227,7 +208,7 @@ theorem apply_maximalIntegralCurve_hamiltonianVectorField_comp [FiniteDimensiona
   exact (isMIntegralCurveOn_maximalIntegralCurve hv).apply_eq_of_mfderiv_apply_eq_zero
     isOpen_maximalIntegralCurveInterval isPreconnected_maximalIntegralCurveInterval
     (fun _ _ ↦ h.mdifferentiableAt _)
-    (fun _ _ ↦ h.mfderiv_hamiltonianVectorField_comp_eq_zero ((hg _).mdifferentiableAt (by simp)))
+    (fun _ _ ↦ LinearMap.mem_ker.mp (h.hamiltonianVectorField_comp_mem_ker_mfderiv g _))
     h0 ht
 
 /-- **Vertical Hamiltonian flows of a proper Lagrangian fibration are complete.** If the projection
