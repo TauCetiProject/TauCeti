@@ -649,7 +649,7 @@ theorem single_smul_mem_lattice_iff {R V : Type*} [Semiring R] [AddCommMonoid V]
 variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
 
 /-- A series agrees with its finite truncation at the exponents `[ord f, a)` modulo `U_a(V)`. -/
-private theorem sub_sum_single_mem_lattice (f : HahnModule ℤ R V) (a : ℤ) :
+theorem sub_sum_single_mem_lattice (f : HahnModule ℤ R V) (a : ℤ) :
     f - ∑ n ∈ Finset.Ico ((of R).symm f).order a, of R (single n (((of R).symm f).coeff n)) ∈
       lattice R V a := by
   set F := (of R).symm f
@@ -788,6 +788,47 @@ instance : T2Space (HahnModule ℤ R V) :=
 /-- The lattice topology is linear over the coefficient ring. -/
 instance : IsLinearTopology R (HahnModule ℤ R V) :=
   IsLinearTopology.mk_of_hasBasis R (hasBasis_nhds_zero_lattice R V)
+
+variable {R V} in
+/-- Closure in the lattice topology is determined by the images at all cutoffs. -/
+theorem _root_.HahnModule.mem_closure_iff_forall_mem_sup_lattice
+    (P : Submodule R (HahnModule ℤ R V)) (x : HahnModule ℤ R V) :
+    x ∈ closure (P : Set (HahnModule ℤ R V)) ↔ ∀ b : ℤ, x ∈ P ⊔ lattice R V b := by
+  rw [mem_closure_iff_nhds_zero]
+  constructor
+  · intro h b
+    obtain ⟨y, hy, hxy⟩ := h _ (lattice_mem_nhds_zero R V b)
+    simpa using Submodule.sub_mem_sup hy (show y - x ∈ lattice R V b from hxy)
+  · intro h U hU
+    obtain ⟨b, -, hb⟩ := (hasBasis_nhds_zero_lattice R V).mem_iff.mp hU
+    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp (h b)
+    exact ⟨y, hy, hb (by simpa using (lattice R V b).neg_mem hz)⟩
+
+section Invariant
+
+variable {R V} {P : Submodule R (HahnModule ℤ R V)} {T : Module.End R (HahnModule ℤ R V)}
+
+/-- An endomorphism preserving both a submodule and the cutoff lattice preserves
+the preimage of the submodule's image modulo that lattice. -/
+theorem mapsTo_sup_lattice (hP : Set.MapsTo T P P) {b : ℤ}
+    (hT : Set.MapsTo T (lattice R V b) (lattice R V b)) :
+    Set.MapsTo T (P ⊔ lattice R V b : Submodule R _) (P ⊔ lattice R V b : Submodule R _) := by
+  intro x hx
+  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hx
+  rw [map_add]
+  exact Submodule.add_mem_sup (hP hy) (hT hz)
+
+/-- Stability of a closed submodule can be checked modulo all cutoff lattices
+preserved by the endomorphism. -/
+theorem mapsTo_iff_forall_mapsTo_sup_lattice (hc : IsClosed (P : Set (HahnModule ℤ R V)))
+    (hT : ∀ b : ℤ, Set.MapsTo T (lattice R V b) (lattice R V b)) :
+    Set.MapsTo T P P ↔ ∀ b : ℤ,
+      Set.MapsTo T (P ⊔ lattice R V b : Submodule R _) (P ⊔ lattice R V b : Submodule R _) := by
+  refine ⟨fun h b ↦ mapsTo_sup_lattice h (hT b), fun h x hx ↦ ?_⟩
+  rw [← hc.closure_eq, mem_closure_iff_forall_mem_sup_lattice]
+  exact fun b ↦ h b (Submodule.mem_sup_left hx)
+
+end Invariant
 
 /-- The monomials `v tⁿ` span a dense submodule of `HahnModule ℤ R V`. -/
 theorem dense_span_single :
