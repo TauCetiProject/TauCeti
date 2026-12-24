@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Petersson
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Summable
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The series of translates over `G_f/K_A` weighted by coefficients
@@ -32,14 +30,14 @@ The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, 
 (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).
 
 This file also establishes the further properties of `rallisSeries`:
-* **Right invariance** (`rallisSeries_mul_ofFinite_of_mem`): when `c` is bi-invariant under
-  `K₀ ∩ G_f^A` on `G_f^A` and `K₀ ∩ G_f^A ≤ J ≤ K_A`, `rallisSeries c A` preserves right
-  `J`-invariance.
-* **Forms of type `e`** (`rallisSeriesAutomorphic`): the bounded automorphic function built
-  from `F`. Its preservation of forms of type `e`, and of level `J`
+* **Right invariance**: for the series itself this is `rallisSeries_mul_ofFinite` in
+  `AutomorphicFunction/TranslateSeries.lean`; the automorphic-form construction there
+  applies it to give `rallisSeriesAutomorphic` its level.
+* **Forms of type `e`**: the bounded automorphic function `rallisSeriesAutomorphic` built
+  from `F`, and its preservation of forms of type `e` and of level `J`
   (`rallisSeriesAutomorphic_mem_formsOfType`, `rallisSeriesAutomorphic_mem_formsOfTypeOfLevel`),
-  is proved in `AutomorphicFunction/TranslateSeries.lean`, where the commutation with real
-  convolution (`infiniteConv_rallisSeries`) it depends on lives.
+  are in `AutomorphicFunction/TranslateSeries.lean`, with the results on the series
+  (`rallisSeries_mul_ofFinite`, `infiniteConv_rallisSeries`) their proofs depend on.
 * **Multiplicativity** (`rallisSeries_union`): for `A₂` disjoint from `A₁ ∪ conj A₁`,
   `rallisSeries c (A₁ ∪ A₂) y = rallisSeries c A₁ (rallisSeries c A₂ y)`.
 * **Injectivity** (`eq_zero_of_rallisSeries_eq_zero_of_tsum_lt`, `eq_zero_of_rallisSeries_eq_zero`):
@@ -201,124 +199,6 @@ theorem rallisSeries_union {A₁ A₂ : Set (HeightOneSpectrum (𝓞 E))}
   refine tsum_congr fun q₂ ↦ ?_
   rw [hc_mul _ (cosetRep_mem_supportedOn q₁) _ (cosetRep_mem_supportedOn q₂), map_mul, mul_assoc,
     mul_assoc g]
-/-! ### Right invariance -/
-
-omit hc hy in
-/-- **Right invariance of the series of translates.** Suppose `K₀ ∩ G_f^A ≤ J ≤ K_A`, `c` is
-bi-invariant under `K₀ ∩ G_f^A` on `G_f^A`, and `y` is right invariant under `J`. Then
-`rallisSeries c A y` is right invariant under `J`. -/
-theorem rallisSeries_mul_ofFinite_of_mem
-    (hc_left : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (k * u) = c u)
-    (hc_right : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (u * k) = c u)
-    {J : Subgroup (finiteAdelicUnitaryGroup E ι)}
-    (hJ₁ : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ≤ J)
-    (hJ₂ : J ≤ integralOn E ι A)
-    (hy_inv : ∀ j ∈ J, ∀ g, y (g * adelicUnitaryGroup.ofFinite E s j) = y g)
-    {j : finiteAdelicUnitaryGroup E ι} (hj : j ∈ J) (g : adelicUnitaryGroup E s) :
-    rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s j) = rallisSeries c A y g := by
-  set S := A ∪ conjPlace ⁻¹' A
-  have hS : conjPlace ⁻¹' S = S := Function.Involutive.preimage_union_preimage conjPlace_conjPlace A
-  -- Decompose `j = j_A * j_c` along `S` and `Sᶜ`; both factors lie in `J`.
-  let jA := cut E ι S hS j
-  let jc := cut E ι Sᶜ (by rw [Set.preimage_compl, hS]) j
-  have hjA_mem : jA ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι S :=
-    ⟨(cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hS).2
-      (by rw [integralOn_union_preimage_conjPlace]; exact hJ₂ hj), cut_mem_supportedOn hS j⟩
-  have hjc_J : jc ∈ J := by
-    have : jc = jA⁻¹ * j := eq_inv_mul_of_mul_eq (cut_mul_cut_compl hS j)
-    rw [this]; exact mul_mem (inv_mem (hJ₁ hjA_mem)) hj
-  -- Each term at `q` equals the term at `jA • q`, which permutes `G_f / K_A`.
-  rw [rallisSeries_def, rallisSeries_def]
-  conv_rhs => rw [← (MulAction.toPerm jA).tsum_eq]
-  refine tsum_congr fun q ↦ ?_
-  have hcomm : jc * cosetRep q = cosetRep q * jc :=
-    (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left (cut_mem_supportedOn _ j)
-      (cosetRep_mem_supportedOn q)).eq
-  have hu_supp : jA * cosetRep q ∈ supportedOn E ι S :=
-    mul_mem hjA_mem.2 (cosetRep_mem_supportedOn q)
-  have hmk : ((jA * cosetRep q : finiteAdelicUnitaryGroup E ι) :
-      finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) = jA • q := by
-    rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, mk_cosetRep]
-  have hk_mem : (jA * cosetRep q)⁻¹ * cosetRep (jA • q) ∈
-      integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι S := by
-    rw [← hmk]; exact inv_mul_cosetRep_mem hu_supp
-  have hrep : cosetRep (jA • q) = (jA * cosetRep q) * ((jA * cosetRep q)⁻¹ * cosetRep (jA • q)) :=
-    (mul_inv_cancel_left _ _).symm
-  have hc_eq : c (cosetRep (jA • q)) = c (cosetRep q) := by
-    rw [hrep, hc_right _ hk_mem _ hu_supp, hc_left _ hjA_mem _ (cosetRep_mem_supportedOn q)]
-  have hy_eq : y (g * adelicUnitaryGroup.ofFinite E s j *
-      adelicUnitaryGroup.ofFinite E s (cosetRep q)) =
-      y (g * adelicUnitaryGroup.ofFinite E s (cosetRep (jA • q))) := by
-    rw [mul_assoc, ← map_mul, ← cut_mul_cut_compl hS j, mul_assoc jA jc, hcomm, ← mul_assoc jA,
-      map_mul, ← mul_assoc, hy_inv jc hjc_J]
-    conv_rhs => rw [hrep, map_mul, ← mul_assoc, hy_inv _ (hJ₁ hk_mem)]
-  simp only [MulAction.toPerm_apply, hc_eq, hy_eq]
-
-/-! ### Bounded automorphic functions and forms of type `e` -/
-
-omit hy in
-/-- **The series of translates on a bounded automorphic function.** If `‖c(r(q))‖` is summable,
-`c` is bi-invariant under `K₀ ∩ G_f^A` on `G_f^A`, and `F` is a bounded automorphic function on `V`
-fixed by `K₀ ∩ G_f^A`, then `rallisSeries c A F` is a bounded automorphic function on `V`. -/
-def rallisSeriesAutomorphic (V : FramedHermitianSpace E s)
-    (hc_left : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (k * u) = c u)
-    (hc_right : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (u * k) = c u)
-    (F : V.BoundedAutomorphicFunction)
-    (hF_inv : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ g, F (g * adelicUnitaryGroup.ofFinite E s k) = F g) :
-    V.BoundedAutomorphicFunction := by
-  let K₀_F := F.exists_openSubgroup.choose
-  have hK₀_F := F.exists_openSubgroup.choose_spec
-  let KA_open : OpenSubgroup (finiteAdelicUnitaryGroup E ι) :=
-    ⟨integralOn E ι A, isOpen_integralOn A⟩
-  let K_open : OpenSubgroup (finiteAdelicUnitaryGroup E ι) := K₀_F ⊓ KA_open
-  let J : Subgroup (finiteAdelicUnitaryGroup E ι) :=
-    (integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A)) ⊔ K_open.toSubgroup
-  have hJ_le : J ≤ integralOn E ι A :=
-    sup_le (inf_le_left.trans (integralAdelicUnitaryGroup_le_integralOn A)) inf_le_right
-  let stab : Subgroup (finiteAdelicUnitaryGroup E ι) :=
-    { carrier := {j | ∀ g, F (g * adelicUnitaryGroup.ofFinite E s j) = F g}
-      mul_mem' := fun ha hb g ↦ by
-        rw [map_mul (adelicUnitaryGroup.ofFinite E s), ← mul_assoc, hb, ha]
-      one_mem' := fun g ↦ by simp
-      inv_mem' := fun {a} ha g ↦ by
-        have := ha (g * adelicUnitaryGroup.ofFinite E s a⁻¹)
-        simpa [mul_assoc, ← map_mul (adelicUnitaryGroup.ofFinite E s)] using this.symm }
-  have hF_J₁ : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ≤ stab :=
-    fun k hk ↦ hF_inv k hk
-  have hF_J₂ : K_open.toSubgroup ≤ stab := fun k hk ↦ hK₀_F k hk.1
-  have hF_J : ∀ j ∈ J, ∀ g, F (g * adelicUnitaryGroup.ofFinite E s j) = F g :=
-    sup_le hF_J₁ hF_J₂
-  exact FramedHermitianSpace.BoundedAutomorphicFunction.ofFunction V (rallisSeries c A F)
-    (continuous_rallisSeries hc F.val.norm_coe_le_norm F.continuous)
-    ((∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A, ‖c (cosetRep q)‖) * ‖F.val‖)
-    (norm_rallisSeries_le hc F.val.norm_coe_le_norm)
-    (fun γ hγ g ↦ by
-      rw [← rallisSeries_comp_mul_left]
-      exact congrArg (rallisSeries c A · g) (funext fun x ↦ F.rationalPoint_mul hγ x))
-    K_open
-    (fun k hk g ↦ rallisSeries_mul_ofFinite_of_mem hc_left hc_right le_sup_left hJ_le hF_J
-      (Subgroup.mem_sup_right hk) g)
-
-omit hy in
-/-- The underlying function of `rallisSeriesAutomorphic` is `rallisSeries c A F`. -/
-@[simp]
-theorem coe_rallisSeriesAutomorphic (V : FramedHermitianSpace E s)
-    (hc_left : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (k * u) = c u)
-    (hc_right : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (u * k) = c u)
-    (F : V.BoundedAutomorphicFunction)
-    (hF_inv : ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ g, F (g * adelicUnitaryGroup.ofFinite E s k) = F g) :
-    (rallisSeriesAutomorphic hc V hc_left hc_right F hF_inv : adelicUnitaryGroup E s → ℂ) =
-      rallisSeries c A F := by
-  funext g
-  simp [rallisSeriesAutomorphic]
 
 /-- **Small-tail injectivity of the series of translates.** If `Σ_q ‖c(r(q))‖ < 2 ‖c(r(1))‖`,
 `y` is bounded and fixed by `K₀ ∩ G_f^A`, and `rallisSeries c A y = 0`, then `y = 0`. -/
