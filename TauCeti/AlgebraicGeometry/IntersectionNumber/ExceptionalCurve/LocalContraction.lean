@@ -235,9 +235,9 @@ theorem isRegularLocalRing_and_ringKrullDim_eq_two_of_isoLocus (hI : (𝔫).coma
   -- The base ring acts on functions on `Z` through pullback along `Z ⟶ X ⟶ Spec R`.
   have halg (r : R) : algebraMap R Γ(Z, ⊤) r =
       hE.quotientMaximalIdealPowRingEquiv f hI hU (n + 1) (Ideal.Quotient.mk _ r) := by
-    rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
-      CommRingCat.hom_ofHom, baseRingToGlobalSections_apply, over_eq_subschemeι_comp,
-      quotientMaximalIdealPowRingEquiv_mk, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+    rw [Scheme.algebraMap_eq_baseRingToGlobalSections, baseRingToGlobalSections_apply,
+      over_eq_subschemeι_comp, quotientMaximalIdealPowRingEquiv_mk, Scheme.Hom.comp_appTop,
+      CommRingCat.comp_apply]
     -- The structure morphism `X ↘ Spec R` is `f` by the choice of `Over` instance above.
     rfl
   let e : (R ⧸ 𝔪 ^ (n + 1)) ≃ₐ[R] Γ(Z, ⊤) :=

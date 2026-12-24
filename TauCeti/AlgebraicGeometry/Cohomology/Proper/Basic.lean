@@ -126,8 +126,7 @@ theorem finite_baseRingToGlobalSections_of_isProper :
   have h : Module.Finite R Γ(X, ⊤) := Module.Finite.equiv
     ((cohomologyZeroBaseLinearEquiv R X M).trans (structureSheafSectionsBaseLinearEquiv R X))
   have hfin := RingHom.finite_algebraMap.mpr h
-  rwa [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
-    CommRingCat.hom_ofHom] at hfin
+  rwa [Scheme.algebraMap_eq_baseRingToGlobalSections] at hfin
 
 /-- On a scheme proper over a field `K`, a coherent module has positive-dimensional zeroth
 cohomology over `K` exactly when it has a nonzero global section. -/

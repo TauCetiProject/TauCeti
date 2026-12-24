@@ -146,8 +146,8 @@ theorem finrank_cohomology_zero_trivial_eq_one_iff_bijective :
       Function.Bijective (baseRingToGlobalSections k X) := by
   let _ : Algebra k Γ(X, ⊤) := ((X.baseRingToStructurePresheaf k).app (.op ⊤)).hom.toAlgebra
   rw [(trivialCohomologyZeroBaseLinearEquiv k X).finrank_eq,
-    Algebra.finrank_eq_one_iff_bijective_algebraMap, RingHom.algebraMap_toAlgebra,
-    Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.hom_ofHom]
+    Algebra.finrank_eq_one_iff_bijective_algebraMap,
+    Scheme.algebraMap_eq_baseRingToGlobalSections]
 
 /-- If every global function on a nonempty scheme over a field is constant, then
 `H⁰(X, 𝒪_X)` has dimension one over the field. -/

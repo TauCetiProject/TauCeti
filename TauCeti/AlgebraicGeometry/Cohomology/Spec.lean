@@ -110,8 +110,7 @@ theorem moduleFinite_cohomology_of_isFinite_over_spec (R : Type u) [CommRing R]
       ((Z.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
     have := isScalarTower_cohomology R Z M 0
     have : Module.Finite R Γ(Z, ⊤) := (Z ↘ Spec (.of R)).moduleFinite_appTop <| by
-      rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
-        CommRingCat.hom_ofHom]
+      rw [Scheme.algebraMap_eq_baseRingToGlobalSections]
       exact RingHom.ext (baseRingToGlobalSections_apply R Z)
     have : Module.Finite Γ(Z, ⊤) Γ(M, ⊤) :=
       finite_sections_of_isAffineOpen M ⊤ (isAffineOpen_top Z)

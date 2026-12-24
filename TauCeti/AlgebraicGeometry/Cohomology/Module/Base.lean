@@ -161,8 +161,7 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.isScalarTower_cohomology (M : X.Mo
     IsScalarTower R Γ(X, ⊤) (Cohomology M i) :=
   letI : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
   .of_algebraMap_smul fun r x ↦ by
-    rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
-      CommRingCat.hom_ofHom, base_smul_cohomology]
+    rw [Scheme.algebraMap_eq_baseRingToGlobalSections, base_smul_cohomology]
 
 section ScalarTower
 

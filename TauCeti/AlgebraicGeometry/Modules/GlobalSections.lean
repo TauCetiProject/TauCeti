@@ -25,8 +25,10 @@ action to the base ring for a scheme over a commutative ring
 `Scheme.Modules.ofHom_baseRingToGlobalSections`), and the morphism
 `Scheme.baseRingToStructurePresheaf` from the constant presheaf of the base ring to the structure
 presheaf, which on the whole scheme is the base-ring map to global functions
-(`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_top`). When that map is bijective, every
-morphism to an affine spectrum factors uniquely through the structure morphism
+(`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_top`, and as the algebra map of the
+induced algebra structure `AlgebraicGeometry.Scheme.algebraMap_eq_baseRingToGlobalSections`).
+When that map is bijective, every morphism to an affine spectrum factors uniquely through the
+structure morphism
 (`AlgebraicGeometry.Scheme.existsUnique_over_comp_specMap_eq`). The sections of the structure
 sheaf over the whole scheme are identified base-linearly with global functions by
 `Scheme.Modules.structureSheafSectionsBaseLinearEquiv`. In a commuting square over affine bases,
@@ -353,6 +355,13 @@ lemma baseRingToStructurePresheaf_app_top :
   rw [baseRingToStructurePresheaf_app, Subsingleton.elim (unop (op (⊤ : X.Opens))).leTop.op (𝟙 _),
     X.presheaf.map_id]
   exact Category.comp_id _
+
+/-- For the `R`-algebra structure on global functions given by `X.baseRingToStructurePresheaf R`,
+the algebra map is `baseRingToGlobalSections`. -/
+lemma algebraMap_eq_baseRingToGlobalSections :
+    letI : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
+    algebraMap R Γ(X, ⊤) = Modules.baseRingToGlobalSections R X := by
+  rw [RingHom.algebraMap_toAlgebra, baseRingToStructurePresheaf_app_top, CommRingCat.hom_ofHom]
 
 variable {R X} in
 /-- Pullback of sections is compatible with base-ring maps in a commuting square over

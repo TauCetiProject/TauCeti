@@ -322,8 +322,7 @@ private theorem bijective_algebraMap_top_proj_reesAlgebra_iff {S : Type u} [Comm
   have heq : ⇑(algebraMap S Γ(Proj (grade J), ⊤)) =
       (Proj.toSpecCoeff (grade J)).appTop ∘ (Scheme.ΓSpecIso (.of S)).inv := by
     funext r
-    rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
-      CommRingCat.hom_ofHom, Function.comp_apply]
+    rw [Scheme.algebraMap_eq_baseRingToGlobalSections, Function.comp_apply]
     exact baseRingToGlobalSections_apply S Z r
   rw [heq]
   exact Function.Bijective.of_comp_iff _

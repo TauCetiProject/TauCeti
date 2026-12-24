@@ -344,8 +344,7 @@ theorem Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length {K : Type u} [Fiel
   have : IsFinite (X ↘ Spec (.of K)) := ‹IsFinite f›
   let : Algebra K Γ(X, ⊤) := ((X.baseRingToStructurePresheaf K).app (.op ⊤)).hom.toAlgebra
   have hf : algebraMap K Γ(X, ⊤) = ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom := by
-    rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
-      CommRingCat.hom_ofHom]
+    rw [Scheme.algebraMap_eq_baseRingToGlobalSections]
     exact RingHom.ext fun c ↦ Scheme.Modules.baseRingToGlobalSections_apply K X c
   let G := Scheme.Modules.unit X
   have : G.IsFinitePresentation := (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_unit

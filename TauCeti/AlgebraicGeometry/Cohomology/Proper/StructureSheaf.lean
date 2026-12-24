@@ -163,15 +163,6 @@ theorem
     map_zero] at h₂
   exact h₂
 
-/-- For the `R`-algebra structure on `Γ(X, ⊤)` given by the structure presheaf over the base,
-under which `trivialCohomologyZeroBaseLinearEquiv` is `R`-linear, the algebra map is
-`baseRingToGlobalSections`. -/
-private lemma algebraMap_globalSections :
-    letI : Algebra R Γ(X, ⊤) := ((X.baseRingToStructurePresheaf R).app (op ⊤)).hom.toAlgebra
-    algebraMap R Γ(X, ⊤) = baseRingToGlobalSections R X := by
-  rw [RingHom.algebraMap_toAlgebra, Scheme.baseRingToStructurePresheaf_app_top,
-    CommRingCat.hom_ofHom]
-
 /-- Cohomology and base change in degree zero for the structure sheaf of a proper flat family
 with geometrically reduced and geometrically connected fibres over a Noetherian ring:
 `H⁰(X, 𝒪_X)` is a finite projective `R`-module, and the base change map to `H⁰` of every base
@@ -222,7 +213,7 @@ theorem
         (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))))
     rw [← rankAtStalk_eq_of_equiv e, rankAtStalk_eq, Pi.one_apply]
     exact eₚ.finrank_eq.trans (finrank_cohomology_zero_trivial_fiber R X p)
-  rw [← algebraMap_globalSections]
+  rw [← Scheme.algebraMap_eq_baseRingToGlobalSections]
   exact Module.algebraMap_bijective_of_rankAtStalk hr
 
 /-- **Global functions on every base change of a proper flat family.** Let `R` be a Noetherian
@@ -242,7 +233,7 @@ theorem baseRingToGlobalSections_bijective_of_isPullback
     cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometricallyConnected R X
   -- `Γ(X, 𝒪_X) = R`, and `H⁰` of the structure sheaf commutes with the base change to `R'`.
   have hX : Function.Bijective (Algebra.linearMap R Γ(X, ⊤)) := by
-    rw [Algebra.coe_linearMap, algebraMap_globalSections]
+    rw [Algebra.coe_linearMap, Scheme.algebraMap_eq_baseRingToGlobalSections]
     exact
       baseRingToGlobalSections_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
         R X
@@ -255,7 +246,7 @@ theorem baseRingToGlobalSections_bijective_of_isPullback
           (cohomologyBaseLinearEquivOfIso R' (InvertibleSheaf.pullbackTrivialObjIso g) 0).trans
             (trivialCohomologyZeroBaseLinearEquiv R' Y)
   -- So `Γ(Y, 𝒪_Y)` is an `R'`-algebra which is free of rank one as a module.
-  rw [← algebraMap_globalSections]
+  rw [← Scheme.algebraMap_eq_baseRingToGlobalSections]
   exact bijective_algebraMap_of_linearEquiv e
 
 end AlgebraicGeometry.Scheme
