@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveCone
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Algebra
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
 public import TauCeti.RingTheory.NoetherNormalization.GenericPoint

@@ -128,24 +128,11 @@ theorem etale_quotient_fiberIdeal : Algebra.Etale R (A ⧸ fiberIdeal x q) := by
   rw [kaehlerBasisOfEtale_apply, map_sub, Derivation.map_algebraMap, sub_zero]
 
 include hx in
-/-- The fiber `A ⧸ (x - q)` is formally unramified over `R`. -/
-theorem formallyUnramified_quotient_fiberIdeal :
-    Algebra.FormallyUnramified R (A ⧸ fiberIdeal x q) :=
-  have := etale_quotient_fiberIdeal hx q
-  inferInstance
-
-include hx in
-/-- The fiber `A ⧸ (x - q)` has no Kähler differentials. -/
-theorem subsingleton_kaehler_quotient_fiberIdeal :
-    Subsingleton Ω[A ⧸ fiberIdeal x q⁄R] :=
-  (formallyUnramified_quotient_fiberIdeal hx q).subsingleton_kaehlerDifferential
-
-include hx in
 /-- A map `ψ : A → R[ε]` with `ψ ∘ x = q` is constant: the fiber `A ⧸ (x - q)` is unramified. -/
 theorem eq_ofId_comp_fstHom_comp_of_etale_aeval (ψ : A →ₐ[R] DualNumber R)
     (hψ : ∀ l, ψ (x l) = algebraMap R _ (q l)) :
     ψ = ((Algebra.ofId R _).comp (TrivSqZeroExt.fstHom R R R)).comp ψ := by
-  have := formallyUnramified_quotient_fiberIdeal hx q
+  have := etale_quotient_fiberIdeal hx q
   have h := AlgHom.eq_ofId_comp_fstHom_comp_of_formallyUnramified (fiberLift q ψ hψ)
   refine AlgHom.ext fun a ↦ ?_
   have ha := AlgHom.congr_fun h (Ideal.Quotient.mk _ a)

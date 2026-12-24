@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 public import TauCeti.RingTheory.Smooth.GeometricallyReduced
 public import Mathlib.Algebra.MvPolynomial.Nilpotent
 public import Mathlib.RingTheory.Polynomial.Basic

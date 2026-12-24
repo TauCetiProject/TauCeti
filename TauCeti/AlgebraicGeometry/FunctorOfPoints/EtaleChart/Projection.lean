@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveCone
 public import TauCeti.RingTheory.Etale.OverPolynomial
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Algebra
 public import TauCeti.RingTheory.Etale.Locus
 public import TauCeti.RingTheory.NoetherNormalization.Cone.Projection
@@ -52,6 +52,27 @@ open CategoryTheory Opposite TauCeti.CommAlgCat
 universe u
 
 namespace TauCeti.FunctorOfPoints
+
+section CommRing
+
+variable {k : Type*} [CommRing k]
+
+/-- The map from the polynomial ring in `n` variables sending `X l` to `∑ j, Λ l.succ j • w j`, the
+values of the forms `Λ 1, …, Λ n` at `w`. -/
+noncomputable abbrev evalTail {A : Type*} [CommRing A] [Algebra k A] {n N : ℕ}
+    (Λ : Fin (n + 1) → Fin (N + 1) → k) (w : Fin (N + 1) → A) : MvPolynomial (Fin n) k →ₐ[k] A :=
+  MvPolynomial.aeval fun l ↦ ∑ j, Λ l.succ j • w j
+
+/-- With the algebra structure given by `evalTail Λ w`, the variable `X l` maps to the value
+`∑ j, Λ l.succ j • w j` of `Λ l.succ` at `w`. -/
+theorem algebraMap_evalTail_X {A : Type*} [CommRing A] [Algebra k A] {n N : ℕ}
+    (Λ : Fin (n + 1) → Fin (N + 1) → k) (w : Fin (N + 1) → A) (l : Fin n) :
+    letI := (evalTail Λ w).toRingHom.toAlgebra
+    algebraMap (MvPolynomial (Fin n) k) A (MvPolynomial.X l) = ∑ j, Λ l.succ j • w j := by
+  rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  exact MvPolynomial.aeval_X _ l
+
+end CommRing
 
 variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N d : ℕ}
   (i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1)))
@@ -99,21 +120,6 @@ theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.ap
       κ'] using h
   rw [← hr]
   exact (φ.hom r).prop
-
-/-- The map from the polynomial ring in `n` variables sending `X l` to `∑ j, Λ l.succ j • w j`, the
-values of the forms `Λ 1, …, Λ n` at `w`. -/
-noncomputable abbrev evalTail {A : Type*} [CommRing A] [Algebra k A] {n : ℕ}
-    (Λ : Fin (n + 1) → Fin (N + 1) → k) (w : Fin (N + 1) → A) : MvPolynomial (Fin n) k →ₐ[k] A :=
-  MvPolynomial.aeval fun l ↦ ∑ j, Λ l.succ j • w j
-
-/-- With the algebra structure given by `evalTail Λ w`, the variable `X l` maps to the value
-`∑ j, Λ l.succ j • w j` of `Λ l.succ` at `w`. -/
-theorem algebraMap_evalTail_X {A : Type*} [CommRing A] [Algebra k A] {n : ℕ}
-    (Λ : Fin (n + 1) → Fin (N + 1) → k) (w : Fin (N + 1) → A) (l : Fin n) :
-    letI := (evalTail Λ w).toRingHom.toAlgebra
-    algebraMap (MvPolynomial (Fin n) k) A (MvPolynomial.X l) = ∑ j, Λ l.succ j • w j := by
-  rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  exact MvPolynomial.aeval_X _ l
 
 /-- Let `i : X ⟶ ℙ^N` be injective on points with closed image, let `κ` embed the algebra of an
 étale chart `c` in a field, let `w` be homogeneous coordinates of the point of `c`, and let the

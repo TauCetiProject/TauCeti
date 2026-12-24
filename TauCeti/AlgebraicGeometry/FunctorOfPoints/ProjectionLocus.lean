@@ -102,32 +102,25 @@ theorem mk_linForms_eq_of_mk_eq {A : _root_.CommAlgCat.{u} k} {v v' : Fin (N + 1
   exact projSpace.mk_eq_mk_iff_exists_units.2 ⟨u, (linForms_smul Λ u v).symm⟩
 
 variable {i Λ} in
-/-- A point of the projection locus has coordinates `v` with `Λ(v)` unimodular. -/
-private theorem exists_of_mem_projLocus {A : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ} {x : X.obj A}
-    (hx : x ∈ (projLocus i Λ).obj A) : ∃ (v : Fin (N + 1) → A.unop.unop)
-      (hv : Ideal.span (Set.range v) = ⊤),
-      i.app A x = projSpace.mk v hv ∧ Ideal.span (Set.range (linForms Λ v)) = ⊤ :=
-  hx
-
-variable {i Λ} in
 /-- The class of the values of `Λ` at the chosen coordinates of a point of the projection locus is
 the class at any coordinates. -/
 private theorem mk_linForms_choose_eq {A : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ} {x : X.obj A}
     (hx : x ∈ (projLocus i Λ).obj A) {v : Fin (N + 1) → A.unop.unop}
     {hv : Ideal.span (Set.range v) = ⊤} (hxv : i.app _ x = projSpace.mk v hv)
     (hΛ : Ideal.span (Set.range (linForms Λ v)) = ⊤) :
-    projSpace.mk (R := k) (linForms Λ (exists_of_mem_projLocus hx).choose)
-      (exists_of_mem_projLocus hx).choose_spec.choose_spec.2 =
+    projSpace.mk (R := k) (linForms Λ ((mem_projLocus_iff (A := A.unop.unop)).1 hx).choose)
+      ((mem_projLocus_iff (A := A.unop.unop)).1 hx).choose_spec.choose_spec.2 =
       projSpace.mk (linForms Λ v) hΛ :=
-  mk_linForms_eq_of_mk_eq ((exists_of_mem_projLocus hx).choose_spec.choose_spec.1.symm.trans hxv)
-    _ _
+  mk_linForms_eq_of_mk_eq
+    (((mem_projLocus_iff (A := A.unop.unop)).1 hx).choose_spec.choose_spec.1.symm.trans hxv) _ _
 
 /-- The *linear projection* `x ↦ [Λ(v)]` from the projection locus to `ℙ^n`, for coordinates `v`
 of `x`. -/
 noncomputable def projMap :
     (projLocus i Λ).toFunctor ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (n + 1)) where
   app A := TypeCat.ofHom fun x ↦
-    projSpace.mk _ (exists_of_mem_projLocus x.property).choose_spec.choose_spec.2
+    projSpace.mk _
+      ((mem_projLocus_iff (A := A.unop.unop)).1 x.property).choose_spec.choose_spec.2
   naturality {A B} f := by
     ext x
     obtain ⟨v, hv, hxv, hΛ⟩ := x.property
