@@ -167,7 +167,7 @@ theorem finrank_baseChange_weylLatticeGrading_piece
     (M := (weylLatticeGrading (K := K) D lam hv).piece mu)
   exact ((weylLatticeGrading (K := K) D lam hv).isInternal.finrank_baseChange mu).trans
     ((finrank_tensorProduct_of_height_ker_le_one _ k
-      (Ideal.height_le_one_of_not_isMaximal_laurentPolynomial _ hk)).trans
+      (Ideal.height_le_of_not_isMaximal_laurentPolynomial (n := 1) _ hk)).trans
         (finrank_weylLatticeGrading_piece hv mu))
 
 /-- In characteristic zero, the weight multiplicities of `k ⊗_A V_A(λ)` are those of `V(λ)`, for
