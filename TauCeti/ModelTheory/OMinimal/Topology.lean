@@ -11,11 +11,11 @@ public import TauCeti.Topology.Order.NeighborhoodBasis
 /-!
 # Topology of definable sets
 
-In the product of the order topology, `OMinimalStructure.Definable.closure` and
-`OMinimalStructure.Definable.interior` show that definability is preserved by closure and interior
-in every finite power. More generally, a neighbourhood quantifier over a point whose coordinates are
-among the free variables preserves definability
-(`OMinimalStructure.Definable.setOf_frequently_nhds`,
+In the product of the order topology, `OMinimalStructure.Definable.closure`,
+`OMinimalStructure.Definable.interior` and `OMinimalStructure.Definable.frontier` show that
+definability is preserved by closure, interior and frontier in every finite power. More generally, a
+neighbourhood quantifier over a point whose coordinates are among the free variables preserves
+definability (`OMinimalStructure.Definable.setOf_frequently_nhds`,
 `OMinimalStructure.Definable.setOf_eventually_nhds`), so the continuity points of a definable
 function form a definable set (`OMinimalStructure.DefinableFunOn.definable_setOf_continuousAt`),
 also with parameters (`OMinimalStructure.DefinableFunOn.definable_setOf_continuousAt_comp`). The
@@ -110,6 +110,12 @@ public theorem Definable.interior {s : Set (Fin n → R)} (hs : S.Definable n s)
     S.Definable n (interior s) := by
   rw [interior_eq_compl_closure_compl]
   exact hs.compl.closure.compl
+
+/-- The frontier of a definable set in a finite power of an order topology is definable. -/
+public protected theorem Definable.frontier {s : Set (Fin n → R)} (hs : S.Definable n s) :
+    S.Definable n (frontier s) := by
+  rw [frontier_eq_closure_inter_closure]
+  exact hs.closure.inter hs.compl.closure
 
 /-- If `f x y` is definable as a function of `x : Rᵐ` and `y : Rⁿ`, then the condition that `f x` is
 continuous at the point `x ∘ ι` with coordinates taken from `x` is definable. -/

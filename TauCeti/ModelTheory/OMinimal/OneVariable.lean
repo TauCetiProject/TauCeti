@@ -36,6 +36,8 @@ a definable property can be propagated along an interval as in real induction.
 * `TauCeti.OMinimalStructure.Definable.finite_diff_interior`: all but finitely many points of a
   definable set are interior points.
 * `TauCeti.OMinimalStructure.Definable.finite_frontier`: the frontier of a definable set is finite.
+* `TauCeti.OMinimalStructure.Definable.setOf_mem_frontier_fiber`: the fibrewise frontier of a
+  definable set is definable.
 * `TauCeti.OMinimalStructure.Definable.setOf_infinite`: the points over which the vertical fibre of
   a definable set is infinite form a definable set.
 * `TauCeti.OMinimalStructure.Definable.setOf_eventually_nhdsGT`,
@@ -255,11 +257,9 @@ theorem Definable.finite_of_interior_eq_empty (hA : S.Definable 1 {x | x 0 ∈ A
 theorem Definable.finite_frontier (hA : S.Definable 1 {x | x 0 ∈ A}) : (frontier A).Finite := by
   refine (hA.finite_diff_interior.union (Definable.finite_diff_interior (S := S) (A := Aᶜ)
     hA.compl)).subset fun x hx => ?_
-  rw [frontier_eq_closure_inter_closure, closure_compl, ← compl_compl (closure A),
-    ← interior_compl] at hx
   by_cases hxA : x ∈ A
-  · exact .inl ⟨hxA, hx.2⟩
-  · exact .inr ⟨hxA, hx.1⟩
+  · exact .inl ⟨hxA, (mem_frontier_iff_notMem_interior hxA).1 hx⟩
+  · exact .inr ⟨hxA, (mem_frontier_iff_notMem_interior (mem_compl hxA)).1 (frontier_compl A ▸ hx)⟩
 
 /-- If `P x y` is a definable condition, then so is the condition that `P x y` holds for all `y`
 above and near the coordinate `x i`. The variable `y` is placed in coordinate `0`. -/
@@ -321,19 +321,40 @@ theorem Definable.setOf_eventually_nhds_apply {n : ℕ} {P : (Fin n → R) → R
   rw [← nhdsNE_sup_pure, ← nhdsLT_sup_nhdsGT, eventually_sup, eventually_sup, eventually_pure]
   tauto
 
+/-- The fibrewise frontier of a definable set is definable: for a definable `s`, the points `z`
+whose coordinate `0` lies on the frontier of the vertical fibre `{t | Fin.cons t (Fin.tail z) ∈ s}`
+form a definable set. -/
+theorem Definable.setOf_mem_frontier_fiber {n : ℕ} {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s) : S.Definable (n + 1)
+      {z | z 0 ∈ frontier {t : R | (Fin.cons t (Fin.tail z) : Fin (n + 1) → R) ∈ s}} := by
+  have hs' : S.Definable (n + 1 + 1)
+      {z | (Fin.cons (z 0) (Fin.tail (Fin.tail z)) : Fin (n + 1) → R) ∈ s} := by
+    simpa only [Fin.tail_def, Function.comp_def] using
+      hs.setOf_cons_comp_mem 0 fun j => j.succ.succ
+  have h₁ := Definable.setOf_eventually_nhds_apply
+    (P := fun z t => (Fin.cons t (Fin.tail z) : Fin (n + 1) → R) ∈ s) hs' 0
+  have h₂ := Definable.setOf_eventually_nhds_apply
+    (P := fun z t => (Fin.cons t (Fin.tail z) : Fin (n + 1) → R) ∉ s) hs'.compl 0
+  convert (h₁.union h₂).compl using 1
+  ext z
+  rw [mem_ofPred_eq, frontier_eq_closure_inter_closure, mem_inter_iff,
+    mem_closure_iff_frequently, mem_closure_iff_frequently]
+  simp only [mem_compl_iff, mem_union, mem_ofPred_eq, not_or, not_eventually, not_not, and_comm]
+
 /-- For a definable `s`, the points `x` over which the vertical fibre `{t | Fin.cons t x ∈ s}` is
 infinite form a definable set. -/
 theorem Definable.setOf_infinite [DenselyOrdered R] {n : ℕ} {s : Set (Fin (n + 1) → R)}
     (hs : S.Definable (n + 1) s) :
     S.Definable n {x | {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Infinite} := by
   -- The fibre is infinite exactly when it contains an interval `(p, q)`. The points `t`, `q`, `p`
-  -- are placed in coordinates `0`, `1`, `2`.
-  have h := (((S.definable_setOf_lt 1 0).inter (((S.definable_setOf_lt 2 0).setOf_imp
+  -- are placed in coordinates `0`, `1`, `2`. Coordinate `2` is written `Fin.succ 1`, so that
+  -- `Fin.cons_succ` evaluates it.
+  have h := (((S.definable_setOf_lt 1 0).inter (((S.definable_setOf_lt (Fin.succ 1) 0).setOf_imp
     ((S.definable_setOf_lt 0 1).setOf_imp (hs.setOf_cons_comp_mem 0
       fun j => j.succ.succ.succ))).forall_cons)).exists_cons).exists_cons
   convert h using 1
   ext x
-  simp only [mem_ofPred_eq, Fin.cons_zero, Fin.cons_one]
+  simp only [mem_ofPred_eq, Function.comp_def, Fin.cons_zero, Fin.cons_one, Fin.cons_succ]
   constructor
   · intro h
     have := nontrivial_of_nontrivial h.nontrivial

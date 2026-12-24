@@ -28,8 +28,8 @@ applies to `toDual ∘ f`, so that the decreasing case follows from the increasi
 * `TauCeti.OMinimalStructure.DefinableFunOn.finite_setOf_not_continuousAt`: a function definable on
   `A ⊆ R` is continuous at all but finitely many points of `A`.
 * `TauCeti.OMinimalStructure.DefinableFunOn.exists_Ioo_subset_continuousOn`: every nonempty
-  open set contains an open interval on which a definable function is continuous and monotone or
-  antitone.
+  open subset of `A` contains an open interval on which a function definable on `A` is continuous
+  and monotone or antitone.
 * `TauCeti.OMinimalStructure.Definable.exists_finset_strictMonoOn_or_strictAntiOn_or_forall_eq`:
   piecewise monotonicity for functions into a linear order.
 
@@ -488,20 +488,20 @@ theorem monotonicity (S : OMinimalStructure R) {A : Set R} {f : R → R}
     exact (hF I hI hIF).imp (·.congr hgf) <| Or.imp (·.congr hgf) fun ⟨c, hc⟩ =>
       ⟨c, fun x hx => (hgf hx).symm.trans (hc x hx)⟩
 
-/-- Every nonempty open set contains an open interval on which a given definable function is
-continuous and is monotone or antitone. -/
-theorem DefinableFunOn.exists_Ioo_subset_continuousOn [Nontrivial R] {f : R → R}
-    (hf : S.DefinableFunOn (fun x : Fin 1 → R => f (x 0)) univ) {U : Set R} (hU : IsOpen U)
-    (hne : U.Nonempty) :
+/-- Every nonempty open subset of `A` contains an open interval on which a given function definable
+on `A` is continuous and is monotone or antitone. -/
+theorem DefinableFunOn.exists_Ioo_subset_continuousOn [Nontrivial R] {A : Set R} {f : R → R}
+    (hf : S.DefinableFunOn (fun x : Fin 1 → R => f (x 0)) {x | x 0 ∈ A}) {U : Set R}
+    (hU : IsOpen U) (hUA : U ⊆ A) (hne : U.Nonempty) :
     ∃ p q, p < q ∧ Ioo p q ⊆ U ∧ ContinuousOn f (Ioo p q) ∧
       (MonotoneOn f (Ioo p q) ∨ AntitoneOn f (Ioo p q)) := by
-  obtain ⟨F, hF⟩ := S.monotonicity (f := f) (A := univ) hf
+  obtain ⟨F, hF⟩ := S.monotonicity hf
   -- Choose an interval in `U` that avoids the exceptional set.
   obtain ⟨a, b, hab, habU⟩ := hU.exists_Ioo_subset hne
   obtain ⟨p, q, hpq, hsub⟩ := (hU.sdiff F.finite_toSet.isClosed).exists_Ioo_subset <|
     let ⟨t, ht, htF⟩ := (Ioo_infinite hab).exists_notMem_finite F.finite_toSet
     ⟨t, habU ht, htF⟩
-  obtain ⟨hc, h⟩ := hF (Ioo p q) (fun v hv => ⟨trivial, (hsub hv).2⟩) ordConnected_Ioo
+  obtain ⟨hc, h⟩ := hF (Ioo p q) (fun v hv => ⟨hUA (hsub hv).1, (hsub hv).2⟩) ordConnected_Ioo
   refine ⟨p, q, hpq, fun v hv => (hsub hv).1, hc, ?_⟩
   obtain h | h | ⟨c, h⟩ := h
   · exact .inl h.monotoneOn

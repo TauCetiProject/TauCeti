@@ -54,7 +54,8 @@ first factor are read in `Fin.append` coordinates.
 * `TauCeti.OMinimalStructure.Definable.setOf_cons_mem`: the vertical fibre `{t | Fin.cons t y ∈ A}`
   of a definable set over a point `y` is definable.
 * `TauCeti.OMinimalStructure.Definable.setOf_le_encard`: the points over which the vertical fibre of
-  a definable set has at least `k` elements form a definable set.
+  a definable set has at least `k` elements form a definable set, and
+  (`TauCeti.OMinimalStructure.Definable.setOf_encard_eq`) so do those over which it has exactly `k`.
 * `TauCeti.OMinimalStructure.definable_singleton`, `TauCeti.OMinimalStructure.definable_of_finite`:
   points, hence finite sets, are definable, so definability allows parameters from `R`.
 * `TauCeti.OMinimalStructure.DefinableMapOn.definable_image`,
@@ -73,6 +74,8 @@ first factor are read in `Fin.append` coordinates.
   `TauCeti.OMinimalStructure.DefinableFunOn.exists_eqOn_univ_one`: a function definable on `A`
   agrees on `A` with a function definable on the whole space, for functions of several variables and
   for functions `R → R`.
+* `TauCeti.OMinimalStructure.Definable.exists_isLeast_fiber`: if the nonempty vertical fibres of a
+  definable set have least elements, these are the values of a definable function.
 * `TauCeti.OMinimalStructure.DefinableFunOn.comp₂`: a binary operation with definable graph
   preserves definable functions; in particular (`TauCeti.OMinimalStructure.DefinableFunOn.add`,
   `TauCeti.OMinimalStructure.DefinableFunOn.mul`) sums and products of definable functions are
@@ -489,8 +492,18 @@ theorem Definable.setOf_le_encard {s : Set (Fin (n + 1) → R)}
       (S.definable_setOf_lt 1 0)))).exists_cons
     convert h using 1
     ext x
-    simp only [mem_ofPred_eq, natCast_add_one_le_encard_iff_exists_mem]
-    rfl
+    simp only [natCast_add_one_le_encard_iff_exists_mem, mem_ofPred_eq, Function.comp_def,
+      Fin.cons_zero, Fin.cons_one, Fin.cons_succ, inter_def, mem_Ioi]
+
+/-- For a definable `s`, the points `x` whose vertical fibre `{t | Fin.cons t x ∈ s}` has exactly
+`k` elements form a definable set. -/
+theorem Definable.setOf_encard_eq {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s) (k : ℕ) :
+    S.Definable n {x | {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.encard = k} := by
+  convert (hs.setOf_le_encard k).diff (hs.setOf_le_encard (k + 1)) using 1
+  ext x
+  rw [Set.mem_sdiff, mem_ofPred_eq, mem_ofPred_eq, mem_ofPred_eq, Nat.cast_add_one,
+    ENat.add_one_le_iff (ENat.natCast_ne_top k), not_lt, and_comm, ← le_antisymm_iff]
 
 end Points
 
@@ -783,6 +796,30 @@ theorem DefinableFunOn.exists_eqOn_univ_one {A : Set R} {f : R → R}
   obtain ⟨g, hg, hgf⟩ := hf.exists_eqOn_univ
   have hx (x : Fin 1 → R) : (fun _ => x 0) = x := funext fun i => by rw [Subsingleton.elim i 0]
   exact ⟨fun t => g fun _ => t, by simpa only [hx] using hg, fun t ht => hgf (x := fun _ => t) ht⟩
+
+/-- If the nonempty vertical fibres `{t | Fin.cons t x ∈ s}` of a definable set have least elements,
+these are the values of a definable function. -/
+theorem Definable.exists_isLeast_fiber [Nonempty R] {s : Set (Fin (n + 1) → R)}
+    (hs : S.Definable (n + 1) s)
+    (hmin : ∀ x : Fin n → R, {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Nonempty →
+      ∃ t, IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} t) :
+    ∃ f : (Fin n → R) → R, S.DefinableFunOn f univ ∧
+      ∀ x : Fin n → R, {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Nonempty →
+        IsLeast {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s} (f x) := by
+  choose! f hf using hmin
+  have hdef : S.DefinableFunOn f
+      {x | {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ s}.Nonempty} := by
+    rw [definableFunOn_iff_tail]
+    convert hs.inter (((hs.setOf_cons_comp_mem 0 fun j => j.succ.succ).setOf_imp
+      (S.definable_setOf_le 1 0)).forall_cons) using 1
+    ext z
+    obtain ⟨t, x, rfl⟩ : ∃ t x, z = Fin.cons t x := ⟨z 0, Fin.tail z, (Fin.cons_self_tail z).symm⟩
+    simp only [mem_ofPred_eq, mem_inter_iff, Fin.tail_cons, Fin.cons_zero, Fin.cons_one,
+      Function.comp_def, Fin.cons_succ]
+    exact ⟨fun ⟨hx, ht⟩ => ht ▸ hf x hx, fun h =>
+      ⟨⟨t, h.1⟩, IsLeast.unique ⟨h.1, fun r hr => h.2 r hr⟩ (hf x ⟨t, h.1⟩)⟩⟩
+  obtain ⟨g, hg, hgf⟩ := hdef.exists_eqOn_univ
+  exact ⟨g, hg, fun x hx => hgf hx ▸ hf x hx⟩
 
 /-- Each coordinate of a map definable on `A` is definable on `A`. -/
 theorem DefinableMapOn.definableFunOn_apply {f : (Fin m → R) → Fin k → R}

@@ -16,6 +16,7 @@ import TauCeti.ModelTheory.OMinimal.Cell.Connected
 import TauCeti.ModelTheory.OMinimal.Monotonicity
 import TauCeti.ModelTheory.OMinimal.Topology
 import TauCeti.Topology.Frontier
+import TauCeti.Topology.LocallyClosed
 import TauCeti.Topology.Order.Monotone.JointContinuity
 
 /-!
@@ -23,8 +24,8 @@ import TauCeti.Topology.Order.Monotone.JointContinuity
 
 Let `S` be an o-minimal structure on a nonempty dense linear order `R` without endpoints. Finitely
 many definable subsets of `Rⁿ` are unions of cells of one cell decomposition of `Rⁿ`, and the
-decomposition can be chosen so that a given definable map is continuous on each of its cells. If the
-fibres of a definable subset of `Rⁿ⁺¹` over `Rⁿ` are finite, their cardinalities are bounded.
+decomposition can be chosen so that a given definable map is continuous on each of its cells. The
+finite fibres of a definable subset of `Rⁿ⁺¹` over `Rⁿ` have bounded cardinality.
 
 As a consequence a definable set with empty interior is nowhere dense, the frontier of a definable
 set is nowhere dense, and a definable function is continuous off a nowhere dense set.
@@ -84,27 +85,9 @@ private abbrev fiber (Y : Set (Fin (n + 1) → R)) (x : Fin n → R) : Set R :=
 /-- In `Rⁿ⁺²` it is a definable condition that coordinate `0` lies in the fibre of a definable
 subset of `Rⁿ⁺¹` over the last `n` coordinates. -/
 private theorem Definable.setOf_mem_fiber {Y : Set (Fin (n + 1) → R)} (hY : S.Definable (n + 1) Y) :
-    S.Definable (n + 1 + 1) {z | z 0 ∈ fiber Y (Fin.tail (Fin.tail z))} :=
-  hY.setOf_cons_comp_mem 0 fun j => j.succ.succ
-
-/-- If the nonempty fibres of a definable set have least elements, these are the values of a
-definable function on `Rⁿ`. -/
-private theorem Definable.exists_isLeast_fiber [Nonempty R] {Y : Set (Fin (n + 1) → R)}
-    (hY : S.Definable (n + 1) Y) (hmin : ∀ x, (fiber Y x).Nonempty → ∃ t, IsLeast (fiber Y x) t) :
-    ∃ f : (Fin n → R) → R, S.DefinableFunOn f univ ∧
-      ∀ x, (fiber Y x).Nonempty → IsLeast (fiber Y x) (f x) := by
-  choose! f hf using hmin
-  have hdef : S.DefinableFunOn f {x | (fiber Y x).Nonempty} := by
-    rw [definableFunOn_iff_tail]
-    convert hY.inter (((hY.setOf_mem_fiber).setOf_imp (S.definable_setOf_le 1 0)).forall_cons)
-      using 1
-    ext z
-    obtain ⟨t, x, rfl⟩ : ∃ t x, z = Fin.cons t x := ⟨z 0, Fin.tail z, (Fin.cons_self_tail z).symm⟩
-    simp only [mem_ofPred_eq, mem_inter_iff, Fin.tail_cons, Fin.cons_zero, Fin.cons_one]
-    exact ⟨fun ⟨hx, ht⟩ => ht ▸ hf x hx, fun h => ⟨⟨t, h.1⟩,
-      IsLeast.unique (s := fiber Y x) ⟨h.1, fun s hs => h.2 s hs⟩ (hf x ⟨t, h.1⟩)⟩⟩
-  obtain ⟨g, hg, hgf⟩ := hdef.exists_eqOn_univ
-  exact ⟨g, hg, fun x hx => hgf hx ▸ hf x hx⟩
+    S.Definable (n + 1 + 1) {z | z 0 ∈ fiber Y (Fin.tail (Fin.tail z))} := by
+  simpa only [mem_ofPred_eq, Fin.tail_def, Function.comp_def] using
+    hY.setOf_cons_comp_mem 0 fun j => j.succ.succ
 
 /-- If the fibres of a definable set are lower sets, there is a definable function `g` on `Rⁿ` such
 that each fibre that is neither empty nor everything is, up to its end point, the set of points
@@ -128,9 +111,11 @@ private theorem Definable.exists_cut [Nonempty R] {J : Set (Fin (n + 1) → R)}
     rw [← hGx]
     ext t
     simpa [Y] using fun _ => hx
-  obtain ⟨g, hg, hleast⟩ := hY.exists_isLeast_fiber fun x ⟨t, ht⟩ => by
+  obtain ⟨g, hg, hleast⟩ : ∃ g : (Fin n → R) → R, S.DefinableFunOn g univ ∧
+      ∀ x, (fiber Y x).Nonempty → IsLeast (fiber Y x) (g x) := by
+    refine hY.exists_isLeast_fiber fun x (⟨t, ht⟩ : (fiber Y x).Nonempty) => ?_
     have hx : (fiber J x).Nonempty := by simpa using ht.2
-    rw [hYx hx]
+    simp only [hYx hx]
     exact (hJ.setOf_cons_mem x).exists_isLUB hx ⟨t, (hYx hx).subset ht⟩
   refine ⟨g, hg, fun x hx hne => ?_⟩
   obtain ⟨t, ht⟩ := (ne_univ_iff_exists_notMem _).1 hne
@@ -236,12 +221,6 @@ private theorem HasDecompositions.isNowhereDense_setOf_not_continuousAt
   refine mem_iUnion₂.2 ⟨T, hfin.mem_toFinset.2 hT, (mem_frontier_iff_notMem_interior hxT).2 ?_⟩
   exact fun h => hx ((h𝒯 T hT).2.continuousAt (mem_interior_iff_mem_nhds.1 h))
 
-/-- A nonempty open set has a point off a given nowhere dense set. -/
-private theorem exists_mem_notMem_of_isNowhereDense {X : Type*} [TopologicalSpace X] {N U : Set X}
-    (hN : IsNowhereDense N) (hU : IsOpen U) (hne : U.Nonempty) : ∃ a ∈ U, a ∉ N :=
-  let ⟨a, haN, haU⟩ := (interior_eq_empty_iff_dense_compl.1 hN).exists_mem_open hU hne
-  ⟨a, haU, fun h => haN (subset_closure h)⟩
-
 /-! ### Exchange of quantifiers -/
 
 /-- If the fibres of a definable `J` are lower sets, then for `a` off a nowhere dense set the
@@ -307,7 +286,7 @@ private theorem Definable.isNowhereDense_setOf_infinite (hI : S.HasDecomposition
   obtain ⟨N₂, hN₂, h₂⟩ := hK.compl.exists_eventually_mem_iff_of_isLowerSet hI hII
     fun x t s hst ht ⟨r, hr, hr'⟩ => ht ⟨r, hr.trans_le hst, hr'⟩
   by_contra hne
-  obtain ⟨a, ha, haN⟩ := exists_mem_notMem_of_isNowhereDense (hN₁.union hN₂) isOpen_interior
+  obtain ⟨a, ha, haN⟩ := (hN₁.union hN₂).exists_mem_notMem isOpen_interior
     (ne_empty_iff_nonempty.1 hne)
   obtain ⟨d, e, hde, hI⟩ := (hW.setOf_cons_mem a).exists_Ioo_first (interior_subset ha)
   obtain ⟨t, ht, htF⟩ := (Ioo_infinite hde).exists_notMem_finite
@@ -404,22 +383,19 @@ private theorem eventually_encard_inter_Ioi_eq {X : Type*} [TopologicalSpace X] 
 
 omit [TopologicalSpace R] [OrderTopology R] [DenselyOrdered R] [NoMaxOrder R] [Nonempty R]
   [NoMinOrder R] in
-/-- For a definable `Y ⊆ Rⁿ⁺¹` with finite fibres, it is a definable condition on `(s, t, x)` that
-the fibre over `x` has exactly one point in `(t, s]`. -/
+/-- For a definable `Y ⊆ Rⁿ⁺¹`, it is a definable condition on `(s, t, x)` that the fibre over `x`
+has exactly one point in `(t, s]`. -/
 private theorem Definable.setOf_encard_inter_Ioc_eq_one {Y : Set (Fin (n + 1) → R)}
-    (hY : S.Definable (n + 1) Y) (hfin : ∀ x, (fiber Y x).Finite) : S.Definable (n + 1 + 1)
+    (hY : S.Definable (n + 1) Y) :
+    S.Definable (n + 1 + 1)
       {z | (fiber Y (Fin.tail (Fin.tail z)) ∩ Ioc (z 1) (z 0)).encard = 1} := by
-  have hle (k : ℕ) : S.Definable (n + 1 + 1)
-      {z | (k : ℕ∞) ≤ (fiber Y (Fin.tail (Fin.tail z)) ∩ Ioc (z 1) (z 0)).encard} :=
-    Definable.setOf_le_encard (s := {w : Fin (n + 1 + 1 + 1) → R |
-      w 0 ∈ fiber Y (Fin.tail (Fin.tail (Fin.tail w))) ∧ w 2 < w 0 ∧ w 0 ≤ w 1})
-      ((hY.setOf_cons_comp_mem 0 fun j => j.succ.succ.succ).inter
-        ((S.definable_setOf_lt 2 0).inter (S.definable_setOf_le 0 1))) k
-  convert (hle 1).diff (hle 2) using 1
-  ext z
-  simp only [mem_ofPred_eq, Set.mem_sdiff, ← ((hfin _).inter_of_left _).cast_ncard_eq]
-  norm_cast
-  omega
+  have h := Definable.setOf_encard_eq (s := {w : Fin (n + 1 + 1 + 1) → R |
+    (Fin.cons (w 0) (w ∘ fun j => j.succ.succ.succ) : Fin (n + 1) → R) ∈ Y ∧
+      w (Fin.succ 1) < w 0 ∧ w 0 ≤ w 1})
+      ((hY.setOf_cons_comp_mem 0 _).inter
+        ((S.definable_setOf_lt (Fin.succ 1) 0).inter (S.definable_setOf_le 0 1))) 1
+  simpa only [mem_ofPred_eq, Function.comp_def, Fin.cons_zero, Fin.cons_one, Fin.cons_succ,
+    Nat.cast_one, Fin.tail_def, inter_def, mem_Ioc] using h
 
 /-- The number of points in the finite fibres of a definable subset of `Rⁿ⁺¹` is locally constant
 off a nowhere dense set. -/
@@ -432,7 +408,7 @@ private theorem Definable.exists_eventually_encard_eq (hI : S.HasDecompositions 
     ((S.definable_setOf_le 0 1).inter hY.setOf_mem_fiber).exists_cons
   have hup : S.Definable (n + 1) {z | ∃ s, z 0 < s ∧ s ∈ fiber Y (Fin.tail z)} :=
     ((S.definable_setOf_lt 1 0).inter hY.setOf_mem_fiber).exists_cons
-  have hone := hY.setOf_encard_inter_Ioc_eq_one hfin
+  have hone := hY.setOf_encard_inter_Ioc_eq_one
   obtain ⟨N₀, hN₀, hN₀', h₀⟩ := hlow.exists_forall_finite_frontier hI hII
   obtain ⟨N₁, hN₁, hN₁', h₁⟩ := hup.exists_forall_finite_frontier hI hII
   obtain ⟨N₂, hN₂, hN₂', h₂⟩ := hone.exists_forall_finite_infinite_frontier hI hII
@@ -488,12 +464,7 @@ private theorem IsCell.encard_fiber_eq {d : ℕ} {C : Set (Fin n → R)} (hC : S
     (hx : x ∈ C) (hy : y ∈ C) : (fiber Y x).encard = (fiber Y y).encard := by
   obtain ⟨k, hk⟩ := (hfin y).exists_encard_eq_coe
   let U : Set (Fin n → R) := {x | (fiber Y x).encard = k}
-  have hU : S.Definable n U := by
-    convert (hY.setOf_le_encard k).diff (hY.setOf_le_encard (k + 1)) using 1
-    ext x
-    simp only [U, mem_ofPred_eq, Set.mem_sdiff, ← (hfin x).cast_ncard_eq]
-    norm_cast
-    omega
+  have hU : S.Definable n U := hY.setOf_encard_eq k
   have hopen (V : Set ℕ∞) : IsOpen (Subtype.val ⁻¹' {x | (fiber Y x).encard ∈ V} : Set C) :=
     isOpen_iff_mem_nhds.2 fun x hx => continuous_subtypeVal.continuousAt.preimage_mem_nhds
       ((hloc x x.property).mono fun y hy => by
@@ -521,7 +492,7 @@ private theorem hasBoundedFibers_of_forall_le
       · obtain ⟨y, hy⟩ := hd.nonempty
         obtain ⟨k, hk⟩ := (hfin y).exists_encard_eq_coe
         have hCN : Disjoint C N := (hsub C hC N rfl).resolve_left fun h =>
-          (exists_mem_notMem_of_isNowhereDense hN' hd.isOpen hd.nonempty).elim
+          (hN'.exists_mem_notMem hd.isOpen hd.nonempty).elim
             fun a ha => ha.2 (h ha.1)
         exact ⟨k, fun x hx => (hd.encard_fiber_eq hY hfin
           (fun a ha => hloc a (disjoint_left.1 hCN ha)) hx hy).trans hk |>.le⟩
@@ -547,9 +518,11 @@ private theorem Definable.exists_isDefinableStack (hI : S.HasDecompositions n)
       simpa [eq_empty_iff_forall_notMem] using hN x⟩⟩
   | succ N ih =>
     -- Split off the least element `f x` of each nonempty fibre of `Y`.
-    obtain ⟨f, hf, hmin⟩ := hY.exists_isLeast_fiber fun x hx =>
-      let ⟨t, ht, h⟩ := exists_min_image _ id (finite_of_encard_le_coe (hN x)) hx
-      ⟨t, ht, h⟩
+    obtain ⟨f, hf, hmin⟩ : ∃ f : (Fin n → R) → R, S.DefinableFunOn f univ ∧
+        ∀ x, (fiber Y x).Nonempty → IsLeast (fiber Y x) (f x) :=
+      hY.exists_isLeast_fiber fun x hx =>
+        let ⟨t, ht, h⟩ := exists_min_image _ id (finite_of_encard_le_coe (hN x)) hx
+        ⟨t, ht, h⟩
     have hYf (x : Fin n → R) : fiber (Y \ {z | Fin.tail z ∈ univ ∧ z 0 = f (Fin.tail z)}) x =
         fiber Y x \ {f x} := by
       ext t
@@ -580,10 +553,10 @@ private theorem Definable.exists_isDefinableStack (hI : S.HasDecompositions n)
           fun x hx i => ?_, fun x hx => ?_⟩
       · have hi := (hθx hx).superset (mem_range_self i)
         exact ((hmin x (hCY hx)).2 hi.1).lt_of_ne' hi.2
-      · rw [show (fun i => (Fin.cons f θ : Fin (k + 1) → (Fin n → R) → R) i x) =
-          Fin.cons (f x) (θ · x) from
-            Fin.comp_cons (fun g : (Fin n → R) → R => g x) f θ, Fin.range_cons, ← hθx hx,
-          insert_sdiff_singleton, insert_eq_of_mem (hmin x (hCY hx)).1]
+      · rw [← insert_eq_of_mem (hmin x (hCY hx)).1, ← insert_sdiff_singleton, hθx hx]
+        ext t
+        simp only [mem_insert_iff, mem_range, Fin.exists_fin_succ, Fin.cons_zero, Fin.cons_succ,
+          eq_comm]
     · refine ⟨0, Fin.elim0, .of_fin_zero _, fun x hx => ?_⟩
       rw [range_eq_empty, ← not_nonempty_iff_eq_empty]
       exact disjoint_left.1 hCY hx
@@ -634,21 +607,6 @@ private theorem subset_of_forall_inter_nonempty {C : Set (Fin n → R)} {k : ℕ
   have hsub := (fiber_subset_or_disjoint hE hA (hAθ _ hzC)).resolve_right
     (not_disjoint_iff_nonempty_inter.2 (h _ hzC))
   simpa using hsub (a := z 0) (by simpa using hz)
-
-omit [Nonempty R] [DenselyOrdered R] [NoMinOrder R] [NoMaxOrder R] in
-/-- The fibrewise frontier of a definable subset of `Rⁿ⁺¹` is definable. -/
-private theorem Definable.setOf_mem_frontier_fiber {A : Set (Fin (n + 1) → R)}
-    (hA : S.Definable (n + 1) A) :
-    S.Definable (n + 1) {z | z 0 ∈ frontier (fiber A (Fin.tail z))} := by
-  have h₁ := Definable.setOf_eventually_nhds_apply (P := fun z t => t ∈ fiber A (Fin.tail z))
-    hA.setOf_mem_fiber 0
-  have h₂ := Definable.setOf_eventually_nhds_apply (P := fun z t => t ∉ fiber A (Fin.tail z))
-    hA.setOf_mem_fiber.compl 0
-  convert (h₁.union h₂).compl using 1
-  ext z
-  rw [mem_ofPred_eq, frontier_eq_closure_inter_closure, mem_inter_iff,
-    mem_closure_iff_frequently, mem_closure_iff_frequently]
-  simp only [mem_compl_iff, mem_union, mem_ofPred_eq, not_or, not_eventually, not_not, and_comm]
 
 /-- Decompositions of `Rⁿ⁺¹` are built from stacks through the fibrewise frontiers of the given
 sets. -/
@@ -717,12 +675,15 @@ private theorem exists_forall_finite_frontier_monotoneOn (hI : S.HasDecompositio
       r (f (Fin.cons u (Fin.tail (Fin.tail z)))) (f (Fin.cons v (Fin.tail (Fin.tail z))))} := by
     have hIoo (i j k : Fin (n + 1 + 1 + 1 + 1)) :=
       (S.definable_setOf_lt i k).inter (S.definable_setOf_lt k j)
-    have h := (((hIoo 2 3 1).setOf_imp ((hIoo 2 3 0).setOf_imp ((S.definable_setOf_le 1 0).setOf_imp
+    have h := (((hIoo (Fin.succ 1) (Fin.succ (Fin.succ 1)) 1).setOf_imp
+      ((hIoo (Fin.succ 1) (Fin.succ (Fin.succ 1)) 0).setOf_imp ((S.definable_setOf_le 1 0).setOf_imp
       (hr (Fin.cons 1 fun j => j.succ.succ.succ.succ)
         (Fin.cons 0 fun j => j.succ.succ.succ.succ))))).forall_cons).forall_cons
     convert h using 1
     ext z
-    simp only [Fin.comp_cons, mem_ofPred_eq]
+    simp only [Fin.comp_cons]
+    simp only [Function.comp_def, mem_ofPred_eq, mem_Ioo, Fin.cons_zero, Fin.cons_one,
+      Fin.cons_succ, Fin.tail_def]
     exact ⟨fun h u v hu hv => h u hu v hv, fun h u hu v hv => h u v hu hv⟩
   obtain ⟨N, -, hN, h⟩ := hV.exists_forall_finite_infinite_frontier hI hII
   exact ⟨N, hN, by simpa using h⟩
@@ -765,14 +726,14 @@ private theorem DefinableFunOn.exists_mem_continuousAt (hI : S.HasDecompositions
   obtain ⟨I, hI', V, hV, hIV⟩ := mem_nhds_prod_iff.1 (hcont.continuousAt.preimage_mem_nhds
     (x := (z₀ 0, Fin.tail z₀)) (hU.mem_nhds (by simpa using hz₀)))
   have : Nontrivial R := let ⟨t, ht⟩ := exists_gt (z₀ 0); ⟨_, _, ht.ne⟩
-  obtain ⟨a, haV, ha⟩ := exists_mem_notMem_of_isNowhereDense ((hN₁.union hN₂).union hN₃)
+  obtain ⟨a, haV, ha⟩ := ((hN₁.union hN₂).union hN₃).exists_mem_notMem
     isOpen_interior ⟨_, mem_interior_iff_mem_nhds.2 hV⟩
   simp only [mem_union, not_or] at ha
   -- Choose `(s, t)` in `I` on which `f (·, x)` is monotone, or antitone, for all `x` near `a`.
   obtain ⟨p, q, hpq, hpqI, hc, hmono⟩ := DefinableFunOn.exists_Ioo_subset_continuousOn
     (f := fun t => f (Fin.cons t a)) (hf.comp ((definableFunOn_apply (S.definable_univ 1)
       0).definableMapOn_finCons (definableMapOn_const (S.definable_univ 1) a)) (mapsTo_univ _ _))
-        isOpen_interior ⟨_, mem_interior_iff_mem_nhds.2 hI'⟩
+        isOpen_interior (subset_univ _) ⟨_, mem_interior_iff_mem_nhds.2 hI'⟩
   obtain ⟨t, ht, ht'⟩ := (Ioo_infinite hpq).exists_notMem_finite
     ((h₁ a ha.1.1).union (h₂ a ha.1.2))
   simp only [mem_union, not_or, mem_ofPred_eq, not_infinite] at ht'
@@ -922,27 +883,45 @@ theorem Definable.isNowhereDense_frontier {s : Set (Fin n → R)} (hs : S.Defina
   · exact (S.hasDecompositions_and_hasContinuousCovers n).1.isNowhereDense_frontier hs
 
 omit [Nonempty R] in
-/-- A definable function on `Rⁿ` is continuous off a nowhere dense set. -/
-theorem DefinableFunOn.isNowhereDense_setOf_not_continuousAt {f : (Fin n → R) → R}
-    (hf : S.DefinableFunOn f univ) : IsNowhereDense {x | ¬ ContinuousAt f x} := by
+/-- A function definable on `A ⊆ Rⁿ` is continuous at the points of `A` off a nowhere dense set. -/
+theorem DefinableFunOn.isNowhereDense_setOf_not_continuousAt {A : Set (Fin n → R)}
+    {f : (Fin n → R) → R} (hf : S.DefinableFunOn f A) :
+    IsNowhereDense {x ∈ A | ¬ ContinuousAt f x} := by
   cases isEmpty_or_nonempty R
   · simp [continuous_of_discreteTopology.continuousAt]
   · obtain ⟨hI, hII⟩ := S.hasDecompositions_and_hasContinuousCovers n
-    exact hI.isNowhereDense_setOf_not_continuousAt hII hf
+    obtain ⟨g, hg, hgf⟩ := hf.exists_eqOn_univ
+    refine ((hI.isNowhereDense_frontier hf.definable).union
+      (hI.isNowhereDense_setOf_not_continuousAt hII hg)).mono fun x ⟨hxA, hx⟩ => ?_
+    refine or_iff_not_imp_left.2 fun hxF h => hx (h.congr ?_)
+    filter_upwards [mem_interior_iff_mem_nhds.1 ((mem_interior_iff_notMem_frontier hxA).2 hxF)]
+      with y hy using hgf hy
 
 omit [Nonempty R] in
-/-- **Uniform finiteness**: if every fibre of a definable subset of `Rⁿ⁺¹` over `Rⁿ` is finite, the
-fibres have bounded cardinality (van den Dries, Chapter 3, §2). -/
+/-- **Uniform finiteness**: the finite fibres of a definable subset of `Rⁿ⁺¹` over `Rⁿ` have bounded
+cardinality (van den Dries, Chapter 3, §2, where all fibres are finite). Infinite fibres need not be
+excluded, since their `Set.ncard` is `0`. -/
 theorem exists_ncard_le (S : OMinimalStructure R) {A : Set (Fin (n + 1) → R)}
-    (hA : S.Definable (n + 1) A)
-    (hfin : ∀ x : Fin n → R, {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ A}.Finite) :
+    (hA : S.Definable (n + 1) A) :
     ∃ N : ℕ, ∀ x : Fin n → R, {t : R | (Fin.cons t x : Fin (n + 1) → R) ∈ A}.ncard ≤ N := by
   cases isEmpty_or_nonempty R
   · exact ⟨0, fun x => by simp [Set.eq_empty_of_isEmpty]⟩
+  -- Remove the infinite fibres.
+  let Y : Set (Fin (n + 1) → R) := A ∩ {z | Fin.tail z ∈ {x | (fiber A x).Infinite}ᶜ}
+  have hYx {x : Fin n → R} (hx : (fiber A x).Finite) : fiber Y x = fiber A x := by
+    ext t
+    simp [Y, hx]
   obtain ⟨N, hN⟩ := hasBoundedFibers_of_forall_le
-    (fun m _ => S.hasDecompositions_and_hasContinuousCovers m) A hA hfin
+    (fun m _ => S.hasDecompositions_and_hasContinuousCovers m) Y
+      (hA.inter hA.setOf_infinite.compl.setOf_tail_mem) fun x => by
+        obtain hx | hx := (fiber A x).finite_or_infinite
+        · rwa [hYx hx]
+        · exact finite_empty.subset fun t ht =>
+            (by simpa using ht.2 : ¬ (fiber A x).Infinite) hx
   refine ⟨N, fun x => ?_⟩
-  have h := hN x
-  rwa [← (hfin x).cast_ncard_eq, Nat.cast_le] at h
+  obtain hx | hx := (fiber A x).finite_or_infinite
+  · have h := hN x
+    rwa [hYx hx, ← hx.cast_ncard_eq, Nat.cast_le] at h
+  · exact hx.ncard.trans_le N.zero_le
 
 end TauCeti.OMinimalStructure

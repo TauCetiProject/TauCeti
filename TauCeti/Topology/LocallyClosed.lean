@@ -25,6 +25,8 @@ interior (`TauCeti.nonempty_interior_of_iUnion_of_isLocallyClosed`). This is the
 of the Baire category argument `nonempty_interior_of_iUnion_of_closed`, valid in every
 topological space.
 
+A nonempty open set has a point off a given nowhere dense set (`IsNowhereDense.exists_mem_notMem`).
+
 A set with empty interior need not be nowhere dense: the rationals have empty interior and are
 dense in the real line. They are not locally closed.
 
@@ -55,6 +57,12 @@ theorem IsLocallyClosed.isNowhereDense_iff (hs : IsLocallyClosed s) :
     isOpen_interior.inter (isLocallyClosed_iff_isOpen_coborder.1 hs)
   have hy : y ∈ interior s := interior_maximal hsub hopen ⟨hyU, subset_coborder hys⟩
   simp [h] at hy
+
+/-- A nonempty open set has a point off a given nowhere dense set. -/
+theorem IsNowhereDense.exists_mem_notMem {U : Set X} (hs : IsNowhereDense s) (hU : IsOpen U)
+    (hne : U.Nonempty) : ∃ x ∈ U, x ∉ s :=
+  let ⟨x, hxs, hxU⟩ := (interior_eq_empty_iff_dense_compl.1 hs).exists_mem_open hU hne
+  ⟨x, hxU, fun h ↦ hxs (subset_closure h)⟩
 
 namespace TauCeti
 

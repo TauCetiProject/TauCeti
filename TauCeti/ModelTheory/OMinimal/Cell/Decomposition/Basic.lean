@@ -20,9 +20,10 @@ Let `S` be an o-minimal structure on `R`. A *cell decomposition* of `Rⁿ⁺¹` 
 over the cells of the decomposition one dimension below.
 
 Cell decompositions of `Rⁿ⁺¹` are built from those of `Rⁿ` by choosing a *definable stack* over each
-cell `C`: finitely many continuous definable functions `θ₀ < ⋯ < θₖ₋₁` on `C`. The graphs of the
-`θᵢ` and the bands between consecutive graphs are the cells of the new decomposition that lie
-over `C`.
+cell `C`: finitely many continuous definable functions `θ₀ < ⋯ < θₖ₋₁` on `C`. The cells of the
+new decomposition that lie over `C` are the `k` graphs of the `θᵢ` and the `k + 1` bands they cut
+out: those between consecutive graphs, the one below `θ₀` and the one above `θₖ₋₁`. For `k = 0` the
+only band is the whole cylinder over `C`.
 
 ## Main definitions
 
@@ -125,8 +126,9 @@ theorem image_tail {𝒟 : Set (Set (Fin (n + 1) → R))} (h : S.IsCellDecomposi
 end IsCellDecomposition
 
 /-- `S.IsDefinableStack C θ` says that `θ₀, …, θₖ₋₁` are continuous definable functions on `C ⊆ Rⁿ`
-with `θ₀ < ⋯ < θₖ₋₁` at each point of `C`. Their graphs and the bands between consecutive graphs are
-the cells `TauCeti.stackCells` over `C`. -/
+with `θ₀ < ⋯ < θₖ₋₁` at each point of `C`. The cells `TauCeti.stackCells` over `C` are their
+`k` graphs and the `k + 1` bands these cut out: those between consecutive graphs, the one below `θ₀`
+and the one above `θₖ₋₁` (the whole cylinder over `C` when `k = 0`). -/
 structure IsDefinableStack (S : OMinimalStructure R) (C : Set (Fin n → R))
     (θ : Fin k → (Fin n → R) → R) : Prop where
   /-- Each function of the stack is definable on `C`. -/
@@ -154,11 +156,14 @@ theorem of_fin_zero (θ : Fin 0 → (Fin n → R) → R) : S.IsDefinableStack C 
 theorem finCons (h : S.IsDefinableStack C θ) {f : (Fin n → R) → R} (hf : S.DefinableFunOn f C)
     (hfc : ContinuousOn f C) (hlt : ∀ x ∈ C, ∀ i, f x < θ i x) :
     S.IsDefinableStack C (Fin.cons f θ : Fin (k + 1) → (Fin n → R) → R) :=
-  ⟨Fin.cases hf h.definableFunOn, Fin.cases hfc h.continuousOn, fun x hx => by
-    rw [show (fun i => (Fin.cons f θ : Fin (k + 1) → (Fin n → R) → R) i x) =
-      Fin.cons (f x) (θ · x) from
-        Fin.comp_cons (fun g : (Fin n → R) → R => g x) f θ, Fin.strictMono_cons]
-    exact ⟨hlt x hx, h.strictMono x hx⟩⟩
+  ⟨Fin.cases hf h.definableFunOn, Fin.cases hfc h.continuousOn, fun x hx i j hij => by
+    cases j using Fin.cases with
+    | zero => exact absurd hij i.not_lt_zero
+    | succ j =>
+      cases i using Fin.cases with
+      | zero => simpa only [Fin.cons_zero, Fin.cons_succ] using hlt x hx j
+      | succ i =>
+        simpa only [Fin.cons_succ] using h.strictMono x hx (Fin.succ_lt_succ_iff.1 hij)⟩
 
 /-- The graphs and bands of a definable stack over a cell are cells. -/
 theorem exists_isCell (h : S.IsDefinableStack C θ) (hC : S.IsCell n d C)
