@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Integrability
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Log
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
-import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -35,16 +35,12 @@ bounds the integral of `-log |α|²` near the zeros of `α` by its value at one 
 information on the number, the multiplicities or the mutual distances of the zeros.
 
 For `K = 0` the function `log f`, with the value `-∞` where `f ≤ 0`, is subharmonic in the sense of
-functions with values in `[-∞, ∞)` (`TauCeti.eSubharmonicOn_log_ofReal`): the sub-mean-value
-inequality holds on small spheres about the points where `f > 0`, and it is trivial at the points
-where the value is `-∞`. The three conclusions are the almost everywhere finiteness, the local
-integrability and the mean-value inequality of such functions. For general `K` this is applied to
-`f exp (K ‖x - x₀‖² / (2n))`.
+functions with values in `[-∞, ∞)` (`TauCeti.eSubharmonicOn_log_ofReal`). The three conclusions are
+the almost everywhere finiteness, the local integrability and the mean-value inequality of such
+functions. For general `K` this is applied to `f exp (K ‖x - x₀‖² / (2n))`.
 
 ## Main results
 
-* `TauCeti.eSubharmonicOn_log_ofReal`: `log f` is subharmonic, with the value `-∞` where `f ≤ 0`, if
-  `Δ log f ≥ 0` where `f > 0`.
 * `TauCeti.ae_pos_ball_of_neg_le_laplacian_log`: `f` is positive almost everywhere on the ball.
 * `TauCeti.integrableOn_log_ball_of_neg_le_laplacian_log`: `log f` is integrable on the ball.
 * `TauCeti.mul_log_le_setIntegral_ball_add_of_neg_le_laplacian_log`: the mean-value inequality.
@@ -58,37 +54,6 @@ open InnerProductSpace Laplacian MeasureTheory Metric Set Filter Topology Real
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {f : E → ℝ} {U : Set E} {x₀ : E} {R K : ℝ}
-
-/-- **The logarithm of a function with zeros is subharmonic.** Let `f` be continuous on the open set
-`U`, and at the points of `U` where `f > 0` let `f` be `C²` with `Δ log f ≥ 0`. Then `log f`, with
-the value `-∞` where `f ≤ 0`, is subharmonic on `U` in the sense of functions with values in
-`[-∞, ∞)`. -/
-theorem eSubharmonicOn_log_ofReal (hU : IsOpen U) (hf : ContinuousOn f U)
-    (hf₂ : ∀ x ∈ U, 0 < f x → ContDiffAt ℝ 2 f x)
-    (hΔ : ∀ x ∈ U, 0 < f x → 0 ≤ Δ (fun y ↦ log (f y)) x) :
-    ESubharmonicOn (fun x ↦ ENNReal.log (ENNReal.ofReal (f x))) U := by
-  -- Where `f > 0`, the function is the continuous subharmonic function `log f`.
-  have hV : IsOpen (U ∩ f ⁻¹' Ioi 0) := hf.isOpen_inter_preimage hU isOpen_Ioi
-  have hlog : SubharmonicOn (fun y ↦ log (f y)) (U ∩ f ⁻¹' Ioi 0) :=
-    ContDiffOn.subharmonicOn_of_laplacian_nonneg
-      (fun y hy ↦ ((hf₂ y hy.1 hy.2).log (ne_of_gt hy.2)).contDiffWithinAt) hV
-      fun y hy ↦ hΔ y hy.1 hy.2
-  have hpos : ESubharmonicOn (fun x ↦ ENNReal.log (ENNReal.ofReal (f x))) (U ∩ f ⁻¹' Ioi 0) :=
-    hlog.eSubharmonicOn.congr fun y hy ↦ (ENNReal.log_ofReal_of_pos hy.2).symm
-  have hcont : ContinuousOn (fun x ↦ ENNReal.log (ENNReal.ofReal (f x))) U :=
-    ENNReal.continuous_log.comp_continuousOn (ENNReal.continuous_ofReal.comp_continuousOn hf)
-  refine hcont.upperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere
-    (fun x _ ↦ ENNReal.log_eq_top_iff.not.2 ENNReal.ofReal_ne_top) fun x hx ↦ ?_
-  rcases lt_or_ge 0 (f x) with hfx | hfx
-  · exact (hpos.eventually_mul_le_erealIntegral_toSphere
-      (hV.mem_nhds ⟨interior_subset hx, hfx⟩)).frequently
-  · -- Where `f ≤ 0` the value is `-∞`, below every sphere integral.
-    refine Frequently.of_forall fun r ↦ ?_
-    rcases subsingleton_or_nontrivial E with hE | hE
-    · simp [Measure.eq_zero_of_isEmpty]
-    · rw [ENNReal.ofReal_of_nonpos hfx, ENNReal.log_zero,
-        EReal.coe_mul_bot_of_pos (volume : Measure E).toSphere_real_univ_pos]
-      exact bot_le
 
 /-- **The case `K = 0`.** If `Δ log f ≥ 0` where `f > 0` on an open set containing the closed ball,
 and `f x₀ > 0`, then `f` is positive almost everywhere on the ball, `log f` is integrable there, and

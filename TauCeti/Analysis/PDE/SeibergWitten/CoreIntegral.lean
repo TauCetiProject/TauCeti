@@ -32,6 +32,8 @@ the errors of its moments are bounded by integrals over the core `{|α|² ≤ c}
 `TauCeti.SeibergWitten.norm_integral_cutoffCurrent_apply_one_I_smul_sub_le`). This file bounds these
 core integrals by `O(ρ²)` when the core lies within distance `ρ` of the zeros, the curvature
 satisfies `i F_a(1, i) = -db(1, i) ≤ κ` with `κ ρ²` bounded, and `|α|² ≤ M` with `M / c` bounded.
+Here and below, `O(ρ²)` is for a fixed degree `m`, a fixed radius of the disc containing the core
+and a fixed bound of the weight, under these bounds for `κ ρ²` and `M / c`.
 
 In Taubes's analysis of the Seiberg–Witten equations at large parameter, near a pseudoholomorphic
 curve, the slices of a solution have curvature `O(ε⁻²)` and core within `K ε` of the zeros, where
@@ -239,8 +241,8 @@ core,
 
 `∫_{|α|² ≤ c} w (log c - log |α|²) ≤ B m π ((m + 2) ρ)² (log (M / c) + κ ((m + 2) ρ)² / 4)`.
 
-At the scale `ρ = K ε` of a solution with curvature `κ = O(ε⁻²)` the right side is `O(ε²)`, with a
-constant that does not depend on the distances between the points of `D`. -/
+At the scale `ρ = K ε`, with `κ = O(ε⁻²)`, `M / c` bounded and `m`, `B` fixed, the right side is
+`O(ε²)`, with a constant that does not depend on the distances between the points of `D`. -/
 theorem setIntegral_mul_log_sub_log_norm_sq_le (hα : ContDiff ℝ 2 α)
     (hdbar : ∀ z, covariantDBar (AlmostComplexStructure.ofComplexModule ℂ) b α z = 0)
     (hκ : ∀ z, -κ ≤ extDeriv b z ![1, I]) (hc : 0 < c) (hM : ∀ z, normSq (α z) ≤ M)
