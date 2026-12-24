@@ -50,7 +50,8 @@ Finally `f` for the rank-two datum embeds in `f` for `D` (`halfRename`).
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.vermaIdentity_typeB₂`,
-  `TauCeti.QuantizedEnvelopingAlgebra.vermaIdentity_typeG₂`: the identities in `f`, modulo a left ideal.
+  `TauCeti.QuantizedEnvelopingAlgebra.vermaIdentity_typeG₂`: the identities in `f`, modulo a left
+  ideal.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_smul_vermaIdentity_typeB₂`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_vermaIdentity_typeG₂`: the identities for the `Fₖ` on a
   `U`-module.
