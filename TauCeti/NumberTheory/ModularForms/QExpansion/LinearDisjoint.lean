@@ -92,7 +92,8 @@ theorem linearDisjoint_coeffIntermediateField : (coeffIntermediateField D K).Lin
   -- the expansions of the `Fᵢ` have coefficients in `K` and satisfy the same relation
   have h := linearIndependent_iff'.mp hb s
     (fun j ↦ ⟨laurentQExpansion D (F j), LaurentSeries.mem_coeffIntermediateField.mpr
-      (LaurentSeries.mem_coeffSubfield.mpr ((mem_coeffSubfield D).mp (F j).property))⟩)
+      (LaurentSeries.mem_coeffSubfield.mpr
+        ((mem_coeffSubfield D).mp (mem_coeffIntermediateField.mp (F j).property)))⟩)
     (by simpa [IntermediateField.smul_def] using congrArg (laurentQExpansion D) hF) i hi
   exact Subtype.ext (laurentQExpansion_injective D (by simpa using congrArg Subtype.val h))
 

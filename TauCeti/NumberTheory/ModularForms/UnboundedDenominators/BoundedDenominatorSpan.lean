@@ -312,8 +312,12 @@ theorem mem_coeffSubfield_bot_of_mem_boundedDenominatorSpan {N : ℕ+} {x : Laur
     (hx : x ∈ boundedDenominatorSpan N) : x ∈ TauCeti.LaurentSeries.coeffSubfield ⊥ := by
   have hle : boundedDenominatorSpan N ≤ (Subfield.extendScalars
       (lambdaField_le_coeffSubfield_bot N)).toSubalgebra.toSubmodule :=
-    boundedDenominatorSpan_le_iff.mpr fun _ hf ↦ hf.laurentQExpansion_mem_coeffSubfield_bot
-  exact hle hx
+    boundedDenominatorSpan_le_iff.mpr fun _ hf ↦ by
+      rw [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra, Subfield.mem_extendScalars]
+      exact hf.laurentQExpansion_mem_coeffSubfield_bot
+  have h := hle hx
+  rwa [Subalgebra.mem_toSubmodule, IntermediateField.mem_toSubalgebra,
+    Subfield.mem_extendScalars] at h
 
 /-- **`R₂N` is closed under multiplication**, since products of generators are generators. -/
 theorem mul_mem_boundedDenominatorSpan {N : ℕ+} {x y : LaurentSeries ℂ}

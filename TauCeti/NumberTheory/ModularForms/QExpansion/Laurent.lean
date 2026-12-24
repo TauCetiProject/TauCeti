@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.LaurentSeries.Ramified
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
@@ -706,8 +707,7 @@ theorem eq_of_laurentQExpansion_eq (hh : 0 < h) (hf : MDiff f) (hg : MDiff g)
   have hzero := (laurentQExpansion_eq_zero_iff (meromorphicAt_cuspFunction_sub hfm hgm)).mp
     (by rw [laurentQExpansion_sub hfm hgm, H, sub_self])
   have hlim : Tendsto ((↑) : ℝ → ℂ) (𝓝[>] 0) (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_iff.mpr ⟨(Complex.continuous_ofReal.tendsto' 0 0 rfl).mono_left
-      nhdsWithin_le_nhds, eventually_mem_nhdsWithin.mono fun x hx ↦ by simpa using hx.ne'⟩
+    by simpa using Complex.tendsto_ofReal_nhdsGT_nhdsNE 0
   -- the two cusp functions agree near some real `x` with `0 < x < 1`
   obtain ⟨x, hx, hx0, hx1⟩ := ((hlim.eventually (eventually_eventually_nhdsWithin.mpr hzero)).and
     (Ioo_mem_nhdsGT one_pos)).exists

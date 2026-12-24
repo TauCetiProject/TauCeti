@@ -12,8 +12,8 @@ public import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.LinearAlgebra.Span.Basic
-import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Localization.Integer
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 /-!
 # Transferring submodule relations over adjoined intermediate fields
@@ -65,7 +65,6 @@ theorem exists_aeval_mul_mem_of_mem_span_adjoin_simple {x : L} {S : Set L} (h0 :
     (hmul : ∀ p : K[X], ∀ y ∈ S, Polynomial.aeval x p * y ∈ S) {ι : Type*} (s : Finset ι)
     {y : ι → L} (hy : ∀ i ∈ s, y i ∈ Submodule.span K⟮x⟯ S) :
     ∃ q : K[X], Polynomial.aeval x q ≠ 0 ∧ ∀ i ∈ s, Polynomial.aeval x q * y i ∈ S := by
-  classical
   have haeval (r : Algebra.adjoin K {x}) : ∃ p : K[X], Polynomial.aeval x p = r := by
     simpa [Algebra.adjoin_singleton_eq_range_aeval] using r.property
   -- `S` is a submodule over the ring `K[x]`, whose fraction field is `K⟮x⟯`
@@ -77,16 +76,15 @@ theorem exists_aeval_mul_mem_of_mem_span_adjoin_simple {x : L} {S : Set L} (h0 :
         obtain ⟨p, hp⟩ := haeval r
         rw [Subalgebra.smul_def, smul_eq_mul, ← hp]
         exact hmul p z hz }
-  choose t ht using fun i : s ↦ multiple_mem_span_of_mem_localization_span
-    (nonZeroDivisors (Algebra.adjoin K {x})) K⟮x⟯ S (y i) (hy i i.property)
-  -- the product of the denominators `t i` of the `y i` is a common denominator
-  obtain ⟨q, hq⟩ := haeval (∏ i, t i : nonZeroDivisors (Algebra.adjoin K {x}))
-  refine ⟨q, by simpa only [hq, ne_eq, ZeroMemClass.coe_eq_zero] using
-    nonZeroDivisors.coe_ne_zero (∏ i, t i), fun i hi ↦ ?_⟩
-  have h := P.smul_mem (∏ j ∈ Finset.univ.erase ⟨i, hi⟩, t j : nonZeroDivisors _)
-    ((Submodule.span_le (p := P)).mpr subset_rfl (ht ⟨i, hi⟩))
-  rwa [← Submonoid.smul_def, smul_smul, Finset.prod_erase_mul _ _ (Finset.mem_univ _),
-    Submonoid.smul_def, Subalgebra.smul_def, smul_eq_mul, ← hq] at h
+  obtain ⟨r, hr, hrS⟩ := (Submodule.fg_span (s.finite_toSet.image y)).exists_smul_mem_of_le_span
+    (F := K⟮x⟯) (nonZeroDivisors (Algebra.adjoin K {x})) (M := P)
+    (Submodule.span_le (p := (Submodule.span K⟮x⟯ S).restrictScalars _).mpr
+      (Set.image_subset_iff.mpr hy))
+  obtain ⟨q, hq⟩ := haeval r
+  refine ⟨q, by simpa only [hq, ne_eq, ZeroMemClass.coe_eq_zero] using nonZeroDivisors.ne_zero hr,
+    fun i hi ↦ ?_⟩
+  have h := hrS (y i) (Submodule.subset_span ⟨i, hi, rfl⟩)
+  rwa [Subalgebra.smul_def, smul_eq_mul, ← hq] at h
 
 /-- If `f : A → A` scales every `Algebra.adjoin K S`-weighted sum `∑ l ∈ s, w l * φ (r l)` by an
 element of `D`, then `∑ l ∈ s, φ (r l) * v l ∈ W` implies `∑ l ∈ s, φ (f (r l)) * v l ∈ W` for any

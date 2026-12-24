@@ -10,8 +10,8 @@ public import Mathlib.FieldTheory.Relrank
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.Algebraic
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.IntermediateField.LinearDisjoint
-import TauCeti.NumberTheory.ModularForms.Integral.Span
 import TauCeti.NumberTheory.ModularForms.QExpansion.PolynomialRelation
+import TauCeti.NumberTheory.ModularForms.WeakForm.BoundedDenominators
 import TauCeti.RingTheory.LaurentSeries.LinearDisjoint
 
 /-!
@@ -242,7 +242,7 @@ theorem linearIndependent_expand (d : ℕ+) {ι : Type*} {r : ι → LaurentSeri
     exact ⟨w, f, hf, by rw [hfr, Units.smul_def, IntermediateField.smul_def, smul_eq_mul, hw]⟩
   choose w f hf hfr using hgen
   have h := linearIndependent_expand_laurentQExpansion d hf (by
-    simpa only [hfr] using! hli.units_smul w)
+    simpa only [hfr, Pi.smul_def'] using hli.units_smul w)
   let e : congruenceField N →+* congruenceField (d * N) :=
     ((LaurentSeries.expand ℂ d).toRingHom.comp (algebraMap (congruenceField N) _)).codRestrict
       (congruenceField (d * N)) fun x ↦ map_expand_congruenceField_le N d ⟨x, x.property, rfl⟩
@@ -279,7 +279,8 @@ theorem linearDisjoint_boundedDenominatorField_congruenceField (N d : ℕ+) :
           smul_eq_mul] using congrArg (LaurentSeries.expand ℂ d) hc) i hi
     exact Subtype.ext (LaurentSeries.expand_injective d
       ((congrArg Subtype.val h).trans (map_zero (LaurentSeries.expand ℂ d)).symm))
-  have h := linearIndependent_expand d (fun i ↦ mem_boundedDenominatorField.mp (hr i)) hli
+  have h := linearIndependent_expand d (fun i ↦ mem_boundedDenominatorField.mp
+    ((IntermediateField.mem_toSubfield _ _).mp (hr i))) hli
   exact .of_basis_left b (hbr ▸ h.map_of_injective_injectiveₛ
     (fun c : Subfield.extendScalars (map_expand_congruenceField_le N d) ↦
       ⟨c, (Subfield.mem_extendScalars _).mp c.property⟩) (.id _)
@@ -324,8 +325,9 @@ theorem relrank_congruenceField_sup (N d : ℕ+) :
     have hx := (Algebra.IsIntegral.isIntegral (R := lambdaField (d * N : ℕ+))
       (⟨x, (Subfield.mem_extendScalars _).mp x.property⟩ : congruenceField (d * N))).algebraMap
         (B := LaurentSeries ℂ)
-    -- both composites in the `rfl` are the inclusion of `ℚ(λ)` into the Laurent series
-    exact (hx.map_of_comp_eq (Subfield.inclusion hle) (RingHom.id _) rfl).isAlgebraic
+    exact (hx.map_of_comp_eq (Subfield.inclusion hle) (RingHom.id _) (by
+      rw [Subfield.algebraMap_ofSubfield, Subfield.algebraMap_ofSubfield,
+        Subfield.subtype_comp_inclusion, RingHom.id_comp])).isAlgebraic
   have h := A.relrank_sup_sup_eq_relrank_of_linearDisjoint B ⊥ bot_le
     (linearDisjoint_boundedDenominatorField_congruenceField N d).symm
   rw [sup_bot_eq] at h

@@ -246,7 +246,7 @@ theorem C_mem_lambdaField_iff (N : ℕ+) {c : ℂ} :
 /-- The constants with values in the prime subfield `⊥` of `ℂ` lie in `ℚ(λ)`. -/
 theorem C_mem_lambdaField_of_mem_bot (N : ℕ) {c : ℂ} (hc : c ∈ (⊥ : Subfield ℂ)) :
     HahnSeries.C c ∈ lambdaField N :=
-  (bot_le : ⊥ ≤ (lambdaField N).comap HahnSeries.C) hc
+  Subfield.mem_comap.mp ((bot_le : ⊥ ≤ (lambdaField N).comap HahnSeries.C) hc)
 
 /-- **The elements of `ℚ(λ)` have rational coefficients.** -/
 theorem lambdaField_le_coeffSubfield_bot (N : ℕ+) :

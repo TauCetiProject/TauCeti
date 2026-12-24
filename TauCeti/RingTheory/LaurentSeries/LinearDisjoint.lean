@@ -69,7 +69,8 @@ theorem linearDisjoint_coeffIntermediateField : (coeffIntermediateField K).Linea
   refine .of_basis_right' b (linearIndependent_iff'.mpr fun s F hF i hi ↦ Subtype.ext ?_)
   ext n
   -- the coefficients at `n` of the relation `∑ Fᵢ bᵢ = 0` form a relation over `K` between the `bᵢ`
-  have hn : ∑ j ∈ s, (⟨_, mem_coeffSubfield.mp (F j).property n⟩ : K) • b j = 0 := by
+  have hn : ∑ j ∈ s,
+      (⟨_, mem_coeffSubfield.mp (mem_coeffIntermediateField.mp (F j).property) n⟩ : K) • b j = 0 := by
     simpa [IntermediateField.smul_def, Subfield.smul_def, LaurentSeries.algebraMap_apply,
       HahnSeries.coeff_sum] using congrArg (fun G : L⸨X⸩ ↦ G.coeff n) hF
   exact congrArg Subtype.val (linearIndependent_iff'.mp b.linearIndependent s _ hn i hi)
@@ -100,9 +101,13 @@ theorem linearIndependent_adjoin_of_mem_coeffSubfield
         rw [Subfield.mem_comap, ← IsScalarTower.algebraMap_apply,
           IsScalarTower.algebraMap_apply K L, LaurentSeries.algebraMap_apply]
         exact hK k k.property
-  let v' (i : ι) : coeffIntermediateField K := ⟨v i, hv i⟩
+  have hC' {y : coeffIntermediateField K} :
+      y ∈ C' ↔ ∃ c, algebraMap C L⸨X⸩ c = algebraMap (coeffIntermediateField K) L⸨X⸩ y := by
+    rw [← SetLike.mem_coe, Subfield.coe_toIntermediateField, SetLike.mem_coe, Subfield.mem_comap,
+      RingHom.mem_fieldRange]
+  let v' (i : ι) : coeffIntermediateField K := ⟨v i, mem_coeffIntermediateField.mpr (hv i)⟩
   have hv' : LinearIndependent C' v' := by
-    choose c hc using fun x : C' ↦ x.property
+    choose c hc using fun x : C' ↦ hC'.mp x.property
     refine .of_comp (IsScalarTower.toAlgHom C' _ L⸨X⸩).toLinearMap
       (hli.map_of_injective_injectiveₛ c (.id _) (fun x y h ↦ ?_) Function.injective_id
         fun x F ↦ ?_)
@@ -111,8 +116,8 @@ theorem linearIndependent_adjoin_of_mem_coeffSubfield
         IsScalarTower.algebraMap_apply C' (coeffIntermediateField K) L⸨X⸩]
   have hrange : Set.range (algebraMap C' L⸨X⸩) = Set.range (algebraMap C L⸨X⸩) := by
     ext x
-    refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.property, fun ⟨c, hc⟩ ↦ ?_⟩
-    exact ⟨⟨⟨x, hc ▸ hC c⟩, ⟨c, hc⟩⟩, rfl⟩
+    refine ⟨fun ⟨y, hy⟩ ↦ hy ▸ hC'.mp y.property, fun ⟨c, hc⟩ ↦ ?_⟩
+    exact ⟨⟨⟨x, mem_coeffIntermediateField.mpr (hc ▸ hC c)⟩, hC'.mpr ⟨c, hc⟩⟩, rfl⟩
   have h := (linearDisjoint_fieldRange_coeffIntermediateField
     K).linearIndependent_adjoin_algebraMap_comp _ hv'
   rw [hrange] at h
