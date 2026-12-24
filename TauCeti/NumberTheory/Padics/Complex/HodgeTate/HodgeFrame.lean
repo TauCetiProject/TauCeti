@@ -18,11 +18,12 @@ Let `R` be a discrete valuation ring with fraction field `K` and uniformizer `π
 `θ : R →+* ℂ_p` whose kernel is the maximal ideal, a section `s : ℚ_p^alg →+* R` of `θ`, and
 compatible actions `φR g`, `φK g` of `G = Gal(ℚ_p^alg / ℚ_p)` on `R` and `K` such that `θ` and `s`
 are equivariant and `g π = c g * π` with `θ (c g) = χ(g)`. Let `j : Γ → G` and let `F` be a filter
-on `Γ` with `𝓝 1 ≤ map j F`. An invertible matrix `U` over `K` with `N g * U.map (φK (j g)) = U`
-for `F`-almost all `g` then has a **Hodge frame** (`PadicComplex.exists_hodge_frame`): a matrix
-`Y ∈ SL_ι(ℚ_p^alg)` with integral entries, fixed by `map j F`-almost all elements of `G`
-(`PadicComplex.integralFixedSL`, a subgroup), such that `U * Y = W * diag (π ^ k i)` with `W`
-invertible over `R`.
+on `Γ` with `𝓝 1 ≤ map j F`, and let `N g` (`g ∈ Γ`) be any family of `ι × ι` matrices over `R`.
+An invertible matrix `U` over `K` with `N g * U.map (φK (j g)) = U` for `F`-almost all `g` then
+has a **Hodge frame** (`PadicComplex.exists_hodge_frame`): a matrix `Y ∈ SL_ι(ℚ_p^alg)` with
+integral entries, fixed by `map j F`-almost all elements of `G` (`PadicComplex.integralFixedSL`, a
+subgroup), such that `U * s(Y) = W * diag (π ^ k i)` with `W` invertible over `R`, where `s(Y)` is
+the entrywise image of `Y` in `K`.
 
 The proof is the minimal-determinant descent `Irreducible.exists_isUnit_mul_diagonal_zpow` for the
 integral, eventually fixed `Y`, whose kernel-elimination step is
@@ -115,9 +116,10 @@ private theorem exists_units_coe_zpow_eq
   · rw [Units.val_zpow_eq_zpow_val, Units.val_mk0]
   · rw [Units.val_mk0, hφ g, hπφ g, map_mul]
 
-/-- The kernel-elimination step of `exists_hodge_frame`: a singular `W` in a factorization
-`U * Y = W * diag (π ^ k i)` with `Y` integral and eventually fixed admits a residual kernel
-vector supported on one weight, whose column operation is again integral and eventually fixed. -/
+/-- The kernel-elimination step of `exists_hodge_frame`: a `W` that is not invertible over `R` in a
+factorization `U * s(Y) = W * diag (π ^ k i)`, with `s(Y)` the entrywise image of `Y` in `K` and
+`Y` integral and eventually fixed, admits a residual kernel vector supported on one weight, whose
+column operation is again integral and eventually fixed. -/
 private theorem exists_updateCol_mem_of_not_isUnit
     (hθ : ∀ x, θ x = 0 ↔ x ∈ IsLocalRing.maximalIdeal R) (hs : ∀ a, θ (s a) = a)
     (hφ : ∀ (g : G) x, φK g (algebraMap R K x) = algebraMap R K (φR g x))
@@ -170,11 +172,13 @@ private theorem exists_updateCol_mem_of_not_isUnit
       Matrix.map_one _ (map_zero s) (map_one s)]
 
 /-- **Hodge frames.** Over a discrete valuation ring `R` of de Rham type (see the module
-docstring), let `j : Γ → G` and `F` a filter on `Γ` with `𝓝 1 ≤ map j F`. An invertible matrix
-`U` over `K` with `N g * U.map (φK (j g)) = U` for `F`-almost all `g` has a factorization
-`U * Y = W * diag (π ^ k i)` with `W` invertible over `R` and `Y ∈ SL_ι(ℚ_p^alg)` integral and
-fixed by `map j F`-almost all elements of `G`. Then `W * diag (π ^ k i)` is invariant for
-`F`-almost all `g`, and the columns of `θ(W)` are Hodge–Tate vectors of weights `k`. -/
+docstring), let `j : Γ → G`, `F` a filter on `Γ` with `𝓝 1 ≤ map j F`, and `N g` (`g ∈ Γ`) any
+family of `ι × ι` matrices over `R`. An invertible matrix `U` over `K` with
+`N g * U.map (φK (j g)) = U` for `F`-almost all `g` has a factorization
+`U * s(Y) = W * diag (π ^ k i)`, with `s(Y)` the entrywise image of `Y` in `K`, `W` invertible
+over `R` and `Y ∈ SL_ι(ℚ_p^alg)` integral and fixed by `map j F`-almost all elements of `G`.
+Then `W * diag (π ^ k i)` is invariant for `F`-almost all `g`, and the columns of `θ(W)` are
+Hodge–Tate vectors of weights `k`. -/
 theorem exists_hodge_frame (hθ : ∀ x, θ x = 0 ↔ x ∈ IsLocalRing.maximalIdeal R)
     (hs : ∀ a, θ (s a) = a)
     (hφ : ∀ (g : G) x, φK g (algebraMap R K x) = algebraMap R K (φR g x))
