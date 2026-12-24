@@ -79,16 +79,23 @@ variable {K A B : Type*} (K' : Type*) [CommRing K] [CommRing K'] [CommRing A] [C
   [IsScalarTower K K' B] [Algebra.IsPushout K A K' B]
 
 /-- In a base change `B = A ⊗[K] K'`, the quotient `B ⧸ p B` by the extension of an ideal `p` of
-`A` is `K' ⊗[K] (A ⧸ p)`. -/
+`A` is isomorphic to `K' ⊗[K] (A ⧸ p)` as a `K'`-algebra. -/
 noncomputable def quotientMapEquivOfIsPushout (p : Ideal A) :
-    K' ⊗[K] (A ⧸ p) ≃+* B ⧸ p.map (algebraMap A B) :=
-  (Algebra.TensorProduct.comm K K' (A ⧸ p)).toRingEquiv.trans <|
-    (Algebra.TensorProduct.quotientTensorEquiv K K' A p).toRingEquiv.trans <|
-      Ideal.quotientEquiv _ _ (Algebra.IsPushout.equiv K A K' B).toRingEquiv <| by
-        rw [Ideal.map_map]
-        congr 1
-        ext a
-        simp [Algebra.IsPushout.equiv_tmul]
+    K' ⊗[K] (A ⧸ p) ≃ₐ[K'] B ⧸ p.map (algebraMap A B) := by
+  let e : K' ⊗[K] (A ⧸ p) ≃+* B ⧸ p.map (algebraMap A B) :=
+    (Algebra.TensorProduct.comm K K' (A ⧸ p)).toRingEquiv.trans <|
+      (Algebra.TensorProduct.quotientTensorEquiv K K' A p).toRingEquiv.trans <|
+        Ideal.quotientEquiv _ _ (Algebra.IsPushout.equiv K A K' B).toRingEquiv <| by
+          rw [Ideal.map_map]
+          congr 1
+          ext a
+          simp [Algebra.IsPushout.equiv_tmul]
+  have he (k : K') (a : A) : e (k ⊗ₜ[K] Ideal.Quotient.mk p a) =
+      Ideal.Quotient.mk _ (algebraMap A B a * algebraMap K' B k) := by
+    simp [e, Algebra.IsPushout.equiv_tmul]
+  exact AlgEquiv.ofCommutes e fun k ↦ by
+    simpa only [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply, map_one,
+      one_mul, Ideal.Quotient.mk_algebraMap] using he k 1
 
 /-- `quotientMapEquivOfIsPushout` sends `k ⊗ [a]` to the class of `a * k` in `B ⧸ p B`. -/
 @[simp]
@@ -102,16 +109,8 @@ theorem quotientMapEquivOfIsPushout_tmul (p : Ideal A) (k : K') (a : A) :
 theorem quotientMapEquivOfIsPushout_symm_algebraMap_eq_one_tmul (p : Ideal A) (a : A) :
     (quotientMapEquivOfIsPushout K' p).symm (algebraMap A (B ⧸ p.map (algebraMap A B)) a) =
       1 ⊗ₜ[K] Ideal.Quotient.mk p a := by
-  rw [RingEquiv.symm_apply_eq, quotientMapEquivOfIsPushout_tmul, map_one, mul_one,
+  rw [AlgEquiv.symm_apply_eq, quotientMapEquivOfIsPushout_tmul, map_one, mul_one,
     Ideal.Quotient.mk_algebraMap]
-
-/-- The inverse of `quotientMapEquivOfIsPushout` sends the class of `k ∈ K'` to `k ⊗ 1`. -/
-@[simp]
-theorem quotientMapEquivOfIsPushout_symm_algebraMap_eq_tmul_one (p : Ideal A) (k : K') :
-    (quotientMapEquivOfIsPushout K' p).symm (algebraMap K' (B ⧸ p.map (algebraMap A B)) k) =
-      k ⊗ₜ[K] 1 := by
-  rw [RingEquiv.symm_apply_eq, ← map_one (Ideal.Quotient.mk p), quotientMapEquivOfIsPushout_tmul,
-    map_one, one_mul, Ideal.Quotient.mk_algebraMap]
 
 end IsPushout
 

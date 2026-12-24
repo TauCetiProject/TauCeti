@@ -28,23 +28,23 @@ its base change, given by a cartesian square along `Spec K' ⟶ Spec K` with pro
 over `K` and `K' ⊗[K] κ(x)` is reduced, as happens when `κ(x)` is a separable algebraic extension
 of `K`, for instance at a closed point of a curve with separable residue field. Then the maximal
 ideal of `𝒪_{X, x}` generates that of `𝒪_{X', x'}`
-(`CategoryTheory.IsPullback.map_maximalIdeal_stalkMap_eq`). Since `π` is flat, this
+(`CategoryTheory.IsPullback.map_maximalIdeal_stalkMap_eq_of_field`). Since `π` is flat, this
 gives the local comparisons at `x'`:
 
 * if `𝒪_{X, x}` is regular and `𝒪_{X', x'}` is Noetherian, then `𝒪_{X', x'}` is regular
-  (`CategoryTheory.IsPullback.isRegularLocalRing_stalk`);
+  (`CategoryTheory.IsPullback.isRegularLocalRing_stalk_of_field`);
 * if `𝒪_{X, x}` is a discrete valuation ring and `𝒪_{X', x'}` is Noetherian, then `𝒪_{X', x'}`
   is a discrete valuation ring in which a uniformizer at `x` stays a uniformizer
-  (`CategoryTheory.IsPullback.exists_isDiscreteValuationRing_stalk`);
+  (`CategoryTheory.IsPullback.exists_isDiscreteValuationRing_stalk_of_field`);
 * orders of vanishing are preserved: `ord_{x'}(π^* f) = ord_x(f)`
-  (`CategoryTheory.IsPullback.addVal_stalkMap`);
+  (`CategoryTheory.IsPullback.addVal_stalkMap_of_field`);
 * `π` has ramification index one at `x'`, with no condition on the local rings
-  (`CategoryTheory.IsPullback.ramificationIdxAt_eq_one`).
+  (`CategoryTheory.IsPullback.ramificationIdxAt_eq_one_of_field`).
 
 For a morphism `f : X ⟶ Y` and a morphism `f' : X' ⟶ Y'` of base changes lying over it, flat
 at `x'`, the multiplicativity of ramification indices then shows that `f'` has the same
 ramification index at `x'` as `f` at `x`
-(`CategoryTheory.IsPullback.ramificationIdxAt_eq`). The residue comparison, that
+(`CategoryTheory.IsPullback.ramificationIdxAt_eq_of_field`). The residue comparison, that
 `κ(x')` is a quotient of `κ(x) ⊗[K] K'` when `κ(x)` is algebraic over `K`, is
 `AlgebraicGeometry.Scheme.Pullback.ofPointTensor_surjective` in
 `TauCeti.AlgebraicGeometry.Pullback.Carrier`.
@@ -76,17 +76,12 @@ variable {K K' : Type u} [Field K] [Field K'] [Algebra K K']
     (Spec.map (CommRingCat.ofHom (algebraMap K K'))))
 
 include hX in
-/-- The projection of a base change along a field extension is flat. -/
-theorem flat_fst : Flat π :=
-  MorphismProperty.of_isPullback hX.flip inferInstance
-
-include hX in
 /-- **Maximal-ideal generation after extending the constants.** Let `X' = X ×_K Spec K'` be
 the base change of a scheme over `K` along a field extension, algebraic or not, with projection
 `π`. At a point `x'` whose image `x = π x'` has residue field algebraic over `K` with
 `K' ⊗[K] κ(x)` reduced, for instance separable over `K`, the maximal ideal of `𝒪_{X, x}`
 generates the maximal ideal of `𝒪_{X', x'}`. -/
-theorem map_maximalIdeal_stalkMap_eq (x' : X')
+theorem map_maximalIdeal_stalkMap_eq_of_field (x' : X')
     [Algebra.IsAlgebraic K (X.residueField (π x'))]
     [IsReduced (K' ⊗[K] X.residueField (π x'))] :
     (maximalIdeal (X.presheaf.stalk (π x'))).map (π.stalkMap x').hom =
@@ -141,33 +136,33 @@ include hX in
 /-- **Regularity ascends along a separable extension of the constants.** If `𝒪_{X, x}` is a
 regular local ring at `x = π x'`, where `κ(x)` is algebraic over `K` with `K' ⊗[K] κ(x)` reduced,
 and `𝒪_{X', x'}` is Noetherian, then `𝒪_{X', x'}` is a regular local ring. -/
-theorem isRegularLocalRing_stalk (x' : X')
+theorem isRegularLocalRing_stalk_of_field (x' : X')
     [Algebra.IsAlgebraic K (X.residueField (π x'))]
     [IsReduced (K' ⊗[K] X.residueField (π x'))]
     [IsRegularLocalRing (X.presheaf.stalk (π x'))] [IsNoetherianRing (X'.presheaf.stalk x')] :
     IsRegularLocalRing (X'.presheaf.stalk x') := by
-  have := flat_fst hX
+  have : Flat π := MorphismProperty.of_isPullback hX.flip inferInstance
   let := (π.stalkMap x').hom.toAlgebra
   have : Module.Flat (X.presheaf.stalk (π x')) (X'.presheaf.stalk x') := Flat.stalkMap π x'
   exact TauCeti.IsRegularLocalRing.of_flat_of_map_maximalIdeal_eq
-    (map_maximalIdeal_stalkMap_eq hX x')
+    (map_maximalIdeal_stalkMap_eq_of_field hX x')
 
 include hX in
 /-- **Discrete valuation rings ascend along a separable extension of the constants.** If
 `𝒪_{X, x}` is a discrete valuation ring at `x = π x'`, where `κ(x)` is algebraic over `K` with
 `K' ⊗[K] κ(x)` reduced, and `𝒪_{X', x'}` is Noetherian, then `𝒪_{X', x'}` is a discrete
 valuation ring in which every uniformizer at `x` remains a uniformizer. -/
-theorem exists_isDiscreteValuationRing_stalk (x' : X')
+theorem exists_isDiscreteValuationRing_stalk_of_field (x' : X')
     [Algebra.IsAlgebraic K (X.residueField (π x'))]
     [IsReduced (K' ⊗[K] X.residueField (π x'))]
     [IsDomain (X.presheaf.stalk (π x'))] [IsDiscreteValuationRing (X.presheaf.stalk (π x'))]
     [IsNoetherianRing (X'.presheaf.stalk x')] :
     ∃ (_ : IsDomain (X'.presheaf.stalk x')) (_ : IsDiscreteValuationRing (X'.presheaf.stalk x')),
       ∀ ϖ : X.presheaf.stalk (π x'), Irreducible ϖ → Irreducible ((π.stalkMap x').hom ϖ) := by
-  have := flat_fst hX
+  have : Flat π := MorphismProperty.of_isPullback hX.flip inferInstance
   let := (π.stalkMap x').hom.toAlgebra
   have : Module.Flat (X.presheaf.stalk (π x')) (X'.presheaf.stalk x') := Flat.stalkMap π x'
-  have h := map_maximalIdeal_stalkMap_eq hX x'
+  have h := map_maximalIdeal_stalkMap_eq_of_field hX x'
   have : IsRegularLocalRing (X'.presheaf.stalk x') :=
     TauCeti.IsRegularLocalRing.of_flat_of_map_maximalIdeal_eq h
   have : IsDiscreteValuationRing (X'.presheaf.stalk x') :=
@@ -181,7 +176,7 @@ include hX in
 rings at `x = π x'` and at `x'` are discrete valuation rings, where `κ(x)` is algebraic over `K`
 with `K' ⊗[K] κ(x)` reduced, then the order at `x'` of the pullback of a germ at `x` is its order
 at `x`. -/
-theorem addVal_stalkMap (x' : X')
+theorem addVal_stalkMap_of_field (x' : X')
     [Algebra.IsAlgebraic K (X.residueField (π x'))]
     [IsReduced (K' ⊗[K] X.residueField (π x'))]
     [IsDomain (X.presheaf.stalk (π x'))] [IsDiscreteValuationRing (X.presheaf.stalk (π x'))]
@@ -191,27 +186,19 @@ theorem addVal_stalkMap (x' : X')
       IsDiscreteValuationRing.addVal (X.presheaf.stalk (π x')) g := by
   let := (π.stalkMap x').hom.toAlgebra
   exact TauCeti.IsDiscreteValuationRing.addVal_algebraMap_of_map_maximalIdeal_eq
-    (map_maximalIdeal_stalkMap_eq hX x') g
+    (map_maximalIdeal_stalkMap_eq_of_field hX x') g
 
 include hX in
 /-- **Ramification index one after extending the constants.** If `κ(x)` is algebraic over `K` at
 `x = π x'`, with `K' ⊗[K] κ(x)` reduced, then `π` has ramification index one at `x'`: the maximal
 ideal of `𝒪_{X, x}` generates that of `𝒪_{X', x'}`, so the length of the fibre ring
 `𝒪_{X', x'} ⧸ 𝔪_x 𝒪_{X', x'}` is one. -/
-theorem ramificationIdxAt_eq_one (x' : X')
+theorem ramificationIdxAt_eq_one_of_field (x' : X')
     [Algebra.IsAlgebraic K (X.residueField (π x'))]
     [IsReduced (K' ⊗[K] X.residueField (π x'))] :
-    π.ramificationIdxAt x' = 1 := by
-  let := (π.stalkMap x').hom.toAlgebra
-  have : IsLocalHom (algebraMap (X.presheaf.stalk (π x')) (X'.presheaf.stalk x')) :=
-    inferInstanceAs (IsLocalHom (π.stalkMap x').hom)
-  have h : (maximalIdeal (X.presheaf.stalk (π x'))).map
-      (algebraMap _ (X'.presheaf.stalk x')) = maximalIdeal (X'.presheaf.stalk x') :=
-    hX.map_maximalIdeal_stalkMap_eq x'
-  rw [Scheme.Hom.ramificationIdxAt_def, TauCeti.IsLocalRing.ramificationIdx_maximalIdeal, h,
-    ENat.toNat_eq_iff_eq_natCast, Nat.cast_one, Module.length_eq_one_iff,
-    isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def]
-  exact maximalIdeal.isMaximal _
+    π.ramificationIdxAt x' = 1 :=
+  π.ramificationIdxAt_eq_one_of_map_maximalIdeal_eq x'
+    (hX.map_maximalIdeal_stalkMap_eq_of_field x')
 
 include hX in
 /-- **Ramification indices are unchanged by a separable extension of the constants.** Let
@@ -219,7 +206,7 @@ include hX in
 changes to `K'` lying over it. At a point `x'` of `X'` where `f'` is flat, suppose that `κ(x)` and
 `κ(y)` are algebraic over `K` with `K' ⊗[K] κ(x)` and `K' ⊗[K] κ(y)` reduced, where `x = π x'` and
 `y = π_Y (f' x')`. Then `f'` has the same ramification index at `x'` as `f` at `x`. -/
-theorem ramificationIdxAt_eq {Y Y' : Scheme.{u}} [Y.Over (Spec (.of K))]
+theorem ramificationIdxAt_eq_of_field {Y Y' : Scheme.{u}} [Y.Over (Spec (.of K))]
     [Y'.Over (Spec (.of K'))] {πY : Y' ⟶ Y}
     (hY : IsPullback πY (Y' ↘ Spec (.of K')) (Y ↘ Spec (.of K))
       (Spec.map (CommRingCat.ofHom (algebraMap K K'))))
@@ -230,10 +217,10 @@ theorem ramificationIdxAt_eq {Y Y' : Scheme.{u}} [Y.Over (Spec (.of K))]
     [Algebra.IsAlgebraic K (Y.residueField (πY (f' x')))]
     [IsReduced (K' ⊗[K] Y.residueField (πY (f' x')))] :
     f'.ramificationIdxAt x' = f.ramificationIdxAt (π x') := by
-  have := hX.flat_fst
+  have : Flat π := MorphismProperty.of_isPullback hX.flip inferInstance
   have h := f'.ramificationIdxAt_comp_of_flat_stalkMap πY x' hflat
-  rw [hf, π.ramificationIdxAt_comp f x', hX.ramificationIdxAt_eq_one x',
-    hY.ramificationIdxAt_eq_one (f' x'), one_mul, mul_one] at h
+  rw [hf, π.ramificationIdxAt_comp f x', hX.ramificationIdxAt_eq_one_of_field x',
+    hY.ramificationIdxAt_eq_one_of_field (f' x'), one_mul, mul_one] at h
   exact h.symm
 
 end CategoryTheory.IsPullback

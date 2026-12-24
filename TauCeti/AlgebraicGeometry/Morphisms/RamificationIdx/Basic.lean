@@ -41,6 +41,8 @@ quasi-finite and `Ideal.ramificationIdx_pos_of_quasiFiniteAt` applies.
   maximal ideal with exponent the ramification index.
 * `AlgebraicGeometry.Scheme.Hom.ramificationIdxAt_eq_of_map_maximalIdeal_eq_pow`: when the source
   stalk is a DVR, the index equals any exponent satisfying that maximal-ideal identity.
+* `AlgebraicGeometry.Scheme.Hom.ramificationIdxAt_eq_one_of_map_maximalIdeal_eq`: the index is one
+  whenever the maximal ideal at the image generates the maximal ideal at the source point.
 
 ## References
 
@@ -159,5 +161,20 @@ theorem ramificationIdxAt_eq_of_map_maximalIdeal_eq_pow
     inferInstanceAs (IsLocalHom (f.stalkMap x).hom)
   rw [ramificationIdxAt_def]
   exact TauCeti.IsDiscreteValuationRing.ramificationIdx_eq_of_map_maximalIdeal_eq_pow hexponent
+
+/-- The ramification index is one when the maximal ideal at the image generates the maximal
+ideal at the source point. No finiteness or discrete valuation ring assumptions are required. -/
+theorem ramificationIdxAt_eq_one_of_map_maximalIdeal_eq (x : X)
+    (h : (maximalIdeal (Y.presheaf.stalk (f x))).map (f.stalkMap x).hom =
+      maximalIdeal (X.presheaf.stalk x)) : f.ramificationIdxAt x = 1 := by
+  let := (f.stalkMap x).hom.toAlgebra
+  have : IsLocalHom (algebraMap (Y.presheaf.stalk (f x)) (X.presheaf.stalk x)) :=
+    inferInstanceAs (IsLocalHom (f.stalkMap x).hom)
+  have hmap : (maximalIdeal (Y.presheaf.stalk (f x))).map
+      (algebraMap _ (X.presheaf.stalk x)) = maximalIdeal (X.presheaf.stalk x) := h
+  rw [ramificationIdxAt_def, TauCeti.IsLocalRing.ramificationIdx_maximalIdeal, hmap,
+    ENat.toNat_eq_iff_eq_natCast, Nat.cast_one, Module.length_eq_one_iff,
+    isSimpleModule_iff_isCoatom, ← Ideal.isMaximal_def]
+  exact maximalIdeal.isMaximal _
 
 end AlgebraicGeometry.Scheme.Hom

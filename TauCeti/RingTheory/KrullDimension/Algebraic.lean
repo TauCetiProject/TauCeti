@@ -106,7 +106,8 @@ theorem krullDimLE_zero_quotient_map_of_isPushout (p : Ideal A) [Algebra.IsAlgeb
     refine Ideal.isMaximal_of_isIntegral_of_isMaximal_comap
       (algebraMap K' (K' ⊗[K] (A ⧸ p))) Algebra.IsIntegral.isIntegral I ?_
     exact Ideal.isMaximal_of_isPrime _
-  let e : K' ⊗[K] (A ⧸ p) ≃+* B ⧸ p.map (algebraMap A B) := quotientMapEquivOfIsPushout K' p
+  let e : K' ⊗[K] (A ⧸ p) ≃+* B ⧸ p.map (algebraMap A B) :=
+    (quotientMapEquivOfIsPushout K' p).toRingEquiv
   rw [Ring.krullDimLE_iff, ← ringKrullDim_eq_of_ringEquiv e, ← Ring.krullDimLE_iff]
   exact hT
 
