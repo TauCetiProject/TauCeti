@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Continuous pushforwards of probability measures
@@ -35,9 +36,9 @@ to vary together with the parameter of a jointly continuous map. It combines Mat
 `ProbabilityMeasure.continuous_prod` and `continuous_diracProba` by representing the
 parameter as a Dirac factor.
 
-**The mapping theorem**, `MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousAt`: along a
-countably generated filter, weak convergence `P i → Q` is preserved by a map `h` that is almost
-everywhere measurable for every `P i` and continuous at `Q`-almost every point, with no
+**The mapping theorem**, `MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousAt`: along any
+filter, weak convergence `P i → Q` is preserved by a map `h` that is almost everywhere
+measurable for every `P i` and continuous at `Q`-almost every point, with no
 measurability hypothesis at the limit (Billingsley, *Convergence of Probability Measures*, 2nd
 ed., Theorem 2.7, for measurable maps between metric spaces). Its measure-level core,
 `MeasureTheory.ProbabilityMeasure.limsup_measure_preimage_le_of_tendsto`, is the closed-set
@@ -185,15 +186,14 @@ theorem limsup_measure_preimage_le_of_tendsto (hPQ : Tendsto P L (𝓝 Q))
       _ ≤ (Q : Measure S) (h ⁻¹' F) := measure_mono_ae <| hcont.mono fun _ hx hxF ↦
         hF.closure_subset (hx.continuousWithinAt.mem_closure hxF (Set.mapsTo_preimage h F))
 
-/-- **The mapping theorem.** Along a countably generated filter, if `P i → Q` weakly and `h` is
-almost everywhere measurable for every `P i` and continuous at `Q`-almost every point, then the
-image laws `(P i).map h` converge weakly to `Q.map h`. -/
-theorem tendsto_map_of_ae_continuousAt [L.IsCountablyGenerated] [MeasurableSpace S']
-    [BorelSpace S']
+/-- **The mapping theorem.** Along any filter, if `P i → Q` weakly and `h` is almost everywhere
+measurable for every `P i` and continuous at `Q`-almost every point, then the image laws
+`(P i).map h` converge weakly to `Q.map h`. -/
+theorem tendsto_map_of_ae_continuousAt [MeasurableSpace S'] [BorelSpace S']
     (hPQ : Tendsto P L (𝓝 Q)) (hmeas : ∀ i, AEMeasurable h (P i))
     (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousAt h x) :
     Tendsto (fun i ↦ (P i).map h) L (𝓝 (Q.map h)) := by
-  refine tendsto_of_forall_isClosed_limsup_le' fun F hF ↦ ?_
+  refine tendsto_of_forall_isClosed_limsup_le fun F hF ↦ ?_
   have hmap (i : ι) : ((P i).map h : Measure S') F = (P i : Measure S) (h ⁻¹' F) :=
     (P i).map_apply' (hmeas i) hF.measurableSet
   rw [funext hmap, Q.map_apply' (TauCeti.aemeasurable_of_ae_continuousAt hcont) hF.measurableSet]

@@ -11,7 +11,6 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
-import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
@@ -82,7 +81,7 @@ variable [PseudoEMetricSpace E] [SecondCountableTopology E] [BorelSpace E]
 paths converge weakly to `Q`, and let the times `s i j` converge to `t j` for every `j`. If
 `Q`-almost every path is continuous at each `t j`, then the joint laws under `P i` of the values at
 the times `s i j` converge to the joint law under `Q` of the values at the times `t j`. -/
-theorem tendsto_map_eval [L.IsCountablyGenerated] {J : Type*} [Countable J] (h : Tendsto P L (𝓝 Q))
+theorem tendsto_map_eval {J : Type*} [Countable J] (h : Tendsto P L (𝓝 Q))
     {t : J → ℝ≥0} {s : ι → J → ℝ≥0} (hs : Tendsto s L (𝓝 t))
     (ht : ∀ j, ∀ᵐ x : Cadlag E ∂(Q : Measure (Cadlag E)), ContinuousAt x (t j)) :
     Tendsto (fun i ↦ (P i).map fun x j ↦ x (s i j)) L (𝓝 (Q.map fun x j ↦ x (t j))) := by
@@ -137,7 +136,7 @@ private theorem tendsto_map_eval_of_forall_finset {S : Set ℝ≥0}
 /-- **Finite-dimensional laws identify a weak limit.** If the laws `P i` of càdlàg paths converge
 weakly to `R`, and their finite-dimensional laws at the times of a dense set `S` converge to those
 of `Q`, then `R = Q`. The times in `S` may be fixed jump times of `R`. -/
-theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] [L.IsCountablyGenerated]
+theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot]
     (h : Tendsto P L (𝓝 R)) {S : Set ℝ≥0} (hS : Dense S)
     (hfdd : ∀ J : Finset ℝ≥0, ↑J ⊆ S → Tendsto (fun i ↦ (P i).map fun x (t : J) ↦ x t) L
       (𝓝 (Q.map fun x (t : J) ↦ x t))) :
@@ -174,7 +173,7 @@ variable [EMetricSpace E] [SecondCountableTopology E] [BorelSpace E]
 /-- **Weak convergence from tightness and finite-dimensional laws**, for laws of càdlàg paths. If
 the laws `P i` form a tight set and their finite-dimensional laws at the times of a dense set `S`
 converge to those of `Q`, then `P i → Q` weakly. -/
-theorem tendsto_of_isTightMeasureSet [L.IsCountablyGenerated]
+theorem tendsto_of_isTightMeasureSet
     {P : ι → ProbabilityMeasure (Cadlag E)} {Q : ProbabilityMeasure (Cadlag E)}
     (htight : IsTightMeasureSet (range fun i ↦ (P i : Measure (Cadlag E))))
     {S : Set ℝ≥0} (hS : Dense S)
@@ -185,11 +184,10 @@ theorem tendsto_of_isTightMeasureSet [L.IsCountablyGenerated]
     refine isCompact_closure_of_isTightMeasureSet (htight.subset ?_)
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
     exact mem_range_self i
-  refine tendsto_of_subseq_tendsto fun n hn ↦ ?_
-  obtain ⟨R, -, φ, hφ, hR⟩ := hK.tendsto_subseq fun k ↦ subset_closure (mem_range_self (n k))
-  refine ⟨φ, ?_⟩
-  rwa [← eq_of_tendsto_of_tendsto_map_eval hR hS fun J hJ ↦
-    (hfdd J hJ).comp (hn.comp hφ.tendsto_atTop)]
+  refine hK.tendsto_nhds_of_unique_mapClusterPt
+    (.of_forall fun i ↦ subset_closure (mem_range_self i)) fun R _ hR ↦ ?_
+  obtain ⟨U, hU, hUR⟩ := mapClusterPt_iff_ultrafilter.1 hR
+  exact eq_of_tendsto_of_tendsto_map_eval hUR hS fun J hJ ↦ (hfdd J hJ).mono_left hU
 
 end Tight
 
@@ -197,7 +195,7 @@ section RandomPaths
 
 variable {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)}
   [∀ i, IsProbabilityMeasure (μ i)] {Ω' : Type*} {m' : MeasurableSpace Ω'} {μ' : Measure Ω'}
-  [IsProbabilityMeasure μ'] [L.IsCountablyGenerated]
+  [IsProbabilityMeasure μ']
 
 /-- **Convergence in law gives convergence of finite-dimensional laws.** If random càdlàg paths
 `X i` converge in distribution to `Z`, then so do their values at any finite set of times at which

@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Probability.Process.SkorokhodSpace.RunningSup
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
-import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
@@ -24,13 +23,13 @@ The first-passage time `TauCeti.Cadlag.firstPassage a x` of a real càdlàg path
 `a` is the infimum of the times `t` with `a < x t`, and `∞` when the path never exceeds `a`. This
 module studies it as a functional of the path, for the J1 topology.
 
-It is upper semicontinuous at every path, hence Borel measurable. It is continuous at `x` exactly
-when, at every time before the passage, the running supremum of `x` is strictly below `a`. This
-condition excludes the paths that reach the level `a`, or approach it from below at a jump, and
-only exceed it at a later time, or never: raising such a path by an arbitrarily small positive
-constant makes it pass `a` at a time that stays away from the original passage time. By the mapping
-theorem, convergence in law of random paths gives convergence in law of their first-passage times
-when the limit almost surely satisfies the condition.
+It is upper semicontinuous at every path, like the hitting time of any open set, hence Borel
+measurable. It is continuous at `x` exactly when, at every time before the passage, the running
+supremum of `x` is strictly below `a`. This condition excludes the paths that reach the level `a`,
+or approach it from below at a jump, and only exceed it at a later time, or never: raising such a
+path by an arbitrarily small positive constant makes it pass `a` at a time that stays away from the
+original passage time. By the mapping theorem, convergence in law of random paths gives convergence
+in law of their first-passage times when the limit almost surely satisfies the condition.
 
 The strict inequality in `a < x t` matters. The first time at which `a ≤ x t` is not upper
 semicontinuous: the path `x t = min t 1` reaches `1` at time `1`, but the paths `x - 1 / (n + 1)`
@@ -41,6 +40,8 @@ never do.
 * `TauCeti.Cadlag.firstPassage`: the first-passage time above a level, in `[0, ∞]`.
 * `TauCeti.Cadlag.le_firstPassage_iff`, `TauCeti.Cadlag.firstPassage_lt_iff`: its
   characterizations.
+* `TauCeti.Cadlag.upperSemicontinuous_hittingAfter`: upper semicontinuity of the hitting time of
+  an open set, for càdlàg paths in any pseudo-extended-metric space.
 * `TauCeti.Cadlag.upperSemicontinuous_firstPassage`, `TauCeti.Cadlag.measurable_firstPassage`.
 * `TauCeti.Cadlag.continuousAt_firstPassage_iff`: the paths at which it is J1-continuous.
 * `MeasureTheory.TendstoInDistribution.firstPassage`: convergence in law of first-passage times.
@@ -82,11 +83,6 @@ theorem firstPassage_lt_iff :
     firstPassage a x < τ ↔ ∃ t : ℝ≥0, (t : ℝ≥0∞) < τ ∧ a < x t := by
   simp only [lt_iff_not_ge, le_firstPassage_iff, not_forall, exists_prop]
   exact exists_congr fun _ ↦ and_comm
-
-/-- The first-passage time above `a` is the infimum of the times at which the path exceeds `a`. -/
-theorem firstPassage_eq_iInf (a : ℝ) (x : Cadlag ℝ) :
-    firstPassage a x = ⨅ (t : ℝ≥0) (_ : a < x t), (t : ℝ≥0∞) :=
-  eq_of_forall_le_iff fun _ ↦ by rw [le_firstPassage_iff, le_iInf₂_iff]
 
 /-- The first-passage time above `a` is infinite exactly when the path never exceeds `a`. -/
 @[simp] theorem firstPassage_eq_top_iff : firstPassage a x = ⊤ ↔ ∀ t, x t ≤ a := by
@@ -147,20 +143,29 @@ theorem runningSup_le_of_lt_firstPassage (h : (t : ℝ≥0∞) < firstPassage a 
 
 /-! ### Semicontinuity, measurability and continuity -/
 
-/-- The first-passage time above a level is upper semicontinuous for the J1 topology, at every
-path. -/
-theorem upperSemicontinuous_firstPassage (a : ℝ) : UpperSemicontinuous (firstPassage a) := by
+/-- The hitting time of an open set `U` from time `t₀` is upper semicontinuous for the J1 topology,
+at every càdlàg path. -/
+theorem upperSemicontinuous_hittingAfter {E : Type*} [PseudoEMetricSpace E] {U : Set E}
+    (hU : IsOpen U) (t₀ : ℝ≥0) :
+    UpperSemicontinuous fun x : Cadlag E ↦ (Function.hittingAfter x U t₀ : ℝ≥0∞) := by
   intro x r hr
-  obtain ⟨t, htr, ht⟩ := firstPassage_lt_iff.1 hr
-  -- By right continuity, the path exceeds `a` at a continuity time after `t` and before `r`.
-  have hev : ∀ᶠ s : ℝ≥0 in 𝓝[>] t, a < x s ∧ (s : ℝ≥0∞) < r :=
-    ((x.isCadlag.isRightContinuous t).eventually_const_lt ht).and
+  obtain ⟨t, ht₀, hxt, htr⟩ : ∃ t : ℝ≥0, t₀ ≤ t ∧ x t ∈ U ∧ (t : ℝ≥0∞) < r := by
+    contrapose! hr
+    exact Function.le_hittingAfter fun s hs hxs ↦ not_lt.1 (hr s hs hxs)
+  -- By right continuity, the path is in `U` at a continuity time after `t` and before `r`.
+  have hev : ∀ᶠ s : ℝ≥0 in 𝓝[>] t, x s ∈ U ∧ (s : ℝ≥0∞) < r :=
+    ((x.isCadlag.isRightContinuous t).eventually (hU.mem_nhds hxt)).and
       (ENNReal.continuous_coe.continuousWithinAt.tendsto.eventually_lt_const htr)
   obtain ⟨b, hb, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hev
   obtain ⟨s, hs, hsb⟩ := x.dense_setOf_continuousAt.exists_between hb
   obtain ⟨hxs, hsr⟩ := hsub hsb
-  filter_upwards [(continuousAt_eval_iff.2 hs).tendsto.eventually_const_lt hxs] with y hy
-  exact (firstPassage_le_of_lt_apply hy).trans_lt hsr
+  filter_upwards [(continuousAt_eval_iff.2 hs).tendsto.eventually (hU.mem_nhds hxs)] with y hy
+  exact (Function.hittingAfter_le_of_mem (ht₀.trans hsb.1.le) hy).trans_lt hsr
+
+/-- The first-passage time above a level is upper semicontinuous for the J1 topology, at every
+path. -/
+theorem upperSemicontinuous_firstPassage (a : ℝ) : UpperSemicontinuous (firstPassage a) :=
+  upperSemicontinuous_hittingAfter isOpen_Ioi 0
 
 /-- The first-passage time above a level is a Borel function on the Skorokhod space. -/
 theorem measurable_firstPassage (a : ℝ) : Measurable (firstPassage a) :=
@@ -219,24 +224,10 @@ theorem TendstoInDistribution.firstPassage {ι Ω' : Type*} {Ω : ι → Type*}
     (hZ : ∀ᵐ ω ∂μ', ∀ s : ℝ≥0, (s : ℝ≥0∞) < (Z ω).firstPassage a → (Z ω).runningSup s < a) :
     TendstoInDistribution (fun i ω ↦ (X i ω).firstPassage a) l (fun ω ↦ (Z ω).firstPassage a)
       μ μ' := by
-  have hmeas := Cadlag.measurable_firstPassage a
-  -- The space of laws on `Cadlag ℝ` is metrizable, so its neighbourhood filters are countably
-  -- generated. The mapping theorem thus applies to all laws near that of `Z`, for any `l`.
-  let Q : ProbabilityMeasure (Cadlag ℝ) := (μ'.map Z).toProbabilityMeasure
-  have hid : TendstoInDistribution (fun (_ : ProbabilityMeasure (Cadlag ℝ)) (x : Cadlag ℝ) ↦ x)
-      (𝓝 Q) (fun x ↦ x) (fun P ↦ (P : Measure (Cadlag ℝ))) (Q : Measure (Cadlag ℝ)) :=
-    ⟨fun _ ↦ aemeasurable_id', aemeasurable_id', by simpa [Function.id_def] using tendsto_id⟩
-  have hcont : ∀ᵐ x ∂(Q : Measure (Cadlag ℝ)).map (fun x ↦ x),
-      ContinuousAt (Cadlag.firstPassage a) x := by
-    let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric ℝ≥0∞
-    rw [Measure.map_id', Measure.coe_toProbabilityMeasure,
-      ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)]
-    exact hZ.mono fun ω hω ↦ Cadlag.continuousAt_firstPassage hω
-  exact ((hid.comp_of_ae_continuousAt (fun _ ↦ hmeas.aemeasurable) hcont).comp_tendsto
-    h.tendsto).congr_map (fun i ↦ hmeas.comp_aemeasurable (h.forall_aemeasurable i))
-    (hmeas.comp_aemeasurable h.aemeasurable_limit)
-    (.of_forall fun i ↦ AEMeasurable.map_map_of_aemeasurable hmeas.aemeasurable
-      (h.forall_aemeasurable i))
-    (AEMeasurable.map_map_of_aemeasurable hmeas.aemeasurable h.aemeasurable_limit)
+  refine h.comp_of_ae_continuousAt
+    (fun _ ↦ (Cadlag.measurable_firstPassage a).aemeasurable) ?_
+  let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric ℝ≥0∞
+  rw [ae_map_iff h.aemeasurable_limit (measurableSet_of_continuousAt _)]
+  exact hZ.mono fun ω hω ↦ Cadlag.continuousAt_firstPassage hω
 
 end MeasureTheory
