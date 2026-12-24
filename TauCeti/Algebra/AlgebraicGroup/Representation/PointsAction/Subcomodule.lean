@@ -66,11 +66,8 @@ theorem mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation {R H M : Type*
       exact Submodule.tmul_mem_baseChange_of_mem 1 hx
   have hg (x : R ⊗[R] M) : TensorProduct.lid R M (endOfPoint M g.ofConv x) =
       basePointsRepresentation (H := H) M g (TensorProduct.lid R M x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a m =>
-      rw [endOfPoint_tmul, endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
-      simp
-    | add x y hx hy => simp only [map_add, hx, hy]
+    rw [basePointsRepresentation_apply, ← TensorProduct.lid_symm_apply,
+      LinearEquiv.symm_apply_apply]
   simp only [Set.MapsTo, SetLike.mem_coe, hW, hg, (TensorProduct.lid R M).surjective.forall]
 
 /-- If every base-valued point moves `v` to a multiple of `v` modulo the subcomodule `N`, then

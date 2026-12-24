@@ -19,8 +19,8 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
-import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
+import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
 import TauCeti.Algebra.Group.Hom.Rational
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
@@ -230,7 +230,7 @@ theorem exists_cocharacter_le_parabolic
     rw [hψe, e.apply_symm_apply, hs.weightSpace_diagonalizableHom] at h
     refine le_trans ?_ h
     -- Eigenvectors of `γ` are eigenvectors of its semisimple part.
-    refine ((Module.End.genEigenspace _ _).monotone le_top).trans ?_
+    refine Module.End.eigenspace_le_maxGenEigenspace.trans ?_
     refine (maxGenEigenspace_basePointsRepresentation_semisimplePart γ M _).ge.trans ?_
     exact (hs.isSemisimple_basePointsRepresentation.isFinitelySemisimple
       |>.maxGenEigenspace_eq_eigenspace _).le
@@ -253,10 +253,6 @@ theorem weight_eq_of_forall_le_parabolic
     (hμ : (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue μ)
     (hμ' : (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue μ') :
     ω μ = ω μ' := by
-  have := hV.finite
-  have : Algebra.FiniteType k H := .of_surjective
-    (Comodule.coordinateBialgHom (H := H) (Module.finBasis k V)).toAlgHom
-    ((Comodule.coordinateBialgHom_surjective_iff_isFaithful (Module.finBasis k V)).mpr hV)
   obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ
   obtain ⟨z', rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ'
   obtain ⟨l, ψ, hl, hsign, hle⟩ :=
@@ -358,30 +354,6 @@ section WeilNumber
 
 variable [Algebra ℚ k] {q : ℝ} {w a₀ b₀ : ℤ} {F : ℤ → Submodule k V}
 
-/-- If the eigenvalues of `γ` on a faithful representation are Weil numbers of integral weights,
-then so are all elements of its eigenvalue group. -/
-private theorem exists_isWeilNumber_of_mem_eigenvalueSubgroup (hq : 1 < q)
-    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V))
-    (h : ∀ μ, (Comodule.basePointsRepresentation (R := k) (H := H) V γ).HasEigenvalue μ →
-      ∃ n, IsWeilNumber q n μ) {z : kˣ} (hz : z ∈ eigenvalueSubgroup γ) :
-    ∃ n, IsWeilNumber q n (z : k) := by
-  obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
-  obtain ⟨u, hu, huz⟩ := Comodule.exists_mem_closure_hasEigenvalue_of_isFaithful hV γ
-    ((Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ _).mpr hM)
-  rw [← huz]
-  clear huz
-  induction hu using Subgroup.closure_induction with
-  | mem u hu =>
-    exact h u ((Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation γ _).mp hu)
-  | one => exact ⟨0, by simpa using isWeilNumber_one hq⟩
-  | mul u v _ _ hu hv =>
-    obtain ⟨m, hm⟩ := hu
-    obtain ⟨n, hn⟩ := hv
-    exact ⟨m + n, by simpa using hm.mul hn⟩
-  | inv u _ hu =>
-    obtain ⟨m, hm⟩ := hu
-    exact ⟨-m, by simpa using hm.inv⟩
-
 /-- A filtration with pure graded pieces that `Γ` preserves gives the hypotheses of the general
 theorems for the weights of Weil numbers. -/
 private theorem isWeilNumber_and_mapsTo_weightFiltration_of_isGradedPure [FiniteDimensional k V]
@@ -396,10 +368,14 @@ private theorem isWeilNumber_and_mapsTo_weightFiltration_of_isGradedPure [Finite
           (weilWeight q) r)
         ((Comodule.basePointsRepresentation (R := k) (H := H) V γ).weightFiltration
           (weilWeight q) r) := by
-  refine ⟨fun z hz ↦ exists_isWeilNumber_of_mem_eigenvalueSubgroup hq hV (fun μ hμ ↦ ?_) hz,
-    fun g hg r ↦ ?_⟩
-  · refine hγ.exists_isWeilNumber_of_hasEigenvalue (le_max_left a₀ b₀) ha₀ ?_ hμ
-    exact eq_top_iff.mpr (hb₀.ge.trans (hF (le_max_right a₀ b₀)))
+  have hmixed : IsMixedPoint q γ :=
+    (isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful hV hq).mpr <|
+      (Comodule.isMixed_basePointsRepresentation_iff γ).mp <|
+        hγ.isMixed (le_max_left a₀ b₀) ha₀ (eq_top_iff.mpr (hb₀.ge.trans (hF (le_max_right a₀ b₀))))
+  refine ⟨fun z hz ↦ ?_, fun g hg r ↦ ?_⟩
+  · obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
+    exact isMixed_iff_forall_hasEigenvalue.mp ((Comodule.isMixed_basePointsRepresentation_iff γ).mpr
+      (hmixed.isMixed_endOfPoint M)) _ hM
   · have h := hγ.eq_weightFiltration hF ha₀ hb₀ (r - w)
     rw [add_sub_cancel] at h
     exact h ▸ hΓ g hg (r - w)

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Filtration.Basic
+public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.NumberTheory.WeilNumber.Pure
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 public import TauCeti.LinearAlgebra.Eigenspace.WeightFiltration
@@ -52,6 +53,8 @@ the graded pieces of the monodromy filtration.
   degree `0`, purity on the graded pieces is purity.
 * `TauCeti.IsGradedPure.unique`: on a nonzero space, for a filtration running from `0` to
   everything, the weight is unique.
+* `TauCeti.IsGradedPure.isMixed`: for such a filtration, an endomorphism that is pure on the graded
+  pieces is mixed.
 * `TauCeti.IsGradedPure.eq_weightFiltration`: an increasing filtration with pure graded pieces is
   the filtration by the weights of the generalized eigenspaces.
 * `TauCeti.isGradedPure_conj_iff`: purity on the graded pieces is invariant under conjugation by a
@@ -147,6 +150,34 @@ theorem IsGradedPure.unique [Nontrivial V] {w' : ℤ} (h : IsGradedPure q w F φ
   have := (h.isPure c).unique (h'.isPure c)
   omega
 
+/-- An endomorphism that is pure on the graded pieces of a filtration running from `0` to everything
+is mixed. -/
+theorem IsGradedPure.isMixed (h : IsGradedPure q w F φ) {a b : ℤ} (hab : a ≤ b) (ha : F a = ⊥)
+    (hb : F b = ⊤) : IsMixed q φ := by
+  have key : IsMixed q (φ.restrict (h.le_comap b)) := by
+    clear hb
+    induction b, hab using Int.leInduction with
+    | base =>
+      have : Subsingleton (F a) := by
+        rw [ha]
+        infer_instance
+      exact isMixed_of_subsingleton
+    | succ b _ ih =>
+      -- `F (b + 1)` is an extension of its graded piece by a subspace of `F b`.
+      let N := (F (b + 1 - 1)).comap (F (b + 1)).subtype
+      have hNb (x : N) : (x : V) ∈ F b := by simpa [N] using x.property
+      have hN : N ≤ N.comap (φ.restrict (h.le_comap (b + 1))) := fun x hx ↦ h.le_comap _ hx
+      let i : N →ₗ[K] F b := LinearMap.codRestrict (F b) ((F (b + 1)).subtype ∘ₗ N.subtype) hNb
+      have hi : Function.Injective i := (LinearMap.injective_codRestrict_iff _).mpr
+        ((F (b + 1)).injective_subtype.comp N.injective_subtype)
+      exact (isMixed_iff_of_exact N.injective_subtype N.mkQ_surjective
+        (LinearMap.exact_subtype_mkQ N) (F₁ := (φ.restrict (h.le_comap (b + 1))).restrict hN)
+        (LinearMap.ext fun _ ↦ rfl)
+        (LinearMap.ext fun x ↦ (GradedPiece.map_mk φ h.le_comap (b + 1) x).symm)).mpr
+        ⟨ih.of_injective hi (LinearMap.ext fun _ ↦ rfl), (h.isPure (b + 1)).isMixed⟩
+  exact key.of_surjective (π := (F b).subtype)
+    (LinearMap.range_eq_top.mp ((F b).range_subtype.trans hb)) (LinearMap.ext fun _ ↦ rfl)
+
 section WeightFiltration
 
 /-- On `F a`, the generalized eigenvectors of a graded-pure endomorphism whose eigenvalue is not a
@@ -176,17 +207,6 @@ theorem IsGradedPure.maxGenEigenspace_inf_le_of_le (h : IsGradedPure q w F φ) {
   | succ b hb ih =>
     refine le_trans (le_inf inf_le_left ?_) (ih fun d hd hdb ↦ hμ d hd (by omega))
     simpa using h.maxGenEigenspace_inf_le (hμ (b + 1) (by omega) le_rfl)
-
-/-- For a filtration running from `0` to everything, the eigenvalues of a graded-pure endomorphism
-are Weil numbers of integral weights. -/
-theorem IsGradedPure.exists_isWeilNumber_of_hasEigenvalue (h : IsGradedPure q w F φ) {a b : ℤ}
-    (hab : a ≤ b) (ha : F a = ⊥) (hb : F b = ⊤) {μ : K} (hμ : φ.HasEigenvalue μ) :
-    ∃ n, IsWeilNumber q n μ := by
-  by_contra! hn
-  refine hμ (eq_bot_iff.mpr ?_)
-  have := h.maxGenEigenspace_inf_le_of_le hab fun d _ _ ↦ hn (w + d)
-  rw [ha, hb, inf_top_eq] at this
-  exact ((φ.genEigenspace μ).monotone le_top).trans this
 
 /-- **A filtration with pure graded pieces is the weight filtration.** Over an algebraically closed
 field, let `φ` be pure of weight `w` on the graded pieces of an increasing filtration `F` running
