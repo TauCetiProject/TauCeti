@@ -69,10 +69,7 @@ theorem moduleFinite_piece {ιB A B M : Type*} [DecidableEq ιB] [Semiring A] [S
   obtain ⟨G, hGmem, hGspan⟩ := exists_finset_homogeneous_span (B := B) ℳ
   -- For each generator `p ∈ G` and each degree `i` with `p.1 + e i = d`, map `ℬ i` into `M` by
   -- `b ↦ b • p.2`. There are finitely many such indices `i`.
-  let φ (p : G) (i : ιB) : ℬ i →ₗ[A] M :=
-    { toFun := fun b ↦ (b : B) • p.val.2
-      map_add' := fun b₁ b₂ ↦ add_smul _ _ _
-      map_smul' := fun a b ↦ by simp [smul_assoc] }
+  let φ (p : G) (i : ιB) : ℬ i →ₗ[A] M := (ℬ i).subtype.smulRight p.val.2
   let U : Submodule A M := ⨆ p : G, ⨆ i : e ⁻¹' {d - p.val.1}, LinearMap.range (φ p i)
   have hU_fg : U.FG := Submodule.fg_iSup _ fun p ↦ by
     have := (he (d - p.val.1)).to_subtype

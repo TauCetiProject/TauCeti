@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Basic
+import TauCeti.RingTheory.GradedAlgebra.Artinian
 
 /-!
 # Graded indecomposable projectives from primitive idempotents of degree zero
@@ -204,9 +205,7 @@ theorem exists_basis_laurentK0_gradedIdempotentProjective {b : ℤ} (h𝒜 : ∀
             (hf j).isIdempotentElem) (f j).property).obj.shiftObj d,
             gradedFiniteProjectiveModules_shiftObj
               (gradedIdempotentProjective _ _).property d⟩) := by
-  have : Module.Finite k (SetLike.GradeZero.subalgebra 𝒜) :=
-    inferInstanceAs (Module.Finite k (𝒜 0))
-  have : IsArtinianRing (𝒜 0) := IsArtinianRing.of_finite k (SetLike.GradeZero.subalgebra 𝒜)
+  have := SetLike.GradeZero.isArtinianRing 𝒜
   obtain ⟨n, e, hprim, -, hP⟩ :=
     exists_isPrimitiveIdempotent_isExhaustiveGradedIndecomposableProjectiveFamily (𝒜 := 𝒜)
   obtain ⟨s, B, hB, hs, hnoniso⟩ := exists_basis_laurentK0_projective h𝒜 _
