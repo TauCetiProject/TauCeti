@@ -18,10 +18,10 @@ public import Mathlib.Algebra.CharZero.Infinite
 /-!
 # An étale projection of a generic chart
 
-Let `i : X ⟶ ℙ^N` be injective on points with closed image, and let `c` be an étale chart of `X`
-whose point has homogeneous coordinates `w`, embedded by `κ` in a field, with linear forms `Λ`
-such that `∑ j, Λ 0 j • w j = 1` and `Λ` is a Noether normalization of `κ ∘ w`
-(`exists_generic_chart`).
+Let `i : X ⟶ ℙ^ι` be a map to the projective space with homogeneous coordinates indexed by a finite
+type `ι`, injective on points with closed image, and let `c` be an étale chart of `X` whose point
+has homogeneous coordinates `w`, embedded by `κ` in a field, with linear forms `Λ` such that `∑ j,
+Λ 0 j • w j = 1` and `Λ` is a Noether normalization of `κ ∘ w` (`exists_generic_chart`).
 
 ## Main statements
 
@@ -53,16 +53,16 @@ universe u
 
 namespace TauCeti.FunctorOfPoints
 
-variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N d : ℕ}
-  (i : X ⟶ projSpace.presheaf k (Fin (N + 1)))
+variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {ι : Type}
+  {d : ℕ} (i : X ⟶ projSpace.presheaf k ι)
 
 variable {i}
 
-/-- Let `i : X ⟶ ℙ^N` be injective on points with closed image, let `w` be homogeneous coordinates
+/-- Let `i : X ⟶ ℙ^ι` be injective on points with closed image, let `w` be homogeneous coordinates
 of the point of an étale chart `c`, and let `κ` be a map from its algebra to a field `K`. Every
 value `κ r` lies in each intermediate field `M` of `K` that contains the values `κ (w j)`. -/
-theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.app A))
-    (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : Fin (N + 1) → c.R}
+theorem EtaleChart.apply_mem_of_coords_mem [Finite ι] (hi : ∀ A, Function.Injective (i.app A))
+    (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : ι → c.R}
     (hw : Ideal.span (Set.range w) = ⊤) (hpt : i.app _ c.pt = projSpace.mk w hw) {K : Type u}
     [Field K] [Algebra k K] (κ : c.R →ₐ[k] K) (M : IntermediateField k K)
     (hM : ∀ j, κ (w j) ∈ M) (r : c.R) : κ r ∈ M := by
@@ -70,11 +70,11 @@ theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.ap
   have hg : Ideal.span (Set.range (κ'.hom ∘ w)) = ⊤ := Ideal.span_range_comp_eq_top κ'.hom hw
   obtain ⟨j, hj⟩ := Module.isUnimodular_iff_exists_isUnit.mp
     (Module.isUnimodular_pi_iff_span_range_eq_top.mpr hg)
-  have hη := app_map_eq_mk i κ' hw hpt hg
+  have hη := projSpace.app_map_eq_mk i κ' hw hpt hg
   obtain ⟨P, -, -, hPg, hspread⟩ := exists_isHomogeneous_mem_of_isOpenSubfunctor hi hcl
     c.isOpenSubfunctor_locus hg hη (c.mem_locus_obj_iff.2 ⟨κ', rfl⟩)
   -- The coordinates read in `M` lie on the cone and make `P` a unit.
-  let v : Fin (N + 1) → _root_.CommAlgCat.of k M := fun j ↦ ⟨κ (w j), hM j⟩
+  let v : ι → _root_.CommAlgCat.of k M := fun j ↦ ⟨κ (w j), hM j⟩
   have hvj : v j ≠ 0 := fun h ↦ hj.ne_zero (congrArg Subtype.val h)
   have hv := span_range_eq_top_of_ne_zero (v := v) fun h ↦ hvj (congrFun h j)
   have hcone : LiesOnCone k (κ'.hom ∘ w) v :=
@@ -92,7 +92,7 @@ theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.ap
   have hφ : φ ≫ _root_.CommAlgCat.ofHom M.val = κ' := c.map_injective <| hi _ <| by
     beta_reduce
     rw [op_comp, op_comp, Functor.map_comp_apply, hη]
-    exact (app_map_eq_mk i (_root_.CommAlgCat.ofHom M.val) hv hzv hg)
+    exact (projSpace.app_map_eq_mk i (_root_.CommAlgCat.ofHom M.val) hv hzv hg)
   have hr : M.val (φ.hom r) = κ r := by
     have h := congrArg (fun f ↦ f.hom r) hφ
     simpa only [_root_.CommAlgCat.hom_comp, _root_.CommAlgCat.hom_ofHom, AlgHom.comp_apply,
@@ -100,16 +100,17 @@ theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.ap
   rw [← hr]
   exact (φ.hom r).prop
 
-/-- Let `i : X ⟶ ℙ^N` be injective on points with closed image, let `κ` embed the algebra of an
+/-- Let `i : X ⟶ ℙ^ι` be injective on points with closed image, let `κ` embed the algebra of an
 étale chart `c` in a field, let `w` be homogeneous coordinates of the point of `c`, and let the
 linear forms `Λ`, with `∑ j, Λ 0 j • w j = 1`, be a Noether normalization of `κ ∘ w`. Then the
 algebra of `c` is algebraic over the polynomial ring, mapped by the values of `Λ 1, …, Λ n` at
 `w`. -/
-theorem EtaleChart.isAlgebraic_of_isNoetherNormalization (hi : ∀ A, Function.Injective (i.app A))
-    (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : Fin (N + 1) → c.R}
+theorem EtaleChart.isAlgebraic_of_isNoetherNormalization [Fintype ι]
+    (hi : ∀ A, Function.Injective (i.app A))
+    (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : ι → c.R}
     (hw : Ideal.span (Set.range w) = ⊤) (hpt : i.app _ c.pt = projSpace.mk w hw) {K : Type u}
     [Field K] [Algebra k K] {κ : c.R →ₐ[k] K} (hκ : Function.Injective κ) {n : ℕ}
-    {Λ : Fin (n + 1) → Fin (N + 1) → k} (hΛ₀ : ∑ j, Λ 0 j • w j = 1)
+    {Λ : Fin (n + 1) → ι → k} (hΛ₀ : ∑ j, Λ 0 j • w j = 1)
     (hΛ : IsNoetherNormalization.{u} k Λ (κ ∘ w)) :
     letI := (evalTail Λ w).toRingHom.toAlgebra
     Algebra.IsAlgebraic (MvPolynomial (Fin n) k) c.R := by
@@ -137,22 +138,23 @@ theorem EtaleChart.isAlgebraic_of_isNoetherNormalization (hi : ∀ A, Function.I
   let M : IntermediateField k K :=
     { (Subalgebra.algebraicClosure S K).restrictScalars k with
       inv_mem' := fun _ hx ↦ IsAlgebraic.inv_iff.2 hx }
-  have hM (j : Fin (N + 1)) : κ (w j) ∈ M :=
+  have hM (j : ι) : κ (w j) ∈ M :=
     (hΛ.isIntegral_of_mem_range (R := S) (liesOnCone_refl _) hmem j).isAlgebraic
   exact ⟨fun r ↦ (isAlgebraic_algebraMap_iff (A := K) hκ).1
     (c.apply_mem_of_coords_mem hi hcl hw hpt κ M hM r)⟩
 
 
-/-- Let `k` be infinite, let `i : X ⟶ ℙ^N` be injective on points with closed image, let `κ` embed
-an algebra `A` in a field, let `w : Fin (N + 1) → A` satisfy `∑ j, Λ 0 j • w j = 1`, and let `A` be
+/-- Let `k` be infinite, let `i : X ⟶ ℙ^ι` be injective on points with closed image, let `κ` embed
+an algebra `A` in a field, let `w : ι → A` satisfy `∑ j, Λ 0 j • w j = 1`, and let `A` be
 algebraic over a polynomial ring mapping `X l` to `∑ j, Λ l.succ j • w j`. If an open
 subfunctor `V` of `X` contains a point `η` with `i η = [κ ∘ w]`, then for some `q` it contains every
 field point `x` with coordinates `v` on the cone of `κ ∘ w`, `Λ 0 (v) = 1` and `Λ l.succ (v) = q l`.
 -/
-theorem exists_fiber_mem_of_isOpenSubfunctor [Infinite k] (hi : ∀ A, Function.Injective (i.app A))
+theorem exists_fiber_mem_of_isOpenSubfunctor [Infinite k] [Fintype ι]
+    (hi : ∀ A, Function.Injective (i.app A))
     (hcl : IsClosedSubfunctor (Subfunctor.range i)) {n : ℕ} {A : Type u} [CommRing A] [Algebra k A]
     [Algebra (MvPolynomial (Fin n) k) A] [IsScalarTower k (MvPolynomial (Fin n) k) A]
-    {Λ : Fin (n + 1) → Fin (N + 1) → k} {w : Fin (N + 1) → A} (hΛ₀ : ∑ j, Λ 0 j • w j = 1)
+    {Λ : Fin (n + 1) → ι → k} {w : ι → A} (hΛ₀ : ∑ j, Λ 0 j • w j = 1)
     (hmap : ∀ l, algebraMap (MvPolynomial (Fin n) k) A (MvPolynomial.X l) = ∑ j, Λ l.succ j • w j)
     (halg : Algebra.IsAlgebraic (MvPolynomial (Fin n) k) A) {K : Type u} [Field K] [Algebra k K]
     {κ : A →ₐ[k] K} (hκ : Function.Injective κ) (hg : Ideal.span (Set.range (κ ∘ w)) = ⊤)
@@ -160,7 +162,7 @@ theorem exists_fiber_mem_of_isOpenSubfunctor [Infinite k] (hi : ∀ A, Function.
     (hη : i.app _ η = projSpace.mk (A := _root_.CommAlgCat.of k K) _ hg) {V : Subfunctor X}
     (hV : IsOpenSubfunctor V) (hηV : η ∈ V.obj _) :
     ∃ q : Fin n → k, ∀ (K' : _root_.CommAlgCat.{u} k), IsField K' →
-      ∀ (x : X.obj (op (op K'))) (v : Fin (N + 1) → K') (hv : Ideal.span (Set.range v) = ⊤),
+      ∀ (x : X.obj (op (op K'))) (v : ι → K') (hv : Ideal.span (Set.range v) = ⊤),
         LiesOnCone k (κ ∘ w) v → ∑ j, Λ 0 j • v j = 1 →
         (∀ l, ∑ j, Λ l.succ j • v j = algebraMap k K' (q l)) → i.app _ x = projSpace.mk v hv →
         x ∈ V.obj (op (op K')) := by
@@ -178,24 +180,25 @@ theorem exists_fiber_mem_of_isOpenSubfunctor [Infinite k] (hi : ∀ A, Function.
   rwa [hi _ (hz.trans hxv.symm)] at hzV
 
 /-- **The étale projection of a generic chart.** Let `k` have characteristic zero and let
-`i : X ⟶ ℙ^N` be injective on points with closed image. Let `κ` embed the algebra of an étale
+`i : X ⟶ ℙ^ι` be injective on points with closed image. Let `κ` embed the algebra of an étale
 chart `c` of `X` in a field, let `w` be homogeneous coordinates of the point of `c`, and let the
 linear forms `Λ` with `∑ j, Λ 0 j • w j = 1` be a Noether normalization of `κ ∘ w`. Then `n = d`,
 and there are an étale chart `U` of dimension `n` whose point has coordinates `w'` on the cone of
 `κ ∘ w`, with `Λ 0 (w') = 1` and coordinates `Λ 1 (w'), …, Λ n (w')`, and `q : Fin n → k` such
 that `U` contains every field point with coordinates `v` on the cone of `κ ∘ w`, `Λ 0 (v) = 1` and
 `Λ l.succ (v) = q l`. -/
-theorem exists_etale_projection [CharZero k] (hi : ∀ A, Function.Injective (i.app A))
-    (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : Fin (N + 1) → c.R}
+theorem exists_etale_projection [CharZero k] [Fintype ι]
+    (hi : ∀ A, Function.Injective (i.app A))
+    (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : ι → c.R}
     (hw : Ideal.span (Set.range w) = ⊤) (hpt : i.app _ c.pt = projSpace.mk w hw) {K : Type u}
     [Field K] [Algebra k K] {κ : c.R →ₐ[k] K} (hκ : Function.Injective κ) {n : ℕ}
-    {Λ : Fin (n + 1) → Fin (N + 1) → k} (hΛ₀ : ∑ j, Λ 0 j • w j = 1)
+    {Λ : Fin (n + 1) → ι → k} (hΛ₀ : ∑ j, Λ 0 j • w j = 1)
     (hΛ : IsNoetherNormalization.{u} k Λ (κ ∘ w)) :
-    n = d ∧ ∃ (U : EtaleChart X n) (w' : Fin (N + 1) → U.R) (hw' : Ideal.span (Set.range w') = ⊤)
+    n = d ∧ ∃ (U : EtaleChart X n) (w' : ι → U.R) (hw' : Ideal.span (Set.range w') = ⊤)
       (q : Fin n → k), i.app _ U.pt = projSpace.mk w' hw' ∧ LiesOnCone k (κ ∘ w) w' ∧
       ∑ j, Λ 0 j • w' j = 1 ∧ (∀ l, U.coord l = ∑ j, Λ l.succ j • w' j) ∧
       ∀ (K' : _root_.CommAlgCat.{u} k), IsField K' →
-        ∀ (x : X.obj (op (op K'))) (v : Fin (N + 1) → K') (hv : Ideal.span (Set.range v) = ⊤),
+        ∀ (x : X.obj (op (op K'))) (v : ι → K') (hv : Ideal.span (Set.range v) = ⊤),
           LiesOnCone k (κ ∘ w) v → ∑ j, Λ 0 j • v j = 1 →
           (∀ l, ∑ j, Λ l.succ j • v j = algebraMap k K' (q l)) → i.app _ x = projSpace.mk v hv →
           x ∈ U.locus.obj (op (op K')) := by
@@ -214,7 +217,7 @@ theorem exists_etale_projection [CharZero k] (hi : ∀ A, Function.Injective (i.
   -- Inverting `δ` makes `c` étale over `S`; `U` is `c` on `D(δ)` with the coordinates of `Λ`.
   obtain ⟨δ, hδ, hét⟩ := Algebra.exists_etale_away_of_isAlgebraic halg
   let ι₀ := _root_.CommAlgCat.principalLocalizationMap c.R δ
-  let w' : Fin (N + 1) → Localization.Away δ := ι₀.hom ∘ w
+  let w' : ι → Localization.Away δ := ι₀.hom ∘ w
   let z : Fin n → Localization.Away δ := fun l ↦ ∑ j, Λ l.succ j • w' j
   have hz : (MvPolynomial.aeval (R := k) z).toRingHom.Etale := by
     have h : (MvPolynomial.aeval (R := k) z).toRingHom = algebraMap S (Localization.Away δ) := by
@@ -238,11 +241,11 @@ theorem exists_etale_projection [CharZero k] (hi : ∀ A, Function.Injective (i.
   have hηU : X.map κ'.op.op c.pt ∈ U.locus.obj _ := (c.mem_locus_away_obj_iff δ z hz).2
     ⟨κ', Ne.isUnit fun h ↦ hδ (hκ (h.trans (map_zero κ).symm)), rfl⟩
   obtain ⟨q, hq⟩ := exists_fiber_mem_of_isOpenSubfunctor (A := c.R) hi hcl hΛ₀
-    hy halg hκ hg (app_map_eq_mk i κ' hw hpt hg)
+    hy halg hκ hg (projSpace.app_map_eq_mk i κ' hw hpt hg)
     U.isOpenSubfunctor_locus hηU
   have hw' : Ideal.span (Set.range w') = ⊤ := Ideal.span_range_comp_eq_top ι₀.hom hw
   refine ⟨rfl, U, w', hw', q,
-    app_map_eq_mk i ι₀ hw hpt hw', ?_, ?_, fun _ ↦ rfl, hq⟩
+    projSpace.app_map_eq_mk i ι₀ hw hpt hw', ?_, ?_, fun _ ↦ rfl, hq⟩
   · exact (liesOnCone_refl (k := k) (κ ∘ w)).of_ker (φ := κ) ι₀.hom fun r hr ↦ by
       rw [(map_eq_zero_iff κ hκ).1 hr, map_zero]
   · have h := congrArg ι₀.hom hΛ₀

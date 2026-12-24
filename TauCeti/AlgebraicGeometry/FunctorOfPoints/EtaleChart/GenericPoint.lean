@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveCone
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveSpaceAtlas
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Algebra
 public import TauCeti.Algebra.Category.CommAlgCat.ProjectiveSpace
+public import TauCeti.LinearAlgebra.Unimodular
+public import TauCeti.RingTheory.Ideal.Maps
+public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 public import TauCeti.RingTheory.NoetherNormalization.GenericPoint
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 
@@ -16,7 +19,8 @@ public import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 # A generic chart of a projectively embedded functor with an atlas
 
 Let `X` be a presheaf on the affine site of an infinite field `k` with an atlas of dimension `d`
-and a map `i : X ⟶ ℙ^N`, and let `z₀` be a `k`-point of `X`.
+and a map `i : X ⟶ ℙ^ι` to the projective space with homogeneous coordinates indexed by a finite
+type `ι`, and let `z₀` be a `k`-point of `X`.
 
 ## Main statements
 
@@ -45,17 +49,17 @@ namespace TauCeti.FunctorOfPoints
 variable {k : Type u} [Field k]
 
 /-- **Generic charts.** Let `X` have an atlas of dimension `d` over an infinite field `k`, with a
-map `i : X ⟶ ℙ^N`, and let `z₀` be a `k`-point of `X`. There are an étale chart `c` of `X`, an
+map `i : X ⟶ ℙ^ι`, and let `z₀` be a `k`-point of `X`. There are an étale chart `c` of `X`, an
 injective map `κ` from its algebra to a field, homogeneous coordinates `w` of `i` at the point of
 `c`, linear forms `Λ` with `∑ j, Λ 0 j • w j = 1` that are a Noether normalization of `κ ∘ w`, and
 coordinates `v` of `i z₀` on the cone of `κ ∘ w`. The point `z₀` itself need not lie in the locus
 of `c`. -/
-theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d N : ℕ}
-    (hX : HasAtlas X d) (i : X ⟶ projSpace.presheaf k (Fin (N + 1)))
+theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {d : ℕ}
+    {ι : Type} [Fintype ι] (hX : HasAtlas X d) (i : X ⟶ projSpace.presheaf k ι)
     (z₀ : X.obj (op (op (.of k k)))) :
     ∃ (c : EtaleChart X d) (K : Type u) (_ : Field K) (_ : Algebra k K) (κ : c.R →ₐ[k] K)
-      (w : Fin (N + 1) → c.R) (hw : Ideal.span (Set.range w) = ⊤) (n : ℕ)
-      (Λ : Fin (n + 1) → Fin (N + 1) → k) (v : Fin (N + 1) → k)
+      (w : ι → c.R) (hw : Ideal.span (Set.range w) = ⊤) (n : ℕ)
+      (Λ : Fin (n + 1) → ι → k) (v : ι → k)
       (hv : Ideal.span (Set.range v) = ⊤),
       Function.Injective κ ∧ i.app _ c.pt = projSpace.mk w hw ∧ ∑ j, Λ 0 j • w j = 1 ∧
       IsNoetherNormalization.{u} k Λ (κ ∘ w) ∧
@@ -82,7 +86,7 @@ theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖ�
     exists_isNoetherNormalization_generic (k := k) (minimalPrimes.finite_of_isNoetherianRing _) q
       hq ⟨j₀, fun h ↦ hj₀.ne_zero (RingHom.mem_ker.1 (hqζ h))⟩
   let ι₀ := _root_.CommAlgCat.principalLocalizationMap c₀.R β
-  have hι₀ (j : Fin (N + 1)) : ι₀.hom (w₀ j) = u * w j :=
+  have hι₀ (j : ι) : ι₀.hom (w₀ j) = u * w j :=
     (_root_.CommAlgCat.principalLocalizationMap_hom_apply c₀.R β (w₀ j)).trans (hu j)
   have hwa : Ideal.span (Set.range (algebraMap c₀.R (Localization.Away β) ∘ w₀)) = ⊤ :=
     Ideal.span_range_comp_eq_top _ hw₀
@@ -94,12 +98,12 @@ theorem exists_generic_chart [Infinite k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖ�
   refine ⟨c₀.away β _ (c₀.etale_aeval_away β), q.ResidueField, inferInstance, inferInstance, κ, w,
     hw, n, Λ, ζ.hom ∘ w₀, hv, hκ, ?_, hΛ₀, hΛ, ?_, ?_⟩
   · -- the point of the restricted chart has coordinates `w₀`, which are `u • w`
-    refine (app_map_eq_mk i ι₀ hw₀ h₀ (Ideal.span_range_comp_eq_top ι₀.hom hw₀)).trans ?_
+    refine (projSpace.app_map_eq_mk i ι₀ hw₀ h₀ (Ideal.span_range_comp_eq_top ι₀.hom hw₀)).trans ?_
     refine (projSpace.mk_eq_mk_iff_exists_units
       (A := _root_.CommAlgCat.of k (Localization.Away β))).2 ⟨u⁻¹, funext fun j ↦ ?_⟩
     rw [Pi.smul_apply, Units.smul_def, smul_eq_mul, Function.comp_apply, hι₀ j,
       Units.inv_mul_cancel_left]
-  · exact app_map_eq_mk i ζ hw₀ h₀ hv
+  · exact projSpace.app_map_eq_mk i ζ hw₀ h₀ hv
   · -- `ζ` kills the kernel `q` of the residue map
     refine hcone.of_ker (φ := IsScalarTower.toAlgHom k c₀.R q.ResidueField) ζ.hom fun r hr ↦ ?_
     have hrq : r ∈ q := by

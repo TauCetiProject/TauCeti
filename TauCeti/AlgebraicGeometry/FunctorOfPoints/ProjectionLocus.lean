@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveCone
-public import TauCeti.Algebra.Category.CommAlgCat.Quotient
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveSpaceAtlas
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
+public import TauCeti.RingTheory.Ideal.Maps
+public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
 
 /-!
 # Linear projections of a projectively embedded functor
 
-Let `i : X ⟶ ℙ^N` and let `Λ : Fin (n + 1) → Fin (N + 1) → k` be linear forms.
+Let `i : X ⟶ ℙ^ι` be a map to the projective space with homogeneous coordinates indexed by a finite
+type `ι`, and let `Λ : Fin (n + 1) → ι → k` be linear forms.
 
 ## Main definitions and statements
 
@@ -45,19 +47,20 @@ universe u
 
 namespace TauCeti.FunctorOfPoints
 
-variable {k : Type u} [CommRing k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N n : ℕ}
+variable {k : Type u} [CommRing k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {ι : Type}
+  [Fintype ι] {n : ℕ}
 
-variable (i : X ⟶ projSpace.presheaf k (Fin (N + 1))) (Λ : Fin (n + 1) → Fin (N + 1) → k)
+variable (i : X ⟶ projSpace.presheaf k ι) (Λ : Fin (n + 1) → ι → k)
 
 /-- The *projection locus*: the points `x` of `X` with coordinates `v`, `i x = [v]`, at which the
 values `Λ(v)` of the linear forms are unimodular. -/
 def projLocus : Subfunctor X where
-  obj A := {x | ∃ (v : Fin (N + 1) → A.unop.unop) (hv : Ideal.span (Set.range v) = ⊤),
+  obj A := {x | ∃ (v : ι → A.unop.unop) (hv : Ideal.span (Set.range v) = ⊤),
     i.app A x = projSpace.mk v hv ∧ Ideal.span (Set.range (linForms Λ v)) = ⊤}
   map {A B} f x := by
     rintro ⟨v, hv, hx, hΛ⟩
     refine ⟨f.unop.unop.hom ∘ v, Ideal.span_range_comp_eq_top f.unop.unop.hom hv, ?_, ?_⟩
-    · have h := app_map_eq_mk i f.unop.unop hv hx (Ideal.span_range_comp_eq_top _ hv)
+    · have h := projSpace.app_map_eq_mk i f.unop.unop hv hx (Ideal.span_range_comp_eq_top _ hv)
       simpa only [Quiver.Hom.op_unop] using h
     · rw [linForms_comp Λ f.unop.unop.hom]
       exact Ideal.span_range_comp_eq_top f.unop.unop.hom hΛ
@@ -65,14 +68,14 @@ def projLocus : Subfunctor X where
 variable {i Λ} in
 /-- Membership in the projection locus. -/
 theorem mem_projLocus_iff {A : _root_.CommAlgCat.{u} k} {x : X.obj (op (op A))} :
-    x ∈ (projLocus i Λ).obj (op (op A)) ↔ ∃ (v : Fin (N + 1) → A)
+    x ∈ (projLocus i Λ).obj (op (op A)) ↔ ∃ (v : ι → A)
       (hv : Ideal.span (Set.range v) = ⊤),
       i.app _ x = projSpace.mk v hv ∧ Ideal.span (Set.range (linForms Λ v)) = ⊤ :=
   Iff.rfl
 
 variable {i Λ} in
 /-- Two coordinate tuples of one point have the same class of values of `Λ`. -/
-theorem mk_linForms_eq_of_mk_eq {A : _root_.CommAlgCat.{u} k} {v v' : Fin (N + 1) → A}
+theorem mk_linForms_eq_of_mk_eq {A : _root_.CommAlgCat.{u} k} {v v' : ι → A}
     {hv : Ideal.span (Set.range v) = ⊤} {hv' : Ideal.span (Set.range v') = ⊤}
     (h : projSpace.mk (R := k) v hv = projSpace.mk v' hv')
     (hΛ : Ideal.span (Set.range (linForms Λ v)) = ⊤)
@@ -85,7 +88,7 @@ variable {i Λ} in
 /-- The class of the values of `Λ` at the chosen coordinates of a point of the projection locus is
 the class at any coordinates. -/
 private theorem mk_linForms_choose_eq {A : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ} {x : X.obj A}
-    (hx : x ∈ (projLocus i Λ).obj A) {v : Fin (N + 1) → A.unop.unop}
+    (hx : x ∈ (projLocus i Λ).obj A) {v : ι → A.unop.unop}
     {hv : Ideal.span (Set.range v) = ⊤} (hxv : i.app _ x = projSpace.mk v hv)
     (hΛ : Ideal.span (Set.range (linForms Λ v)) = ⊤) :
     projSpace.mk (R := k) (linForms Λ ((mem_projLocus_iff (A := A.unop.unop)).1 hx).choose)
@@ -110,7 +113,7 @@ noncomputable def projMap :
       rw [linForms_comp Λ f.unop.unop.hom]
       exact Ideal.span_range_comp_eq_top f.unop.unop.hom hΛ
     have hfx : i.app _ (X.map f x.val) = projSpace.mk _ hfv := by
-      have h := app_map_eq_mk i f.unop.unop hv hxv hfv
+      have h := projSpace.app_map_eq_mk i f.unop.unop hv hxv hfv
       simpa only [Quiver.Hom.op_unop] using h
     exact (mk_linForms_choose_eq ((projLocus i Λ).map f x.property) hfx hfΛ).trans
       ((projSpace.mk_eq_mk_iff_exists_units.2 ⟨1, by rw [one_smul, linForms_comp]⟩).trans
@@ -120,7 +123,7 @@ noncomputable def projMap :
 variable {i Λ} in
 /-- The linear projection of a point with coordinates `v` is `[Λ(v)]`. -/
 theorem projMap_app_eq {A : _root_.CommAlgCat.{u} k}
-    (x : (projLocus i Λ).toFunctor.obj (op (op A))) {v : Fin (N + 1) → A}
+    (x : (projLocus i Λ).toFunctor.obj (op (op A))) {v : ι → A}
     {hv : Ideal.span (Set.range v) = ⊤}
     (hxv : i.app _ x.val = projSpace.mk v hv) (hΛ : Ideal.span (Set.range (linForms Λ v)) = ⊤) :
     (projMap i Λ).app _ x = projSpace.mk (linForms Λ v) hΛ :=
@@ -130,7 +133,7 @@ variable {i Λ} in
 /-- A point with coordinates `v` lies in the projection locus exactly when the values `Λ(v)`
 generate the unit ideal. -/
 theorem mem_projLocus_iff_of_mk_eq {A : _root_.CommAlgCat.{u} k} {x : X.obj (op (op A))}
-    {v : Fin (N + 1) → A} {hv : Ideal.span (Set.range v) = ⊤}
+    {v : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
     (h : i.app _ x = projSpace.mk v hv) :
     x ∈ (projLocus i Λ).obj (op (op A)) ↔ Ideal.span (Set.range (linForms Λ v)) = ⊤ := by
   refine ⟨fun ⟨v', hv', hx', hΛ'⟩ ↦ ?_, fun hΛ ↦ ⟨_, _, h, hΛ⟩⟩
@@ -142,12 +145,13 @@ variable {i Λ} in
 /-- At a point with coordinates `v`, the projection locus is the basic open of the ideal generated
 by the values `Λ(v)`. -/
 theorem map_mem_projLocus_iff {A : _root_.CommAlgCat.{u} k} {x : X.obj (op (op A))}
-    {v : Fin (N + 1) → A} {hv : Ideal.span (Set.range v) = ⊤}
+    {v : ι → A} {hv : Ideal.span (Set.range v) = ⊤}
     (h : i.app _ x = projSpace.mk v hv) (B : _root_.CommAlgCat.{u} k) (φ : A ⟶ B) :
     X.map φ.op.op x ∈ (projLocus i Λ).obj (op (op B)) ↔
       (Ideal.span (Set.range (linForms Λ v))).map (φ.hom : A →+* B) = ⊤ := by
   rw [Ideal.map_span, ← Set.range_comp, RingHom.coe_coe, ← linForms_comp]
-  exact mem_projLocus_iff_of_mk_eq (app_map_eq_mk i φ hv h (Ideal.span_range_comp_eq_top φ.hom hv))
+  exact mem_projLocus_iff_of_mk_eq
+    (projSpace.app_map_eq_mk i φ hv h (Ideal.span_range_comp_eq_top φ.hom hv))
 
 /-- The projection locus is open: over a point with coordinates `v`, it is the locus where the
 values `Λ(v)` generate the unit ideal. -/
@@ -158,20 +162,20 @@ theorem isOpenSubfunctor_projLocus : IsOpenSubfunctor (projLocus i Λ) := by
 
 /-- The tuples `v` over `K` at which all `2 × 2` minors of `(Λ(v), Qc)` vanish. When `Λ(v)` and
 `Qc` are both unimodular this says `[Λ(v)] = [Qc]` (`isOverPoint_iff_mk_eq`). -/
-def IsOverPoint {K : Type*} [CommRing K] [Algebra k K] (Λ : Fin (n + 1) → Fin (N + 1) → k)
-    (Qc : Fin (n + 1) → k) (v : Fin (N + 1) → K) : Prop :=
+def IsOverPoint {K : Type*} [CommRing K] [Algebra k K] (Λ : Fin (n + 1) → ι → k)
+    (Qc : Fin (n + 1) → k) (v : ι → K) : Prop :=
   ∀ a b, linForms Λ v a * algebraMap k K (Qc b) = algebraMap k K (Qc a) * linForms Λ v b
 
 /-- Unfolds `IsOverPoint`. -/
-theorem isOverPoint_iff {K : Type*} [CommRing K] [Algebra k K] {Λ : Fin (n + 1) → Fin (N + 1) → k}
-    {Qc : Fin (n + 1) → k} {v : Fin (N + 1) → K} :
+theorem isOverPoint_iff {K : Type*} [CommRing K] [Algebra k K] {Λ : Fin (n + 1) → ι → k}
+    {Qc : Fin (n + 1) → k} {v : ι → K} :
     IsOverPoint Λ Qc v ↔
       ∀ a b, linForms Λ v a * algebraMap k K (Qc b) = algebraMap k K (Qc a) * linForms Λ v b :=
   Iff.rfl
 
 /-- Being over a point does not depend on scaling by a unit. -/
 theorem isOverPoint_units_smul_iff {K : Type*} [CommRing K] [Algebra k K] (Qc : Fin (n + 1) → k)
-    (u : Kˣ) (v : Fin (N + 1) → K) : IsOverPoint Λ Qc (u • v) ↔ IsOverPoint Λ Qc v := by
+    (u : Kˣ) (v : ι → K) : IsOverPoint Λ Qc (u • v) ↔ IsOverPoint Λ Qc v := by
   refine forall₂_congr fun a b ↦ ?_
   rw [linForms_smul, Pi.smul_apply, Pi.smul_apply, Units.smul_def, Units.smul_def, smul_eq_mul,
     smul_eq_mul, mul_assoc, mul_left_comm (algebraMap k K (Qc a))]
@@ -185,7 +189,7 @@ the image of `Qc` in the field is nonzero). -/
 def sepLocus : Subfunctor X where
   obj A := {x | ∀ (K : _root_.CommAlgCat.{u} k) (φ : A.unop.unop ⟶ K), IsField K →
     X.map φ.op.op x ∈ (projLocus i Λ).obj (op (op K)) ∧
-    ∀ (v : Fin (N + 1) → K) (hv : Ideal.span (Set.range v) = ⊤),
+    ∀ (v : ι → K) (hv : Ideal.span (Set.range v) = ⊤),
       i.app _ (X.map φ.op.op x) = projSpace.mk v hv → IsOverPoint Λ Qc v →
       X.map φ.op.op x ∈ V.obj (op (op K))}
   map {A B} f x hx K φ hK := by
@@ -197,20 +201,20 @@ variable {i Λ V Qc} in
 theorem mem_sepLocus_iff {A : _root_.CommAlgCat.{u} k} {x : X.obj (op (op A))} :
     x ∈ (sepLocus i Λ V Qc).obj (op (op A)) ↔ ∀ (K : _root_.CommAlgCat.{u} k) (φ : A ⟶ K),
       IsField K → X.map φ.op.op x ∈ (projLocus i Λ).obj (op (op K)) ∧
-      ∀ (v : Fin (N + 1) → K) (hv : Ideal.span (Set.range v) = ⊤),
+      ∀ (v : ι → K) (hv : Ideal.span (Set.range v) = ⊤),
         i.app _ (X.map φ.op.op x) = projSpace.mk v hv → IsOverPoint Λ Qc v →
         X.map φ.op.op x ∈ V.obj (op (op K)) :=
   Iff.rfl
 
 /-- The ideal generated by the `2 × 2` minors of `(Λ(v), Qc)`. -/
 private noncomputable def overPointIdeal {A : Type*} [CommRing A] [Algebra k A]
-    (Λ : Fin (n + 1) → Fin (N + 1) → k) (Qc : Fin (n + 1) → k) (v : Fin (N + 1) → A) : Ideal A :=
+    (Λ : Fin (n + 1) → ι → k) (Qc : Fin (n + 1) → k) (v : ι → A) : Ideal A :=
   Ideal.span (Set.range fun ab : Fin (n + 1) × Fin (n + 1) ↦
     linForms Λ v ab.1 * algebraMap k A (Qc ab.2) - algebraMap k A (Qc ab.1) * linForms Λ v ab.2)
 
 /-- `f ∘ v` is over `Qc` exactly when `f` kills the minors of `(Λ(v), Qc)`. -/
 private theorem isOverPoint_comp_iff {A B : Type*} [CommRing A] [Algebra k A] [CommRing B]
-    [Algebra k B] (f : A →ₐ[k] B) (v : Fin (N + 1) → A) :
+    [Algebra k B] (f : A →ₐ[k] B) (v : ι → A) :
     IsOverPoint Λ Qc (f ∘ v) ↔ overPointIdeal Λ Qc v ≤ RingHom.ker (f : A →+* B) := by
   rw [overPointIdeal, Ideal.span_le, Set.range_subset_iff, IsOverPoint, linForms_comp,
     Prod.forall]
@@ -222,7 +226,7 @@ variable {i Λ V Qc} in
 /-- A point over a field `K` with coordinates `v` lies in the separating locus exactly when the
 values `Λ(v)` generate the unit ideal and the point lies in `V` if `v` is over `Qc`. -/
 theorem mem_sepLocus_iff_of_isField {K : _root_.CommAlgCat.{u} k} (hK : IsField K)
-    {x : X.obj (op (op K))} {v : Fin (N + 1) → K} {hv : Ideal.span (Set.range v) = ⊤}
+    {x : X.obj (op (op K))} {v : ι → K} {hv : Ideal.span (Set.range v) = ⊤}
     (h : i.app _ x = projSpace.mk v hv) :
     x ∈ (sepLocus i Λ V Qc).obj (op (op K)) ↔
       Ideal.span (Set.range (linForms Λ v)) = ⊤ ∧ (IsOverPoint Λ Qc v → x ∈ V.obj (op (op K))) := by
@@ -232,7 +236,7 @@ theorem mem_sepLocus_iff_of_isField {K : _root_.CommAlgCat.{u} k} (hK : IsField 
     have e : X.map (𝟙 K).op.op x = x := by simp
     rw [e] at hx
     exact ⟨(mem_projLocus_iff_of_mk_eq h).1 hx.1, hx.2 v hv h⟩
-  have hφx := app_map_eq_mk i φ hv h (Ideal.span_range_comp_eq_top φ.hom hv)
+  have hφx := projSpace.app_map_eq_mk i φ hv h (Ideal.span_range_comp_eq_top φ.hom hv)
   refine ⟨(projLocus i Λ).map φ.op.op ((mem_projLocus_iff_of_mk_eq h).2 hΛ),
     fun v' hv' hx' hov ↦ V.map φ.op.op (hV ?_)⟩
   obtain ⟨u, rfl⟩ := projSpace.mk_eq_mk_iff_exists_units.1 (hφx.symm.trans hx')
@@ -250,22 +254,22 @@ variable {i Λ V Qc} in
 that the map does not kill `P * (J ⊔ I)`: `P` generated by `Λ(v)`, `J` by the minors of
 `(Λ(v), Qc)`, and `I` the ideal of `V` at the point. -/
 private theorem sepCond_iff {A : _root_.CommAlgCat.{u} k} {x : X.obj (op (op A))}
-    {v : Fin (N + 1) → A} {hv : Ideal.span (Set.range v) = ⊤} (h : i.app _ x = projSpace.mk v hv)
+    {v : ι → A} {hv : Ideal.span (Set.range v) = ⊤} (h : i.app _ x = projSpace.mk v hv)
     {I : Ideal A} (hI : ∀ (B : _root_.CommAlgCat.{u} k) (φ : A ⟶ B),
       X.map φ.op.op x ∈ V.obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤)
     {K : _root_.CommAlgCat.{u} k} (hK : IsField K) (χ : A ⟶ K) :
     (X.map χ.op.op x ∈ (projLocus i Λ).obj (op (op K)) ∧
-      ∀ (v' : Fin (N + 1) → K) (hv' : Ideal.span (Set.range v') = ⊤),
+      ∀ (v' : ι → K) (hv' : Ideal.span (Set.range v') = ⊤),
         i.app _ (X.map χ.op.op x) = projSpace.mk v' hv' → IsOverPoint Λ Qc v' →
         X.map χ.op.op x ∈ V.obj (op (op K))) ↔
       ¬ Ideal.span (Set.range (linForms Λ v)) * (overPointIdeal Λ Qc v ⊔ I) ≤
         RingHom.ker (χ.hom : A →+* K) := by
   let := hK.toField
-  have hχx := app_map_eq_mk i χ hv h (Ideal.span_range_comp_eq_top χ.hom hv)
+  have hχx := projSpace.app_map_eq_mk i χ hv h (Ideal.span_range_comp_eq_top χ.hom hv)
   rw [mem_iff_not_le_ker_of_isField (map_mem_projLocus_iff h) hK χ,
     mem_iff_not_le_ker_of_isField hI hK χ]
   -- the condition over `Qc` is that `χ` kills the minors
-  have hJ : (∀ (v' : Fin (N + 1) → K) (hv' : Ideal.span (Set.range v') = ⊤),
+  have hJ : (∀ (v' : ι → K) (hv' : Ideal.span (Set.range v') = ⊤),
       i.app _ (X.map χ.op.op x) = projSpace.mk v' hv' → IsOverPoint Λ Qc v' →
         ¬ I ≤ RingHom.ker (χ.hom : A →+* K)) ↔
       (overPointIdeal Λ Qc v ≤ RingHom.ker (χ.hom : A →+* K) →
@@ -301,7 +305,7 @@ section OverPoint
 variable {Λ Qc}
 
 /-- For unimodular `Λ(v)` and `Qc`, the tuple `v` is over `Qc` exactly when `[Λ(v)] = [Qc]`. -/
-theorem isOverPoint_iff_mk_eq {A : _root_.CommAlgCat.{u} k} {v : Fin (N + 1) → A}
+theorem isOverPoint_iff_mk_eq {A : _root_.CommAlgCat.{u} k} {v : ι → A}
     (hΛv : Ideal.span (Set.range (linForms Λ v)) = ⊤)
     (hQ : Ideal.span (Set.range (algebraMap k A ∘ Qc)) = ⊤) :
     IsOverPoint Λ Qc v ↔
@@ -310,7 +314,7 @@ theorem isOverPoint_iff_mk_eq {A : _root_.CommAlgCat.{u} k} {v : Fin (N + 1) →
 
 /-- Being over `Qc` is preserved by maps of algebras. -/
 theorem IsOverPoint.map {A B : Type*} [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
-    {v : Fin (N + 1) → A} (h : IsOverPoint Λ Qc v) (f : A →ₐ[k] B) :
+    {v : ι → A} (h : IsOverPoint Λ Qc v) (f : A →ₐ[k] B) :
     IsOverPoint Λ Qc (f ∘ v) := by
   refine isOverPoint_iff.2 fun a b ↦ ?_
   rw [linForms_comp]
@@ -319,7 +323,7 @@ theorem IsOverPoint.map {A B : Type*} [CommRing A] [Algebra k A] [CommRing B] [A
 
 /-- Over `(1, q)`, with `Λ_0(v) = 1`, the other values of `Λ` at `v` are `q`. -/
 theorem linForms_succ_of_isOverPoint {A : Type*} [CommRing A] [Algebra k A] {q : Fin n → k}
-    {v : Fin (N + 1) → A} (h : IsOverPoint Λ (Fin.cons 1 q) v) (h0 : linForms Λ v 0 = 1)
+    {v : ι → A} (h : IsOverPoint Λ (Fin.cons 1 q) v) (h0 : linForms Λ v 0 = 1)
     (l : Fin n) : linForms Λ v l.succ = algebraMap k A (q l) := by
   have := isOverPoint_iff.1 h l.succ 0
   simpa [h0] using this
@@ -327,7 +331,7 @@ theorem linForms_succ_of_isOverPoint {A : Type*} [CommRing A] [Algebra k A] {q :
 /-- A tuple `v` over `(1, q)` with unimodular values of `Λ` has a unit multiple with `Λ_0 = 1` and
 `Λ_{l+1} = q_l`. -/
 theorem exists_units_smul_of_isOverPoint {K : Type*} [CommRing K] [Algebra k K] {q : Fin n → k}
-    {v : Fin (N + 1) → K} (hΛv : Ideal.span (Set.range (linForms Λ v)) = ⊤)
+    {v : ι → K} (hΛv : Ideal.span (Set.range (linForms Λ v)) = ⊤)
     (hov : IsOverPoint Λ (Fin.cons 1 q) v) :
     ∃ u : Kˣ, linForms Λ (u • v) 0 = 1 ∧ ∀ l, linForms Λ (u • v) l.succ = algebraMap k K (q l) := by
   have hL (a : Fin (n + 1)) : linForms Λ v a =
