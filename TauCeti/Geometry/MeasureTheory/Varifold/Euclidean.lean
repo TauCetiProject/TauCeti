@@ -48,6 +48,8 @@ determined by its restrictions to the sets of an open cover of `W`
 ## Main results
 
 * `Euclidean.lintegral_weight`, `Euclidean.integral_weight`: `∫ φ d‖V‖ = ∫ φ ∘ π dV`.
+* `Euclidean.ae_of_ae_weight`: a property holding `‖V‖`-almost everywhere holds at the base point of
+  `V`-almost every pair.
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
   set.
@@ -120,6 +122,11 @@ theorem weight_apply {A : Set E} (hA : MeasurableSet A) :
 theorem weight_univ : weight V univ = V univ := by
   rw [weight_apply MeasurableSet.univ]
   simp
+
+/-- A property that holds `‖V‖`-almost everywhere holds at the base point of `V`-almost every
+pair. -/
+theorem ae_of_ae_weight {p : E → Prop} (h : ∀ᵐ x ∂weight V, p x) : ∀ᵐ q ∂V, p q.1 :=
+  ae_of_ae_map measurable_coe_fst.aemeasurable (weight_def V ▸ h)
 
 @[simp]
 theorem weight_zero : weight (0 : Measure (W × grassmannian ℝ E k)) = 0 :=

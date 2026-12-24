@@ -87,7 +87,7 @@ theorem exists_restrict_map_riemannianVolume_eq_smul_volume_of_surface_soliton
     obtain ⟨x, rfl, hx⟩ := hreg t ht
     rw [← hgrad]
     exact pow_pos (norm_pos_iff.mpr hx) _
-  apply exists_restrict_map_riemannianVolume_eq_smul_volume (hf.of_le (by simp)) hab
+  apply exists_restrict_map_riemannianVolume_eq_smul_volume (hf.of_le (by simp))
     hcompact (by dsimp only [q, r, scalarProfile]; fun_prop) hqpos (fun x _ ↦ hgrad x)
   intro x _
   have h := hsol.scalarCurvature_add_laplaceBeltrami x
