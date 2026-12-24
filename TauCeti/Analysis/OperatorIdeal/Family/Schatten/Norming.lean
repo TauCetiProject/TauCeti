@@ -35,8 +35,8 @@ The upper bound is Hölder's inequality `|Tr (X B)| ≤ ‖X‖_p ‖B‖_q`. At
 and `q`, write a finite-rank `B` as `Σᵢ σᵢ fᵢ ⊗ eᵢ*` with orthonormal `(eᵢ)` and `(fᵢ)`; then
 `Tr (X B) = Σᵢ σᵢ ⟪eᵢ, X fᵢ⟫`, where `(σᵢ)` has `ℓ^q` norm `‖B‖_q` and the matrix entries
 `⟪eᵢ, X fᵢ⟫` have `ℓᵖ` norm at most `‖X‖_p`
-(`Orthonormal.sum_enorm_inner_rpow_le_schattenGauge`). The norming then removes the restriction to
-finite rank and gives `‖X Y‖₁ ≤ ‖X‖_p ‖Y‖_q` for all bounded `X` and `Y`
+(`Orthonormal.rpow_sum_enorm_inner_rpow_le_schattenGauge`). The norming then removes the
+restriction to finite rank and gives `‖X Y‖₁ ≤ ‖X‖_p ‖Y‖_q` for all bounded `X` and `Y`
 (`ContinuousLinearMap.nuclearENorm_comp_le_schattenGauge_mul_schattenGauge`).
 
 For the lower bound at `p < ∞`, a compact `T` has a Schmidt decomposition `T = Σᵢ σᵢ fᵢ ⊗ eᵢ*`, and
@@ -51,8 +51,9 @@ For the operator norm the rank-one operators `x ⊗ v*` with `‖x‖ < 1` and `
 ## Main results
 
 * `ContinuousLinearMap.schattenGauge_eq_iSup_trace_comp`: norming of `‖X‖_p`.
-* `ContinuousLinearMap.schattenGauge_le_iff_enorm_trace_comp_le`: `‖X‖_p ≤ C` if and only if
-  `|Tr (X B)| ≤ C ‖B‖_q` for every finite-rank `B`.
+* `ContinuousLinearMap.schattenGauge_le_iff_enorm_trace_comp_le`: for `p < ∞`, or for
+  compact `X` when `p = ∞`, `‖X‖_p ≤ C` if and only if `|Tr (X B)| ≤ C ‖B‖_q` for every
+  finite-rank `B`.
 * `ContinuousLinearMap.nuclearENorm_comp_le_schattenGauge_mul_schattenGauge`,
   `ContinuousLinearMap.enorm_trace_comp_le_schattenGauge_mul_schattenGauge`: Hölder's inequality
   `‖X Y‖₁ ≤ ‖X‖_p ‖Y‖_q` and `|Tr (X Y)| ≤ ‖X‖_p ‖Y‖_q`.
@@ -157,7 +158,7 @@ private theorem enorm_trace_comp_le_schattenGauge_mul_of_rank_le (X : F →L[�
       (by gcongr; exact enorm_le_schattenGauge ..)
   -- Both exponents are finite: apply Hölder's inequality to the singular values of `B` and the
   -- matrix entries of `X` along its singular vectors.
-  obtain ⟨n, e, f, σ, he, hf, -, rfl⟩ := exists_orthonormal_eq_sum_smul_rankOne <|
+  obtain ⟨n, e, f, σ, he, hf, -, -, rfl⟩ := exists_orthonormal_eq_sum_smul_rankOne <|
     (mem_finiteRange_iff_hasFiniteRange 𝕜 E F).1
       ((mem_finiteRange_iff_exists_rank_le 𝕜 E F).2 ⟨k, hB⟩)
   have htrace : (X ∘L ∑ i, (σ i : 𝕜) • rankOne 𝕜 (f i) (e i)).trace =
@@ -173,7 +174,7 @@ private theorem enorm_trace_comp_le_schattenGauge_mul_of_rank_le (X : F →L[�
     _ ≤ _ := by
         rw [he.schattenGauge_sum_smul_rankOne q hq hf]
         gcongr
-        exact hf.sum_enorm_inner_rpow_le_schattenGauge p hp he _ X
+        exact hf.rpow_sum_enorm_inner_rpow_le_schattenGauge p hp he _ X
 
 /-- The supremum of `|Tr (X B)|` over finite-rank `B` with `‖B‖_q ≤ 1` bounds `|Tr (X B)|` for
 every finite-rank `B`, by homogeneity. -/
@@ -191,8 +192,8 @@ private theorem enorm_trace_comp_le_iSup_mul_schattenGauge (X : F →L[𝕜] E) 
       ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hb0 hb), ENNReal.ofReal_toReal hb]
   have h := enorm_trace_comp_le_iSup X (p := fun B ↦ schattenGauge q B ≤ 1)
     (B := ((b.toReal⁻¹ : ℝ) : 𝕜) • B) ⟨k, by
-      rw [← id_comp B, ← smul_comp, toLinearMap_comp]
-      exact (LinearMap.rank_comp_le_right _ _).trans hB⟩
+      rw [← id_comp B, ← smul_comp]
+      exact rank_comp_le_of_rank_le _ hB⟩
     (by rw [schattenGauge_smul, hc, ENNReal.inv_mul_cancel hb0 hb])
   rw [comp_smul, trace_smul, eNorm_mul, hc] at h
   rwa [← ENNReal.div_le_iff hb0 hb, ENNReal.div_eq_inv_mul]
@@ -308,12 +309,10 @@ theorem schattenGauge_eq_iSup_trace_comp (X : F →L[𝕜] E) (hX : p = ∞ → 
   refine (schattenGauge_le_iSup_trace_comp_of_isCompactOperator p q hp hc).trans ?_
   refine iSup₂_le fun B ⟨k, hk⟩ ↦ iSup_le fun hB ↦ ?_
   -- `Tr ((X P) B) = Tr (X (P B))`, and `‖P B‖_q ≤ ‖B‖_q`.
-  have hrank : (P ∘L B).rank ≤ k := by
-    rw [toLinearMap_comp]
-    exact (LinearMap.rank_comp_le_right _ _).trans hk
   have hP : ‖P‖ₑ ≤ 1 := by simpa [← ofReal_norm] using Submodule.starProjection_norm_le _
   rw [comp_assoc]
-  exact enorm_trace_comp_le_iSup X (p := fun B ↦ schattenGauge q B ≤ 1) ⟨k, hrank⟩
+  exact enorm_trace_comp_le_iSup X (p := fun B ↦ schattenGauge q B ≤ 1)
+    ⟨k, P.rank_comp_le_of_rank_le hk⟩
     ((schattenGauge_comp_le_left q P B).trans (mul_le_one hP hB))
 
 /-- **Schatten bounds from the trace pairing.** For conjugate exponents `p` and `q`, `‖X‖_p ≤ C`
@@ -353,12 +352,9 @@ theorem nuclearENorm_comp_le_schattenGauge_mul_schattenGauge {G : Type*} [Normed
     (X ∘L Y).nuclearENorm ≤ schattenGauge p X * schattenGauge q Y := by
   rw [nuclearENorm_eq_iSup_trace_comp (X ∘L Y)]
   refine iSup₂_le fun (B : G →L[𝕜] E) ⟨k, hk⟩ ↦ iSup_le fun hB ↦ ?_
-  have hrank : (Y ∘L B).rank ≤ k := by
-    rw [toLinearMap_comp, ← Cardinal.lift_le_natCast_iff]
-    exact (LinearMap.lift_rank_comp_le_right (B : G →ₗ[𝕜] E) (Y : E →ₗ[𝕜] F)).trans
-      (Cardinal.lift_le_natCast_iff.2 hk)
   rw [comp_assoc]
-  refine (enorm_trace_comp_le_schattenGauge_mul_of_rank_le p q X hrank).trans ?_
+  refine (enorm_trace_comp_le_schattenGauge_mul_of_rank_le p q X
+    (Y.rank_comp_le_of_rank_le hk)).trans ?_
   gcongr
   exact (schattenGauge_comp_le_right q Y B).trans
     (mul_le_of_le_one_right' (by simpa [← ofReal_norm] using hB))

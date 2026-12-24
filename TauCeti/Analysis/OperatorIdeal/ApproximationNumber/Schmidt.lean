@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.LinearMap.FiniteRange
 public import TauCeti.Analysis.InnerProductSpace.Schmidt
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
 public import TauCeti.Topology.Order.DecreasingRearrangement
+import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 
@@ -45,10 +46,14 @@ decreasing rearrangement is the sequence of approximation numbers of `T`.
   with finitely many nonzero, pairwise orthogonal basis images are the sorted norms `‖T bᵢ‖`.
 * `HilbertBasis.singularValue_eq_decreasingRearrangement`: `aₙ(T)` is the `n`-th term of the
   decreasing rearrangement of `i ↦ ‖T bᵢ‖`.
+* `Orthonormal.exists_equiv_singularValue_sum_smul_rankOne`: for orthonormal `(eᵢ)` and `(fᵢ)`, the
+  approximation numbers of a finite sum `∑_{i ∈ s} cᵢ ⟪eᵢ, ·⟫ fᵢ` are the sorted magnitudes `‖cᵢ‖`,
+  followed by zeros.
 * `IsCompactOperator.exists_orthonormal_hasSum_rankOne`: the singular value decomposition of a
   compact operator from a Hilbert space.
 * `ContinuousLinearMap.exists_orthonormal_eq_sum_smul_rankOne`: the singular value decomposition of
-  a finite-rank operator from a Hilbert space, as a finite sum.
+  a finite-rank operator from a Hilbert space, as a finite sum whose coefficients are its
+  approximation numbers.
 
 ## References
 
@@ -205,13 +210,66 @@ theorem IsCompactOperator.exists_orthonormal_hasSum_rankOne {T : E →L[𝕜] F}
     exact (TauCeti.decreasingRearrangement_comp_subtypeVal
       (fun i hi ↦ norm_pos_iff.mp hi) n).symm
 
+/-- **Approximation numbers of an orthogonal sum of rank-one operators.** The approximation
+numbers of `∑_{i ∈ s} cᵢ ⟪eᵢ, ·⟫ fᵢ`, for orthonormal families `(eᵢ)` and `(fᵢ)`, are the magnitudes
+`‖cᵢ‖` listed along some enumeration of `s`, followed by zeros. -/
+theorem Orthonormal.exists_equiv_singularValue_sum_smul_rankOne {ι : Type*} {e : ι → E}
+    {f : ι → F} (he : Orthonormal 𝕜 e) (hf : Orthonormal 𝕜 f) (s : Finset ι) (c : ι → 𝕜) :
+    ∃ σ : Fin s.card ≃ s,
+      (∀ k : Fin s.card,
+        (∑ i ∈ s, c i • rankOne 𝕜 (f i) (e i)).singularValue k = ‖c (σ k)‖₊) ∧
+      ∀ n, s.card ≤ n → (∑ i ∈ s, c i • rankOne 𝕜 (f i) (e i)).singularValue n = 0 := by
+  classical
+  set D : E →L[𝕜] F := ∑ i ∈ s, c i • rankOne 𝕜 (f i) (e i)
+  -- Enumerate `s` with nonincreasing `‖cᵢ‖`.
+  set σ : Fin s.card ≃ s :=
+    (Tuple.sortDesc fun k ↦ ‖c (s.equivFin.symm k)‖).trans s.equivFin.symm
+  have hσ : Antitone fun k ↦ ‖c (σ k)‖ := Tuple.antitone_sortDesc fun k ↦ ‖c (s.equivFin.symm k)‖
+  -- Extend `(eᵢ)` to a Hilbert basis of `E`; `D` vanishes on the added vectors.
+  obtain ⟨w, b, hw, hb⟩ := he.toSubtypeRange.exists_hilbertBasis_extension
+  have hDe {i : ι} (hi : i ∈ s) : D (e i) = c i • f i := by
+    simp [D, orthonormal_iff_ite.1 he, hi]
+  let π : Fin s.card ↪ w := ⟨fun k ↦ ⟨e (σ k), hw ⟨σ k, rfl⟩⟩, fun k l h ↦ σ.injective <|
+    Subtype.ext <| he.linearIndependent.injective <| congrArg Subtype.val h⟩
+  have hbπ (k : Fin s.card) : b (π k) = e (σ k) := congrFun hb (π k)
+  have hπ (k : Fin s.card) : D (b (π k)) = c (σ k) • f (σ k) := by
+    rw [hbπ, hDe (σ k).property]
+  have h0 (j : w) (hj : j ∉ Set.range π) : D (b j) = 0 := by
+    simp only [D, sum_apply, smul_apply, rankOne_apply]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    have hij : π (σ.symm ⟨i, hi⟩) ≠ j := fun h ↦ hj ⟨_, h⟩
+    have h : ⟪e i, (j : E)⟫_𝕜 = 0 := by
+      simpa only [hbπ, σ.apply_symm_apply, hb] using b.orthonormal.2 hij
+    simp [hb, h]
+  have hD : Pairwise fun i j ↦ ⟪D (b i), D (b j)⟫_𝕜 = 0 := by
+    intro i j hij
+    by_cases hi : i ∈ Set.range π
+    · by_cases hj : j ∈ Set.range π
+      · obtain ⟨k, rfl⟩ := hi
+        obtain ⟨l, rfl⟩ := hj
+        have hkl : (σ k : ι) ≠ σ l := fun h ↦ hij (congrArg π (σ.injective (Subtype.ext h)))
+        simp only [hπ, inner_smul_left, inner_smul_right, hf.2 hkl, mul_zero]
+      · simp only [h0 j hj, inner_zero_right]
+    · simp only [h0 i hi, inner_zero_left]
+  have hnorm (k : Fin s.card) : ‖D (b (π k))‖ = ‖c (σ k)‖ := by
+    rw [hπ, norm_smul, hf.1, mul_one]
+  refine ⟨σ, fun k ↦ ?_, fun n hn ↦ ?_⟩
+  · rw [b.singularValue_eq_of_pairwise_inner_eq_zero hD π (by simpa only [hnorm] using hσ) h0]
+    exact NNReal.coe_injective (hnorm k)
+  · refine ContinuousLinearMap.singularValue_eq_zero_of_rank_le (le_trans ?_ (Nat.cast_le.2 hn))
+    have hD' : D = ∑ i ∈ s, rankOne 𝕜 (c i • f i) (e i) := by simp [D]
+    rw [hD']
+    exact rank_sum_rankOne_le s (fun i ↦ c i • f i) e
+
 /-- **Singular value decomposition of a finite-rank operator.** A bounded operator `T` of finite
 rank from a Hilbert space to an inner product space is a finite sum `T = ∑ᵢ σᵢ ⟪eᵢ, ·⟫ fᵢ` with
-`(eᵢ)` and `(fᵢ)` orthonormal and `σᵢ > 0`. -/
+`(eᵢ)` and `(fᵢ)` orthonormal and `σᵢ > 0`. The coefficients are the approximation numbers of `T` in
+nonincreasing order: `σᵢ = aᵢ(T)`. -/
 theorem ContinuousLinearMap.exists_orthonormal_eq_sum_smul_rankOne {T : E →L[𝕜] F}
     (hT : (T : E →ₗ[𝕜] F).HasFiniteRange) :
     ∃ (n : ℕ) (e : Fin n → E) (f : Fin n → F) (σ : Fin n → ℝ), Orthonormal 𝕜 e ∧
-      Orthonormal 𝕜 f ∧ (∀ i, 0 < σ i) ∧ T = ∑ i, (σ i : 𝕜) • rankOne 𝕜 (f i) (e i) := by
+      Orthonormal 𝕜 f ∧ (∀ i, 0 < σ i) ∧ (∀ i, σ i = T.singularValue i) ∧
+      T = ∑ i, (σ i : 𝕜) • rankOne 𝕜 (f i) (e i) := by
   obtain ⟨ι, e, f, σ, -, he, hf, hσ0, -, hTσ, -⟩ :=
     hT.isCompactOperator.exists_orthonormal_hasSum_rankOne
   -- Each `fᵢ = σᵢ⁻¹ T eᵢ` lies in the finite-dimensional range of `T`, so there are finitely many.
@@ -223,8 +281,18 @@ theorem ContinuousLinearMap.exists_orthonormal_eq_sum_smul_rankOne {T : E →L[�
   have hli : LinearIndependent 𝕜 fun i ↦ (⟨f i, hfT i⟩ : LinearMap.range (T : E →ₗ[𝕜] F)) :=
     .of_comp (Submodule.subtype _) hf.linearIndependent
   have := hli.finite
-  let g := (Finite.equivFin ι).symm
-  exact ⟨_, e ∘ g, f ∘ g, σ ∘ g, he.comp _ g.injective, hf.comp _ g.injective, fun i ↦ hσ0 _,
-    ((g.hasSum_iff.2 hTσ).unique (hasSum_fintype _))⟩
+  have := Fintype.ofFinite ι
+  have hTs : T = ∑ i, (σ i : 𝕜) • rankOne 𝕜 (f i) (e i) := hTσ.unique (hasSum_fintype _)
+  -- Enumerate the terms in the order of the approximation numbers.
+  obtain ⟨τ, hτ, -⟩ := he.exists_equiv_singularValue_sum_smul_rankOne hf Finset.univ
+    fun i ↦ (σ i : 𝕜)
+  rw [← hTs] at hτ
+  have hinj : Function.Injective fun k ↦ (τ k : ι) := Subtype.val_injective.comp τ.injective
+  refine ⟨_, fun k ↦ e (τ k), fun k ↦ f (τ k), fun k ↦ σ (τ k), he.comp _ hinj, hf.comp _ hinj,
+    fun k ↦ hσ0 _, fun k ↦ ?_, ?_⟩
+  · simp [hτ, abs_of_pos (hσ0 _)]
+  · rw [τ.sum_comp fun i ↦ (σ i : 𝕜) • rankOne 𝕜 (f i) (e i),
+      Finset.sum_coe_sort Finset.univ fun i ↦ (σ i : 𝕜) • rankOne 𝕜 (f i) (e i)]
+    exact hTs
 
 end SingularValueDecomposition

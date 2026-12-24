@@ -48,8 +48,9 @@ map.
   series, and `ContinuousLinearMap.trace_rankOne`: `Tr (⟪y, ·⟫ x) = ⟪y, x⟫`.
 * `ContinuousLinearMap.trace_rankOne_comp` and `ContinuousLinearMap.trace_comp_rankOne`: the
   pairing of `⟪y, ·⟫ x` with a bounded operator `T` has trace `⟪y, T x⟫`, in either order;
-  `ContinuousLinearMap.trace_sum_rankOne` and `ContinuousLinearMap.trace_sum_rankOne_comp` are the
-  forms for finite sums `∑ᵢ ⟪vᵢ, ·⟫ uᵢ`.
+  `ContinuousLinearMap.trace_sum_rankOne`, `ContinuousLinearMap.trace_sum_rankOne_comp` and
+  `ContinuousLinearMap.trace_comp_sum_rankOne` are the forms for finite sums `∑ᵢ ⟪vᵢ, ·⟫ uᵢ`: alone,
+  and with the bounded operator on the right and on the left.
 * `ContinuousLinearMap.trace_sum_smul_rankOne_comp` and
   `ContinuousLinearMap.trace_sum_smul_rankOne_self`: for `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ` a finite sum,
   `Tr (h T) = ∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫` and `Tr h = ∑ᵢ cᵢ ‖eᵢ‖²`.
