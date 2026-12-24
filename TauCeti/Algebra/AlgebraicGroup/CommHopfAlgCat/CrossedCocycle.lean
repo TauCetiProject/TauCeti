@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
@@ -35,6 +36,11 @@ rings.
   orbit map sends the universal point `x` of `G` to `x • c`.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_ofHom_crossedCocycleOrbitHom_comp` computes the
   orbit map on points.
+* `CategoryTheory.Functor.CorepresentableBy.crossedCocycleOrbitHom_smul` compares the orbit maps of
+  gauge equivalent crossed cocycles. They have the same image, the orbit, by
+  `CategoryTheory.Functor.CorepresentableBy.range_comap_crossedCocycleOrbitHom_eq_of_mem_orbit`.
+* `CategoryTheory.Functor.CorepresentableBy.finiteType_of_crossedCocycle` states that the scheme of
+  crossed cocycles of a finite monoid with values in a group of finite type is of finite type.
 -/
 
 public section
@@ -193,5 +199,87 @@ theorem homEquiv_ofHom_crossedCocycleOrbitHom_comp (c : CrossedCocycle (pointsAc
     rw [CrossedCocycle.map_smul, hg, map_mapCocycle]
   exact hm.trans ((congrArg (CrossedCocycle.map (AlgHom.mapValue g.hom)
     (mapValue_pointsAction ρ g.hom)) (e.homEquiv_ofHom_crossedCocycleOrbitHom c)).trans hs)
+
+/-- The composite of the orbit map of `c` with a point `g` of `G(S)` classifies the crossed cocycle
+`g • c`. -/
+theorem comp_crossedCocycleOrbitHom (c : CrossedCocycle (pointsAction ρ R)) {S : Type v}
+    [CommRing S] [Algebra R S] (g : H →ₐ[R] S) :
+    g.comp (e.crossedCocycleOrbitHom c) =
+      ((e.homEquiv (Y := .of R S)).symm (toConv g • mapCocycle c S)).hom :=
+  congrArg CommAlgCat.Hom.hom ((Equiv.eq_symm_apply _).2
+    (e.homEquiv_ofHom_crossedCocycleOrbitHom_comp c (S := .of R S) (CommAlgCat.ofHom g)))
+
+/-- The orbit map of a gauge transform `g • c` is the orbit map of `c` after the right translation
+of `G` by `g`. -/
+theorem crossedCocycleOrbitHom_smul (g : WithConv (H →ₐ[R] R))
+    (c : CrossedCocycle (pointsAction ρ R)) :
+    e.crossedCocycleOrbitHom (g • c) =
+      (toConv (AlgHom.id R H) * AlgHom.mapValue (Algebra.ofId R H) g).ofConv.comp
+        (e.crossedCocycleOrbitHom c) := by
+  have h₁ := e.homEquiv_ofHom_crossedCocycleOrbitHom_comp (g • c)
+    (S := .of R H) (CommAlgCat.ofHom (AlgHom.id R H))
+  have h₂ := e.homEquiv_ofHom_crossedCocycleOrbitHom_comp c (S := .of R H)
+    (CommAlgCat.ofHom (toConv (AlgHom.id R H) * AlgHom.mapValue (Algebra.ofId R H) g).ofConv)
+  have h₃ : toConv (AlgHom.id R H) • mapCocycle (g • c) H =
+      (toConv (AlgHom.id R H) * AlgHom.mapValue (Algebra.ofId R H) g) • mapCocycle c H := by
+    rw [mapCocycle_smul, smul_smul]
+  exact congrArg CommAlgCat.Hom.hom (e.homEquiv.injective (h₁.trans (h₃.trans h₂.symm)))
+
+/-- The orbits of two gauge equivalent crossed cocycles are the same subset of the scheme of
+crossed cocycles. -/
+theorem range_comap_crossedCocycleOrbitHom_eq_of_mem_orbit
+    {c c' : CrossedCocycle (pointsAction ρ R)}
+    (h : c' ∈ MulAction.orbit (WithConv (H →ₐ[R] R)) c) :
+    Set.range (PrimeSpectrum.comap (e.crossedCocycleOrbitHom c' : A →+* H)) =
+      Set.range (PrimeSpectrum.comap (e.crossedCocycleOrbitHom c : A →+* H)) := by
+  have hsub (g : WithConv (H →ₐ[R] R)) (c : CrossedCocycle (pointsAction ρ R)) :
+      Set.range (PrimeSpectrum.comap (e.crossedCocycleOrbitHom (g • c) : A →+* H)) ⊆
+        Set.range (PrimeSpectrum.comap (e.crossedCocycleOrbitHom c : A →+* H)) := by
+    rintro _ ⟨x, rfl⟩
+    rw [crossedCocycleOrbitHom_smul]
+    exact ⟨_, (PrimeSpectrum.comap_comp_apply (e.crossedCocycleOrbitHom c : A →+* H)
+      ((toConv (AlgHom.id R H) * AlgHom.mapValue (Algebra.ofId R H) g).ofConv : H →+* H) x).symm⟩
+  obtain ⟨g, rfl⟩ := h
+  refine (hsub g c).antisymm ?_
+  have h := hsub g⁻¹ (g • c)
+  rwa [inv_smul_smul] at h
+
+include e in
+/-- **The scheme of crossed cocycles of a finite monoid is of finite type.** If `H` is of finite
+type over `R` and `A` represents the crossed cocycles of a finite monoid `Θ` with values in
+`Spec H`, then `A` is of finite type over `R`. The values of the universal crossed cocycle on
+generators of `H` generate `A`. -/
+theorem finiteType_of_crossedCocycle [Finite Θ] [Algebra.FiniteType R H] :
+    Algebra.FiniteType R A := by
+  obtain ⟨T, hT⟩ := Algebra.FiniteType.out (R := R) (A := H)
+  let c : CrossedCocycle (pointsAction ρ A) := e.homEquiv (𝟙 A)
+  let U : Set A := ⋃ θ, (c θ).ofConv '' T
+  let B := Algebra.adjoin R U
+  have hB (θ : Θ) (h : H) : (c θ).ofConv h ∈ B := by
+    have h₁ : (⊤ : Subalgebra R H).map (c θ).ofConv ≤ B := by
+      rw [← hT, AlgHom.map_adjoin]
+      exact Algebra.adjoin_mono (Set.subset_iUnion (fun θ ↦ (c θ).ofConv '' (T : Set H)) θ)
+    exact h₁ ⟨h, trivial, rfl⟩
+  let x (θ : Θ) : WithConv (H →ₐ[R] B) := toConv ((c θ).ofConv.codRestrict B (hB θ))
+  have hx (θ : Θ) : AlgHom.mapValue B.val (x θ) = c θ := by
+    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.val_comp_codRestrict, toConv_ofConv]
+  -- The universal crossed cocycle has values in `B`.
+  let c' : CrossedCocycle (pointsAction ρ B) := ⟨x, fun θ η ↦
+    AlgHom.mapValue_injective (φ := B.val) Subtype.val_injective <| by
+      rw [map_mul, mapValue_pointsAction, hx, hx, hx, c.apply_mul]⟩
+  let f : A ⟶ .of R B := (e.homEquiv (Y := .of R B)).symm c'
+  have hf : f ≫ CommAlgCat.ofHom B.val = 𝟙 A := by
+    let m : CrossedCocycle (pointsAction ρ B) → CrossedCocycle (pointsAction ρ A) :=
+      CrossedCocycle.map (AlgHom.mapValue B.val) (mapValue_pointsAction ρ B.val)
+    -- The value of the functor at `B.val` is `CrossedCocycle.map`, by definition of the functor.
+    have h₁ : e.homEquiv (f ≫ CommAlgCat.ofHom B.val) = m (e.homEquiv f) := e.homEquiv_comp _ f
+    have h₂ : e.homEquiv f = c' := (e.homEquiv (Y := .of R B)).apply_symm_apply c'
+    have h₃ : m c' = c := CrossedCocycle.ext fun θ ↦
+      (CrossedCocycle.map_apply _ _ c' θ).trans (hx θ)
+    exact e.homEquiv.injective (h₁.trans ((congrArg m h₂).trans h₃))
+  refine ⟨Subalgebra.fg_def.2 ⟨U, Set.finite_iUnion fun θ ↦ T.finite_toSet.image _,
+    top_unique fun a _ ↦ ?_⟩⟩
+  have ha : (f.hom a : A) = a := congrArg (fun g : A ⟶ A ↦ g.hom a) hf
+  exact ha ▸ (f.hom a).property
 
 end CategoryTheory.Functor.CorepresentableBy

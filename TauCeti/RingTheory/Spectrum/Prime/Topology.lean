@@ -35,7 +35,9 @@ nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. Conv
 Noetherian ring `A` with `A / (a)` reduced, `a` is a nonzerodivisor as soon as `D(a)` is dense
 (`PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`). Over a discrete valuation ring this is
 the affine case of flatness of a scheme with reduced special fibre and dense generic fibre. A basic
-open set `D(f)` is the whole spectrum exactly when `f` is a unit.
+open set `D(f)` is the whole spectrum exactly when `f` is a unit. More generally, the map on prime
+spectra of a ring homomorphism `f` has its image in `D(a)` exactly when `f a` is a unit
+(`PrimeSpectrum.range_comap_subset_basicOpen_iff`).
 
 An idempotent has empty basic open set exactly when it is zero
 (`PrimeSpectrum.basicOpen_eq_bot_iff_of_isIdempotentElem`), since an idempotent lying in every
@@ -294,6 +296,13 @@ theorem basicOpen_eq_bot_iff_of_isIdempotentElem {e : R} (he : IsIdempotentElem 
 theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
   simpa only [ciSup_const, Set.range_const, Ideal.span_singleton_eq_top] using
     iSup_basicOpen_eq_top_iff (f := fun _ : Unit ↦ f)
+
+/-- The map on prime spectra of a ring homomorphism `f` has its image in the basic open set `D(a)`
+if and only if `f a` is a unit. -/
+theorem range_comap_subset_basicOpen_iff {S : Type*} [CommRing S] (f : R →+* S) (a : R) :
+    Set.range (comap f) ⊆ basicOpen a ↔ IsUnit (f a) := by
+  rw [← basicOpen_eq_top_iff, ← comap_basicOpen, ← top_le_iff, Set.range_subset_iff]
+  exact ⟨fun h x _ ↦ h x, fun h x ↦ h trivial⟩
 
 /-- **Specialization into the locus over the Jacobson radical.** Let `f : X → Spec S` be a closed
 map and `J` an ideal of `S` contained in the Jacobson radical. Every point of `X` specializes to a
