@@ -40,14 +40,12 @@ theorem exists_weierstrassIsogeny (hN : (N : K) ≠ 0) :
         (φ : Isogeny W.toAffine V.toAffine),
       e.hom ≫ Q.π = φ.toProjModelHom.hom ≫ d.hom ∧ IsAddCyclic φ.ker ∧ Nat.card φ.ker = N ∧
         (Scheme.ΓSpecIso (.of K)).hom E.j = W.j ∧
-        (Scheme.ΓSpecIso (.of K)).hom
-          (Q.toEllipticCurveGeom Q.nonempty_pointedWeierstrassAtlas_of_field).j = V.j ∧
+        (Scheme.ΓSpecIso (.of K)).hom Q.toEllipticCurveGeom.j = V.j ∧
         e.hom ≫ E.structureMap = W.projModelOver ∧ W.projModelZero ≫ e.hom = E.zero ∧
         d.hom ≫ Q.structureMap = V.projModelOver ∧ V.projModelZero ≫ d.hom = Q.zero := by
   obtain ⟨P, hP, hgen⟩ := Q.exists_generator_kernel h hN
   obtain ⟨W, _, e, b, he, he0, heJ, heb⟩ := exists_iso_projModel_with_points E
-  obtain ⟨V, _, d, _, hd, hd0, hdJ, _⟩ := exists_iso_projModel_with_points
-    (Q.toEllipticCurveGeom Q.nonempty_pointedWeierstrassAtlas_of_field)
+  obtain ⟨V, _, d, _, hd, hd0, hdJ, _⟩ := exists_iso_projModel_with_points Q.toEllipticCurveGeom
   -- The exposed definition of toEllipticCurveGeom uses the carrier, structure map and
   -- zero section of Q. Retype d and its identities so they compose directly with Q.π.
   change V.projModel ≅ Q.carrier at d
