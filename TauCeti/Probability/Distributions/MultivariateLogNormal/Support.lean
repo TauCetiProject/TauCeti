@@ -16,8 +16,9 @@ import Mathlib.MeasureTheory.Function.Jacobian
 
 For every matrix `S` as log-covariance, the multivariate log-normal law is concentrated on the
 coordinatewise exponential of the affine space `m + range S`. If `S` is positive semidefinite,
-its topological support is the ambient closure of this image. The closure matters: exponentiation can approach the
-boundary of the positive orthant along unbounded sequences in the Gaussian affine space.
+its topological support is the ambient closure of this image. The closure matters: exponentiation
+can approach the boundary of the positive orthant along unbounded sequences in the Gaussian affine
+space.
 
 When `S` is not positive definite, the law is singular relative to ambient Euclidean volume.
 This includes the Dirac fallback at invalid covariances. The proof transports a Gaussian
