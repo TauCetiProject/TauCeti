@@ -8,6 +8,9 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.BaseChange
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Trivial
 
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.Units
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
+
 /-!
 # Global sections of the presentation limit are `A`
 
@@ -53,6 +56,8 @@ itself an isomorphism.
   sections over a rational open are determined by their composites with the canonical map.
 * `TauCeti.ValuationSpectrum.isIso_toPresentationLimit_top` : on the whole spectrum the canonical
   map is an isomorphism.
+* `TauCeti.ValuationSpectrum.isUnit_natCast_presentationLimit_iff` : for any Huber ring `A`, a
+  natural number is a unit in the sections over `V` exactly when it vanishes at no point of `V`.
 
 ## References
 
@@ -69,6 +74,34 @@ universe v
 namespace TauCeti.ValuationSpectrum
 
 open TauCeti.Huber TauCeti.Huber.PairOfDefinition
+
+/-! ### Natural numbers as sections over an open -/
+
+/-- **A natural number is a unit in the sections over `V` exactly when it vanishes at no point of
+`V`**, that is, when it lies outside the support of every point. No sheaf condition is needed: the
+criterion holds on each rational subset, and units of the limit are detected there. -/
+theorem isUnit_natCast_presentationLimit_iff {A : Type v} [CommRing A] [TopologicalSpace A]
+    [IsTopologicalRing A] {P : PairOfDefinition A} {Aplus : Subring A} {V : Opens ↥(spa Aplus)}
+    (hP : P.ringOfDefinition ≤ Aplus) (hAplus : ∀ ⦃a⦄, a ∈ Aplus → IsPowerBounded a) (n : ℕ) :
+    IsUnit (n : presentationLimit (P := P) Aplus V) ↔ ∀ x ∈ V, (n : A) ∉ x.val.supp := by
+  have key (i : PresentationIndex (P := P) Aplus V) :
+      IsUnit ((presentationLimitπToPresentation (P := P) Aplus V i).hom.val n) ↔
+        ∀ v ∈ rationalSubset Aplus i.pres.num i.pres.den, (n : A) ∉ supp v := by
+    let _ := locUniformSpace P i.pres.num i.pres.den _ i.pres.hasDenominatorPower
+    have _ := isUniformAddGroup_locUniformSpace P i.pres.num i.pres.den _ i.pres.hasDenominatorPower
+    have _ := isTopologicalRing_locUniformSpace P i.pres.num i.pres.den _ i.pres.hasDenominatorPower
+    have h := isUnit_toCompletionLoc_iff_forall_notMem_supp P Aplus hP hAplus _ _ _
+      i.pres.hasDenominatorPower (n : A)
+    rw [map_natCast] at h
+    let e := (Presentation.completionLocObjCommRingCatIso i.pres).commRingCatIsoToRingEquiv
+    have he : e ((presentationLimitπToPresentation (P := P) Aplus V i).hom.val n) = n :=
+      (congrArg e (map_natCast _ n)).trans (map_natCast e n)
+    exact (isUnit_map_iff e _).symm.trans (he ▸ h)
+  rw [isUnit_presentationLimit_iff]
+  refine ⟨fun h x hx ↦ ?_, fun h i ↦ (key i).mpr fun v hv ↦ ?_⟩
+  · obtain ⟨q, hq, hxq, hqV⟩ := exists_presentation_mem_spaBasicOpen_le P hx
+    exact (key ⟨q, hq, hqV⟩).mp (h _) x.val (mem_spaBasicOpen.mp hxq)
+  · exact h ⟨v, rationalSubset_subset_spa _ _ _ hv⟩ (i.le_open (mem_spaBasicOpen.mpr hv))
 
 variable {A : Type v} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [CompleteSpace A] [T0Space A] {P : PairOfDefinition A}

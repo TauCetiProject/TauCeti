@@ -63,6 +63,8 @@ projection `q` and its universal property among presheafed spaces do not need it
 
 ## Main results
 
+* `TauCeti.FarguesFontaine.isUnit_natCast_spaY` and `TauCeti.FarguesFontaine.isUnit_natCast_spaX`:
+  `p` is a unit in the sections of `𝒪_𝒴` and `𝒪_𝒳` over every open.
 * `TauCeti.FarguesFontaine.spaYFrobenius_toHom_comp_quotientPresheafedHom`: `q ∘ φ = q` as
   morphisms of presheafed spaces.
 * `TauCeti.FarguesFontaine.isOpenImmersion_ofRestrict_comp_quotientPresheafedHom`: `V → 𝒳` is an
@@ -131,9 +133,42 @@ theorem spaYPreAdicSpace_presheaf :
     (spaYPreAdicSpace P hI).toPresheafedSpace.presheaf = spaYPresheaf P ϖ :=
   (rfl)
 
+variable {P} in
+include hI in
+/-- **`p` is invertible on `𝒴`**: it is a unit in the ring `𝒪_𝒴(V)` for every open `V ⊆ 𝒴`, since no
+point of `𝒴 = D(p) ∩ D([ϖ])` vanishes on `p`. -/
+theorem isUnit_natCast_spaY (V : Opens (spaY p ϖ)) :
+    IsUnit (p : ((spaYPresheaf P ϖ).obj (op V)).obj) := by
+  have := hI.isLinearTopology
+  have hb ⦃a : WittVector p R⦄ (_ : a ∈ (⊤ : Subring (WittVector p R))) : IsPowerBounded a :=
+    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
+  rw [spaYPresheaf_obj, presentationLimitPresheaf_obj]
+  refine (isUnit_natCast_presentationLimit_iff le_top hb p).mpr ?_
+  rintro _ ⟨y, -, rfl⟩
+  rw [spaYInclusion_apply_val]
+  exact ((mem_spaY_iff p ϖ _).mp y.property).right.left
+
 /-! ### Frobenius on `𝒴` -/
 
 variable [CharP R p] [PerfectRing R p]
+
+variable {P} in
+/-- **`p` is invertible on `𝒳`**: it is a unit in the ring `𝒪_𝒳(U)` for every open `U ⊆ 𝒳`, as its
+inverse in `𝒪_𝒴(q⁻¹U)` is Frobenius-invariant. -/
+theorem isUnit_natCast_spaX (U : Opens (spaX hI)) :
+    IsUnit (p : ((spaXPresheaf P hI).obj (op U)).obj) := by
+  let ι := ((spaXPresheafι P hI).app (op U)).hom.val
+  let φ := ((pushforwardSpaYPresheafFrobenius P hI).app (op U)).hom.val
+  obtain ⟨w, hw⟩ := (isUnit_natCast_spaY hI
+    ((Opens.map (quotientTopHom hI)).obj U)).exists_right_inv
+  have hφ : φ w = w := by
+    refine (isUnit_natCast_spaY hI _).mul_left_cancel ?_
+    refine (congrArg (· * φ w) (map_natCast φ p).symm).trans ?_
+    exact ((map_mul φ _ w).symm.trans ((congrArg φ hw).trans (map_one φ))).trans hw.symm
+  obtain ⟨x, hx⟩ : w ∈ Set.range ι := (range_spaXPresheafι_app P hI (op U)).ge hφ
+  refine .of_mul_eq_one x ((isClosedEmbedding_spaXPresheafι_app P hI (op U)).injective ?_)
+  exact (map_mul ι _ x).trans ((congrArg₂ (· * ·) (map_natCast ι p) hx).trans
+    (hw.trans (map_one ι).symm))
 
 /-- Witt Frobenius on `𝒴` as a morphism of presheafed spaces: `v ↦ v ∘ φ` on points, and
 `spaYPresheafFrobenius` on sections. It underlies the morphism of pre-adic spaces
