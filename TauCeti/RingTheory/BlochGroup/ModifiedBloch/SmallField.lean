@@ -74,11 +74,10 @@ private theorem mk_of_zero_zmod_two_ne_zero :
   let s : OnePoint (ZMod 2) → ZMod 3 := fun X => X.elim (-1) fun x => if x = 0 then 1 else 0
   have hs (X Y : OnePoint (ZMod 2)) (h : IsProjFiveTermAdmissible X Y) :
       FreeAddCommGroup.lift s (projFiveTerm X Y) = 0 :=
-    lift_projFiveTerm_eq_zero (c := 1) (by simp [s]) (by simp [s]) (by decide)
-      (fun x hx => by
-        obtain rfl := (by decide : ∀ x : ZMod 2, x ≠ 0 → x = 1) x hx
-        simp [s])
+    lift_projFiveTerm_eq_zero (by simp [s]) (by simp [s])
       (by simp only [s, OnePoint.elim_some]; decide)
+      (fun x hx hx1 => absurd ((by decide : ∀ x : ZMod 2, x ≠ 0 → x = 1) x hx) hx1)
+      (fun x hx hx1 => absurd ((by decide : ∀ x : ZMod 2, x ≠ 0 → x = 1) x hx) hx1)
       (fun x y hxy => absurd (isFiveTermAdmissible_iff_ne.1 hxy)
         ((by decide : ∀ x y : ZMod 2, ¬(x ≠ 0 ∧ x ≠ 1 ∧ y ≠ 0 ∧ y ≠ 1 ∧ x ≠ y)) x y)) h
   intro h
