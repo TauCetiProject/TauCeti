@@ -81,12 +81,14 @@ theorem integralFormPositiveSpan_def (m : M) :
     integralFormPositiveSpan D K m =
       (Submodule.span (integralFormPositive D K) {m}).restrictScalars ℤ[T;T⁻¹] := (rfl)
 
+/-- The elements of `U_A^+ m` are the `u m` with `u ∈ U_A^+`. -/
 theorem mem_integralFormPositiveSpan {m z : M} :
     z ∈ integralFormPositiveSpan D K m ↔ ∃ u ∈ integralFormPositive D K, u • m = z := by
   rw [integralFormPositiveSpan_def, Submodule.restrictScalars_mem, Submodule.mem_span_singleton,
     Subtype.exists]
   simp only [Subalgebra.smul_def, exists_prop]
 
+/-- `U_A^+ m` is stable under `U_A^+`. -/
 theorem smul_mem_integralFormPositiveSpan {m z : M} {u : U} (hu : u ∈ integralFormPositive D K)
     (hz : z ∈ integralFormPositiveSpan D K m) : u • z ∈ integralFormPositiveSpan D K m :=
   Submodule.smul_mem (Submodule.span (integralFormPositive D K) {m}) ⟨u, hu⟩ hz
@@ -172,25 +174,6 @@ theorem smul_mem_integralFormPositiveSpan_of_mem_integralFormTorus
   smul_mem_integralFormPositiveSpan_of_forall_weight hm
     (fun hy => exists_smul_eq_of_mem_integralFormTorus hy ht) hz
 
-omit [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D v) M] in
-/-- The binomials `[Kᵢ; c choose n]` in the parameter `vᵢ` act on weight vectors by scalars in
-`ℤ[v, v⁻¹]`. -/
-private theorem exists_toralBinomial_simpleTorus_smul_eq_smul (i : ι) (c : ℤ) (n : ℕ)
-    (hm : m ∈ weightSpace D v M lam) :
-    ∃ a : ℤ[T;T⁻¹], toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c n • m =
-      algebraMap ℤ[T;T⁻¹] K a • m := by
-  rw [D.simpleTorus_def]
-  exact exists_toralBinomial_pow_smul_eq hm _ _ c n
-
-/-- Either one of `Eᵢ^(k)` and `Fᵢ^(n)` is `0`, or Lusztig's commutation formula applies to them. -/
-private theorem quantumDividedPower_cases (i : ι) (k n : ℕ) :
-    E^(i, k) = 0 ∨ F^(i, n) = 0 ∨ quantumFactorial (v ^ D.symmetrizer i) (max k n) ≠ 0 := by
-  by_cases hk : quantumFactorial (v ^ D.symmetrizer i) k = 0
-  · exact .inl (by rw [quantumDividedPower_def, hk, inv_zero, zero_smul])
-  by_cases hn : quantumFactorial (v ^ D.symmetrizer i) n = 0
-  · exact .inr (.inl (by rw [quantumDividedPower_def, hn, inv_zero, zero_smul]))
-  · exact .inr (.inr (by rcases max_choice k n with h | h <;> rwa [h]))
-
 /-! ### Stability under the divided powers of `Fᵢ` -/
 
 /-- Let `z` be a weight vector and `N` a submodule stable under the `Eᵢ^(k)`. If `N` contains the
@@ -201,7 +184,7 @@ private theorem quantumDividedPower_f_smul_e_smul_mem (i : ι)
     F^(i, n) • E^(i, k) • m ∈ N := by
   induction n using Nat.strong_induction_on generalizing k with
   | _ n ih =>
-  rcases quantumDividedPower_cases (D := D) (K := K) i k n with h0 | h0 | h0
+  rcases quantumDividedPower_cases D v i k n with h0 | h0 | h0
   · rw [h0, zero_smul, smul_zero]
     exact zero_mem _
   · rw [h0, zero_smul]
@@ -212,9 +195,9 @@ private theorem quantumDividedPower_f_smul_e_smul_mem (i : ι)
   rw [← sub_eq_iff_eq_add'] at h
   rw [← h]
   refine sub_mem (hN k _ (hmN n)) (sum_mem fun t ht => ?_)
-  obtain ⟨a, ha⟩ := exists_toralBinomial_simpleTorus_smul_eq_smul i
+  obtain ⟨a, ha⟩ := exists_toralBinomial_simpleTorus_smul_eq
+    (quantumDividedPower_e_smul_mem_weightSpace hm i (k - (t + 1)) _) i
     (2 * ((t + 1 : ℕ) : ℤ) - k - n) (t + 1)
-    (quantumDividedPower_e_smul_mem_weightSpace hm i (k - (t + 1)) _)
   have : IsScalarTower ℤ[T;T⁻¹] K M := .to₁₂₄ _ _ U _
   rw [ha, algebraMap_smul, smul_comm]
   exact Submodule.smul_mem _ a (ih _ (by have := mem_range.1 ht; omega) _)
@@ -280,7 +263,7 @@ theorem integralFormPositiveSpan_quantumDividedPower_f_smul
     beta_reduce
     rw [← mul_smul]
     rcases eq_or_ne j i with rfl | hji
-    · rcases quantumDividedPower_cases (D := D) (K := K) j k n with h | h | h
+    · rcases quantumDividedPower_cases D v j k n with h | h | h
       · rw [h, zero_mul, zero_smul]
         exact zero_mem _
       · rw [h, mul_zero, zero_smul]
@@ -289,7 +272,7 @@ theorem integralFormPositiveSpan_quantumDividedPower_f_smul
       refine sum_mem fun t _ => ?_
       rw [mul_smul, mul_smul]
       exact hmem _ (smul_mem_integralFormPositiveSpan_of_forall_weight hm
-        (fun hy => exists_toralBinomial_simpleTorus_smul_eq_smul j _ t hy)
+        (fun hy => exists_toralBinomial_simpleTorus_smul_eq hy j _ t)
         (quantumDividedPower_e_smul_mem_integralFormPositiveSpan j _ hz))
     · rw [quantumDividedPower_e_mul_quantumDividedPower_f_of_ne hji, mul_smul]
       exact hmem n (quantumDividedPower_e_smul_mem_integralFormPositiveSpan j k hz)

@@ -29,6 +29,7 @@ the two resulting families with the toral binomial identity
   `[n+1]_(qᵢ)! ≠ 0`.
 * `quantumDividedPower_e_mul_quantumDividedPower_f`: Lusztig's formula, when
   `[max a b]_(qᵢ)! ≠ 0`.
+* `quantumDividedPower_cases`: if this condition fails, then `Eᵢ^(a) = 0` or `Fᵢ^(b) = 0`.
 
 ## References
 
@@ -185,6 +186,18 @@ theorem quantumDividedPower_e_mul_quantumDividedPower_f (a b : ℕ)
   ext t
   simp only [mem_filter, mem_range]
   omega
+
+variable (D q) in
+/-- Either one of `Eᵢ^(a)` and `Fᵢ^(b)` is `0`, or `[max a b]_(qᵢ)! ≠ 0` and Lusztig's commutation
+formula applies to them. -/
+theorem quantumDividedPower_cases (a b : ℕ) :
+    quantumDividedPower qᵢ (e D q i) a = 0 ∨ quantumDividedPower qᵢ (f D q i) b = 0 ∨
+      quantumFactorial qᵢ (max a b) ≠ 0 := by
+  by_cases ha : quantumFactorial qᵢ a = 0
+  · exact .inl (quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero ha _)
+  by_cases hb : quantumFactorial qᵢ b = 0
+  · exact .inr (.inl (quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero hb _))
+  · exact .inr (.inr (by rcases max_choice a b with h | h <;> rwa [h]))
 
 end QuantizedEnvelopingAlgebra
 

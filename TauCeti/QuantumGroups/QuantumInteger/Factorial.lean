@@ -376,13 +376,18 @@ theorem quantumFactorial_smul_quantumDividedPower {q : K} {n : ℕ}
     quantumFactorial q n • quantumDividedPower q x n = x ^ n := by
   rw [quantumDividedPower_def, smul_smul, mul_inv_cancel₀ hn, one_smul]
 
+/-- The divided powers `x^(n)` are `0` if `[n]_q! = 0`, by the convention `0⁻¹ = 0`. -/
+theorem quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero {q : K} {n : ℕ}
+    (h : quantumFactorial q n = 0) (x : A) : quantumDividedPower q x n = 0 := by
+  rw [quantumDividedPower_def, h, inv_zero, zero_smul]
+
 /-- An element of a module killed by the divided power `x^(N)` is killed by the divided powers
 `x^(n)`, `n ≥ N`. This includes the case `[N]_q! = 0`, in which all of them are `0`. -/
 theorem quantumDividedPower_smul_eq_zero_mono {M : Type*} [AddCommMonoid M] [Module K M]
     [Module A M] [IsScalarTower K A M] {q : K} {x : A} {m : M} {N n : ℕ}
     (h : quantumDividedPower q x N • m = 0) (hn : N ≤ n) : quantumDividedPower q x n • m = 0 := by
   by_cases h0 : quantumFactorial q n = 0
-  · rw [quantumDividedPower_def, h0, inv_zero, zero_smul, zero_smul]
+  · rw [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero h0, zero_smul]
   · refine quantumDividedPower_smul_eq_zero_of_le ?_ hn q
     rw [← quantumFactorial_smul_quantumDividedPower (quantumFactorial_ne_zero_of_le hn h0) x,
       smul_assoc, h, smul_zero]
