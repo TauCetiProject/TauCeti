@@ -166,16 +166,12 @@ def borelDoubleQuotientEquiv : BorelDoubleQuotient hq β hβl hβr ≃ₐ[K] U :
         (fun i ↦ by simp [borelDoubleTuple, borelDoubleQuotientHom_mk])
         (fun y ↦ by simp [borelDoubleTuple, borelDoubleQuotientHom_mk]))))
 
-/-- Composed with the quotient map, the isomorphism is the generator map `borelDoubleHom`. -/
+/-- Composed with the quotient map, the isomorphism is the generator map `borelDoubleHom`. So it
+sends the class of `a ⊗ b` to `a b`, by `borelDoubleHom_pure`. -/
 @[simp]
 theorem borelDoubleQuotientEquiv_mk (x : Double φ₀) :
     borelDoubleQuotientEquiv hq β hβl hβr (mkQ x) = borelDoubleHom hq β hβl hβr x :=
   borelDoubleQuotientHom_mk hq β hβl hβr x
-
-/-- The isomorphism sends the class of `a ⊗ b` to `a b`. -/
-theorem borelDoubleQuotientEquiv_mk_pure (a : positiveBorel D q) (b : negativeBorel D q) :
-    borelDoubleQuotientEquiv hq β hβl hβr (mkQ (Double.pure a b)) = a * b := by
-  rw [borelDoubleQuotientEquiv_mk, borelDoubleHom_pure]
 
 /-- The inverse isomorphism sends `Eᵢ` to the class of `Eᵢ ⊗ 1`. -/
 @[simp]
