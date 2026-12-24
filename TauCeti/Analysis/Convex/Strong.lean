@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Calculus.EulerHomogeneous
+import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.Calculus.SecondDerivative
 
@@ -79,6 +80,8 @@ strongly concave or convex there, by the one-dimensional second-derivative test 
   `m * ‖x - y‖ ^ 2`.
 * `StrongConvexOn.mul_norm_sub_le_norm_gradient_sub`: at two differentiable points of the domain,
   the norm of the gradient difference is at least `m * ‖x - y‖`.
+* `StrongConvexOn.mul_norm_sub_le_of_isMinOn`: the distance from a point to a minimizer is at most
+  `1 / m` times the norm of the derivative at the point.
 * `StrongConvexOn.add_convexOn`: a strongly convex function plus a convex function is strongly
   convex with the same modulus.
 * `StrongConcaveOn.add`, `StrongConcaveOn.smul`: the moduli of a sum add, and a nonnegative
@@ -348,6 +351,22 @@ theorem StrongConvexOn.mul_sub_le_norm_sq_of_hasFDerivWithinAt (hf : StrongConve
     (neg_le_neg (f'.le_opNorm _)).trans (neg_abs_le _)
   nlinarith [mul_nonneg hm (sub_nonneg.mpr ht), mul_nonneg hm (sub_nonneg.mpr hb),
     sq_nonneg (‖f'‖ - m * ‖y - x‖)]
+
+/-- **Distance to a minimizer.** If `f` is `m`-strongly convex on `s`, has derivative `f'` within
+`s` at `x ∈ s`, and attains its minimum on `s` at `y ∈ s`, then `m * ‖y - x‖ ≤ ‖f'‖`. No
+differentiability is needed at the minimizer. -/
+theorem StrongConvexOn.mul_norm_sub_le_of_isMinOn (hf : StrongConvexOn s m f) (hx : x ∈ s)
+    (hy : y ∈ s) (hmin : IsMinOn f s y) (hd : HasFDerivWithinAt f f' s x) :
+    m * ‖y - x‖ ≤ ‖f'‖ := by
+  have ht := hf.add_add_le_of_hasFDerivWithinAt hx hy hd
+  have hq := hf.mul_norm_sub_sq_le_sub_of_isMinOn hy hmin hx
+  have hb : -(‖f'‖ * ‖y - x‖) ≤ f' (y - x) :=
+    (neg_le_neg (f'.le_opNorm _)).trans (neg_abs_le _)
+  rcases (norm_nonneg (y - x)).eq_or_lt with h0 | h0
+  · rw [← h0, mul_zero]
+    exact norm_nonneg _
+  · refine le_of_mul_le_mul_right ?_ h0
+    nlinarith
 
 /-- **Tangent support for convex functions.** If `f` is convex on `s` and has derivative `f'`
 within `s` at a point `x ∈ s`, then `f` lies above its tangent hyperplane at `x` on `s`:
