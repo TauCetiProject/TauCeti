@@ -79,6 +79,10 @@ are strictly larger than `Kˣ`.
   For normal `L/K` it intertwines the action of `σ.restrictNormalHom g` with that of `g`
   (`TauCeti.embeddedUnitsEquivInvariants_restrictNormalHom_smul`, with the `simp` form
   `TauCeti.coe_embeddedUnitsInvariants_map_restrictNormalHom`).
+* `IsPrimitiveRoot.zmodToKummerCoeff`, `IsPrimitiveRoot.zmodCoeffToUnits`: for a primitive `n`-th
+  root of unity `ζ` of `K` and the trivial action on `ℤ/n`, the equivariant maps `ℤ/n → μₙ` and
+  `ℤ/n → (Kˢ)ˣ`, `k ↦ ζ ^ k`. The first is bijective
+  (`IsPrimitiveRoot.zmodToKummerCoeff_bijective`).
 
 ## Main results
 
@@ -567,5 +571,78 @@ theorem embeddedUnitsEquivInvariants_restrictNormalHom_smul [Normal K L]
   simp
 
 end Embedded
+
+/-! ### Trivial coefficients `ℤ/n` and a primitive `n`-th root of unity -/
+
+section PrimitiveRoot
+
+variable {K n} [NeZero n] {ζ : Kˣ} (hζ : IsPrimitiveRoot ζ n)
+  [DistribMulAction (AbsoluteGaloisGroup K) (ZMod n)]
+  (hZ : ∀ (g : AbsoluteGaloisGroup K) (x : ZMod n), g • x = x)
+
+/-- The equivariant isomorphism `ℤ/n → μₙ`, `k ↦ ζ ^ k`, for a primitive `n`-th root of unity `ζ`
+of `K` and the trivial action on `ℤ/n`, as an equivariant homomorphism. It is bijective by
+`IsPrimitiveRoot.zmodToKummerCoeff_bijective`. -/
+def _root_.IsPrimitiveRoot.zmodToKummerCoeff : ZMod n →+[AbsoluteGaloisGroup K] KummerCoeff K n :=
+  { (hζ.map_of_injective (Units.map_injective
+      (algebraMap K (SeparableClosure K)).injective)).zmodEquivRootsOfUnity.toAddMonoidHom with
+    map_smul' := fun g x ↦ by
+      rw [hZ]
+      exact (smul_kummerCoeff_eq_self (IsPrimitiveRoot.coe_units_iff.2 hζ) g _).symm }
+
+/-- The map `ℤ/n → μₙ` sends the class of an integer `k` to `ζ ^ k`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.coe_toMul_zmodToKummerCoeff_intCast (k : ℤ) :
+    ((hζ.zmodToKummerCoeff hZ (k : ZMod n)).toMul : (SeparableClosure K)ˣ) =
+      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom ζ ^ k :=
+  (hζ.map_of_injective (Units.map_injective
+    (algebraMap K (SeparableClosure K)).injective)).coe_zmodEquivRootsOfUnity_apply_intCast k
+
+/-- The map `ℤ/n → μₙ`, `k ↦ ζ ^ k`, is bijective. -/
+theorem _root_.IsPrimitiveRoot.zmodToKummerCoeff_bijective :
+    Function.Bijective (hζ.zmodToKummerCoeff hZ) :=
+  (hζ.map_of_injective (Units.map_injective
+    (algebraMap K (SeparableClosure K)).injective)).zmodEquivRootsOfUnity.bijective
+
+/-- The equivariant map `ℤ/n → (Kˢ)ˣ`, `k ↦ ζ ^ k`, for a primitive `n`-th root of unity `ζ` of
+`K` and the trivial action on `ℤ/n`. -/
+def _root_.IsPrimitiveRoot.zmodCoeffToUnits : ZMod n →+[AbsoluteGaloisGroup K] UnitsCoeff K :=
+  (kummerCoeffInclHom K n).comp (hζ.zmodToKummerCoeff hZ)
+
+/-- The map `ℤ/n → (Kˢ)ˣ` is the composite of `ℤ/n → μₙ` and the inclusion `μₙ ↪ (Kˢ)ˣ`, as an
+equivariant homomorphism. -/
+theorem _root_.IsPrimitiveRoot.zmodCoeffToUnits_eq_comp :
+    hζ.zmodCoeffToUnits hZ = (kummerCoeffInclHom K n).comp (hζ.zmodToKummerCoeff hZ) :=
+  (rfl)
+
+/-- The value of `ℤ/n → (Kˢ)ˣ` at `x` is the value of `ℤ/n → μₙ` at `x`, read in `(Kˢ)ˣ`. -/
+-- Not `@[simp]`: the normal form is the power of `ζ` in `toMul_zmodCoeffToUnits_intCast`.
+theorem _root_.IsPrimitiveRoot.zmodCoeffToUnits_apply (x : ZMod n) :
+    hζ.zmodCoeffToUnits hZ x = kummerCoeffIncl K n (hζ.zmodToKummerCoeff hZ x) := by
+  rw [hζ.zmodCoeffToUnits_eq_comp hZ, DistribMulActionHom.comp_apply, kummerCoeffInclHom_apply]
+
+/-- The map `ℤ/n → (Kˢ)ˣ` sends the class of an integer `k` to `ζ ^ k`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.toMul_zmodCoeffToUnits_intCast (k : ℤ) :
+    (hζ.zmodCoeffToUnits hZ (k : ZMod n)).toMul =
+      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom ζ ^ k :=
+  (congrArg Additive.toMul (hζ.zmodCoeffToUnits_apply hZ k)).trans
+    ((toMul_kummerCoeffIncl K n _).trans (hζ.coe_toMul_zmodToKummerCoeff_intCast hZ k))
+
+/-- The map `ℤ/n → (Kˢ)ˣ` sends `1` to `ζ`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.toMul_zmodCoeffToUnits_one :
+    (hζ.zmodCoeffToUnits hZ 1).toMul =
+      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom ζ := by
+  have h := hζ.toMul_zmodCoeffToUnits_intCast hZ 1
+  rwa [Int.cast_one, zpow_one] at h
+
+/-- The map `ℤ/n → (Kˢ)ˣ`, `k ↦ ζ ^ k`, is injective. -/
+theorem _root_.IsPrimitiveRoot.zmodCoeffToUnits_injective :
+    Function.Injective (hζ.zmodCoeffToUnits hZ) :=
+  fun _ _ h ↦ (hζ.zmodToKummerCoeff_bijective hZ).injective <| kummerCoeffIncl_injective K n <|
+    (hζ.zmodCoeffToUnits_apply hZ _).symm.trans (h.trans (hζ.zmodCoeffToUnits_apply hZ _))
+
+end PrimitiveRoot
 
 end TauCeti
