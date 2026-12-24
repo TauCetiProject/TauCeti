@@ -8,11 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Log.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
-import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # The logarithm of the norm is subharmonic
@@ -22,10 +21,9 @@ origin the Laplacian of `x ↦ log ‖x‖` is `(n - 2) / ‖x‖²` (`TauCeti.l
 which is nonnegative, so `x ↦ log ‖x - a‖` is a continuous subharmonic function on the complement
 of `a`; in the plane it is harmonic there. With the value `-∞` at the pole, that is, as the
 extended-real function `x ↦ log ‖x - a‖ₑ` (`ENNReal.log`), it is subharmonic on the whole space in
-the sense of `TauCeti.ESubharmonicOn`. The sub-mean-value inequality at the pole holds because the
-value there is `-∞`, and elsewhere it holds on the small spheres that avoid the pole; the local
-criterion `UpperSemicontinuousOn.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere` turns
-this into the inequality on every sphere, including those that enclose the pole.
+the sense of `TauCeti.ESubharmonicOn`, including on the spheres that enclose the pole. This is the
+case `f x = ‖x - a‖ ^ c` of the subharmonicity of the logarithm of a function with zeros,
+`TauCeti.eSubharmonicOn_log_ofReal`.
 
 This function is the basic example of a subharmonic function taking the value `-∞`. Its integral
 over the sphere of radius `r` about the pole is the surface measure of the unit sphere times
@@ -39,6 +37,7 @@ In dimension one `log |x|` is concave on each half-line and is not subharmonic, 
 
 ## Main declarations
 
+* `TauCeti.laplacian_log_norm_sub_nonneg`: the Laplacian of `x ↦ log ‖x - a‖` is nonnegative.
 * `TauCeti.subharmonicOn_log_norm_sub`: `x ↦ log ‖x - a‖` is subharmonic on the complement of
   `a`.
 * `TauCeti.eSubharmonicOn_log_eNorm_sub`: `x ↦ log ‖x - a‖ₑ`, equal to `-∞` at `a`, is
@@ -67,57 +66,52 @@ open InnerProductSpace Laplacian MeasureTheory Metric Set Filter Topology
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- In dimension at least two, `x ↦ log ‖x - a‖` is subharmonic on the complement of `a`: it is
-smooth there, with Laplacian `(dim E - 2) / ‖x - a‖² ≥ 0`. -/
-theorem subharmonicOn_log_norm_sub (hE : 2 ≤ Module.finrank ℝ E) (a : E) :
-    SubharmonicOn (fun x ↦ Real.log ‖x - a‖) {a}ᶜ := by
-  have hcont : ∀ x ∈ ({a}ᶜ : Set E), ContDiffAt ℝ 2 (fun y ↦ Real.log ‖y - a‖) x := fun x hx ↦
-    (Real.contDiffAt_log.2 (norm_ne_zero_iff.2 (sub_ne_zero.2 hx))).comp x
-      ((contDiffAt_norm ℝ (sub_ne_zero.2 hx)).comp x (contDiffAt_id.sub contDiffAt_const))
-  refine ContDiffOn.subharmonicOn_of_laplacian_nonneg (fun x hx ↦ (hcont x hx).contDiffWithinAt)
-    isOpen_compl_singleton fun x _ ↦ ?_
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- In dimension at least two, the Laplacian of `x ↦ log ‖x - a‖` is nonnegative: it is
+`(dim E - 2) / ‖x - a‖²` (`TauCeti.laplacian_log_norm`), and `0` at `a`. -/
+theorem laplacian_log_norm_sub_nonneg (hE : 2 ≤ Module.finrank ℝ E) (a x : E) :
+    0 ≤ Δ (fun y ↦ Real.log ‖y - a‖) x := by
   have hshift := congrFun (laplacian_comp_add_right (fun y : E ↦ Real.log ‖y‖) (-a)) x
   simp only [← sub_eq_add_neg] at hshift
   rw [hshift, laplacian_log_norm]
   have : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hE
   exact div_nonneg (by linarith) (sq_nonneg _)
 
+/-- In dimension at least two, `x ↦ log ‖x - a‖` is subharmonic on the complement of `a`: it is
+smooth there, with Laplacian `(dim E - 2) / ‖x - a‖² ≥ 0`. -/
+theorem subharmonicOn_log_norm_sub (hE : 2 ≤ Module.finrank ℝ E) (a : E) :
+    SubharmonicOn (fun x ↦ Real.log ‖x - a‖) {a}ᶜ :=
+  ContDiffOn.subharmonicOn_of_laplacian_nonneg
+    (fun _ hx ↦ (contDiffAt_log_norm_sub hx).contDiffWithinAt) isOpen_compl_singleton
+    fun x _ ↦ laplacian_log_norm_sub_nonneg hE a x
+
 /-- **Nonnegative multiples of the logarithm of the norm are subharmonic.** In dimension at least
 two and for `c ≥ 0`, the function `x ↦ c * log ‖x - a‖ₑ`, equal to `-∞` at `a` when `c > 0`, is
 subharmonic on every set in the sense of functions with values in `[-∞, ∞)`, including on the sets
-containing the pole. -/
+containing the pole. For `c > 0` it is `log (‖x - a‖ ^ c)`, an instance of
+`TauCeti.eSubharmonicOn_log_ofReal`. -/
 theorem eSubharmonicOn_mul_log_eNorm_sub (hE : 2 ≤ Module.finrank ℝ E) {c : ℝ} (hc : 0 ≤ c)
     (a : E) {U : Set E} : ESubharmonicOn (fun x ↦ (c : EReal) * ENNReal.log ‖x - a‖ₑ) U := by
   rcases hc.eq_or_lt with rfl | hc
   · simpa only [EReal.coe_zero, zero_mul] using eSubharmonicOn_const (E := E) EReal.zero_ne_top
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < Module.finrank ℝ E)
-  -- Off the pole, the function is the continuous subharmonic function `c * log ‖x - a‖`.
-  have hoff : ESubharmonicOn (fun x ↦ (c : EReal) * ENNReal.log ‖x - a‖ₑ) {a}ᶜ :=
-    ((subharmonicOn_log_norm_sub hE a).const_smul hc.le).eSubharmonicOn.congr fun x hx ↦ by
-      rw [ENNReal.log_enorm_of_ne_zero (sub_ne_zero.2 hx)]
-      simp only [Pi.smul_apply, smul_eq_mul, EReal.coe_mul]
-  have hcont : Continuous fun x ↦ (c : EReal) * ENNReal.log ‖x - a‖ₑ :=
-    (EReal.continuous_coe_mul c).comp
-      (ENNReal.continuous_log.comp (continuous_id.sub continuous_const).eNorm)
-  refine ESubharmonicOn.mono ?_ (subset_univ U)
-  have hbot : (c : EReal) * ENNReal.log ‖a - a‖ₑ = ⊥ := by
-    rw [sub_self, eNorm_zero, ENNReal.log_zero, EReal.coe_mul_bot_of_pos hc]
-  have hne : ∀ x ∈ univ, (c : EReal) * ENNReal.log ‖x - a‖ₑ ≠ ⊤ := fun x _ ↦ by
-    rcases eq_or_ne x a with rfl | hx
-    · rw [hbot]
-      exact bot_ne_top
-    · rw [ENNReal.log_enorm_of_ne_zero (sub_ne_zero.2 hx), ← EReal.coe_mul]
-      exact EReal.coe_ne_top _
-  refine (hcont.upperSemicontinuous.upperSemicontinuousOn univ)
-    |>.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere hne fun x _ ↦ ?_
-  rcases eq_or_ne x a with rfl | hx
-  · -- At the pole the value is `-∞`, below every sphere integral.
-    refine Frequently.of_forall fun r ↦ ?_
-    rw [hbot,
-      EReal.coe_mul_bot_of_pos (volume : Measure E).toSphere_real_univ_pos]
-    exact bot_le
-  · exact (hoff.eventually_mul_le_erealIntegral_toSphere
-      (isOpen_compl_singleton.mem_nhds hx)).frequently
+  -- `log (‖x - a‖ ^ c) = c * log ‖x - a‖` everywhere, both sides being `0` at `a`.
+  have hlog : (fun y ↦ Real.log (‖y - a‖ ^ c)) = c • fun y ↦ Real.log ‖y - a‖ := by
+    funext y
+    rcases eq_or_ne y a with rfl | hy
+    · simp [Real.zero_rpow hc.ne']
+    · simp [Real.log_rpow (norm_pos_iff.2 (sub_ne_zero.2 hy))]
+  have hne {x : E} (hx : 0 < ‖x - a‖ ^ c) : x ≠ a := by
+    rintro rfl
+    simp [Real.zero_rpow hc.ne'] at hx
+  refine (eSubharmonicOn_log_ofReal (f := fun x ↦ ‖x - a‖ ^ c) isOpen_univ
+    ((continuous_sub_right a).norm.rpow_const fun _ ↦ .inr hc.le).continuousOn
+    (fun x _ hx ↦ ?_) (fun x _ hx ↦ ?_) |>.congr fun x _ ↦ ?_).mono (subset_univ U)
+  · have hxa := sub_ne_zero.2 (hne hx)
+    exact ((contDiffAt_norm ℝ hxa).comp x (contDiffAt_id.sub contDiffAt_const)).rpow_const_of_ne
+      (norm_ne_zero_iff.2 hxa)
+  · rw [hlog, laplacian_smul c (contDiffAt_log_norm_sub (hne hx)), smul_eq_mul]
+    exact mul_nonneg hc.le (laplacian_log_norm_sub_nonneg hE a x)
+  · rw [← ofReal_norm, ← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hc.le, ENNReal.log_rpow]
 
 /-- **The logarithm of the norm is subharmonic.** In dimension at least two, the function
 `x ↦ log ‖x - a‖ₑ`, equal to `-∞` at `a`, is subharmonic on every set in the sense of functions
