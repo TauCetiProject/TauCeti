@@ -8,10 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Differential
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Differential
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Reductive.Toral
 
@@ -21,7 +23,8 @@ import TauCeti.Algebra.Lie.Reductive.Toral
 Let `T` be a split maximal torus of a reductive group `G` over an algebraically closed field of
 characteristic zero. The adjoint action of `T` decomposes `Lie G` into weight spaces. This file
 proves that the weight space of the trivial character is `Lie T` and that every root space is
-one-dimensional.
+one-dimensional. The dimension of a root space does not change under extension of the base field,
+so root spaces are lines over every field of characteristic zero.
 
 The Lie algebra of `G` is reductive, and `Lie T` is the sum of its centre and a Cartan subalgebra
 of its derived algebra, by the criterion of `LieHom.exists_isCartanSubalgebra_eq_comap`: tangent
@@ -167,8 +170,7 @@ theorem mem_adjointWeightSpace_one_iff
     have ht := (T.mem_toral_iff _).mpr ⟨e, rfl⟩
     exact LieSubalgebra.lie_eq_zero_of_mem ht hx
 
-/-- **Root spaces of a reductive group are one-dimensional.** -/
-theorem finrank_adjointWeightSpace_eq_one
+private theorem finrank_adjointWeightSpace_eq_one_of_isAlgClosed
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r) {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
     (hα : α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
@@ -188,5 +190,19 @@ theorem finrank_adjointWeightSpace_eq_one
   · rw [← hTC, mem_toral_iff]
     exact ⟨e, rfl⟩
   · exact Submodule.one_le_finrank_iff.mpr hα.2
+
+omit [IsAlgClosed k] in
+/-- **Root spaces of a reductive group are one-dimensional**, for a split maximal torus over a
+field of characteristic zero. -/
+theorem finrank_adjointWeightSpace_eq_one
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
+    (hα : α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
+    finrank k (Derivation.adjointWeightSpace T.coordinateMap.hom α) = 1 := by
+  let K := AlgebraicClosure k
+  rw [← T.finrank_adjointWeightSpace_baseChange K α]
+  refine (T.baseChange K).finrank_adjointWeightSpace_eq_one_of_isAlgClosed
+    (hH.baseChange (K := K)) ?_
+  rwa [T.nontrivialAdjointWeights_baseChange K]
 
 end TauCeti.SplitMaximalTorus
