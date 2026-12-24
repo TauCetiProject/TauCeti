@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Sign
 public import TauCeti.Probability.Bandit.PrefixSum
 public import TauCeti.Probability.Distributions.Exponential.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.Basic.Real.Sign
+import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Distributions.Exponential.SubExponential
 import TauCeti.Probability.Moments.SubGaussian.Basic
@@ -25,9 +28,9 @@ rewards of an arm from `TauCeti.Probability.Bandit.PrefixSum` on small cases.
   for the sum of the first `n` centred rewards, the proxy of a sum of `n` independent
   `c`-sub-Gaussian variables.
 * A weight may not read the reward of its own round. If every reward of the first arm lies at the
-  distance `d ≠ 0` from its mean, as for a Rademacher arm with `d = 1`, the weight `±1` given by
-  the sign of the deviation of the reward of round `0` turns the noise into the constant `d`,
-  which is sub-Gaussian for no variance proxy.
+  distance `d ≠ 0` from its mean, as for a Rademacher arm with `d = 1`, the weight given by the
+  sign of the deviation of the reward of round `0` turns the noise into the constant `d`, which is
+  sub-Gaussian for no variance proxy.
 * The hypothesis that the weights vanish off the sub-Gaussian set `s` cannot be dropped. If the
   policy plays in round `0` an arm whose centred reward is not `c`-sub-Gaussian, such as an arm
   with the exponential law of rate `1`, the weight `1` gives a noise that is not `c`-sub-Gaussian.
@@ -188,64 +191,41 @@ example {c : ℝ≥0} (ha : HasSubgaussianMGF (fun x ↦ x - mean ν a) c (ν a 
 
 /-! ### A weight that reads the reward of its own round -/
 
-/-- The weight at the arm `b` in round `t`: `1` if the reward of round `t` is at least the mean of
-`b`, and `-1` otherwise. It is measurable and has square `1`, but it reads round `t` itself. -/
-def signWeight (ν : ι → ProbabilityMeasure ℝ) (t : ℕ) (ω : ℕ → ι × ℝ) (b : ι) : ℝ :=
-  if mean ν b ≤ (ω t).2 then 1 else -1
+/-- The weight `Real.sign ((ω t).2 - mean ν b)` at the arm `b` in round `t` is measurable in the
+trajectory and has square at most `1`. -/
+example (t : ℕ) (b : ι) :
+    (Measurable fun ω : ℕ → ι × ℝ ↦ Real.sign ((ω t).2 - mean ν b)) ∧
+      ∀ ω : ℕ → ι × ℝ, Real.sign ((ω t).2 - mean ν b) ^ 2 ≤ 1 :=
+  ⟨measurable_real_sign.comp (by fun_prop),
+    fun _ ↦ (le_abs_self _).trans (Real.abs_sign_pow_le_one _ 2)⟩
 
 omit [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] in
-/-- Unfolding `signWeight`. -/
-theorem signWeight_def (t : ℕ) (ω : ℕ → ι × ℝ) (b : ι) :
-    signWeight ν t ω b = if mean ν b ≤ (ω t).2 then 1 else -1 :=
-  (rfl)
-
-omit [Countable ι] [MeasurableSingletonClass ι] in
-/-- The weight `signWeight ν t · b` is a measurable function of the trajectory. -/
-theorem measurable_signWeight (t : ℕ) (b : ι) : Measurable fun ω ↦ signWeight ν t ω b :=
-  Measurable.ite (measurableSet_le measurable_const (by fun_prop)) measurable_const
-    measurable_const
-
-omit [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] in
-/-- The weight `signWeight` has square `1`. -/
-@[simp]
-theorem signWeight_sq (t : ℕ) (ω : ℕ → ι × ℝ) (b : ι) : signWeight ν t ω b ^ 2 = 1 := by
-  rw [signWeight_def]
-  split_ifs <;> norm_num
-
-omit [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] in
-/-- The weight of round `0` does not depend on the rounds before `0` only: it is not constant. -/
-theorem not_dependsOn_signWeight (b : ι) :
-    ¬ DependsOn (fun ω ↦ signWeight ν 0 ω b) (Set.Iio 0) := by
+/-- The sign of the deviation of the reward of round `0` from the mean of `b` does not depend on
+the rounds before `0` only: it is not constant. -/
+theorem not_dependsOn_sign_sub_mean (b : ι) :
+    ¬ DependsOn (fun ω : ℕ → ι × ℝ ↦ Real.sign ((ω 0).2 - mean ν b)) (Set.Iio 0) := by
   intro h
   have h' := h (x := fun _ ↦ (b, mean ν b)) (y := fun _ ↦ (b, mean ν b - 1)) (by simp)
-  norm_num [signWeight_def] at h'
-
-omit [MeasurableSpace ι] [Countable ι] [MeasurableSingletonClass ι] in
-/-- The weight `signWeight` turns the centred reward into its absolute value. -/
-theorem signWeight_mul (t : ℕ) (ω : ℕ → ι × ℝ) (b : ι) :
-    signWeight ν t ω b * ((ω t).2 - mean ν b) = |(ω t).2 - mean ν b| := by
-  rw [signWeight_def]
-  split_ifs with h
-  · rw [one_mul, abs_of_nonneg (sub_nonneg.2 h)]
-  · rw [neg_one_mul, abs_of_neg (sub_neg.2 (not_le.1 h))]
+  norm_num [Real.sign_of_neg] at h'
 
 /-- If the policy plays `a` in round `0` and every reward of `a` lies at the distance `d ≠ 0` from
-the mean of `a`, the one-round noise weighted by `signWeight` is almost surely the constant `d`,
-and it is sub-Gaussian for no variance proxy. The weight satisfies the measurability and
-square-sum hypotheses of `hasSubgaussianMGF_weightedNoise` with `V = 1` (`measurable_signWeight`,
-`signWeight_sq`), and the vanishing condition is empty for `s = Set.univ`; the dependence
-condition fails (`not_dependsOn_signWeight`). If moreover every arm is sub-Gaussian, as in the
-Rademacher example below, the dependence condition is the only hypothesis that fails. -/
-theorem not_hasSubgaussianMGF_signWeight (hπ : π.first = Measure.dirac a) {d : ℝ} (hd : d ≠ 0)
-    (hν : ∀ᵐ x ∂(ν a : Measure ℝ), |x - mean ν a| = d) (c : ℝ≥0) :
+the mean of `a`, the one-round noise weighted by the sign of the reward's own deviation from the
+mean is almost surely the constant `d`, and it is sub-Gaussian for no variance proxy. The weight
+satisfies the measurability and square-sum hypotheses of `hasSubgaussianMGF_weightedNoise` with
+`V = 1` (the example above), and the vanishing condition is empty for `s = Set.univ`; the
+dependence condition fails (`not_dependsOn_sign_sub_mean`). If moreover every arm is sub-Gaussian,
+as in the Rademacher example below, the dependence condition is the only hypothesis that fails. -/
+theorem not_hasSubgaussianMGF_sign_mul_sub_mean (hπ : π.first = Measure.dirac a) {d : ℝ}
+    (hd : d ≠ 0) (hν : ∀ᵐ x ∂(ν a : Measure ℝ), |x - mean ν a| = d) (c : ℝ≥0) :
     ¬ HasSubgaussianMGF
-      (fun ω ↦ ∑ t ∈ range 1, signWeight ν t ω (ω t).1 * ((ω t).2 - mean ν (ω t).1)) c
+      (fun ω ↦ ∑ t ∈ range 1, Real.sign ((ω t).2 - mean ν (ω t).1) *
+        ((ω t).2 - mean ν (ω t).1)) c
       (banditLaw ν π) := by
   intro h
-  have hconst : (fun ω ↦ ∑ t ∈ range 1, signWeight ν t ω (ω t).1 *
+  have hconst : (fun ω ↦ ∑ t ∈ range 1, Real.sign ((ω t).2 - mean ν (ω t).1) *
       ((ω t).2 - mean ν (ω t).1)) =ᵐ[banditLaw ν π] fun _ ↦ d := by
     filter_upwards [ae_banditLaw_eval_zero_of_first_eq_dirac hπ hν] with ω hω
-    rw [sum_range_one, signWeight_mul, hω.1, hω.2]
+    rw [sum_range_one, mul_comm, Real.self_mul_sign, hω.1, hω.2]
   have hzero := h.integral_eq_zero
   rw [integral_congr_ae hconst, integral_const, probReal_univ, one_smul] at hzero
   exact hd hzero
@@ -266,15 +246,16 @@ theorem mean_rademacherArm (b : Unit) : mean (fun _ ↦ rademacherArm) b = 0 :=
   (mean_def _ b).trans (rademacherArm_toMeasure ▸ Probability.integral_id_rademacherMeasure)
 
 /-- The bandit with one Rademacher arm is `1`-sub-Gaussian, but under every policy the one-round
-noise weighted by `signWeight` is sub-Gaussian for no variance proxy, in particular not for the
-proxy `1 * 1` that `hasSubgaussianMGF_weightedNoise` would give with `V = 1`. Arms with the values
-`m ± r`, `r > 0`, each with probability `1/2`, are covered in the same way by
-`not_hasSubgaussianMGF_signWeight` with `d = r`. -/
+noise weighted by the sign of the reward's own deviation is sub-Gaussian for no variance proxy, in
+particular not for the proxy `1 * 1` that `hasSubgaussianMGF_weightedNoise` would give with
+`V = 1`. Arms with the values `m ± r`, `r > 0`, each with probability `1/2`, are covered in the
+same way by `not_hasSubgaussianMGF_sign_mul_sub_mean` with `d = r`. -/
 example (π : Policy Unit) (c : ℝ≥0) :
     (∀ b, HasSubgaussianMGF (fun x ↦ x - mean (fun _ ↦ rademacherArm) b) 1
       ((fun _ : Unit ↦ rademacherArm) b : Measure ℝ)) ∧
-    ¬ HasSubgaussianMGF (fun ω ↦ ∑ t ∈ range 1, signWeight (fun _ ↦ rademacherArm) t ω (ω t).1 *
-      ((ω t).2 - mean (fun _ ↦ rademacherArm) (ω t).1)) c
+    ¬ HasSubgaussianMGF (fun ω ↦ ∑ t ∈ range 1,
+      Real.sign ((ω t).2 - mean (fun _ ↦ rademacherArm) (ω t).1) *
+        ((ω t).2 - mean (fun _ ↦ rademacherArm) (ω t).1)) c
       (banditLaw (fun _ ↦ rademacherArm) π) := by
   have hae : ∀ᵐ x ∂Probability.rademacherMeasure, ‖x‖ = 1 :=
     HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
@@ -288,7 +269,7 @@ example (π : Policy Unit) (c : ℝ≥0) :
       norm_num
     simpa only [mean_rademacherArm, rademacherArm_toMeasure, id,
       Probability.integral_id_rademacherMeasure, h2] using h
-  · refine not_hasSubgaussianMGF_signWeight (Measure.eq_dirac_of_subsingleton π.first ())
+  · refine not_hasSubgaussianMGF_sign_mul_sub_mean (Measure.eq_dirac_of_subsingleton π.first ())
       one_ne_zero ?_ c
     rw [rademacherArm_toMeasure]
     filter_upwards [hae] with x hx
@@ -309,13 +290,11 @@ theorem not_hasSubgaussianMGF_of_not_hasSubgaussianMGF_sub_mean (hπ : π.first 
   have hF : Measurable fun q : ι × ℝ ↦ q.2 - mean ν q.1 := by
     have := measurable_of_countable (mean ν)
     fun_prop
-  refine ha (h.congr_identDistrib ⟨(hF.comp (measurable_pi_apply 0)).aemeasurable,
-    (measurable_id.sub_const _).aemeasurable, ?_⟩)
-  rw [show (fun ω : ℕ → ι × ℝ ↦ (ω 0).2 - mean ν (ω 0).1) =
-      (fun q : ι × ℝ ↦ q.2 - mean ν q.1) ∘ (fun ω ↦ ω 0) from rfl,
-    ← Measure.map_map hF (measurable_pi_apply 0), banditLaw_map_eval_zero_of_first_eq_dirac hπ,
-    Measure.map_map hF measurable_prodMk_left]
-  rfl
+  have hid : IdentDistrib (fun ω : ℕ → ι × ℝ ↦ ω 0) (Prod.mk a) (banditLaw ν π)
+      (ν a : Measure ℝ) :=
+    ⟨(measurable_pi_apply 0).aemeasurable, measurable_prodMk_left.aemeasurable,
+      banditLaw_map_eval_zero_of_first_eq_dirac hπ⟩
+  exact ha (h.congr_identDistrib (hid.comp hF))
 
 /-- For an arm with the exponential law of rate `1`, which is sub-Gaussian for no variance proxy,
 the one-round noise with weight `1` is sub-Gaussian for no variance proxy. -/
