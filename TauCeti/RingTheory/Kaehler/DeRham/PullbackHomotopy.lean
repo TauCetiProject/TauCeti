@@ -448,9 +448,8 @@ theorem pullbackContract_ι_D (f : S →ₐ[R] T) (P : Derivation.couple k R S)
     f.pullbackContract P Q h (ExteriorAlgebra.ι S (KaehlerDifferential.D R S s)) =
       algebraMap T (ExteriorAlgebra T Ω[T⁄R]) (f (P.val.1 s) - Q.val.1 (f s)) := by
   induction f using toAlgHom_induction
-  rw [pullbackContract_toAlgHom]
-  rw [Derivation.pullbackContract_ι_D, Derivation.Compatible.pullbackDiscrepancy_apply,
-    IsScalarTower.coe_toAlgHom']
+  rw [pullbackContract_toAlgHom, Derivation.pullbackContract_ι_D,
+    Derivation.Compatible.pullbackDiscrepancy_apply, IsScalarTower.coe_toAlgHom']
 
 /-- `f.pullbackContract P Q h` anticommutes with `CliffordAlgebra.involute`. -/
 @[simp]
