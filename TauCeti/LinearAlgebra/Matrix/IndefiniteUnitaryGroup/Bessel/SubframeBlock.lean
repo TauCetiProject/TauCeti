@@ -61,7 +61,7 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
       γ.val.val.submatrix id (besselFrame ∘ besselSubframe hi) *ᵥ c = F *ᵥ x ∧
       (frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val).submatrix (besselSubframe hi)
         (besselSubframe hi) *ᵥ c = Pi.single (Fin.last i) (-x (Fin.last r)) := by
-  obtain ⟨x, x', hxx', hx'⟩ := hγ.exists_mulVec_eq_and_apply_eq (Pi.single (Fin.last r) 1)
+  obtain ⟨x, x', hxx', hx', -⟩ := hγ.exists_mulVec_eq_and_apply_eq (Pi.single (Fin.last r) 1)
   have hx'z : x' (Fin.last r) = 1 := by simpa using hx' (Fin.last r) (by simpa using hi)
   -- `x'` vanishes off the subframe, so it is the extension by zero of `c = x' ∘ besselSubframe hi`.
   set c : Fin (i + 1) → ℂ := x' ∘ besselSubframe hi
@@ -77,12 +77,12 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
       Pi.single (Fin.last r) (-x (Fin.last r)) := by
     simpa using frameGram_mulVec_eq_single_of_mulVec_eq (middleGram (κ := κ) (1 : ℂ)) hxx'
   refine ⟨x, c, ?_, by simpa [c] using hx'z, ?_, ?_⟩
-  · have hz := star_mul_mul_last_eq_of_besselFrame_mulVec_eq (N := (1 : ℂ)) (x := x) (y := x')
-      (by rw [← star_eq_conjTranspose]; exact mem_unitaryGroupOf_iff.1 γ.property)
-      (by simpa using hγx)
-    simp only [mul_one] at hz
-    exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_star_mul_self.2 (by
-      rw [hz, hx'z, star_one, one_mul]))
+  · have hJ : γ.val.valᴴ * J * γ.val.val = J := by
+      rw [← star_eq_conjTranspose]
+      exact mem_unitaryGroupOf_iff.1 γ.property
+    exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.2 (by
+      rw [mul_star_last_eq_of_besselFrame_mulVec_eq isRegular_one.left hJ hγx, hx'z, star_one,
+        one_mul]))
   · rw [hxx', ← hc, mulVec_extend_zero (besselSubframe_injective hi), submatrix_submatrix,
       Function.comp_id]
   · ext l

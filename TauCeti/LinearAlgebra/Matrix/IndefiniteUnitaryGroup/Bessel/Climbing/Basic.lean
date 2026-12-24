@@ -124,7 +124,8 @@ theorem mul_star_eq_of_pairOccursInColumnsAt_besselFrame (hN : IsLeftRegular N)
   -- The pair occurs at the last index, where the coefficients are those of `z`.
   obtain ⟨x, y, hxy, rfl, rfl, -⟩ := pairOccursInColumnsAt_besselFrame_iff.1
     (hclimb.pairOccursInColumnsAt_of_le (Fin.le_last j) h)
-  exact mul_star_last_eq_of_besselFrameMatrix_mulVec_eq hN hγ hxy
+  exact mul_star_last_eq_of_besselFrame_mulVec_eq hN hγ
+    (by simpa only [submatrix_besselFrame_mulVec, one_mulVec] using hxy)
 
 end Star
 
@@ -208,12 +209,9 @@ theorem frameMinor_ne_zero_of_isLeast
   obtain ⟨x, hxy⟩ := exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero hpos hγ
     (frameGram_mulVec_eq_zero_of_besselNormOnePairOccursFrom hγ hj.1
       (hhigh _ (by simpa using hjϱ)) fun a ha ↦ by simpa using hlow a ha)
-  have hx : x ≠ 0 := fun h ↦ hy0 <| funext fun b ↦ by
-    have hEy : besselFrameMatrix *ᵥ y = 0 :=
-      mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq hreg hγ
-        (by rw [mulVec_zero, ← hxy, h, mulVec_zero])
-    rw [← besselFrameMatrix_mulVec_apply_besselFrame (κ := κ) y b, hEy, Pi.zero_apply,
-      Pi.zero_apply]
+  have hx : x ≠ 0 := fun h ↦ hy0 <| mulVec_besselFrameMatrix_mulVec_injective
+    (mulVec_injective_of_conjTranspose_mul_splitGram_middleGram_mul_eq hreg hγ)
+    (by simp only [← hxy, h, mulVec_zero])
   obtain ⟨l, hjl, -, hyl⟩ :=
     exists_le_and_ne_zero_of_besselFrameMatrix_mulVec_eq hreg.ne_zero hγ hclimb hj hxy hx
   exact hyl (hhigh l (not_lt.2 hjl))

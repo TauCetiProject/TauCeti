@@ -41,10 +41,7 @@ adapted from
 `New.Filling.form_frameImage_one` and `New.Filling.frameProducts_mulVec`
 (`src/New/Spanning/Unfolding/BesselLevelStructure.lean`, `src/New/Spanning/Unfolding/Terms.lean`)
 in https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0,
-Copyright 2026 Anthropic, PBC), which descends from lsernau/grh-lean. The equality of the norms of
-the `z`-coefficients of a common vector (`TauCeti.mul_star_last_eq_of_besselFrameMatrix_mulVec_eq`)
-is adapted from `New.Filling.CharsAgree.mul_star_eq_of_isTopIndex`
-(`src/New/Spanning/Unfolding/Climbing.lean`) there.
+Copyright 2026 Anthropic, PBC), which descends from lsernau/grh-lean.
 -/
 
 public section
@@ -139,6 +136,31 @@ theorem dotProduct_besselFrameMatrix_mulVec_eq_zero {K : Type*} [Semiring K] [Fi
   · rw [hm i (h.trans_lt Fin.castSucc_lt_succ), zero_mul]
   · rw [hx i h, mul_zero]
 
+/-- For a matrix `M` acting injectively, a combination `M f x` of the images of the frame vectors
+determines its coefficients `x`. -/
+theorem mulVec_besselFrameMatrix_mulVec_injective {m K : Type*} [NonAssocSemiring K] [Fintype κ]
+    {M : Matrix m (BesselIndex ϱ κ) K} (hM : Function.Injective M.mulVec) :
+    Function.Injective fun x : Fin (ϱ + 1) → K ↦ M *ᵥ (besselFrameMatrix *ᵥ x) := by
+  intro x y hxy
+  funext b
+  rw [← besselFrameMatrix_mulVec_apply_besselFrame (κ := κ) x b, hM hxy,
+    besselFrameMatrix_mulVec_apply_besselFrame]
+
+/-- For a matrix `M` acting injectively, the images `M e₀, …, M e_{ϱ-1}, M z` of the frame vectors
+are linearly independent. -/
+theorem linearIndependent_col_mul_besselFrameMatrix {m K : Type*} [CommSemiring K] [Fintype κ]
+    {M : Matrix m (BesselIndex ϱ κ) K} (hM : Function.Injective M.mulVec) :
+    LinearIndependent K (M * besselFrameMatrix).col :=
+  mulVec_injective_iff.1 <| by
+    simpa only [mulVec_mulVec] using mulVec_besselFrameMatrix_mulVec_injective hM
+
+/-- Restricting the columns of `M` to the frame indices is multiplying by the frame matrix. -/
+theorem submatrix_besselFrame_mulVec {m K : Type*} [Semiring K] [Fintype κ]
+    (M : Matrix m (BesselIndex ϱ κ) K) (x : Fin (ϱ + 1) → K) :
+    M.submatrix id besselFrame *ᵥ x = M *ᵥ (besselFrameMatrix *ᵥ x) := by
+  rw [mulVec_mulVec, besselFrameMatrix_eq_submatrix, mul_submatrix_one]
+  simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
+
 /-- A vector without `e*`-coordinates and without coordinates in `X₀` is a combination of the
 frame `f = (e₀, …, e_{ϱ-1}, z)`, with its own frame coordinates as coefficients. -/
 theorem besselFrameMatrix_mulVec_comp_besselFrame {K : Type*} [NonAssocSemiring K]
@@ -197,36 +219,6 @@ theorem star_dotProduct_splitGram_middleGram_mulVec_of_apply_eStar_eq_zero {K : 
         N * (star (y (BesselIndex.z ϱ κ)) * y (BesselIndex.z ϱ κ)) := by
   simp [dotProduct, mulVec, Fintype.sum_sum_type, hy, Matrix.one_apply, BesselIndex.z]
   ring
-
-/-- If `γ` preserves the split form `J` of `middleGram N` and `E x = γ E y` for the standard frame
-`E`, the `z`-coefficients of the two combinations have equal norms:
-`star x_z * N * x_z = star y_z * N * y_z`. -/
-theorem star_mul_mul_last_eq_of_besselFrame_mulVec_eq {R : Type*} [Ring R] [StarRing R]
-    [Fintype κ] {N : R} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
-    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
-    {x y : Fin (ϱ + 1) → R}
-    (hxy : (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix (Equiv.refl _)
-        besselFrame *ᵥ x =
-      γ *ᵥ ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix (Equiv.refl _)
-        besselFrame *ᵥ y)) :
-    star (x (Fin.last ϱ)) * N * x (Fin.last ϱ) = star (y (Fin.last ϱ)) * N * y (Fin.last ϱ) := by
-  have h := star_mulVec_dotProduct_splitGram_mulVec_besselFrame (κ := κ) (N := N) x
-  rw [hxy, ← star_dotProduct_conjTranspose_mul_mul_mulVec, hγ,
-    star_mulVec_dotProduct_splitGram_mulVec_besselFrame, neg_inj] at h
-  exact h.symm
-
-/-- Let `γ` preserve the split form of `diag(1_κ, -N)` and let `N` be left-regular. If
-`f x = γ f y` for the frame matrix `f`, the `z`-coefficients of the two sides have equal norms. -/
-theorem mul_star_last_eq_of_besselFrameMatrix_mulVec_eq {K : Type*} [CommRing K]
-    [StarRing K] [Fintype κ] {N : K} {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K}
-    (hN : IsLeftRegular N)
-    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
-    {x y : Fin (ϱ + 1) → K} (hxy : besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y)) :
-    x (Fin.last ϱ) * star (x (Fin.last ϱ)) = y (Fin.last ϱ) * star (y (Fin.last ϱ)) := by
-  have h := star_mul_mul_last_eq_of_besselFrame_mulVec_eq hγ
-    (by simpa only [besselFrameMatrix_eq_submatrix] using hxy)
-  exact hN (show N * (x (Fin.last ϱ) * star (x (Fin.last ϱ))) =
-    N * (y (Fin.last ϱ) * star (y (Fin.last ϱ))) by linear_combination h)
 
 /-- The joint matrix with the standard Bessel frame followed by its image under `γ`. -/
 def besselFramePairMatrix {K : Type*} [NonAssocSemiring K] [Fintype κ]
