@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Carleson.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar.UpperHalfSpace
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # The Carleson functional
@@ -68,16 +69,19 @@ theorem carlesonFunctional_mono {E' : Type*} [ENorm E'] (μ : Measure X) {F : X 
     (x : X) : μ.carlesonFunctional F x ≤ μ.carlesonFunctional G x := by
   refine iSup_mono fun c => iSup_mono fun r => iSup_mono fun _ => ?_
   gcongr; exact squareFunctionMeasure_mono μ h
+/-- The Carleson functional depends only on the a.e. equivalence class of the extended norm. -/
+theorem carlesonFunctional_congr_ae {E' : Type*} [ENorm E'] (μ : Measure X) {F : X × ℝ → E}
+    {G : X × ℝ → E'} (h : (fun p => ‖F p‖ₑ) =ᵐ[μ.upperHalfSpaceMeasure] fun p => ‖G p‖ₑ) :
+    μ.carlesonFunctional F = μ.carlesonFunctional G :=
+  funext fun x =>
+    le_antisymm (carlesonFunctional_mono μ h.le x) (carlesonFunctional_mono μ h.symm.le x)
 /-- The Carleson functional is homogeneous for scalars of finite extended norm. -/
 theorem carlesonFunctional_const_smul {R : Type*} [ENorm R] [SMul R E] [ENormSMulClass R E]
     (μ : Measure X) {c : R} (hc : ‖c‖ₑ ≠ ∞) (F : X × ℝ → E) (x : X) :
     μ.carlesonFunctional (c • F) x = ‖c‖ₑ * μ.carlesonFunctional F x := by
-  have h : (‖c‖ₑ ^ 2) ^ (1 / 2 : ℝ) = ‖c‖ₑ := by
-    rw [← ENNReal.rpow_two, ← ENNReal.rpow_mul, show (2 : ℝ) * (1 / 2) = 1 by norm_num,
-      ENNReal.rpow_one]
   simp only [carlesonFunctional_def, squareFunctionMeasure_const_smul μ hc F, _root_.smul_apply,
-    smul_eq_mul, mul_div_assoc, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2), h,
-    ENNReal.mul_iSup]
+    smul_eq_mul, mul_div_assoc, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 1 / 2),
+    ENNReal.sq_rpow_one_half, ENNReal.mul_iSup]
 /-- The Carleson functional is subadditive on functions with a.e. measurable extended norm. -/
 theorem carlesonFunctional_add_le {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMonoid E']
     (μ : Measure X) {F G : X × ℝ → E'}
@@ -120,15 +124,13 @@ theorem iSup_carlesonFunctional_eq_carlesonNorm_rpow (μ : Measure X) (F : X × 
 /-- The essential supremum of `C(F)` is its supremum, for every measure `μ` and every `F`. -/
 theorem essSup_carlesonFunctional_eq_iSup (μ : Measure X) (F : X × ℝ → E) :
     essSup (μ.carlesonFunctional F) μ = ⨆ x, μ.carlesonFunctional F x := by
-  refine le_antisymm (essSup_le_of_ae_le _ (ae_of_all _ (le_iSup (μ.carlesonFunctional F)))) ?_
-  refine iSup_le fun x => carlesonFunctional_le_iff.2 fun c r _ => ?_
-  by_cases h0 : μ (ball c r) = 0
-  · have h : μ.squareFunctionMeasure F (carlesonBox c r) = 0 :=
-      μ.squareFunctionMeasure_absolutelyContinuous F <| by
-        rw [carlesonBox_def, upperHalfSpaceMeasure_prod, h0, zero_mul]
-    simp [h]
-  · -- The ratio of a ball of positive measure is at most `C(F)` on the whole ball.
-    refine le_of_not_gt fun hlt => h0 <|
-      measure_mono_null (fun y hy => ?_) (ae_iff.1 (ae_lt_of_essSup_lt hlt))
-    exact not_lt.2 (squareFunctionMeasure_carlesonBox_div_rpow_le_carlesonFunctional μ F hy)
+  refine (iSup_eq_essSup fun x a hax h0 =>
+    hax.not_ge (carlesonFunctional_le_iff.2 fun c r _ => le_of_not_gt fun hlt => ?_)).symm
+  have hball : μ (ball c r) = 0 := measure_mono_null
+    (fun y hy => hlt.trans_le
+      (squareFunctionMeasure_carlesonBox_div_rpow_le_carlesonFunctional μ F hy)) h0
+  have hsq : μ.squareFunctionMeasure F (carlesonBox c r) = 0 :=
+    μ.squareFunctionMeasure_absolutelyContinuous F <| by
+      rw [carlesonBox_def, upperHalfSpaceMeasure_prod, hball, zero_mul]
+  simp [hsq] at hlt
 end MeasureTheory.Measure
