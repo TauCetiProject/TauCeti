@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.RelativeCellComplex.AttachCells
+import TauCeti.AlgebraicTopology.RelativeCellComplex.AttachCells
 
 /-!
 # Attaching some of the cells first
@@ -35,12 +36,6 @@ namespace HomotopicalAlgebra.AttachCells
 variable {C : Type u} [Category.{v} C] {α : Type t} {A B : α → C} {g : ∀ a, A a ⟶ B a}
   {X₁ X₂ Q : C} {f : X₁ ⟶ X₂} (c : AttachCells.{w} g f) (S : Set c.ι)
   [HasCoproduct fun k : S ↦ A (c.π k)] [HasCoproduct fun k : S ↦ B (c.π k)]
-
-/-- The attaching map of a cell, followed by the map `f` which attaches all cells, is the boundary
-of the cell followed by the inclusion of the cell. -/
-@[reassoc]
-lemma inj_g₁_comp (i : c.ι) : c.cofan₁.inj i ≫ c.g₁ ≫ f = g (c.π i) ≫ c.cell i := by
-  rw [c.isPushout.w, c.hm_assoc, cell_def]
 
 /-- The attaching maps of the cells in `S` are compatible with the inclusions of these cells. -/
 lemma sigmaDesc_inj_g₁_comp :

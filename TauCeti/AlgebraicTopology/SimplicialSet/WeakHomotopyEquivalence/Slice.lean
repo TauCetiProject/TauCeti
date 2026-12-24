@@ -57,7 +57,7 @@ instance isWeaklyContractible_const (x : C _⦋0⦌) :
       rw [Iso.comp_inv_eq, join.map_inl_id_associator_hom]
     rw [← Category.assoc, ha, ← join.map_comp_assoc, hd, Category.id_comp, join.map_id,
       Category.id_comp]
-  exact .of_join_extension T hT
+  exact .of_stdSimplex_zero_join_extension T hT
 
 end coslice
 
