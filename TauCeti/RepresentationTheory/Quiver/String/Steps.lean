@@ -95,20 +95,20 @@ theorem step_reverse_iff : Step e x.reverse y.reverse ↔ Step e x y := by
 
 /-- At each position an arrow has at most one destination. This condition
 does not involve a choice of coefficients or relations. -/
-def _root_.Quiver.Path.HasUniqueSteps (w : Path a b) : Prop :=
+def HasUniqueSteps (w : Path a b) : Prop :=
   ∀ ⦃i j : Q⦄ ⦃e : i ⟶ j⦄ ⦃x y z : Position w⦄, Step e x y → Step e x z → y = z
 
 /-- Unfold uniqueness of destinations for steps with a common source and label. -/
-theorem _root_.Quiver.Path.hasUniqueSteps_iff : HasUniqueSteps w ↔
+theorem hasUniqueSteps_iff : HasUniqueSteps w ↔
     ∀ ⦃i j : Q⦄ ⦃e : i ⟶ j⦄ ⦃x y z : Position w⦄, Step e x y → Step e x z → y = z :=
   Iff.rfl
 
-theorem _root_.Quiver.Path.HasUniqueSteps.eq (hw : HasUniqueSteps w)
+theorem HasUniqueSteps.eq (hw : HasUniqueSteps w)
     (h : Step e x y) (g : Step e x z) :
     y = z := hw h g
 
 /-- Reversal preserves uniqueness of destinations. -/
-theorem _root_.Quiver.Path.HasUniqueSteps.reverse (hw : HasUniqueSteps w) :
+theorem HasUniqueSteps.reverse (hw : HasUniqueSteps w) :
     HasUniqueSteps w.reverse := by
   intro i j e x y z
   obtain ⟨x, rfl⟩ := (reverseEquiv w).surjective x
@@ -138,6 +138,17 @@ theorem walk_nil_iff : Walk (Path.nil : Path i i) x y ↔ x = y ∧ x.vertex = i
   · rintro ⟨rfl, hx⟩
     exact .nil hx
 
+/-- A walk along a nonempty path splits at its final arrow. -/
+@[simp]
+theorem walk_cons_iff {e : j ⟶ m} :
+    Walk (p.cons e) x z ↔ ∃ y, Walk p x y ∧ Step e y z := by
+  constructor
+  · intro h
+    cases h with
+    | cons hp he => exact ⟨_, hp, he⟩
+  · rintro ⟨_, hp, he⟩
+    exact .cons hp he
+
 theorem Walk.reverse (h : Walk p x y) : Walk p x.reverse y.reverse := by
   induction h with
   | nil hx => exact .nil (by simpa only [reverse_vertex] using hx)
@@ -152,22 +163,20 @@ theorem walk_reverse_iff : Walk p x.reverse y.reverse ↔ Walk p x y := by
     rw [← reverseEquiv_apply, ← reverseEquiv_apply] at he
     exact walk_nil_iff.mpr ⟨(reverseEquiv w).injective he, by simpa only [reverse_vertex] using hx⟩
   | cons p e ih =>
-    cases h with
-    | @cons _ _ _ _ _ u _ hp he =>
-      obtain ⟨v, rfl⟩ := (reverseEquiv w).surjective u
-      simp only [reverseEquiv_apply] at hp he
-      exact .cons (ih hp) (step_reverse_iff.mp he)
+    obtain ⟨u, hp, he⟩ := walk_cons_iff.mp h
+    obtain ⟨v, rfl⟩ := (reverseEquiv w).surjective u
+    simp only [reverseEquiv_apply] at hp he
+    exact .cons (ih hp) (step_reverse_iff.mp he)
 
 /-- Uniqueness for individual steps gives uniqueness for every path. -/
-theorem _root_.Quiver.Path.HasUniqueSteps.walk_eq (hw : HasUniqueSteps w)
+theorem HasUniqueSteps.walk_eq (hw : HasUniqueSteps w)
     (h : Walk p x y) (g : Walk p x z) : y = z := by
   induction h generalizing z with
-  | nil => cases g; rfl
+  | nil => exact (walk_nil_iff.mp g).1
   | cons _ he ih =>
-    cases g with
-    | cons h' he' =>
-      obtain rfl := ih h'
-      exact hw.eq he he'
+    obtain ⟨_, h', he'⟩ := walk_cons_iff.mp g
+    obtain rfl := ih h'
+    exact hw.eq he he'
 
 variable {k : Type t} [Semiring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
 
