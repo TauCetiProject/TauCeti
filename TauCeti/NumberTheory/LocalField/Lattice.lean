@@ -13,7 +13,9 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 public import TauCeti.Topology.Algebra.Module.ModuleTopology
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.Topology.Algebra.Module.LatticeTopology
 
 /-!
 # Lattices over a nonarchimedean local field
@@ -42,10 +44,11 @@ topological commutative ring.
 
 ## Main results
 
-* `Module.Basis.coe_span_range`, `Module.Basis.isOpen_span_range`: the `𝒪[E]`-span of a finite
-  `E`-basis is the preimage of `univ.pi fun _ => 𝒪[E]` under `b.equivFun`, and is open.
+* `Module.Basis.coe_span_range`: the `𝒪[E]`-span of a finite `E`-basis is the preimage of
+  `univ.pi fun _ => 𝒪[E]` under `b.equivFun`.
 * `Submodule.isOpen_of_span_eq_top`, `Submodule.isOpen_preimage_val_span`: every `𝒪[E]`-submodule of
-  `V` is open in its `E`-span, also when `V` is infinite-dimensional.
+  `V` is open in its `E`-span, also when `V` is infinite-dimensional. In particular the
+  `𝒪[E]`-span of an `E`-basis is open (`Module.Basis.isOpen_span_range`).
 * `Submodule.IsFullLattice.isOpen`, `Submodule.IsFullLattice.isClosed`,
   `Submodule.IsFullLattice.isCompact`: a lattice is open, closed and compact.
 * `Submodule.exists_isFullLattice_superset_of_isCompact`,
@@ -101,81 +104,30 @@ variable {E V : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E] [IsValuat
   [AddCommGroup V] [Module E V] [Module 𝒪[E] V] [IsScalarTower 𝒪[E] E V]
   [TopologicalSpace V] [IsModuleTopology E V]
 
-/-- The `𝒪[E]`-span of a finite `E`-basis of `V` is open: it is the set of vectors whose
-coordinates all lie in the open subring `𝒪[E]`. -/
-theorem _root_.Module.Basis.isOpen_span_range {ι : Type*} [Finite ι] (b : Basis ι E V) :
-    IsOpen (span 𝒪[E] (range b) : Set V) := by
-  rw [b.coe_span_range]
-  exact (isOpen_set_pi finite_univ fun _ _ => Valuation.isOpen_integer).preimage
-    (IsModuleTopology.continuous_of_linearMap b.equivFun.toLinearMap)
-
-omit [TopologicalSpace E] [IsValuativeTopology E] [TopologicalSpace V] [IsModuleTopology E V] in
-private theorem smul_mem_of_mem_integer {M : Submodule 𝒪[E] V} {a : E} (ha : a ∈ 𝒪[E]) {v : V}
-    (hv : v ∈ M) : a • v ∈ M :=
-  algebraMap_smul E (⟨a, ha⟩ : 𝒪[E]) v ▸ M.smul_mem ⟨a, ha⟩ hv
-
-omit [TopologicalSpace E] [IsValuativeTopology E] [TopologicalSpace V] [IsModuleTopology E V] in
-private theorem smul_mem_of_valuation_le {M : Submodule 𝒪[E] V} {c d : E} (hd : d ≠ 0)
-    (h : valuation E c ≤ valuation E d) {v : V} (hv : d • v ∈ M) : c • v ∈ M := by
-  have hcd : c / d ∈ 𝒪[E] := by
-    rw [Valuation.mem_integer_iff, map_div₀]
-    exact div_le_one_of_le₀ h zero_le
-  simpa [smul_smul, div_mul_cancel₀ _ hd] using smul_mem_of_mem_integer hcd hv
-
-omit [TopologicalSpace V] [IsModuleTopology E V] in
-/-- If an `𝒪[E]`-submodule `M` spans `V` over `E`, then the sets `{v | c • v ∈ M}` for `c ≠ 0` form
-a basis of neighbourhoods of `0` for a module topology on `V`. -/
-private def filterBasisOfSpanEqTop {M : Submodule 𝒪[E] V} (hM : span E (M : Set V) = ⊤) :
-    ModuleFilterBasis E V where
-  sets := {U | ∃ c : E, c ≠ 0 ∧ U = {v | c • v ∈ M}}
-  nonempty := ⟨_, 1, one_ne_zero, rfl⟩
-  inter_sets := by
-    rintro _ _ ⟨c, hc, rfl⟩ ⟨d, hd, rfl⟩
-    obtain h | h := le_total (valuation E c) (valuation E d)
-    · exact ⟨_, ⟨d, hd, rfl⟩, fun v hv ↦ ⟨smul_mem_of_valuation_le hd h hv, hv⟩⟩
-    · exact ⟨_, ⟨c, hc, rfl⟩, fun v hv ↦ ⟨hv, smul_mem_of_valuation_le hc h hv⟩⟩
-  zero' := by rintro _ ⟨c, -, rfl⟩; simp
-  add' := by
-    rintro _ ⟨c, hc, rfl⟩
-    refine ⟨_, ⟨c, hc, rfl⟩, ?_⟩
-    rintro _ ⟨v, hv, w, hw, rfl⟩
-    simpa using add_mem hv hw
-  neg' := by
-    rintro _ ⟨c, hc, rfl⟩
-    exact ⟨_, ⟨c, hc, rfl⟩, fun v hv ↦ by simpa using hv⟩
-  conj' := by
-    rintro v₀ _ ⟨c, hc, rfl⟩
-    exact ⟨_, ⟨c, hc, rfl⟩, fun v hv ↦ by simpa using hv⟩
-  smul' := by
-    rintro _ ⟨c, hc, rfl⟩
-    refine ⟨𝒪[E], Valuation.isOpen_integer.mem_nhds (zero_mem 𝒪[E]), _, ⟨c, hc, rfl⟩, ?_⟩
-    rintro _ ⟨a, ha, v, hv, rfl⟩
-    simpa [smul_comm c a v] using smul_mem_of_mem_integer ha hv
-  smul_left' := by
-    rintro x₀ _ ⟨c, hc, rfl⟩
-    obtain rfl | hx₀ := eq_or_ne x₀ 0
-    · exact ⟨_, ⟨c, hc, rfl⟩, fun v _ ↦ by simp⟩
-    · exact ⟨_, ⟨c * x₀, mul_ne_zero hc hx₀, rfl⟩, fun v hv ↦ by simpa [mul_smul] using hv⟩
-  smul_right' := by
-    rintro v₀ _ ⟨c, -, rfl⟩
-    obtain ⟨d, hd, hv₀⟩ : ∃ d : E, d ≠ 0 ∧ d • v₀ ∈ M := by
-      obtain ⟨d, hd, hv₀⟩ := IsLattice.exists_ne_zero_smul_mem E M hM v₀
-      exact ⟨algebraMap 𝒪[E] E d, by simpa using hd, by rwa [algebraMap_smul]⟩
-    have h : ContinuousAt (fun x : E ↦ c * x / d) 0 := by fun_prop
-    filter_upwards [h (Valuation.isOpen_integer.mem_nhds (by simp : c * 0 / d ∈ 𝒪[E]))] with x hx
-    simpa [smul_smul, div_mul_cancel₀ _ hd] using smul_mem_of_mem_integer hx hv₀
-
+open TauCeti Topology Filter in
 /-- **A spanning submodule is open.** An `𝒪[E]`-submodule of `V` that spans `V` over `E` is open.
 Neither the submodule nor `V` need be finitely generated. -/
 theorem isOpen_of_span_eq_top {M : Submodule 𝒪[E] V} (hM : span E (M : Set V) = ⊤) :
     IsOpen (M : Set V) := by
-  let B := filterBasisOfSpanEqTop hM
+  -- the module topology is finer than the lattice topology for the discrete topology on `M`
+  let S := nonZeroDivisors 𝒪[E]
+  have := M.isLocalizedModule_subtype_of_span_eq_top S hM
+  let _ : TopologicalSpace M := ⊥
+  have : DiscreteTopology M := ⟨rfl⟩
+  have := isTopologicalAddGroup_latticeTopology S M.subtype
+  have := continuousSMul_latticeTopology S M.subtype E <|
+    mem_of_superset (Valuation.isOpen_integer.mem_nhds (zero_mem 𝒪[E])) fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
+  have hle : moduleTopology E V ≤ latticeTopology S M.subtype :=
+    moduleTopology_le (τA := latticeTopology S M.subtype) E V
+  have h : IsOpen[latticeTopology S M.subtype] (range M.subtype) :=
+    isOpen_range_latticeTopology fun _ ↦ isOpen_discrete _
   rw [eq_moduleTopology E V]
-  let _ := B.topology
-  have : IsTopologicalAddGroup V := B.toAddGroupFilterBasis.isTopologicalAddGroup
-  have : ContinuousSMul E V := B.continuousSMul
-  exact (M.toAddSubgroup.isOpen_of_mem_nhds (g := 0)
-    (B.toAddGroupFilterBasis.mem_nhds_zero ⟨1, one_ne_zero, by simp⟩)).mono (moduleTopology_le E V)
+  simpa using h.mono hle
+
+/-- The `𝒪[E]`-span of an `E`-basis of `V` is open. -/
+theorem _root_.Module.Basis.isOpen_span_range {ι : Type*} (b : Basis ι E V) :
+    IsOpen (span 𝒪[E] (range b) : Set V) :=
+  isOpen_of_span_eq_top (by rw [span_span_of_tower, b.span_eq])
 
 /-- **A submodule is open in its span**, for the subspace topology on the `E`-span of an
 `𝒪[E]`-submodule of `V`. -/

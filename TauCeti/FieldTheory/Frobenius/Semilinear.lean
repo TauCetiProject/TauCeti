@@ -10,6 +10,7 @@ import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
+import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.MvPolynomial.IntegralTotalDegree
@@ -163,7 +164,7 @@ theorem adjoin_fixed_inter_eq {S Z : Set L}
       refine Set.union_subset (fun y hy ↦ ?_) fun z hz ↦ ?_
       · exact mem_algebraicClosure_iff.2
           (isAlgebraic_algebraMap (⟨y, subset_adjoin _ _ hy⟩ : adjoin D T))
-      · exact mem_algebraicClosure_iff.2 (isAlgebraic_of_subset (adjoin.mono _ _ _
+      · exact mem_algebraicClosure_iff.2 (IsAlgebraic.tower_top_of_subset (adjoin.mono _ _ _
           (Set.subset_union_left.trans (hzT hz))) (hT₁Z z hz))
     exact isAlgebraic_adjoin_preimage_val hTN fun x hx ↦
       mem_algebraicClosure_iff.1 (adjoin_le_iff.2 hle hx)

@@ -80,8 +80,9 @@ theorem ker_toWeilGroup_le_ker (L : CoordinateLift k F κ Q Ω E)
   have : Normal Q Ω := IsAlgClosure.normal Q Ω
   have : (ofGeometric k F κ Q Ω).range.Normal := range_ofGeometric k F κ Q Ω ▸ inferInstance
   intro σ hσ
-  obtain ⟨τ, -, rfl⟩ := ker_toWeilGroup_le_map_ofGeometric L (U := ⊤) isOpen_univ
-    (hN := by rwa [← MonoidHom.range_eq_map]) hσ
+  have (i : ι) := (algebraicClosure.isAlgClosure k (E i)).isAlgClosed
+  have (i : ι) : Infinite (algebraicClosure k (E i)) := IsAlgClosed.instInfinite
+  obtain ⟨τ, rfl⟩ := ker_toWeilGroup_le_range_ofGeometric L hσ
   refine ρ.apply_eq_one_of_forall_isOpen_normal_map hρ fun U hU hN ↦ ?_
   obtain ⟨u, hu, h⟩ := ker_toWeilGroup_le_map_ofGeometric L hU hσ
   rwa [← ofGeometric_injective k F κ Q Ω h]

@@ -130,8 +130,9 @@ theorem apply_eq_one_of_forall_isOpen_normal_map [CompactSpace Γ] {j : Γ →* 
       | zero => simp
       | add a b _ _ ha hb => exact map_add φ a b ▸ (valuation E).map_add_le ha hb
       | smul x a _ ha =>
-        rw [← algebraMap_smul E, map_smul, smul_eq_mul, map_mul]
-        exact mul_le_of_le_one_of_le x.property ha
+        rw [← algebraMap_smul E, map_smul, smul_eq_mul, map_mul,
+          Algebra.algebraMap_ofSubsemiring_apply]
+        exact mul_le_of_le_one_of_le (((valuation E).mem_integer_iff _).1 x.property) ha
     by_contra h
     obtain ⟨e, he, he1⟩ := hE
     have hc : e * φ (ρ (j γ) - 1) / d ≠ 0 := div_ne_zero (mul_ne_zero he h) hd
@@ -139,8 +140,8 @@ theorem apply_eq_one_of_forall_isOpen_normal_map [CompactSpace Γ] {j : Γ →* 
     have ha' : e * φ a = d := by
       have h' := congrArg φ hac
       rw [map_smul, smul_eq_mul] at h'
-      field_simp at h'
-      exact h'
+      rw [div_mul_eq_mul_div, div_eq_iff hd] at h'
+      exact mul_left_cancel₀ h (by rw [← h']; ring)
     have ha0 : φ a ≠ 0 := right_ne_zero_of_mul (ha' ▸ hd)
     refine (hbound a ha).not_gt ?_
     rw [← ha', map_mul]

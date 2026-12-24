@@ -5,18 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import Mathlib.RingTheory.AlgebraicIndependent.Defs
+public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
-import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
-import TauCeti.RingTheory.TensorProduct.IsDomain
 
 /-!
-# Algebraic independence and automorphisms
-
-## Eigenvectors
+# Algebraic independence of eigenvectors of an algebra endomorphism
 
 Let `A` be a commutative integral domain that is a faithful algebra over a commutative ring `R`,
 and let `σ : A →ₐ[R] A` be an `R`-algebra endomorphism. Suppose `(yᵢ)` is a family of nonzero
@@ -27,20 +22,10 @@ eigenvalues, hence `R`-linearly independent by `Module.End.eigenvectors_linearIn
 `(yᵢ)` is algebraically independent over `R`
 (`AlgHom.algebraicIndependent_of_algHom_eigenvectors`).
 
-## Linear disjointness
-
-Let `A` and `B` be extensions of an algebraically closed field `k` in a field `Ω`. The
-multiplication `A ⊗[k] B → Ω` is injective as soon as some transcendence basis of `A` over `k` is
-algebraically independent over `B` (`IsTranscendenceBasis.productMap_injective_of_isAlgClosed`). If
-`Ω` is algebraically closed, then automorphisms of `A` and `B` over `k` have a common extension to
-`Ω` (`TauCeti.exists_algEquiv_of_productMap_injective`).
-
 ## Main results
 
 * `AlgHom.algebraicIndependent_of_algHom_eigenvectors`: nonzero `σ`-eigenvectors whose eigenvalues
   have injective monomial products are algebraically independent over `R`.
-* `IsTranscendenceBasis.productMap_injective_of_isAlgClosed`: a criterion for linear disjointness
-  over an algebraically closed field.
 -/
 
 public section
@@ -74,57 +59,3 @@ theorem algebraicIndependent_of_algHom_eigenvectors [IsDomain A] [FaithfulSMul R
     f.eigenvectors_linearIndependent' μ hu v heig
 
 end AlgHom
-
-section LinearDisjoint
-
-open TensorProduct
-
-variable {k A B Ω : Type*} [Field k] [Field A] [Field B] [Field Ω] [Algebra k A] [Algebra k B]
-  [Algebra k Ω] [Algebra A Ω] [Algebra B Ω] [IsScalarTower k A Ω] [IsScalarTower k B Ω]
-
-/-- Let `A` and `B` be extensions of an algebraically closed field `k` in a field `Ω`. If a
-transcendence basis of `A` over `k` is algebraically independent over `B`, then `A` and `B` are
-linearly disjoint over `k`: the multiplication `A ⊗[k] B → Ω` is injective. -/
-theorem IsTranscendenceBasis.productMap_injective_of_isAlgClosed {ι : Type*} [IsAlgClosed k]
-    {x : ι → A} (hx : IsTranscendenceBasis k x)
-    (hB : AlgebraicIndependent B fun i ↦ algebraMap A Ω (x i)) :
-    Function.Injective (Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k A Ω)
-      (IsScalarTower.toAlgHom k B Ω)) := by
-  set μ := Algebra.TensorProduct.productMap (IsScalarTower.toAlgHom k A Ω)
-      (IsScalarTower.toAlgHom k B Ω)
-  -- `A ⊗[k] B` is a domain, algebraic over the polynomial ring `B[x]`
-  let g : MvPolynomial ι B →+* A ⊗[k] B := MvPolynomial.eval₂Hom
-    (Algebra.TensorProduct.includeRight : B →ₐ[k] A ⊗[k] B).toRingHom fun i ↦ x i ⊗ₜ 1
-  let : Algebra (MvPolynomial ι B) (A ⊗[k] B) := g.toAlgebra
-  have hμg : μ.toRingHom.comp g =
-      (MvPolynomial.aeval (R := B) fun i ↦ algebraMap A Ω (x i)).toRingHom :=
-    MvPolynomial.ringHom_ext (fun b ↦ by simp [g, μ]) fun i ↦ by simp [g, μ]
-  have hA : Algebra.IsAlgebraic (MvPolynomial ι B) (A ⊗[k] B) := by
-    let : Algebra (MvPolynomial ι k) A := (MvPolynomial.aeval (R := k) x).toAlgebra
-    have halg : Algebra.IsAlgebraic (MvPolynomial ι k) A :=
-      hx.isAlgebraic_mvPolynomial fun P ↦ by simp [RingHom.algebraMap_toAlgebra]
-    refine ⟨fun z ↦ ?_⟩
-    induction z with
-    | add z w hz hw => exact hz.add hw
-    | tmul a b =>
-      have ha : IsAlgebraic (MvPolynomial ι B) (a ⊗ₜ[k] (1 : B)) :=
-        (halg.isAlgebraic a).ringHom_of_comp_eq (MvPolynomial.map (algebraMap k B))
-          (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] B)
-          (MvPolynomial.map_injective _ (algebraMap k B).injective)
-          (MvPolynomial.ringHom_ext
-            (fun c ↦ by
-              simp [RingHom.algebraMap_toAlgebra, g, Algebra.TensorProduct.algebraMap_apply])
-            fun i ↦ by simp [RingHom.algebraMap_toAlgebra, g])
-      have hb : IsAlgebraic (MvPolynomial ι B) ((1 : A) ⊗ₜ[k] b) := by
-        convert isAlgebraic_algebraMap (R := MvPolynomial ι B) (A := A ⊗[k] B) (MvPolynomial.C b)
-        simp [RingHom.algebraMap_toAlgebra, g]
-      simpa using ha.mul hb
-  rw [injective_iff_map_eq_zero]
-  intro z hz
-  by_contra hz0
-  refine Ideal.under_ne_bot_of_algebraic_mem (I := RingHom.ker μ.toRingHom) hz0 hz
-    (hA.isAlgebraic z) ?_
-  rw [Ideal.under_def, RingHom.algebraMap_toAlgebra, RingHom.comap_ker, hμg]
-  exact (RingHom.injective_iff_ker_eq_bot _).1 hB
-
-end LinearDisjoint

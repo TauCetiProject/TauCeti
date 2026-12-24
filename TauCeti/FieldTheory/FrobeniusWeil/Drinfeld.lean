@@ -11,6 +11,7 @@ import TauCeti.FieldTheory.Frobenius.Semilinear
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
+import TauCeti.FieldTheory.IntermediateField.Algebraic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.FieldTheory.IsAlgClosed.Factor
@@ -92,7 +93,7 @@ private theorem subset_acl (S : Set Ω) : S ⊆ acl k S :=
 
 private theorem acl_le_acl {S T : Set Ω} (h : S ⊆ acl k T) : acl k S ≤ acl k T := fun x hx ↦ by
   have h1 : IsAlgebraic (algebraicClosure (adjoin k T) Ω) x :=
-    isAlgebraic_of_subset (adjoin_le_iff.2 h) (mem_acl.1 hx)
+    IsAlgebraic.tower_top_of_subset (adjoin_le_iff.2 h) (mem_acl.1 hx)
   exact mem_acl.2 (h1.restrictScalars _)
 
 private theorem acl_mono {S T : Set Ω} (h : S ⊆ T) : acl k S ≤ acl k T :=
@@ -108,7 +109,7 @@ private theorem map_mem_acl (ψ : Ω →ₐ[k] Ω) {S T : Set Ω} (h : ∀ s ∈
     (((ψ : Ω →+* Ω).comp (algebraMap (adjoin k S) Ω)).codRestrict (acl k T) fun c ↦ h' c.property)
     (ψ : Ω →+* Ω) (RingHom.injective _) rfl
   exact acl_le_acl (S := acl k T) subset_rfl
-    (mem_acl.2 (isAlgebraic_of_subset (subset_adjoin k _) h1))
+    (mem_acl.2 (IsAlgebraic.tower_top_of_subset (subset_adjoin k _) h1))
 
 variable [Finite k]
 
@@ -144,7 +145,7 @@ private theorem mem_acl_of_map_eq {W T : Set Ω} (ψ : Ω →ₐ[k] Ω)
   have h2 := ((AlgebraicIndepOn.insert_iff (R := acl k W) (x := id) (s := s) (i := y)
     fun h ↦ hyT (acl_mono hsT (subset_acl s h))).1 h1).2
   rw [Set.image_id, ← transcendental_adjoin_iff] at h2
-  exact h2 (isAlgebraic_of_subset (IntermediateField.adjoin_union_subset_adjoin (subset_acl W))
+  exact h2 (IsAlgebraic.tower_top_of_subset (IntermediateField.adjoin_union_subset_adjoin (subset_acl W))
     (mem_acl.1 (acl_le_acl (T := W ∪ s) (Set.union_subset
       (Set.subset_union_left.trans (subset_acl _))
       (hTs'.trans (acl_mono Set.subset_union_right))) hyWT)))
@@ -160,7 +161,7 @@ private theorem subset_adjoin_acl_union_acl [IsAlgClosed Ω] {W T Z : Set Ω} (�
     (restrictScalars_adjoin k _ S).symm
   have h := adjoin_fixed_inter_eq (K := k) (D := acl k W) (ψ := (ψ : Ω →+* Ω)) (S := T) (Z := Z)
     (fun c ↦ hW c c.property) hT hZ
-    (fun z hz ↦ isAlgebraic_of_subset (IntermediateField.adjoin_union_subset_adjoin (subset_acl W))
+    (fun z hz ↦ IsAlgebraic.tower_top_of_subset (IntermediateField.adjoin_union_subset_adjoin (subset_acl W))
       (mem_acl.1 (hZWT hz)))
     fun z hz ↦ (hle _).le (hψZ z hz)
   intro z hz
@@ -181,7 +182,7 @@ private theorem exists_glue [IsAlgClosed Ω] {W T : Set Ω} (ψ : Ω →ₐ[k] �
     ∃ σ : Ω ≃ₐ[k] Ω, (∀ x ∈ A, σ x = f x) ∧ ∀ x ∈ acl k W, σ x = x := by
   obtain ⟨s, hsT, hs⟩ := exists_isTranscendenceBasis_of_isAlgebraic_adjoin
     (A := extendScalars hCA) (T := T) hTA fun x hx ↦
-      isAlgebraic_of_subset (IntermediateField.adjoin_union_subset_adjoin subset_rfl) (mem_acl.1 (hA hx))
+      IsAlgebraic.tower_top_of_subset (IntermediateField.adjoin_union_subset_adjoin subset_rfl) (mem_acl.1 (hA hx))
   have hsW : AlgebraicIndependent (extendScalars hCW)
       fun x : s ↦ algebraMap (extendScalars hCA) Ω x :=
     algebraicIndependent_acl ψ hW (fun x ↦ hT _ (hsT x x.property)) <|
@@ -273,11 +274,18 @@ private theorem IsPartialFrob.map_acl_eq {i : ι} {σ : Ω ≃ₐ[k] Ω} (h : Is
     rw [← map_pow, σ.symm_apply_eq.2 (h.2.1 a ha).symm]
     exact subset_acl _ (.inr ha)
 
-/-- The composite of the Frobenius with the inverse of an automorphism. -/
-private theorem exists_symm_pow (σ : Ω ≃ₐ[k] Ω) :
-    ∃ ψ : Ω →ₐ[k] Ω, ∀ x, ψ x = σ.symm (x ^ Nat.card k) := by
+/-- If an automorphism is the identity on `W` and the `q`-power map on `T`, then the composite of the
+Frobenius with its inverse is the `q`-power map on `W` and the identity on `T`. -/
+private theorem exists_symm_pow (σ : Ω ≃ₐ[k] Ω) {W T : Set Ω} (hW : ∀ w ∈ W, σ w = w)
+    (hT : ∀ t ∈ T, σ t = t ^ Nat.card k) :
+    ∃ ψ : Ω →ₐ[k] Ω, (∀ x, ψ x = σ.symm (x ^ Nat.card k)) ∧ (∀ w ∈ W, ψ w = w ^ Nat.card k) ∧
+      ∀ t ∈ T, ψ t = t := by
   have := Fintype.ofFinite k
-  exact ⟨(σ.symm : Ω →ₐ[k] Ω).comp (FiniteField.frobeniusAlgHom k Ω), fun x ↦ by simp⟩
+  have h (x : Ω) : ((σ.symm : Ω →ₐ[k] Ω).comp (FiniteField.frobeniusAlgHom k Ω)) x =
+      σ.symm (x ^ Nat.card k) := by simp
+  refine ⟨_, h, fun w hw ↦ ?_, fun t ht ↦ ?_⟩
+  · rw [h, map_pow, σ.symm_apply_eq.2 (hW w hw).symm]
+  · rw [h, σ.symm_apply_eq, hT t ht]
 
 variable [IsAlgClosed Ω]
 
@@ -291,11 +299,8 @@ private theorem IsPartialFrob.exists_glue {i : ι} {σ : Ω ≃ₐ[k] Ω} (h : I
     (hT : T ⊆ acl k (acl k S ∪ A i : Set Ω)) (f : Ω ≃ₐ[k] Ω)
     (hfT : (acl k T).map (f : Ω →ₐ[k] Ω) = acl k T) (hfS : ∀ x ∈ acl k S, f x = x) :
     ∃ τ : Ω ≃ₐ[k] Ω, (∀ x ∈ acl k T, τ x = f x) ∧ ∀ x ∈ acl k (gen P A {i}ᶜ), τ x = x := by
-  obtain ⟨ψ, hψ⟩ := exists_symm_pow σ
-  refine TauCeti.exists_glue ψ (T := A i) (fun w hw ↦ ?_) (fun t ht ↦ ?_)
-    (acl_le_acl hS) (acl_le_acl hST) hAT (acl_le_acl hT) f hfT hfS
-  · rw [hψ, map_pow, σ.symm_apply_eq.2 (h.apply_of_mem_gen w hw).symm]
-  · rw [hψ, σ.symm_apply_eq, h.2.1 t ht]
+  obtain ⟨ψ, -, hψW, hψA⟩ := exists_symm_pow σ h.apply_of_mem_gen h.2.1
+  exact TauCeti.exists_glue ψ hψW hψA (acl_le_acl hS) (acl_le_acl hST) hAT (acl_le_acl hT) f hfT hfS
 
 /-- The case of an automorphism that is trivial on the elements algebraic over the factors other
 than `i`, and on those algebraic over the factor `i`. -/
@@ -322,10 +327,8 @@ private theorem IsPartialFrob.apply_eq_of_acl {i : ι} {σ : Ω ≃ₐ[k] Ω}
     refine ⟨fun a ha ↦ hσ'W a (subset_acl _ (.inl ha)), fun a ha ↦ ?_, fun j hj a ha ↦
       hσ'W a (subset_acl _ (subset_gen (X := {i}ᶜ) hj ha))⟩
     rw [hσ' a (subset_acl _ (.inr ha)), h.2.1 a ha]
-  obtain ⟨ψ, hψ⟩ := exists_symm_pow σ'
-  have hZi := subset_adjoin_acl_union_acl ψ (W := gen P A {i}ᶜ) (T := A i)
-    (fun w hw ↦ by rw [hψ, map_pow, σ'.symm_apply_eq.2 (hσ'W w hw).symm])
-    (fun t ht ↦ by rw [hψ, σ'.symm_apply_eq, h'.2.1 t ht]) hZ
+  obtain ⟨ψ, hψ, hψW, hψA⟩ := exists_symm_pow σ' hσ'W h'.2.1
+  have hZi := subset_adjoin_acl_union_acl ψ (W := gen P A {i}ᶜ) (T := A i) hψW hψA hZ
     (fun z hz ↦ acl_le_acl (huniv.trans (Set.union_subset (acl_mono Set.subset_union_left)
       (Set.subset_union_right.trans (subset_acl _)))) (htop hz))
     fun z hz ↦ hψ z ▸ adjoin.mono _ _ _ (Set.union_subset (huniv.trans
@@ -565,14 +568,9 @@ theorem toWeilGroup_surjective (L : CoordinateLift k F κ Q Ω E) :
 omit [Fintype k] [IsAlgClosed κ] [IsAlgClosed Ω] [∀ i, Infinite (F i)] in
 /-- An element algebraic over `Q` is algebraic over the field generated by `κ` and the `F i`. -/
 private theorem mem_acl_gen_univ {x : Ω} (hx : IsAlgebraic Q x) :
-    x ∈ acl k (gen (Set.range (algebraMap κ Ω)) (coord k F κ Q Ω) Set.univ) := by
-  let _ : Algebra k Q := Algebra.compHom Q (algebraMap k κ)
-  have : IsScalarTower k κ Q := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower k Q Ω := .of_algebraMap_eq fun c ↦ by
-    rw [IsScalarTower.algebraMap_apply k κ Ω, IsScalarTower.algebraMap_apply k κ Q,
-      ← IsScalarTower.algebraMap_apply κ Q Ω]
-  refine acl_le_acl ((adjoin_gen_univ k F κ Q Ω).ge.trans (adjoin_le_acl _)) ?_
-  exact (mem_acl_range_iff (IsScalarTower.toAlgHom k Q Ω)).2 hx.isIntegral
+    x ∈ acl k (gen (Set.range (algebraMap κ Ω)) (coord k F κ Q Ω) Set.univ) :=
+  mem_acl.2 <| hx.ringHom_of_comp_eq ((algebraMap Q Ω).codRestrict _ fun q ↦
+    (adjoin_gen_univ k F κ Q Ω).ge ⟨q, rfl⟩) (RingHom.id Ω) (RingHom.injective _) rfl
 
 omit [Algebra k Ω] [IsScalarTower k κ Ω] in
 /-- **Drinfeld's lemma for finite extensions.** Let `M` be a finite extension of `Q` in `Ω` that is
@@ -667,9 +665,7 @@ theorem ker_toWeilGroup_le_map_ofGeometric [Algebra.IsAlgebraic Q Ω]
   intro σ hσ
   have (i : ι) := (algebraicClosure.isAlgClosure k (E i)).isAlgClosed
   have (i : ι) : Infinite (algebraicClosure k (E i)) := IsAlgClosed.instInfinite
-  obtain ⟨τ, rfl⟩ : σ ∈ (ofGeometric k F κ Q Ω).range := by
-    rw [range_ofGeometric, MonoidHom.mem_ker]
-    exact funext fun i ↦ by rw [← degree_toWeilGroup L, MonoidHom.mem_ker.1 hσ]; simp
+  obtain ⟨τ, rfl⟩ := ker_toWeilGroup_le_range_ofGeometric L hσ
   refine Subgroup.mem_map_of_mem _ ?_
   have : IsAlgClosure Q Ω := ⟨inferInstance, inferInstance⟩
   have : Normal Q Ω := IsAlgClosure.normal Q Ω
@@ -677,12 +673,12 @@ theorem ker_toWeilGroup_le_map_ofGeometric [Algebra.IsAlgebraic Q Ω]
   rw [← TauCeti.fixingSubgroup_fixedField (Subgroup.isClosed_of_isOpen U hU),
     ← fixingSubgroup_inf_separableClosure, IntermediateField.mem_fixingSubgroup_iff]
   refine fun x hx ↦ apply_eq_of_toWeilGroup_ofGeometric_eq_one L (fun i σ hσ x hx ↦ ?_) hσ hx
-  rw [mem_inf, mem_separableClosure_iff] at hx ⊢
+  rw [mem_inf, mem_fixedField_iff, mem_separableClosure_iff] at hx ⊢
   refine ⟨?_, isSeparable_symm_pow (degree_eq_iff.1 hσ) hx.2⟩
-  rintro ⟨u, hu⟩
+  intro u hu
   obtain ⟨u', hu', h⟩ := hN.conj_mem _ (Subgroup.mem_map_of_mem _ hu) σ
   have hx' : u' (x ^ Fintype.card k) = x ^ Fintype.card k := by
-    rw [map_pow, show u' x = x from hx.1 ⟨u', hu'⟩]
+    rw [map_pow, hx.1 u' hu']
   have h' := congrArg
     (fun g : frobeniusWeilGroup k F κ Q Ω ↦ (g : Ω ≃ₐ[κ] Ω) (x ^ Fintype.card k)) h
   simp only [coe_ofGeometric, AlgEquiv.restrictScalars_apply, hx', Subgroup.coe_mul,

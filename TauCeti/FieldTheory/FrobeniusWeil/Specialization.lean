@@ -277,6 +277,13 @@ theorem degree_toWeilGroup (L : CoordinateLift k F κ Q Ω E) (σ : frobeniusWei
     weilGroup.degree k (F i) (E i) (toWeilGroup L σ i) = degree k F κ Q Ω σ i :=
   weilGroup.degree_eq_iff.2 (hasWeilDegree_toWeilGroup L σ i)
 
+/-- The kernel of the specialization map lies in the geometric Galois group. -/
+theorem ker_toWeilGroup_le_range_ofGeometric (L : CoordinateLift k F κ Q Ω E)
+    [∀ i, Infinite (algebraicClosure k (E i))] :
+    (toWeilGroup L).ker ≤ (ofGeometric k F κ Q Ω).range := fun σ hσ ↦ by
+  rw [range_ofGeometric, MonoidHom.mem_ker]
+  exact funext fun i ↦ by rw [← degree_toWeilGroup L, MonoidHom.mem_ker.1 hσ]; simp
+
 /-- **Dependence on the specialization**: two lifts of the coordinate embeddings give specialization
 maps that differ by conjugation by automorphisms of the `E i` over `F i`. -/
 theorem exists_toWeilGroup_eq_conj (L L' : CoordinateLift k F κ Q Ω E) :
