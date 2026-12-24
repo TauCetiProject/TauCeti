@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 import TauCeti.Analysis.Complex.Fuchsian.Periods
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Translation
-import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.Dilation
 import TauCeti.Topology.Algebra.Order.Archimedean
 
 /-!

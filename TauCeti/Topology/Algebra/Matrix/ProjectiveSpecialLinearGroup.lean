@@ -1,13 +1,14 @@
 /-
-Copyright (c) 2026 The Tau Ceti authors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti authors and The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti authors
+Authors: The Tau Ceti authors, The Tau Ceti contributors
 -/
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Dilation
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Projective
 public import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -24,7 +25,8 @@ the image of `SL(2, ℤ)` in `PSL(2, R)` is discrete when the integer cast is a 
 embedding. In a discrete subgroup, convergent lifts eventually lift their limit. Finally, the
 translations `Matrix.ProjectiveSpecialLinearGroup.upperRightHom x` and the lower transvections
 `Matrix.ProjectiveSpecialLinearGroup.lowerLeftHom c` depend continuously on their parameter for any
-topology on the coefficient ring.
+topology on the coefficient ring. The projective dilation family is continuous in its real
+parameter.
 
 ## Main results
 
@@ -42,6 +44,8 @@ topology on the coefficient ring.
   translations depend continuously on their parameter.
 * `Matrix.ProjectiveSpecialLinearGroup.continuous_lowerLeftHom`: so do the projective lower
   transvections.
+* `Matrix.ProjectiveSpecialLinearGroup.continuous_dilation` gives continuity of the projective
+  real dilation family.
 -/
 
 public section
@@ -177,5 +181,10 @@ topology on `R`. -/
 theorem continuous_lowerLeftHom {R : Type*} [CommRing R] [TopologicalSpace R] :
     Continuous (lowerLeftHom : R → PSL(2, R)) :=
   (continuous_mk_transvection _).congr fun c ↦ (lowerLeftHom_apply c).symm
+
+/-- The class of the dilation matrix depends continuously on its signed real parameter. -/
+@[fun_prop]
+theorem continuous_dilation : Continuous fun s : ℝ ↦ (↑(dilation s) : PSL(2, ℝ)) :=
+  QuotientGroup.continuous_mk.comp SpecialLinearGroup.continuous_dilation
 
 end Matrix.ProjectiveSpecialLinearGroup

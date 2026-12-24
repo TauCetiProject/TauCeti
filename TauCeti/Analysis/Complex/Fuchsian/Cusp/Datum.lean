@@ -86,10 +86,11 @@ private theorem exists_pos_zmultiples_eq_cuspPeriods [DiscreteTopology Γ] {c : 
   have hxP : x ∈ cuspPeriods Γ σ := by
     rw [mem_cuspPeriods, ← hpx]
     simp [mul_assoc]
-  have hdiscrete : DiscreteTopology (cuspPeriods Γ σ) :=
-    Γ.discreteTopology_conjPeriods σ⁻¹ upperRightHom.toAddMonoidHom
-      (continuous_ofMul.comp continuous_upperRightHom)
-      (Additive.ofMul.injective.comp upperRightHom_injective)
+  have hdiscrete : DiscreteTopology (cuspPeriods Γ σ) := by
+    refine Γ.discreteTopology_conjPeriods σ⁻¹ upperRightHom.toAddMonoidHom ?_ ?_ <;>
+      rw [AddChar.coe_toAddMonoidHom]
+    · exact continuous_ofMul.comp continuous_upperRightHom
+    · exact Additive.ofMul.injective.comp upperRightHom_injective
   have := AddSubgroup.isAddCyclic_iff_discreteTopology.mpr hdiscrete
   have : Nontrivial (cuspPeriods Γ σ) := ⟨⟨⟨x, hxP⟩, 0, fun h ↦ hx (congrArg Subtype.val h)⟩⟩
   obtain ⟨a, ha, haP⟩ := LinearOrderedAddCommGroup.Subgroup.exists_neg_generator
