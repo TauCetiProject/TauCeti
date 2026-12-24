@@ -158,7 +158,7 @@ theorem hopfLinkTower_linearEquiv_apply {s s' : Fin 2 → ℤ}
   have hunit : IsUnit (hopfLinkTower s' (e g)) :=
     IsUnit.of_mul_eq_one_right _ ((key c₁).symm.trans hc₁)
   obtain ⟨a, ha, hag⟩ := Polynomial.isUnit_iff.1 hunit
-  have ha1 : a = 1 := (by decide : ∀ a : ZMod 2, IsUnit a → a = 1) a ha
+  have ha1 : a = 1 := ha.eq_one
   rw [key, ← hag, ha1, map_one, mul_one]
 
 /-- There is at most one isomorphism between the homologies of `A⁻(H, s)` and `A⁻(H, s')`. -/

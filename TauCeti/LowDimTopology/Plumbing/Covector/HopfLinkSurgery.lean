@@ -98,9 +98,7 @@ private theorem hopfLinkSurgeryArrow_insert (n : Fin 2 → ℤ) {S : Finset (Fin
     (hv : v ∉ S) : hopfLinkSurgeryArrow n S (insert v S) = hopfLinkSurgeryEdge n hv := by
   rw [hopfLinkSurgeryArrow, Finset.sum_eq_single v]
   · rw [dite_eq_left ⟨hv, rfl⟩]
-  · refine fun w _ hw => dite_eq_right fun h => hw ?_
-    have := h.2 ▸ Finset.mem_insert_self w S
-    exact (Finset.mem_insert.1 this).resolve_right h.1
+  · exact fun w _ hw => dite_eq_right fun h => hw ((Finset.insert_inj h.1).mp h.2)
   · simp
 
 private theorem hopfLinkSurgeryArrow_eq_zero (n : Fin 2 → ℤ) {S T : Finset (Fin 2)}
@@ -167,12 +165,6 @@ private theorem hopfLinkSurgeryVertexAddMap_smul (n : Fin 2 → ℤ) (S : Finset
     rw [smul_apply, hopfLinkSurgeryVertexAddMap_apply, hopfLinkSurgeryVertexAddMap_apply,
       DirectSum.smul_apply, LinearMap.map_smulₛₗ]
 
-private theorem hopfLinkSurgeryVertexAddMap_bijective (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
-    Function.Bijective (hopfLinkSurgeryVertexAddMap n S) :=
-  (Finsupp.domCongr _).bijective.comp ((LinearEquiv.bijective _).comp
-    ⟨(DirectSum.map_injective _).2 fun _ => (hopfLinkTower_bijective _).1,
-      (DirectSum.map_surjective _).2 fun _ => (hopfLinkTower_bijective _).2⟩)
-
 /-- **The comparison at the vertex `S`**: the class `c` in the summand of `s` goes to the multiple
 of the covector `hopfLinkSurgeryCovector n S s` by the value of `c` in the tower `𝔽₂[U]`. It is
 semilinear over `𝔽₂[U₀, U₁] → 𝔽₂[U]`. -/
@@ -208,8 +200,11 @@ theorem hopfLinkSurgeryVertexMap_lof (n : Fin 2 → ℤ) (S : Finset (Fin 2)) (s
 
 /-- The comparison at every vertex is bijective. -/
 theorem hopfLinkSurgeryVertexMap_bijective (n : Fin 2 → ℤ) (S : Finset (Fin 2)) :
-    Function.Bijective (hopfLinkSurgeryVertexMap n S) :=
-  hopfLinkSurgeryVertexAddMap_bijective n S
+    Function.Bijective (hopfLinkSurgeryVertexMap n S) := by
+  rw [coe_hopfLinkSurgeryVertexMap]
+  exact (Finsupp.domCongr _).bijective.comp ((LinearEquiv.bijective _).comp
+    ⟨(DirectSum.map_injective _).2 fun _ => (hopfLinkTower_bijective _).1,
+      (DirectSum.map_surjective _).2 fun _ => (hopfLinkTower_bijective _).2⟩)
 
 /-! ### The edge maps are the face maps -/
 
