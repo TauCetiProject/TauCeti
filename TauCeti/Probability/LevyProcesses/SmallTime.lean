@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.InfinitelyDivisible.Convergence
 public import TauCeti.Probability.LevyProcesses.Triplet
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Probability.InfinitelyDivisible.ScaledRoot
 
 /-!
@@ -25,7 +26,9 @@ land away from the origin: for a set `s` bounded away from the origin with `ν`-
 `t⁻¹ P(X t ∈ s) → ν s`. This is a statement about laws only; reading `ν` as the rate of the
 jumps of the paths needs a càdlàg version of the process. It is the bridge from the triplet to
 such path properties: estimates of the increments `X_{k/n} - X_{(k-1)/n}` over a grid of mesh
-`1/n` go through `n P(X_{1/n} ∈ s) → ν s`.
+`1/n` go through `n P(X_{1/n} ∈ s) → ν s`. In particular the probability
+`(1 - P(X_{1/n} ∈ s))ⁿ` that none of the `n` increments over the grid in `[0, 1]` lies in `s` tends
+to `exp (-ν s)`.
 
 The characteristic function of `μ_t` is `exp (t ψ)`, so `t⁻¹ (φ_{μ_t} - 1) → ψ`, the derivative
 of `t ↦ exp (t ψ)` at `0`. The compound Poisson laws with rate `t⁻¹` and jump law `μ_t` therefore
@@ -42,6 +45,9 @@ proved along sequences `t n ↓ 0`, as convergence of measures away from the ori
   every bounded continuous `f` vanishing on a neighbourhood of `0`.
 * `TauCeti.IsLevyProcessInLaw.tendsto_measureReal_preimage_div`: `t⁻¹ P(X t ∈ s) → ν s` as
   `t ↓ 0`, for every set `s` bounded away from the origin whose frontier is `ν`-null.
+* `TauCeti.IsLevyProcessInLaw.tendsto_measureReal_forall_sub_notMem`: for such `s`, the
+  probability that no increment over the grid of mesh `1 / n` in `[0, 1]` lies in `s` tends to
+  `exp (-ν s)`.
 
 ## References
 
@@ -91,6 +97,22 @@ theorem tendsto_integral_div (hX : IsLevyProcessInLaw X P)
     integral_map (hX.measurable _).aemeasurable f.continuous.aestronglyMeasurable,
     NNReal.smul_def, smul_eq_mul, NNReal.coe_inv, inv_mul_eq_div, Function.comp_apply]
 
+/-- A set `s` that stays away from the origin and whose frontier is `ν`-null lies between two
+measurable sets with the same properties and the same `ν`-measure: its interior and its closure. -/
+private theorem exists_measurableSet_subset_subset {ν : Measure ℝ} {s : Set ℝ} {ρ : ℝ}
+    (hsρ : s ⊆ {x | ρ ≤ |x|}) (hfr : ν (frontier s) = 0) :
+    ∃ u v, u ⊆ s ∧ s ⊆ v ∧
+      (MeasurableSet u ∧ u ⊆ {x | ρ ≤ |x|} ∧ ν (frontier u) = 0 ∧ ν.real u = ν.real s) ∧
+      MeasurableSet v ∧ v ⊆ {x | ρ ≤ |x|} ∧ ν (frontier v) = 0 ∧ ν.real v = ν.real s :=
+  ⟨interior s, closure s, interior_subset, subset_closure,
+    ⟨isOpen_interior.measurableSet, interior_subset.trans hsρ,
+      measure_mono_null frontier_interior_subset hfr,
+      measureReal_congr (interior_ae_eq_of_null_frontier hfr)⟩,
+    isClosed_closure.measurableSet,
+    closure_minimal hsρ (isClosed_le continuous_const continuous_abs),
+    measure_mono_null frontier_closure_subset hfr,
+    measureReal_congr (closure_ae_eq_of_null_frontier hfr)⟩
+
 /-- The small-time behaviour of the tails, for a measurable set. -/
 private theorem tendsto_measureReal_preimage_div_of_measurableSet (hX : IsLevyProcessInLaw X P)
     (hT : HasLevyTriplet (P.map (X 1)) T) {s : Set ℝ} (hs : MeasurableSet s) {ρ : ℝ} (hρ : 0 < ρ)
@@ -112,20 +134,57 @@ theorem tendsto_measureReal_preimage_div (hX : IsLevyProcessInLaw X P)
     (hsρ : s ⊆ {x | ρ ≤ |x|}) (hfr : T.levyMeasure (frontier s) = 0) :
     Tendsto (fun t : ℝ≥0 ↦ P.real (X t ⁻¹' s) / t) (𝓝[>] 0) (𝓝 (T.levyMeasure.real s)) := by
   have := hX.isProbabilityMeasure
-  -- Squeeze `s` between its interior and its closure, which have the same `ν`-measure.
-  have hint := hX.tendsto_measureReal_preimage_div_of_measurableSet hT
-    isOpen_interior.measurableSet hρ (interior_subset.trans hsρ)
-    (measure_mono_null frontier_interior_subset hfr)
-  have hcl := hX.tendsto_measureReal_preimage_div_of_measurableSet hT
-    isClosed_closure.measurableSet hρ
-    (closure_minimal hsρ (isClosed_le continuous_const continuous_abs))
-    (measure_mono_null frontier_closure_subset hfr)
-  rw [measureReal_def, measure_interior_of_null_frontier hfr, ← measureReal_def] at hint
-  rw [measureReal_def, measure_closure_of_null_frontier hfr, ← measureReal_def] at hcl
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hint hcl (fun t ↦ ?_) fun t ↦ ?_
-  · exact div_le_div_of_nonneg_right (measureReal_mono (preimage_mono interior_subset))
-      t.coe_nonneg
-  · exact div_le_div_of_nonneg_right (measureReal_mono (preimage_mono subset_closure))
-      t.coe_nonneg
+  obtain ⟨u, v, hus, hsv, ⟨hu, huρ, hufr, hueq⟩, hv, hvρ, hvfr, hveq⟩ :=
+    exists_measurableSet_subset_subset hsρ hfr
+  have hlu := hX.tendsto_measureReal_preimage_div_of_measurableSet hT hu hρ huρ hufr
+  have hlv := hX.tendsto_measureReal_preimage_div_of_measurableSet hT hv hρ hvρ hvfr
+  rw [hueq] at hlu
+  rw [hveq] at hlv
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlu hlv (fun t ↦ ?_) fun t ↦ ?_
+  · exact div_le_div_of_nonneg_right (measureReal_mono (preimage_mono hus)) t.coe_nonneg
+  · exact div_le_div_of_nonneg_right (measureReal_mono (preimage_mono hsv)) t.coe_nonneg
+
+/-- The increments over the grid of mesh `1 / n`, for a measurable set. -/
+private theorem tendsto_measureReal_forall_sub_notMem_of_measurableSet
+    (hX : IsLevyProcessInLaw X P) (hT : HasLevyTriplet (P.map (X 1)) T) {s : Set ℝ}
+    (hs : MeasurableSet s) {ρ : ℝ} (hρ : 0 < ρ) (hsρ : s ⊆ {x | ρ ≤ |x|})
+    (hfr : T.levyMeasure (frontier s) = 0) :
+    Tendsto (fun n : ℕ ↦ P.real {ω | ∀ i < n, X ((i + 1) / n) ω - X (i / n) ω ∉ s}) atTop
+      (𝓝 (Real.exp (-T.levyMeasure.real s))) := by
+  have := hX.isProbabilityMeasure
+  -- With `p n = P(X (1 / n) ∈ s)`, the probability is `(1 - p n) ^ n`, and `n * p n → ν s`.
+  have hprob (n : ℕ) : P.real {ω | ∀ i < n, X ((i + 1) / n) ω - X (i / n) ω ∉ s} =
+      (1 + -P.real (X (n : ℝ≥0)⁻¹ ⁻¹' s)) ^ n := by
+    have h := hX.hasIndepIncrements.measure_forall_sub_mem (h := (n : ℝ≥0)⁻¹) zero_le
+      (fun s ↦ hX.identDistrib_eval_add_sub s _) n hs.compl
+    simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one, ← div_eq_mul_inv, mem_compl_iff] at h
+    rw [measureReal_def, h, ENNReal.toReal_pow, ← measureReal_def, preimage_compl,
+      probReal_compl_eq_one_sub (hX.measurable _ hs), sub_eq_add_neg]
+  simp_rw [hprob]
+  refine Real.tendsto_one_add_pow_exp_of_tendsto ?_
+  have hmesh : Tendsto (fun n : ℕ ↦ (n : ℝ≥0)⁻¹) atTop (𝓝[>] 0) :=
+    tendsto_inv_atTop_nhdsGT_zero.comp tendsto_natCast_atTop_atTop
+  refine ((hX.tendsto_measureReal_preimage_div hT hρ hsρ hfr).comp hmesh).neg.congr fun n ↦ ?_
+  simp [mul_comm]
+
+/-- **Increments over fine grids.** If the law of `X 1` has the triplet `T`, with Lévy measure
+`ν`, then the probability that none of the increments of `X` over the `n` intervals
+`[i / n, (i + 1) / n]` lies in `s` tends to `exp (-ν s)`, for every set `s` that stays away from
+the origin and whose frontier is `ν`-null. -/
+theorem tendsto_measureReal_forall_sub_notMem (hX : IsLevyProcessInLaw X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) {s : Set ℝ} {ρ : ℝ} (hρ : 0 < ρ)
+    (hsρ : s ⊆ {x | ρ ≤ |x|}) (hfr : T.levyMeasure (frontier s) = 0) :
+    Tendsto (fun n : ℕ ↦ P.real {ω | ∀ i < n, X ((i + 1) / n) ω - X (i / n) ω ∉ s}) atTop
+      (𝓝 (Real.exp (-T.levyMeasure.real s))) := by
+  have := hX.isProbabilityMeasure
+  obtain ⟨u, v, hus, hsv, ⟨hu, huρ, hufr, hueq⟩, hv, hvρ, hvfr, hveq⟩ :=
+    exists_measurableSet_subset_subset hsρ hfr
+  have hlu := hX.tendsto_measureReal_forall_sub_notMem_of_measurableSet hT hu hρ huρ hufr
+  have hlv := hX.tendsto_measureReal_forall_sub_notMem_of_measurableSet hT hv hρ hvρ hvfr
+  rw [hueq] at hlu
+  rw [hveq] at hlv
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlv hlu
+    (fun n ↦ measureReal_mono fun ω hω i hi his ↦ hω i hi (hsv his))
+    fun n ↦ measureReal_mono fun ω hω i hi his ↦ hω i hi (hus his)
 
 end TauCeti.IsLevyProcessInLaw

@@ -16,8 +16,7 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 A Poisson process of rate `α` (`TauCeti.Probability.IsFilteredPoissonProcess`) is a Lévy process
 in law. The law of its value at time `t` is the Poisson law of mean `α t`, with triplet
 `(α t, 0, α t δ₁)`; at `t = 1` this is the triplet `(α, 0, α δ₁)`, whose drift is `α` because the
-jump `1` lies inside the truncation. This is checked by an example at the end of the file. Its
-natural-valued regularization is a Lévy process
+jump `1` lies inside the truncation. Its natural-valued regularization is a Lévy process
 (`TauCeti.Probability.IsFilteredPoissonProcess.exists_isLevyProcess_version`, in
 `TauCeti.Probability.LevyProcesses.Poisson.Regularization`).
 
@@ -29,6 +28,8 @@ scales to `(t r, 0, t r δ₁)`.
 
 * `TauCeti.Probability.IsFilteredPoissonProcess.isLevyProcessInLaw`: a Poisson process is a Lévy
   process in law.
+* `TauCeti.Probability.IsFilteredPoissonProcess.hasLevyTriplet_map_eval`: the law at time `t` of a
+  Poisson process of rate `α` has the triplet `(α t, 0, α t δ₁)`.
 * `TauCeti.IsLevyProcessInLaw.map_eval_eq_map_cast_poissonMeasure`: if `X 1` has the Poisson law
   of mean `r`, then `X t` has the Poisson law of mean `t r`.
 -/
@@ -74,10 +75,10 @@ theorem isLevyProcessInLaw (h : IsFilteredPoissonProcess ℱ α N P) : IsLevyPro
         (Or.inr ENNReal.coe_ne_top)
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hle
 
--- The law at time `1` of a Poisson process of rate `α` has the triplet `(α, 0, α δ₁)`.
-example (h : IsFilteredPoissonProcess ℱ α N P) :
-    HasLevyTriplet (P.map (N 1)) (LevyTriplet.poisson α) := by
-  simpa using hasLevyTriplet_poisson_iff.2 (h.hasLaw_eval 1).map_eq
+/-- The law at time `t` of a Poisson process of rate `α` has the triplet `(α t, 0, α t δ₁)`. -/
+theorem hasLevyTriplet_map_eval (h : IsFilteredPoissonProcess ℱ α N P) (t : ℝ≥0) :
+    HasLevyTriplet (P.map (N t)) (LevyTriplet.poisson (α * t)) :=
+  hasLevyTriplet_poisson_iff.2 (h.hasLaw_eval t).map_eq
 
 end TauCeti.Probability.IsFilteredPoissonProcess
 

@@ -25,6 +25,7 @@ mass at `b`.
 * `TauCeti.hasLevyTriplet_gaussian_iff`: a law has triplet `(b, v, 0)` iff it is `N(b, v)`.
 * `TauCeti.LevyTriplet.eq_gaussian_of_levyMeasure_eq_zero`: a triplet without jumps is
   `(b, σ², 0)`.
+* `TauCeti.HasLevyTriplet.eq_gaussianReal`: a law with Lévy measure `0` is `N(b, σ²)`.
 * `TauCeti.LevyTriplet.smul_gaussian`: `c • (b, v, 0) = (c b, c v, 0)`, and
   `TauCeti.LevyTriplet.zero_smul_eq_gaussian`: `0 • T = (0, 0, 0)`.
 * `ProbabilityTheory.HasLaw.hasLevyTriplet_map_const_add_const_mul`: if `Y` has law `N(m, v)`,
@@ -102,6 +103,11 @@ theorem hasLevyTriplet_gaussian_iff {μ : Measure ℝ} {b : ℝ} {v : ℝ≥0} :
     HasLevyTriplet μ (LevyTriplet.gaussian b v) ↔ μ = gaussianReal b v :=
   ⟨fun h ↦ h.measure_eq (hasLevyTriplet_gaussianReal b v),
     fun h ↦ h ▸ hasLevyTriplet_gaussianReal b v⟩
+
+/-- A measure on `ℝ` with a triplet `(b, σ², 0)` without jumps is the Gaussian law `N(b, σ²)`. -/
+theorem HasLevyTriplet.eq_gaussianReal {μ : Measure ℝ} {T : LevyTriplet} (h : HasLevyTriplet μ T)
+    (hν : T.levyMeasure = 0) : μ = gaussianReal T.drift T.gaussVar := by
+  rwa [LevyTriplet.eq_gaussian_of_levyMeasure_eq_zero hν, hasLevyTriplet_gaussian_iff] at h
 
 end TauCeti
 

@@ -33,7 +33,8 @@ For a finite measure, the Boolean indicators of finite partial unions converge t
 of the countable union in measure. More generally, for an increasing family of measurable sets
 whose union has finite measure, the measure of the symmetric difference of each set with the union
 tends to zero. By continuity from below, if almost every point lies in `G n` for all large `n`,
-then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`. Similarly, if
+then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`, and the measure of
+`G n` tends to the total mass. Similarly, if
 almost every path of a family `f t` is bounded above, the set where the whole path lies below `n`
 has measure tending to the total mass. Finally, a bound on the measure of an event which increases
 with a countable set of indices, and which is the union of its values on the finite subsets, follows
@@ -52,6 +53,8 @@ from the same bound for these finite subsets.
   union has finite measure converge in measure to the union.
 * `TauCeti.exists_lt_measure_inter_setOf_forall_ge`: if almost every point is eventually in `G n`,
   then the points of `Y` lying in `G n` for all `n ≥ N` have measure close to `μ Y` for large `N`.
+* `TauCeti.tendsto_measure_of_ae_eventually_mem`: if almost every point is eventually in `G i`,
+  along a countably generated filter, then `μ (G i)` tends to `μ univ`.
 * `TauCeti.mul_measure_le_of_forall_finset`: a bound on the measure of an event depending
   monotonically on a countable set of indices follows from the same bound for its finite subsets.
 * `TauCeti.tendsto_measure_setOf_forall_le_natCast`: if almost every path `t ↦ f t x` is bounded
@@ -193,6 +196,19 @@ theorem exists_lt_measure_inter_setOf_forall_ge {G : ℕ → Set X}
     obtain ⟨N, hN⟩ := eventually_atTop.1 hx
     exact mem_iUnion.2 ⟨N, hxY, hN⟩
   exact ((tendsto_order.1 (tendsto_measure_iUnion_atTop hmono)).1 _ (hr.trans_le hYF)).exists
+
+/-- If almost every point lies in `G i` eventually along a countably generated filter, then the
+measure of `G i` tends to the total mass `μ univ`. The sets `G i` need not be measurable, nor `μ`
+finite. -/
+theorem tendsto_measure_of_ae_eventually_mem {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {G : ι → Set X} (hev : ∀ᵐ x ∂μ, ∀ᶠ i in l, x ∈ G i) :
+    Tendsto (fun i ↦ μ (G i)) l (𝓝 (μ univ)) := by
+  refine tendsto_of_seq_tendsto fun u hu ↦ tendsto_order.2 ⟨fun r hr ↦ ?_, fun r hr ↦
+    .of_forall fun n ↦ (measure_mono (subset_univ _)).trans_lt hr⟩
+  obtain ⟨N, hN⟩ :=
+    exists_lt_measure_inter_setOf_forall_ge (hev.mono fun _ hx ↦ hu.eventually hx) hr
+  filter_upwards [eventually_ge_atTop N] with n hn
+  exact hN.trans_le (measure_mono fun x hx ↦ hx.2 n hn)
 
 /-- Let `G` be a monotone family of events indexed by sets of indices, and `S` a countable set of
 indices such that `G S` is the union of the events `G F` over the finite subsets `F` of `S`. Then a
