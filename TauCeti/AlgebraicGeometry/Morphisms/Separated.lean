@@ -91,9 +91,9 @@ Consequently, if `X'` is separated over `S`, an `S`-extension `φExt : V' ⟶ X`
 * `AlgebraicGeometry.isClosedImmersion_equalizer_ι`: the equalizer of two morphisms agreeing
   after a separated morphism is a closed subscheme.
 * `AlgebraicGeometry.ker_equalizer_ι_le_ker_iff`: when the equalizer of two morphisms is a closed
-  immersion, a morphism equalizes them exactly when its kernel contains that of the equalizer; the
-  implication from right to left, `AlgebraicGeometry.ker_equalizer_ι_le_ker_of_comp_eq`, holds for
-  every equalizer.
+  immersion, a morphism equalizes them exactly when its kernel contains that of the equalizer;
+  that the kernel of an equalizing morphism contains that of the equalizer,
+  `AlgebraicGeometry.ker_equalizer_ι_le_ker_of_comp_eq`, holds for every equalizer.
 * `AlgebraicGeometry.surjective_of_isDominant_of_comp_eq_id`: a section of a separated morphism
   with dense range is surjective.
 * `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id`: a separated morphism with reduced source
