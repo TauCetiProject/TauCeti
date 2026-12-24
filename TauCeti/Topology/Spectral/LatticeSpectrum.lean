@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.PrimeSeparator
+import TauCeti.Order.PFilter.Map
 public import TauCeti.Topology.Sets.CompactOpens
 public import TauCeti.Topology.Spectral.PatchCriterion
 
@@ -210,6 +211,10 @@ private theorem toBoolFun_injective :
     Function.Injective (toBoolFun : LatticeSpectrum L → L → Bool) :=
   fun _ _ h ↦ LatticeSpectrum.ext (BoundedLatticeHom.ext (congrFun h))
 
+/-- A finite bounded distributive lattice has a finite spectrum. -/
+instance instFinite [Finite L] : Finite (LatticeSpectrum L) :=
+  Finite.of_injective _ toBoolFun_injective
+
 /-- The functions `L → Bool` underlying bounded lattice homomorphisms form a closed set. -/
 private theorem isClosed_range_toBoolFun :
     IsClosed (range (toBoolFun : LatticeSpectrum L → L → Bool)) := by
@@ -343,6 +348,36 @@ theorem comap_id : comap (BoundedLatticeHom.id L) = SpectralMap.id (LatticeSpect
 theorem comap_comp (g : BoundedLatticeHom M N) (f : BoundedLatticeHom L M) :
     comap (g.comp f) = (comap f).comp (comap g) :=
   (rfl)
+
+/-- The spectrum of an injective bounded lattice homomorphism is surjective: every prime filter of
+the source is the pullback of a prime filter of the target. -/
+theorem comap_surjective_of_injective {f : BoundedLatticeHom L M} (hf : Function.Injective f) :
+    Function.Surjective (comap f) := by
+  intro p
+  let F : Order.PFilter M :=
+    (Order.Ideal.IsPrime.compl_filter (I := p.asIdeal)).toPFilter.map f
+  let I : Order.Ideal M :=
+    ((⟨p.asIdeal⟩ : Order.PFilter Lᵒᵈ).map (BoundedLatticeHom.dual f)).dual
+  have hFI : Disjoint (F : Set M) (I : Set M) := by
+    refine Set.disjoint_left.2 fun m hmF hmI ↦ ?_
+    obtain ⟨a, ha, ham⟩ := (Order.PFilter.mem_map _).1 hmF
+    obtain ⟨b, hb, hmb⟩ := (Order.PFilter.mem_map _).1
+      (show OrderDual.toDual m ∈ (⟨p.asIdeal⟩ : Order.PFilter Lᵒᵈ).map
+        (BoundedLatticeHom.dual f) from hmI)
+    exact ha (p.asIdeal.lower
+      ((orderEmbeddingOfInjective f hf).le_iff_le.1 (ham.trans hmb)) hb)
+  obtain ⟨J, hJ, hIJ, hFJ⟩ := DistribLattice.prime_ideal_of_disjoint_filter_ideal hFI
+  refine ⟨ofIsPrime J, ?_⟩
+  ext a
+  rw [toHom_comap, BoundedLatticeHom.comp_apply, Bool.eq_iff_iff, ofIsPrime_toHom_eq_true_iff]
+  refine ⟨fun h ↦ ?_, fun ha hJa ↦ Set.disjoint_left.1 hFJ
+    (Order.PFilter.apply_mem_map f
+      (show a ∈ (Order.Ideal.IsPrime.compl_filter (I := p.asIdeal)).toPFilter from
+        show a ∉ p.asIdeal by simp [ha])) hJa⟩
+  by_contra hpa
+  have ha : a ∈ p.asIdeal := by simpa using hpa
+  exact h (hIJ (Order.PFilter.apply_mem_map (BoundedLatticeHom.dual f)
+    (show OrderDual.toDual a ∈ (⟨p.asIdeal⟩ : Order.PFilter Lᵒᵈ) from ha)))
 
 end LatticeSpectrum
 

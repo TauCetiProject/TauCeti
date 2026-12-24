@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Types.Filtered
 public import Mathlib.Order.Category.BddDistLat
+public import TauCeti.Order.Sublattice
 
 /-!
 # Filtered colimits of bounded distributive lattices
@@ -21,6 +22,10 @@ Hence the map of sets out of the colimit induced by a cocone of bounded lattice 
 itself a bounded lattice homomorphism. This is how a compatible family of bounded lattice
 homomorphisms out of the stages is glued to a single one out of the colimit, as needed for
 instance to describe the prime filters of a filtered colimit of lattices.
+
+Every bounded distributive lattice is such a colimit: the colimit of its finite bounded
+sublattices (`BddDistLat.finiteSublattices`,
+`BddDistLat.isColimitForgetMapCoconeFiniteSublattices`).
 -/
 
 public section
@@ -71,5 +76,58 @@ private noncomputable def descHom (s : Cocone F) : BoundedLatticeHom c.pt s.pt w
 as its underlying cocone of types is a colimit cocone. -/
 noncomputable def isColimitOfIsColimitForget : IsColimit c :=
   IsColimit.ofFaithful (forget BddDistLat) hc (fun s ↦ ofHom (descHom hc s)) (fun _ ↦ rfl)
+
+end BddDistLat
+
+namespace BddDistLat
+
+variable (L : BddDistLat.{u})
+
+/-- The diagram of finite bounded sublattices of a bounded distributive lattice: a finite set is
+sent to the bounded sublattice which it generates. -/
+-- Exposed: the legs of `finiteSublatticesCocone` are described on these objects.
+@[expose]
+def finiteSublattices : Finset L ⥤ BddDistLat.{u} where
+  obj s := BddDistLat.of (Sublattice.boundedClosure (s : Set L))
+  map f := BddDistLat.ofHom
+    (Sublattice.boundedClosureInclusion (Finset.coe_subset.2 (leOfHom f)))
+
+/-- The finite bounded sublattices are finite. -/
+instance (s : Finset L) : Finite ((finiteSublattices L).obj s) :=
+  (((s.finite_toSet.insert ⊤).insert ⊥).latticeClosure).to_subtype
+
+/-- The inclusions of the finite bounded sublattices. -/
+-- Exposed: the point of this cocone is `L` by definition.
+@[expose]
+def finiteSublatticesCocone : Cocone (finiteSublattices L) where
+  pt := L
+  ι := { app s := BddDistLat.ofHom (Sublattice.boundedClosureSubtype (s : Set L)) }
+
+@[simp]
+theorem finiteSublatticesCocone_pt : (finiteSublatticesCocone L).pt = L :=
+  (rfl)
+
+/-- The inclusion of a finite bounded sublattice is injective. -/
+theorem finiteSublatticesCocone_ι_app_injective (s : Finset L) :
+    Function.Injective ((finiteSublatticesCocone L).ι.app s) :=
+  Sublattice.subtype_injective _
+
+/-- The image of the inclusion of a finite bounded sublattice is the lattice closure of its
+generators together with `⊥` and `⊤`. -/
+theorem range_finiteSublatticesCocone_ι_app (s : Finset L) :
+    Set.range ((finiteSublatticesCocone L).ι.app s) =
+      latticeClosure (insert ⊥ (insert ⊤ (s : Set L))) :=
+  Subtype.range_coe
+
+/-- A bounded distributive lattice is the colimit of its finite bounded sublattices, already on
+underlying types. -/
+noncomputable def isColimitForgetMapCoconeFiniteSublattices :
+    IsColimit ((forget BddDistLat).mapCocone (finiteSublatticesCocone L)) := by
+  classical
+  refine Types.FilteredColimit.isColimitOf _ _ (fun x ↦ ?_) fun i j x y h ↦ ?_
+  · exact ⟨{x}, ⟨x, Sublattice.subset_boundedClosure
+      (Finset.mem_coe.2 (Finset.mem_singleton_self x))⟩, rfl⟩
+  · exact ⟨i ∪ j, homOfLE Finset.subset_union_left, homOfLE Finset.subset_union_right,
+      Subtype.ext h⟩
 
 end BddDistLat
