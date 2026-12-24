@@ -91,9 +91,9 @@ theorem exists_dominant_coroot'_add_weylVector_eq_natCast_of_eq_one {j : ι} {k 
 /-- In a finite, reduced, crystallographic root pairing over a partially ordered domain in
 which `2` is invertible, if `β^∨` takes the values `2` and `3` on dominant integral weights `u`
 and `v`, then every natural number `k ≥ ⟨ρ, β^∨⟩ + 2` is `⟨z + ρ, β^∨⟩` for a dominant integral `z`.
-This applies to the highest root `β^∨` of the dual root system, the coroot of the highest short root, in types `E₈`,
-`F₄` and `G₂`, where it does not take the value `1` on any fundamental weight. The bound cannot be
-lowered to `⟨ρ, β^∨⟩ + 1`, which is `30` for `E₈` and is not a value. -/
+This applies to the highest root `β^∨` of the dual root system, the coroot of the highest short
+root, in types `E₈`, `F₄` and `G₂`, where it does not take the value `1` on any fundamental weight.
+The bound cannot be lowered to `⟨ρ, β^∨⟩ + 1`, which is `30` for `E₈` and is not a value. -/
 theorem exists_dominant_coroot'_add_weylVector_eq_natCast_of_eq_two_of_eq_three {j : ι} {k : ℕ}
     (hj : P.coroot' j (weylVector P b) + 2 ≤ k) {u v : M}
     (hu : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i u = n) (hu2 : P.coroot' j u = 2)
