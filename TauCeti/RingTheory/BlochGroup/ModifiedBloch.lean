@@ -326,6 +326,7 @@ theorem projBoundary_of_coe_one_sub (x : F) :
 presentation. This includes the pairs `(0, 0)`, `(1, 1)` and `(∞, ∞)`, which are not admissible:
 with the value `∞` of `OnePoint.projDiv` at indeterminate quotients, all five symbols are then among
 `[0]`, `[1]` and `[∞]`. -/
+@[simp]
 theorem projBoundary_projFiveTerm (X Y : OnePoint F) :
     projBoundary F (projFiveTerm X Y) = 0 := by
   by_cases h : IsProjFiveTermAdmissible X Y

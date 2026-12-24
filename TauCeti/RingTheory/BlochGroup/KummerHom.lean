@@ -216,6 +216,10 @@ end preBloch
 
 /-! ### The Kummer homomorphism on the extended pre-Bloch group -/
 
+section Semiring
+
+variable {F : Type*} [CommSemiring F] [Algebra F E]
+
 /-- The Kummer value on the projective line: `P_ζ(X)` for `X ∈ F`, and `P_ζ(∞) = P_ζ(0)⁻¹`,
 which for primitive `ζ` is the class of `D_ζ(1)`. -/
 noncomputable def projKummerValueOfPow (n : ℕ) (ζ : E) (X : OnePoint F) : powerClassQuotient Eˣ n :=
@@ -231,11 +235,23 @@ theorem projKummerValueOfPow_coe (X : F) :
     projKummerValueOfPow n ζ (X : OnePoint F) = kummerValueOfPow n ζ X :=
   (rfl)
 
-/-- **Naturality of Kummer values on the projective line.** For a commutative square of fields
-formed by `f : F →+* F'` and `g : E →+* E'`, the homomorphism `g` carries `P_ζ(X)` to
-`P_{g ζ}(f X)`, for `X = ∞` and for `X ∈ F` such that `X` and `1 - X` have `n`-th roots in `E`. -/
-theorem powerClassMap_projKummerValueOfPow {F' E' : Type*} [Field F'] [Field E'] [Algebra F' E']
-    (hζ : ζ ^ n = 1) {f : F →+* F'} {g : E →+* E'}
+/-- **Changing the root of unity.** For `a * b ≡ 1 [MOD n]`, the Kummer value at `ζ ^ a` on the
+projective line is the `b`-th power of the Kummer value at `ζ`. -/
+theorem projKummerValueOfPow_pow_eq_pow_of_mul_modEq_one (hζ : ζ ^ n = 1) {a b : ℕ}
+    (hab : a * b ≡ 1 [MOD n]) (X : OnePoint F) :
+    projKummerValueOfPow n (ζ ^ a) X = projKummerValueOfPow n ζ X ^ b := by
+  induction X using OnePoint.rec with
+  | infty => simp [kummerValue_pow_eq_pow_of_mul_modEq_one hζ hab]
+  | coe X => simpa using kummerValueOfPow_pow_eq_pow_of_mul_modEq_one hζ hab X
+
+end Semiring
+
+/-- **Naturality of Kummer values on the projective line.** For a commutative square formed by a
+homomorphism `f : F →+* F'` of commutative rings and a homomorphism `g : E →+* E'` of fields, `g`
+carries `P_ζ(X)` to `P_{g ζ}(f X)`, for `X = ∞` and for `X ∈ F` such that `X` and `1 - X` have
+`n`-th roots in `E`. -/
+theorem powerClassMap_projKummerValueOfPow {F F' E' : Type*} [CommRing F] [Algebra F E]
+    [CommRing F'] [Field E'] [Algebra F' E'] (hζ : ζ ^ n = 1) {f : F →+* F'} {g : E →+* E'}
     (hfg : g.comp (algebraMap F E) = (algebraMap F' E').comp f) {X : OnePoint F}
     (hX : ∀ a : F, X = a →
       (∃ x : E, x ^ n = algebraMap F E a) ∧ ∃ w : E, w ^ n = algebraMap F E (1 - a)) :
@@ -246,15 +262,6 @@ theorem powerClassMap_projKummerValueOfPow {F' E' : Type*} [Field F'] [Field E']
   | coe a =>
     obtain ⟨⟨x, hx⟩, w, hw⟩ := hX a rfl
     simpa using powerClassMap_kummerValueOfPow hζ hfg hx hw
-
-/-- **Changing the root of unity.** For `a * b ≡ 1 [MOD n]`, the Kummer value at `ζ ^ a` on the
-projective line is the `b`-th power of the Kummer value at `ζ`. -/
-theorem projKummerValueOfPow_pow_eq_pow_of_mul_modEq_one (hζ : ζ ^ n = 1) {a b : ℕ}
-    (hab : a * b ≡ 1 [MOD n]) (X : OnePoint F) :
-    projKummerValueOfPow n (ζ ^ a) X = projKummerValueOfPow n ζ X ^ b := by
-  induction X using OnePoint.rec with
-  | infty => simp [kummerValue_pow_eq_pow_of_mul_modEq_one hζ hab]
-  | coe X => simpa using kummerValueOfPow_pow_eq_pow_of_mul_modEq_one hζ hab X
 
 namespace extendedPreBloch
 
