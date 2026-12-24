@@ -26,6 +26,8 @@ automorphism gives a left action that commutes with changes of the coefficient a
 * `CommHopfAlgCat.smul_mulSemiringActionOfEnd` and
   `CommHopfAlgCat.smulCommClass_mulSemiringActionOfEnd`: evaluation and `R`-linearity.
 * `TauCeti.CommHopfAlgCat.pointsAction`: the induced action on `A`-points.
+* `TauCeti.CommHopfAlgCat.ker_le_ker_pointsAction`: an element acting trivially on `H` acts
+  trivially on points.
 * `TauCeti.CommHopfAlgCat.mapValue_pointsAction`: naturality in the coefficient algebra.
 -/
 
@@ -120,6 +122,12 @@ theorem pointsAction_symm_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] 
     (pointsAction ρ A θ).symm x = BialgHom.mapDomain (ρ θ).asIso.hom.hom x := by
   ext h
   rw [pointsAction_symm_apply_apply, BialgHom.mapDomain_apply_apply]
+
+/-- An element that acts trivially on the coordinate ring acts trivially on points. -/
+theorem ker_le_ker_pointsAction {Γ : Type w} [Group Γ] (ρ : Γ →* Aut H) (A : Type w') [CommRing A]
+    [Algebra R A] : ρ.ker ≤ (pointsAction ρ A).ker := fun γ hγ ↦ by
+  ext x h
+  simp [pointsAction_apply_apply, MonoidHom.mem_ker.1 hγ]
 
 /-- The action on points is natural in the algebra of values. -/
 theorem mapValue_pointsAction (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
