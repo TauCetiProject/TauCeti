@@ -14,7 +14,9 @@ import TauCeti.FieldTheory.FunctionField.Automorphism.Partition
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.RatFunc
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.FieldRange
+import TauCeti.FieldTheory.Kummer.Cyclic
 
 /-!
 # The quotients of an elliptic cyclic cover by its dihedral symmetries
@@ -93,20 +95,16 @@ primitive `m`-th root of unity, the field fixed by the rotation group is `F(W)`.
 theorem fixedField_coverRotationGroup {ζ : F} (hζ : IsPrimitiveRoot ζ m) :
     fixedField (coverRotationGroup hgen hy hS hR hnegR) =
       (IsScalarTower.toAlgHom F W.FunctionField L).fieldRange := by
-  have hrange : Module.finrank (IsScalarTower.toAlgHom F W.FunctionField L).fieldRange L = m :=
-    ((IsScalarTower.toAlgHom F W.FunctionField L).finrank_fieldRange fun _ ↦ rfl).trans
-      (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR)
-  have : FiniteDimensional (IsScalarTower.toAlgHom F W.FunctionField L).fieldRange L :=
-    Module.finite_of_finrank_pos (hrange ▸ Nat.pos_of_ne_zero
-      (ne_zero_of_pow_eq_coverFunction hy hS hR hnegR))
-  refine (eq_of_le_of_finrank_eq' ?_ ?_).symm
-  · intro z hz
-    obtain ⟨g, rfl⟩ := AlgHom.mem_fieldRange.1 hz
-    rw [mem_fixedField_iff]
-    intro σ hσ
-    obtain ⟨ζ, rfl⟩ := (mem_coverRotationGroup hgen hy hS hR hnegR).1 hσ
-    rw [IsScalarTower.toAlgHom_apply, AlgEquiv.restrictScalars_apply, AlgEquiv.commutes]
-  · rw [hrange, Subgroup.finrank_fixedField_eq_card, natCard_coverRotationGroup _ _ _ _ _ hζ]
+  have : NeZero m := ⟨ne_zero_of_pow_eq_coverFunction hy hS hR hnegR⟩
+  have := isGalois_of_pow_eq_of_adjoin_eq_top
+    (hζ.map_of_injective (algebraMap F W.FunctionField).injective) hy hgen
+  -- The rotations are all the automorphisms of `L` over `F(W)`.
+  have hU : coverRotationGroup hgen hy hS hR hnegR = embeddingSubgroup F W.FunctionField L := by
+    ext σ
+    rw [mem_coverRotationGroup, ← range_restrictScalarsHom_eq_embeddingSubgroup,
+      MonoidHom.mem_range, (coverRotation_surjective hgen hy hS hR hnegR hζ).exists]
+    simp only [AlgEquiv.restrictScalarsHom_apply]
+  rw [hU, fixedField_embeddingSubgroup]
 
 /-- **The quotient of the cyclic cover by its rotations has genus one** when `F` contains a
 primitive `m`-th root of unity. -/

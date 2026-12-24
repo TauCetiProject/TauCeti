@@ -82,13 +82,15 @@ needed. -/
 theorem isSeparable_residueField_fixedField :
     Algebra.IsSeparable (Q.restrict k (fixedField H)).ResidueField Q.ResidueField := by
   -- The residue degree divides `[F : F^H] = |H|`, which is nonzero in the residue field.
-  refine Algebra.isSeparable_of_cast_finrank_ne_zero fun h0 ↦ hH ?_
-  obtain ⟨c, hc⟩ : relativeDegree k (fixedField H) Q ∣ Nat.card H := by
+  have hκ : (Nat.card H : (Q.restrict k (fixedField H)).ResidueField) ≠ 0 := by
+    rwa [← map_natCast (algebraMap k _), map_ne_zero]
+  have hdvd : relativeDegree k (fixedField H) Q ∣ Nat.card H := by
     rw [← Subgroup.finrank_fixedField_eq_card,
       ← ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank (k := k) (F := fixedField H) Q]
     exact dvd_mul_of_dvd_right (dvd_mul_left _ _) _
-  apply (algebraMap k (Q.restrict k (fixedField H)).ResidueField).injective
-  rw [map_natCast, map_zero, hc, Nat.cast_mul, relativeDegree_def, h0, zero_mul]
+  exact Algebra.isSeparable_of_cast_finrank_ne_zero
+    (relativeDegree_def (k := k) (F := fixedField H) Q ▸
+      ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast hdvd))
 
 /-- **The ramification index over a fixed field is the order of the inertia group** (Stichtenoth,
 Theorem 3.8.2): for a finite group `H` of automorphisms of `F` and a place `Q` of `F` whose residue
@@ -111,12 +113,12 @@ ramification index divides `|H|`, and its residue extension is separable. No hyp
 needed. -/
 theorem isTame_fixedField : IsTame k (fixedField H) Q := by
   have hsep := isSeparable_residueField_fixedField H hH Q
-  refine (isTame_iff_isSeparable_residueField k _ Q).2 ⟨hsep, fun h0 ↦ hH ?_⟩
-  obtain ⟨c, hc⟩ := (ramificationIdx_fixedField H Q).symm ▸
-    Subgroup.card_dvd_of_le (inf_le_left (b := (Q.integers.inertiaSubgroup k).map
-      (Q.integers.decompositionSubgroup k).subtype))
-  apply (algebraMap k (Q.restrict k (fixedField H)).ResidueField).injective
-  rw [map_natCast, map_zero, hc, Nat.cast_mul, h0, zero_mul]
+  have hκ : (Nat.card H : (Q.restrict k (fixedField H)).ResidueField) ≠ 0 := by
+    rwa [← map_natCast (algebraMap k _), map_ne_zero]
+  have hdvd : ramificationIdx (fixedField H) Q ∣ Nat.card H :=
+    ramificationIdx_fixedField H Q ▸ Subgroup.card_dvd_of_le inf_le_left
+  exact (isTame_iff_isSeparable_residueField k _ Q).2
+    ⟨hsep, ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast hdvd)⟩
 
 end Place
 

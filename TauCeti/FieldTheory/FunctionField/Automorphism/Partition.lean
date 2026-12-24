@@ -13,7 +13,6 @@ public import TauCeti.FieldTheory.FunctionField.Automorphism.Tame
 import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.Algebra.Group.SquareRoot
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
-import TauCeti.GroupTheory.Index.Two
 import TauCeti.GroupTheory.Subgroup.CyclicExtension
 import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 
@@ -77,9 +76,8 @@ theorem sum_natCard_mul_two_mul_genus_fixedField_sub_two_eq (hF : IsFunctionFiel
       (Fintype.card ι - 1 : ℤ) * (2 * genus k F - 2) +
         Nat.card G * (2 * genus k (fixedField G) - 2) := by
   have hfin (i : ι) : Finite (H i) := Finite.Set.subset (G : Set (F ≃ₐ[k] F)) (hHG i)
-  have hHi (i : ι) : (Nat.card (H i) : k) ≠ 0 := by
-    obtain ⟨c, hc⟩ := Subgroup.card_dvd_of_le (hHG i)
-    exact fun h ↦ hG (by rw [hc, Nat.cast_mul, h, zero_mul])
+  have hHi (i : ι) : (Nat.card (H i) : k) ≠ 0 :=
+    ne_zero_of_dvd_ne_zero hG (Nat.cast_dvd_cast (Subgroup.card_dvd_of_le (hHG i)))
   -- The tame differents of the `F / F^{H i}` sum to that of `F / F^G`, coefficientwise.
   have hdiv : ∑ i, Divisor.tameDifferent k F (hF.fixedField (H i)) =
       Divisor.tameDifferent k F (hF.fixedField G) := by
@@ -121,7 +119,7 @@ theorem genus_fixedField_add_two_mul_genus_fixedField_zpowers (hF : IsFunctionFi
   · -- Then `U` has exponent two and odd order, so it is trivial and both sides are `3 g(F)`.
     have hbot : U = ⊥ := U.eq_bot_iff_forall.2 fun u hu ↦
       congrArg Subtype.val ((mul_self_eq_one_iff_of_odd_card hU (g := ⟨u, hu⟩)).1
-        (Subtype.ext (by simpa [sq] using sq_eq_one_of_mem_of_conj_eq_inv hwU hinv hu)))
+        (Subtype.ext (by simpa [sq] using Subgroup.sq_eq_one_of_mem_of_conj_eq_inv hwU hinv hu)))
     obtain rfl : w = 1 := Subgroup.mem_bot.1 (hbot ▸ hwU)
     rw [hbot, Subgroup.zpowers_one_eq_bot, sup_bot_eq, fixedField_bot,
       genus_eq_of_ringEquiv (RingEquiv.refl k) topEquiv.toRingEquiv
