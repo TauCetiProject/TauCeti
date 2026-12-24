@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.StandardData.ProductJets
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.StandardData.VacuumExpansion
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.TightFrameProduct.Jets
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combination
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.StandardData
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FinitePointIntegrality
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImageApprox
 import TauCeti.RingTheory.MvPowerSeries.Subst.Subring
 import TauCeti.RingTheory.MvPowerSeries.Substitution
@@ -32,7 +33,6 @@ the `i`-th row of `(a / conj (k δ)) • frameMatrix`. The series, and so the su
 ## Main definitions and results
 
 * `TauCeti.WeilData.jetMultiples`: the data whose jet series are multiples of a fixed series.
-* `TauCeti.WeilData.IsResolutionProduct.exists_map_jetSeries_translate_eq_prod_pow_mul_of_dvd`.
 * `TauCeti.WeilData.exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData`.
 
 ## Attribution
@@ -108,50 +108,6 @@ variable {W} {I : Type*} [Fintype I] {L : PeriodPair} {d : ℕ} {t a₁ : ℂ}
   {b : ℂ} {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
   {F : W.spaceOfData (1 : n → ℤˣ)} {δ : ℂ} {N : ℕ}
 
-/-- **Jets of rational translates of a resolution product, at a fixed scale.** Let `F` be a
-resolution product of the powers `L.translatedTheta t ^ m i.1` for a CM lattice `L`
-(squarefree `d ≡ 7 mod 8`) along a frame `w` at scale `b`, and let `conj δ` be a degree-`N`
-self-isogeny of `L` with `δ ≠ 0`. If `k₀ δ` takes
-the rows of the frame matrix at the real image of `γ` into the periods of `L`, then for every
-multiple `k` of `k₀` with `‖ι k‖ = 1`, the jet series at `a` of the translate of `F` by
-`finImage γ`, read through `ι`, is `(∏ᵢ Θ(Bᵢ) ^ m i.1) ^ (k² N)` times a series over `𝒪` in the
-`Y(Bᵢ)`, where `Bᵢ` is the `i`-th row of `(a / conj (k δ)) • frameMatrix` and `Θ`, `Y` are the
-Taylor series at `0` of `L.translatedTheta t` and `L.translatedY t a₁` read through `ι`. -/
-theorem IsResolutionProduct.exists_map_jetSeries_translate_eq_prod_pow_mul_of_dvd
-    (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (hsq : Squarefree d)
-    (hF : W.IsResolutionProduct L b w m θ (fun i ↦ L.monomialSection t a₁ (m i.1) 0 0) F)
-    (hiso : ZLattice.IsIsogeny L.lattice L.lattice (conj δ) N) (hδ : δ ≠ 0) {γ : n → E} {k₀ : ℕ}
-    (hγ : ∀ i, (k₀ * δ) * (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈ L.lattice) {k : ℕ}
-    (hk : k₀ ∣ k) (hιk : ‖ι k‖ = 1) (a : ℂ) :
-    ∃ H : MvPowerSeries (Σ i : I × n, Fin (m i.1)) (Subring.unitClosedBall K),
-      (W.jetSeries θ a (W.dataHeisenbergRep 1 (W.finVec (W.finImage γ)) F)).map ι =
-        (∏ i : I × n, (((taylorSeries (L.translatedTheta t) 0).map ι).subst
-          (∑ p, ι (a / conj (k * δ) * W.frameMatrix n b w i p) • MvPowerSeries.X p)) ^ m i.1) ^
-            (k ^ 2 * N) *
-        MvPowerSeries.subst (fun q : Σ i : I × n, Fin (m i.1) ↦
-          ((taylorSeries (L.translatedY t a₁) 0).map ι).subst
-            (∑ p, ι (a / conj (k * δ) * W.frameMatrix n b w q.1 p) • MvPowerSeries.X p)) H := by
-  have hk0 : (k : ℂ) ≠ 0 := by
-    rintro h0
-    rw [h0, map_zero, norm_zero] at hιk
-    exact zero_ne_one hιk
-  have hkδ : k * δ ≠ 0 := mul_ne_zero hk0 hδ
-  have hiso' : ZLattice.IsIsogeny L.lattice L.lattice (conj (k * δ)) (k ^ 2 * N) := by
-    have := hiso.mul (ZLattice.isIsogeny_intCast (L := L.lattice) (k : ℤ))
-    simpa only [map_mul, map_natCast, Int.cast_natCast, Int.natAbs_natCast] using this
-  obtain ⟨r, rfl⟩ := hk
-  have hγ' (i : I × n) : (↑(k₀ * r) * δ) * (W.frameMatrix n b w *ᵥ W.realImage γ) i ∈
-      L.lattice := by
-    have := L.lattice.smul_mem (r : ℤ) (hγ i)
-    rw [zsmul_eq_mul, Int.cast_natCast] at this
-    convert this using 1
-    push_cast
-    ring
-  obtain ⟨H, hH⟩ := hF.exists_map_jetSeries_translate_eq_prod_pow_mul h hd hsq ι hiso' hkδ hγ'
-    (a / conj (↑(k₀ * r) * δ))
-  refine ⟨H, ?_⟩
-  rwa [mul_div_cancel₀ _ ((map_ne_zero _).2 hkδ)] at hH
-
 /-- **Jets of standard data are divisible by a power of a theta product.** Let `F` be a resolution
 product of the powers `L.translatedTheta t ^ m i.1` for a CM lattice `L`
 (squarefree `d ≡ 7 mod 8`) along a frame `w` at scale `b`, let `conj δ` be a degree-`N`
@@ -205,7 +161,8 @@ theorem exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData
     have hgen (j : J) : ∃ k₀ : ℕ, ‖ι k₀‖ = 1 ∧ ∀ k : ℕ, k₀ ∣ k → ‖ι k‖ = 1 →
         W.finHeisenbergOp 1 x (W.dataHeisenbergRep 1 (W.finVec (W.finImage (y j))) F) ∈ M k := by
       obtain ⟨e', he', hrep⟩ :=
-        W.exists_finHeisenbergOp_dataHeisenbergRep_finVec_eq_smul v 1 x (W.finImage (y j)) F
+        W.exists_semichar_smul_apply_finVec_apply_finVec_eq_smul v (W.dataHeisenbergRep 1) F x
+          (W.finImage (y j))
       obtain ⟨γ, hγu, hγ⟩ := W.exists_finImage_approx hF.mem_finitePart (x + W.finImage (y j))
       have hmem : W.finImage γ - W.finImage (y j) ∈ integralAfter (𝓞 E) E n δ₀ S := by
         have := add_mem (piIntegralAdeles_le_integralAfter (𝓞 E) E n δ₀ S hγu) hx
@@ -213,10 +170,10 @@ theorem exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData
         abel
       obtain ⟨k₀, hk₀, hγk⟩ := htors j γ hmem
       refine ⟨k₀, hk₀, fun k hk hιk ↦ ?_⟩
-      rw [hrep, ← hγ]
+      rw [finHeisenbergOp_apply, hrep, ← hγ]
       exact (M k).smul_mem (⟨e', (Valuation.mem_valuationSubring_iff v _).2 he'.le⟩ :
         v.valuationSubring) ((W.mem_jetMultiples_iff v ι).2
-          (hF.exists_map_jetSeries_translate_eq_prod_pow_mul_of_dvd ι h hd hsq hiso hδ hγk hk
+          (hF.exists_map_jetSeries_translate_eq_prod_pow_mul_of_dvd h hd hsq ι hiso hδ hγk hk
             hιk a))
     choose k₀ hk₀ hmem using hgen
     refine ⟨∏ j, k₀ j, ?_, fun k hk hιk ↦ ?_⟩

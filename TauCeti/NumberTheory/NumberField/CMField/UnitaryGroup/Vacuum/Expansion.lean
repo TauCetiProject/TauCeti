@@ -21,15 +21,13 @@ coefficients of valuation at most `1` and rational points `y_j ∈ Eⁿ` with `b
 
 ## Main results
 
-* `TauCeti.WeilData.exists_finHeisenbergOp_dataHeisenbergRep_finVec_eq_smul`: the translate of
-  `ϱ(finVec z) F` by `x` is a scalar of valuation one times `ϱ(finVec (x + z)) F`.
 * `TauCeti.WeilData.exists_integralVacuum_eq_sum_of_entireTheta`: the integral vacuum as an
   integral combination of translates of `F`.
 
 ## Attribution
 
-Adapted from `New.Parameters.exists_finHeisenbergOp_rho_eq_smul` and
-`New.Parameters.exists_intVacuum_eq_sum_of_isThetaFunction` in
+Adapted from `New.Parameters.exists_intVacuum_eq_sum_of_isThetaFunction` (with the Heisenberg
+step of `New.Parameters.exists_finHeisenbergOp_rho_eq_smul`) in
 `src/New/Derivatives/Vacuum/StandardDataProducts.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
@@ -47,19 +45,6 @@ namespace TauCeti.WeilData
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n]
   {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation ℂ Γ₀)
-
-/-- A finite Heisenberg operator takes a translate `ϱ(finVec z) F` to a multiple of the translate
-by `x + z`, by a scalar of valuation one. -/
-theorem exists_finHeisenbergOp_dataHeisenbergRep_finVec_eq_smul (s : n → ℤˣ)
-    (x z : n → 𝔸ᶠ[E]) (F : W.spaceOfData s) :
-    ∃ a : ℂ, v a = 1 ∧ W.finHeisenbergOp s x (W.dataHeisenbergRep s (W.finVec z) F) =
-      a • W.dataHeisenbergRep s (W.finVec (x + z)) F := by
-  refine ⟨(W.semichar x : ℂ) *
-    adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s (W.finVec x) (W.finVec z), ?_, ?_⟩
-  · rw [map_mul, W.valuation_semichar v, W.valuation_adelicHeisenbergDatum_finVec_finVec v,
-      one_mul]
-  · rw [finHeisenbergOp_apply, HeisenbergDatum.Representation.apply_apply, ← W.finVec_add,
-      smul_smul]
 
 /-- **The integral vacuum as an integral combination of translates.**
 Let `θ` be a form on the standard space of data, invariant under its rational vectors, with
@@ -114,8 +99,8 @@ theorem exists_integralVacuum_eq_sum_of_entireTheta
       _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by ring
   -- each `cc i • vac` is a sum of translates of `F` with scalars of valuation one
   choose a ha hrep using fun q : Fin ((b * b) ^ r) × Fin ((b * b) ^ r) ↦
-    W.exists_finHeisenbergOp_dataHeisenbergRep_finVec_eq_smul v 1 (W.finImage (γ q.2))
-      (W.finImage (-y q.1)) F
+    W.exists_semichar_smul_apply_finVec_apply_finVec_eq_smul v (W.dataHeisenbergRep 1) F
+      (W.finImage (γ q.2)) (W.finImage (-y q.1))
   refine ⟨Fin ((b * b) ^ r) × Fin ((b * b) ^ r), inferInstance, fun q ↦ γ q.2 - y q.1,
     fun q ↦ (M⁻¹ * θ (W.dataHeisenbergRep 1 (W.finVec (W.finImage (y q.1)))
       (W.integralVacuum c 1))) * a q, fun q ↦ ?_, fun q ↦ ?_, ?_⟩
@@ -131,6 +116,6 @@ theorem exists_integralVacuum_eq_sum_of_entireTheta
     rw [havg i, Finset.smul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     dsimp only
-    rw [hrep (i, j), smul_smul, sub_eq_add_neg, W.finImage_add]
+    rw [finHeisenbergOp_apply, hrep (i, j), smul_smul, sub_eq_add_neg, W.finImage_add]
 
 end TauCeti.WeilData
