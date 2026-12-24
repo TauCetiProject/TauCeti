@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Monotone
 
@@ -19,6 +20,8 @@ For real convex functions on a set `I`, inequalities between slopes on adjacent 
 inequalities between their right derivatives at interior points. If the slopes interlace in
 both directions, the difference of the functions is constant on the interior of `I`. These
 results support uniqueness up to an additive constant when derivatives agree only on a dense set.
+A function concave on a right neighborhood has a finite right derivative at its endpoint
+when a right-differentiable majorant touches it there.
 
 A real function whose third derivative is positive on `(a, b)` and whose second derivative is
 continuous on `[a, b]` and nonnegative at `a` is strictly convex on `[a, b]`, since its second
@@ -43,6 +46,9 @@ positive derivative at the second.
   intercept to a nonnegative concave function on `(0, ∞)`.
 * `StrictConvexOn.exists_setOf_eq_zero_eq_pair`: the two zeros of a strictly convex function that
   is positive at the ends of an interval and negative inside.
+* `ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE`: a touching right-differentiable
+  majorant ensures a finite right derivative where the concavity domain contains a right
+  neighborhood.
 * `TauCeti.strictConvexOn_Icc_of_deriv3_pos`: strict convexity on `[a, b]` from a positive third
   derivative and a nonnegative second derivative at `a`.
 
@@ -219,3 +225,24 @@ theorem strictConvexOn_Icc_of_deriv3_pos {g : ℝ → ℝ} {a b : ℝ} (hc : Con
   exact h2.trans_lt (hmono (left_mem_Icc.2 (hy.1.trans hy.2).le) (Ioo_subset_Icc_self hy) hy.1)
 
 end TauCeti
+
+/-- A function concave on a right neighborhood of `a` has a finite right derivative at `a` if
+it is bounded above near `a` by a right-differentiable function with the same value. -/
+theorem ConcaveOn.differentiableWithinAt_Ici_of_eventuallyLE {f g : ℝ → ℝ} {a D : ℝ}
+    {s : Set ℝ} (hf : ConcaveOn ℝ s f) (hs : s ∈ 𝓝[≥] a)
+    (hg : HasDerivWithinAt g D (Ici a) a)
+    (hval : f a = g a) (hle : f ≤ᶠ[𝓝[>] a] g) : DifferentiableWithinAt ℝ f (Ici a) a := by
+  have hb : ∀ᶠ x in 𝓝[>] a, x ∈ s ∧ slope f a x ≤ D + 1 := by
+    filter_upwards [nhdsWithin_mono _ Ioi_subset_Ici_self hs,
+      (hasDerivWithinAt_Ioi_iff_Ici.2 hg).eventually_slope_lt_of_eventually_le
+        hval hle (lt_add_one D)] with x hx hbound
+    exact ⟨hx, hbound.le⟩
+  obtain ⟨b, hab, hb⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hb
+  have hm : AntitoneOn (slope f a) (Ioo a b) :=
+    (hf.antitoneOn_slope_gt (mem_of_mem_nhdsWithin self_mem_Ici hs)).mono
+      fun x hx ↦ ⟨(hb hx).1, hx.1⟩
+  have hd : HasDerivWithinAt f (sSup (slope f a '' Ioo a b)) (Ioi a) a := by
+    rw [hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi]
+    exact hm.tendsto_nhdsWithin_Ioo_right (nonempty_Ioo.2 hab)
+      ⟨D + 1, by rintro _ ⟨x, hx, rfl⟩; exact (hb hx).2⟩
+  exact (hasDerivWithinAt_Ioi_iff_Ici.1 hd).differentiableWithinAt
