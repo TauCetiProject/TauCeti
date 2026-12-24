@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Smooth.Res
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.CategoryTheory.Adjunction.Restrict
 import TauCeti.CategoryTheory.Linear.LinearFunctor
 
 /-!
@@ -188,9 +189,8 @@ identity. -/
 noncomputable def quotientToCoinvariantsAdjunction :
     quotientToCoinvariantsFunctor.{w} A N ⊣
       resFunctor.{w} A (QuotientTopGroup.mk N) :=
-  -- Both functors commute with the inclusion into all representations by definition.
-  (Rep.quotientToCoinvariantsAdjunction A N).restrictFullyFaithful
-    (ObjectProperty.fullyFaithfulι _) (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _)
+  -- By definition both functors are the lifts of the ambient functors that `fullSubcategory` needs.
+  (Rep.quotientToCoinvariantsAdjunction A N).fullSubcategory _ _
 
 variable {A N}
 
@@ -198,18 +198,9 @@ variable {A N}
 @[simp]
 theorem quotientToCoinvariantsAdjunction_unit_app (V : SmoothRep.{w} A G) :
     (quotientToCoinvariantsAdjunction A N).unit.app V = quotientToCoinvariantsMkQ A N V := by
-  -- The comparison isomorphisms of the restricted adjunction are identities.
-  have h : (Rep.quotientToCoinvariantsAdjunction A N).unit.app V.obj ≫
-      (Rep.resFunctor (QuotientGroup.mk' N)).map
-        (𝟙 ((Rep.quotientToCoinvariantsFunctor A N).obj V.obj)) ≫ 𝟙 _ =
-      Rep.toCoinvariantsMkQ V.obj N := by
-    rw [CategoryTheory.Functor.map_id, Category.comp_id]
-    exact (Category.comp_id _).trans (Rep.quotientToCoinvariantsAdjunction_unit_app N V.obj)
-  exact ObjectProperty.hom_ext _ <|
-    (Adjunction.map_restrictFullyFaithful_unit_app (L := quotientToCoinvariantsFunctor A N)
-      (R := resFunctor A (QuotientTopGroup.mk N))
-      (Rep.quotientToCoinvariantsAdjunction A N) (ObjectProperty.fullyFaithfulι _)
-      (ObjectProperty.fullyFaithfulι _) (Iso.refl _) (Iso.refl _) V).trans h
+  rw [quotientToCoinvariantsAdjunction]
+  exact ObjectProperty.hom_ext _ <| (Adjunction.fullSubcategory_unit_app_hom _ _ _ V).trans
+    (Rep.quotientToCoinvariantsAdjunction_unit_app N V.obj)
 
 /-- The adjunction sends a morphism out of `V_N` to its composite with the projection `V ⟶ V_N`. -/
 @[simp]
