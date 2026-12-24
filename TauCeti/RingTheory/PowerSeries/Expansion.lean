@@ -144,7 +144,7 @@ noncomputable def completionEquivOfKer (h : RingHom.ker (ε : A →+* R) = Ideal
 theorem completionEquivOfKer_of (x : A) :
     completionEquivOfKer ε h ht (AdicCompletion.of (Ideal.span {t}) A x) =
       expansionOfKer ε h ht x := by
-  exact completionRingEquiv_of ε h ht x
+  rw [completionEquivOfKer, AlgEquiv.ofCommutes_apply, completionRingEquiv_of]
 
 /-- The order-`n` jet of a completed element is its residue class modulo `t ^ n`,
 expressed in the polynomial basis. -/

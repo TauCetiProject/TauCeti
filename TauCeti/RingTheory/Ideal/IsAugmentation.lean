@@ -383,8 +383,11 @@ theorem dvd_iff_of_ker_eq_span (x : A) : t ∣ x ↔ ε x = 0 := by
 theorem surjective_mk_ker_comp_algebraMap :
     Function.Surjective
       ((Ideal.Quotient.mk (RingHom.ker (ε : A →+* R))).comp (algebraMap R A)) := by
-  exact (RingHom.quotientKerEquivOfRightInverse (f := ε.toRingHom)
-    (g := algebraMap R A) ε.commutes).symm.surjective
+  intro z
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
+  refine ⟨ε x, ?_⟩
+  rw [RingHom.comp_apply, eq_comm, Ideal.Quotient.eq]
+  exact ε.sub_algebraMap_apply_mem_ker x
 
 include h in
 /-- Every element has polynomial approximations in a generator of the kernel to all orders. -/
