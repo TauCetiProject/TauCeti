@@ -19,7 +19,7 @@ homomorphisms `φ v : H v → G` detects classes in `H¹(G, A)` if it detects co
 
 ## Main results
 
-* `TauCeti.ContCohomology.eq_zero_of_forall_resMap_eq_zero`: for a trivial action, a class in
+* `TopRep.H1_eq_zero_of_forall_resMap_eq_zero`: for a trivial action, a class in
   `H¹(G, A)` that restricts to zero along each `φ v` is zero, if a continuous homomorphism `G → A`
   that is trivial on the image of each `φ v` is trivial.
 
@@ -48,7 +48,7 @@ homomorphisms. Let `G` act trivially on a discrete module `A`, and let `φ v : H
 continuous homomorphisms such that every continuous homomorphism `G → A` that is trivial on the
 image of each `φ v` is trivial. Then a class in `H¹(G, A)` that restricts to zero along each `φ v`
 is zero. -/
-theorem eq_zero_of_forall_resMap_eq_zero
+theorem _root_.TopRep.H1_eq_zero_of_forall_resMap_eq_zero
     (hφ : ∀ χ : G →ₜ* Multiplicative A.V, (∀ v, ∀ h : H v, χ (φ v h) = 1) → χ = 1)
     (htriv : ∀ (g : G) (a : A.V), A.ρ g a = a) (x : continuousCohomology 1 A)
     (hx : ∀ v, (_root_.ContinuousCohomology.resMap (φ v)

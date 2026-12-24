@@ -85,7 +85,7 @@ theorem eq_one_of_forall_absoluteGaloisGroup_map_eq_one {A : Type*} [Group A]
   have hbot : E ≤ ⊥ := by
     refine (IntermediateField.le_iff_eventually_splitCompletely_imp_splitCompletely E ⊥).2 ?_
     filter_upwards [S.eventually_cofinite_notMem] with v hv _
-    obtain ⟨j⟩ := nonempty_algHom_of_forall_absoluteGaloisGroup_map (L := v.adicCompletion K) E
+    obtain ⟨j⟩ := E.nonempty_algHom_of_forall_absoluteGaloisGroup_map (L := v.adicCompletion K)
       fun g x hx ↦ (IntermediateField.mem_fixingSubgroup_iff E _).1
         (hE.ge (MonoidHom.mem_ker.2 (hχ v hv g))) x hx
     obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective (R := 𝓞 K) (B := 𝓞 E) v
@@ -113,7 +113,7 @@ theorem tateShafarevich_one_eq_bot_of_notMem (S : Finset (HeightOneSpectrum (�
     tateShafarevich (fun v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S} ↦ v.val.adicCompletion K)
       A 1 = ⊥ :=
   (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦
-    eq_zero_of_forall_resMap_eq_zero A
+    A.H1_eq_zero_of_forall_resMap_eq_zero
       (fun v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S} ↦
         Field.absoluteGaloisGroup.map (algebraMap K (v.val.adicCompletion K)))
       (fun χ hχ ↦
