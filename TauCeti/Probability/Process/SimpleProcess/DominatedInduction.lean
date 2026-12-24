@@ -85,12 +85,7 @@ private theorem induction_indicator_inter_Iic {D : Set (ι → Ω → E')} {moti
     exact h_simple (SimpleProcess.exists_eq_indicator_of_mem_elementarySets
       (𝓕.inter_Iic_prod_univ_mem_elementarySets hR T) c)
   | compl R hR ih =>
-    have h_eq : curry ((Rᶜ ∩ Iic T ×ˢ univ).indicator fun _ ↦ c) =
-        curry ((Iic T ×ˢ (univ : Set Ω)).indicator fun _ ↦ c) +
-          curry ((R ∩ Iic T ×ˢ univ).indicator fun _ ↦ -c) := by
-      ext t ω
-      by_cases hR : (t, ω) ∈ R <;> by_cases ht : t ≤ T <;> simp [curry, hR, ht]
-    rw [h_eq]
+    rw [← indicator_indicator, indicator_compl', indicator_indicator, ← indicator_neg']
     exact add ((isStronglyPredictable_const 𝓕 c).indicator hT) (hpred hR _)
       (h_simple (𝓕.exists_simpleProcess_eq_indicator_Iic_prod_univ T c)) (ih _)
   | iUnion f hf_disj hf ih =>

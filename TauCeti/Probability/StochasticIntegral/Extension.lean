@@ -22,8 +22,13 @@ semimartingale is such an extension.
 These properties determine the integral of a predictable process: two extensions, with possibly
 different domains, agree up to indistinguishability on every predictable process which belongs to
 both domains (`TauCeti.IsElementaryIntegralExtension.indist`). No property of the integrator `X`, of
-the filtration or of the measure is used. The time index is a linear order with a least element and,
-for the uniqueness, a countable cofinal sequence.
+the filtration or of the measure is used.
+
+The time index is a linear order with a least element. It is also assumed to have a countable
+cofinal sequence for the uniqueness and for the fact that the domain contains every predictable
+process dominated by one of its members (`TauCeti.IsElementaryIntegralExtension.mem_of_norm_le`).
+This assumption is not needed for the bounded predictable processes which vanish after some time
+(`TauCeti.IsElementaryIntegralExtension.mem_of_forall_norm_le_of_forall_lt_eq_zero`).
 
 In discrete time, every extension is given on the predictable processes of its domain, up to
 indistinguishability, by the discrete stochastic integral
@@ -39,11 +44,13 @@ the predictable processes.
 ## Main statements
 
 * `TauCeti.IsElementaryIntegralExtension.mem_of_norm_le`: the domain of an extension contains every
-  predictable process dominated by a process of the domain. In particular it contains every bounded
-  predictable process which vanishes after some time
-  (`TauCeti.IsElementaryIntegralExtension.mem_of_forall_norm_le_of_forall_lt_eq_zero`).
+  predictable process dominated by a process of the domain, if the time index has a countable
+  cofinal sequence.
+* `TauCeti.IsElementaryIntegralExtension.mem_of_forall_norm_le_of_forall_lt_eq_zero`: the domain
+  contains every bounded predictable process which vanishes after some time, without this condition
+  on the time index.
 * `TauCeti.IsElementaryIntegralExtension.indist`: **uniqueness** of the extension, on the
-  predictable processes.
+  predictable processes, if the time index has a countable cofinal sequence.
 * `TauCeti.IsElementaryIntegralExtension.congr_integral`,
   `TauCeti.IsElementaryIntegralExtension.congr_integrator`: an extension remains one when the
   integrals, or the integrator, are replaced by indistinguishable processes.
@@ -212,7 +219,8 @@ theorem mem_of_forall_norm_le_of_forall_lt_eq_zero (hI : IsElementaryIntegralExt
 variable [(atTop : Filter ι).IsCountablyGenerated]
 
 /-- The domain of an extension of the elementary integral contains every predictable process
-dominated by a process of the domain. -/
+dominated by a process of the domain. The time index is assumed to have a countable cofinal
+sequence. -/
 theorem mem_of_norm_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (hV : IsStronglyPredictable 𝓕 V) (hW : W ∈ S) (h : ∀ t ω, ‖V t ω‖ ≤ ‖W t ω‖) : V ∈ S :=
   hV.induction_of_dominated (motive := (· ∈ S))
@@ -222,7 +230,7 @@ theorem mem_of_norm_le (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
 
 /-- **Uniqueness of the extension of the elementary integral**: two extensions of the elementary
 integral against `X` agree, up to indistinguishability, on the predictable processes which belong to
-both domains. -/
+both domains. The time index is assumed to have a countable cofinal sequence. -/
 protected theorem indist (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
     (hJ : IsElementaryIntegralExtension B X 𝓕 P J S') (hV : IsStronglyPredictable 𝓕 V)
     (hVS : V ∈ S) (hVS' : V ∈ S') : I V ≡ᵐ[P] J V := by
