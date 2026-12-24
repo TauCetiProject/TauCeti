@@ -336,8 +336,8 @@ theorem pHilbertClassArtinEquiv_conj {τ : K ≃+* K}
   -- Extend `σ` to an automorphism `ρ` of the Hilbert class field and restrict Sharifi's
   -- equivariance of `hilbertClassArtinEquiv`.
   obtain ⟨ρ, hρK, hρ⟩ := exists_ringEquiv_hilbertClassField_restrict_eq hσ
-  have hρsymm (x : pHilbertClassField p K) : ρ.symm x = σ.symm x := by
-    rw [RingEquiv.symm_apply_eq, hρ, RingEquiv.apply_symm_apply]
+  have hρsymm (x : pHilbertClassField p K) : ρ.symm x = σ.symm x :=
+    RingEquiv.symm_apply_algebraMap_of_compat (e := σ) (eL := ρ) hρ x
   refine AlgEquiv.ext fun x ↦ Subtype.ext ?_
   rw [coe_pHilbertClassArtinEquiv_apply, MulEquiv.coe_primaryComponent_apply,
     hilbertClassArtinEquiv_conj hρK,

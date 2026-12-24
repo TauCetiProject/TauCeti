@@ -232,9 +232,9 @@ theorem existsUnique_map_eq_self_iff_fixedSubgroup_eq_bot [IsPretransitive H X] 
     (hx : φ x = x) (hstab : stabilizer H x = ⊥) : (∃! y, φ y = y) ↔ fixedSubgroup σ = ⊥ := by
   rw [Subgroup.eq_bot_iff_forall]
   constructor
-  · rintro ⟨y, -, hy⟩ g hg
-    have hgx : g • x = x := (hy _ ((φ.map_smul_eq_smul_iff_of_stabilizer_eq_bot hx hstab g).mpr
-      (mem_fixedSubgroup.mp hg))).trans (hy x hx).symm
+  · intro hu g hg
+    have hgx : g • x = x := hu.unique
+      ((φ.map_smul_eq_smul_iff_of_stabilizer_eq_bot hx hstab g).mpr (mem_fixedSubgroup.mp hg)) hx
     simpa [hstab] using (mem_stabilizer_iff.mpr hgx : g ∈ stabilizer H x)
   · intro h
     refine ⟨x, hx, fun y hy ↦ ?_⟩

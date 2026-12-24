@@ -22,10 +22,11 @@ Let `p` be an odd prime, `q = p ^ n` with `n ≥ 1`, and `K = ℚ(ζ_q)`, with m
 `K⁺`. Let `H_q = pHilbertClassField p K` be the `p`-Hilbert class field of `K`, the maximal abelian
 `p`-extension of `K` unramified at every place, and `A = Gal(H_q/K)`, which the Artin map
 identifies with the `p`-primary part of the class group of `K`. This file proves the criterion of
-Feng, Galatius and Venkatesh for the primes of `H_q` above `p` fixed by an involution `σ` of `H_q`
-restricting to complex conjugation on `K`: exactly one of them is fixed by `σ` if and only if `p`
-does not divide the class number of `K⁺`
-(`TauCeti.ClassFieldTheory.existsUnique_conj_fixed_prime_iff_not_dvd_classNumber`).
+Feng, Galatius and Venkatesh for the primes of `H_q` above `p` fixed by an automorphism `σ` of
+`H_q` restricting to complex conjugation on `K`: exactly one of them is fixed by `σ` if and only if
+`p` does not divide the class number of `K⁺`
+(`TauCeti.ClassFieldTheory.existsUnique_conj_fixed_prime_iff_not_dvd_classNumber`). The source
+takes `σ` to be an involution, which is not needed.
 
 The proof runs as follows.
 
@@ -108,19 +109,18 @@ theorem fixedSubgroup_algAutCongr_complexConj_eq_bot_iff {p : ℕ} [Fact p.Prime
 
 /-- **Conjugation-fixed primes above `p` in the `p`-Hilbert class field** (Feng, Galatius and
 Venkatesh, Remark 7.9). Let `p` be an odd prime, `n ≥ 1`, and `K` a `p ^ n`-th cyclotomic field
-over `ℚ`. For every involution `σ` of the `p`-Hilbert class field of `K` restricting to complex
-conjugation on `K`, exactly one prime of the `p`-Hilbert class field above `p` is mapped to itself
-by `σ` if and only if `p` does not divide the class number of the maximal real subfield of `K`.
+over `ℚ`. For every ring automorphism `σ` of the `p`-Hilbert class field of `K` restricting to
+complex conjugation on `K`, exactly one prime of the `p`-Hilbert class field above `p` is mapped to
+itself by `σ` if and only if `p` does not divide the class number of the maximal real subfield of
+`K`.
 
-The criterion is stated for involutions, as in the source, but the proof does not use `_hσ`: for
-any `σ` restricting to complex conjugation, either side of the equivalence provides a prime above
-`p` fixed by `σ`. -/
+The source states this for involutions `σ`. That assumption is not needed: for any `σ` restricting
+to complex conjugation, either side of the equivalence provides a prime above `p` fixed by `σ`. -/
 theorem existsUnique_conj_fixed_prime_iff_not_dvd_classNumber
     (p n : ℕ) (hp : p.Prime) (hodd : p ≠ 2) (hn : 0 < n)
     (K : Type) [Field K] [NumberField K]
     [IsCyclotomicExtension ({p ^ n} : Set ℕ) ℚ K] [IsCMField K]
     (σ : pHilbertClassField p K ≃+* pHilbertClassField p K)
-    (_hσ : ∀ x, σ (σ x) = x)
     (hK : ∀ x : K, σ (algebraMap K (pHilbertClassField p K) x) =
       algebraMap K (pHilbertClassField p K) (IsCMField.complexConj K x)) :
     (∃! P : Ideal (𝓞 (pHilbertClassField p K)), P.IsPrime ∧
