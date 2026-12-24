@@ -142,6 +142,7 @@ theorem cyclotomicClassProjector_def (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (i : ℤ) 
 
 /-- **The eigenvalue criterion.** A vector lies in the tame `ω^i`-eigenspace exactly when every
 `(p - 1)`-th root of unity `a` modulo `p ^ r` acts on it by `ω(a mod p)^i`. -/
+@[simp]
 theorem mem_cyclotomicClassEigenspace_iff {ω : (ZMod p)ˣ →* ℤ_[p]ˣ} {i : ℤ}
     {x : ℤ_[p] ⊗[ℤ] Additive (ClassGroup (𝓞 K))} :
     x ∈ cyclotomicClassEigenspace p r K ω i ↔ ∀ a : rootsOfUnity (p - 1) (ZMod (p ^ r)),
@@ -160,7 +161,7 @@ theorem cyclotomicClassEigenspace_eq_iInf_ker (ω : (ZMod p)ˣ →* ℤ_[p]ˣ) (
           ((ω (ZMod.unitsMap (dvd_pow_self p (NeZero.ne r)) a) ^ i : ℤ_[p]ˣ) : ℤ_[p]) •
             LinearMap.id) := by
   ext x
-  simp [mem_cyclotomicClassEigenspace_iff, sub_eq_zero]
+  simp [sub_eq_zero]
 
 /-- **The formula for the tame projector**: `e_i = (p - 1)⁻¹ ∑_b ω(b)^(-i) σ_{a(b)}`, the sum
 running over the units `b` modulo `p`, with `a(b)` the `(p - 1)`-th root of unity modulo `p ^ r`
