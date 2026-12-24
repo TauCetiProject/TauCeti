@@ -234,14 +234,9 @@ theorem tendsto_measure_setOf_forall_le_natCast {T R : Type*} [Semiring R] [Part
     [IsOrderedRing R] [Archimedean R] {f : T → X → R}
     (hbdd : ∀ᵐ x ∂μ, BddAbove (Set.range fun t ↦ f t x)) :
     Tendsto (fun n : ℕ ↦ μ {x | ∀ t, f t x ≤ n}) atTop (𝓝 (μ univ)) := by
-  have hmono : Monotone fun n : ℕ ↦ {x | ∀ t, f t x ≤ n} :=
-    fun m n hmn x hx t ↦ (hx t).trans (Nat.mono_cast hmn)
-  have hunion : μ (⋃ n : ℕ, {x | ∀ t, f t x ≤ n}) = μ univ := by
-    refine le_antisymm (measure_mono (subset_univ _)) (measure_mono_ae ?_)
-    filter_upwards [hbdd] with x ⟨b, hb⟩ _
-    obtain ⟨n, hn⟩ := exists_nat_ge b
-    exact mem_iUnion.2 ⟨n, fun t ↦ (hb ⟨t, rfl⟩).trans hn⟩
-  rw [← hunion]
-  exact tendsto_measure_iUnion_atTop hmono
+  refine tendsto_measure_of_ae_eventually_mem (hbdd.mono fun x ⟨b, hb⟩ ↦ ?_)
+  obtain ⟨N, hN⟩ := exists_nat_ge b
+  filter_upwards [eventually_ge_atTop N] with n hn t
+  exact (hb ⟨t, rfl⟩).trans (hN.trans (Nat.mono_cast hn))
 
 end TauCeti
