@@ -13,15 +13,16 @@ public import Mathlib.Topology.Separation.Hausdorff
 Let `X i` be topological spaces with transition maps `f h : X j → X i` for `i ≤ j`. The inverse
 limit is the set of *compatible families* `x : ∀ i, X i`, those with `f h (x j) = x i` for every
 `i ≤ j`, with the topology induced by the product. This file shows that it is closed in the
-product and describes the neighbourhoods of a point in the limit of discrete spaces. The system is
+product when the `X i` are Hausdorff and the transition maps are continuous, and describes the
+neighbourhoods of a point when the `X i` are discrete and the index is directed. The system is
 given by its transition maps, with no functor and no category instance on the index. That
 compatible families exist is a matter of compactness, for which see
 `TauCeti/Topology/Compactness/InverseSystem.lean`.
 
 ## Main statements
 
-* `TauCeti.isClosed_setOf_forall_map_eq`: the compatible families form a closed subset of the
-  product.
+* `TauCeti.isClosed_setOf_forall_map_eq`: the compatible families of a system of Hausdorff
+  spaces with continuous transition maps form a closed subset of the product.
 * `Topology.IsInducing.hasBasis_nhds_of_forall_map_eq`: in the inverse limit of a system of
   discrete spaces over a directed index, a point has a basis of neighbourhoods given by its single
   components.

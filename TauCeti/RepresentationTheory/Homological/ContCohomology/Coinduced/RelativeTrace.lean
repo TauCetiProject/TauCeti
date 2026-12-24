@@ -17,11 +17,13 @@ For `V ≤ U ≤ G`, a `U`-module `A` need not have a `G`-action. Nevertheless t
 `G`-equivariant trace `Coind_V^G A → Coind_U^G A` when `V` has finite index in `U`.
 Its value at `g` is the trace inside `U` of `u ↦ f (u g)`, that is `∑ t : U/V, t • f (t⁻¹ g)`.
 When `U` is relatively compact it is the map coinduced from the trace inside `U`, through the
-transitivity of coinduction `DiscreteCoind.transEquiv` (`relativeTrace_transEquiv`). For open
-`V` it carries the coinduced function supported on one coset `V * g` to the one supported on `U * g`
-with the same value at `g` (`relativeTrace_single`). On the unit `M → Coind_V^G M` of a discrete `G`-module it is `[U : V]`
-times the unit (`relativeTrace_unit`). It is natural in `A` (`relativeTrace_mapHom`) and transitive
-in `V ≤ U` (`relativeTrace_self`, `relativeTrace_relativeTrace`).
+transitivity of coinduction `DiscreteCoind.transEquiv` (`relativeTrace_transEquiv`).
+
+For open `V` the relative trace carries the coinduced function supported on one coset `V * g` to the
+one supported on `U * g` with the same value at `g` (`relativeTrace_single`). On the unit
+`M → Coind_V^G M` of a discrete `G`-module it is `[U : V]` times the unit (`relativeTrace_unit`). It
+is natural in `A` (`relativeTrace_mapHom`) and transitive in `V ≤ U` (`relativeTrace_self`,
+`relativeTrace_relativeTrace`).
 
 The actions on `A` of `V` and its copy `V.subgroupOf U` are explicit parameters, with
 their compatibility stated by `hsmul`. This preserves the coefficient instances chosen
