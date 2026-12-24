@@ -66,8 +66,8 @@ elements, which may be empty.
   groups of `X`.
 * `TopCat.Hom.eq_const_of_homotopyGroupMap_homotopyFiberProj_eq_const`: the projection has
   trivial kernel on `π_n` when `f` is surjective on `π_{n+1}`.
-* `TauCeti.MappingPathFiber.range_fundamentalGroupMap_proj`: exactness at `π₁(X)`, as an equality
-  of subgroups, at every point of every homotopy fibre.
+* `TauCeti.MappingPathFiber.range_fundamentalGroupMap_proj_eq_ker`: exactness at `π₁(X)`, as an
+  equality of subgroups, at every point of every homotopy fibre.
 * `TauCeti.MappingPathFiber.ker_fundamentalGroupMap_proj_le_center`,
   `TauCeti.MappingPathFiber.isMulCommutative_fundamentalGroup_of_injective`: the kernel of
   `π₁(Fib f) → π₁(X)` is central, so `π₁(Fib f)` is commutative when `f` is injective on `π₁`.
@@ -256,7 +256,7 @@ variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) 
 /-- **Exactness at `π₁` of the source.** At every point `e` of the homotopy fibre of `f` over `y`,
 the image of the fundamental group of the homotopy fibre in the fundamental group of the source
 is the kernel of the homomorphism induced by `f`. -/
-theorem range_fundamentalGroupMap_proj :
+theorem range_fundamentalGroupMap_proj_eq_ker :
     (FundamentalGroup.map (proj f y) e).range = (FundamentalGroup.map f (proj f y e)).ker := by
   -- The homotopy fibre is the fibre of the endpoint fibration `p : MappingPathSpace f → Y`, and the
   -- source projection `q : MappingPathSpace f → X` is a homotopy equivalence with `f ∘ q ≃ p`.
@@ -337,7 +337,8 @@ theorem isMulCommutative_fundamentalGroup_of_injective
     (hf : Function.Injective (FundamentalGroup.map f (proj f y e))) :
     IsMulCommutative (FundamentalGroup (MappingPathFiber f y) e) := by
   have hk : (FundamentalGroup.map (proj f y) e).ker = ⊤ := by
-    rw [MonoidHom.ker_eq_top_iff, ← MonoidHom.range_eq_bot_iff, range_fundamentalGroupMap_proj]
+    rw [MonoidHom.ker_eq_top_iff, ← MonoidHom.range_eq_bot_iff,
+      range_fundamentalGroupMap_proj_eq_ker]
     exact (MonoidHom.ker_eq_bot_iff _).2 hf
   exact Subgroup.center_eq_top_iff.1 <|
     top_le_iff.1 (hk.ge.trans (ker_fundamentalGroupMap_proj_le_center f e))

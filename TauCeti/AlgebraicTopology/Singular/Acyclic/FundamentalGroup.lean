@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.IsPerfect
 public import TauCeti.AlgebraicTopology.Homotopy.Whitehead
 public import TauCeti.AlgebraicTopology.Singular.Acyclic.Map
-import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Comparison
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.ULift
@@ -134,7 +133,7 @@ theorem isPerfect_ker_fundamentalGroupMap (hf : f.IsAcyclicMap) (x : X) :
   have key (y : Y) (e : MappingPathFiber f y) :
       Group.IsPerfect (FundamentalGroup.map f (MappingPathFiber.proj f y e)).ker := by
     have := hf.isAcyclicSpace y
-    rw [← MappingPathFiber.range_fundamentalGroupMap_proj]
+    rw [← MappingPathFiber.range_fundamentalGroupMap_proj_eq_ker]
     exact .range _
   -- Every point `x` underlies a point of a homotopy fibre, the one with the constant path.
   have h := key (f x) (MappingPathFiber.ofFiber f (f x) ⟨x, rfl⟩)
