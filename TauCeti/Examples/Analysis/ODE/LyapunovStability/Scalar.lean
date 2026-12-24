@@ -6,23 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.LyapunovStability.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.ODE.Gronwall.Power
 import TauCeti.Analysis.ODE.LyapunovStability.AsymptoticStability
 
 /-!
-# Scalar fields separating the notions of stability
+# Scalar fields separating asymptotic stability from its stronger forms
 
-Three autonomous fields on `ℝ` show that the stability notions of
-`TauCeti.Analysis.ODE.LyapunovStability.Basic` are distinct, and that the existence of forward
-solutions built into each of them matters.
+Three autonomous fields on `ℝ` show that asymptotic stability implies neither exponential nor
+global asymptotic stability, and that the existence of forward solutions built into Lyapunov
+stability matters.
 
-* `x′ = x ^ 2`: from a point `a > 0` there is no forward solution, since `1 / x (t) + t` is
-  constant along a solution, so `x` would have to blow up at time `1 / a`
+* `x′ = x ^ 2`: from a point `a > 0` there is no forward solution, since by comparison with the
+  Riccati solution `a / (1 - a t)` a solution would have to blow up by time `1 / a`
   (`TauCeti.LyapunovStabilityExample.forwardSolutions_sq_eq_empty`). Hence the origin is not
   Lyapunov stable (`TauCeti.LyapunovStabilityExample.not_isLyapunovStable_sq`), although every
   forward solution starting near it stays near it.
@@ -58,23 +57,12 @@ theorem forwardSolutions_sq_eq_empty {a : ℝ} (ha : 0 < a) :
     forwardSolutions (fun x : ℝ ↦ x ^ 2) a = ∅ := by
   refine eq_empty_iff_forall_notMem.2 fun γ hγ ↦ ?_
   obtain ⟨h₀, hγ⟩ := mem_forwardSolutions_iff.1 hγ
-  have hcont : ContinuousOn γ (Ici 0) := fun t ht ↦ (hγ t ht).continuousWithinAt
-  -- The solution does not decrease, so it stays at least `a`.
-  have hmono : MonotoneOn γ (Ici 0) := monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici 0)
-    hcont (fun t ht ↦ (hγ t (interior_subset ht)).mono interior_subset)
-    fun t _ ↦ sq_nonneg (γ t)
-  have hpos : ∀ t ∈ Ici (0 : ℝ), 0 < γ t := fun t ht ↦
-    ha.trans_le (h₀ ▸ hmono self_mem_Ici ht ht)
-  -- Hence `1 / γ t + t` has derivative zero, and is constant on `[0, 1 / a]`.
-  have hconst := constant_of_has_deriv_right_zero (f := fun t ↦ (γ t)⁻¹ + t) (a := 0)
-    (b := a⁻¹) (fun t ht ↦ ((hcont t ht.1).inv₀ (hpos t ht.1).ne').add continuousWithinAt_id
-      |>.mono Icc_subset_Ici_self) fun t ht ↦ by
-    have hd := ((hγ t ht.1).inv (hpos t ht.1).ne').add (hasDerivWithinAt_id t _)
-    rw [neg_div_self (pow_pos (hpos t ht.1) 2).ne', neg_add_cancel] at hd
-    exact hd.mono (Ici_subset_Ici.2 ht.1)
-  have h := hconst a⁻¹ (right_mem_Icc.2 (inv_nonneg.2 ha.le))
-  simp only [h₀, add_zero, add_eq_right, inv_eq_zero] at h
-  exact (hpos a⁻¹ (inv_nonneg.2 ha.le)).ne' h
+  -- The Riccati comparison bounds the lifespan of a solution from `a` by `1 / a`.
+  have h := mul_sub_lt_of_sq_le_mul_hasDerivAt (inv_nonneg.2 ha.le) one_pos
+    (fun t ht ↦ (hγ t ht.1).continuousWithinAt.mono Icc_subset_Ici_self)
+    (fun s hs ↦ (hγ s hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)) fun s _ ↦ (one_mul _).ge
+  rw [h₀, sub_zero, mul_inv_cancel₀ ha.ne'] at h
+  exact lt_irrefl _ h
 
 /-- The origin is not a Lyapunov stable equilibrium of the scalar field `x′ = x ^ 2`: from the
 points `a > 0`, arbitrarily close to it, there is no forward solution. -/
@@ -90,8 +78,7 @@ private theorem fderiv_sq_apply (x v : ℝ) : fderiv ℝ (fun y : ℝ ↦ y ^ 2)
   simp [(hasDerivAt_pow 2 x).hasFDerivAt.fderiv]
 
 /-- The origin is an asymptotically stable equilibrium of the scalar field `x′ = -x ^ 3`, although
-the derivative of the field vanishes there: `V x = x ^ 2` is positive away from `0` and its
-derivative `-2 x ^ 4` along the field is negative there. -/
+the derivative of the field vanishes there. -/
 theorem isAsymptoticallyStable_neg_cube : IsAsymptoticallyStable (fun x : ℝ ↦ -x ^ 3) 0 :=
   isAsymptoticallyStable_of_lyapunov (V := fun x : ℝ ↦ x ^ 2) (r := 1) (by fun_prop) one_pos
     (by fun_prop) (by simp) (fun x _ hx ↦ by positivity)
@@ -132,7 +119,7 @@ theorem not_isExponentiallyStable_neg_cube : ¬ IsExponentiallyStable (fun x : �
       simpa using (hexp.add (hmul.const_mul (a ^ 2))).const_mul |C|
     refine squeeze_zero_norm' ((eventually_ge_atTop 0).mono fun t ht ↦ ?_) hbd
     have hsqrt : √(1 + 2 * a ^ 2 * t) ≤ 1 + a ^ 2 * t :=
-      Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [sq_nonneg (a ^ 2 * t)]⟩
+      (Real.sqrt_one_add_le (neg_one_lt_zero.le.trans (by positivity))).trans_eq (by ring)
     rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_pos _).le,
       Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_assoc]
     gcongr
@@ -147,9 +134,7 @@ theorem not_isExponentiallyStable_neg_cube : ¬ IsExponentiallyStable (fun x : �
 
 /-! ### The field `-x + x ^ 2` -/
 
-/-- The origin is an asymptotically stable equilibrium of the scalar field `x′ = -x + x ^ 2`:
-`V x = x ^ 2` is positive away from `0` and its derivative `-2 x ^ 2 (1 - x)` along the field is
-negative at the other points of the interval `(-1, 1)`. -/
+/-- The origin is an asymptotically stable equilibrium of the scalar field `x′ = -x + x ^ 2`. -/
 theorem isAsymptoticallyStable_neg_add_sq : IsAsymptoticallyStable (fun x : ℝ ↦ -x + x ^ 2) 0 :=
   isAsymptoticallyStable_of_lyapunov (V := fun x : ℝ ↦ x ^ 2) (r := 1) (by fun_prop) one_pos
     (by fun_prop) (by simp) (fun x _ hx ↦ by positivity)
@@ -163,7 +148,7 @@ theorem isAsymptoticallyStable_neg_add_sq : IsAsymptoticallyStable (fun x : ℝ 
 theorem not_isGloballyAsymptoticallyStable_neg_add_sq :
     ¬ IsGloballyAsymptoticallyStable (fun x : ℝ ↦ -x + x ^ 2) 0 := fun h ↦ by
   have hγ : (fun _ ↦ (1 : ℝ)) ∈ forwardSolutions (fun x : ℝ ↦ -x + x ^ 2) 1 :=
-    mem_forwardSolutions_iff.2 ⟨rfl, fun t _ ↦ by simpa using hasDerivWithinAt_const t (Ici 0) 1⟩
+    mem_forwardSolutions_of_isIntegralCurve (isIntegralCurve_const fun _ ↦ by norm_num) rfl
   exact one_ne_zero (tendsto_const_nhds_iff.1 (h.tendsto hγ))
 
 end TauCeti.LyapunovStabilityExample

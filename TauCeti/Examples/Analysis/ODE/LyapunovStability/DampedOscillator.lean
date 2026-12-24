@@ -9,6 +9,7 @@ public import TauCeti.Analysis.ODE.LyapunovStability.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.ODE.LyapunovStability.AsymptoticStability
 
 /-!
@@ -36,15 +37,6 @@ open Filter Set
 
 namespace TauCeti.LyapunovStabilityExample
 
-/-- The energy `V (x, y) = x ^ 2 + y ^ 2` dominates the square of the sup norm of `(x, y)`. -/
-private theorem sq_norm_le_energy (p : ℝ × ℝ) : ‖p‖ ^ 2 ≤ p.1 ^ 2 + p.2 ^ 2 := by
-  rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
-  rcases le_total |p.1| |p.2| with h | h
-  · rw [max_eq_right h, sq_abs]
-    nlinarith [sq_nonneg p.1]
-  · rw [max_eq_left h, sq_abs]
-    nlinarith [sq_nonneg p.2]
-
 /-- The derivative of the energy `V (x, y) = x ^ 2 + y ^ 2` at `p` along the damped oscillator
 `x′ = y`, `y′ = -x - y` is `-2 y ^ 2`. -/
 private theorem fderiv_energy_dampedOscillator (p : ℝ × ℝ) :
@@ -59,10 +51,13 @@ private theorem fderiv_energy_dampedOscillator (p : ℝ × ℝ) :
 `x′ = y`, `y′ = -x - y`. -/
 theorem isGloballyAsymptoticallyStable_dampedOscillator :
     IsGloballyAsymptoticallyStable (fun p : ℝ × ℝ ↦ (p.2, -p.1 - p.2)) 0 := by
+  -- The energy dominates the square of the sup norm.
+  have hle (p : ℝ × ℝ) : ‖p‖ ^ 2 ≤ p.1 ^ 2 + p.2 ^ 2 := by
+    simpa using p.min_mul_norm_pow_le_add 2 (a := 1) (b := 1) (by simp)
   refine isGloballyAsymptoticallyStable_of_lyapunov (V := fun p : ℝ × ℝ ↦ p.1 ^ 2 + p.2 ^ 2)
     (by fun_prop) (by fun_prop) (by simp) ?_ ?_ (fun p _ ↦ ?_) ?_
-  · exact fun p hp ↦ (pow_pos (norm_pos_iff.2 hp) 2).trans_le (sq_norm_le_energy p)
-  · exact tendsto_atTop_mono sq_norm_le_energy
+  · exact fun p hp ↦ (pow_pos (norm_pos_iff.2 hp) 2).trans_le (hle p)
+  · exact tendsto_atTop_mono hle
       ((tendsto_pow_atTop two_ne_zero).comp tendsto_norm_cocompact_atTop)
   · rw [fderiv_energy_dampedOscillator]
     nlinarith [sq_nonneg p.2]
