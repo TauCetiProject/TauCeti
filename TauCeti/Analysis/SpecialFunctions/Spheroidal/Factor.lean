@@ -8,13 +8,14 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Removing the endpoint weight in the angular spheroidal equation
@@ -41,26 +42,13 @@ open scoped Topology
 
 variable {x : ℝ}
 
-private theorem hasDerivAt_spheroidalWeight (m : ℕ) (hx : 0 < 1 - x ^ 2) :
-    HasDerivAt (fun t : ℝ => √(1 - t ^ 2) ^ m)
-      (-(m : ℝ) * x / (1 - x ^ 2) * √(1 - x ^ 2) ^ m) x := by
-  have hd := ((hasDerivAt_pow 2 x).const_sub 1).sqrt hx.ne'
-  cases m with
-  | zero => simpa using hasDerivAt_const x (1 : ℝ)
-  | succ n =>
-    refine (hd.fun_pow (n + 1)).congr_deriv ?_
-    simp only [Nat.cast_add, Nat.cast_one, Nat.add_sub_cancel, pow_succ _ n]
-    field_simp
-    rw [Real.sq_sqrt hx.le]
-    ring
-
 /-- The flux has no denominator after the endpoint weight has been factored out. -/
 theorem spheroidal_flux_factor_form (m : ℕ) {g : ℝ → ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1)
     (hg : DifferentiableAt ℝ g x) :
     (1 - x ^ 2) * deriv (fun t => √(1 - t ^ 2) ^ m * g t) x =
       √(1 - x ^ 2) ^ m * ((1 - x ^ 2) * deriv g x - m * x * g x) := by
   have hp := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one x).mpr (abs_lt.mpr hx))
-  rw [((hasDerivAt_spheroidalWeight m hp).fun_mul hg.hasDerivAt).deriv]
+  rw [((Real.hasDerivAt_sqrt_one_sub_sq_pow m hp).fun_mul hg.hasDerivAt).deriv]
   field_simp
   ring
 
@@ -83,7 +71,8 @@ theorem spheroidal_factor_form (m : ℕ) (lam c2 : ℝ) {g : ℝ → ℝ}
   have hp := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one x).mpr (abs_lt.mpr hx))
   have h₁ := ((hasDerivAt_pow 2 x).const_sub 1).fun_mul hg'.hasDerivAt
   have h₂ := ((hasDerivAt_id' x).const_mul (m : ℝ)).fun_mul hg.self_of_nhds.hasDerivAt
-  rw [hflux.deriv_eq, ((hasDerivAt_spheroidalWeight m hp).fun_mul (h₁.fun_sub h₂)).deriv]
+  rw [hflux.deriv_eq,
+    ((Real.hasDerivAt_sqrt_one_sub_sq_pow m hp).fun_mul (h₁.fun_sub h₂)).deriv]
   dsimp only [w]
   field_simp
   ring
@@ -98,10 +87,9 @@ theorem spheroidal_iff_factor (m : ℕ) (lam c2 : ℝ) {g : ℝ → ℝ}
         (lam + c2 * (1 - x ^ 2) - (m : ℝ) ^ 2 / (1 - x ^ 2)) * w x = 0 ↔
       (1 - x ^ 2) * deriv (deriv g) x - 2 * (m + 1) * x * deriv g x +
         (lam - m * (m + 1) + c2 * (1 - x ^ 2)) * g x = 0 := by
-  have hp := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one x).mpr (abs_lt.mpr hx))
   dsimp only
   rw [spheroidal_factor_form m lam c2 hx hg hg', mul_eq_zero,
-    or_iff_right (pow_ne_zero m (Real.sqrt_pos.mpr hp).ne')]
+    or_iff_right (pow_ne_zero m (Real.sqrt_one_sub_sq_pos hx).ne')]
 
 /-- The inverse substitution for a given twice differentiable angular function. Division
 by the weight is local to the open interval, so no endpoint values of `w` are prescribed. -/
@@ -118,16 +106,15 @@ theorem spheroidal_iff_factor_div (m : ℕ) (lam c2 : ℝ) {w : ℝ → ℝ}
   have hp := sub_pos.mpr ((sq_lt_one_iff_abs_lt_one x).mpr (abs_lt.mpr hx))
   have ha : ContDiffAt ℝ 2 a x :=
     ((contDiffAt_const.sub (contDiffAt_id.pow 2)).sqrt hp.ne').pow m
-  have hne : a x ≠ 0 := pow_ne_zero m (Real.sqrt_pos.mpr hp).ne'
+  have hne : a x ≠ 0 := pow_ne_zero m (Real.sqrt_one_sub_sq_pos hx).ne'
   have hn := ha.continuousAt.eventually_ne hne
-  have hd : ∀ᶠ t in 𝓝 x, DifferentiableAt ℝ a t :=
-    (ha.eventually (by simp)).mono fun _ ht => ht.differentiableAt (by simp)
+  have hd := ha.eventually_differentiableAt (by norm_num)
   have hg : ∀ᶠ t in 𝓝 x, DifferentiableAt ℝ g t := by
     filter_upwards [hw, hd, hn] with t ht ht' ht₀ using ht.div ht' ht₀
   have hquot : deriv g =ᶠ[𝓝 x] fun t =>
       (deriv w t * a t - w t * deriv a t) / a t ^ 2 := by
     filter_upwards [hw, hd, hn] with t ht ht' ht₀ using deriv_fun_div ht ht' ht₀
-  have ha' := (ha.derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
+  have ha' := ha.differentiableAt_deriv_two
   have hg' : DifferentiableAt ℝ (deriv g) x :=
     (((hw'.mul hd.self_of_nhds).sub (hw.self_of_nhds.mul ha')).div
       (hd.self_of_nhds.pow 2) (pow_ne_zero 2 hne)).congr_of_eventuallyEq hquot
