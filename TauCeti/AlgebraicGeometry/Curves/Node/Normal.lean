@@ -19,10 +19,10 @@ import TauCeti.RingTheory.RegularLocalRing.Node.Basic
 
 Let `R` be a discrete valuation ring and `a ∈ R` nonzero. The surface `xy = a` over `R`, the
 spectrum of `TauCeti.NodeAlgebra R a`, is normal, by the criterion
-`TauCeti.isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber`: it is flat over
-`R`, its generic fibre `xy = a` over the fraction field is smooth, and its special fibre `xy = ā`
-over the residue field is reduced. When `a` is not a unit the special fibre is the node `xy = 0`,
-which is not normal.
+`isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber` in the namespace
+`AlgebraicGeometry.Scheme.Hom`: it is flat over `R`, its generic fibre `xy = a` over the fraction
+field is smooth, and its special fibre `xy = ā` over the residue field is reduced. When `a` is not a
+unit the special fibre is the node `xy = 0`, which is not normal.
 
 For a uniformizer `π` the ring `R[x, y] ⧸ (xy - πⁿ)` is thus normal for every `n`, although for
 `n ≥ 2` it is not regular at the origin. Such rings arise from the case `n = 1` by base change to a
@@ -63,6 +63,6 @@ theorem isNormalScheme_Spec {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteVa
   -- The special fibre `xy = a` over the residue field is reduced.
   have : IsReduced (specialFiber R f).left :=
     isReduced_of_isOpenImmersion (baseChangeIso a k).hom
-  exact isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber f K
+  exact f.isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber K
 
 end TauCeti.NodeAlgebra

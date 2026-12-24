@@ -44,19 +44,21 @@ normal generic fibre, and is not normal.
 
 ## Main results
 
-* `TauCeti.isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber`: a flat locally
+All are in the namespace `AlgebraicGeometry.Scheme.Hom`.
+
+* `isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber`: a flat locally
   Noetherian scheme over a discrete valuation ring with normal generic fibre and reduced special
   fibre is normal.
-* `TauCeti.isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber`: normality of the base
+* `isNormalScheme_genericFiber_of_geometricallyReduced_specialFiber`: normality of the base
   change `X_S` of a flat scheme `X` over a local ring to a discrete valuation ring `S` local over
   it, if the special fibre of `X` is geometrically reduced, `X_S` is locally Noetherian and the
   generic fibre of `X_S` is normal.
-* `TauCeti.isNormalScheme_genericFiber_of_isTranscendentalSeparable`: the same conclusion for `X`
+* `isNormalScheme_genericFiber_of_isTranscendentalSeparable`: the same conclusion for `X`
   flat and locally of finite type with geometrically reduced special fibre, from normality of the
   fibre over an intermediate field `K`, if the fraction field of `S` is separable over `K`, not
   necessarily algebraic or finitely generated.
-* `TauCeti.isReduced_specialFiber_iff_forall_mem_genericPoints` and
-  `TauCeti.isReduced_specialFiber_of_dense`: the special fibre of a locally Noetherian normal scheme
+* `isReduced_specialFiber_iff_forall_mem_genericPoints` and `isReduced_specialFiber_of_dense`: the
+  special fibre of a locally Noetherian normal scheme over a local ring with principal maximal ideal
   is reduced if it is so at its generic points, or on a dense open subscheme.
 
 ## References
@@ -69,9 +71,9 @@ public section
 
 universe u
 
-open AlgebraicGeometry CategoryTheory IsLocalRing TauCeti.AlgebraicGeometry
+open CategoryTheory IsLocalRing TauCeti TauCeti.AlgebraicGeometry
 
-namespace TauCeti
+namespace AlgebraicGeometry.Scheme.Hom
 
 section Reduced
 
@@ -177,4 +179,4 @@ theorem isNormalScheme_genericFiber_of_isTranscendentalSeparable [LocallyOfFinit
 
 end BaseChange
 
-end TauCeti
+end AlgebraicGeometry.Scheme.Hom

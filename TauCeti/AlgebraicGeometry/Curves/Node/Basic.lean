@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.RingTheory.Node.Basic
 import Mathlib.AlgebraicGeometry.Fiber
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 import TauCeti.RingTheory.Node.BaseChange
 import TauCeti.RingTheory.Node.Flat
 
@@ -80,9 +81,28 @@ def baseChangeIso :
     pullback (Spec.map (CommRingCat.ofHom (algebraMap R (NodeAlgebra R a))))
         (Spec.map (CommRingCat.ofHom (algebraMap R S))) ≅
       Spec (.of (NodeAlgebra S (algebraMap R S a))) :=
-  pullbackSpecIso R (NodeAlgebra R a) S ≪≫
-    Scheme.Spec.mapIso ((Algebra.TensorProduct.comm R (NodeAlgebra R a) S).toRingEquiv.trans
-      (baseChange a).toRingEquiv).toCommRingCatIso.symm.op
+  (Over.forget _).mapIso (pullbackSpecIsoOfAlgEquiv R (NodeAlgebra R a) S _ (baseChange a))
+
+/-- `baseChangeIso` is compatible with the projections to the local model over `R`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeIso_hom_fst :
+    (baseChangeIso a S).hom ≫ Spec.map (CommRingCat.ofHom (mapRingHom (algebraMap R S) rfl)) =
+      pullback.fst _ _ := by
+  have h : (baseChange a).symm.toRingHom.comp (mapRingHom (algebraMap R S) rfl) =
+      (Algebra.TensorProduct.includeRight : NodeAlgebra R a →ₐ[R] _).toRingHom := by
+    ext x
+    exact (baseChange a).symm_apply_eq.mpr (by simp)
+  simp only [baseChangeIso, Functor.mapIso_hom, Over.forget_map, pullbackSpecIsoOfAlgEquiv_hom_left,
+    Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, h]
+  simp
+
+/-- `baseChangeIso` is an isomorphism over `Spec S`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeIso_hom_snd :
+    (baseChangeIso a S).hom ≫
+        Spec.map (CommRingCat.ofHom (algebraMap S (NodeAlgebra S (algebraMap R S a)))) =
+      pullback.snd _ _ :=
+  Over.w (pullbackSpecIsoOfAlgEquiv R (NodeAlgebra R a) S _ (baseChange a)).hom
 
 /-- Under `baseChangeIso`, the projection to the local model over `R` is given by the map of node
 algebras induced by `R → S`. -/
@@ -90,12 +110,7 @@ algebras induced by `R → S`. -/
 theorem baseChangeIso_inv_fst :
     (baseChangeIso a S).inv ≫ pullback.fst _ _ =
       Spec.map (CommRingCat.ofHom (mapRingHom (algebraMap R S) rfl)) := by
-  simp only [baseChangeIso, Iso.trans_inv, Category.assoc, pullbackSpecIso_inv_fst,
-    Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv, Scheme.Spec_map, Quiver.Hom.unop_op,
-    ← Spec.map_comp]
-  congr 1
-  ext x
-  simp
+  rw [← baseChangeIso_hom_fst, Iso.inv_hom_id_assoc]
 
 /-- Under `baseChangeIso`, the projection to `Spec S` is the structure morphism of the local model
 over `S`. -/
@@ -103,27 +118,7 @@ over `S`. -/
 theorem baseChangeIso_inv_snd :
     (baseChangeIso a S).inv ≫ pullback.snd _ _ =
       Spec.map (CommRingCat.ofHom (algebraMap S (NodeAlgebra S (algebraMap R S a)))) := by
-  simp only [baseChangeIso, Iso.trans_inv, Category.assoc, pullbackSpecIso_inv_snd,
-    Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv, Scheme.Spec_map, Quiver.Hom.unop_op,
-    ← Spec.map_comp]
-  congr 1
-  ext x
-  simp [Algebra.algebraMap_eq_smul_one]
-
-/-- `baseChangeIso` is compatible with the projections to the local model over `R`. -/
-@[reassoc (attr := simp)]
-theorem baseChangeIso_hom_fst :
-    (baseChangeIso a S).hom ≫ Spec.map (CommRingCat.ofHom (mapRingHom (algebraMap R S) rfl)) =
-      pullback.fst _ _ := by
-  rw [← baseChangeIso_inv_fst, Iso.hom_inv_id_assoc]
-
-/-- `baseChangeIso` is an isomorphism over `Spec S`. -/
-@[reassoc (attr := simp)]
-theorem baseChangeIso_hom_snd :
-    (baseChangeIso a S).hom ≫
-        Spec.map (CommRingCat.ofHom (algebraMap S (NodeAlgebra S (algebraMap R S a)))) =
-      pullback.snd _ _ := by
-  rw [← baseChangeIso_inv_snd, Iso.hom_inv_id_assoc]
+  rw [← baseChangeIso_hom_snd, Iso.inv_hom_id_assoc]
 
 end BaseChange
 
