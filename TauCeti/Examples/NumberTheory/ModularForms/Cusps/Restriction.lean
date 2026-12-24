@@ -16,6 +16,11 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 expansion at any representative of a form on `Γ(2)`, regarded as a form on `Γ(4)`, has the
 coefficients of the `Γ(2)` expansion at the even places and zeros at the odd places. Restricting a
 level-one form to `Γ(2)` gives, at every cusp, its expansion at `∞` in `q ^ 2`.
+
+After adjoining `-I`, the strict widths are the effective widths of the original groups.
+In these widths the coordinate power at a level map gives the same substitution on the
+completed series of the restricted form. This is the local analytic comparison for
+ModularCurvesPartII §6.2 with a common cusp representative.
 -/
 
 public section
@@ -36,11 +41,7 @@ example {k : ℤ} (f : ModularForm ((CongruenceSubgroup.Gamma 2).map (mapGL ℝ)
   intro f'
   have hconj (N : ℕ) : (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ •
       (CongruenceSubgroup.Gamma N).map (mapGL ℝ)).strictWidthInfty = N := by
-    rw [Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.inv_mem _
-      (Subgroup.le_normalizer_map (H := CongruenceSubgroup.Gamma N) (mapGL ℝ)
-        (Subgroup.mem_map.mpr ⟨γ, by
-          rw [Subgroup.normalizer_eq_top_iff.mpr inferInstance]; exact Subgroup.mem_top γ,
-          rfl⟩)))]
+    rw [CongruenceSubgroup.Gamma_map_inv_conjAct_eq]
     exact_mod_cast CongruenceSubgroup.strictWidthInfty_Gamma N
   obtain ⟨m, hm, hw, he⟩ := ModularForm.exists_qExpansionAt_restrict_eq_expand
     (Subgroup.map_mono (CongruenceSubgroup.Gamma_le_Gamma_of_dvd (by norm_num : 2 ∣ 4))) γ f
@@ -61,11 +62,7 @@ example {k : ℤ} (f : ModularForm 𝒮ℒ k) (γ : SL(2, ℤ)) :
   intro f'
   have h2 : (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ •
       (CongruenceSubgroup.Gamma 2).map (mapGL ℝ)).strictWidthInfty = 2 := by
-    rw [Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.inv_mem _
-      (Subgroup.le_normalizer_map (H := CongruenceSubgroup.Gamma 2) (mapGL ℝ)
-        (Subgroup.mem_map.mpr ⟨γ, by
-          rw [Subgroup.normalizer_eq_top_iff.mpr inferInstance]; exact Subgroup.mem_top γ,
-          rfl⟩)))]
+    rw [CongruenceSubgroup.Gamma_map_inv_conjAct_eq]
     exact_mod_cast CongruenceSubgroup.strictWidthInfty_Gamma 2
   have hone : (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • 𝒮ℒ).strictWidthInfty = 1 := by
     rw [Subgroup.conjAct_pointwise_smul_eq_self (Subgroup.inv_mem _
@@ -76,5 +73,25 @@ example {k : ℤ} (f : ModularForm 𝒮ℒ k) (γ : SL(2, ℤ)) :
   rw [h2, hone, mul_one] at hw
   obtain rfl : m = 2 := by exact_mod_cast hw.symm
   rw [he, ModularForm.qExpansionAt_SL2Z]
+
+/-- In the effective cusp coordinates, restriction pulls the `q`-expansion back along the
+same power map that pulls back the parameter. The two groups use the same cusp representative. -/
+example {Γ Γ' : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetOne] [Γ'.HasDetOne]
+    [Γ.IsArithmetic] [Γ'.IsArithmetic] {k : ℤ} (h : Γ' ≤ Γ) (γ : SL(2, ℤ))
+    (f : ModularForm Γ.adjoinNegOne k) :
+    let w := (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ).widthInfty
+    let w' := (ConjAct.toConjAct (mapGL ℝ γ)⁻¹ • Γ').widthInfty
+    ∃ (m : ℕ) (hm : 0 < m), w' = m * w ∧
+      (∀ z : ℂ, Function.Periodic.qParam w z = Function.Periodic.qParam w' z ^ m) ∧
+      ModularForm.qExpansionAt γ (ModularForm.restrict (Subgroup.adjoinNegOne_mono h) f) =
+        PowerSeries.expand m hm.ne' (ModularForm.qExpansionAt γ f) := by
+  intro w w'
+  obtain ⟨m, hm, hw, he⟩ :=
+    ModularForm.exists_qExpansionAt_restrict_eq_expand (Subgroup.adjoinNegOne_mono h) γ f
+  have hwidth : w' = m * w := by
+    simpa only [w, w', Subgroup.widthInfty, Subgroup.adjoinNegOne_conj] using hw
+  refine ⟨m, hm, hwidth, fun z ↦ ?_, he⟩
+  rw [hwidth]
+  exact (TauCeti.Periodic.qParam_nat_mul_pow hm.ne' z).symm
 
 end TauCeti.Examples.QExpansionRestriction
