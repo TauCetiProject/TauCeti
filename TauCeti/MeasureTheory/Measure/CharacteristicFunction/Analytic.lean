@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
-import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Probability.Moments.ComplexMGF
 import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.Taylor.CauchyEstimate
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Moments
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -154,18 +154,10 @@ theorem eq_integral_cexp_of_charFun_eqOn (hφ : ∀ t : ℝ, |t| < R → charFun
     intro w hw
     rw [mem_ball_zero_iff] at hw
     obtain ⟨s, hws, hsR⟩ := exists_between hw
-    have hs : Integrable (fun x ↦ Real.exp (s * |x|)) μ :=
-      integrable_exp_mul_abs_of_charFun_eqOn hφ hf hsR
-    -- Every rate `c ∈ (-s, s)` is integrable, since `c x ≤ |c| |x| ≤ s |x|`.
-    have hint : Ioo (-s) s ⊆ integrableExpSet id μ := fun c hc ↦
-      hs.mono' (by fun_prop) (ae_of_all _ fun x ↦ by
-        rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp, id]
-        refine (le_abs_self _).trans ?_
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_right (abs_lt.2 hc).le (abs_nonneg x))
-    refine isOpen_Ioo.subset_interior_iff.2 hint ?_
+    refine Ioo_subset_interior_integrableExpSet_of_integrable_exp_mul_abs aemeasurable_id
+      (integrable_exp_mul_abs_of_charFun_eqOn hφ hf hsR) ?_
     have him := abs_lt.1 ((abs_im_le_norm w).trans_lt hws)
-    rw [mem_ofPred_eq, mul_I_re]
+    rw [mul_I_re]
     exact ⟨neg_lt_neg him.2, neg_lt.1 him.1⟩
   have hg : AnalyticOnNhd ℂ (fun w ↦ complexMGF id μ (w * I)) (ball 0 R) :=
     analyticOnNhd_complexMGF.comp (analyticOnNhd_id.mul analyticOnNhd_const) hstrip
@@ -173,13 +165,8 @@ theorem eq_integral_cexp_of_charFun_eqOn (hφ : ∀ t : ℝ, |t| < R → charFun
   have hreal : ∀ᶠ t : ℝ in 𝓝[≠] 0, f t = complexMGF id μ (t * I) := by
     filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (0 : ℝ) hR)] with t ht
     rw [complexMGF_id_mul_I, hφ t (by simpa using ht)]
-  have hfreq : ∃ᶠ w in 𝓝[≠] (0 : ℂ), f w = complexMGF id μ (w * I) := by
-    have htend : Tendsto ((↑) : ℝ → ℂ) (𝓝[≠] 0) (𝓝[≠] 0) := by
-      simpa using continuous_ofReal.continuousWithinAt.tendsto_nhdsWithin
-        (x := (0 : ℝ)) (fun _ ↦ by simp_all)
-    exact htend.frequently hreal.frequently
-  have heq := (hf.analyticOnNhd isOpen_ball).eqOn_of_preconnected_of_frequently_eq hg
-    (convex_ball 0 R).isPreconnected (mem_ball_self hR) hfreq
+  have heq := hf.eqOn_of_frequently_ofReal_eq hg.differentiableOn isOpen_ball
+    (convex_ball 0 R).isPreconnected (t₀ := 0) (by simpa using hR) hreal.frequently
   rw [heq (mem_ball_zero_iff.2 hz)]
   simp only [complexMGF, id]
   congr 1 with x

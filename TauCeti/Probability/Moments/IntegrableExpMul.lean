@@ -41,6 +41,8 @@ moments are dominated by those of a measure for which it is finite.
   moment-generating function is analytic;
 * `MeasureTheory.Integrable.Ioo_subset_interior_integrableExpSet` — moments at
   two rates put the open interval between them inside the exponential-integrability domain.
+* `TauCeti.Ioo_subset_interior_integrableExpSet_of_integrable_exp_mul_abs` — an integrable
+  `e^{a|X|}` puts `(-a, a)` inside the exponential-integrability domain.
 * `TauCeti.integrable_exp_of_ae_le_add` — `exp ∘ f` is integrable when `f` is bounded above a.e.
   by `g + b` for some `g` with `exp ∘ g` integrable;
 * `TauCeti.integrableExpSet_eq_univ_of_mem_Icc` — a bounded real statistic has exponential
@@ -114,6 +116,23 @@ theorem _root_.MeasureTheory.Integrable.Ioo_subset_interior_integrableExpSet {a 
   refine isOpen_Ioo.subset_interior_iff.2 fun _ hr ↦ ?_
   rw [integrableExpSet, Set.mem_ofPred_eq]
   exact integrable_exp_mul_of_le_of_le ha hb hr.1.le hr.2.le
+
+/-- If `e^{a|X|}` is integrable, every rate in `(-a, a)` is interior to the
+exponential-integrability domain of `X`, because `e^{± a X} ≤ e^{a|X|}`. -/
+theorem Ioo_subset_interior_integrableExpSet_of_integrable_exp_mul_abs {a : ℝ}
+    (hX : AEMeasurable X μ) (h : Integrable (fun ω ↦ Real.exp (a * |X ω|)) μ) :
+    Set.Ioo (-a) a ⊆ interior (integrableExpSet X μ) := by
+  rcases lt_or_ge a 0 with ha | ha
+  · rw [Set.Ioo_eq_empty (by linarith)]
+    exact Set.empty_subset _
+  -- A rate `c` with `|c| ≤ a` is dominated, since `c X ≤ |c| |X| ≤ a |X|`.
+  have hle (c : ℝ) (hc : |c| ≤ a) : Integrable (fun ω ↦ Real.exp (c * X ω)) μ :=
+    h.mono' (by fun_prop) (ae_of_all _ fun ω ↦ by
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_exp]
+      exact (le_abs_self _).trans ((abs_mul c (X ω)).trans_le
+        (mul_le_mul_of_nonneg_right hc (abs_nonneg _))))
+  exact (hle (-a) (by rw [abs_neg, abs_of_nonneg ha])).Ioo_subset_interior_integrableExpSet
+    (hle a (abs_of_nonneg ha).le)
 
 /-- **Exponential integrability under a dominating exponent.** `exp ∘ f` is integrable when `f` is
 a.e.-measurable and bounded above a.e. by `g + b` for a function `g` with `exp ∘ g` integrable.
