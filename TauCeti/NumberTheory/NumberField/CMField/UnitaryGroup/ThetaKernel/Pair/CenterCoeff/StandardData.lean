@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff.RealSlice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.FiniteData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Integrable.StandardData
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
 
 /-!
 # Vanishing central coefficients of the large and small theta integrals
@@ -142,32 +143,21 @@ end Large
 section NotNegative
 
 variable {s' : n' → ℤˣ} {T : FramedHermitianSpace E s'}
-  (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
-    (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range)) [IsProbabilityMeasure μ]
-  [μ.IsAddRightInvariant] {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
-  {θ₀ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ}
+  {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ}
   (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
-  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
-    (V₀.hom T).rationalVectors.range)}
-  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant]
-  (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
   (ρ : Measure (adelicUnitaryGroup E s')) [ρ.IsHaarMeasure]
-  [IsFiniteMeasure (T.rationalPoints.cutoffMeasure ρ)]
 
-include μ hθ₀ in
 open scoped ComplexOrder in
 /-- **Vanishing central coefficients of the large theta integral at forms that are not negative.**
 Let `D` be base-adapted, `z` the dual rows `L^∨` of its adapted frame at `S` and `σ` order the
 columns of `V` as `p` followed by those of `T`. Let the character `ν` of the theta integrals have
-weight `e` (it is the weight character of `e` on the norm-one ideles with trivial finite part), let
-`#n / 2 = k + #p`, and suppose that at the infinite place `w` the integer `k - e_w` is less than
-the number of positive signs of `V₀`, and that `T` has at least `#p` more negative signs than
+weight `e` (it is the weight character of `e` on the norm-one ideles with trivial finite part), and
+suppose that at the infinite place `w` the integer `⌊#n₀ / 2⌋ - e_w` is less than the number of
+positive signs of `V₀`, and that `T` has at least `#p` more negative signs than
 `V₀`. If `-β` is not positive semidefinite at `w`, then for every Fock vector `v` of finite moments
 the Fourier coefficient at `j β` along the centre of `I_large(v, row datum of z)` vanishes at every
 point `n(c, r) m(m, g₀)` of the parabolic subgroup. Here `θ` is invariant under the
-rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a right-invariant
-probability measure on its core quotient, `μ` is a right-invariant probability measure, and `ρ` is
-a Haar measure whose cutoff measure on `[U(T)]` is finite. -/
+rational vectors of `Hom(V, T)` and `ρ` is a Haar measure on `U(T)`. -/
 theorem IsBaseAdapted.centerCoeff_thetaLarge_eq_zero_of_not_posSemidef_neg
     (hD : IsBaseAdapted V V₀ D) (σ : p ⊕ n' ≃ n)
     (hz : z.map Subtype.val = (adaptedFrame hD (readsAt_restrictAt hSf)).dualL)
@@ -175,8 +165,8 @@ theorem IsBaseAdapted.centerCoeff_thetaLarge_eq_zero_of_not_posSemidef_neg
     (hv : Fock.HasFiniteMoments v) {e : InfinitePlace E → ℤ}
     (hν : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 → (ν.val x : ℂ) = Φ.normOneWeightCharacter e x)
-    {k : ℕ} (hk : Fintype.card n / 2 = k + Fintype.card p) {w : InfinitePlace E}
-    (hw : (k : ℤ) - e w < Fintype.card {i // s₀ i = 1})
+    {w : InfinitePlace E}
+    (hw : ((Fintype.card n₀ / 2 : ℕ) : ℤ) - e w < Fintype.card {i // s₀ i = 1})
     (hcard : Fintype.card p + Fintype.card {i // s₀ i = -1} ≤ Fintype.card {i // s' i = -1})
     {β : Matrix p p E} (hβ : ¬ (-(β.map (Φ.embedding w))).PosSemidef) :
     D.centerCoeff (W.j • β) (W.thetaLarge h₄ h₇ ν hSf hS hθ ρ v
@@ -184,6 +174,13 @@ theorem IsBaseAdapted.centerCoeff_thetaLarge_eq_zero_of_not_posSemidef_neg
           (readsAt_restrictAt hSf).isCompact χ hχ σ z))
       (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c r * D.adelicLevi (m, g₀)) =
         0 := by
+  obtain ⟨μ, -, _, _, -⟩ :=
+    W.exists_isProbabilityMeasure_isThetaFunctional (FramedHermitianSpace.standard E (n' × p))
+  obtain ⟨ν₀, θ₀, _, _, hθ₀⟩ := W.exists_isProbabilityMeasure_isThetaFunctional (V₀.hom T)
+  have hk : Fintype.card n / 2 = Fintype.card n₀ / 2 + Fintype.card p := by
+    rw [D.card_eq]
+    omega
+  generalize Fintype.card n₀ / 2 = k at hk hw
   have hf := hD.hasIntegrableTerms_standardRowDatum W
     (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
     (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇ χ hχ
