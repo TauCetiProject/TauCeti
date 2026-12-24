@@ -18,9 +18,9 @@ be led around `X`: open the pair `Bᘁ ⊗ B` to the right of `X`, move `X` past
 apply a morphism `g : X.1 ⊗ B ⟶ B ⊗ N`, and close `Bᘁ` against `B`. The result
 `CategoryTheory.Center.encircle X g : X.1 ⟶ N` is, by naturality of the half-braiding, the left
 partial trace `TauCeti.leftPartialTrace` over `B` of `(β B)⁻¹ ≫ g`. This is taken as the
-definition, and `CategoryTheory.Center.encircle_eq` is the diagram just described. Leading the
-strand around in the other direction, a morphism `g : B ⊗ X.1 ⟶ N ⊗ B` has a partial trace
-`CategoryTheory.Center.coencircle X g : X.1 ⟶ N`, built from `β B`.
+definition, and `CategoryTheory.Center.encircle_eq_coevaluation_comp` is the diagram just
+described. Leading the strand around in the other direction, a morphism `g : B ⊗ X.1 ⟶ N ⊗ B` has a
+partial trace `CategoryTheory.Center.coencircle X g : X.1 ⟶ N`, built from `β B`.
 
 Both operations are natural in `X` and `N` and dinatural in `B`. Encircling by a tensor product is
 encircling by one factor and then by the other. Encircling by `B` itself, that is, applying
@@ -36,7 +36,7 @@ precomposes with the inverse twist. For the unit object of the centre, `rotate` 
 ## Main declarations
 
 * `CategoryTheory.Center.encircle` and `CategoryTheory.Center.coencircle`: the two partial traces;
-* `CategoryTheory.Center.encircle_eq`: the diagram of `encircle`;
+* `CategoryTheory.Center.encircle_eq_coevaluation_comp`: the diagram of `encircle`;
 * `CategoryTheory.Center.encircle_tensor` and `CategoryTheory.Center.coencircle_tensor`:
   encircling by a tensor product;
 * `CategoryTheory.Center.encircle_whiskerRight`: encircling `f : X.1 ⟶ B` by `B` is precomposition
@@ -65,7 +65,8 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C] [P
 
 /-- The partial trace over `B` of a morphism `g : X.1 ⊗ B ⟶ B ⊗ N`, for `X` in the centre: the
 left partial trace over `B` of the composite `B ⊗ X.1 ⟶ X.1 ⊗ B ⟶ B ⊗ N` of the inverse
-half-braiding of `X` and `g`. By `encircle_eq` this leads a strand `B` around `X`. -/
+half-braiding of `X` and `g`. By `encircle_eq_coevaluation_comp` this leads a strand `B` around
+`X`. -/
 noncomputable def encircle {B N : C} (g : X.1 ⊗ B ⟶ B ⊗ N) : X.1 ⟶ N :=
   leftPartialTrace ((X.2.β B).inv ≫ g)
 
@@ -77,7 +78,7 @@ theorem encircle_def {B N : C} (g : X.1 ⊗ B ⟶ B ⊗ N) :
 /-- The diagram of `encircle`: open `Bᘁ ⊗ B` to the right of `X` with the coevaluation of the
 pivotal pairing, move `X` past `Bᘁ` with its half-braiding, apply `g`, and close `Bᘁ ⊗ B` with the
 evaluation. -/
-theorem encircle_eq {B N : C} (g : X.1 ⊗ B ⟶ B ⊗ N) :
+theorem encircle_eq_coevaluation_comp {B N : C} (g : X.1 ⊗ B ⟶ B ⊗ N) :
     encircle X g = (ρ_ X.1).inv ≫
       X.1 ◁ @ExactPairing.coevaluation C _ _ Bᘁ B (pivotalExactPairing B) ≫
         (α_ X.1 Bᘁ B).inv ≫ (X.2.β Bᘁ).hom ▷ B ≫ (α_ (Bᘁ : C) X.1 B).hom ≫ Bᘁ ◁ g ≫
@@ -265,7 +266,7 @@ theorem encircle_whiskerRight {B : C} (f : X.1 ⟶ B) :
   rw [Category.id_comp, Category.comp_id] at h
   have h' := encircle_comp_whiskerLeft X (𝟙 (X.1 ⊗ X.1)) f
   rw [Category.id_comp] at h'
-  rw [h, h', balancedOfBraidedPivotal_twist_inv_app_f, encircle_eq]
+  rw [h, h', balancedOfBraidedPivotal_twist_inv_app_f, encircle_eq_coevaluation_comp]
   simp
 
 section Rotate
@@ -309,7 +310,7 @@ theorem rotate_rotateInv {A Y : C} (f : X.1 ⟶ Y ⊗ A) : rotate X (rotateInv X
   let e := @ExactPairing.evaluation C _ _ Aᘁ A (pivotalExactPairing A)
   have hce : A ◁ c ⊗≫ e ▷ A = ⊗𝟙.hom :=
     @coevaluation_evaluation'' C _ _ Aᘁ A (pivotalExactPairing A)
-  rw [rotate_def, rotateInv_def, encircle_eq, coencircle_def]
+  rw [rotate_def, rotateInv_def, encircle_eq_coevaluation_comp, coencircle_def]
   calc
     _ = 𝟙 _ ⊗≫ X.1 ◁ c ⊗≫ ((X.2.β Aᘁ).hom ▷ (𝟙_ C) ≫ (Aᘁ ⊗ X.1) ◁ η_ A Aᘁ) ▷ A ⊗≫
         Aᘁ ◁ (X.2.β A).hom ▷ Aᘁ ▷ A ⊗≫

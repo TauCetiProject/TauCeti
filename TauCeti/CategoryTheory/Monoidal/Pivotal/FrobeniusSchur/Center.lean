@@ -34,8 +34,9 @@ The twist `θ` is that of `TauCeti.balancedOfBraidedPivotal (Center C)`, that is
 of the braiding of the centre, which at `(X, β)` is `β`. Its inverse is the loop
 `X ⟶ X ⊗ Xᘁ ⊗ X ⟶ Xᘁ ⊗ X ⊗ X ⟶ X` through `β Xᘁ`
 (`CategoryTheory.Center.balancedOfBraidedPivotal_twist_inv_app_f`), the same loop as in the diagram
-`CategoryTheory.Center.encircle_eq` of `E^{(m,l)}` for `l ≥ 0`. This is why the *inverse* twist
-occurs in `E^{(m,m)}(f) = f ∘ θ_X⁻¹`, which has the form of Lemma 2.7 of Ng and Schauenburg.
+`CategoryTheory.Center.encircle_eq_coevaluation_comp` of `E^{(m,l)}` for `l ≥ 0`. This is why the
+*inverse* twist occurs in `E^{(m,m)}(f) = f ∘ θ_X⁻¹`, which has the form of Lemma 2.7 of Ng and
+Schauenburg.
 
 Only the exponents `m ≥ 0` are treated here. The operators on `X.1 ⟶ V^⊗m` for `m < 0`, where
 `V^⊗m` is a tensor power of the dual of `V`, are not defined.
@@ -51,7 +52,8 @@ constructed here.
 * `CategoryTheory.Center.frobeniusSchurRotate_index_add_of_mul_nonneg` and
   `CategoryTheory.Center.frobeniusSchurRotate_index_add`: additivity in `l`;
 * `CategoryTheory.Center.frobeniusSchurRotate_self_add`: the relation with the twist, and
-  `CategoryTheory.Center.frobeniusSchurRotate_mul_eq_self`: the period `m N` when `θ_X^N = id`;
+  `CategoryTheory.Center.frobeniusSchurRotate_mul_eq_self_of_pow_eq_one`: the period `m N` when
+  `θ_X^N = id`;
 * `CategoryTheory.Center.frobeniusSchurRotate_neg_frobeniusSchurRotate`,
   `CategoryTheory.Center.frobeniusSchurRotate_frobeniusSchurRotate_neg` and
   `CategoryTheory.Center.frobeniusSchurRotate_bijective`: invertibility for `m ≠ 0`;
@@ -88,14 +90,14 @@ lead a strand `V^⊗l` around `X` from the left to the right if `l ≥ 0`, and a
 the right to the left if `l < 0`. -/
 noncomputable def frobeniusSchurRotate (m : ℕ) :
     ℤ → (X.1 ⟶ tensorPow V m) → (X.1 ⟶ tensorPow V m)
-  | Int.ofNat l, f => encircle X (f ▷ tensorPow V l ≫ (tensorPowSwapIso V m l).hom)
+  | Int.ofNat l, f => encircle X (f ▷ tensorPow V l ≫ (tensorPowAddCommIso V m l).hom)
   | Int.negSucc l, f =>
-    coencircle X (tensorPow V (l + 1) ◁ f ≫ (tensorPowSwapIso V (l + 1) m).hom)
+    coencircle X (tensorPow V (l + 1) ◁ f ≫ (tensorPowAddCommIso V (l + 1) m).hom)
 
 /-- The defining formula of `E^{(m,l)}` for `l ≥ 0`. -/
 theorem frobeniusSchurRotate_natCast (m l : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m l f =
-      encircle X (f ▷ tensorPow V l ≫ (tensorPowSwapIso V m l).hom) :=
+      encircle X (f ▷ tensorPow V l ≫ (tensorPowAddCommIso V m l).hom) :=
   (rfl)
 
 /-- The operator `E^{(m,0)}` is the identity. -/
@@ -103,17 +105,17 @@ theorem frobeniusSchurRotate_natCast (m l : ℕ) (f : X.1 ⟶ tensorPow V m) :
 theorem frobeniusSchurRotate_index_zero (m : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m 0 f = f := by
   rw [← Nat.cast_zero, frobeniusSchurRotate_natCast, encircle_unit,
-    tensorPowSwapIso_zero_right_hom]
+    tensorPowAddCommIso_zero_right_hom]
   simp
 
 /-- The formula of `E^{(m,-l)}` for `l ≥ 0`. -/
 theorem frobeniusSchurRotate_neg_natCast (m l : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m (-l) f =
-      coencircle X (tensorPow V l ◁ f ≫ (tensorPowSwapIso V l m).hom) := by
+      coencircle X (tensorPow V l ◁ f ≫ (tensorPowAddCommIso V l m).hom) := by
   cases l with
   | zero =>
     rw [Nat.cast_zero, neg_zero, frobeniusSchurRotate_index_zero, coencircle_unit,
-      tensorPowSwapIso_zero_left_hom]
+      tensorPowAddCommIso_zero_left_hom]
     simp
   | succ l => exact rfl
 
@@ -139,17 +141,17 @@ theorem frobeniusSchurRotate_comp_tensorPowMapIso_hom {V W : C} (e : V ≅ W) (m
   · let a := tensorPowMapIso e l
     -- The encircled morphism for `W`, with the strand `W^⊗l` at its end replaced by `V^⊗l`.
     let g : X.1 ⊗ tensorPow W l ⟶ tensorPow V l ⊗ tensorPow W m :=
-      (f ≫ b.hom) ▷ tensorPow W l ≫ (tensorPowSwapIso W m l).hom ≫ a.inv ▷ tensorPow W m
+      (f ≫ b.hom) ▷ tensorPow W l ≫ (tensorPowAddCommIso W m l).hom ≫ a.inv ▷ tensorPow W m
     have hW : g ≫ a.hom ▷ tensorPow W m =
-        (f ≫ b.hom) ▷ tensorPow W l ≫ (tensorPowSwapIso W m l).hom := by simp [g]
-    have hn : tensorPow V m ◁ a.hom ≫ b.hom ▷ tensorPow W l ≫ (tensorPowSwapIso W m l).hom =
-        (tensorPowSwapIso V m l).hom ≫ tensorPow V l ◁ b.hom ≫ a.hom ▷ tensorPow W m := by
-      simpa [a, b, tensorHom_def'] using tensorPowSwapIso_hom_naturality e.hom m l
+        (f ≫ b.hom) ▷ tensorPow W l ≫ (tensorPowAddCommIso W m l).hom := by simp [g]
+    have hn : tensorPow V m ◁ a.hom ≫ b.hom ▷ tensorPow W l ≫ (tensorPowAddCommIso W m l).hom =
+        (tensorPowAddCommIso V m l).hom ≫ tensorPow V l ◁ b.hom ≫ a.hom ▷ tensorPow W m := by
+      simpa [a, b, tensorHom_def'] using tensorPowAddCommIso_hom_naturality e.hom m l
     have hV : X.1 ◁ a.hom ≫ g =
-        (f ▷ tensorPow V l ≫ (tensorPowSwapIso V m l).hom) ≫ tensorPow V l ◁ b.hom :=
+        (f ▷ tensorPow V l ≫ (tensorPowAddCommIso V m l).hom) ≫ tensorPow V l ◁ b.hom :=
       calc
         _ = f ▷ tensorPow V l ≫ (tensorPow V m ◁ a.hom ≫ b.hom ▷ tensorPow W l ≫
-            (tensorPowSwapIso W m l).hom) ≫ a.inv ▷ tensorPow W m := by
+            (tensorPowAddCommIso W m l).hom) ≫ a.inv ▷ tensorPow W m := by
           simp only [g, comp_whiskerRight, Category.assoc, whisker_exchange_assoc]
         _ = _ := by rw [hn]; simp only [Category.assoc, hom_inv_whiskerRight, Category.comp_id]
     rw [frobeniusSchurRotate_natCast, frobeniusSchurRotate_natCast, ← hW,
@@ -157,17 +159,17 @@ theorem frobeniusSchurRotate_comp_tensorPowMapIso_hom {V W : C} (e : V ≅ W) (m
   · let a := tensorPowMapIso e l
     -- The encircled morphism for `W`, with the strand `W^⊗l` at its end replaced by `V^⊗l`.
     let g : tensorPow W l ⊗ X.1 ⟶ tensorPow W m ⊗ tensorPow V l :=
-      tensorPow W l ◁ (f ≫ b.hom) ≫ (tensorPowSwapIso W l m).hom ≫ tensorPow W m ◁ a.inv
+      tensorPow W l ◁ (f ≫ b.hom) ≫ (tensorPowAddCommIso W l m).hom ≫ tensorPow W m ◁ a.inv
     have hW : g ≫ tensorPow W m ◁ a.hom =
-        tensorPow W l ◁ (f ≫ b.hom) ≫ (tensorPowSwapIso W l m).hom := by simp [g]
-    have hn : a.hom ▷ tensorPow V m ≫ tensorPow W l ◁ b.hom ≫ (tensorPowSwapIso W l m).hom =
-        (tensorPowSwapIso V l m).hom ≫ b.hom ▷ tensorPow V l ≫ tensorPow W m ◁ a.hom := by
-      simpa [a, b, tensorHom_def] using tensorPowSwapIso_hom_naturality e.hom l m
+        tensorPow W l ◁ (f ≫ b.hom) ≫ (tensorPowAddCommIso W l m).hom := by simp [g]
+    have hn : a.hom ▷ tensorPow V m ≫ tensorPow W l ◁ b.hom ≫ (tensorPowAddCommIso W l m).hom =
+        (tensorPowAddCommIso V l m).hom ≫ b.hom ▷ tensorPow V l ≫ tensorPow W m ◁ a.hom := by
+      simpa [a, b, tensorHom_def] using tensorPowAddCommIso_hom_naturality e.hom l m
     have hV : a.hom ▷ X.1 ≫ g =
-        (tensorPow V l ◁ f ≫ (tensorPowSwapIso V l m).hom) ≫ b.hom ▷ tensorPow V l :=
+        (tensorPow V l ◁ f ≫ (tensorPowAddCommIso V l m).hom) ≫ b.hom ▷ tensorPow V l :=
       calc
         _ = tensorPow V l ◁ f ≫ (a.hom ▷ tensorPow V m ≫ tensorPow W l ◁ b.hom ≫
-            (tensorPowSwapIso W l m).hom) ≫ tensorPow W m ◁ a.inv := by
+            (tensorPowAddCommIso W l m).hom) ≫ tensorPow W m ◁ a.inv := by
           simp only [g, MonoidalCategory.whiskerLeft_comp, Category.assoc,
             ← whisker_exchange_assoc]
         _ = _ := by rw [hn]; simp only [Category.assoc, whiskerLeft_hom_inv, Category.comp_id]
@@ -180,11 +182,11 @@ private theorem frobeniusSchurRotate_natCast_add (m a b : ℕ) (f : X.1 ⟶ tens
       frobeniusSchurRotate X V m b (frobeniusSchurRotate X V m a f) := by
   let e := tensorPowAddIso V a b
   have h := encircle_comp_whiskerRight X e.hom
-    (f ▷ tensorPow V (b + a) ≫ (tensorPowSwapIso V m (b + a)).hom ≫ e.inv ▷ tensorPow V m)
+    (f ▷ tensorPow V (b + a) ≫ (tensorPowAddCommIso V m (b + a)).hom ≫ e.inv ▷ tensorPow V m)
   simp only [Category.assoc, inv_hom_whiskerRight, Category.comp_id] at h
   rw [frobeniusSchurRotate_natCast, frobeniusSchurRotate_natCast, frobeniusSchurRotate_natCast,
     ← encircle_tensor, h, whisker_exchange_assoc,
-    whiskerLeft_tensorPowAddIso_hom_comp_tensorPowSwapIso_hom_assoc, hom_inv_whiskerRight]
+    whiskerLeft_tensorPowAddIso_hom_comp_tensorPowAddCommIso_hom_assoc, hom_inv_whiskerRight]
   congr 1
   monoidal
 
@@ -194,11 +196,11 @@ private theorem frobeniusSchurRotate_neg_natCast_add (m a b : ℕ) (f : X.1 ⟶ 
       frobeniusSchurRotate X V m (-a) (frobeniusSchurRotate X V m (-b) f) := by
   let e := tensorPowAddIso V a b
   have h := coencircle_comp_whiskerLeft X e.hom
-    (tensorPow V (b + a) ◁ f ≫ (tensorPowSwapIso V (b + a) m).hom ≫ tensorPow V m ◁ e.inv)
+    (tensorPow V (b + a) ◁ f ≫ (tensorPowAddCommIso V (b + a) m).hom ≫ tensorPow V m ◁ e.inv)
   simp only [Category.assoc, whiskerLeft_inv_hom, Category.comp_id] at h
   rw [frobeniusSchurRotate_neg_natCast, frobeniusSchurRotate_neg_natCast,
     frobeniusSchurRotate_neg_natCast, ← coencircle_tensor, h, ← whisker_exchange_assoc,
-    tensorPowAddIso_hom_whiskerRight_comp_tensorPowSwapIso_hom_assoc, whiskerLeft_hom_inv]
+    tensorPowAddIso_hom_whiskerRight_comp_tensorPowAddCommIso_hom_assoc, whiskerLeft_hom_inv]
   congr 1
   monoidal
 
@@ -224,14 +226,14 @@ end. -/
 theorem frobeniusSchurRotate_succ_one (n : ℕ) (f : X.1 ⟶ tensorPow V (n + 1)) :
     frobeniusSchurRotate X V (n + 1) 1 f = rotate X f ≫ (tensorPowSuccIso V n).hom := by
   let g : X.1 ⊗ V ⟶ (V ⊗ 𝟙_ C) ⊗ tensorPow V (n + 1) :=
-    f ▷ V ≫ tensorPow V (n + 1) ◁ (ρ_ V).inv ≫ (tensorPowSwapIso V (n + 1) 1).hom
-  have h₁ : X.1 ◁ (ρ_ V).hom ≫ g = f ▷ tensorPow V 1 ≫ (tensorPowSwapIso V (n + 1) 1).hom := by
+    f ▷ V ≫ tensorPow V (n + 1) ◁ (ρ_ V).inv ≫ (tensorPowAddCommIso V (n + 1) 1).hom
+  have h₁ : X.1 ◁ (ρ_ V).hom ≫ g = f ▷ tensorPow V 1 ≫ (tensorPowAddCommIso V (n + 1) 1).hom := by
     simp only [g]
     rw [whisker_exchange_assoc, whiskerLeft_hom_inv_assoc]
   have h₂ : g ≫ (ρ_ V).hom ▷ tensorPow V (n + 1) =
       (f ▷ V ≫ (α_ V (tensorPow V n) V).hom) ≫ V ◁ (tensorPowSuccIso V n).hom := by
     simp only [g, Category.assoc]
-    rw [whiskerLeft_rightUnitor_inv_comp_tensorPowSwapIso_one_hom]
+    rw [whiskerLeft_rightUnitor_inv_comp_tensorPowAddCommIso_one_hom]
   have h := frobeniusSchurRotate_natCast X V (n + 1) 1 f
   rw [Nat.cast_one] at h
   rw [h, ← h₁, ← encircle_comp_whiskerRight, h₂, encircle_comp_whiskerLeft, rotate_def]
@@ -241,14 +243,14 @@ front. -/
 theorem frobeniusSchurRotate_succ_neg_one (n : ℕ) (f : X.1 ⟶ tensorPow V (n + 1)) :
     frobeniusSchurRotate X V (n + 1) (-1) f = rotateInv X (f ≫ (tensorPowSuccIso V n).inv) := by
   let g : V ⊗ X.1 ⟶ tensorPow V (n + 1) ⊗ (V ⊗ 𝟙_ C) :=
-    V ◁ f ≫ (ρ_ V).inv ▷ tensorPow V (n + 1) ≫ (tensorPowSwapIso V 1 (n + 1)).hom
-  have h₁ : (ρ_ V).hom ▷ X.1 ≫ g = tensorPow V 1 ◁ f ≫ (tensorPowSwapIso V 1 (n + 1)).hom := by
+    V ◁ f ≫ (ρ_ V).inv ▷ tensorPow V (n + 1) ≫ (tensorPowAddCommIso V 1 (n + 1)).hom
+  have h₁ : (ρ_ V).hom ▷ X.1 ≫ g = tensorPow V 1 ◁ f ≫ (tensorPowAddCommIso V 1 (n + 1)).hom := by
     simp only [g]
     rw [← whisker_exchange_assoc, hom_inv_whiskerRight_assoc]
   have h₂ : g ≫ tensorPow V (n + 1) ◁ (ρ_ V).hom =
       V ◁ (f ≫ (tensorPowSuccIso V n).inv) ≫ (α_ V (tensorPow V n) V).inv := by
     simp only [g, Category.assoc, MonoidalCategory.whiskerLeft_comp]
-    rw [rightUnitor_inv_whiskerRight_comp_tensorPowSwapIso_one_hom]
+    rw [rightUnitor_inv_whiskerRight_comp_tensorPowAddCommIso_one_hom]
   have h := frobeniusSchurRotate_neg_natCast X V (n + 1) 1 f
   rw [Nat.cast_one] at h
   rw [h, ← h₁, ← coencircle_comp_whiskerLeft, h₂, rotateInv_def]
@@ -349,7 +351,7 @@ end NeZero
 theorem frobeniusSchurRotate_self (m : ℕ) (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m m f =
       ((balancedOfBraidedPivotal (Center C)).twist.inv.app X).f ≫ f := by
-  rw [frobeniusSchurRotate_natCast, tensorPowSwapIso_self, Iso.refl_hom, Category.comp_id,
+  rw [frobeniusSchurRotate_natCast, tensorPowAddCommIso_self, Iso.refl_hom, Category.comp_id,
     encircle_whiskerRight]
 
 /-- **Ng–Schauenburg**: `E^{(m,m+l)}(f) = E^{(m,l)}(f) ∘ θ_X⁻¹`. -/
@@ -376,7 +378,7 @@ theorem frobeniusSchurRotate_mul_add (m N : ℕ) (l : ℤ) (f : X.1 ⟶ tensorPo
     simp only [Aut.mul_asIso, Iso.trans_inv, comp_f, Iso.app_inv, Category.assoc]
 
 /-- If `θ_X^N = id`, then `E^{(m,l)}` depends only on `l` modulo `m N`. -/
-theorem frobeniusSchurRotate_mul_add_eq (m : ℕ) {N : ℕ}
+theorem frobeniusSchurRotate_mul_add_of_pow_eq_one (m : ℕ) {N : ℕ}
     (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N = 1) (l : ℤ)
     (f : X.1 ⟶ tensorPow V m) :
     frobeniusSchurRotate X V m (m * N + l) f = frobeniusSchurRotate X V m l f := by
@@ -384,10 +386,10 @@ theorem frobeniusSchurRotate_mul_add_eq (m : ℕ) {N : ℕ}
   simp only [Aut.one_asIso, Iso.refl_inv, id_f, Category.id_comp]
 
 /-- **The period of the rotation**: if `θ_X^N = id`, then `E^{(m,mN)} = id`. -/
-theorem frobeniusSchurRotate_mul_eq_self (m : ℕ) {N : ℕ}
+theorem frobeniusSchurRotate_mul_eq_self_of_pow_eq_one (m : ℕ) {N : ℕ}
     (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N = 1)
     (f : X.1 ⟶ tensorPow V m) : frobeniusSchurRotate X V m (m * N) f = f := by
-  simpa using frobeniusSchurRotate_mul_add_eq X V m h 0 f
+  simpa using frobeniusSchurRotate_mul_add_of_pow_eq_one X V m h 0 f
 
 /-- For the unit object of the centre, the rotation around it is `TauCeti.pivotalRotate`. -/
 theorem rotate_unit {A Y : C} (f : 𝟙_ C ⟶ A ⊗ Y) :
@@ -399,7 +401,7 @@ theorem rotate_unit {A Y : C} (f : 𝟙_ C ⟶ A ⊗ Y) :
         (α_ (𝟙_ C) (Aᘁ : C) A).inv ≫ ((λ_ (Aᘁ : C)).hom ≫ (ρ_ (Aᘁ : C)).inv) ▷ A ≫
           (α_ (Aᘁ : C) (𝟙_ C) A).hom ≫ Aᘁ ◁ (f ▷ A ≫ (α_ A Y A).hom) ≫
             (α_ (Aᘁ : C) A (Y ⊗ A)).inv ≫ ε_ A Aᘁ ▷ (Y ⊗ A) ≫ (λ_ (Y ⊗ A)).hom :=
-    (rotate_def (𝟙_ (Center C)) f).trans (encircle_eq (𝟙_ (Center C)) _)
+    (rotate_def (𝟙_ (Center C)) f).trans (encircle_eq_coevaluation_comp (𝟙_ (Center C)) _)
   rw [h, pivotalRotate_def]
   monoidal
 
@@ -453,12 +455,12 @@ theorem frobeniusSchurEnd_apply (m : ℕ) (l : ℤ) (f : X.1 ⟶ tensorPow V m) 
 
 /-- `E^{(m,0)} = 1`. -/
 @[simp]
-theorem frobeniusSchurEnd_zero (m : ℕ) : frobeniusSchurEnd X V k m 0 = 1 := by
+theorem frobeniusSchurEnd_index_zero (m : ℕ) : frobeniusSchurEnd X V k m 0 = 1 := by
   ext f
   simp
 
 /-- `E^{(m,k+l)} = E^{(m,k)} E^{(m,l)}` for `m ≠ 0`. -/
-theorem frobeniusSchurEnd_add (m : ℕ) [NeZero m] (l l' : ℤ) :
+theorem frobeniusSchurEnd_index_add (m : ℕ) [NeZero m] (l l' : ℤ) :
     frobeniusSchurEnd X V k m (l + l') =
       frobeniusSchurEnd X V k m l * frobeniusSchurEnd X V k m l' := by
   ext f
@@ -482,12 +484,12 @@ theorem frobeniusSchurEnd_natCast (m l : ℕ) :
     rfl
 
 /-- If `θ_X^N = id`, then `(E^{(m,1)})^(m N) = 1`. -/
-theorem frobeniusSchurEnd_one_pow_mul_eq_one (m : ℕ) {N : ℕ}
+theorem frobeniusSchurEnd_one_pow_mul_eq_one_of_pow_eq_one (m : ℕ) {N : ℕ}
     (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N = 1) :
     frobeniusSchurEnd X V k m 1 ^ (m * N) = 1 := by
   rw [← frobeniusSchurEnd_natCast]
   ext f
-  simpa using frobeniusSchurRotate_mul_eq_self X V m h f
+  simpa using frobeniusSchurRotate_mul_eq_self_of_pow_eq_one X V m h f
 
 end Semiring
 
@@ -508,13 +510,41 @@ theorem frobeniusSchurIndicator_def (m : ℕ) (l : ℤ) :
   (rfl)
 
 /-- If `θ_X^N = id`, then `ν_{m,l}^X(V)` depends only on `l` modulo `m N`. -/
-theorem frobeniusSchurIndicator_mul_add (m : ℕ) {N : ℕ}
+theorem frobeniusSchurIndicator_mul_add_of_pow_eq_one (m : ℕ) {N : ℕ}
     (h : (Aut.of ((balancedOfBraidedPivotal (Center C)).twist.app X) : Aut X) ^ N = 1) (l : ℤ) :
     frobeniusSchurIndicator X V k m (m * N + l) = frobeniusSchurIndicator X V k m l := by
   rw [frobeniusSchurIndicator_def, frobeniusSchurIndicator_def]
   congr 1
   ext f
-  exact frobeniusSchurRotate_mul_add_eq X V m h l f
+  exact frobeniusSchurRotate_mul_add_of_pow_eq_one X V m h l f
+
+/-- The generalized indicators of isomorphic objects `V` and `W` agree. -/
+theorem frobeniusSchurIndicator_congr {V W : C} (e : V ≅ W) (m : ℕ) (l : ℤ) :
+    frobeniusSchurIndicator X V k m l = frobeniusSchurIndicator X W k m l := by
+  let L := Linear.homCongr k (Iso.refl X.1) (tensorPowMapIso e m)
+  have hL : L.conj (frobeniusSchurEnd X V k m l) = frobeniusSchurEnd X W k m l := by
+    ext f
+    simp [L, LinearEquiv.conj_apply_apply, Linear.homCongr_apply, Linear.homCongr_symm_apply,
+      ← frobeniusSchurRotate_comp_tensorPowMapIso_hom, -tensorPowMapIso_hom,
+      -tensorPowMapIso_inv]
+  rw [frobeniusSchurIndicator_def, frobeniusSchurIndicator_def, ← hL,
+    LinearMap.trace_linearEquiv_conj]
+
+variable {X} in
+/-- The generalized indicators for isomorphic objects `X` and `Y` of the centre agree. -/
+theorem frobeniusSchurIndicator_congr_center {Y : Center C} (e : X ≅ Y) (m : ℕ) (l : ℤ) :
+    frobeniusSchurIndicator X V k m l = frobeniusSchurIndicator Y V k m l := by
+  let e' : X.1 ≅ Y.1 := (forget C).mapIso e
+  have hhom : e'.hom = e.hom.f := rfl
+  have hinv : e'.inv = e.inv.f := rfl
+  let L := Linear.homCongr k e' (Iso.refl (tensorPow V m))
+  have hL : L.conj (frobeniusSchurEnd X V k m l) = frobeniusSchurEnd Y V k m l := by
+    ext f
+    have h : e.inv.f ≫ e.hom.f = 𝟙 Y.1 := e'.inv_hom_id
+    simp [L, hhom, hinv, LinearEquiv.conj_apply_apply, Linear.homCongr_apply,
+      Linear.homCongr_symm_apply, frobeniusSchurRotate_f_comp, reassoc_of% h]
+  rw [frobeniusSchurIndicator_def, frobeniusSchurIndicator_def, ← hL,
+    LinearMap.trace_linearEquiv_conj]
 
 end CommSemiring
 
@@ -532,32 +562,6 @@ theorem frobeniusSchurIndicator_unit (n : ℕ+) :
     LinearMap.ext fun f ↦ (frobeniusSchurRotate_unit V n f).trans
       (congrFun (coe_frobeniusSchurEnd k V n) f).symm
   exact congrArg (LinearMap.trace k _) h
-
-/-- The generalized indicators of isomorphic objects `V` and `W` agree. -/
-theorem frobeniusSchurIndicator_congr {V W : C} (e : V ≅ W) (m : ℕ) (l : ℤ) :
-    frobeniusSchurIndicator X V k m l = frobeniusSchurIndicator X W k m l := by
-  let L := Linear.homCongr k (Iso.refl X.1) (tensorPowMapIso e m)
-  have hL : L.conj (frobeniusSchurEnd X V k m l) = frobeniusSchurEnd X W k m l := by
-    ext f
-    simp [L, LinearEquiv.conj_apply_apply, Linear.homCongr_apply, Linear.homCongr_symm_apply,
-      ← frobeniusSchurRotate_comp_tensorPowMapIso_hom, -tensorPowMapIso_hom,
-      -tensorPowMapIso_inv]
-  rw [frobeniusSchurIndicator_def, frobeniusSchurIndicator_def, ← hL, LinearMap.trace_conj']
-
-variable {X} in
-/-- The generalized indicators for isomorphic objects `X` and `Y` of the centre agree. -/
-theorem frobeniusSchurIndicator_congr_center {Y : Center C} (e : X ≅ Y) (m : ℕ) (l : ℤ) :
-    frobeniusSchurIndicator X V k m l = frobeniusSchurIndicator Y V k m l := by
-  let e' : X.1 ≅ Y.1 := (forget C).mapIso e
-  have hhom : e'.hom = e.hom.f := rfl
-  have hinv : e'.inv = e.inv.f := rfl
-  let L := Linear.homCongr k e' (Iso.refl (tensorPow V m))
-  have hL : L.conj (frobeniusSchurEnd X V k m l) = frobeniusSchurEnd Y V k m l := by
-    ext f
-    have h : e.inv.f ≫ e.hom.f = 𝟙 Y.1 := e'.inv_hom_id
-    simp [L, hhom, hinv, LinearEquiv.conj_apply_apply, Linear.homCongr_apply,
-      Linear.homCongr_symm_apply, frobeniusSchurRotate_f_comp, reassoc_of% h]
-  rw [frobeniusSchurIndicator_def, frobeniusSchurIndicator_def, ← hL, LinearMap.trace_conj']
 
 end CommRing
 
