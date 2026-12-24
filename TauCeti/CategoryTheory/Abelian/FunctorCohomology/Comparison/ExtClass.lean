@@ -14,13 +14,11 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 The comparison map `Functor.extComparison` along `φ : C' ⥤ C` on a Yoneda product with the class
 of a short exact sequence `S` of functors on `C`, given a map `f : S' ⟶ S.map (whiskeringLeft φ)`
 from a short exact sequence `S'` on `C'`: the restricted class is computed by `S'`
-(`ShortComplex.ShortExact.extClass_naturality`). We also give such maps `f` for the sequences
+(`Functor.extComparison_extClass_comp`). We also give such maps `f` for the sequences
 `ℤ[U] → ℤ[Y] → ℤ[Y] / ℤ[U]` of subfunctors.
 
 ## Main definitions and statements
 
-* `CategoryTheory.Functor.extComparison_extClass_comp`: the comparison of `[S] ∘ y` along
-  `(φ, β, f.τ₃)` is `[S'] ∘` the comparison of `y` along `(φ, β, f.τ₁)`.
 * `CategoryTheory.Functor.extComparison_extClass_comp_mk₀_comp_extClass`: the comparison of
   `[S] ∘ c ∘ [U]` along `(φ, 𝟙, f.τ₃)` is `[S'] ∘ (f.τ₁ ≫ φ c) ∘ [U restricted to φ]`.
 * `CategoryTheory.Functor.extComparison_mk₀_comp_extClass_comp_mk₀`: the comparison of
@@ -43,24 +41,6 @@ open TauCeti
 
 variable {C : Type*} [Category* C] {C' : Type*} [Category* C']
   [HasExt.{t} (C ⥤ AddCommGrpCat.{u})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{u})]
-
-/-- **Restricting a Yoneda product with a boundary class.** Let `S` be a short exact sequence of
-functors on `C` and `f : S' ⟶ S.map (whiskeringLeft φ)` a map from a short exact sequence on `C'`.
-The comparison of `[S] ∘ y` along `(φ, β, f.τ₃)` is `[S']` followed by the comparison of `y` along
-`(φ, β, f.τ₁)`. -/
-theorem extComparison_extClass_comp (φ : C' ⥤ C)
-    {S : ShortComplex (C ⥤ AddCommGrpCat.{u})} (hS : S.ShortExact)
-    {S' : ShortComplex (C' ⥤ AddCommGrpCat.{u})} (hS' : S'.ShortExact)
-    (f : S' ⟶ S.map ((whiskeringLeft C' C AddCommGrpCat.{u}).obj φ))
-    {F : C ⥤ AddCommGrpCat.{u}} {F' : C' ⥤ AddCommGrpCat.{u}} (β : φ ⋙ F ⟶ F') {n m : ℕ}
-    (y : Ext.{t} S.X₁ F n) (h : 1 + n = m) :
-    extComparison.{t, t'} φ β f.τ₃ m (hS.extClass.comp y h) =
-      hS'.extClass.comp (extComparison.{t, t'} φ β f.τ₁ n y) h := by
-  have hnat := hS'.extClass_naturality
-    (hS.map_of_exact ((whiskeringLeft C' C AddCommGrpCat.{u}).obj φ)) f
-  rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp,
-    Ext.mapExactFunctor_extClass, Ext.comp_assoc_of_third_deg_zero,
-    ← Ext.comp_assoc _ _ _ (zero_add 1) h (by omega), ← hnat, Ext.comp_assoc_of_second_deg_zero]
 
 /-- **Restricting a degree-two Yoneda product.** Let `S` and `U` be short exact
 sequences of functors on `C`, `c : S.X₁ ⟶ U.X₃`, and `f : S' ⟶ S.map (whiskeringLeft φ)` a map
@@ -107,7 +87,6 @@ variable {C : Type*} [Category* C] {D : Type*} [Category* D] {E : Type*} [Catego
 /-- For `U : Subfunctor Y` on `C` and `a : A ⟶ H ⋙ G`, the map from the sequence
 `ℤ[U] → ℤ[Y] → ℤ[Y] / ℤ[U]` restricted along `A` to the sequence of `U.whiskerLeft G` restricted
 along `H`, induced by `a` and `Subfunctor.whiskerLeftCokernelFreeIso`. -/
-@[expose]
 noncomputable def whiskerLeftFreeShortComplexHom {Y : C ⥤ Type u} (U : Subfunctor Y)
     {A : E ⥤ C} {H : E ⥤ D} {G : D ⥤ C} (a : A ⟶ H ⋙ G) :
     (ShortComplex.mk (Functor.whiskerRight U.ι AddCommGrpCat.free) (cokernel.π _)
@@ -146,6 +125,7 @@ variable {Y : C ⥤ Type u} (U : Subfunctor Y) {A : E ⥤ C} {H : E ⥤ D} {G : 
 
 /-- The leg `τ₁` of `U.whiskerLeftFreeShortComplexHom a` is `a` on `ℤ[U]` followed by the
 identification `ℤ[G ⋙ U] ≅ ℤ[U.whiskerLeft G]`. -/
+@[simp]
 theorem whiskerLeftFreeShortComplexHom_τ₁ :
     (U.whiskerLeftFreeShortComplexHom a).τ₁ =
       Functor.whiskerRight a (U.toFunctor ⋙ AddCommGrpCat.free) ≫
@@ -154,12 +134,14 @@ theorem whiskerLeftFreeShortComplexHom_τ₁ :
   (rfl)
 
 /-- The leg `τ₂` of `U.whiskerLeftFreeShortComplexHom a` is `a` on `ℤ[Y]`. -/
+@[simp]
 theorem whiskerLeftFreeShortComplexHom_τ₂ :
     (U.whiskerLeftFreeShortComplexHom a).τ₂ = Functor.whiskerRight a (Y ⋙ AddCommGrpCat.free) :=
   (rfl)
 
 /-- The leg `τ₃` of `U.whiskerLeftFreeShortComplexHom a` is `a` on `ℤ[Y] / ℤ[U]` followed by
 `Subfunctor.whiskerLeftCokernelFreeIso`. -/
+@[simp]
 theorem whiskerLeftFreeShortComplexHom_τ₃ :
     (U.whiskerLeftFreeShortComplexHom a).τ₃ =
       Functor.whiskerRight a (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)) ≫

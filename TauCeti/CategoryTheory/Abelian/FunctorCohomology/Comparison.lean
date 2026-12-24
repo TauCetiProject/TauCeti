@@ -50,7 +50,9 @@ Comparison maps are natural in the source and in the coefficients
 the identity functor (`CategoryTheory.Functor.extComparison_id_apply`), and a natural
 transformation `η : φ ⟶ ψ` can be moved from the coefficients to the source
 (`CategoryTheory.Functor.extComparison_whiskerRight_comp` and
-`CategoryTheory.NatTrans.extComparison_whiskerRight`). The proofs rest on Mathlib's
+`CategoryTheory.NatTrans.extComparison_whiskerRight`). They commute with the connecting
+homomorphisms of short exact sequences of sources
+(`CategoryTheory.Functor.extComparison_extClass_comp`). The proofs rest on Mathlib's
 compatibility of `CategoryTheory.Abelian.Ext.mapExactFunctor` with composition of classes, of
 functors, and with natural transformations.
 
@@ -644,6 +646,20 @@ lemma extComparison_comp_extClass {φ : C' ⥤ C}
     ← Ext.comp_assoc]
   omega
 
+/-- Comparison maps commute with the connecting homomorphisms of the long exact sequences of two
+short exact sequences of sources: for `f : S' ⟶ S.map (whiskeringLeft φ)`, the comparison of
+`[S] ∘ y` along `(φ, β, f.τ₃)` is `[S']` followed by the comparison of `y` along `(φ, β, f.τ₁)`. -/
+lemma extComparison_extClass_comp (φ : C' ⥤ C)
+    {S : ShortComplex (C ⥤ AddCommGrpCat.{w})} (hS : S.ShortExact)
+    {S' : ShortComplex (C' ⥤ AddCommGrpCat.{w})} (hS' : S'.ShortExact)
+    (f : S' ⟶ S.map ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ))
+    (β : φ ⋙ F ⟶ F') {m : ℕ} (y : Ext.{t} S.X₁ F n) (h : 1 + n = m) :
+    extComparison.{t, t'} φ β f.τ₃ m (hS.extClass.comp y h) =
+      hS'.extClass.comp (extComparison.{t, t'} φ β f.τ₁ n y) h := by
+  rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp,
+    Ext.mapExactFunctor_extClass, Ext.comp_assoc_of_third_deg_zero]
+  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact _) f h _
+
 
 /-- Transporting `TauCeti.BijectiveUpTo` for `extComparison` across isomorphisms `e : M ≅ N` and
 `e' : M' ≅ N'` commuting with the comparison maps `α` and `α'`. -/
@@ -707,13 +723,8 @@ theorem bijectiveUpTo_extComparison_X₃_of_shortExact (φ : C' ⥤ C) (β : φ 
         refine (congrArg (extComparison φ β α₃ (n + 1))
           (hS.extContravariantLongExactSeq_δ F n x)).trans ?_
         refine Eq.trans ?_ (hS'.extContravariantLongExactSeq_δ F' n (extComparison φ β α₁ n x)).symm
-        let Φ := (whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
-        have hnat := hS'.extClass_naturality (hS.map_of_exact Φ) ⟨α₁, α₂, α₃, h₁₂.symm, h₂₃.symm⟩
-        rw [extComparison_apply, extComparison_apply, Ext.mapExactFunctor_comp,
-          Ext.mapExactFunctor_extClass Φ hS,
-          Ext.comp_assoc _ _ _ (add_comm 1 n) (add_zero n) (add_comm 1 n),
-          ← Ext.comp_assoc _ _ _ (zero_add 1) (add_comm 1 n) (add_comm 1 n), ← hnat,
-          Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n) (add_comm 1 n)] }
+        exact extComparison_extClass_comp φ hS hS' ⟨α₁, α₂, α₃, h₁₂.symm, h₂₃.symm⟩ β x
+          (add_comm 1 n) }
     (r := r + 1) h₂ h₁
 
 end CategoryTheory.Functor

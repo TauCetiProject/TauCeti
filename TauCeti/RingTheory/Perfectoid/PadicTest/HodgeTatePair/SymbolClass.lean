@@ -179,6 +179,21 @@ def pairForm
         AddCommGrpCat.free ≫ ω) ≫
     toHodgePairExteriorHom p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)
 
+/-- `pairForm ω` is the pullback of `ω` along `B_{S,M} → T ⊕ M`, followed by the identification of
+exterior algebras. -/
+theorem pairForm_def
+    (ω : ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeft HodgePair.sqZeroExt).toFunctor ⋙
+      AddCommGrpCat.free ⟶ HodgePair.exteriorAddCommGrp) :
+    pairForm hker hτ ρ ω =
+      Functor.whiskerRight (pairAlgToSqZero hker hτ ρ)
+          ((unimodular.{u, 0, u} k (Fin 1)).toFunctor ⋙ AddCommGrpCat.free) ≫
+        Functor.whiskerLeft (toHodgePair p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))
+          (Functor.whiskerRight
+            ((unimodular.{u, 0, u} k (Fin 1)).whiskerLeftToFunctorIso HodgePair.sqZeroExt).hom
+            AddCommGrpCat.free ≫ ω) ≫
+        toHodgePairExteriorHom p R ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ) :=
+  (rfl)
+
 variable {ρ} in
 /-- On a generator `[v]`, `pairForm ω` is `ι w` for some `w` with `s w = m`, where `(s, m)` is the
 `T ⊕ M` component of the coordinate of `v`, as soon as `ω` is `dT/T`. -/
