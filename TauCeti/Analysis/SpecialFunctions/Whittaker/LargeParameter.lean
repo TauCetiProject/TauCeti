@@ -30,12 +30,6 @@ public section
 
 namespace Complex
 
-/-- A nonnegative real shift increases the norm weakly on the closed right half-plane. -/
-private theorem norm_le_norm_add_ofReal_of_re_nonneg (w : ℂ) (hw : 0 ≤ w.re) {y : ℝ}
-    (hy : 0 ≤ y) : ‖w‖ ≤ ‖w + y‖ := by
-  simpa only [← add_mul, norm_mul, norm_I, mul_one] using
-    norm_le_norm_add_ofReal_mul_I (w * I) (by simpa using hw) hy
-
 /-- DLMF 13.20.1 with an explicit uniform constant: for fixed `κ` and `R`, there is `C` with
 `‖μ‖ ‖M_{κ,μ}(z) - z^{1/2 + μ}‖ ≤ C ‖z^{1/2 + μ}‖` for all `μ` with `0 ≤ re μ` and all `‖z‖ ≤ R`.
 Thus `M_{κ,μ}(z) = z^{1/2 + μ} (1 + O(μ⁻¹))` as `μ → ∞` in the closed right half-plane, uniformly
@@ -51,14 +45,17 @@ theorem exists_norm_mul_norm_whittakerM_sub_cpow_le (κ : ℂ) (R : ℝ) :
     simp only [a, b, K]
     rw [show 2 * (1 / 2 + μ - κ) - (1 + 2 * μ) = -(2 * κ) by ring, norm_neg, norm_mul,
       Complex.norm_two]
+  have hμre : 0 ≤ (2 * μ).re := by simpa [two_mul] using add_nonneg hμ hμ
+  have hbre : 1 ≤ b.re := one_le_re_one_add hμre
   have hb : ∀ k : ℕ, ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖ := fun k => by
     have hre : (k : ℝ) + 1 ≤ (b + k).re := by
-      simp only [b, add_re, one_re, mul_re]; norm_num; linarith
+      rw [add_re, natCast_re, add_comm (k : ℝ)]
+      exact add_le_add_left hbre _
     refine ⟨?_, hre.trans (re_le_norm _)⟩
-    simpa using norm_le_norm_add_ofReal_of_re_nonneg b
-      (by simp only [b]; norm_num; linarith) (Nat.cast_nonneg (α := ℝ) k)
+    simpa using norm_le_norm_add_ofReal_of_re_nonneg b (zero_le_one.trans hbre)
+      (Nat.cast_nonneg (α := ℝ) k)
   have hμb : ‖μ‖ ≤ ‖b‖ := by
-    have h := norm_le_norm_add_ofReal_of_re_nonneg (2 * μ) (by norm_num; linarith) zero_le_one
+    have h := norm_le_norm_add_ofReal_of_re_nonneg (2 * μ) hμre zero_le_one
     rw [norm_mul, Complex.norm_two] at h
     simp only [b, add_comm (1 : ℂ)]
     push_cast at h

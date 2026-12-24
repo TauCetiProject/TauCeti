@@ -48,6 +48,8 @@ polynomial at a real point gives the cast of the real one.
   least one.
 * `TauCeti.pow_le_norm_ascPochhammer_eval`: in a ring with multiplicative norm, if every factor
   `x + k` of `(x)ₙ` has norm at least `d ≥ 0`, then `dⁿ ≤ ‖(ascPochhammer R n).eval x‖`.
+* `TauCeti.norm_ascPochhammer_eval_div_sub_half_pow_mul_le`: a bound on the error in
+  approximating `(a)ₛ / (b)ₛ` by `2⁻ˢ` in terms of `‖2a - b‖` and `‖b‖`.
 * `TauCeti.mul_factorial_le_ascPochhammer_eval`: for real `a ≥ 1`,
   `a (n + 1)! ≤ (ascPochhammer ℝ (n + 1)).eval a`.
 * `TauCeti.mul_factorial_le_norm_ascPochhammer_eval`: the same lower bound for the norm after
@@ -285,6 +287,62 @@ theorem div_pow_mul_pow_le_norm_ascPochhammer_eval {c : ℂ} {δ : ℝ} (hδ : 0
     _ = _ := by
       rw [hpow, div_pow]
       field_simp
+
+/-- If every factor `b + k` satisfies `‖b‖ ≤ ‖b + k‖` and `k + 1 ≤ ‖b + k‖`, the ratio
+`(a)ₛ / (b)ₛ` differs from `2⁻ˢ` by at most `s (s + K) (1 + K)ˢ / ‖b‖`, where `K = ‖2a - b‖`. -/
+theorem norm_ascPochhammer_eval_div_sub_half_pow_mul_le {a b : ℂ}
+    (hb : ∀ k : ℕ, ‖b‖ ≤ ‖b + k‖ ∧ (k : ℝ) + 1 ≤ ‖b + k‖) (s : ℕ) :
+    ‖(ascPochhammer ℂ s).eval a / (ascPochhammer ℂ s).eval b - (1 / 2) ^ s‖ * ‖b‖ ≤
+      s * (s + ‖2 * a - b‖) * (1 + ‖2 * a - b‖) ^ s := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    set K := ‖2 * a - b‖
+    obtain ⟨hbs, hbs1⟩ := hb s
+    have hne : b + s ≠ 0 := norm_pos_iff.1 (by linarith)
+    set x := (a + s) / (b + s)
+    set r := (ascPochhammer ℂ s).eval a / (ascPochhammer ℂ s).eval b
+    have hK0 : 0 ≤ K := norm_nonneg _
+    have hnum : ‖2 * a - b + s‖ ≤ K + s := (norm_add_le _ _).trans_eq (by simp [K])
+    have hx : x - 1 / 2 = (2 * a - b + s) / (2 * (b + s)) := by
+      simp only [x]
+      field_simp
+      ring
+    have hx1 : ‖x - 1 / 2‖ * ‖b‖ ≤ (s + K) / 2 := by
+      rw [hx, norm_div, norm_mul, Complex.norm_two, div_mul_eq_mul_div,
+        div_le_div_iff₀ (by positivity) two_pos]
+      nlinarith [norm_nonneg b, norm_nonneg (2 * a - b + s)]
+    have hx2 : ‖x‖ ≤ 1 + K := by
+      have h : ‖x - 1 / 2‖ ≤ (s + K) / (2 * (s + 1)) := by
+        rw [hx, norm_div, norm_mul, Complex.norm_two]
+        exact div_le_div₀ (by positivity) (by linarith) (by positivity) (by linarith)
+      have h' : (s + K) / (2 * (s + 1)) ≤ (1 + K) / 2 := by
+        rw [div_le_div_iff₀ (by positivity) two_pos]
+        nlinarith [norm_nonneg (2 * a - b)]
+      calc ‖x‖ = ‖(x - 1 / 2) + 1 / 2‖ := by rw [sub_add_cancel]
+        _ ≤ ‖x - 1 / 2‖ + 1 / 2 := (norm_add_le _ _).trans (by norm_num)
+        _ ≤ 1 + K := by linarith [norm_nonneg (2 * a - b)]
+    have hsplit : (ascPochhammer ℂ (s + 1)).eval a / (ascPochhammer ℂ (s + 1)).eval b -
+        (1 / 2) ^ (s + 1) = (r - (1 / 2) ^ s) * x + (1 / 2) ^ s * (x - 1 / 2) := by
+      rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, mul_div_mul_comm]
+      ring
+    have hX : 1 ≤ (1 + K) ^ (s + 1) := one_le_pow₀ (by linarith [norm_nonneg (2 * a - b)])
+    have hhalf : ‖((1 : ℂ) / 2) ^ s‖ ≤ 1 := by
+      rw [norm_pow]
+      exact pow_le_one₀ (norm_nonneg _) (by norm_num)
+    rw [hsplit]
+    calc ‖(r - (1 / 2) ^ s) * x + (1 / 2) ^ s * (x - 1 / 2)‖ * ‖b‖
+        ≤ (‖(r - (1 / 2) ^ s) * x‖ + ‖(1 / 2) ^ s * (x - 1 / 2)‖) * ‖b‖ :=
+          mul_le_mul_of_nonneg_right (norm_add_le _ _) (norm_nonneg _)
+      _ = (‖r - (1 / 2) ^ s‖ * ‖b‖) * ‖x‖ + ‖((1 : ℂ) / 2) ^ s‖ * (‖x - 1 / 2‖ * ‖b‖) := by
+          rw [norm_mul, norm_mul]
+          ring
+      _ ≤ (s * (s + K) * (1 + K) ^ s) * (1 + K) + 1 * ((s + K) / 2) := by
+          gcongr
+      _ ≤ ((s + 1 : ℕ) : ℝ) * ((s + 1 : ℕ) + K) * (1 + K) ^ (s + 1) := by
+          push_cast
+          rw [pow_succ] at hX ⊢
+          nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ 2 * s + 1 + K) (sub_nonneg.2 hX)]
 
 /-- For real `a ≥ 1`, the evaluated ascending Pochhammer polynomial
 `(a)ₙ₊₁ = a (a + 1) ⋯ (a + n)` satisfies `a (n + 1)! ≤ (a)ₙ₊₁`. -/

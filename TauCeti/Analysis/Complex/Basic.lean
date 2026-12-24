@@ -962,6 +962,12 @@ theorem norm_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) {s : ℝ} (hs 
   exact (norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq z (by simp)).2
     (abs_le_abs (by linarith) (by linarith))
 
+/-- A nonnegative real shift increases the norm weakly on the closed right half-plane. -/
+theorem norm_le_norm_add_ofReal_of_re_nonneg (w : ℂ) (hw : 0 ≤ w.re) {y : ℝ}
+    (hy : 0 ≤ y) : ‖w‖ ≤ ‖w + y‖ := by
+  simpa only [← add_mul, norm_mul, norm_I, mul_one] using
+    norm_le_norm_add_ofReal_mul_I (w * I) (by simpa using hw) hy
+
 /-- For `z` in the closed upper half-plane and every real `s`, the point `z + s * I` of the
 vertical line through `z` is at distance at least `(‖z‖ + s) / 2` from the origin. -/
 theorem norm_add_div_two_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) (s : ℝ) :
