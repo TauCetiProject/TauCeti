@@ -21,7 +21,7 @@ For a constant family this is the extension of the structure group
 `TauCeti.PrincipalBundle.Extend` (`TauCeti.PrincipalBundle.FiberwiseExtend.extendPrincipalEquiv`).
 A varying family occurs when `G` is a group of maps `u : X → H`, `P` is pulled back to `X × B` from
 a principal `G`-bundle over `B`, and `ρ (x, b) u = u x` is the evaluation at `x`; this family is
-jointly continuous when `X` is locally compact (`ContinuousMonoidHom.continuous_evalCharacter`).
+jointly continuous when `X` is locally compact (`ContinuousMonoidHom.continuous_evalAt`).
 For the gauge group of maps to `U(1)` this is the circle bundle of the universal line over `X`
 times a quotient by gauge transformations. For a non-constant family the action on the fibre
 depends on the base point, so `TauCeti.PrincipalBundle.Extend` and `TauCeti.AssociatedBundle`,
