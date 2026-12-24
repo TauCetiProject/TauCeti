@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 import Mathlib.MeasureTheory.Group.IntegralConvolution
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
+import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 
 /-!
 # Measures on the real line with uniformly bounded interval masses
@@ -40,8 +41,6 @@ measures with uniformly bounded interval masses carries over to `ψ`.
   `MeasureTheory.Measure.conv_real_Icc_le_of_forall_measureReal_Icc_le`: the mass of an interval
   under `μ ∗ ρ` against the masses under `μ` of the interval shortened or lengthened by `r`, up to
   the mass of `ρ` outside `[-r, r]`; the last needs the uniform bound for `μ`.
-* `MeasureTheory.Measure.isLocallyFiniteMeasure_of_conv`: a measure whose convolution with a
-  nonzero s-finite measure is locally finite is itself locally finite.
 * `MeasureTheory.Measure.abs_measureReal_Icc_sub_mul_le_of_conv`: if `ρ` is a probability measure
   and the masses under `μ ∗ ρ` of the subintervals of `[y - r, y + d + r]` are close to `γ` times
   their lengths, the mass of `[y, y + d]` under `μ` is `d γ` up to an explicit error. Besides the
@@ -113,17 +112,6 @@ theorem measureReal_Icc_mul_le_conv_real_Icc (μ ρ : Measure ℝ) [SFinite ρ]
   simp only [measureReal_def, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono isCompact_Icc.measure_ne_top (measure_Icc_mul_le_conv_Icc μ ρ a b r)
 
-/-- If `μ ∗ ρ` is locally finite and `ρ` is s-finite and nonzero, then `μ` is locally finite. -/
-theorem isLocallyFiniteMeasure_of_conv (μ ρ : Measure ℝ) [SFinite ρ] [NeZero ρ]
-    [IsLocallyFiniteMeasure (μ ∗ ρ)] : IsLocallyFiniteMeasure μ := by
-  -- Some interval `[-n, n]` has positive mass under `ρ`.
-  obtain ⟨n, hn⟩ := exists_pos_measure_of_cover (Metric.iUnion_closedBall_nat (0 : ℝ))
-    (NeZero.ne ρ)
-  rw [Real.closedBall_zero_eq_Icc] at hn
-  refine ⟨fun x ↦ ⟨Icc (x - 1) (x + 1), Icc_mem_nhds (by linarith) (by linarith), ?_⟩⟩
-  exact ENNReal.lt_top_of_mul_ne_top_left (ne_top_of_le_ne_top isCompact_Icc.measure_ne_top
-    (measure_Icc_mul_le_conv_Icc μ ρ (x - 1) (x + 1) n)) hn.ne'
-
 /-- Let `μ` be locally finite, `ρ` finite, and let `C` bound the masses of all translates of
 `[a, b]` under `μ`. The mass of `[a, b]` under `μ ∗ ρ` is at most the mass of `[a - r, b + r]` under
 `μ` times the mass of `[-r, r]` under `ρ`, plus `C` times the mass of `ρ` outside `[-r, r]`. -/
@@ -160,7 +148,8 @@ theorem abs_measureReal_Icc_sub_mul_le_of_conv {μ ρ : Measure ℝ} [IsProbabil
     (hconv : ∀ u v, u ≤ v → y - r ≤ u → v ≤ y + d + r →
       |(μ ∗ ρ).real (Icc u v) - (v - u) * γ| ≤ κ * (v - u)) :
     |μ.real (Icc y (y + d)) - d * γ| ≤ C * τ + 2 * r * γ + κ * (d + 2 * r) := by
-  have := isLocallyFiniteMeasure_of_conv μ ρ
+  have : IsLocallyFiniteMeasure μ :=
+    isLocallyFiniteMeasure_of_conv (nonempty_support (IsProbabilityMeasure.ne_zero ρ))
   have hC₀ : 0 ≤ C := measureReal_nonneg.trans (hC 0)
   have hτ : C * ρ.real (Icc (-r) r)ᶜ ≤ C * τ := by gcongr
   have hτ₀ : 0 ≤ C * τ := (mul_nonneg hC₀ measureReal_nonneg).trans hτ
