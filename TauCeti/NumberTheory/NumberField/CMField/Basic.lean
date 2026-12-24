@@ -73,7 +73,7 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
-  conjugation.
+  conjugation, and `NumberField.IsCMField.map_star` is the same statement for `star`.
 * `AlgEquiv.eq_one_or_eq_restrictScalars_complexConj`: the two automorphisms of an imaginary
   quadratic field.
 * `AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq`: the corresponding decomposition
@@ -337,6 +337,13 @@ theorem map_complexConj {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
     σ (complexConj K x) = complexConj K' (σ x) :=
   letI := σ.toAlgebra
   (complexConj_algebraMap K K' x).symm
+
+variable {K} in
+/-- **Field homomorphisms of CM fields commute with `star`.** For a homomorphism `σ : K →+* K'` of
+CM fields, `σ (star x) = star (σ x)`. -/
+protected theorem map_star {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
+    [Algebra.IsIntegral ℚ K'] (σ : K →+* K') (x : K) : σ (star x) = star (σ x) := by
+  rw [star_eq_complexConj, star_eq_complexConj, map_complexConj]
 
 /-- Complex conjugation of the ring of integers of a CM field is an involution. -/
 @[simp]
