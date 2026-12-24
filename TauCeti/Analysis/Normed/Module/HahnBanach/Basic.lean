@@ -20,7 +20,9 @@ The construction applies Mathlib's `exists_extension_norm_eq` to the range of th
 Applying the scalar extension theorem coordinatewise also extends operators into scalar-valued
 `ℓ∞` without increasing their norm. For any `RCLike` seminorm `p`, equipping the space with the
 induced seminormed structure yields a linear functional attaining `p a` and dominated by `p`
-(`Seminorm.exists_dual_apply_eq_and_norm_le`).
+(`Seminorm.exists_dual_apply_eq_and_norm_le`). A vector `e` of nonzero norm is sent to `1` by a
+functional of norm `‖e‖⁻¹`
+(`TauCeti.exists_strongDual_apply_eq_one_norm_eq_inv_of_isRCLikeNormedField`).
 -/
 
 public section
@@ -118,3 +120,22 @@ theorem exists_dual_apply_eq_and_norm_le {𝕜 E : Type*} [RCLike 𝕜] [AddComm
     exact (g.le_opNorm y).trans (mul_le_of_le_one_left (norm_nonneg y) hg_norm)
 
 end Seminorm
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- Hahn–Banach: a vector of nonzero norm is sent to `1` by a functional of norm `‖e‖⁻¹`. This
+extends the functional `c • e ↦ c` on the line through `e` without increasing its norm. -/
+theorem exists_strongDual_apply_eq_one_norm_eq_inv_of_isRCLikeNormedField {e : E}
+    (he : ‖e‖ ≠ 0) :
+    ∃ φ : StrongDual 𝕜 E, φ e = 1 ∧ ‖φ‖ = ‖e‖⁻¹ := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  obtain ⟨g, hg, hge⟩ := exists_dual_vector 𝕜 e he
+  refine ⟨((‖e‖⁻¹ : ℝ) : 𝕜) • g, ?_, ?_⟩
+  · rw [smul_apply, hge, smul_eq_mul, ← RCLike.ofReal_mul, inv_mul_cancel₀ he,
+      RCLike.ofReal_one]
+  · rw [norm_smul, hg, mul_one, RCLike.norm_ofReal, abs_inv, abs_norm]
+
+end TauCeti
