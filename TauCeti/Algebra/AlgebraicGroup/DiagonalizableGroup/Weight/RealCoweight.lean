@@ -116,7 +116,7 @@ theorem _root_.Module.Basis.realWeightMultiplicity_eq_ncard {ι : Type*} [Finite
     (b : Basis ι k V) {wt : ι → X} (hb : ∀ j, b j ∈ weightSpace V π.toCoalgHom (wt j)) (i : ℤ) :
     realWeightMultiplicity V π ν i = {j | 2 * ν (.ofMul (wt j)) = i}.ncard := by
   have hfin (χ : X) : finrank k (weightSpace V π.toCoalgHom χ) = ∑ᶠ j ∈ wt ⁻¹' {χ}, 1 := by
-    rw [finsum_one, b.finrank_weightSpace_eq_card _ hb, ← Nat.card_coe_set_eq]
+    rw [finsum_one, b.finrank_diagonalizableGroupWeightSpace_eq_card _ hb, ← Nat.card_coe_set_eq]
     exact Nat.card_congr (Equiv.subtypeEquivRight fun j ↦ by simp)
   simp only [realWeightMultiplicity, hfin]
   exact (finsum_mem_fiberwise wt {χ | 2 * ν (.ofMul χ) = i} 1 (Set.toFinite _)).trans

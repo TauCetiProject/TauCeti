@@ -9,9 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import Mathlib.Data.Int.Interval
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
-import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Basic
+import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorPower
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Subspace
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!

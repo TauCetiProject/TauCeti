@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
@@ -56,6 +57,8 @@ intersection of the parabolics of `l` and of its opposite.
   `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`: in a
   faithful representation, the weight spaces determine the cocharacter, and the weight filtration
   determines the dynamic parabolic.
+* `BialgHom.eq_of_forall_weightFiltration_cocharacter_eq`: in a faithful representation, the weight
+  filtration determines a cocharacter of a closed diagonalizable subgroup.
 
 ## References
 
@@ -265,3 +268,42 @@ theorem parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq
   simp only [h]
 
 end TauCeti.Comodule.IsFaithful
+
+namespace BialgHom
+
+universe u
+
+variable {R H V : Type u} {X : Type*} [CommRing R] [Nontrivial R] [CommRing H] [HopfAlgebra R H]
+  [CommGroup X] [AddCommMonoid V] [Module R V] [Comodule R H V] (π : H →ₐc[R] MonoidAlgebra R X)
+
+omit [Nontrivial R] in
+/-- If the weight filtration of `ψ` is contained in that of `ψ'`, then `⟨χ, ψ⟩ ≤ ⟨χ, ψ'⟩` for every
+weight `χ`. -/
+private theorem pairing_le_pairing {ψ ψ' : X →* Multiplicative ℤ}
+    (h : ∀ a, (π.cocharacter ψ).weightFiltration V a ≤ (π.cocharacter ψ').weightFiltration V a)
+    {χ : X} (hχ : DiagonalizableGroup.weightSpace V π.toCoalgHom χ ≠ ⊥) :
+    DiagonalizableGroup.pairing χ ψ ≤ DiagonalizableGroup.pairing χ ψ' := by
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hχ
+  have hmem := h _ ((π.cocharacter ψ).cocharacterWeightSpace_le_weightFiltration V le_rfl
+    (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ χ hv))
+  by_contra! hlt
+  rw [mem_weightFiltration_iff] at hmem
+  exact hv0 (((π.cocharacter ψ').cocharacterWeightProj_of_mem
+    (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ' χ hv)).symm.trans (hmem _ hlt))
+
+/-- **A cocharacter of a closed diagonalizable subgroup is determined by its weight filtration on a
+faithful representation.** -/
+theorem eq_of_forall_weightFiltration_cocharacter_eq {π : H →ₐc[R] MonoidAlgebra R X}
+    (hπ : Function.Surjective π)
+    (hV : Comodule.IsFaithful (k := R) (H := H) (V := V)) {ψ ψ' : X →* Multiplicative ℤ}
+    (h : ∀ a, (π.cocharacter ψ).weightFiltration V a = (π.cocharacter ψ').weightFiltration V a) :
+    ψ = ψ' := by
+  refine cocharacter_injective hπ (hV.eq_of_forall_cocharacterWeightSpace_eq fun n ↦ ?_)
+  rw [cocharacterWeightSpace_cocharacter, cocharacterWeightSpace_cocharacter]
+  refine iSup_congr fun χ ↦ ?_
+  by_cases hχ : DiagonalizableGroup.weightSpace V π.toCoalgHom χ = ⊥
+  · simp [hχ]
+  · rw [(π.pairing_le_pairing (fun a ↦ (h a).le) hχ).antisymm
+      (π.pairing_le_pairing (fun a ↦ (h a).ge) hχ)]
+
+end BialgHom

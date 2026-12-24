@@ -24,8 +24,6 @@ existence of a stabilizing line, together with its unique subgroup character, is
 
 ## Main statements
 
-* `TauCeti.Comodule.basePointsRepresentation_exteriorPower`: a base-valued point acts on `⋀ⁿ V` by
-  the exterior power of its action on `V`.
 * `TauCeti.Comodule.map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff`: a point
   stabilizes the top exterior line of a subspace exactly when it stabilizes the subspace.
 
@@ -60,24 +58,6 @@ theorem map_endOfPoint_baseChange_range_exteriorPowerMap_finrank_eq_iff (W : Sub
     (W.baseChange A).map (endOfPoint V g.ofConv) = W.baseChange A := by
   rw [map_endOfPoint_baseChange_range_exteriorPowerMap_eq_iff, ← pointsAction_toLinearMap,
     Submodule.map_topExteriorLine_baseChange_eq_iff]
-
-/-- A base-valued point acts on an exterior power of a representation by the exterior power of its
-action on the representation. -/
-theorem basePointsRepresentation_exteriorPower {R H M : Type*} [CommRing R] [CommRing H]
-    [HopfAlgebra R H] [AddCommGroup M] [Module R M] [Comodule R H M] (n : ℕ)
-    (g : WithConv (H →ₐ[R] R)) :
-    basePointsRepresentation (⋀[R]^n M) g =
-      _root_.exteriorPower.map n (basePointsRepresentation M g) := by
-  refine _root_.exteriorPower.linearMap_ext (AlternatingMap.ext fun v ↦ Subtype.ext ?_)
-  have h := baseChange_subtype_endOfPoint_ιMulti n g.ofConv (1 : R) v
-  have hprod := map_list_prod (Algebra.TensorProduct.includeRight (R := R) (A := R)
-    (B := ExteriorAlgebra R M))
-    (List.ofFn fun i ↦ ExteriorAlgebra.ι R (basePointsRepresentation M g (v i)))
-  simp only [endOfPoint_tmul, endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation,
-    LinearMap.baseChange_tmul, one_smul, List.map_ofFn, Function.comp_def,
-    Algebra.TensorProduct.includeRight_apply] at h hprod
-  rw [← hprod] at h
-  simpa [ExteriorAlgebra.ιMulti_apply] using congrArg (TensorProduct.lid R _) h
 
 end TauCeti.Comodule
 

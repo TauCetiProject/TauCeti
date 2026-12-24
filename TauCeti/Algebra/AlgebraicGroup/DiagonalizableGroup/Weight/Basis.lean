@@ -19,9 +19,10 @@ basis.
 
 ## Main statements
 
-* `Module.Basis.weightSpace_eq_span`: the basis vectors of weight `x` span the `x`-weight space.
-* `Module.Basis.finrank_weightSpace_eq_card`: the dimension of the `x`-weight space is the number of
-  basis vectors of weight `x`.
+* `Module.Basis.diagonalizableGroupWeightSpace_eq_span`: the basis vectors of weight `x` span the
+  `x`-weight space.
+* `Module.Basis.finrank_diagonalizableGroupWeightSpace_eq_card`: the dimension of the `x`-weight
+  space is the number of basis vectors of weight `x`.
 * `TauCeti.DiagonalizableGroup.exists_basis_mem_weightSpace`: a finite-dimensional comodule has a
   basis of weight vectors.
 
@@ -39,9 +40,9 @@ namespace TauCeti.DiagonalizableGroup
 universe v w
 
 /-- In a basis of weight vectors, those of weight `x` span the `x`-weight space. -/
-theorem _root_.Module.Basis.weightSpace_eq_span {R C V X ι : Type*} [CommSemiring R]
-    [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommMonoid V] [Module R V] [Comodule R C V]
-    (π : C →ₗc[R] MonoidAlgebra R X) (b : Basis ι R V) {wt : ι → X}
+theorem _root_.Module.Basis.diagonalizableGroupWeightSpace_eq_span {R C V X ι : Type*}
+    [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommMonoid V] [Module R V]
+    [Comodule R C V] (π : C →ₗc[R] MonoidAlgebra R X) (b : Basis ι R V) {wt : ι → X}
     (hb : ∀ i, b i ∈ weightSpace V π (wt i)) (x : X) :
     weightSpace V π x = Submodule.span R (b '' {i | wt i = x}) := by
   simp only [weightSpace_eq_comoduleWeightSpace] at hb
@@ -54,8 +55,8 @@ variable {k C : Type*} {V : Type w} {X : Type v} [Field k] [AddCommMonoid C] [Mo
 
 /-- **Weight multiplicities count weight basis vectors.** In a basis of weight vectors, the
 dimension of the `x`-weight space is the number of basis vectors of weight `x`. -/
-theorem _root_.Module.Basis.finrank_weightSpace_eq_card {ι : Type*} (b : Basis ι k V) {wt : ι → X}
-    (hb : ∀ i, b i ∈ weightSpace V π (wt i)) (x : X) :
+theorem _root_.Module.Basis.finrank_diagonalizableGroupWeightSpace_eq_card {ι : Type*}
+    (b : Basis ι k V) {wt : ι → X} (hb : ∀ i, b i ∈ weightSpace V π (wt i)) (x : X) :
     finrank k (weightSpace V π x) = Nat.card {i // wt i = x} := by
   simp only [weightSpace_eq_comoduleWeightSpace] at hb
   rw [weightSpace_eq_comoduleWeightSpace]

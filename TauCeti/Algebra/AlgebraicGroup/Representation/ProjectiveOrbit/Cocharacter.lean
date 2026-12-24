@@ -50,6 +50,25 @@ variable {k H M : Type u} [Field k] [IsAlgClosed k] [CommRing H] [HopfAlgebra k 
   [Algebra.FiniteType k H] [AddCommGroup M] [Module k M] [Comodule k H M]
   [Module.Finite k M]
 
+omit [IsAlgClosed k] [Algebra.FiniteType k H] [Module.Finite k M] in
+/-- Let `m` be the sum of its components `mᵢ` for `i ∈ s`, all of weight at most `n`. For a unit
+`c`, the vector `∑ cⁿ⁻ⁱ mᵢ` is `cⁿ` times the translate of `m` by `l(c⁻¹)`. -/
+private theorem sum_smul_cocharacterWeightProj_eq (l : H →ₐc[k] LaurentPolynomial k) {m : M}
+    {n : ℤ} (h : ∀ i > n, l.cocharacterWeightProj M i m = 0) {s : Finset ℤ}
+    (hs : ∑ i ∈ s, l.cocharacterWeightProj M i m = m) (c : kˣ) :
+    ∑ i ∈ s, (c : k) ^ (n - i).toNat • l.cocharacterWeightProj M i m =
+      ((c ^ n : kˣ) : k) • basePointsRepresentation M (Cocharacter.pointsHom k l c⁻¹) m := by
+  conv_rhs => rw [← hs]
+  rw [map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rcases le_or_gt i n with hi | hi
+  · rw [l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace _
+      (l.cocharacterWeightProj_mem i m), smul_smul]
+    congr 1
+    rw [← Units.val_mul, ← Units.val_pow_eq_pow_val, inv_zpow', ← zpow_add, ← zpow_natCast,
+      Int.toNat_of_nonneg (sub_nonneg.mpr hi), sub_eq_add_neg]
+  · simp [h i hi]
+
 open Polynomial in
 /-- **The limit of a line along a cocharacter lies in the closure of its orbit.** Let `n` be the
 largest weight of a component of `m` for the cocharacter `l`. The line through the component of
@@ -80,21 +99,9 @@ theorem projectiveOrbitMap_cocharacterWeightProj_mem_closure (l : H →ₐc[k] L
       (Units.val_injective (α := k)) fun c ↦ ?_)
     rw [Set.mem_ofPred_eq, Polynomial.IsRoot, hQ]
     -- For a unit `c` the curve passes through a multiple of the translate of `m` by `l(c⁻¹)`.
-    have hcurve : ∑ i ∈ s, (c : k) ^ (n - i).toNat • l.cocharacterWeightProj M i m =
-        ((c ^ n : kˣ) : k) •
-          basePointsRepresentation M (Cocharacter.pointsHom k l c⁻¹) m := by
-      conv_rhs => rw [← hs]
-      rw [map_sum, Finset.smul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rcases le_or_gt i n with hi | hi
-      · rw [l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace _
-          (l.cocharacterWeightProj_mem i m), smul_smul]
-        congr 1
-        rw [← Units.val_mul, ← Units.val_pow_eq_pow_val, inv_zpow', ← zpow_add, ← zpow_natCast,
-          Int.toNat_of_nonneg (sub_nonneg.mpr hi), sub_eq_add_neg]
-      · simp [h i hi]
-    rw [hcurve, map_smul, TauCeti.SymmetricAlgebra.lift_smul_of_mem_homogeneousSubmodule
-      k (Module.Dual k M) _ _ hP, hvanish, smul_zero]
+    rw [sum_smul_cocharacterWeightProj_eq l h hs, map_smul,
+      TauCeti.SymmetricAlgebra.lift_smul_of_mem_homogeneousSubmodule k (Module.Dual k M) _ _ hP,
+      hvanish, smul_zero]
   have h0 := hQ 0
   rw [hQ0, Polynomial.eval_zero, Finset.sum_eq_single_of_mem n hns] at h0
   · simpa using h0.symm

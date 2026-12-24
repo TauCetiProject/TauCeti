@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
 # Weight multiplicities recognize cocharacters of a maximal torus
@@ -59,45 +58,6 @@ public section
 open TauCeti TauCeti.Cocharacter TauCeti.DiagonalizableGroup Module
 
 namespace BialgHom
-
-section Faithful
-
-universe u
-
-variable {R H V : Type u} {X : Type*} [CommRing R] [Nontrivial R] [CommRing H] [HopfAlgebra R H]
-  [CommGroup X] [AddCommMonoid V] [Module R V] [Comodule R H V] (π : H →ₐc[R] MonoidAlgebra R X)
-
-omit [Nontrivial R] in
-/-- If the weight filtration of `ψ` is contained in that of `ψ'`, then `⟨χ, ψ⟩ ≤ ⟨χ, ψ'⟩` for every
-weight `χ`. -/
-private theorem pairing_le_pairing {ψ ψ' : X →* Multiplicative ℤ}
-    (h : ∀ a, (π.cocharacter ψ).weightFiltration V a ≤ (π.cocharacter ψ').weightFiltration V a)
-    {χ : X} (hχ : DiagonalizableGroup.weightSpace V π.toCoalgHom χ ≠ ⊥) :
-    DiagonalizableGroup.pairing χ ψ ≤ DiagonalizableGroup.pairing χ ψ' := by
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hχ
-  have hmem := h _ ((π.cocharacter ψ).cocharacterWeightSpace_le_weightFiltration V le_rfl
-    (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ χ hv))
-  by_contra! hlt
-  rw [mem_weightFiltration_iff] at hmem
-  exact hv0 (((π.cocharacter ψ').cocharacterWeightProj_of_mem
-    (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ' χ hv)).symm.trans (hmem _ hlt))
-
-/-- **A cocharacter of a closed diagonalizable subgroup is determined by its weight filtration on a
-faithful representation.** -/
-theorem eq_of_forall_weightFiltration_cocharacter_eq {π : H →ₐc[R] MonoidAlgebra R X}
-    (hπ : Function.Surjective π)
-    (hV : Comodule.IsFaithful (k := R) (H := H) (V := V)) {ψ ψ' : X →* Multiplicative ℤ}
-    (h : ∀ a, (π.cocharacter ψ).weightFiltration V a = (π.cocharacter ψ').weightFiltration V a) :
-    ψ = ψ' := by
-  refine cocharacter_injective hπ (hV.eq_of_forall_cocharacterWeightSpace_eq fun n ↦ ?_)
-  rw [cocharacterWeightSpace_cocharacter, cocharacterWeightSpace_cocharacter]
-  refine iSup_congr fun χ ↦ ?_
-  by_cases hχ : DiagonalizableGroup.weightSpace V π.toCoalgHom χ = ⊥
-  · simp [hχ]
-  · rw [(π.pairing_le_pairing (fun a ↦ (h a).le) hχ).antisymm
-      (π.pairing_le_pairing (fun a ↦ (h a).ge) hχ)]
-
-end Faithful
 
 section RealWeight
 
@@ -152,25 +112,14 @@ theorem exists_mem_weylGroup_comp_eq
   have hb' : b ∈ parabolic k (π.cocharacter ψ) := by
     rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
     exact hb
-  -- So `b` preserves the weight filtration of `ψ`.
-  have hbF (a : ℤ) : ((π.cocharacter ψ).weightFiltration V a).map
-      (Comodule.basePointsRepresentation V b) = (π.cocharacter ψ).weightFiltration V a := by
-    refine Submodule.eq_of_le_of_finrank_eq (Submodule.map_le_iff_le_comap.mpr fun v hv ↦ ?_)
-      (Submodule.equivMapOfInjective _
-        (Representation.apply_bijective (Comodule.basePointsRepresentation V) b).injective
-          _).finrank_eq.symm
-    have hmem := (π.cocharacter ψ).mapsTo_baseChange_weightFiltration_of_mem_parabolic V hb' a
-      (Submodule.tmul_mem_baseChange_of_mem 1 hv)
-    rwa [Comodule.endOfPoint_tmul, one_smul,
-      Comodule.endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation, SetLike.mem_coe,
-      Submodule.one_tmul_mem_baseChange_iff] at hmem
   let n : normalizerPoints π hπ := ⟨b * g, by
     rw [mem_normalizerPoints, HopfIdeal.conjugate_mul, hbI]⟩
   refine ⟨normalizerCharacterHom π hπ n⁻¹,
     (mem_weylGroup_iff_exists_normalizerCharacterHom_eq π hπ).mpr ⟨n⁻¹, rfl⟩,
     eq_of_forall_weightFiltration_cocharacter_eq hπ hV fun a ↦ ?_⟩
   rw [← conjCocharacter_cocharacter, ← conjCocharacter_conjCocharacter,
-    ← map_weightFiltration_basePointsRepresentation, hg, hbF]
+    ← map_weightFiltration_basePointsRepresentation, hg,
+    map_weightFiltration_basePointsRepresentation_of_mem_parabolic _ V hb']
 
 /-- **Weight multiplicities recognize the cocharacters of a maximal torus up to the Weyl group.**
 Two cocharacters of a maximal torus have the same weight multiplicities on every finite-dimensional

@@ -51,7 +51,7 @@ include hb
 theorem _root_.Module.Basis.cocharacterWeightSpace_eq_span (n : ℤ) :
     l.cocharacterWeightSpace V n = Submodule.span R (b '' {i | wt i = n}) := by
   simp only [cocharacterWeightSpace_def] at hb ⊢
-  simpa using b.weightSpace_eq_span _ hb (Multiplicative.ofAdd n)
+  simpa using b.diagonalizableGroupWeightSpace_eq_span _ hb (Multiplicative.ofAdd n)
 
 /-- In a basis of weight vectors, those of weight at least `a` span the filtration step at `a`. -/
 theorem _root_.Module.Basis.weightFiltration_eq_span (a : ℤ) :
@@ -74,7 +74,8 @@ theorem _root_.Module.Basis.finrank_cocharacterWeightSpace_eq_card {ι : Type*} 
     finrank k (l.cocharacterWeightSpace V n) = Nat.card {i // wt i = n} := by
   simp only [cocharacterWeightSpace_def] at hb
   rw [cocharacterWeightSpace_def]
-  exact (b.finrank_weightSpace_eq_card _ hb (Multiplicative.ofAdd n)).trans (by simp)
+  exact (b.finrank_diagonalizableGroupWeightSpace_eq_card _ hb (Multiplicative.ofAdd n)).trans
+    (by simp)
 
 variable (V) in
 /-- **Every finite-dimensional representation has a basis of weight vectors** for a given

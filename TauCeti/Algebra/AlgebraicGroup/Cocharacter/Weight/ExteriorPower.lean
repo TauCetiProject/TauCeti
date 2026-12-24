@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Weights in comodule algebras and exterior powers
@@ -44,12 +45,10 @@ theorem gradedMonoid_cocharacterWeightSpace_of_isRightComoduleAlgebra [ρ : Como
   one_mem := by
     simp [h.coact_one, Algebra.TensorProduct.one_def]
   mul_mem m n a b ha hb := by
-    have hmap (t : TensorProduct R A H) : TensorProduct.map LinearMap.id l.toLinearMap t =
-        Algebra.TensorProduct.map (AlgHom.id R A) l.toAlgHom t := by
-      induction t with
-      | tmul => simp
-      | add t u ht hu => rw [map_add, map_add, ht, hu]
-    rw [mem_cocharacterWeightSpace, hmap] at ha hb ⊢
+    have hl : l.toLinearMap = (l : H →ₐ[R] LaurentPolynomial R).toLinearMap :=
+      (toAlgHom_toLinearMap l).symm
+    rw [mem_cocharacterWeightSpace, ← AlgHom.toLinearMap_id, hl,
+      ← Algebra.TensorProduct.map_apply_eq_map] at ha hb ⊢
     rw [h.coact_mul, map_mul, ha, hb, Algebra.TensorProduct.tmul_mul_tmul,
       LaurentPolynomial.T_add]
 
@@ -63,7 +62,7 @@ end ComoduleAlgebra
 
 section ExteriorPower
 
-variable {R H V : Type*} [CommRing R] [CommRing H] [Bialgebra R H]
+variable {R H V : Type*} [CommRing R] [CommSemiring H] [Bialgebra R H]
   [AddCommGroup V] [Module R V] [Comodule R H V] (l : H →ₐc[R] LaurentPolynomial R)
 
 attribute [local instance] Comodule.exteriorPower Comodule.exteriorAlgebra

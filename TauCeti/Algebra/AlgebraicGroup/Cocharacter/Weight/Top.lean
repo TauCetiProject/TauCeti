@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.ExteriorAlgebra.Power
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.ExteriorPower
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.TensorProduct
+import TauCeti.Algebra.Order.BigOperators.Sum.LtSum
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -128,30 +129,12 @@ section ExteriorPower
 
 attribute [local instance] Comodule.exteriorPower
 
-/-- Let `s` be the set of all indices with `wt i ≥ a`. Every other set of the same size has a
-smaller total weight. -/
-private theorem sum_lt_sum_of_forall_mem_iff {ι : Type*} {wt : ι → ℤ} {a : ℤ} {s t : Finset ι}
-    (hs : ∀ i, i ∈ s ↔ a ≤ wt i) (hcard : t.card = s.card) (hne : t ≠ s) :
-    ∑ i ∈ t, wt i < ∑ i ∈ s, wt i := by
-  classical
-  have hdiff : (t \ s).card = (s \ t).card := Finset.card_sdiff_comm hcard
-  have hpos : (t \ s).Nonempty := by
-    rw [Finset.sdiff_nonempty]
-    exact fun h ↦ hne (Finset.eq_of_subset_of_card_le h hcard.ge)
-  rw [← Finset.sum_sdiff_lt_sum_sdiff]
-  calc ∑ i ∈ t \ s, wt i < ∑ _i ∈ t \ s, a :=
-        Finset.sum_lt_sum_of_nonempty hpos fun i hi ↦
-          not_le.mp fun h ↦ (Finset.mem_sdiff.mp hi).2 ((hs i).mpr h)
-    _ = ∑ _i ∈ s \ t, a := by simp [hdiff]
-    _ ≤ ∑ i ∈ s \ t, wt i :=
-        Finset.sum_le_sum fun i hi ↦ (hs i).mp (Finset.mem_sdiff.mp hi).1
-
 /-- **A step of the weight filtration gives a top weight vector in an exterior power.** Let `b` be a
 basis of weight vectors, and let `s` be the set of the indices of weight at least `a`, so that the
 `b i` with `i ∈ s` span the step at `a` (`Module.Basis.weightFiltration_eq_span`). The wedge of
 these vectors is a top weight vector. -/
 theorem _root_.Module.Basis.isTopWeightVector_exteriorPower {R H V : Type*} [CommRing R]
-    [Nontrivial R] [CommRing H] [Bialgebra R H] [AddCommGroup V] [Module R V] [Comodule R H V]
+    [Nontrivial R] [CommSemiring H] [Bialgebra R H] [AddCommGroup V] [Module R V] [Comodule R H V]
     (l : H →ₐc[R] LaurentPolynomial R) {ι : Type*} [LinearOrder ι] (b : Basis ι R V) {wt : ι → ℤ}
     (hb : ∀ i, b i ∈ l.cocharacterWeightSpace V (wt i)) {d : ℕ} {s : Set.powersetCard ι d} {a : ℤ}
     (hs : ∀ i, i ∈ s.val ↔ a ≤ wt i) :
@@ -162,7 +145,8 @@ theorem _root_.Module.Basis.isTopWeightVector_exteriorPower {R H V : Type*} [Com
       ← Set.powersetCard.sum_comp_ofFinEmbEquiv_symm]
     exact l.ιMulti_mem_cocharacterWeightSpace fun j ↦ hb _
   refine (b.exteriorPower d).isTopWeightVector l hwt fun t ht ↦ ?_
-  exact sum_lt_sum_of_forall_mem_iff hs (t.prop.trans s.prop.symm) fun h ↦ ht (Subtype.ext h)
+  exact Finset.sum_lt_sum_of_card_eq wt (t.prop.trans s.prop.symm) (fun h ↦ ht (Subtype.ext h))
+    fun i hi _ j _ hj ↦ (not_le.mp fun h ↦ hj ((hs j).mpr h)).trans_le ((hs i).mp hi)
 
 end ExteriorPower
 
