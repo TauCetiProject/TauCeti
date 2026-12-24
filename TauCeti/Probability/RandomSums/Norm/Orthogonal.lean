@@ -114,8 +114,9 @@ theorem lawNorm_map_star_two (h2 : MemLp id 2 ν) (hmean : ∫ z, z ∂ν = 0) (
     lawNorm (ν.map star) 2 x = lawNorm ν 2 x := by
   have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
   rw [lawNorm_two_eq (memLp_id_map_star h2) (by rw [integral_map_star, hmean, map_zero]),
-    lawNorm_two_eq h2 hmean, eLpNorm_map_measure aestronglyMeasurable_id hstar.aemeasurable]
-  exact congrArg (· * _) (eLpNorm_star (f := id))
+    lawNorm_two_eq h2 hmean, eLpNorm_map_measure aestronglyMeasurable_id hstar.aemeasurable,
+    Function.id_comp,
+    eLpNorm_congr_norm_ae hstar.aestronglyMeasurable aestronglyMeasurable_id (.of_forall norm_star)]
 
 /-- A repeated vector in any normed space has random norm at moment two equal to the `L²` norm
 `eLpNorm id 2 ν` of the law times the Euclidean norm of the repeated tuple. -/

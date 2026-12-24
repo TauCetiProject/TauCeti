@@ -12,7 +12,6 @@ public import TauCeti.Probability.RandomSums.Norm.Orthogonal
 public import TauCeti.Probability.RandomSums.Norm.Sign
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Function.L2Space
-import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
 # Finite first-order projection constants
