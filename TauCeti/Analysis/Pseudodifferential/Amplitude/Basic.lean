@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.OscillatoryIntegral
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
@@ -59,7 +60,9 @@ near the diagonal of properly supported operators.
 * `TauCeti.Amplitude.HasProperInputSupport`: for output positions in a compact set, the amplitude
   vanishes for input positions outside a compact set; then its estimates hold uniformly in `y`
   for `x` in a compact set (`TauCeti.Amplitude.HasProperInputSupport.exists_bound`). Amplitudes
-  supported near the diagonal have it (`TauCeti.Amplitude.hasProperInputSupport_of_lt_dist`).
+  supported near the diagonal have it (`TauCeti.Amplitude.hasProperInputSupport_of_lt_dist`), and
+  every amplitude agrees with one that has it for input positions near a given compact set
+  (`TauCeti.Amplitude.exists_hasProperInputSupport_and_eventually_eq`).
 * `TauCeti.Amplitude.HasProperInputSupport.exists_norm_fourier_slice_le`: rapid decay
   `‖â(x, θ, ξ)‖ ≤ C ⟨ξ⟩^m ⟨θ⟩^(-r)` of the Fourier transform `â(x, θ, ξ)` of the input slice
   `y ↦ a(x, y, ξ)`, uniformly for `x` in a compact set, and
@@ -933,6 +936,19 @@ theorem hasProperInputSupport_smulPositions_of_lt_dist
     (a.smulPositions φ hφ).HasProperInputSupport :=
   hasProperInputSupport_of_lt_dist fun x y ξ h ↦ by
     rw [coefficient_smulPositions, hR x y h, zero_smul]
+
+/-- For input positions near a compact set, every amplitude agrees with one of proper input
+support. -/
+theorem exists_hasProperInputSupport_and_eventually_eq (a : Amplitude n V W m)
+    {L : Set (CoordinateSpace n)} (hL : IsCompact L) :
+    ∃ b : Amplitude n V W m, b.HasProperInputSupport ∧
+      ∀ᶠ y in 𝓝ˢ L, ∀ x ξ, b.coefficient (x, y, ξ) = a.coefficient (x, y, ξ) := by
+  obtain ⟨ψ, hψ, -, hψL⟩ := hL.exists_schwartzMap_cutoff isOpen_univ (Set.subset_univ L)
+  refine ⟨a.smulPositions (fun p ↦ ψ p.2) ((ψ.smooth ⊤).comp contDiff_snd),
+    hasProperInputSupport_iff.2 fun _ _ ↦ ⟨tsupport ψ, hψ, fun x _ y hy ξ ↦ ?_⟩,
+    hψL.mono fun y hy x ξ ↦ ?_⟩
+  · simp [image_eq_zero_of_notMem_tsupport hy]
+  · simp [hy]
 
 /-- For an amplitude with proper input support, the estimates hold for all input positions,
 uniformly for output positions in a compact set. -/

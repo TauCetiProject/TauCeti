@@ -339,6 +339,8 @@ theorem quantizeAmplitudeValue_eq_smulPositions_add_integral [CompleteSpace V] [
   set w := hws.toSchwartzMap ((contDiff_const.sub hφx).smul (u.smooth ⊤))
   have hv' (y) : v y = φ (x, y) • u y := HasCompactSupport.toSchwartzMap_toFun _ _ y
   have hw' (y) : w y = (1 - φ (x, y)) • u y := HasCompactSupport.toSchwartzMap_toFun _ _ y
+  have hvc : HasCompactSupport v := by rwa [show ⇑v = _ from funext hv']
+  have hwc : HasCompactSupport w := by rwa [show ⇑w = _ from funext hw']
   have huvw : u = v + w := by
     ext y
     rw [add_apply, hv', hw', ← add_smul, add_sub_cancel, one_smul]
@@ -349,8 +351,8 @@ theorem quantizeAmplitudeValue_eq_smulPositions_add_integral [CompleteSpace V] [
     filter_upwards [hy.eventually hφ₁] with y hy
     simp [hw', hy]
   conv_lhs => rw [huvw]
-  rw [a.quantizeAmplitudeValue_add_right hvs hws,
-    quantizeAmplitudeValue_eq_integral_offDiagonalKernel a hws hxw]
+  rw [a.quantizeAmplitudeValue_add_right hvc hwc,
+    quantizeAmplitudeValue_eq_integral_offDiagonalKernel a hwc hxw]
   congr 1
   · simpa using quantizeAmplitudeValue_eq_smul_of_forall_apply_eq (x := x)
       (c := (a.smulPositions φ hφ).coefficient) (c' := a.coefficient) (u := v) (w := u) 1
