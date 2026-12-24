@@ -203,22 +203,9 @@ theorem character_wreathRep_eq_mul {R D ι M N : Type*} [CommRing R] [Group D] [
     (σ.wreathRep τ).character w = (σ.wreathTensor ι).character w * τ.character w.right := by
   simp only [character, wreathRep_apply, LinearMap.trace_tensorProduct']
 
-/-- **The character of `σ ≀ τ` in terms of cycle products.** At `w = (a, v)` it is the character of
-`τ` at `v` times the product, over the cycles of `v`, of the character of `σ` at the cycle product
-of `w` read at the representative `Quotient.out` of the cycle. -/
-theorem character_wreathRep {R D ι M N : Type*} [CommRing R] [Group D] [Finite ι]
-    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
-    [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
-    (σ : Representation R D M) (τ : Representation R (Equiv.Perm ι) N)
-    (w : TauCeti.WreathProduct D ι)
-    [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers w.right) ι)] :
-    (σ.wreathRep τ).character w =
-      τ.character w.right * ∏ q : MulAction.orbitRel.Quotient (Subgroup.zpowers w.right) ι,
-        σ.character (w.cycleProduct q.out) := by
-  rw [character_wreathRep_eq_mul, character_wreathTensor, mul_comm]
-
-/-- The formula `Representation.character_wreathRep` for the character of `σ ≀ τ`, with the cycle
-product of `w` along each cycle `q` of its top permutation read at any point `r q` of `q`. -/
+/-- The character of `σ ≀ τ` at `w = (a, v)` is the character of `τ` at `v` times the product, over
+the cycles `q` of `v`, of the character of `σ` at the cycle product of `w` read at any point `r q`
+of `q`. `Representation.character_wreathRep` is the case of the representatives `Quotient.out`. -/
 theorem character_wreathRep_eq_mul_prod_of_rep {R D ι M N : Type*} [CommRing R] [Group D]
     [Finite ι] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
     [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
@@ -231,5 +218,19 @@ theorem character_wreathRep_eq_mul_prod_of_rep {R D ι M N : Type*} [CommRing R]
       τ.character w.right * ∏ q : MulAction.orbitRel.Quotient (Subgroup.zpowers w.right) ι,
         σ.character (w.cycleProduct (r q)) := by
   rw [character_wreathRep_eq_mul, character_wreathTensor_eq_prod_of_rep σ ι w hr, mul_comm]
+
+/-- **The character of `σ ≀ τ` in terms of cycle products.** At `w = (a, v)` it is the character of
+`τ` at `v` times the product, over the cycles of `v`, of the character of `σ` at the cycle product
+of `w` read at the representative `Quotient.out` of the cycle. -/
+theorem character_wreathRep {R D ι M N : Type*} [CommRing R] [Group D] [Finite ι]
+    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
+    (σ : Representation R D M) (τ : Representation R (Equiv.Perm ι) N)
+    (w : TauCeti.WreathProduct D ι)
+    [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers w.right) ι)] :
+    (σ.wreathRep τ).character w =
+      τ.character w.right * ∏ q : MulAction.orbitRel.Quotient (Subgroup.zpowers w.right) ι,
+        σ.character (w.cycleProduct q.out) :=
+  character_wreathRep_eq_mul_prod_of_rep σ τ w Quotient.out_eq'
 
 end Representation
