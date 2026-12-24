@@ -86,4 +86,18 @@ theorem exists_degree_eq_one_and_pointMap_eq_of_smul_eq {F : Type*} [Field F] [D
     AddEquiv.cast_apply, cast_eq]
   exact congrFun (Point.coe_addEquivVariableChange_symm V C) Q
 
+/-- An isogeny `V → W` of degree one is a change of variables that carries each point `Q` of `V`
+to its image. -/
+theorem exists_smul_eq_of_degree_eq_one {F : Type*} [Field F] [DecidableEq F]
+    {V W : WeierstrassCurve F} [V.IsElliptic] [W.IsElliptic]
+    {α : Isogeny V.toAffine W.toAffine} (hα : α.degree = 1) (Q : V.toAffine.Point) :
+    ∃ C : VariableChange F, C • (⟨V, Q⟩ : PointedWeierstrassCurve F) =
+      ⟨W, (Hom.ofIsogeny α).pointMap Q⟩ := by
+  obtain ⟨C, (h : C • V = W), rfl⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one α hα
+  clear hα
+  subst h
+  refine ⟨C, ?_⟩
+  rw [smul_mk, VariableChange.pointMap_ofIsogeny_variableChangeIsogeny, AddEquiv.cast_apply,
+    cast_eq, Point.coe_addEquivVariableChange_symm]
+
 end TauCeti.PointedWeierstrassCurve
