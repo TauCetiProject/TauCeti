@@ -493,17 +493,6 @@ theorem mfderiv_fiberCoord_mfderiv_preferredSection [ContMDiffFiberBundle 1 G P 
   rw [hev.mfderiv_eq, mfderiv_const] at h
   exact h.symm
 
-/-- The preferred sections of the trivial principal bundle `B × G` are its unit section. -/
-@[simp]
-theorem preferredSection_trivial (x : B) :
-    preferredSection G (Bundle.Trivial B G) x = ManifoldTotalSpace.unitSection B G := by
-  funext y
-  apply (ManifoldTotalSpace.homeomorph G (Bundle.Trivial B G)).symm.injective
-  have he := Bundle.Trivial.eq_trivialization B G (trivializationAt G (Bundle.Trivial B G) x)
-  rw [homeomorph_symm_preferredSection (he ▸ mem_univ y), he,
-    Bundle.Trivial.toOpenPartialHomeomorph_trivialization_symm_apply,
-    ManifoldTotalSpace.unitSection_def, Homeomorph.symm_apply_apply]
-
 /-- Near `x`, a local section `s` of `P` is the preferred section at `x` acted on by the coordinate
 of `s` in the preferred trivialization at `x`. -/
 theorem eventuallyEq_op_smul_preferredSection (s : ∀ y, P y) (x : B) :

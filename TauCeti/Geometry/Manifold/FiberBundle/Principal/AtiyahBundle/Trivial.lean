@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AtiyahBundle.Exact
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
