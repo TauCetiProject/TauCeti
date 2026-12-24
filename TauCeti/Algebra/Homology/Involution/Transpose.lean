@@ -506,6 +506,7 @@ theorem symmetricStructureComplexMap_f_coeff [IsIso (J.formDualComplexEval K)]
       (J.formHomComplex K K).homotopyFixedPointsCoeff (J.formHomComplexTranspose K K)
         J.formHomComplexTranspose_comp_formHomComplexTranspose n s ≫
         (J.formHomComplexMap φ φ).f (n + s) := by
+  rw [symmetricStructureComplexMap]
   exact ChainComplex.homotopyFixedPointsMap_f_coeff ..
 
 /-- The identity induces the identity on symmetric structure complexes. -/
@@ -551,7 +552,7 @@ theorem symmetricStructureGroupForget_comp_homologyMap_formHomComplexTranspose
     [IsIso (J.formDualComplexEval K)] (n : ℤ) :
     J.symmetricStructureGroupForget K n ≫ homologyMap (J.formHomComplexTranspose K K) n =
       J.symmetricStructureGroupForget K n := by
-  rw [symmetricStructureGroupForget, ← homologyMap_comp]
+  rw [symmetricStructureGroupForget, symmetricStructureComplexπ, ← homologyMap_comp]
   exact (ChainComplex.homotopyFixedPointsπHomotopy ..).homologyMap_eq n
 
 /-- Forgetting higher coefficients sends a cycle class to the class of its degree-zero
@@ -596,7 +597,9 @@ theorem symmetricStructureUnderlyingHom_homologyπ [IsIso (J.formDualComplexEval
   simp only [ConcreteCategory.comp_apply] at h
   rw [symmetricStructureUnderlyingHom_apply, h]
   apply J.formHomComplexHomologyEquiv_homologyπ
-  exact (congr($(cyclesMap_i (J.symmetricStructureComplexπ K) n) x)).trans hz
+  have hi := congr($(cyclesMap_i (J.symmetricStructureComplexπ K) n) x)
+  simp only [ConcreteCategory.comp_apply] at hi
+  exact hi.trans hz
 
 /-- Pushforward of symmetric structure classes along a map of reflexive complexes. -/
 def symmetricStructureGroupMap [IsIso (J.formDualComplexEval K)]
