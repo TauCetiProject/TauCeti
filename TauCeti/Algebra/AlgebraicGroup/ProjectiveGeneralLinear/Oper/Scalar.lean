@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Basic
+public import TauCeti.RingTheory.Derivation.ScalarOperator.Gauge
 
 /-!
 # `PGLₙ`-opers as scalar differential operators
@@ -18,7 +19,8 @@ upper triangular gauge transformations, with the monic differential operators
 
 `L = Xⁿ + lₙ₋₂ Xⁿ⁻² + ⋯ + l₀`
 
-without a term of degree `n - 1`. In one direction, `L` corresponds to its companion matrix
+without a term of degree `n - 1`: the coefficient of `Xⁿ` is `1`, and the coefficients in degree
+`n - 1` and in degrees above `n` vanish. In one direction, `L` corresponds to its companion matrix
 (`Derivation.operatorCompanion`). In the other, a diagonal gauge transformation makes the
 subdiagonal entries equal to `1`, subtracting a scalar matrix makes the trace zero, and `L` is
 obtained by eliminating all coordinates but the last from `y' + A y = 0`
@@ -96,15 +98,11 @@ theorem exists_matrixGauge_eq_of_pointGauge_eq (hm : IsLeftRegular ((m + 1 : ℕ
   -- so `g` is a scalar times an upper unitriangular matrix `u`
   have hs : GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ ∈ Subgroup.center (GL (Fin (m + 1)) B) :=
     GeneralLinearGroup.center_eq_range_scalar (n := Fin (m + 1)) (R := B) ▸ ⟨s⁻¹, rfl⟩
-  have hentry (i j : Fin (m + 1)) : (GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g :
-      GL (Fin (m + 1)) B).val i j = ↑s⁻¹ * (g : Matrix (Fin (m + 1)) (Fin (m + 1)) B) i j := by
-    rw [Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, diagonal_mul]
   have hu : GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g ∈
       upperUnitriangularGroup (Fin (m + 1)) B := by
-    refine UpperUnitriangularGroup.mem_iff.2 ((isUpperUnitriangular_iff _).2
-      ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩)
-    · rw [hentry, UpperTriangularGroup.mem_iff.1 hg hij, mul_zero]
-    · rw [hentry, ← hdiag i, UpperTriangularGroup.diag_apply_val ⟨g, hg⟩ i |>.symm, Units.inv_mul]
+    rw [GeneralLinearGroup.scalar_commute, map_inv, ← diagGL_const]
+    exact (UpperTriangularGroup.mul_inv_diagGL_mem_upperUnitriangularGroup_iff ⟨g, hg⟩ _).2
+      (funext hdiag)
   refine ⟨_, hu, by rw [map_mul, (pointOfMatrix_eq_one_iff _).2 hs, one_mul], ?_⟩
   -- it carries `A` to `A' + c'` for a scalar `c'`, which vanishes by comparison of the traces
   have hc' : D.matrixGauge (GeneralLinearGroup.scalar (Fin (m + 1)) s⁻¹ * g) A =

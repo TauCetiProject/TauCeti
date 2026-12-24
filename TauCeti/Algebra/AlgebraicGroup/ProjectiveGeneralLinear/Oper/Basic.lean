@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Gauge
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.RingTheory.Derivation.LogDeriv
-public import TauCeti.RingTheory.Derivation.Matrix
-public import TauCeti.RingTheory.Derivation.ScalarOperator.Gauge
+public import TauCeti.RingTheory.Derivation.Matrix.UpperTriangular
 public import TauCeti.RingTheory.Derivation.Schwarzian
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Mirabolic

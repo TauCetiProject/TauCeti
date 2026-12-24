@@ -758,6 +758,15 @@ theorem mapAlgHom_monomial (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f 
     mapAlgHom f hσ hδ (monomial n a) = monomial n (f a) := by
   simp only [← C_mul_X_pow_eq_monomial, map_mul, map_pow, mapAlgHom_C, mapAlgHom_X]
 
+/-- The map of Ore extensions induced by `f` applies `f` to every coefficient. -/
+@[simp]
+theorem coeff_mapAlgHom (f : R →ₐ[k] R') (hσ : ∀ a, f (σ a) = σ' (f a))
+    (hδ : ∀ a, f (δ a) = δ' (f a)) (p : OreExtension σ δ) (n : ℕ) :
+    coeff (mapAlgHom f hσ hδ p) n = f (coeff p n) := by
+  induction p using induction_on with
+  | zero => simp
+  | add m a p _ _ hp => simp [hp, coeff_monomial, apply_ite f]
+
 /-- An algebra equivalence of coefficients intertwining the twists and the skew derivations
 induces a `k`-algebra equivalence of Ore extensions, which is `e` on the coefficients and fixes
 the variable. -/

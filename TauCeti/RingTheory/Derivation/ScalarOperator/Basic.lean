@@ -10,7 +10,6 @@ public import TauCeti.Algebra.OreExtension.Degree
 public import TauCeti.Algebra.OreExtension.Derivation
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 public import TauCeti.RingTheory.Derivation.Matrix
-import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Eliminating a first-order system to a scalar differential equation
@@ -22,8 +21,10 @@ of order `m + 1` over `B`: it has ones on the subdiagonal and zeros below it. In
 `yᵢ + yᵢ₊₁' + ∑_{j > i} Aᵢ₊₁,ⱼ yⱼ = 0`,
 
 so the equations of positive index express all coordinates through the last one, `yᵢ = Pᵢ yₘ` for
-differential operators `Pᵢ` of degree `m - i`. The equation of index `0` then becomes a scalar
+differential operators `Pᵢ` of degree at most `m - i`. The equation of index `0` then becomes a scalar
 differential equation `L yₘ = 0` with `L` monic of degree `m + 1`, after multiplication by `(-1)ᵐ`.
+Here monic of degree `m + 1` means that the coefficient of `Xᵐ⁺¹` is `1` and the higher coefficients
+vanish; if `B` is nontrivial, the degree is then exactly `m + 1`.
 
 The operators live in the ring `D.OperatorRing` of differential operators `∑ bᵢ Xⁱ` over `B`, in
 which `X b = b X + b'`. The systems are considered for vectors with entries in any left module `M`
@@ -35,7 +36,6 @@ over this ring. For `M = B` the variable `X` acts by `D`, and for `M = D.Operato
 * `Derivation.matrixConnection D A`: the connection operator `y ↦ y' + A y`.
 * `Derivation.eliminationVector D A`: the operators `(P₀, …, Pₘ)`, with `Pₘ = 1`.
 * `Derivation.scalarOperator D A`: the scalar operator `L`.
-* `Derivation.OperatorRing.map`: the functoriality of the ring of differential operators.
 
 ## Main results
 
@@ -45,8 +45,8 @@ over this ring. For `M = B` the variable `X` acts by `D`, and for `M = D.Operato
   equivalent to `yᵢ = Pᵢ yₘ`.
 * `Derivation.matrixConnection_eq_zero_iff`: the solutions of the system are the vectors
   `(P₀ f, …, Pₘ f)` with `L f = 0`.
-* `Derivation.coeff_eliminationVector`, `Derivation.coeff_scalarOperator`: the degrees and the
-  leading coefficients of `Pᵢ` and `L`.
+* `Derivation.coeff_eliminationVector`, `Derivation.coeff_scalarOperator`: the coefficients of `Pᵢ`
+  in degrees at least `m - i`, and those of `L` in degrees above `m`.
 * `Derivation.coeff_scalarOperator_eq_trace`: the subleading coefficient of `L` is the trace of `A`.
 * `Derivation.scalarOperator_fin_two`: the operator `L` for matrices of order two.
 * `Derivation.map_scalarOperator`: `L` is natural in the coefficient algebra.
@@ -64,17 +64,13 @@ open scoped Matrix.Module
 
 namespace Derivation
 
-variable {R B : Type*} [CommRing R] [CommRing B] [Algebra R B] (D : Derivation R B B)
-
-/-- The signs of the ring of differential operators are constants. -/
-theorem OperatorRing.C_neg_one_pow (k : ℕ) : (C ((-1) ^ k) : D.OperatorRing) = (-1) ^ k := by
-  rw [← CRingHom_eq_C, map_pow, map_neg, map_one]
+variable {R B : Type*} [CommSemiring R] [CommRing B] [Algebra R B] (D : Derivation R B B)
 
 /-- Regarding matrices over `B` as matrices of differential operators is multiplicative. -/
 theorem OperatorRing.map_C_mul {l m n : Type*} [Fintype m] (N : Matrix l m B) (N' : Matrix m n B) :
     (N * N').map (C : B → D.OperatorRing) = N.map C * N'.map C := by
-  ext1 i j
-  simp [Matrix.mul_apply, map_sum]
+  have hC : ⇑(CRingHom : B →+* D.OperatorRing) = C := funext CRingHom_eq_C
+  rw [← hC, Matrix.map_mul]
 
 section Connection
 
@@ -142,9 +138,9 @@ variable {m : ℕ} {M : Type*} [AddCommGroup M] [Module D.OperatorRing M]
 
 /-- For a unit upper Hessenberg matrix `A`, the coordinate `i + 1` of `(D + A) y` is `yᵢ` plus an
 expression in the coordinates of `y` after the `i`-th. -/
-theorem matrixConnection_apply_succ {A : Matrix (Fin (m + 2)) (Fin (m + 2)) B}
-    (hA : A.IsUnitUpperHessenberg) (y : Fin (m + 2) → M) (i : Fin (m + 1)) :
-    D.matrixConnection A y i.succ = (if i = 0 then y 0 else 0) +
+theorem matrixConnection_apply_succ {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
+    (hA : A.IsUnitUpperHessenberg) (y : Fin (m + 1) → M) (i : Fin m) :
+    D.matrixConnection A y i.succ = (if (i : ℕ) = 0 then y 0 else 0) +
       D.matrixConnection (A.submatrix Fin.succ Fin.succ) (Fin.tail y) i := by
   rw [matrixConnection_apply, matrixConnection_apply, Fin.sum_univ_succ, hA.apply_succ_zero]
   split_ifs <;> simp [Fin.tail, add_left_comm]
@@ -194,7 +190,7 @@ theorem matrixConnection_eliminationVector_succ {A : Matrix (Fin (m + 1)) (Fin (
     rw [D.matrixConnection_apply_succ hA, eliminationVector_eq_cons, Fin.tail_cons, Fin.cons_zero]
     cases i using Fin.cases with
     | zero => simp
-    | succ i => rw [ite_eq_right i.succ_ne_zero, ih hA.submatrix_succ, add_zero]
+    | succ i => rw [ite_eq_right (by simp), ih hA.submatrix_succ, add_zero]
 
 /-- The connection operator maps the elimination vector to `((-1)ᵐ L, 0, …, 0)`. -/
 theorem matrixConnection_eliminationVector {A : Matrix (Fin (m + 1)) (Fin (m + 1)) B}
@@ -235,9 +231,11 @@ theorem forall_matrixConnection_succ_eq_zero_iff {A : Matrix (Fin (m + 1)) (Fin 
       simp only [D.matrixConnection_apply_succ hA] at h
       have ht := ih hA.submatrix_succ (y := Fin.tail y)
         fun i ↦ by simpa [i.succ_ne_zero] using h i.succ
+      have hlast : Fin.tail y (Fin.last m) = y (Fin.last (m + 1)) := by simp [Fin.tail]
+      rw [hlast] at ht
       -- the first coordinate is determined by the second equation
       have h0 := h 0
-      rw [ite_eq_left rfl, funext ht, add_eq_zero_iff_eq_neg,
+      rw [ite_eq_left (by simp), funext ht, add_eq_zero_iff_eq_neg,
         D.matrixConnection_eliminationVector_smul hA.submatrix_succ, Pi.single_eq_same] at h0
       intro i
       rw [eliminationVector_eq_cons]
@@ -245,9 +243,7 @@ theorem forall_matrixConnection_succ_eq_zero_iff {A : Matrix (Fin (m + 1)) (Fin 
       | zero =>
         rw [Fin.cons_zero, h0, D.matrixConnection_eliminationVector hA.submatrix_succ,
           Pi.single_eq_same, neg_smul, mul_smul]
-        -- the last entry of `Fin.tail y` is the last entry of `y`
-        rfl
-      | succ i => exact ht i
+      | succ i => simpa only [Fin.cons_succ, Fin.tail] using ht i
   · rw [funext h, D.matrixConnection_eliminationVector_smul hA,
       Pi.single_eq_of_ne i.succ_ne_zero]
 
@@ -315,7 +311,8 @@ theorem coeff_eliminationVector (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) (i : 
       congr 1
       exact propext (by omega)
 
-/-- The scalar operator of a matrix of order `m + 1` is monic of degree `m + 1`. -/
+/-- The scalar operator of a matrix of order `m + 1` has degree at most `m + 1`, with coefficient `1`
+in that degree. -/
 theorem coeff_scalarOperator (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) {k : ℕ} (hk : m < k) :
     coeff (D.scalarOperator A) k = if k = m + 1 then 1 else 0 := by
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
@@ -323,7 +320,7 @@ theorem coeff_scalarOperator (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) {k : ℕ
     D.coeff_matrixConnection_zero (fun i k hk ↦ D.coeff_eliminationVector A i hk) (by omega)]
   by_cases h : k = m <;> simp [h, ← mul_pow]
 
-/-- The scalar operator of a matrix of order `m + 1` has leading coefficient `1`. -/
+/-- The coefficient of `Xᵐ⁺¹` in the scalar operator of a matrix of order `m + 1` is `1`. -/
 @[simp]
 theorem coeff_scalarOperator_succ (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     coeff (D.scalarOperator A) (m + 1) = 1 := by
@@ -355,11 +352,12 @@ private theorem coeff_matrixConnection_eq_trace (A : Matrix (Fin (m + 1)) (Fin (
     rw [matrixConnection_apply]
     simp only [smul_eq_mul, coeff_add, finsetSum_coeff, hsum]
     rw [coeff_X_mul_succ, h0, D.coeff_eliminationVector A 0 (by simp), ite_eq_left (by simp),
-      show A.trace = A 0 0 + (A.submatrix Fin.succ Fin.succ).trace from Fin.sum_univ_succ _]
+      ← Matrix.trace_submatrix_succ A]
     simp [pow_succ]
     ring
 
 /-- The coefficient of the scalar operator after the leading one is the trace of the matrix. -/
+@[simp]
 theorem coeff_scalarOperator_eq_trace (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     coeff (D.scalarOperator A) m = A.trace := by
   rw [scalarOperator_def, ← OperatorRing.C_neg_one_pow, coeff_C_mul,
@@ -390,19 +388,6 @@ section Map
 
 variable {B' : Type*} [CommRing B'] [Algebra R B'] {D} {D' : Derivation R B' B'}
   (φ : B →ₐ[R] B') (hφ : ∀ b, φ (D b) = D' (φ b))
-
-/-- An algebra homomorphism which commutes with the derivations induces a homomorphism of the rings
-of differential operators, which fixes `X`. -/
-def OperatorRing.map : D.OperatorRing →ₐ[R] D'.OperatorRing :=
-  mapAlgHom φ (fun _ ↦ rfl) (by simpa using hφ)
-
-@[simp]
-theorem OperatorRing.map_C (b : B) : OperatorRing.map φ hφ (C b) = C (φ b) :=
-  mapAlgHom_C ..
-
-@[simp]
-theorem OperatorRing.map_X : OperatorRing.map φ hφ X = X :=
-  mapAlgHom_X ..
 
 /-- The connection operator is natural in the coefficient algebra. -/
 theorem map_matrixConnection {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι B)

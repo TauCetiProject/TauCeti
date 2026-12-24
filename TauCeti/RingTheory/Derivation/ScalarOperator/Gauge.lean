@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+public import TauCeti.RingTheory.Derivation.Matrix.UpperTriangular
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Basic
 
 /-!
@@ -27,8 +26,10 @@ This file shows that the scalar differential operator `L` obtained by eliminatio
   `(lₙ₋₁, -lₙ₋₂, …, (-1)ⁿ⁻¹ l₀)` and ones on the subdiagonal.
 
 The coefficient `lₙ₋₁` is the trace of the matrix (`Derivation.coeff_scalarOperator_eq_trace`), so
-that the matrices of trace zero correspond to
-the operators without a term of degree `n - 1`. No assumption on `B` is needed.
+that the matrices of trace zero correspond to the operators without a term of degree `n - 1`. No
+assumption on `B` is needed. Here an operator is called monic of degree `n` if its coefficient of
+`Xⁿ` is `1` and its higher coefficients vanish, so that its degree is exactly `n` if `B` is
+nontrivial.
 
 ## Main definitions
 
@@ -36,13 +37,12 @@ the operators without a term of degree `n - 1`. No assumption on `B` is needed.
 
 ## Main results
 
-* `Derivation.trace_matrixGauge`, `Derivation.matrixGauge_apply_succ`: the trace and the subdiagonal
-  entries of a gauge transform by an upper triangular matrix.
 * `Derivation.scalarOperator_matrixGauge`: gauge invariance of the scalar operator.
 * `Derivation.existsUnique_matrixGauge_eq`, `Derivation.exists_matrixGauge_eq_iff`: the scalar
   operator determines the gauge class, and there are no automorphisms.
 * `Derivation.scalarOperator_operatorCompanion`: elimination inverts the companion matrix.
 * `Derivation.existsUnique_matrixGauge_eq_operatorCompanion`: the companion normal form.
+* `Derivation.map_operatorCompanion`: the companion matrix is natural in the coefficient algebra.
 
 ## References
 
@@ -57,93 +57,7 @@ open scoped Matrix.Module
 
 namespace Derivation
 
-/-! ### Upper triangular gauge transformations -/
-
-section Triangular
-
 variable {R B : Type*} [CommSemiring R] [CommRing B] [Algebra R B] (D : Derivation R B B)
-  {ι : Type*} [Fintype ι] [LinearOrder ι]
-
-/-- The right logarithmic derivative of an upper triangular matrix is upper triangular. -/
-theorem isUpperTriangular_matrixRightLogDeriv {g : GL ι B} (hg : g ∈ upperTriangularGroup ι B) :
-    (D.matrixRightLogDeriv g).IsUpperTriangular := by
-  rw [matrixRightLogDeriv_def]
-  exact BlockTriangular.mul
-    (BlockTriangular.map D (UpperTriangularGroup.mem_iff.1 hg))
-    (UpperTriangularGroup.mem_iff.1 (inv_mem hg))
-
-/-- The diagonal entries of the right logarithmic derivative of an upper triangular matrix are the
-logarithmic derivatives of its diagonal entries. -/
-theorem matrixRightLogDeriv_apply_self (g : upperTriangularGroup ι B) (i : ι) :
-    D.matrixRightLogDeriv g i i =
-      D (UpperTriangularGroup.diag g i) * ↑(UpperTriangularGroup.diag g i)⁻¹ := by
-  have h := congrFun (IsUpperTriangular.diag_mul
-    (D.isUpperTriangular_matrixRightLogDeriv g.property)
-    (UpperTriangularGroup.isUpperTriangular g)) i
-  rw [matrixRightLogDeriv_mul_coe] at h
-  rw [Units.eq_mul_inv_iff_mul_eq, UpperTriangularGroup.diag_apply_val]
-  simpa using h.symm
-
-/-- The trace of a connection matrix changes under an upper triangular gauge transformation by the
-logarithmic derivatives of its diagonal entries. -/
-theorem trace_matrixGauge (g : upperTriangularGroup ι B) (A : Matrix ι ι B) :
-    (D.matrixGauge g A).trace = A.trace -
-      ∑ i, D (UpperTriangularGroup.diag g i) * ↑(UpperTriangularGroup.diag g i)⁻¹ := by
-  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, trace_sub, trace_mul_comm, ← Matrix.mul_assoc,
-    Units.inv_mul, Matrix.one_mul]
-  simp only [trace, diag_apply, matrixRightLogDeriv_apply_self]
-
-/-- The trace of a connection matrix is invariant under upper unitriangular gauge
-transformations. -/
-theorem trace_matrixGauge_of_mem_upperUnitriangularGroup {g : GL ι B}
-    (hg : g ∈ upperUnitriangularGroup ι B) (A : Matrix ι ι B) :
-    (D.matrixGauge g A).trace = A.trace := by
-  have hg' := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hg
-  have hd := (UpperTriangularGroup.diag_eq_one_iff (g := ⟨g, hg'⟩)).2 hg
-  simpa [hd] using D.trace_matrixGauge ⟨g, hg'⟩ A
-
-variable [SuccOrder ι]
-
-/-- Upper triangular gauge transformations preserve upper Hessenberg connection matrices. -/
-theorem isUpperHessenberg_matrixGauge {g : GL ι B} (hg : g ∈ upperTriangularGroup ι B)
-    {A : Matrix ι ι B} (hA : A.IsUpperHessenberg) : (D.matrixGauge g A).IsUpperHessenberg := by
-  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv]
-  exact (((UpperTriangularGroup.mem_iff.1 hg).mul_isUpperHessenberg hA).mul_isUpperTriangular
-    (UpperTriangularGroup.mem_iff.1 (inv_mem hg))).sub
-      (D.isUpperTriangular_matrixRightLogDeriv hg).isUpperHessenberg
-
-/-- Upper triangular gauge transformations rescale the subdiagonal entries of an upper Hessenberg
-connection matrix by the quotients of consecutive diagonal entries. -/
-theorem matrixGauge_apply_succ (g : upperTriangularGroup ι B) {A : Matrix ι ι B}
-    (hA : A.IsUpperHessenberg) {j : ι} (hj : ¬IsMax j) :
-    D.matrixGauge g A (Order.succ j) j =
-      ↑(UpperTriangularGroup.diag g (Order.succ j) * (UpperTriangularGroup.diag g j)⁻¹) *
-        A (Order.succ j) j := by
-  have hg := UpperTriangularGroup.isUpperTriangular g
-  have hinv : (↑(g : GL ι B)⁻¹ : Matrix ι ι B) j j = ↑(UpperTriangularGroup.diag g j)⁻¹ :=
-    (UpperTriangularGroup.diag_apply_val g⁻¹ j).symm.trans (by rw [map_inv, Pi.inv_apply])
-  rw [matrixGauge_eq_conj_sub_matrixRightLogDeriv, Matrix.sub_apply,
-    (hg.mul_isUpperHessenberg hA).mul_apply_succ
-      (UpperTriangularGroup.mem_iff.1 (inv_mem g.property)) hj,
-    hg.mul_apply_succ hA, show D.matrixRightLogDeriv g (Order.succ j) j = 0 from
-      D.isUpperTriangular_matrixRightLogDeriv g.property (Order.lt_succ_of_not_isMax hj), sub_zero,
-    hinv, Units.val_mul, UpperTriangularGroup.diag_apply_val, mul_right_comm]
-
-/-- Upper unitriangular gauge transformations preserve unit upper Hessenberg connection
-matrices. -/
-theorem isUnitUpperHessenberg_matrixGauge {g : GL ι B} (hg : g ∈ upperUnitriangularGroup ι B)
-    {A : Matrix ι ι B} (hA : A.IsUnitUpperHessenberg) :
-    (D.matrixGauge g A).IsUnitUpperHessenberg := by
-  have hg' := UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hg
-  have hd := (UpperTriangularGroup.diag_eq_one_iff (g := ⟨g, hg'⟩)).2 hg
-  refine isUnitUpperHessenberg_iff.2
-    ⟨D.isUpperHessenberg_matrixGauge hg' hA.isUpperHessenberg, fun j hj ↦ ?_⟩
-  rw [D.matrixGauge_apply_succ ⟨g, hg'⟩ hA.isUpperHessenberg hj, hd, hA.apply_succ hj]
-  simp
-
-end Triangular
-
-variable {R B : Type*} [CommRing R] [CommRing B] [Algebra R B] (D : Derivation R B B)
 
 /-! ### Invariance of the scalar operator -/
 
@@ -177,8 +91,8 @@ theorem scalarOperator_matrixGauge {g : GL (Fin (m + 1)) B}
     D.matrixConnection_eliminationVector hA]
   simp [Pi.single_apply, (UpperUnitriangularGroup.mem_iff.1 hg).apply_diag, ← mul_assoc, ← pow_add]
 
-/-- The elimination operators `P₀, …, Pₘ` are linearly independent over `B`, because their degrees
-are `m, …, 0` and their leading coefficients are signs. -/
+/-- The elimination operators `P₀, …, Pₘ` are linearly independent over `B`, because `Pᵢ` has
+no terms of degree above `m - i` and its coefficient in that degree is a sign. -/
 theorem map_C_smul_eliminationVector_injective (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
     Function.Injective fun N : Matrix (Fin (m + 1)) (Fin (m + 1)) B ↦
       N.map (C : B → D.OperatorRing) • D.eliminationVector A := by
@@ -213,11 +127,6 @@ private theorem coeff_sum_C_mul_X_pow (c : Fin (m + 1) → B) (l : Fin (m + 1)) 
   simp only [C_mul_X_pow_eq_monomial, finsetSum_coeff, coeff_monomial, ← Fin.ext_iff,
     Fin.rev_inj, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
-private theorem coeff_sum_C_mul_X_pow_of_lt (c : Fin (m + 1) → B) {k : ℕ} (hk : m < k) :
-    coeff (∑ j : Fin (m + 1), C (c j) * (X : D.OperatorRing) ^ (j.rev : ℕ)) k = 0 := by
-  simp only [C_mul_X_pow_eq_monomial, finsetSum_coeff, coeff_monomial]
-  exact Finset.sum_eq_zero fun j _ ↦ ite_eq_right (by simp; omega)
-
 /-- The coefficients of the elimination operators `Pᵢ` in the family `(-X)ᵐ, …, -X, 1` form an
 upper unitriangular matrix. -/
 theorem exists_eliminationVector_eq (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
@@ -233,18 +142,13 @@ theorem exists_eliminationVector_eq (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) :
         ← mul_pow]
       simp
   refine ⟨hU.toGL, UpperUnitriangularGroup.toGL_mem_upperUnitriangularGroup hU, funext fun i ↦ ?_⟩
-  have hsum : (∑ j : Fin (m + 1), C (coeff (D.eliminationVector A i) j.rev) *
-      (X : D.OperatorRing) ^ (j.rev : ℕ)) = D.eliminationVector A i := by
-    ext k
-    rcases Nat.lt_or_ge m k with hk | hk
-    · rw [D.coeff_sum_C_mul_X_pow_of_lt _ hk, D.coeff_eliminationVector A i (by omega),
-        ite_eq_right (by omega)]
-    · obtain ⟨j, rfl⟩ : ∃ j : Fin (m + 1), (j.rev : ℕ) = k := ⟨Fin.rev ⟨k, by omega⟩, by simp⟩
-      exact D.coeff_sum_C_mul_X_pow _ j
-  rw [Matrix.Module.smul_apply, hU.coe_toGL, ← hsum]
+  have hdeg (k : ℕ) (hk : m + 1 ≤ k) : coeff (D.eliminationVector A i) k = 0 := by
+    rw [D.coeff_eliminationVector A i (by omega), ite_eq_right (by omega)]
+  rw [Matrix.Module.smul_apply, hU.coe_toGL]
+  conv_lhs => rw [eq_sum_fin_monomial hdeg, ← Equiv.sum_comp Fin.revPerm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_apply, of_apply, smul_eq_mul, neg_X_pow, ← mul_assoc, ← C_mul, mul_right_comm, ← mul_pow,
-    neg_one_mul, neg_neg, one_pow, one_mul]
+  rw [Fin.revPerm_apply, map_apply, of_apply, smul_eq_mul, neg_X_pow, ← mul_assoc, ← C_mul,
+    mul_right_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul, C_mul_X_pow_eq_monomial]
 
 /-- A unit upper Hessenberg matrix is determined by its elimination vector and its scalar
 operator. -/
@@ -266,19 +170,17 @@ theorem existsUnique_matrixGauge_eq (hA : A.IsUnitUpperHessenberg)
   obtain ⟨u, hu, hPu⟩ := D.exists_eliminationVector_eq A
   obtain ⟨u', hu', hPu'⟩ := D.exists_eliminationVector_eq A'
   have hg : u' * u⁻¹ ∈ upperUnitriangularGroup (Fin (m + 1)) B := mul_mem hu' (inv_mem hu)
+  have hP : (u' * u⁻¹ : GL (Fin (m + 1)) B).val.map (C : B → D.OperatorRing) •
+      D.eliminationVector A = D.eliminationVector A' := by
+    rw [hPu, hPu', ← mul_smul, ← OperatorRing.map_C_mul]
+    simp
   refine ⟨u' * u⁻¹, ⟨hg, ?_⟩, ?_⟩
   · refine D.eq_of_eliminationVector_eq (D.isUnitUpperHessenberg_matrixGauge hg hA) hA' ?_ ?_
-    · rw [D.eliminationVector_matrixGauge hg hA, hPu, hPu', ← mul_smul, ← OperatorRing.map_C_mul]
-      simp
+    · rw [D.eliminationVector_matrixGauge hg hA, hP]
     · rw [D.scalarOperator_matrixGauge hg hA, h]
-  · rintro g ⟨hgN, hgA⟩
-    have h1 := D.eliminationVector_matrixGauge hgN hA
-    have h2 : (u' * u⁻¹ : GL (Fin (m + 1)) B).val = g := by
-      refine D.map_C_smul_eliminationVector_injective A ?_
-      beta_reduce
-      rw [← h1, hgA, hPu, hPu', ← mul_smul, ← OperatorRing.map_C_mul, Units.val_mul, mul_assoc,
-        Units.inv_mul, mul_one]
-    exact (Units.ext h2).symm
+  · rintro g ⟨hgN, rfl⟩
+    refine Units.ext (D.map_C_smul_eliminationVector_injective A ?_)
+    exact (D.eliminationVector_matrixGauge hgN hA).symm.trans hP.symm
 
 /-- Two unit upper Hessenberg connection matrices are related by an upper unitriangular gauge
 transformation if and only if they have the same scalar operator. -/
@@ -351,6 +253,17 @@ theorem trace_operatorCompanion (L : D.OperatorRing) :
     (D.operatorCompanion m L).trace = coeff L m := by
   rw [operatorCompanion_def, trace, Fin.sum_univ_succ]
   simp [Matrix.rowCompanion_apply]
+
+variable (m) {D} in
+/-- The companion matrix of a scalar operator is natural in the coefficient algebra. -/
+theorem map_operatorCompanion {B' : Type*} [CommRing B'] [Algebra R B']
+    {D' : Derivation R B' B'} (φ : B →ₐ[R] B') (hφ : ∀ b, φ (D b) = D' (φ b))
+    (L : D.OperatorRing) :
+    (D.operatorCompanion m L).map φ = D'.operatorCompanion m (OperatorRing.map φ hφ L) := by
+  rw [operatorCompanion_def, operatorCompanion_def, map_rowCompanion _ (map_zero φ) (map_one φ)]
+  congr 1
+  ext j
+  simp
 
 /-- **Elimination inverts the companion matrix.** Every monic operator `L` of degree `m + 1` is the
 scalar operator of its companion matrix. -/

@@ -24,7 +24,8 @@ with an adjoined derivation is such a ring.
 
 For a commutative algebra `A` and Mathlib's `D : Derivation R A A` this is the ring
 `Derivation.OperatorRing D` of linear differential operators `∑ aᵢ Xⁱ`. It acts on `A`, with `X`
-acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.X_smul`).
+acting by `D` (`Derivation.operatorRingEnd`, `Derivation.OperatorRing.X_smul`), and it is functorial
+in `A` (`Derivation.OperatorRing.map`).
 
 ## References
 
@@ -70,15 +71,17 @@ namespace Derivation
 
 open TauCeti TauCeti.OreExtension
 
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (D : Derivation R A A)
+variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] (D : Derivation R A A)
 
 /-- A derivation of a commutative algebra, as a skew derivation for the identity twist. -/
-def toSigmaDerivation : SigmaDerivation (AlgHom.id R A) :=
-  derivationLieAlgebra.toSigmaDerivation (derivationEquivDerivationLieAlgebra D)
+def toSigmaDerivation : SigmaDerivation (AlgHom.id R A) where
+  toLinearMap := D
+  leibniz' a b := by simp [mul_comm]
+  map_one' := D.map_one_eq_zero
 
 @[simp]
-theorem toSigmaDerivation_apply (a : A) : D.toSigmaDerivation a = D a := by
-  simp [toSigmaDerivation]
+theorem toSigmaDerivation_apply (a : A) : D.toSigmaDerivation a = D a :=
+  (rfl)
 
 /-- The ring of linear differential operators `∑ aᵢ Xⁱ` with coefficients in a commutative algebra
 `A` with a derivation `D`. The variable `X` stands for `D`, so that `X * C a = C a * X + C (D a)`
@@ -121,6 +124,37 @@ theorem X_smul (a : A) : (X : D.OperatorRing) • a = D a := by
 instance instIsScalarTower : IsScalarTower A D.OperatorRing A where
   smul_assoc a P b := by
     simp [smul_eq_operatorRingEnd, smul_eq_C_mul]
+
+/-- The signs of the ring of differential operators are constants. -/
+theorem C_neg_one_pow {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+    (D : Derivation R A A) (k : ℕ) : (C ((-1) ^ k) : D.OperatorRing) = (-1) ^ k := by
+  rw [← CRingHom_eq_C, map_pow, map_neg, map_one]
+
+section Map
+
+variable {A' : Type*} [CommSemiring A'] [Algebra R A'] {D} {D' : Derivation R A' A'}
+  (φ : A →ₐ[R] A') (hφ : ∀ a, φ (D a) = D' (φ a))
+
+/-- An algebra homomorphism which commutes with the derivations induces a homomorphism of the rings
+of differential operators, which fixes `X`. -/
+noncomputable def map : D.OperatorRing →ₐ[R] D'.OperatorRing :=
+  mapAlgHom φ (fun _ ↦ rfl) (by simpa using hφ)
+
+@[simp]
+theorem map_C (a : A) : map φ hφ (C a) = C (φ a) :=
+  mapAlgHom_C ..
+
+@[simp]
+theorem map_X : map φ hφ X = X :=
+  mapAlgHom_X ..
+
+/-- The homomorphism of rings of differential operators induced by `φ` applies `φ` to every
+coefficient. -/
+@[simp]
+theorem coeff_map (P : D.OperatorRing) (k : ℕ) : coeff (map φ hφ P) k = φ (coeff P k) :=
+  coeff_mapAlgHom ..
+
+end Map
 
 end OperatorRing
 

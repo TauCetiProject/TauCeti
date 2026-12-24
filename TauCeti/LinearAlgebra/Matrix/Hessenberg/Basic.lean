@@ -406,31 +406,37 @@ theorem apply_succ_castSucc {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
   (isUnitUpperHessenberg_fin_succ_iff.1 hM).2 j
 
 /-- Below its first entry, the first column of a unit upper Hessenberg matrix is `(1, 0, …, 0)`. -/
-theorem apply_succ_zero {M : Matrix (Fin (n + 2)) (Fin (n + 2)) R}
-    (hM : M.IsUnitUpperHessenberg) (i : Fin (n + 1)) : M i.succ 0 = if i = 0 then 1 else 0 := by
+theorem apply_succ_zero {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (hM : M.IsUnitUpperHessenberg) (i : Fin n) :
+    M i.succ 0 = if (i : ℕ) = 0 then 1 else 0 := by
   split_ifs with hi
-  · subst hi
-    simpa using hM.apply_succ_castSucc 0
+  · rw [show (0 : Fin (n + 1)) = i.castSucc from Fin.ext hi.symm, hM.apply_succ_castSucc]
   · exact isUpperHessenberg_fin_iff.1 hM.isUpperHessenberg _ _
-      (by have := Fin.val_ne_zero_iff.2 hi; simp only [Fin.val_zero, Fin.val_succ]; omega)
+      (by simp only [Fin.val_zero, Fin.val_succ]; omega)
 
 /-- Deleting the first row and the first column of a unit upper Hessenberg matrix leaves a unit
 upper Hessenberg matrix. -/
-theorem submatrix_succ {M : Matrix (Fin (n + 2)) (Fin (n + 2)) R}
-    (hM : M.IsUnitUpperHessenberg) : (M.submatrix Fin.succ Fin.succ).IsUnitUpperHessenberg :=
-  isUnitUpperHessenberg_fin_succ_iff.2
-    ⟨isUpperHessenberg_fin_iff.2 fun i j h ↦
-      isUpperHessenberg_fin_iff.1 hM.isUpperHessenberg _ _ (by simpa using h),
-      fun j ↦ by simpa using hM.apply_succ_castSucc j.succ⟩
+theorem submatrix_succ {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (hM : M.IsUnitUpperHessenberg) : (M.submatrix Fin.succ Fin.succ).IsUnitUpperHessenberg := by
+  cases n with
+  | zero => exact ⟨isUpperHessenberg_fin_iff.2 fun i ↦ i.elim0, fun j ↦ j.elim0⟩
+  | succ n =>
+    exact isUnitUpperHessenberg_fin_succ_iff.2
+      ⟨isUpperHessenberg_fin_iff.2 fun i j h ↦
+        isUpperHessenberg_fin_iff.1 hM.isUpperHessenberg _ _ (by simpa using h),
+        fun j ↦ by simpa using hM.apply_succ_castSucc j.succ⟩
 
 end IsUnitUpperHessenberg
 
 /-- Companion matrices with a given first row are unit upper Hessenberg. -/
-theorem isUnitUpperHessenberg_rowCompanion [Zero R] [One R] {n : ℕ} (q : Fin (n + 1) → R) :
+theorem isUnitUpperHessenberg_rowCompanion [Zero R] [One R] {n : ℕ} (q : Fin n → R) :
     (rowCompanion q).IsUnitUpperHessenberg := by
-  refine isUnitUpperHessenberg_fin_succ_iff.2
-    ⟨isUpperHessenberg_fin_iff.2 fun i j h ↦ ?_, fun j ↦ by simp⟩
-  rw [Matrix.rowCompanion_apply, ite_eq_right (by omega), ite_eq_right (by omega)]
+  cases n with
+  | zero => exact ⟨isUpperHessenberg_fin_iff.2 fun i ↦ i.elim0, fun j ↦ j.elim0⟩
+  | succ n =>
+    refine isUnitUpperHessenberg_fin_succ_iff.2
+      ⟨isUpperHessenberg_fin_iff.2 fun i j h ↦ ?_, fun j ↦ by simp⟩
+    rw [Matrix.rowCompanion_apply, ite_eq_right (by omega), ite_eq_right (by omega)]
 
 end UnitUpper
 
