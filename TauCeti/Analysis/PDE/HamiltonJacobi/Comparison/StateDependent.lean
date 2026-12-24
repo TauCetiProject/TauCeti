@@ -13,6 +13,8 @@ import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.PDE.Viscosity.Doubling
+import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.MetricSpace.Pseudo.Prod
 
 /-!
 # Comparison for `-∂ₜu + H(x, Dₓu) = 0` with bounded continuous solutions
@@ -192,12 +194,6 @@ private theorem mul_sq_add_sq_le {u w : ℝ × E → ℝ} {a ε l : ℝ} {D : Se
   simp only [penalty, sub_self, norm_zero] at h₁ h₂ ⊢
   linarith
 
-private theorem dist_lt_of_sq_add_sq_lt {z z' : ℝ × E} {c : ℝ} (hc : 0 < c)
-    (h : (z.1 - z'.1) ^ 2 + ‖z.2 - z'.2‖ ^ 2 < c ^ 2) : dist z z' < c := by
-  rw [Prod.dist_eq, Real.dist_eq, dist_eq_norm]
-  refine max_lt (abs_lt_of_sq_lt_sq (by nlinarith [sq_nonneg ‖z.2 - z'.2‖]) hc.le)
-    (lt_of_pow_lt_pow_left₀ 2 hc.le (by nlinarith [sq_nonneg (z.1 - z'.1)]))
-
 /-- **The final time.** A maximizing pair `(z, z')` over `((0, T] × E)²` of the penalized
 difference, at which `u(z) - w(z')` exceeds the oscillations of `u` and `w` between `z` and `z'`,
 lies in `((0, T) × E)²` when `u(T, ·) ≤ w(T, ·)`, so it is a local maximum there. -/
@@ -267,7 +263,8 @@ private theorem exists_isLocalMax_penalized [ProperSpace E] {u w : ℝ × E → 
   have hQ : (z.1 - z'.1) ^ 2 + ‖z.2 - z'.2‖ ^ 2 < c ^ 2 := by
     by_contra! h
     nlinarith [mul_le_mul_of_nonneg_left h ha.le]
-  have hdist := dist_lt_of_sq_add_sq_lt hc hQ
+  have hdist : dist z z' < c := Prod.dist_lt_of_dist_sq_add_dist_sq_lt hc.le
+    (by rwa [Real.dist_eq, sq_abs, dist_eq_norm])
   have hu'' := hu' z hzK z' hz'K (hdist.trans_le ((min_le_left _ _).trans (min_le_left _ _)))
   have hw'' := hw' z hzK z' hz'K (hdist.trans_le ((min_le_left _ _).trans (min_le_right _ _)))
   rw [Real.dist_eq] at hu'' hw''
@@ -282,21 +279,6 @@ private theorem exists_isLocalMax_penalized [ProperSpace E] {u w : ℝ × E → 
     by nlinarith [sq_nonneg (z.1 - z'.1), abs_lt.1 hu'', abs_lt.1 hw'',
       min_le_right (γ / 2) (r / 4)],
     hloc⟩
-
-/-! ### The structure conditions as uniform estimates -/
-
-/-- A bound `|f i| ≤ ω(d i)` by a function `ω` tending to `0` at `0⁺`, with `f i = 0` where
-`d i = 0`, makes `|f i|` uniformly small where `d i` is small. -/
-private theorem exists_pos_forall_abs_lt {ι : Type*} {ω : ℝ → ℝ} (hω : Tendsto ω (𝓝[>] 0) (𝓝 0))
-    {f d : ι → ℝ} (hf : ∀ i, |f i| ≤ ω (d i)) (hd : ∀ i, 0 ≤ d i) (hd₀ : ∀ i, d i = 0 → f i = 0)
-    {θ : ℝ} (hθ : 0 < θ) : ∃ r > 0, ∀ i, d i < r → |f i| < θ := by
-  obtain ⟨r, hr, h⟩ := Metric.tendsto_nhdsWithin_nhds.1 hω θ hθ
-  refine ⟨r, hr, fun i hi ↦ ?_⟩
-  rcases (hd i).eq_or_lt with h₀ | hpos
-  · simpa [hd₀ i h₀.symm] using hθ
-  have := h hpos (by rwa [Real.dist_eq, sub_zero, abs_of_pos hpos])
-  rw [Real.dist_eq, sub_zero] at this
-  exact (hf i).trans_lt ((le_abs_self _).trans_lt this)
 
 variable [InnerProductSpace ℝ E]
 
@@ -431,7 +413,7 @@ private theorem le_of_mem_Ioc [FiniteDimensional ℝ E] {H : E → (E →L[ℝ] 
   set θ := ε / T ^ 2
   have hθ : 0 < θ := div_pos hε (pow_pos (ht₀.trans_le hz₀.1.2) 2)
   -- Moduli for `ω` and `ω₁` at the scale `θ / 3`.
-  obtain ⟨r₀, hr₀, hH₀⟩ := exists_pos_forall_abs_lt hω
+  obtain ⟨r₀, hr₀, hH₀⟩ := exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero hω
     (f := fun i : E × E × (E →L[ℝ] ℝ) ↦ H i.1 i.2.2 - H i.2.1 i.2.2)
     (fun i ↦ hHx i.1 i.2.1 i.2.2) (fun _ ↦ by positivity)
     (fun i h ↦ by
@@ -439,7 +421,7 @@ private theorem le_of_mem_Ioc [FiniteDimensional ℝ E] {H : E → (E →L[ℝ] 
       rcases h with h | h
       · simp [h]
       · linarith [norm_nonneg i.2.2]) (div_pos hθ three_pos)
-  obtain ⟨r₁, hr₁, hH₁⟩ := exists_pos_forall_abs_lt hω₁
+  obtain ⟨r₁, hr₁, hH₁⟩ := exists_pos_forall_abs_lt_of_tendsto_nhdsGT_zero hω₁
     (f := fun i : E × (E →L[ℝ] ℝ) × (E →L[ℝ] ℝ) ↦ H i.1 i.2.1 - H i.1 i.2.2)
     (fun i ↦ hHp i.1 i.2.1 i.2.2) (fun _ ↦ norm_nonneg _)
     (fun i h ↦ by simp [sub_eq_zero.1 (norm_eq_zero.1 h)]) (div_pos hθ three_pos)
