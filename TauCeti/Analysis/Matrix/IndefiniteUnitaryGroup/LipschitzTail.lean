@@ -109,6 +109,7 @@ theorem integralInvIntegralSqMulDivNormPowLeOfBounds
   rcases eq_or_lt_of_le (integral_nonneg fun s : S ↦ sq_nonneg ‖f (j s)‖) with hzero | hpos
   · rw [← hzero, _root_.inv_zero, zero_mul]
     positivity
+  -- The unit ball around 1 sits inside the radius-2 ball.
   have hsub : {s : S | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ⊆
       {s : S | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ 2} := by
     intro s hs
@@ -119,6 +120,7 @@ theorem integralInvIntegralSqMulDivNormPowLeOfBounds
         norm_add_le ((((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1) 1
     have h1 : ‖(1 : Matrix n n 𝕜)‖ ≤ 1 := Matrix.l2_opNorm_one_le
     linarith
+  -- Convert the assumed radius-2 ball bound into a real-valued bound on the unit ball.
   have hreal : ν.real {s : S | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≤
       (1 + 16 * M) ^ d * (4 * ∫ s : S, ‖f (j s)‖ ^ 2 ∂ν) := by
     rw [measureReal_def]
@@ -129,6 +131,7 @@ theorem integralInvIntegralSqMulDivNormPowLeOfBounds
     rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
       ENNReal.toReal_ofReal (by rw [integral_const_mul]; positivity), integral_const_mul] at hto
     simpa only [show 1 + 4 * M * (2 : ℝ) ^ 2 = 1 + 16 * M by ring] using hto
+  -- Cancel the squared-norm integral against its reciprocal via hdiv and hreal.
   calc (∫ t : S, ‖f (j t)‖ ^ 2 ∂ν)⁻¹ *
         ∫ s : S, (2 / ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖) ^ c ∂ν
     _ ≤ (∫ t : S, ‖f (j t)‖ ^ 2 ∂ν)⁻¹ *
