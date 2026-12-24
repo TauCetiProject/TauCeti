@@ -32,6 +32,11 @@ is invariant under isomorphism and monotone under adding edges. Deleting an edge
 bijection from the spanning trees through it onto the forests rooted at `{a, z}`, with inverse
 adding the edge; this is how spanning trees through an edge are counted and weighted.
 
+A forest rooted at two distinct vertices `a` and `z` has two trees, and every other vertex `x` lies
+in exactly one of them. The forests rooted at `{a, z}` with `x` in the tree of `a` are those rooted
+at `{x, z}` with `a` in the tree of `x`; this exchange of marked vertices is how the weights of the
+two-component forests separating three vertices are compared.
+
 ## Main definitions
 
 * `SimpleGraph.spanningTrees`: the spanning trees of `G`, as edge sets.
@@ -53,6 +58,12 @@ adding the edge; this is how spanning trees through an edge are counted and weig
   connected.
 * `SimpleGraph.card_add_one_of_mem_spanningTrees`: a spanning tree of a graph on `n` vertices has
   `n - 1` edges.
+* `SimpleGraph.mem_rootedForests_pair_iff`: the forests rooted at two distinct vertices are the
+  acyclic edge sets joining every vertex to exactly one of the two.
+* `SimpleGraph.filter_rootedForests_pair_reachable_eq`: the forests rooted at `{a, z}` joining `x`
+  to `a` are the forests rooted at `{x, z}` joining `a` to `x`.
+* `SimpleGraph.sum_rootedForests_pair_eq_add`: the weight of the forests rooted at `{a, z}` split by
+  the tree containing a third vertex.
 * `SimpleGraph.erase_mem_rootedForests_pair`, `SimpleGraph.insert_mem_spanningTrees`: deleting
   an edge `s(a, z)` from a spanning tree gives a forest rooted at `{a, z}`, and adding it back gives
   a spanning tree.
@@ -229,6 +240,90 @@ theorem card_add_one_of_mem_spanningTrees [Fintype V] {T : Finset (Sym2 V)}
   have h := (isTree_iff_isAcyclic_and_ncard_edgeSet_add_one_eq_card.1 hT.2).2
   rwa [edgeSet_fromEdgeSet_of_subset fun e he => mem_edgeFinset.1 (hT.1 he), Set.ncard_coe_finset,
     Nat.card_eq_fintype_card] at h
+
+section TwoRoots
+
+variable [DecidableEq V] {a z : V}
+
+/-- **Forests with two roots.** For distinct `a` and `z`, an edge set of `G` is a forest rooted at
+`{a, z}` exactly when it spans an acyclic graph in which every vertex is joined to `a` or to `z`,
+but not to both. -/
+theorem mem_rootedForests_pair_iff {F : Finset (Sym2 V)} (h : a ≠ z) :
+    F ∈ G.rootedForests {a, z} ↔ F ⊆ G.edgeFinset ∧ (fromEdgeSet (F : Set (Sym2 V))).IsAcyclic ∧
+      ∀ v, ((fromEdgeSet (F : Set (Sym2 V))).Reachable v a ↔
+        ¬(fromEdgeSet (F : Set (Sym2 V))).Reachable v z) := by
+  rw [mem_rootedForests]
+  refine and_congr_right fun _ => and_congr_right fun _ => forall_congr' fun v => ?_
+  simp only [ExistsUnique, mem_insert, mem_singleton]
+  constructor
+  · rintro ⟨r, ⟨hr, hvr⟩, hu⟩
+    refine ⟨fun hva hvz => h ((hu a ⟨.inl rfl, hva⟩).trans (hu z ⟨.inr rfl, hvz⟩).symm),
+      fun hvz => ?_⟩
+    rcases hr with rfl | rfl
+    exacts [hvr, absurd hvr hvz]
+  · intro hv
+    by_cases hvz : (fromEdgeSet (F : Set (Sym2 V))).Reachable v z
+    · exact ⟨z, ⟨.inr rfl, hvz⟩, fun r ⟨hr, hvr⟩ => hr.resolve_left fun hra =>
+        hv.1 (hra ▸ hvr) hvz⟩
+    · exact ⟨a, ⟨.inl rfl, hv.2 hvz⟩, fun r ⟨hr, hvr⟩ => hr.resolve_right fun hrz =>
+        hvz (hrz ▸ hvr)⟩
+
+/-- In a forest rooted at `{a, z}` with `a ≠ z`, a vertex is joined to `a` exactly when it is not
+joined to `z`. -/
+theorem reachable_iff_not_reachable_of_mem_rootedForests_pair {F : Finset (Sym2 V)}
+    (hF : F ∈ G.rootedForests {a, z}) (h : a ≠ z) (v : V) :
+    (fromEdgeSet (F : Set (Sym2 V))).Reachable v a ↔
+      ¬(fromEdgeSet (F : Set (Sym2 V))).Reachable v z :=
+  ((mem_rootedForests_pair_iff h).1 hF).2.2 v
+
+/-- **Moving a root within its tree.** A forest rooted at `{a, z}`, with `a ≠ z`, is also rooted at
+`{x, z}` for every vertex `x` that it joins to `a`. -/
+theorem mem_rootedForests_pair_of_reachable {F : Finset (Sym2 V)} {x : V}
+    (hF : F ∈ G.rootedForests {a, z}) (h : a ≠ z)
+    (hxa : (fromEdgeSet (F : Set (Sym2 V))).Reachable x a) : F ∈ G.rootedForests {x, z} := by
+  have hxz : x ≠ z := by
+    rintro rfl
+    exact (reachable_iff_not_reachable_of_mem_rootedForests_pair hF h x).1 hxa .rfl
+  obtain ⟨hFG, hFA, hv⟩ := (mem_rootedForests_pair_iff h).1 hF
+  exact (mem_rootedForests_pair_iff hxz).2 ⟨hFG, hFA, fun v =>
+    ⟨fun hvx => (hv v).1 (hvx.trans hxa), fun hvz => ((hv v).2 hvz).trans hxa.symm⟩⟩
+
+/-- **Two-component forests by their three marked vertices.** For a vertex `x` and roots `a ≠ z`
+with `x ≠ z`, the forests rooted at `{a, z}` that join `x` to `a` are the forests rooted at `{x, z}`
+that join `a` to `x`: both are the acyclic edge sets with two components, one containing `a` and
+`x`, the other `z`. -/
+theorem filter_rootedForests_pair_reachable_eq {x : V}
+    [DecidablePred fun F : Finset (Sym2 V) => (fromEdgeSet (F : Set (Sym2 V))).Reachable x a]
+    [DecidablePred fun F : Finset (Sym2 V) => (fromEdgeSet (F : Set (Sym2 V))).Reachable a x]
+    (h : a ≠ z) (hxz : x ≠ z) :
+    {F ∈ G.rootedForests {a, z} |
+        (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a} =
+      {F ∈ G.rootedForests {x, z} |
+        (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable a x} := by
+  ext F
+  simp only [mem_filter]
+  exact ⟨fun ⟨hF, hxa⟩ => ⟨mem_rootedForests_pair_of_reachable hF h hxa, hxa.symm⟩,
+    fun ⟨hF, hax⟩ => ⟨mem_rootedForests_pair_of_reachable hF hxz hax, hax.symm⟩⟩
+
+/-- **Splitting the forests with two roots by a third vertex.** For roots `a ≠ z` and weights `w`
+in an additive commutative monoid, the total weight of the forests rooted at `{a, z}` is the weight
+of those joining a given vertex `x` to `a` plus the weight of those joining `x` to `z`. -/
+theorem sum_rootedForests_pair_eq_add {K : Type*} [AddCommMonoid K] (w : Finset (Sym2 V) → K)
+    (h : a ≠ z) (x : V)
+    [DecidablePred fun F : Finset (Sym2 V) => (fromEdgeSet (F : Set (Sym2 V))).Reachable x a]
+    [DecidablePred fun F : Finset (Sym2 V) => (fromEdgeSet (F : Set (Sym2 V))).Reachable x z] :
+    ∑ F ∈ G.rootedForests {a, z}, w F =
+      ∑ F ∈ G.rootedForests {a, z} with
+          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x a, w F +
+        ∑ F ∈ G.rootedForests {a, z} with
+          (fromEdgeSet ((F : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x z, w F := by
+  rw [← sum_filter_add_sum_filter_not (G.rootedForests {a, z})
+    (fun F => (fromEdgeSet (F : Set (Sym2 V))).Reachable x a) w]
+  congr 1
+  refine sum_congr (filter_congr fun F hF => ?_) fun _ _ => rfl
+  rw [reachable_iff_not_reachable_of_mem_rootedForests_pair hF h, not_not]
+
+end TwoRoots
 
 section EdgeDeletion
 
