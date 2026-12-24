@@ -60,7 +60,6 @@ theorem contMDiffOn_seeleySlabExtension_section (hT : 0 < T) (hU : IsOpen U)
     (fun p hp ↦ ⟨hp.1.1, hp.1.2, hp.2.2⟩)).congr fun p hp ↦ ?_
   rw [seeleySlabExtension_apply_apply]
   simpa [hp.2.2] using
-    (seeleySlabExtension_comp_linearMap (T := T) (t := p.1)
-      (fun s ↦ σ s p.2) (e.linearMapAt ℝ p.2)).symm
+    (e.linearMapAt ℝ p.2).map_seeleySlabExtension (T := T) (t := p.1) (fun s ↦ σ s p.2)
 
 end TauCeti.HalfSpaceExtension

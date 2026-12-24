@@ -64,11 +64,30 @@ def seeleySlabExtension (T : ℝ) : (ℝ → V) →ₗ[ℝ] (ℝ → V) :=
   simp [seeleySlabExtension, ht]
 
 /-- At negative times the weighted projection formula holds for every cutoff parameter. -/
-theorem seeleySlabExtension_of_neg (f : ℝ → V) (ht : t < 0) :
+theorem seeleySlabExtension_eq_finsum_proj_of_neg (f : ℝ → V) (ht : t < 0) :
     seeleySlabExtension T f t =
       (∑ᶠ k : ℕ, seeleyCoeff k • Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) •
         (LinearMap.proj (-2 ^ k * t) : (ℝ → V) →ₗ[ℝ] V)) f := by
   rw [seeleySlabExtension, LinearMap.pi_apply, ite_eq_right ht.not_ge]
+
+private theorem slabSupport_subset (hT : 0 < T) {N : ℕ} (hN : T ≤ -2 ^ N * t)
+    (u : ℕ → V) :
+    Function.support (fun k : ℕ ↦ seeleyCoeff k •
+      Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • u k) ⊆ ↑(Finset.range N) := by
+  intro k hk
+  by_contra h
+  have hNk : N ≤ k := by simpa using h
+  exact hk (by simp only [slabCutoff_eq_zero hT hN hNk, zero_smul, smul_zero])
+
+/-- For a positive slab length the reflected values have finite support at negative times. -/
+@[simp] theorem seeleySlabExtension_of_neg (f : ℝ → V) (hT : 0 < T) (ht : t < 0) :
+    seeleySlabExtension T f t = ∑ᶠ k : ℕ, seeleyCoeff k •
+      Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • f (-2 ^ k * t) := by
+  obtain ⟨N, hN⟩ := exists_lt_neg_two_pow_mul T ht
+  have hs := (Finset.range N).finite_toSet.subset (slabSupport_subset hT hN.le
+    (fun k ↦ (LinearMap.proj (-2 ^ k * t) : (ℝ → V) →ₗ[ℝ] V)))
+  rw [seeleySlabExtension_eq_finsum_proj_of_neg f ht]
+  simpa using (LinearMap.applyₗ (R := ℝ) (M₂ := V) f).toAddMonoidHom.map_finsum hs
 
 /-- Any truncation reaching the cutoff suffices. The same truncation works at all
 earlier times. -/
@@ -77,13 +96,8 @@ theorem seeleySlabExtension_eq_sum (f : ℝ → V) (hT : 0 < T) {N : ℕ}
     seeleySlabExtension T f t = ∑ k ∈ Finset.range N, seeleyCoeff k •
       Real.smoothTransition (2 + 2 ^ k * (2 * t / T)) • f (-2 ^ k * t) := by
   have ht : t < 0 := neg_of_mul_pos_right (hT.trans_le hN) (by simp)
-  rw [seeleySlabExtension_of_neg f ht,
-    finsum_eq_sum_of_support_subset _ (s := Finset.range N), LinearMap.sum_apply]
-  · simp
-  intro k hk
-  by_contra h
-  have hNk : N ≤ k := by simpa using h
-  exact hk (by simp only [slabCutoff_eq_zero hT hN hNk, zero_smul, smul_zero])
+  rw [seeleySlabExtension_of_neg f hT ht]
+  exact finsum_eq_sum_of_support_subset _ (slabSupport_subset hT hN (fun k ↦ f (-2 ^ k * t)))
 
 /-- On a neighbourhood of a negative time a single finite reflection formula works
 simultaneously for all input curves. -/
@@ -96,41 +110,43 @@ theorem exists_seeleySlabExtension_eq_sum (hT : 0 < T) (ht : t < 0) :
   filter_upwards [(continuous_const.mul continuous_id).continuousAt.eventually
     (lt_mem_nhds h)] with s hs f using seeleySlabExtension_eq_sum f hT (le_of_lt hs)
 
-/-- Compatibility on a frame overlap. The linear map may be chosen separately at each
-spatial point and the coordinate representatives need agree only on the original slab. -/
-theorem _root_.LinearMap.map_seeleySlabExtension (L : V →ₗ[ℝ] W) {f : ℝ → V} {g : ℝ → W}
-    (hT : 0 < T) (h : ∀ s ∈ Icc 0 T, L (f s) = g s) (ht : t ≤ T) :
-    L (seeleySlabExtension T f t) = seeleySlabExtension T g t := by
-  rcases le_or_gt 0 t with ht₀ | ht₀
-  · simpa only [seeleySlabExtension_of_nonneg _ ht₀] using h t ⟨ht₀, ht⟩
-  obtain ⟨N, hN⟩ := exists_lt_neg_two_pow_mul T ht₀
-  have hcut := hN.le
-  rw [seeleySlabExtension_eq_sum f hT hcut, seeleySlabExtension_eq_sum g hT hcut, map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [map_smul, map_smul]
-  by_cases hk : -2 ^ k * t ≤ T
-  · rw [h _ ⟨mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.mpr (by positivity)) ht₀.le, hk⟩]
-  rw [slabCutoff_eq_zero hT (le_of_not_ge hk) le_rfl, zero_smul, zero_smul]
+/-- Extension commutes with every fixed linear map at every time. -/
+theorem _root_.LinearMap.map_seeleySlabExtension (L : V →ₗ[ℝ] W) (f : ℝ → V) :
+    L (seeleySlabExtension T f t) = seeleySlabExtension T (fun s ↦ L (f s)) t := by
+  rcases le_or_gt 0 t with ht | ht
+  · simp [ht]
+  simp only [seeleySlabExtension_eq_finsum_proj_of_neg _ ht, smul_smul]
+  rw [LinearMap.finsum_smul_proj_apply, LinearMap.finsum_smul_proj_apply]
+  split <;> simp [map_sum]
 
 /-- Values on the original slab determine the whole extension up to time `T`. -/
 theorem seeleySlabExtension_congr {f g : ℝ → V} (hT : 0 < T) (h : EqOn f g (Icc 0 T))
-    (ht : t ≤ T) : seeleySlabExtension T f t = seeleySlabExtension T g t :=
-  (LinearMap.id : V →ₗ[ℝ] V).map_seeleySlabExtension hT (fun _ hs ↦ h hs) ht
+    (ht : t ≤ T) : seeleySlabExtension T f t = seeleySlabExtension T g t := by
+  rcases le_or_gt 0 t with ht₀ | ht₀
+  · simpa only [seeleySlabExtension_of_nonneg _ ht₀] using h (show t ∈ Icc 0 T from
+      ⟨ht₀, ht⟩)
+  obtain ⟨N, hN⟩ := exists_lt_neg_two_pow_mul T ht₀
+  have hcut := hN.le
+  rw [seeleySlabExtension_eq_sum f hT hcut, seeleySlabExtension_eq_sum g hT hcut]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  by_cases hk : -2 ^ k * t ≤ T
+  · rw [h ⟨mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.mpr (by positivity)) ht₀.le, hk⟩]
+  rw [slabCutoff_eq_zero hT (le_of_not_ge hk) le_rfl, zero_smul, zero_smul]
 
-/-- Extension commutes with every fixed linear map at every time. -/
-theorem seeleySlabExtension_comp_linearMap (f : ℝ → V) (L : V →ₗ[ℝ] W) :
-    seeleySlabExtension T (fun s ↦ L (f s)) t = L (seeleySlabExtension T f t) := by
-  rcases le_or_gt 0 t with ht | ht
-  · simp [ht]
-  simp only [seeleySlabExtension_of_neg _ ht, smul_smul]
-  rw [LinearMap.finsum_smul_proj_apply, LinearMap.finsum_smul_proj_apply]
-  split <;> simp [map_sum]
+/-- Compatibility on a frame overlap. The linear map may be chosen separately at each
+spatial point and the coordinate representatives need agree only on the original slab. -/
+theorem _root_.LinearMap.map_seeleySlabExtension_of_eqOn
+    (L : V →ₗ[ℝ] W) {f : ℝ → V} {g : ℝ → W}
+    (hT : 0 < T) (h : EqOn (L ∘ f) g (Icc 0 T)) (ht : t ≤ T) :
+    L (seeleySlabExtension T f t) = seeleySlabExtension T g t := by
+  rw [L.map_seeleySlabExtension]
+  exact seeleySlabExtension_congr hT h ht
 
 /-- Extending a curve of sections commutes with evaluation in each fibre. -/
 @[simp] theorem seeleySlabExtension_apply_apply {M : Type*} {A : M → Type*}
     [∀ x, AddCommMonoid (A x)] [∀ x, Module ℝ (A x)] (σ : ℝ → (x : M) → A x) (x : M) :
     seeleySlabExtension T σ t x = seeleySlabExtension T (fun s ↦ σ s x) t :=
-  (seeleySlabExtension_comp_linearMap σ (LinearMap.proj x)).symm
+  (LinearMap.proj x).map_seeleySlabExtension σ
 
 end Algebra
 
