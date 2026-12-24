@@ -9,11 +9,13 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Dimension
 public import Mathlib.Algebra.Module.Projective
+-- Private: `CliffordAlgebra.exists_map_comp_map_eq_id_of_projective` proves
+-- `CliffordAlgebra.instProjective`.
+import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 -- Private: `CliffordAlgebra.nonempty_evenOddEquivAddOne` is used only inside the proof that the
 -- two halves of the `ℤ/2`-grading are equidimensional, and
 -- `CliffordAlgebra.even_eq_top_of_subsingleton` handles the zero-dimensional case of
 -- `finrank_even`.
-import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.ParitySwap
 import TauCeti.LinearAlgebra.CliffordAlgebra.Zero
 -- Private: the ordered exterior-basis formula proves the empty and singleton basis identities.

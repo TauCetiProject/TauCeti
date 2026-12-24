@@ -34,6 +34,8 @@ independent family `b j ⊗ₜ[R] c j` in `M ⊗[R] K`.
   coordinates of `(φ ⊗ id) x` are `φ` applied to the coordinates of `x`.
 * `Algebra.TensorProduct.map_toLin_basis`: the endomorphism with a given matrix in these bases is
   natural in the algebra.
+* `TauCeti.Algebra.leftMulMatrix_rTensor`: the matrix of multiplication by `x` in these bases is
+  natural in the algebra.
 * `Algebra.TensorProduct.basis_toMatrix_basis`: the change-of-basis matrix between two
   base-changed bases is the image of the change-of-basis matrix.
 * `Algebra.TensorProduct.linearIndependent_basis_tmul`: rescaling a `B`-basis `b` of `M` by
@@ -130,3 +132,23 @@ theorem linearIndependent_basis_tmul {R B M K κ : Type*}
   simpa [includeLeft_apply, tmul_mul_tmul, inv_mul_cancel₀ (hc i)] using hcoord
 
 end Algebra.TensorProduct
+
+namespace TauCeti
+
+/-- The matrix of multiplication on `P ⊗[K] B`, in the basis induced by a basis of `B`, maps
+entrywise along a `K`-algebra map `φ : P →ₐ[K] T` to that of the corresponding element of
+`T ⊗[K] B`. -/
+theorem Algebra.leftMulMatrix_rTensor {K B P T ι : Type*} [CommSemiring K] [Semiring B]
+    [Algebra K B] [CommSemiring P] [Algebra K P] [CommSemiring T] [Algebra K T] [Fintype ι]
+    [DecidableEq ι] (b : Module.Basis ι K B) (φ : P →ₐ[K] T) (x : P ⊗[K] B) :
+    Algebra.leftMulMatrix (Algebra.TensorProduct.basis T b)
+        (Algebra.TensorProduct.rTensor B φ x) =
+      φ.mapMatrix (Algebra.leftMulMatrix (Algebra.TensorProduct.basis P b) x) := by
+  ext i j
+  have hj : Algebra.TensorProduct.rTensor B φ (Algebra.TensorProduct.basis P b j) =
+      Algebra.TensorProduct.basis T b j := by simp
+  rw [AlgHom.mapMatrix_apply, Matrix.map_apply, Algebra.leftMulMatrix_eq_repr_mul,
+    Algebra.leftMulMatrix_eq_repr_mul, ← hj, ← map_mul]
+  exact Algebra.TensorProduct.basis_repr_rTensor b φ _ i
+
+end TauCeti

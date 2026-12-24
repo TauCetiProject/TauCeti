@@ -25,7 +25,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- `Algebra.leftMulMatrix_algebraMap` and `Algebra.leftMulMatrix_map` are used in proofs below.
 import TauCeti.LinearAlgebra.Matrix.ToLin
 -- `Algebra.leftMulMatrix_rTensor` is used in the proof of `TauCeti.unitsLeftMulMatrix_map`.
-import TauCeti.RingTheory.NormTrace.BaseChange
+import TauCeti.RingTheory.TensorProduct.Free
 
 /-!
 # The unit group of an algebra inside a general linear group

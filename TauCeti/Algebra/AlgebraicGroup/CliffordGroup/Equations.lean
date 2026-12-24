@@ -274,31 +274,37 @@ section Equations
 
 variable {q} (b : Module.Basis (Fin N) R (CliffordAlgebra q))
 
-/-- The equations of the vector normalizer, in the generic element and its inverse. -/
+/-- The equations of the vector normalizer, in the generic element `UnitGroup.genericElement b` and
+the generic inverse `UnitGroup.genericInverse b`. -/
 private noncomputable def normalizerEquations :
     Set (GeneralLinear.coordinateHopfAlgebra R N ⊗[R] CliffordAlgebra q) :=
   Set.range (normalizerEquation (UnitGroup.genericElement b) (UnitGroup.genericInverse b)) ∪
     Set.range (normalizerEquation (UnitGroup.genericInverse b) (UnitGroup.genericElement b))
 
-/-- **The equations of the Clifford group** `GPin(q)` in `GL(C(q))`: twisted conjugation by the
-generic element and by its inverse preserves the vectors, and the coordinates of the even part of
-the generic element annihilate its odd part. -/
+/-- **The equations of the Clifford group** `GPin(q)` in `GL(C(q))`. Let `u` be the generic element
+`UnitGroup.genericElement b` and `v` the generic inverse `UnitGroup.genericInverse b`, which
+specialize to `x` and `x⁻¹` at a point which is left multiplication by a unit `x`. The equations say
+that `α(u) ι(eₖ) v` and `α(v) ι(eₖ) u` are vectors, for the coordinate vectors `eₖ`, and that the
+coordinates of the even part of `u` annihilate its odd part. -/
 noncomputable def equations :
     Set (GeneralLinear.coordinateHopfAlgebra R N ⊗[R] CliffordAlgebra q) :=
   normalizerEquations b ∪ Set.range (homogeneousEquation b (UnitGroup.genericElement b))
 
-/-- **The equations of the general spin group** `GSpin(q)` in `GL(C(q))`: twisted conjugation by the
-generic element and by its inverse preserves the vectors, and the odd part of the generic element
-vanishes. -/
+/-- **The equations of the general spin group** `GSpin(q)` in `GL(C(q))`. Let `u` be the generic
+element `UnitGroup.genericElement b` and `v` the generic inverse `UnitGroup.genericInverse b`, which
+specialize to `x` and `x⁻¹` at a point which is left multiplication by a unit `x`. The equations say
+that `α(u) ι(eₖ) v` and `α(v) ι(eₖ) u` are vectors, for the coordinate vectors `eₖ`, and that the
+odd part of `u` vanishes. -/
 noncomputable def specialEquations :
     Set (GeneralLinear.coordinateHopfAlgebra R N ⊗[R] CliffordAlgebra q) :=
   normalizerEquations b ∪
     {(GradedAlgebra.proj (evenOdd q) 1).baseChange _ (UnitGroup.genericElement b)}
 
-/-- **The equations of `GPin(q)`, explicitly**: with `u` the generic element, `v` its inverse, `π`
-the projection of `C(q)` onto a complement of the vectors, and `u₀`, `u₁` the even and odd parts of
-`u`, they are `π(α(u) ι(eₖ) v)` and `π(α(v) ι(eₖ) u)` for the coordinate vectors `eₖ`, and `c u₁`
-for the coordinates `c` of `u₀` in the basis `b`. -/
+/-- **The equations of `GPin(q)`, explicitly**: with `u` the generic element, `v` the generic
+inverse (the value at `1` of the inverse of the generic matrix), `π` the projection of `C(q)` onto a
+complement of the vectors, and `u₀`, `u₁` the even and odd parts of `u`, they are `π(α(u) ι(eₖ) v)`
+and `π(α(v) ι(eₖ) u)` for the coordinate vectors `eₖ`, and `c u₁` for the coordinates `c` of `u₀` in
+the basis `b`. -/
 theorem equations_def :
     equations b =
       Set.range (fun k : Fin n ↦ (vectorComplementProj q).baseChange _
@@ -313,9 +319,10 @@ theorem equations_def :
           (GradedAlgebra.proj (evenOdd q) 1).baseChange _ (UnitGroup.genericElement b) := by
   simp only [equations, normalizerEquations, Set.range, normalizerEquation, homogeneousEquation]
 
-/-- **The equations of `GSpin(q)`, explicitly**: with `u` the generic element, `v` its inverse and
-`π` the projection of `C(q)` onto a complement of the vectors, they are `π(α(u) ι(eₖ) v)` and
-`π(α(v) ι(eₖ) u)` for the coordinate vectors `eₖ`, and the odd part of `u`. -/
+/-- **The equations of `GSpin(q)`, explicitly**: with `u` the generic element, `v` the generic
+inverse (the value at `1` of the inverse of the generic matrix) and `π` the projection of `C(q)`
+onto a complement of the vectors, they are `π(α(u) ι(eₖ) v)` and `π(α(v) ι(eₖ) u)` for the
+coordinate vectors `eₖ`, and the odd part of `u`. -/
 theorem specialEquations_def :
     specialEquations b =
       Set.range (fun k : Fin n ↦ (vectorComplementProj q).baseChange _

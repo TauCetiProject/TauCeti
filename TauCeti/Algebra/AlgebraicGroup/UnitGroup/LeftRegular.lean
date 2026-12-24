@@ -82,15 +82,21 @@ local notation "HGL" => GeneralLinear.coordinateHopfAlgebra
 noncomputable def genericElement : HGL R N ⊗[R] C :=
   valueAtOne b (GeneralLinear.genericMatrix R N)
 
-/-- The value at `1` of the inverse of the generic matrix of `GL_N`. -/
+/-- **The generic inverse** of `C`: the value at `1` of the inverse of the generic matrix of `GL_N`.
+In general it is not the inverse of the generic element, but it specializes to `x⁻¹` at a point
+which is left multiplication by a unit `x` (`TauCeti.UnitGroup.map_genericInverse`). -/
 noncomputable def genericInverse : HGL R N ⊗[R] C :=
   valueAtOne b (GeneralLinear.genericMatrix R N)⁻¹
 
+/-- The generic element is the value at `1` of the endomorphism of `H ⊗[R] C` whose matrix is the
+generic matrix of `GL_N`, for `H` the coordinate Hopf algebra of `GL_N`. -/
 theorem genericElement_def :
     genericElement b = Matrix.toLin (Algebra.TensorProduct.basis _ b)
       (Algebra.TensorProduct.basis _ b) (GeneralLinear.genericMatrix R N) 1 := by
   rw [genericElement, valueAtOne]
 
+/-- The generic inverse is the value at `1` of the endomorphism of `H ⊗[R] C` whose matrix is the
+inverse of the generic matrix of `GL_N`, for `H` the coordinate Hopf algebra of `GL_N`. -/
 theorem genericInverse_def :
     genericInverse b = Matrix.toLin (Algebra.TensorProduct.basis _ b)
       (Algebra.TensorProduct.basis _ b) (GeneralLinear.genericMatrix R N)⁻¹ 1 := by
