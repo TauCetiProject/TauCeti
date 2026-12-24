@@ -102,9 +102,7 @@ elementary coupling bound between a law and its conditioning.
   masses
 * `ProbabilityTheory.instNullSingletonClass_cond`
 * `ProbabilityTheory.integral_cond_eq_setAverage` — integrals under conditioning are set averages
-* `MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral` and
-  `MeasureTheory.Measure.measureReal_smul_integral_cond_eq_setIntegral` — rescaling a conditional
-  integral by the mass of the event gives the set integral
+* `MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral`
 * `Measurable.cond`, `Measurable.cond_const`, and `Measurable.cond_preimage_Ioc` (with the
   corresponding `Icc`, `Ioo`, and `Ico` forms)
 * `ProbabilityTheory.integrable_cond_iff` and `ProbabilityTheory.integrable_cond_of_norm_le`
