@@ -128,12 +128,16 @@ theorem upperShear_zero : upperShear q t n c 0 = 1 := by
   ext x
   rw [AlgEquiv.one_apply, upperShear_apply, shearHom_zero, AlgHom.id_apply]
 
-/-- The inverse shear has the opposite parameter. -/
+/-- Inversion in the automorphism group negates the shear parameter. -/
 @[simp]
-theorem upperShear_symm : (upperShear q t n c m).symm = upperShear q t n c (-m) := by
-  rw [← AlgEquiv.aut_inv]
+theorem upperShear_inv : (upperShear q t n c m)⁻¹ = upperShear q t n c (-m) := by
   apply inv_eq_of_mul_eq_one_right
   rw [← upperShear_add, add_neg_cancel, upperShear_zero]
+
+/-- The inverse equivalence is the shear with the opposite parameter. -/
+@[simp]
+theorem upperShear_symm : (upperShear q t n c m).symm = upperShear q t n c (-m) := by
+  rw [← AlgEquiv.aut_inv, upperShear_inv]
 
 /-- Integral powers of the shear scale its parameter. -/
 @[simp]
@@ -185,6 +189,13 @@ theorem upperShear_zpow_T (i : Fin n) (r : ℤ) :
     upperShear q t n c m ↑((D).T i ^ r) = ↑((D).T i ^ r) :=
   Units.map_val_zpow (upperShear_T q t n c m i) r
 
+/-- The shear sends integral powers of the rotation to powers of the modified rotation. -/
+@[simp]
+theorem upperShear_zpow_π (r : ℤ) :
+    upperShear q t n c m ↑((D).π ^ r) = ↑((U ^ (-m) * (D).π) ^ r) := by
+  apply Units.map_val_zpow
+  rw [Units.val_mul, upperShear_π]
+
 /-- The inverse coordinates are fixed. -/
 @[simp]
 theorem upperShear_inv_X (i : Fin (n + 1)) :
@@ -201,8 +212,8 @@ theorem upperShear_inv_T (i : Fin n) :
 @[simp]
 theorem upperShear_inv_π :
     upperShear q t n c m ↑(D).π⁻¹ = (↑(D).π⁻¹ : H) * ↑(U ^ m) := by
-  rw [upperShear_apply, shearHom, lift_inv_π]
-  simp only [CyclicData.shearData, mul_inv_rev, zpow_neg, inv_inv, Units.val_mul]
+  simpa only [zpow_neg, zpow_one, mul_inv_rev, inv_inv, Units.val_mul] using
+    upperShear_zpow_π q t n c m (-1)
 
 /-- The first normalized `Y` picks up a right factor, with no change in its `t` power. -/
 @[simp]
