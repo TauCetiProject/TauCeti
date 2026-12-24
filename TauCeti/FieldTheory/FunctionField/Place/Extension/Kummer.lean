@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 import TauCeti.FieldTheory.FunctionField.AffineModel.Kummer
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.RingTheory.Polynomial.Monic.Factorization
 import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
@@ -69,7 +70,8 @@ degree the degree of its factor.
   to monic polynomials over `𝒪_P`.
 * `TauCeti.Place.exists_restrict_eq_of_irreducible_map_residue`: **Kummer's theorem** for a single
   irreducible factor (Stichtenoth, Theorem 3.3.7).
-* `TauCeti.Place.map_residue_eq_of_valuation_lt_one`: a place over `P` sees at most one
+* `TauCeti.Place.associated_map_residue_of_valuation_lt_one` and
+  `TauCeti.Place.map_residue_eq_of_valuation_lt_one`: a place over `P` sees at most one
   irreducible factor, which is what makes the places of distinct factors distinct.
 * `TauCeti.Place.exists_injective_restrict_eq`: **Kummer's theorem**, packaged: an injective
   family of places over `P`, indexed by a family of monic irreducible factors of the reduction of
@@ -88,6 +90,10 @@ degree the degree of its factor.
   reduction of `φ` is a product of pairwise distinct monic irreducible factors, the places over
   `P` correspond to these factors, are unramified, and have relative degree the degree of their
   factor.
+* `TauCeti.Place.existsUnique_restrict_eq_and_valuation_integersEval_lt_one` and
+  `TauCeti.Place.relativeDegree_eq_of_valuation_integersEval_lt_one`: if `F' = F(y)` and the
+  reduction of `φ` is squarefree, any lift `g` of an irreducible factor of the reduction
+  vanishes at `y` at exactly one place over `P`, of relative degree the degree of the factor.
 * `TauCeti.Place.restrictEquivNormalizedFactors`: **Kummer's theorem under monogenicity**
   (Stichtenoth, Corollary 3.3.8): if `𝒪'_P = 𝒪_P[y]`, the places over `P` are in bijection with
   the normalized irreducible factors `γ` of the reduction of `φ`.
@@ -272,47 +278,64 @@ private theorem mem_integers_of_valuation_integersEval_lt_one (P' : Place k' F')
   · rw [coeff_map]
     exact hcoeff _
 
-/-- **Kummer's theorem at a single place, in residue-field form**: if `g` is monic over `𝒪_P` with
-irreducible reduction `γ` over the residue field `F_P`, and `g (y)` vanishes at a place `P'` of
-`F' / k'` over `P` at which `y` is integral, then `γ` is the minimal polynomial over `F_P` of the
-residue of `y` at `P'`. -/
-private theorem minpoly_residue_eq (P' : Place k' F') {y : F'} (hy : y ∈ P'.integers)
-    {g : (P'.restrict k F).integers[X]} (hg : g.Monic)
+/-- **Kummer's theorem at a single place, in residue-field form**: if `g` is a polynomial over
+`𝒪_P` with irreducible reduction `γ` over the residue field `F_P`, and `g (y)` vanishes at a place
+`P'` of `F' / k'` over `P` at which `y` is integral, then the minimal polynomial over `F_P` of the
+residue of `y` at `P'` is the monic associate of `γ`. -/
+private theorem associated_minpoly_residue (P' : Place k' F') {y : F'} (hy : y ∈ P'.integers)
+    {g : (P'.restrict k F).integers[X]}
     (hirr : Irreducible (g.map (IsLocalRing.residue (P'.restrict k F).integers)))
     (hv : P'.valuation ((P'.restrict k F).integersEval y g) < 1) :
-    minpoly (P'.restrict k F).ResidueField (IsLocalRing.residue P'.integers ⟨y, hy⟩) =
-      g.map (IsLocalRing.residue (P'.restrict k F).integers) :=
-  (minpoly.eq_of_irreducible_of_monic hirr (aeval_residue_eq_zero k F P' hy hv)
-    (hg.map _)).symm
+    Associated (minpoly (P'.restrict k F).ResidueField (IsLocalRing.residue P'.integers ⟨y, hy⟩))
+      (g.map (IsLocalRing.residue (P'.restrict k F).integers)) := by
+  rw [← minpoly.eq_of_irreducible hirr (aeval_residue_eq_zero k F P' hy hv)]
+  exact associated_mul_unit_left _ _
+    (isUnit_C.mpr (inv_ne_zero (leadingCoeff_ne_zero.mpr hirr.ne_zero)).isUnit)
 
-/-- If a monic `g` over `𝒪_P` with irreducible **separable** reduction `γ` vanishes at `y` modulo
-a place `P'` over `P`, and `f (P' ∣ P) = deg γ`, then the residue field `F'_{P'}` is generated over
-`F_P` by the residue of `y`, a root of `γ`, so it is separable over `F_P`. -/
+/-- If a polynomial `g` over `𝒪_P` with irreducible **separable** reduction `γ` vanishes at `y`
+modulo a place `P'` over `P`, and `f (P' ∣ P) = deg γ`, then the residue field `F'_{P'}` is
+generated over `F_P` by the residue of `y`, a root of `γ`, so it is separable over `F_P`. -/
 private theorem isSeparable_residueField_of_relativeDegree_eq (P' : Place k' F') {y : F'}
-    (hy : y ∈ P'.integers) {g : (P'.restrict k F).integers[X]} (hg : g.Monic)
+    (hy : y ∈ P'.integers) {g : (P'.restrict k F).integers[X]}
     (hirr : Irreducible (g.map (IsLocalRing.residue (P'.restrict k F).integers)))
     (hsep : (g.map (IsLocalRing.residue (P'.restrict k F).integers)).Separable)
     (hv : P'.valuation ((P'.restrict k F).integersEval y g) < 1)
     (hrel : relativeDegree k F P' =
       (g.map (IsLocalRing.residue (P'.restrict k F).integers)).natDegree) :
     Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
-  have hminres := minpoly_residue_eq k F P' hy hg hirr hv
+  have hminres := associated_minpoly_residue k F P' hy hirr hv
   have hsepres : IsSeparable (P'.restrict k F).ResidueField
-      (IsLocalRing.residue P'.integers ⟨y, hy⟩) := by
-    rw [IsSeparable, hminres]
-    exact hsep
+      (IsLocalRing.residue P'.integers ⟨y, hy⟩) := hsep.of_dvd hminres.dvd
   have : FiniteDimensional (P'.restrict k F).ResidueField P'.ResidueField :=
     Module.finite_of_finrank_pos (by rw [← relativeDegree_def, hrel]; exact hirr.natDegree_pos)
   have htop : IntermediateField.adjoin (P'.restrict k F).ResidueField
       {IsLocalRing.residue P'.integers ⟨y, hy⟩} = ⊤ := by
     refine IntermediateField.eq_of_le_of_finrank_eq le_top ?_
-    rw [IntermediateField.adjoin.finrank hsepres.isIntegral, hminres,
-      IntermediateField.finrank_top', ← relativeDegree_def, hrel]
+    rw [IntermediateField.adjoin.finrank hsepres.isIntegral, IntermediateField.finrank_top',
+      ← relativeDegree_def, hrel]
+    exact natDegree_eq_of_degree_eq (degree_eq_degree_of_associated hminres)
   have := (IntermediateField.isSeparable_adjoin_simple_iff_isSeparable _ _).mpr hsepres
   rw [htop] at this
   exact AlgEquiv.Algebra.isSeparable IntermediateField.topEquiv
 
 variable {k F}
+
+/-- **A place sees one irreducible factor up to associates**: if two polynomials over `𝒪_P` with
+irreducible reductions both vanish at `y` modulo a place `P'` over `P` at which `y` is integral,
+then their reductions are associated, both being associated to the minimal polynomial of the
+residue of `y`. For monic polynomials the reductions are equal
+(`TauCeti.Place.map_residue_eq_of_valuation_lt_one`). -/
+theorem associated_map_residue_of_valuation_lt_one {P : Place k F} {P' : Place k' F'}
+    (hres : P'.restrict k F = P) {y : F'} (hy : y ∈ P'.integers) {g₁ g₂ : P.integers[X]}
+    (hirr₁ : Irreducible (g₁.map (IsLocalRing.residue P.integers)))
+    (hv₁ : P'.valuation (P.integersEval y g₁) < 1)
+    (hirr₂ : Irreducible (g₂.map (IsLocalRing.residue P.integers)))
+    (hv₂ : P'.valuation (P.integersEval y g₂) < 1) :
+    Associated (g₁.map (IsLocalRing.residue P.integers))
+      (g₂.map (IsLocalRing.residue P.integers)) := by
+  subst hres
+  exact (associated_minpoly_residue k F P' hy hirr₁ hv₁).symm.trans
+    (associated_minpoly_residue k F P' hy hirr₂ hv₂)
 
 /-- **Kummer's theorem sees one factor per place**: a place `P'` over `P` at which two monic
 polynomials with irreducible reductions both vanish reduces them to the same irreducible
@@ -327,8 +350,9 @@ theorem map_residue_eq_of_valuation_lt_one {P : Place k F} {P' : Place k' F'}
     (hv₂ : P'.valuation (P.integersEval y g₂) < 1) :
     g₁.map (IsLocalRing.residue P.integers) = g₂.map (IsLocalRing.residue P.integers) := by
   subst hres
-  have hy := mem_integers_of_valuation_integersEval_lt_one k F P' hg₁ hv₁
-  rw [← minpoly_residue_eq k F P' hy hg₁ hirr₁ hv₁, minpoly_residue_eq k F P' hy hg₂ hirr₂ hv₂]
+  exact eq_of_monic_of_associated (hg₁.map _) (hg₂.map _) <|
+    associated_map_residue_of_valuation_lt_one rfl
+      (mem_integers_of_valuation_integersEval_lt_one k F P' hg₁ hv₁) hirr₁ hv₁ hirr₂ hv₂
 
 end IsIntegral
 
@@ -349,13 +373,8 @@ theorem natDegree_map_residue_le_relativeDegree {P : Place k F} {P' : Place k' F
   have hint : IsIntegral (P'.restrict k F).ResidueField
       (IsLocalRing.residue P'.integers (⟨y, hy⟩ : P'.integers)) :=
     IsAlgebraic.isIntegral ⟨_, hirr.ne_zero, hroot⟩
-  -- the minimal polynomial is the monic associate of the irreducible reduction
-  have hdeg : (minpoly (P'.restrict k F).ResidueField
-      (IsLocalRing.residue P'.integers (⟨y, hy⟩ : P'.integers))).natDegree =
-        (g.map (IsLocalRing.residue (P'.restrict k F).integers)).natDegree := by
-    rw [← minpoly.eq_of_irreducible hirr hroot,
-      natDegree_mul_C (inv_ne_zero (leadingCoeff_ne_zero.mpr hirr.ne_zero))]
-  rw [relativeDegree_def, ← hdeg]
+  rw [relativeDegree_def, ← natDegree_eq_of_degree_eq
+    (degree_eq_degree_of_associated (associated_minpoly_residue k F P' hy hirr hv))]
   exact Nat.le_of_dvd Module.finrank_pos (minpoly.degree_dvd hint)
 
 end Residue
@@ -558,75 +577,6 @@ theorem exists_finset_card_eq_forall_exists_restrict_eq_valuation_sub_lt_one
   refine ⟨P', hP', ?_⟩
   rwa [map_sub, integersEval_X, integersEval_algebraMap] at hv
 
-open UniqueFactorizationMonoid in
-/-- **Kummer's theorem at a place of separable reduction.**  Let `y` generate `F'` over `F`, and
-let `φ ∈ 𝒪_P[X]` be monic, with image in `F[X]` the minimal polynomial of `y` and with
-**separable** reduction modulo `P`.  Then every irreducible factor `γ` of that reduction is
-attained by a place `P'` of `F' / k'` over `P` of relative degree exactly `deg γ`, whose residue
-field is separable over `F_P`: it is generated by the residue of `y`, a root of `γ`.
-
-The distinct irreducible factors of the reduction have degrees adding up to `deg φ = [F' : F]`,
-so the lower bounds of `TauCeti.Place.exists_injective_restrict_eq` and the fundamental inequality
-`TauCeti.Place.sum_ramificationIdx_mul_relativeDegree_le_finrank` pin every relative degree
-down. -/
-theorem exists_restrict_eq_relativeDegree_eq_and_isSeparable (hF : IsFunctionField k F)
-    (P : Place k F) {y : F'} (hy : IntermediateField.adjoin F {y} = ⊤) {φ : P.integers[X]}
-    (hmin : φ.map (algebraMap P.integers F) = minpoly F y)
-    (hsep : (φ.map (IsLocalRing.residue P.integers)).Separable) {γ : P.ResidueField[X]}
-    (hirr : Irreducible γ)
-    (hdvd : γ ∣ φ.map (IsLocalRing.residue P.integers)) :
-    ∃ P' : Place k' F', P'.restrict k F = P ∧ relativeDegree k F P' = γ.natDegree ∧
-      Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
-  classical
-  set res := IsLocalRing.residue P.integers with hres
-  have hφ : φ.Monic := monic_of_map_eq_minpoly hmin
-  have hφ0 : φ.map res ≠ 0 := (hφ.map res).ne_zero
-  -- The distinct monic irreducible factors of the reduction of `φ`.
-  set S := (normalizedFactors (φ.map res)).toFinset with hSdef
-  have hS (q : P.ResidueField[X]) : q ∈ S ↔ Irreducible q ∧ q.Monic ∧ q ∣ φ.map res := by
-    rw [hSdef, Multiset.mem_toFinset, Polynomial.mem_normalizedFactors_iff hφ0]
-  -- Their degrees add up to `[F' : F]`, since the reduction is squarefree.
-  have hdegS : ∑ q ∈ S, q.natDegree = Module.finrank F F' := by
-    have hnodup := (squarefree_iff_nodup_normalizedFactors hφ0).mp hsep.squarefree
-    have hprod : ∏ q ∈ S, q = φ.map res := by
-      rw [Finset.prod_eq_multiset_prod, hSdef, Multiset.toFinset_val,
-        Multiset.dedup_eq_self.mpr hnodup, Multiset.map_id', prod_normalizedFactors_eq hφ0,
-        (hφ.map res).normalize_eq_self]
-    have hdeg : (∏ q ∈ S, q).natDegree = ∑ q ∈ S, q.natDegree :=
-      natDegree_prod_of_monic S (fun q ↦ q) fun q hq ↦ ((hS q).mp hq).2.1
-    rw [← hdeg, hprod, hφ.natDegree_map, natDegree_eq_finrank_of_map_eq_minpoly hy hmin]
-  -- Kummer's theorem attaches to the factors pairwise distinct places over `P`.
-  obtain ⟨Q, hQinj, hQ⟩ := exists_injective_restrict_eq (k' := k') hF P y hmin (ι := S)
-    (γ := Subtype.val) (fun q ↦ ((hS q).mp q.property).2.1) (fun q ↦ ((hS q).mp q.property).1)
-    (fun q ↦ ((hS q).mp q.property).2.2) Subtype.val_injective
-  -- The fundamental inequality then forces `f (Q q ∣ P) = deg q` for every factor `q`.
-  have hle : ∑ q : S, relativeDegree k F (Q q) ≤ ∑ q : S, (q : P.ResidueField[X]).natDegree := by
-    rw [Finset.sum_coe_sort S fun q ↦ q.natDegree, hdegS]
-    refine le_trans (Finset.sum_le_sum fun q _ ↦
-      Nat.le_mul_of_pos_left _ (ramificationIdx_pos F (Q q))) ?_
-    rw [← Finset.sum_image (f := fun P' ↦ ramificationIdx F P' * relativeDegree k F P')
-      hQinj.injOn]
-    exact sum_ramificationIdx_mul_relativeDegree_le_finrank k F P _ fun P' hP' ↦ by
-      obtain ⟨q, -, rfl⟩ := Finset.mem_image.mp hP'
-      exact (hQ q).1
-  have heq := (Finset.sum_eq_sum_iff_of_le fun q _ ↦ (hQ q).2.1).mp
-    (le_antisymm (Finset.sum_le_sum fun q _ ↦ (hQ q).2.1) hle)
-  -- Specialize to the monic associate `γ'` of `γ`, and identify the place below with `P`.
-  obtain ⟨γ', hmonic, hirr', hdvd', hdeg'⟩ : ∃ γ' : P.ResidueField[X], γ'.Monic ∧ Irreducible γ' ∧
-      γ' ∣ φ.map res ∧ γ'.natDegree = γ.natDegree :=
-    ⟨normalize γ, monic_normalize hirr.ne_zero, irreducible_normalize_iff.mpr hirr,
-      normalize_dvd_iff.mpr hdvd, natDegree_normalize⟩
-  have hγ : γ' ∈ S := (hS γ').mpr ⟨hirr', hmonic, hdvd'⟩
-  obtain ⟨hP', -, g', hg'm, hg'map, hv'⟩ := hQ ⟨γ', hγ⟩
-  have hrel : relativeDegree k F (Q ⟨γ', hγ⟩) = γ'.natDegree :=
-    (heq ⟨γ', hγ⟩ (Finset.mem_univ _)).symm
-  generalize Q ⟨γ', hγ⟩ = P' at hP' hv' hrel
-  clear_value res S
-  subst hP' hres
-  exact ⟨P', rfl, hrel.trans hdeg', isSeparable_residueField_of_relativeDegree_eq k F P'
-    (mem_integers_of_map_eq_minpoly rfl hmin) hg'm (hg'map ▸ hirr') (hg'map ▸ hsep.of_dvd hdvd')
-    hv' (hg'map ▸ hrel)⟩
-
 end Kummer
 
 /-! ### Kummer's theorem for a reduction without repeated factors -/
@@ -649,7 +599,9 @@ private theorem exists_injective_restrict_eq_of_prod_eq (hF : IsFunctionField k 
     (hinj : Function.Injective γ) (hprod : ∏ i, γ i = φ.map (IsLocalRing.residue P.integers)) :
     ∃ Q : ι → Place k' F', Function.Injective Q ∧
       (∀ i, (Q i).restrict k F = P ∧ ramificationIdx F (Q i) = 1 ∧
-        relativeDegree k F (Q i) = (γ i).natDegree) ∧
+        relativeDegree k F (Q i) = (γ i).natDegree ∧
+        ∃ g : P.integers[X], g.Monic ∧ g.map (IsLocalRing.residue P.integers) = γ i ∧
+          (Q i).valuation (P.integersEval y g) < 1) ∧
       ∀ P' : Place k' F', P'.restrict k F = P → P' ∈ Set.range Q := by
   classical
   obtain ⟨Q, hQinj, hQ⟩ := exists_injective_restrict_eq (k' := k') hF P y hmin hmonic hirr
@@ -669,7 +621,7 @@ private theorem exists_injective_restrict_eq_of_prod_eq (hF : IsFunctionField k 
     (hQ i).2.1.trans (Nat.le_mul_of_pos_left _ (ramificationIdx_pos F (Q i)))
   have heq := (Finset.sum_eq_sum_iff_of_le (s := Finset.univ) fun i _ ↦ hterm i).mp
     (le_antisymm (Finset.sum_le_sum fun i _ ↦ hterm i) (hsum ▸ himage))
-  refine ⟨Q, hQinj, fun i ↦ ⟨(hQ i).1, ?_, ?_⟩, fun P' hP' ↦ ?_⟩
+  refine ⟨Q, hQinj, fun i ↦ ⟨(hQ i).1, ?_, ?_, (hQ i).2.2⟩, fun P' hP' ↦ ?_⟩
   · have hf := (hQ i).2.1
     have hi := heq i (Finset.mem_univ i)
     have hpos := one_le_relativeDegree k F (Q i)
@@ -710,7 +662,7 @@ theorem exists_equiv_restrict_eq_of_prod_eq_map_residue (hF : IsFunctionField k 
   obtain ⟨Q, hQinj, hQ, hsurj⟩ := exists_injective_restrict_eq_of_prod_eq (k' := k') hF P hy hmin
     hmonic hirr hinj hprod
   refine ⟨.ofBijective (fun i ↦ ⟨Q i, (hQ i).1⟩)
-    ⟨fun i j h ↦ hQinj (congrArg Subtype.val h), fun P' ↦ ?_⟩, fun i ↦ (hQ i).2.2⟩
+    ⟨fun i j h ↦ hQinj (congrArg Subtype.val h), fun P' ↦ ?_⟩, fun i ↦ (hQ i).2.2.1⟩
   obtain ⟨i, hi⟩ := hsurj P'.val P'.property
   exact ⟨i, Subtype.ext hi⟩
 
@@ -727,6 +679,109 @@ theorem ramificationIdx_eq_one_of_prod_eq_map_residue (hF : IsFunctionField k F)
     hmonic hirr hinj hprod
   obtain ⟨i, rfl⟩ := hsurj P' hP'
   exact (hQ i).2.1
+
+open UniqueFactorizationMonoid in
+/-- The counting of `TauCeti.Place.exists_injective_restrict_eq_of_prod_eq` at a factor of a
+squarefree reduction: a place over `P` at which `g (y)` vanishes, for `g` with irreducible
+reduction, has relative degree the degree of that reduction, and is the only such place. -/
+private theorem relativeDegree_eq_and_unique_of_valuation_integersEval_lt_one
+    (hF : IsFunctionField k F) {P : Place k F} {y : F'} (hy : F⟮y⟯ = ⊤) {φ : P.integers[X]}
+    (hmin : φ.map (algebraMap P.integers F) = minpoly F y)
+    (hsq : Squarefree (φ.map (IsLocalRing.residue P.integers))) {g : P.integers[X]}
+    (hirr : Irreducible (g.map (IsLocalRing.residue P.integers)))
+    {P' : Place k' F'} (hP' : P'.restrict k F = P)
+    (hv : P'.valuation (P.integersEval y g) < 1) :
+    relativeDegree k F P' = (g.map (IsLocalRing.residue P.integers)).natDegree ∧
+      ∀ P'' : Place k' F', P''.restrict k F = P →
+        P''.valuation (P.integersEval y g) < 1 → P'' = P' := by
+  classical
+  set res := IsLocalRing.residue P.integers
+  have hφ : (φ.map res).Monic := (monic_of_map_eq_minpoly hmin).map res
+  -- The distinct monic irreducible factors of the reduction of `φ`, whose product it is.
+  set S := (normalizedFactors (φ.map res)).toFinset
+  have hS (q : S) : Irreducible (q : P.ResidueField[X]) ∧ (q : P.ResidueField[X]).Monic := by
+    have hq := (Polynomial.mem_normalizedFactors_iff hφ.ne_zero).mp
+      (Multiset.mem_toFinset.mp q.property)
+    exact ⟨hq.1, hq.2.1⟩
+  have hprod : ∏ q : S, (q : P.ResidueField[X]) = φ.map res :=
+    (Finset.prod_coe_sort S fun q ↦ q).trans
+      (hφ.prod_toFinset_normalizedFactors_of_squarefree hsq)
+  obtain ⟨Q, -, hQ, hsurj⟩ := exists_injective_restrict_eq_of_prod_eq (k' := k') hF P hy hmin
+    (fun q ↦ (hS q).2) (fun q ↦ (hS q).1) Subtype.val_injective hprod
+  -- If `g (y)` vanishes at the place attached to `q`, then `q` is the monic associate of the
+  -- reduction of `g`.
+  have hassoc (q : S) (hvq : (Q q).valuation (P.integersEval y g) < 1) :
+      Associated (q : P.ResidueField[X]) (g.map res) := by
+    obtain ⟨hres, -, -, g', -, hg', hv'⟩ := hQ q
+    exact hg' ▸ associated_map_residue_of_valuation_lt_one hres
+      (mem_integers_of_map_eq_minpoly hres hmin) (hg' ▸ (hS q).1) hv' hirr hvq
+  obtain ⟨q, rfl⟩ := hsurj P' hP'
+  refine ⟨(hQ q).2.2.1.trans
+    (natDegree_eq_of_degree_eq (degree_eq_degree_of_associated (hassoc q hv))),
+    fun P'' hP'' hv'' ↦ ?_⟩
+  obtain ⟨q', rfl⟩ := hsurj P'' hP''
+  exact congrArg Q (Subtype.ext (eq_of_monic_of_associated (hS q').2 (hS q).2
+    ((hassoc q' hv'').trans (hassoc q hv).symm)))
+
+/-- **Kummer's theorem at a factor of a squarefree reduction** (Stichtenoth, Theorem 3.3.7).  Let
+`y` generate `F'` over `F` and let `φ ∈ 𝒪_P[X]` be monic, with image in `F[X]` the minimal
+polynomial of `y` and with squarefree reduction modulo `P`.  If `g ∈ 𝒪_P[X]` has irreducible
+reduction dividing that of `φ`, then `g (y)` vanishes at exactly one place of `F' / k'` over `P`.
+Its relative degree is computed by
+`TauCeti.Place.relativeDegree_eq_of_valuation_integersEval_lt_one`. -/
+theorem existsUnique_restrict_eq_and_valuation_integersEval_lt_one (hF : IsFunctionField k F)
+    (P : Place k F) {y : F'} (hy : F⟮y⟯ = ⊤) {φ : P.integers[X]}
+    (hmin : φ.map (algebraMap P.integers F) = minpoly F y)
+    (hsq : Squarefree (φ.map (IsLocalRing.residue P.integers))) {g : P.integers[X]}
+    (hirr : Irreducible (g.map (IsLocalRing.residue P.integers)))
+    (hdvd : g.map (IsLocalRing.residue P.integers) ∣ φ.map (IsLocalRing.residue P.integers)) :
+    ∃! P' : Place k' F', P'.restrict k F = P ∧ P'.valuation (P.integersEval y g) < 1 := by
+  obtain ⟨P', hP', hv, -⟩ := exists_restrict_eq_of_irreducible_map_residue (k' := k') hF P y
+    hmin hirr hdvd
+  exact ⟨P', ⟨hP', hv⟩, fun P'' h ↦ (relativeDegree_eq_and_unique_of_valuation_integersEval_lt_one
+    hF hy hmin hsq hirr hP' hv).2 P'' h.1 h.2⟩
+
+/-- **The relative degree at a factor of a squarefree reduction** (Stichtenoth, Theorem 3.3.7).
+Let `y` generate `F'` over `F` and let `φ ∈ 𝒪_P[X]` be monic, with image in `F[X]` the minimal
+polynomial of `y` and with squarefree reduction modulo `P`.  If `g ∈ 𝒪_P[X]` has irreducible
+reduction, then a place of `F' / k'` over `P` at which `g (y)` vanishes has relative degree the
+degree of the reduction of `g`.  By
+`TauCeti.Place.existsUnique_restrict_eq_and_valuation_integersEval_lt_one` there is exactly one
+such place when the reduction of `g` divides that of `φ`. -/
+theorem relativeDegree_eq_of_valuation_integersEval_lt_one (hF : IsFunctionField k F)
+    {P : Place k F} {y : F'} (hy : F⟮y⟯ = ⊤) {φ : P.integers[X]}
+    (hmin : φ.map (algebraMap P.integers F) = minpoly F y)
+    (hsq : Squarefree (φ.map (IsLocalRing.residue P.integers))) {g : P.integers[X]}
+    (hirr : Irreducible (g.map (IsLocalRing.residue P.integers)))
+    {P' : Place k' F'} (hP' : P'.restrict k F = P)
+    (hv : P'.valuation (P.integersEval y g) < 1) :
+    relativeDegree k F P' = (g.map (IsLocalRing.residue P.integers)).natDegree :=
+  (relativeDegree_eq_and_unique_of_valuation_integersEval_lt_one hF hy hmin hsq hirr hP' hv).1
+
+/-- **Kummer's theorem at a place of separable reduction.**  Let `y` generate `F'` over `F`, and
+let `φ ∈ 𝒪_P[X]` be monic, with image in `F[X]` the minimal polynomial of `y` and with
+**separable** reduction modulo `P`.  Then every irreducible factor `γ` of that reduction is
+attained by a place `P'` of `F' / k'` over `P` of relative degree exactly `deg γ`, whose residue
+field is separable over `F_P`: it is generated by the residue of `y`, a root of `γ`.
+
+For the place at which a lift of `γ` vanishes at `y`, see
+`TauCeti.Place.existsUnique_restrict_eq_and_valuation_integersEval_lt_one`. -/
+theorem exists_restrict_eq_relativeDegree_eq_and_isSeparable (hF : IsFunctionField k F)
+    (P : Place k F) {y : F'} (hy : F⟮y⟯ = ⊤) {φ : P.integers[X]}
+    (hmin : φ.map (algebraMap P.integers F) = minpoly F y)
+    (hsep : (φ.map (IsLocalRing.residue P.integers)).Separable) {γ : P.ResidueField[X]}
+    (hirr : Irreducible γ)
+    (hdvd : γ ∣ φ.map (IsLocalRing.residue P.integers)) :
+    ∃ P' : Place k' F', P'.restrict k F = P ∧ relativeDegree k F P' = γ.natDegree ∧
+      Algebra.IsSeparable (P'.restrict k F).ResidueField P'.ResidueField := by
+  obtain ⟨g, rfl⟩ := Polynomial.map_surjective (IsLocalRing.residue P.integers)
+    IsLocalRing.residue_surjective γ
+  obtain ⟨P', rfl, hv, -⟩ := exists_restrict_eq_of_irreducible_map_residue (k' := k') hF P y
+    hmin hirr hdvd
+  have hrel := relativeDegree_eq_of_valuation_integersEval_lt_one hF hy hmin hsep.squarefree hirr
+    rfl hv
+  exact ⟨P', rfl, hrel, isSeparable_residueField_of_relativeDegree_eq k F P'
+    (mem_integers_of_map_eq_minpoly rfl hmin) hirr (hsep.of_dvd hdvd) hv hrel⟩
 
 end DistinctFactors
 

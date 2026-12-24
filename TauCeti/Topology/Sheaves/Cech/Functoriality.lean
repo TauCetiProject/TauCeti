@@ -15,7 +15,9 @@ For a continuous map `f : X ⟶ Y` and a presheaf morphism `P ⟶ f_* Q`, the fi
 pullbacks induce a map from the Čech cohomology of `P` on `Y` to that of `Q` on `X`.
 The target uses its own point-neighborhood cover system, not the inverse images of a
 cofinal system on `Y` (which need not be cofinal on `X`). The map is characterized on
-every small open cover and is natural in the coefficient morphism. It is functorial in the map:
+every small open cover, also after refining the inverse-image cover
+(`TopCat.Hom.toCechCohomology_app_comp_cechCohomologyPullback_of_refinement`), and is natural in
+the coefficient morphism. It is functorial in the map:
 the pullback along the identity is the identity (`TopCat.Hom.cechCohomologyPullback_id`), and the
 pullback along `f ≫ g` is the pullback along `g` followed by the pullback along `f`
 (`TopCat.Hom.cechCohomologyPullback_comp`). For presheaves of modules,
@@ -119,6 +121,20 @@ theorem toCechCohomology_app_comp_cechCohomologyPullback {ι : Type u}
     NatTrans.comp_app, Category.assoc, cechCohomologyι_app_comp_cechCohomologyPullback,
     cechComplexHomologyMap_app]
   exact cechPullbackLeg_refinement f n α φ hU V.isOpenCover
+
+/-- Pullback commutes with the structure maps of a small open cover `U` of `Y` and of any small
+open cover `W` of `X` refining the inverse-image cover `f⁻¹ U`: on the covers it is the fixed-cover
+pullback followed by the refinement `φ`. -/
+@[reassoc]
+theorem toCechCohomology_app_comp_cechCohomologyPullback_of_refinement {ι ν : Type u}
+    {U : ι → Opens Y} (hU : IsOpenCover U) {W : ν → Opens X} (hW : IsOpenCover W)
+    (φ : FormalCoproduct.mk ν W ⟶ FormalCoproduct.mk ι fun i ↦ (Opens.map f).obj (U i)) :
+    (TauCeti.Topology.toCechCohomology A n U hU).app P ≫ cechCohomologyPullback f n α =
+      HomologicalComplex.homologyMap (Functor.cechComplexPullbackAlong (Opens.map f) U Q
+        (fun _ _ ↦ inferInstance) α ≫ cechComplexMap Q φ) n ≫
+        (TauCeti.Topology.toCechCohomology A n W hW).app Q := by
+  rw [toCechCohomology_app_comp_cechCohomologyPullback, HomologicalComplex.homologyMap_comp,
+    Category.assoc, homologyMap_cechComplexMap_comp_toCechCohomology_app A n φ (hU.comap f.hom)]
 
 /-- A commutative square of coefficient morphisms induces a commutative square on
 cover-colimit Čech cohomology. -/

@@ -40,7 +40,8 @@ subspace of `𝔭`. Without nondegeneracy the sum can be larger: `𝔰𝔩₂(�
 it has real rank `0`.
 
 That every choice attains the supremum (conjugacy of the maximal abelian subspaces and of the
-Cartan involutions) is not proved here.
+Cartan involutions) is `LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank`, in
+`TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.RealRank`.
 
 ## Main definitions
 
@@ -58,11 +59,14 @@ Cartan involutions) is not proved here.
   real rank is attained.
 * `LieAlgebra.realRank_eq_zero_of_forall_not_isCartanInvolution`: without a Cartan involution the
   real rank is `0`.
+* `LieAlgebra.realRank_eq_zero_of_isLieAbelian`: an abelian Lie algebra has real rank `0`.
 * `LieAlgebra.realRank_congr`: the real rank is invariant under isomorphism.
 * `LieAlgebra.realRank_eq_zero_of_killingForm_neg`: a real Lie algebra with negative definite
   Killing form (a compact one) has real rank `0`.
 * `LieAlgebra.realRank_eq_zero_iff_of_isCartanInvolution`: given a Cartan involution, the real
   rank is `0` exactly when the Killing form is negative definite.
+* `LieAlgebra.realRank_eq_zero_iff`: a real Lie algebra with nondegenerate Killing form has real
+  rank `0` exactly when the Killing form is negative definite.
 * `LieAlgebra.realRank_prod_le`: the real rank of a product is at most the sum of the real ranks.
 * `LieAlgebra.realRank_prod`: the real rank is additive over products of real Lie algebras with
   nondegenerate Killing form.
@@ -148,6 +152,12 @@ theorem realRank_eq_zero_of_forall_not_isCartanInvolution
 theorem realRank_eq_zero_of_not_isSemisimple (h : ¬ IsSemisimple ℝ L) : realRank L = 0 :=
   realRank_eq_zero_of_forall_not_isCartanInvolution fun _ hθ ↦ h hθ.isSemisimple
 
+/-- An abelian real Lie algebra has real rank `0`: if it is nonzero, it is not semisimple. -/
+theorem realRank_eq_zero_of_isLieAbelian [IsLieAbelian L] : realRank L = 0 := by
+  cases subsingleton_or_nontrivial L
+  · exact Nat.eq_zero_of_le_zero (realRank_le_finrank.trans finrank_zero_of_subsingleton.le)
+  · exact realRank_eq_zero_of_forall_not_isCartanInvolution fun _ hθ ↦ hθ.not_isLieAbelian ‹_›
+
 /-- The values in the supremum defining the real rank only grow under an isomorphism. -/
 private theorem subset_of_equiv {L' : Type*} [LieRing L'] [LieAlgebra ℝ L'] (e : L ≃ₗ⁅ℝ⁆ L') :
     realRankSet L ⊆ realRankSet L' := by
@@ -181,6 +191,13 @@ theorem realRank_eq_zero_iff_of_isCartanInvolution {θ : L ≃ₗ⁅ℝ⁆ L} (h
   rw [Submodule.finrank_eq_zero] at h𝔞0
   rw [h𝔞0] at hx𝔞
   exact hx𝔞
+
+/-- **Real rank zero is compactness.** A real Lie algebra with nondegenerate Killing form has real
+rank `0` exactly when its Killing form is negative definite. -/
+theorem realRank_eq_zero_iff [IsKilling ℝ L] :
+    realRank L = 0 ↔ ∀ x : L, x ≠ 0 → killingForm ℝ L x x < 0 :=
+  let ⟨_, hθ⟩ := TauCeti.exists_isCartanInvolution L
+  realRank_eq_zero_iff_of_isCartanInvolution hθ
 
 /-! ### Products -/
 

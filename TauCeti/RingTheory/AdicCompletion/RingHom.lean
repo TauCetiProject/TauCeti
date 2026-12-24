@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 
+import Mathlib.LinearAlgebra.SModEq.Pow
 import TauCeti.RingTheory.Ideal.Maps
 
 /-!
@@ -25,6 +26,12 @@ the maximal ideal (`IsLocalRing.maximalIdeal_comap`), and by Krull's intersectio
 Noetherian local ring is Hausdorff for its maximal ideal. For instance, the germs of holomorphic
 functions at a point of `ℂⁿ` agree with polynomials to every finite order, so a local homomorphism
 out of this ring of germs into a Noetherian local ring is determined by its values on polynomials.
+
+If instead every element of `B` is a `q`-th power modulo an element `ϖ`, and `q ∈ J`, then two ring
+homomorphisms `B →+* T` with the same value in `J` at `ϖ` are equal as soon as they agree modulo `J`
+(`IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul`), since raising to the `q`-th power improves
+congruences modulo powers of `J`. This applies to lifts `B` of perfect rings of characteristic `p`,
+such as rings of Witt vectors.
 -/
 
 public section
@@ -44,3 +51,23 @@ theorem IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow {R B T : Type*} [Se
         sub_sub_sub_cancel_right]
     rw [Ideal.Quotient.eq, hdiff]
     exact sub_mem (Ideal.map_mem_pow_of_le_comap g hg hr) (Ideal.map_mem_pow_of_le_comap h hh hr)
+
+/-- **Ring homomorphisms are determined by their reductions when `q`-th powers are residually
+surjective.** Let every element of `B` be a `q`-th power modulo `ϖ`, and let `T` be `J`-adically
+Hausdorff with `q ∈ J`. Two ring homomorphisms `B →+* T` which send `ϖ` to the same element of `J`
+and agree modulo `J` are equal. -/
+theorem IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul {B T : Type*} [CommRing B]
+    [CommRing T] {J : Ideal T} [IsHausdorff J T] {q : ℕ} (hq : (q : T) ∈ J) {ϖ : B}
+    (hB : ∀ b, ∃ c d, b = c ^ q + ϖ * d) {g h : B →+* T} (hg : g ϖ ∈ J) (hϖ : g ϖ = h ϖ)
+    (H : (Ideal.Quotient.mk J).comp g = (Ideal.Quotient.mk J).comp h) : g = h := by
+  have key (m : ℕ) (b : B) : g b ≡ h b [SMOD J ^ (m + 1)] := by
+    induction m generalizing b with
+    | zero => simpa [SModEq.idealQuotientMk] using RingHom.congr_fun H b
+    | succ m ih =>
+      obtain ⟨c, d, rfl⟩ := hB b
+      rw [map_add, map_add, map_pow, map_pow, map_mul, map_mul, ← hϖ]
+      refine ((ih c).pow_add_one hq m.succ_ne_zero).add ?_
+      rw [SModEq.sub_mem, ← mul_sub, pow_succ']
+      exact Ideal.mul_mem_mul hg (SModEq.sub_mem.1 (ih d))
+  exact RingHom.coe_inj <| IsHausdorff.funext' J fun m b ↦
+    SModEq.idealQuotientMk.1 ((key m b).mono (Ideal.pow_le_pow_right m.le_succ))

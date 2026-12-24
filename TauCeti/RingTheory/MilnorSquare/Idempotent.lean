@@ -21,7 +21,20 @@ once the changes of basis are given.
 
 The usual lift of `diag(u,u⁻¹)` along the first leg takes `Y = 1`. Allowing both bases to vary
 also recovers the patch from an idempotent trivialized at both endpoints, as needed for
-Mayer–Vietoris exactness.
+Mayer–Vietoris exactness. Changes of basis with transition `diag(u,u⁻¹)` exist for every `u` as
+soon as one leg is surjective, and a morphism of squares carries the idempotent of `X` and `Y` to
+the idempotent of their images.
+
+## Main definitions
+
+* `RingHom.milnorIdempotent`: the glued idempotent.
+* `RingHom.patchedSubgroupEquivRangeMilnorIdempotent`: its image is the patch `M(u)`.
+
+## Main results
+
+* `RingHom.exists_unitsMap_eq_mul_fromBlocksGL_inv`: changes of basis with transition
+  `diag(u,u⁻¹)` exist when one leg is surjective.
+* `RingHom.milnorIdempotent_map_pullbackMap`: naturality in morphisms of squares.
 
 ## References
 
@@ -72,6 +85,21 @@ theorem map_conj_fromBlocks_one_zero_eq_iff :
     rw [h, _root_.mul_inv_rev, Units.val_mul, Units.val_mul, mul_assoc _ _ e, hc]
     simp only [mul_assoc, Units.mul_inv_cancel_left]
 
+variable {π₁ π₂} in
+/-- With one surjective leg, every `u ∈ GLₙ(Q)` admits changes of basis over the endpoints with
+transition matrix `diag(u,u⁻¹)`: the elementary matrix `diag(u,u⁻¹)` lifts along that leg. -/
+theorem exists_unitsMap_eq_mul_fromBlocksGL_inv
+    (h : Function.Surjective π₁ ∨ Function.Surjective π₂) (u : GL n Q) :
+    ∃ (X : GL (n ⊕ n) A₁) (Y : GL (n ⊕ n) A₂), Units.map π₁.mapMatrix.toMonoidHom X =
+      Units.map π₂.mapMatrix.toMonoidHom Y * fromBlocksGL (u, u⁻¹) := by
+  rcases h with h₁ | h₂
+  · obtain ⟨X, -, hX⟩ :=
+      π₁.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq_fromBlocksGL_inv h₁ u
+    exact ⟨X, 1, by rw [map_one, one_mul, hX]⟩
+  · obtain ⟨Y, -, hY⟩ :=
+      π₂.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq_fromBlocksGL_inv h₂ u
+    exact ⟨1, Y⁻¹, by rw [map_one, map_inv, hY, inv_mul_cancel]⟩
+
 variable {π₁ π₂ X Y} {u : GL n Q} {v : GL m Q}
   (h : Units.map π₁.mapMatrix.toMonoidHom X =
     Units.map π₂.mapMatrix.toMonoidHom Y * fromBlocksGL (u, v))
@@ -98,6 +126,50 @@ theorem milnorIdempotent_map_snd :
       Y.val * fromBlocks 1 0 0 0 * Y⁻¹.val := by
   ext i j
   simp [milnorIdempotent]
+
+section Naturality
+
+variable {A₁' A₂' Q' : Type*} [Ring A₁'] [Ring A₂'] [Ring Q']
+  {π₁' : A₁' →+* Q'} {π₂' : A₂' →+* Q'}
+
+/-- A morphism of squares carries changes of basis with transition matrix `diag(u,v)` to changes
+of basis whose transition matrix is the image of `diag(u,v)`. -/
+theorem unitsMap_eq_mul_fromBlocksGL_map (φ₁ : A₁ →+* A₁') (φ₂ : A₂ →+* A₂') (ψ : Q →+* Q')
+    (h₁ : π₁'.comp φ₁ = ψ.comp π₁) (h₂ : π₂'.comp φ₂ = ψ.comp π₂)
+    (h : Units.map π₁.mapMatrix.toMonoidHom X =
+      Units.map π₂.mapMatrix.toMonoidHom Y * fromBlocksGL (u, v)) :
+    Units.map π₁'.mapMatrix.toMonoidHom (Units.map φ₁.mapMatrix.toMonoidHom X) =
+      Units.map π₂'.mapMatrix.toMonoidHom (Units.map φ₂.mapMatrix.toMonoidHom Y) *
+        fromBlocksGL (Units.map ψ.mapMatrix.toMonoidHom u,
+          Units.map ψ.mapMatrix.toMonoidHom v) := by
+  have e₁ (i j) : π₁' (φ₁ (X.val i j)) = ψ (π₁ (X.val i j)) := DFunLike.congr_fun h₁ _
+  have e₂ (i j) : π₂' (φ₂ (Y.val i j)) = ψ (π₂ (Y.val i j)) := DFunLike.congr_fun h₂ _
+  have := congrArg (Units.map ψ.mapMatrix.toMonoidHom) h
+  rw [map_mul] at this
+  convert this using 1
+  · ext i j; simp [e₁]
+  · congr 1
+    · ext i j; simp [e₂]
+    · ext (i | i) (j | j) <;> simp
+
+/-- **Naturality of the Milnor idempotent**: the map of fibre products induced by a morphism of
+squares carries the idempotent of the changes of basis `X` and `Y` to that of their images. -/
+theorem milnorIdempotent_map_pullbackMap (φ₁ : A₁ →+* A₁') (φ₂ : A₂ →+* A₂') (ψ : Q →+* Q')
+    (h₁ : π₁'.comp φ₁ = ψ.comp π₁) (h₂ : π₂'.comp φ₂ = ψ.comp π₂)
+    (h : Units.map π₁.mapMatrix.toMonoidHom X =
+      Units.map π₂.mapMatrix.toMonoidHom Y * fromBlocksGL (u, v)) :
+    (milnorIdempotent π₁ π₂ h).map (π₁.pullbackMap π₂ π₁' π₂' φ₁ φ₂ ψ h₁ h₂) =
+      milnorIdempotent π₁' π₂' (unitsMap_eq_mul_fromBlocksGL_map φ₁ φ₂ ψ h₁ h₂ h) := by
+  -- Compare the two projections: both sides are conjugates of `diag(1,0)`.
+  apply matrix_pullback_ext
+  · rw [milnorIdempotent_map_fst, Matrix.map_map, ← coe_comp, pullbackFst_comp_pullbackMap,
+      coe_comp, ← Matrix.map_map, milnorIdempotent_map_fst]
+    simp [Matrix.map_mul, fromBlocks_map, ← map_inv]
+  · rw [milnorIdempotent_map_snd, Matrix.map_map, ← coe_comp, pullbackSnd_comp_pullbackMap,
+      coe_comp, ← Matrix.map_map, milnorIdempotent_map_snd]
+    simp [Matrix.map_mul, fromBlocks_map, ← map_inv]
+
+end Naturality
 
 /-- The two conjugate projections give an idempotent over the fibre product. -/
 theorem isIdempotentElem_milnorIdempotent : IsIdempotentElem (milnorIdempotent π₁ π₂ h) := by

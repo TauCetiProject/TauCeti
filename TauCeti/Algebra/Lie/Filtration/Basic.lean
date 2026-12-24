@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Abelian
 public import TauCeti.Algebra.Lie.LowerCentralSeries
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Descending Lie algebra filtrations
@@ -25,6 +26,8 @@ filtration with full layers in degrees zero and one, using `TauCeti.lie_lowerCen
 filtrations with a full degree-one layer, so that a filtration with a full degree-one layer and
 `F.layer (s + 1) = ⊥` makes the Lie algebra nilpotent of class at most `s`
 (`TauCeti.LieFiltration.lowerCentralSeries_eq_bot_of_layer_eq_bot`).
+In a filtration indexed by `ℤ` with a full and a vanishing layer, the elements of the layers of
+positive index are `ad`-nilpotent (`TauCeti.LieFiltration.isNilpotent_ad_of_mem_layer`).
 -/
 
 public section
@@ -105,6 +108,37 @@ def layerLieIdeal {I : Type*} [Preorder I] [AddZeroClass I]
     (F : LieFiltration I R L) (h0 : F.layer 0 = ⊤) (i : I) {x : L} :
     x ∈ F.layerLieIdeal h0 i ↔ x ∈ F.layer i := by
   rw [← LieSubmodule.mem_toSubmodule, layerLieIdeal_toSubmodule]
+
+/-- If `x` lies in layer `i` and `y` in layer `j`, then `(ad x) ^ n y` lies in layer
+`n • i + j`. -/
+theorem ad_pow_apply_mem_layer {I : Type*} [Preorder I] [AddMonoid I] (F : LieFiltration I R L)
+    {i j : I} {x y : L} (hx : x ∈ F.layer i) (hy : y ∈ F.layer j) (n : ℕ) :
+    (LieAlgebra.ad R L x ^ n) y ∈ F.layer (n • i + j) := by
+  induction n with
+  | zero => simpa using hy
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, LieAlgebra.ad_apply, succ_nsmul', add_assoc]
+    exact F.lie_mem hx ih
+
+/-- If layer `j` is the whole algebra and layer `k` vanishes, then every `x` in layer `i` satisfies
+`(ad x) ^ n = 0` as soon as `k ≤ n • i + j`. -/
+theorem ad_pow_eq_zero_of_mem_layer {I : Type*} [Preorder I] [AddMonoid I]
+    (F : LieFiltration I R L) {i j k : I} {x : L} (hx : x ∈ F.layer i) (hj : F.layer j = ⊤)
+    (hk : F.layer k = ⊥) {n : ℕ} (hn : k ≤ n • i + j) : LieAlgebra.ad R L x ^ n = 0 := by
+  ext y
+  have h := F.antitone hn (F.ad_pow_apply_mem_layer hx (hj ▸ Submodule.mem_top (x := y)) n)
+  rwa [hk, Submodule.mem_bot] at h
+
+/-- In a filtration indexed by `ℤ` that has a full and a vanishing layer, every element of a layer
+of positive index is `ad`-nilpotent, over every base ring `S` of the Lie algebra. -/
+theorem isNilpotent_ad_of_mem_layer (S : Type*) [CommRing S] [LieAlgebra S L]
+    (F : LieFiltration ℤ R L) {i j k : ℤ} (hi : 0 < i) {x : L} (hx : x ∈ F.layer i)
+    (hj : F.layer j = ⊤) (hk : F.layer k = ⊥) : IsNilpotent (LieAlgebra.ad S L x) := by
+  refine ⟨(k - j).toNat, LinearMap.ext fun y ↦ ?_⟩
+  rw [ad_pow_apply_eq_ad_pow_apply S R, F.ad_pow_eq_zero_of_mem_layer hx hj hk ?_,
+    LinearMap.zero_apply, LinearMap.zero_apply]
+  rw [nsmul_eq_mul]
+  nlinarith [Int.self_le_toNat (k - j)]
 
 /-- A natural-number filtration whose degree-one layer is the whole algebra also has a full
 degree-zero layer, so `layerLieIdeal` applies to it. -/

@@ -76,8 +76,10 @@ theorem apply_katzProjector_succ (N : Module.End R M) (D : Derivation R A A)
 /-- The Taylor projector sends a section killed by `N ^ p` to a horizontal section. -/
 theorem apply_katzProjector_eq_zero (N : Module.End R M) (D : Derivation R A A)
     (hN : ∀ a m, N (a • m) = a • N m + D a • m) {x : A} (hx : D x = 1)
-    {p : ℕ} (hp : 0 < p) (hfac : IsUnit ((p - 1)! : A)) (m : M) (hpow : (N ^ p) m = 0) :
+    {p : ℕ} (hfac : IsUnit ((p - 1)! : A)) (m : M) (hpow : (N ^ p) m = 0) :
     N (N.katzProjector x p m) = 0 := by
+  obtain rfl | hp := p.eq_zero_or_pos
+  · simp [katzProjector_apply]
   have h := N.apply_katzProjector_succ D hN hx m hfac
   rw [Nat.sub_add_cancel hp, hpow, smul_zero] at h
   exact h
@@ -137,14 +139,17 @@ theorem katzProjector_apply_of_apply_eq_zero (N : Module.End R M) (x : A) {p : �
 /-- The Taylor projector is a projection onto the kernel of the nilpotent covariant derivative. -/
 theorem isProj_katzProjector (N : Module.End R M) (D : Derivation R A A)
     (hN : ∀ a m, N (a • m) = a • N m + D a • m) {x : A} (hx : D x = 1)
-    {p : ℕ} (hp : 0 < p) (hfac : IsUnit ((p - 1)! : A)) (hpow : N ^ p = 0) :
+    {p : ℕ} (hfac : IsUnit ((p - 1)! : A)) (hpow : N ^ p = 0) :
     LinearMap.IsProj (LinearMap.ker N) (N.katzProjector x p) := by
   constructor
   · intro m
     rw [LinearMap.mem_ker]
-    exact N.apply_katzProjector_eq_zero D hN hx hp hfac m (by simp [hpow])
+    exact N.apply_katzProjector_eq_zero D hN hx hfac m (by simp [hpow])
   · intro m hm
-    exact N.katzProjector_apply_of_apply_eq_zero x hp (LinearMap.mem_ker.mp hm)
+    obtain rfl | hp := p.eq_zero_or_pos
+    · have hm₀ : m = 0 := by simpa using LinearMap.congr_fun hpow m
+      simp [hm₀]
+    · exact N.katzProjector_apply_of_apply_eq_zero x hp (LinearMap.mem_ker.mp hm)
 
 /-- A covariant derivative commuting with `N` and whose symbol annihilates the coordinate `x`
 commutes with the Taylor projector. -/
