@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Hull
 public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.Frame.Basic
 
 /-!
 # The modern Hopfield network: energy, update and energy descent
@@ -18,15 +19,17 @@ The modern (continuous) Hopfield network of Ramsauer et al. stores finitely many
 moved to the average of the patterns weighted by the softmax of the similarities `⟪X j, ξ⟫`:
 `f(ξ) = ∑ j, p j • X j` with `p j = exp (β ⟪X j, ξ⟫) / ∑ k, exp (β ⟪X k, ξ⟫)`. Its energy is
 `E(ξ) = -β⁻¹ log ∑ j, exp (β ⟪X j, ξ⟫) + ‖ξ‖² / 2 + β⁻¹ log N + M² / 2`, where `N` is the number
-of patterns and `M` the largest pattern norm.
+of patterns and `M` the largest pattern norm. With no patterns the update and `M` are `0`.
 
 The log-sum-exp term is Tau Ceti's soft maximum `TauCeti.softMaximum` at the vector of
 similarities `TauCeti.patternScores X ξ`, and the weights `p j` are its soft weights
-`TauCeti.softWeight`, so the update is the gradient of the log-sum-exp term. This file proves:
+`TauCeti.softWeight`, so for `β ≠ 0` the update is the gradient of the log-sum-exp term. This file
+proves:
 
 * `TauCeti.sq_norm_sub_patternRadius_div_two_le_modernEnergy`: the energy is at least
   `(‖ξ‖ - M)² / 2`, in particular nonnegative (`TauCeti.modernEnergy_nonneg`);
-* `TauCeti.modernUpdate_mem_convexHull`: the update lies in the convex hull of the patterns;
+* `TauCeti.modernUpdate_mem_convexHull`: with at least one pattern the update lies in the convex
+  hull of the patterns (with none it is `0`, `TauCeti.modernUpdate_of_isEmpty`);
 * `TauCeti.hasFDerivAt_modernEnergy`: for `β ≠ 0` the energy has derivative
   `v ↦ ⟪ξ - f ξ, v⟫`, so the fixed points of the update are exactly the stationary points of the
   energy (`TauCeti.fderiv_modernEnergy_eq_zero_iff`);
@@ -81,14 +84,18 @@ section Scores
 variable (X : ι → E)
 
 /-- The similarities `⟪X j, ξ⟫` of a state `ξ` with the patterns `X j`, as a continuous linear
-map from states to the Euclidean space of score vectors. -/
-def patternScores : E →L[ℝ] EuclideanSpace ℝ ι :=
-  (EuclideanSpace.equiv ι ℝ).symm.toContinuousLinearMap.comp
-    (ContinuousLinearMap.pi fun j ↦ innerSL ℝ (X j))
+map from states to the Euclidean space of score vectors: the analysis map
+`TauCeti.analysisMap ℝ X` of the family of patterns, which is continuous. -/
+def patternScores : E →L[ℝ] EuclideanSpace ℝ ι where
+  toLinearMap := analysisMap ℝ X
+  cont := (PiLp.continuous_toLp 2 _).comp (f := fun ξ ↦ WithLp.ofLp (analysisMap ℝ X ξ))
+    (continuous_pi fun j ↦ by
+      simp only [analysisMap_apply]
+      fun_prop)
 
 /-- The `j`-th score of `ξ` is its inner product with the `j`-th pattern. -/
-@[simp] lemma patternScores_apply (ξ : E) (j : ι) : patternScores X ξ j = ⟪X j, ξ⟫ := by
-  simp [patternScores]
+@[simp] lemma patternScores_apply (ξ : E) (j : ι) : patternScores X ξ j = ⟪X j, ξ⟫ :=
+  analysisMap_apply X ξ j
 
 end Scores
 
@@ -114,17 +121,6 @@ lemma modernEnergy_def (ξ : E) :
 
 lemma modernUpdate_def (ξ : E) :
     modernUpdate X β ξ = ∑ j, softWeight β (patternScores X ξ) j • X j := (rfl)
-
-/-- The log-sum-exp term of the energy in terms of the similarities. -/
-lemma softMaximum_patternScores (ξ : E) :
-    softMaximum β (patternScores X ξ) = Real.log (∑ j, Real.exp (β * ⟪X j, ξ⟫)) / β := by
-  simp [softMaximum_def, expPartition_def]
-
-/-- The weight of the `j`-th pattern in the update: the softmax of the scaled similarities. -/
-lemma softWeight_patternScores (ξ : E) (j : ι) :
-    softWeight β (patternScores X ξ) j =
-      Real.exp (β * ⟪X j, ξ⟫) / ∑ k, Real.exp (β * ⟪X k, ξ⟫) := by
-  simp [softWeight_def, expPartition_def]
 
 /-- With no patterns the update is `0`. -/
 @[simp] lemma modernUpdate_of_isEmpty [IsEmpty ι] (ξ : E) : modernUpdate X β ξ = 0 := by
