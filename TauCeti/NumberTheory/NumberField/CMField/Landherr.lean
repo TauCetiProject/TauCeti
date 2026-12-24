@@ -6,74 +6,45 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
-import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.NumberTheory.NumberField.CMField.SumTwoSquares
 import TauCeti.LinearAlgebra.Matrix.RowCol
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
-import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 import TauCeti.RingTheory.Valuation.Pair.Star
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.NumberTheory.NumberField.CMField.HasseRepresentation
 import TauCeti.LinearAlgebra.Matrix.Hermitian.Diagonalization
 
 /-!
-# A Hasse principle for representing `1` by a hermitian form, and Landherr's theorem
+# Landherr's theorem in matrix form
 
-Let `E` be a CM field containing a primitive fourth and a primitive seventh root of unity, and
-`K` a hermitian matrix over `E`, not necessarily invertible. If `K` represents `1` over the adeles
-of `E`, that is `z* K z = 1` for a vector `z` over `𝔸_∞ × 𝔸_f`, then `K` represents `1` over `E`.
-
-The proof follows Landherr's argument for a binary form. Strong approximation gives a vector `u`
-over `E` whose value `p = u* K u` is totally positive, and then a vector `v` whose value
-`q = v* K v` is a unit at every finite place where `p` is not. At each finite place of the maximal
-totally real subfield `E⁺`, one of `p` and `q` is then a unit, hence a sum of two squares, and the
-binary hermitian form `⟨p, u* K v; v* K u, q⟩` represents `1` over `E`.
-
-Landherr's theorem in matrix form follows: if `X* J X = diag(d)` for nonzero self-adjoint `d_i ∈ E`
-and a square matrix `X` over `𝔸_∞ × 𝔸_f`, then `A* J A = diag(d)` for a square matrix `A` over
-`E`. One column at a time, the Hasse principle gives a rational `w` with `w* J w = d_j`, and an
-adelic shear of `X` frames the orthogonal complement of `w`. Its coefficients `a` and
-`b = 1 + σ a` satisfy `d_j conj a * a = d_j⁻¹ conj b * b`: they come from an equal-norm pair
-`conj a₀ * a₀ = conj b * b` with `b = 1 + σ d_j⁻¹ a₀`, through `a = d_j⁻¹ a₀`. The equal-norm pairs
-come from the valuation pairs of both adelic components
+Let `E` be a CM field. If `X* J X = diag(d)` for nonzero self-adjoint `d_i ∈ E` and a square matrix
+`X` over `𝔸_∞ × 𝔸_f`, then `A* J A = diag(d)` for a square matrix `A` over `E`. One column at a
+time, the Hasse principle for representing `1`
+(`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one`) gives a rational `w` with
+`w* J w = d_j`, and an adelic shear of `X` frames the orthogonal complement of `w`. Its
+coefficients `a` and `b = 1 + σ a` satisfy `d_j conj a * a = d_j⁻¹ conj b * b`: they come from an
+equal-norm pair `conj a₀ * a₀ = conj b * b` with `b = 1 + σ d_j⁻¹ a₀`, through `a = d_j⁻¹ a₀`. The
+equal-norm pairs come from the valuation pairs of both adelic components
 (`Subring.IsValuationPair.exists_one_add_mul_eq_and_star_mul_self_eq`).
 
-The Hasse principle for representing `1` holds over every CM field `E : Type`, with a different
-proof through the Hasse–Minkowski theorem and the Hasse norm theorem
-(`NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one`); with it, the matrix form of
-Landherr's theorem holds over every such field, for `diag(d)`
-(`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint`) and, after a
-rational diagonalisation
-(`Matrix.IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal`), for every invertible
-hermitian matrix (`NumberField.IsCMField.exists_conjTranspose_mul_mul_eq`). The versions with roots
-of unity are kept for CM fields in any universe. The roots of unity make `E / E⁺` unramified at
-every finite place (`NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`), so that at a
-finite place of `E⁺` where `p` or `q` is a unit it is a sum of two squares
-(`NumberField.IsCMField.exists_sq_add_sq_or_of_isPrimitiveRoot`); at a finite place that ramifies
-in `E` a unit need not be a norm from `E`, and this argument does not apply.
+After a rational diagonalisation
+(`Matrix.IsHermitian.exists_isUnit_and_conjTranspose_mul_mul_eq_diagonal`), the same holds for
+every invertible hermitian matrix in place of `diag(d)`.
 
 ## Main results
 
-* `NumberField.IsCMField.exists_star_dotProduct_mulVec_eq_one_of_isPrimitiveRoot`: the Hasse
-  principle for representing `1`, with roots of unity.
 * `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal`: a matrix that is adelically
-  equivalent to `diag(s)` is rationally equivalent to it.
-* `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint`: the same over
-  every CM field `E : Type`, for `diag(d)` with `d` nonzero and self-adjoint.
-* `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq`: **Landherr's theorem in matrix form**
-  over every CM field `E : Type`: invertible hermitian matrices congruent over the adeles are
-  congruent over `E`.
+  equivalent to `diag(d)`, for `d` nonzero and self-adjoint, is rationally equivalent to it.
+* `NumberField.IsCMField.exists_conjTranspose_mul_mul_eq`: **Landherr's theorem in matrix form**:
+  invertible hermitian matrices congruent over the adeles are congruent over `E`.
 
 ## Provenance
 
-Adapted from `New.Core.exists_form_eq_one`, `New.Core.conjTranspose_one_add_mul_mul_self`,
+Adapted from `New.Core.conjTranspose_one_add_mul_mul_self`,
 `New.Core.exists_gram_eq_gram_compl_add_single` and `New.Core.exists_rat_frame_of_adelic` in
 [grh-lean’s Landherr file at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Landherr.lean)
-(Apache 2.0, Copyright 2026 Anthropic, PBC). The strong approximation step and the
-sum-of-two-squares step are `NumberField.IsCMField.CompletionsAt.exists_re_pos_and_valuation_eq_one`
-and `IsPrimitiveRoot.exists_hermitian_eq_one`.
+(Apache 2.0, Copyright 2026 Anthropic, PBC), where the field contains a primitive `5040`-th root of
+unity.
 
 ## References
 
@@ -248,53 +219,6 @@ namespace NumberField.IsCMField
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
-local notation3 "E⁺" => maximalRealSubfield E
-
-/-- **The Hasse principle for representing `1`.** Let `E` be a CM field containing a primitive
-fourth and a primitive seventh root of unity, and `K` a hermitian matrix over `E`, not necessarily
-invertible. If `z* K z = 1` for a vector `z` over the adeles `𝔸_∞ × 𝔸_f` of `E`, then `u* K u = 1`
-for a vector `u` over `E`. -/
-theorem exists_star_dotProduct_mulVec_eq_one_of_isPrimitiveRoot {ζ₄ ζ₇ : E}
-    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {n : Type*} [Fintype n]
-    {K : Matrix n n E} (hK : K.IsHermitian)
-    {z : n → InfiniteAdeleRing E × 𝔸ᶠ[E]} (hz : star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1) :
-    ∃ u : n → E, star u ⬝ᵥ K *ᵥ u = 1 := by
-  let f (x y : n → E) : E := star x ⬝ᵥ K *ᵥ y
-  have hf_star (x y : n → E) : star (f x y) = f y x := hK.star_dotProduct_mulVec_comm x y
-  have hreal (x : n → E) : f x x ∈ E⁺ :=
-    (complexConj_eq_self_iff E (f x x)).1 (by rw [← star_eq_complexConj, hf_star])
-  -- A value `p` of `K` over `E` that is totally positive.
-  obtain ⟨u, hu_pos, -⟩ := CompletionsAt.exists_re_pos_and_valuation_eq_one_of_adele ∅ K hz
-  let p : E⁺ := ⟨f u u, hreal u⟩
-  have hp : IsTotallyPositive p := IsTotallyPositive.of_forall_re_pos (L := E) hu_pos
-  have hp0 : f u u ≠ 0 := fun h ↦ by
-    simpa [f, h] using hu_pos (Classical.arbitrary _)
-  -- A value `q` of `K` over `E` that is a unit wherever `p` is not.
-  let S : Finset (HeightOneSpectrum (𝓞 E)) := (finite_setOfPred_valuation_ne_one hp0).toFinset
-  obtain ⟨v, -, hv⟩ := CompletionsAt.exists_re_pos_and_valuation_eq_one_of_adele S K hz
-  let q : E⁺ := ⟨f v v, hreal v⟩
-  have hpq (P : HeightOneSpectrum (𝓞 E⁺)) : P.valuation E⁺ p = 1 ∨ P.valuation E⁺ q = 1 := by
-    obtain ⟨Q, hQ, hQP⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 E) P.asIdeal
-    let w : HeightOneSpectrum (𝓞 E) :=
-      ⟨Q, hQ.isPrime, Ideal.ne_bot_of_mem_primesOver P.ne_bot ⟨hQ.isPrime, hQP⟩⟩
-    have : w.asIdeal.LiesOver P.asIdeal := hQP
-    by_cases hw : w.valuation E (f u u) = 1
-    · exact .inl ((valuation_algebraMap_eq_one_iff_of_liesOver P w p).1 hw)
-    · refine .inr ((valuation_algebraMap_eq_one_iff_of_liesOver P w q).1 (hv w (.inl ?_)))
-      simpa [S] using hw
-  -- The binary form `⟨p, f u v; f v u, q⟩` represents `1`.
-  obtain ⟨x, y, hxy⟩ :=
-    h₄.exists_hermitian_eq_one (f u v) hp (exists_sq_add_sq_or_of_isPrimitiveRoot h₄ h₇ hpq)
-  refine ⟨x • u + y • v, ?_⟩
-  have hexp : f (x • u + y • v) (x • u + y • v) = star x * x * f u u + star x * y * f u v +
-      star y * x * star (f u v) + star y * y * f v v := by
-    rw [hf_star]
-    simp only [f, star_add, star_smul, add_dotProduct, dotProduct_add, mulVec_add, mulVec_smul,
-      smul_dotProduct, dotProduct_smul, smul_eq_mul]
-    ring
-  simp only [star_eq_complexConj] at hexp
-  exact hexp.trans hxy
-
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- Over the adeles `𝔸_∞ × 𝔸_f` of a CM field, for every `σ` there are `a` and `b = 1 + σ a` with
@@ -314,76 +238,38 @@ private theorem exists_one_add_mul_eq_and_star_mul_self_eq_adele
       (FiniteAdeleRing.isValuationPair_integralAdeles (𝓞 E) E) (h2.map (RingHom.snd _ _)) σ.2
   exact ⟨(a₁, a₂), (b₁, b₂), Prod.ext h₁ h₂, Prod.ext n₁ n₂⟩
 
-/-- **A matrix adelically equivalent to `diag(d)` is rationally equivalent to it**, for a CM field
-over whose adeles a hermitian matrix represents `1` only if it does over `E` (the hypothesis
-`hrep`). Here `d` is a family of nonzero self-adjoint elements of `E`. -/
-private theorem exists_conjTranspose_mul_mul_eq_diagonal_of_forall
-    (hrep : ∀ K : Matrix n n E, K.IsHermitian → ∀ z : n → InfiniteAdeleRing E × 𝔸ᶠ[E],
-      star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1 → ∃ u : n → E, star u ⬝ᵥ K *ᵥ u = 1)
-    {d : n → E} (hd_star : ∀ i, star (d i) = d i) (hd : ∀ i, d i ≠ 0) {J : Matrix n n E}
-    {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
+/-- **A matrix adelically equivalent to `diag(d)` is rationally equivalent to it.** Let `E` be a
+CM field, `J` a square matrix over `E` and `d` a family of nonzero self-adjoint elements of `E`. If
+`X* J X = diag(d)` for a square matrix `X` over the adeles `𝔸_∞ × 𝔸_f` of `E`, then
+`A* J A = diag(d)` for a square matrix `A` over `E`. -/
+theorem exists_conjTranspose_mul_mul_eq_diagonal {d : n → E} (hd_star : ∀ i, star (d i) = d i)
+    (hd : ∀ i, d i ≠ 0) {J : Matrix n n E} {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
     (hX : Xᴴ * J.map (algebraMap E _) * X = diagonal fun i ↦ algebraMap E _ (d i)) :
     ∃ A : Matrix n n E, Aᴴ * J * A = diagonal d := by
-  -- `J` is hermitian: `X` is invertible, and `diag(d)` is hermitian.
-  have hdu : IsUnit (diagonal fun i ↦ algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E]) (d i)) :=
-    isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i ↦ (hd i).isUnit.map _)
-  have hXu : IsUnit X := isUnit_of_mul_isUnit_right (hX ▸ hdu)
-  have hJ : J.IsHermitian := (isHermitian_map_iff (fun x ↦ algebraMap_star_comm x)
-    (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])).injective).1
-    (hXu.isSelfAdjoint_conjugate_iff'.1 (by
-      rw [star_eq_conjTranspose, hX]
-      exact isHermitian_diagonal_of_self_adjoint _
-        (funext fun i ↦ by rw [Pi.star_apply, ← algebraMap_star_comm, hd_star])))
-  have hrep' (K : Matrix n n E) (hK : Kᴴ = K) (z : Matrix n Unit (InfiniteAdeleRing E × 𝔸ᶠ[E]))
+  -- `J` is hermitian, as `diag(d)` is hermitian and invertible.
+  have hJ : J.IsHermitian :=
+    TauCeti.isHermitian_of_star_mul_map_mul_eq (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E]))
+      (fun x ↦ algebraMap_star_comm x) (isHermitian_diagonal_of_self_adjoint _
+        (funext fun i ↦ by rw [Pi.star_apply, ← algebraMap_star_comm, hd_star]))
+      (isUnit_diagonal.2 (Pi.isUnit_iff.2 fun i ↦ (hd i).isUnit.map _))
+      (by rw [star_eq_conjTranspose]; exact hX)
+  -- A hermitian matrix that represents `1` over the adeles represents `1` over `E`.
+  have hrep (K : Matrix n n E) (hK : Kᴴ = K) (z : Matrix n Unit (InfiniteAdeleRing E × 𝔸ᶠ[E]))
       (hz : zᴴ * K.map (algebraMap E (InfiniteAdeleRing E × 𝔸ᶠ[E])) * z = 1) :
       ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by
     have hz' : replicateCol Unit (fun i ↦ z i ()) = z := Matrix.ext fun _ _ ↦ rfl
     rw [← hz', conjTranspose_replicateCol_mul_mul_replicateCol] at hz
-    obtain ⟨u, hu⟩ := hrep K hK _ (by simpa using congrFun₂ hz () ())
+    obtain ⟨u, hu⟩ := exists_star_dotProduct_mulVec_eq_one hK (by simpa using congrFun₂ hz () ())
     exact ⟨replicateCol Unit u, by
       rw [conjTranspose_replicateCol_mul_mul_replicateCol, hu, one_smul]⟩
-  simpa [← sum_single_eq_diagonal] using exists_conjTranspose_mul_mul_eq_sum_single hrep'
+  simpa [← sum_single_eq_diagonal] using exists_conjTranspose_mul_mul_eq_sum_single hrep
     exists_one_add_mul_eq_and_star_mul_self_eq_adele hd_star hd Finset.univ hJ
     (by simpa [← sum_single_eq_diagonal] using hX)
 
-/-- **A matrix adelically equivalent to `diag(s)` is rationally equivalent to it.** Let `E` be a
-CM field containing a primitive fourth and a primitive seventh root of unity, `J` a square matrix
-over `E` and `s` a sign vector. If `X* J X = diag(s)` for a square matrix `X` over the adeles
-`𝔸_∞ × 𝔸_f` of `E`, then `A* J A = diag(s)` for a square matrix `A` over `E`. -/
-theorem exists_conjTranspose_mul_mul_eq_diagonal {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) (s : n → ℤˣ) {J : Matrix n n E}
-    {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
-    (hX : Xᴴ * J.map (algebraMap E _) * X =
-      diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E × 𝔸ᶠ[E])) :
-    ∃ A : Matrix n n E, Aᴴ * J * A = diagonal fun i ↦ ((s i : ℤ) : E) :=
-  exists_conjTranspose_mul_mul_eq_diagonal_of_forall
-    (fun _ hK _ hz ↦ exists_star_dotProduct_mulVec_eq_one_of_isPrimitiveRoot h₄ h₇ hK hz)
-    (fun i ↦ star_intCast _) (fun i ↦ Int.cast_ne_zero.2 (s i).ne_zero) (by simpa using hX)
-
-end NumberField.IsCMField
-
-namespace NumberField.IsCMField
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
-  [DecidableEq n]
-
-/-- **A matrix adelically equivalent to `diag(d)` is rationally equivalent to it**, over every CM
-field `E : Type`. Let `J` be a square matrix over `E` and `d` a family of nonzero self-adjoint
-elements of `E`. If `X* J X = diag(d)` for a square matrix `X`
-over the adeles `𝔸_∞ × 𝔸_f` of `E`, then `A* J A = diag(d)` for a square matrix `A` over `E`. -/
-theorem exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint {d : n → E}
-    (hd_star : ∀ i, star (d i) = d i) (hd : ∀ i, d i ≠ 0) {J : Matrix n n E}
-    {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
-    (hX : Xᴴ * J.map (algebraMap E _) * X = diagonal fun i ↦ algebraMap E _ (d i)) :
-    ∃ A : Matrix n n E, Aᴴ * J * A = diagonal d :=
-  exists_conjTranspose_mul_mul_eq_diagonal_of_forall
-    (fun _ hK _ hz ↦ exists_star_dotProduct_mulVec_eq_one hK hz) hd_star hd hX
-
-/-- **Landherr's theorem in matrix form**, over every CM field `E : Type`: invertible hermitian
-matrices that are congruent over the adeles are congruent over `E`. If `X* J X = J'` for a square
-matrix `X` over the adeles `𝔸_∞ × 𝔸_f` of `E`, with `J'` hermitian and invertible, then
-`A* J A = J'` for a square matrix `A` over `E`. For CM fields in other universes, see
-`exists_conjTranspose_mul_mul_eq_diagonal`. -/
+/-- **Landherr's theorem in matrix form**: invertible hermitian matrices over a CM field `E` that
+are congruent over the adeles are congruent over `E`. If `X* J X = J'` for a square matrix `X` over
+the adeles `𝔸_∞ × 𝔸_f` of `E`, with `J'` hermitian and invertible, then `A* J A = J'` for a square
+matrix `A` over `E`. -/
 theorem exists_conjTranspose_mul_mul_eq {J J' : Matrix n n E} (hJ' : J'.IsHermitian)
     (hu : IsUnit J') {X : Matrix n n (InfiniteAdeleRing E × 𝔸ᶠ[E])}
     (hX : Xᴴ * J.map (algebraMap E _) * X = J'.map (algebraMap E _)) :
@@ -405,7 +291,7 @@ theorem exists_conjTranspose_mul_mul_eq {J J' : Matrix n n E} (hJ' : J'.IsHermit
       diagonal fun i ↦ algebraMap E R (d i) := by
     rw [← conjTranspose_map _ algebraMap_star_comm, ← Matrix.map_mul, ← Matrix.map_mul, hBd,
       diagonal_map (map_zero _)]
-  obtain ⟨A, hA⟩ := exists_conjTranspose_mul_mul_eq_diagonal_of_isSelfAdjoint hd_star hd
+  obtain ⟨A, hA⟩ := exists_conjTranspose_mul_mul_eq_diagonal hd_star hd
     (J := J) (X := X * B.map (algebraMap E R)) (by
       rw [← hBd', ← hX, conjTranspose_mul]
       simp only [Matrix.mul_assoc])
