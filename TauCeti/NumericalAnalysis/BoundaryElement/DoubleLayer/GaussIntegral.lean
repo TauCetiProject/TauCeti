@@ -9,30 +9,29 @@ public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.C2Domain
-import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
-import TauCeti.Analysis.Calculus.FDeriv.Comp
-import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
+import TauCeti.Analysis.PDE.FundamentalSolution.Divergence.Cutoff
 import TauCeti.MeasureTheory.Integral.Bochner.SymmDiff
-import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Gauss's integral: the double-layer potential of the constant density
 
 Let `Ω ⊆ ℝ × E`, `dim E ≥ 1`, be a bounded `C²` domain with surface measure `σ` and outer unit
-normal `ν`, and let `k(x, y) = ∂Φ(x - y)/∂ν(y)` be the double-layer kernel
-(`TauCeti.doubleLayerKernel`). Then
+normal `ν`. Let `G = TauCeti.divergenceKernel volume` be the radial field with `div G = δ₀`, and let
+`k(x, y) = ⟪ν y, G(x - y)⟫` be the double-layer kernel (`TauCeti.doubleLayerKernel`). In ambient
+dimension two or three it is the normal derivative `∂Φ(x - y)/∂ν(y)` of the fundamental solution
+`Φ = TauCeti.laplaceFundamentalSolution` (`TauCeti.doubleLayerKernel_eq_fderiv`). Then
 
 `∫ k(x, y) dσ(y) = -1` for `x ∈ Ω`, `-1/2` for `x ∈ ∂Ω`, and `0` for `x ∉ closure Ω`
 
 (Kress, Example 6.17). This is the double-layer potential of the constant density `1`; its jumps
 across the boundary are the source of the jump relations of the double-layer potential.
 
-Let `G = TauCeti.divergenceKernel volume`, so that `k(x, y) = -⟪G(y - x), ν y⟫`. For a `C¹` function
-`χ` equal to `1` near `x`, the field `(1 - χ) G(· - x)` is `C¹` with divergence
-`-Dχ(y) G(y - x)`, and the divergence theorem gives
+Since `G` is odd, `k(x, y) = -⟪G(y - x), ν y⟫`. For a `C¹` function `χ` equal to `1` near `x`, the
+field `(1 - χ) G(· - x)` is `C¹` with divergence `-Dχ(y) G(y - x)`, and the divergence theorem gives
 
 `∫_Ω Dχ(y) G(y - x) dy = ∫ (1 - χ y) k(x, y) dσ(y)`.
 
@@ -64,124 +63,6 @@ public section
 open Filter MeasureTheory Metric Module Set TauCeti
 open scoped Gradient RealInnerProductSpace symmDiff Topology
 
-namespace TauCeti
-
-section Cutoff
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F]
-
-/-- If `χ` is `1` near `x`, the field `(1 - χ) G(· - x)` is `C¹`, also at the singularity `x`. -/
-private theorem contDiffAt_one_sub_smul_divergenceKernel {χ : F → ℝ} (hχ : ContDiff ℝ 1 χ) {x : F}
-    (hχx : χ =ᶠ[𝓝 x] 1) (y : F) :
-    ContDiffAt ℝ 1 (fun y ↦ (1 - χ y) • divergenceKernel volume (y - x)) y := by
-  rcases eq_or_ne y x with rfl | hy
-  · refine contDiffAt_const (c := (0 : F)) |>.congr_of_eventuallyEq ?_
-    filter_upwards [hχx] with z hz
-    simp [hz]
-  · exact (contDiffAt_const.sub hχ.contDiffAt).smul
-      ((contDiffAt_divergenceKernel volume (sub_ne_zero.2 hy)).comp y
-        (contDiffAt_id.sub contDiffAt_const))
-
-/-- If `χ` is `1` near `x`, the field `(1 - χ) G(· - x)` has divergence `-Dχ(y) G(y - x)`. -/
-private theorem trace_fderiv_one_sub_smul_divergenceKernel {χ : F → ℝ} (hχ : ContDiff ℝ 1 χ)
-    {x : F} (hχx : χ =ᶠ[𝓝 x] 1) (y : F) :
-    LinearMap.trace ℝ F (fderiv ℝ (fun y ↦ (1 - χ y) • divergenceKernel volume (y - x)) y :
-      F →ₗ[ℝ] F) = -fderiv ℝ χ y (divergenceKernel volume (y - x)) := by
-  rcases eq_or_ne y x with rfl | hy
-  · have h : (fun z ↦ (1 - χ z) • divergenceKernel volume (z - y)) =ᶠ[𝓝 y] fun _ ↦ (0 : F) := by
-      filter_upwards [hχx] with z hz
-      simp [hz]
-    simp [h.fderiv_eq]
-  · have hG : DifferentiableAt ℝ (fun y ↦ divergenceKernel volume (y - x)) y :=
-      ((hasFDerivAt_divergenceKernel volume (sub_ne_zero.2 hy)).differentiableAt).comp y
-        (differentiableAt_id.sub_const x)
-    have hd : DifferentiableAt ℝ χ y := hχ.differentiable one_ne_zero y
-    rw [trace_fderiv_smul (hd.const_sub 1) hG, fderiv_comp_sub,
-      trace_fderiv_divergenceKernel, fderiv_const_sub]
-    simp
-
-/-- `div G(· - x) = δₓ`, tested with a compactly supported `C¹` function. -/
-private theorem integral_fderiv_apply_divergenceKernel_sub [Nontrivial F] {χ : F → ℝ}
-    (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) (x : F) :
-    ∫ y, fderiv ℝ χ y (divergenceKernel volume (y - x)) = -χ x := by
-  have h := integral_inner_divergenceKernel_gradient (μ := (volume : Measure F))
-    (hχ.comp (contDiff_id.add (contDiff_const (c := x))))
-    (hχc.comp_homeomorph (Homeomorph.addRight x))
-  rw [← integral_add_right_eq_self _ x]
-  simpa [Function.comp_def, inner_gradient_right, fderiv_comp_add_right] using h
-
-omit [MeasurableSpace F] [BorelSpace F] in
-/-- In every neighbourhood of `x` there is a `C¹` cut-off function equal to `1` near `x`. -/
-private theorem exists_cutoff {x : F} {s : Set F} (hs : s ∈ 𝓝 x) :
-    ∃ χ : F → ℝ, ContDiff ℝ 1 χ ∧ HasCompactSupport χ ∧ χ =ᶠ[𝓝 x] 1 ∧ tsupport χ ⊆ s := by
-  obtain ⟨r, hr, hrs⟩ := nhds_basis_closedBall.mem_iff.1 hs
-  let η : ContDiffBump x := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
-  exact ⟨η, η.contDiff, η.hasCompactSupport, η.eventuallyEq_one, η.tsupport_eq.trans_subset hrs⟩
-
-/-- **Rescaling the cut-off.** With `χ y = η((y - x) / r)`, the integral of `Dχ · G(· - x)` over `s`
-is the integral of `Dη · G` over the blow-up `(s - x) / r`, by homogeneity of `G`. -/
-private theorem setIntegral_fderiv_comp_smul_sub_divergenceKernel (η : F → ℝ) {s : Set F}
-    (hs : MeasurableSet s) (x : F) {r : ℝ} (hr : 0 < r) :
-    ∫ y in s, fderiv ℝ (fun y ↦ η (r⁻¹ • (y - x))) y (divergenceKernel volume (y - x)) =
-      ∫ z in (fun z ↦ x + r • z) ⁻¹' s, fderiv ℝ η z (divergenceKernel volume z) := by
-  set g : F → ℝ := ((fun z ↦ x + r • z) ⁻¹' s).indicator
-    fun z ↦ fderiv ℝ η z (divergenceKernel volume z)
-  have hpre : MeasurableSet ((fun z ↦ x + r • z) ⁻¹' s) := hs.preimage (by fun_prop)
-  have h (y : F) : s.indicator (fun y ↦ fderiv ℝ (fun y ↦ η (r⁻¹ • (y - x))) y
-      (divergenceKernel volume (y - x))) y = (r ^ finrank ℝ F)⁻¹ * g (r⁻¹ • (y - x)) := by
-    have hy : x + r • r⁻¹ • (y - x) = y := by rw [smul_inv_smul₀ hr.ne', add_sub_cancel]
-    by_cases hys : y ∈ s
-    · have hG : divergenceKernel volume (y - x) =
-          r ^ (1 - (finrank ℝ F : ℝ)) • divergenceKernel volume (r⁻¹ • (y - x)) := by
-        rw [← divergenceKernel_smul_of_pos _ hr, smul_inv_smul₀ hr.ne']
-      have hD : fderiv ℝ (fun y ↦ η (r⁻¹ • (y - x))) y = r⁻¹ • fderiv ℝ η (r⁻¹ • (y - x)) := by
-        rw [fderiv_comp_sub (f := fun z ↦ η (r⁻¹ • z)), fderiv_comp_smul]
-      have hz : r⁻¹ • (y - x) ∈ (fun z ↦ x + r • z) ⁻¹' s := by rwa [mem_preimage, hy]
-      simp only [g, indicator_of_mem hys, indicator_of_mem hz]
-      rw [hG, hD, smul_apply,
-        map_smul, smul_eq_mul, smul_eq_mul, ← mul_assoc]
-      congr 1
-      rw [Real.rpow_sub hr, Real.rpow_one, Real.rpow_natCast]
-      field_simp
-    · have hz : r⁻¹ • (y - x) ∉ (fun z ↦ x + r • z) ⁻¹' s := by rwa [mem_preimage, hy]
-      simp only [g, indicator_of_notMem hys, indicator_of_notMem hz, mul_zero]
-  rw [← integral_indicator hs, ← integral_indicator hpre, integral_congr_ae (.of_forall h),
-    integral_const_mul, integral_sub_right_eq_self (fun y ↦ g (r⁻¹ • y)) x,
-    Measure.integral_comp_inv_smul_of_nonneg _ _ hr.le, smul_eq_mul, inv_mul_cancel_left₀]
-  positivity
-
-/-- For a cut-off `η` with `η 0 = 1`, the function `Dη · G` is integrable with integral `-1`. -/
-private theorem integrable_and_integral_fderiv_apply_divergenceKernel [Nontrivial F] {η : F → ℝ}
-    (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hη0 : η 0 = 1) :
-    Integrable (fun z ↦ fderiv ℝ η z (divergenceKernel volume z)) ∧
-      ∫ z, fderiv ℝ η z (divergenceKernel volume z) = -1 := by
-  have h : ∫ z, fderiv ℝ η z (divergenceKernel volume z) = -1 := by
-    simpa [hη0] using integral_fderiv_apply_divergenceKernel_sub hη hηc 0
-  exact ⟨.of_integral_ne_zero (by rw [h]; norm_num), h⟩
-
-/-- For an even cut-off `η` with `η 0 = 1`, the integral of `Dη · G` over an open half-space
-through the origin is `-1/2`, half the integral over the whole space. -/
-private theorem setIntegral_halfSpace_fderiv_apply_divergenceKernel [Nontrivial F] {η : F → ℝ}
-    (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η) (hη0 : η 0 = 1) (heven : ∀ z, η (-z) = η z)
-    {ℓ : F →L[ℝ] ℝ} (hℓ : ℓ ≠ 0) :
-    ∫ z in {z | 0 < ℓ z}, fderiv ℝ η z (divergenceKernel volume z) = -1 / 2 := by
-  obtain ⟨hint, htot⟩ := integrable_and_integral_fderiv_apply_divergenceKernel hη hηc hη0
-  have hfeven (z : F) : fderiv ℝ η (-z) (divergenceKernel volume (-z)) =
-      fderiv ℝ η z (divergenceKernel volume z) := by
-    have h : fderiv ℝ η z = -fderiv ℝ η (-z) := by
-      rw [← fderiv_comp_neg, funext heven]
-    simp [h]
-  -- The open half-space is the complement of the closed half-space on the other side.
-  have hset : {z | 0 < ℓ z} = {z | 0 ≤ (-ℓ) z}ᶜ := by ext z; simp
-  rw [hset, setIntegral_compl (measurableSet_le measurable_const (-ℓ).measurable) hint,
-    setIntegral_halfSpace_of_even (.of_forall hfeven) (neg_ne_zero.2 hℓ), htot]
-  norm_num
-
-end Cutoff
-
-end TauCeti
-
 namespace Set.IsC2Domain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -197,14 +78,24 @@ private theorem setIntegral_fderiv_apply_divergenceKernel_sub (hΩ : Ω.IsC2Doma
     ∫ y in Ω, fderiv ℝ χ y (divergenceKernel volume (y - x)) =
       ∫ y, (1 - χ y) * doubleLayerKernel Ω.outerUnitNormal x y ∂boundaryMeasure Ω := by
   have h := hΩ.setIntegral_trace_fderiv_eq_integral_inner_outerUnitNormal hb
-    fun y _ ↦ contDiffAt_one_sub_smul_divergenceKernel hχ hχx y
-  simp_rw [trace_fderiv_one_sub_smul_divergenceKernel hχ hχx] at h
+    fun y _ ↦ hχ.contDiffAt.one_sub_smul_divergenceKernel volume hχx
+  simp_rw [fun y ↦ (hχ.differentiable one_ne_zero y).trace_fderiv_one_sub_smul_divergenceKernel
+    volume hχx] at h
   rw [integral_neg, neg_eq_iff_eq_neg, ← integral_neg] at h
   rw [h]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   dsimp only
   rw [doubleLayerKernel_def, ← neg_sub y x, divergenceKernel_neg, inner_neg_right,
     real_inner_smul_left, real_inner_comm, mul_neg]
+
+omit [Nontrivial E] [MeasurableSpace E] [BorelSpace E] in
+/-- In every neighbourhood of `x` there is a `C¹` cut-off function equal to `1` near `x`. -/
+private theorem exists_cutoff {s : Set (WithLp 2 (ℝ × E))} (hs : s ∈ 𝓝 x) :
+    ∃ χ : WithLp 2 (ℝ × E) → ℝ, ContDiff ℝ 1 χ ∧ HasCompactSupport χ ∧ χ =ᶠ[𝓝 x] 1 ∧
+      tsupport χ ⊆ s := by
+  obtain ⟨r, hr, hrs⟩ := nhds_basis_closedBall.mem_iff.1 hs
+  let η : ContDiffBump x := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
+  exact ⟨η, η.contDiff, η.hasCompactSupport, η.eventuallyEq_one, η.tsupport_eq.trans_subset hrs⟩
 
 /-- **Gauss's integral at an exterior point**: outside the closure of a bounded `C²` domain the
 double-layer kernel has integral `0` over the boundary (Kress, Example 6.17). -/
@@ -236,8 +127,9 @@ theorem integral_doubleLayerKernel_of_mem (hΩ : Ω.IsC2Domain) (hb : Bornology.
         rw [← hΩ.setIntegral_fderiv_apply_divergenceKernel_sub hb hχ hχx,
           setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
             simp [fderiv_of_notMem_tsupport (𝕜 := ℝ) fun h ↦ hy (hχs h)],
-          integral_fderiv_apply_divergenceKernel_sub hχ hχc, hχx.eq_of_nhds, Pi.one_apply]
+          hχ.integral_fderiv_apply_divergenceKernel_sub hχc, hχx.eq_of_nhds, Pi.one_apply]
 
+omit [Nontrivial E] in
 /-- At a boundary point `x` of a `C²` domain the integrals of `Dη · G` over the blow-ups
 `(Ω - x) / r` converge to `-1/2`, the integral over the tangent half-space. -/
 private theorem tendsto_setIntegral_preimage_fderiv_apply_divergenceKernel (hΩ : Ω.IsC2Domain)
@@ -252,7 +144,7 @@ private theorem tendsto_setIntegral_preimage_fderiv_apply_divergenceKernel (hΩ 
   have hℓ : ℓ ≠ 0 := fun h ↦ by
     simpa [ℓ] using DFunLike.congr_fun h
       (e.linearIsometryEquiv.symm (WithLp.toLp 2 ((1 : ℝ), (0 : E))))
-  rw [← setIntegral_halfSpace_fderiv_apply_divergenceKernel hη hηc hη0 heven hℓ]
+  rw [← hη0, ← hη.setIntegral_halfSpace_fderiv_apply_divergenceKernel (μ := volume) hηc heven hℓ]
   have hC : ∀ᶠ z in 𝓝 x, e z ∈ normalCylinder a b :=
     e.continuous.continuousAt.preimage_mem_nhds
       ((isOpen_normalCylinder a b).mem_nhds (hex ▸ zero_mem_normalCylinder ha hb))
@@ -265,18 +157,15 @@ private theorem tendsto_setIntegral_preimage_fderiv_apply_divergenceKernel (hΩ 
     (by simp [hex, hφ0]) hs hηc.isCompact
   have hsupp (z) (hz : z ∉ tsupport η) : fderiv ℝ η z (divergenceKernel volume z) = 0 := by
     rw [fderiv_of_notMem_tsupport ℝ hz, zero_apply]
-  exact tendsto_setIntegral_of_tendsto_measure_symmDiff_inter
-    (integrable_and_integral_fderiv_apply_divergenceKernel hη hηc hη0).1
-    (fun r ↦ hΩ.isOpen.measurableSet.preimage (by fun_prop))
-    (measurableSet_lt measurable_const ℓ.measurable) hsupp (by simpa [ℓ] using hblow)
+  exact (hη.integrable_fderiv_apply_divergenceKernel
+    hηc).tendsto_setIntegral_of_tendsto_measure_symmDiff_inter hsupp (by simpa [ℓ] using hblow)
 
 /-- **Gauss's integral at a boundary point**: on the boundary of a bounded `C²` domain the
 double-layer kernel has integral `-1/2` over the boundary (Kress, Example 6.17). -/
 theorem integral_doubleLayerKernel_of_mem_frontier (hΩ : Ω.IsC2Domain)
     (hb : Bornology.IsBounded Ω) (hx : x ∈ frontier Ω) :
     ∫ y, doubleLayerKernel Ω.outerUnitNormal x y ∂boundaryMeasure Ω = -1 / 2 := by
-  have hc : IsCompact (frontier Ω) := hb.isCompact_closure.of_isClosed_subset isClosed_frontier
-    frontier_subset_closure
+  have hc : IsCompact (frontier Ω) := hb.isCompact_frontier
   let η : ContDiffBump (0 : WithLp 2 (ℝ × E)) := ⟨1, 2, one_pos, one_lt_two⟩
   have hη : ContDiff ℝ 1 η := η.contDiff
   -- The interior integral, over the blow-ups of the domain at `x`.
@@ -287,7 +176,7 @@ theorem integral_doubleLayerKernel_of_mem_frontier (hΩ : Ω.IsC2Domain)
     ?_ ?_) hvol
   · -- The divergence theorem with the cut-off `η((y - x) / r)`.
     filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-    rw [← setIntegral_fderiv_comp_smul_sub_divergenceKernel _ hΩ.isOpen.measurableSet x hr,
+    rw [← volume.setIntegral_fderiv_comp_smul_sub_divergenceKernel _ _ x hr.ne',
       hΩ.setIntegral_fderiv_apply_divergenceKernel_sub hb (by fun_prop)]
     have : Tendsto (fun y ↦ r⁻¹ • (y - x)) (𝓝 x) (𝓝 0) :=
       Continuous.tendsto' (by fun_prop) _ _ (by simp)
@@ -307,9 +196,6 @@ theorem integral_doubleLayerKernel_of_mem_frontier (hΩ : Ω.IsC2Domain)
       -- For small `r` the point `y` is outside the support of the cut-off.
       have hpos : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hy)
       filter_upwards [Ioo_mem_nhdsGT (half_pos hpos)] with r ⟨hr, hry⟩
-      rw [η.zero_of_le_dist, sub_zero, one_mul]
-      rw [dist_zero_right, norm_smul, norm_inv, Real.norm_of_nonneg hr.le, inv_mul_eq_div,
-        le_div_iff₀ hr]
-      linarith
+      rw [η.apply_inv_smul_eq_zero_of_le_norm hr (by dsimp only [η]; linarith), sub_zero, one_mul]
 
 end Set.IsC2Domain

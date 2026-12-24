@@ -9,27 +9,34 @@ public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.GaussIntegral
 import TauCeti.NumericalAnalysis.BoundaryElement.DoubleLayer.Integrable
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # The jump relation of the double-layer potential
 
 Let `Ω ⊆ ℝ × E`, `dim E ≥ 1`, be a bounded `C²` domain with boundary `Γ`, surface measure `σ` and
-outer unit normal `ν`, and let `D φ z = ∫ ∂Φ(z - y)/∂ν(y) φ y dσ(y)` be the double-layer potential
-of a density `φ` continuous on `Γ`. At a boundary point `x` the potential has limits from both
-sides, which differ from its value there by half the density:
+outer unit normal `ν`, and let `D φ z = ∫ k(z, y) φ y dσ(y)` be the double-layer potential
+(`TauCeti.doubleLayerPotential`) of a bounded measurable density `φ`. Its kernel is
+`k(z, y) = ⟪ν y, G(z - y)⟫`, where `G = TauCeti.divergenceKernel volume` is the radial field with
+`div G = δ₀`; in ambient dimension two or three `k(z, y)` is the normal derivative `∂Φ(z - y)/∂ν(y)`
+of the fundamental solution `Φ = TauCeti.laplaceFundamentalSolution`
+(`TauCeti.doubleLayerKernel_eq_fderiv`). At a boundary point `x` at which `φ` is continuous along
+`Γ` the potential has limits from both sides, which differ from its value there by half the density:
 
 `D φ z → D φ x - φ x / 2` as `z → x` in `Ω`, and `D φ z → D φ x + φ x / 2` as `z → x` outside
 `closure Ω`
 
-(Kress, Theorem 6.18). The jump relation turns the Dirichlet problem for the Laplace equation into
-an integral equation of the second kind on `Γ`.
+(Kress, Theorem 6.18, for `φ` continuous on `Γ`). The jump relation turns the Dirichlet problem for
+the Laplace equation into an integral equation of the second kind on `Γ`.
 
-If `φ x = 0`, the potential `D φ` is continuous at `x`
+If `φ y → 0` as `y → x` along `Γ`, the potential `D φ` is continuous at `x`
 (`Set.IsC2Domain.continuousAt_doubleLayerPotential`). For this, `Γ` need only be compact. Indeed
 the part of `Γ` in a small ball about `x`, where `φ` is small, contributes little, uniformly in
-`z`, because `∫ |∂Φ(z - y)/∂ν(y)| dσ(y)` is bounded in `z`
+`z`, because `∫ |k(z, y)| dσ(y)` is bounded in `z`
 (`Set.IsC2Domain.exists_lintegral_eNorm_doubleLayerKernel_le`), and the potential of the rest of
 `Γ` is harmonic near `x`. A general density is the sum of the density `φ - φ x`, vanishing at `x`,
 and the constant `φ x`, whose potential is given by Gauss's integral: `-φ x` in `Ω`, `-φ x / 2` on
@@ -37,8 +44,10 @@ and the constant `φ x`, whose potential is given by Gauss's integral: `-φ x` i
 
 ## Main results
 
-* `Set.IsC2Domain.continuousAt_doubleLayerPotential`: the double-layer potential of a density
-  vanishing at a boundary point is continuous there.
+* `Set.IsC2Domain.continuousAt_doubleLayerPotential`: the double-layer potential of an essentially
+  bounded density with limit zero at a boundary point is continuous there.
+* `Set.IsC2Domain.tendsto_doubleLayerPotential_of_memLp_top`: the jump relation at a boundary point
+  at which an essentially bounded density is continuous along the boundary.
 * `Set.IsC2Domain.tendsto_doubleLayerPotential`: the jump relation, for a density on the ambient
   space that is continuous on the boundary. A continuous function on the boundary, extended by zero
   (`ContinuousMap.extendZero`), is such a density by `ContinuousMap.continuousOn_extendZero`.
@@ -63,18 +72,14 @@ variable {φ : WithLp 2 (ℝ × E) → ℝ} {x : WithLp 2 (ℝ × E)}
 /-- The part of the double-layer potential carried by the boundary outside a ball about `x` is
 continuous at `x`. -/
 private theorem continuousAt_doubleLayerPotential_restrict_compl_ball (hΩ : Ω.IsC2Domain)
-    (hc : IsCompact (frontier Ω)) (hφ : ContinuousOn φ (frontier Ω)) {r : ℝ} (hr : 0 < r) :
+    (hc : IsCompact (frontier Ω)) (hφ : MemLp φ ∞ (boundaryMeasure Ω)) {r : ℝ} (hr : 0 < r) :
     ContinuousAt (doubleLayerPotential ((boundaryMeasure Ω).restrict (ball x r)ᶜ)
       Ω.outerUnitNormal φ) x := by
   have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
-  have hm := isClosed_frontier (s := Ω).measurableSet
-  -- The density times the normal is integrable, since it is continuous on the compact boundary.
-  have hφν : Integrable (fun y ↦ φ y • Ω.outerUnitNormal y) (boundaryMeasure Ω) := by
-    have h := hφ.smul hΩ.continuousOn_outerUnitNormal
-    obtain ⟨M, hM⟩ := hc.exists_bound_of_continuousOn h
-    refine .of_bound ?_ M ?_ <;> rw [boundaryMeasure_def]
-    · exact h.aestronglyMeasurable hm
-    · exact (ae_restrict_iff' hm).2 (.of_forall hM)
+  -- The normal is integrable, since it is continuous on the compact boundary.
+  have hφν : Integrable (fun y ↦ φ y • Ω.outerUnitNormal y) (boundaryMeasure Ω) :=
+    (integrable_of_continuousOn_of_measure_compl_eq_zero hc (boundaryMeasure_compl_frontier Ω)
+      hΩ.continuousOn_outerUnitNormal).smul_of_top_right hφ
   have hσ : (boundaryMeasure Ω).restrict (ball x r)ᶜ (frontier Ω ∩ (ball x r)ᶜ)ᶜ = 0 := by
     rw [Measure.restrict_apply' isOpen_ball.measurableSet.compl, compl_inter,
       union_inter_distrib_right, compl_inter_self, union_empty]
@@ -108,11 +113,12 @@ private theorem norm_doubleLayerPotential_restrict_le (hΩ : Ω.IsC2Domain)
         rw [integral_norm_eq_lintegral_eNorm hk.1]
         exact ENNReal.toReal_le_coe_of_le_coe hC
 
-/-- **The double-layer potential of a density vanishing at a boundary point is continuous there**
-(Kress, the proof of Theorem 6.18). Here `Ω` is a `C²` domain with compact boundary and `φ` is
-continuous on the boundary; at a point `x` off the boundary no condition on `φ` is needed. -/
+/-- **The double-layer potential of a density with limit zero at a boundary point is continuous
+there** (Kress, the proof of Theorem 6.18, for continuous densities). Here `Ω` is a `C²` domain with
+compact boundary and `φ` is essentially bounded on the boundary, with `φ y → 0` as `y → x` along the
+boundary; at a point `x` off the boundary this last condition is void. -/
 theorem continuousAt_doubleLayerPotential (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω))
-    (hφ : ContinuousOn φ (frontier Ω)) (hφx : x ∈ frontier Ω → φ x = 0) :
+    (hφ : MemLp φ ∞ (boundaryMeasure Ω)) (hφx : Tendsto φ (𝓝[frontier Ω] x) (𝓝 0)) :
     ContinuousAt (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) x := by
   obtain ⟨C, hC⟩ := hΩ.exists_lintegral_eNorm_doubleLayerKernel_le hc
   rw [Metric.continuousAt_iff']
@@ -121,11 +127,8 @@ theorem continuousAt_doubleLayerPotential (hΩ : Ω.IsC2Domain) (hc : IsCompact 
   set ε' : ℝ := ε / (4 * (C + 1))
   have hε' : 0 < ε' := by positivity
   obtain ⟨r, hr, hball⟩ : ∃ r > 0, ∀ y ∈ frontier Ω, dist y x < r → ‖φ y‖ ≤ ε' := by
-    by_cases hx : x ∈ frontier Ω
-    · obtain ⟨r, hr, h⟩ := Metric.continuousOn_iff.1 hφ x hx ε' hε'
-      exact ⟨r, hr, fun y hy hyx ↦ by simpa [hφx hx] using (h y hy hyx).le⟩
-    · obtain ⟨r, hr, h⟩ := Metric.isOpen_iff.1 isClosed_frontier.isOpen_compl x hx
-      exact ⟨r, hr, fun y hy hyx ↦ absurd hy (h hyx)⟩
+    obtain ⟨r, hr, h⟩ := Metric.tendsto_nhdsWithin_nhds.1 hφx ε' hε'
+    exact ⟨r, hr, fun y hy hyx ↦ by simpa using (h hy hyx).le⟩
   have hsmall (z) := hΩ.norm_doubleLayerPotential_restrict_le hc (measurableSet_ball (x := x))
     hε'.le (fun y hy hyx ↦ hball y hy hyx) (hC z)
   -- The potential is the sum of the parts carried by the ball and by its complement.
@@ -151,7 +154,7 @@ theorem continuousAt_doubleLayerPotential (hΩ : Ω.IsC2Domain) (hc : IsCompact 
 /-- The double-layer potential of `φ`, split into the potentials of the density `φ - a` and of the
 constant density `a`. -/
 private theorem doubleLayerPotential_eq_sub_const_add (hΩ : Ω.IsC2Domain)
-    (hc : IsCompact (frontier Ω)) (hφ : ContinuousOn φ (frontier Ω)) (a : ℝ)
+    (hc : IsCompact (frontier Ω)) (hφ : MemLp φ ∞ (boundaryMeasure Ω)) (a : ℝ)
     (z : WithLp 2 (ℝ × E)) :
     doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ z =
       doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal (fun y ↦ φ y - a) z +
@@ -160,21 +163,22 @@ private theorem doubleLayerPotential_eq_sub_const_add (hΩ : Ω.IsC2Domain)
   rw [integral_sub (hΩ.integrable_doubleLayerKernel_mul hc hφ z)
     ((hΩ.integrable_doubleLayerKernel hc z).mul_const a), integral_mul_const, sub_add_cancel]
 
-/-- **The jump relation of the double-layer potential** (Kress, Theorem 6.18). Let `Ω` be a bounded
-`C²` domain and let `φ` be continuous on its boundary. At a boundary point `x`, the double-layer
-potential `D φ` for the outer unit normal has the limit `D φ x - φ x / 2` from the inside and
-`D φ x + φ x / 2` from the outside. -/
-theorem tendsto_doubleLayerPotential [Nontrivial E] (hΩ : Ω.IsC2Domain)
-    (hb : Bornology.IsBounded Ω) (hφ : ContinuousOn φ (frontier Ω)) (hx : x ∈ frontier Ω) :
+/-- **The jump relation of the double-layer potential of a bounded density.** Let `Ω` be a bounded
+`C²` domain and let `φ` be essentially bounded on its boundary. At a boundary point `x` at which `φ`
+is continuous along the boundary, the double-layer potential `D φ` for the outer unit normal has the
+limit `D φ x - φ x / 2` from the inside and `D φ x + φ x / 2` from the outside. -/
+theorem tendsto_doubleLayerPotential_of_memLp_top [Nontrivial E] (hΩ : Ω.IsC2Domain)
+    (hb : Bornology.IsBounded Ω) (hφ : MemLp φ ∞ (boundaryMeasure Ω)) (hx : x ∈ frontier Ω)
+    (hφx : ContinuousWithinAt φ (frontier Ω) x) :
     Tendsto (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) (𝓝[Ω] x)
         (𝓝 (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ x - φ x / 2)) ∧
       Tendsto (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) (𝓝[(closure Ω)ᶜ] x)
         (𝓝 (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ x + φ x / 2)) := by
-  have hc : IsCompact (frontier Ω) := hb.isCompact_closure.of_isClosed_subset isClosed_frontier
-    frontier_subset_closure
+  have hc : IsCompact (frontier Ω) := hb.isCompact_frontier
+  have := (hΩ.isLipschitzDomainWith one_pos).isFiniteMeasure_boundaryMeasure hc
   have hsplit := hΩ.doubleLayerPotential_eq_sub_const_add hc hφ (φ x)
   have hcont := (hΩ.continuousAt_doubleLayerPotential (φ := fun y ↦ φ y - φ x) hc
-    (hφ.sub continuousOn_const) fun _ ↦ sub_self _).tendsto
+    (hφ.sub (memLp_const (φ x))) (tendsto_sub_nhds_zero_iff.2 hφx)).tendsto
   have hxval := hsplit x
   rw [hΩ.integral_doubleLayerKernel_of_mem_frontier hb hx] at hxval
   constructor
@@ -186,5 +190,20 @@ theorem tendsto_doubleLayerPotential [Nontrivial E] (hΩ : Ω.IsC2Domain)
     refine (h.congr' ?_).trans_eq (by rw [hxval]; congr 1; ring)
     filter_upwards [self_mem_nhdsWithin] with z hz
     rw [hsplit z, hΩ.integral_doubleLayerKernel_of_notMem_closure hb hz]
+
+/-- **The jump relation of the double-layer potential** (Kress, Theorem 6.18). Let `Ω` be a bounded
+`C²` domain and let `φ` be continuous on its boundary. At a boundary point `x`, the double-layer
+potential `D φ` for the outer unit normal has the limit `D φ x - φ x / 2` from the inside and
+`D φ x + φ x / 2` from the outside. -/
+theorem tendsto_doubleLayerPotential [Nontrivial E] (hΩ : Ω.IsC2Domain)
+    (hb : Bornology.IsBounded Ω) (hφ : ContinuousOn φ (frontier Ω)) (hx : x ∈ frontier Ω) :
+    Tendsto (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) (𝓝[Ω] x)
+        (𝓝 (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ x - φ x / 2)) ∧
+      Tendsto (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) (𝓝[(closure Ω)ᶜ] x)
+        (𝓝 (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ x + φ x / 2)) := by
+  refine hΩ.tendsto_doubleLayerPotential_of_memLp_top hb ?_ hx (hφ x hx)
+  rw [boundaryMeasure_def]
+  exact hφ.memLp_top_restrict_of_subset_isCompact hb.isCompact_frontier
+    isClosed_frontier.measurableSet subset_rfl
 
 end Set.IsC2Domain
