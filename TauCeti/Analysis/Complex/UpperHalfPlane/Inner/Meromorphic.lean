@@ -126,7 +126,7 @@ real point. -/
 theorem ae_analyticAt_and_norm_eq_one (hθ : IsUpperHalfPlaneInner θ) (hm : Meromorphic θ) :
     ∀ᵐ x : ℝ, AnalyticAt ℂ θ x ∧ ‖θ x‖ = 1 := by
   have hc := (hm.countable_compl_analyticAt.preimage ofReal_injective).ae_notMem volume
-  filter_upwards [hc, hθ.ae_norm_upperHalfPlaneBoundaryFun] with x hx h1
+  filter_upwards [hc, hθ.ae_norm_upperHalfPlaneBoundaryFun_eq_one] with x hx h1
   have hx' : AnalyticAt ℂ θ x := by simpa using hx
   rw [upperHalfPlaneBoundaryFun_eq_of_continuousWithinAt
     hx'.continuousAt.continuousWithinAt] at h1
@@ -166,8 +166,8 @@ theorem meromorphicOrderAt_ne_top (hθ : IsUpperHalfPlaneInner θ) (hm : Meromor
   exact WithTop.zero_ne_top
 
 /-- A meromorphic inner function has order `0` at each real point. -/
-theorem meromorphicOrderAt_ofReal (hθ : IsUpperHalfPlaneInner θ) (hm : Meromorphic θ) (x : ℝ) :
-    meromorphicOrderAt θ x = 0 := by
+theorem meromorphicOrderAt_ofReal_eq_zero (hθ : IsUpperHalfPlaneInner θ) (hm : Meromorphic θ)
+    (x : ℝ) : meromorphicOrderAt θ x = 0 := by
   have h := hθ.meromorphicOrderAt_conj hm x
   rw [conj_ofReal] at h
   obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 (hθ.meromorphicOrderAt_ne_top hm x)
@@ -202,14 +202,14 @@ theorem analyticAt_of_meromorphicNFOn {z : ℂ} (hz : 0 ≤ z.im) : AnalyticAt �
   rcases hz.eq_or_lt with hz | hz
   · rw [← (hm (mem_univ z)).meromorphicOrderAt_nonneg_iff_analyticAt,
       ← show (z.re : ℂ) = z from Complex.ext rfl hz,
-      hθ.meromorphicOrderAt_ofReal (meromorphicOn_univ.1 hm.meromorphicOn)]
+      hθ.meromorphicOrderAt_ofReal_eq_zero (meromorphicOn_univ.1 hm.meromorphicOn)]
   · exact hθ.analyticAt hz
 
 /-- A meromorphic inner function in normal form has modulus `1` at every real point. In particular
 it has neither zeros nor poles on `ℝ`. -/
 theorem norm_ofReal_eq_one (x : ℝ) : ‖θ x‖ = 1 := by
   have h0 : θ x ≠ 0 := (hm (mem_univ _)).meromorphicOrderAt_eq_zero_iff.1
-    (hθ.meromorphicOrderAt_ofReal (meromorphicOn_univ.1 hm.meromorphicOn) x)
+    (hθ.meromorphicOrderAt_ofReal_eq_zero (meromorphicOn_univ.1 hm.meromorphicOn) x)
   have h := congrArg norm (hθ.eq_inv_conj hm x)
   rw [conj_ofReal, norm_inv, RCLike.norm_conj, ← div_eq_one_iff_eq (by simpa using h0),
     div_inv_eq_mul] at h

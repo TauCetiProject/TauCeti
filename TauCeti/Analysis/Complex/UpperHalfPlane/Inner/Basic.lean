@@ -88,7 +88,7 @@ theorem analyticAt (hθ : IsUpperHalfPlaneInner θ) {z : ℂ} (hz : 0 < z.im) : 
   hθ.differentiableOn.analyticAt (isOpen_upperHalfPlaneSet.mem_nhds hz)
 
 /-- The boundary function of an inner function has modulus `1` almost everywhere. -/
-theorem ae_norm_upperHalfPlaneBoundaryFun (hθ : IsUpperHalfPlaneInner θ) :
+theorem ae_norm_upperHalfPlaneBoundaryFun_eq_one (hθ : IsUpperHalfPlaneInner θ) :
     ∀ᵐ x : ℝ, ‖upperHalfPlaneBoundaryFun θ x‖ = 1 :=
   hθ.2.2
 
@@ -96,7 +96,7 @@ theorem ae_norm_upperHalfPlaneBoundaryFun (hθ : IsUpperHalfPlaneInner θ) :
 theorem norm_le_one (hθ : IsUpperHalfPlaneInner θ) {z : ℂ} (hz : 0 < z.im) : ‖θ z‖ ≤ 1 := by
   obtain ⟨S, hS⟩ := hθ.2.1
   exact hθ.differentiableOn.norm_le_of_ae_norm_upperHalfPlaneBoundaryFun_le hS
-    (hθ.ae_norm_upperHalfPlaneBoundaryFun.mono fun _ hx ↦ hx.le) hz
+    (hθ.ae_norm_upperHalfPlaneBoundaryFun_eq_one.mono fun _ hx ↦ hx.le) hz
 
 /-- The product of two inner functions is inner. -/
 theorem mul (hθ : IsUpperHalfPlaneInner θ) (hφ : IsUpperHalfPlaneInner φ) :
@@ -107,8 +107,8 @@ theorem mul (hθ : IsUpperHalfPlaneInner θ) (hφ : IsUpperHalfPlaneInner φ) :
   · rw [Pi.mul_apply, norm_mul]
     exact (mul_le_mul (hθ1 z hz) (hφ1 z hz) (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
   · filter_upwards [upperHalfPlaneBoundaryFun_mul_ae_eq hθ.differentiableOn hθ1
-      hφ.differentiableOn hφ1, hθ.ae_norm_upperHalfPlaneBoundaryFun,
-      hφ.ae_norm_upperHalfPlaneBoundaryFun] with x hx h1 h2
+      hφ.differentiableOn hφ1, hθ.ae_norm_upperHalfPlaneBoundaryFun_eq_one,
+      hφ.ae_norm_upperHalfPlaneBoundaryFun_eq_one] with x hx h1 h2
     rw [hx, Pi.mul_apply, norm_mul, h1, h2, one_mul]
 
 end IsUpperHalfPlaneInner
@@ -119,7 +119,7 @@ theorem isUpperHalfPlaneInner_const_iff {c : ℂ} :
     (IsUpperHalfPlaneInner fun _ ↦ c) ↔ ‖c‖ = 1 := by
   constructor
   · intro h
-    obtain ⟨x, hx⟩ := h.ae_norm_upperHalfPlaneBoundaryFun.exists
+    obtain ⟨x, hx⟩ := h.ae_norm_upperHalfPlaneBoundaryFun_eq_one.exists
     rwa [upperHalfPlaneBoundaryFun_const] at hx
   · exact fun h ↦ ⟨differentiableOn_const c, ⟨‖c‖, fun _ _ ↦ le_rfl⟩, .of_forall fun x ↦ by
       rwa [upperHalfPlaneBoundaryFun_const]⟩
