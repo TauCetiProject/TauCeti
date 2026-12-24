@@ -55,6 +55,8 @@ arc-topology; these stability properties are what such a theory uses.
   field and its residue field `p.ResidueField` are algebraically closed by the instances
   `TauCeti.IsAbsolutelyIntegrallyClosed.isAlgClosed_fractionRing` and
   `TauCeti.IsAbsolutelyIntegrallyClosed.isAlgClosed_residueField`.
+* `TauCeti.IsTestRing.exists_ringEquiv_valuationSubring`: a local test ring is isomorphic to a
+  valuation subring of an algebraically closed field.
 
 ## References
 
@@ -183,6 +185,18 @@ residue field are algebraically closed (`IsAbsolutelyIntegrallyClosed.isAlgClose
 instance : ValuationRing (Localization.AtPrime p) :=
   have := IsTestRing.preValuationRing_of_isLocalRing (A := Localization.AtPrime p)
   .mk
+
+/-- A local test ring is isomorphic to a valuation subring of some algebraically closed field. -/
+theorem IsTestRing.exists_ringEquiv_valuationSubring.{u} (O : Type u) [CommRing O]
+    [IsTestRing O] [IsLocalRing O] :
+    ∃ (K : Type u) (_ : Field K) (_ : IsAlgClosed K) (O' : ValuationSubring K),
+      Nonempty (O ≃+* O') := by
+  have := IsTestRing.isDomain_of_isLocalRing (A := O)
+  have := IsTestRing.preValuationRing_of_isLocalRing (A := O)
+  have : ValuationRing O := .mk
+  exact ⟨FractionRing O, inferInstance, inferInstance,
+    (ValuationRing.valuation O (FractionRing O)).valuationSubring,
+    ⟨ValuationRing.equivInteger O (FractionRing O)⟩⟩
 
 end TauCeti
 

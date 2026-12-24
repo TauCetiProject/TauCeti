@@ -156,7 +156,7 @@ theorem rootedGHPEDist_le_of_isometry [OpensMeasurableSpace Z] {T : X → Z} {S 
     rootedGHPEDist μ ν x₀ y₀ ≤ edist (T x₀) (S y₀) +
       (hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S)) :=
   (rootedGHPEDist_le_add_ghpCost (.of_isometry hT hS) μ ν x₀ y₀).trans <|
-    add_le_add_right (ghpCost_of_isometry_le hT hS hTm hSm) _
+    add_le_add_right (ghpCost_of_isometry hT hS hTm hSm).le _
 
 /-- **One carrier.** On a single space, the rooted distance is at most the distance of the roots
 plus the Lévy–Prokhorov edistance of the measures. -/
@@ -274,7 +274,7 @@ theorem exists_isometry_of_rootedGHPEDist_lt [CompactSpace X] [OpensMeasurableSp
   obtain ⟨W, _, _, _, _, T, S, hT, hS, hTS, hle⟩ :=
     exists_compact_realization hf (hf.ne_top_of_ghpCost_ne_top hcost) μ ν
   exact ⟨W, inferInstance, inferInstance, inferInstance, inferInstance, T, S, hT, hS,
-    (add_le_add (hTS x₀ y₀).le hle).trans_lt hlt⟩
+    (add_le_add (hTS x₀ y₀).le hle.le).trans_lt hlt⟩
 
 end PseudoMetric
 
