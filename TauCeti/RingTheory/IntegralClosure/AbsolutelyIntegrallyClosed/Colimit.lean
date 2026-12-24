@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.IsLimit
+public import TauCeti.Algebra.Category.Ring.LocallyConstant
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.Splitting
 
 import Mathlib.Algebra.Category.Ring.FilteredColimits
@@ -22,8 +23,9 @@ Hence for `γ : D →+* K` into a field `K`, `TauCeti.absolutelyIntegrallyClosed
 under nonempty directed suprema (`TauCeti.absolutelyIntegrallyClosedSubrings.iSup`). For any ideal
 `J` of `D` and monotone `B : ι →o absolutelyIntegrallyClosedSubrings γ` over a nonempty directed
 preorder `ι`, `quotientFunctor J γ` sends `iSupCocone B` to a colimit cocone in `CommRingCat`
-(`TauCeti.absolutelyIntegrallyClosedSubrings.isColimitMapCoconeQuotientFunctor`), and so does
-`locallyConstantFunctor J γ Λ`, the locally constant functions on the spectra of the quotients
+(`TauCeti.absolutelyIntegrallyClosedSubrings.isColimitMapCoconeQuotientFunctor`), and
+`locallyConstantFunctor J γ Λ`, the locally constant functions on the spectra of the quotients,
+sends it to a colimit cocone in `AddCommGrpCat`
 (`TauCeti.absolutelyIntegrallyClosedSubrings.isColimitMapCoconeLocallyConstantFunctor`).
 
 ## Main definitions
@@ -38,7 +40,13 @@ preorder `ι`, `quotientFunctor J γ` sends `iSupCocone B` to a colimit cocone i
   `J` of `D`, `quotientFunctor J γ` sends `iSupCocone B` to a colimit cocone in `CommRingCat`.
 * `TauCeti.absolutelyIntegrallyClosedSubrings.isColimitMapCoconeLocallyConstantFunctor`: for any
   ideal `J` of `D` and abelian group `Λ`, `locallyConstantFunctor J γ Λ` sends `iSupCocone B` to a
-  colimit cocone.
+  colimit cocone in `AddCommGrpCat`.
+
+## Main results
+
+* `TauCeti.absolutelyIntegrallyClosedSubrings.quotientFunctor_comp_locallyConstantSpec`:
+  `locallyConstantFunctor J γ Λ` is `quotientFunctor J γ` followed by
+  `CommRingCat.locallyConstantSpec Λ`.
 
 ## Provenance
 
@@ -47,7 +55,7 @@ Adapted and generalized from `New.Variety.absIntegrallyClosedSubrings.exists_coc
 (https://github.com/lsernau/grh-lean at commit `12e5ecd90f`, Apache 2.0, Copyright 2026
 Anthropic, PBC), dropping `PreValuationRing D` via `Ideal.mem_map_iff_exists_sum_mul_map`.
 `isColimitMapCoconeLocallyConstantFunctor` is part (b) of `exists_cocone_iSup` there, read off
-`isColimitMapCoconeQuotientFunctor` and `CommRingCat.isColimitLocallyConstantSpecMapCocone`.
+`isColimitMapCoconeQuotientFunctor` and `CommRingCat.isColimitMapCoconeLocallyConstantSpec`.
 -/
 
 public section
@@ -176,10 +184,10 @@ noncomputable def isColimitMapCoconeQuotientFunctor (J : Ideal D) {ι : Type u} 
 
 /-- `locallyConstantFunctor J γ Λ` is `quotientFunctor J γ` followed by
 `CommRingCat.locallyConstantSpec Λ`. -/
-private lemma quotientFunctor_comp_locallyConstantSpec (Λ : Type w) [AddCommGroup Λ]
-    (J : Ideal D) :
+theorem quotientFunctor_comp_locallyConstantSpec (J : Ideal D) (γ : D →+* K) (Λ : Type w)
+    [AddCommGroup Λ] :
     quotientFunctor J γ ⋙ locallyConstantSpec Λ = locallyConstantFunctor J γ Λ :=
-  rfl
+  (rfl)
 
 /-- For any ideal `J` of `D` and abelian group `Λ`, `locallyConstantFunctor J γ Λ` sends the
 directed-union cocone `iSupCocone B` to a colimit: the locally constant functions on the spectrum
@@ -188,8 +196,7 @@ noncomputable def isColimitMapCoconeLocallyConstantFunctor (Λ : Type w) [AddCom
     (J : Ideal D) {ι : Type u} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι]
     (B : ι →o absolutelyIntegrallyClosedSubrings γ) :
     IsColimit ((locallyConstantFunctor J γ Λ).mapCocone (iSupCocone B)) :=
-  -- `quotientFunctor J γ ⋙ locallyConstantSpec Λ` is `locallyConstantFunctor J γ Λ` by definition
-  -- (`quotientFunctor_comp_locallyConstantSpec`)
-  isColimitLocallyConstantSpecMapCocone (isColimitMapCoconeQuotientFunctor J B)
+  quotientFunctor_comp_locallyConstantSpec J γ Λ ▸
+    isColimitMapCoconeLocallyConstantSpec (isColimitMapCoconeQuotientFunctor J B)
 
 end TauCeti.absolutelyIntegrallyClosedSubrings

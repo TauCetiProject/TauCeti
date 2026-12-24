@@ -24,7 +24,7 @@ groups preserves filtered colimits and reflects isomorphisms, so it reflects the
 
 ## Main results
 
-* `CommRingCat.isColimitLocallyConstantSpecMapCocone`: `locallyConstantSpec Λ` sends filtered
+* `CommRingCat.isColimitMapCoconeLocallyConstantSpec`: `locallyConstantSpec Λ` sends filtered
   colimit cocones of rings to colimit cocones.
 * `CommRingCat.preservesFilteredColimitsOfSize_locallyConstantSpec`: `locallyConstantSpec Λ`
   preserves filtered colimits.
@@ -49,7 +49,7 @@ namespace CommRingCat
 variable {Λ : Type w} [AddCommGroup Λ]
 
 /-- Locally constant functions `Spec A → Λ` commute with filtered colimits of rings. -/
-noncomputable def isColimitLocallyConstantSpecMapCocone {J : Type u} [SmallCategory J]
+noncomputable def isColimitMapCoconeLocallyConstantSpec {J : Type u} [SmallCategory J]
     [IsFiltered J] {L : J ⥤ CommRingCat.{u}} {c : Cocone L} (hc : IsColimit c) :
     IsColimit ((locallyConstantSpec Λ).mapCocone c) :=
   have : PreservesFilteredColimitsOfSize.{u, u} (forget AddCommGrpCat.{max u w}) :=
@@ -65,6 +65,6 @@ noncomputable def isColimitLocallyConstantSpecMapCocone {J : Type u} [SmallCateg
 instance preservesFilteredColimitsOfSize_locallyConstantSpec :
     PreservesFilteredColimitsOfSize.{u, u} (locallyConstantSpec.{w, u} Λ) where
   preserves_filtered_colimits _ _ _ :=
-    { preservesColimit := ⟨fun hc ↦ ⟨isColimitLocallyConstantSpecMapCocone hc⟩⟩ }
+    { preservesColimit := ⟨fun hc ↦ ⟨isColimitMapCoconeLocallyConstantSpec hc⟩⟩ }
 
 end CommRingCat
