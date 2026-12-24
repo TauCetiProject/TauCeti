@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Covering.Quotient
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Subgroup
 public import TauCeti.Topology.Algebra.GroupAction.LevelTower.Limit
-public import TauCeti.Topology.Covering.Quotient
+public import TauCeti.Topology.Covering.IsFiniteCover
 import TauCeti.GroupTheory.DoubleCoset.Fiber
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.ProperAction.Covering
@@ -16,15 +18,15 @@ import TauCeti.Topology.Algebra.ProperAction.Covering
 
 Let a topological group `G` act continuously on a space `X`, and let `H ≤ K` be subgroups of `G`.
 This file shows that the projection `X ⧸ H → X ⧸ K` of orbit spaces, a transition map of the tower
-`TauCeti.levelTower`, is a covering map with `[K : H]` sheets when `K` is compact, `H` is open, `X`
-is Hausdorff, and the stabilizers in `K` of the points of `X` lie in `H`. The last condition holds
-for all levels when `G` acts freely (`IsCancelSMul.stabilizer_eq_bot`).
+`TauCeti.levelTower`, is a covering map with `[K : H]` sheets when `K` is compact, `H` is open in
+`K`, `X` is Hausdorff, and the stabilizers in `K` of the points of `X` lie in `H`. The last
+condition holds for all levels when `G` acts freely (`IsCancelSMul.stabilizer_eq_bot`).
 
-Compactness of `K` and the Hausdorff property of `X` only serve to make the continuous action of `K`
-proper. The covering is an instance of `TauCeti.isFiniteCover_map_of_le_orbitRel`, for proper
-actions. If moreover `H` is normal in `K`, then `X ⧸ H` is a torsor over `X ⧸ K` for the finite
-group `K ⧸ H`, by `TauCeti.isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le` for the action of
-`K`.
+Compactness of `K` gives the open subgroup `H` finite index in `K` and, together with the Hausdorff
+property of `X`, makes the continuous action of `K` proper. The covering is then an instance of
+`TauCeti.isFiniteCover_map_of_le_orbitRel`, for proper actions and open subgroups of finite index.
+If moreover `H` is normal in `K`, then `X ⧸ H` is a torsor over `X ⧸ K` for the finite group
+`K ⧸ H`, by `TauCeti.isQuotientCoveringMap_map_of_le_orbitRel`.
 
 Neither the Hausdorff property nor the condition on stabilizers can be dropped. For `H` trivial and
 `K = X` the group with two elements, acting on itself by translation, the action is free, but if `X`
@@ -36,6 +38,8 @@ covering map at the fixed point `0`.
 
 * `TauCeti.isFiniteCover_levelTower_map`, `TauCeti.natCard_fiber_levelTower_map`: the transition
   maps of a level tower are finite covers, of degree the relative index.
+* `TauCeti.isQuotientCoveringMap_levelTower_map`: a transition map from a normal level is a torsor
+  for the quotient group.
 
 ## References
 
@@ -59,18 +63,37 @@ variable {G ι : Type*} (X : Type u) [Group G] [MulAction G X] [TopologicalSpace
   {H : ι → Subgroup G}
 
 /-- **The transition maps of a level tower are finite covers.** This holds for a continuous action
-on a Hausdorff space, from an open level `H i` to a compact level `H j` when `H i` contains the
-stabilizers in `H j` of all points; for instance when the action is free. -/
+on a Hausdorff space, to a compact level `H j` from a level `H i` which is open in `H j` and
+contains the stabilizers in `H j` of all points; for instance when the action is free. -/
 theorem isFiniteCover_levelTower_map [TopologicalSpace G] [SeparatelyContinuousMul G]
     [ContinuousSMul G X] [T2Space X] (hmono : Monotone H) {i j : ι} (f : i ⟶ j)
-    (hopen : IsOpen (H i : Set G)) (hcomp : IsCompact (H j : Set G))
+    (hopen : IsOpen ((H i).subgroupOf (H j) : Set (H j))) (hcomp : IsCompact (H j : Set G))
     (hstab : ∀ x : X, stabilizer (H j) x ≤ (H i).subgroupOf (H j)) :
     IsFiniteCover ((levelTower X hmono).map f) := by
   have := isCompact_iff_compactSpace.1 hcomp
   have := properSMul_of_compactSpace (H j) X
-  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact hopen hcomp
+  have := (H j).toSubmonoid.separatelyContinuousMul
+  have := Subgroup.quotient_finite_of_isOpen _ hopen
+  have : (H i).IsFiniteRelIndex (H j) := ⟨Subgroup.index_ne_zero_of_finite⟩
   rw [coe_levelTower_map]
   exact isFiniteCover_map_of_le_orbitRel (hmono f.le) hopen hstab
+
+/-- **A transition map from a normal level is a torsor.** This holds for a continuous action on a
+Hausdorff space, to a compact level `H j` from a level `H i` which is open and normal in `H j` and
+contains the stabilizers in `H j` of all points. The group is `H j ⧸ H i`, which acts on `X ⧸ H i`
+by translating representatives (`TauCeti.MulAction.orbitRelQuotientSubgroupOf_smul_mk`). -/
+theorem isQuotientCoveringMap_levelTower_map [TopologicalSpace G] [SeparatelyContinuousMul G]
+    [ContinuousSMul G X] [T2Space X] (hmono : Monotone H) {i j : ι} (f : i ⟶ j)
+    [((H i).subgroupOf (H j)).Normal] (hopen : IsOpen ((H i).subgroupOf (H j) : Set (H j)))
+    (hcomp : IsCompact (H j : Set G))
+    (hstab : ∀ x : X, stabilizer (H j) x ≤ (H i).subgroupOf (H j)) :
+    letI : MulAction (H j ⧸ (H i).subgroupOf (H j)) ((levelTower X hmono).obj i) :=
+      MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) (hmono f.le)
+    IsQuotientCoveringMap ((levelTower X hmono).map f) (H j ⧸ (H i).subgroupOf (H j)) := by
+  have := isCompact_iff_compactSpace.1 hcomp
+  have := properSMul_of_compactSpace (H j) X
+  -- The level `i` of the tower is by definition the orbit space `X ⧸ H i` (`levelTower_obj`).
+  exact isQuotientCoveringMap_map_of_le_orbitRel (hmono f.le) hopen hstab
 
 /-- **The degree of a transition map of a level tower.** If `H i` contains the stabilizers in
 `H j` of all points, then every fibre of the transition map from the level `i` to the level `j` has

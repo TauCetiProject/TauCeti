@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
-import TauCeti.Topology.Algebra.GroupAction.LevelTower.Limit
+import TauCeti.Topology.Algebra.GroupAction.Orbit.Limit
 
 /-!
-# A group as the limit of its coset spaces by all open subgroups
+# A group as the limit of its coset spaces by open subgroups
 
 For a topological group `G`, the map `g ↦ (g K)_K` sends `G` into the product of the discrete
 coset spaces `G ⧸ K`, where `K` ranges over all open subgroups, not only the normal ones. A
@@ -23,14 +23,23 @@ assuming that `G` is compact.
   `G`.
 * Together, the group is homeomorphic to the subspace of compatible families.
 
-The coset space `G ⧸ K` is the orbit space of the right translation action of `K` on `G`, so the
-first two statements are the case `X = G` of `TauCeti.MulAction.isEmbedding_pi_mk` and
-`TauCeti.MulAction.exists_forall_mk_eq`, for a group acting on a space `X`.
+The second statement holds for any monotone codirected family `H i` of open subgroups, one of them
+compact. If the family is moreover a neighbourhood basis of `1` and `G` is T₀, then compatible
+continuous maps `S → G ⧸ H i` are the same as a continuous map `S → G`.
+
+The coset space `G ⧸ K` is the orbit space of the right translation action of `K` on `G`, so these
+statements are the case `X = G` of `TauCeti.MulAction.isEmbedding_pi_mk`,
+`TauCeti.MulAction.exists_forall_mk_eq` and
+`TauCeti.MulAction.existsUnique_continuousMap_forall_mk_eq`, for a group acting on a space `X`.
 
 ## Main results
 
 * `TauCeti.isEmbedding_pi_mk_openSubgroup`: the map `G → ∀ K, G ⧸ K` is a topological
   embedding.
+* `TauCeti.exists_forall_quotientGroupMk_eq`: a compatible family of cosets of the subgroups in a
+  codirected family of open subgroups comes from an element of `G`, if one of them is compact.
+* `TauCeti.existsUnique_continuousMap_forall_quotientGroupMk_eq`: a compatible family of continuous
+  maps to the coset spaces comes from a unique continuous map to `G`.
 * `TauCeti.exists_forall_mk_eq_openSubgroup`: a compatible family of cosets comes from an
   element of `G`, if some open subgroup is compact.
 * `TauCeti.existsUnique_forall_mk_eq_openSubgroup`: the element is unique.
@@ -65,6 +74,51 @@ theorem isEmbedding_pi_mk_openSubgroup [NonarchimedeanGroup G] [T0Space G] :
     (MulOpposite.continuous_op.continuousAt.preimage_mem_nhds hs)
   exact ⟨K, fun g hg ↦ hK hg⟩
 
+section Family
+
+variable {ι : Type*} [Preorder ι] [IsCodirectedOrder ι] {H : ι → Subgroup G}
+
+/-- **The universal property of the tower of coset spaces.** Let `H` be a monotone codirected
+family of open subgroups of a T0 group `G`, at least one of them compact, such that every
+neighbourhood of `1` contains one. Then every compatible family of continuous maps
+`φ i : S → G ⧸ H i` comes from a unique continuous map `S → G`. -/
+theorem existsUnique_continuousMap_forall_quotientGroupMk_eq [ContinuousMul G] [T0Space G]
+    (hmono : Monotone H) (hopen : ∀ i, IsOpen (H i : Set G)) {i₀ : ι}
+    (hcomp : IsCompact (H i₀ : Set G)) (hbasis : ∀ s ∈ 𝓝 (1 : G), ∃ i, (H i : Set G) ⊆ s)
+    {S : Type*} [TopologicalSpace S] (φ : ∀ i, C(S, G ⧸ H i))
+    (hφ : ∀ ⦃i j⦄ (hij : i ≤ j) (s : S), Subgroup.quotientMapOfLE (hmono hij) (φ i s) = φ j s) :
+    ∃! f : C(S, G), ∀ i s, (f s : G ⧸ H i) = φ i s := by
+  -- `G ⧸ H i` is by definition the orbit space of the right translation action of `H i` on `G`, and
+  -- `Subgroup.quotientMapOfLE` is by definition the projection `Setoid.map_of_le` of orbit spaces.
+  refine MulAction.existsUnique_continuousMap_forall_mk_eq (G := Gᵐᵒᵖ) (H := fun i ↦ (H i).op)
+    (fun i j hij ↦ Subgroup.op_le_op_iff.2 (hmono hij))
+    (fun i ↦ (hopen i).preimage MulOpposite.continuous_unop)
+    (MulOpposite.opHomeomorph.symm.isCompact_preimage.2 hcomp) (fun s hs ↦ ?_) φ hφ
+  obtain ⟨i, hi⟩ := hbasis _ (MulOpposite.continuous_op.continuousAt.preimage_mem_nhds hs)
+  exact ⟨i, fun g hg ↦ hi hg⟩
+
+variable [SeparatelyContinuousMul G]
+
+/-- **Compatible cosets come from a group element.** Let `H` be a monotone codirected family of open
+subgroups of `G`, at least one of them compact. Then a family of cosets `x i ∈ G ⧸ H i`, such that a
+representative of `x i` represents `x j` whenever `i ≤ j`, is realized by an element of `G`. Neither
+compactness of `G` nor normality of the subgroups is assumed. -/
+theorem exists_forall_quotientGroupMk_eq (hmono : Monotone H) (hopen : ∀ i, IsOpen (H i : Set G))
+    {i₀ : ι} (hcomp : IsCompact (H i₀ : Set G)) (x : ∀ i, G ⧸ H i)
+    (hx : ∀ ⦃i j⦄, i ≤ j → ∀ g : G, (g : G ⧸ H i) = x i → (g : G ⧸ H j) = x j) :
+    ∃ g : G, ∀ i, (g : G ⧸ H i) = x i := by
+  -- `G ⧸ H i` is by definition the orbit space of the right translation action of `H i` on `G`.
+  refine MulAction.exists_forall_mk_eq (G := Gᵐᵒᵖ) (H := fun i ↦ (H i).op)
+    (fun i j hij ↦ Subgroup.op_le_op_iff.2 (hmono hij))
+    (fun i ↦ (hopen i).preimage MulOpposite.continuous_unop)
+    (MulOpposite.opHomeomorph.symm.isCompact_preimage.2 hcomp) x fun i j hij ↦ ?_
+  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x i)
+  -- The projection of orbit spaces sends the class of `g` to the class of `g`.
+  rw [← hg]
+  exact (Setoid.map_of_le_mk _ g).trans (hx hij g hg)
+
+end Family
+
 variable [SeparatelyContinuousMul G]
 
 /-- **Compatible cosets of the open subgroups come from a group element.** If some open
@@ -75,15 +129,9 @@ theorem exists_forall_mk_eq_openSubgroup {K₀ : OpenSubgroup G} (hK₀ : IsComp
     (x : ∀ K : OpenSubgroup G, G ⧸ K.toSubgroup)
     (hx : ∀ K K' : OpenSubgroup G, K ≤ K' → ∀ g : G,
       (g : G ⧸ K.toSubgroup) = x K → (g : G ⧸ K'.toSubgroup) = x K') :
-    ∃ g : G, ∀ K : OpenSubgroup G, (g : G ⧸ K.toSubgroup) = x K := by
-  -- `G ⧸ K` is by definition the orbit space of the right translation action of `K` on `G`.
-  refine MulAction.exists_forall_mk_eq (G := Gᵐᵒᵖ) (H := fun K : OpenSubgroup G ↦ K.toSubgroup.op)
-    (fun K K' h ↦ Subgroup.op_le_op_iff.2 h)
-    (fun K ↦ K.isOpen.preimage MulOpposite.continuous_unop)
-    (MulOpposite.opHomeomorph.symm.isCompact_preimage.2 hK₀) x fun K K' h ↦ ?_
-  obtain ⟨g, hg⟩ := QuotientGroup.mk_surjective (x K)
-  rw [← hg]
-  exact hx K K' h g hg
+    ∃ g : G, ∀ K : OpenSubgroup G, (g : G ⧸ K.toSubgroup) = x K :=
+  exists_forall_quotientGroupMk_eq (H := OpenSubgroup.toSubgroup) (fun _ _ h ↦ h)
+    (fun K ↦ K.isOpen) hK₀ x hx
 
 omit [SeparatelyContinuousMul G] in
 /-- **Uniqueness and existence.** In a T₀ group whose open subgroups form a basis of

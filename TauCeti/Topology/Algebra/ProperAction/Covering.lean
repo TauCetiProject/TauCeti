@@ -20,9 +20,11 @@ condition on the action is that `H` contains the stabilizers in `K` of all point
 for all `H` when `G` acts freely (`IsCancelSMul.stabilizer_eq_bot`).
 
 If `N` is an open normal subgroup of `G`, of any index, which contains all stabilizers, then `X ⧸ N`
-is a torsor over `X ⧸ G` for the group `G ⧸ N`. The step from normal to general subgroups goes
-through the normal core `N` of `H` in `G`: the space `X ⧸ N` is a torsor over `X ⧸ G` for `G ⧸ N`,
-of which `X ⧸ H` is an intermediate quotient.
+is a torsor over `X ⧸ G` for the group `G ⧸ N`. For subgroups `H ≤ K` of `G` only the action of `K`
+matters, and `H` only has to be open in `K`: the orbit spaces of `H` and of `H.subgroupOf K` are the
+same (`TauCeti.MulAction.orbitRelQuotientSubgroupOfHomeomorph`). The step from normal to general
+subgroups goes through the normal core `N` of `H` in `G`: the space `X ⧸ N` is a torsor over `X ⧸ G`
+for `G ⧸ N`, of which `X ⧸ H` is an intermediate quotient.
 
 The condition on stabilizers cannot be dropped. For the sign action of `{1, -1}` on `ℝ` and the
 trivial subgroup, the projection `ℝ → ℝ ⧸ {1, -1}` is not a covering map at the fixed point `0`.
@@ -33,8 +35,9 @@ trivial subgroup, the projection `ℝ → ℝ ⧸ {1, -1}` is not a covering map
   open normal subgroup `N` containing all stabilizers, `X ⧸ N → X ⧸ G` is a torsor for `G ⧸ N`.
 * `TauCeti.isCoveringMap_map_of_le_orbitRel_subgroup_le`: for a proper action of `G` and a subgroup
   `H` with open normal core containing all stabilizers, `X ⧸ H → X ⧸ G` is a covering map.
-* `TauCeti.isFiniteCover_map_of_le_orbitRel`: the version for subgroups `H ≤ K` of `G`, with `H`
-  open and of finite index in `K`.
+* `TauCeti.isQuotientCoveringMap_map_of_le_orbitRel`, `TauCeti.isFiniteCover_map_of_le_orbitRel`:
+  the versions for subgroups `H ≤ K` of `G`, with `H` open and normal in `K`, and with `H` open and
+  of finite index in `K`.
 -/
 
 public section
@@ -59,22 +62,21 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le {N : Subgroup G} [N
   toIsQuotientMap := .of_comp continuous_quot_mk (continuous_map_of_le _) isQuotientMap_quot_mk
   continuous_const_smul := continuous_const_smul
   apply_eq_iff_mem_orbit {p q} := by
-    induction p using Quotient.inductionOn with | h x => ?_
-    induction q using Quotient.inductionOn with | h y => ?_
-    -- `[g] • [y]` is the orbit of `g • y` by definition (`MulAction.orbitRel.Quotient.mk_smul_mk`).
-    refine Quotient.eq.trans ⟨fun ⟨g, hg⟩ ↦ ⟨g, congrArg (Quotient.mk _) hg⟩, fun ⟨γ, hγ⟩ ↦ ?_⟩
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
-    obtain ⟨n, hn⟩ := Quotient.exact hγ
-    exact ⟨(n : G)⁻¹ * g, by
-      simpa [mul_smul, inv_smul_eq_iff, Subgroup.smul_def] using hn.symm⟩
+    have key (p : MulAction.orbitRel.Quotient N X) :
+        Setoid.map_of_le (orbitRel_subgroup_le N) p =
+          N.orbitRelQuotientEquiv (Quotient.mk'' p) := by
+      induction p using Quotient.inductionOn with
+      | h x => exact (Setoid.map_of_le_mk _ x).trans (N.orbitRelQuotientEquiv_mk x).symm
+    rw [key, key, EmbeddingLike.apply_eq_iff_eq, Quotient.eq'', orbitRel_apply]
   disjoint q := by
     induction q using Quotient.inductionOn with | h x => ?_
     obtain ⟨W, hW, hWN⟩ := ProperSMul.mem_nhdsSet_stabilizer_iff.1 (hN.mem_nhdsSet.2 (hstab x))
     refine ⟨_, MulAction.isOpenQuotientMap_quotientMk.isOpenMap.image_mem_nhds hW, fun γ hγ ↦ ?_⟩
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective γ
     obtain ⟨_, ⟨_, ⟨w, hw, rfl⟩, rfl⟩, w', hw', hww'⟩ := hγ
-    obtain ⟨n, hn⟩ := Quotient.exact hww'
-    have hng : (n : G) * g ∈ N := hWN ⟨w', ⟨w, hw, (mul_smul _ _ _).trans hn⟩, hw'⟩
+    obtain ⟨n, hn⟩ := Quotient.exact (hww'.trans (MulAction.orbitRel.Quotient.mk_smul_mk N g w))
+    have hng : (n : G) * g ∈ N :=
+      hWN ⟨w', ⟨w, hw, by simpa [mul_smul, Subgroup.smul_def] using hn⟩, hw'⟩
     exact (QuotientGroup.eq_one_iff g).2 ((N.mul_mem_cancel_left n.property).1 hng)
 
 /-- **The quotient by a subgroup covers the full quotient.** Let `G` act properly on `X`, and let
@@ -93,12 +95,8 @@ theorem isCoveringMap_map_of_le_orbitRel_subgroup_le {H : Subgroup G}
       fun {p₁ p₂} ↦ ?_) ?_
   · induction p₁ using Quotient.inductionOn with | h x => ?_
     induction p₂ using Quotient.inductionOn with | h y => ?_
-    -- Again `[h] • [y]` is the orbit of `h • y` by definition.
-    refine Quotient.eq.trans ⟨fun ⟨h, hh⟩ ↦ ⟨⟨h, h, h.property, rfl⟩, congrArg _ hh⟩, ?_⟩
-    rintro ⟨⟨_, h, hh, rfl⟩, hγ⟩
-    obtain ⟨n, hn⟩ := Quotient.exact hγ
-    refine ⟨⟨(n : G)⁻¹ * h, H.mul_mem (H.inv_mem (H.normalCore_le n.property)) hh⟩, ?_⟩
-    simpa [Subgroup.smul_def, mul_smul, inv_smul_eq_iff] using hn.symm
+    simp only [q, Setoid.map_of_le_mk]
+    exact Quotient.eq.trans (Subgroup.mk_mem_orbit_map_mk'_iff H.normalCore_le).symm
   · refine Quotient.mk_surjective.injective_comp_right ?_
     simp only [q, Function.comp_assoc, Setoid.map_of_le_comp_mk]
 
@@ -106,27 +104,49 @@ end Subgroup
 
 section Levels
 
-variable {G X : Type*} [Group G] [MulAction G X] {H K : Subgroup G}
+variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] {H K : Subgroup G}
 
-/-- **The projection between two levels is a finite cover.** Let `H ≤ K` be subgroups of `G`, with
-`H` open and of finite index in `K`. If `K` acts properly on `X` and `H` contains the stabilizers in
-`K` of all points, then the projection `X ⧸ H → X ⧸ K` is a finite cover. -/
-theorem isFiniteCover_map_of_le_orbitRel [TopologicalSpace G] [SeparatelyContinuousMul G]
-    [TopologicalSpace X] [ProperSMul K X] [H.IsFiniteRelIndex K] (hHK : H ≤ K)
-    (hH : IsOpen (H : Set G)) (hstab : ∀ x : X, stabilizer K x ≤ H.subgroupOf K) :
+variable [TopologicalSpace G] [SeparatelyContinuousMul G] [ProperSMul K X]
+
+/-- **The projection to the orbit space of a larger subgroup is a torsor for a normal subgroup.**
+Let `H ≤ K` be subgroups of `G`, with `H` normal and open in `K`. If `K` acts properly on `X` and
+`H` contains the stabilizers in `K` of all points, then the projection `X ⧸ H → X ⧸ K` is a quotient
+covering map for the action of `K ⧸ H` which translates representatives
+(`TauCeti.MulAction.orbitRelQuotientSubgroupOf_smul_mk`). The index of `H` in `K` may be
+infinite. -/
+theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK : H ≤ K)
+    (hH : IsOpen (H.subgroupOf K : Set K)) (hstab : ∀ x : X, stabilizer K x ≤ H.subgroupOf K) :
+    letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+    IsQuotientCoveringMap
+      (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) hHK))
+      (K ⧸ H.subgroupOf K) := by
+  have := K.toSubmonoid.separatelyContinuousMul
+  rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
+    ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
+  convert (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).comp_homeomorph
+    (MulAction.orbitRelQuotientSubgroupOfHomeomorph hHK).symm
+  -- Both actions of `K ⧸ H` on `X ⧸ H` translate representatives.
+  ext γ q
+  obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
+  induction q using Quotient.inductionOn with | h x => ?_
+  refine (MulAction.orbitRelQuotientSubgroupOf_smul_mk hHK k x).trans (.symm ?_)
+  refine (Equiv.smul_def (MulAction.orbitRelQuotientSubgroupOfHomeomorph hHK).symm.toEquiv
+    (k : K ⧸ H.subgroupOf K) (Quotient.mk'' x)).trans ?_
+  simp
+
+/-- **The projection to the orbit space of a larger subgroup is a finite cover.** Let `H ≤ K` be
+subgroups of `G`, with `H` open and of finite index in `K`. If `K` acts properly on `X` and `H`
+contains the stabilizers in `K` of all points, then the projection `X ⧸ H → X ⧸ K` is a finite
+cover. -/
+theorem isFiniteCover_map_of_le_orbitRel [H.IsFiniteRelIndex K] (hHK : H ≤ K)
+    (hH : IsOpen (H.subgroupOf K : Set K)) (hstab : ∀ x : X, stabilizer K x ≤ H.subgroupOf K) :
     IsFiniteCover (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) hHK)) where
   isCoveringMap := by
     have := K.toSubmonoid.separatelyContinuousMul
-    have hcover := isCoveringMap_map_of_le_orbitRel_subgroup_le X
-      (OpenSubgroup.isOpen_normalCore ⟨H.subgroupOf K, Subgroup.subgroupOf_isOpen K H hH⟩) hstab
-    -- The groups `H` and `H.subgroupOf K` have the same orbits.
-    have horbit : orbitRel (H.subgroupOf K) X = orbitRel H X := by
-      rw [orbitRel_subgroupOf, inf_eq_left.2 hHK]
-    have key (s : Setoid X) (hs : s ≤ orbitRel K X) (h : orbitRel (H.subgroupOf K) X = s) :
-        IsCoveringMap (Setoid.map_of_le hs) := by
-      subst h
-      exact hcover
-    exact key _ _ horbit
+    rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
+      ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
+    exact (isCoveringMap_map_of_le_orbitRel_subgroup_le X
+      (OpenSubgroup.isOpen_normalCore ⟨H.subgroupOf K, hH⟩) hstab).comp_homeomorph _
   surjective := Setoid.map_of_le_surjective _
   finite_fiber q := Set.finite_coe_iff.mp (finite_fiber_orbitRel_map_of_isFiniteRelIndex hHK q)
 
