@@ -38,6 +38,8 @@ the weights of a Frobenius module are defined.
   multiplicity of an eigenvalue does not change under an extension of fields.
 * `LinearMap.algebraMap_det_eq_prod_aroots_charpoly`: when the characteristic polynomial of `f`
   splits over `L`, the image of `f.det` in `L` is the product of its characteristic roots in `L`.
+* `Module.End.hasEigenvalue_iff_mem_aroots_charpoly`: over a field, the eigenvalues of `f` are its
+  characteristic roots in that field.
 * `Module.End.hasEigenvalue_baseChange_iff`: the eigenvalues of `f ⊗ L` are the characteristic
   roots of `f` in `L`.
 * `Module.Basis.charpoly_of_apply`, `Module.Basis.roots_charpoly_of_apply`: an endomorphism
@@ -102,6 +104,14 @@ theorem algebraMap_det_eq_prod_aroots_charpoly (hs : (f.charpoly.map (algebraMap
 end LinearMap
 
 namespace Module.End
+
+/-- The eigenvalues of an endomorphism `g` of a finite-dimensional space over a field `K` are its
+characteristic roots in `K`. -/
+theorem hasEigenvalue_iff_mem_aroots_charpoly {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (g : Module.End K V) {μ : K} :
+    g.HasEigenvalue μ ↔ μ ∈ g.charpoly.aroots K := by
+  rw [hasEigenvalue_iff_isRoot_charpoly, LinearMap.mem_aroots_charpoly_iff, IsRoot.def,
+    coe_aeval_eq_eval]
 
 /-- The eigenvalues of the extension of scalars `f ⊗ L` are the roots in `L` of the
 characteristic polynomial of `f`. -/

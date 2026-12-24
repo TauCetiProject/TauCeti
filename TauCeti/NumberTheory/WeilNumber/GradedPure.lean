@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Grading
 public import TauCeti.LinearAlgebra.Eigenspace.WeightFiltration
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Prod
 import TauCeti.NumberTheory.WeilNumber.WeightDecomposition
 

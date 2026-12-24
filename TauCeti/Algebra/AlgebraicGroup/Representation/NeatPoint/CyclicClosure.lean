@@ -259,7 +259,7 @@ variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
 
 /-- If `G` is of finite type, then the eigenvalue group of every point is finitely generated: it is
 the character group of a quotient of the closure of the powers of the point. -/
-theorem isMulFG_eigenvalueSubgroup [Algebra.FiniteType k H] (γ : WithConv (H →ₐ[k] k)) :
+instance isMulFG_eigenvalueSubgroup [Algebra.FiniteType k H] (γ : WithConv (H →ₐ[k] k)) :
     IsMulFG (eigenvalueSubgroup γ) := by
   have : Algebra.FiniteType k (CommHopfAlgCat.quotient (CommHopfAlgCat.of k H)
       (HopfIdeal.vanishingIdeal (Subgroup.zpowers γ))) :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 
 /-!
 # The filtration of an endomorphism by weights of its eigenvalues
@@ -29,8 +30,6 @@ The motivating case is a Frobenius endomorphism, with the weight `2 log_q |ι μ
 * `Module.End.weightFiltration_congr`: it depends only on the generalized eigenspaces.
 * `Module.End.weightFiltration_eq_top`: if the generalized eigenspaces span, it is the whole space
   from the largest weight of an eigenvalue on.
-* `Module.End.maxGenEigenspace_ne_bot_iff`: the scalars with a nonzero maximal generalized
-  eigenspace are the eigenvalues, so only these contribute to the filtration.
 -/
 
 public section
@@ -38,11 +37,6 @@ public section
 namespace Module.End
 
 variable {K M R : Type*} [CommRing K] [AddCommGroup M] [Module K M] [Preorder R]
-
-/-- The maximal generalized eigenspace for `μ` is nonzero exactly when `μ` is an eigenvalue. -/
-theorem maxGenEigenspace_ne_bot_iff {f : End K M} {μ : K} :
-    f.maxGenEigenspace μ ≠ ⊥ ↔ f.HasEigenvalue μ :=
-  hasUnifEigenvalue_iff_hasUnifEigenvalue_one ENat.top_pos
 
 /-- The step at `r` of the filtration of `f` by the weights `ω`: the sum of the maximal generalized
 eigenspaces of `f` for the scalars `μ` with `ω μ ≤ r`. -/

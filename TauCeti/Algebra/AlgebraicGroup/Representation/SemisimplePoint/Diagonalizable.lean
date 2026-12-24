@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
-public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure
-import Mathlib.LinearAlgebra.Eigenspace.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
 
 /-!
 # The diagonalizable subgroup attached to a point
@@ -23,8 +20,9 @@ of its powers is the diagonalizable group `D(Λ_γ)`. This file records the resu
 space of `z` in a representation of `G` is the eigenspace of `γ` for the eigenvalue `z`. A character
 `Λ_γ → ℤ` thus gives a cocharacter of `G` whose weights are read off from the eigenvalues of `γ`.
 
-A general point `γ` is reduced to this case by the Jordan decomposition: `γ` and its semisimple part
-have the same eigenvalues on every representation, hence the same eigenvalue group.
+A general point is reduced to this case by the Jordan decomposition: it has the same eigenvalue
+group as its semisimple part, by
+`TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue`.
 
 ## Main definitions
 
@@ -35,8 +33,6 @@ have the same eigenvalues on every representation, hence the same eigenvalue gro
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.lift_diagonalizableHom`: the point `γ` of `D(Λ_γ)`.
 * `TauCeti.HopfAlgebra.IsSemisimplePoint.weightSpace_diagonalizableHom`: the weight spaces of
   `D(Λ_γ)` are the eigenspaces of `γ`.
-* `TauCeti.HopfAlgebra.eigenvalueSubgroup_semisimplePart`: a point and its semisimple part have the
-  same eigenvalue group.
 
 ## References
 
@@ -55,11 +51,9 @@ namespace HopfAlgebra
 
 universe u w
 
-variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H]
+variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgebra k H]
 
-section Semisimple
-
-variable [IsAlgClosed k] {γ : WithConv (H →ₐ[k] k)}
+variable {γ : WithConv (H →ₐ[k] k)}
 
 /-- For a semisimple point `γ`, the restriction of functions from `G` to the Zariski closure of the
 powers of `γ`, read in the group algebra `k[Λ_γ]` of the eigenvalue group of `γ`. It is the
@@ -133,30 +127,6 @@ theorem IsSemisimplePoint.weightSpace_diagonalizableHom (hγ : IsSemisimplePoint
     (ρ γ).eigenspaces_iSupIndep.comp (Units.val_injective.comp Subtype.val_injective)
   exact congrFun ((hind.le_iff_eq_of_iSup_eq_top
     (DiagonalizableGroup.isInternal_weightSpace M _).submodule_iSup_eq_top).mp hle) z
-
-end Semisimple
-
-section SemisimplePart
-
-variable [PerfectField k] (γ : WithConv (H →ₐ[k] k))
-
-/-- A point and its semisimple part have the same eigenvalue group. -/
-@[simp]
-theorem eigenvalueSubgroup_semisimplePart :
-    eigenvalueSubgroup (Point.semisimplePart k H k γ) = eigenvalueSubgroup γ := by
-  have h (M : FGComoduleCat.{u, u, u} k H) (z : kˣ) :
-      (Comodule.basePointsRepresentation (R := k) (H := H) M
-        (Point.semisimplePart k H k γ)).HasEigenvalue (z : k) ↔
-      (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue (z : k) :=
-    hasEigenvalue_basePointsRepresentation_semisimplePart_iff γ M z
-  ext z
-  constructor <;> intro hz
-  · obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
-    exact mem_eigenvalueSubgroup_of_hasEigenvalue ((h M z).mp hM)
-  · obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
-    exact mem_eigenvalueSubgroup_of_hasEigenvalue ((h M z).mpr hM)
-
-end SemisimplePart
 
 end HopfAlgebra
 

@@ -169,7 +169,6 @@ private theorem exists_monoidHom_pairing_le_and_sign_eq [Algebra.FiniteType k H]
   let E := {z : eigenvalueSubgroup γ | (ρ γ).HasEigenvalue ((z : kˣ) : k)}
   have hE : E.Finite := (Module.End.finite_hasEigenvalue (ρ γ)).preimage
     (Units.val_injective.comp Subtype.val_injective).injOn
-  have := isMulFG_eigenvalueSubgroup γ
   obtain ⟨g, hg⟩ := f.exists_int_sign_apply_eq
     ((hS.union (hE.image2 (· / ·) hE)).preimage Additive.toMul.injective.injOn)
   have hψ (z : eigenvalueSubgroup γ) :

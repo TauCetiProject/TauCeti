@@ -23,6 +23,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RepresentationTheory.Basic
 
@@ -151,13 +152,10 @@ theorem mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation (g : WithConv 
     Set.MapsTo (endOfPoint M g.ofConv) (W.baseChange R) (W.baseChange R) ↔
       Set.MapsTo (basePointsRepresentation (H := H) M g) W W := by
   have hW (x : R ⊗[R] M) : x ∈ W.baseChange R ↔ TensorProduct.lid R M x ∈ W := by
-    refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-    · obtain ⟨t, rfl⟩ := hx
-      induction t using TensorProduct.inductionOn with
-      | tmul a w => simpa using W.smul_mem a w.property
-      | add t t' ht ht' => simpa only [map_add] using W.add_mem ht ht'
-    · rw [← (TensorProduct.lid R M).symm_apply_apply x, TensorProduct.lid_symm_apply]
-      exact Submodule.tmul_mem_baseChange_of_mem 1 hx
+    have h := Submodule.map_baseChange_self (TensorProduct.lid R M).toLinearMap .id
+      (fun x ↦ by simp) W
+    rw [Submodule.map_id] at h
+    conv_rhs => rw [← h, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
   simp only [Set.MapsTo, SetLike.mem_coe, hW, lid_endOfPoint,
     (TensorProduct.lid R M).surjective.forall]
 

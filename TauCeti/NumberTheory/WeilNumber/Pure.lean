@@ -120,10 +120,7 @@ theorem isPure_iff_forall_mem_aroots (Ω : Type*) [Field Ω] [IsAlgClosed Ω] [A
 Weil numbers of the given weight. -/
 theorem isPure_iff_forall_hasEigenvalue [IsAlgClosed K] :
     IsPure q n F ↔ ∀ μ, F.HasEigenvalue μ → IsWeilNumber q n μ := by
-  rw [isPure_iff_forall_mem_aroots K]
-  refine forall_congr' fun μ ↦ imp_congr_left ?_
-  rw [LinearMap.mem_aroots_charpoly_iff, ← eval_map_algebraMap, Algebra.algebraMap_self, map_id]
-  exact (Module.End.hasEigenvalue_iff_isRoot_charpoly F μ).symm
+  simp only [isPure_iff_forall_mem_aroots K, End.hasEigenvalue_iff_mem_aroots_charpoly]
 
 /-- Purity is preserved and reflected by extension of scalars to any field `L` over `K`. -/
 @[simp]
@@ -170,10 +167,7 @@ theorem isWeilNumber_of_mem_aroots {L : Type*} [Field L] [Algebra K L] [Algebra 
 /-- Every eigenvalue in `K` of a pure endomorphism is a Weil number of its weight. -/
 theorem isWeilNumber_of_hasEigenvalue (h : IsPure q n F) {α : K} (hα : F.HasEigenvalue α) :
     IsWeilNumber q n α :=
-  h.isWeilNumber_of_mem_aroots <| by
-    rw [LinearMap.mem_aroots_charpoly_iff, ← eval_map_algebraMap, Algebra.algebraMap_self,
-      map_id]
-    exact (Module.End.hasEigenvalue_iff_isRoot_charpoly F α).mp hα
+  h.isWeilNumber_of_mem_aroots (F.hasEigenvalue_iff_mem_aroots_charpoly.mp hα)
 
 /-- A pure endomorphism is invertible: its characteristic roots are Weil numbers, hence
 nonzero. -/

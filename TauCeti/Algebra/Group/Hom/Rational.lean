@@ -72,10 +72,13 @@ theorem exists_int_sign_apply_eq {A R : Type*} [AddCommGroup A] [IsAddFG A] [Add
   classical
   have := hS.to_subtype
   cases nonempty_fintype S
+  -- The inclusion of the range of `f` preserves signs, so we may argue in the range.
+  have hsign (a : A) : SignType.sign (f a) = SignType.sign (f.rangeRestrict a) := by
+    simpa using StrictMono.sign_comp (f := f.range.subtype) (Subtype.val_strictMono _)
+      (f.rangeRestrict a)
   -- Apply Tucker's theorem to the absolute values of the nonzero values of `f` on `S`.
-  let v (a : {a : S // f a ≠ 0}) : f.range := |f.rangeRestrict a.val|
-  have hv (a) : 0 < v a := abs_pos.mpr fun h ↦ a.property (by
-    rw [← f.coe_rangeRestrict, h, ZeroMemClass.coe_zero])
+  let v (a : {a : S // f.rangeRestrict a ≠ 0}) : f.range := |f.rangeRestrict a.val|
+  have hv (a) : 0 < v a := abs_pos.mpr a.property
   obtain ⟨x, μ, hsum, -, hpos⟩ :=
     TauCeti.exists_nat_sum_nsmul_eq_zero_and_forall_coeff_add_dual_pos v
   -- Positive elements satisfy no nontrivial relation with natural-number coefficients.
@@ -83,23 +86,17 @@ theorem exists_int_sign_apply_eq {A R : Type*} [AddCommGroup A] [IsAddFG A] [Add
     have h := (Finset.sum_eq_zero_iff_of_nonneg fun a _ ↦ nsmul_nonneg (hv a).le (x a)).mp hsum a
       (Finset.mem_univ a)
     exact (smul_eq_zero.mp h).resolve_right (hv a).ne'
-  have hμ (a : A) (ha : a ∈ S) (h0 : f a ≠ 0) : 0 < μ |f.rangeRestrict a| := by
+  have hμ (a : A) (ha : a ∈ S) (h0 : f.rangeRestrict a ≠ 0) : 0 < μ |f.rangeRestrict a| := by
     simpa [hx, v] using hpos ⟨⟨a, ha⟩, h0⟩
   refine ⟨μ.comp f.rangeRestrict, fun a ha ↦ ?_⟩
-  rw [comp_apply]
-  rcases lt_trichotomy (f a) 0 with h | h | h
-  · have h' : f.rangeRestrict a < 0 := by
-      rwa [← Subtype.coe_lt_coe, f.coe_rangeRestrict, ZeroMemClass.coe_zero]
-    have hpos := hμ a ha h.ne
-    rw [abs_of_neg h', map_neg, neg_pos] at hpos
+  rw [comp_apply, hsign]
+  rcases lt_trichotomy (f.rangeRestrict a) 0 with h | h | h
+  · have hpos := hμ a ha h.ne
+    rw [abs_of_neg h, map_neg, neg_pos] at hpos
     rw [sign_neg h, sign_neg hpos]
-  · have h' : f.rangeRestrict a = 0 := Subtype.ext (by
-      rwa [f.coe_rangeRestrict, ZeroMemClass.coe_zero])
-    rw [h', map_zero, h, sign_zero, sign_zero]
-  · have h' : 0 < f.rangeRestrict a := by
-      rwa [← Subtype.coe_lt_coe, f.coe_rangeRestrict, ZeroMemClass.coe_zero]
-    have hpos := hμ a ha h.ne'
-    rw [abs_of_pos h'] at hpos
+  · rw [h, map_zero, sign_zero, sign_zero]
+  · have hpos := hμ a ha h.ne'
+    rw [abs_of_pos h] at hpos
     rw [sign_pos h, sign_pos hpos]
 
 end AddMonoidHom
