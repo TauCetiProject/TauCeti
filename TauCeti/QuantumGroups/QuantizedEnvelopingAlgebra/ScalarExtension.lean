@@ -16,7 +16,7 @@ Let `L` be a field extension of `K` taking `q` to `q'`. The homomorphism
 `TauCeti.QuantizedEnvelopingAlgebra.mapAlg` from the quantized enveloping algebra over `K` at `q` to
 the one over `L` at `q'` extends to an isomorphism of `L`-algebras `L ⊗[K] U_K ≃ U_L`. There is no
 hypothesis on `q`. The relations hold in `L ⊗[K] U_K` because the radical of Lusztig's form commutes
-with the extension of scalars (`TauCeti.halfBaseChangeEquiv`).
+with the extension of scalars (`TauCeti.lift_one_tmul_eq_zero_of_mem_halfRadical`).
 
 ## Main definitions
 
@@ -24,7 +24,7 @@ with the extension of scalars (`TauCeti.halfBaseChangeEquiv`).
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.mapRingHom_injective`: the map `U_K → U_L` attached to a
+* `RingHom.quantizedEnvelopingAlgebraMapRingHom_injective`: the map `U_K → U_L` attached to a
   homomorphism of fields is injective.
 -/
 
@@ -45,7 +45,7 @@ variable [Algebra K L] {q : K} {q' : L}
 
 /-- If `g` satisfies the relations in the radical over `K`, then `1 ⊗ g` satisfies those in the
 radical over `L`. -/
-private theorem lift_one_tmul_eq_zero {A : Type*} [Ring A] [Algebra K A]
+private theorem lift_one_tmul_eq_zero {A : Type*} [Semiring A] [Algebra K A]
     (hq : algebraMap K L q = q') {g : ι → A}
     (hg : ∀ x ∈ halfRadical (cartanBraiding D q), FreeAlgebra.lift K g x = 0)
     {x : FreeAlgebra L ι} (hx : x ∈ halfRadical (cartanBraiding D q')) :
@@ -53,7 +53,7 @@ private theorem lift_one_tmul_eq_zero {A : Type*} [Ring A] [Algebra K A]
   have hχ : (fun i j => algebraMap K L (cartanBraiding D q i j)) = cartanBraiding D q' := by
     ext i j
     simp [← hq]
-  exact lift_one_tmul_eq_zero_of_mem_halfRadical L _ (cartanBraiding_symm D q) hg (hχ ▸ hx)
+  exact lift_one_tmul_eq_zero_of_mem_halfRadical L _ hg (hχ ▸ hx)
 
 /-- The generators of `U_L` in `L ⊗[K] U_K`. -/
 private def scalarExtensionTuple (hq : algebraMap K L q = q') :
@@ -79,35 +79,22 @@ private def scalarExtensionTuple (hq : algebraMap K L q = q') :
   radical_e _ := lift_one_tmul_eq_zero hq fun _ ↦ freeAlgebraLift_e_eq_zero_of_mem_halfRadical
   radical_f _ := lift_one_tmul_eq_zero hq fun _ ↦ freeAlgebraLift_f_eq_zero_of_mem_halfRadical
 
-/-- The algebra map `L ⊗[K] U_K → U_L`, `c ⊗ x ↦ c x`. -/
-private def scalarExtensionMap (hq : algebraMap K L q = q') :
-    L ⊗[K] QuantizedEnvelopingAlgebra D q →ₐ[L] QuantizedEnvelopingAlgebra D q' :=
-  Algebra.TensorProduct.lift (Algebra.ofId L _) (mapAlg hq) fun c _ ↦ Algebra.commutes c _
-
-private theorem scalarExtensionMap_tmul (hq : algebraMap K L q = q') (c : L)
-    (x : QuantizedEnvelopingAlgebra D q) :
-    scalarExtensionMap hq (c ⊗ₜ x) = c • mapRingHom (algebraMap K L) hq x := by
-  rw [Algebra.smul_def, ← mapAlg_apply]
-  exact Algebra.TensorProduct.lift_tmul _ _ _ c x
-
 /-- **Scalar extension of the quantized enveloping algebra**: `L ⊗[K] U_K ≃ U_L`, `c ⊗ x ↦ c x`, for
 a field extension `L` of `K` taking `q` to `q'`. -/
 def scalarExtensionEquiv (hq : algebraMap K L q = q') :
     L ⊗[K] QuantizedEnvelopingAlgebra D q ≃ₐ[L] QuantizedEnvelopingAlgebra D q' :=
-  AlgEquiv.ofAlgHom (scalarExtensionMap hq) (lift (scalarExtensionTuple hq))
-    (hom_ext (fun i ↦ by simp [scalarExtensionTuple, scalarExtensionMap_tmul])
-      (fun i ↦ by simp [scalarExtensionTuple, scalarExtensionMap_tmul])
-      (fun y ↦ by simp [scalarExtensionTuple, scalarExtensionMap_tmul]))
-    (Algebra.TensorProduct.ext (by ext)
-      (hom_ext (fun i ↦ by simp [scalarExtensionTuple, scalarExtensionMap_tmul])
-        (fun i ↦ by simp [scalarExtensionTuple, scalarExtensionMap_tmul])
-        (fun y ↦ by simp [scalarExtensionTuple, scalarExtensionMap_tmul])))
+  AlgEquiv.ofAlgHom (AlgHom.liftEquiv K L _ _ (mapAlg hq)) (lift (scalarExtensionTuple hq))
+    (hom_ext (fun i ↦ by simp [scalarExtensionTuple]) (fun i ↦ by simp [scalarExtensionTuple])
+      (fun y ↦ by simp [scalarExtensionTuple]))
+    (Algebra.TensorProduct.ext_ring
+      (hom_ext (fun i ↦ by simp [scalarExtensionTuple]) (fun i ↦ by simp [scalarExtensionTuple])
+        (fun y ↦ by simp [scalarExtensionTuple])))
 
 @[simp]
 theorem scalarExtensionEquiv_tmul (hq : algebraMap K L q = q') (c : L)
     (x : QuantizedEnvelopingAlgebra D q) :
-    scalarExtensionEquiv hq (c ⊗ₜ x) = c • mapRingHom (algebraMap K L) hq x :=
-  scalarExtensionMap_tmul hq c x
+    scalarExtensionEquiv hq (c ⊗ₜ x) = c • mapRingHom (algebraMap K L) hq x := by
+  simp [scalarExtensionEquiv]
 
 @[simp]
 theorem scalarExtensionEquiv_symm_mapRingHom (hq : algebraMap K L q = q')
@@ -133,7 +120,8 @@ theorem scalarExtensionEquiv_symm_k (hq : algebraMap K L q = q') (y : Y) :
 end Algebra
 
 /-- The map `U_K → U_L` attached to a homomorphism of fields is injective. -/
-theorem mapRingHom_injective (σ : K →+* L) {q : K} {q' : L} (hq : σ q = q') :
+theorem _root_.RingHom.quantizedEnvelopingAlgebraMapRingHom_injective (σ : K →+* L) {q : K}
+    {q' : L} (hq : σ q = q') :
     Function.Injective (mapRingHom (D := D) σ hq) := by
   let := σ.toAlgebra
   intro x y h
