@@ -242,7 +242,7 @@ theorem mFourierCoeff_finsupp_sum_mFourier_smul (c : (d → ℤ) →₀ E) :
   funext m
   simp only [Finsupp.sum]
   rw [mFourierCoeff_sum_mFourier_smul]
-  exact ite_eq_left_iff.mpr fun h ↦ (Finsupp.notMem_support_iff.mp h).symm
+  exact Finsupp.if_mem_support c m
 
 /-- **Fourier coefficients of a product.** If `g` is continuous on the torus with summable Fourier
 coefficients and `f` is integrable, the Fourier coefficients of `g f` are the convolution of those

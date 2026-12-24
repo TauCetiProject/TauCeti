@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Probability.RandomSums.Norm.Symmetric
 
@@ -129,17 +130,14 @@ theorem LatticeBound.tau_le [Nonempty d] [Fact (1 ≤ p)] [IsProbabilityMeasure 
   · simp [lawNorm_def, eLpNorm_exponent_zero
       (by fun_prop : Continuous fun z : Fin n → ℂ ↦ ∑ k, z k • x k).aestronglyMeasurable]
   rw [lawNorm_eq_eLpNorm_eLpNorm_diag (d := d) hν x]
-  have hmeas : Measurable fun z : Fin n → ℂ ↦ eLpNorm (fun t : UnitAddTorus d ↦
-      ∑ k, z k • mFourier (diagFreq d n k) t • x k) s volume := by
-    have hF : Measurable fun w : (Fin n → ℂ) × UnitAddTorus d ↦
-        ‖∑ k, w.1 k • mFourier (diagFreq d n k) w.2 • x k‖ₑ := by fun_prop
-    convert hF.eLpNorm_prod_right (p := s) (ν := volume) using 1
-    funext z
-    rw [eLpNorm_eNorm _ (by fun_prop)]
+  have hF : AEStronglyMeasurable (fun w : (Fin n → ℂ) × UnitAddTorus d ↦
+      ∑ k, w.1 k • mFourier (diagFreq d n k) w.2 • x k) ((Measure.pi fun _ ↦ ν).prod volume) :=
+    (by fun_prop : Continuous fun w : (Fin n → ℂ) × UnitAddTorus d ↦
+      ∑ k, w.1 k • mFourier (diagFreq d n k) w.2 • x k).aestronglyMeasurable
   have hz₁ : ∀ᵐ z ∂(Measure.pi fun _ : Fin n ↦ ν), ∀ k, ‖z k‖ ≤ 1 :=
     ae_pi_le_pi (Filter.eventually_pi fun _ ↦ hν₁)
   refine (eLpNorm_mono_eNorm_ae (g := fun _ ↦ (A : ℝ≥0∞) * ENNReal.ofReal ‖WithLp.toLp p x‖)
-    hmeas.aestronglyMeasurable (hz₁.mono fun z hz ↦ ?_)).trans ?_
+    hF.eLpNorm_prod_right (hz₁.mono fun z hz ↦ ?_)).trans ?_
   · -- For fixed coefficients, apply the lattice bound to the rotated polynomial.
     rw [eNorm_eq_self, eNorm_eq_self, sum_smul_mFourier_smul_eq]
     calc _ ≤ eLpNorm (fun t : UnitAddTorus d ↦ (diagCoeff d (z • x)).sum
@@ -151,8 +149,7 @@ theorem LatticeBound.tau_le [Nonempty d] [Fact (1 ≤ p)] [IsProbabilityMeasure 
         gcongr
         refine PiLp.norm_mono fun k ↦ ?_
         simpa [norm_smul] using mul_le_of_le_one_left (norm_nonneg (x k)) (hz k)
-  · rw [eLpNorm_const _ hs₀ (IsProbabilityMeasure.ne_zero _)]
-    simp
+  · rw [eLpNorm_const_of_isProbabilityMeasure _ hs₀, eNorm_eq_self]
 
 /-- **Cotype from a torus Fourier bound.** If `B` is a torus bound for the complex Banach space
 `X` at `(p, q)` on a torus of positive dimension, with `p ≠ 0` and `1 ≤ q`, then the optimal
@@ -175,8 +172,7 @@ theorem TorusBound.cot_le [Nonempty d] [CompleteSpace X] [Fact (1 ≤ q)] [IsPro
   calc ENNReal.ofReal ‖WithLp.toLp q x‖
       = eLpNorm (fun _ : Fin n → ℂ ↦ ENNReal.ofReal ‖WithLp.toLp q x‖) p
           (Measure.pi fun _ ↦ ν) := by
-        rw [eLpNorm_const _ hp (IsProbabilityMeasure.ne_zero _)]
-        simp
+        rw [eLpNorm_const_of_isProbabilityMeasure _ hp, eNorm_eq_self]
     _ ≤ _ := eLpNorm_mono_eNorm_ae aestronglyMeasurable_const (hz₁.mono fun z hz ↦ ?_)
   -- For fixed coefficients, apply the torus bound to the rotated polynomial.
   have hP : MemLp (fun t : UnitAddTorus d ↦ ∑ k, z k • mFourier (diagFreq d n k) t • x k) p

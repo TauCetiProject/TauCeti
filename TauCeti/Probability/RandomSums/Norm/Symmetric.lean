@@ -8,7 +8,9 @@ module
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.UnitRandomization
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.Probability.RandomSums.Norm.Sign
 
 /-!
@@ -92,12 +94,10 @@ theorem lawNorm_eq_eLpNorm_eLpNorm_sum_smul [SigmaFinite ν] (hν : TauCeti.Symm
     (ha : ∀ i, Measurable fun ω ↦ a ω i) (ha₁ : ∀ ω i, ‖a ω i‖ = 1) (x : ι → E) :
     lawNorm ν s x = eLpNorm (fun z : ι → 𝕜 ↦ eLpNorm (fun ω ↦ ∑ i, z i • a ω i • x i) s μ) s
       (Measure.pi fun _ : ι ↦ ν) := by
-  have hF : AEStronglyMeasurable (fun w : (ι → 𝕜) × Ω ↦ ∑ i, w.1 i • a w.2 i • x i)
-      ((Measure.pi fun _ : ι ↦ ν).prod μ) := by
-    refine Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ ?_
-    have hg : Measurable fun w : (ι → 𝕜) × Ω ↦ w.1 i * a w.2 i :=
-      ((measurable_pi_apply i).comp measurable_fst).mul ((ha i).comp measurable_snd)
-    simpa only [smul_smul] using (hg.stronglyMeasurable.smul_const (x i)).aestronglyMeasurable
+  have hF := TauCeti.aestronglyMeasurable_sum_smul_prod (μ := Measure.pi fun _ : ι ↦ ν) (ν := μ)
+    (fun i (z : ι → 𝕜) ↦ z i) (fun i ω ↦ a ω i • x i)
+    (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable)
+    (fun i ↦ (ha i).aestronglyMeasurable.smul_const (x i))
   -- For each fixed `ω` the inner random norm is `lawNorm ν s x`, by rotation invariance.
   have hω (ω : Ω) : eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • a ω i • x i) s
       (Measure.pi fun _ : ι ↦ ν) = lawNorm ν s x := by
@@ -109,8 +109,7 @@ theorem lawNorm_eq_eLpNorm_eLpNorm_sum_smul [SigmaFinite ν] (hν : TauCeti.Symm
   · rw [eLpNorm_exponent_zero aestronglyMeasurable_const, lawNorm_def,
       eLpNorm_exponent_zero (by fun_prop : Continuous fun z : ι → 𝕜 ↦
         ∑ i, z i • x i).aestronglyMeasurable]
-  simp only [eLpNorm_const _ hs (IsProbabilityMeasure.ne_zero μ), measure_univ,
-    ENNReal.one_rpow, mul_one, eNorm_eq_self]
+  simp only [eLpNorm_const_of_isProbabilityMeasure _ hs, eNorm_eq_self]
 
 end Seminormed
 
