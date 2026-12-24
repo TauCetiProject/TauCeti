@@ -64,6 +64,9 @@ particular about `0`), and preconnected, and is preserved under scaling by `[0, 
 every `m`, the pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open, star-convex about `0`, and
 connected for `0 < m`. By the identity theorem, two functions analytic on the principal cut plane
 that agree on the open unit disc agree on all of it, and likewise on each such pullback.
+The plane `slitPlane ∩ {z | 1 - z ∈ slitPlane}`, cut along both `(-∞, 0]` and `[1, ∞)`, is
+star-convex about `1/2`, hence preconnected, and two functions analytic on it that agree on
+`ball 0 1 ∩ ball 1 1` agree on all of it.
 
 Clockwise rotation `w ↦ exp (-t I) * w` by a small angle `t > 0` tends to the identity as
 `t → 0+` (`Complex.tendsto_exp_neg_mul_I_mul_nhdsGT_zero`), and it moves a point `w > 0` of the
@@ -105,6 +108,9 @@ star-convex about every negative real, hence connected.
   `Complex.starConvex_zero_setOf_one_sub_mem_slitPlane`,
   `Complex.isPreconnected_setOf_one_sub_mem_slitPlane`
 * `Complex.eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball`: the identity theorem on the cut plane
+* `Complex.isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane`,
+  `Complex.eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball`: the plane cut
+  along `(-∞, 0]` and `[1, ∞)` and the identity theorem on it
 * `Complex.isOpen_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.starConvex_zero_setOf_one_sub_pow_mem_slitPlane`,
   `Complex.isConnected_setOf_one_sub_pow_mem_slitPlane`
@@ -804,6 +810,29 @@ theorem eqOn_setOf_one_sub_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAddComm
     (h : Set.EqOn f g (Metric.ball 0 1)) : Set.EqOn f g {w | 1 - w ∈ slitPlane} :=
   hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_setOf_one_sub_mem_slitPlane (by simp)
     (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos)) h)
+
+/-- The plane cut along both `(-∞, 0]` and `[1, ∞)` is star-convex about `1/2`, hence
+preconnected. -/
+theorem isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane :
+    IsPreconnected (slitPlane ∩ {z : ℂ | 1 - z ∈ slitPlane}) :=
+  ((starConvex_ofReal_slitPlane one_half_pos).inter
+    (starConvex_ofReal_setOf_one_sub_mem_slitPlane one_half_lt_one)).isPathConnected
+      ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
+    |>.isConnected.isPreconnected
+
+/-- Two functions analytic on the plane cut along `(-∞, 0]` and `[1, ∞)` agree there if they
+agree on the intersection of the open unit disks centered at `0` and `1`. -/
+theorem eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g : ℂ → E}
+    (hf : AnalyticOnNhd ℂ f (slitPlane ∩ {w | 1 - w ∈ slitPlane}))
+    (hg : AnalyticOnNhd ℂ g (slitPlane ∩ {w | 1 - w ∈ slitPlane}))
+    (h : Set.EqOn f g (Metric.ball 0 1 ∩ Metric.ball 1 1)) :
+    Set.EqOn f g (slitPlane ∩ {w | 1 - w ∈ slitPlane}) := by
+  have h₀ : (1 / 2 : ℂ) ∈ Metric.ball 0 1 ∩ Metric.ball 1 1 := by norm_num [dist_eq_norm]
+  exact hf.eqOn_of_preconnected_of_eventuallyEq hg
+    isPreconnected_slitPlane_inter_setOf_one_sub_mem_slitPlane (z₀ := 1 / 2)
+    ⟨by norm_num [mem_slitPlane_iff], by norm_num [mem_slitPlane_iff]⟩
+    (Filter.eventually_of_mem ((Metric.isOpen_ball.inter Metric.isOpen_ball).mem_nhds h₀) h)
 
 /-- The pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open for every `m : ℕ`. -/
 theorem isOpen_setOf_one_sub_pow_mem_slitPlane (m : ℕ) : IsOpen {z : ℂ | 1 - z ^ m ∈ slitPlane} :=
