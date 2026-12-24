@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomRecursiveTree.History
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
 public import TauCeti.Probability.Kernel.PMF
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 
 /-!
 # The growth law of random recursive trees with affine attachment
@@ -473,13 +474,6 @@ theorem FollowsGrowth.integral_eq_integral_sum_chance_mul {μ : Measure History}
     [IsFiniteMeasure μ] (hμ : FollowsGrowth μ α θ) {f : History → ℝ}
     (hf : DependsOn f (Set.Iio (n + 1))) :
     ∫ g, f g ∂μ = ∫ g, ∑ i : Fin (n + 1), g.chance α θ n i * f (update g n i) ∂μ := by
-  -- both integrands factor through finitely many entries, so both integrals are finite sums
-  have hsum {Q : Type} [Fintype Q] [MeasurableSpace Q] [MeasurableSingletonClass Q]
-      {π : History → Q} (hπ : Measurable π) (ψ : Q → ℝ) :
-      ∫ g, ψ (π g) ∂μ = ∑ q, μ.real (π ⁻¹' {q}) * ψ q := by
-    rw [← integral_map hπ.aemeasurable (Measurable.of_discrete.aestronglyMeasurable),
-      integral_fintype .of_finite]
-    simp [map_measureReal_apply hπ (measurableSet_singleton _)]
   set e : ((k : range n) → Fin (k + 1)) → History := updateFinset (0 : History) (range n)
   have he {g : History} {k : ℕ} (hk : k < n) : e ((range n).restrict g) k = g k := by
     simp [e, updateFinset, hk]
@@ -500,13 +494,18 @@ theorem FollowsGrowth.integral_eq_integral_sum_chance_mul {μ : Measure History}
       rcases eq_or_ne k n with rfl | hkn
       · simp
       · rw [update_of_ne hkn, he (by grind)]
+  -- both integrands factor through finitely many entries, so both integrals are finite sums
   rw [integral_congr_ae (Filter.Eventually.of_forall hf'),
     integral_congr_ae (Filter.Eventually.of_forall hG),
-    hsum ((Finset.measurable_restrict _).prodMk (measurable_pi_apply n))
+    integral_comp_eq_sum_measureReal_preimage_singleton (μ := μ)
+      ((Finset.measurable_restrict _).prodMk (measurable_pi_apply n)).aemeasurable
       fun q ↦ f (update (e q.1) n q.2),
-    hsum (Finset.measurable_restrict _) fun y ↦ ∑ i, (e y).chance α θ n i * f (update (e y) n i),
+    integral_comp_eq_sum_measureReal_preimage_singleton (μ := μ)
+      (Finset.measurable_restrict _).aemeasurable
+      fun y ↦ ∑ i, (e y).chance α θ n i * f (update (e y) n i),
     Fintype.sum_prod_type]
   refine sum_congr rfl fun y _ ↦ ?_
+  simp only [smul_eq_mul]
   rw [preimage_restrict_range_singleton, mul_sum]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [preimage_restrict_range_prod_singleton, hμ, stem_update, update_self,

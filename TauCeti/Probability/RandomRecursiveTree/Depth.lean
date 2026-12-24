@@ -161,7 +161,7 @@ theorem FollowsGrowth.integral_pow_depth_succ [IsProbabilityMeasure μ]
 parameters `(α, θ)`, the depth of the vertex `n + 1`, minus one, has the Poisson-binomial law of
 `n` independent trials with success probabilities `p j = (1 - α) / (j + 1 + θ)`. These numbers
 lie in `[0, 1]`, so that such `p` exist, whenever `α ≤ 1` and `-α ≤ θ`; this includes every
-parameter of the growth law. -/
+parameter covered by `existsUnique_followsGrowth`. -/
 theorem FollowsGrowth.hasLaw_depth_succ_sub_one [IsProbabilityMeasure μ]
     (hμ : FollowsGrowth μ α θ) {p : Fin n → I}
     (hp : ∀ j, (p j : ℝ) = (1 - α) / ((j : ℝ) + 1 + θ)) :
@@ -171,11 +171,13 @@ theorem FollowsGrowth.hasLaw_depth_succ_sub_one [IsProbabilityMeasure μ]
   have hlaw : μ.map (fun h : History ↦ h.depth (n + 1)) =
       (poissonBinomialMeasure p).map (· + 1) := by
     refine measure_eq_of_pgf_eqOn fun z _ ↦ ?_
+    -- the generating function of the Poisson-binomial law, in integral form
+    have hpb := pgf_poissonBinomialMeasure p z
+    simp only [pgf_def, id_eq] at hpb
     rw [pgf_map hd.aemeasurable, pgf_map (by fun_prop), pgf_def, pgf_def,
       hμ.integral_pow_depth_succ]
     simp only [pow_succ, integral_mul_const]
-    rw [show ∫ k : ℕ, z ^ k ∂(poissonBinomialMeasure p) = pgf id (poissonBinomialMeasure p) z
-      from (pgf_def _ _ _).symm, pgf_poissonBinomialMeasure, mul_comm]
+    rw [hpb, mul_comm]
     simp only [hp]
     rw [Fin.prod_univ_eq_prod_range
       (fun j ↦ 1 - (1 - α) / ((j : ℝ) + 1 + θ) + (1 - α) / ((j : ℝ) + 1 + θ) * z)]
