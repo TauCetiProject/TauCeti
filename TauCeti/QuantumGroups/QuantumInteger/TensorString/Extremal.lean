@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantumInteger.Binomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.LinearAlgebra.LinearIndependent.Recurrence
+import TauCeti.QuantumGroups.QuantumInteger.Absorption
 
 /-!
 # Extremal vectors in the tensor product of two strings

@@ -5,21 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Equiv
 public import TauCeti.QuantumGroups.QuantumInteger.TensorString.Ladder
 
 /-!
 # Transport of tensor ladders
 
-A linear equivalence `e` maps a tensor ladder for two operators to one for their conjugates by `e`.
+An injective linear map `f` sends a tensor ladder for two operators to one for any two operators
+that `f` intertwines with them. For a linear equivalence these can be the conjugate operators.
 
 ## Main results
 
-* `TauCeti.IsTensorLadder.map`: the transported ladder.
+* `TauCeti.IsTensorLadder.map`: the image of a tensor ladder.
 
-The divided powers of the conjugate operators are given by
-`LinearEquiv.quantumDividedPower_conjAlgEquiv_apply`, and the extremal vectors of the transported
-ladder by `LinearMap.extremalVector_map`.
+By `LinearMap.map_quantumDividedPower_smul`, `f` also intertwines the divided powers of the
+operators. The extremal vectors of the image are given by `LinearMap.extremalVector_map`.
 -/
 
 public section
@@ -29,21 +28,21 @@ open _root_.Module
 namespace TauCeti
 
 variable {K P P' : Type*} [Field K] [AddCommGroup P] [Module K P] [AddCommGroup P'] [Module K P']
-  {Q : K} {l m : ℕ} {p : ℕ → ℕ → P} {F E : End K P}
+  {Q : K} {l m : ℕ} {p : ℕ → ℕ → P} {F E : End K P} {F' E' : End K P'}
 
-/-- A linear equivalence maps a tensor ladder to a tensor ladder for the conjugate operators. -/
-theorem IsTensorLadder.map (h : IsTensorLadder Q l m p F E) (e : P ≃ₗ[K] P') :
-    IsTensorLadder Q l m (fun a b => e (p a b)) (e.conjAlgEquiv K F) (e.conjAlgEquiv K E) where
+/-- An injective linear map that intertwines `F` with `F'` and `E` with `E'` sends a tensor ladder
+for `F` and `E` to one for `F'` and `E'`. -/
+theorem IsTensorLadder.map (h : IsTensorLadder Q l m p F E) (f : P →ₗ[K] P')
+    (hf : Function.Injective f) (hF : F' ∘ₗ f = f ∘ₗ F) (hE : E' ∘ₗ f = f ∘ₗ E) :
+    IsTensorLadder Q l m (fun a b => f (p a b)) F' E' where
   raising := isTensorStringRaising_iff.2 fun a b => by
-    simp [LinearEquiv.conjAlgEquiv_apply, isTensorStringRaising_iff.1 h.raising a b]
+    rw [← LinearMap.comp_apply, hF, LinearMap.comp_apply, isTensorStringRaising_iff.1 h.raising,
+      map_add, map_smul, map_smul]
   lowering := isTensorStringLowering_iff.2 fun a b => by
-    have h1 := isTensorStringLowering_iff.1 h.lowering a b
-    simp only [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.symm_apply_apply, h1, map_add]
+    rw [← LinearMap.comp_apply, hE, LinearMap.comp_apply, isTensorStringLowering_iff.1 h.lowering,
+      map_add]
     congr 1 <;> split_ifs <;> simp
   eq_zero a b hab := by simp [h.eq_zero a b hab]
-  linearIndepOn := by
-    have h1 := LinearIndependent.map' h.linearIndepOn e.toLinearMap (LinearEquiv.ker e)
-    simpa only [LinearIndepOn, Function.comp_def, LinearEquiv.coe_toLinearMap] using h1
+  linearIndepOn := h.linearIndepOn.map' f (LinearMap.ker_eq_bot.2 hf)
 
 end TauCeti
