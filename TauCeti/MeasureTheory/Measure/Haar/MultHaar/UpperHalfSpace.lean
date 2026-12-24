@@ -37,6 +37,9 @@ Carleson-measure, and tent-space theory.
   `MeasureTheory.Measure.ae_snd_pos_squareFunctionMeasure`,
   `MeasureTheory.Measure.lintegral_squareFunctionMeasure`: absolute continuity, positive-height
   support, and lower integration for `μ.squareFunctionMeasure F`.
+* `MeasureTheory.Measure.squareFunctionMeasure_const_smul`,
+  `MeasureTheory.Measure.squareFunctionMeasure_add_rpow_le`: homogeneity, and Minkowski's
+  inequality for the square root of `μ.squareFunctionMeasure F s` on any set `s`.
 
 ## References
 
@@ -171,6 +174,47 @@ theorem squareFunctionMeasure_mono {E' : Type*} [ENorm E'] (μ : Measure X)
     (h : (fun p => ‖F p‖ₑ) ≤ᵐ[μ.upperHalfSpaceMeasure] fun p => ‖G p‖ₑ) :
     μ.squareFunctionMeasure F ≤ μ.squareFunctionMeasure G :=
   withDensity_mono (h.mono fun _ hp => pow_le_pow_left hp 2)
+
+/-- The square-function measure scales by `‖c‖ₑ²` under a scalar `c` of finite extended norm. -/
+theorem squareFunctionMeasure_const_smul {R : Type*} [ENorm R] [SMul R E] [ENormSMulClass R E]
+    (μ : Measure X) {c : R} (hc : ‖c‖ₑ ≠ ∞) (F : X × ℝ → E) :
+    μ.squareFunctionMeasure (c • F) = ‖c‖ₑ ^ 2 • μ.squareFunctionMeasure F := by
+  have h : (fun p => ‖(c • F) p‖ₑ ^ 2) = (‖c‖ₑ ^ 2) • fun p => ‖F p‖ₑ ^ 2 := by
+    ext p
+    simp [eNorm_smul, mul_pow]
+  rw [squareFunctionMeasure_def, h, withDensity_smul' _ _ (ENNReal.pow_ne_top hc),
+    squareFunctionMeasure_def]
+
+/-- **Minkowski's inequality** for the square-function measure of a set `s`, measurable or not:
+the square root of `μ.squareFunctionMeasure · s` is subadditive on functions with a.e. measurable
+extended norm. -/
+theorem squareFunctionMeasure_add_rpow_le {E' : Type*} [TopologicalSpace E']
+    [ESeminormedAddMonoid E'] (μ : Measure X) {F G : X × ℝ → E'}
+    (hF : AEMeasurable (fun p => ‖F p‖ₑ) μ.upperHalfSpaceMeasure)
+    (hG : AEMeasurable (fun p => ‖G p‖ₑ) μ.upperHalfSpaceMeasure) (s : Set (X × ℝ)) :
+    μ.squareFunctionMeasure (F + G) s ^ (1 / 2 : ℝ) ≤
+      μ.squareFunctionMeasure F s ^ (1 / 2 : ℝ) + μ.squareFunctionMeasure G s ^ (1 / 2 : ℝ) := by
+  -- As `s` need not be measurable, integrate over a measurable set `t ⊇ s` that has the same
+  -- measure as `s` for both `F` and `G`.
+  set t := toMeasurable (μ.squareFunctionMeasure F) s ∩ toMeasurable (μ.squareFunctionMeasure G) s
+  have ht : MeasurableSet t :=
+    (measurableSet_toMeasurable _ _).inter (measurableSet_toMeasurable _ _)
+  have h : μ.squareFunctionMeasure (F + G) s ≤
+      ∫⁻ p in t, (‖F p‖ₑ + ‖G p‖ₑ) ^ (2 : ℝ) ∂μ.upperHalfSpaceMeasure := by
+    refine (measure_mono <| subset_inter (subset_toMeasurable _ _)
+      (subset_toMeasurable _ _)).trans ?_
+    rw [squareFunctionMeasure_apply _ _ ht.nullMeasurableSet]
+    refine lintegral_mono fun p => ?_
+    rw [ENNReal.rpow_two]
+    exact pow_le_pow_left (eNorm_add_le (F p) (G p)) 2
+  refine (ENNReal.rpow_le_rpow h (by norm_num)).trans <|
+    (ENNReal.lintegral_Lp_add_le hF.restrict hG.restrict (by norm_num)).trans ?_
+  simp_rw [ENNReal.rpow_two, ← squareFunctionMeasure_apply _ _ ht.nullMeasurableSet]
+  exact add_le_add
+    (ENNReal.rpow_le_rpow ((measure_mono inter_subset_left).trans_eq (measure_toMeasurable s))
+      (by norm_num))
+    (ENNReal.rpow_le_rpow ((measure_mono inter_subset_right).trans_eq (measure_toMeasurable s))
+      (by norm_num))
 
 /-- Congruence of `MeasureTheory.Measure.squareFunctionMeasure` under a.e. equality of extended
 norms. -/
