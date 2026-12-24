@@ -34,9 +34,11 @@ mass is the excess of the larger one.
   mass and a real function with values in `[a, b]`, the integrals differ by at most
   `(b - a) * (tvDist μ ν / 2)`, the length of the interval times the total variation distance in
   the probabilists' normalization `tvDist μ ν / 2`;
-* `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le`: on a finite
-  space with measurable singletons, the same bound with `b - a` replaced by any bound `c` on the
-  oscillation `|g x - g y|`;
+* `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le` gives the same bound
+  with `c` in place of `b - a` on any measurable space when `g` is a.e. strongly measurable for
+  both measures and `g x - g y ≤ c` for all `x, y`.
+* `MeasureTheory.abs_integral_sub_integral_le_mul_tvDist_div_two_of_abs_sub_le` is the special
+  case for a finite space with measurable singletons and `|g x - g y| ≤ c` for all `x, y`.
 * `MeasureTheory.FiniteMeasure.tendsto_of_tendsto_tvDist` and
   `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_tvDist`: convergence in total variation
   implies weak convergence of finite and probability measures.

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Dobrushin.Basic
+public import TauCeti.Probability.Gibbs.Existence
 
 /-!
 # Dobrushin's uniqueness theorem over a general spin space
@@ -14,8 +15,9 @@ Let `γ` be a specification on the full shift of configurations `I → S`, over 
 measurable spin space `S`. Dobrushin's uniqueness theorem
 (`Specification.gibbsSet_subsingleton_of_dobrushin`) says that if `γ` is uniformly quasilocal and
 its interdependence coefficients satisfy `sup_i ∑_j c_{ij} < 1`, then `γ` has at most one Gibbs
-probability measure. No countability, finiteness or topology of `S` and no countability of `I` is
-needed.
+probability measure. Neither `S` nor `I` needs to be finite or countable. The uniqueness theorem
+uses an arbitrary topology on `S` only to form the full shift, with no compatibility requirement
+between the topology and the σ-algebra.
 
 The finite-spin theorem `Specification.existsUnique_isGibbs_of_dobrushin` follows by combining
 uniqueness with existence for quasilocal specifications.
