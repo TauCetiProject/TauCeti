@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.RealRoot
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.TitsCone
+import TauCeti.LinearAlgebra.Basis.SumExtend
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 
 /-!
@@ -44,8 +45,9 @@ not be minimal, and neither `I` nor `H` need be finite.
 
 * `TauCeti.CartanRealization.realCoroot_smul_root`: `(w(αᵢ))^∨ = w(hᵢ)`.
 * `TauCeti.CartanRealization.realCoroot_smul`: `(w β)^∨ = w(β^∨)`.
-* `TauCeti.CartanRealization.exists_smul_eq_sub_apply_realCoroot`: the reflection in a real
-  root lies in the Weyl group.
+* `TauCeti.CartanRealization.realReflection_smul` and
+  `TauCeti.CartanRealization.ambientAction_realReflection_apply`: the reflection formulas
+  on the dual and ambient spaces.
 * `TauCeti.CartanRealization.apply_realCoroot_nonneg`: a dominant weight is nonnegative on the
   coroots of positive real roots.
 * `TauCeti.CartanRealization.mem_titsCone_iff_finite`: Kac, Proposition 3.12(c), for real roots.
@@ -104,25 +106,17 @@ theorem apply_realCoroot_self {β : Dual K H} (hβ : β ∈ R.realRoots hA) :
   rw [hc, ← hv]
   exact R.smul_root_apply_ambientAction hA v i
 
-/-- **The reflection in a real root lies in the Weyl group**: for a real root `β` some Weyl
-element acts by `λ ↦ λ - λ(β^∨) β`. -/
-theorem exists_smul_eq_sub_apply_realCoroot {β : Dual K H} (hβ : β ∈ R.realRoots hA) :
-    ∃ r : R.weylGroup hA, ∀ lam : Dual K H,
-      r • lam = lam - lam (R.realCoroot hA β) • β := by
-  obtain ⟨v, i, hv, hc⟩ := exists_realCoroot_eq hβ
-  refine ⟨v * R.weylSimple hA i * v⁻¹, fun lam ↦ ?_⟩
-  rw [hc, ← hv, R.mul_weylSimple_mul_inv_smul]
-
 /-- The Weyl reflection in the real root `β`: the `Module.reflection` in `β` along evaluation at
 `β^∨`, acting by `λ ↦ λ - λ(β^∨) β`. -/
 noncomputable def realReflection {β : Dual K H} (hβ : β ∈ R.realRoots hA) :
     R.weylGroup hA :=
   ⟨Module.reflection (x := β) (f := Dual.eval K H (R.realCoroot hA β))
     (by rw [Dual.eval_apply, apply_realCoroot_self hβ]), by
-    obtain ⟨r, hr⟩ := exists_smul_eq_sub_apply_realCoroot hβ
-    convert r.property
+    obtain ⟨v, i, hv, hc⟩ := exists_realCoroot_eq hβ
+    convert (v * R.weylSimple hA i * v⁻¹).property
     ext1 lam
-    rw [Module.reflection_apply, Dual.eval_apply, ← weylGroup_smul_def, hr]⟩
+    rw [Module.reflection_apply, Dual.eval_apply, ← weylGroup_smul_def,
+      hc, ← hv, R.mul_weylSimple_mul_inv_smul]⟩
 
 /-- The reflection in a real root is the `Module.reflection` in `β` along evaluation at `β^∨`, for
 any proof of the normalization `β(β^∨) = 2`. -/
@@ -136,6 +130,36 @@ theorem realReflection_smul {β : Dual K H} (hβ : β ∈ R.realRoots hA) (lam :
   have hf : Dual.eval K H (R.realCoroot hA β) β = 2 := by
     rw [Dual.eval_apply, apply_realCoroot_self hβ]
   rw [weylGroup_smul_def, coe_realReflection hβ hf, Module.reflection_apply, Dual.eval_apply]
+
+/-- Reflection in a real root sends that root to its negative. -/
+@[simp]
+theorem realReflection_smul_self {β : Dual K H} (hβ : β ∈ R.realRoots hA) :
+    R.realReflection hβ • β = -β := by
+  have hf : Dual.eval K H (R.realCoroot hA β) β = 2 := apply_realCoroot_self hβ
+  rw [weylGroup_smul_def, coe_realReflection hβ hf, Module.reflection_apply_self]
+
+/-- A real reflection is its own inverse. -/
+@[simp]
+theorem realReflection_inv {β : Dual K H} (hβ : β ∈ R.realRoots hA) :
+    (R.realReflection hβ)⁻¹ = R.realReflection hβ := by
+  have hf : Dual.eval K H (R.realCoroot hA β) β = 2 := apply_realCoroot_self hβ
+  apply Subtype.ext
+  rw [Subgroup.coe_inv, coe_realReflection hβ hf, Module.reflection_inv]
+
+/-- A real reflection squares to the identity. -/
+@[simp]
+theorem realReflection_mul_self {β : Dual K H} (hβ : β ∈ R.realRoots hA) :
+    R.realReflection hβ * R.realReflection hβ = 1 :=
+  realReflection_inv hβ ▸ inv_mul_cancel (R.realReflection hβ)
+
+/-- The action of the reflection in a real root on the ambient space. -/
+theorem ambientAction_realReflection_apply {β : Dual K H} (hβ : β ∈ R.realRoots hA) (h : H) :
+    R.ambientAction hA (R.realReflection hβ) h = h - β h • R.realCoroot hA β := by
+  apply Module.eval_apply_injective K
+  ext lam
+  rw [Dual.eval_apply, Dual.eval_apply, ← realReflection_inv hβ, ← R.weylGroup_apply_apply,
+    ← weylGroup_smul_def, realReflection_smul]
+  simp [smul_eq_mul, mul_comm]
 
 end Definition
 
@@ -176,18 +200,15 @@ private theorem ambientAction_coroot_eq_of_smul_root_eq {v u : W} {i k : I}
   have hβ0 : β ≠ 0 := (smul_ne_zero_iff_ne v).mpr (R.root_linearIndependent.ne_zero i)
   clear_value β c₁ c₂ r₁ r₂
   classical
-  let hs := R.coroot_linearIndependent.linearIndepOn_id
-  let b := Basis.extend hs
+  let b := Basis.sumExtend R.coroot_linearIndependent
   apply b.repr.injective
   ext j
   let μ := b.coord j
   have hμ : ∀ i, ∃ n : ℕ, μ (R.coroot i) = n := by
     intro i
-    let k : hs.extend (Set.subset_univ _) :=
-      ⟨R.coroot i, hs.subset_extend _ (Set.mem_range_self i)⟩
-    have hk : b k = R.coroot i := Basis.extend_apply_self hs k
+    have hk : b (.inl i) = R.coroot i := Basis.sumExtend_apply_inl R.coroot_linearIndependent i
     rw [← hk]
-    by_cases hkj : k = j
+    by_cases hkj : Sum.inl i = j
     · exact ⟨1, by simp [μ, hkj]⟩
     · exact ⟨0, by simp [μ, hkj]⟩
   have h₁₂ : μ - (r₁ * r₂) • μ = (μ c₁ - μ c₂) • β := by
@@ -249,21 +270,45 @@ theorem realCoroot_neg (β : Dual K H) : ν (-β) = -ν β := by
       realCoroot_of_notMem (mt (R.neg_mem_realRoots_iff _).mp hβ), neg_zero]
 
 include hoff hzero in
-/-- The reflection in `w(αᵢ)` is the conjugate `w sᵢ w⁻¹`. -/
-theorem realReflection_smul_root (w : W) (i : I) :
-    R.realReflection ((R.smul_mem_realRoots_iff _ w).mpr (R.root_mem_realRoots _ i)) =
-      w * s i * w⁻¹ := by
+/-- Reflection in a simple root is the corresponding simple reflection. -/
+@[simp]
+theorem realReflection_root (i : I) :
+    R.realReflection (R.root_mem_realRoots (diag_map_intCast hdiag) i) = s i := by
   apply Subtype.ext
   apply LinearEquiv.ext
   intro lam
   rw [← weylGroup_smul_def, ← weylGroup_smul_def, realReflection_smul,
-    R.realCoroot_smul_root hdiag hoff hzero, R.mul_weylSimple_mul_inv_smul]
+    R.realCoroot_root hdiag hoff hzero, weylSimple_smul]
+
+include hoff hzero in
+/-- The reflection in `w(β)` is the conjugate of the reflection in `β` by `w`. -/
+theorem realReflection_conj (w : W) {β : Dual K H} (hβ : β ∈ Φ) :
+    R.realReflection ((R.smul_mem_realRoots_iff _ w).mpr hβ) =
+      w * R.realReflection hβ * w⁻¹ := by
+  apply Subtype.ext
+  apply LinearEquiv.ext
+  intro lam
+  have h : (w⁻¹ • lam) (ν β) = lam (ι w (ν β)) := by
+    rw [weylGroup_smul_def, R.weylGroup_apply_apply, inv_inv]
+  rw [← weylGroup_smul_def, ← weylGroup_smul_def]
+  simp only [realReflection_smul, R.realCoroot_smul hdiag hoff hzero, mul_smul,
+    smul_sub, smul_inv_smul, smul_comm w, h]
+
+include hoff hzero in
+/-- The reflection in `w(αᵢ)` is the conjugate `w sᵢ w⁻¹`. -/
+theorem realReflection_smul_root (w : W) (i : I) :
+    R.realReflection ((R.smul_mem_realRoots_iff _ w).mpr (R.root_mem_realRoots _ i)) =
+      w * s i * w⁻¹ := by
+  rw [R.realReflection_conj hdiag hoff hzero w (R.root_mem_realRoots _ i),
+    R.realReflection_root hdiag hoff hzero]
 
 end RealCoroot
 
 section PartialOrder
 
-variable [PartialOrder K] [IsOrderedRing K] [CharZero K]
+variable [PartialOrder K] [IsOrderedRing K]
+
+attribute [local instance] IsOrderedRing.toCharZero
 
 include hoff hzero in
 /-- A dominant weight is not negative on the coroot of a positive real root. Otherwise the
