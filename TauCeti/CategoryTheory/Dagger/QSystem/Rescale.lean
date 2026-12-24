@@ -69,7 +69,7 @@ variable (Q)
 theorem DaggerFrobeniusObj.rescale [DaggerFrobeniusObj Q] :
     @DaggerFrobeniusObj _ _ _ _ Q (h.rescale c) := by
   refine @DaggerFrobeniusObj.mk _ _ _ _ Q (h.rescale c) ?_
-  simp [smul_smul, mul_comm, DaggerFrobeniusObj.mul_comp_dagger_mul Q]
+  simp [smul_smul, mul_comm, DaggerFrobeniusObj.frobenius_right Q]
 
 /-- If `m m† = c* c`, then rescaling by `c` gives `m m† = 1`. -/
 theorem dagger_rescale_mul_comp_rescale_mul_eq_id

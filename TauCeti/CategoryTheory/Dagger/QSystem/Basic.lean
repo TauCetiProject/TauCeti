@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Dagger.Frobenius
+import TauCeti.CategoryTheory.Monoidal.Preadditive
 import Mathlib.Tactic.CategoryTheory.Monoidal.PureCoherence
 
 /-!
@@ -36,9 +37,10 @@ Composition in Mathlib is written in diagrammatic order, so `m m†` is `dagger 
   `TauCeti.SpecialFrobeniusObj` in `TauCeti.IsQSystem.iff_specialFrobeniusObj`.
 * `TauCeti.IsQSystem.of_dagger_mul_comp_mul`: the Frobenius equations follow from the monoid axioms
   and `m m† = 1`, if `f f† = 0` implies `f = 0` in the ambient category.
-* `TauCeti.IsQSystem.mul_dagger_comp_self`: the separability projection `m†m` is idempotent. It is
-  self-adjoint, and a map of bimodules by `TauCeti.DaggerFrobeniusObj.whiskerLeft_mul_dagger_mul`
-  and `TauCeti.DaggerFrobeniusObj.whiskerRight_mul_dagger_mul`.
+* `TauCeti.IsQSystem.mul_comp_dagger_mul_comp_self`: the separability projection `m†m` is
+  idempotent. It is self-adjoint, and a map of bimodules by
+  `TauCeti.DaggerFrobeniusObj.whiskerLeft_mul_comp_dagger_mul` and
+  `TauCeti.DaggerFrobeniusObj.whiskerRight_mul_comp_dagger_mul`.
 
 ## References
 
@@ -95,14 +97,8 @@ theorem iff_specialFrobeniusObj [DaggerMonoidalCategory C] :
 /-- The separability projection `m†m` of a Q-system is idempotent. It is self-adjoint for every
 monoid object, by `simp`. -/
 @[reassoc]
-theorem mul_dagger_comp_self [IsQSystem Q] :
+theorem mul_comp_dagger_mul_comp_self [IsQSystem Q] :
     (μ[Q] ≫ dagger μ[Q]) ≫ μ[Q] ≫ dagger μ[Q] = μ[Q] ≫ dagger μ[Q] := by
-  simp
-
-/-- The closed loop of the self-duality of a Q-system is `i†i`. -/
-@[reassoc]
-theorem copairing_comp_pairing [IsQSystem Q] :
-    (η[Q] ≫ dagger μ[Q]) ≫ μ[Q] ≫ dagger η[Q] = η[Q] ≫ dagger η[Q] := by
   simp
 
 /-! ### The Frobenius equations from separability -/
@@ -167,18 +163,17 @@ theorem of_dagger_mul_comp_mul
     abel
   have hv : Q ◁ x ≫ act Q = 0 := by
     refine hC _ ?_
-    have hsub (a b : Q ⊗ Q ⟶ Q ⊗ Q) : Q ◁ (a - b) = Q ◁ a - Q ◁ b := by
-      simpa using (tensorLeft Q).map_sub (f := a) (g := b)
     calc
       _ = dagger (act Q) ≫ Q ◁ (dagger x ≫ x) ≫ act Q := by simp
       _ = 0 := by
-        rw [hxx, hsub, Preadditive.sub_comp, Preadditive.comp_sub, compress_compress Q h, sub_self]
+        rw [hxx, whiskerLeft_sub, Preadditive.sub_comp, Preadditive.comp_sub,
+          compress_compress Q h, sub_self]
   have hx : x = 0 := by
     calc
       x = (λ_ _).inv ≫ η[Q] ▷ (Q ⊗ Q) ≫ Q ◁ x ≫ act Q := by
         rw [← whisker_exchange_assoc]; simp [act, ← comp_whiskerRight]
       _ = 0 := by simp [hv]
-  exact { mul_comp_dagger_mul := (sub_eq_zero.1 hx).symm, dagger_mul_comp_mul := h }
+  exact { frobenius_right := (sub_eq_zero.1 hx).symm, dagger_mul_comp_mul := h }
 
 end OfSeparable
 

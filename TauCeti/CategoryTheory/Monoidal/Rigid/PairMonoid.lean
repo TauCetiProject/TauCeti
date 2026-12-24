@@ -18,7 +18,11 @@ endomorphism object of `X`: its unit is the coevaluation, and its multiplication
 
 ## Main declarations
 
-* `CategoryTheory.ExactPairing.monObj`: the monoid structure on `X ⊗ Y`.
+* `CategoryTheory.ExactPairing.actionAdjunction`: the adjunction exhibiting `X ⊗ Y` as the internal
+  endomorphism object of `X`, with evaluation computed in
+  `CategoryTheory.ExactPairing.internalHomEval_actionAdjunction`.
+* `CategoryTheory.ExactPairing.monObj`: the monoid structure on `X ⊗ Y`, equal to the internal
+  endomorphism algebra by `CategoryTheory.ExactPairing.monObj_eq_internalEndMonObj`.
 -/
 
 public section
@@ -31,18 +35,19 @@ namespace CategoryTheory.ExactPairing
 variable {C : Type*} [Category* C] [MonoidalCategory C] {X Y : C}
 
 /-- The adjunction of an exact pairing, for the action of `C` on itself by tensoring on the left:
-the functor `Z ↦ Z ⊙ₗ X` is by definition tensoring on the right with `X`. -/
-private noncomputable def actionAdjunction (_P : ExactPairing X Y) :
+the functor `Z ↦ Z ⊙ₗ X` is by definition tensoring on the right with `X`, so this is
+`CategoryTheory.tensorRightAdjunction`. It makes `X ⊗ Y` the internal endomorphism object of `X`. -/
+noncomputable def actionAdjunction (_P : ExactPairing X Y) :
     MonoidalLeftAction.actionRight C X ⊣ tensorRight Y :=
   tensorRightAdjunction X Y
 
-/-- Evaluation at `X` of the internal endomorphisms `X ⊗ Y` is the evaluation of the pairing. -/
-private theorem internalHomEval_actionAdjunction (P : ExactPairing X Y) :
-    MonoidalLeftAction.internalHomEval P.actionAdjunction X =
-      (α_ X Y X).hom ≫ X ◁ ε_ X Y ≫ (ρ_ X).hom := by
+/-- For the action of `C` on itself, evaluating the internal Hom object `Z ⊗ Y` from `X` to `Z` at
+`X` is evaluating the pairing. -/
+theorem internalHomEval_actionAdjunction (P : ExactPairing X Y) (Z : C) :
+    MonoidalLeftAction.internalHomEval P.actionAdjunction Z =
+      (α_ Z Y X).hom ≫ Z ◁ ε_ X Y ≫ (ρ_ Z).hom := by
   rw [MonoidalLeftAction.internalHomEval_eq_counit_app]
-  change (tensorRightAdjunction X Y).counit.app X = _
-  simp [tensorRightAdjunction, tensorRightHomEquiv]
+  simp [actionAdjunction, tensorRightAdjunction, tensorRightHomEquiv]
 
 /-- The monoid structure on `X ⊗ Y` for an exact pairing of `X` with `Y`: the internal endomorphism
 algebra of `X`, for the action of `C` on itself by tensoring on the left. The unit is the
@@ -53,6 +58,10 @@ product of monoid structures on `X` and `Y`. -/
 @[instance_reducible]
 noncomputable def monObj (P : ExactPairing X Y) : MonObj (X ⊗ Y) :=
   MonoidalLeftAction.internalEndMonObj P.actionAdjunction
+
+/-- The monoid object of an exact pairing is the internal endomorphism algebra of `X`. -/
+theorem monObj_eq_internalEndMonObj (P : ExactPairing X Y) :
+    P.monObj = MonoidalLeftAction.internalEndMonObj P.actionAdjunction := (rfl)
 
 /-- The unit of the monoid object of an exact pairing is the coevaluation. -/
 @[simp] theorem monObj_one (P : ExactPairing X Y) : P.monObj.one = η_ X Y := by
@@ -68,10 +77,8 @@ theorem monObj_mul (P : ExactPairing X Y) : P.monObj.mul =
   refine MonoidalLeftAction.internalHom_hom_ext P.actionAdjunction ?_
   rw [MonoidalLeftAction.internalHomComp_eval, internalHomEval_actionAdjunction]
   simp only [selfLeftAction_actionAssocIso, selfLeftAction_actionHomLeft,
-    selfLeftAction_actionHomRight, selfLeftAction_actionObj]
-  -- The internal endomorphism object `(tensorRight Y).obj X` is `X ⊗ Y`.
-  change (α_ (X ⊗ Y) (X ⊗ Y) X).hom ≫ (X ⊗ Y) ◁ ((α_ X Y X).hom ≫ X ◁ ε_ X Y ≫ (ρ_ X).hom) ≫
-    (α_ X Y X).hom ≫ X ◁ ε_ X Y ≫ (ρ_ X).hom = _
+    selfLeftAction_actionHomRight, selfLeftAction_actionObj, Functor.flip_obj_obj,
+    curriedTensor_obj_obj]
   calc
     _ = 𝟙 _ ⊗≫ X ◁ ((Y ⊗ X) ◁ ε_ X Y ≫ ε_ X Y ▷ 𝟙_ C) ⊗≫ 𝟙 _ := by monoidal
     _ = _ := by rw [whisker_exchange]; monoidal

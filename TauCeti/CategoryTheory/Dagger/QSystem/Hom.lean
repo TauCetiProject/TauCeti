@@ -56,7 +56,10 @@ variable {P Q R : C} [MonObj P] [MonObj Q] [MonObj R]
 
 /-- A morphism of Q-systems is a morphism of monoid objects `f` which preserves the involutions:
 `i†m (f ⊗ 1) = i†m (1 ⊗ f†)`, so that `f†` is the left transpose of `f` for the pairings `i†m` of
-the source and target. In Hilbert spaces this says that `(f a)* = f (a*)`. -/
+the source and target. In Hilbert spaces this says that `(f a)* = f (a*)`.
+
+The definition makes sense for all monoid objects; the maps `x ↦ x*` are known to be involutions for
+dagger Frobenius objects. -/
 class IsQSystemHom (f : P ⟶ Q) : Prop extends IsMonHom f where
   /-- Moving `f` from the first to the second argument of the pairings `i†m` turns it into `f†`. -/
   whiskerRight_comp_pairing (f) : f ▷ Q ≫ μ[Q] ≫ dagger η[Q] = P ◁ dagger f ≫ μ[P] ≫ dagger η[P]
@@ -101,7 +104,7 @@ theorem copairing_comp_dagger_whiskerRight [DaggerMonoidalCategory C] (f : P ⟶
   simpa only [dagger_comp, dagger_whiskerLeft, dagger_whiskerRight, dagger_dagger,
     Category.assoc] using congrArg dagger (whiskerRight_comp_pairing f)
 
-/-- A morphism of Q-systems preserves the involution on elements: `f (x*) = (f x)*`. -/
+/-- A morphism of Q-systems commutes with `x ↦ x*` on elements: `f (x*) = (f x)*`. -/
 @[reassoc]
 theorem starPoint_comp [DaggerMonoidalCategory C] (f : P ⟶ Q) [IsQSystemHom f] (x : 𝟙_ C ⟶ P) :
     MonObj.starPoint x ≫ f = MonObj.starPoint (x ≫ f) := by
@@ -130,33 +133,38 @@ instance (u : P ⟶ Q) [IsQSystemEquiv u] : IsQSystemEquiv (dagger u) where
     infer_instance
   isUnitary := (isUnitary u).dagger
 
+/-- A unitary equivalence intertwines the daggers of the units. -/
+@[reassoc]
+theorem comp_dagger_one (u : P ⟶ Q) [IsQSystemEquiv u] : u ≫ dagger η[Q] = dagger η[P] := by
+  simpa only [dagger_comp, dagger_dagger] using congrArg dagger (IsMonHom.one_hom (dagger u))
+
 variable [DaggerMonoidalCategory C] (u : P ⟶ Q) [IsQSystemEquiv u]
+
+/-- A unitary equivalence intertwines the daggers of the multiplications. -/
+@[reassoc]
+theorem comp_dagger_mul : u ≫ dagger μ[Q] = dagger μ[P] ≫ (u ⊗ₘ u) := by
+  simpa only [dagger_comp, dagger_tensorHom, dagger_dagger] using
+    congrArg dagger (IsMonHom.mul_hom (dagger u))
 
 /-- A unitary equivalence of Q-systems is a morphism of Q-systems. -/
 instance isQSystemHom : IsQSystemHom u where
   whiskerRight_comp_pairing := by
     have hu := isUnitary u
-    have hη : dagger η[Q] = dagger u ≫ dagger η[P] := by rw [← dagger_comp, IsMonHom.one_hom]
-    rw [hη, IsMonHom.mul_hom_assoc (dagger u), tensorHom_def_assoc, ← comp_whiskerRight_assoc,
-      hu.hom_dagger_id, id_whiskerRight, Category.id_comp]
-
-/-- The daggers of the multiplications are intertwined by a unitary equivalence. -/
-private theorem comp_dagger_mul : u ≫ dagger μ[Q] = dagger μ[P] ≫ (u ⊗ₘ u) := by
-  simpa only [dagger_comp, dagger_tensorHom, dagger_dagger] using
-    congrArg dagger (IsMonHom.mul_hom (dagger u))
+    rw [← comp_dagger_one (dagger u), IsMonHom.mul_hom_assoc (dagger u), tensorHom_def_assoc,
+      ← comp_whiskerRight_assoc, hu.hom_dagger_id, id_whiskerRight, Category.id_comp]
 
 include u in
 /-- A monoid object unitarily equivalent to a dagger Frobenius object is a dagger Frobenius
 object. -/
 theorem daggerFrobeniusObj [DaggerFrobeniusObj P] : DaggerFrobeniusObj Q where
-  mul_comp_dagger_mul := by
+  frobenius_right := by
     have := (isUnitary u).isIso
     rw [← cancel_epi (u ⊗ₘ u)]
     calc
       _ = (μ[P] ≫ dagger μ[P]) ≫ (u ⊗ₘ u) := by
         rw [← IsMonHom.mul_hom_assoc, comp_dagger_mul, Category.assoc]
       _ = P ◁ dagger μ[P] ≫ (u ⊗ₘ (u ⊗ₘ u)) ≫ (α_ Q Q Q).inv ≫ μ[Q] ▷ Q := by
-        rw [DaggerFrobeniusObj.mul_comp_dagger_mul, associator_inv_naturality_assoc,
+        rw [DaggerFrobeniusObj.frobenius_right, associator_inv_naturality_assoc,
           Category.assoc, Category.assoc, tensorHom_comp_whiskerRight, ← IsMonHom.mul_hom,
           whiskerRight_comp_tensorHom]
       _ = _ := by
@@ -168,7 +176,7 @@ theorem isQSystem [IsQSystem P] : IsQSystem Q where
   toDaggerFrobeniusObj := daggerFrobeniusObj u
   dagger_mul_comp_mul := by
     have := (isUnitary u).isIso
-    rw [← cancel_epi u, reassoc_of% comp_dagger_mul u, ← IsMonHom.mul_hom,
+    rw [← cancel_epi u, comp_dagger_mul_assoc u, ← IsMonHom.mul_hom,
       IsQSystem.dagger_mul_comp_mul_assoc, Category.comp_id]
 
 end IsQSystemEquiv

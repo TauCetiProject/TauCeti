@@ -37,10 +37,10 @@ only one of them as a field.
   `TauCeti.FrobeniusObj` in `TauCeti.DaggerFrobeniusObj.iff_frobeniusObj`.
 * `TauCeti.DaggerFrobeniusObj.exactPairing`: the self-duality of a dagger Frobenius object, whose
   pairing is the dagger of its copairing.
-* `TauCeti.DaggerFrobeniusObj.whiskerLeft_mul_dagger_mul`,
-  `TauCeti.DaggerFrobeniusObj.whiskerRight_mul_dagger_mul`: `m†m` is a map of bimodules.
-* `TauCeti.DaggerFrobeniusObj.starPoint_starPoint`, `TauCeti.DaggerFrobeniusObj.starPoint_mul`: the
-  involution on elements is involutive and reverses products.
+* `TauCeti.DaggerFrobeniusObj.whiskerLeft_mul_comp_dagger_mul`,
+  `TauCeti.DaggerFrobeniusObj.whiskerRight_mul_comp_dagger_mul`: `m†m` is a map of bimodules.
+* `TauCeti.DaggerFrobeniusObj.starPoint_starPoint`, `TauCeti.DaggerFrobeniusObj.starPoint_mul`:
+  `x ↦ x*` is involutive and reverses products.
 
 ## References
 
@@ -102,12 +102,13 @@ def daggerComonObj : ComonObj Q where
 
 end
 
-/-! ### The involution on elements -/
+/-! ### The elements `x*` -/
 
 variable {P : C} [MonObj P]
 
-/-- The involution `x* = (x† ⊗ 1) m†i` on the elements `x : 𝟙_ C ⟶ P` of a monoid object of a
-dagger monoidal category. -/
+/-- The element `x* = (x† ⊗ 1) m†i` associated to an element `x : 𝟙_ C ⟶ P` of a monoid object of a
+dagger monoidal category. For a dagger Frobenius object `x ↦ x*` is an involution
+(`TauCeti.DaggerFrobeniusObj.starPoint_starPoint`). -/
 def starPoint (x : 𝟙_ C ⟶ P) : 𝟙_ C ⟶ P :=
   η[P] ≫ dagger μ[P] ≫ dagger x ▷ P ≫ (λ_ P).hom
 
@@ -115,7 +116,7 @@ def starPoint (x : 𝟙_ C ⟶ P) : 𝟙_ C ⟶ P :=
 theorem starPoint_def (x : 𝟙_ C ⟶ P) :
     starPoint x = η[P] ≫ dagger μ[P] ≫ dagger x ▷ P ≫ (λ_ P).hom := (rfl)
 
-/-- The involution on elements preserves the unit. -/
+/-- The unit is fixed by `x ↦ x*`. -/
 @[simp]
 theorem starPoint_one [DaggerMonoidalCategory C] : starPoint η[P] = η[P] := by
   simp [starPoint_def]
@@ -127,23 +128,23 @@ namespace TauCeti
 /-- A monoid object `Q` of a dagger monoidal category is a *dagger Frobenius object* when its
 multiplication `m` satisfies `m†m = (m ⊗ 1)(1 ⊗ m†)`. The other Frobenius equation
 `m†m = (1 ⊗ m)(m† ⊗ 1)` is the dagger of this one
-(`TauCeti.DaggerFrobeniusObj.mul_comp_dagger_mul'`). -/
+(`TauCeti.DaggerFrobeniusObj.frobenius_left`). -/
 class DaggerFrobeniusObj (Q : C) [MonObj Q] : Prop where
   /-- The Frobenius equation `m†m = (m ⊗ 1)(1 ⊗ m†)`. -/
-  mul_comp_dagger_mul (Q) : μ[Q] ≫ dagger μ[Q] = Q ◁ dagger μ[Q] ≫ (α_ Q Q Q).inv ≫ μ[Q] ▷ Q
+  frobenius_right (Q) : μ[Q] ≫ dagger μ[Q] = Q ◁ dagger μ[Q] ≫ (α_ Q Q Q).inv ≫ μ[Q] ▷ Q
 
-attribute [reassoc] DaggerFrobeniusObj.mul_comp_dagger_mul
+attribute [reassoc] DaggerFrobeniusObj.frobenius_right
 
 namespace DaggerFrobeniusObj
 
 variable (Q : C) [MonObj Q]
 
-/-- The projection `m†m` commutes with left multiplication on the first tensor factor. -/
+/-- The map `m†m` commutes with left multiplication on the first tensor factor. -/
 @[reassoc]
-theorem whiskerLeft_mul_dagger_mul [DaggerFrobeniusObj Q] :
+theorem whiskerLeft_mul_comp_dagger_mul [DaggerFrobeniusObj Q] :
     Q ◁ (μ[Q] ≫ dagger μ[Q]) ≫ (α_ Q Q Q).inv ≫ μ[Q] ▷ Q =
       (α_ Q Q Q).inv ≫ μ[Q] ▷ Q ≫ μ[Q] ≫ dagger μ[Q] := by
-  rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, ← mul_comp_dagger_mul,
+  rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, ← frobenius_right,
     MonObj.mul_assoc_assoc, Iso.inv_hom_id_assoc]
 
 section
@@ -152,16 +153,16 @@ variable [DaggerMonoidalCategory C] [DaggerFrobeniusObj Q]
 
 /-- The Frobenius equation `m†m = (1 ⊗ m)(m† ⊗ 1)`. -/
 @[reassoc]
-theorem mul_comp_dagger_mul' :
+theorem frobenius_left :
     μ[Q] ≫ dagger μ[Q] = dagger μ[Q] ▷ Q ≫ (α_ Q Q Q).hom ≫ Q ◁ μ[Q] := by
-  simpa using congrArg dagger (mul_comp_dagger_mul Q)
+  simpa using congrArg dagger (frobenius_right Q)
 
 /-- For the comonoid structure given by the daggers, a dagger Frobenius object is a Frobenius
 object. -/
 theorem frobeniusObj : letI := MonObj.daggerComonObj Q; FrobeniusObj Q :=
   letI := MonObj.daggerComonObj Q
-  { frobenius_left := mul_comp_dagger_mul' Q
-    frobenius_right := mul_comp_dagger_mul Q }
+  { frobenius_left := frobenius_left Q
+    frobenius_right := frobenius_right Q }
 
 /-- The self-duality of a dagger Frobenius object, with copairing `m†i` and pairing `i†m`. The
 pairing is the dagger of the copairing, so the copairing `R = m†i` solves the conjugate equations
@@ -170,40 +171,37 @@ for the comonoid structure given by the daggers.
 
 This is not an instance, since `Q` may carry other exact pairings with itself. -/
 @[instance_reducible]
-def exactPairing : ExactPairing Q Q where
-  coevaluation' := η[Q] ≫ dagger μ[Q]
-  evaluation' := μ[Q] ≫ dagger η[Q]
-  coevaluation_evaluation' := by
-    let := MonObj.daggerComonObj Q
-    have := frobeniusObj Q
-    simpa only [FrobeniusObj.exactPairing_coevaluation, FrobeniusObj.exactPairing_evaluation,
-      FrobeniusObj.copairing_def, FrobeniusObj.pairing_def, MonObj.daggerComonObj_comul,
-      MonObj.daggerComonObj_counit] using
-      @ExactPairing.coevaluation_evaluation _ _ _ Q Q (FrobeniusObj.exactPairing Q)
-  evaluation_coevaluation' := by
-    let := MonObj.daggerComonObj Q
-    have := frobeniusObj Q
-    simpa only [FrobeniusObj.exactPairing_coevaluation, FrobeniusObj.exactPairing_evaluation,
-      FrobeniusObj.copairing_def, FrobeniusObj.pairing_def, MonObj.daggerComonObj_comul,
-      MonObj.daggerComonObj_counit] using
-      @ExactPairing.evaluation_coevaluation _ _ _ Q Q (FrobeniusObj.exactPairing Q)
+def exactPairing : ExactPairing Q Q :=
+  letI := MonObj.daggerComonObj Q
+  haveI := frobeniusObj Q
+  FrobeniusObj.exactPairing Q
 
-/-- The coevaluation of the self-duality of a dagger Frobenius object is `m†i`. -/
-@[simp]
+/-- The coevaluation of the self-duality of a dagger Frobenius object is `m†i`.
+
+The high priority keeps `simp` from unfolding `exactPairing` to `FrobeniusObj.exactPairing`. -/
+@[simp high]
 theorem exactPairing_coevaluation :
-    @ExactPairing.coevaluation C _ _ Q Q (exactPairing Q) = η[Q] ≫ dagger μ[Q] := (rfl)
+    @ExactPairing.coevaluation C _ _ Q Q (exactPairing Q) = η[Q] ≫ dagger μ[Q] := by
+  let := MonObj.daggerComonObj Q
+  have := frobeniusObj Q
+  exact (FrobeniusObj.exactPairing_coevaluation Q).trans (FrobeniusObj.copairing_def Q)
 
-/-- The evaluation of the self-duality of a dagger Frobenius object is `i†m`. -/
-@[simp]
+/-- The evaluation of the self-duality of a dagger Frobenius object is `i†m`.
+
+The high priority keeps `simp` from unfolding `exactPairing` to `FrobeniusObj.exactPairing`. -/
+@[simp high]
 theorem exactPairing_evaluation :
-    @ExactPairing.evaluation C _ _ Q Q (exactPairing Q) = μ[Q] ≫ dagger η[Q] := (rfl)
+    @ExactPairing.evaluation C _ _ Q Q (exactPairing Q) = μ[Q] ≫ dagger η[Q] := by
+  let := MonObj.daggerComonObj Q
+  have := frobeniusObj Q
+  exact (FrobeniusObj.exactPairing_evaluation Q).trans (FrobeniusObj.pairing_def Q)
 
-/-- The projection `m†m` commutes with right multiplication on the second tensor factor. -/
+/-- The map `m†m` commutes with right multiplication on the second tensor factor. -/
 @[reassoc]
-theorem whiskerRight_mul_dagger_mul :
+theorem whiskerRight_mul_comp_dagger_mul :
     (μ[Q] ≫ dagger μ[Q]) ▷ Q ≫ (α_ Q Q Q).hom ≫ Q ◁ μ[Q] =
       (α_ Q Q Q).hom ≫ Q ◁ μ[Q] ≫ μ[Q] ≫ dagger μ[Q] := by
-  rw [comp_whiskerRight, Category.assoc, ← mul_comp_dagger_mul', MonObj.mul_assoc_assoc]
+  rw [comp_whiskerRight, Category.assoc, ← frobenius_left, MonObj.mul_assoc_assoc]
 
 end
 
@@ -216,7 +214,7 @@ theorem iff_frobeniusObj [DaggerMonoidalCategory C] :
 
 /-- The tensor unit is a dagger Frobenius object. -/
 instance [DaggerMonoidalCategory C] : DaggerFrobeniusObj (𝟙_ C) where
-  mul_comp_dagger_mul := by
+  frobenius_right := by
     simp [unitors_equal]
 
 /-! ### The involution on elements -/
@@ -258,7 +256,7 @@ theorem starPoint_whiskerRight_comp_pairing (x : 𝟙_ C ⟶ P) :
     MonObj.dagger_mul_comp_whiskerLeft_dagger_one_assoc, rightUnitor_naturality,
     Iso.inv_hom_id_assoc]
 
-/-- The involution on the elements of a dagger Frobenius object is involutive. -/
+/-- For a dagger Frobenius object `x ↦ x*` is an involution. -/
 @[simp]
 theorem starPoint_starPoint (x : 𝟙_ C ⟶ P) : MonObj.starPoint (MonObj.starPoint x) = x := by
   rw [← dagger_inj, MonObj.starPoint_def (MonObj.starPoint x)]

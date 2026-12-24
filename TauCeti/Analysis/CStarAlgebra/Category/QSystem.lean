@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal
-public import TauCeti.Analysis.Real.Sqrt
+public import TauCeti.Analysis.Complex.Sqrt.OfReal
 public import TauCeti.CategoryTheory.Dagger.QSystem.Rescale
-import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # Q-systems in C*-tensor categories
@@ -25,7 +23,7 @@ tensor unit are scalars, then a nonzero Q-system with unit `i` has `i†i = d` f
 `TauCeti.IsQSystem.dagger_rescale_sqrt_inv_mul_comp_rescale_sqrt_inv_mul` then rescale it to have
 isometric unit and `m m† = d`.
 
-The invertible scalar `√d` is `Real.sqrtUnit`, mapped into `ℂˣ`.
+The invertible scalar `√d` is `Complex.ofRealSqrtUnit`.
 
 ## Main declarations
 
@@ -58,12 +56,6 @@ namespace TauCeti
 
 section Sqrt
 
-/-- For the invertible scalar `s = √d` one has `s* s = d`. -/
-private theorem star_sqrtUnit_mul_self {d : ℝ} (hd : 0 < d) :
-    star (Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd) : ℂ) *
-      Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd) = d := by
-  simp [Complex.mul_self_ofReal_sqrt hd.le]
-
 variable {C : Type*} [Category* C] [MonoidalCategory C] [DaggerCategory C] [Preadditive C]
   [Linear ℂ C] [DaggerLinear ℂ C] [MonoidalPreadditive C] [MonoidalLinear ℂ C]
   (Q : C) [h : MonObj Q] {d : ℝ} (hd : 0 < d)
@@ -72,32 +64,32 @@ variable {C : Type*} [Category* C] [MonoidalCategory C] [DaggerCategory C] [Prea
 rescaled by `√d`, is a Q-system. -/
 theorem DaggerFrobeniusObj.isQSystem_rescale_sqrt [DaggerFrobeniusObj Q]
     (hm : dagger μ[Q] ≫ μ[Q] = (d : ℂ) • 𝟙 Q) :
-    @IsQSystem _ _ _ _ Q (h.rescale (Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd))) :=
-  DaggerFrobeniusObj.isQSystem_rescale Q _ (by rw [hm, star_sqrtUnit_mul_self])
+    @IsQSystem _ _ _ _ Q (h.rescale (Complex.ofRealSqrtUnit hd)) :=
+  DaggerFrobeniusObj.isQSystem_rescale Q _ (by rw [hm, Complex.star_ofRealSqrtUnit_mul_self])
 
 /-- From the unit-isometric to the separable convention: if `i†i = 1`, then after rescaling by `√d`
 one has `i†i = d`. -/
 theorem rescale_sqrt_one_comp_dagger_rescale_sqrt_one (hi : η[Q] ≫ dagger η[Q] = 𝟙 (𝟙_ C)) :
-    (h.rescale (Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd))).one ≫
-        dagger (h.rescale (Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd))).one =
+    (h.rescale (Complex.ofRealSqrtUnit hd)).one ≫
+        dagger (h.rescale (Complex.ofRealSqrtUnit hd)).one =
       (d : ℂ) • 𝟙 (𝟙_ C) := by
-  rw [rescale_one_comp_dagger_rescale_one, hi, mul_comm, star_sqrtUnit_mul_self]
+  rw [rescale_one_comp_dagger_rescale_one, hi, mul_comm, Complex.star_ofRealSqrtUnit_mul_self]
 
 /-- From the separable to the unit-isometric convention: a Q-system rescaled by `(√d)⁻¹` has
 `m m† = d`. -/
 theorem IsQSystem.dagger_rescale_sqrt_inv_mul_comp_rescale_sqrt_inv_mul [IsQSystem Q] :
-    dagger (h.rescale (Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd))⁻¹).mul ≫
-        (h.rescale (Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd))⁻¹).mul =
+    dagger (h.rescale (Complex.ofRealSqrtUnit hd)⁻¹).mul ≫
+        (h.rescale (Complex.ofRealSqrtUnit hd)⁻¹).mul =
       (d : ℂ) • 𝟙 Q := by
-  rw [IsQSystem.dagger_rescale_inv_mul_comp_rescale_inv_mul, star_sqrtUnit_mul_self]
+  rw [IsQSystem.dagger_rescale_inv_mul_comp_rescale_inv_mul, Complex.star_ofRealSqrtUnit_mul_self]
 
 /-- From the separable to the unit-isometric convention: if `i†i = d`, then after rescaling by
 `(√d)⁻¹` the unit is an isometry. -/
 theorem rescale_sqrt_inv_one_comp_dagger_eq_id (hi : η[Q] ≫ dagger η[Q] = (d : ℂ) • 𝟙 (𝟙_ C)) :
-    (h.rescale (Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd))⁻¹).one ≫
-        dagger (h.rescale (Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd))⁻¹).one =
+    (h.rescale (Complex.ofRealSqrtUnit hd)⁻¹).one ≫
+        dagger (h.rescale (Complex.ofRealSqrtUnit hd)⁻¹).one =
       𝟙 (𝟙_ C) :=
-  rescale_inv_one_comp_dagger_eq_id Q _ (by rw [hi, star_sqrtUnit_mul_self])
+  rescale_inv_one_comp_dagger_eq_id Q _ (by rw [hi, Complex.star_ofRealSqrtUnit_mul_self])
 
 end Sqrt
 
@@ -126,10 +118,11 @@ with `m m† = d` for some `d > 0`, rescaled by `√d`, is a Q-system. The Frobe
 assumed. -/
 theorem isQSystem_rescale_sqrt {d : ℝ} (hd : 0 < d)
     (hm : dagger μ[Q] ≫ μ[Q] = (d : ℂ) • 𝟙 Q) :
-    @IsQSystem _ _ _ _ Q (h.rescale (Units.map Complex.ofRealHom.toMonoidHom (Real.sqrtUnit hd))) :=
+    @IsQSystem _ _ _ _ Q (h.rescale (Complex.ofRealSqrtUnit hd)) :=
   @IsQSystem.of_dagger_mul_comp_mul _ _ _ _ Q (h.rescale _) _ _ _ _
     (fun _ => dagger_comp_self_eq_zero.1)
-    (dagger_rescale_mul_comp_rescale_mul_eq_id Q _ (by rw [hm, star_sqrtUnit_mul_self]))
+    (dagger_rescale_mul_comp_rescale_mul_eq_id Q _
+      (by rw [hm, Complex.star_ofRealSqrtUnit_mul_self]))
 
 /-- The unit of a nonzero Q-system has norm at least `1`. -/
 theorem one_le_norm_one [IsQSystem Q] (hQ : ¬IsZero Q) : 1 ≤ ‖η[Q]‖ := by
