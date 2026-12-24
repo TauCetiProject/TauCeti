@@ -399,6 +399,7 @@ theorem isContinuityEquation_map {Ω : Type*} [MeasurableSpace Ω] (P : Measure 
   filter_upwards [hac, hderiv] with ω hω hω'
   exact integral_fderiv_eq_zero_of_hasDerivAt hφ1 hφs hω hω'
 
+omit [FiniteDimensional ℝ E] in
 /-- Let `G : S → ℝ × E` record a time and a position, and let `u ∘ G` be the conditional expectation
 of a velocity `W : S → E` given `G`, for a finite measure `ν` on `S`. Then `u ∘ G` can replace `W`
 in the integrand of the continuity equation, integrated against `ν`: the space derivative of a test
@@ -407,12 +408,17 @@ pulls out. -/
 theorem integral_fderiv_apply_comp_eq_of_condExp {S : Type*}
     [MeasurableSpace S] {ν : Measure S} [IsFiniteMeasure ν] {G : S → ℝ × E} (hG : Measurable G)
     {W : S → E} (hWint : Integrable W ν) {u : ℝ × E → E}
-    (hcu : ν[W | MeasurableSpace.comap G inferInstance] = u ∘ G)
-    (hcint : Integrable (fun q ↦ u (G q)) ν) {φ : ℝ × E → ℝ} (hφ1 : ContDiff ℝ 1 φ)
-    (hφc : HasCompactSupport φ) :
+    (hcu : ν[W | MeasurableSpace.comap G inferInstance] = u ∘ G) {φ : ℝ × E → ℝ}
+    (hφ1 : ContDiff ℝ 1 φ) (hφc : HasCompactSupport φ) :
     ∫ q, fderiv ℝ φ (G q) (1, u (G q)) ∂ν = ∫ q, fderiv ℝ φ (G q) (1, W q) ∂ν := by
   have hm : MeasurableSpace.comap G inferInstance ≤ (inferInstance : MeasurableSpace S) :=
     hG.comap_le
+  -- In infinite dimension the only test function is `0`.
+  obtain rfl | hfin := hφc.eq_zero_or_finiteDimensional ℝ hφ1.continuous
+  · simp
+  have : FiniteDimensional ℝ E :=
+    .of_surjective (LinearMap.snd ℝ ℝ E) LinearMap.snd_surjective
+  have hcint : Integrable (u ∘ G) ν := hcu ▸ integrable_condExp
   have hDφ := hφ1.continuous_fderiv one_ne_zero
   obtain ⟨C, hC⟩ := hDφ.bounded_above_of_compact_support (hφc.fderiv ℝ)
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
@@ -437,7 +443,7 @@ theorem integral_fderiv_apply_comp_eq_of_condExp {S : Type*}
     rw [← integral_add hA hLY]
     congr 1 with q
     rw [hL_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
-  rw [hsplit hcint, hsplit hWint]
+  rw [hsplit (Y := fun q ↦ u (G q)) hcint, hsplit hWint]
   congr 1
   have := condExp_stronglyMeasurable_bilin_of_bound (ContinuousLinearMap.id ℝ (E →L[ℝ] ℝ)) hm
     hL hWint C (.of_forall hLC)
@@ -512,7 +518,7 @@ theorem exists_isContinuityEquation_map {Ω : Type*} [MeasurableSpace Ω] (P : M
       = ∫ q, fderiv ℝ φ (G q) (1, u (G q)) ∂ν :=
       (integral_prod _ (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hcint)).symm
     _ = ∫ q, fderiv ℝ φ (G q) (1, W q) ∂ν :=
-      integral_fderiv_apply_comp_eq_of_condExp hG hWint hcu hcint hφ1 hφc
+      integral_fderiv_apply_comp_eq_of_condExp hG hWint hcu hφ1 hφc
     _ = ∫ ω, (∫ t in Ioo a b, fderiv ℝ φ (t, γ ω t) (1, V ω t)) ∂P :=
       integral_prod_symm _ (integrable_fderiv_apply_one hφ1 hφc hG.aestronglyMeasurable hWint)
     _ = 0 := by
