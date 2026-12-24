@@ -109,6 +109,10 @@ def gaugeCoeff (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) : �
 theorem gaugeCoeff_def (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) :
     gaugeCoeff η F j n = (laurentQExpansion 1 (gaugeComponent η F j)).coeff n := (rfl)
 
+@[simp]
+theorem gaugeCoeff_zero (η : ι → ℂ) (j : ι) (n : ℤ) : gaugeCoeff η 0 j n = 0 := by
+  rw [gaugeCoeff_def, gaugeComponent_zero, laurentQExpansion_zero, HahnSeries.coeff_zero]
+
 /-- **Integral gauge shifts.** Shifting the exponent by an integral vector `m` reindexes the
 coefficients: the coefficient at `n` in the gauge `η + m` is the coefficient at `n + m_j` in the
 gauge `η`. -/
@@ -153,6 +157,12 @@ theorem gaugePrincipalPart_apply (η : ι → ℂ) (F : ℍ → ι → ℂ) (j :
     gaugePrincipalPart η F j n = gaugeCoeff η F j (-n) :=
   principalPart_apply 1 _ n
 
+@[simp]
+theorem gaugePrincipalPart_zero (η : ι → ℂ) : gaugePrincipalPart η 0 = 0 := by
+  funext j
+  ext n
+  rw [gaugePrincipalPart_apply, gaugeCoeff_zero, Pi.zero_apply, FunLike.coe_zero, Pi.zero_apply]
+
 /-- In the gauge `0` the principal part of a constant function is its value, in degree zero. -/
 theorem gaugePrincipalPart_zero_const (v : ι → ℂ) :
     gaugePrincipalPart 0 (fun _ ↦ v) = fun j ↦ Finsupp.single 0 (v j) := by
@@ -181,6 +191,7 @@ greater than `N` vanish. -/
 def cutoffParts (N : ℕ) : Submodule ℂ (ι → ℕ →₀ ℂ) :=
   Submodule.pi Set.univ fun _ ↦ Finsupp.supported ℂ ℂ (Set.Iic N)
 
+@[simp]
 theorem mem_cutoffParts_iff {N : ℕ} {p : ι → ℕ →₀ ℂ} :
     p ∈ cutoffParts ι N ↔ ∀ j n, N < n → p j n = 0 := by
   simp [cutoffParts, Submodule.mem_pi, Finsupp.mem_supported']
@@ -471,7 +482,7 @@ negative degree. -/
 def gaugeHolomorphicForms (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η) :
     Submodule ℂ (ℍ → ι → ℂ) where
   carrier := {F | IsVectorWeakForm k ρ F ∧ ∀ j, ∀ n < 0, gaugeCoeff η F j n = 0}
-  zero_mem' := ⟨.zero, fun j n _ ↦ by simp [gaugeCoeff_def]⟩
+  zero_mem' := ⟨.zero, fun j n _ ↦ gaugeCoeff_zero η j n⟩
   add_mem' {F G} hF hG := ⟨hF.1.add hG.1, fun j n hn ↦ by
     rw [gaugeCoeff_add (hF.1.meromorphicAt_gaugeComponent hη j)
       (hG.1.meromorphicAt_gaugeComponent hη j), hF.2 j n hn, hG.2 j n hn, add_zero]⟩
