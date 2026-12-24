@@ -38,7 +38,8 @@ at `v` multiply to the inverse of the normalised absolute value of `n` at `v`:
   (`TauCeti.Isogeny.kummerRatio_baseChange_mul_kummerRatio_dual_baseChange_adicCompletion`);
 * at an infinite place `w`, `z_w(φ) · z_w(φ̂) = n ^ (-m_w)`, where `m_w` is `1` at a real and `2`
   at a complex place
-  (`TauCeti.Isogeny.degree_pow_mult_mul_natCard_range_kummerMap_mul_dual_completion`).
+  (`TauCeti.Isogeny.kummerRatio_baseChange_mul_kummerRatio_dual_baseChange_completion`, from
+  `TauCeti.Isogeny.degree_pow_mult_mul_natCard_range_kummerMap_mul_dual_completion`).
 
 This file proves the **product formula**
 

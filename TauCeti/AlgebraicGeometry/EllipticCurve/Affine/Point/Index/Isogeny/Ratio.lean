@@ -25,9 +25,9 @@ For an isogeny `φ : E₁ → E₂` over a fraction field `K`, its finite local 
 degree is nonzero in the base Dedekind domain. With finite residue fields and degree nonzero
 in `K`, the factors are one almost everywhere; over a number field this also holds for the Kummer
 ratios over the completions at all places
-(`TauCeti.Isogeny.hasFiniteMulSupport_kummerRatio_baseChange_place`). If `n = deg φ` is nonzero in
-the Dedekind domain, the local Kummer ratios of `φ` and its dual `φ̂` at `v` multiply to
-`#(𝒪_v ⧸ n 𝒪_v)`
+(`TauCeti.Isogeny.hasFiniteMulSupport_kummerRatio_baseChange_place`). If the residue field at `v`
+is finite and `n = deg φ` is nonzero in the Dedekind domain, the local Kummer ratios of `φ` and
+its dual `φ̂` at `v` multiply to `#(𝒪_v ⧸ n 𝒪_v)`
 (`TauCeti.Isogeny.kummerRatio_baseChange_mul_kummerRatio_dual_baseChange_adicCompletion`).
 
 Over `ℚ`, the product including the real factor is a positive rational number,
