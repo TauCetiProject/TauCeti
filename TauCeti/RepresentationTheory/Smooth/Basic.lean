@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import Mathlib.RepresentationTheory.Rep.Basic
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -61,8 +62,12 @@ case.
   `Representation.biSup_invariants_eq_top_iff_isSmooth`: for any basis of neighbourhoods of `1`
   made of subgroups, `V^∞` is the supremum of their invariants.
 * `Representation.le_smoothVectors_iff`: `V^∞` is the largest smooth subrepresentation.
+* `Representation.mem_smoothVectors_comp_iff`: for a continuous open homomorphism `φ : H →* G`, a
+  vector is smooth for `G` exactly when it is smooth for `H`.
 * `Representation.mem_smoothVectors_comp_subtype_iff`: for an open subgroup `K`, a vector is smooth
   for `G` exactly when it is smooth for `K`.
+* `Representation.mem_smoothVectors_comp_iff_of_isQuotientMap`: the same for a homomorphism that is
+  a quotient map.
 * `Representation.smoothVectors_eq_top_iff`: `V^∞ = V` exactly when the representation is smooth.
 * `Representation.isSmooth_of_iSup_range_eq_top`: a representation spanned by the images of
   intertwining maps out of smooth representations is smooth.
@@ -372,19 +377,33 @@ theorem mem_smoothVectors_iff_exists_openSubgroup {v : V} :
     v ∈ ρ.smoothVectors ↔ ∃ U : OpenSubgroup G, (U : Subgroup G) ≤ ρ.stabilizer v :=
   ⟨fun hv ↦ ⟨⟨ρ.stabilizer v, hv⟩, le_rfl⟩, fun ⟨_, hU⟩ ↦ Subgroup.isOpen_of_openSubgroup _ hU⟩
 
+/-- **Smooth vectors under restriction along an open homomorphism.** For a continuous open
+homomorphism `φ : H →* G`, a vector is smooth for the restriction of `ρ` along `φ` exactly when it
+is smooth for `ρ`. -/
+theorem mem_smoothVectors_comp_iff {H : Type*} [Group H] [TopologicalSpace H]
+    [SeparatelyContinuousMul H] {φ : H →* G} (hφ : Continuous φ) (ho : IsOpenMap φ) {v : V} :
+    v ∈ smoothVectors (ρ.comp φ) ↔ v ∈ ρ.smoothVectors := by
+  rw [mem_smoothVectors_iff, mem_smoothVectors_iff, stabilizer_comp]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.preimage hφ⟩
+  -- The stabilizer in `G` contains the image of the stabilizer in `H`, which is open.
+  refine Subgroup.isOpen_mono (Subgroup.map_comap_le φ (ρ.stabilizer v)) ?_
+  rw [Subgroup.coe_map]
+  exact ho _ h
+
 variable (ρ) in
 /-- **Smooth vectors under restriction to an open subgroup.** For an open subgroup `K` of `G`, a
 vector is smooth for the restriction of `ρ` to `K` exactly when it is smooth for `ρ`: its
 stabilizer in `K` is open in `K` exactly when its stabilizer in `G` is open in `G`. -/
 theorem mem_smoothVectors_comp_subtype_iff {K : Subgroup G} (hK : IsOpen (K : Set G)) {v : V} :
-    v ∈ smoothVectors (ρ.comp K.subtype) ↔ v ∈ ρ.smoothVectors := by
-  rw [mem_smoothVectors_iff, mem_smoothVectors_iff, stabilizer_comp]
-  refine ⟨fun h ↦ ?_, fun h ↦ h.preimage continuous_subtypeVal⟩
-  -- the stabilizer in `G` contains the open subgroup `ρ.stabilizer v ⊓ K`
-  refine Subgroup.isOpen_mono (inf_le_left : ρ.stabilizer v ⊓ K ≤ _) ?_
-  convert hK.isOpenMap_subtypeVal _ h using 1
-  ext g
-  exact ⟨fun hg ↦ ⟨⟨g, hg.2⟩, hg.1, rfl⟩, by rintro ⟨k, hk, rfl⟩; exact ⟨hk, k.property⟩⟩
+    v ∈ smoothVectors (ρ.comp K.subtype) ↔ v ∈ ρ.smoothVectors :=
+  mem_smoothVectors_comp_iff continuous_subtypeVal hK.isOpenMap_subtypeVal
+
+/-- For a homomorphism `φ : H →* G` that is a topological quotient map, a vector is smooth for `G`
+exactly when it is smooth for the restriction of the representation along `φ`. -/
+theorem mem_smoothVectors_comp_iff_of_isQuotientMap {H : Type*} [Group H] [TopologicalSpace H]
+    [SeparatelyContinuousMul H] {φ : H →* G} (hφ : Topology.IsQuotientMap φ) {v : V} :
+    v ∈ smoothVectors (ρ.comp φ) ↔ v ∈ ρ.smoothVectors :=
+  mem_smoothVectors_comp_iff hφ.continuous (MonoidHom.isOpenMap_of_isQuotientMap hφ)
 
 /-- Translates of smooth vectors are smooth. -/
 theorem apply_mem_smoothVectors {v : V} (hv : v ∈ ρ.smoothVectors) (g : G) :

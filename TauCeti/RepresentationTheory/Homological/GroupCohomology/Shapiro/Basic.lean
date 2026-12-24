@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.Resolution
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 
 public import TauCeti.RepresentationTheory.Coinduced
+import TauCeti.RepresentationTheory.Coinduced.Precomp
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 
 /-!
@@ -195,29 +196,20 @@ isomorphisms carry the map it induces on cohomology to the map of the pair `(f',
 (`TauCeti.groupCohomology.coindIso_hom_comp_map`). -/
 noncomputable def coindPullback (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A') :
     res f (coind S.subtype (res S.subtype A)) ⟶ coind S'.subtype (res S'.subtype A') :=
-  Rep.ofHom
-    { toFun F := ⟨fun x ↦ φ.hom (F.val (f x)), fun s x ↦ by
-        have hF := F.property (f' s) (f x)
-        simp only [Subgroup.coe_subtype, res_obj_ρ, MonoidHom.coe_comp, Function.comp_apply,
-          hf'] at hF ⊢
-        rw [map_mul, hF]
-        exact Rep.hom_comm_apply φ s _⟩
-      map_add' F F' := by
-        ext x
-        simp
-      map_smul' c F := by
-        ext x
-        simp
-      isIntertwining' y := by
-        ext F x
-        simp }
+  -- Composition with `f` lands in the functions that are covariant for the restriction of
+  -- `A.ρ.comp f` to `S'`, where `φ` is equivariant.
+  Rep.ofHom ((Representation.coindMap S'.subtype (φ.hom.res S'.subtype)).comp
+    (Representation.coindPrecomp (α := f') (MonoidHom.ext hf') fun s ↦ congrArg A.ρ (hf' s).symm))
 
 /-- `coindPullback` sends `F` to `x ↦ φ (F (f x))`. -/
 @[simp]
 theorem coindPullback_hom_apply (hf' : ∀ x, (f' x : G) = f x) (φ : res f A ⟶ A')
     (F : coind S.subtype (res S.subtype A)) (x : G') :
-    ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) :=
-  (rfl)
+    ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) := by
+  -- The value of a composite of morphisms and of `Representation.coindMap` is unfolded by
+  -- definition. The two steps are the value lemmas of `res` and of `coindPrecomp`.
+  refine (congrFun (Representation.IntertwiningMap.coe_res φ.hom S'.subtype) _).trans ?_
+  exact congrArg φ.hom (Representation.coindPrecomp_apply _ _ F x)
 
 /-- **Shapiro's isomorphism is natural along compatible pairs.** For a compatible pair `(f, φ)`
 and a homomorphism `f' : S' →* S` lying over `f`, with `φ'` the linear map of `φ` seen as a
