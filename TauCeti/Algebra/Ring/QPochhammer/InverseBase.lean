@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.QPochhammer.Quotient
-import Mathlib.Tactic.Group
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -67,17 +66,22 @@ theorem mem_qPochhammerIntDomain_inv_iff {a q : Rˣ} {j : ℤ} :
     j ∈ qPochhammerIntDomain (↑a⁻¹ : R) q⁻¹ ↔ j ∈ qPochhammerIntDomain (a : R) q := by
   simp only [mem_qPochhammerIntDomain, one_sub_inv_mul_inv_zpow, Units.isUnit_units_mul]
 
+/-- The exponent `n (n - 1) / 2` of the finite inversion formula, computed in `ℕ`, is the
+exponent `j (j - 1) / 2` of the integer-index formula at `j = n`. -/
+private theorem natCast_mul_sub_one_div_two (n : ℕ) :
+    ((n * (n - 1) / 2 : ℕ) : ℤ) = (n : ℤ) * (n - 1) / 2 := by
+  rcases n with _ | n
+  · simp
+  · rw [Int.natCast_div, Nat.cast_mul, Nat.add_sub_cancel, Nat.cast_ofNat, Nat.cast_succ,
+      add_sub_cancel_right]
+
 /-- The exponent `j (j - 1) / 2` at `j = -n`, in terms of the exponent `n (n - 1) / 2` of the
 finite inversion formula: `-n (-n - 1) / 2 = n * n - n (n - 1) / 2`. -/
 private theorem neg_mul_neg_sub_one_div_two (n : ℕ) :
     -(n : ℤ) * (-(n : ℤ) - 1) / 2 = n * n - ((n * (n - 1) / 2 : ℕ) : ℤ) := by
-  have hk : ((n * (n - 1) / 2 : ℕ) : ℤ) * 2 = n * (n - 1) := by
-    rcases n with _ | n
-    · simp
-    · have h := congrArg (Nat.cast : ℕ → ℤ)
-        (Nat.div_mul_cancel (Nat.even_mul_pred_self (n + 1)).two_dvd)
-      push_cast at h ⊢
-      linear_combination h
+  have hk : (n : ℤ) * (n - 1) / 2 * 2 = n * (n - 1) :=
+    Int.ediv_mul_cancel (Int.even_mul_pred_self n).two_dvd
+  rw [natCast_mul_sub_one_div_two]
   refine Int.ediv_eq_of_eq_mul_left two_ne_zero ?_
   linear_combination hk
 
@@ -107,9 +111,12 @@ private theorem qPochhammer_inv_mul_zpow_inv (a q : Rˣ) {j : ℤ} (hj : j ≤ 0
   convert mul_one _ using 2
   have hb : -(a * q ^ (-(n : ℤ)))⁻¹ = -a⁻¹ * q ^ (n : ℤ) := by
     rw [mul_inv, zpow_neg, inv_inv, neg_mul]
-  rw [Units.val_eq_one, neg_mul_neg_sub_one_div_two, hb, mul_pow, mul_assoc ((-a⁻¹) ^ n),
-    mul_mul_mul_comm, ← zpow_natCast (-a⁻¹) n, ← zpow_add, neg_add_cancel, zpow_zero, one_mul]
-  group
+  rw [Units.val_eq_one, neg_mul_neg_sub_one_div_two, hb]
+  -- In exponent form, the second unit factor is the inverse of the first.
+  simp only [← zpow_natCast, mul_zpow, ← zpow_mul, zpow_sub, zpow_neg, inv_zpow', inv_inv]
+  rw [mul_eq_one_iff_eq_inv]
+  simp only [mul_inv, inv_inv]
+  ac_rfl
 
 /-- **Inverse-base identity for integer indices.** For units `a`, `q` and every integer `j` in the
 domain, `(a⁻¹; q⁻¹)_j = (-a⁻¹) ^ j q⁻¹ ^ (j (j - 1) / 2) (a; q)_j`; equivalently
@@ -120,13 +127,8 @@ theorem qPochhammerInt_inv (a q : Rˣ) {j : ℤ} (hj : j ∈ qPochhammerIntDomai
       ↑((-a⁻¹) ^ j * q⁻¹ ^ (j * (j - 1) / 2)) * qPochhammerInt (a : R) q j hj := by
   rcases le_or_gt 0 j with hj₀ | hj₀
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hj₀
-    have he : (n : ℤ) * ((n : ℤ) - 1) / 2 = ((n * (n - 1) / 2 : ℕ) : ℤ) := by
-      rcases n with _ | n
-      · simp
-      · push_cast [Int.natCast_div]
-        ring_nf
-    rw [qPochhammerInt_natCast, qPochhammerInt_natCast, qPochhammer_inv_eq_val_mul, he,
-      zpow_natCast, zpow_natCast]
+    rw [qPochhammerInt_natCast, qPochhammerInt_natCast, qPochhammer_inv_eq_val_mul,
+      ← natCast_mul_sub_one_div_two, zpow_natCast, zpow_natCast]
   · -- Both sides are left inverses of the unit `(a⁻¹ q⁻¹ ^ j; q⁻¹)_{-j}`.
     have hj' := mem_qPochhammerIntDomain_inv_iff.mpr hj
     refine (mem_qPochhammerIntDomain_iff_isUnit.mp hj').mul_left_inj.mp ?_
@@ -187,9 +189,9 @@ private theorem prod_map_invFactor (C : List Rˣ) (q : Rˣ) (j : ℤ) :
   induction C with
   | nil => simp
   | cons c C ih =>
-    rw [map_cons, prod_cons, ih, map_cons, prod_cons, length_cons, Nat.cast_succ, add_one_mul,
-      neg_add, zpow_add, mul_zpow, mul_inv, invFactor, neg_inv, inv_zpow, inv_zpow',
-      mul_comm (q ^ _), mul_mul_mul_comm]
+    simp only [map_cons, prod_cons, length_cons, ih, invFactor, Nat.cast_succ, add_one_mul,
+      neg_add, zpow_add, zpow_neg, mul_zpow, mul_inv, neg_inv, inv_zpow]
+    ac_rfl
 
 /-- The regular quotient for the inverted parameter lists and base is defined at exactly the
 indices at which the original regular quotient is defined. -/
@@ -224,7 +226,8 @@ theorem qPochhammerRatio_map_inv {A B : List Rˣ} {q : Rˣ} {j : ℤ}
       div_eq_mul_inv, mul_comm (_ ^ j)⁻¹]
     congr 1
     rw [← zpow_neg, ← zpow_add]
-    ring_nf
+    congr 1
+    ring
   rw [hfactor]
   obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg j
   · rw [qPochhammerRatio_natCast, qPochhammerRatio_natCast, prod_map_qPochhammer_inv,
