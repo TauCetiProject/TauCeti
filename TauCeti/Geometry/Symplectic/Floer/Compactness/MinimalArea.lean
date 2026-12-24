@@ -46,8 +46,9 @@ subsequence of `uₙ ∘ gₙ` converges uniformly to a `J p₀`-holomorphic sph
 Read the spheres on the plane `ℝ × ℝ`, with energy densities `ρₙ`.
 
 * **Normalization.** Let `δ` be the threshold below which the energy on a disc bounds the density at
-  its centre, uniformly over the compact set of the parameters `p n` and `p₀`, and let
-  `0 < m < min δ a`. The affine maps of the plane are Möbius transformations, so one can
+  its centre, uniformly over the compact set of the parameters `p n` and `p₀`
+  (`IsNondegenerate.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`),
+  and let `0 < m < min δ a`. The affine maps of the plane are Möbius transformations, so one can
   reparametrize `uₙ` so that the unit disc about `0` has energy exactly `m` and every unit disc has
   energy at most `m` (`TauCeti.exists_setIntegral_ball_eq_and_forall_le`). The area does not change
   (`TauCeti.SmoothTwoForm.sphereIntegral_comp_smul`).
@@ -113,55 +114,6 @@ private theorem contDiffOn_almostComplexInChartAt_uncurry_fst
     (f := Prod.fst)
     ((hJ α).congr fun q _ ↦ Floer.almostComplexInChartAt_almostComplexStructureAt J α q)
     contDiff_fst fun _ hq ↦ ⟨hq.1.1, hq.2⟩
-
-/-- **Small energy bounds the energy density, uniformly over a compact family.** For structures
-`J p` tamed by `ω` for `p` in a compact set `C`, there is a threshold `δ > 0` such that a
-`J p`-holomorphic plane `w` of energy less than `δ` on the disc `B_r(z)` has `r² ρ(z) ≤ 1` for its
-energy density `ρ`. This is the estimate for small discs applied to the plane rescaled at `z`. -/
-private theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_one
-    (hω : ω.IsNondegenerate) (hU : IsOpen U) (hC : IsCompact C) (hCU : C ⊆ U)
-    (hJ : ∀ α : M, ContDiffOn ℝ 2 (fun q : P × E ↦ (J q.1).inChart α q.2)
-      (U ×ˢ (extChartAt I α).target))
-    (hJt : ∀ p ∈ C, ∀ x, (hω.symplecticFormAt x).Tames ((J p).almostComplexStructureAt x))
-    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) (hc : 0 < c)
-    (hJc : ∀ p ∈ C, ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v ((J p).almostComplexStructureAt x v)) :
-    ∃ δ > 0, ∀ ⦃p⦄, p ∈ C → ∀ ⦃w : ℝ × ℝ → M⦄, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w →
-      (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        ((J p).almostComplexStructureAt (w y))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y).toLinearMap) →
-      ∀ ⦃z : ℝ × ℝ⦄ ⦃r : ℝ⦄, 0 < r →
-        ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y < δ →
-        r ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w z ≤ 1 := by
-  obtain ⟨δ, hδ, h⟩ := hω.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_sq_add_setIntegral_lt
-    (J := fun p (_ : ℝ × ℝ) ↦ (J p).almostComplexStructureAt) (Ks := fun _ _ _ ↦ 0)
-    (Kt := fun _ _ _ ↦ 0) (W := U ×ˢ univ) (C := C) (D := closedBall 0 1) (B := 0) he he_inj
-    (hU.prod isOpen_univ) hC (isCompact_closedBall _ _) (prod_mono hCU (subset_univ _))
-    (contDiffOn_almostComplexInChartAt_uncurry_fst hJ)
-    (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
-    (fun α ↦ ω.contDiffOn_hamiltonianVectorFieldInChartAt_zero α)
-    (fun p hp _ _ ↦ hJt p hp) hc (fun p hp _ _ ↦ hJc p hp)
-    (fun _ _ _ _ x ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x)
-    (fun _ _ _ _ x ↦ ω.norm_mvfderiv_hamiltonianVectorField_zero_le_zero e x) one_pos
-  -- The rescaled plane has the energy of `B_r(z)` on the disc of a fixed small radius `s`.
-  set s := min (1 / 2) (δ / 2)
-  have hs : 0 < s := by positivity
-  have hs1 : s ≤ 1 / 2 := min_le_left _ _
-  have hs2 : s ≤ δ / 2 := min_le_right _ _
-  refine ⟨δ / 2, by positivity, fun p hp w hw hhol z r hr hE ↦ ?_⟩
-  have hrs : 0 < r / s := by positivity
-  have hEv := ω.setIntegral_floerEnergyDensity_rescale_ball (c := z) (u := w)
-    (Ks := fun _ _ ↦ 0) (Kt := fun _ _ ↦ 0) hrs 0 s
-  simp only [mul_zero, smul_zero, add_zero, div_mul_cancel₀ _ hs.ne'] at hEv
-  have h1 := h (u := fun y ↦ w (z + (r / s) • y)) (z₀ := 0) (s := s) hp isOpen_ball
-    ball_subset_closedBall
-    ((hw.comp (by fun_prop : ContDiff ℝ (⊤ : ℕ∞) fun y : ℝ × ℝ ↦
-      z + (r / s) • y).contMDiff).contMDiffOn.of_le (by norm_cast))
-    (fun y _ ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hrs.ne').2 (hhol _)) hs.le
-    (closedBall_subset_ball (by linarith)) (by rw [hEv]; nlinarith)
-  rw [floerEnergyDensity_zero_rescale, smul_zero, add_zero, ← mul_assoc, ← mul_pow,
-    mul_div_cancel₀ _ hs.ne'] at h1
-  exact h1.le
 
 /-- **Compactness of planes with bounded energy density.** Let `wₙ` be `J (p n)`-holomorphic planes
 on an open set `Ω`, with `p n → p₀`, whose energy densities are bounded by a common constant on
@@ -659,8 +611,20 @@ theorem exists_strictMono_tendsto_comp_smul_of_forall_le_sphereIntegral [T2Space
       Floer.almostComplexInChartAt_almostComplexStructureAt J α q)
     (fun q hq x _ ↦ hCt' q hq x) (e.contMDiff.of_le (by simp))
   have hJc' (q : P) (hq : q ∈ C) (x : M) := hJc q hq x (mem_univ x)
-  obtain ⟨δ, hδ0, hδ⟩ := hωn.exists_pos_forall_sq_mul_floerEnergyDensity_le_one hU hC hCU hJ hCt'
-    he e.isEmbedding.injective hc hJc'
+  obtain ⟨δ, hδ0, hδ⟩ := hωn.exists_pos_forall_mem_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt
+    hU hC hCU hJ hCt' he e.isEmbedding.injective hc hJc' one_pos
+  -- The planes are smooth, so their energy densities are continuous, hence integrable on discs.
+  replace hδ : ∀ ⦃q⦄, q ∈ C → ∀ ⦃w : ℝ × ℝ → M⦄, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w →
+      (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((J q).almostComplexStructureAt (w y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y).toLinearMap) →
+      ∀ ⦃z : ℝ × ℝ⦄ ⦃r : ℝ⦄, 0 < r →
+        ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y < δ →
+        r ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w z ≤ 1 :=
+    fun q hq w hw hhol z r hr hE ↦ (hδ hq hr (hw.contMDiffOn.of_le (by norm_cast))
+      (fun y _ ↦ hhol y) (((hωn.continuous_floerEnergyDensity_zero_left (Kt := fun _ _ ↦ 0)
+        contMDiff_const (hw.of_le (by norm_cast))).continuousOn.integrableOn_compact
+          (isCompact_closedBall z r)).mono_set ball_subset_closedBall) hE).le
   -- Reparametrize so that the unit disc about `0` carries the most energy of all unit discs.
   have hm : 0 < min δ a / 2 := by positivity
   have hua' : Tendsto (fun n ↦ ∫ y, ω.planeDensity (u n) y) atTop (𝓝 a) :=

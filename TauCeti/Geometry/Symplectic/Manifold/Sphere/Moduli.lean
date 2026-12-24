@@ -82,18 +82,6 @@ variable {E G M P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 /-! ### The moduli spaces -/
 
-/-- **The one-marked moduli space of pseudoholomorphic spheres of area `a`.** For a two-form `ω` and
-an almost complex structure `J` on `M`, the one-marked unparametrized spheres `[u, z]` represented
-by a nonconstant smooth `J`-holomorphic sphere `u : OnePoint ℂ → M` over whose class the integral of
-`ω` is `a`. -/
-def areaMarkedSphereModuli (ω : SmoothTwoForm I M) (J : SmoothAlmostComplexStructure I M) (a : ℝ) :
-    Set (MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) M) :=
-  {x | ∃ (u : NonconstantMap (OnePoint ℂ) M) (z : OnePoint ℂ),
-    Quotient.mk _ (u, z) = x ∧ ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) u ∧
-      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J u ∧
-      sphereIntegral ω.val (u ∞)
-        (HomotopyGroup.map u.toContinuousMap rfl ⟦riemannSphereSquare⟧) = a}
-
 /-- **The moduli space of unparametrized pseudoholomorphic spheres of area `a`**, represented by the
 nonconstant smooth `J`-holomorphic spheres `u : OnePoint ℂ → M` over whose class the integral of the
 two-form `ω` is `a`. -/
@@ -104,48 +92,14 @@ def areaSphereModuli (ω : SmoothTwoForm I M) (J : SmoothAlmostComplexStructure 
     sphereIntegral ω.val (u ∞)
       (HomotopyGroup.map u.toContinuousMap rfl ⟦riemannSphereSquare⟧) = a}
 
-/-- **Membership in the one-marked moduli space is a condition on any representative.** For a closed
-form `ω`, the class of a marked sphere `(u, z)` lies in `ω.areaMarkedSphereModuli J a` exactly when
-`u` itself is smooth, `J`-holomorphic and of area `a`. -/
-theorem mk_mem_areaMarkedSphereModuli_iff (hω : ω.IsClosed) {u : NonconstantMap (OnePoint ℂ) M}
-    {z : OnePoint ℂ} :
-    Quotient.mk _ (u, z) ∈ ω.areaMarkedSphereModuli J a ↔ ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) u ∧
-      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J u ∧
-      sphereIntegral ω.val (u ∞)
-        (HomotopyGroup.map u.toContinuousMap rfl ⟦riemannSphereSquare⟧) = a := by
-  refine ⟨?_, fun h ↦ ⟨u, z, rfl, h⟩⟩
-  rintro ⟨v, w, hvw, hv, hhol, ha⟩
-  obtain ⟨⟨u, hu⟩, hnc⟩ := u
-  obtain ⟨g, rfl⟩ : ∃ g : PSL(2, ℂ), u = v ∘ (g • ·) :=
-    MarkedUnparametrizedMap.exists_coe_eq_comp_smul_of_mk_eq_mk hvw
-  exact ⟨hv.comp (contMDiff_const_smul g), hhol.comp_smul g,
-    (sphereIntegral_comp_smul hω hv g).trans ha⟩
-
-/-- **The one-marked moduli space is the full preimage of the unmarked one.** A one-marked
-unparametrized sphere lies in `ω.areaMarkedSphereModuli J a` exactly when the unparametrized sphere
-obtained by forgetting its marked point lies in `ω.areaSphereModuli J a`. -/
-@[simp]
-theorem forget_mem_areaSphereModuli_iff
-    {x : MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) M} :
-    MarkedUnparametrizedMap.forget x ∈ ω.areaSphereModuli J a ↔
-      x ∈ ω.areaMarkedSphereModuli J a := by
-  induction x using Quotient.inductionOn with | h x =>
-  obtain ⟨v, z⟩ := x
-  rw [MarkedUnparametrizedMap.forget_mk]
-  constructor
-  · rintro ⟨u, hu, h⟩
-    obtain ⟨g, hg⟩ : u ∈ MulAction.orbit PSL(2, ℂ) v := Quotient.exact hu
-    exact ⟨u, g • z, Quotient.sound ⟨g, Prod.ext hg rfl⟩, h⟩
-  · rintro ⟨u, w, huw, h⟩
-    refine ⟨u, ?_, h⟩
-    rw [← MarkedUnparametrizedMap.forget_mk u w, huw, MarkedUnparametrizedMap.forget_mk]
-
-/-- Forgetting the marked point carries the one-marked moduli space onto the unmarked one. -/
-@[simp]
-theorem image_forget_areaMarkedSphereModuli :
-    MarkedUnparametrizedMap.forget '' ω.areaMarkedSphereModuli J a = ω.areaSphereModuli J a := by
-  rw [← image_preimage_eq (ω.areaSphereModuli J a) MarkedUnparametrizedMap.forget_surjective]
-  exact congrArg _ (ext fun _ ↦ forget_mem_areaSphereModuli_iff.symm)
+/-- **The one-marked moduli space of pseudoholomorphic spheres of area `a`.** For a two-form `ω` and
+an almost complex structure `J` on `M`, the one-marked unparametrized spheres whose underlying
+unparametrized sphere lies in `ω.areaSphereModuli J a`: the classes `[u, z]` of a nonconstant smooth
+`J`-holomorphic sphere `u : OnePoint ℂ → M` over whose class the integral of `ω` is `a`, with a
+marked point `z`. -/
+def areaMarkedSphereModuli (ω : SmoothTwoForm I M) (J : SmoothAlmostComplexStructure I M) (a : ℝ) :
+    Set (MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) M) :=
+  MarkedUnparametrizedMap.forget ⁻¹' ω.areaSphereModuli J a
 
 /-- **Membership in the moduli space is a condition on any representative.** For a closed form `ω`,
 the class of a nonconstant sphere `u` lies in `ω.areaSphereModuli J a` exactly when `u` itself is
@@ -156,10 +110,42 @@ theorem mk_mem_areaSphereModuli_iff (hω : ω.IsClosed) {u : NonconstantMap (One
       sphereIntegral ω.val (u ∞)
         (HomotopyGroup.map u.toContinuousMap rfl ⟦riemannSphereSquare⟧) = a := by
   refine ⟨?_, fun h ↦ ⟨u, rfl, h⟩⟩
-  rintro ⟨v, hvu, h⟩
+  rintro ⟨v, hvu, hv, hhol, ha⟩
   obtain ⟨g, hg⟩ : v ∈ MulAction.orbit PSL(2, ℂ) u := Quotient.exact hvu
-  refine (mk_mem_areaMarkedSphereModuli_iff hω (z := ∞)).1 ⟨v, g • ∞, ?_, h⟩
-  exact Quotient.sound ⟨g, Prod.ext hg rfl⟩
+  obtain ⟨⟨u, hu⟩, hnc⟩ := u
+  obtain ⟨g, rfl⟩ : ∃ g : PSL(2, ℂ), u = v ∘ (g • ·) :=
+    MarkedUnparametrizedMap.exists_coe_eq_comp_smul_of_mk_eq_mk (z := ∞) (w := g • ∞)
+      (Quotient.sound ⟨g, Prod.ext hg rfl⟩)
+  exact ⟨hv.comp (contMDiff_const_smul g), hhol.comp_smul g,
+    (sphereIntegral_comp_smul hω hv g).trans ha⟩
+
+/-- **Membership in the one-marked moduli space is a condition on any representative.** For a closed
+form `ω`, the class of a marked sphere `(u, z)` lies in `ω.areaMarkedSphereModuli J a` exactly when
+`u` itself is smooth, `J`-holomorphic and of area `a`. -/
+theorem mk_mem_areaMarkedSphereModuli_iff (hω : ω.IsClosed) {u : NonconstantMap (OnePoint ℂ) M}
+    {z : OnePoint ℂ} :
+    Quotient.mk _ (u, z) ∈ ω.areaMarkedSphereModuli J a ↔ ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) u ∧
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J u ∧
+      sphereIntegral ω.val (u ∞)
+        (HomotopyGroup.map u.toContinuousMap rfl ⟦riemannSphereSquare⟧) = a := by
+  rw [areaMarkedSphereModuli, mem_preimage, MarkedUnparametrizedMap.forget_mk,
+    mk_mem_areaSphereModuli_iff hω]
+
+/-- **The one-marked moduli space is the full preimage of the unmarked one.** A one-marked
+unparametrized sphere lies in `ω.areaMarkedSphereModuli J a` exactly when the unparametrized sphere
+obtained by forgetting its marked point lies in `ω.areaSphereModuli J a`. -/
+@[simp]
+theorem forget_mem_areaSphereModuli_iff
+    {x : MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) M} :
+    MarkedUnparametrizedMap.forget x ∈ ω.areaSphereModuli J a ↔
+      x ∈ ω.areaMarkedSphereModuli J a :=
+  Iff.rfl
+
+/-- Forgetting the marked point carries the one-marked moduli space onto the unmarked one. -/
+@[simp]
+theorem image_forget_areaMarkedSphereModuli :
+    MarkedUnparametrizedMap.forget '' ω.areaMarkedSphereModuli J a = ω.areaSphereModuli J a :=
+  image_preimage_eq _ MarkedUnparametrizedMap.forget_surjective
 
 /-! ### Compactness -/
 
@@ -187,7 +173,15 @@ theorem exists_strictMono_tendsto_mem_areaMarkedSphereModuli (hω : ω.IsClosed)
     (hx : ∀ n, x n ∈ ω.areaMarkedSphereModuli (J (p n)) a) :
     ∃ (φ : ℕ → ℕ) (y : MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) M), StrictMono φ ∧
       Tendsto (x ∘ φ) atTop (𝓝 y) ∧ y ∈ ω.areaMarkedSphereModuli (J p₀) a := by
-  choose u z hxu hu hhol hua using hx
+  have hx' (n : ℕ) : ∃ (u : NonconstantMap (OnePoint ℂ) M) (z : OnePoint ℂ),
+      Quotient.mk _ (u, z) = x n ∧ ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) u ∧
+      IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
+        (J (p n)) u ∧
+      sphereIntegral ω.val (u ∞)
+        (HomotopyGroup.map u.toContinuousMap rfl ⟦riemannSphereSquare⟧) = a := by
+    obtain ⟨⟨u, z⟩, hq⟩ := Quotient.exists_rep (x n)
+    exact ⟨u, z, hq, (mk_mem_areaMarkedSphereModuli_iff hω).1 (hq ▸ hx n)⟩
+  choose u z hxu hu hhol hua using hx'
   -- The area `a` is positive, since it is that of the nonconstant sphere `u 0`.
   have ha : 0 < a := by
     obtain ⟨y, y', hy⟩ := (u 0).exists_apply_ne
@@ -205,7 +199,8 @@ theorem exists_strictMono_tendsto_mem_areaMarkedSphereModuli (hω : ω.IsClosed)
   -- The marked points, moved along with the reparametrizations, subconverge too.
   obtain ⟨z₀, -, ψ, hψ, hz⟩ :=
     isCompact_univ.tendsto_subseq fun n ↦ mem_univ ((g n)⁻¹ • z (φ n))
-  refine ⟨φ ∘ ψ, Quotient.mk _ (⟨v, hnc⟩, z₀), hφ.comp hψ, ?_, ⟨_, _, rfl, hv, hvh, hva⟩⟩
+  refine ⟨φ ∘ ψ, Quotient.mk _ (⟨v, hnc⟩, z₀), hφ.comp hψ, ?_,
+    (mk_mem_areaMarkedSphereModuli_iff hω).2 ⟨hv, hvh, hva⟩⟩
   have hgu : Tendsto (fun n ↦ (g n)⁻¹ • u (φ n)) atTop (𝓝 ⟨v, hnc⟩) := by
     rw [NonconstantMap.isEmbedding_toContinuousMap.tendsto_nhds_iff]
     refine hconv.congr fun n ↦ ContinuousMap.ext fun y ↦ ?_

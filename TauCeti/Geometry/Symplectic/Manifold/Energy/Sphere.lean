@@ -220,13 +220,9 @@ theorem sphereIntegral_comp_smul (hform : form.IsClosed) {v : OnePoint ℂ → X
         ⟨v ∘ (g • ·), (hv.comp (contMDiff_const_smul g)).continuous⟩ rfl ⟦riemannSphereSquare⟧) =
       sphereIntegral form.val (v OnePoint.infty)
         (HomotopyGroup.map ⟨v, hv.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
-  have h := Matrix.ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_comp_smul
-    ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
-      (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
-    (contMDiff_id (I := 𝓘(ℝ, ℂ)) (M := OnePoint ℂ)) g
-  rw [Function.id_comp, degree_id] at h
-  rw [sphereIntegral_comp_eq_degree_mul hform hv (contMDiff_const_smul g), h, Int.cast_one,
-    one_mul]
+  rw [sphereIntegral_comp_eq_degree_mul hform hv (contMDiff_const_smul g),
+    Matrix.ProjectiveSpecialLinearGroup.degree_reindex_complexManifoldOrientation_smul,
+    Int.cast_one, one_mul]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace X] [T2Space X] in
 /-- In the affine coordinate `z` of the Riemann sphere, the pullback `u^* form` of a two-form along
