@@ -34,6 +34,9 @@ closed field, with separate arguments in characteristic two.
 * `QuadraticForm.isRepresentedBy_iff_finrank_le_of_isSepClosed`: representation of nondegenerate
   quadratic forms is characterized by the inequality of their dimensions.
 * `QuadraticForm.not_anisotropic_of_isSepClosed`: every form in dimension at least two is isotropic.
+* `LinearMap.BilinForm.Nondegenerate.exists_isotropic_pair_of_isSepClosed`: a nondegenerate
+  symmetric or alternating bilinear form in dimension at least two has isotropic `u` and `v` with
+  `B u v = 1`.
 
 ### Characteristic two
 
@@ -204,6 +207,27 @@ theorem not_anisotropic_of_isSepClosed
   exact one_ne_zero this
 
 end QuadraticForm
+
+/-- **Hyperbolic pairs over a separably closed field.** In characteristic not two, a nondegenerate
+symmetric or alternating bilinear form on a space of dimension at least two has two isotropic
+vectors that pair to `1`. -/
+theorem LinearMap.BilinForm.Nondegenerate.exists_isotropic_pair_of_isSepClosed
+    {K W : Type*} [Field K] [IsSepClosed K] [NeZero (2 : K)] [AddCommGroup W] [Module K W]
+    {B : LinearMap.BilinForm K W} (hnd : B.Nondegenerate) (hB : B.IsSymm ∨ B.IsAlt)
+    (h : 2 ≤ Module.finrank K W) : ∃ u v, B u u = 0 ∧ B v v = 0 ∧ B u v = 1 := by
+  have h2 : (2 : K) ≠ 0 := two_ne_zero
+  let := invertibleOfNonzero h2
+  rcases hB with hB | hB
+  · obtain ⟨u, v, -, hu, hv, huv⟩ := QuadraticMap.exists_isotropic_pair_of_radical_eq_bot
+      ((LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff hB).mpr hnd).radical_eq_bot
+      (QuadraticForm.not_anisotropic_of_isSepClosed B.toQuadraticMap h)
+    rw [LinearMap.BilinMap.toQuadraticMap_apply] at hu hv
+    rw [LinearMap.BilinMap.polar_toQuadraticMap, hB.eq v u, ← two_mul] at huv
+    exact ⟨(2 : K) • u, v, by simp [hu], hv, by simpa using huv⟩
+  · have : Nontrivial W := Module.nontrivial_of_finrank_pos (R := K) (by omega)
+    obtain ⟨u, hu⟩ := exists_ne (0 : W)
+    obtain ⟨v, hv⟩ := not_forall.mp (mt (hnd.1 u) hu)
+    exact ⟨u, (B u v)⁻¹ • v, hB u, by simp [hB v], by simp [hv]⟩
 
 namespace TauCeti
 

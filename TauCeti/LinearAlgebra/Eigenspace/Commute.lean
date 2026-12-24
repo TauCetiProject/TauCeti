@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Adjoin.Polynomial.Basic
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
 # Eigenspaces of commuting endomorphisms
@@ -21,6 +23,9 @@ This is the multiplicative counterpart of Mathlib's `Module.End.genEigenspace_in
 there, it shows that an eigenvalue function with a nonzero simultaneous generalized eigenspace
 respects multiplication, and also the unit, of the family it is attached to.
 
+When `f` and `g` commute and the eigenspaces of `g` span a finite-dimensional space, the dimensions
+of the simultaneous eigenspaces of `f` and `g` give those of the eigenspaces of `f + g`.
+
 ## Main declarations
 
 * `Commute.maxGenEigenspace_mul`: multiplying by a commuting endomorphism `g`
@@ -32,6 +37,10 @@ respects multiplication, and also the unit, of the family it is attached to.
 * `Module.End.map_mul_of_iInf_genEigenspace_ne_bot_of_commute`,
   `Module.End.map_one_of_iInf_genEigenspace_ne_bot`: an eigenvalue function with a nonzero
   simultaneous generalized eigenspace is multiplicative and unital.
+* `Module.End.finrank_eq_finsum_finrank_inf_eigenspace`: the dimension of a subspace stable under
+  a diagonalizable `g` is the sum of the dimensions of its intersections with the eigenspaces.
+* `Module.End.finrank_eigenspace_add_eq_finsum`: for commuting `f` and `g` with `g` diagonalizable,
+  the dimension of the eigenspace of `f + g` at `μ` is `∑ᶠ c, dim (V_f(μ - c) ∩ V_g(c))`.
 -/
 
 public section
@@ -127,5 +136,40 @@ lemma map_one_of_iInf_genEigenspace_ne_bot
   have hbot := disjoint_genEigenspace (1 : End R M) contra k 1
   rw [htop, disjoint_top] at hbot
   exact h_ne <| eq_bot_iff.mpr <| (iInf_le _ 1).trans <| by simp [hbot]
+
+/-! ### Diagonalizable commuting endomorphisms -/
+
+section Field
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+
+/-- **An invariant subspace is graded by the eigenvalues of a diagonalizable endomorphism.** If the
+eigenspaces of `g` span the finite-dimensional space `V`, then the dimension of a subspace `p`
+stable under `g` is the sum over the scalars `c` of the dimensions of its intersections with the
+eigenspaces of `g`. -/
+theorem finrank_eq_finsum_finrank_inf_eigenspace {g : End K V} (hg : ⨆ c, g.eigenspace c = ⊤)
+    {p : Submodule K V} (hp : ∀ x ∈ p, g x ∈ p) :
+    finrank K p = ∑ᶠ c, finrank K ↥(p ⊓ g.eigenspace c) := by
+  have hind : iSupIndep fun c ↦ p ⊓ g.eigenspace c :=
+    g.eigenspaces_iSupIndep.mono fun _ ↦ inf_le_right
+  rw [← TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind
+    (Submodule.finite_ne_bot_of_iSupIndep hind), ← Submodule.eq_iSup_inf_genEigenspace 1 hp hg]
+
+/-- **The eigenspaces of a sum of commuting endomorphisms.** If `f` and `g` commute and the
+eigenspaces of `g` span the finite-dimensional space `V`, then the dimension of the eigenspace of
+`f + g` at `μ` is the sum over the scalars `c` of the dimensions of the simultaneous eigenspaces of
+`f` at `μ - c` and of `g` at `c`. -/
+theorem finrank_eigenspace_add_eq_finsum {f g : End K V} (h : Commute f g)
+    (hg : ⨆ c, g.eigenspace c = ⊤) (μ : K) :
+    finrank K ((f + g).eigenspace μ) =
+      ∑ᶠ c, finrank K ↥(f.eigenspace (μ - c) ⊓ g.eigenspace c) := by
+  rw [finrank_eq_finsum_finrank_inf_eigenspace hg
+    (mapsTo_genEigenspace_of_comm (h.add_left (Commute.refl g)) μ 1)]
+  refine finsum_congr fun c ↦ congrArg (fun q : Submodule K V ↦ finrank K q) ?_
+  ext x
+  simp only [Submodule.mem_inf, mem_eigenspace_iff, LinearMap.add_apply, sub_smul]
+  exact and_congr_left fun hx ↦ by rw [hx, eq_sub_iff_add_eq]
+
+end Field
 
 end Module.End

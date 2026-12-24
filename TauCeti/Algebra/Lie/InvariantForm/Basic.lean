@@ -47,6 +47,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 
 * `LinearMap.BilinForm.apply_toEnd_pow_apply_of_lieInvariant`: moving an action power across an
   invariant form gives `B(xᵏ u, v) = (-1)ᵏ B(u, xᵏ v)`.
+* `LinearMap.BilinForm.apply_eq_zero_of_mem_eigenspace_toEnd`: an invariant form pairs the
+  eigenspaces of `x` at `μ` and at `ν` trivially unless `μ + ν = 0`.
 * `LinearMap.BilinForm.center_le_orthogonal_derivedSeries_one`: for any invariant form over a
   commutative ring, the centre is contained in the orthogonal complement of the derived ideal.
 * `LinearMap.BilinForm.orthogonal_derivedSeries_one_eq_center`: for a right-separating invariant
@@ -109,6 +111,17 @@ theorem apply_toEnd_pow_apply_of_lieInvariant (hB : B.lieInvariant L) (x : L) (k
     simpa using hB x u v
   rw [hadj.pow k u v, ← neg_one_smul R (toEnd R L M x), smul_pow]
   simp
+
+/-- **Eigenspaces whose eigenvalues do not cancel are orthogonal.** An invariant form `B` on a
+module over a ring without zero divisors pairs the eigenspaces of `x` at `μ` and at `ν` trivially
+unless `μ + ν = 0`, since `μ B(u, v) = B(x u, v) = -B(u, x v) = -ν B(u, v)`. -/
+theorem apply_eq_zero_of_mem_eigenspace_toEnd [NoZeroDivisors R] (hB : B.lieInvariant L) {x : L}
+    {μ ν : R} {u v : M} (hu : u ∈ (toEnd R L M x).eigenspace μ)
+    (hv : v ∈ (toEnd R L M x).eigenspace ν) (hμν : μ + ν ≠ 0) : B u v = 0 := by
+  rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply] at hu hv
+  have h := hB x u v
+  rw [hu, hv, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul] at h
+  exact (mul_eq_zero.mp (by linear_combination h : (μ + ν) * B u v = 0)).resolve_left hμν
 
 end LinearMap.BilinForm
 
