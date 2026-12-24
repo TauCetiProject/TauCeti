@@ -177,12 +177,12 @@ theorem sipgAction_add
   · rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hI (p : 𝒫) := integrable_finsetSum Finset.univ fun l _ ↦
-      Affine.Simplex.integrableOn_mul_polynomialEvalₗ (hg i l) (pderiv l p)
+      (hg i l).mul_polynomialEvalₗ (pderiv l p)
     simp only [Pi.add_apply, map_add, mul_add, Finset.sum_add_distrib,
       integral_add (hI _) (hI _)]
   · simp only [← Finset.sum_add_distrib, ← mul_add]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-    have hI := Affine.Simplex.integrableOn_mul_polynomialEvalₗ (hφ i a)
+    have hI := (hφ i a).mul_polynomialEvalₗ
     rw [jumpPoly_add, map_add, ← integral_add (hI _) (hI _)]
     simp only [Pi.add_apply, mul_add]
 
@@ -406,7 +406,7 @@ theorem sipgAction_eq_sum
   | some q =>
     obtain ⟨j, b⟩ := q
     have hij := M.neighbor_eq_some_of_neighborFacet_eq_some hn
-    have hI := Affine.Simplex.integrableOn_mul_polynomialEvalₗ (hφ i a)
+    have hI := (hφ i a).mul_polynomialEvalₗ
     have hT : T (j, b) = -(∫ x in ((M.cell i).faceOpposite a).closedInterior,
         φ i a x * polynomialEvalₗ (Fin d) (z j) x ∂μHE[d - 1]) := by
       simp only [T, M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hn]
