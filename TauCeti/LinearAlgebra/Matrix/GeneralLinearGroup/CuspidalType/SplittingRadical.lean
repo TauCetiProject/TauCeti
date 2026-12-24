@@ -122,6 +122,7 @@ theorem splittingPoly_conj (b g : GL n F) : splittingPoly (b⁻¹ * g * b) = spl
 /-- The matrix `p(g)` is idempotent. -/
 theorem isIdempotentElem_splittingIdempotent (g : GL n F) :
     IsIdempotentElem (splittingIdempotent g) := by
+  rw [IsIdempotentElem, splittingIdempotent_def]
   -- by the Cayley–Hamilton theorem
   have h_dvd := aeval_dvd (g : Matrix n n F) (charpoly_dvd_splittingPoly_mul_sub g)
   rwa [aeval_self_charpoly, zero_dvd_iff, map_sub, map_mul, sub_eq_zero] at h_dvd
@@ -162,18 +163,18 @@ idempotent `e = splittingIdempotent g`. Its range is the *splitting radical* of 
 noncomputable def splittingRadicalHom (g : GL n F) : Multiplicative (Matrix n n F) →* GL n F :=
   (isIdempotentElem_splittingIdempotent g).radicalHom
 
-/-- The underlying matrix of an element of the splitting radical. -/
-@[simp]
-theorem coe_splittingRadicalHom (g : GL n F) (Y : Multiplicative (Matrix n n F)) :
-    (splittingRadicalHom g Y : Matrix n n F) =
-      1 + splittingIdempotent g * Y.toAdd * (1 - splittingIdempotent g) :=
-  IsIdempotentElem.coe_radicalHom _ Y
-
 /-- The splitting radical homomorphism is `IsIdempotentElem.radicalHom` for the idempotent
 `splittingIdempotent g`. -/
 theorem splittingRadicalHom_def (g : GL n F) :
     splittingRadicalHom g = (isIdempotentElem_splittingIdempotent g).radicalHom :=
   (rfl)
+
+/-- The underlying matrix of an element of the splitting radical. -/
+@[simp]
+theorem coe_splittingRadicalHom (g : GL n F) (Y : Multiplicative (Matrix n n F)) :
+    (splittingRadicalHom g Y : Matrix n n F) =
+      1 + splittingIdempotent g * Y.toAdd * (1 - splittingIdempotent g) := by
+  rw [splittingRadicalHom_def, IsIdempotentElem.coe_radicalHom]
 
 /-- An element `a` lies in the splitting radical of `g` exactly when `a - 1` is an upper-right
 block for the idempotent `splittingIdempotent g`. -/
@@ -203,20 +204,16 @@ polynomial of `g`. -/
 theorem splittingRadicalHom_splittingIdempotent_conj {g a : GL n F}
     (ha : a ∈ (splittingRadicalHom g).range) :
     splittingRadicalHom g (.ofAdd (splittingIdempotent (a⁻¹ * g * a))) = a := by
-  obtain ⟨Y, rfl⟩ := ha
+  rw [splittingRadicalHom_def] at ha ⊢
   have he := isIdempotentElem_splittingIdempotent g
-  -- `a` fixes `e = p(g)` on the left, so `a⁻¹ e a = e a`
-  have h_self : (splittingRadicalHom g Y : Matrix n n F) * splittingIdempotent g =
-      splittingIdempotent g := by
-    rw [splittingRadicalHom_def]
-    exact he.coe_radicalHom_mul_self Y
-  have h_inv : (((splittingRadicalHom g Y)⁻¹ : GL n F) : Matrix n n F) * splittingIdempotent g =
-      splittingIdempotent g := by
-    conv_lhs => rw [← h_self, ← mul_assoc, Units.inv_mul, one_mul]
-  apply Units.ext
-  rw [splittingIdempotent_conj, h_inv, coe_splittingRadicalHom, toAdd_ofAdd,
-    coe_splittingRadicalHom, ← mul_assoc, he.eq, mul_add, mul_one, add_mul, he.mul_one_sub_self,
-    zero_add, ← mul_assoc, ← mul_assoc, he.eq, mul_assoc _ (1 - _), he.one_sub.eq]
+  have h_conj : SemiconjBy ((a⁻¹ : GL n F) : Matrix n n F) (splittingIdempotent g)
+      (splittingIdempotent (a⁻¹ * g * a)) := by
+    rw [SemiconjBy, splittingIdempotent_conj, Units.mul_inv_cancel_right]
+  have h_one : he.radicalHom (.ofAdd (splittingIdempotent g)) = 1 := Units.ext <| by
+    rw [he.coe_radicalHom, toAdd_ofAdd, he.eq, he.mul_one_sub_self, add_zero, Units.val_one]
+  -- `a⁻¹` is recovered from the idempotent it conjugates `p(g)` to; the parameter `p(g)` gives `1`
+  have h_inv := he.radicalHom_sub_eq_of_semiconjBy (inv_mem ha) h_conj
+  rwa [ofAdd_sub, _root_.map_div, h_one, one_div, _root_.inv_inj] at h_inv
 
 /-- A translate `j * g` of `g` by an element `j` of its splitting radical is conjugate to `g`
 under the splitting radical. -/
@@ -237,9 +234,9 @@ theorem exists_splittingRadicalHom_conj {g j : GL n F}
   have h_semiconj : SemiconjBy (splittingRadicalHom g (.ofAdd
       (aeval ((splittingRadicalHom g Y * g : GL n F) : Matrix n n F) (splittingPoly g) -
         aeval (g : Matrix n n F) (splittingPoly g))))
-      (splittingRadicalHom g Y * g) g :=
-    he.semiconjBy_radicalHom_aeval_sub (k := F) h_range h_fix Y 1
-      (by simp [splittingRadicalHom_def])
+      (splittingRadicalHom g Y * g) g := by
+    rw [splittingRadicalHom_def]
+    exact he.semiconjBy_radicalHom_aeval_sub (k := F) h_range h_fix Y 1 (by simp)
   exact ⟨_, by rw [mul_assoc, ← h_semiconj.eq, inv_mul_cancel_left]⟩
 
 /-- Conjugating `g` by an element `b` of its splitting radical does not change the splitting
