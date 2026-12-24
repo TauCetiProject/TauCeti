@@ -77,10 +77,9 @@ theorem snocLinearIsometryEquiv_apply_castSucc (w : WithLp 2 (𝕜 × EuclideanS
   simp [snocLinearIsometryEquiv]
 
 /-- The inner product of the last standard basis vector with
-`EuclideanSpace.snocLinearIsometryEquiv n (a, x)` is `a`. -/
-theorem inner_single_last_snocLinearIsometryEquiv (a : 𝕜) (x : EuclideanSpace 𝕜 (Fin n)) :
-    inner 𝕜 (single (Fin.last n) (1 : 𝕜))
-      (snocLinearIsometryEquiv n (WithLp.toLp 2 (a, x))) = a := by
+`EuclideanSpace.snocLinearIsometryEquiv n w` is the first component of `w`. -/
+theorem inner_single_last_snocLinearIsometryEquiv (w : WithLp 2 (𝕜 × EuclideanSpace 𝕜 (Fin n))) :
+    inner 𝕜 (single (Fin.last n) (1 : 𝕜)) (snocLinearIsometryEquiv n w) = w.fst := by
   rw [inner_single_left, snocLinearIsometryEquiv_apply_last]
   simp
 

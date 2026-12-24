@@ -146,7 +146,7 @@ theorem euclideanPoissonKernel_eq_halfSpacePoissonKernel (t : ℝ)
     rw [← map_sub, LinearIsometryEquiv.norm_map, WithLp.prod_norm_sq_eq_of_L2]
     simp [norm_sub_rev]
   exact (halfSpacePoissonKernel_eq_euclideanPoissonKernel
-    (EuclideanSpace.inner_single_last_snocLinearIsometryEquiv t x) hnorm).symm
+    (EuclideanSpace.inner_single_last_snocLinearIsometryEquiv (WithLp.toLp 2 (t, x))) hnorm).symm
 
 /-- **Comparison of Euclidean Poisson kernels.** If `t ≥ 0` and `|y - x| ≤ α t`, then
 `P_t(y - z) ≤ (1 + α)ⁿ⁺¹ P_t(x - z)` for every `z`. -/
@@ -164,14 +164,17 @@ theorem euclideanPoissonKernel_sub_le_mul_of_dist_le {α t : ℝ} (ht : 0 ≤ t)
       WithLp.norm_fst_le ℝ (WithLp.toLp 2 ((0 : ℝ), z) - WithLp.toLp 2 (t, y))
   have hcomp := halfSpacePoissonKernel_le_mul (n := n + 1)
     ⟨EuclideanSpace.single (Fin.last n) 1, by simp⟩ (A := 1 + α)
-    (EuclideanSpace.inner_single_last_snocLinearIsometryEquiv 0 z)
-    (by rw [EuclideanSpace.inner_single_last_snocLinearIsometryEquiv t y]; exact ht.le)
-    (by rw [EuclideanSpace.inner_single_last_snocLinearIsometryEquiv t x]; exact ht) (by
+    (EuclideanSpace.inner_single_last_snocLinearIsometryEquiv (WithLp.toLp 2 ((0 : ℝ), z)))
+    (by rw [EuclideanSpace.inner_single_last_snocLinearIsometryEquiv (WithLp.toLp 2 (t, y))]
+        exact ht.le)
+    (by rw [EuclideanSpace.inner_single_last_snocLinearIsometryEquiv (WithLp.toLp 2 (t, x))]
+        exact ht)
+    (by
       rw [← map_sub, ← map_sub, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map]
       linarith [norm_sub_le_norm_sub_add_norm_sub (WithLp.toLp 2 ((0 : ℝ), z))
         (WithLp.toLp 2 (t, y)) (WithLp.toLp 2 (t, x)), mul_le_mul_of_nonneg_left hheight hα])
-  simpa only [EuclideanSpace.inner_single_last_snocLinearIsometryEquiv, div_self ht.ne', one_mul,
-    ← euclideanPoissonKernel_eq_halfSpacePoissonKernel] using hcomp
+  simpa only [EuclideanSpace.inner_single_last_snocLinearIsometryEquiv, WithLp.toLp_fst,
+    div_self ht.ne', one_mul, ← euclideanPoissonKernel_eq_halfSpacePoissonKernel] using hcomp
 
 /-- For every `t > 0`, the Euclidean Poisson kernel has total mass `1`. -/
 @[simp]
