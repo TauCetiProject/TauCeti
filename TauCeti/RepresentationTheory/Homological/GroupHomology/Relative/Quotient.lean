@@ -29,8 +29,8 @@ Under the comparison with the cone, the maps from `H_n(H; B)` correspond, and th
 * `TauCeti.relativeGroupHomology.quotientChains f φ`: the complex `C_*(H; B) / C_*(G; A)`, with its
   projection `quotientπ` and the short exact sequence `quotientShortComplex`.
 * `TauCeti.relativeGroupHomology.quotientδ`: the connecting map of that short exact sequence.
-* `TauCeti.relativeGroupHomology.quotientHomologyIso`: the isomorphism of `H_n(H, G; B, A)` with the
-  homology of the quotient complex.
+* `TauCeti.relativeGroupHomology.quotientHomologyIso`: the isomorphism of the homology of the
+  quotient complex with `H_n(H, G; B, A)`.
 * `TauCeti.relativeGroupHomology.quotientMap`: the map of quotient complexes induced by a
   commutative square of groups and coefficients.
 
@@ -38,10 +38,10 @@ Under the comparison with the cone, the maps from `H_n(H; B)` correspond, and th
 
 * `TauCeti.relativeGroupHomology.quasiIso_toQuotientChains`: the comparison from the mapping cone is
   a quasi-isomorphism.
-* `TauCeti.relativeGroupHomology.ι_comp_quotientHomologyIso_hom`,
-  `TauCeti.relativeGroupHomology.quotientHomologyIso_hom_comp_quotientδ`: the two long exact
-  sequences correspond, with a sign on the connecting map.
-* `TauCeti.relativeGroupHomology.quotientδ_comp_map`: the connecting map is natural in the pair.
+* `TauCeti.relativeGroupHomology.homologyMap_quotientπ_comp_quotientHomologyIso_hom`,
+  `TauCeti.relativeGroupHomology.quotientHomologyIso_hom_comp_δ`: the two long exact sequences
+  correspond, with a sign on the connecting map.
+* `TauCeti.relativeGroupHomology.quotientδ_naturality`: the connecting map is natural in the pair.
 
 ## References
 
@@ -133,10 +133,7 @@ mapping cone onto the chains of `H`, followed by the projection onto the quotien
 lemma toQuotientChains_f (n : ℕ) :
     (toQuotientChains f φ).f n =
       homotopyCofiber.sndX (chainsMap f φ) n ≫ (quotientπ f φ).f n := by
-  by_cases hn : (ComplexShape.down ℕ).Rel n ((ComplexShape.down ℕ).next n)
-  · rw [toQuotientChains, homotopyCofiber.desc_f _ _ _ _ _ hn, Homotopy.ofEq_hom, Pi.zero_apply,
-      Pi.zero_apply, comp_zero, zero_add]
-  · rw [toQuotientChains, homotopyCofiber.desc_f' _ _ _ _ hn]
+  rw [toQuotientChains, homotopyCofiber.desc_ofEq_f]
 
 variable {f} in
 /-- If `f` and `φ` are injective, the comparison from the mapping cone to the quotient complex is a
@@ -148,32 +145,37 @@ theorem quasiIso_toQuotientChains (hf : Function.Injective f) [Mono φ] :
 
 variable {f} in
 /-- **Relative group homology is the homology of the quotient complex**: if `f : G →* H` and
-`φ : A ⟶ Res_f B` are injective, then `H_n(H, G; B, A)` is the homology of
-`C_*(H; B) / C_*(G; A)`. -/
+`φ : A ⟶ Res_f B` are injective, then the homology of `C_*(H; B) / C_*(G; A)` is
+`H_n(H, G; B, A)`. -/
 def quotientHomologyIso (hf : Function.Injective f) [Mono φ] (n : ℕ) :
-    relativeGroupHomology f φ n ≅ (quotientChains f φ).homology n :=
+    (quotientChains f φ).homology n ≅ relativeGroupHomology f φ n :=
   have := quasiIso_toQuotientChains φ hf
-  isoOfQuasiIsoAt (toQuotientChains f φ) n
+  (isoOfQuasiIsoAt (toQuotientChains f φ) n).symm
 
 variable {f} in
-lemma quotientHomologyIso_hom (hf : Function.Injective f) [Mono φ] (n : ℕ) :
-    (quotientHomologyIso φ hf n).hom = homologyMap (toQuotientChains f φ) n := (rfl)
+/-- The inverse of `quotientHomologyIso` is induced by the comparison `toQuotientChains` from the
+mapping cone. -/
+lemma quotientHomologyIso_inv (hf : Function.Injective f) [Mono φ] (n : ℕ) :
+    (quotientHomologyIso φ hf n).inv = homologyMap (toQuotientChains f φ) n := (rfl)
 
 variable {f} in
-/-- The comparison `quotientHomologyIso` carries `H_n(H; B) ⟶ H_n(H, G; B, A)` to the map induced
-by the projection onto the quotient complex. -/
+/-- Under `quotientHomologyIso`, the projection onto the quotient complex induces the map
+`H_n(H; B) ⟶ H_n(H, G; B, A)` of relative group homology. -/
 @[reassoc (attr := simp)]
-lemma ι_comp_quotientHomologyIso_hom (hf : Function.Injective f) [Mono φ] (n : ℕ) :
-    ι f φ n ≫ (quotientHomologyIso φ hf n).hom = homologyMap (quotientπ f φ) n := by
-  rw [ι_eq, quotientHomologyIso_hom, ← homologyMap_comp, inr_comp_toQuotientChains]
+lemma homologyMap_quotientπ_comp_quotientHomologyIso_hom (hf : Function.Injective f) [Mono φ]
+    (n : ℕ) :
+    homologyMap (quotientπ f φ) n ≫ (quotientHomologyIso φ hf n).hom = ι f φ n := by
+  rw [← Iso.eq_comp_inv, ι_eq, quotientHomologyIso_inv, ← homologyMap_comp,
+    inr_comp_toQuotientChains]
 
 variable {f} in
-/-- The comparison `quotientHomologyIso` carries the connecting map of the quotient complex to the
-negative of the connecting map `TauCeti.relativeGroupHomology.δ` of the mapping cone. -/
+/-- Under `quotientHomologyIso`, the connecting map of the quotient complex is the negative of the
+connecting map `TauCeti.relativeGroupHomology.δ` of the mapping cone. -/
 @[reassoc (attr := simp)]
-theorem quotientHomologyIso_hom_comp_quotientδ (hf : Function.Injective f) [Mono φ] (n : ℕ) :
-    (quotientHomologyIso φ hf (n + 1)).hom ≫ quotientδ φ hf n = -δ f φ n := by
-  rw [δ_eq, quotientHomologyIso_hom]
+theorem quotientHomologyIso_hom_comp_δ (hf : Function.Injective f) [Mono φ] (n : ℕ) :
+    (quotientHomologyIso φ hf (n + 1)).hom ≫ δ f φ n = -quotientδ φ hf n := by
+  rw [← Iso.eq_inv_comp, Preadditive.comp_neg, δ_eq, quotientHomologyIso_inv, eq_comm,
+    neg_eq_iff_eq_neg]
   exact (quotientShortComplex_shortExact φ hf).homologyMap_homotopyCofiberDesc_comp_δ
     ComplexShape.down_nat_exists_rel (n + 1) n rfl
 
@@ -187,7 +189,7 @@ lemma isZero_quotientChains_X (n : ℕ) [Epi ((chainsMap f φ).f n)] :
   simp
 
 /-- If `φ` is onto, the quotient complex vanishes in degree zero. -/
-lemma isZero_quotientChains_X_zero (hφ : Function.Surjective φ.hom) :
+lemma isZero_quotientChains_X_zero_of_surjective (hφ : Function.Surjective φ.hom) :
     IsZero ((quotientChains f φ).X 0) :=
   have : Epi ((chainsMap f φ).f 0) := by
     have : Epi φ.toModuleCatHom := (ModuleCat.epi_iff_surjective _).2 hφ
@@ -248,7 +250,7 @@ lemma quotientMap_comp_quotientMap {G'' H'' : Type u} [Group G''] [Group H''] {A
 
 /-- The connecting maps `quotientδ` are natural in the pair. -/
 @[reassoc]
-lemma quotientδ_comp_map (hf : Function.Injective f) [Mono φ]
+lemma quotientδ_naturality (hf : Function.Injective f) [Mono φ]
     (hf' : Function.Injective f') [Mono φ'] (hab : f'.comp a = b.comp f)
     (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) (n : ℕ) :
     quotientδ φ hf n ≫ map a α n =

@@ -71,7 +71,7 @@ namespace relativeBarChains
 
 /-- The relative chains vanish in degree zero. -/
 lemma isZero_X_zero : IsZero ((relativeBarChains H M).X 0) :=
-  isZero_leftQuotientChains_X_zero _ _ fun x ↦ ⟨x, rfl⟩
+  isZero_leftQuotientChains_X_zero_of_surjective _ _ fun x ↦ ⟨x, rfl⟩
 
 /-- For `H = G` the relative chains vanish in every degree. -/
 lemma isZero_X_top (n : ℕ) : IsZero ((relativeBarChains (⊤ : Subgroup G) M).X n) :=

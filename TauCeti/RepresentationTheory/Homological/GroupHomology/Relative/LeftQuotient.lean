@@ -43,7 +43,7 @@ commutative squares of groups and coefficients, and its connecting map is natura
 * `TauCeti.relativeGroupHomology.leftQuotientδ_comp_homologyLeftInhomogeneousChainsIso_hom`,
   `TauCeti.relativeGroupHomology.leftQuotientHomologyIso_hom_comp_δ`: comparison of the connecting
   maps.
-* `TauCeti.relativeGroupHomology.leftQuotientδ_comp_homologyMap`: the connecting map is natural in
+* `TauCeti.relativeGroupHomology.leftQuotientδ_naturality`: the connecting map is natural in
   the pair.
 
 ## References
@@ -132,9 +132,9 @@ lemma leftQuotientChainsIso_inv_f_single {n : ℕ} (g : Fin n → H) (x : B) :
     ModuleCat.hom_id, LinearMap.id_apply]
 
 /-- If `φ` is onto, the left-action quotient complex vanishes in degree zero. -/
-lemma isZero_leftQuotientChains_X_zero (hφ : Function.Surjective φ.hom) :
+lemma isZero_leftQuotientChains_X_zero_of_surjective (hφ : Function.Surjective φ.hom) :
     IsZero ((leftQuotientChains f φ).X 0) :=
-  (isZero_quotientChains_X_zero f φ hφ).of_iso
+  (isZero_quotientChains_X_zero_of_surjective f φ hφ).of_iso
     ((eval _ _ 0).mapIso (leftQuotientChainsIso f φ))
 
 /-- If `f` and `φ` are onto, the left-action quotient complex vanishes in every degree. -/
@@ -213,15 +213,14 @@ variable {f} in
 `f : G →* H` and `φ : A ⟶ Res_f B`, its homology is `H_n(H, G; B, A)`. -/
 def leftQuotientHomologyIso (hf : Function.Injective f) [Mono φ] (n : ℕ) :
     (leftQuotientChains f φ).homology n ≅ relativeGroupHomology f φ n :=
-  homologyMapIso (leftQuotientChainsIso f φ) n ≪≫ (quotientHomologyIso φ hf n).symm
+  homologyMapIso (leftQuotientChainsIso f φ) n ≪≫ quotientHomologyIso φ hf n
 
 variable {f} in
-@[reassoc (attr := simp)]
-lemma leftQuotientHomologyIso_hom_comp_quotientHomologyIso_hom (hf : Function.Injective f) [Mono φ]
-    (n : ℕ) :
-    (leftQuotientHomologyIso φ hf n).hom ≫ (quotientHomologyIso φ hf n).hom =
-      homologyMap (leftQuotientChainsIso f φ).hom n := by
-  simp [leftQuotientHomologyIso]
+/-- `leftQuotientHomologyIso` is the comparison of the two quotient complexes followed by
+`quotientHomologyIso`. -/
+lemma leftQuotientHomologyIso_hom (hf : Function.Injective f) [Mono φ] (n : ℕ) :
+    (leftQuotientHomologyIso φ hf n).hom =
+      homologyMap (leftQuotientChainsIso f φ).hom n ≫ (quotientHomologyIso φ hf n).hom := (rfl)
 
 variable {f} in
 /-- Under `leftQuotientHomologyIso`, the projection of the left-action chains induces the map
@@ -231,8 +230,9 @@ theorem homologyMap_leftQuotientπ_comp_leftQuotientHomologyIso_hom (hf : Functi
     [Mono φ] (n : ℕ) :
     homologyMap (leftQuotientπ f φ) n ≫ (leftQuotientHomologyIso φ hf n).hom =
       (homologyLeftInhomogeneousChainsIso B n).hom ≫ ι f φ n := by
-  rw [← cancel_mono (quotientHomologyIso φ hf n).hom]
-  simp [← homologyMap_comp]
+  rw [leftQuotientHomologyIso_hom, ← homologyMap_comp_assoc,
+    leftQuotientπ_comp_leftQuotientChainsIso_hom, homologyMap_comp_assoc,
+    homologyMap_quotientπ_comp_quotientHomologyIso_hom, homologyLeftInhomogeneousChainsIso_hom]
 
 variable {f} in
 /-- Under `leftQuotientHomologyIso`, the connecting map of the left-action chains is the negative
@@ -241,9 +241,8 @@ of the connecting map `TauCeti.relativeGroupHomology.δ` of the mapping cone. -/
 theorem leftQuotientHomologyIso_hom_comp_δ (hf : Function.Injective f) [Mono φ] (n : ℕ) :
     (leftQuotientHomologyIso φ hf (n + 1)).hom ≫ δ f φ n =
       -(leftQuotientδ φ hf n ≫ (homologyLeftInhomogeneousChainsIso A n).hom) := by
-  rw [leftQuotientδ_comp_homologyLeftInhomogeneousChainsIso_hom, ← neg_neg (δ f φ n),
-    ← quotientHomologyIso_hom_comp_quotientδ φ hf, Preadditive.comp_neg,
-    leftQuotientHomologyIso_hom_comp_quotientHomologyIso_hom_assoc]
+  rw [leftQuotientδ_comp_homologyLeftInhomogeneousChainsIso_hom, leftQuotientHomologyIso_hom,
+    Category.assoc, quotientHomologyIso_hom_comp_δ, Preadditive.comp_neg]
 
 /-! ### Functoriality -/
 
@@ -300,7 +299,7 @@ lemma leftQuotientMap_comp_leftQuotientMap {G'' H'' : Type u} [Group G''] [Group
 
 /-- The connecting maps `leftQuotientδ` are natural in the pair. -/
 @[reassoc]
-lemma leftQuotientδ_comp_homologyMap (hf : Function.Injective f) [Mono φ]
+lemma leftQuotientδ_naturality (hf : Function.Injective f) [Mono φ]
     (hf' : Function.Injective f') [Mono φ'] (hab : f'.comp a = b.comp f)
     (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) (n : ℕ) :
     leftQuotientδ φ hf n ≫ homologyMap (leftChainsMap a α) n =
