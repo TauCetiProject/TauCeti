@@ -20,7 +20,7 @@ most `1/μ`. These are the two facts behind Golitschek's estimate for approximat
 
 * `TauCeti.rpow_mul_integral_rpow_mul_rpow`: `x^μ ∫ₓ¹ t^p t^(-1-μ) dt = (x^μ - x^p)/(p - μ)`.
 * `TauCeti.abs_rpow_mul_integral_le`: `|x^μ ∫ₓ¹ Q(t) t^(-1-μ) dt| ≤ M/μ` when `|Q| ≤ M` on
-  `(0, 1]`.
+  `[x, 1]` for `0 < x ≤ 1` and `μ > 0`.
 
 ## References
 
@@ -47,12 +47,12 @@ theorem rpow_mul_integral_rpow_mul_rpow {x p μ : ℝ} (hx : 0 < x) (hpμ : p �
   rw [hcongr, integral_rpow (Or.inr ⟨fun h ↦ hp (by linarith), h0⟩), sub_add_cancel,
     Real.one_rpow, ← mul_div_assoc, mul_sub, mul_one, ← Real.rpow_add hx, add_sub_cancel]
 
-/-- If `|Q| ≤ M` on `(0, 1]`, then `|x^μ ∫ₓ¹ Q(t) t^(-1-μ) dt| ≤ M/μ` for `0 < x ≤ 1` and
+/-- If `|Q| ≤ M` on `[x, 1]`, then `|x^μ ∫ₓ¹ Q(t) t^(-1-μ) dt| ≤ M/μ` for `0 < x ≤ 1` and
 `μ > 0`. -/
 theorem abs_rpow_mul_integral_le {Q : ℝ → ℝ} {M μ x : ℝ}
-    (hQ : ∀ t ∈ Ioc (0 : ℝ) 1, |Q t| ≤ M) (hμ : 0 < μ) (hx : x ∈ Ioc (0 : ℝ) 1) :
+    (hQ : ∀ t ∈ Icc x 1, |Q t| ≤ M) (hμ : 0 < μ) (hx : x ∈ Ioc (0 : ℝ) 1) :
     |x ^ μ * ∫ t in x..1, Q t * t ^ (-1 - μ)| ≤ M / μ := by
-  have hM : 0 ≤ M := (abs_nonneg _).trans (hQ 1 (right_mem_Ioc.2 one_pos))
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hQ 1 (right_mem_Icc.2 hx.2))
   have h0 : (0 : ℝ) ∉ uIcc x 1 := notMem_uIcc_of_lt hx.1 one_pos
   have hbound : |∫ t in x..1, Q t * t ^ (-1 - μ)| ≤ ∫ t in x..1, M * t ^ (-1 - μ) := by
     rw [← Real.norm_eq_abs]
@@ -61,7 +61,7 @@ theorem abs_rpow_mul_integral_le {Q : ℝ → ℝ} {M μ x : ℝ}
     have ht0 : 0 < t := hx.1.trans ht.1
     rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.rpow_pos_of_pos ht0 _)]
     gcongr
-    exact hQ t ⟨ht0, ht.2⟩
+    exact hQ t ⟨ht.1.le, ht.2⟩
   have hint : x ^ μ * ∫ t in x..1, M * t ^ (-1 - μ) = M * ((1 - x ^ μ) / μ) := by
     have h := rpow_mul_integral_rpow_mul_rpow (p := 0) hx.1 hμ.ne
     simp only [Real.rpow_zero, one_mul, zero_sub, div_neg, ← neg_div, neg_sub] at h

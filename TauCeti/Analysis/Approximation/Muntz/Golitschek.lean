@@ -127,7 +127,7 @@ private theorem exists_forall_mem_Ioc_abs_rpow_sub_sum_le_prod {ι : Type*} {q :
             ∫ t in x..1, (t ^ q - ∑ k ∈ s, c k * t ^ lam k) * t ^ (-1 - lam a)|
         ≤ |lam a - q| * ((∏ k ∈ s, |1 - q / lam k|) / lam a) := by
           gcongr
-          exact abs_rpow_mul_integral_le hc hμ hx
+          exact abs_rpow_mul_integral_le (fun t ht ↦ hc t ⟨hx.1.trans_le ht.1, ht.2⟩) hμ hx
       _ = |1 - q / lam a| * ∏ k ∈ s, |1 - q / lam k| := by
           rw [one_sub_div hμ.ne', abs_div, abs_of_pos hμ]
           ring
