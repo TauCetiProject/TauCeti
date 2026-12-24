@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.GroupTheory.Perm.Sign
+import Mathlib.Algebra.BigOperators.Ring.List
 import Mathlib.Algebra.Module.Basic
 import Mathlib.GroupTheory.Perm.Fin
 
@@ -42,6 +43,8 @@ generator of an exterior algebra, kills every product in which it occurs twice.
 
 ## Main results
 
+* `List.sum_map_mul_mul`: `(L.map fun a ↦ u * a * v).sum = u * L.sum * v` in any
+  `NonUnitalNonAssocSemiring`.
 * `List.prod_append_sub_algebraMap_cons`:
   `(l₁ ++ (a - algebraMap R A c) :: l₂).prod = (l₁ ++ a :: l₂).prod - c • (l₁ ++ l₂).prod`.
 * `TauCeti.map_prod_ofFn_of_leibniz`: the Leibniz rule for an ordered product of `n` factors.
@@ -73,6 +76,12 @@ generator of an exterior algebra, kills every product in which it occurs twice.
 public section
 
 namespace List
+
+/-- Multiplying every entry of a list on the left by `u` and on the right by `v` commutes with
+summing: `(L.map fun a ↦ u * a * v).sum = u * L.sum * v`. -/
+theorem sum_map_mul_mul {R : Type*} [NonUnitalNonAssocSemiring R] (u v : R) (L : List R) :
+    (L.map fun a ↦ u * a * v).sum = u * L.sum * v := by
+  rw [List.sum_map_mul_right, List.sum_map_mul_left, List.map_id']
 
 section Algebra
 
