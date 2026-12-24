@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Statistics.Learning.Risk.Surrogate
-public import TauCeti.Statistics.Learning.SupportVectorMachine.Continuity
+public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 import TauCeti.Analysis.InnerProductSpace.Reproducing
 import TauCeti.Statistics.Learning.Risk.Hinge
 import TauCeti.Statistics.Learning.Stability.Regularized
@@ -25,25 +24,20 @@ which its risk bounds over random samples rest:
 
 * the machine is bounded, `|svm H λ S x| ≤ |r| / √λ`, since `λ ‖svm H λ S‖² ≤ 1`;
 * the machine is uniformly stable: replacing one sample point changes its hinge loss
-  `max(0, 1 - y h(x))` at every labelled point `(x, y)` by at most `r² / (n λ)`;
-* for a continuous kernel on a second-countable space, the misclassification risk of the sign
-  classifier of the machine is a measurable function of the sample. Since every element of `H` is
-  then continuous, this risk is at most the hinge risk of the machine, by
-  `TauCeti.ofReal_classificationError_signClassifier_le_surrogateRisk_hingeLoss`.
+  `max(0, 1 - y h(x))` at every labelled point `(x, y)` by at most `r² / (n λ)`.
 
 Stability is the case of `TauCeti.uniformStability_rkhs_regularized` for the hinge loss of the
 margin, which is convex and `1`-Lipschitz in the prediction. Averaging the stability bound over
 the replaced point compares the expected hinge risk of the machine with its expected empirical
 hinge risk, up to `r² / (n λ)`; this is the route to the oracle inequality in expectation, in
-which the measurability above is needed to integrate over samples.
+which the measurability of the risks in the sample
+(`TauCeti.measurable_classificationError_signClassifier_svm`) is needed to integrate over samples.
 
 ## Main results
 
 * `TauCeti.abs_svm_apply_le`: `|svm H λ S x| ≤ |r| / √λ` where `‖K(x, x)‖ ≤ r²`.
 * `TauCeti.abs_max_zero_one_sub_labelSign_mul_svm_update_sub_le`: uniform stability of the
   machine with constant `r² / (n λ)` for the hinge loss.
-* `TauCeti.measurable_classificationError_signClassifier_svm`: measurability in the sample of the
-  misclassification risk of the machine.
 
 ## References
 
@@ -56,8 +50,7 @@ which the measurability above is needed to integrate over samples.
 
 public section
 
-open MeasureTheory Set
-open scoped ENNReal
+open Set
 
 namespace TauCeti
 
@@ -105,31 +98,5 @@ theorem abs_max_zero_one_sub_labelSign_mul_svm_update_sub_le [DecidableEq ι] (h
     exact (isMinOn_svmObjective_iff hlam T).2 rfl
   simpa using uniformStability_rkhs_regularized (fun y u ↦ max 0 (1 - labelSign y * u)) 1 hconv
     hlip r lam hlam hr (svm H lam) hA S i w z
-
-variable [TopologicalSpace X] [SecondCountableTopology X] [MeasurableSpace X]
-  [OpensMeasurableSpace X]
-
-/-- **Measurability of the misclassification risk of the machine.** For a continuous kernel on a
-second-countable space with its Borel σ-algebra (or any finer one), `λ > 0` and an s-finite
-measure `P` on `X × Bool`, the misclassification risk of the sign classifier of the machine is a
-measurable function of the sample. -/
-theorem measurable_classificationError_signClassifier_svm
-    (hK : Continuous fun p : X × X ↦ RKHS.kernel H p.1 p.2) (hlam : 0 < lam)
-    (P : Measure (X × Bool)) [SFinite P] :
-    Measurable fun S : ι → X × Bool ↦ classificationError P (signClassifier (svm H lam S)) := by
-  -- The set of pairs (sample, labelled point) misclassified by the machine is measurable.
-  have hv : Measurable fun p : (ι → X × Bool) × (X × Bool) ↦ svm H lam p.1 p.2.1 :=
-    (measurable_svm_apply hK hlam).comp (measurable_fst.prodMk (measurable_fst.comp measurable_snd))
-  have hc : Measurable fun p : (ι → X × Bool) × (X × Bool) ↦
-      signClassifier (svm H lam p.1) p.2.1 := by
-    have e : (fun p : (ι → X × Bool) × (X × Bool) ↦ signClassifier (svm H lam p.1) p.2.1) =
-        signClassifier fun p ↦ svm H lam p.1 p.2.1 :=
-      funext fun p ↦ by rw [signClassifier_apply, signClassifier_apply]
-    exact e ▸ hv.signClassifier
-  have hs : MeasurableSet
-      {p : (ι → X × Bool) × (X × Bool) | signClassifier (svm H lam p.1) p.2.1 ≠ p.2.2} :=
-    (measurableSet_eq_fun hc (measurable_snd.comp measurable_snd)).compl
-  simp only [classificationError_def, measureReal_def]
-  exact (measurable_measure_prodMk_left hs).ennreal_toReal
 
 end TauCeti
