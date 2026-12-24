@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Int.MulPred
-import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 
 /-!
 # Gaussian polynomials and Gaussian binomial coefficients
@@ -57,8 +55,6 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.pow_mul_gaussianBinomial_inv`: reciprocity, `t^(m k) [m+k k]_(t⁻¹) = [m+k k]_t` for a
   unit `t`.
 * `TauCeti.gaussianBinomial_one_sq`: `[n+1 1]_t² = t^n [n+1 1]_t + (t + 1) [n+1 2]_t`.
-* `TauCeti.gaussianBinomial_eq_zero_of_isRoot_cyclotomic`: `[n k]_ζ = 0` for `0 < k < n` at a root
-  `ζ` of the cyclotomic polynomial `Φ_n` in any commutative ring.
 * `TauCeti.gaussianBinomial_mul_qPochhammer` and
   `TauCeti.gaussianBinomial_mul_qPochhammer_mul_qPochhammer`: the denominator-free product
   formulas.
@@ -443,24 +439,6 @@ theorem gaussianBinomial_eq_prod_div {K : Type*} [Field K] {t : K} {n k : ℕ} (
     exact ht i (mem_range.2 hi) (by rwa [pow_succ'])
   rw [prod_div_distrib, ← qPochhammer_self, eq_div_iff hden, gaussianBinomial_mul_qPochhammer,
     ← prod_range_add_sub_eq (fun j ↦ 1 - t ^ j), Nat.sub_add_cancel h]
-
-/-- At a root `ζ` of the cyclotomic polynomial `Φ_n` in any commutative ring, `[n k]_ζ = 0` for
-`0 < k < n`. In a domain every primitive `n`-th root of unity is such a root
-(`IsPrimitiveRoot.isRoot_cyclotomic`). -/
-theorem gaussianBinomial_eq_zero_of_isRoot_cyclotomic {R : Type*} [CommRing R] {ζ : R} {n k : ℕ}
-    (hζ : (cyclotomic n R).IsRoot ζ) (hk : k ≠ 0) (hkn : k < n) : gaussianBinomial ζ n k = 0 := by
-  have : NeZero n := ⟨by omega⟩
-  -- In the domain `ℤ[X]/(Φ_n)` the root `z` of `Φ_n` is primitive, so `(z; z)_k ≠ 0`.
-  have hz := isPrimitiveRoot_root_adjoinRoot_cyclotomic_int (n := n)
-  have h := gaussianBinomial_mul_qPochhammer (AdjoinRoot.root (cyclotomic n ℤ)) n k
-  rw [prod_eq_zero (mem_range.2 (Nat.pos_of_ne_zero hk)) (by simp [hz.pow_eq_one])] at h
-  have h0 := (mul_eq_zero.1 h).resolve_right fun h0 ↦ by
-    obtain ⟨i, hi, hi1⟩ := qPochhammer_eq_zero_iff.1 h0
-    exact hz.pow_ne_one_of_pos_of_lt i.succ_ne_zero (by have := hi; omega) (by rwa [pow_succ'])
-  -- Specialize along `z ↦ ζ`.
-  have hζ' : (cyclotomic n ℤ).eval₂ (Int.castRingHom R) ζ = 0 := by
-    rw [eval₂_eq_eval_map, map_cyclotomic, hζ.eq_zero]
-  simpa using congrArg (AdjoinRoot.lift (Int.castRingHom R) ζ hζ') h0
 
 /-- The weighted Gaussian coefficient at the inverse parameter factors into a product
 independent of `n` and a correction that vanishes for `n < d`. -/

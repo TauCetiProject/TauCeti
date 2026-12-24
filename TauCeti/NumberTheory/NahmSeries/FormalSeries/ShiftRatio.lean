@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NahmSeries.Equations
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Basic
-public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Cyclotomic
 public import Mathlib.RingTheory.MvPowerSeries.Expand
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Group.Pow
