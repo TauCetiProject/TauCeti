@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Infinitesimal.Coordinates
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Lie charts of a commutative group scheme with an action of a ring
@@ -38,6 +39,9 @@ universal infinitesimal point over `B ⊕ B ^ n`.
 * `TauCeti.GroupScheme.IsLieChart.specMap_comp`: a Lie chart over `s` is a Lie chart over
   `Spec.map φ ≫ s` with the matrices `φ (m a)`.
 * `TauCeti.GroupScheme.IsLieChart.unique`: the matrices of a Lie chart are unique.
+* `TauCeti.GroupScheme.IsLieChart.unitCoordinates_comp_asHom_eq_of_eq_vecMulVec`: if
+  `m b = vecMulVec X ξ`, then `ρ b` sends an infinitesimal point `y` to the point with coordinates
+  `⟨φ ξ, dz y⟩ • φ X`.
 * `TauCeti.GroupScheme.existsUnique_isLieChart_of_isEtaleCoordinates`: étale coordinates on an open
   through which the unit point over `s` factors form a Lie chart, with unique matrices.
 * `TauCeti.GroupScheme.exists_isLieChart`: a commutative group scheme with an action of `O`, smooth
@@ -144,6 +148,20 @@ theorem IsLieChart.unique {s : Spec B ⟶ S} {U : G.left.Opens} {z : n → Γ(G.
   rw [hYz] at e
   simpa [ε, Matrix.mulVec, dotProduct, TrivSqZeroExt.snd_sum, TrivSqZeroExt.inl_mul_inr,
     Finset.sum_apply, Pi.single_apply] using congrArg (fun e ↦ e.snd k) e
+
+/-- **The action of a rank-one matrix.** For a Lie chart over `s` whose matrix `m b` is the outer
+product `vecMulVec X ξ`, `ρ b` sends a point `y` infinitesimal for a surjective `ψ` with square-zero
+kernel to the point with coordinates `⟨φ ξ, dz y⟩ • φ X`. -/
+theorem IsLieChart.unitCoordinates_comp_asHom_eq_of_eq_vecMulVec {s : Spec B ⟶ S}
+    {U : G.left.Opens} {z : n → Γ(G.left, U)} {m : O → Matrix n n B} (h : IsLieChart G ρ s U z m)
+    {X ξ : n → B} {b : O} (hm : m b = Matrix.vecMulVec X ξ) (φ : B ⟶ C)
+    (hψ : Function.Surjective ψ) (hker : RingHom.ker ψ.hom ^ 2 = ⊥)
+    {y : Over.mk (Spec.map φ ≫ s) ⟶ G}
+    (hy : y ∈ infinitesimalPoints G (Spec.map ψ) (Spec.map φ ≫ s)) :
+    unitCoordinates z (y ≫ (ρ b).asHom.hom.hom.hom) =
+      ((φ.hom ∘ ξ) ⬝ᵥ unitCoordinates z y) • (φ.hom ∘ X) := by
+  rw [h.unitCoordinates_comp_asHom φ ψ hψ hker y hy b, hm, Matrix.map_vecMulVec,
+    Matrix.vecMulVec_mulVec, op_smul_eq_smul]
 
 end LieChart
 

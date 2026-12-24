@@ -30,6 +30,7 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.lowerConvolution`: the strictly lower part of a Cauchy product coefficient.
 * `PowerSeries.constantCoeffAlgHom A`: the constant coefficient `S⟦X⟧ →ₐ[A] S`.
 * `PowerSeries.mapEquiv σ`: the isomorphism `R⟦X⟧ ≃+* S⟦X⟧` induced by `σ : R ≃+* S`.
+* `PowerSeries.constantCoeffAlgebra`: `R` as an `R⟦X⟧`-algebra through the constant coefficient.
 
 ## Main results
 
@@ -46,6 +47,8 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
 * `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
+* `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
+  algebra homomorphisms respects identities and composition.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -67,6 +70,8 @@ coefficients `map f` acts on the constant coefficient.
   multiplication by constants.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
+* `PowerSeries.apply_coeff_X_pow_mul_mul_pow` gives the weighted coefficient of `X ^ k * f`
+  in degree `n + k` as `v (f.coeff n) * c ^ n * c ^ k` for any monoid-valued function `v`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
   `(-1) ^ n * coeff (k - n) f` for `n ≤ k` and `0` otherwise.
 * `PowerSeries.not_finite`: over a nontrivial commutative ring `R`, `R⟦X⟧` is not a finite
@@ -210,6 +215,11 @@ theorem constantCoeffAlgHom_comp_toAlgHom {S : Type*} [CommSemiring S] [Algebra 
 
 end ConstantCoeff
 
+/-- `R` as an `R⟦X⟧`-algebra through the constant coefficient, so that `X` acts on `R` as zero. It
+is meant as a local instance, to view `R` as the fibre of `R⟦X⟧` at `X = 0`. -/
+noncomputable abbrev constantCoeffAlgebra {R : Type*} [CommSemiring R] : Algebra R⟦X⟧ R :=
+  constantCoeff.toAlgebra
+
 section Map
 
 variable {R S : Type*} [Semiring R] [Semiring S]
@@ -259,6 +269,26 @@ theorem mapEquiv_apply (σ : R ≃+* S) (f : R⟦X⟧) : mapEquiv σ f = map (σ
 theorem mapEquiv_symm_apply (σ : R ≃+* S) (f : S⟦X⟧) :
     (mapEquiv σ).symm f = map (σ.symm : S →+* R) f :=
   RingEquiv.ofRingHom_symm_apply ..
+
+section AlgHom
+
+variable {A R S T : Type*} [CommSemiring A] [Semiring R] [Semiring S] [Semiring T] [Algebra A R]
+  [Algebra A S] [Algebra A T]
+
+/-- The change of coefficients along the identity is the identity. -/
+@[simp]
+theorem mapAlgHom_id : mapAlgHom (AlgHom.id A R) = AlgHom.id A R⟦X⟧ :=
+  AlgHom.ext fun p => by
+    rw [mapAlgHom_apply, AlgHom.id_toRingHom, map_id, id_eq, AlgHom.id_apply]
+
+/-- The change of coefficients along a composite is the composite of the changes of coefficients. -/
+theorem mapAlgHom_comp (g : S →ₐ[A] T) (f : R →ₐ[A] S) :
+    mapAlgHom (g.comp f) = (mapAlgHom g).comp (mapAlgHom f) :=
+  AlgHom.ext fun p => by
+    simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, map_comp,
+      RingHom.comp_apply]
+
+end AlgHom
 
 end Map
 
@@ -403,6 +433,13 @@ theorem mk_add (f g : ℕ → R) : (mk fun n ↦ f n + g n) = mk f + mk g := by
 theorem C_mul_mk (c : R) (f : ℕ → R) : C c * mk f = mk fun n ↦ c * f n := by
   ext n
   simp
+
+/-- For any monoid-valued function `v`, multiplication by `X ^ k` moves the coefficient
+of degree `n` to degree `n + k` and multiplies its weighted value on the right by `c ^ k`. -/
+theorem apply_coeff_X_pow_mul_mul_pow {S : Type*} [Semiring S]
+    {M : Type*} [Monoid M] (f : S⟦X⟧) (v : S → M) (c : M) (k n : ℕ) :
+    v ((X ^ k * f).coeff (n + k)) * c ^ (n + k) = v (f.coeff n) * c ^ n * c ^ k := by
+  rw [coeff_X_pow_mul, pow_add, mul_assoc]
 
 end Coeff
 

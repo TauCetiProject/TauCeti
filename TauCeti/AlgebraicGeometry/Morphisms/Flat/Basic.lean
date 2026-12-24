@@ -42,6 +42,10 @@ the generic fibre.
 * `AlgebraicGeometry.flat_stalkMap_specMap_iff`: the stalk map of `Spec S ⟶ Spec R` at `q` is flat
   iff `S_q` is flat over `R`.
 * `AlgebraicGeometry.Scheme.Hom.faithfullyFlat_stalkMap`: a flat stalk map is faithfully flat.
+* `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_flat_of_surjectiveOnStalks`: the stalk maps of
+  a flat morphism surjective on stalks are isomorphisms.
+* `AlgebraicGeometry.Scheme.Hom.isReduced_of_flat_of_surjectiveOnStalks`: the source of a flat
+  morphism surjective on stalks into a reduced scheme is reduced.
 * `AlgebraicGeometry.Scheme.Hom.flat_stalkMap_of_comp`: flatness of stalk maps descends along
   morphisms with flat stalk maps.
 * `AlgebraicGeometry.Flat.of_comp_surjective`: if `g` is flat and surjective and `g ≫ f` is flat,
@@ -116,6 +120,23 @@ theorem faithfullyFlat_stalkMap {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X)
   have : IsLocalHom (algebraMap (Y.presheaf.stalk (f x)) (X.presheaf.stalk x)) :=
     inferInstanceAs (IsLocalHom (f.stalkMap x).hom)
   exact .of_flat_of_isLocalHom
+
+/-- The stalk maps of a flat morphism surjective on stalks are isomorphisms. -/
+theorem isIso_stalkMap_of_flat_of_surjectiveOnStalks {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
+    [SurjectiveOnStalks f] (x : X) : IsIso (f.stalkMap x) :=
+  -- surjective by assumption, injective as a flat local homomorphism of local rings
+  (ConcreteCategory.isIso_iff_bijective _).mpr
+    ⟨(f.faithfullyFlat_stalkMap x (Flat.stalkMap f x)).injective, f.stalkMap_surjective x⟩
+
+/-- The source of a flat morphism surjective on stalks into a reduced scheme is reduced. -/
+theorem isReduced_of_flat_of_surjectiveOnStalks {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
+    [SurjectiveOnStalks f] [IsReduced Y] : IsReduced X := by
+  -- the stalks of `X` are those of `Y`
+  have (x : X) : _root_.IsReduced (X.presheaf.stalk x) := by
+    have := f.isIso_stalkMap_of_flat_of_surjectiveOnStalks x
+    exact isReduced_of_injective (inv (f.stalkMap x)).hom
+      (ConcreteCategory.bijective_of_isIso _).injective
+  exact isReduced_of_isReduced_stalk _
 
 /-- Flatness of stalk maps descends along flat morphisms: if `g` has flat stalk map at `x'` and
 `g ≫ f` has flat stalk map at `x'`, then `f` has flat stalk map at `g x'`. -/
