@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
+import TauCeti.Topology.Algebra.Module.BilinearForm
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!
@@ -115,10 +116,7 @@ theorem inner_self_exp_bounds_of_ricci_bound {S : Set ℝ} (hS : Convex ℝ S)
   let q := fun τ ↦ (g τ).inner x v v
   let c := 2 * K
   have hsub : Icc (min a b) (max a b) ⊆ S := hS.ordConnected.uIcc_subset ha hb
-  have hq0 (τ : ℝ) : 0 ≤ q τ := by
-    by_cases hv : v = 0
-    · simp [q, hv]
-    · exact ((g τ).pos x v hv).le
+  have hq0 (τ : ℝ) : 0 ≤ q τ := ContinuousLinearMap.apply_self_nonneg_of_pos ((g τ).pos x) v
   have hd (τ : ℝ) (hτ : τ ∈ Icc (min a b) (max a b)) :
       HasDerivWithinAt q (-2 * (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) :=
           ⟨(g τ).toRiemannianMetric⟩

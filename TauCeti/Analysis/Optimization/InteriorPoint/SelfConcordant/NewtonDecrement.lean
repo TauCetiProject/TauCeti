@@ -122,25 +122,22 @@ grind_pattern dualLocalNorm_nonneg => dualLocalNorm f x s
 theorem dualLocalNorm_zero : dualLocalNorm f x 0 = 0 := by
   simp [dualLocalNorm_def]
 
-/-- The dual local norm is absolutely homogeneous: `‖c • s‖⋆ₓ = |c| ‖s‖⋆ₓ`. -/
-@[simp]
-theorem dualLocalNorm_smul (c : ℝ) (s : E →L[ℝ] ℝ) :
-    dualLocalNorm f x (c • s) = |c| * dualLocalNorm f x s := by
-  have h : (c • s) ((fderiv ℝ (fderiv ℝ f) x).inverse (c • s)) =
-      c ^ 2 * s ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
-    simp [sq, mul_assoc]
-  rw [dualLocalNorm_def, dualLocalNorm_def, h, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq_eq_abs]
-
-/-- The dual local norm is invariant under negation. -/
-@[simp]
-theorem dualLocalNorm_neg (s : E →L[ℝ] ℝ) : dualLocalNorm f x (-s) = dualLocalNorm f x s := by
-  rw [← neg_one_smul ℝ s, dualLocalNorm_smul, abs_neg, abs_one, one_mul]
-
 /-- The dual local norm of `s` is the local norm of the vector `D²f(x)⁻¹ s` representing it. If the
 Hessian is not invertible, both sides are `0`. -/
 theorem dualLocalNorm_eq_localNorm (s : E →L[ℝ] ℝ) :
     dualLocalNorm f x s = localNorm f x ((fderiv ℝ (fderiv ℝ f) x).inverse s) := by
   rw [dualLocalNorm_def, localNorm_def, ContinuousLinearMap.apply_inverse_self_eq]
+
+/-- The dual local norm is absolutely homogeneous: `‖c • s‖⋆ₓ = |c| ‖s‖⋆ₓ`. -/
+@[simp]
+theorem dualLocalNorm_smul (c : ℝ) (s : E →L[ℝ] ℝ) :
+    dualLocalNorm f x (c • s) = |c| * dualLocalNorm f x s := by
+  rw [dualLocalNorm_eq_localNorm, dualLocalNorm_eq_localNorm, map_smul, localNorm_smul]
+
+/-- The dual local norm is invariant under negation. -/
+@[simp]
+theorem dualLocalNorm_neg (s : E →L[ℝ] ℝ) : dualLocalNorm f x (-s) = dualLocalNorm f x s := by
+  rw [← neg_one_smul ℝ s, dualLocalNorm_smul, abs_neg, abs_one, one_mul]
 
 /-- The Newton decrement is nonnegative. -/
 @[simp]

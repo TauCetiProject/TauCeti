@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.I
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Center.Level
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Harmonic representatives of central top-degree classes
@@ -133,10 +134,7 @@ theorem eq_zero_of_adCenterProjection_baseFormSMul_mem_adCenterExactForms {n : �
       ∃ x, (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 ≠ 0 := by
     by_contra! h0
     exact hne (adTensorialForms_ext fun x v ↦ by rw [Subsingleton.elim v 0, h0]; simp)
-  have hκnn (z : EG) : 0 ≤ κ z z := by
-    rcases eq_or_ne z 0 with rfl | hz
-    · simp
-    · exact (hκpos z hz).le
+  have hκnn (z : EG) : 0 ≤ κ z z := ContinuousLinearMap.apply_self_nonneg_of_pos hκpos z
   -- The exact form `p_𝔷 (vol ξ)` pairs to zero with `ξ`, and so does `vol ξ`.
   have hint := integralTopFormₗ_adPairing_eq_zero_of_mem_adCenterExactForms hκ o h hξ
   rw [adPairing_adCenterProjection_left _ (mem_adCenterClosedForms.1 hξ).1,

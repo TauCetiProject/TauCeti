@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
 public import TauCeti.Geometry.RicciFlow.StandardCap.Metric
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Curve
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Completeness of the standard cap metric
@@ -78,10 +79,8 @@ private theorem edist_sqrt_le_riemannianEDist {ε : ℝ} (hε : 0 < ε) (x y : V
   have hbound (z : V) (w : TangentSpace 𝓘(ℝ, V) z) :
       |fderiv ℝ φ z (NormedSpace.fromTangentSpace z w)| ≤ √((hf.metric V).inner z w w) := by
     have hφz : 0 < φ z := Real.sqrt_pos.2 (hpos z)
-    have hg : 0 ≤ (hf.metric V).inner z w w := by
-      rcases eq_or_ne w 0 with rfl | hw
-      · simp
-      · exact ((hf.metric V).pos z w hw).le
+    have hg : 0 ≤ (hf.metric V).inner z w w :=
+      ContinuousLinearMap.apply_self_nonneg_of_pos ((hf.metric V).pos z) w
     have h1 := hf.sq_inner_le_sq_norm_mul_metric_inner z w
     simp only [(hφ z).fderiv, smul_apply, innerSL_apply_apply, nsmul_eq_mul, smul_eq_mul,
       Nat.cast_ofNat]

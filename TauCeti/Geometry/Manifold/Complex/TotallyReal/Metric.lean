@@ -262,11 +262,9 @@ private theorem exists_nhds_mem_compatibleSet [FiniteDimensional ℝ E] [I.Bound
     refine ⟨(range ι)ᶜ, hι.isOpen_compl.mem_nhds hx₀, J.jAverage g₀.inner,
       fun x _ ↦ (J.contMDiffAt_jAverage (by exact_mod_cast hnℓ)
         (g₀.contMDiff x)).contMDiffWithinAt, fun x hx ↦
-        ⟨J.jAverage_comm (g₀.symm x), fun v hv ↦ J.jAverage_self_pos (fun u ↦ ?_) (g₀.pos x v hv),
+        ⟨J.jAverage_comm (g₀.symm x), fun v hv ↦ J.jAverage_self_pos
+          (ContinuousLinearMap.apply_self_nonneg_of_pos (g₀.pos x)) (g₀.pos x v hv),
           J.jAverage_apply_apply x, fun y hy ↦ (hx ⟨y, hy⟩).elim⟩⟩
-    rcases eq_or_ne u 0 with rfl | hu
-    · simp
-    · exact (g₀.pos x u hu).le
 
 /-- **Metrics for which `J T L` is the orthogonal complement of `T L`.** Let `J` be a `C^ℓ` almost
 complex structure on a σ-compact Hausdorff boundaryless manifold `M` and `ι : N → M` a totally real

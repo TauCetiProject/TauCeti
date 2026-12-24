@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.LaxMilgram
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Changing the inner product by the inverse square root
@@ -324,9 +325,7 @@ theorem isStrictlyPositive_continuousLinearMapOfBilin_iff [FiniteDimensional ℝ
     ContinuousLinearMap.isPositive_iff, hsymm_iff]
   refine ⟨⟨hsymm, fun v ↦ ?_⟩, ?_⟩
   · rw [continuousLinearMapOfBilin_apply]
-    rcases eq_or_ne v 0 with rfl | hv
-    · simp
-    · exact (hpos v hv).le
+    exact ContinuousLinearMap.apply_self_nonneg_of_pos hpos v
   · rw [ContinuousLinearMap.isUnit_iff_bijective]
     have hinj : Function.Injective h♯ := (injective_iff_map_eq_zero _).mpr fun v hv ↦ by
       by_contra hne
