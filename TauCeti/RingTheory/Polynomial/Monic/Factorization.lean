@@ -204,9 +204,7 @@ theorem coe_finsuppMonicFactorization_apply_multiset (s : MonicIrreducible K →
 @[simp]
 theorem coe_finsuppMonicFactorization_apply (s : MonicIrreducible K →₀ ℕ) :
     (finsuppMonicFactorization K s).val = s.prod (fun q n ↦ q.val ^ n) := by
-  classical
-  rw [coe_finsuppMonicFactorization_apply_multiset, Finsupp.toMultiset_map, Finsupp.prod_toMultiset]
-  exact Finsupp.prod_mapDomain_index (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _)
+  rw [coe_finsuppMonicFactorization_apply_multiset, Finsupp.prod_map_toMultiset]
 
 /-- The product associated to finite multiplicities has degree given by their weighted sum. -/
 @[simp]

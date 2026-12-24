@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.Determinant.ConstantRank
-public import TauCeti.RingTheory.Flat.Rank
+public import TauCeti.RingTheory.Flat.Rank.Basic
 
 /-!
 # Invertible modules are the finite projective modules of rank one

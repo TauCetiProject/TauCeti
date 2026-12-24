@@ -41,6 +41,8 @@ the localization at `p`: some `s ∉ p` carries a power of `x` into `I`. This is
 * `IsLocalization.comap_mem_minimalPrimes_of_krullDimLE_zero`: in a localization at
   non-zero-divisors of Krull dimension zero, such as an Artinian total ring of fractions, every
   prime contracts to a minimal prime.
+* `Ideal.forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors`: a non-zero-divisor lies in no
+  minimal prime.
 * `Ideal.exists_mul_pow_mem_of_mem_minimalPrimes`: if `p` is minimal over `I` and `x ∈ p`, then
   `s * x ^ n ∈ I` for some `s ∉ p` and some `n`.
 -/
@@ -108,6 +110,11 @@ theorem comap_mem_minimalPrimes_of_krullDimLE_zero {R : Type*} [CommRing R] {M :
 end IsLocalization
 
 namespace Ideal
+
+/-- A non-zero-divisor lies in no minimal prime. -/
+theorem forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors {R : Type*} [CommSemiring R]
+    {r : R} (hr : r ∈ nonZeroDivisors R) : ∀ q ∈ minimalPrimes R, r ∉ q :=
+  fun _ hq hrq ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hrq hq hr
 
 /-- Every element `x` of a prime `p` minimal over an ideal `I` has a power that a multiplier
 outside `p` carries into `I`: some `s ∉ p` and `n` have `s * x ^ n ∈ I`. Equivalently, the image of
