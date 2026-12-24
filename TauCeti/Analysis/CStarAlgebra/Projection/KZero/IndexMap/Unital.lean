@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Projection.KZero.IndexMap.Basic
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Unital
 public import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
+import TauCeti.Algebra.Algebra.Unitization
 
 /-!
 # The index of a unit in an extension of unital C⋆-algebras
@@ -32,29 +33,6 @@ public section
 open Matrix Algebra
 
 namespace TauCeti.UnitizationKOne
-
-/-- The constant diagonal matrix over the unitization `J⁺` whose entry is a projection of `J` is a
-projection. -/
-theorem _root_.IsStarProjection.diagonal_inr {R J n : Type*} [CommSemiring R] [StarRing R]
-    [NonUnitalSemiring J] [StarRing J] [Module R J] [StarModule R J] [Fintype n]
-    [DecidableEq n] {f : J} (hf : IsStarProjection f) :
-    IsStarProjection (diagonal fun _ : n ↦ (f : Unitization R J)) :=
-  isStarProjection_diagonal_iff.2 fun _ ↦ hf.map (Unitization.inrNonUnitalStarAlgHom R J)
-
-/-- For a unital C⋆-algebra `A`, the map `a ↦ 1 + (a - 1)` from `A` to its unitization, which is
-`a ↦ (a, 1)` under the splitting of the unitization as `A × ℂ`. -/
-private noncomputable def oneAddSubOne (A : Type*) [CStarAlgebra A] : A →⋆* Unitization ℂ A where
-  toFun a := 1 + ((a - 1 : A) : Unitization ℂ A)
-  map_one' := by simp
-  map_mul' a b := by
-    ext
-    · simp
-    · simp [sub_mul, mul_sub]
-  map_star' a := by ext <;> simp
-
-private theorem oneAddSubOne_apply {A : Type*} [CStarAlgebra A] (a : A) :
-    oneAddSubOne A a = 1 + ((a - 1 : A) : Unitization ℂ A) :=
-  (rfl)
 
 variable {J A Q : Type*} [NonUnitalSemiring J] [StarRing J] [Module ℂ J] [IsScalarTower ℂ J J]
   [SMulCommClass ℂ J J] [StarModule ℂ J] [CStarAlgebra A] [CStarAlgebra Q]
@@ -82,14 +60,14 @@ theorem coe_indexMap_ofUnits (hι : Function.Injective ι) (hπ : Function.Surje
     simpa [hfv, hπ1, hvu, hvs, eq_comm (a := (0 : Q)), sub_eq_zero] using h.apply_apply_eq_zero f
   have hu' : (u : Q) * star (u : Q) = 1 := Eq.symm <| by
     simpa [hf'v, hπ1, hvu, hvs, eq_comm (a := (0 : Q)), sub_eq_zero] using h.apply_apply_eq_zero f'
-  -- pass to the unitizations by `a ↦ 1 + (a - 1)`
-  let sA := oneAddSubOne A
-  let sQ := oneAddSubOne Q
+  -- pass to the unitizations by `a ↦ 1 + (a - 1)`, which is `Unitization.oneAddInrSubOne`
+  let sA : A →⋆* Unitization ℂ A := Unitization.oneAddInrSubOne
+  let sQ : Q →⋆* Unitization ℂ Q := Unitization.oneAddInrSubOne
   have hsub (a : A) : 1 - sA a = ((1 - a : A) : Unitization ℂ A) := by
-    simp only [sA, oneAddSubOne_apply]
+    simp only [sA, Unitization.oneAddInrSubOne_apply]
     ext <;> simp
   have hsπ (a : A) : Unitization.starMap π (sA a) = sQ (π a) := by
-    simp only [sA, sQ, oneAddSubOne_apply]
+    simp only [sA, sQ, Unitization.oneAddInrSubOne_apply]
     ext <;> simp [hπ1]
   let w : (Unitization ℂ Q)ˣ := Units.map (sQ : Q →* Unitization ℂ Q) u
   have hw : ((GeneralLinearGroup.scalar (Fin 1) w : GL (Fin 1) (Unitization ℂ Q)) :
@@ -101,7 +79,7 @@ theorem coe_indexMap_ofUnits (hι : Function.Injective ι) (hπ : Function.Surje
     rw [hw, Unitary.mem_iff, star_eq_conjTranspose, diagonal_conjTranspose]
     simp [Pi.star_def, ← map_star, ← map_mul, hu, hu']
   rw [indexMap_eq hι hπ h hwu (by
-    rw [toMul_ofMul, coe_ofUnits (w := w) (by simp [w, sQ, oneAddSubOne_apply])])]
+    rw [toMul_ofMul, coe_ofUnits (w := w) (by simp [w, sQ, Unitization.oneAddInrSubOne_apply])])]
   refine coe_unitaryIndex_eq_of_map_eq_one_sub hι hπ h hwu (v := diagonal fun _ ↦ sA v) ?_ _ _ ?_ ?_
   · rw [hw, diagonal_map (map_zero _)]
     simp [hsπ, hvu]

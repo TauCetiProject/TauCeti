@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Unitization
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
@@ -46,6 +47,8 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   statement is adapted from `isStarProjection_coordProj` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `IsStarProjection.diagonal_inr`: the constant diagonal matrix over a unitization `J⁺` whose entry
+  is a projection of `J` is a projection.
 * `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
   every rank `r ≤ card m`.
 * `IsStarProjection.diag_nonneg`: over a star-ordered ring, the diagonal entries of a matrix
@@ -109,6 +112,17 @@ theorem isStarProjection_diagonal_iff [NonUnitalNonAssocSemiring R] [StarRing R]
   simp [isStarProjection_iff, IsIdempotentElem, IsSelfAdjoint, star_eq_conjTranspose,
     diagonal_conjTranspose, Pi.star_def, diagonal_mul_diagonal, diagonal_eq_diagonal_iff,
     forall_and]
+
+/-- The constant diagonal matrix over the unitization `J⁺` whose entry is a projection of `J` is a
+projection. -/
+theorem _root_.IsStarProjection.diagonal_inr {S J : Type*} [CommSemiring S] [StarRing S]
+    [NonUnitalSemiring J] [StarRing J] [Module S J] [DecidableEq m] {f : J}
+    (hf : IsStarProjection f) :
+    IsStarProjection (diagonal fun _ : m ↦ (f : Unitization S J)) where
+  isIdempotentElem := by simp [IsIdempotentElem, ← Unitization.inr_mul, hf.isIdempotentElem.eq]
+  isSelfAdjoint := by
+    simp [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose, ← Unitization.inr_star,
+      hf.isSelfAdjoint.star_eq]
 
 /-- The coordinate projector onto the coordinates in a set of indices is a star projection. -/
 theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R] [DecidableEq m]

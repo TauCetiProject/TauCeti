@@ -79,6 +79,14 @@ noncomputable def indexMap :
     (mkStarAlgHom H).toNonUnitalStarAlgHom (compactOperatorIdeal ℂ H).starAlgHom_injective
     (mkStarAlgHom_surjective H) (exact_starAlgHom_mkStarAlgHom H)
 
+/-- The index map of the Calkin extension is the general index map
+`TauCeti.UnitizationKOne.indexMap` of the exact sequence `0 → K(H) → B(H) → Q(H) → 0`. -/
+theorem indexMap_def :
+    indexMap H = UnitizationKOne.indexMap (compactOperatorIdeal ℂ H).starAlgHom
+      (mkStarAlgHom H).toNonUnitalStarAlgHom (compactOperatorIdeal ℂ H).starAlgHom_injective
+      (mkStarAlgHom_surjective H) (exact_starAlgHom_mkStarAlgHom H) :=
+  (rfl)
+
 /-- The index map of the Calkin extension is injective, because `K₁(B(H)) = 0`. -/
 theorem indexMap_injective : Function.Injective (indexMap H) :=
   UnitizationKOne.indexMap_injective _ _ _
@@ -120,18 +128,18 @@ theorem ofUnits_eq_one_of_index_eq_zero {T : H →L[ℂ] H} (h0 : T.index = 0)
 
 /-- The projection onto the kernel of `T` is the initial defect of its polar factor. -/
 private theorem coe_compactStarProjection_ker {T : H →L[ℂ] H} (h : FiniteDimensional ℂ T.ker) :
-    (compactStarProjection T.ker h : H →L[ℂ] H) = 1 - star T.polarFactor * T.polarFactor := by
+    (T.ker.compactStarProjection h : H →L[ℂ] H) = 1 - star T.polarFactor * T.polarFactor := by
   rw [star_polarFactor_mul_polarFactor, Submodule.starProjection_orthogonal', sub_sub_cancel,
-    coe_compactStarProjection]
+    Submodule.coe_compactStarProjection]
 
 /-- The projection onto the kernel of `T†` is the final defect of the polar factor of `T`. -/
 private theorem coe_compactStarProjection_ker_adjoint {T : H →L[ℂ] H}
     (h : FiniteDimensional ℂ (T†).ker) :
-    (compactStarProjection (T†).ker h : H →L[ℂ] H) =
+    ((T†).ker.compactStarProjection h : H →L[ℂ] H) =
       1 - T.polarFactor * star T.polarFactor := by
   have hr : T.range.topologicalClosure = (T†).kerᗮ := by
     rw [← orthogonal_range, Submodule.orthogonal_orthogonal_eq_closure]
-  rw [polarFactor_mul_star_polarFactor, coe_compactStarProjection]
+  rw [polarFactor_mul_star_polarFactor, Submodule.coe_compactStarProjection]
   simp_rw [hr]
   rw [Submodule.starProjection_orthogonal', sub_sub_cancel]
 
@@ -169,17 +177,18 @@ theorem coe_indexMap_ofUnits {T : H →L[ℂ] H} (hT : T.IsFredholm)
     (indexMap H (.ofMul (UnitizationKOne.ofUnits ℂ (CalkinAlgebra ℂ H) u)) :
         ProjectionKZero (Unitization ℂ (compactOperatorIdeal ℂ H))) =
       GrothendieckAddGroup.of (ProjectionMonoid.mk
-          (diagonal fun _ : Fin 1 ↦ (compactStarProjection T.ker hT.finite_ker :
+          (diagonal fun _ : Fin 1 ↦ (T.ker.compactStarProjection hT.finite_ker :
             Unitization ℂ (compactOperatorIdeal ℂ H)))
-          (isStarProjection_compactStarProjection _ _).diagonal_inr) -
+          (Submodule.isStarProjection_compactStarProjection _ _).diagonal_inr) -
         GrothendieckAddGroup.of (ProjectionMonoid.mk
-          (diagonal fun _ : Fin 1 ↦ (compactStarProjection (T†).ker hT.adjoint.finite_ker :
+          (diagonal fun _ : Fin 1 ↦ ((T†).ker.compactStarProjection hT.adjoint.finite_ker :
             Unitization ℂ (compactOperatorIdeal ℂ H)))
-          (isStarProjection_compactStarProjection _ _).diagonal_inr) := by
+          (Submodule.isStarProjection_compactStarProjection _ _).diagonal_inr) := by
   obtain ⟨w, hw⟩ := exists_coe_eq_mk_polarFactor hT
   rw [ofUnits_eq_ofUnits_of_coe_eq_mk_polarFactor hu hw]
   refine UnitizationKOne.coe_indexMap_ofUnits _ _ _ (v := T.polarFactor) ?_
-    (isStarProjection_compactStarProjection _ _) (isStarProjection_compactStarProjection _ _) ?_ ?_
+    (Submodule.isStarProjection_compactStarProjection _ _)
+    (Submodule.isStarProjection_compactStarProjection _ _) ?_ ?_
   · rw [hw, StarAlgHom.coe_toNonUnitalStarAlgHom, coe_mkStarAlgHom]
   · rw [TwoSidedIdeal.starAlgHom_apply, coe_compactStarProjection_ker]
   · rw [TwoSidedIdeal.starAlgHom_apply, coe_compactStarProjection_ker_adjoint]

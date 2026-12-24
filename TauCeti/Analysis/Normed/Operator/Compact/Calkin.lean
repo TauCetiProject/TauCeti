@@ -36,7 +36,7 @@ has norm exactly `1`.
 ## Main declarations
 
 * `TauCeti.compactOperatorIdeal`: the compact operators as a two-sided ideal of `E →L[𝕜] E`.
-* `TauCeti.compactStarProjection`: on a Hilbert space, the orthogonal projection onto a
+* `Submodule.compactStarProjection`: on a Hilbert space, the orthogonal projection onto a
   finite-dimensional subspace, as an element of the ideal of compact operators.
 * `TauCeti.CalkinAlgebra`: the Calkin algebra `(E →L[𝕜] E) ⧸ compactOperatorIdeal 𝕜 E`.
 * `TauCeti.CalkinAlgebra.mk`: the quotient map, as a `𝕜`-algebra homomorphism.
@@ -103,25 +103,25 @@ section StarProjection
 
 /-- The orthogonal projection onto a finite-dimensional subspace `V` of an inner product space, as
 an element of the ideal of compact operators. -/
-noncomputable def compactStarProjection {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] (V : Submodule 𝕜 E) (hV : FiniteDimensional 𝕜 V) :
-    compactOperatorIdeal 𝕜 E :=
+noncomputable def _root_.Submodule.compactStarProjection {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (V : Submodule 𝕜 E)
+    (hV : FiniteDimensional 𝕜 V) : compactOperatorIdeal 𝕜 E :=
   ⟨V.starProjection, mem_compactOperatorIdeal.2 <| by
     have : ProperSpace V := FiniteDimensional.proper 𝕜 V
     exact (isCompactOperator_of_locallyCompactSpace_rng V.subtypeL).comp_clm
       V.orthogonalProjectionOnto⟩
 
 @[simp]
-theorem coe_compactStarProjection {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+theorem _root_.Submodule.coe_compactStarProjection {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] (V : Submodule 𝕜 E) (hV : FiniteDimensional 𝕜 V) :
-    (compactStarProjection V hV : E →L[𝕜] E) = V.starProjection :=
+    (V.compactStarProjection hV : E →L[𝕜] E) = V.starProjection :=
   (rfl)
 
 /-- The orthogonal projection onto a finite-dimensional subspace of a complex Hilbert space is a
 projection of the C⋆-algebra of compact operators. -/
-theorem isStarProjection_compactStarProjection {H : Type*} [NormedAddCommGroup H]
+theorem _root_.Submodule.isStarProjection_compactStarProjection {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (V : Submodule ℂ H) (hV : FiniteDimensional ℂ V) :
-    IsStarProjection (compactStarProjection V hV) where
+    IsStarProjection (V.compactStarProjection hV) where
   isIdempotentElem := Subtype.ext (isStarProjection_starProjection (U := V)).isIdempotentElem
   isSelfAdjoint := Subtype.ext (isStarProjection_starProjection (U := V)).isSelfAdjoint
 
