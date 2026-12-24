@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CompleteReducibility
-public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Reductive.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Reductive
 import TauCeti.Algebra.Group.Subgroup.Map
