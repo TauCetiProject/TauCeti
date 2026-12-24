@@ -184,10 +184,10 @@ include hrange in
 /-- Multiplying a conjugating element on the right by an element of the range of `i` does not
 change the conjugate of `δ`. -/
 private theorem mul_conj_eq (b : B) (a : A) : b * i a * δ * (b * i a)⁻¹ = b * δ * b⁻¹ := by
-  have hc := Subgroup.mem_centralizer_singleton_iff.mp
-    ((mem_range_iff_mem_centralizer hrange).mp ⟨a, rfl⟩)
-  calc b * i a * δ * (b * i a)⁻¹ = b * (i a * δ) * (i a)⁻¹ * b⁻¹ := by group
-    _ = b * δ * b⁻¹ := by rw [hc.eq]; group
+  have ha : b⁻¹ * (b * i a) ∈ Subgroup.centralizer {δ} := by
+    rw [inv_mul_cancel_left]
+    exact (mem_range_iff_mem_centralizer hrange).mp ⟨a, rfl⟩
+  simpa only [inv_inv] using (Subgroup.mul_mem_centralizer_singleton_iff.mp ha).symm
 
 variable [TopologicalSpace G] [MulDistribMulAction G A] [ContinuousMul B] [ContinuousSMul G B]
   (h : ∀ (g : G) (a : A), i (ContinuousMonoidHom.id G g • a) = g • i a) (hi : IsEmbedding i)
