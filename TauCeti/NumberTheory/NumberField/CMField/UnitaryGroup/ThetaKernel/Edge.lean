@@ -120,6 +120,25 @@ theorem ParamsCorrespond.neg (h : ParamsCorrespond γ γ' l l' s t) :
       (-l) (-l') (-s) t :=
   fun w ↦ (h w).neg
 
+omit [NumberField E] [IsCMField E] [DecidableEq n] [DecidableEq n'] in
+/-- If the parameters `l` of rank `card n` and `l'` of rank `card n' ≥ card n` correspond for the
+signs `1` and the weights `γ`, `γ'`, then the second weight is bounded by half the entries of the
+first: `γ' w ≤ l w i / 2 + card n / 2` at every infinite place `w` and index `i` (in integer
+division). Each entry of `l` is matched with one of `l'`, so their common shifted entry
+`l w i - 2 γ' w + card n'` exceeds the rank gap `card n' - card n`, forcing
+`2 γ' w < l w i + card n`. -/
+theorem ParamsCorrespond.le_div_two_add
+    (h : ParamsCorrespond γ γ' l l' 1 1) (hle : Fintype.card n ≤ Fintype.card n')
+    (w : InfinitePlace E) (i : n) :
+    γ' w ≤ l w i / 2 + Fintype.card n / 2 := by
+  obtain ⟨r, hr⟩ := (h.isMatching w).exists_right_of_le hle i
+  rw [DiscreteSeries.isMatchedPair_iff] at hr
+  obtain ⟨heq, hpos⟩ := hr
+  simp only [Pi.one_apply, mul_one, Units.val_one, one_mul,
+    DiscreteSeries.shiftedEntry_def] at heq hpos
+  rw [abs_lt] at hpos
+  omega
+
 end ParamsCorrespondLemmas
 
 section JointHarmonicDef
