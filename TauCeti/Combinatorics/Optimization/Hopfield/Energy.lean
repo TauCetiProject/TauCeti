@@ -19,7 +19,11 @@ A configuration assigns a Boolean to each unit. Its spin is `1` for `false` and 
 `Matrix.asyncUpdate` aligns the spin with its local field, keeping it when the field vanishes.
 With zero weights the field equals the threshold (`Matrix.localField_zero`). If the thresholds
 also vanish, the energy is zero (`Matrix.hopfieldEnergy_zero`) and every single-unit update
-leaves the configuration unchanged.
+leaves the configuration unchanged. Setting unit `i` to a bit `b` changes the field at `j` by
+`W j i` times the change of the spin at `i` (`Matrix.localField_update`). The update gives unit
+`i` the bit `b` exactly when the field has the sign of `b`, or vanishes while the unit already
+holds `b` (`Matrix.asyncUpdate_apply_self_eq_iff`), and it changes no other unit
+(`Matrix.asyncUpdate_eq_update`).
 
 For symmetric weights, flipping unit `i` changes the energy by `2 sᵢ hᵢ - 2 Wᵢᵢ`, where
 `sᵢ` and `hᵢ` are the spin and local field before the flip
@@ -87,6 +91,19 @@ theorem hopfieldEnergy_zero (x : ι → Bool) : hopfieldEnergy 0 0 x = 0 := by
 
 variable [DecidableEq ι]
 
+/-- Setting unit `i` to the bit `b` changes the local field at `j` by the coupling `W j i` times
+the change of the spin at `i`. -/
+theorem localField_update (x : ι → Bool) (i : ι) (b : Bool) (j : ι) :
+    W.localField θ (Function.update x i b) j =
+      W.localField θ x j + W j i * (boolSign b - spin x i) := by
+  have h : spin (Function.update x i b) = spin x + Pi.single i (boolSign b - spin x i) := by
+    funext k
+    rcases eq_or_ne k i with rfl | hk
+    · simp [spin_eq_boolSign]
+    · simp [spin_eq_boolSign, hk]
+  simp [localField_def, h, mulVec_add]
+  ring
+
 /-- Update unit `i` by flipping it exactly when its spin opposes its local field. -/
 def asyncUpdate (i : ι) (x : ι → Bool) : ι → Bool :=
   if spin x i * W.localField θ x i < 0 then bitFlip i x else x
@@ -116,6 +133,22 @@ theorem asyncUpdate_apply_self (i : ι) (x : ι → Bool) :
       if 0 < W.localField θ x i then false else if W.localField θ x i < 0 then true else x i := by
   rw [asyncUpdate_def, ite_apply, bitFlip_apply_self, spin_def]
   cases x i <;> grind
+
+/-- An update sets unit `i` to the bit `b` exactly when the local field is nonzero with the sign
+of `b`, or vanishes while the unit already holds `b`. -/
+theorem asyncUpdate_apply_self_eq_iff (i : ι) (x : ι → Bool) (b : Bool) :
+    W.asyncUpdate θ i x i = b ↔
+      0 < boolSign b * W.localField θ x i ∨ W.localField θ x i = 0 ∧ x i = b := by
+  rw [asyncUpdate_apply_self]
+  cases b <;> cases x i <;> simp only [boolSign_true, boolSign_false] <;> grind
+
+/-- A single-unit update at `i` changes at most the bit at `i`. -/
+theorem asyncUpdate_eq_update (i : ι) (x : ι → Bool) :
+    W.asyncUpdate θ i x = Function.update x i (W.asyncUpdate θ i x i) := by
+  funext j
+  rcases eq_or_ne j i with rfl | hj
+  · simp only [Function.update_self]
+  · simp [asyncUpdate_def, ite_apply, hj]
 
 /-- A single-unit update preserves every other bit. -/
 @[simp]
