@@ -9,11 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.FieldPoints
 import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.MaximalTorus
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Maximality of the diagonal torus in the special linear group
@@ -41,8 +39,6 @@ an arbitrary field descends from an algebraic closure.
   this means that the two off-diagonal entries vanish.
 * `TauCeti.SpecialLinear.map_quotientPointsSubgroup_diagonalTorusDefiningIdeal`: over every value
   algebra `A`, the points of the diagonal torus are the diagonal torus of `SL_{r+1}(A)`.
-* `TauCeti.SpecialLinear.instIsReducedQuotientDiagonalTorusDefiningIdeal`: the diagonal torus is
-  reduced over every reduced ring.
 * `TauCeti.SpecialLinear.eq_diagonalTorusDefiningIdeal_of_le_of_isCocomm`: over an algebraically
   closed field, no larger reduced commutative closed subgroup contains the diagonal torus.
 * `TauCeti.SpecialLinear.isMaximalTorus_diagonalTorusDefiningIdeal`: **the diagonal torus of
@@ -125,16 +121,6 @@ theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff {A : Type 
   rw [mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff,
     Matrix.SpecialLinearGroup.coe_GL_coe_matrix, ← Matrix.SpecialLinearGroup.mem_diagonalTorus_iff,
     Matrix.SpecialLinearGroup.mem_diagonalTorus_two_iff]
-
-/-- The coordinate ring of the diagonal torus of `SL_{r+1}` over a reduced ring is reduced. -/
-instance instIsReducedQuotientDiagonalTorusDefiningIdeal [IsReduced R] :
-    IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra R (r + 1))
-      (diagonalTorusDefiningIdeal r R)) := by
-  have := SplitTorus.algebraSmooth_coordinateRing R (ULift.{u} (Fin r))
-  have : IsReduced (DiagonalizableGroup.coordinateRing R
-      (SplitTorus.characterGroup (ULift.{u} (Fin r)))) := isReduced_of_smooth R _
-  rw [diagonalTorusDefiningIdeal_eq_ker]
-  exact HopfIdeal.isReduced_quotient_kerOfSurjective _ _
 
 /-- Under `pointsMulEquiv`, the points cut out by `diagonalTorusDefiningIdeal` over any value
 algebra `A` are the diagonal torus of `SL_{r+1}(A)`. -/

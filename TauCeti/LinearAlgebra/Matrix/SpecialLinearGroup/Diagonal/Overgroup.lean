@@ -25,10 +25,11 @@ The main step is that a subgroup `H` containing `T` and one matrix whose first r
 entries contains `B`. Multiplying a matrix by diagonal matrices on both sides preserves the product
 `P` of its diagonal entries, and because every element of `k` is a square, any two matrices with
 no zero in the first row and the same `P` are related in this way. For `P = 1` this produces `B`.
-A quotient of two such matrices has a new value of `P`, and a suitable choice of the pair leads
-from any value to `P = 0` and from there to `P = 1`. If neither `B` nor the lower-triangular
-subgroup is contained in `H`, then every row of every matrix in `H` has a zero entry, so `H`
-consists of monomial matrices.
+For the other values a suitable quotient of two such matrices again has no zero in its first row
+and has a new value of `P`: from `P = 0` one reaches `P = 1`, from a value other than `0`, `1` and
+`1/2` one reaches `P = 0`, and from `P = 1/2` one first reaches another value. If neither `B` nor
+the lower-triangular subgroup is contained in `H`, then every row of every matrix in `H` has a zero
+entry, so `H` consists of monomial matrices.
 
 Both hypotheses on `k` are used. Over the field with two elements `T` is trivial, so the subgroup
 of order three also contains it. Over a field with nonsquares there can be further subgroups: over
@@ -117,8 +118,8 @@ variable (hsq : ∀ x : k, IsSquare x) (hT : diagonalTorus k 2 ≤ H) {g : SL(2,
   (hg0 : g 0 0 ≠ 0) (hg1 : g 0 1 ≠ 0)
 include hsq hT hg hg0 hg1
 
-/-- If the diagonal entries of `g` multiply to `1`, then the rescalings of `g` are the nondiagonal
-elements of the standard Borel subgroup. -/
+/-- A subgroup containing the torus and a matrix with no zero in its first row whose diagonal
+entries multiply to `1` contains the standard Borel subgroup. -/
 private theorem SL2Borel_le_of_mul_eq_one (hP : g 0 0 * g 1 1 = 1) : SL2Borel k ≤ H := by
   intro h hh
   rw [SL2Borel.mem_iff] at hh
@@ -126,14 +127,16 @@ private theorem SL2Borel_le_of_mul_eq_one (hP : g 0 0 * g 1 1 = 1) : SL2Borel k 
     simpa [hh] using fin_two_mul_sub_mul_eq_one h
   by_cases hh1 : h 0 1 = 0
   · exact hT (mem_diagonalTorus_two_iff.mpr ⟨hh1, hh⟩)
-  · exact mem_of_mul_eq hsq hT hg hg0 hg1 (left_ne_zero_of_mul_eq_one hdet) hh1
+  · -- A nondiagonal element of the Borel subgroup is a rescaling of `g`.
+    exact mem_of_mul_eq hsq hT hg hg0 hg1 (left_ne_zero_of_mul_eq_one hdet) hh1
       (hdet.trans hP.symm)
 
 variable [Nontrivial kˣ]
 
-/-- If the lower-right entry of `g` vanishes, then a quotient of two rescalings of `g` is a
-nontrivial upper transvection. -/
+/-- A subgroup containing the torus and a matrix with no zero in its first row whose lower-right
+entry vanishes contains the standard Borel subgroup. -/
 private theorem SL2Borel_le_of_apply_eq_zero (hP : g 1 1 = 0) : SL2Borel k ≤ H := by
+  -- Some quotient of two rescalings of `g` is a nontrivial upper transvection.
   obtain ⟨u, hu⟩ := exists_ne (1 : kˣ)
   obtain ⟨g', hg', h0, h1, h2⟩ := exists_mem_of_forall_mem
     (fun _ ↦ mem_of_mul_eq hsq hT hg hg0 hg1) one_ne_zero u.ne_zero
@@ -141,14 +144,15 @@ private theorem SL2Borel_le_of_apply_eq_zero (hP : g 1 1 = 0) : SL2Borel k ≤ H
   exact SL2Borel_le_of_mul_eq_one hsq hT hg' (by simp [h0])
     (by simpa [h1, sub_eq_zero] using hu) (by simp [h0, h2])
 
-/-- If the diagonal entries of `g` do not multiply to `1/2`, then a quotient of two rescalings of
-`g` has lower-right entry zero. -/
+/-- A subgroup containing the torus and a matrix with no zero in its first row whose diagonal
+entries do not multiply to `1/2` contains the standard Borel subgroup. -/
 private theorem SL2Borel_le_of_two_mul_ne_one (hP : 2 * (g 0 0 * g 1 1) ≠ 1) :
     SL2Borel k ≤ H := by
   by_cases h11 : g 1 1 = 0
   · exact SL2Borel_le_of_apply_eq_zero hsq hT hg hg0 hg1 h11
   by_cases hP1 : g 0 0 * g 1 1 = 1
   · exact SL2Borel_le_of_mul_eq_one hsq hT hg hg0 hg1 hP1
+  -- Otherwise some quotient of two rescalings of `g` has lower-right entry zero.
   have hP0 := mul_ne_zero hg0 h11
   have hP1' := sub_ne_zero.mpr hP1
   obtain ⟨g', hg', h0, h1, h2⟩ := exists_mem_of_forall_mem
