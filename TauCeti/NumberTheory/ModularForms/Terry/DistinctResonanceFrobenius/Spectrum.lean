@@ -21,11 +21,9 @@ import Mathlib.Analysis.Analytic.Order
 import Mathlib.RingTheory.Artinian.Module
 /-!
 # Deck spectrum at a distinct integral resonance
-This file constructs the exact invertible right deck operator of a cover fundamental, its primary
-decomposition, and the normalized logarithms of its primary blocks. A change to the primary
-column basis preserves a supplied equality between the deck eigenvalue multiset and the residue
-eigenvalue multiset mapped by `α ↦ exp (2πiα)`. The equality, with algebraic multiplicities, is
-proved here for the forced rank-two model. Establishing it in general is a later step.
+This file constructs the deck operator, its primary decomposition, and normalized logarithms.
+A primary-basis change preserves equality between deck eigenvalues and exponentiated residue
+eigenvalues. This is proved with multiplicities for forced rank two; the general case is later.
 -/
 public noncomputable section
 open Complex Matrix
