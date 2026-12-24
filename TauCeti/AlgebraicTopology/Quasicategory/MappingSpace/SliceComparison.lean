@@ -104,13 +104,17 @@ variable {x y z : X _⦋0⦌}
 lemma sliceFiberIso_inv_ι_toIhom (x y : X _⦋0⦌) :
     (sliceFiberIso x y).inv ≫ (fiber (slice.π (yonedaEquiv.symm y)) x).ι ≫
       slice.toIhom (yonedaEquiv.symm y) = toMappingSpace x y ≫ (X.mappingSpace x y).ι := by
-  ext ⟨⟨m⟩⟩ s
-  refine (ihomObjEquiv _ X).injective ((slice.ihomObjEquiv_toIhom_app _ _).trans ?_)
-  refine Eq.trans ?_ (ihomObjEquiv_toMappingSpace_app_coe s).symm
-  refine Eq.trans (congrArg (fun t ↦ _ ≫ _ ≫ t) (sliceFiberIso_inv_app_coe x y s)) ?_
-  rw [← join.coneIso_inv_whiskerRight_coneTensor_joinVertexIso_hom]
-  -- The two sides differ by associativity of composition.
-  exact (Category.assoc _ _ _).symm
+  refine NatTrans.ext (funext fun ⟨⟨m⟩⟩ ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_)
+  apply (ihomObjEquiv _ X).injective
+  rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, NatTrans.comp_app_apply]
+  -- The inclusion `ι` of a subcomplex sends a simplex to its underlying simplex, by definition.
+  change ihomObjEquiv _ X ((slice.toIhom _).app _ ((sliceFiberIso x y).inv.app _ s).val) =
+    ihomObjEquiv _ X ((toMappingSpace x y).app _ s).val
+  rw [slice.ihomObjEquiv_toIhom_app, ihomObjEquiv_toMappingSpace_app_coe,
+    sliceFiberIso_inv_app_coe, ← join.coneIso_inv_whiskerRight_coneTensor_joinVertexIso_hom]
+  -- The two sides differ by associativity. It is not a rewrite, since the composites meet at
+  -- `stdSimplex.obj (joinVertex.obj ⦋m⦌)`, which is `Δ[m + 1]` only by definition.
+  exact ((Category.assoc _ _ _).trans (congrArg _ (Category.assoc _ _ _))).symm
 
 namespace postcompSpace
 

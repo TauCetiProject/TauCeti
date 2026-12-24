@@ -47,17 +47,72 @@ noncomputable def coneTensor : join Δ[0] L ⊗ K ⟶ join K L :=
       left := (joinFiber _ 0).ι ≫ snd _ _
       right := (homEquiv (fst (join Δ[0] L) K)).right }
 
+/-- The comparison lies over the same map to `Δ[1]` as the projection to `Δ[0] ⋆ L`. -/
+private lemma homEquiv_coneTensor_p :
+    (homEquiv (coneTensor K L)).p = (homEquiv (fst (join Δ[0] L) K)).p := by
+  rw [coneTensor, Equiv.apply_symm_apply]
+
+variable {K L} in
+/-- The map to `K` in the join data of the comparison is the projection to `K`. -/
+private lemma homEquiv_coneTensor_left_app {n : SimplexCategoryᵒᵖ}
+    (x : (join Δ[0] L ⊗ K : SSet.{u}).obj n)
+    (hx : x ∈ (joinFiber (homEquiv (coneTensor K L)).p 0).obj n) :
+    (homEquiv (coneTensor K L)).left.app n ⟨x, hx⟩ = (snd _ K).app n x :=
+  -- The join data defining `coneTensor K L` has the restriction of `snd` as its map to `K`, whose
+  -- value at `⟨x, _⟩` is `snd` at `x`, by definition of the inclusion of a subcomplex.
+  JoinData.congr_left_app (homEquiv.apply_symm_apply _) x hx (by rwa [homEquiv_coneTensor_p] at hx)
+
+variable {K L} in
+/-- The map to `L` in the join data of the comparison is that of the projection to `Δ[0] ⋆ L`. -/
+private lemma homEquiv_coneTensor_right_app {n : SimplexCategoryᵒᵖ}
+    (x : (join Δ[0] L ⊗ K : SSet.{u}).obj n)
+    (hx : x ∈ (joinFiber (homEquiv (coneTensor K L)).p 1).obj n) :
+    (homEquiv (coneTensor K L)).right.app n ⟨x, hx⟩ =
+      (homEquiv (fst (join Δ[0] L) K)).right.app n
+        ⟨x, by rwa [homEquiv_coneTensor_p] at hx⟩ :=
+  -- The join data defining `coneTensor K L` has this map as its field `right`.
+  JoinData.congr_right_app (homEquiv.apply_symm_apply _) x hx (by rwa [homEquiv_coneTensor_p] at hx)
+
+section precomp
+
+variable {K L} {Z : SSet.{u}} (F : Z ⟶ join Δ[0] L ⊗ K)
+
+private lemma precomp_coneTensor_p :
+    ((homEquiv (coneTensor K L)).precomp F).p = ((homEquiv (fst (join Δ[0] L) K)).precomp F).p := by
+  rw [JoinData.precomp_p, JoinData.precomp_p, homEquiv_coneTensor_p]
+
+-- In the next two lemmas the pairs `⟨F z, _⟩` produced by `JoinData.precomp_left_app` and
+-- `JoinData.precomp_right_app` carry the proof that `z` lies over a vertex along `F ≫ p`. This is
+-- the statement about `F z` along `p` only by definition, so the lemmas are chained, not rewritten.
+private lemma precomp_coneTensor_left_app {n : SimplexCategoryᵒᵖ} (z : Z.obj n)
+    (hz : z ∈ (joinFiber ((homEquiv (coneTensor K L)).precomp F).p 0).obj n) :
+    ((homEquiv (coneTensor K L)).precomp F).left.app n ⟨z, hz⟩ = (F ≫ snd _ K).app n z :=
+  (JoinData.precomp_left_app _ F z hz).trans
+    ((homEquiv_coneTensor_left_app (F.app n z) hz).trans (NatTrans.comp_app_apply F _ n z).symm)
+
+private lemma precomp_coneTensor_right_app {n : SimplexCategoryᵒᵖ} (z : Z.obj n)
+    (hz : z ∈ (joinFiber ((homEquiv (coneTensor K L)).precomp F).p 1).obj n) :
+    ((homEquiv (coneTensor K L)).precomp F).right.app n ⟨z, hz⟩ =
+      ((homEquiv (fst (join Δ[0] L) K)).precomp F).right.app n
+        ⟨z, by rwa [precomp_coneTensor_p] at hz⟩ :=
+  (JoinData.precomp_right_app _ F z hz).trans
+    ((homEquiv_coneTensor_right_app (F.app n z) hz).trans
+      (JoinData.precomp_right_app _ F z (by rwa [precomp_coneTensor_p] at hz)).symm)
+
+end precomp
+
 /-- Over the cone point, the comparison `(Δ[0] ⋆ L) ⊗ K ⟶ K ⋆ L` is the inclusion of `K`. -/
 @[reassoc (attr := simp)]
 lemma inl_whiskerRight_coneTensor :
     inl Δ[0] L ▷ K ≫ coneTensor K L = snd _ _ ≫ inl K L := by
   apply homEquiv.injective
-  rw [homEquiv_comp, homEquiv_comp, coneTensor, Equiv.apply_symm_apply]
+  rw [homEquiv_comp, homEquiv_comp]
   refine JoinData.ext ?_ (fun n x _ hx' ↦ ?_) (fun n x _ hx' ↦ ?_)
-  · rw [JoinData.precomp_p, JoinData.precomp_p, homEquiv_p, homEquiv_p, whiskerRight_fst_assoc,
-      inl_π, inl_π, comp_const, comp_const]
-  · -- The join data of `coneTensor K L` sends a pair over the cone point to its second component.
-    exact (homEquiv_inl_left_app ((snd Δ[0] K).app n x) hx').symm
+  · rw [precomp_coneTensor_p, JoinData.precomp_p, JoinData.precomp_p, homEquiv_p, homEquiv_p,
+      whiskerRight_fst_assoc, inl_π, inl_π, comp_const, comp_const]
+  · rw [precomp_coneTensor_left_app, whiskerRight_snd]
+    exact ((JoinData.precomp_left_app _ _ x hx').trans
+      (homEquiv_inl_left_app ((snd Δ[0] K).app n x) hx')).symm
   · rw [JoinData.precomp_p, homEquiv_p, inl_π, comp_const] at hx'
     simp at hx'
 
@@ -69,15 +124,17 @@ lemma inr_whiskerRight_coneTensor :
       (homEquiv (inr Δ[0] L)).precomp (fst _ K) := by
     rw [← homEquiv_comp, ← homEquiv_comp, whiskerRight_fst]
   apply homEquiv.injective
-  rw [homEquiv_comp, homEquiv_comp, coneTensor, Equiv.apply_symm_apply]
+  rw [homEquiv_comp, homEquiv_comp]
   refine JoinData.ext ?_ (fun n x hx hx' ↦ ?_) (fun n x hx hx' ↦ ?_)
-  · rw [JoinData.precomp_p, JoinData.precomp_p, homEquiv_p, homEquiv_p, whiskerRight_fst_assoc,
-      inr_π, inr_π]
+  · rw [precomp_coneTensor_p, JoinData.precomp_p, JoinData.precomp_p, homEquiv_p, homEquiv_p,
+      whiskerRight_fst_assoc, inr_π, inr_π]
   · rw [JoinData.precomp_p, homEquiv_p, inr_π, comp_const] at hx'
     simp at hx'
-  · refine (JoinData.congr_right_app h x hx (by simp)).trans ?_
-    exact (homEquiv_inr_right_app (K := Δ[0]) ((fst L K).app n x) _).trans
-      (homEquiv_inr_right_app (K := K) ((fst L K).app n x) hx').symm
+  · have hx₁ : x ∈ (joinFiber ((homEquiv (inr Δ[0] L)).precomp (fst L K)).p 1).obj n := by simp
+    rw [precomp_coneTensor_right_app, JoinData.congr_right_app h x _ hx₁]
+    -- Both sides are the projection of `x` to `L`.
+    exact ((JoinData.precomp_right_app _ _ x hx₁).trans (homEquiv_inr_right_app _ _)).trans
+      ((JoinData.precomp_right_app _ _ x hx').trans (homEquiv_inr_right_app _ _)).symm
 
 /-- The comparison `(Δ[0] ⋆ L) ⊗ K ⟶ K ⋆ L` is natural in `L`. -/
 @[reassoc]
@@ -87,25 +144,32 @@ lemma map_whiskerRight_coneTensor (g : L ⟶ L') :
       (homEquiv (fst _ K)).postcomp (𝟙 Δ[0]) g := by
     rw [← homEquiv_comp, ← homEquiv_comp_map, whiskerRight_fst]
   apply homEquiv.injective
-  rw [homEquiv_comp, homEquiv_comp_map, coneTensor, coneTensor, Equiv.apply_symm_apply,
-    Equiv.apply_symm_apply, JoinData.postcomp_mk]
-  have hp := (congrArg JoinData.p h).trans (JoinData.postcomp_p _ _ _)
-  refine JoinData.ext hp (fun _ _ _ _ ↦ rfl) (fun _ x hx hx' ↦ ?_)
-  exact (JoinData.congr_right_app h x hx (by rwa [JoinData.postcomp_p])).trans
-    (JoinData.postcomp_right_app _ _ _ _ _)
+  rw [homEquiv_comp, homEquiv_comp_map]
+  refine JoinData.ext ?_ (fun _ x _ _ ↦ ?_) (fun _ x hx hx' ↦ ?_)
+  · rw [precomp_coneTensor_p, h, JoinData.postcomp_p, JoinData.postcomp_p, homEquiv_coneTensor_p]
+  · rw [precomp_coneTensor_left_app, JoinData.postcomp_left_app, homEquiv_coneTensor_left_app,
+      whiskerRight_snd, NatTrans.id_app, ConcreteCategory.id_apply]
+  · have hx₁ : x ∈ (joinFiber ((homEquiv (fst _ K)).postcomp (𝟙 Δ[0]) g).p 1).obj _ := by
+      rw [JoinData.postcomp_p, homEquiv_coneTensor_p] at hx'
+      rwa [JoinData.postcomp_p]
+    rw [precomp_coneTensor_right_app, JoinData.postcomp_right_app, homEquiv_coneTensor_right_app,
+      JoinData.congr_right_app h x _ hx₁, JoinData.postcomp_right_app]
 
 /-- The comparison `(Δ[0] ⋆ L) ⊗ K ⟶ K ⋆ L` is natural in `K`. -/
 @[reassoc]
 lemma whiskerLeft_coneTensor (f : K ⟶ K') :
     join Δ[0] L ◁ f ≫ coneTensor K' L = coneTensor K L ≫ map f (𝟙 L) := by
-  apply homEquiv.injective
   have h : (homEquiv (fst (join Δ[0] L) K')).precomp (join Δ[0] L ◁ f) = homEquiv (fst _ K) := by
     rw [← homEquiv_comp, whiskerLeft_fst]
-  rw [homEquiv_comp, homEquiv_comp_map, coneTensor, coneTensor, Equiv.apply_symm_apply,
-    Equiv.apply_symm_apply, JoinData.postcomp_mk]
-  have hp := congrArg JoinData.p h
-  refine JoinData.ext hp (fun _ _ _ _ ↦ rfl) (fun _ x hx hx' ↦ ?_)
-  exact JoinData.congr_right_app h x hx hx'
+  apply homEquiv.injective
+  rw [homEquiv_comp, homEquiv_comp_map]
+  refine JoinData.ext ?_ (fun _ x _ _ ↦ ?_) (fun _ x hx hx' ↦ ?_)
+  · rw [precomp_coneTensor_p, h, JoinData.postcomp_p, homEquiv_coneTensor_p]
+  · rw [precomp_coneTensor_left_app, JoinData.postcomp_left_app, homEquiv_coneTensor_left_app,
+      whiskerLeft_snd, NatTrans.comp_app_apply]
+  · rw [precomp_coneTensor_right_app, JoinData.postcomp_right_app, homEquiv_coneTensor_right_app,
+      JoinData.congr_right_app h x _ (by rwa [JoinData.postcomp_p, homEquiv_coneTensor_p] at hx'),
+      NatTrans.id_app, ConcreteCategory.id_apply]
 
 /-- For `K = Δ[n]` and `L = Δ[0]`, the comparison `(Δ[0] ⋆ L) ⊗ K ⟶ K ⋆ L` is the collapse
 `Δ[1] ⊗ Δ[n] ⟶ Δ[n + 1]` of `{1} × Δ[n]` to the last vertex. -/

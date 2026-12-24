@@ -11,9 +11,10 @@ public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 # Families of cocartesian morphisms
 
 Let `P : 𝒳 ⥤ 𝒮` be a functor and `f i : R ⟶ T i` a family of morphisms of `𝒮`. If cocartesian lifts
-of the `f i` identify the morphisms over the identity of `R` between two objects with the families
-of morphisms over the identities of the `T i` between their images, then a morphism into the
-second object is the same as a compatible family of morphisms over the `f i`.
+of the `f i` identify the morphisms `A ⟶ B` over the identity of `R` with the families of morphisms
+over the identities of the `T i` between the codomains of the lifts starting at `A` and at `B`,
+then, for any cocartesian lifts `l i : B ⟶ C i` of the `f i`, a morphism `A ⟶ B` over the identity
+of `R` is the same as an arbitrary family of morphisms `A ⟶ C i` over the `f i`.
 
 ## Main results
 

@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Product
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.HomotopyCategory
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.ConstMaps
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.InternalHom
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -122,13 +123,13 @@ lemma mapConstHom_mapConstHom (f : X ⟶ Y) (g : Y ⟶ Z) {x y : X _⦋0⦌}
   have h : mapHomotopyCategory ((ihom K).map f) ⋙ mapHomotopyCategory ((ihom K).map g) =
       mapHomotopyCategory ((ihom K).map (f ≫ g)) := by
     rw [Functor.map_comp, mapHomotopyCategory_comp]
+  rw [mapConstHom_eq g, mapConstHom_eq f, mapConstHom_eq (f ≫ g)]
   refine (Functor.eqToHom_conjugate_map_conjugate (mapHomotopyCategory ((ihom K).map g))
     (congrArg mk (ihom_map_app_constMaps_app K f x).symm)
     (congrArg mk (ihom_map_app_constMaps_app K f y).symm)
     (congrArg mk (ihom_map_app_constMaps_app K g (f.app _ x)).symm)
     (congrArg mk (ihom_map_app_constMaps_app K g (f.app _ y)).symm) _).trans ?_
-  rw [mapConstHom_eq, ← heq_iff_eq, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-    heq_eqToHom_comp_iff]
+  rw [← heq_iff_eq, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, heq_eqToHom_comp_iff]
   exact (heq_comp_eqToHom_iff _ _ _).2 (Functor.hcongr_hom h θ)
 
 /-- A homotopy `H` from `f` to `g` gives a natural transformation between their actions, whose

@@ -22,9 +22,10 @@ constant functor at `y`. When `X` is a quasicategory, this identifies the homoto
 `Fun(K, X)`, and postcomposition with an edge `g : y ⟶ z` with composition with the constant edge
 at `g`.
 
-Over a map `p : X ⟶ S`, the maps to the space `Hom^R_X(x, y)_e` of maps over an edge `e` correspond
-to the edges of `Fun(K, X)` lying over the constant edge at `e`. For a strict Segal base `S`, their
-homotopy classes may be computed in `Hom^R_X(x, y)`.
+Over a map `p : X ⟶ S`, a map `K ⟶ Hom^R_X(x, y)` takes values in the space `Hom^R_X(x, y)_e` of
+maps over an edge `e` exactly when its edge of `Fun(K, X)` lies over the constant edge at `e`. For a
+quasicategory `X` and a strict Segal base `S`, the homotopy classes of maps to `Hom^R_X(x, y)_e` may
+be computed in `Hom^R_X(x, y)`.
 
 ## Main definitions and results
 

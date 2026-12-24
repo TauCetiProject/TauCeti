@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.ConstMaps
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.HornCriterion
 
 /-!
