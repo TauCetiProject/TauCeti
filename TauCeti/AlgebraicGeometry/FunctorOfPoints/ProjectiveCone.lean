@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.NoetherNormalization.AffineChart
 public import TauCeti.RingTheory.NoetherNormalization.Constant
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.LinearAlgebra.Unimodular
+public import TauCeti.RingTheory.NoetherNormalization.Cone.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.ResidueField
 
 /-!
 # Points on the cone of a point of a projectively embedded functor
@@ -22,8 +24,7 @@ with homogeneous coordinates `g` (`i η = [g]`).
 ## Main statements
 
 * `exists_app_eq_mk_coneAffineChart`: the universal point of the affine chart `X j = 1` of the
-  cone of `g` (`TauCeti.ConeAffineChart`) comes from a point of `X`, by closedness, as its
-  specialization to `g` is injective and lands in the image of `i`.
+  cone of `g` (`TauCeti.ConeAffineChart`) comes from a point of `X`, by closedness.
 * `exists_app_eq_mk_of_liesOnCone`: hence every unimodular tuple `w` over a nontrivial `C` on the
   cone of `g` (`TauCeti.LiesOnCone`) with a unit entry is `i x` for a point `x` of `X`.
 * `exists_isHomogeneous_mem_of_isOpenSubfunctor`: if `η` lies in an open subfunctor `V`, some
@@ -52,11 +53,10 @@ universe u
 
 namespace TauCeti.FunctorOfPoints
 
-variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N : ℕ}
-
 section Coordinates
 
-variable (i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1)))
+variable {k : Type u} [CommRing k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N : ℕ}
+  (i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1)))
 
 /-- The point `X(κ)(y)` of a point `y` with coordinates `w` has coordinates `κ ∘ w`. -/
 theorem app_map_eq_mk {A B : _root_.CommAlgCat.{u} k} (κ : A ⟶ B) {y : X.obj (op (op A))}
@@ -66,6 +66,8 @@ theorem app_map_eq_mk {A B : _root_.CommAlgCat.{u} k} (κ : A ⟶ B) {y : X.obj 
   (NatTrans.naturality_apply i _ y).trans ((congrArg _ hy).trans (projSpace.map_mk κ w hw))
 
 end Coordinates
+
+variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u} {N : ℕ}
 
 /-- The universal coordinates of the affine chart `X j = 1` of the cone of `g` are unimodular. -/
 theorem span_range_coneAffineChart_coord {K : Type u} [Field K] [Algebra k K]
@@ -91,8 +93,7 @@ variable {i : X ⟶ unopUnop _ ⋙ projSpace.{u} k (Fin (N + 1))}
 
 /-- **The universal point of a cone chart lies on `X`.** Let `i : X ⟶ ℙ^N` have closed image and
 let `η` be a point over a field with `i η = [g]`. For `g j ≠ 0`, the universal point of the affine
-chart `X j = 1` of the cone of `g` is `i y` for a point `y` of `X`: its specialization to `g` is
-injective and lands in the image of `i`. -/
+chart `X j = 1` of the cone of `g` is `i y` for a point `y` of `X`. -/
 theorem exists_app_eq_mk_coneAffineChart (hcl : IsClosedSubfunctor (Subfunctor.range i))
     {K : Type u} [Field K] [Algebra k K] {g : Fin (N + 1) → K} {hg : Ideal.span (Set.range g) = ⊤}
     {η : X.obj (op (op (_root_.CommAlgCat.of k K)))}
@@ -160,11 +161,9 @@ theorem exists_isHomogeneous_mem_of_isOpenSubfunctor
     exact projSpace_map_specialize_mk (k := k) (C := _root_.CommAlgCat.of k K) (w := g) hj hg
       (liesOnCone_refl g) hj
   obtain ⟨J, hJ⟩ := (isOpenSubfunctor_iff _).1 hV D y
-  obtain ⟨b, hbJ, hb⟩ : ∃ b ∈ J, ψ.hom b ≠ 0 := by
-    by_contra! h
-    have hJψ := (hJ _ ψ).1 (hyx ▸ hxV)
-    exact top_ne_bot (hJψ.symm.trans ((Ideal.map_eq_bot_iff_le_ker _).2 fun a ha ↦
-      RingHom.mem_ker.2 (h a ha)))
+  obtain ⟨b, hbJ, hb⟩ := not_le_iff_exists_mem_notMem.1
+    ((mem_iff_not_le_ker_of_isField hJ (Field.toIsField K) ψ).1 (hyx ▸ hxV))
+  replace hb : ψ.hom b ≠ 0 := fun h ↦ hb (RingHom.mem_ker.2 h)
   obtain ⟨P, n, hP, hPg, hspread⟩ := ConeAffineChart.exists_homogeneous_isUnit_specialize hj
     (b := b) fun h0 ↦ hb (by rw [h0, map_zero])
   refine ⟨P, n, hP, hPg, fun C w hw hcone hPw ↦ ?_⟩
@@ -175,19 +174,11 @@ theorem exists_isHomogeneous_mem_of_isOpenSubfunctor
   rw [NatTrans.naturality_apply, hy]
   exact projSpace_map_specialize_mk hj hw hcone hwj
 
-/-- Reindexing a tuple on the cone of `g` along `e` gives a tuple on the cone of `g ∘ e`. -/
-theorem _root_.TauCeti.LiesOnCone.comp {ι ι' A B : Type*} [CommRing A] [Algebra k A] [CommRing B]
-    [Algebra k B] {g : ι → A} {w : ι → B} (h : LiesOnCone k g w) (e : ι' → ι) :
-    LiesOnCone k (g ∘ e) (w ∘ e) := by
-  refine liesOnCone_iff.2 fun P n hP hg ↦ ?_
-  rw [← MvPolynomial.aeval_rename] at hg ⊢
-  exact liesOnCone_iff.1 h _ n hP.rename_isHomogeneous hg
-
 variable (i) in
 /-- The value of `f : X ⟶ 𝔸¹` at the point of `X` with coordinates `w`, if there is one, and `0`
 otherwise. -/
-noncomputable def coneValue (f : X ⟶ affineLine k) (C : Type u) [CommRing C] [Algebra k C]
-    (w : Fin (N + 1) → C) : C := by
+private noncomputable def coneValue (f : X ⟶ affineLine k) (C : Type u) [CommRing C]
+    [Algebra k C] (w : Fin (N + 1) → C) : C := by
   classical
   exact if h : ∃ (hw : Ideal.span (Set.range w) = ⊤)
       (x : X.obj (op (op (_root_.CommAlgCat.of k C)))),
@@ -196,7 +187,7 @@ noncomputable def coneValue (f : X ⟶ affineLine k) (C : Type u) [CommRing C] [
 
 /-- For `i` injective on points, `coneValue i f C w` is the value of `f` at the point with
 coordinates `w`. -/
-theorem coneValue_eq (hi : ∀ A, Function.Injective (i.app A)) (f : X ⟶ affineLine k)
+private theorem coneValue_eq (hi : ∀ A, Function.Injective (i.app A)) (f : X ⟶ affineLine k)
     {C : _root_.CommAlgCat.{u} k} (x : X.obj (op (op C))) (w : Fin (N + 1) → C)
     (hw : Ideal.span (Set.range w) = ⊤) (hx : i.app _ x = projSpace.mk w hw) :
     coneValue i f C w = f.app _ x := by
@@ -207,10 +198,10 @@ theorem coneValue_eq (hi : ∀ A, Function.Injective (i.app A)) (f : X ⟶ affin
   exact congrArg (f.app _) (hi _ (h.choose_spec.choose_spec.trans hx.symm))
 
 variable [IsAlgClosed k] in
-/-- **Maps to the affine line are constant on a cone.** With `i` and `η` as in
-`exists_app_eq_mk_of_liesOnCone` and `k` algebraically closed, a map `f : X ⟶ 𝔸¹` takes one value
-`c ∈ k` at every point over a nontrivial `C` whose coordinates lie on the cone of `g` and have a
-unit entry. -/
+/-- **Maps to the affine line are constant on a cone.** Let `k` be algebraically closed, let
+`i : X ⟶ ℙ^N` be injective on points with closed image, and let `η` be a point over a field with
+`i η = [g]`. A map `f : X ⟶ 𝔸¹` takes one value `c ∈ k` at every point over a nontrivial `C`
+whose coordinates lie on the cone of `g` and have a unit entry. -/
 theorem exists_app_eq_algebraMap_of_liesOnCone (hi : ∀ A, Function.Injective (i.app A))
     (hcl : IsClosedSubfunctor (Subfunctor.range i)) {K : Type u} [Field K] [Algebra k K]
     {g : Fin (N + 1) → K} {hg : Ideal.span (Set.range g) = ⊤}

@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.ProjectiveCone
 public import TauCeti.RingTheory.Etale.OverPolynomial
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Algebra
+public import TauCeti.RingTheory.Etale.Locus
 public import TauCeti.RingTheory.NoetherNormalization.Cone.Projection
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import Mathlib.FieldTheory.IntermediateField.Basic
@@ -27,18 +29,20 @@ such that `∑ j, Λ 0 j • w j = 1` and `Λ` is a Noether normalization of `κ
   contains the `κ (w j)`.
 * `EtaleChart.isAlgebraic_of_isNoetherNormalization`: the algebra of `c` is algebraic over the
   polynomial ring in the values of `Λ 1, …, Λ n` (`evalTail`).
-* `exists_fiber_mem_of_isOpenSubfunctor`: an open subfunctor through the point with coordinates
-  `κ ∘ w` contains every field point on the cone of `κ ∘ w` over some `[1 : q]`.
-* `exists_etale_projection`: `n = d`, and an étale chart `U` of `X` with coordinates the values
-  `Λ_{l+1}(w')` at coordinates `w'` of its point, `Λ_0(w') = 1`, contains every field point on the
-  cone of `κ ∘ w` over some `[1 : q]`.
+* `exists_fiber_mem_of_isOpenSubfunctor`: over an infinite field, an open subfunctor through the
+  point with coordinates `κ ∘ w` contains every field point on the cone of `κ ∘ w` over some
+  `[1 : q]`.
+* `exists_etale_projection`: over a field of characteristic zero, `n = d`, and an étale chart `U`
+  of `X` with coordinates the values `Λ_{l+1}(w')` at coordinates `w'` of its point,
+  `Λ_0(w') = 1`, contains every field point on the cone of `κ ∘ w` over some `[1 : q]`.
 
 ## References
 
 * `leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0, descended from
   https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), file
   `src/Lib/Cohomology/PointClass/LinearIndependence.lean`: declarations
-  `New.Variety.EtaleChart.apply_mem_of_coords_mem` and `New.Variety.exists_etale_projection`.
+  `New.Variety.EtaleChart.apply_mem_of_coords_mem`,
+  `New.Variety.exists_fiber_mem_of_isOpenSubfunctor` and `New.Variety.exists_etale_projection`.
 -/
 
 public section
@@ -54,9 +58,9 @@ variable {k : Type u} [Field k] {X : (_root_.CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ T
 
 variable {i}
 
-/-- Let `w` be homogeneous coordinates of the point of an étale chart `c`, and `κ` a map from its
-algebra to a field `K`. Every value `κ r` lies in each intermediate field `M` of `K` that contains
-the values `κ (w j)`: the point of `c` over `K` comes from a point of `c` over `M`. -/
+/-- Let `i : X ⟶ ℙ^N` be injective on points with closed image, let `w` be homogeneous coordinates
+of the point of an étale chart `c`, and let `κ` be a map from its algebra to a field `K`. Every
+value `κ r` lies in each intermediate field `M` of `K` that contains the values `κ (w j)`. -/
 theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.app A))
     (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : Fin (N + 1) → c.R}
     (hw : Ideal.span (Set.range w) = ⊤) (hpt : i.app _ c.pt = projSpace.mk w hw) {K : Type u}
@@ -89,7 +93,11 @@ theorem EtaleChart.apply_mem_of_coords_mem (hi : ∀ A, Function.Injective (i.ap
     beta_reduce
     rw [op_comp, op_comp, Functor.map_comp_apply, hη]
     exact (app_map_eq_mk i (_root_.CommAlgCat.ofHom M.val) hv hzv hg)
-  rw [← show (φ ≫ _root_.CommAlgCat.ofHom M.val).hom r = κ r from congrArg (·.hom r) hφ]
+  have hr : M.val (φ.hom r) = κ r := by
+    have h := congrArg (fun f ↦ f.hom r) hφ
+    simpa only [_root_.CommAlgCat.hom_comp, _root_.CommAlgCat.hom_ofHom, AlgHom.comp_apply,
+      κ'] using h
+  rw [← hr]
   exact (φ.hom r).prop
 
 /-- The map from the polynomial ring in `n` variables sending `X l` to `∑ j, Λ l.succ j • w j`, the
@@ -98,10 +106,20 @@ noncomputable abbrev evalTail {A : Type*} [CommRing A] [Algebra k A] {n : ℕ}
     (Λ : Fin (n + 1) → Fin (N + 1) → k) (w : Fin (N + 1) → A) : MvPolynomial (Fin n) k →ₐ[k] A :=
   MvPolynomial.aeval fun l ↦ ∑ j, Λ l.succ j • w j
 
-/-- Let `κ` embed the algebra of an étale chart `c` in a field, let `w` be homogeneous coordinates
-of the point of `c`, and let the linear forms `Λ`, with `∑ j, Λ 0 j • w j = 1`, be a Noether
-normalization of `κ ∘ w`. Then the algebra of `c` is algebraic over the polynomial ring, mapped by
-the values of `Λ 1, …, Λ n` at `w`. -/
+/-- With the algebra structure given by `evalTail Λ w`, the variable `X l` maps to the value
+`∑ j, Λ l.succ j • w j` of `Λ l.succ` at `w`. -/
+theorem algebraMap_evalTail_X {A : Type*} [CommRing A] [Algebra k A] {n : ℕ}
+    (Λ : Fin (n + 1) → Fin (N + 1) → k) (w : Fin (N + 1) → A) (l : Fin n) :
+    letI := (evalTail Λ w).toRingHom.toAlgebra
+    algebraMap (MvPolynomial (Fin n) k) A (MvPolynomial.X l) = ∑ j, Λ l.succ j • w j := by
+  rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  exact MvPolynomial.aeval_X _ l
+
+/-- Let `i : X ⟶ ℙ^N` be injective on points with closed image, let `κ` embed the algebra of an
+étale chart `c` in a field, let `w` be homogeneous coordinates of the point of `c`, and let the
+linear forms `Λ`, with `∑ j, Λ 0 j • w j = 1`, be a Noether normalization of `κ ∘ w`. Then the
+algebra of `c` is algebraic over the polynomial ring, mapped by the values of `Λ 1, …, Λ n` at
+`w`. -/
 theorem EtaleChart.isAlgebraic_of_isNoetherNormalization (hi : ∀ A, Function.Injective (i.app A))
     (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : Fin (N + 1) → c.R}
     (hw : Ideal.span (Set.range w) = ⊤) (hpt : i.app _ c.pt = projSpace.mk w hw) {K : Type u}
@@ -126,9 +144,10 @@ theorem EtaleChart.isAlgebraic_of_isNoetherNormalization (hi : ∀ A, Function.I
     | zero => exact ⟨1, by rw [map_one, hκΛ]⟩
     | succ l =>
       refine ⟨MvPolynomial.X l, ?_⟩
-      -- `algebraMap S K` is `κ` composed with `evalTail Λ w`
-      change κ (MvPolynomial.aeval (fun l ↦ ∑ j, Λ l.succ j • w j) (MvPolynomial.X l)) = _
-      simp only [MvPolynomial.aeval_X, map_sum, map_smul, Function.comp_apply]
+      rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsScalarTower.coe_toAlgHom',
+        RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply]
+      exact (congrArg κ (MvPolynomial.aeval_X _ l)).trans
+        (by simp only [map_sum, map_smul, Function.comp_apply])
   -- `M`, the algebraic closure of `S` in `K`, contains the coordinates, hence every `κ r`.
   let M : IntermediateField k K :=
     { (Subalgebra.algebraicClosure S K).restrictScalars k with
@@ -139,24 +158,15 @@ theorem EtaleChart.isAlgebraic_of_isNoetherNormalization (hi : ∀ A, Function.I
     (c.apply_mem_of_coords_mem hi hcl hw hpt κ M hM r)⟩
 
 
-/-- Along an injective `κ`, a tuple lies on the cone of `w` exactly when it lies on the cone of
-`κ ∘ w`. -/
-theorem liesOnCone_comp_iff {A L B : Type*} [CommRing A] [Algebra k A] [CommRing L] [Algebra k L]
-    [CommRing B] [Algebra k B] {κ : A →ₐ[k] L} (hκ : Function.Injective κ) {w : Fin (N + 1) → A}
-    {v : Fin (N + 1) → B} : LiesOnCone k (κ ∘ w) v ↔ LiesOnCone k w v := by
-  rw [liesOnCone_iff, liesOnCone_iff]
-  refine forall₃_congr fun P n _ ↦ imp_congr_left ?_
-  rw [show MvPolynomial.aeval (κ ∘ w) P = κ (MvPolynomial.aeval w P) from
-    (MvPolynomial.comp_aeval_apply w κ P).symm, map_eq_zero_iff κ hκ]
-
-/-- Let `κ` embed a domain `A` in a field, `w : Fin (N + 1) → A` with `∑ j, Λ 0 j • w j = 1`, and
-let `A` be algebraic over a polynomial ring mapping `X l` to `∑ j, Λ l.succ j • w j`. If an open
+/-- Let `k` be infinite, let `i : X ⟶ ℙ^N` be injective on points with closed image, let `κ` embed
+an algebra `A` in a field, let `w : Fin (N + 1) → A` satisfy `∑ j, Λ 0 j • w j = 1`, and let `A` be
+algebraic over a polynomial ring mapping `X l` to `∑ j, Λ l.succ j • w j`. If an open
 subfunctor `V` of `X` contains a point `η` with `i η = [κ ∘ w]`, then for some `q` it contains every
 field point `x` with coordinates `v` on the cone of `κ ∘ w`, `Λ 0 (v) = 1` and `Λ l.succ (v) = q l`.
 -/
 theorem exists_fiber_mem_of_isOpenSubfunctor [Infinite k] (hi : ∀ A, Function.Injective (i.app A))
-    (hcl : IsClosedSubfunctor (Subfunctor.range i)) {n : ℕ} {A : Type u} [CommRing A] [IsDomain A]
-    [Algebra k A] [Algebra (MvPolynomial (Fin n) k) A] [IsScalarTower k (MvPolynomial (Fin n) k) A]
+    (hcl : IsClosedSubfunctor (Subfunctor.range i)) {n : ℕ} {A : Type u} [CommRing A] [Algebra k A]
+    [Algebra (MvPolynomial (Fin n) k) A] [IsScalarTower k (MvPolynomial (Fin n) k) A]
     {Λ : Fin (n + 1) → Fin (N + 1) → k} {w : Fin (N + 1) → A} (hΛ₀ : ∑ j, Λ 0 j • w j = 1)
     (hmap : ∀ l, algebraMap (MvPolynomial (Fin n) k) A (MvPolynomial.X l) = ∑ j, Λ l.succ j • w j)
     (halg : Algebra.IsAlgebraic (MvPolynomial (Fin n) k) A) {K : Type u} [Field K] [Algebra k K]
@@ -169,6 +179,7 @@ theorem exists_fiber_mem_of_isOpenSubfunctor [Infinite k] (hi : ∀ A, Function.
         LiesOnCone k (κ ∘ w) v → ∑ j, Λ 0 j • v j = 1 →
         (∀ l, ∑ j, Λ l.succ j • v j = algebraMap k K' (q l)) → i.app _ x = projSpace.mk v hv →
         x ∈ V.obj (op (op K')) := by
+  have : IsDomain A := hκ.isDomain κ.toRingHom
   obtain ⟨P, -, -, hPg, hspread⟩ :=
     exists_isHomogeneous_mem_of_isOpenSubfunctor hi hcl hV hg hη hηV
   have hPw : MvPolynomial.aeval w P ≠ 0 := fun h ↦
@@ -177,27 +188,17 @@ theorem exists_fiber_mem_of_isOpenSubfunctor [Infinite k] (hi : ∀ A, Function.
     (halg.isAlgebraic _)
   refine ⟨q, fun K' hK' x v hv hcone hv₀ hvq hxv ↦ ?_⟩
   let := hK'.toField
-  have hPv := hq v ((liesOnCone_comp_iff hκ).1 hcone) hv₀ hvq
+  have hPv := hq v ((liesOnCone_map_left_iff hκ).1 hcone) hv₀ hvq
   obtain ⟨z, hzV, hz⟩ := hspread K' v hv hcone (Ne.isUnit hPv)
   rwa [hi _ (hz.trans hxv.symm)] at hzV
 
-omit i in
-/-- The algebra of an étale chart is of finite presentation over `k`. -/
-theorem EtaleChart.finitePresentation_R (c : EtaleChart X d) :
-    Algebra.FinitePresentation k c.R := by
-  let : Algebra (MvPolynomial (Fin d) k) c.R :=
-    (MvPolynomial.aeval (R := k) c.coord).toRingHom.toAlgebra
-  have : IsScalarTower k (MvPolynomial (Fin d) k) c.R := IsScalarTower.of_algHom _
-  have : Algebra.Etale (MvPolynomial (Fin d) k) c.R := RingHom.etale_algebraMap.1 c.etale_aeval
-  exact Algebra.FinitePresentation.trans k (MvPolynomial (Fin d) k) c.R
-
-/-- **The étale projection of a generic chart.** Let `κ` embed the algebra of an étale chart `c`
-of `X` in a field, let `w` be homogeneous coordinates of the point of `c`, and let the linear
-forms `Λ` with
-`∑ j, Λ 0 j • w j = 1` be a Noether normalization of `κ ∘ w`. Then `n = d`, and there are an étale
-chart `U` of dimension `n` whose point has coordinates `w'` on the cone of `κ ∘ w`, with
-`Λ 0 (w') = 1` and coordinates `Λ 1 (w'), …, Λ n (w')`, and `q : Fin n → k` such that `U` contains
-every field point with coordinates `v` on the cone of `κ ∘ w`, `Λ 0 (v) = 1` and
+/-- **The étale projection of a generic chart.** Let `k` have characteristic zero and let
+`i : X ⟶ ℙ^N` be injective on points with closed image. Let `κ` embed the algebra of an étale
+chart `c` of `X` in a field, let `w` be homogeneous coordinates of the point of `c`, and let the
+linear forms `Λ` with `∑ j, Λ 0 j • w j = 1` be a Noether normalization of `κ ∘ w`. Then `n = d`,
+and there are an étale chart `U` of dimension `n` whose point has coordinates `w'` on the cone of
+`κ ∘ w`, with `Λ 0 (w') = 1` and coordinates `Λ 1 (w'), …, Λ n (w')`, and `q : Fin n → k` such
+that `U` contains every field point with coordinates `v` on the cone of `κ ∘ w`, `Λ 0 (v) = 1` and
 `Λ l.succ (v) = q l`. -/
 theorem exists_etale_projection [CharZero k] (hi : ∀ A, Function.Injective (i.app A))
     (hcl : IsClosedSubfunctor (Subfunctor.range i)) (c : EtaleChart X d) {w : Fin (N + 1) → c.R}
@@ -218,13 +219,15 @@ theorem exists_etale_projection [CharZero k] (hi : ∀ A, Function.Injective (i.
   let y := evalTail Λ w
   let : Algebra S c.R := y.toRingHom.toAlgebra
   have : IsScalarTower k S c.R := IsScalarTower.of_algHom y
+  have hy := algebraMap_evalTail_X Λ w
   have halg : Algebra.IsAlgebraic S c.R :=
     c.isAlgebraic_of_isNoetherNormalization hi hcl hw hpt hκ hΛ₀ hΛ
   have : FaithfulSMul S c.R := (faithfulSMul_iff_algebraMap_injective S c.R).2
     (hΛ.algebraicIndependent_succ hΛ₀)
   have := c.finitePresentation_R
+  have : Algebra.FinitePresentation S c.R := .of_restrict_scalars_finitePresentation k ..
   -- Inverting `δ` makes `c` étale over `S`; `U` is `c` on `D(δ)` with the coordinates of `Λ`.
-  obtain ⟨δ, hδ, hét⟩ := exists_etale_away_of_isAlgebraic (k := k) (S := S) (A := c.R) halg
+  obtain ⟨δ, hδ, hét⟩ := Algebra.exists_etale_away_of_isAlgebraic halg
   let ι₀ := _root_.CommAlgCat.principalLocalizationMap c.R δ
   let w' : Fin (N + 1) → Localization.Away δ := ι₀.hom ∘ w
   let z : Fin n → Localization.Away δ := fun l ↦ ∑ j, Λ l.succ j • w' j
@@ -237,7 +240,7 @@ theorem exists_etale_projection [CharZero k] (hi : ∀ A, Function.Injective (i.
         simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_X, z, w',
           Function.comp_apply, ← map_smul, ← map_sum]
         exact (_root_.CommAlgCat.principalLocalizationMap_hom_apply _ _ _).trans
-          (congrArg _ (MvPolynomial.aeval_X (R := k) (fun l ↦ ∑ j, Λ l.succ j • w j) l).symm)
+          (congrArg _ (hy l).symm)
     rw [h]
     exact RingHom.etale_algebraMap.2 hét
   have : IsDomain (Localization.Away δ) :=
@@ -250,7 +253,7 @@ theorem exists_etale_projection [CharZero k] (hi : ∀ A, Function.Injective (i.
   have hηU : X.map κ'.op.op c.pt ∈ U.locus.obj _ := (c.mem_locus_away_obj_iff δ z hz).2
     ⟨κ', Ne.isUnit fun h ↦ hδ (hκ (h.trans (map_zero κ).symm)), rfl⟩
   obtain ⟨q, hq⟩ := exists_fiber_mem_of_isOpenSubfunctor (A := c.R) hi hcl hΛ₀
-    (fun l ↦ MvPolynomial.aeval_X _ l) halg hκ hg (app_map_eq_mk i κ' hw hpt hg)
+    hy halg hκ hg (app_map_eq_mk i κ' hw hpt hg)
     U.isOpenSubfunctor_locus hηU
   have hw' : Ideal.span (Set.range w') = ⊤ := Ideal.span_range_comp_eq_top ι₀.hom hw
   refine ⟨rfl, U, w', hw', q,
