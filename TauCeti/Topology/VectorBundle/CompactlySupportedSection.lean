@@ -23,7 +23,8 @@ submodule `TauCeti.compactlySupportedSections F E` of all sections: the sections
 `x ↦ (x, X x)` continuous into the total space and with fibre norm `x ↦ ‖X x‖` of compact support.
 It is stable under multiplication by continuous functions
 (`TauCeti.smul_mem_compactlySupportedSections`), and it does not change when the model fibre is
-replaced by one whose total space topology induces the old one along the identity of points
+replaced by one whose total space carries the topology induced from the old one along the identity
+of points
 (`Topology.IsInducing.mem_compactlySupportedSections_modelFiber_iff`).
 
 Locally, such sections are compactly supported continuous maps into the model fibre. For a linear
