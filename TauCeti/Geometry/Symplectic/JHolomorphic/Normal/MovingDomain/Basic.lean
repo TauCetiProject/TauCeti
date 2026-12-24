@@ -186,7 +186,7 @@ theorem exact_differentialSection_normalClassSection (x : S) :
 
 /-- On smooth sections, the kernel of the normal class consists of the images `df · a` of vector
 fields on the domain. -/
-theorem exact_clmApplyLinearMap_normalClassSection :
+theorem exact_differentialSection_clmApplyLinearMap_normalClassSection_clmApplyLinearMap :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
@@ -246,7 +246,7 @@ variable {J} (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
 
 /-- On smooth `(0,1)`-forms, the kernel of the normal class consists of the forms `df ∘ η` for a
 `TS`-valued form `η`. -/
-theorem exact_normalClassZeroOneSectionsMap :
+theorem exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap :
     letI := f.normalSpaceFiberBundle hn hdim
     letI := f.normalSpaceVectorBundle hn hdim
     letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
@@ -376,7 +376,8 @@ def cokerMovingDomainLinearizationEquiv :
   letI := f.normalSpaceVectorBundle hn hdim
   letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   (Submodule.quotEquivOfEq _ _ (by rw [movingDomainLinearization_def])).trans
-    ((f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).cokerCoprodEquiv
+    ((f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ
+        hf).cokerCoprodEquiv
       (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
       (f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ)
       (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf))
@@ -407,7 +408,8 @@ theorem movingDomainLinearization_surjective_iff :
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   rw [movingDomainLinearization_def]
-  exact (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).coprod_surjective_iff
+  exact (f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ
+      hf).coprod_surjective_iff
     (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
     (f.normalClassZeroOneSectionsMap_surjective G G' hn hdim hJ)
     (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf)
@@ -423,7 +425,8 @@ def kerMovingDomainLinearizationToKer :
   letI := f.normalSpaceFiberBundle hn hdim
   letI := f.normalSpaceVectorBundle hn hdim
   letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).kerCoprodToKer
+  (f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ
+      hf).kerCoprodToKer
       (f.normalClassZeroOneSectionsMap_comp_linearizedCauchyRiemannSmoothL G G' hn hdim hJ hf) ∘ₗ
     (LinearEquiv.ofEq _ _ (congrArg LinearMap.ker (movingDomainLinearization_def G' hf)) :
       LinearMap.ker (movingDomainLinearization G' (f := f.toContMDiffMap) hf) →ₗ[ℝ]
@@ -460,8 +463,8 @@ theorem exact_toKerMovingDomainLinearization_kerMovingDomainLinearizationToKer :
   rw [toKerMovingDomainLinearization_def, kerMovingDomainLinearizationToKer,
     ← LinearEquiv.ofEq_symm (congrArg LinearMap.ker (movingDomainLinearization_def G' hf).symm)]
   exact (LinearEquiv.conj_exact_iff_exact _ _ _).2
-    ((f.exact_clmApplyLinearMap_normalClassSection G G' J hn hdim hJ
-      ).exact_toKerCoprod_kerCoprodToKer _
+    ((f.exact_differentialSection_clmApplyLinearMap_normalClassSection_clmApplyLinearMap G G' J
+      hn hdim hJ).exact_toKerCoprod_kerCoprodToKer _
       (differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn)) _ _)
 
 /-- Every solution `ν` of `D_N ν = 0` is the normal class of some `ξ` with
@@ -475,7 +478,8 @@ theorem kerMovingDomainLinearizationToKer_surjective :
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
   rw [kerMovingDomainLinearizationToKer, LinearMap.coe_comp]
-  exact ((f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf).kerCoprodToKer_surjective
+  exact ((f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ
+      hf).kerCoprodToKer_surjective
     (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ) _).comp
     (LinearEquiv.surjective _)
 

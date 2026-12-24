@@ -130,8 +130,9 @@ theorem index_linearizedCauchyRiemannSmoothL_eq_add :
     rw [normalCauchyRiemannSmoothL_def]
     exact IsRealCauchyRiemannOperator.finiteDimensional_quotient_range_smoothL _ _
   exact LinearMap.index_eq_add_of_exact
-    (f.exact_clmApplyLinearMap_normalClassSection G G' J hn hdim hJ)
-    (f.exact_normalClassZeroOneSectionsMap G G' hn hdim hJ hf)
+    (f.exact_differentialSection_clmApplyLinearMap_normalClassSection_clmApplyLinearMap G G' J
+      hn hdim hJ)
+    (f.exact_differentialZeroOneSectionsMap_normalClassZeroOneSectionsMap G G' hn hdim hJ hf)
     (differentialSection_clmApplyLinearMap_injective G' _ J (f.isImmersion.mfderiv_injective hn))
     (f.clmApplyLinearMap_normalClassSection_surjective G G' J hn hdim hJ)
     (differentialZeroOneSectionsMap_injective G' hf (f.isImmersion.mfderiv_injective hn))
