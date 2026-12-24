@@ -39,11 +39,6 @@ limit of the suprema over finite subfamilies
 (`TauCeti.BoundedFn.tendsto_iSupAbs_finset_of_totallyBounded`). These facts give the strong
 measurability of coordinatewise running maxima of `ℓ^∞`-valued processes.
 
-An arbitrary real function `g` on `ι` enters `TauCeti.BoundedFn ι` through
-`TauCeti.BoundedFn.lift g`, which is `g` itself when `g` is bounded
-(`TauCeti.BoundedFn.coe_lift`) and `0` otherwise. Processes such as the empirical process of a
-class of functions are defined pathwise as real functions and lifted in this way.
-
 ## References
 
 * D. Blackwell, *Discounted dynamic programming*, Ann. Math. Statist. **36** (1965), 226–235,
@@ -410,33 +405,5 @@ theorem tendsto_iSupAbs_finset_of_totallyBounded {x : κ → BoundedFn ι}
   exact ⟨by linarith [iSupAbs_apply_nonneg (fun j : s ↦ x j) i], by linarith⟩
 
 end iSupAbs
-
-section lift
-
-variable {ι : Type*}
-
-/-- A real function on `ι` as an element of `ℓ^∞(ι)`: the function itself when it is bounded
-(`TauCeti.BoundedFn.coe_lift`), and the junk value `0` otherwise
-(`TauCeti.BoundedFn.lift_of_not_memℓp`). -/
-noncomputable def lift (g : ι → ℝ) : BoundedFn ι :=
-  open scoped Classical in
-  if hg : Memℓp g ∞ then ⟨g, hg⟩ else 0
-
-/-- A bounded real function lifts to itself. -/
-@[simp]
-theorem coe_lift {g : ι → ℝ} (hg : Memℓp g ∞) : ⇑(lift g) = g := by
-  simp only [lift, hg, ↓reduceDIte, lp.coe_mk]
-
-/-- An unbounded real function lifts to `0`. -/
-@[simp]
-theorem lift_of_not_memℓp {g : ι → ℝ} (hg : ¬Memℓp g ∞) : lift g = 0 := by
-  simp only [lift, hg, ↓reduceDIte]
-
-/-- An element of `ℓ^∞(ι)` is the lift of its own values. -/
-@[simp]
-theorem lift_coe (z : BoundedFn ι) : lift ⇑z = z :=
-  lp.ext (coe_lift (lp.memℓp z))
-
-end lift
 
 end TauCeti.BoundedFn

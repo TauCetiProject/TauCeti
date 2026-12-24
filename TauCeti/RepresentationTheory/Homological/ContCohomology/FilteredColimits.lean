@@ -229,17 +229,19 @@ variable {J : Type w'} [Category.{w} J]
 continuous cohomology classes. -/
 private theorem coeffMap_ι_app_map_apply {i j : J} (f : i ⟶ j) (n : ℕ)
     (y : continuousCohomology n (X.obj i).obj) :
-    (coeffMap (c.ι.app j).hom n).hom ((coeffMap (X.map f).hom n).hom y) =
-      (coeffMap (c.ι.app i).hom n).hom y := by
-  rw [← ConcreteCategory.comp_apply, ← coeffMap_comp,
+    ((continuousCohomologyFunctor _ _ n).map (c.ι.app j).hom).hom
+      (((continuousCohomologyFunctor _ _ n).map (X.map f).hom).hom y) =
+      ((continuousCohomologyFunctor _ _ n).map (c.ι.app i).hom).hom y := by
+  rw [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp,
     ← ObjectProperty.FullSubcategory.comp_hom, c.w]
 
 /-- The transition maps of the diagram compose, on continuous cohomology classes. -/
 private theorem coeffMap_map_comp_apply {i j l : J} (f : i ⟶ j) (g : j ⟶ l) (n : ℕ)
     (y : continuousCohomology n (X.obj i).obj) :
-    (coeffMap (X.map g).hom n).hom ((coeffMap (X.map f).hom n).hom y) =
-      (coeffMap (X.map (f ≫ g)).hom n).hom y := by
-  rw [← ConcreteCategory.comp_apply, ← coeffMap_comp,
+    ((continuousCohomologyFunctor _ _ n).map (X.map g).hom).hom
+      (((continuousCohomologyFunctor _ _ n).map (X.map f).hom).hom y) =
+      ((continuousCohomologyFunctor _ _ n).map (X.map (f ≫ g)).hom).hom y := by
+  rw [← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp,
     ← ObjectProperty.FullSubcategory.comp_hom, ← X.map_comp]
 
 variable [CompactSpace G]
@@ -253,7 +255,7 @@ is itself the image of a cocycle at some stage, with no coboundary subtracted. -
 theorem exists_coeffMap_eq_of_isColimit [IsFiltered J] {n : ℕ}
     (x : continuousCohomology n c.pt.obj) :
     ∃ (j : J) (y : continuousCohomology n (X.obj j).obj),
-      (coeffMap (c.ι.app j).hom n).hom y = x := by
+      ((continuousCohomologyFunctor _ _ n).map (c.ι.app j).hom).hom y = x := by
   set K := TopRep.homogeneousCochains c.pt.obj
   obtain ⟨z, rfl⟩ := K.homologyπ_surjective n x
   -- lift a representing cocycle to some stage
@@ -273,7 +275,7 @@ theorem exists_coeffMap_eq_of_isColimit [IsFiltered J] {n : ℕ}
   -- so the transported lift is a cocycle at that stage, whose class maps to the given one
   refine ⟨l, (X.obj l).obj.homogeneousCochains.homologyπ n
     ((X.obj l).obj.homogeneousCochains.cyclesMkOfEq _ (n + 1) (CochainComplex.next ℕ n) hdl), ?_⟩
-  rw [coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   refine (map_π_apply _ _ n _).trans (congrArg (K.homologyπ n).hom (K.iCycles_injective n ?_))
   refine (iCycles_cocyclesMap_apply _ _ n _).trans ?_
   rw [HomologicalComplex.iCycles_cyclesMkOfEq]
@@ -284,14 +286,15 @@ representations whose cocone `c` is a colimit on underlying sets, a class of `H�
 image in `Hⁿ(G, c.pt)` vanishes already vanishes in `Hⁿ(G, X_l)` for some stage `l` under `j`.
 No separate nonemptiness assumption on the index category is needed, since `j` is given. -/
 theorem exists_coeffMap_eq_zero_of_isColimit [IsFilteredOrEmpty J] {n : ℕ} {j : J}
-    (y : continuousCohomology n (X.obj j).obj) (hy : (coeffMap (c.ι.app j).hom n).hom y = 0) :
-    ∃ (l : J) (f : j ⟶ l), (coeffMap (X.map f).hom n).hom y = 0 := by
+    (y : continuousCohomology n (X.obj j).obj)
+      (hy : ((continuousCohomologyFunctor _ _ n).map (c.ι.app j).hom).hom y = 0) :
+    ∃ (l : J) (f : j ⟶ l), ((continuousCohomologyFunctor _ _ n).map (X.map f).hom).hom y = 0 := by
   have : IsFiltered J := { nonempty := ⟨j⟩ }
   set K := TopRep.homogeneousCochains c.pt.obj
   obtain ⟨z, rfl⟩ := (X.obj j).obj.homogeneousCochains.homologyπ_surjective n y
   obtain ⟨m, hm⟩ : ∃ m, (ComplexShape.up ℕ).prev n = m := ⟨_, rfl⟩
   -- the image of the cocycle is the coboundary of some cochain `w` in the colimit
-  rw [coeffMap_def] at hy
+  rw [continuousCohomologyFunctor_map] at hy
   obtain ⟨w, hw⟩ := (K.homologyπ_eq_zero_iff n hm).1 ((map_π_apply _ _ n z).symm.trans hy)
   -- which comes from some stage `j'`
   obtain ⟨j', w', hw'⟩ := exists_cochainsMap_f_eq hc m w
@@ -321,7 +324,7 @@ theorem exists_coeffMap_eq_zero_of_isColimit [IsFilteredOrEmpty J] {n : ℕ} {j 
   rw [map_sub, sub_eq_zero] at hf
   -- there the transported cocycle is the coboundary of the transported `w'`
   refine ⟨l, a ≫ f, ?_⟩
-  rw [coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   refine (map_π_apply _ _ n z).trans
     (((X.obj l).obj.homogeneousCochains.homologyπ_eq_zero_iff n hm).2
       ⟨tf.f m (tb.f m w'), HomologicalComplex.iCycles_injective _ n ?_⟩)
@@ -338,14 +341,17 @@ the same image in `Hⁿ(G, c.pt)` agree at a common deeper stage. -/
 theorem exists_coeffMap_eq_coeffMap_of_isColimit [IsFilteredOrEmpty J] {n : ℕ}
     {i j : J} (yi : continuousCohomology n (X.obj i).obj)
     (yj : continuousCohomology n (X.obj j).obj)
-    (h : (coeffMap (c.ι.app i).hom n).hom yi = (coeffMap (c.ι.app j).hom n).hom yj) :
+    (h : ((continuousCohomologyFunctor _ _ n).map (c.ι.app i).hom).hom yi =
+      ((continuousCohomologyFunctor _ _ n).map (c.ι.app j).hom).hom yj) :
     ∃ (l : J) (f : i ⟶ l) (g : j ⟶ l),
-      (coeffMap (X.map f).hom n).hom yi = (coeffMap (X.map g).hom n).hom yj := by
+      ((continuousCohomologyFunctor _ _ n).map (X.map f).hom).hom yi =
+        ((continuousCohomologyFunctor _ _ n).map (X.map g).hom).hom yj := by
   set a := IsFiltered.leftToMax i j
   set b := IsFiltered.rightToMax i j
   -- the difference of the two classes at the common stage vanishes in the colimit
   obtain ⟨l, f, hf⟩ := exists_coeffMap_eq_zero_of_isColimit hc
-    ((coeffMap (X.map a).hom n).hom yi - (coeffMap (X.map b).hom n).hom yj) (by
+    (((continuousCohomologyFunctor _ _ n).map (X.map a).hom).hom yi
+      - ((continuousCohomologyFunctor _ _ n).map (X.map b).hom).hom yj) (by
       rw [map_sub, coeffMap_ι_app_map_apply (c := c) a,
         coeffMap_ι_app_map_apply (c := c) b, h, sub_self])
   refine ⟨l, a ≫ f, b ≫ f, ?_⟩

@@ -32,12 +32,11 @@ We prove that for every coefficient functor `F` with Zariski descent
   `Extⁿ(N, F)` vanishes in every degree `n`.
 * `CategoryTheory.isExtEquivFor_of_isZariskiLocallyZero`: a morphism `α : M ⟶ N` whose kernel and
   cokernel are Zariski-locally zero induces bijections `Extⁿ(N, F) → Extⁿ(M, F)` in every degree.
-* Reusable Zariski-descent criteria for `IsZariskiLocallyZero` shared by both excision and
-  transfer descent: `CategoryTheory.mem_zariskiLocallyZeroSubgroup_of_isZariskiLocallyTop`,
+* Reusable Zariski-descent criteria for `IsZariskiLocallyZero`:
+  `CategoryTheory.mem_zariskiLocallyZeroSubgroup_of_isZariskiLocallyTop`,
   `CategoryTheory.isZariskiLocallyZero_cokernel_of_epi_free` (Zariski-local vanishing of
   `cokernel α` when an epimorphism `π : ℤ[Y] ⟶ N` sends generators from a Zariski-locally top
-  subfunctor of `Y` into the range of `α`),
-  `CategoryTheory.exists_freeDesc_mod_zariskiLocallyZero`, and
+  subfunctor of `Y` into the range of `α`), and
   `CategoryTheory.isZariskiLocallyZero_kernel_of_factor` (Zariski-local vanishing of `kernel α`
   when the quotient map to `M(c) ⧸ zariskiLocallyZeroSubgroup ι M c` factors through `α.app c`).
 * `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop`: for a morphism `u : E ⟶ Y` of
@@ -129,7 +128,7 @@ private theorem isZariskiLocallyZero_of_forall_mk'_eq_zero {N : C ⥤ AddCommGrp
   intro c s
   refine (QuotientAddGroup.eq_zero_iff s).mp ?_
   have hs := DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom (h c)) s
-  simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply] at hs
+  simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_zero, zero_apply] at hs
   exact hs
 
 /-- A subobject of a Zariski-locally zero functor is Zariski-locally zero. -/
@@ -217,35 +216,6 @@ theorem isZariskiLocallyZero_cokernel_of_epi_free {Y : C ⥤ Type w}
     rw [← hz]
     exact NatTrans.app_apply_eq_zero_of_comp_eq_zero (cokernel.condition α) d z
 
-/-- Given `u : E ⟶ Y` and `π : (E ⋙ AddCommGrpCat.free).obj c ⟶ M.obj c` whose differences on
-`u`-fibers lie in `zariskiLocallyZeroSubgroup ι M c`, there exists a homomorphism
-`ψ : (Y ⋙ AddCommGrpCat.free).obj c ⟶ M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c` factoring
-`π ≫ mk'` through `ℤ[u].app c` and vanishing on generators outside the range of `u.app c`. -/
-theorem exists_freeDesc_mod_zariskiLocallyZero {E Y : C ⥤ Type w}
-    {M : C ⥤ AddCommGrpCat.{w}} (u : E ⟶ Y) (c : C)
-    (π : (E ⋙ AddCommGrpCat.free).obj c ⟶ M.obj c)
-    (hfib : ∀ w₀ w₁ : E.obj c, u.app c w₀ = u.app c w₁ →
-      π (AddCommGrpCat.freeMk w₀) - π (AddCommGrpCat.freeMk w₁) ∈
-        zariskiLocallyZeroSubgroup ι M c) :
-    ∃ ψ : (Y ⋙ AddCommGrpCat.free).obj c ⟶
-        AddCommGrpCat.of (M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c),
-      (Functor.whiskerRight u AddCommGrpCat.free).app c ≫ ψ =
-        π ≫ AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)) ∧
-      ∀ y : Y.obj c, (¬ ∃ x : E.obj c, u.app c x = y) →
-        ψ (AddCommGrpCat.freeMk y) = 0 := by
-  let Q := AddCommGrpCat.of (M.obj c ⧸ zariskiLocallyZeroSubgroup ι M c)
-  let g : E.obj c → Q :=
-    fun w ↦ QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c) (π (AddCommGrpCat.freeMk w))
-  let z : Y.obj c → Q := 0
-  have hft : Function.FactorsThrough g (u.app c) := fun w₀ w₁ hw ↦
-    QuotientAddGroup.eq_iff_sub_mem.mpr (hfib w₀ w₁ hw)
-  refine ⟨AddCommGrpCat.freeDesc (Function.extend (u.app c) g z), ?_, fun y hy ↦ ?_⟩
-  · rw [Functor.whiskerRight_app, AddCommGrpCat.free_map_comp_freeDesc, hft.extend_comp z]
-    refine AddCommGrpCat.free_hom_ext fun w ↦ ?_
-    rw [AddCommGrpCat.freeDesc_apply, ConcreteCategory.comp_apply, AddCommGrpCat.ofHom_apply]
-  · rw [AddCommGrpCat.freeDesc_apply]
-    exact Function.extend_apply' g z y hy
-
 /-- If at every object `c` the quotient map `M(c) ⟶ M(c) ⧸ zariskiLocallyZeroSubgroup ι M c`
 factors through `α.app c : M(c) ⟶ N(c)`, then `kernel α` is Zariski-locally zero. -/
 theorem isZariskiLocallyZero_kernel_of_factor {M N : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ N)
@@ -255,13 +225,9 @@ theorem isZariskiLocallyZero_kernel_of_factor {M N : C ⥤ AddCommGrpCat.{w}} (�
     IsZariskiLocallyZero ι (kernel α) :=
   (isZariskiLocallyZero_iff ι _).mpr fun c k ↦ by
     obtain ⟨ψ, hfac⟩ := h c
-    have hqzero : QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι M c)
-        ((kernel.ι α).app c k) = 0 := by
-      rw [← AddCommGrpCat.ofHom_apply, ← hfac, ConcreteCategory.comp_apply,
-        NatTrans.app_apply_eq_zero_of_comp_eq_zero (kernel.condition α) c k, map_zero]
-    rw [mem_zariskiLocallyZeroSubgroup_iff, ← (kernel.ι α).annihilatorSubfunctor_app_of_mono k]
-    exact (mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mp
-      ((QuotientAddGroup.eq_zero_iff _).mp hqzero)
+    exact (mem_zariskiLocallyZeroSubgroup_iff ι _ c k).2 <|
+      NatTrans.annihilatorSubfunctor_kernel_of_factor α (fun U ↦ U.IsZariskiLocallyTop ι)
+        (mem_zariskiLocallyZeroSubgroup_iff ι M c) hfac k
 
 end ZariskiLocallyZero
 
@@ -323,7 +289,7 @@ private theorem exists_factor_relFreeMap_mod_zariskiLocallyZero (ι : C ⥤ Comm
   let QE := cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)
   let πE : E ⋙ AddCommGrpCat.free ⟶ QE := cokernel.π _
   let πY := cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)
-  obtain ⟨ψ, hfac, hzero⟩ := exists_freeDesc_mod_zariskiLocallyZero ι u c (πE.app c)
+  obtain ⟨ψ, hfac, hzero⟩ := AddCommGrpCat.exists_freeDesc_mod (u.app c) _ (πE.app c)
     fun w₀ w₁ hw ↦ sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus ι u U hinj hw
   have hψU : (Functor.whiskerRight U.ι AddCommGrpCat.free).app c ≫ ψ = 0 :=
     AddCommGrpCat.free_hom_ext fun y ↦ by
@@ -334,7 +300,7 @@ private theorem exists_factor_relFreeMap_mod_zariskiLocallyZero (ι : C ⥤ Comm
         have hxU : x ∈ (U.preimage u).obj c := by
           rw [Subfunctor.preimage_obj, Set.mem_preimage, hx]; exact y.property
         have hstep := ConcreteCategory.congr_hom hfac (AddCommGrpCat.freeMk x)
-        rw [ConcreteCategory.comp_apply, Functor.whiskerRight_app, AddCommGrpCat.free_map_apply,
+        rw [ConcreteCategory.comp_apply, AddCommGrpCat.free_map_apply,
           ConcreteCategory.comp_apply, AddCommGrpCat.ofHom_apply] at hstep
         rw [← hx, hstep, (U.preimage u).cokernel_π_free_app_freeMk_of_mem hxU, map_zero]
       · exact hzero y.val hex
@@ -349,6 +315,7 @@ private theorem exists_factor_relFreeMap_mod_zariskiLocallyZero (ι : C ⥤ Comm
     ← evaluation_obj_map (C := C) (D := AddCommGrpCat.{w}) c πY,
     PreservesCokernel.π_iso_hom ev (Functor.whiskerRight U.ι AddCommGrpCat.free),
     cokernel.π_desc]
+  -- `(Functor.whiskerRight u AddCommGrpCat.free).app c` is `AddCommGrpCat.free.map (u.app c)`.
   exact hfac
 
 /-- If `Subfunctor.sameClassLocus u U` is Zariski-locally everything, then the kernel of

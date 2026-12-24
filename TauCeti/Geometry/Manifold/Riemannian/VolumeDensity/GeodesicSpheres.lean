@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Geometry.Manifold.IsManifold.Basic

@@ -25,7 +25,14 @@ construction, uniqueness and translation follow `New.Exchange.areMatched_matchOf
 `New.AreMatched.unique` and `New.AreMatched.translate` in
 `grh/src/New/Determinant/Chain/SquareLaw.lean` at the same revision, including the comparison
 of completions `New.Exchange.exists_firstCols_eq_mul_of_invLastRows_eq`. The column covariance
-follows `New.AreMatched.right_mul` in `grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean`.
+follows `New.AreMatched.right_mul` in `grh/src/Lib/General/LinearAlgebra/PartnerAlgebra.lean`, and
+the row covariance follows `New.AreMatched.left_mul` in
+`src/Lib/General/LinearAlgebra/PartnerAlgebra.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from `grh-lean`).
+
+Partners can be reindexed along equivalences of the two index types
+(`Subring.AreMatrixPartners.reindex`).
 -/
 
 public section
@@ -114,6 +121,42 @@ theorem AreMatrixPartners.col_mul_right (h : O.AreMatrixPartners χ Φ Ψ)
     GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, hdet] at h'
   simpa only [inv_one, Units.val_one, Matrix.one_mul, map_mul, mul_assoc,
     h.apply_toRows₂_inv_eq g] using h'.symm
+
+/-- The row value transforms by the inverse determinant character under a change of basis:
+`χ(det u) Φ(u x) = Φ(x)` for `u ∈ GL_a(O)`. -/
+theorem AreMatrixPartners.row_mul_left (h : O.AreMatrixPartners χ Φ Ψ) (u : GL a O)
+    (x : Matrix a (b ⊕ a) A) : χ u.val.det * Φ (u.val.map Subtype.val * x) = Φ x := by
+  have hmap₁ (v : Matrix a a O) (M : Matrix a (b ⊕ a) O) :
+      (v * M).map Subtype.val = v.map Subtype.val * M.map Subtype.val := by
+    simp only [← coe_subtype, Matrix.map_mul]
+  have hmap₂ (v w : Matrix a a O) :
+      (v * w).map Subtype.val = v.map Subtype.val * w.map Subtype.val := by
+    simp only [← coe_subtype, Matrix.map_mul]
+  -- At the last rows of `g⁻¹`, `u` moves to the completion `g (1 ⊕ u⁻¹)`.
+  have key (u : GL a O) (g : GL (b ⊕ a) O) :
+      χ u.val.det * Φ (u.val.map Subtype.val * g⁻¹.val.toRows₂.map Subtype.val) =
+        Φ (g⁻¹.val.toRows₂.map Subtype.val) := by
+    have h' := h.apply_toRows₂_inv_eq (g * fromBlocksGL (1, u⁻¹))
+    have hdet : (g * fromBlocksGL (1, u⁻¹)).val.det * u.val.det = g.val.det := by
+      have h_blk : (fromBlocksGL ((1 : GL b O), u⁻¹)).val.det * u.val.det = 1 := by
+        rw [det_fromBlocksGL, Units.val_one, det_one, one_mul, ← det_mul, Units.inv_mul, det_one]
+      rw [Units.val_mul, det_mul, mul_assoc, h_blk, mul_one]
+    rw [GeneralLinearGroup.toRows₂_coe_mul_fromBlocksGL_inv,
+      GeneralLinearGroup.toCols₁_coe_mul_fromBlocksGL, inv_inv, Units.val_one, Matrix.mul_one,
+      hmap₁] at h'
+    rw [h.apply_toRows₂_inv_eq g, ← hdet, map_mul, mul_comm (χ _) (χ u.val.det), mul_assoc, ← h']
+  by_cases hx : Φ x = 0
+  · -- Then `Φ (u x) = 0` too: otherwise `u x`, and so `x = u⁻¹ (u x)`, is a last-rows frame.
+    by_cases hux : Φ (u.val.map Subtype.val * x) = 0
+    · rw [hx, hux, mul_zero]
+    obtain ⟨g, hg⟩ := h.row_support _ hux
+    have h₁ := key u⁻¹ g
+    rw [hg, ← Matrix.mul_assoc, ← hmap₂, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+      Matrix.map_one _ (ZeroMemClass.coe_zero O) (OneMemClass.coe_one O), Matrix.one_mul, hx,
+      mul_zero] at h₁
+    exact absurd h₁.symm hux
+  · obtain ⟨g, rfl⟩ := h.row_support x hx
+    exact key u g
 
 variable (O χ Ψ) in
 /-- The candidate row partner evaluates the determinant-weighted column datum at a completion
@@ -231,5 +274,36 @@ theorem existsUnique_areMatrixPartners_single_iff [DecidableEq (Matrix (b ⊕ a)
         (Pi.support_single_subset (Function.mem_support.mpr hy))).symm⟩
     · intro g u
       simp [hu.elim u 1]
+
+/-- **Reindexing partners** along equivalences `a ≃ a'` and `b ≃ b'` of the two index types. -/
+theorem AreMatrixPartners.reindex {a' b' : Type*} [Fintype a'] [Fintype b'] [DecidableEq a']
+    [DecidableEq b'] (h : O.AreMatrixPartners χ Φ Ψ) (ea : a ≃ a') (eb : b ≃ b') :
+    O.AreMatrixPartners χ (fun x ↦ Φ (Matrix.reindex ea.symm (eb.sumCongr ea).symm x))
+      (fun y ↦ Ψ (Matrix.reindex (eb.sumCongr ea).symm eb.symm y)) where
+  row_support x hx := by
+    obtain ⟨k, hk⟩ := h.row_support _ hx
+    refine ⟨GeneralLinearGroup.reindex _ (eb.sumCongr ea) k, ?_⟩
+    rw [← map_inv]
+    apply (Matrix.reindex ea.symm (eb.sumCongr ea).symm).injective
+    rw [← hk]
+    ext i j
+    simp [toRows₂]
+  col_support y hy := by
+    obtain ⟨k, hk⟩ := h.col_support _ hy
+    refine ⟨GeneralLinearGroup.reindex _ (eb.sumCongr ea) k, ?_⟩
+    apply (Matrix.reindex (eb.sumCongr ea).symm eb.symm).injective
+    rw [← hk]
+    ext i j
+    simp [toCols₁]
+  apply_toRows₂_inv_eq k := by
+    have h_det : (GeneralLinearGroup.reindex _ (eb.sumCongr ea).symm k).val.det = k.val.det := by
+      simp
+    have := h.apply_toRows₂_inv_eq (GeneralLinearGroup.reindex _ (eb.sumCongr ea).symm k)
+    rw [h_det, ← map_inv] at this
+    convert this using 3
+    · ext i j
+      simp [toRows₂]
+    · ext i j
+      simp [toCols₁]
 
 end Subring

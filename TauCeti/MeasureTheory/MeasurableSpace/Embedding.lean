@@ -17,7 +17,11 @@ also has measurable singletons, measurability is automatic, so measurable embedd
 injective maps (`TauCeti.measurableEmbedding_iff_injective`).
 
 The two inclusions into a disjoint union are measurable embeddings, so pushing a measure forward
-along them preserves the measure of every set, measurable or not. A product of measurable
+along them preserves the measure of every set, measurable or not. A measurable embedding restricts
+to a measurable embedding between subtypes whose domain is a measurable set
+(`MeasurableEmbedding.subtype_map`). A map whose restriction to a set `s` is a measurable embedding
+sends measurable subsets of `s` to measurable sets
+(`MeasurableEmbedding.measurableSet_image_of_domRestrict`). A product of measurable
 embeddings, all but countably many of which are surjective, is likewise a measurable embedding
 (`MeasurableEmbedding.piMap`), because coordinatewise pullbacks generate the product σ-algebra
 and the product of the factor ranges then constrains only countably many coordinates.
@@ -35,6 +39,8 @@ Application lemmas unfold Mathlib's `MeasurableEquiv.arrowProdEquivProdArrow` an
 * `TauCeti.measurableEmbedding_iff_measurable_injective` and
   `TauCeti.measurableEmbedding_iff_injective`
 * `MeasurableEmbedding.inl` and `MeasurableEmbedding.inr`
+* `MeasurableEmbedding.subtype_map`
+* `MeasurableEmbedding.measurableSet_image_of_domRestrict`
 * `MeasurableSpace.comap_piMap` and `MeasurableEmbedding.piMap`
 * `MeasurableEquiv.coe_refl`, `MeasurableEquiv.coe_prodCongr`, and `MeasurableEquiv.coe_prodComm`
 * `MeasurableEquiv.coe_piCongrRight` and `MeasurableEquiv.coe_piCongrRight_symm`
@@ -117,6 +123,28 @@ theorem MeasurableEmbedding.inr {α β : Type*} [MeasurableSpace α] [Measurable
   injective := Sum.inr_injective
   measurable := measurable_inr
   measurableSet_image' _ hs := hs.inr_image
+
+/-- The restriction of a measurable embedding to subtypes, the domain being a measurable set, is
+a measurable embedding: the image of a measurable set of the domain subtype is the trace on the
+codomain subtype of its image under `f`. -/
+theorem MeasurableEmbedding.subtype_map {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {f : α → β} (hf : MeasurableEmbedding f) {p : α → Prop} {q : β → Prop}
+    (hp : MeasurableSet {x | p x}) (hpq : ∀ x, p x → q (f x)) :
+    MeasurableEmbedding (Subtype.map f hpq) where
+  injective := Subtype.map_injective _ hf.injective
+  measurable := hf.measurable.subtype_map _
+  measurableSet_image' s hs := by
+    convert measurable_subtypeVal (hf.measurableSet_image.2 (hp.subtype_image hs)) using 1
+    ext ⟨y, hy⟩
+    simp [Subtype.map, Subtype.ext_iff]
+
+/-- If the restriction of `f` to `s` is a measurable embedding, then `f` maps measurable subsets of
+`s` to measurable sets. The set `s` need not be measurable. -/
+theorem MeasurableEmbedding.measurableSet_image_of_domRestrict {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {f : α → β} {s t : Set α} (hf : MeasurableEmbedding (s.domRestrict f))
+    (ht : MeasurableSet t) (hts : t ⊆ s) : MeasurableSet (f '' t) := by
+  rw [← Set.inter_eq_left.2 hts, ← Set.image_domRestrict]
+  exact hf.measurableSet_image' (ht.preimage measurable_subtypeVal)
 
 namespace MeasurableEquiv
 

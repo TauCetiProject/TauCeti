@@ -6,16 +6,19 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Data.Int.Interval
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Sums of extended nonnegative series
@@ -68,6 +71,13 @@ plus the sum of its increments.
 Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the partial sums of
 `u` (summation by parts in `ℝ≥0∞`, with no finiteness assumption).
 
+Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
+closed interval counts every integer at most twice.
+
+A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so for `0 ≤ p` the `p`-th power
+sum of the distances from a real family that is not bounded above to one that is bounded above is
+infinite.
+
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
@@ -76,6 +86,7 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
   sum.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
+* `ENNReal.tsum_ite_eq_div` factors a common divisor out of a sum omitting one index.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
 * `ENNReal.le_tsum_ite_natCast_mul_lt`: `y ≤ ∑ⱼ a 1{j a < y}` for every step `a ≠ 0`.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
@@ -84,6 +95,7 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 * `ENNReal.one_add_pow_eq_tsum_descFactorial`: the binomial expansion of `(1 + s) ^ a` in the
   falling factorials of `a`, `(1 + s) ^ a = ∑ₖ a (a - 1) ⋯ (a - k + 1) sᵏ / k!`.
 * `ENNReal.prod_tsum`: `∏ i, ∑' y, f i y = ∑' x : ∀ i, κ i, ∏ i, f i (x i)`.
+* `ENNReal.tsum_prod_inv_pow_natAbs_lt_top`: `∑' x : ι → ℤ, ∏ i, q⁻¹ ^ |x i| < ∞` for `q > 1`.
 * `ENNReal.tsum_finprod_eq_iSup_prod_tsum`: if `w v (x₀ v) = 1` for all `v`, the sum over the
   families `p` differing from `x₀` at finitely many indices of `∏ᶠ v, w v (p v)` is
   `⨆ S : Finset V, ∏ v ∈ S, ∑' x, w v x`.
@@ -108,6 +120,10 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
   `1, …, n` sum to at most its sum over all integers up to `n`.
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
+* `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
+  representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
+* `TauCeti.tsum_edist_rpow_eq_top_of_not_bddAbove`: `∑' i, edist (f i) (g i) ^ p = ∞` for `0 ≤ p`
+  when `f` is not bounded above and `g` is.
 
 ## Provenance
 
@@ -131,6 +147,16 @@ theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
   have hfin : ∑' i, f i ≠ ∞ := by rwa [h.tsum_eq]
   simpa only [← ENNReal.tsum_toReal_eq (_root_.ne_top_of_tsum_ne_top hfin), h.tsum_eq]
     using ENNReal.hasSum_toReal hfin
+
+/-- A family of nonnegative reals whose `ℝ≥0∞` sum `∑' x, ofReal (g x)` is at most `ofReal B`,
+with `B ≥ 0`, is summable with sum at most `B`. -/
+theorem ENNReal.summable_and_tsum_le_of_tsum_ofReal_le {α : Type*} {g : α → ℝ}
+    (hg : ∀ x, 0 ≤ g x) {B : ℝ} (hB : 0 ≤ B) (h : ∑' x, ENNReal.ofReal (g x) ≤ ENNReal.ofReal B) :
+    Summable g ∧ ∑' x, g x ≤ B := by
+  have hs :=
+    CompleteLattice.summable.hasSum.toReal (_root_.ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)
+  simp only [ENNReal.toReal_ofReal (hg _)] at hs
+  exact ⟨hs.summable, hs.tsum_eq ▸ ENNReal.toReal_le_of_le_ofReal hB h⟩
 
 /-- Every tail of a divergent series of finite nonnegative terms has a nonzero term. -/
 theorem ENNReal.exists_ge_ne_zero_of_tsum_eq_top (f : ℕ → ℝ≥0∞)
@@ -177,6 +203,18 @@ theorem Filter.EventuallyLE.ennreal_tsum_lt_top {ι : Type*} {f b : ι → ℝ�
 theorem ENNReal.tsum_indicator_one {β : Type*} (s : Set β) :
     ∑' b, s.indicator (fun _ => (1 : ℝ≥0∞)) b = s.encard := by
   rw [← ENNReal.tsum_set_one, tsum_subtype _ fun _ => (1 : ℝ≥0∞)]
+
+/-- If `f j = g j / r` away from `i`, the sum of `f` away from `i` is the corresponding
+sum of `g` divided by `r`. This holds also for `r = 0` and `r = ∞`. -/
+theorem ENNReal.tsum_ite_eq_div {ι : Type*} [DecidableEq ι] {f : ι → ℝ≥0∞}
+    (i : ι) (g : ι → ℝ≥0∞) (r : ℝ≥0∞)
+    (h : ∀ j, j ≠ i → f j = g j / r) :
+    (∑' j, if j = i then 0 else f j) = (∑' j, if j = i then 0 else g j) / r := by
+  rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
+  refine tsum_congr fun j ↦ ?_
+  split_ifs with hj
+  · rw [zero_mul]
+  · rw [h j hj, div_eq_mul_inv]
 
 /-- A nonnegative extended real is at most `1 + ∑ₖ 2^k 1{2^k < y}`, with equality when `y` is a
 power of two. -/
@@ -369,6 +407,16 @@ theorem ENNReal.prod_tsum {ι : Type*} [Fintype ι] {κ : ι → Type*}
   let e := (Fintype.equivFin ι).symm
   rw [← e.prod_comp, ENNReal.prod_tsum_fin, ← (Equiv.piCongrLeft κ e).tsum_eq]
   exact tsum_congr fun x ↦ Fintype.prod_equiv e _ _ fun j ↦ by rw [Equiv.piCongrLeft_apply_apply]
+
+/-- The sum over `x ∈ ℤ^ι` of `∏ i, q⁻¹ ^ |x i|`, a product of two-sided geometric series, is finite
+for `q > 1`. -/
+theorem ENNReal.tsum_prod_inv_pow_natAbs_lt_top {ι : Type*} [Fintype ι] {q : ℝ≥0∞} (hq : 1 < q) :
+    ∑' x : ι → ℤ, ∏ i, q⁻¹ ^ (x i).natAbs < ∞ := by
+  have h : ∑' k : ℤ, q⁻¹ ^ k.natAbs < ∞ :=
+    lt_of_le_of_lt (le_of_add_le_left (tsum_nat_add_neg CompleteLattice.summable).ge)
+      (by simp [tsum_add, hq])
+  rw [← ENNReal.prod_tsum fun (_ : ι) (k : ℤ) ↦ q⁻¹ ^ k.natAbs]
+  exact ENNReal.prod_lt_top fun _ _ ↦ h
 
 /-- **Products of sums over almost trivial families.** Let `w v : X v → ℝ≥0∞` be weights with
 `w v (x₀ v) = 1` for every index `v`. Then the sum, over the families `p` that differ from `x₀`
@@ -622,3 +670,42 @@ theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0�
     simp only [Finset.mem_range, not_lt] at hn
     exact ite_eq_right (by omega), Finset.sum_mul]
   exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
+
+namespace TauCeti
+
+/-- Summing residue-class sums in `ℝ≥0∞` over the closed interval `[a, a + M]` for a positive
+`M` counts every integer at most twice. -/
+theorem sum_Icc_tsum_add_mul_le (f : ℤ → ℝ≥0∞) (a : ℤ) (M : ℕ) [NeZero M] :
+    ∑ k ∈ Finset.Icc a (a + M), ∑' q : ℤ, f (k + q * M) ≤ 2 * ∑' n, f n := by
+  have hM : (0 : ℤ) < M := by exact_mod_cast Nat.pos_of_neZero M
+  have hIco : ∑ k ∈ Finset.Ico a (a + M), ∑' q : ℤ, f (k + q * M) = ∑' n, f n := by
+    rw [← (Equiv.addLeft a).tsum_eq f,
+      tsum_int_eq_sum_fin_tsum (M := M) fun _ ↦ CompleteLattice.summable,
+      Finset.sum_Ico_int_add_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun r _ ↦ tsum_congr fun q ↦ ?_
+    simp only [Equiv.coe_addLeft]
+    ring_nf
+  rw [Finset.Icc_eq_cons_Ico (by omega), Finset.sum_cons, hIco, two_mul]
+  refine add_le_add_left (tsum_comp_le_tsum_of_injective
+    (f := fun q : ℤ ↦ a + M + q * M) (fun q r hqr ↦ ?_) f) _
+  simpa [NeZero.ne M] using hqr
+
+/-- The `p`-th power sum of the distances from a real family that is not bounded above to one that
+is bounded above is infinite, for every `0 ≤ p`. -/
+theorem tsum_edist_rpow_eq_top_of_not_bddAbove {ι : Type*} {f g : ι → ℝ} {p : ℝ} (hp : 0 ≤ p)
+    (hf : ¬ BddAbove (Set.range f)) (hg : BddAbove (Set.range g)) :
+    ∑' i, edist (f i) (g i) ^ p = ∞ := by
+  obtain ⟨G, hG⟩ := hg
+  by_contra h
+  -- Off the finitely many indices with distance at least one, `f` stays below `G + 1`.
+  refine hf (Filter.isBoundedUnder_of_eventually_le (a := G + 1) ?_).bddAbove_range_of_cofinite
+  refine Filter.mem_of_superset
+    (ENNReal.finite_const_le_of_tsum_ne_top h one_ne_zero).compl_mem_cofinite fun i hi ↦ ?_
+  have hlt : edist (f i) (g i) < ENNReal.ofReal 1 := by
+    rw [ENNReal.ofReal_one]
+    exact lt_of_not_ge fun h1 ↦
+      hi <| (ENNReal.one_rpow p).symm.trans_le (ENNReal.rpow_le_rpow h1 hp)
+  rw [edist_lt_ofReal, Real.dist_eq] at hlt
+  exact Set.mem_ofPred.2 <| by linarith [hG ⟨i, rfl⟩, (abs_lt.1 hlt).2]
+
+end TauCeti

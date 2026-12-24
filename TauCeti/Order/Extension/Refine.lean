@@ -1,0 +1,71 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.SetTheory.Cardinal.Order
+
+/-!
+# Refining a map to a linear order into a linear order
+
+A map `o : ι → α` into a linear order induces only a preorder on `ι`. This file refines it to a
+linear order on `ι`, `TauCeti.refineLinearOrder o`: lexicographic in `o`, and within a fibre of
+`o` the well-order of `ι` pulled back along `embeddingToCardinal`. This is the construction of
+Mathlib's `WellFounded.wellOrderExtension` (`Mathlib.Order.Extension.Well`), with the map `o`
+in place of the ordinal rank of a well-founded relation. The refined order extends the
+order of `o` (`TauCeti.refineLinearOrder_lt_of_lt`), and on a set where `o` is injective it is the
+order of `o` (`TauCeti.refineLinearOrder_lt_iff_of_injOn`). A map increasing when read in two such
+maps is strictly increasing for the refined orders (`TauCeti.strictMonoOn_refineLinearOrder`).
+
+A typical use is a vertex type of a simplicial complex with a map that is injective on every face,
+such as a height function, so that each face is enumerated increasingly in that map.
+-/
+
+public section
+
+noncomputable section
+
+open Set
+
+namespace TauCeti
+
+variable {ι α : Type*} [LinearOrder α] (o : ι → α)
+
+/-- The linear order on `ι` refining `o : ι → α`: lexicographic in `o`, and within each fibre of
+`o` the well-order of `ι` pulled back along `embeddingToCardinal`. -/
+@[instance_reducible]
+def refineLinearOrder : LinearOrder ι :=
+  LinearOrder.lift' (fun i => toLex (o i, embeddingToCardinal i)) fun _ _ h =>
+    embeddingToCardinal.injective (congrArg Prod.snd (toLex.injective h))
+
+/-- Strict inequality in the refined order compares `o` first, and within a fibre of `o` the
+cardinals assigned by `embeddingToCardinal`. -/
+theorem refineLinearOrder_lt_iff {i j : ι} :
+    (refineLinearOrder o).lt i j ↔
+      o i < o j ∨ (o i = o j ∧ embeddingToCardinal i < embeddingToCardinal j) :=
+  Prod.Lex.toLex_lt_toLex
+
+/-- The refined order extends the order of `o`. -/
+theorem refineLinearOrder_lt_of_lt {i j : ι} (h : o i < o j) : (refineLinearOrder o).lt i j :=
+  (refineLinearOrder_lt_iff o).2 (.inl h)
+
+/-- On a set where `o` is injective, the refined order is the order of `o`. -/
+theorem refineLinearOrder_lt_iff_of_injOn {s : Set ι} (hs : InjOn o s) {i j : ι} (hi : i ∈ s)
+    (hj : j ∈ s) : (refineLinearOrder o).lt i j ↔ o i < o j := by
+  refine ⟨fun h => ?_, refineLinearOrder_lt_of_lt o⟩
+  rcases (refineLinearOrder_lt_iff o).1 h with h | ⟨h, hlt⟩
+  · exact h
+  · exact absurd (congrArg embeddingToCardinal (hs hi hj h)) hlt.ne
+
+/-- A map on a set where `o` is injective which is increasing when read in `o` and `o'` is strictly
+increasing for the refined orders. -/
+theorem strictMonoOn_refineLinearOrder {β γ : Type*} [LinearOrder γ] {o' : β → γ} {f : ι → β}
+    {s : Set ι} (hs : InjOn o s) (h : ∀ a ∈ s, ∀ b ∈ s, o a < o b → o' (f a) < o' (f b)) :
+    letI := refineLinearOrder o
+    letI := refineLinearOrder o'
+    StrictMonoOn f s := fun a ha b hb hab =>
+  refineLinearOrder_lt_of_lt o' (h a ha b hb ((refineLinearOrder_lt_iff_of_injOn o hs ha hb).1 hab))
+
+end TauCeti

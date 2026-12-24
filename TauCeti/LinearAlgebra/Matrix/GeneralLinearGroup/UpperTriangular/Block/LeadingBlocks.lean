@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
@@ -14,8 +13,9 @@ import TauCeti.LinearAlgebra.Matrix.Block
 
 An invertible block triangular matrix restricts to an automorphism on each initial segment of
 its block flag. The determinant character of the next diagonal block is the ratio of the two
-successive leading-block determinants. This computes products of determinant characters along a
-flag, even when the characters differ from one step to the next.
+successive leading-block determinants.
+The character formula computes products along a flag even when the characters differ
+from one step to the next.
 
 The character calculation is the finite determinant calculation in
 `New.Data.lowerChain_mem_levelSpace` in [lsernau/grh-lean, `RowChain.lean`][row-chain]
@@ -69,27 +69,8 @@ theorem leadingBlock_mul_inclusion (g : blockTriangularGroup R b) (p q : α → 
       (1 : Matrix _ _ R).submatrix id
         (Subtype.map id (fun i ↦ hpq (b i)) : {i // p (b i)} → {i // q (b i)}) *
         (leadingBlock p hp g : Matrix {i // p (b i)} {i // p (b i)} R) := by
-  let e : {i // p (b i)} → {i // q (b i)} := Subtype.map id fun i ↦ hpq (b i)
-  let J := (1 : Matrix {i // q (b i)} {i // q (b i)} R).submatrix id e
-  let B : Matrix {i // q (b i)} {i // q (b i)} R := leadingBlock q hq g
-  have he : Function.Injective e := Subtype.map_injective _ Function.injective_id
-  have hB (i : {i // q (b i)}) (j : {i // p (b i)}) (hij : B i (e j) ≠ 0) :
-      i ∈ Set.range e := by
-    have hb : b i.val ≤ b j.val := le_of_not_gt fun h ↦ hij <| by
-      simpa only [B, e, leadingBlock_apply, Subtype.map_coe, id] using
-        (mem_blockTriangularGroup_iff.mp g.property) h
-    exact ⟨⟨i.val, hp hb j.property⟩, rfl⟩
-  calc
-    B * J = B.submatrix id e := by
-      simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp] using
-        mul_submatrix_one (Equiv.refl _) e B
-    _ = J * B.submatrix e e := by
-      simpa only [Matrix.one_mul] using
-        submatrix_mul_of_injective_right
-          (1 : Matrix {i // q (b i)} {i // q (b i)} R) B id e e he hB
-    _ = J * (leadingBlock p hp g : Matrix {i // p (b i)} {i // p (b i)} R) := by
-      simp only [B, e, coe_leadingBlock, toBlock_def, submatrix_submatrix, Subtype.val_comp_map,
-        Function.id_comp]
+  simp only [coe_leadingBlock, toBlock_def]
+  exact (mem_blockTriangularGroup_iff.mp g.property).submatrix_mul_inclusion hp hpq
 
 /-- The ratio of leading determinants at the closed and strict cuts at `a` is the determinant
 on block `a`. This is an identity of units, without a domain hypothesis on the coefficient ring. -/

@@ -31,7 +31,8 @@ of `K` given by `v`. Let `O ⊆ K` be the valuation subring of that point.
 
 Over `C` the bound is a linear independence statement. Given distinct points `w₁, …, wₙ` of
 `Spv C` over the same point of `K`, it suffices to find `e₁, …, eₙ ∈ C` such that each `eᵢ` is
-strictly the largest of them for `wᵢ` (`Valuation.linearIndependent_of_map_lt`). The supports of
+nonzero at `wᵢ` and strictly the largest of them there (`linearIndependent_of_valuation`, an
+instance of `Valuation.linearIndependent_of_map_lt`). The supports of
 the `wᵢ` are maximal ideals of the artinian ring `C`, so an element in all of them but one picks
 out a support. For points with a common support `Q`, the valuation subrings of the field `κ(Q)`
 attached to them all lie over `O`, and `κ(Q)` is a finite extension of `K`; those subrings are
@@ -40,6 +41,9 @@ lift along the surjection `C → κ(Q)`.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.linearIndependent_of_valuation`: given points `wᵢ` of `Spv C` over a
+  common point of `Spv K`, elements `eᵢ` with `eᵢ` nonzero at `wᵢ` and strictly larger there than
+  every other `eⱼ` are linearly independent over the field `K`.
 * `TauCeti.ValuationSpectrum.finite_preimage_comap_singleton`: for a finite `A`-algebra `B`, only
   finitely many points of `Spv B` lie over a given point of `Spv A`.
 * `TauCeti.ValuationSpectrum.ncard_preimage_comap_singleton_le`: their number is at most the
@@ -52,7 +56,8 @@ lift along the surjection `C → κ(Q)`.
 ## References
 
 * A. J. Engler and A. Prestel, *Valued Fields*, Springer Monographs in Mathematics, 2005, §3.2,
-  for the bound on the number of extensions of a valuation to a finite field extension.
+  for the bound on the number of extensions of a valuation to a finite field extension, and §3.3,
+  where the fundamental inequality `∑ eᵢ fᵢ ≤ [L : K]` gives the same bound.
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §2.4, for the description of a
   point of `Spv A` by its support and a valuation of the residue field.
 -/
@@ -65,7 +70,22 @@ namespace ValuationSpectrum
 
 section Field
 
-variable {K C : Type*} [Field K] [CommRing C] [Algebra K C] [Module.Finite K C]
+variable {K C : Type*} [Field K] [CommRing C] [Algebra K C]
+
+/-- **Linear independence of separated elements.** If points `wᵢ` of `Spv C` lie over a common
+point `vK` of `Spv K`, and each `eᵢ ∈ C` is nonzero at `wᵢ` and strictly larger there than every
+other `eⱼ`, then the `eᵢ` are linearly independent over `K`. -/
+theorem linearIndependent_of_valuation (vK : Spv K) {ι : Type*} (w : ι → Spv C)
+    (hw : ∀ i, comap (algebraMap K C) (w i) = vK) (e : ι → C)
+    (he : ∀ i, (w i).valuation (e i) ≠ 0)
+    (hlt : ∀ i j, j ≠ i → (w i).valuation (e j) < (w i).valuation (e i)) :
+    LinearIndependent K e := by
+  refine Valuation.linearIndependent_of_map_lt (O := vK.valuation.valuationSubring)
+    (fun i ↦ (w i).valuation) (fun i a ha ↦ ?_) he hlt
+  -- the `wᵢ` are at most `1` on the valuation subring of `vK`
+  exact (valuation_map_le_one_iff (hw i) a).mpr ((vK.valuation.mem_valuationSubring_iff a).mp ha)
+
+variable [Module.Finite K C]
 
 /-- Comparison of values at a point with support `Q`, read in the valuation subring of `κ(Q)`
 through which the point factors. -/
@@ -160,12 +180,8 @@ private theorem card_le_finrank (vK : Spv K) (s : Finset (Spv C))
     rw [ne_eq, ← Valuation.mem_supp_iff, ← supp_eq_valuation_supp]
     exact (hδ w.supp w hw rfl).1
   have hli : LinearIndependent K fun w : s ↦ δ w.val.supp * ε w.val.supp w.val := by
-    refine Valuation.linearIndependent_of_map_lt (O := vK.valuation.valuationSubring)
-      (fun w : s ↦ w.val.valuation) (fun w a ha ↦ ?_) (fun w ↦ ?_) fun w w' hne ↦ ?_
-    · -- the points of `s` are at most `1` on the valuation subring of `vK`
-      rw [← map_one w.val.valuation, ← map_one (algebraMap K C), valuation_le_iff, ← comap_vle,
-        hs w.val w.property, ← valuation_le_iff, map_one]
-      exact ha
+    refine linearIndependent_of_valuation vK (fun w : s ↦ w.val) (fun w ↦ hs w.val w.property) _
+      (fun w ↦ ?_) fun w w' hne ↦ ?_
     · rw [map_mul]
       exact mul_ne_zero (hδ0 w.property) (hε _ w.val w.property rfl).1
     · -- `w'` is the element, `w` the valuation

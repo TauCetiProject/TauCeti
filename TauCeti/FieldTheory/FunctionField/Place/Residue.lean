@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import TauCeti.RingTheory.Norm.Units
 import TauCeti.RingTheory.Valuation.UnitGroup
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # The residue of a function at a place, and its norm to the constants
@@ -58,6 +59,8 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   `TauCeti.Place.ord_one` already has the right type.
 * `TauCeti.Place.residueUnit_eq_map_unitGroupToResidueFieldUnits`: `residueUnit` is the residue
   of a unit of the valuation subring of the valuation of `P`, read in `P.ResidueField`.
+* `TauCeti.Place.residueUnit_eq_map_algebraMap_iff`: the residue of `f` at `P` is the constant `c`
+  exactly when `f - c` vanishes at `P`.
 * The group laws in the function: `residueUnit_one`, `residueUnit_neg_one`, `residueUnit_mul`,
   `residueUnit_inv`, `residueUnit_div` and their `normResidue` counterparts, together with
   `normResidueOrOne_one`, `normResidueOrOne_mul`, `normResidueOrOne_inv` and
@@ -90,6 +93,9 @@ the quotient laws, a product and an inverse composed. -/
 private def unitGroupMk (P : Place k F) (f : Fˣ) (hf : P.ord (f : F) = 0) :
     P.integers.unitGroup :=
   ⟨f, (P.mem_unitGroup_iff_ord_eq_zero f).2 hf⟩
+
+private theorem coe_unitGroupMk (P : Place k F) (f : Fˣ) (h : P.ord (f : F) = 0) :
+    P.integers.unitGroup.subtype (P.unitGroupMk f h) = f := rfl
 
 private theorem coe_unitGroupMulEquiv_unitGroupMk (P : Place k F) (f : Fˣ)
     (hf : P.ord (f : F) = 0) :
@@ -235,6 +241,19 @@ theorem residueUnit_map_algebraMap (P : Place k F) (c : kˣ) :
   simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, algebraMap_residueField]
   exact congrArg _ (Subtype.ext (IsScalarTower.algebraMap_apply k P.integers F (c : k)))
 
+/-- **The residue of a function is the constant `c` exactly when `f - c` vanishes at `P`.** The
+multiplicative form `P.valuation (f - c) < 1` avoids the junk value `ord_P 0 = 0`, which occurs
+when `f` is itself the constant `c`. -/
+theorem residueUnit_eq_map_algebraMap_iff (P : Place k F) {f : Fˣ} (hf : P.ord (f : F) = 0)
+    (c : kˣ) :
+    P.residueUnit f hf = Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ↔
+      P.valuation (f - algebraMap k F c) < 1 := by
+  rw [← P.residueUnit_map_algebraMap c, ← Units.val_inj, coe_residueUnit, coe_residueUnit,
+    ← P.residueFieldEquivValuationSubring.injective.eq_iff,
+    residueFieldEquivValuationSubring_residue, residueFieldEquivValuationSubring_residue,
+    P.valuation.residue_eq_residue_iff_sub_lt_one]
+  simp
+
 /-- **The local factor of a nonzero constant `c ∈ kˣ` is `c ^ deg P`**: its residue is `c`, whose
 norm from the residue field is `c ^ [k(P) : k]`. -/
 theorem normResidueOrOne_map_algebraMap (P : Place k F) (c : kˣ) :
@@ -297,6 +316,14 @@ theorem normResidueOrOne_mul {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0
     normResidueOrOne_of_ord_eq_zero hf, normResidueOrOne_of_ord_eq_zero hg,
     normResidue_mul hf hg]
 
+/-- For a function of order zero at `P`, multiplication by a nonzero constant scales its local
+norm by that constant raised to the degree of the place. -/
+theorem normResidueOrOne_map_algebraMap_mul {P : Place k F} {f : Fˣ}
+    (hf : P.ord (f : F) = 0) (c : kˣ) :
+    P.normResidueOrOne (Units.map (algebraMap k F : k →* F) c * f) =
+      c ^ P.degree * P.normResidueOrOne f := by
+  rw [normResidueOrOne_mul (P.ord_algebraMap c) hf, normResidueOrOne_map_algebraMap]
+
 /-- The residue of the constant `1` has norm `1`. -/
 @[simp]
 theorem normResidue_one (P : Place k F) :
@@ -348,5 +375,45 @@ theorem normResidueOrOne_div {P : Place k F} {f g : Fˣ} (hf : P.ord (f : F) = 0
     P.normResidueOrOne (f / g) = P.normResidueOrOne f / P.normResidueOrOne g := by
   rw [div_eq_mul_inv, normResidueOrOne_mul hf (ord_inv_eq_zero hg),
     normResidueOrOne_inv, div_eq_mul_inv]
+
+/-- The residue of a finite product of local units is the product of their residues. -/
+@[simp]
+theorem residueUnit_prod {ι : Type*} (P : Place k F) (s : Finset ι) (f : ι → Fˣ)
+    (h : ∀ i ∈ s, P.ord (f i) = 0) :
+    P.residueUnit (∏ i ∈ s, f i) (ord_prod_eq_zero h) =
+      ∏ i : s, P.residueUnit (f i) (h i i.prop) := by
+  simp only [residueUnit, ← map_prod]
+  apply congrArg P.integers.unitGroupToResidueFieldUnits
+  apply P.integers.unitGroup.subtype_injective
+  simp only [map_prod, coe_unitGroupMk, Finset.prod_coe_sort]
+
+/-- The residue norm preserves finite products of local units. -/
+@[simp]
+theorem normResidue_prod {ι : Type*} (P : Place k F) (s : Finset ι) (f : ι → Fˣ)
+    (h : ∀ i ∈ s, P.ord (f i) = 0) :
+    P.normResidue (∏ i ∈ s, f i) (ord_prod_eq_zero h) =
+      ∏ i : s, P.normResidue (f i) (h i i.prop) := by
+  simp only [normResidue, residueUnit_prod P s f h, map_prod]
+
+/-- The total residue norm is multiplicative on finite products of local units. -/
+@[simp]
+theorem normResidueOrOne_prod {ι : Type*} (P : Place k F) (s : Finset ι)
+    (f : ι → Fˣ) (h : ∀ i ∈ s, P.ord (f i) = 0) :
+    P.normResidueOrOne (∏ i ∈ s, f i) = ∏ i ∈ s, P.normResidueOrOne (f i) := by
+  rw [normResidueOrOne_of_ord_eq_zero (ord_prod_eq_zero h), normResidue_prod P s f h,
+    ← Finset.prod_coe_sort s (fun i ↦ P.normResidueOrOne (f i))]
+  exact Finset.prod_congr rfl fun i _ ↦ (normResidueOrOne_of_ord_eq_zero (h i i.prop)).symm
+
+/-- Multiplying a signed product of units at `P` by a constant `c ∈ kˣ` multiplies its
+residue norm by `c ^ deg P`. -/
+theorem normResidueOrOne_map_algebraMap_mul_prod_zpow {ι : Type*} (P : Place k F)
+    (s : Finset ι) (u : ι → Fˣ) (x : ι → ℤ) (hu : ∀ i ∈ s, P.ord (u i) = 0) (c : kˣ) :
+    P.normResidueOrOne (Units.map (algebraMap k F : k →* F) c * ∏ i ∈ s, u i ^ x i) =
+      c ^ P.degree * ∏ i ∈ s, P.normResidueOrOne (u i) ^ x i := by
+  have h (i : ι) (hi : i ∈ s) : P.ord ↑(u i ^ x i) = 0 :=
+    ord_zpow_eq_zero (hu i hi) (x i)
+  rw [normResidueOrOne_mul (by simp) (ord_prod_eq_zero h), normResidueOrOne_map_algebraMap,
+    normResidueOrOne_prod P s _ h]
+  simp_rw [normResidueOrOne_zpow]
 
 end TauCeti.Place

@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
-import TauCeti.RingTheory.Localization.PrincipalIdealRing
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Flatness of scheme-theoretic images over a base with valuation ring stalks
@@ -103,14 +103,6 @@ theorem flat_imageι_comp {R K : Type u} [CommRing R]
     (toK : Y ⟶ Spec (.of K))
     (h : f ≫ g = toK ≫ Spec.map (CommRingCat.ofHom (algebraMap R K))) :
     Flat (f.imageι ≫ g) := by
-  -- The stalks of `Spec R` are localizations of `R`, so local Bezout domains.
-  have hS (s : Spec (.of R)) : ValuationRing ((Spec (.of R)).presheaf.stalk s) := by
-    let P : PrimeSpectrum R := s
-    let : Algebra R ((Spec (.of R)).presheaf.stalk s) := StructureSheaf.stalkAlgebra _ P
-    have : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk s) P.asIdeal :=
-      StructureSheaf.IsLocalization.to_stalk _ P
-    have := IsLocalization.isBezout P.asIdeal.primeCompl ((Spec (.of R)).presheaf.stalk s)
-    infer_instance
   -- The map `R → K` factors through the function field `Frac R` of `Spec R`.
   let φ : (Spec (.of R)).functionField →+* K :=
     IsFractionRing.lift (FaithfulSMul.algebraMap_injective R K)
@@ -120,7 +112,8 @@ theorem flat_imageι_comp {R K : Type u} [CommRing R]
     congr 1
     ext r
     exact IsFractionRing.lift_algebraMap (FaithfulSMul.algebraMap_injective R K) r
-  exact flat_imageι_comp_of_valuationRing hS f (toK ≫ Spec.map (CommRingCat.ofHom φ))
+  exact flat_imageι_comp_of_valuationRing (fun _ ↦ inferInstance) f
+    (toK ≫ Spec.map (CommRingCat.ofHom φ))
     (h.trans ((congrArg (toK ≫ ·) hφ).symm.trans (Category.assoc _ _ _).symm))
 
 end AlgebraicGeometry.Scheme.Hom
