@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.Algebra.Module.Submodule.Equiv
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
@@ -203,16 +204,12 @@ theorem apply_mem_range_of_coact_mem_range_lTensor (f : C →ₗc[R] D) (ψ : Co
     {m : M} (h : coact (R := R) (C := D) m ∈ LinearMap.range (f.toLinearMap.lTensor M)) :
     ψ m ∈ LinearMap.range f.toLinearMap := by
   obtain ⟨y, hy⟩ := h
-  -- Contract the first leg of the coaction of `m` with the counit of `D` after `ψ`.
-  have hψ : ψ.toLinearMap.rTensor D (coact (R := R) (C := D) m) = Coalgebra.comul (ψ m) := by
-    rw [LinearMap.rTensor_def, ψ.map_coact_apply, instSelf_coact]
-  have hm : (Coalgebra.counit (R := R) ∘ₗ ψ.toLinearMap).rTensor D (coact (R := R) (C := D) m) =
-      1 ⊗ₜ[R] ψ m := by
-    rw [LinearMap.rTensor_comp_apply, hψ, Coalgebra.rTensor_counit_comul]
+  -- The matrix coefficient of `m` against the functional `counit ∘ ψ` is `ψ m`; contract the
+  -- first leg of `y` with this functional.
   refine ⟨TensorProduct.lid R C ((Coalgebra.counit (R := R) ∘ₗ ψ.toLinearMap).rTensor C y), ?_⟩
-  rw [← hy, ← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor,
-    ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply] at hm
-  rw [← LinearMap.lid_lTensor_apply, hm, TensorProduct.lid_tmul, one_smul]
+  rw [← matrixCoefficient_counit_comp ψ m, matrixCoefficient_def, ← hy, ← LinearMap.rTensor_def,
+    ← LinearMap.lid_lTensor_apply, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
+    LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
 
 end CoalgHom
 

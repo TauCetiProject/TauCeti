@@ -28,11 +28,11 @@ semisimplicity is used: the statement holds in every characteristic.
 
 For the simple representation `L(d)` of highest weight `d`, generated inside the regular
 representation by the function `F_d = Δ_c · det ^ dₙ`, the condition says that `L(d)` consists of
-polynomial functions. More generally a function `Δ_c · det ^ e`, a product of leading principal
-minors times an integer power of the determinant, is a polynomial in the matrix entries exactly
-when its weight `c + e` has nonnegative entries; for `n ≥ 1` the power `det ^ e` is a polynomial
-exactly when `e ≥ 0`, so the inverse of the determinant is a rational function on `GLₙ` that is
-not polynomial.
+polynomial functions. Over every nonzero commutative ring a function `Δ_c · det ^ e`, a product
+of leading principal minors times an integer power of the determinant, is a polynomial in the
+matrix entries exactly when its weight `c + e` has nonnegative entries
+(`TauCeti.GeneralLinear.leadingMinorFunction_mem_range_polynomialCoordinateBialgHom_iff`); the
+generator `F_d` of `L(d)` is the case of weight `d`.
 
 A polynomial representation is homogeneous of degree `r` when the scalar matrices `t • 1` act by
 `tʳ`, equivalently when it is a comodule over the coalgebra `A(n, r)` of homogeneous polynomial
@@ -45,16 +45,12 @@ with at most `n` parts.
 
 * `TauCeti.GeneralLinear.existsUnique_matrixMonoidComodule_iff_isPolynomial_highestDominantWeight`:
   **a simple representation of `GLₙ` is polynomial exactly when its highest weight is.**
-* `TauCeti.GeneralLinear.existsUnique_comoduleFactor_homogeneousSubcoalgebra_iff_isPolynomial`:
-  a simple representation of `GLₙ` is a comodule over `A(n, r)` exactly when its highest weight
-  is polynomial of total degree `r`.
+* `existsUnique_comoduleFactor_homogeneousSubcoalgebra_iff_isPolynomial_and_sum_eq`, in the
+  namespace `TauCeti.GeneralLinear`: a simple representation of `GLₙ` is a comodule over
+  `A(n, r)` exactly when its highest weight is polynomial of total degree `r`.
 * `TauCeti.GeneralLinear.simpleSubcomodule_toSubmodule_le_range_polynomialCoordinateBialgHom_iff`:
   the simple representation `L(d)` consists of polynomial functions exactly when `d` is
   polynomial.
-* `TauCeti.GeneralLinear.leadingMinorFunction_mem_range_polynomialCoordinateBialgHom_iff`: the
-  function `Δ_c · det ^ e` is polynomial exactly when its weight is nonnegative.
-* `TauCeti.GeneralLinear.determinantGroupLike_zpow_mem_range_polynomialCoordinateBialgHom_iff`:
-  for `n ≥ 1`, the function `det ^ e` is polynomial exactly when `e ≥ 0`.
 
 ## References
 
@@ -140,7 +136,7 @@ theorem existsUnique_matrixMonoidComodule_iff_isPolynomial_highestDominantWeight
 the coaction of a simple rational representation of `GLₙ` descends, necessarily uniquely, to the
 coalgebra `A(n, r)` of homogeneous polynomial functions of degree `r` on `n × n` matrices if and
 only if its highest weight `d₁ ≥ ⋯ ≥ dₙ` has nonnegative entries and `d₁ + ⋯ + dₙ = r`. -/
-theorem existsUnique_comoduleFactor_homogeneousSubcoalgebra_iff_isPolynomial (r : ℕ) :
+theorem existsUnique_comoduleFactor_homogeneousSubcoalgebra_iff_isPolynomial_and_sum_eq (r : ℕ) :
     (∃! τ : Comodule k (MatrixMonoid.homogeneousSubcoalgebra k (Fin n) r).toSubmodule L,
       ((polynomialCoordinateBialgHom k n).toCoalgHom.toLinearMap ∘ₗ
           (MatrixMonoid.homogeneousSubcoalgebra k (Fin n) r).toSubmodule.subtype).lTensor L ∘ₗ
@@ -173,34 +169,5 @@ theorem simpleSubcomodule_toSubmodule_le_range_polynomialCoordinateBialgHom_iff
       (Subcomodule.subtype_injective _)] at h
   simp only [Subcomodule.subtype_apply, Subtype.forall] at h
   exact ⟨fun hle ↦ h.mp fun _ hv ↦ hle hv, fun hd _ hv ↦ h.mpr hd _ hv⟩
-
-/-- **The function `Δ_c · det ^ e` on `GLₙ` is polynomial exactly when its weight is
-nonnegative.** Over a field, the product of leading principal minors with exponents `m`, times
-the power `det ^ e` of the determinant for an integer `e`, is a polynomial in the matrix entries
-if and only if its weight `j ↦ ∑_{a ≥ j} mₐ + e` has nonnegative entries. -/
-theorem leadingMinorFunction_mem_range_polynomialCoordinateBialgHom_iff (m : Fin n → ℕ) (e : ℤ) :
-    leadingMinorFunction k m e ∈
-        LinearMap.range (polynomialCoordinateBialgHom k n).toCoalgHom.toLinearMap ↔
-      ∀ i, 0 ≤ (leadingMinorWeight m i : ℤ) + e := by
-  -- The function generates the simple representation `L(d)` of its weight `d`.
-  let d : DominantWeight n := ⟨fun i ↦ (leadingMinorWeight m i : ℤ) + e, fun i j hij ↦
-    add_le_add_left (Int.ofNat_le.mpr (antitone_leadingMinorWeight m hij)) e⟩
-  rw [← DominantWeight.isPolynomial_def d,
-    ← simpleSubcomodule_toSubmodule_le_range_polynomialCoordinateBialgHom_iff k d]
-  exact ⟨simpleSubcomodule_toSubmodule_le_range_polynomialCoordinateBialgHom k d fun _ ↦ rfl,
-    fun h ↦ h (leadingMinorFunction_mem_simpleSubcomodule k d fun _ ↦ rfl)⟩
-
-/-- **The powers of the determinant that are polynomial functions.** Over a field and for
-`n ≥ 1`, the function `det ^ e` on `GLₙ`, for an integer `e`, is a polynomial in the matrix
-entries if and only if `e ≥ 0`: the inverse of the determinant is not a polynomial. -/
-theorem determinantGroupLike_zpow_mem_range_polynomialCoordinateBialgHom_iff [NeZero n] (e : ℤ) :
-    ((determinantGroupLike k n ^ e : GroupLike k (coordinateHopfAlgebra k n)) :
-        coordinateHopfAlgebra k n) ∈
-        LinearMap.range (polynomialCoordinateBialgHom k n).toCoalgHom.toLinearMap ↔
-      0 ≤ e := by
-  have h := leadingMinorFunction_mem_range_polynomialCoordinateBialgHom_iff k (0 : Fin n → ℕ) e
-  rw [leadingMinorFunction_def, leadingMinorProd_zero, map_one, map_one, one_mul] at h
-  rw [h]
-  simp
 
 end TauCeti.GeneralLinear
