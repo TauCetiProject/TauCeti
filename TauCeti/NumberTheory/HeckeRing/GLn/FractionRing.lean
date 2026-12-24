@@ -45,7 +45,8 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.integralGL R K ι`: the subgroup `GL_ι(R)` of `GL_ι(K)`.
 * `HeckeRing.GLn.integralGLResidue R K ι`: for a local ring `R` with residue field `k` and
   injective `algebraMap R K`, the reduction `GL_ι(R) → GL_ι(k)` on `integralGL R K ι`, which is
-  surjective (`HeckeRing.GLn.integralGLResidue_surjective`).
+  surjective (`HeckeRing.GLn.integralGLResidue_surjective`) and natural in `R ⊆ K`
+  (`HeckeRing.GLn.integralGLResidue_map_of_comp`).
 
 ## Main results
 
@@ -235,6 +236,39 @@ theorem integralGLResidue_surjective : Function.Surjective (integralGLResidue R 
     (MulEquiv.surjective _)
 
 end Residue
+
+section Map
+
+variable {R' K' : Type*} [CommRing R'] [CommRing K'] [Algebra R' K'] {φ : R →+* R'}
+  {ψ : K →+* K'} (h : ψ.comp (algebraMap R K) = (algebraMap R' K').comp φ)
+include h
+
+/-- A ring homomorphism `ψ : K →+* K'` restricting to `φ : R →+* R'` maps `GL_ι(R)` into
+`GL_ι(R')`. -/
+theorem map_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
+    GeneralLinearGroup.map ψ g ∈ integralGL R' K' ι := by
+  obtain ⟨k, rfl⟩ := hg
+  refine ⟨GeneralLinearGroup.map φ k, GeneralLinearGroup.ext fun i j ↦ ?_⟩
+  simp only [GeneralLinearGroup.map_apply, ← RingHom.comp_apply, h]
+
+/-- **Naturality of the reduction.** For a local homomorphism `φ : R →+* R'` of local rings and
+`ψ : K →+* K'` restricting to it, the reduction in `GL_ι(k')` of the image under `ψ` of
+`g ∈ GL_ι(R)` is the image of the reduction of `g` under the residue map `k → k'`. -/
+theorem integralGLResidue_map_of_comp [IsLocalRing R] [FaithfulSMul R K] [IsLocalRing R']
+    [FaithfulSMul R' K'] [IsLocalHom φ] (g : integralGL R K ι) :
+    integralGLResidue R' K' ι ⟨GeneralLinearGroup.map ψ g, map_mem_integralGL h g.property⟩ =
+      GeneralLinearGroup.map (IsLocalRing.ResidueField.map φ) (integralGLResidue R K ι g) := by
+  obtain ⟨_, k, rfl⟩ := g
+  have hk : (⟨GeneralLinearGroup.map ψ (GeneralLinearGroup.map (algebraMap R K) k),
+      map_mem_integralGL h ⟨k, rfl⟩⟩ : integralGL R' K' ι) =
+      ⟨GeneralLinearGroup.map (algebraMap R' K') (GeneralLinearGroup.map φ k), _, rfl⟩ :=
+    Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by
+      simp only [GeneralLinearGroup.map_apply, ← RingHom.comp_apply, h]
+  rw [hk, integralGLResidue_map, integralGLResidue_map]
+  refine GeneralLinearGroup.ext fun i j ↦ ?_
+  simp only [GeneralLinearGroup.map_apply, IsLocalRing.ResidueField.map_residue]
+
+end Map
 
 section Commensurator
 
