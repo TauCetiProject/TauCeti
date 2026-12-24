@@ -60,8 +60,13 @@ using ordinary integers.
   `𝔾ₘ`.
 * `TauCeti.DiagonalizableGroup.multiplicativeGroupSchemePointsAlgΓMulEquiv`: points of `𝔾ₘ` on
   an arbitrary scheme `T` over `Spec R` are the units of `Γ(T, 𝒪_T)`, naturally in `T`.
+* `TauCeti.DiagonalizableGroup.groupSchemeIsoSpec`: the underlying scheme of `D(G)` is the
+  spectrum of `R[G]`.
 * `TauCeti.DiagonalizableGroup.groupSchemeMap_powMonoidHom`: the `n`-th power map of `G` induces
   the `n`-th power map of `D(G)`.
+* `TauCeti.DiagonalizableGroup.groupSchemeMap_mul` and
+  `TauCeti.DiagonalizableGroup.groupSchemeMap_one`: products and the trivial homomorphism of
+  character groups induce pointwise products and the trivial morphism.
 * `TauCeti.DiagonalizableGroup.characterGroupSchemeMap` and
   `TauCeti.DiagonalizableGroup.cocharacterGroupSchemeMap`: scheme-level characters and
   cocharacters.
@@ -110,8 +115,9 @@ private noncomputable def hopfSpecIsoSpec (G : FGCommGrpCat.{u}) :
   (Grp.forget _).mapIso
     (eqToIso (hopfSpec_obj_eq_asOver R (coordinateRing R G).obj))
 
-/-- The composite identification of the named diagonalizable group with its relative spectrum. -/
-private noncomputable def groupSchemeIsoSpec (G : FGCommGrpCat.{u}) :
+/-- The identification of the underlying scheme over `Spec R` of the diagonalizable group scheme
+`D(G)` with the spectrum of the group algebra `R[G]`. -/
+noncomputable def groupSchemeIsoSpec (G : FGCommGrpCat.{u}) :
     (groupScheme R G).X ≅
       (Spec (CommRingCat.of (MonoidAlgebra R G))).asOver (Spec (CommRingCat.of R)) :=
   groupSchemeIsoHopfSpec (R := R) G ≪≫ hopfSpecIsoSpec (R := R) G
@@ -601,6 +607,30 @@ theorem groupSchemeMap_powMonoidHom (G : FGCommGrpCat.{u}) (n : ℕ) :
   apply (schemePointsMulEquiv (R := R) (A := MonoidAlgebra R G) G).injective
   rw [schemePointsMulEquiv_groupSchemeMap, map_pow]
   ext g
+  simp
+
+/-- The pointwise product of two homomorphisms of character groups induces the pointwise product
+of the induced morphisms of diagonalizable group schemes. -/
+theorem groupSchemeMap_mul {G H : FGCommGrpCat.{u}} (f g : G →* H) :
+    (groupSchemeMap R (FGCommGrpCat.ofHom (f * g))).hom.hom =
+      (groupSchemeMap R (FGCommGrpCat.ofHom f)).hom.hom *
+        (groupSchemeMap R (FGCommGrpCat.ofHom g)).hom.hom := by
+  -- compare the characters of the universal point, with values in `R[H]`
+  rw [← cancel_epi (groupSchemeIsoSpec (R := R) H).inv, MonObj.comp_mul]
+  apply (schemePointsMulEquiv (R := R) (A := MonoidAlgebra R H) G).injective
+  rw [map_mul, schemePointsMulEquiv_groupSchemeMap, schemePointsMulEquiv_groupSchemeMap,
+    schemePointsMulEquiv_groupSchemeMap]
+  ext x
+  simp
+
+/-- The trivial homomorphism of character groups induces the trivial morphism of diagonalizable
+group schemes. -/
+theorem groupSchemeMap_one {G H : FGCommGrpCat.{u}} :
+    (groupSchemeMap R (FGCommGrpCat.ofHom (1 : G →* H))).hom.hom = 1 := by
+  rw [← cancel_epi (groupSchemeIsoSpec (R := R) H).inv, MonObj.comp_one]
+  apply (schemePointsMulEquiv (R := R) (A := MonoidAlgebra R H) G).injective
+  rw [map_one, schemePointsMulEquiv_groupSchemeMap]
+  ext x
   simp
 
 /-- A group element `g : G`, viewed as a character of `D(G)`, gives the group-scheme
