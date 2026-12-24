@@ -459,6 +459,14 @@ theorem lintegral_domain_eq_sum (f : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) 
     ∫⁻ x in M.domain, f x = ∑ i, ∫⁻ x in (M.cell i).closedInterior, f x := by
   rw [M.restrict_domain, lintegral_sum_measure, tsum_fintype]
 
+/-- In positive dimension, the integral over the open mesh domain is the sum of the integrals over
+the closed cells. -/
+theorem setIntegral_domainOpens_eq_sum {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ (Fin d) → F} (hf : IntegrableOn f M.domainOpens) :
+    ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
+  rw [IntegrableOn, M.restrict_domainOpens, M.restrict_domain] at hf
+  rw [M.restrict_domainOpens, M.restrict_domain, integral_sum_measure hf, tsum_fintype]
+
 end SimplicialMesh
 
 end TauCeti

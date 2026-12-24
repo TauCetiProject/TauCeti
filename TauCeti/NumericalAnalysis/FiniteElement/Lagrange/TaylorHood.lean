@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.Analysis.Sobolev.W1p.DivergenceFree
-import TauCeti.Analysis.Sobolev.W1p.Extension
-import TauCeti.LinearAlgebra.AffineSpace.Basis
+import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.NumericalAnalysis.FiniteElement.AffineScaling
 
@@ -60,58 +58,7 @@ open scoped ENNReal Gradient InnerProductSpace
 
 namespace TauCeti
 
-/-- Finitely many vectors `eₖ` being given, the values of a linear form on any spanning subfamily
-control its norm, with a constant independent of the subfamily. -/
-private theorem exists_sq_opNorm_le_sum_sq {κ F : Type*} [Finite κ] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] (e : κ → F) :
-    ∃ C : ℝ, 0 < C ∧ ∀ s : Finset κ, Submodule.span ℝ (e '' s) = ⊤ → ∀ D : F →L[ℝ] ℝ,
-      ‖D‖ ^ 2 ≤ C * ∑ k ∈ s, D (e k) ^ 2 := by
-  classical
-  have := Fintype.ofFinite κ
-  have h (s : Finset κ) : ∃ C : ℝ, 0 ≤ C ∧ (Submodule.span ℝ (e '' s) = ⊤ → ∀ D : F →L[ℝ] ℝ,
-      ‖D‖ ^ 2 ≤ C * ∑ k ∈ s, D (e k) ^ 2) := by
-    by_cases hs : Submodule.span ℝ (e '' s) = ⊤
-    swap
-    · exact ⟨0, le_rfl, fun h ↦ (hs h).elim⟩
-    let T : (F →L[ℝ] ℝ) →ₗ[ℝ] (EuclideanSpace ℝ s) :=
-      { toFun D := WithLp.toLp 2 fun k ↦ D (e k)
-        map_add' D D' := by ext; simp
-        map_smul' c D := by ext; simp }
-    have hT : LinearMap.ker T = ⊥ := by
-      refine LinearMap.ker_eq_bot'.2 fun D hD ↦ ContinuousLinearMap.coe_injective ?_
-      refine LinearMap.ext_on hs ?_
-      rintro _ ⟨k, hk, rfl⟩
-      simpa [T] using congrFun (congrArg WithLp.ofLp hD) ⟨k, hk⟩
-    obtain ⟨K, -, hK⟩ := T.exists_antilipschitzWith hT
-    refine ⟨(K : ℝ) ^ 2, by positivity, fun _ D ↦ ?_⟩
-    have hD : ‖D‖ ≤ K * ‖T D‖ := by simpa using hK.le_mul_dist D 0
-    calc ‖D‖ ^ 2 ≤ (K * ‖T D‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hD 2
-      _ = K ^ 2 * ∑ k ∈ s, D (e k) ^ 2 := by
-        rw [mul_pow, EuclideanSpace.real_norm_sq_eq, ← Finset.sum_coe_sort s]
-        simp [T]
-  choose C hC hCs using h
-  refine ⟨∑ s, C s + 1, by positivity [Finset.sum_nonneg fun s (_ : s ∈ Finset.univ) ↦ hC s],
-    fun s hs D ↦ (hCs s hs D).trans ?_⟩
-  refine mul_le_mul_of_nonneg_right ?_ (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
-  linarith [Finset.single_le_sum (fun s _ ↦ hC s) (Finset.mem_univ s)]
-
 variable {d : ℕ}
-
-/-- The cell map carries the vertices of the reference simplex to those of the cell. -/
-private theorem cellMap_refSimplex_points (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
-    (a : Fin (d + 1)) : K.cellMap ((refSimplex d).points a) = K.points a := by
-  have h := (refSimplex d).map_points K.cellMap K.cellMap_injective
-  rw [K.refSimplex_map_cellMap] at h
-  exact (congrFun h a).symm
-
-/-- The cell map transports the barycentric coordinates of the reference simplex to those of the
-cell. -/
-private theorem coord_cellMap (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d)
-    (hK : affineSpan ℝ (range K.points) = ⊤)
-    (hR : affineSpan ℝ (range (refSimplex d).points) = ⊤) (a : Fin (d + 1))
-    (x : EuclideanSpace ℝ (Fin d)) :
-    (K.affineBasis hK).coord a (K.cellMap x) = ((refSimplex d).affineBasis hR).coord a x := by
-  exact AffineBasis.coord_apply_of_forall_apply_eq _ _ (by simp [cellMap_refSimplex_points]) a x
 
 /-- On a cell with `h_K ≤ σ ρ_K`, the values of a linear form on the vectors along a spanning set of
 edges control `h_K` times its norm. -/
@@ -122,15 +69,15 @@ private theorem exists_sq_cellDiam_mul_sq_opNorm_le [NeZero d] (σ : ℝ) :
         K.points e.1 - K.points e.2) '' s) = ⊤ →
       ∀ D : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ,
         K.cellDiam ^ 2 * ‖D‖ ^ 2 ≤ C * ∑ e ∈ s, D (K.points e.1 - K.points e.2) ^ 2 := by
-  obtain ⟨C, hC, hCs⟩ := exists_sq_opNorm_le_sum_sq fun e : Fin (d + 1) × Fin (d + 1) ↦
-    (refSimplex d).points e.1 - (refSimplex d).points e.2
+  obtain ⟨C, hC, hCs⟩ := exists_sq_opNorm_le_mul_sum_sq (𝕜 := ℝ) (G := ℝ)
+    fun e : Fin (d + 1) × Fin (d + 1) ↦ (refSimplex d).points e.1 - (refSimplex d).points e.2
   let δ := 4 * Metric.diam (fullSimplex d) * σ
   refine ⟨(δ ^ 2 + 1) * C, by positivity, fun K hK s hs D ↦ ?_⟩
   have hJ (e : Fin (d + 1) × Fin (d + 1)) :
       K.cellJacobian ((refSimplex d).points e.1 - (refSimplex d).points e.2) =
         K.points e.1 - K.points e.2 := by
     rw [Simplex.cellJacobian_apply, ← vsub_eq_sub, AffineMap.linear_apply_vsub,
-      cellMap_refSimplex_points, cellMap_refSimplex_points, vsub_eq_sub]
+      Simplex.cellMap_refSimplex_points, Simplex.cellMap_refSimplex_points, vsub_eq_sub]
   have hs' : Submodule.span ℝ ((fun e : Fin (d + 1) × Fin (d + 1) ↦
       (refSimplex d).points e.1 - (refSimplex d).points e.2) '' s) = ⊤ := by
     have h := congrArg (Submodule.map K.cellJacobian.symm.toLinearEquiv.toLinearMap) hs
@@ -157,20 +104,9 @@ private theorem exists_sq_cellDiam_mul_sq_opNorm_le [NeZero d] (σ : ℝ) :
         nlinarith [sq_nonneg ‖D.comp K.cellJacobian.toContinuousLinearMap‖]
     _ ≤ (δ ^ 2 + 1) * (C * ∑ e ∈ s, D (K.points e.1 - K.points e.2) ^ 2) := by
         refine mul_le_mul_of_nonneg_left (h.trans_eq ?_) (by positivity)
-        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hJ]
+        simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, hJ,
+          Real.norm_eq_abs, sq_abs]
     _ = _ := (mul_assoc ..).symm
-
-/-- The change of variables from a cell to the reference simplex. -/
-private theorem setIntegral_closedInterior_eq_abs_det_mul
-    (K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (f : EuclideanSpace ℝ (Fin d) → ℝ) :
-    ∫ x in K.closedInterior, f x = |K.cellJacobian.toContinuousLinearMap.det| *
-      ∫ x in fullSimplex d, f (K.cellMap x) := by
-  rw [← K.cellMap_image_fullSimplex, integral_image_eq_integral_abs_det_fderiv_smul volume
-    (isCompact_fullSimplex d).measurableSet (f' := fun _ ↦ K.cellJacobian.toContinuousLinearMap)
-    (fun x _ ↦ ?_) K.cellMap_injective.injOn]
-  · simp [integral_const_mul]
-  · rw [K.coe_cellMap_eq_comp]
-    exact (K.cellJacobian.hasFDerivAt.add_const (K.points 0)).hasFDerivWithinAt
 
 /-- The integral over a cell of a product of two barycentric coordinates is at least a fixed
 multiple of the volume of the cell. -/
@@ -207,10 +143,10 @@ private theorem exists_mul_volume_le_setIntegral_coord_mul_coord [NeZero d] :
   have hV : 0 < volume.real (fullSimplex d) := by
     simpa using hpos (continuous_const (y := (1 : ℝ))) (fun _ _ ↦ zero_le_one) fun _ _ ↦ one_pos
   refine ⟨I p.1 p.2 / volume.real (fullSimplex d), div_pos (hI _ _) hV, fun K hK a b ↦ ?_⟩
-  have h1 := setIntegral_closedInterior_eq_abs_det_mul K fun _ ↦ 1
+  have h1 := K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
   simp only [setIntegral_const, smul_eq_mul, mul_one] at h1
-  rw [setIntegral_closedInterior_eq_abs_det_mul, h1]
-  simp only [coord_cellMap K hK hR]
+  rw [K.setIntegral_closedInterior_eq, h1, smul_eq_mul]
+  simp only [K.coord_cellMap hK]
   calc _ = |K.cellJacobian.toContinuousLinearMap.det| * I p.1 p.2 := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left (hp (a, b) (Finset.mem_univ _)) (abs_nonneg _)
 
@@ -255,11 +191,6 @@ private theorem exists_mul_le_setIntegral_edgeForm [NeZero d] (σ : ℝ) :
     _ ≤ _ := Finset.sum_le_sum fun e _ ↦
         mul_le_mul_of_nonneg_left (hms K hK e.1 e.2) (sq_nonneg _)
 
-/-- An affine function has its linear part as derivative. -/
-private theorem hasFDerivAt_affineMap (A : EuclideanSpace ℝ (Fin d) →ᵃ[ℝ] ℝ)
-    (x : EuclideanSpace ℝ (Fin d)) : HasFDerivAt A A.linear.toContinuousLinearMap x :=
-  ContinuousAffineMap.hasFDerivAt ⟨A, A.continuous_of_finiteDimensional⟩
-
 /-- The gradient of `∑ₐ ∑_b cₐ_b λₐ λ_b` in the interior of a cell is at most
 `2 (d + 1)² ρ_K⁻¹ max |cₐ_b|`. -/
 private theorem norm_gradient_le_of_eqOn_sum_coord_mul_coord [NeZero d]
@@ -271,12 +202,14 @@ private theorem norm_gradient_le_of_eqOn_sum_coord_mul_coord [NeZero d]
     {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ interior K.closedInterior) :
     ‖∇ f x‖ ≤ 2 * (d + 1) ^ 2 * B * K.cellInball⁻¹ := by
   let l := (K.affineBasis hK).coord
+  have hl (a : Fin (d + 1)) : HasFDerivAt (l a) (l a).linear.toContinuousLinearMap x :=
+    ContinuousAffineMap.hasFDerivAt ⟨l a, (l a).continuous_of_finiteDimensional⟩
   have hd : HasFDerivAt f (∑ a, ∑ b, c a b • (l a x • (l b).linear.toContinuousLinearMap +
       l b x • (l a).linear.toContinuousLinearMap)) x := by
     refine HasFDerivAt.congr_of_eventuallyEq ?_
       (Filter.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 hx) hf)
     exact HasFDerivAt.fun_sum fun a _ ↦ HasFDerivAt.fun_sum fun b _ ↦
-      ((hasFDerivAt_affineMap (l a) x).mul (hasFDerivAt_affineMap (l b) x)).const_mul (c a b)
+      ((hl a).mul (hl b)).const_mul (c a b)
   have hx0 := (K.mem_closedInterior_iff_coord_nonneg hK).1 (interior_subset hx)
   have hx1 (a : Fin (d + 1)) : ‖l a x‖ ≤ 1 := by
     rw [Real.norm_of_nonneg (hx0 a), ← (K.affineBasis hK).sum_coord_apply_eq_one x]
@@ -309,16 +242,6 @@ private theorem image_internalEdgePairs (i : Fin M.numCells) :
   ext w
   simp [internalEdgePairs, mem_internalEdgeVectors]
 
-/-- A property that holds almost everywhere on the open mesh domain holds almost everywhere on each
-closed cell, where moreover almost every point is interior. -/
-private theorem ae_restrict_cell {i : Fin M.numCells} {P : EuclideanSpace ℝ (Fin d) → Prop}
-    (h : ∀ᵐ x ∂volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))), P x) :
-    ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior,
-      x ∈ interior (M.cell i).closedInterior ∧ P x := by
-  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
-  exact (ae_restrict_mem isOpen_interior.measurableSet).and
-    (ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) h)
-
 /-- On every cell the weak gradient of a piecewise affine Sobolev function `q` is a constant `g`,
 which gives the increments of the continuous representative `Q` of `q`. -/
 private theorem exists_const_gradient {q : W1p volume M.domainOpens 2}
@@ -336,8 +259,11 @@ private theorem exists_const_gradient {q : W1p volume M.domainOpens 2}
   let g := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin d))).symm
     A.linear.toContinuousLinearMap
   have hA (x : EuclideanSpace ℝ (Fin d)) : ∇ A x = g := by
-    rw [gradient, (hasFDerivAt_affineMap A x).fderiv]
-  refine ⟨g, (M.ae_restrict_cell hg).mono fun x hx ↦ ?_, fun x hx y hy ↦ ?_⟩
+    have h : HasFDerivAt A A.linear.toContinuousLinearMap x :=
+      ContinuousAffineMap.hasFDerivAt ⟨A, A.continuous_of_finiteDimensional⟩
+    rw [gradient, h.fderiv]
+  refine ⟨g, (((M.cell i).convex_closedInterior.ae_restrict_mem_interior volume).and
+    (M.ae_restrict_domainOpens_iff.1 hg i)).mono fun x hx ↦ ?_, fun x hx y hy ↦ ?_⟩
   · rw [hx.2, (hQr.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 hx.1)).gradient_eq, hA]
   · rw [hQr hx, hQr hy, InnerProductSpace.toDual_symm_apply, LinearMap.coe_toContinuousLinearMap',
       ← vsub_eq_sub, ← AffineMap.linear_apply_vsub, vsub_eq_sub]
@@ -431,8 +357,9 @@ private theorem exists_edgeField [NeZero d] {σ t : ℝ} (ht : 0 ≤ t)
     M.mem_lagrangeSubmoduleW1p_iff.2 ⟨f l, hf l, hv l⟩, fun i g hg ↦ ?_⟩
   have hgp (a b : Fin (d + 1)) := hg _ ((M.cell i).point_mem_closedInterior a) _
     ((M.cell i).point_mem_closedInterior b)
+  have hint := (M.cell i).convex_closedInterior.ae_restrict_mem_interior volume
   refine ⟨fun hσ l ↦ ?_, ?_⟩
-  · refine (M.ae_restrict_cell (hv' l)).mono fun x hx ↦ ?_
+  · refine (hint.and (M.ae_restrict_domainOpens_iff.1 (hv' l) i)).mono fun x hx ↦ ?_
     rw [hx.2]
     have hc (a b : Fin (d + 1)) :
         |M.edgeCoeff t Q l ((M.cell i).points a) ((M.cell i).points b)| ≤
@@ -450,8 +377,9 @@ private theorem exists_edgeField [NeZero d] {σ t : ℝ} (ht : 0 ≤ t)
           ((M.cell i).cellDiam * (M.cell i).cellInball⁻¹) := by ring
       _ ≤ 2 * (d + 1) ^ 2 * t * ((M.cell i).cellDiam * ‖g‖) * σ := by gcongr
       _ = _ := by ring
-  · refine (ae_all_iff.2 fun l ↦ M.ae_restrict_cell (i := i) (hv l)).mono fun x hx ↦ ?_
-    simp only [fun l ↦ (hx l).2.trans (hfG l i x (interior_subset (hx l).1)), Finset.mul_sum,
+  · refine (hint.and (ae_all_iff.2 fun l ↦ M.ae_restrict_domainOpens_iff.1 (hv l) i)).mono
+      fun x hx ↦ ?_
+    simp only [fun l ↦ (hx.2 l).trans (hfG l i x (interior_subset hx.1)), Finset.mul_sum,
       edgeForm, internalEdgePairs]
     rw [Finset.sum_comm, Finset.sum_filter, Fintype.sum_prod_type, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -460,44 +388,6 @@ private theorem exists_edgeField [NeZero d] {σ t : ℝ} (ht : 0 ≤ t)
     simp only [← mul_assoc, ← Finset.sum_mul]
     rw [M.sum_mul_edgeCoeff t (hgp a b)]
     split_ifs <;> simp_all [mul_assoc]
-
-/-- Integration by parts for `∫ (div v) q`, with the integrability of the resulting integrand. -/
-private theorem setIntegral_sum_gradient_mul_value {v : Fin d → W1p0 volume M.domainOpens 2}
-    (q : W1p volume M.domainOpens 2) :
-    IntegrableOn (fun x ↦ ∑ l, W1p.gradient q x l *
-        W1p.value (v l : W1p volume M.domainOpens 2) x) M.domainOpens volume ∧
-      ∫ x in M.domainOpens, (∑ l, W1p.gradient (v l : W1p volume M.domainOpens 2) x l) *
-          W1p.value q x =
-        -∫ x in M.domainOpens, ∑ l, W1p.gradient q x l *
-          W1p.value (v l : W1p volume M.domainOpens 2) x := by
-  have hint (u w : W1p volume M.domainOpens 2) (l : Fin d) :
-      Integrable (fun x ↦ W1p.gradient u x l * W1p.value w x)
-        (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) := by
-    simpa [EuclideanSpace.inner_single_right, Pi.mul_def] using
-      ((Lp.memLp (W1p.gradient u)).inner_const
-        (EuclideanSpace.single l (1 : ℝ))).integrable_mul (Lp.memLp (W1p.value w))
-  refine ⟨integrable_finsetSum _ fun l _ ↦ hint q (v l) l, ?_⟩
-  have hΩ : Bornology.IsBounded (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) :=
-    M.isCompact_domain.isBounded.subset M.domainOpens_subset_domain
-  simp only [Finset.sum_mul]
-  rw [integral_finsetSum _ fun l _ ↦ hint (v l) q l,
-    integral_finsetSum _ fun l _ ↦ hint q (v l) l, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun l _ ↦ eq_neg_of_add_eq_zero_left ?_
-  have : IsFiniteMeasure (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) :=
-    isFiniteMeasure_restrict.2 hΩ.measure_lt_top.ne
-  have h :=
-    W1p.setIntegral_value_mul_inner_gradient_add_setIntegral_inner_gradient_mul_value_eq_zero
-    (σ := fun _ ↦ EuclideanSpace.single l (1 : ℝ)) (memLp_const _) (fun ψ ↦ by
-      simpa only [real_inner_comm] using W1p0.setIntegral_inner_gradient_eq_zero hΩ ψ
-        (EuclideanSpace.single l (1 : ℝ))) q (v l)
-  simpa [EuclideanSpace.inner_single_left, mul_comm] using h
-
-/-- An integral over the open mesh domain is the sum of the integrals over the cells. -/
-private theorem setIntegral_domainOpens_eq [NeZero d] {f : EuclideanSpace ℝ (Fin d) → ℝ}
-    (hf : IntegrableOn f M.domainOpens volume) :
-    ∫ x in M.domainOpens, f x = ∑ i, ∫ x in (M.cell i).closedInterior, f x := by
-  rw [IntegrableOn, M.restrict_domainOpens, M.restrict_domain] at hf
-  rw [M.restrict_domainOpens, M.restrict_domain, integral_sum_measure hf, tsum_fintype]
 
 /-- Pointwise bounds on the gradients of the velocity components on a cell give the bound on the
 integral of the sum of their squares. -/
@@ -534,8 +424,9 @@ private theorem mul_sum_le_setIntegral_div_mul_value [NeZero d] {β t : ℝ} (ht
         (‖g i‖ ^ 2 * volume.real (M.cell i).closedInterior) ≤
       ∫ x in M.domainOpens,
         (∑ l, W1p.gradient (v l : W1p volume M.domainOpens 2) x l) * W1p.value q x := by
-  obtain ⟨hint, hibp⟩ := M.setIntegral_sum_gradient_mul_value (v := v) q
-  rw [hibp, M.setIntegral_domainOpens_eq hint, ← Finset.sum_neg_distrib, Finset.mul_sum]
+  rw [W1p.setIntegral_sum_gradient_mul_value_eq_neg, M.setIntegral_domainOpens_eq_sum
+    (W1p.integrable_sum_gradient_mul_value q fun l ↦ (v l : W1p volume M.domainOpens 2)),
+    ← Finset.sum_neg_distrib, Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
   have h : ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior,
       ∑ l, W1p.gradient q x l * W1p.value (v l : W1p volume M.domainOpens 2) x =
@@ -622,7 +513,7 @@ theorem exists_taylorHood_lift [NeZero d] (σ : ℝ) :
       ∑ i, ∫ x in (M.cell i).closedInterior,
         ‖W1p.gradient (v l : W1p volume M.domainOpens 2) x‖ ^ 2 := by
     rw [Lp.norm_sq_eq_integral_of_ae_eq .rfl]
-    exact M.setIntegral_domainOpens_eq ((Lp.memLp _).integrable_norm_pow two_ne_zero)
+    exact M.setIntegral_domainOpens_eq_sum ((Lp.memLp _).integrable_norm_pow two_ne_zero)
   simp only [hl]
   rw [Finset.sum_comm]
   exact Finset.sum_le_sum fun i _ ↦ hcell i

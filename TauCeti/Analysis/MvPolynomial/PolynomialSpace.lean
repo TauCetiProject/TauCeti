@@ -14,7 +14,7 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Jacobian
 
@@ -559,23 +559,12 @@ theorem fderiv_apply_mem_polynomialsDegLE {ι : Type*} [Finite ι] {m : ℕ}
 /-- Polynomial functions of degree at most one are exactly the affine functions. -/
 theorem mem_polynomialsDegLE_one_iff {ι : Type*} [Finite ι] {f : EuclideanSpace ℝ ι → ℝ} :
     f ∈ polynomialsDegLE ι 1 ↔ ∃ g : EuclideanSpace ℝ ι →ᵃ[ℝ] ℝ, ⇑g = f := by
+  classical
   refine ⟨fun hf ↦ ?_, fun ⟨g, hg⟩ ↦ hg ▸ g.coe_mem_polynomialsDegLE⟩
   let := Fintype.ofFinite ι
-  have hd : Differentiable ℝ f := (contDiff_of_mem_polynomialsDegLE (n := 1) hf).differentiable
-    one_ne_zero
-  have hconst (x : EuclideanSpace ℝ ι) : fderiv ℝ f x = fderiv ℝ f 0 := by
-    ext v
-    obtain ⟨c, hc⟩ := (mem_polynomialsDegLE_zero_iff ι).1 (fderiv_apply_mem_polynomialsDegLE hf v)
-    exact (congrFun hc x).trans (congrFun hc 0).symm
-  refine ⟨(fderiv ℝ f 0).toLinearMap.toAffineMap + AffineMap.const ℝ _ (f 0), funext fun x ↦ ?_⟩
-  have h := is_const_of_fderiv_eq_zero (𝕜 := ℝ) (f := fun y ↦ f y - fderiv ℝ f 0 y)
-    (hd.sub (fderiv ℝ f 0).differentiable) (fun y ↦ by
-      rw [fderiv_fun_sub (hd y) (fderiv ℝ f 0).differentiableAt, hconst y]
-      simp) x 0
-  simp only [map_zero, sub_zero] at h
-  simp only [FunLike.coe_add, Pi.add_apply, LinearMap.coe_toAffineMap, AffineMap.const_apply,
-    ContinuousLinearMap.coe_coe]
-  linarith
+  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff ι).1 hf
+  obtain ⟨ℓ, rfl⟩ := AffineMap.exists_toMvPolynomial_eq_of_totalDegree_le_one hp
+  exact ⟨ℓ.comp (WithLp.linearEquiv 2 ℝ (ι → ℝ)).toLinearMap.toAffineMap, by ext; simp⟩
 
 /-- Every iterated Fréchet derivative of order strictly above `m` vanishes on
 `polynomialsDegLE ι m`. -/

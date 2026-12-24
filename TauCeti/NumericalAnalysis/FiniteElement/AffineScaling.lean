@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
@@ -37,7 +39,8 @@ cell. This file collects the facts with which estimates are transferred between 
 * the bound `ρ_K⁻¹` on the gradients of the barycentric coordinates
   (`Affine.Simplex.norm_linear_coord_le`);
 * the change of variables `‖g ∘ F_K‖_{Lᵖ(K̂)} = |det J_K|^(-1/p) ‖g‖_{Lᵖ(K)}` for every function
-  `g` (`Affine.Simplex.eLpNorm_comp_cellMap`), and its inverse form;
+  `g` (`Affine.Simplex.eLpNorm_comp_cellMap`), its inverse form, and that for integrals,
+  `∫_K g = |det J_K| ∫_K̂ g ∘ F_K` (`Affine.Simplex.setIntegral_closedInterior_eq`);
 * the comparison of iterated derivatives, `‖Dⁱ(v ∘ F_K)(x)‖ ≤ ‖J_K‖ⁱ ‖Dⁱ v (F_K x)‖` and
   `‖Dⁱ v (F_K x)‖ ≤ ‖J_K⁻¹‖ⁱ ‖Dⁱ(v ∘ F_K)(x)‖`, for every function `v`.
 
@@ -325,6 +328,19 @@ theorem eLpNorm_restrict_closedInterior_eq {G : Type*} [TopologicalSpace G] [Con
       ← abs_mul, mul_inv_cancel₀ hdet]
     simp
   rw [eLpNorm_comp_cellMap, ← mul_assoc, h1, one_mul]
+
+/-- **Change of variables on a cell** for integrals: the integral of any function `g` over the
+closed cell is `|det J_K|` times the integral of `g ∘ F_K` over the reference simplex. -/
+theorem setIntegral_closedInterior_eq {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (g : EuclideanSpace ℝ (Fin n) → G) :
+    ∫ x in K.closedInterior, g x =
+      |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| •
+        ∫ x in fullSimplex n, g (K.cellMap x) := by
+  rw [← K.cellMap_image_fullSimplex, integral_image_eq_integral_abs_det_fderiv_smul volume
+    (isCompact_fullSimplex n).measurableSet (f' := fun _ ↦ K.cellJacobian.toContinuousLinearMap)
+    (fun x _ ↦ ?_) K.cellMap_injective.injOn, integral_smul]
+  rw [K.coe_cellMap_eq_comp]
+  exact (K.cellJacobian.hasFDerivAt.add_const (K.points 0)).hasFDerivWithinAt
 
 /-- Composing with the cell map is translating by `v₀`, then composing with the Jacobian. -/
 theorem comp_cellJacobian_eq_comp_cellMap {F : Type*} (v : EuclideanSpace ℝ (Fin n) → F) :
