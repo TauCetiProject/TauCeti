@@ -38,7 +38,7 @@ open scoped BoundedContinuousFunction ENNReal Topology
 
 namespace TauCeti.Examples.GaltonWatsonSurvivalLocalLimit
 
-open GaltonWatsonConditionedTree (binary)
+open GaltonWatsonConditionedTree (binary offspringMean_binary)
 open KestenTree
 
 -- With offspring law `½ δ₀ + ½ δ₂`, given that generation `n` is not empty, the truncation at

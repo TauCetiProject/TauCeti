@@ -9,6 +9,8 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.Distributions.Poisson.SizeBias
 public import TauCeti.Probability.GaltonWatson.KestenTree
+import TauCeti.Examples.Probability.GaltonWatson.SubtreeIndependence
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Topology.UnitInterval.Half
 
 /-!
@@ -60,24 +62,20 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] (h : offspringMean ν = ∞
 
 section Binary
 
-open GaltonWatsonConditionedTree (binary)
-
-/-- The offspring law `½ δ₀ + ½ δ₂` is critical. -/
-theorem offspringMean_binary : offspringMean binary = 1 := by
-  simp [ENNReal.inv_mul_cancel]
+open GaltonWatsonConditionedTree (binary offspringMean_binary)
 
 /-- With offspring law `½ δ₀ + ½ δ₂`, the truncation of Kesten's tree at height `1` is the cherry
 `node [leaf, leaf]` almost surely: size biasing doubles its probability `½` for the BGW tree. -/
 theorem kestenLaw_binary_truncate_one :
     kestenLaw binary {T : LocallyFiniteTree | T.truncate 1 = node () [node () [], node () []]} =
       1 := by
-  rw [kestenLaw_truncate (by simp) (by simp),
-    bgwLaw_truncate _ (by simp), offspringMean_binary]
+  rw [kestenLaw_truncate (by simp [offspringMean_binary]) (by simp [offspringMean_binary]),
+    GaltonWatsonSubtreeIndependence.bgwLaw_truncate_one, offspringMean_binary]
   norm_num [ENNReal.mul_inv_cancel]
 
 -- The one-vertex tree has no vertex at depth `1`, so it is never the truncation at height `1`.
 example : kestenLaw binary {T : LocallyFiniteTree | T.truncate 1 = leaf ()} = 0 := by
-  rw [kestenLaw_truncate (by simp) (by simp),
+  rw [kestenLaw_truncate (by simp [offspringMean_binary]) (by simp [offspringMean_binary]),
     generationSize_eq_zero_of_height_lt (by simp)]
   simp
 
@@ -92,8 +90,8 @@ noncomputable abbrev oneOrTwo : Measure ℕ := bernoulliMeasure 1 2 unitInterval
 
 /-- The mean of `½ δ₁ + ½ δ₂` is `3/2`. -/
 theorem offspringMean_oneOrTwo : offspringMean oneOrTwo = 3 / 2 := by
-  simp only [bernoulliMeasure_def, unitInterval.symm_half, unitInterval.toNNReal_half,
-    offspringMean_add, offspringMean_smul, offspringMean_dirac, ← smul_add, ENNReal.div_eq_inv_mul]
+  rw [offspringMean_def, TauCeti.Probability.lintegral_bernoulliMeasure, unitInterval.symm_half,
+    unitInterval.toNNReal_half, ← smul_add, ENNReal.div_eq_inv_mul]
   norm_num [ENNReal.smul_def]
 
 /-- With offspring law `½ δ₁ + ½ δ₂`, the root of Kesten's tree has one child with probability
