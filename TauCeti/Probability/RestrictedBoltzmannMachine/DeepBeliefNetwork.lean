@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Probability.RestrictedBoltzmannMachine.Transpose
 
-import TauCeti.Analysis.MeanInequalities.LogSum
-import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
-import TauCeti.Probability.Kernel.Composition.TotalVariation
+import TauCeti.Statistics.Bayes.EvidenceLowerBound.Finite
 
 /-!
 # The greedy layer-wise bound for deep belief networks
@@ -38,9 +36,10 @@ the visible configuration when `h` is drawn from `p'` and `v` from `visibleKerne
 integrals are average log-likelihoods: a better fit of the aggregated posterior gives a better
 fit of the data.
 
-The result rests on the evidence lower bound. By the log-sum inequality, for every finite measure
-`p'` on the hidden configurations, every visible configuration `v` and every probability measure
-`Q` on the hidden configurations with `Q ≪ p'`,
+The result rests on the evidence lower bound on a finite latent space
+(`MeasureTheory.Measure.sum_mul_log_le_log_bind`): for every finite measure `p'` on the hidden
+configurations, every visible configuration `v` and every probability measure `Q` on the hidden
+configurations with `Q ≪ p'`,
 
     log (p'.bind (visibleKernel θ)) {v}
       ≥ ∑ h, Q {h} (log p' {h} + log (visibleKernel θ h) {v} - log Q {h}),
@@ -56,9 +55,6 @@ weights.
 
 ## Main results
 
-* `TauCeti.RestrictedBoltzmannMachine.sum_mul_log_le_log_bind_visibleKernel`: the evidence lower
-  bound for the measure `p'.bind (visibleKernel θ)`, with `p'` a finite measure on the hidden
-  configurations and `Q ≪ p'` a recognition law.
 * `TauCeti.RestrictedBoltzmannMachine.sum_hiddenKernel_mul_log_hiddenLaw_eq_log_visibleLaw`: with
   the hidden kernel of `θ` as recognition law, the bound is an equality for the hidden law of `θ`.
 * `TauCeti.RestrictedBoltzmannMachine.integral_log_visibleLaw_le_bind_visibleKernel`: replacing the
@@ -83,40 +79,6 @@ open MeasureTheory ProbabilityTheory Real
 namespace TauCeti.RestrictedBoltzmannMachine
 
 variable {ι κ κ' : Type*} [Fintype ι] [Fintype κ] [Fintype κ']
-
-/-- **The evidence lower bound.** For a finite measure `p'` on the hidden configurations and a
-probability measure `Q ≪ p'` on the hidden configurations (the recognition law), the log-mass of
-`v` under the measure `p'.bind (visibleKernel θ)` is at least
-`∑ h, Q {h} * (log p' {h} + log (visibleKernel θ h) {v} - log Q {h})`. -/
-theorem sum_mul_log_le_log_bind_visibleKernel [DecidableEq κ] (θ : Params ι κ)
-    (p' : Measure (κ → Bool)) [IsFiniteMeasure p'] (Q : Measure (κ → Bool))
-    [IsProbabilityMeasure Q] (hQ : Q ≪ p') (v : ι → Bool) :
-    ∑ h, Q.real {h} * (log (p'.real {h}) + log ((visibleKernel θ h).real {v}) -
-        log (Q.real {h})) ≤
-      log ((p'.bind (visibleKernel θ)).real {v}) := by
-  have hQ0 (h : κ → Bool) (h0 : p'.real {h} = 0) : Q.real {h} = 0 := by
-    rw [measureReal_eq_zero_iff] at h0 ⊢
-    exact hQ h0
-  -- The log-sum inequality with the weights `p' {h} * (visibleKernel θ h) {v}`, whose sum is the
-  -- mass of `v` under `p'.bind (visibleKernel θ)`, against `Q`, whose total mass is `1`.
-  have hG := sum_mul_log_div_le_of_nonneg (s := Finset.univ)
-    (a := fun h ↦ Q.real {h}) (b := fun h ↦ p'.real {h} * (visibleKernel θ h).real {v})
-    (fun h _ ↦ measureReal_nonneg) (fun h _ ↦ mul_nonneg measureReal_nonneg measureReal_nonneg)
-    fun h _ hb ↦ hQ0 h ((mul_eq_zero.1 hb).resolve_right
-      (visibleKernel_real_singleton_pos θ h v).ne')
-  simp only [sum_measureReal_singleton, Finset.coe_univ, probReal_univ, one_mul, one_div,
-    log_inv] at hG
-  rw [Measure.measureReal_comp_apply_eq_sum p' (visibleKernel θ) (measurableSet_singleton v)]
-  calc
-    _ = -∑ h, Q.real {h} * log (Q.real {h} / (p'.real {h} * (visibleKernel θ h).real {v})) := by
-      rw [← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun h _ ↦ ?_
-      rcases eq_or_ne (p'.real {h}) 0 with h0 | h0
-      · simp [hQ0 h h0]
-      · rw [mul_log_div _ (mul_ne_zero h0 (visibleKernel_real_singleton_pos θ h v).ne'),
-          log_mul h0 (visibleKernel_real_singleton_pos θ h v).ne']
-        ring
-    _ ≤ _ := by linarith
 
 /-- **The evidence lower bound is tight for the machine.** With `Q = hiddenKernel θ v`, the exact
 posterior of the hidden layer given `v`,
@@ -169,8 +131,9 @@ theorem integral_log_visibleLaw_le_bind_visibleKernel (θ : Params ι κ) (q : M
             log ((visibleKernel θ h).real {v}) - log ((hiddenKernel θ v).real {h})) := by
         rw [← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun h _ ↦ by ring
-      _ ≤ _ := sub_le_sub_right
-        (sum_mul_log_le_log_bind_visibleKernel θ p' (hiddenKernel θ v) hac v) _
+      _ ≤ _ := sub_le_sub_right (Measure.sum_mul_log_le_log_bind p' (visibleKernel θ)
+        (hiddenKernel θ v) hac (measurableSet_singleton v)
+        fun h _ ↦ (visibleKernel_real_singleton_pos θ h v).ne') _
   -- Integrating the left side of `hpt` against `q` gives an integral against the aggregated
   -- posterior.
   have hagg : ∫ v, ∑ h, (hiddenKernel θ v).real {h} *
