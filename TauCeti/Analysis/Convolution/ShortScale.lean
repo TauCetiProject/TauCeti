@@ -15,7 +15,8 @@ public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Geometric
 For a bounded, compactly supported scalar kernel of integral zero, the logarithmic average
 of its mass-preserving convolution dilations over `[a, ca]` vanishes at every Lebesgue point
 as `a → 0⁺`, uniformly for `1 ≤ c ≤ C`. For finite-exponent Bochner `Lᵖ` inputs the same
-averages vanish at every spatial point as `a → ∞`, without cancellation of the kernel.
+averages vanish at every spatial point as `a → ∞` on a nonzero finite-dimensional space,
+without cancellation of the kernel. The limit at zero also holds on the zero space.
 
 These estimates control the incomplete end intervals when a continuous scale average is
 approximated by complete dyadic cells. In particular they apply to the odd Petermichl
@@ -32,7 +33,7 @@ dyadic scales. Neither UMD nor a separability assumption on the Banach target is
 public noncomputable section
 
 open ContinuousLinearMap Filter MeasureTheory Metric Module Set
-open scoped Convolution ENNReal NNReal Topology
+open scoped Convolution ENNReal Topology
 
 namespace TauCeti
 
@@ -41,17 +42,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
   {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedSpace 𝕜 V] [CompleteSpace V]
 
-/-- Short logarithmic averages of a cancelling kernel vanish uniformly at each prescribed
-Lebesgue value of the input. The scale ratio varies over any fixed bounded interval. -/
+/-- Short logarithmic averages of an essentially bounded, compactly supported kernel of
+integral zero vanish uniformly at each Lebesgue point of the input, with the specified
+Lebesgue value. The scale ratio varies over any fixed bounded interval. -/
 theorem tendstoUniformlyOn_integral_inv_smul_convolution_nhdsGT_zero (k : E → 𝕜)
     (hk : AEStronglyMeasurable k μ) (hkc : HasCompactSupport k) {K : ℝ}
     (hK : ∀ᵐ y ∂μ, ‖k y‖ ≤ K) (hk0 : ∫ y, k y ∂μ = 0)
     {f : E → V} {x : E} (hf : IntegrableAtFilter f (𝓝 x) μ) {v : V}
     (hv : Tendsto (fun r ↦ ⨍ y in ball x r, ‖f y - v‖ ∂μ) (𝓝[>] 0) (𝓝 0))
-    (C : ℝ≥0) :
+    (C : ℝ) :
     TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ •
       ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x)
-      (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 (C : ℝ)) := by
+      (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 C) := by
   apply intervalIntegral.tendstoUniformlyOn_integral_inv_smul_nhdsGT_zero
   simpa only [hk0, zero_smul] using
     convolution_tendsto_right_of_tendsto_average_norm_sub k hk hkc hK hf hv
@@ -62,24 +64,25 @@ theorem ae_tendstoUniformlyOn_integral_inv_smul_convolution_nhdsGT_zero (k : E �
     (hk : AEStronglyMeasurable k μ) (hkc : HasCompactSupport k) {K : ℝ}
     (hK : ∀ᵐ y ∂μ, ‖k y‖ ≤ K) (hk0 : ∫ y, k y ∂μ = 0)
     {f : E → V} (hf : LocallyIntegrable f μ) :
-    ∀ᵐ x ∂μ, ∀ C : ℝ≥0,
+    ∀ᵐ x ∂μ, ∀ C : ℝ,
       TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ •
         ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x)
-        (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 (C : ℝ)) := by
+        (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 C) := by
   filter_upwards [ae_convolution_tendsto_right_of_locallyIntegrable k hk hkc hK hf]
     with x hx C
   apply intervalIntegral.tendstoUniformlyOn_integral_inv_smul_nhdsGT_zero
   simpa only [hk0, zero_smul] using hx
 
-/-- Short logarithmic averages of broad convolutions vanish uniformly at every spatial
-point for finite-exponent `Lᵖ` inputs. No cancellation is required, and `p = 1` is allowed. -/
+/-- Short logarithmic averages of broad dilations of an essentially bounded, compactly
+supported kernel vanish uniformly at every spatial point for finite-exponent `Lᵖ` inputs
+on a nonzero finite-dimensional space. No cancellation is required, and `p = 1` is allowed. -/
 theorem tendstoUniformlyOn_integral_inv_smul_convolution_atTop [Nontrivial E]
     (k : E → 𝕜) (hk : AEStronglyMeasurable k μ) (hkc : HasCompactSupport k) {K : ℝ}
     (hK : ∀ᵐ y ∂μ, ‖k y‖ ≤ K) {f : E → V} {p : ℝ≥0∞}
-    (hf : MemLp f p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (x : E) (C : ℝ≥0) :
+    (hf : MemLp f p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞) (x : E) (C : ℝ) :
     TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ •
       ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x)
-      (fun _ ↦ 0) atTop (Icc 1 (C : ℝ)) :=
+      (fun _ ↦ 0) atTop (Icc 1 C) :=
   intervalIntegral.tendstoUniformlyOn_integral_inv_smul_atTop
     (tendsto_convolution_dilation_atTop k hk hkc hK hf hp hp_top x) C
 

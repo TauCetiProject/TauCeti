@@ -19,13 +19,15 @@ the factor `log 2`, for finite exponents `1 ≤ p < ∞`. The cutoffs are arbitr
 The averages exist both as Bochner `Lᵖ` integrals and almost everywhere as ordinary integrals,
 and these agree.
 
-Short logarithmic averages also vanish uniformly over bounded radius ratios: at zero for
-any integrable kernel of integral zero and `1 ≤ p < ∞`, and at infinity for any integrable
-kernel and `1 < p < ∞`.
-
 This is the passage from consecutive dyadic convolution estimates to continuous scale
 estimates in Haar representations of singular integrals. The finite dyadic estimate is
 an explicit input; integrability and the logarithmic averaging factor are conclusions.
+
+Short logarithmic averages also vanish uniformly over bounded radius ratios: at zero for
+any integrable kernel of integral zero and `1 ≤ p < ∞`, and at infinity for any integrable
+kernel and `1 < p < ∞` on a nonzero finite-dimensional space. The limit at zero also holds
+on the zero space. These limits control the incomplete end intervals left when a scale
+average is split into complete dyadic cells.
 
 ## References
 
@@ -36,7 +38,7 @@ an explicit input; integrability and the logarithmic averaging factor are conclu
 public noncomputable section
 
 open MeasureTheory Set Module Filter
-open scoped ENNReal Convolution NNReal Topology
+open scoped ENNReal Convolution Topology
 
 namespace MeasureTheory.Integrable
 
@@ -139,22 +141,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace
 for any integrable kernel of integral zero and every finite exponent at least one. -/
 theorem tendstoUniformlyOn_integral_inv_smul_addConvolutionL_nhdsGT_zero
     {k : E → 𝕜} (hk : Integrable k μ) (hk0 : ∫ y, k y ∂μ = 0)
-    (hp : p ≠ ∞) (f : Lp V p μ) (C : ℝ≥0) :
+    (hp : p ≠ ∞) (f : Lp V p μ) (C : ℝ) :
     TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ • Lp.addConvolutionL μ p
       ((hk.inv_pow_finrank_smul_comp_inv_smul r).toL1 _) f)
-      (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 (C : ℝ)) := by
+      (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 C) := by
   apply TauCeti.intervalIntegral.tendstoUniformlyOn_integral_inv_smul_nhdsGT_zero
   simpa only [hk0, zero_smul] using TauCeti.tendsto_addConvolutionL_comp_inv_smul hp hk f
 
 omit [CompleteSpace V] in
 /-- Short logarithmic convolution averages vanish uniformly in Bochner `Lᵖ` at infinity
-for every integrable kernel and `1 < p < ∞`, without a cancellation assumption. -/
+for every integrable kernel and `1 < p < ∞` on a nonzero finite-dimensional space,
+without a cancellation assumption. -/
 theorem tendstoUniformlyOn_integral_inv_smul_addConvolutionL_atTop [Nontrivial E]
     {k : E → 𝕜} (hk : Integrable k μ) (hp : 1 < p) (hp_top : p ≠ ∞)
-    (f : Lp V p μ) (C : ℝ≥0) :
+    (f : Lp V p μ) (C : ℝ) :
     TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ • Lp.addConvolutionL μ p
       ((hk.inv_pow_finrank_smul_comp_inv_smul r).toL1 _) f)
-      (fun _ ↦ 0) atTop (Icc 1 (C : ℝ)) :=
+      (fun _ ↦ 0) atTop (Icc 1 C) :=
   TauCeti.intervalIntegral.tendstoUniformlyOn_integral_inv_smul_atTop
     (hk.tendsto_addConvolutionL_inv_pow_finrank_smul_comp_inv_smul_atTop hp hp_top f) C
 
