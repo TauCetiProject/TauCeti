@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Laplace.Datum
+public import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
-public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Diagonal
 
@@ -18,7 +18,7 @@ For a stationary position `(v, i₀)` (`TauCeti.IsStationaryPosition`) of `U(η)
 doubled Harish-Chandra parameters `l` and `k` (with `l` steep via `e : X ⊕ Fin M ≃ n` and common
 coordinates `τ : X ↪ m`), if `lowestKType η k` is nonnegative and at most `3 B` at mixed signs,
 then the position group `TauCeti.positionGroup J v` with the product homomorphism
-`g ↦ (g, inducedHom g)` and phase homomorphism `TauCeti.positionPhaseHom` satisfies
+`g ↦ (g, inducedHom g)` and phase homomorphism `LinearIndependent.positionPhaseHom` satisfies
 `TauCeti.DiscreteSeries.IsLaplaceDatum` (the sign and vanishing conditions on `τ X` follow
 automatically from the stationary isometry and weight-compression equations).
 
@@ -35,7 +35,7 @@ automatically from the stationary isometry and weight-compression equations).
   `New.DiscreteSeries.IsStationary.isLaplaceDatum`
   (`src/New/Appendix/DiscreteSeries/PositionGroup.lean`), generalized from an equivalence
   `X ⊕ Fin M' ≃ m` to an arbitrary embedding `τ : X ↪ m` and built on `TauCeti.positionGroup`,
-  `TauCeti.positionPhaseHom`, and `TauCeti.IsUnitaryPosition.inducedHom`.
+  `LinearIndependent.positionPhaseHom`, and `TauCeti.IsUnitaryPosition.inducedHom`.
 -/
 
 public section
@@ -51,7 +51,7 @@ variable {n m X : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
 `U(η)` in `U(ε)` for the lowest `K`-type weight matrices of `l` and `k`, with `l` steep for `B`
 and `e : X ⊕ Fin M ≃ n`, and `τ : X ↪ m` placing the common coordinates in `m`. If
 `lowestKType η k` is nonnegative and at most `3 B` at mixed signs, then `positionGroup J v` with
-`g ↦ (g, inducedHom g)` and `TauCeti.positionPhaseHom` satisfies `IsLaplaceDatum`. -/
+`g ↦ (g, inducedHom g)` and `LinearIndependent.positionPhaseHom` satisfies `IsLaplaceDatum`. -/
 theorem isLaplaceDatum_positionGroup {ε : n → ℤˣ} {l : n → ℤ} {η : m → ℤˣ} {k : m → ℤ}
     {B : ℝ} {M d : ℕ} {e : X ⊕ Fin M ≃ n} {τ : X ↪ m}
     {v : Matrix n (Fin (d + 1)) ℂ} {i₀ : Matrix n m ℂ}
@@ -65,17 +65,17 @@ theorem isLaplaceDatum_positionGroup {ε : n → ℤˣ} {l : n → ℤ} {η : m 
     IsLaplaceDatum ε l η k
       ((positionGroup (diagonal fun i ↦ ((ε i : ℤ) : ℂ)) v).subtype.prod
         (hP.toIsUnitaryPosition.inducedHom
-          (isHermitian_diagonal_ofReal (fun i ↦ ((ε i : ℤ) : ℝ)))
+          (isHermitian_diagonal_intCast fun i ↦ (ε i : ℤ))
           ((isUnit_iff_isUnit_det _).1 (isUnit_diagonal_intCast_units ε))
-          (isHermitian_diagonal_ofReal (fun i ↦ ((η i : ℤ) : ℝ)))
+          (isHermitian_diagonal_intCast fun i ↦ (η i : ℤ))
           ((isUnit_iff_isUnit_det _).1 (isUnit_diagonal_intCast_units η))))
       τ B e
-      (positionPhaseHom hP.linearIndependent) := by
+      hP.linearIndependent.positionPhaseHom := by
   set J : Matrix n n ℂ := diagonal fun i ↦ ((ε i : ℤ) : ℂ)
   set J' : Matrix m m ℂ := diagonal fun i ↦ ((η i : ℤ) : ℂ)
-  have hJ : J.IsHermitian := isHermitian_diagonal_ofReal (fun i ↦ ((ε i : ℤ) : ℝ))
+  have hJ : J.IsHermitian := isHermitian_diagonal_intCast fun i ↦ (ε i : ℤ)
   have hJu : IsUnit J.det := (isUnit_iff_isUnit_det _).1 (isUnit_diagonal_intCast_units ε)
-  have hJ' : J'.IsHermitian := isHermitian_diagonal_ofReal (fun i ↦ ((η i : ℤ) : ℝ))
+  have hJ' : J'.IsHermitian := isHermitian_diagonal_intCast fun i ↦ (η i : ℤ)
   have hJ'u : IsUnit J'.det := (isUnit_iff_isUnit_det _).1 (isUnit_diagonal_intCast_units η)
   have hμ : formAdjoint J J (diagonal fun i ↦ (lowestKType ε l i : ℂ)) =
       diagonal fun i ↦ (lowestKType ε l i : ℂ) := by
@@ -94,7 +94,8 @@ theorem isLaplaceDatum_positionGroup {ε : n → ℤˣ} {l : n → ℤ} {η : m 
   exact
     { toIsSteep := h_steep
       phase_eq := fun g ↦ by
-        rw [phaseDiff_eq_trace, subOnePair_fst, subOnePair_snd, toAdd_positionPhaseHom_apply]
+        rw [phaseDiff_eq_trace, subOnePair_fst, subOnePair_snd,
+          LinearIndependent.toAdd_positionPhaseHom_apply]
         exact hP.trace_mul_sub_one_sub_trace_mul_inducedHom_sub_one_eq hJ hJu hJ' hJ'u hμ g
       trace_eq := fun g ↦ by
         rw [subOnePair_fst, subOnePair_snd]
@@ -104,7 +105,7 @@ theorem isLaplaceDatum_positionGroup {ε : n → ℤˣ} {l : n → ℤ} {η : m 
       weight_nonneg_and_le := fun i i' ↦ ⟨h_weight_nonneg i, h_weight_le i i'⟩
       exists_diagonal := fun u hu ↦ by
         obtain ⟨g, hg, hg'⟩ :=
-          hP.toIsUnitaryPosition.exists_sub_one_eq_and_inducedHom_sub_one_eq hJ hJu hJ' hJ'u
+          hP.toIsUnitaryPosition.exists_sub_one_eq_and_inducedHom_sub_one_eq
             hP.col_eq_single τ.injective h_sign_right hu
         exact ⟨g, Prod.ext (by rwa [subOnePair_fst]) (by rwa [subOnePair_snd])⟩ }
 

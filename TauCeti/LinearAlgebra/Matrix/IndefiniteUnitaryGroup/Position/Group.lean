@@ -52,7 +52,7 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
 * `TauCeti.positionSum`, `TauCeti.lowersFlag_positionSum`, `TauCeti.positionSum_eq`: the
   superdiagonal flag-lowering sum on `positionGroup J v`, additive when the columns of `v` are
   linearly independent (`positionSum_one`, `positionSum_mul`, `positionSum_inv`).
-* `TauCeti.positionPhaseHom`, `TauCeti.toAdd_positionPhaseHom_apply`: the phase
+* `LinearIndependent.positionPhaseHom`, `LinearIndependent.toAdd_positionPhaseHom_apply`: the phase
   `positionSum g - star (positionSum g)` as a homomorphism to `Multiplicative K`, when the columns
   of `v` are linearly independent.
 * `TauCeti.IsUnitaryPosition.inducesModFlag`, `TauCeti.IsUnitaryPosition.inducedHom`,
@@ -344,7 +344,7 @@ theorem positionSum_eq (hv : LinearIndependent K v.col) {g : positionGroup J v} 
 
 /-- When the columns of `v` are linearly independent, `g ↦ positionSum g - star (positionSum g)`
 as a homomorphism from `positionGroup J v` to the additive group of `K`. -/
-noncomputable def positionPhaseHom (hv : LinearIndependent K v.col) :
+noncomputable def _root_.LinearIndependent.positionPhaseHom (hv : LinearIndependent K v.col) :
     positionGroup J v →* Multiplicative K where
   toFun g := Multiplicative.ofAdd (positionSum g - star (positionSum g))
   map_one' := by simp [positionSum_one hv]
@@ -353,10 +353,10 @@ noncomputable def positionPhaseHom (hv : LinearIndependent K v.col) :
     congr 1
     abel
 
-/-- Evaluation of `positionPhaseHom` as an element of `K`. -/
-@[simp] theorem toAdd_positionPhaseHom_apply (hv : LinearIndependent K v.col)
-    (g : positionGroup J v) :
-    (positionPhaseHom hv g).toAdd = positionSum g - star (positionSum g) := (rfl)
+/-- Evaluation of `LinearIndependent.positionPhaseHom` as an element of `K`. -/
+@[simp] theorem _root_.LinearIndependent.toAdd_positionPhaseHom_apply
+    (hv : LinearIndependent K v.col) (g : positionGroup J v) :
+    (hv.positionPhaseHom g).toAdd = positionSum g - star (positionSum g) := (rfl)
 
 /-- For invertible `J` and `g ∈ positionGroup J v`, the form adjoint `g⁻¹ - 1` of `g - 1` lowers
 the flag of `v` with sum `positionSum g⁻¹`. -/

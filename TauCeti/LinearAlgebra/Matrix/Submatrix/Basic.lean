@@ -54,6 +54,9 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
   `Matrix.apply_eq_zero_of_sub_one_eq_submatrix_one_mul`,
   `Matrix.diagonal_mul_submatrix_one_eq_zero`: row/column support vanishing and diagonal
   annihilation for coordinate-inclusion matrices `(1 : Matrix n n α).submatrix id σ`.
+* `Matrix.diagonal_mul_submatrix_one`, `Matrix.submatrix_one_mul_diagonal`: a diagonal matrix with
+  constant entry `c` along `σ` scales `(1 : Matrix n n α).submatrix id σ` on the left, and
+  `(1 : Matrix n n α).submatrix σ id` on the right, by `c`.
 
 ## Provenance
 
@@ -240,18 +243,28 @@ theorem apply_eq_zero_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype 
     exact Finset.sum_eq_zero fun y _ ↦ by
       rw [mul_submatrix_one_apply_eq_zero u y hj, mul_zero]
 
+/-- Multiplying `(1 : Matrix n n α).submatrix id σ` on the left by a diagonal matrix
+`Matrix.diagonal d` whose entries are constant (`d (σ x) = c`) along `σ` scales it by `c`. -/
+theorem diagonal_mul_submatrix_one {m n α : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring α] {d : n → α} {σ : m → n} {c : α} (hd : ∀ x : m, d (σ x) = c) :
+    Matrix.diagonal d * (1 : Matrix n n α).submatrix id σ =
+      c • (1 : Matrix n n α).submatrix id σ := by
+  ext i x
+  by_cases hi : i = σ x <;> simp [diagonal_mul, Matrix.one_apply, hi, hd]
+
 /-- A diagonal matrix vanishing on `σ(m)` annihilates `(1 : Matrix n n α).submatrix id σ` on the
 left. -/
 theorem diagonal_mul_submatrix_one_eq_zero {m n α : Type*} [Fintype n] [DecidableEq n]
     [NonAssocSemiring α] {d : n → α} {σ : m → n} (hd : ∀ x : m, d (σ x) = 0) :
     Matrix.diagonal d * (1 : Matrix n n α).submatrix id σ = 0 := by
-  ext i x
-  by_cases hi : i = σ x <;> simp [diagonal_mul, Matrix.one_apply, hi, hd]
+  rw [diagonal_mul_submatrix_one hd]
+  ext
+  simp
 
 /-- Multiplying `(1 : Matrix n n α).submatrix σ id` on the right by a diagonal matrix
 `Matrix.diagonal d` whose entries are constant (`d (σ x) = c`) along `σ` scales it by `c`. -/
 theorem submatrix_one_mul_diagonal {m n α : Type*} [Fintype n] [DecidableEq n]
-    [Semiring α] {d : n → α} {σ : m → n} {c : α} (hd : ∀ x : m, d (σ x) = c) :
+    [NonAssocSemiring α] {d : n → α} {σ : m → n} {c : α} (hd : ∀ x : m, d (σ x) = c) :
     (1 : Matrix n n α).submatrix σ id * Matrix.diagonal d =
       c • (1 : Matrix n n α).submatrix σ id := by
   ext x i
