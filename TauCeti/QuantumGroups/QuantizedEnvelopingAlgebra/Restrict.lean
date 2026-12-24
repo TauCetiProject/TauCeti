@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.FreeAlgebra
 
 /-!
 # The quantized enveloping algebra of a set of simple roots
@@ -69,6 +70,13 @@ variable [DecidableEq ι] [DecidableEq κ] (D : CartanDatum ι X Y) (f : κ ↪ 
 
 /-! ### The half algebras -/
 
+variable {D f q} in
+private theorem lift_ι_comp_mem_halfRadical_cartanBraiding {x : FreeAlgebra K κ}
+    (hx : x ∈ halfRadical (cartanBraiding (D.restrict f) q)) :
+    FreeAlgebra.lift K (FreeAlgebra.ι K ∘ f) x ∈ halfRadical (cartanBraiding D q) := by
+  rw [cartanBraiding_restrict] at hx
+  exact (lift_ι_comp_mem_halfRadical_iff f.injective).2 hx
+
 private theorem exists_restrictHalf :
     ∃ g : Half (cartanBraiding (D.restrict f) q) (cartanBraiding_symm (D.restrict f) q) →ₐ[K]
         Half (cartanBraiding D q) (cartanBraiding_symm D q),
@@ -115,10 +123,14 @@ def ofRestrict : QuantizedEnvelopingAlgebra (D.restrict f) q →ₐ[K] Quantized
       commutator_self j := by
         simpa [simpleK_def, simpleKInv_def] using e_mul_f_sub_f_mul_e_self D q (f j)
       commutator_ne hij := e_mul_f_sub_f_mul_e_of_ne D q (f.injective.ne hij)
-      radical_e _ := lift_comp_eq_zero_of_mem_halfRadical (cartanBraiding_restrict D f q)
-        fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical
-      radical_f _ := lift_comp_eq_zero_of_mem_halfRadical (cartanBraiding_restrict D f q)
-        fun _ => freeAlgebraLift_f_eq_zero_of_mem_halfRadical }
+      radical_e x hx := by
+        simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
+          freeAlgebraLift_e_eq_zero_of_mem_halfRadical
+            (lift_ι_comp_mem_halfRadical_cartanBraiding hx)
+      radical_f x hx := by
+        simpa [FreeAlgebra.hom_map_lift, Function.comp_def] using
+          freeAlgebraLift_f_eq_zero_of_mem_halfRadical
+            (lift_ι_comp_mem_halfRadical_cartanBraiding hx) }
 
 @[simp] theorem ofRestrict_e (j : κ) :
     ofRestrict D f q (e (D.restrict f) q j) = e D q (f j) := lift_e _ j
