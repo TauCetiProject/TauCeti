@@ -190,10 +190,8 @@ theorem _root_.ContDiffOn.starProjection_pointSpectralSubspace_Iio (hA : ContDif
         s := by
   -- Negate both the operators and the threshold.
   have hneg (x) (hx : x ∈ s) : ¬Module.End.HasEigenvalue (-A x).toLinearMap (-c x) := by
-    intro hμ
-    obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
-    exact h x hx (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.2
-      (by simpa [neg_smul] using Module.End.mem_eigenspace_iff.1 hv.1), hv.2⟩)
+    rw [toLinearMap_neg, Module.End.hasEigenvalue_neg_iff, neg_neg]
+    exact h x hx
   simpa only [Pi.neg_apply, toLinearMap_neg, Module.End.pointSpectralSubspace_neg, neg_Ioi,
     neg_neg] using hA.neg.starProjection_pointSpectralSubspace_Ioi hc.neg
       (fun x hx ↦ (hself x hx).neg) hneg
