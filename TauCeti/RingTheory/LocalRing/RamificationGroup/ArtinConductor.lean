@@ -128,8 +128,7 @@ private theorem conductorSummand_nonneg (i : ℤ) : 0 ≤ conductorSummand ρ S 
 /-- Over a nontrivial coefficient ring, the summand vanishes where `ρ` is trivial on `Gᵢ`. -/
 private theorem conductorSummand_eq_zero [Nontrivial k] {i : ℤ}
     (hi : ramificationGroup G S i ≤ ρ.ker) : conductorSummand ρ S i = 0 := by
-  have : Representation.IsTrivial (ρ.comp (ramificationGroup G S i).subtype) :=
-    ⟨fun g ↦ MonoidHom.mem_ker.mp (hi g.property)⟩
+  have := (isTrivial_comp_subtype_iff_le_ker ρ).mpr hi
   rw [conductorSummand, Representation.invariants_eq_top, Module.finrank_zero_of_subsingleton,
     Nat.cast_zero, mul_zero]
 
@@ -229,9 +228,8 @@ theorem lowerArtinConductor_eq_zero_of_isTrivial
     [Representation.IsTrivial (ρ.comp (ramificationGroup G S 0).subtype)] :
     ρ.lowerArtinConductor S = 0 := by
   rw [lowerArtinConductor_eq_finsum]
-  exact finsum_conductorSummand_eq_zero ρ S le_rfl fun g hg ↦
-    MonoidHom.mem_ker.mpr (Representation.isTrivial_def
-      (ρ.comp (ramificationGroup G S 0).subtype) ⟨g, hg⟩)
+  exact finsum_conductorSummand_eq_zero ρ S le_rfl
+    ((isTrivial_comp_subtype_iff_le_ker ρ).mp ‹_›)
 
 /-- The lower Swan conductor vanishes if the restriction of `ρ` to `G₁` is trivial. -/
 @[simp]
@@ -239,9 +237,8 @@ theorem lowerSwanConductor_eq_zero_of_isTrivial
     [Representation.IsTrivial (ρ.comp (ramificationGroup G S 1).subtype)] :
     ρ.lowerSwanConductor S = 0 := by
   rw [lowerSwanConductor_eq_finsum]
-  exact finsum_conductorSummand_eq_zero ρ S zero_le_one fun g hg ↦
-    MonoidHom.mem_ker.mpr (Representation.isTrivial_def
-      (ρ.comp (ramificationGroup G S 1).subtype) ⟨g, hg⟩)
+  exact finsum_conductorSummand_eq_zero ρ S zero_le_one
+    ((isTrivial_comp_subtype_iff_le_ker ρ).mp ‹_›)
 
 /-- The lower Artin conductor of a representation on a subsingleton module vanishes. -/
 @[simp]
@@ -267,8 +264,7 @@ theorem lowerArtinConductor_eq_inertia_codimension_of_tame
     (htame : ramificationGroup G S 1 ≤ ρ.ker) :
     ρ.lowerArtinConductor S =
       Module.finrank k (V ⧸ invariants (ρ.comp (ramificationGroup G S 0).subtype)) := by
-  have : Representation.IsTrivial (ρ.comp (ramificationGroup G S 1).subtype) :=
-    ⟨fun g ↦ MonoidHom.mem_ker.mp (htame g.property)⟩
+  have := (isTrivial_comp_subtype_iff_le_ker ρ).mpr htame
   rw [ρ.lowerArtinConductor_eq_lowerSwanConductor_add S (n := 1) (by exact_mod_cast htame),
     lowerSwanConductor_eq_zero_of_isTrivial, zero_add]
 
@@ -288,10 +284,9 @@ theorem lowerArtinConductor_eq_zero_iff [Finite (ramificationGroup G S 0)] {n : 
     have hsw := lowerSwanConductor_nonneg ρ S
     have hle : (Module.finrank k (V ⧸ invariants (ρ.comp (ramificationGroup G S 0).subtype)) :
         ℚ) ≤ 0 := by linarith
-    rw [← finrank_quotient_invariants_comp_subtype_eq_zero_iff]
+    rw [← isTrivial_comp_subtype_iff_le_ker, ← finrank_quotient_invariants_eq_zero_iff]
     exact_mod_cast hle.antisymm (Nat.cast_nonneg _)
-  · have : Representation.IsTrivial (ρ.comp (ramificationGroup G S 0).subtype) :=
-      ⟨fun g ↦ MonoidHom.mem_ker.mp (h g.property)⟩
+  · have := (isTrivial_comp_subtype_iff_le_ker ρ).mpr h
     exact lowerArtinConductor_eq_zero_of_isTrivial ρ S
 
 /-- **The Swan conductor vanishes exactly when `G₁` acts trivially**, for a finite-dimensional
@@ -310,9 +305,9 @@ theorem lowerSwanConductor_eq_zero_iff [Finite (ramificationGroup G S 0)] {n : �
     rcases h0 with (h0 | h0) | h0
     · exact absurd h0 (by exact_mod_cast Nat.card_pos.ne')
     · exact absurd h0 (by exact_mod_cast Nat.card_pos.ne')
-    · exact (finrank_quotient_invariants_comp_subtype_eq_zero_iff ρ _).mp (by exact_mod_cast h0)
-  · have : Representation.IsTrivial (ρ.comp (ramificationGroup G S 1).subtype) :=
-      ⟨fun g ↦ MonoidHom.mem_ker.mp (h g.property)⟩
+    · exact (isTrivial_comp_subtype_iff_le_ker ρ).mp
+        ((finrank_quotient_invariants_eq_zero_iff _).mp (by exact_mod_cast h0))
+  · have := (isTrivial_comp_subtype_iff_le_ker ρ).mpr h
     exact lowerSwanConductor_eq_zero_of_isTrivial ρ S
 
 variable {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]

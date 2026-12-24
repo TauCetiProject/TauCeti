@@ -17,10 +17,9 @@ import Mathlib.Algebra.Category.ModuleCat.Free
 import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.CategoryTheory.Filtered.Final
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RepresentationTheory.Rep.Iso
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
+import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
@@ -151,11 +150,10 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   direct sum are the product of the invariants.
 * `Representation.finrank_quotient_invariants_prod`: the codimension of the invariants is additive
   on direct sums.
-* `Representation.invariants_comp_subtype_eq_top_iff`: a subgroup fixes every vector exactly when it
-  lies in the kernel.
-* `Representation.finrank_quotient_invariants_comp_subtype_eq_zero_iff`: over a field, if the
-  invariants of a subgroup have finite codimension, that codimension is zero exactly when the
-  subgroup lies in the kernel.
+* `Representation.invariants_eq_top_iff`: the invariants are everything exactly when the action is
+  trivial.
+* `Representation.finrank_quotient_invariants_eq_zero_iff`: over a field, if the invariants have
+  finite codimension, that codimension is zero exactly when the action is trivial.
 * `Representation.prod_comp`, `Representation.directSum_comp`: restricting a direct sum along a
   homomorphism gives the direct sum of the restrictions.
 * `Representation.subrepresentation_comp`: restricting a subrepresentation along a group
@@ -371,29 +369,22 @@ theorem finrank_quotient_invariants_prod {k G V W : Type*} [Field k] [Group G] [
     [FiniteDimensional k (W ⧸ σ.invariants)] :
     Module.finrank k ((V × W) ⧸ invariants (ρ.prod σ)) =
       Module.finrank k (V ⧸ ρ.invariants) + Module.finrank k (W ⧸ σ.invariants) := by
-  have hker : LinearMap.ker (ρ.invariants.mkQ.prodMap σ.invariants.mkQ) =
-      ρ.invariants.prod σ.invariants := by
-    rw [LinearMap.ker_prodMap, Submodule.ker_mkQ, Submodule.ker_mkQ]
-  rw [invariants_prod, ← hker, (LinearMap.quotKerEquivOfSurjective _
-    ((Submodule.mkQ_surjective _).prodMap (Submodule.mkQ_surjective _))).finrank_eq,
-    Module.finrank_prod]
+  rw [invariants_prod, Submodule.finrank_quotient_prod]
 
-/-- **A subgroup fixes every vector exactly when it lies in the kernel** of the representation. -/
-theorem invariants_comp_subtype_eq_top_iff {k G V : Type*} [CommRing k] [Group G]
-    [AddCommGroup V] [Module k V] (ρ : Representation k G V) (H : Subgroup G) :
-    invariants (ρ.comp H.subtype) = ⊤ ↔ H ≤ ρ.ker := by
-  simp only [Submodule.eq_top_iff', mem_invariants, IsMemLE.le_iff_mem_imp_mem, MonoidHom.mem_ker,
-    LinearMap.ext_iff, Subtype.forall]
-  exact ⟨fun h g hg v ↦ h v g hg, fun h v g hg ↦ h hg v⟩
+/-- **The invariants are everything exactly when the action is trivial.** This is the converse of
+`Representation.invariants_eq_top`. -/
+theorem invariants_eq_top_iff {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) : invariants ρ = ⊤ ↔ ρ.IsTrivial :=
+  ⟨fun h ↦ ⟨fun g ↦ LinearMap.ext fun v ↦ (mem_invariants ρ v).1 (h ▸ Submodule.mem_top) g⟩,
+    fun _ ↦ invariants_eq_top ρ⟩
 
-/-- Over a field, if the invariants of a subgroup `H` have finite codimension, that codimension is
-zero exactly when `H` acts trivially. -/
-theorem finrank_quotient_invariants_comp_subtype_eq_zero_iff {k G V : Type*} [Field k] [Group G]
-    [AddCommGroup V] [Module k V] (ρ : Representation k G V) (H : Subgroup G)
-    [FiniteDimensional k (V ⧸ invariants (ρ.comp H.subtype))] :
-    Module.finrank k (V ⧸ invariants (ρ.comp H.subtype)) = 0 ↔ H ≤ ρ.ker := by
-  rw [Module.finrank_zero_iff, Submodule.Quotient.subsingleton_iff,
-    invariants_comp_subtype_eq_top_iff]
+/-- Over a field, if the invariants have finite codimension, that codimension is zero exactly when
+the action is trivial. -/
+theorem finrank_quotient_invariants_eq_zero_iff {k G V : Type*} [Field k] [Group G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V)
+    [FiniteDimensional k (V ⧸ ρ.invariants)] :
+    Module.finrank k (V ⧸ ρ.invariants) = 0 ↔ ρ.IsTrivial := by
+  rw [Module.finrank_zero_iff, Submodule.Quotient.subsingleton_iff, invariants_eq_top_iff]
 
 /-- The invariants of a direct sum of a finite family correspond, under the identification of the
 direct sum with the product, to the product of the invariants. -/
