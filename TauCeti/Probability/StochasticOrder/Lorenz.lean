@@ -101,6 +101,27 @@ theorem giniIndex_def (μ : Measure ℝ) :
     giniIndex μ = 1 - 2 * ∫ u in (0 : ℝ)..1, lorenzCurve μ u :=
   (rfl)
 
+/-- The left law in the Lorenz order has finite first moment. -/
+theorem LorenzOrderLE.integrable_left (h : LorenzOrderLE μ ν) : Integrable id μ :=
+  h.1
+
+/-- The right law in the Lorenz order has finite first moment. -/
+theorem LorenzOrderLE.integrable_right (h : LorenzOrderLE μ ν) : Integrable id ν :=
+  h.2.1
+
+/-- The left law in the Lorenz order has positive mean. -/
+theorem LorenzOrderLE.integral_pos_left (h : LorenzOrderLE μ ν) : 0 < ∫ x, x ∂μ :=
+  h.2.2.1
+
+/-- The right law in the Lorenz order has positive mean. -/
+theorem LorenzOrderLE.integral_pos_right (h : LorenzOrderLE μ ν) : 0 < ∫ x, x ∂ν :=
+  h.2.2.2.1
+
+/-- The more unequal law has the lower Lorenz curve on `[0, 1]`. -/
+theorem LorenzOrderLE.lorenzCurve_le (h : LorenzOrderLE μ ν) {u : ℝ} (hu : u ∈ Icc (0 : ℝ) 1) :
+    lorenzCurve ν u ≤ lorenzCurve μ u :=
+  h.2.2.2.2 u hu
+
 /-- The Lorenz order is reflexive on integrable laws with positive mean. -/
 theorem lorenzOrderLE_refl (hμ : 0 < ∫ x, x ∂μ) : LorenzOrderLE μ μ :=
   lorenzOrderLE_iff.2 ⟨hμ, hμ, fun _ _ ↦ le_rfl⟩
@@ -108,11 +129,14 @@ theorem lorenzOrderLE_refl (hμ : 0 < ∫ x, x ∂μ) : LorenzOrderLE μ μ :=
 /-- The Lorenz order is transitive. -/
 theorem LorenzOrderLE.trans (hμν : LorenzOrderLE μ ν) (hνρ : LorenzOrderLE ν ρ) :
     LorenzOrderLE μ ρ :=
-  have h₁ := lorenzOrderLE_iff.1 hμν
-  have h₂ := lorenzOrderLE_iff.1 hνρ
-  lorenzOrderLE_iff.2 ⟨h₁.1, h₂.2.1, fun u hu ↦ (h₂.2.2 u hu).trans (h₁.2.2 u hu)⟩
+  ⟨hμν.integrable_left, hνρ.integrable_right, hμν.integral_pos_left, hνρ.integral_pos_right,
+    fun _ hu ↦ (hνρ.lorenzCurve_le hu).trans (hμν.lorenzCurve_le hu)⟩
 
 /-! ### The Lorenz curve -/
+
+/-- The Lorenz curve vanishes everywhere when the mean is zero or undefined. -/
+theorem lorenzCurve_of_integral_eq_zero (h : ∫ x, x ∂μ = 0) (u : ℝ) : lorenzCurve μ u = 0 := by
+  rw [lorenzCurve_def, h, inv_zero, zero_mul]
 
 /-- The Lorenz curve vanishes at `0`. -/
 @[simp]
@@ -132,7 +156,7 @@ theorem continuousOn_lorenzCurve (μ : Measure ℝ) [IsProbabilityMeasure μ] :
   · exact (continuousOn_const.mul (intervalIntegral.continuousOn_primitive
       (Measure.integrableOn_quantile_Icc μ hμ))).congr fun u _ ↦ lorenzCurve_def μ u
   · have h0 : ∫ x, x ∂μ = 0 := integral_undef hμ
-    exact continuousOn_const.congr fun u _ ↦ by rw [lorenzCurve_def, h0, inv_zero, zero_mul]
+    exact continuousOn_const.congr fun u _ ↦ lorenzCurve_of_integral_eq_zero h0 u
 
 /-- **Convexity of the Lorenz curve.** The Lorenz curve of a law with positive mean is convex on
 `[0, 1]`, with value `0` at `0` and `1` at `1` (Marshall–Olkin–Arnold, p. 715). -/
@@ -151,7 +175,7 @@ theorem convexOn_lorenzCurve [IsProbabilityMeasure μ] (hpos : 0 < ∫ x, x ∂�
 theorem lorenzCurve_le_self [IsProbabilityMeasure μ] (hμ : 0 ≤ ∫ x, x ∂μ) {u : ℝ}
     (hu : 0 ≤ u) : lorenzCurve μ u ≤ u := by
   obtain h0 | hpos := hμ.eq_or_lt
-  · rw [lorenzCurve_def, ← h0, inv_zero, zero_mul]
+  · rw [lorenzCurve_of_integral_eq_zero h0.symm]
     exact hu
   obtain ⟨hconv, h0, h1⟩ := convexOn_lorenzCurve hpos
   rcases le_total u 1 with hu1 | hu1
@@ -271,6 +295,10 @@ theorem StarOrderLE.lorenzOrderLE [IsProbabilityMeasure μ] [IsProbabilityMeasur
 
 /-! ### The Gini index -/
 
+/-- The Gini index is one when the mean is zero or undefined. -/
+theorem giniIndex_of_integral_eq_zero (h : ∫ x, x ∂μ = 0) : giniIndex μ = 1 := by
+  simp [giniIndex_def, lorenzCurve_of_integral_eq_zero h]
+
 /-- The Lorenz curve is interval integrable on `[0, 1]`, being continuous there. -/
 theorem intervalIntegrable_lorenzCurve (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     IntervalIntegrable (lorenzCurve μ) volume 0 1 :=
@@ -280,7 +308,7 @@ theorem intervalIntegrable_lorenzCurve (μ : Measure ℝ) [IsProbabilityMeasure 
 theorem LorenzOrderLE.giniIndex_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (h : LorenzOrderLE μ ν) : giniIndex μ ≤ giniIndex ν := by
   have := intervalIntegral.integral_mono_on zero_le_one (intervalIntegrable_lorenzCurve ν)
-    (intervalIntegrable_lorenzCurve μ) (lorenzOrderLE_iff.1 h).2.2
+    (intervalIntegrable_lorenzCurve μ) (fun _ hu ↦ h.lorenzCurve_le hu)
   rw [giniIndex_def, giniIndex_def]
   linarith
 
@@ -299,7 +327,8 @@ theorem giniIndex_eq_integral_abs_sub [IsProbabilityMeasure μ] (hμ : ∫ x, x 
 /-- The Gini index of a law with nonnegative mean is nonnegative. -/
 theorem giniIndex_nonneg [IsProbabilityMeasure μ] (hμ : 0 ≤ ∫ x, x ∂μ) : 0 ≤ giniIndex μ := by
   obtain h0 | hpos := hμ.eq_or_lt
-  · simp [giniIndex_def, lorenzCurve_def, ← h0]
+  · rw [giniIndex_of_integral_eq_zero h0.symm]
+    exact zero_le_one
   rw [giniIndex_eq_integral_abs_sub hpos.ne']
   exact div_nonneg (integral_nonneg fun _ ↦ abs_nonneg _) (by positivity)
 
