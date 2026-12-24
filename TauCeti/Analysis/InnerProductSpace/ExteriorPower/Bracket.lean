@@ -160,8 +160,4 @@ theorem inner_bivectorAd_ιMulti_comm_right (X Y Z : ⋀[ℝ]^2 V) :
     rw [mul_assoc, LinearMap.trace_mul_comm]
   linarith
 
-/-- The bracket of a bivector with itself vanishes. -/
-theorem bivectorAd_ιMulti_self (X : ⋀[ℝ]^2 V) : bivectorAd (ιMulti ℝ 2 ![X, X]) = 0 := by
-  rw [ιMulti_two_self, map_zero]
-
 end TauCeti

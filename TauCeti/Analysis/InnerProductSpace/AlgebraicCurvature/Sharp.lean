@@ -74,6 +74,8 @@ for the two smallest eigenvalues of a 2-nonnegative operator.
 * `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg` and
   `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_add_nonneg`:
   the same inequalities for the reaction tensor `Q(r)`.
+* `TauCeti.FourTensor.IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg_of_nonneg`:
+  `Q(R) ≥ 0` when `R ≥ 0`, with no choice of eigenbasis.
 
 ## References
 
@@ -183,28 +185,18 @@ theorem inner_bivectorSharp_self_of_forall_apply_eq_smul {ι : Type*} [Fintype �
     ← LinearMap.adjoint_inner_right, φ.inner_map_two_of_forall_apply_eq_smul hR]
   simp only [LinearMap.adjoint_inner_left]
 
-/-- **Hamilton's eigenvalue inequality for the sharp product.** Let `R` be diagonal in the
-orthonormal basis `(φₚ)` of `⋀² V` with eigenvalues `μₚ`, and let `i ≠ j` be two indices with
-`μᵢ + μⱼ ≥ 0` such that every other eigenvalue is nonnegative. Then
-`⟪R# φᵢ, φᵢ⟫ + ⟪R# φⱼ, φⱼ⟫ ≥ 0`. -/
-theorem inner_bivectorSharp_self_add_nonneg {ι : Type*} [Fintype ι]
-    (φ : OrthonormalBasis ι ℝ (⋀[ℝ]^2 V)) {R : Module.End ℝ (⋀[ℝ]^2 V)} {μ : ι → ℝ}
-    (hR : ∀ p, R (φ p) = μ p • φ p) {i j : ι} (hij : i ≠ j) (hsum : 0 ≤ μ i + μ j)
-    (hμ : ∀ k, k ≠ i → k ≠ j → 0 ≤ μ k) :
-    0 ≤ ⟪bivectorSharp R R (φ i), φ i⟫ + ⟪bivectorSharp R R (φ j), φ j⟫ := by
+/-- The inequality behind Hamilton's eigenvalue inequality for the sharp product. Let `c` be an
+array antisymmetric in all three indices, and let `i ≠ j` be two indices with `μᵢ + μⱼ ≥ 0` such
+that `μₖ ≥ 0` for every other `k`. Then `∑ₚ ∑_q μₚ μ_q (c p q i ^ 2 + c p q j ^ 2) ≥ 0`: the
+terms with `p, q ∉ {i, j}` are nonnegative, and the remaining ones combine, by antisymmetry, into
+multiples of `(μᵢ + μⱼ) μₖ (c i j k) ^ 2`. -/
+private theorem sum_sum_mul_mul_sq_add_sq_nonneg {ι : Type*} [Fintype ι] {c : ι → ι → ι → ℝ}
+    {μ : ι → ℝ} (hanti : ∀ p q k, c p q k = -c q p k) (hswap : ∀ p q k, c p q k = -c p k q)
+    {i j : ι} (hij : i ≠ j) (hsum : 0 ≤ μ i + μ j) (hμ : ∀ k, k ≠ i → k ≠ j → 0 ≤ μ k) :
+    0 ≤ ∑ p, ∑ q, μ p * μ q * (c p q i ^ 2 + c p q j ^ 2) := by
   classical
-  -- The structure constants `c p q k = ⟪φ k, [φ p, φ q]⟫`, antisymmetric in all three indices.
-  set c : ι → ι → ι → ℝ := fun p q k ↦ ⟪φ k, bivectorAd (ιMulti ℝ 2 ![φ p, φ q])⟫ with hc
-  have hswap (p q k : ι) : c p q k = -c p k q := by
-    change ⟪φ k, bivectorAd (ιMulti ℝ 2 ![φ p, φ q])⟫ =
-      -⟪φ q, bivectorAd (ιMulti ℝ 2 ![φ p, φ k])⟫
-    rw [real_inner_comm, inner_bivectorAd_ιMulti_comm_right, real_inner_comm]
-  have hself (p k : ι) : c p p k = 0 := by
-    simp only [hc, bivectorAd_ιMulti_self, inner_zero_right]
-  have hanti (p q k : ι) : c p q k = -c q p k := by
-    simp only [hc]
-    rw [ιMulti_two_swap, map_neg, inner_neg_right]
-  -- The two rows `i` and `j` of the structure constants are governed by `d p = ⟪φ p, [φ i, φ j]⟫`.
+  have hself (p k : ι) : c p p k = 0 := by linarith [hanti p p k]
+  -- The two rows `i` and `j` of the array are governed by `d p = c i j p`.
   set d : ι → ℝ := fun p ↦ c i j p with hd
   set G : ι → ι → ℝ := fun p q ↦ c p q i ^ 2 + c p q j ^ 2 with hG
   have hGi (q : ι) : G i q = d q ^ 2 := by
@@ -234,32 +226,23 @@ theorem inner_bivectorSharp_self_add_nonneg {ι : Type*} [Fintype ι]
     exact hμ k hk.2.1 hk.1
   have hrow (p : ι) : ∑ q, μ p * μ q * G p q =
       μ p * μ i * G p i + μ p * μ j * G p j + ∑ q ∈ s, μ p * μ q * G p q := hsplit _
-  have key : 0 ≤ ∑ p, ∑ q, μ p * μ q * G p q := by
-    rw [hsplit, hrow i, hrow j]
-    simp only [hGi, hGj, hdi, hdj]
-    have h₁ : (∑ q ∈ s, μ i * μ q * d q ^ 2) + ∑ q ∈ s, μ j * μ q * d q ^ 2 =
-        ∑ q ∈ s, (μ i + μ j) * (μ q * d q ^ 2) := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun q _ ↦ by ring
-    have h₂ : 0 ≤ ∑ q ∈ s, (μ i + μ j) * (μ q * d q ^ 2) :=
-      Finset.sum_nonneg fun q hq ↦ mul_nonneg hsum (mul_nonneg (hμs hq) (sq_nonneg _))
-    have h₃ : 0 ≤ ∑ p ∈ s, ∑ q, μ p * μ q * G p q := by
-      refine Finset.sum_nonneg fun p hp ↦ ?_
-      rw [hrow p, hGsymm p i, hGsymm p j, hGi, hGj]
-      have h₄ : 0 ≤ ∑ q ∈ s, μ p * μ q * G p q :=
-        Finset.sum_nonneg fun q hq ↦ mul_nonneg (mul_nonneg (hμs hp) (hμs hq)) (hG0 p q)
-      have h₅ : 0 ≤ μ p * ((μ i + μ j) * d p ^ 2) :=
-        mul_nonneg (hμs hp) (mul_nonneg hsum (sq_nonneg _))
-      linarith
+  change 0 ≤ ∑ p, ∑ q, μ p * μ q * G p q
+  rw [hsplit, hrow i, hrow j]
+  simp only [hGi, hGj, hdi, hdj]
+  have h₁ : (∑ q ∈ s, μ i * μ q * d q ^ 2) + ∑ q ∈ s, μ j * μ q * d q ^ 2 =
+      ∑ q ∈ s, (μ i + μ j) * (μ q * d q ^ 2) := by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun q _ ↦ by ring
+  have h₂ : 0 ≤ ∑ q ∈ s, (μ i + μ j) * (μ q * d q ^ 2) :=
+    Finset.sum_nonneg fun q hq ↦ mul_nonneg hsum (mul_nonneg (hμs hq) (sq_nonneg _))
+  have h₃ : 0 ≤ ∑ p ∈ s, ∑ q, μ p * μ q * G p q := by
+    refine Finset.sum_nonneg fun p hp ↦ ?_
+    rw [hrow p, hGsymm p i, hGsymm p j, hGi, hGj]
+    have h₄ : 0 ≤ ∑ q ∈ s, μ p * μ q * G p q :=
+      Finset.sum_nonneg fun q hq ↦ mul_nonneg (mul_nonneg (hμs hp) (hμs hq)) (hG0 p q)
+    have h₅ : 0 ≤ μ p * ((μ i + μ j) * d p ^ 2) :=
+      mul_nonneg (hμs hp) (mul_nonneg hsum (sq_nonneg _))
     linarith
-  rw [inner_bivectorSharp_self_of_forall_apply_eq_smul φ hR,
-    inner_bivectorSharp_self_of_forall_apply_eq_smul φ hR]
-  have hsum' : (∑ p, ∑ q, μ p * μ q * (c p q i * c p q i)) +
-      ∑ p, ∑ q, μ p * μ q * (c p q j * c p q j) = ∑ p, ∑ q, μ p * μ q * G p q := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun q _ ↦ by simp only [hG]; ring
   linarith
 
 /-- **The sharp product preserves nonnegativity.** If `R` is diagonal in an orthonormal basis of
@@ -271,6 +254,45 @@ theorem inner_bivectorSharp_self_nonneg {ι : Type*} [Fintype ι]
   rw [inner_bivectorSharp_self_of_forall_apply_eq_smul φ hR]
   exact mul_nonneg (by norm_num) (Finset.sum_nonneg fun p _ ↦ Finset.sum_nonneg fun q _ ↦
     mul_nonneg (mul_nonneg (hμ p) (hμ q)) (mul_self_nonneg _))
+
+/-- **Hamilton's eigenvalue inequality for the sharp product.** Let `R` be diagonal in the
+orthonormal basis `(φₚ)` of `⋀² V` with eigenvalues `μₚ`, and let `i`, `j` be two indices with
+`μᵢ + μⱼ ≥ 0` such that every other eigenvalue is nonnegative. Then
+`⟪R# φᵢ, φᵢ⟫ + ⟪R# φⱼ, φⱼ⟫ ≥ 0`. -/
+theorem inner_bivectorSharp_self_add_nonneg {ι : Type*} [Fintype ι]
+    (φ : OrthonormalBasis ι ℝ (⋀[ℝ]^2 V)) {R : Module.End ℝ (⋀[ℝ]^2 V)} {μ : ι → ℝ}
+    (hR : ∀ p, R (φ p) = μ p • φ p) {i j : ι} (hsum : 0 ≤ μ i + μ j)
+    (hμ : ∀ k, k ≠ i → k ≠ j → 0 ≤ μ k) :
+    0 ≤ ⟪bivectorSharp R R (φ i), φ i⟫ + ⟪bivectorSharp R R (φ j), φ j⟫ := by
+  -- If `i = j` every eigenvalue is nonnegative, and so is `R#`.
+  rcases eq_or_ne i j with rfl | hij
+  · have hμ' (k : ι) : 0 ≤ μ k := by
+      by_cases hk : k = i
+      · rw [hk]
+        linarith
+      · exact hμ k hk hk
+    exact add_nonneg (inner_bivectorSharp_self_nonneg φ hR hμ' _)
+      (inner_bivectorSharp_self_nonneg φ hR hμ' _)
+  -- The structure constants `c p q k = ⟪φ k, [φ p, φ q]⟫`, antisymmetric in all three indices.
+  set c : ι → ι → ι → ℝ := fun p q k ↦ ⟪φ k, bivectorAd (ιMulti ℝ 2 ![φ p, φ q])⟫ with hc
+  have hswap (p q k : ι) : c p q k = -c p k q := by
+    change ⟪φ k, bivectorAd (ιMulti ℝ 2 ![φ p, φ q])⟫ =
+      -⟪φ q, bivectorAd (ιMulti ℝ 2 ![φ p, φ k])⟫
+    rw [real_inner_comm, inner_bivectorAd_ιMulti_comm_right, real_inner_comm]
+  have hanti (p q k : ι) : c p q k = -c q p k := by
+    simp only [hc]
+    rw [ιMulti_two_swap, map_neg, inner_neg_right]
+  have key := sum_sum_mul_mul_sq_add_sq_nonneg hanti hswap hij hsum hμ
+  rw [inner_bivectorSharp_self_of_forall_apply_eq_smul φ hR,
+    inner_bivectorSharp_self_of_forall_apply_eq_smul φ hR]
+  have hsum' : (∑ p, ∑ q, μ p * μ q * (c p q i * c p q i)) +
+      ∑ p, ∑ q, μ p * μ q * (c p q j * c p q j) =
+      ∑ p, ∑ q, μ p * μ q * (c p q i ^ 2 + c p q j ^ 2) := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun p _ ↦ ?_
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun q _ ↦ by ring
+  linarith
 
 namespace FourTensor
 
@@ -338,23 +360,38 @@ theorem IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg {r
   exact mul_nonneg (by norm_num)
     (add_nonneg real_inner_self_nonneg (inner_bivectorSharp_self_nonneg φ hR hμ ω))
 
+/-- **The reaction preserves nonnegative curvature operators, pointwise.** If the bivector
+operator `R` of a bivector-symmetric four-tensor `r` is nonnegative, `⟪R ω, ω⟫ ≥ 0` for every
+bivector `ω`, then so is the bivector operator of the reaction tensor `Q(r)`. -/
+theorem IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_nonneg_of_nonneg
+    {r : FourTensor V} (hr : IsBivectorSymmetric r)
+    (h : ∀ ω, 0 ≤ ⟪curvatureEndomorphism r ω, ω⟫) (ω : ⋀[ℝ]^2 V) :
+    0 ≤ ⟪curvatureEndomorphism (reactionTensor r) ω, ω⟫ := by
+  have hT := hr.isSymmetric_curvatureEndomorphism
+  refine hr.inner_curvatureEndomorphism_reactionTensor_nonneg (hT.eigenvectorBasis rfl)
+    (μ := fun p ↦ hT.eigenvalues rfl p) (fun p ↦ ?_) (fun p ↦ ?_) ω
+  · exact hT.apply_eigenvectorBasis rfl p
+  · have hp := h (hT.eigenvectorBasis rfl p)
+    rw [hT.apply_eigenvectorBasis rfl p] at hp
+    simpa [inner_smul_left] using hp
+
 /-- **Hamilton's eigenvalue inequality for the reaction term.** Let the bivector operator `R` of
 a bivector-symmetric four-tensor `r` be diagonal in the orthonormal basis `(φₚ)` of `⋀² V` with
-eigenvalues `μₚ`, and let `i ≠ j` be two indices with `μᵢ + μⱼ ≥ 0` such that every other
+eigenvalues `μₚ`, and let `i`, `j` be two indices with `μᵢ + μⱼ ≥ 0` such that every other
 eigenvalue is nonnegative, as for the two smallest eigenvalues of a 2-nonnegative curvature
 operator. Then the bivector operator of the reaction tensor `Q(r)` satisfies
 `⟪Q(R) φᵢ, φᵢ⟫ + ⟪Q(R) φⱼ, φⱼ⟫ ≥ 0`. -/
 theorem IsBivectorSymmetric.inner_curvatureEndomorphism_reactionTensor_add_nonneg
     {r : FourTensor V} (hr : IsBivectorSymmetric r) {ι : Type*} [Fintype ι]
     (φ : OrthonormalBasis ι ℝ (⋀[ℝ]^2 V)) {μ : ι → ℝ}
-    (hR : ∀ p, curvatureEndomorphism r (φ p) = μ p • φ p) {i j : ι} (hij : i ≠ j)
+    (hR : ∀ p, curvatureEndomorphism r (φ p) = μ p • φ p) {i j : ι}
     (hsum : 0 ≤ μ i + μ j) (hμ : ∀ k, k ≠ i → k ≠ j → 0 ≤ μ k) :
     0 ≤ ⟪curvatureEndomorphism (reactionTensor r) (φ i), φ i⟫ +
       ⟪curvatureEndomorphism (reactionTensor r) (φ j), φ j⟫ := by
   have hsq (p : ι) : 0 ≤ ⟪(curvatureEndomorphism r * curvatureEndomorphism r) (φ p), φ p⟫ := by
     rw [mul_apply_eq_comp, hr.isSymmetric_curvatureEndomorphism]
     exact real_inner_self_nonneg
-  have hsharp := inner_bivectorSharp_self_add_nonneg φ hR hij hsum hμ
+  have hsharp := inner_bivectorSharp_self_add_nonneg φ hR hsum hμ
   simp only [hr.curvatureEndomorphism_reactionTensor, LinearMap.smul_apply, LinearMap.add_apply,
     real_inner_smul_left, inner_add_left]
   linarith [hsq i, hsq j]
