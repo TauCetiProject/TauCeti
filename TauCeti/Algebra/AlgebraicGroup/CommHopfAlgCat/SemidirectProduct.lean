@@ -30,7 +30,8 @@ algebra-valued points.
   equivalence.
 * `TauCeti.GrpObj.Action.coordinateMap`: the coordinate morphism of the homomorphism induced by
   equivariant homomorphisms of the factors; on tensor products it is the tensor product of their
-  coordinate maps (`TauCeti.GrpObj.Action.coordinateAlgEquiv_coordinateMap`). It is functorial
+  coordinate maps (`TauCeti.GrpObj.Action.coordinateAlgEquiv_coordinateMap`), and on points it acts
+  componentwise (`TauCeti.GrpObj.Action.pointMulEquiv_mapDomain_coordinateMap`). It is functorial
   (`TauCeti.GrpObj.Action.coordinateMap_id`, `TauCeti.GrpObj.Action.coordinateMap_comp`) and
   compatible with the factor inclusions (`TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInl`,
   `TauCeti.GrpObj.Action.coordinateMap_comp_coordinateInr`).
@@ -188,7 +189,7 @@ noncomputable def coordinateMap
     (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
       (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom) :
     A.coordinateHopfAlgebra ⟶ A'.coordinateHopfAlgebra :=
-  (commHopfAlgCatEquivCogrpCommAlgCat k).inverse.map (op (map h))
+  (commHopfAlgCatEquivCogrpCommAlgCat k).inverse.map (map h).op
 
 /-- The represented group-object morphism associated to `coordinateMap` is the induced homomorphism
 of semidirect products. -/
@@ -209,7 +210,10 @@ theorem grpObjMap_coordinateMap
   -- unfolded.
   rfl
 
+-- The lemma fires before the subterms of its left-hand side are simplified: `simp` would otherwise
+-- first unfold `coordinateHopfAlgebra` to a tensor product in the type of `coordinateAlgEquiv`.
 /-- On the tensor products underlying the coordinate algebras, `coordinateMap` is `f ⊗ e`. -/
+@[simp↓]
 theorem coordinateAlgEquiv_coordinateMap
     (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
       (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom)
@@ -226,6 +230,36 @@ theorem coordinateAlgEquiv_coordinateMap
   -- those of `hx` up to these identifications of types, which no rewrite can perform.
   exact hx
 
+/-- Under the point equivalences for semidirect products, precomposition with `coordinateMap` is
+composition with the homomorphism represented by `f` on the normal component and with that
+represented by `e` on the acting component. -/
+theorem pointMulEquiv_mapDomain_coordinateMap
+    (h : A'.hom ≫ CommHopfAlgCat.Hom.grpObjMap f =
+      (CommHopfAlgCat.Hom.grpObjMap e ⊗ₘ CommHopfAlgCat.Hom.grpObjMap f) ≫ A.hom)
+    (L : CommAlgCat.{u} k) (g : HopfAlgebra.points (R := k) (H := A'.coordinateHopfAlgebra) L) :
+    letI := A.semidirectProductGrpObj
+    letI := A'.semidirectProductGrpObj
+    letI x := ((CommHopfAlgCat.grpObjPointsMulEquiv A'.coordinateHopfAlgebra (op L)).symm.trans
+      (A'.pointMulEquiv (op L))) g
+    ((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm.trans
+        (A.pointMulEquiv (op L))) (BialgHom.mapDomain (coordinateMap h).hom g) =
+      ⟨x.left ≫ CommHopfAlgCat.Hom.grpObjMap f, x.right ≫ CommHopfAlgCat.Hom.grpObjMap e⟩ := by
+  let _ := A.semidirectProductGrpObj
+  let _ := A'.semidirectProductGrpObj
+  have hcat :
+      (CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm
+          (BialgHom.mapDomain (coordinateMap h).hom g) =
+        (CommHopfAlgCat.grpObjPointsMulEquiv A'.coordinateHopfAlgebra (op L)).symm g ≫
+          (map h).hom.hom := by
+    rw [grpObjPointsMulEquiv_symm_mapDomain, grpObjMap_coordinateMap]
+  -- As above, expose application of the composite across the hidden group-object carrier. The
+  -- composite for `A'` on the right-hand side is exposed in the same way by the last step.
+  change (A.pointMulEquiv (op L))
+    ((CommHopfAlgCat.grpObjPointsMulEquiv A.coordinateHopfAlgebra (op L)).symm
+      (BialgHom.mapDomain (coordinateMap h).hom g)) = _
+  rw [hcat]
+  exact pointMulEquiv_comp_map h _
+
 /-- The coordinate morphism induced by the identities of the factors is the identity. -/
 @[simp]
 theorem coordinateMap_id
@@ -235,8 +269,7 @@ theorem coordinateMap_id
   have hmap : map h = 𝟙 A.semidirectProduct := by
     apply Grp.hom_ext
     simp
-  rw [coordinateMap, hmap]
-  exact (commHopfAlgCatEquivCogrpCommAlgCat k).inverse.map_id (op A.semidirectProduct)
+  rw [coordinateMap, hmap, op_id, CategoryTheory.Functor.map_id]
 
 /-- Induced coordinate morphisms compose: the composite is induced by the composites on the
 factors. -/
@@ -265,8 +298,8 @@ theorem coordinateMap_comp_coordinateInl
     coordinateMap h ≫ A'.coordinateInl = A.coordinateInl ≫ f := by
   apply CommHopfAlgCat.Hom.grpObjMap_injective
   rw [CommHopfAlgCat.Hom.grpObjMap_comp, CommHopfAlgCat.Hom.grpObjMap_comp,
-    grpObjMap_coordinateMap, grpObjMap_coordinateInl, grpObjMap_coordinateInl]
-  exact congrArg (fun φ ↦ φ.hom.hom) (inl_comp_map h)
+    grpObjMap_coordinateMap, grpObjMap_coordinateInl, grpObjMap_coordinateInl,
+    ← Grp.comp_hom_hom, inl_comp_map, Grp.comp_hom_hom, Grp.ofHom_hom_hom]
 
 /-- The induced coordinate morphism is compatible with the inclusions of the acting factors. -/
 @[reassoc (attr := simp)]
@@ -276,8 +309,8 @@ theorem coordinateMap_comp_coordinateInr
     coordinateMap h ≫ A'.coordinateInr = A.coordinateInr ≫ e := by
   apply CommHopfAlgCat.Hom.grpObjMap_injective
   rw [CommHopfAlgCat.Hom.grpObjMap_comp, CommHopfAlgCat.Hom.grpObjMap_comp,
-    grpObjMap_coordinateMap, grpObjMap_coordinateInr, grpObjMap_coordinateInr]
-  exact congrArg (fun φ ↦ φ.hom.hom) (inr_comp_map h)
+    grpObjMap_coordinateMap, grpObjMap_coordinateInr, grpObjMap_coordinateInr,
+    ← Grp.comp_hom_hom, inr_comp_map, Grp.comp_hom_hom, Grp.ofHom_hom_hom]
 
 end Map
 

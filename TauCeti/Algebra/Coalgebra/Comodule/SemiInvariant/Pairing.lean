@@ -137,7 +137,6 @@ private theorem exists_pairing_eq_pairing_of_comp_eq [Module.Flat R C]
   have : Small.{w} E := small_subset (s := Set.range (matrixCoefficientHom (C := C) χ.val))
     fun _ hx ↦ Hom.mem_range.mp hx
   let e : E ≃ₗ[R] Shrink.{w} E := (Shrink.linearEquiv R E).symm
-  let : Comodule R C (Shrink.{w} E) := Transport (R := R) (C := C) e
   let U := FGComoduleCat.of (R := R) (C := C) (Shrink.{w} E)
   have hU : P U := hC U (E.subtype.comp (transportInvHom (R := R) (C := C) e))
     ((Subcomodule.subtype_injective E).comp (transportInvHom_injective (R := R) (C := C) e))

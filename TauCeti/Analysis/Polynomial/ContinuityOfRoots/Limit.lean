@@ -11,9 +11,11 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Order.Filter.Ultrafilter.Defs
+import Mathlib.Order.Filter.Ultrafilter.Basic
 import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Polynomial.CauchyBound
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
+import TauCeti.Analysis.Polynomial.RootLocation
 import TauCeti.Topology.Algebra.Polynomial.Basic
 import TauCeti.Topology.Algebra.Polynomial.Root.Extension
 
@@ -25,9 +27,9 @@ import TauCeti.Topology.Algebra.Polynomial.Root.Extension
 Over any normed field, choose roots of monic polynomials whose coefficients converge along an
 ultrafilter to those of a split monic polynomial `f` of the same degree. The roots then converge
 along the ultrafilter to a root of `f`
-(`Polynomial.Monic.exists_mem_roots_tendsto_of_ultrafilter`): they are bounded, so the product of
-their differences with the roots of `f` tends to zero, and along an ultrafilter one of the factors
-does. The field need not be complete or locally compact.
+(`Polynomial.Monic.exists_mem_roots_tendsto_of_ultrafilter`): they are bounded, so the values of `f`
+at them tend to zero, and so do their distances to the nearest root of `f`, which is the same root
+along the ultrafilter. The field need not be complete or locally compact.
 
 ## Roots at a puncture
 
@@ -46,29 +48,6 @@ of `F c` (`TauCeti.subsingleton_clusterSetOn_of_polynomial_root`). Taking these 
 public section
 
 open Filter Metric Polynomial Set Topology
-
-/-- If a product of factors `a x - b`, with `b` in a finite multiset, tends to zero along an
-ultrafilter, then `a` tends to one of the `b`. -/
-theorem Ultrafilter.exists_mem_tendsto_of_tendsto_prod_sub {X K : Type*} [NormedField K]
-    {𝒰 : Ultrafilter X} {s : Multiset K} {a : X → K}
-    (h : Tendsto (fun x ↦ (s.map (a x - ·)).prod) 𝒰 (𝓝 0)) : ∃ b ∈ s, Tendsto a 𝒰 (𝓝 b) := by
-  induction s using Multiset.induction_on with
-  | empty => simp [tendsto_const_nhds_iff] at h
-  | cons b s ih =>
-    by_cases hb : Tendsto a 𝒰 (𝓝 b)
-    · exact ⟨b, Multiset.mem_cons_self b s, hb⟩
-    -- otherwise the factor `a x - b` is bounded away from zero, so the remaining product tends to
-    -- zero
-    obtain ⟨ε, hε, hb⟩ : ∃ ε > 0, ∀ᶠ x in 𝒰, ε ≤ ‖a x - b‖ := by
-      simpa only [Metric.tendsto_nhds, not_forall, dist_eq_norm, not_lt,
-        ← Ultrafilter.eventually_not, exists_prop] using hb
-    obtain ⟨c, hc, hac⟩ := ih <| squeeze_zero_norm' (a := fun x ↦
-        ε⁻¹ * ‖((b ::ₘ s).map (a x - ·)).prod‖) (by
-      filter_upwards [hb] with x hx
-      rw [Multiset.map_cons, Multiset.prod_cons, norm_mul, ← mul_assoc]
-      exact le_mul_of_one_le_left (norm_nonneg _) ((one_le_inv_mul₀ hε).2 hx))
-      (by simpa using h.norm.const_mul ε⁻¹)
-    exact ⟨c, Multiset.mem_cons_of_mem hc, hac⟩
 
 namespace Polynomial
 
@@ -91,7 +70,7 @@ theorem Monic.exists_mem_roots_tendsto_of_ultrafilter {X K : Type*} [NormedField
     · refine tendsto_const_nhds.congr' ?_
       filter_upwards [hFm, hdeg] with x hm hd
       rw [hf.coeff_natDegree, ← hd, hm.coeff_natDegree]
-  refine Ultrafilter.exists_mem_tendsto_of_tendsto_prod_sub ?_
+  -- hence the values of `f` at these roots tend to zero
   have h0 : Tendsto (fun x ↦ ∑ i ∈ Finset.range f.natDegree,
       (f.coeff i - (F x).coeff i) * a x ^ i) 𝒰 (𝓝 0) := by
     rw [← Finset.sum_const_zero (s := Finset.range f.natDegree)]
@@ -102,11 +81,27 @@ theorem Monic.exists_mem_roots_tendsto_of_ultrafilter {X K : Type*} [NormedField
     rw [eventually_map]
     filter_upwards [hM] with x hx
     simpa using pow_le_pow_left₀ (norm_nonneg _) hx i
-  refine h0.congr' ?_
-  filter_upwards [hFm, hdeg, ha] with x hm hd hx
-  rw [← hs.eval_eq_prod_roots_of_monic hf, ← sub_zero (f.eval (a x)), ← hx.eq_zero,
-    eval_eq_sum_range, eval_eq_sum_range, hd, ← Finset.sum_sub_distrib, Finset.sum_range_succ]
-  simp [sub_mul, hf.coeff_natDegree, hd ▸ hm.coeff_natDegree]
+  have hfa : Tendsto (fun x ↦ f.eval (a x)) 𝒰 (𝓝 0) := by
+    refine h0.congr' ?_
+    filter_upwards [hFm, hdeg, ha] with x hm hd hx
+    rw [← sub_zero (f.eval (a x)), ← hx.eq_zero, eval_eq_sum_range, eval_eq_sum_range, hd,
+      ← Finset.sum_sub_distrib, Finset.sum_range_succ]
+    simp [sub_mul, hf.coeff_natDegree, hd ▸ hm.coeff_natDegree]
+  have hn : f.natDegree ≠ 0 := by
+    intro h
+    obtain ⟨x, hm, hd, hx⟩ := (hFm.and (hdeg.and ha)).exists
+    simp [hm.natDegree_eq_zero.1 (hd.trans h)] at hx
+  -- a root of `f` nearest to `a x` is the same root `b` for all `x` in a set of the ultrafilter
+  obtain ⟨b, hb, hab⟩ := (Ultrafilter.eventually_exists_mem_iff
+    (P := fun b x ↦ ‖f.leadingCoeff‖ * ‖a x - b‖ ^ f.natDegree ≤ ‖f.eval (a x)‖)
+    (Multiset.finite_toSet f.roots)).1
+      (.of_forall fun x ↦ hs.exists_mem_roots_norm_sub_pow_le hn (a x))
+  refine ⟨b, hb, Metric.tendsto_nhds.2 fun ε hε ↦ ?_⟩
+  filter_upwards [hab, Metric.tendsto_nhds.1 hfa _ (pow_pos hε f.natDegree)] with x hx hxε
+  rw [hf.leadingCoeff, norm_one, one_mul] at hx
+  rw [dist_zero_right] at hxε
+  rw [dist_eq_norm]
+  exact lt_of_pow_lt_pow_left₀ _ hε.le (hx.trans_lt hxε)
 
 end Polynomial
 

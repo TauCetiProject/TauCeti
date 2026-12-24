@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.Topology.SeparatedMap
 public import TauCeti.Topology.Maps.Proper.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Limit
+import TauCeti.Topology.Algebra.Group.Covering
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
@@ -27,12 +29,18 @@ those of a monic polynomial over `K`. As this limit polynomial splits, `x b` con
 roots (`Polynomial.Monic.exists_mem_roots_tendsto_of_ultrafilter`). The limits for all `b` together
 form a point of `B` over `y`.
 
+A finite homomorphism to a Hopf algebra has finite kernel on points with values in a domain. If the
+domain is a Hausdorff topological ring this kernel is discrete, so the map on points is locally
+injective; here no norm and no algebraic closedness are needed.
+
 ## Main results
 
 * `TauCeti.PointTopology.isProperMap_comap_of_isIntegral`: an integral homomorphism of algebras
   induces a proper map on points.
 * `BialgHom.isProperMap_mapDomain_of_isIntegral`: the same for the convolution points of
   bialgebras.
+* `BialgHom.isLocallyInjective_mapDomain`: a finite homomorphism from a bialgebra to a Hopf algebra
+  is locally injective on convolution points.
 -/
 
 public section
@@ -76,6 +84,8 @@ end TauCeti.PointTopology
 
 namespace BialgHom
 
+section Integral
+
 variable {k H₁ H₂ K : Type*} [CommRing k] [CommRing H₁] [Bialgebra k H₁] [CommRing H₂]
   [Bialgebra k H₂] [NormedField K] [IsAlgClosed K] [Algebra k K]
 
@@ -89,5 +99,22 @@ theorem isProperMap_mapDomain_of_isIntegral {φ : H₁ →ₐc[k] H₂}
     ofConv_comp_mapDomain φ
   rw [← e₁.comp_isProperMap_iff, h]
   exact (isProperMap_comap_of_isIntegral hφ).comp e₂.isProperMap
+
+end Integral
+
+section Finite
+
+variable {k H₁ H₂ K : Type*} [CommRing k] [CommRing H₁] [Bialgebra k H₁] [CommRing H₂]
+  [HopfAlgebra k H₂] [CommRing K] [IsDomain K] [Algebra k K]
+
+/-- A finite homomorphism from a commutative bialgebra to a commutative Hopf algebra induces a
+locally injective homomorphism on points with values in a Hausdorff topological domain. -/
+theorem isLocallyInjective_mapDomain [TopologicalSpace K] [IsTopologicalRing K] [T2Space K]
+    {φ : H₁ →ₐc[k] H₂} (hφ : φ.toAlgHom.Finite) :
+    IsLocallyInjective (mapDomain (A := K) φ) :=
+  have := finite_ker_mapDomain (K := K) hφ
+  MonoidHom.isLocallyInjective_of_isDiscrete_ker _ (Set.toFinite _).isDiscrete
+
+end Finite
 
 end BialgHom

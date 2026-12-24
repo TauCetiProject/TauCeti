@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
-public import TauCeti.FieldTheory.Galois.OpenSubgroup
+public import TauCeti.FieldTheory.Galois.Lift
 public import TauCeti.Topology.Algebra.Group.Covering
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.PointTopology.Integral
@@ -38,7 +38,6 @@ the dual group of `G`, `D_sc` is its simply connected cover, and `Γ` is a finit
 
 ## Main results
 
-* `BialgHom.isLocallyInjective_mapDomain`: a finite homomorphism is locally injective on points.
 * `TauCeti.CommHopfAlgCat.IsIsogeny.isQuotientCoveringMap_mapDomain` and
   `TauCeti.CommHopfAlgCat.IsIsogeny.isLocalHomeomorph_mapDomain`: isogenies are covering maps on
   points.
@@ -63,13 +62,6 @@ namespace BialgHom
 
 variable {k H₁ H₂ K : Type*} [CommRing k] [CommRing H₁] [Bialgebra k H₁] [CommRing H₂]
   [HopfAlgebra k H₂] [CommRing K] [IsDomain K] [Algebra k K] {φ : H₁ →ₐc[k] H₂}
-
-/-- A finite homomorphism from a commutative bialgebra to a commutative Hopf algebra induces a
-locally injective homomorphism on points with values in a Hausdorff topological domain. -/
-theorem isLocallyInjective_mapDomain [TopologicalSpace K] [IsTopologicalRing K] [T2Space K]
-    (hφ : φ.toAlgHom.Finite) : IsLocallyInjective (mapDomain (A := K) φ) :=
-  have := finite_ker_mapDomain (K := K) hφ
-  MonoidHom.isLocallyInjective_of_isDiscrete_ker _ (Set.toFinite _).isDiscrete
 
 /-- **Uniqueness of lifts after a finite extension.** Let `σ₁'` and `σ₂'` be continuous lifts
 through a finite homomorphism, for instance an isogeny, of the restrictions of `σ` to `Gal(L/E₁)`

@@ -427,6 +427,15 @@ products. -/
 theorem map_hom_hom (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) : (map h).hom.hom = β ⊗ₘ α :=
   (rfl)
 
+/-- On generalized points, the homomorphism of semidirect products induced by `α` and `β` applies
+`β` to the normal component and `α` to the acting component. -/
+theorem pointMulEquiv_comp_map (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) {X : C} (x : X ⟶ N ⊗ G) :
+    letI := A.semidirectProductGrpObj
+    letI := A'.semidirectProductGrpObj
+    A'.pointMulEquiv X (x ≫ (map h).hom.hom) =
+      ⟨(A.pointMulEquiv X x).left ≫ β, (A.pointMulEquiv X x).right ≫ α⟩ := by
+  ext <;> simp
+
 /-- The induced homomorphism of semidirect products restricts to `β` on the normal factors. -/
 @[reassoc (attr := simp)]
 theorem inl_comp_map (h : A.hom ≫ β = (α ⊗ₘ β) ≫ A'.hom) :
