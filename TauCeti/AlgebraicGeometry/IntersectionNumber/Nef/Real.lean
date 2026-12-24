@@ -18,8 +18,9 @@ through the real Picard group and, for proper schemes, through numerical equival
 The resulting cone in the real numerical space consists exactly of classes nonnegative
 on every integral closed curve.
 
-The curve image formula also gives a test on arbitrary maps from proper integral curves.
-In particular one can pull a nef real class back along either projection of a graph,
+For a separated target locally of finite type over `k`, the curve image formula gives a test
+on arbitrary maps from proper integral curves. Thus `mapDomain_pullback_mem_formalNefCone`
+lets us pull a nef real combination back along a graph projection to such a target,
 even when the projection contracts curves.
 
 ## Main results
@@ -31,9 +32,8 @@ even when the projection contracts curves.
 
 * S. D. Cutkosky, *Teissier's problem on inequalities of nef divisors over an arbitrary
   field*, arXiv:1304.1218v1, §2.2.
-* The curve image argument generalizes the original proof of
-  `IsNef.intersectionNumber_nonneg_of_isCurveOver` in
-  `TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback`, adapted there from
+* The curve image argument is adapted from the proof in
+  `IntersectionNumber/Nef/Pullback` of the Apache-2.0 project
   [QPainleve](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IntersectionNumber/Nef/Pullback.lean).
 -/
 
@@ -114,7 +114,8 @@ theorem mem_formalNefCone_iff_forall_isCurveOver [IsSeparated x] [LocallyOfFinit
     have : C.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hC⟩
     exact h C i hi
 
-/-- Pullback preserves nefness of real combinations. The source need not be proper. -/
+/-- On a separated scheme locally of finite type over `k`, a nef real combination
+has nef pullback along any morphism. -/
 theorem mapDomain_pullback_mem_formalNefCone [IsSeparated x] [LocallyOfFiniteType x]
     {ω : LineBundleClass X →₀ ℝ} (h : ω ∈ formalNefCone k x) (f : Y ⟶ X) :
     ω.mapDomain (pullback f) ∈ formalNefCone k (f ≫ x) := by

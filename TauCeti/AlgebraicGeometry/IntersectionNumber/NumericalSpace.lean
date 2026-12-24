@@ -193,7 +193,8 @@ section ClassMap
 
 variable (k)
 
-/-- The Picard quotient map after extension of scalars to an arbitrary ring. -/
+/-- The map `A ⊗ Pic(X) → A ⊗ Num(X/k)` induced by the quotient of the Picard group
+by numerically trivial classes, for any ring `A`. -/
 def picToNumericalClassesBaseChange (A : Type*) [Ring A] :
     A ⊗[ℤ] Additive (LineBundleClass X) →ₗ[A]
       A ⊗[ℤ] Additive (LineBundleClass X ⧸ numericallyTrivialClasses k x) :=
@@ -207,7 +208,7 @@ theorem picToNumericalClassesBaseChange_tmul {A : Type*} [Ring A] (q : A)
       q ⊗ₜ Additive.ofMul (a.toMul : LineBundleClass X ⧸ numericallyTrivialClasses k x) :=
   (rfl)
 
-/-- Extension of scalars preserves surjectivity of the Picard quotient map. -/
+/-- The numerical class map `A ⊗ Pic(X) → A ⊗ Num(X/k)` is surjective for any ring `A`. -/
 theorem picToNumericalClassesBaseChange_surjective (A : Type*) [Ring A] :
     Function.Surjective (picToNumericalClassesBaseChange k x A) :=
   LinearMap.baseChange_surjective A <|
@@ -420,7 +421,8 @@ theorem eq_zero_of_forall_relNumericalIntersectionNumberBaseChange_eq_zero
     exact h s C i hi hC
 
 variable (f) in
-/-- The relative Picard quotient map after extension of scalars to an arbitrary ring. -/
+/-- The map `A ⊗ Pic(X) → A ⊗ Num(X/S)` induced by the quotient of the Picard group
+by classes numerically trivial over `S`, for any ring `A`. -/
 def _root_.AlgebraicGeometry.Scheme.Hom.picToRelNumericalClassesBaseChange
     (A : Type*) [Ring A] :
     A ⊗[ℤ] Additive (LineBundleClass X) →ₗ[A]
@@ -437,7 +439,8 @@ theorem picToRelNumericalClassesBaseChange_tmul {A : Type*} [Ring A] (q : A)
   (rfl)
 
 variable (f) in
-/-- Extension of scalars preserves surjectivity of the relative Picard quotient map. -/
+/-- The relative numerical class map `A ⊗ Pic(X) → A ⊗ Num(X/S)` is surjective
+for any ring `A`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.picToRelNumericalClassesBaseChange_surjective
     (A : Type*) [Ring A] :
     Function.Surjective (f.picToRelNumericalClassesBaseChange A) :=

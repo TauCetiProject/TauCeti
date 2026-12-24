@@ -12,7 +12,8 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
 /-!
 # Intersection numbers of formal real combinations
 
-`formalIntersectionNumber` extends the degree along a morphism by linearity. On proper
+`formalIntersectionNumber` extends the degree along a morphism by linearity. This lets us
+compute degrees term by term without assuming additivity on the Picard group. On proper
 integral schemes of dimension at most one it depends only on the real Picard class.
 On integral closed curves it agrees with the real numerical pairing.
 -/
@@ -68,9 +69,9 @@ theorem formalIntersectionNumber_eq_finrank_mul_of_not_subsingleton_image [C.IsC
     formalIntersectionNumber k i ω =
       Module.finrank i.toImage.functionFieldMap.hom.fieldRange C.functionField *
         formalIntersectionNumber k i.imageι ω := by
-  rw [← LinearMap.mulLeft_apply ℝ]
-  simp [formalIntersectionNumber, Finsupp.apply_linearCombination, Function.comp_def,
-    intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hi]
+  rw [formalIntersectionNumber, formalIntersectionNumber, ← LinearMap.mulLeft_apply ℝ,
+    Finsupp.apply_linearCombination]
+  simp [Function.comp_def, intersectionNumber_eq_finrank_mul_of_not_subsingleton_image k i hi]
 
 /-- On a proper integral scheme of dimension at most one, the degree along any map
 depends only on the real Picard class of the combination. -/

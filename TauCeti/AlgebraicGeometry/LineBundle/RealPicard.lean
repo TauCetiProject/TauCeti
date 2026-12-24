@@ -15,7 +15,9 @@ import TauCeti.LinearAlgebra.TensorProduct.Submodule
 # Real Picard classes
 
 `Scheme.formalToRealPicard` presents real Picard classes by finite combinations of line bundles.
-This presentation is surjective and commutes with pullback.
+Formal combinations let us extend functions on line bundles by linearity before checking
+the Picard group relations. Surjectivity gives a representative for every real Picard class,
+and the presentation commutes with pullback.
 -/
 
 public section
