@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Words.CyclicFactor
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Fintype.BigOperators
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # de Bruijn sequences
@@ -120,9 +121,8 @@ theorem card_isDeBruijn_eq_pow_mul {k n : ℕ} (u : Fin n → Fin k) (i : Fin (k
       {s : Fin (k ^ n) → Fin k // IsDeBruijn k n s ∧ cyclicFactor s n j = u} :=
     (Equiv.subtypeEquivRight fun s ↦ ⟨fun h ↦ h ▸ hp s, fun h ↦ (hp' s j h).symm⟩).trans
       (Equiv.subtypeSubtypeEquivSubtypeInter _ fun s ↦ cyclicFactor s n j = u)
-  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv p), Nat.card_sigma,
-    Finset.sum_const_nat fun j _ ↦
+  rw [← Nat.card_congr (Equiv.sigmaFiberEquiv p), Nat.card_sigma_of_forall_card_eq fun j ↦
     (Nat.card_congr (e j)).trans (card_isDeBruijn_cyclicFactor_eq_congr i j u),
-    Finset.card_univ, Fintype.card_fin]
+    Nat.card_fin, mul_comm]
 
 end TauCeti
