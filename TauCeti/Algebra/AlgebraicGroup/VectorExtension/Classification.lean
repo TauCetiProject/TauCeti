@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.VectorExtension.OfTwoCocycle
 public import TauCeti.Algebra.AlgebraicGroup.VectorExtension.Product
-public import TauCeti.Algebra.AlgebraicGroup.VectorExtension.Splitting
+public import TauCeti.Algebra.AlgebraicGroup.VectorExtension.Section
 
 /-!
 # Classification of vector extensions by their factor sets
@@ -28,19 +28,28 @@ inclusions of `𝕍`.
 * Two extensions with regular sections that have the same factor set are isomorphic, by the
   isomorphism `TauCeti.CommHopfAlgCat.IsShortExact.isoOfVectorFactorSetEq`, which is the identity
   in the product coordinates `(v, g) ↦ i(v) · s(g)` of the two sections. It carries one section
-  to the other.
+  to the other, and it is the only morphism of extensions that does
+  (`TauCeti.CommHopfAlgCat.IsShortExact.eq_isoOfVectorFactorSetEq_hom`).
 * Two extensions are isomorphic exactly when the factor sets of their regular sections differ
   by a coboundary
   (`TauCeti.CommHopfAlgCat.IsShortExact.exists_iso_iff_exists_vectorFactorSet_eq_add`).
-* Every extension is isomorphic to the vector extension `CommHopfAlgCat.vectorExtension` of a
-  normalized regular two-cocycle, namely of the factor set of any regular section that preserves
-  the identity (`TauCeti.CommHopfAlgCat.IsShortExact.exists_iso_vectorExtension`), and the vector
-  extensions of two normalized cocycles `c` and `c'` are isomorphic exactly when `c' - c` is a
-  coboundary (`CommHopfAlgCat.exists_vectorExtension_iso_iff`).
+* Every extension is isomorphic to the vector extension `CommHopfAlgCat.vectorExtension` of some
+  normalized regular two-cocycle
+  (`TauCeti.CommHopfAlgCat.IsShortExact.exists_iso_vectorExtension`, an existence statement).
+  For a given regular section `s` that preserves the identity, the isomorphism
+  `isoOfVectorFactorSetEq` identifies the extension with the vector extension of the factor set
+  of `s`. The vector extensions of two normalized cocycles `c` and `c'` are isomorphic exactly
+  when `c' - c` is a coboundary (`CommHopfAlgCat.exists_vectorExtension_iso_iff`).
+* The class of the factor sets in the second cohomology
+  `TauCeti.Comodule.Cohomology.cohomology R D P* 2` of the Hochschild complex is
+  `TauCeti.CommHopfAlgCat.IsShortExact.vectorFactorSetClass`. Two extensions are isomorphic
+  exactly when their classes are equal
+  (`TauCeti.CommHopfAlgCat.IsShortExact.exists_iso_iff_vectorFactorSetClass_eq`), and every
+  class is the class of a vector extension
+  (`CommHopfAlgCat.exists_vectorFactorSetClass_vectorExtension_eq`).
 
-Together, the last two statements say that the isomorphism classes of the extensions of `Q` by
-`𝕍` inducing the given action correspond bijectively to the normalized regular two-cocycles
-modulo the coboundaries of regular one-cochains.
+So the class is a bijection from the isomorphism classes of the extensions of `Q` by `𝕍`
+inducing the given action onto the second cohomology of the Hochschild complex.
 
 ## Main declarations
 
@@ -50,15 +59,22 @@ modulo the coboundaries of regular one-cochains.
   extensions are isomorphic exactly when their factor sets are cohomologous.
 * `TauCeti.CommHopfAlgCat.IsShortExact.exists_iso_vectorExtension`: every vector extension is the
   vector extension of a normalized regular two-cocycle.
+* `TauCeti.CommHopfAlgCat.IsShortExact.vectorFactorSetClass`: the cohomology class of a vector
+  extension. It is the class of the factor set of any regular section
+  (`TauCeti.CommHopfAlgCat.IsShortExact.vectorFactorSetClass_eq_homologyπ_cocyclesMk`).
+* `TauCeti.CommHopfAlgCat.IsShortExact.exists_iso_iff_vectorFactorSetClass_eq`: two vector
+  extensions are isomorphic exactly when their cohomology classes are equal.
 * `CommHopfAlgCat.exists_vectorExtension_iso_iff`: the vector extensions of two normalized
   regular two-cocycles are isomorphic exactly when the cocycles are cohomologous.
+* `CommHopfAlgCat.exists_vectorFactorSetClass_vectorExtension_eq`: every class in the second
+  cohomology is the class of a vector extension.
 
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §§15.9–15.10.
 * J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., Part I, §§4.14–4.16.
 * G. McNinch, *Levi decompositions of a linear algebraic group*, Transform. Groups 15 (2010),
-  §§2.2–2.3.
+  §§2.2–2.3 and §4.4.
 -/
 
 public section
@@ -103,12 +119,11 @@ private noncomputable def pointsMulEquivOfVectorFactorSetEq (A : CommAlgCat.{u} 
     fun x y ↦ by
       obtain ⟨⟨v, g⟩, rfl⟩ := (h'.vectorProductPointsEquiv s' hs' A).surjective x
       obtain ⟨⟨w, j⟩, rfl⟩ := (h'.vectorProductPointsEquiv s' hs' A).surjective y
-      rw [h'.vectorProductPointsEquiv_mul_vectorProductPointsEquiv s' hs'
+      simp only [h'.vectorProductPointsEquiv_mul_vectorProductPointsEquiv s' hs'
           (h'.conjAct_vectorPointsExtension hconj' s' hs'),
-        Equiv.trans_apply, Equiv.trans_apply, Equiv.trans_apply, Equiv.symm_apply_apply,
-        Equiv.symm_apply_apply, Equiv.symm_apply_apply,
         h.vectorProductPointsEquiv_mul_vectorProductPointsEquiv s hs
-          (h.conjAct_vectorPointsExtension hconj s hs), hc]
+          (h.conjAct_vectorPointsExtension hconj s hs),
+        Equiv.trans_apply, Equiv.symm_apply_apply, hc]
 
 private theorem pointsMulEquivOfVectorFactorSetEq_apply (A : CommAlgCat.{u} R)
     (q : (A ⊗[R] Module.Dual R P) × WithConv (D →ₐ[R] A)) :
@@ -125,7 +140,8 @@ private theorem pointsMulEquivOfVectorFactorSetEq_symm_apply (A : CommAlgCat.{u}
 /-- The isomorphisms of the groups of points of two vector extensions with the same factor set
 form an isomorphism of their functors of points. -/
 private noncomputable def pointsIsoOfVectorFactorSetEq :
-    HopfAlgebra.pointsFunctor (R := R) (H := E') ≅ HopfAlgebra.pointsFunctor (R := R) (H := E) :=
+    (pointsFunctor.{u, u, u} (R := R)).obj (Opposite.op E') ≅
+      (pointsFunctor.{u, u, u} (R := R)).obj (Opposite.op E) :=
   NatIso.ofComponents
     (fun A ↦ (pointsMulEquivOfVectorFactorSetEq h h' hconj hconj' hs hs' hc A).toGrpIso)
     fun {A B} φ ↦ by
@@ -138,17 +154,32 @@ private noncomputable def pointsIsoOfVectorFactorSetEq :
       rw [h'.mapValue_vectorProductPointsEquiv s' hs' φ, pointsMulEquivOfVectorFactorSetEq_apply,
         HopfAlgebra.pointsFunctor_map_eq_mapValue, h.mapValue_vectorProductPointsEquiv s hs φ]
 
-/-- **Vector extensions with the same factor set are isomorphic.** Let `E` and `E'` be two
-extensions of an affine group by the vector group of a finite projective module `P`, inducing the
-same linear action on `P*`, with regular sections `s` and `s'` that have the same factor set.
-Then `E` and `E'` are isomorphic: in the product coordinates `(v, g) ↦ i(v) · s(g)` of the two
-sections, the isomorphism is the identity. Stated for coordinate Hopf algebras, its direction is
-that of the map of points from `E'` to `E`. -/
-noncomputable def isoOfVectorFactorSetEq : E ≅ E' where
-  hom := homOfPointsMap (pointsIsoOfVectorFactorSetEq h h' hconj hconj' hs hs' hc).hom
-  inv := homOfPointsMap (pointsIsoOfVectorFactorSetEq h h' hconj hconj' hs hs' hc).inv
-  hom_inv_id := by rw [← homOfPointsMap_comp, Iso.inv_hom_id, homOfPointsMap_id]
-  inv_hom_id := by rw [← homOfPointsMap_comp, Iso.hom_inv_id, homOfPointsMap_id]
+/-- **Vector extensions with the same factor set are isomorphic.** Let `E` and `E'` be the
+coordinate Hopf algebras of two extensions of an affine group by the vector group of a finite
+projective module `P`, inducing the same linear action on `P*`, with regular sections `s` and
+`s'` that have the same factor set. Then the two extensions are isomorphic. The isomorphism is
+given here on coordinate Hopf algebras, as `E ≅ E'`; its map `E ⟶ E'` induces the map of points
+from the group represented by `E'` to the group represented by `E` that is the identity in the
+product coordinates `(v, g) ↦ i(v) · s(g)` of the two sections. -/
+noncomputable def isoOfVectorFactorSetEq : E ≅ E' :=
+  ((pointsFunctor.{u, u, u} (R := R)).preimageIso
+    (pointsIsoOfVectorFactorSetEq h h' hconj hconj' hs hs' hc)).unop
+
+/-- The isomorphism of two vector extensions with the same factor set induces on points the
+identity in the product coordinates of the two sections. -/
+private theorem mapPointsFunctor_isoOfVectorFactorSetEq_hom :
+    _root_.CommHopfAlgCat.Hom.mapPointsFunctor
+        (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom =
+      (pointsIsoOfVectorFactorSetEq h h' hconj hconj' hs hs' hc).hom := by
+  rw [isoOfVectorFactorSetEq, Iso.unop_hom, Functor.preimageIso_hom, ← pointsFunctor_map,
+    Functor.map_preimage]
+
+private theorem mapPointsFunctor_isoOfVectorFactorSetEq_inv :
+    _root_.CommHopfAlgCat.Hom.mapPointsFunctor
+        (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).inv =
+      (pointsIsoOfVectorFactorSetEq h h' hconj hconj' hs hs' hc).inv := by
+  rw [isoOfVectorFactorSetEq, Iso.unop_inv, Functor.preimageIso_inv, ← pointsFunctor_map,
+    Functor.map_preimage]
 
 /-- On points, the isomorphism of two vector extensions with the same factor set sends the point
 of `E'` with product coordinates `(v, g)` to the point of `E` with the same product
@@ -158,8 +189,7 @@ theorem mapDomain_isoOfVectorFactorSetEq_hom (A : CommAlgCat.{u} R)
     BialgHom.mapDomain (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom.hom
         (h'.vectorProductPointsEquiv s' hs' A q) = h.vectorProductPointsEquiv s hs A q :=
   (congrArg (fun τ ↦ τ.app A (h'.vectorProductPointsEquiv s' hs' A q))
-    (mapPointsFunctor_homOfPointsMap
-      (pointsIsoOfVectorFactorSetEq h h' hconj hconj' hs hs' hc).hom)).trans
+    (mapPointsFunctor_isoOfVectorFactorSetEq_hom h h' hconj hconj' hs hs' hc)).trans
     (pointsMulEquivOfVectorFactorSetEq_apply h h' hconj hconj' hs hs' hc A q)
 
 /-- On points, the inverse of the isomorphism of two vector extensions with the same factor set
@@ -170,8 +200,7 @@ theorem mapDomain_isoOfVectorFactorSetEq_inv (A : CommAlgCat.{u} R)
     BialgHom.mapDomain (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).inv.hom
         (h.vectorProductPointsEquiv s hs A q) = h'.vectorProductPointsEquiv s' hs' A q :=
   (congrArg (fun τ ↦ τ.app A (h.vectorProductPointsEquiv s hs A q))
-    (mapPointsFunctor_homOfPointsMap
-      (pointsIsoOfVectorFactorSetEq h h' hconj hconj' hs hs' hc).inv)).trans
+    (mapPointsFunctor_isoOfVectorFactorSetEq_inv h h' hconj hconj' hs hs' hc)).trans
     (pointsMulEquivOfVectorFactorSetEq_symm_apply h h' hconj hconj' hs hs' hc A q)
 
 /-- The isomorphism of two vector extensions with the same factor set commutes with the
@@ -179,47 +208,41 @@ projections onto the quotient. -/
 @[reassoc (attr := simp)]
 theorem comp_isoOfVectorFactorSetEq_hom :
     p ≫ (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom = p' := by
-  apply Quiver.Hom.op_inj
-  apply (pointsFunctor (R := R)).map_injective
   have heq : _root_.CommHopfAlgCat.Hom.mapPointsFunctor
       (p ≫ (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom) =
         _root_.CommHopfAlgCat.Hom.mapPointsFunctor p' := by
     ext A x
     obtain ⟨q, rfl⟩ := (h'.vectorProductPointsEquiv s' hs' A).surjective x
+    -- Both sides send the point with product coordinates `q` to its second coordinate.
     rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply]
     exact (congrArg (BialgHom.mapDomain p.hom)
       (h.mapDomain_isoOfVectorFactorSetEq_hom h' hconj hconj' hs hs' hc A q)).trans
         ((h.mapDomain_hom_vectorProductPointsEquiv s hs A q).trans
           (h'.mapDomain_hom_vectorProductPointsEquiv s' hs' A q).symm)
-  exact heq
+  rw [← homOfPointsMap_mapPointsFunctor (p ≫ _), heq, homOfPointsMap_mapPointsFunctor]
 
 /-- The isomorphism of two vector extensions with the same factor set commutes with the
 inclusions of the vector group. -/
 @[reassoc (attr := simp)]
 theorem isoOfVectorFactorSetEq_hom_comp :
     (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom ≫ i' = i := by
-  apply Quiver.Hom.op_inj
-  apply (pointsFunctor (R := R)).map_injective
   have heq : _root_.CommHopfAlgCat.Hom.mapPointsFunctor
       ((h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom ≫ i') =
         _root_.CommHopfAlgCat.Hom.mapPointsFunctor i := by
     ext A v
     obtain ⟨y, rfl⟩ := (AdditiveGroup.tensorPointsMulEquiv P A).surjective v
+    obtain ⟨y, rfl⟩ := Multiplicative.ofAdd.surjective y
     -- In the product coordinates of either section, the point `y` of the kernel is
     -- `(y - c(1, 1), 1)`, for the common factor set `c`.
-    have hy' := h'.vectorProductPointsEquiv_one_right_eq_inl s' hs' A
-      (y.toAdd - Comodule.pointTwoCochain (Module.Dual R P) (1 : WithConv (D →ₐ[R] A)).ofConv
-        (1 : WithConv (D →ₐ[R] A)).ofConv (h'.vectorFactorSet s' hs'))
-    rw [sub_add_cancel, ofAdd_toAdd, vectorPointsExtension_inl] at hy'
-    have hy := h.vectorProductPointsEquiv_one_right_eq_inl s hs A
-      (y.toAdd - Comodule.pointTwoCochain (Module.Dual R P) (1 : WithConv (D →ₐ[R] A)).ofConv
-        (1 : WithConv (D →ₐ[R] A)).ofConv (h'.vectorFactorSet s' hs'))
-    rw [hc, sub_add_cancel, ofAdd_toAdd, vectorPointsExtension_inl] at hy
+    have hy' := h'.vectorPointsExtension_inl_eq_vectorProductPointsEquiv s' hs' A y
+    have hy := h.vectorPointsExtension_inl_eq_vectorProductPointsEquiv s hs A y
+    rw [vectorPointsExtension_inl] at hy hy'
+    rw [hc] at hy
     rw [_root_.CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply]
     exact (congrArg (BialgHom.mapDomain
-      (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom.hom) hy'.symm).trans
-        ((h.mapDomain_isoOfVectorFactorSetEq_hom h' hconj hconj' hs hs' hc A _).trans hy)
-  exact heq
+      (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom.hom) hy').trans
+        ((h.mapDomain_isoOfVectorFactorSetEq_hom h' hconj hconj' hs hs' hc A _).trans hy.symm)
+  rw [← homOfPointsMap_mapPointsFunctor (_ ≫ i'), heq, homOfPointsMap_mapPointsFunctor]
 
 /-- The isomorphism of two vector extensions with the same factor set carries the regular
 section of one to the regular section of the other. -/
@@ -229,12 +252,56 @@ theorem comp_isoOfVectorFactorSetEq_hom_toAlgHom :
   -- Both sections are the points with product coordinates `(0, id)` over `D`.
   have key := h.mapDomain_isoOfVectorFactorSetEq_hom h' hconj hconj' hs hs' hc
     (CommAlgCat.of R D) (0, toConv (AlgHom.id R D))
-  rw [vectorProductPointsEquiv_zero_left, vectorProductPointsEquiv_zero_left,
-    vectorPointsSection_apply, vectorPointsSection_apply, ofConv_toConv, AlgHom.id_comp,
-    AlgHom.id_comp, BialgHom.mapDomain_apply, ofConv_toConv] at key
+  rw [vectorProductPointsEquiv_zero_toConv_id, vectorProductPointsEquiv_zero_toConv_id,
+    BialgHom.mapDomain_apply, ofConv_toConv] at key
   exact WithConv.toConv_injective key
 
+/-- The inverse of the isomorphism of two vector extensions with the same factor set commutes
+with the projections onto the quotient. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfVectorFactorSetEq_inv :
+    p' ≫ (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).inv = p := by
+  rw [Iso.comp_inv_eq, comp_isoOfVectorFactorSetEq_hom]
+
+/-- The inverse of the isomorphism of two vector extensions with the same factor set commutes
+with the inclusions of the vector group. -/
+@[reassoc (attr := simp)]
+theorem isoOfVectorFactorSetEq_inv_comp :
+    (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).inv ≫ i = i' := by
+  rw [Iso.inv_comp_eq, isoOfVectorFactorSetEq_hom_comp]
+
+/-- The inverse of the isomorphism of two vector extensions with the same factor set carries the
+regular section of one to the regular section of the other. -/
+@[simp]
+theorem comp_isoOfVectorFactorSetEq_inv_toAlgHom :
+    s.comp (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).inv.hom.toAlgHom = s' := by
+  have key : (s'.comp (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom.hom.toAlgHom).comp
+      (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).inv.hom.toAlgHom =
+        s.comp (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).inv.hom.toAlgHom := by
+    rw [h.comp_isoOfVectorFactorSetEq_hom_toAlgHom h' hconj hconj' hs hs' hc]
+  rw [AlgHom.comp_assoc, ← BialgHom.comp_toAlgHom, ← _root_.CommHopfAlgCat.hom_comp,
+    Iso.inv_hom_id, hom_id_eq_bialgHom_id, BialgHom.id_toAlgHom, AlgHom.comp_id] at key
+  exact key.symm
+
+/-- **Uniqueness of the isomorphism of two vector extensions with the same factor set.** A
+morphism of coordinate Hopf algebras `φ : E ⟶ E'` that commutes with the inclusions of the vector
+group and carries the regular section `s'` to the regular section `s` is the isomorphism
+`TauCeti.CommHopfAlgCat.IsShortExact.isoOfVectorFactorSetEq`. -/
+theorem eq_isoOfVectorFactorSetEq_hom (φ : E ⟶ E') (hi : φ ≫ i' = i)
+    (hss : s'.comp φ.hom.toAlgHom = s) :
+    φ = (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom := by
+  have heq : _root_.CommHopfAlgCat.Hom.mapPointsFunctor φ =
+      _root_.CommHopfAlgCat.Hom.mapPointsFunctor
+        (h.isoOfVectorFactorSetEq h' hconj hconj' hs hs' hc).hom := by
+    ext A x
+    obtain ⟨q, rfl⟩ := (h'.vectorProductPointsEquiv s' hs' A).surjective x
+    -- Both morphisms are the identity in the product coordinates of the two sections.
+    exact (h.mapDomain_vectorProductPointsEquiv_of_comp_eq s hs h' φ hi s' hs' hss A q).trans
+      (h.mapDomain_isoOfVectorFactorSetEq_hom h' hconj hconj' hs hs' hc A q).symm
+  rw [← homOfPointsMap_mapPointsFunctor φ, heq, homOfPointsMap_mapPointsFunctor]
+
 end Iso
+
 
 include hconj hconj' in
 /-- **Classification of vector extensions.** Two extensions `E` and `E'` of an affine group by
@@ -252,10 +319,8 @@ theorem exists_iso_iff_exists_vectorFactorSet_eq_add :
   · -- An isomorphism of extensions carries `s'` to a regular section with the same factor set.
     rintro ⟨φ, hp, hi⟩
     have ht : (s'.comp φ.hom.hom.toAlgHom).comp p.hom.toAlgHom = AlgHom.id R D := by
-      subst hp
-      ext x
-      simpa using DFunLike.congr_fun hs' x
-    exact ⟨_, ht, h.vectorFactorSet_eq_of_hom _ ht h' φ.hom hi s' hs' rfl⟩
+      rw [AlgHom.comp_assoc, ← BialgHom.comp_toAlgHom, ← _root_.CommHopfAlgCat.hom_comp, hp, hs']
+    exact ⟨_, ht, h.vectorFactorSet_eq_of_hom_of_section_comp_eq _ ht h' φ.hom hi s' hs' rfl⟩
   · rintro ⟨t, ht, hc⟩
     exact ⟨h.isoOfVectorFactorSetEq h' hconj hconj' ht hs' hc,
       h.comp_isoOfVectorFactorSetEq_hom h' hconj hconj' ht hs' hc,
@@ -265,8 +330,11 @@ include h hconj in
 /-- **Every vector extension is the vector extension of a normalized regular two-cocycle.** An
 extension `E` of an affine group by the vector group of a finite projective module `P`, inducing
 a given linear action on `P*`, is isomorphic as an extension to `CommHopfAlgCat.vectorExtension`
-of a regular two-cocycle `c` with `c(1, 1) = 0`: the factor set of a regular section of `E` that
-preserves the identity. -/
+of some regular two-cocycle `c` with `c(1, 1) = 0`. This is an existence statement, and does not
+record which cocycle is chosen. For a given regular section `s` of `E` that preserves the
+identity, `TauCeti.CommHopfAlgCat.IsShortExact.isoOfVectorFactorSetEq`, applied to `s` and to the
+section `CommHopfAlgCat.vectorExtensionSection`, is such an isomorphism for the factor set of
+`s`. -/
 theorem exists_iso_vectorExtension :
     ∃ (c : (Module.Dual R P ⊗[R] D) ⊗[R] D)
       (hc : Comodule.hochschildDifferential R D (Module.Dual R P) 2 c = 0)
@@ -287,6 +355,44 @@ theorem exists_iso_vectorExtension :
       (D.vectorExtensionSection_comp_vectorExtensionRightHom P _ hc hc₁) hcs,
     h.comp_isoOfVectorFactorSetEq_hom _ hconj _ hs _ hcs,
     h.isoOfVectorFactorSetEq_hom_comp _ hconj _ hs _ hcs⟩
+
+/-! ### The cohomology class of a vector extension -/
+
+/-- **The cohomology class of a vector extension.** Let `E` be an extension of an affine group
+with coordinate Hopf algebra `D` by the vector group of a finite projective module `P`, inducing
+a given linear action on `P*`. Its class in the second cohomology of the Hochschild complex of
+`P*` over `D` is the class of the factor set of a regular section. It does not depend on the
+section (`TauCeti.CommHopfAlgCat.IsShortExact.vectorFactorSetClass_eq_homologyπ_cocyclesMk`). -/
+noncomputable def vectorFactorSetClass :
+    Comodule.Cohomology.cohomology.{u, u, u} R D (Module.Dual R P) 2 :=
+  ((Comodule.hochschildComplex R D (Module.Dual R P)).homologyπ 2).hom
+    (Comodule.Cohomology.cocyclesMk
+      (h.vectorFactorSet h.regularVectorSection h.regularVectorSection_comp)
+      (h.hochschildDifferential_vectorFactorSet _ h.regularVectorSection_comp
+        (h.conjAct_vectorPointsExtension hconj _ h.regularVectorSection_comp)))
+
+/-- The cohomology class of a vector extension is the class of the factor set of each of its
+regular sections. -/
+theorem vectorFactorSetClass_eq_homologyπ_cocyclesMk :
+    h.vectorFactorSetClass hconj =
+      ((Comodule.hochschildComplex R D (Module.Dual R P)).homologyπ 2).hom
+        (Comodule.Cohomology.cocyclesMk (h.vectorFactorSet s hs)
+          (h.hochschildDifferential_vectorFactorSet s hs
+            (h.conjAct_vectorPointsExtension hconj s hs))) := by
+  rw [vectorFactorSetClass, Comodule.Cohomology.homologyπ_cocyclesMk_eq_iff]
+  exact (h.exists_vectorFactorSet_eq_iff hconj h.regularVectorSection_comp _).mp ⟨s, hs, rfl⟩
+
+/-- **Classification of vector extensions by the second cohomology.** Two extensions `E` and `E'`
+of an affine group by the vector group of a finite projective module `P`, inducing the same
+linear action on `P*`, are isomorphic as extensions exactly when they have the same cohomology
+class. An isomorphism of extensions is an isomorphism that commutes with the projections onto
+the quotient and with the inclusions of the vector group. -/
+theorem exists_iso_iff_vectorFactorSetClass_eq :
+    (∃ φ : E ≅ E', p ≫ φ.hom = p' ∧ φ.hom ≫ i' = i) ↔
+      h.vectorFactorSetClass hconj = h'.vectorFactorSetClass hconj' := by
+  rw [h.exists_iso_iff_exists_vectorFactorSet_eq_add h' hconj hconj' h.regularVectorSection_comp
+    h'.regularVectorSection_comp, vectorFactorSetClass, vectorFactorSetClass,
+    Comodule.Cohomology.homologyπ_cocyclesMk_eq_iff]
 
 end TauCeti.CommHopfAlgCat.IsShortExact
 
@@ -324,5 +430,34 @@ theorem exists_vectorExtension_iso_iff :
     (D.vectorExtensionSection_comp_vectorExtensionRightHom P c hc hc₁)
     (D.vectorExtensionSection_comp_vectorExtensionRightHom P c' hc' hc₁')
   rwa [vectorFactorSet_vectorExtension, vectorFactorSet_vectorExtension] at key
+
+/-- The cohomology class of the vector extension of a normalized regular two-cocycle `c` is the
+class of `c`. -/
+@[simp]
+theorem vectorFactorSetClass_vectorExtension :
+    (D.isShortExact_vectorExtension P c hc hc₁).vectorFactorSetClass
+        (D.mul_mapDomain_vectorExtensionInl_mul_inv P c hc hc₁) =
+      ((Comodule.hochschildComplex R D (Module.Dual R P)).homologyπ 2).hom
+        (Comodule.Cohomology.cocyclesMk c hc) := by
+  rw [IsShortExact.vectorFactorSetClass_eq_homologyπ_cocyclesMk _ _
+    (D.vectorExtensionSection_comp_vectorExtensionRightHom P c hc hc₁),
+    Comodule.Cohomology.homologyπ_cocyclesMk_eq_iff]
+  exact ⟨0, by rw [map_zero, add_zero, vectorFactorSet_vectorExtension]⟩
+
+/-- **Every class in the second cohomology is the class of a vector extension.** Each class in
+the second cohomology of the Hochschild complex of `P*` over `D` is the cohomology class of the
+vector extension of a normalized regular two-cocycle. -/
+theorem exists_vectorFactorSetClass_vectorExtension_eq
+    (z : Comodule.Cohomology.cohomology.{u, u, u} R D (Module.Dual R P) 2) :
+    ∃ (c : (Module.Dual R P ⊗[R] D) ⊗[R] D)
+      (hc : Comodule.hochschildDifferential R D (Module.Dual R P) 2 c = 0)
+      (hc₁ : Comodule.pointTwoCochain (Module.Dual R P) (1 : WithConv (D →ₐ[R] R)).ofConv
+        (1 : WithConv (D →ₐ[R] R)).ofConv c = 0),
+      (D.isShortExact_vectorExtension P c hc hc₁).vectorFactorSetClass
+        (D.mul_mapDomain_vectorExtensionInl_mul_inv P c hc hc₁) = z := by
+  obtain ⟨c, hc, hc₁, rfl⟩ :=
+    Comodule.Cohomology.exists_pointTwoCochain_one_one_eq_zero_and_homologyπ_cocyclesMk_eq
+      (Module.Dual R P) z
+  exact ⟨c, hc, hc₁, D.vectorFactorSetClass_vectorExtension P c hc hc₁⟩
 
 end CommHopfAlgCat
