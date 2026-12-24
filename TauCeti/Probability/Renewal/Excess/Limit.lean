@@ -96,13 +96,16 @@ theorem tendsto_measureReal_renewalExcess_le_of_tendsto_measureReal_Ioc
     (hindep : iIndepFun T P)
     (hid : ∀ n, IdentDistrib (T n) (T 0) P P)
     (hzero : P {ω | T 0 ω = 0} < 1)
-    (hmean : (∫⁻ u, (u : ℝ≥0∞) ∂P.map (T 0)) ≠ ∞)
     (hlim : ∀ d : ℝ≥0, Tendsto (fun t : ℝ≥0 ↦
       (P.map (T 0)).renewalMeasure.real (Ioc t (t + d))) atTop
         (𝓝 (((∫⁻ u, (u : ℝ≥0∞) ∂P.map (T 0))⁻¹).toReal * d))) (x : ℝ≥0) :
     Tendsto (fun t ↦ P.real {ω | renewalExcess T t ω ≤ x}) atTop
       (𝓝 ((P.map (T 0)).equilibriumExcessLaw.real (Iic (x : ℝ)))) := by
   have := hindep.isProbabilityMeasure
+  by_cases hmean : (∫⁻ u, (u : ℝ≥0∞) ∂P.map (T 0)) = ∞
+  · simp only [Measure.equilibriumExcessLaw_eq_zero_of_mean_eq_top _ hmean,
+      measureReal_zero_apply]
+    exact tendsto_measureReal_renewalExcess_le_of_mean_eq_top hindep hid hmean x
   have hT (n : ℕ) : AEMeasurable (T n) P := (hid n).aemeasurable_fst
   have hF : (P.map (T 0)) {0} < 1 := by
     rwa [Measure.map_apply_of_aemeasurable (hid 0).aemeasurable_fst (measurableSet_singleton 0)]
@@ -141,7 +144,7 @@ theorem tendsto_cdf_renewalExcess_of_tendsto_measureReal_Ioc
   split_ifs with hx
   · simpa only [Real.coe_toNNReal x hx] using
       (tendsto_measureReal_renewalExcess_le_of_tendsto_measureReal_Ioc
-        hindep hid hzero hmean hlim x.toNNReal)
+        hindep hid hzero hlim x.toNNReal)
   · have hz : (P.map (T 0)).equilibriumExcessLaw (Iic x) = 0 :=
       measure_mono_null (Iic_subset_Iic.2 (le_of_not_ge hx))
         (Measure.equilibriumExcessLaw_Iic_zero _)
@@ -210,16 +213,12 @@ theorem tendsto_measureReal_renewalExcess_le
     Tendsto (fun t ↦ P.real {ω | renewalExcess T t ω ≤ x}) atTop
       (𝓝 ((P.map (T 0)).equilibriumExcessLaw.real (Iic (x : ℝ)))) := by
   have := hindep.isProbabilityMeasure
-  by_cases hmean : (∫⁻ u, (u : ℝ≥0∞) ∂P.map (T 0)) = ∞
-  · simp only [Measure.equilibriumExcessLaw_eq_zero_of_mean_eq_top _ hmean,
-      measureReal_zero_apply]
-    exact tendsto_measureReal_renewalExcess_le_of_mean_eq_top hindep hid hmean x
-  · have hF := Measure.measure_singleton_zero_lt_one_of_not_isLattice hNL
-    have hzero : P {ω | T 0 ω = 0} < 1 := by
-      rwa [Measure.map_apply_of_aemeasurable (hid 0).aemeasurable_fst
-        (measurableSet_singleton 0)] at hF
-    exact tendsto_measureReal_renewalExcess_le_of_tendsto_measureReal_Ioc
-      hindep hid hzero hmean ((P.map (T 0)).tendsto_renewalMeasure_real_Ioc hNL) x
+  have hF := Measure.measure_singleton_zero_lt_one_of_not_isLattice hNL
+  have hzero : P {ω | T 0 ω = 0} < 1 := by
+    rwa [Measure.map_apply_of_aemeasurable (hid 0).aemeasurable_fst
+      (measurableSet_singleton 0)] at hF
+  exact tendsto_measureReal_renewalExcess_le_of_tendsto_measureReal_Ioc
+    hindep hid hzero ((P.map (T 0)).tendsto_renewalMeasure_real_Ioc hNL) x
 
 /-- **Integrated-tail formula for the limiting excess-life distribution.** For any
 nonlattice increment law, `P(E_t ≤ x)` converges to the reciprocal extended increment mean
