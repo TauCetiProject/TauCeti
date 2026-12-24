@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.CodRestrict
-public import TauCeti.NumberTheory.ModularForms.VectorValued.CuspConditions
+public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Algebra.Ring.Parity
 public import TauCeti.RepresentationTheory.Subrepresentation.Covariance
 public import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
 
@@ -32,9 +32,15 @@ noncomputable def weightSign (k : ℤ) : ℂ := (-1 : ℂ) ^ k
 /-- The weight sign is the integral power of `-1`. -/
 theorem weightSign_def (k : ℤ) : weightSign k = (-1 : ℂ) ^ k := (rfl)
 
+/-- Weight zero has positive sign. -/
+@[simp] theorem weightSign_zero : weightSign 0 = 1 := by simp [weightSign_def]
+
+/-- Weight one has negative sign. -/
+@[simp] theorem weightSign_one : weightSign 1 = -1 := by simp [weightSign_def]
+
 /-- The weight sign squares to one. -/
 @[simp] theorem weightSign_mul_self (k : ℤ) : weightSign k * weightSign k = 1 := by
-  rw [weightSign_def, ← mul_zpow, neg_one_mul, neg_neg, one_zpow]
+  simpa only [weightSign_def] using TauCeti.neg_one_zpow_mul_neg_one_zpow (β := ℂ) k
 
 /-- Adding an even integer leaves the weight sign unchanged. -/
 @[simp] theorem weightSign_add_two_mul (k j : ℤ) : weightSign (k + 2 * j) = weightSign k := by
@@ -52,13 +58,11 @@ theorem mem_eigenspace_neg_one (k : ℤ) (hΓ : -1 ∈ Γ)
     (hF : ρ.IsCovariant (fun γ (τ : ℍ) ↦ UpperHalfPlane.denom (γ : SL(2, ℤ)) τ ^ k) F) (τ : ℍ) :
     F τ ∈ Module.End.eigenspace (ρ ⟨-1, hΓ⟩) (weightSign k) := by
   have hfix : (⟨-1, hΓ⟩ : Γ) • τ = τ := by
-    change (-1 : SL(2, ℤ)) • τ = τ
-    simp only [ModularGroup.SL_neg_smul, one_smul]
+    simp only [Subgroup.mk_smul, ModularGroup.SL_neg_smul, one_smul]
   have hsign :
       UpperHalfPlane.denom ((⟨-1, hΓ⟩ : Γ) : SL(2, ℤ)) τ ^ k = weightSign k := by
-    change UpperHalfPlane.denom (-1 : SL(2, ℤ)) τ ^ k = weightSign k
-    simpa only [Matrix.SpecialLinearGroup.coe_int_neg, map_one] using denom_neg_one_zpow k τ
-  exact Representation.IsCovariant.mem_eigenspace hF (weightSign_mul_self k) hfix hsign
+    simpa only [Subgroup.coe_mk, Matrix.SpecialLinearGroup.coe_int_neg, map_one] using denom_neg_one_zpow k τ
+  exact hF.mem_eigenspace hfix (by simp only [hsign, weightSign_mul_self])
 
 /-- The span of the values of a weight-`k` covariant function lies in the
 `(-1)^k`-eigenspace of `ρ(-I)`. -/
@@ -83,6 +87,6 @@ theorem isCovariant_codRestrict_eigenspace_neg_one (k : ℤ) (hΓ : -1 ∈ Γ)
   refine ⟨fun τ ↦ ?_, ?_⟩
   · simpa only [Representation.toSubmodule_genEigenspaceSubrepresentation] using
       mem_eigenspace_neg_one k hΓ hF τ
-  · exact (Representation.isCovariant_codRestrict_iff _ _).2 hF
+  · exact (Subrepresentation.isCovariant_codRestrict_iff _ _).2 hF
 
 end TauCeti.VectorValued

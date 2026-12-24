@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 public import Mathlib.NumberTheory.ModularForms.SlashActions
+public import TauCeti.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
 
 /-!
 # All-cusp conditions for vector-valued functions
@@ -30,28 +30,22 @@ theorem coord_slash (k : ℤ) (γ : SL(2, ℤ)) (ℓ : V →ₗ[ℂ] ℂ) (F : �
   simp [ModularForm.SL_slash_apply, mul_comm]
 
 /-- The weight-`k` transform commutes with codomain restriction to a submodule. -/
-theorem slash_codRestrict (p : Submodule ℂ V) {F : ℍ → V} (hF : ∀ τ, F τ ∈ p)
+theorem _root_.Submodule.slash_codRestrict (p : Submodule ℂ V) {F : ℍ → V} (hF : ∀ τ, F τ ∈ p)
     (k : ℤ) (γ : SL(2, ℤ)) :
     (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • Set.codRestrict F p hF (γ • τ)) =
       Set.codRestrict (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ)) p
         (fun τ ↦ p.smul_mem _ (hF (γ • τ))) := by
   funext τ
   apply Subtype.ext
-  rw [Set.val_codRestrict_apply]
-  exact Submodule.coe_smul _ _
+  rw [Set.val_codRestrict_apply, Submodule.coe_smul, Set.val_codRestrict_apply]
 
-section Normed
+section Boundedness
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [Module ℂ E]
 
 /-- Boundedness at infinity of every weight-`k` slash transform. -/
 def IsBoundedAtAllCusps (k : ℤ) (F : ℍ → E) : Prop :=
   ∀ γ : SL(2, ℤ), UpperHalfPlane.IsBoundedAtImInfty
-    (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ))
-
-/-- Vanishing at infinity of every weight-`k` slash transform. -/
-def IsZeroAtAllCusps (k : ℤ) (F : ℍ → E) : Prop :=
-  ∀ γ : SL(2, ℤ), UpperHalfPlane.IsZeroAtImInfty
     (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ))
 
 /-- Boundedness at all cusps is boundedness at infinity after each slash. -/
@@ -60,50 +54,41 @@ theorem isBoundedAtAllCusps_iff {k : ℤ} {F : ℍ → E} :
       UpperHalfPlane.IsBoundedAtImInfty (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ)) :=
   Iff.rfl
 
+/-- Codomain restriction to a submodule preserves and reflects boundedness at every cusp. -/
+@[simp↓]
+theorem _root_.Submodule.isBoundedAtAllCusps_codRestrict_iff (p : Submodule ℂ E)
+    (k : ℤ) {F : ℍ → E} (hF : ∀ τ, F τ ∈ p) :
+    IsBoundedAtAllCusps k (Set.codRestrict F p hF) ↔ IsBoundedAtAllCusps k F := by
+  rw [isBoundedAtAllCusps_iff, isBoundedAtAllCusps_iff]
+  exact forall_congr' fun γ ↦ by
+    rw [p.slash_codRestrict hF k γ, p.isBoundedAtImInfty_codRestrict_iff]
+
+end Boundedness
+
+section Vanishing
+
+variable {E : Type*} [AddCommGroup E] [Module ℂ E] [TopologicalSpace E]
+
+/-- Vanishing at infinity of every weight-`k` slash transform. -/
+def IsZeroAtAllCusps (k : ℤ) (F : ℍ → E) : Prop :=
+  ∀ γ : SL(2, ℤ), UpperHalfPlane.IsZeroAtImInfty
+    (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ))
+
 /-- Vanishing at all cusps is vanishing at infinity after each slash. -/
 theorem isZeroAtAllCusps_iff {k : ℤ} {F : ℍ → E} :
     IsZeroAtAllCusps k F ↔ ∀ γ : SL(2, ℤ),
       UpperHalfPlane.IsZeroAtImInfty
         (fun τ : ℍ ↦ UpperHalfPlane.denom γ τ ^ (-k) • F (γ • τ)) := Iff.rfl
 
-/-- Codomain restriction to a submodule preserves and reflects boundedness at infinity. -/
-theorem isBoundedAtImInfty_codRestrict_iff (p : Submodule ℂ E)
-    {F : ℍ → E} (hF : ∀ τ, F τ ∈ p) :
-    UpperHalfPlane.IsBoundedAtImInfty (Set.codRestrict F p hF) ↔
-      UpperHalfPlane.IsBoundedAtImInfty F := by
-  simp only [UpperHalfPlane.IsBoundedAtImInfty, Filter.BoundedAtFilter]
-  rw [← Asymptotics.isBigO_norm_left, ← Asymptotics.isBigO_norm_left (f' := F)]
-  have hnorm : (fun τ ↦ ‖Set.codRestrict F p hF τ‖) = (fun τ ↦ ‖F τ‖) := by
-    funext τ
-    exact (Submodule.norm_coe (Set.codRestrict F p hF τ)).symm.trans
-      (congrArg norm (Set.val_codRestrict_apply F p hF τ))
-  rw [hnorm]
-
-/-- Codomain restriction to a submodule preserves and reflects vanishing at infinity. -/
-theorem isZeroAtImInfty_codRestrict_iff (p : Submodule ℂ E)
-    {F : ℍ → E} (hF : ∀ τ, F τ ∈ p) :
-    UpperHalfPlane.IsZeroAtImInfty (Set.codRestrict F p hF) ↔
-      UpperHalfPlane.IsZeroAtImInfty F := by
-  simp only [UpperHalfPlane.IsZeroAtImInfty, Filter.ZeroAtFilter]
-  rw [tendsto_subtype_rng]
-  rfl
-
-/-- Codomain restriction to a submodule preserves and reflects boundedness at every cusp. -/
-theorem isBoundedAtAllCusps_codRestrict_iff (p : Submodule ℂ E)
-    (k : ℤ) {F : ℍ → E} (hF : ∀ τ, F τ ∈ p) :
-    IsBoundedAtAllCusps k (Set.codRestrict F p hF) ↔ IsBoundedAtAllCusps k F := by
-  rw [isBoundedAtAllCusps_iff, isBoundedAtAllCusps_iff]
-  exact forall_congr' fun γ ↦ by
-    rw [slash_codRestrict p hF k γ, isBoundedAtImInfty_codRestrict_iff]
-
 /-- Codomain restriction to a submodule preserves and reflects vanishing at every cusp. -/
-theorem isZeroAtAllCusps_codRestrict_iff (p : Submodule ℂ E)
+@[simp↓]
+theorem _root_.Submodule.isZeroAtAllCusps_codRestrict_iff (p : Submodule ℂ E)
     (k : ℤ) {F : ℍ → E} (hF : ∀ τ, F τ ∈ p) :
     IsZeroAtAllCusps k (Set.codRestrict F p hF) ↔ IsZeroAtAllCusps k F := by
   rw [isZeroAtAllCusps_iff, isZeroAtAllCusps_iff]
   exact forall_congr' fun γ ↦ by
-    rw [slash_codRestrict p hF k γ, isZeroAtImInfty_codRestrict_iff]
+    rw [p.slash_codRestrict hF k γ, p.isZeroAtImInfty_codRestrict_iff]
 
-end Normed
+end Vanishing
 
 end TauCeti.VectorValued
