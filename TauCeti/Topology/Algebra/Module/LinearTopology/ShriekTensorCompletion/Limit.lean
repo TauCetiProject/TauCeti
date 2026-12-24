@@ -23,6 +23,12 @@ as topological modules, and that it suffices to take the limit over any family o
 that is cofinal among all pairs of open submodules. For example, for Laurent series one may take the
 pairs `(tⁿ R⟦t⟧, tⁿ R⟦t⟧)`.
 
+Here `(V / U) ⊗ (W / T)` carries the topology of `ShriekTensorCompletion.Basic` for the quotient
+topologies on `V / U` and `W / T`, which is discrete by
+`TauCeti.ShriekTensorCompletion.discreteTopology_tensorProduct_quotient`. The inverse limit has the
+subspace topology of the product of these modules. To use these topologies elsewhere, open the scope
+`TauCeti.ShriekTensorCompletion`.
+
 ## Main definitions
 
 * `TauCeti.ShriekTensorCompletion.proj`: the projection to `(V / U) ⊗ (W / T)`.
@@ -178,8 +184,8 @@ theorem hasBasis_nhds_zero_ker_proj :
   · exact hb.mem_iff.1 ((isOpen_ker_proj (hU i) (hT i)).mem_nhds (zero_mem _))
 
 include hUT in
-/-- For a cofinal family of pairs of open submodules, every family in the inverse limit is the family
-of projections of an element of the completed tensor product. -/
+/-- For a cofinal family of pairs of open submodules, every family in the inverse limit is the
+family of projections of an element of the completed tensor product. -/
 theorem exists_forall_proj_eq {y : ∀ i, (V ⧸ U i) ⊗[R] (W ⧸ T i)} (hy : y ∈ limit U T) :
     ∃ x, ∀ i, proj (hU i) (hT i) x = y i := by
   refine exists_forall_addMonoidHom_eq_of_hasBasis_ker

@@ -324,26 +324,27 @@ theorem piLeft_symm_apply [Fintype ι] [DecidableEq ι] (y : ∀ i, ShriekTensor
     (piLeft R V W).symm y = ∑ i, map (.single R V i) (.id R W) (y i) := by
   simp_rw [← piLeft_symm_single, ← map_sum, Finset.univ_sum_single]
 
-variable (R V W) in
 /-- The completed tensor product commutes with products in the second factor. In particular it
 commutes with finite direct sums. -/
-noncomputable def piRight :
+noncomputable def piRight (R W : Type*) (V : ι → Type*) [CommRing R]
+    [AddCommGroup W] [Module R W] [TopologicalSpace W]
+    [∀ i, AddCommGroup (V i)] [∀ i, Module R (V i)] [∀ i, TopologicalSpace (V i)] :
     ShriekTensorCompletion R W (∀ i, V i) ≃L[R] ∀ i, ShriekTensorCompletion R W (V i) :=
   (comm R W (∀ i, V i)).trans <| (piLeft R V W).trans <| .piCongrRight fun i ↦ comm R (V i) W
 
 /-- The components of the product decomposition are induced by the projections. -/
 @[simp]
 theorem piRight_apply (x : ShriekTensorCompletion R W (∀ i, V i)) (i : ι) :
-    piRight R V W x i = map (.id R W) (.proj i) x :=
+    piRight R W V x i = map (.id R W) (.proj i) x :=
   DFunLike.congr_fun (continuousLinearMap_ext
-    (f := .proj i ∘L (piRight R V W).toContinuousLinearMap)
+    (f := .proj i ∘L (piRight R W V).toContinuousLinearMap)
     (g := map (.id R W) (.proj i)) fun w v ↦ by simp [piRight]) x
 
 /-- The inverse of the product decomposition, on a family with one nonzero component, is induced by
 the inclusion. -/
 @[simp]
 theorem piRight_symm_single [DecidableEq ι] (i : ι) (x : ShriekTensorCompletion R W (V i)) :
-    (piRight R V W).symm (Pi.single i x) = map (.id R W) (.single R V i) x := by
+    (piRight R W V).symm (Pi.single i x) = map (.id R W) (.single R V i) x := by
   refine (ContinuousLinearEquiv.symm_apply_eq _).2 (funext fun j ↦ ?_)
   simp only [piRight, ContinuousLinearEquiv.trans_apply, comm_map, ← piLeft_symm_single,
     ContinuousLinearEquiv.apply_symm_apply, ContinuousLinearEquiv.piCongrRight_apply]
@@ -352,7 +353,7 @@ theorem piRight_symm_single [DecidableEq ι] (i : ι) (x : ShriekTensorCompletio
 /-- For finitely many factors, the inverse of the product decomposition is the sum of the maps
 induced by the inclusions. -/
 theorem piRight_symm_apply [Fintype ι] [DecidableEq ι] (y : ∀ i, ShriekTensorCompletion R W (V i)) :
-    (piRight R V W).symm y = ∑ i, map (.id R W) (.single R V i) (y i) := by
+    (piRight R W V).symm y = ∑ i, map (.id R W) (.single R V i) (y i) := by
   simp_rw [← piRight_symm_single, ← map_sum, Finset.univ_sum_single]
 
 end Pi
@@ -458,7 +459,10 @@ noncomputable def completionLeft :
     (fun _ _ ↦ by simp) (fun T hT ↦ ⟨T, hT, le_rfl⟩)
 
 /-- Completing the second factor does not change the completed tensor product. -/
-noncomputable def completionRight :
+noncomputable def completionRight (R W V : Type*) [CommRing R]
+    [AddCommGroup W] [Module R W] [TopologicalSpace W]
+    [AddCommGroup V] [Module R V] [UniformSpace V] [IsUniformAddGroup V]
+    [UniformContinuousConstSMul R V] :
     ShriekTensorCompletion R W V ≃L[R] ShriekTensorCompletion R W (Completion V) :=
   (comm R W V).trans <| (completionLeft R V W).trans <| comm R (Completion V) W
 
@@ -487,14 +491,14 @@ theorem completionLeft_symm_coe_tmul (v : V) (w : W) :
 
 /-- The isomorphism `completionRight` is the map induced by `V → Completion V`. -/
 theorem completionRight_apply (x : ShriekTensorCompletion R W V) :
-    completionRight R V W x = map (.id R W) Completion.toComplL x :=
-  DFunLike.congr_fun (continuousLinearMap_ext (f := (completionRight R V W).toContinuousLinearMap)
+    completionRight R W V x = map (.id R W) Completion.toComplL x :=
+  DFunLike.congr_fun (continuousLinearMap_ext (f := (completionRight R W V).toContinuousLinearMap)
     (g := map (.id R W) Completion.toComplL) fun w v ↦ by simp [completionRight]) x
 
 /-- On `W ⊗[R] V` the isomorphism `completionRight` completes the second factor. -/
 @[simp]
 theorem completionRight_coe (z : W ⊗[R] V) :
-    completionRight R V W z =
+    completionRight R W V z =
       TensorProduct.map (.id : W →ₗ[R] W)
         (Completion.toComplL (S := R) (α := V)).toLinearMap z := by
   simp [completionRight_apply]
@@ -503,7 +507,7 @@ theorem completionRight_coe (z : W ⊗[R] V) :
 before completion. -/
 @[simp]
 theorem completionRight_symm_coe_tmul (w : W) (v : V) :
-    (completionRight R V W).symm (w ⊗ₜ[R] (v : Completion V) : W ⊗[R] Completion V) =
+    (completionRight R W V).symm (w ⊗ₜ[R] (v : Completion V) : W ⊗[R] Completion V) =
       (w ⊗ₜ[R] v : W ⊗[R] V) := by
   simp [ContinuousLinearEquiv.symm_apply_eq]
 
@@ -527,15 +531,15 @@ theorem completionLeft_map (f : V →L[R] V') (g : W →L[R] W') (x : ShriekTens
 
 /-- The isomorphism `completionRight` is natural in both factors. -/
 theorem completionRight_comp_map (g : W →L[R] W') (f : V →L[R] V') :
-    (completionRight R V' W').toContinuousLinearMap ∘L map g f =
-      map g f.completion ∘L (completionRight R V W).toContinuousLinearMap :=
+    (completionRight R W' V').toContinuousLinearMap ∘L map g f =
+      map g f.completion ∘L (completionRight R W V).toContinuousLinearMap :=
   continuousLinearMap_ext fun w v ↦ by simp
 
 /-- The isomorphism `completionRight` turns the map induced by `g` and `f` into the map induced by
 `g` and by the completion of `f`. -/
 @[simp]
 theorem completionRight_map (g : W →L[R] W') (f : V →L[R] V') (x : ShriekTensorCompletion R W V) :
-    completionRight R V' W' (map g f x) = map g f.completion (completionRight R V W x) :=
+    completionRight R W' V' (map g f x) = map g f.completion (completionRight R W V x) :=
   DFunLike.congr_fun (completionRight_comp_map g f) x
 
 end Naturality
@@ -599,7 +603,7 @@ noncomputable def assoc : ShriekTensorCompletion R (ShriekTensorCompletion R V W
       { TensorProduct.assoc R V W X with
         continuous_toFun := continuous_tensorAssoc R V W X
         continuous_invFun := continuous_tensorAssoc_symm R V W X }).trans <|
-    completionRight R (W ⊗[R] X) V
+    completionRight R V (W ⊗[R] X)
 
 variable {R V W X}
 

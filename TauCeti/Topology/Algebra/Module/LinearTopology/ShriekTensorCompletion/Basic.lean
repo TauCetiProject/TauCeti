@@ -516,8 +516,8 @@ theorem lift_comp_map {V' W' : Type*}
     (f : V' →L[R] V) (g : W' →L[R] W) :
     lift B hB ∘L map f g = lift (B.compl₁₂ (f : V' →ₗ[R] V) (g : W' →ₗ[R] W)) (by
       have h : TensorProduct.lift (B.compl₁₂ (f : V' →ₗ[R] V) (g : W' →ₗ[R] W)) =
-          TensorProduct.lift B ∘ₗ TensorProduct.map (f : V' →ₗ[R] V) (g : W' →ₗ[R] W) := by
-        ext; simp
+          TensorProduct.lift B ∘ₗ TensorProduct.map (f : V' →ₗ[R] V) (g : W' →ₗ[R] W) :=
+        (TensorProduct.lift_comp_map B _ _).symm
       rw [uniformContinuous_iff_continuous_tensorLift, h, LinearMap.coe_comp]
       exact (continuous_tensorLift hB).comp (continuous_tensorMap f g)) :=
   ContinuousLinearMap.ext fun x ↦ lift_map B hB f g _ x
