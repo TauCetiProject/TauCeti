@@ -15,7 +15,8 @@ import TauCeti.CategoryTheory.Monoidal.ZeroMorphisms
 Let `f : I ⟶ J` be a morphism of a monoidal category with zero morphisms. It is tensor-nilpotent on
 an object `X` if `X ◁ f^{⊗n} = 0` for some `n`, where `f^{⊗n} : I^{⊗n} ⟶ J^{⊗n}` is the tensor power
 `TauCeti.tensorPowMap f n`. This file defines the class of these objects `X`. The class is closed
-under retracts, and it contains the unit if and only if some tensor power of `f` is zero.
+under retracts and, if left tensoring preserves zero morphisms, under left tensoring.
+It contains the unit if and only if some tensor power of `f` is zero.
 
 ## Main definitions
 
@@ -25,6 +26,7 @@ under retracts, and it contains the unit if and only if some tensor power of `f`
 
 * `Quiver.Hom.isTensorNilpotentOn_unit_iff`: the criterion for the unit.
 * `Quiver.Hom.isStableUnderRetracts_isTensorNilpotentOn`: closure under retracts.
+* `Quiver.Hom.isTensorNilpotentOn_tensor`: closure under left tensoring.
 
 ## References
 
@@ -61,6 +63,14 @@ theorem isTensorNilpotentOn_unit_iff {f : I ⟶ J} :
 instance isStableUnderRetracts_isTensorNilpotentOn (f : I ⟶ J) :
     f.isTensorNilpotentOn.IsStableUnderRetracts where
   of_retract r := fun ⟨n, hn⟩ ↦
-    ⟨n, by simpa using comp_whiskerRight_comp_whiskerLeft_eq_zero r.i r.r hn⟩
+    ⟨n, by simpa using r.i.comp_whiskerRight_comp_whiskerLeft_eq_zero r.r hn⟩
+
+/-- If left tensoring preserves zero morphisms, a morphism that is tensor-nilpotent on `X` is
+tensor-nilpotent on `Y ⊗ X`. -/
+theorem isTensorNilpotentOn_tensor [∀ X : C, (tensorLeft X).PreservesZeroMorphisms] {f : I ⟶ J}
+    (Y : C) {X : C} (hX : f.isTensorNilpotentOn X) : f.isTensorNilpotentOn (Y ⊗ X) := by
+  obtain ⟨n, hn⟩ := isTensorNilpotentOn_iff.1 hX
+  refine isTensorNilpotentOn_iff.2 ⟨n, ?_⟩
+  rw [tensor_whiskerLeft, hn, whiskerLeft_zero_of_preservesZeroMorphisms, zero_comp, comp_zero]
 
 end Quiver.Hom
