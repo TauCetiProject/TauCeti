@@ -14,7 +14,8 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 
 For a finite family of locally principal ideals defining integral closed subschemes, the
 product cuts out the reduced union if no member contains another. This applies to sums of
-distinct integral Cartier divisors even where their supports meet. The key step is that
+integral Cartier divisors with pairwise incomparable ideals even where their supports meet.
+The key step is that
 taking the colon by the next factor fixes the intersection of the preceding ideals.
 
 ## References

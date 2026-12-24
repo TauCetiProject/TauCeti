@@ -72,8 +72,7 @@ theorem finrank_cohomology_zero_of_eulerDegree_pullback_nonpos (I : X.IdealSheaf
   let N := (InvertibleSheaf.pullback I.subschemeι).obj L
   rw [finrank_cohomology_zero_eq_add_of_isEffectiveCartier k I L hI hL hvan]
   congr 1
-  -- The underlying module of the invertible pullback is the module pullback.
-  change Module.finrank k (Cohomology N.obj 0) = _
+  rw [← InvertibleSheaf.pullback_obj_obj]
   split
   · next h =>
       obtain ⟨e⟩ := LineBundleClass.mk_eq_one_iff.mp h

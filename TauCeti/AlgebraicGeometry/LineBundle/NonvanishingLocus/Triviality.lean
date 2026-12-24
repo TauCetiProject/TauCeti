@@ -8,7 +8,12 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 
 /-!
-# Trivializations from nonvanishing sections
+# Nonvanishing, pullbacks and connectedness
+
+A section nonvanishing on the image of a morphism trivializes the pullback, as used in
+the construction of a pencil. On a reduced connected scheme a nonzero section whose
+nonvanishing locus is closed is nowhere vanishing. This lets the component-degree
+argument pass from a closed cover to the whole scheme.
 -/
 
 public section

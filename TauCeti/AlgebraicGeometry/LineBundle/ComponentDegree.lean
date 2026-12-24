@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
-public import TauCeti.AlgebraicGeometry.LineBundle.ClosedCover
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.ClosedCover
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!

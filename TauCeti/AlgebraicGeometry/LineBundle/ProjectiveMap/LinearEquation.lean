@@ -89,8 +89,8 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
       exact bot_le
   let := Scheme.Modules.isIso_unitHomEquivTop_symm_of_nonvanishingLocus_eq_top hi
   let a := asIso (L.obj.unitHomEquivTop.symm (s i))
-  -- The unit bundle has underlying structure sheaf, with global sections Γ(X, ⊤).
-  let e : (𝟙_ (InvertibleSheaf X)).obj ≅ L.obj := a
+  let e : (𝟙_ (InvertibleSheaf X)).obj ≅ L.obj :=
+    eqToIso (InvertibleSheaf.tensorUnit_obj X) ≪≫ a
   have he (j : J) : e.inv.app ⊤ (s j) = if j = i then (1 : Γ(X, ⊤)) else 0 := by
     split
     · next hj =>
@@ -98,10 +98,9 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
         have h1 : L.obj.unitHomEquivTop a.hom = s i :=
           L.obj.unitHomEquivTop.apply_symm_apply (s i)
         rw [← h1]
-        have h := congrArg (𝟙_ (InvertibleSheaf X)).obj.unitHomEquivTop a.hom_inv_id
-        -- The unit here is the underlying module of the trivial invertible sheaf.
-        erw [Scheme.Modules.unitHomEquivTop_comp, Scheme.Modules.unitHomEquivTop_apply _ (𝟙 _)] at h
-        exact h
+        refine (Scheme.Modules.unitHomEquivTop_comp L.obj a.hom a.inv).symm.trans ?_
+        rw [a.hom_inv_id]
+        exact Scheme.Modules.unitHomEquivTop_apply _ (𝟙 _)
     · next hj => exact (congrArg (e.inv.app ⊤) (hz j hj)).trans (map_zero _)
   -- Here e.symm has the module pullback as domain by the same unfolding of L.
   exact ⟨_, (𝟙_ (InvertibleSheaf X)).eq_projectiveMap_of_pullback _ c g h e.symm he⟩

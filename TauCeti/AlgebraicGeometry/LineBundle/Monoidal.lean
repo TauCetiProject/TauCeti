@@ -251,6 +251,10 @@ theorem tensorPow_obj (L : InvertibleSheaf X) (n : ℕ) :
   | zero => rfl
   | succ n ih => rw [TauCeti.tensorPow_succ, TauCeti.tensorPow_succ, ← ih]; rfl
 
+/-- The tensor unit of invertible sheaves has the structure sheaf as underlying module. -/
+theorem tensorUnit_obj (X : Scheme.{u}) : (𝟙_ (InvertibleSheaf X)).obj = 𝟙_ X.Modules :=
+  rfl
+
 end InvertibleSheaf
 
 namespace LineBundleClass
