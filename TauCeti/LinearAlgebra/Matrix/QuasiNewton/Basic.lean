@@ -53,6 +53,10 @@ what positive definiteness of the update rests on.
   the two methods.
 * `Matrix.bfgsInvUpdate_mulVec`, `Matrix.dfpInvUpdate_mulVec`: the inverse secant equations
   `H₊ y = s`.
+* `Matrix.bfgsUpdate_mulVec_of_dotProduct_eq_zero`, `Matrix.dfpUpdate_mulVec_of_dotProduct_eq_zero`,
+  `Matrix.bfgsInvUpdate_mulVec_of_dotProduct_eq_zero`,
+  `Matrix.dfpInvUpdate_mulVec_of_dotProduct_eq_zero`: the updates keep the secant equation of an
+  earlier pair `(s', y')` with `sᵀ y' = 0` and `yᵀ s' = 0`.
 * `Matrix.IsSymm.bfgsUpdate`, `Matrix.IsSymm.dfpUpdate`, `Matrix.IsSymm.bfgsInvUpdate`,
   `Matrix.IsSymm.dfpInvUpdate`: the updates of a symmetric matrix are symmetric.
 * `Matrix.bfgsUpdate_zero`, `Matrix.dfpUpdate_zero`: with the step `s = 0` both direct updates
@@ -186,6 +190,40 @@ then `dfpInvUpdate H s y` sends `y` to `s`. -/
 theorem dfpInvUpdate_mulVec (H : Matrix ι ι 𝕜) {s y : ι → 𝕜} (hsy : s ⬝ᵥ y ≠ 0)
     (hyHy : y ⬝ᵥ (H *ᵥ y) ≠ 0) : dfpInvUpdate H s y *ᵥ y = s := by
   rw [dfpInvUpdate_eq_bfgsUpdate, bfgsUpdate_mulVec H (dotProduct_comm s y ▸ hsy) hyHy]
+
+/-! ### Earlier secant pairs -/
+
+/-- The BFGS update keeps the secant equation of an earlier pair: if `B s' = y'`, `sᵀ y' = 0`
+and `yᵀ s' = 0`, then `bfgsUpdate B s y` also sends `s'` to `y'`. -/
+theorem bfgsUpdate_mulVec_of_dotProduct_eq_zero (B : Matrix ι ι 𝕜) {s y s' y' : ι → 𝕜}
+    (h : B *ᵥ s' = y') (hs : s ⬝ᵥ y' = 0) (hy : y ⬝ᵥ s' = 0) :
+    bfgsUpdate B s y *ᵥ s' = y' := by
+  simp [bfgsUpdate_def, add_mulVec, sub_mulVec, smul_mulVec, vecMulVec_mulVec,
+    ← dotProduct_mulVec, h, hs, hy]
+
+variable [DecidableEq ι] in
+/-- The DFP update keeps the secant equation of an earlier pair: if `B s' = y'`, `sᵀ y' = 0`
+and `yᵀ s' = 0`, then `dfpUpdate B s y` also sends `s'` to `y'`. -/
+theorem dfpUpdate_mulVec_of_dotProduct_eq_zero (B : Matrix ι ι 𝕜) {s y s' y' : ι → 𝕜}
+    (h : B *ᵥ s' = y') (hs : s ⬝ᵥ y' = 0) (hy : y ⬝ᵥ s' = 0) :
+    dfpUpdate B s y *ᵥ s' = y' := by
+  simp [dfpUpdate_def, add_mulVec, ← mulVec_mulVec, one_sub_smul_vecMulVec_mulVec, smul_mulVec,
+    vecMulVec_mulVec, h, hs, hy]
+
+variable [DecidableEq ι] in
+/-- The inverse BFGS update keeps the inverse secant equation of an earlier pair: if `H y' = s'`,
+`sᵀ y' = 0` and `yᵀ s' = 0`, then `bfgsInvUpdate H s y` also sends `y'` to `s'`. -/
+theorem bfgsInvUpdate_mulVec_of_dotProduct_eq_zero (H : Matrix ι ι 𝕜) {s y s' y' : ι → 𝕜}
+    (h : H *ᵥ y' = s') (hs : s ⬝ᵥ y' = 0) (hy : y ⬝ᵥ s' = 0) :
+    bfgsInvUpdate H s y *ᵥ y' = s' := by
+  rw [bfgsInvUpdate_eq_dfpUpdate, dfpUpdate_mulVec_of_dotProduct_eq_zero H h hy hs]
+
+/-- The inverse DFP update keeps the inverse secant equation of an earlier pair: if `H y' = s'`,
+`sᵀ y' = 0` and `yᵀ s' = 0`, then `dfpInvUpdate H s y` also sends `y'` to `s'`. -/
+theorem dfpInvUpdate_mulVec_of_dotProduct_eq_zero (H : Matrix ι ι 𝕜) {s y s' y' : ι → 𝕜}
+    (h : H *ᵥ y' = s') (hs : s ⬝ᵥ y' = 0) (hy : y ⬝ᵥ s' = 0) :
+    dfpInvUpdate H s y *ᵥ y' = s' := by
+  rw [dfpInvUpdate_eq_bfgsUpdate, bfgsUpdate_mulVec_of_dotProduct_eq_zero H h hy hs]
 
 /-! ### The step zero and the gradient change zero -/
 

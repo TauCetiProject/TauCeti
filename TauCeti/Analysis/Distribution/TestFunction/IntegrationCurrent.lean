@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.Distribution.TestFunction.Pullback
 public import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 import TauCeti.Analysis.Calculus.DifferentialForm.Integral
+import TauCeti.Analysis.Distribution.Support
+import TauCeti.Analysis.Distribution.TestFunction.TopDegree
 import TauCeti.MeasureTheory.Function.Jacobian.Alternating
 
 /-!
@@ -49,6 +52,8 @@ self-maps of `E`, as are the transition maps between charts with values in a mod
   arbitrary basis.
 * `Orientation.integrationCurrent_apply_eq_integral_volume`: on an inner product space,
   `[[Ω]] ω = ∫ x, ω x b` against the volume for every positively oriented orthonormal basis `b`.
+* `Orientation.subset_dsupport_integrationCurrent`: the support of the top-degree integration
+  current contains its whole domain.
 * `Orientation.integrationCurrent_neg`: `[[Ω]]` changes sign with the orientation.
 * `Orientation.integrationCurrent_comp_extDerivCLM`: `[[Ω]]` has zero boundary, `[[Ω]] ∘ d = 0`.
 * `Orientation.integrationCurrent_monoCLM`: restriction to a smaller open set.
@@ -113,6 +118,28 @@ theorem integrationCurrent_apply (o : Orientation ℝ E (Fin m)) (Ω : Opens E)
     o.integrationCurrent Ω ω = ∫ x, ω x b ∂b.addHaar := by
   subst hb
   simp [integrationCurrent_apply_eq_signBasis_mul _ Ω b]
+
+open Distribution Set in
+/-- The oriented top-degree integration current is supported at every point of its open domain. -/
+theorem subset_dsupport_integrationCurrent (o : Orientation ℝ E (Fin m))
+    (hm : finrank ℝ E = m) (Ω : Opens E) :
+    (Ω : Set E) ⊆ dsupport
+      (o.integrationCurrent Ω : 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ) := by
+  let b := finBasisOfFinrankEq ℝ E hm
+  let T : 𝓓^{n}(Ω, E [⋀^Fin m]→L[ℝ] ℝ) →L[ℝ] ℝ := o.integrationCurrent Ω
+  let f := ofFun Ω (fun _ ↦ (1 : ℝ)) b.addHaar n
+  have hcomp : ⇑T ∘ b.testTopFormEquiv.symm = (o.signBasis b : ℝ) • ⇑f := by
+    funext φ
+    simp only [Function.comp_apply, T, f, Pi.smul_apply, smul_eq_mul]
+    rw [o.integrationCurrent_apply_eq_signBasis_mul Ω b,
+      ofFun_apply ((locallyIntegrable_const (1 : ℝ)).locallyIntegrableOn _)]
+    simp only [Basis.testTopFormEquiv_symm_apply_self, smul_eq_mul, mul_one]
+  have hsign : (o.signBasis b : ℝ) ≠ 0 := by exact_mod_cast (o.signBasis b).ne_zero
+  calc
+    (Ω : Set E) ⊆ dsupport f := subset_dsupport_ofFun_const one_ne_zero
+    _ = dsupport (⇑T ∘ b.testTopFormEquiv.symm) := by rw [hcomp, dsupport_smul_of_ne_zero hsign]
+    _ ⊆ dsupport T :=
+      dsupport_comp_subset_of_tsupport_subset _ fun φ ↦ (b.tsupport_testTopFormEquiv_symm φ).le
 
 /-- On a finite-dimensional inner product space, the integration current `[[Ω]]` evaluated on a
 test top form `ω` is the integral of `ω x b` against the volume, for every orthonormal basis `b` of
