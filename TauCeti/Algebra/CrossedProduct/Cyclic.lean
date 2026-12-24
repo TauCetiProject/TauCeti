@@ -232,9 +232,7 @@ theorem TwoCocycle.cohomologous_cyclic_of_basis_pow_eq [Finite (L ≃ₐ[K] L)] 
   have h := hadd σ τ
   rw [pow_add] at h
   simp only [hx, pow_cyclicLog, CrossedProduct.smul_basis_mul_smul_basis, smul_smul] at h
-  replace h := congrArg (fun a ↦ (CrossedProduct.basis z).repr a (σ * τ)) h
-  simp only [map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same,
-    smul_eq_mul, mul_one] at h
+  replace h := (CrossedProduct.basis z).linearIndependent.smul_left_injective (σ * τ) h
   rw [← Units.mul_inv_cancel_right ((cyclic hg b).toFun σ τ : L) (x (cyclicLog g hg (σ * τ))), ← h]
   ring
 
@@ -259,13 +257,10 @@ theorem CrossedProduct.exists_basis_pow_orderOf_eq_algebraMap (z : TwoCocycle K 
     calc inc z (g y) * basis z g = basis z g * inc z y := (basis_mul_inc g _).symm
       _ = inc z y * basis z g := by rw [← hx, ← pow_succ', pow_succ]
   -- `y` is fixed by the generator `g`, hence by the Galois group
-  obtain ⟨b, hb⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := K) (y : L)).2 fun σ ↦
+  obtain ⟨b, hb⟩ := exists_unitsMap_eq_of_forall_apply_eq (F := K) (x := y) fun σ ↦
     MulAction.mem_stabilizer_iff.1 <| Subgroup.zpowers_le.2
       (MulAction.mem_stabilizer_iff.2 ((AlgEquiv.smul_def g (y : L)).trans hy)) (hg σ)
-  have hb0 : b ≠ 0 := by
-    rintro rfl
-    exact y.ne_zero (by rw [← hb, map_zero])
-  exact ⟨Units.mk0 b hb0, by rw [hx, ← hb, AlgHom.commutes, Units.val_mk0]⟩
+  exact ⟨b, by rw [hx, ← hb, Units.coe_map, MonoidHom.coe_ofClass, AlgHom.commutes]⟩
 
 /-- **Every `2`-cocycle of a finite cyclic Galois extension is cohomologous to a cyclic cocycle.**
 For `K L : Type` this is the surjectivity `TauCeti.cyclicClass_surjective` of the cyclic class; here
