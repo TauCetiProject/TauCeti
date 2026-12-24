@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.Continuous.Multiplicity
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
 public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Finrank
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # The equivariant index of an equivariant Fredholm operator

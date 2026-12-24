@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Equivariant
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.RepresentationTheory.Continuous.Basic
 
 /-!
 # Kernels and cokernels of the normalizations of an equivariant elliptic operator
