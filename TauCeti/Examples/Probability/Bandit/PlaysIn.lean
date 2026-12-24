@@ -94,7 +94,7 @@ theorem envLaw_eq_of_first_eq_dirac {π π' : Policy ι} {a₀ : ι} (ha₀ : Me
 
 /-- If the first arm is `a₀`, the law of the arm of round `1` is the average over the reward `x`
 of round `0` of the policy's kernel at the history `historyZero a₀ x`. -/
-theorem map_arm_one_envLaw_apply {π : Policy ι} {a₀ : ι} (hπ : π.first = Measure.dirac a₀)
+theorem envLaw_map_arm_one_apply {π : Policy ι} {a₀ : ι} (hπ : π.first = Measure.dirac a₀)
     {s : Set ι} (hs : MeasurableSet s) :
     (envLaw ρ π).map (fun ω ↦ (ω 1).1) s = ∫⁻ x, π.next 0 (historyZero a₀ x) s ∂ρ 0 a₀ := by
   have hind : Measurable fun p : ι × ℝ ↦ s.indicator (1 : ι → ℝ≥0∞) p.1 :=
@@ -119,7 +119,7 @@ theorem map_arm_one_envLaw_apply {π : Policy ι} {a₀ : ι} (hπ : π.first = 
 first arm `a₀` and reward `x` but agree at the history with first arm `a₀` and reward `y` for
 almost every other reward `y`, then the laws of the arm of round `1` differ as soon as the reward
 of round `0` at `a₀` takes the value `x` with positive probability. -/
-theorem map_arm_one_envLaw_ne {π π' : Policy ι} {a₀ : ι} {x : ℝ} (hfirst : π.first = π'.first)
+theorem envLaw_map_arm_one_ne {π π' : Policy ι} {a₀ : ι} {x : ℝ} (hfirst : π.first = π'.first)
     (hπ : π.first = Measure.dirac a₀)
     (hne : π.next 0 (historyZero a₀ x) ≠ π'.next 0 (historyZero a₀ x))
     (heq : ∀ᵐ y ∂ρ 0 a₀, y ≠ x → π.next 0 (historyZero a₀ y) = π'.next 0 (historyZero a₀ y))
@@ -128,7 +128,7 @@ theorem map_arm_one_envLaw_ne {π π' : Policy ι} {a₀ : ι} {x : ℝ} (hfirst
   intro hlaw
   refine hne (Measure.ext fun s hs ↦ ?_)
   have hint := congrArg (· s) hlaw
-  simp only [map_arm_one_envLaw_apply ρ hπ hs, map_arm_one_envLaw_apply ρ (hfirst ▸ hπ) hs] at hint
+  simp only [envLaw_map_arm_one_apply ρ hπ hs, envLaw_map_arm_one_apply ρ (hfirst ▸ hπ) hs] at hint
   -- Split both integrals into the atom `{x}` and its complement, where the kernels agree.
   have hoff : ∫⁻ y in {x}ᶜ, π.next 0 (historyZero a₀ y) s ∂ρ 0 a₀ =
       ∫⁻ y in {x}ᶜ, π'.next 0 (historyZero a₀ y) s ∂ρ 0 a₀ :=
@@ -240,8 +240,9 @@ theorem not_ae_arm_zero_eq_of_eq_bot (hm : m = ⊥) {a b : ι} (hab : a ≠ b) (
   -- So a measurable superset of the trajectories whose first arm is not `a`, which contains
   -- those whose arms are all `b`, contains every trajectory.
   have hT : toMeasurable (envLaw ρ π) {ω | ¬ (ω 0).1 = a} = Set.univ :=
-    Set.eq_univ_of_forall fun ω ↦ (mem_iff_of_forall_mem_iff (x := fun t ↦ (b, (ω t).2))
-      (y := ω) (fun t _ hs ↦ hsec (ω t).2 (ω t).1 hs) (measurableSet_toMeasurable _ _)).1
+    Set.eq_univ_of_forall fun ω ↦ (mem_measurableSet_pi_iff_of_forall_mem_iff
+      (x := fun t ↦ (b, (ω t).2)) (y := ω) (fun t _ hs ↦ hsec (ω t).2 (ω t).1 hs)
+      (measurableSet_toMeasurable _ _)).1
       (subset_toMeasurable _ _ hab.symm)
   rw [ae_iff, ← measure_toMeasurable, hT, measure_univ]
   exact one_ne_zero
