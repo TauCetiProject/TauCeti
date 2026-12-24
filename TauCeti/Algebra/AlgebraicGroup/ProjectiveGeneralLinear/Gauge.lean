@@ -75,30 +75,30 @@ theorem pointGauge_pointOfMatrix_tangentOfMatrix (D : Derivation R B B) (g : GL 
     ← GeneralLinear.tangentMatrix_pointGauge, tangentOfMatrix_tangentMatrix,
     tangentOfMatrix_tangentMatrix, Derivation.derivationComp_pointGauge]
 
-open scoped PowerSeries in
-/-- **Any two `PGLₙ`-connections on the formal disc are isomorphic**, over a `ℚ`-algebra
-`R`. -/
-theorem isIsomorphic_objEquiv_powerSeries [Algebra ℚ R]
-    (d d' : Derivation R (coordinateHopfAlgebra n R)
-      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) R⟦X⟧)) :
-    CategoryTheory.IsIsomorphic
-      (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) d)
-      (Derivation.GaugeGroupoid.objEquiv (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧) d') := by
-  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective n d
-  obtain ⟨A', rfl⟩ := tangentOfMatrix_surjective n d'
-  obtain ⟨⟨g, hg⟩, -⟩ := (PowerSeries.matrixGauge_constantCoeff_bijective A A').surjective 1
-  exact Derivation.GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr
-    ⟨pointOfMatrix n g, by rw [pointGauge_pointOfMatrix_tangentOfMatrix, hg]⟩
-
--- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
-attribute [local instance 1100] HahnSeries.instAlgebra
-
-section Punctured
+section FormalDisc
 
 open CategoryTheory Derivation
 open scoped PowerSeries
 
 variable {S : Type*} [CommRing S] [Algebra R S] [Algebra ℚ S]
+
+/-- **Any two `PGLₙ`-connections on the formal disc are isomorphic**, over a `ℚ`-algebra
+`S`. -/
+theorem isIsomorphic_objEquiv_powerSeries
+    (d d' : Derivation R (coordinateHopfAlgebra n R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra n R) S⟦X⟧)) :
+    IsIsomorphic
+      (GaugeGroupoid.objEquiv ((d⁄dX : Derivation S S⟦X⟧ S⟦X⟧).restrictScalars R) d)
+      (GaugeGroupoid.objEquiv ((d⁄dX : Derivation S S⟦X⟧ S⟦X⟧).restrictScalars R) d') := by
+  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective n d
+  obtain ⟨A', rfl⟩ := tangentOfMatrix_surjective n d'
+  obtain ⟨⟨g, hg⟩, -⟩ := (PowerSeries.matrixGauge_constantCoeff_bijective A A').surjective 1
+  exact GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr ⟨pointOfMatrix n g, by
+    rw [pointGauge_pointOfMatrix_tangentOfMatrix, matrixGauge_def, coe_restrictScalars,
+      ← matrixGauge_def, hg]⟩
+
+-- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
 
 /-- The restrictions to the punctured formal disc of any two `PGLₙ`-connections on the formal disc
 over a `ℚ`-algebra `S` are isomorphic. -/
@@ -110,15 +110,14 @@ theorem isIsomorphic_objEquiv_mapValue_ofPowerSeriesAlg
         (mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) d))
       (GaugeGroupoid.objEquiv (relativeLaurentSeriesDerivation R S)
         (mapValue (HahnSeries.ofPowerSeriesAlg ℤ R) d')) := by
-  obtain ⟨A, rfl⟩ := tangentOfMatrix_surjective n d
-  obtain ⟨A', rfl⟩ := tangentOfMatrix_surjective n d'
-  obtain ⟨⟨g, hg⟩, -⟩ := (PowerSeries.matrixGauge_constantCoeff_bijective A A').surjective 1
-  refine GaugeGroupoid.isIsomorphic_objEquiv_iff.mpr
-    ⟨pointOfMatrix n (g.map (HahnSeries.ofPowerSeries ℤ S)), ?_⟩
-  rw [mapValue_tangentOfMatrix, mapValue_tangentOfMatrix, pointGauge_pointOfMatrix_tangentOfMatrix,
-    HahnSeries.coe_ofPowerSeriesAlg, ← hg, map_matrixGauge _ (relativeLaurentSeriesDerivation R S)]
-  intro f
-  rw [relativeLaurentSeriesDerivation_apply, PowerSeries.coe_derivative]
+  have h (f : S⟦X⟧) : relativeLaurentSeriesDerivation R S (HahnSeries.ofPowerSeriesAlg ℤ R f) =
+      HahnSeries.ofPowerSeriesAlg ℤ R (d⁄dX.restrictScalars R f) := by
+    simp only [HahnSeries.coe_ofPowerSeriesAlg, relativeLaurentSeriesDerivation_apply,
+      restrictScalars_apply, PowerSeries.coe_derivative]
+  obtain ⟨i⟩ := isIsomorphic_objEquiv_powerSeries n d d'
+  have j := (GaugeGroupoid.map (HahnSeries.ofPowerSeriesAlg ℤ R) _ h).mapIso i
+  rw [GaugeGroupoid.map_obj_objEquiv, GaugeGroupoid.map_obj_objEquiv] at j
+  exact ⟨j⟩
 
 /-- **The automorphisms of a `PGLₙ`-connection on the punctured formal disc which extends to the
 disc**, over a `ℚ`-algebra `S`, form a group isomorphic to `PGLₙ(S)`: the connection is isomorphic
@@ -135,7 +134,7 @@ theorem nonempty_mulEquiv_aut_mapValue_ofPowerSeriesAlg
   rw [map_zero] at i
   exact ⟨(HopfAlgebra.constantLoopMulEquivAutZero S).trans (Aut.autMulEquivOfIso i)⟩
 
-end Punctured
+end FormalDisc
 
 end
 
