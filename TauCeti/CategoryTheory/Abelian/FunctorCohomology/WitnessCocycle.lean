@@ -21,7 +21,6 @@ import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.Algebra.Category.Grp.Preadditive
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.AlgebraicTopology.ExtraDegeneracy
-import TauCeti.Algebra.Homology.Ext.SignComm
 
 /-!
 # Witnessed chains and cocycle classes in functor cohomology
@@ -44,9 +43,7 @@ witnessed chains commuting with reindexing, and a map `α` compatible with `from
 `CategoryTheory.Witnessed.map_cocycleClass` identifies the transported class with the cocycle class
 of the induced morphism on `coker(∂'_n)`. The connecting map of a short exact sequence of
 coefficients sends the class of a cocycle to the class of the boundary of a lift
-(`CategoryTheory.Witnessed.cocycleClass_comp_extClass`), and cocycle classes of degree `n` commute
-with connecting classes of objectwise short exact sequences of exact functors up to the sign
-`(-1)^n` (`CategoryTheory.Witnessed.extClass_sign_comm_cocycleClass`).
+(`CategoryTheory.Witnessed.cocycleClass_comp_extClass`).
 
 For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides:
 
@@ -944,43 +941,6 @@ lemma cocycleClass_comp_extClass
         (hz.trans (cokernel_π_boundaryFromCoker_assoc R n c).symm)) hc.symm)
   rw [cocycleClass_apply, cocycleClass_apply, universalClass_succ,
     Ext.comp_assoc_of_second_deg_zero, ← h_nat, Ext.comp_assoc_of_third_deg_zero]
-
-/-- The universal class `universalClass hU n` commutes with the connecting classes of an
-objectwise short exact sequence of exact functors `S` up to the sign `(-1)^n`: it is a Yoneda
-product of a class of degree `0` and `n` connecting classes. -/
-lemma extClass_sign_comm_universalClass {ℬ : Type*} [Category* ℬ] [Abelian ℬ] [HasExt.{t'} ℬ]
-    (S : ShortComplex ((C ⥤ AddCommGrpCat.{w}) ⥤ ℬ))
-    [S.X₁.Additive] [PreservesFiniteLimits S.X₁] [PreservesFiniteColimits S.X₁]
-    [S.X₃.Additive] [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
-    (hS : ∀ K, (S.map ((evaluation _ ℬ).obj K)).ShortExact)
-    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A) (n : ℕ) :
-    ((universalClass hU n).mapExactFunctor S.X₃).comp (hS _).extClass rfl =
-      (-1 : ℤ) ^ n • (hS _).extClass.comp ((universalClass hU n).mapExactFunctor S.X₁)
-        (add_comm 1 n) := by
-  induction n with
-  | zero =>
-    rw [pow_zero, one_zsmul]
-    exact Ext.extClass_sign_comm_mk₀ S hS _
-  | succ n ih =>
-    exact Ext.extClass_sign_comm_comp S hS _ _ rfl ih (Ext.extClass_sign_comm_extClass S hS _)
-
-/-- The cocycle class `cocycleClass hU F n y` commutes with the connecting classes of an
-objectwise short exact sequence of exact functors `S` up to the sign `(-1)^n`. -/
-lemma extClass_sign_comm_cocycleClass {ℬ : Type*} [Category* ℬ] [Abelian ℬ] [HasExt.{t'} ℬ]
-    (S : ShortComplex ((C ⥤ AddCommGrpCat.{w}) ⥤ ℬ))
-    [S.X₁.Additive] [PreservesFiniteLimits S.X₁] [PreservesFiniteColimits S.X₁]
-    [S.X₃.Additive] [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
-    (hS : ∀ K, (S.map ((evaluation _ ℬ).obj K)).ShortExact)
-    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
-    (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (y : cokernel (boundary R n) ⟶ F) :
-    ((cocycleClass hU F n y).mapExactFunctor S.X₃).comp (hS F).extClass rfl =
-      (-1 : ℤ) ^ n • (hS _).extClass.comp ((cocycleClass hU F n y).mapExactFunctor S.X₁)
-        (add_comm 1 n) := by
-  have hy := Ext.extClass_sign_comm_mk₀ S hS y
-  rw [← one_zsmul (Ext.comp _ _ (add_zero 1)), ← pow_zero (-1 : ℤ)] at hy
-  rw [cocycleClass_apply]
-  exact Ext.extClass_sign_comm_comp S hS _ _ (add_zero n)
-    (extClass_sign_comm_universalClass S hS hU n) hy
 
 end CocycleClass
 
