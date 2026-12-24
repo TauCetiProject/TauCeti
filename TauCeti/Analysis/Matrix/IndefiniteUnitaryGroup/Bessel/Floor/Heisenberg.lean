@@ -752,6 +752,27 @@ theorem dirac_mconv_ascConv_floorHeisenbergMeasureAt [ContinuousStar A] [PolishS
       ascConv (P.floorHeisenbergMeasureAt ϱ hT) j :=
   (P.ascConv_floorHeisenbergMeasureAt_invariant hT j hs).2
 
+/-- For invertible Hermitian `T`, the integral against the ascending convolution
+`η_0 ∗ₘ ⋯ ∗ₘ η_{j-1}` does not change under conjugation by `γ ∈ H_j` followed by translations by
+`m, m' ∈ 𝒩_{<j}`: the integrals of `f (m γ⁻¹ ν γ m')` and of `f ν` agree. -/
+theorem lintegral_ascConv_floorHeisenbergMeasureAt_mul_conj_mul [ContinuousStar A] [PolishSpace A]
+    [BorelSpace A] (hT : T.IsHermitian) (hTu : IsUnit T) (j : ℕ)
+    {γ m m' : unitaryGroupOf (splitGram ϱ T)} (hγ : γ ∈ floorFixingSubgroup ϱ T j)
+    (hm : m ∈ unipotentBelow ϱ T j) (hm' : m' ∈ unipotentBelow ϱ T j)
+    {f : unitaryGroupOf (splitGram ϱ T) → ENNReal} (hf : Measurable f) :
+    ∫⁻ ν, f (m * (γ⁻¹ * ν * γ) * m') ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j =
+      ∫⁻ ν, f ν ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
+  refine (lintegral_eq_of_dirac_mconv_eq (f := fun ν ↦ f (m * ν * m'))
+    (P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm hT hTu j hγ)).symm.trans ?_
+  calc ∫⁻ ν, f (m * ν * m') ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j
+    _ = ∫⁻ ν, f (ν * m') ∂(dirac m ∗ₘ ascConv (P.floorHeisenbergMeasureAt ϱ hT) j) :=
+      (lintegral_dirac_mconv (f := fun ν ↦ f (ν * m')) m (hf.comp (by fun_prop)).aemeasurable).symm
+    _ = ∫⁻ ν, f (ν * m') ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by
+      rw [P.dirac_mconv_ascConv_floorHeisenbergMeasureAt hT j hm]
+    _ = ∫⁻ ν, f ν ∂(ascConv (P.floorHeisenbergMeasureAt ϱ hT) j ∗ₘ dirac m') :=
+      (lintegral_mconv_dirac hf m').symm
+    _ = _ := by rw [P.ascConv_floorHeisenbergMeasureAt_mconv_dirac hT j hm']
+
 end Unipotent
 
 end HermitianPlace

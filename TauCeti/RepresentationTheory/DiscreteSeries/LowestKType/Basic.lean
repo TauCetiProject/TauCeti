@@ -35,6 +35,8 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
   and `lowestKType` under injectivity and parity (`HasGap`).
 * `TauCeti.DiscreteSeries.HasGap.le_abs_paramAddRho_sub`: for a parameter of gap `h`, the entries
   of `λ + ρ` at indices of different signs are at least `h` apart.
+* `TauCeti.paramAddRho_comp_equiv`, `TauCeti.lowestKType_comp_equiv`: renumbering the signs and the
+  parameter renumbers `λ + ρ` and the lowest `K`-type.
 * `TauCeti.lowestKType_congr_sign`: the lowest `K`-type at an index `a` depends on a signature
   only through the set of indices of the sign of `a`, so it is unchanged by a sign relabelling.
 * `TauCeti.two_mul_sum_lowestKType`: since the entries of `2ρ_r` sum to zero for a symmetric
@@ -166,6 +168,30 @@ theorem abs_lowestKType_le_abs_add {α : Type*} [DecidableEq α] (s : n → α) 
   have h3 := abs_le.1 (le_refl |l a|)
   rw [abs_le]
   constructor <;> omega
+
+section Reindex
+
+variable {m : Type*} [Fintype m]
+
+/-- `λ + ρ` does not depend on the numbering of the entries of `l = 2λ`. -/
+@[simp]
+theorem paramAddRho_comp_equiv (l : n → ℤ) (e : m ≃ n) :
+    paramAddRho (l ∘ e) = paramAddRho l ∘ e := by
+  ext a
+  rw [Function.comp_apply, paramAddRho_def, paramAddRho_def, twoRhoOn_comp l e.injective
+    (r := fun _ _ ↦ True) (fun _ ↦ Iff.rfl) fun c _ ↦ e.surjective c, Function.comp_apply]
+
+/-- The lowest `K`-type does not depend on the numbering of the entries: renumbering the signature
+and the parameter along the same equivalence renumbers the lowest `K`-type. -/
+@[simp]
+theorem lowestKType_comp_equiv {α : Type*} [DecidableEq α] (s : n → α) (l : n → ℤ) (e : m ≃ n) :
+    lowestKType (s ∘ e) (l ∘ e) = lowestKType s l ∘ e := by
+  ext a
+  rw [Function.comp_apply, lowestKType_def, lowestKType_def, paramAddRho_comp_equiv,
+    twoRhoOn_comp l e.injective (r := fun i j ↦ s i = s j) (fun _ ↦ Iff.rfl)
+      fun c _ ↦ e.surjective c, Function.comp_apply]
+
+end Reindex
 
 /-- For an injective `l` with entries of the parity of `card n - 1`, the lowest `K`-type and
 `l / 2` have the same sum of entries: `2 ∑ Λ_a = ∑ l_a`. -/
