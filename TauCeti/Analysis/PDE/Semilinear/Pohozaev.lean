@@ -24,9 +24,9 @@ nonlinearity with `G ≤ 0`, for instance, the identity forces `∇u = 0`.
 
 ## Main statements
 
-* `TauCeti.integral_mul_pohozaev_eq`: the localized identity. For a compactly supported `C¹`
-  function `χ`, assuming `u` is `C²` on `tsupport χ`, `G` is a primitive of `g` along `u` near
-  `tsupport χ`, and `-Δu = g(u)` near `tsupport χ`,
+* `TauCeti.integral_mul_norm_gradient_sq_add_finrank_mul_eq`: the localized Pohozaev identity.
+  For a compactly supported `C¹` function `χ`, assuming `u` is `C²` on `tsupport χ`, `G` is a
+  primitive of `g` along `u` near `tsupport χ`, and `-Δu = g(u)` near `tsupport χ`,
   `∫ χ ((1 - d/2) ‖∇u‖² + d G(u)) = ∫ (⟪x, ∇χ⟫ (‖∇u‖²/2 - G(u)) - ⟪x, ∇u⟫ ⟪∇u, ∇χ⟫)`.
 * `ContDiff.finrank_sub_two_mul_integral_norm_gradient_sq_eq`: the Pohozaev identity
   `(d - 2) ∫ ‖∇u‖² = 2d ∫ G(u)`.
@@ -201,7 +201,8 @@ be `C²` at every point of `tsupport χ`, let `G` be a primitive of `g` along th
 neighborhood of `tsupport χ`, and let `-Δu = g(u)` on a neighborhood of `tsupport χ`. Then
 `∫ χ ((1 - d/2) ‖∇u‖² + d G(u)) = ∫ (⟪x, ∇χ⟫ (‖∇u‖²/2 - G(u)) - ⟪x, ∇u⟫ ⟪∇u, ∇χ⟫)`, where `d` is
 the dimension of `E`. Nothing is assumed about `u` away from `tsupport χ`. -/
-theorem integral_mul_pohozaev_eq {χ : E → ℝ} (hu : ∀ x ∈ tsupport χ, ContDiffAt ℝ 2 u x)
+theorem integral_mul_norm_gradient_sq_add_finrank_mul_eq {χ : E → ℝ}
+    (hu : ∀ x ∈ tsupport χ, ContDiffAt ℝ 2 u x)
     (hG : ∀ᶠ x in 𝓝ˢ (tsupport χ), HasDerivAt G (g (u x)) (u x))
     (heq : ∀ᶠ x in 𝓝ˢ (tsupport χ), -Δ u x = g (u x))
     (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) :
@@ -291,9 +292,9 @@ theorem _root_.ContDiff.finrank_sub_two_mul_integral_norm_gradient_sq_eq (hu : C
         (norm_mul_norm_gradient_le (by positivity) (h0 n x) (hd n x))
     · refine tendsto_const_nhds.congr' ((hev x).mono fun n hn ↦ ?_)
       simp [hn.gradient_eq]
-  have hlim := tendsto_nhds_unique (hL.congr fun n ↦ integral_mul_pohozaev_eq
-    (fun _ _ ↦ hu.contDiffAt) (.of_forall hG) (.of_forall heq)
-    ((hχ n).of_le (by simp)) (hχc n)) hR
+  have hlim := tendsto_nhds_unique (hL.congr fun n ↦
+    integral_mul_norm_gradient_sq_add_finrank_mul_eq (fun _ _ ↦ hu.contDiffAt) (.of_forall hG)
+      (.of_forall heq) ((hχ n).of_le (by simp)) (hχc n)) hR
   rw [integral_add (hgrad.const_mul _) (hGu.const_mul _), integral_const_mul,
     integral_const_mul] at hlim
   linarith
