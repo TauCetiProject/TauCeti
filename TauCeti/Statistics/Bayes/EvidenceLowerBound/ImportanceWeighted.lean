@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.Bayes.EvidenceLowerBound.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.ImportanceSampling.Log
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Probability.StrongLaw
 
 /-!
-# The importance-weighted bounds increase and lie below the log-evidence
+# The importance-weighted bounds increase to the log-evidence
 
 Let `p` be a measure on the latent space (the model at a fixed observation) and `q` a
 probability measure with `log (dp/dq)` integrable under `q`. The importance-weighted bound
@@ -28,6 +30,8 @@ These two results only use that each sample has law `q`; the samples need not be
 * For σ-finite `p` and `q ≪ p`, `k ↦ L_k` is monotone on `k ≥ 1`
   (`MeasureTheory.Measure.monotoneOn_iwElbo`): averaging more weights never makes the bound
   worse.
+* For finite `p` with `p ≪ q` and `q ≪ p`, `L_k → log p(Z)`
+  (`MeasureTheory.Measure.tendsto_iwElbo`).
 
 For σ-finite `p`, the hypothesis `q ≪ p` makes the weights positive almost surely
 (`TauCeti.ae_forall_isWeight_pos`); without it a weight can vanish
@@ -41,17 +45,27 @@ Monotonicity is Jensen's inequality for the logarithm: `M_(k+1)` is the average 
 leave-one-out averages of `k` weights, each of which has the law of `M_k` because a transposition
 of coordinates preserves the product measure.
 
+Convergence combines the upper bound with a lower bound from Fatou's lemma. Let `A_k` be the
+average of the logarithms of the first `k` weights, so that `log M_k - A_k ≥ 0` by concavity and
+`E A_k = ∫ log w dq`. When `p ≪ q`, `∫ w dq = p(Z)`, so by the strong law `log M_k → log p(Z)` and
+`A_k → ∫ log w dq` almost surely, and Fatou's lemma
+(`TauCeti.integral_le_of_tendsto_of_integral_le`) applied to `log M_k - A_k` gives
+`log p(Z) ≤ lim L_k`. Burda, Grosse and Salakhutdinov assume instead that `w` is bounded, which
+does not suffice: for `q` uniform on `{0, 1}` and `w = (0, 2)` every `M_k` vanishes with positive
+probability, so `E log M_k = -∞` for every `k` while `log p(Z) = 0`. Here `q ≪ p` makes the
+weights positive and the integrability of `log w` takes the place of boundedness.
+
 ## References
 
 * Yuri Burda, Roger Grosse and Ruslan Salakhutdinov, *Importance weighted autoencoders*,
-  ICLR 2016; arXiv:1509.00519, Theorem 1, eq. (10), p. 4, proof in Appendix A, parts 1 and 2,
+  ICLR 2016; arXiv:1509.00519, Theorem 1, eq. (10), p. 4, proof in Appendix A, parts 1 to 3,
   p. 10.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory Finset TauCeti
-open scoped ENNReal
+open MeasureTheory ProbabilityTheory Finset Filter TauCeti
+open scoped ENNReal Topology
 
 namespace MeasureTheory.Measure
 
@@ -150,5 +164,80 @@ theorem monotoneOn_iwElbo [SigmaFinite p] (hqp : q ≪ p)
     (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) :
     MonotoneOn (iwElbo p q) (Set.Ici 1) :=
   monotoneOn_nat_Ici_of_le_succ fun _ hk ↦ iwElbo_le_iwElbo_succ hqp hlog hk
+
+
+/-- The lower half of the convergence: for a finite `p` and a probability measure `q` with
+`p ≪ q`, `q ≪ p` and `log (dp/dq)` integrable under `q`, every common upper bound `L` of the
+importance-weighted bounds `L_k` with `k ≥ 1` is at least `log p(Z)`. Write `M_k` for the average
+of the first `k` weights and `A_k` for the average of their logarithms. Then `log M_k - A_k ≥ 0`
+by concavity of the logarithm, it tends almost surely to `log p(Z) - ∫ log w dq` by the strong
+law, and its mean is `L_k - ∫ log w dq`, so Fatou's lemma gives the claim. -/
+private theorem log_le_of_forall_iwElbo_le [IsFiniteMeasure p] (hpq : p ≪ q) (hqp : q ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) {L : ℝ}
+    (hL : ∀ k, 1 ≤ k → iwElbo p q k ≤ L) : Real.log (p.real Set.univ) ≤ L := by
+  set P := Measure.infinitePi fun _ : ℕ ↦ q
+  have hX (i : ℕ) : HasLaw (fun ω : ℕ → Z ↦ ω i) q P :=
+    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ q) i).hasLaw
+  have : NeZero p := ⟨measure_univ_pos.1 (hqp.pos_mono (measure_univ_pos.2 (NeZero.ne q)))⟩
+  set c := ∫ z, Real.log (isWeight p q z) ∂q
+  set A : ℕ → (ℕ → Z) → ℝ :=
+    fun k ω ↦ (k : ℝ)⁻¹ * ∑ i ∈ range k, Real.log (isWeight p q (ω i))
+  set D : ℕ → (ℕ → Z) → ℝ :=
+    fun k ω ↦ Real.log (isEstimator p q (fun _ ↦ 1) (fun i ω ↦ ω i) k ω) - A k ω
+  have hA (k : ℕ) : Integrable (A k) P :=
+    (integrable_finsetSum _ fun i _ ↦ (hX i).integrable_fun_comp hlog).const_mul _
+  have hD (k : ℕ) : Integrable (D k) P := (integrable_log_isEstimator_one hX hlog k).sub (hA k)
+  -- `D_k ≥ 0` by concavity of the logarithm, as the weights are positive almost surely.
+  have hD₀ {k : ℕ} (hk : 1 ≤ k) : 0 ≤ᵐ[P] D k := by
+    have hk0 : (k : ℝ) ≠ 0 := by positivity
+    filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω
+    have hJ := strictConcaveOn_log_Ioi.concaveOn.le_map_sum (t := range k)
+      (w := fun _ ↦ (k : ℝ)⁻¹) (p := fun i ↦ isWeight p q (ω i)) (fun _ _ ↦ by positivity)
+      (by simp [hk0]) (fun i _ ↦ hω i)
+    simp only [smul_eq_mul, ← mul_sum] at hJ
+    simpa only [D, A, isEstimator_one, Pi.zero_apply, sub_nonneg] using hJ
+  -- By the strong law, `M_k → ∫ w dq = p(Z)` and `A_k → c` almost surely.
+  have hlim : ∀ᵐ ω ∂P, Tendsto (fun k ↦ D k ω) atTop
+      (𝓝 (Real.log (p.real Set.univ) - c)) := by
+    have hw : ∫ z, isWeight p q z ∂q = p.real Set.univ := by
+      simpa [isWeight_def] using Measure.integral_toReal_rnDeriv hpq
+    filter_upwards [TauCeti.Probability.strong_law_ae_infinitePi q (integrable_isWeight p q),
+      TauCeti.Probability.strong_law_ae_infinitePi q hlog] with ω hM hA
+    rw [hw] at hM
+    simp only [smul_eq_mul] at hM hA
+    exact ((hM.log measureReal_univ_ne_zero).sub hA).congr fun k ↦ by
+      simp only [D, A, isEstimator_one]
+  -- `E D_k = L_k - c ≤ L - c` for `k ≥ 1`, so Fatou's lemma gives `log p(Z) - c ≤ L - c`.
+  have hED : ∃ᶠ k in atTop, ∫ ω, D k ω ∂P ≤ L - c := by
+    refine (eventually_ge_atTop 1).frequently.mono fun k hk ↦ ?_
+    have hEA : ∫ ω, A k ω ∂P = c := by
+      have h := integral_inv_mul_sum_comp hX hlog k
+      rwa [inv_mul_cancel₀ (by positivity), one_mul] at h
+    rw [integral_sub (integrable_log_isEstimator_one hX hlog k) (hA k), ← iwElbo_def, hEA]
+    linarith [hL k hk]
+  have h := TauCeti.integral_le_of_tendsto_of_integral_le (.of_forall hD)
+    ((eventually_ge_atTop 1).mono fun _ hk ↦ hD₀ hk) hlim hED
+  simp only [integral_const, probReal_univ, smul_eq_mul, one_mul] at h
+  linarith
+
+/-- **The importance-weighted bounds converge to the log-evidence.** For a finite `p` and a
+probability measure `q` with `p ≪ q`, `q ≪ p` and `log (dp/dq)` integrable under `q`, the
+importance-weighted bounds `L_k` tend to `log p(Z)`. Without `p ≪ q` the limit can be smaller:
+for `q = δ₀` and `p = δ₀ + δ₁` on `{0, 1}`, every `L_k` with `k ≥ 1` is `0 < log 2 = log p(Z)`. -/
+theorem tendsto_iwElbo [IsFiniteMeasure p] (hpq : p ≪ q) (hqp : q ≪ p)
+    (hlog : Integrable (fun z ↦ Real.log (isWeight p q z)) q) :
+    Tendsto (iwElbo p q) atTop (𝓝 (Real.log (p.real Set.univ))) := by
+  -- From `k = 1` on, the bounds increase and are at most `log p(Z)`, so they converge to their
+  -- supremum, which is `log p(Z)` by the lower half.
+  have hmono : Monotone fun k ↦ iwElbo p q (k + 1) := fun a b hab ↦
+    monotoneOn_iwElbo hqp hlog (by simp) (by simp) (by omega)
+  have hle (k : ℕ) : iwElbo p q (k + 1) ≤ Real.log (p.real Set.univ) :=
+    iwElbo_le_log hqp hlog (by omega)
+  have hbdd : BddAbove (Set.range fun k ↦ iwElbo p q (k + 1)) :=
+    ⟨_, Set.forall_mem_range.2 hle⟩
+  have hsup : ⨆ k, iwElbo p q (k + 1) = Real.log (p.real Set.univ) :=
+    le_antisymm (ciSup_le hle) <| log_le_of_forall_iwElbo_le hpq hqp hlog fun k hk ↦ by
+      simpa only [Nat.sub_add_cancel hk] using le_ciSup hbdd (k - 1)
+  exact (tendsto_add_atTop_iff_nat 1).1 (hsup ▸ tendsto_atTop_ciSup hmono hbdd)
 
 end MeasureTheory.Measure
