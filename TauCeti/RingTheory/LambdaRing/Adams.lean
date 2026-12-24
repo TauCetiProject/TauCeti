@@ -230,6 +230,8 @@ every `k ≠ 0`, then `ψⁿ x` lies in `𝒜 (n • i)`. -/
 theorem adams_mem_graded {ι S : Type*} [AddMonoid ι] [SetLike S R] [AddSubgroupClass S R]
     {𝒜 : ι → S} [SetLike.GradedMonoid 𝒜] {i : ι} {x : R}
     (hx : ∀ k ≠ 0, Λ.lambda k x ∈ 𝒜 (k • i)) (n : ℕ) : Λ.adams n x ∈ 𝒜 (n • i) := by
+  -- by Newton's recurrence, since the plethysm of symmetric functions, whose compatibility with
+  -- degrees also gives this for `pₙ[x] = ψⁿ x`, is only available downstream of this file
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   rcases eq_or_ne n 0 with rfl | hn
@@ -274,9 +276,14 @@ theorem map_lambda_sub_pow_mul_mem {F : ℕ → Ideal R} [SetLike.GradedMonoid F
   have hsum' : ∑ p ∈ antidiagonal n, (-1) ^ p.1 * (ψ (Λ.lambda p.1 x) * ψ (Λ.adams p.2 x) -
       c ^ n * (Λ.lambda p.1 x * Λ.adams p.2 x)) =
         (-1) ^ (n + 1) * (n * (ψ (Λ.lambda n x) - c ^ n * Λ.lambda n x)) := by
-    rw [mul_sub, mul_sub, ← mul_assoc, ← hN', mul_left_comm _ (c ^ n), mul_left_comm _ (c ^ n),
-      ← mul_assoc _ _ (Λ.lambda n x), ← hN, mul_sum, ← sum_sub_distrib]
-    exact sum_congr rfl fun p _ => by ring
+    have hsplit : ∑ p ∈ antidiagonal n, (-1) ^ p.1 * (ψ (Λ.lambda p.1 x) * ψ (Λ.adams p.2 x) -
+        c ^ n * (Λ.lambda p.1 x * Λ.adams p.2 x)) =
+          ∑ p ∈ antidiagonal n, (-1) ^ p.1 * ψ (Λ.lambda p.1 x) * ψ (Λ.adams p.2 x) -
+            c ^ n * ∑ p ∈ antidiagonal n, (-1) ^ p.1 * Λ.lambda p.1 x * Λ.adams p.2 x := by
+      rw [mul_sum, ← sum_sub_distrib]
+      exact sum_congr rfl fun p _ => by ring
+    rw [hsplit]
+    linear_combination hN' - c ^ n * hN
   rwa [hsum', Ideal.unit_mul_mem_iff_mem _ (isUnit_one.neg.pow _)] at hsum
 
 /-! ### The universal Adams polynomials -/

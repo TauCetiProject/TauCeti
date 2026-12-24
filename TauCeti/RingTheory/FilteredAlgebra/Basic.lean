@@ -21,10 +21,10 @@ these are the filtrations used to form inverse limits of quotient rings.
 The same family carries Mathlib's `IsRingFiltration` on the order dual of the
 natural numbers; its strict part at `k` is the ideal at `k + 1`.
 
-A family of ideals that is only known to be multiplicative is a `SetLike.GradedMonoid`. Its
-preimage under a ring homomorphism is again one (`Ideal.gradedMonoid_comap`), and if the family is
-decreasing, then the congruences `a' ≡ cᵐ a` modulo the next step, for `a` of order `m`, can be
-multiplied (`Ideal.mul_sub_pow_mul_mem`).
+The ideals of a filtration form a `SetLike.GradedMonoid`. For any family of ideals with this
+property, the preimages under a ring homomorphism have it too (`Ideal.gradedMonoid_comap`), and if
+the family is decreasing, then the congruences `a' ≡ cᵐ a` modulo the next step, for `a` of order
+`m`, can be multiplied (`Ideal.mul_sub_pow_mul_mem`).
 
 Adapted from `yuma-mizuno-lean/Mei`, commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f`,
@@ -84,6 +84,12 @@ instance (R : Type*) [Semiring R] [Module R A] [IsScalarTower R A A] :
   mul_mem _ _ _ _ ha hb := by
     rw [toSubmodule_apply, Submodule.restrictScalars_mem] at ha hb ⊢
     exact F.mul_mem ha hb
+
+/-- The ideals of a filtration form a graded monoid: `1` lies in the term of order zero, and
+multiplication adds filtration orders. -/
+instance : SetLike.GradedMonoid F.ideal where
+  one_mem := by simp
+  mul_mem _ _ _ _ := F.mul_mem
 
 /-- The product of the filtration ideals of orders `m` and `n` lies in the one of order
 `m + n`. -/

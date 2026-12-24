@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LambdaRing.Gamma.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Degree
 
 import TauCeti.Combinatorics.Enumerative.Inversion
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.PowerSum
 
 /-!
 # Plethysm in the γ-structure
@@ -36,6 +37,8 @@ The plethysm of the γ-structure is the one adapted to the γ-filtration `Fⁿ` 
 
 * `TauCeti.SymmetricFunction.plethysm_gammaEquiv`: `(gammaEquiv f)[x]` is the plethysm of `f` with
   `x` in the γ-structure.
+* `TauCeti.SymmetricFunction.gammaEquiv_of_stableEsymm_eq_gamma_lambda`: `gammaEquiv` sends `eₙ` to
+  `γⁿ e₁`.
 * `TauCeti.SymmetricFunction.plethysm_gamma_mem_gammaFiltration`: the plethysm in the γ-structure of
   a symmetric function without components of degree less than `n` with an element of `I` lies in
   `Fⁿ`.
@@ -104,6 +107,23 @@ theorem plethysm_gammaEquiv (x : B) (f : SymmetricFunction R) :
 theorem plethysm_gamma_gammaEquiv_symm (x : B) (f : SymmetricFunction R) :
     plethysm R Λ.gamma x ((gammaEquiv R).symm f) = plethysm R Λ x f := by
   rw [← plethysm_gammaEquiv, AlgEquiv.apply_symm_apply]
+
+/-- **The automorphism `gammaEquiv` sends `eₙ` to `γⁿ e₁`**, if `1` is a line element of the
+coefficients. -/
+theorem gammaEquiv_of_stableEsymm_eq_gamma_lambda {Λ : PreLambdaStructure R} (h : Λ.IsLine 1)
+    (n : ℕ) : gammaEquiv R (of _ n (stableEsymm R n)) =
+      (symmetricFunction Λ).gamma.lambda n (of _ 1 (stableEsymm R 1)) := by
+  rw [← plethysm_of_stableEsymm (R := R), ← plethysm_gammaEquiv, ← stablePsum_one_eq_stableEsymm,
+    plethysm_stablePsum_one h, AlgHom.id_apply]
+
+/-- The inverse of `TauCeti.SymmetricFunction.gammaEquiv` sends `γⁿ e₁` to `eₙ`, if `1` is a line
+element of the coefficients. -/
+@[simp]
+theorem gammaEquiv_symm_gamma_lambda_of_stableEsymm_one {Λ : PreLambdaStructure R}
+    (h : Λ.IsLine 1) (n : ℕ) :
+    (gammaEquiv R).symm ((symmetricFunction Λ).gamma.lambda n (of _ 1 (stableEsymm R 1))) =
+      of _ n (stableEsymm R n) := by
+  rw [← gammaEquiv_of_stableEsymm_eq_gamma_lambda h, AlgEquiv.symm_apply_apply]
 
 /-- **The plethysm in the γ-structure respects the γ-filtration**: for `x ∈ I`, it sends the
 symmetric functions without components of degree less than `n`, the polynomials in the `eₖ` whose

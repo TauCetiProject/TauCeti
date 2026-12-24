@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Gamma
 
 import TauCeti.RingTheory.FilteredAlgebra.Basic
 import TauCeti.RingTheory.LambdaRing.Gamma.ZerothQuotient
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.PowerSum
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Universal
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.PowerSeries.Order
@@ -55,7 +54,7 @@ functions, whose homogeneous components are torsion-free
   `ψᵏ (sₘ x) ≡ kᵐ sₘ x`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration`:
   `ψᵏ (γⁱ x) ≡ kⁱ γⁱ x` modulo `Fⁱ⁺¹` for `x ∈ I`.
-* `TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_apply_eq_zero`: its universal
+* `TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero`: its universal
   form, `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` is a polynomial in the `γʲ e₁` whose monomials have weight at least
   `i + 1`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_sub_pow_mul_mem_gammaFiltration`:
@@ -111,6 +110,8 @@ theorem IsLine.gamma_adams {l : R} (hl : Λ.IsLine l) (n : ℕ) :
   have hγ : rescale (-1) (Λ.gamma.totalSeries l) = 1 - C l * (X * G) := by
     have h1 : rescale (-1 : R) (PowerSeries.mk 1 : R⟦X⟧) = G := by ext; simp [hGdef]
     simp [hl.totalSeries_gamma, h1, rescale_X, sub_eq_add_neg]
+  have hd : d⁄dX (1 - C l * (X * G)) = -(C l * G ^ 2) := by
+    simp [Derivation.leibniz, hGX]
   -- the total operation factors as `(1 - (l - 1) t) G`, whose first factor is inverse to `Q`
   have hfac : 1 - C l * (X * G) = G * (1 - C (l - 1) * X) := by
     rw [map_sub, map_one]
@@ -118,8 +119,7 @@ theorem IsLine.gamma_adams {l : R} (hl : Λ.IsLine l) (n : ℕ) :
   have hQ := powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (l - 1)
   set Q : R⟦X⟧ := PowerSeries.mk fun n => (l - 1) ^ n with hQdef
   have h : Q - G = Λ.gamma.adamsSeries l := by
-    rw [eq_adamsSeries_iff, hγ, map_sub, Derivation.leibniz, hGX, derivative_C,
-      Derivation.map_one_eq_zero, smul_zero, add_zero, smul_eq_mul]
+    rw [eq_adamsSeries_iff, hγ, hd]
     linear_combination (Q - G) * hfac + G * hQ + G * hfac
   rw [← coeff_adamsSeries, ← h, map_sub, hQdef, hGdef, coeff_mk, coeff_mk]
 
@@ -207,16 +207,17 @@ theorem IsSpecial.adams_gamma_adams_sub_pow_mul_mem (hΛ : Λ.IsSpecial) {F : �
 
 /-- **The universal remainder of `ψᵏ γⁱ`**: in the ring of symmetric functions, the polynomial in
 the `γʲ e₁` that expresses `ψᵏ (γⁱ e₁) - kⁱ γⁱ e₁` has only monomials of weight at least `i + 1`. Here
-`TauCeti.SymmetricFunction.gammaEquiv` sends `eⱼ` to `γʲ e₁`, so the polynomial is the preimage
-under it, with `eⱼ` for `γʲ e₁`, and the weight is the degree. -/
-theorem _root_.TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_apply_eq_zero
+`TauCeti.SymmetricFunction.gammaEquiv` sends `eⱼ` to `γʲ e₁`
+(`TauCeti.SymmetricFunction.gammaEquiv_of_stableEsymm_eq_gamma_lambda`), so the polynomial is the
+preimage under it, with `eⱼ` for `γʲ e₁`, and the weight is the degree. -/
+theorem _root_.TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero
     {k : ℕ} (hk : k ≠ 0) {i j : ℕ} (hj : j ≤ i) :
     (gammaEquiv ℤ).symm ((symmetricFunction (binomial ℤ)).adams k
         ((symmetricFunction (binomial ℤ)).gamma.lambda i (DirectSum.of _ 1 (stableEsymm ℤ 1))) -
       k ^ i * (symmetricFunction (binomial ℤ)).gamma.lambda i
         (DirectSum.of _ 1 (stableEsymm ℤ 1))) j = 0 := by
   set S := symmetricFunction (binomial ℤ)
-  set e : SymmetricFunction ℤ := DirectSum.of _ 1 (stableEsymm ℤ 1) with he
+  set e : SymmetricFunction ℤ := DirectSum.of _ 1 (stableEsymm ℤ 1)
   -- the filtration by degree, and its transport `G` along `gammaEquiv`, by weight in the `γⁿ e₁`
   let F := GradedAlgebra.degreeFiltration
     (DirectSum.summand ℤ fun k => stableSymmetricSubmodule ℤ k)
@@ -225,17 +226,11 @@ theorem _root_.TauCeti.SymmetricFunction.gammaEquiv_symm_adams_gamma_lambda_sub_
   have hG {n : ℕ} {f : SymmetricFunction ℤ} :
       f ∈ G n ↔ ∀ j < n, (gammaEquiv ℤ).symm f j = 0 := by
     simp [G, F, TauCeti.DirectSum.mem_degreeTail_summand_iff]
-  have : SetLike.GradedMonoid F.ideal :=
-    { one_mem := by simp
-      mul_mem := fun _ _ _ _ => F.mul_mem }
   have : SetLike.GradedMonoid G :=
     Ideal.gradedMonoid_comap F.ideal ((gammaEquiv ℤ).symm : SymmetricFunction ℤ →+* _)
   have hanti : Antitone G := fun _ _ h => Ideal.comap_mono (F.antitone h)
-  -- `gammaEquiv` sends `eₙ` to `γⁿ e₁`
   have hlambda (n : ℕ) : S.gamma.lambda n e ∈ G n := by
-    rw [hG, ← plethysm_of_stableEsymm (R := ℤ), ← plethysm_gammaEquiv, he,
-      ← stablePsum_one_eq_stableEsymm, plethysm_stablePsum_one isLine_binomial_one,
-      AlgHom.id_apply, AlgEquiv.symm_apply_apply]
+    rw [hG, gammaEquiv_symm_gamma_lambda_of_stableEsymm_one isLine_binomial_one]
     exact fun j hj => DirectSum.of_eq_of_ne _ _ _ hj.ne
   have hadams (n : ℕ) : S.gamma.adams n e ∈ G n := by
     simpa using adams_mem_graded (𝒜 := G) (i := 1) (fun k _ => by simpa using hlambda k) n
@@ -260,7 +255,7 @@ theorem IsSpecial.adams_gamma_lambda_sub_pow_mul_mem_gammaFiltration (hΛ : Λ.I
   -- the morphism with value `x` at `e₁` sends the polynomials in the `γʲ e₁` of weight at least `n`
   -- into `Fⁿ`
   have h := plethysm_gamma_mem_gammaFiltration (Λ := Λ) (n := i + 1) hx fun _ hj =>
-    gammaEquiv_symm_adams_gamma_lambda_sub_apply_eq_zero hk (Nat.le_of_lt_succ hj)
+    gammaEquiv_symm_adams_gamma_lambda_sub_pow_mul_apply_eq_zero hk (Nat.le_of_lt_succ hj)
   rw [plethysm_gamma_gammaEquiv_symm, ← hΛ.coe_symmetricFunctionHomEquiv_symm_apply] at h
   simpa only [map_sub, map_mul, map_pow, map_natCast, PreLambdaHom.map_adams,
     PreLambdaHom.map_gamma_lambda, hΛ.symmetricFunctionHomEquiv_symm_apply_of_stableEsymm_one]
