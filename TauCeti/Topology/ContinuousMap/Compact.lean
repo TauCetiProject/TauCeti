@@ -176,16 +176,12 @@ variable {Y : Type*} [TopologicalSpace Y] [CompactSpace X] [CompactSpace Y]
 /-- Precomposition with a homeomorphism `X ≃ₜ Y` of compact spaces, as a linear isometry
 equivalence `C(Y, E) ≃ₗᵢ[𝕜] C(X, E)` for the supremum norms. -/
 def compLinearIsometryEquiv (e : X ≃ₜ Y) : C(Y, E) ≃ₗᵢ[𝕜] C(X, E) where
-  toFun f := f.comp e.toContinuousMap
-  invFun f := f.comp e.symm.toContinuousMap
-  left_inv f := by ext; simp
-  right_inv f := by ext; simp
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  norm_map' f := le_antisymm
-    ((ContinuousMap.norm_le _ (norm_nonneg f)).2 fun x ↦ f.norm_coe_le_norm (e x))
-    ((ContinuousMap.norm_le _ (norm_nonneg _)).2 fun y ↦ by
-      simpa using (f.comp e.toContinuousMap).norm_coe_le_norm (e.symm y))
+  __ := e.symm.continuousMapCongr (Homeomorph.refl E)
+  map_add' f g := ContinuousMap.add_comp f g e.toContinuousMap
+  map_smul' c f := ContinuousMap.smul_comp c f e.toContinuousMap
+  norm_map' f := by
+    rw [ContinuousMap.norm_eq_iSup_norm, ContinuousMap.norm_eq_iSup_norm]
+    exact e.surjective.iSup_comp fun y ↦ ‖f y‖
 
 /-- `e.compLinearIsometryEquiv 𝕜 E` sends `f` to `f ∘ e`. -/
 @[simp]
@@ -202,16 +198,18 @@ theorem compLinearIsometryEquiv_symm (e : X ≃ₜ Y) :
 /-- Precomposition with the identity is the identity. -/
 @[simp]
 theorem compLinearIsometryEquiv_refl :
-    (Homeomorph.refl X).compLinearIsometryEquiv 𝕜 E = LinearIsometryEquiv.refl 𝕜 C(X, E) :=
-  (rfl)
+    (Homeomorph.refl X).compLinearIsometryEquiv 𝕜 E = LinearIsometryEquiv.refl 𝕜 C(X, E) := by
+  ext f x
+  simp
 
 /-- Precomposition with a composite is the composite of the precompositions, in the opposite
 order. -/
 theorem compLinearIsometryEquiv_trans {Z : Type*} [TopologicalSpace Z] [CompactSpace Z]
     (e : X ≃ₜ Y) (e' : Y ≃ₜ Z) :
     (e.trans e').compLinearIsometryEquiv 𝕜 E =
-      (e'.compLinearIsometryEquiv 𝕜 E).trans (e.compLinearIsometryEquiv 𝕜 E) :=
-  (rfl)
+      (e'.compLinearIsometryEquiv 𝕜 E).trans (e.compLinearIsometryEquiv 𝕜 E) := by
+  ext f x
+  simp
 
 end Homeomorph
 

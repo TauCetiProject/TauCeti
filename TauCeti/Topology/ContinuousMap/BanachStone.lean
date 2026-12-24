@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Unitary.Maps
 public import TauCeti.Analysis.RCLike.ContinuousMap
 public import TauCeti.Topology.ContinuousMap.Compact
-import Mathlib.Topology.ContinuousMap.Ideals
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Extreme
+import TauCeti.Topology.ContinuousMap.Ideals
 
 /-!
 # The Banach–Stone theorem
@@ -29,17 +29,19 @@ linear bijection of `C({1, 2}, 𝕜) = 𝕜²` which is not a weighted compositi
 
 The transpose of `T` is a linear isometry equivalence of the duals, so it permutes the extreme
 points of their closed unit balls. By the Arens–Kelley theorem
-(`StrongDual.extremePoints_closedBall_continuousMap`) these are the unimodular multiples of the
-point evaluations. So for each `y : L` there are `φ y : K` and a scalar `c` of modulus one with
-`T f y = c * f (φ y)` for every `f`, and `f = 1` gives `c = T 1 y`. Hence `f (φ y) = T f y / T 1 y`
-is continuous in `y` for every `f`, which makes `φ` continuous because `K` carries the topology
-induced by its continuous functions. The same construction for `T⁻¹` gives the inverse of `φ`.
+(`StrongDual.extremePoints_closedBall_continuousMap`) these are, for a nonempty compact space, the
+unimodular multiples of the point evaluations. Fix `y : L`. Then `C(L, 𝕜)` is nonzero, hence so is
+`C(K, 𝕜)` because `T` is bijective, and `K` is nonempty. So there are `φ y : K` and a scalar `c` of
+modulus one with `T f y = c * f (φ y)` for every `f`, and `f = 1` gives `c = T 1 y`. Hence
+`f (φ y) = T f y / T 1 y` is continuous in `y` for every `f`, which makes `φ` continuous because `K`
+carries the topology induced by its continuous functions. The same construction for `T⁻¹` gives the
+inverse of `φ`. If `L` is empty there is no `y` to consider, and `T⁻¹` shows that `K` is empty too.
 
 ## Main declarations
 
 * `Homeomorph.weightedCompLinearIsometryEquiv`: the surjective linear isometry
-  `f ↦ h * (f ∘ φ)` of `C(K, 𝕜)` onto `C(L, 𝕜)` attached to `φ : L ≃ₜ K` and a unitary `h`. The
-  unitary elements of `C(L, 𝕜)` are the functions of pointwise modulus one
+  `f ↦ h * (f ∘ φ)` of `C(K, A)` onto `C(L, A)` attached to `φ : L ≃ₜ K` and a unitary `h`, for any
+  C⋆-ring `A`. The unitary elements of `C(L, 𝕜)` are the functions of pointwise modulus one
   (`ContinuousMap.mem_unitary_iff_forall_norm_apply_eq_one`).
 * `LinearIsometryEquiv.banachStoneHomeomorph`: the homeomorphism `L ≃ₜ K` underlying a surjective
   linear isometry `T : C(K, 𝕜) ≃ₗᵢ[𝕜] C(L, 𝕜)`, characterized by
@@ -67,27 +69,35 @@ variable {𝕜 K L : Type*} [RCLike 𝕜] [TopologicalSpace K] [CompactSpace K]
 
 namespace Homeomorph
 
+section WeightedComp
+
+variable (R : Type*) {A : Type*} [Ring R] [NormedRing A] [StarRing A] [CStarRing A] [Module R A]
+  [ContinuousConstSMul R A] [SMulCommClass R A A]
+
 /-- The weighted composition operator `f ↦ h * (f ∘ φ)` attached to a homeomorphism `φ : L ≃ₜ K` of
-compact spaces and a unitary `h` of `C(L, 𝕜)`, that is, a continuous function of pointwise modulus
-one, as a linear isometry equivalence `C(K, 𝕜) ≃ₗᵢ[𝕜] C(L, 𝕜)`. -/
-def weightedCompLinearIsometryEquiv (φ : L ≃ₜ K) (h : unitary C(L, 𝕜)) :
-    C(K, 𝕜) ≃ₗᵢ[𝕜] C(L, 𝕜) :=
-  (φ.compLinearIsometryEquiv 𝕜 𝕜).trans (Unitary.mulLeft 𝕜 C(L, 𝕜) h)
+compact spaces and a unitary `h` of `C(L, A)`, for a C⋆-ring `A`, as an `R`-linear isometry
+equivalence `C(K, A) ≃ₗᵢ[R] C(L, A)`. For `A = ℝ` or `ℂ` the unitaries are the continuous functions
+of pointwise modulus one, see `ContinuousMap.mem_unitary_iff_forall_norm_apply_eq_one`. -/
+def weightedCompLinearIsometryEquiv (φ : L ≃ₜ K) (h : unitary C(L, A)) :
+    C(K, A) ≃ₗᵢ[R] C(L, A) :=
+  (φ.compLinearIsometryEquiv R A).trans (Unitary.mulLeft R C(L, A) h)
 
 /-- The weighted composition operator of `φ` and `h` sends `f` to `h * (f ∘ φ)`. -/
 @[simp]
-theorem weightedCompLinearIsometryEquiv_apply (φ : L ≃ₜ K) (h : unitary C(L, 𝕜)) (f : C(K, 𝕜)) :
-    φ.weightedCompLinearIsometryEquiv h f = (h : C(L, 𝕜)) * f.comp φ.toContinuousMap := by
+theorem weightedCompLinearIsometryEquiv_apply (φ : L ≃ₜ K) (h : unitary C(L, A)) (f : C(K, A)) :
+    φ.weightedCompLinearIsometryEquiv R h f = (h : C(L, A)) * f.comp φ.toContinuousMap := by
   simp [weightedCompLinearIsometryEquiv]
 
 /-- The inverse of the weighted composition operator of `φ` and `h` sends `g` to
 `(star h * g) ∘ φ⁻¹`. -/
 @[simp]
-theorem weightedCompLinearIsometryEquiv_symm_apply (φ : L ≃ₜ K) (h : unitary C(L, 𝕜))
-    (g : C(L, 𝕜)) :
-    (φ.weightedCompLinearIsometryEquiv h).symm g =
-      (star (h : C(L, 𝕜)) * g).comp φ.symm.toContinuousMap := by
+theorem weightedCompLinearIsometryEquiv_symm_apply (φ : L ≃ₜ K) (h : unitary C(L, A))
+    (g : C(L, A)) :
+    (φ.weightedCompLinearIsometryEquiv R h).symm g =
+      (star (h : C(L, A)) * g).comp φ.symm.toContinuousMap := by
   simp [weightedCompLinearIsometryEquiv]
+
+end WeightedComp
 
 end Homeomorph
 
@@ -129,10 +139,8 @@ private theorem apply_eq_mul_apply_banachStoneFun (T : C(K, 𝕜) ≃ₗᵢ[𝕜
 
 private theorem continuous_banachStoneFun (T : C(K, 𝕜) ≃ₗᵢ[𝕜] C(L, 𝕜)) :
     Continuous T.banachStoneFun := by
-  -- Point evaluation embeds `K` into the character space of `C(K, 𝕜)`.
-  have hK := (map_continuous (CharacterSpace.continuousMapEval K 𝕜)).isClosedEmbedding
-    (CharacterSpace.continuousMapEval_bijective K 𝕜).injective
-  rw [hK.isInducing.continuous_iff, continuous_induced_rng]
+  -- Point evaluation identifies `K` with the character space of `C(K, 𝕜)`.
+  rw [← (CharacterSpace.homeoEval K 𝕜).comp_continuous_iff, continuous_induced_rng]
   refine continuous_of_continuous_eval fun f ↦ ?_
   have h (y : L) : T 1 y ≠ 0 := norm_ne_zero_iff.1 (by simp)
   refine ((T f).continuous.div (T 1).continuous h).congr fun y ↦ ?_
@@ -178,16 +186,11 @@ theorem coe_banachStoneHomeomorph_eq (T : C(K, 𝕜) ≃ₗᵢ[𝕜] C(L, 𝕜))
   have h0 : h y ≠ 0 := norm_ne_zero_iff.1 (by simp [← h1])
   simpa [H, h0] using (T.apply_eq_mul_apply_banachStoneHomeomorph f y).symm
 
-/-- The homeomorphism underlying the weighted composition operator of `φ` and `h` is `φ`. -/
-@[simp]
-theorem banachStoneHomeomorph_weightedCompLinearIsometryEquiv (φ : L ≃ₜ K) (h : unitary C(L, 𝕜)) :
-    (φ.weightedCompLinearIsometryEquiv h).banachStoneHomeomorph = φ :=
-  DFunLike.coe_injective <| coe_banachStoneHomeomorph_eq _ (h := (h : C(L, 𝕜))) fun f y ↦ by simp
-
 /-- A surjective linear isometry `T : C(K, 𝕜) → C(L, 𝕜)` is the weighted composition operator of its
 underlying homeomorphism and `T 1`. -/
+@[simp]
 theorem weightedCompLinearIsometryEquiv_banachStoneHomeomorph (T : C(K, 𝕜) ≃ₗᵢ[𝕜] C(L, 𝕜)) :
-    T.banachStoneHomeomorph.weightedCompLinearIsometryEquiv
+    T.banachStoneHomeomorph.weightedCompLinearIsometryEquiv 𝕜
       ⟨T 1, ContinuousMap.mem_unitary_iff_forall_norm_apply_eq_one.2 T.norm_apply_one_apply⟩ =
       T := by
   ext f y
@@ -231,6 +234,27 @@ theorem banach_stone (T : C(K, 𝕜) ≃ₗᵢ[𝕜] C(L, 𝕜)) :
   simpa using (H 1 y).symm
 
 end LinearIsometryEquiv
+
+namespace Homeomorph
+
+variable [T2Space K] [T2Space L]
+
+/-- The homeomorphism underlying the weighted composition operator of `φ` and `h` is `φ`. -/
+@[simp]
+theorem banachStoneHomeomorph_weightedCompLinearIsometryEquiv (φ : L ≃ₜ K) (h : unitary C(L, 𝕜)) :
+    (φ.weightedCompLinearIsometryEquiv 𝕜 h).banachStoneHomeomorph = φ :=
+  DFunLike.coe_injective <| LinearIsometryEquiv.coe_banachStoneHomeomorph_eq _
+    (h := (h : C(L, 𝕜))) fun f y ↦ by simp
+
+variable (𝕜) in
+/-- The homeomorphism underlying precomposition with `φ` is `φ`. -/
+@[simp]
+theorem banachStoneHomeomorph_compLinearIsometryEquiv (φ : L ≃ₜ K) :
+    (φ.compLinearIsometryEquiv 𝕜 𝕜).banachStoneHomeomorph = φ :=
+  DFunLike.coe_injective <| LinearIsometryEquiv.coe_banachStoneHomeomorph_eq _
+    (h := 1) fun f y ↦ by simp
+
+end Homeomorph
 
 /-- For compact Hausdorff spaces `K` and `L`, the spaces `C(K, 𝕜)` and `C(L, 𝕜)` are isometrically
 isomorphic if and only if `K` and `L` are homeomorphic. -/
