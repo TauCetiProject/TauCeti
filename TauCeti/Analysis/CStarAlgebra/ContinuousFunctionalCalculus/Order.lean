@@ -38,6 +38,8 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
   its norm times `1`.
 * `StarSubalgebra.le_of_forall_nonneg_mem`: inclusion of star subalgebras of a unital C⋆-algebra
   can be tested on nonnegative elements.
+* `Set.centralizer_eq_range_algebraMap_of_forall_nonneg_mem`: the commutant of a star-closed set is
+  scalar as soon as its nonnegative elements are.
 -/
 
 public section
@@ -138,6 +140,22 @@ theorem StarSubalgebra.le_of_forall_nonneg_mem {A : Type*} [CStarAlgebra A] [Par
     exact S.smul_mem (add_mem hx (star_mem hx)) _
   · rw [imaginaryPart_apply_coe, ← Complex.coe_smul (2 : ℝ)⁻¹]
     exact S.smul_mem (S.smul_mem (sub_mem hx (star_mem hx)) _) _
+
+/-- The commutant of a star-closed subset of a unital C⋆-algebra consists of the scalars as soon as
+its nonnegative elements are scalars. -/
+theorem Set.centralizer_eq_range_algebraMap_of_forall_nonneg_mem {A : Type*} [CStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] {s : Set A} (hs : ∀ x ∈ s, star x ∈ s)
+    (h : ∀ x ∈ s.centralizer, 0 ≤ x → x ∈ Set.range (algebraMap ℂ A)) :
+    s.centralizer = Set.range (algebraMap ℂ A) := by
+  have hmem {x : A} : x ∈ StarSubalgebra.centralizer ℂ s ↔ x ∈ s.centralizer :=
+    (StarSubalgebra.mem_centralizer_iff ℂ).trans
+      ⟨fun hx y hy => (hx y hy).1, fun hx y hy => ⟨hx y hy, hx _ (hs y hy)⟩⟩
+  have hle : StarSubalgebra.centralizer ℂ s ≤ ⊥ :=
+    StarSubalgebra.le_of_forall_nonneg_mem fun x hx hx₀ =>
+      StarSubalgebra.mem_bot.2 (h x (hmem.1 hx) hx₀)
+  refine Set.Subset.antisymm (fun x hx => StarSubalgebra.mem_bot.1 (hle (hmem.2 hx))) ?_
+  rintro _ ⟨z, rfl⟩ y -
+  exact (Algebra.commutes z y).symm
 
 /-- A nonnegative scalar in a complex C⋆-algebra is the image of its norm. -/
 theorem TauCeti.eq_algebraMap_norm_of_nonneg {A : Type*} [CStarAlgebra A] [PartialOrder A]

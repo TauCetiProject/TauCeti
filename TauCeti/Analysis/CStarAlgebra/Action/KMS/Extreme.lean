@@ -52,6 +52,9 @@ public section
 noncomputable section
 
 open Complex ContinuousLinearMap PositiveLinearMap Set
+open PositiveContinuousLinearMap (gnsNonUnitalVector_eq_gnsVector
+  gnsVectorFunctional_gnsRadonNikodym gnsVectorFunctional_one gnsVectorFunctional_smul
+  gnsVectorFunctional_star_mul gnsVectorFunctional_sub gnsVectorPositiveFunctional_apply)
 open scoped ComplexOrder ComplexStarModule CStarAlgebra InnerProductSpace NNReal Pointwise
 
 namespace TauCeti.CStarAction
@@ -67,25 +70,25 @@ theorem IsKMSState.gnsVectorFunctional_mul_entireExtension_mul_I (hω : α.IsKMS
     (hz : z ∈ ω.toPositiveLinearMap.gnsVonNeumannAlgebra ⊓
       ω.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant)
     (a : A) {b : A} (hb : α.IsEntireAnalytic b) :
-    ω.toPositiveLinearMap.gnsVectorFunctional z (a * α.entireExtension b (β * I)) =
-      ω.toPositiveLinearMap.gnsVectorFunctional z (b * a) := by
+    ω.gnsVectorFunctional z (a * α.entireExtension b (β * I)) =
+      ω.gnsVectorFunctional z (b * a) := by
   let f := ω.toPositiveLinearMap; let π := f.gnsNonUnitalStarAlgHom
   obtain ⟨hzM, hzM'⟩ := VonNeumannAlgebra.mem_inf.mp hz
   have hz_comm : z ∈ Set.centralizer (Set.range π) :=
     f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hzM'
   have hz_adj : z ∈ VonNeumannAlgebra.adjoin (Set.range f.gnsStarAlgHom) := by
     rwa [← gnsVonNeumannAlgebra_eq_adjoin_range_gnsStarAlgHom]
-  calc f.gnsVectorFunctional z (a * α.entireExtension b (β * I))
-      = f.gnsVectorFunctional z (star (star a) * α.entireExtension b (β * I)) := by rw [star_star]
+  calc ω.gnsVectorFunctional z (a * α.entireExtension b (β * I))
+      = ω.gnsVectorFunctional z (star (star a) * α.entireExtension b (β * I)) := by rw [star_star]
     _ = ⟪(f.toPreGNS (star a) : f.GNS),
           z (f.toPreGNS (α.entireExtension b (β * I)) : f.GNS)⟫_ℂ := by
-        rw [gnsVectorFunctional_star_mul f hz_comm, toGNS_apply, toGNS_apply]
+        rw [gnsVectorFunctional_star_mul ω hz_comm, toGNS_apply, toGNS_apply]
     _ = ⟪(f.toPreGNS (star a * star b) : f.GNS), z (f.toPreGNS 1 : f.GNS)⟫_ℂ :=
         hω.inner_apply_toPreGNS_entireExtension_mul_I hz_adj (star a) hb
     _ = ⟪f.toGNS (star (b * a)), z (f.toGNS 1)⟫_ℂ := by
         rw [star_mul, ← toGNS_apply, ← toGNS_apply]
-    _ = f.gnsVectorFunctional z (b * a) := by
-        rw [← gnsVectorFunctional_star_mul f hz_comm (star (b * a)) 1, star_star, mul_one]
+    _ = ω.gnsVectorFunctional z (b * a) := by
+        rw [← gnsVectorFunctional_star_mul ω hz_comm (star (b * a)) 1, star_star, mul_one]
 
 /-- If `T := f.gnsRadonNikodym φ` satisfies `B := J₀ T J₀ ∈ M_ω` and `B Ω = T Ω`, then `B`
 commutes with `π_ω(α_{iβ}(b))` for every entire analytic `b`. -/
@@ -181,20 +184,39 @@ theorem IsKMSState.gnsRadonNikodym_mem_inf_commutant (hω : α.IsKMSState β ω)
 
 /-- Normalizing the vector functional of a positive commutant operator yields a positive
 continuous linear functional. -/
-private def kmsStateOfCentralPositive {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
-    (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive) : A →P[ℂ] ℂ :=
+private def kmsStateOfCentralPositive {f : A →P[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
+    (hy : y ∈ f.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive) :
+    A →P[ℂ] ℂ :=
   (f.gnsVectorPositiveFunctional
-    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy)
+    (f.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy)
     hy_pos).normalize
 
 @[simp]
-private theorem kmsStateOfCentralPositive_apply {f : A →ₚ[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
-    (hy : y ∈ f.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive)
+private theorem kmsStateOfCentralPositive_apply {f : A →P[ℂ] ℂ} {y : f.GNS →L[ℂ] f.GNS}
+    (hy : y ∈ f.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant) (hy_pos : y.IsPositive)
     {t : ℝ} (hyΩ : ⟪f.gnsVector, y f.gnsVector⟫_ℂ = (t : ℂ)) (a : A) :
     kmsStateOfCentralPositive hy hy_pos a = ((t⁻¹ : ℝ) : ℂ) * f.gnsVectorFunctional y a := by
   rw [kmsStateOfCentralPositive, PositiveContinuousLinearMap.normalize_apply,
-    f.opNorm_gnsVectorPositiveFunctional, hyΩ, Complex.ofReal_re,
+    f.opNorm_gnsVectorPositiveFunctional, gnsNonUnitalVector_eq_gnsVector, hyΩ, Complex.ofReal_re,
     gnsVectorPositiveFunctional_apply]
+
+/-- Multiplying the normalized vector functional of `y` by its mass `⟪Ω, y Ω⟫` recovers the vector
+functional. -/
+private theorem ofReal_mul_kmsStateOfCentralPositive_apply {f : A →P[ℂ] ℂ}
+    {y : f.GNS →L[ℂ] f.GNS} (hy : y ∈ f.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant)
+    (hy_pos : y.IsPositive) {t : ℝ} (hyΩ : ⟪f.gnsVector, y f.gnsVector⟫_ℂ = (t : ℂ)) (a : A) :
+    (t : ℂ) * kmsStateOfCentralPositive hy hy_pos a = f.gnsVectorFunctional y a := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · -- A vector functional of mass zero has norm zero.
+    have h : f.gnsVectorFunctional y = 0 := by
+      rw [← norm_eq_zero, ← f.toContinuousLinearMap_gnsVectorPositiveFunctional
+        (f.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy) hy_pos,
+        f.opNorm_gnsVectorPositiveFunctional, gnsNonUnitalVector_eq_gnsVector, hyΩ,
+        Complex.ofReal_re]
+    rw [h]
+    simp
+  · rw [kmsStateOfCentralPositive_apply hy hy_pos hyΩ, ← mul_assoc, ← Complex.ofReal_mul,
+      mul_inv_cancel₀ ht, Complex.ofReal_one, one_mul]
 
 private theorem isKMSState_kmsStateOfCentralPositive (hω : α.IsKMSState β ω)
     {y : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
@@ -205,11 +227,12 @@ private theorem isKMSState_kmsStateOfCentralPositive (hω : α.IsKMSState β ω)
     α.IsKMSState β
       (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp hyZ).2 hy_pos) := by
   have hy_comm := (VonNeumannAlgebra.mem_inf.mp hyZ).2
-  have hnorm : ‖(ω.toPositiveLinearMap.gnsVectorPositiveFunctional
+  have hnorm : ‖(ω.gnsVectorPositiveFunctional
       (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy_comm)
       hy_pos : A →L[ℂ] ℂ)‖ = t := by
-    rw [ω.toPositiveLinearMap.opNorm_gnsVectorPositiveFunctional, hyΩ, Complex.ofReal_re]
-  have hψ_ne : ((ω.toPositiveLinearMap.gnsVectorPositiveFunctional
+    rw [ω.opNorm_gnsVectorPositiveFunctional, gnsNonUnitalVector_eq_gnsVector, hyΩ,
+      Complex.ofReal_re]
+  have hψ_ne : ((ω.gnsVectorPositiveFunctional
       (ω.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy_comm)
       hy_pos : A →P[ℂ] ℂ) : A →L[ℂ] ℂ) ≠ 0 :=
     norm_ne_zero_iff.mp (hnorm ▸ ht_pos.ne')
@@ -260,39 +283,28 @@ private theorem eq_smul_one_of_mem_extremePoints_of_bounds (hω : α.IsKMSState 
       ((1 - t : ℝ) : ℂ) := by
     rw [sub_apply, one_apply_eq_self, inner_sub_right, hyΩ, inner_self_eq_norm_sq_to_K, hΩ_norm]
     simp
-  have hmul_state {u : f.GNS →L[ℂ] f.GNS} (hu : u ∈ f.gnsVonNeumannAlgebra.commutant)
-      (hu_pos : u.IsPositive) {s : ℝ} (huΩ : ⟪f.gnsVector, u f.gnsVector⟫_ℂ = (s : ℂ))
-      (hs_pos : 0 < s) (a : A) :
-      (s : ℂ) * kmsStateOfCentralPositive hu hu_pos a = f.gnsVectorFunctional u a := by
-    rw [kmsStateOfCentralPositive_apply hu hu_pos huΩ, ← mul_assoc, ← Complex.ofReal_mul,
-      mul_inv_cancel₀ hs_pos.ne', Complex.ofReal_one, one_mul]
-  have hseg : StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈
-      openSegment ℝ
-        (StrongDual.toWeakDual
-          (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp hyZ).2 hy_pos :
-            A →L[ℂ] ℂ))
-        (StrongDual.toWeakDual
-          (kmsStateOfCentralPositive (VonNeumannAlgebra.mem_inf.mp h1yZ).2 h1y_pos :
-            A →L[ℂ] ℂ)) := by
+  have hy_comm := (VonNeumannAlgebra.mem_inf.mp hyZ).2
+  have h1y_comm := (VonNeumannAlgebra.mem_inf.mp h1yZ).2
+  have hseg : StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈ openSegment ℝ
+      (StrongDual.toWeakDual (kmsStateOfCentralPositive hy_comm hy_pos : A →L[ℂ] ℂ))
+      (StrongDual.toWeakDual (kmsStateOfCentralPositive h1y_comm h1y_pos : A →L[ℂ] ℂ)) := by
     refine ⟨t, 1 - t, ht_pos, h1t_pos, add_sub_cancel t 1, DFunLike.ext _ _ fun a => ?_⟩
     simp only [_root_.add_apply, _root_.smul_apply, StrongDual.toWeakDual_apply,
       PositiveContinuousLinearMap.coe_toContinuousLinearMap, Complex.real_smul,
-      hmul_state _ hy_pos hyΩ ht_pos a, hmul_state _ h1y_pos h1yΩ h1t_pos a,
+      ofReal_mul_kmsStateOfCentralPositive_apply _ hy_pos hyΩ a,
+      ofReal_mul_kmsStateOfCentralPositive_apply _ h1y_pos h1yΩ a,
       gnsVectorFunctional_sub, sub_apply, gnsVectorFunctional_one, add_sub_cancel]
-    simp [f]
   have hω₁_eq := (mem_extremePoints_iff_left.mp hext).2 _ (toWeakDual_mem_kmsStates_iff.mpr
       (isKMSState_kmsStateOfCentralPositive hω hyZ hy_pos ht_pos hyΩ)) _
     (toWeakDual_mem_kmsStates_iff.mpr
       (isKMSState_kmsStateOfCentralPositive hω h1yZ h1y_pos h1t_pos h1yΩ)) hseg
-  refine ⟨t, f.eq_of_gnsVectorFunctional_eq
-    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp
-      (VonNeumannAlgebra.mem_inf.mp hyZ).2)
-    (fun _ _ => by simp) ?_⟩
+  refine ⟨t, ω.eq_of_gnsVectorFunctional_eq
+    (f.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy_comm) (fun _ _ => by simp) ?_⟩
   ext a
   have heval := congrArg (fun w => (t : ℂ) * w) (DFunLike.congr_fun hω₁_eq a)
   simp only [StrongDual.toWeakDual_apply,
     PositiveContinuousLinearMap.coe_toContinuousLinearMap] at heval
-  rw [hmul_state _ hy_pos hyΩ ht_pos a] at heval
+  rw [ofReal_mul_kmsStateOfCentralPositive_apply _ hy_pos hyΩ a] at heval
   simpa only [gnsVectorFunctional_smul, smul_apply, gnsVectorFunctional_one, smul_eq_mul,
     f, PositiveContinuousLinearMap.coe_toPositiveLinearMap] using heval
 
@@ -357,7 +369,7 @@ private theorem mem_extremePoints_kmsStates_of_isFactor (hω : α.IsKMSState β 
   obtain ⟨c, hc⟩ := hfactor.exists_eq_smul_one hT_center.1 hT_center.2
   have hval (a : A) : (s : ℂ) * ω₁ a = c * ω a := by
     simpa [f, hc, gnsVectorFunctional_smul, gnsVectorFunctional_one, hφ_apply] using
-      (gnsVectorFunctional_gnsRadonNikodym (f := f) (g := φ) hdom a).symm
+      (gnsVectorFunctional_gnsRadonNikodym (τ := ω) (g := φ) hdom a).symm
   have hcs : c = (s : ℂ) := by
     have h1 := hval 1
     rw [← PositiveContinuousLinearMap.ofReal_opNorm_eq_map_one ω₁,

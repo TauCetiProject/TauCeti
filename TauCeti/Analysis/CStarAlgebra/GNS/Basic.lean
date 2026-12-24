@@ -107,6 +107,12 @@ instance (f : A →ₚ[ℂ] ℂ) [TopologicalSpace.SeparableSpace A] :
     TopologicalSpace.SeparableSpace f.GNS :=
   f.denseRange_toGNS.separableSpace f.toGNS.continuous
 
+/-- The inner product of two GNS classes is the star pairing of the functional. -/
+-- Not a simp lemma: `toGNS_apply` already rewrites the class map to the completion embedding.
+theorem inner_toGNS (f : A →ₚ[ℂ] ℂ) (a b : A) :
+    inner ℂ (f.toGNS a) (f.toGNS b) = f (star a * b) := by
+  simp [preGNS_inner_def]
+
 /-- The squared norm of a GNS class is the value of the functional on `a⋆a`. -/
 theorem norm_toGNS_sq (f : A →ₚ[ℂ] ℂ) (a : A) :
     (‖f.toGNS a‖ ^ 2 : ℂ) = f (star a * a) := by

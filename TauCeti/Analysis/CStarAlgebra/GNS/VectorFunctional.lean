@@ -6,43 +6,46 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Positive
-public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
+public import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
-import Mathlib.Analysis.CStarAlgebra.PositiveLinearFunctional
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 
 /-!
 # Vector functionals on the GNS Hilbert space
 
-For a positive linear functional `f` on a unital C⋆-algebra `B`, every bounded operator `T` on the
-GNS Hilbert space `f.GNS` defines a continuous linear functional
-`PositiveLinearMap.gnsVectorFunctional f T`, sending `a` to `⟪Ω_f, T (π_f(a) Ω_f)⟫`.
+Let `τ` be a positive functional on a possibly nonunital C⋆-algebra `A`, and let
+`Ω = τ.gnsNonUnitalVector` be the canonical cyclic vector of its GNS representation `π`. Every
+bounded operator `T` on the GNS Hilbert space `τ.GNS` defines a continuous linear functional
+`PositiveContinuousLinearMap.gnsVectorFunctional τ T`, sending `a` to `⟪Ω, T (π(a) Ω)⟫`. On a unital
+algebra `Ω` is the class of the unit, by
+`PositiveContinuousLinearMap.gnsNonUnitalVector_eq_gnsVector`.
 
-When `T` lies in the commutant of `π_f(B)`, the star pairing of `f.gnsVectorFunctional T` is the
-matrix coefficient `⟪[a]_f, T [b]_f⟫` (`PositiveLinearMap.gnsVectorFunctional_star_mul`). If in
-addition `T` is positive, this functional is positive and bundles as
-`PositiveLinearMap.gnsVectorPositiveFunctional`, dominated by `‖T‖ • f`
-(`PositiveLinearMap.gnsVectorFunctional_le_opNorm_mul`). Moreover, `gnsVectorFunctional` is
-injective on the GNS commutant (`PositiveLinearMap.injOn_gnsVectorFunctional`).
+When `T` lies in the commutant of `π(A)`, the star pairing of `τ.gnsVectorFunctional T` is the
+matrix coefficient `⟪[a], T [b]⟫` (`PositiveContinuousLinearMap.gnsVectorFunctional_star_mul`). If
+in addition `T` is positive, this functional is positive and bundles as
+`PositiveContinuousLinearMap.gnsVectorPositiveFunctional`, dominated by `‖T‖ • τ`
+(`PositiveContinuousLinearMap.gnsVectorFunctional_le_opNorm_mul`). Moreover, `gnsVectorFunctional`
+is injective on the GNS commutant (`PositiveContinuousLinearMap.injOn_gnsVectorFunctional`).
 
 ## Main definitions
 
-* `PositiveLinearMap.gnsVectorFunctional`: the continuous linear functional
-  `a ↦ ⟪Ω_f, T (π_f(a) Ω_f)⟫` associated to an operator `T` on `f.GNS`.
-* `PositiveLinearMap.gnsVectorPositiveFunctional`: the bundled positive continuous linear
-  functional `B →P[ℂ] ℂ` for a positive operator `T` in the GNS commutant.
+* `PositiveContinuousLinearMap.gnsVectorFunctional`: the continuous linear functional
+  `a ↦ ⟪Ω, T (π(a) Ω)⟫` associated to an operator `T` on `τ.GNS`.
+* `PositiveContinuousLinearMap.gnsVectorPositiveFunctional`: the bundled positive continuous linear
+  functional `A →P[ℂ] ℂ` for a positive operator `T` in the GNS commutant.
 
 ## Main statements
 
-* `PositiveLinearMap.gnsVectorFunctional_nonneg`: positive commutant operators induce positive
-  functionals.
-* `PositiveLinearMap.opNorm_gnsVectorPositiveFunctional`: operator norm of
+* `PositiveContinuousLinearMap.gnsVectorFunctional_nonneg`: positive commutant operators induce
+  positive functionals.
+* `PositiveContinuousLinearMap.opNorm_gnsVectorPositiveFunctional`: operator norm of
   `gnsVectorPositiveFunctional`.
-* `PositiveLinearMap.gnsVectorFunctional_le` and
-  `PositiveLinearMap.gnsVectorFunctional_le_opNorm_mul`: domination bounds for commutant operators.
-* `PositiveLinearMap.eq_of_gnsVectorFunctional_eq` and
-  `PositiveLinearMap.injOn_gnsVectorFunctional`: `gnsVectorFunctional` is injective on the GNS
-  commutant.
+* `PositiveContinuousLinearMap.gnsVectorFunctional_le` and
+  `PositiveContinuousLinearMap.gnsVectorFunctional_le_opNorm_mul`: domination bounds for commutant
+  operators.
+* `PositiveContinuousLinearMap.eq_of_gnsVectorFunctional_eq` and
+  `PositiveContinuousLinearMap.injOn_gnsVectorFunctional`: `gnsVectorFunctional` is injective on the
+  GNS commutant.
 -/
 
 public section
@@ -52,169 +55,153 @@ noncomputable section
 open ContinuousLinearMap
 open scoped ComplexOrder InnerProductSpace
 
-namespace PositiveLinearMap
+namespace PositiveContinuousLinearMap
 
-section Unital
+variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
-variable {B : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+/-- The continuous linear functional `a ↦ ⟪Ω, T (π(a) Ω)⟫` associated to a bounded operator `T` on
+the GNS space `τ.GNS`, where `Ω` is the canonical cyclic vector. -/
+def gnsVectorFunctional (τ : A →P[ℂ] ℂ) (T : τ.GNS →L[ℂ] τ.GNS) : A →L[ℂ] ℂ :=
+  ((innerSL ℂ τ.gnsNonUnitalVector).comp T).comp τ.toGNS
 
-/-- The continuous linear functional `a ↦ ⟪Ω_f, T (π_f(a) Ω_f)⟫` on a unital C⋆-algebra associated
-to a bounded operator `T` on the GNS space `f.GNS`. -/
-def gnsVectorFunctional (f : B →ₚ[ℂ] ℂ) (T : f.GNS →L[ℂ] f.GNS) : B →L[ℂ] ℂ :=
-  ((innerSL ℂ f.gnsVector).comp T).comp f.toGNS
-
-/-- The vector functional of `T` evaluates as `⟪Ω_f, T (π_f(a) Ω_f)⟫`. -/
+/-- The vector functional of `T` evaluates as `⟪Ω, T (π(a) Ω)⟫`. -/
 @[simp]
-theorem gnsVectorFunctional_apply (f : B →ₚ[ℂ] ℂ) (T : f.GNS →L[ℂ] f.GNS) (a : B) :
-    f.gnsVectorFunctional T a = ⟪f.gnsVector, T (f.gnsStarAlgHom a f.gnsVector)⟫_ℂ := by
-  simp [gnsVectorFunctional, toGNS_apply]
+theorem gnsVectorFunctional_apply (τ : A →P[ℂ] ℂ) (T : τ.GNS →L[ℂ] τ.GNS) (a : A) :
+    τ.gnsVectorFunctional T a =
+      ⟪τ.gnsNonUnitalVector, T (τ.gnsNonUnitalStarAlgHom a τ.gnsNonUnitalVector)⟫_ℂ := by
+  simp [gnsVectorFunctional]
 
-/-- The vector functional of the identity operator is `f`. -/
--- Not a simp lemma: `gnsVectorFunctional_apply` already simplifies `f.gnsVectorFunctional 1 a`.
-theorem gnsVectorFunctional_one (f : B →ₚ[ℂ] ℂ) (a : B) :
-    f.gnsVectorFunctional 1 a = f a := by simp
+/-- The vector functional of the identity operator is `τ`. -/
+-- Not a simp lemma: `gnsVectorFunctional_apply` already simplifies `τ.gnsVectorFunctional 1 a`.
+theorem gnsVectorFunctional_one (τ : A →P[ℂ] ℂ) (a : A) :
+    τ.gnsVectorFunctional 1 a = τ a := by simp
 
 /-- The vector functional of the zero operator is `0`. -/
-@[simp] theorem gnsVectorFunctional_zero (f : B →ₚ[ℂ] ℂ) :
-    f.gnsVectorFunctional 0 = 0 := by ext a; simp
+@[simp] theorem gnsVectorFunctional_zero (τ : A →P[ℂ] ℂ) :
+    τ.gnsVectorFunctional 0 = 0 := by ext a; simp
 
 /-- The vector functional is additive in the operator. -/
-@[simp] theorem gnsVectorFunctional_add (f : B →ₚ[ℂ] ℂ) (S T : f.GNS →L[ℂ] f.GNS) :
-    f.gnsVectorFunctional (S + T) = f.gnsVectorFunctional S + f.gnsVectorFunctional T := by
+@[simp] theorem gnsVectorFunctional_add (τ : A →P[ℂ] ℂ) (S T : τ.GNS →L[ℂ] τ.GNS) :
+    τ.gnsVectorFunctional (S + T) = τ.gnsVectorFunctional S + τ.gnsVectorFunctional T := by
   ext a; simp [inner_add_right]
 
 /-- The vector functional negates with the operator. -/
-@[simp] theorem gnsVectorFunctional_neg (f : B →ₚ[ℂ] ℂ) (T : f.GNS →L[ℂ] f.GNS) :
-    f.gnsVectorFunctional (-T) = -f.gnsVectorFunctional T := by ext a; simp [inner_neg_right]
+@[simp] theorem gnsVectorFunctional_neg (τ : A →P[ℂ] ℂ) (T : τ.GNS →L[ℂ] τ.GNS) :
+    τ.gnsVectorFunctional (-T) = -τ.gnsVectorFunctional T := by ext a; simp [inner_neg_right]
 
 /-- The vector functional is subtractive in the operator. -/
-@[simp] theorem gnsVectorFunctional_sub (f : B →ₚ[ℂ] ℂ) (S T : f.GNS →L[ℂ] f.GNS) :
-    f.gnsVectorFunctional (S - T) = f.gnsVectorFunctional S - f.gnsVectorFunctional T := by
+@[simp] theorem gnsVectorFunctional_sub (τ : A →P[ℂ] ℂ) (S T : τ.GNS →L[ℂ] τ.GNS) :
+    τ.gnsVectorFunctional (S - T) = τ.gnsVectorFunctional S - τ.gnsVectorFunctional T := by
   ext a; simp [inner_sub_right]
 
 /-- The vector functional is linear in scalar multiples of the operator. -/
-@[simp] theorem gnsVectorFunctional_smul (f : B →ₚ[ℂ] ℂ) (c : ℂ) (T : f.GNS →L[ℂ] f.GNS) :
-    f.gnsVectorFunctional (c • T) = c • f.gnsVectorFunctional T := by ext a; simp [inner_smul_right]
+@[simp] theorem gnsVectorFunctional_smul (τ : A →P[ℂ] ℂ) (c : ℂ) (T : τ.GNS →L[ℂ] τ.GNS) :
+    τ.gnsVectorFunctional (c • T) = c • τ.gnsVectorFunctional T := by ext a; simp [inner_smul_right]
 
-/-- For an operator `T` in the GNS commutant, the star pairing of `f.gnsVectorFunctional T` is
-the matrix coefficient `⟪[a]_f, T [b]_f⟫`. -/
-theorem gnsVectorFunctional_star_mul (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (a b : B) :
-    f.gnsVectorFunctional T (star a * b) = ⟪f.toGNS a, T (f.toGNS b)⟫_ℂ := by
+/-- For an operator `T` in the GNS commutant, the star pairing of `τ.gnsVectorFunctional T` is
+the matrix coefficient `⟪[a], T [b]⟫`. -/
+theorem gnsVectorFunctional_star_mul (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) (a b : A) :
+    τ.gnsVectorFunctional T (star a * b) = ⟪τ.toGNS a, T (τ.toGNS b)⟫_ℂ := by
   have hcomm := hT _ ⟨star a, rfl⟩
-  calc f.gnsVectorFunctional T (star a * b)
-      = ⟪f.gnsVector, (T * f.gnsNonUnitalStarAlgHom (star a))
-          (f.gnsNonUnitalStarAlgHom b f.gnsVector)⟫_ℂ := by
-        simp [map_mul, mul_apply_eq_comp]
-    _ = ⟪f.gnsVector, f.gnsNonUnitalStarAlgHom (star a)
-          (T (f.gnsNonUnitalStarAlgHom b f.gnsVector))⟫_ℂ := by
+  calc τ.gnsVectorFunctional T (star a * b)
+      = ⟪τ.gnsNonUnitalVector, (T * τ.gnsNonUnitalStarAlgHom (star a))
+          (τ.gnsNonUnitalStarAlgHom b τ.gnsNonUnitalVector)⟫_ℂ := by
+        simp [mul_apply_eq_comp]
+    _ = ⟪τ.gnsNonUnitalVector, τ.gnsNonUnitalStarAlgHom (star a)
+          (T (τ.gnsNonUnitalStarAlgHom b τ.gnsNonUnitalVector))⟫_ℂ := by
         rw [← hcomm, mul_apply_eq_comp]
-    _ = ⟪f.toGNS a, T (f.toGNS b)⟫_ℂ := by
-        rw [map_star, star_eq_adjoint, adjoint_inner_right]; simp [toGNS_apply]
+    _ = ⟪τ.toGNS a, T (τ.toGNS b)⟫_ℂ := by
+        rw [map_star, star_eq_adjoint, adjoint_inner_right]; simp
 
 /-- A positive operator in the GNS commutant defines a nonnegative functional on nonnegative
-elements of `B`. -/
-theorem gnsVectorFunctional_nonneg (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive)
-    {a : B} (ha : 0 ≤ a) : 0 ≤ f.gnsVectorFunctional T a := by
-  rw [StarOrderedRing.nonneg_iff] at ha
-  refine AddSubmonoid.closure_induction ?_ (by simp)
-    (fun _ _ _ _ hx hy => by rw [map_add]; exact add_nonneg hx hy) ha
-  rintro _ ⟨x, rfl⟩; rw [gnsVectorFunctional_star_mul f hT x x]
-  exact hTpos.inner_nonneg_right (f.toGNS x)
+elements of `A`. -/
+theorem gnsVectorFunctional_nonneg (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive)
+    {a : A} (ha : 0 ≤ a) : 0 ≤ τ.gnsVectorFunctional T a := by
+  obtain ⟨x, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 ha
+  rw [τ.gnsVectorFunctional_star_mul hT]
+  exact hTpos.inner_nonneg_right (τ.toGNS x)
 
-/-- The positive continuous linear functional `a ↦ ⟪Ω_f, T (π_f(a) Ω_f)⟫` on a unital
-C⋆-algebra associated to a positive operator `T` in the GNS commutant of `f`. -/
-def gnsVectorPositiveFunctional (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
-    B →P[ℂ] ℂ :=
-  PositiveContinuousLinearMap.mk₀ (f.gnsVectorFunctional T) fun _ ha =>
-    gnsVectorFunctional_nonneg f hT hTpos ha
+/-- The positive continuous linear functional `a ↦ ⟪Ω, T (π(a) Ω)⟫` associated to a positive
+operator `T` in the GNS commutant of `τ`. -/
+def gnsVectorPositiveFunctional (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
+    A →P[ℂ] ℂ :=
+  .mk₀ (τ.gnsVectorFunctional T) fun _ ha => τ.gnsVectorFunctional_nonneg hT hTpos ha
 
-/-- The continuous linear map underlying `f.gnsVectorPositiveFunctional hT hTpos` is
-`f.gnsVectorFunctional T`. -/
+/-- The continuous linear map underlying `τ.gnsVectorPositiveFunctional hT hTpos` is
+`τ.gnsVectorFunctional T`. -/
 @[simp]
-theorem toContinuousLinearMap_gnsVectorPositiveFunctional (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
-    ((f.gnsVectorPositiveFunctional hT hTpos : B →P[ℂ] ℂ) : B →L[ℂ] ℂ) =
-      f.gnsVectorFunctional T :=
+theorem toContinuousLinearMap_gnsVectorPositiveFunctional (τ : A →P[ℂ] ℂ)
+    {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
+    ((τ.gnsVectorPositiveFunctional hT hTpos : A →P[ℂ] ℂ) : A →L[ℂ] ℂ) =
+      τ.gnsVectorFunctional T :=
   (rfl)
 
-/-- Evaluating `f.gnsVectorPositiveFunctional hT hTpos` at `a` gives
-`⟪Ω_f, T (π_f(a) Ω_f)⟫`. -/
+/-- The functional `τ.gnsVectorPositiveFunctional hT hTpos` has the same values as
+`τ.gnsVectorFunctional T`. -/
 @[simp]
-theorem gnsVectorPositiveFunctional_apply (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive)
-    (a : B) :
-    f.gnsVectorPositiveFunctional hT hTpos a = f.gnsVectorFunctional T a :=
+theorem gnsVectorPositiveFunctional_apply (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive)
+    (a : A) :
+    τ.gnsVectorPositiveFunctional hT hTpos a = τ.gnsVectorFunctional T a :=
   (rfl)
 
-/-- The operator norm of `f.gnsVectorPositiveFunctional hT hTpos` is
-`(⟪Ω_f, T Ω_f⟫).re`. -/
-theorem opNorm_gnsVectorPositiveFunctional (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
-    ‖(f.gnsVectorPositiveFunctional hT hTpos : B →L[ℂ] ℂ)‖ =
-      (⟪f.gnsVector, T f.gnsVector⟫_ℂ).re := by
-  have h1 := (f.gnsVectorPositiveFunctional hT hTpos).ofReal_opNorm_eq_map_one
-  simp only [gnsVectorPositiveFunctional_apply, gnsVectorFunctional_apply, map_one,
-    one_apply_eq_self] at h1
-  simpa using congrArg Complex.re h1
+/-- The operator norm of `τ.gnsVectorPositiveFunctional hT hTpos` is `(⟪Ω, T Ω⟫).re`. -/
+theorem opNorm_gnsVectorPositiveFunctional (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
+    ‖(τ.gnsVectorPositiveFunctional hT hTpos : A →L[ℂ] ℂ)‖ =
+      (⟪τ.gnsNonUnitalVector, T τ.gnsNonUnitalVector⟫_ℂ).re := by
+  -- Both sides are the limit of the values of the functional along an approximate unit.
+  have hl := CStarAlgebra.increasingApproximateUnit A
+  have hlim := (((innerSL ℂ τ.gnsNonUnitalVector).comp T).continuous.tendsto _).comp
+    (τ.tendsto_toGNS_gnsNonUnitalVector hl.eventually_norm hl.tendsto_mul_right)
+  exact congrArg Complex.re
+    (tendsto_nhds_unique ((τ.gnsVectorPositiveFunctional hT hTpos).tendsto_nhds_opNorm hl) hlim)
 
 /-- If `T` lies in the GNS commutant and `C • 1 - T` is positive, then the vector functional of `T`
-is dominated by `C • f`. -/
-theorem gnsVectorFunctional_le (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) {C : ℝ}
-    (hTC : ((C : ℂ) • (1 : f.GNS →L[ℂ] f.GNS) - T).IsPositive) {a : B} (ha : 0 ≤ a) :
-    f.gnsVectorFunctional T a ≤ (C : ℂ) * f a := by
-  have hmem : (C : ℂ) • (1 : f.GNS →L[ℂ] f.GNS) - T ∈
-      Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom) := fun S hS => by
+is dominated by `C • τ`. -/
+theorem gnsVectorFunctional_le (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) {C : ℝ}
+    (hTC : ((C : ℂ) • (1 : τ.GNS →L[ℂ] τ.GNS) - T).IsPositive) {a : A} (ha : 0 ≤ a) :
+    τ.gnsVectorFunctional T a ≤ (C : ℂ) * τ a := by
+  have hmem : (C : ℂ) • (1 : τ.GNS →L[ℂ] τ.GNS) - T ∈
+      Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom) := fun S hS => by
     rw [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, one_mul, hT S hS]
-  have h := gnsVectorFunctional_nonneg f hmem hTC ha
+  have h := τ.gnsVectorFunctional_nonneg hmem hTC ha
   simp only [gnsVectorFunctional_sub, gnsVectorFunctional_smul, sub_apply, smul_apply,
     gnsVectorFunctional_one, smul_eq_mul, sub_nonneg] at h
   exact h
 
 /-- For a self-adjoint operator `T` in the GNS commutant, its vector functional is dominated by
-`‖T‖ • f`. -/
-theorem gnsVectorFunctional_le_opNorm_mul (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (hTsa : IsSelfAdjoint T)
-    {a : B} (ha : 0 ≤ a) : f.gnsVectorFunctional T a ≤ (‖T‖ : ℂ) * f a := by
-  refine gnsVectorFunctional_le f hT ?_ ha
+`‖T‖ • τ`. -/
+theorem gnsVectorFunctional_le_opNorm_mul (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) (hTsa : IsSelfAdjoint T)
+    {a : A} (ha : 0 ≤ a) : τ.gnsVectorFunctional T a ≤ (‖T‖ : ℂ) * τ a := by
+  refine τ.gnsVectorFunctional_le hT ?_ ha
   rw [Complex.coe_smul, ← Algebra.algebraMap_eq_smul_one, ← ContinuousLinearMap.le_def]
   exact IsSelfAdjoint.le_algebraMap_norm_self T hTsa
 
-/-- An operator in the GNS commutant whose vector functional vanishes kills the cyclic vector. -/
-theorem apply_gnsVector_eq_zero_of_gnsVectorFunctional_eq_zero (f : B →ₚ[ℂ] ℂ)
-    {T : f.GNS →L[ℂ] f.GNS} (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
-    (hvan : f.gnsVectorFunctional T = 0) : T f.gnsVector = 0 := by
-  refine f.denseRange_toGNS.eq_zero_of_inner_right ℂ fun a => ?_
-  calc ⟪f.toGNS a, T f.gnsVector⟫_ℂ
-      = ⟪f.toGNS a, T (f.toGNS 1)⟫_ℂ := by rw [gnsVector_eq_toGNS_one]
-    _ = f.gnsVectorFunctional T (star a * 1) := (gnsVectorFunctional_star_mul f hT a 1).symm
-    _ = 0 := by simp [hvan]
-
-/-- An operator in the GNS commutant whose vector functional vanishes is zero. -/
-theorem eq_zero_of_gnsVectorFunctional_eq_zero (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
-    (hvan : f.gnsVectorFunctional T = 0) : T = 0 :=
-  f.eq_zero_of_apply_gnsVector_eq_zero hT
-    (f.apply_gnsVector_eq_zero_of_gnsVectorFunctional_eq_zero hT hvan)
-
 /-- **Injectivity of `gnsVectorFunctional` on the GNS commutant:** two operators in the GNS
 commutant with the same vector functional are equal. -/
-theorem eq_of_gnsVectorFunctional_eq (f : B →ₚ[ℂ] ℂ) {S T : f.GNS →L[ℂ] f.GNS}
-    (hS : S ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom))
-    (hST : f.gnsVectorFunctional S = f.gnsVectorFunctional T) : S = T := by
-  have hsub : S - T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom) := fun x hx => by
-    rw [mul_sub, sub_mul, hS x hx, hT x hx]
-  exact sub_eq_zero.mp (f.eq_zero_of_gnsVectorFunctional_eq_zero hsub (by simp [hST]))
+theorem eq_of_gnsVectorFunctional_eq (τ : A →P[ℂ] ℂ) {S T : τ.GNS →L[ℂ] τ.GNS}
+    (hS : S ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom))
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom))
+    (hST : τ.gnsVectorFunctional S = τ.gnsVectorFunctional T) : S = T :=
+  τ.eq_of_inner_toGNS_eq fun a b => by
+    rw [← τ.gnsVectorFunctional_star_mul hS, ← τ.gnsVectorFunctional_star_mul hT, hST]
 
 /-- `gnsVectorFunctional` is injective on the GNS commutant. -/
-theorem injOn_gnsVectorFunctional (f : B →ₚ[ℂ] ℂ) :
-    Set.InjOn f.gnsVectorFunctional (Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) :=
-  fun _ hS _ hT hST => f.eq_of_gnsVectorFunctional_eq hS hT hST
+theorem injOn_gnsVectorFunctional (τ : A →P[ℂ] ℂ) :
+    Set.InjOn τ.gnsVectorFunctional (Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) :=
+  fun _ hS _ hT hST => τ.eq_of_gnsVectorFunctional_eq hS hT hST
 
-end Unital
+/-- An operator in the GNS commutant whose vector functional vanishes is zero. -/
+theorem eq_zero_of_gnsVectorFunctional_eq_zero (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom))
+    (hvan : τ.gnsVectorFunctional T = 0) : T = 0 :=
+  τ.eq_of_gnsVectorFunctional_eq hT (fun _ _ => by simp) (by simpa using hvan)
 
-end PositiveLinearMap
+end PositiveContinuousLinearMap
