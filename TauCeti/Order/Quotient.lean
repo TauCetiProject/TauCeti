@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Quotient
-public import Mathlib.Order.UpperLower.Fibration
 
 /-!
 # Quotients of partial orders whose projection is a fibration

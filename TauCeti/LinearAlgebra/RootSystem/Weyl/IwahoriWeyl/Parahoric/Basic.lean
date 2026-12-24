@@ -38,7 +38,8 @@ ones, for which `W_J` is the stabilizer of the origin, the finite Weyl group its
 
 * `RootPairing.Base.parahoricWeylGroup`: the subgroup `W_J` of the Iwahori–Weyl group.
 * `RootPairing.Base.ParahoricDoubleCoset` and `RootPairing.Base.parahoricDoubleCosetMk`: the type
-  `W_I \ (N ⋊ W) / W_J` of double cosets with its Bruhat order, and the projection to it.
+  `W_I \ (N ⋊ W) / W_J` of double cosets with its Bruhat order, and the projection to it. Functions
+  descend to it by `RootPairing.Base.ParahoricDoubleCoset.lift`.
 * `RootPairing.Base.IsSpecialParahoric`: the special sets of nodes.
 
 ## Main results
@@ -186,7 +187,8 @@ noncomputable def parahoricDoubleCosetMk (x : P.extendedAffineWeylGroup) :
 variable {b I J}
 
 -- `ParahoricDoubleCoset` and `parahoricDoubleCosetMk` are by definition `DoubleCoset.Quotient` and
--- `DoubleCoset.mk`, so the next four results are those of Mathlib for double cosets.
+-- `DoubleCoset.mk`, so the following declarations up to `ParahoricDoubleCoset.lift_mk` are those of
+-- Mathlib for double cosets and quotients.
 
 /-- Two elements have the same double coset exactly when they differ by multiplication on the left
 by an element of `W_I` and on the right by an element of `W_J`. -/
@@ -202,16 +204,35 @@ theorem parahoricDoubleCosetMk_surjective :
   Quotient.mk''_surjective
 
 /-- Left multiplication by an element of `W_I` does not change the double coset. -/
+@[simp]
 theorem parahoricDoubleCosetMk_mul_left {f : P.extendedAffineWeylGroup}
     (hf : f ∈ b.parahoricWeylGroup I) (x : P.extendedAffineWeylGroup) :
     b.parahoricDoubleCosetMk I J (f * x) = b.parahoricDoubleCosetMk I J x :=
   DoubleCoset.mk_mem_mul ⟨f, hf⟩ x
 
 /-- Right multiplication by an element of `W_J` does not change the double coset. -/
+@[simp]
 theorem parahoricDoubleCosetMk_mul_right {f : P.extendedAffineWeylGroup}
     (hf : f ∈ b.parahoricWeylGroup J) (x : P.extendedAffineWeylGroup) :
     b.parahoricDoubleCosetMk I J (x * f) = b.parahoricDoubleCosetMk I J x :=
   DoubleCoset.mk_mul_mem ⟨f, hf⟩ x
+
+/-- A function on the Iwahori–Weyl group that does not change under left multiplication by `W_I` and
+right multiplication by `W_J` descends to the double cosets. -/
+noncomputable def ParahoricDoubleCoset.lift {α : Sort*} (φ : P.extendedAffineWeylGroup → α)
+    (hφ : ∀ f ∈ b.parahoricWeylGroup I, ∀ g ∈ b.parahoricWeylGroup J, ∀ x, φ (f * x * g) = φ x) :
+    b.ParahoricDoubleCoset I J → α :=
+  Quotient.lift φ fun x y h ↦ by
+    obtain ⟨f, hf, g, hg, rfl⟩ := DoubleCoset.rel_iff.mp h
+    exact (hφ f hf g hg x).symm
+
+/-- The value of a lifted function on the double coset of an element. -/
+@[simp]
+theorem ParahoricDoubleCoset.lift_mk {α : Sort*} (φ : P.extendedAffineWeylGroup → α)
+    (hφ : ∀ f ∈ b.parahoricWeylGroup I, ∀ g ∈ b.parahoricWeylGroup J, ∀ x, φ (f * x * g) = φ x)
+    (x : P.extendedAffineWeylGroup) :
+    ParahoricDoubleCoset.lift φ hφ (b.parahoricDoubleCosetMk I J x) = φ x :=
+  (rfl)
 
 /-- For empty sets of nodes, the double cosets are the elements of the Iwahori–Weyl group. -/
 theorem parahoricDoubleCosetMk_empty_injective :
