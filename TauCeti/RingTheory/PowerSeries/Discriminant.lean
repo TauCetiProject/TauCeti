@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import Mathlib.RingTheory.PowerSeries.Inverse
-import TauCeti.RingTheory.Polynomial.Resultant.FormDiscriminant
+import TauCeti.RingTheory.Polynomial.Resultant.Product
 import TauCeti.RingTheory.PowerSeries.Hensel
 
 /-!
@@ -78,7 +78,7 @@ theorem Splits.exists_finset_eq_C_mul_prod_X_sub_C_of_constantCoeff_discr_ne_zer
     ∃ s : Finset K⟦X⟧, Set.InjOn PowerSeries.constantCoeff (s : Set K⟦X⟧) ∧
       s.card = P.natDegree ∧ P = C P.leadingCoeff * ∏ g ∈ s, (X - C g) := by
   have hP := hs.of_constantCoeff_discr_ne_zero hlead hdisc
-  have hnodup := nodup_map_roots_of_map_discr_ne_zero _ hdisc
+  have hnodup := P.nodup_map_roots_of_map_discr_ne_zero _ hdisc
   refine ⟨⟨P.roots, hnodup.of_map _⟩, Multiset.inj_on_of_nodup_map hnodup, ?_, ?_⟩
   · rw [Finset.card_mk, hP.natDegree_eq_card_roots]
   · rw [Finset.prod_mk]

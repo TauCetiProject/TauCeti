@@ -44,8 +44,6 @@ hyperelliptic curve, where `G` has formal degree `2g + 2` but may have actual de
   infinity makes the discriminant vanish.
 * `Polynomial.formDiscr_ne_zero_iff`: over a field, the discriminant of the binary form of degree
   `n ≥ 2` is nonzero exactly when `G` is separable of degree at least `n - 1`.
-* `Polynomial.nodup_map_roots_of_map_discr_ne_zero`: if a homomorphism of domains does not kill the
-  discriminant of `P`, the images of the entries of `P.roots` are pairwise distinct.
 * `Polynomial.formDiscr_C_mul`: homogeneity of degree `2n - 2` in the coefficients.
 * `Polynomial.formDiscr_prod_linear`: the squared pair-determinant formula for linear factors.
 * `Polynomial.formDiscr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq_of_natDegree_eq`,
@@ -71,10 +69,6 @@ fraction field and then by specialization of universal pairs of coefficients.
   Multidimensional Determinants*, Birkhäuser (1994), Chapter 12, §1.
 * P. Lockhart, *On the discriminant of a hyperelliptic curve*, Trans. Amer. Math. Soc. 342
   (1994), §1.
-* The distinctness of the reductions of the roots is adapted from the Lean formalization
-  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics)
-  (Apache-2.0), file `EnumerativeCombinatorics/AlgebraicSeries/Discriminant.lean` at commit
-  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, by Colin Defant.
 -/
 
 public section
@@ -312,31 +306,6 @@ theorem formDiscr_ne_zero_iff {K : Type*} [Field K] {n : ℕ} (hn : 2 ≤ n) {G 
     simp [h]
   · rw [formDiscr_of_natDegree_eq_pred hn h, mul_ne_zero_iff, discr_ne_zero_iff hG0]
     simp [hG0, h]
-
-/-- **Distinct reductions of roots.** Let `φ : R →+* S` be a homomorphism of domains and `P` a
-polynomial over `R` whose discriminant is not killed by `φ`. Then the images under `φ` of the
-entries of `P.roots`, the roots of `P` in `R` listed with multiplicity, are pairwise distinct. In
-particular, if `P ≠ 0`, every root of `P` in `R` is simple. The leading coefficient of `P` may be
-killed by `φ`. -/
-theorem nodup_map_roots_of_map_discr_ne_zero [IsDomain R] [IsDomain S] {P : R[X]} (φ : R →+* S)
-    (hdisc : φ P.discr ≠ 0) : (P.roots.map φ).Nodup := by
-  classical
-  rcases lt_or_ge P.natDegree 2 with hdeg | hdeg
-  · refine Multiset.nodup_iff_count_le_one.mpr fun a ↦ (Multiset.count_le_card a _).trans ?_
-    rw [Multiset.card_map]
-    exact (card_roots' P).trans (Nat.le_of_lt_succ hdeg)
-  · -- Over the fraction field of `S`, the image of `P` has nonzero discriminant as a form of degree
-    -- `P.natDegree`, so it is separable.
-    let ψ : R →+* FractionRing S := (algebraMap S (FractionRing S)).comp φ
-    have hψ : ψ P.discr ≠ 0 :=
-      (map_ne_zero_iff _ (IsFractionRing.injective S (FractionRing S))).mpr hdisc
-    have hsep : (P.map ψ).Separable :=
-      ((formDiscr_ne_zero_iff hdeg natDegree_map_le).mp
-        (by rwa [formDiscr_map, formDiscr_of_natDegree_eq rfl])).1
-    have hnodup : (P.roots.map ψ).Nodup :=
-      Multiset.nodup_of_le (map_roots_le hsep.ne_zero) (nodup_roots hsep)
-    refine Multiset.Nodup.of_map (algebraMap S (FractionRing S)) ?_
-    rwa [Multiset.map_map]
 
 /-- The universal form of homogeneity: over the domain `ℤ[a₀, …, aₙ][Y]`, scaling the universal
 polynomial by `Y` scales its discriminant by `Y ^ (2n - 2)`. -/
