@@ -48,6 +48,10 @@ noncomputable def lineGraphInduceIso (h : G.support ⊆ s) :
   refine RelIso.ofSurjective (Copy.induce G s).toLineGraphEmbedding ?_
   have he := congrArg SimpleGraph.edgeSet (spanningCoe_induce_eq_self.mpr h)
   rw [spanningCoe, edgeSet_map, Set.image_eq_iff_surjOn_mapsTo] at he
+  -- Both maps send each edge to its image under Sym2.map Subtype.val.
+  have hcoe : ⇑(Copy.induce G s).toLineGraphEmbedding = he.2.restrict :=
+    funext fun _ ↦ Subtype.ext rfl
+  rw [hcoe]
   exact he.2.restrict_surjective_iff.mpr he.1
 
 /-- The isomorphism forgetting isolated vertices sends edges along the vertex inclusion. -/
