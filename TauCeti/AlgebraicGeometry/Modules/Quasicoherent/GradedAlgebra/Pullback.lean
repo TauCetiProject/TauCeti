@@ -36,7 +36,8 @@ quasicoherent sheaves to modules on `Y`
 
 Pullback along the identity and along a composite are identified with the identity and with the
 composite of pullbacks (`pullbackId`, `pullbackComp`), degree by degree through the corresponding
-comparisons for modules.
+comparisons for modules. Around a commutative square `t ≫ r = l ≫ b` these give the comparison
+`t^* r^* ≅ l^* b^*` of the two composite pullbacks (`pullbackCompIsoOfCommSq`).
 
 Pullback commutes with the two ways of forgetting structure. Pulling back commutes with taking
 homogeneous components (`pullbackDegreeIso`); in particular the degree-one component of `f^* A` is
@@ -57,6 +58,9 @@ to base change of relative spectra.
   `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackComp`: its identity and
   composition isomorphisms, given in each degree by Mathlib's `Scheme.Modules.pullbackId` and
   `Scheme.Modules.pullbackComp`;
+* `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq`: the comparison
+  of the two composite pullbacks around a commutative square, given in each degree by
+  `Scheme.Modules.pullbackCompIsoOfCommSq`;
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackDegreeIso`: the degree-`n`
   component of `f^* A` is the pullback of the degree-`n` component of `A`, naturally in `A`;
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso`: the
@@ -548,6 +552,73 @@ theorem pullbackComp_inv_app_hom_hom_hom (g : X ⟶ Z) (P : GradedQuasicoherentA
   pullbackCompApp_inv_hom_hom f g P n
 
 end IdComp
+
+section CommSq
+
+variable {W Z : Scheme.{u}}
+
+/-- Pullback along equal morphisms, transported by `eqToHom`, is `Scheme.Modules.pullbackCongr` in
+each degree. -/
+private lemma eqToHom_app_pullback_hom_hom_hom {a b : X ⟶ Z} (h : a = b)
+    (A : GradedQuasicoherentAlgebra Z) (n : ℕ) :
+    ((eqToHom (congrArg pullback h)).app A).hom.hom.hom n =
+      eqToHom (pullback_obj_obj_X a A n) ≫
+        (Scheme.Modules.pullbackCongr h).hom.app (A.obj.X n) ≫
+          eqToHom (pullback_obj_obj_X b A n).symm := by
+  subst h
+  simp [Scheme.Modules.pullbackCongr]
+  -- The two identities are stated in the scheme and in the unfolded sheaf module categories.
+  rfl
+
+variable {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+
+/-- The comparison `t^* r^* ≅ l^* b^*` of the two composite pullbacks of graded quasicoherent
+algebras around a commutative square `t ≫ r = l ≫ b`. In each degree it is the corresponding
+comparison `Scheme.Modules.pullbackCompIsoOfCommSq` of module pullbacks
+(`pullbackCompIsoOfCommSq_hom_app_hom_hom_hom`, `pullbackCompIsoOfCommSq_inv_app_hom_hom_hom`). -/
+def pullbackCompIsoOfCommSq (sq : CommSq t l r b) :
+    pullback r ⋙ pullback t ≅ pullback b ⋙ pullback l :=
+  pullbackComp t r ≪≫ eqToIso (congrArg pullback sq.w) ≪≫ (pullbackComp l b).symm
+
+/-- In degree `n`, the comparison `t^* r^* A ≅ l^* b^* A` is the comparison of module pullbacks
+of `Aₙ`, up to the identifications `pullback_obj_obj_X`. -/
+@[simp]
+theorem pullbackCompIsoOfCommSq_hom_app_hom_hom_hom (sq : CommSq t l r b)
+    (A : GradedQuasicoherentAlgebra Z) (n : ℕ) :
+    ((pullbackCompIsoOfCommSq sq).hom.app A).hom.hom.hom n =
+      eqToHom ((pullback_obj_obj_X t _ n).trans (congrArg _ (pullback_obj_obj_X r A n))) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app (A.obj.X n) ≫
+          eqToHom ((pullback_obj_obj_X l _ n).trans
+            (congrArg _ (pullback_obj_obj_X b A n))).symm := by
+  simp only [pullbackCompIsoOfCommSq, Iso.trans_hom, Iso.symm_hom, eqToIso.hom,
+    NatTrans.comp_app, comp_hom_hom_hom, pullbackComp_hom_app_hom_hom_hom,
+    pullbackComp_inv_app_hom_hom_hom, Scheme.Modules.pullbackCompIsoOfCommSq_hom_app]
+  rw [eqToHom_app_pullback_hom_hom_hom sq.w]
+  -- As in `pullbackId`, unfold `CommMon.toMon` to cancel the transports.
+  dsimp only [CommMon.toMon]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+
+/-- In degree `n`, the comparison `l^* b^* A ≅ t^* r^* A` is the comparison of module pullbacks
+of `Aₙ`, up to the identifications `pullback_obj_obj_X`. -/
+@[simp]
+theorem pullbackCompIsoOfCommSq_inv_app_hom_hom_hom (sq : CommSq t l r b)
+    (A : GradedQuasicoherentAlgebra Z) (n : ℕ) :
+    ((pullbackCompIsoOfCommSq sq).inv.app A).hom.hom.hom n =
+      eqToHom ((pullback_obj_obj_X l _ n).trans (congrArg _ (pullback_obj_obj_X b A n))) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq sq).inv.app (A.obj.X n) ≫
+          eqToHom ((pullback_obj_obj_X t _ n).trans
+            (congrArg _ (pullback_obj_obj_X r A n))).symm := by
+  simp only [pullbackCompIsoOfCommSq, Iso.trans_inv, Iso.symm_inv, eqToIso.inv,
+    NatTrans.comp_app, comp_hom_hom_hom, pullbackComp_hom_app_hom_hom_hom,
+    pullbackComp_inv_app_hom_hom_hom, Scheme.Modules.pullbackCompIsoOfCommSq_inv_app]
+  rw [eqToHom_app_pullback_hom_hom_hom sq.w.symm]
+  -- As in `pullbackId`, unfold `CommMon.toMon` to cancel the transports.
+  dsimp only [CommMon.toMon]
+  simp only [Category.assoc, eqToHom_trans_assoc, Scheme.Modules.pullbackCongr, eqToIso.hom,
+    eqToIso.inv, eqToHom_app, eqToHom_refl, Category.id_comp]
+
+end CommSq
+
 
 section DirectSum
 

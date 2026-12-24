@@ -56,6 +56,8 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 * `TauCeti.CombinatorialMap.two_mul_edgeCount`: every edge has two darts.
 * `TauCeti.CombinatorialMap.sum_vertexDegree`, `TauCeti.CombinatorialMap.sum_faceDegree`: the
   vertex degrees and the face degrees both sum to the number of darts.
+* `TauCeti.CombinatorialMap.mul_faceCount_eq_two_mul_edgeCount`: if every face has degree `k`, then
+  `k` times the number of faces is twice the number of edges.
 * `TauCeti.CombinatorialMap.edgeOf_eq_edgeOf_iff`: two darts give the same edge iff they agree or
   are opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
   `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph.
@@ -258,6 +260,17 @@ theorem vertexOf_σ (d : D) : M.vertexOf (M.σ d) = M.vertexOf d :=
 theorem vertexOf_σ_symm (d : D) : M.vertexOf (M.σ.symm d) = M.vertexOf d :=
   M.vertexOf_eq_vertexOf_iff.2 (Perm.sameCycle_symm_apply_left.2 (Perm.SameCycle.refl _ _))
 
+/-- A function on the darts is invariant under the rotation iff it is the composition of a function
+on the vertices with the projection from the darts to the vertices. -/
+theorem comp_σ_eq_self_iff {β : Type*} {a : D → β} :
+    a ∘ M.σ = a ↔ ∃ c : M.Vertex → β, c ∘ M.vertexOf = a := by
+  constructor
+  · intro ha
+    refine ⟨(invariantColouringEquiv M.σ).symm ⟨a, ha⟩, funext fun d ↦ ?_⟩
+    exact invariantColouringEquiv_symm_apply M.σ ⟨a, ha⟩ d
+  · rintro ⟨c, rfl⟩
+    exact funext fun d ↦ congrArg c (M.vertexOf_σ d)
+
 /-- The opposite dart lies in the same edge. -/
 @[simp]
 theorem edgeOf_α (d : D) : M.edgeOf (M.α d) = M.edgeOf d :=
@@ -385,6 +398,15 @@ theorem sum_vertexDegree [Fintype D] [Fintype M.Vertex] :
 theorem sum_faceDegree [Fintype D] [Fintype M.Face] :
     ∑ f : M.Face, M.faceDegree f.out = Fintype.card D := by
   simpa [faceDegree_def] using M.facePerm.sum_quotient_sameCycle_sum_range fun _ ↦ (1 : ℕ)
+
+variable {M} in
+/-- If every face of a map has degree `k`, then `k` times the number of faces is twice the number
+of edges. If there are infinitely many darts, then both sides are `0`. -/
+theorem mul_faceCount_eq_two_mul_edgeCount {k : ℕ} (h : ∀ d, M.faceDegree d = k) :
+    k * M.faceCount = 2 * M.edgeCount := by
+  rw [two_mul_edgeCount, faceCount_def]
+  exact M.facePerm.mul_orbitCount_of_forall_minimalPeriod_eq fun d ↦
+    (M.faceDegree_def d).symm.trans (h d)
 
 /-! ### The underlying multigraph -/
 

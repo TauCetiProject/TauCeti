@@ -88,6 +88,16 @@ theorem abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul {T : Over S}
         ((abelMap f).app (op T) (ULift.up ((graphDivisor f).app (op T) x))) :=
   (rfl)
 
+variable {f} in
+/-- **Naturality of the Abel map on points**: the class of the graph of the restricted point
+`φ.unop ≫ x` is the restriction along `φ` of the class of the graph of `x`. -/
+theorem abelMapToPicFppf_app_comp {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') (x : T.unop ⟶ Over.mk f) :
+    (abelMapToPicFppf f).app T' ⟨φ.unop ≫ x⟩ =
+      ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map φ
+        ((abelMapToPicFppf f).app T ⟨x⟩) :=
+  NatTrans.naturality_apply (abelMapToPicFppf f) φ
+    (ULift.up x : (yoneda.obj (Over.mk f) ⋙ uliftFunctor.{u + 1}).obj T)
+
 -- The source and target of `(abelMapToPicFppf f).app (op T)` are spelled out in their
 -- simp-normal form, so that the left-hand side passes the `simpNF` linter.
 /-- The Abel map on points sends a `T`-point `x` to the class of `𝒪(Γₓ)`, the dual of the ideal
