@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Strip.Jet
-import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 
@@ -38,22 +37,6 @@ open scoped ENNReal
 namespace TauCeti.StripSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {u : ℝ × ℝ → V}
-
-/-- **The jet commutes with derivatives.** For a map `u` of class `C²` at `z` and a direction `e`,
-the derivative at `z` of the jet `(u, ∂s u, ∂t u)` in the direction `e` is the jet of the
-directional derivative `∂_e u`. -/
-theorem fderiv_jet_apply {z : ℝ × ℝ} (hu : ContDiffAt ℝ 2 u z) (e : ℝ × ℝ) :
-    fderiv ℝ (jet u) z e = jet (fun w ↦ fderiv ℝ u w e) z := by
-  have hd (a : ℝ × ℝ) : DifferentiableAt ℝ (fun w ↦ fderiv ℝ u w a) z :=
-    ((hu.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const).differentiableAt
-      one_ne_zero
-  have h := ((hu.differentiableAt two_ne_zero).hasFDerivAt.prodMk
-    ((hd (1, 0)).hasFDerivAt.prodMk (hd (0, 1)).hasFDerivAt)).fderiv
-  have hj : jet u = fun w ↦ (u w, fderiv ℝ u w (1, 0), fderiv ℝ u w (0, 1)) :=
-    funext (jet_apply u)
-  have hn : minSmoothness ℝ 2 ≤ 2 := by simp [minSmoothness_of_isRCLikeNormedField]
-  rw [hj, h, jet_apply, ContinuousLinearMap.prod_apply, ContinuousLinearMap.prod_apply,
-    fderiv_fderiv_apply_comm hu hn (1, 0) e, fderiv_fderiv_apply_comm hu hn (0, 1) e]
 
 /-- **The `W^{1,p}` translation estimate on the strip.** For a map `u` of class `C²` and
 `1 ≤ p ≤ ∞`, the difference of two translates of `u` satisfies

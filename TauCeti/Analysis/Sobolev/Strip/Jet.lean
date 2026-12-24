@@ -23,6 +23,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Analysis.Normed.Operator.Prod
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
@@ -81,7 +82,9 @@ fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
   times the jet of the other (`TauCeti.StripSobolev.norm_jet_bilin_le`). The jet of a
   composition `f ∘ ξ` is given by the chain rule `TauCeti.StripSobolev.jetComp`
   (`TauCeti.StripSobolev.jet_comp`), whose change between two jets is bounded through the
-  derivative of `f` (`TauCeti.StripSobolev.norm_jetComp_sub_jetComp_le`).
+  derivative of `f` (`TauCeti.StripSobolev.norm_jetComp_sub_jetComp_le`). The derivative of the
+  jet of a `C²` map in a direction `e` is the jet of its derivative `∂_e ξ`
+  (`TauCeti.StripSobolev.fderiv_jet_apply`).
 * The **restricted value** `TauCeti.StripSobolev.restrictValue p T` takes an `Lᵖ` jet on the
   strip to its value on the compact piece `[-T, T] × [0, 1]`, the operator whose compactness is
   Rellich's theorem on the cylinder and on the strip.
@@ -422,6 +425,22 @@ theorem norm_jetComp_sub_jetComp_le {f : V → W} {a b : V × V × V} {L : ℝ}
       ((norm_snd_le b.2).trans (norm_snd_le b))
 
 end Comp
+
+/-- **The jet commutes with derivatives.** For a map `u` of class `C²` at `z` and a direction `e`,
+the derivative at `z` of the jet `(u, ∂s u, ∂t u)` in the direction `e` is the jet of the
+directional derivative `∂_e u`. -/
+theorem fderiv_jet_apply {u : ℝ × ℝ → V} {z : ℝ × ℝ} (hu : ContDiffAt ℝ 2 u z) (e : ℝ × ℝ) :
+    fderiv ℝ (jet u) z e = jet (fun w ↦ fderiv ℝ u w e) z := by
+  have hd (a : ℝ × ℝ) : DifferentiableAt ℝ (fun w ↦ fderiv ℝ u w a) z :=
+    ((hu.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const).differentiableAt
+      one_ne_zero
+  have h := ((hu.differentiableAt two_ne_zero).hasFDerivAt.prodMk
+    ((hd (1, 0)).hasFDerivAt.prodMk (hd (0, 1)).hasFDerivAt)).fderiv
+  have hj : jet u = fun w ↦ (u w, fderiv ℝ u w (1, 0), fderiv ℝ u w (0, 1)) :=
+    funext (jet_apply u)
+  have hn : minSmoothness ℝ 2 ≤ 2 := by simp [minSmoothness_of_isRCLikeNormedField]
+  rw [hj, h, jet_apply, ContinuousLinearMap.prod_apply, ContinuousLinearMap.prod_apply,
+    fderiv_fderiv_apply_comm hu hn (1, 0) e, fderiv_fderiv_apply_comm hu hn (0, 1) e]
 
 /-- The jet of a section vanishing for `|s| ≥ R` vanishes for `|s| > R`. -/
 theorem jet_eq_zero_of_lt_abs {R : ℝ} (hR : ∀ s t, R ≤ |s| → ξ (s, t) = 0) {z : ℝ × ℝ}

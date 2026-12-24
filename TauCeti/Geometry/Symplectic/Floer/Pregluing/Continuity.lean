@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Section
 import TauCeti.Analysis.Normed.Operator.Constraint
+import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 import TauCeti.Analysis.Sobolev.Cylinder.Holder
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Analysis.Sobolev.Strip.Increment

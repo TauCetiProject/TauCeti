@@ -5,45 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Prod
+public import Mathlib.Analysis.Normed.Operator.Basic
 
 /-!
-# Operators constrained by linear conditions
+# Families selected by linear conditions
 
-Let `D : X →L[R] Y` be an operator and `ℓ : X →L[R] F` a linear condition. When `(D, ℓ)` has a
-left inverse `S : Y × F →L[R] X`, the vector `x` is recovered from `D x` and `ℓ x`, and the part of
-`x` not accounted for by `S (D x, 0)` is `S (0, ℓ x)`
-(`ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id`). This is how a condition `ℓ`
-singles out one element of a family of approximate solutions of `D x = y` when `D` has a kernel.
-
-If instead a family `ξ p` is selected by conditions `ℓ p` depending continuously on `p` in the
-operator norm, and `ξ p - ξ p₀` is controlled by its value under `ℓ p₀` up to an error tending to
-`0` at `p₀`, then the family is continuous wherever the values `ℓ p (ξ p)` are
+Let `ξ p` be a family of vectors selected by linear conditions `ℓ p` depending continuously on `p`
+in the operator norm, for instance the solutions of equations `D p x = y p` whose operators `D p`
+have kernels. If `ξ p - ξ p₀` is controlled by its value under `ℓ p₀` up to an error tending to `0`
+at `p₀`, then the family is continuous wherever the values `ℓ p (ξ p)` are
 (`TauCeti.continuousOn_of_norm_sub_le`): near `p₀` the difference between `ℓ p` and `ℓ p₀` is
 absorbed by the bound.
+
+When `(D p₀, ℓ p₀)` has a left inverse, a bound of this form comes from
+`ContinuousLinearMap.sub_comp_inl_apply_eq_of_comp_prod_eq_id`.
 -/
 
 public section
 
 open Filter Topology
-
-namespace ContinuousLinearMap
-
-variable {R X Y F : Type*} [Semiring R] [TopologicalSpace X] [AddCommGroup X] [Module R X]
-  [TopologicalSpace Y] [AddCommGroup Y] [Module R Y] [TopologicalSpace F] [AddCommGroup F]
-  [Module R F]
-
-/-- A left inverse `S` of `(D, ℓ)` recovers `x` from `D x` and `ℓ x`: the difference between `x`
-and `S (D x, 0)` is `S (0, ℓ x)`. -/
-theorem sub_comp_inl_apply_eq_of_comp_prod_eq_id {D : X →L[R] Y} {ℓ : X →L[R] F}
-    {S : Y × F →L[R] X} (hS : S.comp (D.prod ℓ) = ContinuousLinearMap.id R X) (x : X) :
-    x - S.comp (inl R Y F) (D x) = S (0, ℓ x) := by
-  have h : S (D x, ℓ x) = x := by
-    simpa only [comp_apply, prod_apply, id_apply] using congr($hS x)
-  calc x - S.comp (inl R Y F) (D x) = S (D x, ℓ x) - S (D x, 0) := by rw [h, comp_apply, inl_apply]
-    _ = S (0, ℓ x) := by rw [← map_sub, Prod.mk_sub_mk, sub_self, sub_zero]
-
-end ContinuousLinearMap
 
 namespace TauCeti
 

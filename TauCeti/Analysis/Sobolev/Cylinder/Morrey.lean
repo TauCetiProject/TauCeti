@@ -201,11 +201,11 @@ theorem exists_dist_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 <
   have hn : finrank ℝ (ℝ × ℝ) = 2 := by simp
   have hp' : (finrank ℝ (ℝ × ℝ) : ℝ≥0) < p := by rw [hn]; exact_mod_cast hp
   have hp1 : 1 ≤ p := le_of_lt (lt_of_le_of_lt (by norm_num) hp)
-  set A : ℝ := 2 ^ (finrank ℝ (ℝ × ℝ) + 1) /
-      (finrank ℝ (ℝ × ℝ) * (volume : Measure (ℝ × ℝ)).real (ball 0 1)) *
-    (finrank ℝ (ℝ × ℝ) * (volume : Measure (ℝ × ℝ)).real (ball 0 1) * (p - 1) /
-      (p - finrank ℝ (ℝ × ℝ))) ^ (1 - 1 / (p : ℝ)) * 2 ^ (1 - finrank ℝ (ℝ × ℝ) / (p : ℝ))
-    with hA
+  -- Morrey's inequality on the ball about the midpoint, with a constant depending only on `p`.
+  obtain ⟨A, hA⟩ : ∃ A : ℝ, ∀ {ξ : ℝ × ℝ → V} {z w : ℝ × ℝ} {N : ℝ≥0}, ContDiff ℝ 1 ξ →
+      eLpNorm (fderiv ℝ ξ) p (volume.restrict (ball (midpoint ℝ z w) ‖z - w‖)) ≤ N →
+        dist (ξ z) (ξ w) ≤ A * N * dist z w ^ (1 - finrank ℝ (ℝ × ℝ) / (p : ℝ)) :=
+    ⟨_, fun hξ hN ↦ dist_le_of_contDiffOn_ball_midpoint_of_finrank_lt hξ.contDiffOn hp' hN⟩
   refine ⟨A.toNNReal * 4, fun {ξ} hξ hper hj z w hzw ↦ ?_⟩
   set N := eLpNorm (jet ξ) p stripMeasure
   -- The derivative on the ball about the midpoint is controlled by the jet on the strip.
@@ -224,8 +224,7 @@ theorem exists_dist_le_mul_eLpNorm_jet [CompleteSpace V] {p : ℝ≥0} (hp : 2 <
           exact eLpNorm_restrict_ball_le_two_mul_of_periodic
             (continuous_jet hξ).stronglyMeasurable (jet_add_one_of_periodic hper) hp1 _
       _ = ((4 : ℝ≥0) : ℝ≥0∞) * N := by rw [← mul_assoc]; norm_num
-  have h := dist_le_of_contDiffOn_ball_midpoint_of_finrank_lt (μ := volume) hξ.contDiffOn hp' hN
-  rw [← hA] at h
+  have h := hA hξ hN
   simp only [hn, Nat.cast_ofNat] at h
   refine h.trans ?_
   have hAle := Real.le_coe_toNNReal A
