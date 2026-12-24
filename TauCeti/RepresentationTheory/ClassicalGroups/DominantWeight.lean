@@ -560,12 +560,8 @@ theorem colLen_zero_detShiftShape_le (l : DominantWeight n) : l.detShiftShape.co
 
 /-- A dominant weight of rank one has no polynomial part. -/
 theorem card_detShiftShape_fin_one (l : DominantWeight 1) : l.detShiftShape.card = 0 := by
-  have h0 : l.detShiftShape.colLen 0 = 0 := Nat.le_zero.1 l.colLen_zero_detShiftShape_le_pred
-  refine Finset.card_eq_zero.2 (Finset.eq_empty_of_forall_notMem fun c hc ↦ ?_)
-  have h00 : ((0, 0) : ℕ × ℕ) ∈ l.detShiftShape :=
-    l.detShiftShape.up_left_mem (Nat.zero_le c.1) (Nat.zero_le c.2) hc
-  rw [YoungDiagram.mem_iff_lt_colLen, h0] at h00
-  exact Nat.lt_irrefl 0 h00
+  simpa using YoungDiagram.card_eq_sum_range_rowLen l.detShiftShape
+    l.colLen_zero_detShiftShape_le_pred
 
 /-- **Shifting does not move the polynomial part**: `λ` and `λ + m·(1, …, 1)` have the same Young
 diagram, because the shift moves the last entry by `m` as well and is then subtracted off again.

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
@@ -21,8 +22,9 @@ scalar matrices of `TauCeti.GlobalNumberFields.finiteIdeleDivConj`, which has va
 finite ideles. In rank one it pulls characters of `U(1)(𝔸_f)` back to characters of the finite
 ideles of `E`.
 
-On the local ideles at a split place `w` it is the scalar embedding `u ↦ ι_w(u)`, and on the
-principal ideles it is the embedding of the rational scalar `x / star x`.
+On the local ideles at a split place `w` it is the scalar homomorphism `u ↦ ι_w(u)`, and on the
+principal ideles it is the embedding of the rational scalar `x / star x`, whose archimedean
+components have determinants `Φ_τ(x / star x)⁻¹` after conjugation.
 
 ## Main definitions
 
@@ -39,6 +41,8 @@ principal ideles it is the embedding of the rational scalar `x / star x`.
   place `w` its value at the local idele `u` is `ι_w(u)`.
 * `TauCeti.finiteAdelicUnitaryGroup.scalarFiniteIdeleDivConj_unitEmbedding`: its value at the
   principal idele of `x` is the finite rational embedding of `scalarRationalDivConj ι x`.
+* `TauCeti.CMType.det_unitaryAt_scalarRationalDivConj`: in rank one, the conjugate of the
+  `τ`-component of the rational point `x / star x` has determinant `Φ_τ(x / star x)⁻¹`.
 -/
 
 public section
@@ -121,3 +125,37 @@ theorem scalarFiniteIdeleDivConj_unitEmbedding (x : Eˣ) :
   exact congrArg _ (Units.ext (unitEmbedding_apply (𝓞 E) _))
 
 end TauCeti.finiteAdelicUnitaryGroup
+
+namespace TauCeti.CMType
+
+open TauCeti.finiteAdelicUnitaryGroup
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E]
+
+/-- The determinant of the conjugate of the `τ`-component of the rational point `x / star x`, whose
+`e τ`-th power is the weight factor at `τ`, is `Φ_τ(x / star x)⁻¹`. -/
+theorem det_unitaryAt_scalarRationalDivConj (Φ : CMType E) (τ : InfinitePlace E) (x : Eˣ) :
+    (↑(GeneralLinearGroup.det (GeneralLinearGroup.map (starRingEnd ℂ)
+      (Φ.unitaryAt τ 1 ((FramedHermitianSpace.standard E (Fin 1)).infiniteRationalEmbedding
+        (scalarRationalDivConj (Fin 1) x)) : GL (Fin 1) ℂ))) : ℂ) =
+      (Φ.embedding τ ((x : E) / star (x : E)))⁻¹ := by
+  have hγ : ((FramedHermitianSpace.standard E (Fin 1)).infiniteRationalEmbedding
+      (scalarRationalDivConj (Fin 1) x) : GL (Fin 1) (InfiniteAdeleRing E)) =
+      GeneralLinearGroup.map (algebraMap E _) (GeneralLinearGroup.scalar (Fin 1) (x / star x)) := by
+    rw [FramedHermitianSpace.coe_infiniteRationalEmbedding, FramedHermitianSpace.frame_standard,
+      coe_scalarRationalDivConj, Prod.fst_one, inv_one, one_mul, mul_one]
+  have hc : ((x / star x : Eˣ) : E) = (x : E) / star (x : E) := by
+    rw [Units.val_div_eq_div_val, Units.coe_star]
+  generalize x / star x = c at hγ hc
+  rw [GeneralLinearGroup.val_det_apply, Matrix.det_fin_one]
+  simp only [GeneralLinearGroup.map_apply, CMType.coe_unitaryAt, hγ]
+  simp only [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.coe_scalar, scalar_apply,
+    map_zero, diagonal_map, Fin.isValue, map_apply, diagonal_apply_eq,
+    CMType.infiniteAdeleToComplex_apply, InfiniteAdeleRing.algebraMap_apply,
+    CMType.completionEmbedding_coe, IsCMField.star_eq_complexConj, map_div₀,
+    IsCMField.complexEmbedding_complexConj, inv_div]
+  rw [hc, map_div₀, map_div₀]
+  congr 1
+  rw [IsCMField.star_eq_complexConj, IsCMField.complexEmbedding_complexConj, Complex.conj_conj]
+
+end TauCeti.CMType
