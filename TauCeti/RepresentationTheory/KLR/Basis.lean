@@ -166,6 +166,18 @@ theorem polynomialRepresentation_crossingFactor_injective [LinearOrder I] :
       (fun _ => (permCoxeterSystem n).isReduced_reducedWord)
       (fun _ => (permCoxeterSystem n).wordProd_reducedWord))
 
+variable {P n} in
+/-- Two elements of the quiver Hecke algebra are equal if they act in the same way on every single
+polynomial summand of the polynomial representation with ordered parameter factors. -/
+theorem eq_of_polynomialRepresentation_single_eq [LinearOrder I] {x z : QuiverHeckeAlgebra P n}
+    (h : ∀ (i : Fin n → I) (p : MvPolynomial (Fin n) k),
+      polynomialRepresentation P n P.crossingFactor
+          (fun i j _ => P.crossingFactor_mul_rename_swap i j) x (Pi.single i p) =
+        polynomialRepresentation P n P.crossingFactor
+          (fun i j _ => P.crossingFactor_mul_rename_swap i j) z (Pi.single i p)) :
+    x = z :=
+  polynomialRepresentation_crossingFactor_injective P n (LinearMap.pi_ext h)
+
 variable {n} (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
 
 /-- The map sending a family `f` of polynomial families indexed by permutations to
