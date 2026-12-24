@@ -157,6 +157,16 @@ theorem firstOrderAlgEquiv_innerDerivation_apply (b x : B) :
     smul_sub, smul_add]
   abel
 
+variable {e} {D E : derivationLieAlgebra K B} in
+/-- Multiplication by `1 + e b` intertwines the two positive first-order restrictions. -/
+theorem firstOrderAlgEquiv_intertwine (b : B) (h : E = D + innerDerivation K b) (x : B) :
+    (1 + e • b) * firstOrderAlgEquiv e he D x =
+      firstOrderAlgEquiv e he E x * (1 + e • b) := by
+  rw [h, add_comm D, firstOrderAlgEquiv_add, AlgEquiv.mul_apply,
+    firstOrderAlgEquiv_innerDerivation_apply, mul_assoc]
+  rw [one_sub_mul, mul_add, mul_one, smul_mul_smul_comm, he, zero_smul]
+  simp
+
 /-- **Inner derivations give inner automorphisms**: `1 + e • ad b` is conjugation by any unit
 whose value is `1 + e • b`. Such units exist, since `e • b` squares to zero
 (`IsNilpotent.isUnit_one_add`), and their inverse is `1 - e • b`. -/
