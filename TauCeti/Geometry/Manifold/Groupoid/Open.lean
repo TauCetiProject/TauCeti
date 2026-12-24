@@ -44,21 +44,6 @@ variable {E H E' H' : Type*}
 
 open IsLieGroupoid
 
-private theorem isSubmersion_source_of_isLocalDiffeomorph
-    [ChartedSpace H C] [IsManifold I ∞ C] [ChartedSpace H' (Quiver.Total C)]
-    [IsManifold J ∞ (Quiver.Total C)] [IsTopologicalGroupoid C] (F : C ⥤ D)
-    (hobj : IsLocalDiffeomorph I I ∞ F.obj)
-    (harr : IsLocalDiffeomorph J J ∞ F.toPrefunctor.mapTotal) :
-    Manifold.IsSubmersion J I ∞ (Quiver.Total.left : Quiver.Total C → C) := by
-  have h : Manifold.IsSubmersion J I ∞
-      (F.obj ∘ (Quiver.Total.left : Quiver.Total C → C)) :=
-    harr.isSubmersion_comp (isSubmersion_source (I := I) (J := J) (C := D))
-  refine ((Manifold.isSubmersionOfComplement_iff (F := h.complement)).mpr
-    fun a ↦ ?_).isSubmersion
-  exact ((hobj a.left).comp_isSubmersionAtOfComplement_iff
-    IsTopologicalGroupoid.continuous_source.continuousAt).mp
-    (h.isSubmersionOfComplement_complement.isSubmersionAt a)
-
 /-- A functor embedding both objects and arrows as open subspaces pulls back the ambient Lie
 groupoid structure along these embeddings. -/
 theorem isLieGroupoid_of_isOpenEmbedding (F : C ⥤ D) (h₀ : IsOpenEmbedding F.obj)
@@ -78,7 +63,9 @@ theorem isLieGroupoid_of_isOpenEmbedding (F : C ⥤ D) (h₀ : IsOpenEmbedding F
   have := secondCountableTopology_arrows (I := I) (J := J) (C := D)
   have hobj := h₀.isLocalHomeomorph.isLocalDiffeomorph_chartedSpaceComap (I := I) (n := ∞)
   have harr := h₁.isLocalHomeomorph.isLocalDiffeomorph_chartedSpaceComap (I := J) (n := ∞)
-  have hs := F.isSubmersion_source_of_isLocalDiffeomorph I J hobj harr
+  have hs : Manifold.IsSubmersion J I ∞ (Quiver.Total.left : Quiver.Total C → C) :=
+    (hobj.comp_isSubmersion_iff IsTopologicalGroupoid.continuous_source).mp
+      (harr.isSubmersion_comp (isSubmersion_source (I := I) (J := J) (C := D)))
   have hi : ContMDiff J J ∞ fun a : Quiver.Total C ↦
       (⟨a.right, a.left, CategoryTheory.inv a.hom⟩ : Quiver.Total C) := by
     refine (harr.comp_contMDiff_iff IsTopologicalGroupoid.continuous_inverse).mp ?_

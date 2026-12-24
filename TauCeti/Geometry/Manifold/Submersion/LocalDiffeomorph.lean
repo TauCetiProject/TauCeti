@@ -48,6 +48,10 @@ lift of the map to the covering manifold.
   diffeomorphism at `x` neither creates nor destroys the normal form at `x`.
 * `IsLocalDiffeomorphAt.isSubmersionAt_comp_iff`,
   `IsLocalDiffeomorphAt.comp_isSubmersionAt`: the same statements for `IsSubmersionAt`.
+* `IsLocalDiffeomorphAt.comp_isSubmersionAtOfComplement_iff`,
+  `IsLocalDiffeomorphAt.comp_isSubmersionAt_iff`, `IsLocalDiffeomorph.comp_isSubmersion_iff`:
+  for continuous maps, postcomposition with a local diffeomorphism preserves and reflects
+  submersions at a point and globally.
 
 ## References
 
@@ -200,6 +204,14 @@ theorem comp_isSubmersionAt [IsManifold J n P] {k : N → P} {x : M}
   (comp_isSubmersionAtOfComplement hk
     h.isSubmersionAtOfComplement_complement).isSubmersionAt
 
+/-- For a map continuous at `x`, postcomposition with a local diffeomorphism at `f x`
+preserves and reflects being a submersion at `x`. -/
+theorem comp_isSubmersionAt_iff [IsManifold J n N] [IsManifold J n P]
+    {k : N → P} {x : M} (hk : IsLocalDiffeomorphAt J J n k (f x)) (hf : ContinuousAt f x) :
+    IsSubmersionAt I J n (k ∘ f) x ↔ IsSubmersionAt I J n f x :=
+  ⟨fun h ↦ ((hk.comp_isSubmersionAtOfComplement_iff hf).mp
+    h.isSubmersionAtOfComplement_complement).isSubmersionAt, hk.comp_isSubmersionAt⟩
+
 end IsLocalDiffeomorphAt
 
 namespace IsLocalDiffeomorph
@@ -229,6 +241,16 @@ theorem comp_isSubmersion [IsManifold J n P] {k : N → P} (hk : IsLocalDiffeomo
     (h : IsSubmersion I J n f) : IsSubmersion I J n (k ∘ f) :=
   (isSubmersionOfComplement_iff.mpr fun x ↦ (hk (f x)).comp_isSubmersionAtOfComplement
     (h.isSubmersionOfComplement_complement.isSubmersionAt x)).isSubmersion
+
+/-- Postcomposition with a local diffeomorphism preserves and reflects being a submersion
+for continuous maps. The same complement works at every point in both directions. -/
+theorem comp_isSubmersion_iff [IsManifold J n N] [IsManifold J n P]
+    {k : N → P} (hk : IsLocalDiffeomorph J J n k) (hf : Continuous f) :
+    IsSubmersion I J n (k ∘ f) ↔ IsSubmersion I J n f := by
+  refine ⟨fun h ↦ ?_, hk.comp_isSubmersion⟩
+  refine ((isSubmersionOfComplement_iff (F := h.complement)).mpr fun x ↦ ?_).isSubmersion
+  exact ((hk (f x)).comp_isSubmersionAtOfComplement_iff hf.continuousAt).mp
+    (h.isSubmersionOfComplement_complement.isSubmersionAt x)
 
 /-- **Submersions out of a surjective local diffeomorphism.** If `g` is a surjective local
 diffeomorphism, then `f ∘ g` is a submersion with complement `F` exactly when `f` is. This is how a
