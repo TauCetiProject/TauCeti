@@ -194,11 +194,11 @@ namespace Ideal
 
 open MulAction
 
-variable {K M L : Type*} [Field K] [Field M] [Field L] [Algebra K M] [Algebra M L]
-  [Algebra K L] [IsScalarTower K M L]
+variable {K M L : Type*} [CommSemiring K] [CommSemiring M] [Field L] [Algebra K M]
+  [Algebra M L] [Algebra K L] [IsScalarTower K M L]
 
 /-- The upper inertia group maps under scalar restriction onto the intersection of the original
-inertia group with the subgroup fixing the intermediate field. -/
+inertia group with the subgroup fixing the image of the intermediate semiring. -/
 theorem map_inertia_restrictScalarsHom (Q : Ideal (𝓞 L)) :
     (Q.inertia (L ≃ₐ[M] L)).map (AlgEquiv.restrictScalarsHom K) =
       Q.inertia (L ≃ₐ[K] L) ⊓ (AlgEquiv.restrictScalarsHom K :
@@ -210,7 +210,7 @@ theorem map_inertia_restrictScalarsHom (Q : Ideal (𝓞 L)) :
     AlgEquiv.restrictScalars_smul_ringOfIntegers]
 
 /-- The upper decomposition group maps under scalar restriction onto the intersection of the
-original decomposition group with the subgroup fixing the intermediate field. -/
+original decomposition group with the subgroup fixing the image of the intermediate semiring. -/
 theorem map_stabilizer_restrictScalarsHom (Q : Ideal (𝓞 L)) :
     (stabilizer (L ≃ₐ[M] L) Q).map (AlgEquiv.restrictScalarsHom K) =
       stabilizer (L ≃ₐ[K] L) Q ⊓ (AlgEquiv.restrictScalarsHom K :
