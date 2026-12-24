@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Coxeter.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
-public import TauCeti.LinearAlgebra.RootSystem.Base.Basic
 public import TauCeti.LinearAlgebra.RootSystem.RankTwo
 public import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 
@@ -55,8 +54,6 @@ roots, and there the two simple reflections commute
 
 * `TauCeti.cartanMatrix_mul_cartanMatrix_mem_of_ne`: the Cartan product of two distinct simple
   roots lies in `{0, 1, 2, 3}`, so `TauCeti.coxeterOrder` reads a genuine Coxeter order off it.
-* `TauCeti.coxeterMatrixOfBase_supportPerm`: an automorphism permuting the simple roots preserves
-  the Coxeter matrix.
 * `TauCeti.coxeterMatrixOfBase_eq_two_iff`: an entry is `2` exactly for orthogonal simple roots.
   In particular the diagonal entries are not `2`, since no root is orthogonal to itself.
 * `TauCeti.isSimplyLaced_iff_forall_coxeterMatrixOfBase_le_three`: the Cartan matrix is simply laced
@@ -337,16 +334,6 @@ lemma coxeterMatrixOfBase_apply (i j : b.support) :
   exact coxeterMatrixOfGeneralizedCartanMatrix_apply_eq_coxeterOrder _ i j
     (b.cartanMatrix_apply_same i) fun hij ↦
       (mem_zero_one_two_three_iff.mp (cartanMatrix_mul_cartanMatrix_mem_of_ne P b hij)).2
-
-/-- An automorphism of the root pairing that permutes the simple roots preserves the Coxeter matrix
-of the base. -/
-lemma coxeterMatrixOfBase_supportPerm {σ : P.Aut}
-    (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support) (i j : b.support) :
-    coxeterMatrixOfBase P b (b.supportPerm hσ i) (b.supportPerm hσ j) =
-      coxeterMatrixOfBase P b i j := by
-  simp only [coxeterMatrixOfBase_apply, RootPairing.Base.cartanMatrix,
-    RootPairing.Base.cartanMatrixIn_def, RootPairing.Base.coe_supportPerm_apply,
-    RootPairing.Hom.pairingIn_indexEquiv]
 
 /-- Off the diagonal the Coxeter matrix of a base takes only the four dihedral values. -/
 lemma coxeterMatrixOfBase_mem_of_ne {i j : b.support} (hij : i ≠ j) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Conjugation
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
 import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
@@ -132,18 +133,16 @@ variable (b) in
 @[simp]
 theorem leviExtendedAffineWeylGroup_univ :
     b.leviExtendedAffineWeylGroup univ = P.extendedAffineWeylGroup := by
-  have h : P.weylGroup.map (AffineEquiv.linearHom.comp P.coweightAffineHom) =
-      Subgroup.closure (range P.coreflection) := by
-    rw [weylGroup, MonoidHom.map_closure, ← range_comp]
-    congr 2 with i : 1
-    rw [Function.comp_apply, MonoidHom.comp_apply, AffineEquiv.linearHom_apply,
-      linear_coweightAffineHom, Equiv.reflection_coweightEquiv]
+  have h (i : ι) : AffineEquiv.linearHom.comp P.coweightAffineHom (Equiv.reflection P i) =
+      P.coreflection i := by
+    rw [MonoidHom.comp_apply, AffineEquiv.linearHom_apply, linear_coweightAffineHom,
+      Equiv.reflection_coweightEquiv]
     exact LinearEquiv.ext fun x ↦ by rw [LinearEquiv.symm_apply_eq, coreflection_same]
   ext f
   rw [leviExtendedAffineWeylGroup, AffineEquiv.mem_semidirectSubgroup_iff,
-    mem_extendedAffineWeylGroup_iff, ← h, CoxeterSystem.parabolic_univ, ← MonoidHom.comp_assoc,
-    ← Subgroup.map_map, ← MonoidHom.range_eq_map, Subgroup.range_subtype,
-    Submodule.mem_toAddSubgroup]
+    mem_extendedAffineWeylGroup_iff, ← range_domRestrict_weylGroup h, MonoidHom.domRestrict_range,
+    CoxeterSystem.parabolic_univ, ← MonoidHom.comp_assoc, ← Subgroup.map_map,
+    ← MonoidHom.range_eq_map, Subgroup.range_subtype, Submodule.mem_toAddSubgroup]
 
 /-- `P∨ ⋊ W_J` is a subgroup of the extended affine Weyl group. -/
 theorem leviExtendedAffineWeylGroup_le :

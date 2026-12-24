@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Levi.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.RootLevel
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Shrunken
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.BasedAut
 import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
@@ -35,8 +35,9 @@ that `λ` is not orthogonal to any positive root made negative by `y⁻¹`. Writ
 translation by `v`. Then `t_{-λ} y` maps `-A` into the antidominant chamber, and for a `σ`-stable
 `J` the element `w = x t_{-λ} y` is a `(J, x, σ)`-alcove element exactly when `σ⁻¹(y) x ∈ W_J`
 (`RootPairing.Base.isParabolicAlcove_iff_of_mem_dominantChamber`). The inclusions
-`L_{x i}(w) ⊆ L_{x i}(1)` hold for *all* positive roots `αᵢ`, and they are all strict exactly when
-`w` is shrunken (`RootPairing.Base.isShrunken_coweightAffineHom_mul_iff`). In the convention in
+`L_{x i}(w) ⊆ L_{x i}(1)` hold for *all* positive roots `αᵢ`
+(`RootPairing.Base.affineRootLevels_coweightAffineHom_mul_subset`), and they are all strict exactly
+when `w` is shrunken (`RootPairing.isShrunken_coweightAffineHom_mul_iff`). In the convention in
 which a cocharacter `λ` acts on the apartment by `-λ`, the element `w` is written `x t^λ y`.
 
 ## Main definitions
@@ -56,8 +57,6 @@ which a cocharacter `λ` acts on the apartment by `-λ`, the element `w` is writ
   elements.
 * `RootPairing.Base.isParabolicAlcove_iff_of_mem_dominantChamber`: the criterion for an element in
   normal form.
-* `RootPairing.Base.isShrunken_coweightAffineHom_mul_iff`: shrunken elements are those for which all
-  the inclusions are strict.
 
 ## References
 
@@ -202,7 +201,7 @@ section Field
 variable {ι R M N : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
   [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι]
   [Nonempty ι] [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] {b : P.Base}
-  {J : Set b.support} {σ : b.basedAut} {x y : P.weylGroup} {f z : N ≃ᵃ[R] N} {v lam : N}
+  {J : Set b.support} {σ : b.basedAut} {x y : P.weylGroup} {f : N ≃ᵃ[R] N} {v lam : N}
 
 /-- **The P-alcove condition in terms of root inequalities.** For every root `α` of the unipotent
 radical the root `x α` is less than `0` on `f(-A)` if it is positive, and less than `1` if it is
@@ -252,115 +251,11 @@ theorem isParabolicAlcove_constVAdd_iff :
       exact ⟨Equiv.coweightEquiv_symm_apply_mem_coweightLattice _ hv, hx⟩
     · simpa using (affineRootLevels_constVAdd_mul_subset_iff (one_mem _) hv).2 (h i hi)
 
-/-- Suppose that every positive root is negative on `z(-A)`, and let `x ∈ W`. Then for every
-positive root `α` the root group of `x α` meets `(x z) I (x z)⁻¹` inside `I`. -/
-theorem affineRootLevels_coweightAffineHom_mul_subset
-    (hneg : ∀ i, b.IsPos i → ∀ v ∈ fundamentalAlcove P b, P.root' i (z (-v)) < 0) {i : ι}
-    (hi : b.IsPos i) (x : P.weylGroup) :
-    b.affineRootLevels (P.weylGroupToPerm x i) (P.coweightAffineHom x * z) ⊆
-      b.affineRootLevels (P.weylGroupToPerm x i) 1 := by
-  rw [weylGroupToPerm_apply, affineRootLevels_coweightAffineHom_mul, ← weylGroupToPerm_apply]
-  refine (affineRootLevels_subset_Ici (c := 1) (by simpa using hneg i hi)).trans ?_
-  by_cases hxi : b.IsPos (P.weylGroupToPerm x i)
-  · rw [affineRootLevels_one_of_isPos hxi]
-  · rw [affineRootLevels_one_of_not_isPos hxi]
-    exact Ici_subset_Ici.2 zero_le_one
-
-/-- **Shrunkenness is strictness of the root-group inclusions.** Suppose that every positive root is
-negative on `z(-A)`, and let `x ∈ W`. Then `x z` is shrunken exactly when, for every positive root
-`α`, the inclusion of `RootPairing.Base.affineRootLevels_coweightAffineHom_mul_subset` for `x α` is
-strict. -/
-theorem isShrunken_coweightAffineHom_mul_iff (hz : z ∈ P.extendedAffineWeylGroup)
-    (hneg : ∀ i, b.IsPos i → ∀ v ∈ fundamentalAlcove P b, P.root' i (z (-v)) < 0) :
-    IsShrunken P b (P.coweightAffineHom x * z) ↔ ∀ i, b.IsPos i →
-      b.affineRootLevels (P.weylGroupToPerm x i) (P.coweightAffineHom x * z) ⊂
-        b.affineRootLevels (P.weylGroupToPerm x i) 1 := by
-  have hval (i : ι) (u : N) : P.root' (P.weylGroupToPerm x i) ((P.coweightAffineHom x * z) u) =
-      P.root' i (z u) := by
-    simp [Equiv.root'_coweightEquiv_symm_apply]
-  obtain ⟨v₀, hv₀⟩ := fundamentalAlcove_nonempty b
-  rw [isShrunken_iff]
-  constructor
-  · refine fun h i hi ↦ ⟨affineRootLevels_coweightAffineHom_mul_subset hneg hi x, fun hsub ↦ ?_⟩
-    have hlt := hneg i hi v₀ hv₀
-    rw [weylGroupToPerm_apply, affineRootLevels_coweightAffineHom_mul, ← weylGroupToPerm_apply]
-      at hsub
-    by_cases hxi : b.IsPos (P.weylGroupToPerm x i)
-    · -- `αᵢ + 1` is nonnegative on `z(-A)`, so `x αᵢ` takes values in `(-1, 0)` on `x z(-A)`.
-      rw [affineRootLevels_one_of_isPos hxi] at hsub
-      have hle := mem_affineRootLevels.1 (hsub self_mem_Ici) v₀ hv₀
-      have hne := root'_apply_neg_ne_intCast hz hv₀ i (-1)
-      push_cast at hle hne
-      refine mem_shrunkenSet.1 (h v₀ hv₀) _ ((mem_posRoots P b _).2 hxi) ?_
-      rw [hval]
-      exact ⟨lt_of_le_of_ne (by linarith) hne.symm, hlt⟩
-    · -- `αᵢ` itself is nonnegative on `z(-A)`, against the hypothesis on `z`.
-      rw [affineRootLevels_one_of_not_isPos hxi] at hsub
-      have hle := mem_affineRootLevels.1 (hsub self_mem_Ici) v₀ hv₀
-      push_cast at hle
-      linarith
-  · refine fun h v hv ↦ mem_shrunkenSet.2 fun β hβ hmem ↦ ?_
-    obtain ⟨i, rfl⟩ := (P.weylGroupToPerm x).surjective β
-    rw [hval] at hmem
-    rw [mem_posRoots] at hβ
-    by_cases hi : b.IsPos i
-    · refine (h i hi).2 fun k hk ↦ ?_
-      rw [affineRootLevels_one_of_isPos hβ, mem_Ici] at hk
-      have hk' : (1 : R) ≤ k := by exact_mod_cast hk
-      rw [weylGroupToPerm_apply, affineRootLevels_coweightAffineHom_mul,
-        mem_affineRootLevels_iff_of_mem hz hv]
-      linarith [hmem.1]
-    · -- The opposite root `-αᵢ` is positive, so it is negative on `z(-A)`.
-      have := hneg _ ((isPos_reflectionPerm_self_iff_mem_negRoots P b i).2
-        ((mem_negRoots P b i).2 hi)) v hv
-      rw [root'_reflectionPerm_self, LinearMap.neg_apply] at this
-      linarith [hmem.2]
-
-/-- **The element `t_{-λ} y` maps the base alcove into the antidominant chamber** exactly when `λ`
-is dominant and not orthogonal to any positive root made negative by `y⁻¹`. -/
-theorem forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff
-    (hlam : lam ∈ P.coweightLattice) :
-    (∀ i, b.IsPos i → ∀ v ∈ fundamentalAlcove P b,
-        P.root' i ((AffineEquiv.constVAdd R N (-lam) * P.coweightAffineHom y) (-v)) < 0) ↔
-      lam ∈ dominantChamber P.flip b.flip ∧ ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0 := by
-  have hval (i : ι) (v : N) :
-      P.root' i ((AffineEquiv.constVAdd R N (-lam) * P.coweightAffineHom y) (-v)) =
-        -P.root' i lam - P.root' (P.weylGroupToPerm y⁻¹ i) v := by
-    obtain ⟨j, rfl⟩ := (P.weylGroupToPerm y).surjective i
-    simp [Equiv.root'_coweightEquiv_symm_apply, sub_eq_add_neg]
-  obtain ⟨v₀, hv₀⟩ := fundamentalAlcove_nonempty b
-  simp only [hval, mem_dominantChamber_iff_forall_mem_posRoots, mem_inversions, posRoots_flip,
-    mem_posRoots]
-  constructor
-  · intro h
-    refine ⟨fun i hi ↦ ?_, fun i hi hlam0 ↦ ?_⟩
-    · obtain ⟨n, hn⟩ := P.mem_coweightLattice.1 hlam i
-      have hlt := h i hi v₀ hv₀
-      have hlt' := root'_lt_one_of_mem_fundamentalAlcove hv₀ (P.weylGroupToPerm y⁻¹ i)
-      rw [← P.flip.flip_root', P.flip_flip, hn]
-      rw [hn] at hlt
-      have : (-1 : R) < n := by linarith
-      have : -1 < n := by exact_mod_cast this
-      exact_mod_cast (show 0 ≤ n by omega)
-    · have hlt := h i hi.1 v₀ hv₀
-      have := root'_neg_of_not_isPos ((mem_fundamentalAlcove P b).1 hv₀).1 hi.2
-      linarith
-  · rintro ⟨hdom, hne⟩ i hi v hv
-    have hnonneg : 0 ≤ P.root' i lam := hdom i hi
-    by_cases hyi : b.IsPos (P.weylGroupToPerm y⁻¹ i)
-    · linarith [root'_pos_of_isPos ((mem_fundamentalAlcove P b).1 hv).1 hyi]
-    · -- The value of `αᵢ` at `lam` is a nonzero natural number, so it is at least `1`.
-      obtain ⟨n, hn⟩ := P.mem_coweightLattice.1 hlam i
-      have hpos := lt_of_le_of_ne hnonneg (hne i ⟨hi, hyi⟩).symm
-      rw [hn] at hpos ⊢
-      have : (1 : R) ≤ n := by exact_mod_cast hpos
-      linarith [neg_one_lt_root'_of_mem_fundamentalAlcove hv (P.weylGroupToPerm y⁻¹ i)]
-
-/-- Suppose that every positive root is negative on `t_v y (-A)`. Then `w = x t_v y` satisfies the
-root-group condition of a `(J, x, σ)`-alcove element for every `J`, so it is one exactly when
+/-- Suppose that every root of the unipotent radical is negative on `t_v y (-A)`. Then `w = x t_v y`
+satisfies the root-group condition of a `(J, x, σ)`-alcove element, so it is one exactly when
 `x⁻¹ w σ(x) = t_v y σ(x)` lies in `P∨ ⋊ W_J`. -/
 theorem isParabolicAlcove_coweightAffineHom_mul_iff
-    (hneg : ∀ i, b.IsPos i → ∀ u ∈ fundamentalAlcove P b,
+    (hneg : ∀ i ∈ unipotentRoots P b J, ∀ u ∈ fundamentalAlcove P b,
       P.root' i ((AffineEquiv.constVAdd R N v * P.coweightAffineHom y) (-u)) < 0) :
     b.IsParabolicAlcove J σ x
         (P.coweightAffineHom x * (AffineEquiv.constVAdd R N v * P.coweightAffineHom y)) ↔
@@ -374,8 +269,9 @@ theorem isParabolicAlcove_coweightAffineHom_mul_iff
     group
   rw [isParabolicAlcove_iff, hconj,
     constVAdd_mul_coweightAffineHom_mem_leviExtendedAffineWeylGroup_iff]
-  exact and_iff_left_of_imp fun _ i hi ↦
-    affineRootLevels_coweightAffineHom_mul_subset hneg (mem_unipotentRoots.1 hi).1 x
+  refine and_iff_left_of_imp fun _ i hi ↦ ?_
+  rw [weylGroupToPerm_apply]
+  exact affineRootLevels_coweightAffineHom_mul_subset (hneg i hi) x
 
 /-- **The P-alcove condition for an element in normal form.** Let `λ ∈ P∨` be dominant and not
 orthogonal to any positive root made negative by `y⁻¹`, and let `J` be `σ`-stable. Then
@@ -388,8 +284,9 @@ theorem isParabolicAlcove_iff_of_mem_dominantChamber (hlam : lam ∈ P.coweightL
       b.conjWeylGroup σ⁻¹ y * x ∈ (weylCoxeterSystem P b).parabolic J := by
   have hσ : b.conjWeylGroup σ (b.conjWeylGroup σ⁻¹ y * x) = y * b.conjWeylGroup σ x := by
     rw [map_mul, ← MulAut.mul_apply, ← map_mul, mul_inv_cancel, map_one, MulAut.one_apply]
-  rw [isParabolicAlcove_coweightAffineHom_mul_iff
-      ((forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff hlam).2 ⟨hdom, hy⟩),
+  have hneg := (forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff hlam).2
+    ⟨hdom, hy⟩
+  rw [isParabolicAlcove_coweightAffineHom_mul_iff fun i hi ↦ hneg i (mem_unipotentRoots.1 hi).1,
     and_iff_right (neg_mem hlam), ← hσ, conjWeylGroup_eq_diagramAut σ]
   conv_lhs => rw [← hJ]
   exact CoxeterSystem.diagramAut_mem_parabolic_image_iff _ _ _

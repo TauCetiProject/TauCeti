@@ -44,6 +44,10 @@ here: the statements below are about the root pairing alone.
 * `RootPairing.Base.exists_affineRootLevels_eq_Ici`: `L_i(f)` is a half-line for `f ∈ W_ext`.
 * `RootPairing.Base.affineRootLevels_subset_Ici_iff`: for `f ∈ W_ext`, the inclusion
   `L_i(f) ⊆ {k | c ≤ k}` is the inequality `αᵢ < 1 - c` on `f(-A)`.
+* `RootPairing.Base.affineRootLevels_coweightAffineHom_mul_subset`: if `αᵢ` is negative on `f(-A)`,
+  then `L_{g i}(g f) ⊆ L_{g i}(1)` for every automorphism `g` of `P`.
+* `RootPairing.Base.forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff`: for which
+  `λ ∈ P∨` and `y ∈ W` the element `t_{-λ} y` maps `-A` into the antidominant chamber.
 * `RootPairing.Base.mem_affineRootLevels_reflectionPerm_self`: for `f ∈ W_ext`, the integer `k`
   lies in `L_{-i}(f)` exactly when `-k` does not lie in `L_i(f)`.
 
@@ -56,7 +60,7 @@ here: the statements below are about the root pairing alone.
 
 public section
 
-open Set
+open Set TauCeti
 
 namespace RootPairing.Base
 
@@ -228,6 +232,20 @@ theorem affineRootLevels_one_of_not_isPos (hi : ¬ b.IsPos i) : b.affineRootLeve
     affineRootLevels_one_of_isPos hi', mem_Ici, mem_Ici]
   omega
 
+/-- Suppose that `αᵢ` is negative on `f(-A)`, and let `g` be an automorphism of the root pairing.
+Then the levels of `α_{g i}` on `g f(-A)` are levels of `α_{g i}` on the base alcove itself: the
+root group of `α_{g i}` meets `(g f) I (g f)⁻¹` inside `I`. -/
+theorem affineRootLevels_coweightAffineHom_mul_subset
+    (hneg : ∀ x ∈ fundamentalAlcove P b, P.root' i (f (-x)) < 0) (g : P.Aut) :
+    b.affineRootLevels (g.indexEquiv i) (P.coweightAffineHom g * f) ⊆
+      b.affineRootLevels (g.indexEquiv i) 1 := by
+  rw [affineRootLevels_coweightAffineHom_mul]
+  refine (affineRootLevels_subset_Ici (c := 1) (by simpa using hneg)).trans ?_
+  by_cases hi : b.IsPos (g.indexEquiv i)
+  · rw [affineRootLevels_one_of_isPos hi]
+  · rw [affineRootLevels_one_of_not_isPos hi]
+    exact Ici_subset_Ici.2 zero_le_one
+
 /-- Passing to the opposite root reverses inclusions between levels. So `U_α ∩ f I f⁻¹ ⊆ U_α ∩ I`
 exactly when `U_{-α} ∩ I ⊆ U_{-α} ∩ f I f⁻¹`. -/
 theorem affineRootLevels_reflectionPerm_self_subset_iff (hf : f ∈ P.extendedAffineWeylGroup)
@@ -249,6 +267,46 @@ theorem affineRootLevels_constVAdd_mul_subset_iff (hf : f ∈ P.extendedAffineWe
   simp only [subset_def, mem_affineRootLevels_constVAdd_mul b f hn, hm, mem_Ici, hn,
     Int.cast_nonpos]
   exact ⟨fun h ↦ by linarith [h (m - n) (by omega)], fun h k hk ↦ by omega⟩
+
+/-- **The element `t_{-λ} y` maps the base alcove into the antidominant chamber** exactly when `λ`
+is dominant and not orthogonal to any positive root made negative by `y⁻¹`. -/
+theorem forall_root'_constVAdd_neg_mul_coweightAffineHom_apply_neg_neg_iff
+    {lam : N} {y : P.weylGroup} (hlam : lam ∈ P.coweightLattice) :
+    (∀ i, b.IsPos i → ∀ v ∈ fundamentalAlcove P b,
+        P.root' i ((AffineEquiv.constVAdd R N (-lam) * P.coweightAffineHom y) (-v)) < 0) ↔
+      lam ∈ dominantChamber P.flip b.flip ∧ ∀ i ∈ inversions P b y⁻¹, P.root' i lam ≠ 0 := by
+  have hval (i : ι) (v : N) :
+      P.root' i ((AffineEquiv.constVAdd R N (-lam) * P.coweightAffineHom y) (-v)) =
+        -P.root' i lam - P.root' (P.weylGroupToPerm y⁻¹ i) v := by
+    obtain ⟨j, rfl⟩ := (P.weylGroupToPerm y).surjective i
+    simp [Equiv.root'_coweightEquiv_symm_apply, sub_eq_add_neg]
+  obtain ⟨v₀, hv₀⟩ := fundamentalAlcove_nonempty b
+  simp only [hval, mem_dominantChamber_iff_forall_mem_posRoots, mem_inversions, posRoots_flip,
+    mem_posRoots]
+  constructor
+  · intro h
+    refine ⟨fun i hi ↦ ?_, fun i hi hlam0 ↦ ?_⟩
+    · obtain ⟨n, hn⟩ := P.mem_coweightLattice.1 hlam i
+      have hlt := h i hi v₀ hv₀
+      have hlt' := root'_lt_one_of_mem_fundamentalAlcove hv₀ (P.weylGroupToPerm y⁻¹ i)
+      rw [← P.flip.flip_root', P.flip_flip, hn]
+      rw [hn] at hlt
+      have : (-1 : R) < n := by linarith
+      have : -1 < n := by exact_mod_cast this
+      exact_mod_cast (show 0 ≤ n by omega)
+    · have hlt := h i hi.1 v₀ hv₀
+      have := root'_neg_of_not_isPos ((mem_fundamentalAlcove P b).1 hv₀).1 hi.2
+      linarith
+  · rintro ⟨hdom, hne⟩ i hi v hv
+    have hnonneg : 0 ≤ P.root' i lam := hdom i hi
+    by_cases hyi : b.IsPos (P.weylGroupToPerm y⁻¹ i)
+    · linarith [root'_pos_of_isPos ((mem_fundamentalAlcove P b).1 hv).1 hyi]
+    · -- The value of `αᵢ` at `lam` is a nonzero natural number, so it is at least `1`.
+      obtain ⟨n, hn⟩ := P.mem_coweightLattice.1 hlam i
+      have hpos := lt_of_le_of_ne hnonneg (hne i ⟨hi, hyi⟩).symm
+      rw [hn] at hpos ⊢
+      have : (1 : R) ≤ n := by exact_mod_cast hpos
+      linarith [neg_one_lt_root'_of_mem_fundamentalAlcove hv (P.weylGroupToPerm y⁻¹ i)]
 
 end Field
 

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
@@ -47,10 +46,7 @@ The main points are:
   minimal representatives of the cosets `W_J w` sends `ℓ(w)` to `dim G / P_J - ℓ(w)`
   (`TauCeti.length_mul_mul_longestElement_add_length`).
 * A based automorphism `δ` carries the roots of `M_J` and of the unipotent radical of `P_J` to those
-  for `δ J` (`TauCeti.indexEquiv_mem_leviRoots_iff`, `TauCeti.indexEquiv_mem_unipotentRoots_iff`),
-  and conjugation by it is the diagram automorphism of the Weyl group given by the permutation of
-  the simple roots (`TauCeti.conjWeylGroup_eq_diagramAut`). So it carries `W_J` onto `W_{δ J}`, by
-  `CoxeterSystem.map_parabolic_diagramAut`.
+  for `δ J` (`TauCeti.indexEquiv_mem_leviRoots_iff`, `TauCeti.indexEquiv_mem_unipotentRoots_iff`).
 
 ## Main definitions
 
@@ -359,20 +355,9 @@ theorem indexEquiv_mem_unipotentRoots_iff [CharZero R] (hδ : δ ∈ b.basedAut)
     δ.indexEquiv i ∈ unipotentRoots P b
         (b.supportPerm (Base.mem_basedAut_iff_forall_mem_support.1 hδ) '' J) ↔
       i ∈ unipotentRoots P b J := by
-  have hpos : δ.indexEquiv i ∈ posRoots P b ↔ i ∈ posRoots P b := by
-    conv_lhs => rw [← Base.image_posRoots_of_mem_basedAut hδ, δ.indexEquiv.injective.mem_set_image]
-  rw [mem_unipotentRoots, mem_unipotentRoots, ← mem_posRoots, ← mem_posRoots, hpos,
+  rw [mem_unipotentRoots, mem_unipotentRoots,
+    b.isPos_indexEquiv_iff (Base.mem_basedAut_iff_forall_mem_support.1 hδ),
     indexEquiv_mem_leviRoots_iff (J := J) (by simp only [image_image, Base.coe_supportPerm_apply])]
-
-/-- **Conjugation by a based automorphism `δ` is a diagram automorphism of the Weyl group**: it is
-the automorphism of the Coxeter system induced by the permutation of the simple roots by `δ`. -/
-theorem conjWeylGroup_eq_diagramAut [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
-    [P.IsReduced] (δ : b.basedAut) :
-    b.conjWeylGroup δ = (weylCoxeterSystem P b).diagramAut
-      (b.supportPerm (Base.mem_basedAut_iff_forall_mem_support.1 δ.property))
-      (coxeterMatrixOfBase_supportPerm P b _) :=
-  MulEquiv.toMonoidHom_injective <|
-    (weylCoxeterSystem P b).eq_diagramAut_of_forall_apply_simple_eq _ _ _ fun i ↦ by simp
 
 end BasedAut
 
