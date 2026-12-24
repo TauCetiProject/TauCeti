@@ -30,9 +30,7 @@ noncomputable example {A B : Type u} [CommRing A] [CommRing B]
   haveI := (RingHom.fst A B).full_restrictScalars Prod.fst_surjective
   restrictScalarsDerivedTensorIso _ <| by
     let _ := (RingHom.fst A B).toAlgebra
-    have : IsLocalization.Away ((1, 0) : A × B) A :=
-      IsLocalization.away_of_isIdempotentElem_of_mul (by simp [IsIdempotentElem])
-        (fun x y ↦ by simp [RingHom.algebraMap_toAlgebra, Prod.ext_iff]) Prod.fst_surjective
+    have : IsLocalization.Away ((1, 0) : A × B) A := IsLocalization.away_fst
     exact RingHom.Flat.holdsForLocalizationAway A ((1, 0) : A × B)
 
 end TauCeti.Examples
