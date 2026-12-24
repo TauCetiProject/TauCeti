@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Additive.Energy
-public import TauCeti.MeasureTheory.Group.Convolution.Comparison
+public import TauCeti.MeasureTheory.Group.Convolution.Indicator
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
 import TauCeti.MeasureTheory.MeasurableSpace.TypeTags
 
 /-!
-# Convolutions of indicators and energy
+# Multiplicative and additive energy with respect to a measure
 
 For measurable sets `A` and `B` in a group with a left-invariant measure `μ`, the convolution of
 their indicators is `x ↦ μ.real (A ∩ x • B⁻¹)`, the measure of the set of `a ∈ A` with
-`a⁻¹ * x ∈ B`. It is supported in `A * B`, and its integral is `μ.real A * μ.real B`. The
+`a⁻¹ * x ∈ B` (`TauCeti.MeasureTheory.Group.Convolution.Indicator`). The
 **multiplicative energy** `μ.mulEnergy A B` is the integral of its squared absolute value. For the
 counting measure and finite sets it is Mathlib's `Finset.mulEnergy`. The Cauchy–Schwarz inequality
 on `A * B` gives `μ.real A ^ 2 * μ.real B ^ 2 ≤ μ.mulEnergy A B * μ (A * B)`, so sets with small
@@ -32,7 +33,7 @@ which its properties are proved.
 
 The energies are Bochner integrals, so they are `0` by convention when the convolution of the
 indicators is not square-integrable. For sets of finite measure it is square-integrable, being
-integrable and bounded by `μ.real A`.
+integrable and bounded by `μ.real A` (`MeasureTheory.memLp_two_mconvolution_indicator`).
 
 ## Main definitions
 
@@ -41,11 +42,6 @@ integrable and bounded by `μ.real A`.
 
 ## Main results
 
-* `MeasureTheory.mconvolution_indicator_apply`: `(1_A ⋆ₘ[μ] 1_B) x = μ.real (A ∩ x • B⁻¹)`.
-* `MeasureTheory.support_mconvolution_indicator_subset`: the support of `1_A ⋆ₘ[μ] 1_B` is
-  contained in `A * B`.
-* `MeasureTheory.lintegral_measure_inter_smul_inv`: `∫⁻ x, μ (A ∩ x • B⁻¹) ∂μ = μ A * μ B`.
-* `MeasureTheory.integral_mconvolution_indicator`: `∫ 1_A ⋆ₘ[μ] 1_B = μ.real A * μ.real B`.
 * `MeasureTheory.mulEnergy_eq_integral_measureReal_sq`: the energy is
   `∫ x, μ.real (A ∩ x • B⁻¹) ^ 2 ∂μ`.
 * `MeasureTheory.mulEnergy_inv_inv`: `μ.mulEnergy B⁻¹ A⁻¹ = μ.mulEnergy A B`.
@@ -55,7 +51,7 @@ integrable and bounded by `μ.real A`.
   Cauchy–Schwarz lower bound, with the outer measure of `A * B` in `ℝ≥0∞` and in `ℝ`.
 * `MeasureTheory.mulEnergy_count`: for the counting measure the energy is `Finset.mulEnergy`.
 
-The additive counterparts are named with `convolution` and `addEnergy`.
+The additive counterparts are named with `addEnergy`.
 -/
 
 public section
@@ -64,7 +60,7 @@ open scoped Pointwise ENNReal
 
 namespace MeasureTheory
 
-open Measure
+open Measure TauCeti
 
 /-! ### Definitions -/
 
@@ -149,18 +145,6 @@ private theorem indicator_inv_one (A : Set G) :
   ext y
   by_cases h : y⁻¹ ∈ A <;> simp [h]
 
-omit mG in
-/-- The indicator of `x • B⁻¹` at `y` is the indicator of `B` at `y⁻¹ * x`. -/
-private theorem indicator_smul_inv_one {R : Type*} [Zero R] [One R] (B : Set G) (x y : G) :
-    (x • B⁻¹).indicator (1 : G → R) y = B.indicator 1 (y⁻¹ * x) := by
-  by_cases h : y⁻¹ * x ∈ B <;> simp [h, Set.mem_smul_set_iff_inv_smul_mem]
-
-/-- The support of the convolution of the indicators of `A` and `B` is contained in `A * B`. -/
-theorem support_mconvolution_indicator_subset :
-    Function.support (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) ⊆ A * B :=
-  (support_mconvolution_subset _ _).trans
-    (Set.mul_subset_mul Set.support_indicator_subset Set.support_indicator_subset)
-
 /-- **Energy for the counting measure.** On finite sets the multiplicative energy with respect to
 the counting measure is `Finset.mulEnergy`, the number of quadruples
 `(a₁, a₂, b₁, b₂)` with `a₁ * b₁ = a₂ * b₂`. -/
@@ -198,25 +182,6 @@ theorem mulEnergy_inv_inv [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInv
 
 variable [MeasurableInv G]
 
-/-- The set `x • B⁻¹` is measurable when `B` is. -/
-private theorem measurableSet_smul_inv (hB : MeasurableSet B) (x : G) :
-    MeasurableSet (x • B⁻¹) := by
-  rw [← Set.preimage_smul_inv]
-  exact measurable_const_mul x⁻¹ hB.inv
-
-/-- The convolution of the indicators of two measurable sets at `x` is the measure of
-`A ∩ x • B⁻¹`, read in the scalar field. -/
-@[simp]
-theorem mconvolution_indicator_apply (hA : MeasurableSet A) (hB : MeasurableSet B) (x : G) :
-    (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) x = (μ.real (A ∩ x • B⁻¹) : 𝕜) := by
-  have h : (fun y ↦ A.indicator (1 : G → 𝕜) y * B.indicator 1 (y⁻¹ * x)) =
-      (A ∩ x • B⁻¹).indicator 1 := by
-    ext y
-    rw [Set.inter_indicator_one, Pi.mul_apply, indicator_smul_inv_one]
-  rw [mconvolution_def, h, Pi.one_def,
-    integral_indicator_const _ (hA.inter (measurableSet_smul_inv hB x)),
-    RCLike.real_smul_eq_coe_mul, mul_one]
-
 /-- The multiplicative energy is the integral of the squared measure of `A ∩ x • B⁻¹`. -/
 theorem mulEnergy_eq_integral_measureReal_sq (hA : MeasurableSet A) (hB : MeasurableSet B) :
     μ.mulEnergy A B = ∫ x, μ.real (A ∩ x • B⁻¹) ^ 2 ∂μ := by
@@ -226,61 +191,7 @@ end MeasurableMul
 
 variable [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ]
 
-/-- The measure of `A ∩ x • B⁻¹` is a measurable function of `x`. -/
-theorem measurable_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
-    Measurable fun x : G ↦ μ (A ∩ x • B⁻¹) := by
-  have h : MeasurableSet {p : G × G | p.2 ∈ A ∧ p.2⁻¹ * p.1 ∈ B} :=
-    (measurable_snd hA).inter ((by fun_prop : Measurable fun p : G × G ↦ p.2⁻¹ * p.1) hB)
-  convert measurable_measure_prodMk_left (ν := μ) h using 3 with x
-  ext y
-  simp [Set.mem_smul_set_iff_inv_smul_mem]
-
 variable [μ.IsMulLeftInvariant]
-
-/-- **The total mass of a convolution of indicators**, in `ℝ≥0∞`: the integral of
-`x ↦ μ (A ∩ x • B⁻¹)` is `μ A * μ B`, also when these are infinite. -/
-theorem lintegral_measure_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B) :
-    ∫⁻ x, μ (A ∩ x • B⁻¹) ∂μ = μ A * μ B := by
-  have hF : Measurable fun p : G × G ↦ A.indicator (1 : G → ℝ≥0∞) p.2 *
-      B.indicator 1 (p.2⁻¹ * p.1) :=
-    ((measurable_one.indicator hA).comp measurable_snd).mul
-      ((measurable_one.indicator hB).comp (by fun_prop))
-  calc ∫⁻ x, μ (A ∩ x • B⁻¹) ∂μ
-      = ∫⁻ x, ∫⁻ y, A.indicator (1 : G → ℝ≥0∞) y * B.indicator 1 (y⁻¹ * x) ∂μ ∂μ := by
-        refine lintegral_congr fun x ↦ ?_
-        rw [← lintegral_indicator_one (hA.inter (measurableSet_smul_inv hB x))]
-        refine lintegral_congr fun y ↦ ?_
-        rw [Set.inter_indicator_one, Pi.mul_apply, indicator_smul_inv_one]
-    _ = ∫⁻ y, A.indicator (1 : G → ℝ≥0∞) y * μ B ∂μ := by
-        rw [lintegral_lintegral_swap hF.aemeasurable]
-        refine lintegral_congr fun y ↦ ?_
-        have hBy : Measurable fun x ↦ B.indicator (1 : G → ℝ≥0∞) (y⁻¹ * x) :=
-          (measurable_one.indicator hB).comp (measurable_const_mul _)
-        rw [lintegral_const_mul _ hBy,
-          lintegral_mul_left_eq_self (μ := μ) (B.indicator (1 : G → ℝ≥0∞)) y⁻¹,
-          lintegral_indicator_one hB]
-    _ = μ A * μ B := by
-        rw [lintegral_mul_const _ (measurable_one.indicator hA), lintegral_indicator_one hA]
-
-/-- The convolution of the indicators of two measurable sets of finite measure is integrable. -/
-theorem integrable_mconvolution_indicator (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) :
-    Integrable (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) μ :=
-  ((integrableOn_const hAfin).integrable_indicator hA).mconvolution
-    ((integrableOn_const hBfin).integrable_indicator hB)
-
-/-- The integral of the convolution of the indicators of `A` and `B` is `μ.real A * μ.real B`,
-for `A` of finite measure. When `μ B = ∞` both sides are zero. -/
-theorem integral_mconvolution_indicator (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (hAfin : μ A ≠ ∞) :
-    ∫ x, (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) x ∂μ = (μ.real A * μ.real B : 𝕜) := by
-  simp_rw [mconvolution_indicator_apply 𝕜 hA hB]
-  rw [integral_ofReal, ← RCLike.ofReal_mul]
-  congr 1
-  simp_rw [measureReal_def]
-  rw [integral_toReal (measurable_measure_inter_smul_inv hA hB).aemeasurable
-    (.of_forall fun x ↦ (measure_mono Set.inter_subset_left).trans_lt hAfin.lt_top),
-    lintegral_measure_inter_smul_inv hA hB, ENNReal.toReal_mul]
 
 omit [μ.IsMulLeftInvariant] in
 /-- For `A` of finite measure, the energy is the lower integral of `μ (A ∩ x • B⁻¹) ^ 2`, read in
@@ -348,30 +259,12 @@ end Group
 
 section AddCommGroup
 
--- Use Mathlib's σ-algebra on `Multiplicative G`, the one of `mconvolution_map_ofAdd_apply`.
+-- Use Mathlib's σ-algebra on `Multiplicative G`, the one of
+-- `convolution_indicator_eq_mconvolution`.
 attribute [-instance] TauCeti.instMeasurableSpaceMultiplicative
 
 variable {G : Type*} (𝕜 : Type*) {mG : MeasurableSpace G} [RCLike 𝕜] [AddCommGroup G]
   {μ : Measure G} {A B : Set G}
-
-omit [AddCommGroup G] in
-/-- `Multiplicative.ofAdd` is a measurable embedding. -/
-private theorem measurableEmbedding_ofAdd :
-    MeasurableEmbedding (Multiplicative.ofAdd : G → Multiplicative G) :=
-  MeasurableEquiv.multiplicative.measurableEmbedding
-
-/-- The convolution of two indicators on `G` is the convolution of the indicators of the
-corresponding subsets of `Multiplicative G`. -/
-private theorem convolution_indicator_eq_mconvolution (x : G) :
-    convolution (A.indicator (1 : G → 𝕜)) (B.indicator 1) (ContinuousLinearMap.mul 𝕜 𝕜) μ x =
-      ((Multiplicative.toAdd ⁻¹' A).indicator (1 : Multiplicative G → 𝕜)
-        ⋆ₘ[μ.map Multiplicative.ofAdd] (Multiplicative.toAdd ⁻¹' B).indicator 1)
-          (Multiplicative.ofAdd x) := by
-  have h (S : Set G) : (Multiplicative.toAdd ⁻¹' S).indicator (1 : Multiplicative G → 𝕜) =
-      S.indicator 1 ∘ Multiplicative.toAdd := by
-    ext y
-    by_cases hy : y.toAdd ∈ S <;> simp [hy]
-  rw [h, h, mconvolution_map_ofAdd_apply]
 
 /-- The additive energy of `A` and `B` is the multiplicative energy of the corresponding subsets of
 `Multiplicative G`, for the image of the measure under `Multiplicative.ofAdd`. -/
@@ -381,48 +274,14 @@ theorem addEnergy_eq_mulEnergy_map (μ : Measure G) (A B : Set G) :
   simp_rw [addEnergy_def, mulEnergy_def, convolution_indicator_eq_mconvolution]
   rw [measurableEmbedding_ofAdd.integral_map]
 
-omit [AddCommGroup G] in
-/-- The image of `μ` under `Multiplicative.ofAdd` gives the subset of `Multiplicative G`
-corresponding to `S` the measure of `S`. -/
-private theorem map_ofAdd_preimage_toAdd (μ : Measure G) (S : Set G) :
-    μ.map Multiplicative.ofAdd (Multiplicative.toAdd ⁻¹' S) = μ S :=
-  measurableEmbedding_ofAdd.map_apply μ _
-
-omit [AddCommGroup G] in
-/-- The real-valued form of `map_ofAdd_preimage_toAdd`. -/
-private theorem measureReal_map_ofAdd_preimage_toAdd (μ : Measure G) (S : Set G) :
-    (μ.map Multiplicative.ofAdd).real (Multiplicative.toAdd ⁻¹' S) = μ.real S := by
-  rw [measureReal_def, map_ofAdd_preimage_toAdd, measureReal_def]
-
-/-- Products of subsets of `Multiplicative G` correspond to sums of subsets of `G`. -/
-private theorem preimage_toAdd_mul (A B : Set G) :
-    Multiplicative.toAdd ⁻¹' A * Multiplicative.toAdd ⁻¹' B = Multiplicative.toAdd ⁻¹' (A + B) := by
-  ext x
-  constructor
-  · rintro ⟨a, ha, b, hb, rfl⟩
-    exact ⟨a.toAdd, ha, b.toAdd, hb, (toAdd_mul a b).symm⟩
-  · rintro ⟨a, ha, b, hb, h⟩
-    exact ⟨.ofAdd a, ha, .ofAdd b, hb, congrArg Multiplicative.ofAdd h⟩
-
-/-- The support of the additive convolution of the indicators of `A` and `B` is contained in
-`A + B`. -/
-theorem support_convolution_indicator_subset :
-    Function.support (convolution (A.indicator (1 : G → 𝕜)) (B.indicator 1)
-      (ContinuousLinearMap.mul 𝕜 𝕜) μ) ⊆ A + B :=
-  (support_convolution_subset _).trans
-    (Set.add_subset_add Set.support_indicator_subset Set.support_indicator_subset)
-
 /-- **Energy for the counting measure.** On finite sets the additive energy with respect to the
 counting measure is `Finset.addEnergy`, the number of quadruples `(a₁, a₂, b₁, b₂)` with
 `a₁ + b₁ = a₂ + b₂`. -/
 @[simp]
 theorem addEnergy_count [MeasurableSingletonClass G] [DecidableEq G] (A B : Finset G) :
     (count : Measure G).addEnergy A B = A.addEnergy B := by
-  have hcount : (count : Measure G).map Multiplicative.ofAdd = count := by
-    ext S hS
-    rw [measurableEmbedding_ofAdd.map_apply, count_apply hS,
-      count_apply (measurable_ofAdd hS)]
-    exact congrArg _ (Set.encard_preimage_of_bijective Multiplicative.ofAdd.bijective S)
+  have hcount : (count : Measure G).map Multiplicative.ofAdd = count :=
+    (measurePreserving_count measurable_ofAdd Multiplicative.ofAdd.bijective).map_eq
   have hpre (S : Finset G) : Multiplicative.toAdd ⁻¹' (S : Set G) =
       (S.map Multiplicative.ofAdd.toEmbedding : Finset (Multiplicative G)) := by
     ext x
@@ -435,19 +294,6 @@ theorem addEnergy_count [MeasurableSingletonClass G] [DecidableEq G] (A B : Fins
 section MeasurableAdd
 
 variable [MeasurableAdd G] [MeasurableNeg G]
-
-/-- The additive convolution of the indicators of two measurable sets at `x` is the measure of
-`A ∩ (x +ᵥ -B)`, read in the scalar field. -/
-@[simp]
-theorem convolution_indicator_apply (hA : MeasurableSet A) (hB : MeasurableSet B) (x : G) :
-    convolution (A.indicator (1 : G → 𝕜)) (B.indicator 1) (ContinuousLinearMap.mul 𝕜 𝕜) μ x =
-      (μ.real (A ∩ (x +ᵥ -B)) : 𝕜) := by
-  have hset : Multiplicative.toAdd ⁻¹' (A ∩ (x +ᵥ -B)) =
-      Multiplicative.toAdd ⁻¹' A ∩ Multiplicative.ofAdd x • (Multiplicative.toAdd ⁻¹' B)⁻¹ := by
-    ext y
-    simp [Set.mem_smul_set_iff_inv_smul_mem, Set.mem_vadd_set_iff_neg_vadd_mem]
-  rw [convolution_indicator_eq_mconvolution, mconvolution_indicator_apply 𝕜 (measurable_toAdd hA)
-    (measurable_toAdd hB), ← measureReal_map_ofAdd_preimage_toAdd μ, hset]
 
 /-- The additive energy is the integral of the squared measure of `A ∩ (x +ᵥ -B)`. -/
 theorem addEnergy_eq_integral_measureReal_sq (hA : MeasurableSet A) (hB : MeasurableSet B) :
@@ -469,18 +315,6 @@ end MeasurableAdd
 
 variable [MeasurableAdd₂ G] [MeasurableNeg G] [SFinite μ] [μ.IsAddLeftInvariant]
 
-/-- The integral of the additive convolution of the indicators of `A` and `B` is
-`μ.real A * μ.real B`, for `A` of finite measure. When `μ B = ∞` both sides are zero. -/
-theorem integral_convolution_indicator (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (hAfin : μ A ≠ ∞) :
-    ∫ x, convolution (A.indicator (1 : G → 𝕜)) (B.indicator 1) (ContinuousLinearMap.mul 𝕜 𝕜) μ x
-      ∂μ = (μ.real A * μ.real B : 𝕜) := by
-  simp_rw [convolution_indicator_eq_mconvolution]
-  rw [← measureReal_map_ofAdd_preimage_toAdd μ A, ← measureReal_map_ofAdd_preimage_toAdd μ B,
-    ← integral_mconvolution_indicator 𝕜 (measurable_toAdd hA) (measurable_toAdd hB)
-      (by rwa [map_ofAdd_preimage_toAdd]),
-    measurableEmbedding_ofAdd.integral_map]
-
 /-- **The trivial upper bound on the additive energy** of two measurable sets of finite measure. -/
 theorem addEnergy_le_measureReal_sq_mul_measureReal (hA : MeasurableSet A) (hB : MeasurableSet B)
     (hAfin : μ A ≠ ∞) (hBfin : μ B ≠ ∞) : μ.addEnergy A B ≤ μ.real A ^ 2 * μ.real B := by
@@ -495,7 +329,7 @@ theorem le_addEnergy_mul_measure (hA : MeasurableSet A) (hB : MeasurableSet B) :
     ENNReal.ofReal (μ.real A ^ 2 * μ.real B ^ 2) ≤
       ENNReal.ofReal (μ.addEnergy A B) * μ (A + B) := by
   simpa only [addEnergy_eq_mulEnergy_map, measureReal_map_ofAdd_preimage_toAdd,
-    preimage_toAdd_mul, map_ofAdd_preimage_toAdd] using
+    ← toAdd_preimage_add, map_ofAdd_preimage_toAdd] using
     le_mulEnergy_mul_measure (μ := μ.map Multiplicative.ofAdd) (measurable_toAdd hA)
       (measurable_toAdd hB)
 
@@ -504,9 +338,9 @@ outer measure. -/
 theorem le_addEnergy_mul_measureReal (hA : MeasurableSet A) (hB : MeasurableSet B)
     (hABfin : μ (A + B) ≠ ∞) :
     μ.real A ^ 2 * μ.real B ^ 2 ≤ μ.addEnergy A B * μ.real (A + B) := by
-  rw [← map_ofAdd_preimage_toAdd μ, ← preimage_toAdd_mul] at hABfin
+  rw [← map_ofAdd_preimage_toAdd μ, toAdd_preimage_add] at hABfin
   simpa only [addEnergy_eq_mulEnergy_map, measureReal_map_ofAdd_preimage_toAdd,
-    preimage_toAdd_mul] using
+    ← toAdd_preimage_add] using
     le_mulEnergy_mul_measureReal (measurable_toAdd hA) (measurable_toAdd hB) hABfin
 
 end AddCommGroup
