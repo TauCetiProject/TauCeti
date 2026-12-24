@@ -221,6 +221,20 @@ lemma obj₀EquivCoCartesianFunctor_coe (v : (coCartesianFunctors i a : SSet) _�
     -- `toCoCartesianFunctors` only forgets the membership proof of the prescribed restriction.
     rfl)
 
+/-- On vertices, evaluation on the fibres over `b` is the map of fibres induced by the coCartesian
+functor of the vertex. -/
+lemma ihomObj₀Equiv_toCoCartesianFunctors_evalFiber_app (b : B _⦋0⦌)
+    (v : (coCartesianFunctors i a : SSet) _⦋0⦌) :
+    ihomObj₀Equiv _ _ ((toCoCartesianFunctors i a ≫ (SSet.coCartesianFunctors p q).ι ≫
+        ihomOver.evalFiber p q b).app _ v) =
+      (obj₀EquivCoCartesianFunctor i a v).val.fiberMap b := by
+  rw [obj₀EquivCoCartesianFunctor_coe, NatTrans.comp_app, NatTrans.comp_app,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, ihomOver.ihomObj₀Equiv_evalFiber_app]
+  simp only [CoCartesianFunctor.fiberMap,
+    SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor_apply_hom, Subfunctor.ι_app]
+  -- The inclusion of a subcomplex evaluates a simplex to its underlying simplex.
+  rfl
+
 /-- A vertex is determined by its coCartesian functor. -/
 @[simp]
 lemma obj₀EquivCoCartesianFunctor_symm_apply
