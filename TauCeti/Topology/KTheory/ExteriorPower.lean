@@ -47,6 +47,8 @@ nontrivially normed field, so the operations are defined on real and on complex 
 
 ## Main results
 
+* `TauCeti.TopologicalKZero.of_exteriorPower_zero` and
+  `TauCeti.TopologicalKZero.of_exteriorPower_one`: `[⋀⁰ E] = 1` and `[⋀¹ E] = [E]`.
 * `TauCeti.TopologicalKZero.exteriorLambda_lambda_of`: `λⁿ [E] = [⋀ⁿ E]`.
 * `TauCeti.TopologicalKZero.eq_exteriorLambda`: this determines the pre-λ structure.
 * `TauCeti.TopologicalKZero.exteriorLambda_lambda_of_eq_zero_of_rank_lt`: `λⁿ [E] = 0` when
@@ -76,6 +78,21 @@ variable (𝕜 : Type v) [NontriviallyNormedField 𝕜] (X : Type u) [Topologica
 /-! ### The operations -/
 
 variable {𝕜 X} in
+/-- The class of the zeroth exterior power is `1`. -/
+@[simp]
+theorem of_exteriorPower_zero (A : FiniteRankAtlas 𝕜 X) :
+    (SplitK0.of ((CoordinateFunctor.exteriorPower 𝕜 0).mapAtlas A) : TopologicalKZero 𝕜 X) = 1 :=
+  (SplitK0.of_congr (exteriorPowerZeroIso A)).trans SplitK0.one_def.symm
+
+variable {𝕜 X} in
+/-- The class of the first exterior power is the class of the bundle. -/
+@[simp]
+theorem of_exteriorPower_one (A : FiniteRankAtlas 𝕜 X) :
+    (SplitK0.of ((CoordinateFunctor.exteriorPower 𝕜 1).mapAtlas A) : TopologicalKZero 𝕜 X) =
+      SplitK0.of A :=
+  SplitK0.of_congr (exteriorPowerOneIso A)
+
+variable {𝕜 X} in
 /-- The sum formula: `[⋀ⁿ (E ⊕ F)] = ∑ i + j = n, [⋀ⁱ E] [⋀ʲ F]`. -/
 theorem of_exteriorPower_whitneySum (n : ℕ) (A D : FiniteRankAtlas 𝕜 X) :
     (SplitK0.of ((CoordinateFunctor.exteriorPower 𝕜 n).mapAtlas (whitneySum A D)) :
@@ -96,8 +113,7 @@ noncomputable def exteriorLambda : PreLambdaStructure (TopologicalKZero 𝕜 X) 
   SplitK0.preLambda (fun n A ↦ SplitK0.of ((CoordinateFunctor.exteriorPower 𝕜 n).mapAtlas A))
     (fun n _ _ e ↦ SplitK0.of_congr
       (((CoordinateFunctor.exteriorPower 𝕜 n).atlasFunctor X).mapIso e))
-    (fun A ↦ (SplitK0.of_congr (exteriorPowerZeroIso A)).trans SplitK0.one_def.symm)
-    (fun A ↦ SplitK0.of_congr (exteriorPowerOneIso A))
+    of_exteriorPower_zero of_exteriorPower_one
     fun n A D ↦ (SplitK0.of_congr (((CoordinateFunctor.exteriorPower 𝕜 n).atlasFunctor X).mapIso
       (biprodIsoWhitneySum A D))).trans (of_exteriorPower_whitneySum n A D)
 

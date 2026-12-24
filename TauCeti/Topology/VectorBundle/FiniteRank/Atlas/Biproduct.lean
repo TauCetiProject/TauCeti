@@ -9,6 +9,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Combine
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Trivial
 public import TauCeti.Topology.Algebra.Module.Equiv.Fin
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.Topology.LocallyConstant.Fiber
 import Mathlib.Logic.Equiv.Fin.Basic
@@ -39,9 +40,7 @@ From this criterion we obtain:
   `HasBinaryBiproducts (FiniteRankAtlas 𝕜 X)` and `HasFiniteBiproducts (FiniteRankAtlas 𝕜 X)`,
   the comparison `biprodIsoWhitneySum` of the chosen biproduct with the Whitney sum, and rank
   additivity `rank_biprod` and `rank_biproduct`;
-* the identification of the fibres of a finite biproduct with the products of the fibres of its
-  summands (`bijective_fiberMap_biproduct_π`), and the recognition of finite biproducts on fibres
-  (`isIso_biproductDesc_of_bijective`);
+* the recognition of finite biproducts on fibres (`isIso_biproductDesc_of_bijective`);
 * concrete pairing, copairing, functoriality, symmetry, associativity, unit, and trivial-atlas sum
   isomorphisms (`whitneyLift`, `whitneyDesc`, `whitneyMap`, `whitneyMapIso`, `whitneyCommIso`,
   `whitneyAssocIso`, `whitneyZeroLeftIso`, `whitneyZeroRightIso`, `trivialAddIso`);
@@ -501,22 +500,6 @@ noncomputable def biprodIsoWhitneySum (A D : FiniteRankAtlas 𝕜 X) :
           (fun k hk => ⟨⟨k, (Finset.mem_erase.1 hk).1⟩, Finset.mem_univ _, rfl⟩)
           (fun _ _ => rfl)
 
-/-- The projections of a finite biproduct identify its fibres with the products of the fibres of the
-summands. -/
-theorem bijective_fiberMap_biproduct_π {J : Type*} [Finite J] (F : J → FiniteRankAtlas 𝕜 X)
-    (x : X) :
-    Function.Bijective fun (v : (⨁ F).Fiber x) j ↦ (biproduct.π F j).fiberMap x v := by
-  classical
-  have := Fintype.ofFinite J
-  refine Function.bijective_iff_has_inverse.2
-    ⟨fun w ↦ ∑ j, (biproduct.ι F j).fiberMap x (w j), fun v ↦ ?_, fun w ↦ funext fun k ↦ ?_⟩
-  · simpa [-biproduct.total] using LinearMap.congr_fun (congrArg (fun g ↦ g.fiberMap x)
-      (biproduct.total (f := F))) v
-  · have h (j) : (biproduct.π F k).fiberMap x ((biproduct.ι F j).fiberMap x (w j)) =
-        (biproduct.ι F j ≫ biproduct.π F k).fiberMap x (w j) := by simp
-    simp only [map_sum, h]
-    rw [Finset.sum_eq_single k] <;> simp +contextual
-
 /-- **Recognizing finite biproducts on fibres.** Bundle maps `f j : F j ⟶ E` exhibit `E` as the
 biproduct of the `F j` when, on every fibre, each vector of `E` is a sum `∑ j, f j (w j)` for
 exactly one family `w`. -/
@@ -525,7 +508,11 @@ theorem isIso_biproductDesc_of_bijective {J : Type*} [Fintype J] {F : J → Fini
     (hf : ∀ x, Function.Bijective fun w : ∀ j, (F j).Fiber x ↦ ∑ j, (f j).fiberMap x (w j)) :
     IsIso (biproduct.desc f) := by
   refine (isIso_iff_bijective _).2 fun x ↦ ?_
-  convert (hf x).comp (bijective_fiberMap_biproduct_π F x) using 1
+  -- By definition, `fiberFunctor x` sends an atlas to its fibre over `x` and a bundle map to its
+  -- fibre map.
+  have hπ : Function.Bijective fun (v : (⨁ F).Fiber x) j ↦ (biproduct.π F j).fiberMap x v :=
+    (fiberFunctor x).bijective_map_biproduct_π F
+  convert (hf x).comp hπ using 1
   funext v
   simp [biproduct.desc_eq]
 
