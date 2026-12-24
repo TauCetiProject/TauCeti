@@ -79,6 +79,7 @@ noncomputable def lagrangeGoodMatrix (φ : σ → MvPowerSeries σ R) :
   Matrix.of fun i j ↦ (if i = j then 1 else 0) - X j * Ring.inverse (φ i) * pderiv j (φ i)
 
 /-- The entries of the Lagrange–Good matrix. -/
+@[simp]
 theorem lagrangeGoodMatrix_apply (φ : σ → MvPowerSeries σ R) (i j : σ) :
     lagrangeGoodMatrix φ i j =
       (if i = j then 1 else 0) - X j * Ring.inverse (φ i) * pderiv j (φ i) := by
@@ -89,7 +90,7 @@ theorem lagrangeGoodMatrix_apply (φ : σ → MvPowerSeries σ R) (i j : σ) :
 theorem lagrangeGoodMatrix_C (c : σ → R) :
     lagrangeGoodMatrix (fun i ↦ (C (c i) : MvPowerSeries σ R)) = 1 := by
   ext1 i j
-  simp [lagrangeGoodMatrix_apply, Matrix.one_apply]
+  simp [Matrix.one_apply]
 
 /-- The Lagrange–Good matrix commutes with changes of coefficient ring, for series with unit
 constant coefficients. -/
@@ -117,7 +118,7 @@ theorem constantCoeff_det_lagrangeGoodMatrix [Fintype σ] (φ : σ → MvPowerSe
     constantCoeff (lagrangeGoodMatrix φ).det = 1 := by
   have h : constantCoeff.mapMatrix (lagrangeGoodMatrix φ) = 1 := by
     ext i j
-    simp [lagrangeGoodMatrix_apply, Matrix.one_apply, apply_ite constantCoeff]
+    simp [Matrix.one_apply, apply_ite constantCoeff]
   rw [RingHom.map_det, h, Matrix.det_one]
 
 end GoodMatrix
@@ -130,15 +131,6 @@ section ConstantTerm
 private noncomputable abbrev euler (j : σ) :
     Derivation R (MvPowerSeries σ R) (MvPowerSeries σ R) :=
   (X j : MvPowerSeries σ R) • pderiv j
-
-private theorem coeff_euler (j : σ) (f : MvPowerSeries σ R) (n : σ →₀ ℕ) :
-    coeff n (euler j f) = n j * coeff n f := by
-  rw [smul_apply, smul_eq_mul, coeff_X_mul_pderiv]
-
-private theorem euler_comm (i j : σ) (f : MvPowerSeries σ R) :
-    euler i (euler j f) = euler j (euler i f) := by
-  ext n
-  simp only [coeff_euler, mul_left_comm]
 
 variable [DecidableEq σ]
 
@@ -162,7 +154,8 @@ private theorem euler_prod_pow (u : σ → (MvPowerSeries σ R)ˣ) (p : σ →�
   simp only [ofMul_prod, ofMul_pow, map_sum, map_nsmul, Units.coe_prod, Units.val_pow_eq_pow_val,
     smul_eq_mul, nsmul_eq_mul] at h
   rw [← h]
-  simp [lagrangeGoodMatrix_units_apply, mul_sub, sum_sub_distrib]
+  simp_rw [lagrangeGoodMatrix_units_apply]
+  simp [mul_sub, sum_sub_distrib]
 
 /-- Over any commutative ring, `pₖ [Xᵖ] φᵖ det M = 0` for the Lagrange–Good matrix `M` of a family
 of units: by the Piola identity `pₖ φᵖ det M` is the sum over `j` of the series
@@ -177,7 +170,8 @@ private theorem natCast_mul_coeff_prod_pow_mul_det (u : σ → (MvPowerSeries σ
     have hite (c : Prop) [Decidable c] (m : σ) :
         euler m (if c then (1 : MvPowerSeries σ R) else 0) = 0 := by split_ifs <;> simp
     rw [hM, lagrangeGoodMatrix_units_apply, lagrangeGoodMatrix_units_apply, map_sub, map_sub,
-      hite, hite, Derivation.map_logDeriv_comm (euler j) (euler l) (u := u i) (euler_comm j l _)]
+      hite, hite, Derivation.map_logDeriv_comm (euler j) (euler l) (u := u i)
+        (X_mul_pderiv_comm j l _)]
   have hadj (i : σ) : ∑ j, M i j * M.adjugate j k = if i = k then M.det else 0 := by
     rw [← Matrix.mul_apply, Matrix.mul_adjugate, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
       mul_ite, mul_one, mul_zero]
@@ -194,7 +188,8 @@ private theorem natCast_mul_coeff_prod_pow_mul_det (u : σ → (MvPowerSeries σ
     rw [← hP, mul_left_comm (p k : MvPowerSeries σ R), ← hsum, mul_sum, ← sum_sub_distrib]
     exact sum_congr rfl fun j _ ↦ by ring
   have h := congrArg (coeff p) hdiv
-  simp only [map_sum, map_sub, coeff_euler, ← nsmul_eq_mul, map_nsmul] at h ⊢
+  simp only [map_sum, map_sub, smul_apply, smul_eq_mul, coeff_X_mul_pderiv, ← nsmul_eq_mul,
+    map_nsmul] at h ⊢
   exact sub_eq_self.1 h.symm
 
 /-- The constant term identity in positive degrees, for series with constant coefficients `1`.
