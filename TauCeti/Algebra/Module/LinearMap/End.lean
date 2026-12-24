@@ -22,8 +22,6 @@ Supplements to `Mathlib.Algebra.Module.LinearMap.End`.
   function, multiplication by `s`.
 * `DistribSMul.toLinearMap_prod`: the scalar action on `M × N` is the product of the scalar
   actions on `M` and `N`.
-* `DistribSMul.toLinearMap_intCast`: an integer in the acting ring acts as that multiple of the
-  identity.
 * `SMulCommClass.of_compatibleSMul`: a distributive action commuting with the `S`-scalars
   commutes with any action that commutes with every `S`-linear endomorphism.
 * `LinearEquiv.isUnit_apply_one`: a linear automorphism of the free module `A` of rank one sends
@@ -52,13 +50,6 @@ theorem toLinearMap_prod {N : Type*} [AddCommMonoid N] [Module R N] [DistribSMul
     [SMulCommClass S R N] (s : S) :
     toLinearMap R (M × N) s = (toLinearMap R M s).prodMap (toLinearMap R N s) :=
   LinearMap.ext fun _ ↦ Prod.smul_def _ _
-
-/-- An integer in a ring `S` acts on an `S`-module as that multiple of the identity. -/
-@[simp]
-theorem toLinearMap_intCast (R M : Type*) {S : Type*} [Semiring R] [Ring S] [AddCommGroup M]
-    [Module R M] [Module S M] [SMulCommClass S R M] (a : ℤ) :
-    toLinearMap R M (a : S) = a • LinearMap.id :=
-  LinearMap.ext fun x ↦ Int.cast_smul_eq_zsmul S a x
 
 end DistribSMul
 

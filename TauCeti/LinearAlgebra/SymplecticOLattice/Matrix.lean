@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Basic
-import TauCeti.Algebra.Module.LinearMap.End
 
 /-!
 # Matrices of a symplectic `O`-lattice in a basis
@@ -63,7 +62,8 @@ theorem exists_eq_smul_one_of_mem_actionMatrices (hO : Function.Surjective (Int.
     {s : Matrix ι ι ℤ} (hs : s ∈ L.actionMatrices b) : ∃ a : ℤ, s = a • 1 := by
   obtain ⟨x, rfl⟩ := (L.mem_actionMatrices_iff b).mp hs
   obtain ⟨a, rfl⟩ := hO x
-  exact ⟨a, by rw [DistribSMul.toLinearMap_intCast, map_zsmul, LinearMap.toMatrix_id]⟩
+  exact ⟨a, by rw [← Module.toModuleEnd_apply, map_intCast, ← zsmul_one, map_zsmul,
+    LinearMap.toMatrix_one]⟩
 
 /-! ### Change of basis -/
 
