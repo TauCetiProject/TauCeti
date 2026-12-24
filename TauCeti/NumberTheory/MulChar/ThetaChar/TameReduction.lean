@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.MulChar.ThetaChar.MulEquiv
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Evaluating a power of a character on the image of `thetaCharMulEquiv`
@@ -16,17 +17,19 @@ Let `k` be a finite field with `q` elements, `T` a multiplicative character of a
 that is injective on `kˣ`, and `χ` a character of `k`. If `T z` is the `a`-th power of the
 standard primitive `(q ^ f - 1)`-st root of unity in `ℂ` and `z ^ (1 + q + ⋯ + q ^ (f - 1))` is a
 `u ∈ k`, then `T ^ a` takes the value `χ u` at `T.thetaCharMulEquiv hT χ`
-(`MulChar.pow_apply_thetaCharMulEquiv_eq_of_tame_reduction`).
+(`MulChar.pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq`).
 
-`MulChar.pow_apply_thetaCharMulEquiv_eq_of_tame_congruence` derives the hypothesis on `z` from a
-congruence: `z` is the image `φ t` of an integral element `t` under a map `φ` that kills the
-maximal ideal of a valuation subring, and `t ^ (1 + q + ⋯ + q ^ (f - 1))` is congruent to a lift
-of `u` modulo that maximal ideal.
+`MulChar.pow_apply_thetaCharMulEquiv_of_valuation_pow_geom_sum_sub_lt_one` derives the hypothesis
+on `z` from a congruence: `z` is the image `φ t` of an integral element `t` under a map `φ` that
+kills the maximal ideal of a valuation subring, and `t ^ (1 + q + ⋯ + q ^ (f - 1))` is congruent
+to a lift of `u` modulo that maximal ideal.
 
 ## Main results
 
-* `MulChar.pow_apply_thetaCharMulEquiv_eq_of_tame_reduction`
-* `MulChar.pow_apply_thetaCharMulEquiv_eq_of_tame_congruence`
+* `MulChar.pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq`: from
+  `z ^ (1 + q + ⋯ + q ^ (f - 1)) = u`.
+* `MulChar.pow_apply_thetaCharMulEquiv_of_valuation_pow_geom_sum_sub_lt_one`: from a congruence
+  modulo the maximal ideal of a valuation subring.
 
 Adapted from the final character calculation of `New.GaloisRep.IsTameExponent.pow_apply_charName`
 in `src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of the community Riemann Hypothesis
@@ -41,7 +44,7 @@ namespace MulChar
 /-- If `T z` is the `a`-th power of the standard primitive `(q ^ f - 1)`-st root of unity, where
 `q` is the cardinality of `k`, and `z ^ (1 + q + ⋯ + q ^ (f - 1)) = u`, then
 `(T ^ a) (thetaCharMulEquiv χ) = χ u`. -/
-theorem pow_apply_thetaCharMulEquiv_eq_of_tame_reduction
+theorem pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq
     {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K] (T : MulChar K ℂ)
     (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 → x = 1) (χ : MulChar k ℂ)
     {f a : ℕ} (hf : f ≠ 0) {z : K} {u : k}
@@ -53,9 +56,9 @@ theorem pow_apply_thetaCharMulEquiv_eq_of_tame_reduction
   have hsum : Nat.card k ^ f - 1 = (Nat.card k - 1) * ∑ i ∈ Finset.range f, Nat.card k ^ i := by
     rw [mul_comm, geom_sum_mul_of_one_le hq.le]
   let x := T.thetaCharMulEquiv hT χ
-  have hx : algebraMap k K (x : k) ^ (Nat.card k - 1) = 1 := by
-    rw [← Nat.card_units, ← map_pow, ← Units.val_pow_eq_pow_val, pow_card_eq_one', Units.val_one,
-      map_one]
+  have hx : algebraMap k K (x : k) ^ (Nat.card k - 1) = 1 :=
+    ((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
+      (Nat.card_units k) x
   have hpair := T.thetaChar_apply_pow hx hN hsum hz
   rw [hres, T.thetaChar_thetaCharMulEquiv hT χ u] at hpair
   exact hpair.symm
@@ -64,7 +67,7 @@ theorem pow_apply_thetaCharMulEquiv_eq_of_tame_reduction
 valuation subring `A` of `Ω`. If `T (φ t)` is the `a`-th power of the standard primitive
 `(q ^ f - 1)`-st root of unity, and `t ^ (1 + q + ⋯ + q ^ (f - 1)) - x` has valuation `< 1` for an
 `x : R` whose image in `F` is that of `u ∈ k`, then `(T ^ a) (thetaCharMulEquiv χ) = χ u`. -/
-theorem pow_apply_thetaCharMulEquiv_eq_of_tame_congruence
+theorem pow_apply_thetaCharMulEquiv_of_valuation_pow_geom_sum_sub_lt_one
     {R Ω k F : Type*} [CommRing R] [Field Ω] [Algebra R Ω] [Field k] [Finite k]
     [Field F] [Algebra R F] [Algebra k F] {A : ValuationSubring Ω}
     (T : MulChar F ℂ) (hT : ∀ x : kˣ, T (algebraMap k F x) = 1 → x = 1)
@@ -82,6 +85,6 @@ theorem pow_apply_thetaCharMulEquiv_eq_of_tame_congruence
   have hres : φ t ^ m = algebraMap k F u := by
     rw [map_sub, map_pow, φ.commutes, hx, sub_eq_zero] at hz
     exact hz
-  exact T.pow_apply_thetaCharMulEquiv_eq_of_tame_reduction hT χ hf ht hres
+  exact T.pow_apply_thetaCharMulEquiv_of_pow_geom_sum_eq hT χ hf ht hres
 
 end MulChar

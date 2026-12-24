@@ -11,6 +11,16 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.A
 /-!
 # Injectivity and valuation of the geometric Artin symbol at a place
 
+At a place of a number field `K` given by `e : Ω →+* ℚ_pᵃˡᵍ`, the geometric Artin map of the
+completion `K_v`, transported to the decomposition group in `Gal(Ω/K)`, is injective, since the
+local field has characteristic zero. Hence an element whose Artin symbol is the inverse of a
+Frobenius of degree `n` has normalized valuation `n`: equal symbols have equal local preimages.
+
+## Main results
+
+* `TauCeti.PadicAlgCl.injective_geometricArtinMapAt`
+* `TauCeti.PadicAlgCl.normalizedValuation_eq_of_geometricArtinMapAt_eq`
+
 Adapted from `New.IsIwahoriEigen.eq_of_localArtin_eq` in
 `src/Lib/GaloisRep/LocalGlobal/IwahoriCompatibility.lean` of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,

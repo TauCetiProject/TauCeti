@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap.Norm
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Norm
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap.Valuation
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 
@@ -73,6 +73,7 @@ theorem exists_normalizedValuation_eq_and_geometricArtinMapAt_eq_and_normUnits_e
         exact (ValuationSubring.residue_smul_eq_pow_iff A t⁻¹ z _).2
           (ValuationSubring.IsFrob.sub_pow_mem_nonunits (Ω ≃ₐ[F] Ω) A hF z.property))
   refine ⟨y, hy, hyArt, injective_geometricArtinMapAt E e ?_⟩
-  rw [geometricArtinMapAt_norm E F e y t hyArt, ht, hx]
+  rw [geometricArtinMapAt_normUnits E F e y hyArt (g' := s)
+    (by rw [← ht, ValuationSubring.coe_decompositionSubgroupRestrictScalars_apply]), hx]
 
 end TauCeti.PadicAlgCl

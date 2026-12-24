@@ -5,11 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Local.Tame.GeometricArtinMap
+public import TauCeti.NumberTheory.ClassFieldTheory.Local.Tame.Unit
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
 
 /-!
 # Transporting the tame Artin calculation to a place of a number field
+
+Main's tame local calculation describes how the geometric Artin symbol of a unit acts on a
+`(q - 1)`-st root of a uniformizer of a local field. This file restates it at a place of a number
+field `K` given by `e : Ω →+* ℚ_pᵃˡᵍ`: for a `(q - 1)`-st root `z ∈ Ω` of an element of `K` that is
+a uniformizer at the place, the Artin symbol `s` of a unit `u` sends `z` to `ζ z`, where `ζ` is a
+root of unity with `ζ u⁻¹` a principal unit. It is the input for reading residues off tame
+exponents (`Tame/ArtinValue.lean`).
+
+## Main results
+
+* `TauCeti.PadicAlgCl.exists_rootsOfUnity_mul_inv_mem_unitFiltration_one_of_geometricArtinMapAt_eq`
 
 Adapted from `New.IsPlaceOver.valuation_sub_lt_one_iff_of_localArtin_eq` in
 `src/Lib/ClassField/Local/ArtinMap.lean` of the community Riemann Hypothesis repository

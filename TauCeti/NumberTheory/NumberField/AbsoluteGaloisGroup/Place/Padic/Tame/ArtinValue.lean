@@ -9,9 +9,22 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.A
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Exponent
 public import TauCeti.NumberTheory.MulChar.ThetaChar.TameReduction
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import Mathlib.Data.Nat.GCD.Prime
 
 /-!
 # The tame exponent and the residue of an Artin preimage
+
+Let `K` be a number field with a place `v` of residue cardinality `q`, given by
+`e : Ω →+* ℚ_pᵃˡᵍ`. If `s` is the geometric Artin symbol of a unit `u` of `K_v` and `z ∈ Ω` is a
+`(q - 1)`-st root of an element of `K` that is a uniformizer at `v`, then `s z / z ≡ u` at the
+place of `Ω` above `v`. Combined with a tame exponent `a` of `s`,
+this evaluates `T ^ a` at `thetaCharMulEquiv χ` as `χ` of the residue of `u`: the tame exponent of
+the Artin symbol of `u` reads the residue of `u`.
+
+## Main results
+
+* `TauCeti.PadicAlgCl.valuation_div_sub_lt_one_of_geometricArtinMapAt_eq`: `s z / z ≡ u`.
+* `TauCeti.PadicAlgCl.IsTameExponentAt.pow_apply_thetaCharMulEquiv`: the character value.
 
 Adapted from `New.GaloisRep.IsTameExponent.pow_apply_charName` in
 `src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of the community Riemann Hypothesis
@@ -73,8 +86,9 @@ theorem valuation_div_sub_lt_one_of_geometricArtinMapAt_eq {u : Kᵥˣ}
 local notation "kᵥ" => IsLocalRing.ResidueField (Valuation.integer (ValuativeRel.valuation
   (HeightOneSpectrum.adicCompletion K (RingHom.padicPrime (RingHom.comp e (algebraMap K Ω)) p))))
 
-/-- A tame exponent at level `q ^ f - 1` evaluates the character of a residue unit at
-the residue of its Artin preimage. -/
+/-- Let `s` have tame exponent `a` at level `q ^ f - 1` and be the geometric Artin symbol of a unit
+`u` of `K_v`. If `u` is congruent to `x : 𝓞 K` and the image of `x` in `F` is that of `u₀ ∈ k_v`,
+then `(T ^ a) (thetaCharMulEquiv χ) = χ u₀`. -/
 theorem IsTameExponentAt.pow_apply_thetaCharMulEquiv
     {F : Type*} [Field F] [Algebra (𝓞 K) F] [Algebra kᵥ F]
     {T : MulChar F ℂ} (hT : ∀ y : kᵥˣ, T (algebraMap kᵥ F y) = 1 → y = 1)
@@ -86,19 +100,20 @@ theorem IsTameExponentAt.pow_apply_thetaCharMulEquiv
     (hres : algebraMap (𝓞 K) F x = algebraMap kᵥ F u₀)
     (hx : Valued.v ((u : Kᵥ) - algebraMap K Kᵥ (x : K)) < 1) :
     (T ^ a) (algebraMap kᵥ F (T.thetaCharMulEquiv hT χ)) = χ u₀ := by
+  have hm0 : 0 < q ^ f - 1 :=
+    Nat.pos_of_ne_zero (Nat.Coprime.ne_zero_of_prime hm.symm (Fact.out : p.Prime))
   have hf : f ≠ 0 := by
     rintro rfl
-    exact (Fact.out : p.Prime).ne_one (by simpa using hm)
+    simp at hm0
   let k := ∑ i ∈ Finset.range f, q ^ i
   have hq : 1 < q := Finite.one_lt_card
   have hm' : q ^ f - 1 = (q - 1) * k := by
     rw [mul_comm, geom_sum_mul_of_one_le hq.le]
   obtain ⟨b, hb⟩ := (w).valuation_exists_uniformizer K
   obtain ⟨π, hπb, hπ⟩ := (w).exists_isUniformizer_coe_eq_algebraMap hb
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω b)
-    (Nat.sub_pos_of_lt (Nat.one_lt_pow hf hq))
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω b) hm0
   obtain ⟨_, φ, t, hφ, ht, hTa⟩ := (isTameExponentAt_iff hb hz).1 h_exp
-  apply T.pow_apply_thetaCharMulEquiv_eq_of_tame_congruence hT χ hf hres φ hφ t hTa
+  apply T.pow_apply_thetaCharMulEquiv_of_valuation_pow_geom_sum_sub_lt_one hT χ hf hres φ hφ t hTa
   have hzk : (z ^ k) ^ (q - 1) = algebraMap K Ω b := by
     rwa [← pow_mul, mul_comm, ← hm']
   have hcongr := valuation_div_sub_lt_one_of_geometricArtinMapAt_eq K e hu s hs hπ

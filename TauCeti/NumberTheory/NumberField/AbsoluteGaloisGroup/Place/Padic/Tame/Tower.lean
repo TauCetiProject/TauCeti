@@ -6,10 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Exponent
+import Mathlib.Data.Nat.GCD.Prime
 import TauCeti.RingTheory.IntegralClosure.Transfer
 
 /-!
 # Transporting a tame exponent along an unramified step
+
+Let `K ⊆ L ⊆ Ω` be number fields inside an algebraically closed field, with a place given by
+`e : Ω →+* ℚ_pᵃˡᵍ`. If a uniformizer of `K` at the induced place stays a uniformizer of `L`, a tame
+exponent of `s ∈ Gal(Ω/L)` at the place of `K` is also a tame exponent at the place of `L`, after
+extending the reduction map from `𝓞 K` to `𝓞 L`. This moves tame exponents up an unramified step
+of a tower of number fields.
+
+## Main results
+
+* `TauCeti.PadicAlgCl.IsTameExponentAt.of_uniformizer_preserved`
 
 Adapted from `New.GaloisRep.IsTameExponent.of_unramified` in
 `src/Lib/GaloisRep/LocalGlobal/LabelCompatibility.lean` of the community Riemann Hypothesis
@@ -41,37 +52,26 @@ theorem IsTameExponentAt.of_uniformizer_preserved {m a : ℕ} {hm : m.Coprime p}
     ∃ _ : Algebra (𝓞 L) F, IsScalarTower (𝓞 K) (𝓞 L) F ∧ IsTameExponentAt L e hm T a s := by
   have := IsScalarTower.to₁₃₄ (𝓞 K) K L Ω
   have := IsScalarTower.to₁₂₄ (𝓞 K) (𝓞 L) L Ω
-  have hm0 : 0 < m := Nat.pos_of_ne_zero <| by
-    rintro rfl
-    exact (Fact.out : p.Prime).ne_one (Nat.coprime_zero_left p |>.1 hm)
+  have hm0 : 0 < m :=
+    Nat.pos_of_ne_zero (Nat.Coprime.ne_zero_of_prime hm.symm (Fact.out : p.Prime))
   obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω π) hm0
   obtain ⟨hs, φ, t, hφ, ht, hT⟩ := (isTameExponentAt_iff hπ hz).1 h
-  -- Transport the reduction `φ` along the identification of the integral closures of `𝓞 K` and
-  -- `𝓞 L` in `Ω`; this gives the `𝓞 L`-algebra structure `c` on `F`.
+  -- Transport the reduction `φ` along the identification `j` of the integral closures of `𝓞 K`
+  -- and `𝓞 L` in `Ω`; restricting `ψ = φ ∘ j⁻¹` to `𝓞 L` gives the `𝓞 L`-algebra structure on `F`.
   let : IsIntegralClosure (integralClosure (𝓞 L) Ω) (𝓞 K) Ω :=
     TauCeti.IsIntegralClosure.tower_bot (A := 𝓞 L)
   let j := IsIntegralClosure.equiv (𝓞 K) (integralClosure (𝓞 K) Ω) Ω (integralClosure (𝓞 L) Ω)
-  let ψ := φ.toRingHom.comp j.symm.toRingHom
-  have hψ (y : integralClosure (𝓞 L) Ω) : ψ y = φ (j.symm y) := by
-    simp only [ψ, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom,
-      RingHom.coe_coe, RingEquiv.toRingHom_eq_coe]
-  let c := ψ.comp (algebraMap (𝓞 L) (integralClosure (𝓞 L) Ω))
-  let _ : Algebra (𝓞 L) F := c.toAlgebra
-  -- `φ' = φ ∘ j⁻¹`; it is `𝓞 L`-linear because `c` is defined as `φ' ∘ algebraMap`.
-  let φ' : integralClosure (𝓞 L) Ω →ₐ[𝓞 L] F :=
-    { toRingHom := ψ
-      commutes' r := by rw [RingHom.algebraMap_toAlgebra]; rfl }
-  have hcomm (x : 𝓞 K) : c (algebraMap (𝓞 K) (𝓞 L) x) = algebraMap (𝓞 K) F x := by
-    rw [← φ.commutes x, RingHom.comp_apply, hψ, ← IsScalarTower.algebraMap_apply,
-      j.symm.commutes]
+  let ψ : integralClosure (𝓞 L) Ω →ₐ[𝓞 K] F := φ.comp j.symm.toAlgHom
+  let c : 𝓞 L →ₐ[𝓞 K] F := ψ.domRestrict (𝓞 L)
+  let _ : Algebra (𝓞 L) F := c.toRingHom.toAlgebra
   let A := (PadicAlgCl.integerValuationSubring p).comap e
   have hs' : s ∈ (A.inertiaSubgroup L).map (A.decompositionSubgroup L).subtype := by
     obtain ⟨hD, hI⟩ := (ValuationSubring.mem_map_inertiaSubgroup_iff A).1 hs
     exact (ValuationSubring.mem_map_inertiaSubgroup_iff A).2
       ⟨(ValuationSubring.restrictScalars_mem_decompositionSubgroup_iff A s).1 hD, hI⟩
-  refine ⟨c.toAlgebra, IsScalarTower.of_algebraMap_eq fun x ↦ (hcomm x).symm, ?_⟩
+  refine ⟨c.toRingHom.toAlgebra, IsScalarTower.of_algHom c, ?_⟩
   apply (isTameExponentAt_iff hπ' (by rwa [← IsScalarTower.algebraMap_apply K L Ω])).2
-  refine ⟨hs', φ', j t, ?_, ?_, ?_⟩
+  refine ⟨hs', ψ.extendScalars (𝓞 L), j t, ?_, ?_, ?_⟩
   · intro y hy
     apply hφ (j.symm y)
     have hval : ((j.symm y : integralClosure (𝓞 K) Ω) : Ω) = y :=
@@ -80,7 +80,9 @@ theorem IsTameExponentAt.of_uniformizer_preserved {m a : ℕ} {hm : m.Coprime p}
     rwa [hval]
   · exact (IsIntegralClosure.algebraMap_equiv (𝓞 K) (integralClosure (𝓞 K) Ω) Ω
       (integralClosure (𝓞 L) Ω) t).trans ht
-  · rw [AlgHom.coe_mk, hψ, AlgEquiv.symm_apply_apply]
+  · -- `ψ.extendScalars (𝓞 L)` has, by definition, the underlying function of `ψ = φ ∘ j⁻¹`
+    have hψt : ψ.extendScalars (𝓞 L) (j t) = φ t := congrArg φ (j.symm_apply_apply t)
+    rw [hψt]
     exact hT
 
 end TauCeti.PadicAlgCl

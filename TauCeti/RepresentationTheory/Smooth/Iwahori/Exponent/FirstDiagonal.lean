@@ -13,6 +13,17 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 /-!
 # Evaluating the first diagonal Hecke operator through an exponent
 
+Let `K` be a valued field with valuation subring `O`, and `I ⊆ GL_m(K)` the pro-`p` Iwahori
+subgroup. On `I`-fixed vectors of a smooth representation, a normalized exponent `ℓ` for the
+dominant diagonal submonoid sends the double coset operator of `diag(ϖ, 1, …, 1)` to the scalar
+`θ ⊥ ϖ` times `ℓ`, for `ϖ` a uniformizer: the index `q` of the double coset cancels against the
+normalizing character `δ ϖ = q⁻¹`. This is the degree-one step in comparing Iwahori Hecke
+eigenvalues with the characters of the torus.
+
+## Main results
+
+* `Representation.IsExponent.apply_doubleCosetOperator_diagGL_mulSingle_bot`
+
 Adapted from the degree-one comparison in
 `src/Lib/GaloisRep/LocalGlobal/IwahoriCompatibility.lean` of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,

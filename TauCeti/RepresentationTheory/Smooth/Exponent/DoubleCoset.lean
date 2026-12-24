@@ -10,6 +10,17 @@ public import TauCeti.RepresentationTheory.Smooth.Exponent.UOperator
 /-!
 # Applying an exponent to an unnormalized double coset operator
 
+Let `ℓ` be an exponent of a smooth representation `ρ` for a compact subgroup `C` and a submonoid
+`T` with character `ξ`. On `C`-fixed vectors, `ℓ` sends the double coset operator of `t ∈ T` to
+`ξ t` times the index `[C : C ∩ t C t⁻¹]` times `ℓ`. When that index is `q ^ d` and `ξ t` carries
+a compensating factor `b ^ d` with `q * b = 1`, the result is a plain scalar; this is the form used
+for the normalized Hecke operators of a local field with residue cardinality `q`.
+
+## Main results
+
+* `Representation.IsExponent.apply_doubleCosetOperator_eq_nsmul`: the general formula.
+* `Representation.IsExponent.apply_doubleCosetOperator_eq_smul_of_relIndex`: the index cancels.
+
 Adapted from the degree-one computation in
 `src/Lib/GaloisRep/LocalGlobal/IwahoriCompatibility.lean` of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
@@ -37,7 +48,10 @@ theorem IsExponent.apply_doubleCosetOperator_eq_nsmul (hℓ : ρ.IsExponent C hC
   rw [doubleCosetOperator_apply_eq_relIndex_smul_uOperator ρ C hC ht hy,
     map_nsmul, hℓ.map_uOperator_apply t hy]
 
-/-- The modulus factor cancels an index equal to a power of the residue cardinality. -/
+/-- If the relative index of `C ∩ t C t⁻¹` in `C` is `q ^ d`, `ξ t = a * b ^ d` and `q * b = 1`,
+then `ℓ (doubleCosetOperator C t y) = a • ℓ y` for every `C`-fixed `y`. In the application `q` is
+the residue cardinality of a local field and `b ^ d` the modulus factor of a normalized
+operator. -/
 theorem IsExponent.apply_doubleCosetOperator_eq_smul_of_relIndex (hℓ : ρ.IsExponent C hC T ξ ℓ)
     (t : T) (ht : IsOpen (((ConjAct.toConjAct (t : G) • C).subgroupOf C : Subgroup C) : Set C))
     {y : V} (hy : y ∈ invariants (ρ.comp C.subtype)) {q d : ℕ}
