@@ -73,12 +73,9 @@ theorem z_mul_mu_dvd_map_sub_of_untilt_eq (ε : PreTilt (𝒪[C]) p)
     (hz : (g c.uniformizer).untilt = c.uniformizer.untilt)
     {s : WittVector p (PreTilt (𝒪[C]) p)} (hs : s ∈ c.S) :
     c.z * mu p ε ∣ WittVector.map g s - s := by
-  refine c.dvd_map_sub (WittVector.map g) (fun a ↦ ?_) ?_ hs
-  · have hcomp : g.comp (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f).subtype =
-        (frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f).subtype := RingHom.ext hconst
-    rw [← RingHom.comp_apply, ← WittVector.map_comp, hcomp]
-  · rw [c.z_def, map_teichmuller]
-    exact PreTilt.teichmuller_mul_mu_dvd_sub_of_untilt_eq ε hε hz
+  refine c.dvd_map_sub (WittVector.map g) (map_map_subtype_eq g hconst) ?_ hs
+  rw [c.z_def, map_teichmuller]
+  exact PreTilt.teichmuller_mul_mu_dvd_sub_of_untilt_eq ε hε hz
 
 /-- If a ring endomorphism `τ : 𝒪[C] →+* 𝒪[C]` induces a map on the tilt fixing `𝔽_{p^f}` pointwise
 and fixes `θ(c.z)`, then `c.z * μ` divides `WittVector.map (PreTilt.map p τ) s - s` for every

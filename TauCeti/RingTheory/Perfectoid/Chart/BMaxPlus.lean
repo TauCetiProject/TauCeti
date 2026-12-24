@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.AdicCompletion.SaturatedExtension.Endomorphism
 public import TauCeti.Algebra.Algebra.Subalgebra.LmulCentralizer
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.Perfectoid.Chart.Invariance
 import TauCeti.RingTheory.Perfectoid.AMax.Theta
 import TauCeti.RingTheory.WittVector.Primitive.FrobeniusUnits
 
@@ -65,9 +66,13 @@ that the extended coordinates of `c.adicBasis` take their values in `S_B`, and t
   of `B⁺_max` in the extended coordinates, modulo `p ^ m A_max`.
 * `TauCeti.Perfectoid.Chart.eventually_exists_natCast_pow_mul_eq_add_z_mul`: `p ^ m y = w + z x`
   with `w` a constant of the chart and `x ∈ S_B`, for `y ∈ S_B`.
+* `TauCeti.Perfectoid.Chart.algebraMap_dvd_map_sub`: `δ ∣ σ y - y` for `y ∈ S_B`, `δ ∈ S` dividing
+  `ξ - p b`, and `σ` induced by an endomorphism of `A_inf` moving `S` by multiples of `δ`.
 * `TauCeti.Perfectoid.Chart.z_dvd_map_sub`: `z ∣ σ y - y` for `y ∈ S_B` and `σ` induced by an
   endomorphism of `A_inf` fixing the constants with `z ∣ σ z`, such as a Galois automorphism that
   fixes the constants of the chart.
+* `TauCeti.Perfectoid.Chart.algebraMap_E_dvd_map_sub`: `E ∣ σ y - y` for `y ∈ S_B` and `σ` induced
+  by an endomorphism of `A_inf` moving `S` by multiples of `E`.
 
 ## Provenance
 
@@ -541,6 +546,38 @@ theorem eventually_exists_natCast_pow_mul_eq_add_z_mul {y : BMaxPlus p ε} (hy :
   linear_combination h
 
 include hξ hE in
+/-- Let `σ` be a ring endomorphism of `B⁺_max` induced by a ring endomorphism `σW` of `A_inf`, and
+let `δ ∈ S` divide `ξ - p b` for some `b ∈ A_inf` and divide `σW s - s` for every `s ∈ S`. Then
+`δ` divides `σ y - y` for every `y ∈ S_B`. -/
+theorem algebraMap_dvd_map_sub {σ : BMaxPlus p ε →+* BMaxPlus p ε}
+    {σW : WittVector p (PreTilt A p) →+* WittVector p (PreTilt A p)}
+    (hσ : ∀ a, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) a) =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (σW a))
+    {δ b : WittVector p (PreTilt A p)} (hδ : δ ∈ c.S) (hδξ : δ ∣ xi p ε - p * b)
+    (hS : ∀ s ∈ c.S, δ ∣ σW s - s) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
+    algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) δ ∣ σ y - y := by
+  -- write `p ^ (1 + n) y = s + δ w` with `s ∈ S` and `w ∈ S_B`, and apply `σ`
+  have hϖ := c.uniformizer_ne_zero_of_associated hξ hE
+  obtain ⟨⟨a, _, n, rfl⟩, ha⟩ := IsLocalization.surj (Submonoid.powers (p : AMax p ε)) y
+  obtain ⟨s, w, -, h⟩ := c.exists_natCast_pow_mul_extendedCoord_eq_add hξ hE hϖ (c.oneIndex hϖ)
+    ⟨δ, hδ⟩ hδξ a 1
+  have hya : algebraMap (AMax p ε) (BMaxPlus p ε) a = (p : BMaxPlus p ε) ^ n * y := by
+    dsimp only at ha
+    rw [← ha, map_pow, map_natCast, mul_comm]
+  rw [hya, c.extendedCoord_mul_of_mem_SB hξ hE hϖ _ (pow_mem (natCast_mem _ p) n),
+    c.extendedCoord_oneIndex_eq_self hξ hE hϖ hy, algebraMap_S_eq, algebraMap_S_eq] at h
+  obtain ⟨u, hu⟩ := hS s s.property
+  obtain ⟨v, hv⟩ := dvd_sub_self_right.mp (hS δ hδ)
+  have h1 := congrArg σ h
+  simp only [map_mul, map_pow, map_natCast, map_add, hσ] at h1
+  have hu' := congrArg (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)) hu
+  have hv' := congrArg (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε)) hv
+  simp only [map_mul, map_sub] at hu' hv'
+  refine ((BMaxPlus.isUnit_natCast p ε).pow (1 + n)).dvd_mul_left.mp
+    ⟨algebraMap _ _ u + algebraMap _ _ v * σ w - w, ?_⟩
+  linear_combination h1 - h + hu' + σ w * hv'
+
+include hξ hE in
 /-- Let `σ` be a ring endomorphism of `B⁺_max` induced by a ring endomorphism `σW` of `A_inf` that
 fixes the Witt vectors of the constants of the chart and with `z ∣ σW z` (for instance a Galois
 automorphism that fixes the constants of the chart). Then `z` divides `σ y - y` for every
@@ -553,12 +590,22 @@ theorem z_dvd_map_sub {σ : BMaxPlus p ε →+* BMaxPlus p ε}
       WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w)
     (hz : c.z ∣ σW c.z) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
     algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z ∣ σ y - y := by
-  obtain ⟨m, w, x, -, hm⟩ := (c.eventually_exists_natCast_pow_mul_eq_add_z_mul hξ hE hy).exists
-  obtain ⟨r, hr⟩ := hz
-  have h1 := congrArg σ hm
-  rw [map_mul, map_pow, map_natCast, map_add, map_mul, hσ, hσ, hconst, hr, map_mul] at h1
-  refine ((BMaxPlus.isUnit_natCast p ε).pow m).dvd_mul_left.mp
-    ⟨algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) r * σ x - x, ?_⟩
-  linear_combination h1 - hm
+  obtain ⟨u, hu⟩ := id hE
+  refine c.algebraMap_dvd_map_sub hξ hE hσ c.z_mem_S (b := u) ?_
+    (fun s hs ↦ c.dvd_map_sub σW hconst (dvd_sub_self_right.mpr hz) hs) hy
+  rw [c.xi_sub_natCast_mul_eq_z_pow_mul hu]
+  exact dvd_mul_of_dvd_left (dvd_pow_self _ c.e_ne_zero) _
+
+include hξ hE in
+/-- Let `σ` be a ring endomorphism of `B⁺_max` induced by a ring endomorphism `σW` of `A_inf` that
+moves every `s ∈ S` by a multiple of `E`. Then `E` divides `σ y - y` for every `y ∈ S_B`. -/
+theorem algebraMap_E_dvd_map_sub {σ : BMaxPlus p ε →+* BMaxPlus p ε}
+    {σW : WittVector p (PreTilt A p) →+* WittVector p (PreTilt A p)}
+    (hσ : ∀ a, σ (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) a) =
+      algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (σW a))
+    (hS : ∀ s ∈ c.S, c.E ∣ σW s - s) {y : BMaxPlus p ε} (hy : y ∈ c.SB ε) :
+    algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.E ∣ σ y - y :=
+  c.algebraMap_dvd_map_sub hξ hE hσ c.E_mem_S (b := 0) (by rw [mul_zero, sub_zero]; exact hE.dvd)
+    hS hy
 
 end TauCeti.Perfectoid.Chart
