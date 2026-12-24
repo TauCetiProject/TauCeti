@@ -29,7 +29,10 @@ in `B`. If `ρ` preserves the range of `j`, the isomorphisms above are equivaria
   representations modelling the two (`ContIntertwiningMap.equivariantIndex_eq_sub_of_regularity`);
 * two equivariant Fredholm operators, on possibly unrelated normed spaces, which are regular
   realizations of the same equivariant `P : A → B` have the same equivariant index
-  (`ContIntertwiningMap.equivariantIndex_eq_of_regularity`).
+  (`ContIntertwiningMap.equivariantIndex_eq_of_regularity`). In particular, if `P` is itself an
+  equivariant Fredholm operator on normed spaces and `i` and `j` are equivariant, then `P` and `T`
+  have the same equivariant index
+  (`ContIntertwiningMap.equivariantIndex_eq_of_regularity_square`).
 
 This is the equivariant form of `ContinuousLinearMap.IsFredholm.index_eq_of_regularity`. It is how
 the equivariant index of an elliptic operator is seen not to depend on the norms used to define it.
@@ -153,5 +156,28 @@ theorem equivariantIndex_eq_of_regularity {E' F' : Type*} [NormedAddCommGroup E'
       (fun g a a' h ↦ he g a a' (hA g a a' h)) e' fun g b b' h ↦ he' g b b' (hB' g b b' h),
     T'.equivariantIndex_eq_sub_of_regularity hT' hπ' hρ' hcomm' hi' hj' hjd' hreg'
       (fun g b ↦ (hB g b).imp (hB' g b)) σ σ' hσ hσ' e he e' he']
+
+/-- **Regularity squares keep the equivariant index.** Let `T'` and `T` be equivariant Fredholm
+operators with `T (i x) = j (T' x)`, where `i` and `j` are injective and equivariant and `j` has
+dense range, such that `T x = j y` only has solutions in the range of `i`. Then `T'` and `T` have
+the same equivariant index. This is `ContIntertwiningMap.equivariantIndex_eq_of_regularity` for
+`P = T'`. -/
+theorem equivariantIndex_eq_of_regularity_square {E' F' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {π' : ContRepresentation 𝕜 G E'}
+    {ρ' : ContRepresentation 𝕜 G F'} {T : π →ⁱL ρ} {T' : π' →ⁱL ρ'}
+    (hT : T.toContinuousLinearMap.IsFredholm) (hT' : T'.toContinuousLinearMap.IsFredholm)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hρ : ∀ w, Continuous fun g ↦ ρ g w)
+    (hπ' : ∀ v, Continuous fun g ↦ π' g v) (hρ' : ∀ w, Continuous fun g ↦ ρ' g w)
+    {i : E' →L[𝕜] E} {j : F' →L[𝕜] F} (hcomm : ∀ x, T (i x) = j (T' x))
+    (hiG : ∀ g x, i (π' g x) = π g (i x)) (hjG : ∀ g y, j (ρ' g y) = ρ g (j y))
+    (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
+    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) :
+    T'.equivariantIndex hT' hπ' hρ' = T.equivariantIndex hT hπ hρ :=
+  (T.equivariantIndex_eq_of_regularity hT hπ hρ T' hT' hπ' hρ'
+    (P := T'.toContinuousLinearMap.toLinearMap) (i := i.toLinearMap) (j := j.toLinearMap)
+    (i' := .id) (j' := .id) hcomm hi hj hjd hreg (fun _ ↦ rfl) Function.injective_id
+    Function.injective_id Function.surjective_id.denseRange (fun x _ _ ↦ ⟨x, rfl⟩)
+    (fun g y ↦ ⟨ρ' g y, hjG g y⟩) (fun g x _ h ↦ hi (h.trans (hiG g x).symm))
+    fun g y _ h ↦ hj (h.trans (hjG g y).symm)).symm
 
 end ContIntertwiningMap
