@@ -259,8 +259,9 @@ theorem perfectStructureMap_hom_hom_apply (T : PerfectFpAlgCat.{w} p S.obj) (s :
     dsimp% (perfectStructureMap T).hom.hom s = algebraMap S.obj T.obj s :=
   structureMap_hom_apply T.obj s
 
-/-- Structure maps are natural. -/
-@[reassoc (attr := simp)]
+/-- Structure maps are natural. This is not a `simp` lemma, since `simp` rewrites the map of the
+abbreviation `perfectRestrictScalars` first. -/
+@[reassoc]
 theorem perfectStructureMap_comp_map {T T' : PerfectFpAlgCat.{w} p S.obj} (φ : T ⟶ T') :
     perfectStructureMap T ≫ (perfectRestrictScalars (algebraMap R S.obj)).map φ =
       perfectStructureMap T' :=
