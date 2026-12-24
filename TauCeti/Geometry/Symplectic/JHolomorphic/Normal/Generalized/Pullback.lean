@@ -339,14 +339,10 @@ theorem contMDiff_generalizedNormalCompEquiv :
     exact (quotientCompEquiv_mk hJu hφ hneφ q.proj _).symm.trans
       (congrArg (quotientCompEquiv hJu hφ hneφ q.proj) (hL q.proj hq q.snd))
   -- Read in the complex bundles, this is the claim.
-  refine (contMDiff_hom_bundle_iff _).2 ((Bundle.Pullback.contMDiff_iff φ φ.contMDiff).2
-    ⟨contMDiff_proj _, ?_⟩)
-  refine ((K').contMDiff_totalSpace_fiberEquivOfIntertwines G
+  exact (K').contMDiff_hom_fiberEquivOfIntertwines G
     (contMDiff_generalizedNormalComplexStructure hJuφ hneφ) G
     (contMDiff_generalizedNormalComplexStructure hJu hne)
-    (quotientCompEquiv_generalizedNormalComplexStructure hJu hne hφ hneφ) hQ).congr fun p ↦ ?_
-  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars']
-  rfl
+    (quotientCompEquiv_generalizedNormalComplexStructure hJu hne hφ hneφ) hQ
 
 /-! ### The normal operator -/
 

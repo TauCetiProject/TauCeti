@@ -32,7 +32,9 @@ gives `T s = ∑ j, (cⱼ(s) ∘ φ) • T (e j)`: the map `T` is the composite 
 bundle given by the sections `T (e j)` (`TauCeti.IsSmoothSectionMap.exists_factorization`). In
 particular `T` sends continuous sections to continuous sections
 (`TauCeti.IsSmoothSectionMap.continuous_apply`). This factorization is how such maps act on Sobolev
-sections (`TauCeti.SobolevSection.sectionMapL`).
+sections (`TauCeti.SobolevSection.sectionMapL`). When `T` is invertible, the sections `T (e j)` span
+every fibre of `W`, and the same argument shows that `T⁻¹` is a smooth map of sections covering
+`φ⁻¹` (`TauCeti.IsSmoothSectionMap.symm`).
 
 ## Main definitions
 
@@ -42,8 +44,11 @@ sections (`TauCeti.SobolevSection.sectionMapL`).
 
 * `TauCeti.isSmoothSectionMap_sectionPullbackLinearEquiv`,
   `TauCeti.isSmoothSectionMap_formPullbackEquiv`: the pullbacks of sections and of one-forms along a
-  diffeomorphism are smooth maps of sections. So are their inverses.
+  diffeomorphism are smooth maps of sections.
 * `TauCeti.IsSmoothSectionMap.apply_congr`: `T s x` depends only on `s (φ x)`.
+* `TauCeti.IsSmoothSectionMap.id`, `TauCeti.IsSmoothSectionMap.comp`,
+  `TauCeti.IsSmoothSectionMap.symm`: identities, composites and inverses of smooth maps of sections
+  are smooth maps of sections.
 * `TauCeti.IsSmoothSectionMap.exists_factorization`: the factorization through a trivial bundle.
 
 ## References
@@ -103,6 +108,27 @@ theorem IsSmoothSectionMap.apply_congr {φ : M → N} {T : (∀ y, V y) →ₗ[�
     simp [hT.map_smul_fun, g]
   rw [← key s, hg, key s']
 
+variable (E F) in
+/-- The identity of sections is a smooth map of sections covering the identity of the base. -/
+protected theorem IsSmoothSectionMap.id :
+    IsSmoothSectionMap E F F (id : N → N) (LinearMap.id : (∀ y, V y) →ₗ[ℝ] ∀ y, V y) where
+  map_smul_fun _ _ := by rw [Function.comp_id, LinearMap.id_apply, LinearMap.id_apply]
+  contMDiff_apply s := s.contMDiff
+
+/-- The composite of smooth maps of sections covering `φ` and `ψ` is a smooth map of sections
+covering `φ ∘ ψ`. -/
+theorem IsSmoothSectionMap.comp {L : Type*} [TopologicalSpace L] [ChartedSpace E L]
+    {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+    {U : L → Type*} [TopologicalSpace (TotalSpace H U)] [∀ z, AddCommGroup (U z)]
+    [∀ z, Module ℝ (U z)] [∀ z, TopologicalSpace (U z)] [FiberBundle H U]
+    {ψ : L → M} {S : (∀ x, W x) →ₗ[ℝ] ∀ z, U z} {φ : M → N} {T : (∀ y, V y) →ₗ[ℝ] ∀ x, W x}
+    (hS : IsSmoothSectionMap E G H ψ S) (hT : IsSmoothSectionMap E F G φ T) :
+    IsSmoothSectionMap E F H (φ ∘ ψ) (S ∘ₗ T) where
+  map_smul_fun g s := by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hT.map_smul_fun, hS.map_smul_fun,
+      Function.comp_assoc]
+  contMDiff_apply s := hS.contMDiff_apply ⟨T s, hT.contMDiff_apply s⟩
+
 /-! ### Pullback of sections and of one-forms -/
 
 section Pullback
@@ -123,18 +149,6 @@ theorem isSmoothSectionMap_sectionPullbackLinearEquiv :
     simpa only [LinearEquiv.coe_toLinearMap, Equiv.sectionPullbackLinearEquiv_apply] using
       (φ.contMDiff_sectionPullbackEquiv_iff le_rfl s).2 s.contMDiff
 
-/-- The inverse of the pullback of sections is a smooth map of sections covering `φ⁻¹`. -/
-theorem isSmoothSectionMap_sectionPullbackLinearEquiv_symm :
-    IsSmoothSectionMap (V := (φ : M → N) *ᵖ V) (W := V) E F F φ.symm
-      (φ.toEquiv.sectionPullbackLinearEquiv (V := V) ℝ).symm where
-  map_smul_fun g s := by
-    simp only [LinearEquiv.coe_toLinearMap, Equiv.sectionPullbackLinearEquiv_symm_apply]
-    exact φ.toEquiv.sectionPullbackEquiv_symm_smul g s
-  contMDiff_apply s := by
-    simpa only [LinearEquiv.coe_toLinearMap, Equiv.sectionPullbackLinearEquiv_symm_apply] using
-      (φ.contMDiff_sectionPullbackEquiv_iff le_rfl (φ.toEquiv.sectionPullbackEquiv.symm s)).1
-        (by simpa only [Equiv.apply_symm_apply] using s.contMDiff)
-
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [IsManifold 𝓘(ℝ, E) ∞ N]
   [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] [VectorBundle ℝ F V]
 
@@ -153,22 +167,6 @@ theorem isSmoothSectionMap_formPullbackEquiv :
     rfl
   contMDiff_apply θ := by
     simpa using (φ.contMDiff_formPullback_iff (by simp) θ).2 θ.contMDiff
-
-/-- The inverse of the pullback of one-forms is a smooth map of sections covering `φ⁻¹`. -/
-theorem isSmoothSectionMap_formPullbackEquiv_symm :
-    IsSmoothSectionMap (V := fun x ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] ((φ : M → N) *ᵖ V) x)
-      (W := fun y ↦ TangentSpace 𝓘(ℝ, E) y →L[ℝ] V y) E (E →L[ℝ] F) (E →L[ℝ] F) φ.symm
-      (φ.formPullbackEquiv (V := V)).symm where
-  map_smul_fun g θ := by
-    refine (φ.formPullbackEquiv (V := V)).symm_apply_eq.2 ?_
-    have h := (isSmoothSectionMap_formPullbackEquiv (F := F) (V := V) φ).map_smul_fun
-      (g ∘ φ.symm) ((φ.formPullbackEquiv (V := V)).symm θ)
-    have hg : (g ∘ φ.symm) ∘ φ = g := funext fun x ↦ congrArg g (φ.symm_apply_apply x)
-    rw [hg] at h
-    simpa using h.symm
-  contMDiff_apply θ := (φ.contMDiff_formPullback_iff (by simp) _).1 (by
-    simpa only [← φ.formPullbackEquiv_apply, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply] using θ.contMDiff)
 
 end Pullback
 
@@ -232,5 +230,78 @@ theorem IsSmoothSectionMap.continuous_apply [CompactSpace N] (hT : IsSmoothSecti
   exact hr.continuous.clm_bundle_apply hcφ
 
 end Factorization
+
+/-! ### Inverses -/
+
+section Inverse
+
+variable [IsManifold 𝓘(ℝ, E) ∞ M] [FiniteDimensional ℝ G]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, E)] {φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N}
+
+omit [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] in
+/-- **The inverse of an invertible smooth map of sections is smooth.** If a smooth map of sections
+`T` covering a diffeomorphism `φ` of compact manifolds is a linear equivalence, then its inverse is
+a smooth map of sections covering `φ⁻¹`.
+
+Finitely many smooth sections `e j` span every fibre of `V`, so their images `T (e j)` span every
+fibre of `W`, and the bundle map `c ↦ ∑ j, c j • T (e j)` has a smooth right inverse `d`. Then
+`T⁻¹ t = ∑ j, (d t)ⱼ ∘ φ⁻¹ • e j`, which is smooth when `t` is. -/
+theorem IsSmoothSectionMap.symm [CompactSpace N] {T : (∀ y, V y) ≃ₗ[ℝ] ∀ x, W x}
+    (hT : IsSmoothSectionMap E F G φ (T : (∀ y, V y) →ₗ[ℝ] ∀ x, W x)) :
+    IsSmoothSectionMap E G F φ.symm (T.symm : (∀ x, W x) →ₗ[ℝ] ∀ y, V y) where
+  map_smul_fun g t := by
+    refine T.symm_apply_eq.2 ?_
+    have h := hT.map_smul_fun (g ∘ φ.symm) (T.symm t)
+    have hg : (g ∘ φ.symm) ∘ φ = g := funext fun x ↦ congrArg g (φ.symm_apply_apply x)
+    rw [hg] at h
+    simpa using h.symm
+  contMDiff_apply t := by
+    classical
+    have : CompactSpace M := φ.toHomeomorph.symm.compactSpace
+    have : T2Space M := φ.toHomeomorph.isEmbedding.t2Space
+    obtain ⟨m, e, he⟩ :=
+      exists_fin_spanning_contMDiffSection (I := 𝓘(ℝ, E)) (n := ∞) (F := F) (V := V)
+    have hT2 (x : M) : T2Space (W x) := ((trivializationAt G W x).continuousLinearEquivAt ℝ x
+      (mem_baseSet_trivializationAt G W x)).toHomeomorph.symm.t2Space
+    have := VectorBundle.finiteDimensional ℝ G W
+    -- `T` applied to an expansion in the sections `e j`.
+    have hTsum (a : Fin m → N → ℝ) (x : M) :
+        T (∑ j, a j • ⇑(e j)) x = ∑ j, a j (φ x) • T (e j) x := by
+      have hsmul (g : N → ℝ) (s : ∀ y, V y) : T (g • s) = (g ∘ φ) • T s := hT.map_smul_fun g s
+      simp [hsmul]
+    -- The bundle map `c ↦ ∑ j, c j • T (e j)` is surjective on every fibre: every `w` is the value
+    -- of `T s` for some `s`, and `s` is a combination of the `e j`.
+    have hsurj (x : M) (w : W x) : ∃ c : Fin m → ℝ, ∑ j, c j • T (e j) x = w := by
+      have hs (y : N) : ∃ a : Fin m → ℝ, ∑ j, a j • e j y = T.symm (Pi.single x w) y :=
+        (Submodule.mem_span_range_iff_exists_fun ℝ).1 ((he y).ge Submodule.mem_top)
+      choose a ha using hs
+      refine ⟨a (φ x), ?_⟩
+      have hexp : T.symm (Pi.single x w) = ∑ j, (fun y ↦ a y j) • ⇑(e j) :=
+        funext fun y ↦ by simpa using (ha y).symm
+      have hw := congrFun (congrArg (⇑T) hexp) x
+      rw [LinearEquiv.apply_symm_apply, hTsum, Pi.single_eq_same] at hw
+      exact hw.symm
+    obtain ⟨d, hd, hdR⟩ := ContMDiff.exists_contMDiff_clm_bundle_rightInverse (n := ⊤)
+      (contMDiff_hom_sum_smulRight fun j ↦ hT.contMDiff_apply (e j))
+      fun x ↦ .of_surjective_of_finiteDimensional fun w ↦ by
+        obtain ⟨c, hc⟩ := hsurj x w
+        exact ⟨c, by simpa using hc⟩
+    -- Expand `t` through `d`, and apply `T⁻¹` termwise.
+    have hexp : T.symm t = ∑ j, (fun y ↦ d (φ.symm y) (t (φ.symm y)) j) • ⇑(e j) := by
+      refine T.symm_apply_eq.2 (funext fun x ↦ ?_)
+      rw [hTsum]
+      have hx := φ.symm_apply_apply x
+      generalize φ.symm (φ x) = x' at hx ⊢
+      subst hx
+      simpa using (DFunLike.congr_fun (hdR x') (t x')).symm
+    simp only [LinearEquiv.coe_toLinearMap, hexp, Finset.sum_apply]
+    refine ContMDiff.sum_section fun j _ ↦ ContMDiff.smul_section ?_ (e j).contMDiff
+    -- The coefficients are smooth functions on `N`.
+    have hdt : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, Fin m → ℝ) ∞ fun x ↦ d x (t x) :=
+      Bundle.Trivial.contMDiff_snd.comp (hd.clm_bundle_apply t.contMDiff)
+    exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) j).contMDiff.comp
+      (hdt.comp φ.symm.contMDiff)
+
+end Inverse
 
 end TauCeti

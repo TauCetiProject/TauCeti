@@ -8,6 +8,9 @@ module
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
+public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Geometry.Manifold.Notation
@@ -48,7 +51,9 @@ operators and so is a `C^n` vector bundle
 (`TauCeti.Bundle.ContinuousComplexStructure.contMDiffVectorBundle_fiber`). Real linear isomorphisms
 of fibres covering a map of the bases and intertwining two `C^n` complex structures are `C^n`
 between the complex bundles when they are `C^n` between the real bundles
-(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_totalSpace_fiberEquivOfIntertwines`).
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_totalSpace_fiberEquivOfIntertwines`), that is,
+they form a `C^n` section of the bundle of real linear maps into the pulled-back complex bundle
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberEquivOfIntertwines`).
 -/
 
 public section
@@ -407,6 +412,38 @@ theorem contMDiff_totalSpace_fiberEquivOfIntertwines {f : B → B'} {e : ∀ b, 
   ((K.contMDiff_totalSpace_fiberEquiv_symm G' hK).comp
     (hc.comp (J.contMDiff_totalSpace_fiberEquiv G hJ))).congr fun _ ↦ by
       simp only [Function.comp_apply, fiberEquivOfIntertwines_apply]
+
+include hJ hK in
+/-- If `J` and `K` are `C^n` and the real linear isomorphisms `e b : V b ≃ W (f b)` over a map `f`
+are `C^n` on total spaces, then the complex linear isomorphisms `J.fiberEquivOfIntertwines K e he`
+form a `C^n` section of the bundle of real linear maps from `J.Fiber` to the pullback of `K.Fiber`
+along `f`. -/
+theorem contMDiff_hom_fiberEquivOfIntertwines {Φ : Type*} [FunLike Φ B B']
+    [ContinuousMapClass Φ B B'] {f : Φ} {e : ∀ b, V b ≃L[ℝ] W (f b)}
+    (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+    (hc : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB'.prod 𝓘(ℝ, F')) n
+      fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
+    letI := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+    letI := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
+    ContMDiff IB (IB.prod 𝓘(ℝ, G →L[ℝ] G')) n (fun b ↦
+      TotalSpace.mk' (G →L[ℝ] G')
+        (E := fun b ↦ J.Fiber b →L[ℝ] ((f : B → B') *ᵖ K.Fiber) b) b
+        ((J.fiberEquivOfIntertwines K e he b).restrictScalars' ℝ :
+          J.Fiber b →L[ℝ] K.Fiber (f b))) := by
+  let := VectorBundle.restrictScalars ℝ ℂ G J.Fiber
+  let := VectorBundle.restrictScalars ℝ ℂ G' K.Fiber
+  -- The base map is the projection of the total-space map along the zero section of `V`.
+  have hf : ContMDiff IB IB' n f :=
+    (contMDiff_proj W).comp (hc.comp (contMDiff_zeroSection ℝ (F := F) (E := V)))
+  refine (contMDiff_hom_bundle_iff (E₁ := J.Fiber) (E₂ := (f : B → B') *ᵖ K.Fiber) _).2
+    ((Bundle.Pullback.contMDiff_iff (E := K.Fiber) f hf).2 ⟨contMDiff_proj _, ?_⟩)
+  -- `Pullback.lift f` reads a point of the pullback in `K.Fiber` over `f`, and `restrictScalars'`
+  -- does not change the underlying map (`ContinuousLinearEquiv.coe_restrictScalars'`).
+  refine (J.contMDiff_totalSpace_fiberEquivOfIntertwines G hJ G' hK he hc).congr fun p ↦ ?_
+  exact (Pullback.lift_mk (E := K.Fiber) (f : B → B') p.proj _).trans
+    (congrArg (TotalSpace.mk' G' (E := K.Fiber) (f p.proj))
+      (congrFun (ContinuousLinearEquiv.coe_restrictScalars' (R := ℝ)
+        (J.fiberEquivOfIntertwines K e he p.proj)) p.snd))
 
 end Intertwines
 

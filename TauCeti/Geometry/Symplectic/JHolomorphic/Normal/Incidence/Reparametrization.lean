@@ -6,13 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
-import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Map
-import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Pullback
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Reparametrization
+import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Reparametrization.Pullback
 
 /-!
 # The incidence sign does not depend on the parametrization
@@ -27,8 +22,8 @@ The proof compares the two operators. The normal space of `g` at `x` and that of
 quotients of the same tangent space `T_{g x} X = T_{f (φ x)} X` by the same subspace, the tangent
 plane of the curve. So the identity of `X` induces isomorphisms `N_g x ≃ N_f (φ x)`, which are
 complex linear and depend smoothly on `x`: the complex normal bundle of `g` is the pullback of that
-of `f`. Under these isomorphisms the normal operator of `g` is the normal operator of `f` pulled
-back along `φ`
+of `f` (`TauCeti.SmoothEmbedding.contMDiff_normalCompEquiv`). Under these isomorphisms the normal
+operator of `g` is the normal operator of `f` pulled back along `φ`
 (`TauCeti.SmoothEmbedding.normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right`), and the
 incidence sign of a real Cauchy–Riemann operator is invariant under bundle isomorphisms covering a
 biholomorphism (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_bundleEquiv`).
@@ -77,104 +72,6 @@ local notation "JN" => (f.normalComplexStructure hn J hdim hJ)
 /-- The complex structure `J_N` on the normal bundle of `g`. -/
 local notation "JNg" => (g.normalComplexStructure hn J hdim hJg)
 
-include h in
-/-- The real linear isomorphism `T_{g x} X ⧸ range dg_x ≃ T_{f (φ x)} X ⧸ range df_{φ x}` of the
-normal spaces of a reparametrized embedding `g = f ∘ φ`, induced by the identity of `X`. -/
-private def normalReparamEquiv (x : S') :
-    g.isImmersion.NormalSpace x hn ≃L[ℝ] f.isImmersion.NormalSpace (φ x) hn :=
-  g.normalSpaceEquiv f (u := φ) (v := _root_.id) hn hn
-    (by rw [mfderiv_id]; exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩)
-    (φ.isInvertible_mfderiv (x := x) (by simp)).surjective (.of_eq h.symm)
-
-omit [FiniteDimensional ℝ V] [IsManifold 𝓘(ℂ) ∞ S] [IsManifold 𝓘(ℂ) ∞ S']
-  [IsManifold I' ∞ X] in
-private theorem normalReparamEquiv_apply (x : S') (w : g.isImmersion.NormalSpace x hn) :
-    normalReparamEquiv hn h x w =
-      g.normalMap f (u := φ) (v := _root_.id) hn hn (.of_eq h.symm) w :=
-  DFunLike.congr_fun (normalSpaceEquiv_toContinuousLinearMap g f hn hn _ _ _) w
-
-/-- The isomorphisms `N_g x ≃ N_f (φ x)` of the normal spaces of `g = f ∘ φ` and of `f` intertwine
-the normal complex structures. -/
-private theorem normalReparamEquiv_normalComplexStructure (x : S')
-    (w : g.isImmersion.NormalSpace x hn) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := g.normalSpaceFiberBundle hn hdim
-    letI := g.normalSpaceVectorBundle hn hdim
-    normalReparamEquiv hn h x (JNg x w) = JN (φ x) (normalReparamEquiv hn h x w) := by
-  rw [normalReparamEquiv_apply, normalReparamEquiv_apply, normalComplexStructure_apply,
-    normalComplexStructure_apply]
-  exact normalMap_normalComplexStructureAt (u := φ) (v := _root_.id) hn hn (.of_eq h.symm)
-    (isPseudoholomorphicAt_id J _) (hJg x) (hJ (φ x)) w
-
-/-- **The complex normal bundle of a reparametrized curve is the pullback**: the complex linear
-isomorphisms `N_g x ≃ N_f (φ x)` for `g = f ∘ φ`. -/
-private def normalFiberReparamEquiv (x : S') :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := g.normalSpaceFiberBundle hn hdim
-    letI := g.normalSpaceVectorBundle hn hdim
-    (JNg).Fiber x ≃L[ℂ] ((φ : S' → S) *ᵖ (JN).Fiber) x :=
-  letI := f.normalSpaceFiberBundle hn hdim
-  letI := f.normalSpaceVectorBundle hn hdim
-  letI := g.normalSpaceFiberBundle hn hdim
-  letI := g.normalSpaceVectorBundle hn hdim
-  (JNg).fiberEquivOfIntertwines (JN) (f := φ) (normalReparamEquiv hn h)
-    (normalReparamEquiv_normalComplexStructure hn hdim hJ hJg h) x
-
-private theorem fiberEquiv_normalFiberReparamEquiv (x : S')
-    (w : letI := g.normalSpaceFiberBundle hn hdim
-      letI := g.normalSpaceVectorBundle hn hdim
-      (JNg).Fiber x) :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := g.normalSpaceFiberBundle hn hdim
-    letI := g.normalSpaceVectorBundle hn hdim
-    (JN).fiberEquiv (φ x) (normalFiberReparamEquiv hn hdim hJ hJg h x w) =
-      g.normalMap f (u := φ) (v := _root_.id) hn hn (.of_eq h.symm) ((JNg).fiberEquiv x w) := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := g.normalSpaceFiberBundle hn hdim
-  let := g.normalSpaceVectorBundle hn hdim
-  exact (Bundle.ContinuousComplexStructure.fiberEquiv_fiberEquivOfIntertwines (JNg) (JN)
-    (f := φ) _ _ x w).trans (normalReparamEquiv_apply hn h x _)
-
-variable (G) in
-/-- The isomorphism of the normal bundle of `g = f ∘ φ` with the pullback of that of `f` is
-smooth. -/
-private theorem contMDiff_normalFiberReparamEquiv :
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    letI := g.normalSpaceFiberBundle hn hdim
-    letI := g.normalSpaceVectorBundle hn hdim
-    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-    letI := VectorBundle.restrictScalars ℝ ℂ G (JNg).Fiber
-    ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G →L[ℝ] G)) ∞ (fun x ↦
-      TotalSpace.mk' (G →L[ℝ] G)
-        (E := fun x ↦ (JNg).Fiber x →L[ℝ] ((φ : S' → S) *ᵖ (JN).Fiber) x) x
-        ((normalFiberReparamEquiv hn hdim hJ hJg h x).restrictScalars' ℝ :
-          (JNg).Fiber x →L[ℝ] ((φ : S' → S) *ᵖ (JN).Fiber) x)) := by
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  let := g.normalSpaceFiberBundle hn hdim
-  let := g.normalSpaceVectorBundle hn hdim
-  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
-  let := VectorBundle.restrictScalars ℝ ℂ G (JNg).Fiber
-  have := FiniteDimensional.completeSpace ℝ G
-  -- On the real normal bundles the isomorphism is the smooth map induced by the identity of `X`.
-  have hN := contMDiff_normalBundleMap (P := P) (P' := P) (r := ∞) g f hn hn (by simp) (by simp)
-    hdim hdim (u := φ) contMDiff_id h.symm
-  refine (contMDiff_hom_bundle_iff _).2 ((Bundle.Pullback.contMDiff_iff φ φ.contMDiff).2
-    ⟨contMDiff_proj _, ?_⟩)
-  refine ((JNg).contMDiff_totalSpace_fiberEquivOfIntertwines G
-    (g.contMDiff_normalComplexStructure hn J (m := ∞) (by simp) hdim hJg) G
-    (f.contMDiff_normalComplexStructure hn J (m := ∞) (by simp) hdim hJ)
-    (normalReparamEquiv_normalComplexStructure hn hdim hJ hJg h)
-    (hN.congr fun p ↦ ?_)).congr fun p ↦ ?_
-  · rw [normalBundleMap_apply, normalReparamEquiv_apply]
-  · simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars']
-    rfl
-
 variable [I'.Boundaryless] [T2Space S] [CompactSpace S] [T2Space S'] [CompactSpace S']
   [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
@@ -206,15 +103,15 @@ theorem normalIncidenceSign_of_comp_eq (hf : IsPseudoholomorphic (ofComplexManif
     g.normalIncidenceSign_eq J hn hdim hJg hg x B (p := 4) (by norm_num) (by norm_num)
       (SobolevSection.HasContinuousRepresentatives.of_two_lt_mul (by norm_num))]
   refine IsRealCauchyRiemannOperator.incidenceSign_eq_of_bundleEquiv A hφ _ _ _ _ B
-    (contMDiff_normalFiberReparamEquiv G hn hdim hJ hJg h) (fun ν hν y v ↦ ?_) _ _ _ _ x
+    (contMDiff_normalCompEquiv G hn hdim hJ hJg h) (fun ν hν y v ↦ ?_) _ _ _ _ x
   -- The normal operator of `g` is that of `f` pulled back along `φ`, under the normal maps.
   refine ((JN).fiberEquiv (φ y)).injective
-    ((fiberEquiv_normalFiberReparamEquiv hn hdim hJ hJg h y _).trans ?_)
+    ((fiberEquiv_normalCompEquiv hn hdim hJ hJg h y _).trans ?_)
   exact normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right hn hn h (by simp) (by simp)
     hdim (.of_forall hf.isPseudoholomorphicAt) (.of_forall hφ.isPseudoholomorphicAt) hJ hJg
     ((ν.contMDiff (φ y)).mdifferentiableAt one_ne_zero) ((hν y).mdifferentiableAt one_ne_zero)
-    (.of_forall fun z ↦ (fiberEquiv_normalFiberReparamEquiv hn hdim hJ hJg h z _).symm.trans
-      (congrArg ((JN).fiberEquiv (φ z)) ((normalFiberReparamEquiv hn hdim hJ hJg h
+    (.of_forall fun z ↦ (fiberEquiv_normalCompEquiv hn hdim hJ hJg h z _).symm.trans
+      (congrArg ((JN).fiberEquiv (φ z)) ((normalCompEquiv hn hdim hJ hJg h
         z).apply_symm_apply (ν (φ z))))) v
 
 end TauCeti.SmoothEmbedding

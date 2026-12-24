@@ -22,8 +22,9 @@ on `N`, such as the pullback of sections or of one-forms along `φ`.
 This file shows that such a map acts on Sobolev sections, for bundles that need not be trivial: it
 induces a continuous linear map `W^{k,p}(N, V) → W^{k,p}(M, W)`, for all `1 ≤ p ≤ ∞` and all
 orders `k`, sending the class of `s` to the class of `T s` (`TauCeti.SobolevSection.sectionMapL`).
-When `T` is invertible and its inverse is a smooth map of sections covering `φ⁻¹`, the induced map
-is an isomorphism of Banach spaces (`TauCeti.SobolevSection.sectionMapEquivL`). If the elements of
+The induced map is determined by this property, so it is compatible with changes of atlas,
+identities and composites. When `T` is invertible, the induced map is an isomorphism of Banach
+spaces (`TauCeti.SobolevSection.sectionMapEquivL`). If the elements of
 `W^{k,p}(N, V)` have continuous representatives, `T` carries the continuous representative of an
 element to that of its image (`TauCeti.SobolevSection.toSection_sectionMapL`), and when `T` is
 invertible the elements of `W^{k,p}(M, W)` have continuous representatives too
@@ -44,8 +45,13 @@ acts on Sobolev sections.
 
 ## Main results
 
-* `TauCeti.SobolevSection.Represents.sectionMapL`: if `s` represents `w`, then `T s` represents the
-  image of `w`.
+* `TauCeti.SobolevSection.Represents.sectionMapL`,
+  `TauCeti.SobolevSection.sectionMapL_apply_eq_iff`: if `s` represents `w`, then `T s` represents
+  the image of `w`, and this determines the image.
+* `TauCeti.SobolevSection.changeAtlas_comp_sectionMapL`,
+  `TauCeti.SobolevSection.sectionMapL_comp_changeAtlas`: compatibility with changes of atlas.
+* `TauCeti.SobolevSection.sectionMapL_id`, `TauCeti.SobolevSection.sectionMapL_comp_sectionMapL`:
+  functoriality.
 * `TauCeti.SobolevSection.toSection_sectionMapL`: compatibility with continuous representatives.
 
 ## References
@@ -97,12 +103,8 @@ private theorem exists_sectionMapL : ∃ L : SobolevSection B μ p k →L[ℝ] S
     ∀ (w : SobolevSection B μ p k) (s : ∀ y, V y), w.Represents s → (L w).Represents (T s) := by
   have := B.compactSpace
   obtain ⟨m, c, r, hc, hr, hTcr⟩ := hT.exists_factorization
-  have hB (i : Fin B.n) : closure (B.dom i) ⊆
-      (trivializationAt (Fin m → ℝ) (Trivial N (Fin m → ℝ)) (B.center i)).baseSet :=
-    fun _ _ ↦ mem_univ _
-  have hA (i : Fin A.n) : closure (A.dom i) ⊆
-      (trivializationAt (Fin m → ℝ) (Trivial M (Fin m → ℝ)) (A.center i)).baseSet :=
-    fun _ _ ↦ mem_univ _
+  have hB := B.closure_dom_subset_baseSet_trivial (Fin m → ℝ)
+  have hA := A.closure_dom_subset_baseSet_trivial (Fin m → ℝ)
   refine ⟨((A.isCoeffMap_ofBaseSet_bundleMap hA hr).mapL μ p k).comp
     ((compDiffeomorphL (A.ofBaseSet hA) (B.ofBaseSet hB) φ μ p k).comp
       (bundleMapL B hB hc μ p k)), fun w s hs ↦ ?_⟩
@@ -129,9 +131,16 @@ theorem Represents.sectionMapL {w : SobolevSection B μ p k} {s : ∀ y, V y} (h
     (sectionMapL A B hT μ p k w).Represents (T s) :=
   (exists_sectionMapL A B hT μ p k).choose_spec w s hs
 
+/-- **Uniqueness of the induced map.** If `s` represents `w`, then the image of `w` is the only
+element represented by `T s`. -/
+theorem sectionMapL_apply_eq_iff {w : SobolevSection B μ p k} {s : ∀ y, V y} (hs : w.Represents s)
+    {w' : SobolevSection A μ p k} : sectionMapL A B hT μ p k w = w' ↔ w'.Represents (T s) :=
+  ⟨fun h ↦ h ▸ Represents.sectionMapL hs, eq_of_ae_eq_coord (Represents.sectionMapL hs)⟩
+
 /-- **Compatibility with continuous representatives.** When the elements of `W^{k,p}(N, V)` have
 continuous representatives, `T` carries the continuous representative of `w` to that of its
 image. -/
+@[simp]
 theorem toSection_sectionMapL (hc : HasContinuousRepresentatives B μ p k)
     (w : SobolevSection B μ p k) :
     toSection (sectionMapL A B hT μ p k w) = T (toSection w) :=
@@ -139,69 +148,135 @@ theorem toSection_sectionMapL (hc : HasContinuousRepresentatives B μ p k)
   (eq_toSection (hT.continuous_apply (continuous_toSection hc w))
     (Represents.sectionMapL (chartValueL_ae_eq_coord_toSection hc w))).symm
 
+/-- Changing the atlas of `W` after the map induced by `T` is the map induced by `T` into the
+Sobolev space for the new atlas. -/
+@[simp]
+theorem changeAtlas_comp_sectionMapL {A' : FiniteBundleAtlas E M G W}
+    (h : TransfersTo A A' μ p k) :
+    (changeAtlas h).comp (sectionMapL A B hT μ p k) = sectionMapL A' B hT μ p k := by
+  ext1 w
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  rw [ContinuousLinearMap.comp_apply, eq_comm, sectionMapL_apply_eq_iff hs]
+  exact chartValueL_changeAtlas_ae h (Represents.sectionMapL hs)
+
+/-- The map induced by `T` after changing the atlas of `V` is the map induced by `T` from the
+Sobolev space for the old atlas. -/
+@[simp]
+theorem sectionMapL_comp_changeAtlas {B' : FiniteBundleAtlas E N F V}
+    (h : TransfersTo B' B μ p k) :
+    (sectionMapL A B hT μ p k).comp (changeAtlas h) = sectionMapL A B' hT μ p k := by
+  ext1 w
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  rw [ContinuousLinearMap.comp_apply, sectionMapL_apply_eq_iff (chartValueL_changeAtlas_ae h hs)]
+  exact Represents.sectionMapL hs
+
+/-- **Functoriality.** The map induced by a composite of smooth maps of sections is the composite
+of the induced maps. -/
+@[simp]
+theorem sectionMapL_comp_sectionMapL {L : Type*} [TopologicalSpace L] [ChartedSpace E L]
+    [IsManifold 𝓘(ℝ, E) ∞ L] [T2Space L] {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+    [FiniteDimensional ℝ H] {U : L → Type*} [TopologicalSpace (TotalSpace H U)]
+    [∀ z, AddCommGroup (U z)] [∀ z, Module ℝ (U z)] [∀ z, TopologicalSpace (U z)]
+    [∀ z, IsTopologicalAddGroup (U z)] [∀ z, ContinuousSMul ℝ (U z)] [FiberBundle H U]
+    [VectorBundle ℝ H U] [ContMDiffVectorBundle ∞ H U 𝓘(ℝ, E)] {C : FiniteBundleAtlas E L H U}
+    {ψ : L ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M}
+    {S : (∀ x, W x) →ₗ[ℝ] ∀ z, U z} (hS : IsSmoothSectionMap E G H ψ S) :
+    (sectionMapL C A hS μ p k).comp (sectionMapL A B hT μ p k) =
+      sectionMapL C B (φ := ψ.trans φ) (hS.comp hT) μ p k := by
+  ext1 w
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  rw [ContinuousLinearMap.comp_apply, eq_comm]
+  exact (sectionMapL_apply_eq_iff (hT := hS.comp hT) hs).2
+    (Represents.sectionMapL (Represents.sectionMapL hs))
+
 end Map
+
+/-- The map induced by the identity of sections, from the Sobolev space for one atlas of `V` to that
+for another, is the change of atlas. -/
+theorem sectionMapL_id_eq_changeAtlas (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] (k : ℕ) {B' : FiniteBundleAtlas E N F V} (h : TransfersTo B B' μ p k) :
+    sectionMapL B' B (φ := Diffeomorph.refl 𝓘(ℝ, E) N ∞) (IsSmoothSectionMap.id E F) μ p k =
+      changeAtlas h := by
+  ext1 w
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  exact (sectionMapL_apply_eq_iff hs).2 (chartValueL_changeAtlas_ae h hs)
+
+/-- The map induced by the identity of sections is the identity. -/
+@[simp]
+theorem sectionMapL_id (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ) :
+    sectionMapL B B (φ := Diffeomorph.refl 𝓘(ℝ, E) N ∞) (IsSmoothSectionMap.id E F) μ p k =
+      ContinuousLinearMap.id ℝ _ := by
+  rw [sectionMapL_id_eq_changeAtlas B μ p k transfersTo_refl, changeAtlas_refl]
 
 section Equiv
 
 variable {T : (∀ y, V y) ≃ₗ[ℝ] ∀ x, W x}
   (hT : IsSmoothSectionMap E F G φ (T : (∀ y, V y) →ₗ[ℝ] ∀ x, W x))
-  (hT' : IsSmoothSectionMap E G F φ.symm (T.symm : (∀ x, W x) →ₗ[ℝ] ∀ y, V y))
   (μ : Measure E) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
 
 /-- **Invertible smooth maps of sections induce isomorphisms of Sobolev spaces.** When a smooth map
-of sections `T` covering a diffeomorphism `φ` is invertible and its inverse is a smooth map of
-sections covering `φ⁻¹`, the induced map `W^{k,p}(N, V) → W^{k,p}(M, W)`
-(`TauCeti.SobolevSection.sectionMapL`) is an isomorphism of Banach spaces, with inverse the map
-induced by `T⁻¹`. -/
+of sections `T` covering a diffeomorphism `φ` is invertible, the induced map
+`W^{k,p}(N, V) → W^{k,p}(M, W)` (`TauCeti.SobolevSection.sectionMapL`) is an isomorphism of Banach
+spaces, with inverse the map induced by `T⁻¹` (`TauCeti.IsSmoothSectionMap.symm`). -/
 def sectionMapEquivL : SobolevSection B μ p k ≃L[ℝ] SobolevSection A μ p k :=
-  .ofContinuousLinearMap (sectionMapL A B hT μ p k) (sectionMapL B A hT' μ p k)
+  have := B.compactSpace
+  .ofContinuousLinearMap (sectionMapL A B hT μ p k) (sectionMapL B A hT.symm μ p k)
     (ContinuousLinearMap.ext fun w ↦ by
       obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-      refine eq_of_ae_eq_coord (s := s) ?_ hs
-      simpa using Represents.sectionMapL (hT := hT) (A := A)
-        (Represents.sectionMapL (hT := hT') (A := B) hs))
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        sectionMapL_apply_eq_iff (Represents.sectionMapL (hT := hT.symm) hs)]
+      simpa using hs)
     (ContinuousLinearMap.ext fun w ↦ by
       obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-      refine eq_of_ae_eq_coord (s := s) ?_ hs
-      simpa using Represents.sectionMapL (hT := hT') (A := B)
-        (Represents.sectionMapL (hT := hT) (A := A) hs))
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        sectionMapL_apply_eq_iff (Represents.sectionMapL (hT := hT) hs)]
+      simpa using hs)
 
 @[simp]
 theorem coe_sectionMapEquivL :
-    (sectionMapEquivL A B hT hT' μ p k : SobolevSection B μ p k →L[ℝ] SobolevSection A μ p k) =
+    (sectionMapEquivL A B hT μ p k : SobolevSection B μ p k →L[ℝ] SobolevSection A μ p k) =
       sectionMapL A B hT μ p k :=
   (rfl)
 
 @[simp]
-theorem coe_sectionMapEquivL_symm :
-    ((sectionMapEquivL A B hT hT' μ p k).symm :
-      SobolevSection A μ p k →L[ℝ] SobolevSection B μ p k) = sectionMapL B A hT' μ p k :=
-  (rfl)
-
-@[simp]
 theorem sectionMapEquivL_apply (w : SobolevSection B μ p k) :
-    sectionMapEquivL A B hT hT' μ p k w = sectionMapL A B hT μ p k w :=
+    sectionMapEquivL A B hT μ p k w = sectionMapL A B hT μ p k w :=
   (rfl)
 
+variable {A B μ p k}
+
+variable {hT} in
+/-- If `t` represents `w`, then `T⁻¹ t` represents the image of `w` under the inverse of the
+isomorphism induced by `T`. -/
+theorem Represents.sectionMapEquivL_symm {w : SobolevSection A μ p k} {t : ∀ x, W x}
+    (ht : w.Represents t) : ((sectionMapEquivL A B hT μ p k).symm w).Represents (T.symm t) :=
+  have := B.compactSpace
+  Represents.sectionMapL (hT := hT.symm) ht
+
+variable {hT} in
+/-- **Compatibility with continuous representatives.** When the elements of `W^{k,p}(M, W)` have
+continuous representatives, the inverse of the isomorphism induced by `T` carries the continuous
+representative of `w` to `T⁻¹` applied to it. -/
 @[simp]
-theorem sectionMapEquivL_symm_apply (w : SobolevSection A μ p k) :
-    (sectionMapEquivL A B hT hT' μ p k).symm w = sectionMapL B A hT' μ p k w :=
-  (rfl)
+theorem toSection_sectionMapEquivL_symm (hc : HasContinuousRepresentatives A μ p k)
+    (w : SobolevSection A μ p k) :
+    toSection ((sectionMapEquivL A B hT μ p k).symm w) = T.symm (toSection w) :=
+  have := B.compactSpace
+  toSection_sectionMapL (hT := hT.symm) hc w
 
-variable {A B μ p k} in
-include hT hT' in
+include hT in
 /-- **Invertible smooth maps of sections transport continuous representatives.** If `T` is
-invertible, its inverse is a smooth map of sections covering `φ⁻¹`, and the elements of
-`W^{k,p}(N, V)` have continuous representatives, then so do those of `W^{k,p}(M, W)`. -/
+invertible and the elements of `W^{k,p}(N, V)` have continuous representatives, then so do those of
+`W^{k,p}(M, W)`. -/
 theorem HasContinuousRepresentatives.of_isSmoothSectionMap
     (hc : HasContinuousRepresentatives B μ p k) : HasContinuousRepresentatives A μ p k := by
   have := B.compactSpace
   refine hasContinuousRepresentatives_iff.2 fun w ↦ ?_
   -- The image under `T` of the continuous representative of the preimage of `w` represents `w`.
-  set v := (sectionMapEquivL A B hT hT' μ p k).symm w with hv
+  set v := (sectionMapEquivL A B hT μ p k).symm w with hv
   refine ⟨T (toSection v), hT.continuous_apply (continuous_toSection hc v), ?_⟩
   have h := Represents.sectionMapL (A := A) (hT := hT) (chartValueL_ae_eq_coord_toSection hc v)
-  rwa [← sectionMapEquivL_apply A B hT hT', hv, ContinuousLinearEquiv.apply_symm_apply] at h
+  rwa [← sectionMapEquivL_apply A B hT, hv, ContinuousLinearEquiv.apply_symm_apply] at h
 
 end Equiv
 

@@ -120,8 +120,9 @@ theorem sobolevL_operatorPullback_comp_sectionPullbackEquivL (hp : p ≠ ⊤) :
   · have key := chartValueL_sobolevL_ofContMDiffSection_ae A
       (φ.isRealCauchyRiemannOperator_operatorPullback hφ hD)
       (φ.contMDiffCovariantDerivativeOn_univ_operatorPullback (by simp) hDs) μ p t i
-    rw [show φ.operatorPullback D t = formPullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ (D s) from
-      φ.operatorPullback_sectionPullbackEquiv D s] at key
+    -- The underlying section of the bundled section `t` is `s ∘ φ`, by definition of `t`.
+    have ht_coe : ⇑t = φ.toEquiv.sectionPullbackEquiv s := rfl
+    rw [ht_coe, φ.operatorPullback_sectionPullbackEquiv] at key
     rwa [FiniteBundleAtlas.image_tangentHom]
   · rw [ContinuousLinearEquiv.coe_coe, coe_zeroOnePullbackEquivL_apply]
     refine SobolevSection.Represents.formPullbackEquivL φ (fun (i : Fin B.n) ↦ ?_) i

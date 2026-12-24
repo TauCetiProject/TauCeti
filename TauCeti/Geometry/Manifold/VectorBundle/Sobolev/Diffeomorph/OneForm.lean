@@ -100,6 +100,8 @@ omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [T2Space N] [FiniteDimension
 /-- The pullback of one-forms with values in a trivial bundle is a smooth map of sections. -/
 private theorem isSmoothSectionMap_oneFormPullback :
     IsSmoothSectionMap E (E →L[ℝ] F) (E →L[ℝ] F) φ (oneFormPullback φ (F := F)) where
+  -- Both sides are `x ↦ g (φ x) • (θ (φ x) ∘ dφ_x)`: composition with `dφ_x` commutes with the
+  -- pointwise scalar action.
   map_smul_fun _ _ := rfl
   contMDiff_apply θ := by
     -- The pullback is smooth as a section of `Hom(TM, φ^* (N × F))`, and `φ^* (N × F) = M × F`.
@@ -108,6 +110,7 @@ private theorem isSmoothSectionMap_oneFormPullback :
     exact (contMDiff_hom_bundle_iff _).2 (Bundle.Trivial.contMDiff_mk_iff.2
       ⟨contMDiff_proj _, (Bundle.Trivial.contMDiff_snd.comp h).congr fun p ↦ by
         simp only [Function.comp_apply, Pullback.lift_mk, formPullback_apply]
+        -- The fibre `(φ^* (N × F)) x` is `F`, and both sides are `θ (φ x) ∘ dφ_x`.
         rfl⟩)
 
 /-- **Pullback of Sobolev one-forms along a diffeomorphism.** For a smooth diffeomorphism
@@ -136,8 +139,7 @@ theorem compDiffeomorphOneFormL_apply_eq_iff {w : SobolevSection B.tangentHom μ
     {w' : SobolevSection A.tangentHom μ p k} :
     compDiffeomorphOneFormL A B φ μ p k w = w' ↔
       w'.Represents fun x : M ↦ (θ (φ x)).comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ x) :=
-  ⟨fun h ↦ h ▸ Represents.compDiffeomorphOneFormL hθ,
-    fun h ↦ eq_of_ae_eq_coord (Represents.compDiffeomorphOneFormL hθ) h⟩
+  sectionMapL_apply_eq_iff hθ
 
 /-- Pullback along the identity, from the Sobolev one-forms for one atlas of `M` to those for
 another, is the change of atlas. -/
@@ -156,11 +158,8 @@ Sobolev one-forms for the new atlas. -/
 theorem changeAtlas_comp_compDiffeomorphOneFormL {A' : FiniteBundleAtlas E M F (Trivial M F)}
     (h : TransfersTo A.tangentHom A'.tangentHom μ p k) :
     (changeAtlas h).comp (compDiffeomorphOneFormL A B φ μ p k) =
-      compDiffeomorphOneFormL A' B φ μ p k := by
-  ext1 w
-  obtain ⟨θ, hθ⟩ := exists_ae_eq_coord w
-  rw [ContinuousLinearMap.comp_apply, eq_comm, compDiffeomorphOneFormL_apply_eq_iff hθ]
-  exact chartValueL_changeAtlas_ae h (Represents.compDiffeomorphOneFormL hθ)
+      compDiffeomorphOneFormL A' B φ μ p k :=
+  changeAtlas_comp_sectionMapL h
 
 /-- The pullback along `φ` after changing the atlas of `N` is the pullback along `φ` from the
 Sobolev one-forms for the old atlas. -/
@@ -168,12 +167,8 @@ Sobolev one-forms for the old atlas. -/
 theorem compDiffeomorphOneFormL_comp_changeAtlas {B' : FiniteBundleAtlas E N F (Trivial N F)}
     (h : TransfersTo B'.tangentHom B.tangentHom μ p k) :
     (compDiffeomorphOneFormL A B φ μ p k).comp (changeAtlas h) =
-      compDiffeomorphOneFormL A B' φ μ p k := by
-  ext1 w
-  obtain ⟨θ, hθ⟩ := exists_ae_eq_coord w
-  rw [ContinuousLinearMap.comp_apply,
-    compDiffeomorphOneFormL_apply_eq_iff (chartValueL_changeAtlas_ae h hθ)]
-  exact Represents.compDiffeomorphOneFormL hθ
+      compDiffeomorphOneFormL A B' φ μ p k :=
+  sectionMapL_comp_changeAtlas h
 
 /-- Pullback along the identity is the identity. -/
 @[simp]
