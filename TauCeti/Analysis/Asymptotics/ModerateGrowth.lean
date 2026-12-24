@@ -45,28 +45,29 @@ section Norm
 
 variable [Norm V]
 
-/-- Raising the exponent preserves a power bound when the height is at least one. -/
+/-- Raising the exponent preserves a power bound if the height is eventually at least one. -/
 theorem rpow_right_of_le {l : Filter X} (hf : f =O[l] fun x ↦ H x ^ n)
-    (hH : ∀ x, 1 ≤ H x) (hnm : n ≤ m) : f =O[l] fun x ↦ H x ^ m := by
-  apply hf.trans_le
-  intro x
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans (hH x)) n)]
-  exact (Real.rpow_le_rpow_of_exponent_le (hH x) hnm).trans (Real.le_norm_self _)
+    (hH : ∀ᶠ x in l, 1 ≤ H x) (hnm : n ≤ m) : f =O[l] fun x ↦ H x ^ m := by
+  refine hf.trans (.of_norm_eventuallyLE (hH.mono fun x hx ↦ ?_))
+  exact (Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hx) n)).le.trans
+    (Real.rpow_le_rpow_of_exponent_le hx hnm)
 
-/-- Pullback along a map with a polynomial bound on the height multiplies exponents. -/
-theorem comp_rpow (hf : f =O[⊤] fun x ↦ H x ^ n) (hn : 0 ≤ n)
-    {φ : Y → X} {l : Filter Y} (hφ : (H ∘ φ) =O[l] fun y ↦ F y ^ m)
-    (hF : ∀ y, 0 ≤ F y) : (f ∘ φ) =O[l] fun y ↦ F y ^ (m * n) := by
-  have hp := hφ.rpow hn (Eventually.of_forall fun y ↦ Real.rpow_nonneg (hF y) m)
-  exact ((hf.comp_tendsto (tendsto_top (f := φ) (l := l))).trans hp).congr_right
-    fun y ↦ (Real.rpow_mul (hF y) m n).symm
+/-- Pullback along a map tending to the filter of the original bound multiplies the
+exponents when the map itself satisfies a power bound on heights. -/
+theorem comp_rpow {l' : Filter X} (hf : f =O[l'] fun x ↦ H x ^ n) (hn : 0 ≤ n)
+    {φ : Y → X} {l : Filter Y} (hφl : Tendsto φ l l') (hφ : (H ∘ φ) =O[l] fun y ↦ F y ^ m)
+    (hF : ∀ᶠ y in l, 0 ≤ F y) : (f ∘ φ) =O[l] fun y ↦ F y ^ (m * n) := by
+  have hp := hφ.rpow hn (hF.mono fun y hy ↦ Real.rpow_nonneg hy m)
+  exact ((hf.comp_tendsto hφl).trans hp).congr' .rfl
+    (hF.mono fun _ hy ↦ (Real.rpow_mul hy m n).symm)
 
 /-- If translation raises the height by at most a power `m`, it takes a bound of
 order `n` to one of order `m * n`. The constant may depend on the translating element. -/
 theorem comp_mul_right_rpow_of_le [Mul X] (hf : f =O[⊤] fun x ↦ H x ^ n)
     (hn : 0 ≤ n) (hH : ∀ x, 0 ≤ H x) (y : X) {D : ℝ} (hy : ∀ x, H (x * y) ≤ D * H x ^ m) :
     (fun x ↦ f (x * y)) =O[⊤] fun x ↦ H x ^ (m * n) := by
-  refine hf.comp_rpow (φ := fun x ↦ x * y) hn (isBigO_of_le' ⊤ (c := D) fun x ↦ ?_) hH
+  refine hf.comp_rpow (φ := fun x ↦ x * y) hn tendsto_top
+    (isBigO_of_le' ⊤ (c := D) fun x ↦ ?_) (.of_forall hH)
   simpa only [Function.comp_apply, Real.norm_of_nonneg (hH _),
     Real.norm_of_nonneg (Real.rpow_nonneg (hH _) _)] using hy x
 
@@ -83,18 +84,18 @@ end Norm
 The exponents may be negative, even when the height can vanish. -/
 theorem rpow_of_norm_le_mul [Norm V] [SeminormedAddGroup W] [Norm U]
     {l : Filter X} (hf : f =O[l] fun x ↦ H x ^ n) (hg : g =O[l] fun x ↦ H x ^ m)
-    (hH : ∀ x, 0 ≤ H x) (h : ∀ x, ‖u x‖ ≤ ‖f x‖ * ‖g x‖) :
+    (hH : ∀ᶠ x in l, 0 ≤ H x) (h : ∀ᶠ x in l, ‖u x‖ ≤ ‖f x‖ * ‖g x‖) :
     u =O[l] fun x ↦ H x ^ (n + m) := by
   obtain ⟨C, hC, hc⟩ := hf.exists_nonneg
   obtain ⟨D, hD, hd⟩ := hg.exists_nonneg
   refine isBigO_iff.mpr ⟨C * D, ?_⟩
-  filter_upwards [hc.bound, hd.bound] with x hx hy
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (hH x) n)] at hx
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (hH x) m)] at hy
-  refine (h x).trans ((mul_le_mul hx hy (norm_nonneg _) (mul_nonneg hC
-    (Real.rpow_nonneg (hH x) n))).trans ?_)
+  filter_upwards [hc.bound, hd.bound, hH, h] with x hx hy hHx hu
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hHx n)] at hx
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg hHx m)] at hy
+  refine hu.trans ((mul_le_mul hx hy (norm_nonneg _) (mul_nonneg hC
+    (Real.rpow_nonneg hHx n))).trans ?_)
   rw [mul_mul_mul_comm]
-  exact mul_le_mul_of_nonneg_left ((Real.le_rpow_add (hH x) n m).trans (Real.le_norm_self _))
+  exact mul_le_mul_of_nonneg_left ((Real.le_rpow_add hHx n m).trans (Real.le_norm_self _))
     (mul_nonneg hC hD)
 
 end Asymptotics.IsBigO
@@ -145,7 +146,7 @@ theorem iff_nat (hH : ∀ x, 1 ≤ H x) :
   constructor
   · rintro ⟨m, _, hm⟩
     obtain ⟨n, hn⟩ := exists_nat_ge m
-    obtain ⟨C, h⟩ := isBigO_top.mp (hm.rpow_right_of_le hH hn)
+    obtain ⟨C, h⟩ := isBigO_top.mp (hm.rpow_right_of_le (.of_forall hH) hn)
     exact ⟨C, n, fun x ↦ by
       simpa only [Real.rpow_natCast, Real.norm_of_nonneg (pow_nonneg (h₀ x) n)] using h x⟩
   · rintro ⟨C, n, h⟩
@@ -159,7 +160,8 @@ theorem comp (hf : HasModerateGrowth H f)
     HasModerateGrowth F (f ∘ φ) := by
   obtain ⟨n, hn, hf⟩ := hf.isBigO
   obtain ⟨m, hm, hφ⟩ := hφ.isBigO
-  exact (iff_isBigO hF).mpr ⟨m * n, mul_nonneg hm hn, hf.comp_rpow hn hφ hF⟩
+  exact (iff_isBigO hF).mpr ⟨m * n, mul_nonneg hm hn,
+    hf.comp_rpow hn tendsto_top hφ (.of_forall hF)⟩
 
 /-- Polynomially equivalent nonnegative heights give the same growth condition. -/
 theorem height_change (hH : ∀ x, 0 ≤ H x) (hH' : ∀ x, 0 ≤ H' x)
@@ -195,7 +197,8 @@ theorem of_norm_le_mul [SeminormedAddGroup W] [Norm U]
     (h : ∀ x, ‖u x‖ ≤ ‖f x‖ * ‖g x‖) : HasModerateGrowth H u := by
   obtain ⟨n, hn, hf⟩ := hf.isBigO
   obtain ⟨m, hm, hg⟩ := hg.isBigO
-  exact (iff_isBigO hH).mpr ⟨n + m, add_nonneg hn hm, hf.rpow_of_norm_le_mul hg hH h⟩
+  exact (iff_isBigO hH).mpr ⟨n + m, add_nonneg hn hm,
+    hf.rpow_of_norm_le_mul hg (.of_forall hH) (.of_forall h)⟩
 
 /-- Every bounded function has moderate growth for every height. -/
 theorem of_bounded {C : ℝ} (h : ∀ x, ‖f x‖ ≤ C) : HasModerateGrowth H f :=
@@ -234,7 +237,8 @@ theorem add (hf : HasModerateGrowth H f) (hg : HasModerateGrowth H g)
   refine (iff_isBigO (fun x ↦ zero_le_one.trans (hH x))).mpr ⟨max n m,
     hn.trans (le_max_left _ _), ?_⟩
   exact (IsBigO.of_norm_le (fun x ↦ norm_add_le (f x) (g x))).trans
-    ((hf.rpow_right_of_le hH (le_max_left _ _)).add (hg.rpow_right_of_le hH (le_max_right _ _)))
+    ((hf.rpow_right_of_le (.of_forall hH) (le_max_left _ _)).add
+      (hg.rpow_right_of_le (.of_forall hH) (le_max_right _ _)))
 
 /-- Negation preserves moderate growth for any height. -/
 theorem neg (hf : HasModerateGrowth H f) : HasModerateGrowth H (-f) :=

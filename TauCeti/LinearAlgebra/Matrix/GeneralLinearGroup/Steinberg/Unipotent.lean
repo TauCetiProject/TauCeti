@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.RowColumn
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Transvection
-import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 
 /-!
@@ -470,7 +470,7 @@ theorem upperUnipotentSubgroup_le_normalizer_upperUnipotentSubgroupExcept (i j :
     upperUnipotentSubgroup ι R ≤
       Subgroup.normalizer (upperUnipotentSubgroupExcept R i j : Set _) := by
   rw [upperUnipotentSubgroup_def, upperUnipotentSubgroupExcept_def]
-  refine closure_le_normalizer_closure ?_ ?_ <;>
+  refine Subgroup.closure_le_normalizer_closure ?_ ?_ <;>
     rintro _ ⟨p, q, hpq, b, rfl⟩ _ ⟨k, l, hkl, a, hne, rfl⟩
   · exact upperUnipotentSubgroupExcept_def R i j ▸
       x_mul_x_mul_inv_mem_upperUnipotentSubgroupExcept hpq hkl hne b a

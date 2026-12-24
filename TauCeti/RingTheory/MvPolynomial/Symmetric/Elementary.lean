@@ -471,6 +471,17 @@ theorem coe_symmetricEsymm (k : ℕ) :
     (symmetricEsymm σ R k : MvPolynomial σ R) = MvPolynomial.esymm σ R k :=
   (rfl)
 
+/-- `e_0 = 1` in the symmetric subalgebra. -/
+@[simp]
+theorem symmetricEsymm_zero : symmetricEsymm σ R 0 = 1 :=
+  Subtype.ext (by simp)
+
+/-- Renaming the variables along a bijection sends `e_k` to `e_k`. -/
+@[simp]
+theorem renameSymmetricSubalgebra_symmetricEsymm {τ : Type*} [Fintype τ] (e : σ ≃ τ) (k : ℕ) :
+    MvPolynomial.renameSymmetricSubalgebra e (symmetricEsymm σ R k) = symmetricEsymm τ R k :=
+  Subtype.ext (by simp [MvPolynomial.rename_esymm])
+
 /-- The elementary symmetric polynomial `e_k` in the symmetric subalgebra vanishes when `k`
 exceeds the number of variables. -/
 theorem symmetricEsymm_eq_zero_of_lt {k : ℕ} (h : Fintype.card σ < k) :
