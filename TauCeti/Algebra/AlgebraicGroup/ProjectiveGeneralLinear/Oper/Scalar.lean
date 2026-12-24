@@ -40,8 +40,8 @@ a change of coordinate is not treated here.
 * `TauCeti.ProjectiveGeneralLinear.pointGauge_operatorCompanion_eq_iff`: opers in companion form
   have no automorphisms.
 * `TauCeti.ProjectiveGeneralLinear.scalarOperator_operMatrix`,
-  `TauCeti.ProjectiveGeneralLinear.operatorRingEnd_scalarOperator_operMatrix`: for `n = 2` the
-  operator of `D + [[0, q], [1, 0]]` is `D² - q`.
+  `TauCeti.ProjectiveGeneralLinear.horizontal_operMatrix_iff`: for `n = 2` the operator of
+  `D + [[0, q], [1, 0]]` is `X² - q`, and the horizontal sections are given by its solutions.
 
 ## References
 
@@ -159,8 +159,8 @@ theorem IsOper.exists_pointGauge_eq_tangentOfMatrix [Invertible ((m + 1 : ℕ) :
     refine isUnitUpperHessenberg_fin_succ_iff.2
       ⟨D.isUpperHessenberg_matrixGauge g.property hA, fun j ↦ ?_⟩
     have := D.matrixGauge_apply_succ g hA (not_isMax_of_lt j.castSucc_lt_last)
-    rw [Fin.orderSucc_castSucc, UpperTriangularGroup.diag_diagonalHom, mul_comm (Fin.partialProd _ _),
-      Fin.partialProd_right_inv] at this
+    rw [Fin.orderSucc_castSucc, UpperTriangularGroup.diag_diagonalHom,
+      mul_comm (Fin.partialProd _ _), Fin.partialProd_right_inv] at this
     exact this.trans (hu' j).val_inv_mul
   -- a scalar matrix removes the trace
   set c := ⅟((m + 1 : ℕ) : B) * A'.trace
@@ -203,10 +203,17 @@ theorem scalarOperator_operMatrix (q : B) : D.scalarOperator (operMatrix q) = X 
   rw [operMatrix_def, D.scalarOperator_fin_two]
   simp [sub_eq_add_neg]
 
-/-- As an endomorphism of `B`, the scalar operator of `D + [[0, q], [1, 0]]` is `D² - q`. -/
-theorem operatorRingEnd_scalarOperator_operMatrix (q : B) :
-    D.operatorRingEnd (D.scalarOperator (operMatrix q)) = operOperator D q := by
-  ext y
-  simp [sq]
+/-- **Elimination.** A vector `y` is a horizontal section of `D + [[0, q], [1, 0]]` exactly when
+`y₀ = -y₁'` and `y₁` is killed by the scalar operator `X² - q`. -/
+theorem horizontal_operMatrix_iff {q : B} {y : Fin 2 → B} :
+    D ∘ y + operMatrix q *ᵥ y = 0 ↔
+      y 0 = -D (y 1) ∧ D.scalarOperator (operMatrix q) • y 1 = 0 := by
+  have hq : operMatrix q = rowCompanion ![0, q] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [Matrix.rowCompanion_apply]
+  rw [← D.matrixConnection_eq, hq,
+    D.matrixConnection_eq_zero_iff (isUnitUpperHessenberg_rowCompanion _),
+    D.eliminationVector_rowCompanion, Fin.forall_fin_two]
+  simp
 
 end TauCeti.ProjectiveGeneralLinear

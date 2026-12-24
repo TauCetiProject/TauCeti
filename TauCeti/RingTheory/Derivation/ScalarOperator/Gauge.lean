@@ -170,7 +170,8 @@ theorem existsUnique_matrixGauge_eq (hA : A.IsUnitUpperHessenberg)
     rw [hPu, hPu', ← mul_smul, ← matrixMap_C_mul]
     simp
   refine ⟨u' * u⁻¹, ⟨hg, ?_⟩, ?_⟩
-  · refine D.eq_of_eliminationVector_eq_of_scalarOperator_eq (D.isUnitUpperHessenberg_matrixGauge hg hA) hA' ?_ ?_
+  · refine D.eq_of_eliminationVector_eq_of_scalarOperator_eq
+      (D.isUnitUpperHessenberg_matrixGauge hg hA) hA' ?_ ?_
     · rw [D.eliminationVector_matrixGauge hg hA, hP]
     · rw [D.scalarOperator_matrixGauge hg hA, h]
   · rintro g ⟨hgN, rfl⟩

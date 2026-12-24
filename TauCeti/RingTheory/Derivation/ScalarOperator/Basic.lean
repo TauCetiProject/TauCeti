@@ -20,15 +20,16 @@ of order `m + 1` over `B`: it has ones on the subdiagonal and zeros below it. In
 `yᵢ + yᵢ₊₁' + ∑_{j > i} Aᵢ₊₁,ⱼ yⱼ = 0`,
 
 so the equations of positive index express all coordinates through the last one, `yᵢ = Pᵢ yₘ` for
-differential operators `Pᵢ` of degree at most `m - i`. The equation of index `0` then becomes a scalar
-differential equation `L yₘ = 0` with `L` monic of degree `m + 1`, after multiplication by `(-1)ᵐ`.
-Here monic of degree `m + 1` means that the coefficient of `Xᵐ⁺¹` is `1` and the higher coefficients
-vanish; if `B` is nontrivial, the degree is then exactly `m + 1`.
+differential operators `Pᵢ` of degree at most `m - i`. The equation of index `0` then becomes a
+scalar differential equation `L yₘ = 0` with `L` monic of degree `m + 1`, after multiplication by
+`(-1)ᵐ`. Here monic of degree `m + 1` means that the coefficient of `Xᵐ⁺¹` is `1` and the higher
+coefficients vanish; if `B` is nontrivial, the degree is then exactly `m + 1`.
 
 The operators live in the ring `D.OperatorRing` of differential operators `∑ bᵢ Xⁱ` over `B`, in
 which `X b = b X + b'`. The connection operator `y ↦ y' + A y` (`Derivation.matrixConnection`) is
-considered for vectors with entries in any left module `M` over this ring. For `M = B` the variable `X` acts by `D`, and for `M = D.OperatorRing` the vector
-`(P₀, …, Pₘ)` is itself the universal solution of the equations of positive index.
+considered for vectors with entries in any left module `M` over this ring. For `M = B` the variable
+`X` acts by `D`, and for `M = D.OperatorRing` the vector `(P₀, …, Pₘ)` is itself the universal
+solution of the equations of positive index.
 
 ## Main definitions
 
@@ -243,8 +244,8 @@ theorem coeff_eliminationVector (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) (i : 
       have hik : (i.succ : ℕ) + k = m + 1 ↔ i + k = m := by rw [Fin.val_succ]; omega
       simp only [hik]
 
-/-- The scalar operator of a matrix of order `m + 1` has degree at most `m + 1`, with coefficient `1`
-in that degree. -/
+/-- The scalar operator of a matrix of order `m + 1` has degree at most `m + 1`, with coefficient
+`1` in that degree. -/
 theorem coeff_scalarOperator (A : Matrix (Fin (m + 1)) (Fin (m + 1)) B) {k : ℕ} (hk : m < k) :
     coeff (D.scalarOperator A) k = if k = m + 1 then 1 else 0 := by
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩

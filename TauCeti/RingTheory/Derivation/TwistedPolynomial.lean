@@ -134,7 +134,8 @@ the derivation `-∂`, by the isomorphism fixing the coefficients and the variab
 products, so `op (a Tⁿ)` goes to `Tⁿ * a`, computed with `T * a = a * T - a′`: this is the formal
 adjoint of a linear differential operator, written with `T` in place of `-T`. -/
 def opRingEquiv :
-    (TwistedPolynomial R)ᵐᵒᵖ ≃+* OreExtension (AlgHom.id ℤ R) (-Differential.deriv.toSigmaDerivation) :=
+    (TwistedPolynomial R)ᵐᵒᵖ ≃+*
+      OreExtension (AlgHom.id ℤ R) (-Differential.deriv.toSigmaDerivation) :=
   OreExtension.opRingEquiv (fun _ ↦ rfl) (fun _ ↦ rfl) fun _ ↦ by simp
 
 /-- The isomorphism with the opposite ring fixes the coefficients. -/

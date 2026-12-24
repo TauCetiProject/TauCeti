@@ -36,16 +36,14 @@ the space of opers, and opers have no automorphisms. Explicitly, the gauge trans
 `[[a, b], [ψ, c]]` by `[[ψ, x], [0, 1]]` with `x = (c - a + ψ'/ψ)/2` gives `q = ψ b + x² - x'`. For
 `ψ = 1` and `c = -a` this is `q = b + a² + a'`.
 
-Eliminating the first coordinate of a horizontal section turns the system `y' + A y = 0`,
-`A = [[0, q], [1, 0]]`, into the scalar equation `y₂'' = q y₂` of the operator `D² - q`
-(`TauCeti.ProjectiveGeneralLinear.operOperator`).
+The scalar differential operators of opers are in
+`TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar`.
 
 ## Main definitions
 
 * `TauCeti.ProjectiveGeneralLinear.operMatrix q`: the matrix `[[0, q], [1, 0]]`.
 * `TauCeti.ProjectiveGeneralLinear.operTangent q`: the corresponding `PGL₂`-connection.
 * `TauCeti.ProjectiveGeneralLinear.IsOper`: the oper condition.
-* `TauCeti.ProjectiveGeneralLinear.operOperator D q`: the scalar operator `D² - q`.
 
 ## Main results
 
@@ -60,8 +58,6 @@ Eliminating the first coordinate of a horizontal section turns the system `y' + 
   over any `B` are in `TauCeti.ProjectiveGeneralLinear.pointGauge_operTangent_eq_iff_exists`.
 * `TauCeti.ProjectiveGeneralLinear.exists_pointGauge_smul_map_eq_operTangent`: the transformation
   law of `q` under a change of variables, with the Schwarzian as inhomogeneous term.
-* `TauCeti.ProjectiveGeneralLinear.horizontal_operMatrix_iff`: horizontal sections are solutions of
-  the scalar equation.
 
 ## References
 
@@ -376,37 +372,5 @@ theorem exists_pointGauge_smul_map_eq_operTangent {R' C : Type*} [CommRing R'] [
   fin_cases i <;> fin_cases j <;> simp [scalar_apply]
 
 end Gauge
-
-/-! ### The scalar operator -/
-
-section Operator
-
-variable (D : Derivation R B B)
-
-/-- The scalar differential operator `D² - q` of the oper `D + [[0, q], [1, 0]]`. -/
-def operOperator (q : B) : Module.End R B := (D : B →ₗ[R] B) ^ 2 - LinearMap.mulLeft R q
-
-@[simp]
-theorem operOperator_apply (q y : B) : operOperator D q y = D (D y) - q * y := by
-  simp [operOperator, sq]
-
-/-- **Elimination.** A vector `y` is a horizontal section of `D + [[0, q], [1, 0]]` exactly when
-`y₁ = -y₂'` and `y₂` is killed by `D² - q`. -/
-theorem horizontal_operMatrix_iff {q : B} {y : Fin 2 → B} :
-    D ∘ y + operMatrix q *ᵥ y = 0 ↔ y 0 = -D (y 1) ∧ operOperator D q (y 1) = 0 := by
-  simp only [funext_iff, Fin.forall_fin_two, operOperator_apply, Pi.add_apply,
-    Function.comp_apply, Pi.zero_apply, mulVec, dotProduct, Fin.sum_univ_two,
-    operMatrix_apply_zero_zero, operMatrix_apply_zero_one, operMatrix_apply_one_zero,
-    operMatrix_apply_one_one, zero_mul, zero_add, one_mul, add_zero]
-  constructor
-  · rintro ⟨h0, h1⟩
-    have h : y 0 = -D (y 1) := by linear_combination h1
-    rw [h, map_neg] at h0
-    exact ⟨h, by linear_combination -h0⟩
-  · rintro ⟨h, h'⟩
-    rw [h, map_neg]
-    exact ⟨by linear_combination -h', by ring⟩
-
-end Operator
 
 end TauCeti.ProjectiveGeneralLinear

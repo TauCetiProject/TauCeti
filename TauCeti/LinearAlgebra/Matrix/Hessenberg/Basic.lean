@@ -19,8 +19,8 @@ These are the matrices on which the shifted QR algorithm runs: a Hessenberg matr
 subdiagonal entry splits into two diagonal blocks, which are treated separately. This file
 collects the algebra of upper Hessenberg matrices that the QR step uses. It also introduces the
 *unit* upper Hessenberg matrices, whose subdiagonal entries are all `1`. For such a matrix `A`, the
-linear differential system `y' + A y = 0` can be solved for all coordinates but the last, which leads
-to the scalar differential operators of opers (`Derivation.scalarOperator`).
+linear differential system `y' + A y = 0` can be solved for all coordinates but the last, which
+leads to the scalar differential operators of opers (`Derivation.scalarOperator`).
 
 * Upper Hessenberg matrices are closed under sums and differences, under addition of an upper
   triangular matrix, and under multiplication on either side by an upper triangular matrix. Below

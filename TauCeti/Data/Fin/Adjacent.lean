@@ -21,8 +21,8 @@ covers `n = 0`.
 
 * `Fin.forall_adjacent_iff`: a statement about all adjacent pairs of positions of `Fin n` is a
   statement about all `i : Fin (n - 1)`.
-* `Fin.forall_not_isMax_iff`: a statement about all `j : Fin (n + 1)` which are not maximal and their
-  successors is a statement about all `j : Fin n`.
+* `Fin.forall_not_isMax_iff`: a statement about all `j : Fin (n + 1)` which are not maximal and
+  their successors is a statement about all `j : Fin n`.
 * `Fin.monotone_iff_forall_adjacent`: a tuple is monotone exactly when it weakly increases between
   adjacent positions.
 -/
