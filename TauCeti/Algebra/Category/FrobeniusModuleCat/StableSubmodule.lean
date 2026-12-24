@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Simple
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.Algebra.Category.FrobeniusModuleCat.Limits
+import Mathlib.Algebra.Category.ModuleCat.Descent
 
 /-!
 # Restriction of difference modules to stable submodules
@@ -15,6 +18,11 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 On a stable submodule the Frobenius restricts to a semilinear equivalence over the coefficient
 ring. Horizontal maps restrict to these submodules, and the inclusion induces a comparison
 from the scalar extension of the restricted module to the original module.
+
+For a nonzero finite-dimensional difference module over a field endomorphism, simplicity
+is equivalent to having only zero and the whole space as forward-invariant subspaces.
+The implication from this subspace criterion to simplicity holds in any dimension
+and for any field endomorphism.
 -/
 
 public noncomputable section
@@ -396,5 +404,90 @@ theorem injective_extendScalars_map_comp_restrictToSubmoduleComparison
     φ.hom.f ((1 : K) ⊗ₜ[R,f] v)) e).trans (eval h v))
 
 end StableSubmodule
+
+/-- A nonzero finite-dimensional forward-invariant subspace of a simple module is full. -/
+theorem eq_top_of_mapsTo_frobenius {K : Type*} [Field K] {σ : K →+* K}
+    (M : FrobeniusModuleCat σ) [Simple M] (W : Submodule K M.carrier)
+    [FiniteDimensional K W]
+    (hW : Set.MapsTo M.frobenius W W) (hn : W ≠ ⊥) : W = ⊤ := by
+  let V := ModuleCat.of K W
+  let F : V →ₛₗ[σ] V := M.frobenius.restrict (fun _ hx ↦ hW hx)
+  let j : V ⟶ M.carrier := ModuleCat.ofHom W.subtype
+  let L := (ModuleCat.extendScalarsHomEquivSemilinearMap σ V V).symm F
+  have : IsIso L := by
+    -- The linearized inclusion is injective by flatness, so the restriction is injective.
+    have := ModuleCat.preservesFiniteLimits_extendScalars_of_flat
+      (RingHom.Flat.of_isField (Field.toIsField K) σ)
+    have : Mono j := ModuleCat.mono_as_hom'_subtype W
+    have hc : (ModuleCat.extendScalars σ).map j ≫ M.linearization.hom = L ≫ j := by
+      rw [M.linearization_hom_eq]
+      exact (ModuleCat.extendScalars_map_comp_extendScalarsHomEquivSemilinearMap_symm_eq_iff
+        σ j j F M.frobenius).mpr fun _ ↦ rfl
+    have : Mono L := mono_of_mono_fac hc.symm
+    have hi := (ModuleCat.mono_iff_injective L).mp inferInstance
+    have := ModuleCat.finite_extendScalars_obj σ V
+    have he : Module.finrank K ((ModuleCat.extendScalars σ).obj V) = Module.finrank K V := by
+      let := σ.toAlgebra
+      exact Module.finrank_baseChange (R := K) (S := K) (M' := V)
+    exact (ConcreteCategory.isIso_iff_bijective L).mpr
+      ⟨hi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := L.hom) he).mp hi⟩
+  let N := ofFrobenius V F
+  let i : N ⟶ M := homMkOfFrobenius j (by
+    intro w
+    rw [show N.frobenius = F from frobenius_ofFrobenius V F]
+    rfl)
+  have hi' : ((FrobeniusModuleCat.forget σ).map i).hom = W.subtype := by
+    simp only [i, FrobeniusModuleCat.forget_map]
+    -- The source carrier is definitionally ModuleCat.of K W through ofFrobenius.
+    erw [homMkOfFrobenius_hom_f]
+    exact ModuleCat.hom_ofHom W.subtype
+  have hi : Mono ((FrobeniusModuleCat.forget σ).map i) := by
+    rw [← ModuleCat.ofHom_hom ((FrobeniusModuleCat.forget σ).map i), hi']
+    exact ModuleCat.mono_as_hom'_subtype W
+  have := (FrobeniusModuleCat.forget σ).mono_of_mono_map hi
+  have : IsIso i := isIso_of_mono_of_ne_zero (by
+    intro he
+    have hh := congrArg (fun f : N ⟶ M => ((FrobeniusModuleCat.forget σ).map f).hom) he
+    rw [hi', (FrobeniusModuleCat.forget σ).map_zero, ModuleCat.hom_zero] at hh
+    exact hn ((Submodule.range_subtype W).symm.trans (LinearMap.range_eq_bot.mpr hh)))
+  have hs := ModuleCat.range_eq_top_of_epi ((FrobeniusModuleCat.forget σ).map i)
+  rw [hi'] at hs
+  exact Submodule.range_subtype W |>.symm.trans hs
+
+/-- A nonzero difference module whose only forward-invariant subspaces are zero and the whole
+space is simple, in any dimension and for any field endomorphism. -/
+theorem simple_of_forall_mapsTo_frobenius {K : Type*} [Field K] {σ : K →+* K}
+    (M : FrobeniusModuleCat σ) (hM : ¬ Limits.IsZero M)
+    (h : ∀ W : Submodule K M.carrier, Set.MapsTo M.frobenius W W → W = ⊥ ∨ W = ⊤) :
+    Simple M := by
+  have := ModuleCat.preservesFiniteLimits_extendScalars_of_flat
+    (RingHom.Flat.of_isField (Field.toIsField K) σ)
+  constructor
+  intro N f hf
+  let F := FrobeniusModuleCat.forget σ
+  constructor
+  · intro hi he
+    exact hM (Limits.IsZero.of_epi_eq_zero f he)
+  · intro hn
+    have hr : LinearMap.range f.hom.f.hom = ⊤ := by
+      refine (h _ ?_).resolve_left ?_
+      · rw [LinearMap.coe_range]
+        exact Function.Semiconj.mapsTo_range (map_frobenius f)
+      · intro hz
+        exact hn (FrobeniusModuleCat.hom_ext (ModuleCat.hom_ext
+          (LinearMap.range_eq_bot.mp hz)))
+    have : Epi (F.map f) := (ModuleCat.epi_iff_range_eq_top _).mpr hr
+    have := isIso_of_mono_of_epi (F.map f)
+    exact isIso_of_reflects_iso f F
+
+/-- A finite-dimensional difference module is simple exactly when it is nonzero
+and its only forward-invariant subspaces are zero and the whole space. -/
+theorem simple_iff {K : Type*} [Field K] {σ : K →+* K}
+    (M : FrobeniusModuleCat σ) [FiniteDimensional K M.carrier] :
+    Simple M ↔ ¬ Limits.IsZero M ∧
+      ∀ W : Submodule K M.carrier, Set.MapsTo M.frobenius W W → W = ⊥ ∨ W = ⊤ := by
+  refine ⟨fun _ ↦ ⟨Simple.not_isZero M, fun W hW ↦ ?_⟩,
+    fun h ↦ M.simple_of_forall_mapsTo_frobenius h.1 h.2⟩
+  exact or_iff_not_imp_left.mpr (M.eq_top_of_mapsTo_frobenius W hW)
 
 end TauCeti.FrobeniusModuleCat
