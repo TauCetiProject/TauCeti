@@ -83,26 +83,6 @@ theorem relativeCentralCharacterModules_moduleCatBaseChange (f : R ⟶ S)
 
 variable [TopologicalSpace Λ]
 
-/-- Base change preserves discreteness over `Λ`. -/
-theorem relativeDiscreteModules_moduleCatBaseChange (f : R ⟶ S)
-    {M : ModuleCat.{u} (R ⊗[k] Λ)} (hM : relativeDiscreteModules k Λ R M) :
-    relativeDiscreteModules k Λ S ((moduleCatBaseChange Λ f).obj M) := by
-  rw [relativeDiscreteModules_iff] at hM ⊢
-  -- The base change is spanned by the images of the `Λ`-linear maps `m ↦ s ⊗ m`, for `s` in `S`.
-  let g (s : S) : (ModuleCat.restrictScalars
-      (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom).obj M →ₗ[Λ]
-      (ModuleCat.restrictScalars (Algebra.TensorProduct.includeRight :
-        Λ →ₐ[k] S ⊗[k] Λ).toRingHom).obj ((moduleCatBaseChange Λ f).obj M) :=
-    { toFun m := moduleCatBaseChangeTmul Λ f s m
-      map_add' := moduleCatBaseChangeTmul_add_right Λ f s
-      -- By `ModuleCat.restrictScalars.smul_def`, `l` acts on both restrictions as `1 ⊗ l`.
-      map_smul' l m := ((tmul_smul_moduleCatBaseChangeTmul Λ f 1 s l (N := M) m).trans
-        (congrArg (moduleCatBaseChangeTmul Λ f · _) (one_mul s))).symm }
-  refine discreteModules_of_iSup_range_eq_top g (eq_top_iff.2 fun x _ => ?_) fun _ => hM
-  induction x using moduleCatBaseChange_obj_inductionOn with
-  | tmul s m => exact Submodule.mem_iSup_of_mem s ⟨m, rfl⟩
-  | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
-
 /-- Base change carries the fiber of a relative strict character `χ` to that of `f ∘ χ`. -/
 theorem relativeDiscreteCentralCharacterModules_moduleCatBaseChange (f : R ⟶ S)
     {χ : Subalgebra.center k Λ →ₐ[k] R} {M : ModuleCat.{u} (R ⊗[k] Λ)}
@@ -222,6 +202,11 @@ variable [TopologicalSpace Λ] {J : Type*} [Category* J] (F : J ⥤ CommAlgCat.{
   (χ : ∀ j, Subalgebra.center k Λ →ₐ[k] F.obj j)
   (hχ : ∀ {i j : J} (f : i ⟶ j), (F.map f).hom.comp (χ i) = χ j)
 
+-- `characterFiberObjectProperty`, `characterFiberFamily` and `characterFiberFamilyι` are exposed
+-- because the statements of the lemmas below on their components, such as
+-- `characterFiberFamily_map_toFunctor`, are only type-correct once the objects of the family unfold
+-- to the categories `C_(F j)(χ j)`, and the components of the inclusion to the inclusion functors.
+
 /-- The strict character fibers `j ↦ C_(F j)(χ j)`, as a property of objects of the pullback along
 `F` of the pseudofunctor `R ↦ ModuleCat (R ⊗[k] Λ)`. -/
 @[expose] def characterFiberObjectProperty :
@@ -269,32 +254,60 @@ lemma characterFiberFamily_map_toFunctor {i j : LocallyDiscrete J} (f : i ⟶ j)
   rfl
 
 /-- The unit comparison of the family sends `r ⊗ m` to `r • m`. -/
-lemma characterFiberFamily_mapId_hom_app_hom_tmul (j : LocallyDiscrete J)
+lemma characterFiberFamily_mapId_hom_toNatTrans_app_hom_tmul (j : LocallyDiscrete J)
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ j.as)).FullSubcategory)
     (r : F.obj j.as) (m : M.obj) :
     (((characterFiberFamily F χ hχ).mapId j).hom.toNatTrans.app M).hom.hom
       (moduleCatBaseChangeTmul Λ (F.map (𝟙 j.as)) r m) = r • m := by
-  have h : (F.toPseudofunctor.comp (moduleCatBaseChangePseudofunctor k Λ)).mapId j = _ :=
-    Pseudofunctor.comp_mapId_eq_mapId' _ _ j
-  have h' := moduleCatBaseChangePseudofunctor_mapId'_hom_toNatTrans_app_hom_tmul Λ
+  have := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
+  have h : ((characterFiberFamily F χ hχ).mapId j).hom.toNatTrans.app M = _ :=
+    (characterFiberObjectProperty F χ).mapId_hom_app M
+  rw [h, Pseudofunctor.comp_mapId_eq_mapId']
+  exact moduleCatBaseChangePseudofunctor_mapId'_hom_toNatTrans_app_hom_tmul Λ
     (F.toPseudofunctor.map (𝟙 j)) (obj_ext_of_isDiscrete (F.toPseudofunctor.mapId j).hom) M.obj r m
-  rw [← h] at h'
-  exact h'
+
+/-- The inverse unit comparison of the family sends `m` to `1 ⊗ m`. -/
+lemma characterFiberFamily_mapId_inv_toNatTrans_app_hom_apply (j : LocallyDiscrete J)
+    (M : (relativeDiscreteCentralCharacterModules.{u} (χ j.as)).FullSubcategory) (m : M.obj) :
+    (((characterFiberFamily F χ hχ).mapId j).inv.toNatTrans.app M).hom.hom m =
+      moduleCatBaseChangeTmul Λ (F.map (𝟙 j.as)) 1 m := by
+  have := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
+  have h : ((characterFiberFamily F χ hχ).mapId j).inv.toNatTrans.app M = _ :=
+    (characterFiberObjectProperty F χ).mapId_inv_app M
+  rw [h, Pseudofunctor.comp_mapId_eq_mapId']
+  exact moduleCatBaseChangePseudofunctor_mapId'_inv_toNatTrans_app_hom_apply Λ
+    (F.toPseudofunctor.map (𝟙 j)) (obj_ext_of_isDiscrete (F.toPseudofunctor.mapId j).hom) M.obj m
 
 /-- The composition comparison of the family is that of base change of all modules, for the
 factorization `F.map f ≫ F.map g = F.map (f ≫ g)`. -/
-lemma characterFiberFamily_mapComp_hom_app {i j l : LocallyDiscrete J} (f : i ⟶ j) (g : j ⟶ l)
-    (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
+@[simp]
+lemma characterFiberFamily_mapComp_hom_toNatTrans_app {i j l : LocallyDiscrete J} (f : i ⟶ j)
+    (g : j ⟶ l) (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
     ((characterFiberFamily F χ hχ).mapComp f g).hom.toNatTrans.app M =
       (characterFiberBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
         (F.map_comp f.as g.as).symm (hχ f.as) (hχ g.as)).hom.app M := by
-  have h : (F.toPseudofunctor.comp (moduleCatBaseChangePseudofunctor k Λ)).mapComp f g = _ :=
-    Pseudofunctor.comp_mapComp_eq_mapComp' _ _ f g
-  have h' := moduleCatBaseChangePseudofunctor_mapComp'_hom_toNatTrans_app Λ
+  have := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
+  have h : ((characterFiberFamily F χ hχ).mapComp f g).hom.toNatTrans.app M = _ :=
+    (characterFiberObjectProperty F χ).mapComp_hom_app f g M
+  rw [h, Pseudofunctor.comp_mapComp_eq_mapComp']
+  refine ObjectProperty.hom_ext _ ?_
+  rw [characterFiberBaseChangeComp_hom_app_hom]
+  exact moduleCatBaseChangePseudofunctor_mapComp'_hom_toNatTrans_app Λ
     (F.toPseudofunctor.map f) (F.toPseudofunctor.map g) (F.toPseudofunctor.map (f ≫ g))
     (obj_ext_of_isDiscrete (F.toPseudofunctor.mapComp f g).hom).symm M.obj
-  rw [← h] at h'
-  exact ObjectProperty.hom_ext _ h'
+
+/-- The inverse composition comparison of the family is that of base change of all modules, for the
+factorization `F.map f ≫ F.map g = F.map (f ≫ g)`. -/
+@[simp]
+lemma characterFiberFamily_mapComp_inv_toNatTrans_app {i j l : LocallyDiscrete J} (f : i ⟶ j)
+    (g : j ⟶ l) (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
+    ((characterFiberFamily F χ hχ).mapComp f g).inv.toNatTrans.app M =
+      (characterFiberBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
+        (F.map_comp f.as g.as).symm (hχ f.as) (hχ g.as)).inv.app M :=
+  congrArg Iso.inv <| show (Cat.Hom.toNatIso ((characterFiberFamily F χ hχ).mapComp f g)).app M =
+    (characterFiberBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
+      (F.map_comp f.as g.as).symm (hχ f.as) (hχ g.as)).app M from
+    Iso.ext (characterFiberFamily_mapComp_hom_toNatTrans_app f g M)
 
 @[simp]
 lemma characterFiberFamilyι_app_toFunctor (j : LocallyDiscrete J) :
@@ -304,14 +317,14 @@ lemma characterFiberFamilyι_app_toFunctor (j : LocallyDiscrete J) :
 
 /-- The naturality isomorphisms of the inclusion of the fibers are identities. -/
 @[simp]
-lemma characterFiberFamilyι_naturality_hom_app {i j : LocallyDiscrete J} (f : i ⟶ j)
+lemma characterFiberFamilyι_naturality_hom_toNatTrans_app {i j : LocallyDiscrete J} (f : i ⟶ j)
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
     ((characterFiberFamilyι F χ hχ).naturality f).hom.toNatTrans.app M = 𝟙 _ :=
   rfl
 
 /-- The inverses of the naturality isomorphisms of the inclusion of the fibers are identities. -/
 @[simp]
-lemma characterFiberFamilyι_naturality_inv_app {i j : LocallyDiscrete J} (f : i ⟶ j)
+lemma characterFiberFamilyι_naturality_inv_toNatTrans_app {i j : LocallyDiscrete J} (f : i ⟶ j)
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
     ((characterFiberFamilyι F χ hχ).naturality f).inv.toNatTrans.app M = 𝟙 _ :=
   rfl

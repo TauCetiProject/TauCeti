@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BaseChange
 
@@ -34,8 +33,6 @@ this to the action of `H_R` on `S ⊗[k] Λ` through that homomorphism.
 
 ## Main definitions
 
-* `TauCeti.IsCoefficientwiseContinuous σ`: a map `σ : Λ → R ⊗[k] Λ` is a finite sum of continuous
-  maps with coefficients in `R`.
 * `MonoidHom.relativeCharacterMonoidalLeftAction`: the twisting action on a character fiber.
 * `CommAlgCat.characterFiberBaseChangeLeftLinear`: the equivariance of base change.
 
@@ -55,76 +52,6 @@ universe w v u
 
 open CategoryTheory MonoidalCategory MonoidalLeftAction TauCeti
 open scoped TensorProduct ModuleCat.Algebra
-
-namespace TauCeti
-
-variable {k : Type*} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [TopologicalSpace Λ]
-  {R : Type*} [CommRing R] [Algebra k R]
-
-/-- A map `σ : Λ → R ⊗[k] Λ` is *coefficientwise continuous* if it is a finite sum
-`l ↦ ∑ i, r i ⊗ τ i l` with coefficients `r i` in `R` and continuous maps `τ i : Λ → Λ`. No
-topology on `R ⊗[k] Λ` is involved. -/
-def IsCoefficientwiseContinuous (σ : Λ → R ⊗[k] Λ) : Prop :=
-  ∃ (n : ℕ) (r : Fin n → R) (τ : Fin n → Λ → Λ),
-    (∀ i, Continuous (τ i)) ∧ ∀ l, σ l = ∑ i, r i ⊗ₜ[k] τ i l
-
-/-- A map is coefficientwise continuous exactly when it is a finite sum of continuous maps with
-coefficients in `R`. -/
-theorem isCoefficientwiseContinuous_iff {σ : Λ → R ⊗[k] Λ} :
-    IsCoefficientwiseContinuous σ ↔ ∃ (n : ℕ) (r : Fin n → R) (τ : Fin n → Λ → Λ),
-      (∀ i, Continuous (τ i)) ∧ ∀ l, σ l = ∑ i, r i ⊗ₜ[k] τ i l :=
-  Iff.rfl
-
-namespace IsCoefficientwiseContinuous
-
-/-- A continuous map `τ : Λ → Λ`, with constant coefficient `r`, is coefficientwise
-continuous. -/
-theorem tmul (r : R) {τ : Λ → Λ} (hτ : Continuous τ) :
-    IsCoefficientwiseContinuous fun l => r ⊗ₜ[k] τ l :=
-  ⟨1, fun _ => r, fun _ => τ, fun _ => hτ, fun _ => by simp⟩
-
-/-- If `R` is finite and free over `k`, a map to `R ⊗[k] Λ` is coefficientwise continuous as soon
-as its coordinates in a basis of `R` are continuous. -/
-theorem of_basis {ι : Type*} [Finite ι] (b : Module.Basis ι k R) {σ : Λ → R ⊗[k] Λ}
-    (h : ∀ i, Continuous fun l => TensorProduct.lid k Λ ((b.coord i).rTensor Λ (σ l))) :
-    IsCoefficientwiseContinuous σ := by
-  classical
-  have := Fintype.ofFinite ι
-  let e := Fintype.equivFin ι
-  refine ⟨Fintype.card ι, fun i => b (e.symm i), _, fun i => h (e.symm i), fun l => ?_⟩
-  rw [e.symm.sum_comp fun i => b i ⊗ₜ[k] TensorProduct.lid k Λ ((b.coord i).rTensor Λ (σ l))]
-  simp only [← TensorProduct.equivFinsuppOfBasisLeft_apply]
-  conv_lhs => rw [← (TensorProduct.equivFinsuppOfBasisLeft b).symm_apply_apply (σ l),
-    TensorProduct.equivFinsuppOfBasisLeft_symm_apply]
-  exact Finsupp.sum_fintype _ _ fun _ => TensorProduct.tmul_zero _ _
-
-end IsCoefficientwiseContinuous
-
-/-- Restriction of scalars along a ring homomorphism `σ : R ⊗[k] Λ → S ⊗[k] Λ` which is
-coefficientwise continuous on `Λ` preserves discreteness over `Λ`. -/
-theorem relativeDiscreteModules_restrictScalars {S : Type*} [CommRing S] [Algebra k S]
-    {σ : R ⊗[k] Λ →+* S ⊗[k] Λ}
-    (hσ : IsCoefficientwiseContinuous fun l => σ ((1 : R) ⊗ₜ[k] l))
-    {M : ModuleCat.{w} (S ⊗[k] Λ)} (hM : relativeDiscreteModules k Λ S M) :
-    relativeDiscreteModules k Λ R ((ModuleCat.restrictScalars σ).obj M) := by
-  obtain ⟨n, r, τ, hτ, h⟩ := hσ
-  rw [relativeDiscreteModules_iff_isOpen] at hM ⊢
-  let : TopologicalSpace M := ⊥
-  have : DiscreteTopology M := ⟨rfl⟩
-  have hc (m : M) : Continuous fun l : Λ => ((1 : S) ⊗ₜ[k] l) • m :=
-    continuous_discrete_rng.2 fun y => hM m y
-  have hl (m : M) (l : Λ) :
-      σ ((1 : R) ⊗ₜ[k] l) • m = ∑ i, r i • ((1 : S) ⊗ₜ[k] τ i l) • m := by
-    simp only [h l, Finset.sum_smul, ← smul_assoc, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  have hσ (m x : M) : IsOpen {l : Λ | σ ((1 : R) ⊗ₜ[k] l) • m = x} := by
-    simp only [hl]
-    exact (isOpen_discrete ({x} : Set M)).preimage (continuous_finsetSum _ fun i _ =>
-      (continuous_of_discreteTopology (f := (r i • · : M → M))).comp ((hc m).comp (hτ i)))
-  -- `1 ⊗ l` acts on the restriction as its image under `σ`, by
-  -- `ModuleCat.restrictScalars.smul_def`.
-  exact fun m x => hσ m x
-
-end TauCeti
 
 namespace MonoidHom
 
@@ -148,15 +75,6 @@ lemma isStableUnderLeftAction_relativeCentralCharacterModules
 
 variable [TopologicalSpace Λ]
 
-/-- Twisting by automorphisms whose inverses are coefficientwise continuous on `Λ` preserves
-discreteness over `Λ`. -/
-lemma isStableUnderLeftAction_relativeDiscreteModules
-    (ha : ∀ h, IsCoefficientwiseContinuous fun l => (a h).symm ((1 : R) ⊗ₜ[k] l)) :
-    letI := a.restrictScalarsMonoidalLeftAction.{w}
-    (relativeDiscreteModules.{w} k Λ R).IsStableUnderLeftAction (Discrete H) :=
-  isStableUnderLeftAction_restrictScalarsMonoidalLeftAction_iff.2 fun h _ hM =>
-    relativeDiscreteModules_restrictScalars (σ := ((a h).symm : R ⊗[k] Λ →+* R ⊗[k] Λ)) (ha h) hM
-
 variable (ha : ∀ h, IsCoefficientwiseContinuous fun l => (a h).symm ((1 : R) ⊗ₜ[k] l))
   (hR : ∀ h r, a h (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
   (hz : ∀ h (z : Subalgebra.center k Λ), a h ((1 : R) ⊗ₜ[k] (z : Λ)) = 1 ⊗ₜ[k] (z : Λ))
@@ -170,9 +88,12 @@ lemma isStableUnderLeftAction_relativeDiscreteCentralCharacterModules :
   let := a.restrictScalarsMonoidalLeftAction.{w}
   have h₁ := a.isStableUnderLeftAction_relativeDiscreteModules.{w} ha
   have h₂ := a.isStableUnderLeftAction_relativeCentralCharacterModules.{w} χ hR hz
-  refine ⟨fun c M hM => ?_⟩
-  rw [relativeDiscreteCentralCharacterModules_iff] at hM ⊢
-  exact ⟨h₁.prop_actionObj c M hM.1, h₂.prop_actionObj c M hM.2⟩
+  have h : relativeDiscreteCentralCharacterModules.{w} χ =
+      relativeDiscreteModules k Λ R ⊓ relativeCentralCharacterModules χ := by
+    ext M
+    exact relativeDiscreteCentralCharacterModules_iff χ M
+  rw [h]
+  infer_instance
 
 /-- The coherent twisting action on the fiber of a relative strict character: the restriction of
 the twisting action on all modules over `R ⊗[k] Λ`, with its unit and associator. -/
@@ -185,6 +106,7 @@ noncomputable def relativeCharacterMonoidalLeftAction :
   inferInstance
 
 /-- The module underlying a twist in the fiber is the twist of the module. -/
+@[simp]
 lemma relativeCharacterMonoidalLeftAction_actionObj_obj (c : Discrete H)
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
     letI := a.relativeCharacterMonoidalLeftAction χ ha hR hz
@@ -192,6 +114,7 @@ lemma relativeCharacterMonoidalLeftAction_actionObj_obj (c : Discrete H)
   (rfl)
 
 /-- The map underlying a twist in the fiber is the twist of the map. -/
+@[simp]
 lemma relativeCharacterMonoidalLeftAction_actionHomRight_hom (c : Discrete H)
     {M N : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory} (f : M ⟶ N) :
     letI := a.relativeCharacterMonoidalLeftAction χ ha hR hz
@@ -340,10 +263,9 @@ lemma isLeftLinear_characterFiberBaseChangeId_hom :
     (semiconj_tensorProductMap_id · ·) (AlgHom.id_comp χ)
   ⟨fun c M => by
     ext1
-    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-      characterFiberBaseChangeLeftLinear_μₗ_hom, characterFiberBaseChangeId_hom_app_hom,
-      MonoidHom.relativeCharacterMonoidalLeftAction_actionHomRight_hom,
-      characterFiberBaseChangeId_hom_app_hom]
+    simp only [ObjectProperty.FullSubcategory.comp_hom, characterFiberBaseChangeLeftLinear_μₗ_hom,
+      characterFiberBaseChangeId_hom_app_hom,
+      MonoidHom.relativeCharacterMonoidalLeftAction_actionHomRight_hom]
     exact NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeId Λ R).hom c M.obj⟩
 
 /-- The composition comparison of base change between character fibers is equivariant. -/
@@ -375,13 +297,10 @@ lemma isLeftLinear_characterFiberBaseChangeComp_hom (hfg : f ≫ g = fg) :
     (semiconj_tensorProductMap_comp hf hg hfg · ·) hφ
   ⟨fun c M => by
     ext1
-    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-      characterFiberBaseChangeLeftLinear_μₗ_hom, Functor.LaxLeftLinear.comp_μₗ,
-      ObjectProperty.FullSubcategory.comp_hom, characterFiberBaseChangeLeftLinear_μₗ_hom,
-      characterFiberBaseChange_map_hom, characterFiberBaseChangeLeftLinear_μₗ_hom,
+    simp only [ObjectProperty.FullSubcategory.comp_hom, characterFiberBaseChangeLeftLinear_μₗ_hom,
+      Functor.LaxLeftLinear.comp_μₗ, characterFiberBaseChange_map_hom,
       characterFiberBaseChangeComp_hom_app_hom,
-      MonoidHom.relativeCharacterMonoidalLeftAction_actionHomRight_hom,
-      characterFiberBaseChangeComp_hom_app_hom]
+      MonoidHom.relativeCharacterMonoidalLeftAction_actionHomRight_hom]
     exact NatTrans.IsLeftLinear.μₗ_comp_app (moduleCatBaseChangeComp Λ f g fg hfg).hom c M.obj⟩
 
 end CommAlgCat

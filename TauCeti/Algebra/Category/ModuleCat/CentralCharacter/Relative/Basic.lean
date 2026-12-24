@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Colimits
+public import TauCeti.Algebra.Category.ModuleCat.Smooth.TensorProduct
 
 /-!
 # Strict central characters with values in a coefficient algebra
@@ -187,59 +188,6 @@ end Character
 section Discrete
 
 variable [TopologicalSpace Λ]
-
-variable (k Λ R) in
-/-- The modules over `R ⊗[k] Λ` which are discrete as `Λ`-modules: every orbit map
-`l ↦ (1 ⊗ l) • m` is continuous on `Λ` for the discrete topology on the module. -/
-def relativeDiscreteModules : ObjectProperty (ModuleCat.{w} (R ⊗[k] Λ)) :=
-  (discreteModules Λ).inverseImage (ModuleCat.restrictScalars
-    (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom)
-
-/-- A module over `R ⊗[k] Λ` is relatively discrete when its underlying `Λ`-module is discrete. -/
-theorem relativeDiscreteModules_iff (M : ModuleCat.{w} (R ⊗[k] Λ)) :
-    relativeDiscreteModules k Λ R M ↔ discreteModules Λ ((ModuleCat.restrictScalars
-      (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom).obj M) :=
-  Iff.rfl
-
-/-- A module over `R ⊗[k] Λ` is relatively discrete if and only if every set
-`{l | (1 ⊗ l) • m = x}` is open in `Λ`. -/
-theorem relativeDiscreteModules_iff_isOpen (M : ModuleCat.{w} (R ⊗[k] Λ)) :
-    relativeDiscreteModules k Λ R M ↔ ∀ m x : M, IsOpen {l : Λ | ((1 : R) ⊗ₜ[k] l) • m = x} :=
-  discreteModules_iff_isOpen
-
-/-- Relative discreteness passes to submodules. -/
-instance : (relativeDiscreteModules.{w} k Λ R).IsClosedUnderSubobjects :=
-  inferInstanceAs ((discreteModules Λ).inverseImage _).IsClosedUnderSubobjects
-
-/-- Relative discreteness passes to quotients. -/
-instance : (relativeDiscreteModules.{w} k Λ R).IsClosedUnderQuotients :=
-  inferInstanceAs ((discreteModules Λ).inverseImage _).IsClosedUnderQuotients
-
-/-- The zero module is relatively discrete. -/
-instance : (relativeDiscreteModules.{w} k Λ R).ContainsZero :=
-  inferInstanceAs ((discreteModules Λ).inverseImage _).ContainsZero
-
-/-- Relative discreteness is closed under finite limits. -/
-instance : (relativeDiscreteModules.{w} k Λ R).IsClosedUnderFiniteLimits where
-  isClosedUnderLimitsOfShape J _ _ :=
-    inferInstanceAs (((discreteModules Λ).inverseImage _).IsClosedUnderLimitsOfShape J)
-
-/-- Relative discreteness is closed under colimits. -/
-instance (J : Type*) [Category* J] :
-    (relativeDiscreteModules.{w} k Λ R).IsClosedUnderColimitsOfShape J where
-  colimitsOfShape_le := by
-    rintro M ⟨p⟩
-    -- The colimit is spanned over `Λ` by the images of its components.
-    let i := (Algebra.TensorProduct.includeRight : Λ →ₐ[k] R ⊗[k] Λ).toRingHom
-    refine discreteModules_of_iSup_range_eq_top
-      (fun j => ((ModuleCat.restrictScalars i).map (p.ι.app j)).hom)
-      (eq_top_iff.2 fun (m : M) _ => ?_) p.prop_diag_obj
-    have hm := (ModuleCat.iSup_range_eq_top_of_isColimit p.isColimit).ge
-      (Submodule.mem_top (x := m))
-    induction hm using Submodule.iSup_induction' with
-    | mem j x hx => exact Submodule.mem_iSup_of_mem j hx
-    | zero => exact zero_mem _
-    | add x y _ _ hx hy => exact add_mem (hx trivial) (hy trivial)
 
 variable (χ : Subalgebra.center k Λ →ₐ[k] R)
 
