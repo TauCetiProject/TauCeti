@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.ACris.TateModule
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
+import TauCeti.NumberTheory.Padics.Module
 
 /-!
 # The integral Tate logarithm without a kernel generator
@@ -72,42 +73,30 @@ theorem presentation_logTeichmuller (hξ : kerθ = span {ξ})
     (x : Additive (tateSubgroup O p)) :
     presentation p hξ (logTeichmuller p x) =
       Perfectoid.logTeichmuller p hξ x.toMul.val.val (mem_tateSubgroup.mp x.toMul.property) := by
-  have hx := mem_tateSubgroup.mp x.toMul.property
-  have hm : algebraMap W D (mu p x.toMul.val.val) ∈ pdIdeal p kerθ := (muPD p x).property
-  have h := (hasSum_logTeichmuller p x).map (presentation p hξ : D →+* ACris p ξ)
-    (continuous_presentation p hξ)
-  rw [logTeichmuller_eq_logOneAdd]
-  refine HasSum.unique h ?_
-  have hs := periodPDEnvelopeCompletion.hasSum_logOneAdd p W ξ (teichmullerSubOnePD p hξ _ hx)
-  refine hs.congr_fun fun n ↦ ?_
-  dsimp only [Function.comp_apply]
-  simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
-  rw [(isDPMorphism_presentation p hξ).map_dpow hm, RingHom.coe_coe, AlgEquiv.commutes]
-  rw [← periodPDEnvelopeCompletion.dividedPowers_dpow_algebraMap_of_mem p W ξ
-    (teichmullerSubOnePD p hξ _ hx).property, coe_teichmullerSubOnePD,
+  rw [logTeichmuller_eq_logOneAdd, periodPDEnvelopeCompletion.logOneAdd_def,
+    ← DividedPowers.logOneAdd_def]
+  refine ((γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+    (RingHom.id (ACris p ξ)) (isDPMorphism_presentation p hξ)
+    (presentation p hξ : D →+* ACris p ξ) (continuous_presentation p hξ) rfl (muPD p x)).trans ?_
+  refine Eq.trans ?_ (DividedPowers.map_logOneAdd _ _
+    (periodPDEnvelopeCompletion.isAdic p W ξ) (Fact.out : p.Prime).ne_zero
+    (RingHom.id (ACris p ξ)) (periodPDEnvelopeCompletion.isDPMorphism_algebraMap_completion p W ξ)
+    (RingHom.id _) continuous_id rfl
+    (teichmullerSubOnePD p hξ _ (mem_tateSubgroup.mp x.toMul.property))).symm
+  congr 1
+  apply Subtype.ext
+  simp only [muPD, RingHom.coe_coe, AlgEquiv.commutes, coe_teichmullerSubOnePD,
     ← IsScalarTower.algebraMap_apply W (periodPDEnvelope p W ξ) (ACris p ξ)]
-  ac_rfl
-
--- Additivity suffices because the target is separated and scalars are integers modulo p^k.
-private theorem map_smul_of_isHausdorff {M R : Type*} [AddCommGroup M] [Module ℤ_[p] M]
-    [CommRing R] [Algebra ℤ_[p] R] [IsHausdorff (span {(p : R)}) R]
-    (f : M →+ R) (c : ℤ_[p]) (x : M) : f (c • x) = c • f x := by
-  apply (IsHausdorff.eq_iff_smodEq (I := span {(p : R)})).mpr
-  intro k
-  obtain ⟨b, hb⟩ := mem_span_singleton.mp (PadicInt.appr_spec k c)
-  rw [SModEq.sub_mem, Ideal.smul_eq_mul, Ideal.mul_top, Ideal.span_singleton_pow,
-    show c = (c.appr k : ℤ_[p]) + (p : ℤ_[p]) ^ k * b from (sub_eq_iff_eq_add'.mp hb)]
-  simp only [add_smul, mul_smul, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_add,
-    map_nsmul, add_sub_add_left_eq_sub]
-  rw [← smul_sub, nsmul_eq_mul, Nat.cast_pow]
-  exact mul_mem_right _ _ (mem_span_singleton_self _)
 
 variable (O) in
 /-- The integral Tate logarithm in the completed envelope of Fontaine's kernel. -/
 def tateLogarithm : T →ₗ[ℤ_[p]] D :=
   let f : T →+ D := (AddMonoidHom.mk' (logTeichmuller (O := O) p)
     (logTeichmuller_add p)).comp (tateModuleEquiv O p).symm.toAddMonoidHom
-  { f with map_smul' := map_smul_of_isHausdorff p f }
+  have : IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) D :=
+    IsHausdorff.of_map (J := span {(p : D)}) (by
+      rw [PadicInt.maximalIdeal_eq_span_p, Ideal.map_span, Set.image_singleton, map_natCast])
+  { f with map_smul' := PadicInt.map_smul_of_isHausdorff f }
 
 /-- The Tate logarithm is the series for the corresponding tilt unit. -/
 theorem tateLogarithm_apply (x : T) :
@@ -161,12 +150,13 @@ termwise `p`-th power, even without assuming the kernel is principal. -/
 @[simp]
 theorem frobeniusLift_logTeichmuller (x : Additive (tateSubgroup O p)) :
     frobeniusLift p kerθ φ hφ (logTeichmuller p x) = logTeichmuller p (p • x) := by
-  have hm : algebraMap W D (mu p x.toMul.val.val) ∈ pdIdeal p kerθ := (muPD p x).property
-  refine ((hasSum_logTeichmuller p x).map _ (continuous_frobeniusLift p kerθ φ hφ)).unique ?_
-  refine (hasSum_logTeichmuller p (p • x)).congr_fun fun n ↦ ?_
-  simp only [Function.comp_apply, map_mul, map_pow, map_natCast, map_neg, map_one,
-    (isDPMorphism_frobeniusLift p kerθ φ hφ).map_dpow hm, frobeniusLift_algebraMap]
-  simp [mu_eq]
+  unfold logTeichmuller
+  rw [(γ).map_logOneAdd (RingHom.id D) (isAdic p kerθ) (Fact.out : p.Prime).ne_zero
+    (RingHom.id D) (isDPMorphism_frobeniusLift p kerθ φ hφ) _
+    (continuous_frobeniusLift p kerθ φ hφ) rfl]
+  congr 1
+  apply Subtype.ext
+  simp [muPD, frobeniusLift_algebraMap, mu_eq]
 
 /-- Frobenius acts by multiplication by `p` on the entire integral Tate image. -/
 @[simp]
