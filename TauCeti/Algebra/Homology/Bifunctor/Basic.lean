@@ -19,6 +19,9 @@ this fixed-left functoriality using Mathlib's pairwise totalization. When all to
 `mapBifunctorLeft` agrees with the left component of Mathlib's totalized bifunctor
 `map₂HomologicalComplex`, which preserves zero morphisms in both variables.
 
+For integer cochain complexes, `CategoryTheory.Functor.mapBifunctor_succ_hom_ext` tests equality
+on a shifted diagonal.
+
 All constructions use Joël Riou's Mathlib bifunctor totalization in
 `Mathlib.Algebra.Homology.Bifunctor` and `Mathlib.Algebra.Homology.TotalComplex`.
 -/
@@ -78,6 +81,20 @@ end HomologicalComplex
 namespace CategoryTheory.Functor
 
 open HomologicalComplex
+
+/-- Maps out of degree `n + 1` of a bifunctor totalization of cochain complexes
+agree if they agree on the summands of bidegree `(p, q + 1)` for `p + q = n`. -/
+lemma mapBifunctor_succ_hom_ext
+    (P : CochainComplex C₁ ℤ) (K : CochainComplex C₂ ℤ)
+    [HasMapBifunctor P K F (.up ℤ)] (n : ℤ)
+    {Y : D} {u v : (mapBifunctor P K F (.up ℤ)).X (n + 1) ⟶ Y}
+    (h : ∀ (p q : ℤ) (_ : p + q = n),
+      ιMapBifunctor P K F (.up ℤ) p (q + 1) (n + 1) (by dsimp; omega) ≫ u =
+      ιMapBifunctor P K F (.up ℤ) p (q + 1) (n + 1) (by dsimp; omega) ≫ v) : u = v := by
+  refine HomologicalComplex.mapBifunctor.hom_ext fun p q hpq ↦ ?_
+  obtain ⟨q, rfl⟩ : ∃ i, q = i + 1 := ⟨q - 1, by omega⟩
+  dsimp only [ComplexShape.π_def] at hpq
+  exact h p q (by omega)
 
 variable (c₂ : ComplexShape I₂) (c : ComplexShape J) [DecidableEq J] [TotalComplexShape c₁ c₂ c]
 

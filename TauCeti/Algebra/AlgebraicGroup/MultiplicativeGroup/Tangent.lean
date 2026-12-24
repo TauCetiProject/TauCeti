@@ -205,12 +205,7 @@ theorem mapValue_derivationComp_tangentLinearEquiv_symm_one
     apply (tangentLinearEquiv (R := R) (B := D)).injective
     simp only [tangentLinearEquiv_apply, Derivation.mapValue_apply,
       CounitAlgebra.algEquivSelf_map, tangentLinearEquiv_symm_apply_T, one_zsmul, map_one]
-  ext a
-  simp only [Derivation.mapValue_apply, derivationComp_apply]
-  have h := DFunLike.congr_fun hgm (φ a)
-  simp only [Derivation.mapValue_apply] at h
-  -- Evaluation erases the counit-algebra indexing introduced by precomposition.
-  exact h
+  rw [Derivation.mapValue_derivationComp, hgm]
 
 end Ring
 

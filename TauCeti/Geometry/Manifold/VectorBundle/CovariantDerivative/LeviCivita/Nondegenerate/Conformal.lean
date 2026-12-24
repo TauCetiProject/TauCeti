@@ -136,8 +136,8 @@ theorem contMDiff_conformalConnectionTensor_apply [CompleteSpace E] (hg : g.IsSt
   have hdu_apply {V : Π x : M, TangentSpace I x} (hV : CMDiff n (T% V)) :
       ContMDiff I 𝓘(ℝ) n (fun y ↦ mvfderiv I u y (V y)) := fun x ↦ by
     simpa [contMDiffAt_section_iff] using hdu.clm_bundle_apply hV x
-  have hgYZ : ContMDiff I 𝓘(ℝ) n (fun y ↦ g y (Y y) (Z y)) := fun x ↦ by
-    simpa [contMDiffAt_section_iff] using (g.contMDiff.of_le hn).clm_bundle_apply₂ hY hZ x
+  have hgYZ : ContMDiff I 𝓘(ℝ) n (fun y ↦ g y (Y y) (Z y)) := fun x ↦
+    g.contMDiffAt_apply hn (hY x) (hZ x)
   refine ((((hdu_apply hZ).smul_section hY).add_section
     ((hdu_apply hY).smul_section hZ)).sub_section
       (hgYZ.smul_section (hg.contMDiff_inverse_apply hn hdu))).congr fun y ↦ ?_

@@ -5,7 +5,7 @@ Authors: Otis Chodosh, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.LengthSpace
 public import TauCeti.Topology.MetricSpace.Length.CompactBall
 import Mathlib.Analysis.Normed.Module.Normalize

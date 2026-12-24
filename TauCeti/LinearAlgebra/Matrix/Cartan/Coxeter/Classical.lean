@@ -28,7 +28,7 @@ order of each diagram (`List.finRange n`, reversed in type `D`):
 
 | type | rank condition | `orderOf` | `charpoly` |
 |---|---|---|---|
-| `Aₙ` | `0 < n` (`charpoly` for all `n`) | `n + 1` | `∑ k < n + 1, X ^ k` |
+| `Aₙ` | all `n` | `n + 1` | `∑ k < n + 1, X ^ k` |
 | `Bₙ` | `0 < n` | `2 * n` | `X ^ n + 1` |
 | `Cₙ` | `0 < n` | `2 * n` | `X ^ n + 1` |
 | `Dₙ` | `2 ≤ n` | `2 * (n - 1)` | `(X ^ (n - 1) + 1) * (X + 1)` |
@@ -348,14 +348,10 @@ theorem charpoly_coxA (n : ℕ) :
   rw [h1, ← geom_sum_mul X (n + 1)] at hc
   exact mul_right_cancel₀ (by simpa using X_sub_C_ne_zero (1 : ℤ)) hc
 
-/-- The empty type `A₀` Coxeter element has order `1`. -/
+/-- **The Coxeter number of `Aₙ` is `n + 1`**: the Coxeter element of `CartanMatrix.A n` has order
+`n + 1`, for every rank `n` (including `n = 0`). -/
 @[simp]
-theorem orderOf_coxA_zero : orderOf (coxA 0) = 1 := by
-  rw [Subsingleton.elim (coxA 0) 1, orderOf_one]
-
-/-- **The Coxeter number of `Aₙ` (`0 < n`) is `n + 1`**: the Coxeter element of `CartanMatrix.A n`
-has order `n + 1`. -/
-theorem orderOf_coxA {n : ℕ} (hn : 0 < n) : orderOf (coxA n) = n + 1 := by
+theorem orderOf_coxA {n : ℕ} : orderOf (coxA n) = n + 1 := by
   have hint := permMatrixHom_finRotate_mul_diffBasis n
   obtain ⟨B, hB⟩ := list_prod_extReflA (List.finRange n)
   let U : Matrix (Fin (n + 1)) (Fin n) ℤ :=
@@ -377,7 +373,7 @@ theorem orderOf_coxA {n : ℕ} (hn : 0 < n) : orderOf (coxA n) = n + 1 := by
   · have hpow : permMatrixHom (finRotate (n + 1)) ^ m * U = U * coxA n ^ m := by
       simpa using Matrix.aeval_mul_eq_mul_aeval hSU (Polynomial.X ^ m : ℤ[X])
     rw [hm1, Matrix.mul_one, ← map_pow] at hpow
-    have h0 := congrFun₂ hpow ((finRotate (n + 1) ^ m) 0) ⟨0, hn⟩
+    have h0 := congrFun₂ hpow ((finRotate (n + 1) ^ m) 0) ⟨0, by omega⟩
     rw [permMatrixHom_mul_apply, Equiv.symm_apply_apply] at h0
     have hval : ((finRotate (n + 1) ^ m) 0 : ℕ) = m := by
       rw [Fin.coe_finRotate_pow, Fin.val_zero, zero_add, Nat.mod_eq_of_lt hm]

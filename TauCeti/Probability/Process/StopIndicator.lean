@@ -23,8 +23,8 @@ property is stable when it is preserved by every `stopIndicator τ` with `τ` a 
 Killing the process where `τ = ⊥` lets an unbounded value at the initial time be localized away.
 
 This file gives the explicit value of `stopIndicator τ X`, its dependence only on `τ ω` and on the
-path up to the current time, its values before `τ`, where `τ = ⊥` and at the initial time, its
-agreement with `X^τ` when `τ` is everywhere positive
+path up to the current time, its values up to `τ`, where `τ = ⊥` and at the initial time, the
+constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is everywhere positive
 (`MeasureTheory.stopIndicator_eq_stoppedProcess`), the three possible forms of its paths
 (`MeasureTheory.stopIndicator_path_cases`),
 stopping twice (`MeasureTheory.stopIndicator_stopIndicator`), its commutation with indicators of
@@ -107,11 +107,21 @@ theorem stopIndicator_apply_congr {Y : ι → Ω → E} {ω' : Ω} (hτ : τ ω 
       exact hX _ (min_le_left t u)
   · rfl
 
+/-- Up to and including a time `τ` which is not `⊥`, the process `stopIndicator τ X` is `X`. -/
+theorem stopIndicator_apply_of_le (hτ : ⊥ < τ ω) (h : t ≤ τ ω) :
+    stopIndicator τ X t ω = X t ω := by
+  simp [stopIndicator_apply, hτ, min_eq_left h]
+
 /-- Strictly before `τ`, the process `stopIndicator τ X` is `X`. -/
 theorem stopIndicator_apply_of_lt (h : (t : WithTop ι) < τ ω) :
-    stopIndicator τ X t ω = X t ω := by
-  have hbot : ⊥ < τ ω := bot_le.trans_lt h
-  simp [stopIndicator_apply, hbot, min_eq_left h.le]
+    stopIndicator τ X t ω = X t ω :=
+  stopIndicator_apply_of_le (bot_le.trans_lt h) h.le
+
+/-- From the time `τ` on, the paths of `stopIndicator τ X` are constant. -/
+theorem stopIndicator_apply_eq_of_le {s : ι} (hs : τ ω ≤ s) (hst : s ≤ t) :
+    stopIndicator τ X t ω = stopIndicator τ X s ω := by
+  simp only [stopIndicator_apply, min_eq_right hs,
+    min_eq_right (hs.trans (WithTop.coe_le_coe.2 hst))]
 
 /-- On the paths where `τ = ⊥`, the process `stopIndicator τ X` vanishes. -/
 theorem stopIndicator_apply_of_eq_bot (h : τ ω = ⊥) : stopIndicator τ X t ω = 0 := by
@@ -165,6 +175,20 @@ theorem stopIndicator_stopIndicator (σ τ : Ω → WithTop ι) (X : ι → Ω �
     simp
   simp_rw [stopIndicator_eq_indicator', stoppedProcess_indicator_comm', Set.indicator_indicator, h,
     stoppedProcess_stoppedProcess]
+
+/-- At a sample point where `σ` is at most `τ`, a process stopped at `τ` and then at `σ` is stopped
+at `σ`. -/
+theorem stopIndicator_stopIndicator_apply_of_le (h : σ ω ≤ τ ω) (X : ι → Ω → E) (t : ι) :
+    stopIndicator σ (stopIndicator τ X) t ω = stopIndicator σ X t ω := by
+  rw [stopIndicator_stopIndicator]
+  exact stopIndicator_apply_congr (inf_eq_left.2 h) fun _ _ ↦ rfl
+
+/-- At a sample point where `τ` is at most `σ`, stopping at `σ` does not change a process which is
+already stopped at `τ`. -/
+theorem stopIndicator_stopIndicator_apply_of_ge (h : τ ω ≤ σ ω) (X : ι → Ω → E) (t : ι) :
+    stopIndicator σ (stopIndicator τ X) t ω = stopIndicator τ X t ω := by
+  rw [stopIndicator_stopIndicator]
+  exact stopIndicator_apply_congr (inf_eq_right.2 h) fun _ _ ↦ rfl
 
 /-- `stopIndicator τ` commutes with the restriction to an event. -/
 theorem stopIndicator_indicator (τ : Ω → WithTop ι) (X : ι → Ω → E) (s : Set Ω) :
