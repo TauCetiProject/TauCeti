@@ -442,7 +442,8 @@ variable [IsTopologicalRing (WittVector p R)] [CharP R p] [PerfectRing R p] {ϖ 
   (h : (spaYPresheaf P ϖ).IsSheaf)
 
 /-- The structure sheaf `𝒪_𝒳` of the adic Fargues–Fontaine curve, as a sheaf of commutative
-rings. -/
+rings. By definition it is the one that `TauCeti.SheafyPreAdicSpace.forgetToRingSheafedSpace` gives
+for the pre-adic space `TauCeti.FarguesFontaine.spaXPreAdicSpace`, which is built on this file. -/
 @[expose] def spaXRingSheaf : TopCat.Sheaf CommRingCat.{v} (TopCat.of (spaX hI)) :=
   ⟨spaXPresheaf P hI ⋙ TopCommRingCat.isCompleteSeparated.ι ⋙
       forget₂ _root_.TopCommRingCat CommRingCat,

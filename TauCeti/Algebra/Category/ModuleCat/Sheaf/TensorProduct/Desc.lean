@@ -77,6 +77,7 @@ product. -/
 theorem tensorDesc_forget_μ_comp_val (p : M ⊗ N ⟶ P) :
     tensorDesc (Functor.LaxMonoidal.μ (_root_.SheafOfModules.forget (ringCatSheaf R)) M N ≫
       p.val) = p :=
+  -- the inclusion into presheaves of modules sends a morphism `ψ` to `ψ.val`
   tensor_hom_ext (forget_μ_comp_tensorDesc_val _)
 
 /-- `tensorDesc f` is an isomorphism when `f` is locally injective and locally surjective. -/

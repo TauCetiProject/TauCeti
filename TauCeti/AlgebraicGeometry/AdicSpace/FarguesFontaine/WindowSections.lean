@@ -333,6 +333,8 @@ theorem exists_isUnit_pushforwardSpaYPresheafFrobenius_eq_mul (h : (spaYPresheaf
   -- `a` is the image of `c` in `𝒪_𝒴(q⁻¹(q V))`, a unit fixed by Frobenius with all its powers
   let a : ((spaYPresheaf P ϖ).obj (op (saturation hI V))).objˣ := Units.map
     ((spaXPresheafι P hI).app (op (quotientImage hI V))).hom.val.toMonoidHom c
+  -- here and below a composite of morphisms of topological rings is evaluated one map at a time,
+  -- and `Units.map` on underlying elements, both by definition
   have ha : Units.map φ.toMonoidHom a = a := Units.ext <| congrArg
     (fun m ↦ (m.app (op (quotientImage hI V))).hom.val c)
     (spaXPresheafι_comp_pushforwardSpaYPresheafFrobenius P hI)

@@ -368,6 +368,8 @@ theorem map_mulₗ {V : Cᵒᵖ} (f : U ⟶ V) (s : (eigensheaf ι φ hφ hT a).
     (eigensheaf ι φ hφ hT (a * b)).val.map f (mulₗ ι φ hφ hT a b U s t) =
       mulₗ ι φ hφ hT a b V ((eigensheaf ι φ hφ hT a).val.map f s)
         ((eigensheaf ι φ hφ hT b).val.map f t) :=
+  -- the restriction maps are those of `B` by `coe_map`, which cannot rewrite here because they take
+  -- values in a restriction of scalars of the module of sections
   ext (map_mul (B.obj.map f).hom (coe s) (coe t))
 
 end eigensheaf
@@ -411,7 +413,8 @@ variable (hφ hT) in
 def unitIsoEigensheafOne (hfix : IsFixedSubsheaf ι φ) :
     unit (ringCatSheaf A) ≅ eigensheaf ι φ hφ hT 1 :=
   let e : (eigensheaf ι φ hφ hT 1).sections := PresheafOfModules.sectionsMk
-    (fun _ ↦ eigensheaf.mk 1 .one) fun _ _ f ↦ eigensheaf.ext (map_one (B.obj.map f).hom)
+    (fun _ ↦ eigensheaf.mk 1 .one) fun _ _ f ↦ eigensheaf.ext <| by
+      rw [eigensheaf.coe_map, eigensheaf.coe_mk, eigensheaf.coe_mk, map_one]
   have := isIso_unitHomEquiv_symm e fun _ ↦ bijective_smul_eigensheaf_mk hfix isUnit_one .one
   asIso ((eigensheaf ι φ hφ hT 1).unitHomEquiv.symm e)
 
@@ -428,6 +431,7 @@ comes from. -/
 theorem app_unitIsoEigensheafOne_inv_app (hfix : IsFixedSubsheaf ι φ)
     (s : (eigensheaf ι φ hφ hT 1).val.obj U) :
     ι.hom.app U ((unitIsoEigensheafOne hφ hT hfix).inv.val.app U s) = eigensheaf.coe s :=
+  -- the composite of the isomorphism with its inverse is evaluated on sections one map at a time
   (coe_unitIsoEigensheafOne_hom_app hfix _).symm.trans <|
     congrArg (fun f ↦ eigensheaf.coe (f.val.app U s)) (unitIsoEigensheafOne hφ hT hfix).inv_hom_id
 
