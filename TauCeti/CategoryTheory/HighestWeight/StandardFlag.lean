@@ -204,15 +204,10 @@ objects. -/
 theorem ext_two_standard_eq_zero (h₁ : ∀ nu, ∀ x : Ext.{t} (H.standard nu) N 1, x = 0)
     (hP : ∀ (E : C) (p : E ⟶ H.standard lam) [Epi p], ∃ (P : C) (q : P ⟶ E),
       Epi (q ≫ p) ∧ H.HasStandardFlag (Limits.kernel (q ≫ p)))
-    (x : Ext.{t} (H.standard lam) N 2) : x = 0 := by
-  obtain ⟨E, p, _, hx⟩ := Ext.exists_epi_mk₀_comp_eq_zero x
-  obtain ⟨P, q, _, hK⟩ := hP E p
-  have hS : (ShortComplex.mk (kernel.ι (q ≫ p)) (q ≫ p) (kernel.condition _)).ShortExact :=
-    kernelSequence_shortExact _
-  have hx' : (Ext.mk₀ (q ≫ p)).comp x (zero_add 2) = 0 := by
-    rw [← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_second_deg_zero, hx, Ext.comp_zero]
-  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₃ hS _ x hx' one_add_one_eq_two
-  rw [HasStandardFlag.ext_eq_zero H hK h₁ y, Ext.comp_zero]
+    (x : Ext.{t} (H.standard lam) N 2) : x = 0 :=
+  Ext.eq_zero_of_forall_exists_epi (fun E p _ =>
+    (hP E p).imp fun _ => Exists.imp fun _ => And.imp_right fun hK =>
+      HasStandardFlag.ext_eq_zero H hK h₁) x
 
 end Ext
 

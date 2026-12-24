@@ -14,11 +14,13 @@ public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
 public import TauCeti.CategoryTheory.Subobject.Length
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
+import TauCeti.CategoryTheory.Abelian.SerreClass.FiniteFlag
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Labeling
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Length
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.OfObj
+import TauCeti.CategoryTheory.ObjectProperty.OfObjOn
 
 /-!
 # Standard and costandard objects for a partially ordered set of simple objects
@@ -188,55 +190,33 @@ theorem hasLabelsIn_costandard : H.HasLabelsIn (Set.Iic lam) (H.costandard lam) 
     (H.hasLabelsIn_simple Set.self_mem_Iic)
     (H.hasLabelsIn_mono Set.Iio_subset_Iic_self _ (H.hasFiniteFlag_cokernel_socle lam))
 
+/-- The factors `L(ν)` allowed in `HasLabelsIn` are simple. -/
+private theorem simple_of_ofObjOn (X : C) (hX : ObjectProperty.ofObjOn H.simple S X) :
+    Simple X := by
+  obtain ⟨nu, -, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hX
+  exact Simple.of_iso e
+
 /-- The objects with composition factors `L(ν)`, `ν ∈ S`, are closed under subobjects. -/
 theorem hasLabelsIn_of_mono (hM : H.HasLabelsIn S M) (i : N ⟶ M) [Mono i] :
-    H.HasLabelsIn S N := by
-  refine hM.induction_on (motive := fun Z => ∀ (N : C) (i : N ⟶ Z) [Mono i], H.HasLabelsIn S N)
-    (fun hZ N i _ => ObjectProperty.prop_of_isZero _ (IsZero.of_mono i hZ)) ?_ N i
-  intro R hR ih h₃ N i _
-  have hR := (ExactStructure.abelian_conflation R).mp hR
-  have := hR.mono_f
-  have lift {Z : C} (j : Z ⟶ R.X₂) [Mono j] (hj : j ≫ R.g = 0) : H.HasLabelsIn S Z := by
-    have : Mono (hR.exact.lift j hj) := mono_of_mono_fac (hR.exact.lift_f j hj)
-    exact ih Z (hR.exact.lift j hj)
-  by_cases h : i ≫ R.g = 0
-  · exact lift i h
-  · obtain ⟨_, ⟨nu⟩, ⟨e⟩⟩ := h₃
-    have he : (i ≫ R.g) ≫ e.hom ≠ 0 :=
-      fun h' => h ((cancel_mono e.hom).mp (h'.trans zero_comp.symm))
-    have := epi_of_ne_zero_to_simple he
-    refine (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
-      (ExactStructure.abelian_conflation_of_epi ((i ≫ R.g) ≫ e.hom))
-      (lift (kernel.ι ((i ≫ R.g) ≫ e.hom) ≫ i) ?_) (H.hasLabelsIn_simple nu.property)
-    refine (cancel_mono e.hom).mp ?_
-    simpa only [Category.assoc, zero_comp] using kernel.condition ((i ≫ R.g) ≫ e.hom)
+    H.HasLabelsIn S N :=
+  (ExactStructure.isSerreClass_hasFiniteFlag_of_simple H.simple_of_ofObjOn).prop_of_mono i hM
 
 /-- An object with composition factors `L(ν)`, `ν ∈ S`, has finite length. -/
 theorem HasLabelsIn.length_ne_top (hM : H.HasLabelsIn S M) : length M ≠ ⊤ :=
-  hM.length_ne_top_of_simple fun _ hX => by
-    obtain ⟨_, ⟨nu⟩, ⟨e⟩⟩ := hX
-    exact Simple.of_iso e
+  hM.length_ne_top_of_simple H.simple_of_ofObjOn
 
 /-- An object with composition factors `L(ν)`, `ν ∈ S`, has labels in a finite subset of `S`. -/
 theorem exists_finite_labels (hM : H.HasLabelsIn S M) :
-    ∃ T ⊆ S, T.Finite ∧ H.HasLabelsIn T M := by
-  obtain ⟨n, ⟨F⟩⟩ := (ExactStructure.prop_hasFiniteFlag_iff _ _ _).mp hM
-  obtain ⟨l, hl⟩ := F.exists_labeling
-  let a : Fin n → Λ := fun i => l i
-  refine ⟨Set.range a, Set.range_subset_iff.mpr fun i => (l i).property, Set.finite_range a, ?_⟩
-  have ha : F.IsLabeling (fun nu : Set.range a => H.simple nu) (Set.rangeFactorization a) :=
-    (F.isLabeling_iff _ _).mpr fun i => (F.isLabeling_iff _ _).mp hl i
-  exact ha.hasFiniteFlag
+    ∃ T ⊆ S, T.Finite ∧ H.HasLabelsIn T M :=
+  ExactStructure.hasFiniteFlag.exists_finite_labels hM
 
 /-- A nonzero map to an object with composition factors `L(ν)`, `ν ∈ S`, gives a nonzero map to
 one of these `L(ν)`. -/
 theorem exists_hom_simple_ne_zero (hN : H.HasLabelsIn S N) {f : M ⟶ N} (hf : f ≠ 0) :
     ∃ nu ∈ S, ∃ g : M ⟶ H.simple nu, g ≠ 0 := by
-  by_contra! h
-  refine hf (hN.hom_eq_zero_of_tgt (fun Z hZ g => ?_) f)
-  obtain ⟨_, ⟨nu⟩, ⟨e⟩⟩ := hZ
-  rw [← cancel_mono e.hom, zero_comp]
-  exact h nu nu.property _
+  obtain ⟨Z, hZ, g, hg⟩ := hN.exists_hom_ne_zero_of_tgt hf
+  obtain ⟨nu, hnu, ⟨e⟩⟩ := (ObjectProperty.ofObjOn_iff _).mp hZ
+  exact ⟨nu, hnu, g ≫ e.hom, fun h => hg ((cancel_mono e.hom).mp (h.trans zero_comp.symm))⟩
 
 /-! ### Maps from standard and to costandard objects -/
 
