@@ -60,6 +60,10 @@ Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/l
 The composition formula adapts the scalar part of `New.Period.linearFrob_mul` in
 `src/Lib/PadicHodge/Crystalline/Regularity.lean` of the same repository.
 
+The bundled action `frobeniusPowMapMonoidHom` is modelled on `WittVector.frobeniusPowSMulHom` in
+`TauCeti/RingTheory/WittVector/Action.lean`, which packages the same operators `φ ^ n ∘ g` on Witt
+vectors with `MonoidHom.noncommCoprod`.
+
 ## References
 
 * P. Colmez, *Théorie d'Iwasawa des représentations de de Rham d'un corps local*, Ann. of Math.
