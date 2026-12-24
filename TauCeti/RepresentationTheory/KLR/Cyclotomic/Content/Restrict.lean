@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Content.Restrict.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Basic
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Restrict
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Restrict.Basic
 
 /-!
 # Fixed-content cyclotomic quiver Hecke algebras for arbitrary colour sets
