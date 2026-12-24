@@ -86,7 +86,7 @@ theorem toBMaxPlus_algebraMap_padic (c : ℚ_[p]) :
     toBMaxPlus p ε (algebraMap ℚ_[p] (BCrisPlus p (xi p ε)) c) =
       algebraMap ℚ_[p] (BMaxPlus p ε) c :=
   -- A ring map fixing `ℤ_p` fixes its localization `ℚ_p`.
-  (({ toRingHom := toBMaxPlus p ε, commutes' := toBMaxPlus_algebraMap_padicInt } :
+  (({ toRingHom := toBMaxPlus p ε, commutes' := toBMaxPlus_algebraMap_padicInt p ε } :
       BCrisPlus p (xi p ε) →ₐ[ℤ_[p]] BMaxPlus p ε).extendScalarsOfIsLocalization ℚ_[p]
     (Submonoid.powers (p : ℤ_[p]))).commutes c
 
@@ -97,7 +97,7 @@ theorem frobeniusToBCrisPlus_algebraMap_padic (c : ℚ_[p]) :
       algebraMap ℚ_[p] (BCrisPlus p (xi p ε)) c :=
   -- A ring map fixing `ℤ_p` fixes its localization `ℚ_p`.
   (({ toRingHom := frobeniusToBCrisPlus p ε,
-      commutes' := frobeniusToBCrisPlus_algebraMap_padicInt } :
+      commutes' := frobeniusToBCrisPlus_algebraMap_padicInt p ε } :
       BMaxPlus p ε →ₐ[ℤ_[p]] BCrisPlus p (xi p ε)).extendScalarsOfIsLocalization ℚ_[p]
     (Submonoid.powers (p : ℤ_[p]))).commutes c
 
