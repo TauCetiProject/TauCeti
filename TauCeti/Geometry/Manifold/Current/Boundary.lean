@@ -304,14 +304,10 @@ theorem dsupport_zsmul_subset (a : ℤ) (T : Current I M k) :
   exact dsupport_smul_subset _ T
 
 /-- The support of a finite sum of currents lies in the union of their supports. -/
-theorem dsupport_sum_subset {ι : Type*} {s : Finset ι} {T : ι → Current I M k} :
+theorem dsupport_sum_subset {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
     BundleTest.dsupport (∑ i ∈ s, T i : Current I M k) ⊆ ⋃ i ∈ s, BundleTest.dsupport (T i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.sum_insert hi, Finset.set_biUnion_insert]
-    exact (dsupport_add_subset _ _).trans (Set.union_subset_union_right _ ih)
+  rw [FunLike.coe_sum]
+  exact BundleTest.dsupport_sum_subset s fun i ↦ T i
 
 /-- Negating a current does not change its support. -/
 theorem dsupport_neg (T : Current I M k) : BundleTest.dsupport (-T) = BundleTest.dsupport T := by

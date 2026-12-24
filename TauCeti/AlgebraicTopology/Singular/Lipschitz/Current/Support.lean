@@ -48,7 +48,7 @@ theorem dsupport_lipschitzSimplexCurrent_subset
   choose x hx using fun v : ((AffineChain.subdivision _ n)^[q] (AffineChain.simplex n)).support ↦
     hq _ v.val v.property
   rw [lipschitzSimplexCurrent_eq_sum_simplexChartCurrent σ q x hx]
-  refine Current.dsupport_sum_subset.trans (iUnion₂_subset fun v _ ↦ ?_)
+  refine (Current.dsupport_sum_subset _ _).trans (iUnion₂_subset fun v _ ↦ ?_)
   obtain ⟨K, hK⟩ := exists_lipschitzOnWith_simplexInChart_of_riemannian (hx v)
   exact (Current.dsupport_zsmul_subset _ _).trans
     ((dsupport_simplexChartCurrent_subset (hx v) hK).trans
@@ -68,7 +68,7 @@ theorem dsupport_lipschitzSingularChainCurrent_subset
     BundleTest.dsupport (lipschitzSingularChainCurrent (I := I) n c) ⊆
       lipschitzSingularChainSupport c := by
   rw [lipschitzSingularChainCurrent_apply, Finsupp.sum]
-  refine Current.dsupport_sum_subset.trans (iUnion₂_subset fun σ hσ ↦ ?_)
+  refine (Current.dsupport_sum_subset _ _).trans (iUnion₂_subset fun σ hσ ↦ ?_)
   refine ((Current.dsupport_zsmul_subset _ _).trans
     (dsupport_lipschitzSimplexCurrent_subset σ)).trans ?_
   rintro _ ⟨t, rfl⟩
