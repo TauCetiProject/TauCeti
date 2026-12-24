@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Exact
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.NumberTheory.NumberField.Global.RayClass.Residue.Product
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Ideal.Quotient.Units
 
@@ -60,10 +61,10 @@ places of `𝔫`, and it is natural in `I`. For the moduli `𝔫 = pⁿ 𝔣` an
   `TauCeti.GlobalNumberFields.ker_residueRayClass_inf_ker_finiteUnitsMap`: the descriptions of the
   kernel of `classMap` and of its trivial classes without signs, when every real place of `𝔫` is a
   real place of `𝔪`.
-* `TauCeti.GlobalNumberFields.coprimeResidueRayClass_map_factor` and
-  `TauCeti.GlobalNumberFields.exists_finiteUnitsMap_eq_one_and_map_factor_eq`: the left map on the
-  reduction modulo `I` of a residue unit `a` of `𝔫` trivial modulo `𝔪₀` is `residueRayClass 𝔫 a`,
-  and every unit modulo `I` is such a reduction.
+* `TauCeti.GlobalNumberFields.coprimeResidueRayClass_map_factor`: the left map on the reduction
+  modulo `I` of a residue unit `a` of `𝔫` trivial modulo `𝔪₀` is `residueRayClass 𝔫 a`. Every unit
+  modulo `I` is such a reduction, by
+  `TauCeti.GlobalNumberFields.exists_finiteUnitsMap_eq_one_and_map_factor_eq`.
 * `TauCeti.GlobalNumberFields.range_coprimeResidueRayClass` and
   `TauCeti.GlobalNumberFields.ker_coprimeResidueRayClass`: exactness of the sequence of coprime
   moduli at `Cl_𝔫` and at `(𝓞 K ⧸ I)ˣ`, when `𝔪 ∣ 𝔫` have the same real places;
@@ -162,42 +163,9 @@ theorem ker_residueRayClass_inf_ker_finiteUnitsMap (h : 𝔪 ∣ 𝔫)
     · rw [← unitsResidueSignHom_fst, finiteUnitsMap_unitsResidueSignHom_fst,
         (MonoidHom.mem_ker.mp ((ker_unitsResidueSignHom 𝔪).ge hu) :), Prod.fst_one]
 
-/-! ### Coprime moduli: the Chinese remainder theorem -/
+/-! ### Coprime moduli: the exact sequence -/
 
 variable {I : Ideal (𝓞 K)}
-
-/-- The Chinese remainder isomorphism on residue units, `(𝓞 K ⧸ 𝔫₀)ˣ ≃ (𝓞 K ⧸ I)ˣ × (𝓞 K ⧸ 𝔪₀)ˣ`,
-for a modulus `𝔫` whose finite part `𝔫₀` is the product of `I` and the finite part `𝔪₀` of `𝔪`, the
-two being coprime. -/
-private noncomputable def residueUnitsEquivProd (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
-    (hcop : IsCoprime I 𝔪.finitePart) :
-    (𝓞 K ⧸ 𝔫.finitePart)ˣ ≃* (𝓞 K ⧸ I)ˣ × (𝓞 K ⧸ 𝔪.finitePart)ˣ :=
-  (Units.mapEquiv (Ideal.quotEquivOfEq hfin).toMulEquiv).trans
-    (Ideal.unitsQuotientMulEquivProd hcop)
-
-/-- The two components of the Chinese remainder isomorphism on residue units are the reductions
-modulo `I` and modulo `𝔪.finitePart`. -/
-private theorem residueUnitsEquivProd_apply (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
-    (hcop : IsCoprime I 𝔪.finitePart) (a : (𝓞 K ⧸ 𝔫.finitePart)ˣ) :
-    residueUnitsEquivProd hfin hcop a =
-      (Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom a,
-        finiteUnitsMap (Dvd.intro_left I hfin.symm) a) := by
-  obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (a : 𝓞 K ⧸ 𝔫.finitePart)
-  refine Prod.ext (Units.ext ?_) (Units.ext ?_) <;>
-    simp [residueUnitsEquivProd, ← hx, Ideal.quotEquivOfEq_mk]
-
-/-- **The Chinese remainder theorem for the kernel of reduction of residue units.** If the finite
-part of `𝔫` is the product of `I` and the finite part of `𝔪`, the two being coprime, every unit
-modulo `I` is the reduction of a residue unit of `𝔫` that reduces to one modulo `𝔪.finitePart`. -/
-theorem exists_finiteUnitsMap_eq_one_and_map_factor_eq (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
-    (hcop : IsCoprime I 𝔪.finitePart) (u : (𝓞 K ⧸ I)ˣ) :
-    ∃ a : (𝓞 K ⧸ 𝔫.finitePart)ˣ, finiteUnitsMap (Dvd.intro_left I hfin.symm) a = 1 ∧
-      Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom a = u := by
-  have h := residueUnitsEquivProd_apply hfin hcop ((residueUnitsEquivProd hfin hcop).symm (u, 1))
-  rw [MulEquiv.apply_symm_apply, Prod.ext_iff] at h
-  exact ⟨_, h.2.symm, h.1.symm⟩
-
-/-! ### Coprime moduli: the exact sequence -/
 
 /-- **The ray class of a residue unit modulo a coprime factor of the modulus.** Let the finite part
 of `𝔫` be the product of an ideal `I` and the finite part of `𝔪`, the two being coprime. The class
@@ -207,8 +175,7 @@ modulo `I` and to one modulo `𝔪.finitePart` (`coprimeResidueRayClass_map_fact
 (`idealClass_eq_coprimeResidueRayClass`). -/
 noncomputable def coprimeResidueRayClass (hfin : 𝔫.finitePart = I * 𝔪.finitePart)
     (hcop : IsCoprime I 𝔪.finitePart) : (𝓞 K ⧸ I)ˣ →* RayClassGroup 𝔫 :=
-  (residueRayClass 𝔫).comp
-    ((residueUnitsEquivProd hfin hcop).symm.toMonoidHom.comp (MonoidHom.inl _ _))
+  (residueRayClass 𝔫).comp (Ideal.extendUnit hfin hcop)
 
 /-- On the reduction modulo `I` of a residue unit `a` of `𝔫` that reduces to one modulo
 `𝔪.finitePart`, `coprimeResidueRayClass` is the class `residueRayClass 𝔫 a`. Every unit modulo `I`
@@ -220,10 +187,9 @@ theorem coprimeResidueRayClass_map_factor (hfin : 𝔫.finitePart = I * 𝔪.fin
     coprimeResidueRayClass hfin hcop
         (Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom a) =
       residueRayClass 𝔫 a := by
-  rw [coprimeResidueRayClass, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, MonoidHom.inl_apply]
-  congr 1
-  rw [MulEquiv.symm_apply_eq, residueUnitsEquivProd_apply, ha]
+  rw [coprimeResidueRayClass, MonoidHom.comp_apply]
+  refine congrArg (residueRayClass 𝔫) ((Ideal.eq_extendUnit_iff hfin hcop).mpr ⟨rfl, ?_⟩).symm
+  exact Units.ext ((coe_finiteUnitsMap _ a).symm.trans (congrArg Units.val ha))
 
 /-- **Exactness at the ray class group of the larger modulus.** When `𝔪 ∣ 𝔫` have the same real
 places and the finite part of `𝔫` is the product of `I` and the finite part of `𝔪`, the two being
@@ -301,18 +267,12 @@ theorem classMap_coprimeResidueRayClass {𝔫' : Modulus K} {I' : Ideal (𝓞 K)
     (u : (𝓞 K ⧸ I')ˣ) :
     classMap h (coprimeResidueRayClass hfin' hcop' u) =
       coprimeResidueRayClass hfin hcop (Units.map (Ideal.Quotient.factor hI).toMonoidHom u) := by
-  obtain ⟨a, ha, rfl⟩ := exists_finiteUnitsMap_eq_one_and_map_factor_eq hfin' hcop' u
-  have ha' : finiteUnitsMap (Dvd.intro_left I hfin.symm)
-      (finiteUnitsMap (Modulus.dvd_iff.mp h).1 a) = 1 := by
-    rw [← MonoidHom.comp_apply, finiteUnitsMap_comp_finiteUnitsMap]
-    exact ha
-  have hfactor : Units.map (Ideal.Quotient.factor hI).toMonoidHom
-      (Units.map (Ideal.Quotient.factor (hfin'.trans_le Ideal.mul_le_left)).toMonoidHom a) =
-      Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom
-        (finiteUnitsMap (Modulus.dvd_iff.mp h).1 a) :=
-    Units.ext (by simp [Ideal.Quotient.factor_comp_apply])
-  rw [coprimeResidueRayClass_map_factor hfin' hcop' ha, hfactor,
-    coprimeResidueRayClass_map_factor hfin hcop ha', classMap_residueRayClass]
+  rw [coprimeResidueRayClass, coprimeResidueRayClass, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    classMap_residueRayClass]
+  -- Extension by one commutes with the two reductions.
+  exact congrArg (residueRayClass 𝔫) <| (Units.ext (coe_finiteUnitsMap _ _)).trans <|
+    Ideal.units_map_factor_extendUnit hfin' hcop' hfin hcop
+      (Ideal.le_of_dvd (Modulus.dvd_iff.mp h).1) hI le_rfl u
 
 /-! ### Coprime moduli: the left map on principal ideals -/
 

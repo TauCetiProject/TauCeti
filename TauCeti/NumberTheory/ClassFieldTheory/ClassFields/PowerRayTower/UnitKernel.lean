@@ -82,15 +82,6 @@ def rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.fin
   coprimeResidueRayClass (rayTowerModulus_finitePart p 𝔣 n)
     (isCoprime_span_pow_finitePart p 𝔣 hcop n)
 
-/-- `rayTowerUnitsRayClass` is `coprimeResidueRayClass` for the factorization of the finite part of
-`pⁿ 𝔣` as `(pⁿ)` times the finite part of `𝔣`. -/
-theorem rayTowerUnitsRayClass_eq_coprimeResidueRayClass
-    (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart) (n : ℕ)
-    (hcop' : IsCoprime (Ideal.span {(p : 𝓞 K) ^ n}) 𝔣.finitePart) :
-    rayTowerUnitsRayClass p 𝔣 hcop n =
-      coprimeResidueRayClass (rayTowerModulus_finitePart p 𝔣 n) hcop' :=
-  (rfl)
-
 /-- **Exactness at `Cl_{pⁿ 𝔣}`.** For `𝔣` prime to `p`, the image of `rayTowerUnitsRayClass` at
 level `n` is the kernel of the transition map `Cl_{pⁿ 𝔣} → Cl_𝔣`. -/
 theorem range_rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart)

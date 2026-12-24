@@ -319,6 +319,7 @@ theorem unitsResidueSignHom_snd_apply (𝔪 : Modulus K) (u : (𝓞 K)ˣ) (w : �
   rw [unitsResidueSignHom_apply, residueSignHom_snd, modulusSignHom_apply,
     coe_unitsToPrimeToSubgroup]
 
+-- Not `@[simp]`: the simp lemma `unitsResidueSignHom_apply` rewrites its left side.
 /-- Reducing the residue of an integer unit modulo a divisor of the finite part gives its residue
 there. -/
 theorem finiteUnitsMap_unitsResidueSignHom_fst {𝔪 𝔫 : Modulus K}

@@ -14,7 +14,9 @@ import TauCeti.RingTheory.Ideal.Quotient.Units
 # Residue units at a product of moduli
 
 For moduli `𝔮` and `𝔣` with coprime finite parts, the Chinese remainder theorem identifies
-a residue unit modulo `𝔮 * 𝔣` with its two reductions. Only the finite parts enter here.
+a residue unit modulo `𝔮 * 𝔣` with its two reductions. Only the finite parts enter here. The
+equivalence and the extension by one are `Ideal.unitsQuotientMulEquivProd` and `Ideal.extendUnit`
+for the finite parts of the moduli.
 
 ## Main results
 
@@ -25,6 +27,9 @@ a residue unit modulo `𝔮 * 𝔣` with its two reductions. Only the finite par
 * `IsCoprime.finiteUnitsMap_extendResidueUnit` shows that extension by one commutes with
   reduction in the first factor. In particular this applies to the levels `(pⁿ) * 𝔣` when
   `p` is nonzero and `𝔣` has finite part coprime to `(p)`.
+* `TauCeti.GlobalNumberFields.exists_finiteUnitsMap_eq_one_and_map_factor_eq` lifts a unit modulo an
+  ideal `I` to a residue unit of a modulus with finite part `I * 𝔮.finitePart` that is trivial
+  modulo `𝔮.finitePart`, when the two factors are coprime.
 -/
 
 public noncomputable section
@@ -33,13 +38,35 @@ open NumberField TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K] {𝔮 𝔣 𝔯 : Modulus K}
 
+namespace TauCeti.GlobalNumberFields
+
+/-- `finiteUnitsMap` is the map on units induced by the reduction between the quotients. -/
+private theorem finiteUnitsMap_eq_units_map (h : 𝔮.finitePart ∣ 𝔯.finitePart)
+    (a : (𝓞 K ⧸ 𝔯.finitePart)ˣ) :
+    finiteUnitsMap h a = Units.map (Ideal.Quotient.factor (Ideal.le_of_dvd h) :
+      𝓞 K ⧸ 𝔯.finitePart →* 𝓞 K ⧸ 𝔮.finitePart) a :=
+  Units.ext (coe_finiteUnitsMap h a)
+
+/-- **The Chinese remainder theorem for the kernel of reduction of residue units.** If the finite
+part of `𝔯` is the product of `I` and the finite part of `𝔮`, the two being coprime, every unit
+modulo `I` is the reduction of a residue unit of `𝔯` that reduces to one modulo `𝔮.finitePart`. -/
+theorem exists_finiteUnitsMap_eq_one_and_map_factor_eq {I : Ideal (𝓞 K)}
+    (hfin : 𝔯.finitePart = I * 𝔮.finitePart) (hcop : IsCoprime I 𝔮.finitePart) (u : (𝓞 K ⧸ I)ˣ) :
+    ∃ a : (𝓞 K ⧸ 𝔯.finitePart)ˣ, finiteUnitsMap (Dvd.intro_left I hfin.symm) a = 1 ∧
+      Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom a = u :=
+  ⟨Ideal.extendUnit hfin hcop u, (finiteUnitsMap_eq_units_map _ _).trans
+    (Ideal.units_map_factor_extendUnit_right hfin hcop u),
+    Ideal.units_map_factor_extendUnit_left hfin hcop u⟩
+
+end TauCeti.GlobalNumberFields
+
 namespace IsCoprime
 
 /-- The Chinese remainder isomorphism on residue units: `Ideal.unitsQuotientMulEquivProd` for the
 finite parts of the two moduli. -/
 def finiteUnitsMulEquiv (hc : IsCoprime 𝔮.finitePart 𝔣.finitePart) :
     (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ ≃* (𝓞 K ⧸ 𝔮.finitePart)ˣ × (𝓞 K ⧸ 𝔣.finitePart)ˣ :=
-  Ideal.unitsQuotientMulEquivProd hc
+  Ideal.unitsQuotientMulEquivProd (Modulus.mul_finitePart 𝔮 𝔣) hc
 
 variable (hc : IsCoprime 𝔮.finitePart 𝔣.finitePart)
 
@@ -48,11 +75,7 @@ theorem finiteUnitsMulEquiv_apply (u : (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ) 
     finiteUnitsMulEquiv hc u =
       (finiteUnitsMap (Modulus.dvd_iff.mp (𝔮.dvd_mul_right 𝔣)).1 u,
        finiteUnitsMap (Modulus.dvd_iff.mp (𝔣.dvd_mul_left 𝔮)).1 u) := by
-  rw [finiteUnitsMulEquiv, Ideal.unitsQuotientMulEquivProd_def, MulEquiv.trans_apply,
-    ← MulEquiv.eq_symm_apply]
-  apply Units.ext
-  rw [Units.coe_mapEquiv, MulEquiv.val_prodUnits_symm_apply, Prod.ext_iff]
-  simp
+  refine Prod.ext (Units.ext ?_) (Units.ext ?_) <;> simp [finiteUnitsMulEquiv]
 
 @[simp] theorem finiteUnitsMulEquiv_neg_one : hc.finiteUnitsMulEquiv (-1) = (-1, -1) := by
   simp [finiteUnitsMulEquiv_apply]
@@ -77,22 +100,24 @@ theorem finiteUnitsMulEquiv_apply (u : (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ) 
       ((finiteUnitsMulEquiv hc).symm x) = x.2 := by
   rw [← hc.snd_finiteUnitsMulEquiv, MulEquiv.apply_symm_apply]
 
-/-- Extend a residue unit by one at the coprime factor. -/
+/-- Extend a residue unit by one at the coprime factor: `Ideal.extendUnit` for the finite parts of
+the two moduli. -/
 def extendResidueUnit :
     (𝓞 K ⧸ 𝔮.finitePart)ˣ →* (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ :=
-  (finiteUnitsMulEquiv hc).symm.toMonoidHom.comp (MonoidHom.inl _ _)
+  Ideal.extendUnit (Modulus.mul_finitePart 𝔮 𝔣) hc
+
+@[simp] theorem finiteUnitsMap_extendResidueUnit_left (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
+    finiteUnitsMap (Modulus.dvd_iff.mp (𝔮.dvd_mul_right 𝔣)).1 (hc.extendResidueUnit u) = u :=
+  (finiteUnitsMap_eq_units_map _ _).trans (Ideal.units_map_factor_extendUnit_left _ hc u)
+
+@[simp] theorem finiteUnitsMap_extendResidueUnit_right (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
+    finiteUnitsMap (Modulus.dvd_iff.mp (𝔣.dvd_mul_left 𝔮)).1 (hc.extendResidueUnit u) = 1 :=
+  (finiteUnitsMap_eq_units_map _ _).trans (Ideal.units_map_factor_extendUnit_right _ hc u)
 
 theorem extendResidueUnit_apply (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
     extendResidueUnit hc u = (finiteUnitsMulEquiv hc).symm (u, 1) := by
-  simp [extendResidueUnit]
-
-@[simp] theorem finiteUnitsMap_extendResidueUnit_left (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
-    finiteUnitsMap (Modulus.dvd_iff.mp (𝔮.dvd_mul_right 𝔣)).1 (hc.extendResidueUnit u) = u := by
-  simp [extendResidueUnit_apply]
-
-@[simp] theorem finiteUnitsMap_extendResidueUnit_right (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) :
-    finiteUnitsMap (Modulus.dvd_iff.mp (𝔣.dvd_mul_left 𝔮)).1 (hc.extendResidueUnit u) = 1 := by
-  simp [extendResidueUnit_apply]
+  rw [MulEquiv.eq_symm_apply, finiteUnitsMulEquiv_apply, finiteUnitsMap_extendResidueUnit_left,
+    finiteUnitsMap_extendResidueUnit_right]
 
 /-- The two finite projections characterise extension by one. -/
 theorem eq_extendResidueUnit_iff (w : (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ)
@@ -111,19 +136,8 @@ theorem extendResidueUnit_injective : Function.Injective hc.extendResidueUnit :=
 factor and to one at the second. -/
 theorem mk_eq_extendResidueUnit_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) (a : 𝓞 K) :
     Ideal.Quotient.mk (𝔮 * 𝔣).finitePart a = ↑(extendResidueUnit hc u) ↔
-      Ideal.Quotient.mk 𝔮.finitePart a = u ∧ Ideal.Quotient.mk 𝔣.finitePart a = 1 := by
-  rw [extendResidueUnit_apply, finiteUnitsMulEquiv, Ideal.unitsQuotientMulEquivProd_def,
-    MulEquiv.symm_trans_apply]
-  simp only [Units.mapEquiv_symm, Units.coe_mapEquiv, MulEquiv.val_prodUnits_symm_apply,
-    MulEquiv.eq_symm_apply]
-  rw [Prod.ext_iff, Units.val_one]
-  -- The components of the Chinese remainder isomorphism are the two reductions. They apply to
-  -- the class of `a` because the finite part of a product is the product of the finite parts.
-  exact and_congr
-    (Eq.congr_left ((Ideal.quotientMulEquivQuotientProd_fst _ _ hc _).trans
-      (Ideal.Quotient.factor_mk _ _)))
-    (Eq.congr_left ((Ideal.quotientMulEquivQuotientProd_snd _ _ hc _).trans
-      (Ideal.Quotient.factor_mk _ _)))
+      Ideal.Quotient.mk 𝔮.finitePart a = u ∧ Ideal.Quotient.mk 𝔣.finitePart a = 1 :=
+  Ideal.mk_eq_extendUnit_iff _ hc u a
 
 /-- Extension by one commutes with reduction of the varying factor. -/
 @[simp] theorem finiteUnitsMap_extendResidueUnit (hr : IsCoprime 𝔯.finitePart 𝔣.finitePart)
@@ -132,11 +146,7 @@ theorem mk_eq_extendResidueUnit_iff (u : (𝓞 K ⧸ 𝔮.finitePart)ˣ) (a : �
       extendResidueUnit (hr.of_isCoprime_of_dvd_left
         (Modulus.finitePart_dvd_of_finitePart_mul_dvd_mul_right h))
         (finiteUnitsMap (Modulus.finitePart_dvd_of_finitePart_mul_dvd_mul_right h) u) := by
-  have d := Modulus.finitePart_dvd_of_finitePart_mul_dvd_mul_right h
-  rw [eq_extendResidueUnit_iff]
-  constructor
-  · rw [finiteUnitsMap_finiteUnitsMap, ← finiteUnitsMap_finiteUnitsMap d
-      (Modulus.dvd_iff.mp (𝔯.dvd_mul_right 𝔣)).1, finiteUnitsMap_extendResidueUnit_left]
-  · rw [finiteUnitsMap_finiteUnitsMap, finiteUnitsMap_extendResidueUnit_right]
+  simp only [finiteUnitsMap_eq_units_map]
+  exact Ideal.units_map_factor_extendUnit _ hr _ _ (Ideal.le_of_dvd h) _ le_rfl u
 
 end IsCoprime
