@@ -10,7 +10,6 @@ public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
 public import TauCeti.Statistics.Learning.Risk.Basic
 
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 import TauCeti.Combinatorics.Optimization.QuadraticBinary.Exp
@@ -174,17 +173,6 @@ theorem inner_sub_logPartition_logisticBaseMeasure (z : κ → E × Bool) (w : E
       rw [mul_add, mul_one, ← exp_add, add_neg_cancel, exp_zero, add_comm]
     simp [h, log_mul (exp_pos _).ne' (by positivity : (1 + exp (-⟪w, (z i).1⟫)) ≠ 0)]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- Finitely many points span the space exactly when `0` is the only vector orthogonal to all of
-them. -/
-private theorem span_range_eq_top_iff_forall_inner_eq_zero {ι : Type*} [Finite ι]
-    (x : ι → E) :
-    Submodule.span ℝ (range x) = ⊤ ↔ ∀ u, (∀ i, ⟪u, x i⟫ = 0) → u = 0 := by
-  have : FiniteDimensional ℝ (Submodule.span ℝ (range x)) :=
-    FiniteDimensional.span_of_finite ℝ (finite_range x)
-  rw [← Submodule.orthogonal_eq_bot_iff, Submodule.eq_bot_iff]
-  simp only [Submodule.mem_orthogonal_span_range_iff, real_inner_comm]
-
 /-- The logistic family is minimal exactly when the points span the space. -/
 @[simp]
 theorem isMinimalExponentialFamily_logisticBaseMeasure_iff (x : κ → E) :
@@ -204,8 +192,10 @@ theorem isMinimalExponentialFamily_logisticBaseMeasure_iff (x : κ → E) :
         h0] at hi
     · rw [hc]
       exact Finset.sum_eq_zero fun i _ ↦ by cases s i <;> simp [h i]
+  have : FiniteDimensional ℝ (Submodule.span ℝ (range x)) :=
+    FiniteDimensional.span_of_finite ℝ (finite_range x)
   simp only [isMinimalExponentialFamily_iff, key, not_and, not_forall,
-    span_range_eq_top_iff_forall_inner_eq_zero]
+    Submodule.span_range_eq_top_iff_forall_inner_eq_zero, real_inner_comm]
   constructor
   · intro h u hu
     by_contra hu0
@@ -246,9 +236,11 @@ have `yᵢ ⟪u, xᵢ⟫ = 0` for all `i`. -/
 theorem span_range_eq_top_of_overlap [Finite κ] (z : κ → E × Bool)
     (hov : ¬∃ u : E, u ≠ 0 ∧ ∀ i, 0 ≤ labelSign (z i).2 * ⟪u, (z i).1⟫) :
     Submodule.span ℝ (range fun i ↦ (z i).1) = ⊤ := by
-  refine (span_range_eq_top_iff_forall_inner_eq_zero _).2 fun u hu ↦ ?_
+  have : FiniteDimensional ℝ (Submodule.span ℝ (range fun i ↦ (z i).1)) :=
+    FiniteDimensional.span_of_finite ℝ (finite_range _)
+  refine Submodule.span_range_eq_top_iff_forall_inner_eq_zero.2 fun u hu ↦ ?_
   by_contra hu0
-  exact hov ⟨u, hu0, fun i ↦ by rw [hu i, mul_zero]⟩
+  exact hov ⟨u, hu0, fun i ↦ by rw [real_inner_comm, hu i, mul_zero]⟩
 
 /-- **The observation is interior exactly under overlap.** The observation `t = ∑ i, [bᵢ] xᵢ` of
 a labelled sample `zᵢ = (xᵢ, bᵢ)` lies in the interior of the convex hull of the support of the
