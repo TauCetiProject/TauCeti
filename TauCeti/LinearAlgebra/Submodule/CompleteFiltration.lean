@@ -283,18 +283,13 @@ theorem bijOn_one_sub : Set.BijOn ⇑(1 - T) (F 0) (F 0) := by
     rw [LinearMap.sub_apply, one_apply_eq_self]
     exact (F n).sub_mem hx (hF.antitone n.le_succ (hT n ⟨_, hx, rfl⟩))
   refine ⟨fun x hx ↦ hle 0 ⟨x, hx, rfl⟩, ?_, hF.surjOn hF.eq_zero_of_forall_mem (1 - T) hle ?_⟩
-  · intro x hx y hy he
-    have hh : T (x - y) = x - y := by
-      simp only [LinearMap.sub_apply, one_apply_eq_self] at he
-      rw [map_sub]
-      have hzero := (sub_sub_sub_comm x y (T x) (T y)).trans (sub_eq_zero.mpr he)
-      exact (sub_eq_zero.mp hzero).symm
-    apply sub_eq_zero.mp
+  · rw [Set.injOn_iff_map_eq_zero]
+    intro x hx he
+    have hh : T x = x := (sub_eq_zero.mp he).symm
     apply hF.eq_zero_of_forall_mem
     intro n
-    induction n with
-    | zero => exact (F 0).sub_mem hx hy
-    | succ n ih => exact hT n ⟨_, ih, hh⟩
+    simpa [pow_apply_eq_iterate, Function.iterate_fixed hh] using
+      Module.End.pow_apply_mem_of_map_le hT hx n
   · intro n z hz
     refine ⟨z, hz, ?_⟩
     simpa using hT n ⟨z, hz, rfl⟩

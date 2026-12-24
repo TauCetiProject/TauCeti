@@ -5,6 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.FieldSimp
+
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Data.ZMod.Basic
@@ -76,3 +80,13 @@ theorem mem_primeFactors_natAbs_of_intCast_eq_zero (hp : p.Prime) {n : ℤ} (hn 
     Int.natAbs_ne_zero.mpr hn⟩
 
 end ZMod
+
+/-- The whole and fractional parts of a translated cyclic index recover its signed weight. -/
+theorem ZMod.ediv_add_val_div {m : ℕ} [NeZero m] (a : ℤ) (i : ZMod m) :
+    (((a + i.val) / m : ℤ) : ℚ) + ((i + a).val : ℚ) / m = (i.val : ℚ) / m + (a : ℚ) / m := by
+  have he := ZMod.val_add_intCast_add_mul_ediv a i
+  have hq := congrArg (Int.cast : ℤ → ℚ) he
+  push_cast at hq
+  have hm : (m : ℚ) ≠ 0 := by exact_mod_cast NeZero.ne m
+  field_simp
+  linarith

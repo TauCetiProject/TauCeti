@@ -56,12 +56,13 @@ theorem mem_weightedLattice_iff (x : ι → HahnSeries ℤ V) :
   simp only [mem_weightedLattice_iff_forall_mem_lattice, mem_lattice_iff, Int.lt_ceil,
     lt_sub_iff_add_lt]
 
+omit [IsOrderedAddMonoid Γ] in
 /-- The underlying set of a weighted lattice is independent of the scalar semiring. -/
 theorem coe_weightedLattice_eq (A : Type*) [Semiring A] [Module A V] :
     (weightedLattice S (V := V) w c : Set (ι → HahnSeries ℤ V)) =
       (weightedLattice A (V := V) w c : Set (ι → HahnSeries ℤ V)) := by
   ext
-  simp only [SetLike.mem_coe, mem_weightedLattice_iff]
+  simp only [SetLike.mem_coe, mem_weightedLattice_iff_forall_mem_lattice, mem_lattice_iff]
 
 variable {S c w}
 /-- Raising the cutoff shrinks the weighted lattice. -/
@@ -100,26 +101,26 @@ theorem bijective_of_bijOn_weightedLattice [Finite ι] {d : Γ}
 variable [Archimedean Γ]
 
 omit [Archimedean Γ] in
-/-- A permutation of components and translation of degrees preserving coefficient vanishing
+/-- A reindexing of components and translation of degrees preserving coefficient vanishing
 transports each lattice by the resulting change of weight. -/
-theorem _root_.Equiv.Perm.bijOn_weightedLattice_of_coeff
-    (U : Equiv.Perm (ι → HahnSeries ℤ V))
-    (σ : Equiv.Perm ι) (e : ι → ℤ)
-    (hw : ∀ i, (e i : Γ) + w (σ i) = w i + d)
+theorem _root_.Equiv.bijOn_weightedLattice_of_coeff
+    {κ : Type*} {w' : κ → Γ} (U : (ι → HahnSeries ℤ V) ≃ (κ → HahnSeries ℤ V))
+    (σ : ι ≃ κ) (e : ι → ℤ)
+    (hw : ∀ i, (e i : Γ) + w' (σ i) = w i + d)
     (hu : ∀ x i k, (U x (σ i)).coeff (k + e i) = 0 ↔ (x i).coeff k = 0)
     (c : Γ) :
-    Set.BijOn U (weightedLattice S (V := V) w c) (weightedLattice S (V := V) w (c + d)) := by
+    Set.BijOn U (weightedLattice S (V := V) w c) (weightedLattice S (V := V) w' (c + d)) := by
   have he (x : ι → HahnSeries ℤ V) :
-      U x ∈ weightedLattice S w (c + d) ↔ x ∈ weightedLattice S w c := by
+      U x ∈ weightedLattice S w' (c + d) ↔ x ∈ weightedLattice S w c := by
     rw [mem_weightedLattice_iff, mem_weightedLattice_iff, σ.surjective.forall]
     apply forall_congr'
     intro i
     rw [(Equiv.addRight (e i)).surjective.forall]
     apply forall_congr'
     intro k
-    have bound : ((k + e i : ℤ) : Γ) + w (σ i) < c + d ↔ (k : Γ) + w i < c := by
+    have bound : ((k + e i : ℤ) : Γ) + w' (σ i) < c + d ↔ (k : Γ) + w i < c := by
       push_cast
-      have shift : (k : Γ) + e i + w (σ i) = (k : Γ) + w i + d := by
+      have shift : (k : Γ) + e i + w' (σ i) = (k : Γ) + w i + d := by
         rw [add_assoc, hw i, ← add_assoc]
       rw [shift, add_lt_add_iff_right]
     rw [Equiv.coe_addRight, bound, hu]
@@ -151,17 +152,14 @@ theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
     · simp [L, ha, ha.trans_le h]
     · simp [L, ha]
   let f : HahnSeries ℤ V →ₗ[A] (ℤ → V) := LinearMap.pi fun k ↦ coeff.linearMap k
-  have hf_apply (x : HahnSeries ℤ V) : f x = x.coeff := by
-    funext k
-    simp [f]
-  have hf : Function.Injective f := fun _ _ he ↦ HahnSeries.ext (by simpa only [hf_apply] using he)
+  have hf : Function.Injective f := HahnSeries.coeff_injective
   have hr : Submodule.pi Set.univ (fun k ↦ L k 0) ≤ LinearMap.range f := by
     intro g hg
     have hb : BddBelow (Function.support g) := by
       refine ⟨⌈c - w i⌉, fun k hk ↦ le_of_not_gt fun h ↦ hk ?_⟩
       have hh := Submodule.mem_pi.mp hg k trivial
       simpa [L, lt_sub_iff_add_lt.mp (Int.lt_ceil.mp h)] using hh
-    exact ⟨HahnSeries.ofSuppBddBelow g hb, by rw [hf_apply, coeff_ofSuppBddBelow]⟩
+    exact ⟨HahnSeries.ofSuppBddBelow g hb, coeff_ofSuppBddBelow (hf := hb)⟩
   convert (TauCeti.IsCompleteFiltration.pi hL).comap f hf hr using 1
   funext n
   ext x
@@ -249,14 +247,15 @@ theorem _root_.LinearEquiv.one_sub_bijective_of_weightedLattice_shift [Finite ι
 
 variable {R : Type*} [CommSemiring R]
 
-open Equiv.Perm
+open Equiv
 
 omit [Archimedean Γ] in
-/-- Monomial rescaling and permutation shift the filtration by the common weight change. -/
-theorem _root_.Equiv.Perm.bijOn_monomialRescaleEquiv (σ : Equiv.Perm ι) (e : ι → ℤ) (a q : ι → Rˣ)
-    (hw : ∀ i, (e i : Γ) + w (σ i) = w i + d) (c : Γ) :
+/-- Monomial rescaling and reindexing shift the filtration by the common weight change. -/
+theorem _root_.Equiv.bijOn_monomialRescaleEquiv {κ : Type*} {w' : κ → Γ}
+    (σ : ι ≃ κ) (e : ι → ℤ) (a q : ι → Rˣ)
+    (hw : ∀ i, (e i : Γ) + w' (σ i) = w i + d) (c : Γ) :
     Set.BijOn (monomialRescaleEquiv σ e a q) (weightedLattice R (V := R) w c)
-      (weightedLattice R (V := R) w (c + d)) := by
+      (weightedLattice R (V := R) w' (c + d)) := by
   apply bijOn_weightedLattice_of_coeff (monomialRescaleEquiv σ e a q).toEquiv σ e hw
   intro x i k
   rw [LinearEquiv.coe_toEquiv, monomialRescaleEquiv_apply_apply, coeff_single_mul,
