@@ -171,12 +171,10 @@ theorem exists_refinement_mem_closure_of_mem_of_mem {ι : Type*}
   choose r hr using hU.exists_mem
   choose V hV hVo hxV using fun x ↦ eventually_nhds_iff.1 <|
     Filter.inter_mem ((U (r x)).isOpen.mem_nhds (hr x)) <|
-      Filter.inter_mem (hN x) (hUf.closure.iInter_compl_mem_nhds (fun _ ↦ isClosed_closure) x)
+      Filter.inter_mem (hN x) (hUf.closure.eventually_subset (fun _ ↦ isClosed_closure) x)
   let W : PointOpenCover X := ⟨fun x ↦ ⟨V x, hVo x⟩, hxV⟩
-  refine ⟨W, r, fun x ↦ ⟨fun y hy ↦ (hV x y hy).1, fun y hy ↦ (hV x y hy).2.1⟩, ?_⟩
-  intro x y z hy hz
-  by_contra hn
-  exact Set.mem_iInter₂.1 (hV x y hy).2.2 _ hn (subset_closure ((hV z y hz).1))
+  exact ⟨W, r, fun x ↦ ⟨fun y hy ↦ (hV x y hy).1, fun y hy ↦ (hV x y hy).2.1⟩,
+    fun x y z hy hz ↦ (hV x y hy).2.2 (subset_closure (hV z y hz).1)⟩
 
 /-- **Point-neighborhood refinements with controlled overlaps.** On a normal space, for a locally
 finite open cover `U`, for instance a finite one, and a neighborhood `N x` of each point `x`,
