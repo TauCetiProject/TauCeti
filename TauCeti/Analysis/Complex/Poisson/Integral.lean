@@ -173,16 +173,15 @@ theorem norm_poissonKernel_toCircle {T : ℝ} {w : ℂ} (hw : ‖w‖ ≤ 1)
     simp only [Complex.conj_ofReal]
   simp only [poissonKernel_def, sub_zero, Circle.norm_coe, hn]
 
-/-- Rotating a real pole of the circle Poisson kernel by `toCircle x` rotates its argument: the
-kernel at pole `ρ * toCircle x` and point `toCircle s` is the kernel at pole `ρ` and point
-`toCircle (x - s)`. -/
-theorem _root_.Real.poissonKernel_ofReal_mul_toCircle (ρ : ℝ) {T : ℝ} (x s : AddCircle T) :
-    poissonKernel 0 ((ρ : ℂ) * AddCircle.toCircle x) (AddCircle.toCircle s) =
-      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle (x - s)) := by
-  have hsub : (AddCircle.toCircle s : ℂ) - ρ * AddCircle.toCircle x =
-      ((AddCircle.toCircle (s - x) : ℂ) - ρ) * AddCircle.toCircle x := by
+/-- Rotating the pole of the circle Poisson kernel by `toCircle x` rotates its argument back: the
+kernel at pole `w * toCircle x` and point `toCircle s` is the kernel at pole `w` and point
+`toCircle (s - x)`. -/
+theorem _root_.Complex.poissonKernel_mul_toCircle (w : ℂ) {T : ℝ} (x s : AddCircle T) :
+    poissonKernel 0 (w * AddCircle.toCircle x) (AddCircle.toCircle s) =
+      poissonKernel 0 w (AddCircle.toCircle (s - x)) := by
+  have hsub : (AddCircle.toCircle s : ℂ) - w * AddCircle.toCircle x =
+      ((AddCircle.toCircle (s - x) : ℂ) - w) * AddCircle.toCircle x := by
     rw [sub_mul, ← Circle.coe_mul, ← AddCircle.toCircle_add, sub_add_cancel]
-  rw [← Real.poissonKernel_toCircle_neg, neg_sub]
   simp only [poissonKernel_def, sub_zero, hsub, norm_mul, Circle.norm_coe, mul_one]
 
 /-- For a pole inside the unit disk, the Poisson kernel parametrized by `AddCircle.toCircle` is

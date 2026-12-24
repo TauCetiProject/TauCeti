@@ -44,7 +44,7 @@ At equal exponents the dilation contracts every `Lᵖ` norm, `0 < p ≤ ∞`, fo
 (`TauCeti.Probability.eLpNorm_add_mul_smul_phaseLaw_le`). Even for `p < 1` this follows from the
 domination of `‖x + w • y‖ ^ p` on the closed disc by the Poisson dilation of its boundary values
 (`TauCeti.norm_add_smul_rpow_le_poissonDilation`), because Poisson dilation contracts `L¹`
-(`TauCeti.eLpNorm_add_mul_toCircle_smul_rpow_le`). Conversely, testing `x = 0` and a unit vector
+(`TauCeti.eLpNorm_add_mul_toCircle_smul_le`). Conversely, testing `x = 0` and a unit vector
 `y` shows that `|ρ| ≤ 1` is necessary for every `p ≠ 0`
 (`TauCeti.Probability.forall_eLpNorm_add_mul_smul_phaseLaw_le_iff`).
 
@@ -218,13 +218,7 @@ theorem eLpNorm_add_mul_smul_phaseLaw_le {E : Type*} [SeminormedAddCommGroup E]
   rw [phaseLaw_def, eLpNorm_map_measure (by fun_prop) he.aemeasurable,
     eLpNorm_map_measure (by fun_prop) he.aemeasurable]
   simp only [Function.comp_def, AddCircle.fourier_one]
-  rcases eq_or_ne p ⊤ with rfl | hp
-  · simpa using TauCeti.eLpNorm_add_mul_toCircle_smul_rpow_le x y le_top one_pos hρ0 hρ1
-  rcases eq_or_ne p 0 with rfl | hp0
-  · rw [eLpNorm_exponent_zero (by fun_prop), eLpNorm_exponent_zero (by fun_prop)]
-  have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  have := TauCeti.eLpNorm_add_mul_toCircle_smul_rpow_le x y le_rfl hq hρ0 hρ1
-  rwa [one_mul, ENNReal.ofReal_toReal hp, ENNReal.rpow_le_rpow_iff hq] at this
+  exact TauCeti.eLpNorm_add_mul_toCircle_smul_le x y p hρ0 hρ1
 
 /-- **The affine phase threshold at equal exponents.** On a complex seminormed space with a vector
 of nonzero seminorm (for instance a nonzero normed space) and for every exponent `p ≠ 0`, including

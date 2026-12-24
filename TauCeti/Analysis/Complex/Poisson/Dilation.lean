@@ -203,7 +203,7 @@ theorem norm_poissonDilation_le {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
   rw [norm_smul, norm_poissonKernel_toCircle ((Complex.norm_of_nonneg hρ0).trans_le hρ1),
     smul_eq_mul]
 
-/-- Poisson dilation is monotone on integrable real functions. -/
+/-- Poisson dilation is monotone on integrable real functions at radii in `[0, 1]`. -/
 theorem poissonDilation_mono {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {f g : UnitAddCircle → ℝ}
     (hf : Integrable f AddCircle.haarAddCircle) (hg : Integrable g AddCircle.haarAddCircle)
     (hfg : f ≤ g) : poissonDilation ρ f ≤ poissonDilation ρ g := by
