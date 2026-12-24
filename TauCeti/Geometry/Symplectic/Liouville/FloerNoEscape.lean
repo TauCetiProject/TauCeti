@@ -135,12 +135,9 @@ theorem liouvilleRadialCoordinate_le_of_hamiltonianVectorField_eq_smul
     (fun x hx ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ (hW x hx)).of_le (by simp))
     (fun x _ ↦ ((isSmoothForm_def _ _).1 α.isSmoothForm x).of_le (by simp)) hJ
     (fun x hx ↦ h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ (hW x hx))
-    (fun x _ v ↦ ?_) (fun w x hx v ↦ ?_) hends z
-  · -- `ι_{X_r} dα = ι_{X_r} ω = dr`.
-    rw [h.mextDeriv_eq, ← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      h.isNondegenerate.eval₂_hamiltonianVectorField]
-  · rw [h.mextDeriv_eq]
-    simpa only [SmoothBundleForm.eval₂_apply] using htame w x hx v
+    (fun x _ v ↦ h.mextDeriv_hamiltonianVectorField _ x v) (fun w x hx v ↦ ?_) hends z
+  rw [h.mextDeriv_eq]
+  simpa only [SmoothBundleForm.eval₂_apply] using htame w x hx v
 
 /-- **No escape for Floer cylinders of Hamiltonians linear at infinity.** Let `r` be the radial
 coordinate of a completion of the Liouville domain `W`, let `R ≥ 1`, and let `K_w` be a family of
@@ -194,16 +191,14 @@ private theorem exists_le_cylinder_ends_of_tendsto (h : IsLiouvilleCompletion ω
     (huq : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun s : ℝ × ℝ ↦ u (s.1 + s.2 * Complex.I))
       (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (q t))) :
     ∃ T : ℝ, ∀ w : ℂ, T ≤ |w.re| → liouvilleRadialCoordinate Z W (u w) ≤ R' := by
-  -- On long enough ends the strip `ℝ × [0, 1]` lies in the open set `{r < R'}`.
-  obtain ⟨T, hT⟩ := exists_forall_mem_of_tendsto_strip_ends
-    (U := {x | liouvilleRadialCoordinate Z W x < R'})
-    (isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ) continuous_const)
-    (fun t ht ↦ (hp t ht).trans_lt hR') (fun t ht ↦ (hq t ht).trans_lt hR') hup huq
-  -- By periodicity the bound on the ends of the strip holds on the whole ends.
-  refine ⟨T, fun w hw ↦ ?_⟩
-  obtain ⟨w', hre, him, hw'⟩ := hper.exists_re_eq_and_im_mem_Ico_and_apply_eq w
-  rw [← hw']
-  exact (hT w' (hre ▸ hw) him.1 him.2.le).le
+  -- The open set `{r < R'}` is a neighbourhood of `{r ≤ R}`, to which the ends of `u` tend.
+  have hU : {x | liouvilleRadialCoordinate Z W x < R'} ∈
+      𝓝ˢ {x | liouvilleRadialCoordinate Z W x ≤ R} :=
+    (isOpen_lt (h.continuous_liouvilleRadialCoordinate hZ) continuous_const).mem_nhdsSet.2
+      fun _ hx ↦ lt_of_le_of_lt hx hR'
+  obtain ⟨T, -, hT⟩ := ((atTop_basis (α := ℝ)).comap fun z : ℂ ↦ |z.re|).mem_iff.1
+    (hper.tendsto_nhdsSet_of_tendsto_strip_ends hp hq hup huq hU)
+  exact ⟨T, fun w hw ↦ (hT hw).le⟩
 
 /-- **No escape for Floer cylinders whose ends converge to loops in `{r ≤ R}`.** Under the
 hypotheses of `TauCeti.IsLiouvilleCompletion.liouvilleRadialCoordinate_le_of_le_cylinder_ends`,
