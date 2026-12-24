@@ -31,6 +31,8 @@ of generalized normal bundles (`TauCeti.contMDiff_generalizedNormalCompEquiv`).
 
 * `TauCeti.SmoothEmbedding.fiberEquiv_normalCompEquiv`: on the real normal spaces it is the normal
   map induced by the identity of `X`.
+* `TauCeti.SmoothEmbedding.fiberEquiv_normalCompEquiv_symm`: on the real normal spaces its inverse
+  is the inverse of that normal map.
 * `TauCeti.SmoothEmbedding.contMDiff_normalCompEquiv`: it is smooth.
 
 ## References
@@ -76,7 +78,7 @@ normal spaces of a reparametrized embedding `g = f ∘ φ`, induced by the ident
 private def normalSpaceCompEquiv (x : S') :
     g.isImmersion.NormalSpace x hn ≃L[ℝ] f.isImmersion.NormalSpace (φ x) hn :=
   g.normalSpaceEquiv f (u := φ) (v := _root_.id) hn hn
-    (by rw [mfderiv_id]; exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩)
+    (by rw [mfderiv_id]; exact ContinuousLinearMap.isInvertible_id)
     (φ.isInvertible_mfderiv (x := x) (by simp)).surjective (.of_eq h.symm)
 
 omit [FiniteDimensional ℝ V] [IsManifold 𝓘(ℂ) ∞ S] [IsManifold 𝓘(ℂ) ∞ S']
@@ -117,6 +119,7 @@ def normalCompEquiv (x : S') :
 
 /-- Read in the real normal spaces, the isomorphism `N_g x ≃ N_f (φ x)` is the normal map induced
 by the identity of `X`. -/
+@[simp]
 theorem fiberEquiv_normalCompEquiv (x : S')
     (w : letI := g.normalSpaceFiberBundle hn hdim
       letI := g.normalSpaceVectorBundle hn hdim
@@ -133,6 +136,50 @@ theorem fiberEquiv_normalCompEquiv (x : S')
   let := g.normalSpaceVectorBundle hn hdim
   exact (Bundle.ContinuousComplexStructure.fiberEquiv_fiberEquivOfIntertwines (JNg) (JN)
     (f := φ) _ _ x w).trans (normalSpaceCompEquiv_apply hn h x _)
+
+/-- The normal map `N_g x → N_f (φ x)` induced by the identity of `X` undoes the inverse of the
+isomorphism `N_g x ≃ N_f (φ x)`. -/
+theorem normalMap_fiberEquiv_normalCompEquiv_symm (x : S')
+    (v : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      (JN).Fiber (φ x)) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn hdim
+    letI := g.normalSpaceVectorBundle hn hdim
+    g.normalMap f (u := φ) (v := _root_.id) hn hn (.of_eq h.symm)
+        ((JNg).fiberEquiv x ((normalCompEquiv hn hdim hJ hJg h x).symm v)) =
+      (JN).fiberEquiv (φ x) v := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := g.normalSpaceFiberBundle hn hdim
+  let := g.normalSpaceVectorBundle hn hdim
+  exact (fiberEquiv_normalCompEquiv hn hdim hJ hJg h x _).symm.trans
+    (congrArg ((JN).fiberEquiv (φ x)) ((normalCompEquiv hn hdim hJ hJg h x).apply_symm_apply v))
+
+/-- Read in the real normal spaces, the inverse isomorphism `N_f (φ x) ≃ N_g x` is the inverse of
+the normal map induced by the identity of `X`. -/
+@[simp]
+theorem fiberEquiv_normalCompEquiv_symm (x : S')
+    (v : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      (JN).Fiber (φ x)) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn hdim
+    letI := g.normalSpaceVectorBundle hn hdim
+    (JNg).fiberEquiv x ((normalCompEquiv hn hdim hJ hJg h x).symm v) =
+      (g.normalSpaceEquiv f (u := φ) (v := _root_.id) hn hn
+        (by rw [mfderiv_id]; exact ContinuousLinearMap.isInvertible_id)
+        (φ.isInvertible_mfderiv (x := x) (by simp)).surjective (.of_eq h.symm)).symm
+          ((JN).fiberEquiv (φ x) v) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := g.normalSpaceFiberBundle hn hdim
+  let := g.normalSpaceVectorBundle hn hdim
+  refine (ContinuousLinearEquiv.eq_symm_apply _).2 ?_
+  exact (normalSpaceCompEquiv_apply hn h x _).trans
+    (normalMap_fiberEquiv_normalCompEquiv_symm hn hdim hJ hJg h x v)
 
 variable (G) in
 /-- The isomorphism of the normal bundle of `g = f ∘ φ` with the pullback of that of `f` is

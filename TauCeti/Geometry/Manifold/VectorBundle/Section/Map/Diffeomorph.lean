@@ -24,17 +24,17 @@ acting on sections. The two examples that motivate the definition are the pullba
 `s ↦ s ∘ φ`, from `V` to `φ^* V`, and the pullback of one-forms `θ ↦ θ ∘ dφ`, from `Hom(TN, V)`
 to `Hom(TM, φ^* V)`, along a diffeomorphism.
 
-When `φ` is a diffeomorphism, `N` is compact and `V` is a smooth bundle of finite rank, finitely
-many smooth sections `e j` of `V` span every fibre, and the bundle map `N × ℝᵐ → V` they define has
-a smooth right inverse `c`, so that `s = ∑ j, cⱼ(s) • e j` for every section `s`. Applying `T`
-gives `T s = ∑ j, (cⱼ(s) ∘ φ) • T (e j)`: the map `T` is the composite of the smooth bundle map
-`c` into a trivial bundle, precomposition with `φ`, and the smooth bundle map out of a trivial
-bundle given by the sections `T (e j)` (`TauCeti.IsSmoothSectionMap.exists_factorization`). In
-particular `T` sends continuous sections to continuous sections
+When `N` is compact and `V` is a smooth bundle of finite rank, finitely many smooth sections `e j`
+of `V` span every fibre, and the bundle map `N × ℝᵐ → V` they define has a smooth right inverse `c`,
+so that `s = ∑ j, cⱼ(s) • e j` for every section `s`. Applying `T` gives
+`T s = ∑ j, (cⱼ(s) ∘ φ) • T (e j)`: the map `T` is the composite of the smooth bundle map `c` into a
+trivial bundle, precomposition with `φ`, and the smooth bundle map out of a trivial bundle given by
+the sections `T (e j)` (`TauCeti.IsSmoothSectionMap.exists_factorization`). In particular, if `φ` is
+continuous, `T` sends continuous sections to continuous sections
 (`TauCeti.IsSmoothSectionMap.continuous_apply`). This factorization is how such maps act on Sobolev
-sections (`TauCeti.SobolevSection.sectionMapL`). When `T` is invertible, the sections `T (e j)` span
-every fibre of `W`, and the same argument shows that `T⁻¹` is a smooth map of sections covering
-`φ⁻¹` (`TauCeti.IsSmoothSectionMap.symm`).
+sections (`TauCeti.SobolevSection.sectionMapL`). When `φ` is a diffeomorphism and `T` is invertible,
+the sections `T (e j)` span every fibre of `W`, and the same argument shows that `T⁻¹` is a smooth
+map of sections covering `φ⁻¹` (`TauCeti.IsSmoothSectionMap.symm`).
 
 ## Main definitions
 
@@ -179,7 +179,7 @@ variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ N] [T2Space N] [
 
 section Factorization
 
-variable {φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ N} {T : (∀ y, V y) →ₗ[ℝ] ∀ x, W x}
+variable {φ : M → N} {T : (∀ y, V y) →ₗ[ℝ] ∀ x, W x}
 
 /-- **Factorization of a smooth map of sections.** A smooth map of sections covering `φ` is a smooth
 bundle map `c` from `V` to a trivial bundle, followed by precomposition with `φ` and by a smooth
@@ -214,9 +214,10 @@ theorem IsSmoothSectionMap.exists_factorization [CompactSpace N]
   conv_lhs => rw [hs, map_sum]
   simp [hT.map_smul_fun]
 
-/-- A smooth map of sections sends continuous sections to continuous sections. -/
+/-- A smooth map of sections covering a continuous map sends continuous sections to continuous
+sections. -/
 theorem IsSmoothSectionMap.continuous_apply [CompactSpace N] (hT : IsSmoothSectionMap E F G φ T)
-    {s : ∀ y, V y} (hs : Continuous fun y ↦ TotalSpace.mk' F y (s y)) :
+    (hφ : Continuous φ) {s : ∀ y, V y} (hs : Continuous fun y ↦ TotalSpace.mk' F y (s y)) :
     Continuous fun x ↦ TotalSpace.mk' G x (T s x) := by
   obtain ⟨m, c, r, hc, hr, hTcr⟩ := hT.exists_factorization
   have hcs : Continuous fun y ↦ c y (s y) :=
@@ -225,7 +226,7 @@ theorem IsSmoothSectionMap.continuous_apply [CompactSpace N] (hT : IsSmoothSecti
   have hcφ : Continuous fun x ↦
       TotalSpace.mk' (Fin m → ℝ) (E := Trivial M (Fin m → ℝ)) x (c (φ x) (s (φ x))) :=
     (Bundle.Trivial.homeomorphProd M (Fin m → ℝ)).symm.continuous.comp
-      (continuous_id.prodMk (hcs.comp φ.continuous))
+      (continuous_id.prodMk (hcs.comp hφ))
   simp only [hTcr]
   exact hr.continuous.clm_bundle_apply hcφ
 

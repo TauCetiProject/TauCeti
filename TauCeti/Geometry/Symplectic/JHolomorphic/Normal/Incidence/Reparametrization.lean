@@ -110,8 +110,7 @@ theorem normalIncidenceSign_of_comp_eq (hf : IsPseudoholomorphic (ofComplexManif
   exact normalMap_fiberEquiv_normalCauchyRiemannOperator_of_comp_right hn hn h (by simp) (by simp)
     hdim (.of_forall hf.isPseudoholomorphicAt) (.of_forall hφ.isPseudoholomorphicAt) hJ hJg
     ((ν.contMDiff (φ y)).mdifferentiableAt one_ne_zero) ((hν y).mdifferentiableAt one_ne_zero)
-    (.of_forall fun z ↦ (fiberEquiv_normalCompEquiv hn hdim hJ hJg h z _).symm.trans
-      (congrArg ((JN).fiberEquiv (φ z)) ((normalCompEquiv hn hdim hJ hJg h
-        z).apply_symm_apply (ν (φ z))))) v
+    (.of_forall fun z ↦
+      normalMap_fiberEquiv_normalCompEquiv_symm hn hdim hJ hJg h z (ν (φ z))) v
 
 end TauCeti.SmoothEmbedding

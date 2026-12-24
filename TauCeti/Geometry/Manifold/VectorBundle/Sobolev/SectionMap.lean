@@ -145,7 +145,7 @@ theorem toSection_sectionMapL (hc : HasContinuousRepresentatives B μ p k)
     (w : SobolevSection B μ p k) :
     toSection (sectionMapL A B hT μ p k w) = T (toSection w) :=
   have := B.compactSpace
-  (eq_toSection (hT.continuous_apply (continuous_toSection hc w))
+  (eq_toSection (hT.continuous_apply φ.continuous (continuous_toSection hc w))
     (Represents.sectionMapL (chartValueL_ae_eq_coord_toSection hc w))).symm
 
 /-- Changing the atlas of `W` after the map induced by `T` is the map induced by `T` into the
@@ -274,7 +274,7 @@ theorem HasContinuousRepresentatives.of_isSmoothSectionMap
   refine hasContinuousRepresentatives_iff.2 fun w ↦ ?_
   -- The image under `T` of the continuous representative of the preimage of `w` represents `w`.
   set v := (sectionMapEquivL A B hT μ p k).symm w with hv
-  refine ⟨T (toSection v), hT.continuous_apply (continuous_toSection hc v), ?_⟩
+  refine ⟨T (toSection v), hT.continuous_apply φ.continuous (continuous_toSection hc v), ?_⟩
   have h := Represents.sectionMapL (A := A) (hT := hT) (chartValueL_ae_eq_coord_toSection hc v)
   rwa [← sectionMapEquivL_apply A B hT, hv, ContinuousLinearEquiv.apply_symm_apply] at h
 
