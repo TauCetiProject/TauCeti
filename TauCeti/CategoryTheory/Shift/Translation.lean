@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Group.Int
-public import Mathlib.CategoryTheory.MorphismProperty.Composition
+public import Mathlib.Algebra.Order.Monoid.Unbundled.Basic
+public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.Shift.Basic
-public import Mathlib.Data.Finsupp.Order
-import TauCeti.Data.Finsupp.Multiset
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Translation of functors on a preordered additive monoid
@@ -20,26 +19,22 @@ the system `d ↦ F (d + v)`. The translations form an additive action of `Γ` o
 shift in the sense of `CategoryTheory.HasShift`; for `Γ = ℤ` this is the reindexing of a
 filtration. The shift is not a global instance, because functor categories may carry other shifts.
 
-For `Γ = σ →₀ ℤ` every relation `a ≤ b` is a composite of unit steps `d ≤ d + single i 1`. Hence a
-multiplicative property of morphisms which holds for the unit steps holds for every morphism.
-
 ## Main declarations
 
-* `CategoryTheory.Functor.translation`: translation by `v`, as a functor `Γ ⥤ Γ`.
-* `CategoryTheory.Functor.translationShift`: the shift of `Γ ⥤ C` by `Γ` given by translation.
-* `CategoryTheory.MorphismProperty.of_forall_single`: a multiplicative property of morphisms of
-  the poset `σ →₀ ℤ` holds everywhere if it holds for the unit steps.
+* `TauCeti.Shift.translation`: translation by `v`, as a functor `Γ ⥤ Γ`.
+* `TauCeti.Shift.translationShift`: the shift of `Γ ⥤ C` by `Γ` given by translation.
+* `TauCeti.Shift.translationShift_shiftFunctor_obj_obj`,
+  `TauCeti.Shift.translationShift_shiftFunctor_obj_map` and
+  `TauCeti.Shift.translationShift_shiftFunctor_map_app`: the values of the shift functors.
 -/
 
 public section
 
-namespace CategoryTheory
+namespace TauCeti.Shift
+
+open CategoryTheory Functor
 
 universe w v u
-
-namespace Functor
-
-section
 
 variable {Γ : Type w} [AddCommMonoid Γ] [Preorder Γ] [AddRightMono Γ]
 
@@ -54,32 +49,26 @@ omit [Preorder Γ] [AddRightMono Γ] in
 private theorem add_add_eq (d v w : Γ) : d + (v + w) = d + w + v := by
   rw [add_comm v w, add_assoc]
 
-omit [AddCommMonoid Γ] [AddRightMono Γ] in
-/-- In a preorder any two parallel morphisms agree, so a functor out of it is natural with respect
-to all equalities of objects. -/
-private theorem map_comp_eqToHom (F : Γ ⥤ C) {a b a' b' : Γ} (f : a ⟶ b) (g : a' ⟶ b')
-    (ha : a = a') (hb : b = b') :
-    F.map f ≫ eqToHom (congrArg F.obj hb) = eqToHom (congrArg F.obj ha) ≫ F.map g := by
-  subst ha hb
-  simp [Subsingleton.elim f g]
-
 variable (Γ C)
 
 /-- The shift of the category of functors `Γ ⥤ C` by translation: `F⟦v⟧` is `d ↦ F (d + v)`. -/
+-- The body is exposed because the lemmas below on the maps, and on `shiftFunctorZero` and
+-- `shiftFunctorAdd`, compare morphisms between members of `F⟦v⟧` with morphisms between members of
+-- `F`. Without it these statements are not type-correct, or need `eqToHom` transports.
 @[expose, instance_reducible]
 def translationShift : HasShift (Γ ⥤ C) Γ :=
   hasShiftMk _ _
     { F v := (whiskeringLeft Γ Γ C).obj (translation v)
       zero := NatIso.ofComponents
         (fun F ↦ NatIso.ofComponents (fun d ↦ eqToIso (congrArg F.obj (add_zero d)))
-          fun f ↦ by exact map_comp_eqToHom F _ _ (add_zero _) (add_zero _))
+          fun f ↦ by exact map_comp_eqToHom_of_isThin F _ _ (add_zero _) (add_zero _))
         fun f ↦ by
           ext d
           exact eqToHom_naturality f.app (add_zero d)
       add v w := NatIso.ofComponents
         (fun F ↦ NatIso.ofComponents (fun d ↦ eqToIso (congrArg F.obj (by exact add_add_eq d v w)))
           fun f ↦ by
-            exact map_comp_eqToHom F _ _ (add_add_eq _ v w) (add_add_eq _ v w))
+            exact map_comp_eqToHom_of_isThin F _ _ (add_add_eq _ v w) (add_add_eq _ v w))
         fun f ↦ by
           ext d
           exact eqToHom_naturality f.app (add_add_eq d v w)
@@ -95,11 +84,33 @@ def translationShift : HasShift (Γ ⥤ C) Γ :=
 
 variable {Γ C}
 
+/-- For the translation shift, the members of `F⟦v⟧` are `F⟦v⟧(d) = F(d + v)`. -/
+@[simp]
+theorem translationShift_shiftFunctor_obj_obj (F : Γ ⥤ C) (v d : Γ) :
+    letI := translationShift Γ C
+    (F⟦v⟧).obj d = F.obj (d + v) :=
+  (rfl)
+
+/-- For the translation shift, the maps of `F⟦v⟧` are maps of `F`. -/
+theorem translationShift_shiftFunctor_obj_map (F : Γ ⥤ C) (v : Γ) {d d' : Γ} (f : d ⟶ d')
+    (g : d + v ⟶ d' + v) :
+    letI := translationShift Γ C
+    (F⟦v⟧).map f = F.map g :=
+  (rfl)
+
+/-- For the translation shift, the component of `φ⟦v⟧` at `d` is the component of `φ` at
+`d + v`. -/
+@[simp]
+theorem translationShift_shiftFunctor_map_app {F G : Γ ⥤ C} (φ : F ⟶ G) (v d : Γ) :
+    letI := translationShift Γ C
+    (φ⟦v⟧').app d = φ.app (d + v) :=
+  (rfl)
+
 /-- For the translation shift, the comparison `F⟦0⟧ ≅ F` is given by the maps of `F`. -/
 theorem translationShift_shiftFunctorZero_hom_app_app (F : Γ ⥤ C) {d : Γ} (f : d + 0 ⟶ d) :
     letI := translationShift Γ C
     ((shiftFunctorZero (Γ ⥤ C) Γ).hom.app F).app d = F.map f := by
-  have h := map_comp_eqToHom F f (𝟙 d) (add_zero d) rfl
+  have h := map_comp_eqToHom_of_isThin F f (𝟙 d) (add_zero d) rfl
   rw [eqToHom_refl, Category.comp_id, F.map_id, Category.comp_id] at h
   exact h.symm
 
@@ -108,41 +119,8 @@ theorem translationShift_shiftFunctorAdd_hom_app_app (F : Γ ⥤ C) {v w d : Γ}
     (f : d + (v + w) ⟶ d + w + v) :
     letI := translationShift Γ C
     ((shiftFunctorAdd (Γ ⥤ C) v w).hom.app F).app d = F.map f := by
-  have h := map_comp_eqToHom F f (𝟙 _) (add_add_eq d v w) rfl
+  have h := map_comp_eqToHom_of_isThin F f (𝟙 _) (add_add_eq d v w) rfl
   rw [eqToHom_refl, Category.comp_id, F.map_id, Category.comp_id] at h
   exact h.symm
 
-end
-
-end Functor
-
-namespace MorphismProperty
-
-/-- A multiplicative property of morphisms of the poset `σ →₀ ℤ` which holds for all unit steps
-`d ⟶ d + single i 1` holds for every morphism. -/
-theorem of_forall_single {σ : Type w} (W : MorphismProperty (σ →₀ ℤ)) [W.IsMultiplicative]
-    (h : ∀ (i : σ) {d d' : σ →₀ ℤ} (f : d ⟶ d'), d' = d + Finsupp.single i 1 → W f)
-    {a b : σ →₀ ℤ} (f : a ⟶ b) : W f := by
-  obtain ⟨m, rfl⟩ : ∃ m : σ →₀ ℕ, b = a + m.mapRange Nat.cast Nat.cast_zero := by
-    refine ⟨(b - a).mapRange Int.toNat Int.toNat_zero, ?_⟩
-    ext i
-    have : a i ≤ b i := leOfHom f i
-    simp only [add_apply, Finsupp.mapRange_apply, sub_apply]
-    lia
-  induction m using Finsupp.induction_add_single_one with
-  | zero => exact W.of_eq (W.id_mem a) rfl (by simp) (Subsingleton.elim _ _)
-  | add_single_one i m ih =>
-    have e : a + (m + Finsupp.single i 1).mapRange Nat.cast Nat.cast_zero =
-        a + m.mapRange Nat.cast Nat.cast_zero + Finsupp.single i (1 : ℤ) := by
-      rw [Finsupp.mapRange_add Nat.cast_add, Finsupp.mapRange_single, Nat.cast_one, add_assoc]
-    have h₁ : a ≤ a + m.mapRange Nat.cast Nat.cast_zero :=
-      le_add_of_nonneg_right fun i ↦ by simp
-    have h₂ : a + m.mapRange Nat.cast Nat.cast_zero ≤
-        a + (m + Finsupp.single i 1).mapRange Nat.cast Nat.cast_zero :=
-      e ▸ le_add_of_nonneg_right (by simp)
-    rw [Subsingleton.elim f (homOfLE h₁ ≫ homOfLE h₂)]
-    exact W.comp_mem _ _ (ih _) (h i _ e)
-
-end MorphismProperty
-
-end CategoryTheory
+end TauCeti.Shift

@@ -19,9 +19,6 @@ or flatness assumption on the coefficient.
 Exactness is reflected by the exact faithful functor to abelian sheaves, using
 `TauCeti.Topology.exact_pushforward_of_isClosedEmbedding` on their underlying spaces.
 
-Pushforward along a closed immersion is also faithful. This holds for every preimmersion, because
-the open subsets of the source are the preimages of open subsets of the target.
-
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, III, Lemma 2.10.
@@ -57,14 +54,5 @@ instance preservesHomology_pushforward_of_isClosedImmersion :
     (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
   exact Functor.preservesHomology_of_map_exact _
     (fun S hS ↦ f.exact_pushforward_of_isClosedImmersion S hS)
-
-/-- Pushforward of module sheaves along a preimmersion is faithful. -/
-instance faithful_pushforward_of_isPreimmersion {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [IsPreimmersion f] : (Scheme.Modules.pushforward f).Faithful where
-  map_injective {M N φ ψ} h := by
-    ext U : 1
-    obtain ⟨V, hV, hVU⟩ := f.isEmbedding.isInducing.isOpen_iff.mp U.isOpen
-    obtain rfl : f ⁻¹ᵁ ⟨V, hV⟩ = U := TopologicalSpace.Opens.ext hVU
-    exact congrArg (fun χ ↦ Scheme.Modules.Hom.app χ ⟨V, hV⟩) h
 
 end AlgebraicGeometry.Scheme.Hom

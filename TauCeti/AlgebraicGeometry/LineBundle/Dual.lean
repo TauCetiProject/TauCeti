@@ -343,11 +343,6 @@ lemma tensorRightDualEquivalence_functor (L : InvertibleSheaf X) :
     (tensorRightDualEquivalence L).functor = tensorRight (dual L).obj :=
   (rfl)
 
-/-- Tensoring on the right by the dual of a line bundle is an equivalence. -/
-instance (L : InvertibleSheaf X) : (tensorRight L.dual.obj).IsEquivalence := by
-  rw [← tensorRightDualEquivalence_functor]
-  infer_instance
-
 /-- The inverse functor of `tensorRightDualEquivalence L` is tensoring on the right by `L.obj`. -/
 @[simp]
 lemma tensorRightDualEquivalence_inverse (L : InvertibleSheaf X) :

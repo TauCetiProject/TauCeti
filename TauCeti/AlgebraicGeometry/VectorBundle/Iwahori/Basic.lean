@@ -8,12 +8,16 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
-public import TauCeti.CategoryTheory.Shift.Translation
+public import Mathlib.Algebra.Order.Group.Int
+public import Mathlib.CategoryTheory.Category.Preorder
+public import Mathlib.Data.Finsupp.Order
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
-import TauCeti.AlgebraicGeometry.Modules.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Retract
+import TauCeti.CategoryTheory.MorphismProperty.Finsupp
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Iwahori bundles
@@ -247,6 +251,14 @@ def toFixedRank (d : σ →₀ ℤ) : IwahoriBundle D n ⥤ FiniteLocallyFreeShe
       fun E ↦ E.property.isFiniteLocallyFree d)
     fun E ↦ (FiniteLocallyFreeSheaf.isConstantRank_iff _ _).mpr (E.property.rank_eq d)
 
+/-- A morphism of Iwahori bundles induces `g` on the vector bundles `E(d)` if and only if its
+component at `d` is the morphism of sheaves of modules underlying `g`. -/
+theorem toFixedRank_map_eq_iff {E F : IwahoriBundle D n} {φ : E ⟶ F}
+    {g : (toFixedRank D n d).obj E ⟶ (toFixedRank D n d).obj F} :
+    (toFixedRank D n d).map φ = g ↔ (φ.hom.app d : E.obj.obj d ⟶ F.obj.obj d) = g.hom.hom := by
+  rw [← toFixedRank_map_hom_hom]
+  exact ⟨fun h ↦ h ▸ rfl, fun h ↦ by ext : 2; exact h⟩
+
 section Period
 
 variable (E F : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
@@ -294,8 +306,7 @@ theorem map_periodIso_hom {b b' : σ →₀ ℤ} (g : b ⟶ b') (hb : b' = b + F
       (E.periodIso i f h).hom ≫ E.obj.map a' ▷ (D i).sheaf := by
   rw [← cancel_mono ((D i).tensorSheafι (E.obj.obj b')), Category.assoc, Category.assoc,
     periodIso_hom_tensorSheafι, Scheme.IdealSheafData.tensorSheafι_naturality,
-    periodIso_hom_tensorSheafι_assoc, ← E.obj.map_comp, ← E.obj.map_comp]
-  exact congrArg _ (Subsingleton.elim _ _)
+    periodIso_hom_tensorSheafι_assoc, E.obj.map_comp_map_eq_map_comp_map]
 
 end Period
 
@@ -304,8 +315,7 @@ end Period
 instance faithful_toFixedRank (d : σ →₀ ℤ) :
     (toFixedRank D n d).Faithful where
   map_injective {E F φ ψ} h := by
-    have h : φ.hom.app d = ψ.hom.app d :=
-      congrArg (fun g : (toFixedRank D n d).obj E ⟶ (toFixedRank D n d).obj F ↦ g.hom.hom) h
+    rw [toFixedRank_map_eq_iff, toFixedRank_map_hom_hom] at h
     ext b : 3
     -- Compare on the common lower bound `d ⊓ b`.
     have hinf : φ.hom.app (d ⊓ b) = ψ.hom.app (d ⊓ b) := by
@@ -359,7 +369,7 @@ private theorem exists_agree (g : E.obj.obj d ⟶ F.obj.obj d) (b : σ →₀ �
     · obtain ⟨v, hv⟩ := (tensorRight (D i).sheaf).map_surjective
         ((E.periodIso i f h).inv ≫ u ≫ (F.periodIso i f h).hom)
       refine ⟨v, (agree_iff_of_comm f ?_).mp hu⟩
-      have hv : v ▷ (D i).sheaf = _ := hv
+      rw [Functor.flip_obj_map, curriedTensor_map_app] at hv
       rw [← E.periodIso_hom_tensorSheafι i f h, Category.assoc,
         ← Scheme.IdealSheafData.tensorSheafι_naturality, hv]
       simp
@@ -384,9 +394,8 @@ instance full_toFixedRank_one (d : σ →₀ ℤ) :
       simp only [Category.assoc, ← F.obj.map_comp]
       rw [← hu b (homOfLE inf_le_left) m (homOfLE le_sup_left) (f ≫ m'),
         ← E.obj.map_comp_assoc, ← hu b' (homOfLE inf_le_left) (m ≫ f) (homOfLE le_sup_left) m']
-    · ext : 2
-      have h : u d = v := by simpa using (hu d (𝟙 d) (𝟙 d) (𝟙 d) (𝟙 d)).symm
-      exact h
+    · rw [toFixedRank_map_eq_iff]
+      simpa using (hu d (𝟙 d) (𝟙 d) (𝟙 d) (𝟙 d)).symm
 
 end RankOne
 
@@ -400,12 +409,11 @@ instance isEquivalence_toFixedRank_of_isEmpty [IsEmpty σ] (d : σ →₀ ℤ) :
         let u : E.obj.obj d ⟶ F.obj.obj d := g.hom.hom
         refine ⟨ObjectProperty.homMk
           { app b := E.obj.map (e b d) ≫ u ≫ F.obj.map (e d b)
-            naturality b c f := ?_ }, ?_⟩
+            naturality b c f := ?_ },
+          toFixedRank_map_eq_iff.mpr (?_ : E.obj.map (e d d) ≫ u ≫ F.obj.map (e d d) = u)⟩
         · rw [← E.obj.map_comp_assoc, Category.assoc, Category.assoc, ← F.obj.map_comp,
             Subsingleton.elim (f ≫ e c d) (e b d), Subsingleton.elim (e d b ≫ f) (e d c)]
-        · ext : 2
-          have h : E.obj.map (𝟙 d) ≫ u ≫ F.obj.map (𝟙 d) = u := by simp
-          exact h }
+        · simp }
   essSurj :=
     { mem_essImage M := ⟨⟨(Functor.const _).obj M.obj.obj,
         { isFiniteLocallyFree _ := M.obj.property

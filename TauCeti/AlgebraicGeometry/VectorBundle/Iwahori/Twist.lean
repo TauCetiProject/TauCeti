@@ -9,7 +9,9 @@ public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Iwahori.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
+public import TauCeti.CategoryTheory.Shift.Translation
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Fractional twists of Iwahori bundles
@@ -40,8 +42,8 @@ with `𝒪_X(Dᵢ)` for `n = 1`, and the square of the unit twist is tensoring w
   bundles;
 * `IwahoriBundle.actionLeftIsoShiftNeg`: tensoring with `𝒪_X(-Dᵢ)` is the twist by `-n·i`;
 * `IwahoriBundle.shiftIsoActionLeftDual`: the twist by `n·i` is tensoring with `𝒪_X(Dᵢ)`;
-* `IwahoriBundle.shiftCompShiftIsoActionLeftDual`: in rank two, the square of the unit twist in the
-  direction `i` is tensoring with `𝒪_X(Dᵢ)`.
+* `IwahoriBundle.shiftCompShiftIsoActionLeftDual`: the twists by `v` and `w` with `v + w = n·i`
+  compose to tensoring with `𝒪_X(Dᵢ)`; in rank two this applies to the square of the unit twist.
 
 ## References
 
@@ -71,13 +73,13 @@ variable {F : (σ →₀ ℤ) ⥤ X.Modules}
 
 /-- Translating an Iwahori chain gives an Iwahori chain. -/
 theorem translation_comp (hF : IsIwahoriChain D n F) (v : σ →₀ ℤ) :
-    IsIwahoriChain D n (Functor.translation v ⋙ F) where
+    IsIwahoriChain D n (Shift.translation v ⋙ F) where
   isFiniteLocallyFree d := hF.isFiniteLocallyFree (d + v)
   rank_eq d := hF.rank_eq (d + v)
   exists_cokernel_iso i f h :=
-    hF.exists_cokernel_iso i ((Functor.translation v).map f) (by simp [h, add_right_comm])
+    hF.exists_cokernel_iso i ((Shift.translation v).map f) (by simp [h, add_right_comm])
   exists_iso_tensor i f h :=
-    hF.exists_iso_tensor i ((Functor.translation v).map f) (by simp [h, add_right_comm])
+    hF.exists_iso_tensor i ((Shift.translation v).map f) (by simp [h, add_right_comm])
 
 /-- Tensoring an Iwahori chain with a line bundle gives an Iwahori chain. -/
 theorem comp_tensorLeft (hF : IsIwahoriChain D n F) (L : InvertibleSheaf X) :
@@ -88,6 +90,7 @@ theorem comp_tensorLeft (hF : IsIwahoriChain D n F) (L : InvertibleSheaf X) :
     have h := FiniteLocallyFreeSheaf.rank_tensor_apply
       ((InvertibleSheaf.toFiniteLocallyFree X).obj L) ⟨F.obj d, hF.isFiniteLocallyFree d⟩ x
     rw [hF.rank_eq, InvertibleSheaf.rank_toFiniteLocallyFree_apply, one_mul] at h
+    -- The tensor product of finite locally free sheaves is that of the underlying modules.
     exact h
   exists_cokernel_iso {d d'} i f h := by
     obtain ⟨M, hM, ⟨e⟩⟩ := hF.exists_cokernel_iso i f h
@@ -109,16 +112,19 @@ variable (D n) in
 /-- The fractional twist by `v`: the Iwahori bundle `d ↦ E(d + v)`. It is the shift functor of the
 instance `HasShift (IwahoriBundle D n) (σ →₀ ℤ)`, which should be used instead
 (`shiftFunctor_eq`). -/
+-- The body is exposed because `shift_obj_map`, `shift_map_hom_app` and the lemmas on
+-- `shiftFunctorZero` and `shiftFunctorAdd` compare morphisms between members of `E⟦v⟧` with
+-- morphisms between members of `E`; without it these statements are not type-correct.
 @[expose]
 def twist (v : σ →₀ ℤ) : IwahoriBundle D n ⥤ IwahoriBundle D n :=
   ObjectProperty.lift _
-    (ObjectProperty.ι _ ⋙ (Functor.whiskeringLeft _ _ _).obj (Functor.translation v))
+    (ObjectProperty.ι _ ⋙ (Functor.whiskeringLeft _ _ _).obj (Shift.translation v))
     fun E ↦ E.property.translation_comp v
 
 /-- The fractional twists form an action of `σ →₀ ℤ` on the category of Iwahori bundles, restricted
 from the translation action on functors `(σ →₀ ℤ) ⥤ X.Modules`. -/
 instance : HasShift (IwahoriBundle D n) (σ →₀ ℤ) :=
-  letI := Functor.translationShift (σ →₀ ℤ) X.Modules
+  letI := Shift.translationShift (σ →₀ ℤ) X.Modules
   (ObjectProperty.fullyFaithfulι _).hasShift (twist D n) fun _ ↦ Iso.refl _
 
 /-- The shift by `v` is the fractional twist by `v`. -/
@@ -129,64 +135,67 @@ theorem shiftFunctor_eq (v : σ →₀ ℤ) : shiftFunctor (IwahoriBundle D n) v
 @[simp]
 theorem shift_obj_obj (E : IwahoriBundle D n) (v d : σ →₀ ℤ) :
     (E⟦v⟧).obj.obj d = E.obj.obj (d + v) :=
-  (rfl)
+  Shift.translationShift_shiftFunctor_obj_obj E.obj v d
 
 /-- The maps of the chain `E⟦v⟧` are maps of the chain `E`. -/
 theorem shift_obj_map (E : IwahoriBundle D n) (v : σ →₀ ℤ) {d d' : σ →₀ ℤ} (f : d ⟶ d')
     (g : d + v ⟶ d' + v) : (E⟦v⟧).obj.map f = E.obj.map g :=
-  congrArg E.obj.map (Subsingleton.elim _ _)
+  Shift.translationShift_shiftFunctor_obj_map E.obj v f g
 
 /-- The component at `d` of the fractional twist by `v` of a morphism is its component at
 `d + v`. -/
 @[simp]
 theorem shift_map_hom_app {E F : IwahoriBundle D n} (φ : E ⟶ F) (v d : σ →₀ ℤ) :
     (φ⟦v⟧').hom.app d = φ.hom.app (d + v) :=
-  (rfl)
+  Shift.translationShift_shiftFunctor_map_app φ.hom v d
 
 /-- The comparison `E⟦0⟧ ≅ E` is given by the maps of the chain. -/
 theorem shiftFunctorZero_hom_app_hom_app (E : IwahoriBundle D n) {d : σ →₀ ℤ} (f : d + 0 ⟶ d) :
     ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).hom.app E).hom.app d = E.obj.map f := by
-  let := Functor.translationShift (σ →₀ ℤ) X.Modules
-  have h := Functor.FullyFaithful.hasShift.map_zero_hom_app
-    (ObjectProperty.fullyFaithfulι (IsIwahoriChain D n)) (twist D n) (fun _ ↦ Iso.refl _) E
-  exact (congrArg (fun g ↦ NatTrans.app g d) h).trans ((Category.id_comp _).trans
-    (Functor.translationShift_shiftFunctorZero_hom_app_app E.obj f))
+  let := Shift.translationShift (σ →₀ ℤ) X.Modules
+  have h : ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).hom.app E).hom =
+      (shiftFunctorZero _ (σ →₀ ℤ)).hom.app E.obj := by
+    refine (Functor.FullyFaithful.hasShift.map_zero_hom_app
+      (ObjectProperty.fullyFaithfulι (IsIwahoriChain D n)) (twist D n) (fun _ ↦ Iso.refl _)
+        E).trans ?_
+    -- `twist` lifts the translation shift, so the comparison between the two is an identity.
+    change 𝟙 (E.obj⟦(0 : σ →₀ ℤ)⟧) ≫ _ = _
+    exact Category.id_comp _
+  exact congr(NatTrans.app $h d).trans
+    (Shift.translationShift_shiftFunctorZero_hom_app_app E.obj f)
 
 /-- The comparison `E⟦v + w⟧ ≅ E⟦v⟧⟦w⟧` is given by the maps of the chain. -/
 theorem shiftFunctorAdd_hom_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
     (f : d + (v + w) ⟶ d + w + v) :
     ((shiftFunctorAdd (IwahoriBundle D n) v w).hom.app E).hom.app d = E.obj.map f := by
-  let := Functor.translationShift (σ →₀ ℤ) X.Modules
-  have h := Functor.FullyFaithful.hasShift.map_add_hom_app
-    (ObjectProperty.fullyFaithfulι (IsIwahoriChain D n)) (twist D n) (fun _ ↦ Iso.refl _) v w E
-  have h' : (𝟙 (E⟦v⟧).obj)⟦w⟧' = 𝟙 _ := (shiftFunctor _ w).map_id _
-  refine (congrArg (fun g ↦ NatTrans.app g d) h).trans ?_
-  refine Eq.trans ?_ (Functor.translationShift_shiftFunctorAdd_hom_app_app E.obj f)
-  refine (Category.id_comp _).trans ((NatTrans.comp_app _ _ d).trans ?_)
-  rw [Iso.refl_inv, Iso.refl_inv, NatTrans.id_app, NatTrans.id_app]
-  exact (congrArg (_ ≫ ·) ((Category.comp_id _).trans (congrArg (NatTrans.app · d) h'))).trans
-    (Category.comp_id _)
+  let := Shift.translationShift (σ →₀ ℤ) X.Modules
+  have h : ((shiftFunctorAdd (IwahoriBundle D n) v w).hom.app E).hom =
+      (shiftFunctorAdd _ v w).hom.app E.obj := by
+    refine (Functor.FullyFaithful.hasShift.map_add_hom_app
+      (ObjectProperty.fullyFaithfulι (IsIwahoriChain D n)) (twist D n) (fun _ ↦ Iso.refl _) v w
+        E).trans ?_
+    -- `twist` lifts the translation shift, so the comparisons between the two are identities.
+    change 𝟙 (E.obj⟦v + w⟧) ≫ _ ≫ (𝟙 (E.obj⟦v⟧))⟦w⟧' ≫ 𝟙 (E.obj⟦v⟧⟦w⟧) = _
+    simp
+  exact congr(NatTrans.app $h d).trans
+    (Shift.translationShift_shiftFunctorAdd_hom_app_app E.obj f)
 
 /-- The comparison `E ≅ E⟦0⟧` is given by the maps of the chain. -/
 theorem shiftFunctorZero_inv_app_hom_app (E : IwahoriBundle D n) {d : σ →₀ ℤ} (f : d ⟶ d + 0) :
     ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).inv.app E).hom.app d = E.obj.map f := by
-  let g : d + 0 ⟶ d := eqToHom (add_zero d)
-  have h : E.obj.map f ≫ E.obj.map g = 𝟙 _ := by
-    rw [← E.obj.map_comp, Subsingleton.elim (f ≫ g) (𝟙 d), E.obj.map_id]
-  refine (cancel_mono (E.obj.map g)).mp (Eq.trans ?_ h.symm)
-  exact (congrArg (_ ≫ ·) (shiftFunctorZero_hom_app_hom_app E g)).symm.trans
-    (congrArg (fun φ ↦ φ.hom.app d) ((shiftFunctorZero _ (σ →₀ ℤ)).inv_hom_id_app E))
+  let e := (ObjectProperty.ι _ ⋙ (evaluation _ _).obj d).mapIso
+    ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).app E)
+  exact E.obj.inv_eq_map_of_hom_eq_map (X := d + 0) (Y := d) e
+    (shiftFunctorZero_hom_app_hom_app E (eqToHom (add_zero d))) f
 
 /-- The comparison `E⟦v⟧⟦w⟧ ≅ E⟦v + w⟧` is given by the maps of the chain. -/
 theorem shiftFunctorAdd_inv_app_hom_app (E : IwahoriBundle D n) {v w d : σ →₀ ℤ}
     (f : d + w + v ⟶ d + (v + w)) :
     ((shiftFunctorAdd (IwahoriBundle D n) v w).inv.app E).hom.app d = E.obj.map f := by
-  let g : d + (v + w) ⟶ d + w + v := eqToHom (by rw [add_comm v w, add_assoc])
-  have h : E.obj.map f ≫ E.obj.map g = 𝟙 _ := by
-    rw [← E.obj.map_comp, Subsingleton.elim (f ≫ g) (𝟙 _), E.obj.map_id]
-  refine (cancel_mono (E.obj.map g)).mp (Eq.trans ?_ h.symm)
-  exact (congrArg (_ ≫ ·) (shiftFunctorAdd_hom_app_hom_app E g)).symm.trans
-    (congrArg (fun φ ↦ φ.hom.app d) ((shiftFunctorAdd _ v w).inv_hom_id_app E))
+  let e := (ObjectProperty.ι _ ⋙ (evaluation _ _).obj d).mapIso
+    ((shiftFunctorAdd (IwahoriBundle D n) v w).app E)
+  exact E.obj.inv_eq_map_of_hom_eq_map (X := d + (v + w)) (Y := d + w + v) e
+    (shiftFunctorAdd_hom_app_hom_app E (eqToHom (by rw [add_comm v w, add_assoc]))) f
 
 /-- Line bundles act on Iwahori bundles by tensoring every member of the chain:
 `(L ⊙ₗ E)(d) = L ⊗ E(d)`. -/
@@ -216,13 +225,13 @@ open MonoidalLeftAction
 
 /-- The members of the chain `L ⊙ₗ E` are `L ⊗ E(d)`. -/
 @[simp]
-theorem action_obj_obj (L : InvertibleSheaf X) (E : IwahoriBundle D n) (d : σ →₀ ℤ) :
+theorem actionObj_obj_obj (L : InvertibleSheaf X) (E : IwahoriBundle D n) (d : σ →₀ ℤ) :
     (L ⊙ₗ E).obj.obj d = L.obj ⊗ E.obj.obj d :=
   (rfl)
 
 /-- The maps of the chain `L ⊙ₗ E` are those of `E` tensored with `L`. -/
 @[simp]
-theorem action_obj_map (L : InvertibleSheaf X) (E : IwahoriBundle D n) {d d' : σ →₀ ℤ}
+theorem actionObj_obj_map (L : InvertibleSheaf X) (E : IwahoriBundle D n) {d d' : σ →₀ ℤ}
     (f : d ⟶ d') : (L ⊙ₗ E).obj.map f = L.obj ◁ E.obj.map f :=
   (rfl)
 
@@ -266,46 +275,55 @@ theorem actionUnitIso_inv_hom_app (E : IwahoriBundle D n) (d : σ →₀ ℤ) :
 
 /-- Tensoring with `L` and then twisting by `v` has the same members, `L ⊗ E(d + v)`, as twisting
 first; the comparison is the identity on each of them. -/
-private def actionShiftIso (L : InvertibleSheaf X) (v : σ →₀ ℤ) :
-    shiftFunctor (IwahoriBundle D n) v ⋙ actionLeft _ L ≅
-      actionLeft _ L ⋙ shiftFunctor (IwahoriBundle D n) v :=
-  NatIso.ofComponents
-    (fun E ↦ ObjectProperty.isoMk _
-      (NatIso.ofComponents (fun d ↦ Iso.refl (L.obj ⊗ E.obj.obj (d + v))) fun f ↦
-        (Category.comp_id _).trans (Category.id_comp _).symm))
-    fun φ ↦ by
-      ext d : 3
-      exact (Category.comp_id _).trans (Category.id_comp _).symm
+private def actionShiftIso (L : InvertibleSheaf X) (v : σ →₀ ℤ) (E : IwahoriBundle D n) :
+    L ⊙ₗ E⟦v⟧ ≅ (L ⊙ₗ E)⟦v⟧ :=
+  ObjectProperty.isoMk _
+    (NatIso.ofComponents (fun d ↦ Iso.refl (L.obj ⊗ E.obj.obj (d + v))) fun _ ↦
+      (Category.comp_id _).trans (Category.id_comp _).symm)
 
-private theorem actionShiftIso_hom_app_hom_app (L : InvertibleSheaf X) (v : σ →₀ ℤ)
+private theorem actionShiftIso_hom_hom_app (L : InvertibleSheaf X) (v : σ →₀ ℤ)
     (E : IwahoriBundle D n) (d : σ →₀ ℤ) :
-    ((actionShiftIso L v).hom.app E).hom.app d = 𝟙 (L.obj ⊗ E.obj.obj (d + v)) :=
+    (actionShiftIso L v E).hom.hom.app d = 𝟙 (L.obj ⊗ E.obj.obj (d + v)) :=
   (rfl)
 
 /-- Tensoring with a line bundle commutes with the fractional twists. -/
 @[no_expose]
 instance (L : InvertibleSheaf X) :
     (actionLeft (IwahoriBundle D n) L).CommShift (σ →₀ ℤ) where
-  commShiftIso := actionShiftIso L
+  commShiftIso v := NatIso.ofComponents (actionShiftIso L v) fun φ ↦ by
+    ext d : 3
+    exact (Category.comp_id _).trans (Category.id_comp _).symm
   commShiftIso_zero := by
-    refine Iso.ext (NatTrans.ext (funext fun E ↦ ?_))
+    ext E : 3
     rw [Functor.CommShift.isoZero_hom_app]
-    refine (Iso.eq_comp_inv ((shiftFunctorZero (IwahoriBundle D n) (σ →₀ ℤ)).app
-      (L ⊙ₗ E))).mpr ?_
-    ext d : 3
-    exact (Category.id_comp _).trans
-      ((shiftFunctorZero_hom_app_hom_app (L ⊙ₗ E) (eqToHom (add_zero d))).trans
-        (congrArg (L.obj ◁ ·) (shiftFunctorZero_hom_app_hom_app E _)).symm)
+    refine (Iso.eq_comp_inv ((shiftFunctorZero _ (σ →₀ ℤ)).app (L ⊙ₗ E))).mpr ?_
+    have h : (actionShiftIso L 0 E).hom ≫ (shiftFunctorZero _ (σ →₀ ℤ)).hom.app (L ⊙ₗ E) =
+        L ⊴ₗ (shiftFunctorZero _ (σ →₀ ℤ)).hom.app E := by
+      ext d : 3
+      let f : d + 0 ⟶ d := eqToHom (add_zero d)
+      simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+        actionHomRight_hom_app, actionShiftIso_hom_hom_app, shiftFunctorZero_hom_app_hom_app _ f,
+        actionObj_obj_map]
+      -- `simp` does not remove this identity, because its object `L ⊗ E(d + 0)` is only
+      -- definitionally the member at `d` of `(L ⊙ₗ E)⟦0⟧`.
+      exact Category.id_comp _
+    exact h
   commShiftIso_add v w := by
-    refine Iso.ext (NatTrans.ext (funext fun E ↦ ?_))
+    ext E : 3
     rw [Functor.CommShift.isoAdd_hom_app, ← Category.assoc, ← Category.assoc]
-    refine (Iso.eq_comp_inv ((shiftFunctorAdd (IwahoriBundle D n) v w).app (L ⊙ₗ E))).mpr ?_
-    ext d : 3
-    let f : d + (v + w) ⟶ d + w + v := eqToHom (by rw [add_comm v w, add_assoc])
-    exact (Category.id_comp _).trans
-      ((shiftFunctorAdd_hom_app_hom_app (L ⊙ₗ E) f).trans
-        ((congrArg (L.obj ◁ ·) (shiftFunctorAdd_hom_app_hom_app E f)).symm.trans
-          ((Category.comp_id _).trans (Category.comp_id _)).symm))
+    refine (Iso.eq_comp_inv ((shiftFunctorAdd _ v w).app (L ⊙ₗ E))).mpr ?_
+    have h : (actionShiftIso L (v + w) E).hom ≫ (shiftFunctorAdd _ v w).hom.app (L ⊙ₗ E) =
+        (L ⊴ₗ (shiftFunctorAdd _ v w).hom.app E ≫ (actionShiftIso L w (E⟦v⟧)).hom) ≫
+          (actionShiftIso L v E).hom⟦w⟧' := by
+      ext d : 3
+      let f : d + (v + w) ⟶ d + w + v := eqToHom (by rw [add_comm v w, add_assoc])
+      simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+        actionHomRight_hom_app, actionShiftIso_hom_hom_app, shiftFunctorAdd_hom_app_hom_app _ f,
+        shift_map_hom_app, actionObj_obj_map]
+      -- As above, the objects of these identities agree with those of the composites only by
+      -- definition.
+      exact (Category.id_comp _).trans ((Category.comp_id _).trans (Category.comp_id _)).symm
+    exact h
 
 /-- The commutation of tensoring by a line bundle with fractional twists is the identity on every
 member of the chain. -/
@@ -354,9 +372,8 @@ def actionLeftIsoShiftNeg : actionLeft (IwahoriBundle D n) L ≅
     shiftFunctor (IwahoriBundle D n) (-Finsupp.single i (n : ℤ)) :=
   NatIso.ofComponents
     (fun E ↦ ObjectProperty.isoMk _ (NatIso.ofComponents (actionLeftIsoShiftNegObj e E) fun f ↦
-      actionLeftIsoShiftNegObj_hom_naturality e _ _ (by
-        rw [← E.obj.map_comp]
-        exact (congrArg E.obj.map (Subsingleton.elim _ _)).trans (E.obj.map_comp _ _))))
+      actionLeftIsoShiftNegObj_hom_naturality e _ _
+        (E.obj.map_comp_map_eq_map_comp_map _ _ _ _)))
     fun φ ↦ by
       ext d : 3
       exact actionLeftIsoShiftNegObj_hom_naturality e _ _ (φ.hom.naturality _)
@@ -377,16 +394,15 @@ theorem actionLeftIsoShiftNeg_hom_app_map (E : IwahoriBundle D n) {d : σ →₀
 def shiftIsoActionLeftDual : shiftFunctor (IwahoriBundle D n) (Finsupp.single i (n : ℤ)) ≅
     actionLeft (IwahoriBundle D n) L.dual :=
   let s := shiftFunctor (IwahoriBundle D n) (Finsupp.single i (n : ℤ))
-  calc
-    s ≅ s ⋙ actionLeft _ (𝟙_ _) := Functor.isoWhiskerLeft s (actionUnitNatIso _ _).symm
-    _ ≅ s ⋙ actionLeft _ (L.dual ⊗ L) :=
-      Functor.isoWhiskerLeft s ((curriedAction _ _).mapIso L.dualTensorUnitIso.symm)
-    _ ≅ (s ⋙ actionLeft _ L) ⋙ actionLeft _ L.dual :=
-      Functor.isoWhiskerLeft s (((actionAssocNatIso _ _).app L.dual).app L)
-    _ ≅ 𝟭 _ ⋙ actionLeft _ L.dual := Functor.isoWhiskerRight
-      (Functor.isoWhiskerLeft s (actionLeftIsoShiftNeg e) ≪≫
-        shiftFunctorCompIsoId _ _ _ (add_neg_cancel _)) _
-    _ ≅ actionLeft _ L.dual := Functor.leftUnitor _
+  let A := actionLeft (IwahoriBundle D n) L.dual
+  let unit : s ≅ s ⋙ actionLeft _ (𝟙_ (InvertibleSheaf X)) :=
+    Functor.isoWhiskerLeft s (actionUnitNatIso _ _).symm
+  let assoc : s ⋙ actionLeft _ (L.dual ⊗ L) ≅ (s ⋙ actionLeft _ L) ⋙ A :=
+    Functor.isoWhiskerLeft s (((actionAssocNatIso _ _).app L.dual).app L)
+  unit ≪≫ Functor.isoWhiskerLeft s ((curriedAction _ _).mapIso L.dualTensorUnitIso.symm) ≪≫
+    assoc ≪≫ Functor.isoWhiskerRight (Functor.isoWhiskerLeft s (actionLeftIsoShiftNeg e)) A ≪≫
+      -- The target of the last factor is `𝟭 _ ⋙ A`, which is `A` by definition.
+      Functor.isoWhiskerRight (shiftFunctorCompIsoId _ _ _ (add_neg_cancel _)) A
 
 /-- The isomorphism `E⟦n·i⟧ ≅ L.dual ⊙ₗ E` inserts `L.dual ⊗ L ≅ 𝒪_X` and then applies
 `actionLeftIsoShiftNeg` to `L ⊙ₗ E⟦n·i⟧`. -/
@@ -394,25 +410,24 @@ theorem shiftIsoActionLeftDual_hom_app (E : IwahoriBundle D n) :
     (shiftIsoActionLeftDual e).hom.app E =
       (λₗ[InvertibleSheaf X] _).inv ≫ L.dualTensorUnitIso.inv ⊵ₗ _ ≫ (αₗ _ _ _).hom ≫
         L.dual ⊴ₗ (actionLeftIsoShiftNeg e).hom.app _ ≫ L.dual ⊴ₗ
-          (shiftFunctorCompIsoId _ (Finsupp.single i (n : ℤ)) _ (add_neg_cancel _)).hom.app E := by
-  simp only [shiftIsoActionLeftDual, Functor.mapIso_symm, Iso.trans_def, Iso.trans_assoc,
-    Functor.isoWhiskerRight_trans, Iso.trans_hom, Functor.isoWhiskerLeft_hom, Iso.symm_hom,
-    Functor.mapIso_inv, Iso.app_hom, Functor.isoWhiskerRight_hom, NatTrans.comp_app,
-    Functor.whiskerLeft_app, actionUnitNatIso_inv_app, curriedAction_map_app,
-    actionAssocNatIso_hom_app_app_app, Functor.whiskerRight_app, curriedAction_obj_map,
-    Functor.leftUnitor_hom_app]
-  -- The left unitor of functors contributes a trailing identity.
-  exact congrArg (_ ≫ _ ≫ _ ≫ _ ≫ ·) (Category.comp_id _)
+          (shiftFunctorCompIsoId _ (Finsupp.single i (n : ℤ)) _ (add_neg_cancel _)).hom.app E :=
+  (rfl)
 
-/-- In rank two, twisting twice by one step in the direction `i` is tensoring with `𝒪_X(Dᵢ)`, the
-dual of a line bundle `L ≅ 𝒪_X(-Dᵢ)`: the unit twist is an involution up to tensoring with a line
-bundle. -/
-def shiftCompShiftIsoActionLeftDual {L : InvertibleSheaf X} (e : L.obj ≅ (D i).sheaf) :
-    shiftFunctor (IwahoriBundle D 2) (Finsupp.single i (1 : ℤ)) ⋙
-        shiftFunctor (IwahoriBundle D 2) (Finsupp.single i (1 : ℤ)) ≅
-      actionLeft (IwahoriBundle D 2) L.dual :=
-  (shiftFunctorAdd' _ _ _ (Finsupp.single i ((2 : ℕ) : ℤ))
-    (by rw [← Finsupp.single_add]; rfl)).symm ≪≫ shiftIsoActionLeftDual e
+/-- If `v + w = n·i`, the twist by `v` followed by the twist by `w` is tensoring with `𝒪_X(Dᵢ)`, the
+dual of a line bundle `L ≅ 𝒪_X(-Dᵢ)`. For `n = 2` and `v = w` one step in the direction `i`, this is
+the Atkin–Lehner relation: the unit twist is an involution up to tensoring with a line bundle. -/
+def shiftCompShiftIsoActionLeftDual {v w : σ →₀ ℤ} (h : v + w = Finsupp.single i (n : ℤ)) :
+    shiftFunctor (IwahoriBundle D n) v ⋙ shiftFunctor (IwahoriBundle D n) w ≅
+      actionLeft (IwahoriBundle D n) L.dual :=
+  (shiftFunctorAdd' _ v w _ h).symm ≪≫ shiftIsoActionLeftDual e
+
+/-- The isomorphism `E⟦v⟧⟦w⟧ ≅ L.dual ⊙ₗ E` for `v + w = n·i` is the comparison
+`E⟦v⟧⟦w⟧ ≅ E⟦n·i⟧` followed by `shiftIsoActionLeftDual`. -/
+theorem shiftCompShiftIsoActionLeftDual_hom_app {v w : σ →₀ ℤ}
+    (h : v + w = Finsupp.single i (n : ℤ)) (E : IwahoriBundle D n) :
+    (shiftCompShiftIsoActionLeftDual e h).hom.app E =
+      (shiftFunctorAdd' _ v w _ h).inv.app E ≫ (shiftIsoActionLeftDual e).hom.app E :=
+  (rfl)
 
 end Period
 
