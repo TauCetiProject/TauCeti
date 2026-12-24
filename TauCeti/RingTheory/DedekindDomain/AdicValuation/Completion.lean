@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # The ring of integers of a single adic completion
@@ -33,6 +34,8 @@ Everything here concerns one completion. The comparison of two completions along
   element of `R` maps to `K_v` through `K` as it does through `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.under_maximalIdeal_adicCompletionIntegers`: `v` is the
   prime lying under the maximal ideal of `𝒪_v`.
+* `IsDedekindDomain.HeightOneSpectrum.valuedAdicCompletion_algebraMap`: the valuation of `K_v`
+  restricts to the `v`-adic valuation of `K`.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_mem_adicCompletionIntegers_iff`: an element of
   `K` maps into `𝒪_v` exactly when it is integral at `v`.
 * `IsDedekindDomain.HeightOneSpectrum.algebraMap_dvd_algebraMap_adicCompletionIntegers_iff`:
@@ -41,6 +44,8 @@ Everything here concerns one completion. The comparison of two completions along
   of `R` maps to a unit of `𝒪_v` exactly when it does not belong to `v`.
 * `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_span_algebraMap_adicCompletionIntegers`:
   consequently `𝒪_v` modulo such an element is trivial.
+* `isUnit_algebraMap_adicCompletionIntegers_of_isUnit_mk` (in the same namespace): a unit
+  modulo an ideal contained in `v` has every representative invertible in `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.isUnit_natCast_adicCompletionIntegers_iff`: a natural
   number is a unit of `𝒪_v` exactly when its image in `R` does not belong to `v`.
 * `exists_span_algebraMap_adicCompletionIntegers_eq_maximalIdeal_pow` (in the same namespace): a
@@ -197,6 +202,14 @@ theorem isUnit_algebraMap_adicCompletionIntegers_iff (v : HeightOneSpectrum R) (
   rw [← IsLocalRing.notMem_maximalIdeal, ← Ideal.mem_under,
     v.under_maximalIdeal_adicCompletionIntegers]
 
+/-- If `I` is contained in `v`, a representative of a unit modulo `I` is a unit in `𝒪_v`. -/
+theorem isUnit_algebraMap_adicCompletionIntegers_of_isUnit_mk
+    (v : HeightOneSpectrum R) {I : Ideal R}
+    (h : I ≤ v.asIdeal) {a : R} (ha : IsUnit (Ideal.Quotient.mk I a)) :
+    IsUnit (algebraMap R (v.adicCompletionIntegers K) a) := by
+  rw [v.isUnit_algebraMap_adicCompletionIntegers_iff]
+  exact Ideal.Quotient.isUnit_mk_iff_forall_isPrime.mp ha _ v.isPrime h
+
 /-- A natural number is a unit in the ring of integers of the completion at `v` exactly when it
 does not belong to `v`. -/
 theorem isUnit_natCast_adicCompletionIntegers_iff (v : HeightOneSpectrum R) (n : ℕ) :
@@ -236,6 +249,13 @@ theorem algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers (r : R) :
         (algebraMap R (v.adicCompletionIntegers K) r) := by
   rw [ValuationSubring.algebraMap_apply, algebraMap_adicCompletionIntegers_apply,
     algebraMap_adicCompletion, Function.comp_apply, Algebra.algebraMap_self_apply]
+/-- The valuation of the completion `K_v` restricts to the `v`-adic valuation of `K`. -/
+@[simp]
+theorem valuedAdicCompletion_algebraMap (x : K) :
+    Valued.v (algebraMap K (v.adicCompletion K) x) = v.valuation K x := by
+  rw [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
+    Algebra.algebraMap_self_apply]
+
 /-- An element of `K` lies in the ring of integers `𝒪_v` of its completion at `v` exactly when it
 is integral at `v`. -/
 @[simp]

@@ -40,6 +40,9 @@ map `Ω[B⁄R] → Ω[B⁄S]` sending `d_R b` to `d_S b`.
 * `TauCeti.map_comp_mapBaseChange_eq_tensorKaehlerEquiv`
 * `KaehlerDifferential.mapBaseChange_surjective_of_formallyUnramified`: if `B` is formally
   unramified over `A`, then `B ⊗[A] Ω[A⁄R] → Ω[B⁄R]` is surjective.
+* `KaehlerDifferential.tensorKaehlerEquiv_tmul`: for `B = S ⊗[R] A`, the isomorphism
+  `B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]` sends `b ⊗ ω` to `b • map R S A B ω`.
+* `KaehlerDifferential.tensorKaehlerEquiv_symm_map`: its inverse sends `map R S A B ω` to `1 ⊗ ω`.
 * `KaehlerDifferential.isBaseChange_map`: for `B = S ⊗[R] A`, the map `Ω[A⁄R] → Ω[B⁄S]` is a base
   change along `A → B`.
 * `TauCeti.finrank_kaehlerDifferential_le_of_formallyUnramified_mvPolynomial`: a field formally
@@ -106,6 +109,17 @@ theorem injective_mapBaseChange_of_subsingleton_h1Cotangent
   obtain ⟨y, rfl⟩ := (Algebra.H1Cotangent.exact_δ_mapBaseChange R A B x).mp hx
   rw [Subsingleton.elim y 0, map_zero]
 
+/-- Vanishing of the first cotangent homology over the ground ring and injectivity on
+base-changed differentials imply vanishing over the intermediate algebra. -/
+theorem subsingleton_h1Cotangent_of_injective_mapBaseChange
+    {R S T : Type*} [CommRing R] [CommRing S] [CommRing T] [Algebra R S] [Algebra R T]
+    [Algebra S T] [IsScalarTower R S T] [Subsingleton (Algebra.H1Cotangent R T)]
+    (hinj : Function.Injective (mapBaseChange R S T)) :
+    Subsingleton (Algebra.H1Cotangent S T) :=
+  ((LinearMap.surjective_iff_eq_zero_of_exact (Algebra.H1Cotangent.exact_map_δ R S T)).mpr
+    ((LinearMap.injective_iff_eq_zero_of_exact
+      (Algebra.H1Cotangent.exact_δ_mapBaseChange R S T)).mp hinj)).subsingleton
+
 /-- In a tower `R → A → B` where `H¹(L_{B/A}) = 0` and `B` is faithfully flat over `A` (for
 instance, a formally smooth extension of fields), `KaehlerDifferential.map R R A B : Ω[A⁄R] →
 Ω[B⁄R]` is injective. -/
@@ -142,18 +156,44 @@ theorem mapBaseChange_surjective_of_formallyUnramified (R S A : Type*) [CommRing
     (TauCeti.subsingleton_kaehlerDifferential_iff_range_mapBaseChange_eq_top R S A).mp
       inferInstance
 
+section Pushout
+
+variable {R S A B : Type*} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
+  [Algebra R S] [Algebra R A] [Algebra R B] [Algebra A B] [Algebra S B] [IsScalarTower R A B]
+  [IsScalarTower R S B] [Algebra.IsPushout R S A B]
+
+/-- For a base change `B = S ⊗[R] A`, the isomorphism
+`KaehlerDifferential.tensorKaehlerEquiv : B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]` sends `b ⊗ ω` to `b` times the
+image of `ω` under `KaehlerDifferential.map R S A B`. This extends Mathlib's
+`KaehlerDifferential.tensorKaehlerEquiv_tmul_D` from exact forms to all forms. -/
+@[simp]
+theorem tensorKaehlerEquiv_tmul (b : B) (ω : Ω[A⁄R]) :
+    tensorKaehlerEquiv R S A B (b ⊗ₜ ω) = b • map R S A B ω := by
+  suffices h : (tensorKaehlerEquiv R S A B).toLinearMap.restrictScalars A ∘ₗ
+      TensorProduct.mk A B Ω[A⁄R] 1 = map R S A B by
+    have hb : b ⊗ₜ[A] ω = b • ((1 : B) ⊗ₜ[A] ω) := by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [hb, LinearEquiv.map_smul]
+    exact congrArg (b • ·) (LinearMap.congr_fun h ω)
+  ext a
+  simp
+
+/-- For a base change `B = S ⊗[R] A`, the inverse of
+`KaehlerDifferential.tensorKaehlerEquiv : B ⊗[A] Ω[A⁄R] ≃ Ω[B⁄S]` sends the image of `ω` under
+`KaehlerDifferential.map R S A B` back to `1 ⊗ ω`. -/
+@[simp]
+theorem tensorKaehlerEquiv_symm_map (ω : Ω[A⁄R]) :
+    (tensorKaehlerEquiv R S A B).symm (map R S A B ω) = 1 ⊗ₜ ω :=
+  (LinearEquiv.symm_apply_eq _).2 (by simp)
+
+variable (R S A B) in
 /-- For a base change `B = S ⊗[R] A`, the map `KaehlerDifferential.map R S A B : Ω[A⁄R] → Ω[B⁄S]`
 exhibits `Ω[B⁄S]` as the base change of `Ω[A⁄R]` along `A → B`. Compare
 `KaehlerDifferential.isBaseChange`, the base change along `R → S`. -/
-theorem isBaseChange_map (R S A B : Type*) [CommRing R] [CommRing S] [CommRing A] [CommRing B]
-    [Algebra R S] [Algebra R A] [Algebra R B] [Algebra A B] [Algebra S B] [IsScalarTower R A B]
-    [IsScalarTower R S B] [Algebra.IsPushout R S A B] :
-    IsBaseChange B (map R S A B) :=
-  .of_equiv (tensorKaehlerEquiv R S A B) fun ω => by
-    suffices h : (tensorKaehlerEquiv R S A B).toLinearMap.restrictScalars A ∘ₗ
-        TensorProduct.mk A B Ω[A⁄R] 1 = map R S A B from LinearMap.congr_fun h ω
-    ext a
-    simp
+theorem isBaseChange_map : IsBaseChange B (map R S A B) :=
+  .of_equiv (tensorKaehlerEquiv R S A B) fun ω => by rw [tensorKaehlerEquiv_tmul, one_smul]
+
+end Pushout
 
 end KaehlerDifferential
 

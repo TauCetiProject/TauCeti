@@ -115,7 +115,7 @@ open Floer CategoryTheory AlgebraicTopology HomotopyGroup
 -- opened, and smoothness `∞` is written out.
 variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
-  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M]
+  {M : Type} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
   [T2Space M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
@@ -129,7 +129,8 @@ variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
     (TopCat.of M) →+ ℤ}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] [T2Space M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M]
+  [T2Space M] in
 /-- The core-perturbed member `K_c + δ` of the capped family and the core-perturbed capping datum
 `K_0 + δ` at `0`, as one-forms `K₁` and `K₀` on `ℂ`, have components `K_c + δ_s`, `K_c + δ_t` and
 `K_0 + δ_s`, `K_0 + δ_t`; both are `C¹` on `S × M`, the pullback of `K₁` along `Φ_c` is `K₀`, and

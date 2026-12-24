@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PositivePart
 
 /-!
@@ -21,6 +23,7 @@ cannot be dropped: for `n = 1`, `x ↦ max x 0` is not differentiable at `0`.
 
 * `TauCeti.hasDerivAt_max_zero_pow`: `y ↦ max y 0 ^ n` has derivative `n * max x 0 ^ (n - 1)` at
   `x` for `n ≠ 1`.
+* `TauCeti.contDiff_max_zero_pow`: `y ↦ max y 0 ^ n` is of class `C^m` for `m < n`.
 * `HasDerivAt.max_zero_pow`: chain rule for composing `x ↦ max x 0 ^ n` (`n ≠ 1`) with a
   differentiable real function.
 -/
@@ -51,6 +54,20 @@ theorem hasDerivAt_max_zero_pow {n : ℕ} (hn : n ≠ 1) (x : ℝ) :
       zero_pow (Nat.succ_ne_zero _), sub_zero]
     have hcast : ((m + 2 : ℕ) : ℝ) = (m + 1 : ℕ) + 1 := by push_cast; ring
     rw [hcast, mul_div_cancel₀ _ (by positivity)]
+
+/-- The truncated power `y ↦ max y 0 ^ n` is of class `C^m` for every `m < n`. -/
+theorem contDiff_max_zero_pow {m n : ℕ} (hmn : m < n) :
+    ContDiff ℝ m fun y : ℝ ↦ max y 0 ^ n := by
+  induction m generalizing n with
+  | zero =>
+    rw [Nat.cast_zero, contDiff_zero]
+    fun_prop
+  | succ m ih =>
+    have hd (y : ℝ) := hasDerivAt_max_zero_pow (n := n) (by lia) y
+    rw [Nat.cast_add, Nat.cast_one, contDiff_succ_iff_deriv]
+    refine ⟨fun y ↦ (hd y).differentiableAt, by simp, ?_⟩
+    rw [funext fun y ↦ (hd y).deriv]
+    exact contDiff_const.mul (ih (by lia))
 
 end TauCeti
 

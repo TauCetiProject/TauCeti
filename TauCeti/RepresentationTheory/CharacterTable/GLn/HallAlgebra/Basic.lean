@@ -50,6 +50,8 @@ subgroups is not proved here.
 
 * `TauCeti.HallAlgebra.mul_ofEnd`: the product at the class of any endomorphism `g` is the sum
   over the `g`-invariant subspaces, whatever the space on which `g` acts.
+* `TauCeti.HallAlgebra.mul_ofEnd_invtRestrict`: the product at the class of `g` on a `g`-invariant
+  subspace `W` is the sum over the `g`-invariant subspaces `U ≤ W`.
 * `TauCeti.HallAlgebra.instCommRing`, `TauCeti.HallAlgebra.instAlgebra`: for finite `k`, the
   product makes `HallAlgebra k` a commutative `ℂ`-algebra, with unit the indicator of the
   classes of size `0`. Associativity compares two sums over chains `U ≤ W` of invariant subspaces;
@@ -686,6 +688,27 @@ protected theorem mul_one (F : HallAlgebra k) : F * 1 = F := by
     have h_lt := Submodule.finrank_lt this
     rw [one_apply, ite_eq_right (by simp; omega), mul_zero]
 
+open scoped Classical in
+/-- The product at the class of `g` on a `g`-invariant subspace `W` is the sum, over the
+`g`-invariant subspaces `U ≤ W`, of `A` at the class of `g` on `U` times `A′` at the class of `g`
+on `W ⧸ U`: the invariant subspaces of `g` on `W` are the invariant subspaces of `g` inside `W`. -/
+theorem mul_ofEnd_invtRestrict (F G : HallAlgebra k) (g : Module.End k V)
+    [Fintype g.invtSubmodule] (W : g.invtSubmodule) :
+    (F * G) (ofEnd (g.invtRestrict W.prop)) =
+      ∑ U ∈ Finset.univ.filter (fun U : g.invtSubmodule ↦ U.val ≤ W.val),
+        F (ofEnd (g.invtRestrict U.prop)) * G (ofEnd ((g.invtRestrict W.prop).invtQuot
+          (Submodule.comap_mem_invtSubmodule W.val.subtype (g.coe_invtRestrict_apply W.prop)
+            U.prop))) := by
+  rw [mul_ofEnd_eq_sum,
+    ← Finset.filter_true_of_mem (s := Finset.univ)
+      (p := fun U' ↦ LinearMap.ker W.val.subtype ≤ U'.val)
+      (by simp),
+    LinearMap.sum_invtSubmodule_comap W.val.subtype (g.coe_invtRestrict_apply W.prop)]
+  simp only [Submodule.range_subtype]
+  refine Finset.sum_congr rfl fun U hU ↦ ?_
+  rw [ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply W.prop)
+    W.val.injective_subtype U.prop (by simpa using (Finset.mem_filter.1 hU).2)]
+
 /-- The term of a chain `U ≤ W` of invariant subspaces in the two iterated products. -/
 private noncomputable def chainTerm (F G H : HallAlgebra k) (g : Module.End k V)
     (U W : g.invtSubmodule) : ℂ :=
@@ -700,16 +723,8 @@ private theorem mul_mul_ofEnd_term (F G H : HallAlgebra k) (g : Module.End k V)
     (F * G) (ofEnd (g.invtRestrict W.prop)) * H (ofEnd (g.invtQuot W.prop)) =
       ∑ U ∈ Finset.univ.filter (fun U : g.invtSubmodule ↦ U.val ≤ W.val),
         chainTerm F G H g U W := by
-  -- The invariant subspaces of `g` on `W` are the invariant subspaces of `g` inside `W`.
-  rw [mul_ofEnd_eq_sum, Finset.sum_mul,
-    ← Finset.filter_true_of_mem (s := Finset.univ)
-      (p := fun U' ↦ LinearMap.ker W.val.subtype ≤ U'.val)
-      (by simp),
-    LinearMap.sum_invtSubmodule_comap W.val.subtype (g.coe_invtRestrict_apply W.prop)]
-  simp only [Submodule.range_subtype]
-  refine Finset.sum_congr rfl fun U hU ↦ ?_
-  rw [chainTerm, ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply W.prop)
-    W.val.injective_subtype U.prop (by simpa using (Finset.mem_filter.1 hU).2)]
+  rw [mul_ofEnd_invtRestrict, Finset.sum_mul]
+  simp only [chainTerm]
 
 open scoped Classical in
 /-- `(A ∗ (B ∗ C))(g)` is the sum of `chainTerm` over the chains `U ≤ W`, grouped by `U`. -/
@@ -856,20 +871,11 @@ theorem _root_.Module.End.sum_moebius_ofEnd_invtRestrict (g : Module.End k V)
     [Fintype g.invtSubmodule] (W : g.invtSubmodule) :
     ∑ U ∈ Finset.univ.filter (fun U : g.invtSubmodule ↦ U ≤ W),
       moebius (ofEnd (g.invtRestrict U.prop)) = if W = ⊥ then 1 else 0 := by
-  have : Fintype (g.invtRestrict W.prop).invtSubmodule := Fintype.ofFinite _
   have h := congrArg (· (ofEnd (g.invtRestrict W.prop))) (moebius_mul_constOne (k := k))
-  simp only [mul_ofEnd_eq_sum, constOne_apply, mul_one, one_apply, dim_ofEnd,
-    Submodule.finrank_eq_zero] at h
-  -- The invariant subspaces of `g` on `W` are the invariant subspaces of `g` inside `W`.
-  rw [← Finset.filter_true_of_mem (s := Finset.univ)
-      (p := fun U' ↦ LinearMap.ker W.val.subtype ≤ U'.val) (by simp),
-    LinearMap.sum_invtSubmodule_comap W.val.subtype (g.coe_invtRestrict_apply W.prop)] at h
-  simp only [Submodule.range_subtype] at h
+  simp only [mul_ofEnd_invtRestrict, constOne_apply, mul_one, one_apply, dim_ofEnd,
+    Submodule.finrank_eq_zero, Subtype.coe_le_coe] at h
   have hW : W = ⊥ ↔ (W : Submodule k V) = ⊥ := Module.End.invtSubmodule.mk_eq_bot_iff g W.prop
   simp only [hW, ← h]
-  refine Finset.sum_congr rfl fun U hU ↦ ?_
-  rw [ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply W.prop) W.val.injective_subtype
-    U.prop (by simpa using (Finset.mem_filter.1 hU).2)]
 
 /-- At the class of `g`, the sum of `μ` at the classes of `g` on the `g`-invariant subspaces is the
 value of the unit `1`. -/
@@ -922,7 +928,8 @@ theorem exists_mem_add_apply_eq_zero_of_dim_lt (S : Subring (HallAlgebra k))
       mul_mem (sub_mem hI (hμ _ (sub_mem (mul_mem hJ h1) hJ))) h1, fun c hc ↦ ?_⟩
     have h_add : F + (A - D) * constOne = (E + (A - D)) * constOne := by rw [add_mul, ← hF]
     rw [h_add]
-    refine mul_apply_eq_zero_of_dim_lt (m := N + 1) (n := 0) (fun a ha ↦ ?_) nofun c hc
+    refine mul_apply_eq_zero_of_dim_lt (m := N + 1) (n := 0) (fun a ha ↦ ?_)
+      (fun _ h ↦ absurd h (Nat.not_lt_zero _)) c hc
     have h0 : ((F + J) * (1 - constOne) ^ 1 : HallAlgebra k) a = 0 :=
       mul_apply_eq_zero_of_dim_lt hJ_vanish (one_sub_constOne_pow_apply_eq_zero 1) a ha
     rw [pow_one, mul_sub, mul_one, add_mul, hFB] at h0

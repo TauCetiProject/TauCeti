@@ -123,8 +123,8 @@ private theorem eventually_norm_natCast_mul_sin_half_le (z₀ : ℂ) :
 `i > n`. -/
 private noncomputable def mhTerm (α β : ℝ) (n : ℕ) (z : ℂ) (i : ℕ) : ℂ :=
   if i ≤ n then
-    (ascPochhammer ℂ i).eval ((β : ℂ) + 1 + (n - i : ℕ)) / (n : ℂ) ^ i * mehlerHeineCoeff α n i *
-      ((-((n : ℂ) * Complex.sin (z / 2 / n)) ^ 2) ^ i / i !) *
+    (ascPochhammer ℂ i).eval ((β : ℂ) + 1 + (n - i : ℕ)) / (n : ℂ) ^ i *
+      mehlerHeineCoeff (α : ℂ) n i * ((-((n : ℂ) * Complex.sin (z / 2 / n)) ^ 2) ^ i / i !) *
       (1 - Complex.sin (z / 2 / n) ^ 2) ^ (n - i)
   else 0
 
@@ -172,7 +172,7 @@ private theorem tendsto_mhTerm (α β : ℝ) (z₀ : ℂ) (i : ℕ) :
     refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ h0
     filter_upwards [hvS] with p hp
     exact norm_one_sub_sq_pow_sub_one_le (Nat.sub_le _ _) hp
-  have h := ((hA.mul ((tendsto_mehlerHeineCoeff α i).comp tendsto_fst)).mul
+  have h := ((hA.mul ((tendsto_mehlerHeineCoeff (α : ℂ) i).comp tendsto_fst)).mul
     (((hv.pow 2).neg.pow i).div_const (i ! : ℂ))).mul hW
   have hΓ : (α : ℂ) + i + 1 = (α : ℂ) + 1 + i := by ring
   have hlim : 1 * (Complex.Gamma ((α : ℂ) + i + 1))⁻¹ * ((-(z₀ / 2) ^ 2) ^ i / (i ! : ℂ)) * 1 =
@@ -188,7 +188,7 @@ private theorem tendsto_mhTerm (α β : ℝ) (z₀ : ℂ) (i : ℕ) :
 private theorem exists_eventually_norm_mhTerm_le (α β : ℝ) (z₀ : ℂ) :
     ∃ K D : ℝ, ∀ᶠ p : ℕ × ℂ in atTop ×ˢ 𝓝 z₀, ∀ i,
       ‖mhTerm α β p.1 p.2 i‖ ≤ K * (D ^ i / i !) := by
-  obtain ⟨B, hB⟩ := exists_eventually_norm_mehlerHeineCoeff_le α
+  obtain ⟨B, hB⟩ := exists_eventually_norm_mehlerHeineCoeff_le (α : ℂ)
   set S := ‖z₀‖ / 2 + 1
   set E := 1 + S ^ 2 * Real.exp (S ^ 2)
   refine ⟨max B 0 * E, (‖(β : ℂ) + 1‖ + 1) * S ^ 2, ?_⟩

@@ -31,6 +31,8 @@ complete Bernstein functions.
 * `DiffContOnCl.circleAverage_herglotzRieszKernel_smul_re_add`: the Herglotz formula on a disc,
   recovering a holomorphic function from the boundary values of its real part.
 * `MeasureTheory.Measure.herglotzTransform`: the Herglotz transform of a measure on the circle.
+* `MeasureTheory.Measure.hasDerivAt_herglotzTransform`: the derivative of the transform of a finite
+  measure at a point of the disc.
 * `MeasureTheory.Measure.differentiableOn_herglotzTransform` and
   `MeasureTheory.Measure.re_herglotzTransform_nonneg`: the transform of a finite measure is
   holomorphic on the disc with nonnegative real part.
@@ -179,13 +181,12 @@ theorem continuous_herglotzTransform_finiteMeasure (hw : w ∉ sphere (0 : ℂ) 
       (FiniteMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 tendsto_id
         (.mkOfCompact ⟨_, continuous_herglotzRieszKernel_circle hw⟩)
 
-/-- The Herglotz transform `w ↦ ∫ (z + w) / (z - w) dμ(z)` of a finite measure on the unit
-circle is holomorphic on the unit disc. -/
-theorem _root_.MeasureTheory.Measure.differentiableOn_herglotzTransform
-    (μ : Measure Circle) [IsFiniteMeasure μ] :
-    DifferentiableOn ℂ μ.herglotzTransform (ball 0 1) := by
+/-- The derivative of the Herglotz transform of a finite measure at a point `w₀` of the unit disc
+is `∫ 2 z / (z - w₀) ^ 2 dμ(z)`. -/
+theorem _root_.MeasureTheory.Measure.hasDerivAt_herglotzTransform
+    (μ : Measure Circle) [IsFiniteMeasure μ] {w₀ : ℂ} (hw₀ : w₀ ∈ ball (0 : ℂ) 1) :
+    HasDerivAt μ.herglotzTransform (∫ z : Circle, 2 * (z : ℂ) / ((z : ℂ) - w₀) ^ 2 ∂μ) w₀ := by
   rw [funext μ.herglotzTransform_def]
-  intro w₀ hw₀
   have hw₀' : ‖w₀‖ < 1 := mem_ball_zero_iff.1 hw₀
   set ε : ℝ := (1 - ‖w₀‖) / 2 with hε_def
   have hε : 0 < ε := by rw [hε_def]; linarith
@@ -215,7 +216,7 @@ theorem _root_.MeasureTheory.Measure.differentiableOn_herglotzTransform
     (ball_mem_nhds w₀ hε) ?_ ((continuous_herglotzRieszKernel_circle
       (notMem_sphere_of_mem_ball hw₀)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)) hF'.aestronglyMeasurable ?_ (integrable_const _)
-    (ae_of_all _ hderiv)).2.differentiableAt.differentiableWithinAt
+    (ae_of_all _ hderiv)).2
   · filter_upwards [ball_mem_nhds w₀ hε] with w hw
     exact (continuous_herglotzRieszKernel_circle
       (notMem_sphere_of_mem_ball (hball hw))).aestronglyMeasurable
@@ -223,6 +224,13 @@ theorem _root_.MeasureTheory.Measure.differentiableOn_herglotzTransform
     rw [norm_div, norm_mul, norm_pow, Circle.norm_coe, Complex.norm_ofNat, mul_one]
     gcongr
     exact hdist w hw z
+
+/-- The Herglotz transform `w ↦ ∫ (z + w) / (z - w) dμ(z)` of a finite measure on the unit
+circle is holomorphic on the unit disc. -/
+theorem _root_.MeasureTheory.Measure.differentiableOn_herglotzTransform
+    (μ : Measure Circle) [IsFiniteMeasure μ] :
+    DifferentiableOn ℂ μ.herglotzTransform (ball 0 1) := fun _ hw ↦
+  (μ.hasDerivAt_herglotzTransform hw).differentiableAt.differentiableWithinAt
 
 /-- The Herglotz transform of a measure on the unit circle has nonnegative real part on the unit
 disc. -/
@@ -241,6 +249,14 @@ theorem _root_.MeasureTheory.Measure.re_herglotzTransform_nonneg
     le_re_herglotzRieszKernel (c := 0) (R := 1) (z := (z : ℂ)) (by simp) hw)
 
 /-! ### The Herglotz representation -/
+
+/-- On the unit disc the Herglotz transform does not take the value `-1`. -/
+theorem _root_.MeasureTheory.Measure.herglotzTransform_add_one_ne_zero
+    (μ : Measure Circle) {z : ℂ}
+    (hz : z ∈ ball 0 1) : μ.herglotzTransform z + 1 ≠ 0 := fun h ↦ by
+  have h1 := congrArg re h
+  rw [add_re, one_re, zero_re] at h1
+  linarith [μ.re_herglotzTransform_nonneg hz]
 
 /-- The dilations `w ↦ F (r * w)`, `0 ≤ r < 1`, of a holomorphic function on the unit disc with
 nonnegative real part are Herglotz transforms: the representing measure has density

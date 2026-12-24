@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basic
+public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.FieldTheory.Galois.Basic
@@ -54,6 +56,12 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 * `RingEquiv.continuous_algAutCongr`: conjugation `Gal(L/K) ≃* Gal(L'/K')` along ring isomorphisms
   `K ≃+* K'` and `L ≃+* L'` compatible with the algebra maps is continuous; the isomorphism of `L`
   need not be `K`-linear.
+* `RingEquiv.algAutCongrContinuousMulEquiv`: that conjugation, as an isomorphism of topological
+  groups `Gal(L/K) ≃ₜ* Gal(L'/K')`, with
+  `RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply` for its action on
+  `Field.absoluteGaloisGroup K`, and
+  `RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk` for its action on
+  classes in the topological abelianization.
 * `AlgEquiv.eq_of_eq_on_basis`: a `K`-algebra automorphism of `E` fixing `algebraMap F E (b i)`
   for every vector of a `K`-basis `b` of `F` fixes `algebraMap F E` pointwise.
 * `AlgEquiv.eventually_fix_algebraMap_of_finite`: for a finite-dimensional extension `F/K` inside
@@ -194,8 +202,7 @@ theorem RingEquiv.continuous_algAutCongr {K' L' : Type*} [Field K'] [Field L'] [
     (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
     Continuous (algAutCongr e eL heL) := by
-  have heL' (c : K') : eL.symm (algebraMap K' L' c) = algebraMap K L (e.symm c) :=
-    eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
+  have heL' := symm_apply_algebraMap_of_compat heL
   refine continuous_of_continuousAt_one (algAutCongr e eL heL) fun U hU ↦ ?_
   rw [map_one, krullTopology_mem_nhds_one_iff] at hU
   obtain ⟨F, _, hFU⟩ := hU
@@ -217,6 +224,72 @@ theorem RingEquiv.continuous_algAutCongr {K' L' : Type*} [Field K'] [Field L'] [
       simp [hfix]
   exact (IntermediateField.mem_fixingSubgroup_iff F _).2 fun x hx ↦ by
     simpa using LinearMap.congr_fun hσF ⟨x, hx⟩
+
+/-- **Conjugation along compatible ring isomorphisms is an isomorphism of topological groups.**
+Bundles `RingEquiv.algAutCongr` and `RingEquiv.continuous_algAutCongr` as a `ContinuousMulEquiv`
+for the Krull topologies. -/
+def RingEquiv.algAutCongrContinuousMulEquiv {K' L' : Type*} [Field K'] [Field L'] [Algebra K' L']
+    (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
+    Gal(L/K) ≃ₜ* Gal(L'/K') where
+  toMulEquiv := algAutCongr e eL heL
+  continuous_toFun := continuous_algAutCongr e eL heL
+  continuous_invFun :=
+    (continuous_algAutCongr e.symm eL.symm (symm_apply_algebraMap_of_compat heL)).congr
+      fun g ↦ (DFunLike.congr_fun (algAutCongr_symm e eL heL) g).symm
+
+/-- Evaluating `RingEquiv.algAutCongrContinuousMulEquiv` agrees with `RingEquiv.algAutCongr`. -/
+@[simp]
+theorem RingEquiv.algAutCongrContinuousMulEquiv_apply {K' L' : Type*} [Field K'] [Field L']
+    [Algebra K' L'] (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) (g : Gal(L/K)) :
+    algAutCongrContinuousMulEquiv e eL heL g = algAutCongr e eL heL g :=
+  (rfl)
+
+/-- `RingEquiv.algAutCongrContinuousMulEquiv_apply` for `σ : Field.absoluteGaloisGroup K`. The type
+`Field.absoluteGaloisGroup K` is a plain definition, definitionally `Gal(AlgebraicClosure K/K)`, so
+the general lemma does not match when the conjugation is coerced to a function on `G_K`. -/
+@[simp]
+theorem RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply {K' : Type*} [Field K']
+    (e : K ≃+* K') (eL : AlgebraicClosure K ≃+* AlgebraicClosure K')
+    (heL : ∀ c : K, eL (algebraMap K (AlgebraicClosure K) c) =
+      algebraMap K' (AlgebraicClosure K') (e c)) (σ : Field.absoluteGaloisGroup K) :
+    DFunLike.coe (F := Field.absoluteGaloisGroup K ≃ₜ* Field.absoluteGaloisGroup K')
+        (algAutCongrContinuousMulEquiv e eL heL) σ =
+      algAutCongr e eL heL σ :=
+  (rfl)
+
+/-- The underlying `MulEquiv` of `RingEquiv.algAutCongrContinuousMulEquiv` is
+`RingEquiv.algAutCongr`. -/
+@[simp]
+theorem RingEquiv.toMulEquiv_algAutCongrContinuousMulEquiv {K' L' : Type*} [Field K'] [Field L']
+    [Algebra K' L'] (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
+    (algAutCongrContinuousMulEquiv e eL heL : Gal(L/K) ≃* Gal(L'/K')) = algAutCongr e eL heL :=
+  (rfl)
+
+/-- The inverse of `RingEquiv.algAutCongrContinuousMulEquiv` is conjugation along the inverse
+isomorphisms. -/
+@[simp]
+theorem RingEquiv.algAutCongrContinuousMulEquiv_symm {K' L' : Type*} [Field K'] [Field L']
+    [Algebra K' L'] (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
+    (algAutCongrContinuousMulEquiv e eL heL).symm =
+      algAutCongrContinuousMulEquiv e.symm eL.symm (symm_apply_algebraMap_of_compat heL) :=
+  ContinuousMulEquiv.ext fun g ↦ DFunLike.congr_fun (algAutCongr_symm e eL heL) g
+
+/-- The automorphism of `TopologicalAbelianization Gal(L/K)` induced by
+`RingEquiv.algAutCongrContinuousMulEquiv` sends the class of `g` to the class of
+`RingEquiv.algAutCongr e eL heL g`. -/
+theorem RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk
+    {K' L' : Type*} [Field K'] [Field L'] [Algebra K' L']
+    (e : K ≃+* K') (eL : L ≃+* L')
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) (g : Gal(L/K)) :
+    (algAutCongrContinuousMulEquiv e eL heL).topologicalAbelianizationCongr
+        (g : TopologicalAbelianization Gal(L/K)) =
+      (algAutCongr e eL heL g : TopologicalAbelianization Gal(L'/K')) :=
+  (ContinuousMulEquiv.topologicalAbelianizationCongr_mk _ g).trans
+    (congrArg QuotientGroup.mk (algAutCongrContinuousMulEquiv_apply e eL heL g))
 
 /-- **Conjugation by an isomorphism of extensions is continuous for the Krull topologies.** For an
 isomorphism `e : L ≃ₐ[K] L'` of field extensions of `K`, the isomorphism of Galois groups

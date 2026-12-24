@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Logic.Function.DependsOn
+public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Topology.Constructions.Pi
 
@@ -33,6 +35,15 @@ family `p ↦ φ ∘ f p` (`IsLocallyConstant.comp_of_leftInverse`). This is
 (Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from compactly supported complex functions to functions constant off a compact set.
 
+In particular, such a `φ` on a topological additive group with a continuous scalar action is
+invariant under translation by `r • t`, for all `t` in a compact set at once, when the scalar `r` is
+close enough to `0` (`IsLocallyConstant.eventually_forall_smul_add_eq`). This is adapted from
+`New.Exchange.exists_pow_smul_add_eq` in
+`src/New/Determinant/Exchange/StableSpacesStandardData.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), which treats matrices over a finite product of
+local fields and the powers of a uniformizer.
+
 A locally constant function takes only finitely many values on a compact set
 (`IsLocallyConstant.finite_image_of_isCompact`), extending Mathlib's
 `IsLocallyConstant.range_finite` for compact spaces. On a compact product, a locally constant
@@ -40,6 +51,8 @@ function depends on only finitely many coordinates (`IsLocallyConstant.exists_fi
 -/
 
 public section
+
+open Filter Topology
 
 namespace IsLocallyConstant
 
@@ -124,6 +137,23 @@ theorem comp_of_leftInverse {Y : Type*} [TopologicalSpace Y] {φ : X → A}
     · rw [hk, hpa]
     · exact (key hkU hp hpa).symm
   · exact key hp hkU hk
+
+/-- Let `φ` be locally constant and equal to a constant off a compact set, and let the scalars
+`r i` tend to `0`. Then eventually `φ` is invariant under translation by `r i • t`, for all `t` in a
+given compact set at once. -/
+theorem eventually_forall_smul_add_eq {R E ι : Type*} [Zero R] [TopologicalSpace R] [AddGroup E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [SMulWithZero R E] [ContinuousSMul R E]
+    {φ : E → A} (hφ : IsLocallyConstant φ) {K L : Set E} (hK : IsCompact K) {a : A}
+    (hφK : ∀ y ∉ K, φ y = a) (hL : IsCompact L) {l : Filter ι} {r : ι → R}
+    (hr : Tendsto r l (𝓝 0)) : ∀ᶠ i in l, ∀ t ∈ L, ∀ y, φ (r i • t + y) = φ y := by
+  -- The translations that fix `φ` form an open set, which contains `0`.
+  have h_tr : IsLocallyConstant fun t y : E ↦ φ (t + y) :=
+    hφ.comp_of_leftInverse hK hφK (g := fun t y ↦ -t + y) (fun t y ↦ by simp)
+      (by fun_prop) (by fun_prop)
+  have h_nhds : ∀ᶠ c in 𝓝 (0 : R), ∀ t ∈ L, (fun y ↦ φ (c • t + y)) = φ :=
+    hL.eventually_forall_of_forall_eventually fun t _ ↦
+      continuous_smul.continuousAt.eventually ((h_tr.isOpen_fiber φ).mem_nhds (by simp))
+  exact (hr.eventually h_nhds).mono fun i hi t ht y ↦ congrFun (hi t ht) y
 
 end IsLocallyConstant
 

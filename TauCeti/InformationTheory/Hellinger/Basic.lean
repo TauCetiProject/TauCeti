@@ -51,6 +51,8 @@ laws, which is why it is used in lower bounds involving many independent observa
   `sqHellinger P Q = ∫ (√(dP/dμ) - √(dQ/dμ))² dμ` for any σ-finite dominating `μ`.
 * `TauCeti.ofReal_sqrt_sqHellinger_eq_eLpNorm`: for probability measures, the Hellinger distance
   `√(sqHellinger P Q)` is the `L²(μ)` seminorm of `√(dP/dμ) - √(dQ/dμ)`.
+* `TauCeti.hellingerAffinity_zero_left`, `TauCeti.hellingerAffinity_zero_right`: the affinity with
+  the zero measure is `0`.
 * `TauCeti.hellingerAffinity_mem_Icc`, `TauCeti.sqHellinger_mem_Icc`: for probability measures
   the affinity lies in `[0, 1]` and the squared distance in `[0, 2]`.
 * `TauCeti.sqHellinger_eq_zero_iff`: the squared distance vanishes exactly on the diagonal.
@@ -102,6 +104,19 @@ theorem sqHellinger_def : sqHellinger P Q = 2 * (1 - hellingerAffinity P Q) := (
 /-- The Hellinger affinity is symmetric. -/
 theorem hellingerAffinity_comm : hellingerAffinity P Q = hellingerAffinity Q P := by
   simp only [hellingerAffinity, add_comm Q P, mul_comm]
+
+/-- The Hellinger affinity with the zero measure is `0`. -/
+@[simp]
+theorem hellingerAffinity_zero_left : hellingerAffinity 0 Q = 0 := by
+  rw [hellingerAffinity_def, zero_add]
+  refine integral_eq_zero_of_ae ?_
+  filter_upwards [Measure.rnDeriv_zero Q] with x hx
+  simp [hx]
+
+/-- The Hellinger affinity with the zero measure is `0`. -/
+@[simp]
+theorem hellingerAffinity_zero_right : hellingerAffinity P 0 = 0 := by
+  rw [hellingerAffinity_comm, hellingerAffinity_zero_left]
 
 /-- The squared Hellinger distance is symmetric. -/
 theorem sqHellinger_comm : sqHellinger P Q = sqHellinger Q P := by

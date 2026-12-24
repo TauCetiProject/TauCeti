@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AlternatingConst
 public import TauCeti.Algebra.Homology.DerivedCategory.KProjective
+public import TauCeti.Algebra.Homology.TotalComplex.RowAugmentation
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Coproducts
 public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
@@ -55,6 +56,21 @@ augmentations:
   augmentation is a quasi-isomorphism
   (`TauCeti.TopCat.quasiIso_openCoverNerveTotalAugmentation`).
 
+**Naturality.** Let `f : X ⟶ Y` carry each member `U i` into the member `V (r i)` of a family
+`V` of open subsets of `Y`. It induces a map of total Čech--singular complexes
+(`TauCeti.TopCat.openCoverSingularTotalMap`) and a map of nerves, `a ↦ r ∘ a` on tuples
+(`TauCeti.TopCat.openCoverNerveMap`), and both augmentations are natural for these maps
+(`TauCeti.TopCat.openCoverSingularTotalMap_comp_openCoverNerveTotalAugmentation`). So the nerve
+theorem isomorphisms carry the map of singular homology induced by `f` to the map of nerve homology
+(`TauCeti.TopCat.singularHomologyIsoOpenCoverNerveHomology_hom_naturality`), and the pullback on
+singular cohomology to the map of nerve cohomology
+(`TauCeti.TopCat.singularCohomologyIsoOpenCoverNerveCohomology_hom_naturality`). For a refinement
+of open covers of one space, `f` is the identity. In homology the comparison through the coarser
+cover is then the comparison through the finer one followed by the refinement map of nerves; in
+cohomology the comparison through the finer cover is the comparison through the coarser one
+followed by the refinement map. So classes defined on the nerves of good covers through these
+isomorphisms are compatible with refinement maps of nerves.
+
 This needs coproducts indexed by `ι` to be exact in the coefficient category, as for modules over a
 ring. With projective coefficients all three complexes consist of projective objects, so both
 quasi-isomorphisms are chain homotopy equivalences and `Hom(-, M)` carries them to
@@ -69,6 +85,9 @@ quasi-isomorphisms of cochain complexes.
 * `TauCeti.TopCat.singularHomologyIsoOpenCoverNerveHomology`,
   `TauCeti.TopCat.singularCohomologyIsoOpenCoverNerveCohomology`: the nerve theorem in singular
   homology and, for projective coefficients, in singular cohomology.
+* `TauCeti.TopCat.singularHomologyIsoOpenCoverNerveHomology_hom_naturality`,
+  `TauCeti.TopCat.singularCohomologyIsoOpenCoverNerveCohomology_hom_naturality`: its naturality in
+  maps of covered spaces, refinements of covers included.
 
 ## References
 
@@ -169,6 +188,30 @@ theorem openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation :
     (openCoverSingularBicomplex U R).flip.d 1 0 ≫ openCoverNerveAugmentation U R = 0 := by
   ext p : 1
   exact chainComplex_d_comp_openCoverNerveAugmentationX U R p
+
+/-- **Naturality of the augmentation of the row `0`.** For a map `f` carrying each member `U i`
+into `V (r i)`, the singular chains of the map of Čech nerves, followed by the augmentation for
+`V`, are the augmentation for `U` followed by the chains of the induced map of nerves: both send a
+singular vertex with tuple `a` to the nerve simplex `r ∘ a`. -/
+@[reassoc]
+theorem openCoverSingularBicomplexMap_f_f_zero_comp_openCoverNerveAugmentationX
+    {Y : TopCat.{u}} {κ : Type u} (V : κ → Opens Y) (f : X ⟶ Y) (r : ι → κ)
+    (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) (p : ℕ) :
+    ((openCoverSingularBicomplexMap U R V f r hf).f p).f 0 ≫ openCoverNerveAugmentationX V R p =
+      openCoverNerveAugmentationX U R p ≫
+        (SSet.chainComplexMap (openCoverNerveMap U V f r hf) R).f p := by
+  apply SSet.chainComplex_hom_ext (X := TopCat.toSSet.obj ((openCoverArrow U).cechNerve _⦋p⦌))
+  intro σ
+  -- The bicomplex map is the singular chain map of the map of Čech nerves, but its source and
+  -- target are the terms of the bicomplex, which are the singular chains of the terms of the Čech
+  -- nerves only up to unfolding, so the summand formulas are chained by `Eq.trans`.
+  refine (congrArg (_ ≫ · ≫ _) (openCoverSingularBicomplexMap_f U R V f r hf p 0)).trans ?_
+  refine (SSet.ι_chainComplexMap_f_assoc _ _ (TopCat.toSSet.map
+    ((Arrow.mapCechNerve (openCoverArrowMap U V f r hf)).app _)) R σ _).trans ?_
+  refine (ιChainComplex_openCoverNerveAugmentationX V R p _).trans ?_
+  refine Eq.trans ?_ (ιChainComplex_openCoverNerveAugmentationX_assoc U R p σ _).symm
+  refine Eq.trans ?_ (SSet.ι_chainComplexMap_f _ _ (openCoverNerveMap U V f r hf) R _).symm
+  rw [TopCat.toSSetObj₀Equiv_toSSet_map_app, openCoverNerveTuple_mapCechNerve_app]
 
 end Augmentation
 
@@ -349,17 +392,15 @@ degree. With `TauCeti.TopCat.openCoverSingularTotalAugmentation` onto the singul
 space it forms the span through which the nerve theorem compares the two. -/
 def openCoverNerveTotalAugmentation :
     openCoverSingularTotal U R ⟶ (openCoverNerve U).chainComplex R :=
-  ((openCoverSingularBicomplex U R).totalFlipIso (ComplexShape.down ℕ)).inv ≫
-    (openCoverSingularBicomplex U R).flip.totalAugmentation (openCoverNerveAugmentation U R)
-      (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)
+  (openCoverSingularBicomplex U R).totalRowAugmentation (openCoverNerveAugmentation U R)
+    (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)
 
 /-- The augmentation of the total Čech--singular complex onto the chains of the nerve is the
-augmentation of the total complex of the flipped bicomplex induced by the row `0`. -/
+augmentation of the total complex of the bicomplex induced by the augmentation of its row `0`. -/
 theorem openCoverNerveTotalAugmentation_def :
     openCoverNerveTotalAugmentation U R =
-      ((openCoverSingularBicomplex U R).totalFlipIso (ComplexShape.down ℕ)).inv ≫
-        (openCoverSingularBicomplex U R).flip.totalAugmentation (openCoverNerveAugmentation U R)
-          (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R) :=
+      (openCoverSingularBicomplex U R).totalRowAugmentation (openCoverNerveAugmentation U R)
+        (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R) :=
   (rfl)
 
 /-- On the summand of singular degree zero, the augmentation of the total complex onto the chains
@@ -369,15 +410,8 @@ its tuple. -/
 theorem ιTotal_openCoverNerveTotalAugmentation_f_zero (p : ℕ) :
     (openCoverSingularBicomplex U R).ιTotal (ComplexShape.down ℕ) p 0 p (add_zero p) ≫
         (openCoverNerveTotalAugmentation U R).f p =
-      openCoverNerveAugmentationX U R p := by
-  -- The two total complexes of the flip carry different proofs of `HasTotal`, so the composite
-  -- is computed in `h` and not by rewriting the goal.
-  have h := HomologicalComplex₂.ιTotal_totalFlipIso_f_inv_assoc _ (ComplexShape.down ℕ) p 0 p
-    (add_zero p) (((openCoverSingularBicomplex U R).flip.totalAugmentation
-      (openCoverNerveAugmentation U R)
-      (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)).f p)
-  rw [ComplexShape.σ_down_ℕ, mul_zero, pow_zero, one_smul] at h
-  exact h.trans (HomologicalComplex₂.ιTotal_totalAugmentation_f_zero ..)
+      openCoverNerveAugmentationX U R p :=
+  HomologicalComplex₂.ιTotal_totalRowAugmentation_f_zero ..
 
 /-- The augmentation of the total complex onto the chains of the nerve vanishes on the summands of
 positive singular degree. -/
@@ -386,16 +420,25 @@ theorem ιTotal_openCoverNerveTotalAugmentation_f_succ (p q n : ℕ)
     (h : ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ) (ComplexShape.down ℕ)
       (p, q + 1) = n) :
     (openCoverSingularBicomplex U R).ιTotal (ComplexShape.down ℕ) p (q + 1) n h ≫
-        (openCoverNerveTotalAugmentation U R).f n = 0 := by
-  -- The two total complexes of the flip carry different proofs of `HasTotal`, so the composite
-  -- is computed in `h` and not by rewriting the goal.
-  have h := HomologicalComplex₂.ιTotal_totalFlipIso_f_inv_assoc _ (ComplexShape.down ℕ) p (q + 1)
-    n h (((openCoverSingularBicomplex U R).flip.totalAugmentation
-      (openCoverNerveAugmentation U R)
-      (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)).f n)
-  rw [Linear.units_smul_comp] at h
-  exact h.trans ((congrArg _ (HomologicalComplex₂.ιTotal_totalAugmentation_f_succ ..)).trans
-    (smul_zero _))
+        (openCoverNerveTotalAugmentation U R).f n = 0 :=
+  HomologicalComplex₂.ιTotal_totalRowAugmentation_f_succ ..
+
+/-- **Naturality of the augmentation onto the chains of the nerve.** For a map `f` carrying each
+member `U i` into `V (r i)`, the induced map of total Čech--singular complexes is compatible,
+through the augmentations, with the chain map of the induced map of nerves. -/
+@[reassoc (attr := simp)]
+theorem openCoverSingularTotalMap_comp_openCoverNerveTotalAugmentation {Y : TopCat.{u}}
+    {κ : Type u} (V : κ → Opens Y) (f : X ⟶ Y) (r : ι → κ)
+    (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) :
+    openCoverSingularTotalMap U R V f r hf ≫ openCoverNerveTotalAugmentation V R =
+      openCoverNerveTotalAugmentation U R ≫
+        SSet.chainComplexMap (openCoverNerveMap U V f r hf) R := by
+  simp only [openCoverSingularTotalMap_def, openCoverNerveTotalAugmentation_def]
+  refine (HomologicalComplex₂.total_map_totalRowAugmentation _ _ _ _).trans
+    (Eq.trans ?_ (HomologicalComplex₂.totalRowAugmentation_comp _ _ _ _).symm)
+  congr 1
+  ext p : 1
+  exact openCoverSingularBicomplexMap_f_f_zero_comp_openCoverNerveAugmentationX U R V f r hf p
 
 end Total
 
@@ -412,17 +455,10 @@ theorem quasiIso_openCoverNerveTotalAugmentation [HasExactColimitsOfShape (Discr
       ContractibleSpace (openCoverTupleIntersection U a)) :
     QuasiIso (openCoverNerveTotalAugmentation U R) := by
   have : HasFiniteBiproducts C := Abelian.hasFiniteBiproducts
-  have : QuasiIso ((openCoverSingularBicomplex U R).flip.totalAugmentation
-      (openCoverNerveAugmentation U R)
-      (openCoverSingularBicomplex_flip_d_comp_openCoverNerveAugmentation U R)) :=
+  exact (HomologicalComplex₂.quasiIso_totalRowAugmentation_iff _ _ _).2 <|
     HomologicalComplex₂.quasiIso_totalAugmentation_of_quasiIso_rows _ _ _ fun p ↦ by
       have := hasExactColimitsOfShape_discrete_pi C (ι := ι) (Fin (p + 1))
       exact quasiIso_openCoverNerveAugmentationX U R p (hU p)
-  have hinv : QuasiIso ((openCoverSingularBicomplex U R).totalFlipIso (ComplexShape.down ℕ)).inv :=
-    inferInstance
-  rw [openCoverNerveTotalAugmentation]
-  -- The two total complexes of the flip carry different proofs of `HasTotal`.
-  exact (quasiIso_iff_comp_left (hφ := hinv) _ _).2 this
 
 variable [HasExactColimitsOfShape (Discrete ι) C]
 
@@ -456,6 +492,60 @@ theorem homologyMap_comp_singularHomologyIsoOpenCoverNerveHomology_hom
   -- The isomorphism is `inv (homologyMap _ n) ≫ homologyMap _ n` by definition.
   exact IsIso.hom_inv_id_assoc
     (HomologicalComplex.homologyMap (openCoverSingularTotalAugmentation U R) n) _
+
+/-- **Naturality of the nerve theorem in homology.** Let `f` carry each member `U i` of an open
+cover of `X` into the member `V (r i)` of an open cover of `Y`, both with contractible nonempty
+finite intersections. Then the nerve theorem isomorphisms carry the map of singular homology
+induced by `f` to the map of simplicial homology induced by the map of nerves `a ↦ r ∘ a`. For a
+refinement of open covers of one space (`f = 𝟙 X`), the comparison through the coarser cover is
+the comparison through the finer one followed by the refinement map of nerves. -/
+@[reassoc]
+theorem singularHomologyIsoOpenCoverNerveHomology_hom_naturality {Y : TopCat.{u}} {κ : Type u}
+    (V : κ → Opens Y) (f : X ⟶ Y) (r : ι → κ) (hf : ∀ i, Set.MapsTo f (U i) (V (r i)))
+    [HasExactColimitsOfShape (Discrete κ) C] (hX : ⋃ i, (U i : Set X) = Set.univ)
+    (hU : ∀ (p : ℕ) (a : Fin (p + 1) → ι), (openCoverTupleIntersection U a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection U a))
+    (hY : ⋃ j, (V j : Set Y) = Set.univ)
+    (hV : ∀ (p : ℕ) (a : Fin (p + 1) → κ), (openCoverTupleIntersection V a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection V a)) (n : ℕ) :
+    ((singularHomologyFunctor.{u} C n).obj R).map f ≫
+        (singularHomologyIsoOpenCoverNerveHomology V R hY hV n).hom =
+      (singularHomologyIsoOpenCoverNerveHomology U R hX hU n).hom ≫
+        SSet.homologyMap (openCoverNerveMap U V f r hf) R n := by
+  have := quasiIso_openCoverSingularTotalAugmentation U R hX
+  -- The two squares of augmentations, in homology.
+  have hS : HomologicalComplex.homologyMap (openCoverSingularTotalMap U R V f r hf) n ≫
+      HomologicalComplex.homologyMap (openCoverSingularTotalAugmentation V R) n =
+      HomologicalComplex.homologyMap (openCoverSingularTotalAugmentation U R) n ≫
+        HomologicalComplex.homologyMap (((singularChainComplexFunctor.{u} C).obj R).map f) n := by
+    rw [← HomologicalComplex.homologyMap_comp,
+      openCoverSingularTotalMap_comp_openCoverSingularTotalAugmentation,
+      HomologicalComplex.homologyMap_comp]
+  have hN : HomologicalComplex.homologyMap (openCoverSingularTotalMap U R V f r hf) n ≫
+      HomologicalComplex.homologyMap (openCoverNerveTotalAugmentation V R) n =
+      HomologicalComplex.homologyMap (openCoverNerveTotalAugmentation U R) n ≫
+        SSet.homologyMap (openCoverNerveMap U V f r hf) R n := by
+    rw [← HomologicalComplex.homologyMap_comp,
+      openCoverSingularTotalMap_comp_openCoverNerveTotalAugmentation,
+      HomologicalComplex.homologyMap_comp]
+  refine (cancel_epi
+    (HomologicalComplex.homologyMap (openCoverSingularTotalAugmentation U R) n)).1 ?_
+  -- The homology of the singular chains appears both as the target of `homologyMap` and as the
+  -- value of `singularHomologyFunctor`, which agree only up to unfolding, so the steps of the
+  -- calculation are closed by terms instead of rewriting the goal.
+  calc _ = HomologicalComplex.homologyMap (openCoverSingularTotalMap U R V f r hf) n ≫
+        HomologicalComplex.homologyMap (openCoverSingularTotalAugmentation V R) n ≫
+          (singularHomologyIsoOpenCoverNerveHomology V R hY hV n).hom :=
+        ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) ((congrArg (_ ≫ ·)
+          (singularHomologyFunctor_obj_map_eq_homologyMap R n f)).trans hS.symm))).trans
+          (Category.assoc _ _ _)
+    _ = HomologicalComplex.homologyMap (openCoverNerveTotalAugmentation U R) n ≫
+        SSet.homologyMap (openCoverNerveMap U V f r hf) R n :=
+        (congrArg (_ ≫ ·)
+          (homologyMap_comp_singularHomologyIsoOpenCoverNerveHomology_hom V R hY hV n)).trans hN
+    _ = _ := (congrArg (· ≫ _)
+        (homologyMap_comp_singularHomologyIsoOpenCoverNerveHomology_hom U R hX hU n).symm).trans
+          (Category.assoc _ _ _)
 
 variable [Projective R]
 
@@ -513,6 +603,74 @@ theorem singularCohomologyIsoOpenCoverNerveCohomology_hom_comp_homologyMap
   simp only [ChainComplex.linearYonedaFunctor_obj, asIso_hom, Iso.symm_hom, asIso_inv,
     IsIso.inv_hom_id]
   exact Category.comp_id _
+
+/-- **Naturality of the nerve theorem in cohomology.** Let `f` carry each member `U i` of an open
+cover of `X` into the member `V (r i)` of an open cover of `Y`, both with contractible nonempty
+finite intersections, and let the coefficients `R` be projective. Then the nerve theorem
+isomorphisms carry the pullback `f^*` on singular cohomology to the map of nerve cohomology induced
+by the map of nerves `a ↦ r ∘ a`. For a refinement of open covers of one space (`f = 𝟙 X`), the
+comparison through the finer cover is the comparison through the coarser one followed by the
+refinement map. -/
+@[reassoc]
+theorem singularCohomologyIsoOpenCoverNerveCohomology_hom_naturality {Y : TopCat.{u}}
+    {κ : Type u} (V : κ → Opens Y) (f : X ⟶ Y) (r : ι → κ)
+    (hf : ∀ i, Set.MapsTo f (U i) (V (r i))) [HasExactColimitsOfShape (Discrete κ) C]
+    (hX : ⋃ i, (U i : Set X) = Set.univ)
+    (hU : ∀ (p : ℕ) (a : Fin (p + 1) → ι), (openCoverTupleIntersection U a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection U a))
+    (hY : ⋃ j, (V j : Set Y) = Set.univ)
+    (hV : ∀ (p : ℕ) (a : Fin (p + 1) → κ), (openCoverTupleIntersection V a).Nonempty →
+      ContractibleSpace (openCoverTupleIntersection V a)) (n : ℕ) :
+    TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n ≫
+        (singularCohomologyIsoOpenCoverNerveCohomology U R k M hX hU n).hom =
+      (singularCohomologyIsoOpenCoverNerveCohomology V R k M hY hV n).hom ≫
+        HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+          (SSet.chainComplexMap (openCoverNerveMap U V f r hf) R).op) n := by
+  have := quasiIso_openCoverNerveTotalAugmentation U R hU
+  have := ChainComplex.quasiIso_linearYonedaFunctor_map_of_projective
+    (openCoverNerveTotalAugmentation U R) k M
+  -- The two squares of augmentations, carried to cohomology by `Hom(-, M)`.
+  have hS : HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+        (((singularChainComplexFunctor.{u} C).obj R).map f).op) n ≫
+      HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+        (openCoverSingularTotalAugmentation U R).op) n =
+      HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+        (openCoverSingularTotalAugmentation V R).op) n ≫
+      HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+        (openCoverSingularTotalMap U R V f r hf).op) n := by
+    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+      ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp,
+      openCoverSingularTotalMap_comp_openCoverSingularTotalAugmentation]
+  have hN : HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+        (openCoverNerveTotalAugmentation V R).op) n ≫
+      HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+        (openCoverSingularTotalMap U R V f r hf).op) n =
+      HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+        (SSet.chainComplexMap (openCoverNerveMap U V f r hf) R).op) n ≫
+      HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+        (openCoverNerveTotalAugmentation U R).op) n := by
+    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+      ← Functor.map_comp, ← Functor.map_comp, ← op_comp, ← op_comp,
+      openCoverSingularTotalMap_comp_openCoverNerveTotalAugmentation]
+  refine (cancel_mono (HomologicalComplex.homologyMap
+    ((ChainComplex.linearYonedaFunctor k M).map (openCoverNerveTotalAugmentation U R).op) n)).1 ?_
+  -- The singular cochains of `X` appear both through `TopCat.singularCochainComplexMap` and as
+  -- the target of `(ChainComplex.linearYonedaFunctor k M).map`, which agree only up to
+  -- unfolding, so the steps of the calculation are closed by terms instead of rewriting the goal.
+  calc _ = TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n ≫
+        HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+          (openCoverSingularTotalAugmentation U R).op) n :=
+        (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+          (singularCohomologyIsoOpenCoverNerveCohomology_hom_comp_homologyMap U R k M hX hU n))
+    _ = (singularCohomologyIsoOpenCoverNerveCohomology V R k M hY hV n).hom ≫
+        HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+          (openCoverNerveTotalAugmentation V R).op) n ≫
+        HomologicalComplex.homologyMap ((ChainComplex.linearYonedaFunctor k M).map
+          (openCoverSingularTotalMap U R V f r hf).op) n :=
+        hS.trans ((congrArg (· ≫ _)
+          (singularCohomologyIsoOpenCoverNerveCohomology_hom_comp_homologyMap
+            V R k M hY hV n).symm).trans (Category.assoc _ _ _))
+    _ = _ := (congrArg (_ ≫ ·) hN).trans (Category.assoc _ _ _).symm
 
 end Abelian
 
