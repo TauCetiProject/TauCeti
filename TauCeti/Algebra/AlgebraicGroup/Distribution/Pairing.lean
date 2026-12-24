@@ -51,7 +51,7 @@ representations:
 
 ## Main declarations
 
-* `TauCeti.Bialgebra.ofConv_coe_mul`: the value of a distribution on a product of functions.
+* `TauCeti.Bialgebra.ofConv_coe_apply_mul`: the value of a distribution on a product of functions.
 * `TauCeti.Bialgebra.distributionAlgebraPairing`: the evaluation pairing of `A` with `Dist(G)`,
   with `TauCeti.Bialgebra.distributionAlgebraPairing_antipode`.
 * `TauCeti.Bialgebra.isPrimitiveElem_distributionAlgebra_iff`: the primitive elements of
@@ -90,7 +90,7 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Bialgebra R A]
 /-- **The comultiplication of distributions is dual to the product of functions.** For any
 representation `Δ μ = ∑ᵢ μᵢ' ⊗ μᵢ''` of the comultiplication of a distribution `μ`,
 `μ (a * b) = ∑ᵢ μᵢ' a * μᵢ'' b`. -/
-theorem ofConv_coe_mul {μ : distributionAlgebra R A} {ι : Type*} (r : Repr R μ ι) (a b : A) :
+theorem ofConv_coe_apply_mul {μ : distributionAlgebra R A} {ι : Type*} (r : Repr R μ ι) (a b : A) :
     (μ : ConvolutionDual R A).ofConv (a * b) =
       ∑ i ∈ r.index, (r.left i : ConvolutionDual R A).ofConv a *
         (r.right i : ConvolutionDual R A).ofConv b := by
@@ -109,7 +109,7 @@ noncomputable def distributionAlgebraPairing : SkewHopfPairing R A (distribution
   one_right a := by simp
   mul_left a a' μ := by
     rw [← (ℛ R μ).eq, mul_comm a a']
-    simp [map_sum, ofConv_coe_mul (ℛ R μ)]
+    simp [map_sum, ofConv_coe_apply_mul (ℛ R μ)]
   mul_right a μ ν := by
     rw [← (ℛ R a).eq]
     simp [map_sum, (ℛ R a).convMul_apply]
@@ -140,7 +140,8 @@ theorem isPrimitiveElem_distributionAlgebra_iff {μ : distributionAlgebra R A} :
   refine ⟨fun h ↦ ?_, fun ⟨h, h1⟩ ↦ ⟨by simpa using h1, ?_⟩⟩
   · have h1 : (μ : ConvolutionDual R A).ofConv 1 = 0 := by simpa using h.counit_eq_zero
     refine ⟨mem_distributions_one_iff.2 fun a b ↦ ?_, h1⟩
-    have := (distributionAlgebraComul_eq_iff (μ := μ)).1 h.comul_eq_tmul_add_tmul a b
+    have := (distributionAlgebraComul_eq_iff (μ := μ)).1
+      ((comul_distributionAlgebra μ).symm.trans h.comul_eq_tmul_add_tmul) a b
     simp [← this, h1]
   · rw [comul_distributionAlgebra, distributionAlgebraComul_eq_iff]
     intro a b
@@ -197,7 +198,7 @@ theorem convolutionAction_distributionAlgebra_tensor_tmul {μ : distributionAlge
       ∑ i ∈ r.index,
         convolutionAction (R := R) (C := A) (M := M) (r.left i : ConvolutionDual R A) m ⊗ₜ[R]
           convolutionAction (R := R) (C := A) (M := N) (r.right i : ConvolutionDual R A) n :=
-  convolutionAction_tensor_tmul r.index (ofConv_coe_mul r) m n
+  convolutionAction_tensor_tmul r.index (ofConv_coe_apply_mul r) m n
 
 /-- **The action of distributions on a tensor product of comodules**, as an equality of algebra
 maps: the action on `M ⊗ N` is the comultiplication of the bialgebra of distributions followed by
@@ -210,13 +211,9 @@ theorem convolutionAction_comp_val_distributionAlgebra_tensor :
             ((convolutionAction (R := R) (C := A) (M := M)).comp (distributionAlgebra R A).val)
             ((convolutionAction (R := R) (C := A) (M := N)).comp
               (distributionAlgebra R A).val)).comp
-          (_root_.Bialgebra.comulAlgHom R (distributionAlgebra R A))) := by
-  let : Comodule R A (M ⊗[R] N) := tensor R A M N
-  refine AlgHom.ext fun μ ↦ TensorProduct.ext' fun m n ↦ ?_
-  rw [AlgHom.comp_apply, Subalgebra.coe_val,
-    convolutionAction_distributionAlgebra_tensor_tmul (ℛ R μ), AlgHom.comp_apply,
-    AlgHom.comp_apply, _root_.Bialgebra.comulAlgHom_apply, ← (ℛ R μ).eq]
-  simp [map_sum, Module.endTensorEndAlgHom_apply]
+          (_root_.Bialgebra.comulAlgHom R (distributionAlgebra R A))) :=
+  convolutionAction_comp_tensor fun μ a b ↦ by
+    simpa only [Subalgebra.coe_val] using ofConv_coe_apply_mul (ℛ R μ) a b
 
 end Bialgebra
 
@@ -234,13 +231,8 @@ theorem convolutionAction_distributionAlgebra_dual (μ : distributionAlgebra R A
     convolutionAction (R := R) (C := A) (M := Module.Dual R M) (μ : ConvolutionDual R A) =
       (convolutionAction (R := R) (C := A) (M := M)
         ((HopfAlgebraStruct.antipode R μ : distributionAlgebra R A) :
-          ConvolutionDual R A)).dualMap := by
-  let : Comodule R A (Module.Dual R M) := dual R A M
-  have h : toConv ((μ : ConvolutionDual R A).ofConv ∘ₗ HopfAlgebraStruct.antipode R) =
-      ((HopfAlgebraStruct.antipode R μ : distributionAlgebra R A) : ConvolutionDual R A) :=
-    ofConv_injective <| LinearMap.ext fun a ↦ by simp
-  refine LinearMap.ext fun φ ↦ LinearMap.ext fun m ↦ ?_
-  rw [convolutionAction_dual_apply, LinearMap.dualMap_apply, h]
+          ConvolutionDual R A)).dualMap :=
+  convolutionAction_dual fun a ↦ by simp
 
 end HopfAlgebra
 
