@@ -140,7 +140,7 @@ theorem IsHolomorphicCylinderOn.mono {J : ∀ x : M, AlmostComplexStructure (ℝ
 
 namespace SmoothForm
 
-variable [IsManifold I 2 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
+variable [IsManifold I 1 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
   {J : ∀ x : M, AlmostComplexStructure (ℝ × TangentSpace I x)}
   {a : ℝ × ℝ → ℝ} {f : ℝ × ℝ → M} {S : Set ℝ}
 
@@ -237,7 +237,14 @@ theorem continuousOn_endEnergyDensity_cylinderDeriv (h : IsContDiffCylinderOn I 
   (continuousAt_endEnergyDensity_cylinderDeriv (h.contDiffAt z.1 hz.1 z.2)
     ((h.contMDiffAt z.1 hz.1 z.2).of_le one_le_two)).continuousWithinAt
 
+end SmoothForm
+
 /-! ### Trivial cylinders -/
+
+namespace SmoothForm
+
+variable [IsManifold I 2 M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
+  {J : ∀ x : M, AlmostComplexStructure (ℝ × TangentSpace I x)}
 
 /-- **Trivial cylinders are holomorphic.** Let `γ` be a `C²` integral curve of the characteristic
 vector field of `(α, ω)` with period `T`. Then `(s, t) ↦ (T s, γ (T t))` is a holomorphic cylinder
