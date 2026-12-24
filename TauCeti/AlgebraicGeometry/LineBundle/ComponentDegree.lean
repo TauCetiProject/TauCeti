@@ -44,6 +44,8 @@ theorem nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos
     (Scheme.Opens.isClosed_of_preimage_eq_bot_or_top f hc hl hcover
       (L.obj.nonvanishingLocus s) fun i ↦ ?_)
   rw [← (f i).nonvanishingLocus_pullbackSectionsLE_top (M := L.obj) s]
+  -- pullback_obj_obj holds by rfl. Rewriting the module alone would leave the dependent
+  -- section in the old module, so we use the definitional equality here.
   exact ((pullback (f i)).obj L).nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos k
     (hd i) ((f i).pullbackSectionsLE L.obj ⊤ ⊤ (f i).preimage_top.ge s)
 

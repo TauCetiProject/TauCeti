@@ -73,10 +73,10 @@ theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier {I : X.IdealSheafDa
   rw [FiniteLocallyFreeSheaf.pullback_obj_obj, hE] at hh
   exact_mod_cast sub_eq_iff_eq_add'.mp hh
 
-open Classical in
-/-- With trivial normal bundle, the dimension grows by the number of independent
-global functions on the divisor. -/
-theorem finrank_cohomology_zero_of_isEffectiveCartier_of_mk_eq_one {I : X.IdealSheafData}
+/-- Suppose H¹(X, 𝒪_X) vanishes and H⁰(X, L) is finite-dimensional for L = 𝒪_X(D).
+If the normal bundle of D is trivial, then h⁰(X, L) = h⁰(X, 𝒪_X) + h⁰(D, 𝒪_D). -/
+theorem finrank_cohomology_zero_eq_add_of_isEffectiveCartier_of_mk_eq_one
+    {I : X.IdealSheafData}
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)
     [FiniteDimensional k (Cohomology L.obj 0)]
@@ -90,9 +90,11 @@ theorem finrank_cohomology_zero_of_isEffectiveCartier_of_mk_eq_one {I : X.IdealS
   obtain ⟨e⟩ := LineBundleClass.mk_eq_one_iff.mp h
   exact finrank_cohomology_congr k e 0
 
-/-- On a reduced preconnected divisor covered by curves with nonpositive degree,
-a nontrivial normal bundle gives no growth of global sections. -/
-theorem finrank_cohomology_zero_of_eulerDegree_pullback_nonpos_of_mk_ne_one
+/-- Suppose H¹(X, 𝒪_X) vanishes and H⁰(X, L) is finite-dimensional for L = 𝒪_X(D).
+Let D be reduced and preconnected with a locally finite closed cover by proper integral
+curves on which L has nonpositive degree. If its normal bundle is nontrivial, then
+h⁰(X, L) = h⁰(X, 𝒪_X). -/
+theorem finrank_cohomology_zero_eq_finrank_unit_of_eulerDegree_pullback_nonpos_of_mk_ne_one
     {I : X.IdealSheafData}
     (L : InvertibleSheaf X) (hI : I.IsEffectiveCartier)
     (hL : LineBundleClass.mk hI.toInvertibleSheaf = (LineBundleClass.mk L)⁻¹)

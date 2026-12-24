@@ -94,7 +94,7 @@ theorem exists_projectiveMap_of_mk_pullback_eq_one
         (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hc) = I := by
   obtain ⟨u, z, hu, hz⟩ :=
     (L.mk_pullback_eq_one_iff_exists_zeroIdealSheaf_eq_and_sup_eq_top hI hL hvan).mp h
-  exact ⟨_, L.iSup_nonvanishingLocus_pair_eq_top hz, L.projectiveMap_pair_toSpecCoeff hz f,
+  exact ⟨_, L.iSup_nonvanishingLocus_pair_eq_top hz, L.projectiveMap_appTop_toSpecCoeff _ _ f,
     (L.comap_ker_coordinatePoint_one_projectiveMap_pair hz f).trans hu⟩
 
 open _root_.AlgebraicGeometry.Scheme.IdealSheafData
@@ -136,7 +136,7 @@ theorem exists_comap_ker_eq_of_finrank_lt_of_cover
       ← Scheme.Hom.preimage_eq_top_iff_range_subset]
     exact ht
   exact ⟨_, L.iSup_nonvanishingLocus_pair_eq_top hsup,
-    L.projectiveMap_pair_toSpecCoeff hsup (X ↘ Spec (.of k)),
+    L.projectiveMap_appTop_toSpecCoeff _ _ (X ↘ Spec (.of k)),
     (L.comap_ker_coordinatePoint_one_projectiveMap_pair hsup (X ↘ Spec (.of k))).trans hu⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

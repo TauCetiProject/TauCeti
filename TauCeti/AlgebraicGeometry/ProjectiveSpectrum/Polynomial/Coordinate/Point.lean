@@ -24,6 +24,32 @@ open CategoryTheory MonoidalCategory AlgebraicGeometry
 
 universe u
 
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+variable {J : Type u}
+
+private theorem nonvanishingLocus_indicator (S : Scheme.{u}) [DecidableEq J] (i j : J) :
+    (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus
+      (if j = i then (1 : Γ(S, ⊤)) else 0) = if j = i then ⊤ else ⊥ := by
+  -- ObjectProperty.tensorUnit_obj identifies the unit bundle with the structure sheaf.
+  by_cases h : j = i
+  · erw [ite_eq_left h, ite_eq_left h]
+    exact (Scheme.Modules.nonvanishingLocus_unit (1 : Γ(S, ⊤))).trans
+      (S.basicOpen_of_isUnit isUnit_one)
+  · erw [ite_eq_right h, ite_eq_right h]
+    exact Scheme.Modules.nonvanishingLocus_zero _
+
+/-- The indicator sections of the unit bundle cover the base. -/
+theorem iSup_nonvanishingLocus_indicator_eq_top (S : Scheme.{u}) [DecidableEq J] (i : J) :
+    ⨆ j, (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus
+      (if j = i then (1 : Γ(S, ⊤)) else 0) = ⊤ := by
+  let s : J → Γ((𝟙_ (InvertibleSheaf S)).obj, ⊤) := fun j ↦ if j = i then (1 : Γ(S, ⊤)) else 0
+  refine top_unique (le_trans ?_ (le_iSup (fun j ↦
+    (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus (s j)) i))
+  exact ((nonvanishingLocus_indicator S i i).trans (ite_eq_left rfl)).ge
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
 namespace AlgebraicGeometry.Proj
 
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.InvertibleSheaf
@@ -79,26 +105,6 @@ private theorem eq_single (i : J) [DecidableEq J] (g : X ⟶ Proj 𝒜)
     · next hj => exact (congrArg (e.inv.app ⊤) (hz j hj)).trans (map_zero _)
   -- Here e.symm has the module pullback as domain by the same unfolding of L.
   exact ⟨_, (𝟙_ (InvertibleSheaf X)).eq_projectiveMap_of_pullback _ c g h e.symm he⟩
-
-private theorem nonvanishingLocus_indicator (S : Scheme.{u}) [DecidableEq J] (i j : J) :
-    (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus
-      (if j = i then (1 : Γ(S, ⊤)) else 0) = if j = i then ⊤ else ⊥ := by
-  -- ObjectProperty.tensorUnit_obj identifies the unit bundle with the structure sheaf.
-  by_cases h : j = i
-  · erw [ite_eq_left h, ite_eq_left h]
-    exact (Scheme.Modules.nonvanishingLocus_unit (1 : Γ(S, ⊤))).trans
-      (S.basicOpen_of_isUnit isUnit_one)
-  · erw [ite_eq_right h, ite_eq_right h]
-    exact Scheme.Modules.nonvanishingLocus_zero _
-
-/-- The indicator sections of the unit bundle cover the base. -/
-theorem iSup_nonvanishingLocus_indicator_eq_top (S : Scheme.{u}) [DecidableEq J] (i : J) :
-    ⨆ j, (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus
-      (if j = i then (1 : Γ(S, ⊤)) else 0) = ⊤ := by
-  let s : J → Γ((𝟙_ (InvertibleSheaf S)).obj, ⊤) := fun j ↦ if j = i then (1 : Γ(S, ⊤)) else 0
-  refine top_unique (le_trans ?_ (le_iSup (fun j ↦
-    (𝟙_ (InvertibleSheaf S)).obj.nonvanishingLocus (s j)) i))
-  exact ((nonvanishingLocus_indicator S i i).trans (ite_eq_left rfl)).ge
 
 /-- The section of projective space with coordinate `i` equal to one and all others zero. -/
 noncomputable def coordinatePoint (i : J) : Spec (.of R) ⟶ Proj 𝒜 := by

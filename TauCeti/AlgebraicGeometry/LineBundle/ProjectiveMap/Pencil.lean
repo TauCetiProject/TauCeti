@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.CoordinatePoint
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Coordinate.Point
 
 /-!
 # Pencils of sections of a line bundle
@@ -39,14 +39,6 @@ theorem iSup_nonvanishingLocus_pair_eq_top :
   · simpa [s] using le_iSup (fun j ↦ L.obj.nonvanishingLocus (s j)) (ULift.up 1)
 
 variable {R : Type u} [CommRing R] (f : X ⟶ Spec (.of R))
-
-/-- The pencil determined by two generating sections is a morphism over the base. -/
-@[reassoc]
-theorem projectiveMap_pair_toSpecCoeff :
-    L.projectiveMap (fun j : ULift.{u} (Fin 2) ↦ ![u, z] j.down)
-      ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom (L.iSup_nonvanishingLocus_pair_eq_top hz) ≫
-        Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R) = f :=
-  L.projectiveMap_appTop_toSpecCoeff _ _ f
 
 /-- The fibre of the pencil over `[0:1]` is the zero scheme of the first section. -/
 theorem comap_ker_coordinatePoint_one_projectiveMap_pair :
