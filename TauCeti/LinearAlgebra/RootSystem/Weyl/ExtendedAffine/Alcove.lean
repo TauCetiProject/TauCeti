@@ -46,6 +46,9 @@ isomorphism `Ω ≃ P∨ / Q∨` (`RootPairing.fundamentalAlcoveStabilizerEquivQ
 
 ## Main results
 
+* `RootPairing.exists_forall_root'_apply_neg_mem_Ioo_of_mem_extendedAffineWeylGroup`: on the image
+  of `-A` under an element of `W_ext`, a root takes its values strictly between two consecutive
+  integers.
 * `RootPairing.mem_fundamentalAlcoveStabilizer_iff_apply_mem`: an element of `W_ext` stabilizes
   the fundamental alcove as soon as it carries one point of it into it.
 * `RootPairing.exists_mem_affineWeylGroup_mul_mem_fundamentalAlcoveStabilizer`: every element of
@@ -184,6 +187,28 @@ theorem apply_mem_fundamentalAlcove_of_mem_extendedAffineWeylGroup {f : N ≃ᵃ
   exact (mem_fundamentalAlcove_iff_of_mem hfx).mpr fun j k ↦
     ⟨P.intCast_lt_root'_apply_iff_of_mem_extendedAffineWeylGroup hf (fun j k ↦ (hy' j k).1) j k,
       P.root'_apply_ne_intCast_of_mem_extendedAffineWeylGroup hf (fun j k ↦ (hy' j k).2) j k⟩
+
+/-- **On the image `f(-A)` under an element `f` of the extended affine Weyl group, where `A` is the
+fundamental alcove, a root takes its values strictly between two consecutive integers `-m` and
+`1 - m`.** -/
+theorem exists_forall_root'_apply_neg_mem_Ioo_of_mem_extendedAffineWeylGroup {f : N ≃ᵃ[R] N}
+    (hf : f ∈ P.extendedAffineWeylGroup) (i : ι) :
+    ∃ m : ℤ, ∀ x ∈ fundamentalAlcove P b, P.root' i (f (-x)) ∈ Ioo (-m : R) (1 - m) := by
+  obtain ⟨j, n, hj⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_extendedAffineWeylGroup hf i
+  obtain ⟨l, hl⟩ := exists_intCast_lt_root'_lt (P := P) (b := b) j
+  refine ⟨l + 1 - n, fun x hx ↦ ?_⟩
+  obtain ⟨h₁, h₂⟩ := hl x hx
+  rw [hj, map_neg]
+  push_cast
+  constructor <;> linarith
+
+/-- An element of the extended affine Weyl group carries `-A`, where `A` is the fundamental alcove,
+off all affine root hyperplanes `α = k` with `k ∈ ℤ`. -/
+theorem root'_apply_neg_ne_intCast_of_mem_extendedAffineWeylGroup {f : N ≃ᵃ[R] N}
+    (hf : f ∈ P.extendedAffineWeylGroup) {x : N} (hx : x ∈ fundamentalAlcove P b) (i : ι) (k : ℤ) :
+    P.root' i (f (-x)) ≠ k :=
+  P.root'_apply_ne_intCast_of_mem_extendedAffineWeylGroup hf (fun j l h ↦
+    root'_ne_intCast_of_mem_fundamentalAlcove hx j (-l) (by simp [← h])) i k
 
 /-- **An element of the extended affine Weyl group stabilizes the fundamental alcove as soon as it
 carries one point of the alcove into the alcove.** -/
