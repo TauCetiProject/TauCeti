@@ -46,7 +46,8 @@ Without any support condition, the estimate is additive in `f` (`TauCeti.isEstim
 has mean absolute value at most `∫ |f| dp` (`TauCeti.integral_abs_isEstimator_le`). The logarithm
 of the weight is the log-likelihood ratio `llr p q` (`TauCeti.log_isWeight_eq_llr`). For a finite
 proposal with `log w ∈ L¹(q)`, the logarithm of the estimate of the constant `1`, the average
-weight, is integrable (`TauCeti.integrable_log_isEstimator_one`). Scaling a
+weight, is integrable (`TauCeti.integrable_log_isEstimator_one`); the average weight is positive
+where the weights are (`TauCeti.isEstimator_one_pos`). Scaling a
 finite target by `c ≠ ∞` scales the weight by `c`, almost everywhere for `q`
 (`TauCeti.isWeight_smul_left_ae_eq`), and the weight of a σ-finite measure against itself is `1`
 almost everywhere (`TauCeti.isWeight_self_ae_eq`). The weight against the normalized target
@@ -204,6 +205,14 @@ theorem isEstimator_zero (p q : Measure α) (f : α → ℝ) (X : ℕ → Ω →
 theorem isEstimator_one (p q : Measure α) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :
     isEstimator p q (fun _ ↦ 1) X n ω = (n : ℝ)⁻¹ * ∑ i ∈ range n, isWeight p q (X i ω) := by
   simp only [isEstimator_def, one_mul]
+
+/-- The average of `n ≥ 1` importance weights is positive where the weights of the first `n`
+samples are. -/
+theorem isEstimator_one_pos {X : ℕ → Ω → α} {n : ℕ} (hn : 1 ≤ n) {ω : Ω}
+    (h : ∀ i ∈ range n, 0 < isWeight p q (X i ω)) :
+    0 < isEstimator p q (fun _ ↦ 1) X n ω := by
+  rw [isEstimator_one]
+  exact mul_pos (inv_pos.2 (Nat.cast_pos.2 hn)) (sum_pos h (nonempty_range_iff.2 (by omega)))
 
 /-- The importance sampling estimate is additive in the integrand. -/
 theorem isEstimator_add (p q : Measure α) (f g : α → ℝ) (X : ℕ → Ω → α) (n : ℕ) (ω : Ω) :

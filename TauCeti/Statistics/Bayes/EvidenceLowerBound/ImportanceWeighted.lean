@@ -147,7 +147,7 @@ private theorem iwElbo_lt_iwElbo_succ [SigmaFinite p] (hqp : q ≪ p)
   · refine pos_iff_ne_zero.2 fun h0 ↦ infinitePi_setOf_apply_ne_apply_ne_zero
       (measurable_isWeight p q) hw (show 0 ≠ k by omega) (measure_mono_null_ae ?_ h0)
     filter_upwards [ae_forall_isWeight_pos hqp hX] with ω hω hne
-    exact (sub_pos.2 (inv_mul_sum_log_isEstimator_swap_lt hk hω hne)).ne'
+    exact (sub_pos.2 (inv_mul_sum_log_isEstimator_swap_lt hk hω (by simp) (by simp) hne)).ne'
 
 /-- **The importance-weighted bounds increase strictly when the weight is not constant.** For a
 σ-finite `p` and a probability measure `q ≪ p` with `log (dp/dq)` integrable under `q`, if the
