@@ -42,6 +42,8 @@ theorem, stated here with its converse and for arbitrary real labels.
   solution has a multiplier vector; it follows from the Karush–Kuhn–Tucker conditions, which hold
   since the constraints are affine.
 * `TauCeti.isHardMarginSolution_iff_exists_isMarginMultiplier`: the two together.
+* `TauCeti.IsHardMarginSolution.comp`: a solution stays a solution when points off its margin
+  are discarded.
 
 ## References
 
@@ -231,11 +233,38 @@ theorem IsHardMarginSolution.exists_isMarginMultiplier {x : ι → E} {y : ι �
     rw [hS, real_inner_smul_left]
     linarith
 
+/-- **Restricting a multiplier vector.** A multiplier vector of `p` that vanishes off the range of
+an injective reindexing `e` restricts to a multiplier vector of `p` for the subfamily `x ∘ e`,
+`y ∘ e`. -/
+theorem IsMarginMultiplier.comp {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {α : ι → ℝ}
+    (hα : IsMarginMultiplier x y p α) {κ : Type*} [Fintype κ] {e : κ → ι}
+    (he : Function.Injective e) (hαe : ∀ i ∉ Set.range e, α i = 0) :
+    IsMarginMultiplier (x ∘ e) (y ∘ e) p (α ∘ e) := by
+  obtain ⟨hα₀, hαm, hαy, hw⟩ := hα
+  refine ⟨fun k ↦ hα₀ (e k), fun k hk ↦ by simpa using hαm (e k) hk, ?_, ?_⟩
+  · rw [← hαy]
+    exact Fintype.sum_of_injective e he _ _ (fun i hi ↦ by simp [hαe i hi]) fun _ ↦ rfl
+  · rw [hw]
+    exact (Fintype.sum_of_injective e he _ _ (fun i hi ↦ by simp [hαe i hi]) fun _ ↦ rfl).symm
+
 /-- **The support-vector theorem and its converse.** A feasible pair solves the hard-margin
 problem exactly when it has a multiplier vector. The labels are arbitrary real numbers. -/
 theorem isHardMarginSolution_iff_exists_isMarginMultiplier (x : ι → E) (y : ι → ℝ)
     {p : E × ℝ} (hp : p ∈ hardFeasible x y) :
     IsHardMarginSolution x y p ↔ ∃ α, IsMarginMultiplier x y p α :=
   ⟨fun h ↦ h.exists_isMarginMultiplier, fun ⟨_, hα⟩ ↦ hα.isHardMarginSolution hp⟩
+
+/-- **Discarding points off the margin.** If `p` solves the hard-margin problem for the family
+`x`, `y`, it also solves it for every subfamily `x ∘ e`, `y ∘ e`, `e` injective, that keeps the
+margin of `p`. The labels are arbitrary real numbers. -/
+theorem IsHardMarginSolution.comp {x : ι → E} {y : ι → ℝ} {p : E × ℝ}
+    (hp : IsHardMarginSolution x y p) {κ : Type*} {e : κ → ι}
+    (he : Function.Injective e) (hm : ∀ i ∈ marginSet x y p, i ∈ Set.range e) :
+    IsHardMarginSolution (x ∘ e) (y ∘ e) p := by
+  have : Fintype κ := have := Finite.of_injective e he; Fintype.ofFinite κ
+  obtain ⟨α, hα⟩ := hp.exists_isMarginMultiplier
+  refine (hα.comp he fun i hi ↦ ?_).isHardMarginSolution fun k ↦ hp.1 (e k)
+  by_contra h
+  exact hi (hm i (hα.2.1 i h))
 
 end TauCeti
