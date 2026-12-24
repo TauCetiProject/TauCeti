@@ -137,7 +137,7 @@ example (hdeg : Continuous deg) (hq : (q : E) ≠ 0) (hq₁ : 1 < q) {Φ : W}
     by_cases hi : i < -1 <;> simp [Fil, hi]
   have ha : Fil (-2) = ⊥ := by simp [Fil]
   have hb : Fil (-1) = ⊤ := by simp [Fil]
-  let e := D.gradedPieceIso (fun w ↦ hstab (D.r w)) (hstab D.N) ha hb
+  let e := D.gradedPieceIsoOfEqBotOfEqTop (fun w ↦ hstab (D.r w)) (hstab D.N) ha hb
   have h (i : ℤ) : (D.gradedPiece Fil (fun w ↦ hstab (D.r w)) (hstab D.N) i).IsPure i := by
     by_cases hi : i = -1
     · subst hi

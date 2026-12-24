@@ -413,7 +413,7 @@ to an injective map of the value modules, the second condition follows from the 
 def symplecticNormalCongr (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[K] V') = W')
     (hWB : (W.orthogonalBilin B).map (e : V →ₗ[K] V') = W'.orthogonalBilin B') :
     SymplecticNormal B W ≃ₗ[K] SymplecticNormal B' W' :=
-  Submodule.Quotient.equiv _ _ (e.ofSubmodules _ _ hWB) (e.map_comap_subtype_ofSubmodules hWB hW)
+  Submodule.Subquotient.congr e hWB hW
 
 /-- The induced map of symplectic normal spaces is `[u] ↦ [e u]`. -/
 @[simp]
@@ -422,7 +422,7 @@ theorem symplecticNormalCongr_mk (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[
     (u : W.orthogonalBilin B) :
     symplecticNormalCongr B B' e hW hWB (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk ⟨e u, hWB ▸ Submodule.mem_map_of_mem u.property⟩ :=
-  (rfl)
+  Submodule.Subquotient.congr_mk e hWB hW u
 
 /-- The induced map of symplectic normal spaces carries the image of `L` to the image of `e L`. -/
 theorem map_symplecticNormalSubmodule (e : V ≃ₗ[K] V') (hW : W.map (e : V →ₗ[K] V') = W')
@@ -434,6 +434,7 @@ theorem map_symplecticNormalSubmodule (e : V ≃ₗ[K] V') (hW : W.map (e : V �
   constructor
   · rintro ⟨_, hy, rfl⟩
     obtain ⟨u, hu, rfl⟩ := mem_symplecticNormalSubmodule.mp hy
+    rw [LinearEquiv.coe_toLinearMap, symplecticNormalCongr_mk]
     exact mk_mem_symplecticNormalSubmodule (Submodule.mem_map_of_mem hu)
   · intro hx
     obtain ⟨u', hu', rfl⟩ := mem_symplecticNormalSubmodule.mp hx
@@ -468,10 +469,8 @@ theorem IsRefl.symplecticNormalForm_symplecticNormalCongr (hB : B.IsRefl) (hB' :
 @[simp]
 theorem symplecticNormalCongr_refl (hW : W.map (LinearEquiv.refl K V : V →ₗ[K] V) = W)
     (hWB : (W.orthogonalBilin B).map (LinearEquiv.refl K V : V →ₗ[K] V) = W.orthogonalBilin B) :
-    symplecticNormalCongr B B (LinearEquiv.refl K V) hW hWB = LinearEquiv.refl K _ := by
-  ext x
-  induction x using Submodule.Quotient.induction_on with
-  | H u => simp
+    symplecticNormalCongr B B (LinearEquiv.refl K V) hW hWB = LinearEquiv.refl K _ :=
+  Submodule.Subquotient.congr_refl hWB hW
 
 /-- The map of symplectic normal spaces induced by a composite is the composite of the induced
 maps. -/
@@ -484,10 +483,8 @@ theorem symplecticNormalCongr_trans {e : V ≃ₗ[K] V'} {e' : V' ≃ₗ[K] V''}
     (hWB'' : (W.orthogonalBilin B).map ((e.trans e' : V ≃ₗ[K] V'') : V →ₗ[K] V'') =
       W''.orthogonalBilin B'') :
     symplecticNormalCongr B B'' (e.trans e') hW'' hWB'' =
-      (symplecticNormalCongr B B' e hW hWB).trans (symplecticNormalCongr B' B'' e' hW' hWB') := by
-  ext x
-  induction x using Submodule.Quotient.induction_on with
-  | H u => simp
+      (symplecticNormalCongr B B' e hW hWB).trans (symplecticNormalCongr B' B'' e' hW' hWB') :=
+  Submodule.Subquotient.congr_trans e hWB hW e' hWB' hW'
 
 /-- The map of symplectic normal spaces induced by an inverse is the inverse of the induced
 map. -/
@@ -495,14 +492,8 @@ theorem symplecticNormalCongr_symm {e : V ≃ₗ[K] V'} (hW : W.map (e : V →�
     (hWB : (W.orthogonalBilin B).map (e : V →ₗ[K] V') = W'.orthogonalBilin B')
     (hW' : W'.map (e.symm : V' →ₗ[K] V) = W)
     (hWB' : (W'.orthogonalBilin B').map (e.symm : V' →ₗ[K] V) = W.orthogonalBilin B) :
-    symplecticNormalCongr B' B e.symm hW' hWB' = (symplecticNormalCongr B B' e hW hWB).symm := by
-  ext x
-  induction x using Submodule.Quotient.induction_on with
-  | H v =>
-    rw [LinearEquiv.eq_symm_apply, symplecticNormalCongr_mk, symplecticNormalCongr_mk]
-    congr 1
-    ext
-    simp
+    symplecticNormalCongr B' B e.symm hW' hWB' = (symplecticNormalCongr B B' e hW hWB).symm :=
+  (Submodule.Subquotient.congr_symm e hWB hW).symm
 
 end Congr
 
