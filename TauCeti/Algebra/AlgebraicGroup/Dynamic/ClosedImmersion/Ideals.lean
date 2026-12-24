@@ -118,13 +118,9 @@ theorem parabolicDefiningHopfIdeal_parabolicCocharacter (l : H →ₐc[R] Lauren
   have hs : Function.Surjective
       (Bialgebra.Quotient.mkBialgHom (R := R) (parabolicDefiningHopfIdeal l).toIdeal) :=
     Bialgebra.Quotient.mkBialgHom_surjective _
-  refine le_bot_iff.mp fun x hx ↦ ?_
-  rw [parabolicDefiningHopfIdeal_eq_map_of_surjective _ hs, parabolicCocharacter_comp_mkBialgHom,
-    HopfIdeal.mem_map_iff_of_surjective hs] at hx
-  obtain ⟨h, hh, rfl⟩ := hx
-  apply HopfIdeal.mem_bot.mpr
-  rw [Bialgebra.Quotient.mkBialgHom_apply]
-  exact Ideal.Quotient.eq_zero_iff_mem.mpr hh
+  rw [parabolicDefiningHopfIdeal_eq_map_of_surjective _ hs,
+    parabolicCocharacter_comp_mkBialgHom, HopfIdeal.map_eq_bot_iff_le_ker _ _ hs,
+    HopfIdeal.kerOfSurjective_mkBialgHom]
 
 /-- A function on `P(λ)` lies in the defining ideal of the dynamic Levi of the restricted
 cocharacter exactly when it vanishes on the ambient dynamic Levi `Z(λ)`. -/

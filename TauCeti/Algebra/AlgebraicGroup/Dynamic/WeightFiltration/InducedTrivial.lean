@@ -16,7 +16,8 @@ import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.TensorProduct
 # Weights of a cocharacter on the functions on `P(λ)/Z(λ)`
 
 Let `λ` be a cocharacter of an affine group `G` over a commutative ring `R`, with dynamic parabolic
-`P(λ)` and dynamic Levi `Z(λ)`. Suppose that `G = P(λ)`, which is the case for the dynamic parabolic
+`P(λ)` and dynamic Levi `Z(λ)`, and assume its coordinate algebra `H` is flat over `R`.
+Suppose that `G = P(λ)`, which is the case for the dynamic parabolic
 of a cocharacter of a larger group. The comodule `O(G/Z(λ))` of functions on `G` which are invariant
 under left translation by `Z(λ)` is the comodule induced from the trivial representation of
 `Z(λ)`. The limit `lim λ(t) g λ(t)⁻¹` as `t → 0` exists for every point `g` of `G`, so conjugation
@@ -24,19 +25,20 @@ by `λ` has only nonnegative coefficients. A left invariant function of weight `
 translation is multiplied by `t⁻ⁿ` under conjugation by `λ(t)`. This file deduces that `O(G/Z(λ))`
 has no positive weights, and that its functions of weight zero are the constants.
 
-It follows that if every weight of a representation `M` is at most `a`, then the vectors of
+It follows that if `M` is flat over `R` and every weight of `M` is at most `a`, then the vectors of
 `M ⊗ O(G/Z(λ))` of weight at least `a` lie in the image of the embedding `m ↦ m ⊗ 1`.
 
-The statements are for a morphism `f : H → D` of bialgebras whose kernel lies in the ideal of the
-dynamic Levi, that is, for a subgroup of `G` which contains `Z(λ)`.
+The statements use `inducedTrivial f` for any bialgebra morphism `f : H → D` whose kernel lies
+in the defining ideal of the dynamic Levi. When `f` describes a subgroup inclusion, this condition
+says that the subgroup contains `Z(λ)`. For restriction to the Levi itself, `inducedTrivial f`
+is the comodule of functions on `G/Z(λ)`.
 
 ## Main results
 
-* `BialgHom.weightFiltration_inducedTrivial_eq_bot`: `O(G/Z(λ))` has no positive weights.
-* `BialgHom.weightFiltration_inducedTrivial_zero`: the functions of nonnegative weight on
-  `G/Z(λ)` are the constants.
-* `BialgHom.weightFiltration_tensor_inducedTrivial_le_range`: the vectors of highest weight in
-  `M ⊗ O(G/Z(λ))` come from `M`.
+* `BialgHom.weightFiltration_inducedTrivial_eq_bot`: `inducedTrivial f` has no positive weights.
+* `BialgHom.weightFiltration_inducedTrivial_zero`: its vectors of nonnegative weight are constants.
+* `BialgHom.weightFiltration_tensor_inducedTrivial_le_range`: for `M` flat over `R`, the vectors
+  of highest weight in `M ⊗ inducedTrivial f` come from `M`.
 
 ## References
 
@@ -59,7 +61,8 @@ variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [Module.Flat
   (l : H →ₐc[R] LaurentPolynomial R) {D : Type w} [Semiring D] [Bialgebra R D]
   (f : H →ₐc[R] D)
 
-/-- A vector of nonnegative weight `n` in `O(G/Z(λ))` is constant, and it is zero if `n > 0`. -/
+/-- A vector of nonnegative weight `n` in `inducedTrivial f` is constant, and it is zero if
+`n > 0`, under the parabolic and kernel conditions below. -/
 private theorem eq_of_mem_cocharacterWeightSpace_inducedTrivial
     (hP : parabolicDefiningHopfIdeal l = ⊥)
     (hf : ∀ h, f h = 0 → h ∈ leviDefiningHopfIdeal l) {n : ℤ} (hn : 0 ≤ n)
@@ -108,9 +111,9 @@ private theorem eq_of_mem_cocharacterWeightSpace_inducedTrivial
         TensorProduct.tmul_zero, ZeroMemClass.coe_zero])
     exact ⟨fun _ ↦ this, 0, by rw [map_zero, this]⟩
 
-/-- **The functions on `P(λ)/Z(λ)` have no positive weights.** If `P(λ)` is the whole group and the
-subgroup defined by `f` contains the dynamic Levi `Z(λ)`, then every weight of `λ` on the comodule
-induced from the trivial representation of that subgroup is at most `0`. -/
+/-- If `P(λ)` is the whole group and `ker f` lies in the defining ideal of `Z(λ)`, then
+`inducedTrivial f` has no positive weights. The coordinate algebra `H` is assumed flat over `R`.
+For restriction to the Levi this applies to the functions on `P(λ)/Z(λ)`. -/
 theorem weightFiltration_inducedTrivial_eq_bot (hP : parabolicDefiningHopfIdeal l = ⊥)
     (hf : ∀ h, f h = 0 → h ∈ leviDefiningHopfIdeal l) {a : ℤ} (ha : 0 < a) :
     l.weightFiltration (inducedTrivial f) a = ⊥ := by
@@ -119,8 +122,9 @@ theorem weightFiltration_inducedTrivial_eq_bot (hP : parabolicDefiningHopfIdeal 
     (l.eq_of_mem_cocharacterWeightSpace_inducedTrivial f hP hf (ha.le.trans hn) ht).1
       (ha.trans_le hn)
 
-/-- **The functions of nonnegative weight on `P(λ)/Z(λ)` are the constants.** Here `P(λ)` is the
-whole group and the subgroup defined by `f` contains the dynamic Levi `Z(λ)`. -/
+/-- If `P(λ)` is the whole group and `ker f` lies in the defining ideal of `Z(λ)`, then the
+vectors of nonnegative weight in `inducedTrivial f` are the constants. The coordinate algebra
+`H` is assumed flat over `R`. -/
 theorem weightFiltration_inducedTrivial_zero (hP : parabolicDefiningHopfIdeal l = ⊥)
     (hf : ∀ h, f h = 0 → h ∈ leviDefiningHopfIdeal l) :
     l.weightFiltration (inducedTrivial f) 0 =
@@ -136,8 +140,10 @@ theorem weightFiltration_inducedTrivial_zero (hP : parabolicDefiningHopfIdeal l 
 
 attribute [local instance] Comodule.tensor
 
-/-- If every weight of `M` is at most `a`, then every vector of `M ⊗ O(P(λ)/Z(λ))` in the step `Fᵃ`
-is of the form `m ⊗ 1`. The embedding `m ↦ m ⊗ 1` is written here as the morphism that corresponds
+/-- Assume `H` and `M` are flat over `R`, `P(λ)` is the whole group, and `ker f` lies in the
+defining ideal of `Z(λ)`. If every weight of `M` is at most `a`, then every vector of
+`M ⊗ inducedTrivial f` in the step `Fᵃ` is of the form `m ⊗ 1`.
+The embedding `m ↦ m ⊗ 1` is written here as the morphism that corresponds
 to the identity of `M` under Frobenius reciprocity; see
 `TauCeti.Comodule.tensorInducedTrivialLift_id_apply`. -/
 theorem weightFiltration_tensor_inducedTrivial_le_range (hP : parabolicDefiningHopfIdeal l = ⊥)

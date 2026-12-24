@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
 # Dynamic subgroups and the weight filtration of a representation
@@ -121,8 +122,8 @@ theorem conjugationCoeff_of_mem_cocharacterWeightSpace_self
     ← LinearMap.rTensor_def, LinearMap.rTensor_comp_apply, hinv]
   simp only [LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.lid_tmul]
-  simp only [AddMonoidAlgebra.coeffLinearEquiv_apply, AddMonoidAlgebra.one_def,
-    AddMonoidAlgebra.coeff_single, FunLike.evalLinearMap_apply, Finsupp.single_apply]
+  simp only [AddMonoidAlgebra.coeffLinearEquiv_apply, FunLike.evalLinearMap_apply,
+    LaurentPolynomial.coeff_one]
   split_ifs <;> simp_all
 
 variable {N : Type*} [AddCommMonoid N] [Module R N]

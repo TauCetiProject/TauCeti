@@ -36,8 +36,8 @@ groups `H → G` with `H` linearly reductive this says that `Ind_H^G` is exact a
   preserves epimorphisms and is therefore exact by its adjunction.
 * `CoalgHom.injective_inducedFunctor_obj_of_isLinearlyReductive`: induced comodules are
   injective.
-* `BialgHom.injective_tensor_inducedTrivial`: tensoring with the functions on the quotient by
-  a linearly reductive subgroup gives an injective comodule.
+* `BialgHom.injective_tensor_inducedTrivial`: tensoring with `inducedTrivial f` for a linearly
+  reductive target gives an injective comodule.
 * `CoalgHom.isZero_cohomology_succ_inducedFunctor_obj_of_isLinearlyReductive`:
   induced comodules are acyclic.
 
@@ -102,13 +102,13 @@ namespace BialgHom
 
 open TauCeti.Comodule
 
-attribute [local instance] Comodule.tensor
+attribute [local instance] Comodule.tensor Module.Flat.of_isSemisimpleRing
 
-variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
+variable {k H : Type u} [Field k] [Semiring H] [HopfAlgebra k H]
 
-/-- If the subgroup defined by `f` is linearly reductive, then the tensor product of any comodule
-with the functions on the quotient by that subgroup is injective. By the tensor identity it is
-induced from the subgroup. -/
+/-- If the target bialgebra of `f` is linearly reductive as a coalgebra, then tensoring any
+comodule with `inducedTrivial f` gives an injective comodule, by the tensor identity.
+When `f` describes a subgroup inclusion, this is tensoring with functions on the quotient. -/
 theorem injective_tensor_inducedTrivial {D : Type v} [Semiring D] [Bialgebra k D]
     (f : H →ₐc[k] D) (hD : Coalgebra.IsLinearlyReductive.{u, v, u} k D)
     (M : ComoduleCat.{u, u, max u w} k H) :

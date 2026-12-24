@@ -70,9 +70,10 @@ variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   (l : H →ₐc[k] LaurentPolynomial k)
 
 /-- **Vanishing of cohomology by weights.** Let `G` be an affine group which is equal to the dynamic
-parabolic `P(λ)` of a cocharacter `λ`. Suppose that the subgroup defined by `f` is linearly
-reductive and contains the dynamic Levi `Z(λ)`. If every weight of `λ` on `M` is less than `n`, then
-`Hⁿ(G, M) = 0`. -/
+parabolic `P(λ)` of a cocharacter `λ`. Let `f : H → D` have linearly reductive target coalgebra
+and kernel contained in the defining ideal of `Z(λ)`. If every weight of `λ` on `M` is less than
+`n`, then `Hⁿ(G, M) = 0`. When `f` describes a subgroup inclusion, the kernel condition says that
+the subgroup contains `Z(λ)`. -/
 theorem isZero_cohomology_of_weightFiltration_eq_bot
     (hP : parabolicDefiningHopfIdeal l = ⊥) {D : Type v} [Semiring D] [Bialgebra k D]
     (f : H →ₐc[k] D) (hf : ∀ h, f h = 0 → h ∈ leviDefiningHopfIdeal l)

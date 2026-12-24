@@ -110,8 +110,8 @@ theorem _root_.LinearMap.mem_leftSemiInvariants {f : C →ₗ[R] D} {h : D} {c :
   rw [LinearMap.leftSemiInvariants, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
   simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
 
-/-- Left semi-invariance descends to a linear map with larger kernel: if the left coaction
-through `f` on `c` equals `f c₀ ⊗ c`, then the coaction through `g` equals `g c₀ ⊗ c`. -/
+/-- Left semi-invariance descends to a linear map with larger kernel: if
+`(f ⊗ id) Δ(c) = f c₀ ⊗ c`, then `(g ⊗ id) Δ(c) = g c₀ ⊗ c`. -/
 theorem _root_.LinearMap.leftSemiInvariants_le_of_ker_le
     {E : Type*} [AddCommMonoid E] [Module R E] (f : C →ₗ[R] D) (g : C →ₗ[R] E)
     (hfg : LinearMap.ker f ≤ LinearMap.ker g) {c₀ : C} :

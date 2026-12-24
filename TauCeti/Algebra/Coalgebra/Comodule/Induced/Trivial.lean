@@ -266,6 +266,8 @@ theorem eq_tensorInducedTrivialLift_iff
 
 /-- The morphism `M → M ⊗ O(G/H)` which corresponds to the identity of `M` sends `m` to `m ⊗ 1`,
 where `1` is the constant function. -/
+-- Simplify before `ComoduleCat.ofHom_id` rewrites the identity in categorical form.
+@[simp↓]
 theorem tensorInducedTrivialLift_id_apply (m : M) :
     letI := Corestrict (M := M) f.toCoalgHom
     letI : Comodule R C R := trivial
