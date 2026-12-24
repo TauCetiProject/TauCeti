@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.MainPair
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Exchange.LValueProd
 
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
-
 /-!
 # `Γ_j` of a twist as a squared product of ratios
 
@@ -25,8 +23,6 @@ a ramified pair, and there are `7 (m / 2) + m + m / 2 = 5 m` of them.
 
 ## Main results
 
-* `AdmissibleData.isRamified_of_hasWeightTamePart_zpow`: a critical pair with tame part `ω ^ n`,
-  `n ∈ ℤ`, `q₂ ∤ |n|`, is ramified.
 * `AdmissibleData.isMainPair_mainExchangePair`: for `1 ≤ j ≤ m`, `p_*` is a main pair for `j`.
 * `AdmissibleData.exists_exchangeLValueProd_eq_mul_prod_ratio_sq`: there are `e ≥ 0`, main pairs
   `(p_a)_{a ∈ A}` for `j` with `2 #A = k`, and ramified pairs `(q_b)_{b ∈ B}` with signs `s_b`
@@ -58,21 +54,6 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 local notation "s" => 22 * D.e
 
 local notation "E" => P.hostField (22 * D.e)
-
-variable {D} in
-/-- A critical pair whose character has tame part `ω ^ n` for an integer `n` with `q₂ ∤ |n|` is
-ramified. -/
-theorem isRamified_of_hasWeightTamePart_zpow {t B : ℕ}
-    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {c : InfinitePlace E → ℕ}
-    {n : ℤ} (hn : ¬ P.q₂ s ∣ n.natAbs)
-    (h : (P.hostCMType s).HasWeightTamePart (fun w ↦ -(c w : ℤ))
-      (fun w : D.auxiliaryPrimePlaces ↦ D.completedAuxiliaryResidueChar w ^ n) p.character) :
-    p.IsRamified := by
-  obtain rfl := p.negWeight_eq_of_hasWeightTamePart h
-  refine p.isRamified_iff.2
-    ⟨fun w hw ↦ D.conjPlace_notMem_auxiliaryPrimePlaces hw, _, h, fun w ↦ ?_⟩
-  have h_ne := (D.completedAuxiliaryResidueChar_pow_ne_one_iff w n.natAbs).2 ⟨w.property, hn⟩
-  rcases Int.natAbs_eq n with h_eq | h_eq <;> rw [h_eq] <;> simpa using h_ne
 
 variable (W : WeilData (P.hostCMType (22 * D.e)))
   {ϖ : ∀ v : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))),
@@ -106,35 +87,6 @@ theorem isMainPair_mainExchangePair {j : ℕ} (hj₁ : 1 ≤ j) (hj : j ≤ 2 ^ 
     generalize 3 ^ D.e' = r at *
     omega
 
-/-- The pair `p` lowered to the point `y` when `1 ≤ y ≤ z`, and `p` otherwise. -/
-private def atPoint {K : Type} [Field K] [NumberField K] [IsCMField K] {Φ : CMType K}
-    {Q : Finset (HeightOneSpectrum (𝓞 K))} {t B : ℕ} (p : CriticalPair Φ Q t B) (y : ℕ) :
-    CriticalPair Φ Q t B :=
-  if h : 0 < y ∧ y ≤ p.point then p.lowerPoint y h.1 h.2 else p
-
-private theorem isRamified_atPoint {K : Type} [Field K] [NumberField K] [IsCMField K]
-    {Φ : CMType K} {Q : Finset (HeightOneSpectrum (𝓞 K))} {t B : ℕ} {p : CriticalPair Φ Q t B}
-    (hp : p.IsRamified) (y : ℕ) : (atPoint p y).IsRamified := by
-  unfold atPoint
-  split_ifs
-  exacts [(CriticalPair.isRamified_lowerPoint _ _ _ _).2 hp, hp]
-
-/-- The ratio product of `p = (ν, z)` at `ϑ ^ σ` is the product of the ratios of `(ν, y)` at `ϑ`
-and `σ`, `1 ≤ y ≤ z`. -/
-private theorem normOnePartialLRatioProd_zpow_eq_prod {K : Type} [Field K] [NumberField K]
-    [IsCMField K] {Φ : CMType K} {Q T : Finset (HeightOneSpectrum (𝓞 K))} {t B : ℕ}
-    (ϖ : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ) (p : CriticalPair Φ Q t B)
-    (ϑ : NormOneTameCharacter (maximalRealSubfield K) K T) (σ : ℤ) :
-    normOnePartialLRatioProd p.automorphicCharacter ϖ Q (ϑ.automorphicCharacter ^ σ) T p.point =
-      ∏ y ∈ Ioc 0 p.point, (atPoint p y).ratio ϖ ϑ σ := by
-  rw [normOnePartialLRatioProd_def, ← Icc_add_one_left_eq_Ioc, zero_add]
-  refine prod_congr rfl fun y hy ↦ ?_
-  obtain ⟨hy₁, hy⟩ := mem_Icc.1 hy
-  have hy₀ : 0 < y := hy₁
-  simp only [atPoint, hy₀, hy, and_self, ↓reduceDIte]
-  rw [CriticalPair.ratio_def,
-    CriticalPair.automorphicCharacter_lowerPoint, CriticalPair.lowerPoint_point]
-
 /-- **`Γ_j(ϑ)` as a squared product of ratios.** For `1 ≤ j ≤ m` and uniformizers `ϖ` there are
 an exponent `e`, main pairs `(p_a)_{a ∈ A}` for `j` with `2 #A = k = r + 1 - m`, and ramified
 pairs `(q_b)_{b ∈ B}` with signs `s_b` and `#B = 5 m`, none depending on the twist, such that
@@ -164,7 +116,7 @@ theorem exists_exchangeLValueProd_eq_mul_prod_ratio_sq
   let bound : Option Bool → ℕ := fun i ↦ i.elim (7 * (2 ^ D.e / 2)) D.signPoint
   refine ⟨D.mainPairPoint ^ 2 + D.signPoint true ^ 2 + D.signPoint false ^ 2,
     Ioc (7 * (2 ^ D.e / 2)) D.mainPairPoint, univ.sigma fun i ↦ Ioc 0 (bound i),
-    atPoint (D.mainExchangePair W hj), fun b ↦ atPoint (pair b.1) b.2,
+    (D.mainExchangePair W hj).atPoint, fun b ↦ (pair b.1).atPoint b.2,
     fun b ↦ if b.1 = some false then -1 else 1, ?_, ?_, fun a ha ↦ ?_, fun b ↦ ?_,
     fun T ϑ hT ↦ ?_⟩
   · rw [Nat.card_Ioc, mainPairPoint_def]
@@ -177,26 +129,25 @@ theorem exists_exchangeLValueProd_eq_mul_prod_ratio_sq
     omega
   · obtain ⟨ha₁, ha₂⟩ := mem_Ioc.1 ha
     have hz : 0 < a ∧ a ≤ (D.mainExchangePair W hj).point := ⟨by omega, by simpa using ha₂⟩
-    simp only [atPoint, hz, and_self, ↓reduceDIte]
+    rw [CriticalPair.atPoint_of_le _ hz.1 hz.2]
     exact h_main.lowerPoint hz.1 hz.2 (by omega)
-  · refine isRamified_atPoint ?_ _
+  · rw [CriticalPair.isRamified_atPoint]
     have hq : 8 * 2 ^ D.e < P.q₂ s := P.eight_mul_two_pow_lt_q₂ (by omega)
     have hj' : ¬ P.q₂ s ∣ j := Nat.not_dvd_of_pos_of_lt hj₁ (by omega)
-    rcases b with ⟨_ | plus, y⟩
+    rcases b with ⟨_ | plus, y⟩ <;> dsimp only [pair, Option.elim]
     · exact h_main.isRamified
-    · change (D.signExchangePair W plus j).IsRamified
-      refine isRamified_of_hasWeightTamePart_zpow (c := fun _ ↦ D.signPoint plus)
-        (n := if plus then (j : ℤ) else -j) ?_ ?_
-      swap
-      · rw [signExchangePair_character]
-        exact D.hasWeightTamePart_zpow_mul_chiM_zpow W plus j
-      cases plus <;> simpa using hj'
-  · have h_prod
+    · refine isRamified_of_hasWeightTamePart_zpow (c := fun _ ↦ D.signPoint plus)
+        (n := if plus then (j : ℤ) else -j) (by cases plus <;> simpa using hj') ?_
+      rw [signExchangePair_character]
+      exact D.hasWeightTamePart_zpow_mul_chiM_zpow W plus j
+  · have hI (n : ℕ) : Icc 1 n = Ioc 0 n := by rw [← Icc_add_one_left_eq_Ioc, zero_add]
+    have h_prod
         (p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces (5 * 3 ^ D.e') (4 * D.b)) :
-        p.ratioProd ϖ ϑ = ∏ y ∈ Ioc 0 p.point, (atPoint p y).ratio ϖ ϑ 1 := by
-      rw [CriticalPair.ratioProd_def, ← normOnePartialLRatioProd_zpow_eq_prod, zpow_one]
-    have h_neg := normOnePartialLRatioProd_zpow_eq_prod ϖ (D.signExchangePair W false j) ϑ (-1)
-    rw [zpow_neg_one, signExchangePair_point] at h_neg
+        p.ratioProd ϖ ϑ = ∏ y ∈ Ioc 0 p.point, (p.atPoint y).ratio ϖ ϑ 1 := by
+      rw [CriticalPair.ratioProd_eq_prod_ratio, hI]
+    have h_neg :=
+      (D.signExchangePair W false j).normOnePartialLRatioProd_zpow_eq_prod_ratio ϖ ϑ (-1)
+    rw [zpow_neg_one, signExchangePair_point, hI] at h_neg
     rw [D.exchangeLValueProd_eq_mul W hϖ hj ϑ hT, h_prod, h_prod, h_neg, prod_sigma,
       Fintype.prod_option, Fintype.prod_bool, mainExchangePair_point, signExchangePair_point,
       ← prod_Ioc_consecutive _ (Nat.zero_le (7 * (2 ^ D.e / 2)))
