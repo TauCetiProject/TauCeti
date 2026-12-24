@@ -105,7 +105,7 @@ def abelianize : WordSeries ι R →ₐ[R] MvPowerSeries ι R :=
         exact TendstoCofinite.mapDomain_smul _ r (coeff · f) }
     (by
       have h : (1 : WordSeries ι R) = monomial 1 1 := by ext w; simp
-      simp [h, abelianizeFun_monomial])
+      exact (congrArg abelianizeFun h).trans <| (abelianizeFun_monomial 1 1).trans (by simp))
     abelianizeFun_mul
 
 private theorem abelianize_eq_abelianizeFun (f : WordSeries ι R) :
