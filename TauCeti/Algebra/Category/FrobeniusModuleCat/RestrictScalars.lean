@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcategory
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Transfer
+public import TauCeti.RingTheory.Trace.Dual
 
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
@@ -26,10 +28,25 @@ Extension of scalars is left adjoint to restriction (`extendRestrictScalarsAdj`)
 restriction satisfies the projection formula
 `restrictScalars N ⊗ M ≅ restrictScalars (N ⊗ extendScalars M)` (`restrictScalarsTensorIso`).
 
+Extension of scalars is also right adjoint to restriction when `S` is finite projective over `R`
+and `t : S → R` is an `R`-linear functional with perfect multiplication pairing that intertwines
+the automorphisms of `S` and `R` (`restrictExtendScalarsAdj`). The adjunction is that of modules:
+its counit `s ⊗ m ↦ t s • m` commutes with the operators exactly because `t` does. For a finite
+separable extension of fields the trace is such a functional, for any compatible automorphisms
+(`restrictExtendScalarsTraceAdj`). The composite `M → S ⊗ M → M` of the unit of the first
+adjunction and the counit of the second is then multiplication by the degree. It vanishes when the
+characteristic divides the degree, but the second adjunction exists all the same, since only the
+nondegeneracy of the trace form is used. Both adjunctions restrict to finite projective difference
+modules, which over a field are the finite-dimensional ones.
+
 This construction applies to the restriction of local systems through ramification, for
 example in Ramis, Sauloy and Zhang, *Local analytic classification of q-difference
 equations*, §2.2.2, and van der Put and Reversat, *Galois theory of q-difference equations*,
 §1.4.
+
+For isocrystals and a change of the coefficient field, restriction of scalars corresponds to the
+pushforward of vector bundles along coverings of the curve used by Fargues and Fontaine, *Courbes
+et fibrés vectoriels en théorie de Hodge p-adique*, Astérisque 406 (2018), §8.2.3.
 -/
 
 public noncomputable section
@@ -377,6 +394,220 @@ theorem restrictScalarsTensorIso_inv_apply_tmul (N : FrobeniusModuleCat (τ : S 
     restrictScalarsTensorIso, isoMk_inv_hom_f]
   exact ModuleCat.extendScalarsCompTensorLeftIso_hom_app_tmul f N.carrier M.carrier n s m
 
+/-- Extension of scalars is left adjoint to restriction of scalars on finite projective difference
+modules, when the target ring is a finite projective module over the source ring. -/
+def extendRestrictScalarsFiniteProjectiveAdj
+    (hfin : letI := f.toModule; Module.Finite R S)
+    (hproj : letI := f.toModule; Module.Projective R S) :
+    extendScalarsFiniteProjective f h ⊣ restrictScalarsFiniteProjective f h hfin hproj :=
+  (extendRestrictScalarsAdj f h).restrictFullyFaithful
+    (isFiniteProjective (σ : R →+* R)).fullyFaithfulι
+    (isFiniteProjective (τ : S →+* S)).fullyFaithfulι
+    (Iso.refl _) (Iso.refl _)
+
+section Transfer
+
+variable [Algebra R S] (hστ : (algebraMap R S).comp (σ : R →+* R) =
+    (τ : S →+* S).comp (algebraMap R S))
+  (t : S →ₗ[R] R) [Module.Finite R S] [Module.Projective R S]
+  [((LinearMap.mul R S).compr₂ t).IsPerfPair] (ht : ∀ s, t (τ s) = σ (t s))
+
+include ht in
+/-- The contraction along a functional intertwining the ring automorphisms is horizontal. -/
+private theorem restrictExtendScalarsAdj_counit_app_frobenius
+    (M : FrobeniusModuleCat (σ : R →+* R))
+    (x : ((extendScalars (algebraMap R S) hστ).obj M).carrier) :
+    (ModuleCat.restrictExtendScalarsAdj t).counit.app M.carrier
+        (((extendScalars (algebraMap R S) hστ).obj M).frobenius x) =
+      M.frobenius ((ModuleCat.restrictExtendScalarsAdj t).counit.app M.carrier x) := by
+  rw [ModuleCat.restrictExtendScalarsAdj_counit]
+  have hc (s : S) : (t ∘ₗ (ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := S) S).hom.hom) s =
+      t s := congrArg t (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) S s)
+  exact ModuleCat.extendScalarsContraction_app_changeOfRings _ _ (g := (σ : R →+* R))
+    (g' := (τ : S →+* S)) (fun s ↦ (hc _).trans ((ht s).trans (congrArg σ (hc s).symm)))
+    M.frobenius ((extendScalars (algebraMap R S) hστ).obj M).frobenius.toAddMonoidHom
+    (extendScalars_frobenius_tmul (algebraMap R S) hστ M) x
+
+include ht in
+private theorem restrictExtendScalarsAdj_toFun_frobenius
+    (N : FrobeniusModuleCat (τ : S →+* S)) (M : FrobeniusModuleCat (σ : R →+* R))
+    (φ : (restrictScalars (algebraMap R S) hστ).obj N ⟶ M) (n : N.carrier) :
+    (ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier φ.hom.f (N.frobenius n) =
+      ((extendScalars (algebraMap R S) hστ).obj M).frobenius
+        ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier φ.hom.f n) := by
+  refine ModuleCat.eq_of_forall_restrictExtendScalarsAdj_counit_app_smul_eq t fun s ↦ ?_
+  obtain ⟨s, rfl⟩ := τ.surjective s
+  refine (ModuleCat.restrictExtendScalarsAdj_counit_app_smul_homEquiv t _ _ _).trans ?_
+  -- Both sides are `φ (F (s • n))`, moved through the horizontal contraction on the right. The
+  -- steps are chained with `Eq.trans` because the carrier of the restricted difference module is
+  -- that of the restricted module only after unfolding, so `rw` does not see the terms.
+  refine Eq.trans ?_ (congrArg _ (map_smulₛₗ
+    ((extendScalars (algebraMap R S) hστ).obj M).frobenius s _))
+  refine Eq.trans ?_ (restrictExtendScalarsAdj_counit_app_frobenius hστ t ht M _).symm
+  refine Eq.trans ?_ (congrArg M.frobenius
+    (ModuleCat.restrictExtendScalarsAdj_counit_app_smul_homEquiv t φ.hom.f s n)).symm
+  refine (congrArg φ.hom.f ((map_smulₛₗ N.frobenius s n).symm.trans
+    (frobenius_restrictScalars_obj_apply _ hστ N _).symm)).trans (map_frobenius φ _)
+
+include ht in
+private theorem restrictExtendScalarsAdj_invFun_frobenius
+    (N : FrobeniusModuleCat (τ : S →+* S)) (M : FrobeniusModuleCat (σ : R →+* R))
+    (ψ : N ⟶ (extendScalars (algebraMap R S) hστ).obj M)
+    (n : ((restrictScalars (algebraMap R S) hστ).obj N).carrier) :
+    ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f
+        (((restrictScalars (algebraMap R S) hστ).obj N).frobenius n) =
+      M.frobenius
+        (((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f n) := by
+  let g : N.carrier ⟶ (ModuleCat.extendScalars (algebraMap R S)).obj M.carrier := ψ.hom.f
+  have hg (x : (ModuleCat.restrictScalars (algebraMap R S)).obj N.carrier) :
+      ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm g x =
+        (ModuleCat.restrictExtendScalarsAdj t).counit.app M.carrier (g x) :=
+    congr($((ModuleCat.restrictExtendScalarsAdj t).homEquiv_counit _ _ g) x)
+  -- `n` is regarded as an element of `N.carrier`, which has the same elements by definition.
+  refine (hg _).trans (Eq.trans (congrArg _ ?_) ((restrictExtendScalarsAdj_counit_app_frobenius
+    hστ t ht M (g n)).trans (congrArg M.frobenius (hg n).symm)))
+  exact (congrArg g (frobenius_restrictScalars_obj_apply _ hστ N n)).trans (map_frobenius ψ n)
+
+/-- Let `t : S → R` be an `R`-linear functional on a finite projective `R`-algebra whose
+multiplication pairing `(a, b) ↦ t (a * b)` is perfect. If `t` intertwines the automorphisms `τ` of
+`S` and `σ` of `R`, then extension of scalars is right adjoint to restriction of scalars on
+difference modules, with counit `s ⊗ m ↦ t s • m`. -/
+def restrictExtendScalarsAdj :
+    restrictScalars (algebraMap R S) hστ ⊣ extendScalars (algebraMap R S) hστ :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv := fun N M ↦
+        { toFun := fun φ ↦ homMkOfFrobenius
+            ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier φ.hom.f)
+            (restrictExtendScalarsAdj_toFun_frobenius hστ t ht N M φ)
+          invFun := fun ψ ↦ homMkOfFrobenius
+            (((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f)
+            (restrictExtendScalarsAdj_invFun_frobenius hστ t ht N M ψ)
+          left_inv := fun _ ↦ hom_ext <| by
+            -- As for `extendRestrictScalarsAdj`, the scalar-change carriers agree with the
+            -- `ModuleCat` carriers of the adjunction only after unfolding.
+            erw [homMkOfFrobenius_hom_f, homMkOfFrobenius_hom_f, Equiv.symm_apply_apply]
+          right_inv := fun _ ↦ hom_ext <| by
+            -- As in `left_inv`: the carriers agree with the `ModuleCat` ones after unfolding.
+            erw [homMkOfFrobenius_hom_f, homMkOfFrobenius_hom_f, Equiv.apply_symm_apply] }
+      homEquiv_naturality_left_symm := fun g ψ ↦ hom_ext <| by
+        dsimp only [Equiv.symm_mk, Equiv.coe_fn_mk]
+        -- The scalar-change carriers agree with the ordinary module carriers after unfolding.
+        erw [homMkOfFrobenius_hom_f, comp_hom_f, comp_hom_f, homMkOfFrobenius_hom_f,
+          homMkOfFrobenius_hom_f]
+        exact (ModuleCat.restrictExtendScalarsAdj t).homEquiv_naturality_left_symm g.hom.f ψ.hom.f
+      homEquiv_naturality_right := fun φ g ↦ hom_ext <| by
+        dsimp only [Equiv.coe_fn_mk]
+        -- The scalar-change carriers agree with the ordinary module carriers after unfolding.
+        erw [homMkOfFrobenius_hom_f, comp_hom_f, comp_hom_f, homMkOfFrobenius_hom_f,
+          extendScalars_map_hom_f]
+        exact (ModuleCat.restrictExtendScalarsAdj t).homEquiv_naturality_right φ.hom.f g.hom.f }
+
+-- Inside this module the carriers of the restricted difference module and of the restricted module
+-- agree by definition, and `restrictScalarsCompForgetIso` is the identity. The public lemmas below
+-- insert that comparison, since `restrictScalars` is opaque to importing modules.
+private theorem restrictExtendScalarsAdj_homEquiv_symm_hom_f'
+    (N : FrobeniusModuleCat (τ : S →+* S)) (M : FrobeniusModuleCat (σ : R →+* R))
+    (ψ : N ⟶ (extendScalars (algebraMap R S) hστ).obj M) :
+    (((restrictExtendScalarsAdj hστ t ht).homEquiv N M).symm ψ).hom.f =
+      ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f := by
+  rw [restrictExtendScalarsAdj, Adjunction.mkOfHomEquiv_homEquiv]
+  exact homMkOfFrobenius_hom_f (M := (restrictScalars (algebraMap R S) hστ).obj N) (N := M) _ _
+
+/-- On underlying modules, a map `N ⟶ S ⊗[R] M` of difference modules corresponds to the same map
+of the restriction of `N` to `M` as under the adjunction of modules. -/
+theorem restrictExtendScalarsAdj_homEquiv_symm_hom_f
+    (N : FrobeniusModuleCat (τ : S →+* S)) (M : FrobeniusModuleCat (σ : R →+* R))
+    (ψ : N ⟶ (extendScalars (algebraMap R S) hστ).obj M) :
+    (((restrictExtendScalarsAdj hστ t ht).homEquiv N M).symm ψ).hom.f =
+      (restrictScalarsCompForgetIso (algebraMap R S) hστ).hom.app N ≫
+        ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm ψ.hom.f :=
+  (restrictExtendScalarsAdj_homEquiv_symm_hom_f' hστ t ht N M ψ).trans (Category.id_comp _).symm
+
+/-- On underlying modules, a map from the restriction of `N` to `M` of difference modules
+corresponds to the same map `N ⟶ S ⊗[R] M` as under the adjunction of modules. -/
+theorem restrictExtendScalarsAdj_homEquiv_hom_f
+    (N : FrobeniusModuleCat (τ : S →+* S)) (M : FrobeniusModuleCat (σ : R →+* R))
+    (φ : (restrictScalars (algebraMap R S) hστ).obj N ⟶ M) :
+    ((restrictExtendScalarsAdj hστ t ht).homEquiv N M φ).hom.f =
+      (ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier
+        ((restrictScalarsCompForgetIso (algebraMap R S) hστ).inv.app N ≫ φ.hom.f) := by
+  refine ((ModuleCat.restrictExtendScalarsAdj t).homEquiv N.carrier M.carrier).symm_apply_eq.mp ?_
+  refine (restrictExtendScalarsAdj_homEquiv_symm_hom_f' hστ t ht N M _).symm.trans ?_
+  rw [Equiv.symm_apply_apply]
+  -- The comparison isomorphism is the identity by definition.
+  exact (Category.id_comp _).symm
+
+private theorem restrictExtendScalarsAdj_counit_app_hom_f (M : FrobeniusModuleCat (σ : R →+* R)) :
+    ((restrictExtendScalarsAdj hστ t ht).counit.app M).hom.f =
+      (ModuleCat.restrictExtendScalarsAdj t).counit.app M.carrier := by
+  rw [← Adjunction.homEquiv_symm_id, ← Adjunction.homEquiv_symm_id]
+  exact restrictExtendScalarsAdj_homEquiv_symm_hom_f' hστ t ht _ M _
+
+/-- The counit of the adjunction along `t` sends `s ⊗ m` to `t s • m`. -/
+@[simp]
+theorem restrictExtendScalarsAdj_counit_app_apply_tmul (M : FrobeniusModuleCat (σ : R →+* R))
+    (s : S) (m : M.carrier) :
+    let g : (ModuleCat.restrictScalars (algebraMap R S)).obj
+          ((forget (τ : S →+* S)).obj ((extendScalars (algebraMap R S) hστ).obj M)) ⟶
+        (forget (σ : R →+* R)).obj ((restrictScalars (algebraMap R S) hστ).obj
+          ((extendScalars (algebraMap R S) hστ).obj M)) :=
+      (restrictScalarsCompForgetIso (algebraMap R S) hστ).inv.app
+        ((extendScalars (algebraMap R S) hστ).obj M)
+    let c : (restrictScalars (algebraMap R S) hστ).obj
+        ((extendScalars (algebraMap R S) hστ).obj M) ⟶ M :=
+      (restrictExtendScalarsAdj hστ t ht).counit.app M
+    c.hom.f (g (s ⊗ₜ[R, algebraMap R S] m)) = t s • m := by
+  dsimp only
+  refine (congrArg _ (restrictScalarsCompForgetIso_inv_app_apply _ hστ _ _)).trans ?_
+  exact congr($(restrictExtendScalarsAdj_counit_app_hom_f hστ t ht M)
+    (s ⊗ₜ[R, algebraMap R S] m)).trans
+    (ModuleCat.restrictExtendScalarsAdj_counit_app_tmul t M.carrier s m)
+
+/-- The map `N ⟶ S ⊗[R] M` corresponding to `φ`, in terms of finite families with
+`∑ i, t (s * x i) • y i = s`, such as a basis `y` of `S` over `R` and its dual basis `x` for the
+pairing of `t`. -/
+theorem restrictExtendScalarsAdj_homEquiv_apply_eq_sum
+    (N : FrobeniusModuleCat (τ : S →+* S)) (M : FrobeniusModuleCat (σ : R →+* R))
+    (φ : (restrictScalars (algebraMap R S) hστ).obj N ⟶ M)
+    {ι : Type*} [Fintype ι] (x y : ι → S) (hxy : ∀ s, ∑ i, t (s * x i) • y i = s) (n : N.carrier) :
+    let g : (ModuleCat.restrictScalars (algebraMap R S)).obj ((forget (τ : S →+* S)).obj N) ⟶
+        (forget (σ : R →+* R)).obj ((restrictScalars (algebraMap R S) hστ).obj N) :=
+      (restrictScalarsCompForgetIso (algebraMap R S) hστ).inv.app N
+    ((restrictExtendScalarsAdj hστ t ht).homEquiv N M φ).hom.f n =
+      ∑ i, x i ⊗ₜ[R, algebraMap R S] φ.hom.f (g (y i • n)) := by
+  intro g
+  rw [restrictExtendScalarsAdj_homEquiv_hom_f]
+  exact ModuleCat.restrictExtendScalarsAdj_homEquiv_apply_eq_sum t _ x y hxy n
+
+/-- The unit `m ↦ 1 ⊗ m` of the adjunction `extendScalars ⊣ restrictScalars` followed by the counit
+`s ⊗ m ↦ t s • m` of the adjunction along `t` is multiplication by `t 1`. -/
+theorem extendRestrictScalarsAdj_unit_app_comp_counit_app_apply
+    (M : FrobeniusModuleCat (σ : R →+* R)) (m : M.carrier) :
+    ((extendRestrictScalarsAdj (algebraMap R S) hστ).unit.app M ≫
+      (restrictExtendScalarsAdj hστ t ht).counit.app M).hom.f m = t 1 • m := by
+  rw [comp_hom_f, ← Adjunction.homEquiv_id]
+  have h := extendRestrictScalarsAdj_homEquiv_apply (algebraMap R S) hστ M _ (𝟙 _) m
+  rw [restrictScalarsCompForgetIso_hom_app_apply] at h
+  refine (congrArg _ h).trans ?_
+  exact congr($(restrictExtendScalarsAdj_counit_app_hom_f hστ t ht M)
+    ((1 : S) ⊗ₜ[R, algebraMap R S] m)).trans
+    (ModuleCat.restrictExtendScalarsAdj_counit_app_tmul t M.carrier 1 m)
+
+/-- Extension of scalars is right adjoint to restriction of scalars on finite projective difference
+modules, along a functional `t` as in `restrictExtendScalarsAdj`. -/
+def restrictExtendScalarsFiniteProjectiveAdj :
+    restrictScalarsFiniteProjective (algebraMap R S) hστ
+        (RingHom.finite_algebraMap.mpr inferInstance)
+        ((congrArg (fun a : Algebra R S ↦ @Module.Projective R _ S _ a.toModule)
+          toAlgebra_algebraMap).mpr ‹_›) ⊣
+      extendScalarsFiniteProjective (algebraMap R S) hστ :=
+  (restrictExtendScalarsAdj hστ t ht).restrictFullyFaithful
+    (isFiniteProjective (τ : S →+* S)).fullyFaithfulι
+    (isFiniteProjective (σ : R →+* R)).fullyFaithfulι
+    (Iso.refl _) (Iso.refl _)
+
+end Transfer
+
 end Adjunction
 
 end CommRing
@@ -398,6 +629,45 @@ theorem finrank_restrictScalars (M : FrobeniusModuleCat (τ : L →+* L)) :
       ModuleCat.restrictScalarsAlgebraMapIso (R := K) (S := L) M.carrier
   rw [e.toLinearEquiv.finrank_eq]
   exact (Module.finrank_mul_finrank K L M.carrier).symm
+
+variable [FiniteDimensional K L] [Algebra.IsSeparable K L]
+
+/-- Let `L / K` be a finite separable extension of fields with compatible automorphisms. Extension
+of scalars is right adjoint to restriction of scalars on difference modules, with counit
+`s ⊗ m ↦ Tr_{L/K} s • m`. The degree of `L / K` may be divisible by the characteristic. -/
+abbrev restrictExtendScalarsTraceAdj :
+    restrictScalars (algebraMap K L) h ⊣ extendScalars (algebraMap K L) h :=
+  restrictExtendScalarsAdj h (Algebra.trace K L) fun s ↦ by
+    rw [Algebra.trace_eq_of_equiv_equiv σ τ h s, RingEquiv.apply_symm_apply]
+
+/-- The map `N ⟶ L ⊗[K] M` corresponding to `φ` sends `n` to `∑ i, b' i ⊗ φ (b i • n)`, for any
+basis `b` of `L / K` with trace-dual basis `b'`. -/
+theorem restrictExtendScalarsTraceAdj_homEquiv_apply
+    (N : FrobeniusModuleCat (τ : L →+* L)) (M : FrobeniusModuleCat (σ : K →+* K))
+    (φ : (restrictScalars (algebraMap K L) h).obj N ⟶ M)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι K L) (n : N.carrier) :
+    let g : (ModuleCat.restrictScalars (algebraMap K L)).obj ((forget (τ : L →+* L)).obj N) ⟶
+        (forget (σ : K →+* K)).obj ((restrictScalars (algebraMap K L) h).obj N) :=
+      (restrictScalarsCompForgetIso (algebraMap K L) h).inv.app N
+    ((restrictExtendScalarsTraceAdj h).homEquiv N M φ).hom.f n =
+      ∑ i, b.traceDual i ⊗ₜ[K, algebraMap K L] φ.hom.f (g (b i • n)) := by
+  refine restrictExtendScalarsAdj_homEquiv_apply_eq_sum h _ _ N M φ _ _ (fun a ↦ ?_) n
+  have hb := b.traceDual.traceDual_repr_apply a
+  simp only [Module.Basis.traceDual_traceDual, Algebra.traceForm_apply] at hb
+  simp only [← hb, b.sum_repr]
+
+/-- The unit `M ⟶ L ⊗[K] M` of the adjunction `extendScalars ⊣ restrictScalars` followed by the
+trace contraction `L ⊗[K] M ⟶ M` is multiplication by the degree of `L / K`. -/
+theorem extendRestrictScalarsAdj_unit_app_comp_restrictExtendScalarsTraceAdj_counit_app
+    (M : FrobeniusModuleCat (σ : K →+* K)) :
+    (extendRestrictScalarsAdj (algebraMap K L) h).unit.app M ≫
+      (restrictExtendScalarsTraceAdj h).counit.app M = Module.finrank K L • 𝟙 M := by
+  refine hom_ext (ModuleCat.hom_ext (LinearMap.ext fun m ↦ ?_))
+  refine (extendRestrictScalarsAdj_unit_app_comp_counit_app_apply h _ _ M m).trans ?_
+  rw [nsmul_hom_f, ← map_one (algebraMap K L), Algebra.trace_algebraMap, nsmul_one,
+    Nat.cast_smul_eq_nsmul]
+  -- Both sides are `finrank K L • m`; the identity morphism acts as the identity by definition.
+  rfl
 
 end Field
 
