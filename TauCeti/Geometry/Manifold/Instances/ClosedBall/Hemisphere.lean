@@ -220,11 +220,23 @@ theorem closedBallHemisphereMap_apply_of_norm_eq_one {x : closedBall (0 : F) 1}
   rw [coe_closedBallHemisphereMap_apply, hx]
   norm_num [smul_smul]
 
+/-- The hemisphere map is inverse stereographic projection from `v` after `x ↦ 2 ι x`, viewed as a
+map into `vᗮ`. -/
+private theorem closedBallHemisphereMap_eq_comp :
+    ι.closedBallHemisphereMap v hv = (stereographic (norm_eq_of_mem_sphere v)).symm ∘
+      Set.codRestrict
+        (fun x : closedBall (0 : F) 1 ↦ Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero (ι x))
+        ((ℝ ∙ (v : E))ᗮ : Set E) (fun x ↦ two_smul_mem_orthogonal ι hv x) :=
+  -- By definition the inverse of `stereographic` is `stereoInvFun`, and the homeomorphism
+  -- `smulOfNeZero 2` is scalar multiplication by `2`.
+  (rfl)
+
 /-- The hemisphere map is a topological embedding: it is the embedding `x ↦ 2 ι x` of the closed
 ball followed by inverse stereographic projection, an open embedding. -/
 theorem isEmbedding_closedBallHemisphereMap :
-    Topology.IsEmbedding (ι.closedBallHemisphereMap v hv) :=
-  (isOpenEmbedding_stereographic_symm (norm_eq_of_mem_sphere v)).isEmbedding.comp <|
+    Topology.IsEmbedding (ι.closedBallHemisphereMap v hv) := by
+  rw [ι.closedBallHemisphereMap_eq_comp hv]
+  exact (isOpenEmbedding_stereographic_symm (norm_eq_of_mem_sphere v)).isEmbedding.comp <|
     ((Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero).isEmbedding.comp
       (ι.isometry.isEmbedding.comp .subtypeVal)).codRestrict _
         fun x ↦ two_smul_mem_orthogonal ι hv x
