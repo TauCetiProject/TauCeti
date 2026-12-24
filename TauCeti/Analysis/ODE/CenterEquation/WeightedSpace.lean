@@ -401,6 +401,26 @@ theorem denseRange_toWeightedLp : DenseRange (w.toWeightedLp q) := by
   rw [← Set.range_comp]
   exact (w.mem_weightedLp_iff q).1 hx
 
+/-- The components of the elements of `L_u`, as continuous linear maps into `L^q(ℝ, E)`. -/
+def weightedLpComponent (i : Fin 2) : w.weightedLp q →L[ℝ] Lp E q (volume : Measure ℝ) :=
+  PiLp.proj 1 (fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) i ∘L (w.weightedLp q).subtypeL
+
+/-- The `i`-th component of an element of `L_u`. -/
+@[simp]
+theorem weightedLpComponent_apply (i : Fin 2) (y : w.weightedLp q) :
+    w.weightedLpComponent q i y = (y : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) i :=
+  (rfl)
+
+/-- The first component of a test function in `L_u` is the class of `σ^{1/2} η`. -/
+theorem weightedLpComponent_zero_toWeightedLp (η : 𝓓ℝ) :
+    w.weightedLpComponent q 0 (w.toWeightedLp q η) = toLpℝ q (w.sqrtWeightSMul η) := by
+  simp
+
+/-- The second component of a test function in `L_u` is the class of `σ P η`. -/
+theorem weightedLpComponent_one_toWeightedLp (η : 𝓓ℝ) :
+    w.weightedLpComponent q 1 (w.toWeightedLp q η) = toLpℝ q (w.weightSMul (w.projApply η)) := by
+  simp
+
 /-! ### The derivative from `W_u` to `L_u` -/
 
 omit [Fact (1 ≤ q)] in

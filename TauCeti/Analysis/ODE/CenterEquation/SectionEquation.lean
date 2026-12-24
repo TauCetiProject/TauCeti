@@ -9,7 +9,6 @@ public import TauCeti.Analysis.ODE.CenterEquation.LinearizedOperator
 public import TauCeti.Analysis.ODE.CenterEquation.NonlinearRemainder
 
 import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.Basic
-import TauCeti.MeasureTheory.Function.Lp.Integral.IntervalIntegral
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 
 /-!
@@ -89,12 +88,11 @@ theorem coeFn_pointwiseCLM_zero (hB : ContDiff ℝ ∞ B) (hBK : ∀ s, ‖B s�
     (hPB : ∀ s, w.weight s * ‖w.proj s ∘L B s‖ ≤ K * √(w.weight s)) (x : w.weightedSobolev q) :
     (w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 =ᵐ[volume]
       fun s ↦ √(w.weight s) • B s (w.evalCLM q s x) := by
-  refine w.coeFn_apply_eq_of_forall_toWeightedSobolev q
-    (PiLp.proj 1 (fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 ∘L (w.weightedLp q).subtypeL ∘L
-      w.pointwiseCLM q hB) (S := fun s ↦ √(w.weight s) • B s) (fun ξ ↦ ?_) x
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    w.pointwiseCLM_toWeightedSobolev q hB hBK hPB, Submodule.subtypeL_apply, coe_toWeightedLp,
-    PiLp.proj_apply, weightedLpEmbedding_apply_zero]
+  rw [← weightedLpComponent_apply, ← ContinuousLinearMap.comp_apply]
+  refine w.coeFn_apply_eq_of_forall_toWeightedSobolev q _ (S := fun s ↦ √(w.weight s) • B s)
+    (fun ξ ↦ ?_) x
+  rw [ContinuousLinearMap.comp_apply, w.pointwiseCLM_toWeightedSobolev q hB hBK hPB,
+    weightedLpComponent_zero_toWeightedLp]
   refine (TestFunction.coeFn_ambientToLp _).trans (.of_eq (funext fun s ↦ ?_))
   simp
 
@@ -115,8 +113,9 @@ theorem intervalIntegral_inv_sqrt_weight_smul_linearizedCLM (hB : ContDiff ℝ �
         ((w.derivCLM q x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0)
         ((w.pointwiseCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0),
       w.coeFn_pointwiseCLM_zero q hB hBK hPB x] with s h₁ h₂ _
-    rw [linearizedCLM_eq_add, add_apply, Submodule.coe_add, PiLp.add_apply, h₁, Pi.add_apply, h₂,
-      smul_add, smul_smul _ _ (B s _), inv_mul_cancel₀ (w.sqrt_weight_pos s).ne', one_smul]
+    rw [linearizedCLM_eq_add, add_apply, Submodule.coe_add, PiLp.add_apply, h₁]
+    simp only [Pi.add_apply, h₂, smul_add, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne',
+      one_smul]
   · exact w.intervalIntegrable_inv_sqrt_weight_smul q _ a b
   · exact (hB.continuous.clm_apply (w.continuous_evalCLM_apply q x)).intervalIntegrable a b
 
@@ -190,9 +189,9 @@ private theorem intervalIntegral_inv_sqrt_weight_smul_add_linearizedCLM_add_poin
       set D := (w.linearizedCLM q hB x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0
       filter_upwards [Lp.coeFn_add (h₀.toLp _ + D) (hN₀.toLp _), Lp.coeFn_add (h₀.toLp _) D,
         h₀.coeFn_toLp, hN₀.coeFn_toLp] with s e₁ e₂ e₃ e₄ _
-      rw [Submodule.coe_add, Submodule.coe_add, PiLp.add_apply, PiLp.add_apply, ofMemLp_apply_zero,
-        ofMemLp_apply_zero, e₁, Pi.add_apply, e₂, Pi.add_apply, e₃, e₄, smul_add, smul_add,
-        smul_smul, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne', one_smul, one_smul,
+      simp only [Submodule.coe_add, PiLp.add_apply, ofMemLp_apply_zero]
+      rw [e₁, Pi.add_apply, e₂, Pi.add_apply, e₃, e₄]
+      simp only [smul_add, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne', one_smul,
         nonlinearRemainder_apply]
       abel
     · exact (w.intervalIntegrable_inv_sqrt_weight_smul q _ a b).sub (hBx.intervalIntegrable a b)

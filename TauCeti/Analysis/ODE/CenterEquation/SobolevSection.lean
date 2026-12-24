@@ -247,15 +247,6 @@ private theorem intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev
       ((S a).continuous.comp (w.evalCLM q a).continuous)) (funext fun ξ ↦ ?_)) x
   simpa using hT ξ
 
-/-- The fundamental theorem of calculus for a test function. -/
-private theorem intervalIntegral_eq_sub_of_ae_eq {g : ℝ → E} {φ : 𝓓ℝ} (a b : ℝ)
-    (h : g =ᵐ[volume] ⇑(∂_{(1 : ℝ)} φ : 𝓓ℝ)) : ∫ s in a..b, g s = φ b - φ a := by
-  rw [intervalIntegral.integral_congr_ae (h.mono fun s hs _ ↦ hs)]
-  exact intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ ↦ by
-    rw [TestFunction.lineDerivOp_one_apply_eq_deriv]
-    exact (φ.contDiff.differentiable (by simp) s).hasDerivAt)
-    ((∂_{(1 : ℝ)} φ : 𝓓ℝ).continuous.intervalIntegrable a b)
-
 /-- **The second component of an element of `W_u`** is the weak derivative of its weighted section
 `σ^{1/2} x`. -/
 theorem intervalIntegral_weightedSobolev_one (x : w.weightedSobolev q) (a b : ℝ) :
@@ -267,7 +258,8 @@ theorem intervalIntegral_weightedSobolev_one (x : w.weightedSobolev q) (a b : �
   · simpa [component_apply] using h
   · simp only [one_smul]
     rw [component_apply, coe_toWeightedSobolev, weightedSobolevEmbedding_apply_one,
-      lineDerivOpCLM_apply, intervalIntegral_eq_sub_of_ae_eq a b (TestFunction.coeFn_ambientToLp _)]
+      lineDerivOpCLM_apply, TestFunction.intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one
+        (TestFunction.coeFn_ambientToLp _)]
     simp
 
 /-- **The third component of an element of `W_u`** is `σ` times the weak derivative of the section
@@ -279,9 +271,9 @@ theorem intervalIntegral_inv_weight_smul_weightedSobolev_two (x : w.weightedSobo
     (w.contDiff_weight.continuous.inv₀ fun s ↦ (w.weight_pos s).ne') (S := w.proj) (fun ξ ↦ ?_) x
   rw [component_apply, coe_toWeightedSobolev, weightedSobolevEmbedding_apply_two,
     lineDerivOpCLM_apply, ← projApply_apply, ← projApply_apply]
-  refine intervalIntegral_eq_sub_of_ae_eq a b ((TestFunction.coeFn_ambientToLp (𝕜 := ℝ)
-    (p := q) (ν := volume) (w.weightSMul (∂_{(1 : ℝ)} (w.projApply ξ)))).mono
-      fun s hs ↦ ?_)
+  refine TestFunction.intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one
+    ((TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+      (w.weightSMul (∂_{(1 : ℝ)} (w.projApply ξ)))).mono fun s hs ↦ ?_) a b
   simp [hs, smul_smul, inv_mul_cancel₀ (w.weight_pos s).ne']
 
 /-- **An element of `W_u` is determined by its section.** -/
@@ -315,17 +307,15 @@ theorem intervalIntegral_inv_sqrt_weight_smul_derivCLM {K : ℝ}
     ∫ s in a..b, (√(w.weight s))⁻¹ •
       (w.derivCLM q x : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 s =
         w.evalCLM q b x - w.evalCLM q a x := by
-  refine w.intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev q
-    (PiLp.proj 1 (fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) 0 ∘L (w.weightedLp q).subtypeL ∘L
-      w.derivCLM q) (w.contDiff_sqrt_weight.continuous.inv₀ fun s ↦ (w.sqrt_weight_pos s).ne')
+  rw [← weightedLpComponent_apply, ← ContinuousLinearMap.comp_apply]
+  refine w.intervalIntegral_smul_apply_eq_of_forall_toWeightedSobolev q _
+    (w.contDiff_sqrt_weight.continuous.inv₀ fun s ↦ (w.sqrt_weight_pos s).ne')
     (S := fun _ ↦ ContinuousLinearMap.id ℝ E) (fun ξ ↦ ?_) x
-  refine intervalIntegral_eq_sub_of_ae_eq a b ?_
-  have h := TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
-    (w.sqrtWeightSMul (∂_{(1 : ℝ)} ξ))
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    w.derivCLM_toWeightedSobolev q hρ hP, Submodule.subtypeL_apply, coe_toWeightedLp,
-    PiLp.proj_apply, weightedLpEmbedding_apply_zero]
-  filter_upwards [h] with s hs
+  refine TestFunction.intervalIntegral_eq_sub_of_ae_eq_lineDerivOp_one ?_ a b
+  rw [ContinuousLinearMap.comp_apply, w.derivCLM_toWeightedSobolev q hρ hP,
+    weightedLpComponent_zero_toWeightedLp]
+  filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := q) (ν := volume)
+    (w.sqrtWeightSMul (∂_{(1 : ℝ)} ξ))] with s hs
   simp [hs, smul_smul, inv_mul_cancel₀ (w.sqrt_weight_pos s).ne']
 
 end DegenerateEndWeight
