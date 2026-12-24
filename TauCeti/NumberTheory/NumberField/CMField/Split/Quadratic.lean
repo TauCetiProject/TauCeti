@@ -62,19 +62,19 @@ open IntermediateField Polynomial IsDedekindDomain
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R] {n : ℕ} {η : R}
+variable {R : Type*} [Ring R] {n : ℕ} {η : R}
 
 /-- A root of `X² - X + n` is integral over `ℤ`. -/
 theorem isIntegral_of_mul_one_sub_eq (hη : η * (1 - η) = n) : IsIntegral ℤ η :=
-  .of_sq_add_mul_add_eq_zero isIntegral_one.neg (isIntegral_natCast n) (.all _ _)
-    (by linear_combination -hη)
+  .of_sq_add_mul_add_eq_zero isIntegral_one.neg (isIntegral_natCast n) (.neg_one_left _) <| by
+    rw [← hη]; noncomm_ring
 
 /-- A root `η` of `X² - X + n`, stated as `η (1 - η) = n`, is a zero of that polynomial over any
 base ring. -/
 theorem aeval_eq_zero_of_mul_one_sub_eq (S : Type*) [CommRing S] [Algebra S R]
     (hη : η * (1 - η) = n) : aeval η (X ^ 2 - X + C (n : S)) = 0 := by
   simp only [map_add, map_sub, map_pow, aeval_X, map_natCast]
-  linear_combination -hη
+  rw [← hη]; noncomm_ring
 
 end TauCeti
 
