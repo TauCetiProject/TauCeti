@@ -223,6 +223,15 @@ open scoped CategoryTheory.Obj
 
 variable {S' : AlgebraicGeometry.Scheme.{u}} (s : S' ⟶ S) [MonObj G]
 
+omit [MonObj G] in
+/-- Pull-back of a class along the first projection of a base change, read at a point, is the
+class read at the transposed point over the original base. -/
+lemma pullback_left_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
+    (p : T ⟶ (Over.pullback s).obj G) :
+    pullback p.left (pullback (Limits.pullback.fst G.hom s) c) =
+      pullback (((Over.mapPullbackAdj s).homEquiv T G).symm p).left c := by
+  rw [Over.mapPullbackAdj_homEquiv_symm_left, pullback_comp]
+
 /-- Pairing a line-bundle class after base change agrees with pairing the projected points
 over the original base. -/
 lemma pairing_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
@@ -230,11 +239,7 @@ lemma pairing_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
     pairing (pullback (Limits.pullback.fst G.hom s) c) x y =
       pairing c (((Over.mapPullbackAdj s).homEquiv T G).symm x)
         (((Over.mapPullbackAdj s).homEquiv T G).symm y) := by
-  have hcomp (p : T ⟶ (Over.pullback s).obj G) :
-      pullback p.left (pullback (Limits.pullback.fst G.hom s) c) =
-        pullback (((Over.mapPullbackAdj s).homEquiv T G).symm p).left c := by
-    rw [Over.mapPullbackAdj_homEquiv_symm_left, pullback_comp]
-  simp only [pairing_def, hcomp, Over.mapPullbackAdj_homEquiv_symm_mul,
+  simp only [pairing_def, pullback_left_pullback_fst, Over.mapPullbackAdj_homEquiv_symm_mul,
     Over.mapPullbackAdj_homEquiv_symm_one]
 
 end BaseChange

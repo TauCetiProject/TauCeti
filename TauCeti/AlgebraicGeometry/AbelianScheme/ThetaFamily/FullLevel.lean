@@ -5,29 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Geometrically.Connected
-public import Mathlib.RingTheory.Algebraic.Integral
+public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.Rigidity
 public import TauCeti.AlgebraicGeometry.AbelianScheme.UnramifiedTorsion
 public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Translation
 public import TauCeti.AlgebraicGeometry.LineBundle.ParallelogramLaw
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift.TensorPow
 public import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 
 /-!
 # Full level structures on objects of theta families
 
-Let `X` be a theta family for PEL data `D` over a CM field `E` (AS 6.1). This file defines full
+Let `X` be a theta family for PEL data `D` over a CM field `E`. This file defines full
 level structures on the objects of `X` over a ring `R`, and shows that they pull back along local
-homomorphisms `R → ℂ` (AS 6.1 (a)).
+homomorphisms `R → ℂ`.
 
 A full level structure on an object `x` over `R` is an injective `𝓞_E`-linear map from
 `(𝔸_f / Ô)ⁿ` to the sections of the abelian scheme of `x` that extends the level points, together
@@ -42,25 +41,20 @@ on the products of `m` coordinates up to a scalar `c` with `κ c = ψ_f (ε m ξ
   `Spec R`.
 * `TauCeti.PELData.ThetaFamily.Object.pullSection`: pull-back of sections of the abelian scheme of
   an object `x` along `b : T' ⟶ T`, to sections of that of `b ≫ x`.
-* `TauCeti.PELData.ThetaFamily.Object.pullbackMap`: the comparison map from the abelian scheme of
-  `b ≫ x` to that of `x`.
 * `TauCeti.PELData.ThetaFamily.Object.FullLevelStructure`: full level structures.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.AbelianScheme.surjective_baseRingToGlobalSections_of_isAlgClosed`:
-  global functions on an abelian variety over an algebraically closed field are constant.
-* `NumberField.exists_nsmul_adeleQuotient_eq_zero`: `(𝔸_f / Ô)ⁿ` is torsion.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.ParallelogramLaw.mem_pairingKernel_pow`: under the
-  parallelogram law, a point killed by `m` is in the kernel of the pairing of `cᵐ`.
-* `TauCeti.PELData.ThetaFamily.Object.leftTranslation_comp_pullbackMap`: the comparison map
-  intertwines the translations by a pulled-back section and by the section.
+* `TauCeti.PELData.ThetaFamily.Object.leftTranslation_comp_pullbackLeftPullbackSndIso_inv_fst`:
+  the comparison map from the abelian scheme of `b ≫ x` to that of `x` intertwines the
+  translations by a pulled-back section and by the section.
 * `TauCeti.PELData.ThetaFamily.Object.FullLevelStructure.exists_isSectionLift`: over a local ring,
   translations by torsion sections lift linearly to tensor powers of the line bundle.
-* `TauCeti.PELData.ThetaFamily.Object.apply_apply_tensorPowProdSection_pullback`: commutators of
-  lifts of translations on products of coordinates pull back along `R → ℂ`.
-* `TauCeti.PELData.ThetaFamily.Object.FullLevelStructure.exists_pullback`: **AS 6.1 (a)**, full
-  level structures pull back along local homomorphisms to `ℂ`.
+* `apply_apply_tensorPowProdSection_eq_smul_apply_apply_pullback` (in
+  `TauCeti.PELData.ThetaFamily.Object`): commutators of lifts of translations on products of
+  coordinates pull back along `R → ℂ`.
+* `TauCeti.PELData.ThetaFamily.Object.FullLevelStructure.exists_pullback`: full level structures
+  pull back along local homomorphisms to `ℂ`.
 
 ## References
 
@@ -80,64 +74,6 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing
 open scoped CategoryTheory.MonObj CategoryTheory.Obj
 
 universe u
-
-namespace TauCeti.AlgebraicGeometry.AbelianScheme
-
-/-- Every global function on an abelian variety over an algebraically closed field `k` is constant:
-the map from `k` to the global functions is surjective. -/
-theorem surjective_baseRingToGlobalSections_of_isAlgClosed {k : Type u} [Field k] [IsAlgClosed k]
-    (A : AbelianScheme (Spec (.of k))) :
-    Function.Surjective (Scheme.Modules.baseRingToGlobalSections k A.toOver.left) := by
-  have := A.isProper
-  have := A.smooth
-  have := A.geometricallyConnected
-  have : UniversallyClosed (A.toOver.left ↘ Spec (.of k)) :=
-    inferInstanceAs (UniversallyClosed A.toOver.hom)
-  have : IsReduced A.toOver.left := A.toOver.hom.isReduced_of_smooth
-  have hc := A.toOver.hom.isConnected_preimage_singleton (IsLocalRing.closedPoint k)
-  have : ConnectedSpace A.toOver.left := connectedSpace_iff_univ.2 (by
-    convert hc using 1
-    exact (Set.eq_univ_of_forall fun p ↦ Subsingleton.elim (α := PrimeSpectrum k) _ _).symm)
-  exact (Scheme.bijective_baseRingToGlobalSections_of_isAlgClosed_of_isReduced_of_connectedSpace
-    A.toOver.left k).2
-
-end TauCeti.AlgebraicGeometry.AbelianScheme
-
-namespace NumberField
-
-variable {E : Type*} [Field E] [NumberField E] {n : Type*}
-
-/-- Every element of `(𝔸_f / Ô)ⁿ`, for finite `n`, is killed by a nonzero natural number. -/
-theorem exists_nsmul_adeleQuotient_eq_zero [Finite n]
-    (l : n → AdeleQuotient (𝓞 E) E) : ∃ m : ℕ, m ≠ 0 ∧ m • l = 0 := by
-  have h1 (a : AdeleQuotient (𝓞 E) E) : ∃ m : ℕ, m ≠ 0 ∧ m • a = 0 := by
-    obtain ⟨q, rfl⟩ := (quotientEquivQuotientIntegralAdeles (𝓞 E) E).surjective a
-    obtain ⟨k, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    obtain ⟨y, hy, hint⟩ := ((IsFractionRing.isAlgebraic_iff ℤ ℚ E).2
-      (Algebra.IsAlgebraic.isAlgebraic k)).exists_integral_multiple
-    refine ⟨y.natAbs, Int.natAbs_ne_zero.2 hy, natAbs_nsmul_eq_zero.2 ?_⟩
-    rw [← map_zsmul, ← Submodule.Quotient.mk_smul, (Submodule.Quotient.mk_eq_zero _).2
-      (Submodule.mem_one.2 ⟨(⟨y • k, hint⟩ : 𝓞 E), rfl⟩ : y • k ∈ (1 : Submodule (𝓞 E) E)),
-      map_zero]
-  choose m hm0 hm using fun i ↦ h1 (l i)
-  cases nonempty_fintype n
-  refine ⟨∏ i, m i, Finset.prod_ne_zero_iff.2 fun i _ ↦ hm0 i, funext fun i ↦ ?_⟩
-  obtain ⟨k, hk⟩ := Finset.dvd_prod_of_mem m (Finset.mem_univ i)
-  rw [Pi.smul_apply, hk, mul_nsmul, hm i, nsmul_zero, Pi.zero_apply]
-
-end NumberField
-
-namespace TauCeti.AlgebraicGeometry.LineBundleClass
-
-variable {S : Scheme.{u}} {G : Over S} [GrpObj G] [IsCommMonObj G] {c : LineBundleClass G.left}
-
-/-- Under the parallelogram law, a point killed by `m` is in the kernel of the pairing of `cᵐ`. -/
-theorem ParallelogramLaw.mem_pairingKernel_pow (hc : ParallelogramLaw c) {T : Over S}
-    {z : T ⟶ G} {m : ℕ} (hz : z ^ m = 1) : z ∈ pairingKernel (c ^ m) T := by
-  rw [mem_pairingKernel_iff, pairing_pow, ← hc.pairing_pow_left, ← MonObj.comp_pow, hz,
-    MonObj.comp_one, pairing_one_left]
-
-end TauCeti.AlgebraicGeometry.LineBundleClass
 
 namespace TauCeti.PELData.ThetaFamily.Object
 
@@ -159,16 +95,13 @@ theorem baseHom_apply {R : Type u} [CommRing R] (x : X.Object (Spec (.of R))) (c
 noncomputable def pullSection (x : X.Object T) (b : T' ⟶ T) :
     (𝟙_ (Over T) ⟶ x.datum.toOver) →* (𝟙_ (Over T') ⟶ (Object.datum (X := X) (b ≫ x)).toOver) :=
   let G := Grp.mk X.toThetaDatum.toOver
-  let pre : (Over.mk x ⟶ G.X) →* (Over.mk (b ≫ x) ⟶ G.X) :=
-    { toFun p := (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x) ≫ p
-      map_one' := MonObj.comp_one _
-      map_mul' p q := MonObj.comp_mul _ _ _ }
   (GroupScheme.baseChangeSectionMulEquiv (b ≫ x) G).symm.toMonoidHom.comp
-    (pre.comp (GroupScheme.baseChangeSectionMulEquiv x G).toMonoidHom)
+    (((yonedaMonObj G.X).map (Over.homMk b : Over.mk (b ≫ x) ⟶ Over.mk x).op).hom.comp
+      (GroupScheme.baseChangeSectionMulEquiv x G).toMonoidHom)
 
 /-- The pull-back of a section of `x` along `b`, followed by the projection to the abelian scheme of
 the family, is `b` followed by the section and the projection. -/
-@[reassoc]
+@[simp, reassoc]
 theorem pullSection_left_fst (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over T) ⟶ x.datum.toOver) :
     (x.pullSection b p).left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom (b ≫ x) =
       b ≫ p.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x := by
@@ -180,7 +113,6 @@ theorem pullSection_left_fst (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over T)
   refine h1.symm.trans ?_
   rw [h2, Over.comp_left]
   exact congrArg (b ≫ ·) (GroupScheme.baseChangeSectionMulEquiv_apply_left x G p)
-
 
 /-- Morphisms to the abelian scheme of an object are determined by their projections to the
 abelian scheme of the family. -/
@@ -196,9 +128,9 @@ theorem action_left_fst (x : X.Object T) (a : 𝓞 E) :
     (x.datum.action a).asHom.hom.hom.hom.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x =
       Limits.pullback.fst X.toThetaDatum.toOver.hom x ≫
         (X.toThetaDatum.action a).asHom.hom.hom.hom.left := by
-  change ((X.toThetaDatum.toAbelianScheme.endBaseChange x)
-    (X.toThetaDatum.action a)).asHom.hom.hom.hom.left ≫ _ = _
-  rw [AbelianScheme.endBaseChange_apply_asHom_hom_hom_hom]
+  rw [show x.datum.action a = X.toThetaDatum.toAbelianScheme.endBaseChange x
+      (X.toThetaDatum.action a) from RingHom.congr_fun (ThetaDatum.baseChange_action _ x) a,
+    AbelianScheme.endBaseChange_apply_asHom_hom_hom_hom]
   simp only [Over.pullback_map_left]
   exact Limits.pullback.lift_fst _ _ _
 
@@ -221,6 +153,7 @@ theorem pullSection_comp_action (x : X.Object T) (b : T' ⟶ T) (p : 𝟙_ (Over
         (action_left_fst (X := X) (b ≫ x) a).symm).trans (Category.assoc _ _ _).symm
 
 /-- Pull-back of sections carries the level points to the level points. -/
+@[simp]
 theorem pullSection_levelPoint (x : X.Object T) (b : T' ⟶ T) (l : D.levelTorsion) :
     x.pullSection b (x.datum.levelPoint l).toMul =
       ((Object.datum (X := X) (b ≫ x)).levelPoint l).toMul := by
@@ -228,44 +161,28 @@ theorem pullSection_levelPoint (x : X.Object T) (b : T' ⟶ T) (l : D.levelTorsi
   rw [pullSection_left_fst, levelPoint_left_fst, levelPoint_left_fst (X := X) (b ≫ x),
     Category.assoc]
 
-/-- The comparison map from the abelian scheme of `b ≫ x` to that of `x`. -/
-noncomputable def pullbackMap (x : X.Object T) (b : T' ⟶ T) :
-    (Object.datum (X := X) (b ≫ x)).toOver.left ⟶ x.datum.toOver.left :=
-  GroupScheme.pullbackCompMap x b X.toThetaDatum.toOver
-
-@[reassoc]
-theorem pullbackMap_fst (x : X.Object T) (b : T' ⟶ T) :
-    x.pullbackMap b ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x =
-      Limits.pullback.fst X.toThetaDatum.toOver.hom (b ≫ x) :=
-  GroupScheme.pullbackCompMap_fst x b _
-
-@[reassoc]
-theorem pullbackMap_snd (x : X.Object T) (b : T' ⟶ T) :
-    x.pullbackMap b ≫ Limits.pullback.snd X.toThetaDatum.toOver.hom x =
-      Limits.pullback.snd X.toThetaDatum.toOver.hom (b ≫ x) ≫ b :=
-  GroupScheme.pullbackCompMap_snd x b _
-
-/-- The comparison map intertwines the translation by a pulled-back section with the translation
-by the section. -/
-theorem leftTranslation_comp_pullbackMap (x : X.Object T) (b : T' ⟶ T)
+/-- The comparison map from the abelian scheme of `b ≫ x` to that of `x` intertwines the
+translation by a pulled-back section with the translation by the section. -/
+theorem leftTranslation_comp_pullbackLeftPullbackSndIso_inv_fst (x : X.Object T) (b : T' ⟶ T)
     (z : 𝟙_ (Over T) ⟶ x.datum.toOver) :
-    (leftTranslation (x.pullSection b z)).hom.left ≫ x.pullbackMap b =
-      x.pullbackMap b ≫ (leftTranslation z).hom.left := by
+    (leftTranslation (x.pullSection b z)).hom.left ≫
+        (Limits.pullbackLeftPullbackSndIso X.toThetaDatum.toOver.hom x b).inv ≫
+          Limits.pullback.fst _ _ =
+      ((Limits.pullbackLeftPullbackSndIso X.toThetaDatum.toOver.hom x b).inv ≫
+        Limits.pullback.fst _ _) ≫ (leftTranslation z).hom.left := by
   rw [leftTranslation_hom, leftTranslation_hom]
-  exact GroupScheme.mulLeft_left_comp_pullbackCompMap (pullSection_left_fst x b z)
+  exact GroupScheme.mulLeft_left_comp_pullbackLeftPullbackSndIso_inv_fst
+    (pullSection_left_fst x b z)
 
-
-/-- The class of a vector of finite adeles in `(𝔸_f / Ô)ⁿ`. -/
-noncomputable abbrev adelicClass (y : n → FiniteAdeleRing (𝓞 E) E) : n → AdeleQuotient (𝓞 E) E :=
-  Submodule.Quotient.mk ∘ y
 
 variable (X) in
-/-- **Full level structures** (AS 6.1). A full level structure on an object `x` over a ring `R` is
+/-- **Full level structures**. A full level structure on an object `x` over a ring `R` is
 an injective `𝓞_E`-linear map from `(𝔸_f / Ô)ⁿ` to the sections of the abelian scheme of `x` that
 extends the level points, such that for every ring map `κ : R → ℂ` there is a unit `ε` of the
 integral finite adeles of `ℚ` with: for `y, z ∈ 𝔸_fⁿ` whose classes are killed by `m`, lifts of
 the translations by the sections at these classes to the `m`-th tensor power of the line bundle
 commute on the products of `m` coordinates up to a scalar `c` with `κ c = ψ_f (ε m ξ zᴴ y)`. -/
+@[ext]
 structure FullLevelStructure {R : Type u} [CommRing R] (x : X.Object (Spec (.of R))) where
   /-- The sections at all torsion classes. -/
   torsionPoint :
@@ -294,6 +211,14 @@ structure FullLevelStructure {R : Type u} [CommRing R] (x : X.Object (Spec (.of 
           Φ' (Ψ' (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i))) =
             c • Ψ' (Φ' (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i)))
 
+/-- The section of a full level structure at a class killed by `m` is killed by `m`. -/
+theorem FullLevelStructure.torsionPoint_pow_eq_one {R : Type u} [CommRing R]
+    {x : X.Object (Spec (.of R))} (e : FullLevelStructure X x) {m : ℕ}
+    {l : n → AdeleQuotient (𝓞 E) E} (hl : m • l = 0) : (e.torsionPoint l).toMul ^ m = 1 := by
+  have := congrArg Additive.toMul (map_nsmul e.torsionPoint m l)
+  rw [hl, map_zero, toMul_zero, toMul_nsmul] at this
+  exact this.symm
+
 /-- Over a local ring, the translation by a section of a full level structure at a class killed by
 `m` lifts linearly to the `m`-th tensor power of the line bundle. -/
 theorem FullLevelStructure.exists_isSectionLift {R : Type u} [CommRing R] [IsLocalRing R]
@@ -304,14 +229,10 @@ theorem FullLevelStructure.exists_isSectionLift {R : Type u} [CommRing R] [IsLoc
       (leftTranslation (e.torsionPoint l).toMul).hom.left.IsSectionLift
         (TauCeti.tensorPow x.datum.lineBundle.obj m) (TauCeti.tensorPow x.datum.lineBundle.obj m)
         Φ' := by
-  have hz : (e.torsionPoint l).toMul ^ m = 1 := by
-    have := congrArg Additive.toMul (map_nsmul e.torsionPoint m l)
-    rw [hl, map_zero, toMul_zero, toMul_nsmul] at this
-    exact this.symm
   rw [← InvertibleSheaf.tensorPow_obj]
   refine exists_linearMap_isSectionLift_leftTranslation_iff_of_isLocalRing.2 ?_
   rw [LineBundleClass.mk_tensorPow]
-  exact x.hasClassLaws.parallelogramLaw.mem_pairingKernel_pow hz
+  exact x.hasClassLaws.parallelogramLaw.mem_pairingKernel_pow (e.torsionPoint_pow_eq_one hl)
 
 end TauCeti.PELData.ThetaFamily.Object
 
@@ -331,7 +252,7 @@ theorem FullLevelStructure.injective_pullSection {R : Type} [CommRing R] [IsLoca
   set b := Spec.map (CommRingCat.ofHom φ)
   refine (injective_iff_map_eq_zero _).2 fun l hl ↦
     (injective_iff_map_eq_zero e.torsionPoint).1 e.injective l ?_
-  obtain ⟨m, hm0, hm⟩ := exists_nsmul_adeleQuotient_eq_zero l
+  obtain ⟨m, hm0, hm⟩ := NumberField.FiniteAdeleRing.exists_nsmul_adeleQuotient_eq_zero l
   have hmR : IsUnit ((m : ℤ) : R) := by
     rw [Int.cast_natCast]
     exact isUnit_of_map_unit φ _ (by simpa using hm0)
@@ -341,10 +262,8 @@ theorem FullLevelStructure.injective_pullSection {R : Type} [CommRing R] [IsLoca
     inferInstanceAs (PreconnectedSpace (PrimeSpectrum R))
   have : Nonempty (Over.mk b).left := inferInstanceAs (Nonempty (PrimeSpectrum ℂ))
   have hs : (e.torsionPoint l).toMul ^ (m : ℤ) = 1 := by
-    have := congrArg Additive.toMul (map_nsmul e.torsionPoint m l)
-    rw [hm, map_zero, toMul_zero, toMul_nsmul] at this
     rw [zpow_natCast]
-    exact this.symm
+    exact e.torsionPoint_pow_eq_one hm
   have h1 : x.pullSection b (e.torsionPoint l).toMul = 1 := congrArg Additive.toMul hl
   have key := x.datum.toAbelianScheme.eq_of_zpow_eq_one_of_comp_eq hn hs (one_zpow _)
     (SemiCartesianMonoidalCategory.toUnit (Over.mk b)) (hom_ext_fst (X := X) x ?_)
@@ -364,7 +283,7 @@ theorem FullLevelStructure.injective_pullSection {R : Type} [CommRing R] [IsLoca
 `Φ`, `Ψ` of the translations by `z`, `w` to the `m`-th tensor power of the line bundle commute on
 a product of `m` coordinates up to `c`, then any lifts `Φ'`, `Ψ'` of the translations by the
 pulled-back sections commute on the corresponding product of coordinates up to `φ c`. -/
-theorem apply_apply_tensorPowProdSection_pullback {R : Type} [CommRing R]
+theorem apply_apply_tensorPowProdSection_eq_smul_apply_apply_pullback {R : Type} [CommRing R]
     (x : X.Object (Spec (.of R))) (φ : R →+* ℂ) {m : ℕ}
     {z w : 𝟙_ (Over (Spec (.of R))) ⟶ x.datum.toOver}
     {Φ Ψ : Γ(TauCeti.tensorPow x.datum.lineBundle.obj m, ⊤) →
@@ -398,29 +317,30 @@ theorem apply_apply_tensorPowProdSection_pullback {R : Type} [CommRing R]
         ((Object.datum (X := X) (Spec.map (CommRingCat.ofHom φ) ≫ x)).coordinate ∘ i))) := by
   set b := Spec.map (CommRingCat.ofHom φ)
   obtain ⟨P₁, hP₁, hP₁c⟩ := (isSectionLift_fst (X := X) x).exists_isSectionLift_comp_eq
-    ((isSectionLift_fst (X := X) (b ≫ x)).of_eq (pullbackMap_fst x b).symm)
+    ((isSectionLift_fst (X := X) (b ≫ x)).of_eq
+      ((Category.assoc _ _ _).trans (Limits.pullbackLeftPullbackSndIso_inv_fst _ _ _)).symm)
   obtain ⟨P, hP, hPc⟩ := hP₁.exists_isSectionLift_tensorPow m
-  have hInv : TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible
-      (Object.datum (X := X) (b ≫ x)).toOver.left
-      (TauCeti.tensorPow (Object.datum (X := X) (b ≫ x)).lineBundle.obj m) := by
-    rw [← InvertibleSheaf.tensorPow_obj]
-    infer_instance
   have hs : P (Scheme.Modules.tensorPowProdSection (x.datum.coordinate ∘ i)) =
       Scheme.Modules.tensorPowProdSection ((Object.datum (X := X) (b ≫ x)).coordinate ∘ i) :=
     (hPc _).trans (congrArg _ (funext fun j ↦ hP₁c _))
-  have hK := AbelianScheme.surjective_baseRingToGlobalSections_of_isAlgClosed
-    (Object.datum (X := X) (b ≫ x)).toAbelianScheme
+  have hK := (AbelianScheme.bijective_baseRingToGlobalSections
+    (Object.datum (X := X) (b ≫ x)).toAbelianScheme).2
+  -- the instance arguments are anonymous, and the abelian schemes are pullbacks only up to
+  -- definitional unfolding, so the structure maps are passed explicitly
   have key := @Scheme.Hom.IsSectionLift.apply_apply_eq_smul_apply_apply R ℂ _ _
     x.datum.toOver.left (Object.datum (X := X) (b ≫ x)).toOver.left
     (OverClass.fromOver x.datum.toOver)
-    (OverClass.fromOver (Object.datum (X := X) (b ≫ x)).toOver) φ _ _ _ P hInv
-    hK hP (pullbackMap_snd x b) _ _ _ _
-    (leftTranslation_comp_pullbackMap x b _) (leftTranslation_comp_pullbackMap x b _) _ _ _ _ _ _
+    (OverClass.fromOver (Object.datum (X := X) (b ≫ x)).toOver) φ _ _ _ P
+    (SheafOfModules.isInvertible_tensorPow _ m)
+    hK hP ((Category.assoc _ _ _).trans (Limits.pullbackLeftPullbackSndIso_inv_fst_snd _ _ _))
+    _ _ _ _
+    (leftTranslation_comp_pullbackLeftPullbackSndIso_inv_fst x b _)
+    (leftTranslation_comp_pullbackLeftPullbackSndIso_inv_fst x b _) _ _ _ _ _ _
     hΦ hΨ hΦ' hΨ' _ _ hc
   rw [← hs]
   exact key
 
-/-- **Full level structures pull back to `ℂ`** (AS 6.1 (a)). A full level structure on an object
+/-- **Full level structures pull back to `ℂ`**. A full level structure on an object
 over a local ring `R` pulls back to one on the pull-back of the object along a local homomorphism
 `φ : R → ℂ`, whose sections are the pulled-back sections. -/
 theorem FullLevelStructure.exists_pullback {R : Type} [CommRing R] [IsLocalRing R]
@@ -444,6 +364,7 @@ theorem FullLevelStructure.exists_pullback {R : Type} [CommRing R] [IsLocalRing 
   obtain ⟨Φ₀, hΦ₀⟩ := e.exists_isSectionLift hy
   obtain ⟨Ψ₀, hΨ₀⟩ := e.exists_isSectionLift hz
   exact ⟨φ c, hc, fun Φ' Ψ' hΦ' hΨ' i ↦
-    apply_apply_tensorPowProdSection_pullback x φ hΦ₀ hΨ₀ hΦ' hΨ' i (hcomm Φ₀ Ψ₀ hΦ₀ hΨ₀ i)⟩
+    apply_apply_tensorPowProdSection_eq_smul_apply_apply_pullback x φ hΦ₀ hΨ₀ hΦ' hΨ' i
+      (hcomm Φ₀ Ψ₀ hΦ₀ hΨ₀ i)⟩
 
 end TauCeti.PELData.ThetaFamily.Object

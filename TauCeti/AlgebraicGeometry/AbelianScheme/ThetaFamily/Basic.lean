@@ -13,12 +13,13 @@ public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SeparatesPoints
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionLift
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Structure
 public import TauCeti.LinearAlgebra.Matrix.SignatureCondition
+import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 
 /-!
 # Theta families
 
 Let `D` be PEL data over a CM field `E`. A *theta family* for `D` over a scheme `S` over
-`Spec 𝓞_E` (AS 6.1) is a commutative abelian scheme `A` over `S` with an action of `𝓞_E`, a line
+`Spec 𝓞_E` is a commutative abelian scheme `A` over `S` with an action of `𝓞_E`, a line
 bundle `L` on `A` with coordinates indexed by `D.dualTorsion`, and `𝓞_E`-linear level points
 indexed by `D.levelTorsion`, such that
 * the coordinates separate the points of `A` over `S`;
@@ -46,6 +47,8 @@ class has the class laws of `D`, and over a local ring its coordinates form a th
   `TauCeti.PELData.ThetaFamily.Object.separatesPointsOver`,
   `TauCeti.PELData.ThetaFamily.Object.exists_isThetaStructure`: the laws of a family pass to its
   objects.
+* `TauCeti.PELData.ThetaFamily.Object.pullback_action_add_one_mk`: over a local ring, the class
+  law at the identity point reads `c ^ 2 * β^* c = (β + 1)^* c`.
 
 ## Implementation notes
 
@@ -122,6 +125,37 @@ points. -/
     simp only [RingHom.comp_apply, AbelianScheme.endBaseChange_apply_asHom_hom_hom_hom]
     exact (congrArg _ (X.levelPoint_smul a l)).trans (GroupScheme.baseChangeSectionHom_comp t _ _)
 
+/-- The abelian scheme of the base change of theta data is the base change of the abelian
+scheme. -/
+@[simp]
+theorem baseChange_toAbelianScheme (X : D.ThetaDatum S) (t : T ⟶ S) :
+    (X.baseChange t).toAbelianScheme = X.toAbelianScheme.baseChange t :=
+  (rfl)
+
+/-- The action on the base change of theta data is the base change of the action. -/
+theorem baseChange_action (X : D.ThetaDatum S) (t : T ⟶ S) :
+    (X.baseChange t).action = (X.toAbelianScheme.endBaseChange t).comp X.action :=
+  (rfl)
+
+/-- The line bundle of the base change of theta data is the pull-back of the line bundle. -/
+theorem baseChange_lineBundle (X : D.ThetaDatum S) (t : T ⟶ S) :
+    (X.baseChange t).lineBundle =
+      (InvertibleSheaf.pullback (Limits.pullback.fst X.toOver.hom t)).obj X.lineBundle :=
+  (rfl)
+
+/-- The coordinates of the base change of theta data are the pulled-back coordinates. -/
+theorem baseChange_coordinate (X : D.ThetaDatum S) (t : T ⟶ S) (s : D.dualTorsion) :
+    (X.baseChange t).coordinate s = (Limits.pullback.fst X.toOver.hom t).pullbackSectionsLE
+      X.lineBundle.obj ⊤ ⊤ (Scheme.Hom.preimage_top _).ge (X.coordinate s) :=
+  (rfl)
+
+/-- The level points of the base change of theta data are the base changes of the level
+points. -/
+theorem baseChange_levelPoint (X : D.ThetaDatum S) (t : T ⟶ S) (l : D.levelTorsion) :
+    ((X.baseChange t).levelPoint l).toMul =
+      GroupScheme.baseChangeSectionHom t X.toOver (X.levelPoint l).toMul :=
+  (rfl)
+
 /-- The level points of theta data, restricted to `D.dualTorsion`, as a homomorphism from the
 multiplicative group of `D.dualTorsion` to the sections. -/
 noncomputable def dualLevelPoint (X : D.ThetaDatum S) :
@@ -134,13 +168,15 @@ theorem dualLevelPoint_apply (X : D.ThetaDatum S) (s : Multiplicative D.dualTors
       (X.levelPoint.comp (AddSubgroup.inclusion D.dualTorsion_le_levelTorsion) s.toAdd).toMul :=
   (rfl)
 
-/-- A point `x` of `A` and a family `v` of functions are *the coordinates of a level point* when
-`v` is a vector of homogeneous coordinates of `x` for the coordinates of `X`. -/
+/-- A family `v` of functions on `Spec B` is *a vector of coordinates of the level point* at
+`l ∈ D.levelTorsion` along `t : Spec B ⟶ S` when it is a vector of homogeneous coordinates, for the
+coordinates of `X`, of the level point at `l` pulled back along `t`, that is of the point
+`t ≫ (X.levelPoint l).toMul.left` of `A`. -/
 abbrev IsLevelCoordinates (X : D.ThetaDatum S) {B : CommRingCat.{u}} (t : Spec B ⟶ S)
     (l : D.levelTorsion) (v : D.dualTorsion → Γ(Spec B, ⊤)) : Prop :=
   (t ≫ (X.levelPoint l).toMul.left).IsHomogeneousCoordinates X.lineBundle.obj X.coordinate v
 
-/-- **The laws of a theta family** (AS 6.1 (i)-(iv)), for theta data `X` over a scheme `S` over
+/-- **The laws of a theta family**, for theta data `X` over a scheme `S` over
 `Spec 𝓞_E`:
 * the coordinates separate the points of `A` over `S`;
 * after base change to any local ring, the coordinates form a theta structure for the Lagrangian
@@ -178,7 +214,7 @@ structure IsThetaFamily (X : D.ThetaDatum S) (τ : S ⟶ Spec (.of (𝓞 E))) : 
 
 end ThetaDatum
 
-/-- **Theta families** (AS 6.1). A theta family for the PEL data `D` over a scheme `S` over
+/-- **Theta families**. A theta family for the PEL data `D` over a scheme `S` over
 `Spec 𝓞_E` is theta data over `S` with the laws `PELData.ThetaDatum.IsThetaFamily`. -/
 structure ThetaFamily (S : Scheme.{u}) (τ : S ⟶ Spec (.of (𝓞 E))) where
   /-- The data of the family. -/
@@ -208,11 +244,37 @@ theorem hasClassLaws (x : X.Object T) :
   rw [LineBundleClass.pullback_mk] at h
   exact h
 
+/-- The class law at the identity point: `c ^ 2 * β^* c = (β + 1)^* c` for the class `c` of the
+line bundle of an object over a local ring, as the Picard group of the base is trivial. -/
+theorem pullback_action_add_one_mk {B : Type u} [CommRing B] [IsLocalRing B]
+    (x : X.Object (Spec (.of B))) :
+    LineBundleClass.pullback (x.datum.action (D.beta + 1)).asHom.hom.hom.hom.left
+        (LineBundleClass.mk x.datum.lineBundle) =
+      LineBundleClass.mk x.datum.lineBundle * LineBundleClass.mk x.datum.lineBundle *
+        LineBundleClass.pullback (x.datum.action D.beta).asHom.hom.hom.hom.left
+          (LineBundleClass.mk x.datum.lineBundle) := by
+  have h := x.hasClassLaws.pullback_eq (𝟙 x.datum.toOver)
+  have h1 : LineBundleClass.pullback (1 : x.datum.toOver ⟶ x.datum.toOver).left
+      (LineBundleClass.mk x.datum.lineBundle) = 1 := by
+    rw [LineBundleClass.pullback_one_point_eq,
+      Subsingleton.elim (α := LineBundleClass (Spec (.of B))) (LineBundleClass.pullback _ _) 1,
+      LineBundleClass.pullback_one]
+  have hadd : (x.datum.action (D.beta + 1)).asHom.hom.hom.hom =
+      (x.datum.action D.beta).asHom.hom.hom.hom * 𝟙 x.datum.toOver := by
+    rw [map_add, map_one, End.add_asHom, CommGrp.add_hom_hom_hom, End.one_asHom]
+    -- the sum of homomorphisms of commutative group objects is the pointwise product
+    rfl
+  rw [LineBundleClass.pairing_def, h1, Category.id_comp, Over.id_left,
+    LineBundleClass.pullback_id] at h
+  rw [mul_one, mul_one, eq_mul_inv_iff_mul_eq, eq_mul_inv_iff_mul_eq] at h
+  rw [hadd, h]
+
 /-- The coordinates of an object separate the points of its abelian scheme over `T`. -/
 theorem separatesPointsOver (x : X.Object T) :
     x.datum.lineBundle.SeparatesPointsOver x.datum.coordinate x.datum.toOver.hom :=
   X.isThetaFamily.separatesPointsOver.of_isPullback
     (IsPullback.of_hasPullback X.toThetaDatum.toOver.hom x)
+    -- the line bundle of `x.datum` is the pull-back (`ThetaDatum.baseChange_lineBundle`)
     (Scheme.Hom.isSectionLift_of_iso _ (Iso.refl _))
 
 /-- Over a local ring the coordinates of an object form a theta structure. -/
@@ -225,10 +287,12 @@ theorem exists_isThetaStructure {B : Type u} [CommRing B] [IsLocalRing B]
 
 /-- The level point of an object, as a point of the abelian scheme of the family, is the object
 followed by the level point of the family. -/
+@[simp, reassoc]
 theorem levelPoint_left_fst (x : X.Object T) (l : D.levelTorsion) :
     (x.datum.levelPoint l).toMul.left ≫ Limits.pullback.fst X.toThetaDatum.toOver.hom x =
-      x ≫ (X.toThetaDatum.levelPoint l).toMul.left :=
-  GroupScheme.baseChangeSectionHom_left_fst x _
+      x ≫ (X.toThetaDatum.levelPoint l).toMul.left := by
+  rw [ThetaDatum.baseChange_levelPoint]
+  exact GroupScheme.baseChangeSectionHom_left_fst x _
 
 /-- Pull-back along the projection of an object to the family is a lift from the line bundle of
 the family to that of the object, sending the coordinates to the coordinates. -/
@@ -237,6 +301,7 @@ theorem isSectionLift_fst (x : X.Object T) :
       x.datum.lineBundle.obj fun s ↦
         (Limits.pullback.fst X.toThetaDatum.toOver.hom x).pullbackSectionsLE
           X.toThetaDatum.lineBundle.obj ⊤ ⊤ (Scheme.Hom.preimage_top _).ge s :=
+  -- the line bundle of `x.datum` is the pull-back (`ThetaDatum.baseChange_lineBundle`)
   Scheme.Hom.isSectionLift_of_iso _ (Iso.refl _)
 
 /-- Homogeneous coordinates of a level point of an object, for its own coordinates, are

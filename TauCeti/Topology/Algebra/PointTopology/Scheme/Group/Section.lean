@@ -68,8 +68,7 @@ theorem unitHomEquiv_symm_apply_left (p : Points (R := k) A.hom) :
 /-- The point of a section `P`, as the point of the morphism `P` from `Spec k` over itself. -/
 theorem unitHomEquiv_apply (P : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
     unitHomEquiv A P = overHomEquiv k A (overMkAlgebraMapSelfIso.hom ≫ P) := by
-  change overHomEquiv k A (_ ≫ P ≫ 𝟙 A) = _
-  rw [Category.comp_id]
+  simp [unitHomEquiv, Iso.homCongr_apply]
 
 /-- The identification `unitHomEquiv` of the sections of a monoid scheme with its `k`-points, as
 an isomorphism of monoids. -/
@@ -77,11 +76,7 @@ noncomputable def unitHomMulEquiv [MonObj A] :
     (𝟙_ (Over (Spec (.of k))) ⟶ A) ≃* Points (R := k) A.hom where
   __ := unitHomEquiv A
   map_mul' f g := by
-    change overHomEquiv k A (overMkAlgebraMapSelfIso.hom ≫ (f * g) ≫ 𝟙 A) =
-      overHomEquiv k A (overMkAlgebraMapSelfIso.hom ≫ f ≫ 𝟙 A) *
-        overHomEquiv k A (overMkAlgebraMapSelfIso.hom ≫ g ≫ 𝟙 A)
-    rw [← overHomEquiv_mul, Category.comp_id, Category.comp_id, Category.comp_id,
-      MonObj.comp_mul]
+    simp only [Equiv.toFun_as_coe, unitHomEquiv_apply, ← overHomEquiv_mul, MonObj.comp_mul]
 
 /-- The isomorphism `unitHomMulEquiv` is the bijection `unitHomEquiv`. -/
 @[simp]

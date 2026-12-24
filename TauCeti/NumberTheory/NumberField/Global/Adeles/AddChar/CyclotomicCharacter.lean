@@ -29,8 +29,6 @@ This file shows that this action is multiplication by one unit `ε` of the integ
 
 * `TauCeti.GlobalNumberFields.exists_pow_eq_map_of_pow_eq_one`: on the `N`-th roots of unity, `κ`
   is a power map, undone by another power map.
-* `TauCeti.GlobalNumberFields.finiteAdeleExtension_int_rat_injective`: the extension map of finite
-  adeles from `ℚ` to `E` is injective.
 * `TauCeti.GlobalNumberFields.exists_zhatUnit_forall_exists_finiteAdeleAddChar`: the unit `ε`.
 
 ## References
@@ -81,13 +79,39 @@ theorem exists_pow_eq_map_of_pow_eq_one (κ : O →+* ℂ) {ζ : ℂ → O}
 
 variable (E : Type*) [Field E] [NumberField E]
 
-/-- The extension map of finite adeles from `ℚ` to a number field `E` is injective. -/
-theorem finiteAdeleExtension_int_rat_injective :
-    Function.Injective (finiteAdeleExtension ℤ ℚ (𝓞 E) E) := by
-  refine (injective_iff_map_eq_zero _).2 fun a ha ↦
-    eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦ ?_
-  rw [← finiteAdeleExtension_mem_integralAdeles_iff (B := 𝓞 E) (L := E), map_mul, ha, mul_zero]
-  exact zero_mem _
+variable {E} in
+/-- The values of `ψ_f` are roots of unity. -/
+private theorem isOfFinOrder_coe_finiteAdeleAddChar (t : 𝔸ᶠ[E]) :
+    IsOfFinOrder (finiteAdeleAddChar E t : ℂ) := by
+  obtain ⟨m, hm, h⟩ := (isOfFinOrder_finiteAdeleAddChar t).exists_pow_eq_one
+  exact isOfFinOrder_iff_pow_eq_one.2 ⟨m, hm, by rw [← Circle.coe_pow, h, Circle.coe_one]⟩
+
+/-- For finitely many finite adeles `t`, the powers `k`, `l` by which `κ` acts on the roots of
+unity `ψ_f (t)` and is undone give `κ (ζ (ψ_f t)) = ψ_f (k t)` and `ψ_f (k l t) = ψ_f t`. -/
+private theorem exists_forall_mem_finset (κ : O →+* ℂ) {ζ : ℂ → O}
+    (hζ : ∀ z : ℂ, IsOfFinOrder z → algebraMap O ℂ (ζ z) = z)
+    (h_inj : Function.Injective (algebraMap O ℂ)) (U : Finset 𝔸ᶠ[E]) :
+    ∃ k l : ℕ, ∀ t ∈ U,
+      κ (ζ (finiteAdeleAddChar E t)) = finiteAdeleAddChar E ((k : 𝔸ᶠ[E]) * t) ∧
+        finiteAdeleAddChar E ((k * l : 𝔸ᶠ[E]) * t) = finiteAdeleAddChar E t := by
+  -- all `ψ_f t`, `t ∈ U`, are `N`-th roots of unity
+  obtain ⟨N, hN, hU⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
+    fun t : U ↦ (t : 𝔸ᶠ[E])
+  -- `κ` acts on the `N`-th roots of unity of `O` as the `k`-th power, undone by `l`
+  obtain ⟨k, l, h_kl⟩ := exists_pow_eq_map_of_pow_eq_one κ hζ h_inj hN
+  refine ⟨k, l, fun t ht ↦ ?_⟩
+  have ht_alg : algebraMap O ℂ (ζ (finiteAdeleAddChar E t)) = finiteAdeleAddChar E t :=
+    hζ _ (isOfFinOrder_coe_finiteAdeleAddChar t)
+  have ht_pow : ζ (finiteAdeleAddChar E t) ^ N = 1 := by
+    apply h_inj
+    rw [map_pow, ht_alg, map_one, ← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul,
+      finiteAdeleAddChar_apply_of_mem_integralAdeles (hU ⟨t, ht⟩), Circle.coe_one]
+  obtain ⟨h_act, h_undo⟩ := h_kl _ ht_pow
+  rw [ht_alg] at h_act h_undo
+  refine ⟨?_, Circle.ext ?_⟩
+  · rw [← nsmul_eq_mul, AddChar.map_nsmul_eq_pow, Circle.coe_pow, h_act]
+  · rw [mul_assoc, ← nsmul_eq_mul, ← nsmul_eq_mul, AddChar.map_nsmul_eq_pow,
+      AddChar.map_nsmul_eq_pow, Circle.coe_pow, Circle.coe_pow, pow_right_comm, h_undo]
 
 variable [IsIntegrallyClosed O] [IsFractionRing O ℂ]
 
@@ -107,9 +131,6 @@ theorem exists_zhatUnit_forall_exists_finiteAdeleAddChar (κ : O →+* ℂ) :
       (IsIntegral.tower_top (R := ℤ) (A := O) (B := ℂ)
         ((IsPrimitiveRoot.orderOf z).isIntegral (orderOf_pos_iff.mpr hz)))
   choose! ζ hζ using h_lift
-  have h_fin_order (t : 𝔸ᶠ[E]) : IsOfFinOrder (finiteAdeleAddChar E t : ℂ) := by
-    obtain ⟨m, hm, h⟩ := (isOfFinOrder_finiteAdeleAddChar t).exists_pow_eq_one
-    exact isOfFinOrder_iff_pow_eq_one.2 ⟨m, hm, by rw [← Circle.coe_pow, h, Circle.coe_one]⟩
   set ι := finiteAdeleExtension ℤ ℚ (𝓞 E) E
   -- the sets `C t` of pairs `(ε, ε')` with `κ (ζ (ψ_f t)) = ψ_f (ε t)` and `ψ_f (ε ε' t) = ψ_f t`
   -- are closed; by compactness of `Ô_ℚ × Ô_ℚ` it is enough to treat finitely many `t` at a time
@@ -126,29 +147,10 @@ theorem exists_zhatUnit_forall_exists_finiteAdeleAddChar (κ : O →+* ℂ) :
   have h_fin (U : Finset 𝔸ᶠ[E]) :
       ((integralAdeles ℤ ℚ : Set (FiniteAdeleRing ℤ ℚ)) ×ˢ (integralAdeles ℤ ℚ : Set _) ∩
         ⋂ t ∈ U, C t).Nonempty := by
-    -- all `ψ_f t`, `t ∈ U`, are `N`-th roots of unity
-    obtain ⟨N, hN, hU⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
-      fun t : U ↦ (t : 𝔸ᶠ[E])
-    -- `κ` acts on the `N`-th roots of unity of `O` as the `k`-th power, undone by `l`
-    obtain ⟨k, l, h_kl⟩ := exists_pow_eq_map_of_pow_eq_one κ hζ h_inj hN
+    obtain ⟨k, l, h⟩ := exists_forall_mem_finset E κ hζ h_inj U
     refine ⟨((k : FiniteAdeleRing ℤ ℚ), (l : FiniteAdeleRing ℤ ℚ)),
       ⟨natCast_mem _ k, natCast_mem _ l⟩, Set.mem_iInter₂.2 fun t ht ↦ ?_⟩
-    have ht_alg : algebraMap O ℂ (ζ (finiteAdeleAddChar E t)) = finiteAdeleAddChar E t :=
-      hζ _ (h_fin_order t)
-    have ht_pow : ζ (finiteAdeleAddChar E t) ^ N = 1 := by
-      apply h_inj
-      rw [map_pow, ht_alg, map_one, ← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul,
-        finiteAdeleAddChar_apply_of_mem_integralAdeles (hU ⟨t, ht⟩), Circle.coe_one]
-    obtain ⟨h_act, h_undo⟩ := h_kl _ ht_pow
-    rw [ht_alg] at h_act h_undo
-    refine ⟨?_, Circle.ext ?_⟩
-    · change κ (ζ (finiteAdeleAddChar E t)) = finiteAdeleAddChar E (ι k * t)
-      rw [map_natCast, ← nsmul_eq_mul, AddChar.map_nsmul_eq_pow, Circle.coe_pow, h_act]
-    · change (finiteAdeleAddChar E (ι ((k : FiniteAdeleRing ℤ ℚ) * l) * t) : ℂ) =
-        finiteAdeleAddChar E t
-      rw [map_mul ι, map_natCast, map_natCast, mul_assoc, ← nsmul_eq_mul, ← nsmul_eq_mul,
-        AddChar.map_nsmul_eq_pow, AddChar.map_nsmul_eq_pow, Circle.coe_pow, Circle.coe_pow,
-        pow_right_comm, h_undo]
+    simpa only [C, Set.mem_ofPred_eq, map_mul, map_natCast] using h t ht
   have (v : HeightOneSpectrum ℤ) : Finite (ℤ ⧸ v.asIdeal) :=
     Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   obtain ⟨⟨ε, ε'⟩, ⟨hε, hε'⟩, h_mem⟩ :=
@@ -163,8 +165,7 @@ theorem exists_zhatUnit_forall_exists_finiteAdeleAddChar (κ : O →+* ℂ) :
     refine eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one fun ξ ↦ ?_
     rw [mul_sub, mul_one, AddChar.map_sub_eq_div, mul_comm, (h_mem _).2, div_self']
   refine ⟨.mkOfMulEqOne ⟨ε, hε⟩ ⟨ε', hε'⟩ (Subtype.ext h_unit), fun t ↦
-    ⟨ζ (finiteAdeleAddChar E t), hζ _ (h_fin_order t), (h_mem t).1.trans (by
-      rw [coe_zhatUnitsMap]
-      rfl)⟩⟩
+    ⟨ζ (finiteAdeleAddChar E t), hζ _ (isOfFinOrder_coe_finiteAdeleAddChar t),
+      (h_mem t).1.trans (by rw [coe_zhatUnitsMap, Units.val_mkOfMulEqOne])⟩⟩
 
 end TauCeti.GlobalNumberFields

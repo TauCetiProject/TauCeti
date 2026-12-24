@@ -6,28 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Integral
 
 /-!
 # The Weil pairing of a polarized period map, through the adelic character
-
-For PEL data `D` with element `ξ`, the value `ψ_f (ξ wᴴ v)` of the standard character of the
-finite adeles is `1` on integral vectors
-(`TauCeti.PELData.finiteAdeleAddChar_xi_mul_dotProduct_eq_one`), so `ψ_f (u m ξ zᴴ y)` does not
-change when `y` and `z` are moved by integral vectors, as long as `m y`, `m z` and `u` are
-integral (`TauCeti.PELData.finiteAdeleAddChar_mul_xi_dotProduct_add`).
 
 For a polarized period map `Y` for `g`, with `g* β_Y g = ε·1`, the phase
 `exp (2πi m E_B (Q z, Q y))` of the Riemann form on period points is
 `ψ_f (-ε m ξ (g⁻¹ z)ᴴ (g⁻¹ y))`
 (`TauCeti.PolarizedPeriodMap.exists_circleExp_riemannForm_periodPoint`). This computes the Weil
-pairing of the full level structure of a model on `Y`.
+pairing of the full level structure of a model on `Y`. On the period lattice `Λ_0`, the phase
+`exp (πi E_B (β₁ l, l))` of the rescaled element `β₁` of `D` agrees with that of `β`
+(`TauCeti.PolarizedPeriodMap.circleExp_riemannForm_scalarAction_rescaledBeta`).
 
 ## Main results
 
-* `TauCeti.PELData.finiteAdeleAddChar_mul_xi_dotProduct_add`: change of representatives in the
-  pairing `ψ_f (u m ξ zᴴ y)`.
 * `TauCeti.PolarizedPeriodMap.exists_circleExp_riemannForm_periodPoint`: the Riemann form on
   period points, through `ψ_f`.
+* `TauCeti.PolarizedPeriodMap.circleExp_riemannForm_scalarAction_rescaledBeta`: the phases of
+  `β₁` and `β` agree on `Λ_0`.
 
 ## References
 
@@ -42,48 +39,6 @@ public section
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix NumberField
   TauCeti.GlobalNumberFields
 open scoped NumberField.AdeleRing
-
-namespace TauCeti.PELData
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ₀ : Φ}
-  {n : Type*} [Fintype n] (D : PELData E Φ φ₀ n)
-
-/-- `ψ_f (ξ wᴴ v) = 1` for integral vectors `w` and `v`. -/
-theorem finiteAdeleAddChar_xi_mul_dotProduct_eq_one {w v : n → 𝔸ᶠ[E]}
-    (hw : ∀ k, w k ∈ integralAdeles (𝓞 E) E) (hv : ∀ k, v k ∈ integralAdeles (𝓞 E) E) :
-    finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] D.xi * (star w ⬝ᵥ v)) = 1 := by
-  refine (D.mem_dualTorsion_iff v).1 ?_ w hw
-  convert D.dualTorsion.zero_mem
-  ext k
-  exact (Submodule.Quotient.mk_eq_zero _).2 (hv k)
-
-/-- **Changing representatives in the pairing.** For an integral `u`, vectors `y`, `z` with
-`m • y` and `m • z` integral, and integral `p`, `q`, the value `ψ_f (u m ξ zᴴ y)` does not change
-when `y` and `z` are replaced by `y + p` and `z + q`. -/
-theorem finiteAdeleAddChar_mul_xi_dotProduct_add {u : 𝔸ᶠ[E]} (hu : u ∈ integralAdeles (𝓞 E) E)
-    (m : ℕ) {y z p q : n → 𝔸ᶠ[E]} (hy : ∀ k, m • y k ∈ integralAdeles (𝓞 E) E)
-    (hz : ∀ k, m • z k ∈ integralAdeles (𝓞 E) E) (hp : ∀ k, p k ∈ integralAdeles (𝓞 E) E)
-    (hq : ∀ k, q k ∈ integralAdeles (𝓞 E) E) :
-    finiteAdeleAddChar E (u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star (z + q) ⬝ᵥ (y + p))))) =
-      finiteAdeleAddChar E (u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star z ⬝ᵥ y)))) := by
-  have key : u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star (z + q) ⬝ᵥ (y + p)))) =
-      u * (m * (algebraMap E 𝔸ᶠ[E] D.xi * (star z ⬝ᵥ y))) +
-        algebraMap E 𝔸ᶠ[E] D.xi * (star (m • z) ⬝ᵥ u • p) +
-        algebraMap E 𝔸ᶠ[E] D.xi * (star q ⬝ᵥ u • (m • y)) +
-        algebraMap E 𝔸ᶠ[E] D.xi * (star q ⬝ᵥ (m • u) • p) := by
-    rw [star_nsmul, smul_dotProduct, dotProduct_smul, dotProduct_smul, dotProduct_smul,
-      dotProduct_smul, star_add, add_dotProduct, dotProduct_add, dotProduct_add]
-    simp only [nsmul_eq_mul, smul_eq_mul]
-    ring
-  have hint {u' : 𝔸ᶠ[E]} (hu' : u' ∈ integralAdeles (𝓞 E) E) {w v : n → 𝔸ᶠ[E]}
-      (hw : ∀ k, w k ∈ integralAdeles (𝓞 E) E) (hv : ∀ k, v k ∈ integralAdeles (𝓞 E) E) :
-      finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] D.xi * (star w ⬝ᵥ u' • v)) = 1 :=
-    D.finiteAdeleAddChar_xi_mul_dotProduct_eq_one hw fun k ↦ mul_mem hu' (hv k)
-  rw [key, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul,
-    hint hu (w := m • z) hz hp, hint hu (v := m • y) hq hy, hint (nsmul_mem hu m) hq hp,
-    mul_one, mul_one, mul_one]
-
-end TauCeti.PELData
 
 namespace TauCeti.PolarizedPeriodMap
 
@@ -115,5 +70,27 @@ theorem exists_circleExp_riemannForm_periodPoint :
     Y.riemannForm_periodMap_vecEmbedding, map_neg, map_nsmul, nsmul_eq_mul]
   push_cast
   ring_nf
+
+/-- For `l ∈ Λ_0`, `exp (πi E_B (β₁ l, l)) = exp (πi E_B (β l, l))`: the two differ by
+`(#T - 1) E_B (β l, l)`, an even integer. -/
+theorem circleExp_riemannForm_scalarAction_rescaledBeta
+    {l : V} (hl : l ∈ Y.periodLattice) :
+    Circle.exp (Real.pi * Y.form.riemannForm
+        (Y.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) l) =
+      Circle.exp (Real.pi * Y.form.riemannForm
+        (Y.scalarAction (algebraMap (𝓞 E) E D.beta) l) l) := by
+  obtain ⟨k, hk⟩ := LinearMap.BilinForm.exists_apply_eq_intCast_of_mem_dualSubmodule
+    (Y.latticeOver_le_dualSubmodule_periodLattice bot_le
+      (Y.scalarAction_mem_periodLattice D.beta hl)) hl
+  obtain ⟨t, ht⟩ := D.odd_natCard_dualTorsion
+  rw [Y.scalarAction_rescaledBeta_eq_sub, map_sub, LinearMap.sub_apply]
+  simp only [map_nsmul, LinearMap.smul_apply, ContinuousLinearMap.riemannForm_self, nsmul_eq_mul,
+    mul_zero, sub_zero]
+  rw [hk, ht]
+  have h : Real.pi * (((2 * t + 1 : ℕ) : ℝ) * k) = 2 * Real.pi * ((t * k : ℤ) : ℝ) +
+      Real.pi * k := by
+    push_cast
+    ring
+  rw [h, Circle.exp_add, Circle.exp_two_pi_mul_int, one_mul]
 
 end TauCeti.PolarizedPeriodMap

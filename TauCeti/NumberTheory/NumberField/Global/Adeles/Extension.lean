@@ -47,6 +47,8 @@ under base change and norm.
 * `NumberField.zhatUnitsMap`: the units of the integral finite adeles `Ô_ℚ` of `ℚ` mapped to the
   units of the finite adeles of a number field; their images are integral
   (`NumberField.zhatUnitsMap_mem_integralAdeles`).
+* `NumberField.finiteAdeleExtension_int_rat_injective`: the extension map of finite adeles from `ℚ`
+  to a number field is injective.
 
 ## Provenance
 
@@ -204,6 +206,14 @@ theorem zhatUnitsMap_mem_integralAdeles (ε : (integralAdeles ℤ ℚ)ˣ) :
   rw [finiteAdeleExtension_apply]
   exact HeightOneSpectrum.adicCompletionExtension_mem_adicCompletionIntegers ℚ E _ w
     ⟨_, mem_integralAdeles.1 (ε : integralAdeles ℤ ℚ).property (w.under ℤ)⟩
+
+/-- The extension map of finite adeles from `ℚ` to a number field `E` is injective. -/
+theorem finiteAdeleExtension_int_rat_injective :
+    Function.Injective (finiteAdeleExtension ℤ ℚ (𝓞 E) E) := by
+  refine (injective_iff_map_eq_zero _).2 fun a ha ↦
+    eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun x ↦ ?_
+  rw [← finiteAdeleExtension_mem_integralAdeles_iff (B := 𝓞 E) (L := E), map_mul, ha, mul_zero]
+  exact zero_mem _
 
 end IntegralUnits
 

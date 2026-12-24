@@ -10,10 +10,10 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 /-!
 # Base change of sections of a group scheme
 
-A section of a group scheme `G` over `S` pulls back to a section of the base change of `G` along
-any `t : T ⟶ S`. This file packages the pull-back as a homomorphism of groups of sections and
-records how it interacts with the first projection, with homomorphisms of group schemes and with
-`TauCeti.GroupScheme.baseChangeSectionMulEquiv`.
+A section of a group scheme, or more generally of a monoid object, `G` over `S` pulls back to a
+section of the base change of `G` along any `t : T ⟶ S`. This file packages the pull-back as a
+homomorphism of monoids of sections and records how it interacts with the first projection, with
+homomorphisms and with `TauCeti.GroupScheme.baseChangeSectionMulEquiv`.
 
 ## Main definitions
 
@@ -50,15 +50,14 @@ namespace TauCeti.GroupScheme
 
 variable {S T : Scheme.{u}}
 
-/-- **Base change of sections.** A section of a group scheme `G` over `S` pulls back to a section
-of its base change along `t : T ⟶ S`; this is a homomorphism of groups of sections. -/
-noncomputable def baseChangeSectionHom (t : T ⟶ S) (G : Over S) [GrpObj G] :
-    (𝟙_ (Over S) ⟶ G) →* (𝟙_ (Over T) ⟶ (Over.pullback t).obj G) where
-  toFun x := Functor.LaxMonoidal.ε (Over.pullback t) ≫ (Over.pullback t).map x
-  map_one' := by rw [Functor.map_one, MonObj.comp_one]
-  map_mul' x y := by rw [Functor.map_mul, MonObj.comp_mul]
+/-- **Base change of sections.** A section of a monoid object `G` over `S` pulls back to a section
+of its base change along `t : T ⟶ S`; this is a homomorphism of monoids of sections. -/
+noncomputable def baseChangeSectionHom (t : T ⟶ S) (G : Over S) [MonObj G] :
+    (𝟙_ (Over S) ⟶ G) →* (𝟙_ (Over T) ⟶ (Over.pullback t).obj G) :=
+  ((yonedaMonObj _).map (Functor.LaxMonoidal.ε (Over.pullback t)).op).hom.comp
+    (Over.pullback t).homMonoidHom
 
-variable (t : T ⟶ S) {G : Over S} [GrpObj G]
+variable (t : T ⟶ S) {G : Over S} [MonObj G]
 
 theorem baseChangeSectionHom_apply (x : 𝟙_ (Over S) ⟶ G) :
     baseChangeSectionHom t G x =
@@ -72,8 +71,8 @@ theorem baseChangeSectionHom_left_fst (x : 𝟙_ (Over S) ⟶ G) :
     (baseChangeSectionHom t G x).left ≫ Limits.pullback.fst G.hom t = t ≫ x.left := by
   simp [baseChangeSectionHom_apply]
 
-/-- Base change of sections commutes with postcomposition by a morphism of group schemes. -/
-theorem baseChangeSectionHom_comp {G' : Over S} [GrpObj G'] (x : 𝟙_ (Over S) ⟶ G)
+/-- Base change of sections commutes with postcomposition by a morphism. -/
+theorem baseChangeSectionHom_comp {G' : Over S} [MonObj G'] (x : 𝟙_ (Over S) ⟶ G)
     (e : G ⟶ G') :
     baseChangeSectionHom t G' (x ≫ e) = baseChangeSectionHom t G x ≫ (Over.pullback t).map e := by
   simp only [baseChangeSectionHom_apply, Functor.map_comp, Category.assoc]

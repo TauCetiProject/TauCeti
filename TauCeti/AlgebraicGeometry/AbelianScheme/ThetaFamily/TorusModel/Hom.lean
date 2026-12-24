@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.ThetaFamily.TorusModel
+import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Matrix
 import TauCeti.AlgebraicGeometry.LineBundle.Power
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Isomorphism
+import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
 
 /-!
 # Homomorphisms of objects modelled on theta tori
@@ -28,7 +30,7 @@ bundles `N^r` and `ψ^* N'` are isomorphic and carry theta coordinates of types 
 `F^* (B', χ')`, so `F` pulls the Riemann form `E_B'` back to `r E_B`
 (`TauCeti.PELData.ThetaFamily.Object.TorusModel.riemannForm_liftHom`). For `r ≠ 0` this makes `F`
 injective and `z` invertible, gives the trace forms of `β_Y` and `zᴴ β_Y' z`, and, as `F` is complex
-linear, `z` carries the period structure of `ℓ` to that of `ℓ'` (AS 6.2 (d),
+linear, `z` carries the period structure of `ℓ` to that of `ℓ'` (
 `TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_matrix_of_hom`). Over a valuative arc,
 `ψ` then sends the section of the full level structure at `[y]_g` to the one at `[z y]_g'`
 (`TauCeti.PELData.ThetaFamily.Object.TorusModel.fullStructure_torsionPoint_comp`).
@@ -39,12 +41,10 @@ linear, `z` carries the period structure of `ℓ` to that of `ℓ'` (AS 6.2 (d),
 
 ## Main results
 
-* `TauCeti.PolarizedPeriodMap.exists_matrix_of_mapsTo`: maps of period lattices commuting with
-  `𝓞_E` are rational matrices.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.riemannForm_liftHom`: the linear lift pulls
   `E_B'` back to `r E_B`.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.exists_matrix_of_hom`: homomorphisms of modelled
-  objects are rational matrices (AS 6.2 (d)).
+  objects are rational matrices.
 * `TauCeti.PELData.ThetaFamily.Object.TorusModel.fullStructure_torsionPoint_comp`: over a
   valuative arc, such a homomorphism sends the section at `[y]_g` to the section at `[z y]_g'`.
 
@@ -63,68 +63,6 @@ open CategoryTheory MonoidalCategory AlgebraicGeometry NumberField TauCeti.Algeb
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix
 
 open scoped CategoryTheory.MonObj CategoryTheory.Obj NumberField.AdeleRing
-
-namespace TauCeti.PolarizedPeriodMap
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ₀ : Φ}
-  {n : Type} [Fintype n] [DecidableEq n] {D : PELData E Φ φ₀ n} {g g' : GL n 𝔸ᶠ[E]}
-  {ℓ ℓ' : Matrix n n ℂ} {V V' : Type} [NormedAddCommGroup V] [NormedSpace ℂ V]
-  [NormedAddCommGroup V'] [NormedSpace ℂ V']
-
-/-- **Maps of period lattices are rational matrices.** A real linear map `F : V → V'` that maps
-the period lattice `Λ_0` of `Y` into that of `Y'` and commutes with multiplication by `𝓞_E` is
-given through the period maps by a matrix `z` over `E`: `F (Q w) = Q' (z w)`. -/
-theorem exists_matrix_of_mapsTo (Y : PolarizedPeriodMap D g ℓ V)
-    (Y' : PolarizedPeriodMap D g' ℓ' V')
-    (F : V →ₗ[ℝ] V') (hF : ∀ l ∈ Y.periodLattice, F l ∈ Y'.periodLattice)
-    (hc : ∀ (c : 𝓞 E) (v : V), F (Y.scalarAction (algebraMap (𝓞 E) E c) v) =
-      Y'.scalarAction (algebraMap (𝓞 E) E c) (F v)) :
-    ∃ z : Matrix n n E, ∀ w, F (Y.periodMap w) = Y'.periodMap (Φ.matrixAction z w) := by
-  -- a rational point goes to a rational point, as it is torsion modulo `Λ_0`
-  have hrat (y : n → E) : ∃ y', F (Y.periodPoint y) = Y'.periodPoint y' := by
-    obtain ⟨k, hk0, hk⟩ := NumberField.exists_nsmul_adeleQuotient_eq_zero (g.torsionClass y)
-    have hmem : Y.periodPoint (k • y) ∈ Y.periodLattice := by
-      rw [periodPoint_mem_latticeOver, map_nsmul, hk]
-      exact AddSubgroup.zero_mem _
-    obtain ⟨y'', -, hy''⟩ := mem_latticeOver.1 (hF _ hmem)
-    refine ⟨(k : E)⁻¹ • y'', smul_right_injective V' (Nat.cast_ne_zero.2 hk0 : (k : ℝ) ≠ 0) ?_⟩
-    simp only
-    rw [Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul, ← map_nsmul, ← map_nsmul, ← map_nsmul,
-      ← hy'', ← Nat.cast_smul_eq_nsmul E, smul_smul, mul_inv_cancel₀ (Nat.cast_ne_zero.2 hk0),
-      one_smul]
-  choose f hf using hrat
-  have hf_add (a b : n → E) : f (a + b) = f a + f b := Y'.periodPoint_injective <| by
-    rw [← hf, map_add, map_add, map_add, hf, hf]
-  have hf_smul (c : 𝓞 E) (a : n → E) : f (c • a) = c • f a := Y'.periodPoint_injective <| by
-    rw [← hf, ← algebraMap_smul E c a, ← scalarAction_periodPoint, hc, hf, scalarAction_periodPoint,
-      algebraMap_smul]
-  let f₀ : (n → E) →ₗ[𝓞 E] n → E := { toFun := f, map_add' := hf_add, map_smul' := hf_smul }
-  let f₁ := f₀.extendScalarsOfIsLocalization (nonZeroDivisors (𝓞 E)) E
-  refine ⟨LinearMap.toMatrix' f₁, fun w ↦ ?_⟩
-  have h : F ∘ₗ Y.periodMap.toLinearMap = Y'.periodMap.toLinearMap ∘ₗ
-      (Φ.matrixAction (LinearMap.toMatrix' f₁)).restrictScalars ℝ := by
-    refine LinearMap.ext_on_range (CMType.span_range_vecEmbedding Φ) fun y ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.coe_restrictScalars,
-      CMType.matrixAction_vecEmbedding, LinearMap.toMatrix'_mulVec]
-    rw [← periodPoint_apply, ← periodPoint_apply, hf]
-    rfl
-  exact LinearMap.congr_fun h w
-
-end TauCeti.PolarizedPeriodMap
-
-namespace TauCeti.CMType
-
-variable {E : Type} [Field E] {Φ : CMType E} {φ₀ : Φ} {n : Type} [Fintype n]
-
-/-- The period structure determines its matrix. -/
-theorem periodStructure_injective {J J' : Matrix n n ℂ}
-    (h : ∀ y, Φ.periodStructure φ₀ J y = Φ.periodStructure φ₀ J' y) : J = J' := by
-  refine Matrix.ext_iff_mulVec.2 fun v ↦ ?_
-  have h₀ := congrFun (h fun _ ↦ v) φ₀
-  rw [periodStructure_apply_self, periodStructure_apply_self] at h₀
-  exact smul_right_injective _ Complex.I_ne_zero h₀
-
-end TauCeti.CMType
 
 namespace TauCeti.PELData.ThetaFamily.Object.TorusModel
 
@@ -145,6 +83,7 @@ noncomputable def liftHom : V →ₗ[ℂ] V' :=
   m.isUniformization.linearLift m'.isUniformization ψ
 
 /-- The linear lift covers `ψ`: `e' (F v) = ψ (e v)`. -/
+@[simp]
 theorem expMap_liftHom_val (v : V) :
     (m'.expMap (m.liftHom m' ψ v)).toMul.val = (m.expMap v).toMul.val ≫ ψ.left := by
   rw [liftHom, IsUniformization.apply_linearLift, toMul_ofMul, map_val]
@@ -179,7 +118,7 @@ theorem liftHom_scalarAction
         Category.assoc, Category.assoc, ← Over.comp_left, ← Over.comp_left, hψ]
   exact LinearMap.congr_fun h v
 
-/-- **The Riemann forms under a homomorphism** (AS 6.2 (d)). If `ψ` pulls the class of the line
+/-- **The Riemann forms under a homomorphism**. If `ψ` pulls the class of the line
 bundle of `x'` back to the `r`-th power of that of `x`, its linear lift `F` pulls the Riemann form
 `E_B'` back to `r E_B`. -/
 theorem riemannForm_liftHom {r : ℕ}
@@ -219,7 +158,7 @@ theorem riemannForm_liftHom {r : ℕ}
     LinearMap.smul_apply, nsmul_eq_mul] at h
   exact h
 
-/-- **Homomorphisms of modelled objects are rational matrices** (AS 6.2 (d)). Let `ψ` be an
+/-- **Homomorphisms of modelled objects are rational matrices**. Let `ψ` be an
 `𝓞_E`-linear homomorphism from the abelian scheme of `x` to that of `x'` that pulls the class of
 the line bundle of `x'` back to the `r`-th power of that of `x`, `r ≠ 0`. Then for some
 `z ∈ GL_n(E)`: `ψ (e (Q w)) = e' (Q' (z w))` for `w ∈ (E ⊗ ℝ)ⁿ`; `r` times the trace form
@@ -278,7 +217,7 @@ theorem exists_matrix_of_hom
     exact h w
 
 omit [IsMonHom ψ] in
-/-- **Homomorphisms on torsion** (AS 6.2 (d)). Over a valuative arc, if `ψ` acts on periods by a
+/-- **Homomorphisms on torsion**. Over a valuative arc, if `ψ` acts on periods by a
 matrix `z` over `E`, it sends the section of the full level structure of `x` at the class
 `[y]_g` of `y ∈ Eⁿ` to that of `x'` at `[z y]_g'`. -/
 theorem fullStructure_torsionPoint_comp [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
