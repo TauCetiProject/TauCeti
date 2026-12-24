@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RingTheory.Valuation.MaximalIdealTensor
 import TauCeti.RingTheory.Flat.TorsionFree
-public import TauCeti.RingTheory.Flat.TensorProduct
+public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.RingTheory.TensorProduct.Basic
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.Equalizer
 

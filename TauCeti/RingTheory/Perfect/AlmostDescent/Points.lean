@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
 import TauCeti.Algebra.Homology.Ext.EquivFor
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.Adjunction
 import TauCeti.CategoryTheory.Subfunctor.Image
+import TauCeti.CategoryTheory.Limits.Shapes.IsTerminal
 
 /-!
 # Relative cohomology of perfect algebras after change of base
@@ -73,30 +74,18 @@ private theorem exists_overHom_iff {E : PerfectAlgCat p A.obj} :
       { g.hom.hom.toRingHom with commutes' := fun a ↦ ?_ }⟩⟩
     exact congrArg (fun h : A ⟶ (perfectAlgToPoints A |>.obj E).obj ↦ h.hom.hom a) hg
 
-/-- The points of an initial perfect `A`-algebra form the constant functor. -/
-private noncomputable def coyonedaInitialToConst {I : PerfectAlgCat p A.obj} :
-    coyoneda.obj (Opposite.op I) ⟶
-      perfectAlgToPoints A ⋙ (Functor.const (Y).Elements).obj PUnit.{u + 1} where
-  app _ := TypeCat.ofHom (fun _ ↦ PUnit.unit)
-  naturality _ _ _ := rfl
-
-private theorem isIso_coyonedaInitialToConst {I : PerfectAlgCat p A.obj} (hI : IsInitial I) :
-    IsIso (coyonedaInitialToConst (A := A) (I := I)) := by
-  have (E : PerfectAlgCat p A.obj) : IsIso ((coyonedaInitialToConst (A := A) (I := I)).app E) :=
-    (ConcreteCategory.isIso_iff_bijective _).2
-      ⟨fun _ _ _ ↦ hI.hom_ext _ _, fun a ↦ ⟨hI.to E, by cases a; rfl⟩⟩
-  exact NatIso.isIso_of_isIso_app _
-
 /-- Under `perfectAlgToPoints A`, the maps out of an initial `I` that factor through
 `i : I ⟶ over y` correspond to the points of `A` that factor through `y`: the range of
 `coyoneda.map i.op` is the preimage, along the points of `I`, of the restriction of the
-points of `A` whose tautological point factors through `y`. -/
+points of `A` whose tautological point factors through `y`, along any map `k` to the constant
+functor. -/
 private theorem range_coyoneda_map_eq_preimage {I : PerfectAlgCat p A.obj} (hI : IsInitial I)
-    (i : I ⟶ over y) :
+    (i : I ⟶ over y)
+    (k : coyoneda.obj (Opposite.op I) ⟶
+      perfectAlgToPoints A ⋙ (Functor.const (Y).Elements).obj PUnit.{u + 1}) :
     Subfunctor.range (coyoneda.map i.op) =
       ((((Subfunctor.range (coyoneda.map y.op)).whiskerLeft (Elements.π (Y))).preimage
-        (tautologicalSection (Y))).whiskerLeft (perfectAlgToPoints A)).preimage
-        coyonedaInitialToConst := by
+        (tautologicalSection (Y))).whiskerLeft (perfectAlgToPoints A)).preimage k := by
   let ψ := perfectAlgToPoints A
   let U := Subfunctor.range (coyoneda.map y.op)
   let V := (U.whiskerLeft (Elements.π (Y))).preimage (tautologicalSection (Y))
@@ -133,15 +122,17 @@ theorem subsingleton_ext_relativeFreeOfHom_of_over
   let W := cokernel (Functor.whiskerRight V.ι AddCommGrpCat.free)
   let e := pointsEquivPerfectAlg A
   let ψ := perfectAlgToPoints A
-  let k := coyonedaInitialToConst (A := A) (I := I)
-  have := isIso_coyonedaInitialToConst hI
+  -- the points of the initial `I` are the constant functor `PUnit`
+  let kI : coyoneda.obj (Opposite.op I) ≅ ψ ⋙ (Functor.const X.Elements).obj PUnit.{u + 1} :=
+    hI.corepresentableByConstPUnit.toIso
   let V' := V.whiskerLeft ψ
   -- the relative functor of `i` is the restriction along `ψ` of the cokernel `W`
-  have h₁ := (subsingleton_ext_cokernel_congr (range_coyoneda_map_eq_preimage y hI i) n).mp h
-  let kQ : cokernel (Functor.whiskerRight (V'.preimage k).ι AddCommGrpCat.free) ≅
+  have h₁ := (subsingleton_ext_cokernel_congr (range_coyoneda_map_eq_preimage y hI i kI.hom) n).mp h
+  let kQ : cokernel (Functor.whiskerRight (V'.preimage kI.hom).ι AddCommGrpCat.free) ≅
       cokernel (Functor.whiskerRight V'.ι AddCommGrpCat.free) :=
-    cokernel.mapIso _ _ (Functor.isoWhiskerRight (asIso (V'.fromPreimage k)) AddCommGrpCat.free)
-      (Functor.isoWhiskerRight (asIso k) AddCommGrpCat.free) (by
+    cokernel.mapIso _ _
+      (Functor.isoWhiskerRight (asIso (V'.fromPreimage kI.hom)) AddCommGrpCat.free)
+      (Functor.isoWhiskerRight kI AddCommGrpCat.free) (by
         simp only [Functor.isoWhiskerRight_hom, asIso_hom, ← Functor.whiskerRight_comp,
           V'.fromPreimage_ι])
   let iW := V.whiskerLeftCokernelFreeIso ψ ≪≫ kQ.symm

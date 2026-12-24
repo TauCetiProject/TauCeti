@@ -30,7 +30,7 @@ theorem PreTilt.not_fg_maximalIdeal {A : Type*} [CommRing A] {p : ℕ} [hp : Fac
     [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A] [IsLocalRing (PreTilt A p)]
     {t : PreTilt A p} (ht : Associated t.untilt (p : A)) (ht₀ : t ≠ 0) :
     ¬ (maximalIdeal (PreTilt A p)).FG :=
-  not_fg_maximalIdeal_of_perfectRing hp.out.ne_one fun h ↦ ht₀ <| by
+  not_fg_maximalIdeal_of_perfectRing hp.out.two_le fun h ↦ ht₀ <| by
     have ht' : t ∈ maximalIdeal (PreTilt A p) := (mem_maximalIdeal t).2 fun hu ↦
       Fact.out (p := ¬IsUnit (p : A)) (ht.isUnit (PreTilt.isUnit_untilt_iff.2 hu))
     simpa [h] using ht'

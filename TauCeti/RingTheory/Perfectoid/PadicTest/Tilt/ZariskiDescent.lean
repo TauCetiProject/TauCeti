@@ -95,6 +95,8 @@ theorem exists_notMem_forall_map_eq_zero_of_tiltQuotientMap_eq_zero (c : PadicTe
   refine ⟨1 - a, fun h₁ ↦ hm.ne_top ?_, fun d f hf ↦ ?_⟩
   · apply Ideal.eq_top_of_isUnit_mem m _ isUnit_one
     simpa using m.add_mem h₁ (hIm ha)
-  · exact h ⟨d, f⟩ hf
+  · -- the map of `tiltTensorCoeff M` along `f` is `(c.tiltAlgHom f).toLinearMap.rTensor M` by
+    -- definition, which is the map in `h`
+    exact h ⟨d, f⟩ hf
 
 end TauCeti.PadicTest

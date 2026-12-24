@@ -24,6 +24,7 @@ uses Čech descent along the acyclic cover of `b`, whose image has the cohomolog
 `b` by the v-descent statement.
 
 * `TauCeti.PadicTest.perfectTilt`: the tilt functor into perfect algebras.
+* `TauCeti.PadicTest.isTiltAcyclic_iff_perfect`: acyclicity as a comparison for perfect algebras.
 * `TauCeti.PadicTest.isTiltAcyclic_almostCoeff`: acyclicity of almost coefficients.
 
 ## References
@@ -54,10 +55,6 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] [Fact ¬IsUnit (p : 
 local notation "B" => PreTilt R p
 local notation "P" => PerfectAlgCat p B
 
-private abbrev perfectInclusion (p : ℕ) (A : Type u) [CommRing A] :
-    PerfectAlgCat p A ⥤ CommAlgCat.{u} A :=
-  ObjectProperty.ι _
-
 /-- The tilt of a test, taken as an object of the category of perfect algebras. -/
 noncomputable abbrev perfectTilt : PadicTest p R ⥤ P :=
   ObjectProperty.lift _ tilt fun c ↦ CommAlgCat.isPerfectFpAlgebra_iff.2
@@ -68,14 +65,14 @@ variable [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})]
   [HasExt.{t'} (PadicTest p R ⥤ AddCommGrpCat.{u})]
 
 omit [Perfectoid.IsIntegralPerfectoid p R] in
-/-- The comparison for perfect algebras is computed with the same points in tests as the
-comparison for all algebras. -/
-private theorem isTiltAcyclic_iff_perfect
+/-- Acyclicity of a perfect algebra `A` in the tilts of tests is the bijectivity of the comparison
+for perfect algebras: both comparisons are computed with the same points in tests. -/
+theorem isTiltAcyclic_iff_perfect
     [HasExt.{s} (PerfectAlgCat p (PreTilt R p) ⥤ AddCommGrpCat.{u})]
     (F : CommAlgCat.{u} B ⥤ AddCommGrpCat.{u}) (A : P) :
     IsTiltAcyclic.{u, t, t'} F A.obj ↔
       IsExtComparisonBijective.{s, t'} perfectTilt
-        (𝟙 (perfectTilt ⋙ (perfectInclusion p B ⋙ F)))
+        (𝟙 (perfectTilt ⋙ (ObjectProperty.ι _ ⋙ F)))
         (𝟙 (perfectTilt ⋙ (coyoneda.obj (Opposite.op A) ⋙ AddCommGrpCat.free))) := by
   let Y := coyoneda.obj (Opposite.op A)
   let Y' := coyoneda.obj (Opposite.op A.obj)
@@ -93,8 +90,11 @@ private theorem isTiltAcyclic_iff_perfect
     infer_instance
   have hTransfer := CorepresentableBy.isExtComparisonBijective_transfer_iff
     (CorepresentableBy.coyoneda (Opposite.op A.obj)) (CorepresentableBy.coyoneda (Opposite.op A))
-    (𝟙 (tilt ⋙ F)) (𝟙 (φ ⋙ (perfectInclusion p B ⋙ F))) k (𝟙 (φ ⋙ Y))
-    (γ := fun x : F.obj A.obj ↦ x) Function.bijective_id (fun _ _ _ ↦ rfl)
+    (𝟙 (tilt ⋙ F)) (𝟙 (φ ⋙ (ObjectProperty.ι _ ⋙ F))) k (𝟙 (φ ⋙ Y))
+    (γ := fun x : F.obj A.obj ↦ x) Function.bijective_id
+    -- both sides are `F.map` of the same algebra map: `perfectTilt` followed by the inclusion is
+    -- `tilt` on maps, and `k` sends `g` to `g.hom`
+    (fun _ _ _ ↦ rfl)
   rw [freeComparisonMap_id] at hTransfer
   refine Iff.trans ?_ hTransfer
   simp only [IsTiltAcyclic, isExtComparisonBijective_iff, forall_bijective_iff_forall_bijectiveUpTo]
@@ -127,7 +127,7 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
   let φ := perfectTilt (p := p) (R := R)
   let AA : P := ⟨A, CommAlgCat.isPerfectFpAlgebra_iff.2
     ⟨inferInstance, natCast_eq_zero_of_algebra (CharP.cast_eq_zero B p) _⟩⟩
-  -- `perfectInclusion p B ⋙ F₀` is `F[N]` by definition
+  -- `ObjectProperty.ι _ ⋙ F₀` is `F[N]` by definition
   apply (isTiltAcyclic_iff_perfect F₀ AA).2
   let _ (m : ℕ) : HasColimitsOfShape (WidePushoutShape (Fin (m + 1))) P :=
     PerfectAlgCat.hasColimitsOfShape _

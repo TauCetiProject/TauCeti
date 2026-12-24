@@ -148,6 +148,9 @@ private noncomputable def almostCoeffOverIso (A : PerfectAlgCat p B) (N : Module
       moduleCoeff (perfectAlmostCoeff (S := A.obj) N) :=
   (Functor.associator _ _ _).symm ≪≫
     Functor.isoWhiskerRight (A.perfectAlgToPointsCompForgetIso) _ ≪≫
+      -- the two sides tensor `N` with the same ring; their `B`-algebra structures agree after
+      -- unfolding `Algebra.compHom` along `algebraMap B A.obj` and `RingHom.id`, so the components
+      -- are identities and naturality holds by unfolding
       NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ rfl)
 
 /-- Let `N` be killed by `t₀`, whose untilt is associated to `p`, with `t₀ ≠ 0`, and let the
