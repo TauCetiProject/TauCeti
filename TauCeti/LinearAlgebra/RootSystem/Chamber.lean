@@ -710,13 +710,9 @@ theorem Base.root'_pos_of_isPos_of_ne [P.IsReduced] (b : P.Base) {i : ι}
     (hi : i ∈ b.support) {z : N} (hz0 : 0 ≤ P.root' i z)
     (hz : ∀ l ∈ b.support, l ≠ i → 0 < P.root' l z) {j : ι} (hj : b.IsPos j) (hji : j ≠ i) :
     0 < P.root' j z := by
-  let := P.indexNeg
-  obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp ((P.rootLE_zero_left_iff b _).mpr
-    (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b j).mpr hj)))
-  rw [sub_zero] at hn
-  have hneg : P.root j ≠ -P.root i := fun h ↦ by
-    have : j = -i := P.root.injective (by rw [h, root_neg_index])
-    exact (Base.IsPos.neg_iff_not b i).mp (by rwa [← this]) (b.isPos_of_mem_support hi)
+  obtain ⟨n, -, hn⟩ := exists_root_eq_sum_nat_of_mem_posRoots P b ((mem_posRoots P b j).mpr hj)
+  have hneg : P.root j ≠ -P.root i := fun h ↦
+    not_isPos_of_root_eq_neg (b.isPos_of_mem_support hi) h hj
   -- some other simple root occurs in `αⱼ`
   obtain ⟨l, hl, hli, hnl⟩ : ∃ l ∈ b.support, l ≠ i ∧ n l ≠ 0 := by
     by_contra! h

@@ -87,6 +87,27 @@ theorem exists_affineSimpleRoot_eq_root'_apply_sub {f : N ≃ᵃ[R] N} (hf : f �
       exact_mod_cast this
     omega
 
+/-- Let `f` be an element of the affine Weyl group carrying the wall `aₖ = 0` of the fundamental
+alcove to `αⱼ = n`, and let `z` be a point of the open facet of that wall. If `αᵢ(f z) = m` for an
+integer `m`, then `αᵢ - m` is `αⱼ - n` or its negative. -/
+private theorem root'_sub_eq_or_eq_neg_of_affineSimpleRoot_eq {f : N ≃ᵃ[R] N}
+    (hf : f ∈ P.affineWeylGroup) {k : Option b.support} {j : ι} {n : ℤ}
+    (hk : ∀ x, b.affineSimpleRoot k x = P.root' j (f x) - n) {z : N}
+    (hz0 : b.affineSimpleRoot k z = 0) (hz : ∀ l ≠ k, 0 < b.affineSimpleRoot l z) {i : ι} {m : ℤ}
+    (him : P.root' i (f z) = m) :
+    (∀ y, P.root' i y - m = P.root' j y - n) ∨ ∀ y, P.root' i y - m = -(P.root' j y - n) := by
+  obtain ⟨i', m', h'⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf i
+  have h1 : P.root' i' z = (m - m' : ℤ) := by
+    rw [Int.cast_sub, ← him, h', add_sub_cancel_right]
+  have hinv (y : N) : f (f⁻¹ y) = y := by rw [AffineEquiv.inv_def, AffineEquiv.apply_symm_apply]
+  refine (b.root'_sub_eq_affineSimpleRoot_or_eq_neg hz0 hz h1).imp ?_ ?_ <;>
+  · intro h y
+    have h3 := h (f⁻¹ y)
+    have h4 := h' (f⁻¹ y)
+    rw [hk, hinv, Int.cast_sub] at h3
+    rw [hinv] at h4
+    linear_combination h3 + h4
+
 /-- **The open facet in a lower wall lies in the open dominant chamber.** Let `f` be an element of
 the affine Weyl group carrying the wall `aₖ = 0` of the fundamental alcove to `αⱼ = n` with `n ≠ 0`,
 and a point of the alcove to a strictly dominant point. Then every positive root is positive at
@@ -97,25 +118,17 @@ theorem root'_apply_pos_of_affineSimpleRoot_eq {f : N ≃ᵃ[R] N} (hf : f ∈ P
     (hk : ∀ x, b.affineSimpleRoot k x = P.root' j (f x) - n) {z : N}
     (hz0 : b.affineSimpleRoot k z = 0) (hz : ∀ l ≠ k, 0 < b.affineSimpleRoot l z) {i : ι}
     (hi : b.IsPos i) : 0 < P.root' i (f z) := by
-  obtain ⟨i', m, him⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf i
   have hzC := (mem_closedFundamentalAlcove_iff_forall_affineSimpleRoot_nonneg b).mpr fun l ↦
     (eq_or_ne l k).elim (fun h ↦ h ▸ hz0.ge) fun h ↦ (hz l h).le
   have hnn : 0 ≤ P.root' i (f z) := by
-    simpa using intCast_le_root'_apply_of_mem_affineWeylGroup b hf
+    simpa using b.intCast_le_root'_apply_of_mem_affineWeylGroup hf
       (fundamentalAlcove_subset_closedFundamentalAlcove P b hx₀) hzC (i := i) (m := 0)
       (by simpa using root'_pos_of_isPos hdom hi)
   refine hnn.lt_of_ne' fun h0 ↦ hn ?_
   -- otherwise `αᵢ = 0` and `αⱼ = n` are the same hyperplane, and the first contains the origin
-  have h0' : P.root' i' z = (-m : ℤ) := by rw [Int.cast_neg]; linarith [him z]
-  have hx := him (f⁻¹ 0)
-  have hk0 := hk (f⁻¹ 0)
-  have hf0 : f (f⁻¹ 0) = 0 := by rw [AffineEquiv.inv_def, AffineEquiv.apply_symm_apply]
-  rw [hf0, LinearMap.map_zero] at hx hk0
-  rcases b.root'_sub_eq_affineSimpleRoot_or_eq_neg hz0 hz h0' with h | h <;>
-  · have := h (f⁻¹ 0)
-    rw [Int.cast_neg] at this
-    have hn0 : (n : R) = 0 := by linarith
-    exact_mod_cast hn0
+  rcases b.root'_sub_eq_or_eq_neg_of_affineSimpleRoot_eq hf hk hz0 hz (m := 0)
+    (by rw [h0, Int.cast_zero]) with h | h <;>
+  simpa [eq_comm] using h 0
 
 /-- **Every alcove in the dominant chamber other than the fundamental one has a lower wall, with a
 prescribed point in its open facet.** Let `P` be a finite, reduced, irreducible, crystallographic
@@ -144,24 +157,11 @@ theorem exists_root'_apply_eq_intCast_of_apply_notMem_fundamentalAlcove {f : N �
   have hpos := fun i (hi : b.IsPos i) ↦
     b.root'_apply_pos_of_affineSimpleRoot_eq hf hx₀ hdom (by omega) hk (hz0 k) (hz k) hi
   refine ⟨k, j, n, hj, hn, by linarith [hk (z k), hz0 k], ?_, hpos, fun i m hi him ↦ ?_,
-    fun i m ↦ ⟨intCast_le_root'_apply_of_mem_affineWeylGroup b hf hC₀ hC,
-      root'_apply_le_intCast_of_mem_affineWeylGroup b hf hC₀ hC⟩⟩
+    fun i m ↦ ⟨b.intCast_le_root'_apply_of_mem_affineWeylGroup hf hC₀ hC,
+      b.root'_apply_le_intCast_of_mem_affineWeylGroup hf hC₀ hC⟩⟩
   · linarith [hk x₀, (mem_fundamentalAlcove_iff_forall_affineSimpleRoot_pos b).mp hx₀ k]
-  · obtain ⟨i', m', h'⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf i
-    have h1 : P.root' i' (z k) = (m - m' : ℤ) := by rw [Int.cast_sub]; linarith [h' (z k)]
-    have hinv (y : N) : f (f⁻¹ y) = y := by rw [AffineEquiv.inv_def, AffineEquiv.apply_symm_apply]
-    -- the affine functions `αᵢ - m` and `αⱼ - n` agree up to sign, so `αᵢ = ±αⱼ`
-    have h2 : (∀ y, P.root' i y - m = P.root' j y - n) ∨
-        ∀ y, P.root' i y - m = -(P.root' j y - n) := by
-      refine (b.root'_sub_eq_affineSimpleRoot_or_eq_neg (hz0 k) (hz k) h1).imp ?_ ?_ <;>
-      · intro h y
-        have h3 := h (f⁻¹ y)
-        have h4 := h' (f⁻¹ y)
-        have h5 := hk (f⁻¹ y)
-        rw [hinv] at h4 h5
-        rw [Int.cast_sub] at h3
-        linarith
-    rcases h2 with h2 | h2
+  · -- the affine functions `αᵢ - m` and `αⱼ - n` agree up to sign, so `αᵢ = ±αⱼ`
+    rcases b.root'_sub_eq_or_eq_neg_of_affineSimpleRoot_eq hf hk (hz0 k) (hz k) him with h2 | h2
     · have h0 : (m : R) = n := by simpa using h2 0
       refine ⟨P.root.injective (P.toPerfPair.injective (LinearMap.ext fun y ↦ ?_)),
         by exact_mod_cast h0⟩

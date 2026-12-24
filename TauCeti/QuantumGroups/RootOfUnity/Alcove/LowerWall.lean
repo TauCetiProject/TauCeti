@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.RootOfUnity.DotOrbit
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.LowerWall
+import TauCeti.QuantumGroups.RootOfUnity.ReductiveAlcove.Basic
 
 /-!
 # Lower walls with dominant weights, if the affine wall carries one
@@ -23,25 +24,28 @@ wall `⟨x, θ^∨⟩ = ℓ_θ` contains `z + ρ` for some dominant integral `z`
 of the level-`ℓ` pairing. Then for every dominant integral `x` with `x + ρ` on no wall and outside
 the fundamental alcove, there is a dominant integral `y` such that `y + ρ` lies on exactly one
 hyperplane, that hyperplane is below `x + ρ`, and no hyperplane separates `x + ρ` from `y + ρ`. So
-the alcove of `x + ρ` has a lower wall whose open facet contains `y + ρ`. Sawin's bound, that `ρ`
-lies in the fundamental alcove, follows from the existence of such an `x`.
+the alcove of `x + ρ` has a lower wall whose open facet contains `y + ρ`. That `ρ` lies in the
+fundamental alcove of the level-`ℓ` pairing follows from the existence of such an `x`.
+
+The symmetrizer `d` is arbitrary here. Under the standard normalization, `d = 1` on the short roots,
+the condition that `ρ` lies in the fundamental alcove is Sawin's bound on `ℓ`.
 
 ## The hypothesis on the affine wall
 
-* It holds under the bound when `⟨u, θ^∨⟩ = 1` for some dominant integral `u`, that is, when some
-  coefficient of `θ^∨` is `1`
+* It holds when `ρ` lies in the fundamental alcove and `⟨u, θ^∨⟩ = 1` for some dominant integral
+  `u`, that is, when some coefficient of `θ^∨` is `1`
   (`RootPairing.Base.exists_dominant_coroot'_add_weylVector_eq_natCast_of_eq_one`).
 * It holds when `2` and `3` are values of `θ^∨` on dominant integral weights and
   `⟨ρ, θ^∨⟩ + 2 ≤ ℓ_θ`
   (`RootPairing.Base.exists_dominant_coroot'_add_weylVector_eq_natCast_of_eq_two_of_eq_three`).
 * It is necessary if `ρ` lies in the fundamental alcove
   (`RootPairing.Base.exists_dominant_coroot'_highestRoot_add_weylVector_eq`).
-* It does not follow from the bound. In type `E₈` at `ℓ = 30` the smallest value of `⟨z + ρ, θ^∨⟩`
-  for dominant integral `z` is `29`, and the next one is `31`, since every coefficient of `θ^∨` is
-  at least `2`.
+* It does not follow from `ρ` lying in the fundamental alcove. In type `E₈` with the standard
+  normalization `d = 1`, at `ℓ = 30`, the smallest value of `⟨z + ρ, θ^∨⟩` for dominant integral `z`
+  is `29`, and the next one is `31`, since every coefficient of `θ^∨` is at least `2`.
 
-Integral weights cannot be replaced by the weights of a smaller lattice: for `PGL₂` at `ℓ = 4` no
-wall contains `y + ρ` for `y` in the root lattice.
+Integral weights cannot be replaced by the weights of a smaller lattice: for `PGL₂` with `d = 1`, at
+`ℓ = 4`, no wall contains `y + ρ` for `y` in the root lattice.
 
 ## References
 
@@ -72,9 +76,9 @@ private theorem root'_highestRoot_levelPairing_nonneg {u : M}
         ((isPos_levelPairing_iff hd ℓ b _).mp (b.levelPairing hd ℓ).isPos_highestRoot)))
 
 omit [P.IsIrreducible] in
-/-- Under the bound, every wall of the fundamental alcove of `P_ℓ` contains in its open facet a
-point which is integral on every coroot, if the affine wall contains `z + ρ` with `z` dominant
-integral. -/
+/-- If `ρ` lies in the fundamental alcove of `P_ℓ` and the affine wall contains `z + ρ` with `z`
+dominant integral, then every wall of this alcove contains in its open facet a point which is
+integral on every coroot. -/
 private theorem exists_integral_mem_facet
     (hρ : weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ)) {z : M}
     (hz : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i z = n)
@@ -111,7 +115,7 @@ private theorem exists_integral_mem_facet
       ⟨if l = i then 0 else 1, by rw [hv l hl]; split_ifs <;> simp⟩, ?_, ?_⟩
     · rw [affineSimpleRoot_some, root'_levelPairing, hv i hi', ite_eq_left rfl, mul_zero]
     · rintro (_ | ⟨l, hl'⟩) h
-      · -- `⟨u, θ^∨⟩ ≥ 0`, so the bound for `ρ` gives the one for `ρ - u`
+      · -- `⟨u, θ^∨⟩ ≥ 0`, so `⟨ρ, θ^∨⟩ < ℓ_θ` gives `⟨ρ - u, θ^∨⟩ < ℓ_θ`
         have h1 := b.root'_highestRoot_levelPairing_nonneg hd (ℓ := ℓ) (u := u) fun l hl ↦ by
           rw [hu' l hl]; split_ifs <;> simp
         rw [affineSimpleRoot_none, map_sub]
@@ -131,8 +135,9 @@ are a dominant integral `y`, a positive root `βⱼ` and `n ≥ 1` such that:
 * `y + ρ` lies on no other hyperplane `⟨·, βᵢ^∨⟩ = m ℓ_i` with `βᵢ` positive;
 * no hyperplane separates `x + ρ` from `y + ρ`.
 
-Sawin's bound, that `ρ` lies in the fundamental alcove, is not assumed: it follows from the
-existence of `x`. -/
+That `ρ` lies in the fundamental alcove of `P_ℓ` is not assumed: it follows from the existence of
+`x`. With the standard normalization of the symmetrizer, `d = 1` on the short roots, this condition
+is Sawin's bound on `ℓ`. -/
 theorem exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel {z : M}
     (hz : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i z = n)
     (hzθ : P.coroot' (b.levelPairing hd ℓ).highestRoot (z + weylVector P b) =
@@ -155,18 +160,12 @@ theorem exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel {z : M}
   obtain ⟨v, ⟨⟨hv, hyA⟩, g, hg, hvg⟩, -⟩ :=
     b.existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing hd
       (fun i hi ↦ by obtain ⟨n, hn⟩ := hx i hi; exact ⟨n, by rw [hn, Int.cast_natCast]⟩) hreg
-  -- the bound: the orbit of `x + ρ` has a strictly dominant integral point `v + ρ` in the alcove
+  -- the orbit of `x + ρ` has a strictly dominant integral point `v + ρ` in the alcove, so that
+  -- alcove contains `ρ`
   have hρ : ρ ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
-    refine (mem_fundamentalAlcove _ _).mpr ⟨fun i hi ↦ ?_, ?_⟩
-    · rw [hroot, coroot'_weylVector P b (by simpa using hi)]
-      exact div_pos one_pos (hl i)
-    · have h1 := b.root'_highestRoot_levelPairing_nonneg hd (ℓ := ℓ) (u := v) fun i hi ↦ by
-        obtain ⟨n, hn⟩ := hv i hi
-        rw [hn]
-        exact Nat.cast_nonneg n
-      have h2 := ((mem_fundamentalAlcove _ _).mp hyA).2
-      rw [map_add] at h2
-      linarith
+    have h0 := nonempty_rootLevelAlcove_iff.mp
+      ⟨v, (mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove hd).mpr ⟨hv, hyA⟩⟩
+    simpa using ((mem_rootLevelAlcove_iff_add_weylVector_mem_fundamentalAlcove hd).mp h0).2
   rw [hvg, AffineEquiv.dotAction_apply, sub_add_cancel] at hyA
   have hinv : g⁻¹ (g (x + ρ)) = x + ρ := by
     rw [AffineEquiv.inv_def, AffineEquiv.symm_apply_apply]
@@ -181,7 +180,8 @@ theorem exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel {z : M}
         exact div_pos (by positivity) (hl i))
       (by rwa [hinv]) hw0 hw
   rw [hinv] at hlt hcl
-  simp only [hroot, isPos_levelPairing_iff] at hj hjn hlt hpos huniq hcl
+  simp only [isPos_levelPairing_iff] at hj hpos huniq
+  simp only [hroot] at hlt hpos hcl
   refine ⟨g⁻¹ (w k) - ρ, fun i hi ↦ ?_, j, n, hj, hn, ?_⟩
   · obtain ⟨m, hm⟩ := P.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing hd ℓ
       (inv_mem hg) (hwi k) i
@@ -189,8 +189,8 @@ theorem exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel {z : M}
     rw [hm, Int.cast_pos] at h
     exact P.exists_natCast_eq_coroot'_sub_weylVector b hi hm h
   · rw [sub_add_cancel]
-    refine ⟨(div_eq_iff (hl j).ne').mp hjn, (lt_div_iff₀ (hl j)).mp hlt,
-      fun i m hi him ↦ huniq i m hi ((div_eq_iff (hl i).ne').mpr him),
+    refine ⟨(P.root'_levelPairing_eq_intCast_iff hd ℓ).mp hjn, (lt_div_iff₀ (hl j)).mp hlt,
+      fun i m hi him ↦ huniq i m hi ((P.root'_levelPairing_eq_intCast_iff hd ℓ).mpr him),
       fun i m ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩⟩
     · exact (le_div_iff₀ (hl i)).mp ((hcl i m).1 ((lt_div_iff₀ (hl i)).mpr h))
     · exact (div_le_iff₀ (hl i)).mp ((hcl i m).2 ((div_lt_iff₀ (hl i)).mpr h))
@@ -222,7 +222,8 @@ private theorem affineCoreflection_highestRoot_weylVector_sub
     exact P.exists_natCast_eq_coroot'_sub_weylVector b hi (by rw [hs, hm]) hpos
   · refine (P.levelPairing hd ℓ).root'_apply_ne_intCast_of_mem_affineWeylGroup hsW
       (root'_ne_intCast_of_mem_fundamentalAlcove hρ) j n ?_
-    rw [← hs, hroot, hjn, mul_div_cancel_right₀ _ (hl j).ne']
+    rw [← hs]
+    exact (P.root'_levelPairing_eq_intCast_iff hd ℓ).mpr hjn
   · have h1 := ((mem_fundamentalAlcove _ _).mp hmem).2
     have h2 := ((mem_fundamentalAlcove _ _).mp hρ).2
     rw [hs, root'_affineCoreflection_self, mul_one] at h1

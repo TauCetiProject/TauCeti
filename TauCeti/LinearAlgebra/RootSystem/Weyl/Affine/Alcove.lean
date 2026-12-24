@@ -99,9 +99,9 @@ Coxeter generators by the free action of the finite Weyl group on the chambers.
   the fundamental alcove are equal, and the stabilizer of a nonempty fundamental alcove is trivial.
 * `RootPairing.existsUnique_mem_affineWeylGroup_preimage_fundamentalAlcove_eq`: **the affine Weyl
   group acts simply transitively on the alcoves.**
-* `RootPairing.intCast_le_root'_apply_of_mem_affineWeylGroup` and
-  `RootPairing.root'_apply_le_intCast_of_mem_affineWeylGroup`: no affine root hyperplane separates
-  two points of the image of the closed fundamental alcove under the affine Weyl group.
+* `RootPairing.Base.intCast_le_root'_apply_of_mem_affineWeylGroup` and
+  `RootPairing.Base.root'_apply_le_intCast_of_mem_affineWeylGroup`: no affine root hyperplane
+  separates two points of the image of the closed fundamental alcove under the affine Weyl group.
 * `RootPairing.Base.root'_affineCoreflection_highestRoot_pos` and
   `RootPairing.Base.root'_affineCoreflection_highestRoot_le_one`: at the image of a point of the
   fundamental alcove under the reflection in the affine wall `θ = 1`, every positive root is
@@ -195,6 +195,44 @@ lemma list_prod_map_affineSimpleReflection_mem {G : Subgroup (N ≃ᵃ[R] N)}
     exact hG k
 
 end WallReflection
+
+section AffineWall
+
+variable [PartialOrder R] [IsStrictOrderedRing R] [IsDomain R] {P : RootPairing ι R M N}
+  (b : P.Base) [Finite ι] [Nonempty ι] [P.IsCrystallographic]
+
+/-- For a finite, crystallographic root pairing over a partially ordered domain, the value of a
+positive root at the image of a point `x` of the fundamental alcove under the reflection in the
+affine wall `θ = 1` is positive. -/
+theorem root'_affineCoreflection_highestRoot_pos {x : N} (hx : x ∈ fundamentalAlcove P b) {j : ι}
+    (hj : b.IsPos j) : 0 < P.root' j (P.affineCoreflection b.highestRoot 1 x) := by
+  have hx' := (mem_fundamentalAlcove P b).mp hx
+  have hp : (0 : R) ≤ P.pairing j b.highestRoot := by
+    rw [← P.algebraMap_pairingIn ℤ, algebraMap_int_eq, eq_intCast]
+    exact_mod_cast b.pairingIn_highestRoot_right_nonneg hj
+  rw [affineCoreflection_apply_eq_sub, map_sub, map_smul, root'_coroot_eq_pairing, smul_eq_mul,
+    ← neg_sub, neg_mul, sub_neg_eq_add]
+  exact add_pos_of_pos_of_nonneg (root'_pos_of_isPos hx'.1 hj)
+    (mul_nonneg (sub_nonneg.mpr hx'.2.le) hp)
+
+/-- For a finite, reduced, irreducible, crystallographic root pairing over a partially ordered
+domain, a positive root other than the highest root is at most `1` at the image of a point `x` of
+the closed fundamental alcove under the reflection in the affine wall `θ = 1`. -/
+theorem root'_affineCoreflection_highestRoot_le_one [P.IsReduced] [P.IsIrreducible] {x : N}
+    (hx : x ∈ closedFundamentalAlcove P b) {j : ι} (hj : b.IsPos j)
+    (hne : j ≠ b.highestRoot) :
+    P.root' j (P.affineCoreflection b.highestRoot 1 x) ≤ 1 := by
+  have hx' := (mem_closedFundamentalAlcove P b).mp hx
+  have hle := root'_le_root'_highestRoot hx'.1 j
+  rw [affineCoreflection_apply_eq_sub, map_sub, map_smul, root'_coroot_eq_pairing, smul_eq_mul,
+    ← P.algebraMap_pairingIn ℤ]
+  rcases b.pairingIn_highestRoot_right_eq_zero_or_eq_one hj hne with h | h
+  · rw [h, map_zero, mul_zero, sub_zero]
+    exact hle.trans hx'.2
+  · rw [h, map_one, mul_one]
+    exact sub_le_comm.mpr (sub_le_sub_right hle 1)
+
+end AffineWall
 
 end Base
 
@@ -384,6 +422,8 @@ variable [LinearOrder R] [IsStrictOrderedRing R] {P : RootPairing ι R M N} (b :
 
 /-! ### Images of the closed fundamental alcove -/
 
+namespace Base
+
 /-- **No affine root hyperplane separates two points of the image of the closed fundamental alcove
 under the affine Weyl group.** For `f` in the affine Weyl group and `x`, `y` in the closed
 fundamental alcove, if `αᵢ` is above the integer `m` at `f x`, then it is at least `m` at `f y`. -/
@@ -403,7 +443,9 @@ theorem root'_apply_le_intCast_of_mem_affineWeylGroup {f : N ≃ᵃ[R] N} (hf : 
     {x y : N} (hx : x ∈ closedFundamentalAlcove P b) (hy : y ∈ closedFundamentalAlcove P b) {i : ι}
     {m : ℤ} (h : P.root' i (f x) < m) : P.root' i (f y) ≤ m := by
   by_contra! hlt
-  exact (intCast_le_root'_apply_of_mem_affineWeylGroup b hf hy hx hlt).not_gt h
+  exact (b.intCast_le_root'_apply_of_mem_affineWeylGroup hf hy hx hlt).not_gt h
+
+end Base
 
 /-! ### Transitivity -/
 
@@ -666,41 +708,5 @@ theorem existsUnique_mem_affineWeylGroup_preimage_fundamentalAlcove_eq [Archimed
   refine ⟨f, ⟨hf, hfA⟩, fun g ⟨hg, hgA⟩ ↦ ?_⟩
   have hxg : x ∈ g ⁻¹' fundamentalAlcove P b := hgA ▸ hfA ▸ hxA
   exact eq_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove b hg hf hxg hxA
-
-/-! ### The reflection in the affine wall -/
-
-namespace Base
-
-omit [P.IsReduced] [P.IsIrreducible] in
-/-- The value of a positive root at the image of a point `x` of the fundamental alcove under the
-reflection in the affine wall `θ = 1` is positive. -/
-theorem root'_affineCoreflection_highestRoot_pos {x : N} (hx : x ∈ fundamentalAlcove P b) {j : ι}
-    (hj : b.IsPos j) : 0 < P.root' j (P.affineCoreflection b.highestRoot 1 x) := by
-  have hx' := (mem_fundamentalAlcove P b).mp hx
-  have h0 := root'_pos_of_isPos hx'.1 hj
-  have hp : (0 : R) ≤ P.pairing j b.highestRoot := by
-    rw [← P.algebraMap_pairingIn ℤ]
-    rw [algebraMap_int_eq, eq_intCast]
-    exact_mod_cast b.pairingIn_highestRoot_right_nonneg hj
-  rw [affineCoreflection_apply_eq_sub, map_sub, map_smul, root'_coroot_eq_pairing, smul_eq_mul]
-  nlinarith [mul_nonneg (sub_nonneg.mpr hx'.2.le) hp]
-
-/-- A positive root other than the highest root is at most `1` at the image of a point `x` of the
-closed fundamental alcove under the reflection in the affine wall `θ = 1`. -/
-theorem root'_affineCoreflection_highestRoot_le_one {x : N}
-    (hx : x ∈ closedFundamentalAlcove P b) {j : ι} (hj : b.IsPos j)
-    (hne : j ≠ b.highestRoot) :
-    P.root' j (P.affineCoreflection b.highestRoot 1 x) ≤ 1 := by
-  have hx' := (mem_closedFundamentalAlcove P b).mp hx
-  have hle := root'_le_root'_highestRoot hx'.1 j
-  rw [affineCoreflection_apply_eq_sub, map_sub, map_smul, root'_coroot_eq_pairing, smul_eq_mul,
-    ← P.algebraMap_pairingIn ℤ]
-  rcases b.pairingIn_highestRoot_right_eq_zero_or_eq_one hj hne with h | h
-  · rw [h, map_zero, mul_zero, sub_zero]
-    exact hle.trans hx'.2
-  · rw [h, map_one, mul_one]
-    linarith
-
-end Base
 
 end RootPairing

@@ -527,9 +527,9 @@ end AffineSimpleRoot
 
 section Facet
 
-variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
-  [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) [Finite ι]
-  [Nonempty ι]
+variable {ι R M N : Type*} [CommRing R] [PartialOrder R] [IsStrictOrderedRing R] [IsDomain R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+  (b : P.Base) [Finite ι] [Nonempty ι]
 
 namespace Base
 
@@ -547,7 +547,8 @@ private theorem root'_sub_eq_of_isPos {k : Option b.support} {z : N}
     have hpos : ∀ i ∈ b.support, 0 < P.root' i z := fun i hi ↦ by
       simpa using hz (some ⟨i, hi⟩) (by simp)
     have hθ : P.root' b.highestRoot z = 1 := by
-      rw [affineSimpleRoot_none] at hz0; linarith
+      rw [affineSimpleRoot_none] at hz0
+      exact (sub_eq_zero.mp hz0).symm
     have h0 : 0 < m := by
       have := root'_pos_of_isPos hpos hj
       rw [h] at this
@@ -587,7 +588,8 @@ private theorem root'_sub_eq_of_isPos {k : Option b.support} {z : N}
     exact .inl fun x ↦ by simp
 
 /-- **A point of the open facet of the `k`-th wall of the fundamental alcove lies on no other affine
-root hyperplane**, for a finite, reduced, irreducible, crystallographic root pairing: if `αⱼ(z) = m`
+root hyperplane**, for a finite, reduced, irreducible, crystallographic root pairing over a
+partially ordered domain: if `αⱼ(z) = m`
 for an integer `m`, then `αⱼ - m` is `aₖ` or `-aₖ`. -/
 theorem root'_sub_eq_affineSimpleRoot_or_eq_neg {k : Option b.support} {z : N}
     (hz0 : b.affineSimpleRoot k z = 0) (hz : ∀ l ≠ k, 0 < b.affineSimpleRoot l z) {j : ι} {m : ℤ}
@@ -599,8 +601,8 @@ theorem root'_sub_eq_affineSimpleRoot_or_eq_neg {k : Option b.support} {z : N}
   · exact b.root'_sub_eq_of_isPos hz0 hz hj h
   · have hx (x : N) : P.root' (-j) x = -P.root' j x := by simp [root']
     rcases b.root'_sub_eq_of_isPos hz0 hz hj (m := -m) (by rw [hx, h, Int.cast_neg]) with h' | h'
-    · exact .inr fun x ↦ by have := h' x; rw [hx, Int.cast_neg] at this; linarith
-    · exact .inl fun x ↦ by have := h' x; rw [hx, Int.cast_neg] at this; linarith
+    · exact .inr fun x ↦ by rw [← h' x, hx, Int.cast_neg]; ring
+    · exact .inl fun x ↦ by rw [← neg_eq_iff_eq_neg.mpr (h' x), hx, Int.cast_neg]; ring
 
 end Base
 
