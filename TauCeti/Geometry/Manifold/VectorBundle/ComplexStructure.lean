@@ -45,7 +45,10 @@ total spaces (`TauCeti.Bundle.ContinuousComplexStructure.totalSpaceDiffeomorph`)
 regularity of `V` is needed. When moreover `V` is a `C^n` real
 vector bundle, the induced bundle `J.Fiber`, viewed as a real vector bundle, has `C^n` transition
 operators and so is a `C^n` vector bundle
-(`TauCeti.Bundle.ContinuousComplexStructure.contMDiffVectorBundle_fiber`).
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiffVectorBundle_fiber`). Real linear isomorphisms
+of fibres covering a map of the bases and intertwining two `C^n` complex structures are `C^n`
+between the complex bundles when they are `C^n` between the real bundles
+(`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_totalSpace_fiberEquivOfIntertwines`).
 -/
 
 public section
@@ -373,6 +376,39 @@ theorem contMDiffVectorBundle_fiber :
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
 end ContMDiffVectorBundle
+
+/-! ### Isomorphisms intertwining complex structures -/
+
+section Intertwines
+
+variable {EB' HB' B' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB'] [TopologicalSpace HB']
+  {IB' : ModelWithCorners ℝ EB' HB'} [TopologicalSpace B'] [ChartedSpace HB' B']
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : B' → Type*} [∀ b, AddCommGroup (W b)] [∀ b, Module ℝ (W b)] [∀ b, TopologicalSpace (W b)]
+  [∀ b, IsTopologicalAddGroup (W b)] [∀ b, ContinuousSMul ℝ (W b)]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+  (G' : Type*) [NormedAddCommGroup G'] [NormedSpace ℂ G'] [FiniteDimensional ℂ G']
+  [Fact (finrank ℝ F' = 2 * finrank ℂ G')] {K : ContinuousComplexStructure F' W}
+  (hK : ContMDiff IB' (IB'.prod 𝓘(ℝ, F' →L[ℝ] F')) n
+    (fun b ↦ TotalSpace.mk' (F' →L[ℝ] F') (E := fun b ↦ W b →L[ℝ] W b) b (K b)))
+
+include hJ hK in
+/-- If `J` and `K` are `C^n` and the real linear isomorphisms `e b : V b ≃ W (f b)` are `C^n` on
+total spaces, then so are the complex linear isomorphisms `J.fiberEquivOfIntertwines K e he`. This
+is the `C^n` counterpart of
+`TauCeti.Bundle.ContinuousComplexStructure.continuous_fiberEquivOfIntertwines`. -/
+theorem contMDiff_totalSpace_fiberEquivOfIntertwines {f : B → B'} {e : ∀ b, V b ≃L[ℝ] W (f b)}
+    (he : ∀ b v, e b (J b v) = K (f b) (e b v))
+    (hc : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB'.prod 𝓘(ℝ, F')) n
+      fun p : TotalSpace F V ↦ TotalSpace.mk' F' (f p.proj) (e p.proj p.snd)) :
+    ContMDiff (IB.prod 𝓘(ℝ, G)) (IB'.prod 𝓘(ℝ, G')) n fun p : TotalSpace G J.Fiber ↦
+      TotalSpace.mk' G' (f p.proj) (J.fiberEquivOfIntertwines K e he p.proj p.snd) :=
+  -- Both sides are `(K.fiberEquiv (f b))⁻¹ ∘ e b ∘ J.fiberEquiv b` on the fibre over `b`.
+  ((K.contMDiff_totalSpace_fiberEquiv_symm G' hK).comp
+    (hc.comp (J.contMDiff_totalSpace_fiberEquiv G hJ))).congr fun _ ↦ by
+      simp only [Function.comp_apply, fiberEquivOfIntertwines_apply]
+
+end Intertwines
 
 end Smooth
 

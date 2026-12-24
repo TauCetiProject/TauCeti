@@ -77,9 +77,10 @@ open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
 
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {I : ModelWithCorners ℝ E E} [I.Boundaryless] {X : Type} [TopologicalSpace X] [T2Space X]
-  [ChartedSpace E X] [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
+variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {X : Type}
+  [TopologicalSpace X] [T2Space X] [ChartedSpace H X] [IsManifold I ∞ X]
+  {J : SmoothAlmostComplexStructure I X}
   {ι ι' : Type*} [Finite ι] [Finite ι']
 
 /-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/

@@ -166,16 +166,14 @@ private theorem contMDiff_normalFiberReparamEquiv :
     hdim hdim (u := φ) contMDiff_id h.symm
   refine (contMDiff_hom_bundle_iff _).2 ((Bundle.Pullback.contMDiff_iff φ φ.contMDiff).2
     ⟨contMDiff_proj _, ?_⟩)
-  refine (((JN).contMDiff_totalSpace_fiberEquiv_symm G
-    (f.contMDiff_normalComplexStructure hn J (m := ∞) (by simp) hdim hJ)).comp (hN.comp
-      ((JNg).contMDiff_totalSpace_fiberEquiv G
-        (g.contMDiff_normalComplexStructure hn J (m := ∞) (by simp) hdim hJg)))).congr fun p ↦ ?_
-  obtain ⟨x, w⟩ := p
-  rw [Function.comp_apply, Function.comp_apply, normalBundleMap_apply]
-  refine congrArg (TotalSpace.mk' G (E := (JN).Fiber) (φ x)) (((JN).fiberEquiv (φ x)).injective ?_)
-  simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars']
-  refine (fiberEquiv_normalFiberReparamEquiv hn hdim hJ hJg h x w).trans ?_
-  simp
+  refine ((JNg).contMDiff_totalSpace_fiberEquivOfIntertwines G
+    (g.contMDiff_normalComplexStructure hn J (m := ∞) (by simp) hdim hJg) G
+    (f.contMDiff_normalComplexStructure hn J (m := ∞) (by simp) hdim hJ)
+    (normalReparamEquiv_normalComplexStructure hn hdim hJ hJg h)
+    (hN.congr fun p ↦ ?_)).congr fun p ↦ ?_
+  · rw [normalBundleMap_apply, normalReparamEquiv_apply]
+  · simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars']
+    rfl
 
 variable [I'.Boundaryless] [T2Space S] [CompactSpace S] [T2Space S'] [CompactSpace S']
   [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]

@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Incidence
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 
@@ -21,12 +20,10 @@ sections by `(φ^* D)(s ∘ φ) = (D s) ∘ dφ`. This file shows that `D` and i
 analytic invariants, when they are realized as Fredholm operators `W^{1,p} → Lᵖ` between Sobolev
 spaces of sections and of `(0,1)`-forms.
 
-* **Pullback on Sobolev spaces.** Pullback along a diffeomorphism is an isomorphism of Banach spaces
-  on Sobolev sections (`TauCeti.SobolevSection.sectionPullbackEquivL`) and one-forms
-  (`TauCeti.SobolevSection.formPullbackEquivL`), for bundles that need not be trivial. If `φ` is
-  pseudoholomorphic, `dφ` is complex linear, so the pullback of one-forms preserves the type `(0,1)`
-  and restricts to Sobolev `(0,1)`-forms (`TauCeti.zeroOnePullbackEquivL`). Both commute with
-  multiplication by `i`.
+The pullbacks of Sobolev sections (`TauCeti.SobolevSection.sectionPullbackEquivL`) and of Sobolev
+`(0,1)`-forms (`TauCeti.zeroOnePullbackEquivL`) along `φ` are complex linear isomorphisms of Banach
+spaces.
+
 * **The index.** The pullbacks intertwine the realizations of `D` and `φ^* D`
   (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_operatorPullback_comp_sectionPullbackEquivL`), so
   these have the same index (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevL_operatorPullback`).
@@ -80,173 +77,7 @@ local instance instContMDiffVectorBundleCauchyRiemannPullback :
 variable (A : FiniteBundleAtlas ℂ M F ((φ : M → N) *ᵖ V)) (B : FiniteBundleAtlas ℂ N F V)
   (μ : Measure ℂ) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
 
-namespace SobolevSection
-
-/-- **Pullback of Sobolev sections.** The isomorphism of Banach spaces
-`W^{k,p}(N, V) ≃ W^{k,p}(M, φ^* V)` induced by a diffeomorphism `φ : M → N`, sending the class of a
-section `s` to the class of `s ∘ φ` (`TauCeti.SobolevSection.Represents.sectionPullbackEquivL`). -/
-def sectionPullbackEquivL : SobolevSection B μ p k ≃L[ℝ] SobolevSection A μ p k :=
-  sectionMapEquivL A B (isSmoothSectionMap_sectionPullbackLinearEquiv φ)
-    (isSmoothSectionMap_sectionPullbackLinearEquiv_symm φ) μ p k
-
-/-- **Pullback of Sobolev one-forms.** The isomorphism of Banach spaces of `W^{k,p}` one-forms with
-values in `V` and in `φ^* V` induced by a diffeomorphism `φ : M → N`, sending the class of a
-one-form `θ` to the class of `θ ∘ dφ` (`TauCeti.SobolevSection.Represents.formPullbackEquivL`). -/
-def formPullbackEquivL :
-    SobolevSection B.tangentHom μ p k ≃L[ℝ] SobolevSection A.tangentHom μ p k :=
-  sectionMapEquivL A.tangentHom B.tangentHom
-    (isSmoothSectionMap_formPullbackEquiv φ) (isSmoothSectionMap_formPullbackEquiv_symm φ) μ p k
-
-variable {A B μ p k}
-
-/-- If `s` represents `w`, then `s ∘ φ` represents the pullback of `w`. -/
-theorem Represents.sectionPullbackEquivL {w : SobolevSection B μ p k} {s : ∀ y, V y}
-    (hs : w.Represents s) :
-    (sectionPullbackEquivL φ A B μ p k w).Represents (φ.toEquiv.sectionPullbackEquiv s) := by
-  simpa [SobolevSection.sectionPullbackEquivL] using Represents.sectionMapL (A := A)
-    (hT := isSmoothSectionMap_sectionPullbackLinearEquiv φ) hs
-
-/-- If a one-form `θ` represents `w`, then `θ ∘ dφ` represents the pullback of `w`. -/
-theorem Represents.formPullbackEquivL {w : SobolevSection B.tangentHom μ p k}
-    {θ : ∀ y, TangentSpace 𝓘(ℝ, ℂ) y →L[ℝ] V y} (hθ : w.Represents θ) :
-    (formPullbackEquivL φ A B μ p k w).Represents
-      (formPullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ θ) := by
-  simpa [SobolevSection.formPullbackEquivL] using Represents.sectionMapL (A := A.tangentHom)
-    (hT := isSmoothSectionMap_formPullbackEquiv φ) hθ
-
-/-- If a one-form `θ` on `M` represents `w`, then its image under the inverse of the pullback of
-one-forms represents the image of `w` under the inverse of the pullback of Sobolev one-forms. -/
-theorem Represents.formPullbackEquivL_symm {w : SobolevSection A.tangentHom μ p k}
-    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] ((φ : M → N) *ᵖ V) x} (hθ : w.Represents θ) :
-    ((SobolevSection.formPullbackEquivL φ A B μ p k).symm w).Represents
-      ((φ.formPullbackEquiv (V := V)).symm θ) := by
-  simpa [SobolevSection.formPullbackEquivL] using Represents.sectionMapL (A := B.tangentHom)
-    (hT := isSmoothSectionMap_formPullbackEquiv_symm φ) hθ
-
-/-- The continuous representative of the pullback of `w` is that of `w` composed with `φ`. -/
-@[simp]
-theorem toSection_sectionPullbackEquivL (hc : HasContinuousRepresentatives B μ p k)
-    (w : SobolevSection B μ p k) :
-    toSection (sectionPullbackEquivL φ A B μ p k w) =
-      φ.toEquiv.sectionPullbackEquiv (toSection w) := by
-  simpa [SobolevSection.sectionPullbackEquivL] using
-    toSection_sectionMapL (A := A) (hT := isSmoothSectionMap_sectionPullbackLinearEquiv φ) hc w
-
-/-- If the elements of `W^{k,p}(N, V)` have continuous representatives, so do those of
-`W^{k,p}(M, φ^* V)`. -/
-theorem HasContinuousRepresentatives.pullback (hc : HasContinuousRepresentatives B μ p k) :
-    HasContinuousRepresentatives A μ p k := by
-  have := B.compactSpace
-  refine hasContinuousRepresentatives_iff.2 fun w ↦ ?_
-  set v := (SobolevSection.sectionPullbackEquivL φ A B μ p k).symm w with hv
-  refine ⟨φ.toEquiv.sectionPullbackEquiv (toSection v), ?_, ?_⟩
-  · simpa using (isSmoothSectionMap_sectionPullbackLinearEquiv φ).continuous_apply
-      (continuous_toSection hc v)
-  · have h := Represents.sectionPullbackEquivL (A := A) φ (chartValueL_ae_eq_coord_toSection hc v)
-    rwa [hv, ContinuousLinearEquiv.apply_symm_apply] at h
-
-/-- **Pullback of Sobolev sections is complex linear.** -/
-theorem sectionPullbackEquivL_almostComplexStructure (w : SobolevSection B μ p k) :
-    sectionPullbackEquivL φ A B μ p k (almostComplexStructure B μ p k w) =
-      almostComplexStructure A μ p k (sectionPullbackEquivL φ A B μ p k w) := by
-  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
-  refine eq_of_ae_eq_coord (s := fun x ↦ Complex.I • φ.toEquiv.sectionPullbackEquiv s x)
-    (fun i ↦ ?_) fun i ↦ ?_
-  · rw [almostComplexStructure_apply]
-    have h := Represents.sectionPullbackEquivL (A := A) φ
-      (w := complexStructureL B μ p k w) (s := fun y ↦ Complex.I • s y)
-      (fun j ↦ chartValueL_complexStructureL_ae_coord (hs j)) i
-    have hI : (φ.toEquiv.sectionPullbackEquiv fun y ↦ Complex.I • s y) =
-        fun x ↦ Complex.I • φ.toEquiv.sectionPullbackEquiv s x := by
-      funext x
-      simp only [Equiv.sectionPullbackEquiv_apply]
-      -- Both sides are `i • s (φ x)` in the fibre `V (φ x)`.
-      rfl
-    rwa [hI] at h
-  · rw [almostComplexStructure_apply]
-    exact chartValueL_complexStructureL_ae_coord (Represents.sectionPullbackEquivL φ hs i)
-
-end SobolevSection
-
-/-! ### Pullback of Sobolev `(0,1)`-forms -/
-
 variable {φ} (hφ : IsPseudoholomorphic (ofComplexManifold ℂ M) (ofComplexManifold ℂ N) φ)
-
-include hφ in
-/-- The pullback along a pseudoholomorphic diffeomorphism sends Sobolev `(0,1)`-forms to
-`(0,1)`-forms. -/
-theorem formPullbackEquivL_mem_zeroOneSobolevSections (w : zeroOneSobolevSections B μ p k) :
-    SobolevSection.formPullbackEquivL φ A B μ p k w ∈ zeroOneSobolevSections A μ p k := by
-  obtain ⟨θ, hθ, hw⟩ := SobolevSection.exists_isZeroOneForm_represents w
-  exact mem_zeroOneSobolevSections_of_isZeroOneForm
-    (SobolevSection.Represents.formPullbackEquivL φ hw)
-    fun x ↦ (φ.isZeroOneForm_formPullback_iff (hφ.isPseudoholomorphicAt x)).2 (hθ _)
-
-include hφ in
-/-- The inverse of the pullback along a pseudoholomorphic diffeomorphism sends Sobolev
-`(0,1)`-forms to `(0,1)`-forms. -/
-theorem formPullbackEquivL_symm_mem_zeroOneSobolevSections (w : zeroOneSobolevSections A μ p k) :
-    (SobolevSection.formPullbackEquivL φ A B μ p k).symm w ∈ zeroOneSobolevSections B μ p k := by
-  obtain ⟨θ, hθ, hw⟩ := SobolevSection.exists_isZeroOneForm_represents w
-  refine mem_zeroOneSobolevSections_of_isZeroOneForm
-    (SobolevSection.Represents.formPullbackEquivL_symm φ hw) fun y ↦ ?_
-  obtain ⟨x, rfl⟩ := φ.surjective y
-  refine (φ.isZeroOneForm_formPullback_iff (hφ.isPseudoholomorphicAt x)).1 ?_
-  rw [← φ.formPullbackEquiv_apply, LinearEquiv.apply_symm_apply]
-  exact hθ x
-
-/-- **Pullback of Sobolev `(0,1)`-forms.** The isomorphism of Banach spaces
-`W^{k,p}(N, Λ^{0,1} ⊗ V) ≃ W^{k,p}(M, Λ^{0,1} ⊗ φ^* V)` induced by a pseudoholomorphic
-diffeomorphism `φ : M → N`, sending a `(0,1)`-form `θ` to `θ ∘ dφ`. It is the restriction of
-`TauCeti.SobolevSection.formPullbackEquivL`. -/
-def zeroOnePullbackEquivL :
-    zeroOneSobolevSections B μ p k ≃L[ℝ] zeroOneSobolevSections A μ p k :=
-  .ofContinuousLinearMap
-    (((SobolevSection.formPullbackEquivL φ A B μ p k :
-        SobolevSection B.tangentHom μ p k →L[ℝ] SobolevSection A.tangentHom μ p k).comp
-      (zeroOneSobolevSections B μ p k).subtypeL).codRestrict _
-        (formPullbackEquivL_mem_zeroOneSobolevSections A B μ p k hφ))
-    ((((SobolevSection.formPullbackEquivL φ A B μ p k).symm :
-        SobolevSection A.tangentHom μ p k →L[ℝ] SobolevSection B.tangentHom μ p k).comp
-      (zeroOneSobolevSections A μ p k).subtypeL).codRestrict _
-        (formPullbackEquivL_symm_mem_zeroOneSobolevSections A B μ p k hφ))
-    (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|
-      (SobolevSection.formPullbackEquivL φ A B μ p k).apply_symm_apply _)
-    (ContinuousLinearMap.ext fun _ ↦ Subtype.ext <|
-      (SobolevSection.formPullbackEquivL φ A B μ p k).symm_apply_apply _)
-
-/-- The underlying one-form of the pullback of a Sobolev `(0,1)`-form. -/
-@[simp]
-theorem coe_zeroOnePullbackEquivL_apply (w : zeroOneSobolevSections B μ p k) :
-    (zeroOnePullbackEquivL A B μ p k hφ w : SobolevSection A.tangentHom μ p k) =
-      SobolevSection.formPullbackEquivL φ A B μ p k w :=
-  (rfl)
-
-/-- The underlying one-form of the image of a Sobolev `(0,1)`-form under the inverse of the
-pullback. -/
-@[simp]
-theorem coe_zeroOnePullbackEquivL_symm_apply (w : zeroOneSobolevSections A μ p k) :
-    ((zeroOnePullbackEquivL A B μ p k hφ).symm w : SobolevSection B.tangentHom μ p k) =
-      (SobolevSection.formPullbackEquivL φ A B μ p k).symm w :=
-  (rfl)
-
-variable [∀ y, ContinuousSMul ℂ (V y)] in
-/-- **Pullback of Sobolev `(0,1)`-forms is complex linear.** -/
-theorem zeroOnePullbackEquivL_almostComplexStructure (w : zeroOneSobolevSections B μ p k) :
-    zeroOnePullbackEquivL A B μ p k hφ (zeroOneSobolevSections.almostComplexStructure B μ p k w) =
-      zeroOneSobolevSections.almostComplexStructure A μ p k
-        (zeroOnePullbackEquivL A B μ p k hφ w) := by
-  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord (w : SobolevSection B.tangentHom μ p k)
-  refine Subtype.ext (SobolevSection.eq_of_ae_eq_coord
-    (s := Complex.I • formPullback 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ θ) (fun i ↦ ?_) fun i ↦ ?_)
-  · rw [coe_zeroOnePullbackEquivL_apply, zeroOneSobolevSections.almostComplexStructure_apply,
-      ← formPullback_const_smul]
-    exact SobolevSection.Represents.formPullbackEquivL φ
-      (fun j ↦ zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ j)) i
-  · rw [zeroOneSobolevSections.almostComplexStructure_apply]
-    refine zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord ?_
-    rw [coe_zeroOnePullbackEquivL_apply]
-    exact SobolevSection.Represents.formPullbackEquivL φ hθ i
 
 /-! ### The pullback operator -/
 
@@ -273,9 +104,8 @@ theorem sobolevL_operatorPullback_comp_sectionPullbackEquivL (hp : p ≠ ⊤) :
       (isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _))
       fun s ↦ ?_
   -- The pullback of the Sobolev section of `s` is the Sobolev section of `s ∘ φ`.
-  let t : Cₛ^1⟮𝓘(ℝ, ℂ); F, ((φ : M → N) *ᵖ V)⟯ := ⟨φ.toEquiv.sectionPullbackEquiv s, by
-    exact contMDiffOn_univ.1 ((φ.contMDiffOn_sectionPullbackEquiv_iff
-      (by exact_mod_cast le_top) s (s := univ)).2 s.contMDiff.contMDiffOn)⟩
+  let t : Cₛ^1⟮𝓘(ℝ, ℂ); F, ((φ : M → N) *ᵖ V)⟯ := ⟨φ.toEquiv.sectionPullbackEquiv s,
+    (φ.contMDiff_sectionPullbackEquiv_iff (by exact_mod_cast le_top) s).2 s.contMDiff⟩
   have ht : SobolevSection.sectionPullbackEquivL φ A B μ p 1
       (SobolevSection.ofContMDiffSection B μ p 1 s) = SobolevSection.ofContMDiffSection A μ p 1 t :=
     SobolevSection.eq_of_ae_eq_coord
@@ -404,10 +234,9 @@ theorem incidenceSign_eq_of_bundleEquiv
     ← hD'.incidenceSign_sectionTransport A' hD's hΦ A hp hp_top hcA hcA₀ x]
   refine incidenceSign_congr _ _ _ _ _ (fun t ↦ ?_) hp hp_top hcA₀ x
   -- A `C¹` section `t` of `φ^* V` is `s ∘ φ` for the `C¹` section `s = t ∘ φ⁻¹` of `V`.
-  let s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯ := ⟨φ.toEquiv.sectionPullbackEquiv.symm t, by
-    exact contMDiffOn_univ.1 ((φ.contMDiffOn_sectionPullbackEquiv_iff
-      (by exact_mod_cast le_top) _ (s := univ)).1
-      (by simpa only [Equiv.apply_symm_apply] using t.contMDiff.contMDiffOn))⟩
+  let s : Cₛ^1⟮𝓘(ℝ, ℂ); F, V⟯ := ⟨φ.toEquiv.sectionPullbackEquiv.symm t,
+    (φ.contMDiff_sectionPullbackEquiv_iff (by exact_mod_cast le_top) _).1
+      (by simpa only [Equiv.apply_symm_apply] using t.contMDiff)⟩
   have hs (y : M) : s (φ y) = t y := φ.toEquiv.sectionPullbackEquiv_symm_apply_image t y
   have ht : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) 1
       fun y ↦ TotalSpace.mk' G y ((Φ y).symm (s (φ y))) := by

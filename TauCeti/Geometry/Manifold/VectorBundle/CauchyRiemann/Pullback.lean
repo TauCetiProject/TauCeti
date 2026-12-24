@@ -317,8 +317,9 @@ theorem contMDiffCovariantDerivativeOn_univ_operatorPullback [FiniteDimensional 
     [FiniteDimensional ℝ E'] {n : ℕ∞ω} (hn : n + 1 ≤ ∞)
     {D : (∀ y, V y) → ∀ y, TangentSpace J y →L[ℝ] V y}
     (hD : ContMDiffCovariantDerivativeOn F n D univ) :
-    ContMDiffCovariantDerivativeOn (V := PB) F n (φ.operatorPullback D) univ :=
-  φ.contMDiffCovariantDerivativeOn_operatorPullback hn isOpen_univ hD
+    ContMDiffCovariantDerivativeOn (V := PB) F n (φ.operatorPullback D) univ := by
+  simpa only [preimage_univ] using
+    φ.contMDiffCovariantDerivativeOn_operatorPullback hn isOpen_univ hD
 
 end Operators
 
