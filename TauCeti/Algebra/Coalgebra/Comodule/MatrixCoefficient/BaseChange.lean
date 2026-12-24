@@ -86,8 +86,7 @@ theorem matrixCoefficient_baseChange (φ : Module.Dual R M) (x : A ⊗[R] M) :
       (matrixCoefficientLinear (C := C) φ).baseChange A x := by
   let := Comodule.baseChange (R := R) (H := C) (M := M) A
   induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [← matrixCoefficientLinear_apply, map_add, matrixCoefficientLinear_apply,
-      matrixCoefficientLinear_apply, hx, hy, map_add]
+  | add x y hx hy => rw [matrixCoefficient_add, hx, hy, map_add]
   | tmul a m =>
     rw [← Module.Dual.baseChangeEvaluation_one_tmul, matrixCoefficient_baseChange_tmul, one_mul]
     simp

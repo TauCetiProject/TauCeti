@@ -18,6 +18,8 @@ import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
+import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # Newton slopes of a decent basis
@@ -57,6 +59,8 @@ vector when `π` is a uniformizer of a discrete valuation, whether or not `σ` f
 * `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
   `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
+* `LinearMap.iterate_mul_apply_eq_zpow_smul`: if `σ` fixes `π`, an equation `Φ ^ r x = π ^ c • x`
+  persists for the multiples of `r`.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
 * `LinearMap.repr_iterate`: if `Φ ^ r` is diagonal on a basis `e` with entries `π ^ a i`, it acts
@@ -177,12 +181,9 @@ theorem repr_eq_zero_of_iterate_eq_smul [Finite ι] (hv : ∀ x, v (σ x) = v x)
   have h := repr_iterate he x i
   rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
-  apply hi
-  have hv' := congrArg v h
   have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _
-  rw [map_mul, map_mul, hvσ, hd, map_zpow₀, mul_comm] at hv'
-  exact zpow_right_injective₀ (pos_iff_ne_zero.2 ((map_ne_zero v).2 hπ)) hvπ
-    (mul_left_cancel₀ ((map_ne_zero v).2 hxi) hv'.symm)
+  exact hi (v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ hxi hvσ (map_zpow₀ v π _)
+    hd h.symm)
 
 /-- Let `π ≠ 0` and let `σ` preserve a valuation `v` with `v π ≠ 1`. A vector with
 `Φ ^ r x = π ^ c • x` has no coordinate at a basis vector `e i` on which `Φ ^ r` acts by a power
@@ -210,17 +211,14 @@ vectors on which `Φ ^ r` acts by `π ^ c`. -/
 private theorem finrank_span_setOf_iterate_eq [Fintype ι] (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (c : ℤ) :
     finrank L (Submodule.span L {x | Φ^[r] x = π ^ c • x}) = #{i | a i = c} := by
-  rw [span_setOf_iterate_eq hv hπ hvπ he, Set.image_eq_range,
-    finrank_span_eq_card (b := fun i : {i | a i = c} => e i)
-      (e.linearIndependent.comp _ Subtype.val_injective), Fintype.card_subtype]
-  simp
+  rw [span_setOf_iterate_eq hv hπ hvπ he, e.linearIndependent.finrank_span_image,
+    ← Set.ncard_coe_finset, coe_filter_univ]
 
-/-- If `σ` fixes `π`, a basis on which `Φ ^ r` is diagonal with entries `π ^ a i` is one on which
-`Φ ^ (r * m)` is diagonal with entries `π ^ (a i * m)`. -/
-private theorem iterate_mul_basis (hσπ : σ π = π)
-    (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (m : ℕ) (i : ι) :
-    Φ^[r * m] (e i) = π ^ (a i * m) • e i := by
-  rw [TauCeti.iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) (he i) m, ← zpow_natCast,
+/-- If `σ` fixes `π` and `Φ ^ r x = π ^ c • x`, then `Φ ^ (r * m) x = π ^ (c * m) • x`. -/
+theorem iterate_mul_apply_eq_zpow_smul {V : Type*} [AddCommMonoid V] [Module L V] {Φ : V →ₛₗ[σ] V}
+    (hσπ : σ π = π) {c : ℤ} {x : V} (hx : Φ^[r] x = π ^ c • x) (m : ℕ) :
+    Φ^[r * m] x = π ^ (c * m) • x := by
+  rw [TauCeti.iterate_mul_apply_eq_pow_smul Φ (by rw [map_zpow₀, hσπ]) hx m, ← zpow_natCast,
     ← zpow_mul]
 
 /-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
@@ -231,7 +229,7 @@ theorem HasNewtonSlopes.exists_basis_iterate_mul (hσπ : σ π = π) {s : ι �
     ∃ (f : Basis ι L V) (n : ℕ) (b : ι → ℤ), 0 < n ∧ (∀ i, (b i : ℚ) = n * s i) ∧
       ∀ m i, Φ^[n * m] (f i) = π ^ (b i * m) • f i := by
   obtain ⟨f, n, b, hn, hb, hf⟩ := h
-  exact ⟨f, n, b, hn, hb, iterate_mul_basis hσπ hf⟩
+  exact ⟨f, n, b, hn, hb, fun m i ↦ iterate_mul_apply_eq_zpow_smul hσπ (hf i) m⟩
 
 end Coordinates
 
@@ -263,8 +261,8 @@ theorem HasNewtonSlopes.card_filter_eq (hv : ∀ x, v (σ x) = v x) (hπ : π �
   obtain ⟨e, r, a, hr, ha, he⟩ := hs
   obtain ⟨f, r', a', hr', ha', hf⟩ := ht
   -- Pass to the common period `r * r'`, where both bases diagonalize the same iterate of `Φ`.
-  have he' := iterate_mul_basis hσπ he r'
-  have hf' := iterate_mul_basis hσπ hf r
+  have he' (i : ι) := iterate_mul_apply_eq_zpow_smul hσπ (he i) r'
+  have hf' (j : κ) := iterate_mul_apply_eq_zpow_smul hσπ (hf j) r
   rw [mul_comm r' r] at hf'
   have key (c : ℤ) : #{i | a i * r' = c} = #{j | a' j * r = c} := by
     rw [← finrank_span_setOf_iterate_eq hv hπ hvπ he' c,

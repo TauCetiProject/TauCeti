@@ -77,13 +77,11 @@ theorem slopeSpace_eq_of_irreducible (hπ : Irreducible π) (hϖ : Irreducible �
   have := breveIsAdicComplete E
   obtain ⟨p, f, hp, _, hf, hφ⟩ := exists_residue_integerFrobenius_eq_pow E
   have : Fact p.Prime := ⟨hp⟩
-  rw [← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) π,
-    ← Valuation.HasExtension.val_algebraMap (vA := valuation (Breve E)) ϖ,
-    ← Algebra.algebraMap_ofSubsemiring_apply, ← Algebra.algebraMap_ofSubsemiring_apply]
+  rw [← algebraMap_algebraMap_integer_breve π, ← algebraMap_algebraMap_integer_breve ϖ]
   exact LinearMap.slopeSpace_eq_of_irreducible (O := 𝒪[Breve E])
     (φ := (integerFrobenius E : 𝒪[Breve E] →+* 𝒪[Breve E]))
     (σ := (frobenius E : Breve E →+* Breve E))
-    (by simp [Algebra.algebraMap_ofSubsemiring_apply]) hf hφ
+    frobenius_algebraMap_integer hf hφ
     hπ.algebraMap_integer_breve hϖ.algebraMap_integer_breve q
 
 end TauCeti.MaxUnramifiedCompletion

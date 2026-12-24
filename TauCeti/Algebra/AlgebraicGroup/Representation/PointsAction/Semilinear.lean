@@ -29,7 +29,7 @@ that `b` is a `G`-isocrystal in the sense of Kottwitz.
 
 ## Main results
 
-* `TauCeti.Comodule.map_semilinearEndOfPoint`: morphisms of comodules intertwine these maps.
+* `TauCeti.Comodule.baseChange_semilinearEndOfPoint`: morphisms of comodules intertwine these maps.
 * `TauCeti.Comodule.endOfPoint_semilinearEndOfPoint`: the action of `g` intertwines the maps
   attached to `b` and to the `σ`-conjugate `g * b * (σ ∘ g)⁻¹`.
 * `TauCeti.IsRightComoduleAlgebra.semilinearEndOfPoint_mul`: on a comodule algebra the map is
@@ -78,7 +78,7 @@ theorem semilinearEndOfPoint_tmul (b : WithConv (H →ₐ[R] A)) (a : A) (v : V)
   rw [semilinearEndOfPoint_apply, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply]
 
 /-- Morphisms of comodules intertwine the semilinear actions of a point. -/
-theorem map_semilinearEndOfPoint (f : Hom R H V W) (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
+theorem baseChange_semilinearEndOfPoint (f : Hom R H V W) (b : WithConv (H →ₐ[R] A)) (x : A ⊗[R] V) :
     f.toLinearMap.baseChange A (semilinearEndOfPoint V σ b x) =
       semilinearEndOfPoint W σ b (f.toLinearMap.baseChange A x) := by
   rw [semilinearEndOfPoint_apply, semilinearEndOfPoint_apply, ← LinearMap.comp_apply,

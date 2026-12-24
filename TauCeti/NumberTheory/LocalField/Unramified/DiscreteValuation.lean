@@ -135,6 +135,11 @@ theorem map_maximalIdeal_breve :
   ValuativeExtension.map_maximalIdeal_eq_of_surjective_mapValueGroupWithZero
     mapValueGroupWithZero_breve_surjective
 
+/-- The map `E → Breve E` on an element of `𝒪[E]` is the inclusion of its image in `𝒪[Breve E]`. -/
+theorem algebraMap_algebraMap_integer_breve (x : 𝒪[E]) :
+    algebraMap 𝒪[Breve E] (Breve E) (algebraMap 𝒪[E] 𝒪[Breve E] x) = algebraMap E (Breve E) x :=
+  (Algebra.algebraMap_ofSubsemiring_apply _ _).trans (Valuation.HasExtension.val_algebraMap _)
+
 /-- An element of `𝒪[E]` is irreducible if and only if its image in `𝒪[Breve E]` is irreducible. -/
 @[simp]
 theorem irreducible_algebraMap_integer_breve_iff {π : 𝒪[E]} :
