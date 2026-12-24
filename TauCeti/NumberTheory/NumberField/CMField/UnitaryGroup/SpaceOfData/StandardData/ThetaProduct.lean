@@ -178,7 +178,8 @@ theorem exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData
           MvPowerSeries.subst (fun q : Σ i : I × n, Fin (m i.1) ↦
             ((taylorSeries (L.translatedY t a₁) 0).map ι).subst
               (∑ p, ι (a / conj (k * δ) * W.frameMatrix n b w q.1 p) • MvPowerSeries.X p)) H := by
-  have hYs (k : ℕ) := h.hasSubst_subst_translatedY ι (σ := Σ i : I × n, Fin (m i.1))
+  have hYs (k : ℕ) := h.isNormalizedPointed.hasSubst_subst_translatedY ι
+    (σ := Σ i : I × n, Fin (m i.1))
     (b := fun q ↦ ∑ p, ι (a / conj (k * δ) * W.frameMatrix n b w q.1 p) •
       (MvPowerSeries.X p : MvPowerSeries (InfinitePlace E × n) K)) fun _ ↦ by simp
   let M (k : ℕ) := W.jetMultiples v ι hvι θ a

@@ -12,6 +12,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedC
 public import TauCeti.RingTheory.PowerSeries.Cubic.Parametrization
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # The Weierstrass model `y² + a₁xy = x³ + x` of a normalised pointed lattice
@@ -410,6 +411,18 @@ theorem isNormalizedCubicParametrization_taylorSeries (h : L.IsNormalizedPointed
   constantCoeff_y := by rw [constantCoeff_taylorSeries, L.translatedY_zero a₁ h.two_mul_mem]
   equation := (orderTwoForm_equation_iff _ _ _).1 h.equation_orderTwoForm_taylorSeries
   derivative_y := h.derivative_taylorSeries_translatedY
+
+/-- Finitely many multivariate series `b i` without constant term, substituted into the Taylor
+series at `0` of `L.translatedY t a₁` read through `ι`, can be substituted into multivariate power
+series. -/
+theorem hasSubst_subst_translatedY (h : L.IsNormalizedPointed t a₁) {R : Type*} [CommRing R]
+    (ι : ℂ →+* R) {σ τ : Type*} [Finite σ] {b : σ → MvPowerSeries τ R}
+    (hb : ∀ i, MvPowerSeries.constantCoeff (b i) = 0) :
+    MvPowerSeries.HasSubst fun i ↦ ((taylorSeries (L.translatedY t a₁) 0).map ι).subst (b i) :=
+  MvPowerSeries.hasSubst_powerSeries_subst
+    (PowerSeries.HasSubst.of_constantCoeff_zero'
+      (h.isNormalizedCubicParametrization_taylorSeries.map ι).constantCoeff_y)
+    fun i ↦ PowerSeries.HasSubst.of_constantCoeff_zero (hb i)
 
 /-- **The coordinate `x` is a series in `y` over a subring containing `ι a₁`.** For a normalised
 pointed lattice, the Taylor series at `0` of `L.translatedX t`, with coefficients mapped by `ι`,
