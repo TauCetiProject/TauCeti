@@ -259,10 +259,15 @@ theorem mk_insertNth_basepoint {n : ℕ} (i : Fin (n + 1)) (v : Fin n → X) :
     | succ i => rw [← Fin.cons_self_tail v, Fin.insertNth_succ_cons, mk_cons, mk_cons, ih]
 
 /-- Appending the basepoint to a word does not change its reduced word. -/
-@[simp]
 theorem mk_snoc_basepoint {n : ℕ} (v : Fin n → X) :
     (mk (Fin.snoc v x₀ : Fin (n + 1) → X) : JamesReducedProduct X x₀) = mk v := by
   rw [← Fin.insertNth_last', mk_insertNth_basepoint]
+
+/-- Appending a letter to a word multiplies its reduced word on the right by that letter. -/
+@[simp]
+theorem mk_snoc {n : ℕ} (v : Fin n → X) (x : X) :
+    (mk (Fin.snoc v x : Fin (n + 1) → X) : JamesReducedProduct X x₀) = mk v * letter x := by
+  rw [← Fin.append_right_eq_snoc v fun _ ↦ x, mk_append, mk_fin_one]
 
 /-- Deleting a letter equal to the basepoint from a word does not change its reduced word. -/
 theorem mk_removeNth_of_eq_basepoint {n : ℕ} {v : Fin (n + 1) → X} {i : Fin (n + 1)}
@@ -279,6 +284,17 @@ theorem freeMonoidEquiv_mk_coe {n : ℕ} (v : Fin n → {x : X // x ≠ x₀}) :
     simp only [Function.comp_def] at this
     rw [← Fin.cons_self_tail v, List.ofFn_cons, FreeMonoid.ofList_cons, this, mk_cons, map_mul, ih,
       freeMonoidEquiv_letter_coe]
+
+/-- Right multiplication by letters other than the basepoint is jointly injective: such a letter is
+the last letter of the product. -/
+theorem mul_letter_eq_mul_letter_iff {w w' : JamesReducedProduct X x₀} {x x' : X} (hx : x ≠ x₀)
+    (hx' : x' ≠ x₀) : w * letter x = w' * letter x' ↔ w = w' ∧ x = x' := by
+  refine ⟨fun h ↦ ?_, fun ⟨h, h'⟩ ↦ h ▸ h' ▸ rfl⟩
+  replace h := congrArg (fun w ↦ (freeMonoidEquiv X x₀ w).toList) h
+  simp only [map_mul, letter_of_ne hx, letter_of_ne hx', MulEquiv.apply_symm_apply,
+    FreeMonoid.toList_mul, FreeMonoid.toList_of] at h
+  obtain ⟨h₁, h₂⟩ := List.append_inj' h rfl
+  exact ⟨(freeMonoidEquiv X x₀).injective (FreeMonoid.ext h₁), by simpa using h₂⟩
 
 /-! ### Length -/
 
@@ -595,6 +611,15 @@ theorem mul_mem_filtration {r s : ℕ} {w w' : JamesReducedProduct X x₀}
   rw [mem_filtration_iff, length_mul]
   exact Nat.add_le_add hw hw'
 
+/-- The product of a word of `J_(r + 1) X` and a letter stays in `J_(r + 1) X` exactly when the word
+lies in `J_r X` or the letter is the basepoint. -/
+theorem mul_letter_mem_filtration_iff {r : ℕ} {w : JamesReducedProduct X x₀} {x : X}
+    (hw : w ∈ filtration X x₀ (r + 1)) :
+    w * letter x ∈ filtration X x₀ (r + 1) ↔ w ∈ filtration X x₀ r ∨ x = x₀ := by
+  by_cases hx : x = x₀
+  · simpa [hx] using hw
+  · simp [length_letter_of_ne hx, hx]
+
 /-! ### The topology -/
 
 section Topology
@@ -647,17 +672,20 @@ instance : UCompactlyGeneratedSpace.{u} (JamesReducedProduct X x₀) :=
   uCompactlyGeneratedSpace_of_isOpen fun _ hs => isOpen_iff.2 fun _ S g =>
     hs S ⟨_, continuous_mk g.continuous⟩
 
-/-- The letters of a compactly generated space depend continuously on the point. -/
+/-- The letters of a continuous family of points parametrized by a compactly generated space depend
+continuously on the parameter. -/
 @[fun_prop]
-theorem continuous_letter [CompactlyGeneratedSpace X] :
-    Continuous (letter : X → JamesReducedProduct X x₀) := by
+theorem continuous_letter {Z : Type v} [TopologicalSpace Z] [UCompactlyGeneratedSpace.{u} Z]
+    {g : Z → X} (hg : Continuous g) :
+    Continuous fun z => (letter (g z) : JamesReducedProduct X x₀) := by
   simpa only [mk_fin_one] using
-    continuous_mk (x₀ := x₀) (g := fun (x : X) (_ : Fin 1) => x) (by fun_prop)
+    continuous_mk (x₀ := x₀) (g := fun z (_ : Fin 1) => g z) (by fun_prop)
 
 /-- The letters `X → J X` of a compactly generated space form a topological embedding. -/
 theorem isEmbedding_letter [CompactlyGeneratedSpace X] :
     IsEmbedding (letter : X → JamesReducedProduct X x₀) := by
-  refine ⟨⟨le_antisymm continuous_letter.le_induced fun U hU => ?_⟩, letter_injective⟩
+  refine ⟨⟨le_antisymm (continuous_letter continuous_id).le_induced fun U hU => ?_⟩,
+    letter_injective⟩
   rw [isOpen_induced_iff]
   by_cases h₀ : x₀ ∈ U
   · -- The reduced words all of whose letters lie in `U`.
