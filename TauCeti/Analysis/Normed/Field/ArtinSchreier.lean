@@ -64,11 +64,11 @@ section CompleteSpace
 variable {L : Type*} [NormedField L] [CompleteSpace L] {p : ℕ} [Fact p.Prime] [CharP L p]
 
 /-- In a complete normed field of characteristic `p`, if `b * z ^ p` has the form `c ^ p - c` for
-elements `z` of arbitrarily large norm, then `b` is a `p`-th power. Indeed `(c / z) ^ p` differs
-from `b` by `c / z ^ p`, which tends to zero, and the `p`-th powers are closed. -/
+elements `z` of arbitrarily large norm, then `b` is a `p`-th power. -/
 theorem exists_pow_eq_of_forall_exists_pow_sub_self_eq {b : L}
     (h : ∀ R : ℝ, ∃ z c : L, R < ‖z‖ ∧ c ^ p - c = b * z ^ p) : ∃ a : L, a ^ p = b := by
   suffices b ∈ Set.range (frobenius L p) by simpa [frobenius_def] using this
+  -- `(c / z) ^ p` differs from `b` by `c / z ^ p`, which tends to zero as `z` grows.
   rw [← (isClosed_range_frobenius p).closure_eq, Metric.mem_closure_iff]
   intro ε hε
   obtain ⟨z, c, hz, hc⟩ := h (max 1 ((‖b‖ + 1) / ε))

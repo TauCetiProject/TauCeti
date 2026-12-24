@@ -78,7 +78,7 @@ section Frobenius
 variable {K : Type*} [NormedField K] (p : ℕ) [ExpChar K p]
 
 /-- The Frobenius endomorphism of a normed field of exponential characteristic `p` is uniformly
-inducing, since `‖x ^ p - y ^ p‖ = ‖x - y‖ ^ p`. -/
+inducing. -/
 theorem isUniformInducing_frobenius : IsUniformInducing (frobenius K p) := by
   have hp : p ≠ 0 := (expChar_pos K p).ne'
   have h (x y : K) : dist (frobenius K p x) (frobenius K p y) = dist x y ^ p := by

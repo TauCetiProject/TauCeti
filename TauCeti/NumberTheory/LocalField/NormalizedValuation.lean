@@ -386,12 +386,12 @@ theorem normalizedValuation_surjective : Function.Surjective (normalizedValuatio
     simpa [toAdd_normalizedValuation_eq_ord] using hx
 
 variable (K) in
-/-- **A nonarchimedean local field of positive characteristic is imperfect**: a uniformizer is not
-a `p`-th power, since its normalized valuation `1` is not divisible by `p`. -/
+/-- **A nonarchimedean local field of positive characteristic is imperfect.** -/
 theorem IsNonarchimedeanLocalField.not_perfectField_of_charP (p : ℕ) [Fact p.Prime] [CharP K p] :
     ¬ PerfectField K := by
   intro _
   have := PerfectField.toPerfectRing (K := K) p
+  -- A uniformizer is not a `p`-th power, as its normalized valuation `1` is not divisible by `p`.
   obtain ⟨ϖ, hϖ⟩ := normalizedValuation_surjective (K := K) (.ofAdd 1)
   obtain ⟨y, hy⟩ := surjective_frobenius K p ϖ
   rw [frobenius_def] at hy

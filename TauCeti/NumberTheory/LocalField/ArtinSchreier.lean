@@ -37,8 +37,8 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 variable (K) in
 /-- In a finite extension `L` of a local field `K` of characteristic `p`, the elements `c ^ p - c`
-contain no nonzero `K`-line. This is
-`TauCeti.eq_zero_of_forall_exists_pow_sub_self_eq_smul` for the spectral norm. -/
+contain no nonzero `K`-line. See `TauCeti.eq_zero_of_forall_exists_pow_sub_self_eq_smul` for
+complete normed fields. -/
 theorem eq_zero_of_forall_exists_pow_sub_self_eq_smul {d : L}
     (h : ∀ y : K, ∃ c : L, c ^ p - c = y • d) : d = 0 := by
   have : CharP L p := charP_of_injective_algebraMap (algebraMap K L).injective p
