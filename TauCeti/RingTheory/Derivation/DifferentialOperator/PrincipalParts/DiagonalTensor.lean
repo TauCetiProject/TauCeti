@@ -23,7 +23,8 @@ Mathlib's `A`-module instance on `(A ⊗[R] A) ⧸ I ^ (m + 1)` is the left stru
 product over the right structure is therefore `TauCeti.TensorAlong`, the extension of scalars along
 an explicit ring homomorphism, for the map `c ↦ [1 ⊗ₜ c]`. The notation
 `PrincipalParts.DiagonalTensor R A M m` abbreviates it, so that the interface of `TensorAlong`
-applies: `TensorAlong.tmul` for the pure tensors, `TensorAlong.inductionOn` for induction, and
+applies: `TensorAlong.tmul` for the pure tensors, `TensorAlong.smul_tmul'` for the actions of the
+quotient, of `A` and of `R` on them, `TensorAlong.inductionOn` for induction, and
 `TensorAlong.liftAddHom` with `TensorAlong.liftAddHom_tmul` and `TensorAlong.addHom_ext` for the
 universal property with respect to balanced biadditive maps. For a module over the diagonal quotient
 as target, `TensorAlong.lift` and `TensorAlong.liftEquiv` give the universal property with respect
@@ -98,17 +99,6 @@ instance : IsScalarTower R ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m 
 instance : IsScalarTower R A (DiagonalTensor R A M m) :=
   .to₁₂₄ R A ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1)) _
 
-/-- Scalars act on `DiagonalTensor R A M m` through the diagonal quotient. For `S = A` this is the
-left structure, `a • ([b ⊗ₜ c] ⊗ x) = [(a * b) ⊗ₜ c] ⊗ x`; it applies also to `S = R`. -/
-@[simp]
-theorem smul_tmul {S : Type*} [SMul S ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1))]
-    [SMul S (DiagonalTensor R A M m)]
-    [IsScalarTower S ((A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1))
-      (DiagonalTensor R A M m)]
-    (s : S) (q : (A ⊗[R] A) ⧸ KaehlerDifferential.ideal R A ^ (m + 1)) (x : M) :
-    s • (TensorAlong.tmul q x : DiagonalTensor R A M m) = TensorAlong.tmul (s • q) x := by
-  rw [← mul_one q, ← TensorAlong.smul_tmul', ← smul_assoc, TensorAlong.smul_tmul', mul_one, mul_one]
-
 /-- The class of `b ⊗ₜ c` tensored with `x`, in terms of the two actions of `A`. -/
 theorem tmul_mk_tmul (b c : A) (x : M) :
     (TensorAlong.tmul (Ideal.Quotient.mk _ (b ⊗ₜ[R] c)) x : DiagonalTensor R A M m) =
@@ -117,7 +107,7 @@ theorem tmul_mk_tmul (b c : A) (x : M) :
       Ideal.Quotient.mk _ (b ⊗ₜ[R] c) := by
     rw [← Ideal.Quotient.mk_smul, ← TensorProduct.tmul_eq_smul_one_tmul]
   simp only [TensorAlong.tmul_smul, RingHom.comp_apply,
-    Algebra.TensorProduct.includeRightRingHom_apply, mul_one, smul_tmul, h]
+    Algebra.TensorProduct.includeRightRingHom_apply, mul_one, TensorAlong.smul_tmul', h]
 
 /-- Two maps out of `DiagonalTensor R A M m` that are linear for the left action of `A` agree once
 they agree on the tensors `1 ⊗ x`. -/
@@ -150,7 +140,7 @@ private def tmulMk (m : ℕ) (z : A ⊗[R] A) : M →ₗ[R] DiagonalTensor R A M
     have hx : r • x = algebraMap R A r • x := (algebraMap_smul A r x).symm
     simp only [hx, TensorAlong.tmul_smul, RingHom.comp_apply,
       Algebra.TensorProduct.includeRightRingHom_apply, ← h, RingHom.id_apply,
-      DiagonalTensor.smul_tmul, Algebra.smul_def]
+      TensorAlong.smul_tmul', Algebra.smul_def]
 
 private theorem tmulMk_apply (m : ℕ) (z : A ⊗[R] A) (x : M) :
     (tmulMk m z : M →ₗ[R] DiagonalTensor R A M m) x =
@@ -162,7 +152,7 @@ private theorem smulCommutator_tmulMk (m : ℕ) (a : A) (z : A ⊗[R] A) :
       tmulMk m (((1 : A) ⊗ₜ[R] a - a ⊗ₜ[R] (1 : A)) * z) := by
   ext x
   rw [smulCommutator_apply_apply, sub_eq_iff_eq_add]
-  simp only [tmulMk_apply, DiagonalTensor.smul_tmul, TensorAlong.tmul_smul, ← TensorAlong.add_tmul]
+  simp only [tmulMk_apply, TensorAlong.smul_tmul', TensorAlong.tmul_smul, ← TensorAlong.add_tmul]
   congr 1
   simp [sub_mul, Algebra.smul_def, ← Ideal.Quotient.mk_algebraMap,
     Algebra.TensorProduct.algebraMap_apply]
@@ -226,7 +216,7 @@ private def ofDiagonalTensor (m : ℕ) : DiagonalTensor R A M m →ₗ[A] Princi
     simp only [ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe, RingHom.id_apply]
     induction t using TensorAlong.inductionOn with
     | tmul q x =>
-      rw [DiagonalTensor.smul_tmul, ofDiagonalTensorAddHom_tmul, ofDiagonalTensorAddHom_tmul,
+      rw [TensorAlong.smul_tmul', ofDiagonalTensorAddHom_tmul, ofDiagonalTensorAddHom_tmul,
         map_smul]
     | add t t' ht ht' => simp only [smul_add, map_add, ht, ht']
 

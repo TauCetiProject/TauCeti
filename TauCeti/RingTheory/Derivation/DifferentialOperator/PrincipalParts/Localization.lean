@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.PrincipalParts.Basic
 public import TauCeti.RingTheory.Derivation.DifferentialOperator.Localization
 

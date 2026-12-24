@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Algebra.Polynomial.Taylor
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.RingTheory.Kaehler.Diagonal
