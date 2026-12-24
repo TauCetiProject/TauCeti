@@ -6,11 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
+public import TauCeti.Analysis.InnerProductSpace.OrientedJacobian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 public import Mathlib.Analysis.InnerProductSpace.TwoDim
 
 /-!
-# Orientation-preserving maps into an oriented vector space
+# Orientation-preserving maps of oriented Riemannian manifolds
+
+A map between oriented Riemannian manifolds of the same dimension preserves orientations at `x`
+exactly when the oriented Jacobian of its differential at `x` is positive
+(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_iff_orientedJacobian_pos`), and the
+oriented Jacobian is then the unsigned volume factor of the differential
+(`TauCeti.Manifold.Orientation.IsOrientationPreservingAt.orientedJacobian_eq_normDet`).
 
 Let `M` be an oriented Riemannian manifold and `F` an oriented real inner product space of the
 same dimension, with its constant orientation. If `f : M → F` preserves orientations at `x`,
@@ -40,6 +47,44 @@ namespace TauCeti.Manifold.Orientation
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+/-- A map between oriented Riemannian manifolds of dimension `n` preserves orientations at `x`
+exactly when the oriented Jacobian of its differential at `x` is positive. -/
+theorem isOrientationPreservingAt_iff_orientedJacobian_pos {F G N : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace G]
+    {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)] {n : ℕ}
+    {o : Manifold.Orientation I M (Fin n)} {o' : Manifold.Orientation J N (Fin n)}
+    {f : M → N} {x : M} :
+    IsOrientationPreservingAt o o' f x ↔
+      letI := o.fact_finrank_tangentSpace x
+      letI := o'.fact_finrank_tangentSpace (f x)
+      0 < (o.orientationAt x).orientedJacobian (o'.orientationAt (f x))
+        (mfderiv I J f x).toLinearMap := by
+  let := o.fact_finrank_tangentSpace x
+  let := o'.fact_finrank_tangentSpace (f x)
+  rw [isOrientationPreservingAt_iff, _root_.Orientation.orientedJacobian_pos_iff]
+  refine ⟨fun ⟨e, he, ho⟩ ↦ ⟨e.toLinearEquiv, congrArg (·.toLinearMap) he, ho⟩,
+    fun ⟨e, he, ho⟩ ↦ ⟨e.toContinuousLinearEquiv, ContinuousLinearMap.coe_injective he, ?_⟩⟩
+  simpa using ho
+
+/-- If a map between oriented Riemannian manifolds of dimension `n` preserves orientations at `x`,
+the oriented Jacobian of its differential at `x` is the unsigned volume factor
+`LinearMap.normDet`. -/
+theorem IsOrientationPreservingAt.orientedJacobian_eq_normDet {F G N : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace G]
+    {J : ModelWithCorners ℝ F G} [TopologicalSpace N] [ChartedSpace G N] [IsManifold J 1 N]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)] {n : ℕ}
+    {o : Manifold.Orientation I M (Fin n)} {o' : Manifold.Orientation J N (Fin n)}
+    {f : M → N} {x : M} (hf : IsOrientationPreservingAt o o' f x) :
+    letI := o.fact_finrank_tangentSpace x
+    letI := o'.fact_finrank_tangentSpace (f x)
+    (o.orientationAt x).orientedJacobian (o'.orientationAt (f x)) (mfderiv I J f x).toLinearMap =
+      (mfderiv I J f x).toLinearMap.normDet := by
+  let := o.fact_finrank_tangentSpace x
+  let := o'.fact_finrank_tangentSpace (f x)
+  exact _root_.Orientation.orientedJacobian_eq_normDet_of_nonneg _ _
+    (isOrientationPreservingAt_iff_orientedJacobian_pos.mp hf).le
 
 /-- If `f` maps an oriented Riemannian manifold into `F` with its constant orientation `oF`
 and preserves orientations at `x`, then `oF.volumeForm (mvfderiv I f x ∘ v)` is positive exactly

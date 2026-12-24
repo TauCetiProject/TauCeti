@@ -48,6 +48,12 @@ theorem dualNumberMap_inl (f : A →ₐ[R] B) (a : A) :
     f.dualNumberMap (inl a) = inl (f a) := by
   ext <;> simp
 
+/-- On constants, `f.dualNumberMap` is `f`. -/
+@[simp]
+theorem dualNumberMap_comp_inlAlgHom (f : A →ₐ[R] B) :
+    f.dualNumberMap.comp (inlAlgHom R A A) = (inlAlgHom R B B).comp f :=
+  AlgHom.ext (dualNumberMap_inl f)
+
 @[simp]
 theorem dualNumberMap_eps (f : A →ₐ[R] B) : f.dualNumberMap ε = ε := by
   ext <;> simp

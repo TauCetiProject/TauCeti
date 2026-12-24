@@ -227,6 +227,19 @@ theorem rootLE_sum_int_iff (a c : b.support → ℤ) :
     intro i _
     rw [← sub_smul, ← natCast_zsmul, Int.toNat_of_nonneg (sub_nonneg.mpr (h i))]
 
+/-- If the difference of two weights has integral simple-root coordinates `c`, then integral
+dominance is nonnegativity of `c`. -/
+theorem rootLE_iff_forall_nonneg_of_sub_eq {x y : M} {c : b.support → ℤ}
+    (h : y - x = ∑ i, c i • P.root i) : P.rootLE b x y ↔ ∀ i, 0 ≤ c i := by
+  have hc := P.rootLE_sum_int_iff b 0 c
+  simpa only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, rootLE, sub_zero, ← h] using hc
+
+/-- If the difference of two coweights has integral simple-coroot coordinates `c`, then integral
+dominance for the dual base is nonnegativity of `c`. -/
+theorem rootLE_flip_iff_forall_nonneg_of_sub_eq {x y : N} {c : b.support → ℤ}
+    (h : y - x = ∑ i, c i • P.coroot i) : P.flip.rootLE b.flip x y ↔ ∀ i, 0 ≤ c i :=
+  P.flip.rootLE_iff_forall_nonneg_of_sub_eq b.flip h
+
 /-- **A multiple of a simple root `α_i` dominates no nonzero multiple of a vector of the cone that
 is not a multiple of `α_i`.** Let `x` lie in the positive root cone without being a natural multiple
 of `α_i`. Then some other simple root occurs in `x`, so for `k ≠ 0` the vector `k • x` is not below
@@ -321,11 +334,9 @@ theorem rootLE_iff_sub_mem_hull_of_eq_sum_int {x y : M} (z : b.support → ℤ)
         simpa only [Nonneg.coe_smul] using hq.symm
   have he := Fintype.linearIndependent_iffₛ.mp
     (b.linearIndepOn_root.restrict_scalars' ℚ) _ _ heq
-  have hnonneg (i : b.support) : 0 ≤ z i := by
-    have hi : (0 : ℚ) ≤ z i := (he i).symm ▸ (q i).val_nonneg
-    exact_mod_cast hi
-  have hc := (P.rootLE_sum_int_iff b 0 z).mpr hnonneg
-  simpa only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, rootLE, sub_zero, ← hz] using hc
+  refine (P.rootLE_iff_forall_nonneg_of_sub_eq b hz).mpr fun i ↦ ?_
+  have hi : (0 : ℚ) ≤ z i := (he i).symm ▸ (q i).val_nonneg
+  exact_mod_cast hi
 
 end RationalCone
 
