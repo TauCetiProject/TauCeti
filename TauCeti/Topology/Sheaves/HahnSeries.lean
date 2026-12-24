@@ -41,16 +41,12 @@ theorem restrict_apply (h : V ≤ U) (s : Γ → P.obj (op U)) (i : Γ) :
 
 @[simp]
 theorem restrict_refl (s : Γ → P.obj (op U)) : restrict P le_rfl s = s := by
-  funext i
-  simp [restrict]
+  exact funext fun i ↦ TopCat.Presheaf.restrict_self (F := P) (s i)
 
 @[simp]
 theorem restrict_restrict (h : V ≤ U) (k : W ≤ V) (s : Γ → P.obj (op U)) :
     restrict P k (restrict P h s) = restrict P (k.trans h) s := by
-  funext i
-  simp only [restrict, ← ConcreteCategory.comp_apply, ← P.map_comp]
-  -- Parallel morphisms of opens are equal by proof irrelevance.
-  rfl
+  exact funext fun i ↦ TopCat.Presheaf.restrict_restrict (F := P) k h (s i)
 
 variable [PartialOrder Γ]
 
@@ -219,8 +215,7 @@ theorem map_mem (f : Γ → (P ⟶ Q)) (s : sections P Γ U) :
   intro i hi he
   apply hi
   rw [restrict_apply] at he
-  simp only [restrict_apply, ← ConcreteCategory.comp_apply, ← (f i).naturality]
-  rw [ConcreteCategory.comp_apply, he, map_zero]
+  rw [restrict_apply, ← (f i).naturality_apply, he, map_zero]
 
 /-- Apply a possibly different morphism of coefficient sheaves in each degree. -/
 def map (f : Γ → (F ⟶ G)) : sheaf F Γ ⟶ sheaf G Γ where
@@ -242,10 +237,32 @@ theorem map_apply (f : Γ → (F ⟶ G)) (s : sections F.obj Γ U) (i : Γ) :
     ((map f).hom.app (op U) s).val i = (f i).hom.app (op U) (s.val i) := by rfl
 
 @[simp]
-theorem map_id : map (fun _ : Γ ↦ 𝟙 F) = 𝟙 (sheaf F Γ) := by rfl
+theorem map_id : map (fun _ : Γ ↦ 𝟙 F) = 𝟙 (sheaf F Γ) := by
+  apply CategoryTheory.Sheaf.hom_ext
+  apply NatTrans.ext
+  funext U
+  obtain ⟨U⟩ := U
+  apply AddCommGrpCat.ext
+  intro s
+  apply Subtype.ext
+  funext i
+  exact map_apply (fun _ : Γ ↦ 𝟙 F) s i
 
 theorem map_comp (f : Γ → (F ⟶ G)) (g : Γ → (G ⟶ H)) :
-    map (fun i ↦ f i ≫ g i) = map f ≫ map g := by rfl
+    map (fun i ↦ f i ≫ g i) = map f ≫ map g := by
+  apply CategoryTheory.Sheaf.hom_ext
+  apply NatTrans.ext
+  funext U
+  obtain ⟨U⟩ := U
+  apply AddCommGrpCat.ext
+  intro s
+  apply Subtype.ext
+  funext i
+  refine (map_apply (fun i ↦ f i ≫ g i) s i).trans ?_
+  change (g i).hom.app (op U) ((f i).hom.app (op U) (s.val i)) =
+    ((map g).hom.app (op U) ((map f).hom.app (op U) s)).val i
+  exact (congrArg ((g i).hom.app (op U)) (map_apply f s i).symm).trans
+    (map_apply g ((map f).hom.app (op U) s) i).symm
 
 -- The functor objects must reduce to sheaves in the statement of functor_map.
 /-- Uniform coefficient maps give a functor on abelian sheaves. -/

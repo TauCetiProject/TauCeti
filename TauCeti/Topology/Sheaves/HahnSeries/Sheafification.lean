@@ -162,11 +162,11 @@ private theorem unit_comparison :
 theorem ringSheafAddIso_toSheafify_coeff (U : Opens X)
     (s : HahnSeries Γ (R.obj.obj (op U))) (i : Γ) :
     ((ringSheafAddIso Γ R).hom.hom.app (op U)
-      ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U) s)).val i = s.coeff i :=
-  -- The forgetful comparison has identity components. Evaluating the unit equation
-  -- therefore gives the coefficient of the inclusion on its right-hand side.
-  congrArg (fun z ↦ z.val i)
-    (ConcreteCategory.congr_hom (NatTrans.congr_app (unit_comparison Γ R) (op U)) s)
+      ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U) s)).val i = s.coeff i := by
+  have he := NatTrans.congr_app (unit_comparison Γ R) (op U)
+  rw [NatTrans.comp_app, ordinaryPresheafForgetIso,
+    Functor.isoWhiskerLeft_inv, Functor.whiskerLeft_app, HahnSeries.seriesForgetIso_inv_app] at he
+  exact congrArg (fun z ↦ z.val i) (ConcreteCategory.congr_hom he s)
 
 variable {U : Opens X}
 
@@ -239,20 +239,6 @@ theorem ringEquiv_coeff (hU : IsCompact (U : Set X))
   obtain ⟨s, rfl⟩ := (ringEquiv (Γ := Γ) R hU).symm.surjective y
   rw [RingEquiv.apply_symm_apply, ringSheafAddIso_ringEquiv_symm_coeff]
 
-/-- The ring equivalence commutes with restriction between quasi-compact opens. -/
-theorem ringEquiv_restrict {V : Opens X} (hU : IsCompact (U : Set X))
-    (hV : IsCompact (V : Set X)) (h : V ≤ U) (y : (ringSheaf Γ R).obj.obj (op U)) :
-    ringEquiv R hV ((ringSheaf Γ R).obj.map (homOfLE h).op y) =
-      HahnSeries.mapRingHom (R.obj.map (homOfLE h).op).hom (ringEquiv R hU y) := by
-  obtain ⟨s, rfl⟩ := (ringEquiv (Γ := Γ) R hU).symm.surjective y
-  rw [RingEquiv.apply_symm_apply]
-  apply (ringEquiv (Γ := Γ) R hV).symm.injective
-  rw [RingEquiv.symm_apply_apply,
-    ringEquiv_symm_apply, ringEquiv_symm_apply]
-  have he := (toSheafify J (ordinaryRingPresheaf Γ R.obj)).naturality (homOfLE h).op
-  rw [ordinaryRingPresheaf_map] at he
-  exact ConcreteCategory.congr_hom he.symm s
-
 variable {R} {T : TopCat.Sheaf CommRingCat.{max u v} X}
 
 @[simp]
@@ -262,22 +248,6 @@ theorem ringFunctor_obj (R : TopCat.Sheaf CommRingCat.{max u v} X) :
 theorem ringFunctor_map (f : R ⟶ T) :
     (ringFunctor Γ).map f =
       (presheafToSheaf J _).map (Functor.whiskerRight f.hom (ringSeriesFunctor Γ)) := by rfl
-
-/-- On a quasi-compact open the functor acts by the ordinary coefficient ring map. -/
-@[simp]
-theorem ringEquiv_map (f : R ⟶ T) (hU : IsCompact (U : Set X))
-    (y : (ringSheaf Γ R).obj.obj (op U)) :
-    ringEquiv T hU (((ringFunctor Γ).map f).hom.app (op U) y) =
-      HahnSeries.mapRingHom (f.hom.app (op U)).hom (ringEquiv R hU y) := by
-  obtain ⟨s, rfl⟩ := (ringEquiv (Γ := Γ) R hU).symm.surjective y
-  rw [RingEquiv.apply_symm_apply]
-  apply (ringEquiv (Γ := Γ) T hU).symm.injective
-  refine ((ringEquiv (Γ := Γ) T hU).symm_apply_apply _).trans ?_
-  rw [ringFunctor_map, ringEquiv_symm_apply, ringEquiv_symm_apply]
-  have he := NatTrans.congr_app (toSheafify_naturality J
-    (Functor.whiskerRight f.hom (ringSeriesFunctor Γ))) (op U)
-  rw [NatTrans.comp_app, NatTrans.comp_app, Functor.whiskerRight_app, ringSeriesFunctor_map] at he
-  exact ConcreteCategory.congr_hom he.symm s
 
 /-- The additive comparison is natural in morphisms of coefficient sheaves. -/
 @[reassoc]
@@ -335,5 +305,24 @@ theorem ringSheafAddIso_restrict_coeff {V : Opens X} (h : V ≤ U)
   let F := (sheafCompose J forgetRing).obj R
   let s := (ringSheafAddIso Γ R).hom.hom.app (op U) y
   exact (congrFun (sheaf_map_val F h s) i).trans (restrict_apply F.obj h s.val i)
+
+variable (R) in
+/-- The ring equivalence commutes with restriction between quasi-compact opens. -/
+theorem ringEquiv_restrict {V : Opens X} (hU : IsCompact (U : Set X))
+    (hV : IsCompact (V : Set X)) (h : V ≤ U) (y : (ringSheaf Γ R).obj.obj (op U)) :
+    ringEquiv R hV ((ringSheaf Γ R).obj.map (homOfLE h).op y) =
+      HahnSeries.mapRingHom (R.obj.map (homOfLE h).op).hom (ringEquiv R hU y) := by
+  ext i
+  rw [ringEquiv_coeff, ringSheafAddIso_restrict_coeff, HahnSeries.coeff_mapRingHom, ringEquiv_coeff]
+
+/-- On a quasi-compact open the functor acts by the ordinary coefficient ring map. -/
+@[simp]
+theorem ringEquiv_map (f : R ⟶ T) (hU : IsCompact (U : Set X))
+    (y : (ringSheaf Γ R).obj.obj (op U)) :
+    ringEquiv T hU (((ringFunctor Γ).map f).hom.app (op U) y) =
+      HahnSeries.mapRingHom (f.hom.app (op U)).hom (ringEquiv R hU y) := by
+  ext i
+  refine (ringEquiv_coeff Γ T hU _ i).trans ((ringSheafAddIso_map_coeff Γ f y i).trans ?_)
+  rw [HahnSeries.coeff_mapRingHom, ringEquiv_coeff]
 
 end TauCeti.Topology.HahnSeriesSheaf

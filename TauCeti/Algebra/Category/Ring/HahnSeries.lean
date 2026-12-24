@@ -73,7 +73,7 @@ theorem ringSeriesFunctor_map {A B : CommRingCat.{max u v}} (f : A ⟶ B) :
 local notation "forgetRing" => (forget₂ CommRingCat RingCat ⋙ forget₂ RingCat AddCommGrpCat)
 
 /-- Forgetting multiplication commutes with the Hahn series construction. -/
-@[expose] def seriesForgetIso :
+def seriesForgetIso :
     forgetRing ⋙ addSeriesFunctor.{u, v} Γ ≅ ringSeriesFunctor Γ ⋙ forgetRing :=
   NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
     intro A B f
@@ -87,5 +87,9 @@ local notation "forgetRing" => (forget₂ CommRingCat RingCat ⋙ forget₂ Ring
 @[simp]
 theorem seriesForgetIso_hom_app (A : CommRingCat.{max u v}) :
     (seriesForgetIso Γ).hom.app A = 𝟙 (AddCommGrpCat.of (HahnSeries Γ A)) := by rfl
+
+@[simp]
+theorem seriesForgetIso_inv_app (A : CommRingCat.{max u v}) :
+    (seriesForgetIso Γ).inv.app A = 𝟙 (AddCommGrpCat.of (HahnSeries Γ A)) := by rfl
 
 end HahnSeries
