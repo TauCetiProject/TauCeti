@@ -135,7 +135,7 @@ end LevelHom
 
 /-- **A continuous equivariant homomorphism from `u` to a discrete module factors through a finite
 level.** -/
-theorem exists_comp_proj_eq {A : Type*} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
+theorem exists_comp_proj_eq {A : Type*} [AddGroup A] [TopologicalSpace A] [DiscreteTopology A]
     [DistribMulAction (AbsoluteGaloisGroup F) A] (f : KalethaGroup F →+[AbsoluteGaloisGroup F] A)
     (hf : Continuous f) :
     ∃ (i : Index F) (g : Level i →+[AbsoluteGaloisGroup F] A), g.comp (proj i) = f := by

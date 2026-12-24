@@ -110,7 +110,7 @@ theorem mk_unit (m : M) : mk G U M (DiscreteCoind.unit G U M m) = 0 :=
 
 section Lift
 
-variable {N : Type*} [AddCommMonoid N]
+variable {N : Type*} [AddMonoid N]
 
 /-- **The universal property of `Coind_U^G M ⧸ M`**: an additive homomorphism out of
 `Coind_U^G M` that vanishes on the image of `M` descends to the quotient. -/
@@ -134,7 +134,7 @@ theorem addMonoidHom_ext {f f' : CoindQuotient G U M →+ N}
 
 /-- **Additive homomorphisms out of `Coind_U^G M ⧸ M` are determined by the classes of singles**,
 for an open subgroup `U` of finite index. -/
-theorem addMonoidHom_ext_single [U.FiniteIndex]
+theorem addMonoidHom_ext_single {N : Type*} [AddCommMonoid N] [U.FiniteIndex]
     (hU : IsOpen (U : Set G)) {f f' : CoindQuotient G U M →+ N}
     (h : ∀ (g : G) (m : M), f (mk G U M (DiscreteCoind.single G U M hU g m)) =
       f' (mk G U M (DiscreteCoind.single G U M hU g m))) : f = f' :=
@@ -216,20 +216,20 @@ variable {G U M}
 
 /-- **The universal property of `Coind_U^G M ⧸ M`** for equivariant homomorphisms: a homomorphism
 of `G`-modules out of `Coind_U^G M` that vanishes on the image of `M` descends to the quotient. -/
-def liftHom {N : Type*} [AddCommMonoid N] [DistribMulAction G N] (f : DiscreteCoind G U M →+[G] N)
+def liftHom {N : Type*} [AddMonoid N] [DistribMulAction G N] (f : DiscreteCoind G U M →+[G] N)
     (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0) : CoindQuotient G U M →+[G] N :=
   { lift (f : DiscreteCoind G U M →+ N) hf with
     map_smul' := fun g q => induction_on q (_root_.map_smul f g) }
 
 @[simp]
-theorem liftHom_mk {N : Type*} [AddCommMonoid N] [DistribMulAction G N]
+theorem liftHom_mk {N : Type*} [AddMonoid N] [DistribMulAction G N]
     (f : DiscreteCoind G U M →+[G] N) (hf : ∀ m : M, f (DiscreteCoind.unit G U M m) = 0)
     (a : DiscreteCoind G U M) : liftHom f hf (mk G U M a) = f a := (rfl)
 
 /-- Equivariant homomorphisms out of `Coind_U^G M ⧸ M` agree when their composites with the
 projection from `Coind_U^G M` do. -/
 @[ext]
-theorem hom_ext {N : Type*} [AddCommMonoid N] [DistribMulAction G N]
+theorem hom_ext {N : Type*} [AddMonoid N] [DistribMulAction G N]
     {f f' : CoindQuotient G U M →+[G] N}
     (h : f.comp (coindShortExact G U M).projDistribMulActionHom =
       f'.comp (coindShortExact G U M).projDistribMulActionHom) : f = f' :=
