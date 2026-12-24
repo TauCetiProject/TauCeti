@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
 /-!
 # Normalized truncated natural subtraction
 
-For real or complex scalars, the ratios `(N - m : ℕ) / N` and their differences from one
-have norm at most one. For each fixed natural offset `m`, these ratios tend to one.
+In a normed division ring with norm-preserving integer casts, the ratios
+`(N - m : ℕ) / N` and their differences from one have norm at most one. For each fixed
+natural offset `m`, these ratios tend to one in a topological division semiring.
 These estimates control triangular Fourier multipliers and their approximation errors.
 -/
 
@@ -27,28 +27,31 @@ open scoped Topology
 
 /-- A normalized truncated natural subtraction has norm at most one,
 including when the denominator is zero. -/
-theorem norm_natCast_sub_div_natCast_le_one {𝕜 : Type*} [RCLike 𝕜] (N m : ℕ) :
+theorem norm_natCast_sub_div_natCast_le_one {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    [NormSMulClass ℤ 𝕜] (N m : ℕ) :
     ‖((N - m : ℕ) : 𝕜) / N‖ ≤ 1 := by
-  have h0 : 0 ≤ ((N - m : ℕ) : ℝ) / N := by positivity
-  have hc : ((N - m : ℕ) : 𝕜) / N =
-      ((((N - m : ℕ) : ℝ) / N : ℝ) : 𝕜) := by simp
-  rw [hc, RCLike.norm_ofReal, abs_of_nonneg h0]
+  rw [norm_div, norm_natCast, norm_natCast]
   exact div_le_one_of_le₀ (by exact_mod_cast Nat.sub_le N m) (by positivity)
 
 /-- The difference between a normalized truncated natural subtraction and one has norm
 at most one, including when the denominator is zero. -/
-theorem norm_natCast_sub_div_natCast_sub_one_le_one {𝕜 : Type*} [RCLike 𝕜] (N m : ℕ) :
+theorem norm_natCast_sub_div_natCast_sub_one_le_one {𝕜 : Type*} [NormedDivisionRing 𝕜]
+    [NormSMulClass ℤ 𝕜] (N m : ℕ) :
     ‖((N - m : ℕ) : 𝕜) / N - 1‖ ≤ 1 := by
-  have h0 : 0 ≤ ((N - m : ℕ) : ℝ) / N := by positivity
-  have h1 := norm_natCast_sub_div_natCast_le_one (𝕜 := ℝ) N m
-  rw [Real.norm_eq_abs, abs_of_nonneg h0] at h1
-  have hc : ((N - m : ℕ) : 𝕜) / N =
-      ((((N - m : ℕ) : ℝ) / N : ℝ) : 𝕜) := by simp
-  rw [hc, ← RCLike.ofReal_one (K := 𝕜), ← RCLike.ofReal_sub, RCLike.norm_ofReal]
-  exact abs_le.2 ⟨by linarith, by linarith⟩
+  by_cases hN : N = 0
+  · subst N
+    simp
+  have hN' : (N : 𝕜) ≠ 0 := by
+    apply norm_ne_zero_iff.mp
+    simpa only [norm_natCast, Nat.cast_ne_zero] using hN
+  rw [norm_sub_rev, one_sub_div hN',
+    ← Nat.cast_sub (Nat.sub_le N m)]
+  exact norm_natCast_sub_div_natCast_le_one N (N - m)
 
 /-- For a fixed natural offset, normalized truncated natural subtraction tends to one. -/
-theorem tendsto_natCast_sub_div_natCast {𝕜 : Type*} [RCLike 𝕜] (m : ℕ) :
+theorem tendsto_natCast_sub_div_natCast {𝕜 : Type*} [DivisionSemiring 𝕜]
+    [TopologicalSpace 𝕜] [CharZero 𝕜] [ContinuousSMul ℚ≥0 𝕜] [IsTopologicalSemiring 𝕜]
+    [ContinuousInv₀ 𝕜] (m : ℕ) :
     Tendsto (fun N : ℕ ↦ ((N - m : ℕ) : 𝕜) / N) atTop (𝓝 1) := by
   rw [← tendsto_add_atTop_iff_nat m]
   simpa using tendsto_natCast_div_add_atTop (m : 𝕜)

@@ -18,7 +18,7 @@ homomorphism `Int.castOrderAddMonoidHom R : ℤ →+o R`. This lets APIs that ch
 along a map `K →+o L` read integer data in `R`, for example in `ℚ` or `ℝ`.
 
 Casting truncated natural subtraction of an integer’s absolute value gives the nonnegative part
-of the difference of the casts (`TauCeti.natCast_sub_natAbs_eq_max`).
+of the difference of the casts (`Nat.cast_sub_natAbs_eq_max`).
 
 In a strict ordered ring, translation by a multiple of `n` never moves a point from one interval
 `(a, a + 1)` to another with `a < n`: for naturals `a, b < n` and an integer `m`, `x ∈ (a, a + 1)`
@@ -65,11 +65,11 @@ theorem Nat.eq_of_mem_Ioo_of_add_mul_mem_Ioo {n a b : ℕ} (ha : a < n) (hb : b 
 
 end StrictOrderedRing
 
-namespace TauCeti
+namespace Nat
 
 /-- Casting truncated natural subtraction of an integer's absolute value gives the
 nonnegative part of the corresponding difference in a linearly ordered ring. -/
-theorem natCast_sub_natAbs_eq_max {R : Type*} [Ring R] [LinearOrder R]
+theorem cast_sub_natAbs_eq_max {R : Type*} [Ring R] [LinearOrder R]
     [IsStrictOrderedRing R] (N : ℕ) (k : ℤ) :
     ((N - k.natAbs : ℕ) : R) = max 0 ((N : R) - |(k : R)|) := by
   rw [← Int.cast_abs, ← Nat.cast_natAbs]
@@ -78,4 +78,4 @@ theorem natCast_sub_natAbs_eq_max {R : Type*} [Ring R] [LinearOrder R]
   · rw [Nat.sub_eq_zero_of_le (le_of_not_ge hk), Nat.cast_zero,
       max_eq_left (sub_nonpos.mpr (by exact_mod_cast le_of_not_ge hk))]
 
-end TauCeti
+end Nat

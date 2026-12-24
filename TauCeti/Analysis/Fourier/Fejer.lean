@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Fourier.Monomial
 public import TauCeti.Analysis.SpecificLimits.TruncatedRatio
 import Mathlib.Analysis.Complex.Order
 import Mathlib.Analysis.Normed.Group.Tannery
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
@@ -207,7 +207,7 @@ theorem sum_Icc_max_sub_abs_mul_fourier {M K : ℕ} (hMK : M ≤ K) (x : AddCirc
       smul_eq_mul, mul_one]
   rw [hcount, nsmul_eq_mul]
   congr 1
-  exact_mod_cast (natCast_sub_natAbs_eq_max (R := ℝ) M n).symm
+  exact_mod_cast (Nat.cast_sub_natAbs_eq_max (R := ℝ) M n).symm
 
 /-- For positive order `N`, the Fejér kernel is at least half its peak within distance
 `|T| / (4 * N)` of zero on `AddCircle T`. At order zero both sides vanish. -/
@@ -390,7 +390,7 @@ theorem ofReal_fejerKernel_eq_sum_fourier (N : ℕ) (x : AddCircle T) :
   rw [← h, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro k _
-  rw [← natCast_sub_natAbs_eq_max]
+  rw [← Nat.cast_sub_natAbs_eq_max]
   push_cast
   field_simp
 
@@ -399,7 +399,7 @@ end TauCeti
 public noncomputable section
 
 open MeasureTheory AddCircle Filter
-open scoped Topology ComplexOrder
+open scoped Topology ComplexOrder ENNReal
 
 namespace TauCeti
 
@@ -556,31 +556,23 @@ theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub {f : AddCircle 
       atTop (𝓝 0) := by
   have hmem (N : ℕ) : MemLp (fun x ↦ fejerMean N f x - f x) 2 haarAddCircle :=
     ((continuous_fejerMean N f).memLp_of_hasCompactSupport (.of_compactSpace _)).sub hf
-  have hcoeff (N : ℕ) (k : ℤ) :
-      AddCircle.fourierCoeff (fun x ↦ fejerMean N f x - f x) k =
-        (((N - k.natAbs : ℕ) : ℂ) / N - 1) * AddCircle.fourierCoeff f k := by
-    rw [fourierCoeff_sub
-      ((continuous_fejerMean N f).integrable_of_hasCompactSupport (.of_compactSpace _))
-      (hf.integrable (by norm_num)), fourierCoeff_fejerMean, smul_eq_mul]
-    ring
-  have hs := hf.hasSum_sq_fourierCoeff.summable
-  have hlim : Tendsto (fun N ↦ ∑' k,
-      ‖AddCircle.fourierCoeff (fun x ↦ fejerMean N f x - f x) k‖ ^ 2) atTop (𝓝 0) := by
-    simpa only [tsum_zero] using tendsto_tsum_of_dominated_convergence hs
-      (g := fun _ ↦ (0 : ℝ)) (fun k ↦ by
-        simp only [hcoeff]
-        simpa using (((tendsto_natCast_sub_div_natCast (𝕜 := ℂ) k.natAbs).sub_const 1).mul_const
-          (AddCircle.fourierCoeff f k)).norm.pow 2)
-      (.of_forall fun N k ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), hcoeff, norm_mul]
-        exact pow_le_pow_left₀ (by positivity)
-          (mul_le_of_le_one_left (norm_nonneg _)
-            (norm_natCast_sub_div_natCast_sub_one_le_one (𝕜 := ℂ) N k.natAbs)) 2)
-  simp_rw [fun N ↦ (hmem N).hasSum_sq_fourierCoeff.tsum_eq] at hlim
-  have ht : Tendsto (fun N ↦ ENNReal.ofReal
-      (Real.sqrt (∫ x, ‖fejerMean N f x - f x‖ ^ 2 ∂haarAddCircle))) atTop (𝓝 0) := by
-    simpa only [Function.comp_def, Real.sqrt_zero, ENNReal.ofReal_zero] using
-      ((ENNReal.continuous_ofReal.comp Real.continuous_sqrt).tendsto 0).comp hlim
-  exact ht.congr (fun N ↦ (hmem N).eLpNorm_two_eq_ofReal_sqrt_integral.symm)
+  have hfourier : MemLp (AddCircle.fourierCoeff f) 2 Measure.count := by
+    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num), hf.eLpNorm_fourierCoeff_two_eq]
+    exact hf.eLpNorm_lt_top
+  have hlim := tendsto_eLpNorm_smul_sub_of_ae_tendsto_one
+    (by norm_num : (2 : ℝ≥0∞) ≠ ∞) hfourier
+    (c := fun N k ↦ ((N - k.natAbs : ℕ) : ℂ) / N)
+    (.of_forall fun _ ↦ (measurable_of_countable _).aestronglyMeasurable)
+    (C := 1) (.of_forall fun N ↦ .of_forall fun k ↦
+      norm_natCast_sub_div_natCast_le_one N k.natAbs)
+    (.of_forall fun k ↦ tendsto_natCast_sub_div_natCast k.natAbs)
+  convert hlim using 1
+  ext N
+  rw [← (hmem N).eLpNorm_fourierCoeff_two_eq]
+  congr 1
+  funext k
+  simp only [fourierCoeff_sub
+    ((continuous_fejerMean N f).integrable_of_hasCompactSupport (.of_compactSpace _))
+    (hf.integrable (by norm_num)), fourierCoeff_fejerMean, Pi.sub_apply]
 
 end TauCeti
