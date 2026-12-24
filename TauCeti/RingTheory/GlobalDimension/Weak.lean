@@ -68,9 +68,10 @@ results are deduced from the theory over preadditive categories:
 * `TauCeti.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing` and
   `TauCeti.globalDimension_eq_one_of_not_isVonNeumannRegularRing`: a ring of weak global dimension
   at most `1` has weak global dimension `1` exactly when it is not von Neumann regular, and if its
-  left global dimension is at most `1`, it is then `1` as well. The first specializes the
-  corresponding statement for preadditive categories
-  (`TauCeti.ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory`).
+  left global dimension is at most `1`, it is then `1` as well. They specialize the
+  corresponding statements for preadditive categories
+  (`TauCeti.ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory`,
+  `TauCeti.ModCat.globalDimension_eq_one_of_not_isVonNeumannRegularCategory`).
 
 ## References
 
@@ -355,15 +356,15 @@ theorem weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing [Small.{v} A]
   rw [ModCat.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularCategory h,
     isVonNeumannRegularCategory_smallModel_iff]
 
-/-- **A left hereditary ring that is not von Neumann regular has left global dimension `1`.** Its
-weak global dimension, a lower bound, is then `1`
-(`TauCeti.weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing`). -/
+/-- **A left hereditary ring that is not von Neumann regular has left global dimension `1`.** This
+is the case of the small model of the one-object category `SingleObj Aᵐᵒᵖ` in
+`TauCeti.ModCat.globalDimension_eq_one_of_not_isVonNeumannRegularCategory`. -/
 theorem globalDimension_eq_one_of_not_isVonNeumannRegularRing [Small.{v} A]
     (h : globalDimension.{v} A ≤ 1) (hA : ¬ IsVonNeumannRegularRing A) :
-    globalDimension.{v} A = 1 :=
-  have hw := weakGlobalDimension_le_globalDimension A
-  h.antisymm <| (weakGlobalDimension_eq_one_iff_not_isVonNeumannRegularRing A (hw.trans h)).2 hA ▸
-    hw
+    globalDimension.{v} A = 1 := by
+  rw [globalDimension, (moduleCatEquivModCatSmallModel.{v} A).globalDimension_eq] at h ⊢
+  exact ModCat.globalDimension_eq_one_of_not_isVonNeumannRegularCategory h
+    (mt (isVonNeumannRegularCategory_smallModel_iff.{v} A).1 hA)
 
 end VonNeumannRegular
 

@@ -604,6 +604,12 @@ theorem coeff_mul_X_zero (p : OreExtension σ δ) : coeff (p * X) 0 = 0 := by
   | zero => simp
   | add n a p _ _ ih => rw [add_mul, coeff_add, monomial_mul_X, coeff_monomial, ih]; simp
 
+/-- The variable of an Ore extension of a nontrivial semiring is not a unit: right
+multiplication by `X` clears the constant left coefficient, so `X` has no left inverse. -/
+theorem not_isUnit_X [Nontrivial R] : ¬ IsUnit (X : OreExtension σ δ) := fun hu ↦ by
+  obtain ⟨v, hv⟩ := hu.exists_left_inv
+  simpa [hv, ← C_one, coeff_C] using coeff_mul_X_zero v
+
 /-- Right multiplication by `X` shifts left coefficients upward by one. -/
 @[simp]
 theorem coeff_mul_X_succ (p : OreExtension σ δ) (n : ℕ) :

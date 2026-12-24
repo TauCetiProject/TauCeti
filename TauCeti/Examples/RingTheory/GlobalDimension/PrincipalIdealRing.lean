@@ -13,9 +13,9 @@ import TauCeti.RingTheory.GlobalDimension.PrincipalIdealRing
 
 Let `K` be a division ring, `σ` an endomorphism of `K` and `δ` a `σ`-derivation. The Ore
 extension `K[X; σ, δ]` is a domain whose left ideals are all principal, and the variable `X` is
-not a unit since degrees add. So `K[X; σ, δ]` is a principal left ideal domain that is not a
-division ring, and its left global dimension and its weak global dimension are both `1`
-(`TauCeti.globalDimension_eq_one_of_isPrincipalIdealRing`,
+not a unit since right multiplication by `X` clears the constant coefficient. So `K[X; σ, δ]` is
+a principal left ideal domain that is not a division ring, and its left global dimension and its
+weak global dimension are both `1` (`TauCeti.globalDimension_eq_one_of_isPrincipalIdealRing`,
 `TauCeti.weakGlobalDimension_eq_one_of_isPrincipalIdealRing`); its right global dimension is at
 least `1`. With `δ = 0` these are the left twisted polynomial extensions `K[x, σ]` of
 Jategaonkar's §2.
@@ -43,7 +43,7 @@ variable `X` is a nonzero nonunit (`TauCeti.OreExtension.X_ne_zero`,
 example : globalDimension.{u} (OreExtension σ δ) = 1 ∧
     weakGlobalDimension.{u} (OreExtension σ δ) = 1 ∧
     1 ≤ globalDimension.{u} (OreExtension σ δ)ᵐᵒᵖ := by
-  have hXu := not_isUnit_X (δ := δ) σ.toRingHom.injective
+  have hXu := not_isUnit_X (σ := σ) (δ := δ)
   have hw := weakGlobalDimension_eq_one_of_isPrincipalIdealRing.{u} X_ne_zero hXu
   refine ⟨globalDimension_eq_one_of_isPrincipalIdealRing X_ne_zero hXu, hw, ?_⟩
   rw [← hw]

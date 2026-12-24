@@ -309,17 +309,6 @@ theorem noZeroDivisors (hσ : Function.Injective σ) : NoZeroDivisors (OreExtens
     exact leadingCoeff_eq_zero.mp
       ((hσ.iterate _).eq_iff.mp (hq.trans (iterate_map_zero σ _).symm))
 
-/-- The variable of an Ore extension of a nontrivial semiring without zero divisors is not a unit
-when the coefficient endomorphism is injective: degrees add, and `1` has degree `0`. -/
-theorem not_isUnit_X [Nontrivial R] (hσ : Function.Injective σ) :
-    ¬ IsUnit (X : OreExtension σ δ) := by
-  intro hu
-  obtain ⟨v, hv⟩ := hu.exists_right_inv
-  have h := congr_arg natDegree hv
-  rw [natDegree_mul hσ X_ne_zero (right_ne_zero_of_mul_eq_one hv), natDegree_X,
-    natDegree_one] at h
-  omega
-
 end NoZeroDivisors
 
 /-- An Ore extension of a domain by an injective endomorphism is a domain. -/
