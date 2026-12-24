@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.NeckConstraint
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Normed.Operator.Bordered
 
 /-!
 # The one-parameter family of Floer cylinders glued from a broken trajectory
@@ -96,32 +97,14 @@ private theorem exists_ker_continuousValue_eq_fderiv [Nontrivial V] (ω : Symple
   rw [hζj]
   exact hj.coeFn_toLp
 
-/-- A two-sided inverse `S` of `(D, ℓ)` restricts to a right inverse `y ↦ S (y, 0)` of `D`, whose
-range is the kernel of `ℓ`. -/
-private theorem comp_inl_of_inverse_prod {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {D : E →L[ℝ] F} {ℓ : E →L[ℝ] G} {S : F × G →L[ℝ] E}
-    (hS : (D.prod ℓ).comp S = ContinuousLinearMap.id ℝ _)
-    (hS' : S.comp (D.prod ℓ) = ContinuousLinearMap.id ℝ _) :
-    D.comp (S.comp (ContinuousLinearMap.inl ℝ F G)) = ContinuousLinearMap.id ℝ _ ∧
-      ‖S.comp (ContinuousLinearMap.inl ℝ F G)‖ ≤ ‖S‖ ∧
-      ∀ e, e ∈ range (S.comp (ContinuousLinearMap.inl ℝ F G)) ↔ ℓ e = 0 := by
-  have h (y : F × G) : (D (S y), ℓ (S y)) = y := DFunLike.congr_fun hS y
-  refine ⟨ContinuousLinearMap.ext fun y ↦ congrArg Prod.fst (h (y, 0)),
-    (S.opNorm_comp_le _).trans (mul_le_of_le_one_right (norm_nonneg _)
-      (ContinuousLinearMap.norm_inl_le_one ℝ F G)), fun e ↦ ⟨?_, fun he ↦ ⟨D e, ?_⟩⟩⟩
-  · rintro ⟨y, rfl⟩
-    exact congrArg Prod.snd (h (y, 0))
-  · have h' : S (D e, ℓ e) = e := DFunLike.congr_fun hS' e
-    rwa [he] at h'
-
 /-- **The glued Floer cylinders form a family parametrized by the neck length.** Let the data `J`,
 `H` and the exponent `2 < q < ∞` be as in
 `TauCeti.SymplecticForm.exists_eventually_exists_mem_range_ae_floer_preglue_add`. Let `u` and `v` be
-`C³` Floer trajectories of period one in `t`, converging to the orbit `x` as there, whose
-infinitesimal translations `∂s u` and `∂s v` have jets in `L^q` on the strip, and suppose that `D_u`
-and `D_v` have bounded right inverses and index one. Let `zu`, `zv` be points and `lu`, `lv`
-functionals with `lu (∂s u zu) ≠ 0` and `lv (∂s v zv) ≠ 0`.
+`C³` Floer trajectories of period one in `t`, converging to the orbit `x` in `C¹` at the
+exponential rate `κ > 0`, uniformly in `t ∈ [0, 1]`, as `s → +∞` and `s → -∞`, whose infinitesimal
+translations `∂s u` and `∂s v` have jets in `L^q` on the strip, and suppose that `D_u` and `D_v`
+have bounded right inverses and index one. Let `zu`, `zv` be points and `lu`, `lv` functionals
+with `lu (∂s u zu) ≠ 0` and `lv (∂s v zv) ≠ 0`.
 
 Then there are constants `C'` and `r > 0` and sections `ξ_R ∈ W^{1,q}` such that for every large
 gluing parameter `R` the section `ξ_R` satisfies the neck constraints, `‖ξ_R‖ ≤ C' e^{-κ R}` and
@@ -141,12 +124,6 @@ theorem exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add (ω
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hxp : Periodic x 1)
     (hu : ContDiff ℝ 3 u) (hv : ContDiff ℝ 3 v) {B C κ : ℝ} (hκ : 0 < κ)
     (huB : ∀ z, ‖fderiv ℝ u z (0, 1)‖ ≤ B) (hvB : ∀ z, ‖fderiv ℝ v z (0, 1)‖ ≤ B)
-    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
-    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) (fun t ↦
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
-    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
-    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) (fun t ↦
-      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
     (hue : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
     (hdue : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖fderiv ℝ u (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
@@ -181,6 +158,8 @@ theorem exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add (ω
   have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
   have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
   have : Nontrivial V := ⟨_, 0, fun h ↦ hlu ((congrArg lu h).trans (map_zero lu))⟩
+  obtain ⟨hux, hdux, hvx, hdvx⟩ := ω.tendstoUniformly_atTop_and_atBot_of_exp_bounds hHp hxp huper
+    hvper hκ hue hdue hve hdve
   -- The infinitesimal translations lie in the kernels, and cross the levels of `lu` and `lv`.
   obtain ⟨ζu, hζu, hζu0⟩ := exists_ker_continuousValue_eq_fderiv ω hq hqt hH hJ hu huper huF hju hQu
   obtain ⟨ζv, hζv, hζv0⟩ := exists_ker_continuousValue_eq_fderiv ω hq hqt hH hJ hv hvper hvF hjv hQv
@@ -195,13 +174,15 @@ theorem exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add (ω
   -- The right inverse `y ↦ S_R (y, 0)` of `D_{w_R}` has the constrained sections as its range.
   obtain ⟨S, hS⟩ := Filter.skolem.1 hA
   have hsol := (h.and hS).mono fun R hR ↦
-    have hQ := comp_inl_of_inverse_prod hR.2.1 hR.2.2.1
-    hR.1 _ hQ.1 ((hQ.2.1.trans hR.2.2.2).trans (Real.le_coe_toNNReal A))
+    hR.1 _ (ContinuousLinearMap.comp_comp_inl_of_prod_comp_eq_id hR.2.1)
+      (((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _)
+        (ContinuousLinearMap.norm_inl_le_one ℝ _ _))).trans
+          (hR.2.2.2.trans (Real.le_coe_toNNReal A)))
   obtain ⟨ξ, hξ⟩ := Filter.skolem.1 hsol
   refine ⟨C', r, ξ, hr, ?_⟩
   filter_upwards [hS, hξ] with R hR ⟨hξQ, hξn, hξr, hξη⟩
-  have hrange := (comp_inl_of_inverse_prod hR.1 hR.2.1).2.2
-  exact ⟨(hrange _).1 hξQ, hξn, hξr, fun η hη ↦ hξη η ((hrange η).2 hη)⟩
+  exact ⟨(ContinuousLinearMap.mem_range_comp_inl_iff hR.1 hR.2.1).1 hξQ, hξn, hξr, fun η hη ↦
+    hξη η ((ContinuousLinearMap.mem_range_comp_inl_iff hR.1 hR.2.1).2 hη)⟩
 
 end TauCeti.SymplecticForm
 

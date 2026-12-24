@@ -14,18 +14,23 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 /-!
 # Floer cylinders converging to a broken trajectory lie in the glued family
 
-Let `(V, ω)` be a finite-dimensional symplectic vector space, and let `u` and `v` be Floer
-trajectories forming a trajectory broken once at a nondegenerate one-periodic orbit `x`. The gluing
-theorem gives, for every large gluing parameter `R`, a Floer cylinder `w_R + ξ_R` near the pre-glued
-map `w_R = TauCeti.Floer.preglue x u v R`, normalized by the neck constraints
+Let `(V, ω)` be a finite-dimensional symplectic vector space, let `K ⊆ V` be a compact set in which
+every one-periodic orbit is nondegenerate, and let `u` and `v` be Floer trajectories forming a
+trajectory broken once at a one-periodic orbit `x` in `K`. If `u` and `v` are regular of index one,
+the gluing theorem gives, for every large gluing parameter `R`, a Floer cylinder `w_R + ξ_R` near
+the pre-glued map `w_R = TauCeti.Floer.preglue x u v R`, normalized by the neck constraints
 `TauCeti.CylinderSobolev.neckConstraint`: it meets a hyperplane transverse to `u` at
 `zu - (R, 0)` and one transverse to `v` at `zv + (R, 0)`
 (`TauCeti.SymplecticForm.`
-`exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add`).
+`exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add`). It also says that `ξ_R` is
+the only section in a ball of `W^{1,q}`, of radius `r` independent of `R`, that satisfies the neck
+constraints and for which `w_R + ξ_R` solves the Floer equation.
 
-This file proves that near the broken trajectory there are no other Floer cylinders up to
-translation. Let `w_k` be Floer cylinders converging to `(u, v)` with gluing parameters `R_k → ∞`,
-without loss of energy at the ends. Then there are translations `a_k → 0` and gluing parameters
+This file proves that, given sections `ξ_R` with this uniqueness property, there are no other Floer
+cylinders with values in `K` near the broken trajectory, up to translation. The uniqueness is a
+hypothesis here, and regularity and the index enter only through it. Let `w_k` be Floer cylinders
+with values in `K` converging to `(u, v)` with gluing parameters `R_k → ∞`, without loss of energy
+at the ends. Then there are translations `a_k → 0` and gluing parameters
 `R'_k` with `R'_k - R_k → 0` such that `w_k (· + (a_k, 0)) = w_{R'_k} + ξ_{R'_k}` on the whole
 cylinder, for every large `k`
 (`exists_tendsto_eventually_comp_add_eq_preglue_add_continuousValue`, in the namespace
@@ -35,14 +40,16 @@ broken trajectory.
 The proof has three steps.
 
 * **The slices.** Since `u` crosses the first hyperplane transversely, so do the translates of
-  `w_k`, at heights `s_k → 0` (`TauCeti.exists_tendsto_eventually_eq_of_tendsto_of_hasDerivAt`),
+  `w_k`, at heights `s_k → 0`
+  (`TauCeti.exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt`),
   and likewise at heights `s'_k → 0` for `v`. The translation by `a_k = (s_k + s'_k) / 2` and the
   parameter `R'_k = R_k + (s'_k - s_k) / 2` put both crossings where the neck constraints want them.
 * **The a priori estimate.** The translated cylinders converge to the broken trajectory with the
   parameters `R'_k`, so their differences from `w_{R'_k}` tend to zero in `W^{1,q}` (`TauCeti.`
   `SymplecticForm.`
   `eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction`).
-* **Uniqueness.** The difference solves the constrained equation, so it is `ξ_{R'_k}`.
+* **Uniqueness.** The difference solves the constrained equation and has norm at most `r` for large
+  `k`, so by the uniqueness hypothesis it is `ξ_{R'_k}`.
 
 ## References
 
@@ -62,41 +69,7 @@ namespace TauCeti.SymplecticForm
 open Floer CylinderSobolev
 open StripSobolev (stripMeasure jet)
 
-variable {V : Type*} [NormedAddCommGroup V]
-
-/-- Locally uniform convergence to a continuous limit is not affected by translations that tend to
-zero. -/
-private theorem tendstoLocallyUniformly_comp_add {β ι : Type*} [UniformSpace β] {l : Filter ι}
-    {f : ι → ℝ × ℝ → β} {g : ℝ × ℝ → β} (hf : TendstoLocallyUniformly f g l) (hg : Continuous g)
-    {s : ι → ℝ} (hs : Tendsto s l (𝓝 0)) :
-    TendstoLocallyUniformly (fun k z ↦ f k (z + (s k, 0))) g l := by
-  have ho : Tendsto (fun k ↦ -((s k, 0) : ℝ × ℝ)) l (𝓝 0) := by
-    simpa only [Prod.mk_zero_zero, neg_zero] using
-      (hs.prodMk_nhds (tendsto_const_nhds (x := (0 : ℝ)))).neg
-  refine tendstoLocallyUniformlyOn_univ.1 ?_
-  simpa only [add_zero, image_id', sub_neg_eq_add, sub_zero] using
-    (tendstoLocallyUniformlyOn_univ.2 hf).comp_sub_of_tendsto isOpen_univ hg.continuousOn ho
-
-variable [NormedSpace ℝ V]
-
-/-- If continuous maps `f k` converge to `g` pointwise and the functional `m` crosses its level at
-`z₀` along `s ↦ g (z₀ + (s, 0))` with nonzero speed, then it crosses that level along `f k` at
-heights `s k → 0`. -/
-private theorem exists_tendsto_eventually_apply_add_eq {ι : Type*} {l : Filter ι}
-    {f : ι → ℝ × ℝ → V} {g : ℝ × ℝ → V} (hf : ∀ k, Continuous (f k))
-    (hfg : TendstoLocallyUniformly f g l) {z₀ : ℝ × ℝ} (hg : DifferentiableAt ℝ g z₀)
-    {m : V →L[ℝ] ℝ} (hm : m (fderiv ℝ g z₀ (1, 0)) ≠ 0) :
-    ∃ s : ι → ℝ, Tendsto s l (𝓝 0) ∧ ∀ᶠ k in l, m (f k (z₀ + (s k, 0))) = m (g z₀) := by
-  have hline : HasDerivAt (fun s : ℝ ↦ z₀ + (s, (0 : ℝ))) (1, 0) 0 :=
-    ((hasDerivAt_id (0 : ℝ)).prodMk (hasDerivAt_const (0 : ℝ) (0 : ℝ))).const_add z₀
-  have hg' : HasFDerivAt g (fderiv ℝ g z₀) (z₀ + ((0 : ℝ), (0 : ℝ))) := by
-    simpa only [Prod.mk_zero_zero, add_zero] using hg.hasFDerivAt
-  have h := exists_tendsto_eventually_eq_of_tendsto_of_hasDerivAt (l := l)
-    (f := fun k s ↦ m (f k (z₀ + (s, 0)))) (g := fun s ↦ m (g (z₀ + (s, 0))))
-    (.of_forall fun k ↦ m.continuous.comp ((hf k).comp (by fun_prop)))
-    (.of_forall fun s ↦ (m.continuous.tendsto _).comp (hfg.tendsto_at _))
-    (m.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hg'.comp_hasDerivAt (0 : ℝ) hline)) hm
-  simpa only [Prod.mk_zero_zero, add_zero] using h
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- **Matching the two slices by a translation and a change of the gluing parameter.** Let the
 translates `w k (· - (R k, 0))` and `w k (· + (R k, 0))` of continuous maps converge locally
@@ -117,10 +90,12 @@ private theorem exists_tendsto_eventually_neck_levels_eq {ι : Type*} {l : Filte
       (∀ k (z : ℝ × ℝ), z + (R' k, 0) + (a k, 0) = z + (s' k, 0) + (R k, 0)) ∧
       (∀ᶠ k in l, lu (w k (zu - (R' k, 0) + (a k, 0))) = lu (u zu)) ∧
       ∀ᶠ k in l, lv (w k (zv + (R' k, 0) + (a k, 0))) = lv (v zv) := by
-  obtain ⟨s, hs, hsu⟩ :=
-    exists_tendsto_eventually_apply_add_eq (fun k ↦ (hw k).comp (by fun_prop)) hwu hu hlu
-  obtain ⟨s', hs', hsv⟩ :=
-    exists_tendsto_eventually_apply_add_eq (fun k ↦ (hw k).comp (by fun_prop)) hwv hv hlv
+  obtain ⟨s, hs, hsu⟩ := exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt
+    (.of_forall fun k ↦ (hw k).comp (by fun_prop)) (.of_forall hwu.tendsto_at)
+    (hu.hasFDerivAt.hasLineDerivAt (1, 0)) hlu
+  obtain ⟨s', hs', hsv⟩ := exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt
+    (.of_forall fun k ↦ (hw k).comp (by fun_prop)) (.of_forall hwv.tendsto_at)
+    (hv.hasFDerivAt.hasLineDerivAt (1, 0)) hlv
   have h₁ (k : ι) (z : ℝ × ℝ) : z - (R k + (s' k - s k) / 2, 0) + ((s k + s' k) / 2, 0) =
       z + (s k, 0) - (R k, 0) := by
     ext <;> simp; ring
@@ -132,10 +107,10 @@ private theorem exists_tendsto_eventually_neck_levels_eq {ι : Type*} {l : Filte
     h₂, ?_, ?_⟩
   · filter_upwards [hsu] with k hk
     rw [h₁]
-    exact hk
+    simpa using hk
   · filter_upwards [hsv] with k hk
     rw [h₂]
-    exact hk
+    simpa using hk
 
 section InnerProductSpace
 
@@ -273,6 +248,8 @@ theorem exists_tendsto_eventually_comp_add_eq_preglue_add_continuousValue
   -- The translates satisfy the hypotheses of the a priori estimate with the parameters `R' k`.
   have hcu1 := hu.continuous_fderiv two_ne_zero
   have hcv1 := hv.continuous_fderiv two_ne_zero
+  have h0 {s : ι → ℝ} (hs : Tendsto s l (𝓝 0)) : Tendsto (fun k ↦ ((s k, 0) : ℝ × ℝ)) l (𝓝 0) :=
+    hs.prodMk_nhds tendsto_const_nhds
   have hest := eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_tendsto_hamiltonianAction
     hH hHper hW hJ hJper hK hKW hJt hL hnd hx hxper hxK hxm hxmper hxmK hxp hxpper hxpK hu hv hup
     hvp hκ₀ hux hum hvx hvxp hR'top (w := fun k z ↦ w k (z + (a k, 0)))
@@ -284,10 +261,12 @@ theorem exists_tendsto_eventually_comp_add_eq_preglue_add_continuousValue
       simpa [comp_def] using h.comp (tendsto_atBot_add_const_right atBot (a k) tendsto_id))
     (hAwp.mono fun k h ↦ by
       simpa [comp_def] using h.comp (tendsto_atTop_add_const_right atTop (a k) tendsto_id))
-    (by simpa only [h₁] using tendstoLocallyUniformly_comp_add hwu hu.continuous hs)
-    (by simpa only [fderiv_comp_add_right, h₁] using tendstoLocallyUniformly_comp_add hdwu hcu1 hs)
-    (by simpa only [h₂] using tendstoLocallyUniformly_comp_add hwv hv.continuous hs')
-    (by simpa only [fderiv_comp_add_right, h₂] using tendstoLocallyUniformly_comp_add hdwv hcv1 hs')
+    (by simpa only [h₁, add_zero] using hwu.comp_add_of_tendsto hu.continuous (h0 hs))
+    (by simpa only [fderiv_comp_add_right, h₁, add_zero] using
+      hdwu.comp_add_of_tendsto hcu1 (h0 hs))
+    (by simpa only [h₂, add_zero] using hwv.comp_add_of_tendsto hv.continuous (h0 hs'))
+    (by simpa only [fderiv_comp_add_right, h₂, add_zero] using
+      hdwv.comp_add_of_tendsto hcv1 (h0 hs'))
     q hqt hr
   filter_upwards [hest, hcu, hcv, hR'top.eventually hξ, hR'top.eventually_ge_atTop (zu.1 + 1),
     hR'top.eventually_ge_atTop (1 - zv.1)] with k ⟨η, hη, hηr⟩ hku hkv hk hzu hzv

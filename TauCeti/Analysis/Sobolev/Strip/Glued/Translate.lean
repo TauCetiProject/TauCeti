@@ -50,34 +50,14 @@ private theorem norm_jetOperator_sub_le_indicatorMultiplication {G N : ℝ × �
     (f : Lp (V × V × V) p stripMeasure) :
     ‖jetOperator p stripMeasure G f - jetOperator p stripMeasure N f‖ ≤
       (B + B') * ‖Lp.indicatorMultiplication ℝ p hA f‖ := by
-  refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
-  filter_upwards [Lp.coeFn_sub (jetOperator p stripMeasure G f) (jetOperator p stripMeasure N f),
-    coeFn_jetOperator hG f, coeFn_jetOperator hN f, hGB, hNB,
-    Lp.indicatorMultiplication_ae (𝕜 := ℝ) hA f] with z h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, Pi.sub_apply, h₂, h₃, h₆]
-  by_cases hz : z ∈ A
-  · rw [indicator_of_mem hz, add_mul]
-    exact (norm_sub_le _ _).trans
-      (add_le_add ((G z).le_of_opNorm_le h₄ _) ((N z).le_of_opNorm_le h₅ _))
-  · rw [indicator_of_notMem hz, hGN z hz, sub_self, norm_zero, norm_zero, mul_zero]
-
-omit [NormedSpace ℝ W] in
-/-- If `‖g R‖ ≤ B ‖𝟙_{A R} f‖` for sets `A R` on which `f` is eventually at most any prescribed
-multiple of its norm, then `g R → 0`. -/
-private theorem tendsto_zero_of_norm_le_mul_indicatorMultiplication
-    {f : Lp (V × V × V) p stripMeasure} {A : ℝ → Set (ℝ × ℝ)} (hA : ∀ R, MeasurableSet (A R))
-    (hf : ∀ θ > 0, ∀ᶠ R in atTop, ‖Lp.indicatorMultiplication ℝ p (hA R) f‖ ≤ θ * ‖f‖)
-    {g : ℝ → Lp W p stripMeasure} {B : ℝ}
-    (hg : ∀ R, ‖g R‖ ≤ B * ‖Lp.indicatorMultiplication ℝ p (hA R) f‖) :
-    Tendsto g atTop (𝓝 0) := by
-  have h0 : Tendsto (fun R ↦ ‖Lp.indicatorMultiplication ℝ p (hA R) f‖) atTop (𝓝 0) := by
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-    filter_upwards [hf (ε / (‖f‖ + 1)) (by positivity)] with R hR
-    rw [dist_zero_right, norm_norm]
-    refine hR.trans_lt ?_
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    linarith
-  exact squeeze_zero_norm hg (by simpa using h0.const_mul B)
+  have h₁ := norm_indicatorMultiplication_jetOperator_sub_le hA (δ := B + B') hN hG (by
+    filter_upwards [hGB, hNB] with z h h' _
+    exact (norm_sub_le _ _).trans (add_le_add h h')) f
+  have h₂ := norm_indicatorMultiplication_jetOperator_sub_le hA.compl (δ := 0) hN hG
+    (.of_forall fun z hz ↦ by rw [hGN z hz, sub_self, norm_zero]) f
+  rw [zero_mul] at h₂
+  exact (Lp.norm_le_norm_indicatorMultiplication_add_compl (𝕜 := ℝ) hA _).trans
+    ((add_le_add h₁ h₂).trans_eq (add_zero _))
 
 /-- **The glued operator on a translate of the first piece.** Let `M₁` and `M₂` be essentially
 bounded coefficient fields and `p < ∞`. As the neck grows, the glued operator applied to the
@@ -91,10 +71,12 @@ theorem tendsto_jetOperator_gluedCoeff_translateLp_sub_left (hp : p ≠ ∞)
           (translateLp R f) - translateLp R (jetOperator p stripMeasure M₁ f)) atTop (𝓝 0) := by
   have hA (R : ℝ) : MeasurableSet {z : ℝ × ℝ | R ≤ z.1} :=
     measurableSet_le measurable_const measurable_fst
-  refine tendsto_zero_of_norm_le_mul_indicatorMultiplication
-    (B := lpNorm M₁ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure + lpNorm M₁ ∞ stripMeasure) hA
-    (fun θ hθ ↦ (eventually_forall_norm_indicatorMultiplication_le hp (ℝ ∙ f) hθ).1.mono fun R hR ↦
-      hR f (Submodule.mem_span_singleton_self f)) fun R ↦ ?_
+  have htail := (Lp.tendsto_norm_indicatorMultiplication (𝕜 := ℝ) hp hA
+    (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith)
+    (iInter_eq_empty_iff.2 fun z ↦ ⟨z.1 + 1, by simp⟩) f).const_mul
+      (lpNorm M₁ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure + lpNorm M₁ ∞ stripMeasure)
+  rw [mul_zero] at htail
+  refine squeeze_zero_norm (fun R ↦ ?_) htail
   have h := norm_jetOperator_sub_le_indicatorMultiplication
     (memLp_uncurry_gluedCoeff hM₁ hM₂ R).1
     (hM₁.comp_measurePreserving (measurePreserving_add_strip R))
@@ -119,10 +101,12 @@ theorem tendsto_jetOperator_gluedCoeff_translateLp_sub_right (hp : p ≠ ∞)
       (𝓝 0) := by
   have hA (R : ℝ) : MeasurableSet {z : ℝ × ℝ | z.1 ≤ -R} :=
     measurableSet_le measurable_fst measurable_const
-  refine tendsto_zero_of_norm_le_mul_indicatorMultiplication
-    (B := lpNorm M₁ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure) hA
-    (fun θ hθ ↦ (eventually_forall_norm_indicatorMultiplication_le hp (ℝ ∙ f) hθ).2.mono fun R hR ↦
-      hR f (Submodule.mem_span_singleton_self f)) fun R ↦ ?_
+  have htail := (Lp.tendsto_norm_indicatorMultiplication (𝕜 := ℝ) hp hA
+    (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith)
+    (iInter_eq_empty_iff.2 fun z ↦ ⟨1 - z.1, by simp⟩) f).const_mul
+      (lpNorm M₁ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure + lpNorm M₂ ∞ stripMeasure)
+  rw [mul_zero] at htail
+  refine squeeze_zero_norm (fun R ↦ ?_) htail
   have h := norm_jetOperator_sub_le_indicatorMultiplication
     (memLp_uncurry_gluedCoeff hM₁ hM₂ R).1
     (hM₂.comp_measurePreserving (measurePreserving_add_strip (-R)))

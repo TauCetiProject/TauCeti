@@ -8,9 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Translation
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Analysis.Normed.Operator.Bordered
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Strip.Glued.Translate
-import TauCeti.LinearAlgebra.Prod
 
 /-!
 # The linearized Floer operator along a long neck, with one condition on each side
@@ -57,7 +57,7 @@ namespace TauCeti
 
 namespace CylinderSobolev
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
   {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
 /-- **The neck constraints.** For points `zu`, `zv` of the plane, functionals `lu`, `lv` on `V` and
@@ -155,98 +155,32 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
   {u v : ℝ × ℝ → V} {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
-/-- The norm of `T ∘ P - P₀` on the plane, for `P` with columns `a`, `b`, is at most the sum of
-those of its columns. -/
-private theorem norm_comp_coprod_toSpanSingleton_sub_le {E G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G] (T : E →L[ℝ] G)
-    (P₀ : ℝ × ℝ →L[ℝ] G) (a b : E) :
-    ‖T.comp ((ContinuousLinearMap.toSpanSingleton ℝ a).coprod
-      (ContinuousLinearMap.toSpanSingleton ℝ b)) - P₀‖ ≤
-      ‖T a - P₀ (1, 0)‖ + ‖T b - P₀ (0, 1)‖ := by
-  have h : T.comp ((ContinuousLinearMap.toSpanSingleton ℝ a).coprod
-      (ContinuousLinearMap.toSpanSingleton ℝ b)) - P₀ =
-        (ContinuousLinearMap.toSpanSingleton ℝ (T a - P₀ (1, 0))).coprod
-          (ContinuousLinearMap.toSpanSingleton ℝ (T b - P₀ (0, 1))) := by
-    ext <;> simp
-  rw [h]
-  refine (ContinuousLinearMap.opNorm_coprod_le _ _).trans ?_
-  rw [ContinuousLinearMap.norm_toSpanSingleton, ContinuousLinearMap.norm_toSpanSingleton]
-
-/-- If operators `D_R` are eventually within any `ε > 0` of `G_R`, and `G_R` tends to zero along a
-bounded family `a_R`, then so does `D_R`. -/
-private theorem tendsto_apply_of_tendsto_sub {E G : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup G] [NormedSpace ℝ G] {D T : ℝ → E →L[ℝ] G}
-    (hDT : ∀ ε > 0, ∀ᶠ R in atTop, ‖D R - T R‖ ≤ ε) {a : ℝ → E} {m : ℝ} (ha : ∀ R, ‖a R‖ ≤ m)
-    (hT : Tendsto (fun R ↦ T R (a R)) atTop (𝓝 0)) :
-    Tendsto (fun R ↦ D R (a R)) atTop (𝓝 0) := by
-  have h : Tendsto (fun R ↦ ‖D R - T R‖) atTop (𝓝 0) :=
-    tendsto_zero_iff_norm_tendsto_zero.1 <| Metric.tendsto_nhds.2 fun ε hε ↦ by
-      filter_upwards [hDT (ε / 2) (half_pos hε)] with R hR
-      rw [dist_zero_right]
-      exact hR.trans_lt (half_lt_self hε)
-  have h' : Tendsto (fun R ↦ (D R - T R) (a R)) atTop (𝓝 0) :=
-    squeeze_zero_norm (fun R ↦ (D R - T R).le_opNorm_of_le (ha R)) (by simpa using h.mul_const m)
-  simpa using h'.add hT
-
-/-- A right inverse of an operator `D`, with a two-dimensional kernel, completed by two conditions
-is a two-sided inverse. -/
-private theorem comp_eq_id_of_finrank_ker_eq_two {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {D : E →L[ℝ] F}
-    {ℓ : E →L[ℝ] ℝ × ℝ} (hD : Module.finrank ℝ D.ker = 2) {S : F × (ℝ × ℝ) →L[ℝ] E}
-    (hS : (D.prod ℓ).comp S = ContinuousLinearMap.id ℝ _) :
-    S.comp (D.prod ℓ) = ContinuousLinearMap.id ℝ _ := by
-  have hr : Function.RightInverse S (D.prod ℓ) := fun y ↦ DFunLike.congr_fun hS y
-  have : FiniteDimensional ℝ D.ker := .of_finrank_eq_succ hD
-  have hs : Surjective ((D : E →ₗ[ℝ] F).prod (ℓ : E →ₗ[ℝ] ℝ × ℝ)) := hr.surjective
-  have hb := LinearMap.surjective_prod_iff.1 hs
-  have hi : Injective ((D : E →ₗ[ℝ] F).prod (ℓ : E →ₗ[ℝ] ℝ × ℝ)) :=
-    (LinearMap.bijective_prod_iff.2 ⟨hb.1, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (by rw [show Module.finrank ℝ (LinearMap.ker (D : E →ₗ[ℝ] F)) = 2 from hD]; simp)).2 hb.2,
-        hb.2⟩).1
-  exact ContinuousLinearMap.ext fun e ↦ hi (hr (D.prod ℓ e))
-
-/-- Operators `D_R` with uniformly bounded right inverses and two-dimensional kernels, completed by
-uniformly bounded pairs of conditions `ℓ_R`, are invertible for large `R` with uniformly bounded
-inverses, as soon as `D_R` tends to zero along two bounded families `a_R` and `b_R` on which `ℓ_R`
-tends to `(1, 0)` and `(0, 1)`. -/
-private theorem eventually_exists_inverse_prod_of_tendsto {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {D : ℝ → E →L[ℝ] F} {ℓ : ℝ → E →L[ℝ] ℝ × ℝ} {a b : ℝ → E} {C L m m' : ℝ}
-    (hC : 0 ≤ C) (hD : ∀ᶠ R in atTop, ∃ Q : F →L[ℝ] E,
-      (D R).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C)
-    (hker : ∀ᶠ R in atTop, Module.finrank ℝ (D R).ker = 2) (hℓ : ∀ R, ‖ℓ R‖ ≤ L)
-    (ha : ∀ R, ‖a R‖ ≤ m) (hb : ∀ R, ‖b R‖ ≤ m')
-    (hDa : Tendsto (fun R ↦ D R (a R)) atTop (𝓝 0))
-    (hDb : Tendsto (fun R ↦ D R (b R)) atTop (𝓝 0))
-    (hℓa : Tendsto (fun R ↦ ℓ R (a R)) atTop (𝓝 (1, 0)))
-    (hℓb : Tendsto (fun R ↦ ℓ R (b R)) atTop (𝓝 (0, 1))) :
-    ∀ᶠ R in atTop, ∃ S : F × (ℝ × ℝ) →L[ℝ] E,
-      ((D R).prod (ℓ R)).comp S = ContinuousLinearMap.id ℝ _ ∧
-        S.comp ((D R).prod (ℓ R)) = ContinuousLinearMap.id ℝ _ ∧
-        ‖S‖ ≤ 2 * (C + (m + m') * (1 + L * C)) := by
-  have hL : 0 ≤ L := (norm_nonneg _).trans (hℓ 0)
-  obtain ⟨δ, hδ0, hδ⟩ : ∃ δ > 0, δ * (1 + L * C) ≤ 1 / 2 :=
-    ⟨1 / 2 / (1 + L * C), by positivity, (div_mul_cancel₀ _ (by positivity)).le⟩
-  have hA : ∀ᶠ R in atTop, ‖D R (a R)‖ + ‖D R (b R)‖ ≤ δ :=
-    (hDa.norm.add hDb.norm).eventually (ge_mem_nhds (by simpa using hδ0))
-  have hB : ∀ᶠ R in atTop, ‖ℓ R (a R) - (1, 0)‖ + ‖ℓ R (b R) - (0, 1)‖ ≤ δ :=
-    ((hℓa.sub_const (1, 0)).norm.add (hℓb.sub_const (0, 1)).norm).eventually
-      (ge_mem_nhds (by simpa using hδ0))
-  filter_upwards [hA, hB, hD, hker] with R hRA hRB ⟨Q, hQ, hQn⟩ hk
-  -- Let `P` have the columns `a_R` and `b_R`: it nearly inverts `ℓ_R` in the kernel of `D_R`.
-  set P := (ContinuousLinearMap.toSpanSingleton ℝ (a R)).coprod
-    (ContinuousLinearMap.toSpanSingleton ℝ (b R))
-  have hP : ‖P‖ ≤ m + m' := by
-    refine (ContinuousLinearMap.opNorm_coprod_le _ _).trans ?_
-    rw [ContinuousLinearMap.norm_toSpanSingleton, ContinuousLinearMap.norm_toSpanSingleton]
-    exact add_le_add (ha R) (hb R)
-  have hDP : ‖(D R).comp P‖ ≤ δ := by
-    have h := norm_comp_coprod_toSpanSingleton_sub_le (D R) 0 (a R) (b R)
-    simp only [_root_.zero_apply, sub_zero] at h
-    exact h.trans hRA
-  obtain ⟨S, hS, hSn⟩ := ContinuousLinearMap.exists_rightInverse_prod_of_norm_comp_le hQ hQn (hℓ R)
-    hP hDP ((norm_comp_coprod_toSpanSingleton_sub_le _ _ (a R) (b R)).trans hRB) hδ
-  exact ⟨S, hS, comp_eq_id_of_finrank_ker_eq_two hk hS, hSn⟩
+/-- As the neck grows, the linearized operator along the pre-glued map approaches the operator of
+the glued coefficient field in operator norm. -/
+private theorem tendsto_norm_floerSobolevOperator_preglue_sub (ω : SymplecticForm V)
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
+    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hxp : Periodic x 1) (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v)
+    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x atTop)
+    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t)) (fun t ↦
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop)
+    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot)
+    (hdvx : TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t)) (fun t ↦
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot)
+    (hMu : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u) ∞
+      stripMeasure)
+    (hMv : MemLp (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞
+      stripMeasure) :
+    Tendsto (fun R ↦ ‖ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) (preglue x u v R) - (jetOperator q stripMeasure (uncurry (gluedCoeff
+        (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
+        (curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v)) R))).comp
+          (W1p V q).subtypeL‖) atTop (𝓝 0) :=
+  NormedAddGroup.tendsto_nhds_zero.2 fun _ hε ↦
+    (ω.eventually_norm_floerSobolevOperator_preglue_sub_le (q := q) hJ hH hJp hHp hx hxp hu hv
+      hux hdux hvx hdvx hMu hMv (half_pos hε)).mono fun _ hR ↦
+        (Real.norm_of_nonneg (ContinuousLinearMap.opNorm_nonneg _)).trans_lt
+          (hR.trans_lt (half_lt_self hε))
 
 /-- **Translates of the kernel of one piece are nearly in the kernel along the pre-glued map.**
 Under the hypotheses of
@@ -270,16 +204,15 @@ theorem tendsto_floerSobolevOperator_preglue_translate_left (ω : SymplecticForm
     (hζ : ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u ζ = 0) :
     Tendsto (fun R ↦ ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
       (preglue x u v R) (StripSobolev.translate q (testSection V) R ζ)) atTop (𝓝 0) := by
-  have hd (ε : ℝ) (hε : 0 < ε) :=
-    ω.eventually_norm_floerSobolevOperator_preglue_sub_le (q := q) hJ hH hJp hHp hx hxp hu hv hux
-      hdux hvx hdvx hMu hMv hε
   have ha (R : ℝ) : ‖StripSobolev.translate q (testSection V) R ζ‖ ≤ ‖ζ‖ :=
     (LinearIsometryEquiv.norm_map _ ζ).le
-  refine tendsto_apply_of_tendsto_sub hd ha ?_
+  refine ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub
+    (ω.tendsto_norm_floerSobolevOperator_preglue_sub (q := q) hJ hH hJp hHp hx hxp hu hv hux hdux
+      hvx hdvx hMu hMv) (.of_forall ha) ?_
   have h := StripSobolev.tendsto_jetOperator_gluedCoeff_translateLp_sub_left hq hMu hMv
     (ζ : Lp (V × V × V) q stripMeasure)
-  rw [floerSobolevOperator_def] at hζ
-  simpa [show jetOperator q stripMeasure _ (ζ : Lp (V × V × V) q stripMeasure) = 0 from hζ] using h
+  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hζ
+  simpa [hζ] using h
 
 /-- **Translates of the kernel of the second piece are nearly in the kernel along the pre-glued
 map.** Under the hypotheses of
@@ -303,16 +236,15 @@ theorem tendsto_floerSobolevOperator_preglue_translate_right (ω : SymplecticFor
     (hζ : ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ = 0) :
     Tendsto (fun R ↦ ω.floerSobolevOperator q (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
       (preglue x u v R) (StripSobolev.translate q (testSection V) (-R) ζ)) atTop (𝓝 0) := by
-  have hd (ε : ℝ) (hε : 0 < ε) :=
-    ω.eventually_norm_floerSobolevOperator_preglue_sub_le (q := q) hJ hH hJp hHp hx hxp hu hv hux
-      hdux hvx hdvx hMu hMv hε
   have ha (R : ℝ) : ‖StripSobolev.translate q (testSection V) (-R) ζ‖ ≤ ‖ζ‖ :=
     (LinearIsometryEquiv.norm_map _ ζ).le
-  refine tendsto_apply_of_tendsto_sub hd ha ?_
+  refine ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub
+    (ω.tendsto_norm_floerSobolevOperator_preglue_sub (q := q) hJ hH hJp hHp hx hxp hu hv hux hdux
+      hvx hdvx hMu hMv) (.of_forall ha) ?_
   have h := StripSobolev.tendsto_jetOperator_gluedCoeff_translateLp_sub_right hq hMu hMv
     (ζ : Lp (V × V × V) q stripMeasure)
-  rw [floerSobolevOperator_def] at hζ
-  simpa [show jetOperator q stripMeasure _ (ζ : Lp (V × V × V) q stripMeasure) = 0 from hζ] using h
+  rw [floerSobolevOperator_def, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] at hζ
+  simpa [hζ] using h
 
 /-- **The linearized operator with the neck constraints is uniformly invertible.** Let
 `2 < q < ∞`, let `u` and `v` converge to the one-periodic orbit `x` in `C¹`, uniformly in `t`, as
@@ -362,20 +294,35 @@ theorem exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckC
   set ζv' := (lv (continuousValue q ζv zv))⁻¹ • ζv with hζv'
   have hu1 : lu (continuousValue q ζu' zu) = 1 := by simp [hζu', hlu]
   have hv1 : lv (continuousValue q ζv' zv) = 1 := by simp [hζv', hlv]
-  exact ⟨_, eventually_exists_inverse_prod_of_tendsto (by positivity)
+  -- Let `P_R` have the two translates as columns: it nearly inverts the constraints in the kernel.
+  set a := fun R ↦ StripSobolev.translate q (testSection V) R ζu'
+  set b := fun R ↦ StripSobolev.translate q (testSection V) (-R) ζv'
+  have hDa := ω.tendsto_floerSobolevOperator_preglue_translate_left hqt hJ hH hJp hHp hx hxp hu hv
+    hux hdux hvx hdvx hMu hMv (ζ := ζu') (by rw [hζu', map_smul, hζu, smul_zero])
+  have hDb := ω.tendsto_floerSobolevOperator_preglue_translate_right hqt hJ hH hJp hHp hx hxp hu hv
+    hux hdux hvx hdvx hMu hMv (ζ := ζv') (by rw [hζv', map_smul, hζv, smul_zero])
+  have hℓa := (tendsto_neckConstraint_translate_left hq hqt zu zv lu lv ζu').sub_const (1, 0)
+  have hℓb := (tendsto_neckConstraint_translate_right hq hqt zu zv lu lv ζv').sub_const (0, 1)
+  rw [hu1, sub_self] at hℓa
+  rw [hv1, sub_self] at hℓb
+  refine ⟨_, ContinuousLinearMap.eventually_exists_inverse_prod_of_tendsto
+    (P := fun R ↦ (ContinuousLinearMap.toSpanSingleton ℝ (a R)).coprod
+      (ContinuousLinearMap.toSpanSingleton ℝ (b R))) (m := ‖ζu'‖ + ‖ζv'‖)
     (ω.eventually_exists_rightInverse_floerSobolevOperator_preglue hJ hH hJp hHp hx hxp hu hv hux
       hdux hvx hdvx hQu hQv)
-    (ω.eventually_finrank_ker_floerSobolevOperator_preglue_eq_two hqt hJ hH hJp hHp hx hxp hu hv
-      hux hdux hvx hdvx hMu hMv hQu hQv hiu hiv)
-    (norm_neckConstraint_le zu zv lu lv)
-    (fun R ↦ (LinearIsometryEquiv.norm_map (StripSobolev.translate q (testSection V) R) ζu').le)
-    (fun R ↦ (LinearIsometryEquiv.norm_map (StripSobolev.translate q (testSection V) (-R)) ζv').le)
-    (ω.tendsto_floerSobolevOperator_preglue_translate_left hqt hJ hH hJp hHp hx hxp hu hv
-      hux hdux hvx hdvx hMu hMv (by rw [hζu', map_smul, hζu, smul_zero]))
-    (ω.tendsto_floerSobolevOperator_preglue_translate_right hqt hJ hH hJp hHp hx hxp hu hv
-      hux hdux hvx hdvx hMu hMv (by rw [hζv', map_smul, hζv, smul_zero]))
-    (hu1 ▸ tendsto_neckConstraint_translate_left hq hqt zu zv lu lv ζu')
-    (hv1 ▸ tendsto_neckConstraint_translate_right hq hqt zu zv lu lv ζv')⟩
+    ((ω.eventually_finrank_ker_floerSobolevOperator_preglue_eq_two hqt hJ hH hJp hHp hx hxp hu hv
+      hux hdux hvx hdvx hMu hMv hQu hQv hiu hiv).mono fun R hR ↦
+        ⟨.of_finrank_eq_succ hR, hR.trans (by simp)⟩)
+    (.of_forall (norm_neckConstraint_le zu zv lu lv)) (.of_forall fun R ↦ ?_)
+    (squeeze_zero (fun _ ↦ norm_nonneg _) (fun _ ↦
+      ContinuousLinearMap.opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one _)
+        (by simpa using hDa.norm.add hDb.norm))
+    (squeeze_zero (fun _ ↦ norm_nonneg _) (fun _ ↦
+      ContinuousLinearMap.opNorm_le_norm_apply_one_zero_add_norm_apply_zero_one _)
+        (by simpa using hℓa.norm.add hℓb.norm))⟩
+  refine (ContinuousLinearMap.opNorm_coprod_le _ _).trans ?_
+  rw [ContinuousLinearMap.norm_toSpanSingleton, ContinuousLinearMap.norm_toSpanSingleton]
+  exact (congrArg₂ _ (LinearIsometryEquiv.norm_map _ ζu') (LinearIsometryEquiv.norm_map _ ζv')).le
 
 end SymplecticForm
 
