@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
+import Mathlib.AlgebraicGeometry.Artinian
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.KrullDimension.Polynomial
@@ -84,6 +85,8 @@ an irreducibility assumption on the group.
   Noetherian scheme.
 * `TauCeti.AlgebraicGeometry.Scheme.coheight_eq_of_ringKrullDim_stalk_eq`: a point whose local
   ring has Krull dimension `n` has coheight `n`.
+* `TauCeti.AlgebraicGeometry.topologicalKrullDimAt_eq_zero_iff_isOpen_singleton`: a point of a
+  locally Noetherian scheme has local dimension zero exactly when it is isolated.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_preimage_SpecMap_eq_ringKrullDim_fiber`: the
   fibre over `p` of `Spec S ⟶ Spec R` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_ne_top_of_locallyOfFiniteType`: a quasi-compact
@@ -204,6 +207,21 @@ theorem Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq {X : Scheme.{u}} {Z :
   have := Order.coheight_strictAnti hlt (hx' ▸ hn.lt_top)
   rw [hx', Scheme.coheight_eq_of_ringKrullDim_stalk_eq (h y hyZ)] at this
   exact lt_irrefl _ this
+
+/-- A point of a locally Noetherian scheme has local dimension zero exactly when it is
+isolated. -/
+theorem topologicalKrullDimAt_eq_zero_iff_isOpen_singleton {X : Scheme.{u}} [IsLocallyNoetherian X]
+    (x : X) : topologicalKrullDimAt X x = 0 ↔ IsOpen ({x} : Set X) := by
+  refine ⟨fun h ↦ ?_, topologicalKrullDimAt_eq_zero_of_isOpen_singleton⟩
+  -- The infimum over open neighbourhoods is attained since WithBot ℕ∞ is well ordered.
+  have : Nonempty {U : Set X // IsOpen U ∧ x ∈ U} := ⟨⟨Set.univ, isOpen_univ, Set.mem_univ x⟩⟩
+  rw [topologicalKrullDimAt_eq_iInf, ciInf_eq_iff] at h
+  obtain ⟨⟨U, hU, hx⟩, hdim⟩ := h.1
+  let V : X.Opens := ⟨U, hU⟩
+  -- The underlying space of the open subscheme V is the subtype U.
+  have : IsLocallyArtinian V := .of_topologicalKrullDim_le_zero hdim.le
+  have : DiscreteTopology U := IsLocallyArtinian.discreteTopology (X := V)
+  simpa only [Set.image_singleton] using (isOpen_discrete ({⟨x, hx⟩} : Set U)).trans hU
 
 /-- The set-theoretic fibre over `p` of the morphism `Spec S ⟶ Spec R` induced by an `R`-algebra
 `S` has the Krull dimension of the fibre ring `κ(p) ⊗[R] S`. -/

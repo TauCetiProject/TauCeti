@@ -210,7 +210,7 @@ theorem lintegral_invDepthWeight_le (hj : j ≤ ϱ) (hp : Γ.IsHead j p) (hx : x
   calc ∫⁻ ν, F.invDepthWeight j x (w * (ν * g)) ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j
     _ = ∫⁻ ν, F.invDepthWeight j x (w * (1 * (γ⁻¹ * ν * γ) * n * g))
         ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j :=
-      (P.lintegral_ascConv_floorHeisenbergMeasureAt_mul_conj_mul hT F.isUnit_gram j hγ (one_mem _)
+      (P.lintegral_ascConv_floorHeisenbergMeasureAt_mul_conj_mul hT F.isUnit j hγ (one_mem _)
         hn (f := fun ν ↦ F.invDepthWeight j x (w * (ν * g))) (by fun_prop)).symm
     _ = ∫⁻ ν, F.invDepthWeight j x (w * (ν * (γ * n * g)))
         ∂ascConv (P.floorHeisenbergMeasureAt ϱ hT) j := by simp only [one_mul, mul_assoc, h_inv]

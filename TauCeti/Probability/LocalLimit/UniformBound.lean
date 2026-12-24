@@ -5,276 +5,329 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
-public import Mathlib.Probability.IdentDistrib
-import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.Independence.ConvolutionPower
-import TauCeti.Probability.Independence.Integration
-import TauCeti.Probability.LocalLimit.RealLattice
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecificLimits.DoublingGrowth
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
+import TauCeti.Probability.Independence.CharacteristicFunction
+import TauCeti.Probability.LocalLimit.Analytic
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
-# Bounds for the point probabilities of lattice sums
+# The uniform bound for sums in a domain of attraction
 
-Let `X 0, X 1, …` be independent, identically distributed and integer valued, not almost surely
-constant, and let `Sₙ = X 0 + ⋯ + X (n - 1)`. The lattice local limit theorem describes
-`√n P(Sₙ = k)` up to an error that tends to `0` as `n → ∞`, uniformly in `k`. This file records two
-bounds that hold for every `n ≥ 1` and every `k`.
+Let `X 0, X 1, …` be independent identically distributed real random variables with sums `S n`, and
+suppose that `(S n - b n) / a n` converges in distribution to a law that is not a point mass. This
+file proves that no interval carries more mass under the law of `S n` than its length and the scale
+`a n` allow: there is `C` with
 
-* `P(Sₙ = k) ≤ C / √n`, without any moment hypothesis.
-* `P(Sₙ = k) ≤ C √n / (n + (k - n m)²)` when `X 0` is square integrable of mean `m`. For `k` at
-  distance at most `√n` from the mean this is the first bound; farther away it gains the factor
-  `n / (k - n m)²`, which the error term of the local limit theorem hides.
+  `|a n| P(x ≤ S n ≤ x + h) ≤ C (1 + h)` for all `n`, all real `x` and all `h ≥ 0`.
+
+In particular `|a n|` times the mass of any point is at most `C`. The law of `X 0` may be lattice or
+not, and neither the signs of the `a n` nor the centering constants `b n` matter. For intervals of
+bounded length this is the upper bound that the local limit theorems of Gnedenko and Stone give,
+without the distinction between lattice and nonlattice laws that those theorems need. The factor
+`1 + h` cannot be replaced by `h`, since `S n` may have atoms.
+
+## Proof
+
+By Esseen's concentration inequality it is enough to find `δ > 0` such that
+`|a n| ∫_{-δ}^{δ} ‖φ(u)‖ ^ n du` is bounded in `n`, where `φ` is the characteristic function of
+`X 0`. Let `ψ` be that of the limit law. Then `‖φ(t / a n)‖ ^ n → ‖ψ(t)‖`, uniformly for `t` in a
+compact set, and this has two consequences.
+
+* For large `m`, the norming constants satisfy `|a n| ≤ K |a m|` for `m ≤ n ≤ 2 m`: if `a n / a m`
+  were large for such `m` and `n`, then `‖φ(t / a n)‖ ^ m` would be close to `‖ψ(0)‖ = 1`, and so
+  would `‖φ(t / a n)‖ ^ n`, although it is close to `‖ψ(t)‖`, which is less than one for some `t`.
+* There are `s`, `δ` and `q < 1` with `‖φ(u)‖ ^ n ≤ q` for large `n`, `|u| ≤ δ` and `|u a n| > s`.
+  Indeed `‖ψ(t)‖ < 1` for `0 < |t| ≤ s`, and by the first point some `m ≤ n` has `|u a m|` in a
+  fixed compact subset of `(0, s]`.
+
+Let `m` be about `n / 2 ^ j`. Where `|u a m| ≤ s`, bound `‖φ(u)‖ ^ n` by `1`; elsewhere bound it by
+`q ^ (2 ^ j) ‖φ(u)‖ ^ m`, up to replacing `2 ^ j` by a comparable number. The first part contributes
+a constant, since `a n / a m` is at most exponential in `j`. In the second the factor
+`q ^ (2 ^ j)` outweighs `a n / a m`, so for a suitable `j` the quantity at `n` is at most a constant
+plus half the quantity at `m < n`, and it is bounded.
+
+The argument uses neither the stability of the limit law nor the regular variation of `a`.
 
 ## Main results
 
-* `TauCeti.Probability.exists_sqrt_mul_measureReal_sum_le`: the uniform bound.
-* `TauCeti.Probability.exists_add_sq_mul_measureReal_sum_le`: the bound with the decay in `k`.
+* `ProbabilityTheory.iIndepFun.exists_abs_mul_integral_norm_charFun_pow_le`: the bound for the
+  integral of `‖φ‖ ^ n` near the origin.
+* `ProbabilityTheory.iIndepFun.exists_abs_mul_measureReal_Icc_le`: the uniform bound.
 
 ## References
 
-* V. V. Petrov, *Sums of Independent Random Variables*, Springer (1975), Chapter III, for the
-  uniform bound (as a bound for the concentration function of a sum), and Chapter VII, for local
-  limit theorems.
+* F. Caravenna and R. Doney, *Local large deviations and the strong renewal theorem*,
+  arXiv:1612.07635, (2.7), where the bound is deduced from the local limit theorems.
+* C.-G. Esseen, *On the Kolmogorov–Rogozin inequality for the concentration function*,
+  Z. Wahrscheinlichkeitstheorie verw. Gebiete 5 (1966), 210–216.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory Filter
+open MeasureTheory ProbabilityTheory Filter Metric Set
+open scoped Topology
 
-namespace TauCeti.Probability
+namespace TauCeti
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {c : ℤ} {d : ℕ}
+section Modulus
 
-/-- **The point probabilities of a lattice sum are `O(1 / √n)`.** Let `X 0, X 1, …` be independent,
-identically distributed and integer valued, with a maximal span, that is, not almost surely
-constant. Then `√n P(X 0 + ⋯ + X (n - 1) = k)` is bounded uniformly in `n` and `k`. No moment is
-assumed. -/
-theorem exists_sqrt_mul_measureReal_sum_le (X : ℕ → Ω → ℤ) (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hspan : (P.map (X 0)).HasMaximalSpan c d) :
-    ∃ C : ℝ, ∀ (n : ℕ) (k : ℤ),
-      √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤ C := by
-  have := hindep.isProbabilityMeasure
-  have hd : (0 : ℝ) < d := by exact_mod_cast hspan.pos
-  set v := (Var[fun ω ↦ (X 0 ω : ℝ); P]).toNNReal
+/-! ### Powers of the modulus that converge locally uniformly
+
+The hypothesis `h` says that `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` as `n → ∞`, locally
+uniformly in `t`. In the docstrings, `φ` is the characteristic function of `μ`. -/
+
+variable {μ ν : Measure ℝ} [IsProbabilityMeasure μ] {a : ℕ → ℝ}
+  (h : ∀ t, Tendsto (fun x : ℕ × ℝ ↦ ‖charFun μ (x.2 / a x.1)‖ ^ x.1) (atTop ×ˢ 𝓝 t)
+    (𝓝 ‖charFun ν t‖))
+
+include h
+
+omit [IsProbabilityMeasure μ] in
+/-- The pointwise form of the hypothesis `h`. -/
+private theorem tendsto_norm_charFun_div_pow (t : ℝ) :
+    Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖) :=
+  (h t).comp (tendsto_id.prodMk tendsto_const_nhds)
+
+/-- The hypothesis `h` at `t = 0` forces `ν` to be a probability measure. -/
+private theorem isProbabilityMeasure_of_tendsto : IsProbabilityMeasure ν := by
+  have h0 : ‖charFun ν 0‖ = 1 :=
+    tendsto_nhds_unique (tendsto_norm_charFun_div_pow h 0) (by simp)
+  rw [charFun_zero, Complex.norm_real, Real.norm_of_nonneg measureReal_nonneg] at h0
+  exact ⟨(ENNReal.toReal_eq_one_iff _).1 h0⟩
+
+/-- The norming constants are eventually nonzero. -/
+private theorem eventually_ne_zero {t₀ : ℝ} (ht₀ : ‖charFun ν t₀‖ < 1) :
+    ∀ᶠ n in atTop, a n ≠ 0 := by
+  filter_upwards [(tendsto_norm_charFun_div_pow h t₀).eventually_ne ht₀.ne] with n hn h0
+  simp [h0] at hn
+
+/-- For large `m` the norming constants satisfy `|a n| ≤ K |a m|` for all `m ≤ n ≤ 2 m`. -/
+private theorem exists_eventually_abs_le_mul_abs {t₀ : ℝ} (ht₀ : ‖charFun ν t₀‖ < 1) :
+    ∃ K ≥ 1, ∀ᶠ m in atTop, ∀ n ≥ m, n ≤ 2 * m → |a n| ≤ K * |a m| := by
+  have := isProbabilityMeasure_of_tendsto h
+  obtain ⟨c, hc, hc1⟩ := exists_between ((Real.sqrt_lt' one_pos).2 (by simpa using ht₀))
+  have hc0 : 0 < c := (Real.sqrt_nonneg _).trans_lt hc
+  -- `‖φ(s / a m)‖ ^ m > c` for `|s| < ε` and large `m`, while `‖φ(t₀ / a n)‖ ^ n < c ^ 2`.
+  obtain ⟨p, hp, r, hr, hpr⟩ := eventually_prod_iff.1
+    ((h 0).eventually (lt_mem_nhds (a := c) (by simpa using hc1)))
+  obtain ⟨ε, hε, hεr⟩ := Metric.eventually_nhds_iff_ball.1 hr
+  have h1 : ∀ᶠ n in atTop, ‖charFun μ (t₀ / a n)‖ ^ n < c ^ 2 :=
+    (tendsto_norm_charFun_div_pow h t₀).eventually (gt_mem_nhds ((Real.sqrt_lt' hc0).1 hc))
+  refine ⟨|t₀| / ε + 1, le_add_of_nonneg_left (by positivity), ?_⟩
+  filter_upwards [hp, eventually_ne_zero h ht₀, eventually_forall_ge_atTop.2 h1] with m hm ham hm1
+    n hmn hn2
+  by_contra! hlt
+  have han : 0 < |a n| := (by positivity : 0 ≤ (|t₀| / ε + 1) * |a m|).trans_lt hlt
+  -- The frequency `t₀ / a n` is `s / a m` for `s = t₀ (a m / a n)`, and `|s| < ε`.
+  have hs : t₀ * (a m / a n) ∈ ball (0 : ℝ) ε := by
+    rw [mem_ball_zero_iff, Real.norm_eq_abs, abs_mul, abs_div, mul_div_assoc', div_lt_iff₀ han]
+    calc |t₀| * |a m| < ε * ((|t₀| / ε + 1) * |a m|) := by
+          have : 0 < ε * |a m| := by positivity
+          field_simp
+          linarith
+      _ < ε * |a n| := by gcongr
+  have hcm := hpr hm (hεr _ hs)
+  have hfreq : t₀ * (a m / a n) / a m = t₀ / a n := by field_simp
+  rw [hfreq] at hcm
+  refine ((hm1 n hmn).trans (pow_lt_pow_left₀ hcm hc0.le two_ne_zero)).not_ge ?_
+  rw [← pow_mul]
+  exact pow_le_pow_of_le_one (norm_nonneg _) (norm_charFun_le_one _) (by omega)
+
+omit [IsProbabilityMeasure μ] in
+/-- If the modulus of the characteristic function `ψ` of `ν` is less than one for `0 < |t| ≤ s`,
+then `‖φ(t / a n)‖ ^ n` is bounded by some `q < 1` on every annulus `r ≤ |t| ≤ s`, for large `n`. -/
+private theorem exists_eventually_norm_charFun_div_pow_le {r s : ℝ} (hr : 0 < r)
+    (hlt : ∀ t ≠ 0, |t| ≤ s → ‖charFun ν t‖ < 1) :
+    ∃ q, 0 < q ∧ q < 1 ∧ ∀ᶠ n in atTop, ∀ t, r ≤ |t| → |t| ≤ s →
+      ‖charFun μ (t / a n)‖ ^ n ≤ q := by
+  have hcomp := isCompact_annulus (0 : ℝ) r s
+  obtain ⟨ε, hε, hle⟩ := hcomp.exists_forall_le' (f := fun t ↦ 1 - ‖charFun ν t‖) (a := 0)
+    (by fun_prop) fun t ht ↦ by
+      simp only [mem_ofPred_eq, Real.dist_0_eq_abs] at ht
+      exact sub_pos.2 (hlt t (abs_pos.1 (hr.trans_le ht.1)) ht.2)
+  refine ⟨max (1 / 2) (1 - ε / 2), by positivity, max_lt (by norm_num) (by linarith), ?_⟩
+  filter_upwards [hcomp.eventually_forall_mem_of_tendsto_prod_nhds
+    (f := fun n t ↦ ‖charFun μ (t / a n)‖ ^ n) (t := Iio (1 - ε / 2)) isOpen_Iio (fun t _ ↦ h t)
+    fun t ht ↦ mem_Iio.2 (by linarith [hle t ht])] with n hn t h1 h2
+  exact (mem_Iio.1 (hn t (by simpa using ⟨h1, h2⟩))).le.trans (le_max_right _ _)
+
+/-- There are `s`, `q < 1` and `δ > 0` such that, for large `n`, `‖φ(u)‖ ^ n ≤ q` whenever
+`|u| ≤ δ` and `|u a n| > s`. -/
+private theorem exists_eventually_norm_charFun_pow_le (hν : ¬ IsDegenerate ν) :
+    ∃ s > 0, ∃ q, 0 < q ∧ q < 1 ∧ ∃ δ > 0, ∀ᶠ n in atTop, ∀ u, |u| ≤ δ → s < |u * a n| →
+      ‖charFun μ u‖ ^ n ≤ q := by
+  have := isProbabilityMeasure_of_tendsto h
+  obtain ⟨c, hc, s₀, hs₀, hψ⟩ := exists_pos_mul_sq_le_one_sub_norm_charFun_sq hν
+  set s := s₀ / 2
+  have hs0 : 0 < s := by positivity
+  have hlt (t : ℝ) (ht0 : t ≠ 0) (ht : |t| ≤ s) : ‖charFun ν t‖ < 1 := by
+    have := hψ t (ht.trans_lt (half_lt_self hs₀))
+    have : 0 < c * t ^ 2 := by positivity
+    exact (sq_lt_one_iff₀ (norm_nonneg _)).1 (by linarith)
+  have hs1 := hlt s hs0.ne' (abs_of_pos hs0).le
+  obtain ⟨K, hK, hgrowth⟩ := exists_eventually_abs_le_mul_abs h hs1
+  have hK0 : 0 < K := one_pos.trans_le hK
+  obtain ⟨q, hq0, hq1, hbase⟩ :=
+    exists_eventually_norm_charFun_div_pow_le h (by positivity : 0 < s / K) hlt
   obtain ⟨N, hN⟩ := eventually_atTop.1
-    (localLimit_lattice_of_hasMaximalSpan X hindep hident hspan 1 one_pos)
-  refine ⟨max √(N : ℝ) (d * (gaussianPDFReal 0 v 0 + 1)), fun n k ↦ ?_⟩
-  rcases le_total n N with hn | hn
-  · refine le_max_of_le_left ?_
-    calc √(n : ℝ) * P.real _ ≤ √(n : ℝ) * 1 := by gcongr; exact measureReal_le_one
-      _ ≤ √(N : ℝ) := by rw [mul_one]; gcongr
-  refine le_max_of_le_right ?_
-  by_cases hk : (d : ℤ) ∣ k - n * c
-  · obtain ⟨j, hj⟩ := hk
-    obtain rfl : k = n * c + d * j := by rw [← hj]; ring
-    have h := (abs_le.1 (hN n hn j)).2
-    have hg := gaussianPDFReal_le_self 0 v
-      ((n * c + d * j - n * P[fun ω ↦ (X 0 ω : ℝ)]) / √(n : ℝ))
-    rw [← div_le_iff₀' hd, mul_div_right_comm]
-    linarith
-  · -- The sum lies in `n c + dℤ` almost surely.
-    have hdvd (i : ℕ) : ∀ᵐ ω ∂P, (d : ℤ) ∣ X i ω - c :=
-      ae_of_ae_map (hident i).aemeasurable_fst ((hident i).map_eq ▸ hspan.ae_dvd_sub)
-    have h0 : P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} = 0 := by
-      rw [measureReal_eq_zero_iff, ← nonpos_iff_eq_zero, ← ae_iff.1 (ae_all_iff.2 hdvd)]
-      refine measure_mono fun ω hω h ↦ hk ?_
-      simpa [← hω.out, Finset.sum_sub_distrib] using
-        Finset.dvd_sum fun i (_ : i ∈ Finset.range n) ↦ h i
-    rw [h0, mul_zero]
-    have := gaussianPDFReal_nonneg 0 v 0
-    positivity
+    ((hgrowth.and (eventually_ne_zero h hs1)).and (hbase.and (eventually_ge_atTop 1)))
+  refine ⟨s, hs0, q, hq0, hq1, s / (|a N| + 1), by positivity, ?_⟩
+  filter_upwards [eventually_ge_atTop N] with n hn u hu
+  -- Go up from `N`, where `|u a N| ≤ s`, to the first index at which `|u a n|` exceeds `s`.
+  induction n, hn using Nat.le_induction with
+  | base =>
+    intro hlt'
+    rw [le_div_iff₀ (by positivity)] at hu
+    rw [abs_mul] at hlt'
+    nlinarith [abs_nonneg u]
+  | succ n hn ih =>
+    intro hsn
+    obtain ⟨⟨hgr, han⟩, hbs, hn1⟩ := hN n hn
+    refine (pow_le_pow_of_le_one (norm_nonneg _) (norm_charFun_le_one _) n.le_succ).trans ?_
+    rcases lt_or_ge s |u * a n| with hlt' | hle'
+    · exact ih hlt'
+    · have hlow : s / K ≤ |u * a n| := by
+        rw [div_le_iff₀ hK0]
+        calc s ≤ |u| * |a (n + 1)| := by rw [← abs_mul]; exact hsn.le
+          _ ≤ |u| * (K * |a n|) := by gcongr; exact hgr (n + 1) n.le_succ (by omega)
+          _ = |u * a n| * K := by rw [abs_mul]; ring
+      simpa [han] using hbs (u * a n) hlow hle'
 
-/-- The uniform bound for the sum over a finite set of indices of independent, identically
-distributed integer variables, with `#t + 1` in place of `#t` to include the empty set. -/
-private theorem measure_sum_eq_le {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {C : ℝ}
-    (hC : ∀ (n : ℕ) (k : ℤ), √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤ C)
-    (t : Finset ℕ) (j : ℤ) :
-    P {ω | ∑ i ∈ t, X i ω = j} ≤ ENNReal.ofReal ((C + 1) / √(t.card + 1 : ℝ)) := by
-  have := hindep.isProbabilityMeasure
-  have hlaw (t : Finset ℕ) := (hindep.hasLaw_finset_sum_convolutionPower
-    (fun i ↦ ⟨(hident i).aemeasurable_fst, (hident i).map_eq⟩) t).measureReal_eq (p := (· = j))
-      .of_discrete
-  have h := hC t.card j
-  have ht := hlaw t
-  have hr := hlaw (Finset.range t.card)
-  rw [Finset.card_range] at hr
-  simp only [Finset.sum_apply] at ht hr
-  rw [hr, ← ht] at h
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ((le_div_iff₀' (by positivity)).2 ?_)
-  calc √(t.card + 1 : ℝ) * P.real {ω | ∑ i ∈ t, X i ω = j}
-      ≤ (√(t.card : ℝ) + 1) * P.real {ω | ∑ i ∈ t, X i ω = j} := by
+/-- If `ν` is not a point mass, then `|a n|` times the integral of `‖φ‖ ^ n` over some neighbourhood
+of `0` is bounded. -/
+private theorem exists_abs_mul_integral_norm_charFun_pow_le_of_tendsto (hν : ¬ IsDegenerate ν) :
+    ∃ δ > 0, ∃ C, ∀ n, |a n| * ∫ u in -δ..δ, ‖charFun μ u‖ ^ n ≤ C := by
+  have := isProbabilityMeasure_of_tendsto h
+  obtain ⟨s, hs, q, hq0, hq1, δ, hδ, hsmall⟩ := exists_eventually_norm_charFun_pow_le h hν
+  obtain ⟨t₀, ht₀⟩ : ∃ t, ‖charFun ν t‖ < 1 := by
+    by_contra! H
+    exact hν (isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦
+      (norm_charFun_le_one t).antisymm (H t))
+  obtain ⟨K, hK, hgrowth⟩ := exists_eventually_abs_le_mul_abs h ht₀
+  have hK0 : 0 ≤ K := zero_le_one.trans hK
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    (hsmall.and (hgrowth.and ((eventually_ne_zero h ht₀).and (eventually_ge_atTop 1))))
+  obtain ⟨j, hj⟩ : ∃ j, K ^ 2 * (K ^ j * q ^ 2 ^ j) ≤ 1 / 2 :=
+    (((tendsto_pow_mul_pow_pow_atTop_nhds_zero K (by rwa [abs_of_pos hq0])
+      one_lt_two).const_mul (K ^ 2)).eventually (ge_mem_nhds (by norm_num))).exists
+  -- With `m = n / 2 ^ (j + 1)` one has `|a n| ≤ K ^ (j + 2) |a m|`, and the product at `n` is at
+  -- most a constant plus half the product at `m`.
+  obtain ⟨C, hC⟩ := bddAbove_range_of_forall_exists_le_add_mul (N := 2 ^ (j + 1) * N)
+    (u := fun n ↦ |a n| * ∫ u in -δ..δ, ‖charFun μ u‖ ^ n) (B := K ^ (j + 2) * (2 * s))
+    (c := 1 / 2) (by norm_num) (by norm_num) fun n hn ↦ by
+      set m := n / 2 ^ (j + 1)
+      have hmN : N ≤ m := (Nat.le_div_iff_mul_le (by positivity)).2 (by rwa [mul_comm])
+      obtain ⟨hm, -, ham, hm1⟩ := hN m hmN
+      have hdiv : 2 ^ (j + 1) * m ≤ n := Nat.mul_div_le n _
+      have hlt : n < 2 ^ (j + 1) * (m + 1) := Nat.lt_mul_div_succ n (by positivity)
+      have hone : 1 ≤ 2 ^ j := Nat.one_le_two_pow
+      rw [pow_succ] at hdiv
+      have han : |a n| ≤ K ^ (j + 2) * |a m| :=
+        le_pow_mul_of_forall_le_mul (u := fun n ↦ |a n|) hK0 (fun m hm ↦ (hN m hm).2.1) (j + 2)
+          hmN (Nat.div_le_self _ _) (by rw [pow_succ]; nlinarith)
+      have hKq : K ^ (j + 2) * q ^ 2 ^ j ≤ 1 / 2 := by rw [pow_add]; linarith
+      have hI (n : ℕ) : 0 ≤ ∫ u in -δ..δ, ‖charFun μ u‖ ^ n :=
+        intervalIntegral.integral_nonneg (by linarith) fun _ _ ↦ by positivity
+      have hkn : (2 ^ j + 1) * m ≤ n := by nlinarith
+      have hJ := Probability.integral_norm_pow_le_two_mul_add_pow_mul (χ := charFun μ)
+        (ρ := s / |a m|) (fun u _ ↦ norm_charFun_le_one u) (by positivity) hq0.le hδ.le hkn
+        fun u hu hsu ↦ hm u hu (by rwa [abs_mul, ← div_lt_iff₀ (abs_pos.2 ham)])
+      refine ⟨m, by nlinarith, ?_⟩
+      calc |a n| * ∫ u in -δ..δ, ‖charFun μ u‖ ^ n
+          ≤ K ^ (j + 2) * |a m| *
+              (2 * (s / |a m|) + q ^ 2 ^ j * ∫ u in -δ..δ, ‖charFun μ u‖ ^ m) :=
+            mul_le_mul han hJ (hI n) (by positivity)
+        _ = K ^ (j + 2) * (2 * s) +
+              K ^ (j + 2) * q ^ 2 ^ j * (|a m| * ∫ u in -δ..δ, ‖charFun μ u‖ ^ m) := by
+            field_simp
+        _ ≤ K ^ (j + 2) * (2 * s) + 1 / 2 * (|a m| * ∫ u in -δ..δ, ‖charFun μ u‖ ^ m) := by
+            gcongr
+            exact mul_nonneg (abs_nonneg _) (hI m)
+  exact ⟨δ, hδ, C, fun n ↦ hC (mem_range_self n)⟩
+
+end Modulus
+
+/-! ### Sums of independent identically distributed variables -/
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : ℕ → Ω → ℝ}
+  {a b : ℕ → ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν]
+
+/-- **The characteristic function of a sum near the origin.** Let `X 0, X 1, …` be independent
+identically distributed real random variables with characteristic function `φ` and sums `S n`, such
+that `(S n - b n) / a n` converges in distribution to a law that is not a point mass. Then for some
+`δ > 0` the integral of `‖φ‖ ^ n`, the modulus of the characteristic function of `S n`, over
+`[-δ, δ]` is at most a constant times `1 / |a n|`; the statement for all `n` is
+`|a n| ∫_{-δ}^{δ} ‖φ‖ ^ n ≤ C`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.exists_abs_mul_integral_norm_charFun_pow_le
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hν : ¬ IsDegenerate ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    ∃ δ > 0, ∃ C, ∀ n, |a n| * ∫ t in -δ..δ, ‖charFun (P.map (X 0)) t‖ ^ n ≤ C := by
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
+  have hφ (n : ℕ) (t : ℝ) :
+      ‖charFun (P.map fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) t‖ =
+        ‖charFun (P.map (X 0)) (t / a n)‖ ^ n := by
+    simp_rw [div_eq_inv_mul _ (a n)]
+    rw [charFun_map_mul_comp (by fun_prop), Measure.norm_charFun_map_sub_const,
+      (hindep.restrict _).charFun_map_fun_finsetSum_eq_prod fun i _ ↦ hX i]
+    simp [fun i ↦ (hident i).map_eq]
+  have : IsProbabilityMeasure (P.map (X 0)) := (Measure.isProbabilityMeasure_map_iff (hX 0)).2 ‹_›
+  refine exists_abs_mul_integral_norm_charFun_pow_le_of_tendsto (fun t ↦ ?_) hν
+  simpa [hφ] using (tendsto_charFun_apply_of_tendsto (hconv.tendsto.comp tendsto_fst)
+    (tendsto_snd (f := atTop) (g := 𝓝 t))).norm
+
+/-- **The uniform bound at the scale of the norming constants.** Let `X 0, X 1, …` be independent
+identically distributed real random variables with sums `S n`, such that `(S n - b n) / a n`
+converges in distribution to a law that is not a point mass. Then there is `C` with
+`|a n| P(x ≤ S n ≤ x + h) ≤ C (1 + h)` for every `n`, every real `x` and every `h ≥ 0`. The law of
+`X 0` may be lattice or not. For `h = 0` this bounds the mass of a point. -/
+theorem _root_.ProbabilityTheory.iIndepFun.exists_abs_mul_measureReal_Icc_le
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hν : ¬ IsDegenerate ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    ∃ C, ∀ n x h, 0 ≤ h →
+      |a n| * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Icc x (x + h)} ≤ C * (1 + h) := by
+  obtain ⟨δ, hδ, C, hC⟩ := hindep.exists_abs_mul_integral_norm_charFun_pow_le hident hν hconv
+  refine ⟨(24 / 23) ^ 2 * (1 + δ⁻¹) * C, fun n x h hh ↦ ?_⟩
+  -- Esseen's inequality at radius `h + δ⁻¹` about `x`; the frequencies are at most `δ`.
+  have hε : 0 < h + δ⁻¹ := by positivity
+  have hεδ : (h + δ⁻¹)⁻¹ ≤ δ := inv_le_of_inv_le₀ hδ (le_add_of_nonneg_left hh)
+  have hE := (hindep.restrict (Finset.range n)
+    |>.measureReal_abs_finsetSum_sub_le_le_integral_prod_norm_charFun
+      (fun i _ ↦ (hident i).aemeasurable_fst) x hε)
+  simp only [(hident _).map_eq, Finset.prod_const, Finset.card_range] at hE
+  have hcont : Continuous fun t ↦ ‖charFun (P.map (X 0)) t‖ ^ n := by fun_prop
+  calc |a n| * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Icc x (x + h)}
+      ≤ |a n| * P.real {ω | |∑ i ∈ Finset.range n, X i ω - x| ≤ h + δ⁻¹} := by
+        refine mul_le_mul_of_nonneg_left (measureReal_mono ?_) (abs_nonneg _)
+        rintro ω ⟨h1, h2⟩
+        have : 0 < δ⁻¹ := by positivity
+        rw [mem_ofPred_eq, abs_le]
+        constructor <;> linarith
+    _ ≤ |a n| * ((24 / 23) ^ 2 * (h + δ⁻¹) *
+          ∫ t in -δ..δ, ‖charFun (P.map (X 0)) t‖ ^ n) := by
+        refine mul_le_mul_of_nonneg_left (hE.trans ?_) (abs_nonneg _)
         gcongr
-        simpa using Real.sqrt_add_le_add_sqrt (t.card : ℝ) 1
-    _ ≤ C + 1 := by
-        rw [add_mul, one_mul]
-        exact add_le_add h measureReal_le_one
+        exact intervalIntegral.integral_mono_interval (by linarith) (by linarith [inv_pos.2 hε])
+          hεδ (ae_of_all _ fun _ ↦ by positivity) (hcont.intervalIntegrable _ _)
+    _ = (24 / 23) ^ 2 * (h + δ⁻¹) * (|a n| * ∫ t in -δ..δ, ‖charFun (P.map (X 0)) t‖ ^ n) := by
+        ring
+    _ ≤ (24 / 23) ^ 2 * ((1 + δ⁻¹) * (1 + h)) * C := by
+        have : 0 < δ⁻¹ := by positivity
+        refine mul_le_mul (mul_le_mul_of_nonneg_left (by nlinarith) (by positivity)) (hC n) ?_
+          (by positivity)
+        exact mul_nonneg (abs_nonneg _)
+          (intervalIntegral.integral_nonneg (by linarith) fun _ _ ↦ by positivity)
+    _ = (24 / 23) ^ 2 * (1 + δ⁻¹) * C * (1 + h) := by ring
 
-/-- The mean square deviation of a sum of independent, identically distributed, square-integrable
-integer variables from its mean, as a lower Lebesgue integral. -/
-private theorem lintegral_sq_sum_sub_eq {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P)
-    (s : Finset ℕ) :
-    ∫⁻ ω, ENNReal.ofReal
-        ((((∑ i ∈ s, X i ω : ℤ) : ℝ) - s.card * P[fun ω ↦ (X 0 ω : ℝ)]) ^ 2) ∂P =
-      ENNReal.ofReal (s.card * Var[fun ω ↦ (X 0 ω : ℝ); P]) := by
-  have := hindep.isProbabilityMeasure
-  have hcast (i : ℕ) : IdentDistrib (fun ω ↦ (X i ω : ℝ)) (fun ω ↦ (X 0 ω : ℝ)) P P :=
-    (hident i).comp (measurable_of_countable _)
-  have hmem (i : ℕ) : MemLp (fun ω ↦ (X i ω : ℝ)) 2 P := (hcast i).memLp_iff.2 hX
-  have hmean : ∫ ω, (∑ i ∈ s, fun ω ↦ (X i ω : ℝ)) ω ∂P = s.card * P[fun ω ↦ (X 0 ω : ℝ)] := by
-    simp only [Finset.sum_apply]
-    rw [integral_finsetSum _ fun i _ ↦ (hmem i).integrable one_le_two,
-      Finset.sum_congr rfl fun i _ ↦ (hcast i).integral_eq, Finset.sum_const, nsmul_eq_mul]
-  have hvar : Var[∑ i ∈ s, fun ω ↦ (X i ω : ℝ); P] = s.card * Var[fun ω ↦ (X 0 ω : ℝ); P] := by
-    rw [IndepFun.variance_sum (fun i _ ↦ hmem i) fun i _ j _ hij ↦ (hindep.indepFun hij).comp
-        (measurable_of_countable Int.cast) (measurable_of_countable Int.cast),
-      Finset.sum_congr rfl fun i _ ↦ (hcast i).variance_eq, Finset.sum_const, nsmul_eq_mul]
-  rw [← hvar, ofReal_variance (memLp_finsetSum' s fun i _ ↦ hmem i), evariance_eq_lintegral_ofReal,
-    hmean]
-  simp
-
-/-- Split the first `n` indices into `s` and a set `t` with `n ≤ 2 (#t + 1)`. On the event that the
-sum of all `n` variables is `k`, the squared deviation from its mean of the sum over `s` has
-integral at most `#s Var[X 0] (C + 1) √2 / √n`. -/
-private theorem setLIntegral_sq_sum_sub_le {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P) {C : ℝ}
-    (hC : ∀ (n : ℕ) (k : ℤ), √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤ C)
-    {n : ℕ} (hn : 0 < n) {s t : Finset ℕ} (hst : Disjoint s t) (hun : s ∪ t = Finset.range n)
-    (ht : n ≤ 2 * (t.card + 1)) (k : ℤ) :
-    ∫⁻ ω in {ω | ∑ i ∈ Finset.range n, X i ω = k},
-        ENNReal.ofReal ((((∑ i ∈ s, X i ω : ℤ) : ℝ) - s.card * P[fun ω ↦ (X 0 ω : ℝ)]) ^ 2) ∂P ≤
-      ENNReal.ofReal (s.card * Var[fun ω ↦ (X 0 ω : ℝ); P]) *
-        ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)) := by
-  have := hindep.isProbabilityMeasure
-  have hm (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
-  have hsm (s : Finset ℕ) : AEMeasurable (fun ω ↦ ∑ i ∈ s, X i ω) P :=
-    Finset.aemeasurable_fun_sum s fun i _ ↦ hm i
-  have hind : IndepFun (fun ω ↦ ∑ i ∈ s, X i ω) (fun ω ↦ ∑ i ∈ t, X i ω) P := by
-    have h := (hindep.indepFun_finset₀ s t hst hm).comp
-      (φ := fun x : s → ℤ ↦ ∑ i, x i) (ψ := fun x : t → ℤ ↦ ∑ i, x i)
-      (measurable_of_countable _) (measurable_of_countable _)
-    have hsum (u : Finset ℕ) (ω : Ω) : ∑ i : u, X i ω = ∑ i ∈ u, X i ω :=
-      Finset.sum_coe_sort u fun i ↦ X i ω
-    simpa only [Function.comp_def, hsum] using h
-  have hC0 : 0 ≤ C := by simpa using hC 0 0
-  have hb : ENNReal.ofReal ((C + 1) / √(t.card + 1 : ℝ)) ≤
-      ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)) := by
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [div_le_div_iff₀ (by positivity) (by positivity), mul_assoc, ← Real.sqrt_mul zero_le_two]
-    gcongr
-    exact_mod_cast ht
-  rw [← lintegral_sq_sum_sub_eq hindep hident hX,
-    mul_comm _ (ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)))]
-  simp only [← hun, Finset.sum_union hst]
-  refine hind.setLIntegral_comp_le_mul_lintegral (hsm s) (hsm t)
-    (s := {p : ℤ × ℤ | p.1 + p.2 = k}) .of_discrete
-    (f := fun j ↦ ENNReal.ofReal (((j : ℝ) - s.card * P[fun ω ↦ (X 0 ω : ℝ)]) ^ 2))
-    (measurable_of_countable _) (.of_forall fun j ↦ ?_)
-  rw [Measure.map_apply_of_aemeasurable (hsm t) .of_discrete]
-  simpa only [Set.preimage_ofPred_eq, ← eq_sub_iff_add_eq'] using
-    (measure_sum_eq_le hindep hident hC t (k - j)).trans hb
-
-/-- The bound of `sq_mul_measureReal_sum_le` in `ℝ≥0∞`. The sum is split into two halves: if it is
-`k`, one half is far from its mean, and the other half takes a prescribed value with probability
-`O(1 / √n)`. -/
-private theorem ofReal_sq_mul_measure_sum_le {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P) {C : ℝ}
-    (hC : ∀ (n : ℕ) (k : ℤ), √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤ C)
-    {n : ℕ} (hn : 0 < n) (k : ℤ) :
-    ENNReal.ofReal ((k - n * P[fun ω ↦ (X 0 ω : ℝ)]) ^ 2) *
-        P {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤
-      ENNReal.ofReal (2 * (n * Var[fun ω ↦ (X 0 ω : ℝ); P] * ((C + 1) * √2 / √(n : ℝ)))) := by
-  have := hindep.isProbabilityMeasure
-  have _hC0 : 0 ≤ C := by simpa using hC 0 0
-  set m := P[fun ω ↦ (X 0 ω : ℝ)]
-  set v := Var[fun ω ↦ (X 0 ω : ℝ); P]
-  set E := {ω | ∑ i ∈ Finset.range n, X i ω = k}
-  let D (s : Finset ℕ) (ω : Ω) := ((∑ i ∈ s, X i ω : ℤ) : ℝ) - s.card * m
-  have hD (s : Finset ℕ) : AEMeasurable (fun ω ↦ ENNReal.ofReal (D s ω ^ 2)) P :=
-    (measurable_of_countable fun j : ℤ ↦
-      ENNReal.ofReal (((j : ℝ) - s.card * m) ^ 2)).comp_aemeasurable
-        (Finset.aemeasurable_fun_sum s fun i _ ↦ (hident i).aemeasurable_fst)
-  let s := Finset.range (n / 2)
-  let t := Finset.Ico (n / 2) n
-  have hst : Disjoint s t := by
-    simpa only [s, Finset.range_eq_Ico] using Finset.Ico_disjoint_Ico_consecutive 0 (n / 2) n
-  have hun : s ∪ t = Finset.range n := by
-    simpa only [s, Finset.range_eq_Ico] using
-      Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.div_le_self n 2)
-  have hs : s.card = n / 2 := Finset.card_range _
-  have ht : t.card = n - n / 2 := Nat.card_Ico _ _
-  have hcard : (s.card : ℝ) + t.card = n := by norm_cast; omega
-  have hsplit : ∀ ω ∈ E, (k - n * m : ℝ) = D s ω + D t ω := fun ω hω ↦ by
-    rw [← hcard, ← hω.out, ← hun, Finset.sum_union hst]
-    push_cast [D]
-    ring
-  have _hv : 0 ≤ v := variance_nonneg _ _
-  calc ENNReal.ofReal ((k - n * m) ^ 2) * P E
-      = ∫⁻ _ in E, ENNReal.ofReal ((k - n * m) ^ 2) ∂P := (setLIntegral_const _ _).symm
-    _ ≤ ∫⁻ ω in E, 2 * (ENNReal.ofReal (D s ω ^ 2) + ENNReal.ofReal (D t ω ^ 2)) ∂P := by
-        refine setLIntegral_mono_ae (((hD s).add (hD t)).const_mul 2).restrict
-          (.of_forall fun ω hω ↦ ?_)
-        rw [hsplit ω hω, ← ENNReal.ofReal_add (sq_nonneg _) (sq_nonneg _),
-          ← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two]
-        exact ENNReal.ofReal_le_ofReal add_sq_le
-    _ = 2 * (∫⁻ ω in E, ENNReal.ofReal (D s ω ^ 2) ∂P +
-          ∫⁻ ω in E, ENNReal.ofReal (D t ω ^ 2) ∂P) := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_add_left' (hD s).restrict]
-    _ ≤ 2 * (ENNReal.ofReal (s.card * v) * ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)) +
-          ENNReal.ofReal (t.card * v) * ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ))) := by
-        gcongr
-        · exact setLIntegral_sq_sum_sub_le hindep hident hX hC hn hst hun (by omega) k
-        · exact setLIntegral_sq_sum_sub_le hindep hident hX hC hn hst.symm
-            (Finset.union_comm s t ▸ hun) (by omega) k
-    _ = _ := by
-        rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity), ← add_mul, hcard,
-          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_ofNat,
-          ← ENNReal.ofReal_mul zero_le_two]
-
-/-- The part of the bound that decays in `k`: `(k - n m)² P(Sₙ = k) ≤ 2 √2 Var[X 0] (C + 1) √n` for
-`n ≥ 1`, where `m` is the mean and `C` is a constant for the uniform bound. -/
-private theorem sq_mul_measureReal_sum_le {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P) {C : ℝ}
-    (hC : ∀ (n : ℕ) (k : ℤ), √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤ C)
-    {n : ℕ} (hn : 0 < n) (k : ℤ) :
-    (k - n * P[fun ω ↦ (X 0 ω : ℝ)]) ^ 2 * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤
-      2 * √2 * Var[fun ω ↦ (X 0 ω : ℝ); P] * (C + 1) * √(n : ℝ) := by
-  have := hindep.isProbabilityMeasure
-  have hC0 : 0 ≤ C := by simpa using hC 0 0
-  have hE := ofReal_sq_mul_measure_sum_le hindep hident hX hC hn k
-  set v := Var[fun ω ↦ (X 0 ω : ℝ); P]
-  have _hv : 0 ≤ v := variance_nonneg _ _
-  rw [← ofReal_measureReal, ← ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_le_ofReal_iff (by positivity)] at hE
-  refine hE.trans_eq ?_
-  calc 2 * (n * v * ((C + 1) * √2 / √(n : ℝ))) = 2 * √2 * v * (C + 1) * (n / √(n : ℝ)) := by ring
-    _ = 2 * √2 * v * (C + 1) * √(n : ℝ) := by rw [Real.div_sqrt]
-
-/-- **The point probabilities of a lattice sum away from the mean.** Let `X 0, X 1, …` be
-independent, identically distributed, integer valued and square integrable, with a maximal span,
-that is, not almost surely constant, and let `m` be their mean. Then
-`(n + (k - n m)²) P(X 0 + ⋯ + X (n - 1) = k) ≤ C √n` for a constant `C`, all `n` and all `k`. -/
-theorem exists_add_sq_mul_measureReal_sum_le (X : ℕ → Ω → ℤ) (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hspan : (P.map (X 0)).HasMaximalSpan c d)
-    (hX : MemLp (fun ω ↦ (X 0 ω : ℝ)) 2 P) :
-    ∃ C : ℝ, ∀ (n : ℕ) (k : ℤ),
-      (n + (k - n * P[fun ω ↦ (X 0 ω : ℝ)]) ^ 2) *
-        P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤ C * √(n : ℝ) := by
-  obtain ⟨C, hC⟩ := exists_sqrt_mul_measureReal_sum_le X hindep hident hspan
-  refine ⟨C + 2 * √2 * Var[fun ω ↦ (X 0 ω : ℝ); P] * (C + 1), fun n k ↦ ?_⟩
-  rcases n.eq_zero_or_pos with rfl | hn
-  · rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    · simp [hk.symm]
-  have hfar := sq_mul_measureReal_sum_le hindep hident hX hC hn k
-  set p := P.real {ω | ∑ i ∈ Finset.range n, X i ω = k}
-  have hnear : n * p ≤ C * √(n : ℝ) := by
-    calc n * p = √(n : ℝ) * p * √(n : ℝ) := by
-          rw [mul_right_comm, Real.mul_self_sqrt n.cast_nonneg]
-      _ ≤ C * √(n : ℝ) := by gcongr; exact hC n k
-  linarith
-
-end TauCeti.Probability
+end TauCeti

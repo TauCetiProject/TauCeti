@@ -13,7 +13,7 @@ import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.LocalLimit
 import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.IdenticallyDistributed
-import TauCeti.Probability.LocalLimit.UniformBound
+import TauCeti.Probability.LocalLimit.LatticeBound
 
 /-!
 # Tail bounds for the size of critical Bienaymé–Galton–Watson trees and forests
