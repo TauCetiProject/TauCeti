@@ -280,8 +280,7 @@ theorem evaluationEquiv_smul (a : Γ(X, ⊤)) (s : Γ(L.obj, ⊤)) :
     L.evaluationEquiv (a • s) = L.evaluationEquiv s ≫ globalSectionsSmul _ a := by
   let t := L.obj.unitHomEquivTop.symm s
   have h : L.obj.unitHomEquivTop.symm (a • s) = t ≫ L.obj.globalSectionsSmul a := by
-    rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply,
-      globalSectionsSmul_app_top_apply]
+    rw [unitHomEquivTop_symm_comp, globalSectionsSmul_app_top_apply]
   -- The two sides are compared in `𝟙_ X.Modules ⟶ L.obj`, which `rw` does not identify with the
   -- type of morphisms out of `SheafOfModules.unit`.
   refine (congrArg (dualHomUnitEquiv L.obj).symm h).trans
