@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Divisor.Index
 public import TauCeti.FieldTheory.FunctionField.Elliptic.Basic
 public import TauCeti.FieldTheory.FunctionField.Zeta.Basic
 -- Proof-only: a finite disjoint union is counted by the sum of the counts.
@@ -28,20 +27,17 @@ so
 a finite sum because there are only finitely many classes of each degree.
 
 Above the canonical degree Riemann–Roch makes the summands constant: if the constant field is
-exact and `n ≥ 2g - 1`, every class of degree `n` has `ℓ(c) = n + 1 - g`. The classes of degree
-`n` are as many as the class number `h` when some divisor has degree `n`, that is, when the index
-of `F` divides `n`, so then
+exact and `n ≥ 2g - 1`, every class of degree `n` has `ℓ(c) = n + 1 - g`, so
 
-`(q - 1) · A_n = h · (q ^ (n + 1 - g) - 1)`.
+`(q - 1) · A_n = #{c : deg c = n} · (q ^ (n + 1 - g) - 1)`.
 
-Over a finite field the index is one (F. K. Schmidt), so this holds for every `n ≥ 2g - 1`; that
-theorem is not used here, and the divisibility is kept as a hypothesis. These formulas are the
-input for the rationality of the zeta series: the classes of degree at most `2g - 2` contribute
-a polynomial and the classes of larger degree two geometric series. Both counting identities
-also hold, with both sides zero, over an infinite constant field, and are stated without a
-finiteness hypothesis.
+There are as many classes of degree `n` as the class number `h` when some divisor has degree `n`,
+and none otherwise. These formulas are the input for the rationality of the zeta series: the
+classes of degree at most `2g - 2` contribute a polynomial and the classes of larger degree two
+geometric series. Both counting identities also hold, with both sides zero, over an infinite
+constant field, and are stated without a finiteness hypothesis.
 
-An elliptic function field has genus one, exact constants and index one, so for it
+An elliptic function field has genus one, exact constants and a divisor of degree one, so for it
 `(q - 1) · A_n = h · (q ^ n - 1)` for every `n ≥ 1`. For `n = 1` this is `A_1 = h`, matching
 the bijection between the rational places and `Cl⁰(F)`, as `A_1` is the number of rational
 places.
@@ -53,7 +49,7 @@ places.
 * `TauCeti.natCard_algebraicClosure_sub_one_mul_effectiveDivisorCount`:
   `(q' - 1) · A_n = ∑_{deg c = n} (q ^ ℓ(c) - 1)`.
 * `TauCeti.natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le`:
-  `(q - 1) · A_n = h · (q ^ (n + 1 - g) - 1)` for `n ≥ 2g - 1` divisible by the index.
+  `(q - 1) · A_n = #{c : deg c = n} · (q ^ (n + 1 - g) - 1)` for `n ≥ 2g - 1`.
 * `TauCeti.IsEllipticFunctionField.natCard_sub_one_mul_effectiveDivisorCount`:
   `(q - 1) · A_n = h · (q ^ n - 1)` for an elliptic function field and `n ≥ 1`.
 * `TauCeti.IsEllipticFunctionField.placeCount_one_eq_classNumber`: an elliptic function field
@@ -115,20 +111,20 @@ theorem natCard_algebraicClosure_sub_one_mul_effectiveDivisorCount (hF : IsFunct
       Nat.sub_eq_zero_of_le (zero_pow_le_one _)).symm
 
 /-- **Effective divisor counts in large degree**: over an exact constant field with `q` elements,
-if `n ≥ 2g - 1` and the index of `F` divides `n`, then
+if `n ≥ 2g - 1`, then
 
-`(q - 1) · A_n = h · (q ^ (n + 1 - g) - 1)`,
+`(q - 1) · A_n = #{c : deg c = n} · (q ^ (n + 1 - g) - 1)`,
 
-where `h` is the class number. Every class of degree `n` has `ℓ = n + 1 - g` by Riemann–Roch,
-and there are `h` of them. Over a finite field the index is one (F. K. Schmidt), so the
-divisibility always holds; it is assumed here. Over an infinite constant field both sides are
-zero. -/
+since every class of degree `n` has `ℓ = n + 1 - g` by Riemann–Roch. The number of classes of
+degree `n` is the class number if some divisor has degree `n`
+(`TauCeti.Divisor.natCard_preimage_degreeClass_singleton`) and zero otherwise
+(`TauCeti.Divisor.preimage_degreeClass_singleton_eq_empty`). Over an infinite constant field both
+sides are zero. -/
 theorem natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {n : ℕ}
-    (hn : 2 * (genus k F : ℤ) - 1 ≤ n) (hdvd : (index k F : ℤ) ∣ n) :
+    (hn : 2 * (genus k F : ℤ) - 1 ≤ n) :
     (Nat.card k - 1) * effectiveDivisorCount k F n =
-      classNumber hF * (Nat.card k ^ (n + 1 - genus k F) - 1) := by
-  obtain ⟨D, hD⟩ := (index_dvd_iff_exists_degree_eq hF).mp hdvd
+      Nat.card (⇑(degreeClass hF) ⁻¹' {(n : ℤ)}) * (Nat.card k ^ (n + 1 - genus k F) - 1) := by
   have hdim : ∀ c ∈ ⇑(degreeClass hF) ⁻¹' {(n : ℤ)}, dimClass hF c = n + 1 - genus k F := by
     intro c hc
     obtain ⟨E, rfl⟩ := (Place.orderSystem hF).divisorClass_surjective c
@@ -139,8 +135,7 @@ theorem natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le
     omega
   rw [← natCard_algebraicClosure_eq_of_isIntegrallyClosedIn hex,
     natCard_algebraicClosure_sub_one_mul_effectiveDivisorCount hF,
-    natCard_algebraicClosure_eq_of_isIntegrallyClosedIn hex,
-    ← natCard_preimage_degreeClass_singleton hF hD, Nat.card_coe_set_eq, ← finsum_one,
+    natCard_algebraicClosure_eq_of_isIntegrallyClosedIn hex, Nat.card_coe_set_eq, ← finsum_one,
     finsum_mem_mul]
   exact finsum_mem_congr rfl fun c hc ↦ by rw [hdim c hc, one_mul]
 
@@ -148,15 +143,17 @@ theorem natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le
 
 `(q - 1) · A_n = h · (q ^ n - 1)`,
 
-since an elliptic function field has genus one, exact constants and index one. -/
+since an elliptic function field has genus one, exact constants and a divisor of degree one, hence
+`h` divisor classes of every degree. -/
 theorem IsEllipticFunctionField.natCard_sub_one_mul_effectiveDivisorCount
     (hF : IsFunctionField k F) (he : IsEllipticFunctionField k F) {n : ℕ} (hn : 1 ≤ n) :
     (Nat.card k - 1) * effectiveDivisorCount k F n = classNumber hF * (Nat.card k ^ n - 1) := by
-  have h := natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le hF
-    (isIntegrallyClosedIn_of_exists_divisor_degree_eq_one he.exists_divisor_degree_eq_one)
-    (n := n) (by rw [he.genus_eq_one]; omega)
-    (by rw [index_eq_one_iff.mpr he.exists_divisor_degree_eq_one]; exact one_dvd _)
-  rwa [he.genus_eq_one, Nat.add_sub_cancel] at h
+  obtain ⟨D, hD⟩ := he.exists_divisor_degree_eq_one
+  rw [natCard_sub_one_mul_effectiveDivisorCount_of_two_mul_genus_sub_one_le hF
+      (isIntegrallyClosedIn_of_exists_divisor_degree_eq_one ⟨D, hD⟩)
+      (by rw [he.genus_eq_one]; omega),
+    natCard_preimage_degreeClass_singleton hF (D := n • D) (by simp [hD]),
+    he.genus_eq_one, Nat.add_sub_cancel]
 
 /-- **An elliptic function field has `h` rational places**: the places of degree one are in
 bijection with `Cl⁰(F)` (`TauCeti.Place.degreeOneEquivDegreeZeroClassGroup`). By
