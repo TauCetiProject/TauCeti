@@ -147,18 +147,6 @@ theorem followsRule_const (c : ℝ) : FollowsRule fun _ ↦ c := by
   intro w i
   ring
 
-/-- The image of a corner under a word is a vertex of `V_*`. -/
-private theorem wordMap_corner_mem_vertexSet (w : List (Fin 3)) (i : Fin 3) :
-    sierpinskiIFS.wordMap w (corner i) ∈ vertexSet :=
-  vertices_subset_vertexSet _ (wordMap_corner_mem_vertices w i)
-
-/-- The image of the midpoint of a side under a word is a vertex of `V_*`: it is the image
-`F_{w ++ [j]}(pₖ)` of a corner under a longer word. -/
-private theorem wordMap_midpoint_mem_vertexSet (w : List (Fin 3)) (j k : Fin 3) :
-    sierpinskiIFS.wordMap w (midpoint ℝ (corner j) (corner k)) ∈ vertexSet := by
-  have h := wordMap_corner_mem_vertexSet (w ++ [j]) k
-  simpa [IFS.wordMap_append, IFS.wordMap_cons, IFS.wordMap_nil] using h
-
 namespace FollowsRule
 
 variable {f g : Plane → ℝ}

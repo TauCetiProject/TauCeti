@@ -283,6 +283,18 @@ theorem mem_vertexSet {x : Plane} : x ∈ vertexSet ↔ ∃ m, x ∈ vertices m 
 theorem vertices_subset_vertexSet (m : ℕ) : (vertices m : Set Plane) ⊆ vertexSet :=
   subset_iUnion (fun m ↦ (vertices m : Set Plane)) m
 
+/-- The image of a corner under a word is a vertex of `V_*`. -/
+theorem wordMap_corner_mem_vertexSet (w : List (Fin 3)) (i : Fin 3) :
+    sierpinskiIFS.wordMap w (corner i) ∈ vertexSet :=
+  vertices_subset_vertexSet _ (wordMap_corner_mem_vertices w i)
+
+/-- The image of the midpoint of a side under a word is a vertex of `V_*`: it is the image
+`F_{w ++ [j]}(pₖ)` of a corner under a longer word. -/
+theorem wordMap_midpoint_mem_vertexSet (w : List (Fin 3)) (j k : Fin 3) :
+    sierpinskiIFS.wordMap w (midpoint ℝ (corner j) (corner k)) ∈ vertexSet := by
+  have h := wordMap_corner_mem_vertexSet (w ++ [j]) k
+  simpa [IFS.wordMap_append, IFS.wordMap_cons, IFS.wordMap_nil] using h
+
 /-- Every vertex lies, at each level `m`, in the image of `V_*` under the map of a word of
 length `m`. -/
 theorem exists_mem_wordMap_image_vertexSet {x : Plane} (hx : x ∈ vertexSet) (m : ℕ) :
@@ -291,7 +303,7 @@ theorem exists_mem_wordMap_image_vertexSet {x : Plane} (hx : x ∈ vertexSet) (m
   obtain ⟨n, hn⟩ := mem_vertexSet.1 hx
   obtain ⟨w, j, rfl⟩ := mem_vertices.1 (monotone_vertices (Nat.le_add_left n m) hn)
   refine ⟨(List.ofFn w).take m, by simp, sierpinskiIFS.wordMap ((List.ofFn w).drop m) (corner j),
-    vertices_subset_vertexSet _ (wordMap_corner_mem_vertices _ j), ?_⟩
+    wordMap_corner_mem_vertexSet _ j, ?_⟩
   rw [← Function.comp_apply (f := sierpinskiIFS.wordMap _), ← IFS.wordMap_append,
     List.take_append_drop]
 
@@ -309,7 +321,6 @@ theorem closure_vertexSet {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) :
     closure vertexSet = K := by
   refine (closure_minimal (vertexSet_subset_of_isAttractor hK) hK.isCompact.isClosed).antisymm ?_
   rw [← hK.closure_range_wordMap (corner_mem_of_isAttractor hK 0)]
-  exact closure_mono (range_subset_iff.2 fun w ↦
-    vertices_subset_vertexSet _ (wordMap_corner_mem_vertices w 0))
+  exact closure_mono (range_subset_iff.2 fun w ↦ wordMap_corner_mem_vertexSet w 0)
 
 end TauCeti.SierpinskiGasket
