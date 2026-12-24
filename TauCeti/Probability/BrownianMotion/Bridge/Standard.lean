@@ -23,6 +23,7 @@ import TauCeti.Probability.Distributions.Gaussian.ContinuousMap
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
 # The standard Brownian bridge on continuous paths
@@ -59,6 +60,9 @@ The coordinate process of `standardBrownianBridgeMeasure` is a Brownian bridge.
   `standardBrownianBridgePath` has law `standardBrownianBridgeMeasure`.
 * `TauCeti.isGaussianProcess_eval_standardBrownianBridgeMeasure`: the coordinate process is a
   Gaussian process.
+* `TauCeti.indepFun_standardBrownianBridgePath_eval_one`,
+  `TauCeti.hasLaw_standardBrownianBridgePath_prodMk_eval_one`: under Wiener measure the bridge path
+  is independent of `ω 1`.
 * `TauCeti.isGaussian_standardBrownianBridgeMeasure`,
   `TauCeti.integral_id_standardBrownianBridgeMeasure`: the law is a Gaussian measure on the Banach
   space `C(unitInterval, ℝ)`, with mean zero.
@@ -127,6 +131,28 @@ theorem hasLaw_standardBrownianBridgePath :
 
 instance : IsProbabilityMeasure standardBrownianBridgeMeasure :=
   hasLaw_standardBrownianBridgePath.isProbabilityMeasure_iff.1 inferInstance
+
+/-- Under `wienerMeasure`, the standard Brownian bridge path is independent of the value at time `1`
+of the path it is built from. -/
+theorem indepFun_standardBrownianBridgePath_eval_one :
+    IndepFun standardBrownianBridgePath (fun ω : C(ℝ≥0, ℝ) ↦ ω 1) wienerMeasure := by
+  have h := isPreBrownianReal_eval_wienerMeasure.indepFun_brownianBridge 1
+  rw [IndepFun_iff_Indep] at h ⊢
+  -- The bridge path is measurable for the σ-algebra of the bridge family on `Set.Iic 1`, since each
+  -- of its evaluations is a coordinate of that family.
+  refine indep_of_indep_of_le_left h (measurable_iff_comap_le.1 ?_)
+  refine (@ContinuousMap.measurable_iff_eval I ℝ _ _ _ _ _ _ _ _ _ (.comap _ .pi) _).2 fun t ↦ ?_
+  simp only [standardBrownianBridgePath_apply]
+  let s : Set.Iic (1 : ℝ≥0) := ⟨toNNReal t, toNNReal_le_one t⟩
+  exact (measurable_pi_apply (X := fun _ ↦ ℝ) s).comp (comap_measurable _)
+
+/-- Under `wienerMeasure`, the standard Brownian bridge path and the value at time `1` have as joint
+law the product of `standardBrownianBridgeMeasure` and the standard Gaussian law. -/
+theorem hasLaw_standardBrownianBridgePath_prodMk_eval_one :
+    HasLaw (fun ω : C(ℝ≥0, ℝ) ↦ (standardBrownianBridgePath ω, ω 1))
+      (standardBrownianBridgeMeasure.prod (gaussianReal 0 1)) wienerMeasure :=
+  indepFun_standardBrownianBridgePath_eval_one.hasLaw_prod hasLaw_standardBrownianBridgePath
+    (hasLaw_eval_wienerMeasure 1)
 
 /-- The bridge of the coordinate process of `wienerMeasure`, read at the times of `[0, 1]`, is a
 Gaussian process. -/
