@@ -30,8 +30,8 @@ The subfield of an intermediate field `L` fixed by a subgroup `N` has fixing sub
 open, that subfield is therefore the finite subextension of `L/K` the correspondence attaches to
 this open subgroup.
 
-Every open subgroup of `Gal(L/K)` contains the fixing subgroup of a finite subextension, which can be
-taken normal if `L/K` is
+Every open subgroup of `Gal(L/K)` contains the fixing subgroup of a finite subextension, which can
+be taken normal if `L/K` is
 (`Field.absoluteGaloisGroup.exists_finiteDimensional_normal_fixingSubgroup_le`). So open subgroups
 have finite quotient (`Field.absoluteGaloisGroup.finite_quotient_of_isOpen`), and the open subgroups
 of any subgroup of `Gal(L/K)` have finite index there

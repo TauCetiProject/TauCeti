@@ -156,8 +156,8 @@ variable {R G : Type*} [Group G] {V : Type w}
 
 /-- The contragredient of the representation `R[X]` attached to a finite `G`-set `X` permutes the
 coordinate functions: `g` sends the coordinate at `x` to the coordinate at `g • x`. -/
-theorem ofMulAction_dual_dualBasis (R : Type*) [CommSemiring R] {X : Type*} [MulAction G X] [Finite X]
-    [DecidableEq X] (g : G) (x : X) :
+theorem ofMulAction_dual_dualBasis (R : Type*) [CommSemiring R] {X : Type*} [MulAction G X]
+    [Finite X] [DecidableEq X] (g : G) (x : X) :
     (ofMulAction R G X).dual g ((MonoidAlgebra.basis X R).dualBasis x) =
       (MonoidAlgebra.basis X R).dualBasis (g • x) := by
   refine (MonoidAlgebra.basis X R).ext fun y ↦ ?_

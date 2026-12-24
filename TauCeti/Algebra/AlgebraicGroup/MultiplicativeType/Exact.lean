@@ -69,8 +69,8 @@ theorem isShortExact_iff_additiveCharacterMap
     rw [eq_comm, SetLike.ext_iff, hcoe, hcoe]
     refine Additive.ofMul.forall_congr fun x ↦ ?_
     simp only [MonoidHom.mem_ker, MonoidHom.mem_range, Function.comp_apply, toMul_ofMul,
-      ofMul_eq_zero, Set.mem_range, Additive.ofMul.injective.eq_iff, Additive.toMul.exists_congr_left,
-      Equiv.apply_symm_apply]
+      ofMul_eq_zero, Set.mem_range, Additive.ofMul.injective.eq_iff,
+      Additive.toMul.exists_congr_left, Equiv.apply_symm_apply]
   rw [hexact, and_comm (a := Function.Surjective _)]
   refine and_congr ?_ (and_congr .rfl ?_)
   · rw [hcoe, Equiv.comp_injective, Equiv.injective_comp]
