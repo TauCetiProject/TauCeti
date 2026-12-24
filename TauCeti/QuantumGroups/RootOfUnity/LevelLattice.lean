@@ -33,10 +33,11 @@ root lattice pairs trivially with every point exactly when it lies in `M_ℓ`
 So the evaluations `e^x ↦ r(x) B(x, g)` detect whether an element of the group algebra supported on
 one coset of the root lattice vanishes modulo `M_ℓ`
 (`RootPairing.IsSymmetrizer.mapDomain_mk_levelLattice_eq_zero_iff`). Here `r` is a character with
-`r(α_i) = u ^ d_i`, such as `r(x) = q ^ ((2ρ, x))`, for which the evaluation at `ν` is
-`e^x ↦ q ^ (2 (x, ν + ρ))`. This is one ingredient of the step of Sawin's proof of the quantum Racah
-formula that separates the weights of the level-`ℓ` alcove. That step also uses the alternation
-under the level-`ℓ` affine Weyl group, which is not treated here.
+`r(α_i) = u ^ (d_i m_i)` for integers `m_i`. For `m = 0` it can be trivial, and for `m = 1` an
+example is `r(x) = q ^ ((2ρ, x))`, for which the evaluation at `ν` is `e^x ↦ q ^ (2 (x, ν + ρ))`.
+This is one ingredient of the step of Sawin's proof of the quantum Racah formula that separates the
+weights of the level-`ℓ` alcove. That step also uses the alternation under the level-`ℓ` affine Weyl
+group, which is not treated here.
 
 ## The condition on the points cannot be dropped
 
@@ -203,17 +204,18 @@ theorem map₂_ofAdd_eq_one_iff_mem_levelLattice (hu : orderOf u = ℓ) {x : M}
 end Radical
 
 /-- **The evaluations at a root of unity separate the classes modulo `M_ℓ`.** Let `u` have order
-`ℓ`, let `B(α_i, g) = u ^ (d_i y_i(g))` and `r(α_i) = u ^ d_i`, and for each simple root `α_i` let
-some point `g` have `y_j(g) ≡ δ_ij` modulo `ℓ`. An element `f` of the group algebra supported on one
-coset of the root lattice has image `0` in the group algebra of `M ⧸ M_ℓ` exactly when all the
-evaluations `e^x ↦ r(x) B(x, g)` vanish on `f`. -/
+`ℓ`, let `B(α_i, g) = u ^ (d_i y_i(g))` and `r(α_i) = u ^ (d_i m_i)` for integers `m_i`, and for
+each simple root `α_i` let some point `g` have `y_j(g) ≡ δ_ij` modulo `ℓ`. An element `f` of the
+group algebra supported on one coset of the root lattice has image `0` in the group algebra of
+`M ⧸ M_ℓ` exactly when all the evaluations `e^x ↦ r(x) B(x, g)` vanish on `f`. -/
 theorem mapDomain_mk_levelLattice_eq_zero_iff [Finite ι] [IsDomain R] [P.IsReduced]
     {b : P.Base} {S G : Type*} [CommRing S] [IsDomain S] [Monoid G] {u : Sˣ} (hu : orderOf u = ℓ)
     {B : Multiplicative M →* G →* Sˣ} {y : G → ι → ℤ}
     (hB : ∀ i ∈ b.support, ∀ g, B (ofAdd (P.root i)) g = u ^ (d i * y g i))
     (hy : ∀ i ∈ b.support, ∃ g, y g i ≡ 1 [ZMOD ℓ] ∧
       ∀ j ∈ b.support, j ≠ i → y g j ≡ 0 [ZMOD ℓ])
-    {r : Multiplicative M →* Sˣ} (hr : ∀ i ∈ b.support, r (ofAdd (P.root i)) = u ^ d i)
+    {r : Multiplicative M →* Sˣ} {m : ι → ℤ}
+    (hr : ∀ i ∈ b.support, r (ofAdd (P.root i)) = u ^ (d i * m i))
     {f : AddMonoidAlgebra S M}
     (hf : ∀ x ∈ f.coeff.support, ∀ x' ∈ f.coeff.support, x - x' ∈ P.rootSpan ℤ) :
     AddMonoidAlgebra.mapDomain (QuotientAddGroup.mk' (P.levelLattice d ℓ)) f = 0 ↔
@@ -221,8 +223,7 @@ theorem mapDomain_mk_levelLattice_eq_zero_iff [Finite ι] [IsDomain R] [P.IsRedu
   have hu' : u ^ ℓ = 1 := hu ▸ pow_orderOf_eq_one u
   AddMonoidAlgebra.mapDomain_mk_eq_zero_iff_forall_lift_pairingChar
     (fun _ ht ↦ hd.map₂_ofAdd_eq_one_of_mem_levelLattice hB hu' ht)
-    (fun _ ht ↦ hd.map_ofAdd_eq_one_of_mem_levelLattice (b := b) (m := 1) hu'
-      (fun i hi ↦ by simp [hr i hi]) ht)
+    (fun _ ht ↦ hd.map_ofAdd_eq_one_of_mem_levelLattice (b := b) hu' hr ht)
     fun x hx x' hx' h ↦
       (hd.map₂_ofAdd_eq_one_iff_mem_levelLattice hB hy hu (hf x hx x' hx')).mp h
 

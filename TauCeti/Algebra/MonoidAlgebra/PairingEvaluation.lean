@@ -80,19 +80,6 @@ section Quotient
 variable {A G R : Type*} [AddCommGroup A] [Monoid G] [CommRing R]
   {B : Multiplicative A →* G →* Rˣ} {r : Multiplicative A →* Rˣ}
 
-/-- A homomorphism from `A` to a commutative group that is trivial on `T` factors through
-`A ⧸ T`. -/
-private theorem exists_quotient_hom_apply_eq {H : Type*} [CommGroup H] {T : AddSubgroup A}
-    (χ : Multiplicative A →* H) (h : ∀ t ∈ T, χ (ofAdd t) = 1) :
-    ∃ χ' : Multiplicative (A ⧸ T) →* H, ∀ a : A, χ' (ofAdd (a : A ⧸ T)) = χ (ofAdd a) := by
-  have hT : T ≤ (MonoidHom.toAdditiveRight χ).ker := fun t ht ↦ by
-    rw [AddMonoidHom.mem_ker, MonoidHom.coe_toAdditiveRight, Function.comp_apply,
-      Function.comp_apply, h t ht, ofMul_one]
-  refine ⟨AddMonoidHom.toMultiplicativeLeft
-    (QuotientAddGroup.lift (M := Additive H) T (MonoidHom.toAdditiveRight χ) hT), fun a ↦ ?_⟩
-  rw [AddMonoidHom.toMultiplicativeLeft_apply_apply, toAdd_ofAdd, QuotientAddGroup.lift_mk,
-    MonoidHom.coe_toAdditiveRight, Function.comp_apply, Function.comp_apply, toMul_ofMul]
-
 /-- A character trivial on `T` evaluates `R[A]` through `R[A ⧸ T]`. -/
 private theorem exists_lift_mapDomain_mk (T : AddSubgroup A) (hB : ∀ t ∈ T, B (ofAdd t) = 1)
     (hr : ∀ t ∈ T, r (ofAdd t) = 1) :
@@ -100,13 +87,22 @@ private theorem exists_lift_mapDomain_mk (T : AddSubgroup A) (hB : ∀ t ∈ T, 
       (∀ a : A, B' (ofAdd (a : A ⧸ T)) = B (ofAdd a)) ∧
       ∀ g f, lift R R (A ⧸ T) (B'.pairingChar r' g) (mapDomain (QuotientAddGroup.mk' T) f) =
         lift R R A (B.pairingChar r g) f := by
-  obtain ⟨B', hB'⟩ := exists_quotient_hom_apply_eq B hB
-  obtain ⟨r', hr'⟩ := exists_quotient_hom_apply_eq r hr
-  refine ⟨B', r', hB', fun g f ↦ ?_⟩
-  have h : (B'.pairingChar r' g).comp (AddMonoidHom.toMultiplicative (QuotientAddGroup.mk' T)) =
-      B.pairingChar r g := MonoidHom.ext fun a ↦ by
-    rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, QuotientAddGroup.mk'_apply,
-      MonoidHom.pairingChar_apply, MonoidHom.pairingChar_apply, hB', hr', ofAdd_toAdd]
+  let q : Multiplicative A →* Multiplicative (A ⧸ T) :=
+    AddMonoidHom.toMultiplicative (QuotientAddGroup.mk' T)
+  have hq (a : A) : q (ofAdd a) = ofAdd (a : A ⧸ T) := by
+    rw [AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd, QuotientAddGroup.mk'_apply]
+  have hsurj : Function.Surjective q := fun x ↦ by
+    obtain ⟨a, ha⟩ := QuotientAddGroup.mk_surjective x.toAdd
+    exact ⟨ofAdd a, by rw [hq, ha, ofAdd_toAdd]⟩
+  have hker (a : Multiplicative A) (ha : a ∈ q.ker) : a.toAdd ∈ T := by
+    rwa [MonoidHom.mem_ker, ← ofAdd_toAdd a, hq, ofAdd_eq_one, QuotientAddGroup.eq_zero_iff] at ha
+  let B' := q.liftOfSurjective hsurj ⟨B, fun a ha ↦ hB _ (hker a ha)⟩
+  let r' := q.liftOfSurjective hsurj ⟨r, fun a ha ↦ hr _ (hker a ha)⟩
+  have hB' (a : Multiplicative A) : B' (q a) = B a := q.liftOfRightInverse_comp_apply _ _ _ a
+  have hr' (a : Multiplicative A) : r' (q a) = r a := q.liftOfRightInverse_comp_apply _ _ _ a
+  refine ⟨B', r', fun a ↦ by rw [← hq, hB'], fun g f ↦ ?_⟩
+  have h : (B'.pairingChar r' g).comp q = B.pairingChar r g := MonoidHom.ext fun a ↦ by
+    rw [MonoidHom.comp_apply, MonoidHom.pairingChar_apply, MonoidHom.pairingChar_apply, hB', hr']
   rw [lift_mapDomain, h]
 
 /-- If `B` and `r` are trivial on `T`, then every character `a ↦ r(a) B(a, g)` vanishes on the
