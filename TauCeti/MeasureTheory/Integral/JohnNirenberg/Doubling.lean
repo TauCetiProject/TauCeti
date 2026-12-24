@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.MeasureTheory.Measure.Doubling
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Data.Real.Supremum
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
@@ -17,8 +16,8 @@ import TauCeti.MeasureTheory.Integral.Average.Oscillation
 Let `(X, μ)` be a pseudometric space equipped with a doubling measure `μ` with doubling constant
 `D` (`TauCeti.IsDoubling μ D`), and let `f : X → F` be a function into a real normed space `F`.
 
-This file provides the ball-comparison, stopping-radius, Vitali covering, and level-shift lemmas
-for the John–Nirenberg inequality on spaces of homogeneous type:
+This file provides the ball-comparison, stopping-radius, and Vitali covering lemmas for the
+John–Nirenberg inequality on spaces of homogeneous type:
 
 * `TauCeti.setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge`: on a `D`-doubling space with
   `bmoSeminorm f μ ≤ M`, for `y ∈ B(x₀, r₀)` and `r₀ / 4 ≤ r ≤ 2 r₀`, the mean deviation of `f`
@@ -35,11 +34,6 @@ for the John–Nirenberg inequality on spaces of homogeneous type:
   least `β` admits a countable subfamily `u ⊆ E'` with pairwise-disjoint balls `ball y (rfun y)`
   whose `4`-enlargements cover `E'` and satisfy
   `β * ∑' y : u, μ (ball y (rfun y)) ≤ D (1 + D) M * μ (ball x₀ r₀)`.
-* `TauCeti.measure_inter_le_measure_setOf_lt_enorm_sub_setAverage`: for a complete normed space
-  `F`, a finite-measure set `s`, an a.e. strongly measurable `f` on `s` with mean deviation
-  `⨍⁻ z in s, ‖f z - c₀‖ₑ ∂μ ≤ β`, and `E'` whose intersection `E' ∩ s` lies in the strict
-  superlevel set `{z | α + β < ‖f z - c₀‖ₑ}`, we have
-  `μ (E' ∩ s) ≤ μ {z ∈ s | α < ‖f z - f_s‖ₑ}`.
 
 ## References
 
@@ -169,25 +163,5 @@ theorem exists_vitali_ball_cover_mul_tsum_measure_le [OpensMeasurableSpace X]
       _ = (D : ℝ≥0∞) * (1 + (D : ℝ≥0∞)) * M * μ (ball x₀ r₀) := by ring
   · have hE' : E' = ∅ := subset_empty_iff.1 (hE'B.trans (by simp [ball_eq_empty.2 (not_lt.1 hr₀)]))
     exact ⟨∅, by simp [hE']⟩
-
-omit [PseudoMetricSpace X] in
-/-- Level-shift measure comparison on an arbitrary finite-measure set `s`: for a complete normed
-space `F`, an a.e. strongly measurable `f` on `s` with `⨍⁻ z in s, ‖f z - c₀‖ₑ ∂μ ≤ β`, and a
-set `E'` whose intersection `E' ∩ s` lies in the strict superlevel set
-`{z | α + β < ‖f z - c₀‖ₑ}`, we have
-`μ (E' ∩ s) ≤ μ {z ∈ s | α < ‖f z - ⨍ w in s, f w ∂μ‖ₑ}`. -/
-theorem measure_inter_le_measure_setOf_lt_enorm_sub_setAverage [CompleteSpace F]
-    {s : Set X} (hs : μ s ≠ ∞) {f : X → F} (hf : AEStronglyMeasurable f (μ.restrict s))
-    {α β : ℝ≥0∞} {c₀ : F} {E' : Set X} (hE' : ∀ z ∈ E' ∩ s, α + β < ‖f z - c₀‖ₑ)
-    (hle : ⨍⁻ z in s, ‖f z - c₀‖ₑ ∂μ ≤ β) :
-    μ (E' ∩ s) ≤ μ {z ∈ s | α < ‖f z - ⨍ w in s, f w ∂μ‖ₑ} := by
-  rcases eq_or_ne (μ s) 0 with h0 | hpos
-  · exact (measure_mono inter_subset_right).trans (by simp [h0])
-  have hdrift : ‖(⨍ w in s, f w ∂μ) - c₀‖ₑ ≤ β :=
-    (enorm_setAverage_sub_le_setLAverage hf hpos hs c₀).trans hle
-  exact measure_mono fun z hz ↦
-    ⟨hz.2, lt_of_add_lt_add_right <| (hE' z hz).trans_le <|
-      (eNorm_sub_le_eNorm_sub_add_eNorm_sub (f z) (⨍ w in s, f w ∂μ) c₀).trans
-        (add_le_add_right hdrift _)⟩
 
 end TauCeti
