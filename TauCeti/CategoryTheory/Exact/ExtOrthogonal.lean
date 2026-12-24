@@ -383,10 +383,8 @@ variable {P} in
 last term in degree `n + 1` implies left orthogonality of the first term in degree `n`. -/
 theorem extLeftOrthogonal_prop_X₁_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
     {n : ℕ} (h₂ : P.extLeftOrthogonal n S.X₂) (h₃ : P.extLeftOrthogonal (n + 1) S.X₃) :
-    P.extLeftOrthogonal n S.X₁ := by
-  intro Y hY x
-  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₁ hS Y x (Nat.one_add n) (h₃ hY _)
-  rw [h₂ hY y, Ext.comp_zero]
+    P.extLeftOrthogonal n S.X₁ :=
+  fun _ hY ↦ hS.ext_X₁_eq_zero (h₂ hY) (h₃ hY)
 
 variable {P} in
 /-- In a short exact sequence, right orthogonality of the middle term in degree `n` and of the
