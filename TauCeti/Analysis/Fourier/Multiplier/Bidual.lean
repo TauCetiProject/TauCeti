@@ -16,7 +16,7 @@ import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 The optimal multiplier norms of an operator-norm Bochner measurable symbol and its reflected
 Banach adjoint coincide at conjugate finite exponents. This includes infinite multiplier norms
 and requires neither reflexivity nor the Radon–Nikodým property. In particular it identifies
-the scalar multiplier norms on a Banach space and its dual.
+the scalar multiplier norms on a Banach space and its dual, for every scalar symbol.
 
 The full-core adjoint estimate is `eLpNorm_fourierInv_precomp_le`. For the reverse inequality,
 the multiplier associated with the second adjoint restricts to the original multiplier on the
@@ -27,7 +27,7 @@ independently of duality, at every exponent.
 
 Consequently, if `Y` embeds isometrically into the strong dual of `X`, the scalar multiplier norm
 of a symbol on `Y` at the conjugate exponent is at most its norm on `X`
-(`TauCeti.fourierMultiplierNorm_smul_id_le_of_linearIsometry_strongDual`).
+(`LinearIsometry.fourierMultiplierNorm_smul_id_le_of_strongDual`).
 
 ## References
 
@@ -124,47 +124,56 @@ theorem fourierMultiplierNorm_precomp [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.Holde
       ((fourierMultiplierBound_precomp_iff hm hp hq).mp h).norm_le
 
 /-- A scalar symbol has the same optimal multiplier norm on a complex Banach space at `p`
-and on its strong dual at the conjugate finite exponent `q`. -/
-theorem fourierMultiplierNorm_scalar_dual [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
-    {s : V → ℂ} (hs : AEStronglyMeasurable s) (hp : p ≠ ∞) (hq : q ≠ ∞) :
+and on its strong dual at the conjugate finite exponent `q`. No measurability of the symbol is
+assumed: without it both norms are infinite on a nonzero space, and both vanish on the zero
+space. -/
+theorem fourierMultiplierNorm_scalar_dual [q.HolderConjugate p] (s : V → ℂ) (hp : p ≠ ∞)
+    (hq : q ≠ ∞) :
     fourierMultiplierNorm q (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ X)) =
-      fourierMultiplierNorm p (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X) := by
-  have hm := hs.smul_const (ContinuousLinearMap.id ℂ X)
-  have hadj : (fun ξ ↦ (ContinuousLinearMap.precomp ℂ
-      (s (-ξ) • ContinuousLinearMap.id ℂ X) : StrongDual ℂ X →L[ℂ] StrongDual ℂ X)) =
-      fun ξ ↦ s (-ξ) • ContinuousLinearMap.id ℂ (StrongDual ℂ X) := by
-    ext ξ φ x
-    simp
-  have h := fourierMultiplierNorm_precomp hm hp hq
-  rw [hadj] at h
-  exact (fourierMultiplierNorm_comp_neg (p := q)
-    (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ X))).symm.trans h
-
-/-- **Scalar multipliers on a space embedded in a dual.** If `Y` embeds isometrically into the
-strong dual of `X`, the scalar Fourier multiplier norm of `s` on `Y` at the conjugate finite
-exponent `q` is at most its norm on `X` at `p`. -/
-theorem fourierMultiplierNorm_smul_id_le_of_linearIsometry_strongDual [q.HolderConjugate p]
-    (J : Y →ₗᵢ[ℂ] StrongDual ℂ X) (s : V → ℂ) (hp : p ≠ ∞) (hq : q ≠ ∞) :
-    fourierMultiplierNorm q (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ Y) ≤
       fourierMultiplierNorm p (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X) := by
   have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
   rcases subsingleton_or_nontrivial X with hX | hX
-  · -- On the zero space the dual and `Y` are zero, so the symbol on `Y` vanishes.
-    have : Subsingleton Y := J.injective.subsingleton
-    have h0 : (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ Y) = 0 := Subsingleton.elim _ _
-    rw [h0, fourierMultiplierNorm_zero]
-    exact zero_le
-  rcases eq_top_or_lt_top (fourierMultiplierNorm p
-    (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X)) with htop | hlt
-  · rw [htop]
-    exact le_top
-  -- A finite norm on a nonzero fibre forces the scalar symbol to be measurable.
-  obtain ⟨C, hC⟩ := fourierMultiplierNorm_ne_top_iff.mp hlt.ne
-  have hs : AEStronglyMeasurable s := by
-    simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
-      mul_one] using (isFourierSymbol_iff.mp (hC.isFourierSymbol.smul_id (Y := ℂ))).2 1
-  exact (fourierMultiplierNorm_smul_id_le_of_linearIsometry J s).trans
-    (fourierMultiplierNorm_scalar_dual hs hp hq).le
+  · -- On the zero space both symbols vanish.
+    have h0 : (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X) = 0 := Subsingleton.elim _ _
+    have h0' : (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ X)) = 0 := by
+      ext ξ φ x
+      simp [Subsingleton.elim x 0]
+    rw [h0, h0', fourierMultiplierNorm_zero, fourierMultiplierNorm_zero]
+  by_cases hs : AEStronglyMeasurable s
+  · have hm := hs.smul_const (ContinuousLinearMap.id ℂ X)
+    have hadj : (fun ξ ↦ (ContinuousLinearMap.precomp ℂ
+        (s (-ξ) • ContinuousLinearMap.id ℂ X) : StrongDual ℂ X →L[ℂ] StrongDual ℂ X)) =
+        fun ξ ↦ s (-ξ) • ContinuousLinearMap.id ℂ (StrongDual ℂ X) := by
+      ext ξ φ x
+      simp
+    have h := fourierMultiplierNorm_precomp hm hp hq
+    rw [hadj] at h
+    exact (fourierMultiplierNorm_comp_neg (p := q)
+      (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ X))).symm.trans h
+  -- A finite norm on a nonzero fibre would force `s` to be measurable.
+  have hns (h : IsFourierSymbol volume (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ ℂ)) : False :=
+    hs (by simpa only [FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply,
+      smul_eq_mul, mul_one] using (isFourierSymbol_iff.mp h).2 1)
+  have htop : fourierMultiplierNorm p (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X) = ∞ := by
+    by_contra h
+    obtain ⟨C, hC⟩ := fourierMultiplierNorm_ne_top_iff.mp h
+    exact hns hC.isFourierSymbol.smul_id
+  have htop' : fourierMultiplierNorm q
+      (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ (StrongDual ℂ X)) = ∞ := by
+    by_contra h
+    obtain ⟨C, hC⟩ := fourierMultiplierNorm_ne_top_iff.mp h
+    exact hns hC.isFourierSymbol.smul_id
+  rw [htop, htop']
+
+/-- **Scalar multipliers on a space embedded in a dual.** If `Y` embeds isometrically into the
+strong dual of `X`, the scalar Fourier multiplier norm of `s` on `Y` at the conjugate finite
+exponent `q` is at most its norm on `X` at `p`. -/
+theorem _root_.LinearIsometry.fourierMultiplierNorm_smul_id_le_of_strongDual
+    [q.HolderConjugate p] (J : Y →ₗᵢ[ℂ] StrongDual ℂ X) (s : V → ℂ) (hp : p ≠ ∞)
+    (hq : q ≠ ∞) :
+    fourierMultiplierNorm q (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ Y) ≤
+      fourierMultiplierNorm p (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X) :=
+  (J.fourierMultiplierNorm_smul_id_le s).trans (fourierMultiplierNorm_scalar_dual s hp hq).le
 
 end TauCeti

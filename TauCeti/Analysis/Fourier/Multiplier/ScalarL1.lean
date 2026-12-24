@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.Norm
 public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.MeasureTheory.Function.L1Space.TensorExtension
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+import TauCeti.Analysis.Fourier.Multiplier.Embedding
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -117,26 +118,12 @@ theorem FourierMultiplierBound.scalar_of_bochner [Nontrivial X]
     (h : FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) C) :
     FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ ℂ) C := by
   obtain ⟨x, hx⟩ := exists_norm_eq X (zero_le_one : (0 : ℝ) ≤ 1)
-  have hsym := h.isFourierSymbol.smul_id (Y := ℂ)
-  have hinv (a : V → ℂ) (ha : Integrable a) :
-      𝓕⁻ (fun ξ ↦ a ξ • x) = fun z ↦ 𝓕⁻ a z • x :=
-    funext ((ContinuousLinearMap.toSpanSingleton ℂ x).fourierInv_comp ha)
-  have hxn : ‖x‖ₑ = 1 := by
-    rw [← ofReal_norm, hx, ENNReal.ofReal_one]
-  refine ⟨hsym, fun {a} ha hap ↦ ?_⟩
-  have hma := hsym.integrable_apply ha
-  have hamp : MemLp (𝓕⁻ (fun ξ ↦ a ξ • x)) p volume := by
-    rw [hinv a ha]
-    exact (ContinuousLinearMap.toSpanSingleton ℂ x).comp_memLp' hap
-  obtain ⟨hout, hle⟩ := h.memLp_and_eLpNorm_le (ha.smul_const x) hamp
-  have heq : (fun ξ ↦ (m ξ • ContinuousLinearMap.id ℂ X) (a ξ • x)) =
-      fun ξ ↦ ((m ξ • ContinuousLinearMap.id ℂ ℂ) (a ξ)) • x := by
-    ext ξ
-    simp [smul_smul, mul_comm]
-  rw [heq, hinv _ hma] at hout hle
-  rw [hinv a ha, eLpNorm_smul_const, eLpNorm_smul_const, hxn, mul_one, mul_one] at hle
-  exact ⟨hout.congr_norm hma.continuous_fourierInv.aestronglyMeasurable
-    (.of_forall fun z ↦ by simp [norm_smul, hx]), hle⟩
+  let J := LinearIsometry.toSpanSingleton ℂ X hx
+  refine (h.of_comp_eq_linearIsometry_comp J.toContinuousLinearMap J
+    (.of_forall fun ξ ↦ ?_)).mono ?_
+  · ext
+    simp [J]
+  · exact mul_le_of_le_one_right C.coe_nonneg (mod_cast J.norm_toContinuousLinearMap_le)
 
 /-- A scalar symbol has exactly the same admissible L¹ multiplier bounds on every
 nonzero complex Banach fibre as on the scalars. -/

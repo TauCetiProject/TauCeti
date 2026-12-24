@@ -12,8 +12,8 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 # Fourier multiplier bounds on isometrically embedded fibres
 
 A Fourier multiplier bound is unchanged when the symbol is postcomposed with a linear isometry
-of the target fibre (`TauCeti.fourierMultiplierBound_linearIsometry_comp_iff`), and so is the
-multiplier norm (`TauCeti.fourierMultiplierNorm_linearIsometry_comp`): the inverse Fourier
+of the target fibre (`LinearIsometry.fourierMultiplierBound_comp_iff`), and so is the
+multiplier norm (`LinearIsometry.fourierMultiplierNorm_comp`): the inverse Fourier
 transform commutes with the isometry, which preserves the `Lᵖ` seminorm and membership in `Lᵖ`.
 
 Consequently a bound on larger fibres restricts to the original fibres along maps that intertwine
@@ -25,7 +25,7 @@ biduals intertwine a symbol with its second Banach adjoint.
 
 For a scalar symbol `s`, every linear isometry `X → X'` intertwines `s • id_X` and `s • id_X'`,
 so the scalar multiplier norm on a fibre is at most its norm on any space containing that fibre
-isometrically (`TauCeti.fourierMultiplierNorm_smul_id_le_of_linearIsometry`). Combined with the
+isometrically (`LinearIsometry.fourierMultiplierNorm_smul_id_le`). Combined with the
 duality of scalar multiplier norms in `TauCeti.Analysis.Fourier.Multiplier.Bidual`, this bounds
 the scalar multiplier norm on a space embedded isometrically in a dual space `X⋆`, at the
 conjugate exponent, by the norm on `X`.
@@ -56,7 +56,7 @@ variable {V X Y X' Y' : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 /-- Postcomposing a symbol with a linear isometry of the target fibre does not change its
 admissible Fourier multiplier bounds. -/
 @[simp]
-theorem fourierMultiplierBound_linearIsometry_comp_iff (J : Y →ₗᵢ[ℂ] Y') :
+theorem _root_.LinearIsometry.fourierMultiplierBound_comp_iff (J : Y →ₗᵢ[ℂ] Y') :
     FourierMultiplierBound p (fun ξ ↦ J.toContinuousLinearMap.comp (m ξ)) C ↔
       FourierMultiplierBound p m C := by
   constructor
@@ -82,13 +82,14 @@ theorem fourierMultiplierBound_linearIsometry_comp_iff (J : Y →ₗᵢ[ℂ] Y')
 
 /-- Postcomposing a symbol with a linear isometry of the target fibre does not change its
 Fourier multiplier norm. -/
-theorem fourierMultiplierNorm_linearIsometry_comp (J : Y →ₗᵢ[ℂ] Y') (m : V → X →L[ℂ] Y) :
+@[simp]
+theorem _root_.LinearIsometry.fourierMultiplierNorm_comp (J : Y →ₗᵢ[ℂ] Y') (m : V → X →L[ℂ] Y) :
     fourierMultiplierNorm p (fun ξ ↦ J.toContinuousLinearMap.comp (m ξ)) =
       fourierMultiplierNorm p m := by
   refine le_antisymm (le_fourierMultiplierNorm_iff.mpr fun C h ↦ ?_)
     (le_fourierMultiplierNorm_iff.mpr fun C h ↦ ?_)
-  · exact ((fourierMultiplierBound_linearIsometry_comp_iff J).mpr h).norm_le
-  · exact ((fourierMultiplierBound_linearIsometry_comp_iff J).mp h).norm_le
+  · exact (J.fourierMultiplierBound_comp_iff.mpr h).norm_le
+  · exact (J.fourierMultiplierBound_comp_iff.mp h).norm_le
 
 /-- **Restriction to embedded fibres.** Let `J_X : X → X'` be bounded and `J_Y : Y → Y'` a
 linear isometry such that `n ξ ∘ J_X = J_Y ∘ m ξ` for almost every `ξ`. A Fourier multiplier
@@ -97,12 +98,12 @@ theorem FourierMultiplierBound.of_comp_eq_linearIsometry_comp {n : V → X' →L
     (h : FourierMultiplierBound p n C) (JX : X →L[ℂ] X') (JY : Y →ₗᵢ[ℂ] Y')
     (hnm : ∀ᵐ ξ, (n ξ).comp JX = JY.toContinuousLinearMap.comp (m ξ)) :
     FourierMultiplierBound p m (C * ‖JX‖₊) :=
-  (fourierMultiplierBound_linearIsometry_comp_iff JY).mp
+  JY.fourierMultiplierBound_comp_iff.mp
     ((h.comp (JX.fourierMultiplierBound_const (V := V))).congr hnm)
 
 /-- **Scalar multipliers on an isometrically embedded fibre.** The scalar Fourier multiplier
 norm of `s` on `X` is at most its norm on any space `X'` containing `X` isometrically. -/
-theorem fourierMultiplierNorm_smul_id_le_of_linearIsometry (J : X →ₗᵢ[ℂ] X') (s : V → ℂ) :
+theorem _root_.LinearIsometry.fourierMultiplierNorm_smul_id_le (J : X →ₗᵢ[ℂ] X') (s : V → ℂ) :
     fourierMultiplierNorm p (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X) ≤
       fourierMultiplierNorm p (fun ξ ↦ s ξ • ContinuousLinearMap.id ℂ X') := by
   refine le_fourierMultiplierNorm_iff.mpr fun C h ↦ ?_
