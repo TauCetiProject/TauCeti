@@ -35,7 +35,8 @@ bilinear in `(Ψ, v)`, since the lift, the naming of operators and the real inse
   `v(0) Ψ(0) vac`.
 * `TauCeti.WeilData.modDatum_add_left`, `TauCeti.WeilData.modDatum_smul_left`,
   `TauCeti.WeilData.modDatum_add_right`, `TauCeti.WeilData.modDatum_smul_right`: the datum modulo
-  `𝔪` is complex bilinear in `(Ψ, v)`.
+  `𝔪` is complex bilinear in `(Ψ, v)`, and `TauCeti.WeilData.modDatum_eq_sum_single`: it is the
+  combination of the data of the point masses with the values of `Ψ` as coefficients.
 * `TauCeti.WeilData.modDatum_zero_left`, `TauCeti.WeilData.modDatum_zero_right`: the datum
   modulo `𝔪` vanishes when `Ψ` or `v` does.
 
@@ -145,6 +146,20 @@ theorem modDatum_smul_left (c : ℂ)
     W.modDatum h𝔪 (c • Ψ) v = c • W.modDatum h𝔪 Ψ v := by
   -- `Ψ ↦ lift Ψ` is linear, and so are the naming of operators and the real insertion.
   simp only [modDatum_def, map_smul, _root_.smul_apply]
+
+/-- The datum modulo `𝔪` of `Ψ` is the combination `∑_a Ψ(a) · modDatum (δ_a) v` of the data of
+the point masses `δ_a`, by linearity in `Ψ`. -/
+theorem modDatum_eq_sum_single
+    [Fintype (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)]
+    [DecidableEq (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)]
+    (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
+    W.modDatum h𝔪 Ψ v = ∑ a, Ψ a • W.modDatum h𝔪 (Pi.single a 1) v := by
+  have hΨ : Ψ = ∑ a, Ψ a • Pi.single a 1 := by
+    ext b
+    simp [Finset.sum_apply, Pi.single_apply]
+  conv_lhs => rw [hΨ]
+  simp only [modDatum_def, map_sum, map_smul, _root_.sum_apply, _root_.smul_apply]
 
 /-- The datum modulo `𝔪` is additive in the Fock vector. -/
 theorem modDatum_add_right (Ψ : (ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
