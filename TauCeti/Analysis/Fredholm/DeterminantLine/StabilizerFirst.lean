@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Gluing
 import TauCeti.LinearAlgebra.Determinant.Surjective
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
@@ -166,10 +167,9 @@ theorem coe_detLineStabilizerFirstEquiv_tmul_detLineEquivOfSurjective_symm
   have hexp : finrank 𝕜 Λ * (finrank 𝕜 D₁.ker + finrank 𝕜 (F ⧸ D₁.range)) =
       finrank 𝕜 Λ * finrank 𝕜 D₁.ker := by simp [hcoker]
   rw [hsign, hexp, Submodule.coe_smul, hβ, ← ExteriorAlgebra.ιMulti_mul_ιMulti,
-    ExteriorAlgebra.ιMulti_mul_ιMulti_anticomm, ← ExteriorAlgebra.ιMulti_mul_ιMulti, hs,
-    Units.smul_def, ← Int.cast_smul_eq_zsmul 𝕜, smul_smul, Units.val_pow_eq_pow_val,
-    Units.val_neg, Units.val_one, Int.cast_pow, Int.cast_neg, Int.cast_one, ← mul_pow,
-    neg_one_mul, neg_neg, one_pow, one_smul]
+    TauCeti.ExteriorAlgebra.ιMulti_mul_ιMulti_eq_neg_one_pow_smul,
+    ExteriorAlgebra.ιMulti_mul_ιMulti, hs, smul_smul, ← mul_pow]
+  simp
 
 end Stabilization
 

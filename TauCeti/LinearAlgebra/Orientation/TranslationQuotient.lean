@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Orientation.Transverse
-import TauCeti.Data.Fin.SuccAbove
 import TauCeti.LinearAlgebra.Basis.Exact
+import TauCeti.LinearAlgebra.Dimension.RankNullity
 import TauCeti.LinearAlgebra.Ray
 
 /-!
@@ -58,10 +58,13 @@ different speeds, and any outward combination of the translations may be used.
 ## Main results
 
 * `Orientation.lineExtension_basis_orientation`: its value on bases.
+* `Orientation.existsUnique_lineExtension_eq`: an orientation of `V` is `[v][W]` for a unique
+  orientation of `W`; this is how a quotient by a translation is oriented.
+* `Orientation.lineExtension_eq_units_smul`: rescaling `v` by `u` multiplies `[v][W]` by the sign
+  of `u`.
+* `Orientation.map_lineExtension`: naturality under isomorphisms.
 * `Orientation.transverse_lineExtension`: with `v` as the first vector, `[v][W]` induces on a
   complementary hyperplane the orientation of `W`.
-* `LinearMap.ker_eq_span_singleton_of_apply_eq_prodMk`: the line `K ν` is the kernel of
-  `Q → Q₁ × Q₂`.
 * `Orientation.lineExtension_lineExtension_prod`: the comparison of `[g (γ a, δ b)][ν][Q₁][Q₂]`
   with `[A][B]`.
 * `Orientation.transverse_eq_smul_map_prod_of_lineExtension_eq`: the sign `(-1) ^ dim A` of the
@@ -78,47 +81,6 @@ public section
 noncomputable section
 
 open Module
-
-namespace LinearMap
-
-/-- Let `π₁ : A → Q₁` and `π₂ : B → Q₂` have kernels spanned by `a` and `b`, and let
-`g : A × B ≃ P`. If `q : P → Q` is the quotient by the line of `g (γ a, δ b)`, then the map
-`p : Q → Q₁ × Q₂` induced by `π₁` and `π₂` has as kernel the line spanned by the class of
-`g (α a, β b)`, for any `(α, β)` that is not proportional to `(γ, δ)`. -/
-theorem ker_eq_span_singleton_of_apply_eq_prodMk {K A B P Q Q₁ Q₂ : Type*} [Field K]
-    [AddCommGroup A] [Module K A] [AddCommGroup B] [Module K B] [AddCommGroup P] [Module K P]
-    [AddCommGroup Q] [Module K Q] [AddCommGroup Q₁] [Module K Q₁] [AddCommGroup Q₂] [Module K Q₂]
-    {π₁ : A →ₗ[K] Q₁} {π₂ : B →ₗ[K] Q₂} {a : A} {b : B} {α β γ δ : K}
-    (hker₁ : ker π₁ = K ∙ a) (hker₂ : ker π₂ = K ∙ b)
-    (g : (A × B) ≃ₗ[K] P) {q : P →ₗ[K] Q} {p : Q →ₗ[K] Q₁ × Q₂}
-    (hpq : ∀ x, p (q (g x)) = (π₁ x.1, π₂ x.2)) (hq : ker q = K ∙ g (γ • a, δ • b))
-    (hqs : Function.Surjective q) (h : β * γ ≠ α * δ) :
-    ker p = K ∙ q (g (α • a, β • b)) := by
-  have hq₀ : q (g (γ • a, δ • b)) = 0 :=
-    mem_ker.1 (hq ▸ Submodule.mem_span_singleton_self _)
-  have ha : π₁ a = 0 := mem_ker.1 (hker₁ ▸ Submodule.mem_span_singleton_self _)
-  have hb : π₂ b = 0 := mem_ker.1 (hker₂ ▸ Submodule.mem_span_singleton_self _)
-  refine le_antisymm (fun y hy ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2 ?_)
-  · obtain ⟨z, rfl⟩ := hqs y
-    obtain ⟨⟨x₁, x₂⟩, rfl⟩ := g.surjective z
-    rw [mem_ker, hpq, Prod.mk_eq_zero, ← mem_ker, ← mem_ker, hker₁,
-      hker₂, Submodule.mem_span_singleton, Submodule.mem_span_singleton] at hy
-    obtain ⟨⟨c, rfl⟩, d, rfl⟩ := hy
-    -- Solve `(c, d) = r (α, β) + s (γ, δ)` by Cramer's rule.
-    have hΔ : α * δ - β * γ ≠ 0 := sub_ne_zero.2 h.symm
-    refine Submodule.mem_span_singleton.2 ⟨(c * δ - d * γ) / (α * δ - β * γ), ?_⟩
-    have hcd : ((c • a, d • b) : A × B) =
-        ((c * δ - d * γ) / (α * δ - β * γ)) • (α • a, β • b) +
-          ((α * d - β * c) / (α * δ - β * γ)) • (γ • a, δ • b) := by
-      simp only [Prod.smul_mk, Prod.mk_add_mk, smul_smul, ← add_smul]
-      congr 2 <;>
-      · rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff hΔ]
-        ring
-    rw [hcd, map_add, map_add, map_smul, map_smul, map_smul, map_smul, hq₀, smul_zero, add_zero]
-  · rw [mem_ker, hpq]
-    simp [ha, hb]
-
-end LinearMap
 
 namespace Orientation
 
@@ -144,6 +106,15 @@ def lineExtension (hv : v ≠ 0) (hker : LinearMap.ker π = K ∙ v) (hπ : Func
 variable (hv : v ≠ 0) (hker : LinearMap.ker π = K ∙ v) (hπ : Function.Surjective π)
   (hW : finrank K W = n)
 
+/-- The orientation `[v][W]` is the subspace-first orientation `Orientation.shortExact` of the
+sequence `0 → K → V → W → 0` with first map `c ↦ c • v`, with its index type `Fin (1 + n)` recast
+as `Fin (n + 1)`. -/
+theorem lineExtension_def (hf : Function.Injective (LinearMap.toSpanSingleton K V v))
+    (hfg : Function.Exact (LinearMap.toSpanSingleton K V v) π) (o : Orientation K W (Fin n)) :
+    lineExtension hv hker hπ o hW = reindex K V (finCongr (Nat.add_comm 1 n))
+      (shortExact hf hfg hπ (Basis.singleton (Fin 1) K).orientation o (finrank_self K) hW) := by
+  rw [lineExtension]
+
 /-- A basis `v, v₁, …, vₙ` of `V` whose last `n` vectors lift a basis `e` of `W` has the
 orientation `[v][W]` built from the orientation of `e`. -/
 theorem lineExtension_basis_orientation (e : Basis (Fin n) K W) (B : Basis (Fin (n + 1)) K V)
@@ -158,25 +129,6 @@ theorem lineExtension_basis_orientation (e : Basis (Fin n) K W) (B : Basis (Fin 
     ← Basis.orientation_reindex]
   congr 1
   exact Basis.eq_of_apply_eq fun i ↦ by simp
-
-omit [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K W] in
-include hv hker in
-/-- Lifts of a basis of `W`, preceded by the vector spanning the kernel, form a basis of `V`. -/
-private theorem exists_basis_coe_eq_cons (e : Basis (Fin n) K W) (s : Fin n → V)
-    (hs : ∀ i, π (s i) = e i) : ∃ B : Basis (Fin (n + 1)) K V, ⇑B = Fin.cons v s := by
-  have hf := LinearMap.ker_eq_bot.1 (LinearMap.ker_toSpanSingleton K hv)
-  have hfg : Function.Exact (LinearMap.toSpanSingleton K V v) π :=
-    LinearMap.exact_iff.2 (hker.trans (LinearMap.range_toSpanSingleton v).symm)
-  refine ⟨((Basis.ofExactLift hf hfg (Basis.singleton (Fin 1) K) e s hs).reindex
-    finSumFinEquiv).reindex (finCongr (Nat.add_comm 1 n)), ?_⟩
-  have h₀ : (finCongr (Nat.add_comm 1 n)).symm 0 = Fin.castAdd n (0 : Fin 1) := Fin.ext (by simp)
-  have h₁ (i : Fin n) : (finCongr (Nat.add_comm 1 n)).symm i.succ = Fin.natAdd 1 i :=
-    Fin.ext (by simp [Nat.add_comm])
-  rw [Basis.coe_reindex, Basis.coe_reindex_ofExactLift]
-  funext i
-  induction i using Fin.cases with
-  | zero => rw [Function.comp_apply, h₀, Fin.append_left]; simp
-  | succ i => rw [Function.comp_apply, h₁, Fin.append_right, Fin.cons_succ]
 
 /-- Reversing the orientation of the quotient reverses the orientation `[v][W]`. -/
 @[simp]
@@ -196,6 +148,73 @@ theorem lineExtension_inj {o o' : Orientation K W (Fin n)} :
     lineExtension hv hker hπ o hW = lineExtension hv hker hπ o' hW ↔ o = o' := by
   rw [lineExtension, lineExtension, (reindex K V (finCongr (Nat.add_comm 1 n))).injective.eq_iff,
     shortExact_inj_right]
+
+/-- Every orientation of `V` is `[v][W]` for a unique orientation of the quotient `W`. -/
+theorem existsUnique_lineExtension_eq (o : Orientation K V (Fin (n + 1))) :
+    ∃! o' : Orientation K W (Fin n), lineExtension hv hker hπ o' hW = o := by
+  refine existsUnique_of_exists_of_unique ?_ fun _ _ h h' ↦
+    (lineExtension_inj hv hker hπ hW).1 (h.trans h'.symm)
+  set e := finBasisOfFinrankEq K W hW
+  choose s hs using fun i ↦ hπ (e i)
+  obtain ⟨B, hB⟩ := Basis.exists_coe_eq_cons_lift hv hker e s hs
+  have key := lineExtension_basis_orientation hv hker hπ hW e B (by simp [hB]) (by simp [hB, hs])
+  rcases B.orientation_eq_or_eq_neg o with rfl | rfl
+  · exact ⟨_, key⟩
+  · exact ⟨-e.orientation, by rw [lineExtension_neg, key]⟩
+
+/-- Replacing the vector `v` by `w = u • v` scales the orientation `[v][W]` by the unit `u`, that
+is, by the sign of `u`. -/
+theorem lineExtension_eq_units_smul {w : V} (hw : w ≠ 0) (hker' : LinearMap.ker π = K ∙ w)
+    (u : Kˣ) (hwv : w = u • v) (o : Orientation K W (Fin n)) :
+    lineExtension hw hker' hπ o hW = u • lineExtension hv hker hπ o hW := by
+  have key (e : Basis (Fin n) K W) : lineExtension hw hker' hπ e.orientation hW =
+      u • lineExtension hv hker hπ e.orientation hW := by
+    choose s hs using fun i ↦ hπ (e i)
+    obtain ⟨B, hB⟩ := Basis.exists_coe_eq_cons_lift hv hker e s hs
+    rw [lineExtension_basis_orientation hv hker hπ hW e B (by simp [hB]) (by simp [hB, hs]),
+      lineExtension_basis_orientation hw hker' hπ hW e (B.unitsSMul (Fin.cons u 1))
+        (by simp [Basis.unitsSMul_apply, hB, hwv]) (by simp [Basis.unitsSMul_apply, hB, hs]),
+      Basis.orientation_unitsSMul, Fin.prod_univ_succ]
+    simp
+  rcases (finBasisOfFinrankEq K W hW).orientation_eq_or_eq_neg o with rfl | rfl
+  · exact key _
+  · rw [lineExtension_neg, lineExtension_neg, key, Module.Ray.units_smul_neg]
+
+/-- Reversing the vector `v` reverses the orientation `[v][W]`. -/
+@[simp]
+theorem lineExtension_neg_vector (hv' : -v ≠ 0) (hker' : LinearMap.ker π = K ∙ (-v))
+    (o : Orientation K W (Fin n)) :
+    lineExtension hv' hker' hπ o hW = -lineExtension (neg_ne_zero.1 hv')
+      (hker'.trans (by rw [← Set.neg_singleton, Submodule.span_neg])) hπ o hW := by
+  rw [lineExtension_eq_units_smul (neg_ne_zero.1 hv')
+    (hker'.trans (by rw [← Set.neg_singleton, Submodule.span_neg])) hπ hW hv' hker' (-1)
+    (by simp) o]
+  simp
+
+/-- Rescaling the vector `v` by a positive scalar does not change the orientation `[v][W]`. -/
+@[simp]
+theorem lineExtension_smul_vector_of_pos {c : K} (hc : 0 < c) (hv' : c • v ≠ 0)
+    (hker' : LinearMap.ker π = K ∙ (c • v)) (o : Orientation K W (Fin n)) :
+    lineExtension hv' hker' hπ o hW = lineExtension (right_ne_zero_of_smul hv')
+      (hker'.trans (Submodule.span_singleton_smul_eq hc.ne'.isUnit v)) hπ o hW := by
+  rw [lineExtension_eq_units_smul _ _ hπ hW hv' hker' (Units.mk0 c hc.ne') rfl o]
+  exact Module.Ray.units_smul_of_pos _ hc _
+
+/-- The orientation `[v][W]` is natural for isomorphisms: if `eV : V ≃ V'` and `eW : W ≃ W'`
+commute with the surjections `π` and `π'`, then `eV` carries `[v][W]` to `[eV v][W']`, with `W'`
+oriented through `eW`. -/
+theorem map_lineExtension {V' W' : Type*} [AddCommGroup V'] [Module K V'] [AddCommGroup W']
+    [Module K W'] [FiniteDimensional K W'] {π' : V' →ₗ[K] W'} (eV : V ≃ₗ[K] V') (eW : W ≃ₗ[K] W')
+    (hv' : eV v ≠ 0) (hker' : LinearMap.ker π' = K ∙ eV v) (hπ' : Function.Surjective π')
+    (h : π' ∘ₗ eV = eW ∘ₗ π) (o : Orientation K W (Fin n)) :
+    map (Fin (n + 1)) eV (lineExtension hv hker hπ o hW) =
+      lineExtension hv' hker' hπ' (map (Fin n) eW o) (eW.finrank_eq.symm.trans hW) := by
+  rw [lineExtension, lineExtension, Orientation.map_reindex,
+    map_shortExact _ _ hπ _ _
+      (LinearMap.ker_eq_bot.1 (LinearMap.ker_toSpanSingleton K hv'))
+      (LinearMap.exact_iff.2 (hker'.trans (LinearMap.range_toSpanSingleton _).symm)) hπ'
+      (LinearEquiv.refl K K) eV eW (by ext; simp) h]
+  simp
 
 /-- **The hyperplane transverse to the vector.** Let `H` be a hyperplane of `V` not containing `v`.
 Then `π` restricts to an isomorphism `e : H ≃ W`, and the orientation of `H` induced by `[v][W]`
@@ -221,77 +240,6 @@ end LineExtension
 
 section Broken
 
-/-- The concatenation of `x, s` and `y, t` is obtained from `x, s, t` by inserting `y` at position
-`m + 1`. -/
-private theorem cons_append_cons_comp_cast {X : Type*} {m n : ℕ} (x y : X) (s : Fin m → X)
-    (t : Fin n → X) :
-    (Fin.append (Fin.cons x s : Fin (m + 1) → X) (Fin.cons y t : Fin (n + 1) → X)) ∘
-        (finCongr (show m + 1 + (n + 1) = m + n + 1 + 1 by omega)).symm =
-      (⟨m + 1, by omega⟩ : Fin (m + n + 1 + 1)).insertNth y (Fin.cons x (Fin.append s t)) := by
-  set e := (finCongr (show m + 1 + (n + 1) = m + n + 1 + 1 by omega)).symm
-  set i₀ : Fin (m + n + 1 + 1) := ⟨m + 1, by omega⟩
-  rw [Fin.eq_insertNth_iff]
-  refine ⟨?_, funext fun i ↦ ?_⟩
-  · have h : e i₀ = Fin.natAdd (m + 1) 0 := Fin.ext (by simp [e, i₀])
-    rw [Function.comp_apply, h, Fin.append_right, Fin.cons_zero]
-  rw [Fin.removeNth, Function.comp_apply]
-  induction i using Fin.cases with
-  | zero =>
-    have h : e (i₀.succAbove 0) = Fin.castAdd (n + 1) 0 :=
-      Fin.ext (by simp [e, i₀, Fin.succAbove, Fin.lt_def])
-    rw [h, Fin.append_left, Fin.cons_zero, Fin.cons_zero]
-  | succ i =>
-    induction i using Fin.addCases with
-    | left i =>
-      have h : e (i₀.succAbove (Fin.castAdd n i).succ) = Fin.castAdd (n + 1) i.succ :=
-        Fin.ext (by simp [e, i₀, Fin.succAbove, Fin.lt_def])
-      rw [h, Fin.append_left, Fin.cons_succ, Fin.cons_succ, Fin.append_left]
-    | right j =>
-      have h : e (i₀.succAbove (Fin.natAdd m j).succ) = Fin.natAdd (m + 1) j.succ :=
-        Fin.ext (by simp [e, i₀, Fin.succAbove, Fin.lt_def]; omega)
-      rw [h, Fin.append_right, Fin.cons_succ, Fin.cons_succ, Fin.append_right]
-
-/-- Let `v₁ = γ x + δ y` and `v₂ = α x + β y` with `β * γ < α * δ`. Then replacing `y, x` by
-`v₁, v₂` at the start of a basis does not change its orientation. -/
-private theorem orientation_eq_of_cons_cons {K V : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [AddCommGroup V] [Module K V] {k : ℕ}
-    (C D : Basis (Fin (k + 2)) K V) {x y : V} {s : Fin k → V} {α β γ δ : K}
-    (hC : ⇑C = Fin.cons y (Fin.cons x s))
-    (hD : ⇑D = Fin.cons (γ • x + δ • y) (Fin.cons (α • x + β • y) s)) (h : β * γ < α * δ) :
-    C.orientation = D.orientation := by
-  have h01 : (0 : Fin (k + 2)) ≠ 1 := by simp
-  -- `D` is `C` with its first two vectors updated, so its determinant expands bilinearly.
-  have hD' : ⇑D = Function.update (Function.update C 0 (γ • C 1 + δ • C 0)) 1
-      (α • C 1 + β • C 0) := by
-    rw [hD, hC]
-    funext i
-    induction i using Fin.cases with
-    | zero => simp
-    | succ i =>
-      induction i using Fin.cases with
-      | zero => simp
-      | succ i =>
-        have h1 : i.succ.succ ≠ (1 : Fin (k + 2)) := by
-          rw [← Fin.succ_zero_eq_one]
-          exact fun h ↦ Fin.succ_ne_zero i (Fin.succ_injective _ h)
-        simp [Function.update_of_ne h1]
-  have hswap : Function.update (Function.update C 0 (C 1)) 1 (C 0) = C ∘ Equiv.swap 0 1 := by
-    rw [Equiv.comp_swap_eq_update, Function.update_comm h01]
-  have hself₀ : C.det (Function.update C 0 (C 1)) = 0 := C.det.map_update_self _ h01
-  have hself₁ : C.det (Function.update C 1 (C 0)) = 0 := C.det.map_update_self _ h01.symm
-  have hdet : C.det D = α * δ - β * γ := by
-    rw [hD', AlternatingMap.map_update_add, AlternatingMap.map_update_smul,
-      AlternatingMap.map_update_smul, Function.update_comm h01, Function.update_comm h01,
-      AlternatingMap.map_update_add, AlternatingMap.map_update_smul,
-      AlternatingMap.map_update_smul, AlternatingMap.map_update_add,
-      AlternatingMap.map_update_smul, AlternatingMap.map_update_smul]
-    simp only [Function.update_comm h01.symm, hself₀, hself₁, hswap,
-      AlternatingMap.map_swap _ _ h01, Function.update_eq_self, C.det_self]
-    simp only [smul_eq_mul]
-    ring
-  rw [C.orientation_eq_iff_det_pos, hdet, sub_pos]
-  exact h
-
 variable {K A B P Q Q₁ Q₂ : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup A] [Module K A] [AddCommGroup B] [Module K B] [AddCommGroup P] [Module K P]
   [AddCommGroup Q] [Module K Q] [AddCommGroup Q₁] [Module K Q₁] [AddCommGroup Q₂] [Module K Q₂]
@@ -312,22 +260,29 @@ private theorem exists_basis_orientation_eq_smul_map_prod (g : (A × B) ≃ₗ[K
         (Fin.append (fun i ↦ g (s i, 0)) (fun j ↦ g (0, t j)))) ∧
       C.orientation = (-1 : Kˣ) ^ (m + 1) • reindex K P (finCongr (by omega))
         (map (Fin (m + 1 + (n + 1))) g (prod BA.orientation BB.orientation hA hB)) := by
-  set R := (((BA.prod BB).reindex finSumFinEquiv).map g).reindex
-    (finCongr (show m + 1 + (n + 1) = m + n + 1 + 1 by omega))
-  set i₀ : Fin (m + n + 1 + 1) := ⟨m + 1, by omega⟩
-  have hR : ⇑R = i₀.insertNth (g (0, b)) (Fin.cons (g (a, 0))
-      (Fin.append (fun i ↦ g (s i, 0)) (fun j ↦ g (0, t j)))) := by
-    rw [← cons_append_cons_comp_cast]
+  have h : m + 1 + n + 1 = m + n + 1 + 1 := by omega
+  set i₀ : Fin (m + 1 + n + 1) := ⟨m + 1, by omega⟩
+  refine ⟨((((BA.prod BB).reindex finSumFinEquiv).reindex i₀.cycleRange).map g).reindex
+    (finCongr h), ?_, ?_⟩
+  · have ha : (fun i ↦ ((Fin.cons a s : Fin (m + 1) → A) i, (0 : B))) =
+        Fin.cons (a, 0) (fun i ↦ (s i, 0)) := by
+      funext i
+      induction i using Fin.cases <;> simp
+    rw [Basis.coe_reindex, Basis.coe_map, Basis.coe_prod_reindex_finSumFinEquiv_cycleRange, hBA,
+      hBB, ha, Fin.append_cons]
     funext i
-    simp only [R, Basis.reindex_apply, Basis.map_apply, Function.comp_apply]
-    generalize (finCongr _).symm i = j
-    induction j using Fin.addCases with
-    | left j => induction j using Fin.cases <;> simp [hBA]
-    | right j => induction j using Fin.cases <;> simp [hBB]
-  refine ⟨R.reindex i₀.cycleRange, ?_, ?_⟩
-  · rw [Basis.coe_reindex, hR, Fin.insertNth_comp_cycleRange_symm]
-  · rw [Basis.orientation_reindex_cycleRange, prod_basis_orientation, ← Basis.orientation_map,
-      ← Basis.orientation_reindex]
+    induction i using Fin.cases with
+    | zero => simp
+    | succ i =>
+      have hi : (finCongr h).symm i.succ = (Fin.cast (Nat.add_right_comm m 1 n).symm i).succ := rfl
+      rw [Function.comp_apply, hi, Function.comp_apply, Fin.cons_succ, Fin.cons_succ]
+      induction i using Fin.cases with
+      | zero => simp
+      | succ i => induction i using Fin.addCases <;> simp
+  · rw [Basis.orientation_reindex, Basis.orientation_map, Basis.orientation_reindex_cycleRange,
+      ← prod_basis_orientation _ _ hA hB, Orientation.map_units_smul, reindex_units_smul]
+    -- The index types `Fin (m + 1 + n + 1)` and `Fin (m + 1 + (n + 1))` agree by definition.
+    rfl
 
 /-- **The orientation of a quotient by translation at a breaking.** Let `A` and `B` be oriented as
 `[a][Q₁]` and `[b][Q₂]`, where `a` and `b` span the kernels of `π₁ : A → Q₁` and `π₂ : B → Q₂`, and
@@ -367,20 +322,21 @@ theorem lineExtension_lineExtension_prod
   intro e₁ e₂
   choose s hs using fun i ↦ hπ₁ (e₁ i)
   choose t ht using fun i ↦ hπ₂ (e₂ i)
-  obtain ⟨BA, hBA⟩ := exists_basis_coe_eq_cons ha hker₁ e₁ s hs
-  obtain ⟨BB, hBB⟩ := exists_basis_coe_eq_cons hb hker₂ e₂ t ht
+  obtain ⟨BA, hBA⟩ := Basis.exists_coe_eq_cons_lift ha hker₁ e₁ s hs
+  obtain ⟨BB, hBB⟩ := Basis.exists_coe_eq_cons_lift hb hker₂ e₂ t ht
   set w : Fin (m + n) → P := Fin.append (fun i ↦ g (s i, 0)) (fun j ↦ g (0, t j))
   have hxy (c d : K) : g (c • a, d • b) = c • g (a, 0) + d • g (0, b) := by
     rw [← map_smul, ← map_smul, ← map_add]
     simp
   obtain ⟨C, hC, hCo⟩ := exists_basis_orientation_eq_smul_map_prod g BA BB hBA hBB hA hB
   -- The iterated extension has the orientation of a basis `γ x + δ y, α x + β y, s, t`.
-  obtain ⟨E, hE⟩ := exists_basis_coe_eq_cons hν hp ((e₁.prod e₂).reindex finSumFinEquiv) (q ∘ w)
-    fun i ↦ by
+  obtain ⟨E, hE⟩ := Basis.exists_coe_eq_cons_lift hν hp ((e₁.prod e₂).reindex finSumFinEquiv)
+    (q ∘ w) fun i ↦ by
       induction i using Fin.addCases <;> simp [w, hpq, hs, ht]
-  obtain ⟨D, hD⟩ := exists_basis_coe_eq_cons hc hq E (Fin.cons (g (α • a, β • b)) w) fun i ↦ by
-    rw [hE]
-    induction i using Fin.cases <;> simp
+  obtain ⟨D, hD⟩ := Basis.exists_coe_eq_cons_lift hc hq E (Fin.cons (g (α • a, β • b)) w)
+    fun i ↦ by
+      rw [hE]
+      induction i using Fin.cases <;> simp
   rw [prod_basis_orientation, lineExtension_basis_orientation hν hp hps hmn _ E (by simp [hE])
       (fun i ↦ by
         induction i using Fin.addCases <;> simp [hE, w, hpq, hs, ht]),
@@ -389,7 +345,8 @@ theorem lineExtension_lineExtension_prod
       induction i using Fin.cases <;> simp),
     lineExtension_basis_orientation ha hker₁ hπ₁ hm e₁ BA (by simp [hBA]) (by simp [hBA, hs]),
     lineExtension_basis_orientation hb hker₂ hπ₂ hn e₂ BB (by simp [hBB]) (by simp [hBB, ht]),
-    ← hCo, orientation_eq_of_cons_cons C D hC (by rw [hD, hxy, hxy]) h]
+    ← hCo, (C.orientation_eq_iff_of_cons_cons D hC
+      (by rw [hD, hxy, hxy, add_comm (γ • _), add_comm (α • _)])).2 (by linarith)]
 
 /-- **The boundary orientation at a breaking.** In the situation of
 `Orientation.lineExtension_lineExtension_prod`, orient the quotient `Q` of `P` by the translation
@@ -415,9 +372,13 @@ theorem transverse_eq_smul_map_prod_of_lineExtension_eq
         (lineExtension hb hker₂ hπ₂ o₂ hn) hA hB))) :
     o.transverse hQ hH hν = (-1 : Kˣ) ^ (m + 1) • map (Fin (m + n)) e.symm (prod o₁ o₂ hm hn) := by
   have hν₀ : q (g (α • a, β • b)) ≠ 0 := fun h₀ ↦ hν (h₀ ▸ H.zero_mem)
-  have hp := LinearMap.ker_eq_span_singleton_of_apply_eq_prodMk hker₁ hker₂ g hpq hq hqs h.ne
   have hps : Function.Surjective p := fun y ↦ ⟨e.symm y, by rw [← he, e.apply_symm_apply]⟩
   have hmn : finrank K (Q₁ × Q₂) = m + n := by rw [Module.finrank_prod, hm, hn]
+  have ha₀ : π₁ a = 0 := LinearMap.mem_ker.1 (hker₁ ▸ Submodule.mem_span_singleton_self a)
+  have hb₀ : π₂ b = 0 := LinearMap.mem_ker.1 (hker₂ ▸ Submodule.mem_span_singleton_self b)
+  have hp : LinearMap.ker p = K ∙ q (g (α • a, β • b)) :=
+    LinearMap.ker_eq_span_singleton_of_finrank_eq_add_one hps (by rw [hQ, hmn])
+      (by simp [hpq, ha₀, hb₀]) hν₀
   -- The orientation of `Q` is `(-1) ^ (m + 1)` times `[ν][Q₁][Q₂]`.
   have key := lineExtension_lineExtension_prod ha hker₁ hπ₁ hb hker₂ hπ₂ g hpq hc hq hqs hν₀ hp hps
     h o₁ o₂ hm hn hA hB hQ
