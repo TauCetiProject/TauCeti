@@ -15,8 +15,10 @@ A class of sets can regard an ordinal as a cardinal even when the universe has a
 into a smaller ordinal, if the graph of that injection does not belong to the class. Likewise
 regularity and the strong limit property are read relative to the functions in the class.
 
-These notions are inherited by subclasses and agree in the universal class with their ordinary
-cardinal-theoretic counterparts (with initiality required for cardinality and regularity).
+These notions are inherited by subclasses. In the universe of sets, the relative cardinals are
+the initial ordinals, and the relative regular and inaccessible ordinals are the initial ordinals
+of regular and inaccessible cardinals, respectively. The relative strong limit condition in the
+universe is `2 ^ b.card < a.card` for every `b < a`, which also holds at `a = 0`.
 
 ## Main declarations
 
@@ -171,6 +173,13 @@ theorem isStrongLimitIn_univ_iff :
     refine ⟨fun b hb f _ hf ↦ (h b hb).not_ge ?_⟩
     simpa only [ZFSet.card_powerset, card_toZFSet] using hf.card_le
 
+/-- The initial ordinal of a strong pre-limit cardinal has the relative strong limit property in
+every class. -/
+theorem isStrongLimitIn_ord (C : ZFClass.{u}) {c : Cardinal.{u}} (hc : c.IsStrongPrelimit) :
+    IsStrongLimitIn C c.ord := by
+  refine (isStrongLimitIn_univ_iff.2 fun b hb ↦ ?_).mono (Set.subset_univ C)
+  simpa only [card_ord] using hc (lt_ord.1 hb)
+
 /-- In the universe of sets the relative inaccessible ordinals are precisely the initial
 ordinals of inaccessible cardinals. -/
 @[simp]
@@ -187,8 +196,9 @@ theorem isInaccessibleIn_univ_iff :
     simpa only [card_ord] using isStrongLimitIn_univ_iff.1 h.isStrongLimitIn c.ord hb
   · rintro ⟨hc, he⟩
     refine ⟨by rw [he, ← ord_aleph0]; exact ord_lt_ord.2 hc.aleph0_lt,
-      isRegularIn_univ_iff.2 ⟨hc.isRegular, he⟩, isStrongLimitIn_univ_iff.2 fun b hb ↦
-        hc.isStrongLimit.isStrongPrelimit (lt_ord.1 (hb.trans_eq he))⟩
+      isRegularIn_univ_iff.2 ⟨hc.isRegular, he⟩, ?_⟩
+    rw [he]
+    exact isStrongLimitIn_ord Set.univ hc.isStrongLimit.isStrongPrelimit
 
 /-- An inaccessible cardinal of the universe is inaccessible relative to every class. -/
 theorem isInaccessibleIn_ord (C : ZFClass.{u}) {c : Cardinal.{u}} (hc : c.IsInaccessible) :
