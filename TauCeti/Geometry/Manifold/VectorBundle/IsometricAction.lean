@@ -160,6 +160,12 @@ theorem IsContMDiff.contMDiff_apply_section [IsScalarTower ℝ 𝕜 F] [FiniteDi
   -- That chart expression is `𝕜`-linear, hence real-linear, in the coordinates.
   let L : F →ₗ[𝕜] F := (t'.continuousLinearMapAt 𝕜 p.2 ∘L (Φ p.1 p.2).toContinuousLinearMap ∘L
     t.symmL 𝕜 (p.1⁻¹ • p.2)).toLinearMap
+  have hL (v : F) :
+      t'.continuousLinearMapAt 𝕜 p.2 (Φ p.1 p.2 (t.symmL 𝕜 (p.1⁻¹ • p.2) v)) = L v := by
+    simp only [L, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+      LinearIsometry.coe_toContinuousLinearMap]
+  -- Read both sides through `L`, and the coordinates through `b.equivFun`.
+  simp only [hL, Module.Basis.equivFunL_apply]
   calc L (w p) = L (∑ i, b.equivFun (w p) i • b i) := by rw [b.sum_equivFun]
     _ = ∑ i, b.equivFun (w p) i • L (b i) := by simp only [map_sum, L.map_smul_of_tower]
 
