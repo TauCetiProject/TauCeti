@@ -407,7 +407,7 @@ theorem tendsto_integral_one_sub_smul {E F ι : Type*} [MetricSpace E]
 
 /-- Integrals of errors supported in shrinking balls tend to zero when the error is bounded
 by the inverse radius times an integrable density whose scaled ball integral tends to zero. -/
-theorem tendsto_integral_cutoff_error {E F G ι : Type*} [PseudoMetricSpace E]
+theorem tendsto_integral_zero_of_norm_le_inv_mul {E F G ι : Type*} [PseudoMetricSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] [NormedAddCommGroup F] [NormedAddCommGroup G]
     [NormedSpace ℝ G] {μ : Measure E} {p : E} {u : E → F} {l : Filter ι} {f : ι → E → G}
     {r : ι → ℝ} (hr : ∀ j, 0 < r j) (hr₀ : Tendsto r l (𝓝 0)) {K : ℝ}

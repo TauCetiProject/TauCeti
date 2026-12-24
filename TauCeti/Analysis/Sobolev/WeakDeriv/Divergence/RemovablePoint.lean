@@ -102,7 +102,7 @@ theorem HasWeakDivergenceOn.of_diff_singleton [NullSingletonClass μ]
   refine hasWeakDivergenceOn_iff.2 ⟨hV, hg, fun φ ↦ ?_⟩
   obtain ⟨B, hB⟩ := φ.continuous.bounded_above_of_compact_support φ.hasCompactSupport
   have herr : Tendsto (fun j ↦ ∫ x, φ x * A j x (V x) ∂μ) atTop (𝓝 0) := by
-    refine tendsto_integral_cutoff_error hr hr₀ (K := B * K) hVr hp ?_ ?_
+    refine tendsto_integral_zero_of_norm_le_inv_mul hr hr₀ (K := B * K) hVr hp ?_ ?_
     · intro j x
       have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB p)
       simpa only [norm_mul, mul_assoc] using

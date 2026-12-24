@@ -186,7 +186,7 @@ theorem HasWeakLineDerivOn.of_diff_singleton [NullSingletonClass μ] {Ω' : Open
   have hD := tendsto_integral_one_sub_smul (measure_singleton p) hr0 hρm hρ01 hρ0
     (hu'.integrable_smul_left_of_hasCompactSupport hφ.continuous.continuousOn hφc hφs)
   have hBn : Tendsto (fun n ↦ ∫ x, (ρ' n x v * φ x) • u x ∂μ) atTop (𝓝 0) := by
-    refine tendsto_integral_cutoff_error hr hr0 (K := C * ‖v‖ * B)
+    refine tendsto_integral_zero_of_norm_le_inv_mul hr hr0 (K := C * ‖v‖ * B)
       (fun n ↦ (hu.integrableOn_compact_subset hKΩ (isCompact_closedBall p _)).mono_set
         (hr3 n)) hp ?_ ?_
     · intro n x

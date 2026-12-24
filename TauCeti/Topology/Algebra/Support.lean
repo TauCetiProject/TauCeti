@@ -22,9 +22,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 
 ## Main results
 
-* `TauCeti.tsupport_one_sub_mul_subset_diff_singleton`: multiplying by `1 - ρ` with `ρ = 1`
-  near `p` removes `p` from the topological support.
-
+* `TauCeti.tsupport_one_sub_smul_subset_diff_singleton`: scalar multiplication by `1 - ρ` with
+  `ρ = 1` near `p` removes `p` from the topological support.
 * `TauCeti.mulTSupport_comp_mul_right`: the topological multiplicative support of
   `fun y => f (y * x)` is the preimage of that of `f` under `(· * x)`, with additive version
   `TauCeti.tsupport_comp_add_right`.
