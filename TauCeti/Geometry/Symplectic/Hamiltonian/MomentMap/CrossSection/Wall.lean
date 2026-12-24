@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Coadjoint
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Submanifold
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -61,10 +62,10 @@ the level `μ⁻¹(S°)` along which the symplectic cross-section theorem applie
   `μ(x) ∈ 𝔪_p°` pairs `𝔤_p` with `𝔪_p` to zero. So the infinitesimal action of
   `𝔤_p` is tangent to `Y_p`, on which `μ` takes values in the covectors vanishing on `𝔪_p`.
 
-**Isotropy from constant components.** At a point `z` of the cross-section
-`Y = {x ∈ kirillovOpens S | μ(x) ∈ S°}` where the cocycle of `μ` vanishes, the orbit directions of
-`S` and the tangent space of `Y` span `T_z M`. So if `ζ` lies in the coadjoint stabilizer of `μ(z)`
-and the component `μ_ζ` is constant on `Y` near `z`, then `dμ_z(·) ζ = σ(ζ_M z, ·)` vanishes, and
+**Isotropy from constant components.** Suppose the cocycle of `μ` vanishes along the cross-section
+`Y = {x ∈ kirillovOpens S | μ(x) ∈ S°}`, and let `z ∈ Y`. Then the orbit directions of `S` and the
+tangent space of `Y` span `T_z M`. So if `ζ` lies in the coadjoint stabilizer of `μ(z)` and the
+component `μ_ζ` is constant on `Y` near `z`, then `dμ_z(·) ζ = σ(ζ_M z, ·)` vanishes, and
 `ζ_M z = 0` (`TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_of_eventually_apply_eq`).
 
 For a regular `p`, `𝔪_p` is the sum of all root planes, and `Y_p` contains the principal
@@ -172,12 +173,8 @@ nondegenerate and the cocycle of `μ` vanishes along the cross-section
 `𝔤_{μ(z)}` of `μ(z)`. If the component `μ_ζ` is constant on `Y` near `z`, then `ζ` lies in the
 isotropy algebra of `z`: `ζ_M(z) = 0`.
 
-The differential `dμ_z(v) ζ = σ(ζ_M z, v)` vanishes on the orbit directions `θ_M z`, where it is
-`μ(z) ⁅ζ, θ⁆ = 0`, and on the tangent space of `Y`, along which `μ_ζ` is constant. These two spaces
-span `T_z M`, since the orbit directions of `S` are a complement of `T_z Y`, so `ζ_M z = 0` by
-nondegeneracy. Lerman, Meinrenken, Tolman and Woodward use this on the cross-section over the
-principal face of the Weyl chamber, where `μ` takes values fixed by the coadjoint stabilizer of
-the face. -/
+Lerman, Meinrenken, Tolman and Woodward use this on the cross-section over the principal face of
+the Weyl chamber, where `μ` takes values fixed by the coadjoint stabilizer of the face. -/
 theorem mem_isotropy_of_eventually_apply_eq [FiniteDimensional ℝ E] [I.Boundaryless]
     (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate)
     (hc : ∀ x ∈ h.kirillovOpens S, μ x ∈ S.dualAnnihilator → σ.momentCocycle a μ x = 0)
@@ -189,33 +186,24 @@ theorem mem_isotropy_of_eventually_apply_eq [FiniteDimensional ℝ E] [I.Boundar
   let := h.crossSectionChartedSpace hreg (n := finrank ℝ E - finrank ℝ S) rfl
   have := h.isManifold_crossSection hreg (n := finrank ℝ E - finrank ℝ S) rfl
   have hcz := hc z z.property.1 z.property.2
-  have hdiff (v : TangentSpace I (z : M)) : h.differential z v ζ = 0 := by
-    have hv : v ∈ S.map (a.eval z) ⊔ (hσ.symplecticFormAt z).orthogonal (S.map (a.eval z)) :=
-      (hσ.isCompl_map_eval hcz (h.mem_kirillovOpens.1 z.property.1)).sup_eq_top ▸
-        Submodule.mem_top
-    obtain ⟨-, ⟨θ, -, rfl⟩, u, hu, rfl⟩ := Submodule.mem_sup.1 hv
-    rw [← h.range_mfderiv_coe_crossSection_eq_orthogonal hreg rfl hσ z] at hu
-    obtain ⟨u, rfl⟩ := hu
-    -- Along the orbit directions, `dμ_z(θ_M z) ζ = ⁅θ, μ(z)⁆ ζ = μ(z) ⁅ζ, θ⁆ = 0`.
-    have horb : h.differential z (a.eval z θ) ζ = 0 := by
-      rw [InfinitesimalAction.eval_apply, h.differential_apply_of_momentCocycle_eq_zero hcz,
-        Module.Dual.lie_apply_eq_apply_lie, ← lie_skew, map_neg,
-        ← Module.Dual.lie_apply_eq_apply_lie, (mem_lieAnnihilator ℝ 𝔤).1 hζ, LinearMap.zero_apply,
-        neg_zero]
-    -- Along `Y`, the component `μ_ζ` is constant.
-    have htan : h.differential z (mfderiv 𝓘(ℝ, Fin (finrank ℝ E - finrank ℝ S) → ℝ) I
-        Subtype.val z u) ζ = 0 := by
-      have hconst' : (fun y : M ↦ μ y ζ) ∘ Subtype.val =ᶠ[𝓝 z] fun _ ↦ μ z ζ := hconst
-      rw [differential_apply, ← mvfderiv_comp_apply z (h.mdifferentiableAt ζ z)
-        ((h.contMDiff_coe_crossSection hreg rfl).mdifferentiableAt (by simp)),
-        hconst'.mvfderiv_eq, mvfderiv_const]
-      rfl
-    rw [map_add, LinearMap.add_apply, horb, zero_add]
-    exact htan
-  rw [← LieSubalgebra.mem_toSubmodule, ← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff,
-    ← h.range_differential (hσ.nondegenerate_bilinFormAt z)]
-  rintro _ ⟨v, rfl⟩
-  exact hdiff v
+  refine (h.mem_criticalPoints_iff_mem_isotropy (hσ.nondegenerate_bilinFormAt z) ζ).1 <|
+    mem_criticalPoints.2 <| ContinuousLinearMap.ext fun v ↦ ?_
+  -- `T_z M` is spanned by the orbit directions `θ_M z` of `S` and the tangent space of `Y`.
+  obtain ⟨-, ⟨θ, -, rfl⟩, -, ⟨u, rfl⟩, rfl⟩ := Submodule.mem_sup.1 <|
+    Submodule.eq_top_iff'.mp (h.isCompl_map_eval_range_mfderiv_coe_crossSection hreg rfl hσ z hcz
+      (h.mem_kirillovOpens.1 z.property.1)).sup_eq_top v
+  rw [map_add, ContinuousLinearMap.coe_coe, zero_apply]
+  -- Along the orbit directions, `dμ_z(θ_M z) ζ = μ(z) ⁅ζ, θ⁆ = 0`.
+  have horb : mvfderiv I (fun y ↦ μ y ζ) z (a.eval z θ) = 0 := by
+    rw [← h.differential_apply, InfinitesimalAction.eval_apply,
+      h.differential_apply_of_momentCocycle_eq_zero hcz, Module.Dual.lie_apply_eq_apply_lie,
+      ← Module.Dual.kirillovForm_apply]
+    exact Module.Dual.kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left _ hζ θ
+  -- Along `Y`, the component `μ_ζ` is constant.
+  have hconst' : (fun y : M ↦ μ y ζ) ∘ Subtype.val =ᶠ[𝓝 z] fun _ ↦ μ z ζ := hconst
+  rw [horb, zero_add, ← mvfderiv_comp_apply z (h.mdifferentiableAt ζ z)
+    ((h.contMDiff_coe_crossSection hreg rfl).mdifferentiableAt (by simp)),
+    hconst'.mvfderiv_eq, mvfderiv_const, zero_apply]
 
 /-! ### The centralizer directions -/
 

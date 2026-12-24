@@ -19,11 +19,11 @@ Let a compact connected Lie group `G` act smoothly on a manifold `M` with a nond
 regular `X ∈ t`, with closed Weyl chamber `C` and chamber map `μ₊ : M → C`
 (`TauCeti.IsRootPlaneDecomposition.chamberMap`).
 
-The principal cross-section theorem of Lerman, Meinrenken, Tolman and Woodward says that over the
-open star of the principal face `σ` of `C`, the smallest face containing the image of `μ₊`, the
-derived algebra `⁅𝔤_σ, 𝔤_σ⁆` of the coadjoint stabilizer of the face acts trivially, so that the
-principal cross-section is a Hamiltonian space for a torus. This file proves the infinitesimal
-form of this statement.
+The principal cross-section theorem of Lerman, Meinrenken, Tolman and Woodward says that on the
+cross-section over the open star of the principal face `τ` of `C`, the smallest face containing the
+image of `μ₊`, the derived algebra `⁅𝔤_τ, 𝔤_τ⁆` of the coadjoint stabilizer of the face acts
+trivially, so that the principal cross-section is a Hamiltonian space for a torus. This file proves
+the infinitesimal form of this statement.
 
 * **Locally.** Let `p ∈ C`, let `z ∈ M` with `μ z = B p`, and suppose that near `z` every root
   vanishing at `p` vanishes at `μ₊ y`. Then for `ξ, η` in the stabilizer `𝔤_{B p}` of `B p`, the
@@ -49,10 +49,11 @@ generator vanishing at `z`
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
-* `lie_mem_isotropy_of_eventually_apply_eq_zero`: near a point over which the chamber map stays on
-  a face, the derived algebra of the stabilizer of the face acts trivially.
-* `lie_mem_isotropy_of_apply_eq_zero`: the same over the open star of a face containing the values
-  of the chamber map near it, such as the principal face.
+* `lie_mem_isotropy_of_eventually_apply_eq_zero`: at a point `z` with `μ z = B p` near which the
+  chamber map stays on the face of `p`, the generators of `⁅𝔤_{B p}, 𝔤_{B p}⁆` vanish.
+* `lie_mem_isotropy_of_apply_eq_zero`: the same at every point `z` with `μ z = B q` for `q` in the
+  open star of a face containing the values of the chamber map near it, such as the principal
+  face.
 
 ## References
 
@@ -104,11 +105,12 @@ variable [FiniteDimensional ℝ E] [CompleteSpace E] [I.Boundaryless] [LieGroup 
   {μ : M → Dual ℝ (GroupLieAlgebra I G)}
 
 include hD hT hB hsep hF ht hX in
-/-- **The derived algebra of a face stabilizer acts trivially, locally.** Let a compact connected
-Lie group `G` act smoothly on `M` with equivariant momentum map `μ` for a nondegenerate two-form,
-and let `μ₊` be its chamber map for a maximal torus `T`. Let `p` be a point of the closed chamber,
-let `μ z = B p`, and suppose that near `z` every root vanishing at `p` vanishes at `μ₊ y`. Then for
-`ξ, η` in the coadjoint stabilizer of `B p`, the generator of `⁅ξ, η⁆` vanishes at `z`. -/
+/-- **The derived algebra of a face stabilizer acts trivially at a point over the face.** Let a
+compact connected Lie group `G` act smoothly on `M` with equivariant momentum map `μ` for a
+nondegenerate two-form, and let `μ₊` be its chamber map for a maximal torus `T`. Let `p` be a point
+of the closed chamber, let `μ z = B p`, and suppose that near `z` every root vanishing at `p`
+vanishes at `μ₊ y`. Then for `ξ, η` in the coadjoint stabilizer of `B p`, the generator of `⁅ξ, η⁆`
+vanishes at `z`. -/
 theorem lie_mem_isotropy_of_eventually_apply_eq_zero (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsNondegenerate) {p : t} (hp : p ∈ closedChamber α X) {z : M} (hz : μ z = B p)
     (hface : ∀ᶠ y in 𝓝 z, ∀ i, α i p = 0 →
@@ -125,7 +127,7 @@ theorem lie_mem_isotropy_of_eventually_apply_eq_zero (h : σ.IsEquivariantMoment
   have hvan {q : t} (hpq : ∀ i, α i p = 0 → α i q = 0) : B q ⁅ξ, η⁆ = 0 := by
     rw [← Module.Dual.kirillovForm_apply]
     exact Module.Dual.kirillovForm_apply_eq_zero_of_mem_lieAnnihilator_left _
-      (hD.lieAnnihilator_le_lieAnnihilator hBL hsep hpq hξ) η
+      (hD.lieAnnihilator_le_lieAnnihilator hBL hpq hξ) η
   refine h.toIsMomentMap.mem_isotropy_of_eventually_apply_eq hσ
     (fun x _ _ ↦ h.momentCocycle_eq_zero x) (z := ⟨z, hzK⟩)
     (hz ▸ LieSubalgebra.lie_mem _ hξ hη) ?_
@@ -135,13 +137,14 @@ theorem lie_mem_isotropy_of_eventually_apply_eq_zero (h : σ.IsEquivariantMoment
   rw [hNμ y hyN y.property.2, hvan hy, hz, hvan fun _ hi ↦ hi]
 
 include hD hT hB hsep hF ht hX in
-/-- **The derived algebra of a face stabilizer acts trivially over the open star of the face.**
-Let a compact connected Lie group `G` act smoothly on `M` with equivariant momentum map `μ` for a
-nondegenerate two-form, and let `μ₊` be its chamber map for a maximal torus `T`. Let `p ∈ t`, and
-let `W_p` be the open chamber of the roots not vanishing at `p`. Suppose that the roots vanishing at
-`p` vanish at every value of `μ₊` in `W_p`, as they do for `p` in the relative interior of the
-principal face. Then for `ξ, η` in the coadjoint stabilizer of `B p`, the generator of `⁅ξ, η⁆`
-vanishes at every point `z` with `μ z = B q` for a point `q` of the closed chamber in `W_p`. -/
+/-- **The derived algebra of a face stabilizer acts trivially on the cross-section over the open
+star of the face.** Let a compact connected Lie group `G` act smoothly on `M` with equivariant
+momentum map `μ` for a nondegenerate two-form, and let `μ₊` be its chamber map for a maximal torus
+`T`. Let `p ∈ t`, and let `W_p` be the open chamber of the roots not vanishing at `p`. Suppose that
+the roots vanishing at `p` vanish at every value of `μ₊` in `W_p`, as they do for `p` in the
+relative interior of the principal face. Then for `ξ, η` in the coadjoint stabilizer of `B p`, the
+generator of `⁅ξ, η⁆` vanishes at every point `z` with `μ z = B q` for a point `q` of the closed
+chamber in `W_p`. -/
 theorem lie_mem_isotropy_of_apply_eq_zero (h : σ.IsEquivariantMomentMap μ)
     (hσ : σ.IsNondegenerate) {p : t}
     (hface : ∀ y, ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) ∈
@@ -153,21 +156,18 @@ theorem lie_mem_isotropy_of_apply_eq_zero (h : σ.IsEquivariantMomentMap μ)
     (hη : η ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) (B p)) :
     ⁅ξ, η⁆ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy z := by
   have hBL := lieInvariant_of_isInvariantForm_adjointRepresentation hB
-  have hWo : IsOpen (openChamber (fun i : {i // α i p ≠ 0} ↦ α i) X) :=
-    isOpen_openChamber fun i ↦ LinearMap.continuous_of_finiteDimensional (α i)
-  have hch := (hD.continuous_chamberMap hT hB hsep hF ht hX h.toIsMomentMap.continuous).subtypeVal
   have hzq : ((hD.chamberMap hT hB hsep hF ht hX μ z : closedChamber α X) : t) = q :=
     congrArg Subtype.val (hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX hq hz)
-  -- A root vanishing at `q ∈ W_p` vanishes at `p`, and conversely by `hface` at `z`.
-  have hqp' (i : ι) (hi : α i q = 0) : α i p = 0 :=
-    by_contra fun hp ↦ (mem_openChamber.mp hqp ⟨i, hp⟩).ne' (by simp [hi])
   have hzW : ((hD.chamberMap hT hB hsep hF ht hX μ z : closedChamber α X) : t) ∈
       openChamber (fun i : {i // α i p ≠ 0} ↦ α i) X := hzq ▸ hqp
+  -- Near `z` the chamber map stays on the face of `q`, and by `hface` at `z` every root vanishing
+  -- at `p` vanishes at `q`.
+  have hface' :=
+    hD.eventually_forall_apply_eq_zero_of_mem_openChamber hT hB hsep hF ht hX h hface hzW
+  rw [hzq] at hface'
   have hpq (i : ι) (hi : α i p = 0) : α i q = 0 := hzq ▸ hface z hzW i hi
-  exact hD.lie_mem_isotropy_of_eventually_apply_eq_zero hT hB hsep hF ht hX h hσ hq hz
-    (eventually_of_mem ((hWo.preimage hch).mem_nhds hzW) fun y hy i hi ↦
-      hface y hy i (hqp' i hi))
-    (hD.lieAnnihilator_le_lieAnnihilator hBL hsep hpq hξ)
-    (hD.lieAnnihilator_le_lieAnnihilator hBL hsep hpq hη)
+  exact hD.lie_mem_isotropy_of_eventually_apply_eq_zero hT hB hsep hF ht hX h hσ hq hz hface'
+    (hD.lieAnnihilator_le_lieAnnihilator hBL hpq hξ)
+    (hD.lieAnnihilator_le_lieAnnihilator hBL hpq hη)
 
 end TauCeti.IsRootPlaneDecomposition
