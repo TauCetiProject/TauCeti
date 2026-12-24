@@ -13,7 +13,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 # The derivative of the time maps of a flow on a manifold
 
 The time maps of a flow that is jointly differentiable in time and space are differentiable
-(`Flow.mdifferentiable_time`).
+(`Flow.mdifferentiable_toFun`).
 
 The group law `ϕ^(s+t) = ϕ^s ∘ ϕ^t` of a flow on a manifold differentiates to the chain rule
 `Dϕ^(s+t)(x) = Dϕ^s(ϕ^t x) ∘ Dϕ^t(x)` (`Flow.mfderiv_add`, and `Flow.tangentMap_add` on the tangent
@@ -40,7 +40,7 @@ section AddMonoid
 variable [AddMonoid τ] {ϕ : Flow τ M} {s t : τ}
 
 /-- The time maps of a jointly differentiable flow are differentiable. -/
-theorem mdifferentiable_time {F G : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+theorem mdifferentiable_toFun {F G : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     [TopologicalSpace G] {J : ModelWithCorners 𝕜 F G} [ChartedSpace G τ]
     (hϕ : MDifferentiable (J.prod I) I (uncurry ϕ.toFun)) (t : τ) :
     MDifferentiable I I (ϕ t) :=

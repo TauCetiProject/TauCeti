@@ -185,7 +185,7 @@ private theorem norm_mfderiv_mfderiv (hφ : ContMDiff (𝓘(ℝ).prod I) I 1 (un
   -- The two norms are at the points `φ s (φ t x)` and `φ (s + t) x`, so the chain rule is used for
   -- the vectors of the tangent bundle.
   have h := congrArg (fun w : TangentBundle I M ↦ ‖w.snd‖) (Flow.tangentMap_add (v := ⟨x, v⟩)
-    (Flow.mdifferentiable_time hd s _) (Flow.mdifferentiable_time hd t x))
+    (Flow.mdifferentiable_toFun hd s _) (Flow.mdifferentiable_toFun hd t x))
   simp only [tangentMap] at h
   exact h.symm
 
@@ -237,7 +237,7 @@ private theorem timeInner_self_pos (hT : 0 < T) {x : M} {v : TangentSpace I x} (
     refine norm_pos_iff.2 fun h0 ↦ hv ?_
     have hm := hφ.mdifferentiable one_ne_zero
     have h := DFunLike.congr_fun (Flow.mfderiv_neg_comp
-      (Flow.mdifferentiable_time hm (-s) (φ s x)) (Flow.mdifferentiable_time hm s x)) v
+      (Flow.mdifferentiable_toFun hm (-s) (φ s x)) (Flow.mdifferentiable_toFun hm s x)) v
     rw [ContinuousLinearMap.comp_apply, h0, map_zero] at h
     exact h.symm
   have h := continuous_timeInner_integrand_time hφ c v v
