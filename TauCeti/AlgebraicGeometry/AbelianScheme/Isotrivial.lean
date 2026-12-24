@@ -129,18 +129,6 @@ theorem isIsotrivial_prod {A A' : AbelianScheme S} (h : A.IsIsotrivial k)
         (by simp only [p, r, Category.assoc, pullback.condition_assoc])) ≪≫
     (baseChangeProdIso p (ofAbelianVariety B) (ofAbelianVariety B')).symm⟩
 
-omit [S.Over (Spec (.of k))] in
-/-- If the base change of `A` along a surjective morphism `q : S' ⟶ S` is isomorphic to the base
-change of an abelian variety `B` over `k` along some `g : S' ⟶ Spec k`, then `A` has relative
-dimension `dim B` at every point of `S`. -/
-theorem relativeDimension_eq_dim_of_baseChange_iso {S' : Scheme.{u}} {A : AbelianScheme S}
-    (q : S' ⟶ S) [Surjective q] (B : AbelianVariety k) {g : S' ⟶ Spec (.of k)}
-    (e : A.baseChange q ≅ (ofAbelianVariety B).baseChange g) (s : S) :
-    (A.relativeDimension s : WithBot ℕ∞) = B.dim := by
-  obtain ⟨s', rfl⟩ := q.surjective s
-  rw [← relativeDimension_baseChange, relativeDimension_eq_of_iso (toOverFunctor.mapIso e),
-    relativeDimension_baseChange, AbelianVariety.relativeDimension_ofAbelianVariety]
-
 /-- An isotrivial abelian scheme over `S` has relative dimension `dim B` at every point of `S`,
 for an abelian variety `B` over `k`. -/
 theorem relativeDimension_of_isIsotrivial {A : AbelianScheme S} (h : A.IsIsotrivial k) :

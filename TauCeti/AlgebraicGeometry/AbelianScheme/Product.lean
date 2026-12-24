@@ -32,7 +32,8 @@ with the identity abelian scheme is canonically the other factor.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prod.isLimit`: the product with its projections is a
   limit cone, so abelian schemes over `S` have finite products.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prodMapIso`: isomorphisms of the factors induce an
-  isomorphism of the products.
+  isomorphism of the products, whose underlying morphism over `S` is the tensor product
+  (`TauCeti.AlgebraicGeometry.AbelianScheme.toOverHom_prodMapIso_hom`).
 * `TauCeti.AlgebraicGeometry.AbelianScheme.identityIsTerminal`: the identity abelian scheme is
   terminal.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prodPointsAddEquiv`: the points of `A ×_S B` are the
@@ -214,6 +215,28 @@ lemma prodMapIso_inv_snd {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' �
     (prodMapIso e e').inv ≫ prod.snd A A' = prod.snd B B' ≫ e'.inv :=
   IsLimit.conePointsIsoOfNatIso_inv_comp (prod.isLimit A A') (prod.isLimit B B') (mapPairIso e e')
     ⟨.right⟩
+
+/-- The morphism over `S` underlying `prodMapIso e e'` is the tensor product of the morphisms
+underlying `e` and `e'`. -/
+@[simp]
+lemma toOverHom_prodMapIso_hom {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
+    toOverHom (prodMapIso e e').hom = toOverHom e.hom ⊗ₘ toOverHom e'.hom := by
+  apply CartesianMonoidalCategory.hom_ext
+  · rw [tensorHom_fst, ← prod.toOverHom_fst, ← toOverHom_comp, prodMapIso_hom_fst, toOverHom_comp,
+      prod.toOverHom_fst]
+  · rw [tensorHom_snd, ← prod.toOverHom_snd, ← toOverHom_comp, prodMapIso_hom_snd, toOverHom_comp,
+      prod.toOverHom_snd]
+
+/-- The morphism over `S` underlying the inverse of `prodMapIso e e'` is the tensor product of the
+morphisms underlying the inverses of `e` and `e'`. -/
+@[simp]
+lemma toOverHom_prodMapIso_inv {A A' B B' : AbelianScheme S} (e : A ≅ B) (e' : A' ≅ B') :
+    toOverHom (prodMapIso e e').inv = toOverHom e.inv ⊗ₘ toOverHom e'.inv := by
+  apply CartesianMonoidalCategory.hom_ext
+  · rw [tensorHom_fst, ← prod.toOverHom_fst, ← toOverHom_comp, prodMapIso_inv_fst, toOverHom_comp,
+      prod.toOverHom_fst]
+  · rw [tensorHom_snd, ← prod.toOverHom_snd, ← toOverHom_comp, prodMapIso_inv_snd, toOverHom_comp,
+      prod.toOverHom_snd]
 
 instance hasBinaryProduct (A B : AbelianScheme S) : HasBinaryProduct A B :=
   HasLimit.mk ⟨_, prod.isLimit A B⟩
