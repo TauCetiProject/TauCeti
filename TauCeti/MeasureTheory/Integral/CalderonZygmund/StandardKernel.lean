@@ -299,6 +299,42 @@ theorem norm_sub_le_mul_rpow (h : IsStandardKernel K n C δ) {x y y' : X}
   exact ⟨(le_add_of_nonneg_right (norm_nonneg _)).trans hle,
     (le_add_of_nonneg_left (norm_nonneg _)).trans hle⟩
 
+/-- Pointwise kernel difference bound in the far off-diagonal regime: when `0 ≤ n + δ`,
+`0 < dist x y`, `s ≤ r`, `4 * r ≤ dist x y`, `dist u x ≤ r`, and `dist v y ≤ s`, we have
+`‖K u v - K u y‖ ≤ (5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ)`. -/
+theorem norm_sub_le_of_dist_le (h : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ)
+    {r s : ℝ} {x y u v : X} (hxy : 0 < dist x y) (hsr : s ≤ r) (hfar : 4 * r ≤ dist x y)
+    (hux : dist u x ≤ r) (hvy : dist v y ≤ s) :
+    ‖K u v - K u y‖ ≤ (5 / 3 : ℝ) ^ (n + δ) * (C : ℝ) * s ^ δ /
+      (r + dist x y) ^ (n + δ) := by
+  have hs0 : 0 ≤ s := dist_nonneg.trans hvy
+  have hr0 : 0 ≤ r := hs0.trans hsr
+  have huy : 3 / 4 * dist x y ≤ dist u y := by linarith [dist_triangle_left x y u]
+  have hden : r + dist x y ≤ 5 / 3 * dist u y := by linarith
+  have huy_pos : 0 < dist u y := by linarith
+  have h2 : 2 * dist v y < dist u y := by linarith
+  have hKv : ‖K u v - K u y‖ ≤ (C : ℝ) * dist v y ^ δ / dist u y ^ (n + δ) := by
+    have h' := (h.norm_sub_le_mul_rpow h2).1
+    rwa [Real.rpow_neg dist_nonneg, ← mul_assoc, ← div_eq_mul_inv] at h'
+  have h1 : dist v y ^ δ ≤ s ^ δ := Real.rpow_le_rpow dist_nonneg hvy h.exponent_pos.le
+  have h3 : (r + dist x y) ^ (n + δ) ≤ (5 / 3 : ℝ) ^ (n + δ) * dist u y ^ (n + δ) := by
+    rw [← Real.mul_rpow (by positivity) huy_pos.le]
+    exact Real.rpow_le_rpow (by positivity) hden hn
+  refine hKv.trans ?_
+  rw [div_le_div_iff₀ (Real.rpow_pos_of_pos huy_pos _) (Real.rpow_pos_of_pos (by positivity) _)]
+  calc (C : ℝ) * dist v y ^ δ * (r + dist x y) ^ (n + δ)
+      ≤ (C : ℝ) * s ^ δ * ((5 / 3 : ℝ) ^ (n + δ) * dist u y ^ (n + δ)) := by gcongr
+    _ = _ := by ring
+
+/-- First-variable counterpart of `norm_sub_le_of_dist_le`: under the same hypotheses,
+`‖K v u - K y u‖ ≤ (5 / 3) ^ (n + δ) * C * s ^ δ / (r + dist x y) ^ (n + δ)`. -/
+theorem norm_sub_left_le_of_dist_le (h : IsStandardKernel K n C δ) (hn : 0 ≤ n + δ)
+    {r s : ℝ} {x y u v : X} (hxy : 0 < dist x y) (hsr : s ≤ r) (hfar : 4 * r ≤ dist x y)
+    (hux : dist u x ≤ r) (hvy : dist v y ≤ s) :
+    ‖K v u - K y u‖ ≤ (5 / 3 : ℝ) ^ (n + δ) * (C : ℝ) * s ^ δ /
+      (r + dist x y) ^ (n + δ) := by
+  simpa using h.swap.norm_sub_le_of_dist_le hn hxy hsr hfar hux hvy
+
 /-- **Hörmander's condition for a standard kernel.** On a pseudometric measure space whose closed
 balls about `y'` satisfy `μ (closedBall y' r) ≤ A rⁿ`, a standard kernel satisfies Hörmander's
 integral condition in its second variable. -/

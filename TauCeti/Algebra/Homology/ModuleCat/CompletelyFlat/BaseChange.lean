@@ -110,8 +110,7 @@ theorem hasCompleteTorAmplitude_derivedCompletion_iff {a b : ℤ} :
     HasCompleteTorAmplitude I a b ((derivedCompletion I hI).obj M) ↔
       HasCompleteTorAmplitude I a b M := by
   rw [hasCompleteTorAmplitude_iff, hasCompleteTorAmplitude_iff]
-  exact forall₃_congr fun N n _ ↦ ((homologyFunctor _ n).mapIso
-    (((derivedTensor _).mapIso (derivedReductionCompletionIso hI M)).app _)).isZero_iff.symm
+  exact (torAmplitude _ a b).prop_iff_of_iso (derivedReductionCompletionIso hI M).symm
 
 end Completion
 

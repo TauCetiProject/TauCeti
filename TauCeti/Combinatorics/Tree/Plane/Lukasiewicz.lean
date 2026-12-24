@@ -229,6 +229,17 @@ theorem lukasiewiczPath_length (w : List ℕ) :
     push_cast [sum_cons]
     omega
 
+/-- The path of a word ends at `-r` exactly when its letters add up to its length minus `r`. -/
+theorem lukasiewiczPath_length_eq_neg_iff {w : List ℕ} {r : ℕ} :
+    w.lukasiewiczPath w.length = -r ↔ w.sum + r = w.length := by
+  rw [lukasiewiczPath_length]
+  omega
+
+/-- If the letters of a word add up to its length minus one, its path ends at `-1`. -/
+theorem lukasiewiczPath_length_eq_neg_one {w : List ℕ} (hsum : w.sum + 1 = w.length) :
+    w.lukasiewiczPath w.length = -1 := by
+  simpa using lukasiewiczPath_length_eq_neg_iff.2 hsum
+
 /-- After time `w.length` the path stays at its final value. -/
 theorem lukasiewiczPath_of_length_le {w : List ℕ} {j : ℕ} (hj : w.length ≤ j) :
     w.lukasiewiczPath j = w.lukasiewiczPath w.length := by
@@ -299,10 +310,8 @@ forest code for `r + k`: the first root contributes `k` trees to the remaining f
 
 /-- In a forest code for `r`, the letters add up to the length of the word minus `r`. -/
 theorem IsForestCode.sum_add_eq_length {w : List ℕ} {r : ℕ} (h : w.IsForestCode r) :
-    w.sum + r = w.length := by
-  have := (isForestCode_iff.1 h).2
-  rw [lukasiewiczPath_length] at this
-  omega
+    w.sum + r = w.length :=
+  lukasiewiczPath_length_eq_neg_iff.1 (isForestCode_iff.1 h).2
 
 /-- No forest code for `r` is a proper prefix of another one: the path reaches `-r` at the end of
 the shorter word, and only there. -/
@@ -385,9 +394,7 @@ theorem card_filter_isForestCode_rotate {w : List ℕ} {r : ℕ} (hw : w.sum + r
     ((Finset.range w.length).filter fun i ↦ (w.rotate i).IsForestCode r).card = r := by
   -- Every rotation has the sum of `w`, so its path ends at `-r`.
   have hend : ∀ i, (w.rotate i).lukasiewiczPath w.length = -r := fun i ↦ by
-    have := lukasiewiczPath_length (w.rotate i)
-    rw [length_rotate, (rotate_perm w i).sum_eq] at this
-    omega
+    simpa using (lukasiewiczPath_length_eq_neg_iff (w := w.rotate i)).2 (by simpa)
   have hcode : ∀ i, (w.rotate i).IsForestCode r ↔ ∀ s < w.length,
       0 < (r : ℤ) + ∑ j ∈ Finset.range s, ((w.getD ((i + j) % w.length) 0 : ℤ) - 1) := fun i ↦ by
     rw [isForestCode_iff, length_rotate, hend, and_iff_left rfl]
@@ -395,7 +402,7 @@ theorem card_filter_isForestCode_rotate {w : List ℕ} {r : ℕ} (hw : w.sum + r
     rw [lukasiewiczPath_rotate_eq_sum hs.le]
     omega
   have hsum := lukasiewiczPath_eq_sum_range (w := w) le_rfl
-  rw [lukasiewiczPath_length] at hsum
+  rw [lukasiewiczPath_length_eq_neg_iff.2 hw] at hsum
   rw [Finset.filter_congr fun i _ ↦ hcode i]
   exact TauCeti.card_filter_forall_pos_rotate_eq (y := fun i ↦ (w.getD i 0 : ℤ) - 1)
     (fun i _ ↦ by omega) (by omega)
