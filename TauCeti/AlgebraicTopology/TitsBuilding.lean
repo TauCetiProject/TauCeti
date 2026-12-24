@@ -152,8 +152,8 @@ variable (K : Type*) (V : Type v) [DivisionRing K] [AddCommGroup V] [Module K V]
 
 /-- **The Solomon–Tits theorem**, in its homological form. The map from the Tits building of an
 `m`-dimensional vector space `V` to a point induces an isomorphism on homology in every degree other
-than `m - 2`, where the subtraction is truncated at zero. The coefficients are an arbitrary object `R` of an abelian category with exact
-coproducts; `R = ℤ` gives integral homology.
+than `m - 2`, where the subtraction is truncated at zero. The coefficients are an arbitrary object
+`R` of an abelian category with exact coproducts; `R = ℤ` gives integral homology.
 
 For `m ≥ 3` the case of degree zero says that the building has the zeroth homology of a point. For
 `m = 2` the building is the discrete set of lines of `V`, and only positive degrees are covered.

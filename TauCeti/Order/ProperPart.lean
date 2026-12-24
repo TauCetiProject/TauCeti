@@ -103,7 +103,8 @@ lemma isEmpty_iff : IsEmpty (ProperPart α) ↔ Order.krullDim α ≤ 1 := by
 lemma nonempty_iff : Nonempty (ProperPart α) ↔ 1 < Order.krullDim α := by
   rw [← not_isEmpty_iff, isEmpty_iff, not_le]
 
-/-- The Krull dimension of the proper part is smaller than that of the whole order by at least two. -/
+/-- The Krull dimension of the proper part is smaller than that of the whole order by at least
+two. -/
 lemma krullDim_add_two_le : Order.krullDim (ProperPart α) + 2 ≤ Order.krullDim α := by
   obtain h | h := isEmpty_or_nonempty (ProperPart α)
   · rw [Order.krullDim_eq_bot, WithBot.bot_add]

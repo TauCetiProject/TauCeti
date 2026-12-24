@@ -83,8 +83,8 @@ theorem isConnected_nerve_properPart [IsModularLattice L] (h : 2 < krullDim L) :
     exact ((Zigzag.of_inv (homOfLE hzx.le : z' ⟶ x)).trans
       (Zigzag.of_hom (homOfLE le_sup_left : z' ⟶ s))).trans
         (Zigzag.of_inv (homOfLE le_sup_right : y ⟶ s))
-  -- Elements that are not complements are joined through `x ⊓ y` or `x ⊔ y`, and complements are not
-  -- both atoms since the Krull dimension is greater than two.
+  -- Elements that are not complements are joined through `x ⊓ y` or `x ⊔ y`. Complements are not
+  -- both atoms, since the Krull dimension is greater than two.
   have hzigzag (x y : ProperPart L) : Zigzag x y := by
     by_cases hinf : x.val ⊓ y.val = ⊥
     · by_cases hsup : x.val ⊔ y.val = ⊤
