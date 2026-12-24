@@ -14,8 +14,8 @@ import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
 
 This module extends `Mathlib.Analysis.SpecificLimits.Basic` with asymptotic divergence for real
 sequences under eventual multiplicative step growth, with the comparison of two geometric
-sequences of different ratios, with the summability over `ℤ` of a geometric sequence cut off
-below, with the summability of `ρ^(n²) / (1 - ρ)^n` for `0 ≤ ρ < 1`, with the eventual bound
+sequences of different ratios, with the sum over `ℤ` of a geometric sequence cut off below, with
+the summability of `ρ^(n²) / (1 - ρ)^n` for `0 ≤ ρ < 1`, with the eventual bound
 `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, with the eventual positivity at `+∞` of a power series whose
 coefficients are nonnegative from some index `m` onward and whose coefficient at `m` is
 positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Euclidean division
@@ -39,8 +39,8 @@ that holds only on it.
   is eventually at most `δ / d ^ (k + 1)`, for every `δ > 0`.
 * `TauCeti.zpow_le_add_zpow_of_le_of_le`: for `0 < x ≤ y ≤ z` and `n ∈ ℤ`,
   `y ^ n ≤ x ^ n + z ^ n`.
-* `TauCeti.summable_ite_le_zpow`: for `0 < ρ < 1`, `n ↦ ρ ^ n` on `n ≥ N` (and `0` below) is
-  summable over `ℤ`.
+* `TauCeti.hasSum_ite_le_zpow`, `TauCeti.summable_ite_le_zpow`: for `0 < ρ < 1`, `n ↦ ρ ^ n` on
+  `n ≥ N` (and `0` below) is summable over `ℤ`, with sum `ρ ^ N / (1 - ρ)`.
 * `TauCeti.summable_pow_sq_div_one_sub_pow`: for `0 ≤ ρ < 1`, `ρ^(n²) / (1 - ρ)^n` is summable.
 * `TauCeti.eventually_mul_inv_pow_le_inv_add_one_pow`: for `θ < 1` and every `m`,
   `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
@@ -124,19 +124,22 @@ theorem zpow_le_add_zpow_of_le_of_le {α : Type*} [Field α] [LinearOrder α]
     rw [zpow_neg, zpow_neg, inv_inv, inv_inv] at h
     exact le_add_of_le_of_nonneg h (zpow_nonneg (hx.le.trans (hxy.trans hyz)) n)
 
+/-- For `0 < ρ < 1`, the geometric sum of `ρ ^ n` over the integers `n ≥ N` is
+`ρ ^ N / (1 - ρ)`. -/
+theorem hasSum_ite_le_zpow (N : ℤ) {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ : ρ < 1) :
+    HasSum (fun n : ℤ ↦ if N ≤ n then ρ ^ n else 0) (ρ ^ N / (1 - ρ)) := by
+  have hinj : Function.Injective fun m : ℕ ↦ N + (m : ℤ) := fun m₁ m₂ h ↦ by simpa using h
+  rw [← hinj.hasSum_iff, div_eq_mul_inv]
+  · refine ((hasSum_geometric_of_lt_one hρ₀.le hρ).mul_left (ρ ^ N)).congr_fun fun m ↦ ?_
+    rw [Function.comp_apply, ite_eq_left (le_add_of_nonneg_right m.cast_nonneg),
+      zpow_add₀ hρ₀.ne', zpow_natCast]
+  · exact fun n hn ↦ ite_eq_right fun hNn ↦ hn ⟨(n - N).toNat, by simp only; omega⟩
+
 /-- The two-sided geometric sequence `n ↦ ρ ^ n` on `ℤ`, cut off below `N`, is summable for
 `0 < ρ < 1`. -/
 theorem summable_ite_le_zpow (N : ℤ) {ρ : ℝ} (hρ₀ : 0 < ρ) (hρ : ρ < 1) :
-    Summable fun n : ℤ ↦ if N ≤ n then ρ ^ n else 0 := by
-  refine Summable.of_nat_of_neg_add_one ?_ ?_
-  · refine (summable_geometric_of_lt_one hρ₀.le hρ).of_nonneg_of_le
-      (fun k ↦ by split_ifs; exacts [zpow_nonneg hρ₀.le _, le_rfl]) fun k ↦ ?_
-    split_ifs
-    · rw [zpow_natCast]
-    · exact pow_nonneg hρ₀.le k
-  · refine summable_of_ne_finset_zero (s := Finset.range (-N).toNat) fun k hk ↦ ?_
-    rw [Finset.mem_range, not_lt] at hk
-    exact ite_eq_right_iff.2 fun h ↦ absurd h (by omega)
+    Summable fun n : ℤ ↦ if N ≤ n then ρ ^ n else 0 :=
+  (hasSum_ite_le_zpow N hρ₀ hρ).summable
 
 /-- The sequence `ρ^(n²) / (1 - ρ)^n` is summable for `0 ≤ ρ < 1`: its `n`-th term is
 `(ρ^n / (1 - ρ))^n`, eventually at most `2⁻ⁿ`. -/
