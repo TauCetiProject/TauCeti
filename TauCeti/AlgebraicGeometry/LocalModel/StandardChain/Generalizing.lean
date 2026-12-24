@@ -108,8 +108,8 @@ private theorem mulVec_chainColumn {T : Matrix (Fin r × Fin q) (Fin r × Fin q)
 /-- If `T ^ r = π`, the columns obtained from `T` satisfy the equations of the chain. -/
 private theorem smul_chainColumn (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
     {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
-    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r (Fin q)) 1) (hTr : T ^ r = algebraMap O A π • 1)
-    (y : Fin h → Fin r × Fin q → A) (i : Fin r) (k : Fin h) :
+    (hT : T ∈ weightSubmodule A (cyclicBlockDegree r (Fin q)) 1)
+    (hTr : T ^ r = algebraMap O A π • 1) (y : Fin h → Fin r × Fin q → A) (i : Fin r) (k : Fin h) :
     algebraMap O A (standardChainDiag π a i k) • chainColumn T s y i k =
       (of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ chainColumn T s y (finRotate r i) k := by
   ext x
