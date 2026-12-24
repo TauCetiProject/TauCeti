@@ -55,7 +55,7 @@ variable {ι : Type*} (μ : ι → ℝ) (v : ℝ≥0) (a : ι)
 /-- The Gaussian bandit with mean vector `μ` and common variance `v`: the reward law of the arm
 `a` is the real Gaussian law `gaussianReal (μ a) v`. -/
 def gaussianBandit : ι → ProbabilityMeasure ℝ :=
-  fun a ↦ ⟨gaussianReal (μ a) v, inferInstance⟩
+  fun a ↦ (gaussianReal (μ a) v).toProbabilityMeasure
 
 /-- The reward law of the arm `a` of the Gaussian bandit is `gaussianReal (μ a) v`. -/
 @[simp]

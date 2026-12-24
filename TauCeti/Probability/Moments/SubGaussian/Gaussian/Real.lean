@@ -43,6 +43,7 @@ theorem HasLaw.hasSubgaussianMGF {Ω : Type*} [MeasurableSpace Ω] {μ : Measure
 `v`-sub-Gaussian. -/
 theorem hasSubgaussianMGF_sub_gaussianReal (m : ℝ) (v : ℝ≥0) :
     HasSubgaussianMGF (fun x ↦ x - m) v (gaussianReal m v) :=
-  HasLaw.hasSubgaussianMGF ⟨by fun_prop, by rw [gaussianReal_map_sub_const, sub_self]⟩
+  HasLaw.hasSubgaussianMGF <| by
+    simpa only [id_eq, sub_self] using gaussianReal_sub_const (HasLaw.id (μ := gaussianReal m v)) m
 
 end ProbabilityTheory

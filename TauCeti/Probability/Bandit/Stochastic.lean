@@ -9,6 +9,7 @@ public import TauCeti.Probability.Bandit.HalvingSchedule
 public import TauCeti.Probability.Bandit.Policy
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.Data.Finset.CastCard
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.Concentration.SubsetSelection
@@ -460,7 +461,7 @@ theorem mul_measureReal_pullCount_le_le_regret [DecidableEq ι]
         mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun ω ↦ sub_nonneg.2 (hle ω))
           ((integrable_const _).sub hint) _
     _ = n - ∫ ω, (pullCount a n ω : ℝ) ∂banditLaw ν π := by
-        rw [integral_sub (integrable_const _) hint, integral_const, probReal_univ, one_smul]
+        rw [integral_const_sub hint, probReal_univ, one_smul]
 
 /-- **Regret from many plays of an arm.** If every arm has a finite mean, then for every
 threshold `s`, the regret after `n` rounds is at least the gap of the arm `a` times `s` times the
