@@ -8,8 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Unipotent.Maximal
 public import TauCeti.Topology.Algebra.Algebra.Nilpotent
 import TauCeti.RepresentationTheory.Unipotent.NormalJoin
-import TauCeti.RepresentationTheory.OfGL
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
+import TauCeti.Topology.ContinuousOn.Image2
 
 /-!
 # Normalizers of maximal unipotent subgroups
@@ -18,7 +17,7 @@ Let a topological group act through the units of a finite-dimensional algebra.
 Fix a maximal closed connected unipotent subgroup of a closed subgroup `M`.
 Every connected unipotent subgroup of `M` that normalizes it lies in it.
 
-The matrices of left multiplication give a faithful representation of the units.
+Left multiplication gives a faithful representation of the units on the algebra.
 The join is unipotent by
 `Representation.isNilpotent_sub_one_of_mem_sup_of_le_normalizer_isUnipotent`.
 The nilpotent locus is closed, so maximality applies to the closure of the join.
@@ -55,27 +54,21 @@ theorem MaximalUnipotent.le_of_le_normalizer (K : Type*) [Field K] [Algebra K A]
   · apply isConnected_iff_connectedSpace.mp
     rw [Subgroup.topologicalClosure_coe]
     apply IsConnected.closure
-    rw [X.coe_mul_of_left_le_normalizer_right W hn, ← Set.image2_mul, ← Set.image_prod]
-    exact ((isConnected_iff_connectedSpace.mpr hc).prod
-      (isConnected_iff_connectedSpace.mpr hp.connected)).image _ continuous_mul.continuousOn
+    rw [X.coe_mul_of_left_le_normalizer_right W hn, ← Set.image2_mul]
+    exact (isConnected_iff_connectedSpace.mpr hc).image2_of_continuousOn
+      (isConnected_iff_connectedSpace.mpr hp.connected) continuous_mul.continuousOn
   · intro g hg
     rw [← SetLike.mem_coe, Subgroup.topologicalClosure_coe, sup_comm] at hg
     have hclosed : IsClosed {a : G | IsNilpotent ((ρ a).val - 1)} :=
       (Algebra.isClosed_setOfPred_isNilpotent K A).preimage
         ((Units.continuous_val.comp hρ).sub continuous_const)
     refine _root_.closure_minimal ?_ hclosed hg
-    let b := Module.finBasis K A
-    let τ := (Units.map (Algebra.leftMulMatrix b).toMonoidHom).comp ρ
-    let σ := Representation.ofGL τ
+    let σ : Representation K G A :=
+      (Algebra.lmul K A).toMonoidHom.comp ((Units.coeHom A).comp ρ)
     have hσ (a : G) : IsNilpotent ((ρ a).val - 1) ↔ IsNilpotent (σ a - 1) := by
-      rw [← IsNilpotent.map_iff (Algebra.leftMulMatrix_injective b), map_sub, map_one]
-      have he := (LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff _ K (τ a)).symm
-      rw [LinearMap.GeneralLinearGroup.isUnipotent_def] at he
-      -- The underlying matrix of τ a is left multiplication by the value of ρ a.
-      -- The underlying endomorphism of its image under toLin acts by that matrix.
-      dsimp only [σ]
-      rw [← Representation.coeHom_comp_toLin_eq_ofGL]
-      exact he
+      rw [← IsNilpotent.map_iff (Algebra.lmul_injective (R := K) (A := A)),
+        map_sub, map_one]
+      rfl
     intro y hy
     exact (hσ y).mpr (σ.isNilpotent_sub_one_of_mem_sup_of_le_normalizer_isUnipotent W X hn
       (fun w ↦ (hσ _).mp (hp.unipotent w w.property)) (fun x ↦ (hσ _).mp (hu x x.property)) hy)
