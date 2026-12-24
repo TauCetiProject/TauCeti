@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+public import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Quotient.Lift
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Matrix.Vec
 import TauCeti.Algebra.Module.LinearMap.End
@@ -31,6 +33,9 @@ works for any index type and any additive commutative group of coefficients. Its
 specialization also allows arbitrary index types and any commutative coefficient ring.
 Restricting to a lattice avoids imposing invertibility at excluded degrees, for instance
 at degree zero when correcting a frame without changing its constant term.
+For a diagonal iterate, projection to principal parts identifies the fibers of the full
+difference operator with the fibers on the quotient by any such nonresonant tail. This
+retains the resonant terms, including the constant terms for a trivial character.
 
 In particular, for a matrix `B` with entries of positive order and the dilation `σ`, the equation
 `σ(x) - Bx = y` has a unique formal Laurent solution. This is the formal calculation used for
@@ -230,6 +235,27 @@ theorem _root_.Module.End.bijOn_sub_one_of_pow_rescale
     simpa only [sub_mul, one_mul] using IsUnit.isUnit_iff_mulLeft_bijective.mp (hc i k hk)
   · intro x hx i k _
     rw [hr x hx, coeff_smul, coeff_rescale, smul_eq_mul, mul_assoc]
+
+/-- Reduction to principal parts for a difference operator with a diagonal iterate.
+The cutoffs can retain resonant degrees in the quotient. A solution of the quotient
+equation lifts uniquely for each prescribed Laurent right hand side. -/
+theorem _root_.Module.End.bijOn_mkQ_sub_one_of_pow_rescale
+    (T : Module.End ℤ (ι → R⸨X⸩)) (hT : ∀ x ∈ U, T x ∈ U)
+    (r : ℕ) (q : ι → Rˣ) (c : ι → R)
+    (hr : ∀ x ∈ U, ∀ i, (T ^ r) x i = c i • rescale (q i) (x i))
+    (hc : ∀ i, ∀ k ≥ b i, IsUnit (c i * ↑(q i ^ k) - 1)) (y : ι → R⸨X⸩) :
+    Set.BijOn (U).mkQ {x | (T - 1) x = y}
+      {x | ((U).mapQ (U) T (fun {_} hx ↦ hT _ hx) - 1) x = (U).mkQ y} := by
+  have h := T.bijOn_sub_one_of_pow_rescale b hT r q c hr hc
+  have he : (U).mapQ (U) T (fun {_} hx ↦ hT _ hx) - 1 =
+      (U).mapQ (U) (T - 1) h.mapsTo := by
+    apply LinearMap.ext
+    intro z
+    obtain ⟨x, rfl⟩ := (U).mkQ_surjective z
+    -- On representatives mapQ applies the operator before quotienting.
+    exact (map_sub (U).mkQ (T x) x).symm
+  rw [he]
+  exact LinearMap.bijOn_mkQ_fiber h y
 
 end Diag
 
