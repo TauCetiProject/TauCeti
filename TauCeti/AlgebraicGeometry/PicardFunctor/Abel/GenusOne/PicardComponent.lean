@@ -97,13 +97,11 @@ private theorem isIso_abelMorphismToPicardComponent_of_genus_eq_one_of_section
     (by rw [curvePeriod_eq_one_of_comp_eq_id f x₀ hx₀, Nat.cast_one]; exact one_dvd _)
   have := isIso_abelJacobi_of_genus_eq_one_of_locallyOfFiniteType X hx₀
     (picardComponentZeroRepresentableBy f) hg
-  have : IsIso ((Over.forget _).map (abelJacobi f hx₀ (picardComponentZeroRepresentableBy f))) := by
-    rwa [Over.forget_map]
-  have := isIso_of_reflects_iso (abelJacobi f hx₀ (picardComponentZeroRepresentableBy f))
-    (Over.forget _)
+  have := Over.isIso_of_isIso_left (abelJacobi f hx₀ (picardComponentZeroRepresentableBy f))
   rw [← abelJacobi_comp_picardComponentTrivialization_hom f hx₀]
   infer_instance
 
+open scoped FieldValuedPullback in
 /-- **A curve of genus one is its degree-one Picard component.** For a smooth proper
 geometrically connected curve `X` of genus one over a field `k`, possibly without a rational
 point, the section-free Abel morphism `X ⟶ Pic¹_{X/k}`, `x ↦ [𝒪(x)]`, is an isomorphism. So `X`
@@ -116,10 +114,6 @@ theorem isIso_abelMorphismToPicardComponent_of_genus_eq_one [HasPicardComponent 
   let K := X.residueField x
   let e := Spec.map (CommRingCat.ofHom (algebraMap k K))
   have he : e = X.fromSpecResidueField x ≫ f := (X.fromSpecResidueField_comp_over (k := k) x).symm
-  let : (pullback e f).Over (Spec (.of K)) := ⟨pullback.fst e f⟩
-  have : IsProper (pullback e f ↘ Spec (.of K)) := inferInstanceAs (IsProper (pullback.fst e f))
-  have : SmoothOfRelativeDimension 1 (pullback e f ↘ Spec (.of K)) :=
-    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst e f))
   have : GeometricallyConnected (pullback e f ↘ Spec (.of K)) :=
     inferInstanceAs (GeometricallyConnected (pullback.fst e f))
   have : HasPicardComponent (pullback e f ↘ Spec (.of K)) 1 :=
@@ -142,9 +136,7 @@ theorem isIso_abelMorphismToPicardComponent_of_genus_eq_one [HasPicardComponent 
       (P := MorphismProperty.isomorphisms _)
       (Over.isPullback_pullback_map_left e (abelMorphismToPicardComponent f))
       (inferInstance : IsIso (Over.Hom.left _))
-  have : IsIso ((Over.forget _).map (abelMorphismToPicardComponent f)) := by
-    rwa [Over.forget_map]
-  exact isIso_of_reflects_iso _ (Over.forget _)
+  exact Over.isIso_of_isIso_left _
 
 /-- **A genus-one curve has a rational point exactly when its period is one**, that is, when it
 has a `k`-rational divisor class of degree one: such a class is a section of `Pic¹_{X/k}`, which
@@ -170,7 +162,7 @@ theorem curveIndex_eq_one_iff_exists_section_of_genus_eq_one [HasPicardComponent
   rw [← curvePeriod_eq_one_iff_exists_section_of_genus_eq_one X hg]
   exact Nat.dvd_one.mp (h ▸ curvePeriod_dvd_curveIndex f)
 
-/-- **A genus-one curve is its degree-`d` Picard component when the period divides `d - 1`**: an
+/-- **A genus-one curve is its degree-`d` Picard component when the period divides `d - 1`**: a
 `k`-rational divisor class of degree `d - 1` translates `Pic¹_{X/k}` onto `Picᵈ_{X/k}`, and
 `X ≅ Pic¹_{X/k}` by the section-free Abel morphism. The isomorphism is one of schemes over `k`;
 it depends on the choice of the degree-`(d - 1)` class and is not canonical. -/
