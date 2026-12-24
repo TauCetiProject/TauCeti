@@ -1027,7 +1027,7 @@ theorem relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff
   rw [relativePicardToFppfSheaf_app_mem_relativePicardDegreeFppfSubfunctor_iff]
   exact forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq f g a
 
-open scoped FieldValuedPullback in
+open scoped PullbackFirstProjection FieldValuedPullback in
 /-- **The degree of the section attached to a line bundle.** For a quasi-compact quasi-separated
 scheme `X` over a field `k`, the section `ofLineBundleClass` of `Pic_{X/k}` attached to a
 line-bundle class `a` on `X` lies in `Picᵈ_{X/k}(k)` exactly when the Euler-characteristic degree
