@@ -283,8 +283,12 @@ theorem min_edist_le_riemannianEDist {u : M → F} {U : Set M} (hU : IsOpen U)
       (hu.comp hγ hmaps)
       (fun t ht ↦ (hu.contMDiffAt (hU.mem_nhds (hmaps ht))).mdifferentiableAt one_ne_zero)
       (C := 1) (fun t ht ↦ by
-        simpa only [ENNReal.coe_one, one_mul, ← ofReal_norm] using!
-          ENNReal.ofReal_le_ofReal (hdu _ (hmaps ht) _))
+        have hv := hdu _ (hmaps ht) (mfderiv[Icc 0 1] γ t 1)
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hv
+        rw [ENNReal.coe_one, one_mul, ← ofReal_norm, ← ofReal_norm]
+        -- The norm on `TangentSpace 𝓘(ℝ, F) (u (γ t))` is by definition the norm of `F`, so
+        -- `fromTangentSpace` preserves it definitionally.
+        exact ENNReal.ofReal_le_ofReal hv)
     rwa [h0, h1, ← eDist_eq_eNorm_sub, edist_comm, ENNReal.coe_one, one_mul] at h
   · simp only [MapsTo, not_forall] at hmaps
     obtain ⟨t, ht, hγt⟩ := hmaps

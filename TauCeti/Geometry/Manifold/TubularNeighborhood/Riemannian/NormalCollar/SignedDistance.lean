@@ -192,7 +192,7 @@ theorem mgradient_coordinate_apply (h : IsNormalTube i ν ε c) (x : M) :
   -- Both sides are vectors at `E (x, 0) = i x`; compare them in the tangent bundle.
   have h1 := totalSpaceMk_curveVelocity_riemannianExpAlong_zero (J := J) (ν := ν) x
   rw [← hx, riemannianExpAlong_mk_zero] at h1
-  rw [← inner_mgradient, ← eq_of_heq (TotalSpace.mk.inj h1).2]
+  rw [← inner_mgradient, ← TotalSpace.mk_inj.1 h1]
 
 /-- The differential of the signed distance has norm at most one on the tube. -/
 theorem norm_mvfderiv_coordinate_apply_le (h : IsNormalTube i ν ε c) {y : N}

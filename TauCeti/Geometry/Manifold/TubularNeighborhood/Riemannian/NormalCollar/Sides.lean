@@ -246,8 +246,9 @@ theorem mvfderiv_coordinate_mfderiv {c : PartialDiffeomorph (I.prod 𝓘(ℝ, �
   have heq : coordinate c.toOpenPartialHomeomorph ∘ F =ᶠ[𝓝 p] Prod.snd :=
     Filter.eventually_of_mem (c.open_source.mem_nhds hp) fun q hq ↦
       (congrArg (coordinate c.toOpenPartialHomeomorph) (hF hq).symm).trans (coordinate_apply hq)
-  rw [← mvfderiv_comp_apply p hr hc, heq.mvfderiv_eq]
-  exact mfderiv_snd_apply (I := I) (J := 𝓘(ℝ)) p w
+  rw [← mvfderiv_comp_apply p hr hc, heq.mvfderiv_eq,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mfderiv_snd_apply]
 
 end Smooth
 
