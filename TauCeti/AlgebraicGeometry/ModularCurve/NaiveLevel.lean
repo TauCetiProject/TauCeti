@@ -91,7 +91,9 @@ Instead, for `N ≠ 0` the naive full-level locus lies over the open set `D(N)` 
 `N` is invertible, because a naive `[Γ(N)]`-structure forces `N` to be nonzero in every residue
 field (`EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero`). Over `D(N)` the
 scheme `E[N]` is étale, so `[Γ(N)]` is étale over `Ell/B` for every base `B`
-(`ModuliProblem.hasProperty_etale_gammaNaiveRelRepData`).
+(`ModuliProblem.hasProperty_etale_gammaNaiveRelRepData`). As the inclusion of `D(N)` is an affine
+morphism, `[Γ(N)]` is also affine over `Ell/B` for every base `B`
+(`ModuliProblem.hasProperty_isAffineHom_gammaNaiveRelRepData`).
 
 **Finiteness and surjectivity where `N` is invertible.** When `N` is invertible on `B`, the
 representing schemes of `[Γ₁(N)]` and `[Γ(N)]` are also closed in `E[N]` and `E[N] ×_S E[N]`, so
@@ -167,6 +169,10 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData`: the representing
   morphisms of `[Γ₁(N)]` and `[Γ(N)]` inherit the properties of `E[N]` stable under base change
   and composition and holding for open immersions.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_gammaNaiveRelRepData_of_natCast_ne_zero`:
+  properties of the representing morphisms of `[Γ(N)]` can be checked where `N` is invertible.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isAffineHom_gammaNaiveRelRepData`: for
+  `N ≠ 0`, `[Γ(N)]` is affine over `Ell/B` over every `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaOneNaiveRelRepData` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaNaiveRelRepData`: the naive
   problem `[Γ₁(N)]` is étale over `Ell/B` if `N` is invertible on `B`, and, for `N ≠ 0`, `[Γ(N)]` is
@@ -917,29 +923,28 @@ theorem hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData :
     (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @LocallyOfFinitePresentation :=
   hasProperty_gammaNaiveRelRepData (fun _ _ _ _ ↦ inferInstance) fun _ ↦ inferInstance
 
-/-- **The naive moduli problem `[Γ(N)]` is étale over `Ell/B`** for `N ≠ 0`, over every base `B`:
-a naive `[Γ(N)]`-structure forces `N` to be invertible
+/-- A naive `[Γ(N)]`-structure forces `N` to be invertible
 (`EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero`), so each representing
-scheme lies over the open set where `N` is invertible, where it is étale as an open subscheme of
-`E[N] ×_S E[N]`. -/
-theorem hasProperty_etale_gammaNaiveRelRepData :
-    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @Etale := by
+scheme of `[Γ(N)]` lies over the open set where `N` is invertible. Hence a property of morphisms
+which is stable under composition and holds for the inclusions of basic open sets holds for `[Γ(N)]`
+over `Ell/B`, over every base `B`, as soon as it holds for the representing schemes over those
+elliptic curves on whose base `N` is invertible. -/
+theorem hasProperty_gammaNaiveRelRepData_of_natCast_ne_zero {W : MorphismProperty Scheme.{u}}
+    [W.IsStableUnderComposition] [W.RespectsIso]
+    (hι : ∀ {S : Scheme.{u}} (f : Γ(S, ⊤)), W (S.basicOpen f).ι)
+    (h : ∀ X : EllObj B, (∀ s : X.base, (N : X.base.residueField s) ≠ 0) →
+      W ((gammaNaiveRelRepData (B := B) (N := N)).rep X).hom) :
+    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty W := by
   refine (RelRepData.hasProperty_iff _).mpr fun X ↦ ?_
   let D := gammaNaiveRelRepData (B := B) (N := N)
   -- the open set `U` of the base where `N` is invertible
   let U : X.base.Opens := X.base.basicOpen (N : Γ(X.base, ⊤))
   have hU (s : X.base) : s ∈ U ↔ (N : X.base.residueField s) ≠ 0 := by
     rw [← X.base.evaluation_ne_zero_iff_mem_basicOpen s trivial, map_natCast]
-  -- over `U`, `E[N]` is étale, and so is the representing scheme
   let T : Over X.base := Over.mk U.ι
-  have hT : Etale (D.rep (X.baseChangeFunctor.obj T)).hom := by
-    have h : Etale ((X.baseChangeFunctor.obj T).curve.torsion N).X.hom :=
-      (X.baseChangeFunctor.obj T).curve.etale_torsion_hom_of_forall_intCast_ne_zero (n := N)
-        fun u ↦ by
-          exact_mod_cast (U.ι.natCast_residueField_ne_zero_iff (x := u) (N := N)).mpr
-            ((hU _).mp u.property)
-    exact EllipticCurveGeom.naiveLocusOver_hom_mem _ (fun _ _ _ _ ↦ inferInstance)
-      (MorphismProperty.comp_mem _ _ _ (MorphismProperty.pullback_fst _ _ h) h)
+  have hT : W (D.rep (X.baseChangeFunctor.obj T)).hom :=
+    h _ fun u ↦ (U.ι.natCast_residueField_ne_zero_iff (x := u) (N := N)).mpr
+      ((hU _).mp u.property)
   -- the representing scheme lies over `U`, since its tautological structure forces `N ≠ 0`
   have hrange : Set.range (D.rep X).hom ⊆ Set.range U.ι := by
     rintro _ ⟨r, rfl⟩
@@ -952,11 +957,21 @@ theorem hasProperty_etale_gammaNaiveRelRepData :
       (X.baseChangeFunctorHom T).base := by
     rw [EllObj.baseChangeFunctorHom_base]
     exact (IsOpenImmersion.isPullback_lift_id (D.rep X).hom U.ι hrange).flip
-  have : Etale (IsOpenImmersion.lift U.ι (D.rep X).hom hrange) := by
-    rw [← (D.isPullback (X.baseChangeFunctorHom T)).isoIsPullback_inv_snd _ _ hlift]
-    exact MorphismProperty.comp_mem _ _ _ inferInstance hT
   rw [← IsOpenImmersion.lift_fac U.ι (D.rep X).hom hrange]
-  infer_instance
+  refine W.comp_mem _ _ ?_ (hι _)
+  rw [← (D.isPullback (X.baseChangeFunctorHom T)).isoIsPullback_inv_snd _ _ hlift]
+  exact (W.cancel_left_of_respectsIso _ _).mpr hT
+
+/-- **The naive moduli problem `[Γ(N)]` is étale over `Ell/B`** for `N ≠ 0`, over every base `B`:
+each representing scheme lies over the open set where `N` is invertible, where it is étale as an
+open subscheme of `E[N] ×_S E[N]`. -/
+theorem hasProperty_etale_gammaNaiveRelRepData :
+    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @Etale :=
+  hasProperty_gammaNaiveRelRepData_of_natCast_ne_zero (fun _ ↦ inferInstance) fun X hX ↦ by
+    have h : Etale (X.curve.torsion N).X.hom :=
+      X.curve.etale_torsion_hom_of_forall_intCast_ne_zero (n := N) fun s ↦ by exact_mod_cast hX s
+    exact EllipticCurveGeom.naiveLocusOver_hom_mem _ (fun _ _ _ _ ↦ inferInstance)
+      (MorphismProperty.comp_mem _ _ _ (MorphismProperty.pullback_fst _ _ h) h)
 
 /-- For `N ≠ 0`, the representing morphisms of the naive problem `[Γ(N)]` are étale. -/
 instance etale_gammaNaiveRelRepData_rep_hom (X : EllObj B) :
@@ -969,20 +984,40 @@ theorem hasProperty_flat_gammaNaiveRelRepData :
     (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @Flat :=
   (RelRepData.hasProperty_iff _).mpr fun _ ↦ inferInstance
 
-/-- **The naive moduli problem `[Γ(N)]` is finite over `Ell/B` when `N` is invertible on `B`**:
-if `N` is invertible in every residue field of `B`, every representing scheme is finite over its
-base, as a closed subscheme of the finite scheme `E[N] ×_S E[N]`. -/
-theorem hasProperty_isFinite_gammaNaiveRelRepData (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
-    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @IsFinite := by
-  refine (RelRepData.hasProperty_iff _).mpr fun X ↦ ?_
+/-- The scheme representing `[Γ(N)]` over an elliptic curve `E/S` is finite over `S` if `N` is
+invertible in every residue field of `S`, as a closed subscheme of the finite scheme
+`E[N] ×_S E[N]`. -/
+theorem isFinite_gammaNaiveRelRepData_rep_hom (X : EllObj B)
+    (hN : ∀ s : X.base, (N : X.base.residueField s) ≠ 0) :
+    IsFinite ((gammaNaiveRelRepData (B := B) (N := N)).rep X).hom := by
   have := X.curve.isFinite_torsion_hom (n := (N : ℤ)) (by exact_mod_cast NeZero.ne N)
   have : IsFinite ((X.curve.torsion N).X ⊗ (X.curve.torsion N).X).hom := by
     rw [Over.tensorObj_hom]
     infer_instance
-  refine EllipticCurveGeom.isFinite_naiveLocusOver_hom _
-    (fun s ↦ X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)) fun a ↦ ?_
+  refine EllipticCurveGeom.isFinite_naiveLocusOver_hom _ hN fun a ↦ ?_
   have ha : a ^ N = 1 := Multiplicative.toAdd.injective (by ext <;> simp)
   rw [← map_pow, ha, map_one]
+
+/-- **The naive moduli problem `[Γ(N)]` is finite over `Ell/B` when `N` is invertible on `B`**, that
+is, in every residue field of `B`. -/
+theorem hasProperty_isFinite_gammaNaiveRelRepData (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @IsFinite :=
+  (RelRepData.hasProperty_iff _).mpr fun X ↦ isFinite_gammaNaiveRelRepData_rep_hom X
+    fun _ ↦ X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)
+
+/-- **The naive moduli problem `[Γ(N)]` is affine over `Ell/B`** for `N ≠ 0`, over every base `B`:
+each representing scheme is finite over the open set where `N` is invertible, whose inclusion is an
+affine morphism. -/
+theorem hasProperty_isAffineHom_gammaNaiveRelRepData :
+    (gammaNaiveRelRepData (B := B) (N := N)).HasProperty @IsAffineHom :=
+  -- Instance search does not reach these consequences of Mathlib's instances for `IsAffineHom`.
+  have : MorphismProperty.IsStableUnderComposition @IsAffineHom :=
+    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
+  have : MorphismProperty.RespectsIso @IsAffineHom :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  hasProperty_gammaNaiveRelRepData_of_natCast_ne_zero (fun _ ↦ inferInstance) fun X hX ↦
+    have := isFinite_gammaNaiveRelRepData_rep_hom X hX
+    inferInstance
 
 /-- **The naive moduli problem `[Γ(N)]` is surjective over `Ell/B` when `N` is invertible on
 `B`**: every elliptic curve acquires a basis of its `N`-torsion over an algebraic closure of each

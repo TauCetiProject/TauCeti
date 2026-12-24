@@ -1,0 +1,172 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
+
+/-!
+# The moduli problem of sections of a cartesian family of schemes
+
+Let `F : Ell/B ⥤ Sch` be a functor with morphisms `π X : F X ⟶ S` for every object `X = (E/S)` of
+`Ell/B`, such that the square of `F f` and `f.base` is cartesian for every arrow `f`. The sections
+of `π X` pull back along arrows of `Ell/B`, and form a moduli problem over `Ell/B`
+(`ModuliProblem.sections`). It is relatively representable: its fibre over `X` is represented by
+`F X` itself (`ModuliProblem.sectionsRelRepData`), and the morphism of representing schemes induced
+by an arrow `f` is `F f` (`ModuliProblem.sectionsRelRepData_repBaseChange`).
+
+This constructs a relatively representable moduli problem from its representing schemes, given
+compatibly with base change; it is used for quotients of moduli problems by free group actions in
+`TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free`.
+
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.ModuliProblem.sections`: the moduli problem of sections.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.sectionsEquiv`: its elements are the sections of `π X`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.sectionsRelRepData`: it is relatively representable, by
+  the schemes `F X`.
+
+## References
+
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Chapter 4.
+-/
+
+public section
+
+open CategoryTheory Limits Opposite AlgebraicGeometry
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.ModuliProblem
+
+variable {B : Scheme.{u}} {F : EllObj B ⥤ Scheme.{u}} {π : ∀ X : EllObj B, F.obj X ⟶ X.base}
+  (hπ : ∀ ⦃X Y : EllObj B⦄ (f : X ⟶ Y), IsPullback (F.map f) (π X) (π Y) f.base)
+
+/-- The pull-back of a section of `π Y` along an arrow `f : X ⟶ Y`. -/
+private noncomputable def pullbackSection {X Y : EllObj B} (f : X ⟶ Y)
+    (s : {s : Y.base ⟶ F.obj Y // s ≫ π Y = 𝟙 Y.base}) :
+    {s : X.base ⟶ F.obj X // s ≫ π X = 𝟙 X.base} :=
+  ⟨(hπ f).lift (f.base ≫ s.val) (𝟙 _) (by simp [s.property]), (hπ f).lift_snd _ _ _⟩
+
+@[reassoc]
+private theorem pullbackSection_comp_map {X Y : EllObj B} (f : X ⟶ Y)
+    (s : {s : Y.base ⟶ F.obj Y // s ≫ π Y = 𝟙 Y.base}) :
+    (pullbackSection hπ f s).val ≫ F.map f = f.base ≫ s.val :=
+  (hπ f).lift_fst _ _ _
+
+include hπ in
+/-- A section of `π X` is determined by its composite with `F.map f`. -/
+private theorem section_ext {X Y : EllObj B} (f : X ⟶ Y)
+    {s t : {s : X.base ⟶ F.obj X // s ≫ π X = 𝟙 X.base}}
+    (h : s.val ≫ F.map f = t.val ≫ F.map f) : s = t :=
+  Subtype.ext ((hπ f).hom_ext h (s.property.trans t.property.symm))
+
+/-- The **moduli problem of sections** of a family of morphisms `π X : F X ⟶ S`, for `X = (E/S)` in
+`Ell/B`, compatible with base change: its value on `X` is the set of sections of `π X`
+(`sectionsEquiv`), which pull back along arrows of `Ell/B` (`sectionsEquiv_map_comp_map`). -/
+noncomputable def sections : ModuliProblem B where
+  obj X := ULift.{u + 1} {s : X.unop.base ⟶ F.obj X.unop // s ≫ π X.unop = 𝟙 X.unop.base}
+  map f := TypeCat.ofHom fun s ↦ ⟨pullbackSection hπ f.unop s.down⟩
+  map_id X := by
+    ext s : 3
+    refine ULift.ext (section_ext hπ (𝟙 X.unop) ?_)
+    refine (pullbackSection_comp_map hπ (𝟙 X.unop) s.down).trans ?_
+    simp
+  map_comp f g := by
+    ext s : 3
+    refine ULift.ext (section_ext hπ (g.unop ≫ f.unop) ?_)
+    refine (pullbackSection_comp_map hπ (g.unop ≫ f.unop) s.down).trans (Eq.symm ?_)
+    rw [F.map_comp]
+    refine (pullbackSection_comp_map_assoc hπ g.unop _ _).trans ?_
+    refine (congrArg (g.unop.base ≫ ·) (pullbackSection_comp_map hπ f.unop s.down)).trans ?_
+    simp
+
+/-- The elements of the moduli problem of sections over `X` are the sections of `π X`. -/
+noncomputable def sectionsEquiv (X : EllObj B) :
+    (sections hπ).obj (op X) ≃ {s : X.base ⟶ F.obj X // s ≫ π X = 𝟙 X.base} :=
+  Equiv.ulift
+
+/-- The pull-back of a section `s` of `π Y` along `f : X ⟶ Y` is the section of `π X` whose
+composite with `F f` is `f.base ≫ s`. -/
+@[reassoc (attr := simp)]
+theorem sectionsEquiv_map_comp_map {X Y : EllObj B} (f : X ⟶ Y) (s : (sections hπ).obj (op Y)) :
+    (sectionsEquiv hπ X ((sections hπ).map f.op s)).val ≫ F.map f =
+      f.base ≫ (sectionsEquiv hπ Y s).val :=
+  pullbackSection_comp_map hπ f _
+
+/-- The scheme `F X` over `S` represents the fibre over `X = (E/S)` of the moduli problem of
+sections: a point `t : T ⟶ F X` over `S` corresponds to the section of the base change of `F X` to
+`T` with component `t` (`sectionsRepresentableBy_homEquiv_comp_map`). -/
+noncomputable def sectionsRepresentableBy (X : EllObj B) :
+    ((sections hπ).fibre X).RepresentableBy (Over.mk (π X)) where
+  homEquiv {T} :=
+    { toFun t := (sectionsEquiv hπ (X.baseChangeFunctor.obj T)).symm
+        ⟨(hπ (X.baseChangeFunctorHom T)).lift t.left (𝟙 _) (by
+          rw [EllObj.baseChangeFunctorHom_base]
+          exact (Over.w t).trans (Category.id_comp _).symm),
+          (hπ (X.baseChangeFunctorHom T)).lift_snd _ _ _⟩
+      invFun s :=
+        let s' := sectionsEquiv hπ (X.baseChangeFunctor.obj T) s
+        Over.homMk (s'.val ≫ F.map (X.baseChangeFunctorHom T)) (by
+          have h : (s'.val ≫ F.map (X.baseChangeFunctorHom T)) ≫ π X =
+              (X.baseChangeFunctorHom T).base := by
+            rw [Category.assoc, (hπ _).w, reassoc_of% s'.property]
+          exact h.trans (EllObj.baseChangeFunctorHom_base T))
+      left_inv t := Over.OverMorphism.ext ((hπ (X.baseChangeFunctorHom T)).lift_fst _ _ _)
+      right_inv s := (sectionsEquiv hπ _).injective
+        (section_ext hπ (X.baseChangeFunctorHom T)
+          ((hπ (X.baseChangeFunctorHom T)).lift_fst _ _ _)) }
+  homEquiv_comp {T' T} f g := (sectionsEquiv hπ _).injective <|
+    section_ext hπ (X.baseChangeFunctorHom T') <| by
+      refine ((hπ (X.baseChangeFunctorHom T')).lift_fst _ _ _).trans (Eq.symm ?_)
+      rw [← EllObj.baseChangeFunctor_map_baseChangeFunctorHom f, F.map_comp]
+      refine (sectionsEquiv_map_comp_map_assoc hπ (X.baseChangeFunctor.map f) _ _).trans ?_
+      exact congrArg (f.left ≫ ·) ((hπ (X.baseChangeFunctorHom T)).lift_fst _ _ _)
+
+/-- The section classified by a point `t : T ⟶ F X` projects to `t`. -/
+@[reassoc]
+theorem sectionsRepresentableBy_homEquiv_comp_map {X : EllObj B} {T : Over X.base}
+    (t : T ⟶ Over.mk (π X)) :
+    (sectionsEquiv hπ (X.baseChangeFunctor.obj T)
+      ((sectionsRepresentableBy hπ X).homEquiv t)).val ≫
+      F.map (X.baseChangeFunctorHom T) = t.left :=
+  (hπ (X.baseChangeFunctorHom T)).lift_fst _ _ _
+
+/-- The moduli problem of sections is **relatively representable**, by the schemes `F X`. -/
+@[expose, simps rep]
+noncomputable def sectionsRelRepData : (sections hπ).RelRepData where
+  rep X := Over.mk (π X)
+  representableBy X := sectionsRepresentableBy hπ X
+
+/-- The morphism of representing schemes of the moduli problem of sections induced by an arrow `f`
+is `F f`. -/
+@[simp]
+theorem sectionsRelRepData_repBaseChange {X Y : EllObj B} (f : X ⟶ Y) :
+    (sectionsRelRepData hπ).repBaseChange f = F.map f := by
+  let D := sectionsRelRepData hπ
+  let a : X.baseChangeFunctor.obj (D.rep X) ⟶ Y.baseChangeFunctor.obj (D.rep Y) :=
+    EllObj.Hom.lift (Y.baseChangeFunctorHom _) (X.baseChangeFunctorHom _ ≫ f) (F.map f)
+      (by
+        rw [EllObj.baseChangeFunctorHom_base, EllObj.comp_base, EllObj.baseChangeFunctorHom_base]
+        exact (hπ f).w)
+  have ha : a ≫ Y.baseChangeFunctorHom (D.rep Y) = X.baseChangeFunctorHom (D.rep X) ≫ f :=
+    EllObj.Hom.lift_comp _ _ _ _
+  have hab : a.base = F.map f := EllObj.Hom.lift_base _ _ _ _
+  -- the universal section over `Z`, followed by the projection, is the identity of `F.obj Z`
+  have hu (Z : EllObj B) : (sectionsEquiv hπ _ (D.universal Z)).val ≫
+      F.map (Z.baseChangeFunctorHom (D.rep Z)) = 𝟙 (F.obj Z) := by
+    rw [← D.representableBy_homEquiv_id]
+    exact sectionsRepresentableBy_homEquiv_comp_map hπ (𝟙 (D.rep Z))
+  have h : D.universalMap f = a := by
+    refine D.hom_ext_universal (by rw [ha, D.universalMap_comp_baseChangeFunctorHom]) ?_
+    rw [D.map_universalMap_universal]
+    refine (sectionsEquiv hπ _).injective
+      (section_ext hπ (X.baseChangeFunctorHom (D.rep X) ≫ f) ?_)
+    rw [F.map_comp, reassoc_of% hu X, ← F.map_comp, ← ha, F.map_comp,
+      sectionsEquiv_map_comp_map_assoc, hu Y, hab]
+    exact (Category.comp_id _).symm
+  rw [RelRepData.repBaseChange_def, h, hab]
+
+end TauCeti.AlgebraicGeometry.ModuliProblem

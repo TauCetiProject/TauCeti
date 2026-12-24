@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import TauCeti.AlgebraicGeometry.ModularCurve.Ell
+import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Moduli problems over `Ell/B`
@@ -158,11 +159,27 @@ noncomputable def representableByPullback (f : X ⟶ Y) :
         simp [Adjunction.homEquiv_naturality_left_symm, (D.representableBy Y).homEquiv_comp] }
     (P.fibreIso f).symm
 
+/-- The level structure classified by a morphism `t` to the base change of the representing scheme
+over `Y` along `f.base`: it is the level structure classified by the morphism to the representing
+scheme over `Y` adjoint to `t`, transported along `EllObj.baseChangeFunctorIso f`. -/
+theorem representableByPullback_homEquiv (f : X ⟶ Y) {T : Over X.base}
+    (t : T ⟶ (Over.pullback f.base).obj (D.rep Y)) :
+    (D.representableByPullback f).homEquiv t =
+      P.map ((EllObj.baseChangeFunctorIso f).hom.app T).op
+        ((D.representableBy Y).homEquiv (((Over.mapPullbackAdj f.base).homEquiv _ _).symm t)) :=
+  (rfl)
+
 /-- **Representing schemes commute with base change.** For an arrow `f : X ⟶ Y` of `Ell/B`, the
 representing scheme over `X` is the base change of the representing scheme over `Y` along
 `f.base`. -/
 noncomputable def repIsoPullback (f : X ⟶ Y) : D.rep X ≅ (Over.pullback f.base).obj (D.rep Y) :=
   (D.representableBy X).uniqueUpToIso (D.representableByPullback f)
+
+/-- The identification of the representing scheme over `X` with the base change of the one over `Y`
+classifies the universal level structure over `X`. -/
+theorem representableByPullback_homEquiv_repIsoPullback_hom (f : X ⟶ Y) :
+    (D.representableByPullback f).homEquiv (D.repIsoPullback f).hom = D.universal X :=
+  (D.representableBy X).homEquiv_uniqueUpToIso_hom (D.representableByPullback f)
 
 /-- **Representing schemes commute with base change**, as a pullback square: for an arrow
 `f : (E'/S') ⟶ (E/S)` of `Ell/B`, the square formed by `𝒫_{E'/S'} ⟶ 𝒫_{E/S}`, the two representing
