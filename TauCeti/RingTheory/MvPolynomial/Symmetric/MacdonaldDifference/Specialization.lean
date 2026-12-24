@@ -1,0 +1,299 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.Algebraic.Basic
+public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenvalue
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
+import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import TauCeti.Combinatorics.Young.Transcendental
+import TauCeti.Data.Multiset.Fintype
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.BaseChange
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Eigenpolynomial
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
+
+/-!
+# Macdonald polynomials at `t = q` and at `t = 1`
+
+The Macdonald polynomial `P_μ(x₁, …, x_N; q, t)` of a partition `μ` with at most `N` parts is the
+eigenvector of Macdonald's difference operator `D_N^1` of the form `m_μ + ∑_{ν ◁ μ} c_ν m_ν`, for
+generic `q` and `t`. Its coefficients `c_ν` are rational functions of `q` and `t`. We prove that
+they have no pole at `t = q` nor at `t = 1` when `q` stays generic, and that
+
+`P_μ(x; q, q) = s_μ(x)` and `P_μ(x; q, 1) = m_μ(x)`,
+
+the Schur polynomial and the monomial symmetric polynomial. For instance
+`P_(2) = m_(2) + (1 - t)(1 + q) / (1 - q t) m_(1,1)` becomes `m_(2) + m_(1,1) = s_(2)` at `t = q`
+and `m_(2)` at `t = 1`.
+
+To say this without evaluating a fraction, let `q` and `t` be elements of a domain `A` with two
+ring homomorphisms `φ : A →+* B`, to the ring in which the generic polynomial lives, and
+`ψ : A →+* k`, the specialization. Regularity together with the value of the specialization is the
+existence of one polynomial over `A` that `φ` maps to `P_μ` and `ψ` maps to `s_μ` or `m_μ`. The
+homomorphism `ψ` is assumed to be local, which means that every element of `A` with nonzero
+specialization is a unit. In the case `t = q` over `ℚ(q, t)`, the ring `A` is the localization of
+`ℚ[q, t]` at the prime ideal `(t - q)`, the ring of rational functions without a pole along `t = q`,
+`φ` is its inclusion in `ℚ(q, t)`, and `ψ` is the evaluation at `t = q` with values in `k = ℚ(q)`.
+The case `t = 1` uses the prime ideal `(t - 1)` instead.
+
+## Main results
+
+* `TauCeti.Macdonald.difference_q_q_schurPoly`: at `t = q` every `D_N^r` multiplies `s_μ` by
+  `e_r(q^{μ_i + N - 1 - i} : i < N)`.
+* `TauCeti.Macdonald.difference_t_one_msymm`: at `t = 1` every `D_N^r` multiplies `m_μ` by
+  `e_r(q^{μ_i} : i < N)`.
+* `TauCeti.Macdonald.map_eq_of_difference_eq`: a ring homomorphism `χ` maps a monic
+  dominance-triangular eigenvector of `D_N^r` for the parameters `q, t` to the one for `χ q, χ t`,
+  if the eigenvalues over the target separate `μ` by units from the partitions that it strictly
+  dominates.
+* `TauCeti.Macdonald.exists_map_eq_and_map_eq_of_difference_eq`: regularity. Monic
+  dominance-triangular eigenvectors of `D_N^r` for the parameters `φ q, φ t` and `ψ q, ψ t` are the
+  images of one polynomial over `A`, if the differences `e_μ - e_ν` of the eigenvalues, for `ν ◁ μ`,
+  are units of `A`.
+* `TauCeti.Macdonald.exists_map_eq_and_map_eq_schurPoly`: `P_μ` is regular at `t = q`, with value
+  `s_μ`.
+* `TauCeti.Macdonald.exists_map_eq_and_map_eq_msymm`: `P_μ` is regular at `t = 1`, with value `m_μ`.
+
+## Proof
+
+At `t = q` the alternant form of `D_N^r` reads `a_δ · D_N^r f = ∑_{|I| = r} τ_I (a_δ f)`, where
+`τ_I` rescales the variables in `I` by `q`. For `f = s_μ` the product `a_δ s_μ` is the alternant
+`a_{μ+δ}`, up to a sign from the order of the exponents, which `∑_I τ_I` multiplies by
+`e_r(q^{μ_i + N - 1 - i})`. At `t = 1` the coefficients of `D_N^r` are all `1`, so that
+`D_N^r = ∑_{|I| = r} τ_I`, which multiplies each monomial `x^d` by `e_r(q^{d_j})`.
+
+For the regularity, suppose that the differences `e_μ - e_ν` for `ν ◁ μ` are units of `A`. Then
+`D_N^r` has a monic dominance-triangular eigenvector at `μ` with coefficients in `A`
+(`TauCeti.Macdonald.existsUnique_macdonald_of_forall_exists_isUnit_sub`). Its images under `φ` and
+`ψ` are eigenvectors of the same form, so they are the given ones by uniqueness.
+
+## References
+
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
+  1995, Chapter VI, §4, (4.14), p. 324, for the specializations, and §3, pp. 315–317, for the
+  operators `D_N^r` and their triangularity.
+-/
+
+public section
+
+open MvPolynomial Finset YoungDiagram
+
+namespace TauCeti.Macdonald
+
+variable {n N : ℕ}
+
+/-! ### Eigenpolynomials at `t = q` and at `t = 1` -/
+
+section Eigenpolynomials
+
+variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- **Schur polynomials are joint eigenpolynomials at `t = q`**: Macdonald's difference operator
+`D_N^r` with both parameters equal to `q` multiplies the Schur polynomial `s_μ` in `N` variables by
+`eigenvalue q q N r μ = e_r(q^{μ_i + N - 1 - i} : i < N)`, where `μ_i` is the `i`-th largest part of
+`μ` (zero for `i` beyond the number of parts). -/
+theorem difference_q_q_schurPoly (q : R) (r : ℕ) (μ : n.Partition) :
+    difference q q r (schurPoly (Fin N) R μ) =
+      algebraMap R _ (eigenvalue q q N r μ) *
+        algebraMap (MvPolynomial (Fin N) R) _ (schurPoly (Fin N) R μ) := by
+  by_cases hcard : μ.parts.card ≤ N
+  swap
+  · simp [schurPoly_eq_zero_of_card_lt (σ := Fin N) (R := R) μ (by simpa using hcard)]
+  have hμ : (ofPartition μ).colLen 0 ≤ N := (colLen_zero_ofPartition μ).trans_le hcard
+  have hs := alternant_fin_val_mul_diagramSchurPoly (R := R) N _ hμ
+  rw [← schurPoly_fin_toPartition N (card_ofPartition μ), toPartition_ofPartition] at hs
+  refine mul_left_cancel₀ ((map_ne_zero_iff _ (IsFractionRing.injective
+    (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R)))).2
+    (alternant_ne_zero_of_injective (α := fun j : Fin N ↦ (j : ℕ)) Fin.val_injective)) ?_
+  rw [algebraMap_alternant_mul_difference, mul_left_comm, ← map_mul,
+    IsScalarTower.algebraMap_apply R (MvPolynomial (Fin N) R) (FractionRing _), ← map_mul]
+  simp only [← map_mul, hs, Units.smul_def, map_zsmul, ← smul_sum, sum_rescale_alternant,
+    betaNumber_def, pow_add, ← eigenvalue_def, algebraMap_eq, ← smul_eq_C_mul]
+  rw [← map_zsmul, smul_comm]
+
+/-- **Monomial symmetric polynomials are joint eigenpolynomials at `t = 1`**: Macdonald's
+difference operator `D_N^r` with parameters `q` and `1` multiplies the monomial symmetric polynomial
+`m_μ` in `N` variables by `eigenvalue q 1 N r μ = e_r(q^{μ_i} : i < N)`, where `μ_i` is the `i`-th
+largest part of `μ` (zero for `i` beyond the number of parts). -/
+theorem difference_t_one_msymm (q : R) (r : ℕ) (μ : n.Partition) :
+    difference q 1 r (msymm (Fin N) R μ) =
+      algebraMap R _ (eigenvalue q 1 N r μ) *
+        algebraMap (MvPolynomial (Fin N) R) _ (msymm (Fin N) R μ) := by
+  rw [difference_t_one_eq_sum_shift, IsScalarTower.algebraMap_apply R (MvPolynomial (Fin N) R)
+    (FractionRing _), ← map_mul, algebraMap_eq]
+  simp only [shift_eq_algebraMap, ← map_sum]
+  refine congrArg _ (MvPolynomial.ext _ _ fun d ↦ ?_)
+  simp only [coeff_sum, coeff_rescale, coeff_C_mul, ← sum_mul]
+  by_cases hd : d ∈ (msymm (Fin N) R μ).support
+  swap
+  · simp [notMem_support_iff.1 hd]
+  congr 1
+  -- The exponents `d` rearrange the parts of `μ`.
+  have hdeg := degree_eq_of_mem_support_msymm R μ hd
+  have hw := weightPartition_eq_of_mem_support_msymm R μ hd
+  have hμ : μ.parts.card ≤ N := by
+    rw [← hw]
+    simpa using card_parts_weightPartition_le d hdeg
+  obtain ⟨σ, hσ⟩ := exists_perm_mapDomain_eq_of_weightPartition_eq hdeg
+    (degree_rowLenWeight_ofPartition μ hμ) (hw.trans (weightPartition_rowLenWeight μ hμ _).symm)
+  have hrow (i : Fin N) : (ofPartition μ).rowLen (σ i) = d i := by
+    simp [← rowLenWeight_apply, ← hσ, Finsupp.mapDomain_equiv_apply]
+  have hmap : (univ : Finset (Fin N)).val.map (fun i : Fin N ↦ q ^ (ofPartition μ).rowLen i) =
+      (univ : Finset (Fin N)).val.map fun i ↦ q ^ d i := by
+    symm
+    exact Multiset.map_univ_val_eq_of_equiv σ fun i ↦ congrArg (q ^ ·) (hrow i).symm
+  simp only [eigenvalue_def, one_pow, mul_one]
+  rw [hmap, esymm_map_val]
+  refine sum_congr rfl fun I _ ↦ ?_
+  rw [Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
+  simp only [ite_pow, one_pow, prod_ite_mem, univ_inter]
+
+end Eigenpolynomials
+
+/-! ### Regularity -/
+
+section Regularity
+
+variable {A B B' : Type*} [CommRing A] [IsDomain A] [CommRing B] [IsDomain B] [CommRing B']
+  [IsDomain B']
+
+/-- **Base change of monic dominance-triangular eigenvectors.** Let `χ : A →+* B` be a homomorphism
+of domains, and suppose that `e_μ - e_ν`, where `e_ν = eigenvalue (χ q) (χ t) N r ν`, is a unit of
+`B` for every `ν` with at most `N` parts strictly dominated by `μ`. If `P₀` and `P` are eigenvectors
+of `D_N^r` of the form `m_μ + ∑_{ν ◁ μ} c_ν m_ν`, with parameters `q, t` and `χ q, χ t`
+respectively, then `χ` maps `P₀` to `P`. -/
+theorem map_eq_of_difference_eq (χ : A →+* B) {q t : A} {r : ℕ} {μ : n.Partition}
+    (hunit : ∀ ν : n.Partition, ν.parts.card ≤ N → μ.StrictlyDominates ν →
+      IsUnit (eigenvalue (χ q) (χ t) N r μ - eigenvalue (χ q) (χ t) N r ν))
+    {P₀ : MvPolynomial (Fin N) A}
+    (hP₀ : ∃ c : n.Partition → A, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
+      P₀ = ∑ ν, c ν • msymm (Fin N) A ν)
+    (hP₀e : ∃ e : A, difference q t r P₀ =
+      algebraMap A _ e * algebraMap (MvPolynomial (Fin N) A) _ P₀)
+    {P : MvPolynomial (Fin N) B}
+    (hP : ∃ c : n.Partition → B, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
+      P = ∑ ν, c ν • msymm (Fin N) B ν)
+    (hPe : ∃ e : B, difference (χ q) (χ t) r P =
+      algebraMap B _ e * algebraMap (MvPolynomial (Fin N) B) _ P) :
+    map χ P₀ = P := by
+  obtain ⟨c, hcμ, hc, hP₀c⟩ := hP₀
+  obtain ⟨e, he⟩ := hP₀e
+  refine (existsUnique_macdonald_of_forall_exists_isUnit_sub (S := {r})
+    fun ν hν hμν ↦ ⟨r, rfl, hunit ν hν hμν⟩).unique ⟨⟨fun ν ↦ χ (c ν), by simp [hcμ],
+      fun ν hν ↦ hc ν fun h ↦ hν (by simp [h]), by simp [hP₀c, smul_eq_C_mul]⟩, ?_⟩
+    ⟨hP, by simpa using hPe⟩
+  rintro _ rfl
+  exact ⟨χ e, difference_map_eq_mul_of_difference_eq_mul χ he⟩
+
+/-- **Regularity of Macdonald polynomials.** Let `q` and `t` be elements of a domain `A`, let
+`φ : A →+* B` and `ψ : A →+* B'` be homomorphisms to domains, and let `μ` be a partition. Let
+`e_ν = eigenvalue q t N r ν = e_r(q^{ν_i} t^{N - 1 - i} : i < N)` be the diagonal coefficients of
+`D_N^r`, and suppose that `e_μ - e_ν` is a unit of `A` for every `ν` with at most `N` parts strictly
+dominated by `μ`. If `P` and `Q` are eigenvectors of `D_N^r` of the form
+`m_μ + ∑_{ν ◁ μ} c_ν m_ν`, with parameters `φ q, φ t` and `ψ q, ψ t` respectively, then `P` and `Q`
+are the images of one polynomial with coefficients in `A`.
+
+When `φ` is the inclusion of `A` in its fraction field, this says that the coefficients of `P` have
+no pole at the specialization `ψ`, and that `P` specializes to `Q`. -/
+theorem exists_map_eq_and_map_eq_of_difference_eq (φ : A →+* B) (ψ : A →+* B') {q t : A} {r : ℕ}
+    {μ : n.Partition}
+    (hunit : ∀ ν : n.Partition, ν.parts.card ≤ N → μ.StrictlyDominates ν →
+      IsUnit (eigenvalue q t N r μ - eigenvalue q t N r ν))
+    {P : MvPolynomial (Fin N) B}
+    (hP : ∃ c : n.Partition → B, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
+      P = ∑ ν, c ν • msymm (Fin N) B ν)
+    (hPe : ∃ e : B, difference (φ q) (φ t) r P =
+      algebraMap B _ e * algebraMap (MvPolynomial (Fin N) B) _ P)
+    {Q : MvPolynomial (Fin N) B'}
+    (hQ : ∃ c : n.Partition → B', c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
+      Q = ∑ ν, c ν • msymm (Fin N) B' ν)
+    (hQe : ∃ e : B', difference (ψ q) (ψ t) r Q =
+      algebraMap B' _ e * algebraMap (MvPolynomial (Fin N) B') _ Q) :
+    ∃ P₀ : MvPolynomial (Fin N) A, map φ P₀ = P ∧ map ψ P₀ = Q := by
+  obtain ⟨P₀, ⟨hP₀, hP₀e⟩, -⟩ := existsUnique_macdonald_of_forall_exists_isUnit_sub (S := {r})
+    fun ν hν hμν ↦ ⟨r, rfl, hunit ν hν hμν⟩
+  exact ⟨P₀,
+    map_eq_of_difference_eq φ (fun ν hν hμν ↦ by simpa using (hunit ν hν hμν).map φ)
+      hP₀ (hP₀e r rfl) hP hPe,
+    map_eq_of_difference_eq ψ (fun ν hν hμν ↦ by simpa using (hunit ν hν hμν).map ψ)
+      hP₀ (hP₀e r rfl) hQ hQe⟩
+
+end Regularity
+
+/-! ### Specialization to `t = q` and to `t = 1` -/
+
+section Specialization
+
+variable {S k : Type*} [CommRing S] [Field k] [Algebra S k]
+variable {A B : Type*} [CommRing A] [IsDomain A] [CommRing B] [IsDomain B]
+
+omit [IsDomain A] in
+/-- For `r = 1`, the difference `e_μ - e_ν` of the eigenvalues of `D_N^1` is a unit of `A` when `μ`
+strictly dominates `ν`, for a local homomorphism `ψ` to a field under which the specialized
+eigenvalues `∑_i (ψ q)^{μ_i} (ψ t)^{N - 1 - i}` separate the diagrams of `μ` and `ν`. -/
+private theorem isUnit_eigenvalue_one_sub (ψ : A →+* k) [IsLocalHom ψ] {q t : A}
+    {μ ν : n.Partition} (hμν : μ.StrictlyDominates ν)
+    (h : ∑ i : Fin N, ψ q ^ (ofPartition μ).rowLen i * ψ t ^ (N - 1 - (i : ℕ)) =
+        ∑ i : Fin N, ψ q ^ (ofPartition ν).rowLen i * ψ t ^ (N - 1 - (i : ℕ)) →
+      ofPartition μ = ofPartition ν) :
+    IsUnit (eigenvalue q t N 1 μ - eigenvalue q t N 1 ν) := by
+  refine isUnit_of_map_unit ψ _ (IsUnit.mk0 _ fun h0 ↦
+    (Nat.Partition.strictlyDominates_iff.1 hμν).2 (ofPartition_injective (h ?_)))
+  rwa [map_sub, map_eigenvalue, map_eigenvalue, eigenvalue_one, eigenvalue_one, sub_eq_zero] at h0
+
+/-- **The Macdonald polynomials at `t = q` are the Schur polynomials.** Let `P` be the Macdonald
+polynomial of `μ` in `N` variables with parameters `φ q, φ t`, that is, an eigenvector of `D_N^1` of
+the form `m_μ + ∑_{ν ◁ μ} c_ν m_ν`. If `ψ` is a local homomorphism to a field with `ψ t = ψ q`
+transcendental, then `P` is the image of a polynomial over `A` that `ψ` maps to the Schur polynomial
+`s_μ`: the coefficients of `P` are regular at `t = q`, and `P_μ(x; q, q) = s_μ(x)`. -/
+theorem exists_map_eq_and_map_eq_schurPoly (φ : A →+* B) (ψ : A →+* k) [IsLocalHom ψ] {q t : A}
+    (hqt : ψ t = ψ q) (hq : Transcendental S (ψ q)) {μ : n.Partition} {P : MvPolynomial (Fin N) B}
+    (hP : ∃ c : n.Partition → B, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
+      P = ∑ ν, c ν • msymm (Fin N) B ν)
+    (hPe : ∃ e : B, difference (φ q) (φ t) 1 P =
+      algebraMap B _ e * algebraMap (MvPolynomial (Fin N) B) _ P) :
+    ∃ P₀ : MvPolynomial (Fin N) A, map φ P₀ = P ∧ map ψ P₀ = schurPoly (Fin N) k μ := by
+  have : Nontrivial S := (algebraMap S k).domain_nontrivial
+  refine exists_map_eq_and_map_eq_of_difference_eq φ ψ (fun ν hν hμν ↦ ?_) hP hPe
+    ⟨fun ν ↦ (kostkaNumber μ ν : k), by simp, fun ν h ↦ dominates_of_kostkaNumber_ne_zero
+      fun h0 ↦ h (by simp [h0]), schurPoly_eq_sum_kostkaNumber_smul_msymm k μ⟩
+    ⟨_, by rw [hqt]; exact difference_q_q_schurPoly (ψ q) 1 μ⟩
+  have hμ := (Nat.Partition.strictlyDominates_iff.1 hμν).1.card_parts_le.trans hν
+  exact isUnit_eigenvalue_one_sub ψ hμν fun h ↦ eq_of_sum_pow_betaNumber_eq hq
+    ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
+    (by simpa only [betaNumber_def, hqt, ← pow_add] using h)
+
+/-- **The Macdonald polynomials at `t = 1` are the monomial symmetric polynomials.** Let `P` be the
+Macdonald polynomial of `μ` in `N` variables with parameters `φ q, φ t`, that is, an eigenvector of
+`D_N^1` of the form `m_μ + ∑_{ν ◁ μ} c_ν m_ν`. If `ψ` is a local homomorphism to a field of
+characteristic zero with `ψ t = 1` and `ψ q` transcendental, then `P` is the image of a polynomial
+over `A` that `ψ` maps to `m_μ`: the coefficients of `P` are regular at `t = 1`, and
+`P_μ(x; q, 1) = m_μ(x)`. -/
+theorem exists_map_eq_and_map_eq_msymm [CharZero S] (φ : A →+* B) (ψ : A →+* k) [IsLocalHom ψ]
+    {q t : A} (ht : ψ t = 1) (hq : Transcendental S (ψ q)) {μ : n.Partition}
+    {P : MvPolynomial (Fin N) B}
+    (hP : ∃ c : n.Partition → B, c μ = 1 ∧ (∀ ν, c ν ≠ 0 → μ.Dominates ν) ∧
+      P = ∑ ν, c ν • msymm (Fin N) B ν)
+    (hPe : ∃ e : B, difference (φ q) (φ t) 1 P =
+      algebraMap B _ e * algebraMap (MvPolynomial (Fin N) B) _ P) :
+    ∃ P₀ : MvPolynomial (Fin N) A, map φ P₀ = P ∧ map ψ P₀ = msymm (Fin N) k μ := by
+  classical
+  refine exists_map_eq_and_map_eq_of_difference_eq φ ψ (fun ν hν hμν ↦ ?_) hP hPe
+    ⟨Pi.single μ 1, by simp, fun ν h ↦ ?_, by simp [Pi.single_apply]⟩
+    ⟨_, by rw [ht]; exact difference_t_one_msymm (ψ q) 1 μ⟩
+  · have hμ := (Nat.Partition.strictlyDominates_iff.1 hμν).1.card_parts_le.trans hν
+    exact isUnit_eigenvalue_one_sub ψ hμν fun h ↦ eq_of_sum_pow_rowLen_eq hq
+      ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
+      (by simpa only [ht, one_pow, mul_one] using h)
+  · obtain rfl : ν = μ := by_contra fun hne ↦ h (Pi.single_eq_of_ne hne _)
+    exact ν.dominates_refl
+
+end Specialization
+
+end TauCeti.Macdonald
