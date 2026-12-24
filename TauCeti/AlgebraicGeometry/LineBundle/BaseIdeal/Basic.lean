@@ -286,22 +286,6 @@ theorem sup_nonvanishingLocus_eq_top_iff (s z : Γ(L.obj, ⊤)) :
   rw [← he, Set.compl_subset_iff_union, ← SetLike.coe_set_eq,
     TopologicalSpace.Opens.coe_sup, TopologicalSpace.Opens.coe_top]
 
-/-- If restriction is surjective, triviality on the closed subscheme cut out by `I` gives
-a single global section generating at every point of the subscheme. -/
-theorem exists_support_subset_nonvanishingLocus_of_mk_pullback_eq_one
-    (I : X.IdealSheafData)
-    (hs : Function.Surjective (I.subschemeι.pullbackSectionsLE
-      L.obj ⊤ ⊤ I.subschemeι.preimage_top.ge))
-    (h : LineBundleClass.mk ((pullback I.subschemeι).obj L) = 1) :
-    ∃ z : Γ(L.obj, ⊤), (I.support : Set X) ⊆ L.obj.nonvanishingLocus z := by
-  obtain ⟨g, hg⟩ := (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mp h
-  obtain ⟨z, hz⟩ :=
-    I.subschemeι.exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE L hs g
-  rw [hg] at hz
-  refine ⟨z, ?_⟩
-  rw [← I.range_subschemeι]
-  exact (Scheme.Hom.preimage_eq_top_iff_range_subset _ _).mp hz
-
 /-- A section can be completed to a base-point-free pair precisely when the bundle
 restricts trivially to its zero scheme, assuming surjective restriction. -/
 theorem mk_pullback_zeroIdealSheaf_eq_one_iff (s : Γ(L.obj, ⊤))

@@ -49,7 +49,8 @@ theorem finrank_cohomology_zero_eq_finrank_unit_of_eulerDegree_pullback_nonpos_o
     (h : LineBundleClass.mk ((InvertibleSheaf.pullback I.subschemeι).obj L) ≠ 1) :
     Module.finrank k (Cohomology L.obj 0) = Module.finrank k (Cohomology (𝟙_ X.Modules) 0) := by
   let N := (InvertibleSheaf.pullback I.subschemeι).obj L
-  have hz := N.subsingleton_of_eulerDegree_pullback_nonpos_of_ne_one f k hc hcover hd h
+  have hz := N.subsingleton_sections_of_eulerDegree_pullback_nonpos_of_mk_ne_one
+    f k hc hcover hd h
   dsimp only [N] at hz
   rw [InvertibleSheaf.pullback_obj_obj] at hz
   obtain ⟨t⟩ := I.nonempty_tensor_sheaf_iso_unit L hI hL
