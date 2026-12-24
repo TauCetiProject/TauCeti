@@ -36,7 +36,7 @@ def section₃ : Perm (Fin 3) →* Perm (Fin 3 ⊕ Fin 2) × Perm (Fin 3) :=
   ((sumCongrHom (Fin 3) (Fin 2)).comp (MonoidHom.inl _ _)).prod (MonoidHom.id _)
 
 theorem snd_comp_section₃ : (MonoidHom.snd _ _).comp section₃ = MonoidHom.id (Perm (Fin 3)) :=
-  (rfl)
+  MonoidHom.snd_comp_prod _ _
 
 /-- The restriction of the section to the alternating group `A₃`, a wild inertial parameter. -/
 def parameter : WildInertialParameter (MonoidHom.snd (Perm (Fin 3 ⊕ Fin 2)) (Perm (Fin 3)))
@@ -121,14 +121,18 @@ theorem range_section₃_le :
   exact MonoidHom.apply_mem_twistedCentralizer snd_comp_section₃
     (toMonoidHom_ofSection _ _).symm w
 
+/-- The discrete topology on `S₅ × S₃`. -/
+local instance discreteTopologicalSpace :
+    TopologicalSpace (Perm (Fin 3 ⊕ Fin 2) × Perm (Fin 3)) :=
+  ⊥
+
+local instance : DiscreteTopology (Perm (Fin 3 ⊕ Fin 2) × Perm (Fin 3)) :=
+  ⟨rfl⟩
+
 /-- For the discrete topology, the homomorphism from the wild enhancement group of `parameter` to
 the enhancement group of the section is nontrivial. -/
 theorem toEnhancementGroup_ne_one :
-    letI : TopologicalSpace (Perm (Fin 3 ⊕ Fin 2) × Perm (Fin 3)) := ⊥
-    haveI : DiscreteTopology (Perm (Fin 3 ⊕ Fin 2) × Perm (Fin 3)) := ⟨rfl⟩
     parameter.toEnhancementGroup (center_eq_bot (by simp)) range_section₃_le ≠ 1 := by
-  let _ : TopologicalSpace (Perm (Fin 3 ⊕ Fin 2) × Perm (Fin 3)) := ⊥
-  have _ : DiscreteTopology (Perm (Fin 3 ⊕ Fin 2) × Perm (Fin 3)) := ⟨rfl⟩
   intro h
   obtain ⟨z, hz⟩ := exists_mem_center_twistedCentralizer
   have h1 := DFunLike.congr_fun h (z : parameter.WildEnhancementGroup)

@@ -299,9 +299,7 @@ theorem wildEnhancementGroupConj_trans (x y : π.ker) (h : x • ρ = ρ') (h' :
 theorem wildEnhancementGroupConj_symm (x : π.ker) (h : x • ρ = ρ') :
     (wildEnhancementGroupConj x h).symm =
       wildEnhancementGroupConj x⁻¹ (by rw [← h, inv_smul_smul]) := by
-  ext z
-  induction z using QuotientGroup.induction_on with
-  | H z => rw [MulEquiv.symm_apply_eq]; simp [← centerConj_symm x h]
+  simp only [wildEnhancementGroupConj, QuotientGroup.congr_symm, centerConj_symm]
 
 /-- The isomorphism of the wild enhancement groups of two conjugate parameters does not depend on
 the conjugating element. -/
