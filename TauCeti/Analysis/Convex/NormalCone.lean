@@ -44,7 +44,9 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
   `PointedCone.dual` of `u - C`; `TauCeti.normalCone_univ` and
   `TauCeti.normalCone_anti` give the unconstrained case and restriction, and
   `TauCeti.normalCone_image_add` translation; a normal functional vanishes along directions in
-  which `C` extends both ways (`TauCeti.apply_eq_zero_of_mem_normalCone`).
+  which `C` extends both ways (`TauCeti.apply_eq_zero_of_mem_normalCone`), and the normal
+  functionals of a pointed cone at one of its points `u` are the functionals nonpositive on the
+  cone that vanish at `u` (`TauCeti.mem_normalCone_pointedCone_iff`).
 * `TauCeti.constraintIndicator C`: the indicator `ι_C`;
   `TauCeti.subdifferential_constraintIndicator` identifies `∂ι_C(u)` with `N_C(u)` for `u ∈ C`.
 * `TauCeti.isMinOn_iff_zero_mem_subdifferential_add_constraintIndicator`: constrained minima.
@@ -223,6 +225,18 @@ theorem apply_eq_zero_of_mem_normalCone {C : Set V} {u v : V} {f : StrongDual �
   have h₂ := mem_normalCone_iff.1 hf _ h₂
   simp only [add_sub_cancel_left, sub_sub_cancel_left, map_neg, neg_nonpos] at h₁ h₂
   linarith
+
+/-- **The normal cone of a cone.** A functional is normal to a pointed cone `K` at a point `u ∈ K`
+if and only if it is nonpositive on `K` and vanishes at `u`. -/
+theorem mem_normalCone_pointedCone_iff {K : PointedCone ℝ V} {u : V} (hu : u ∈ K)
+    {f : StrongDual ℝ V} : f ∈ normalCone (K : Set V) u ↔ (∀ v ∈ K, f v ≤ 0) ∧ f u = 0 := by
+  constructor
+  · intro hf
+    have hfu : f u = 0 :=
+      apply_eq_zero_of_mem_normalCone hf (K.add_mem hu hu) (by simp)
+    exact ⟨fun v hv ↦ by simpa [hfu] using mem_normalCone_iff.1 hf v hv, hfu⟩
+  · rintro ⟨hf, hfu⟩
+    exact mem_normalCone_iff.2 fun v hv ↦ by simpa [hfu] using hf v hv
 
 /-- The normal cone is closed for any topology on the dual in which evaluations are
 continuous. -/
