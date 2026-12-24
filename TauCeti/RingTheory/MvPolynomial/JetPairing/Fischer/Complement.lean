@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 /-!
 # Orthogonal complements for the Fischer pairing in bounded degree
 
-Let `MvPolynomial.polyDegreeLE K j` be the polynomials of total degree at most the integer `j`.
+Let `MvPolynomial.totalDegreeLE K j` be the polynomials of total degree at most the integer `j`.
 Over `K = ℝ` or `ℂ`, for a submodule `G` of polynomials, `MvPolynomial.orthogonalDegreeLE j G`
 is the space of polynomials of degree at most `j` that are orthogonal, for the real Fischer
 pairing `MvPolynomial.fischerRe`, to the elements of `G` of degree at most `j`. It meets `G` only
@@ -23,8 +23,8 @@ in `0`, and it is nonzero as soon as `G` misses a polynomial of degree at most `
 finitely many variables. Two general steps of Fischer's argument are stated for abstract
 operators:
 
-* an operator that preserves degrees and is adjoint to an operator mapping `N` into `G` maps the
-  orthogonal complement of `G` into that of `N`;
+* if two adjoint operators both preserve the polynomials of degree at most `j` and one maps `N`
+  into `G`, the other maps the orthogonal complement of `G` into that of `N`;
 * an operator `D` adjoint to multiplication by a polynomial `r` kills every `P` in the orthogonal
   complement of `G` for which `r * D P` lies in `G` and has degree at most `j`.
 
@@ -73,7 +73,7 @@ variable {σ K : Type*} [RCLike K]
 elements of `G` of degree at most `j`. -/
 def orthogonalDegreeLE (j : ℤ) (G : Submodule K (MvPolynomial σ K)) :
     Submodule K (MvPolynomial σ K) where
-  carrier := {P | P ∈ polyDegreeLE K j ∧ ∀ Q ∈ polyDegreeLE K j ⊓ G, fischerRe Q P = 0}
+  carrier := {P | P ∈ totalDegreeLE K j ∧ ∀ Q ∈ totalDegreeLE K j ⊓ G, fischerRe Q P = 0}
   add_mem' {P P'} hP hP' := ⟨add_mem hP.1 hP'.1, fun Q hQ ↦ by
     rw [map_add, hP.2 Q hQ, hP'.2 Q hQ, add_zero]⟩
   zero_mem' := ⟨zero_mem _, fun Q _ ↦ map_zero _⟩
@@ -83,7 +83,7 @@ def orthogonalDegreeLE (j : ℤ) (G : Submodule K (MvPolynomial σ K)) :
 
 theorem mem_orthogonalDegreeLE {j : ℤ} {G : Submodule K (MvPolynomial σ K)}
     {P : MvPolynomial σ K} : P ∈ orthogonalDegreeLE j G ↔
-      P ∈ polyDegreeLE K j ∧ ∀ Q ∈ polyDegreeLE K j ⊓ G, fischerRe Q P = 0 :=
+      P ∈ totalDegreeLE K j ∧ ∀ Q ∈ totalDegreeLE K j ⊓ G, fischerRe Q P = 0 :=
   Iff.rfl
 
 /-- A polynomial in `G` that is orthogonal to `G` in degree at most `j` is zero. -/
@@ -94,10 +94,10 @@ theorem eq_zero_of_mem_orthogonalDegreeLE {j : ℤ} {G : Submodule K (MvPolynomi
 /-- For finitely many variables, if `G` does not contain all polynomials of degree at most `j`,
 then some nonzero polynomial of degree at most `j` is orthogonal to those in `G`. -/
 theorem orthogonalDegreeLE_ne_bot [Finite σ] {j : ℤ} {G : Submodule K (MvPolynomial σ K)}
-    (hj : ¬ polyDegreeLE K j ≤ G) : orthogonalDegreeLE j G ≠ ⊥ := by
+    (hj : ¬ totalDegreeLE K j ≤ G) : orthogonalDegreeLE j G ≠ ⊥ := by
   intro hbot
   -- the real Fischer pairing on the polynomials of degree at most `j`, and the part of `G`
-  set V := (polyDegreeLE (σ := σ) K j).restrictScalars ℝ
+  set V := (totalDegreeLE (σ := σ) K j).restrictScalars ℝ
   have : FiniteDimensional ℝ V :=
     Module.Finite.iff_fg.2 (Module.Finite.iff_fg.1 inferInstance).restrictScalars
   set B : LinearMap.BilinForm ℝ V := fischerRe.restrict V
@@ -124,8 +124,8 @@ the Fischer pairing. If `T'` maps `N` into `G`, then `T` maps the orthogonal com
 degree at most `j` into that of `N`. -/
 theorem mapsTo_orthogonalDegreeLE {j : ℤ} {N G : Submodule K (MvPolynomial σ K)}
     {T T' : MvPolynomial σ K → MvPolynomial σ K}
-    (hT : ∀ P ∈ polyDegreeLE K j, T P ∈ polyDegreeLE K j)
-    (hT' : ∀ P ∈ polyDegreeLE K j, T' P ∈ polyDegreeLE K j)
+    (hT : ∀ P ∈ totalDegreeLE K j, T P ∈ totalDegreeLE K j)
+    (hT' : ∀ P ∈ totalDegreeLE K j, T' P ∈ totalDegreeLE K j)
     (hadj : ∀ Q P, fischerRe (T' Q) P = fischerRe Q (T P)) (hN : ∀ Q ∈ N, T' Q ∈ G) :
     Set.MapsTo T (orthogonalDegreeLE j G) (orthogonalDegreeLE j N) :=
   fun _ hP ↦ ⟨hT _ hP.1, fun Q hQ ↦ by
@@ -138,7 +138,7 @@ and `r * D P` lies in `G` and has degree at most `j`, then `D P = 0`. -/
 theorem apply_eq_zero_of_mem_orthogonalDegreeLE {j : ℤ} {G : Submodule K (MvPolynomial σ K)}
     {D : MvPolynomial σ K → MvPolynomial σ K} {r P : MvPolynomial σ K}
     (hadj : ∀ Q, fischerRe Q (D P) = fischerRe (r * Q) P) (hP : P ∈ orthogonalDegreeLE j G)
-    (hdeg : r * D P ∈ polyDegreeLE K j) (hG : r * D P ∈ G) : D P = 0 := by
+    (hdeg : r * D P ∈ totalDegreeLE K j) (hG : r * D P ∈ G) : D P = 0 := by
   have h := hP.2 _ ⟨hdeg, hG⟩
   rwa [← hadj, fischerRe_self_eq_zero] at h
 

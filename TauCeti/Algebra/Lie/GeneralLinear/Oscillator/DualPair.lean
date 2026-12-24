@@ -70,9 +70,11 @@ degree from below (`TauCeti.sum_abs_le_of_fockRowHom_single_self`).
   `TauCeti.fockColHom_single_mem_homogeneousSubmodule`: `𝔨` and `𝔨'` preserve the degree.
 * `TauCeti.fockRowHom_single_of_ne`, `TauCeti.fockColHom_single_of_ne`: the decomposition of the
   noncompact matrix units into a degree-raising and a degree-lowering part.
-* `TauCeti.fockRowLower_eq_neg_sum`: the Laplacian of the rows as a sum of oscillator operators.
-* `TauCeti.fockRowHom_single_mul_fockRowLower_sub`: the compact matrix units act on the Laplacians
-  as on matrix units, `[E x z, Δ a b] = δ z a Δ x b - δ b x Δ a z`.
+* `TauCeti.fockRowLower_eq_neg_sum`, `TauCeti.fockColLower_eq_neg_sum`: the Laplacians as sums
+  of oscillator operators.
+* `TauCeti.fockRowHom_single_mul_fockRowLower_sub`,
+  `TauCeti.fockColHom_single_mul_fockColLower_sub`: the compact matrix units act on the
+  Laplacians as on matrix units, `[E x z, Δ a b] = δ z a Δ x b - δ b x Δ a z`.
 * `TauCeti.sum_abs_le_of_fockRowHom_single_self`, `TauCeti.sum_abs_le_of_fockColHom_single_self`:
   a weight vector of degree `d` whose weight differs from that of the vacuum by `ν` has
   `∑ |ν| ≤ d`; so a `K`-type of highest weight `μ` occurs only in degrees at least
@@ -250,6 +252,20 @@ theorem fockRowLower_eq_neg_sum [Fintype I'] {a b : I} (hab : ε a ≠ ε b) :
     exact (mem_filter.1 hc).2
   have hb : IsEvenPair ε ε' (b, c) := (not_iff.1 (not_isEvenPair_iff_of_ne hab c)).1 ha
   simp [ha, hb]
+
+/-- For `ε' c ≠ ε' d`, the Laplacian of the columns is `-∑ R (a, c) L (a, d)` over the rows `a`
+with `ε a ≠ ε' c`. -/
+theorem fockColLower_eq_neg_sum [Fintype I] {c d : I'} (hcd : ε' c ≠ ε' d) :
+    fockColLower K ε ε' c d = -∑ a with ε a ≠ ε' c,
+      oscRaise K (IsEvenPair ε ε') (a, c) * oscLower K (IsEvenPair ε ε') (a, d) := by
+  refine LinearMap.ext fun P ↦ ?_
+  rw [fockColLower_apply, LinearMap.neg_apply, LinearMap.sum_apply, ← sum_neg_distrib]
+  refine sum_congr rfl fun a ha' ↦ ?_
+  have ha : ¬IsEvenPair ε ε' (a, c) := by
+    rw [isEvenPair_iff]
+    exact (mem_filter.1 ha').2
+  have hd : IsEvenPair ε ε' (a, d) := (not_iff.1 (not_isEvenPair_iff_of_ne' hcd a)).1 ha
+  simp [ha, hd]
 
 end RaiseLower
 
@@ -545,10 +561,6 @@ theorem fockColHom_single_of_ne {c d : I'} (h : ε' c ≠ ε' d) (P : MvPolynomi
   rw [oscRaise_mul_oscLower_of_not_iff (not_isEvenPair_iff_of_ne' h a)]
   simp [isEvenPair_iff]
 
-section Commutator
-
-attribute [local instance 100] LieRing.ofAssociativeRing
-
 /-- The scalar part of a diagonal matrix unit drops out of commutators: `⁅E x z, L⁆` is the sum
 of the commutators `⁅R (x, c) L (z, c), L⁆`. -/
 private theorem lie_fockRowHom_single (x z : I) (L : Module.End K (MvPolynomial (I × I') K)) :
@@ -593,7 +605,50 @@ theorem fockRowHom_single_mul_fockRowLower_sub {x z a b : I} (hxz : ε x = ε z)
     simp [hza]
   · simp [hza, hbx, Ne.symm hbx]
 
-end Commutator
+/-- The scalar part of a diagonal matrix unit of the columns drops out of commutators:
+`⁅E x z, L⁆` is the sum of the commutators `⁅R (a, x) L (a, z), L⁆`. -/
+private theorem lie_fockColHom_single (x z : I') (L : Module.End K (MvPolynomial (I × I') K)) :
+    ⁅fockColHom K ε ε' (single x z 1), L⁆ =
+      ∑ a', ⁅oscRaise K (IsEvenPair ε ε') (a', x) * oscLower K (IsEvenPair ε ε') (a', z), L⁆ := by
+  rw [fockColHom_single, add_lie, ← sum_lie]
+  split_ifs
+  · rw [Ring.lie_def (_ • 1), smul_mul_assoc, one_mul, mul_smul_comm, mul_one, sub_self,
+      add_zero]
+  · rw [zero_lie, add_zero]
+
+/-- **The compact matrix units of the columns act on their Laplacians as on matrix units.** For
+`ε' x = ε' z` and `ε' c ≠ ε' d`,
+`[E x z, fockColLower c d] = δ z c fockColLower x d - δ d x fockColLower c z`. -/
+theorem fockColHom_single_mul_fockColLower_sub {x z c d : I'} (hxz : ε' x = ε' z)
+    (hcd : ε' c ≠ ε' d) :
+    fockColHom K ε ε' (single x z 1) * fockColLower K ε ε' c d -
+        fockColLower K ε ε' c d * fockColHom K ε ε' (single x z 1) =
+      (if z = c then fockColLower K ε ε' x d else 0) -
+        if d = x then fockColLower K ε ε' c z else 0 := by
+  rw [← Ring.lie_def, lie_fockColHom_single, fockColLower_eq_neg_sum hcd]
+  simp only [lie_neg, lie_sum, sum_neg_distrib]
+  rw [sum_comm]
+  simp only [Ring.lie_def, oscRaise_mul_oscLower_commutator, Prod.mk.injEq]
+  have hsum (a : I) : ∑ a' : I,
+      ((if a' = a ∧ z = c then oscRaise K (IsEvenPair ε ε') (a', x) *
+        oscLower K (IsEvenPair ε ε') (a, d) else 0) -
+      if a' = a ∧ x = d then oscRaise K (IsEvenPair ε ε') (a, c) *
+        oscLower K (IsEvenPair ε ε') (a', z) else 0) =
+      (if z = c then oscRaise K (IsEvenPair ε ε') (a, x) *
+        oscLower K (IsEvenPair ε ε') (a, d) else 0) -
+      if x = d then oscRaise K (IsEvenPair ε ε') (a, c) *
+        oscLower K (IsEvenPair ε ε') (a, z) else 0 := by
+    by_cases hzc : z = c <;> by_cases hxd : x = d <;> simp [hzc, hxd]
+  simp only [hsum]
+  by_cases hzc : z = c <;> by_cases hdx : d = x
+  · exact absurd (by rw [← hzc, hdx]; exact hxz.symm) hcd
+  · subst hzc
+    rw [fockColLower_eq_neg_sum (hxz ▸ hcd : ε' x ≠ ε' d)]
+    simp [hdx, Ne.symm hdx, hxz]
+  · subst hdx
+    rw [fockColLower_eq_neg_sum (hxz ▸ hcd : ε' c ≠ ε' z)]
+    simp [hzc]
+  · simp [hzc, hdx, Ne.symm hdx]
 
 variable (K ε ε') in
 /-- **The action of `gl I × gl I'` on the Fock module**: `(A, B)` acts by the sum of the two

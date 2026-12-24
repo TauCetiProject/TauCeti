@@ -97,7 +97,7 @@ of a weight `ν + e a - e b` with `ε a ≠ ε b` and `l a < l b`, then the Lapl
 kill `Q`. -/
 theorem IsMatching.fockRowLower_eq_zero_of_mem_orthogonalDegreeLE
     (hm : IsMatching gap s t γ' γ l m) (hgap : card I - card I' ≤ gap) {j : ℤ}
-    {G : Submodule K (MvPolynomial (I × I') K)} (ih : ∀ k < j, polyDegreeLE K k ≤ G)
+    {G : Submodule K (MvPolynomial (I × I') K)} (ih : ∀ k < j, totalDegreeLE K k ≤ G)
     {Q : MvPolynomial (I × I') K} (hQ : Q ∈ orthogonalDegreeLE j G)
     (hhigh : IsKHighest (fockRowHom K (fun a ↦ decide (s a = 1)) (fun c ↦ decide (t c = 1)))
       (fun a ↦ decide (s a = 1)) l
