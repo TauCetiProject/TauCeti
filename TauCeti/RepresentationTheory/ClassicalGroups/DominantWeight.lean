@@ -72,7 +72,8 @@ for a nonempty weight (`TauCeti.DominantWeight.detShift_shift`).
   polynomial dominant weights of `GL n`.
 * `TauCeti.DominantWeight.shift_weightOfShape_detShiftShape`: the determinant twist
   `λ = μ + λₙ·(1, …, 1)` with `μ = detShiftShape λ`, together with
-  `TauCeti.DominantWeight.colLen_zero_detShiftShape_le_pred`, which bounds `μ` by `n - 1` rows.
+  `TauCeti.DominantWeight.colLen_zero_detShiftShape_le_pred`, which bounds `μ` by `n - 1` rows;
+  for `n = 1` the diagram `μ` is empty (`TauCeti.DominantWeight.card_detShiftShape_fin_one`).
 * `TauCeti.DominantWeight.eq_detShift_and_eq_detShiftShape`: that decomposition is the only one
   whose diagram has at most `n - 1` rows.
 * `TauCeti.DominantWeight.detShiftShape_eq_detShiftShape_iff`: the polynomial part is a complete

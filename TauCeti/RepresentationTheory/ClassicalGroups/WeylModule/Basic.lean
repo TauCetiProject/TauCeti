@@ -87,6 +87,8 @@ anything built here.
 * `TauCeti.YoungTableau.weylModule_eq_bot_iff`: the two directions combined, the vanishing
   criterion, with `TauCeti.weylModuleOfShape_eq_bot_iff` its shape-indexed form, and
   `TauCeti.nontrivial_weylModuleOfShape_iff` the same criterion as nontriviality.
+* `TauCeti.weylRepOfShape_apply_of_card_eq_zero`: the Weyl module of a shape with no boxes carries
+  the trivial action.
 * `TauCeti.YoungTableau.permTensorActionAlgHom_youngSymmetrizerOver_tensorPowerBasis_eq_zero`:
   the symmetrizer kills a monomial basis vector that repeats a basis index on a column, and
   `...tensorPowerBasis_rowFilling_ne_zero`: it does not kill the one indexed by the row filling.

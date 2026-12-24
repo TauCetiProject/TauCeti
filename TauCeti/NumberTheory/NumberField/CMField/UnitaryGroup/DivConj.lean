@@ -16,28 +16,29 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 
 Let `E` be a CM field and `G_f = U(1_n)(𝔸_f)` its finite adelic unitary group. For a finite idele
 `y` of `E`, the finite idele `y / star y` has norm one, so it is a unitary scalar, and
-`y ↦ y / star y` is a continuous homomorphism from the finite ideles to the scalars of `G_f`. In
-rank one these are all of `U(1)(𝔸_f)` up to Hilbert 90, and the homomorphism turns characters of
-`U(1)(𝔸_f)` into characters of the finite ideles of `E`.
+`y ↦ y / star y` is a continuous homomorphism from the finite ideles to the scalars of `G_f`: the
+scalar matrices of `TauCeti.GlobalNumberFields.finiteIdeleDivConj`, which has values in the norm-one
+finite ideles. In rank one it pulls characters of `U(1)(𝔸_f)` back to characters of the finite
+ideles of `E`.
 
 On the local ideles at a split place `w` it is the scalar embedding `u ↦ ι_w(u)`, and on the
 principal ideles it is the embedding of the rational scalar `x / star x`.
 
 ## Main definitions
 
-* `TauCeti.finiteAdelicUnitaryGroup.finiteIdeleDivConj`: the homomorphism `y ↦ y / star y` from the
-  finite ideles to the scalars of `G_f`.
-* `TauCeti.finiteAdelicUnitaryGroup.rationalDivConj`: the homomorphism `x ↦ x / star x` from `Eˣ`
-  to the scalars of the rational unitary group of the standard space.
+* `TauCeti.finiteAdelicUnitaryGroup.scalarFiniteIdeleDivConj`: the homomorphism `y ↦ y / star y`
+  from the finite ideles to the scalars of `G_f`.
+* `TauCeti.finiteAdelicUnitaryGroup.scalarRationalDivConj`: the homomorphism `x ↦ x / star x`
+  from `Eˣ` to the scalars of the rational unitary group of the standard space.
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.continuous_finiteIdeleDivConj`: `finiteIdeleDivConj` is
-  continuous.
-* `TauCeti.finiteAdelicUnitaryGroup.finiteIdeleDivConj_unitsOfAdicCompletion`: at a split place `w`
-  its value at the local idele `u` is `ι_w(u)`.
-* `TauCeti.finiteAdelicUnitaryGroup.finiteIdeleDivConj_unitEmbedding`: its value at the principal
-  idele of `x` is the finite rational embedding of `rationalDivConj ι x`.
+* `TauCeti.finiteAdelicUnitaryGroup.continuous_scalarFiniteIdeleDivConj`:
+  `scalarFiniteIdeleDivConj` is continuous.
+* `TauCeti.finiteAdelicUnitaryGroup.scalarFiniteIdeleDivConj_unitsOfAdicCompletion`: at a split
+  place `w` its value at the local idele `u` is `ι_w(u)`.
+* `TauCeti.finiteAdelicUnitaryGroup.scalarFiniteIdeleDivConj_unitEmbedding`: its value at the
+  principal idele of `x` is the finite rational embedding of `scalarRationalDivConj ι x`.
 -/
 
 public section
@@ -54,36 +55,39 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintyp
 variable (E ι) in
 /-- `y ↦ y / star y` from the finite ideles to the scalars of `G_f`; in rank one, a homomorphism to
 `U(1)(𝔸_f)`. -/
-noncomputable def finiteIdeleDivConj :
+noncomputable def scalarFiniteIdeleDivConj :
     (FiniteAdeleRing (𝓞 E) E)ˣ →* finiteAdelicUnitaryGroup E ι :=
   (ofNormOne E).comp ((ideleDivConj : IdeleGroup (𝓞 E) E →ₜ* _).toMonoidHom.comp
     (IdeleGroup.ofFiniteIdele (𝓞 E) E))
 
-/-- `finiteIdeleDivConj E ι y` is the scalar of the finite part of the norm-one idele
+/-- `scalarFiniteIdeleDivConj E ι y` is the scalar of the finite part of the norm-one idele
 `y / conj y`. -/
-theorem finiteIdeleDivConj_apply (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    finiteIdeleDivConj E ι y = ofNormOne E (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)) :=
+theorem scalarFiniteIdeleDivConj_apply (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    scalarFiniteIdeleDivConj E ι y =
+      ofNormOne E (ideleDivConj (IdeleGroup.ofFiniteIdele (𝓞 E) E y)) :=
   (rfl)
 
-/-- `finiteIdeleDivConj E ι y` is the scalar `y / star y`. -/
+/-- `scalarFiniteIdeleDivConj E ι y` is the scalar `y / star y`. -/
 @[simp]
-theorem coe_finiteIdeleDivConj (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    (finiteIdeleDivConj E ι y : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι (y / star y) := by
-  rw [finiteIdeleDivConj_apply, coe_ofNormOne, coe_ideleDivConj_ofFiniteIdele,
+theorem coe_scalarFiniteIdeleDivConj (y : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    (scalarFiniteIdeleDivConj E ι y : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι (y / star y) := by
+  rw [scalarFiniteIdeleDivConj_apply, coe_ofNormOne, coe_ideleDivConj_ofFiniteIdele,
     IdeleGroup.toFiniteIdele_ofFiniteIdele]
 
-/-- `finiteIdeleDivConj` is continuous. -/
-theorem continuous_finiteIdeleDivConj : Continuous (finiteIdeleDivConj E ι) :=
+/-- `scalarFiniteIdeleDivConj` is continuous. -/
+theorem continuous_scalarFiniteIdeleDivConj : Continuous (scalarFiniteIdeleDivConj E ι) :=
   continuous_ofNormOne.comp ((ideleDivConj : IdeleGroup (𝓞 E) E →ₜ* _).continuous.comp
     (IdeleGroup.continuous_ofFiniteIdele (𝓞 E) E))
 
-/-- At a split place `w`, `finiteIdeleDivConj` of the local idele `u` placed at `w` is `ι_w(u)`. -/
-theorem finiteIdeleDivConj_unitsOfAdicCompletion {w : HeightOneSpectrum (𝓞 E)}
+/-- At a split place `w`, `scalarFiniteIdeleDivConj` of the local idele `u` placed at `w` is
+`ι_w(u)`. -/
+theorem scalarFiniteIdeleDivConj_unitsOfAdicCompletion {w : HeightOneSpectrum (𝓞 E)}
     (hw : w.conjPlace ≠ w) (u : (w.adicCompletion E)ˣ) :
-    finiteIdeleDivConj E ι (unitsOfAdicCompletion E w u) =
+    scalarFiniteIdeleDivConj E ι (unitsOfAdicCompletion E w u) =
       ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι u) := by
   refine Subtype.ext ?_
-  rw [coe_finiteIdeleDivConj, coe_ofSplitPlace, ofAdicCompletionGL_scalar, map_div, div_eq_mul_inv]
+  rw [coe_scalarFiniteIdeleDivConj, coe_ofSplitPlace, ofAdicCompletionGL_scalar, map_div,
+    div_eq_mul_inv]
   congr 2
   refine Units.ext ?_
   simp [star_eq_conjTranspose, GeneralLinearGroup.coe_scalar]
@@ -91,30 +95,29 @@ theorem finiteIdeleDivConj_unitsOfAdicCompletion {w : HeightOneSpectrum (𝓞 E)
 variable (ι) in
 /-- The homomorphism `x ↦ x / star x` from `Eˣ` to the scalars of the rational unitary group of the
 standard space. -/
-noncomputable def rationalDivConj :
+noncomputable def scalarRationalDivConj :
     Eˣ →* unitaryGroupOf (FramedHermitianSpace.standard E ι).gram :=
   (unitaryGroupOf.scalarHom _).comp (unitarySubgroupUnitsEquiv.toMonoidHom.comp
     ((MonoidHom.id Eˣ).mulStarInv fun _ _ ↦ Commute.all _ _))
 
-/-- `rationalDivConj ι x` is the scalar `x / star x`. -/
+/-- `scalarRationalDivConj ι x` is the scalar `x / star x`. -/
 @[simp]
-theorem coe_rationalDivConj (x : Eˣ) :
-    (rationalDivConj ι x : GL ι E) = GeneralLinearGroup.scalar ι (x / star x) := by
+theorem coe_scalarRationalDivConj (x : Eˣ) :
+    (scalarRationalDivConj ι x : GL ι E) = GeneralLinearGroup.scalar ι (x / star x) := by
   refine Units.ext ?_
-  rw [rationalDivConj, MonoidHom.comp_apply, unitaryGroupOf.val_scalarHom,
+  rw [scalarRationalDivConj, MonoidHom.comp_apply, unitaryGroupOf.val_scalarHom,
     GeneralLinearGroup.coe_scalar]
   simp [div_eq_mul_inv]
 
-/-- On principal finite ideles, `finiteIdeleDivConj` is the finite rational embedding of the
+/-- On principal finite ideles, `scalarFiniteIdeleDivConj` is the finite rational embedding of the
 scalar `x / star x`. -/
-theorem finiteIdeleDivConj_unitEmbedding (x : Eˣ) :
-    finiteIdeleDivConj E ι (unitEmbedding (𝓞 E) E x) =
-      (FramedHermitianSpace.standard E ι).finiteRationalEmbedding (rationalDivConj ι x) := by
+theorem scalarFiniteIdeleDivConj_unitEmbedding (x : Eˣ) :
+    scalarFiniteIdeleDivConj E ι (unitEmbedding (𝓞 E) E x) =
+      (FramedHermitianSpace.standard E ι).finiteRationalEmbedding (scalarRationalDivConj ι x) := by
   refine Subtype.ext ?_
-  rw [coe_finiteIdeleDivConj, FramedHermitianSpace.coe_finiteRationalEmbedding,
-    FramedHermitianSpace.frame_standard, star_unitEmbedding, ← map_div, coe_rationalDivConj,
+  rw [coe_scalarFiniteIdeleDivConj, FramedHermitianSpace.coe_finiteRationalEmbedding,
+    FramedHermitianSpace.frame_standard, star_unitEmbedding, ← map_div, coe_scalarRationalDivConj,
     GeneralLinearGroup.map_scalar, Prod.snd_one, inv_one, one_mul, mul_one]
-  -- `unitEmbedding` is by definition `Units.map` of the algebra map.
-  rfl
+  exact congrArg _ (Units.ext (unitEmbedding_apply (𝓞 E) _))
 
 end TauCeti.finiteAdelicUnitaryGroup
