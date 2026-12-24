@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.Algebra.CharZero.Infinite
-import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -16,6 +15,7 @@ import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Polynomial.Eval.OneSided
 import TauCeti.Algebra.Polynomial.RealClosed.Quadratic
 import TauCeti.Algebra.Polynomial.RealClosed.SumTwoSquares
+import TauCeti.FieldTheory.RealClosure.Complexification
 
 /-!
 # The norm form `η² + q ξ²` and the quartic decomposition over a real closed field
@@ -38,7 +38,8 @@ pointwise, with `deg p₂ ≤ 2`, then `l₁² + l₂² = p₂`, `2 (h₁ l₁ +
 `ξ² + h₁² + h₂² = p₄` for polynomials `l₁, l₂, h₁, h₂, ξ`, so that
 `p₂ z² + p₃ z + p₄ = ξ² + (h₁ + l₁ z)² + (h₂ + l₂ z)²`. If `p₂ = l²`, then `l` divides `p₃` and
 `p₄ - (p₃ / 2l)²` is nonnegative, hence a sum of two squares. Otherwise `p₂ = l₁² + l₂²` is
-irreducible with `l₂` a nonzero constant; writing `4 p₂ p₄ - p₃² = η² + p₂ ξ²` in the norm form,
+irreducible with `l₂` a nonzero constant. The norm form `4 p₂ p₄ - p₃² = η² + p₂ ξ₀²` gives
+the final witness `ξ = ξ₀ / 2`. Then
 `p₂` divides `η l₂ - p₃ l₁` after a choice of the sign of `η`, and the quotient gives `h₁, h₂`.
 
 ## Main results
@@ -68,26 +69,23 @@ variable {R : Type*} [Field R] [IsRealClosed R] [LinearOrder R] [IsStrictOrdered
 real closed field, `(s Y + w)² + v² = (m Y + n)² + t² (1 + Y²)` identically in `Y`. -/
 private theorem exists_sq_eq_sq_add_sq_and_mul_eq (s w v : R) :
     ∃ m n t : R, s ^ 2 = m ^ 2 + t ^ 2 ∧ s * w = m * n ∧ w ^ 2 + v ^ 2 = n ^ 2 + t ^ 2 := by
-  obtain ⟨d₀, hd₀⟩ := IsSquare.of_nonneg
-    (by positivity : (0 : R) ≤ (s ^ 2 - w ^ 2 - v ^ 2) ^ 2 + (2 * s * w) ^ 2)
-  -- With `d = √((s² - w² - v²)² + 4 s² w²)`: `m² = (s² - w² - v² + d) / 2`,
-  -- `n² = (w² + v² - s² + d) / 2` and `t² = (s² + w² + v² - d) / 2`, so `m² n² = s² w²`.
-  set d := |d₀|
-  have hd : d ^ 2 = (s ^ 2 - w ^ 2 - v ^ 2) ^ 2 + (2 * s * w) ^ 2 := by rw [sq_abs, hd₀, sq]
-  have hd0 : 0 ≤ d := abs_nonneg d₀
-  obtain ⟨m, hm⟩ := IsSquare.of_nonneg (by nlinarith [sq_nonneg (2 * s * w)] :
-    (0 : R) ≤ (s ^ 2 - w ^ 2 - v ^ 2 + d) / 2)
-  obtain ⟨n, hn⟩ := IsSquare.of_nonneg (by nlinarith [sq_nonneg (2 * s * w)] :
-    (0 : R) ≤ (w ^ 2 + v ^ 2 - s ^ 2 + d) / 2)
-  obtain ⟨t, ht⟩ := IsSquare.of_nonneg (by nlinarith [sq_nonneg (s * v)] :
-    (0 : R) ≤ (s ^ 2 + w ^ 2 + v ^ 2 - d) / 2)
-  have hmn : (m * n) ^ 2 = (s * w) ^ 2 := by
-    rw [mul_pow, sq, sq n, ← hm, ← hn]
-    linear_combination hd / 4
-  rcases sq_eq_sq_iff_eq_or_eq_neg.1 hmn with h | h
-  · exact ⟨m, n, t, by linear_combination hm + ht, h.symm, by linear_combination hn + ht⟩
-  · exact ⟨m, -n, t, by linear_combination hm + ht, by linear_combination h,
-      by linear_combination hn + ht⟩
+  let z : QuadraticAlgebra R (-1) 0 := ⟨s ^ 2 - w ^ 2 - v ^ 2, 2 * s * w⟩
+  let m := z.sqrt.re
+  let n := z.sqrt.im
+  obtain ⟨hre, him⟩ := z.sqrt_coordinates
+  change m ^ 2 - n ^ 2 = s ^ 2 - w ^ 2 - v ^ 2 at hre
+  change 2 * m * n = 2 * s * w at him
+  have hmn : s * w = m * n := by linear_combination -him / 2
+  have h : 0 ≤ s ^ 2 - m ^ 2 := by
+    by_contra! h
+    have hlt : s ^ 2 * w ^ 2 < m ^ 2 * n ^ 2 := by
+      have hs : s ^ 2 < m ^ 2 := by linarith
+      have hw : w ^ 2 < n ^ 2 := by linarith [sq_nonneg v]
+      gcongr
+    rw [← mul_pow, ← mul_pow, hmn] at hlt
+    exact lt_irrefl _ hlt
+  obtain ⟨t, ht⟩ := IsSquare.of_nonneg h
+  exact ⟨m, n, t, by linear_combination ht, hmn, by linear_combination ht + hre⟩
 
 /-- **Norm form.** Over an ordered real closed field, let `q` be a polynomial of degree at most
 two that is positive on `R`. Every polynomial that is nonnegative on `R` is `η ^ 2 + q * ξ ^ 2`
@@ -145,7 +143,7 @@ private theorem exists_quartic_decomposition_of_eq_sq {p₂ p₃ p₄ : R[X]} {m
   have h0 (t : R) (ht : l.eval t = 0) : p₃.eval t = 0 := by
     have := hD t
     rw [hl, eval_pow, ht] at this
-    exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by linarith) (sq_nonneg _))
+    simpa using this
   obtain ⟨g, hg, hpsd⟩ : ∃ g : R[X], p₃ = l * g ∧ ∀ t, 0 ≤ (4 * p₄ - g ^ 2).eval t := by
     by_cases hl0 : l = 0
     · refine ⟨0, Polynomial.funext fun t ↦ ?_, fun t ↦ ?_⟩

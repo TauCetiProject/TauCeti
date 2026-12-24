@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.Algebra.Ring.Identities
 import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Eval.Infinity
 import TauCeti.Algebra.Polynomial.Eval.OneSided
@@ -32,8 +33,8 @@ closed under multiplication, so the decomposition follows by induction on the de
 
 * `Polynomial.exists_sq_add_C_sq_dvd_of_forall_not_isRoot`: over a real closed field, a polynomial
   of positive degree without roots is divisible by `(X - C u) ^ 2 + C v ^ 2` for some `v ≠ 0`.
-* `Polynomial.induction_of_even_rootMultiplicity` proves a property for polynomials with positive
-  leading coefficient and roots of even multiplicity by checking positive constants, the quadratics
+* `Polynomial.induction_of_even_rootMultiplicity` proves a property for polynomials with roots of
+  even multiplicity by checking the constant leading coefficient, the quadratics
   `(X - C u) ^ 2 + C v ^ 2` and closure under multiplication.
 * `Polynomial.induction_of_forall_eval_nonneg` proves the property for every nonnegative polynomial
   by checking nonnegative constants and using the same quadratic and multiplication steps.
@@ -93,24 +94,22 @@ theorem exists_sq_add_C_sq_dvd_of_forall_not_isRoot {p : R[X]} (hp : ∀ x, ¬p.
     exact hsq
   · exact (heval (u + w) (by linear_combination -hw)).elim
 
-variable [LinearOrder R] [IsStrictOrderedRing R]
-
-/-- **Induction principle for polynomials with roots of even multiplicity.** Over an ordered real
-closed field, a property of polynomials that holds for positive constants and for the quadratics
-`(X - C u) ^ 2 + C v ^ 2`, and is closed under multiplication, holds for every polynomial with
-positive leading coefficient all of whose roots have even multiplicity. -/
+/-- **Induction principle for polynomials with roots of even multiplicity.** Over a real closed
+field, a property closed under multiplication holds for a polynomial with roots of even
+multiplicity if it holds for its constant leading coefficient and all quadratics
+`(X - C u) ^ 2 + C v ^ 2`. -/
 @[elab_as_elim]
-theorem induction_of_even_rootMultiplicity {motive : R[X] → Prop} (hC : ∀ c, 0 < c → motive (C c))
+theorem induction_of_even_rootMultiplicity {motive : R[X] → Prop}
     (hmul : ∀ p q, motive p → motive q → motive (p * q))
     (hquad : ∀ u v : R, motive ((X - C u) ^ 2 + C v ^ 2))
-    (f : R[X]) (hlc : 0 < f.leadingCoeff) (hev : ∀ a, Even (f.rootMultiplicity a)) : motive f := by
+    (f : R[X]) (hC : motive (C f.leadingCoeff))
+    (hev : ∀ a, Even (f.rootMultiplicity a)) : motive f := by
   induction hn : f.natDegree using Nat.strong_induction_on generalizing f with
   | _ n ih =>
-  have hf0 : f ≠ 0 := leadingCoeff_ne_zero.1 hlc.ne'
   rcases Nat.eq_zero_or_pos n with rfl | hpos
-  · rw [eq_C_of_natDegree_eq_zero hn, leadingCoeff_C] at hlc
-    rw [eq_C_of_natDegree_eq_zero hn]
-    exact hC _ hlc
+  · rw [leadingCoeff, hn] at hC
+    rwa [eq_C_of_natDegree_eq_zero hn]
+  have hf0 := ne_zero_of_natDegree_gt (show 0 < f.natDegree by omega)
   -- Otherwise `f` has a factor `(X - C u) ^ 2 + C v ^ 2`, with `v = 0` at a root `u`.
   obtain ⟨u, v, s, rfl⟩ : ∃ u v : R, (X - C u) ^ 2 + C v ^ 2 ∣ f := by
     by_cases hroot : ∃ a, f.IsRoot a
@@ -128,13 +127,16 @@ theorem induction_of_even_rootMultiplicity {motive : R[X] → Prop} (hC : ∀ c,
   have hmonic : q.Monic := ((monic_X_sub_C u).pow 2).add_of_left <| by
     rw [← C_pow, degree_pow, degree_X_sub_C]
     exact degree_C_le.trans_lt (by norm_num)
+  obtain ⟨o, ho⟩ := IsSemireal.exists_linearOrder (K := R)
   have hqev := even_rootMultiplicity_of_forall_eval_nonneg (p := q) fun x ↦ by
     simp only [hq, eval_add, eval_pow, eval_sub, eval_X, eval_C]
     positivity
   exact hmul _ _ (hquad u v) (ih s.natDegree
     (by rw [← hn, hmonic.natDegree_mul' (right_ne_zero_of_mul hf0), hdeg]; omega) s
-    (by rwa [leadingCoeff_mul, hmonic.leadingCoeff, one_mul] at hlc)
+    (by rwa [leadingCoeff_mul, hmonic.leadingCoeff, one_mul] at hC)
     (fun a ↦ (Nat.even_add.1 (rootMultiplicity_mul (x := a) hf0 ▸ hev a)).1 (hqev a)) rfl)
+
+variable [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- **Nonnegativity and roots.** A polynomial in one variable over an ordered real closed field is
 nonnegative exactly when it is zero, or its leading coefficient is positive and each of its roots
@@ -148,7 +150,7 @@ theorem forall_nonneg_iff_even_rootMultiplicity (f : R[X]) :
   · rintro (rfl | ⟨hlc, hev⟩)
     · simp
     · refine induction_of_even_rootMultiplicity
-        (fun c hc a ↦ by simpa using hc.le) (fun p q hp hq a ↦ ?_) (fun u v a ↦ ?_) f hlc hev
+        (fun p q hp hq a ↦ ?_) (fun u v a ↦ ?_) f (fun a ↦ by simpa using hlc.le) hev
       · rw [eval_mul]
         exact mul_nonneg (hp a) (hq a)
       · simp only [eval_add, eval_pow, eval_sub, eval_X, eval_C]
@@ -165,7 +167,7 @@ theorem induction_of_forall_eval_nonneg {motive : R[X] → Prop} (hC : ∀ c, 0 
     (f : R[X]) (hf : ∀ a, 0 ≤ f.eval a) : motive f := by
   rcases (forall_nonneg_iff_even_rootMultiplicity f).1 hf with rfl | ⟨hlc, hev⟩
   · simpa using hC 0 le_rfl
-  · exact induction_of_even_rootMultiplicity (fun c hc ↦ hC c hc.le) hmul hquad f hlc hev
+  · exact induction_of_even_rootMultiplicity hmul hquad f (hC _ hlc.le) hev
 
 /-- **Nonnegative polynomials in one variable are sums of two squares.** A polynomial over an
 ordered real closed field is nonnegative exactly when it is a sum of two squares of polynomials

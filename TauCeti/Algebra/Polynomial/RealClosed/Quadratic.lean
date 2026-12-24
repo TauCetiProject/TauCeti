@@ -12,6 +12,7 @@ import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import Mathlib.Tactic
 import TauCeti.Algebra.Polynomial.Eval.Degree
+import TauCeti.Algebra.QuadraticDiscriminant
 
 /-! # Signs of quadratics over real closed fields
 
@@ -146,11 +147,10 @@ theorem eq_sq_or_eq_C_mul_one_add_sq_of_nonneg {p : R[X]} (hdeg : p.natDegree �
     ring
   rcases eq_or_ne a 0 with ha | ha
   · obtain ⟨n, hn⟩ := IsSquare.of_nonneg hc
-    have hb : b = 0 := pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith [sq_nonneg b])
+    have hb : b = 0 := by simpa [ha] using hdisc
     exact .inl ⟨0, n, hsq 0 n (by rw [ha]; ring) (by rw [hb]; ring) (by rw [hn]; ring)⟩
-  have hapos : 0 < a := by
-    refine ha.lt_of_le' (not_lt.1 fun hneg ↦ ?_)
-    nlinarith [hp 1, hp (-1), hev 1, hev (-1), sq_nonneg b]
+  have hapos : 0 < a :=
+    ha.lt_of_le' (TauCeti.nonneg_of_forall_quadratic_nonneg fun x ↦ hev x ▸ hp x)
   obtain ⟨m, hm⟩ := IsSquare.of_nonneg hapos.le
   have hm0 : m ≠ 0 := by rintro rfl; simp [hm] at ha
   rcases hdisc.eq_or_lt with hbac | hlt
