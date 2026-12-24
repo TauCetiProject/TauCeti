@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Nonvanishing
 import TauCeti.Topology.Sets.Opens
 import TauCeti.Topology.Sheaves.Presheaf

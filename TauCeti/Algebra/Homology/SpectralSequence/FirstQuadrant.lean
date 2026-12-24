@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ExactSequence
 public import TauCeti.Algebra.Homology.SpectralSequence.Bounded
 public import TauCeti.Algebra.Homology.SpectralSequence.Comparison
 public import TauCeti.Algebra.Homology.SpectralSequence.Convergence.Basic
@@ -15,7 +14,7 @@ public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Filtration.Concentrated
 
 /-!
-# The five-term exact sequence of a first-quadrant spectral sequence
+# Edge morphisms of a first-quadrant spectral sequence
 
 Let `E` be a cohomological spectral sequence starting on the page `2` whose page `2` vanishes
 unless `p ≥ 0` and `q ≥ 0`. If `E` converges weakly in degree `n` to a filtered object `H n`, with
@@ -41,9 +40,11 @@ In low degrees only the page `2` matters. The position `(1, 0)` stabilises from 
 kernel of `d_2 : E_2^{0,1} ⟶ E_2^{2,0}`, so `H^1 / F^1 H^1 ≅ E_3^{0,1} ↪ E_2^{0,1}`; and the
 position `(2, 0)` stabilises from the page `3`, where `E_3^{2,0}` is the cokernel of the same
 `d_2`, so `E_2^{2,0} ↠ E_3^{2,0} ≅ F^2 H^2 ↪ H^2`. Splicing these gives the five-term exact
-sequence `0 ⟶ E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2`
-(`CategoryTheory.SpectralSequence.Convergence.fiveTerm_exact` and
-`CategoryTheory.SpectralSequence.Convergence.mono_fiveTermToAbutmentOne`). Its edge maps are
+sequence `0 ⟶ E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2`, whose first map is a monomorphism
+(`CategoryTheory.SpectralSequence.Convergence.mono_fiveTermToAbutmentOne`). Its exactness,
+`CategoryTheory.SpectralSequence.Convergence.fiveTerm_exact`, is the case `m = 1` of the exact
+sequence of a first-quadrant spectral sequence with vanishing rows `0 < q < m`, proved in
+`TauCeti.Algebra.Homology.SpectralSequence.Transgression`. Its edge maps are
 the edge morphisms above, taken in degrees `1` and `2`
 (`Convergence.toAbutmentOfFirstQuadrant_eq_fiveTermToAbutmentOne`,
 `Convergence.toAbutmentOfFirstQuadrant_eq_fiveTermToAbutmentTwo`,
@@ -65,8 +66,6 @@ the edge morphisms above, taken in degrees `1` and `2`
   `CategoryTheory.SpectralSequence.Convergence.fiveTermToAbutmentTwo`: the edge maps
   `E_2^{1,0} ≅ F^1 H^1 ↪ H^1`, `H^1 ↠ H^1 / F^1 H^1 ≅ E_3^{0,1} ↪ E_2^{0,1}` and
   `E_2^{2,0} ↠ E_3^{2,0} ≅ F^2 H^2 ↪ H^2`.
-* `CategoryTheory.SpectralSequence.Convergence.fiveTerm_exact`: the exact sequence
-  `E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2`, whose first map is a monomorphism.
 
 ## References
 
@@ -493,36 +492,6 @@ theorem fromAbutmentOfFirstQuadrant_eq_fiveTermFromAbutmentOne (h₁ : 1 ∈ I) 
     ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _)))))
 
 end EdgesInLowDegrees
-
-/-- **The five-term exact sequence.** In a cohomological spectral sequence whose page `2` vanishes
-unless `p ≥ 0` and `q ≥ 0`, converging in degrees `1` and `2`, the sequence
-`E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2` of the edge maps and `d_2` is exact. Its first map
-is a monomorphism (`mono_fiveTermToAbutmentOne`), so
-`0 ⟶ E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2` is exact. -/
-theorem fiveTerm_exact (h₁ : 1 ∈ I) (h₂ : 2 ∈ I) :
-    (ComposableArrows.mk₄ (V.fiveTermToAbutmentOne hE h₁) (V.fiveTermFromAbutmentOne hE h₁)
-      ((E.page 2 le_rfl).d (0, 1) (2, 0)) (V.fiveTermToAbutmentTwo hE h₂)).Exact := by
-  have h₃ := E.exact_nextPageXToPageX_d 2 3 (by lia) le_rfl (pq₀ := (-2, 2)) (pq := (0, 1))
-    (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
-    ((hE (-2, 2) (Or.inl (by norm_num))).eq_of_src _ _)
-    (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (p' := 2) (q' := 0) (by lia) (by lia)))
-  have h₄ := E.exact_d_pageXToNextPageX 2 3 (by lia) le_rfl (pq := (2, 0)) (pq' := (4, -1))
-    (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
-    ((hE (4, -1) (Or.inr (by norm_num))).eq_of_tgt _ _)
-    (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (p := 0) (q := 1) (by lia) (by lia)))
-  exact ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _
-    (V.fiveTermToAbutmentOne_fiveTermFromAbutmentOne hE h₁)
-    (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ _ _ _ _
-      (V.fiveTermToAbutmentOne_def hE h₁)
-      (V.fiveTermFromAbutmentOne_def hE h₁) _ (ShortComplex.cokernelSequence_exact _)))
-    (ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _
-      (V.fiveTermFromAbutmentOne_d hE h₁ _)
-      (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ _ _ _ (𝟙 _)
-        ((V.fiveTermFromAbutmentOne_def hE h₁).trans (Category.assoc _ _ _).symm)
-        (Category.comp_id _).symm _ h₃))
-      (ComposableArrows.exact₂_mk _ (V.d_fiveTermToAbutmentTwo hE h₂ _)
-        (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ (𝟙 _) _ _ _
-          (Category.id_comp _).symm (V.fiveTermToAbutmentTwo_def hE h₂) _ h₄)))
 
 end Convergence
 
