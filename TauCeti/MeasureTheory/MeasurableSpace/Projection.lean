@@ -94,20 +94,17 @@ theorem Measure.map_apply_of_standardBorelSpace {α β : Type*} [MeasurableSpace
   · rw [Measure.map_congr hf.ae_eq_mk, measure_congr (hf.ae_eq_mk.preimage s)]
     exact this hf.measurable_mk.aemeasurable hf.measurable_mk
   refine le_antisymm ?_ (Measure.le_map_apply hf s)
-  -- `t` is a measurable hull of `f ⁻¹' s`, so that `f '' tᶜ` does not meet `s`. This image is
-  -- the projection of a measurable graph.
+  -- `t` is a measurable hull of `f ⁻¹' s`, and `s` is contained in the kernel image of `t`, whose
+  -- complement `f '' tᶜ` is the projection of a measurable graph.
   let t := toMeasurable μ (f ⁻¹' s)
   have ht : MeasurableSet t := measurableSet_toMeasurable μ _
-  have himage : NullMeasurableSet (f '' tᶜ) (μ.map f) := by
-    rw [← image_snd_graphOn]
-    exact (ht.compl.graphOn (hm.comp measurable_subtypeVal)).nullMeasurableSet_image_snd
-  have hs : s ⊆ (f '' tᶜ)ᶜ := by
-    rintro _ hx ⟨z, hz, rfl⟩
-    exact hz (subset_toMeasurable μ _ hx)
-  have hsub : f ⁻¹' (f '' tᶜ)ᶜ ⊆ t := fun z hz ↦ not_not.1 fun h ↦ hz ⟨z, h, rfl⟩
-  calc μ.map f s ≤ μ.map f (f '' tᶜ)ᶜ := measure_mono hs
-    _ = μ (f ⁻¹' (f '' tᶜ)ᶜ) := Measure.map_apply₀ hf himage.compl
-    _ ≤ μ t := measure_mono hsub
+  have hker : NullMeasurableSet (kernImage f t) (μ.map f) := by
+    rw [kernImage_eq_compl, ← image_snd_graphOn]
+    exact (ht.compl.graphOn (hm.comp measurable_subtypeVal)).nullMeasurableSet_image_snd.compl
+  calc μ.map f s ≤ μ.map f (kernImage f t) :=
+        measure_mono (subset_kernImage_iff.2 (subset_toMeasurable μ _))
+    _ = μ (f ⁻¹' kernImage f t) := Measure.map_apply₀ hf hker
+    _ ≤ μ t := measure_mono (Set.preimage_kernImage.l_u_le t)
     _ = μ (f ⁻¹' s) := measure_toMeasurable _
 
 end MeasureTheory

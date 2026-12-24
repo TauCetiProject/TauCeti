@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 import Mathlib.Data.Fin.Tuple.Take
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
 
 /-!
 # Degree functions with a distinguished spine
@@ -349,21 +350,16 @@ theorem eq_spineGraft_iff (hs : ∀ n, 1 ≤ (s n).2 ∧ (s n).2 ≤ (s n).1) {T
     exact ⟨fun n ↦ val_spineGraft_spineAddress fun i _ ↦ hs i,
       fun n j h1 h2 hj ↦ foldl_child_spineGraft (fun i _ ↦ hs i) ⟨h1, h2⟩ hj⟩
   · rintro ⟨hT, hB⟩
-    have hG (n : ℕ) : (spineGraft s B).val (spineAddress s n) = (s n).1 :=
-      val_spineGraft_spineAddress fun i _ ↦ hs i
     ext u
-    rcases exists_eq_spineAddress_or_exists_eq_append_cons s u with ⟨n, rfl⟩ | ⟨n, j, v, hj, rfl⟩
-    · rw [hT, hG]
-    · rw [List.append_cons]
-      by_cases h : 1 ≤ j ∧ j ≤ (s n).1
-      · rw [← val_foldl_child_apply, ← val_foldl_child_apply, hB n j h.1 h.2 hj,
-          foldl_child_spineGraft (fun i _ ↦ hs i) h hj]
-      · -- The spine vertex at depth `n` has no child `j`, in either tree.
-        have hout {S : LocallyFiniteTree} (hS : S.val (spineAddress s n) = (s n).1) :
-            S.val (spineAddress s n ++ [j] ++ v) = 0 :=
-          S.val_eq_zero_of_not_isVertex fun hv ↦
-            h (by simpa [hS] using (S.isVertex_append_singleton.1 hv.of_append).2)
-        rw [hout (hT n), hout (hG n)]
+    -- It suffices to compare the degrees at the vertices of `T`.
+    refine (val_eq_of_forall_prefix_val_eq fun w _ hw ↦ ?_).symm
+    rcases exists_eq_spineAddress_or_exists_eq_append_cons s w with ⟨n, rfl⟩ | ⟨n, j, v, hj, rfl⟩
+    · rw [hT, val_spineGraft_spineAddress fun i _ ↦ hs i]
+    · rw [List.append_cons] at hw ⊢
+      have h : 1 ≤ j ∧ j ≤ (s n).1 := by
+        simpa only [hT] using (isVertex_append_singleton.1 hw.of_append).2
+      rw [← val_foldl_child_apply, ← val_foldl_child_apply, hB n j h.1 h.2 hj,
+        foldl_child_spineGraft (fun i _ ↦ hs i) h hj]
 
 /-! ### Measurability -/
 
@@ -403,15 +399,13 @@ theorem measurable_spineExit (u : List ℕ) :
       ih.comp (g := fun s ↦ spineExit s u) (by fun_prop)
     exact Measurable.ite hj (by fun_prop) (by fun_prop)
 
-/-- Reading a family `g` at the place where an address leaves the spine depends measurably on the
-spine steps and on the family. -/
-theorem measurable_apply_spineExit :
-    Measurable fun (x : (ℕ → ℕ × ℕ) × ((ℕ × ℕ) × List ℕ → ℕ)) (u : List ℕ) ↦
-      x.2 (spineExit x.1 u) := by
-  have heval : Measurable fun y : ((ℕ × ℕ) × List ℕ) × ((ℕ × ℕ) × List ℕ → ℕ) ↦ y.2 y.1 :=
-    measurable_from_prod_countable_right measurable_pi_apply
-  exact measurable_pi_iff.2 fun u ↦
-    heval.comp (((measurable_spineExit u).comp measurable_fst).prodMk measurable_snd)
+/-- Reading a family `g`, with values in any measurable space, at the place where an address leaves
+the spine depends measurably on the spine steps and on the family. -/
+theorem measurable_apply_spineExit {α : Type*} [MeasurableSpace α] :
+    Measurable fun (x : (ℕ → ℕ × ℕ) × ((ℕ × ℕ) × List ℕ → α)) (u : List ℕ) ↦
+      x.2 (spineExit x.1 u) :=
+  measurable_pi_iff.2 fun u ↦
+    measurable_snd.eval_index ((measurable_spineExit u).comp measurable_fst)
 
 /-- The tree `spineGraft s B` depends measurably on the spine steps and on the attached trees. -/
 @[fun_prop]
