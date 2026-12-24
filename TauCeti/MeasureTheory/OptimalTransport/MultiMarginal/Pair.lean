@@ -50,13 +50,9 @@ theorem isCoupling_map_pair (hπ : IsMultiCoupling π μ) (i j : ι) :
 /-- Under a multi-marginal coupling `π`, the joint law of the `j`th coordinate and the whole
 configuration couples `μ j` with `π`. -/
 theorem isCoupling_map_prodMk (hπ : IsMultiCoupling π μ) (j : ι) :
-    IsCoupling (π.map fun x ↦ (x j, x)) (μ j) π := by
-  have hm : Measurable fun x : (∀ i, X i) ↦ (x j, x) := (measurable_pi_apply j).prodMk measurable_id
-  refine ⟨?_, ?_⟩
-  · rw [Measure.fst, Measure.map_map measurable_fst hm]
-    exact hπ.marginal_eq j
-  · rw [Measure.snd, Measure.map_map measurable_snd hm]
-    exact Measure.map_id
+    IsCoupling (π.map fun x ↦ (x j, x)) (μ j) π :=
+  isCoupling_map_prodMk_of_measurePreserving ⟨measurable_pi_apply j, hπ.marginal_eq j⟩
+    (MeasurePreserving.id π)
 
 /-- Replacing the `j`th point of a configuration along a coupling `σ` of `μ j` with a
 multi-marginal coupling `π` of the family `μ` gives a multi-marginal coupling of `μ`. -/
@@ -83,7 +79,7 @@ index `j` the joint law of the `j`th coordinate and the whole configuration is a
 between `μ j` and `π` for the cost `(a, x) ↦ c (update x j a)` of the configuration whose `j`th
 point is replaced by `a`. -/
 theorem isOptimalCoupling_map_prodMk [DecidableEq ι] (hπ : IsMultiCoupling π μ)
-    {c : (∀ i, X i) → ℝ≥0∞} (hc : Measurable c)
+    {c : (∀ i, X i) → ℝ≥0∞}
     (hmin : IsMinOn (fun π' ↦ ∫⁻ x, c x ∂π') {π' | IsMultiCoupling π' μ} π) (j : ι) :
     IsOptimalCoupling (fun p : X j × (∀ i, X i) ↦ c (update p.2 j p.1))
       (π.map fun x ↦ (x j, x)) (μ j) π := by
@@ -91,12 +87,12 @@ theorem isOptimalCoupling_map_prodMk [DecidableEq ι] (hπ : IsMultiCoupling π 
     measurable_update'.comp measurable_swap
   have hm : Measurable fun x : (∀ i, X i) ↦ (x j, x) := (measurable_pi_apply j).prodMk measurable_id
   refine isOptimalCoupling_iff.2 ⟨hπ.isCoupling_map_prodMk j, fun σ hσ ↦ ?_⟩
-  calc ∫⁻ p, c (update p.2 j p.1) ∂(π.map fun x ↦ (x j, x)) = ∫⁻ x, c x ∂π := by
-        rw [lintegral_map (f := fun p ↦ c (update p.2 j p.1)) (hc.comp hu) hm]
-        simp only [update_eq_self]
+  calc ∫⁻ p, c (update p.2 j p.1) ∂(π.map fun x ↦ (x j, x)) ≤ ∫⁻ x, c (update x j (x j)) ∂π :=
+        lintegral_map_le (fun p ↦ c (update p.2 j p.1)) hm.aemeasurable
+    _ = ∫⁻ x, c x ∂π := by simp only [update_eq_self]
     _ ≤ ∫⁻ x, c x ∂(σ.map fun p ↦ update p.2 j p.1) :=
         isMinOn_iff.1 hmin _ (hπ.isMultiCoupling_map_update hσ)
-    _ = ∫⁻ p, c (update p.2 j p.1) ∂σ := lintegral_map hc hu
+    _ ≤ ∫⁻ p, c (update p.2 j p.1) ∂σ := lintegral_map_le c hu.aemeasurable
 
 end Measure.IsMultiCoupling
 
