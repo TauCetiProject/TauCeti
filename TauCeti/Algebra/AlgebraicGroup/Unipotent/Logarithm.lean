@@ -496,21 +496,9 @@ vectors of `G`, onto the subgroup `N(B)` of `G(B)`. -/
 noncomputable def expLieSubalgebraEquiv (B : Type w) [CommRing B] [Algebra k B]
     [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))] :
     J.lieSubalgebra (B := B) ≃
-      CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B) where
-  toFun y := ⟨CommHopfAlgCat.quotientPointsHom (.of k H) J (.of k B)
-      (expValuePointEquiv hJ B (J.quotientLieEquiv.symm y)),
-    CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup _ _ _ _⟩
-  invFun g := J.quotientLieEquiv ((expValuePointEquiv hJ B).symm
-    (CommHopfAlgCat.liftQuotientPoint (.of k H) J (.of k B) g
-      ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).1 g.property)))
-  left_inv y := by
-    dsimp only
-    rw [(CommHopfAlgCat.liftQuotientPoint_eq_iff _ _ _ _ _ _).2 rfl, Equiv.symm_apply_apply,
-      LieEquiv.apply_symm_apply]
-  right_inv g := Subtype.ext <| by
-    dsimp only
-    rw [LieEquiv.symm_apply_apply, Equiv.apply_symm_apply,
-      CommHopfAlgCat.quotientPointsHom_liftQuotientPoint]
+      CommHopfAlgCat.quotientPointsSubgroup (.of k H) J (CommAlgCat.of k B) :=
+  J.quotientLieEquiv.symm.toLinearEquiv.toEquiv.trans <| (expValuePointEquiv hJ B).trans
+    (CommHopfAlgCat.quotientPointsSubgroupIso (.of k H) J (.of k B)).groupIsoToMulEquiv.toEquiv
 
 variable {B : Type w} [CommRing B] [Algebra k B] [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))]
 
@@ -520,7 +508,10 @@ theorem coe_expLieSubalgebraEquiv (y : J.lieSubalgebra (B := B)) :
     (expLieSubalgebraEquiv hJ B y : WithConv (H →ₐ[k] B)) =
       BialgHom.mapDomain (Bialgebra.Quotient.mkBialgHom J.toIdeal)
         (expValuePointEquiv hJ B (J.quotientLieEquiv.symm y)) := by
-  rw [expLieSubalgebraEquiv, Equiv.coe_fn_mk, Subtype.coe_mk,
+  simp only [expLieSubalgebraEquiv, Equiv.trans_apply, LinearEquiv.coe_toEquiv,
+    LieEquiv.coe_toLinearEquiv, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv,
+    CategoryTheory.Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_apply]
+  rw [CommHopfAlgCat.quotientPointsSubgroupIso_hom_apply, Subtype.coe_mk,
     CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient]
 
 /-- The inverse of the exponential bijection sends a point `g` of `N(B)` to its logarithm: factor
@@ -531,7 +522,12 @@ theorem coe_expLieSubalgebraEquiv_symm
       J.quotientLieHom ((expValuePointEquiv hJ B).symm
         (CommHopfAlgCat.liftQuotientPoint (.of k H) J (.of k B) g
           ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).1 g.property))) := by
-  rw [expLieSubalgebraEquiv, Equiv.coe_fn_symm_mk, HopfIdeal.quotientLieEquiv_apply_coe]
+  rw [← HopfIdeal.quotientLieEquiv_apply_coe]
+  refine congrArg Subtype.val ((Equiv.symm_apply_eq _).2 (Subtype.ext ?_))
+  rw [coe_expLieSubalgebraEquiv, LieEquiv.symm_apply_apply, Equiv.apply_symm_apply,
+    ← CommHopfAlgCat.hom_mkQuotient (.of k H) J,
+    ← CommHopfAlgCat.coe_quotientPointsHom (.of k H) J (.of k B),
+    CommHopfAlgCat.quotientPointsHom_liftQuotientPoint]
 
 /-- The exponential of the zero tangent vector is the identity point. -/
 @[simp]
