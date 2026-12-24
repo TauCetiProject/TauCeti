@@ -63,8 +63,8 @@ lattices form a short exact sequence `0 → X_*(Z) → X_*(T') → X_*(T) → 0`
 theorem isShortExact_iff_cocharacterMap (p : T ⟶ T') (i : T' ⟶ Z) :
     CommHopfAlgCat.IsShortExact p.hom.hom i.hom.hom ↔
       Function.Injective (cocharacterMap (toMultiplicativeTypeMap i)) ∧
-        LinearMap.ker (cocharacterMap (toMultiplicativeTypeMap p)) =
-          LinearMap.range (cocharacterMap (toMultiplicativeTypeMap i)) ∧
+        Function.Exact (cocharacterMap (toMultiplicativeTypeMap i))
+          (cocharacterMap (toMultiplicativeTypeMap p)) ∧
         Function.Surjective (cocharacterMap (toMultiplicativeTypeMap p)) := by
   have := additiveCharacterGroup_module_free T
   have := additiveCharacterGroup_module_free T'
@@ -85,8 +85,7 @@ theorem isShortExact_iff_cocharacterMap (p : T ⟶ T') (i : T' ⟶ Z) :
   have hcoe {S S' : TorusCommHopfAlgCat k} (f : S ⟶ S') := congrArg DFunLike.coe (hladder f)
   simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at hcoe
   refine and_congr ?_ (and_congr
-    ((Function.Exact.iff_of_ladder_linearEquiv (hladder i) (hladder p)).trans
-      LinearMap.exact_iff) ?_)
+    (Function.Exact.iff_of_ladder_linearEquiv (hladder i) (hladder p)) ?_)
   · rw [← EquivLike.injective_comp (cocharacterLatticeLinearEquivDual _), hcoe,
       EquivLike.comp_injective]
   · rw [← EquivLike.surjective_comp (cocharacterLatticeLinearEquivDual _), hcoe,
@@ -106,7 +105,7 @@ noncomputable def cocharacterDiscreteShortExact {p : T ⟶ T'} {i : T' ⟶ Z}
   proj_equivariant := cocharacterMap_smul (toMultiplicativeTypeMap p)
   incl_injective := ((isShortExact_iff_cocharacterMap p i).1 h).1
   proj_surjective := ((isShortExact_iff_cocharacterMap p i).1 h).2.2
-  exact := LinearMap.exact_iff.2 ((isShortExact_iff_cocharacterMap p i).1 h).2.1
+  exact := ((isShortExact_iff_cocharacterMap p i).1 h).2.1
 
 /-- The inclusion in `cocharacterDiscreteShortExact` is the map induced by `Z → T'`. -/
 @[simp]

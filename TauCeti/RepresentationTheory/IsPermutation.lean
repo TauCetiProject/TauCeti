@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.SymmetricAlgebra.Permutation
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Permutation representations
@@ -29,6 +30,8 @@ predicate `Representation.IsPermutation` does not choose the basis, and so not `
 * `Representation.Equiv.isPermutation_iff`: invariance under equivalence.
 * `Representation.IsPermutation.comp`: restriction along a homomorphism.
 * `Representation.IsPermutation.prod`: the direct sum of two permutation representations.
+* `Representation.ofMulAction_dual_dualBasis`: the contragredient of `R[X]` permutes the coordinate
+  functions.
 * `Representation.IsPermutation.dual`: the contragredient of a permutation representation of finite
   rank.
 * `Representation.IsPermutation.of_isPerfPair`: transport along an invariant perfect pairing.
@@ -148,6 +151,17 @@ theorem isPermutation_iff_exists_equiv_ofMulAction [Semiring R] [AddCommMonoid V
     ofMulAction_single, hv, hgv]
   rfl
 
+/-- The contragredient of the representation `R[X]` attached to a finite `G`-set `X` permutes the
+coordinate functions: `g` sends the coordinate at `x` to the coordinate at `g • x`. -/
+theorem ofMulAction_dual_dualBasis (R : Type*) [CommRing R] {X : Type*} [MulAction G X] [Finite X]
+    [DecidableEq X] (g : G) (x : X) :
+    (ofMulAction R G X).dual g ((MonoidAlgebra.basis X R).dualBasis x) =
+      (MonoidAlgebra.basis X R).dualBasis (g • x) := by
+  refine (MonoidAlgebra.basis X R).ext fun y ↦ ?_
+  rw [dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply, MonoidAlgebra.basis_apply,
+    ofMulAction_single]
+  simp only [← MonoidAlgebra.basis_apply, Basis.dualBasis_apply_self, inv_smul_eq_iff]
+
 /-- The contragredient of a permutation representation on a finitely generated module is a
 permutation representation. -/
 theorem IsPermutation.dual [CommRing R] [AddCommGroup V] [Module R V] [Module.Finite R V]
@@ -162,11 +176,7 @@ theorem IsPermutation.dual [CommRing R] [AddCommGroup V] [Module R V] [Module.Fi
   have hX : (ofMulAction R G X).dual.IsPermutation :=
     .of_basis (MonoidAlgebra.basis X R).dualBasis fun g x ↦
       ⟨g • x, (ofMulAction_dual_dualBasis R g x).symm⟩
-  refine hX.of_equiv (.mk e.symm.toLinearEquiv.dualMap fun g ↦ ?_)
-  ext φ v
-  simp only [LinearMap.comp_apply, dual_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.dualMap_apply, Module.Dual.transpose_apply]
-  exact congrArg φ (IntertwiningMap.isIntertwining _ _ e.symm.toIntertwiningMap g⁻¹ v).symm
+  exact hX.of_equiv e.dual
 
 /-- If a perfect pairing between two finitely generated modules is invariant under the action, then
 one of them is a permutation representation as soon as the other is. -/

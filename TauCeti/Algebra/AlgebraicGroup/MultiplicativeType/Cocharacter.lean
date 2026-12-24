@@ -327,6 +327,14 @@ noncomputable instance instCocharacterLatticeAddCommGroup
     AddCommGroup (cocharacterLattice T) :=
   (cocharacterLatticeEquivDual T).addCommGroup
 
+/-- The zero of the geometric cocharacter lattice is that of its additive group. Without this
+instance, `0 : cocharacterLattice T` is the trivial morphism of group schemes, from
+`CategoryTheory.Grp.instZeroHom`, which is not definitionally the zero of the additive group. So a
+statement such as `Function.Exact` would not match the lemmas about linear maps. -/
+noncomputable instance instCocharacterLatticeZero (T : MultiplicativeTypeCommHopfAlgCat k) :
+    Zero (cocharacterLattice T) :=
+  AddZeroClass.toZero
+
 /-- The canonical equivalence from geometric cocharacters to the character dual, as a linear
 equivalence. -/
 noncomputable def cocharacterLatticeLinearEquivDual (T : MultiplicativeTypeCommHopfAlgCat k) :

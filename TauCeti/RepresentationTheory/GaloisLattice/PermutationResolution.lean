@@ -65,8 +65,7 @@ element of the absolute Galois group that acts trivially on `M` also acts trivia
 theorem exists_isPermutation_exact (M : GaloisLatticeCat k) :
     ∃ (P N : GaloisLatticeCat k) (j : N ⟶ P) (f : P ⟶ M),
       P.obj.ρ.IsPermutation ∧ M.obj.ρ.ker ≤ P.obj.ρ.ker ∧ Function.Injective j.hom.hom ∧
-        LinearMap.ker f.hom.hom.toLinearMap = LinearMap.range j.hom.hom.toLinearMap ∧
-        Function.Surjective f.hom.hom := by
+        Function.Exact j.hom.hom f.hom.hom ∧ Function.Surjective f.hom.hom := by
   obtain ⟨S, hS, hspan, hstable⟩ := exists_finite_span_eq_top M
   have := hS.to_subtype
   let _ : MulAction (Field.absoluteGaloisGroup k) S :=
@@ -85,8 +84,8 @@ theorem exists_isPermutation_exact (M : GaloisLatticeCat k) :
       have := Rep.hom_comm_apply f σ x
       simp_all
   have hsurj : Function.Surjective f.hom := by
-    refine LinearMap.range_eq_top.1 (show f.hom.toLinearMap.range = ⊤ from
-      top_unique (hspan.ge.trans (Submodule.span_le.2 fun v hv ↦ ?_)))
+    rw [← Representation.IntertwiningMap.coe_toLinearMap, ← LinearMap.range_eq_top]
+    refine top_unique (hspan.ge.trans (Submodule.span_le.2 fun v hv ↦ ?_))
     exact ⟨MonoidAlgebra.single ⟨v, hv⟩ 1,
       (Rep.ofMulActionLift_hom_single M.obj _ _ _ _).trans
         (@one_smul ℤ M.obj _ M.obj.hV2.toMulAction v)⟩
@@ -103,7 +102,7 @@ theorem exists_isPermutation_exact (M : GaloisLatticeCat k) :
       Subgroup.isOpen_mono hkerN (isOpen_ker_ρ M)⟩
   exact ⟨⟨P, hP⟩, ⟨N, hN⟩, ObjectProperty.homMk (Rep.subtype P _ hf), ObjectProperty.homMk f,
     Representation.isPermutation_ofMulAction S, hker, Subtype.val_injective,
-    (Submodule.range_subtype _).symm, hsurj⟩
+    LinearMap.exact_subtype_ker_map f.hom.toLinearMap, hsurj⟩
 
 end GaloisLatticeCat
 

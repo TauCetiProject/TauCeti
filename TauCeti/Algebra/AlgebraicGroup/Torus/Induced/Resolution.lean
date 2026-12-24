@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Induced.Basic
+import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Rational
 import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Equivalence
 import TauCeti.RepresentationTheory.GaloisLattice.PermutationResolution
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # Resolutions of tori by induced tori
@@ -85,20 +87,21 @@ theorem exists_isShortExact_isInduced (T : TorusCommHopfAlgCat k) :
   have hi' := comp_equivOfIso_toLinearMap eR eZ i j.hom hi
   refine ⟨R, Z, p, i, (isShortExact_iff_cocharacterMap p i).2 ⟨?_, ?_, ?_⟩,
     isInduced_iff_isPermutation_cocharacterGaloisRepresentation.2 (hP.of_equiv lR.symm),
-    fun σ hσ ↦ (cocharacterGaloisRepresentation_eq_one_iff R σ).1 ?_⟩
+    fun σ hσ ↦ (forall_smul_cocharacter_eq_iff R σ).1 fun y ↦ ?_⟩
   · have h : lR.toLinearEquiv ∘ cocharacterMap (toMultiplicativeTypeMap i) =
         j.hom.hom ∘ lZ.toLinearEquiv := congrArg DFunLike.coe hi'.symm
     exact .of_comp (f := lR.toLinearEquiv) (h ▸ hj.comp lZ.toLinearEquiv.injective)
-  · exact LinearMap.exact_iff.1 <| (Function.Exact.iff_of_ladder_linearEquiv hi' hp').1
-      (LinearMap.exact_iff.2 hjf)
+  · exact (Function.Exact.iff_of_ladder_linearEquiv hi' hp').1 hjf
   · have h : lT.toLinearEquiv ∘ cocharacterMap (toMultiplicativeTypeMap p) =
         f.hom.hom ∘ lR.toLinearEquiv := congrArg DFunLike.coe hp'.symm
     exact .of_comp_left (f := lT.toLinearEquiv) (h ▸ hf.comp lR.toLinearEquiv.surjective)
       lT.toLinearEquiv.injective
-  · have hM : M.obj.ρ σ = 1 := by
-      rw [← lT.conj_apply_self, (cocharacterGaloisRepresentation_eq_one_iff T σ).2 hσ]
-      exact LinearEquiv.conj_id _
-    rw [← lR.symm.conj_apply_self, MonoidHom.mem_ker.1 (hker hM)]
-    exact LinearEquiv.conj_id _
+  · have hT : σ ∈ (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T)).ker :=
+      LinearMap.ext fun z ↦ (cocharacterLattice_smul_def _ σ z).symm.trans
+        ((forall_smul_cocharacter_eq_iff T σ).2 hσ z)
+    have hR : σ ∈ (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat R)).ker :=
+      lR.ker_eq.ge (hker (lT.ker_eq.le hT))
+    exact (cocharacterLattice_smul_def _ σ y).trans
+      (LinearMap.congr_fun (MonoidHom.mem_ker.1 hR) y)
 
 end TauCeti.TorusCommHopfAlgCat
