@@ -53,6 +53,10 @@ relation `τ_n ∘ d_0 = d_n` with the coface maps (`TauCeti.ParacyclicCategory.
   `TauCeti.ConnesCyclicObject.toSimplicial` restricting along `Δ ⥤ Λ` and
   `TauCeti.ConnesCyclicObject.whiskering` postcomposing with a functor. The operator presentation
   of cyclic objects by simplicial objects with operators `t_n` is `TauCeti.CyclicObject`.
+* `TauCeti.ConnesCyclicObject.ofParacyclic`: the cyclic object given by a functor `Λ_∞ᵒᵖ ⥤ C`
+  compatible with `TauCeti.ParacyclicCategory.homRel`; `TauCeti.ConnesCyclicObject.homMk` and
+  `TauCeti.ConnesCyclicObject.isoMk` construct morphisms and isomorphisms of cyclic objects by
+  checking naturality on the morphisms of `Λ_∞`.
 
 ## References
 
@@ -633,6 +637,49 @@ lemma map_τ_pow_len_succ (X : ConnesCyclicObject C) (n : ℕ) :
   -- `End.of (𝟙 _)` is `1` by definition.
   rw [key, CyclicCategory.τ_pow_len_succ, End.one_asHom, op_id, X.map_id]
   rfl
+
+open ParacyclicCategory Opposite in
+/-- The cyclic object given by a paracyclic object `X : Λ_∞ᵒᵖ ⥤ C` on which two morphisms of `Λ_∞`
+with the same image in `Λ` act in the same way. -/
+@[expose, simps! obj]
+def ofParacyclic (X : ParacyclicCategoryᵒᵖ ⥤ C)
+    (h : ∀ ⦃a b : ParacyclicCategory⦄ (f g : a ⟶ b), homRel f g → X.map f.op = X.map g.op) :
+    ConnesCyclicObject C :=
+  (CategoryTheory.Quotient.lift homRel X.rightOp fun _ _ f g hfg ↦
+    congrArg Quiver.Hom.op (h f g hfg)).leftOp
+
+open ParacyclicCategory in
+/-- On the images in `Λ` of the morphisms of `Λ_∞`, `ofParacyclic X h` agrees with `X`. -/
+@[simp]
+lemma ofParacyclic_map_toCyclic_map (X : ParacyclicCategoryᵒᵖ ⥤ C)
+    (h : ∀ ⦃a b : ParacyclicCategory⦄ (f g : a ⟶ b), homRel f g → X.map f.op = X.map g.op)
+    {a b : ParacyclicCategory} (f : a ⟶ b) :
+    (ofParacyclic X h).map (toCyclic.map f).op = X.map f.op :=
+  rfl
+
+variable {X Y : ConnesCyclicObject C}
+
+open ParacyclicCategory Opposite in
+/-- A morphism of cyclic objects from its components. It suffices to check naturality on the images
+in `Λ` of the morphisms of `Λ_∞`. -/
+@[expose, simps]
+def homMk (α : ∀ a, X.obj a ⟶ Y.obj a)
+    (h : ∀ ⦃a b : ParacyclicCategory⦄ (f : a ⟶ b), X.map (toCyclic.map f).op ≫ α _ =
+      α (op (toCyclic.obj b)) ≫ Y.map (toCyclic.map f).op) : X ⟶ Y where
+  app := α
+  naturality a b f := by
+    obtain ⟨f, rfl⟩ : ∃ g, f = Quiver.Hom.op g := ⟨f.unop, rfl⟩
+    induction f using CategoryTheory.Quotient.induction with
+    | h f => exact h f
+
+open ParacyclicCategory Opposite in
+/-- An isomorphism of cyclic objects from its components. It suffices to check naturality on the
+images in `Λ` of the morphisms of `Λ_∞`. -/
+@[expose, simps!]
+def isoMk (e : ∀ a, X.obj a ≅ Y.obj a)
+    (h : ∀ ⦃a b : ParacyclicCategory⦄ (f : a ⟶ b), X.map (toCyclic.map f).op ≫ (e _).hom =
+      (e (op (toCyclic.obj b))).hom ≫ Y.map (toCyclic.map f).op) : X ≅ Y :=
+  NatIso.ofComponents e fun f ↦ (homMk (fun a ↦ (e a).hom) h).naturality f
 
 end ConnesCyclicObject
 

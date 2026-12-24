@@ -1,0 +1,54 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Int.Range
+public import Mathlib.Data.List.OfFn
+import Mathlib.Data.List.FinRange
+
+/-!
+# Lists of consecutive integers
+
+Mathlib's `Int.range a b` is the list `[a, a + 1, …, b - 1]`. This file splits such a list at an
+intermediate integer and translates it.
+
+## Main results
+
+* `Int.range_append_range`: `[a, b)` followed by `[b, c)` is `[a, c)`.
+* `Int.map_add_right_range`: translating `[a, b)` by `c` gives `[a + c, b + c)`.
+-/
+
+public section
+
+namespace Int
+
+/-- There are no integers from `a` up to `b` if `b ≤ a`. -/
+theorem range_eq_nil {a b : ℤ} (h : b ≤ a) : range a b = [] := by
+  simp [range, h]
+
+/-- The only integer in `[a, a + 1)` is `a`. -/
+@[simp]
+theorem range_add_one_right (a : ℤ) : range a (a + 1) = [a] := by
+  simp [range]
+
+/-- The integers in `[a, b)` followed by those in `[b, c)` are those in `[a, c)`. -/
+theorem range_append_range {a b c : ℤ} (hab : a ≤ b) (hbc : b ≤ c) :
+    range a b ++ range b c = range a c := by
+  obtain ⟨m, rfl⟩ := Int.le.dest hab
+  obtain ⟨n, rfl⟩ := Int.le.dest hbc
+  have h : a + m + n - a = (m + n : ℕ) := by lia
+  rw [range, range, range, h, toNat_natCast, List.range_add]
+  simp [Function.comp_def, add_assoc]
+
+/-- Translating the integers in `[a, b)` by `c` gives those in `[a + c, b + c)`. -/
+theorem map_add_right_range (a b c : ℤ) : (range a b).map (· + c) = range (a + c) (b + c) := by
+  simp [range, Function.comp_def, add_right_comm]
+
+/-- The integers in `[0, n)` are the values of `Fin n`. -/
+theorem range_zero_natCast (n : ℕ) : range 0 n = List.ofFn fun i : Fin n ↦ ((i : ℕ) : ℤ) := by
+  simp [range, List.ofFn_eq_pmap]
+
+end Int
