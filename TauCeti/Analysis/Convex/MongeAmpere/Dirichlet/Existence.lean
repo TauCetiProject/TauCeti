@@ -156,14 +156,6 @@ private theorem exists_mem_dirichletSubsolutions_lt (hΩ : IsOpen Ω) (hΩc : Co
     rintro _ ⟨rfl, -⟩
     exact (sup_eq_left.2 (hwK _ (.inr ⟨hy, hyx⟩))).symm
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [DecidablePred (· ∈ Ω)] in
-/-- A slope supporting `u` at a point of an open set also supports it on the closure, when `u` is
-continuous there. -/
-private theorem add_inner_le_of_mem_closure {u : E → ℝ} (hu : ContinuousOn u (closure Ω))
-    {x p : E} (hp : ∀ y ∈ Ω, u x + inner ℝ (y - x) p ≤ u y) :
-    ∀ y ∈ closure Ω, u x + inner ℝ (y - x) p ≤ u y := fun _ hy =>
-  ContinuousWithinAt.closure_le hy (by fun_prop) ((hu _ hy).mono subset_closure) hp
-
 /-- Let the datum `ν` be carried by a finite subset of `Ω`, and let the subsolution `u` dominate
 every subsolution in `Ω`. For almost every slope `p`, if `p` supports `u` at `x ∈ Ω`, then
 `(1 - δ) ^ n * MA_u {x} < ν {x}` whenever `0 < δ < 1`. The exceptional slopes are those supporting
@@ -181,7 +173,8 @@ private theorem ae_forall_mul_mongeAmpereMeasure_singleton_lt (hΩ : IsOpen Ω) 
     (measure_setOf_exists_ne_mem_subdifferential_eq_zero μ
       fun x => if x ∈ closure Ω then (u x : EReal) else ⊤)] with p hpN x hx hp δ hδ
   by_contra! hle
-  have hcl := add_inner_le_of_mem_closure hu₀.2.1 hp
+  have hcl (y : E) (hy : y ∈ closure Ω) : u x + inner ℝ (y - x) p ≤ u y :=
+    le_on_closure hp (by fun_prop) hu₀.2.1 hy
   have hstrict (y : E) (hy : y ∈ closure Ω) (hyx : y ≠ x) : u x + inner ℝ (y - x) p < u y := by
     refine (hcl y hy).lt_of_ne fun heq => hpN ⟨x, y, hyx.symm,
       (mem_subdifferential_ite_iff _ (subset_closure hx)).2 hcl,

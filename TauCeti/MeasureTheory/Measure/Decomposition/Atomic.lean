@@ -327,8 +327,8 @@ theorem le_of_forall_singleton {ν ρ : Measure X} {F : Set X} (hF : F.Countable
   refine le_iff.2 fun s _ ↦ ?_
   have hc := hF.mono (inter_subset_right (s := s))
   have key (τ : Measure X) : τ (s ∩ F) = ∑' x : ↑(s ∩ F), τ {(x : X)} := by
-    rw [← measure_biUnion hc (fun x _ y _ hxy ↦ disjoint_singleton.2 hxy)
-      fun x _ ↦ measurableSet_singleton x, biUnion_of_singleton]
+    simpa using (tsum_measure_preimage_singleton (μ := τ) hc (f := id)
+      fun x _ ↦ measurableSet_singleton x).symm
   calc ν s = ν (s ∩ F) := (measure_inter_conull hν).symm
     _ ≤ ρ (s ∩ F) := by
       rw [key, key]

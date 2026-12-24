@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Basic
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import TauCeti.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.MongeAmpere.Convergence
 import TauCeti.Analysis.Convex.MongeAmpere.Section
@@ -37,7 +38,8 @@ in positive dimension and let `g` be bounded above on the frontier.
   (`TauCeti.dirichletSubsolutionEnvelope_mem_dirichletSubsolutions`): by compactness it is a
   uniform limit of subsolutions, and the bound `ν ≤ MA` passes to the limit on compact sets.
 * For strictly convex closure, the envelope for zero measure extends arbitrary continuous
-  boundary data (`TauCeti.exists_convexOn_continuousOn_eqOn_frontier`).
+  boundary data. The extension theorem holds in any finite-dimensional real normed space
+  (`TauCeti.exists_convexOn_continuousOn_eqOn_frontier`).
 * A solution of the Dirichlet problem, if there is one, is the envelope
   (`TauCeti.eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq`). Existence is
   proved in `TauCeti.Analysis.Convex.MongeAmpere.Dirichlet.Existence`.
@@ -357,11 +359,9 @@ theorem eqOn_closure_dirichletSubsolutionEnvelope_of_mongeAmpereMeasure_eq (hΩ 
   · exact hfr x (hΩ.frontier_eq.symm ▸ ⟨hx, hxΩ⟩)
 
 omit [MeasurableSpace E] [BorelSpace E] [DecidablePred (· ∈ Ω)] [Nontrivial E] in
-/-- **Convex extension of boundary data.** On a bounded open convex set with strictly convex
-closure, every function continuous on the frontier extends to a function convex and continuous on
-the closure: the envelope of the convex functions with boundary values at most `g` (Hartenstine
-2006, proof of Theorem 2.1; Gutiérrez, Theorem 1.6.2). -/
-theorem exists_convexOn_continuousOn_eqOn_frontier (hΩ : IsOpen Ω)
+/-- The convex extension of boundary data in an inner product space: the envelope of the convex
+functions with boundary values at most `g`. -/
+private theorem exists_convexOn_continuousOn_eqOn_frontier_of_innerProductSpace (hΩ : IsOpen Ω)
     (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
     (hg : ContinuousOn g (frontier Ω)) :
     ∃ G : E → ℝ, ConvexOn ℝ (closure Ω) G ∧ ContinuousOn G (closure Ω) ∧
@@ -383,5 +383,31 @@ theorem exists_convexOn_continuousOn_eqOn_frontier (hΩ : IsOpen Ω)
     convexOn_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩ hΩc hb hgb,
     continuousOn_closure_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩ hΩc hb hg h,
     eqOn_frontier_dirichletSubsolutionEnvelope Measure.addHaar 0 hΩ hΩc hb hgb h⟩
+
+/-- **Convex extension of boundary data.** On a bounded open convex subset of a finite-dimensional
+real normed space with strictly convex closure, every function continuous on the frontier extends to
+a function convex and continuous on the closure (Hartenstine 2006, proof of Theorem 2.1; Gutiérrez,
+Theorem 1.6.2). -/
+theorem exists_convexOn_continuousOn_eqOn_frontier {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] {Ω : Set E} {g : E → ℝ} (hΩ : IsOpen Ω)
+    (hb : Bornology.IsBounded Ω) (hΩc : Convex ℝ Ω) (hΩs : StrictConvex ℝ (closure Ω))
+    (hg : ContinuousOn g (frontier Ω)) :
+    ∃ G : E → ℝ, ConvexOn ℝ (closure Ω) G ∧ ContinuousOn G (closure Ω) ∧
+      EqOn G g (frontier Ω) := by
+  -- Transport the data to a Euclidean space of the same dimension.
+  let e : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃L[ℝ] E := toEuclidean.symm
+  have hcl : e ⁻¹' closure Ω = closure (e ⁻¹' Ω) := e.preimage_closure Ω
+  have hfr : e ⁻¹' frontier Ω = frontier (e ⁻¹' Ω) := e.toHomeomorph.preimage_frontier Ω
+  obtain ⟨G, hG, hGc, hGg⟩ := exists_convexOn_continuousOn_eqOn_frontier_of_innerProductSpace
+    (Ω := e ⁻¹' Ω) (g := g ∘ e) (hΩ.preimage e.continuous)
+    (e.antilipschitzWith.isBounded_preimage hb) (hΩc.linear_preimage e.toLinearMap)
+    (hcl ▸ hΩs.linear_preimage e.toLinearMap e.continuous e.injective)
+    (hfr ▸ hg.comp e.continuous.continuousOn (mapsTo_preimage e _))
+  rw [← hcl] at hG hGc
+  rw [← hfr] at hGg
+  have hmaps {s : Set E} : MapsTo e.symm s (e ⁻¹' s) := fun x hx => by simpa using hx
+  refine ⟨G ∘ e.symm, (hG.comp_linearMap e.symm.toLinearMap).subset hmaps hΩc.closure,
+    hGc.comp e.symm.continuous.continuousOn hmaps, fun x hx => ?_⟩
+  simpa using hGg (hmaps hx)
 
 end TauCeti
