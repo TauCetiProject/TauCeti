@@ -296,7 +296,7 @@ theorem twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f
   rw [dgMorseStrictSuperlevelCochainPullbackHom_def]
   -- The cochain complexes unfold to twisted complexes only at default transparency, so the general
   -- formula is applied as a term.
-  refine (twistedCochainComplexXEquiv_continuationHom_comp_restrictScalarsObjIso_inv_f
+  refine (continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_f_apply
     (loopChainMap R g hg) _ 𝓕 _ _ n u).trans ?_
   simp only [ContinuationCocycle.restrictSubcomplex_ν]
 
@@ -323,7 +323,7 @@ theorem twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f
   rw [dgMorseSublevelCochainPullbackHom_def]
   -- The cochain complexes unfold to twisted complexes only at default transparency, so the general
   -- formula is applied as a term.
-  refine (twistedCochainComplexXEquiv_continuationHom_comp_restrictScalarsObjIso_inv_f
+  refine (continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_f_apply
     (loopChainMap R g hg) _ 𝓕 _ _ n u).trans ?_
   simp only [ContinuationCocycle.restrictQuotient_ν]
 
@@ -512,8 +512,9 @@ theorem quasiIso_dgMorseStrictSuperlevelCochainPullbackHom_id
     QuasiIso (hX.dgMorseStrictSuperlevelCochainPullbackHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
       hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T (a := a) (b := a) (mapsTo_id _) 𝓕) := by
   rw [dgMorseStrictSuperlevelCochainPullbackHom_def (hθφ := hθ) (hφ := mapsTo_id _)]
-  refine ContinuationCocycle.quasiIso_continuationHom_comp_restrictScalarsObjIso_inv
-    (loopChainMap R g hg) _ 𝓕 _ _
+  refine
+    ContinuationCocycle.quasiIso_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv
+      (loopChainMap R g hg) _ 𝓕 _ _
       (ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
         (fun z x hzx hne ↦ ?_) (fun x ↦ ?_) 𝓕.isDGRightModule)
   · rw [ContinuationCocycle.restrictSubcomplex_ν]
@@ -536,8 +537,9 @@ theorem quasiIso_dgMorseSublevelCochainPullbackHom_id
     QuasiIso (hX.dgMorseSublevelCochainPullbackHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
       hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T (a := a) (b := a) (mapsTo_id _) 𝓕) := by
   rw [dgMorseSublevelCochainPullbackHom_def (hθφ := hθ) (hφ := mapsTo_id _)]
-  refine ContinuationCocycle.quasiIso_continuationHom_comp_restrictScalarsObjIso_inv
-    (loopChainMap R g hg) _ 𝓕 _ _
+  refine
+    ContinuationCocycle.quasiIso_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv
+      (loopChainMap R g hg) _ 𝓕 _ _
       (ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
         (fun z x hzx hne ↦ ?_) (fun x ↦ ?_) 𝓕.isDGRightModule)
   · rw [ContinuationCocycle.restrictQuotient_ν]
