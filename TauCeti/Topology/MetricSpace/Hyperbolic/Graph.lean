@@ -176,7 +176,7 @@ theorem IsRipsHyperbolicWith.isHyperbolicWith_three_mul_add (h : Γ.IsRipsHyperb
       have := dist_triangle (f u) (f v) (f w)
       simp only [hf] at this
       exact_mod_cast this
-    simp only [gromovProduct_eq, hf, dist_eq_zero_of_not_preconnected hΓ htri]
+    simp only [gromovProduct_eq, hf, dist_eq_zero_of_not_preconnected_of_dist_triangle hΓ htri]
     norm_num
     linarith
   obtain ⟨p, hp⟩ := (hΓ x z).exists_walk_length_eq_dist

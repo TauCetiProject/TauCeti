@@ -37,8 +37,8 @@ steps form a path of length `n`.
   between the vertex indices.
 * `SimpleGraph.Walk.dist_add_dist_eq_of_mem_support`: the vertices of a shortest walk lie between
   its endpoints.
-* `SimpleGraph.dist_eq_zero_of_not_preconnected`: if the graph distance of a graph that is not
-  preconnected satisfies the triangle inequality, then it vanishes.
+* `SimpleGraph.dist_eq_zero_of_not_preconnected_of_dist_triangle`: if the graph distance of a
+  graph that is not preconnected satisfies the triangle inequality, then it vanishes.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
 * `SimpleGraph.Preconnected.exists_adj_adj_not_adj_ne` finds two distinct nonadjacent neighbours
@@ -124,7 +124,7 @@ theorem Walk.dist_add_dist_eq_of_mem_support {u v w : V} {p : G.Walk u v}
 
 /-- If a graph is not preconnected and its graph distance satisfies the triangle inequality, then
 the graph distance vanishes. -/
-theorem dist_eq_zero_of_not_preconnected (hG : ¬G.Preconnected)
+theorem dist_eq_zero_of_not_preconnected_of_dist_triangle (hG : ¬G.Preconnected)
     (htri : ∀ u v w, G.dist u w ≤ G.dist u v + G.dist v w) (x y : V) : G.dist x y = 0 := by
   obtain ⟨u, v, huv⟩ : ∃ u v, ¬G.Reachable u v := by simpa [Preconnected] using hG
   -- Vertices in different components are at graph distance `0`.

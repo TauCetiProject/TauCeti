@@ -27,8 +27,8 @@ generating set of `ℤ²` gives a Gromov hyperbolic word metric is not proved he
 
 * `Group.Generators.isHyperbolicWith_zero_of_lift_injective`: the word metric of a free basis is
   `0`-hyperbolic.
-* `Module.Basis.isHyperbolicWith_zero_addGenerators`: the word metric of a `ℤ`-basis with at most
-  one element is `0`-hyperbolic.
+* `Module.Basis.isHyperbolicWith_zero_addGenerators_of_subsingleton`: the word metric of a `ℤ`-basis
+  with at most one element is `0`-hyperbolic.
 * `Module.Basis.isGromovHyperbolic_addGenerators_iff`: the word metric of a `ℤ`-basis is Gromov
   hyperbolic if and only if the basis has at most one element.
 
@@ -52,8 +52,8 @@ variable {G ι : Type*} [Group G] (P : Generators G ι)
 
 /-- In the word metric of a free basis, the Gromov product of `g` and `h` at `k` is the length of
 the longest common prefix of the reduced words of `k⁻¹g` and `k⁻¹h`. -/
-theorem gromovProduct_toWithWordMetric_lift [DecidableEq ι] (hP : Function.Injective P.lift)
-    (k g h : FreeGroup ι) :
+theorem gromovProduct_toWithWordMetric_lift_of_lift_injective [DecidableEq ι]
+    (hP : Function.Injective P.lift) (k g h : FreeGroup ι) :
     gromovProduct (P.toWithWordMetric (P.lift k)) (P.toWithWordMetric (P.lift g))
       (P.toWithWordMetric (P.lift h)) =
         List.commonPrefixLength (k⁻¹ * g).toWord (k⁻¹ * h).toWord := by
@@ -74,7 +74,8 @@ theorem isHyperbolicWith_zero_of_lift_injective (hP : Function.Injective P.lift)
   rw [isHyperbolicWith_iff]
   refine hsurj.forall.2 fun x ↦ hsurj.forall.2 fun y ↦ hsurj.forall.2 fun z ↦
     hsurj.forall.2 fun w ↦ ?_
-  simp only [Function.comp_apply, P.gromovProduct_toWithWordMetric_lift hP, sub_zero]
+  simp only [Function.comp_apply, P.gromovProduct_toWithWordMetric_lift_of_lift_injective hP,
+    sub_zero]
   exact_mod_cast List.min_commonPrefixLength_le _ _ _
 
 end Group.Generators
@@ -93,7 +94,7 @@ namespace Module.Basis
 variable {M ι : Type*} [AddCommGroup M] (b : Basis ι ℤ M)
 
 /-- The word metric of a `ℤ`-basis with at most one element is `0`-hyperbolic. -/
-theorem isHyperbolicWith_zero_addGenerators [Subsingleton ι] :
+theorem isHyperbolicWith_zero_addGenerators_of_subsingleton [Subsingleton ι] :
     IsHyperbolicWith b.addGenerators.WithWordMetric 0 := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
   · have : Subsingleton M := b.repr.toEquiv.subsingleton
@@ -109,7 +110,7 @@ theorem isHyperbolicWith_zero_addGenerators [Subsingleton ι] :
     simp [Real.dist_eq, Nat.cast_natAbs]
 
 /-- The word metric of a `ℤ`-basis with at least two elements is not Gromov hyperbolic. -/
-theorem not_isGromovHyperbolic_addGenerators [Nontrivial ι] :
+theorem not_isGromovHyperbolic_addGenerators_of_nontrivial [Nontrivial ι] :
     ¬IsGromovHyperbolic b.addGenerators.WithWordMetric := by
   rw [isGromovHyperbolic_iff]
   rintro ⟨δ, h⟩
@@ -132,14 +133,15 @@ theorem not_isGromovHyperbolic_addGenerators [Nontrivial ι] :
 element. -/
 theorem isGromovHyperbolic_addGenerators_iff :
     IsGromovHyperbolic b.addGenerators.WithWordMetric ↔ Subsingleton ι := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ b.isHyperbolicWith_zero_addGenerators.isGromovHyperbolic⟩
+  refine ⟨fun h ↦ ?_, fun _ ↦
+    b.isHyperbolicWith_zero_addGenerators_of_subsingleton.isGromovHyperbolic⟩
   by_contra hι
   have := not_subsingleton_iff_nontrivial.1 hι
-  exact b.not_isGromovHyperbolic_addGenerators h
+  exact b.not_isGromovHyperbolic_addGenerators_of_nontrivial h
 
 end Module.Basis
 
 /-- The additive group `ℤ` is hyperbolic. -/
 instance : AddGroup.IsHyperbolic ℤ :=
   (Module.Basis.singleton Unit ℤ).addGenerators.isHyperbolic
-    (Module.Basis.isHyperbolicWith_zero_addGenerators _).isGromovHyperbolic
+    (Module.Basis.isHyperbolicWith_zero_addGenerators_of_subsingleton _).isGromovHyperbolic
