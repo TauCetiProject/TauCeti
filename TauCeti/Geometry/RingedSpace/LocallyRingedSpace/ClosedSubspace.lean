@@ -107,6 +107,14 @@ noncomputable def closedSubspaceStalkIso (z : X.support 𝒥) :
       (X.closedSubspace 𝒥).presheaf.stalk z :=
   TopCat.Sheaf.stalkPullbackIso CommRingCat.{u} (X.supportι 𝒥) 𝒥.quotient z
 
+/-- The identification of the stalks of the closed subspace is the comparison
+`TopCat.Sheaf.stalkPullbackIso` between the stalks of an inverse image sheaf and of the original
+sheaf, along the inclusion of the support. -/
+theorem closedSubspaceStalkIso_eq (z : X.support 𝒥) :
+    X.closedSubspaceStalkIso 𝒥 z =
+      TopCat.Sheaf.stalkPullbackIso CommRingCat.{u} (X.supportι 𝒥) 𝒥.quotient z :=
+  (rfl)
+
 /-! ### The inclusion into `X` -/
 
 /-- The adjunction between inverse and direct images along the inclusion of the support. -/
@@ -239,6 +247,13 @@ private noncomputable def liftBase (g : T ⟶ X)
     T.toTopCat ⟶ TopCat.of (X.support 𝒥) :=
   TopCat.ofHom ⟨fun t ↦ ⟨g.base t, base_mem_support g hg t⟩, g.base.hom.continuous.subtype_mk _⟩
 
+/-- `liftBase` followed by the inclusion of the support is the map on points of `g`. -/
+private theorem liftBase_comp_supportι (g : T ⟶ X)
+    (hg : ∀ (U : Opens X) (s : X.presheaf.obj (op U)), s ∈ 𝒥.sections (op U) →
+      g.c.app (op U) s = 0) :
+    liftBase g hg ≫ X.supportι 𝒥 = g.base :=
+  (rfl)
+
 /-- The morphism `O_X ⧸ 𝒥 ⟶ g_* O_T` induced by the sheaf map of `g`, written as a morphism to the
 direct image along the inclusion of the support of the direct image along `liftBase`. -/
 private noncomputable def liftSheafHom (g : T ⟶ X)
@@ -283,7 +298,8 @@ private theorem liftHom_comp_closedSubspaceιHom (g : T ⟶ X)
     -- after unfolding, so the lemma applies by `exact` and not by `rw`
     exact SheafOfModules.Submodule.toQuotient_quotientLift 𝒥 _ _
   rw [comp_closedSubspaceιHom]
-  exact congrArg (PresheafedSpace.Hom.mk g.base) (congrArg (·.hom) key)
+  -- the maps on points agree by `liftBase_comp_supportι`, and the sheaf maps by `key`
+  exact PresheafedSpace.hext _ _ (liftBase_comp_supportι g hg) (heq_of_eq (congrArg (·.hom) key))
 
 /-- **The universal property of the closed subspace.** A morphism of locally ringed spaces
 `g : T ⟶ X` whose sheaf map kills `𝒥` factors through `X.closedSubspace 𝒥`
