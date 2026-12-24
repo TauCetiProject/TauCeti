@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Frame.Label
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TorusLabel
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.NormalFrame
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Family
+import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
 # The label of an orbit torus is the label of its return map
@@ -73,12 +74,6 @@ local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
 
 private theorem smoothness_ne_zero : (∞ : ℕ∞ω) ≠ 0 := by simp
 
-/-- A real linear map on `ℂ` is determined by its values at `1` and `i`. -/
-private theorem map_eq_re_smul_add_im_smul {N : Type*} [AddCommGroup N] [Module ℝ N]
-    (L : ℂ →ₗ[ℝ] N) (c : ℂ) : L c = c.re • L 1 + c.im • L Complex.I := by
-  rw [← map_smul, ← map_smul, ← map_add]
-  exact congrArg L (Complex.ext (by simp) (by simp))
-
 section Frame
 
 variable (hx : IsPeriodicPt φ d x) [Fact (0 < (d : ℝ))]
@@ -132,7 +127,7 @@ theorem smul_fiberEquiv_symm_orbitTorusNormalSection (c : ℂ) (p : ℂ ⧸ rect
     orbitTorusNormalSection_mk hx hmin hn hR (u := fun t ↦ Φ t c) (hu c),
     normalComplexStructure_orbitTorusNormalMap hx hmin hn hdim K hK hs ht, hKΦ, mul_one,
     ← map_smul, ← map_smul, ← map_add]
-  have h := map_eq_re_smul_add_im_smul
+  have h := LinearMap.apply_eq_re_smul_one_add_im_smul_I
     ((SmoothEmbedding.prodMkLeft 𝓘(ℝ, ℝ × ℝ) I (B := ℝ × ℝ) x).isImmersion.normalClass z hn ∘ₗ
       LinearMap.inr ℝ (ℝ × ℝ) E ∘ₗ (Φ z.2 : ℂ →ₗ[ℝ] E)) c
   exact congrArg (orbitTorusNormalMap hx hmin hn z) h

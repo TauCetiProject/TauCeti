@@ -128,20 +128,23 @@ private theorem mfderiv_suspensionCover_add_natCast {R : E →L[ℝ] E}
         ((0, u) : (ℝ × ℝ) × E) : ℝ × (ℝ × E)) =
       mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) ((s, t), x)
         ((0, R u) : (ℝ × ℝ) × E) := by
-  have h₁ := hasMFDerivAt_suspensionCover_prodMk (φ := φ) (s, t + d) x
-  have h₂ := (hasMFDerivAt_suspensionCover_prodMk (φ := φ) (s, t) ((⇑φ)^[d] x)).comp x hR
-  have heq : (fun y : M ↦ suspensionCover φ ((s, t + d), y)) =
-      (fun y : M ↦ suspensionCover φ ((s, t), y)) ∘ (⇑φ)^[d] :=
-    funext fun y ↦ by simp [mk_add_natCast]
-  rw [heq] at h₁
-  have h := congrArg (fun L : E →L[ℝ] ℝ × (ℝ × E) ↦ L u) (hasMFDerivAt_unique h₁ h₂)
-  have key : ∀ y : M, y = x → (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I))
-      (suspensionCover φ) ((s, t), y) ((0, R u) : (ℝ × ℝ) × E) : ℝ × (ℝ × E)) =
-      mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) ((s, t), x)
-        ((0, R u) : (ℝ × ℝ) × E) := by
-    rintro y rfl
-    rfl
-  exact h.trans (key _ hx.eq)
+  -- The vertical vectors `(0, v)` are read in the tangent spaces of the product `(ℝ × ℝ) × M`.
+  have e (c : ℝ × ℝ) (v : TangentSpace I x) := congrArg
+    (mfderiv (𝓘(ℝ, ℝ × ℝ).prod I) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) (suspensionCover φ) (c, x))
+    ((Manifold.tangentSpaceProdEquiv_symm_apply (c, x)
+      ((0 : TangentSpace 𝓘(ℝ, ℝ × ℝ) c), v)).symm)
+  have hseam : mfderiv I (𝓘(ℝ).prod I) (mk φ t) ((⇑φ)^[d] x) (mfderiv I I (⇑φ)^[d] x u) =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (R u) := by
+    rw [hR.mfderiv]
+    exact congrArg (fun T : E →L[ℝ] ℝ × E ↦ T (R u)) (mfderiv_congr_point hx.eq)
+  have key := (mfderiv_mk_apply φ (by simp) (t + d) x u).symm.trans
+    ((mfderiv_mk_add_natCast φ (by simp) t d x u).trans
+      (hseam.trans (mfderiv_mk_apply φ (by simp) t x (R u))))
+  refine (e _ u).trans ((mfderiv_suspensionCover_mk_zero φ s (t + d) x u).trans (Eq.trans ?_
+    ((mfderiv_suspensionCover_mk_zero φ s t x (R u)).symm.trans (e _ (R u)).symm)))
+  exact (Manifold.tangentSpaceProdEquiv_symm_apply (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) _ _).trans
+    ((congrArg (fun w ↦ ((0 : ℝ), w)) key).trans
+      (Manifold.tangentSpaceProdEquiv_symm_apply (I := 𝓘(ℝ)) (J := 𝓘(ℝ).prod I) _ _).symm)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 include hx in
