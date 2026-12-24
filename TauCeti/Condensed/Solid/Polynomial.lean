@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Condensed.RestrictScalars
 public import TauCeti.Condensed.Solid
 
-import Mathlib.Algebra.Polynomial.Monomial
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Condensed.Solid.Discrete
 import TauCeti.Condensed.Solid.RestrictScalars
@@ -42,6 +41,8 @@ its formal properties:
 * over `ℤ[X]` itself it implies `CondensedMod.IsSolid`, by the identity test
   (`CondensedMod.IsPolynomialSolid.isSolid`);
 * every discrete condensed module satisfies it (`CondensedMod.isPolynomialSolid_of_isDiscrete`);
+* when `R` is finitely generated as an abelian group, a single test `φ : ℤ[X] →+* R` already
+  detects `CondensedMod.IsSolid R` (`CondensedMod.isSolid_restrictScalars_polynomial_iff`);
 * it agrees with `CondensedMod.IsSolid R` when `R` is finitely generated as an abelian group, for
   example for `R = ℤ` and `R = ℤ/n` (`CondensedMod.isPolynomialSolid_iff_isSolid`).
 
@@ -172,44 +173,55 @@ instance isPolynomialSolid_of_isDiscrete (A : CondensedMod.{u} R) [A.IsDiscrete]
     A.IsPolynomialSolid :=
   ⟨fun _ ↦ inferInstance⟩
 
+/-- A ring homomorphism out of the universe-lifted integers is unique. -/
+private theorem uliftInt_ringHom_ext {R' : Type (u + 1)} [Ring R'] (f g : ULift.{u + 1} ℤ →+* R') :
+    f = g :=
+  RingHom.ext fun a ↦ RingHom.congr_fun (Subsingleton.elim
+    (f.comp (ULift.ringEquiv (R := ℤ)).symm.toRingHom)
+    (g.comp (ULift.ringEquiv (R := ℤ)).symm.toRingHom)) a.down
+
 attribute [local instance] ULift.algebra' in
+/-- If the ring `R` is finitely generated as an abelian group, then every single polynomial test
+`φ : ℤ[X] →+* R` detects solidity: a condensed `R`-module is solid if and only if its restriction
+of scalars along `φ` is solid. -/
+theorem isSolid_restrictScalars_polynomial_iff [Module.Finite ℤ R]
+    (φ : (ULift.{u + 1} ℤ)[X] →+* R) (A : CondensedMod.{u} R) :
+    ((restrictScalars φ).obj A).IsSolid ↔ A.IsSolid := by
+  have : IsNoetherianRing (ULift.{u + 1} ℤ) :=
+    isNoetherianRing_of_ringEquiv ℤ ULift.ringEquiv.symm
+  -- `φ` factors through the commutative ring `C = ℤ[X] ⧸ ker φ`, which is finite over `ℤ[X]`
+  -- and over `ℤ`. So solidity over `ℤ[X]`, over `C`, over `ℤ` and over `R` are the same.
+  let C := (ULift.{u + 1} ℤ)[X] ⧸ RingHom.ker φ
+  let j : C →+* R := RingHom.kerLift φ
+  have : Module.Finite ℤ C := Module.Finite.of_injective j.toIntAlgHom.toLinearMap
+    (RingHom.kerLift_injective φ)
+  have : Module.Finite (ULift.{u + 1} ℤ) C := Module.Finite.of_restrictScalars_finite ℤ _ _
+  have : Module.Finite (ULift.{u + 1} ℤ) R := Module.Finite.of_restrictScalars_finite ℤ _ _
+  have : Module.FinitePresentation (ULift.{u + 1} ℤ) C := Module.finitePresentation_of_finite _ _
+  have : Module.FinitePresentation (ULift.{u + 1} ℤ) R := Module.finitePresentation_of_finite _ _
+  have : Module.FinitePresentation (ULift.{u + 1} ℤ)[X] C :=
+    Module.finitePresentation_of_finite _ _
+  have hφ : φ = j.comp (algebraMap (ULift.{u + 1} ℤ)[X] C) :=
+    RingHom.ext fun p ↦ (RingHom.kerLift_mk φ p).symm
+  have e₁ := ObjectProperty.prop_iff_of_iso (IsSolid (ULift.{u + 1} ℤ)[X])
+    ((restrictScalarsComp (algebraMap (ULift.{u + 1} ℤ)[X] C) j).app A)
+  have e₂ := ObjectProperty.prop_iff_of_iso (IsSolid (ULift.{u + 1} ℤ))
+    ((restrictScalarsComp (algebraMap (ULift.{u + 1} ℤ) C) j).app A)
+  rw [uliftInt_ringHom_ext (j.comp (algebraMap (ULift.{u + 1} ℤ) C))
+    (algebraMap (ULift.{u + 1} ℤ) R)] at e₂
+  rw [hφ]
+  exact e₁.trans <| (isSolid_restrictScalars_iff ((restrictScalars j).obj A)).trans <|
+    (isSolid_restrictScalars_iff (A := ULift.{u + 1} ℤ) ((restrictScalars j).obj A)).symm.trans <|
+      e₂.symm.trans (isSolid_restrictScalars_iff (A := ULift.{u + 1} ℤ) A)
+
 /-- If the ring `R` is finitely generated as an abelian group, then a condensed `R`-module is
 polynomially solid if and only if it is solid. -/
 theorem isPolynomialSolid_iff_isSolid [Module.Finite ℤ R] (A : CondensedMod.{u} R) :
     A.IsPolynomialSolid ↔ A.IsSolid := by
-  have : IsNoetherianRing (ULift.{u + 1} ℤ) :=
-    isNoetherianRing_of_ringEquiv ℤ ULift.ringEquiv.symm
-  -- A ring homomorphism out of `ℤ` is unique, also after lifting the universe.
-  have hZ {R' : Type (u + 1)} [Ring R'] (f g : ULift.{u + 1} ℤ →+* R') : f = g :=
-    RingHom.ext fun a ↦ RingHom.congr_fun (Subsingleton.elim
-      (f.comp (ULift.ringEquiv (R := ℤ)).symm.toRingHom)
-      (g.comp (ULift.ringEquiv (R := ℤ)).symm.toRingHom)) a.down
-  have key (φ : (ULift.{u + 1} ℤ)[X] →+* R) : ((restrictScalars φ).obj A).IsSolid ↔ A.IsSolid := by
-    -- `φ` factors through the commutative ring `C = ℤ[X] ⧸ ker φ`, which is finite over `ℤ[X]`
-    -- and over `ℤ`. So solidity over `ℤ[X]`, over `C`, over `ℤ` and over `R` are the same.
-    let C := (ULift.{u + 1} ℤ)[X] ⧸ RingHom.ker φ
-    let j : C →+* R := RingHom.kerLift φ
-    have : Module.Finite ℤ C := Module.Finite.of_injective j.toIntAlgHom.toLinearMap
-      (RingHom.kerLift_injective φ)
-    have : Module.Finite (ULift.{u + 1} ℤ) C := Module.Finite.of_restrictScalars_finite ℤ _ _
-    have : Module.Finite (ULift.{u + 1} ℤ) R := Module.Finite.of_restrictScalars_finite ℤ _ _
-    have : Module.FinitePresentation (ULift.{u + 1} ℤ) C := Module.finitePresentation_of_finite _ _
-    have : Module.FinitePresentation (ULift.{u + 1} ℤ) R := Module.finitePresentation_of_finite _ _
-    have : Module.FinitePresentation (ULift.{u + 1} ℤ)[X] C :=
-      Module.finitePresentation_of_finite _ _
-    have hφ : φ = j.comp (algebraMap (ULift.{u + 1} ℤ)[X] C) :=
-      RingHom.ext fun p ↦ (RingHom.kerLift_mk φ p).symm
-    have e₁ := ObjectProperty.prop_iff_of_iso (IsSolid (ULift.{u + 1} ℤ)[X])
-      ((restrictScalarsComp (algebraMap (ULift.{u + 1} ℤ)[X] C) j).app A)
-    have e₂ := ObjectProperty.prop_iff_of_iso (IsSolid (ULift.{u + 1} ℤ))
-      ((restrictScalarsComp (algebraMap (ULift.{u + 1} ℤ) C) j).app A)
-    rw [hZ (j.comp (algebraMap (ULift.{u + 1} ℤ) C)) (algebraMap (ULift.{u + 1} ℤ) R)] at e₂
-    rw [hφ]
-    exact e₁.trans <| (isSolid_restrictScalars_iff ((restrictScalars j).obj A)).trans <|
-      (isSolid_restrictScalars_iff (A := ULift.{u + 1} ℤ) ((restrictScalars j).obj A)).symm.trans <|
-        e₂.symm.trans (isSolid_restrictScalars_iff (A := ULift.{u + 1} ℤ) A)
   rw [isPolynomialSolid_iff]
-  exact ⟨fun h ↦ (key (eval₂RingHom' ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom) 0
-    fun a ↦ Int.cast_commute a.down 0)).1 (h _), fun h φ ↦ (key φ).2 h⟩
+  exact ⟨fun h ↦ (isSolid_restrictScalars_polynomial_iff
+    (eval₂RingHom' ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom) 0
+      fun a ↦ Int.cast_commute a.down 0) A).1 (h _),
+    fun h φ ↦ (isSolid_restrictScalars_polynomial_iff φ A).2 h⟩
 
 end CondensedMod

@@ -19,7 +19,7 @@ adjoints is `TauCeti.underlyingCompForgetIso`.
 
 The unit of the adjunction between modules and condensed modules which defines the discrete
 condensed module of locally constant functions sends an element to the constant function
-(`CondensedMod.LocallyConstant.adjunction_unit_app_apply`).
+(`ModuleCat.locallyConstantAdjunction_unit_app_apply`).
 -/
 
 public section
@@ -30,11 +30,13 @@ open CategoryTheory Functor
 
 noncomputable section
 
+open CondensedMod.LocallyConstant in
 /-- The unit of the adjunction between the condensed modules of locally constant functions and the
 sections over the point sends an element of `M` to the constant function on the point. -/
-theorem CondensedMod.LocallyConstant.adjunction_unit_app_apply {R : Type (u + 1)} [Ring R]
+@[simp]
+theorem ModuleCat.locallyConstantAdjunction_unit_app_apply {R : Type (u + 1)} [Ring R]
     (M : ModuleCat.{u + 1} R) (m : M) :
-    (CondensedMod.LocallyConstant.adjunction R).unit.app M m =
+    dsimp% (CondensedMod.LocallyConstant.adjunction R).unit.app M m =
       (_root_.LocallyConstant.const _ m : _root_.LocallyConstant PUnit.{u + 1} M) := by
   have h : (CondensedMod.LocallyConstant.adjunction R).unit.app M =
       (functorIsoDiscreteAux₁ R M).hom := by
@@ -45,13 +47,10 @@ theorem CondensedMod.LocallyConstant.adjunction_unit_app_apply {R : Type (u + 1)
     have h' : (functorIsoDiscrete R).inv.app M =
         (Condensed.discrete _).map (functorIsoDiscreteAux₁ R M).hom ≫
           (Condensed.discreteUnderlyingAdj _).counit.app ((functor R).obj M) := rfl
-    let adj := Condensed.discreteUnderlyingAdj (ModuleCat.{u + 1} R)
-    have h'' (N : CondensedMod.{u} R) : adj.homEquiv _ _ (adj.counit.app N) = 𝟙 _ :=
-      (Equiv.eq_symm_apply _).1 (adj.homEquiv_symm_id N).symm
     rw [h']
-    exact (adj.homEquiv_naturality_left (functorIsoDiscreteAux₁ R M).hom
-      (adj.counit.app ((functor R).obj M))).trans
-        ((congrArg _ (h'' _)).trans (Category.comp_id _))
+    let adj := Condensed.discreteUnderlyingAdj (ModuleCat.{u + 1} R)
+    exact (congrArg (adj.homEquiv _ _) (adj.homEquiv_counit M ((functor R).obj M)
+      (functorIsoDiscreteAux₁ R M).hom).symm).trans (Equiv.apply_symm_apply _ _)
   rw [h]
   -- `functorIsoDiscreteAux₁` is given by `LocallyConstant.constₗ`.
   rfl
