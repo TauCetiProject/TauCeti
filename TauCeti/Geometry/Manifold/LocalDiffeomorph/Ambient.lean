@@ -24,8 +24,10 @@ glued manifold.
 * `IsLocalDiffeomorph.ambientPartialDiffeomorph`: an injective local diffeomorphism out of a
   nonempty open subset of `M`, as a partial diffeomorphism out of `M` with that source.
 * `IsLocalDiffeomorph.ambientPartialDiffeomorph_apply`,
+  `IsLocalDiffeomorph.ambientPartialDiffeomorph_apply_coe`,
   `IsLocalDiffeomorph.ambientPartialDiffeomorph_comp_subtypeVal`: on the open subset it is the
   original map.
+* `IsLocalDiffeomorph.ambientPartialDiffeomorph_symm_apply`: its inverse sends `f x` to `x`.
 -/
 
 public section
@@ -78,9 +80,22 @@ theorem ambientPartialDiffeomorph_apply {x : M} (hx : x ∈ U) :
     PartialDiffeomorph.symm_toPartialEquiv, PartialDiffeomorph.subtypeVal_symm_apply _ _ hx]
   exact congrFun (IsLocalDiffeomorphOn.coe_partialDiffeomorphOfInjOn _ _ _) _
 
+/-- At a point of the subtype `U`, the ambient partial diffeomorphism of `f` is `f`. -/
+@[simp]
+theorem ambientPartialDiffeomorph_apply_coe (x : U) :
+    hf.ambientPartialDiffeomorph hU hinj x = f x :=
+  hf.ambientPartialDiffeomorph_apply hU hinj x.property
+
+/-- The inverse of the ambient partial diffeomorphism of `f` sends `f x` to `x`. -/
+@[simp]
+theorem ambientPartialDiffeomorph_symm_apply (x : U) :
+    (hf.ambientPartialDiffeomorph hU hinj).toPartialEquiv.symm (f x) = x := by
+  rw [← hf.ambientPartialDiffeomorph_apply_coe hU hinj x]
+  exact (hf.ambientPartialDiffeomorph hU hinj).left_inv (by simp)
+
 /-- The ambient partial diffeomorphism of `f` restricts to `f` on `U`. -/
 theorem ambientPartialDiffeomorph_comp_subtypeVal :
     hf.ambientPartialDiffeomorph hU hinj ∘ Subtype.val = f :=
-  funext fun x ↦ hf.ambientPartialDiffeomorph_apply hU hinj x.property
+  funext (hf.ambientPartialDiffeomorph_apply_coe hU hinj)
 
 end IsLocalDiffeomorph

@@ -21,7 +21,7 @@ core of `X` the cap of `S²(a) × S²(a)` outside a closed polydisc. This file p
 Gromov's recognition of the standard symplectic `ℝ⁴`: a diffeomorphism `F : S² × S² → X′` adapted to
 two families of symplectic spheres, which near infinity are the leaves of the cap, yields a
 symplectomorphism `ℂ × ℂ → X` equal to the given identification `φ` near infinity
-(`TauCeti.IsStandardEnd.exists_diffeomorph_eq_near_infinity_of_sameStripLeaves`).
+(`IsStandardEnd.exists_diffeomorph_eval₂_mfderiv_eq_eventually_cocompact_eq_of_sameStripLeaves`).
 
 By `TauCeti.SmoothTwoForm.exists_mpullback_eq_prod_eventually_eq_of_sameStripLeaves` the map `F` can
 be replaced by a symplectomorphism `G : S²(a) × S²(a) → X′` equal to the inclusion of the cap near
@@ -35,12 +35,14 @@ symplectomorphism from `ℂ × ℂ` onto `X`.
 
 ## Main results
 
-* `TauCeti.IsStandardEnd.exists_diffeomorph_eq_near_infinity_of_eventuallyEq_capMap`: a
-  symplectomorphism from `S²(a) × S²(a)` to the capped manifold, equal to the inclusion of the cap
+In the namespace `TauCeti.IsStandardEnd`:
+
+* `exists_diffeomorph_eval₂_mfderiv_eq_eventually_cocompact_eq_of_eventuallyEq_capMap`:
+  a symplectomorphism from `S²(a) × S²(a)` to the capped manifold, equal to the inclusion of the cap
   near the two spheres at infinity, gives a symplectomorphism from `ℂ × ℂ` to `X` equal to `φ` near
   infinity.
-* `TauCeti.IsStandardEnd.exists_diffeomorph_eq_near_infinity_of_sameStripLeaves`: the same
-  conclusion from a diffeomorphism adapted to two families of symplectic spheres.
+* `exists_diffeomorph_eval₂_mfderiv_eq_eventually_cocompact_eq_of_sameStripLeaves`:
+  the same conclusion from a diffeomorphism adapted to two families of symplectic spheres.
 
 ## References
 
@@ -464,7 +466,7 @@ the two-form `σ` back to the standard symplectic form, and let `G` be a diffeom
 `a • ω_FS ⊕ a • ω_FS` and equals the inclusion of the cap near the two spheres `{∞} × S²` and
 `S² × {∞}` at infinity. Then there is a symplectomorphism from `ℂ × ℂ`, with its standard form,
 onto `X`, equal to `φ` near infinity. -/
-theorem exists_diffeomorph_eq_near_infinity_of_eventuallyEq_capMap
+theorem exists_diffeomorph_eval₂_mfderiv_eq_eventually_cocompact_eq_of_eventuallyEq_capMap
     (G : (OnePoint ℂ × OnePoint ℂ) ≃ₘ⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯
       hφ.CapCompactification hr hR₀ hrR hRa)
     (hG : SmoothForm.mpullback G G.contMDiff (hφ.capCompactificationForm hr hR₀ hrR hRa hσ) =
@@ -534,8 +536,8 @@ neighbourhood of `∞` in `S²` outside the closed disc of radius `r` of the dis
 
 Then there is a symplectomorphism from `ℂ × ℂ`, with its standard form, onto `X`, equal to `φ` near
 infinity. -/
-theorem exists_diffeomorph_eq_near_infinity_of_sameStripLeaves (hσs : σ.IsSymplectic)
-    {U : Set (OnePoint ℂ)} (hU : IsOpen U) (hU₀ : OnePoint.infty ∈ U)
+theorem exists_diffeomorph_eval₂_mfderiv_eq_eventually_cocompact_eq_of_sameStripLeaves
+    (hσs : σ.IsSymplectic) {U : Set (OnePoint ℂ)} (hU : IsOpen U) (hU₀ : OnePoint.infty ∈ U)
     (hUr : ∀ w ∈ U, w ∈ (OnePoint.areaDiscChart a).source → r < ‖OnePoint.areaDiscChart a w‖)
     (F : (OnePoint ℂ × OnePoint ℂ) ≃ₘ⟮𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)⟯
       hφ.CapCompactification hr hR₀ hrR hRa)
@@ -574,7 +576,8 @@ theorem exists_diffeomorph_eq_near_infinity_of_sameStripLeaves (hσs : σ.IsSymp
     (by rwa [capMap_source]) (fun p hp ↦ hφ.eval₂_capCompactificationForm_capMap hr hR₀ hrR hRa hσ
       (hcap hp)) F hF hFh hFv h₁ h₂ (fun p v v' hv ↦ hF₁ p v v' (hpos hv))
     fun p w w' hw ↦ hF₂ p w w' (hpos hw)
-  exact hφ.exists_diffeomorph_eq_near_infinity_of_eventuallyEq_capMap hr hR₀ hrR hRa hσ G hG hGc
+  exact hφ.exists_diffeomorph_eval₂_mfderiv_eq_eventually_cocompact_eq_of_eventuallyEq_capMap
+    hr hR₀ hrR hRa hσ G hG hGc
 
 end Symplectic
 
