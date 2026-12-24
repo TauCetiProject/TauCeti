@@ -33,6 +33,7 @@ the binomial coefficient `n.choose 2`.
 ## Main results
 
 * `Int.zero_le_mul_sub_one` : `0 ≤ t * (t - 1)`.
+* `Int.one_le_sq_sub_three_mul_add_three` : `1 ≤ n ^ 2 - 3 * n + 3`.
 * `Int.zero_le_mul_sub_of_abs_le_one` : `0 ≤ s * (s - δ)` whenever `|δ| ≤ 1`.
 * `Int.mul_sub_le_of_between` : a bound on `s * (s - ε)` at two integers holds between them.
 * `Int.mul_sub_le_mul_sub_of_between` : between a minimum `m` or `m + 1` of
@@ -58,6 +59,11 @@ and `t`. -/
 theorem zero_le_mul_sub_one (t : ℤ) : 0 ≤ t * (t - 1) := by
   rw [mul_sub_one, ← sq, sub_nonneg]
   exact le_self_sq t
+
+/-- Every integer `n` satisfies `1 ≤ n ^ 2 - 3 * n + 3`: the difference of the two sides is the
+product `(n - 1) * (n - 2)` of two consecutive integers. Over `ℝ` this fails at `n = 3 / 2`. -/
+theorem one_le_sq_sub_three_mul_add_three (n : ℤ) : 1 ≤ n ^ 2 - 3 * n + 3 := by
+  linear_combination zero_le_mul_sub_one (n - 1)
 
 /-- For an integer `δ` with `|δ| ≤ 1`, the product `s * (s - δ)` is nonnegative: it is a square
 for `δ = 0` and a product of consecutive integers for `δ = ±1`. The bound is sharp: if
