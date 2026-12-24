@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.GroupAction.Hom
 public import TauCeti.RepresentationTheory.Coinduced.Permutation
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Basic
 import TauCeti.RepresentationTheory.Rep.Ihom
@@ -33,6 +34,8 @@ every permutation representation `k[X]` vanishes.
 
 * `TauCeti.groupCohomology.isIso_map_stabilizerEvalHom`: for a transitive action, the map induced by
   the inclusion of the stabilizer and by the evaluation is an isomorphism.
+* `TauCeti.groupCohomology.map_pre_toRepRes_comp_map_stabilizerEvalHom`: precomposition with the
+  linear extension of an equivariant map induces restriction between stabilizers.
 * `TauCeti.groupCohomology.isZero_H1_ofMulAction`: `H¹(G, k[X]) = 0` for a finite group `G`, any
   `G`-set `X`, and `k` without additive torsion.
 
@@ -119,6 +122,26 @@ theorem map_comp_map_stabilizerEvalHom {Y : Type u} [MulAction G Y] {M : Rep.{u}
   exact map_congr (MonoidHom.ext fun _ ↦ rfl) (LinearMap.ext
     fun (ℓ : MonoidAlgebra k Y →ₗ[k] M) ↦ (stabilizerEvalHom_hom_apply x M (F.hom ℓ)).trans
       ((hF ℓ).trans (stabilizerEvalHom_hom_apply y M ℓ).symm)) n
+
+/-- For an equivariant map `f : X →[G] Y` with `f a = b`, precomposition with the linear extension
+`k[X] ⟶ k[Y]` of `f` followed by the evaluation at `a` induces the evaluation at `b` followed by
+the restriction from the stabilizer of `b` to the stabilizer of `a`. -/
+@[reassoc]
+theorem map_pre_toRepRes_comp_map_stabilizerEvalHom (M : Rep.{u} k G) (n : ℕ) {Y : Type u}
+    [MulAction G Y] (f : X →[G] Y) {a : X} {b : Y} (h : f a = b) :
+    map (MonoidHom.id G) ((MonoidalClosed.pre (f.toRepRes (φ := MonoidHom.id G) :
+          Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y)).app M) n ≫
+        map (stabilizer G a).subtype (stabilizerEvalHom a M) n =
+      map (stabilizer G b).subtype (stabilizerEvalHom b M) n ≫
+        map (Subgroup.inclusion (f.stabilizer_le_of_apply_eq h))
+          (𝟙 (res (stabilizer G a).subtype M)) n := by
+  let φ : Rep.ofMulAction k G X ⟶ Rep.ofMulAction k G Y := f.toRepRes (φ := MonoidHom.id G)
+  have hφ : φ.hom (MonoidAlgebra.single a 1) = MonoidAlgebra.single b 1 :=
+    (f.toRepRes_hom_single (φ := MonoidHom.id G) a 1).trans
+      (congrArg (MonoidAlgebra.single · 1) h)
+  exact map_comp_map_stabilizerEvalHom ((MonoidalClosed.pre φ).app M)
+    (fun ℓ ↦ (Rep.pre_app_hom_apply φ M ℓ (MonoidAlgebra.single a 1)).trans (congrArg ℓ hφ))
+    (f.stabilizer_le_of_apply_eq h) n
 
 /-- `H¹(G, k[X]) = 0` for a finite group `G`, any `G`-set `X`, and a coefficient ring `k` without
 additive torsion. -/
