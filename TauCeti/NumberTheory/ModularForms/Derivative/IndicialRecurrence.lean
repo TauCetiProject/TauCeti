@@ -25,10 +25,11 @@ The main results decompose every operator coefficient into its indicial diagonal
 explicit lower-coefficient residual, characterize resonant coefficient equations, and construct
 the unique formal solution with prescribed constant coefficient, assuming the index-zero
 indicial condition and nonresonance at every positive index. Without the nonresonance
-assumption, a formal solution is determined by its coefficients at the resonant indices, and
-values prescribed there extend to a formal solution exactly when the operator residual vanishes
-at every resonant index; this residual is the finite obstruction to extending the coefficients
-through that index. No convergence or automorphy conclusion is drawn from the recurrence, and
+assumption, a formal solution of the equation, or of its inhomogeneous form `operator f = h`, is
+determined by its coefficients at the resonant indices, and values prescribed there extend to a
+formal solution exactly when, at every resonant index, the operator residual equals the
+coefficient of `h`; this is the finite obstruction to extending the coefficients through that
+index. No convergence or automorphy conclusion is drawn from the recurrence, and
 logarithmic solutions are not considered.
 -/
 
@@ -443,69 +444,70 @@ theorem operatorResidual_zero_seq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (he : co
   have h := coeff_operator k α e 0 he s b n
   simpa using h.symm
 
-/-- The coefficients of formal solutions through resonant indices. At an index `n` where
-`indicialPolynomialEval k s b (α + n)` vanishes the coefficient is the prescribed value `t n`;
-at every other index it is forced by the triangular recurrence. -/
+/-- The coefficients of the formal solutions of `operator k α e s b f = h` through resonant
+indices. At an index `n` where `indicialPolynomialEval k s b (α + n)` vanishes the coefficient is
+the prescribed value `t n`; at every other index it is forced by the triangular recurrence. -/
 noncomputable def resonantSolutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) : ℂ :=
+    (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) : ℂ :=
   if indicialPolynomialEval k s b (α + n) = 0 then t n else
-    -operatorResidual k α e s b n (fun m ↦
-        if _h : m < n then resonantSolutionCoeff k α e s b t m else 0) /
+    (coeff n h - operatorResidual k α e s b n (fun m ↦
+        if _h : m < n then resonantSolutionCoeff k α e s b h t m else 0)) /
       indicialPolynomialEval k s b (α + n)
 termination_by n
 decreasing_by omega
 
 /-- The recurrence defining `resonantSolutionCoeff`, with no truncation in its statement. -/
 theorem resonantSolutionCoeff_eq (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) :
-    resonantSolutionCoeff k α e s b t n =
+    (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) (n : ℕ) :
+    resonantSolutionCoeff k α e s b h t n =
       if indicialPolynomialEval k s b (α + n) = 0 then t n else
-        -operatorResidual k α e s b n (resonantSolutionCoeff k α e s b t) /
+        (coeff n h - operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t)) /
           indicialPolynomialEval k s b (α + n) := by
   rw [resonantSolutionCoeff]
-  split_ifs with h
+  split_ifs with hn
   · rfl
   · congr 2
     apply operatorResidual_congr
     intro m hm
     simp [hm]
 
-/-- **The resonance obstructions.** The series built from `resonantSolutionCoeff` solves the
-formal equation exactly when, at every resonant index `n`, the operator residual of its lower
-coefficients vanishes. At a nonresonant index the equation holds by construction. -/
-theorem operator_mk_resonantSolutionCoeff_eq_zero_iff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
-    (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (t : ℕ → ℂ) :
-    operator k α e s b (PowerSeries.mk (resonantSolutionCoeff k α e s b t)) = 0 ↔
+/-- **The resonance obstructions.** The series built from `resonantSolutionCoeff` solves
+`operator k α e s b f = h` exactly when, at every resonant index `n`, the operator residual of its
+lower coefficients equals the coefficient of `h`. At a nonresonant index the equation holds by
+construction. -/
+theorem operator_mk_resonantSolutionCoeff_eq_iff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
+    (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) :
+    operator k α e s b (PowerSeries.mk (resonantSolutionCoeff k α e s b h t)) = h ↔
       ∀ n : ℕ, indicialPolynomialEval k s b (α + n) = 0 →
-        operatorResidual k α e s b n (resonantSolutionCoeff k α e s b t) = 0 := by
+        operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t) = coeff n h := by
   have hcoeff : ∀ n : ℕ,
-      coeff n (operator k α e s b (PowerSeries.mk (resonantSolutionCoeff k α e s b t))) =
-        indicialPolynomialEval k s b (α + n) * resonantSolutionCoeff k α e s b t n +
-          operatorResidual k α e s b n (resonantSolutionCoeff k α e s b t) := by
+      coeff n (operator k α e s b (PowerSeries.mk (resonantSolutionCoeff k α e s b h t))) =
+        indicialPolynomialEval k s b (α + n) * resonantSolutionCoeff k α e s b h t n +
+          operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t) := by
     intro n
     simp only [coeff_operator k α e _ he s b n, coeff_mk]
   constructor
-  · intro h n hn
+  · intro hop n hn
     have hn' := hcoeff n
-    rw [h, map_zero, hn, zero_mul, zero_add] at hn'
+    rw [hop, hn, zero_mul, zero_add] at hn'
     exact hn'.symm
-  · intro h
+  · intro hobs
     ext n
-    rw [hcoeff n, map_zero]
+    rw [hcoeff n]
     by_cases hn : indicialPolynomialEval k s b (α + n) = 0
-    · rw [hn, zero_mul, zero_add, h n hn]
+    · rw [hn, zero_mul, zero_add, hobs n hn]
     · rw [resonantSolutionCoeff_eq]
       simp only [hn, ↓reduceIte]
       field_simp
       ring
 
-/-- **Uniqueness through resonant indices.** A formal solution is determined by its
-coefficients at the resonant indices: if it takes the values `t n` there, it is the series built
-from `resonantSolutionCoeff`. -/
+/-- **Uniqueness through resonant indices.** A formal solution of `operator k α e s b f = h` is
+determined by its coefficients at the resonant indices: if it takes the values `t n` there, it is
+the series built from `resonantSolutionCoeff`. -/
 theorem eq_mk_resonantSolutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (he : coeff 0 e = 1) (s : ℕ)
-    (b : Fin s → ℂ⟦X⟧) (t : ℕ → ℂ) {f : ℂ⟦X⟧} (hf : operator k α e s b f = 0)
+    (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ) {f : ℂ⟦X⟧} (hf : operator k α e s b f = h)
     (ht : ∀ n : ℕ, indicialPolynomialEval k s b (α + n) = 0 → coeff n f = t n) :
-    f = PowerSeries.mk (resonantSolutionCoeff k α e s b t) := by
+    f = PowerSeries.mk (resonantSolutionCoeff k α e s b h t) := by
   ext n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -515,24 +517,24 @@ theorem eq_mk_resonantSolutionCoeff (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧) (he : 
       exact ht n hn
     · simp only [hn, ↓reduceIte]
       have hfn := congrArg (coeff n) hf
-      rw [coeff_operator k α e f he s b n, map_zero,
-        operatorResidual_congr (d := resonantSolutionCoeff k α e s b t)
+      rw [coeff_operator k α e f he s b n,
+        operatorResidual_congr (d := resonantSolutionCoeff k α e s b h t)
           fun m hm ↦ by rw [ih m hm, coeff_mk]] at hfn
       field_simp
       linear_combination hfn
 
 /-- **Formal solutions through resonant indices.** If every resonance obstruction of the
 coefficients built from the prescribed values `t` vanishes, there is exactly one formal solution
-taking the values `t n` at the resonant indices. -/
+of `operator k α e s b f = h` taking the values `t n` at the resonant indices. -/
 theorem existsUnique_resonant_formalSolution (k : ℤ) (α : ℂ) (e : ℂ⟦X⟧)
-    (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (t : ℕ → ℂ)
+    (he : coeff 0 e = 1) (s : ℕ) (b : Fin s → ℂ⟦X⟧) (h : ℂ⟦X⟧) (t : ℕ → ℂ)
     (hobs : ∀ n : ℕ, indicialPolynomialEval k s b (α + n) = 0 →
-      operatorResidual k α e s b n (resonantSolutionCoeff k α e s b t) = 0) :
+      operatorResidual k α e s b n (resonantSolutionCoeff k α e s b h t) = coeff n h) :
     ∃! f : ℂ⟦X⟧, (∀ n : ℕ, indicialPolynomialEval k s b (α + n) = 0 → coeff n f = t n) ∧
-      operator k α e s b f = 0 := by
-  refine ⟨PowerSeries.mk (resonantSolutionCoeff k α e s b t), ⟨fun n hn ↦ ?_,
-    (operator_mk_resonantSolutionCoeff_eq_zero_iff k α e he s b t).mpr hobs⟩,
-    fun f hf ↦ eq_mk_resonantSolutionCoeff k α e he s b t hf.2 hf.1⟩
+      operator k α e s b f = h := by
+  refine ⟨PowerSeries.mk (resonantSolutionCoeff k α e s b h t), ⟨fun n hn ↦ ?_,
+    (operator_mk_resonantSolutionCoeff_eq_iff k α e he s b h t).mpr hobs⟩,
+    fun f hf ↦ eq_mk_resonantSolutionCoeff k α e he s b h t hf.2 hf.1⟩
   rw [coeff_mk, resonantSolutionCoeff_eq]
   simp [hn]
 
