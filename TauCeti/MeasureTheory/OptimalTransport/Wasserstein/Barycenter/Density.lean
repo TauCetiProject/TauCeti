@@ -30,7 +30,7 @@ The proof goes through the multi-marginal formulation: `ν` is the law of the we
 `m x = ∑ k, w k • x k` under a multi-coupling `γ` of the laws `μ i` minimizing
 `∫ ∑ i, w i * ‖m x - x i‖ ^ 2 dγ`, with finite minimum (`TauCeti.exists_isMinOn_lintegral_map_eq`).
 
-* **A multi-map optimality condition.** On a closed set of full `γ`-measure,
+* **A support-monotonicity optimality condition.** On a closed set of full `γ`-measure,
   `w j * ‖x j - y j‖ ^ 2 ≤ ⟪m x - m y, x j - y j⟫`
   (`TauCeti.exists_isClosed_forall_mul_norm_sub_sq_le_inner`), so there the `j`th coordinate is a
   `w j⁻¹`-Lipschitz function `g` of the weighted mean

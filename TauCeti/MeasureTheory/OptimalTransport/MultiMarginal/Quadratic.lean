@@ -20,8 +20,10 @@ weights summing to `1`. The quadratic multi-marginal problem minimizes
 `γ ↦ ∫ ∑ i, w i * ‖m x - x i‖ ^ 2 dγ(x)`
 
 over the multi-marginal couplings `γ` of the family `μ`, where `m x = ∑ k, w k • x k` is the
-weighted mean of a configuration `x : ι → E`. This file records a multi-map optimality condition
-for its minimizers, following Gangbo and Święch.
+weighted mean of a configuration `x : ι → E`. This file records a support-monotonicity
+(exchange) optimality condition for its minimizers, following Gangbo and Święch. It produces no
+transport maps: the map form of the optimality conditions, `∑ i, w i • T i = id` for the optimal
+maps `T i` out of the barycenter, is not proved here.
 
 Viewing an optimal multi-coupling `γ` as a two-marginal plan between the `j`th coordinate and the
 whole configuration, it is optimal for the cost of the configuration with its `j`th coordinate
