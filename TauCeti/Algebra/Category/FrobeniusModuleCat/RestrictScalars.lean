@@ -10,11 +10,12 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Subcateg
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Transfer
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+public import TauCeti.Algebra.Module.Projective.RestrictScalars
 public import TauCeti.RingTheory.Trace.Dual
 public import TauCeti.RingTheory.Trace.RingHom
 
 import TauCeti.CategoryTheory.Adjunction.Restrict
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import Mathlib.LinearAlgebra.Dimension.Free
 
