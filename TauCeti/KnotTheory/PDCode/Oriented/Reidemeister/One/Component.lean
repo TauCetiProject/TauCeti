@@ -17,6 +17,11 @@ all four slots of the kink belong to the component of the cut arc, and each
 crossing-free circle keeps its label. Both orientations of the cut arc and both
 over-strand choices are included. Planarity is not needed for this correspondence.
 
+The correspondence respects component orientations: reversing every component after inserting
+the kink transports components exactly as inserting the same kink after reversing does
+(`OrientedPDCode.reverseComponentEquiv_reidemeisterOneComponentEquiv`), the two resulting codes
+being equal by `OrientedPDCode.reverse_reidemeisterOne`.
+
 The construction collapses the new kink to its cut arc on outgoing traversal
 classes. The native component-count theorem proves that this explicit surjective
 collapse is a bijection. The inverse is the component transport for kink insertion;
@@ -134,5 +139,18 @@ including incoming half-edges. -/
 @[simp] theorem reidemeisterOneComponentEquiv_symm_inr
     (i : Fin (D.reidemeisterOne h b).crossinglessComponentCount) :
     (D.reidemeisterOneComponentEquiv h b).symm (.inr i) = .inr (finCongr (by simp) i) := (rfl)
+
+/-- **The first Reidemeister move respects component orientations.** Inserting a kink and then
+reversing every component sends each component where reversing first and then inserting the same
+kink does, the two codes being equal by `OrientedPDCode.reverse_reidemeisterOne`. -/
+theorem reverseComponentEquiv_reidemeisterOneComponentEquiv (c : D.Component) :
+    (D.reidemeisterOne h b).reverseComponentEquiv (D.reidemeisterOneComponentEquiv h b c) =
+      componentEquivOfEq (D.reverse_reidemeisterOne h b).symm
+        (D.reverse.reidemeisterOneComponentEquiv h b (D.reverseComponentEquiv c)) := by
+  rcases c with c | i
+  · obtain ⟨⟨x, hx⟩, rfl⟩ := Quotient.mk_surjective c
+    rw [← D.crossingComponentOfHalfEdge_of_outgoing x hx]
+    simp
+  · simp
 
 end TauCeti.OrientedPDCode

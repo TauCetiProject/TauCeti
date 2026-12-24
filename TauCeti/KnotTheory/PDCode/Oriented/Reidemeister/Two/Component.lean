@@ -439,26 +439,25 @@ theorem twoCircleClaspComponentEquiv_one (o₁ o₂ b : Bool) :
     twoCircleClaspComponentEquiv_symm_inl_halfEdge]
   cases o₂ <;> simp
 
-private def componentCongr {m : ℕ} {E F : OrientedPDCode m} (h : E = F) :
-    E.Component ≃ F.Component :=
-  Equiv.cast (congrArg Component h)
+/-- The labelled components of the closed clasp, read at slots `0` and `1` of crossing `0`. -/
+private theorem twoCircleClaspComponentEquiv_eq_inl (o₁ o₂ b : Bool) (i : Fin 2) :
+    twoCircleClaspComponentEquiv o₁ o₂ b i =
+      .inl ((twoCircleClasp o₁ o₂ b).crossingComponentOfHalfEdge
+        (crossingSlotEquiv 2 (0, Fin.castLE (by omega) i))) := by
+  rw [← Equiv.eq_symm_apply, twoCircleClaspComponentEquiv_symm_inl_halfEdge]
+  fin_cases i <;> rfl
 
-private theorem componentCongr_inl_halfEdge {m : ℕ} {E F : OrientedPDCode m} (h : E = F)
-    (x : Fin (4 * m)) :
-    componentCongr h (.inl (E.crossingComponentOfHalfEdge x)) =
-      .inl (F.crossingComponentOfHalfEdge x) := by
-  subst h; rfl
-
-private theorem componentCongr_symm_inl_halfEdge {m : ℕ} {E F : OrientedPDCode m} (h : E = F)
-    (x : Fin (4 * m)) :
-    (componentCongr h).symm (.inl (F.crossingComponentOfHalfEdge x)) =
-      .inl (E.crossingComponentOfHalfEdge x) := by
-  subst h; rfl
-
-private theorem componentCongr_inr {m : ℕ} {E F : OrientedPDCode m} (h : E = F)
-    (i : Fin E.crossinglessComponentCount) :
-    componentCongr h (.inr i) = .inr (Fin.cast (by rw [h]) i) := by
-  subst h; rfl
+/-- **Reversing the closed clasp of two circles keeps the label of each circle**: the circle of
+direction `o₁` (label `0`) and the circle of direction `o₂` (label `1`) of `twoCircleClasp` become
+the circles of directions `!o₁` and `!o₂` of the reversed clasp, by
+`OrientedPDCode.reverse_twoCircleClasp`. -/
+theorem reverseComponentEquiv_twoCircleClaspComponentEquiv (o₁ o₂ b : Bool) (i : Fin 2) :
+    (twoCircleClasp o₁ o₂ b).reverseComponentEquiv (twoCircleClaspComponentEquiv o₁ o₂ b i) =
+      componentEquivOfEq (reverse_twoCircleClasp o₁ o₂ b).symm
+        (twoCircleClaspComponentEquiv (!o₁) (!o₂) b i) := by
+  rw [twoCircleClaspComponentEquiv_eq_inl, twoCircleClaspComponentEquiv_eq_inl,
+    reverseComponentEquiv_inl_crossingComponentOfHalfEdge,
+    componentEquivOfEq_inl_crossingComponentOfHalfEdge]
 
 /-- Transport labelled components across the two-circle second Reidemeister move. All components of
 `D` retain their half-edge representatives or crossing-free labels, while the two adjoined circle
@@ -476,7 +475,7 @@ def adjoinTwoCircleClaspComponentEquiv {n : ℕ} (D : OrientedPDCode n) (o₁ o�
     ((Equiv.sumCongr (Equiv.refl D.Component)
       (twoCircleClaspComponentEquiv o₁ o₂ b)).trans
       ((D.disjointUnionComponentEquiv (twoCircleClasp o₁ o₂ b)).symm.trans
-        (componentCongr (adjoinTwoCircleClasp_def D o₁ o₂ b).symm)))
+        (componentEquivOfEq (adjoinTwoCircleClasp_def D o₁ o₂ b).symm)))
 
 /-- Every old half-edge of `D` keeps its component across the two-circle clasp move. -/
 @[simp]
@@ -486,7 +485,7 @@ theorem adjoinTwoCircleClaspComponentEquiv_inl_halfEdge {n : ℕ} (D : OrientedP
         (.inl (((D.adjoinCircle o₁).adjoinCircle o₂).crossingComponentOfHalfEdge x)) =
       .inl ((D.adjoinTwoCircleClasp o₁ o₂ b).crossingComponentOfHalfEdge
         (disjointUnionHalfEdgeEquiv n 2 (.inl x))) := by
-  simp [adjoinTwoCircleClaspComponentEquiv, componentCongr_inl_halfEdge]
+  simp [adjoinTwoCircleClaspComponentEquiv, componentEquivOfEq_inl_crossingComponentOfHalfEdge]
 
 /-- Removing the adjoined two-circle clasp recovers the component of every old half-edge. -/
 @[simp]
@@ -543,7 +542,7 @@ theorem adjoinTwoCircleClaspComponentEquiv_inr_castSucc_castSucc {n : ℕ} (D : 
       (Fin.cast (by simp) i.castSucc.castSucc) = Fin.castAdd 2 i := by
     ext
     simp
-  simp [adjoinTwoCircleClaspComponentEquiv, hcast, componentCongr_inr, Equiv.sumAssoc,
+  simp [adjoinTwoCircleClaspComponentEquiv, hcast, componentEquivOfEq_inr, Equiv.sumAssoc,
     Fin.ext_iff]
 
 /-- Removing the adjoined two-circle clasp restores every original crossing-free circle label. -/
@@ -571,7 +570,7 @@ theorem adjoinTwoCircleClaspComponentEquiv_symm_inl_new {n : ℕ} (D : OrientedP
           ((if i = 0 then ![0, 1, 0, 1] else ![1, 0, 1, 0]) s))) := by
   rw [← disjointUnionHalfEdgeEquiv_inr_crossingSlot]
   simp only [adjoinTwoCircleClaspComponentEquiv, Equiv.symm_trans_apply,
-    componentCongr_symm_inl_halfEdge, Equiv.symm_symm,
+    componentEquivOfEq_symm_inl_crossingComponentOfHalfEdge, Equiv.symm_symm,
     disjointUnionComponentEquiv_inl_halfEdge_inr, Equiv.sumCongr_symm, Equiv.sumCongr_apply,
     Sum.map_inr, twoCircleClaspComponentEquiv_symm_inl_halfEdge, Equiv.sumAssoc_apply_inr,
     finCongr_symm]

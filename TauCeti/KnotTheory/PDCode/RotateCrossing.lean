@@ -444,6 +444,19 @@ component. -/
   apply (D.rotateCrossingComponentEquiv i).injective
   simp
 
+/-- **Reading a crossing from another slot respects component orientations.** Rotating and then
+reversing every component sends each component where reversing first and then rotating does, the
+two codes being equal by `OrientedPDCode.reverse_rotateCrossing`. -/
+theorem reverseComponentEquiv_rotateCrossingComponentEquiv (c : D.Component) :
+    (D.rotateCrossing i).reverseComponentEquiv (D.rotateCrossingComponentEquiv i c) =
+      componentEquivOfEq (D.reverse_rotateCrossing i).symm
+        (D.reverse.rotateCrossingComponentEquiv i (D.reverseComponentEquiv c)) := by
+  rcases c with c | j
+  · obtain ⟨⟨x, hx⟩, rfl⟩ := Quotient.mk_surjective c
+    rw [← D.crossingComponentOfHalfEdge_of_outgoing x hx]
+    simp
+  · simp
+
 end
 
 end RotateCrossing

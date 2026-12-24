@@ -421,6 +421,22 @@ theorem insertClaspComponentEquiv_symm_inr
       .inr (Fin.cast (by simp) i) := by
   simp [insertClaspComponentEquiv]
 
+/-- **The second Reidemeister move on two arcs respects component orientations.** Inserting a
+clasp and then reversing every component sends each component where reversing first and then
+inserting the same clasp does, the two codes being equal by
+`OrientedPDCode.reverse_insertClasp`. -/
+theorem reverseComponentEquiv_insertClaspComponentEquiv (c : D.Component) :
+    (D.insertClasp p q b hqp hqe).reverseComponentEquiv
+        (D.insertClaspComponentEquiv p q b hqp hqe c) =
+      componentEquivOfEq (D.reverse_insertClasp p q b hqp hqe).symm
+        (D.reverse.insertClaspComponentEquiv p q b hqp (by rwa [reverse_toPDCode])
+          (D.reverseComponentEquiv c)) := by
+  rcases c with c | i
+  · obtain ⟨⟨x, hx⟩, rfl⟩ := Quotient.mk_surjective c
+    rw [← D.crossingComponentOfHalfEdge_of_outgoing x hx]
+    simp
+  · simp
+
 end
 
 end OrientedPDCode
