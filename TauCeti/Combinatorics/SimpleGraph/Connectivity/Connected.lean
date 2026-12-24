@@ -58,6 +58,8 @@ every edge contains every vertex.
   functions on the vertices that are constant along the edges.
 * `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
   number `Nat.card β` raised to the number of components.
+* `SimpleGraph.exists_biUnion_supp_eq_iff`: a set of vertices is a union of supports of connected
+  components exactly when no edge leaves it.
 * `SimpleGraph.natCard_connectedComponent_bot`: the graph without edges has one component for
   each vertex.
 * `SimpleGraph.numComponents`: the number of components of the graph on all of `V` with a given
@@ -410,6 +412,19 @@ that vertex. -/
 theorem ConnectedComponent.funEquiv_symm_apply_mk {V : Type*} (G : SimpleGraph V) {β : Type*}
     (f : {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w}) (v : V) :
     (ConnectedComponent.funEquiv G β).symm f (G.connectedComponentMk v) = f.val v := (rfl)
+
+/-- **Unions of connected components are the sets closed under adjacency.** -/
+theorem exists_biUnion_supp_eq_iff {V : Type*} {G : SimpleGraph V} {A : Set V} :
+    (∃ 𝒞 : Set G.ConnectedComponent, ⋃ C ∈ 𝒞, C.supp = A) ↔
+      ∀ ⦃v w : V⦄, G.Adj v w → v ∈ A → w ∈ A := by
+  refine ⟨?_, fun h ↦ ⟨G.connectedComponentMk '' A, Set.ext fun w ↦ ?_⟩⟩
+  · rintro ⟨𝒞, rfl⟩ v w hvw hv
+    simp only [Set.mem_iUnion, exists_prop] at hv ⊢
+    obtain ⟨C, hC, hvC⟩ := hv
+    exact ⟨C, hC, C.mem_supp_of_adj_mem_supp hvC hvw⟩
+  · simp only [Set.mem_iUnion, exists_prop, Set.exists_mem_image,
+      ConnectedComponent.mem_supp_connectedComponentMk_iff]
+    exact ⟨fun ⟨_, hv, hvw⟩ ↦ hvw.imp_of_adj h hv, fun hw ↦ ⟨w, hw, .rfl⟩⟩
 
 /-- If a graph has finitely many connected components, the functions on its vertices that are
 constant along its edges number `Nat.card β` raised to the number of components. -/

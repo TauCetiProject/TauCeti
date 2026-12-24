@@ -100,6 +100,11 @@ instance hasFunctorialFactorization_anodyneExtensions :
   rw [anodyneExtensions_eq_llp_rlp, fibrations_eq]
   infer_instance
 
+/-- Kan fibrations are stable under base change, being defined by a right lifting property. -/
+instance : (fibrations SSet.{u}).IsStableUnderBaseChange := by
+  rw [fibrations_eq]
+  infer_instance
+
 /-- Anodyne extensions and Kan fibrations form a weak factorization system. -/
 instance isWeakFactorizationSystem_anodyneExtensions :
     IsWeakFactorizationSystem anodyneExtensions.{u} (fibrations SSet.{u}) where
