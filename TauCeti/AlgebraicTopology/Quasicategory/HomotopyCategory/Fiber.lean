@@ -144,11 +144,11 @@ theorem existsUnique_map_eq_of_isPullback [Quasicategory Y] (sq : IsPullback j r
       ((c.map q).d₂.trans ?_)
     · exact ((isHomLift_id_homMk_iff (ψ.map j)).1
         (isHomLift_id_map sq.w hP (homMk ψ))).trans (hδ 0).symm
-    · exact (σ_naturality_apply q 0 _).trans (hδ 2).symm
+    · exact (congrArg Edge.edge (Edge.map_id _ q)).trans (hδ 2).symm
   obtain ⟨c', hc'⟩ := hlift _ hc
   refine (homMk_eq_homMk_iff _ _).2 ⟨.mk c' (hj ?_) (hj ?_) (hj ?_)⟩ <;>
     rw [δ_naturality_apply, hc']
-  · exact c.d₂.trans (σ_naturality_apply j 0 a).symm
+  · exact c.d₂.trans (by rw [Edge.id_edge, Edge.id_edge, σ_naturality_apply])
   · exact c.d₀
   · exact c.d₁
 

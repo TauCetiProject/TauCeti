@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.ConstMaps
 
 /-!
 # Composition of functors over a base

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.ConstMaps
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 
 /-!
 # Equivalences in functor quasicategories are detected pointwise

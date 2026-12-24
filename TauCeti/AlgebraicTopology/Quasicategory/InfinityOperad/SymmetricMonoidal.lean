@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Equivalence
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.MappingSpace
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Nerve
+import TauCeti.AlgebraicTopology.SimplicialSet.Product
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Realization
 
 /-!
@@ -69,8 +70,7 @@ theorem exists_inertProjectionLifts [InnerFibration p] (hp : IsSegal p) (n : Fin
     ⟨fun i ↦ fiber.basePoint p (hc i), funext fun i ↦ fiber.ι_app_basePoint p (hc i)⟩
   obtain ⟨z, hz⟩ : ∃ z : (∏ᶜ fun _ : Fin n.len ↦ F) _⦋0⦌,
       ∀ i, (Pi.π (fun _ : Fin n.len ↦ F) i).app _ z = c' i :=
-    ⟨yonedaEquiv (Pi.lift fun i ↦ yonedaEquiv.symm (c' i)), fun i ↦ by
-      rw [← yonedaEquiv_comp, limit.lift_π, Fan.mk_π_app, Equiv.apply_symm_apply]⟩
+    (exists_simplex_iff_of_isLimit_fan (productIsProduct _) fun i y ↦ y = c' i).2 fun i ↦ ⟨_, rfl⟩
   obtain ⟨a, g, hg⟩ := hT.exists_isEquivalence z
   -- The vertex `a` is sent by the transports to the colors, up to equivalences `g' i` in the fiber.
   -- The `i`-th component of the Segal map is the `i`-th transport.

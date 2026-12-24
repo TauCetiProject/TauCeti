@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Product
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.ConstMaps
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.InternalHom
+import TauCeti.AlgebraicTopology.SimplicialSet.Product
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -195,6 +196,16 @@ families of morphisms between their components. -/
 theorem bijective_mapConstHom_π [∀ i, Quasicategory (G i)] (x y : (∏ᶜ G : SSet.{u}) _⦋0⦌) :
     Function.Bijective fun (θ : mk ((constMaps K _).app _ x) ⟶ mk ((constMaps K _).app _ y)) i ↦
       mapConstHom K (Pi.π G i) θ := by
+  -- The functor `Fun(K, -)` preserves the product, being a right adjoint. The cone point and the
+  -- projections of the resulting fan are `Fun(K, ∏ᵢ G i)` and its maps to `Fun(K, G i)` by
+  -- definition, so the two facts about its simplices are first stated in these terms.
+  have hG := isLimitOfHasProductOfPreservesLimit (ihom K) G
+  have hext {n : ℕ} {s t : ((ihom K).obj (∏ᶜ G)) _⦋n⦌} (h : ∀ i,
+      ((ihom K).map (Pi.π G i)).app _ s = ((ihom K).map (Pi.π G i)).app _ t) : s = t :=
+    simplex_ext_of_isLimit_fan hG h
+  have hlift {n : ℕ} (s : ∀ i, ((ihom K).obj (G i)) _⦋n⦌) :
+      ∃ t : ((ihom K).obj (∏ᶜ G)) _⦋n⦌, ∀ i, ((ihom K).map (Pi.π G i)).app _ t = s i :=
+    (exists_simplex_iff_of_isLimit_fan hG fun i y ↦ y = s i).2 fun i ↦ ⟨_, rfl⟩
   refine ⟨fun θ θ' h ↦ ?_, fun χ ↦ ?_⟩
   · obtain ⟨e, rfl⟩ := homMk_surjective θ
     obtain ⟨e', rfl⟩ := homMk_surjective θ'
@@ -204,20 +215,15 @@ theorem bijective_mapConstHom_π [∀ i, Quasicategory (G i)] (x y : (∏ᶜ G :
       -- these images are computed by transitivity rather than by rewriting.
       (homMk_eq_homMk_iff _ _).1 ((mapHomotopyCategory_map_homMk _ _).symm.trans
         (((mapConstHom_eq_iff _).1 (congrFun h i)).trans (mapHomotopyCategory_map_homMk _ _)))
-    let t := (ihomObjPiEquiv K G).symm fun i ↦ (c i).some.simplex
-    have ht (i : ι) : ((ihom K).map (Pi.π G i)).app _ t = (c i).some.simplex :=
-      ihom_map_π_app_ihomObjPiEquiv_symm K _ i
-    refine (homMk_eq_homMk_iff _ _).2 ⟨.mk t (ihom_pi_ext K fun i ↦ ?_)
-      (ihom_pi_ext K fun i ↦ ?_) (ihom_pi_ext K fun i ↦ ?_)⟩ <;> rw [δ_naturality_apply, ht]
+    obtain ⟨t, ht⟩ := hlift fun i ↦ (c i).some.simplex
+    refine (homMk_eq_homMk_iff _ _).2 ⟨.mk t (hext fun i ↦ ?_) (hext fun i ↦ ?_)
+      (hext fun i ↦ ?_)⟩ <;> rw [δ_naturality_apply, ht]
     · exact (c i).some.d₂.trans (congrArg Edge.edge (Edge.map_id _ _)).symm
     · exact (c i).some.d₀
     · exact (c i).some.d₁
   · choose e he using fun i ↦ homMk_surjective (χ i)
-    let t := (ihomObjPiEquiv K G).symm fun i ↦ (e i).edge
-    have ht (i : ι) : ((ihom K).map (Pi.π G i)).app _ t = (e i).edge :=
-      ihom_map_π_app_ihomObjPiEquiv_symm K _ i
-    refine ⟨homMk (.mk t (ihom_pi_ext K fun i ↦ ?_) (ihom_pi_ext K fun i ↦ ?_)),
-      funext fun i ↦ ?_⟩
+    obtain ⟨t, ht⟩ := hlift fun i ↦ (e i).edge
+    refine ⟨homMk (.mk t (hext fun i ↦ ?_) (hext fun i ↦ ?_)), funext fun i ↦ ?_⟩
     · rw [δ_naturality_apply, ht, (e i).src_eq, ihom_map_app_constMaps_app]
     · rw [δ_naturality_apply, ht, (e i).tgt_eq, ihom_map_app_constMaps_app]
     · exact (mapConstHom_homMk _ _ (ht i).symm).trans (he i)

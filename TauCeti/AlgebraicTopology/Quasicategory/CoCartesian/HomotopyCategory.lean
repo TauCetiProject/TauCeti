@@ -81,10 +81,12 @@ theorem Edge.IsCoCartesian.isStronglyCocartesian_homMk [Quasicategory Y] {q : Y 
     IsStrictSegal.ext_of_δ_zero_of_δ_last (n := 0)
       ((d.map q).d₀.trans (hχ.trans (hψg.symm.trans (e.map q).d₀.symm)))
       ((d.map q).d₂.trans (e.map q).d₂.symm)
+  have hd₁ : T.δ 1 (T.σ 2 (d.map q).simplex) =
+      q.app _ (Edge.CompStruct.compId f').simplex := by
+    rw [Edge.CompStruct.compId_simplex, σ_naturality_apply, ← Edge.map_edge, ← (d.map q).d₁]
+    exact δ_comp_σ_of_le_apply (i := 1) (j := 1) (by decide) _
   obtain ⟨k, -⟩ := Edge.exists_compStruct_of_exists_lift_horn_three_zero q
-    (T.σ 2 (d.map q).simplex) d (.compId f') e
-    (((δ_comp_σ_of_le_apply (i := 1) (j := 1) (by decide) _).trans
-      (congrArg (T.σ 1) (d.map q).d₁)).trans (σ_naturality_apply q 1 f'.edge).symm)
+    (T.σ 2 (d.map q).simplex) d (.compId f') e hd₁
     ((δ_comp_σ_self_apply (2 : Fin 3) _).trans he)
     (δ_comp_σ_succ_apply (2 : Fin 3) _)
     fun σ₀ hσ₀ hτ ↦ hf.exists_lift_horn_zero σ₀ hσ₀ _ hτ

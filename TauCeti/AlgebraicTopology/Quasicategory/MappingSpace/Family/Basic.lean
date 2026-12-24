@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.ConstMaps
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.HomotopyCategory
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.InternalHom
 import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
-import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
 /-!
 # Families of edges as edges of functor simplicial sets

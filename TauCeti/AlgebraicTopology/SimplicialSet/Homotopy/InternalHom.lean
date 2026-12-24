@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.ConstMaps
+import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 
 /-!
 # Homotopies between maps of functor simplicial sets
@@ -84,8 +85,7 @@ lemma component_preApp_constMaps_edge (H : SSet.Homotopy f g) (z : Z _⦋0⦌) :
       (Edge.id ((constMaps X Z).app _ z)).edge := by
   have h : constMaps Y Z ▷ Δ[1] ≫ (H.preApp Z).h = fst _ _ ≫ constMaps X Z :=
     constMaps_whiskerRight_preCylinder H.h Z
-  rw [← component_precomp_edge, component_edge, precomp_h, h, NatTrans.comp_app_apply]
-  exact (congrArg ((constMaps X Z).app _) (verticalEdge_fst z)).trans
-    (σ_naturality_apply (constMaps X Z) 0 z)
+  rw [← component_precomp_edge, component_edge, precomp_h, h, NatTrans.comp_app_apply,
+    Functor.Monoidal.fst_app_apply, verticalEdge_fst, σ_naturality_apply, Edge.id_edge]
 
 end SSet.Homotopy

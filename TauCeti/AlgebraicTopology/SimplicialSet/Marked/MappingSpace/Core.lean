@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Marked.MappingSpace.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Marked.MarkedAtEquivalences
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
+public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.ConstMaps
 import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
 import TauCeti.AlgebraicTopology.Quasicategory.InnerFibration

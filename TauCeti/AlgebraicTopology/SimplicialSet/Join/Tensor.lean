@@ -20,6 +20,8 @@ of a slice, becomes an `(n + 1)`-simplex of `Fun(K, X)`.
 
 * `SSet.join.coneTensor K L`: the comparison `(Δ[0] ⋆ L) ⊗ K ⟶ K ⋆ L`, with its restrictions to the
   cone point and to the base and its naturality in `K` and `L`.
+* `SSet.join.coneTensor_π`: the comparison is compatible with the projections of the joins to
+  `Δ[1]`.
 * `SSet.join.coneIso_inv_whiskerRight_coneTensor_joinVertexIso_hom`: for `K = Δ[n]` and `L = Δ[0]`
   it is the collapse
   `Δ[1] ⊗ Δ[n] ⟶ Δ[n + 1]` of `SSet.prodStdSimplex.toJoinVertex`.
@@ -47,10 +49,16 @@ noncomputable def coneTensor : join Δ[0] L ⊗ K ⟶ join K L :=
       left := (joinFiber _ 0).ι ≫ snd _ _
       right := (homEquiv (fst (join Δ[0] L) K)).right }
 
-/-- The comparison lies over the same map to `Δ[1]` as the projection to `Δ[0] ⋆ L`. -/
+/-- The comparison `(Δ[0] ⋆ L) ⊗ K ⟶ K ⋆ L` lies over the same map to `Δ[1]` as the projection to
+`Δ[0] ⋆ L`. -/
+@[reassoc (attr := simp)]
+lemma coneTensor_π : coneTensor K L ≫ π K L = fst _ _ ≫ π Δ[0] L := by
+  rw [coneTensor, homEquiv_symm_comp_π, homEquiv_p]
+
+/-- The form of `coneTensor_π` for the join data of the two maps. -/
 private lemma homEquiv_coneTensor_p :
     (homEquiv (coneTensor K L)).p = (homEquiv (fst (join Δ[0] L) K)).p := by
-  rw [coneTensor, Equiv.apply_symm_apply]
+  rw [homEquiv_p, coneTensor_π, homEquiv_p]
 
 variable {K L} in
 /-- The map to `K` in the join data of the comparison is the projection to `K`. -/
