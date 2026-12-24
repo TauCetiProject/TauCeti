@@ -136,10 +136,10 @@ theorem isUniformlyMostPowerfulUnbiasedTest_gaussianReal (m : ℝ) {α : ℝ} (h
   have h := isUniformlyMostPowerfulUnbiasedTest_of_two_tail_moment_constraints
     (gaussianReal 0 v) id measurable_id univ isOpen_univ hU η₀ α (m - q) (m + q) 0 0
     (by simp) (by simp)
-  have htest (x : ℝ) : (if x < m - q ∨ m + q < x then (1 : ℝ) else 0) = φ x := by
-    simp only [φ, thresholdTest_apply, ite_self, lt_abs]
+  have htest (x : ℝ) : twoTailTest x (m - q) (m + q) 0 0 = φ x := by
+    simp only [φ, twoTailTest_def, intervalTest_def, thresholdTest_apply, lt_abs]
     grind
-  simp only [id_eq, ite_self, htest, hlaw, hη, testPower_def,
+  simp only [id_eq, htest, hlaw, hη, testPower_def,
     integral_id_gaussianReal] at h
   have hs : ∫ x, φ x ∂gaussianReal m v = α :=
     integral_thresholdTest_abs_sub_gaussianReal m hv hα

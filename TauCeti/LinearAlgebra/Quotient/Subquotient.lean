@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 
@@ -28,6 +30,7 @@ which elaborating the quotient directly fails instance search, such as the cyclo
 * `Submodule.Subquotient p q`: the quotient of `p` by its elements that lie in `q`.
 * `Submodule.Subquotient.instAddCommGroup`: the quotient group structure, stated for the
   subquotient itself.
+* `Submodule.Subquotient.map` is induced by a linear map preserving both submodules.
 
 ## Main results
 
@@ -35,6 +38,9 @@ which elaborating the quotient directly fails instance search, such as the cyclo
   element lies in `q`.
 * `Submodule.Subquotient.mk_eq_mk_iff`: two elements of `p` have the same class exactly when their
   difference lies in `q`.
+* `Submodule.Subquotient.exact_map_id_map_id`: for `r ≤ q ≤ p`, the sequence
+  `q / r → p / r → p / q` is exact; `Submodule.Subquotient.map_injective_iff` and
+  `Submodule.Subquotient.map_surjective_iff` complete it to a short exact sequence.
 * `Submodule.annihilator_subquotient`: the annihilator of `p / q` is the colon ideal of `q` and `p`,
   for any ring of scalars acting compatibly.
 * `Submodule.infSubquotientEquivOfLeSup`: if `q ≤ p ≤ q ⊔ t`, then `(p ⊓ t) / (q ⊓ t) ≃ p / q`.
@@ -71,6 +77,98 @@ theorem mk_eq_zero_iff (x : p) : (Quotient.mk x : p.Subquotient q) = 0 ↔ (x : 
 theorem mk_eq_mk_iff (x y : p) :
     (Quotient.mk x : p.Subquotient q) = Quotient.mk y ↔ (x : M) - y ∈ q := by
   rw [Quotient.eq, mem_comap, subtype_apply, Submodule.coe_sub]
+
+variable {N : Type*} [AddCommGroup N] [Module R N] {p' q' : Submodule R N}
+  (f : M →ₗ[R] N) (hp : p ≤ p'.comap f) (hq : q ≤ q'.comap f)
+
+/-- A linear map preserving the two submodules induces a map on subquotients.
+Neither pair of submodules needs to be nested. -/
+def map : p.Subquotient q →ₗ[R] p'.Subquotient q' :=
+  mapQ _ _ (f.restrict fun _ hx ↦ hp hx) fun _ hx ↦ hq hx
+
+@[simp]
+theorem map_mk (x : p) :
+    map f hp hq (Quotient.mk x) = Quotient.mk (⟨f x, hp x.property⟩ : p') := (rfl)
+
+/-- The identity induces the identity on a subquotient. -/
+@[simp]
+theorem map_id (p q : Submodule R M) :
+    map (p := p) (q := q) (p' := p) (q' := q) LinearMap.id le_rfl le_rfl = LinearMap.id := by
+  ext x
+  simp [map_mk]
+
+/-- The zero map induces the zero map between any two subquotients. -/
+@[simp]
+theorem map_zero (p q : Submodule R M) (p' q' : Submodule R N) :
+    map (p := p) (q := q) (p' := p') (q' := q') (0 : M →ₗ[R] N)
+      (fun _ _ ↦ p'.zero_mem) (fun _ _ ↦ q'.zero_mem) = 0 := by
+  ext x
+  simp [map_mk]
+
+/-- Passing to subquotients respects composition. -/
+theorem map_comp {P : Type*} [AddCommGroup P] [Module R P] {p'' q'' : Submodule R P}
+    (g : N →ₗ[R] P) (hp' : p' ≤ p''.comap g) (hq' : q' ≤ q''.comap g) :
+    map (g.comp f) (hp.trans (comap_mono hp')) (hq.trans (comap_mono hq')) =
+      (map g hp' hq').comp (map f hp hq) := by
+  ext x
+  simp [map_mk]
+
+/-- Passing to subquotients is additive. -/
+theorem map_add (g : M →ₗ[R] N) (hp' : p ≤ p'.comap g) (hq' : q ≤ q'.comap g) :
+    map (f + g) (fun _ hx ↦ p'.add_mem (hp hx) (hp' hx))
+        (fun _ hx ↦ q'.add_mem (hq hx) (hq' hx)) =
+      map f hp hq + map g hp' hq' := by
+  ext x
+  simp [map_mk, ← Quotient.mk_add]
+
+/-- The induced map is injective exactly when each element of `p` mapped into `q'`
+already lies in `q`. -/
+theorem map_injective_iff :
+    Function.Injective (map f hp hq) ↔ p ⊓ q'.comap f ≤ q := by
+  rw [injective_iff_map_eq_zero]
+  constructor
+  · intro hi x hx
+    let y : p := ⟨x, hx.1⟩
+    exact (mk_eq_zero_iff y).mp (hi _ (by
+      rw [map_mk, mk_eq_zero_iff]
+      exact hx.2))
+  · intro hi z hz
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+    rw [map_mk, mk_eq_zero_iff] at hz
+    exact (mk_eq_zero_iff x).mpr (hi ⟨x.property, hz⟩)
+
+/-- The induced map is surjective exactly when `p'` lies in the sum of the image
+of `p` and `q'`. -/
+theorem map_surjective_iff :
+    Function.Surjective (map f hp hq) ↔ p' ≤ p.map f ⊔ q' := by
+  constructor
+  · intro hs y hy
+    obtain ⟨z, hz⟩ := hs (Quotient.mk ⟨y, hy⟩)
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+    rw [map_mk] at hz
+    exact mem_sup.mpr ⟨f x, ⟨x, x.property, rfl⟩, y - f x,
+      (mk_eq_mk_iff _ _).mp hz.symm, add_sub_cancel ..⟩
+  · intro hs z
+    obtain ⟨y, rfl⟩ := Quotient.mk_surjective _ z
+    obtain ⟨_, ⟨x, hx, rfl⟩, a, ha, he⟩ := mem_sup.mp (hs y.property)
+    refine ⟨Quotient.mk ⟨x, hx⟩, ?_⟩
+    rw [map_mk, eq_comm, mk_eq_mk_iff]
+    simpa [← he] using ha
+
+/-- **Exactness of nested subquotients**: for `r ≤ q ≤ p`, the sequence `q / r → p / r → p / q` of
+maps induced by the identity is exact at `p / r`. -/
+theorem exact_map_id_map_id {r : Submodule R M} (hqp : q ≤ p) (hrq : r ≤ q) :
+    Function.Exact (map (p := q) (q := r) (p' := p) (q' := r) LinearMap.id hqp le_rfl)
+      (map (p := p) (q := r) (p' := p) (q' := q) LinearMap.id le_rfl hrq) := by
+  intro z
+  obtain ⟨x, rfl⟩ := Quotient.mk_surjective _ z
+  rw [map_mk, mk_eq_zero_iff]
+  constructor
+  · exact fun hx ↦ ⟨Quotient.mk ⟨x, hx⟩, by simp [map_mk]⟩
+  · rintro ⟨w, hw⟩
+    obtain ⟨y, rfl⟩ := Quotient.mk_surjective _ w
+    rw [map_mk, mk_eq_mk_iff] at hw
+    simpa using q.sub_mem y.property (hrq hw)
 
 end Subquotient
 

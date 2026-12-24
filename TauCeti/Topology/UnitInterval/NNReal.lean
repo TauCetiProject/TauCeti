@@ -6,16 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Basic.ENNReal.Basic
+public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Topology.UnitInterval
 
 /-!
 # The unit interval inside the nonnegative reals
 
 Facts about `unitInterval.toNNReal : I → ℝ≥0`, the inclusion of the unit interval into the
-nonnegative reals: its values are at most one, it sends the reversal `σ s` to `1 - s`, and
-clamping a real `t` to the unit interval with `Set.projIcc` and reading it back in `ℝ≥0` gives
-`min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+nonnegative reals: it is a strictly increasing isometry with range `[0, 1]`, it sends the
+reversal `σ s` to `1 - s`, and clamping a real `t` to the unit interval with `Set.projIcc` and
+reading it back in `ℝ≥0` gives `min t.toNNReal 1` (so `min t 1` for `t : ℝ≥0`).
+As an order isomorphism onto `[0, 1] ⊆ ℝ≥0` it is `unitInterval.orderIsoIic`.
+Comparisons between its values reduce to the unit interval by `simp`, with
+`unitInterval.toNNReal_le_toNNReal`, `unitInterval.toNNReal_lt_toNNReal` and
+`unitInterval.toNNReal_inj`.
 The lemma `unitInterval.coe_toNNReal_symm` computes the reversal after coercion to `ℝ≥0∞`.
+The times of the half-line whose clamping lies in a dense set containing `1` are dense
+(`Dense.preimage_projIcc_coe_nnreal`).
 The nonnegative real formulas let paths parametrized by the unit interval be reparametrized
 by a nonnegative time, as in
 `TauCeti.Topology.PathSpace.Moore.Comparison.Basic`.
@@ -28,10 +35,67 @@ open Set
 
 namespace unitInterval
 
+/-- The inclusion of the unit interval into the half-line is strictly increasing. -/
+theorem strictMono_toNNReal : StrictMono toNNReal := fun _ _ h ↦ h
+
+/-- The inclusion of the unit interval into `ℝ≥0` preserves and reflects `≤`. -/
+@[simp]
+theorem toNNReal_le_toNNReal {s t : I} : toNNReal s ≤ toNNReal t ↔ s ≤ t :=
+  strictMono_toNNReal.le_iff_le
+
+/-- The inclusion of the unit interval into `ℝ≥0` preserves and reflects `<`. -/
+@[simp]
+theorem toNNReal_lt_toNNReal {s t : I} : toNNReal s < toNNReal t ↔ s < t :=
+  strictMono_toNNReal.lt_iff_lt
+
+/-- The inclusion of the unit interval into `ℝ≥0` is injective. -/
+@[simp]
+theorem toNNReal_inj {s t : I} : toNNReal s = toNNReal t ↔ s = t :=
+  strictMono_toNNReal.injective.eq_iff
+
+/-- The image in `ℝ≥0` of a point of the unit interval is less than `1` exactly when the point
+is. -/
+@[simp]
+theorem toNNReal_lt_one_iff {s : I} : toNNReal s < 1 ↔ s < 1 := by
+  rw [← toNNReal_one, toNNReal_lt_toNNReal]
+
+/-- The image in `ℝ≥0` of a point of the unit interval is at least `1` exactly when the point
+is. -/
+@[simp]
+theorem one_le_toNNReal_iff {s : I} : 1 ≤ toNNReal s ↔ 1 ≤ s := by
+  rw [← toNNReal_one, toNNReal_le_toNNReal]
+
+/-- The inclusion of the unit interval into the half-line preserves distances. -/
+theorem isometry_toNNReal : Isometry toNNReal :=
+  Isometry.of_dist_eq fun s t ↦ by
+    rw [NNReal.dist_eq, coe_toNNReal, coe_toNNReal, Subtype.dist_eq, Real.dist_eq]
+
 /-- The inclusion of the unit interval into `ℝ≥0` takes values at most one. -/
 @[simp]
 theorem toNNReal_le_one (s : I) : toNNReal s ≤ 1 :=
   NNReal.coe_le_one.1 (le_one s)
+
+/-- The times of the half-line that come from the unit interval are those up to `1`. -/
+theorem mem_range_toNNReal {t : ℝ≥0} : t ∈ range toNNReal ↔ t ≤ 1 :=
+  ⟨fun ⟨s, hs⟩ ↦ hs ▸ toNNReal_le_one s, fun ht ↦ ⟨⟨t, t.coe_nonneg, by exact_mod_cast ht⟩, rfl⟩⟩
+
+/-- The unit interval as the interval `[0, 1]` of `ℝ≥0`. -/
+noncomputable def orderIsoIic : I ≃o Iic (1 : ℝ≥0) :=
+  (orderIsoOfEq _ _ (by rw [NNReal.coe_one])).trans (NNReal.orderIsoIccZeroCoe 1)
+
+/-- The order isomorphism from the unit interval onto `[0, 1] ⊆ ℝ≥0` is the inclusion. -/
+@[simp]
+theorem coe_orderIsoIic_apply (s : I) : (orderIsoIic s : ℝ≥0) = toNNReal s := by
+  ext
+  rw [orderIsoIic, OrderIso.trans_apply, NNReal.orderIsoIccZeroCoe_apply_coe_coe,
+    orderIsoOfEq_apply, coe_toNNReal]
+
+/-- The point of the unit interval corresponding to `t ∈ [0, 1] ⊆ ℝ≥0` is `t`, read back
+in `ℝ≥0`. -/
+@[simp]
+theorem toNNReal_orderIsoIic_symm_apply (t : Iic (1 : ℝ≥0)) :
+    toNNReal (orderIsoIic.symm t) = t := by
+  rw [← coe_orderIsoIic_apply, OrderIso.apply_symm_apply]
 
 /-- The inclusion of the unit interval into `ℝ≥0` sends the reversal `σ s` to `1 - s`. -/
 theorem toNNReal_symm (s : I) : toNNReal (σ s) = 1 - toNNReal s :=
@@ -51,3 +115,17 @@ theorem toNNReal_projIcc (t : ℝ) :
   grind
 
 end unitInterval
+
+open unitInterval in
+/-- If `S` is dense in the unit interval and contains `1`, the times `t : ℝ≥0` whose clamping
+`min t 1` lies in `S` are dense in the half-line. -/
+theorem Dense.preimage_projIcc_coe_nnreal {S : Set I} (hS : Dense S) (h1 : 1 ∈ S) :
+    Dense ((fun t : ℝ≥0 ↦ projIcc (0 : ℝ) 1 zero_le_one t) ⁻¹' S) := by
+  refine dense_iff_inter_open.2 fun U hU ⟨t, ht⟩ ↦ ?_
+  rcases le_total t 1 with ht1 | ht1
+  · obtain ⟨s, rfl⟩ := unitInterval.mem_range_toNNReal.2 ht1
+    obtain ⟨u, huU, huS⟩ := hS.inter_open_nonempty _
+      (hU.preimage unitInterval.toNNReal_continuous) ⟨s, ht⟩
+    exact ⟨unitInterval.toNNReal u, huU, by simpa using huS⟩
+  · have hp : projIcc (0 : ℝ) 1 zero_le_one t = 1 := projIcc_eq_one.2 (by exact_mod_cast ht1)
+    exact ⟨t, ht, by rwa [mem_preimage, hp]⟩
