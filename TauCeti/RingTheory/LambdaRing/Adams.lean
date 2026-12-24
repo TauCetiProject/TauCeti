@@ -10,7 +10,9 @@ public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.LambdaRing.Binomial
 public import TauCeti.RingTheory.LambdaRing.MonoidAlgebra
 public import TauCeti.RingTheory.LambdaRing.UniversalPolynomial
+import TauCeti.Algebra.GradedMonoid
 import TauCeti.RingTheory.FilteredAlgebra.Basic
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
 
@@ -66,13 +68,13 @@ satisfies `ψᵖ x ≡ xᵖ` modulo `p`. Multiplicativity and `ψⁿ ∘ ψᵐ =
 * `TauCeti.PreLambdaStructure.adams_eq_sum`: Newton's recurrence for `ψⁿ`.
 * `TauCeti.PreLambdaStructure.adams_one`, `TauCeti.PreLambdaStructure.adams_two`,
   `TauCeti.PreLambdaStructure.adams_three`: the first three Adams operations.
+* `TauCeti.PreLambdaStructure.adams_eq_aeval_lambdaAdamsPoly`: `ψⁿ x = Nₙ(λ¹ x, λ² x, …)`.
+* `TauCeti.PreLambdaStructure.natCast_dvd_adams_sub_pow`: `ψᵖ x ≡ xᵖ` modulo a prime `p`.
 * `TauCeti.PreLambdaStructure.adams_mem_graded`: if `λᵏ x` has degree `k • i` for every `k ≥ 1` in a
   multiplicative family of additive subgroups, then `ψⁿ x` has degree `n • i`.
 * `TauCeti.PreLambdaStructure.map_lambda_sub_pow_mul_mem`: for a decreasing multiplicative
   filtration `F` by ideals with torsion-free quotients and `λⁿ x ∈ F n`, the congruences
   `ψ (ψⁿ x) ≡ cⁿ ψⁿ x` modulo `F (n + 1)` imply the same for `λⁿ x`.
-* `TauCeti.PreLambdaStructure.adams_eq_aeval_lambdaAdamsPoly`: `ψⁿ x = Nₙ(λ¹ x, λ² x, …)`.
-* `TauCeti.PreLambdaStructure.natCast_dvd_adams_sub_pow`: `ψᵖ x ≡ xᵖ` modulo a prime `p`.
 * `TauCeti.PreLambdaHom.map_adams`: morphisms of pre-λ structures commute with Adams operations.
 * `TauCeti.PreLambdaStructure.IsLine.adams_eq_pow`: `ψⁿ l = lⁿ` for a line element `l` and `n ≥ 1`.
 * `TauCeti.PreLambdaStructure.binomial_adamsSeries`,
@@ -223,6 +225,34 @@ theorem adams_three (x : R) :
   simp only [lambda_one, Nat.reduceSub, adams_one, AddMonoidHom.id_apply, adams_two]
   ring
 
+/-! ### The universal Adams polynomials -/
+
+/-- **The Adams operations are the universal Adams polynomials in the λ-operations**:
+`ψⁿ x = Nₙ(λ¹ x, λ² x, …)` for `TauCeti.lambdaAdamsPoly n`. -/
+theorem adams_eq_aeval_lambdaAdamsPoly (n : ℕ) (x : R) :
+    Λ.adams n x = MvPolynomial.aeval (fun r => Λ.lambda (r + 1) x) (lambdaAdamsPoly n) := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    rw [adams_eq_sum, lambdaAdamsPoly_eq_sum, map_add, map_sum]
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast, MvPolynomial.aeval_X,
+      Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn)]
+    congr 1
+    refine sum_congr rfl fun i hi => ?_
+    obtain ⟨hi1, hin⟩ := mem_Ico.mp hi
+    rw [ih (n - i) (Nat.sub_lt_self hi1 hin.le), Nat.sub_add_cancel hi1]
+
+/-- **The Adams operation at a prime lifts the Frobenius**: `ψᵖ x ≡ xᵖ` modulo `p`. This holds in
+every pre-λ ring, since `ψᵖ x - xᵖ` is an integer polynomial in `λ¹ x, …, λᵖ x` whose coefficients
+are divisible by `p` (`TauCeti.natCast_dvd_lambdaAdamsPoly_sub_X_pow`). -/
+theorem natCast_dvd_adams_sub_pow {p : ℕ} (hp : p.Prime) (x : R) :
+    (p : R) ∣ Λ.adams p x - x ^ p := by
+  have h := map_dvd (MvPolynomial.aeval fun r => Λ.lambda (r + 1) x)
+    (natCast_dvd_lambdaAdamsPoly_sub_X_pow hp)
+  rwa [map_natCast, map_sub, map_pow, MvPolynomial.aeval_X, lambda_one,
+    ← adams_eq_aeval_lambdaAdamsPoly] at h
+
 /-! ### Multiplicative filtrations -/
 
 variable {Λ} in
@@ -231,19 +261,13 @@ every `k ≠ 0`, then `ψⁿ x` lies in `𝒜 (n • i)`. -/
 theorem adams_mem_graded {ι S : Type*} [AddMonoid ι] [SetLike S R] [AddSubgroupClass S R]
     {𝒜 : ι → S} [SetLike.GradedMonoid 𝒜] {i : ι} {x : R}
     (hx : ∀ k ≠ 0, Λ.lambda k x ∈ 𝒜 (k • i)) (n : ℕ) : Λ.adams n x ∈ 𝒜 (n • i) := by
-  -- by Newton's recurrence, since the plethysm of symmetric functions, whose compatibility with
-  -- degrees also gives this for `pₙ[x] = ψⁿ x`, is only available downstream of this file
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  rw [adams_eq_sum]
-  refine add_mem (sum_mem fun j hj => ?_) ?_
-  · obtain ⟨hj1, hjn⟩ := mem_Ico.1 hj
-    have h := SetLike.mul_mem_graded (hx j (by omega)) (ih (n - j) (by omega))
-    rw [← add_nsmul, Nat.add_sub_cancel' hjn.le] at h
-    simpa [zsmul_eq_mul, mul_assoc] using zsmul_mem h ((-1) ^ (j + 1))
-  · simpa [zsmul_eq_mul] using zsmul_mem (hx n hn) ((-1) ^ (n + 1) * n)
+  -- the pieces `𝒜 (k • i)` form a grading by `ℕ`, in which `λ^(r + 1) x` has degree `r + 1`
+  have := SetLike.GradedMonoid.comp 𝒜 (multiplesHom ι i)
+  have := AddSubgroupClass.zsmulMemClass (S := S) (M := R)
+  rw [adams_eq_aeval_lambdaAdamsPoly]
+  simpa only [Function.comp_apply, multiplesHom_apply] using
+    (isWeightedHomogeneous_lambdaAdamsPoly n).aeval_mem (𝒜 := 𝒜 ∘ multiplesHom ι i)
+      fun r => by simpa only [Function.comp_apply, multiplesHom_apply] using hx _ r.succ_ne_zero
 
 variable {Λ} in
 /-- **From the Adams operations to the λ-operations.** Let `F` be a decreasing multiplicative
@@ -286,34 +310,6 @@ theorem map_lambda_sub_pow_mul_mem {F : ℕ → Ideal R} [SetLike.GradedMonoid F
     rw [hsplit]
     linear_combination hN' - c ^ n * hN
   rwa [hsum', Ideal.unit_mul_mem_iff_mem _ (isUnit_one.neg.pow _)] at hsum
-
-/-! ### The universal Adams polynomials -/
-
-/-- **The Adams operations are the universal Adams polynomials in the λ-operations**:
-`ψⁿ x = Nₙ(λ¹ x, λ² x, …)` for `TauCeti.lambdaAdamsPoly n`. -/
-theorem adams_eq_aeval_lambdaAdamsPoly (n : ℕ) (x : R) :
-    Λ.adams n x = MvPolynomial.aeval (fun r => Λ.lambda (r + 1) x) (lambdaAdamsPoly n) := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    rw [adams_eq_sum, lambdaAdamsPoly_eq_sum, map_add, map_sum]
-    simp only [map_mul, map_pow, map_neg, map_one, map_natCast, MvPolynomial.aeval_X,
-      Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn)]
-    congr 1
-    refine sum_congr rfl fun i hi => ?_
-    obtain ⟨hi1, hin⟩ := mem_Ico.mp hi
-    rw [ih (n - i) (Nat.sub_lt_self hi1 hin.le), Nat.sub_add_cancel hi1]
-
-/-- **The Adams operation at a prime lifts the Frobenius**: `ψᵖ x ≡ xᵖ` modulo `p`. This holds in
-every pre-λ ring, since `ψᵖ x - xᵖ` is an integer polynomial in `λ¹ x, …, λᵖ x` whose coefficients
-are divisible by `p` (`TauCeti.natCast_dvd_lambdaAdamsPoly_sub_X_pow`). -/
-theorem natCast_dvd_adams_sub_pow {p : ℕ} (hp : p.Prime) (x : R) :
-    (p : R) ∣ Λ.adams p x - x ^ p := by
-  have h := map_dvd (MvPolynomial.aeval fun r => Λ.lambda (r + 1) x)
-    (natCast_dvd_lambdaAdamsPoly_sub_X_pow hp)
-  rwa [map_natCast, map_sub, map_pow, MvPolynomial.aeval_X, lambda_one,
-    ← adams_eq_aeval_lambdaAdamsPoly] at h
 
 /-! ### Line elements -/
 

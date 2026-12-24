@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.FilteredAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
-import Mathlib.Tactic.Ring
 
 /-!
 # Decreasing filtrations by two-sided ideals
@@ -22,9 +21,10 @@ The same family carries Mathlib's `IsRingFiltration` on the order dual of the
 natural numbers; its strict part at `k` is the ideal at `k + 1`.
 
 The ideals of a filtration form a `SetLike.GradedMonoid`. For any family of ideals with this
-property, the preimages under a ring homomorphism have it too (`Ideal.gradedMonoid_comap`), and if
-the family is decreasing, then the congruences `a' ≡ cᵐ a` modulo the next step, for `a` of order
-`m`, can be multiplied (`Ideal.mul_sub_pow_mul_mem`).
+property, the preimages under a ring homomorphism have it too (`Ideal.gradedMonoid_comap`). For a
+decreasing family of additive subgroups with this property, congruences `a' ≡ a` modulo the next
+step can be multiplied (`SetLike.GradedMonoid.mul_sub_mul_mem`); for ideals of a commutative ring,
+so can the congruences `a' ≡ cᵐ a`, for `a` of order `m` (`Ideal.mul_sub_pow_mul_mem`).
 
 Adapted from `yuma-mizuno-lean/Mei`, commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f`,
@@ -152,6 +152,23 @@ end Ring
 end AlgFiltration
 end TauCeti
 
+/-- **Congruences modulo the next step of a filtration multiply**: for a decreasing multiplicative
+family `F` of additive subgroups of a ring, `a ∈ F m` and `b ∈ F n`, if `a' ≡ a` modulo `F (m + 1)`
+and `b' ≡ b` modulo `F (n + 1)`, then `a' b' ≡ a b` modulo `F (m + n + 1)`. So the multiplication
+passes to the quotients `F n / F (n + 1)`. -/
+theorem SetLike.GradedMonoid.mul_sub_mul_mem {S A : Type*} [Ring A] [SetLike S A]
+    [AddSubgroupClass S A] [Preorder S] [IsMemLE S A] {F : ℕ → S} [SetLike.GradedMonoid F]
+    (hF : Antitone F) {m n : ℕ} {a a' b b' : A} (ha : a ∈ F m) (hb : b ∈ F n)
+    (ha' : a' - a ∈ F (m + 1)) (hb' : b' - b ∈ F (n + 1)) :
+    a' * b' - a * b ∈ F (m + n + 1) := by
+  have hbn : b' ∈ F n := by
+    simpa using add_mem (mem_of_le_of_mem (hF n.le_succ) hb') hb
+  have h₁ := SetLike.mul_mem_graded ha' hbn
+  have h₂ := SetLike.mul_mem_graded ha hb'
+  rw [add_right_comm] at h₁
+  rw [← add_assoc] at h₂
+  simpa [sub_mul, mul_sub] using add_mem h₁ h₂
+
 namespace Ideal
 
 variable {A : Type*} [Semiring A]
@@ -182,20 +199,14 @@ theorem gradedMonoid_comap {ι B : Type*} [AddMonoid ι] [Semiring B] (F : ι �
     rw [mem_comap, map_mul]
     exact SetLike.mul_mem_graded (mem_comap.1 ha) (mem_comap.1 hb)
 
-/-- **Congruences modulo the next step of a filtration multiply**: for a decreasing multiplicative
-family of ideals `F`, `a ∈ F m` and `b ∈ F n`, if `a' ≡ cᵐ a` modulo `F (m + 1)` and `b' ≡ cⁿ b`
-modulo `F (n + 1)`, then `a' b' ≡ cᵐ⁺ⁿ a b` modulo `F (m + n + 1)`. -/
+/-- **Congruences `a' ≡ cᵐ a` modulo the next step of a filtration multiply**: for a decreasing
+multiplicative family of ideals `F`, `a ∈ F m` and `b ∈ F n`, if `a' ≡ cᵐ a` modulo `F (m + 1)` and
+`b' ≡ cⁿ b` modulo `F (n + 1)`, then `a' b' ≡ cᵐ⁺ⁿ a b` modulo `F (m + n + 1)`. -/
 theorem mul_sub_pow_mul_mem {A : Type*} [CommRing A] {F : ℕ → Ideal A} [SetLike.GradedMonoid F]
     (hF : Antitone F) {m n : ℕ} {a a' b b' c : A} (ha : a ∈ F m) (hb : b ∈ F n)
     (ha' : a' - c ^ m * a ∈ F (m + 1)) (hb' : b' - c ^ n * b ∈ F (n + 1)) :
     a' * b' - c ^ (m + n) * (a * b) ∈ F (m + n + 1) := by
-  have hbn : b' ∈ F n := by
-    simpa using add_mem (hF n.le_succ hb') (mul_mem_left _ (c ^ n) hb)
-  have h₁ := SetLike.mul_mem_graded ha' hbn
-  have h₂ := SetLike.mul_mem_graded (mul_mem_left _ (c ^ m) ha) hb'
-  rw [add_right_comm] at h₁
-  rw [← add_assoc] at h₂
-  convert add_mem h₁ h₂ using 1
-  ring
+  rw [pow_add, mul_mul_mul_comm]
+  exact SetLike.GradedMonoid.mul_sub_mul_mem hF (mul_mem_left _ _ ha) (mul_mem_left _ _ hb) ha' hb'
 
 end Ideal

@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Gamma
 import TauCeti.RingTheory.FilteredAlgebra.Basic
 import TauCeti.RingTheory.LambdaRing.Gamma.ZerothQuotient
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Universal
-import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.PowerSeries.Order
 
 /-!
@@ -48,7 +47,8 @@ functions, whose homogeneous components are torsion-free
 
 ## Main results
 
-* `TauCeti.PreLambdaStructure.IsLine.gamma_adams`: `sₙ l = (l - 1)ⁿ - (-1)ⁿ` for a line element `l`.
+* `TauCeti.PreLambdaStructure.IsLine.gamma_adams`: `sₙ l = (l - 1)ⁿ - (-1)ⁿ` for a line element `l`,
+  if `1` is a line element.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_adams`: `ψᵏ (sₘ x) = ∑ₙ cₙ sₙ x`, where `cₙ` are
   the coefficients of `((1 + T)ᵏ - 1)ᵐ`.
 * `TauCeti.PreLambdaStructure.IsSpecial.adams_gamma_adams_sub_pow_mul_mem`: its leading term,
@@ -94,37 +94,17 @@ theorem _root_.TauCeti.PreLambdaHom.map_gamma_adams {S : Type*} [CommRing S]
   have h := f.gamma.map_adams n x
   rwa [f.coe_gamma] at h
 
-section Line
-
-open PowerSeries
-
-/-- The Adams operations of the γ-structure on a line element: `sₙ l = (l - 1)ⁿ - (-1)ⁿ`. -/
-theorem IsLine.gamma_adams {l : R} (hl : Λ.IsLine l) (n : ℕ) :
+/-- The Adams operations of the γ-structure on a line element, when `1` is a line element too:
+`sₙ l = (l - 1)ⁿ - (-1)ⁿ`. -/
+theorem IsLine.gamma_adams {l : R} (hl : Λ.IsLine l) (h1 : Λ.IsLine 1) (n : ℕ) :
     Λ.gamma.adams n l = (l - 1) ^ n - (-1) ^ n := by
-  -- with `G = 1 / (1 + t)`, the total operation at `-t` is `1 - l t G`, and `(t G)' = G²`
-  set G : R⟦X⟧ := PowerSeries.mk fun n => (-1) ^ n with hGdef
-  have hG : G * (1 + X) = 1 := mk_neg_one_pow_mul_one_add_eq_one R
-  have hGX : d⁄dX (X * G) = G ^ 2 := by
-    have hG' : d⁄dX G = -G ^ 2 := by simpa [smul_eq_mul] using (d⁄dX).leibniz_of_mul_eq_one hG
-    rw [Derivation.leibniz, hG', derivative_X, smul_eq_mul, smul_eq_mul]
-    linear_combination -G * hG
-  have hγ : rescale (-1) (Λ.gamma.totalSeries l) = 1 - C l * (X * G) := by
-    have h1 : rescale (-1 : R) (PowerSeries.mk 1 : R⟦X⟧) = G := by ext; simp [hGdef]
-    simp [hl.totalSeries_gamma, h1, rescale_X, sub_eq_add_neg]
-  have hd : d⁄dX (1 - C l * (X * G)) = -(C l * G ^ 2) := by
-    simp [Derivation.leibniz, hGX]
-  -- the total operation factors as `(1 - (l - 1) t) G`, whose first factor is inverse to `Q`
-  have hfac : 1 - C l * (X * G) = G * (1 - C (l - 1) * X) := by
-    rw [map_sub, map_one]
-    linear_combination -hG
-  have hQ := powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (l - 1)
-  set Q : R⟦X⟧ := PowerSeries.mk fun n => (l - 1) ^ n with hQdef
-  have h : Q - G = Λ.gamma.adamsSeries l := by
-    rw [eq_adamsSeries_iff, hγ, hd]
-    linear_combination (Q - G) * hfac + G * hQ + G * hfac
-  rw [← coeff_adamsSeries, ← h, map_sub, hQdef, hGdef, coeff_mk, coeff_mk]
-
-end Line
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  -- `l = (l - 1) - (0 - 1)`, a difference of line elements of the γ-structure
+  have h := map_sub (Λ.gamma.adams n) (l - 1) (0 - 1)
+  rwa [(hl.isLine_gamma_sub_one h1).adams_eq_pow hn,
+    (Λ.isLine_zero.isLine_gamma_sub_one h1).adams_eq_pow hn, sub_sub_sub_cancel_right, sub_zero,
+    zero_sub] at h
 
 open Polynomial
 
@@ -145,7 +125,7 @@ private theorem IsSpecial.adams_gamma_adams_of_isLine (hΛ : Λ.IsSpecial) {l : 
   have h1 := h (l - 1)
   have h2 := h (-1)
   rw [sum_def] at h1 h2 ⊢
-  simp only [hl.gamma_adams, smul_sub, sum_sub_distrib, h1, h2,
+  simp only [hl.gamma_adams hΛ.isLine_one, smul_sub, sum_sub_distrib, h1, h2,
     ← hΛ.coe_adamsRingHom hk, map_sub, map_pow, map_one, map_neg]
   simp [hΛ.coe_adamsRingHom hk, hl.adams_eq_pow hk, hk]
 
