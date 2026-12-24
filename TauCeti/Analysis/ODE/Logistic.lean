@@ -137,6 +137,11 @@ theorem logisticSolution_denom_pos {r K x₀ t : ℝ} (hr : 0 ≤ r) (hK : 0 < K
   have := Real.exp_pos (-(r * t))
   nlinarith
 
+/-- For `r ≥ 0`, `K > 0` and `x₀ > 0` the logistic solution is positive at every `t ≥ 0`. -/
+theorem logisticSolution_pos {r K x₀ t : ℝ} (hr : 0 ≤ r) (hK : 0 < K) (hx₀ : 0 < x₀)
+    (ht : 0 ≤ t) : 0 < logisticSolution r K x₀ t :=
+  div_pos (mul_pos hK hx₀) (logisticSolution_denom_pos hr hK hx₀.le ht)
+
 /-- For `r ≤ 0`, `K < 0` and `K ≤ x₀` the denominator of the logistic solution is negative at
 every `t ≥ 0`: it is at most `K`, because `K - x₀ ≤ 0` and `exp (-r t) ≥ 1`. -/
 private theorem logisticSolution_denom_neg {r K x₀ t : ℝ} (hr : r ≤ 0) (hK : K < 0)

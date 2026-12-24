@@ -14,7 +14,7 @@ import Mathlib.Analysis.ODE.Transform
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Analysis.SpecificLimits.RCLike
-import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 import TauCeti.Analysis.ODE.Logistic
 
 /-!
@@ -40,10 +40,11 @@ the stability clause in the definition of asymptotic stability is not redundant.
 
 The proofs use explicit solutions. The square of the radius solves the logistic equation
 `ρ′ = 2 ρ (1 - ρ)`, so the radius is the square root of `TauCeti.logisticSolution`. On the
-unit circle the point `ζ = e^{iθ}` satisfies `ζ′ = -(i / 2) (ζ - 1) ^ 2`, so `1 / (ζ - 1)` moves
-with constant speed `i / 2`, and `ζ t = 1 + w / (1 + t (i w / 2))` for `w = ζ 0 - 1`. Since the
-field is smooth along these curves, uniqueness of forward solutions
-(`TauCeti.eqOn_of_mem_forwardSolutions_of_contDiffAt`) makes them the only ones.
+unit circle the point `ζ = e^{iθ}` satisfies `ζ′ = -(i / 2) (ζ - 1) ^ 2`, which the boundary
+Cayley map `TauCeti.boundaryCayley x = (x - i) / (x + i)` turns into `x′ = 1`: from
+`ζ 0 = TauCeti.boundaryCayley x₀` the solution is `ζ t = TauCeti.boundaryCayley (x₀ + t)`, and
+from `ζ 0 = 1` it stays at `1`. Since the field is smooth along these curves, uniqueness of forward
+solutions (`TauCeti.eqOn_of_mem_forwardSolutions_of_contDiffAt`) makes them the only ones.
 
 ## References
 
@@ -113,13 +114,8 @@ equation `ρ′ = 2 ρ (1 - ρ)`. -/
 private noncomputable def radius (r₀ t : ℝ) : ℝ :=
   √(logisticSolution 2 1 (r₀ ^ 2) t)
 
-private lemma logisticSolution_pos {r₀ : ℝ} (hr₀ : 0 < r₀) {t : ℝ} (ht : 0 ≤ t) :
-    0 < logisticSolution 2 1 (r₀ ^ 2) t := by
-  rw [logisticSolution_def]
-  exact div_pos (by positivity) (logisticSolution_denom_pos zero_le_two one_pos (sq_nonneg r₀) ht)
-
 private lemma radius_pos {r₀ : ℝ} (hr₀ : 0 < r₀) {t : ℝ} (ht : 0 ≤ t) : 0 < radius r₀ t :=
-  Real.sqrt_pos.mpr (logisticSolution_pos hr₀ ht)
+  Real.sqrt_pos.mpr (logisticSolution_pos zero_le_two one_pos (pow_pos hr₀ 2) ht)
 
 private lemma radius_zero {r₀ : ℝ} (hr₀ : 0 ≤ r₀) : radius r₀ 0 = r₀ := by
   rw [radius, logisticSolution_apply_zero _ one_ne_zero, Real.sqrt_sq hr₀]
@@ -129,7 +125,7 @@ private lemma radius_one (t : ℝ) : radius 1 t = 1 := by
 
 private lemma hasDerivAt_radius {r₀ : ℝ} (hr₀ : 0 < r₀) {t : ℝ} (ht : 0 ≤ t) :
     HasDerivAt (radius r₀) (radius r₀ t * (1 - radius r₀ t ^ 2)) t := by
-  have hρ := logisticSolution_pos hr₀ ht
+  have hρ := logisticSolution_pos zero_le_two one_pos (pow_pos hr₀ 2) ht
   have hden := logisticSolution_denom_pos zero_le_two one_pos (sq_nonneg r₀) ht
   have h := (hasDerivAt_logisticSolution hden.ne').sqrt hρ.ne'
   refine h.congr_deriv ?_
@@ -144,105 +140,85 @@ private lemma tendsto_radius {r₀ : ℝ} (hr₀ : 0 < r₀) : Tendsto (radius r
 
 /-! ### The angular part -/
 
-/-- The solution of `ζ′ = -(i / 2) (ζ - 1) ^ 2` with `ζ 0 = 1 + w`. -/
-private noncomputable def angle (w : ℂ) (t : ℝ) : ℂ :=
-  1 + w / (1 + t * (I * w / 2))
+/-- The solution of `ζ′ = -(i / 2) (ζ - 1) ^ 2` on the unit circle with `ζ 0 = ζ₀`: for
+`ζ₀ = boundaryCayley x₀` it is `t ↦ boundaryCayley (x₀ + t)`, and from `ζ₀ = 1` it stays at `1`. -/
+private noncomputable def angle (ζ₀ : ℂ) (t : ℝ) : ℂ :=
+  if ζ₀ = 1 then 1 else boundaryCayley (inverseCayleyCoord ζ₀ + t)
 
-/-- The condition `‖1 + w‖ = 1` in coordinates. -/
-private lemma re_im_of_norm_one_add {w : ℂ} (hw : ‖1 + w‖ = 1) :
-    w.re * w.re + 2 * w.re + w.im * w.im = 0 := by
-  have h := congrArg (· ^ 2) hw
-  simp only [Complex.sq_norm, Complex.normSq_apply, add_re, one_re, add_im, one_im, zero_add,
-    one_pow] at h
-  linear_combination h
+private lemma angle_zero {ζ₀ : ℂ} (hζ₀ : ‖ζ₀‖ = 1) : angle ζ₀ 0 = ζ₀ := by
+  rw [angle]
+  split_ifs with h1
+  · exact h1.symm
+  · simpa using cayley_inverseCayleyCoord hζ₀ h1
 
-private lemma angle_denom_ne_zero {w : ℂ} (hw : ‖1 + w‖ = 1) (t : ℝ) :
-    1 + t * (I * w / 2) ≠ 0 := by
-  have h := re_im_of_norm_one_add hw
-  intro h0
-  have h1 := congrArg re h0
-  have h2 := congrArg im h0
-  simp only [add_re, one_re, mul_re, ofReal_re, div_ofNat_re, I_re, zero_mul, I_im, one_mul,
-    zero_sub, ofReal_im, div_ofNat_im, mul_im, zero_add, sub_zero, zero_re, add_im, one_im,
-    add_zero, zero_im, mul_eq_zero, div_eq_zero_iff, OfNat.ofNat_ne_zero, or_false] at h1 h2
-  rcases h2 with rfl | hre
-  · simp at h1
-  · rw [hre] at h
-    have him : w.im = 0 := mul_self_eq_zero.mp (by linarith)
-    simp [him] at h1
+private lemma norm_angle (ζ₀ : ℂ) (t : ℝ) : ‖angle ζ₀ t‖ = 1 := by
+  rw [angle]
+  split_ifs
+  · exact norm_one
+  · exact Circle.norm_coe _
 
-private lemma norm_angle {w : ℂ} (hw : ‖1 + w‖ = 1) (t : ℝ) : ‖angle w t‖ = 1 := by
-  have h := re_im_of_norm_one_add hw
-  have hd := angle_denom_ne_zero hw t
-  have hsq : ‖1 + t * (I * w / 2) + w‖ ^ 2 = ‖1 + t * (I * w / 2)‖ ^ 2 := by
-    simp only [Complex.sq_norm, Complex.normSq_apply]
-    simp only [add_re, one_re, mul_re, ofReal_re, div_ofNat_re, I_re, zero_mul, I_im, one_mul,
-      zero_sub, ofReal_im, div_ofNat_im, mul_im, zero_add, sub_zero, add_im, one_im, add_zero]
-    linear_combination h
-  have hn : ‖1 + t * (I * w / 2) + w‖ = ‖1 + t * (I * w / 2)‖ :=
-    (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-  rw [angle, show 1 + w / (1 + t * (I * w / 2)) = (1 + t * (I * w / 2) + w) / (1 + t * (I * w / 2))
-    by rw [add_div, div_self hd], norm_div, hn, div_self (norm_ne_zero_iff.mpr hd)]
+private lemma hasDerivAt_angle (ζ₀ : ℂ) (t : ℝ) :
+    HasDerivAt (angle ζ₀) (-(I / 2) * (angle ζ₀ t - 1) ^ 2) t := by
+  rcases eq_or_ne ζ₀ 1 with rfl | h1
+  · rw [show angle 1 = fun _ ↦ 1 from funext fun _ ↦ by simp [angle]]
+    simpa using hasDerivAt_const t (1 : ℂ)
+  rw [show angle ζ₀ = fun t ↦ (boundaryCayley (inverseCayleyCoord ζ₀ + t) : ℂ) from
+    funext fun _ ↦ by simp [angle, h1]]
+  simp only [coe_boundaryCayley]
+  set x := inverseCayleyCoord ζ₀
+  have hs : HasDerivAt (fun t : ℝ ↦ ((x + t : ℝ) : ℂ)) 1 t := by
+    simpa using ((hasDerivAt_id t).const_add x).ofReal_comp
+  have hd : ((x + t : ℝ) : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (by simp)
+  have h := (hs.sub_const I).fun_div (hs.add_const I) hd
+  convert h using 1
+  field_simp
+  linear_combination (-4 * I) * I_sq
 
-private lemma hasDerivAt_angle {w : ℂ} (hw : ‖1 + w‖ = 1) (t : ℝ) :
-    HasDerivAt (angle w) (-(I / 2) * (angle w t - 1) ^ 2) t := by
-  have hd : HasDerivAt (fun t : ℝ ↦ 1 + (t : ℂ) * (I * w / 2)) (I * w / 2) t := by
-    simpa using ((hasDerivAt_id t).ofReal_comp.mul_const (I * w / 2)).const_add 1
-  have hne := angle_denom_ne_zero hw t
-  unfold angle
-  convert ((hasDerivAt_const t w).fun_div hd hne).const_add 1 using 1
-  rw [add_sub_cancel_left, div_pow]
-  ring
-
-private lemma tendsto_angle (w : ℂ) : Tendsto (angle w) atTop (𝓝 1) := by
-  rcases eq_or_ne w 0 with rfl | hw
+private lemma tendsto_angle (ζ₀ : ℂ) : Tendsto (angle ζ₀) atTop (𝓝 1) := by
+  rcases eq_or_ne ζ₀ 1 with rfl | h1
   · exact tendsto_const_nhds.congr fun t ↦ by simp [angle]
-  have hd : Tendsto (fun t : ℝ ↦ 1 + (t : ℂ) * (I * w / 2)) atTop (Bornology.cobounded ℂ) :=
-    (tendsto_const_add_cobounded 1).comp ((tendsto_mul_right_cobounded (by simp [hw])).comp
-      (RCLike.tendsto_ofReal_atTop_cobounded ℂ))
-  have h := (tendsto_inv₀_cobounded.comp hd).const_mul w
-  have h1 := h.const_add 1
-  rw [mul_zero, add_zero] at h1
-  refine h1.congr fun t ↦ ?_
-  simp [angle, div_eq_mul_inv]
+  have hs : Tendsto (fun t : ℝ ↦ ((inverseCayleyCoord ζ₀ + t : ℝ) : ℂ)) atTop
+      (Bornology.cobounded ℂ) :=
+    (RCLike.tendsto_ofReal_atTop_cobounded ℂ).comp (tendsto_atTop_add_const_left _ _ tendsto_id)
+  refine (tendsto_sub_I_div_add_I_cobounded.comp hs).congr fun t ↦ ?_
+  simp [angle, h1]
 
 /-! ### The solutions -/
 
 /-- The forward solution of `circleField` from `z ≠ 0`: radius times angle. -/
 private noncomputable def solution (z : ℂ) (t : ℝ) : ℂ :=
-  radius ‖z‖ t * angle (z / ‖z‖ - 1) t
+  radius ‖z‖ t * angle (z / ‖z‖) t
 
-private lemma norm_one_add_div_norm_sub_one {z : ℂ} (hz : z ≠ 0) : ‖1 + (z / ‖z‖ - 1)‖ = 1 := by
-  rw [add_sub_cancel, norm_div, Complex.norm_real, norm_norm, div_self (norm_ne_zero_iff.mpr hz)]
+private lemma norm_div_norm {z : ℂ} (hz : z ≠ 0) : ‖z / ‖z‖‖ = 1 := by
+  rw [norm_div, Complex.norm_real, norm_norm, div_self (norm_ne_zero_iff.mpr hz)]
 
 private lemma solution_ne_zero {z : ℂ} (hz : z ≠ 0) {t : ℝ} (ht : 0 ≤ t) : solution z t ≠ 0 := by
   have hr := radius_pos (norm_pos_iff.mpr hz) ht
-  have hζ := norm_angle (norm_one_add_div_norm_sub_one hz) t
+  have hζ := norm_angle (z / ‖z‖) t
   refine mul_ne_zero (ofReal_ne_zero.mpr hr.ne') fun h ↦ ?_
   simp [h] at hζ
 
 private lemma solution_mem_forwardSolutions {z : ℂ} (hz : z ≠ 0) :
     solution z ∈ forwardSolutions circleField z := by
-  have hw := norm_one_add_div_norm_sub_one hz
   refine mem_forwardSolutions_iff.mpr ⟨?_, fun t ht ↦ ?_⟩
   · have hn : ((‖z‖ : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr hz)
-    simp only [solution, radius_zero (norm_nonneg z), angle, ofReal_zero, zero_mul, add_zero,
-      div_one, add_sub_cancel]
+    simp only [solution, radius_zero (norm_nonneg z), angle_zero (norm_div_norm hz)]
     field_simp
   · have ht : 0 ≤ t := ht
     have hr := radius_pos (norm_pos_iff.mpr hz) ht
-    have h := (hasDerivAt_radius (norm_pos_iff.mpr hz) ht).ofReal_comp.mul (hasDerivAt_angle hw t)
+    have h := (hasDerivAt_radius (norm_pos_iff.mpr hz) ht).ofReal_comp.mul
+      (hasDerivAt_angle (z / ‖z‖) t)
     refine HasDerivAt.hasDerivWithinAt ?_
     unfold solution
     dsimp only
-    rw [circleField_ofReal_mul hr (norm_angle hw t)]
+    rw [circleField_ofReal_mul hr (norm_angle _ t)]
     convert h using 1
     push_cast
     ring
 
 private lemma tendsto_solution {z : ℂ} (hz : z ≠ 0) : Tendsto (solution z) atTop (𝓝 1) := by
   have h := ((continuous_ofReal.tendsto 1).comp (tendsto_radius (norm_pos_iff.mpr hz))).mul
-    (tendsto_angle (z / ‖z‖ - 1))
+    (tendsto_angle (z / ‖z‖))
   rw [ofReal_one, one_mul] at h
   exact h
 
@@ -282,32 +258,27 @@ theorem not_isLyapunovStable_circleField : ¬ IsLyapunovStable circleField 1 := 
   refine ⟨2, two_pos, fun δ hδ ↦ ?_⟩
   set T : ℝ := 4 / δ with hT_def
   have hT : 0 < T := by positivity
-  have hd : (T : ℂ) * I + 1 ≠ 0 := by
-    intro h
-    simpa using congrArg re h
-  set ζ₀ : ℂ := (T * I - 1) / (T * I + 1) with hζ₀_def
-  have hsub : ζ₀ - 1 = -2 / (T * I + 1) := by
-    rw [hζ₀_def]
-    field_simp
-    ring
-  have hnorm : ‖ζ₀‖ = 1 := by
-    rw [hζ₀_def, norm_div, div_eq_one_iff_eq (norm_ne_zero_iff.mpr hd),
-      ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), Complex.sq_norm, Complex.sq_norm]
-    simp [Complex.normSq_apply]
+  have hd : ((-T : ℝ) : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg (by simp)
+  set ζ₀ : ℂ := ↑(boundaryCayley (-T)) with hζ₀_def
+  have hnorm : ‖ζ₀‖ = 1 := Circle.norm_coe _
   have hζ₀ : ζ₀ ≠ 0 := by
     intro h
     simp [h] at hnorm
   refine ⟨ζ₀, ?_, .inr ⟨solution ζ₀, solution_mem_forwardSolutions hζ₀, T, hT, ?_⟩⟩
-  · have hle : T ≤ ‖(T : ℂ) * I + 1‖ := by
-      simpa [abs_of_pos hT] using abs_im_le_norm ((T : ℂ) * I + 1)
-    rw [dist_eq_norm, hsub, norm_div, norm_neg, Complex.norm_two]
-    calc 2 / ‖(T : ℂ) * I + 1‖ ≤ 2 / T := div_le_div_of_nonneg_left zero_le_two hT hle
+  · have hle : T ≤ ‖((-T : ℝ) : ℂ) + I‖ := by
+      simpa [abs_of_pos hT] using abs_re_le_norm (((-T : ℝ) : ℂ) + I)
+    rw [dist_comm, dist_eq_norm, hζ₀_def, coe_boundaryCayley, one_sub_sub_I_div_add_I hd,
+      norm_div, norm_mul, Complex.norm_two, Complex.norm_I, mul_one]
+    calc 2 / ‖((-T : ℝ) : ℂ) + I‖ ≤ 2 / T := div_le_div_of_nonneg_left zero_le_two hT hle
       _ = δ / 2 := by rw [hT_def]; field_simp; ring
       _ < δ := half_lt_self hδ
-  · have hsol : solution ζ₀ T = -1 := by
-      simp only [solution, hnorm, radius_one, ofReal_one, div_one, one_mul, angle, hsub]
-      field_simp
-      ring
+  · have h1 : ζ₀ ≠ 1 := fun h ↦ boundaryCayley_ne_one _ (Circle.coe_eq_one.mp h)
+    have hx : inverseCayleyCoord ζ₀ = -T := by
+      rw [hζ₀_def, coe_boundaryCayley, inverseCayleyCoord_cayley, ofReal_re]
+    have hsol : solution ζ₀ T = -1 := by
+      simp only [solution, hnorm, ofReal_one, div_one, radius_one, one_mul, angle, h1, ↓reduceIte,
+        hx, neg_add_cancel, coe_boundaryCayley]
+      simp
     rw [hsol, dist_eq_norm]
     norm_num
 
