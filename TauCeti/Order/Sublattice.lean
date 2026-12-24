@@ -61,6 +61,14 @@ theorem subset_boundedClosure : s ⊆ boundedClosure s := fun _ h ↦
   mem_boundedClosure.2 <| subset_latticeClosure <|
     Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ h)
 
+/-- The bounded closure of a set is contained in a sublattice containing `⊥` and `⊤` exactly when
+the set is. -/
+theorem boundedClosure_le {L : Sublattice α} (hbot : ⊥ ∈ L) (htop : ⊤ ∈ L) :
+    boundedClosure s ≤ L ↔ s ⊆ L :=
+  ⟨fun h ↦ subset_boundedClosure.trans h, fun h _ ha ↦
+    latticeClosure_min (Set.insert_subset hbot (Set.insert_subset htop h))
+      ⟨L.supClosed, L.infClosed⟩ (mem_boundedClosure.1 ha)⟩
+
 theorem boundedClosure_mono : Monotone (boundedClosure : Set α → Sublattice α) := fun _ _ h ↦
   latticeClosure_mono (Set.insert_subset_insert (Set.insert_subset_insert h))
 

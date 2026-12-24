@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Presentation
 public import Mathlib.Data.SetLike.Fintype
+public import TauCeti.CategoryTheory.Limits.Presentation
 public import TauCeti.Order.Category.BddDistLat
 public import TauCeti.Topology.Spectral.Limits.LatticeSpectrum
 
@@ -153,19 +153,21 @@ noncomputable def asProLimit : LimitPresentation (AsProLimitIndex X)ᵒᵖ X := 
 theorem asProLimit_diag_of_finite [Finite X] : (asProLimit X).diag = (Functor.const _).obj X := by
   rw [asProLimit, dite_eq_left ‹Finite X›]
 
+/-- For an infinite space, the chosen diagram is the diagram of finite quotients, pulled back along
+the inclusion of the index order. This also gives its transition maps. -/
+theorem asProLimit_diag_of_infinite [Infinite X] :
+    (asProLimit X).diag =
+      (Subtype.val_monotone fun s : Finset (compactOpensFunctor.obj X).unop ↦
+        Finite X → ∀ U, U ∈ s).functor.op ⋙ finiteQuotients X := by
+  rw [asProLimit, dite_eq_right (not_finite_iff_infinite.2 ‹Infinite X›)]
+  rfl
+
 /-- For an infinite space, the chosen diagram consists of the finite quotients. -/
 @[simp]
 theorem asProLimit_diag_obj_of_infinite [Infinite X] (s : (AsProLimitIndex X)ᵒᵖ) :
     (asProLimit X).diag.obj s = (finiteQuotients X).obj (op s.unop.val) := by
   rw [asProLimit, dite_eq_right (not_finite_iff_infinite.2 ‹Infinite X›)]
   rfl
-
-/-- Equal limit presentations have the same projections. -/
-private theorem π_app_comp_eqToHom {J : Type u} [Category.{u} J] {Y : SpectralSpaceCat.{u}}
-    {P Q : LimitPresentation J Y} (h : P = Q) (j : J) :
-    P.π.app j ≫ eqToHom (by rw [h]) = Q.π.app j := by
-  subst h
-  exact Category.comp_id _
 
 /-- For a finite space, the projections of the chosen presentation are identities. -/
 theorem asProLimit_π_app_of_finite [Finite X] (s : (AsProLimitIndex X)ᵒᵖ) :
@@ -174,7 +176,7 @@ theorem asProLimit_π_app_of_finite [Finite X] (s : (AsProLimitIndex X)ᵒᵖ) :
   have h : asProLimit X =
       { diag := (Functor.const _).obj X, π := 𝟙 _, isLimit := isLimitConstCone _ _ } := by
     rw [asProLimit, dite_eq_left ‹Finite X›]
-  exact π_app_comp_eqToHom h s
+  exact LimitPresentation.π_app_comp_eqToHom h s
 
 /-- For an infinite space, the projections of the chosen presentation are the projections onto the
 finite quotients. -/
@@ -189,7 +191,7 @@ theorem asProLimit_π_app_of_infinite [Infinite X] (s : (AsProLimitIndex X)ᵒ�
          isLimit := isLimitFiniteQuotientsCone X } :
         LimitPresentation _ X).reindex e.equivalence.op.functor := by
     rw [asProLimit, dite_eq_right (not_finite_iff_infinite.2 ‹Infinite X›)]
-  exact π_app_comp_eqToHom h s
+  exact LimitPresentation.π_app_comp_eqToHom h s
 
 /-- The spaces in the chosen diagram are finite. -/
 instance (s : (AsProLimitIndex X)ᵒᵖ) : Finite ((asProLimit X).diag.obj s) := by

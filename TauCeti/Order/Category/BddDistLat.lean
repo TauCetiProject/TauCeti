@@ -92,6 +92,12 @@ def finiteSublattices : Finset L ⥤ BddDistLat.{u} where
   map f := BddDistLat.ofHom
     (Sublattice.boundedClosureInclusion (Finset.coe_subset.2 (leOfHom f)))
 
+/-- The transition maps of the finite bounded sublattices do not change the underlying element. -/
+@[simp]
+theorem finiteSublattices_map_apply_coe {s t : Finset L} (f : s ⟶ t)
+    (x : (finiteSublattices L).obj s) : ((finiteSublattices L).map f x).val = x.val :=
+  (rfl)
+
 /-- The finite bounded sublattices are finite. -/
 instance (s : Finset L) : Finite ((finiteSublattices L).obj s) :=
   (((s.finite_toSet.insert ⊤).insert ⊥).latticeClosure).to_subtype
@@ -105,6 +111,11 @@ def finiteSublatticesCocone : Cocone (finiteSublattices L) where
 
 @[simp]
 theorem finiteSublatticesCocone_pt : (finiteSublatticesCocone L).pt = L :=
+  (rfl)
+
+/-- The inclusion of a finite bounded sublattice sends an element to its underlying element. -/
+theorem finiteSublatticesCocone_ι_app_apply (s : Finset L) (x : (finiteSublattices L).obj s) :
+    (finiteSublatticesCocone L).ι.app s x = x.val :=
   (rfl)
 
 /-- The inclusion of a finite bounded sublattice is injective. -/
