@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
-import TauCeti.AlgebraicGeometry.ModularCurve.YOne.LevelFour
+import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Level.Four
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 

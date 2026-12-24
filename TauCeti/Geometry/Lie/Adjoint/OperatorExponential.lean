@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Algebra.Lie.OfAssociative
 public import TauCeti.Analysis.Normed.Operator.Mul
 import TauCeti.Analysis.Normed.Algebra.Basic
@@ -35,6 +36,9 @@ multiplication-operator identities in `TauCeti/Analysis/Normed/Operator/Mul.lean
 * `TauCeti.Lie.exp_continuousCommutator`: the corresponding equality of bounded operators.
 * `TauCeti.Lie.hasSum_iterate_continuousCommutator`: the adjoint series
   `∑ₙ (n!)⁻¹ • (ad x)ⁿ y` sums to `exp x * y * exp (-x)`.
+* `TauCeti.Lie.exp_mul_mul_exp_neg_eq_cos_smul_add_sin_smul`: conjugation by `exp x` rotates a pair
+  of elements on which the commutator with `x` acts as an infinitesimal rotation.
+* `TauCeti.Lie.exp_smul_mul_mul_exp_neg_smul_eq_neg`: at half the period this conjugation is `-1`.
 * `TauCeti.Lie.apply_exp_apply_eq_exp_mul_mul_exp_neg`: a bounded operator intertwining `A` with
   the commutator by `x` carries `exp A` to conjugation by `exp x`.
 * `TauCeti.Lie.continuousCommutator_toLinearMap`: its underlying linear map is Mathlib's
@@ -126,6 +130,26 @@ theorem hasSum_iterate_continuousCommutator (x y : R) :
   rw [ContinuousLinearMap.apply_apply, exp_continuousCommutator_apply] at h
   convert h using 2 with n
   rw [ContinuousLinearMap.apply_apply, smul_apply, FunLike.coe_pow_eq_iterate]
+
+/-- **Conjugation by an exponential rotates a pair of elements.** If the commutator with `x` acts on
+`y` and `z` as `a` times a quarter turn, that is `x * y - y * x = a • z` and
+`x * z - z * x = -(a • y)`, then `exp x * y * exp (-x) = cos a • y + sin a • z`. -/
+theorem exp_mul_mul_exp_neg_eq_cos_smul_add_sin_smul {x y z : R} {a : ℝ}
+    (hy : x * y - y * x = a • z) (hz : x * z - z * x = -(a • y)) :
+    exp x * y * exp (-x) = Real.cos a • y + Real.sin a • z := by
+  rw [← continuousCommutator_apply ℝ] at hy hz
+  rw [← exp_continuousCommutator_apply]
+  exact ContinuousLinearMap.exp_apply_eq_cos_smul_add_sin_smul _ hy hz
+
+/-- **Half a period of an infinitesimal rotation is `-1`.** If `x * y - y * x = a • z` and
+`x * z - z * x = -(b • y)` with `a * b > 0`, then conjugation by `exp ((π / √(a * b)) • x)` sends
+`y` to `-y`. -/
+theorem exp_smul_mul_mul_exp_neg_smul_eq_neg {x y z : R} {a b : ℝ} (hab : 0 < a * b)
+    (hy : x * y - y * x = a • z) (hz : x * z - z * x = -(b • y)) :
+    exp ((Real.pi / √(a * b)) • x) * y * exp (-((Real.pi / √(a * b)) • x)) = -y := by
+  rw [← continuousCommutator_apply ℝ] at hy hz
+  rw [← exp_continuousCommutator_apply, map_smul]
+  exact ContinuousLinearMap.exp_pi_div_sqrt_smul_apply_eq_neg _ hab hy hz
 
 /-- **Intertwiners of the commutator carry exponentials to conjugations.** If a bounded operator
 `ι : E → R` intertwines `A` with the commutator `y ↦ x * y - y * x`, then

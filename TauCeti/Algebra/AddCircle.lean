@@ -71,6 +71,8 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
 * `AddCircle.eq_torsionBy_of_natCard_eq`: a subgroup of `AddCircle p` with `n` elements is the
   `n`-torsion; equivalently, `AddCircle.exists_eq_torsionBy` writes every finite subgroup as a
   torsion subgroup, and `AddCircle.isAddCyclic_of_finite` shows that it is cyclic.
+* `AddCircle.exists_addEquiv_torsionBy_coe_eq`: an injective homomorphism from a group with `n`
+  elements to `AddCircle p` is an isomorphism onto the `n`-torsion.
 * `AddCircle.exists_isCoprime_zsmul_eq_of_addOrderOf_eq`: two points of the same positive
   additive order are multiples of each other by an integer prime to that order.
 * `AddCircle.exists_apply_ofMul_eq_and_pow_eq_one_of_nsmul_eq_zero`: if a group `G` with an
@@ -356,6 +358,16 @@ theorem eq_torsionBy_of_natCard_eq (hn : (n : 𝕜) ≠ 0) {H : AddSubgroup (Add
   rw [torsionBy_eq_zmultiples p hn, Nat.card_zmultiples, hH]
   exact Nat.le_of_dvd (Nat.pos_of_ne_zero (by rintro rfl; exact hn Nat.cast_zero))
     (addOrderOf_dvd_of_nsmul_eq_zero (torsionBy.nsmul_iff.mp (coe_period_div_mem_torsionBy p)))
+
+/-- An injective homomorphism `f` from a group with `n` elements to `AddCircle p` is an isomorphism
+onto the `n`-torsion, whenever `n` is nonzero in `𝕜`. -/
+theorem exists_addEquiv_torsionBy_coe_eq (hn : (n : 𝕜) ≠ 0) {A : Type*} [AddGroup A]
+    (hA : Nat.card A = n) {f : A →+ AddCircle p} (hf : Function.Injective f) :
+    ∃ S : A ≃+ (AddCircle p)[(n : ℤ)], ∀ a, (S a : AddCircle p) = f a := by
+  have hrange : f.range = (AddCircle p)[(n : ℤ)] := eq_torsionBy_of_natCard_eq p hn
+    ((Nat.card_congr (AddMonoidHom.ofInjective hf).toEquiv).symm.trans hA)
+  refine ⟨(AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hrange), fun a ↦ ?_⟩
+  rw [AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply, AddMonoidHom.ofInjective_apply]
 
 end Torsion
 

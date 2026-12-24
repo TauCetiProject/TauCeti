@@ -16,6 +16,7 @@ import Mathlib.Analysis.Convex.Combination
 import TauCeti.Analysis.SpecialFunctions.Hat
 import TauCeti.Topology.ContinuousMap.Interpolate
 import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.UnitInterval
 
 /-!
 # Spheres are simply connected above rank two
@@ -107,18 +108,11 @@ private theorem continuous_nodeHat (N k : ℕ) : Continuous (nodeHat N k) := by
   unfold nodeHat
   fun_prop
 
-private theorem floor_bounds (N : ℕ) (t : I) :
-    (((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) ≤ (N : ℝ) * (t : ℝ)) ∧
-      (N : ℝ) * (t : ℝ) < ((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) + 1 := by
-  have h0 : (0 : ℝ) ≤ (N : ℝ) * (t : ℝ) :=
-    mul_nonneg (Nat.cast_nonneg N) (unitInterval.nonneg t)
-  exact ⟨Nat.floor_le h0, Nat.lt_floor_add_one _⟩
-
 /-- The only hat functions that do not vanish at `t` are those of the two nodes straddling `t`. -/
 private theorem eq_floor_or_of_nodeHat_ne_zero {N k : ℕ} {t : I}
     (h : nodeHat N k t ≠ 0) :
     k = ⌊(N : ℝ) * (t : ℝ)⌋₊ ∨ k = ⌊(N : ℝ) * (t : ℝ)⌋₊ + 1 := by
-  obtain ⟨h1, h2⟩ := floor_bounds N t
+  obtain ⟨h1, h2⟩ := unitInterval.natCast_mul_mem_Ico_floor N t
   rw [nodeHat] at h
   have habs := abs_lt.mp (not_le.1 (mt hatFunction_eq_zero_iff.2 h))
   have hk1 : (k : ℝ) < ((⌊(N : ℝ) * (t : ℝ)⌋₊ : ℕ) : ℝ) + 2 := by linarith [habs.1]
