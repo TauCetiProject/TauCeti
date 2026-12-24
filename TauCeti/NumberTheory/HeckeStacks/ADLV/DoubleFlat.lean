@@ -36,7 +36,8 @@ do not depend on the choice. So this file defines `η` and `λ^♭♭` for a gen
 * `λ^♭♭` is the least dominant coweight above `λ - r - η`;
 * `λ^♭♭ - λ` is congruent to `σ⁻¹ r - r` modulo the coroot lattice `Q^∨`, so `λ^♭♭` and `λ` have the
   same image in the `σ`-coinvariants of `P^∨ / Q^∨`;
-* if `r` is dominant and `r + η` lies in `Q^∨`, equivalently if `σ⁻¹ r - r` does, then `λ^♭♭ ≤ λ`.
+* if `λ` and `r` are dominant and `r + η` lies in `Q^∨`, equivalently if `σ⁻¹ r - r` does, then
+  `λ^♭♭ ≤ λ`.
   This holds when `σ` is trivial. It can fail otherwise: for the unitary form of `A₂`, `λ = ρ^∨`
   and `J = {s₁}`, the coweight `λ^♭♭` is `ϖ₁` and `λ - λ^♭♭ = ϖ₂` is not in `Q^∨`.
 
@@ -60,8 +61,9 @@ dominance of coweights are those of the flipped pairing `P.flip` and base `b.fli
 
 * `RootPairing.Base.doubleFlat_rootLE_iff`: the universal property of `λ^♭♭`.
 * `RootPairing.Base.doubleFlat_rootLE_dominantRepresentative`: `λ^♭♭` lies below the dominant
-  representative of `λ - r + u σ⁻¹ r` for every `u` in the Weyl group.
-* `RootPairing.Base.doubleFlat_sub_mem_corootSpan`: `λ^♭♭` is `λ + σ⁻¹ r - r` modulo `Q^∨`.
+  representative of `λ - r + u σ⁻¹ r` for every `u` in the Weyl group, for `λ` and `r` in `P^∨`.
+* `RootPairing.Base.doubleFlat_sub_mem_corootSpan`: for `r` in `P^∨`, `λ^♭♭` is
+  `λ + σ⁻¹ r - r` modulo `Q^∨`.
 * `RootPairing.Base.coweightCoinvariantsMk_doubleFlat` and
   `RootPairing.Base.hodgeSharp_doubleFlat`: `λ^♭♭` and `λ` have the same class in the
   coinvariants.
@@ -126,6 +128,7 @@ coroot lattice. -/
 theorem twistedDual_add_coweightEquiv_mem_corootSpan {r : N} (hr : r ∈ P.coweightLattice) :
     b.twistedDual σ r + σ.coweightEquiv r ∈ P.corootSpan ℤ := by
   rw [twistedDual_def, ← sub_neg_eq_add]
+  -- The root span of `P.flip` is the coroot span of `P`, and `P.flip.flip` is `P`, by definition.
   exact dominantRepresentative_sub_self_mem_rootSpan b.flip
     (neg_mem (σ.coweightEquiv_apply_mem_coweightLattice hr))
 
@@ -198,8 +201,7 @@ theorem doubleFlat_zero (lam : N) : b.doubleFlat σ lam 0 = P.flip.leastDominant
 @[simp]
 theorem doubleFlat_add_twistedDual (r : N) :
     b.doubleFlat σ (r + b.twistedDual σ r) r = 0 := by
-  rw [doubleFlat_eq_leastDominant_sub_add, sub_self, leastDominant_eq_self_iff]
-  exact zero_mem_dominantChamber _ _
+  rw [doubleFlat_eq_leastDominant_sub_add, sub_self, leastDominant_zero]
 
 variable {b σ} in
 /-- **Lattices containing the double-flat coweight**: if a lattice contains the simple coroots and
@@ -208,6 +210,7 @@ condition is a genuine restriction, as `r` and `η` need not be cocharacters. -/
 theorem doubleFlat_mem {S : Type*} [SetLike S N] [AddSubmonoidClass S N] {L : S}
     (hL : ∀ i ∈ b.support, P.coroot i ∈ L) {lam r : N} (h : lam - r - b.twistedDual σ r ∈ L) :
     b.doubleFlat σ lam r ∈ L :=
+  -- `P.flip.root` is `P.coroot` and `b.flip.support` is `b.support`, by definition.
   leastDominant_mem (P := P.flip) (b := b.flip) hL h
 
 /-- The double-flat coweight of elements of the coweight lattice lies in the coweight lattice. -/
@@ -216,10 +219,11 @@ theorem doubleFlat_mem_coweightLattice {lam r : N} (hlam : lam ∈ P.coweightLat
   doubleFlat_mem (fun i _ ↦ P.coroot_mem_coweightLattice i)
     (sub_mem (sub_mem hlam hr) (b.twistedDual_mem_coweightLattice σ hr))
 
-/-- **The class of the double-flat coweight**: modulo the coroot lattice, `λ^♭♭` is
-`λ + σ⁻¹ r - r`. -/
+/-- **The class of the double-flat coweight**: for `r` in the coweight lattice and every `λ`, the
+coweight `λ^♭♭` is `λ + σ⁻¹ r - r` modulo the coroot lattice. -/
 theorem doubleFlat_sub_mem_corootSpan (lam : N) {r : N} (hr : r ∈ P.coweightLattice) :
     b.doubleFlat σ lam r - (lam + (σ.coweightEquiv r - r)) ∈ P.corootSpan ℤ := by
+  -- The root span of `P.flip` is the coroot span of `P` by definition.
   have h := sub_mem (P.flip.leastDominant_sub_self_mem_rootSpan b.flip
     (lam - r - b.twistedDual σ r)) (b.twistedDual_add_coweightEquiv_mem_corootSpan σ hr)
   rw [← doubleFlat_def] at h
@@ -238,8 +242,8 @@ theorem coweightCoinvariantsMk_doubleFlat {Γ : Type*} [Monoid Γ] (μ : Γ →*
   let r' : P.coweightLattice := ⟨_, (μ γ).coweightEquiv_apply_mem_coweightLattice hr⟩
   -- The class of `σ⁻¹ r` is that of `r`.
   have hr' : P.coweightCoinvariantsMk μ r' = P.coweightCoinvariantsMk μ ⟨r, hr⟩ := by
-    rw [← P.coweightCoinvariantsMk_coweightEquiv_symm μ γ r']
-    simp [r']
+    rw [← P.coweightCoinvariantsMk_coweightLatticeRepresentation μ γ r']
+    exact congrArg _ (Subtype.ext (by simp [r']))
   have h := coweightCoinvariantsMk_eq_zero_of_mem_corootSpan μ
     (x := ⟨_, b.doubleFlat_mem_coweightLattice (μ γ) hlam hr⟩ - (⟨lam, hlam⟩ + (r' - ⟨r, hr⟩)))
     (by simpa [r'] using b.doubleFlat_sub_mem_corootSpan (μ γ) lam hr)
@@ -259,27 +263,31 @@ theorem doubleFlat_rootLE_self {lam r : N}
     (hlam : lam ∈ dominantChamber P.flip b.flip) (hr : r ∈ dominantChamber P.flip b.flip)
     (h : r + b.twistedDual σ r ∈ P.corootSpan ℤ) :
     P.flip.rootLE b.flip (b.doubleFlat σ lam r) lam :=
-  (doubleFlat_rootLE_self_iff hlam).mpr (mem_posRootCone_of_mem_dominantChamber _ _
+  -- The root span of `P.flip` is the coroot span of `P` by definition.
+  (doubleFlat_rootLE_self_iff hlam).mpr (mem_posRootCone_of_mem_dominantChamber_of_mem_rootSpan _ _
     (add_mem_dominantChamber _ _ hr (b.twistedDual_mem_dominantChamber σ r)) h)
 
 /-- **For trivial `σ` the double-flat coweight lies below `λ`**, for `λ` dominant and `r` in the
 coweight lattice. Here `r` need not be dominant, because `-r ≤ η`. -/
 theorem doubleFlat_one_rootLE_self {lam r : N} (hlam : lam ∈ dominantChamber P.flip b.flip)
     (hr : r ∈ P.coweightLattice) : P.flip.rootLE b.flip (b.doubleFlat 1 lam r) lam := by
+  -- `P.flip.flip` is `P` by definition.
   have h := rootLE_dominantRepresentative b.flip
     (neg_mem ((1 : P.Aut).coweightEquiv_apply_mem_coweightLattice hr))
   rw [← twistedDual_def, rootLE_iff_sub_mem_posRootCone] at h
   rw [doubleFlat_rootLE_self_iff hlam, add_comm]
   simpa using h
 
-/-- **The double-flat coweight is bounded by Weyl translates**: `λ^♭♭` lies below the dominant
-representative of `λ - r + u σ⁻¹ r` for every `u` in the Weyl group. -/
+/-- **The double-flat coweight is bounded by Weyl translates**: for `λ` and `r` in the coweight
+lattice, `λ^♭♭` lies below the dominant representative of `λ - r + u σ⁻¹ r` for every `u` in the
+Weyl group. -/
 theorem doubleFlat_rootLE_dominantRepresentative {lam r : N} (hlam : lam ∈ P.coweightLattice)
     (hr : r ∈ P.coweightLattice) (u : P.flip.weylGroup) :
     P.flip.rootLE b.flip (b.doubleFlat σ lam r)
       (P.flip.dominantRepresentative b.flip (lam - r + u • σ.coweightEquiv r)) := by
   obtain ⟨v, hv : v • (-σ.coweightEquiv r) = b.twistedDual σ r⟩ :=
     P.flip.dominantRepresentative_mem_orbit b.flip (-σ.coweightEquiv r)
+  -- `P.flip.flip` is `P` by definition.
   have h := leastDominant_sub_rootLE_dominantRepresentative (P := P.flip) (b := b.flip)
     (b.twistedDual_mem_dominantChamber σ r) (P.flip.rootLE_refl b.flip _) (sub_mem hlam hr)
     (b.twistedDual_mem_coweightLattice σ hr) (u * v⁻¹)
@@ -308,8 +316,7 @@ theorem doubleFlatOfWeyl_def (lam : N) :
 theorem doubleFlatOfWeyl_weylGroup_one {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip) :
     b.doubleFlatOfWeyl σ 1 lam = lam := by
   rw [doubleFlatOfWeyl_def, leftDescents_one, fundamentalCoweightSum_empty, doubleFlat_zero,
-    leastDominant_eq_self_iff]
-  exact hlam
+    leastDominant_eq_self hlam]
 
 /-- The coweight `λ_w^♭♭` is dominant. -/
 theorem doubleFlatOfWeyl_mem_dominantChamber (lam : N) :
@@ -358,21 +365,21 @@ theorem doubleFlatOfWeyl_rootLE_self_iff {lam : N} (hlam : lam ∈ dominantChamb
           posRootCone P.flip b.flip :=
   doubleFlat_rootLE_self_iff hlam
 
-/-- **`λ_w^♭♭ ≤ λ` if `ρ_J^∨ + η_J^∨` lies in the coroot lattice.** -/
+/-- **`λ_w^♭♭ ≤ λ` if `ρ_J^∨ + η_J^∨` lies in the coroot lattice**, for `λ` dominant. -/
 theorem doubleFlatOfWeyl_rootLE_self {lam : N} (hlam : lam ∈ dominantChamber P.flip b.flip)
     (h : b.fundamentalCoweightSum (b.leftDescents y) +
       b.twistedDual σ (b.fundamentalCoweightSum (b.leftDescents y)) ∈ P.corootSpan ℤ) :
     P.flip.rootLE b.flip (b.doubleFlatOfWeyl σ y lam) lam :=
   b.doubleFlat_rootLE_self σ hlam (b.fundamentalCoweightSum_mem_dominantChamber _) h
 
-/-- **For trivial `σ`, `λ_w^♭♭ ≤ λ`.** -/
+/-- **For trivial `σ`, `λ_w^♭♭ ≤ λ`**, for `λ` dominant. -/
 theorem doubleFlatOfWeyl_one_rootLE_self {lam : N}
     (hlam : lam ∈ dominantChamber P.flip b.flip) :
     P.flip.rootLE b.flip (b.doubleFlatOfWeyl 1 y lam) lam :=
   b.doubleFlat_one_rootLE_self hlam (b.fundamentalCoweightSum_mem_coweightLattice _)
 
-/-- **`λ_w^♭♭` is bounded by Weyl translates**: it lies below the dominant representative of
-`λ - ρ_J^∨ + u σ⁻¹ ρ_J^∨` for every `u` in the Weyl group. -/
+/-- **`λ_w^♭♭` is bounded by Weyl translates**: for `λ` in the coweight lattice, it lies below the
+dominant representative of `λ - ρ_J^∨ + u σ⁻¹ ρ_J^∨` for every `u` in the Weyl group. -/
 theorem doubleFlatOfWeyl_rootLE_dominantRepresentative {lam : N} (hlam : lam ∈ P.coweightLattice)
     (u : P.flip.weylGroup) :
     P.flip.rootLE b.flip (b.doubleFlatOfWeyl σ y lam)

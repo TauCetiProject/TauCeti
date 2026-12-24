@@ -53,8 +53,8 @@ retained. For coweights use `P.flip` and `b.flip`.
 * `RootPairing.leastDominant_rootLE_iff`: the universal property of the least dominant weight.
 * `RootPairing.leastDominant_leastDominant_sub`: iterated subtraction.
 * `RootPairing.leastDominant_sub_rootLE_dominantRepresentative`: the bound by Weyl translates.
-* `RootPairing.mem_posRootCone_of_mem_dominantChamber`: a dominant weight in the root lattice is a
-  natural combination of simple roots.
+* `RootPairing.mem_posRootCone_of_mem_dominantChamber_of_mem_rootSpan`: a dominant weight in the
+  root lattice is a natural combination of simple roots.
 * `RootPairing.rootLE_dominantRepresentative`: an integral weight lies below its dominant
   representative.
 
@@ -88,6 +88,7 @@ theorem exists_glb_mem_dominantChamber {T : Set M} (hT : T.Nonempty)
   -- The coordinates of `z` relative to `x` are the minima of those of the members of `T`.
   let m : ι → ℕ := fun i ↦ ⨅ y, n y i
   have hm (y : T) (i : ι) : m i ≤ n y i := ciInf_le (OrderBot.bddBelow _) y
+  have hmem (i : ι) : ∃ y, n y i = m i := ciInf_mem fun y ↦ n y i
   let z := x + ∑ i ∈ b.support, m i • P.root i
   have hz (y : T) : (y : M) = z + ∑ i ∈ b.support, (n y i - m i) • P.root i := by
     rw [add_assoc, ← Finset.sum_add_distrib, ← sub_eq_iff_eq_add', hn y]
@@ -98,7 +99,7 @@ theorem exists_glb_mem_dominantChamber {T : Set M} (hT : T.Nonempty)
   refine ⟨z, (mem_dominantChamber P b z).mpr fun k hk ↦ ?_, fun u ↦
     ⟨fun h y hy ↦ P.rootLE_trans b h (hzy ⟨y, hy⟩), fun h ↦ ?_⟩⟩
   · -- A member with the least coordinate at `αₖ` exceeds `z` by other simple roots only.
-    obtain ⟨y, hy⟩ := Nat.sInf_mem (Set.range_nonempty fun y ↦ n y k)
+    obtain ⟨y, hy⟩ := hmem k
     have hsum := P.coroot'_sum_nsmul_root_nonpos b hk (c := fun i ↦ n y i - m i)
       (Nat.sub_eq_zero_of_le hy.le)
     have hpos := (mem_dominantChamber P b y).mp (hdom y.property) k hk
@@ -120,19 +121,19 @@ theorem exists_glb_mem_dominantChamber {T : Set M} (hT : T.Nonempty)
       simp
     rw [hu, rootLE_add_left_iff, hcoord, rootLE_sum_int_iff]
     intro i
-    obtain ⟨y, hy⟩ := Nat.sInf_mem (Set.range_nonempty fun y ↦ n y i)
+    obtain ⟨y, hy⟩ := hmem i
     have hle := h y y.property
     rw [hu, ← sub_add_cancel (y : M) x, hn y, add_comm _ x, rootLE_add_left_iff, hcoord,
       rootLE_sum_int_iff] at hle
     exact (hle i).trans_eq congr(($hy : ℤ))
 
-/-- **A dominant weight in the root lattice is a natural combination of simple roots.** The
-greatest lower bound of `0` and `x` is dominant and at most `0`, so it is `0`. -/
-theorem mem_posRootCone_of_mem_dominantChamber [P.IsReduced] {x : M}
+/-- **A dominant weight in the root lattice is a natural combination of simple roots.** -/
+theorem mem_posRootCone_of_mem_dominantChamber_of_mem_rootSpan [P.IsReduced] {x : M}
     (hx : x ∈ dominantChamber P b) (hQ : x ∈ P.rootSpan ℤ) : x ∈ posRootCone P b := by
   have := P.flip_isReduced
   obtain ⟨y, h0, hxy⟩ := (P.exists_rootLE_and_rootLE_iff b (x := 0) (y := -x)).mpr (by simpa)
-  -- `-y` is a common lower bound of `0` and `x`.
+  -- `-y` is a common lower bound of `0` and `x`. Their greatest lower bound is dominant and at most
+  -- `0`, so it is `0`.
   rw [← P.rootLE_neg_iff, neg_zero] at h0
   rw [← P.rootLE_neg_iff, neg_neg] at hxy
   obtain ⟨z, hz, hglb⟩ := P.exists_glb_mem_dominantChamber b (T := {0, x})
@@ -160,7 +161,8 @@ theorem rootLE_dominantRepresentative {x : M} (hint : x ∈ P.flip.coweightLatti
     exact Equiv.smul_mem_coweightLattice_flip _ hint
   have hdom := P.dominantRepresentative_mem_dominantChamber b x
   rw [← hw] at hdom ⊢
-  simpa only [inv_smul_smul] using rootLE_weylGroup_smul_of_mem_dominantChamber b hdom hwx w⁻¹
+  simpa only [inv_smul_smul] using
+    rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice b hdom hwx w⁻¹
 
 /-- An integral weight differs from its dominant representative by an element of the root
 lattice. -/
@@ -232,6 +234,12 @@ theorem leastDominant_eq_self_iff {x : M} :
     P.leastDominant b x = x ↔ x ∈ dominantChamber P b := by
   rw [eq_comm, eq_leastDominant_iff, and_iff_left ⟨P.rootLE_refl b x, fun _ _ h ↦ h⟩]
 
+/-- A dominant weight is the least dominant weight above itself. This is the form in which `simp`
+uses a dominance hypothesis. -/
+@[simp]
+theorem leastDominant_eq_self {x : M} (hx : x ∈ dominantChamber P b) : P.leastDominant b x = x :=
+  leastDominant_eq_self_iff.mpr hx
+
 /-- Taking the least dominant weight is monotone for integral root dominance. -/
 theorem leastDominant_mono {x y : M} (h : P.rootLE b x y) :
     P.rootLE b (P.leastDominant b x) (P.leastDominant b y) :=
@@ -240,11 +248,16 @@ theorem leastDominant_mono {x y : M} (h : P.rootLE b x y) :
 
 variable (P b)
 
+/-- The least dominant weight above `0` is `0`. -/
+@[simp]
+theorem leastDominant_zero : P.leastDominant b 0 = 0 :=
+  leastDominant_eq_self (zero_mem_dominantChamber P b)
+
 /-- Taking the least dominant weight is idempotent. -/
 @[simp]
 theorem leastDominant_leastDominant (x : M) :
     P.leastDominant b (P.leastDominant b x) = P.leastDominant b x :=
-  leastDominant_eq_self_iff.mpr (P.leastDominant_mem_dominantChamber b x)
+  leastDominant_eq_self (P.leastDominant_mem_dominantChamber b x)
 
 /-- The least dominant weight above `x` differs from `x` by an element of the root lattice. -/
 theorem leastDominant_sub_self_mem_rootSpan (x : M) :
@@ -310,7 +323,8 @@ below `x`. -/
 theorem leastDominant_sub_rootLE_self {x y : M} (hx : x ∈ dominantChamber P b)
     (hy : y ∈ dominantChamber P b) (hQ : y ∈ P.rootSpan ℤ) :
     P.rootLE b (P.leastDominant b (x - y)) x :=
-  (leastDominant_sub_rootLE_self_iff hx).mpr (P.mem_posRootCone_of_mem_dominantChamber b hy hQ)
+  (leastDominant_sub_rootLE_self_iff hx).mpr
+    (P.mem_posRootCone_of_mem_dominantChamber_of_mem_rootSpan b hy hQ)
 
 /-- **Dominant subtraction is bounded by Weyl translates**: if `y'` is dominant and `y' ≤ y`, then
 `leastDominant (x - y)` lies below the dominant representative of `x - w y'` for every `w` in the
@@ -324,7 +338,8 @@ theorem leastDominant_sub_rootLE_dominantRepresentative {x y y' : M}
     rw [Subgroup.smul_def]
     exact Equiv.smul_mem_coweightLattice_flip _ hint
   simpa using P.rootLE_add b (rootLE_dominantRepresentative b (sub_mem hx hw))
-    (P.rootLE_trans b (rootLE_weylGroup_smul_of_mem_dominantChamber b hy' hint w) hle)
+    (P.rootLE_trans b
+      (rootLE_weylGroup_smul_of_mem_dominantChamber_of_mem_coweightLattice b hy' hint w) hle)
 
 end Archimedean
 

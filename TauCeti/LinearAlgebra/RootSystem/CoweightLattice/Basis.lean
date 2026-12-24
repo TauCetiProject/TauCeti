@@ -150,6 +150,7 @@ theorem fundamentalCoweightSum_mem_dominantChamber [Preorder R] [ZeroLEOneClass 
     b.fundamentalCoweightSum J ∈ dominantChamber P.flip b.flip := by
   classical
   refine (mem_dominantChamber _ _ _).mpr fun i hi ↦ ?_
+  -- `b.flip.support` is `b.support` by definition.
   rw [flip_coroot', b.root'_fundamentalCoweightSum J ⟨i, hi⟩]
   split_ifs
   exacts [zero_le_one, le_rfl]
