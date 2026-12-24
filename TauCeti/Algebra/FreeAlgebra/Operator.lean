@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 
 import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.FreeAlgebra
 import TauCeti.Algebra.Lie.OfAssociative
 import TauCeti.RingTheory.TwoSidedIdeal.Span
 
@@ -71,17 +72,16 @@ variable {M : Type*} [Ring M] [Algebra R M] {π : FreeAlgebra R I →ₐ[R] M}
 the generators and kills `1` is zero. -/
 theorem eq_zero_of_lie_mulLeft (hπ : Function.Surjective π) {Y : End R M}
     (h : ∀ i, ⁅Y, LinearMap.mulLeft R (π (ι R i))⁆ = 0) (h1 : Y 1 = 0) : Y = 0 := by
-  have key (x : FreeAlgebra R I) : ∀ m, Y (π x * m) = π x * Y m := by
-    induction x using FreeAlgebra.induction with
-    | grade0 r => intro m; simp [← Algebra.smul_def]
-    | grade1 i =>
-      intro m
-      rw [← sub_eq_zero, ← LinearMap.lie_mulLeft_apply, h, LinearMap.zero_apply]
-    | mul a b ha hb => intro m; rw [map_mul π, mul_assoc, ha, hb, mul_assoc]
-    | add a b ha hb => intro m; rw [map_add π, add_mul, map_add Y, ha, hb, add_mul]
   refine LinearMap.ext fun m => ?_
   obtain ⟨x, rfl⟩ := hπ m
-  simpa [h1] using key x 1
+  rw [LinearMap.zero_apply]
+  induction x using FreeAlgebra.induction_ι_mul with
+  | one => rw [map_one, h1]
+  | smul r a ih => rw [map_smul, map_smul, ih, smul_zero]
+  | add a b ha hb => rw [map_add, map_add, ha, hb, add_zero]
+  | ι_mul i a ih =>
+    have hi := LinearMap.lie_mulLeft_apply Y (π (ι R i)) (π a)
+    rwa [h, LinearMap.zero_apply, ih, mul_zero, sub_zero, ← map_mul, eq_comm] at hi
 
 /-- **Semilinearity of a family of operators.** Let `T y` be operators on a quotient of the free
 algebra, indexed by the elements `y` of a module. If the commutators of `T y` with the left
@@ -117,17 +117,6 @@ theorem exists_linearMap_apply_eq (hπ : Function.Surjective π) {s : Set (FreeA
     {C : I → End R (FreeAlgebra R I)} (hF : ∀ i x, F (ι R i * x) = ι R i * F x + C i x)
     (hC : ∀ i x, π x = 0 → π (C i x) = 0) (hs : ∀ x ∈ s, ∀ y, π (F (x * y)) = 0) :
     ∃ F' : End R M, ∀ x, F' (π x) = π (F x) := by
-  have key (x : FreeAlgebra R I) : ∀ z, π z = 0 → π (F z) = 0 → π (F (x * z)) = 0 := by
-    induction x using FreeAlgebra.induction with
-    | grade0 r => intro z _ hz; simp [← Algebra.smul_def, hz]
-    | grade1 i => intro z hz hz'; rw [hF, map_add, map_mul, hz', mul_zero, zero_add, hC i z hz]
-    | mul a b ha hb =>
-      intro z hz hz'
-      rw [mul_assoc]
-      exact ha _ (by rw [map_mul, hz, mul_zero]) (hb z hz hz')
-    | add a b ha hb =>
-      intro z hz hz'
-      rw [add_mul, map_add, map_add, ha z hz hz', hb z hz hz', add_zero]
   have hle : LinearMap.ker π.toLinearMap ≤ LinearMap.ker (π.toLinearMap ∘ₗ F) := by
     intro x hx
     rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply] at hx
@@ -136,8 +125,15 @@ theorem exists_linearMap_apply_eq (hπ : Function.Surjective π) {s : Set (FreeA
       ((hker x).1 hx)
     rw [Submodule.mem_toAddSubgroup, LinearMap.mem_ker, LinearMap.comp_apply,
       AlgHom.toLinearMap_apply, mul_assoc]
-    refine key a _ ?_ (hs z hz b)
-    rw [map_mul, (hker z).2 (TwoSidedIdeal.subset_span hz), zero_mul]
+    have hzb : π (z * b) = 0 := by
+      rw [map_mul, (hker z).2 (TwoSidedIdeal.subset_span hz), zero_mul]
+    induction a using FreeAlgebra.induction_ι_mul with
+    | one => rw [one_mul, hs z hz b]
+    | smul r a ih => rw [smul_mul_assoc, map_smul, map_smul, ih, smul_zero]
+    | add a a' ha ha' => rw [add_mul, map_add, map_add, ha, ha', add_zero]
+    | ι_mul i a ih =>
+      rw [mul_assoc, hF, map_add, map_mul, ih, mul_zero, zero_add]
+      exact hC i _ (by rw [map_mul, hzb, mul_zero])
   -- an algebra over a ring has negatives, which the descent of linear maps asks for
   let : Ring M := Algebra.semiringToRing R
   have hπ' : Function.Surjective π.toLinearMap := by rwa [AlgHom.coe_toLinearMap]
