@@ -15,8 +15,7 @@ Let `α` be a uniform space and `s` a dense subset of it. If the uniformity of `
 generated, then each point of the separated completion of `α` is the limit of a sequence in `s`,
 so the completion has cardinality at most `c ^ ℵ₀` whenever `#s ≤ c`. For an arbitrary uniform
 space, if `κ` is a strong limit cardinal and `#s < κ`, then the completion has cardinality less
-than `κ`, because a point of a Hausdorff space is determined by the trace of its neighbourhood
-filter on a dense subset.
+than `κ`, by the bound `2 ^ 2 ^ #s` for a Hausdorff space with a dense subset `s`.
 
 A first-countable uniform additive group has a countably generated uniformity, so both bounds apply
 to it.
@@ -56,13 +55,6 @@ theorem Dense.mk_completion_lt_of_isStrongLimit (hs : Dense s) (hκ : κ.IsStron
     (hsκ : #s < κ) : #(Completion α) < κ := by
   have h : DenseRange (fun x : s ↦ ((x : α) : Completion α)) :=
     Completion.denseRange_coe.comp hs.denseRange_subtypeVal (Completion.continuous_coe α)
-  have hinj : Function.Injective
-      (fun y : Completion α ↦ (comap (fun x : s ↦ ((x : α) : Completion α)) (𝓝 y)).sets) := by
-    intro y z hyz
-    have hyz' := filter_eq hyz
-    have : (comap (fun x : s ↦ ((x : α) : Completion α)) (𝓝 y)).NeBot :=
-      comap_neBot fun _ ht ↦ h.mem_nhds ht
-    exact tendsto_nhds_unique tendsto_comap (tendsto_iff_comap.2 hyz'.le)
-  refine (mk_le_of_injective hinj).trans_lt ?_
-  rw [mk_set, mk_set]
-  exact hκ.isStrongPrelimit (hκ.isStrongPrelimit hsκ)
+  have := h.lift_mk_le_two_pow_two_pow
+  rw [Cardinal.lift_id, Cardinal.lift_id] at this
+  exact this.trans_lt (hκ.isStrongPrelimit (hκ.isStrongPrelimit hsκ))
