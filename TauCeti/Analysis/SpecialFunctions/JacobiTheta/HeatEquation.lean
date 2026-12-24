@@ -21,18 +21,22 @@ this becomes (DLMF 20.13.1)
 
   `∂θⱼ/∂τ (z|τ) = -(iπ/4) ∂²θⱼ/∂z² (z|τ)`,  `j = 1, 2, 3, 4`.
 
-DLMF 20.13.1 lists `z` as a real variable and `τ` as a lattice parameter; that page does not
-state a separate domain or branch condition for this equation. The complex-`z` development
-and the negative-half-plane totalization below are native extensions, not additional claims
-about the domain stated on the DLMF page.
+DLMF 20.13.1 lists `z` as real in its physical application. The general definitions in
+DLMF 20.2.1–20.2.4 use complex `z`, and §20.2(ii) states that each theta function is entire in
+`z`. That section describes analyticity for `Im τ > 0` and the natural boundary `Im τ = 0`
+for `θ₃`, `θ₄`, `θ₁/sin z` and `θ₂/cos z`. Thus complex `z` is supported by the general source
+convention; the derivative equations here are proved independently by the native series API.
+The negative-half-plane totalization is not a classical analytic continuation across that
+natural boundary.
 
 The functions `θ₁` and `θ₂` carry the multiplier `e^{iz + iπτ/4}` and the shift `τ/2` in the
 argument; both are instances of `e^{2ibz + iπb²τ} θ(z/π + c + bτ, τ)`, which satisfies the same
 equation for all complex `b` and `c` (`TauCeti.hasDerivAt_cexp_mul_jacobiTheta₂_snd`).
 
 The first-order equations are stated for `τ.im ≠ 0`: for `τ.im < 0` all these functions take
-Mathlib's junk
-value `0` near `τ`, so both sides vanish, while on the real axis `σ ↦ θ(0, σ)` is not even
+Mathlib's totalized
+value `0` near `τ`, so both sides vanish. This lower-half-plane identity concerns the totalized
+functions. On the real axis `σ ↦ θ(0, σ)` is not even
 continuous (it is `0` at `σ = 0` and at least `1` at `σ = it`, `t > 0`).
 
 ## Main results
@@ -49,7 +53,7 @@ continuous (it is `0` at `σ = 0` and at least `1` at `σ = it`, `t > 0`).
 
 * E. T. Whittaker, G. N. Watson, *A Course of Modern Analysis*, 4th ed., §21.4.
 * K. Chandrasekharan, *Elliptic Functions*, Ch. V, (4.1).
-* NIST *Digital Library of Mathematical Functions*, 20.13.1.
+* NIST *Digital Library of Mathematical Functions*, §§20.2(i)–20.2(iii), 20.13.1.
 -/
 
 public section
@@ -60,14 +64,16 @@ open scoped Real
 namespace TauCeti
 
 /-- **The heat equation for `θ₃`** (DLMF 20.13.1): for `τ.im ≠ 0`,
-`∂θ₃/∂τ (z|τ) = -(iπ/4) ∂²θ₃/∂z² (z|τ)`. -/
+`∂θ₃/∂τ (z|τ) = -(iπ/4) ∂²θ₃/∂z² (z|τ)`. For negative `τ.im` this is
+a native totalization identity, not a classical lower-half-plane continuation. -/
 theorem hasDerivAt_jacobiThetaThree_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (fun σ ↦ jacobiThetaThree z σ)
       (-(I * π / 4) * deriv^[2] (fun w ↦ jacobiThetaThree w τ) z) τ := by
   simpa [jacobiThetaThree_def] using hasDerivAt_cexp_mul_jacobiTheta₂_snd 0 0 z hτ
 
 /-- **The heat equation for `θ₄`** (DLMF 20.13.1): for `τ.im ≠ 0`,
-`∂θ₄/∂τ (z|τ) = -(iπ/4) ∂²θ₄/∂z² (z|τ)`. -/
+`∂θ₄/∂τ (z|τ) = -(iπ/4) ∂²θ₄/∂z² (z|τ)`. For negative `τ.im` this is
+a native totalization identity, not a classical lower-half-plane continuation. -/
 theorem hasDerivAt_jacobiThetaFour_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (fun σ ↦ jacobiThetaFour z σ)
       (-(I * π / 4) * deriv^[2] (fun w ↦ jacobiThetaFour w τ) z) τ := by
@@ -83,7 +89,8 @@ private theorem jacobiThetaTwo_eq_cexp_mul (z τ : ℂ) :
   congr 2 <;> ring
 
 /-- **The heat equation for `θ₂`** (DLMF 20.13.1): for `τ.im ≠ 0`,
-`∂θ₂/∂τ (z|τ) = -(iπ/4) ∂²θ₂/∂z² (z|τ)`. -/
+`∂θ₂/∂τ (z|τ) = -(iπ/4) ∂²θ₂/∂z² (z|τ)`. For negative `τ.im` this is
+a native totalization identity, not a classical lower-half-plane continuation. -/
 theorem hasDerivAt_jacobiThetaTwo_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (fun σ ↦ jacobiThetaTwo z σ)
       (-(I * π / 4) * deriv^[2] (fun w ↦ jacobiThetaTwo w τ) z) τ := by
@@ -91,7 +98,8 @@ theorem hasDerivAt_jacobiThetaTwo_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
   exact hasDerivAt_cexp_mul_jacobiTheta₂_snd (1 / 2) 0 z hτ
 
 /-- **The heat equation for `θ₁`** (DLMF 20.13.1): for `τ.im ≠ 0`,
-`∂θ₁/∂τ (z|τ) = -(iπ/4) ∂²θ₁/∂z² (z|τ)`. -/
+`∂θ₁/∂τ (z|τ) = -(iπ/4) ∂²θ₁/∂z² (z|τ)`. For negative `τ.im` this is
+a native totalization identity, not a classical lower-half-plane continuation. -/
 theorem hasDerivAt_jacobiThetaOne_snd (z : ℂ) {τ : ℂ} (hτ : τ.im ≠ 0) :
     HasDerivAt (fun σ ↦ jacobiThetaOne z σ)
       (-(I * π / 4) * deriv^[2] (fun w ↦ jacobiThetaOne w τ) z) τ := by

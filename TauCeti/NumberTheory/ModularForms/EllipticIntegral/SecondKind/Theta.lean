@@ -32,6 +32,10 @@ function. Calegari, Dimitrov and Tang observe that the second-kind integral pull
 
   `(2/π) E(λ) = ₂F₁(-1/2, 1/2; 1; λ) = (θ₃ θ₄⁴ + 4 θ θ₃) / θ₃³`.
 
+The displayed identity records CDT's parameter-style identification with the theta pullback.
+It is not a global equality between Mathlib's series-totalized `₂F₁` and that quotient. The native
+series identification below is local at the cusp; no global classical branch is selected here.
+
 This file studies the right-hand side, `TauCeti.ModularForm.ellipticSecondKindTheta`, which is
 holomorphic on the whole upper half-plane. Its equality with `E₀(λ/16)` near the cusp is proved
 in `TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.CuspLocal`.

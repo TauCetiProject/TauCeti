@@ -20,10 +20,18 @@ kind are the Gauss hypergeometric functions
 
   `K₀(x) = ₂F₁(1/2, 1/2; 1; 16 x) = ∑ₙ C(2n, n)² xⁿ`  and  `E₀(x) = ₂F₁(-1/2, 1/2; 1; 16 x)`,
 
-so that `(2/π) K(k) = K₀(k²/16)` and `(2/π) E(k) = E₀(k²/16)` (DLMF 19.5.1, 19.5.2). Both are
+For `|k| < 1`, `(2/π) K(k) = K₀(k²/16)` and `(2/π) E(k) = E₀(k²/16)`
+(DLMF 19.5.1, 19.5.2). Both are
 defined through Mathlib's `ordinaryHypergeometric`; the series and analytic identities below
 are proved on `‖16 x‖ < 1`. DLMF 19.5 uses the modulus `k`, with `|k| < 1`; the
-hypergeometric parameter is `k² = 16 x`. No continuation across a branch cut is asserted here.
+hypergeometric parameter is `k² = 16 x`.
+
+DLMF 19.2(ii) specifies the principal branches of `K(k)` and `E(k)`, with modulus cuts
+`(-∞, -1] ∪ [1, ∞)`; DLMF 15.2(i) specifies the hypergeometric principal branch with parameter
+cut `[1, ∞)`. Under `k² = 16 x`, the latter cut becomes `[1/16, ∞)` in `x`. These classical
+branches have analytic continuation beyond the series disc. The native functions here use
+Mathlib's series-sum totalization, so no identification outside the proved series domains or
+continuation across a cut is asserted.
 
 On that disc, Gauss's equation for `K₀` gives the primitive
 `∫₀ˣ K₀ = x (1 - 16 x) K₀′(x) / 4`. Equivalently, this is
@@ -55,8 +63,11 @@ the integral being taken along the straight segment from `0` to `x`.
   `(2/π) E(16x) = (16x - 1) (2/π) K(16x) - 8 ∫₀ˣ (2/π) K(16t) dt`, whose right-hand side is
   `-1` at `x = 0`, whereas its normalized `E` has value `1`; the sign of the whole right-hand
   side is reversed here. This verifies the versioned HTML formula, not a PDF printed page or
-  an endpoint extension of the integral identity.
-* NIST *Digital Library of Mathematical Functions*, 15.5.20, 19.5.1 and 19.5.2.
+  an endpoint extension of the integral identity. The surrounding §7.4.2 paragraphs use theta
+  constants without zeros on the upper half-plane and a theta quotient there, together with
+  formal power series. They do not specify an analytic branch or integration path for this
+  printed integral formula; the straight-segment integral here is a separate native definition.
+* NIST *Digital Library of Mathematical Functions*, §§15.2, 19.2(ii), 15.5.20, 19.5.1 and 19.5.2.
 -/
 
 public section
@@ -203,6 +214,18 @@ private theorem norm_sixteen_real_mul_lt_one {x : ℂ} (hx : ‖16 * x‖ < 1) {
     t * ‖16 * x‖ ≤ 1 * ‖16 * x‖ := mul_le_mul_of_nonneg_right ht'.2 (norm_nonneg _)
     _ < 1 := by simpa using hx
 
+/-- On the native open analytic disc, the actual segment kernel is interval-integrable.
+This is a sufficient condition, not a characterization of the maximal integrability domain. -/
+theorem intervalIntegrable_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
+    IntervalIntegrable (fun t : ℝ ↦ x * ellipticFirstKindK0 ((t : ℂ) * x))
+      MeasureTheory.volume 0 1 := by
+  apply ContinuousOn.intervalIntegrable
+  intro t ht
+  exact (continuousAt_const.mul
+    (ContinuousAt.comp' (f := fun s : ℝ ↦ (s : ℂ) * x)
+      (hasDerivAt_ellipticFirstKindK0 (norm_sixteen_real_mul_lt_one hx ht)).continuousAt
+      (by fun_prop))).continuousWithinAt
+
 /-- On `‖16 x‖ < 1`, the segment integral `∫₀ˣ K₀` is the primitive of Gauss's equation. -/
 theorem ellipticFirstKindK0Integral_eq_primitive {x : ℂ} (hx : ‖16 * x‖ < 1) :
     ellipticFirstKindK0Integral x = ellipticFirstKindK0Primitive x := by
@@ -214,13 +237,8 @@ theorem ellipticFirstKindK0Integral_eq_primitive {x : ℂ} (hx : ‖16 * x‖ < 
     convert h using 1
     · rfl
     · ring
-  have hf : ContinuousOn (fun s : ℝ ↦ x * ellipticFirstKindK0 ((s : ℂ) * x))
-      (Set.uIcc (0 : ℝ) 1) := fun t ht ↦
-    (continuousAt_const.mul (ContinuousAt.comp' (f := fun s : ℝ ↦ (s : ℂ) * x)
-      (hasDerivAt_ellipticFirstKindK0 (norm_sixteen_real_mul_lt_one hx ht)).continuousAt
-      (by fun_prop))).continuousWithinAt
   rw [ellipticFirstKindK0Integral_def, intervalIntegral.integral_eq_sub_of_hasDerivAt hp
-    hf.intervalIntegrable]
+    (intervalIntegrable_ellipticFirstKindK0 hx)]
   simp only [Complex.ofReal_one, one_mul, Complex.ofReal_zero, zero_mul,
     ellipticFirstKindK0Primitive_def]
   ring
