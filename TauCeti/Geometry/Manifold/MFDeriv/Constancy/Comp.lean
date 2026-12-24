@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.Diffeomorph
-import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+public import Mathlib.Geometry.Manifold.ContMDiffMap
+public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
@@ -22,8 +22,6 @@ is constant. The map `g` itself need not be injective.
 
 * `MDifferentiable.exists_comp_apply_ne`: the statement for differentiable maps.
 * `ContMDiffMap.exists_comp_apply_ne`: the statement for bundled `C^n` maps.
-* `Diffeomorph.exists_comp_apply_ne`: a nonconstant bundled `C^n` map stays nonconstant after
-  composition with a diffeomorphism of the target.
 -/
 
 public section
@@ -60,13 +58,3 @@ theorem ContMDiffMap.exists_comp_apply_ne [IsManifold I 1 M] [IsManifold J 1 N]
     ∃ x₁ x₂, g.comp f x₁ ≠ g.comp f x₂ := by
   simpa only [ContMDiffMap.comp_apply] using
     (f.contMDiff.mdifferentiable hn).exists_comp_apply_ne hg hne
-
-/-- A nonconstant bundled `C^n` map stays nonconstant after composition with a diffeomorphism of the
-target. -/
-theorem Diffeomorph.exists_comp_apply_ne (Φ : N ≃ₘ^n⟮J, K⟯ P) {f : C^n⟮I, M; J, N⟯}
-    (hne : ∃ x₁ x₂, f x₁ ≠ f x₂) :
-    ∃ x₁ x₂, (Φ : C^n⟮J, N; K, P⟯).comp f x₁ ≠ (Φ : C^n⟮J, N; K, P⟯).comp f x₂ := by
-  obtain ⟨x₁, x₂, h⟩ := hne
-  refine ⟨x₁, x₂, ?_⟩
-  rw [ContMDiffMap.comp_apply, ContMDiffMap.comp_apply, Diffeomorph.coe_coe]
-  exact Φ.injective.ne h

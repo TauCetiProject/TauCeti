@@ -338,7 +338,7 @@ theorem generalizedNormalKernel_diffeomorph_comp_eq_bot_iff {Φ : N ≃ₘ⟮I, 
     generalizedNormalKernel
         (IsPseudoholomorphic.contMDiffMap_comp (g := (Φ : C^∞⟮I, N; I', N'⟯))
           (Φ.coe_coe.symm ▸ hΦ) hJu)
-        (Φ.exists_comp_apply_ne hne) = ⊥ ↔
+        (by simpa using hne) = ⊥ ↔
       generalizedNormalKernel hJu hne = ⊥ := by
   have hΦ₁ : IsPseudoholomorphic J J' (Φ : C^∞⟮I, N; I', N'⟯) := Φ.coe_coe.symm ▸ hΦ
   have hinj (x : N) : Function.Injective (mfderiv I I' (Φ : C^∞⟮I, N; I', N'⟯) x) := by
