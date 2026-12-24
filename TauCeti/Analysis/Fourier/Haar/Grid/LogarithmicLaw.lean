@@ -14,9 +14,10 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 The dilation parameter of a dyadic grid has probability density `1 / (r * log 2)` on
 `[1, 2)`. Its independent product with the binary grid law is a probability on positive
 dilation-grid pairs. Integrating against this product is exactly the normalized logarithmic
-average of the grid averages. This identifies the probability-space average, to which
-martingale convergence applies, with the continuous scale integral used in Haar
-representations of singular integrals.
+average of the grid averages. This identifies the probability-space average with the
+continuous scale integral used in Haar representations of singular integrals. In convergence
+arguments, martingale convergence applies on each fixed grid; suitable maximal bounds then
+allow passage to the limit under the logarithmic average by dominated convergence.
 
 ## References
 
