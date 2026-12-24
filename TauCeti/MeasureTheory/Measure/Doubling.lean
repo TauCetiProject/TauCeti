@@ -23,11 +23,14 @@ open sets, this is the defining property of a space of homogeneous type.
 ## Main results
 
 * `TauCeti.IsDoubling.measure_ball_two_pow_mul_le`: `μ(B(x, 2ᵏ r)) ≤ Dᵏ μ(B(x, r))`.
+* `TauCeti.IsDoubling.sigmaFinite_of_measure_ball_ne_top`: a doubling measure that is finite on one
+  ball of positive radius is σ-finite.
 * `TauCeti.IsDoubling.measure_ball_le_mul_div_rpow_logb_mul`: the growth bound
   `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))` for `0 < r ≤ R`.
 * `TauCeti.IsDoubling.measure_ball_ne_top`: a locally finite doubling measure is finite on balls.
 * `TauCeti.isUnifLocDoublingMeasure_of_isDoubling`: a doubling measure is uniformly locally
   doubling in Mathlib's sense (`IsUnifLocDoublingMeasure`).
+* `TauCeti.IsDoubling.one_le`: a nonzero locally finite doubling measure has `1 ≤ D`.
 * `TauCeti.secondCountableTopology_of_isDoubling`: a space of homogeneous type is second
   countable, by `TauCeti.secondCountableTopology_of_measure_ball_ne_top`.
 * `TauCeti.measure_univ_lt_top_iff_isBounded`: on a space of homogeneous type, `μ(X) < ∞` exactly
@@ -92,6 +95,16 @@ theorem measure_ball_eq_zero_or_top_of_lt_one (hD : IsDoubling μ D) (hD1 : D < 
   rw [mul_one, mul_comm] at hlt
   exact hlt.not_ge ((measure_mono (ball_subset_ball (by linarith))).trans (hD x r))
 
+/-- A doubling measure that is finite on one ball of positive radius is σ-finite. -/
+theorem sigmaFinite_of_measure_ball_ne_top (hD : IsDoubling μ D) {x : X} {r : ℝ} (hr : 0 < r)
+    (h : μ (ball x r) ≠ ∞) : SigmaFinite μ :=
+  ⟨⟨{ set := fun n ↦ ball x (2 ^ n * r)
+      set_mem := fun _ ↦ trivial
+      finite := fun n ↦ (hD.measure_ball_two_pow_mul_le x r n).trans_lt
+        (ENNReal.mul_lt_top (by simp) h.lt_top)
+      spanning := iUnion_eq_univ_iff.2 fun y ↦
+        (pow_unbounded_of_one_lt (dist y x / r) one_lt_two).imp fun _ h ↦ (div_lt_iff₀ hr).1 h }⟩⟩
+
 /-- **Growth bound.** For a doubling measure with constant `D` and `0 < r ≤ R`,
 `μ(B(x, R)) ≤ D (R / r) ^ (log₂ D) μ(B(x, r))`. No finiteness or positivity hypothesis on `μ`
 and no lower bound on `D` is needed. -/
@@ -144,6 +157,16 @@ theorem isUnifLocDoublingMeasure_of_isDoubling (hD : IsDoubling μ D) :
     _ ≤ D ^ 2 * μ (ball x ε) := by
         simpa using hD.measure_ball_two_pow_mul_le x ε 2
     _ ≤ D ^ 2 * μ (closedBall x ε) := by gcongr; exact ball_subset_closedBall
+
+/-- The constant of a nonzero locally finite doubling measure is at least `1`. -/
+theorem IsDoubling.one_le [IsLocallyFiniteMeasure μ] (hD : IsDoubling μ D) (hμ : μ ≠ 0) :
+    1 ≤ D := by
+  refine not_lt.1 fun hD1 ↦ hμ ?_
+  rcases isEmpty_or_nonempty X with _ | ⟨⟨x⟩⟩
+  · exact μ.eq_zero_of_isEmpty
+  rw [← Measure.measure_univ_eq_zero, ← iUnion_ball_nat x]
+  exact measure_iUnion_null fun n ↦
+    (hD.measure_ball_eq_zero_or_top_of_lt_one hD1 x n).resolve_right (hD.measure_ball_ne_top x n)
 
 /-- **Separability.** A space of homogeneous type is second countable. -/
 theorem secondCountableTopology_of_isDoubling [OpensMeasurableSpace X] (hD : IsDoubling μ D)
