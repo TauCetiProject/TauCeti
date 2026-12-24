@@ -129,6 +129,12 @@ its relatives, are `eqToHom` of reflexivity: one call
 eqToHom_refl, Category.id_comp, Category.comp_id]` removes them. -/
 theorem tensorObj_of (m n : ℕ) : (of m ⊗ of n : TLCat R δ) = of (m + n) := rfl
 
+/-- The two orders of a tensor product of objects have the same number of boundary points. This is
+an equality of objects, not a braiding: the transport along it is natural for the tensor product of
+morphisms only after mirroring them, see `TauCeti.TLCat.reflectHom_tensorHom`. -/
+theorem tensorObj_comm (X Y : TLCat R δ) : X ⊗ Y = Y ⊗ X :=
+  TLCat.ext (Nat.add_comm X.as Y.as)
+
 /-- The monoidal unit is `of 0`, by definition. It is not `@[simp]`; see `TLCat.tensorObj_of`. -/
 theorem tensorUnit_eq : 𝟙_ (TLCat R δ) = of 0 := rfl
 

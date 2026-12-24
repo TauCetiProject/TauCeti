@@ -87,13 +87,13 @@ positive coroot is not merely positive but at least `1`, being a positive intege
 * `TauCeti.eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone`: a dominant weight `y` with `-y`
   in the positive root cone is `0`, for a reduced root pairing that need not be a root system.
 * `TauCeti.add_weylVector_mem_openDominantChamber` and
-  `TauCeti.weylVector_mem_openDominantChamber`: over an ordered domain the `ρ`-shift of a dominant
-  weight is strictly dominant, and `ρ` itself is a regular weight. So
+  `TauCeti.weylVector_mem_openDominantChamber`: over a partially ordered domain the `ρ`-shift of a
+  dominant weight is strictly dominant, and `ρ` itself is a regular weight. So
   `TauCeti.coroot'_add_weylVector_pos`: the coroot of every positive root, not only of a simple one,
   is positive on such a shift.
 * `TauCeti.one_le_coroot'_weylVector_of_mem_posRoots` and
-  `TauCeti.coroot'_weylVector_le_neg_one_of_mem_negRoots`: over an ordered domain `⟨ρ, α^∨⟩ ≥ 1`
-  for a positive root and `≤ -1` for a negative one.
+  `TauCeti.coroot'_weylVector_le_neg_one_of_mem_negRoots`: over a partially ordered domain
+  `⟨ρ, α^∨⟩ ≥ 1` for a positive root and `≤ -1` for a negative one.
 
 ## References
 
@@ -530,7 +530,8 @@ end OrderedTwoWeylVector
 
 section Ordered
 
-variable [PartialOrder R] [IsStrictOrderedRing R] [IsDomain R] [Invertible (2 : R)]
+variable [IsDomain R] [PartialOrder R] [IsOrderedAddMonoid R] [ZeroLEOneClass R]
+  [Invertible (2 : R)]
   [P.IsCrystallographic] [P.IsReduced]
 
 /-- **Shifting a dominant weight by `ρ` makes it strictly dominant.** -/

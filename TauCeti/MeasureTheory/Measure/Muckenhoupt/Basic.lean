@@ -6,6 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
+-- `TauCeti.MeasureTheory.Integral.MeanInequalities.Weighted` and
+-- `TauCeti.MeasureTheory.Measure.WithDensity.Restrict` are imported privately: they supply
+-- `AEMeasurable.rpow_lintegral_le_weighted` and `MeasureTheory.withDensity_apply_of_ne_top`,
+-- used only in proofs.
+import TauCeti.MeasureTheory.Integral.MeanInequalities.Weighted
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average
 
@@ -29,6 +35,13 @@ shows that if `w₀, w₁ ∈ A₁` and `1 < p`, then `w₀ * w₁ ^ (1 - p) ∈
 (`MeasureTheory.Measure.muckenhouptApConst_mul_rpow_one_sub_le`,
 `MeasureTheory.Measure.IsMuckenhouptA1.isMuckenhouptAp_mul_rpow_one_sub`), and specializing
 to `w₁ = 1` yields `A₁ ⊆ A_p` with `[w]_{A_p} ≤ [w]_{A₁}`.
+
+Both classes control the average of an arbitrary `g : X → ℝ≥0∞`
+over a ball `B` by a weighted integral:
+`w(B) (⨍⁻_B g dμ)^p ≤ [w]_{A_p} ∫_B g^p w dμ`
+(`MeasureTheory.Measure.IsMuckenhouptAp.measure_mul_rpow_setLAverage_le`) and
+`w(B) (⨍⁻_B g dμ) ≤ [w]_{A₁} ∫_B g w dμ`
+(`MeasureTheory.Measure.IsMuckenhouptA1.measure_mul_setLAverage_le`).
 
 ## References
 
@@ -161,6 +174,33 @@ theorem IsMuckenhouptAp.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptAp p w) (
   rw [← measure_mul_setLAverage w hfin.ne]
   exact ENNReal.mul_lt_top hfin havg
 
+/-- **`A_p` ball-average bound:** for `w ∈ A_p` and every `g : X → ℝ≥0∞`,
+`w(B) (⨍⁻_B g dμ)^p ≤ [w]_{A_p} ∫_B g^p w dμ`. No measurability of `g` is assumed. -/
+theorem IsMuckenhouptAp.measure_mul_rpow_setLAverage_le
+    (hw : μ.IsMuckenhouptAp p w) (g : X → ℝ≥0∞) (x : X) (r : ℝ) :
+    (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, g z ∂μ) ^ p ≤
+      μ.muckenhouptApConst p w * ∫⁻ z in ball x r, g z ^ p * w z ∂μ := by
+  have hfin := (hw.measure_ball_lt_top x r).ne
+  -- The weighted Hölder inequality for the normalised measure of the ball.
+  have hH : (⨍⁻ z in ball x r, g z ∂μ) ^ p ≤ (⨍⁻ z in ball x r, g z ^ p * w z ∂μ) *
+      (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1) := by
+    simp only [laverage_eq']
+    exact (hw.aemeasurable.restrict.smul_measure _).rpow_lintegral_le_weighted
+      (ae_smul_measure (ae_restrict_of_ae <| (hw.ae_pos.and hw.ae_lt_top).mono
+        fun z hz _ ↦ ⟨hz.1.ne', hz.2.ne⟩) _) hw.one_lt
+  -- Rewrite `w(B)` and `∫_B g^p w` through averages and factor out the `A_p` constant.
+  calc (μ.withDensity w) (ball x r) * (⨍⁻ z in ball x r, g z ∂μ) ^ p
+      ≤ (μ (ball x r) * ⨍⁻ z in ball x r, w z ∂μ) * ((⨍⁻ z in ball x r, g z ^ p * w z ∂μ) *
+          (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) := by
+        rw [withDensity_apply_of_ne_top w hfin, measure_mul_setLAverage _ hfin]
+        gcongr
+    _ = ((⨍⁻ z in ball x r, w z ∂μ) * (⨍⁻ z in ball x r, w z ^ (-(p - 1)⁻¹) ∂μ) ^ (p - 1)) *
+          (μ (ball x r) * ⨍⁻ z in ball x r, g z ^ p * w z ∂μ) := by ring
+    _ ≤ μ.muckenhouptApConst p w * ∫⁻ z in ball x r, g z ^ p * w z ∂μ := by
+        rw [measure_mul_setLAverage _ hfin]
+        gcongr
+        exact setLAverage_mul_setLAverage_rpow_le_muckenhouptApConst μ p w x r
+
 /-- The Muckenhoupt `A₁` constant is invariant under a.e. equality of weights. -/
 theorem muckenhouptA1Const_congr_ae (h : w =ᵐ[μ] v) :
     μ.muckenhouptA1Const w = μ.muckenhouptA1Const v := by
@@ -203,6 +243,15 @@ theorem IsMuckenhouptA1.ae_uncenteredMaximalFunction_le (hw : μ.IsMuckenhouptA1
     ∀ᵐ x ∂μ, uncenteredMaximalFunction μ w x ≤ μ.muckenhouptA1Const w * w x :=
   (muckenhouptA1Const_le_iff hw.ae_pos hw.ae_lt_top).1 le_rfl
 
+/-- The classical ball form of the `A₁` condition: if `w ∈ A₁`, then on every open ball `B` the
+average of `w` satisfies `⨍⁻_B w dμ ≤ [w]_{A₁} * w z` for a.e. `z ∈ B`. -/
+theorem IsMuckenhouptA1.ae_restrict_setLAverage_le (hw : μ.IsMuckenhouptA1 w) (x : X) (r : ℝ) :
+    ∀ᵐ z ∂μ.restrict (ball x r), ⨍⁻ y in ball x r, w y ∂μ ≤ μ.muckenhouptA1Const w * w z :=
+  (ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const
+    (hw.aemeasurable.restrict.const_mul _))).2 <|
+      hw.ae_uncenteredMaximalFunction_le.mono fun _ hz hzb ↦
+        (setLAverage_le_uncenteredMaximalFunction μ w hzb).trans hz
+
 /-- Every `A₁` weight has finite integral on every open ball. -/
 theorem IsMuckenhouptA1.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptA1 w) (x : X) (r : ℝ) :
     ∫⁻ z in ball x r, w z ∂μ < ∞ := by
@@ -216,6 +265,26 @@ theorem IsMuckenhouptA1.setLIntegral_ball_lt_top (hw : μ.IsMuckenhouptA1 w) (x 
       ≤ μ (ball x r) * uncenteredMaximalFunction μ w z := by
         simpa using setLIntegral_ball_le_measure_mul_uncenteredMaximalFunction (f := w) hfin.ne hz
     _ < ∞ := ENNReal.mul_lt_top hfin (hMz.trans_lt (ENNReal.mul_lt_top hw.const_lt_top hztop))
+
+/-- **`A₁` ball-average bound:** for `w ∈ A₁` and `g : X → ℝ≥0∞`,
+`w(B) (⨍⁻_B g dμ) ≤ [w]_{A₁} ∫_B g w dμ`. -/
+theorem IsMuckenhouptA1.measure_mul_setLAverage_le
+    (hw : μ.IsMuckenhouptA1 w) (g : X → ℝ≥0∞) (x : X) (r : ℝ) :
+    (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ ≤
+      μ.muckenhouptA1Const w * ∫⁻ z in ball x r, g z * w z ∂μ := by
+  have hfin := (hw.measure_ball_lt_top x r).ne
+  calc (μ.withDensity w) (ball x r) * ⨍⁻ z in ball x r, g z ∂μ
+      = (⨍⁻ z in ball x r, w z ∂μ) * ∫⁻ z in ball x r, g z ∂μ := by
+        rw [withDensity_apply_of_ne_top w hfin, ← measure_mul_setLAverage w hfin,
+          mul_assoc, mul_left_comm, measure_mul_setLAverage g hfin]
+    _ ≤ ∫⁻ z in ball x r, (⨍⁻ y in ball x r, w y ∂μ) * g z ∂μ := lintegral_const_mul_le _ _
+    _ ≤ ∫⁻ z in ball x r, μ.muckenhouptA1Const w * (g z * w z) ∂μ := by
+        refine lintegral_mono_ae ((hw.ae_restrict_setLAverage_le x r).mono fun z hz ↦ ?_)
+        calc (⨍⁻ y in ball x r, w y ∂μ) * g z
+            ≤ (μ.muckenhouptA1Const w * w z) * g z := by gcongr
+          _ = μ.muckenhouptA1Const w * (g z * w z) := by ring
+    _ = μ.muckenhouptA1Const w * ∫⁻ z in ball x r, g z * w z ∂μ :=
+        lintegral_const_mul' _ _ hw.const_lt_top.ne
 
 /-- A positive finite constant is an `A_p` weight for any measure finite on open balls. -/
 theorem isMuckenhouptAp_const {c : ℝ≥0∞} (hp : 1 < p) (hc0 : 0 < c) (hctop : c < ∞)
@@ -268,11 +337,7 @@ theorem IsMuckenhouptA1.setLAverage_mul_rpow_le_ball (hv : μ.IsMuckenhouptA1 v)
   rcases eq_or_ne (μ (ball x r)) 0 with h0 | h0
   · simp [restrict_eq_zero.2 h0]
   set a := ⨍⁻ z in ball x r, v z ∂μ; set C := μ.muckenhouptA1Const v
-  have hB : ∀ᵐ z ∂(μ.restrict (ball x r)), a ≤ C * v z := by
-    refine (ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const
-      (aemeasurable_const.mul hv.aemeasurable.restrict))).2 ?_
-    filter_upwards [hv.ae_uncenteredMaximalFunction_le] with z hMz hz
-    exact (setLAverage_le_uncenteredMaximalFunction μ v hz).trans hMz
+  have hB : ∀ᵐ z ∂(μ.restrict (ball x r)), a ≤ C * v z := hv.ae_restrict_setLAverage_le x r
   have hC0 : C ≠ 0 := by
     have : (ae (μ.restrict (ball x r))).NeBot := ae_neBot.2 (by simp [h0])
     obtain ⟨z, hz⟩ := hB.exists; intro hCz; rw [hCz, zero_mul] at hz
