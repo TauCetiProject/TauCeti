@@ -154,11 +154,8 @@ theorem exists_observableCore_coordChange_eq_coordinateRepresentation [PathConne
       (observableCore hp rho ell F hF).coordChange e e' x v =
         observableQuotientCoordinateRepresentation rho ell F hF
           ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ v := by
-  obtain ⟨γ, hγ⟩ := hp.fundamentalGroupToMulOpposite_surjective
-    τ (MulOpposite.op (hp.deckChange e e' x)⁻¹)
-  have hγ' := congrArg MulOpposite.unop hγ
-  refine ⟨γ, fun v ↦ ?_⟩
-  rw [observableCore_coordChange_apply, hγ', MulOpposite.unop_op, inv_inv]
+  obtain ⟨γ, hγ⟩ := hp.exists_deckChange_eq_inv_unop_fundamentalGroupToMulOpposite e e' x τ
+  exact ⟨γ, fun v ↦ by rw [observableCore_coordChange_apply, hγ]⟩
 
 end ObservableCore
 
@@ -172,7 +169,14 @@ theorem endpointGerm_loop_compTendsto
       (hp.continuous.tendsto' _ _ τ.property) =
       componentGermMap (τ : E) F
         (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) := by
-  rw [endpointGerm_loop hp rho F hF τ ell γ, localGerm_compTendsto, componentGermMap_apply]
+  have hdual :
+      (fun z ↦ ell (F ((hp.fundamentalGroupToMulOpposite τ γ).unop • z))) =
+        fun z ↦ (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) (F z) := by
+    funext z
+    rw [hF]
+    simp [Representation.dual_apply, Module.Dual.transpose_apply]
+  rw [hp.endpointGerm_loop τ (fun z ↦ ell (F z)) γ, hdual, localGerm_compTendsto,
+    componentGermMap_apply]
 
 /-- Pulling back the endpoint germ of a based loop gives an element of the cyclic germ range. -/
 theorem endpointGerm_loop_compTendsto_mem_cyclicGermRange

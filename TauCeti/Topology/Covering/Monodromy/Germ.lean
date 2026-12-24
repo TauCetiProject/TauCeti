@@ -8,15 +8,14 @@ module
 public import TauCeti.Topology.Covering.DeckChange
 public import TauCeti.Topology.Homotopy.Lifting.Basic
 public import TauCeti.Topology.IsLocalHomeomorph.Germ
-public import Mathlib.RepresentationTheory.Basic
 
 /-!
 # Chart representatives and endpoint germs of covering maps
 
 A local inverse gives a chart representative of a function on the total space. Monodromy
 and path lifting select the chart at a path endpoint or at a point along the path. For a
-quotient covering, deck translation transforms the scalar representatives of an equivariant
-function by the inverse dual action.
+quotient covering, translating the chosen lift by a deck element precomposes the function
+with the action of that element.
 -/
 
 public section
@@ -197,15 +196,10 @@ section QuotientCovering
 variable {E B G : Type*} [TopologicalSpace E] [TopologicalSpace B] [Group G] [MulAction G E]
   {p : E → B} (hp : IsQuotientCoveringMap p G)
 
-/-- Changing the chosen lift by `g` changes the quotient-chart scalar germ by the
-contragredient action of `g⁻¹`. The equality of representatives holds near `p τ₀`. -/
-theorem localComponent_smul_eventuallyEq
-    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
-    (rho : Representation k G V) (F : E → V)
-    (hF : ∀ g z, F (g • z) = rho g (F z))
-    (τ₀ : E) (ell : Module.Dual k V) (g : G) :
-    localComponent hp.isLocalHomeomorph (g • τ₀) (fun z ↦ ell (F z)) =ᶠ[𝓝 (p τ₀)]
-      localComponent hp.isLocalHomeomorph τ₀ (fun z ↦ (rho.dual g⁻¹ ell) (F z)) := by
+/-- Near `p τ₀`, choosing the lift `g • τ₀` precomposes the function with the action of `g`. -/
+theorem localComponent_smul_eventuallyEq {α : Type*} (τ₀ : E) (f : E → α) (g : G) :
+    localComponent hp.isLocalHomeomorph (g • τ₀) f =ᶠ[𝓝 (p τ₀)]
+      localComponent hp.isLocalHomeomorph τ₀ (fun z ↦ f (g • z)) := by
   have hτ : p τ₀ ∈
       (hp.isLocalHomeomorph.localInverseAt τ₀).source :=
     hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
@@ -222,22 +216,14 @@ theorem localComponent_smul_eventuallyEq
   have hlift := hp.deckChange_smul_localInverseAt ⟨hy, hy'⟩
   rw [hp.deckChange_self_smul] at hdeck
   rw [hdeck] at hlift
-  rw [localComponent_apply, localComponent_apply, ← hlift, hF]
-  simp [Representation.dual_apply, Module.Dual.transpose_apply]
+  rw [localComponent_apply, localComponent_apply, ← hlift]
 
-/-- Moving the initial lift by `g` moves the monodromy endpoint by the same deck element, so near
-`y` the endpoint chart component for `ell` at the translated lift equals the one for
-`rho.dual g⁻¹ ell` at the original lift. -/
-theorem endpointComponent_toPermFiber_eventuallyEq
-    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
-    (rho : Representation k G V) (F : E → V)
-    (hF : ∀ g z, F (g • z) = rho g (F z))
-    {x y : B} (γ : Path.Homotopic.Quotient x y)
-    (τ : p ⁻¹' {x})
-    (ell : Module.Dual k V) (g : G) :
-    endpointComponent hp.isCoveringMap γ
-        (hp.toPermFiber x g τ) (fun z ↦ ell (F z)) =ᶠ[𝓝 y]
-      endpointComponent hp.isCoveringMap γ τ (fun z ↦ (rho.dual g⁻¹ ell) (F z)) := by
+/-- Translating the initial lift by `g` precomposes the endpoint component near `y`
+with the action of `g` on the total space. -/
+theorem endpointComponent_toPermFiber_eventuallyEq {α : Type*}
+    {x y : B} (γ : Path.Homotopic.Quotient x y) (τ : p ⁻¹' {x}) (f : E → α) (g : G) :
+    endpointComponent hp.isCoveringMap γ (hp.toPermFiber x g τ) f =ᶠ[𝓝 y]
+      endpointComponent hp.isCoveringMap γ τ (fun z ↦ f (g • z)) := by
   have hend :
       (hp.isCoveringMap.monodromy γ
           (hp.toPermFiber x g τ) : E) =
@@ -248,34 +234,24 @@ theorem endpointComponent_toPermFiber_eventuallyEq
   have hpoint : p (hp.isCoveringMap.monodromy γ τ : E) = y :=
     (hp.isCoveringMap.monodromy γ τ).property
   simpa only [hpoint] using
-    localComponent_smul_eventuallyEq hp rho F hF
-      (hp.isCoveringMap.monodromy γ τ : E) ell g
+    hp.localComponent_smul_eventuallyEq (hp.isCoveringMap.monodromy γ τ : E) f g
 
-/-- Changing the initial lift transforms the endpoint germ by the contragredient action. -/
-theorem endpointGerm_toPermFiber
-    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
-    (rho : Representation k G V) (F : E → V)
-    (hF : ∀ g x, F (g • x) = rho g (F x))
-    {x y : B} (γ : Path.Homotopic.Quotient x y)
-    (τ : p ⁻¹' {x}) (ell : Module.Dual k V) (g : G) :
-    endpointGerm hp.isCoveringMap γ (hp.toPermFiber x g τ) (fun z ↦ ell (F z)) =
-      endpointGerm hp.isCoveringMap γ τ (fun z ↦ (rho.dual g⁻¹ ell) (F z)) := by
+/-- Translating the initial lift precomposes the function representing the endpoint germ
+with the corresponding deck action. -/
+theorem endpointGerm_toPermFiber {α : Type*}
+    {x y : B} (γ : Path.Homotopic.Quotient x y) (τ : p ⁻¹' {x}) (f : E → α) (g : G) :
+    endpointGerm hp.isCoveringMap γ (hp.toPermFiber x g τ) f =
+      endpointGerm hp.isCoveringMap γ τ (fun z ↦ f (g • z)) := by
   rw [endpointGerm_def, endpointGerm_def]
-  exact Filter.Germ.coe_eq.mpr (endpointComponent_toPermFiber_eventuallyEq hp rho F hF γ τ ell g)
+  exact Filter.Germ.coe_eq.mpr (hp.endpointComponent_toPermFiber_eventuallyEq γ τ f g)
 
-/-- The endpoint representative around a loop agrees locally with the representative indexed
-by the contragredient action of the inverse detected deck element.  This fixes both the
-left-action convention upstairs and the opposite multiplication convention on loops. -/
-theorem endpointComponent_loop_eventuallyEq
-    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
-    (rho : Representation k G V) (F : E → V)
-    (hF : ∀ g z, F (g • z) = rho g (F z))
-    {y : B}
-    (τ : p ⁻¹' {y})
-    (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
-    endpointComponent hp.isCoveringMap γ.asHom τ (fun z ↦ ell (F z)) =ᶠ[𝓝 y]
+/-- The endpoint component after a loop agrees near the basepoint with the initial-chart
+component of the function precomposed by the deck action detected by the loop. -/
+theorem endpointComponent_loop_eventuallyEq {α : Type*}
+    {y : B} (τ : p ⁻¹' {y}) (f : E → α) (γ : FundamentalGroup B y) :
+    endpointComponent hp.isCoveringMap γ.asHom τ f =ᶠ[𝓝 y]
       localComponent hp.isLocalHomeomorph τ
-        (fun z ↦ (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) (F z)) := by
+        (fun z ↦ f ((hp.fundamentalGroupToMulOpposite τ γ).unop • z)) := by
   have hend : (hp.isCoveringMap.monodromy γ.asHom τ : E) =
       (hp.fundamentalGroupToMulOpposite τ γ).unop • (τ : E) := by
     exact (hp.unop_fundamentalGroupToMulOpposite_smul (e := τ) (γ := γ)).symm
@@ -283,20 +259,17 @@ theorem endpointComponent_loop_eventuallyEq
   rw [hend]
   have hpoint : p (τ : E) = y := τ.property
   simpa only [hpoint] using
-    localComponent_smul_eventuallyEq hp rho F hF (τ : E) ell
-      ((hp.fundamentalGroupToMulOpposite τ γ).unop)
+    hp.localComponent_smul_eventuallyEq (τ : E) f (hp.fundamentalGroupToMulOpposite τ γ).unop
 
-/-- After a based loop, the endpoint germ is the initial-chart germ of the dual translate. -/
-theorem endpointGerm_loop
-    {k V : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V]
-    (rho : Representation k G V) (F : E → V)
-    (hF : ∀ g x, F (g • x) = rho g (F x))
-    {y : B} (τ : p ⁻¹' {y}) (ell : Module.Dual k V) (γ : FundamentalGroup B y) :
-    endpointGerm hp.isCoveringMap γ.asHom τ (fun z ↦ ell (F z)) =
+/-- The endpoint germ after a loop is the initial-chart germ of the function precomposed
+by the corresponding deck action. -/
+theorem endpointGerm_loop {α : Type*}
+    {y : B} (τ : p ⁻¹' {y}) (f : E → α) (γ : FundamentalGroup B y) :
+    endpointGerm hp.isCoveringMap γ.asHom τ f =
       localGerm hp.isLocalHomeomorph τ
-        (fun z ↦ (rho.dual ((hp.fundamentalGroupToMulOpposite τ γ).unop)⁻¹ ell) (F z)) := by
+        (fun z ↦ f ((hp.fundamentalGroupToMulOpposite τ γ).unop • z)) := by
   rw [endpointGerm_def, localGerm_def]
-  exact Filter.Germ.coe_eq.mpr (endpointComponent_loop_eventuallyEq hp rho F hF τ ell γ)
+  exact Filter.Germ.coe_eq.mpr (hp.endpointComponent_loop_eventuallyEq τ f γ)
 
 end QuotientCovering
 
