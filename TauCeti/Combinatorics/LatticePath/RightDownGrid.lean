@@ -52,6 +52,10 @@ the east steps of the reflected path, `Quiver.Path.eastHeight`.
   §2.7, (2.35) and (2.36).
 * C. Krattenthaler, *Lattice path enumeration*, in *Handbook of Enumerative Combinatorics*, CRC
   Press (2015), §10.13.
+* C. Defant, *EnumerativeCombinatorics* (AxiomMath, Apache-2.0), commit `21382f1`,
+  `EnumerativeCombinatorics/LatticePath/RightDownPath.lean`: a prior formalization of the
+  right-down grid, its reflection and its path generating function, with paths as sequences of
+  points rather than quiver paths.
 -/
 
 public section
@@ -150,6 +154,20 @@ it by one. -/
 def level (u : RightDownGrid) : ℤ :=
   u.x - u.y
 
+/-- The reflection keeps the horizontal coordinate. -/
+@[simp]
+theorem reflect_fst (u : RightDownGrid) : u.reflect.1 = u.x :=
+  (rfl)
+
+/-- The reflection negates the height. -/
+@[simp]
+theorem reflect_snd (u : RightDownGrid) : u.reflect.2 = -u.y :=
+  (rfl)
+
+/-- The level of a point is its horizontal coordinate minus its height. -/
+theorem level_eq_sub (u : RightDownGrid) : u.level = (u.x : ℤ) - u.y :=
+  (rfl)
+
 /-- The reflection `(x, y) ↦ (x, -y)` as a prefunctor into the north-east lattice quiver: a right
 step becomes an east step and a down step a north step. -/
 def toLatticeQuiver : RightDownGrid ⥤q LatticeQuiver where
@@ -173,7 +191,7 @@ theorem equivProd_toLatticeQuiver_obj (u : RightDownGrid) :
   simp [reflect]
 
 /-- The level of a point is the sum of the coordinates of its image in the lattice quiver. -/
-theorem level_eq_x_add_y (u : RightDownGrid) :
+theorem level_eq_toLatticeQuiver_obj_x_add_y (u : RightDownGrid) :
     u.level = (toLatticeQuiver.obj u).x + (toLatticeQuiver.obj u).y := by
   simp [level, sub_eq_add_neg]
 
@@ -261,8 +279,8 @@ theorem exists_equiv_latticePath (u v : RightDownGrid) :
         p.start = u.reflect ∧ p.finish = v.reflect},
       ∀ (P : Path u v) (z : RightDownGrid),
         z ∈ P.vertices ↔ ∃ i, (e P).val.vertex i = z.reflect := by
-  rw [level_eq_x_add_y, level_eq_x_add_y, ← equivProd_toLatticeQuiver_obj u,
-    ← equivProd_toLatticeQuiver_obj v]
+  rw [level_eq_toLatticeQuiver_obj_x_add_y, level_eq_toLatticeQuiver_obj_x_add_y,
+    ← equivProd_toLatticeQuiver_obj u, ← equivProd_toLatticeQuiver_obj v]
   refine ⟨(pathEquivLatticeQuiver u v).trans (pathEquivLatticePath _ _), fun P z ↦ ?_⟩
   rw [Equiv.trans_apply, coe_pathEquivLatticePath_apply, pathEquivLatticeQuiver_apply,
     mem_vertices_iff_mem_vertices_mapPath, Path.mem_vertices_iff_exists_toLatticePath_vertex,
@@ -297,6 +315,11 @@ noncomputable def stepWeight (R : Type*) [CommSemiring R] {u v : RightDownGrid} 
 section stepWeight
 
 variable (R : Type*) [CommSemiring R]
+
+/-- The weight of a step `u ⟶ v` is `X u.y` if it is a right step, and `1` otherwise. -/
+theorem stepWeight_eq_ite {u v : RightDownGrid} (e : u ⟶ v) :
+    stepWeight R e = if v.x = u.x + 1 then X u.y else 1 :=
+  (rfl)
 
 /-- A right step at height `j` has weight `X j`. -/
 @[simp]
