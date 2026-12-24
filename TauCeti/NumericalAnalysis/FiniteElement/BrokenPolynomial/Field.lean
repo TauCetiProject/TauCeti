@@ -8,7 +8,6 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Lp
 public import TauCeti.MeasureTheory.Function.Lp.PiLp
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
-import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Broken polynomial fields in L²
@@ -87,14 +86,12 @@ squares of its components, with no contribution from shared facets. -/
 theorem norm_brokenPolyFieldToL2_sq (v : Fin M.numCells → ι → P) :
     ‖M.brokenPolyFieldToL2 v‖ ^ 2 = ∑ i, ∫ x in (M.cell i).closedInterior,
       ∑ l, (polynomialEvalₗ (Fin d) (v i l) x) ^ 2 := by
-  have hm := Lp.memLp (M.brokenPolyFieldToL2 v)
-  have hint := (memLp_two_iff_integrable_sq_norm hm.aestronglyMeasurable).mp hm
-  rw [← Lp.integral_norm_sq_eq_norm_sq]
-  simp only [M.restrict_domainOpens, M.restrict_domain] at hint ⊢
-  rw [integral_sum_measure hint, tsum_fintype]
-  refine Finset.sum_congr rfl fun i _ ↦ integral_congr_ae ?_
-  filter_upwards [M.coeFn_brokenPolyFieldToL2 v i] with x hx
-  simp [PiLp.norm_sq_eq_of_L2, hx]
+  rw [← (coords).norm_map, PiLp.norm_sq_eq_of_L2]
+  simp only [piLpEquiv_brokenPolyFieldToL2, norm_brokenPolyToLp_sq]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ Eq.symm (integral_finsetSum _ fun l _ ↦ ?_)
+  exact ((v i l).contDiff_polynomialEvalₗ (n := 0)).continuous.pow 2
+    |>.continuousOn.integrableOn_compact (M.cell i).isCompact_closedInterior
 
 /-- The squared graph norm of a polynomial field, computed with its formal divergence.
 On the global Raviart–Thomas space this is the norm used in the mixed flux problem. -/
@@ -104,13 +101,10 @@ theorem norm_brokenPolyFieldToL2_sq_add_norm_polyDivergence_sq
       ∑ i, ∫ x in (M.cell i).closedInterior,
         ((∑ l, (polynomialEvalₗ (Fin d) (v i l) x) ^ 2) +
           (polynomialEvalₗ (Fin d) (polyDivergence (v i)) x) ^ 2) := by
-  have h := M.coeFn_brokenPolyToLp 2 (fun i ↦ polyDivergence (v i))
-  rw [M.norm_brokenPolyFieldToL2_sq, ← real_inner_self_eq_norm_sq,
-    M.inner_eq_sum_setIntegral_mul h h, ← Finset.sum_add_distrib]
+  rw [M.norm_brokenPolyFieldToL2_sq, M.norm_brokenPolyToLp_sq, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hc (p : P) : Continuous fun x ↦ (polynomialEvalₗ (Fin d) p x) ^ 2 :=
     (p.contDiff_polynomialEvalₗ (n := 0)).continuous.pow 2
-  simp only [← sq]
   exact (integral_add
     ((continuous_finsetSum _ fun l _ ↦ hc (v i l)).continuousOn.integrableOn_compact
       (M.cell i).isCompact_closedInterior)

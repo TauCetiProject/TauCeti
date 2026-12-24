@@ -144,24 +144,43 @@ theorem exists_commutingProjection_of_mul_norm_le (T : V →L[ℝ] V) (U : W →
       LinearMap.IsProj (M.rtFamiliesL2 k) J ∧ LinearMap.IsProj (M.brokenPolyLp 2 k) Jb ∧
       ‖J‖ ≤ ‖T‖ / a ∧ ‖Jb‖ ≤ ‖U‖ / b ∧
       ∀ u g, (J u, Jb g) ∈ M.rtDivergenceGraph k ↔ (T u, U g) ∈ M.rtDivergenceGraph k := by
-  obtain ⟨J, hJ, hnJ, hf⟩ := T.exists_isProj_of_mul_norm_le hT ha hlT
-  obtain ⟨Jb, hJb, hnJb, hfb⟩ := U.exists_isProj_of_mul_norm_le hU hb hlU
-  refine ⟨J, Jb, hJ, hJb, hnJ, hnJb, fun u g ↦ ?_⟩
-  have he : T (J u) = T u := (hf _ _).mp (hJ.map_id _ (hJ.map_mem u))
-  have heb : U (Jb g) = U g := (hfb _ _).mp (hJb.map_id _ (hJb.map_mem g))
-  constructor
-  · intro h
-    rw [← he, ← heb]
-    exact hcomm _ _ h
-  intro h
-  -- The projected flux has a discrete divergence q. Its image under U is U g,
-  -- because both are divergences of the same approximating flux T u.
-  obtain ⟨q, hq⟩ := M.exists_mem_rtDivergenceGraph_iff.mpr (hJ.map_mem u)
-  have ht := hcomm _ _ hq
-  rw [he] at ht
-  have hqg := (hfb q g).mpr (M.eq_of_mem_rtDivergenceGraph ht h)
-  rw [hJb.map_id _ (M.rtDivergenceGraph_le_prod k hq).2] at hqg
-  rwa [← hqg]
+  apply T.exists_commutingProjection_of_mul_norm_le U hT hU ha hb hlT hlU _
+    (fun _ _ _ ↦ M.eq_of_mem_rtDivergenceGraph) hcomm
+  intro u hu
+  obtain ⟨g, hg⟩ := M.exists_mem_rtDivergenceGraph_iff.mpr hu
+  exact ⟨g, (M.rtDivergenceGraph_le_prod k hg).2, hg⟩
+
+/-- Normalize a discrete lift of a broken pressure to obtain a conforming test with
+graph norm at most `‖q‖` and formal divergence `β q`, where `β = 1 / √(1 + C²)`. -/
+theorem raviartThomas_infSup_of_discreteLift {u : V} {q : Fin M.numCells → P}
+    (hu : (u, M.brokenPolyToLp 2 q) ∈ M.rtDivergenceGraph k)
+    {C : ℝ} (hC : ‖u‖ ≤ C * ‖M.brokenPolyToLp 2 q‖) :
+    let β := (Real.sqrt (1 + C ^ 2))⁻¹
+    ∃ v ∈ M.rtFamilies k, (fun i ↦ polyDivergence (v i)) = β • q ∧
+      (∑ i, ∫ x in (M.cell i).closedInterior,
+        ((∑ l, (polynomialEvalₗ (Fin d) (v i l) x) ^ 2) +
+          (polynomialEvalₗ (Fin d) (polyDivergence (v i)) x) ^ 2)) ≤
+        ∑ i, ∫ x in (M.cell i).closedInterior, (polynomialEvalₗ (Fin d) (q i) x) ^ 2 ∧
+      β * (∑ i, ∫ x in (M.cell i).closedInterior, (polynomialEvalₗ (Fin d) (q i) x) ^ 2) =
+        ∑ i, ∫ x in (M.cell i).closedInterior,
+          polynomialEvalₗ (Fin d) (polyDivergence (v i)) x * polynomialEvalₗ (Fin d) (q i) x := by
+  intro β
+  obtain ⟨v, hv, he, hd⟩ := M.mem_rtDivergenceGraph_iff.mp
+    ((M.rtDivergenceGraph k).smul_mem β hu)
+  dsimp only at he hd
+  rw [← map_smul] at hd
+  have hdiv := M.brokenPolyToLp_injective 2 hd
+  refine ⟨v, hv, hdiv, ?_, ?_⟩
+  · rw [← M.norm_brokenPolyFieldToL2_sq_add_norm_polyDivergence_sq, he, hd,
+      map_smul, norm_smul, norm_smul]
+    rw [← M.norm_brokenPolyToLp_sq, mul_pow, mul_pow, ← mul_add]
+    have hs : ‖β‖ ^ 2 = (1 + C ^ 2)⁻¹ := by
+      rw [Real.norm_eq_abs, sq_abs, inv_pow, Real.sq_sqrt (by positivity)]
+    rw [hs, inv_mul_le_iff₀ (by positivity : 0 < 1 + C ^ 2)]
+    nlinarith [pow_le_pow_left₀ (norm_nonneg _) hC 2]
+  · rw [← M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2
+      (fun i ↦ polyDivergence (v i))) (M.coeFn_brokenPolyToLp 2 q), hd, map_smul,
+      real_inner_smul_left, real_inner_self_eq_norm_sq, M.norm_brokenPolyToLp_sq]
 
 /-- **Discrete inf-sup test from a commuting projection.** Let `τ` lift the broken
 pressure `q` through weak divergence, with projected norm at most `C ‖q‖`. If the
@@ -188,30 +207,8 @@ theorem raviartThomas_infSup_of_commutingProjection
       β * (∑ i, ∫ x in (M.cell i).closedInterior, (polynomialEvalₗ (Fin d) (q i) x) ^ 2) =
         ∑ i, ∫ x in (M.cell i).closedInterior,
           polynomialEvalₗ (Fin d) (polyDivergence (v i)) x * polynomialEvalₗ (Fin d) (q i) x := by
-  intro β
   have hg := hcomm _ _ hτ
   rw [hfix _ (M.brokenPolyToLp_mem_brokenPolyLp.mpr hq)] at hg
-  obtain ⟨v, hv, he, hd⟩ := M.mem_rtDivergenceGraph_iff.mp
-    ((M.rtDivergenceGraph k).smul_mem β hg)
-  dsimp only at he hd
-  rw [← map_smul] at hd
-  have hdiv := M.brokenPolyToLp_injective 2 hd
-  refine ⟨v, hv, hdiv, ?_, ?_⟩
-  · rw [← M.norm_brokenPolyFieldToL2_sq_add_norm_polyDivergence_sq, he, hd,
-      map_smul, norm_smul, norm_smul]
-    have h := M.coeFn_brokenPolyToLp 2 q
-    have hn := M.inner_eq_sum_setIntegral_mul h h
-    rw [real_inner_self_eq_norm_sq] at hn
-    simp only [← sq] at hn
-    rw [← hn, mul_pow, mul_pow, ← mul_add]
-    have hs : ‖β‖ ^ 2 = (1 + C ^ 2)⁻¹ := by
-      rw [Real.norm_eq_abs, sq_abs, inv_pow, Real.sq_sqrt (by positivity)]
-    rw [hs, inv_mul_le_iff₀ (by positivity : 0 < 1 + C ^ 2)]
-    nlinarith [pow_le_pow_left₀ (norm_nonneg _) hC 2]
-  · have h := M.coeFn_brokenPolyToLp 2 q
-    rw [← M.inner_eq_sum_setIntegral_mul (M.coeFn_brokenPolyToLp 2
-      (fun i ↦ polyDivergence (v i))) h, hd, map_smul, real_inner_smul_left,
-      M.inner_eq_sum_setIntegral_mul h h]
-    simp only [sq]
+  exact M.raviartThomas_infSup_of_discreteLift hg hC
 
 end TauCeti.SimplicialMesh
