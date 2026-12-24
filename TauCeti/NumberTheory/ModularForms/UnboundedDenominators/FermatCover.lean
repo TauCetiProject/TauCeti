@@ -17,15 +17,19 @@ the Kummer coordinate `TauCeti.ModularForm.modularLambdaKummerCoordinate n`, and
 `v = (1 - 16 x) ^ (1 / n)`, the series `TauCeti.ModularForm.oneSubModularLambdaRoot n` in
 `q = exp (π i τ)`, where `x = λ / 16`.
 
-This file proves that each branch has bounded denominators exactly when `n ∣ 8`
+This file proves that the branch `v` and the Kummer coordinate `x_n` each have bounded
+denominators exactly when `n ∣ 8`
 (`TauCeti.ModularForm.hasBoundedDenominators_oneSubModularLambdaRoot_iff`,
 `TauCeti.ModularForm.hasBoundedDenominators_modularLambdaKummerCoordinate_iff`), the same
-exponents `1, 2, 4, 8` for both. Calegari, Dimitrov and Tang observe that these are exactly the
-`n` for which the Fermat cover corresponds to a congruence subgroup, in accordance with their
-unbounded denominators theorem; this file proves the statement about denominators only.
+exponents `1, 2, 4, 8` for both. The statement is about `x_n = 16 ^ (-1 / n) u`, not about `u`
+itself: `u` agrees with `x_n` up to the constant factor `16 ^ (1 / n)`, which is irrational unless
+`n ∣ 4`, so for `n = 8` the coefficients of `u = √2 x_8` are not even rational. Calegari, Dimitrov
+and Tang observe that `1, 2, 4, 8` are exactly the `n` for which the Fermat cover corresponds to a
+congruence subgroup, in accordance with their unbounded denominators theorem; this file proves
+the statement about denominators only.
 
-In both cases a power of the branch is integral, so by the root property of bounded denominators
-(`HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map`) the branch has
+In both cases a power of the series is integral, so by the root property of bounded denominators
+(`HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map`) the series has
 bounded denominators exactly when it is integral, which happens exactly when `n ∣ 8`
 (`TauCeti.ModularForm.forall_coeff_oneSubModularLambdaRoot_mem_range_iff`,
 `TauCeti.ModularForm.forall_coeff_modularLambdaKummerCoordinate_mem_range_iff`).
@@ -58,9 +62,11 @@ theorem hasBoundedDenominators_oneSubModularLambdaRoot_iff (n : ℕ) [NeZero n] 
   rw [HahnSeries.hasBoundedDenominators_ofPowerSeries_iff_of_pow_eq_map (NeZero.ne n)
     (oneSubModularLambdaRoot_pow n), forall_coeff_oneSubModularLambdaRoot_mem_range_iff]
 
-/-- **Bounded denominators of the branch `u`**: for `n ≥ 1`, the Kummer coordinate `x_n`, with
-`x_n(t) ^ n = x(t ^ n)`, has bounded denominators exactly when `n ∣ 8`. Since `x_n ^ n` is
-integral, bounded denominators force `x_n` to be integral. -/
+/-- **Bounded denominators of the Kummer coordinate `x_n`**: for `n ≥ 1`, the Kummer coordinate
+`x_n`, with `x_n(t) ^ n = x(t ^ n)`, has bounded denominators exactly when `n ∣ 8`. Since `x_n ^ n`
+is integral, bounded denominators force `x_n` to be integral. The branch `u = 16 ^ (1 / n) x_n` of
+the Fermat cover is `x_n` up to the constant factor `16 ^ (1 / n)`, which is irrational unless
+`n ∣ 4`; this theorem is about `x_n`. -/
 theorem hasBoundedDenominators_modularLambdaKummerCoordinate_iff (n : ℕ) [NeZero n] :
     (HahnSeries.ofPowerSeries ℤ ℚ (modularLambdaKummerCoordinate n)).HasBoundedDenominators ℤ ↔
       n ∣ 8 := by

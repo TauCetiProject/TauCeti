@@ -35,7 +35,7 @@ of `q²` in `v` is `128 / n²` (`TauCeti.ModularForm.coeff_two_oneSubModularLamb
 only when `n ∣ 8`. Conversely `1 - 16 x = 1 + 2⁴ (-x)` has the integral binomial eighth root
 (`PowerSeries.coeff_binomialPow_inv_pow_mem`), and for `n ∣ 8` the branch `v` is a power of it.
 For instance `v = 1 - 8 q + 32 q² + ⋯` for `n = 2`, while for `n = 16` the coefficient of `q²` is
-`1/2`. Whether these branches have bounded denominators is decided in
+`1/2`. Whether `v` and `x_n` have bounded denominators is decided in
 `TauCeti.NumberTheory.ModularForms.UnboundedDenominators.FermatCover`.
 
 ## Main definitions
