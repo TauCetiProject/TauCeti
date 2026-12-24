@@ -14,10 +14,11 @@ import Mathlib.Tactic.IntervalCases
 
 For symmetric weights with nonnegative diagonal, every single-unit update that changes a
 configuration strictly lowers the energy (`Matrix.IsSymm.hopfieldEnergy_asyncUpdate_lt`), so
-the configurations met just after the changes along a schedule are pairwise distinct. On `n`
-units there are `2 ^ n` configurations, hence at most `2 ^ n - 1` changes. The networks below
-show how many changes actually occur on one, two and three units. Recall that the spin of a unit
-is `1` when its bit is `false` and `-1` when it is `true`, and that units are numbered from `0`.
+the initial configuration and those met just after the changes along a schedule are pairwise
+distinct: `m` changes give `m + 1` distinct configurations among the `2 ^ n` configurations on
+`n` units, hence at most `2 ^ n - 1` changes. The networks below attain this bound on one and two
+units, and make `2 ^ 3 - 2 = 6` changes on three units. Recall that the spin of a unit is `1`
+when its bit is `false` and `-1` when it is `true`, and that units are numbered from `0`.
 
 * *One unit.* With zero weight and threshold `1`, updating the unit at spin `-1` flips it, and
   the energy falls from `1` to `-1`: one change, the bound `2 ^ 1 - 1`.
@@ -27,7 +28,8 @@ is `1` when its bit is `false` and `-1` when it is `true`, and that units are nu
   four configurations, and three is the bound `2 ^ 2 - 1`.
 * *Three units.* With all off-diagonal weights `-1`, zero diagonal and thresholds `(-3, -1, 1)`,
   the schedule `2, 1, 0, 1, 2, 1` from spins `(1, 1, 1)` changes the configuration six times,
-  with energies `6, 4, 2, 0, -2, -4, -6`. Six is `2 ^ 3 - 2`, one less than the bound.
+  with energies `6, 4, 2, 0, -2, -4, -6`. Six is `2 ^ 3 - 2`, one less than the bound; this
+  file does not prove that seven changes are impossible on three units.
 
 Each trajectory is written with `List.scanl`, which lists the configuration before the first
 update and after each update of the schedule. The theorems
