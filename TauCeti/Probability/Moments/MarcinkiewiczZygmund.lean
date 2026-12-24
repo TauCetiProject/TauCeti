@@ -279,8 +279,7 @@ theorem integral_norm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace Ω
   set Y : Ω → E := fun b ↦ Z b - c
   have hY : MemLp Y (2 * m) ν := hZ.sub (memLp_const c)
   have hYmean : ∫ b, Y b ∂ν = 0 := by
-    have hZint := hZ.integrable (by exact_mod_cast (show 1 ≤ 2 * m by omega))
-    simp [Y, integral_sub hZint (integrable_const c), c]
+    simpa only [Y, c, average_eq_integral] using integral_sub_average ν Z
   have hnorm (a : Fin k → Ω) :
       ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m) =
         ((k : ℝ) ^ (2 * m))⁻¹ * ‖∑ i : Fin k, Y (a i)‖ ^ (2 * m) := by

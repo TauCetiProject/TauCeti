@@ -629,13 +629,25 @@ theorem measurePreserving_inv_mul_right [MeasurableInv G] (μ : Measure G) [μ.I
     [μ.IsInvInvariant] (x : G) : MeasurePreserving (fun a : G ↦ a⁻¹ * x) μ μ := by
   simpa only [mul_inv_rev, inv_inv] using μ.measurePreserving_mul_right_inv x⁻¹
 
+end LeftInvariant
+
+section MulLeftInvariant
+
+variable {G : Type*} [Mul G] [MeasurableSpace G] [MeasurableMul G]
+
 /-- For a left-invariant measure `μ` and a nonempty set `S`, `μ A ≤ μ (S * A)`. -/
 @[to_additive /-- For a left-addition-invariant measure `μ` and a nonempty set `S`,
 `μ A ≤ μ (S + A)`. -/]
 theorem measure_le_measure_mul_of_nonempty {μ : Measure G} [μ.IsMulLeftInvariant] {S A : Set G}
     (hS : S.Nonempty) : μ A ≤ μ (S * A) := by
   obtain ⟨s₀, hs₀⟩ := hS
-  simpa only [measure_smul] using measure_mono (μ := μ) (Set.smul_set_subset_mul hs₀)
+  set M := toMeasurable μ (S * A)
+  calc μ A ≤ μ ((s₀ * ·) ⁻¹' M) :=
+        measure_mono fun a ha ↦ subset_toMeasurable μ (S * A) ⟨s₀, hs₀, a, ha, rfl⟩
+    _ = (μ.map (s₀ * ·)) M :=
+        (map_apply (measurable_const_mul s₀) (measurableSet_toMeasurable _ _)).symm
+    _ = μ M := by rw [map_mul_left_eq_self μ s₀]
+    _ = μ (S * A) := measure_toMeasurable _
 
 /-- If `μ A` is positive and finite, `S` is nonempty, and `μ (S * A) ≤ K * μ A` for a
 left-invariant measure `μ`, then `1 ≤ K`. -/
@@ -649,7 +661,7 @@ theorem one_le_of_measure_mul_le {μ : Measure G} [μ.IsMulLeftInvariant] {A S :
     exact (measure_le_measure_mul_of_nonempty hS).trans hSA
   exact ENNReal.one_le_ofReal.mp ((ENNReal.mul_le_mul_iff_left hA₀ hA₁).1 hle)
 
-end LeftInvariant
+end MulLeftInvariant
 
 end MeasureTheory.Measure
 

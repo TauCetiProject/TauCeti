@@ -9,7 +9,6 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
-import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Opposite
 
 /-!

@@ -82,7 +82,7 @@ section Helpers
 variable {μ : Measure G}
 
 private theorem avg_sub_mconvolution_ae_eq [Group G] [MeasurableMul₂ G] [MeasurableInv G]
-    [SFinite μ] [μ.IsMulLeftInvariant] {A : Set G} (hA : MeasurableSet A)
+    [SFinite μ] [μ.IsMulLeftInvariant] {A : Set G} (hA : NullMeasurableSet A μ)
     {k : ℕ} {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) (a : Fin k → G) :
     (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
         ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x) =ᵐ[μ]
@@ -119,31 +119,14 @@ private theorem measurable_eLpNorm_avg_sub_cond [Mul G] [Inv G] [MeasurableMul�
     ext a
     have hmeas_a : Measurable (fun x : G ↦
         (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) - ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]) :=
-      (measurable_avg_sub_cond (μ := μ) (A := A) k hf₀m).comp
-        (measurable_const.prodMk measurable_id)
+      (measurable_avg_sub_cond (μ := μ) (A := A) k hf₀m).comp measurable_prodMk_left
     exact eLpNorm_eNorm (p := p) (μ := μ) _ hmeas_a.aestronglyMeasurable
   exact heq ▸ hm
-
-/-- For a measurable `f₀`, the `2m`-th power of the `L^{2m}` seminorm of the empirical error
-equals the lower integral of its `2m`-th power extended norm. -/
-private theorem eLpNorm_avg_sub_cond_pow_eq [Mul G] [Inv G] [MeasurableMul₂ G] [MeasurableInv G]
-    {A : Set G} {m k : ℕ} (hm : 1 ≤ m) {f₀ : G → 𝕜} (hf₀m : Measurable f₀)
-    (a : Fin k → G) :
-    eLpNorm ((fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x)) -
-        fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]) (2 * m) μ ^ (2 * m) =
-      ∫⁻ x, ‖(k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) -
-        ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]‖ₑ ^ (2 * m) ∂μ := by
-  have hmeas_a : Measurable (fun x : G ↦
-      (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) - ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]) :=
-    (measurable_avg_sub_cond (μ := μ) (A := A) k hf₀m).comp (measurable_const.prodMk measurable_id)
-  simpa only [Nat.cast_mul, Nat.cast_ofNat, Pi.sub_def] using
-    (TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega)
-      hmeas_a.aestronglyMeasurable).symm
 
 /-- For a measurable representative `f₀` of `f`, the `2m`-th power `L^{2m}` seminorm of the
 empirical average minus `μ_A ⋆ₘ[μ] f` agrees with that of `f₀`. -/
 private theorem eLpNorm_avg_sub_mconvolution_pow_eq [Group G] [MeasurableMul₂ G] [MeasurableInv G]
-    [SFinite μ] [μ.IsMulLeftInvariant] {A : Set G} (hA : MeasurableSet A)
+    [SFinite μ] [μ.IsMulLeftInvariant] {A : Set G} (hA : NullMeasurableSet A μ)
     {m k : ℕ} (hm : 1 ≤ m) {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) (hf₀m : Measurable f₀)
     (a : Fin k → G) :
     eLpNorm (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
@@ -151,7 +134,12 @@ private theorem eLpNorm_avg_sub_mconvolution_pow_eq [Group G] [MeasurableMul₂ 
       ∫⁻ x, ‖(k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) -
         ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]‖ₑ ^ (2 * m) ∂μ := by
   rw [eLpNorm_congr_ae (avg_sub_mconvolution_ae_eq hA hff₀ a)]
-  exact eLpNorm_avg_sub_cond_pow_eq (μ := μ) (A := A) hm hf₀m a
+  have hmeas_a : Measurable (fun x : G ↦
+      (k : 𝕜)⁻¹ * ∑ i : Fin k, f₀ ((a i)⁻¹ * x) - ∫ y, f₀ (y⁻¹ * x) ∂μ[|A]) :=
+    (measurable_avg_sub_cond (μ := μ) (A := A) k hf₀m).comp measurable_prodMk_left
+  simpa only [Nat.cast_mul, Nat.cast_ofNat] using
+    (TauCeti.lintegral_enorm_pow_eq_eLpNorm_pow (n := 2 * m) (by omega)
+      hmeas_a.aestronglyMeasurable).symm
 
 end Helpers
 
@@ -181,7 +169,7 @@ independently from Mathlib's conditional measure `μ[|A]` (the normalised restri
 `k⁻¹ ∑ i, f (aᵢ⁻¹ * ·)` with expected `2m`-th power `L^{2m}` error at most
 `(16m / k)^m ‖f‖_{2m}^{2m}`. Only left invariance and `s`-finiteness of `μ` are required. -/
 theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
-    {A : Set G} (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
+    {A : Set G} (hA : NullMeasurableSet A μ) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
     (m : ℕ) {k : ℕ} (hk : 1 ≤ k) {f : G → 𝕜} (hf : MemLp f (2 * m) μ) :
     ∫⁻ a, eLpNorm
         (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
@@ -235,7 +223,7 @@ theorem lintegral_eLpNorm_avg_sub_mconvolution_pow_le
 independently from `μ[|A] = (μ A)⁻¹ • μ.restrict A`. Only left invariance and `s`-finiteness of
 `μ` are required. -/
 theorem integral_lpNorm_avg_sub_mconvolution_pow_le
-    {A : Set G} (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
+    {A : Set G} (hA : NullMeasurableSet A μ) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞)
     (m : ℕ) {k : ℕ} (hk : 1 ≤ k) {f : G → 𝕜} (hf : MemLp f (2 * m) μ) :
     ∫ a, lpNorm
         (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
@@ -409,9 +397,10 @@ private theorem measure_bad_tuples_le {A : Set G} (hA : MeasurableSet A)
       _ = ∫⁻ a, eLpNorm (fun x ↦ (k : 𝕜)⁻¹ * ∑ i : Fin k, f ((a i)⁻¹ * x) -
             ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x) (2 * m) μ ^ (2 * m) ∂P :=
           lintegral_congr fun a ↦
-            congrArg (· ^ (2 * m)) (eLpNorm_congr_ae (avg_sub_mconvolution_ae_eq hA hff₀ a)).symm
+            congrArg (· ^ (2 * m))
+              (eLpNorm_congr_ae (avg_sub_mconvolution_ae_eq hA.nullMeasurableSet hff₀ a)).symm
       _ ≤ ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * eLpNorm f (2 * m) μ ^ (2 * m) :=
-          lintegral_eLpNorm_avg_sub_mconvolution_pow_le hA hA₀ hA₁ m hk hf
+          lintegral_eLpNorm_avg_sub_mconvolution_pow_le hA.nullMeasurableSet hA₀ hA₁ m hk hf
       _ ≤ ENNReal.ofReal ((1 / 2 : ℝ) * (ε / 2) ^ (2 * m)) * eLpNorm f (2 * m) μ ^ (2 * m) := by
           gcongr
       _ = (2 : ℝ≥0∞)⁻¹ * t ^ (2 * m) := by
@@ -519,17 +508,18 @@ private theorem croot_sisask_const_le {m k : ℕ} (hm : 1 ≤ m) {ε : ℝ} (hε
           (by positivity)
 
 /-- Degenerate `‖f‖_{2m} = 0` branch of Croot–Sisask: `μ_A ⋆ₘ[μ] f` also has zero `L^{2m}` norm. -/
-private theorem eLpNorm_mconvolution_sub_eq_zero {A : Set G} (hA : MeasurableSet A)
-    {m : ℕ} (hm : 1 ≤ m) {f : G → 𝕜} (hf : MemLp f (2 * m) μ)
+private theorem eLpNorm_mconvolution_sub_eq_zero {A : Set G}
+    {m : ℕ} (hm : 1 ≤ m) {f : G → 𝕜}
     (hf0 : eLpNorm f (2 * m) μ = 0) (x : G) :
     eLpNorm (fun y ↦ ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) (x⁻¹ * y) -
         ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) y) (2 * m) μ = 0 := by
   have h1p : (1 : ℝ≥0∞) ≤ 2 * m := by exact_mod_cast (show 1 ≤ 2 * m by omega)
-  have hμA_meas : AEStronglyMeasurable ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) μ :=
-    ((measurable_const.indicator hA).const_smul (μ.real A)⁻¹).aestronglyMeasurable
-  have hh0 : eLpNorm ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) (2 * m) μ = 0 := by
-    simpa only [hf0, mul_zero, nonpos_iff_eq_zero] using
-      eLpNorm_mconvolution_le hμA_meas hf.aestronglyMeasurable h1p
+  have hp0 : (2 * m : ℝ≥0∞) ≠ 0 := (zero_lt_one.trans_le h1p).ne'
+  have hf_ae : f =ᵐ[μ] 0 := (eLpNorm_eq_zero_iff hp0).1 hf0
+  have hh_ae : ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) =ᵐ[μ] 0 := by
+    simpa only [mconvolution_zero] using mconvolution_congr_ae .rfl hf_ae
+  have hh0 : eLpNorm ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) (2 * m) μ = 0 :=
+    (eLpNorm_eq_zero_iff hp0).2 hh_ae
   exact le_antisymm
     ((eLpNorm_sub_le h1p).trans_eq (by rw [eLpNorm_mul_left_eq_self, hh0, add_zero])) zero_le
 
@@ -566,7 +556,7 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le
   by_cases hf0 : eLpNorm f (2 * m) μ = 0
   · exact ⟨S, Set.Subset.rfl, hS,
       div_le_self measureReal_nonneg (by nlinarith [one_le_pow₀ hK (n := k)]),
-      fun x _ ↦ (eLpNorm_mconvolution_sub_eq_zero hA hm hf hf0 x).trans_le zero_le⟩
+      fun x _ ↦ (eLpNorm_mconvolution_sub_eq_zero hm hf0 x).trans_le zero_le⟩
   -- Good `k`-tuples in `A ^ k` approximating `μ_A ⋆ₘ[μ] f` to within `ε ‖f‖_{2m} / 2`.
   set f₀ := hf.aestronglyMeasurable.mk f; have hff₀ := hf.aestronglyMeasurable.ae_eq_mk
   have hf₀m := hf.aestronglyMeasurable.stronglyMeasurable_mk.measurable
@@ -585,15 +575,14 @@ theorem exists_subset_eLpNorm_mconvolution_sub_le
       rw [Measure.pi_eq_pow_mul_pi_cond_of_subset_univ_pi μ hA₁ Set.inter_subset_left,
         Fintype.card_fin, mul_comm]
       gcongr)
-  have hh_ae : (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f =ᵐ[μ] h₀ :=
-    .of_forall fun x ↦ measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq hA hff₀ x
+  have hh_eq : (μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f = h₀ :=
+    funext (measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq
+      hA.nullMeasurableSet hff₀)
   refine ⟨{s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B}, fun _ hs ↦ hs.1,
     hS.inter (hB.preimage (Measurable.of_eval fun i ↦ measurable_inv.mul_const (b i))), hb, ?_⟩
   rintro x ⟨s₁', hs₁', s₂, hs₂, rfl⟩
   have hs₁ : s₁'⁻¹ ∈ {s ∈ S | (fun i ↦ s⁻¹ * b i) ∈ B} := Set.mem_inv.1 hs₁'
-  rw [show s₁' = s₁'⁻¹⁻¹ from (inv_inv s₁').symm, eLpNorm_congr_ae (by
-    filter_upwards [(measurePreserving_mul_left μ (s₁'⁻¹⁻¹ * s₂)⁻¹).quasiMeasurePreserving.ae hh_ae,
-      hh_ae] with y hy1 hy2; rw [hy1, hy2])]
+  rw [show s₁' = s₁'⁻¹⁻¹ from (inv_inv s₁').symm, hh_eq]
   exact (eLpNorm_comp_inv_mul_sub_le_of_good hm hs₁.2.2 hs₂.2.2).trans_eq
     (by rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity), add_halves])
 

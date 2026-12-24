@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Pointwise
+import TauCeti.Algebra.Group.Pointwise.Set.Pow
 
 /-!
 # Pointwise sums with closed balls in seminormed groups
@@ -83,17 +84,29 @@ theorem norm_comp_inv_mul_sub_le_of_mem_pow {G E : Type*} [Group G] [SeminormedA
     {h : G → E} {A : Set G} {δ : ℝ} (hA : ∀ x ∈ A, ∀ y, ‖h (x⁻¹ * y) - h y‖ ≤ δ) (j : ℕ)
     {x : G} (hx : x ∈ A ^ j) (y : G) :
     ‖h (x⁻¹ * y) - h y‖ ≤ j * δ := by
-  induction j generalizing x y with
-  | zero =>
-    rw [pow_zero, Set.mem_one] at hx
+  rcases eq_or_ne j 0 with rfl | hj
+  · rw [pow_zero, Set.mem_one] at hx
     simp [hx]
-  | succ j ih =>
-    rw [pow_succ, Set.mem_mul] at hx
-    obtain ⟨u, hu, v, hv, rfl⟩ := hx
-    calc ‖h ((u * v)⁻¹ * y) - h y‖
-        = ‖(h (v⁻¹ * (u⁻¹ * y)) - h (u⁻¹ * y)) + (h (u⁻¹ * y) - h y)‖ := by simp [mul_assoc]
-      _ ≤ ‖h (v⁻¹ * (u⁻¹ * y)) - h (u⁻¹ * y)‖ + ‖h (u⁻¹ * y) - h y‖ := norm_add_le _ _
-      _ ≤ δ + j * δ := add_le_add (hA v hv _) (ih hu y)
-      _ = (j + 1 : ℕ) * δ := by rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul, add_comm]
+  have hA_nonempty : A.Nonempty := by
+    by_contra hempty
+    rw [Set.not_nonempty_iff_eq_empty] at hempty
+    simp [hempty, empty_pow hj] at hx
+  obtain ⟨a₀, ha₀⟩ := hA_nonempty
+  have hδ₀ : 0 ≤ δ := (norm_nonneg _).trans (hA a₀ ha₀ 1)
+  have hbound : (⨆ z, ‖h (x⁻¹ * z) - h z‖ₑ) ≤ j • ENNReal.ofReal δ :=
+    Set.comp_inv_mul_sub_le_of_mem_pow (ν := fun f : G → E ↦ ⨆ z, ‖f z‖ₑ) (by simp)
+      (fun f g ↦ iSup_le fun z ↦ (eNorm_add_le (f z) (g z)).trans
+        (add_le_add (le_iSup (fun z ↦ ‖f z‖ₑ) z) (le_iSup (fun z ↦ ‖g z‖ₑ) z)))
+      (fun f g ↦ (Equiv.mulLeft g).iSup_comp (g := fun z ↦ ‖f z‖ₑ))
+      (fun a ha ↦ iSup_le fun z ↦ by
+        rw [← ofReal_norm]
+        exact ENNReal.ofReal_le_ofReal (hA a ha z))
+      j hx
+  have hy : ‖h (x⁻¹ * y) - h y‖ₑ ≤ ENNReal.ofReal ((j : ℝ) * δ) :=
+    (le_iSup (fun z ↦ ‖h (x⁻¹ * z) - h z‖ₑ) y).trans
+      (hbound.trans_eq (by rw [nsmul_eq_mul, ← ENNReal.ofReal_natCast,
+        ← ENNReal.ofReal_mul (Nat.cast_nonneg j)]))
+  exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (Nat.cast_nonneg j) hδ₀)).1
+    (by rwa [ofReal_norm])
 
 end Set

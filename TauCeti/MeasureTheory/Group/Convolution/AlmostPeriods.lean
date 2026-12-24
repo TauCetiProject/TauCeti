@@ -15,9 +15,9 @@ import TauCeti.Probability.ConditionalProbability
 # Normalised indicator convolutions and averaging
 
 Let `G` be a group carrying a measure `μ`, and let `μ_A = (μ.real A)⁻¹ • A.indicator 1` be the
-normalised indicator of a measurable set `A` with `0 < μ A < ∞`. Convolving `μ_A` with `f` averages
-the left translates `x ↦ f (a⁻¹ * x)` over `a ∈ A` with respect to Mathlib's conditional measure
-`μ[|A] = (μ A)⁻¹ • μ.restrict A`.
+normalised indicator of a null-measurable set `A` with `0 < μ A < ∞`. Convolving `μ_A` with `f`
+averages the left translates `x ↦ f (a⁻¹ * x)` over `a ∈ A` with respect to Mathlib's conditional
+measure `μ[|A] = (μ A)⁻¹ • μ.restrict A`.
 
 This file provides:
 
@@ -26,13 +26,13 @@ This file provides:
   a.e.-representative form
   `MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq` (needing only
   left invariance and `s`-finiteness of `μ`, no inversion invariance).
-* **Averaging identity and bounds.** For a measurable set `X` with `0 < μ X < ∞`, if the translated
-  slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, then `(μ_X ⋆ₘ[μ] h) y - h y` equals the average of
-  `h (x⁻¹ * y) - h y` over `x ∈ X`
+* **Averaging identity and bounds.** For a null-measurable set `X` with `0 < μ X < ∞`, if the
+  translated slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, then `(μ_X ⋆ₘ[μ] h) y - h y` equals the
+  average of `h (x⁻¹ * y) - h y` over `x ∈ X`
   (`MeasureTheory.measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral`), controlling
   `μ_X ⋆ₘ[μ] h - h` in pointwise norm
-  (`MeasureTheory.norm_measureReal_inv_smul_indicator_one_mconvolution_sub_le`). For `h ∈ Lᵖ(μ)`
-  with `1 ≤ p`, it controls `μ_X ⋆ₘ[μ] h - h` in `Lᵖ` norm
+  (`MeasureTheory.norm_measureReal_inv_smul_indicator_one_mconvolution_sub_le`). For an almost
+  everywhere strongly measurable `h` and `1 ≤ p`, it controls `μ_X ⋆ₘ[μ] h - h` in `Lᵖ` norm
   (`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one_mconvolution_sub_le`).
 
 ## References
@@ -55,10 +55,10 @@ variable {G E 𝕜 : Type*} {mG : MeasurableSpace G} [RCLike 𝕜]
 /-- Convolving a normalised indicator `μ_A = (μ.real A)⁻¹ • A.indicator 1` with `f` computes the
 expectation of `y ↦ f (y⁻¹ * x)` under the conditional measure `μ[|A]`. -/
 theorem measureReal_inv_smul_indicator_one_mconvolution_apply {μ : Measure G} [Mul G] [Inv G]
-    {A : Set G} (hA : MeasurableSet A) (f : G → 𝕜) (x : G) :
+    {A : Set G} (hA : NullMeasurableSet A μ) (f : G → 𝕜) (x : G) :
     ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x = ∫ y, f (y⁻¹ * x) ∂μ[|A] := by
   rw [mconvolution_def, ProbabilityTheory.integral_cond_eq_setAverage, setAverage_eq,
-    ← integral_indicator hA, ← integral_smul]
+    ← integral_indicator₀ hA, ← integral_smul]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   by_cases hy : y ∈ A <;> simp [hy, Algebra.smul_def]
 
@@ -67,7 +67,7 @@ representative `f₀` of `f`. This needs only left invariance and `s`-finiteness
 inversion invariance). -/
 theorem measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq [Group G]
     [MeasurableMul₂ G] [MeasurableInv G] {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
-    {A : Set G} (hA : MeasurableSet A) {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) (x : G) :
+    {A : Set G} (hA : NullMeasurableSet A μ) {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) (x : G) :
     ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) x = ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] := by
   rw [measureReal_inv_smul_indicator_one_mconvolution_apply hA]
   have hqmp : QuasiMeasurePreserving (fun y : G ↦ y⁻¹ * x) μ μ := by
@@ -75,11 +75,11 @@ theorem measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq [Group G]
       (quasiMeasurePreserving_inv μ).comp (measurePreserving_mul_left μ x⁻¹).quasiMeasurePreserving
   exact integral_congr_ae (cond_absolutelyContinuous.ae_le (hqmp.ae hff₀))
 
-/-- **Averaging identity.** For a measurable set `X` with `0 < μ X < ∞` and `h` such that the
+/-- **Averaging identity.** For a null-measurable set `X` with `0 < μ X < ∞` and `h` such that the
 translated slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, the difference `(μ_X ⋆ₘ[μ] h) y - h y`
 is the average over `x ∈ X` of `h (x⁻¹ * y) - h y`. -/
 theorem measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral [Mul G] [Inv G]
-    {μ : Measure G} {X : Set G} (hX : MeasurableSet X) (hX₀ : μ X ≠ 0) (hX₁ : μ X ≠ ∞)
+    {μ : Measure G} {X : Set G} (hX : NullMeasurableSet X μ) (hX₀ : μ X ≠ 0) (hX₁ : μ X ≠ ∞)
     {h : G → 𝕜} {y : G} (hh : IntegrableOn (fun x ↦ h (x⁻¹ * y)) X μ) :
     ((μ.real X)⁻¹ • X.indicator (1 : G → 𝕜) ⋆ₘ[μ] h) y - h y =
       (μ.real X)⁻¹ • ∫ x in X, (h (x⁻¹ * y) - h y) ∂μ := by
@@ -88,56 +88,58 @@ theorem measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral [Mul G] 
     ← setAverage_eq, setAverage_fun_sub hh (integrableOn_const hX₁), setAverage_const hX₀ hX₁]
 
 /-- Pointwise bound from averaging over almost periods: if `x ↦ h (x⁻¹ * y)` is integrable on `X`
-and `‖h (x⁻¹ * y) - h y‖ ≤ δ` for every `x ∈ X`, then `‖(μ_X ⋆ₘ[μ] h) y - h y‖ ≤ δ`. -/
+and `‖h (x⁻¹ * y) - h y‖ ≤ δ` for `μ`-almost every `x ∈ X`, then `‖(μ_X ⋆ₘ[μ] h) y - h y‖ ≤ δ`. -/
 theorem norm_measureReal_inv_smul_indicator_one_mconvolution_sub_le [Mul G] [Inv G] {μ : Measure G}
-    {X : Set G} (hX : MeasurableSet X) (hX₀ : μ X ≠ 0) (hX₁ : μ X ≠ ∞) {h : G → 𝕜} {y : G}
+    {X : Set G} (hX : NullMeasurableSet X μ) (hX₀ : μ X ≠ 0) (hX₁ : μ X ≠ ∞) {h : G → 𝕜} {y : G}
     (hh : IntegrableOn (fun x ↦ h (x⁻¹ * y)) X μ) {δ : ℝ}
-    (hδ : ∀ x ∈ X, ‖h (x⁻¹ * y) - h y‖ ≤ δ) :
+    (hδ : ∀ᵐ x ∂μ.restrict X, ‖h (x⁻¹ * y) - h y‖ ≤ δ) :
     ‖((μ.real X)⁻¹ • X.indicator (1 : G → 𝕜) ⋆ₘ[μ] h) y - h y‖ ≤ δ := by
-  obtain ⟨x₀, hx₀⟩ := nonempty_of_measure_ne_zero hX₀
+  have : NeZero (μ.restrict X) := ⟨by simpa [Measure.restrict_eq_zero] using hX₀⟩
+  obtain ⟨x₀, hx₀⟩ := hδ.exists
   rw [measureReal_inv_smul_indicator_one_mconvolution_sub_eq_integral hX hX₀ hX₁ hh,
     ← setAverage_eq]
-  exact TauCeti.norm_setAverage_le_of_norm_le_const ((norm_nonneg _).trans (hδ x₀ hx₀)) hδ
+  exact TauCeti.norm_setAverage_le_of_norm_le_const_ae' ((norm_nonneg _).trans hx₀)
+    ((ae_restrict_iff'₀ hX).1 hδ)
 
 section Iteration
 
 variable [Group G]
 
-/-- `Lᵖ` bound from averaging over almost periods: for `1 ≤ p`, `h ∈ Lᵖ(μ)`, and a measurable set
-`X` with `0 < μ X < ∞`, if `‖L_x h - h‖_p ≤ δ` for every `x ∈ X`, then `‖μ_X ⋆ₘ[μ] h - h‖_p ≤ δ`.
-Only left invariance and `s`-finiteness of `μ` are required. -/
+/-- `Lᵖ` bound from averaging over almost periods: for `1 ≤ p`, almost everywhere strongly
+measurable `h`, and a null-measurable set `X` with `0 < μ X < ∞`, if `‖L_x h - h‖_p ≤ δ` for
+`μ`-almost every `x ∈ X`, then `‖μ_X ⋆ₘ[μ] h - h‖_p ≤ δ`. Only left invariance and `s`-finiteness
+of `μ` are required. -/
 theorem eLpNorm_measureReal_inv_smul_indicator_one_mconvolution_sub_le [MeasurableMul₂ G]
     [MeasurableInv G] {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant]
-    {X : Set G} (hX : MeasurableSet X) (hX₀ : μ X ≠ 0) (hX₁ : μ X ≠ ∞)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) {h : G → 𝕜} (hh : MemLp h p μ) {δ : ℝ≥0∞}
-    (hδ : ∀ x ∈ X, eLpNorm (fun y ↦ h (x⁻¹ * y) - h y) p μ ≤ δ) :
+    {X : Set G} (hX : NullMeasurableSet X μ) (hX₀ : μ X ≠ 0) (hX₁ : μ X ≠ ∞)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {h : G → 𝕜} (hh : AEStronglyMeasurable h μ) {δ : ℝ≥0∞}
+    (hδ : ∀ᵐ x ∂μ.restrict X, eLpNorm (fun y ↦ h (x⁻¹ * y) - h y) p μ ≤ δ) :
     eLpNorm (fun y ↦ ((μ.real X)⁻¹ • X.indicator (1 : G → 𝕜) ⋆ₘ[μ] h) y - h y) p μ ≤ δ := by
+  by_cases hδ_top : δ = ∞
+  · simp [hδ_top]
   have : IsProbabilityMeasure μ[|X] := cond_isProbabilityMeasure_of_finite hX₀ hX₁
-  set h₀ := hh.aestronglyMeasurable.mk h
-  have hhh₀ : h =ᵐ[μ] h₀ := hh.aestronglyMeasurable.ae_eq_mk
-  have hh₀m : Measurable h₀ := hh.aestronglyMeasurable.stronglyMeasurable_mk.measurable
-  have hslice (x : G) (hx : x ∈ X) : eLpNorm (fun y ↦ h₀ (x⁻¹ * y) - h₀ y) p μ ≤ δ := by
-    refine (eLpNorm_congr_ae ?_).trans_le (hδ x hx)
-    filter_upwards [hhh₀, (measurePreserving_mul_left μ x⁻¹).quasiMeasurePreserving.ae hhh₀]
-      with y hy hy'
-    simp [hy, hy']
-  have hmem_shift : MemLp (fun q : G × G ↦ h₀ (q.2⁻¹ * q.1)) p (μ.prod μ[|X]) :=
-    ((hh.ae_eq hhh₀).comp_snd μ[|X]).comp_measurePreserving
-      (measurePreserving_prod_inv_mul_swap μ μ[|X])
+  have hmeas_q : AEStronglyMeasurable (fun q : G × G ↦ h (q.2⁻¹ * q.1) - h q.1) (μ.prod μ[|X]) :=
+    (hh.comp_quasiMeasurePreserving (quasiMeasurePreserving_inv_mul_swap μ μ[|X])).sub
+      (hh.comp_quasiMeasurePreserving quasiMeasurePreserving_fst)
+  have hprod_le : eLpNorm (fun q : G × G ↦ h (q.2⁻¹ * q.1) - h q.1) p (μ.prod μ[|X]) ≤ δ := by
+    rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hmeas_q]
+    simpa only [measure_univ, ENNReal.one_rpow, smul_eq_mul, mul_one] using
+      eLpNorm_le_of_ae_eNorm_bound (μ := μ[|X]) (p := p) hmeas_q.eLpNorm_prod_left
+        (ae_smul_measure hδ _)
+  have hmem_q : MemLp (fun q : G × G ↦ h (q.2⁻¹ * q.1) - h q.1) p (μ.prod μ[|X]) :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2
+      (hprod_le.trans_lt (lt_top_iff_ne_top.mpr hδ_top))
   have hdiff_ae : (fun y ↦ ((μ.real X)⁻¹ • X.indicator (1 : G → 𝕜) ⋆ₘ[μ] h) y - h y) =ᵐ[μ]
-      fun y ↦ ∫ x, (h₀ (x⁻¹ * y) - h₀ y) ∂μ[|X] := by
-    filter_upwards [hhh₀, hmem_shift.ae_memLp_prod_right] with y hy hys
-    rw [measureReal_inv_smul_indicator_one_mconvolution_apply_of_ae_eq hX hhh₀ y, hy,
-      integral_sub (hys.integrable hp) (integrable_const _),
-      integral_const, probReal_univ, one_smul]
-  have hmeas_q : Measurable (fun q : G × G ↦ h₀ (q.2⁻¹ * q.1) - h₀ q.1) :=
-    (hh₀m.comp (measurable_snd.inv.mul measurable_fst)).sub (hh₀m.comp measurable_fst)
+      fun y ↦ ∫ x, (h (x⁻¹ * y) - h y) ∂μ[|X] := by
+    filter_upwards [hmem_q.ae_memLp_prod_right] with y hys
+    have hsub_int : Integrable (fun x ↦ h (x⁻¹ * y) - h y) μ[|X] := hys.integrable hp
+    have hshift_int : Integrable (fun x ↦ h (x⁻¹ * y)) μ[|X] :=
+      (hsub_int.add (integrable_const (h y))).congr (.of_forall fun x ↦ sub_add_cancel _ _)
+    rw [measureReal_inv_smul_indicator_one_mconvolution_apply hX,
+      integral_sub hshift_int (integrable_const _), integral_const, probReal_univ, one_smul]
   rw [eLpNorm_congr_ae hdiff_ae]
-  refine (eLpNorm_integral_prod_left_le hp (fun q : G × G ↦ h₀ (q.2⁻¹ * q.1) - h₀ q.1)).trans ?_
-  rw [TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hmeas_q.aestronglyMeasurable]
-  simpa only [measure_univ, ENNReal.one_rpow, smul_eq_mul, mul_one] using
-    eLpNorm_le_of_ae_eNorm_bound (μ := μ[|X]) (p := p)
-      hmeas_q.aestronglyMeasurable.eLpNorm_prod_left (ae_cond_of_forall_mem hX hslice)
+  exact (eLpNorm_integral_prod_left_le hp (fun q : G × G ↦ h (q.2⁻¹ * q.1) - h q.1)).trans
+    hprod_le
 
 end Iteration
 
