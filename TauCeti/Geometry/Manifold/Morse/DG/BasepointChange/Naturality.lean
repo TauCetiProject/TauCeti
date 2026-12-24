@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Pullback
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.MarkedEvaluation.Entries
-import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Pairing.Augmentation
 
 /-!
 # Naturality and composition of the change of basepoint of DG Morse homology
