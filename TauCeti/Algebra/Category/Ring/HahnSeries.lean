@@ -21,7 +21,7 @@ public noncomputable section
 open CategoryTheory
 
 universe u v
-namespace HahnSeries
+namespace TauCeti.HahnSeriesFunctor
 
 variable (Γ : Type v) [PartialOrder Γ]
 
@@ -90,4 +90,4 @@ theorem seriesForgetIso_hom_app (A : CommRingCat.{max u v}) :
 theorem seriesForgetIso_inv_app (A : CommRingCat.{max u v}) :
     (seriesForgetIso Γ).inv.app A = 𝟙 (AddCommGrpCat.of (HahnSeries Γ A)) := by rfl
 
-end HahnSeries
+end TauCeti.HahnSeriesFunctor
