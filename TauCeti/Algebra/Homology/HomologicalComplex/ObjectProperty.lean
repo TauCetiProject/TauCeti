@@ -72,6 +72,7 @@ variable {P Q}
 theorem termsIn_iff {K : HomologicalComplex C c} : termsIn P c K ↔ ∀ i, P (K.X i) :=
   Iff.rfl
 
+@[gcongr]
 theorem termsIn_monotone (h : P ≤ Q) : termsIn P c ≤ termsIn Q c :=
   fun _ hK i ↦ h _ (hK i)
 
@@ -165,6 +166,7 @@ variable {P Q}
 theorem homologyIn_iff {K : HomologicalComplex C c} : homologyIn P c K ↔ ∀ i, P (K.homology i) :=
   Iff.rfl
 
+@[gcongr]
 theorem homologyIn_monotone (h : P ≤ Q) : homologyIn P c ≤ homologyIn Q c :=
   fun _ hK i ↦ h _ (hK i)
 

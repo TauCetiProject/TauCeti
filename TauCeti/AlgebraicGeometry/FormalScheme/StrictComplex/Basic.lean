@@ -121,6 +121,7 @@ theorem strictComplexes_X₂_of_splitting {S : ShortComplex (CochainComplex X.Mo
 
 /-- The class of strict complexes grows with the support: if `𝒦 ≤ 𝒥`, a strict complex with support
 in `V(𝒥)` has support in the larger `V(𝒦)`. -/
+@[gcongr]
 theorem strictComplexes_anti (h : 𝒦 ≤ 𝒥) : 𝒥.strictComplexes ≤ 𝒦.strictComplexes := by
   rw [strictComplexes_eq_inf, strictComplexes_eq_inf]
   exact inf_le_inf_left _ (inf_le_inf_left _ (homologyIn_monotone (formallySupported_anti h)))

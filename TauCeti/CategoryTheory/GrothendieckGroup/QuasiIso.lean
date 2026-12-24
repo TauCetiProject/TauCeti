@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.HomologicalComplex.ObjectProperty
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
+public import TauCeti.Algebra.Homology.HomologicalComplex.Double
+public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
 public import TauCeti.CategoryTheory.GrothendieckGroup.Exact
 import Mathlib.Algebra.Ring.Periodic
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
