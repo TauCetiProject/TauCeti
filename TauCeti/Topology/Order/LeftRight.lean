@@ -48,6 +48,8 @@ order has a countable such `D`.
   every `s ∈ 𝓝[>] a` contains a countable `S ⊆ s ∩ Ioi a` with `(𝓝[S] a).NeBot ↔ (𝓝[>] a).NeBot`
   along which convergence of any eventually right-continuous function is equivalent to convergence
   along `𝓝[>] a`.
+* `Dense.mem_closure_inter_Ici_iff`: a point `t` is a limit of points of a dense set `D` in
+  `[t, ∞)` if and only if `t` belongs to `D` or is not isolated on its right.
 * `Dense.exists_mem_Ioo_apply_mem`: right-continuity at `u` pushes membership in a neighbourhood of
   `f u` onto a point of a dense set `D` in `(u, v)`.
 * `Dense.exists_mem_Ico_apply_mem`: the same with a point of `D` in `[u, v)`, without assuming that
@@ -209,6 +211,22 @@ end OrderTopology
 section OpenTarget
 
 open scoped Topology
+
+/-- A point `t` is a limit of points of a dense set `D` in `[t, ∞)` if and only if `t` belongs to
+`D` or is not isolated on its right. -/
+theorem Dense.mem_closure_inter_Ici_iff {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [ClosedIicTopology ι] {D : Set ι} (hD : Dense D) {t : ι} :
+    t ∈ closure (D ∩ Ici t) ↔ (𝓝[>] t = ⊥ → t ∈ D) := by
+  refine ⟨fun h ht ↦ ?_, fun h ↦ ?_⟩
+  · by_contra htD
+    refine (mem_closure_iff_nhdsWithin_neBot.1 (closure_mono (fun d hd ↦ ?_) h)).ne ht
+    exact lt_of_le_of_ne hd.2 fun htd ↦ htD (htd ▸ hd.1)
+  · by_cases ht : 𝓝[>] t = ⊥
+    · exact subset_closure ⟨h ht, self_mem_Ici⟩
+    · have hIoi : t ∈ closure (Ioi t) := mem_closure_iff_nhdsWithin_neBot.2 ⟨ht⟩
+      have hsub : Ioi t ∩ D ⊆ D ∩ Ici t := fun d hd ↦ ⟨hd.2, le_of_lt hd.1⟩
+      exact closure_minimal ((hD.open_subset_closure_inter isOpen_Ioi).trans (closure_mono hsub))
+        isClosed_closure hIoi
 
 /-- If `D` is dense, `𝓝[>] u` is nontrivial, `u < v`, and `f` is right-continuous at `u`, then
 every neighbourhood `U` of `f u` contains `f x` for some `x ∈ D` with `x ∈ Ioo u v`. -/
