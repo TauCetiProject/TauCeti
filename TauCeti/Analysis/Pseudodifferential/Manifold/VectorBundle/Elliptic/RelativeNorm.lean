@@ -280,6 +280,6 @@ theorem isSectionClassicalElliptic_of_norm_sub_lt [T2Space M]
     IsSectionClassicalElliptic m P :=
   isSectionClassicalElliptic_iff.2 fun x ↦ isSectionClassicalEllipticAt_iff.2 fun ξ hξ ↦
     have : FiniteDimensional ℂ (F x) := VectorBundle.finiteDimensional ℂ W F x
-    bijective_of_forall_norm_sub_lt (hS x ξ hξ) (hP x ξ hξ)
+    (hS x ξ hξ).of_forall_norm_sub_lt (hP x ξ hξ)
 
 end TauCeti

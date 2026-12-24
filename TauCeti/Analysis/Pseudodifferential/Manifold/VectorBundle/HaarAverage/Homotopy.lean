@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAver
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Algebra.Order.Floor.UniformMesh
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RelativeNorm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.PrincipalSymbol
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Approximation
@@ -37,8 +38,10 @@ position and the nonzero frequency
 
 Moreover `Q p = ∑ₖ wₖ(p) Aₖ` for finitely many fixed classical operators `Aₖ` of order `m` and
 smooth functions `wₖ`. So the extensions of `Q p` to Sobolev spaces depend continuously on `p` in
-operator norm (`TauCeti.continuous_sectionChartSobolevExtension_sum_smul`): a homotopy of
-invariant elliptic symbols lifts to a norm-continuous family of equivariant elliptic operators.
+operator norm (`TauCeti.continuous_sectionChartSobolevExtension_sum_smul`). So a continuous
+homotopy of invariant elliptic symbols between the principal symbols of `P` and `R` is
+approximated, within any `ε` relative to its size, by the principal symbols of a norm-continuous
+family of equivariant elliptic operators from `P` to `R`.
 Without a group, the statement for symbols is
 `TauCeti.exists_contDiffOn_homotopy_of_continuous_homotopy`.
 
@@ -222,24 +225,17 @@ private theorem exists_contDiffOn_path (L : ℕ) {B : ℕ →
           (Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)),
         (∀ k, ContDiff ℝ ∞ (w k)) ∧ (∀ k, A k ∈ sectionClassicalPseudodifferentialOperators m) ∧
           ∀ p, Q p = ∑ k, ((w k p : ℝ) : ℂ) • A k := by
-  set f : ℕ → ℝ → ℝ := fun i p ↦ Real.smoothTransition ((L + 1 : ℝ) * p - i)
-  have hf (i : ℕ) : ContDiff ℝ ∞ (f i) := Real.smoothTransition.contDiff.comp
-    ((contDiff_const.mul contDiff_id).sub contDiff_const)
+  set f : ℕ → ℝ → ℝ := stageTime (L + 1)
+  have hf (i : ℕ) : ContDiff ℝ ∞ (f i) := contDiff_stageTime _ _
   have hBs (i : ℕ) : B (i + 1) - B i ∈ sectionClassicalPseudodifferentialOperators m :=
     sub_mem (hB _) (hB _)
-  refine ⟨fun p ↦ B 0 + ∑ i ∈ Finset.range (L + 1), ((f i p : ℝ) : ℂ) • (B (i + 1) - B i),
-    fun p hp ↦ ?_, fun p hp ↦ ?_, fun p ↦ ?_, fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ ↦ ?_,
+  set Q := fun p ↦ B 0 + ∑ i ∈ Finset.range (L + 1), ((f i p : ℝ) : ℂ) • (B (i + 1) - B i) with hQ
+  obtain ⟨h₀, h₁, hseg⟩ := add_sum_stageTime_smul_sub_spec (R := ℂ) B (L := L)
+    (b := Q) fun p ↦ by simp only [hQ, f, Complex.coe_algebraMap]
+  simp only [Complex.coe_algebraMap] at hseg
+  refine ⟨Q, h₀, h₁, hseg, fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ ↦ ?_,
     L + 2, Fin.cons (fun _ ↦ 1) fun i ↦ f i, Fin.cons (B 0) fun i ↦ B (i + 1) - B i,
     Fin.cases contDiff_const fun i ↦ hf i, Fin.cases (hB 0) fun i ↦ hBs i, fun p ↦ ?_⟩
-  · simpa only [f, Complex.coe_algebraMap] using add_sum_smoothTransition_smul_sub_of_nonpos
-      (R := ℂ) B L (mul_nonpos_of_nonneg_of_nonpos (by positivity) hp)
-  · simpa only [f, Complex.coe_algebraMap] using add_sum_smoothTransition_smul_sub_of_le
-      (R := ℂ) B (le_mul_of_one_le_right (by positivity) hp)
-  · obtain ⟨j, hj, hjp, τ, hτ, h⟩ :=
-      exists_add_sum_smoothTransition_smul_sub_eq (R := ℂ) B L ((L + 1 : ℝ) * p)
-    exact ⟨j, hj, fun hp ↦ hjp ⟨mul_nonneg (by positivity) hp.1,
-      mul_le_of_le_one_right (by positivity) hp.2⟩, τ, hτ, by
-        simpa only [f, Complex.coe_algebraMap] using h⟩
   · -- The principal symbol of `Q p` is the same combination of the principal symbols.
     refine (contDiffOn_chartCotangentSymbol_add_sum_smul (Finset.range (L + 1))
       ⟨sectionClassicalPrincipalSymbol m (B 0),
@@ -249,12 +245,12 @@ private theorem exists_contDiffOn_path (L : ℕ) {B : ℕ →
       hf t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀).congr fun q _ ↦ ?_
     have hsmul (i : ℕ) := Submodule.smul_mem (sectionClassicalPseudodifferentialOperators m)
       ((f i q.1 : ℝ) : ℂ) (hBs i)
-    simp only [chartCotangentSymbol_apply, Submodule.coe_add, Submodule.coe_sum,
+    simp only [Q, chartCotangentSymbol_apply, Submodule.coe_add, Submodule.coe_sum,
       Submodule.coe_smul, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
       sectionClassicalPrincipalSymbol_add (hB 0) (Submodule.sum_mem _ fun i _ ↦ hsmul i),
       sectionClassicalPrincipalSymbol_sum _ fun i _ ↦ hsmul i,
       sectionClassicalPrincipalSymbol_smul (hBs _)]
-  · simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Complex.ofReal_one, one_smul,
+  · simp only [Q, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ, Complex.ofReal_one, one_smul,
       Finset.sum_range]
 
 end Path
@@ -469,30 +465,31 @@ private theorem exists_equivariant_nodes
     rcases eq_or_ne k (L + 1) with hkL | hkL
     · exact .inr (.inl ⟨by simp [hBdef, hkL], hkL⟩)
     · exact .inr (.inr (by simp [hBdef, hk, hkL]))
-  -- The principal symbol of `B k` is close to `H p` when `(L + 1) p` is within `1` of `k`.
+  -- The principal symbol of `B k` is close to `H p` when `p` is within one step of the node
+  -- `k / (L + 1)`.
   have hclose {k : ℕ} (hk : k ≤ L + 1) {p : ℝ} (hp : p ∈ Icc (0 : ℝ) 1)
-      (hkp : |(k : ℝ) - (L + 1) * p| ≤ 1) (x : M)
+      (hkp : |(k / (L + 1) : ℝ) - p| ≤ 1 / (L + 1)) (x : M)
       (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (hξ : ξ ≠ 0) (v : E x) :
       ‖sectionClassicalPrincipalSymbol m (B k) x ξ v - H p x ξ v‖ ≤ ε * ‖H p x ξ v‖ := by
     have hqk : (q k : ℝ) = k / (L + 1 : ℝ) :=
       min_eq_left ((div_le_one (by positivity)).2 (by exact_mod_cast hk))
-    have hstep : |(q k : ℝ) - p| < η := by
-      rw [hqk, show (k / (L + 1) : ℝ) - p = ((k : ℝ) - (L + 1) * p) / (L + 1) by field_simp,
-        abs_div, abs_of_pos (by positivity : (0 : ℝ) < L + 1)]
-      exact (div_le_div_of_nonneg_right hkp (by positivity)).trans_lt hL
-    have h := hQH ⟨p, hp⟩ (q k) hstep x ξ hξ v
+    have h := hQH ⟨p, hp⟩ (q k) (hqk ▸ hkp.trans_lt hL) x ξ hξ v
     rcases hB k with ⟨hBk, rfl⟩ | ⟨hBk, rfl⟩ | hBk
     · rw [hBk, hPH x ξ hξ]
       simpa [hqk] using h.2
     · rw [hBk, hRH x ξ hξ]
       simpa [hqk, div_self (by positivity : (L + 1 : ℝ) ≠ 0)] using h.2
     · exact hBk ▸ h.1
+  -- On the segment `(L + 1) p ∈ [j, j + 1]`, `p` is within one step of the nodes `j / (L + 1)` and
+  -- `(j + 1) / (L + 1)`.
+  have hnode {j : ℕ} {p : ℝ} (hjp : (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1)) :
+      |(j / (L + 1) : ℝ) - p| ≤ 1 / (L + 1) ∧
+        |((j + 1 : ℕ) / (L + 1) : ℝ) - p| ≤ 1 / (L + 1) := by
+    push_cast
+    exact abs_div_sub_le_one_div_of_mul_mem_Icc (by positivity) hjp
   refine ⟨L, B, by simp [hBdef], by simp [hBdef], fun k ↦ ?_, fun k ↦ ?_,
-    fun j hj p hp hjp x ξ hξ v ↦
-      ⟨hclose (hj.trans L.le_succ) hp (abs_le.2 ⟨by linarith [hjp.2], by linarith [hjp.1]⟩)
-        x ξ hξ v,
-        hclose (Nat.succ_le_succ hj) hp (abs_le.2 ⟨by push_cast; linarith [hjp.2], by
-          push_cast; linarith [hjp.1]⟩) x ξ hξ v⟩⟩
+    fun j hj p hp hjp x ξ hξ v ↦ ⟨hclose (hj.trans L.le_succ) hp (hnode hjp).1 x ξ hξ v,
+      hclose (Nat.succ_le_succ hj) hp (hnode hjp).2 x ξ hξ v⟩⟩
   · rcases hB k with ⟨h, -⟩ | ⟨h, -⟩ | h <;> rw [h]
     exacts [hP, hR, hQ _]
   · rcases hB k with ⟨h, -⟩ | ⟨h, -⟩ | h <;> rw [h]

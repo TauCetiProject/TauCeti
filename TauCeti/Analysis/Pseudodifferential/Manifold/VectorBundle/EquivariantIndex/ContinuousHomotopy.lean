@@ -51,8 +51,9 @@ Without a group, the intermediate symbols are replaced by nearby smooth ones
 (`TauCeti.exists_mem_forall_dist_chartFrameReading_lt`). These need not be invariant, and they
 must be: every symbol compared along the way has to be the principal symbol of an equivariant
 operator. Averaging over `G` makes them invariant, but an average of symbols close to `H p` need not
-be close to `H p` in the chart readings, which the action of `G` moves around. Closeness is
-replaced by a condition the action preserves. Call a family `S` *positive relative to* `H p` if
+be close to `H p` in the chart readings, which the action of `G` moves around. So closeness is
+measured relative to the size of `H p`, for the norms of the fibres of `F`; this relative bound is
+what survives averaging. Call a family `S` *positive relative to* `H p` if
 
 `0 < re ⟪H p (x, ξ) v, S (x, ξ) v⟫` for every nonzero covector `ξ` and every `v ≠ 0`,
 
@@ -62,13 +63,12 @@ for the Hermitian inner products of the fibres of `F`.
   classical operators `Q p`, `p ∈ [0, 1]`, of order `m`, Haar averages of operators whose principal
   symbols are close to `H p` in the readings of a finite atlas, with
   `‖σ_m(Q p)(x, ξ) v - H p₀ (x, ξ) v‖ ≤ ½ ‖H p₀ (x, ξ) v‖` whenever `|p - p₀| < η`
-  (`TauCeti.exists_forall_norm_sectionClassicalPrincipalSymbol_sub_le`). This makes the principal
-  symbol of `Q p` positive relative to `H p₀` (`TauCeti.re_inner_pos_of_norm_sub_lt`).
-* **Averaging keeps positivity.** If `H p` is invariant and `σ_m(B)` is positive relative to `H p`,
-  then so is the principal symbol of the Haar average of `B`
-  (`TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`): it is the
-  average of the moved principal symbols of `B`, each of which is positive relative to the moved
-  `H p`, that is to `H p` itself, since the action is isometric.
+  (`TauCeti.exists_forall_norm_sectionClassicalPrincipalSymbol_sub_le`). The relative bound
+  survives averaging: the principal symbol of the average is the average of the moved principal
+  symbols, each as close to the moved `H p`, which is `H p` itself because the action is
+  isometric.
+* **Closeness gives positivity.** The bound makes the principal symbol of `Q p` positive relative
+  to `H p₀` (`TauCeti.re_inner_pos_of_norm_sub_lt`).
 * **Positivity is convex.** If `S₀` and `S₁` are positive relative to `H p`, every point
   `(1 - τ) S₀ + τ S₁` of the segment between them is injective, hence bijective, at nonzero
   covectors (`TauCeti.bijective_smul_add_smul_of_forall_re_inner_pos`).
@@ -78,6 +78,13 @@ For `p` close to `p₀` the principal symbols of `Q p` and `Q p₀` are both pos
 equivariant index (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_segment`). The equivariant
 index of `Q p` is therefore locally constant on `[0, 1]`, hence constant, and the same comparison
 joins `P` to `Q 0` and `R` to `Q 1`.
+
+Positivity itself also survives averaging: if `H 0` is invariant and `σ_m(B)` is positive relative
+to `H 0`, then so is the principal symbol of the Haar average of `B`
+(`TauCeti.re_inner_sectionClassicalPrincipalSymbol_pos_of_forall_apply_eq_integral`), since each
+moved principal symbol of `B` is positive relative to the moved `H 0`, which is `H 0` itself. This
+is what lets the operator at the start be the Haar average of a non-equivariant operator
+(`TauCeti.exists_sectionChartSobolevEquivariantIndex_eq_of_forall_apply_eq_integral`).
 
 ## Main results
 

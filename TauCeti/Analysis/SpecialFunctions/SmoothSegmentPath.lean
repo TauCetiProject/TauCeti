@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Stage
+import TauCeti.Algebra.Order.Floor.UniformMesh
 
 /-!
 # The smooth path along a segment
@@ -44,6 +46,10 @@ with prescribed limits at `±∞`.
   and `TauCeti.add_sum_smoothTransition_smul_sub_of_le`). So every value of the path is a
   combination `(1 - τ) a j + τ a (j + 1)` with `τ ∈ [0, 1]`
   (`TauCeti.exists_add_sum_smoothTransition_smul_sub_eq`).
+* `TauCeti.add_sum_stageTime_smul_sub_spec`: the same path run over `[0, 1]` with the stage times
+  `TauCeti.stageTime`, `p ↦ a 0 + ∑_{i ≤ L} ψ((L + 1) p - i) (a (i + 1) - a i)`, equals `a 0` for
+  `p ≤ 0` and `a (L + 1)` for `1 ≤ p`, and for `(L + 1) p ∈ [j, j + 1]` it lies on the segment
+  from `a j` to `a (j + 1)`.
 -/
 
 public section
@@ -224,14 +230,36 @@ theorem exists_add_sum_smoothTransition_smul_sub_eq (L : ℕ) (x : ℝ) :
   rcases lt_or_ge (L + 1 : ℝ) x with hxL | hxL
   · exact ⟨L, le_rfl, fun h ↦ absurd h.2 hxL.not_ge, 1, ⟨zero_le_one, le_rfl⟩, by
       simpa using add_sum_smoothTransition_smul_sub_of_le (R := R) a hxL.le⟩
-  obtain ⟨j, hj⟩ : ∃ j, j = min ⌊x⌋₊ L := ⟨_, rfl⟩
-  have hjx : x ∈ Icc (j : ℝ) (j + 1) := by
-    refine ⟨hj ▸ (Nat.cast_le.2 (min_le_left _ _)).trans (Nat.floor_le hx0), ?_⟩
-    rcases min_cases ⌊x⌋₊ L with ⟨h, -⟩ | ⟨h, -⟩ <;> rw [hj, h]
-    exacts [(Nat.lt_floor_add_one _).le, hxL]
-  exact ⟨j, hj ▸ min_le_right _ _, fun _ ↦ hjx, Real.smoothTransition (x - j),
+  obtain ⟨j, hj, hjx⟩ := exists_lt_mem_Icc_add_natCast_mul (a := 0) (h := 1) L.succ_ne_zero
+    (by simpa using And.intro hx0 hxL)
+  simp only [zero_add, mul_one] at hjx
+  exact ⟨j, Nat.lt_succ_iff.1 hj, fun _ ↦ hjx, Real.smoothTransition (x - j),
     ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
-    add_sum_smoothTransition_smul_sub_of_mem_Icc a (hj ▸ min_le_right _ L) hjx⟩
+    add_sum_smoothTransition_smul_sub_of_mem_Icc a (Nat.lt_succ_iff.1 hj) hjx⟩
+
+/-- **The smooth path through finitely many points, run over `[0, 1]`.** Let `b` be the path
+`p ↦ a 0 + ∑_{i ≤ L} ψ((L + 1) p - i) (a (i + 1) - a i)` through the points `a 0, …, a (L + 1)`,
+whose weights are the stage times `TauCeti.stageTime (L + 1) i`. It equals `a 0` for `p ≤ 0` and
+`a (L + 1)` for `1 ≤ p`, and every value is a combination `(1 - τ) a j + τ a (j + 1)` of two
+consecutive points with `τ ∈ [0, 1]`, where `(L + 1) p ∈ [j, j + 1]` when `p ∈ [0, 1]`. -/
+theorem add_sum_stageTime_smul_sub_spec {L : ℕ} {b : ℝ → X}
+    (hb : ∀ p, b p = a 0 + ∑ i ∈ Finset.range (L + 1),
+      algebraMap ℝ R (stageTime (L + 1) i p) • (a (i + 1) - a i)) :
+    (∀ p ≤ 0, b p = a 0) ∧ (∀ p, 1 ≤ p → b p = a (L + 1)) ∧
+      ∀ p, ∃ j ≤ L, (p ∈ Icc (0 : ℝ) 1 → (L + 1 : ℝ) * p ∈ Icc (j : ℝ) (j + 1)) ∧
+        ∃ τ ∈ Icc (0 : ℝ) 1,
+          b p = algebraMap ℝ R (1 - τ) • a j + algebraMap ℝ R τ • a (j + 1) := by
+  simp only [stageTime_def, Nat.cast_add, Nat.cast_one] at hb
+  refine ⟨fun p hp ↦ ?_, fun p hp ↦ ?_, fun p ↦ ?_⟩
+  · rw [hb]
+    exact add_sum_smoothTransition_smul_sub_of_nonpos a L
+      (mul_nonpos_of_nonneg_of_nonpos (by positivity) hp)
+  · rw [hb]
+    exact add_sum_smoothTransition_smul_sub_of_le a (le_mul_of_one_le_right (by positivity) hp)
+  · obtain ⟨j, hj, hjp, τ, hτ, h⟩ := exists_add_sum_smoothTransition_smul_sub_eq (R := R) a L
+      ((L + 1 : ℝ) * p)
+    exact ⟨j, hj, fun hp ↦ hjp ⟨mul_nonneg (by positivity) hp.1,
+      mul_le_of_le_one_right (by positivity) hp.2⟩, τ, hτ, (hb p).trans h⟩
 
 end Polygonal
 
