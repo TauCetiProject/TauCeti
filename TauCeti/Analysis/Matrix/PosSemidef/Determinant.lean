@@ -35,6 +35,10 @@ the off-diagonal determinant satisfies the Cauchy--Schwarz bound `‖det B‖² 
 (`Matrix.PosSemidef.norm_det_sq_le_of_fromBlocks`), specializing to Gram pairings
 in matrix (`Matrix.PosSemidef.norm_det_conjTranspose_mul_mul_sq_le`) and vector-family
 (`Matrix.PosSemidef.norm_det_pairing_sq_le`) forms.
+By the parallelogram bound `(A - B)ᴴ G (A - B) ≤ 2 (Aᴴ G A + Bᴴ G B)`
+(`Matrix.PosSemidef.conjTranspose_sub_mul_mul_sub_le`), if `A` and `B` have the same Gram
+matrix, the Gram determinant of `A - B` is at most `4 ^ n` times that of `A`
+(`Matrix.PosSemidef.norm_det_conjTranspose_sub_mul_mul_sub_le`).
 The overlapping-block version is the local Gram determinant inequality used
 when comparing the Euclidean volumes of an intersection and a sum of subspaces.
 The monotonicity and block statements include singular matrices and empty blocks,
@@ -82,6 +86,11 @@ identity (`Matrix.PosSemidef.eq_one_of_re_det_eq_one_of_re_trace_le_card`).
   `grh/src/Lib/General/LinearAlgebra/MinorProducts.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean>, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
   Apache 2.0, Copyright 2026 Anthropic, PBC).
+* The bound for the Gram determinant of a difference (`norm_det_conjTranspose_sub_mul_mul_sub_le`)
+  is the place-wise step of `New.Filling.abs_norm_det_gram_sub_le` in
+  `src/New/Spanning/RemainingTerms/Gain.lean` of leanprover-community/riemann-hypothesis at
+  `bc0e48a9c6` (<https://github.com/leanprover-community/riemann-hypothesis>, Apache 2.0,
+  Copyright 2026 Anthropic, PBC, descended from <https://github.com/lsernau/grh-lean>).
 -/
 
 public section
@@ -351,6 +360,23 @@ theorem PosSemidef.norm_det_pairing_sq_le {G : Matrix m m 𝕜} (hG : G.PosSemid
     rw [Matrix.conjTranspose_mul_mul_apply]
     rfl
   simpa only [h_eq] using hG.norm_det_conjTranspose_mul_mul_sq_le (of v)ᵀ (of w)ᵀ
+
+omit [DecidableEq m] in
+/-- **Gram determinant of a difference.** If `A` and `B` have the same Gram matrix for a
+positive-semidefinite `G` (for instance `B = U A` with `U` unitary for `G`), then the norm of the
+Gram determinant of `A - B` is at most `4 ^ n` times that of `A`, where `n` is the number of
+columns. -/
+theorem PosSemidef.norm_det_conjTranspose_sub_mul_mul_sub_le {G : Matrix m m 𝕜}
+    (hG : G.PosSemidef) {A B : Matrix m n 𝕜} (h : Bᴴ * G * B = Aᴴ * G * A) :
+    ‖((A - B)ᴴ * G * (A - B)).det‖ ≤ 4 ^ Fintype.card n * ‖(Aᴴ * G * A).det‖ := by
+  have hle := hG.conjTranspose_sub_mul_mul_sub_le A B
+  rw [h, ← two_smul 𝕜 (Aᴴ * G * A), smul_smul] at hle
+  have hD := hG.conjTranspose_mul_mul_same (A - B)
+  have hA := hG.conjTranspose_mul_mul_same A
+  rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.ofReal_mul,
+    RCLike.norm_of_nonneg' hD.det_nonneg, RCLike.norm_of_nonneg' hA.det_nonneg,
+    RCLike.ofReal_pow, RCLike.ofReal_ofNat]
+  exact (hD.det_le_det hle).trans_eq (by rw [det_smul]; norm_num)
 
 variable [Fintype p] [DecidableEq p]
 
