@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Tight
+public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
@@ -16,6 +17,8 @@ import Mathlib.Probability.Moments.MGFAnalytic
 -- Non-public: `Measure.ext_of_forall_integral_exp_neg_natCast_mul_eq` supplies the
 -- Laplace-determinacy step in the uniqueness proof.
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
+-- Non-public: `mgf_tilted_mul` gives the transform of an exponentially tilted measure.
+import TauCeti.Probability.Moments.Tilted.Basic
 -- Non-public: Markov's inequality supplies the Laplace tail bound.
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 -- Non-public: an integrable function of norm at least one forces a finite measure.
@@ -34,6 +37,8 @@ on `[0, ∞)`, and its possibly infinite-measure counterpart on `(0, ∞)`.
 
 * `TauCeti.laplaceTransform`: the Laplace transform of a measure on `ℝ≥0`, with its algebraic
   API and the bridge `TauCeti.laplaceTransform_eq_mgf` to Mathlib's moment-generating function.
+* `TauCeti.laplaceTransform_tilted`: the transform of the tilted measure `μ.tilted (-a ·)` is
+  `t ↦ laplaceTransform μ (a + t) / laplaceTransform μ a`.
 * `TauCeti.measure_compl_closedBall_le_sub_laplaceTransform_div`: a Markov tail bound, controlling
   the mass a finite measure puts far from the origin by the gap between its total mass and its
   Laplace transform at a positive parameter.
@@ -143,6 +148,17 @@ the point masses are the building blocks of the representing mixtures. -/
 lemma laplaceTransform_dirac (x₀ : ℝ≥0) (t : ℝ) :
     laplaceTransform (Measure.dirac x₀) t = Real.exp (-(t * (x₀ : ℝ))) := by
   rw [laplaceTransform_eq_mgf, mgf_dirac', mul_neg]
+
+/-- Tilting by `e^{-ap}` shifts the Laplace transform by `a` and normalizes it at `0`. -/
+@[simp]
+theorem laplaceTransform_tilted (μ : Measure ℝ≥0) (a t : ℝ) :
+    laplaceTransform (μ.tilted fun p ↦ -(a * p)) t =
+      laplaceTransform μ (a + t) / laplaceTransform μ a := by
+  -- This is `TauCeti.mgf_tilted_mul` through `TauCeti.laplaceTransform_eq_mgf`.
+  have h : (fun p : ℝ≥0 ↦ -(a * p)) = (a * (fun p : ℝ≥0 ↦ -(p : ℝ)) ·) := by
+    ext p
+    ring
+  rw [h, laplaceTransform_eq_mgf, laplaceTransform_eq_mgf, mgf_tilted_mul]
 
 /-! ## A Markov tail bound through the Laplace transform -/
 

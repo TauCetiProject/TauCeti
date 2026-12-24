@@ -7,13 +7,11 @@ module
 
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import Mathlib.MeasureTheory.Measure.Tight
-public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.MassFunction
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.OpenHalfLine
 import TauCeti.Analysis.CompletelyMonotone.Limits
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.Prokhorov
-import TauCeti.Probability.Moments.Tilted.Basic
 
 /-!
 # The continuity theorem for Laplace transforms
@@ -47,8 +45,6 @@ theorem to the rescaled measures `μ (x ·)`.
 * `MeasureTheory.FiniteMeasure.tendsto_iff_tendsto_laplaceTransform`: finite measures on `ℝ≥0`
   converge weakly to `θ₀` iff their Laplace transforms converge to that of `θ₀` at every
   `t ≥ 0`.
-* `TauCeti.laplaceTransform_tilted`: the transform of the tilted measure `μ.tilted (-a ·)` is
-  `t ↦ laplaceTransform μ (a + t) / laplaceTransform μ a`.
 * `TauCeti.RepresentsLaplaceOnIoi.tendsto_massFunction`: if the transforms of `μ k` converge on
   `(0, ∞)` to the transform of `ν`, the mass functions converge at every point `ν` does not
   charge.
@@ -133,17 +129,6 @@ theorem _root_.MeasureTheory.FiniteMeasure.tendsto_iff_tendsto_laplaceTransform
   exact eq_of_nhds_neBot (ClusterPt.mono hcl (h n n.cast_nonneg))
 
 /-! ## Exponential tilts -/
-
-/-- Tilting by `e^{-ap}` shifts the Laplace transform by `a` and normalizes it at `0`. -/
-@[simp]
-theorem laplaceTransform_tilted (μ : Measure ℝ≥0) (a t : ℝ) :
-    laplaceTransform (μ.tilted fun p ↦ -(a * p)) t =
-      laplaceTransform μ (a + t) / laplaceTransform μ a := by
-  -- This is `TauCeti.mgf_tilted_mul` through `TauCeti.laplaceTransform_eq_mgf`.
-  have h : (fun p : ℝ≥0 ↦ -(a * p)) = (a * (fun p : ℝ≥0 ↦ -(p : ℝ)) ·) := by
-    ext p
-    ring
-  rw [h, laplaceTransform_eq_mgf, laplaceTransform_eq_mgf, mgf_tilted_mul]
 
 /-- The integral of `e^{-ap}` over a measurable set is the mass of the set under the tilted
 measure, times the normalizing transform. -/
