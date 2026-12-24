@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Lift
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Separated.Glue
 import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
@@ -111,6 +112,7 @@ private theorem exists_local_hom (hy : Dense (⋃ j, Set.range (y j))) (b₀ : �
   classical
   set V := L.obj.nonvanishingLocus (t (b₀, i₀))
   let LV := (InvertibleSheaf.pullback V.ι).obj L
+  -- the sheaf underlying `LV` is by definition the pullback of `L.obj` along `V.ι`
   have hlift : V.ι.IsSectionLift L.obj LV.obj
       fun a ↦ V.ι.pullbackSectionsLE L.obj ⊤ ⊤ V.ι.preimage_top.ge a :=
     Scheme.Hom.isSectionLift_of_iso V.ι (Iso.refl _)
@@ -126,17 +128,22 @@ private theorem exists_local_hom (hy : Dense (⋃ j, Set.range (y j))) (b₀ : �
       pullback.condition
   -- so `gV` factors through the embedding of `Y`, as the restricted points are dense in `V`
   obtain ⟨G, hG, hGj⟩ := IsClosedImmersion.exists_comp_eq_forall_comp_eq_of_dense _ gV
-    (V.ι.dense_iUnion_range_pullback_snd y hy) key
+    (V.ι.dense_iUnion_range_pullback_snd V.ι.isOpenEmbedding.isOpenMap y hy) key
   refine ⟨G, ?_, hGj⟩
   rw [← M.projectiveMap_appTop_toSpecCoeff s' hs' fY, ← Category.assoc, hG,
     LV.projectiveMap_appTop_toSpecCoeff]
 
 omit [IsClosedImmersion (M.projectiveMap s' ((Scheme.ΓSpecIso (.of R)).inv ≫ fY.appTop).hom hs')] in
 include hpv hyt hs' in
-/-- **The class of `L`.** If a morphism `ψ : Z ⟶ Y` sends the points `y j` to the points `p j`,
-then `[L] = ψ^* [M] · [N] ^ k`: the sections of `ψ^* M ⊗ N ^ k` that are the products of the
-pulled-back `s' b` and the powers of the `s i` have the homogeneous coordinates `v_b * u_i ^ k` at
-the `y j`, so `L` and `ψ^* M ⊗ N ^ k` define the same map to projective space. -/
+/-- **The class of `L`.** Let `Z` be reduced, and let the sections `s' b` of `M` on `Y`, `s i` of
+`N` on `Z` and `t (b, i)` of `L` on `Z` each be without common zero. At points `y j` of `Z` with
+dense images, let the products `v_b * u_i ^ k` of homogeneous coordinates `v` of points `p j` of `Y`
+for the `s' b` and `u` of the `y j` for the `s i` be homogeneous coordinates of the `y j` for the
+`t (b, i)`. If a morphism `ψ : Z ⟶ Y` sends the `y j` to the `p j`, then
+`[L] = ψ^* [M] · [N] ^ k`; the `s' b` need not embed `Y`. Indeed the sections of `ψ^* M ⊗ N ^ k`
+that are the products of the pulled-back `s' b` and the powers of the `s i` have the homogeneous
+coordinates `v_b * u_i ^ k` at the `y j`, so `L` and `ψ^* M ⊗ N ^ k` define the same map to
+projective space. -/
 theorem mk_eq_pullback_mul_of_isHomogeneousCoordinates (hy : Dense (⋃ j, Set.range (y j)))
     (ht : ⨆ q, L.obj.nonvanishingLocus (t q) = ⊤) (N : InvertibleSheaf Z) (s : ι → Γ(N.obj, ⊤))
     (hs : ⨆ i, N.obj.nonvanishingLocus (s i) = ⊤)
@@ -146,6 +153,8 @@ theorem mk_eq_pullback_mul_of_isHomogeneousCoordinates (hy : Dense (⋃ j, Set.r
       LineBundleClass.pullback ψ (LineBundleClass.mk M) * LineBundleClass.mk N ^ k := by
   obtain ⟨Φ, hΦ⟩ := exists_isSectionLift_iff.2 (LineBundleClass.pullback_mk ψ M).symm
   let L' := (InvertibleSheaf.pullback ψ).obj M ⊗ N.objTensorPow k
+  -- the sheaf underlying a tensor product of line bundles is by definition the tensor product of
+  -- the underlying sheaves, so products of sections are sections of `L'`
   let t' (q : κ × ι) : Γ(L'.obj, ⊤) := Scheme.Modules.tmulRight _
     (Scheme.Modules.tensorPowSection (s q.2) k) (Φ (s' q.1))
   have hco (j : J) : (y j).IsHomogeneousCoordinates L'.obj t' fun q ↦ v j q.1 * u j q.2 ^ k :=
@@ -168,8 +177,6 @@ theorem mk_eq_pullback_mul_of_isHomogeneousCoordinates (hy : Dense (⋃ j, Set.r
           (Scheme.Modules.tensorPowSection (s i) k) (Φ (s' b))) := by
       rw [Scheme.Modules.nonvanishingLocus_tmulRight, hΦ.nonvanishingLocus_apply]
       exact ⟨hb, hi'⟩
-    -- the sheaf underlying a tensor product of line bundles is by definition the tensor product
-    -- of the underlying sheaves, so `hq` is the claim for the section `t' (b, i)` of `L'`
     exact TopologicalSpace.Opens.mem_iSup.2 ⟨(b, i), hq⟩
   -- the projective maps with integer coefficients agree at the dense points `y j`
   let c : ULift.{u} ℤ →+* Γ(Z, ⊤) := (Int.castRingHom _).comp ULift.ringEquiv.toRingHom
@@ -197,44 +204,15 @@ theorem exists_hom_of_isHomogeneousCoordinates_mul (hy : Dense (⋃ j, Set.range
     ∃ ψ : Z ⟶ Y, ψ ≫ fY = fZ ∧ (∀ j, y j ≫ ψ = p j) ∧
       LineBundleClass.mk L =
         LineBundleClass.pullback ψ (LineBundleClass.mk M) * LineBundleClass.mk N ^ k := by
-  classical
-  let V (q : κ × ι) := L.obj.nonvanishingLocus (t q)
   choose G₀ hG₀f hG₀ using fun q : κ × ι ↦
     exists_local_hom fZ fY M s' hs' L t k y p hp v u hpv hyt hy q.1 q.2
-  replace hG₀f (q : κ × ι) : G₀ q ≫ fY = (V q).ι ≫ fZ := hG₀f q
-  replace hG₀ (q : κ × ι) (j : J) :
-      pullback.snd (y j) (V q).ι ≫ G₀ q = pullback.fst (y j) (V q).ι ≫ p j := hG₀ q j
-  have hG₀' (q : κ × ι) {T' : Scheme.{u}} (x : T' ⟶ V q) (w : T' ⟶ T) (j : J)
-      (hw : w ≫ y j = x ≫ (V q).ι) : x ≫ G₀ q = w ≫ p j := by
-    rw [← pullback.lift_snd w x hw, Category.assoc, hG₀ q j, pullback.lift_fst_assoc]
   have : IsSeparated fY := by
     rw [← M.projectiveMap_appTop_toSpecCoeff s' hs' fY]
     infer_instance
-  -- the local maps agree on overlaps, at the dense restricted points
-  have hcompat (q q' : κ × ι) :
-      pullback.fst (V q).ι (V q').ι ≫ G₀ q = pullback.snd (V q).ι (V q').ι ≫ G₀ q' := by
-    have := isReduced_of_isOpenImmersion (pullback.fst (V q).ι (V q').ι ≫ (V q).ι)
-    refine ext_of_dense_iUnion_range_of_isSeparated fY ?_
-      (fun j ↦ pullback.snd (y j) (pullback.fst (V q).ι (V q').ι ≫ (V q).ι))
-      (Scheme.Hom.dense_iUnion_range_pullback_snd _ y hy) fun j ↦ ?_
-    · rw [Category.assoc, hG₀f, Category.assoc, hG₀f, ← Category.assoc, ← Category.assoc,
-        pullback.condition]
-    · rw [← Category.assoc, ← Category.assoc,
-        hG₀' q _ (pullback.fst (y j) _) j
-          (pullback.condition.trans (by simp only [Category.assoc])),
-        hG₀' q' _ (pullback.fst (y j) _) j
-          (pullback.condition.trans (by simp only [Category.assoc, pullback.condition]))]
-  -- the member of the cover `𝒰` at `q` is by definition the inclusion of `V q`, so the statements
-  -- `hcompat`, `hψV` and `hψO` about these inclusions are the ones that `𝒰` asks for
-  let 𝒰 := Z.openCoverOfIsOpenCover V (TopologicalSpace.IsOpenCover.mk ht)
-  let ψ : Z ⟶ Y := 𝒰.glueMorphisms G₀ hcompat
-  have hψ (q : κ × ι) : (V q).ι ≫ ψ = G₀ q := 𝒰.ι_glueMorphisms G₀ _ q
-  have hψV (j : J) (q : κ × ι) :
-      pullback.fst (y j) (V q).ι ≫ y j ≫ ψ = pullback.fst (y j) (V q).ι ≫ p j := by
-    rw [← hG₀ q j, ← hψ q, ← Category.assoc, pullback.condition, Category.assoc]
-  have hψO (q : κ × ι) : (V q).ι ≫ ψ ≫ fY = (V q).ι ≫ fZ := by rw [reassoc_of% hψ q, hG₀f]
-  have hψy (j : J) : y j ≫ ψ = p j := Scheme.Cover.hom_ext (𝒰.pullback₁ (y j)) _ _ (hψV j)
-  exact ⟨ψ, 𝒰.hom_ext _ _ hψO, hψy, mk_eq_pullback_mul_of_isHomogeneousCoordinates M s' hs' L t k
+  -- the local maps send the restrictions of the dense points `y j` to the `p j`, so they glue
+  obtain ⟨ψ, -, hψf, hψy⟩ := exists_hom_of_dense_iUnion_range_of_isSeparated fY fZ y
+    (fun q ↦ L.obj.nonvanishingLocus (t q)) ht G₀ hG₀f hy p hG₀
+  exact ⟨ψ, hψf, hψy, mk_eq_pullback_mul_of_isHomogeneousCoordinates M s' hs' L t k
     y p v u hpv hyt hy ht N s hs hyu ψ hψy⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

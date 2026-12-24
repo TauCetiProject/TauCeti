@@ -73,7 +73,7 @@ theorem exists_ne_zero_thetaEval_hom_app_eq [FiniteDimensional ℂ V] [DiscreteT
     exact mul_right_cancel₀ hj' this.symm
   have hu := hc' u z
   simp only [id_eq] at hu
-  rw [← hcz, ← hu, h.thetaEval_eq_mul_of_comp hj Sum.inl (fun _ ↦ rfl) (fun _ ↦ 1)
-    (fun _ _ ↦ (one_mul _).symm) (hθ z), one_mul]
+  rw [← hcz, ← hu, h.thetaEval_eq_mul_of_comp hj Sum.inl (fun _ ↦ rfl)
+    (fun _ ↦ (one_mul _).symm) (hθ z), one_mul]
 
 end TauCeti.AlgebraicGeometry.HasThetaCoordinates

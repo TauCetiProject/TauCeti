@@ -156,15 +156,15 @@ theorem thetaEval_mul_apply (h : HasThetaCoordinates M s φ D θ) {z : V}
 
 /-- **Theta evaluations for nested coordinate sections.** Let `θ₁` be theta coordinates for
 sections `s₁ i` and `θ₂` theta coordinates for sections `s₂ j` of the same sheaf `M`, along the
-same family of points, with `s₂ (k i) = s₁ i` and `θ₂ z (k i) = u z * θ₁ z i`. If some `θ₁ z i`
-is nonzero, then the theta evaluation of every section for `θ₂` at `z` is `u z` times its theta
-evaluation for `θ₁`. -/
+same family of points, with `s₂ (k i) = s₁ i`. If `θ₂ z (k i) = u * θ₁ z i` for all `i` at some
+`z`, and some `θ₁ z i` is nonzero, then the theta evaluation of every section for `θ₂` at `z` is
+`u` times its theta evaluation for `θ₁` at `z`. -/
 theorem thetaEval_eq_mul_of_comp {D₁ D₂ : AppellHumbertData L}
     {s₁ : ι → Γ(M, ⊤)} {κ : Type*} {s₂ : κ → Γ(M, ⊤)} {θ₁ : V → ι → ℂ} {θ₂ : V → κ → ℂ}
     (h₁ : HasThetaCoordinates M s₁ φ D₁ θ₁) (h₂ : HasThetaCoordinates M s₂ φ D₂ θ₂)
-    (k : ι → κ) (hk : ∀ i, s₂ (k i) = s₁ i) (u : V → ℂ) (hu : ∀ z i, θ₂ z (k i) = u z * θ₁ z i)
-    {z : V} (hz : ∃ i, θ₁ z i ≠ 0) (t : Γ(M, ⊤)) :
-    h₂.thetaEval t z = u z * h₁.thetaEval t z := by
+    (k : ι → κ) (hk : ∀ i, s₂ (k i) = s₁ i) {z : V} {u : ℂ}
+    (hu : ∀ i, θ₂ z (k i) = u * θ₁ z i) (hz : ∃ i, θ₁ z i ≠ 0) (t : Γ(M, ⊤)) :
+    h₂.thetaEval t z = u * h₁.thetaEval t z := by
   obtain ⟨i, hi⟩ := hz
   have key := h₁.thetaEval_mul_apply (h₂.isHomogeneousCoordinates z).isSectionLift_eval t i
   rw [← hk, Scheme.Hom.IsHomogeneousCoordinates.eval_section, Iso.inv_hom_id_apply, hu,

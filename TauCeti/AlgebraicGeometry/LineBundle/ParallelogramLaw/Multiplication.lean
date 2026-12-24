@@ -17,11 +17,13 @@ classes satisfy the parallelogram law, pullback along the multiplication `[d]` m
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.LineBundleClass.ParallelogramLaw.mem_pairingKernel_pow_of_pow_mem`:
-  if `a ^ n` is in the kernel of the pairing of `c`, then `a` is in that of `c ^ n`.
-* `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isSectionLift_leftTranslation_objTensorPow`:
-  over a base with trivial Picard group, if the translation by `z ^ m` lifts to `N`, then the
-  translation by `z` lifts to `N ^ m`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.ParallelogramLaw.zpow_mem_pairingKernel_iff`: for a
+  class `c` satisfying the parallelogram law on a commutative group object, `a ^ n` is in the kernel
+  of the pairing of `c` exactly when `a` is in that of `c ^ n`.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.exists_isSectionLift_leftTranslation_objTensorPow_iff`:
+  over a base with trivial Picard group, for a line bundle `N` whose class satisfies the
+  parallelogram law on a commutative group object, the translation by `z ^ m` lifts to `N` exactly
+  when the translation by `z` lifts to `N ^ m`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.nonempty_iso_pullback_pow_tensorObj`:
   `[d]^* P ⊗ M ^ (d²) ≅ [d]^* M ⊗ P ^ (d²)`.
 
@@ -47,35 +49,33 @@ universe u
 variable {S : Scheme.{u}} {G : Over S} [GrpObj G]
 
 /-- **Kernels of the pairing of powers.** For a class `c` with the parallelogram law on a
-commutative group object, if `a ^ n` is in the kernel of the pairing of `c`, then `a` is in the
+commutative group object, `a ^ n` is in the kernel of the pairing of `c` exactly when `a` is in the
 kernel of the pairing of `c ^ n`: `⟨a, ·⟩_{c ^ n} = ⟨a, ·⟩_c ^ n = ⟨a ^ n, ·⟩_c`. -/
-lemma LineBundleClass.ParallelogramLaw.mem_pairingKernel_pow_of_pow_mem [IsCommMonObj G]
-    {c : LineBundleClass G.left} (hc : c.ParallelogramLaw) {T : Over S} {a : T ⟶ G} (n : ℕ)
-    (ha : a ^ n ∈ LineBundleClass.pairingKernel c T) :
-    a ∈ LineBundleClass.pairingKernel (c ^ n) T := by
-  rw [LineBundleClass.mem_pairingKernel_iff, LineBundleClass.pairing_pow,
-    ← hc.pairing_pow_left, ← MonObj.comp_pow]
-  exact LineBundleClass.mem_pairingKernel_iff.1 ha
+lemma LineBundleClass.ParallelogramLaw.zpow_mem_pairingKernel_iff [IsCommMonObj G]
+    {c : LineBundleClass G.left} (hc : c.ParallelogramLaw) {T : Over S} (a : T ⟶ G) (n : ℤ) :
+    a ^ n ∈ LineBundleClass.pairingKernel c T ↔ a ∈ LineBundleClass.pairingKernel (c ^ n) T := by
+  rw [LineBundleClass.mem_pairingKernel_iff, LineBundleClass.mem_pairingKernel_iff,
+    GrpObj.comp_zpow, hc.pairing_zpow_left, LineBundleClass.pairing_zpow]
 
 /-- **Translation lifts to tensor powers.** Over a base with trivial Picard group, let the class
-of `N` on a commutative group object `G` satisfy the parallelogram law. If the translation by
-`z ^ m` lifts to `N`, then the translation by `z` lifts to `N ^ m`: `z ^ m` is in the kernel of the
-pairing of `[N]`, so `z` is in that of `[N] ^ m`. -/
-theorem InvertibleSheaf.exists_isSectionLift_leftTranslation_objTensorPow [IsCommMonObj G]
+of `N` on a commutative group object `G` satisfy the parallelogram law. The translation by `z ^ m`
+lifts to `N` exactly when the translation by `z` lifts to `N ^ m`: `z ^ m` is in the kernel of the
+pairing of `[N]` exactly when `z` is in that of `[N] ^ m`. -/
+theorem InvertibleSheaf.exists_isSectionLift_leftTranslation_objTensorPow_iff [IsCommMonObj G]
     [Subsingleton (LineBundleClass S)] {N : InvertibleSheaf G.left}
-    (hN : (LineBundleClass.mk N).ParallelogramLaw) {z : 𝟙_ (Over S) ⟶ G} (m : ℕ)
-    {Φ : Γ(N.obj, ⊤) → Γ(N.obj, ⊤)}
-    (hΦ : (leftTranslation (z ^ m)).hom.left.IsSectionLift N.obj N.obj Φ) :
+    (hN : (LineBundleClass.mk N).ParallelogramLaw) (z : 𝟙_ (Over S) ⟶ G) (m : ℕ) :
+    (∃ Φ : Γ(N.obj, ⊤) → Γ(N.obj, ⊤),
+      (leftTranslation (z ^ m)).hom.left.IsSectionLift N.obj N.obj Φ) ↔
     ∃ Ψ : Γ((N.objTensorPow m).obj, ⊤) → Γ((N.objTensorPow m).obj, ⊤),
       (leftTranslation z).hom.left.IsSectionLift (N.objTensorPow m).obj
         (N.objTensorPow m).obj Ψ := by
+  -- the scheme underlying the unit object `𝟙_ (Over S)` is by definition `S`
   have h₀ (w : 𝟙_ (Over S) ⟶ G) (c : LineBundleClass G.left) :
       LineBundleClass.pullback w.left c = LineBundleClass.pullback (1 : 𝟙_ (Over S) ⟶ G).left c :=
     Subsingleton.elim (α := LineBundleClass S) _ _
-  have hz := (exists_isSectionLift_leftTranslation_iff (h₀ (z ^ m) _)).1 ⟨Φ, hΦ⟩
-  refine (exists_isSectionLift_leftTranslation_iff (h₀ z _)).2 ?_
-  rw [LineBundleClass.mk_objTensorPow]
-  exact hN.mem_pairingKernel_pow_of_pow_mem m hz
+  rw [exists_isSectionLift_leftTranslation_iff (h₀ (z ^ m) _),
+    exists_isSectionLift_leftTranslation_iff (h₀ z _), LineBundleClass.mk_objTensorPow]
+  simpa only [zpow_natCast] using hN.zpow_mem_pairingKernel_iff z m
 
 /-- **The class relation along multiplication by `d`.** Over a base with trivial Picard group, for
 line bundles `P` and `M` on `G` whose classes satisfy the parallelogram law,
@@ -93,6 +93,7 @@ theorem InvertibleSheaf.nonempty_iso_pullback_pow_tensorObj [Subsingleton (LineB
       LineBundleClass.mk_objTensorPow, LineBundleClass.mk_objTensorPow,
       ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk,
       hP.pullback_pow_id_of_subsingleton, hM.pullback_pow_id_of_subsingleton, mul_comm]
-  exact LineBundleClass.mk_eq_mk_iff.1 key
+  simpa only [LineBundleClass.mk_eq_mk_iff, ObjectProperty.tensorObj_obj,
+    InvertibleSheaf.pullback_obj_obj, InvertibleSheaf.objTensorPow_obj] using key
 
 end TauCeti.AlgebraicGeometry

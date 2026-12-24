@@ -87,15 +87,16 @@ variable {O : Type} [CommRing O] [IsDomain O] [ValuationRing O] [Algebra O ℂ]
   {θ' : V → κ → ℂ}
 
 /-- **A section through theta coordinates of the same type.** Let `N` on `X` have theta
-coordinates `θ` of positive type `D` along complex points `φ z` dense in the reduced scheme `X`.
-Let `π : A' ⟶ X` be a morphism over `O`, let `φ' z` be an analytic family of complex points of `A'`
-over the `φ z`, and let `M` on `A'` have theta coordinates `θ'` of the same type `D` along `φ'`, for
-sections `s'` whose projective map is a closed immersion, so that `φ'` is periodic under `L`. Let
-`ν` act as multiplication by `n` and `T a` as translation by `a` on the points `φ' z`, with `T a`
-over the morphism `g a` of `X` that lifts to `N`, and let
-`w : ν^* π^* N ⊗ M ^ m ≅ ν^* M ⊗ (π^* N) ^ m`.
-If `X` is separated over `O`, then `π` has a section `σ` with `φ z ≫ σ = φ' z` along which `M`
-pulls back to `N`. -/
+coordinates `θ` of positive type `D`, for sections `s i` without common zero, along complex points
+`φ z` dense in the reduced scheme `X`. Let `n` be a unit of `O` with `n • a ∈ L` for all `a` in the
+dual lattice. Let `π : A' ⟶ X` be a morphism over `O`, let `φ' z` be an analytic family of complex
+points of `A'` over the `φ z`, and let `M` on `A'` have theta coordinates `θ'` of the same type `D`
+along `φ'`, for sections `s'` without common zero whose projective map is a closed immersion, so
+that `φ'` is periodic under `L`. Let `ν` act as multiplication by `n` on the points `φ' z`, and, for
+every `a` in the dual lattice, let `T a` act on them as translation by `a`, over a morphism `g a` of
+`X` that lifts to `N`. Let `w : ν^* π^* N ⊗ M ^ m ≅ ν^* M ⊗ (π^* N) ^ m` with `0 < m`. If `X` is
+separated over `O`, then `π` has a section `σ` with `φ z ≫ σ = φ' z` along which `M` pulls back to
+`N`. -/
 theorem exists_section_of_hasThetaCoordinates [IsReduced X] [IsSeparated (X ↘ Spec (.of O))]
     (h : HasThetaCoordinates N.obj s (fun z ↦ (φ z).val) D θ)
     (hs : ⨆ i, N.obj.nonvanishingLocus (s i) = ⊤)

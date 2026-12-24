@@ -192,7 +192,7 @@ theorem preimage_iSup_nonvanishingLocus_le (hφ' : ∀ z, IsAnalyticFamilyAt φ'
     exact Set.range_eq_univ.1 (hcl.closure_eq.symm.trans (hd.mono hsub).closure_eq)
   obtain ⟨ev, c, hev, hX, hY⟩ :=
     exists_eval_tmulRight_of_iso hφ' hL π hπ h hs h' hs' ht ν hν hΦπ hΦ₁ hΦ₂ w
-  refine preimage_iSup_le_of_preimage_inf_eq p π ν T g hTπ hsurj hs hs'
+  refine preimage_iSup_le_of_preimage_inf_le p π ν T g hTπ hsurj hs hs'
     fun i b j b' ↦ ?_
   -- the identity of products of evaluations, from `n • z₀ ∈ L`, on the loci of `X i b`, `Y j b`
   have key := Scheme.Modules.preimage_inf_preimage_nonvanishingLocus_eq hdense p (p ≫ T)
@@ -210,14 +210,16 @@ theorem preimage_iSup_nonvanishingLocus_le (hφ' : ∀ z, IsAnalyticFamilyAt φ'
       have hn : n • (z + z₀) = n • z + ((⟨n • z₀, hz₀⟩ : L) : V) := smul_add n z z₀
       rw [hX, hY, hY, hX, hn, h.apply_add, h'.apply_add]
       ring
-  simpa only [Scheme.Modules.nonvanishingLocus_hom_app, Scheme.Modules.nonvanishingLocus_tmulRight,
+  simp only [Scheme.Modules.nonvanishingLocus_hom_app, Scheme.Modules.nonvanishingLocus_tmulRight,
     Scheme.Modules.nonvanishingLocus_tensorPowSection _ hm, hΦ₁.nonvanishingLocus_apply,
-    hΦ₂.nonvanishingLocus_apply, hΦπ.nonvanishingLocus_apply] using key
+    hΦ₂.nonvanishingLocus_apply, hΦπ.nonvanishingLocus_apply] at key
+  exact fun _ hζ ↦ (key.le hζ).1.2
 
 /-- **Sections without common zero with prescribed theta evaluations.** Let `X` be a scheme over a
 valuation ring `O` with fraction field `ℂ`, and let `N` have theta coordinates `θ` of positive type
-`D` along complex points `φ z` of `X` with dense image, for sections `s i` without common zero,
-with lifts `Λ a` to `N` of morphisms `g a` of `X` as in
+`D` along complex points `φ z` of `X` with dense image, for sections `s i` without common zero. Let
+`n` be a unit of `O` with `n • a ∈ L` for all `a` in the dual lattice, and let there be, for these
+`a`, lifts `Λ a` to `N` of morphisms `g a` of `X` as in
 `TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_iSup_nonvanishingLocus_le`.
 Let `θ'` be theta coordinates of the same type `D` for sections `s' b` of `M` on `A'` without common
 zero, along an analytic family of points `φ' z`, periodic under `L`, over the `φ z`, with the data
