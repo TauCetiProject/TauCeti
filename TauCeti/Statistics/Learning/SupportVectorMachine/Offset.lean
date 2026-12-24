@@ -39,6 +39,11 @@ maximized over the box `0 ≤ αᵢ ≤ C = (2λn)⁻¹` cut by the hyperplane `
   closed interval.
 * `TauCeti.setOf_isMinOn_softObjective_eq_singleton`: for `λ > 0`, at a free index
   `0 < αᵢ < C` of a dual maximizer, the optimal offset is unique, `b = yᵢ - h_α(xᵢ)`.
+* `TauCeti.exists_isMaxOn_kernelDual_inter`: for `C ≥ 0` the dual has a maximizer on the box
+  `[0, C]ⁿ` cut by the hyperplane `∑ᵢ αᵢ yᵢ = 0`.
+* `TauCeti.exists_offset_of_isMaxOn_kernelDual`: for any cap `C`, at a maximizer `α` of the dual
+  on this cut box some offset `b` makes the margins `yᵢ (h_α(xᵢ) + b)` satisfy the complementary
+  slackness conditions.
 * `TauCeti.two_mul_kernelDual_le_softObjective`: weak duality with offset on the cut box, for
   `λ ≥ 0`.
 * `TauCeti.softObjective_eq_two_mul_kernelDual_iff`: for `λ > 0`, equality holds in weak duality
@@ -113,7 +118,7 @@ theorem softObjective_eq_two_mul_kernelDual_iff (hlam : 0 < lam) (S : ι → X �
 
 /-- For `C ≥ 0`, the dual has a maximizer on the box `[0, C]ⁿ` cut by the hyperplane
 `∑ᵢ αᵢ yᵢ = 0`. -/
-private theorem exists_isMaxOn_kernelDual_inter {C : ℝ} (hC : 0 ≤ C) (S : ι → X × Bool) :
+theorem exists_isMaxOn_kernelDual_inter {C : ℝ} (hC : 0 ≤ C) (S : ι → X × Bool) :
     ∃ α ∈ Icc (0 : ι → ℝ) (fun _ ↦ C) ∩ {α | ∑ i, α i * labelSign (S i).2 = 0},
       IsMaxOn (kernelDual H S) (Icc 0 (fun _ ↦ C) ∩ {α | ∑ i, α i * labelSign (S i).2 = 0})
         α := by
@@ -201,9 +206,10 @@ private theorem exists_offset_bounds_of_isMaxOn {C : ℝ} (S : ι → X × Bool)
       fun j h ↦ hbhi j (mem_filter.2 ⟨Finset.mem_univ _, h⟩)⟩
   exact exists_between_image_of_forall_le hlh
 
-/-- At a maximizer of the dual on the cut box there is an offset `b` for which the margins
-`yᵢ (h_α(xᵢ) + b)` satisfy the complementary slackness conditions. -/
-private theorem exists_offset_of_isMaxOn {C : ℝ} (S : ι → X × Bool) {α : ι → ℝ}
+/-- For any cap `C`, at a maximizer `α` of the dual on the box `[0, C]ⁿ` cut by the hyperplane
+`∑ᵢ αᵢ yᵢ = 0` there is an offset `b` for which the margins `Mᵢ = yᵢ (h_α(xᵢ) + b)` satisfy the
+complementary slackness conditions: `Mᵢ ≤ 1` where `αᵢ > 0` and `Mᵢ ≥ 1` where `αᵢ < C`. -/
+theorem exists_offset_of_isMaxOn_kernelDual {C : ℝ} (S : ι → X × Bool) {α : ι → ℝ}
     (hα : α ∈ Icc 0 (fun _ ↦ C) ∩ {α | ∑ i, α i * labelSign (S i).2 = 0})
     (hmax : IsMaxOn (kernelDual H S)
       (Icc 0 (fun _ ↦ C) ∩ {α | ∑ i, α i * labelSign (S i).2 = 0}) α) :
@@ -268,7 +274,7 @@ theorem isMinOn_softObjective_iff (lam : ℝ) (hlam : 0 < lam) (S : ι → X × 
             2 * lam * kernelDual H S α := by
   refine ⟨exists_isMaxOn_kernelDual_inter (by positivity) S, fun α hα hmax ↦ ?_⟩
   simp only [← kernelExpansion_def]
-  obtain ⟨b, hb⟩ := exists_offset_of_isMaxOn S hα hmax
+  obtain ⟨b, hb⟩ := exists_offset_of_isMaxOn_kernelDual S hα hmax
   have hval := (softObjective_eq_two_mul_kernelDual_iff hlam S (kernelExpansion H S α, b) hα).2
     ⟨rfl, hb⟩
   -- Weak duality makes `2λ D(α)` a lower bound, attained at `(h_α, b)`; so the minimizers are
