@@ -83,6 +83,9 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   that point.
 * `MeasureTheory.Measure.eq_dirac_of_subsingleton` — a probability measure on a subsingleton
   space is the Dirac measure at any point.
+* `MeasureTheory.Measure.ext_of_measurableSpace_eq_bot` — for the trivial σ-algebra, any two
+  measures with the same total mass are equal; in particular every probability measure is the
+  Dirac measure at any point.
 * `TauCeti.eventuallyEmptyOrUniv_ae_dirac` — every null-measurable set is almost empty or almost
   everything for a Dirac measure.
 * `TauCeti.exists_eq_sum_smul_dirac_of_ae_mem_finset` — a probability measure carried by a
@@ -245,6 +248,15 @@ theorem eq_dirac_of_subsingleton [Subsingleton X] (μ : Measure X) [IsProbabilit
   have hx : ({x} : Set X) = univ :=
     eq_univ_of_forall fun y ↦ mem_singleton_iff.mpr (Subsingleton.elim y x)
   rw [hx, measure_univ]
+
+/-- For the trivial σ-algebra, any two measures with the same total mass are equal. In particular
+every probability measure is the Dirac measure at any point. -/
+theorem ext_of_measurableSpace_eq_bot (hm : ‹MeasurableSpace X› = ⊥) {μ ν : Measure X}
+    (h : μ univ = ν univ) : μ = ν :=
+  ext fun s hs ↦ by
+    rcases MeasurableSpace.measurableSet_bot_iff.1 (hm ▸ hs) with rfl | rfl
+    · simp
+    · exact h
 
 section SumDirac
 
