@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
-public import TauCeti.GroupTheory.GroupAlgGeom.EquationallyNoetherian
-public import TauCeti.GroupTheory.GroupAlgGeom.FreeGGroup
 public import TauCeti.GroupTheory.GroupAlgGeom.VarSubgroup
 public import TauCeti.Logic.ForallExistsAlt
 import TauCeti.GroupTheory.FreeGroup.Basis
@@ -16,7 +15,10 @@ import TauCeti.GroupTheory.FreeGroup.CSA
 import TauCeti.GroupTheory.FreeGroup.Merzljakov.FormalSolution
 import TauCeti.GroupTheory.FreeGroup.ProperPower.Basic
 import TauCeti.GroupTheory.FreeGroup.Vaught
+import TauCeti.GroupTheory.GroupAlgGeom.FreeDiscrimination
+import TauCeti.GroupTheory.GroupAlgGeom.FreeGGroup
 import TauCeti.GroupTheory.GroupAlgGeom.Linear
+import TauCeti.GroupTheory.GroupAlgGeom.Separated
 import TauCeti.GroupTheory.GroupAlgGeom.SingleEquation
 
 /-!
@@ -229,29 +231,19 @@ theorem exists_isFormalSolution [IsFreeGroup G] (hG : ¬IsMulCommutative G)
     {S : Set (GX G (Fin k ⊕ Fin k))}
     (h : ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S) :
     ∃ q, IsFormalSolution S q := by
-  -- `S` has the same solutions in `G` as a finite subsystem `S₀`, and `S₀` has the same solutions
-  -- in `G` and in `G[x₀, …, x_{k-1}]` as a single equation `s₀`
+  -- `S` has the same solutions in `G` as a finite subsystem `S₀`, and `S₀` as a single equation
   obtain ⟨S₀, _, hfin, hV⟩ := (isEquationallyNoetherian_of_isFreeGroup (.id G)).exists_finite S
   obtain ⟨a, b, hab⟩ : ∃ a b : G, ¬Commute a b := by
     simpa [isMulCommutative_iff, ← commute_iff_eq] using hG
-  obtain ⟨s₀, hs₀⟩ := exists_forall_V_singleton_eq_of_finite a b hfin
-  have hVG : V (.id G) {s₀} = V (.id G) S :=
-    (hs₀ (.id G) IsFreeGroup.isVaught IsFreeGroup.isCSA hab).trans hV
+  obtain ⟨s₀, hs₀⟩ := exists_V_singleton_eq_of_finite (ι := .id G) (a := a) (b := b)
+    IsFreeGroup.isVaught IsFreeGroup.isCSA hab hfin
+  have hVG : V (.id G) {s₀} = V (.id G) S := hs₀.trans hV
   obtain ⟨q, hq⟩ := exists_isFormalSolution_singleton (s := s₀) hG (by simpa only [← hVG] using h)
-  refine ⟨q, hq.mem_varSubgroup, mem_V.2 fun s hs => ?_⟩
-  -- the word `s(x, q)` vanishes at every point of `G`, so it is trivial
-  set w : GX G (Fin k) := eval inl (Sum.elim (fun i => inr (of i)) q) s
-  have hw_eval (x : Fin k → G) : eval (.id G) x w = 1 := by
-    have hx := mem_V.1 (hVG ▸ hq.sumElim_eval_mem_V (.id G) x) s hs
-    rwa [← funext (wordMap_apply q x), eval_sumElim_wordMap] at hx
-  let w' : GX G (Fin k ⊕ Fin k) := Monoid.Coprod.map (.id G) (FreeGroup.map Sum.inl) w
-  have hw'_fa : ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) {w'} :=
-    forallExistsAlt_of_skolem (fun _ => 1) (fun _ _ _ _ => rfl) fun x =>
-      mem_V.2 fun t ht => by
-        rw [Set.mem_singleton_iff.1 ht]
-        simpa [w', Function.comp_def] using hw_eval x
-  obtain ⟨q', hq'⟩ := exists_isFormalSolution_singleton hG hw'_fa
-  simpa [w', Function.comp_def] using hq'.eval_eq_one rfl
+  -- `G[x₀, …, x_{k-1}]` is separated by `G`, so `s₀` and `S` also have the same solutions there
+  have hsep := (GX.isDiscriminatedBy_of_isFreeGroup (X := Fin k) hG).isSeparatedBy
+  have hVGX : V (inl : G →* GX G (Fin k)) {s₀} = V inl S := by
+    rw [← hsep.V_Rad {s₀}, ← hsep.V_Rad S, Rad_def, Rad_def, hVG]
+  exact ⟨q, hq.mem_varSubgroup, hVGX ▸ hq.sumElim_mem_V⟩
 
 /-- **Merzljakov's theorem** for arbitrary systems over a nonabelian free group
 (equivalence, Kharlampovich–Myasnikov §4.4, Theorem 4): over a nonabelian free group `G`,
