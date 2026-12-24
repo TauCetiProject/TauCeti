@@ -218,11 +218,13 @@ theorem hasLatticeDegree_iff {r : ℕ} {d : ℤ} : E.HasLatticeDegree r d ↔
 
 -- The bodies of `torsion` and `ofTorsion` are exposed because the stalks of these families, which
 -- are the given kernels and modules, occur in the types of the statements about them.
+-- The lemmas `torsion_obj` and `ofTorsion_obj` are not simp lemmas: rewriting the object would keep
+-- the simp lemmas about `(torsion k F).map` and `(ofTorsion k F).obj T` from applying.
 variable (k F) in
 /-- The torsion submodules of the stalks: the kernels of the maps to the generic stalk. By
 definition the value of `(torsion k F).obj E` at `P` is
 `ModuleCat.of P.integers (LinearMap.ker (E.toGeneric P))`. -/
-@[expose]
+@[expose, simps -isSimp obj]
 def torsion : StalkFamily k F ⥤ ∀ P : Place k F, ModuleCat.{u} P.integers where
   obj E P := ModuleCat.of P.integers (LinearMap.ker (E.toGeneric P))
   map f P := ModuleCat.ofHom <| (f.left P).hom.restrict fun x hx ↦ by
@@ -232,7 +234,7 @@ variable (k F) in
 /-- A family of modules over the local rings as a stalk family with generic stalk zero. By
 definition `(ofTorsion k F).obj T` is `of T (ModuleCat.of F PUnit) 0`, so its stalk at `P` is
 `T P`. -/
-@[expose]
+@[expose, simps -isSimp obj]
 def ofTorsion : (∀ P : Place k F, ModuleCat.{u} P.integers) ⥤ StalkFamily k F where
   obj T := of T (ModuleCat.of F PUnit) 0
   map f := homMk (fun P ↦ (f P).hom) 0 fun _ _ ↦ by simp
