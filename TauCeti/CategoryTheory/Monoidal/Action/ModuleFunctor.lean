@@ -164,8 +164,9 @@ theorem comp_δₗ (F : ModuleFunctor R C M N) (G : ModuleFunctor R C N P)
 instance forget_faithful : (forget (R := R) (C := C) (M := M) (N := N)).Faithful where
   map_injective := fun h => hom_ext h
 
-/-- Precompose module functors and equivariant transformations by an actual module functor. -/
-@[expose] def precompose (F : ModuleFunctor R C L M) :
+/-- Precompose module functors and equivariant transformations by an actual module functor.
+The object map reduces to composition when applying coherence laws. -/
+@[expose, reducible] def precompose (F : ModuleFunctor R C L M) :
     ModuleFunctor R C M N ⥤ ModuleFunctor R C L N where
   obj G := comp F G
   map τ := by
@@ -331,7 +332,7 @@ variable (F : ModuleFunctor R C L M) (G : ModuleFunctor R C M N) (H : ModuleFunc
 theorem idComp_hom_naturality {G' : ModuleFunctor R C M N} (σ : G ⟶ G') :
     (precompose id).map σ ≫ (idComp G').hom = (idComp G).hom ≫ σ := by
   ext x
-  simp [precompose]
+  simp
 
 /-- The right unit isomorphism of module functors is natural. -/
 @[reassoc (attr := simp)]
@@ -354,7 +355,7 @@ theorem compAssoc_hom_naturality_middle {G' : ModuleFunctor R C M N} (σ : G ⟶
     compWhiskerRight H ((precompose F).map σ) ≫ (compAssoc F G' H).hom =
       (compAssoc F G H).hom ≫ (precompose F).map (compWhiskerRight H σ) := by
   ext x
-  simp [precompose]
+  simp
 
 /-- The associativity isomorphism of module functors is natural in its last variable. -/
 @[reassoc (attr := simp)]
@@ -362,7 +363,7 @@ theorem compAssoc_hom_naturality_right {H' : ModuleFunctor R C N P} (υ : H ⟶ 
     (precompose (comp F G)).map υ ≫ (compAssoc F G H').hom =
       (compAssoc F G H).hom ≫ (precompose F).map ((precompose G).map υ) := by
   ext x
-  simp [precompose]
+  simp
 
 /-- The pentagon identity for the associativity isomorphisms of module functors. -/
 @[reassoc]
@@ -372,7 +373,7 @@ theorem compAssoc_pentagon {Q : Type*} [Category* Q] [Preadditive Q] [Linear R Q
         (precompose F).map (compAssoc G H K).hom =
       (compAssoc (comp F G) H K).hom ≫ (compAssoc F G (comp H K)).hom := by
   ext x
-  simp [precompose]
+  simp
 
 /-- The triangle identity relating the associativity and unit isomorphisms of module
 functors. -/
@@ -381,11 +382,7 @@ theorem compAssoc_triangle :
     (compAssoc F id G).hom ≫ (precompose F).map (idComp G).hom =
       compWhiskerRight G (compId F).hom := by
   ext x
-  simp [precompose]
-
--- Prefer the reassociated laws to their two-morphism specializations.
-attribute [simp high] idComp_hom_naturality_assoc compAssoc_hom_naturality_middle_assoc
-  compAssoc_hom_naturality_right_assoc
+  simp
 
 end Coherence
 
@@ -408,15 +405,15 @@ instance monoidalCategory : MonoidalCategory (ModuleFunctor R C M M) where
   associator F G H := (compAssoc H G F).symm
   leftUnitor F := compId F
   rightUnitor F := idComp F
-  tensorHom_def _ _ := by ext; simp [precompose]
+  tensorHom_def _ _ := by ext; simp
   id_tensorHom_id _ _ := by ext; simp
   tensorHom_comp_tensorHom _ _ _ _ := by ext; simp
   whiskerLeft_id _ _ := by ext; simp
-  id_whiskerRight _ _ := by ext; simp [precompose]
+  id_whiskerRight _ _ := by ext; simp
   associator_naturality _ _ _ := by ext; simp
   leftUnitor_naturality _ := by ext; simp
-  rightUnitor_naturality _ := by ext; simp [precompose]
-  pentagon _ _ _ _ := by ext; simp [precompose]
+  rightUnitor_naturality _ := by ext; simp
+  pentagon _ _ _ _ := by ext; simp
   triangle _ _ := by ext; simp
 
 variable (F G : ModuleFunctor R C M M)
