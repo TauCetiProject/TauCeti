@@ -36,8 +36,12 @@ combinatorial form of this equivalence on the incidence data `TauCeti.HeegaardRe
 * The point-stabilization domains span a lattice of rank `b - 1` on a connected surface, in a
   balanced diagram
   (`TauCeti.HeegaardRegionSystem.finrank_closure_range_pointStabilizationDomain`).
-* Hence in this case they span the periodic domains exactly when the periodic domains have rank at
-  most `b - 1`
+* On a connected surface, when distinct basepoints lie in distinct components of `Σ - α` and of
+  `Σ - β` and the periodic domains have rank at most `b - 1`, the point-stabilization domains span
+  them
+  (`closure_range_pointStabilizationDomain_eq_periodicDomains_of_finrank_le`, in the namespace
+  `TauCeti.HeegaardRegionSystem`).
+  In a balanced diagram this rank condition is also necessary
   (`TauCeti.HeegaardRegionSystem.closure_range_pointStabilizationDomain_eq_periodicDomains_iff`).
 
 For a subfamily of the basepoints, such as the basepoints `w` of a link diagram, the
@@ -55,9 +59,12 @@ basepoints does not change the components of `Σ - α` and of `Σ - β`.
   the point-stabilization domains is saturated, under the same hypothesis on the basepoints.
 * `TauCeti.HeegaardRegionSystem.finrank_closure_range_pointStabilizationDomain`: it has rank
   `b - 1` in a balanced diagram on a connected surface.
+* In the namespace `TauCeti.HeegaardRegionSystem`,
+  `closure_range_pointStabilizationDomain_eq_periodicDomains_of_finrank_le`: on a connected
+  surface, when distinct basepoints lie in distinct components of `Σ - α` and of `Σ - β`, it is
+  the whole group of periodic domains if that group has rank at most `b - 1`.
 * `TauCeti.HeegaardRegionSystem.closure_range_pointStabilizationDomain_eq_periodicDomains_iff`: in
-  such a diagram it is the whole group of periodic domains exactly when that group has rank at most
-  `b - 1`.
+  a balanced diagram on a connected surface the converse also holds.
 
 ## References
 
@@ -185,6 +192,53 @@ theorem finrank_closure_range_pointStabilizationDomain
   rw [← Submodule.span_int_eq_addSubgroupClosure]
   exact hfin
 
+/-- **The point-stabilization domains span the periodic domains when these have rank at most
+`b - 1`.** Suppose that every component of `Σ - α` and every component of `Σ - β` contains at most
+one basepoint, that the surface is connected, and that the periodic domains form a lattice of rank
+at most `b - 1`, where `b` is the number of basepoints. Then they are exactly the combinations of
+the point-stabilization domains. Components without a basepoint are allowed. -/
+theorem closure_range_pointStabilizationDomain_eq_periodicDomains_of_finrank_le
+    (hα : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
+    (hβ : ∀ z z', H.SameBetaComponent (H.basepoint z) (H.basepoint z') → z = z')
+    (hconn : ∀ D : Region → ℤ, H.alphaBoundary D = 0 → H.betaBoundary D = 0 → ∀ r r', D r = D r')
+    (h : Module.finrank ℤ H.periodicDomains ≤ Fintype.card Basepoint - 1) :
+    AddSubgroup.closure (Set.range H.pointStabilizationDomain) = H.periodicDomains := by
+  classical
+  refine le_antisymm
+    (closure_range_pointStabilizationDomain_le_periodicDomains hα hβ) fun P hP => ?_
+  have := H.finite_region
+  -- The span `Q` of the point-stabilization domains, as a submodule of the periodic domains `N`.
+  set N := H.periodicDomains.toIntSubmodule
+  set Q := Submodule.span ℤ (Set.range H.pointStabilizationDomain) with hQdef
+  have hQN : Q ≤ N := fun x hx =>
+    closure_range_pointStabilizationDomain_le_periodicDomains hα hβ <| by
+      rw [← Submodule.span_int_eq_addSubgroupClosure]
+      exact hx
+  -- Those of all basepoints but one are linearly independent, so `Q` has rank at least `b - 1`.
+  have hcard : Fintype.card Basepoint - 1 ≤ Module.finrank ℤ Q := by
+    rcases isEmpty_or_nonempty Basepoint with hB | ⟨⟨z₀⟩⟩
+    · simp
+    have hfin := finrank_span_eq_card (linearIndependent_pointStabilizationDomain hα hconn z₀)
+    rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq] at hfin
+    rw [← hfin, hQdef]
+    exact Submodule.finrank_mono <| Submodule.span_mono <|
+      Set.range_subset_iff.mpr fun z => ⟨z, rfl⟩
+  -- By rank-nullity over `ℤ`, the quotient `N ⧸ Q` has rank zero, so it is torsion.
+  have htors : Module.IsTorsion ℤ (N ⧸ Q.comap N.subtype) := by
+    refine Module.finrank_eq_zero_iff_isTorsion.mp ?_
+    have := (Q.comap N.subtype).finrank_quotient_add_finrank
+    rw [(Submodule.comapSubtypeEquivOfLe hQN).finrank_eq,
+      show Module.finrank ℤ N = Module.finrank ℤ H.periodicDomains from
+        H.periodicDomains.toIntSubmoduleEquiv.finrank_eq] at this
+    omega
+  obtain ⟨⟨c, hc⟩, hcP⟩ := @htors (Submodule.Quotient.mk ⟨P, hP⟩)
+  rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
+    Submodule.mem_comap] at hcP
+  refine mem_closure_range_pointStabilizationDomain_of_smul_mem hα hβ
+    (nonZeroDivisors.ne_zero hc) ?_
+  rw [← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup]
+  exact hcP
+
 /-- **The point-stabilization domains span the periodic domains exactly when these have rank
 `b - 1`.** In a balanced diagram on a connected surface with `b` basepoints, the periodic domains
 are exactly the combinations of the point-stabilization domains when they form a lattice of rank
@@ -198,35 +252,9 @@ theorem closure_range_pointStabilizationDomain_eq_periodicDomains_iff
     (hβcover : ∀ r, ∃ z, H.SameBetaComponent r (H.basepoint z))
     (hconn : ∀ D : Region → ℤ, H.alphaBoundary D = 0 → H.betaBoundary D = 0 → ∀ r r', D r = D r') :
     AddSubgroup.closure (Set.range H.pointStabilizationDomain) = H.periodicDomains ↔
-      Module.finrank ℤ H.periodicDomains ≤ Fintype.card Basepoint - 1 := by
-  have := H.finite_region
-  have hrank := finrank_closure_range_pointStabilizationDomain hα hαcover hβ hβcover hconn
-  refine ⟨fun h => h ▸ hrank.le, fun h => le_antisymm
-    (closure_range_pointStabilizationDomain_le_periodicDomains hα hβ) fun P hP => ?_⟩
-  -- The span `Q` of the point-stabilization domains, as a submodule of the periodic domains `N`.
-  set N := H.periodicDomains.toIntSubmodule
-  set Q := Submodule.span ℤ (Set.range H.pointStabilizationDomain)
-  have hQN : Q ≤ N := fun x hx =>
-    closure_range_pointStabilizationDomain_le_periodicDomains hα hβ <| by
-      rw [← Submodule.span_int_eq_addSubgroupClosure]
-      exact hx
-  -- By rank-nullity over `ℤ`, the quotient `N ⧸ Q` has rank zero, so it is torsion.
-  have hQ : Module.finrank ℤ (Q.comap N.subtype) = Fintype.card Basepoint - 1 := by
-    rw [(Submodule.comapSubtypeEquivOfLe hQN).finrank_eq, ← hrank,
-      ← (AddSubgroup.closure _).toIntSubmoduleEquiv.finrank_eq, AddSubgroup.toIntSubmodule_closure]
-  have htors : Module.IsTorsion ℤ (N ⧸ Q.comap N.subtype) := by
-    refine Module.finrank_eq_zero_iff_isTorsion.mp ?_
-    have := (Q.comap N.subtype).finrank_quotient_add_finrank
-    rw [show Module.finrank ℤ N = Module.finrank ℤ H.periodicDomains from
-      H.periodicDomains.toIntSubmoduleEquiv.finrank_eq] at this
-    omega
-  obtain ⟨⟨c, hc⟩, hcP⟩ := @htors (Submodule.Quotient.mk ⟨P, hP⟩)
-  rw [Submonoid.smul_def, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero,
-    Submodule.mem_comap] at hcP
-  refine mem_closure_range_pointStabilizationDomain_of_smul_mem hα hβ
-    (nonZeroDivisors.ne_zero hc) ?_
-  rw [← Submodule.span_int_eq_addSubgroupClosure, Submodule.mem_toAddSubgroup]
-  exact hcP
+      Module.finrank ℤ H.periodicDomains ≤ Fintype.card Basepoint - 1 :=
+  ⟨fun h => h ▸ (finrank_closure_range_pointStabilizationDomain hα hαcover hβ hβcover hconn).le,
+    closure_range_pointStabilizationDomain_eq_periodicDomains_of_finrank_le hα hβ hconn⟩
 
 end HeegaardRegionSystem
 
