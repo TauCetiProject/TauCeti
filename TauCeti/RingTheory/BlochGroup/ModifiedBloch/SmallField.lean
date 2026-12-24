@@ -61,18 +61,10 @@ section ZModTwo
 `[∞] = -[0]`. -/
 private theorem mem_zmultiples_mk_of_zero_zmod_two (w : extendedPreBloch (ZMod 2)) :
     w ∈ zmultiples (extendedPreBloch.mk (ZMod 2) (of ((0 : ZMod 2) : OnePoint (ZMod 2)))) := by
-  obtain ⟨z, rfl⟩ := extendedPreBloch.mk_surjective w
-  induction z using FreeAddCommGroup.induction_on with
-  | zero => simp
-  | of X =>
-    induction X using OnePoint.rec with
-    | infty => simp
-    | coe x =>
-      obtain rfl | rfl := (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) x
-      · exact mem_zmultiples _
-      · simp
-  | neg X hX => simpa using hX
-  | add y z hy hz => simpa using add_mem hy hz
+  refine (eq_top_iff' _).1 (extendedPreBloch.eq_top_of_forall_mk_of_coe_mem fun x => ?_) w
+  obtain rfl | rfl := (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) x
+  · exact mem_zmultiples _
+  · simp
 
 /-- The symbol `[0]` is nonzero in the extended pre-Bloch group of `𝔽₂`: there is no pair of
 distinct elements of `𝔽₂ ∖ {0, 1}`, so `[0] ↦ 1`, `[1] ↦ 0`, `[∞] ↦ -1` defines a homomorphism to
@@ -142,7 +134,7 @@ end ZModTwo
 instance : Subsingleton (modifiedBlochGroup (ZMod 3)) := by
   refine subsingleton_of_forall_eq 0 fun w => ?_
   obtain ⟨⟨z, hz⟩, rfl⟩ := ofBlochGroup_surjective (F := ZMod 3)
-    (by rw [ENat.card_eq_coe_fintype_card, ZMod.card]; rfl) w
+    (by rw [ENat.card_eq_coe_fintype_card, ZMod.card]; norm_num) w
   rw [ofBlochGroup_eq_zero_iff]
   rw [blochGroup_zmod_three, blochC_zmod_three, ← preBlochInvSymbol_neg_one] at hz
   obtain ⟨n, rfl⟩ := mem_zmultiples_iff.1 hz
