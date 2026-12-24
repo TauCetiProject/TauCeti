@@ -46,7 +46,7 @@ theorem posSemidef_star_mul_map_mul {A B ι : Type*}
 
 /-- For a unitary representation `u` in a tracial algebra, the diagonal coefficients
 `τ(u_g⋆ φ(u_g))` form a positive-definite function. Neither `φ` nor `τ` needs normalization. -/
-theorem posSemidef_inv_mul_of_tracial {A G : Type*} [Group G]
+theorem posSemidef_star_mul_map_of_tracial {A G : Type*} [Group G]
     [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
     (φ : A →CP A) (τ : A →ₚ[ℂ] ℂ) (hτ : ∀ a b, τ (a * b) = τ (b * a))
     (u : G →* A) (hu : ∀ g, star (u g) = u g⁻¹) :

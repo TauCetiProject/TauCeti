@@ -41,7 +41,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- A group represented by trace-orthonormal unitaries in a von Neumann algebra admitting
 Haagerup approximation for that trace has the Haagerup property. The trace need not be faithful. -/
-theorem HasHaagerupApproximation.group_of_orthonormal (hM : M.HasHaagerupApproximation τ)
+theorem HasHaagerupApproximation.hasHaagerupProperty_of_orthonormal
+    (hM : M.HasHaagerupApproximation τ)
     (hτ : ∀ a b, τ (a * b) = τ (b * a)) (u : G →* M.toStarSubalgebra)
     (hu : ∀ g, star (u g) = u g⁻¹) (ho : Orthonormal ℂ fun g ↦ τ.toGNS (u g)) :
     TauCeti.HasHaagerupProperty G := by
@@ -60,7 +61,7 @@ theorem HasHaagerupApproximation.group_of_orthonormal (hM : M.HasHaagerupApproxi
   · have hd : (Matrix.diagonal fun _ : G ↦ 1 - f 1).PosSemidef :=
       .diagonal fun _ ↦ sub_nonneg.mpr h1
     have hf : (Matrix.of fun g k ↦ f (g⁻¹ * k)).PosSemidef :=
-      φ.posSemidef_inv_mul_of_tracial τ hτ u hu
+      φ.posSemidef_star_mul_map_of_tracial τ hτ u hu
     convert hf.add hd using 1
     ext g k
     by_cases h : g = k
@@ -94,7 +95,7 @@ theorem hasHaagerupProperty_of_groupVonNeumannAlgebra
   classical
   let u := ((Measure.count : Measure Γ).leftRegular ℂ ℂ 2).toMonoidHom.codRestrict
     (groupVonNeumannAlgebra Γ).toStarSubalgebra leftRegular_mem_groupVonNeumannAlgebra
-  refine h.approximation.group_of_orthonormal
+  refine h.approximation.hasHaagerupProperty_of_orthonormal
     (groupVonNeumannPositiveTracialFunctional Γ).map_mul_comm u ?_ ?_
   · intro g
     exact Subtype.ext (Measure.star_leftRegular _ g)
