@@ -122,12 +122,12 @@ private def ordinaryPresheafForgetIso : ordinaryPresheaf (S ⋙ forgetRing) Γ �
   Functor.isoWhiskerLeft S (seriesForgetIso Γ)
 
 /-- Forming the commutative ring sheaf of Hahn series is functorial in the coefficients. -/
-@[expose] def ringFunctor : TopCat.Sheaf CommRingCat.{max u v} X ⥤
+def ringFunctor : TopCat.Sheaf CommRingCat.{max u v} X ⥤
     TopCat.Sheaf CommRingCat.{max u v} X :=
   CategoryTheory.Sheaf.composeAndSheafify J (ringSeriesFunctor Γ)
 
 /-- The sheaf of commutative rings associated to the presheaf of ordinary series. -/
-@[expose] def ringSheaf : TopCat.Sheaf CommRingCat.{max u v} X :=
+abbrev ringSheaf : TopCat.Sheaf CommRingCat.{max u v} X :=
   (ringFunctor Γ).obj R
 
 /-- The underlying additive sheaf of the Hahn series ring sheaf is the sheaf of families
@@ -147,6 +147,10 @@ private theorem ringSheafAddIso_hom_hom :
   -- Forgetting the composite of the three sheaf maps gives this presheaf composite.
   rfl
 
+/-- The canonical map sending ordinary series to sections of the Hahn series ring sheaf. -/
+def toRingSheaf : ordinaryRingPresheaf Γ R.obj ⟶ (ringSheaf Γ R).obj :=
+  toSheafify J (ordinaryRingPresheaf Γ R.obj)
+
 private theorem unit_comparison :
     Functor.whiskerRight (toSheafify J (ordinaryRingPresheaf Γ R.obj)) forgetRing ≫
       (ringSheafAddIso Γ R).hom.hom = (ordinaryPresheafForgetIso Γ R.obj).inv ≫
@@ -158,10 +162,11 @@ private theorem unit_comparison :
 
 /-- The additive comparison sends the class of an ordinary series to its coefficients. -/
 @[simp↓]
-theorem ringSheafAddIso_toSheafify_coeff (U : Opens X)
+theorem ringSheafAddIso_toRingSheaf_coeff (U : Opens X)
     (s : HahnSeries Γ (R.obj.obj (op U))) (i : Γ) :
     ((ringSheafAddIso Γ R).hom.hom.app (op U)
-      ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U) s)).val i = s.coeff i := by
+      ((toRingSheaf Γ R).app (op U) s)).val i = s.coeff i := by
+  rw [toRingSheaf]
   have he := NatTrans.congr_app (unit_comparison Γ R) (op U)
   rw [NatTrans.comp_app, ordinaryPresheafForgetIso, Functor.isoWhiskerLeft_inv,
     Functor.whiskerLeft_app, seriesForgetIso_inv_app] at he
@@ -175,15 +180,15 @@ theorem ringSheafAddIso_toSheafify_coeff (U : Opens X)
 variable {U : Opens X}
 
 /-- On a quasi-compact open every section comes from a unique ordinary series. -/
-theorem toSheafify_app_bijective (hU : IsCompact (U : Set X)) :
-    Function.Bijective ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)) := by
+theorem toRingSheaf_app_bijective (hU : IsCompact (U : Set X)) :
+    Function.Bijective ((toRingSheaf Γ R).app (op U)) := by
   have e := ConcreteCategory.bijective_of_isIso ((ringSheafAddIso Γ R).hom.hom.app (op U))
   let f := equiv (Γ := Γ) ((sheafCompose J forgetRing).obj R) hU
-  let g := (toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)
+  let g := (toRingSheaf Γ R).app (op U)
   have he (s : HahnSeries Γ (R.obj.obj (op U))) :
       f ((ringSheafAddIso Γ R).hom.hom.app (op U) (g s)) = s := by
     ext i
-    exact (equiv_coeff _ hU _ i).trans (ringSheafAddIso_toSheafify_coeff Γ R U s i)
+    exact (equiv_coeff _ hU _ i).trans (ringSheafAddIso_toRingSheaf_coeff Γ R U s i)
   have hl : Function.LeftInverse (fun y ↦ f ((ringSheafAddIso Γ R).hom.hom.app (op U) y)) g := he
   exact ⟨hl.injective, (hl.rightInverse_of_injective (f.injective.comp e.1)).surjective⟩
 
@@ -191,27 +196,27 @@ variable {Γ} in
 /-- On quasi-compact opens sheafification does not change the ring of series. -/
 def ringEquiv (hU : IsCompact (U : Set X)) :
     (ringSheaf Γ R).obj.obj (op U) ≃+* HahnSeries Γ (R.obj.obj (op U)) :=
-  (RingEquiv.ofBijective ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)).hom
-    (toSheafify_app_bijective Γ R hU)).symm
+  (RingEquiv.ofBijective ((toRingSheaf Γ R).app (op U)).hom
+    (toRingSheaf_app_bijective Γ R hU)).symm
 
 /-- For two series represented on a common open, the product has the ordinary
 convolution coefficients there. -/
 @[simp↓]
-theorem ringSheafAddIso_toSheafify_mul_coeff (s t : HahnSeries Γ (R.obj.obj (op U))) (i : Γ) :
+theorem ringSheafAddIso_toRingSheaf_mul_coeff (s t : HahnSeries Γ (R.obj.obj (op U))) (i : Γ) :
     ((ringSheafAddIso Γ R).hom.hom.app (op U)
-      (((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)) s *
-       ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)) t)).val i = (s * t).coeff i := by
-  rw [← ringSheafAddIso_toSheafify_coeff Γ R U (s * t) i]
+      (((toRingSheaf Γ R).app (op U)) s *
+       ((toRingSheaf Γ R).app (op U)) t)).val i = (s * t).coeff i := by
+  rw [← ringSheafAddIso_toRingSheaf_coeff Γ R U (s * t) i]
   exact congrArg (fun z ↦ ((ringSheafAddIso Γ R).hom.hom.app (op U) z).val i)
-    (map_mul ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)).hom s t).symm
+    (map_mul ((toRingSheaf Γ R).app (op U)).hom s t).symm
 
 /-- Around each point, two arbitrary sections are simultaneously represented by
 ordinary series, and their product has the ordinary convolution coefficients there. -/
 theorem exists_mul_coeff_of_mem (y z : (ringSheaf Γ R).obj.obj (op U)) {x : X} (hx : x ∈ U) :
     ∃ (V : Opens X) (h : V ≤ U) (s t : HahnSeries Γ (R.obj.obj (op V))), x ∈ V ∧
-      (toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op V) s =
+      (toRingSheaf Γ R).app (op V) s =
         (ringSheaf Γ R).obj.map (homOfLE h).op y ∧
-      (toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op V) t =
+      (toRingSheaf Γ R).app (op V) t =
         (ringSheaf Γ R).obj.map (homOfLE h).op z ∧
       ∀ i, ((ringSheafAddIso Γ R).hom.hom.app (op V)
         ((ringSheaf Γ R).obj.map (homOfLE h).op (y * z))).val i = (s * t).coeff i := by
@@ -226,12 +231,12 @@ theorem exists_mul_coeff_of_mem (y z : (ringSheaf Γ R).obj.obj (op U)) {x : X} 
   have hy : η.app (op V) s = (ringSheaf Γ R).obj.map (homOfLE h.le).op y := h₁
   have hz : η.app (op V) t = (ringSheaf Γ R).obj.map (homOfLE h.le).op z := h₂
   rw [map_mul, ← hy, ← hz]
-  exact ringSheafAddIso_toSheafify_mul_coeff Γ R _ _ i
+  exact ringSheafAddIso_toRingSheaf_mul_coeff Γ R _ _ i
 
 theorem ringEquiv_symm_apply (hU : IsCompact (U : Set X)) (s : HahnSeries Γ (R.obj.obj (op U))) :
-    (ringEquiv R hU).symm s = (toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U) s :=
-  RingEquiv.ofBijective_apply ((toSheafify J (ordinaryRingPresheaf Γ R.obj)).app (op U)).hom
-    (toSheafify_app_bijective Γ R hU) s
+    (ringEquiv R hU).symm s = (toRingSheaf Γ R).app (op U) s :=
+  RingEquiv.ofBijective_apply ((toRingSheaf Γ R).app (op U)).hom
+    (toRingSheaf_app_bijective Γ R hU) s
 
 /-- On a quasi-compact open the additive comparison recovers each coefficient. -/
 @[simp↓]
@@ -239,7 +244,7 @@ theorem ringSheafAddIso_ringEquiv_symm_coeff (hU : IsCompact (U : Set X))
     (s : HahnSeries Γ (R.obj.obj (op U))) (i : Γ) :
     ((ringSheafAddIso Γ R).hom.hom.app (op U) ((ringEquiv R hU).symm s)).val i = s.coeff i := by
   rw [ringEquiv_symm_apply]
-  exact ringSheafAddIso_toSheafify_coeff Γ R U s i
+  exact ringSheafAddIso_toRingSheaf_coeff Γ R U s i
 
 @[simp]
 theorem ringEquiv_coeff (hU : IsCompact (U : Set X))
@@ -254,9 +259,12 @@ variable {R} {T : TopCat.Sheaf CommRingCat.{max u v} X}
 theorem ringFunctor_obj (R : TopCat.Sheaf CommRingCat.{max u v} X) :
     (ringFunctor Γ).obj R = ringSheaf Γ R := by rfl
 
-theorem ringFunctor_map (f : R ⟶ T) :
-    (ringFunctor Γ).map f =
-      (presheafToSheaf J _).map (Functor.whiskerRight f.hom (ringSeriesFunctor Γ)) := by rfl
+/-- The canonical map is natural in morphisms of coefficient sheaves. -/
+@[reassoc]
+theorem toRingSheaf_naturality (f : R ⟶ T) :
+    Functor.whiskerRight f.hom (ringSeriesFunctor Γ) ≫ toRingSheaf Γ T =
+      toRingSheaf Γ R ≫ ((ringFunctor Γ).map f).hom :=
+  toSheafify_naturality J (Functor.whiskerRight f.hom (ringSeriesFunctor Γ))
 
 /-- The additive comparison is natural in morphisms of coefficient sheaves. -/
 @[reassoc]
@@ -279,16 +287,16 @@ theorem ringSheafAddIso_naturality (f : R ⟶ T) :
   obtain ⟨U⟩ := U
   let g := Functor.whiskerRight f.hom (ringSeriesFunctor Γ)
   have h := ConcreteCategory.congr_hom (NatTrans.congr_app
-    (toSheafify_naturality J g).symm (op U)) s
+    (toRingSheaf_naturality Γ f).symm (op U)) s
   -- Whiskering by the forgetful functor leaves the underlying functions unchanged.
   -- Thus the composite at s is the additive comparison applied to the two sides of h.
   refine (congrArg (fun y ↦ ((ringSheafAddIso Γ T).hom.hom.app (op U) y).val i) h).trans ?_
-  refine (ringSheafAddIso_toSheafify_coeff Γ T U (g.app (op U) s) i).trans ?_
+  refine (ringSheafAddIso_toRingSheaf_coeff Γ T U (g.app (op U) s) i).trans ?_
   unfold g
   rw [Functor.whiskerRight_app, ringSeriesFunctor_map]
   refine (HahnSeries.coeff_mapRingHom (f.hom.app (op U)).hom s i).trans ?_
   rw [functor_map]
-  exact (congrArg (f.hom.app (op U)) (ringSheafAddIso_toSheafify_coeff Γ R U s i).symm).trans
+  exact (congrArg (f.hom.app (op U)) (ringSheafAddIso_toRingSheaf_coeff Γ R U s i).symm).trans
     (map_apply (fun _ : Γ ↦ (sheafCompose J forgetRing).map f) _ i).symm
 
 @[simp↓]

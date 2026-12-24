@@ -216,6 +216,16 @@ def equivOfIsSeparated (hP : Presheaf.IsSeparated (Opens.grothendieckTopology X)
   right_inv _ := by rfl
   map_add' _ _ := by rfl
 
+@[simp]
+theorem equivOfIsSeparated_coeff (hP : Presheaf.IsSeparated (Opens.grothendieckTopology X) P)
+    (hU : IsCompact (U : Set X)) (s : sections P Γ U) (i : Γ) :
+    (equivOfIsSeparated P hP hU s).coeff i = s.val i := by rfl
+
+@[simp]
+theorem equivOfIsSeparated_symm_val (hP : Presheaf.IsSeparated (Opens.grothendieckTopology X) P)
+    (hU : IsCompact (U : Set X)) (s : HahnSeries Γ (P.obj (op U))) :
+    ((equivOfIsSeparated P hP hU).symm s).val = s.coeff := by rfl
+
 /-- The comparison for sheaves on quasi-compact opens. -/
 def equiv (hU : IsCompact (U : Set X)) :
     sections F.obj Γ U ≃+ HahnSeries Γ (F.obj.obj (op U)) :=
@@ -223,11 +233,13 @@ def equiv (hU : IsCompact (U : Set X)) :
 
 @[simp]
 theorem equiv_coeff (hU : IsCompact (U : Set X)) (s : sections F.obj Γ U) (i : Γ) :
-    (equiv F hU s).coeff i = s.val i := by rfl
+    (equiv F hU s).coeff i = s.val i :=
+  equivOfIsSeparated_coeff F.obj F.isSeparated hU s i
 
 @[simp]
 theorem equiv_symm_val (hU : IsCompact (U : Set X)) (s : HahnSeries Γ (F.obj.obj (op U))) :
-    ((equiv F hU).symm s).val = s.coeff := by rfl
+    ((equiv F hU).symm s).val = s.coeff :=
+  equivOfIsSeparated_symm_val F.obj F.isSeparated hU s
 
 /-- On quasi-compact opens the comparison commutes with restriction. -/
 theorem equiv_restrict (hU : IsCompact (U : Set X)) (hV : IsCompact (V : Set X)) (h : V ≤ U)
