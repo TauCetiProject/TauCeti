@@ -31,20 +31,9 @@ variable {C : Type u} [Category.{v} C] (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{
 
 /-- **Transport preserves gerbes**: if `F` is a gerbe for `J`, then so is the pseudofunctor obtained
 from `F` by transport along equivalences `e` of its fibres. -/
-theorem isGerbe_transport [F.IsGerbe J] : (F.transport e).IsGerbe J where
-  toIsStack := (isStack_transport_iff F e).2 inferInstance
-  isGroupoid U :=
-    have := IsGerbe.isGroupoid (F := F) (J := J) U
-    have : IsGroupoid (P (op U)) := isGroupoid_of_reflects_iso (e (op U)).inverse
-    -- The fibre of `F.transport e` over `U` is `P (op U)`, by definition.
-    this
-  exists_covering_nonempty U := by
-    obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
-    exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e (op V)).functor.obj⟩
-  exists_covering_iso {U} x y := by
-    obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_iso (F := F) (J := J)
-      ((e (op U)).inverse.obj x) ((e (op U)).inverse.obj y)
-    -- The pullback functors of `F.transport e` are those of `F` conjugated by `e`.
-    exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e (op V)).functor.mapIso⟩
+theorem isGerbe_transport [F.IsGerbe J] : (F.transport e).IsGerbe J :=
+  have := (isStack_transport_iff (J := J) F e).2 inferInstance
+  -- The pullback functors of `F.transport e` are by definition those of `F` conjugated by `e`.
+  isGerbe_of_fiberwise_equivalence (F := F) (fun U ↦ e (op U)) fun _ _ _ ↦ Iso.refl _
 
 end CategoryTheory.Pseudofunctor

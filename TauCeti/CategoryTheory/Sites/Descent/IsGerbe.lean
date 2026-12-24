@@ -33,6 +33,8 @@ pullback along every arrow of some `J`-covering sieve.
 * `CategoryTheory.Pseudofunctor.isGerbe_iff_of_isEquivalence`: for such a transformation, `F` is a
   gerbe if and only if `G` is. The stack conditions are transported by
   `CategoryTheory.Pseudofunctor.isStack_iff_of_isEquivalence`.
+* `CategoryTheory.Pseudofunctor.isGerbe_of_fiberwise_equivalence`: a stack whose fibres, possibly
+  in other universes, are equivalent to those of a gerbe, compatibly with pullback, is a gerbe.
 * `CategoryTheory.Pseudofunctor.isGerbe_over`: the restriction `F.over U` of a gerbe for `J` to
   the slice site `(Over U, J.over U)` is a gerbe for `J.over U`.
 * `CategoryTheory.Pseudofunctor.isGerbe_constant`: the constant pseudofunctor with a nonempty
@@ -49,7 +51,7 @@ pullback along every arrow of some `J`-covering sieve.
 
 public section
 
-universe w w' v u v' u'
+universe w w' v u v' u' v'' u''
 
 open CategoryTheory Opposite Bicategory
 
@@ -152,6 +154,29 @@ theorem isGerbe_iff_of_isEquivalence (η : StrongTrans F G)
     F.IsGerbe J ↔ G.IsGerbe J :=
   ⟨fun _ ↦ isGerbe_target_of_isEquivalence η hη, fun _ ↦ isGerbe_source_of_isEquivalence η hη⟩
 
+/-- Let `F` be a gerbe and `G` a stack, whose fibres may live in other universes. If the fibres of
+`F` and `G` are equivalent, and the pullback functors of `G` are isomorphic to those of `F`
+conjugated by these equivalences, then `G` is a gerbe. No coherence is asked of the isomorphisms,
+because `G` is assumed to be a stack. If the fibres live in the same universes and the equivalences
+come from a strong transformation, `isGerbe_target_of_isEquivalence` also gives the stack
+property. -/
+theorem isGerbe_of_fiberwise_equivalence {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
+    {G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v'', u''}} [F.IsGerbe J] [G.IsStack J]
+    (e : ∀ U : C, F.obj (.mk (op U)) ≌ G.obj (.mk (op U)))
+    (i : ∀ ⦃U V : C⦄ (f : V ⟶ U), (e U).inverse ⋙ (F.map f.op.toLoc).toFunctor ⋙ (e V).functor ≅
+      (G.map f.op.toLoc).toFunctor) : G.IsGerbe J where
+  isGroupoid U :=
+    have := IsGerbe.isGroupoid (F := F) (J := J) U
+    isGroupoid_of_reflects_iso (e U).inverse
+  exists_covering_nonempty U := by
+    obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
+    exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e V).functor.obj⟩
+  exists_covering_iso {U} x y := by
+    obtain ⟨R, hR, h⟩ :=
+      IsGerbe.exists_covering_iso (J := J) ((e U).inverse.obj x) ((e U).inverse.obj y)
+    exact ⟨R, hR, fun V f hf ↦ (h f hf).map fun φ ↦
+      ((i f).app x).symm ≪≫ (e V).functor.mapIso φ ≪≫ (i f).app y⟩
+
 /-- If the fibres of `F` are groupoids with objects and isomorphisms locally on the base,
 its restriction to any slice on which it is a stack is a gerbe. -/
 theorem isGerbe_over_of_isStack (U : C) [(F.over U).IsStack (J.over U)]
@@ -203,30 +228,16 @@ variable (F)
 only if `F` is. -/
 theorem isGerbe_ulift_iff : (F.ulift.{w, w'}).IsGerbe J ↔ F.IsGerbe J where
   -- The pullback functors of `F.ulift` are by definition those of `F` conjugated by
-  -- `ulift.equivalence` (`ulift_map_toFunctor`), so the equivalences of the fibres carry local
-  -- isomorphisms for one pseudofunctor to local isomorphisms for the other.
+  -- `ulift.equivalence` (`ulift_map_toFunctor`), and conjugating back gives those of `F`. So the
+  -- comparison isomorphisms are identities in both directions.
   mp _ :=
-    { toIsStack := (isStack_ulift_iff.{w, w'} F).1 inferInstance
-      isGroupoid U := isGroupoid_of_reflects_iso (ulift.equivalence.{w, w'} F (.mk (op U))).functor
-      exists_covering_nonempty U := by
-        obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F.ulift.{w, w'}) (J := J) U
-        exact ⟨R, hR, fun V f hf ↦ (h f hf).map (ulift.equivalence F (.mk (op V))).inverse.obj⟩
-      exists_covering_iso {U} x y := by
-        let e (V : C) := ulift.equivalence.{w, w'} F (.mk (op V))
-        obtain ⟨R, hR, h⟩ :=
-          IsGerbe.exists_covering_iso (J := J) ((e U).functor.obj x) ((e U).functor.obj y)
-        exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e V).inverse.mapIso⟩ }
+    have := (isStack_ulift_iff.{w, w'} (J := J) F).1 inferInstance
+    isGerbe_of_fiberwise_equivalence (F := F.ulift.{w, w'})
+      (fun U ↦ (ulift.equivalence F (.mk (op U))).symm) fun _ _ _ ↦ Iso.refl _
   mpr _ :=
-    { toIsStack := (isStack_ulift_iff.{w, w'} F).2 inferInstance
-      isGroupoid U := isGroupoid_of_reflects_iso (ulift.equivalence.{w, w'} F (.mk (op U))).inverse
-      exists_covering_nonempty U := by
-        obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
-        exact ⟨R, hR, fun V f hf ↦ (h f hf).map (ulift.equivalence F (.mk (op V))).functor.obj⟩
-      exists_covering_iso {U} x y := by
-        let e (V : C) := ulift.equivalence.{w, w'} F (.mk (op V))
-        obtain ⟨R, hR, h⟩ :=
-          IsGerbe.exists_covering_iso (J := J) ((e U).inverse.obj x) ((e U).inverse.obj y)
-        exact ⟨R, hR, fun V f hf ↦ (h f hf).map (e V).functor.mapIso⟩ }
+    have := (isStack_ulift_iff.{w, w'} (J := J) F).2 inferInstance
+    isGerbe_of_fiberwise_equivalence (fun U ↦ ulift.equivalence F (.mk (op U)))
+      fun _ _ _ ↦ Iso.refl _
 
 /-- The lift `F.ulift` of a gerbe `F` to larger universes is a gerbe (`isGerbe_ulift_iff`). -/
 instance isGerbe_ulift [F.IsGerbe J] : (F.ulift.{w, w'}).IsGerbe J :=
