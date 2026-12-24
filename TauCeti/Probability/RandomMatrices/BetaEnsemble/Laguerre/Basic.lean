@@ -20,6 +20,7 @@ import TauCeti.Probability.Distributions.BetaGas.Normalizability
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Topology.Constructions.Pi
+import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # The Laguerre beta ensemble
@@ -44,7 +45,8 @@ functions `1_{t > 0} t ^ α (1 + t) ^ (β (n - 1)) e^{-β t / 2}`. It vanishes e
 configurations with a nonpositive coordinate or a collision, and it is continuous and positive on
 the open set of positive configurations without collisions, so its integral, the partition
 function, is positive. Dividing by it gives a probability density, without the explicit
-value of the partition function (the Laguerre–Selberg integral). The weight is invariant under
+value of the partition function (the Laguerre–Selberg integral), which is
+`TauCeti.Probability.laguerreBetaPartition_eq_prod_Gamma`. The weight is invariant under
 permutations of the coordinates, so the strictly decreasing chamber has mass `1 / n!` and every
 permutation-invariant statistic has the same law under the ensemble and under `n!` times its
 restriction to the chamber. For `n = 1` the ensemble is the Gamma law of shape `α + 1` and rate
@@ -72,6 +74,8 @@ restriction to the chamber. For `n = 1` the ensemble is the Gamma law of shape `
   `TauCeti.Probability.map_smul_restrict_setOf_strictAnti_laguerreBetaEnsemble`: the strictly
   decreasing chamber has mass `1 / n!`, and `n!` times the ensemble on it gives every
   permutation-invariant statistic the same law as the whole ensemble.
+* `TauCeti.Probability.smul_restrict_setOf_strictAnti_laguerreBetaEnsemble_eq_withDensity`: the
+  density of that multiple of the restriction.
 * `TauCeti.Probability.laguerreBetaPartition_one` and
   `TauCeti.Probability.laguerreBetaEnsemble_one_map_eval_zero`: for `n = 1` the partition function
   is `Γ(α + 1) (β / 2) ^ (-(α + 1))` and the ensemble is `gammaMeasure (α + 1) (β / 2)`.
@@ -361,6 +365,33 @@ theorem map_smul_restrict_setOf_strictAnti_laguerreBetaEnsemble (β α : ℝ) {X
     (measurePreserving_comp_perm_laguerreBetaEnsemble β α n)
     (ae_injective_laguerreBetaEnsemble β α n) hF hFσ Fin.revPerm, setOf_strictMono_comp_revPerm,
     Nat.cast_smul_eq_nsmul]
+
+/-- **The ordered Laguerre beta density.** The measure `n!` times the Laguerre beta ensemble on the
+strictly decreasing chamber, the law of the decreasing rearrangement of its particles for `β > 0`
+and `α > -1`, has the density `n! Z⁻¹ ∏ᵢ xᵢ ^ α exp (-(β / 2) xᵢ) ∏_{i<j} |xᵢ - xⱼ| ^ β` on the
+strictly decreasing tuples with positive entries and zero elsewhere, where
+`Z = TauCeti.Probability.laguerreBetaPartition β α n`. -/
+theorem smul_restrict_setOf_strictAnti_laguerreBetaEnsemble_eq_withDensity (β α : ℝ) (n : ℕ) :
+    (n.factorial : ℝ≥0∞) • (laguerreBetaEnsemble β α n).restrict {x | StrictAnti x} =
+      volume.withDensity ({x : Fin n → ℝ | StrictAnti x ∧ ∀ i, 0 < x i}.indicator fun x ↦
+        ENNReal.ofReal (n.factorial / laguerreBetaPartition β α n *
+          (∏ i, x i ^ α * rexp (-(β / 2) * x i)) * ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β)) := by
+  rw [laguerreBetaEnsemble_def, restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
+    ← withDensity_indicator isOpen_setOf_strictAnti.measurableSet,
+    ← withDensity_smul' _ _ (ENNReal.natCast_ne_top _)]
+  refine withDensity_congr_ae (ae_of_all _ fun x ↦ ?_)
+  classical
+  simp only [Pi.smul_apply, indicator_apply, mem_ofPred_eq, smul_eq_mul, mul_ite, mul_zero,
+    ite_and]
+  refine ite_congr rfl (fun _ ↦ ?_) fun _ ↦ rfl
+  split_ifs with hx
+  · rw [laguerreBetaPDFReal_def, laguerreBetaWeight_of_forall_pos hx,
+      abs_det_vandermonde_rpow_eq_prod, ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    congr 1
+    ring
+  · rw [laguerreBetaPDFReal_def, laguerreBetaWeight_of_exists_nonpos (by simpa using hx), mul_zero,
+      ENNReal.ofReal_zero, mul_zero]
 
 /-! ### One particle -/
 
