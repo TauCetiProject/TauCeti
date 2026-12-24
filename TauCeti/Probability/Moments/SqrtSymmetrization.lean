@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # Moments of the square-root symmetrization
@@ -21,6 +20,8 @@ moment of order `2 n` is the moment of order `n` of `μ`. This turns a Stieltjes
 
 ## Main results
 
+* `TauCeti.integrable_sqrt_pow` transfers integrability of a single power to the same power
+  of the square root for a finite measure.
 * `MeasureTheory.Measure.integrable_pow_sqrtSymmetrization_iff`,
   `MeasureTheory.Measure.integrable_pow_sqrtSymmetrization`: `x ^ n` is integrable against the
   symmetrization exactly when `√x ^ n` is integrable against the measure, so the symmetrization of
@@ -43,6 +44,18 @@ public section
 
 open MeasureTheory
 
+/-- For a finite measure, integrability of `x ^ n` implies integrability of `√x ^ n`. -/
+theorem TauCeti.integrable_sqrt_pow {μ : Measure ℝ} [IsFiniteMeasure μ] {n : ℕ}
+    (hn : Integrable (fun x : ℝ ↦ x ^ n) μ) : Integrable (fun x ↦ √x ^ n) μ := by
+  refine ((integrable_const (1 : ℝ)).add hn.norm).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
+  have h0 : 0 ≤ √x := Real.sqrt_nonneg x
+  simp only [norm_pow, Real.norm_eq_abs, abs_of_nonneg h0, Pi.add_apply]
+  rcases le_total √x 1 with h1 | h1
+  · exact (pow_le_one₀ h0 h1).trans (le_add_of_nonneg_right (by positivity))
+  · have hx : √x ≤ |x| := by
+      nlinarith [Real.sq_sqrt (Real.sqrt_pos.1 (one_pos.trans_le h1)).le, le_abs_self x]
+    exact (pow_le_pow_left₀ h0 hx n).trans (le_add_of_nonneg_left zero_le_one)
+
 namespace MeasureTheory.Measure
 
 variable {μ : Measure ℝ}
@@ -57,12 +70,12 @@ theorem integrable_pow_sqrtSymmetrization_iff (n : ℕ) :
   simp only [Function.comp_def, neg_pow √_ n]
   exact ⟨And.left, fun h ↦ ⟨h, h.const_mul _⟩⟩
 
-/-- The square-root symmetrization of a measure with finite moments has finite moments. -/
-theorem integrable_pow_sqrtSymmetrization
-    (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) (n : ℕ) :
+/-- A finite measure with a finite moment of order `n` has a square-root symmetrization
+with a finite moment of order `n`. -/
+theorem integrable_pow_sqrtSymmetrization [IsFiniteMeasure μ] {n : ℕ}
+    (hn : Integrable (fun x : ℝ ↦ x ^ n) μ) :
     Integrable (fun x : ℝ ↦ x ^ n) μ.sqrtSymmetrization :=
-  (integrable_pow_sqrtSymmetrization_iff n).2
-    (TauCeti.integrable_sqrt_pow_of_forall_integrable_pow hμ n)
+  (integrable_pow_sqrtSymmetrization_iff n).2 (TauCeti.integrable_sqrt_pow hn)
 
 /-- The moments of the square-root symmetrization, in terms of those of `√x`: the moment of
 order `n` is `(1 + (-1) ^ n) / 2 * ∫ √x ^ n ∂μ`. If `√x ^ n` is not integrable, both sides are
@@ -86,8 +99,8 @@ theorem integral_pow_sqrtSymmetrization (n : ℕ) :
 symmetrization are its moments of order `n`. -/
 theorem integral_pow_two_mul_sqrtSymmetrization (hμ0 : ∀ᵐ t ∂μ, 0 ≤ t) (n : ℕ) :
     ∫ x, x ^ (2 * n) ∂μ.sqrtSymmetrization = ∫ x, x ^ n ∂μ := by
-  rw [integral_pow_sqrtSymmetrization, (even_two_mul n).neg_one_pow]
-  norm_num
+  rw [integral_pow_sqrtSymmetrization, (even_two_mul n).neg_one_pow,
+    one_add_one_eq_two, div_self two_ne_zero, one_mul]
   exact integral_congr_ae (hμ0.mono fun x hx ↦ by simp only [pow_mul, Real.sq_sqrt hx])
 
 end MeasureTheory.Measure

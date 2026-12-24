@@ -198,7 +198,8 @@ theorem eqOn_zero_of_not_summable_div_of_hasDerivWithinAt {F : ℕ → ℝ → E
       mul_div_mul_left _ _ hC.ne'
     linarith [mul_le_mul_of_nonneg_left (hlog n) (sq_nonneg (C : ℝ))]
   · obtain ⟨n, hn⟩ := not_forall.1 hpos
-    exact hs.eqOn_zero_of_hasDerivWithinAt_of_eqOn_zero hF ha h0 fun t ht ↦
+    exact hs.eqOn_zero_of_hasDerivWithinAt_of_eqOn_zero (n := n)
+      (fun k _ ↦ hF k) ha (fun k _ ↦ h0 k) fun t ht ↦
       norm_le_zero_iff.1 ((hM n t ht).trans (not_lt.1 hn))
 
 /-- **The uniqueness half of the Denjoy–Carleman theorem.** Let `F 0, F 1, …` be functions on an

@@ -12,7 +12,6 @@ import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.IteratedDeriv
 import TauCeti.MeasureTheory.Measure.Interval
-import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.SqrtSymmetrization
 
 /-!
@@ -105,8 +104,8 @@ private theorem charFun_eq_of_tsum_eq_top (hμ : ∀ n : ℕ, Integrable (fun x 
     have hinj : Function.Injective fun n : ℕ ↦ 2 * n + 1 := fun m n hmn ↦ by lia
     refine le_trans (le_of_eq (tsum_congr fun n ↦ ?_)) (tsum_comp_le_tsum_of_injective hinj _)
     have hexp : 2 * n + 1 + 1 = 2 * (n + 1) := by ring
-    rw [hexp, hadd, integral_abs_pow_two_mul,
-      integral_abs_pow_two_mul, hmom]
+    rw [hexp, hadd]
+    simp only [(even_two_mul (n + 1)).pow_abs, hmom]
     congr 2 <;> push_cast <;> ring
   · rw [iteratedDeriv_charFun_zero (hLp hν n), iteratedDeriv_charFun_zero (hLp hμ n), hmom,
       sub_self]
@@ -135,19 +134,23 @@ theorem eq_of_tsum_eq_top_stieltjes (hμ0 : μ (Iio 0) = 0) (hν0 : ν (Iio 0) =
     (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν)
     (h : ∑' n : ℕ, ENNReal.ofReal (∫ x, x ^ (n + 1) ∂μ) ^ (-(1 / (2 * (n + 1) : ℝ))) = ∞)
     (hmom : ∀ n : ℕ, ∫ x, x ^ n ∂ν = ∫ x, x ^ n ∂μ) : ν = μ := by
+  have := isFiniteMeasure_of_forall_integrable_pow hμ
+  have := isFiniteMeasure_of_forall_integrable_pow hν
   have hμ0' := ae_le_of_measure_Iio_eq_zero hμ0
   have hν0' := ae_le_of_measure_Iio_eq_zero hν0
   have hdet : μ.sqrtSymmetrization.IsMomentDeterminate :=
-    isMomentDeterminate_of_tsum_eq_top (Measure.integrable_pow_sqrtSymmetrization hμ)
+    isMomentDeterminate_of_tsum_eq_top
+      (fun n ↦ Measure.integrable_pow_sqrtSymmetrization (hμ n))
       (by simpa only [Measure.integral_pow_two_mul_sqrtSymmetrization hμ0'] using h)
   have heq : ν.sqrtSymmetrization = μ.sqrtSymmetrization :=
-    hdet.eq_of_forall_integral_pow_eq (Measure.integrable_pow_sqrtSymmetrization hν) fun n ↦ by
-      rcases n.even_or_odd with hn | hn
-      · obtain ⟨k, rfl⟩ := even_iff_exists_two_mul.1 hn
-        rw [Measure.integral_pow_two_mul_sqrtSymmetrization hν0',
-          Measure.integral_pow_two_mul_sqrtSymmetrization hμ0', hmom]
-      · simp only [Measure.integral_pow_sqrtSymmetrization, hn.neg_one_pow, add_neg_cancel,
-          zero_div, zero_mul]
+    hdet.eq_of_forall_integral_pow_eq
+      (fun n ↦ Measure.integrable_pow_sqrtSymmetrization (hν n)) fun n ↦ by
+        rcases n.even_or_odd with hn | hn
+        · obtain ⟨k, rfl⟩ := even_iff_exists_two_mul.1 hn
+          rw [Measure.integral_pow_two_mul_sqrtSymmetrization hν0',
+            Measure.integral_pow_two_mul_sqrtSymmetrization hμ0', hmom]
+        · simp only [Measure.integral_pow_sqrtSymmetrization, hn.neg_one_pow, add_neg_cancel,
+            zero_div, zero_mul]
   rw [← ν.map_sq_sqrtSymmetrization hν0', heq, μ.map_sq_sqrtSymmetrization hμ0']
 
 end TauCeti

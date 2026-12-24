@@ -42,8 +42,6 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   `m` is the integral of `(X - m) ^ n`.
 * `MeasureTheory.Measure.integral_pow_map_const_mul`: the moments of a dilation of a measure on
   `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
-* `TauCeti.integral_abs_pow_two_mul`: the even moments of a real random variable are its absolute
-  moments, `∫ |X|²ⁿ dμ = ∫ X²ⁿ dμ`.
 * `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
   random variable, `E (a + b X)² = a² + 2 a b E X + b² E X²`.
 * `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
@@ -161,11 +159,6 @@ theorem _root_.MeasureTheory.Measure.integral_pow_map_const_mul (μ : Measure �
     ∫ x, x ^ n ∂(μ.map (c * ·)) = c ^ n * ∫ x, x ^ n ∂μ := by
   rw [integral_map (measurable_const_mul c).aemeasurable (by fun_prop)]
   simp [mul_pow, integral_const_mul]
-
-/-- **Even moments are absolute moments.** For a real random variable `X`,
-`∫ |X|²ⁿ dμ = ∫ X²ⁿ dμ`. -/
-theorem integral_abs_pow_two_mul (n : ℕ) : ∫ ω, |X ω| ^ (2 * n) ∂μ = ∫ ω, X ω ^ (2 * n) ∂μ := by
-  simp only [(even_two_mul n).pow_abs]
 
 /-- **The second moment of an affine function** of a square-integrable random variable:
 `E (a + b X)² = a² + 2 a b E X + b² E X²`. -/
