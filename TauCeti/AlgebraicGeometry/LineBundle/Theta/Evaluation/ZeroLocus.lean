@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Cover
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Evaluation.Isomorphism
 public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates.Dense
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Reduced
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Common zeros of sections with prescribed theta evaluation are stable under translation

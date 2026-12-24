@@ -57,8 +57,6 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   scalar tower with restriction of functions.
 * `AlgebraicGeometry.Scheme.Hom.appLEₐ`: the pullback of sections `Γ(X, U) → Γ(Y, V)` along a
   morphism over `Spec R`, as an algebra homomorphism.
-* `AlgebraicGeometry.Scheme.Hom.appTop_comp_coeff`: the map from `R` to the global functions of a
-  scheme over `Spec R`, followed by pullback along a morphism `a`, is the one of the composite.
 * `AlgebraicGeometry.Spec.map_algebraMap_self`: `Spec.map (CommRingCat.ofHom (algebraMap R R))` is
   the identity of `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.commSq_specMap_algebraMap_self`: a morphism over `Spec R` forms a
@@ -125,13 +123,6 @@ theorem fromSpec_toSpec {U : X.Opens} (hU : IsAffineOpen U) :
     hU.fromSpec ≫ π =
       Spec.map (CommRingCat.ofHom (@algebraMap R Γ(X, U) _ _ (sectionsAlgebra π U))) := by
   rw [IsAffineOpen.fromSpec_comp_eq_SpecMap, algebraMap_sections, CommRingCat.ofHom_hom]
-
-/-- The coefficient map `R → Γ(X, ⊤)` of a scheme over `Spec R`, followed by the pullback of
-global functions along `a : T ⟶ X`, is the coefficient map of the composite `a ≫ π`. -/
-theorem appTop_comp_coeff {T : Scheme.{u}} (a : T ⟶ X) :
-    a.appTop.hom.comp ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appTop).hom =
-      ((Scheme.ΓSpecIso (.of R)).inv ≫ (a ≫ π).appTop).hom := by
-  rw [Scheme.Hom.comp_appTop, ← CommRingCat.hom_comp, Category.assoc]
 
 /-- Restriction of sections as a map of the `R`-algebras induced by `π`. -/
 noncomputable def resₐ {U V : X.Opens} (h : V ≤ U) :

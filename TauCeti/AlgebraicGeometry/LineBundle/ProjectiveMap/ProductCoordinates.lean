@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.PullbackClass
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Lift
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 import TauCeti.AlgebraicGeometry.Pullback.OpenImmersion
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Morphisms from product coordinates
@@ -68,8 +67,9 @@ include hp hpv hyt in
 `t (b, i₀)`, for `b` varying, pull back to sections without common zero, by a lift `Φ`. At a point
 `x` of `W` over a point `y j`, the projective map of the sections `Φ (t (b, i₀))` agrees with the
 projective map of `Y` at `p j`. -/
-theorem comp_projectiveMap_lift_eq {W P : Scheme.{u}} {o : W ⟶ Z} {LW : InvertibleSheaf W}
-    {Φ : Γ(L.obj, ⊤) → Γ(LW.obj, ⊤)} (hΦ : o.IsSectionLift L.obj LW.obj Φ) (i₀ : ι)
+private theorem comp_projectiveMap_lift_eq {W P : Scheme.{u}} {o : W ⟶ Z}
+    {LW : InvertibleSheaf W} {Φ : Γ(L.obj, ⊤) → Γ(LW.obj, ⊤)}
+    (hΦ : o.IsSectionLift L.obj LW.obj Φ) (i₀ : ι)
     (hσ : ⨆ b, LW.obj.nonvanishingLocus (Φ (t (b, i₀))) = ⊤) (j : J) (q : P ⟶ T) (x : P ⟶ W)
     (hq : q ≫ y j = x ≫ o) :
     x ≫ LW.projectiveMap (fun b ↦ Φ (t (b, i₀)))
@@ -95,7 +95,8 @@ theorem comp_projectiveMap_lift_eq {W P : Scheme.{u}} {o : W ⟶ Z} {LW : Invert
     exact hx
   refine LW.comp_projectiveMap_eq_of_isHomogeneousCoordinates _ hσ M _ hs' ?_ hX
     (((hpv j).comp q).units_mul hunit.unit)
-  rw [Scheme.Hom.appTop_comp_coeff, Scheme.Hom.appTop_comp_coeff, ← Category.assoc, ← hq,
+  rw [← Scheme.Hom.specHomRingHom_def, ← Scheme.Hom.specHomRingHom_def,
+    ← Scheme.Hom.comp_specHomRingHom, ← Scheme.Hom.comp_specHomRingHom, ← Category.assoc, ← hq,
     Category.assoc, ← hp, Category.assoc]
 
 include hp hpv hyt hs' in
@@ -176,9 +177,11 @@ theorem mk_eq_pullback_mul_of_isHomogeneousCoordinates (hy : Dense (⋃ j, Set.r
     ext_of_dense_iUnion_range_of_isSeparated (Proj.toSpecCoeff _)
       (specULiftZIsTerminal.hom_ext _ _) y hy
       fun j ↦ L.comp_projectiveMap_eq_of_isHomogeneousCoordinates _ ht L' _ ht' rfl (hyt j) (hco j)
-  rw [mk_eq_pullback_projectiveMap L t c ht, hproj,
-    ← mk_eq_pullback_projectiveMap,
-    LineBundleClass.mk_tensorObj, LineBundleClass.mk_objTensorPow, LineBundleClass.pullback_mk]
+  -- so `L` and `L'` have the same class
+  obtain ⟨_, hΨ, -⟩ := L.exists_isSectionLift_of_comp_projectiveMap_eq L' c c ht ht' (𝟙 Z)
+    ((Category.id_comp _).trans hproj.symm)
+  rw [hΨ.mk_eq_pullback_mk, LineBundleClass.pullback_id, LineBundleClass.mk_tensorObj,
+    LineBundleClass.mk_objTensorPow, LineBundleClass.pullback_mk]
 
 include hp hpv hyt hs' in
 /-- **Morphisms from product coordinates.** Let `Y` be embedded over `R` by sections `s' b` of
