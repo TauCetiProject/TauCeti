@@ -58,6 +58,9 @@ The definitions `TauCeti.hardFeasible`, `TauCeti.IsHardMarginSolution`,
 ## Main results
 
 * `TauCeti.convex_hardFeasible`: the feasible set is convex.
+* `TauCeti.mk_zero_mem_hardFeasible_iff_one_le_margin`: a pair `(w, 0)` is feasible exactly when
+  `w` has margin at least `1` on the family `i ↦ y i • x i`, which reduces the homogeneous
+  problem to `TauCeti.isMinOn_norm_setOf_one_le_margin_iff`.
 * `TauCeti.IsHardMarginSolution.fst_eq`: for arbitrary real labels, all solutions have the same
   weight vector.
 * `TauCeti.IsHardMarginSolution.unique`: for arbitrary real labels, a solution with a nonzero
@@ -115,6 +118,14 @@ theorem convex_hardFeasible (x : ι → E) (y : ι → ℝ) : Convex ℝ (hardFe
 theorem mem_hardFeasible_iff_one_le_affineMargin [Fintype ι] [Nonempty ι] :
     p ∈ hardFeasible x y ↔ 1 ≤ affineMargin x y p.1 p.2 := by
   rw [le_affineMargin_iff, mem_hardFeasible]
+
+/-- **The homogeneous hard-margin constraints.** A pair `(w, 0)` with zero offset is feasible
+exactly when the direction `w` has margin at least `1` on the family `i ↦ y i • x i`. So the
+homogeneous problem, minimizing `‖w‖` subject to `1 ≤ y i * ⟪w, x i⟫`, is the problem of
+`TauCeti.isMinOn_norm_setOf_one_le_margin_iff` for that family. -/
+theorem mk_zero_mem_hardFeasible_iff_one_le_margin [Fintype ι] [Nonempty ι] {w : E} :
+    (w, 0) ∈ hardFeasible x y ↔ 1 ≤ margin (fun i => y i • x i) w := by
+  simp [real_inner_smul_right]
 
 /-- A feasible pair has a nonzero weight vector as soon as some label is nonpositive and some
 label is nonnegative: with `w = 0` the constraints read `1 ≤ y i * b`. -/
