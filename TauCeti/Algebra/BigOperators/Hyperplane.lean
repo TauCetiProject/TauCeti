@@ -23,9 +23,9 @@ over any one of them.
 
 ## Main results
 
-* `TauCeti.sum_filter_sum_mul_eq_sum_filter_apply_eq_zero`: if `aⱼ` is a unit and `g` is invariant
+* `IsUnit.sum_filter_sum_mul_eq_sum_filter_apply_eq_zero`: if `aⱼ` is a unit and `g` is invariant
   under translation of the `j`-th coordinate, then `∑_{∑ᵢ aᵢ uᵢ = b} g(u) = ∑_{uⱼ = 0} g(u)`.
-* `TauCeti.card_smul_sum_filter_sum_mul_eq`: if `aⱼ` is a unit and `g` is invariant under
+* `IsUnit.card_smul_sum_filter_sum_mul_eq`: if `aⱼ` is a unit and `g` is invariant under
   translation of the `j`-th coordinate, then `q • ∑_{∑ᵢ aᵢ uᵢ = b} g(u) = ∑_u g(u)`.
 * `TauCeti.sum_filter_sum_mul_eq_pow_mul_prod`: if `aⱼ` is a unit for some `j ∉ T`, then the product
   `∏_{i ∈ T} fᵢ(uᵢ)` sums to `q ^ (r - 1 - #T) ∏_{i ∈ T} ∑_y fᵢ(y)` over `∑ᵢ aᵢ uᵢ = b`, where
@@ -42,8 +42,9 @@ variable {ι F : Type*} [Fintype ι] [DecidableEq ι] [Ring F] [Fintype F] [Deci
 
 /-- If `aⱼ` is a unit and `g` is invariant under translation of the `j`-th coordinate, then `g` has
 the same sum over the hyperplane `∑ᵢ aᵢ uᵢ = b` as over the coordinate hyperplane `uⱼ = 0`. -/
-theorem sum_filter_sum_mul_eq_sum_filter_apply_eq_zero {M : Type*} [AddCommMonoid M] {a : ι → F}
-    {j : ι} (hj : IsUnit (a j)) {g : (ι → F) → M} (hg : ∀ u c, g (u + Pi.single j c) = g u)
+theorem _root_.IsUnit.sum_filter_sum_mul_eq_sum_filter_apply_eq_zero
+    {M : Type*} [AddCommMonoid M] {a : ι → F} {j : ι}
+    (hj : IsUnit (a j)) {g : (ι → F) → M} (hg : ∀ u c, g (u + Pi.single j c) = g u)
     (b : F) : ∑ u : ι → F with ∑ i, a i * u i = b, g u = ∑ u : ι → F with u j = 0, g u := by
   obtain ⟨v, hv⟩ := hj
   have hsum (u : ι → F) (c : F) : ∑ i, a i * (u i + Pi.single (M := fun _ ↦ F) j c i) =
@@ -63,11 +64,12 @@ theorem sum_filter_sum_mul_eq_sum_filter_apply_eq_zero {M : Type*} [AddCommMonoi
 /-- If `aⱼ` is a unit and `g` is invariant under translation of the `j`-th coordinate, then summing
 `g` over all tuples is summing it over the `q` parallel hyperplanes `∑ᵢ aᵢ uᵢ = c`, on each of
 which it has the same sum. -/
-theorem card_smul_sum_filter_sum_mul_eq {M : Type*} [AddCommMonoid M] {a : ι → F} {j : ι}
+theorem _root_.IsUnit.card_smul_sum_filter_sum_mul_eq
+    {M : Type*} [AddCommMonoid M] {a : ι → F} {j : ι}
     (hj : IsUnit (a j)) {g : (ι → F) → M} (hg : ∀ u c, g (u + Pi.single j c) = g u) (b : F) :
     Fintype.card F • ∑ u : ι → F with ∑ i, a i * u i = b, g u = ∑ u, g u := by
   rw [← sum_fiberwise univ (fun u : ι → F ↦ ∑ i, a i * u i) g]
-  simp [sum_filter_sum_mul_eq_sum_filter_apply_eq_zero hj hg, card_univ]
+  simp [hj.sum_filter_sum_mul_eq_sum_filter_apply_eq_zero hg, card_univ]
 
 /-- Over a hyperplane `∑ᵢ aᵢ uᵢ = b` in `r` coordinates with `aⱼ` a unit for some `j ∉ T`, a product
 `∏_{i ∈ T} fᵢ(uᵢ)` sums to `q ^ (r - 1 - #T) ∏_{i ∈ T} ∑_y fᵢ(y)`: the coordinates in `T` vary
@@ -76,7 +78,7 @@ theorem sum_filter_sum_mul_eq_pow_mul_prod {R : Type*} [CommSemiring R] {a : ι 
     {j : ι} (hj : j ∉ T) (haj : IsUnit (a j)) (f : ι → F → R) (b : F) :
     ∑ u : ι → F with ∑ i, a i * u i = b, ∏ i ∈ T, f i (u i) =
       (Fintype.card F : R) ^ (Fintype.card ι - 1 - #T) * ∏ i ∈ T, ∑ y, f i y := by
-  rw [sum_filter_sum_mul_eq_sum_filter_apply_eq_zero haj (g := fun u ↦ ∏ i ∈ T, f i (u i))
+  rw [haj.sum_filter_sum_mul_eq_sum_filter_apply_eq_zero (g := fun u ↦ ∏ i ∈ T, f i (u i))
     (fun u c ↦ prod_congr rfl fun i hi ↦ by
       rw [Pi.add_apply, Pi.single_eq_of_ne (ne_of_mem_of_not_mem hi hj), add_zero]) b]
   -- The hyperplane `uⱼ = 0` is a product of sets, so the sum is a product over the coordinates.
