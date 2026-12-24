@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.FloorPow
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Probability.LawOfTheIteratedLogarithm.BoundedParts
 
 /-!
 # The upper half of the Hartman–Wintner law of the iterated logarithm
@@ -250,7 +251,7 @@ private theorem ae_eventually_sum_centeredTruncation_le (hident : ∀ k, IdentDi
       centeredTruncation (X k) P (η * √(k / log (log k))).toNNReal ω ≤
         c * √(2 * n * log (log n)) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  set r : ℕ → ℝ≥0 := fun k ↦ (η * √(k / log (log k))).toNNReal with hr_def
+  set r : ℕ → ℝ≥0 := fun k ↦ (η * √(k / log (log k))).toNNReal
   have hXk (k : ℕ) : MemLp (X k) 2 P := (hident k).memLp_iff.2 hX
   have hYv (k : ℕ) : ∫ ω, centeredTruncation (X k) P (r k) ω ^ 2 ∂P ≤ ∫ ω, X 0 ω ^ 2 ∂P := by
     have h := (hXk k).integral_norm_centeredTruncation_sq_le (r k)
@@ -261,17 +262,9 @@ private theorem ae_eventually_sum_centeredTruncation_le (hident : ∀ k, IdentDi
   -- For large `n`, the truncations with `k < n` are bounded by `2 * η * √(n / log (log n))`.
   have hYb : ∀ᶠ n : ℕ in atTop, ∀ k < n, ∀ᵐ ω ∂P,
       centeredTruncation (X k) P (r k) ω ≤ 2 * η * √(n / log (log n)) := by
-    filter_upwards [TauCeti.eventually_forall_lt_div_log_log_le] with n hn k hk
-    refine .of_forall fun ω ↦ ?_
-    calc centeredTruncation (X k) P (r k) ω ≤ ‖centeredTruncation (X k) P (r k) ω‖ :=
-          Real.le_norm_self _
-      _ ≤ 2 * r k := norm_centeredTruncation_le _ _
-      _ = 2 * (η * √(k / log (log k))) := by
-          rw [hr_def, Real.coe_toNNReal _ (by positivity)]
-      _ ≤ 2 * η * √(n / log (log n)) := by
-          rw [mul_assoc]
-          exact mul_le_mul_of_nonneg_left
-            (mul_le_mul_of_nonneg_left (sqrt_le_sqrt (hn k hk)) hη.le) zero_le_two
+    filter_upwards [eventually_forall_lt_abs_centeredTruncation_le (X := X) (P := P) hη.le]
+      with n hn k hk
+    exact .of_forall fun ω ↦ (le_abs_self _).trans (hn k hk ω)
   exact (hindep.centeredTruncation r).ae_eventually_sum_le_mul_sqrt_two_mul_log_log
     (fun k ↦ (hXk k).aestronglyMeasurable.memLp_centeredTruncation (r k))
     (fun k ↦ (hXk k).aestronglyMeasurable.integral_centeredTruncation (r k)) hYv
@@ -343,9 +336,10 @@ theorem ae_limsup_sum_div_sqrt_two_mul_log_log_le_of_identDistrib
   exact ge_of_tendsto' hlim fun m ↦ limsup_le_of_le (by isBoundedDefault)
     ((hω m).mono fun n hn ↦ EReal.coe_le_coe_iff.2 hn)
 
-/-- **The lower half of the bound in the Hartman–Wintner law.** Let `X 0, X 1, …` be independent
-and identically distributed with `E[X 0] = 0` and `E[X 0 ^ 2] = σ ^ 2 < ∞`. Then almost surely the
-lower limit of `(∑ k < n, X k) / √(2 * n * log (log n))`, taken in `EReal`, is at least `-σ`. -/
+/-- **The lower limit in the Hartman–Wintner law is at least `-σ`.** Let `X 0, X 1, …` be
+independent and identically distributed with `E[X 0] = 0` and `E[X 0 ^ 2] = σ ^ 2 < ∞`. Then
+almost surely the lower limit of `(∑ k < n, X k) / √(2 * n * log (log n))`, taken in `EReal`, is
+at least `-σ`. -/
 theorem ae_neg_le_liminf_sum_div_sqrt_two_mul_log_log_of_identDistrib
     (hident : ∀ k, IdentDistrib (X k) (X 0) P P) (hX : MemLp (X 0) 2 P)
     (hmean : ∫ ω, X 0 ω ∂P = 0) (hindep : iIndepFun X P) :

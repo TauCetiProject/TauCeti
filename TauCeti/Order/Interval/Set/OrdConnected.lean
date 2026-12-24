@@ -28,8 +28,10 @@ An order embedding whose range is order-connected, such as the inclusion of `ℝ
 order-connected sets to order-connected sets. So does a function `f` nondecreasing on the set that
 maps each closed interval `[c, d]` with ends in the set onto `[f c, f d]`. If `f` maps each such
 `[c, d]` bijectively onto `[f c, f d]`, then it is strictly increasing on the set, and the image of
-the set is order-connected iff the set is. In a complete linear order, an order-connected set
-contains every point strictly between its infimum and its supremum; Mathlib's
+the set is order-connected iff the set is. From any point of an order-connected set, one can move
+up to its least upper bound or down to its greatest lower bound while remaining in the set, though
+the bound itself need not belong to the set. In a complete linear order this gives every point
+strictly between its infimum and its supremum. Mathlib's
 `IsConnected.Ioo_csInf_csSup_subset` is the topological, conditionally complete form of this.
 
 For a family of order-connected sets and points `a ≤ b ≤ c ≤ d`, counting the members by which of
@@ -49,6 +51,8 @@ a persistence module counts the bars crossing a rectangle.
 * `Set.strictMonoOn_of_forall_bijOn_Icc` and `Set.ordConnected_image_iff_of_forall_bijOn_Icc`: a
   function that maps closed intervals `[c, d]` bijectively onto `[f c, f d]` is strictly increasing,
   and the image of a set under it is order-connected iff the set is.
+* `Set.OrdConnected.Ico_subset_of_isLUB`, `Set.OrdConnected.Ioc_subset_of_isGLB`:
+  half-open intervals from a member to the supremum or infimum.
 * `Set.OrdConnected.Ioo_sInf_sSup_subset`: `Ioo (sInf s) (sSup s) ⊆ s`.
 * `Set.OrdConnected.mem_and_add_mem_of_forall_exists`,
   `Set.OrdConnected.add_mem_of_forall_exists`: translates by `ε` lie in order-connected sets
@@ -116,13 +120,26 @@ theorem OrdConnected.forall_lt_or_forall_gt_of_disjoint (hs : s.OrdConnected)
   · exact disjoint_left.1 hst hx (ht.out hb hy ⟨hbx, hxy⟩)
   · exact disjoint_left.1 hst (hs.out hx ha ⟨hxb.le, hba⟩) hb
 
+/-- An order-connected set contains the interval from any member up to, but excluding,
+its least upper bound. -/
+theorem OrdConnected.Ico_subset_of_isLUB (hs : s.OrdConnected) {a b : α}
+    (ha : a ∈ s) (hb : IsLUB s b) : Ico a b ⊆ s := by
+  intro x hx
+  obtain ⟨c, hc, hxc⟩ := (lt_isLUB_iff hb).1 hx.2
+  exact hs.out ha hc ⟨hx.1, hxc.le⟩
+
+/-- An order-connected set contains the interval from any member down to, but excluding,
+its greatest lower bound. -/
+theorem OrdConnected.Ioc_subset_of_isGLB (hs : s.OrdConnected) {a b : α}
+    (hb : b ∈ s) (ha : IsGLB s a) : Ioc a b ⊆ s :=
+  fun _ hx ↦ hs.dual.Ico_subset_of_isLUB (a := OrderDual.toDual b) hb ha ⟨hx.2, hx.1⟩
+
 /-- In a complete linear order, an order-connected set contains every point strictly between its
 infimum and its supremum. -/
 theorem OrdConnected.Ioo_sInf_sSup_subset {α : Type*} [CompleteLinearOrder α] {s : Set α}
     (hs : s.OrdConnected) : Ioo (sInf s) (sSup s) ⊆ s := fun _ hx ↦
   let ⟨_, hy, hyx⟩ := sInf_lt_iff.1 hx.1
-  let ⟨_, hz, hxz⟩ := lt_sSup_iff.1 hx.2
-  hs.out hy hz ⟨hyx.le, hxz.le⟩
+  hs.Ico_subset_of_isLUB hy (isLUB_sSup s) ⟨hyx.le, hx.2⟩
 
 /-- Let `s` and `t` be order-connected, suppose that every `x ∈ s` has some `y ∈ t` with
 `y ≤ x + ε`, and that every `x ∈ t` has some `y ∈ s` with `x ≤ y + ε`. If `x ≤ y`, `x ∈ s` and

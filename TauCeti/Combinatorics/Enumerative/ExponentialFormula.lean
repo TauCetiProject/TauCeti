@@ -64,9 +64,9 @@ finite set depends only on its size (`Finset.sum_finpartition_prod_eq_blockProdu
   of two sequences to the product of their exponential generating functions
   (`TauCeti.egf_mul_egf`); in particular `egf b = egf a * exp` exactly when
   `b n = ∑ₖ (n choose k) a k` for all `n` (`TauCeti.egf_eq_egf_mul_exp_iff`).
-  It also expresses `PowerSeries.cos` (`TauCeti.cos_eq_egf`), `exp X + exp (-X)`
-  (`TauCeti.exp_add_rescale_neg_one_exp_eq_egf`) and `PowerSeries.log` (`TauCeti.log_eq_egf`) as
-  exponential generating functions.
+  It also expresses `exp (r X)` (`TauCeti.rescale_exp_eq_egf`), `PowerSeries.cos`
+  (`TauCeti.cos_eq_egf`), `exp X + exp (-X)` (`TauCeti.exp_add_rescale_neg_one_exp_eq_egf`) and
+  `PowerSeries.log` (`TauCeti.log_eq_egf`) as exponential generating functions.
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
@@ -224,14 +224,22 @@ theorem cos_eq_egf : cos R = egf fun n => if Even n then ((-1) ^ (n / 2) : R) el
 
 end Ring
 
+/-- The exponential series `exp (r X)` is the exponential generating function of the powers
+of `r`. -/
+theorem rescale_exp_eq_egf [CommRing R] [Algebra ℚ R] (r : R) :
+    rescale r (exp R) = egf fun n => r ^ n := by
+  ext n
+  rw [coeff_rescale, coeff_exp, coeff_egf, mul_comm]
+
 /-- The series `exp X + exp (-X)`, twice the hyperbolic cosine, is the exponential generating
 function of `2, 0, 2, 0, …`. -/
 theorem exp_add_rescale_neg_one_exp_eq_egf [CommRing R] [Algebra ℚ R] :
     exp R + rescale (-1) (exp R) = egf fun n => if Even n then (2 : R) else 0 := by
-  ext n
+  rw [rescale_exp_eq_egf, ← egf_one, ← egf_add, egf_inj]
+  funext n
   rcases Nat.even_or_odd n with hn | hn
-  · simp [coeff_rescale, hn.neg_one_pow, hn, ← two_mul, mul_comm]
-  · simp [coeff_rescale, hn.neg_one_pow, ← Nat.not_odd_iff_even, hn]
+  · simp [hn.neg_one_pow, hn, one_add_one_eq_two]
+  · simp [hn.neg_one_pow, Nat.not_even_iff_odd.2 hn]
 
 /-- The series `log (1 + X)` is the exponential generating function of `0, 1, -1, 2, -6, …`, the
 sequence with the value `(-1) ^ (n - 1) (n - 1)!` at `n ≥ 1`. -/

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Filtration
-public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois
-public import TauCeti.RingTheory.Perfectoid.BDeRham.GaloisAction
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Basic
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Action
 public import TauCeti.RingTheory.Perfectoid.Padic
 public import TauCeti.NumberTheory.Padics.Complex.TateTwist
 
@@ -217,7 +217,7 @@ theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm :
       span {PreTilt.bDeRhamLogarithm ε hε.untilt_eq_one} := by
   rw [ker_fontaineThetaBDeRhamPlus_eq_span O p (ker_fontaineTheta_eq_span_xi hε)]
   exact span_singleton_eq_span_singleton.mpr
-    (PreTilt.associated_bDeRhamLogarithm_xi_of_untilt_ne_one ε hε.untilt_eq_one
+    (PreTilt.associated_bDeRhamLogarithm_xi_of_maximalIdeal_eq_ker ε hε.untilt_eq_one
       (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
       (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] O)
       hε.untilt_frobeniusEquiv_symm_ne_one).symm

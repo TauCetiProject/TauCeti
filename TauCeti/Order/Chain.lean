@@ -9,12 +9,13 @@ public import Mathlib.Order.Bounds.Defs
 public import Mathlib.Order.Preorder.Chain
 public import Mathlib.Data.Finset.Basic
 public import Mathlib.Order.Preorder.Finite
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Finset.Max
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Order.Bounds.Basic
 
 /-!
-# Extrema, injectivity and weights on finite chains
+# Extrema, injectivity and weights on finite chains, and counts of maximal chains
 
 A chain need not have a greatest element, and a finite set need not have one either, but a finite
 chain always does: comparability upgrades a maximal element to a greatest one. Dually, a minimal
@@ -36,6 +37,9 @@ If a finite family meets each chain of a strict order in at most `k` points, wei
 and `u x` bound the number of its points on a chain strictly below and strictly above `x`,
 respectively. Together with the membership indicator at `x`, they sum to `k`.
 
+Maximal chains are elements of Mathlib's `Flag`. A bounded order has as many of them as its interval
+`[⊥, ⊤]`.
+
 ## Main results
 
 * `IsChain.exists_isGreatest`: a nonempty finite chain has a greatest element.
@@ -54,6 +58,8 @@ respectively. Together with the membership indicator at `x`, they sum to `k`.
 * `Finset.exists_max_image_of_forall_comparable`: a nonempty finite set on which a function to a
   reflexive transitive order takes pairwise comparable values has a point where the value is
   greatest.
+* `TauCeti.natCard_flag_Icc_bot_top`: a bounded order has as many maximal chains as its interval
+  `[⊥, ⊤]`.
 -/
 
 public section
@@ -212,3 +218,13 @@ theorem exists_max_image_of_forall_comparable {α γ : Type*} [LE γ] [IsTrans �
   exact ⟨t, ht, fun a ha => hgreat ⟨a, ha, rfl⟩⟩
 
 end Finset
+
+namespace TauCeti
+
+/-- A bounded order has as many maximal chains as its interval `[⊥, ⊤]`. -/
+@[simp]
+theorem natCard_flag_Icc_bot_top (α : Type*) [Preorder α] [BoundedOrder α] :
+    Nat.card (Flag (Set.Icc (⊥ : α) ⊤)) = Nat.card (Flag α) :=
+  Nat.card_congr <| Flag.map <| (Set.orderIsoOfEq _ _ Set.Icc_bot_top).trans OrderIso.Set.univ
+
+end TauCeti
