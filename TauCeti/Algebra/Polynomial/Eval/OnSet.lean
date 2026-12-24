@@ -81,6 +81,9 @@ revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem LinearMap.exists_linearMap_eval_eq [Infinite k] (φ : k[X] →ₗ[k] V) :
     ∃ L : (k → k) →ₗ[k] V, ∀ Q : k[X], L (fun t : k ↦ Q.eval t) = φ Q := by
   obtain ⟨L, hL⟩ := (Set.infinite_univ (α := k)).exists_linearMap_comp_evalOn φ
-  -- Restricting `t ↦ Q.eval t` to `Set.univ` is `evalOn Set.univ Q` by definition.
-  exact ⟨L ∘ₗ LinearMap.funLeft k k (Subtype.val : ↥(Set.univ : Set k) → k),
-    fun Q ↦ LinearMap.congr_fun hL Q⟩
+  have hres (Q : k[X]) : LinearMap.funLeft k k (Subtype.val : ↥(Set.univ : Set k) → k)
+      (fun t ↦ Q.eval t) = evalOn Set.univ Q := by
+    ext z
+    simp [LinearMap.funLeft_apply]
+  refine ⟨L ∘ₗ LinearMap.funLeft k k Subtype.val, fun Q ↦ ?_⟩
+  rw [LinearMap.comp_apply, hres, ← LinearMap.comp_apply, hL]
