@@ -64,8 +64,7 @@ theorem Matrix.map_eval_charmatrix {R n : Type*} [CommRing R] [Fintype n]
 theorem Matrix.charpoly_eq_of_isConj {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
     {A B : Matrix n n R} (h : IsConj A B) : B.charpoly = A.charpoly := by
   obtain ⟨c, hc⟩ := h
-  rw [show B = c * A * ↑c⁻¹ by rw [hc.eq, mul_assoc, Units.mul_inv, mul_one], mul_assoc,
-    charpoly_mul_comm, mul_assoc, Units.inv_mul, mul_one]
+  rw [(Units.eq_mul_inv_iff_mul_eq c).2 hc.eq.symm, coe_units_inv, charpoly_units_conj]
 
 /-- Two matrices whose images along an injective ring homomorphism `f` are conjugate by a unit
 have the same characteristic polynomial; for instance two matrices over a domain that are

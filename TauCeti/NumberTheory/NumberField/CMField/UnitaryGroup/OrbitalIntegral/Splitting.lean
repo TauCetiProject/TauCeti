@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrbitalIntegral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.PlaceKernel
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
@@ -78,11 +79,8 @@ theorem orbitalIntegral_eq_mul [MeasurableSpace (adelicUnitaryGroup E s)]
     fun_prop
   have h_inv (z : (centralizer {γ}).map V.rationalEmbedding) (x : adelicUnitaryGroup E s) :
       V.kernelTerm k φ 1 (z • x) γ (z • x) = V.kernelTerm k φ 1 x γ x := by
-    obtain ⟨_, a, ha, rfl⟩ := z
-    have h_comm : a * γ * a⁻¹ = γ := by
-      rw [(mem_centralizer_singleton_iff.1 ha : a * γ = γ * a), mul_inv_cancel_right]
-    simpa only [h_comm, Subgroup.smul_def, smul_eq_mul, Pi.one_def] using
-      V.kernelTerm_rationalEmbedding_mul_mul k φ 1 a γ x x
+    simp only [kernelTerm_def, Subgroup.conj_smul_eq_of_le_centralizer
+      (V.map_centralizer_le_centralizer_rationalEmbedding γ)]
   -- insert the cutoff, translate by `g`, and split `G(s)` into its real and finite parts
   rw [V.orbitalIntegral_eq_integral_kernelTerm μ hk hφ, hβ.integral_cutoffMeasure h_meas h_inv,
     ← integral_prod_mul,

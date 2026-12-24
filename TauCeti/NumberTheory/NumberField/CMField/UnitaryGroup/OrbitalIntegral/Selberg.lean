@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrbitalIntegral
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Charpoly
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Selberg
@@ -218,9 +219,7 @@ theorem orbitalIntegral_eq_zero_of_norm_ne_one {B : ℕ}
   have : μ.IsMulRightInvariant :=
     Subgroup.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure V.rationalPoints
   obtain ⟨C, hC⟩ := he.exists_mul_size_pow_le
-  have h_comm (t : unitaryGroupOf V.gram) (ht : t ∈ centralizer {γ}) :
-      Commute (V.rationalEmbedding t) (V.rationalEmbedding γ) :=
-    Commute.map (mem_centralizer_singleton_iff.1 ht) V.rationalEmbedding
+  have hZ := V.map_centralizer_le_centralizer_rationalEmbedding γ
   rw [V.orbitalIntegral_eq_integral_kernelTerm μ he.continuous.measurable hφ_meas]
   simp only [kernelTerm_def, Pi.one_apply, one_mul]
   refine integral_comp_conj_mul_cutoffMeasure_eq_zero (μ := μs) (N := size) (B := B)
@@ -236,18 +235,12 @@ theorem orbitalIntegral_eq_zero_of_norm_ne_one {B : ℕ}
   · fun_prop
   · intro y
     simp
-  · rintro _ ⟨t, ht, rfl⟩
-    exact h_comm t ht
+  · exact fun z hz ↦ mem_centralizer_singleton_iff.1 (hZ hz)
   · fun_prop
   · intro x y
     simp [mul_assoc]
-  · rintro _ ⟨t, ht, rfl⟩ x
-    have h : (V.rationalEmbedding t * x)⁻¹ * V.rationalEmbedding γ * (V.rationalEmbedding t * x) =
-        x⁻¹ * V.rationalEmbedding γ * x := by
-      rw [_root_.mul_inv_rev, mul_assoc _ (V.rationalEmbedding γ),
-        ← mul_assoc (V.rationalEmbedding γ), ← (h_comm t ht).eq]
-      simp [mul_assoc]
-    rw [h]
+  · exact fun z hz x ↦ congrArg (fun q ↦ φ (adelicUnitaryGroup.finitePart E s q))
+      (Subgroup.conj_smul_eq_of_le_centralizer hZ ⟨z, hz⟩ x)
   · rintro _ ⟨t, ht, rfl⟩
     simpa using hHZ t ht
   · exact Real.log_ne_zero_of_pos_of_ne_one (norm_pos_iff.2 hr0) hr1
