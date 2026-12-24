@@ -20,9 +20,9 @@ cotangent bundles, the cut-off external product with the fibrewise adjoints is t
 `c₁ = χ(q₁ / (q₁ + q₂))`, `c₂ = χ(q₂ / (q₁ + q₂))`,
 
 of `c₁ a` and `c₂ b` (`TauCeti.sectionExternalProductCotangentSymbol_adjoint`). This file shows
-that a straight-line homotopy of elliptic symbols in each factor gives one of the external
-products: if `(1 - τ) a₀ + τ a₁` and `(1 - τ) b₀ + τ b₁` are bijective at nonzero covectors for
-`τ ∈ [0, 1]`, then so is
+that straight-line homotopies of elliptic symbols in the two factors give a straight-line homotopy
+of elliptic symbols between the two cut-off external products: if `(1 - τ) a₀ + τ a₁` and
+`(1 - τ) b₀ + τ b₁` are bijective at nonzero covectors for `τ ∈ [0, 1]`, then so is
 
 `(1 - τ) A_χ₀(a₀, a₀†, b₀, b₀†) + τ A_χ₁(a₁, a₁†, b₁, b₁†)`
 
@@ -107,10 +107,11 @@ private theorem conicCutoff_eq_one_and_ne_zero_or [IsManifold 𝓘(ℝ, Coordina
     · exact (χ.apply_div_add_eq_one_or (add_pos (hq₁pos _ _ hξ) (hq₂pos _ _ hη)).ne').imp
         (⟨·, hξ⟩) (⟨·, hη⟩)
 
-/-- **Straight-line homotopies of the factors give one of the cut-off external products.** Let
-`E₀`, `E₁`, `F₀`, `F₁` be Hermitian, and let `q₁`, `q₂` and `q₁'`, `q₂'` vanish at the zero
-covector and be positive at nonzero covectors. If all points `(1 - τ) a₀ + τ a₁` and
-`(1 - τ) b₀ + τ b₁`, `τ ∈ [0, 1]`, are bijective at nonzero covectors, then so is every point
+/-- **Straight-line homotopies of elliptic factors give a straight-line homotopy of elliptic
+symbols between the cut-off external products.** Let `E₀`, `E₁`, `F₀`, `F₁` be Hermitian, and let
+`q₁`, `q₂` and `q₁'`, `q₂'` vanish at the zero covector and be positive at nonzero covectors. If
+all points `(1 - τ) a₀ + τ a₁` and `(1 - τ) b₀ + τ b₁`, `τ ∈ [0, 1]`, are bijective at nonzero
+covectors, then so is every point
 
 `(1 - τ) A_χ(a₀, a₀†, b₀, b₀†) + τ A_χ'(a₁, a₁†, b₁, b₁†)`
 
