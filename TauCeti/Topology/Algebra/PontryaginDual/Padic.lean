@@ -100,11 +100,7 @@ private theorem levelResidue_compatible (χ : PontryaginDual (Multiplicative D))
   apply (levelDual p m).injective
   rw [← levelDual_restrict p h]
   simp only [levelResidue_apply, ofAdd_toAdd, ContinuousMulEquiv.apply_symm_apply,
-    PontryaginDual.restrictPi_apply]
-  -- There is no `ContinuousMonoidHom.comp_apply` lemma, so we use definitional
-  -- equality to express the nested applications as a bundled composition.
-  change ((PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion (monotone_level p h))).comp
-    (PontryaginDual.map (ContinuousMonoidHom.subgroupSubtype (level p n)))) χ = _
+    PontryaginDual.restrictPi_apply, ← ContinuousMonoidHom.comp_toFun]
   rw [← PontryaginDual.map_comp, ContinuousMonoidHom.subgroupSubtype_comp_subgroupInclusion]
 
 private noncomputable def dualToLimit :
@@ -156,13 +152,8 @@ private theorem dualToLimit_bijective : Bijective (dualToLimit p) := by
         dsimp only [ψ]
         rw [levelDual_restrict p hj, toAdd_ofAdd,
           PadicInt.mem_inverseLimit_iff.mp a.toAdd.property hj]
-      rw [← compat n hnn, ← compat m hmn]
-      -- There is no `ContinuousMonoidHom.comp_apply` lemma, so we use definitional
-      -- equality to express the nested applications as a bundled composition.
-      change ((PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion h)).comp
-        (PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion (monotone_level p hnn))))
-        (ψ (max m n)) = _
-      rw [← PontryaginDual.map_comp, ContinuousMonoidHom.subgroupInclusion_comp_subgroupInclusion]
+      rw [← compat n hnn, ← compat m hmn, ← ContinuousMonoidHom.comp_toFun,
+        ← PontryaginDual.map_comp, ContinuousMonoidHom.subgroupInclusion_comp_subgroupInclusion]
     obtain ⟨χ, hχ⟩ := hr
     refine ⟨χ, ?_⟩
     apply toAdd.injective
