@@ -140,7 +140,9 @@ section IsAlgClosed
 
 variable {F : Type*} [Field F] [IsAlgClosed F] [CharP F 2] {S : F[X]} {c : F}
 
-/-- The condition at the roots of `S` gives a multiple of the equation of `X_mul_sq_eq_dickson`. -/
+/-- If `t ^ 3 * S'(t) ^ 2 = s ^ 2` at every root `t` of `S ≠ 0`, with `s ≠ 0`, then
+`S = X * A ^ 2 + B ^ 2` and `X * A * B + C s = C e * S` for some `A`, `B` and `e ≠ 0`. Rescaling
+`X`, `A` and `B` turns this into the equation of `X_mul_sq_eq_dickson`. -/
 private theorem exists_X_mul_mul_add_C_eq {s : F} (hs : s ≠ 0)
     (h0 : S ≠ 0) (hroot : ∀ t, S.IsRoot t → t ^ 3 * (derivative S).eval t ^ 2 = s ^ 2) :
     ∃ A B : F[X], ∃ e : F, e ≠ 0 ∧ S = X * A ^ 2 + B ^ 2 ∧ X * A * B + C s = C e * S := by

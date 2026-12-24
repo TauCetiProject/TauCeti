@@ -44,8 +44,7 @@ composition with a polynomial of degree at most one does not raise the degree.
 Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger of the degrees of
 `a` and `b` (`Polynomial.natDegree_sq_add_sq`).
 Over a semiring without zero divisors, `Polynomial.natDegree_X_mul_mul_le` bounds the degree of
-`X * A * B` by that of `X * A ^ 2 + B ^ 2`, since the degrees of the two summands have different
-parity.
+`X * A * B` by that of `X * A ^ 2 + B ^ 2`.
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
@@ -260,13 +259,15 @@ theorem _root_.Polynomial.natDegree_comp_C_sub_C_mul_X_le {S : Type*} [Ring S] (
   natDegree_comp_le_of_natDegree_le_one
     (natDegree_sub_le_of_le (natDegree_C a).le ((natDegree_C_mul_le b X).trans natDegree_X_le))
 
-/-- The degrees of `X * A ^ 2` and `B ^ 2` have different parity, so there is no cancellation in
-their sum, and its degree is at least that of `X * A * B`. -/
+/-- Over a semiring without zero divisors, the degree of `X * A * B` is at most that of
+`X * A ^ 2 + B ^ 2`. -/
 theorem _root_.Polynomial.natDegree_X_mul_mul_le [NoZeroDivisors R] (A B : R[X]) :
     (X * A * B).natDegree ≤ (X * A ^ 2 + B ^ 2).natDegree := by
   nontriviality R
   rcases eq_or_ne A 0 with rfl | hA
   · simp
+  -- For `A ≠ 0` the degrees of `X * A ^ 2` and `B ^ 2` have different parity, so there is no
+  -- cancellation in their sum.
   have h₁ : (X * A ^ 2).natDegree = 2 * A.natDegree + 1 := by
     rw [natDegree_X_mul (pow_ne_zero 2 hA), natDegree_pow]
   have h₂ : (B ^ 2).natDegree = 2 * B.natDegree := natDegree_pow _ _
