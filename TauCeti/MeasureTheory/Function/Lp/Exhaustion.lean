@@ -123,16 +123,32 @@ variable {ι α F : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddComm
 
 /-- **An `Lᵖ` bound through approximants.** If functions `Φ k` converge to `g` almost everywhere
 along a countably generated filter `u ≠ ⊥` and `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0` along `u`,
-then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma. -/
+then `‖g‖_{Lᵖ} ≤ Y`, by Fatou's lemma. No measurability is assumed: for `Y < ∞` the bound makes
+`Φ k` almost everywhere strongly measurable for eventually every `k`, hence also its limit `g`. -/
 theorem eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add {u : Filter ι} [NeBot u]
-    [IsCountablyGenerated u] {g : α → F} (hg : AEStronglyMeasurable g μ) {Φ : ι → α → F}
-    (hΦm : ∀ k, AEStronglyMeasurable (Φ k) μ) (hΦ : ∀ᵐ x ∂μ, Tendsto (fun k => Φ k x) u (𝓝 (g x)))
+    [IsCountablyGenerated u] {g : α → F} {Φ : ι → α → F}
+    (hΦ : ∀ᵐ x ∂μ, Tendsto (fun k => Φ k x) u (𝓝 (g x)))
     {Y : ℝ≥0∞} {ε : ι → ℝ≥0∞} (hε : Tendsto ε u (𝓝 0)) (hb : ∀ k, eLpNorm (Φ k) p μ ≤ Y + ε k) :
     eLpNorm g p μ ≤ Y := by
-  refine ENNReal.le_of_forall_pos_le_add fun η hη _ => ?_
-  refine Lp.eLpNorm_le_of_ae_tendsto (u := u) (f := Φ) ?_ hΦm hg hΦ
-  filter_upwards [hε.eventually (Iic_mem_nhds (ENNReal.coe_pos.2 hη))] with k hk
-  exact (hb k).trans (add_le_add_right hk _)
+  classical
+  refine ENNReal.le_of_forall_pos_le_add fun η hη hY => ?_
+  have hbη : ∀ᶠ k in u, eLpNorm (Φ k) p μ ≤ Y + η := by
+    filter_upwards [hε.eventually (Iic_mem_nhds (ENNReal.coe_pos.2 hη))] with k hk
+    exact (hb k).trans (add_le_add_right hk _)
+  -- Replace the functions that are not almost everywhere strongly measurable by `0`.
+  let Ψ k := if AEStronglyMeasurable (Φ k) μ then Φ k else 0
+  have hΨm k : AEStronglyMeasurable (Ψ k) μ := by
+    by_cases h : AEStronglyMeasurable (Φ k) μ
+    · simpa only [Ψ, ite_eq_left h] using h
+    · simpa only [Ψ, ite_eq_right h] using aestronglyMeasurable_zero
+  have hΨ : ∀ᶠ k in u, Ψ k = Φ k := hbη.mono fun k hk =>
+    ite_eq_left (aestronglyMeasurable_of_eLpNorm_ne_top
+      (ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hY.ne, ENNReal.coe_ne_top⟩) hk))
+  have hΨg : ∀ᵐ x ∂μ, Tendsto (fun k => Ψ k x) u (𝓝 (g x)) :=
+    hΦ.mono fun x hx => hx.congr' (hΨ.mono fun k hk => (congrFun hk x).symm)
+  refine Lp.eLpNorm_le_of_ae_tendsto ?_ hΨm (aestronglyMeasurable_of_tendsto_ae u hΨm hΨg) hΨg
+  filter_upwards [hbη, hΨ] with k hk hΨk
+  rwa [hΨk]
 
 /-- **Cutting off to balls converges in `Lᵖ`.** For `g ∈ Lᵖ`, `p < ∞`, the restrictions of `g`
 to the closed balls `B(x₀, k)` converge to `g` in `Lᵖ`. -/

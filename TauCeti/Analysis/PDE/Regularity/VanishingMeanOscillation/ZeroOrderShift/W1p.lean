@@ -939,15 +939,12 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_setAverage_le_o
     simpa using ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal
       (tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ 1
         tendsto_natCast_atTop_atTop))) (Or.inr hK)
-  have h1 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add hgm.aestronglyMeasurable
+  have h1 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (g := (W1p.gradient u : E → E))
     (Φ := fun k x => ψ k x • W1p.gradient u x)
-    (fun k => (hψ k).continuous.aestronglyMeasurable.smul hgm.aestronglyMeasurable)
     (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
       filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => (hb k).1
-  have h2 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add
-    (hum.aestronglyMeasurable.const_smul √κ)
+  have h2 := eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add (g := √κ • (W1p.value u : E → ℝ))
     (Φ := fun k => √κ • fun x => ψ k x * W1p.value u x)
-    (fun k => ((hψ k).continuous.aestronglyMeasurable.mul hum.aestronglyMeasurable).const_smul _)
     (ae_of_all _ fun x => tendsto_const_nhds.congr' (by
       filter_upwards [hev x] with k hk using by simp [hk])) hε fun k => by
       rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (Real.sqrt_nonneg κ)]
