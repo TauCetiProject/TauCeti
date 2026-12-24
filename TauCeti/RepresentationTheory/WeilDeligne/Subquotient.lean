@@ -218,19 +218,6 @@ def gradedPiece : WeilDeligneParameter E W (GradedPiece Fil i) deg q :=
   (D.subrepresentation (Fil i) (fun w ↦ hr w i) (hN i)).quotient
     ((Fil (i - 1)).comap (Fil i).subtype) (fun w _ hx ↦ hr w (i - 1) hx) (fun _ hx ↦ hN (i - 1) hx)
 
-/-- The Weil group acts on a graded piece by the induced maps. -/
-@[simp]
-theorem gradedPiece_r_apply (w : W) :
-    (D.gradedPiece Fil hr hN i).r w = GradedPiece.map (D.r w) (hr w) i :=
-  -- After `simp`, both sides are the class of `r(w) x`, with two proofs that it lies in `Fil i`.
-  Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by simp [gradedPiece]; rfl
-
-/-- The monodromy of a graded piece is the induced map. -/
-@[simp]
-theorem gradedPiece_N : (D.gradedPiece Fil hr hN i).N = GradedPiece.map D.N hN i :=
-  -- As in `gradedPiece_r_apply`, both sides are the class of `N x`.
-  Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by simp [gradedPiece]; rfl
-
 /-- The projection of the step `Fil i` of a stable filtration onto the graded piece of degree `i`,
 as a morphism of parameters. -/
 def Hom.toGradedPiece : Hom (D.subrepresentation (Fil i) (fun w ↦ hr w i) (hN i))
@@ -247,6 +234,21 @@ theorem Hom.toGradedPiece_toLinearMap : (Hom.toGradedPiece D Fil hr hN i).toLine
 theorem Hom.toGradedPiece_apply (x : Fil i) :
     Hom.toGradedPiece D Fil hr hN i x = Submodule.Quotient.mk x :=
   (rfl)
+
+/-- The Weil group acts on a graded piece by the induced maps. -/
+@[simp]
+theorem gradedPiece_r_apply (w : W) :
+    (D.gradedPiece Fil hr hN i).r w = GradedPiece.map (D.r w) (hr w) i :=
+  Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simpa [LinearMap.restrict_apply] using
+      ((Hom.toGradedPiece D Fil hr hN i).map_r_apply w x).symm
+
+/-- The monodromy of a graded piece is the induced map. -/
+@[simp]
+theorem gradedPiece_N : (D.gradedPiece Fil hr hN i).N = GradedPiece.map D.N hN i :=
+  Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦ by
+    simpa [LinearMap.restrict_apply] using
+      ((Hom.toGradedPiece D Fil hr hN i).map_N_apply x).symm
 
 section Lift
 
