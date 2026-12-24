@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.CurveDifference
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.GenusOne.Represented
-import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.AlgebraicGeometry.PicardFunctor.FinitePresentation
 
 /-!
@@ -38,7 +38,8 @@ The statements assume that the relevant component of the Picard sheaf is represe
 ## Proof
 
 With a rational point `x₀`, the section-free Abel morphism is the pointed Abel–Jacobi morphism
-`X ⟶ Pic⁰_{X/k}`, an isomorphism in genus one (`isIso_abelJacobi_of_genus_eq_one`), followed by
+`X ⟶ Pic⁰_{X/k}`, an isomorphism in genus one
+(`isIso_abelJacobi_of_genus_eq_one_of_locallyOfFiniteType`), followed by
 the translation `Pic⁰_{X/k} ≅ Pic¹_{X/k}` by `[𝒪(x₀)]`
 (`abelJacobi_comp_picardComponentTrivialization_hom`). In general, `X` has a rational point over
 the residue field `K = κ(x)` of any point `x` of `X`. The section-free Abel morphism commutes
@@ -113,9 +114,8 @@ theorem isIso_abelMorphismToPicardComponent_of_genus_eq_one [HasPicardComponent 
   -- Base change to the residue field `K` of a point of `X`, where `X` has a rational point.
   obtain ⟨x, -⟩ := (f).surjective (IsLocalRing.closedPoint k)
   let K := X.residueField x
-  let : Algebra k K := (Spec.preimage (X.fromSpecResidueField x ≫ f)).hom.toAlgebra
   let e := Spec.map (CommRingCat.ofHom (algebraMap k K))
-  have he : e = X.fromSpecResidueField x ≫ f := Spec.map_preimage _
+  have he : e = X.fromSpecResidueField x ≫ f := (X.fromSpecResidueField_comp_over (k := k) x).symm
   let : (pullback e f).Over (Spec (.of K)) := ⟨pullback.fst e f⟩
   have : IsProper (pullback e f ↘ Spec (.of K)) := inferInstanceAs (IsProper (pullback.fst e f))
   have : SmoothOfRelativeDimension 1 (pullback e f ↘ Spec (.of K)) :=
@@ -138,10 +138,10 @@ theorem isIso_abelMorphismToPicardComponent_of_genus_eq_one [HasPicardComponent 
     infer_instance
   -- Being an isomorphism descends along the fpqc covering `Spec K ⟶ Spec k`.
   have : IsIso (abelMorphismToPicardComponent f).left :=
-    MorphismProperty.of_isPullback_of_descendsAlong (P := MorphismProperty.isomorphisms _)
-      (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+    MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact
+      (P := MorphismProperty.isomorphisms _)
       (Over.isPullback_pullback_map_left e (abelMorphismToPicardComponent f))
-      ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ (inferInstance : IsIso (Over.Hom.left _))
+      (inferInstance : IsIso (Over.Hom.left _))
   have : IsIso ((Over.forget _).map (abelMorphismToPicardComponent f)) := by
     rwa [Over.forget_map]
   exact isIso_of_reflects_iso _ (Over.forget _)
@@ -173,7 +173,7 @@ theorem curveIndex_eq_one_iff_exists_section_of_genus_eq_one [HasPicardComponent
 /-- **A genus-one curve is its degree-`d` Picard component when the period divides `d - 1`**: an
 `k`-rational divisor class of degree `d - 1` translates `Pic¹_{X/k}` onto `Picᵈ_{X/k}`, and
 `X ≅ Pic¹_{X/k}` by the section-free Abel morphism. The isomorphism is one of schemes over `k`;
-it is not equivariant for `Pic⁰_{X/k}` unless `d = 1`. -/
+it depends on the choice of the degree-`(d - 1)` class and is not canonical. -/
 theorem nonempty_iso_picardComponent_of_genus_eq_one {d : ℤ} [HasPicardComponent f d]
     (hg : finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 1)
     (hd : (curvePeriod f : ℤ) ∣ d - 1) :

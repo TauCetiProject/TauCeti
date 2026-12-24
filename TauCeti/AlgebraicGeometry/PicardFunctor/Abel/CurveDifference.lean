@@ -214,6 +214,7 @@ theorem abelMorphismToPicardComponent_comp_picardComponentι [HasPicardScheme f]
 morphism of `X' = S' ×_S X ⟶ S'`, followed by the identification of `Pic¹_{X'/S'}` with the base
 change of `Pic¹_{X/S}` (`picardComponentBaseChangeIso`), is the base change along `g` of the
 section-free Abel morphism of `f`, under the identification `S' ×_S X ≅ X ×_S S'`. -/
+@[reassoc]
 theorem abelMorphismToPicardComponent_comp_picardComponentBaseChangeIso_hom {S' : Scheme.{u}}
     (g : S' ⟶ S) :
     abelMorphismToPicardComponent (pullback.fst g f) ≫ (picardComponentBaseChangeIso f g 1).hom =
@@ -351,6 +352,7 @@ theorem lift_comp_diff_abelMorphismToPicardComponent_basePoint [HasPicardCompone
 Abel morphism `a₁ : X ⟶ Pic¹_{X/S}`, `x ↦ [𝒪(Γₓ)]`, is the pointed Abel–Jacobi morphism
 `i : X ⟶ Pic⁰_{X/S}`, `x ↦ [𝒪(Γₓ - x₀)]`, followed by the trivialisation `a ↦ a + a₁(x₀)` of the
 torsor `Pic¹_{X/S}` by its section `a₁(x₀) = [𝒪(x₀)]`. -/
+@[reassoc]
 theorem abelJacobi_comp_picardComponentTrivialization_hom [HasPicardComponent f 1] :
     abelJacobi f hx₀ (picardComponentZeroRepresentableBy f) ≫
         (picardComponentTrivialization
