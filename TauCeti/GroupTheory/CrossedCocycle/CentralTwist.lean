@@ -6,18 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.CrossedCocycle.MulMap
+public import TauCeti.GroupTheory.Subgroup.Center
 
 /-!
 # Central twists of crossed cocycles
 
-Let `Γ` act on a group `H` through `α`. It then acts on the centre of `H`. A crossed cocycle `a`
-with values in the centre can be multiplied into a crossed cocycle `c` with values in `H`, giving
-the central twist `γ ↦ a γ * c γ`. This is the operation `TauCeti.CrossedCocycle.mulMap` for the
-inclusion of the centre.
+Let `Γ` act on a group `H` through `α`. It then acts on the centre of `H`, through
+`MonoidHom.centerAction`. A crossed cocycle `a` with values in the centre can be multiplied into a
+crossed cocycle `c` with values in `H`, giving the central twist `γ ↦ a γ * c γ`. This is the
+operation `TauCeti.CrossedCocycle.mulMap` for the inclusion of the centre.
 
 ## Main definitions
 
-* `MonoidHom.centerAction`: the action on the centre.
 * `TauCeti.CrossedCocycle.centralTwist`: the product of a crossed cocycle with a central one.
 
 ## Main results
@@ -31,27 +31,6 @@ public section
 
 open Subgroup
 open scoped IsMulCommutative
-
-namespace MonoidHom
-
-variable {Γ H : Type*} [Monoid Γ] [Group H]
-
-/-- The action on the centre induced by an action on a group. -/
-def centerAction (α : Γ →* MulAut H) : Γ →* MulAut (Subgroup.center H) :=
-  (MulAut.characteristic (Subgroup.center H)).comp α
-
-/-- The action on the centre is the restriction of the action on the group. -/
-@[simp]
-theorem coe_centerAction_apply (α : Γ →* MulAut H) (γ : Γ) (z : Subgroup.center H) :
-    (α.centerAction γ z : H) = α γ z := by
-  rw [centerAction, comp_apply, MulAut.characteristic_apply_apply_coe]
-
-/-- The action on the centre is compatible with restriction along a homomorphism. -/
-theorem centerAction_comp {Δ : Type*} [Monoid Δ] (α : Γ →* MulAut H) (f : Δ →* Γ) :
-    (α.comp f).centerAction = α.centerAction.comp f := by
-  rw [centerAction, centerAction, comp_assoc]
-
-end MonoidHom
 
 namespace TauCeti.CrossedCocycle
 
