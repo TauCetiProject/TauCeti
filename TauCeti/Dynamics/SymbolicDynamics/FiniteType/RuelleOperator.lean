@@ -45,8 +45,9 @@ the *Lasota–Yorke inequality* (`TauCeti.abs_ruelleOperator_pow_sub_le`)
 
 `Lip (L^n f) ≤ C ‖L^n 1‖ (θ^n Lip f + ‖f‖)`,
 
-where `C` depends only on `θ` and on the Lipschitz constant of `φ`. For points with the same first
-symbol, `‖L^n 1‖` can be replaced by the value of `L^n 1` at one of them
+where `C` depends only on `θ` and on the Lipschitz constant of `φ`; see
+`TauCeti.abs_inv_smul_ruelleOperator_pow_sub_le` for the normalized operators `c⁻¹ L^n`. For points
+with the same first symbol, `‖L^n 1‖` can be replaced by the value of `L^n 1` at one of them
 (`TauCeti.abs_ruelleOperator_pow_sub_le_of_apply_zero_eq`). For the proof, the fibres of
 `σ^n` over two points with the same first symbol are paired by exchanging the tails
 (`TauCeti.sftFiberEquiv`); paired points agree on `n` more coordinates than their images, so the
@@ -387,6 +388,31 @@ theorem abs_ruelleOperator_pow_sub_le {θ K M : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁
     · exact ContinuousMap.apply_le_norm _ x
     · have h1 : 0 ≤ D * Real.exp D := by positivity
       nlinarith [norm_nonneg f, mul_nonneg h1 hθn]
+
+/-- **The normalized Lasota–Yorke inequality.** Let `0 ≤ θ < 1`, let the potential `φ` have
+Lipschitz constant `K` for the metric `d_θ`, and let `‖L^n 1‖ ≤ C c` with `c > 0`. If `f` has
+Lipschitz constant `M`, then `c⁻¹ L^n f` has Lipschitz constant `(2 + D exp D) C (θ^n M + ‖f‖)`,
+where `D = K / (1 - θ)`. -/
+theorem abs_inv_smul_ruelleOperator_pow_sub_le {θ K M C c : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ < 1)
+    (hφ : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |φ x - φ y| ≤ K * θ ^ m)
+    (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ M * θ ^ m)
+    {n : ℕ} (hc : 0 < c) (hC : ‖(ruelleOperator A φ ^ n) 1‖ ≤ C * c) (m : ℕ)
+    {x y : sftOneSided A} (hxy : ∀ k < m, x.val k = y.val k) :
+    |(c⁻¹ • (ruelleOperator A φ ^ n) f) x - (c⁻¹ • (ruelleOperator A φ ^ n) f) y| ≤
+      (2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * C * (θ ^ n * M + ‖f‖) * θ ^ m := by
+  have hK : 0 ≤ K := by simpa using hφ 0 x x fun _ _ ↦ rfl
+  have hM : 0 ≤ M := by simpa using hf 0 x x fun _ _ ↦ rfl
+  have : 0 ≤ K / (1 - θ) := div_nonneg hK (sub_nonneg.2 hθ₁.le)
+  have hdiff : (c⁻¹ • (ruelleOperator A φ ^ n) f) x - (c⁻¹ • (ruelleOperator A φ ^ n) f) y =
+      ((ruelleOperator A φ ^ n) f x - (ruelleOperator A φ ^ n) f y) / c := by
+    simp only [smul_apply, smul_eq_mul]
+    ring
+  rw [hdiff, abs_div, abs_of_pos hc, div_le_iff₀ hc]
+  calc _ ≤ (2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * ‖(ruelleOperator A φ ^ n) 1‖ *
+        (θ ^ n * M + ‖f‖) * θ ^ m := abs_ruelleOperator_pow_sub_le hθ₀ hθ₁ hφ hf n m hxy
+    _ ≤ (2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * (C * c) * (θ ^ n * M + ‖f‖) * θ ^ m := by
+        gcongr
+    _ = _ := by ring
 
 /-- The Ruelle operator of a potential that is Lipschitz for `d_θ` preserves the functions that are
 Lipschitz for `d_θ`. -/

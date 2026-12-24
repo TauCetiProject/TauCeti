@@ -80,15 +80,8 @@ private theorem exists_lasotaYorke (H : IsRuelleEigentriple φ r h ν) (hθ₀ :
           have := (hrn n).le
           gcongr
       _ = _ := by ring
-  · intro M hf m x y hxy
-    have hM : 0 ≤ M := by simpa using hf 0 x x fun _ _ ↦ rfl
-    rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, ← mul_sub, abs_mul,
-      abs_of_pos (inv_pos.2 (hrn n)), inv_mul_le_iff₀ (hrn n)]
-    refine (abs_ruelleOperator_pow_sub_le hθ₀ hθ₁ hK hf n m hxy).trans ?_
-    calc _ ≤ D * (max c 1 * r ^ n) * (θ ^ n * M + ‖f‖) * θ ^ m := by
-          gcongr
-          exact hu n
-      _ = _ := by ring
+  · exact fun M hf m x y hxy ↦
+      abs_inv_smul_ruelleOperator_pow_sub_le hθ₀ hθ₁ hK hf (hrn n) (hu n) m hxy
 
 variable [MeasurableSingletonClass α] [DecidableEq α]
 

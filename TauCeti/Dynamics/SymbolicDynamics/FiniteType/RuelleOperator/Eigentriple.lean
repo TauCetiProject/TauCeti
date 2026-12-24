@@ -499,16 +499,8 @@ private theorem abs_inv_pow_smul_pow_one_sub_le [Nonempty (sftOneSided A)] (hθ�
     {x y : sftOneSided A} (hxy : ∀ k < m, x.val k = y.val k) :
     |((r ^ n)⁻¹ • (ruelleOperator A φ ^ n) 1) x - ((r ^ n)⁻¹ • (ruelleOperator A φ ^ n) 1) y| ≤
       (2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * C * θ ^ m := by
-  have hrn : 0 < r ^ n := pow_pos hr n
-  have hK : 0 ≤ K := by simpa using hφ 0 x x fun _ _ ↦ rfl
-  have : 0 ≤ K / (1 - θ) := div_nonneg hK (sub_nonneg.2 hθ₁.le)
-  have h1 := abs_ruelleOperator_pow_sub_le (f := 1) (M := 0) hθ₀ hθ₁ hφ (by simp) n m hxy
-  rw [mul_zero, zero_add, norm_one, mul_one] at h1
-  rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, ← mul_sub, abs_mul,
-    abs_of_pos (inv_pos.2 hrn), inv_mul_le_iff₀ hrn]
-  refine h1.trans ?_
-  calc _ ≤ (2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * (C * r ^ n) * θ ^ m := by gcongr
-    _ = _ := by ring
+  simpa using abs_inv_smul_ruelleOperator_pow_sub_le (f := 1) (M := 0) hθ₀ hθ₁ hφ (by simp)
+    (pow_pos hr n) hC m hxy
 
 /-! ### Eigentriples -/
 
@@ -675,9 +667,11 @@ private theorem isRuelleEigentriple_of_tendsto [IsProbabilityMeasure ν] (hr : 0
   · -- `h ≥ 1 / C`
     refine (inv_pos.2 hC₀).trans_le
       (ge_of_tendsto' (((continuous_eval_const x).tendsto h).comp hh) fun n ↦ ?_)
-    rw [Function.comp_apply, smul_apply, smul_eq_mul, inv_le_iff_one_le_mul₀' hC₀, ← mul_assoc,
-      mul_comm C, mul_assoc, inv_mul_eq_div, one_le_div (pow_pos hr n)]
-    exact (norm_pow_one_le hC hν n).2 x
+    have h1 := (norm_pow_one_le hC hν n).2 x
+    have h2 : C⁻¹ ≤ (r ^ n)⁻¹ * (ruelleOperator A φ ^ n) 1 x := by
+      field_simp
+      exact h1
+    simpa using h2
   · -- `L (r^(-n) L^n 1) = r (r^(-(n+1)) L^(n+1) 1)`
     refine tendsto_nhds_unique (((ruelleOperator A φ).continuous.tendsto h).comp hh)
       ((((tendsto_add_atTop_iff_nat 1).2 hh).const_smul r).congr fun n ↦ ?_)
