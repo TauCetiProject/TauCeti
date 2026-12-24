@@ -39,7 +39,7 @@ To keep the categories of elements in the universe of `C`, as `exists_isTensorCl
 
 ## Main definitions
 
-* `TauCeti.projLineEtaTensor`, `TauCeti.projLineEtaTensorAt`: the classes `S ⊗ φ^* η`.
+* `TauCeti.projLineEtaTensor`: the classes `S ⊗ φ^* η`.
 * `TauCeti.projLineEtaAt`: the product with `η` at a point.
 * `TauCeti.projLineCupClass`, `TauCeti.projLineBasis`, `TauCeti.HasProjLineFormula`: the product
   with `η` on the category of elements, the basis `(1, η)` and the projective line formula.
@@ -115,43 +115,25 @@ theorem isTensorClass_projLineEtaTensor :
 variable {D : Type (max u v)} [Category.{v} D] [HasExt.{t} (D ⥤ AddCommGrpCat.{max u v})]
   (φ : D ⥤ C)
 
-/-- The class `M ⊗ φ^* η` in `Ext²(M ⊗ φ^* ℤ[g ⋙ projLine], M ⊗ φ^* 𝕋)`. -/
-noncomputable def projLineEtaTensorAt (M : D ⥤ AddCommGrpCat.{max u v}) :
-    Ext.{t} (((objectwiseTensor D).flip.obj (φ ⋙ g ⋙ projLine ⋙ AddCommGrpCat.free)).obj M)
-      (((objectwiseTensor D).flip.obj (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor)).obj M)
-      2 :=
-  projLineEtaTensor.{t, u, v} g D φ M
-
-/-- Defining equation of `TauCeti.projLineEtaTensorAt`. -/
-theorem projLineEtaTensorAt_def (M : D ⥤ AddCommGrpCat.{max u v}) :
-    projLineEtaTensorAt.{t, u, v} g φ M = projLineEtaTensor.{t, u, v} g D φ M := by
-  rfl
-
-/-- For `S` with flat values, `projLineEtaTensorAt g φ S` is `S ⊗ φ^* η`. -/
-theorem projLineEtaTensorAt_eq_of_flat (S : D ⥤ AddCommGrpCat.{max u v}) [S.HasFlatValues] :
-    projLineEtaTensorAt.{t, u, v} g φ S =
-      ((projLineEtaClass.{t} g).mapExactFunctor
-        ((Functor.whiskeringLeft D C AddCommGrpCat.{max u v}).obj φ)).mapExactFunctor
-        ((objectwiseTensor D).obj S) :=
-  (isTensorClass_projLineEtaTensor.{t, u, v} g).eq_of_flat D φ S
-
-/-- `projLineEtaTensorAt` is compatible with restriction along `ψ : E ⥤ D`. -/
+/-- The classes `S ⊗ φ^* η` of `projLineEtaTensor` are compatible with restriction along
+`ψ : E ⥤ D`. -/
 @[simp]
-theorem mapExactFunctor_projLineEtaTensorAt {E : Type (max u v)} [Category.{v} E]
+theorem mapExactFunctor_projLineEtaTensor {E : Type (max u v)} [Category.{v} E]
     [HasExt.{t} (E ⥤ AddCommGrpCat.{max u v})] (ψ : E ⥤ D) (S : D ⥤ AddCommGrpCat.{max u v}) :
-    (projLineEtaTensorAt.{t, u, v} g φ S).mapExactFunctor
+    (projLineEtaTensor.{t, u, v} g D φ S).mapExactFunctor
         ((Functor.whiskeringLeft E D AddCommGrpCat.{max u v}).obj ψ) =
-      projLineEtaTensorAt.{t, u, v} g (ψ ⋙ φ) (ψ ⋙ S) :=
+      projLineEtaTensor.{t, u, v} g E (ψ ⋙ φ) (ψ ⋙ S) :=
   (isTensorClass_projLineEtaTensor.{t, u, v} g).restrict D φ S E ψ
 
-/-- `projLineEtaTensorAt` is natural in the coefficient, for classes of every degree. -/
-theorem mapExactFunctor_comp_projLineEtaTensorAt
+/-- The classes `S ⊗ φ^* η` of `projLineEtaTensor` are natural in the coefficient, for classes of
+every degree. -/
+theorem mapExactFunctor_comp_projLineEtaTensor
     {S S' : D ⥤ AddCommGrpCat.{max u v}} {n m : ℕ} (y : Ext.{t} S S' n) (h : n + 2 = m)
     (h' : 2 + n = m) :
     (y.mapExactFunctor ((objectwiseTensor D).flip.obj
         (φ ⋙ g ⋙ projLine ⋙ AddCommGrpCat.free))).comp
-        (projLineEtaTensorAt.{t, u, v} g φ S') h =
-      (projLineEtaTensorAt.{t, u, v} g φ S).comp (y.mapExactFunctor ((objectwiseTensor D).flip.obj
+        (projLineEtaTensor.{t, u, v} g D φ S') h =
+      (projLineEtaTensor.{t, u, v} g D φ S).comp (y.mapExactFunctor ((objectwiseTensor D).flip.obj
         (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor))) h' := by
   have : EssentiallySmall.{max u v} D := essentiallySmallSelf.{max u v} D
   have : EnoughInjectives (D ⥤ AddCommGrpCat.{max u v}) :=
@@ -172,7 +154,7 @@ noncomputable def projLineEtaAt (M : D ⥤ AddCommGrpCat.{max u v})
     Ext.{t} M M 2 :=
   Ext.comp (Ext.mk₀ ((tensorPointNatTrans β).app M : M ⟶
       ((objectwiseTensor D).flip.obj (φ ⋙ g ⋙ projLine ⋙ AddCommGrpCat.free)).obj M))
-    ((projLineEtaTensorAt.{t, u, v} g φ M).comp (Ext.mk₀ μ) (add_zero 2)) (zero_add 2)
+    ((projLineEtaTensor.{t, u, v} g D φ M).comp (Ext.mk₀ μ) (add_zero 2)) (zero_add 2)
 
 /-- Defining equation of `TauCeti.projLineEtaAt`. -/
 theorem projLineEtaAt_def (M : D ⥤ AddCommGrpCat.{max u v})
@@ -183,7 +165,7 @@ theorem projLineEtaAt_def (M : D ⥤ AddCommGrpCat.{max u v})
     projLineEtaAt.{t, u, v} g φ M μ β =
       (Ext.mk₀ ((tensorPointNatTrans β).app M : M ⟶
         ((objectwiseTensor D).flip.obj (φ ⋙ g ⋙ projLine ⋙ AddCommGrpCat.free)).obj M)).comp
-        ((projLineEtaTensorAt.{t, u, v} g φ M).comp (Ext.mk₀ μ) (add_zero 2)) (zero_add 2) := by
+        ((projLineEtaTensor.{t, u, v} g D φ M).comp (Ext.mk₀ μ) (add_zero 2)) (zero_add 2) := by
   rfl
 
 variable {g φ}
@@ -200,16 +182,16 @@ theorem comp_projLineEtaAt
     y.comp (projLineEtaAt.{t, u, v} g φ M μ β) h =
       (Ext.mk₀ ((tensorPointNatTrans β).app S : S ⟶
         ((objectwiseTensor D).flip.obj (φ ⋙ g ⋙ projLine ⋙ AddCommGrpCat.free)).obj S)).comp
-        ((projLineEtaTensorAt.{t, u, v} g φ S).comp
+        ((projLineEtaTensor.{t, u, v} g D φ S).comp
         ((y.mapExactFunctor ((objectwiseTensor D).flip.obj
           (φ ⋙ (g ⋙ CommRingCat.additiveUnits).tateFunctor))).comp (Ext.mk₀ μ) (add_zero n)) h')
         (zero_add m) := by
   -- move `y` past `m ↦ m ⊗ β(pt)` by naturality of `tensorPointNatTrans β`
   have hnat := Ext.mapExactFunctor_comp_mk₀_comp (tensorPointNatTrans β) y
-    ((projLineEtaTensorAt.{t, u, v} g φ M).comp (Ext.mk₀ μ) (add_zero 2)) h
+    ((projLineEtaTensor.{t, u, v} g D φ M).comp (Ext.mk₀ μ) (add_zero 2)) h
   rw [Ext.id_mapExactFunctor] at hnat
   rw [projLineEtaAt_def, hnat, ← Ext.comp_assoc_of_third_deg_zero,
-    mapExactFunctor_comp_projLineEtaTensorAt g φ y h h', Ext.comp_assoc_of_third_deg_zero]
+    mapExactFunctor_comp_projLineEtaTensor g φ y h h', Ext.comp_assoc_of_third_deg_zero]
 
 /-- A class `T ∈ Extⁿ(K, M)` commuting with actions `μK`, `μM` of the Tate module commutes with the
 products with `η` at `β`. -/
@@ -256,7 +238,7 @@ theorem mapExactFunctor_projLineEtaAt {E : Type (max u v)} [Category.{v} E]
   refine Eq.trans ?_ (projLineEtaAt_def.{t, u, v} g (ψ ⋙ φ) (ψ ⋙ M) (ψ.whiskerLeft μ)
     (ψ.whiskerLeft β)).symm
   rw [projLineEtaAt_def, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_comp,
-    Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀, mapExactFunctor_projLineEtaTensorAt,
+    Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀, mapExactFunctor_projLineEtaTensor,
     Functor.whiskeringLeft_obj_map, Functor.whiskeringLeft_obj_map,
     whiskerLeft_tensorPointNatTrans_app]
   -- the sides differ only in implicit objects, `ψ ⋙ (M ⊗ φ^* 𝕋)` against `(ψ ⋙ M) ⊗ (ψ ⋙ φ)^* 𝕋`
@@ -289,7 +271,8 @@ theorem mk₀_comp_externalProduct_eq_comp_projLineEtaAt
     rw [Ext.mk₀_comp_externalProduct μ y ζ h (𝟙 S) ν (γ' := (tensorPointNatTrans (𝟙 _)).app S)
       (by rw [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
         ← tensorPointNatTrans_app_eq_comp]), Ext.mk₀_id_comp]
-  rw [key ρ ξ, hξ, ← key β, comp_projLineEtaAt μ β y h (by omega), projLineEtaTensorAt_eq_of_flat,
+  rw [key ρ ξ, hξ, ← key β, comp_projLineEtaAt μ β y h (by omega),
+    (isTensorClass_projLineEtaTensor.{t, u, v} g).eq_of_flat D φ S,
     Ext.externalProduct_def, Ext.comp_assoc_of_third_deg_zero]
 
 /-- For `S` with flat values, the product of a class `y ∈ Extⁿ(S, M)` with `η` at `β` vanishes
