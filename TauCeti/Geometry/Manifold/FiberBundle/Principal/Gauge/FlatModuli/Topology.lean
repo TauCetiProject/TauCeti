@@ -13,23 +13,26 @@ import TauCeti.Geometry.Manifold.DifferentialForm.FrameTopology
 # The `C^∞` topology on the flat connection forms
 
 Let `P → B` be a smooth principal `G`-bundle. This file puts on the flat connection forms on `P`
-(`TauCeti.PrincipalBundle.flatConnectionForms`) the `C^∞` topology, of uniform convergence of all
-derivatives on compact sets, induced from the compact derivative topology
-`ContMDiffSection.frameTopology` on the smooth `𝔤`-valued one-forms on the total space
-(`TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`). For frames covering the total space,
-the value `A(v)` of a flat connection form on a tangent vector is jointly continuous in the form `A`
-and the vector `v` (`TauCeti.PrincipalBundle.continuous_flatConnectionForms_apply_frameTopology`),
-which is what continuity of holonomy in the connection needs.
+(`TauCeti.PrincipalBundle.flatConnectionForms`) the topology induced from the compact derivative
+topology `ContMDiffSection.frameTopology` of a system of frames of the smooth `𝔤`-valued one-forms
+on the total space (`TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`). When the domains of
+the frames cover the total space, this is the `C^∞` topology, of uniform convergence of all
+derivatives on compact sets, and the value `A(v)` of a flat connection form on a tangent vector is
+jointly continuous in the form `A` and the vector `v`
+(`TauCeti.PrincipalBundle.continuous_flatConnectionForms_apply_frameTopology`), which is what
+continuity of holonomy in the connection needs.
 
 ## Main definitions
 
-* `TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`: the `C^∞` topology on the flat
-  connection forms.
+* `TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`: the topology on the flat connection
+  forms induced from the compact derivative topology of a system of frames; the `C^∞` topology when
+  the frame domains cover the total space.
 
 ## Main results
 
 * `TauCeti.PrincipalBundle.continuous_flatConnectionForms_apply_frameTopology`: evaluation of flat
-  connection forms on tangent vectors is jointly continuous for the `C^∞` topology.
+  connection forms on tangent vectors is jointly continuous for the `C^∞` topology given by frames
+  whose domains cover the total space.
 -/
 
 public section
@@ -60,17 +63,19 @@ variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {ι : Type*
   [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens (ManifoldTotalSpace G P)) (hU : ∀ i, (U i : Set _) ⊆ (e i).baseSet)
 
-/-- The **`C^∞` topology on the flat connection forms**: the topology induced from the compact
-derivative topology `ContMDiffSection.frameTopology` on the smooth `𝔤`-valued one-forms on the total
-space, for frames `e i` of the bundle of one-forms over open sets `U i`. -/
+/-- The topology on the flat connection forms induced from the compact derivative topology
+`ContMDiffSection.frameTopology` on the smooth `𝔤`-valued one-forms on the total space, for frames
+`e i` of the bundle of one-forms over open sets `U i`. When the `U i` cover the total space, this is
+the **`C^∞` topology on the flat connection forms**, of uniform convergence of all derivatives on
+compact sets. -/
 @[instance_reducible]
 def flatConnectionFormsFrameTopology : TopologicalSpace (flatConnectionForms G P IB IG hβ) :=
   .induced (fun A ↦ (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).toContMDiffSection)
     (ContMDiffSection.frameTopology e U hU)
 
 omit [FiniteDimensional ℝ EB] in
-/-- The `C^∞` topology on the flat connection forms is induced from the compact derivative topology
-on smooth sections. -/
+/-- The topology `TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology` on the flat connection
+forms is induced from the compact derivative topology on smooth sections. -/
 theorem flatConnectionFormsFrameTopology_eq_induced :
     flatConnectionFormsFrameTopology hβ e U hU =
       .induced (fun A : flatConnectionForms G P IB IG hβ ↦

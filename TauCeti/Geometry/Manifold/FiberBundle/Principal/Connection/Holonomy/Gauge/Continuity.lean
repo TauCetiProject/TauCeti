@@ -29,8 +29,8 @@ space of flat connection forms has any topology for which the value `A(v)` is jo
 the connection form `A` and the tangent vector `v` of `P`
 (`TauCeti.PrincipalBundle.continuous_framedFlatModuliHolonomy`,
 `TauCeti.PrincipalBundle.continuous_flatModuliHolonomy`). The `C^∞` topology, of uniform convergence
-of all derivatives on compact sets, is such a topology
-(`TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`,
+of all derivatives on compact sets, given by frames whose domains cover the total space, is such a
+topology (`TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`,
 `TauCeti.PrincipalBundle.continuous_framedFlatModuliHolonomy_frameTopology`,
 `TauCeti.PrincipalBundle.continuous_flatModuliHolonomy_frameTopology`), and so is every finer one.
 
