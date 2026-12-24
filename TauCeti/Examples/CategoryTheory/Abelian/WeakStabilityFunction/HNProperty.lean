@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FGModuleCat.Quotient
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.HNFiltration
 public import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction.Basic
-import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Noetherian
 import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.Algebra.Module.Torsion.Basic

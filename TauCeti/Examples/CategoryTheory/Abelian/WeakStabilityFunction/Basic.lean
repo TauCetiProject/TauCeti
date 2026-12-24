@@ -224,13 +224,16 @@ theorem slope_X₁_lt_slope_X₃_xSequence :
 
 /-! ### Torsion-free modules are semistable, and `k[x]` is stable -/
 
+/-- A subobject of a torsion-free module is torsion-free. -/
+private lemma isTorsionFree_of_mono {Y N : FGModuleCat.{u} k[X]} [Module.IsTorsionFree k[X] N]
+    (i : Y ⟶ N) [Mono i] : Module.IsTorsionFree k[X] Y :=
+  ((FGModuleCat.mono_iff_injective i).1 inferInstance).moduleIsTorsionFree i.hom.hom (map_smul _)
+
 /-- A nonzero torsion-free module is semistable. -/
 theorem isSemistable_rank_of_isTorsionFree {N : FGModuleCat.{u} k[X]} [Module.IsTorsionFree k[X] N]
     (hN : ¬ IsZero N) : (rank k).IsSemistable N :=
   WeakStabilityFunction.isSemistable_iff.2 ⟨hN, fun Y i _ hY ↦ by
-    have : Module.IsTorsionFree k[X] Y :=
-      ((FGModuleCat.mono_iff_injective i).1 inferInstance).moduleIsTorsionFree
-        i.hom.hom (map_smul _)
+    have := isTorsionFree_of_mono k i
     rw [slope_rank_of_isTorsionFree k hY, slope_rank_of_isTorsionFree k hN]⟩
 
 /-- **`k[x]` is stable** for `Z = i·rank`: a nonzero submodule of `k[x]` is torsion-free, so of
@@ -238,16 +241,14 @@ rank `1` and slope `0`, and its quotient has rank `0` and slope `+∞`. -/
 theorem isStable_polynomial : (rank k).IsStable (polynomialModule k) where
   not_isZero := not_isZero_of_finrank_ne_zero k (by simp)
   slope_lt_slope_cokernel Y i _ hY _ := by
-    have : Module.IsTorsionFree k[X] Y :=
-      ((FGModuleCat.mono_iff_injective i).1 inferInstance).moduleIsTorsionFree
-        i.hom.hom (map_smul _)
+    have := isTorsionFree_of_mono k i
     have hμ := slope_rank_of_isTorsionFree k hY
     have hY' : Module.finrank k[X] Y ≠ 0 := fun h ↦
       WithTop.top_ne_zero ((slope_rank_of_finrank_eq_zero k h).symm.trans hμ)
     have h := finrank_eq_add_of_eq k (AbelianK0.of_eq_add_of_cokernel i)
     rw [finrank_polynomialModule] at h
     rw [hμ, slope_rank_of_finrank_eq_zero k (by omega)]
-    exact lt_top_iff_ne_top.2 WithTop.zero_ne_top
+    exact WithTop.top_pos
 
 /-- **…but a proper subobject of a stable object may have the same slope**: the subobject
 `x·k[x]` of `k[x]` is proper and has the slope `0` of `k[x]`. -/
