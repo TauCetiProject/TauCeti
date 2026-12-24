@@ -91,7 +91,7 @@ theorem meanCoverTime_fin_two {N : ElectricalNetwork (Fin 2)} (h : 0 < N.cond 0 
 theorem meanCoverTime_singleEdge {c : ℝ≥0} (hc : c ≠ 0) :
     (singleEdge c).walk.meanCoverTime (Measure.dirac 0) univ = 1 := by
   rw [meanCoverTime_fin_two (by simpa [singleEdge_cond] using pos_iff_ne_zero.2 hc)]
-  simp [weight_def, singleEdge_cond, hc]
+  simp [weight_eq_sum, singleEdge_cond, hc]
 
 /-- **Conductances of at least `1` are needed** in the bound `E_x τ_cov ≤ c_G (n - 1)`
 (`TauCeti.ElectricalNetwork.meanCoverTime_le_totalWeight_mul`): on a single edge of conductance
@@ -100,7 +100,7 @@ theorem totalWeight_mul_lt_meanCoverTime_singleEdge :
     ENNReal.ofReal ((singleEdge (1 / 4)).totalWeight * (Fintype.card (Fin 2) - 1)) <
       (singleEdge (1 / 4)).walk.meanCoverTime (Measure.dirac 0) univ := by
   rw [meanCoverTime_singleEdge (by norm_num), ENNReal.ofReal_lt_one]
-  norm_num [totalWeight_def, weight_def, singleEdge_cond]
+  norm_num [totalWeight_def, weight_eq_sum, singleEdge_cond]
 
 /-- The unit edge `0 — 1` with a loop of conductance `ℓ` at each end. -/
 noncomputable def edgeWithLoops (ℓ : ℝ≥0) : ElectricalNetwork (Fin 2) where
@@ -116,7 +116,7 @@ theorem edgeWithLoops_cond (ℓ : ℝ≥0) (i j : Fin 2) :
 /-- Both vertices of the unit edge with a loop of conductance `ℓ` at each end have weight
 `1 + ℓ`. -/
 theorem weight_edgeWithLoops (ℓ : ℝ≥0) (i : Fin 2) : (edgeWithLoops ℓ).weight i = 1 + ℓ := by
-  fin_cases i <;> simp [weight_def, edgeWithLoops_cond, add_comm]
+  fin_cases i <;> simp [weight_eq_sum, edgeWithLoops_cond, add_comm]
 
 /-- On the unit edge with a loop of conductance `ℓ` at each end, the walk crosses the edge with
 probability `1 / (1 + ℓ)` at each step, so `E_0 τ_cov = 1 + ℓ`. -/

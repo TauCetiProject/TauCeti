@@ -139,13 +139,14 @@ omit [MeasurableSpace V] [MeasurableSingletonClass V] in
 tree sum to at most `(3 n - d - 3) / (d + 1)`: by Foster's theorem the resistances of all edges sum
 to `n - 1`, and each of the `n d / 2 - (n - 1)` edges outside the tree has resistance at least
 `2 / (d + 1)`. -/
-private theorem sum_effResistance_div_two_le [DecidableEq V] (hN : N.graph.Preconnected)
+private theorem sum_effResistance_div_two_le [DecidableEq V]
     (hunit : ∀ ⦃a b⦄, N.graph.Adj a b → N.cond a b = 1) (hloop : ∀ a, N.cond a a = 0) {d : ℝ}
     (hreg : ∀ a, N.weight a = d) {T : SimpleGraph V} [DecidableRel T.Adj] (hT : T.IsTree)
     (hTN : T ≤ N.graph) :
     (∑ a, ∑ b, if T.Adj a b then N.effResistance a b else 0) / 2 ≤
       (3 * Fintype.card V - d - 3) / (d + 1) := by
   have := hT.connected.nonempty
+  have hN : N.graph.Preconnected := hT.connected.preconnected.mono hTN
   have hd : 0 < d + 1 := by
     obtain ⟨a⟩ := this
     linarith [hreg a, N.weight_nonneg a]
@@ -162,7 +163,7 @@ private theorem sum_effResistance_div_two_le [DecidableEq V] (hN : N.graph.Preco
         exacts [hloop a, N.cond_eq_zero_of_not_adj hne hG]
       simp [hab, hc]
   have hsum := sum_le_sum fun a (_ : a ∈ univ) => sum_le_sum fun b (_ : b ∈ univ) => hterm a b
-  have hcG : ∑ a, ∑ b, N.cond a b = Fintype.card V * d := by simp [← weight_def, hreg]
+  have hcG : ∑ a, ∑ b, N.cond a b = Fintype.card V * d := by simp [← weight_eq_sum, hreg]
   simp only [sum_sub_distrib, ← sum_mul] at hsum
   rw [N.sum_cond_mul_effResistance ⟨hN⟩, hcG, ← totalWeight_eq_sum_sum, hT.totalWeight_unitNetwork,
     Nat.cast_pred Fintype.card_pos] at hsum
@@ -190,7 +191,7 @@ theorem meanCoverTime_le_three_mul_sq (hN : N.graph.Preconnected)
   rw [hcG, h3]
   calc Fintype.card V * d * ((∑ a, ∑ b, if T.Adj a b then N.effResistance a b else 0) / 2)
       ≤ Fintype.card V * d * ((3 * Fintype.card V - d - 3) / (d + 1)) :=
-        mul_le_mul_of_nonneg_left (N.sum_effResistance_div_two_le hN hunit hloop hreg hT hTN)
+        mul_le_mul_of_nonneg_left (N.sum_effResistance_div_two_le hunit hloop hreg hT hTN)
           (by positivity)
     _ ≤ 3 * Fintype.card V ^ 2 := by
         rw [mul_div_assoc', div_le_iff₀ (by positivity)]

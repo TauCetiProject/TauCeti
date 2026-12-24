@@ -105,7 +105,7 @@ theorem meanHittingTime_unitPath_zero_one :
   rw [unitPath.meanHittingTime_walk_eq_sum_effResistance unitPath_preconnected,
     Fin.sum_univ_three, unitPath.effResistance_comm 1 0, unitPath.effResistance_comm 2 0,
     effResistance_unitPath, effResistance_unitPath_zero_one, effResistance_unitPath_one_two]
-  norm_num [weight_def, Fin.sum_univ_three, unitPath_cond]
+  norm_num [weight_eq_sum, Fin.sum_univ_three, unitPath_cond]
 
 /-- The voltage of the unit current from `0` to `1` across the unit edge with a loop is `(1, 0)`:
 the loop carries no current. -/
