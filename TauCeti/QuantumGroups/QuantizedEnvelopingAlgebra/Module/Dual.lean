@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.HopfAlgebra.Module.Dual
+public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Dual

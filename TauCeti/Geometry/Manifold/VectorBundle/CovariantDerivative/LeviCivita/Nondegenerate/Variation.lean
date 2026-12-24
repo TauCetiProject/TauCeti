@@ -476,7 +476,8 @@ private theorem contMDiffOn_apply_deriv_difference [IsManifold IP 1 P]
       s := by
   set h := g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)
   have hh := g.contMDiff_variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)
-  have hcovX := (hcov.self_of_nhds.contMDiffOn le_rfl hs (by simpa using hX)).clm_bundle_apply hY
+  have hcovX := (hcov.self_of_nhds.contMDiffOn le_rfl (by simp) hs
+    (by simpa using hX)).clm_bundle_apply hY
   have hK := (contMDiffOn_const (c := (2 : ℝ)⁻¹)).mul
     (contMDiffOn_koszulBilinear (n := ∞) (m := ∞) (b := h) hs (by simp)
       (by simpa using hh.contMDiffOn) (by simpa using hY) (by simpa using hX)
