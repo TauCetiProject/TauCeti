@@ -41,6 +41,8 @@ comultiplication of a polynomial function at a product of two generic matrices
   `Δ_c(x y) = χ_c(x) Δ_c(y)` for a lower triangular `x`, and `Δ_c(x y) = Δ_c(x) χ_c(y)` for an
   upper triangular `y`.
 * `TauCeti.GeneralLinear.leadingMinorFunction`: the function `F = Δ_c · det ^ e`.
+* `TauCeti.GeneralLinear.leadingMinorFunction_mem_range_polynomialCoordinateBialgHom`: for
+  `e ≥ 0`, the function `F` is a polynomial in the matrix entries.
 * `TauCeti.GeneralLinear.counit_leadingMinorFunction` and
   `TauCeti.GeneralLinear.leadingMinorFunction_ne_zero`: `F` takes the value `1` at the identity
   matrix, so it is nonzero over a nonzero ring.
@@ -130,6 +132,19 @@ theorem leadingMinorFunction_def (m : Fin n → ℕ) (e : ℤ) :
         ((determinantGroupLike R n ^ e : GroupLike R (coordinateHopfAlgebra R n)) :
           coordinateHopfAlgebra R n) :=
   (rfl)
+
+/-- For `e ≥ 0`, the function `Δ_c · det ^ e` on `GLₙ` is a polynomial in the matrix entries: it
+is the restriction of a function on the monoid of `n × n` matrices. -/
+theorem leadingMinorFunction_mem_range_polynomialCoordinateBialgHom (m : Fin n → ℕ) {e : ℤ}
+    (he : 0 ≤ e) :
+    leadingMinorFunction R m e ∈
+      LinearMap.range (polynomialCoordinateBialgHom R n).toCoalgHom.toLinearMap := by
+  lift e to ℕ using he
+  refine ⟨MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)
+    (leadingMinorProd R m * (Matrix.mvPolynomialX (Fin n) (Fin n) R).det ^ e), ?_⟩
+  rw [CoalgHom.coe_toLinearMap, BialgHom.toCoalgHom_apply, polynomialCoordinateBialgHom_apply,
+    map_mul, map_mul, map_pow, map_pow, leadingMinorFunction_def, zpow_natCast, GroupLike.val_pow,
+    determinantGroupLike_val, det_localizedGenericMatrix]
 
 /-- The functions `Δ_c · det ^ e` take the value `1` at the identity matrix. -/
 @[simp]
