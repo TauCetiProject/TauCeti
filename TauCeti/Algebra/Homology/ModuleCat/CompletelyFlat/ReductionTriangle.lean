@@ -45,7 +45,7 @@ zero. Conversely injectivity of `f` on `N` is detected by `H⁻¹(N ⊗^L_A A/f)
 
 * `TauCeti.DerivedDeRham.exists_distTriang_smul_unit`: the triangle above.
 * `TauCeti.DerivedDeRham.isIso_derivedExtendScalarsCounit_app`: a complex with `f`-regular terms
-  computes its derived reduction. With `TauCeti.derivedExtendScalarsSingleIso` this identifies the
+  computes its derived reduction. With `RingHom.derivedExtendScalarsSingleIso` this identifies the
   derived reduction of an `f`-regular module in degree zero.
 * `TauCeti.DerivedDeRham.homologyReduction_eq_zero_iff`,
   `TauCeti.DerivedDeRham.homologyReduction_surjective` and
@@ -114,7 +114,7 @@ theorem isIso_derivedExtendScalarsCounit_app (hf : f ∈ A⁰)
 
 /-- For a nonzerodivisor `f` and a module `N` on which `f` acts injectively, the comparison
 `N ⊗^L_A A/f ⟶ N/fN` in degree zero is an isomorphism. This is the hypothesis of
-`TauCeti.derivedExtendScalarsSingleIso`. -/
+`RingHom.derivedExtendScalarsSingleIso`. -/
 theorem isIso_derivedExtendScalarsCounit_app_single (hf : f ∈ A⁰) {N : ModuleCat.{u} A}
     (hN : IsSMulRegular N f) :
     IsIso ((derivedExtendScalarsCounit.{u, w, w'} (Ideal.Quotient.mk (Ideal.span {f}))).app
@@ -266,7 +266,8 @@ theorem isZero_homology_neg_one_derivedReduction_single_iff {N : ModuleCat.{u} A
         (isSMulRegular_homology_add_one_of_isZero_homology_derivedReduction hf h)
   · have := isIso_derivedExtendScalarsCounit_app_single.{w, w'} hf hN
     exact (isZero_of_isGE ((singleFunctor (ModuleCat.{u} (A ⧸ Ideal.span {f})) 0).obj _) 0 (-1)
-      (by lia)).of_iso ((homologyFunctor _ (-1)).mapIso (derivedExtendScalarsSingleIso _ N))
+      (by lia)).of_iso
+        ((homologyFunctor _ (-1)).mapIso (RingHom.derivedExtendScalarsSingleIso _ N 0))
 
 end LongExactSequence
 
