@@ -35,6 +35,8 @@ subadditivity and independence properties of conditional entropy.
 * `TauCeti.conditionalPartitionEntropy_pair_left_le_add`,
   `TauCeti.conditionalPartitionEntropy_pair_pair_le_add`: conditional subadditivity,
   `H(a ∨ a' | b) ≤ H(a | b) + H(a' | b)` and `H(a ∨ a' | b ∨ b') ≤ H(a | b) + H(a' | b')`.
+* `TauCeti.countablePartitionEntropy_pair_add_le_add_of_comp_eq`: if labels `a`, `b` have a common
+  coarsening `f ∘ a = g ∘ b`, then `H(a ∨ b) + H(f ∘ a) ≤ H(a) + H(b)`.
 
 Together with `TauCeti.conditionalPartitionEntropy_le` these give `H(ξ | η) ≤ H(ξ)` with equality
 for independent labels, and monotonicity of `H(ξ | η)` in both arguments.
@@ -204,6 +206,37 @@ theorem conditionalPartitionEntropy_pair_pair_le_add {ι' : Type*} [IsFiniteMeas
   gcongr
   · exact conditionalPartitionEntropy_le_comp a (hb.prodMk hb') Prod.fst
   · exact conditionalPartitionEntropy_le_comp a' (hb.prodMk hb') Prod.snd
+
+/-- **Two labels with a common coarsening.** Under a probability measure (or the zero measure),
+if measurable countable labels `a` and `b` have a common coarsening, `f ∘ a = g ∘ b`, then
+`H(a ∨ b) + H(f ∘ a) ≤ H(a) + H(b)`, with values in `[0, ∞]`: the mutual information of `a` and
+`b` is at least the entropy of a label that each of them determines. -/
+theorem countablePartitionEntropy_pair_add_le_add_of_comp_eq {γ : Type*}
+    [IsZeroOrProbabilityMeasure μ] [Countable ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+    [Countable κ] [MeasurableSpace γ] [MeasurableSingletonClass γ] {a : X → ι} {b : X → κ}
+    (ha : Measurable a) (hb : Measurable b) {f : ι → γ} {g : κ → γ} (hfg : f ∘ a = g ∘ b) :
+    countablePartitionEntropy μ (fun x ↦ (a x, b x)) + countablePartitionEntropy μ (f ∘ a) ≤
+      countablePartitionEntropy μ a + countablePartitionEntropy μ b := by
+  -- `b` determines `f ∘ a = g ∘ b`, so `H(b) = H(f ∘ a) + H(b | f ∘ a)`.
+  have hb' : countablePartitionEntropy μ b =
+      countablePartitionEntropy μ (f ∘ a) + conditionalPartitionEntropy μ b (f ∘ a) := by
+    rw [← countablePartitionEntropy_pair_eq_add hb (f ∘ a), hfg]
+    exact (countablePartitionEntropy_comp_of_injective (e := fun j ↦ (j, g j)) b
+      fun _ _ h ↦ congrArg Prod.fst h).symm
+  have hswap : countablePartitionEntropy μ (fun x ↦ (a x, b x)) =
+      countablePartitionEntropy μ (fun x ↦ (b x, a x)) :=
+    countablePartitionEntropy_comp_of_injective (e := Prod.swap) (fun x ↦ (b x, a x))
+      Prod.swap_injective
+  calc countablePartitionEntropy μ (fun x ↦ (a x, b x)) + countablePartitionEntropy μ (f ∘ a)
+      = countablePartitionEntropy μ a + conditionalPartitionEntropy μ b a +
+          countablePartitionEntropy μ (f ∘ a) := by
+        rw [hswap, countablePartitionEntropy_pair_eq_add hb a]
+    _ ≤ countablePartitionEntropy μ a + conditionalPartitionEntropy μ b (f ∘ a) +
+          countablePartitionEntropy μ (f ∘ a) := by
+        gcongr
+        exact conditionalPartitionEntropy_le_comp b ha f
+    _ = countablePartitionEntropy μ a + countablePartitionEntropy μ b := by
+        rw [hb', add_assoc, add_comm (conditionalPartitionEntropy μ b (f ∘ a))]
 
 end Measurable
 
