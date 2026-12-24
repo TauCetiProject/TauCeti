@@ -163,7 +163,7 @@ private theorem IsSymm.pairEnergy_syncUpdate_le (hW : W.IsSymm) {ε : ℝ} (hε 
       (W.syncUpdate θ y ≠ x →
         pairEnergy W θ ε (W.syncUpdate θ y) y < pairEnergy W θ ε y x) := by
   have hpos (i : ι) := spin_syncUpdate_mul_pos θ hε hε' y i
-  have hterm (i : ι) := spin_sub_spin_mul_nonneg (y := x) (hpos i)
+  have hterm (i : ι) := spin_sub_spin_mul_nonneg (y := x) (hpos i).le
   rw [← sub_nonpos, ← sub_neg, hW.pairEnergy_sub, neg_nonpos, neg_neg_iff_pos]
   refine ⟨Finset.sum_nonneg fun i _ ↦ hterm i, fun hne ↦ ?_⟩
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hne
