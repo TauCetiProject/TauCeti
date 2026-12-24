@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.Mul
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
+import TauCeti.CategoryTheory.Monoidal.Epi
 
 /-!
 # From tensor powers to symmetric powers of a sheaf of modules
@@ -21,9 +23,11 @@ It is defined by recursion along `M^{⊗(n + 1)} = M ⊗ M^{⊗n}`, starting fro
 `R ≅ Sym⁰ M`. It is natural in `M` (`SheafOfModules.tensorPowToSymmetricPower_naturality`), and it
 carries the block decomposition `M^{⊗i} ⊗ M^{⊗j} ≅ M^{⊗(j + i)}` of tensor powers
 (`TauCeti.tensorPowAddIso`) to the multiplication `Symⁱ M ⊗ Symʲ M ⟶ Symⁱ⁺ʲ M` of symmetric powers
-(`SheafOfModules.tensorPowAddIso_hom_comp_tensorPowToSymmetricPower`). For an invertible sheaf on a
-scheme it is an isomorphism, which identifies the tensor powers of a line bundle with its symmetric
-powers (`TauCeti/AlgebraicGeometry/LineBundle/SymmetricPower.lean`).
+(`SheafOfModules.tensorPowAddIso_hom_comp_tensorPowToSymmetricPower`). It is an epimorphism
+(`SheafOfModules.epi_tensorPowToSymmetricPower`), because the symmetric algebra is generated in
+degree one and tensoring with a sheaf of modules, a left adjoint, preserves epimorphisms. For an
+invertible sheaf on a scheme it is an isomorphism, which identifies the tensor powers of a line
+bundle with its symmetric powers (`TauCeti/AlgebraicGeometry/LineBundle/SymmetricPower.lean`).
 -/
 
 public section
@@ -65,28 +69,6 @@ theorem tensorPowToSymmetricPower_succ (M : SheafOfModules.{u} (ringCatSheaf R))
           eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) (add_comm 1 n)) :=
   (rfl)
 
-/-- A change of degree in the second factor commutes with multiplication. -/
-@[reassoc]
-private theorem whiskerLeft_eqToHom_comp_symmetricPowerMul
-    (M : SheafOfModules.{u} (ringCatSheaf R)) (i : ℕ) {a b : ℕ} (h : a = b) :
-    (symmetricPower R i).obj M ◁ eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) h) ≫
-        symmetricPowerMul M i b =
-      symmetricPowerMul M i a ≫
-        eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) (congrArg (i + ·) h)) := by
-  subst h
-  simp
-
-/-- A change of degree in the first factor commutes with multiplication. -/
-@[reassoc]
-private theorem eqToHom_whiskerRight_comp_symmetricPowerMul
-    (M : SheafOfModules.{u} (ringCatSheaf R)) (j : ℕ) {a b : ℕ} (h : a = b) :
-    eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) h) ▷ (symmetricPower R j).obj M ≫
-        symmetricPowerMul M b j =
-      symmetricPowerMul M a j ≫
-        eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) (congrArg (· + j) h)) := by
-  subst h
-  simp
-
 /-- The multiplication `M^{⊗n} ⟶ Symⁿ M` is natural in `M`. -/
 @[reassoc]
 theorem tensorPowToSymmetricPower_naturality {M N : SheafOfModules.{u} (ringCatSheaf R)}
@@ -110,6 +92,7 @@ theorem tensorPowToSymmetricPower_naturality {M N : SheafOfModules.{u} (ringCatS
 /-- **Multiplicativity.** The multiplication `M^{⊗n} ⟶ Symⁿ M` carries the block decomposition
 `M^{⊗i} ⊗ M^{⊗j} ≅ M^{⊗(j + i)}` of tensor powers to the multiplication
 `Symⁱ M ⊗ Symʲ M ⟶ Symⁱ⁺ʲ M` of symmetric powers. -/
+@[reassoc]
 theorem tensorPowAddIso_hom_comp_tensorPowToSymmetricPower
     (M : SheafOfModules.{u} (ringCatSheaf R)) (i j : ℕ) :
     (TauCeti.tensorPowAddIso M i j).hom ≫ tensorPowToSymmetricPower M (j + i) =
@@ -121,18 +104,34 @@ theorem tensorPowAddIso_hom_comp_tensorPowToSymmetricPower
     rw [TauCeti.tensorPowAddIso_zero, tensorHom_def', Category.assoc,
       tensorPowToSymmetricPower_zero, symmetricPowerMul_one_mul_assoc, leftUnitor_naturality_assoc,
       eqToHom_trans, eqToHom_refl, Category.comp_id]
+    -- `M^{⊗(j + 0)} ⟶ Symʲ⁺⁰ M` is `M^{⊗j} ⟶ Symʲ M`, since `j + 0` reduces to `j`.
     rfl
   | succ i ih =>
     -- `M^{⊗(j + (i + 1))}` is `M ⊗ M^{⊗(j + i)}` by definition of addition.
     change _ ≫ tensorPowToSymmetricPower M (j + i + 1) = _
+    -- Peel off the first factor on both sides and apply the induction hypothesis to the rest.
     rw [TauCeti.tensorPowAddIso_succ_hom, tensorPowToSymmetricPower_succ M (j + i),
-      tensorPowToSymmetricPower_succ M i, Category.assoc, whiskerLeft_comp_tensorHom_assoc, ih,
-      ← tensorHom_comp_whiskerLeft, ← tensorHom_comp_whiskerRight,
-      MonoidalCategory.whiskerLeft_comp, comp_whiskerRight, Category.assoc, Category.assoc,
-      Category.assoc, Category.assoc,
-      whiskerLeft_eqToHom_comp_symmetricPowerMul_assoc M 1 (add_comm i j),
+      tensorPowToSymmetricPower_succ M i, Category.assoc, whiskerLeft_comp_tensorHom_assoc, ih]
+    -- Split the tensor products of composites into whiskerings.
+    rw [← tensorHom_comp_whiskerLeft, ← tensorHom_comp_whiskerRight,
+      MonoidalCategory.whiskerLeft_comp, comp_whiskerRight]
+    simp only [Category.assoc]
+    -- Move the changes of degree past the multiplications, then use associativity.
+    rw [whiskerLeft_eqToHom_comp_symmetricPowerMul_assoc M 1 (add_comm i j),
       eqToHom_whiskerRight_comp_symmetricPowerMul_assoc M j (add_comm 1 i),
       ← associator_naturality_assoc, symmetricPowerMul_assoc_assoc]
     simp only [eqToHom_trans]
+
+/-- The multiplication `M^{⊗n} ⟶ Symⁿ M` is an epimorphism: the symmetric algebra is generated in
+degree one, and tensor products of epimorphisms of sheaves of modules are epimorphisms. -/
+instance epi_tensorPowToSymmetricPower (M : SheafOfModules.{u} (ringCatSheaf R)) (n : ℕ) :
+    Epi (tensorPowToSymmetricPower M n) := by
+  induction n with
+  | zero =>
+    rw [tensorPowToSymmetricPower_zero]
+    infer_instance
+  | succ n ih =>
+    rw [tensorPowToSymmetricPower_succ]
+    infer_instance
 
 end SheafOfModules
