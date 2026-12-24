@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
@@ -13,6 +15,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
+import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 
 /-!
 # Weight spaces by corestriction to a monoid algebra
@@ -52,8 +57,11 @@ specialization to the adjoint representation.
   generated as a module has finitely many nonzero weight submodules after corestriction.
 * `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
   weight submodule after corestriction.
+* `TauCeti.DiagonalizableGroup.weightSpace_eq_bot_of_eq_top`: if one weight submodule is all of
+  the comodule, then every other weight submodule is zero.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
-  along `q : X →* Y` sums the weight submodules over the fibres of `q`.
+  along `q : X →* Y` sums the weight submodules over the fibres of `q`; for injective `q` it
+  preserves them (`TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective`).
 * `TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`: the coefficient
   functionals of `R[X]`, pulled back along `π`, are orthogonal idempotents for convolution.
 * `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff`: convolution by the
@@ -87,6 +95,8 @@ specialization to the adjoint representation.
 * `TauCeti.DiagonalizableGroup.map_det_coefficientMatrix_of_forall_mem_weightSpace`: the
   determinant of a finite free comodule of pure weight `x` restricts to `x ^ n`, where `n` is the
   rank.
+* `CoalgHom.exists_basis_mem_weightSpace_and_eigenspace`: joint eigenbases of a diagonalizable group
+  and a semisimple endomorphism preserving its weight spaces.
 
 ## References
 
@@ -176,6 +186,20 @@ theorem exists_weightSpace_ne_bot [Nontrivial V] (π : C →ₗc[R] MonoidAlgebr
   rw [iSup_eq_bot.mpr h] at htop
   exact bot_ne_top htop
 
+variable {V} in
+/-- If `V` is the whole `x`-weight submodule after corestriction, then no other weight occurs. -/
+theorem weightSpace_eq_bot_of_eq_top {π : C →ₗc[R] MonoidAlgebra R X} {x y : X}
+    (h : weightSpace V π x = ⊤) (hy : y ≠ x) : weightSpace V π y = ⊥ :=
+  disjoint_top.mp (h ▸ (isInternal_weightSpace V π).submodule_iSupIndep.pairwiseDisjoint hy)
+
+variable {V} in
+/-- If a nontrivial `V` is the whole `x`-weight submodule after corestriction, then `x` is the
+only weight whose weight submodule is all of `V`. -/
+theorem weightSpace_eq_top_iff_of_eq_top [Nontrivial V] {π : C →ₗc[R] MonoidAlgebra R X}
+    {x y : X} (h : weightSpace V π x = ⊤) : weightSpace V π y = ⊤ ↔ y = x := by
+  refine ⟨fun hy ↦ by_contra fun hyx ↦ ?_, fun hy ↦ hy ▸ h⟩
+  exact top_ne_bot (hy.symm.trans (weightSpace_eq_bot_of_eq_top h hyx))
+
 /-- **Pushing the characters forward along a monoid homomorphism collects weight submodules.** For
 `q : X →* Y`, the `y`-weight submodule after corestricting along `R[q] ∘ π` is the sum of the
 `x`-weight submodules for `π` over the characters `x` with `q x = y`.
@@ -218,6 +242,15 @@ theorem weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*} [Monoid Y]
   exact Submodule.sum_mem _ fun x _ ↦ by
     rw [Comodule.weightDecomposition_apply]
     exact hcomp x
+
+/-- Pushing the characters forward along an injective homomorphism `q` preserves the weight
+submodules: the vectors of weight `q x` for `R[q] ∘ π` are the vectors of weight `x` for `π`. -/
+theorem weightSpace_mapDomainBialgHom_comp_of_injective [Monoid X] {Y : Type*} [Monoid Y]
+    (π : C →ₗc[R] MonoidAlgebra R X) {q : X →* Y} (hq : Function.Injective q) (x : X) :
+    weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π) (q x) =
+      weightSpace V π x := by
+  rw [weightSpace_mapDomainBialgHom_comp, ← Set.image_singleton, Set.preimage_image_eq _ hq,
+    iSup_singleton]
 
 end Decomposition
 
@@ -530,6 +563,35 @@ theorem map_det_coefficientMatrix_of_forall_mem_weightSpace [CommRing R] [CommRi
     Finset.prod_const, Finset.card_univ, MonoidAlgebra.single_pow, one_pow]
 
 end MatrixCoefficient
+
+section JointEigenbasis
+
+variable {k A V X : Type*} [Field k] [IsAlgClosed k] [CommRing A] [Bialgebra k A]
+variable [AddCommGroup V] [Module k V] [FiniteDimensional k V] [Comodule k A V]
+
+/-- **Joint eigenbases.** A semisimple endomorphism `f` of a finite-dimensional representation of a
+diagonalizable group which preserves every weight space has a basis of eigenvectors which are also
+weight vectors. -/
+theorem _root_.CoalgHom.exists_basis_mem_weightSpace_and_eigenspace
+    (π : A →ₗc[k] MonoidAlgebra k X) {f : Module.End k V} (hf : f.IsSemisimple)
+    (hfπ : ∀ x, ∀ v ∈ weightSpace V π x, f v ∈ weightSpace V π x) :
+    ∃ (b : Module.Basis (Fin (Module.finrank k V)) k V) (χ : Fin (Module.finrank k V) → X)
+      (μ : Fin (Module.finrank k V) → k),
+      ∀ i, b i ∈ weightSpace V π (χ i) ∧ f (b i) = μ i • b i := by
+  have hfe : ⨆ μ, f.genEigenspace μ 1 = ⊤ := hf.iSup_eigenspace_eq_top
+  let s : Set V := {v | (∃ x, v ∈ weightSpace V π x) ∧ ∃ μ : k, f v = μ • v}
+  have hs : Submodule.span k s = ⊤ := by
+    rw [eq_top_iff, ← (isInternal_weightSpace V π).submodule_iSup_eq_top]
+    refine iSup_le fun x ↦ ?_
+    rw [Submodule.eq_iSup_inf_genEigenspace 1 (hfπ x) hfe]
+    exact iSup_le fun μ v hv ↦ Submodule.subset_span
+      ⟨⟨x, hv.1⟩, μ, Module.End.mem_eigenspace_iff.mp hv.2⟩
+  obtain ⟨b, hb⟩ := (Module.finBasis k V).exists_forall_mem_of_span_eq_top hs
+  choose χ hχ using fun i ↦ (hb i).1
+  choose μ hμ using fun i ↦ (hb i).2
+  exact ⟨b, χ, μ, fun i ↦ ⟨hχ i, hμ i⟩⟩
+
+end JointEigenbasis
 
 end DiagonalizableGroup
 

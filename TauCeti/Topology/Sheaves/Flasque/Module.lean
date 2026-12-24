@@ -75,7 +75,7 @@ and in higher degrees because `Extⁿ⁺¹(R_U, F)` and `Extⁿ⁺²(R_V, F)` va
 public section
 
 open CategoryTheory Limits Opposite TopologicalSpace Abelian
-open TauCeti.CategoryTheory
+open TauCeti TauCeti.CategoryTheory
 
 universe u
 
@@ -240,32 +240,21 @@ instance subsingleton_ext_relativeFreeModuleYonedaSheaf_succ_of_isFlasque
     (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R)) [TopCat.Presheaf.IsFlasque F.obj]
     {U V : Opens X} (i : U ⟶ V) (n : ℕ) :
     Subsingleton (Ext.{u} (relativeFreeModuleYonedaSheaf _ R i) F (n + 1)) := by
-  -- the long exact sequence of `0 ⟶ R_U ⟶ R_V ⟶ R_{V,U} ⟶ 0` in the first variable
-  have hS := relativeFreeModuleYonedaSequence_shortExact (Opens.grothendieckTopology X) R i
-  -- state everything in terms of the objects of this sequence, so that the rewrites below see
-  -- syntactically matching `Ext` groups
-  refine subsingleton_of_forall_eq (0 : Ext (relativeFreeModuleYonedaSequence _ R i).X₃ F (n + 1))
-    fun x ↦ ?_
-  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₃ hS F x
-    ((subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F V n).elim _ _) (add_comm 1 n)
   cases n with
   | zero =>
-    -- the morphism `R_U ⟶ F` underlying `y` extends to `R_V`, because `F` is flasque
+    refine RelativeExt.subsingleton_of_surjective (freeModuleYonedaSheafFunctor _ R) F i (n₀ := 0)
+      (by lia) ((surjective_precomp_mk₀_zero_iff _).2 fun y ↦ ?_)
+      (subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F V 0)
+    -- the morphism `y : R_U ⟶ F` extends to `R_V`, because `F` is flasque
     obtain ⟨t, ht⟩ := (ModuleCat.epi_iff_surjective (F.obj.map i.op)).1 inferInstance
-      (freeModuleYonedaSheafSectionsEquiv _ R U F (Ext.addEquiv₀ y))
-    obtain ⟨g, hg⟩ : ∃ g : (relativeFreeModuleYonedaSequence _ R i).X₂ ⟶ F,
-        (relativeFreeModuleYonedaSequence _ R i).f ≫ g = Ext.addEquiv₀ y :=
-      ⟨(freeModuleYonedaSheafSectionsEquiv _ R V F).symm t,
-        (freeModuleYonedaSheafSectionsEquiv _ R U F).injective <|
-          (freeModuleYonedaSheafSectionsEquiv_naturality_left _ R i F _).trans <| by
-            rw [LinearEquiv.apply_symm_apply]
-            exact ht⟩
-    rw [← Ext.mk₀_addEquiv₀_apply y, ← hg, ← Ext.mk₀_comp_mk₀,
-      ← Ext.comp_assoc_of_second_deg_zero, hS.extClass_comp, Ext.zero_comp]
+      (freeModuleYonedaSheafSectionsEquiv _ R U F y)
+    refine ⟨(freeModuleYonedaSheafSectionsEquiv _ R V F).symm t,
+      (freeModuleYonedaSheafSectionsEquiv _ R U F).injective ?_⟩
+    rw [freeModuleYonedaSheafSectionsEquiv_naturality_left, LinearEquiv.apply_symm_apply, ht]
   | succ n =>
-    have : Subsingleton (Ext.{u} (relativeFreeModuleYonedaSequence _ R i).X₁ F (n + 1)) :=
-      subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F U n
-    rw [Subsingleton.elim y 0, Ext.comp_zero]
+    exact RelativeExt.subsingleton_of_subsingleton (freeModuleYonedaSheafFunctor _ R) F i
+      (n₀ := n + 1) (by lia) (subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F U n)
+      (subsingleton_ext_freeModuleYonedaSheaf_succ_of_isFlasque F V (n + 1))
 
 /-- A flasque sheaf of `R`-modules has no cohomology with supports in positive degrees:
 `H_Sⁿ⁺¹(W, F) = 0` for every closed `S` and open `W`. -/

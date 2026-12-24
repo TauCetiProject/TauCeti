@@ -95,6 +95,15 @@ theorem ψ_ρ_apply (b : ℤ_[p]) (a : ℤ_[p]ˣ) (z : M) :
     D.ψ (D.ρ ⟨.ofAdd ((p : ℤ_[p]) * b), a⟩ z) = D.ρ ⟨.ofAdd b, a⟩ (D.ψ z) :=
   LinearMap.congr_fun (D.ψ_comp_ρ b a) z
 
+/-- `ψⁿ (ρ(pⁿ b, a) z) = ρ(b, a) (ψⁿ z)`. -/
+theorem ψ_pow_ρ_apply (n : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ) (z : M) :
+    (D.ψ ^ n) (D.ρ ⟨.ofAdd ((p : ℤ_[p]) ^ n * b), a⟩ z) = D.ρ ⟨.ofAdd b, a⟩ ((D.ψ ^ n) z) := by
+  induction n generalizing b z with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ D.ψ, mul_apply_eq_comp, pow_succ' (p : ℤ_[p]), mul_assoc, ψ_ρ_apply, ih,
+      ← mul_apply_eq_comp (D.ψ ^ n) D.ψ, ← pow_succ]
+
 /-- The module `M ⊠ ℚ_p` of `ψ`-compatible sequences `(x_n)_{n ≥ 0}`, those with
 `ψ (x_{n + 1}) = x_n`. -/
 def boxtimesQp : Submodule R (ℕ → M) where

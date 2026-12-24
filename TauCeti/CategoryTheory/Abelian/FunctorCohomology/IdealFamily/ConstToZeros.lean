@@ -9,10 +9,6 @@ public import TauCeti.Algebra.Category.Ring.LocallyConstant
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision
 
-import Mathlib.Algebra.Category.Grp.Abelian
-import Mathlib.Algebra.Category.Grp.EpiMono
-import Mathlib.RingTheory.Spectrum.Prime.Topology
-import TauCeti.Algebra.Category.Grp.Adjunctions
 import TauCeti.Algebra.Category.Grp.Preadditive
 
 /-!
@@ -29,10 +25,9 @@ every coefficient functor with Zariski descent.
 
 ## Main definitions
 
-* `CategoryTheory.oneLocallyConstant`: the morphism `ℤ[pt] ⟶ LC` sending the generator to the
-  constant function `1`.
-* `CategoryTheory.IdealFamily.constToZeros`: the induced morphism `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}`,
-  computed by `CategoryTheory.IdealFamily.π_π_constToZeros`.
+* `CategoryTheory.IdealFamily.constToZeros`: the morphism `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}` induced
+  by `CommRingCat.oneLocallyConstant : ℤ[pt] ⟶ LC`, computed by
+  `CategoryTheory.IdealFamily.π_π_constToZeros`.
 
 ## Main results
 
@@ -52,9 +47,8 @@ morphism `c ⟶ d` to an object with `ι d` nonzero and `I.ideal d = ⊥`, such 
 * J. S. Milne, *Étale Cohomology*, Princeton University Press, 1980, Chapter VI.
 * Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-  `src/Lib/Cohomology/TorsionTheories.lean` (`New.Variety.oneLocConst`,
-  `New.Variety.IdealFamily.constToZeros`, `New.Variety.IdealFamily.isCohomEquiv_constToZeros`,
-  `New.Variety.exists_locConst_eq_const`,
+  `src/Lib/Cohomology/TorsionTheories.lean` (`New.Variety.IdealFamily.constToZeros`,
+  `New.Variety.IdealFamily.isCohomEquiv_constToZeros`, `New.Variety.exists_locConst_eq_const`,
   `New.Variety.Theory.isZariskiLocallyTop_ker_toZerosCoeff`).
   The source works over tests over an aic local ring with a prime `ℓ` and assumes a theory whose
   coefficient is `LC`; here `ι` is arbitrary, `n` is any natural number, and the only property of
@@ -69,29 +63,11 @@ universe t w v u v' u'
 
 namespace CategoryTheory
 
-variable {C : Type u} [Category.{v} C] (ι : C ⥤ CommRingCat.{w}) (n : ℕ)
-
-/-- The morphism from the constant functor `ℤ`, the free abelian group on the one-point functor, to
-the locally constant `ZMod n`-valued functions on the spectra of the rings `ι c`, sending the
-generator to the constant function `1`. -/
-noncomputable def oneLocallyConstant :
-    (Functor.const C).obj PUnit.{w + 1} ⋙ AddCommGrpCat.free ⟶
-      ι ⋙ CommRingCat.locallyConstantSpec.{0} (ZMod n) where
-  app c := AddCommGrpCat.freeDesc fun _ ↦ LocallyConstant.const (PrimeSpectrum (ι.obj c)) 1
-  naturality _ _ f :=
-    AddCommGrpCat.freeDesc_naturality (F := (Functor.const C).obj PUnit.{w + 1})
-      (H := ι ⋙ CommRingCat.locallyConstantSpec.{0} (ZMod n))
-      (fun c _ ↦ LocallyConstant.const (PrimeSpectrum (ι.obj c)) (1 : ZMod n)) f fun _ ↦ rfl
-
-/-- `oneLocallyConstant ι n` sends the generator to the constant function `1`. -/
-theorem oneLocallyConstant_app_freeMk (c : C) :
-    (oneLocallyConstant ι n).app c (AddCommGrpCat.freeMk PUnit.unit) =
-      LocallyConstant.const (PrimeSpectrum (ι.obj c)) 1 :=
-  AddCommGrpCat.freeDesc_apply _ _
+variable {C : Type u} [Category.{v} C] {ι : C ⥤ CommRingCat.{w}} (n : ℕ)
 
 namespace IdealFamily
 
-variable {ι} (I : IdealFamily ι)
+variable (I : IdealFamily ι)
 
 /-- The morphism `(ℤ[pt] / ℤ[O]) / n ⟶ LC_{I=0}`, where `O = I.topLocus` is the locus where `I` is
 the unit ideal and `LC_{I=0} = I.zerosCoeff LC` is the quotient of the locally constant
@@ -100,7 +76,7 @@ constant function `1`. -/
 noncomputable def constToZeros :
     cokernel (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free))) ⟶
       I.zerosCoeff (ι ⋙ CommRingCat.locallyConstantSpec.{0} (ZMod n)) :=
-  cokernel.desc _ (cokernel.desc _ (oneLocallyConstant ι n ≫ I.toZerosCoeff _)
+  cokernel.desc _ (cokernel.desc _ (CommRingCat.oneLocallyConstant ι n ≫ I.toZerosCoeff _)
     (AddCommGrpCat.free_natTrans_ext fun c x ↦ by
       simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
         AddCommGrpCat.zero_apply]
@@ -118,12 +94,13 @@ noncomputable def constToZeros :
     exact I.nsmul_zerosCoeff_eq_zero _ n c hn _
 
 /-- `I.constToZeros n` sends the class of the generator to the class of the constant function `1`:
-its composite with the two cokernel projections is `oneLocallyConstant ι n ≫ I.toZerosCoeff _`. -/
+its composite with the two cokernel projections is
+`CommRingCat.oneLocallyConstant ι n ≫ I.toZerosCoeff _`. -/
 @[reassoc (attr := simp)]
 theorem π_π_constToZeros :
     cokernel.π (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free) ≫
       cokernel.π (n • 𝟙 (cokernel (Functor.whiskerRight (I.topLocus.{w}).ι AddCommGrpCat.free))) ≫
-        I.constToZeros n = oneLocallyConstant ι n ≫ I.toZerosCoeff _ := by
+        I.constToZeros n = CommRingCat.oneLocallyConstant ι n ≫ I.toZerosCoeff _ := by
   simp only [constToZeros, cokernel.π_desc]
 
 /-- The class of `k` times the generator in `(ℤ[pt] / ℤ[O]) / n` at the object `c`. -/
@@ -186,7 +163,7 @@ private lemma constToZeros_app_gen (c : C) (k : ℤ) :
   have h := ConcreteCategory.congr_hom (NatTrans.congr_app (I.π_π_constToZeros n) c)
     (k • AddCommGrpCat.freeMk PUnit.unit)
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
-  rw [gen, h, map_zsmul, oneLocallyConstant_app_freeMk]
+  rw [gen, h, map_zsmul, CommRingCat.oneLocallyConstant_app_freeMk]
   congr 1
   -- `simp` does not evaluate `k • f` pointwise here (no `IsSMulApply ℤ` instance is found for
   -- `LocallyConstant _ (ZMod n)`); the action is pointwise by definition

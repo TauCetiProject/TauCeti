@@ -97,6 +97,22 @@ theorem sym_r : (D.sym m).r = D.r.symmetricPower m :=
 theorem sym_N : (D.sym m).N = SymmetricPower.differential E V m D.N :=
   (rfl)
 
+/-- The Weil action on a symmetric power, with values in the general linear group. -/
+theorem toHomUnits_sym_r (w : W) :
+    (D.sym m).r.toHomUnits w =
+      (Representation.symmetricPower (Units.coeHom (Module.End E V)) m).toHomUnits
+        (D.r.toHomUnits w) :=
+  Units.ext <| by
+    simp only [MonoidHom.coe_toHomUnits, sym_r, Representation.symmetricPower_apply,
+      Units.coeHom_apply]
+
+/-- The symmetric powers of a parameter with finite inertia image have finite inertia image. -/
+theorem finite_image_sym_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite) :
+    ((D.sym m).r '' (deg.ker : Set W)).Finite := by
+  refine (hD.image (SymmetricPower.map (ι := Fin m))).subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, by rw [sym_r, Representation.symmetricPower_apply]⟩
+
 variable {D₁ : WeilDeligneParameter E W V₁ deg q} {D₂ : WeilDeligneParameter E W V₂ deg q}
   {D₃ : WeilDeligneParameter E W V₃ deg q}
 
