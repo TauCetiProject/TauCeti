@@ -329,6 +329,7 @@ theorem l2_opNorm_submatrix_le {l m o : Type*} [Fintype l] [Fintype m] [Fintype 
     _ = ‖A‖ := by ring
 
 /-- Reindexing the rows and columns of a matrix along equivalences keeps its `ℓ²` operator norm. -/
+@[simp]
 theorem l2_opNorm_submatrix_equiv {l m o : Type*} [Fintype l] [Fintype m] [Fintype o]
     [DecidableEq o] (A : Matrix m n 𝕜) (e : l ≃ m) (f : o ≃ n) : ‖A.submatrix e f‖ = ‖A‖ :=
   le_antisymm (l2_opNorm_submatrix_le A e.injective f.injective) <| by
