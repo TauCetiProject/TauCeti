@@ -42,13 +42,19 @@ maximal unramified extension of a local field `E`, `φ` is Frobenius, `A` is the
 
 ## Main results
 
-* `TauCeti.NonabelianH1.Cocycle.exists_apply_eq`: an element of twisted norm `1` is the value at
-  `φ` of a continuous cocycle.
-* `TauCeti.NonabelianH1.toTwistedConjClasses_injective`: the map is injective.
-* `TauCeti.NonabelianH1.mem_range_toTwistedConjClasses_iff`: the image of the map.
+* `TauCeti.NonabelianH1.Cocycle.apply_pow_eq_twistedNorm`: the values of a cocycle at the powers of
+  `φ` are the twisted norms of its value at `φ`.
+* `TauCeti.NonabelianH1.Cocycle.exists_apply_eq`: if `φ` generates `Γ` topologically and `A` is T₁
+  with continuous action, an element of `A` of twisted norm `1` of length `r` is the value at `φ` of
+  a continuous cocycle, provided `r` divides the order of `φ` in the quotient of `Γ` by some open
+  normal subgroup.
+* `TauCeti.NonabelianH1.toTwistedConjClasses_injective`: under the above hypotheses on `Γ`, `φ`, `A`
+  and `i`, the map is injective.
+* `TauCeti.NonabelianH1.mem_range_toTwistedConjClasses_iff`: under these hypotheses and the one on
+  the orders of `φ` in finite quotients, the image of the map.
 * `TauCeti.NonabelianH1.toTwistedConjClasses_map`: naturality in `Γ`, `A` and `B`.
-* `TauCeti.NonabelianH1.isOfFinOrder_toTwistedConjClassesHom`: for commutative `A` and `B`, the
-  values of the map have finite order.
+* `TauCeti.NonabelianH1.isOfFinOrder_toTwistedConjClassesHom`: for `Γ` compact, `A` discrete and
+  commutative, and `B` commutative, the values of the map have finite order.
 
 ## References
 
@@ -69,16 +75,17 @@ variable {Γ A B : Type*} [Group Γ] [TopologicalSpace Γ] [Group A] [Topologica
 
 namespace Cocycle
 
-/-- The twisted norms of the value of a cocycle at `φ` are its values at the powers of `φ`. -/
-theorem twistedNorm_apply (hi : ∀ a, i (φ • a) = τ (i a)) (c : Cocycle Γ A) (n : ℕ) :
-    τ.twistedNorm n (i (c φ)) = i (c (φ ^ n)) := by
+/-- The value of a cocycle at a power of `φ`, mapped to `B`, is a twisted norm of its value at
+`φ`. -/
+theorem apply_pow_eq_twistedNorm (hi : ∀ a, i (φ • a) = τ (i a)) (c : Cocycle Γ A) (n : ℕ) :
+    i (c (φ ^ n)) = τ.twistedNorm n (i (c φ)) := by
   have hα (g : Γ) (a : A) : MulDistribMulAction.toMulAut Γ A g a = g • a := by simp
   rw [← c.coe_toCrossedCocycle hα, CrossedCocycle.apply_pow_eq_twistedNorm, i.map_twistedNorm hi]
 
 /-- **Cocycles with a prescribed value at a topological generator.** Let `φ` generate `Γ`
-topologically. If `a ∈ A` satisfies `a * φ • a * ⋯ * φ^(r - 1) • a = 1`, and `r` divides the order
-of `φ` in the quotient of `Γ` by some open normal subgroup, then `a` is the value at `φ` of a
-continuous cocycle. -/
+topologically, and let `A` be T₁ with continuous action. If `a ∈ A` satisfies
+`a * φ • a * ⋯ * φ^(r - 1) • a = 1`, and `r` divides the order of `φ` in the quotient of `Γ` by some
+open normal subgroup, then `a` is the value at `φ` of a continuous cocycle. -/
 theorem exists_apply_eq [IsTopologicalGroup Γ] [T1Space A] [ContinuousSMul Γ A]
     (hφ : (Subgroup.zpowers φ).topologicalClosure = ⊤) {a : A} {r : ℕ}
     (ha : (MulDistribMulAction.toMonoidHom A φ).twistedNorm r a = 1) (N : OpenNormalSubgroup Γ)
@@ -173,7 +180,7 @@ theorem toTwistedConjClasses_injective (hφ : (Subgroup.zpowers φ).topologicalC
   have h := τ.twistedNorm_mul_mul_inv_apply n b (i (d φ))
   have hc : c (φ ^ n) = 1 := hcd 0
   have hd : d (φ ^ n) = 1 := hcd 1
-  rw [hb, Cocycle.twistedNorm_apply hi, Cocycle.twistedNorm_apply hi, hc, hd,
+  rw [hb, ← Cocycle.apply_pow_eq_twistedNorm hi, ← Cocycle.apply_pow_eq_twistedNorm hi, hc, hd,
     _root_.map_one, mul_one, eq_comm, mul_inv_eq_one] at h
   obtain ⟨a, rfl⟩ := hper ⟨n, Nat.pos_of_ne_zero hn, h.symm⟩
   -- So `b = i a`, and `c` agrees at `φ` with the twist of `d` by `a⁻¹`.
@@ -198,7 +205,7 @@ theorem mem_range_toTwistedConjClasses_iff (hφ : (Subgroup.zpowers φ).topologi
   · rintro ⟨y, rfl⟩
     induction y using induction_on with | mk c =>
     obtain ⟨n, hn, hc⟩ := Cocycle.exists_forall_apply_pow_eq_one (fun _ : Unit ↦ c) φ
-    exact ⟨n, hn, i (c φ), by rw [Cocycle.twistedNorm_apply hi, hc (), _root_.map_one],
+    exact ⟨n, hn, i (c φ), by rw [← Cocycle.apply_pow_eq_twistedNorm hi, hc (), _root_.map_one],
       (toTwistedConjClasses_mk hi c).symm⟩
   · rintro ⟨r, hr, b, hb, rfl⟩
     obtain ⟨a, rfl⟩ := hper ⟨r, Nat.pos_of_ne_zero hr, iterate_eq_of_twistedNorm_eq_one _ hb⟩
@@ -242,7 +249,7 @@ theorem isOfFinOrder_toTwistedConjClassesHom [IsTopologicalGroup Γ] [CompactSpa
   -- The projection to twisted classes is `τ`-invariant, so it turns twisted norms into powers.
   rw [toTwistedConjClassesHom_apply, toTwistedConjClasses_mk, ← TwistedConjClasses.mkHom_apply,
     ← map_twistedNorm_eq_pow (TwistedConjClasses.mkHom τ) (τ := τ) (by simp),
-    Cocycle.twistedNorm_apply hi, hc (), _root_.map_one, _root_.map_one]
+    ← Cocycle.apply_pow_eq_twistedNorm hi, hc (), _root_.map_one, _root_.map_one]
 
 end CommGroup
 

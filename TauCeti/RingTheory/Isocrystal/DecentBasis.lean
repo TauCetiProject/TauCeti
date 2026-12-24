@@ -59,8 +59,9 @@ vector when `π` is a uniformizer of a discrete valuation, whether or not `σ` f
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
-* `LinearMap.hasNewtonSlopes_mulVecSemilinear_of_twistedNorm_eq_diagonal`: a matrix whose `r`-fold
-  twisted norm is the diagonal matrix of the `π ^ a i` has the Newton slopes `a i / r`.
+* `LinearMap.hasNewtonSlopes_mulVecSemilinear_of_twistedNorm_eq_diagonal`: for `r ≠ 0`, a matrix
+  whose `r`-fold twisted norm is the diagonal matrix of the `π ^ a i` has the Newton slopes
+  `a i / r`.
 * `LinearMap.repr_iterate`: if `Φ ^ r` is diagonal on a basis `e` with entries `π ^ a i`, it acts
   on the coordinates by `σ ^ r` followed by multiplication by `π ^ a i`.
 * `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if moreover
@@ -147,9 +148,9 @@ theorem hasNewtonSlopes_mulVecSemilinear_toMatrix_iff [Fintype ι] (Φ : V →�
     hs.of_linearEquiv e.equivFun h⟩
   rw [LinearEquiv.symm_apply_eq, h, LinearEquiv.apply_symm_apply]
 
-/-- If the `r`-fold twisted norm `A σ(A) ⋯ σ ^ (r - 1)(A)` of a square matrix `A` is the diagonal
-matrix of the `π ^ a i`, then `x ↦ A σ(x)` has the Newton slopes `a i / r`: the standard basis is
-decent. The twisted norm of a matrix in a decent basis is computed by
+/-- Let `r ≠ 0`. If the `r`-fold twisted norm `A σ(A) ⋯ σ ^ (r - 1)(A)` of a square matrix `A` is
+the diagonal matrix of the `π ^ a i`, then `x ↦ A σ(x)` has the Newton slopes `a i / r`: the
+standard basis is decent. The twisted norm of a matrix in a decent basis is computed by
 `LinearMap.twistedNorm_toMatrix_eq_diagonal`. -/
 theorem hasNewtonSlopes_mulVecSemilinear_of_twistedNorm_eq_diagonal [Fintype ι] [DecidableEq ι]
     {A : Matrix ι ι L} {π : L} {r : ℕ} (hr : r ≠ 0) {a : ι → ℤ}
