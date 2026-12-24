@@ -247,8 +247,10 @@ inclusions of the cycles `Zⱼ ⟶ Xⱼ` and `Zᵢ ⟶ Xᵢ` split and `Zⱼ` is
 equivalence `Hⁱ(Hom(X, Y)) ≃ₗ[k] Ext¹(Hⱼ(X), Y) × (Hᵢ(X) ⟶ Y)` whose second component is the
 Kronecker map (`TauCeti.ChainComplex.universalCoefficientEquiv_apply_snd`) and whose inverse
 restricts to `TauCeti.ChainComplex.extToHomology` on the first factor
-(`TauCeti.ChainComplex.universalCoefficientEquiv_symm_inl`). It is built from the section
-`TauCeti.ChainComplex.kroneckerSection` and depends on the chosen retraction of `Zᵢ ⟶ Xᵢ`. -/
+(`TauCeti.ChainComplex.universalCoefficientEquiv_symm_inl`) and to the section
+`TauCeti.ChainComplex.kroneckerSection` on the second
+(`TauCeti.ChainComplex.universalCoefficientEquiv_symm_inr`). It is built from this section and
+depends on the chosen retraction of `Zᵢ ⟶ Xᵢ`. -/
 def universalCoefficientEquiv {i j : α} (hij : j + 1 = i) [Projective (X.cycles j)]
     [IsSplitMono (X.iCycles j)] [IsSplitMono (X.iCycles i)] :
     (X.linearYonedaObj k Y).homology i ≃ₗ[k] Ext.{w} (X.homology j) Y 1 × (X.homology i ⟶ Y) :=
@@ -263,6 +265,17 @@ lemma universalCoefficientEquiv_symm_inl {i j : α} (hij : j + 1 = i) [Projectiv
     (universalCoefficientEquiv k X Y hij).symm (e, 0) = extToHomology k X Y i j e :=
   (LinearMap.congr_fun ((exact_extToHomology_kronecker hij).splitSurjectiveEquiv
     (extToHomology_injective hij) _).property.left e).symm
+
+/-- The inverse of the splitting `TauCeti.ChainComplex.universalCoefficientEquiv` restricts to the
+section `TauCeti.ChainComplex.kroneckerSection` of the Kronecker map on the second factor. -/
+@[simp]
+lemma universalCoefficientEquiv_symm_inr {i j : α} (hij : j + 1 = i) [Projective (X.cycles j)]
+    [IsSplitMono (X.iCycles j)] [IsSplitMono (X.iCycles i)] (g : X.homology i ⟶ Y) :
+    (universalCoefficientEquiv.{w} k X Y hij).symm (0, g) = kroneckerSection k X Y i g :=
+  LinearMap.congr_fun (congrArg Subtype.val
+    (((exact_extToHomology_kronecker.{w} hij).splitSurjectiveEquiv
+      (extToHomology_injective hij)).symm_apply_apply
+        ⟨kroneckerSection k X Y i, LinearMap.ext (kronecker_kroneckerSection i)⟩)) g
 
 /-- The second component of the splitting `TauCeti.ChainComplex.universalCoefficientEquiv` is the
 Kronecker map. -/

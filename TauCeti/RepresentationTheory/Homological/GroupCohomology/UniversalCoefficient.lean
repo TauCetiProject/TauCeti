@@ -35,7 +35,9 @@ bijective in all degrees when `N` is injective.
 
 ## Main declarations
 
-For a representation `A` that is projective over `k`:
+For a representation `A` whose inhomogeneous chains have projective cycles and split inclusions
+`Zₙ ⟶ Cₙ` in the degrees that occur. Instance search finds these conditions when `A` is projective
+over `k` and every `k`-module has projective dimension at most one:
 
 * `Rep.extToGroupCohomology`: the map `Ext¹(Hₙ(G, A), N) →ₗ[k] Hⁿ⁺¹(G, Homₖ(A, N))`, characterized
   by `Rep.extToGroupCohomology_extClass_comp_mk₀`.
@@ -81,23 +83,15 @@ variable {k G : Type u} [CommRing k] [Group G]
 
 namespace Rep
 
-variable (A : Rep.{u} k G) [Module.Projective k A] (N : Type u) [AddCommGroup N] [Module k N]
-  [∀ V : ModuleCat.{u} k, HasProjectiveDimensionLE V 1]
+variable (A : Rep.{u} k G) (N : Type u) [AddCommGroup N] [Module k N] (n : ℕ)
 
-/-- **The `Ext` term of the universal coefficient sequence** for a representation `A` that is
-projective over `k`: the class of a morphism `β` from the boundaries of the inhomogeneous chains of
-`A` in degree `n` goes to the class of the cocycle given by the boundary map followed by `β`; see
-`Rep.extToGroupCohomology_extClass_comp_mk₀`. -/
-def extToGroupCohomology (n : ℕ) :
-    Ext.{u} (groupHomology A n) (ModuleCat.of k N) 1 →ₗ[k]
-      groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) (n + 1) :=
-  (A.groupCohomologyDualEquiv N (n + 1)).symm.toLinearMap.comp
-    (TauCeti.ChainComplex.extToHomology k (groupHomology.inhomogeneousChains A)
-      (ModuleCat.of k N) (n + 1) n)
+section KroneckerSection
+
+variable [IsSplitMono ((groupHomology.inhomogeneousChains A).iCycles n)]
 
 /-- A `k`-linear right inverse of the pairing `Rep.groupCohomologyKronecker`. It depends on a chosen
 retraction of the chains onto the cycles. -/
-def groupCohomologyKroneckerSection (n : ℕ) :
+def groupCohomologyKroneckerSection :
     (groupHomology A n ⟶ ModuleCat.of k N) →ₗ[k]
       groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) n :=
   (A.groupCohomologyDualEquiv N n).symm.toLinearMap.comp
@@ -106,19 +100,9 @@ def groupCohomologyKroneckerSection (n : ℕ) :
 
 variable {N}
 
-/-- Under the duality of cochains and chains, `Rep.extToGroupCohomology` is the map
-`TauCeti.ChainComplex.extToHomology` of the inhomogeneous chains. -/
-theorem homologyMap_extToGroupCohomology (n : ℕ)
-    (e : Ext.{u} (groupHomology A n) (ModuleCat.of k N) 1) :
-    homologyMap (A.inhomogeneousCochainsDualIso N).hom (n + 1) (A.extToGroupCohomology N n e) =
-      TauCeti.ChainComplex.extToHomology k (groupHomology.inhomogeneousChains A)
-        (ModuleCat.of k N) (n + 1) n e := by
-  rw [← groupCohomologyDualEquiv_apply]
-  exact (A.groupCohomologyDualEquiv N (n + 1)).apply_symm_apply _
-
 /-- Under the duality of cochains and chains, `Rep.groupCohomologyKroneckerSection` is the section
 `TauCeti.ChainComplex.kroneckerSection` of the inhomogeneous chains. -/
-theorem homologyMap_groupCohomologyKroneckerSection (n : ℕ)
+theorem homologyMap_groupCohomologyKroneckerSection
     (g : groupHomology A n ⟶ ModuleCat.of k N) :
     homologyMap (A.inhomogeneousCochainsDualIso N).hom n
         (A.groupCohomologyKroneckerSection N n g) =
@@ -127,10 +111,53 @@ theorem homologyMap_groupCohomologyKroneckerSection (n : ℕ)
   rw [← groupCohomologyDualEquiv_apply]
   exact (A.groupCohomologyDualEquiv N n).apply_symm_apply _
 
+/-- `Rep.groupCohomologyKroneckerSection` is a right inverse of the pairing. -/
+@[simp]
+theorem groupCohomologyKronecker_groupCohomologyKroneckerSection
+    (g : groupHomology A n ⟶ ModuleCat.of k N) :
+    A.groupCohomologyKronecker N n (A.groupCohomologyKroneckerSection N n g) = g := by
+  rw [groupCohomologyKronecker_eq_kronecker, homologyMap_groupCohomologyKroneckerSection]
+  exact TauCeti.ChainComplex.kronecker_kroneckerSection n g
+
+/-- Every morphism `Hₙ(G, A) ⟶ N` is the pairing with a class in `Hⁿ(G, Homₖ(A, N))`. -/
+theorem groupCohomologyKronecker_surjective :
+    Function.Surjective (A.groupCohomologyKronecker N n) :=
+  fun g ↦ ⟨A.groupCohomologyKroneckerSection N n g,
+    A.groupCohomologyKronecker_groupCohomologyKroneckerSection n g⟩
+
+end KroneckerSection
+
+section Ext
+
+variable [Projective ((groupHomology.inhomogeneousChains A).cycles n)]
+  [IsSplitMono ((groupHomology.inhomogeneousChains A).iCycles n)]
+
+/-- **The `Ext` term of the universal coefficient sequence**: the class of a morphism `β` from the
+boundaries of the inhomogeneous chains of `A` in degree `n` goes to the class of the cocycle given
+by the boundary map followed by `β`; see `Rep.extToGroupCohomology_extClass_comp_mk₀`. -/
+def extToGroupCohomology :
+    Ext.{u} (groupHomology A n) (ModuleCat.of k N) 1 →ₗ[k]
+      groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) (n + 1) :=
+  (A.groupCohomologyDualEquiv N (n + 1)).symm.toLinearMap.comp
+    (TauCeti.ChainComplex.extToHomology k (groupHomology.inhomogeneousChains A)
+      (ModuleCat.of k N) (n + 1) n)
+
+variable {N}
+
+/-- Under the duality of cochains and chains, `Rep.extToGroupCohomology` is the map
+`TauCeti.ChainComplex.extToHomology` of the inhomogeneous chains. -/
+theorem homologyMap_extToGroupCohomology
+    (e : Ext.{u} (groupHomology A n) (ModuleCat.of k N) 1) :
+    homologyMap (A.inhomogeneousCochainsDualIso N).hom (n + 1) (A.extToGroupCohomology N n e) =
+      TauCeti.ChainComplex.extToHomology k (groupHomology.inhomogeneousChains A)
+        (ModuleCat.of k N) (n + 1) n e := by
+  rw [← groupCohomologyDualEquiv_apply]
+  exact (A.groupCohomologyDualEquiv N (n + 1)).apply_symm_apply _
+
 /-- **The characterization of `Rep.extToGroupCohomology`**: if the cocycle `κ` has the value
 `a ↦ β (∂(a [g]))` at each tuple `g`, then the class of `β` in `Ext¹(Hₙ(G, A), N)` goes to the class
 of `κ`. -/
-theorem extToGroupCohomology_extClass_comp_mk₀ (n : ℕ)
+theorem extToGroupCohomology_extClass_comp_mk₀
     (β : kernel (groupHomology.π A n) ⟶ ModuleCat.of k N)
     (κ : groupCohomology.cocycles ((Rep.ihom A).obj (Rep.trivial k G N)) (n + 1))
     (hκ : ∀ (g : Fin (n + 1) → G) (a : A),
@@ -156,14 +183,14 @@ theorem extToGroupCohomology_extClass_comp_mk₀ (n : ℕ)
     (ConcreteCategory.congr_hom (homologyπ_naturality D (n + 1)) κ).symm
 
 /-- The map `Ext¹(Hₙ(G, A), N) ⟶ Hⁿ⁺¹(G, Homₖ(A, N))` is injective. -/
-theorem extToGroupCohomology_injective (n : ℕ) :
+theorem extToGroupCohomology_injective :
     Function.Injective (A.extToGroupCohomology N n) :=
   (A.groupCohomologyDualEquiv N (n + 1)).symm.injective.comp
     (TauCeti.ChainComplex.extToHomology_injective rfl)
 
 /-- A class in `Hⁿ⁺¹(G, Homₖ(A, N))` pairs to zero with `Hₙ₊₁(G, A)` exactly when it comes from
 `Ext¹(Hₙ(G, A), N)`. -/
-theorem exact_extToGroupCohomology_groupCohomologyKronecker (n : ℕ) :
+theorem exact_extToGroupCohomology_groupCohomologyKronecker :
     Function.Exact (A.extToGroupCohomology N n) (A.groupCohomologyKronecker N (n + 1)) := by
   intro x
   rw [groupCohomologyKronecker_eq_kronecker, ← groupCohomologyDualEquiv_apply]
@@ -171,29 +198,18 @@ theorem exact_extToGroupCohomology_groupCohomologyKronecker (n : ℕ) :
   exact exists_congr fun e ↦
     (LinearEquiv.symm_apply_eq (A.groupCohomologyDualEquiv N (n + 1))).symm
 
-/-- `Rep.groupCohomologyKroneckerSection` is a right inverse of the pairing. -/
-@[simp]
-theorem groupCohomologyKronecker_groupCohomologyKroneckerSection (n : ℕ)
-    (g : groupHomology A n ⟶ ModuleCat.of k N) :
-    A.groupCohomologyKronecker N n (A.groupCohomologyKroneckerSection N n g) = g := by
-  rw [groupCohomologyKronecker_eq_kronecker, homologyMap_groupCohomologyKroneckerSection]
-  exact TauCeti.ChainComplex.kronecker_kroneckerSection n g
-
-/-- Every morphism `Hₙ(G, A) ⟶ N` is the pairing with a class in `Hⁿ(G, Homₖ(A, N))`. -/
-theorem groupCohomologyKronecker_surjective (n : ℕ) :
-    Function.Surjective (A.groupCohomologyKronecker N n) :=
-  fun g ↦ ⟨A.groupCohomologyKroneckerSection N n g,
-    A.groupCohomologyKronecker_groupCohomologyKroneckerSection n g⟩
+variable [IsSplitMono ((groupHomology.inhomogeneousChains A).iCycles (n + 1))]
 
 variable (N) in
-/-- **The splitting of the universal coefficient sequence** for a representation `A` that is
-projective over `k`: a `k`-linear equivalence
+/-- **The splitting of the universal coefficient sequence**: a `k`-linear equivalence
 `Hⁿ⁺¹(G, Homₖ(A, N)) ≃ₗ[k] Ext¹(Hₙ(G, A), N) × (Hₙ₊₁(G, A) ⟶ N)` whose second component is the
 pairing (`Rep.groupCohomologyUniversalCoefficientEquiv_apply_snd`) and whose inverse restricts to
 `Rep.extToGroupCohomology` on the first factor
-(`Rep.groupCohomologyUniversalCoefficientEquiv_symm_inl`). It depends on a chosen retraction of the
+(`Rep.groupCohomologyUniversalCoefficientEquiv_symm_inl`) and to
+`Rep.groupCohomologyKroneckerSection` on the second
+(`Rep.groupCohomologyUniversalCoefficientEquiv_symm_inr`). It depends on a chosen retraction of the
 chains onto the cycles. -/
-def groupCohomologyUniversalCoefficientEquiv (n : ℕ) :
+def groupCohomologyUniversalCoefficientEquiv :
     groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) (n + 1) ≃ₗ[k]
       Ext.{u} (groupHomology A n) (ModuleCat.of k N) 1 ×
         (groupHomology A (n + 1) ⟶ ModuleCat.of k N) :=
@@ -204,21 +220,33 @@ def groupCohomologyUniversalCoefficientEquiv (n : ℕ) :
 /-- The inverse of `Rep.groupCohomologyUniversalCoefficientEquiv` restricts to
 `Rep.extToGroupCohomology` on the `Ext` term. -/
 @[simp]
-theorem groupCohomologyUniversalCoefficientEquiv_symm_inl (n : ℕ)
+theorem groupCohomologyUniversalCoefficientEquiv_symm_inl
     (e : Ext.{u} (groupHomology A n) (ModuleCat.of k N) 1) :
     (A.groupCohomologyUniversalCoefficientEquiv N n).symm (e, 0) =
       A.extToGroupCohomology N n e :=
   congrArg (A.groupCohomologyDualEquiv N (n + 1)).symm
     (TauCeti.ChainComplex.universalCoefficientEquiv_symm_inl rfl e)
 
+/-- The inverse of `Rep.groupCohomologyUniversalCoefficientEquiv` restricts to
+`Rep.groupCohomologyKroneckerSection` on the second factor. -/
+@[simp]
+theorem groupCohomologyUniversalCoefficientEquiv_symm_inr
+    (g : groupHomology A (n + 1) ⟶ ModuleCat.of k N) :
+    (A.groupCohomologyUniversalCoefficientEquiv N n).symm (0, g) =
+      A.groupCohomologyKroneckerSection N (n + 1) g :=
+  congrArg (A.groupCohomologyDualEquiv N (n + 1)).symm
+    (TauCeti.ChainComplex.universalCoefficientEquiv_symm_inr rfl g)
+
 /-- The second component of `Rep.groupCohomologyUniversalCoefficientEquiv` is the pairing. -/
 @[simp]
-theorem groupCohomologyUniversalCoefficientEquiv_apply_snd (n : ℕ)
+theorem groupCohomologyUniversalCoefficientEquiv_apply_snd
     (x : groupCohomology ((Rep.ihom A).obj (Rep.trivial k G N)) (n + 1)) :
     (A.groupCohomologyUniversalCoefficientEquiv N n x).2 =
       A.groupCohomologyKronecker N (n + 1) x := by
   rw [groupCohomologyKronecker_eq_kronecker, ← groupCohomologyDualEquiv_apply]
   exact TauCeti.ChainComplex.universalCoefficientEquiv_apply_snd rfl _
+
+end Ext
 
 end Rep
 
@@ -268,6 +296,8 @@ theorem trivialCochainsDualIso_hom_f_apply (n : ℕ) (κ : (Fin n → G) → N)
 
 variable {k G N} in
 /-- The linear form of a cochain `κ` sends `r [g]` to `r • κ g`. -/
+-- `simp↓`: the lemma is tried before `simp` rewrites the types of the chain complexes in it.
+@[simp↓]
 theorem trivialCochainsDualIso_hom_f_single (n : ℕ) (κ : (Fin n → G) → N) (g : Fin n → G)
     (r : k) :
     ConcreteCategory.hom (X := (groupHomology.inhomogeneousChains (Rep.trivial k G k)).X n)
@@ -293,6 +323,28 @@ private theorem homologyMap_trivialCochainsDualIso (n : ℕ)
         (unitEquiv k G N n x) := by
   rw [trivialCochainsDualIso_hom, homologyMap_comp, unitEquiv_apply]
   exact ConcreteCategory.comp_apply _ _ _
+
+variable {k G N} in
+/-- The cocycle with values in `Homₖ(k, N)` that corresponds to `κ` has the value `r ↦ r • κ g` at
+the tuple `g`. -/
+private theorem iCocycles_cocyclesMap_ihomUnitIso_apply (n : ℕ)
+    (κ : cocycles (Rep.trivial k G N) n) (g : Fin n → G) (r : k) :
+    DFunLike.coe (F := k →ₗ[k] N)
+        (iCocycles ((Rep.ihom (Rep.trivial k G k)).obj (Rep.trivial k G N)) n
+          (cocyclesMap (A := Rep.trivial k G N) (MonoidHom.id G)
+            ((Rep.trivial k G N).ihomUnitIso).hom n κ) g) r =
+      r • (iCocycles (Rep.trivial k G N) n κ g : N) := by
+  have h := ConcreteCategory.congr_hom (cyclesMap_i (cochainsMap (A := Rep.trivial k G N)
+    (MonoidHom.id G) ((Rep.trivial k G N).ihomUnitIso).hom) n) κ
+  exact (congrArg (fun c : (Fin n → G) → (k →ₗ[k] N) ↦ c g r) h).trans
+    ((Rep.trivial k G N).ihomUnitIso_hom_apply _ r)
+
+private theorem unitEquiv_π (n : ℕ) (κ : cocycles (Rep.trivial k G N) n) :
+    unitEquiv k G N n (π _ n κ) =
+      π _ n (cocyclesMap (A := Rep.trivial k G N) (MonoidHom.id G)
+        ((Rep.trivial k G N).ihomUnitIso).hom n κ) :=
+  ConcreteCategory.congr_hom (π_map (A := Rep.trivial k G N) (MonoidHom.id G)
+    ((Rep.trivial k G N).ihomUnitIso).hom n) κ
 
 /-- **The evaluation of group cohomology on group homology** for trivial coefficients: the pairing
 `Rep.groupCohomologyKronecker` for `A = k`, read through `N ≅ Homₖ(k, N)`. -/
@@ -326,17 +378,9 @@ theorem cohomologyEvaluation_π_π (n : ℕ) (κ : cocycles (Rep.trivial k G N) 
     cohomologyEvaluation k G N n (π _ n κ) (groupHomology.π _ n c) =
       Finsupp.sum (M := k) (groupHomology.iCycles (Rep.trivial k G k) n c)
         (fun g r ↦ r • (iCocycles (Rep.trivial k G N) n κ g : N)) := by
-  let Y := (groupHomology.inhomogeneousChains (Rep.trivial k G k)).linearYonedaObj k
-    (ModuleCat.of k N)
-  let D : inhomogeneousCochains (Rep.trivial k G N) ⟶ Y := (trivialCochainsDualIso k G N).hom
-  have hπ : homologyMap D n (π _ n κ) = Y.homologyπ n (cyclesMap D n κ) :=
-    ConcreteCategory.congr_hom (homologyπ_naturality D n) κ
-  have hi : Y.iCycles n (cyclesMap D n κ) = D.f n (iCocycles _ n κ) :=
-    ConcreteCategory.congr_hom (cyclesMap_i D n) κ
-  rw [cohomologyEvaluation_eq_kronecker, hπ]
-  refine (TauCeti.ChainComplex.kronecker_homologyπ_homologyπ n (cyclesMap D n κ) c).trans ?_
-  rw [hi]
-  exact trivialCochainsDualIso_hom_f_apply n _ _
+  rw [cohomologyEvaluation_apply, unitEquiv_π]
+  exact ((Rep.trivial k G k).groupCohomologyKronecker_π_π n _ c).trans <|
+    Finsupp.sum_congr fun g _ ↦ iCocycles_cocyclesMap_ihomUnitIso_apply n κ g _
 
 /-- The evaluation is bijective when the pairing `Rep.groupCohomologyKronecker` for `A = k` is,
 since the two differ by the isomorphism `N ≅ Homₖ(k, N)` on coefficients. -/
@@ -405,23 +449,16 @@ theorem extToCohomology_extClass_comp_mk₀ (n : ℕ)
     extToCohomology k G N n
         ((TauCeti.kernelSequence_shortExact (groupHomology.π (Rep.trivial k G k) n)).extClass.comp
           (Ext.mk₀ β) (add_zero 1)) = π (Rep.trivial k G N) (n + 1) κ := by
-  let X := groupHomology.inhomogeneousChains (Rep.trivial k G k)
-  let D := (trivialCochainsDualIso k G N).hom
-  -- As in `Rep.extToGroupCohomology_extClass_comp_mk₀`, the cochains are by definition morphisms
-  -- out of `(Fin (n + 1) → G) →₀ k`, and it is enough to compare them on the chains `r [g]`.
-  have hφ : (X.linearYonedaObj k (ModuleCat.of k N)).iCycles (n + 1) (cyclesMap D (n + 1) κ) =
-      X.toBoundaries (n + 1) n ≫ β := by
-    refine (ConcreteCategory.congr_hom (cyclesMap_i D (n + 1)) κ).trans
-      (ModuleCat.hom_ext (Finsupp.lhom_ext fun g (r : k) ↦ ?_))
-    refine (trivialCochainsDualIso_hom_f_single (n + 1) _ g r).trans
-      ((congrArg (r • ·) (hκ g)).trans ?_)
-    have hr : Finsupp.single g r = r • Finsupp.single g (1 : k) := by simp
-    rw [hr]
-    exact ((X.toBoundaries (n + 1) n ≫ β).hom.map_smul r _).symm
-  refine (ModuleCat.mono_iff_injective (homologyMap D (n + 1))).1 inferInstance ?_
-  exact (homologyMap_extToCohomology n _).trans <|
-    (TauCeti.ChainComplex.extToHomology_extClass_comp_mk₀ (n + 1) n β _ hφ).trans
-      (ConcreteCategory.congr_hom (homologyπ_naturality D (n + 1)) κ).symm
+  refine (LinearEquiv.symm_apply_eq _).2 ?_
+  rw [unitEquiv_π]
+  refine (Rep.trivial k G k).extToGroupCohomology_extClass_comp_mk₀ n β _ fun g r ↦ ?_
+  -- both sides are linear in the coefficient `r`
+  refine (iCocycles_cocyclesMap_ihomUnitIso_apply (n + 1) κ g r).trans
+    ((congrArg (r • ·) (hκ g)).trans ?_)
+  have hr : Finsupp.single g r = r • Finsupp.single g (1 : k) := by simp
+  rw [hr]
+  exact (((groupHomology.inhomogeneousChains (Rep.trivial k G k)).toBoundaries (n + 1) n ≫
+    β).hom.map_smul r _).symm
 
 /-- The map `Ext¹(Hₙ(G, k), N) ⟶ Hⁿ⁺¹(G, N)` is injective. -/
 theorem extToCohomology_injective (n : ℕ) : Function.Injective (extToCohomology k G N n) :=
@@ -492,7 +529,9 @@ variable (k G N) in
 `Hⁿ⁺¹(G, N) ≃ₗ[k] Ext¹(Hₙ(G, k), N) × (Hₙ₊₁(G, k) ⟶ N)` whose second component is the evaluation
 (`groupCohomology.universalCoefficientEquiv_apply_snd`) and whose inverse restricts to
 `groupCohomology.extToCohomology` on the first factor
-(`groupCohomology.universalCoefficientEquiv_symm_inl`). It depends on a chosen retraction of the
+(`groupCohomology.universalCoefficientEquiv_symm_inl`) and to
+`groupCohomology.cohomologyEvaluationSection` on the second
+(`groupCohomology.universalCoefficientEquiv_symm_inr`). It depends on a chosen retraction of the
 chains onto the cycles. -/
 def universalCoefficientEquiv (n : ℕ) :
     groupCohomology (Rep.trivial k G N) (n + 1) ≃ₗ[k]
@@ -509,6 +548,16 @@ theorem universalCoefficientEquiv_symm_inl (n : ℕ)
     (universalCoefficientEquiv k G N n).symm (e, 0) = extToCohomology k G N n e :=
   congrArg (unitEquiv k G N (n + 1)).symm
     ((Rep.trivial k G k).groupCohomologyUniversalCoefficientEquiv_symm_inl n e)
+
+/-- The inverse of `groupCohomology.universalCoefficientEquiv` restricts to
+`groupCohomology.cohomologyEvaluationSection` on the second factor. -/
+@[simp]
+theorem universalCoefficientEquiv_symm_inr (n : ℕ)
+    (g : groupHomology (Rep.trivial k G k) (n + 1) ⟶ ModuleCat.of k N) :
+    (universalCoefficientEquiv k G N n).symm (0, g) =
+      cohomologyEvaluationSection k G N (n + 1) g :=
+  congrArg (unitEquiv k G N (n + 1)).symm
+    ((Rep.trivial k G k).groupCohomologyUniversalCoefficientEquiv_symm_inr n g)
 
 /-- The second component of `groupCohomology.universalCoefficientEquiv` is the evaluation. -/
 @[simp]
