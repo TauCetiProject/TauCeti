@@ -23,6 +23,9 @@ and is `p` for `2 ≤ p` (`Real.max_conjExponent_of_le_two`,
 conjugate (`Real.HolderConjugate.div_two_div_sub_two`); this is the pair that pairs a potential
 in `L^{n/2}` with the square of a function in the critical Sobolev space `L^{2n/(n-2)}`.
 
+For `0 < s < 1`, two conjugate exponents can be lowered to exponents `1 < α` and `1 ≤ β` with
+`α⁻¹ + β⁻¹ = 1 + s` (`Real.HolderConjugate.exists_inv_add_inv_eq_one_add`).
+
 In addition, a natural number `n` that has a Hölder conjugate exponent satisfies `2 ≤ n`, since
 Hölder conjugate exponents are greater than one (`Real.HolderConjugate.two_le_of_natCast`,
 `NNReal.HolderConjugate.two_le_of_natCast`). This is how the dimension bound `2 ≤ n` is read off
@@ -86,6 +89,20 @@ theorem Real.conjExponent_sub_one {p : ℝ} (hp : 1 < p) :
 theorem Real.HolderConjugate.div_two_div_sub_two {n : ℝ} (hn : 2 < n) :
     (n / 2).HolderConjugate (n / (n - 2)) :=
   (Real.holderConjugate_iff_eq_conjExponent (by linarith)).2 (by field_simp)
+
+/-- For real Hölder conjugate exponents `p` and `q` and `0 < s < 1` there are `1 < α < p` and
+`1 ≤ β < q` with `α⁻¹ + β⁻¹ = 1 + s`. -/
+theorem Real.HolderConjugate.exists_inv_add_inv_eq_one_add {p q s : ℝ} (h : p.HolderConjugate q)
+    (hs₀ : 0 < s) (hs₁ : s < 1) :
+    ∃ α β : ℝ, 1 < α ∧ α < p ∧ 1 ≤ β ∧ β < q ∧ α⁻¹ + β⁻¹ = 1 + s := by
+  have hpq := h.inv_add_inv_eq_one
+  have hp : 0 < p⁻¹ := inv_pos.2 h.pos
+  obtain ⟨a, ha, ha'⟩ := exists_between (show max p⁻¹ s < min 1 (p⁻¹ + s) from
+    max_lt (lt_min (inv_lt_one_of_one_lt₀ h.lt) (by linarith)) (lt_min hs₁ (by linarith)))
+  simp only [max_lt_iff, lt_min_iff] at ha ha'
+  exact ⟨a⁻¹, (1 + s - a)⁻¹, (one_lt_inv₀ (hs₀.trans ha.2)).2 ha'.1,
+    inv_lt_of_inv_lt₀ h.pos ha.1, (one_le_inv₀ (by linarith)).2 (by linarith),
+    inv_lt_of_inv_lt₀ h.symm.pos (by linarith), by simp⟩
 
 /-- For `1 < p < ∞` in `ℝ≥0∞`, at least one of `p.toReal` and `p.toReal / (p.toReal - 1)` is at
 least `2`. -/

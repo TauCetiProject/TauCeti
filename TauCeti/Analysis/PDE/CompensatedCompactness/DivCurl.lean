@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.Gradient.Affine
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.CriticalSobolev
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -27,9 +28,9 @@ and the lemma itself for `C¹` potentials, in terms of the smooth maximal functi
 * `TauCeti.IsSolenoidalOn.smoothMaximalFunction_inner_gradient_le`: for `V` solenoidal, `π` of
   class `C¹` and `1 < α`, `1 ≤ β` with `α⁻¹ + β⁻¹ = 1 + n⁻¹`, the pointwise bound by
   Hardy–Littlewood maximal functions, for an additive Haar measure.
-* `TauCeti.exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le`: the div–curl lemma for
-  `C¹` potentials in dimension `n ≥ 2`, for conjugate exponents `p, q ≠ ∞` and an additive Haar
-  measure.
+* `MeasureTheory.Measure.exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le`: the
+  div–curl lemma for `C¹` potentials in dimension `n ≥ 2`, for conjugate exponents `p, q ≠ ∞` and an
+  additive Haar measure.
 -/
 
 public section
@@ -169,36 +170,23 @@ theorem IsSolenoidalOn.smoothMaximalFunction_inner_gradient_le [μ.IsAddHaarMeas
     M x ht]
   ring
 
-/-- For `n ≥ 2` and real conjugate exponents `p` and `q` there are `1 < α < p` and `1 ≤ β < q` with
-`α⁻¹ + β⁻¹ = 1 + n⁻¹`. -/
-private theorem exists_inv_add_inv_eq_one_add_inv {n : ℕ} (hn : 2 ≤ n) {p q : ℝ}
-    (h : p.HolderConjugate q) :
-    ∃ α β : ℝ, 1 < α ∧ α < p ∧ 1 ≤ β ∧ β < q ∧ α⁻¹ + β⁻¹ = 1 + (n : ℝ)⁻¹ := by
-  have hn0 : (0 : ℝ) < (n : ℝ)⁻¹ := by positivity
-  have hn1 : (n : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by exact_mod_cast hn)
-  obtain ⟨a, ha, ha'⟩ := exists_between (show max p⁻¹ (n : ℝ)⁻¹ < min 1 (p⁻¹ + (n : ℝ)⁻¹) by
-    simp [hn0, hn1, h.pos, inv_lt_one_of_one_lt₀ h.lt])
-  simp only [max_lt_iff, lt_min_iff] at ha ha'
-  have hpq := h.inv_add_inv_eq_one
-  exact ⟨a⁻¹, (1 + (n : ℝ)⁻¹ - a)⁻¹, (one_lt_inv₀ (hn0.trans ha.2)).2 ha'.1,
-    inv_lt_of_inv_lt₀ h.pos ha.1, (one_le_inv₀ (by linarith)).2 (by linarith),
-    inv_lt_of_inv_lt₀ h.symm.pos (by linarith), by simp⟩
-
 /-- **The div–curl lemma of Coifman, Lions, Meyer and Semmes** for `C¹` potentials, in terms of the
 smooth maximal function. For an additive Haar measure on a finite-dimensional real inner product
 space of dimension `n ≥ 2` with its Borel `σ`-algebra, and for conjugate exponents `p, q ≠ ∞`, there
 is a constant `C` such that, for every solenoidal field `V`, every `C¹` potential `π` and every `C¹`
 function `φ` with support in the open unit ball and `‖∇ φ‖ ≤ M`,
 `∫ M_φ(⟪V, ∇ π⟫) ≤ C * M * ‖V‖_p * ‖∇ π‖_q`. -/
-theorem exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le (μ : Measure E)
-    [μ.IsAddHaarMeasure] (hn : 2 ≤ finrank ℝ E) {p q : ℝ≥0∞} [p.HolderConjugate q] (hp : p ≠ ∞)
-    (hq : q ≠ ∞) :
+theorem _root_.MeasureTheory.Measure.exists_forall_lintegral_smoothMaximalFunction_inner_gradient_le
+    (μ : Measure E) [μ.IsAddHaarMeasure] (hn : 2 ≤ finrank ℝ E) {p q : ℝ≥0∞}
+    [p.HolderConjugate q] (hp : p ≠ ∞) (hq : q ≠ ∞) :
     ∃ C : ℝ≥0, ∀ ⦃V : E → E⦄ ⦃π φ : E → ℝ⦄ ⦃M : ℝ⦄, IsSolenoidalOn μ ⊤ V → ContDiff ℝ 1 π →
       ContDiff ℝ 1 φ → tsupport φ ⊆ ball 0 1 → (∀ y, ‖∇ φ y‖ ≤ M) →
         ∫⁻ x, smoothMaximalFunction μ φ (fun y ↦ ⟪V y, ∇ π y⟫) x ∂μ ≤
           C * ENNReal.ofReal M * eLpNorm V p μ * eLpNorm (∇ π) q μ := by
   have hpq := ENNReal.HolderConjugate.toReal_of_ne_top hp hq
-  obtain ⟨α, β, hα, hαp, hβ, hβq, hexp⟩ := exists_inv_add_inv_eq_one_add_inv hn hpq
+  obtain ⟨α, β, hα, hαp, hβ, hβq, hexp⟩ := hpq.exists_inv_add_inv_eq_one_add
+    (inv_pos.2 (Nat.cast_pos.2 (Nat.zero_lt_two.trans_le hn)))
+    (inv_lt_one_of_one_lt₀ (Nat.one_lt_cast.2 hn))
   set K : ℝ := 2 ^ (finrank ℝ E + 5) * α.conjExponent * μ.real (ball (0 : E) 1)
   set Cα := maximalFunctionConst (finrank ℝ E) (p.toReal / α) ^ (1 / p.toReal)
   set Cβ := maximalFunctionConst (finrank ℝ E) (q.toReal / β) ^ (1 / q.toReal)
