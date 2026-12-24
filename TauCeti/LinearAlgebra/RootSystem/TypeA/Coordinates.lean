@@ -93,6 +93,7 @@ variable [Finite ι] [P.IsCrystallographic] [P.IsReduced] [IsDomain R] [CharZero
 
 /-- The positive root labelled by the interval `(a, c)` has the classical coordinates
 `e_a - e_c`. -/
+@[simp]
 theorem coe_typeAWeightEquiv_root_typeAPosRootEquiv (p : PositiveInterval (m + 1)) :
     (b.typeAWeightEquiv e (P.root (typeAPosRootEquiv he p)) : Fin (m + 1) → R) =
       Pi.single p.val.1 1 - Pi.single p.val.2 1 := by

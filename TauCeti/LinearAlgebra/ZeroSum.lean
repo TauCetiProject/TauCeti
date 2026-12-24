@@ -83,23 +83,6 @@ theorem sum_ite_zeroSumSimpleRoot {a c : Fin (n + 1)} (hac : a ≤ c) :
       split_ifs <;> first | omega | simp
     _ = _ := by rw [hprefix, hprefix]; abel
 
-/-- The short axis of the even type-A reversal is the difference of the coordinate vectors
-at opposite letters, numbered from the outside toward the middle. -/
-def zeroSumFoldAxis (i : Fin n) : Fin (2 * n + 1) → R :=
-  Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)) 1 -
-    Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)).rev 1
-
-/-- The short axis is the difference of opposite coordinate vectors. -/
-theorem zeroSumFoldAxis_eq (i : Fin n) :
-    zeroSumFoldAxis (R := R) n i = Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)) 1 -
-      Pi.single (i.castLE (by omega : n ≤ 2 * n + 1)).rev 1 := (rfl)
-
-/-- Every short fold axis has coordinate sum zero. -/
-theorem zeroSumFoldAxis_mem_singleParityCheckCode (i : Fin n) :
-    zeroSumFoldAxis (R := R) n i ∈ singleParityCheckCode R (Fin (2 * n + 1)) := by
-  rw [zeroSumFoldAxis_eq]
-  exact single_sub_single_mem_singleParityCheckCode _ _
-
 /-! ## Partial sums and the expansion in the simple roots -/
 
 /-- The partial sum through coordinate `k < n` of a combination of consecutive differences
