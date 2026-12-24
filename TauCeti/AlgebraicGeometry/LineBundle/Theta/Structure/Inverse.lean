@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Structure
-import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.TranslationLift
+import TauCeti.Algebra.Group.AddChar.Basic
 
 /-!
 # Lifts of opposite translations of a theta structure
@@ -79,7 +79,7 @@ theorem apply_apply_eq_smul (h : IsThetaStructure Lg z L X c) {s : H}
   -- the scalar of `Φ ∘ Φ'` on `X t` is `c (-s) t * c s (-s + t) = c s (-t) * κ * c s t = κ`
   have hκ (t : H) : c (-s) t * c s (-s + t) = κ := by
     rw [h.apply_neg_left_eq_apply_neg_right, AddChar.map_add_eq_mul, mul_left_comm,
-      ← AddChar.map_add_eq_mul (c s) (-t) t, neg_add_cancel, AddChar.map_zero_eq_one, mul_one]
+      AddChar.map_neg_mul_map, mul_one]
   have hX (t : H) : Φ (Φ' (X t)) = κ • X t := by
     rw [hΦ'X, map_smul, hΦX, smul_smul, add_neg_cancel_left, hκ]
   have hwκ : L.obj.globalSectionsSmul (w : Γ(G.left, ⊤)) =
@@ -106,7 +106,6 @@ theorem exists_smul_apply_apply_eq (h : IsThetaStructure Lg z L X c) {s : H}
     (hΦ'X : ∀ t, Φ' (X t) = c (-s) t • X (-s + t)) :
     ∃ u : R, ∀ σ, u • Φ (Φ' σ) = σ :=
   ⟨c s s, fun σ ↦ by
-    rw [h.apply_apply_eq_smul hΦ hΦX hΦ' hΦ'X, smul_smul, ← AddChar.map_add_eq_mul,
-      add_neg_cancel, AddChar.map_zero_eq_one, one_smul]⟩
+    rw [h.apply_apply_eq_smul hΦ hΦX hΦ' hΦ'X, smul_smul, AddChar.map_mul_map_neg, one_smul]⟩
 
 end TauCeti.AlgebraicGeometry.IsThetaStructure

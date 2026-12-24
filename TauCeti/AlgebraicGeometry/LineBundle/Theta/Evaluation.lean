@@ -193,19 +193,20 @@ theorem exists_thetaEval_apply_eq_mul {g : X' ⟶ X} {M' : X'.Modules} {Λ : Γ(
 /-- **Theta evaluation along pulled-back theta coordinates.** If `f` maps the points `φ' w` to
 `φ (A w)` and `Λ'` lifts `f`, then along the pulled-back theta coordinates
 (`pullback_of_isSectionLift`) the theta evaluation of `Λ' t` at `w` is that of `t` at `A w`, when
-the coordinates `θ` have no common zero. -/
+the coordinates `θ (A w)` are not all zero. -/
 theorem thetaEval_pullback_of_isSectionLift {f : X' ⟶ X} {M' : X'.Modules}
     {Λ' : Γ(M, ⊤) → Γ(M', ⊤)} {φ' : V' → (Spec (.of ℂ) ⟶ X')}
     (h : HasThetaCoordinates M s φ D θ) (hΛ' : f.IsSectionLift M M' Λ') (A : V' →L[ℂ] V)
-    (hA : Set.MapsTo A L' L) (hf : ∀ w, φ' w ≫ f = φ (A w)) (hθ : ∀ z, ∃ i, θ z i ≠ 0)
-    (t : Γ(M, ⊤)) (w : V') :
+    (hA : Set.MapsTo A L' L) (hf : ∀ w, φ' w ≫ f = φ (A w)) (t : Γ(M, ⊤)) (w : V')
+    (hθ : ∃ i, θ (A w) i ≠ 0) :
     (h.pullback_of_isSectionLift hΛ' A hA hf).thetaEval (Λ' t) w = h.thetaEval t (A w) := by
   have h' := h.pullback_of_isSectionLift hΛ' A hA hf
   obtain ⟨κ, -, hκ⟩ := exists_thetaEval_apply_eq_mul hΛ' h h' (⇑A) hf
-  obtain ⟨i, hi⟩ := hθ (A w)
+  obtain ⟨i, hi⟩ := hθ
   have h1 := hκ (s i) w
-  rw [show h'.thetaEval (Λ' (s i)) w = θ (A w) i from h'.thetaEval_section i w,
-    h.thetaEval_section] at h1
+  have hsi : h'.thetaEval (Λ' (s i)) w = θ (A w) i := by
+    simpa only [Function.comp_apply] using h'.thetaEval_section i w
+  rw [hsi, h.thetaEval_section] at h1
   rw [hκ, (mul_eq_right₀ hi).1 h1.symm, one_mul]
 
 section Invertible

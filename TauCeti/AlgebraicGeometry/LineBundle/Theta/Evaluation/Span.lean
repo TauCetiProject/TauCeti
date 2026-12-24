@@ -17,15 +17,16 @@ with dense image. Let `θ` be theta coordinates of positive type `D` along `φ` 
 a line bundle `M` without common zero, and suppose that for every `a` in the dual lattice `L^⊥` an
 endomorphism `g a` of `X` over `O` moves `φ z` to `φ (z + a)`, with a lift `Λ a` to the sections of
 `M` under which the `O`-span of the `s i` is stable. Suppose moreover that some `N` invertible in
-`O` has `N • L^⊥ ⊆ L`, and that each `Λ a ∘ Λ (-a)` is a scalar multiple of the identity. If the
-special fibre of `X` is not empty, the `s i` span all global sections of `M` over `O`. The
-hypothesis on the special fibre is stated as "an element of `O` invertible on all of `X` is a
-unit"; it holds when `X` surjects onto `Spec O`
+`O` has `N • L^⊥ ⊆ L`, that each `Λ a ∘ Λ (-a)` is a scalar multiple of the identity, and that
+every element of `O` invertible on all of `X` is a unit. Then the `s i` span all global sections of
+`M` over `O`. A nonempty special fibre of `X` is sufficient for the last hypothesis, and so is a
+surjection of `X` onto `Spec O`
 (`AlgebraicGeometry.Scheme.Modules.isUnit_of_basicOpen_baseRingToGlobalSections_eq_top`).
 
 The proof applies Schur orthogonality over `O`
 (`TauCeti.AlgebraicGeometry.HasThetaCoordinates.exists_ne_zero_forall_exists_mem_thetaEval_eq_iff`)
-to the theta evaluation `f` of a section `t`: it gives `γ ≠ 0` such that the `O`-modules of
+to the theta evaluation `f` of a section `t`, when `f ≠ 0` (for `f = 0`, `t = 0` lies in the
+span): it gives `γ ≠ 0` such that the `O`-modules of
 sections stable under the lifts that contain the `s i` are those that contain a section with
 theta evaluation `γ • f`. The span of the `s i` therefore contains `w` with theta evaluation
 `γ • f`, so `w = γ • t` when `γ ∈ O`. If `γ⁻¹ ∈ O`, then `t = γ⁻¹ • w` lies in the span. Otherwise
@@ -33,12 +34,13 @@ theta evaluation `γ • f`. The span of the `s i` therefore contains `w` with t
 invertible form a module stable under the lifts that contains `γ • t`, hence sections with the
 theta evaluations of the `s i`; so this locus contains the nonvanishing loci of the `s i`
 (`TauCeti.AlgebraicGeometry.HasThetaCoordinates.iSup_nonvanishingLocus_le_of_forall_mem`), which
-cover `X`, and misses the special fibre: a contradiction.
+cover `X`, although `γ` is not a unit of `O`: a contradiction with the hypothesis.
 
 More generally, for a lift `Λ'` of a surjective morphism `f : X' ⟶ X` over `O` from `M` to a line
 bundle `M'`, a section `ω` of `M'` that behaves like the image of a section with theta evaluation
 `F`, for a theta function `F` of type `D`, is the image under `Λ'` of a section in the span of the
-`s i`; the argument is the same, with the nonvanishing locus of `Λ' w` pulled back along `f`. This
+`s i`; the argument is the same, using that the nonvanishing locus of `Λ' w` is the preimage
+along `f` of the nonvanishing locus of `w`. This
 is the form used for the pull-back along multiplication by an integer on an abelian scheme.
 
 ## Main results
@@ -78,14 +80,14 @@ variable {O : Type} [CommRing O] [IsDomain O] [ValuationRing O] [Algebra O ℂ] 
 /-- **Sections given by theta functions come from the span of the coordinates.** In the setting of
 `exists_ne_zero_forall_exists_mem_thetaEval_eq_iff`, suppose that the points `φ z` are dense, the `s
 i` have no common zero, the `g a` are morphisms over `O` under which the `O`-span of the `s i` is
-stable through the lifts `Λ a`, and no nonunit of `O` is invertible on all of `X` (the special fibre
-is not empty). Let `Λ'` be a lift of a surjective morphism `f : X' ⟶ X` over `O` from `M` to a line
-bundle `M'`, `F` a theta function of type `D` and `ω` a section of `M'` such that `Λ' t = r • ω`
-whenever `t` has theta evaluation `r • F`. Then `ω` is the image under `Λ'` of a section in the
-`O`-span of the `s i`. -/
+stable through the lifts `Λ a`, and no nonunit of `O` is invertible on all of `X` (a nonempty
+special fibre is sufficient for this). Let `Λ'` be a lift of a surjective morphism `f : X' ⟶ X`
+over `O` from `M` to a line bundle `M'`, `F` a theta function of type `D` and `ω` a section of
+`M'` such that `Λ' t = r • ω` whenever `t` has theta evaluation `r • F`. Then `ω` is the image
+under `Λ'` of a section in the `O`-span of the `s i`. -/
 theorem exists_mem_span_apply_eq (hφ : ∀ z, IsAnalyticFamilyAt φ z)
     (hL : ∀ (l : L) (z : V), φ (z + l) = φ z)
-    (h : HasThetaCoordinates M s (fun z ↦ (φ z).val) D θ) (hθ : ∀ z, ∃ i, θ z i ≠ 0)
+    (h : HasThetaCoordinates M s (fun z ↦ (φ z).val) D θ)
     (hd : Dense (Set.range fun z ↦ (φ z).val (IsLocalRing.closedPoint ℂ)))
     (hD : D.IsPositive) {N : ℕ} (hN : IsUnit (N : O))
     (hNL : ∀ a ∈ D.riemannForm.dualSubmodule L, N • a ∈ L)
@@ -112,8 +114,8 @@ theorem exists_mem_span_apply_eq (hφ : ∀ z, IsAnalyticFamilyAt φ z)
   by_cases hF0 : F = 0
   · refine ⟨0, zero_mem _, (hω 0 1 (funext fun z ↦ ?_)).trans (one_smul _ _)⟩
     simp [hF0]
-  obtain ⟨γ, hγ, hM⟩ := exists_ne_zero_forall_exists_mem_thetaEval_eq_iff hφ hL h hθ hD hN hNL
-    hΛ hg hu (f := fun _ : Unit ↦ F) (fun _ ↦ hF) ⟨(), hF0⟩
+  obtain ⟨γ, hγ, hM⟩ := exists_ne_zero_forall_exists_mem_thetaEval_eq_iff hφ hL h
+    (h.exists_ne_zero hs) hD hN hNL hΛ hg hu (f := fun _ : Unit ↦ F) (fun _ ↦ hF) ⟨(), hF0⟩
   obtain ⟨w, hwP, hw⟩ := (hM _ hP).1 hcoord ()
   -- `γ⁻¹` lies in `O`: otherwise `γ` is a nonunit `β` of `O`, `Λ' w = β • ω`, and `w` vanishes
   -- where `β` does
@@ -146,14 +148,14 @@ theorem exists_mem_span_apply_eq (hφ : ∀ z, IsAnalyticFamilyAt φ z)
         (fun P hP hwP ↦ (hM P hP).2 fun _ ↦ ⟨w, hwP (), hw⟩) (fun _ ↦ hwβ) hgβ
     · exact h'
   refine ⟨β • w, Submodule.smul_mem _ β hwP, (hω (β • w) 1 ?_).trans (one_smul _ _)⟩
-  rw [hsmul, hw, hβ, smul_smul, inv_mul_cancel₀ hγ, map_one, one_smul]
+  rw [hsmul, hw, hβ, inv_smul_smul₀ hγ, map_one, one_smul]
 
 /-- **The coordinates span the sections over a valuative arc.** In the setting of
 `exists_mem_span_apply_eq`, with `X` reduced, the `s i` span the global sections of `M` over
 `O`. -/
 theorem span_range_eq_top [IsReduced X] (hφ : ∀ z, IsAnalyticFamilyAt φ z)
     (hL : ∀ (l : L) (z : V), φ (z + l) = φ z)
-    (h : HasThetaCoordinates M s (fun z ↦ (φ z).val) D θ) (hθ : ∀ z, ∃ i, θ z i ≠ 0)
+    (h : HasThetaCoordinates M s (fun z ↦ (φ z).val) D θ)
     (hd : Dense (Set.range fun z ↦ (φ z).val (IsLocalRing.closedPoint ℂ)))
     (hD : D.IsPositive) {N : ℕ} (hN : IsUnit (N : O))
     (hNL : ∀ a ∈ D.riemannForm.dualSubmodule L, N • a ∈ L)
@@ -169,9 +171,9 @@ theorem span_range_eq_top [IsReduced X] (hφ : ∀ z, IsAnalyticFamilyAt φ z)
     Submodule.span O (Set.range s) = ⊤ := by
   have hφ' (z : V) : (φ z).val ≫ X ↘ Spec (.of O) = Spec.algebraMap O ℂ := (φ z).property
   refine Submodule.eq_top_iff'.2 fun t ↦ ?_
-  obtain ⟨t', ht', rfl⟩ := exists_mem_span_apply_eq hφ hL h hθ hd hD hN hNL hΛ hg hu hgO hP hs hX
+  obtain ⟨t', ht', rfl⟩ := exists_mem_span_apply_eq hφ hL h hd hD hN hNL hΛ hg hu hgO hP hs hX
     (f := 𝟙 X) (Scheme.Hom.isSectionLift_id M) (thetaEval_mem_thetaSpace_of_isAnalyticFamilyAt
-      hφ hL h hθ t) (ω := t) fun t' r ht' ↦ h.thetaEval_injective hd <|
+      hφ hL h (h.exists_ne_zero hs) t) (ω := t) fun t' r ht' ↦ h.thetaEval_injective hd <|
         ht'.trans (funext fun z ↦ h.thetaEval_base_smul (hφ' z) r t).symm
   exact ht'
 
