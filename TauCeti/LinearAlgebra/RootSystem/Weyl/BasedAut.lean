@@ -37,6 +37,11 @@ crystallographic pairings over a characteristic-zero domain, as the stabilizer o
 positive roots. Over a linearly ordered coefficient ring it is also the stabilizer of the open
 dominant chamber.
 
+Each automorphism `g` thus agrees with exactly one based automorphism up to the Weyl group, and
+sending `g` to it is a homomorphism `RootPairing.Base.basedPart : P.Aut →* b.basedAut`. This is how
+a Galois action on the root datum of a maximal torus, which need not preserve any base, gives an
+action on the based root datum.
+
 For a root system (roots and coroots both spanning), every permutation of the simple roots
 preserving the Cartan matrix extends uniquely to a based automorphism
 (`RootPairing.Base.existsUnique_basedAut_of_cartanMatrix`).
@@ -49,6 +54,7 @@ preserving the Cartan matrix extends uniquely to a based automorphism
   conjugation, `δ • w = δ w δ⁻¹` (`RootPairing.Base.coe_conjWeylGroup_apply`).
 * `RootPairing.Base.semidirectProductMulEquiv`: the multiplicative equivalence
   `W ⋊ Aut(P, b) ≃* Aut(P)`, sending `(w, δ)` to `w δ`.
+* `RootPairing.Base.basedPart`: the based automorphism equal to a given one up to the Weyl group.
 
 ## Main results
 
@@ -70,6 +76,10 @@ preserving the Cartan matrix extends uniquely to a based automorphism
 * `RootPairing.Base.semidirectProductMulEquiv_symm_mul` and
   `RootPairing.Base.coe_semidirectProductMulEquiv_symm_right`: the factors of `w δ` are `w` and
   `δ`, and the based factor of `g` is `w⁻¹ g` for its Weyl factor `w`.
+* `RootPairing.Base.exists_weylGroup_mul_eq_basedPart`: the based part of `g` is `w g` for some
+  Weyl-group element `w`.
+* `RootPairing.Base.basedPart_eq_iff`: it is the only based automorphism of that form.
+* `RootPairing.Base.ker_basedPart`: the automorphisms with trivial based part are the Weyl group.
 * `RootPairing.Base.root_indexEquiv_semidirectProductMulEquiv` and
   `RootPairing.Base.coroot'_indexEquiv_semidirectProductMulEquiv`: the roots and coroots are
   transported by the based factor and then by the Weyl factor.
@@ -278,6 +288,43 @@ theorem coe_semidirectProductMulEquiv_symm_right (b : P.Base) (g : P.Aut) :
     ((b.semidirectProductMulEquiv.symm g).right : P.Aut) =
       ((b.semidirectProductMulEquiv.symm g).left : P.Aut)⁻¹ * g :=
   eq_inv_mul_of_mul_eq (semidirectProductMulEquiv_symm_left_mul_right b g)
+
+/-- **The based part** of an automorphism: the based automorphism which agrees with it up to the
+Weyl group. -/
+noncomputable def basedPart (b : P.Base) : P.Aut →* b.basedAut :=
+  SemidirectProduct.rightHom.comp b.semidirectProductMulEquiv.symm.toMonoidHom
+
+/-- The based part of `g` is `w g` for some element `w` of the Weyl group. -/
+theorem exists_weylGroup_mul_eq_basedPart (b : P.Base) (g : P.Aut) :
+    ∃ w ∈ P.weylGroup, w * g = b.basedPart g :=
+  ⟨_, P.weylGroup.inv_mem (b.semidirectProductMulEquiv.symm g).left.property,
+    (b.coe_semidirectProductMulEquiv_symm_right g).symm⟩
+
+/-- **The based part of `g` is the only based automorphism of the form `w g`** with `w` in the Weyl
+group. -/
+theorem basedPart_eq_iff (b : P.Base) {g : P.Aut} {δ : b.basedAut} :
+    b.basedPart g = δ ↔ ∃ w ∈ P.weylGroup, w * g = δ := by
+  refine ⟨fun h ↦ h ▸ b.exists_weylGroup_mul_eq_basedPart g, fun ⟨w, hw, h⟩ ↦ ?_⟩
+  have hg : g = ((⟨w, hw⟩⁻¹ : P.weylGroup) : P.Aut) * δ := by
+    rw [← h, Subgroup.coe_inv, inv_mul_cancel_left]
+  rw [hg]
+  exact congrArg SemidirectProduct.right (semidirectProductMulEquiv_symm_mul _ δ)
+
+/-- A based automorphism is its own based part. -/
+@[simp]
+theorem basedPart_coe (b : P.Base) (δ : b.basedAut) : b.basedPart δ = δ :=
+  b.basedPart_eq_iff.mpr ⟨1, one_mem _, one_mul _⟩
+
+/-- An automorphism has trivial based part exactly when it lies in the Weyl group. -/
+@[simp]
+theorem ker_basedPart (b : P.Base) : b.basedPart.ker = P.weylGroup := by
+  ext g
+  rw [MonoidHom.mem_ker, basedPart_eq_iff]
+  constructor
+  · rintro ⟨w, hw, h⟩
+    rw [Subgroup.coe_one] at h
+    exact eq_inv_of_mul_eq_one_right h ▸ P.weylGroup.inv_mem hw
+  · exact fun hg ↦ ⟨g⁻¹, P.weylGroup.inv_mem hg, by rw [inv_mul_cancel, Subgroup.coe_one]⟩
 
 /-- **Roots are transported by the based factor, then by the Weyl factor.** -/
 theorem root_indexEquiv_semidirectProductMulEquiv (b : P.Base) (x) (i : ι) :
