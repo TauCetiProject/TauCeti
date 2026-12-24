@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.DiscriminantAnalysis.BayesRule
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.NormNum
 
 /-!
@@ -38,34 +39,31 @@ namespace TauCeti.Examples.DiscriminantAnalysis
 
 /-! ### Linear discriminant analysis in the plane -/
 
-/-- The mean `(2, 0)` of the class `true` in the plane. -/
-def planeMean : EuclideanSpace ℝ (Fin 2) := !₂[2, 0]
-
 /-- Two Gaussian classes in the plane with identity covariance, the class `false` centred at the
 origin and the class `true` at `(2, 0)`, each with prior `1/2`. -/
 abbrev planeModel : Measure (EuclideanSpace ℝ (Fin 2) × Bool) :=
-  classModel unitInterval.half fun b ↦ multivariateGaussian (cond b planeMean 0) 1
+  classModel unitInterval.half fun b ↦ multivariateGaussian (cond b !₂[2, 0] 0) 1
 
 /-- The weight vector `S⁻¹ (μ₁ - μ₀)` of the plane model is `(2, 0)`. -/
 theorem planeModel_weight :
-    (1 : Matrix (Fin 2) (Fin 2) ℝ)⁻¹.toEuclideanLin (planeMean - 0) = !₂[2, 0] := by
-  simp [planeMean]
+    (1 : Matrix (Fin 2) (Fin 2) ℝ)⁻¹.toEuclideanLin (!₂[2, 0] - 0) = !₂[2, 0] := by
+  simp
 
 /-- The offset `log (p / (1 - p)) - (⟪μ₁, S⁻¹ μ₁⟫ - ⟪μ₀, S⁻¹ μ₀⟫) / 2` of the plane model
 is `-2`. -/
 theorem planeModel_offset :
     log ((unitInterval.half : ℝ) / (1 - unitInterval.half)) -
-      (⟪planeMean, (1 : Matrix (Fin 2) (Fin 2) ℝ)⁻¹.toEuclideanLin planeMean⟫ -
+      (⟪!₂[2, 0], (1 : Matrix (Fin 2) (Fin 2) ℝ)⁻¹.toEuclideanLin !₂[2, 0]⟫ -
         ⟪(0 : EuclideanSpace ℝ (Fin 2)), (1 : Matrix (Fin 2) (Fin 2) ℝ)⁻¹.toEuclideanLin 0⟫) / 2 =
       -2 := by
-  simp [planeMean, unitInterval.coe_half, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  simp [unitInterval.coe_half, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
   norm_num
 
 /-- The posterior probability of `true` in the plane model is `σ (2 x₀ - 2)`. -/
 theorem isRegressionFunction_planeModel :
     IsRegressionFunction planeModel fun x ↦ sigmoid (2 * x 0 - 2) := by
   convert isRegressionFunction_sigmoid_linear unitInterval.half
-    (by norm_num [unitInterval.coe_half]) (by norm_num [unitInterval.coe_half]) 0 planeMean
+    (by norm_num [unitInterval.coe_half]) (by norm_num [unitInterval.coe_half]) 0 !₂[2, 0]
     Matrix.PosDef.one using 2 with x
   rw [planeModel_offset, planeModel_weight]
   simp [PiLp.inner_apply, Fin.sum_univ_two, mul_comm, sub_eq_add_neg]
@@ -104,11 +102,8 @@ abbrev lineModel : Measure (EuclideanSpace ℝ (Fin 1) × Bool) :=
 the determinants: without it the posterior at `0` would be `1/2`. -/
 theorem qdaScore_lineModel (x : EuclideanSpace ℝ (Fin 1)) :
     qdaScore unitInterval.half 0 0 1 4 x = -log 2 + 3 * x 0 ^ 2 / 8 := by
-  have h4 : log (4 : ℝ) = 2 * log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
-    norm_num
   simp [qdaScore_def, PiLp.inner_apply, Matrix.ofNat_apply, Matrix.mulVec_diagonal,
-    unitInterval.coe_half, EuclideanSpace.real_norm_sq_eq, h4]
+    unitInterval.coe_half, EuclideanSpace.real_norm_sq_eq, log_four_eq]
   norm_num
   ring
 

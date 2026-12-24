@@ -9,16 +9,13 @@ public import TauCeti.Statistics.DiscriminantAnalysis.Gaussian
 public import TauCeti.Statistics.Learning.Risk.BayesClassifier
 
 /-!
-# Bayes rules of logistic posteriors
+# Bayes rules of Gaussian discriminant analysis
 
 If the posterior probability of the label `true` is the sigmoid `σ (s x)` of a real score `s`,
-its plug-in rule `bayesClassifier` thresholds `σ (s x)` at one half, that is, it predicts `true`
-exactly where `0 ≤ s x` (`bayesClassifier_sigmoid`). By the Bayes classifier theorem
-`classificationError_bayesClassifier_le` this sign rule has the least classification error
-among all classifiers (`classificationError_decide_le_of_isRegressionFunction_sigmoid`).
-
-Applied to the Gaussian posteriors of discriminant analysis this describes the optimal
-classifiers of the two Gaussian models:
+the sign rule predicting `true` exactly where `0 ≤ s x` has the least classification error
+among all classifiers (`classificationError_decide_le_of_isRegressionFunction_sigmoid` in
+`TauCeti.Statistics.Learning.Risk.BayesClassifier`). Applied to the Gaussian posteriors of
+discriminant analysis this describes the optimal classifiers of the two Gaussian models:
 
 * for two nondegenerate Gaussian classes, the rule predicting `true` where the quadratic
   discriminant score `qdaScore` is nonnegative is optimal
@@ -44,30 +41,6 @@ open MeasureTheory ProbabilityTheory Real TauCeti.Probability
 open scoped RealInnerProductSpace
 
 namespace TauCeti.Statistics.DiscriminantAnalysis
-
-section Logistic
-
-variable {X : Type*}
-
-/-- The plug-in rule of a logistic posterior `σ (s x)` predicts `true` exactly where the score
-`s x` is nonnegative. -/
-theorem bayesClassifier_sigmoid (s : X → ℝ) :
-    bayesClassifier (fun x ↦ sigmoid (s x)) = fun x ↦ decide (0 ≤ s x) := by
-  funext x
-  rw [Bool.eq_iff_iff, bayesClassifier_eq_true_iff, decide_eq_true_iff, one_div, ← sigmoid_zero,
-    sigmoid_le_iff]
-
-variable [MeasurableSpace X] {P : Measure (X × Bool)} [IsFiniteMeasure P] {s : X → ℝ}
-
-/-- **The Bayes rule of a logistic posterior.** If `σ (s x)` is a posterior probability of
-`true`, then predicting `true` exactly where `0 ≤ s x` has classification error at most that of
-any classifier. -/
-theorem classificationError_decide_le_of_isRegressionFunction_sigmoid
-    (hs : IsRegressionFunction P fun x ↦ sigmoid (s x)) (g : X → Bool) :
-    classificationError P (fun x ↦ decide (0 ≤ s x)) ≤ classificationError P g := by
-  simpa only [bayesClassifier_sigmoid] using classificationError_bayesClassifier_le hs g
-
-end Logistic
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
