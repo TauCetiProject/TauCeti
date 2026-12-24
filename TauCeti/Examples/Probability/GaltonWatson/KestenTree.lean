@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Poisson.SizeBias
 public import TauCeti.Probability.GaltonWatson.KestenTree
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.Probability.ProductMeasure
 
 /-!
 # Examples: Kesten's tree
@@ -21,10 +22,14 @@ Worked values for the law `MeasureTheory.Measure.kestenLaw ν` of Kesten's tree.
 * The supercritical law `ν = ½ δ₁ + ½ δ₂`, of mean `3/2`: the root has one child with probability
   `1/3`, and not `1/2` as in the BGW tree. This tree never dies out, so conditioning it to survive
   does not give Kesten's tree.
-* Poisson offspring of mean `r > 0`: the root has one plus a Poisson number of children.
+* For `ν = ½ δ₀ + ½ δ₂` again, the spine leaves the root through its first child and the other child
+  is a leaf with probability `¼`.
+* Poisson offspring of mean `r > 0`: the root has one plus a Poisson number of children, and so do
+  all the vertices of the spine, independently.
 * Geometric offspring with parameter `p ∈ (0, 1)`: the numbers of children of a spine vertex to the
   left and to the right of the spine are independent and geometric with parameter `p`. For the
-  critical parameter `p = ½` this is Janson's Example 9.1.
+  critical parameter `p = ½` this is Janson's Example 9.1. These pairs are independent along the
+  spine.
 
 ## References
 
@@ -82,6 +87,21 @@ example :
     generationSize_eq_zero_of_height_lt (by simp)]
   simp
 
+-- With offspring law `½ δ₀ + ½ δ₂`, the first step of the spine is `(2, 1)` with probability `½`,
+-- and the subtree at the other child of the root is independently a leaf with probability `½`.
+example :
+    spinalLaw ((2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2) {x | x.1 0 = (2, 1) ∧
+      LocallyFiniteTree.child (prune (spinalDegrees x.1 x.2)) 2 = (leaf ()).toLocallyFinite} =
+      2⁻¹ * 2⁻¹ := by
+  have := TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul ENNReal.inv_two_add_inv_two
+    (dirac 0) (dirac 2)
+  have hm : offspringMean ((2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2) = 1 := by
+    simp [ENNReal.inv_mul_cancel]
+  have hoff : (Finset.Icc 1 2).erase 1 = {2} := by decide
+  have h := spinalLaw_setOf_forall_eq_and_foldl_child_mem (hm ▸ one_ne_zero)
+    (hm ▸ ENNReal.one_ne_top) 1 (fun _ ↦ (2, 1)) fun _ _ ↦ {(leaf ()).toLocallyFinite}
+  simpa [hoff, hm, bgwLaw_singleton, spineStepLaw_singleton] using h
+
 -- With offspring law `½ δ₁ + ½ δ₂`, of mean `3/2`, the root of Kesten's tree has one child with
 -- probability `1 · ½ / (3/2) = 1/3`.
 example :
@@ -105,6 +125,14 @@ example {r : ℝ≥0} (hr : r ≠ 0) :
       (poissonMeasure r).map Nat.succ := by
   rw [map_rootDegree_kestenLaw, TauCeti.Probability.weighted_poissonMeasure, ite_eq_right hr]
 
+-- The numbers of children along the spine are independent, each one plus a Poisson number.
+example {r : ℝ≥0} (hr : r ≠ 0) :
+    (infinitePi fun _ : ℕ ↦ spineStepLaw (poissonMeasure r)).map (fun s n ↦ (s n).1) =
+      infinitePi fun _ : ℕ ↦ (poissonMeasure r).map Nat.succ := by
+  have h : (spineStepLaw (poissonMeasure r)).map Prod.fst = (poissonMeasure r).map Nat.succ := by
+    rw [map_fst_spineStepLaw, TauCeti.Probability.weighted_poissonMeasure, ite_eq_right hr]
+  rw [TauCeti.MeasureTheory.Measure.infinitePi_map_pi' _ fun _ ↦ measurable_fst, h]
+
 -- At the critical parameter `½`, the numbers of children to the left and to the right of the spine
 -- are independent and geometric with parameter `½`.
 example {p : unitInterval} (hp : (p : ℝ) = 1 / 2) :
@@ -112,5 +140,15 @@ example {p : unitInterval} (hp : (p : ℝ) = 1 / 2) :
       (geometricMeasure p).prod (geometricMeasure p) :=
   map_left_right_spineStepLaw_geometricMeasure (by rintro rfl; norm_num at hp)
     (by rintro rfl; norm_num at hp)
+
+-- For every `p ∈ (0, 1)`, the numbers of children on the two sides of the spine at its successive
+-- vertices are all independent and geometric with parameter `p`.
+example {p : unitInterval} (hp0 : p ≠ 0) (hp1 : p ≠ 1) :
+    (infinitePi fun _ : ℕ ↦ spineStepLaw (geometricMeasure p)).map
+        (fun s n ↦ ((s n).2 - 1, (s n).1 - (s n).2)) =
+      infinitePi fun _ : ℕ ↦ (geometricMeasure p).prod (geometricMeasure p) := by
+  have hf : Measurable fun q : ℕ × ℕ ↦ (q.2 - 1, q.1 - q.2) := measurable_of_countable _
+  rw [TauCeti.MeasureTheory.Measure.infinitePi_map_pi' _ fun _ ↦ hf,
+    map_left_right_spineStepLaw_geometricMeasure hp0 hp1]
 
 end TauCeti.Examples.KestenTree
