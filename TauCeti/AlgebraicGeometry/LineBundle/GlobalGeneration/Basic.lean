@@ -282,6 +282,8 @@ theorem isGloballyGenerated_iff_nonempty_generatingSections {L : InvertibleSheaf
 theorem iSup_nonvanishingLocus_tensorUnit_eq_top {ι : Sort*} {v : ι → Γ(X, ⊤)}
     (hv : ⨆ i, X.basicOpen (v i) = ⊤) :
     ⨆ i, (𝟙_ (InvertibleSheaf X)).obj.nonvanishingLocus (v i) = ⊤ :=
+  -- The underlying module of the unit line bundle is by definition the structure sheaf, whose
+  -- global sections are the functions `Γ(X, ⊤)`.
   (iSup_congr fun i ↦ Scheme.Modules.nonvanishingLocus_unit (v i)).trans hv
 
 /-- The trivial line bundle on a scheme is globally generated. -/

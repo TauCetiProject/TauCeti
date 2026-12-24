@@ -155,6 +155,10 @@ theorem pullbackCompιIso_inv_sectionQuotient_app_pullbackSections (s : I → Γ
     (Scheme.Modules.pullback f).map t ≫ _) hι).trans ?_
   -- `pullbackCompιIso` is the transport along `pullback_obj_obj`.
   rw [QuasicoherentSheaf.pullbackCompιIso_inv_app]
+  -- The rule for the generators is stated with `SheafOfModules.pullback f.toRingCatSheafHom` and
+  -- the composition of `SheafOfModules`. By definition these are `Scheme.Modules.pullback f` and
+  -- the composition of `T.Modules` in the goal, but `rw` does not match them, so it enters by
+  -- `refine`.
   refine (whisker_eq _ (pullback_map_ιFree_sectionQuotient f L s i)).trans ?_
   exact (whisker_eq _ (eq_whisker (Scheme.Modules.pullbackObjUnitIso_hom f).symm _)).trans
     (Iso.inv_hom_id_assoc (Scheme.Modules.pullbackObjUnitIso f) _)
@@ -226,6 +230,7 @@ theorem eq_ofSections_iff_exists_iso
         ((SheafOfModules.freeSection i).eval (.op ⊤)))) h).trans
           (pullbackCompιIso_inv_sectionQuotient_app_pullbackSections f L s i))
   · intro h
+    -- `(QuasicoherentSheaf.free S I).obj` is by definition the free module `SheafOfModules.free I`.
     refine Scheme.Modules.pullback_free_hom_ext fun i ↦ ?_
     exact (key i).trans ((h i).trans
       (pullbackCompιIso_inv_sectionQuotient_app_pullbackSections f L s i).symm)
@@ -262,6 +267,7 @@ theorem exists_eq_ofSections {a : T ⟶ projectiveBundle S (QuasicoherentSheaf.f
     (ha : a ≫ projection S _ = f) :
     ∃ (L : InvertibleSheaf T) (s : I → Γ(L.obj, ⊤))
       (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤), a = ofSections f L s hs := by
+  -- The underlying module of `quotientLine _ a` is by definition the pullback `a^* 𝒪(1)`.
   let s (i : I) : Γ((quotientLine (QuasicoherentSheaf.free S I) a).obj, ⊤) :=
     a.pullbackSections (twistingSheaf S _ 1).obj ⊤
       (tautologicalSection S (QuasicoherentSheaf.free S I).obj ⊤
@@ -354,6 +360,9 @@ when they differ by a unit of `Γ(T, ⊤)`. -/
 theorem ofCoords_eq_ofCoords_iff (v w : I → Γ(T, ⊤)) (hv : ⨆ i, T.basicOpen (v i) = ⊤)
     (hw : ⨆ i, T.basicOpen (w i) = ⊤) :
     ofCoords f v hv = ofCoords f w hw ↔ ∃ u : Γ(T, ⊤)ˣ, w = u • v := by
+  -- The underlying module `M` of the unit line bundle is by definition the structure sheaf, whose
+  -- global sections are the functions `Γ(T, ⊤)`, with `Γ(T, ⊤)` acting by multiplication. So the
+  -- `v i` and `w i` are sections of `M`, and `u • v i` is the same for functions and for sections.
   let M := (𝟙_ (InvertibleSheaf T)).obj
   have h : ofCoords f v hv = ofCoords f w hw ↔ ∃ e : M ≅ M, ∀ i, e.hom.app ⊤ (v i) = w i :=
     ofSections_eq_ofSections_iff f (𝟙_ (InvertibleSheaf T)) (L' := 𝟙_ (InvertibleSheaf T)) v
@@ -375,6 +384,8 @@ basis section of `𝒪_S^I` is the locus where `v i` is invertible. -/
 theorem ofCoords_preimage_basicOpen (v : I → Γ(T, ⊤)) (hv : ⨆ i, T.basicOpen (v i) = ⊤) (i : I) :
     ofCoords f v hv ⁻¹ᵁ basicOpen S (QuasicoherentSheaf.free S I).obj ⊤
         ((SheafOfModules.freeSection i).eval (.op ⊤)) = T.basicOpen (v i) :=
+  -- The function `v i` is by definition a section of the unit line bundle, as in
+  -- `ofCoords_eq_ofCoords_iff`.
   (ofSections_preimage_basicOpen f (𝟙_ (InvertibleSheaf T)) v _ i).trans
     (Scheme.Modules.nonvanishingLocus_unit (v i))
 
@@ -385,6 +396,10 @@ theorem comp_ofCoords {T' : Scheme.{u}} (g : T' ⟶ T) (v : I → Γ(T, ⊤))
     (hv : ⨆ i, T.basicOpen (v i) = ⊤) :
     g ≫ ofCoords f v hv = ofCoords (g ≫ f) (fun i ↦ g.appTop (v i))
       (by simpa only [Scheme.Hom.preimage_basicOpen_top] using g.iSup_preimage_eq_top hv) := by
+  -- The functions `v i` on `T` and `g^♯ (v i)` on `T'` are by definition sections of the unit line
+  -- bundles, as in `ofCoords_eq_ofCoords_iff`. The underlying module of the pullback of the unit
+  -- line bundle is by definition the pullback of the structure sheaf, so `pullbackObjUnitIso g` is
+  -- an isomorphism from it to the underlying module of the unit line bundle of `T'`.
   have hv' := InvertibleSheaf.iSup_nonvanishingLocus_tensorUnit_eq_top hv
   have hgv : ⨆ i, T'.basicOpen (g.appTop (v i)) = ⊤ := by
     simpa only [Scheme.Hom.preimage_basicOpen_top] using g.iSup_preimage_eq_top hv
