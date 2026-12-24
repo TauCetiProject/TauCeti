@@ -26,7 +26,7 @@ because `n / 2` is odd (`IsCyclotomicExtension.singleton_div_two_of_mod_four_eq_
 
 ## Main results
 
-All results are in the namespace `IsCyclotomicExtension.Rat`.
+Unless stated otherwise, the results are in the namespace `IsCyclotomicExtension.Rat`.
 
 * `mem_ramifiedPrimes_iff`: `p` ramifies in `K` iff `p` is a prime dividing `n` and `4 ∣ n` in
   case `p = 2`.
@@ -35,9 +35,9 @@ All results are in the namespace `IsCyclotomicExtension.Rat`.
 * `ramifiedPrimes_eq_primeFactors_div_two`: if `n ≡ 2 mod 4`, the ramified primes are the prime
   factors of `n / 2`.
 * `ramifiedPrimes_eq_singleton_three`: the only prime ramified in `ℚ(ζ₆)` is `3`.
-* `mem_primesOver_span_zeta_sub_one_iff`: in a field containing `ℚ(ζ)`, with `ζ` of order
-  `p ^ (k + 1)`, the primes containing `p` are those above `(ζ - 1)`, the only prime of `ℚ(ζ)`
-  above `p`.
+* `IsPrimitiveRoot.mem_primesOver_span_zeta_sub_one_iff`: in a field containing `ℚ(ζ)`, with `ζ`
+  of order `p ^ (k + 1)`, the primes containing `p` are those above `(ζ - 1)`, the only prime of
+  `ℚ(ζ)` above `p`.
 
 ## References
 
@@ -131,9 +131,14 @@ theorem ramifiedPrimes_eq_singleton_three [IsCyclotomicExtension {6} ℚ K] :
   rw [ramifiedPrimes_eq_primeFactors_div_two (n := 6) rfl, Nat.prime_three.primeFactors,
     Finset.coe_singleton]
 
-section PrimePow
+end IsCyclotomicExtension.Rat
 
-variable {p k : ℕ} [hp : Fact p.Prime] [IsCyclotomicExtension {p ^ (k + 1)} ℚ K] {ζ : K}
+namespace IsPrimitiveRoot
+
+open IsCyclotomicExtension.Rat
+
+variable {K : Type*} [Field K] [NumberField K] {p k : ℕ} [hp : Fact p.Prime]
+  [IsCyclotomicExtension {p ^ (k + 1)} ℚ K] {ζ : K}
 
 /-- **The primes above `p` in an extension of `ℚ(ζ_{p ^ (k + 1)})`.** Let `ζ` be a primitive
 `p ^ (k + 1)`-th root of unity generating `K` and `L` a field containing `K`. A prime ideal
@@ -155,6 +160,4 @@ theorem mem_primesOver_span_zeta_sub_one_iff (hζ : IsPrimitiveRoot ζ (p ^ (k +
       simpa [Ideal.mem_under] using hpP
     exact ⟨hP, ⟨(eq_span_zeta_sub_one_of_liesOver p k K hζ (P.under (𝓞 K))).symm⟩⟩
 
-end PrimePow
-
-end IsCyclotomicExtension.Rat
+end IsPrimitiveRoot

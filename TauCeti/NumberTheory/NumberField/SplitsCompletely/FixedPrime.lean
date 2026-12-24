@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.GroupTheory.FixedSubgroup
-import Mathlib.GroupTheory.Perm.Cycle.Type
+import Mathlib.GroupTheory.FixedPointFree
 import TauCeti.GroupTheory.FixedSubgroup.Orbit
 import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
@@ -17,15 +17,16 @@ import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.NumberTheory.RamificationInertia.Galois
 
 /-!
-# Primes above a completely split prime fixed by an involution
+# Primes above a completely split prime fixed by an automorphism
 
 Let `E/K` be a Galois extension of number fields and `𝔭` a prime of `K` that splits completely in
 `E`, so that `Gal(E/K)` acts freely and transitively on the primes of `E` above `𝔭`. A ring
 automorphism `σ` of `E` restricting to an automorphism `τ` of `K` with `τ 𝔭 = 𝔭` permutes these
-primes, and `σ (g P) = (σ g σ⁻¹) (σ P)` for `g ∈ Gal(E/K)`. If `σ` is an involution and `[E : K]`
-is odd, then `σ` fixes some prime `P₀` above `𝔭`, and the primes fixed by `σ` are the `g P₀` with
-`σ g σ⁻¹ = g`. So `σ` fixes exactly one prime above `𝔭` exactly when conjugation by `σ` fixes only
-the identity of `Gal(E/K)`
+primes, and `σ (g P) = (σ g σ⁻¹) (σ P)` for `g ∈ Gal(E/K)`. If `σ` fixes a prime `P₀` above `𝔭`,
+the primes fixed by `σ` are the `g P₀` with `σ g σ⁻¹ = g`. If conjugation by `σ` fixes only the
+identity of `Gal(E/K)`, then `g ↦ g⁻¹ (σ g σ⁻¹)` is a bijection of this finite group, and `σ` does
+fix some prime above `𝔭`. So `σ` fixes exactly one prime above `𝔭` exactly when conjugation by `σ`
+fixes only the identity of `Gal(E/K)`
 (`TauCeti.NumberField.existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot`).
 
 This is the counting argument behind the criterion of Feng, Galatius and Venkatesh for the primes
@@ -44,22 +45,22 @@ open NumberField
 
 namespace TauCeti.NumberField
 
-variable {K E : Type*} [Field K] [Field E] [NumberField K] [NumberField E] [Algebra K E]
+variable {K E : Type*} [Field K] [Field E] [NumberField E] [Algebra K E]
   [IsGalois K E]
 
-/-- **Primes above a completely split prime fixed by an involution.** Let `E/K` be a Galois
-extension of number fields of odd degree in which a prime `𝔭` of `K` splits completely, and `σ`
-an involution of `E` restricting to an automorphism `τ` of `K` with `τ 𝔭 = 𝔭`. Then `σ` fixes
+/-- **Primes above a completely split prime fixed by an automorphism.** Let `E/K` be a Galois
+extension of number fields in which a prime `𝔭` of `K` splits completely, and `σ` a ring
+automorphism of `E` restricting to an automorphism `τ` of `K` with `τ 𝔭 = 𝔭`. Then `σ` fixes
 exactly one prime of `E` above `𝔭` exactly when conjugation by `σ` fixes only the identity of
 `Gal(E/K)`. -/
 theorem existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot {τ : K ≃+* K}
-    {σ : E ≃+* E} (hσ : ∀ x, σ (σ x) = x)
-    (hτ : ∀ x : K, σ (algebraMap K E x) = algebraMap K E (τ x)) {𝔭 : Ideal (𝓞 K)}
+    {σ : E ≃+* E} (hτ : ∀ x : K, σ (algebraMap K E x) = algebraMap K E (τ x)) {𝔭 : Ideal (𝓞 K)}
     (h𝔭 : 𝔭.map (RingOfIntegers.mapRingEquiv τ) = 𝔭)
-    (hsplit : (𝔭.primesOver (𝓞 E)).ncard = Module.finrank K E)
-    (hodd : Odd (Module.finrank K E)) :
+    (hsplit : (𝔭.primesOver (𝓞 E)).ncard = Module.finrank K E) :
     (∃! P, P ∈ 𝔭.primesOver (𝓞 E) ∧ P.map (RingOfIntegers.mapRingEquiv σ) = P) ↔
       fixedSubgroup (RingEquiv.algAutCongr τ σ hτ : Gal(E/K) →* Gal(E/K)) = ⊥ := by
+  have : CharZero K := (algebraMap K E).charZero
+  have : NumberField K := NumberField.of_tower ℚ E K
   -- `σ` maps the primes above `𝔭` to the primes above `τ 𝔭 = 𝔭`.
   have hmap (P : 𝔭.primesOver (𝓞 E)) :
       P.val.map (RingOfIntegers.mapRingEquiv σ) ∈ 𝔭.primesOver (𝓞 E) := by
@@ -83,26 +84,24 @@ theorem existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot {τ : K
     obtain ⟨_, _⟩ := P.property
     rw [TauCeti.stabilizer_primesOver_ringOfIntegers]
     exact (NumberField.ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot K E 𝔭 P.val).mp hsplit
-  -- `Φ` is an involution of a set with `[E : K]` elements, an odd number, so it has a fixed point.
-  have hσσ : (RingOfIntegers.mapRingEquiv σ : 𝓞 E →+* 𝓞 E).comp
-      (RingOfIntegers.mapRingEquiv σ) = RingHom.id (𝓞 E) :=
-    RingHom.ext fun x ↦ RingOfIntegers.ext (by simp [hσ])
-  have hinv : Function.Involutive Φ := fun P ↦ Subtype.ext <| by
-    rw [hΦ, hΦ, Ideal.map_map, hσσ, Ideal.map_id]
-  have := (Set.finite_of_ncard_ne_zero (hsplit ▸ Module.finrank_pos.ne')).fintype
-  have hcard : ¬ 2 ∣ Fintype.card (𝔭.primesOver (𝓞 E)) := by
-    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hsplit]
-    exact hodd.not_two_dvd_nat
-  obtain ⟨P₀, hP₀⟩ := Equiv.Perm.exists_fixed_point_of_prime (p := 2) (n := 1) hcard
-    (σ := Function.Involutive.toPerm _ hinv) (Equiv.ext fun P ↦ hinv P)
-  rw [← MulActionHom.existsUnique_map_eq_self_iff_fixedSubgroup_eq_bot Φ hP₀ (hstab P₀)]
-  constructor
-  · rintro ⟨P, ⟨hP, hfix⟩, huniq⟩
-    refine ⟨⟨P, hP⟩, Subtype.ext ((hΦ _).trans hfix), fun Q hQ ↦ Subtype.ext ?_⟩
-    exact huniq Q.val ⟨Q.property, (hΦ Q).symm.trans (congrArg Subtype.val hQ)⟩
-  · rintro ⟨P, hP, huniq⟩
-    refine ⟨P.val, ⟨P.property, (hΦ P).symm.trans (congrArg Subtype.val hP)⟩,
-      fun Q ⟨hQ, hQ'⟩ ↦ ?_⟩
-    exact congrArg Subtype.val (huniq ⟨Q, hQ⟩ (Subtype.ext ((hΦ _).trans hQ')))
+  have hiff (P : 𝔭.primesOver (𝓞 E)) (hP : Φ P = P) :=
+    Φ.existsUnique_map_eq_self_iff_fixedSubgroup_eq_bot hP (hstab P)
+  have htrans : (∃! P, P ∈ 𝔭.primesOver (𝓞 E) ∧ P.map (RingOfIntegers.mapRingEquiv σ) = P) ↔
+      ∃! P : 𝔭.primesOver (𝓞 E), Φ P = P := by
+    simp only [Subtype.ext_iff, hΦ]
+    exact Equiv.existsUnique_subtype_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm
+  rw [htrans]
+  refine ⟨fun h ↦ (hiff _ h.exists.choose_spec).mp h, fun h ↦ ?_⟩
+  -- If conjugation by `σ` fixes only the identity, its Lang map is injective on the finite group
+  -- `Gal(E/K)`, hence surjective, so `Φ` has a fixed point.
+  have : Nonempty (𝔭.primesOver (𝓞 E)) :=
+    (Set.nonempty_of_ncard_ne_zero (hsplit ▸ Module.finrank_pos.ne')).to_subtype
+  have hfree : MonoidHom.FixedPointFree
+      (RingEquiv.algAutCongr τ σ hτ : Gal(E/K) →* Gal(E/K)) := fun g hg ↦
+    (Subgroup.eq_bot_iff_forall _).mp h g (mem_fixedSubgroup.mpr hg)
+  obtain ⟨P₀, hP₀⟩ := Φ.nonempty_fixedPoints fun a ↦ by
+    obtain ⟨g, rfl⟩ := hfree.commutatorMap_surjective a
+    exact ⟨g⁻¹, by simp [div_eq_mul_inv]⟩
+  exact (hiff P₀ hP₀).mpr h
 
 end TauCeti.NumberField

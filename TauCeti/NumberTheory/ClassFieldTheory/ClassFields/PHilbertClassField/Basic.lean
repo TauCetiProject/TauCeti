@@ -306,18 +306,17 @@ private theorem exists_ringEquiv_hilbertClassField_restrict_eq {τ : K ≃+* K}
   let σ₀ := ρ₀.restrict (pHilbertClassField p K) (pHilbertClassField p K)
     fun _ ↦ (RingEquiv.apply_mem_pHilbertClassField_iff ρ₀ τ hρ₀).symm
   have hσ₀ (x : pHilbertClassField p K) : (σ₀ x : hilbertClassField K) = ρ₀ x := rfl
-  -- `σ₀⁻¹ ∘ σ` fixes `K`, so it is the restriction of some `g ∈ Gal(H/K)`; take `ρ = ρ₀ ∘ g`.
+  -- `σ₀⁻¹ ∘ σ` fixes `K`, so it lifts to some `g ∈ Gal(H/K)`; take `ρ = ρ₀ ∘ g`.
   have hδ (x : K) : σ₀.symm (σ (algebraMap K (pHilbertClassField p K) x)) =
       algebraMap K (pHilbertClassField p K) x := by
     rw [hσ, RingEquiv.symm_apply_eq]
     exact Subtype.ext (hρ₀ x).symm
-  obtain ⟨g, hg⟩ := AlgEquiv.restrictNormalHom_surjective (hilbertClassField K)
-    (AlgEquiv.ofCommutes (σ.trans σ₀.symm) hδ)
+  let δ := AlgEquiv.ofCommutes (σ.trans σ₀.symm) hδ
+  let g := δ.liftNormal (hilbertClassField K)
   refine ⟨(g : hilbertClassField K ≃+* hilbertClassField K).trans ρ₀, fun x ↦ ?_, fun x ↦ ?_⟩
   · rw [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, hρ₀]
-  · have hgx : g (x : hilbertClassField K) = (σ₀.symm (σ x) : hilbertClassField K) := by
-      rw [← AlgEquiv.restrictNormalHom_apply, hg, AlgEquiv.ofCommutes_apply _ hδ,
-        RingEquiv.trans_apply]
+  · have hgx : g (x : hilbertClassField K) = (σ₀.symm (σ x) : hilbertClassField K) :=
+      δ.liftNormal_commutes (hilbertClassField K) x
     rw [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, hgx, ← hσ₀,
       RingEquiv.apply_symm_apply]
 

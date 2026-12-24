@@ -30,12 +30,11 @@ does not divide the class number of `K⁺`
 The proof runs as follows.
 
 * The only prime of `K` above `p` is the principal prime `(ζ - 1)`
-  (`IsCyclotomicExtension.Rat.mem_primesOver_span_zeta_sub_one_iff`). Being principal, it splits
-  completely in `H_q` (`ncard_primesOver_intermediateField_hilbertClassField_eq_finrank`), so `A`
+  (`IsPrimitiveRoot.mem_primesOver_span_zeta_sub_one_iff`). Being principal, it splits
+  completely in `H_q` (`IntermediateField.ncard_primesOver_eq_finrank_of_isPrincipal`), so `A`
   acts freely and transitively on the primes of `H_q` above `p`.
-* `σ` permutes these primes, with `σ (a P) = (σ a σ⁻¹) (σ P)` for `a ∈ A`. As `σ` is an involution
-  of a set with `[H_q : K]` elements, a power of `p` and hence odd, it fixes some prime, and it
-  fixes exactly one exactly when conjugation by `σ` fixes no element of `A` other than the identity
+* `σ` permutes these primes, with `σ (a P) = (σ a σ⁻¹) (σ P)` for `a ∈ A`. So it fixes exactly one
+  of them exactly when conjugation by `σ` fixes no element of `A` other than the identity
   (`TauCeti.NumberField.existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot`).
 * Through the Artin isomorphism, conjugation by `σ` on `A` is the action of complex conjugation on
   the `p`-primary part of the class group of `K` (`pHilbertClassArtinEquiv_conj`). As `p` is odd,
@@ -111,13 +110,17 @@ theorem fixedSubgroup_algAutCongr_complexConj_eq_bot_iff {p : ℕ} [Fact p.Prime
 Venkatesh, Remark 7.9). Let `p` be an odd prime, `n ≥ 1`, and `K` a `p ^ n`-th cyclotomic field
 over `ℚ`. For every involution `σ` of the `p`-Hilbert class field of `K` restricting to complex
 conjugation on `K`, exactly one prime of the `p`-Hilbert class field above `p` is mapped to itself
-by `σ` if and only if `p` does not divide the class number of the maximal real subfield of `K`. -/
+by `σ` if and only if `p` does not divide the class number of the maximal real subfield of `K`.
+
+The criterion is stated for involutions, as in the source, but the proof does not use `_hσ`: for
+any `σ` restricting to complex conjugation, either side of the equivalence provides a prime above
+`p` fixed by `σ`. -/
 theorem existsUnique_conj_fixed_prime_iff_not_dvd_classNumber
     (p n : ℕ) (hp : p.Prime) (hodd : p ≠ 2) (hn : 0 < n)
     (K : Type) [Field K] [NumberField K]
     [IsCyclotomicExtension ({p ^ n} : Set ℕ) ℚ K] [IsCMField K]
     (σ : pHilbertClassField p K ≃+* pHilbertClassField p K)
-    (hσ : ∀ x, σ (σ x) = x)
+    (_hσ : ∀ x, σ (σ x) = x)
     (hK : ∀ x : K, σ (algebraMap K (pHilbertClassField p K) x) =
       algebraMap K (pHilbertClassField p K) (IsCMField.complexConj K x)) :
     (∃! P : Ideal (𝓞 (pHilbertClassField p K)), P.IsPrime ∧
@@ -131,30 +134,20 @@ theorem existsUnique_conj_fixed_prime_iff_not_dvd_classNumber
   have hX (P : Ideal (𝓞 (pHilbertClassField p K))) :
       P ∈ (Ideal.span {hζ.toInteger - 1}).primesOver (𝓞 (pHilbertClassField p K)) ↔
         P.IsPrime ∧ (p : 𝓞 (pHilbertClassField p K)) ∈ P :=
-    IsCyclotomicExtension.Rat.mem_primesOver_span_zeta_sub_one_iff hζ
-  -- Complex conjugation maps `(ζ - 1)` to a prime above `p`, hence to itself.
+    hζ.mem_primesOver_span_zeta_sub_one_iff
+  -- Complex conjugation maps `ζ - 1` to an associate, so it preserves the ideal `(ζ - 1)`.
   have h𝔭 : (Ideal.span {hζ.toInteger - 1}).map
       (RingOfIntegers.mapRingEquiv (IsCMField.complexConj K : K ≃+* K) : 𝓞 K →+* 𝓞 K) =
         Ideal.span {hζ.toInteger - 1} := by
-    have : ((Ideal.span {hζ.toInteger - 1}).map
-        (RingOfIntegers.mapRingEquiv (IsCMField.complexConj K : K ≃+* K) : 𝓞 K →+* 𝓞 K)).LiesOver
-          (Ideal.span {(p : ℤ)}) := by
-      rw [Ideal.liesOver_span_iff (Ideal.IsPrime.ne_top inferInstance)
-        (Nat.prime_iff_prime_int.mp hp)]
-      simpa using Ideal.mem_map_of_mem (RingOfIntegers.mapRingEquiv
-        (IsCMField.complexConj K : K ≃+* K) : 𝓞 K →+* 𝓞 K)
-          (IsCyclotomicExtension.Rat.p_mem_span_zeta_sub_one p k hζ)
-    exact IsCyclotomicExtension.Rat.eq_span_zeta_sub_one_of_liesOver p k K hζ _
+    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_eq_span_singleton]
+    exact (hζ.toInteger_isPrimitiveRoot.associated_sub_one_map_sub_one
+      (RingOfIntegers.mapRingEquiv (IsCMField.complexConj K : K ≃+* K)).toIntAlgEquiv).symm
   -- Being principal, `(ζ - 1)` splits completely in the `p`-Hilbert class field.
-  have hsplit := ncard_primesOver_intermediateField_hilbertClassField_eq_finrank
-    (pHilbertClassField p K) _ (IsCyclotomicExtension.Rat.span_zeta_sub_one_ne_bot p k hζ)
-    ⟨⟨_, rfl⟩⟩
-  have hdeg : Odd (Module.finrank K (pHilbertClassField p K)) := by
-    rw [finrank_pHilbertClassField p K hp]
-    exact (hp.odd_of_ne_two hodd).pow
+  have hsplit := (pHilbertClassField p K).ncard_primesOver_eq_finrank_of_isPrincipal _
+    (IsCyclotomicExtension.Rat.span_zeta_sub_one_ne_bot p k hζ) ⟨⟨_, rfl⟩⟩
   rw [← fixedSubgroup_algAutCongr_complexConj_eq_bot_iff hodd hK,
-    ← TauCeti.NumberField.existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot hσ hK
-      h𝔭 hsplit hdeg]
+    ← TauCeti.NumberField.existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot hK
+      h𝔭 hsplit]
   simp only [hX, and_assoc]
 
 end TauCeti.ClassFieldTheory
