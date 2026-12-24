@@ -13,6 +13,8 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
+import TauCeti.Analysis.SpecialFunctions.Pow.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.Kernel.Holder
 import TauCeti.MeasureTheory.Measure.Hausdorff.Energy
@@ -23,7 +25,7 @@ import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 Let `Γ` be the compact boundary of a domain `Ω ⊆ ℝ × E`, of dimension `m = dim E`, with surface
 measure `σ`. The layer potentials of the Laplace equation gain almost one order of smoothness: for a
-density `φ` that is only bounded, or continuous on `Γ`,
+density `φ` that is only essentially bounded for `σ`, in particular for a continuous one,
 
 * the single-layer potential `S φ` is `β`-Hölder on the whole space for every `β < 1`, in the plane
   and in space, when `Ω` is a Lipschitz domain;
@@ -31,10 +33,11 @@ density `φ` that is only bounded, or continuous on `Γ`,
   `K' φ(x) = ∫ ∂Φ(x - y)/∂ν(x) φ(y) dσ(y)` are `β`-Hölder on `Γ` for every `β < 1`, when `Ω` is of
   class `C²`.
 
-The Hölder constants are bounded by a constant times the sup norm of `φ`, so the operators are
-bounded from the continuous functions to the `β`-Hölder functions. In potential theory this is the
-first step of the regularity of the solutions of the boundary integral equations, and it makes the
-composition of the hypersingular operator with the single layer meaningful.
+The Hölder constants are bounded by a constant times the `L^∞` norm of `φ`, so the operators are
+bounded from `L^∞(σ)`, and from the continuous functions on `Γ`, to the `β`-Hölder functions. In
+potential theory this is the first step of the regularity of the solutions of the boundary integral
+equations. The `C^{1,α}` regularity of `S φ` for a Hölder density `φ`, which the composition of the
+hypersingular operator with the single layer needs, is a further step and is not proved here.
 
 The exponent `β = 1` is excluded: on the unit circle `S` maps `cos nθ` to `cos nθ / (2n)`, so
 `(S φ)'` is a multiple of the conjugate function of `φ`, which can be unbounded for a continuous
@@ -53,11 +56,15 @@ curvature of `Γ`: by the normal estimates the numerator `N(x) = ⟪ν(y), x - y
 
 * `TauCeti.exists_holderWith_singleLayerPotential_of_measure_closedBall_le`: Hölder continuity of
   the single-layer potential of a bounded density against a finite measure with a growth bound.
-* `Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential`: the single-layer potential of
-  a continuous density on a compact Lipschitz boundary, in particular on a `C²` boundary.
-* `Set.IsC2Domain.exists_holderOnWith_doubleLayerPotential`,
-  `Set.IsC2Domain.exists_holderOnWith_adjointDoubleLayer`: the operators `K` and `K'` on a compact
-  `C²` boundary.
+* `Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential_of_memLp`: the single-layer
+  potential of a bounded density on a compact Lipschitz boundary, in particular on a `C²` boundary;
+  `Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential`: the same for a continuous
+  density.
+* `Set.IsC2Domain.exists_holderOnWith_doubleLayerPotential_of_memLp`,
+  `Set.IsC2Domain.exists_holderOnWith_adjointDoubleLayer_of_memLp`: the operators `K` and `K'` for a
+  bounded density on a compact `C²` boundary;
+  `Set.IsC2Domain.exists_holderOnWith_doubleLayerPotential`,
+  `Set.IsC2Domain.exists_holderOnWith_adjointDoubleLayer`: the same for a continuous density.
 
 ## References
 
@@ -147,12 +154,7 @@ theorem exists_holderWith_singleLayerPotential_of_measure_closedBall_le
   have hM (x : F) := lintegral_edist_rpow_neg_le (μ := σ) (x := x) (C := C') (s := α) hs
     fun r hr _ ↦ by simpa [ENNReal.ofReal_rpow_of_pos hr] using hC' x r hr
   set M : ℝ≥0∞ := σ univ + C' * 2 ^ s * (1 - 2 ^ (s - α))⁻¹
-  have hMtop : M ≠ ∞ := by
-    have hlt : (2 : ℝ≥0∞) ^ (s - α) < 1 :=
-      ENNReal.rpow_lt_one_of_one_lt_of_neg ENNReal.one_lt_two (by linarith)
-    have h2 : (2 : ℝ≥0∞) ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs ENNReal.ofNat_ne_top
-    exact ENNReal.add_ne_top.2 ⟨measure_ne_top _ _, ENNReal.mul_ne_top
-      (ENNReal.mul_ne_top ENNReal.coe_ne_top h2) (ENNReal.inv_ne_top.2 (tsub_pos_of_lt hlt).ne')⟩
+  have hMtop : M ≠ ∞ := measure_univ_add_mul_two_rpow_mul_inv_ne_top ENNReal.coe_ne_top hα
   refine ⟨2 * A * M.toNNReal, fun φ hφ ↦ ?_⟩
   have hφtop : eLpNorm φ ∞ σ ≠ ∞ := hφ.eLpNorm_ne_top
   have key := holderOnWith_integral_of_eNorm_sub_le (S := univ) (μ := σ) (β := β)
@@ -179,16 +181,29 @@ end TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Set (WithLp 2 (ℝ × E))}
 
-/-- **Hölder continuity of the single layer** on a compact Lipschitz boundary in the plane or in
-space (Colton–Kress, Chapter 2): for `0 < β < 1` there is a constant `C` such that for every
-continuous density `φ` on the boundary, extended by `0`, the single-layer potential is `β`-Hölder on
-the whole space, in particular on the boundary, with constant `C ‖φ‖`. A domain of class `C²` is a
-Lipschitz domain by `Set.IsC2Domain.isLipschitzDomainWith`. -/
-theorem Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential {L : ℝ≥0}
+/-- A continuous density on a compact boundary, extended by `0`, is essentially bounded, and its
+`L^∞` norm is at most the sup norm. -/
+private theorem memLp_top_and_toNNReal_eLpNorm_extendZero_le [CompactSpace (frontier Ω)]
+    (φ : C(frontier Ω, ℝ)) : MemLp φ.extendZero ∞ (boundaryMeasure Ω) ∧
+      (eLpNorm φ.extendZero ∞ (boundaryMeasure Ω)).toNNReal ≤ ‖φ‖₊ := by
+  have h : MemLp φ.extendZero ∞ (boundaryMeasure Ω) := by
+    rw [boundaryMeasure_def]
+    exact φ.continuousOn_extendZero.memLp_top_restrict_of_subset_isCompact
+      (isCompact_iff_compactSpace.2 ‹_›) isClosed_frontier.measurableSet subset_rfl
+  refine ⟨h, ENNReal.toNNReal_mono eNorm_ne_top ?_⟩
+  simpa using eLpNorm_le_of_ae_bound (p := ∞) h.aestronglyMeasurable
+    (.of_forall φ.norm_extendZero_le)
+
+/-- **Hölder continuity of the single layer for bounded densities** on a compact Lipschitz boundary
+in the plane or in space: for `0 < β < 1` there is a constant `C` such that for every density `φ`
+that is essentially bounded for the surface measure, the single-layer potential is `β`-Hölder on
+the whole space, in particular on the boundary, with constant `C ‖φ‖_∞`. -/
+theorem Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential_of_memLp {L : ℝ≥0}
     (hΩ : Ω.IsLipschitzDomainWith L) (hdim : finrank ℝ E = 1 ∨ finrank ℝ E = 2)
     [CompactSpace (frontier Ω)] {β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) :
-    ∃ C : ℝ≥0, ∀ φ : C(frontier Ω, ℝ),
-      HolderWith (C * ‖φ‖₊) β (singleLayerPotential (boundaryMeasure Ω) φ.extendZero) := by
+    ∃ C : ℝ≥0, ∀ φ : WithLp 2 (ℝ × E) → ℝ, MemLp φ ∞ (boundaryMeasure Ω) →
+      HolderWith (C * (eLpNorm φ ∞ (boundaryMeasure Ω)).toNNReal) β
+        (singleLayerPotential (boundaryMeasure Ω) φ) := by
   have hK : IsCompact (frontier Ω) := isCompact_iff_compactSpace.2 ‹_›
   have hdimF : finrank ℝ (WithLp 2 (ℝ × E)) = finrank ℝ E + 1 := by simp [Nat.add_comm]
   obtain ⟨A, R, hR, hball⟩ := hΩ.exists_boundaryMeasure_closedBall_le hK
@@ -199,153 +214,31 @@ theorem Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential {L : �
     linarith
   have := hK.isFiniteMeasure_of_measure_closedBall_le (boundaryMeasure_compl_frontier Ω)
     ENNReal.coe_ne_top hR hball
-  obtain ⟨C, hC⟩ := exists_holderWith_singleLayerPotential_of_measure_closedBall_le (by omega)
+  exact exists_holderWith_singleLayerPotential_of_measure_closedBall_le (by omega)
     (boundaryMeasure_compl_frontier Ω) hβ hβ1.le hα hR hball
+
+/-- **Hölder continuity of the single layer** on a compact Lipschitz boundary in the plane or in
+space (Colton–Kress, Chapter 2): for `0 < β < 1` there is a constant `C` such that for every
+continuous density `φ` on the boundary, extended by `0`, the single-layer potential is `β`-Hölder on
+the whole space, in particular on the boundary, with constant `C ‖φ‖`. A domain of class `C²` is a
+Lipschitz domain by `Set.IsC2Domain.isLipschitzDomainWith`. -/
+theorem Set.IsLipschitzDomainWith.exists_holderWith_singleLayerPotential {L : ℝ≥0}
+    (hΩ : Ω.IsLipschitzDomainWith L) (hdim : finrank ℝ E = 1 ∨ finrank ℝ E = 2)
+    [CompactSpace (frontier Ω)] {β : ℝ≥0} (hβ : 0 < β) (hβ1 : β < 1) :
+    ∃ C : ℝ≥0, ∀ φ : C(frontier Ω, ℝ),
+      HolderWith (C * ‖φ‖₊) β (singleLayerPotential (boundaryMeasure Ω) φ.extendZero) := by
+  obtain ⟨C, hC⟩ := hΩ.exists_holderWith_singleLayerPotential_of_memLp hdim hβ hβ1
   refine ⟨C, fun φ ↦ ?_⟩
-  have hm : AEStronglyMeasurable φ.extendZero (boundaryMeasure Ω) := by
-    rw [boundaryMeasure_def]
-    exact φ.continuousOn_extendZero.aestronglyMeasurable isClosed_frontier.measurableSet
-  have hφ : ∀ᵐ y ∂boundaryMeasure Ω, ‖φ.extendZero y‖ ≤ ‖φ‖ := .of_forall φ.norm_extendZero_le
-  refine (hC _ (memLp_top_of_bound hm ‖φ‖ hφ)).mono (mul_le_mul_right ?_ C)
-  have h : eLpNorm φ.extendZero ∞ (boundaryMeasure Ω) ≤ ‖φ‖ₑ := by
-    simpa using eLpNorm_le_of_ae_bound (p := ∞) hm hφ
-  exact ENNReal.toNNReal_mono eNorm_ne_top h
+  obtain ⟨hφ, hle⟩ := memLp_top_and_toNNReal_eLpNorm_extendZero_le φ
+  exact (hC _ hφ).mono (mul_le_mul_right hle C)
 
 /-! ### The double-layer operator and its adjoint -/
-
-/-- `c² / cⁿ` as a real power. -/
-private theorem rpow_mul_sq_div_pow {c : ℝ} (hc : 0 < c) (n : ℕ) (t : ℝ) :
-    c ^ t * (c ^ 2 / c ^ n) = c ^ (2 - n + t) := by
-  rw [← Real.rpow_natCast c 2, ← Real.rpow_natCast c n, ← Real.rpow_sub hc, ← Real.rpow_add hc]
-  push_cast
-  ring_nf
-
-/-- A quotient `N / c ^ n` with `|N| ≤ L c²`, at distance `c ≤ 3 ρ` from the pole. -/
-private theorem abs_div_pow_le_of_le_three_mul (n : ℕ) {L c ρ N β : ℝ} (hL : 0 ≤ L) (hc : 0 ≤ c)
-    (hcρ : c ≤ 3 * ρ) (hN : |N| ≤ L * c ^ 2) (hβ : 0 ≤ β) (hβ1 : β ≤ 1) :
-    |N / c ^ n| ≤ 3 * L * ρ ^ β * c ^ (2 - n - β) := by
-  have hρ : 0 ≤ ρ := by linarith
-  rcases hc.eq_or_lt with rfl | hc
-  · obtain rfl : N = 0 := by simpa using hN
-    simp only [zero_div, abs_zero]
-    positivity
-  have h3 : c ^ β ≤ 3 * ρ ^ β :=
-    calc c ^ β ≤ (3 * ρ) ^ β := by gcongr
-      _ = 3 ^ β * ρ ^ β := Real.mul_rpow (by norm_num) hρ
-      _ ≤ 3 * ρ ^ β := by
-          gcongr
-          exact Real.rpow_le_self_of_one_le (by norm_num) hβ1
-  calc |N / c ^ n| ≤ L * c ^ 2 / c ^ n := by
-        rw [abs_div, abs_of_pos (pow_pos hc n)]
-        gcongr
-    _ = L * c ^ β * c ^ (2 - n - β) := by
-        rw [sub_eq_add_neg _ β, ← rpow_mul_sq_div_pow hc, ← mul_assoc, mul_assoc L,
-          ← Real.rpow_add hc]
-        simp [mul_div_assoc]
-    _ ≤ L * (3 * ρ ^ β) * c ^ (2 - n - β) := by gcongr
-    _ = _ := by ring
-
-/-- The increment of a quotient `N / a ^ n` far from the pole, where `2 ρ ≤ a`, is `O(ρ a / a ^ n)`
-if `|N'| ≤ L b²` and `|N - N'| ≤ L ρ (a + ρ)`. -/
-private theorem abs_div_pow_sub_div_pow_le_of_two_mul_le (n : ℕ) {L a b ρ N N' : ℝ}
-    (hab : |a - b| ≤ ρ) (hfar : 2 * ρ ≤ a) (hN' : |N'| ≤ L * b ^ 2)
-    (hd : |N - N'| ≤ L * ρ * (a + ρ)) :
-    |N / a ^ n - N' / b ^ n| ≤ (3 / 2 + 3 / 2 * n * 3 ^ n) * L * (ρ * a / a ^ n) := by
-  have hρ : 0 ≤ ρ := (abs_nonneg _).trans hab
-  obtain ⟨hab1, hab2⟩ := abs_le.1 hab
-  rcases (by linarith : 0 ≤ a).eq_or_lt with rfl | ha
-  · -- `a = 0` forces `ρ = b = N' = N = 0`.
-    obtain rfl : ρ = 0 := by linarith
-    obtain rfl : b = 0 := by linarith
-    obtain rfl : N' = 0 := by simpa using hN'
-    obtain rfl : N = 0 := by simpa using hd
-    simp
-  have hb : 0 < b := by linarith
-  have hL : 0 ≤ L := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hN') (by positivity)
-  have h1 : |(N - N') / a ^ n| ≤ L * (3 / 2) * (ρ * a / a ^ n) := by
-    rw [abs_div, abs_of_pos (pow_pos ha n), ← mul_div_assoc]
-    gcongr
-    calc |N - N'| ≤ L * ρ * (a + ρ) := hd
-      _ ≤ L * ρ * (3 / 2 * a) := by gcongr; linarith
-      _ = _ := by ring
-  have h2 : |b ^ n - a ^ n| ≤ ρ * n * (3 / 2 * a) ^ (n - 1) := by
-    refine (abs_pow_sub_pow_le b a n).trans ?_
-    rw [abs_sub_comm, abs_of_pos hb, abs_of_pos ha]
-    gcongr
-    exact max_le (by linarith) (by linarith)
-  have h3 : |N' * (b ^ n - a ^ n) / (a ^ n * b ^ n)| ≤
-      L * (3 / 2 * n * 3 ^ n) * (ρ * a / a ^ n) := by
-    have hbn : (a / 2) ^ n ≤ b ^ n := by gcongr; linarith
-    calc |N' * (b ^ n - a ^ n) / (a ^ n * b ^ n)|
-        = |N'| * |b ^ n - a ^ n| / (a ^ n * b ^ n) := by
-          rw [abs_div, abs_mul, abs_of_pos (by positivity : 0 < a ^ n * b ^ n)]
-      _ ≤ L * (3 / 2 * a) ^ 2 * (ρ * n * (3 / 2 * a) ^ (n - 1)) / (a ^ n * (a / 2) ^ n) := by
-          gcongr
-          exact hN'.trans (by gcongr; linarith)
-      _ = _ := by
-          rcases n with - | k
-          · simp
-          have h32 : (3 : ℝ) ^ k = (3 / 2) ^ k * 2 ^ k := by rw [← mul_pow]; norm_num
-          simp only [Nat.add_sub_cancel, mul_pow, div_pow, pow_succ] at h32 ⊢
-          field_simp
-  calc |N / a ^ n - N' / b ^ n|
-      = |(N - N') / a ^ n + N' * (b ^ n - a ^ n) / (a ^ n * b ^ n)| := by
-        congr 1
-        field_simp
-        ring
-    _ ≤ L * (3 / 2) * (ρ * a / a ^ n) + L * (3 / 2 * n * 3 ^ n) * (ρ * a / a ^ n) :=
-        (abs_add_le _ _).trans (add_le_add h1 h3)
-    _ = _ := by ring
-
-/-- The increments of a quotient `N / a ^ n` whose numerator vanishes to second order: if
-`|N| ≤ L a²`, `|N'| ≤ L b²` and `|N - N'| ≤ L ρ (a + ρ)`, where `|a - b| ≤ ρ`, then
-`|N / a ^ n - N' / b ^ n|` is at most a constant times `L ρ^β (a^(2 - n - β) + b^(2 - n - β))`. -/
-private theorem abs_div_pow_sub_div_pow_le (n : ℕ) {L a b ρ N N' β : ℝ} (hL : 0 ≤ L)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : |a - b| ≤ ρ) (hN : |N| ≤ L * a ^ 2) (hN' : |N'| ≤ L * b ^ 2)
-    (hd : |N - N'| ≤ L * ρ * (a + ρ)) (hβ : 0 ≤ β) (hβ1 : β ≤ 1) :
-    |N / a ^ n - N' / b ^ n| ≤
-      (3 + 2 * n * 3 ^ n) * L * ρ ^ β * (a ^ (2 - n - β) + b ^ (2 - n - β)) := by
-  have hρ : 0 ≤ ρ := (abs_nonneg _).trans hab
-  obtain ⟨hab1, hab2⟩ := abs_le.1 hab
-  rcases lt_or_ge a (2 * ρ) with hnear | hfar
-  · -- Near the pole each of the two quotients is bounded separately.
-    calc |N / a ^ n - N' / b ^ n| ≤ |N / a ^ n| + |N' / b ^ n| := abs_sub _ _
-      _ ≤ 3 * L * ρ ^ β * a ^ (2 - n - β) + 3 * L * ρ ^ β * b ^ (2 - n - β) :=
-          add_le_add (abs_div_pow_le_of_le_three_mul n hL ha (by linarith) hN hβ hβ1)
-            (abs_div_pow_le_of_le_three_mul n hL hb (by linarith) hN' hβ hβ1)
-      _ = 3 * L * ρ ^ β * (a ^ (2 - n - β) + b ^ (2 - n - β)) := by ring
-      _ ≤ _ := by
-          gcongr
-          exact le_add_of_nonneg_right (by positivity)
-  rcases ha.eq_or_lt with rfl | ha
-  · -- `a = 0` forces `b = 0` and `N = N' = 0`.
-    obtain rfl : b = 0 := by linarith
-    obtain rfl : N = 0 := by simpa using hN
-    obtain rfl : N' = 0 := by simpa using hN'
-    simp only [zero_div, sub_zero, abs_zero]
-    positivity
-  have h : ρ * a / a ^ n ≤ ρ ^ β * a ^ (2 - n - β) :=
-    calc ρ * a / a ^ n = ρ ^ β * ρ ^ (1 - β) * a / a ^ n := by
-          rw [← Real.rpow_add_of_nonneg hρ hβ (sub_nonneg.2 hβ1), add_sub_cancel, Real.rpow_one]
-      _ ≤ ρ ^ β * a ^ (1 - β) * a / a ^ n := by gcongr; linarith
-      _ = ρ ^ β * (a ^ (-β) * (a ^ 2 / a ^ n)) := by
-          rw [sub_eq_add_neg, Real.rpow_add ha, Real.rpow_one]
-          ring
-      _ = _ := by rw [rpow_mul_sq_div_pow ha, ← sub_eq_add_neg]
-  calc |N / a ^ n - N' / b ^ n| ≤ (3 / 2 + 3 / 2 * n * 3 ^ n) * L * (ρ * a / a ^ n) :=
-        abs_div_pow_sub_div_pow_le_of_two_mul_le n hab hfar hN' hd
-    _ ≤ (3 + 2 * n * 3 ^ n) * L * (ρ ^ β * (a ^ (2 - n - β) + b ^ (2 - n - β))) := by
-        gcongr
-        · norm_num
-        · norm_num
-        · exact h.trans (by gcongr; exact le_add_of_nonneg_right (by positivity))
-    _ = _ := by ring
 
 /-- **Kernels whose numerator vanishes to second order** on a compact Lipschitz boundary of
 dimension `m`: if `|N x y| ≤ B ‖x - y‖²` and
 `|N x y - N x' y| ≤ B ‖x - x'‖ (‖x - y‖ + ‖x - x'‖)` on the boundary, then the integral operator
-with kernel `N x y / ‖x - y‖^(m + 1)` maps continuous densities to `β`-Hölder functions, for every
-`β < 1`. -/
+with kernel `N x y / ‖x - y‖^(m + 1)` maps essentially bounded densities to `β`-Hölder functions,
+for every `β < 1`. -/
 private theorem exists_holderOnWith_integral_div_norm_pow {L : ℝ≥0}
     (hΩ : Ω.IsLipschitzDomainWith L) [CompactSpace (frontier Ω)]
     {N : WithLp 2 (ℝ × E) → WithLp 2 (ℝ × E) → ℝ} {B : ℝ}
@@ -353,9 +246,10 @@ private theorem exists_holderOnWith_integral_div_norm_pow {L : ℝ≥0}
     (hN : ∀ x ∈ frontier Ω, ∀ y ∈ frontier Ω, |N x y| ≤ B * ‖x - y‖ ^ 2)
     (hN' : ∀ x ∈ frontier Ω, ∀ x' ∈ frontier Ω, ∀ y ∈ frontier Ω,
       |N x y - N x' y| ≤ B * ‖x - x'‖ * (‖x - y‖ + ‖x - x'‖)) {β : ℝ≥0} (hβ : β < 1) :
-    ∃ C : ℝ≥0, ∀ φ : C(frontier Ω, ℝ), HolderOnWith (C * ‖φ‖₊) β
-      (fun x ↦ ∫ y, N x y / ‖x - y‖ ^ (finrank ℝ E + 1) * φ.extendZero y ∂boundaryMeasure Ω)
-      (frontier Ω) := by
+    ∃ C : ℝ≥0, ∀ φ : WithLp 2 (ℝ × E) → ℝ, MemLp φ ∞ (boundaryMeasure Ω) →
+      HolderOnWith (C * (eLpNorm φ ∞ (boundaryMeasure Ω)).toNNReal) β
+        (fun x ↦ ∫ y, N x y / ‖x - y‖ ^ (finrank ℝ E + 1) * φ y ∂boundaryMeasure Ω)
+        (frontier Ω) := by
   wlog hB : 0 ≤ B generalizing B
   · exact this (B := |B|) (fun x hx y hy ↦ (hN x hx y hy).trans (by gcongr; exact le_abs_self B))
       (fun x hx x' hx' y hy ↦ (hN' x hx x' hx' y hy).trans (by gcongr; exact le_abs_self B))
@@ -370,31 +264,29 @@ private theorem exists_holderOnWith_integral_div_norm_pow {L : ℝ≥0}
   set A : ℝ := (3 + 2 * (finrank ℝ E + 1 : ℕ) * 3 ^ (finrank ℝ E + 1)) * B
   have hA : 0 ≤ A := by positivity
   have hexp : (2 : ℝ) - (finrank ℝ E + 1 : ℕ) - β = 1 - β - finrank ℝ E := by push_cast; ring
-  refine ⟨2 * A.toNNReal * (M * r ^ (1 - β : ℝ)).toNNReal, fun φ ↦ ?_⟩
-  have hφ : AEStronglyMeasurable φ.extendZero (boundaryMeasure Ω) := by
-    rw [boundaryMeasure_def]
-    exact φ.continuousOn_extendZero.aestronglyMeasurable isClosed_frontier.measurableSet
+  refine ⟨2 * A.toNNReal * (M * r ^ (1 - β : ℝ)).toNNReal, fun φ hφ ↦ ?_⟩
   have key := holderOnWith_integral_of_eNorm_sub_le (S := frontier Ω) (μ := boundaryMeasure Ω)
-    (β := β) (f := fun x y ↦ N x y / ‖x - y‖ ^ (finrank ℝ E + 1) * φ.extendZero y)
+    (β := β) (f := fun x y ↦ N x y / ‖x - y‖ ^ (finrank ℝ E + 1) * φ y)
     (g := fun x y ↦ ENNReal.ofReal (‖x - y‖ ^ (1 - β - finrank ℝ E : ℝ)))
-    (C := A.toNNReal * ‖φ‖₊) (M := (M * r ^ (1 - β : ℝ)).toNNReal)
+    (C := A.toNNReal * (eLpNorm φ ∞ (boundaryMeasure Ω)).toNNReal)
+    (M := (M * r ^ (1 - β : ℝ)).toNNReal)
     (fun x hx ↦ ((hNm x hx).mul (by fun_prop : Measurable fun y ↦
-      (‖x - y‖ ^ (finrank ℝ E + 1))⁻¹).aestronglyMeasurable).mul hφ)
+      (‖x - y‖ ^ (finrank ℝ E + 1))⁻¹).aestronglyMeasurable).mul hφ.aestronglyMeasurable)
     (fun x _ ↦ by fun_prop) (fun x hx x' hx' ↦ ?_) (fun x hx ↦ ?_)
   · convert key using 1
     ring
-  · filter_upwards [hae] with y hy
-    have h := abs_div_pow_sub_div_pow_le (finrank ℝ E + 1) hB (norm_nonneg _) (norm_nonneg _)
+  · filter_upwards [hae, ae_le_eLpNormEssSup (f := φ)] with y hy hφy
+    have h := Real.abs_div_pow_sub_div_pow_le (finrank ℝ E + 1) hB (norm_nonneg _) (norm_nonneg _)
       (by simpa using abs_norm_sub_norm_le (x - y) (x' - y)) (hN x hx y hy)
       (hN x' hx' y hy) (hN' x hx x' hx' y hy) β.coe_nonneg hβ'.le
     rw [hexp] at h
     rw [← sub_mul, eNorm_mul, Real.eNorm_eq_ofReal_abs]
-    have hφy : ‖φ.extendZero y‖ₑ ≤ (‖φ‖₊ : ℝ≥0∞) := eNorm_le_iff_norm_le.2 (φ.norm_extendZero_le y)
+    rw [← eLpNorm_exponent_top hφ.aestronglyMeasurable] at hφy
     refine (mul_le_mul' (ENNReal.ofReal_le_ofReal h) hφy).trans_eq ?_
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hA,
       ENNReal.ofReal_add (by positivity) (by positivity), edist_dist, dist_eq_norm,
       ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) β.coe_nonneg, ENNReal.coe_mul,
-      ENNReal.ofNNReal_toNNReal]
+      ENNReal.ofNNReal_toNNReal, ENNReal.coe_toNNReal hφ.eLpNorm_ne_top]
     ring
   · have hball : ∀ᵐ y ∂boundaryMeasure Ω, y ∈ ball x r := hae.mono fun y hy ↦
       mem_ball.2 ((dist_le_diam_of_mem hc.isBounded hy hx).trans_lt (lt_add_one _))
@@ -411,15 +303,16 @@ private theorem doubleLayerKernel_eq (ν : WithLp 2 (ℝ × E) → WithLp 2 (ℝ
   rw [doubleLayerKernel_eq_inner_div, hdim, Nat.add_sub_cancel]
   field_simp
 
-/-- **The double-layer operator maps continuous densities to Hölder functions** on a compact `C²`
-boundary, of any dimension: for `β < 1` there is a constant `C` such that for every continuous
-density `φ` the function `K φ(x) = ∫ ∂Φ(x - y)/∂ν(y) φ(y) dσ(y)`, the value on the boundary of
-the integral defining the double-layer potential, is `β`-Hölder on the boundary with constant
-`C ‖φ‖` (Colton–Kress, Chapter 2). -/
-theorem exists_holderOnWith_doubleLayerPotential (hΩ : Ω.IsC2Domain) [CompactSpace (frontier Ω)]
-    {β : ℝ≥0} (hβ : β < 1) :
-    ∃ C : ℝ≥0, ∀ φ : C(frontier Ω, ℝ), HolderOnWith (C * ‖φ‖₊) β
-      (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ.extendZero) (frontier Ω) := by
+/-- **The double-layer operator maps bounded densities to Hölder functions** on a compact `C²`
+boundary, of any dimension: for `β < 1` there is a constant `C` such that for every density `φ` that
+is essentially bounded for the surface measure, the function
+`K φ(x) = ∫ ∂Φ(x - y)/∂ν(y) φ(y) dσ(y)`, the value on the boundary of the integral defining the
+double-layer potential, is `β`-Hölder on the boundary with constant `C ‖φ‖_∞`. -/
+theorem exists_holderOnWith_doubleLayerPotential_of_memLp (hΩ : Ω.IsC2Domain)
+    [CompactSpace (frontier Ω)] {β : ℝ≥0} (hβ : β < 1) :
+    ∃ C : ℝ≥0, ∀ φ : WithLp 2 (ℝ × E) → ℝ, MemLp φ ∞ (boundaryMeasure Ω) →
+      HolderOnWith (C * (eLpNorm φ ∞ (boundaryMeasure Ω)).toNNReal) β
+        (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ) (frontier Ω) := by
   obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
     (isCompact_iff_compactSpace.2 ‹_›)
   have hω := roundSphereVolume_pos (finrank ℝ E)
@@ -447,14 +340,30 @@ theorem exists_holderOnWith_doubleLayerPotential (hΩ : Ω.IsC2Domain) [CompactS
             ((abs_real_inner_le_norm _ _).trans (by gcongr; exact (hL x hx y hy).2)))
       _ = _ := by ring
 
-/-- **The adjoint double-layer operator maps continuous densities to Hölder functions** on a
-compact `C²` boundary, of any dimension: for `β < 1` there is a constant `C` such that for every
-continuous density `φ` the function `K' φ(x) = ∫ ∂Φ(x - y)/∂ν(x) φ(y) dσ(y)` is `β`-Hölder on the
-boundary with constant `C ‖φ‖` (Colton–Kress, Chapter 2). -/
-theorem exists_holderOnWith_adjointDoubleLayer (hΩ : Ω.IsC2Domain) [CompactSpace (frontier Ω)]
+/-- **The double-layer operator maps continuous densities to Hölder functions** on a compact `C²`
+boundary, of any dimension: for `β < 1` there is a constant `C` such that for every continuous
+density `φ` the function `K φ(x) = ∫ ∂Φ(x - y)/∂ν(y) φ(y) dσ(y)`, the value on the boundary of
+the integral defining the double-layer potential, is `β`-Hölder on the boundary with constant
+`C ‖φ‖` (Colton–Kress, Chapter 2). -/
+theorem exists_holderOnWith_doubleLayerPotential (hΩ : Ω.IsC2Domain) [CompactSpace (frontier Ω)]
     {β : ℝ≥0} (hβ : β < 1) :
     ∃ C : ℝ≥0, ∀ φ : C(frontier Ω, ℝ), HolderOnWith (C * ‖φ‖₊) β
-      (adjointDoubleLayer (boundaryMeasure Ω) Ω.outerUnitNormal φ.extendZero) (frontier Ω) := by
+      (doubleLayerPotential (boundaryMeasure Ω) Ω.outerUnitNormal φ.extendZero) (frontier Ω) := by
+  obtain ⟨C, hC⟩ := hΩ.exists_holderOnWith_doubleLayerPotential_of_memLp hβ
+  refine ⟨C, fun φ ↦ ?_⟩
+  obtain ⟨hφ, hle⟩ := memLp_top_and_toNNReal_eLpNorm_extendZero_le φ
+  exact (hC _ hφ).mono_const (mul_le_mul_right hle C)
+
+/-- **The adjoint double-layer operator maps bounded densities to Hölder functions** on a compact
+`C²` boundary, of any dimension: for `β < 1` there is a constant `C` such that for every density `φ`
+that is essentially bounded for the surface measure, the function
+`K' φ(x) = ∫ ∂Φ(x - y)/∂ν(x) φ(y) dσ(y)` is `β`-Hölder on the boundary with constant
+`C ‖φ‖_∞`. -/
+theorem exists_holderOnWith_adjointDoubleLayer_of_memLp (hΩ : Ω.IsC2Domain)
+    [CompactSpace (frontier Ω)] {β : ℝ≥0} (hβ : β < 1) :
+    ∃ C : ℝ≥0, ∀ φ : WithLp 2 (ℝ × E) → ℝ, MemLp φ ∞ (boundaryMeasure Ω) →
+      HolderOnWith (C * (eLpNorm φ ∞ (boundaryMeasure Ω)).toNNReal) β
+        (adjointDoubleLayer (boundaryMeasure Ω) Ω.outerUnitNormal φ) (frontier Ω) := by
   obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
     (isCompact_iff_compactSpace.2 ‹_›)
   have hω := roundSphereVolume_pos (finrank ℝ E)
@@ -479,5 +388,18 @@ theorem exists_holderOnWith_adjointDoubleLayer (hΩ : Ω.IsC2Domain) [CompactSpa
           (abs_sub _ _).trans (add_le_add (hL x' hx' x hx).1
             ((abs_real_inner_le_norm _ _).trans (by gcongr; exact (hL x hx x' hx').2)))
       _ = _ := by rw [norm_sub_rev x' x]; ring
+
+/-- **The adjoint double-layer operator maps continuous densities to Hölder functions** on a
+compact `C²` boundary, of any dimension: for `β < 1` there is a constant `C` such that for every
+continuous density `φ` the function `K' φ(x) = ∫ ∂Φ(x - y)/∂ν(x) φ(y) dσ(y)` is `β`-Hölder on the
+boundary with constant `C ‖φ‖` (Colton–Kress, Chapter 2). -/
+theorem exists_holderOnWith_adjointDoubleLayer (hΩ : Ω.IsC2Domain) [CompactSpace (frontier Ω)]
+    {β : ℝ≥0} (hβ : β < 1) :
+    ∃ C : ℝ≥0, ∀ φ : C(frontier Ω, ℝ), HolderOnWith (C * ‖φ‖₊) β
+      (adjointDoubleLayer (boundaryMeasure Ω) Ω.outerUnitNormal φ.extendZero) (frontier Ω) := by
+  obtain ⟨C, hC⟩ := hΩ.exists_holderOnWith_adjointDoubleLayer_of_memLp hβ
+  refine ⟨C, fun φ ↦ ?_⟩
+  obtain ⟨hφ, hle⟩ := memLp_top_and_toNNReal_eLpNorm_extendZero_le φ
+  exact (hC _ hφ).mono_const (mul_le_mul_right hle C)
 
 end Set.IsC2Domain
