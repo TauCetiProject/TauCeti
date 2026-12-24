@@ -183,7 +183,9 @@ variable [CommMonoid X]
 variable (π N) in
 /-- **The weight of the determinant of a subspace**: the product of the weights `x` of `N`, each as
 often as the dimension of the `x`-weight space of `N`. In additive notation it is the sum of the
-weights of `N`, with multiplicities. When `N` has infinitely many weights it has the junk value
+weights of `N`, with multiplicities. It is meant for `N` of finite dimension. In general, an
+infinite-dimensional weight space of `N` counts with exponent `0`, and the product has the junk
+value `1` when infinitely many of the powers `x ^ finrank k (N ⊓ weightSpace V π x)` differ from
 `1`. -/
 noncomputable def detWeight : X :=
   ∏ᶠ x, x ^ finrank k (N ⊓ weightSpace V π x : Submodule k V)
