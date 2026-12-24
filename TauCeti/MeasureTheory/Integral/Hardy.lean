@@ -262,7 +262,7 @@ theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹)
 
 /-- At the weight exponent `ε = 0`, the constant `(1 - 1/p - ε)^(-p)` of the weighted Hardy
 inequality is `(p / (p - 1))^p`. -/
-private theorem one_sub_inv_sub_zero_rpow_neg {p : ℝ} (hp : 1 < p) :
+theorem one_sub_inv_sub_zero_rpow_neg {p : ℝ} (hp : 1 < p) :
     (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
   rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
     inv_inv, Real.conjExponent]

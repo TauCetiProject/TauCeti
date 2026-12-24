@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Inequalities.HomogeneousKernel.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Hardy
 
 /-!
 # Strict Hardy inequalities with power weights
@@ -179,13 +180,10 @@ theorem hardy_lt {p : ℝ} (hp : 1 < p) {f : ℝ → ℝ≥0∞}
     (hf0 : ∫⁻ x in Ioi 0, f x ^ p ≠ 0) (hf1 : ∫⁻ x in Ioi 0, f x ^ p ≠ ⊤) :
     ∫⁻ x in Ioi 0, ((∫⁻ t in Ioc 0 x, f t) / ENNReal.ofReal x) ^ p <
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioi 0, f x ^ p := by
-  have hconst : (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
-    rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
-      inv_inv, Real.conjExponent]
   have h := hardy_rpow_weight_lt hp (ε := 0) (by linarith [inv_lt_one_of_one_lt₀ hp]) hf
     (by simpa using hf0) (by simpa using hf1)
-  simp only [hconst, zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub,
-    mul_neg] at h
+  simp only [one_sub_inv_sub_zero_rpow_neg hp, zero_mul, Real.rpow_zero, ENNReal.ofReal_one,
+    mul_one, zero_sub, mul_neg] at h
   exact lt_of_eq_of_lt (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
     ENNReal.div_ofReal_rpow_of_pos hx _) h
 

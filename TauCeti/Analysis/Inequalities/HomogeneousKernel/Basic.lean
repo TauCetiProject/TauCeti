@@ -37,6 +37,8 @@ operator `f ↦ ∫₀^∞ K(x, ·) f(x) dx` on `L^p(0, ∞)`:
   `∫₀^∞ ∫₀^∞ K(x, y) f(x) g(y) dx dy ≤ k ‖f‖_p ‖g‖_q`;
 * `TauCeti.lintegral_rpow_lintegral_kernel_lt`: for `p > 1` and `0 < k < ∞`, the operator form is
   strict when `‖f‖_p` is finite and nonzero;
+* `TauCeti.lintegral_rpow_lintegral_kernel_transpose_lt`: for `0 < k < ∞`, the transposed operator
+  form is strict when `‖g‖_q` is finite and nonzero;
 * `TauCeti.lintegral_lintegral_kernel_lt`: for `0 < k < ∞`, the bilinear form is strict when
   `‖f‖_p` and `‖g‖_q` are finite and nonzero.
 
@@ -387,20 +389,13 @@ private theorem lintegral_rpow_eq_zero_or_eq_top_of_ae_const
   obtain ⟨s, hsS, hs0, hs⟩ := (hSfreq.and_eventually (ae_pos_multHaar.and hswap)).exists
   obtain ⟨t, htS, ht0, ht, hts⟩ := (hSfreq.and_eventually
     (ae_pos_multHaar.and (hs.and (Measure.ae_ne multHaar s)))).exists
-  -- So `φ` is invariant under the dilation by the larger of `s / t` and `t / s`.
-  have hdil {a b : ℝ} (ha : 0 < a) (hab : a < b)
-      (hφab : ∀ᵐ y ∂multHaar, φ (y * a) = φ (y * b)) :
-      ∫⁻ x, φ x ^ p ∂multHaar = 0 ∨ ∫⁻ x, φ x ^ p ∂multHaar = ⊤ := by
-    refine lintegral_multHaar_eq_zero_or_eq_top_of_comp_mul_left_ae_eq
-      ((one_lt_div ha).2 hab) ?_
-    filter_upwards [(hmul (inv_pos.2 ha)).quasiMeasurePreserving.ae hφab] with u hu
-    have h₁ : a⁻¹ * u * a = u := by field_simp
-    have h₂ : a⁻¹ * u * b = b / a * u := by field_simp
-    rw [h₁, h₂] at hu
-    rw [hu]
-  rcases hts.lt_or_gt with hlt | hlt
-  · exact hdil ht0 hlt (ht.mono fun y hy ↦ (hy hsS htS).symm)
-  · exact hdil hs0 hlt (ht.mono fun y hy ↦ hy hsS htS)
+  -- So `φ` is invariant under the dilation by `t / s`.
+  refine lintegral_multHaar_eq_zero_or_eq_top_of_comp_mul_left_ae_eq (div_pos ht0 hs0)
+    (div_ne_one_of_ne hts) ?_
+  filter_upwards [(hmul (inv_pos.2 hs0)).quasiMeasurePreserving.ae ht] with u hu
+  have h₁ : s⁻¹ * u * s = u := by field_simp
+  have h₂ : s⁻¹ * u * t = t / s * u := by field_simp
+  rw [← h₂, ← hu hsS htS, h₁]
 
 /-- Strictness of the operator form for `schurKernel K p` against `dt / t`: for each `y`, Hölder's
 inequality for the finite measure `schurKernel K p y x dx / x` of total mass `k` gives
@@ -477,6 +472,21 @@ theorem lintegral_rpow_lintegral_kernel_lt (hKm : Measurable (Function.uncurry K
   refine lt_of_eq_of_lt (lintegral_congr fun y ↦ ?_)
     (lintegral_rpow_lintegral_schurKernel_lt hKm hK hp hk0 hk hφ.measurable_mk hf0 hf1)
   rw [lintegral_congr_ae (hφ.ae_eq_mk.mono fun x hx ↦ congrArg (schurKernel K p y x * ·) hx)]
+
+/-- **Strictness of the transposed operator form** (Hardy–Littlewood–Pólya, Theorem 319): for
+conjugate exponents `p` and `q` and a kernel `K` homogeneous of degree `-1` whose constant
+`k = kernelConstant K p` is finite and nonzero,
+`∫₀^∞ (∫₀^∞ K(x, y) g(y) dy)^q dx < k^q ∫₀^∞ g^q` whenever `∫₀^∞ g^q` is finite and nonzero. -/
+theorem lintegral_rpow_lintegral_kernel_transpose_lt (hKm : Measurable (Function.uncurry K))
+    (hK : ∀ c x y : ℝ, 0 < c → 0 < x → 0 < y → K (c * x) (c * y) = (ENNReal.ofReal c)⁻¹ * K x y)
+    {p q : ℝ} (hpq : p.HolderConjugate q) (hk0 : kernelConstant K p ≠ 0)
+    (hk : kernelConstant K p ≠ ⊤) {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g (volume.restrict (Ioi 0)))
+    (hg0 : ∫⁻ y in Ioi 0, g y ^ q ≠ 0) (hg1 : ∫⁻ y in Ioi 0, g y ^ q ≠ ⊤) :
+    ∫⁻ x in Ioi 0, (∫⁻ y in Ioi 0, K x y * g y) ^ q <
+      kernelConstant K p ^ q * ∫⁻ y in Ioi 0, g y ^ q := by
+  rw [← kernelConstant_transpose hK hpq] at hk0 hk ⊢
+  exact lintegral_rpow_lintegral_kernel_lt (K := fun x y ↦ K y x) (hKm.comp measurable_swap)
+    (fun c x y hc hx hy ↦ hK c y x hc hy hx) hpq.symm.lt hk0 hk hg hg0 hg1
 
 /-- **Strictness of the bilinear form** (Hardy–Littlewood–Pólya, Theorem 319): for conjugate
 exponents `p` and `q` and a kernel `K` homogeneous of degree `-1` whose constant
