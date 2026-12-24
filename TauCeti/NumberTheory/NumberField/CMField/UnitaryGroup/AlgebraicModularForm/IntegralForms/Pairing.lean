@@ -23,8 +23,10 @@ Consequently, let `φ` be integral for `j ∘ conj` and `φ'` integral for `j`, 
 everywhere). Then the weighted class pairing at a level `K`, multiplied by any common multiple `A`
 of the stabiliser orders `Nat.card (mackeySubgroup g K Γ)`, has
 `‖j (A • S_{Γ,K}(g ↦ ⟪φ g, φ' g⟫))‖ ≤ 1`
-(`TauCeti.CMType.norm_map_nsmul_doubleCosetClassSum_inner_le_one`). For forms of level `K` and any
-character `χ` of `K`, the unweighted class inner product satisfies `‖j ⟪φ, φ'⟫_ℂ‖ ≤ 1`
+(`TauCeti.CMType.norm_map_nsmul_doubleCosetClassSum_inner_le_one`). If moreover there are only
+finitely many double cosets `Γ \ G / K`, for `G` the finite adelic unitary group and `Γ` its
+subgroup of rational points, then for forms of level `K` and any character `χ` of `K` the
+unweighted class inner product satisfies `‖j ⟪φ, φ'⟫_ℂ‖ ≤ 1`
 (`TauCeti.CMType.norm_map_levelClassInnerProductSpace_inner_le_one`).
 
 ## Main results
@@ -34,7 +36,8 @@ character `χ` of `K`, the unweighted class inner product satisfies `‖j ⟪φ,
 * `TauCeti.CMType.norm_map_nsmul_doubleCosetClassSum_inner_le_one`: `‖j (A • S_{Γ,K}(⟪φ, φ'⟫))‖ ≤ 1`
   for `A` divisible by all stabiliser orders; this covers forms of level `K` and any character.
 * `TauCeti.CMType.norm_map_levelClassInnerProductSpace_inner_le_one`: `‖j ⟪φ, φ'⟫_ℂ‖ ≤ 1` for the
-  unweighted class inner product on the forms of level `K` and character `χ`.
+  unweighted class inner product on the forms of level `K` and character `χ`, when `Γ \ G / K` is
+  finite.
 
 ## Provenance
 
@@ -98,9 +101,11 @@ theorem norm_map_nsmul_doubleCosetClassSum_inner_le_one
       RingHom.mem_integralScalarSubring.mpr
         (Φ.norm_map_inner_le_one_of_mem_integralFormsAt p j hφ hφ' g)
 
-/-- **Unweighted class inner-product integrality.** Let `φ` and `φ'` be forms of level `K` and
-character `χ`. If `φ` is integral for `j ∘ conj` and `φ'` is integral for `j`, at a common base
-point, then their class inner product satisfies `‖j ⟪φ, φ'⟫_ℂ‖ ≤ 1`. -/
+/-- **Unweighted class inner-product integrality.** Assume that there are only finitely many double
+cosets `Γ \ G / K`, where `G` is the finite adelic unitary group of the standard space and `Γ` its
+subgroup of rational points. Let `φ` and `φ'` be forms of level `K` and character `χ`. If `φ` is
+integral for `j ∘ conj` and `φ'` is integral for `j`, at a common base point, then their class inner
+product satisfies `‖j ⟪φ, φ'⟫_ℂ‖ ≤ 1`. -/
 theorem norm_map_levelClassInnerProductSpace_inner_le_one
     {μ : InfinitePlace E → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
     {e : InfinitePlace E → ℤ} {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} {χ : K →* ℂ}
