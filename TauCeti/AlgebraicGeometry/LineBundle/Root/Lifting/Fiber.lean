@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Root.Automorphisms
-public import TauCeti.AlgebraicGeometry.LineBundle.Root.Pullback
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.LiftingGerbe.Fiber
 import TauCeti.CategoryTheory.CommSq
 

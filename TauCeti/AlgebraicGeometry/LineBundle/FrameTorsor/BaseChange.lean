@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Power
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Monoidal.Unit
 
 /-!
 # Base change of frames
@@ -150,32 +151,6 @@ lemma frameIsoBaseChange_mapIso_pullbackObjUnitIso_symm (w : f ≫ g = h) :
   have := pullbackObjUnitIso_inv_comp_congr f g w
   simp only [Iso.trans_hom, NatTrans.comp_app] at this
   simp [this, -pullbackObjUnitIso_hom]
-
-/-- Under `f^* 𝒪_{S'} ≅ 𝒪_Y`, the pullback of `𝒪_{S'} ≅ 𝒪_{S'} ⊗ 𝒪_{S'}` is `𝒪_Y ≅ 𝒪_Y ⊗ 𝒪_Y`. -/
-@[reassoc]
-private lemma pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_pullbackObjUnitIso_hom
-    (f : Y ⟶ S') :
-    (pullback f).map (λ_ (𝟙_ S'.Modules)).inv ≫ δ (pullback f) _ _ ≫
-        ((pullbackObjUnitIso f).hom ⊗ₘ (pullbackObjUnitIso f).hom) =
-      (pullbackObjUnitIso f).hom ≫ (λ_ (𝟙_ Y.Modules)).inv := by
-  rw [← pullback_η, tensorHom_def, leftUnitor_inv_naturality,
-    Functor.OplaxMonoidal.left_unitality]
-  simp only [Category.assoc]
-
-/-- For `f : Y ⟶ S'` and `h : Y ⟶ S`, the comparison `h^* 𝒪_S ≅ 𝒪_Y ≅ f^* 𝒪_{S'}` identifies the
-pullbacks of `𝒪_S ≅ 𝒪_S ⊗ 𝒪_S` and of `𝒪_{S'} ≅ 𝒪_{S'} ⊗ 𝒪_{S'}`. -/
-private lemma pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_unitComparison
-    (f : Y ⟶ S') (h : Y ⟶ S) :
-    (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ ≫
-        (((pullbackObjUnitIso h).hom ≫ (pullbackObjUnitIso f).inv) ⊗ₘ
-          ((pullbackObjUnitIso h).hom ≫ (pullbackObjUnitIso f).inv)) =
-      ((pullbackObjUnitIso h).hom ≫ (pullbackObjUnitIso f).inv) ≫
-        (pullback f).map (λ_ (𝟙_ S'.Modules)).inv ≫ δ (pullback f) _ _ := by
-  rw [← tensorHom_comp_tensorHom,
-    pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_pullbackObjUnitIso_hom_assoc, Category.assoc,
-    Iso.cancel_iso_hom_left, Iso.eq_inv_comp,
-    ← pullback_map_leftUnitor_inv_comp_δ_comp_tensorHom_pullbackObjUnitIso_hom_assoc]
-  simp [-pullbackObjUnitIso_hom]
 
 /-- `frameIsoBaseChange` commutes with tensor products of frames, after the comparison
 `g^* M ⊗ g^* N ≅ g^* (M ⊗ N)`. -/

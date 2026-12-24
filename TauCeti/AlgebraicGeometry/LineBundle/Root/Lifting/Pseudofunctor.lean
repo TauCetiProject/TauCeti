@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Root.Lifting.Fiber
-public import TauCeti.AlgebraicGeometry.LineBundle.Root.Pullback
 public import TauCeti.CategoryTheory.Sites.Descent.ULift
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.LiftingGerbe.Pseudofunctor
 
@@ -207,13 +206,15 @@ lemma toTorsorPseudofunctor_naturality_hom_toNatTrans_app {T T' : LocallyDiscret
 
 /-! ### The lifts given by roots -/
 
-variable [∀ T : Over X, HasWeakSheafify ((J.over X).over T) (Type u)]
-  [∀ T : Over X, ((J.over X).over T).WEqualsLocallyBijective (Type u)]
+section Component
+
+variable (T : LocallyDiscrete (Over X)ᵒᵖ) [HasWeakSheafify ((J.over X).over T.as.unop) (Type u)]
+  [((J.over X).over T.as.unop).WEqualsLocallyBijective (Type u)]
 
 /-- Over `T`, the extension along the `n`-th power of the frame torsor of a root `(M, φ)` is the
 restriction of the frame torsor of `L`, by the structure isomorphism of the lift given by the root.
 -/
-def toTorsorPseudofunctorAppCompMapIso (T : LocallyDiscrete (Over X)ᵒᵖ) :
+def toTorsorPseudofunctorAppCompMapIso :
     toTorsorPseudofunctorApp hJ hZ L n T ⋙ Torsor.mapFunctor
         (((J.over X).overPullback GrpCat.{u} T.as.unop).map (gmGrpPowHom hJ n)) ≅
       (Functor.const _).obj ((frameTorsor L.obj hJ hZ).restrict ((J.over X).over T.as.unop)
@@ -229,13 +230,18 @@ def toTorsorPseudofunctorAppCompMapIso (T : LocallyDiscrete (Over X)ᵒᵖ) :
 /-- The components of `toTorsorPseudofunctorAppCompMapIso` are the structure isomorphisms of the
 lifts `toLiftingFiberOver`. -/
 @[simp]
-lemma toTorsorPseudofunctorAppCompMapIso_hom_app (T : LocallyDiscrete (Over X)ᵒᵖ)
+lemma toTorsorPseudofunctorAppCompMapIso_hom_app
     (R : ((pseudofunctor L n).ulift.{u + 1, u + 1}).obj T) :
     (toTorsorPseudofunctorAppCompMapIso hJ hZ L n T).hom.app R =
       ((toLiftingFiberOver hJ hZ T.as.unop L n).obj
         ((Pseudofunctor.ulift.equivalence.{u + 1, u + 1} (pseudofunctor L n)
           T).inverse.obj R)).hom :=
   (rfl)
+
+end Component
+
+variable [∀ T : Over X, HasWeakSheafify ((J.over X).over T) (Type u)]
+  [∀ T : Over X, ((J.over X).over T).WEqualsLocallyBijective (Type u)]
 
 /-- The isomorphisms `toTorsorPseudofunctorAppCompMapIso` are compatible with restriction. -/
 private lemma toTorsorPseudofunctorAppCompMapIso_naturality
