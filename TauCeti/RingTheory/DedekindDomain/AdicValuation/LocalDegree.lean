@@ -33,8 +33,8 @@ of Dedekind domains evaluates as the global degree `[L : K]`.
   `IsDedekindDomain.HeightOneSpectrum.valued_adicCompletionExtension_of_finrank_eq_one`: when
   `[L_w : K_v] = 1`, the residue fields of `w` and `v` have the same order and `K_v → L_w`
   preserves the valuation.
-* `IsDedekindDomain.HeightOneSpectrum.map_mem_unitFiltration_iff_of_finrank_eq_one`: when
-  `[L_w : K_v] = 1`, `K_v → L_w` matches the steps of the unit filtrations.
+* `HeightOneSpectrum.unitsMap_adicCompletionExtension_mem_unitFiltration_iff_of_finrank_eq_one`:
+  when `[L_w : K_v] = 1`, `K_v → L_w` matches the steps of the unit filtrations.
 
 ## References
 
@@ -103,7 +103,8 @@ theorem valued_adicCompletionExtension_of_finrank_eq_one
 
 /-- With local degree `[L_w : K_v] = 1`, the canonical map `K_v → L_w` matches the steps of the
 unit filtrations. -/
-theorem map_mem_unitFiltration_iff_of_finrank_eq_one [Finite (R ⧸ v.asIdeal)]
+theorem unitsMap_adicCompletionExtension_mem_unitFiltration_iff_of_finrank_eq_one
+    [Finite (R ⧸ v.asIdeal)]
     (h1 : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) (n : ℕ)
     (x : (v.adicCompletion K)ˣ) :
     Units.map (v.adicCompletionExtension K L w).toMonoidHom x ∈
