@@ -25,9 +25,10 @@ the state with the radial retraction `TauCeti.radialRetraction R` onto the close
 
 The localized problem keeps the control set, the terminal cost and the terminal time. For
 `0 ≤ R`, its dynamics and running cost are continuous on `ℝⁿ × U` and bounded when `f` and `L` are
-continuous on the closed ball times a compact `U`. They are Lipschitz in the state, uniformly in
-the control, when `f(·, u)` and `L(·, u)` have derivatives on the closed ball depending
-continuously on `(x, u)`; the Lipschitz constant is twice the bound of these derivatives.
+continuous on the closed ball times a compact `U`. If `U` is compact and `f(·, u)`, `L(·, u)`
+have derivatives on the closed ball depending continuously on `(x, u)`, they are Lipschitz in the
+state with some constant uniform in the control; a `K`-Lipschitz bound on the closed ball becomes a
+global `2K`-Lipschitz bound.
 They agree with `f` and `L` on the closed ball and have the same derivatives on the open ball.
 Consequently the admissible pairs of `P` and of `P.localize R` whose trajectories stay in the
 closed ball on `[t, T]` are the same, with the same costs.
@@ -46,8 +47,10 @@ closed ball on `[t, T]` are the same, with the same costs.
   running cost.
 * `TauCeti.ControlProblem.hasFDerivAt_localize_f_iff`: on the open ball, the localized dynamics
   has the derivatives of `f`; likewise for the running cost.
-* `TauCeti.ControlProblem.exists_isAdmissiblePair_localize`: under these local hypotheses, every
-  measurable control with values in `U` has a trajectory of the localized problem.
+* `TauCeti.ControlProblem.exists_isAdmissiblePair_localize`: if `U` is compact, `f` and `L` are
+  continuous on the closed ball times `U` and `f` is Lipschitz in the state on the closed ball
+  uniformly in the control, every measurable control with values in `U` has a trajectory of the
+  localized problem.
 * `TauCeti.ControlProblem.isAdmissiblePair_localize_iff` and
   `TauCeti.ControlProblem.cost_localize`: a pair whose trajectory stays in the closed ball on
   `[t, T]` is admissible for `P.localize R` exactly when it is admissible for `P`, and its cost is
@@ -203,23 +206,20 @@ theorem exists_lipschitzWith_localize_L (hU : IsCompact P.U) (hR : 0 ≤ R)
 /-! ### Admissible pairs and costs -/
 
 /-- Carathéodory existence for the localized problem. Let `U` be compact, let `f` and `L` be
-continuous on the closed ball of radius `R` times `U`, and let every `f(·, u)`, `u ∈ U`, have
-derivative `D x u` on the closed ball, with `(x, u) ↦ D x u` continuous on the closed ball times
-`U`. Then every measurable control with values in `U` has, from every initial time and state, a
-trajectory making it an admissible pair of the localized problem. -/
+continuous on the closed ball of radius `R` times `U`, and let every `f(·, u)`, `u ∈ U`, be
+`K`-Lipschitz on the closed ball. Then every measurable control with values in `U` has, from every
+initial time and state, a trajectory making it an admissible pair of the localized problem. If
+`f(·, u)` has derivatives on the closed ball depending continuously on `(x, u)`, such a `K` is
+given by `Convex.exists_forall_lipschitzOnWith_of_hasFDerivWithinAt`. -/
 theorem exists_isAdmissiblePair_localize (hU : IsCompact P.U) (hR : 0 ≤ R)
     (hf : ContinuousOn (uncurry P.f) (closedBall 0 R ×ˢ P.U))
-    (hL : ContinuousOn (uncurry P.L) (closedBall 0 R ×ˢ P.U))
-    {D : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m) →
-      EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)}
-    (hfD : ∀ u ∈ P.U, ∀ x ∈ closedBall 0 R,
-      HasFDerivWithinAt (fun x ↦ P.f x u) (D x u) (closedBall 0 R) x)
-    (hD : ContinuousOn (uncurry D) (closedBall 0 R ×ˢ P.U)) (hα : Measurable α)
+    (hL : ContinuousOn (uncurry P.L) (closedBall 0 R ×ˢ P.U)) {K : ℝ≥0}
+    (hK : ∀ u ∈ P.U, LipschitzOnWith K (fun x ↦ P.f x u) (closedBall 0 R)) (hα : Measurable α)
     (hαU : ∀ s, α s ∈ P.U) (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
-    ∃ y, (P.localize R).IsAdmissiblePair t x α y := by
-  obtain ⟨K, hK⟩ := exists_lipschitzWith_localize_f hU hR hfD hD
-  exact exists_isAdmissiblePair (by rwa [localize_U]) (continuousOn_localize_f hR hf)
-    (continuousOn_localize_L hR hL) hK hα (by simpa only [localize_U] using hαU) t x
+    ∃ y, (P.localize R).IsAdmissiblePair t x α y :=
+  exists_isAdmissiblePair (by rwa [localize_U]) (continuousOn_localize_f hR hf)
+    (continuousOn_localize_L hR hL) (lipschitzWith_localize_f hR hK) hα
+    (by simpa only [localize_U] using hαU) t x
 
 /-- A pair whose trajectory stays in the closed ball of radius `R` on `[t, T]` is admissible for
 the localized problem exactly when it is admissible for `P`. -/
