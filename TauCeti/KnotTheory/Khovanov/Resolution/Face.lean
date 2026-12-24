@@ -128,6 +128,7 @@ theorem resolutionSplitMap_comp_resolutionMergeMap_eq_resolutionMergeMap_comp_re
     (D.saddleResolvedCircleMap_surjective _ _) ?_ hone x
   exact D.resolvedCircle_funext (by simp) (by simp) (by simp) (by simp)
 
+include hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' in
 /-- The second terminal split count follows from the other three saddle counts. -/
 private theorem card_circlesAt_eq_two_of_merge_split_face
     (hs : #(D.circlesAt s c) = 2) (hu : #(D.circlesAt u c') = 2)
@@ -147,10 +148,10 @@ theorem resolutionSplitMap_comp_resolutionMergeMap_comm
     (hs' : #(D.circlesAt s c') = 2) :
     D.resolutionSplitMap ht₁u hc₁' hu R ∘ₗ (D.resolutionMergeMap hst₁ hc₁ hs R).toLinearMap =
       D.resolutionSplitMap ht₂u hc₂'
-        (D.card_circlesAt_eq_two_of_merge_split_face hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' hs hu hs')
+        (card_circlesAt_eq_two_of_merge_split_face D hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' hs hu hs')
         R ∘ₗ
         (D.resolutionMergeMap hst₂ hc₂ hs' R).toLinearMap := by
-  have hu' := D.card_circlesAt_eq_two_of_merge_split_face
+  have hu' := card_circlesAt_eq_two_of_merge_split_face D
     hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' hs hu hs'
   -- The two middle states have a single circle through both crossings, so they have the same
   -- circles.
