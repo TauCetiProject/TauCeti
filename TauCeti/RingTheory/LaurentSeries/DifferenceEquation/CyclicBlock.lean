@@ -166,20 +166,12 @@ theorem of_curry_cyclicBlockShift_mul_cyclicMonomialMatrix
         HahnSeries.single c (r : R) * z := by
     rw [← mul_assoc, single_mul_single]
     simp [mul_left_comm]
-  rw [Matrix.mul_apply, Finset.sum_eq_single (j + b)]
-  · rw [Matrix.mul_apply, Finset.sum_eq_single i]
-    · rw [cyclicMonomialMatrix_apply_add, Equiv.coe_addRight, cyclicMonomialMatrix_apply_add,
-        mul_comm _ (HahnSeries.single _ (v j : R))]
-      simpa only [Matrix.of_apply, Function.curry_apply, Matrix.map_apply,
-        cyclicBlockShift_apply_add, Units.val_mul] using
-        hmul ((a + i.val) / m) ((b + j.val) / n) (u i) (v j) (rescale q (x (i, j)))
-    · intro k _ hk
-      rw [Equiv.coe_addRight, cyclicMonomialMatrix_apply_of_ne _ _
-        (fun h ↦ hk (add_right_cancel h.symm)), zero_mul]
-    · simp
-  · intro k _ hk
-    rw [cyclicMonomialMatrix_apply_of_ne _ _ hk, mul_zero]
-  · simp
+  simp only [Matrix.mul_apply, cyclicMonomialMatrix_apply, Equiv.coe_addRight,
+    add_left_inj, mul_ite, ite_mul, mul_zero, zero_mul, Fintype.sum_ite_eq, Fintype.sum_ite_eq']
+  rw [mul_comm _ (HahnSeries.single _ (v j : R))]
+  simpa only [Matrix.of_apply, Function.curry_apply, Matrix.map_apply,
+    cyclicBlockShift_apply_add, Units.val_mul] using
+    hmul ((a + i.val) / m) ((b + j.val) / n) (u i) (v j) (rescale q (x (i, j)))
 
 /-- A cyclic monomial matrix is invertible over Laurent series over any commutative semiring. -/
 theorem isUnit_cyclicMonomialMatrix (a : ℤ) (u : ZMod m → Rˣ) :
@@ -258,8 +250,8 @@ private theorem transport_shift (a b : ℤ) (u : ZMod m → Rˣ) (v : ZMod n →
   funext X
   rw [Function.comp_apply, Function.comp_apply, map_sub, LinearEquiv.apply_symm_apply]
   have h : Matrix.of (Function.curry (Function.uncurry X)) = X := by
-    ext i j : 1
-    simp [Function.uncurry]
+    simpa only [e, curryMatrixLinearEquiv_apply, curryMatrixLinearEquiv_symm_apply] using
+      e.apply_symm_apply X
   simp only [e, curryMatrixLinearEquiv_apply, of_curry_cyclicBlockShift,
     curryMatrixLinearEquiv_symm_apply, h]
 
