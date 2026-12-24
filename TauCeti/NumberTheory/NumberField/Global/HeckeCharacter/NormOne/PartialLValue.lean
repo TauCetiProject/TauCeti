@@ -85,6 +85,8 @@ All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter
 * `normOnePartialLValue_inv`, `normOnePartialLValueProd_inv`: for `ν` of nonzero weight,
   uniformizers `ϖ` and finite `S`, `L^S(z, ν⁻¹) = conj L^S(z, ν)` and
   `L_*(S, ν⁻¹, e) = L_*(S, ν, e)`.
+* `normOnePartialLValueProdInt_inv`, `normOnePartialLSharp_inv`: under the same hypotheses,
+  `L_*(S, ν⁻¹, e) = L_*(S, ν, e)` for `e ∈ ℤ` and `L♯(S, ν⁻¹, z) = L♯(S, ν, z)` for real `z`.
 * `normOnePartialLValueProd_union_eq_mul_prod_div`: for finite `S` and `T`, `L_*(S ∪ T, ν', s)` is
   `L_*(S, ν, s)` times `(∏_{v ∈ T \ S} N(v))^{s²}` times the square of
   `∏_{z = 1}^{s} |L^{S ∪ T}(z, ν')| / |L^S(z, ν)|`, if no `L^S(z, ν)` vanishes.
@@ -196,6 +198,18 @@ theorem normOnePartialLValueProd_succ (e : ℕ) :
 `L_*(S, ν, -e) = L_*(S, ν, e)⁻¹`. -/
 def normOnePartialLValueProdInt (e : ℤ) : ℝ :=
   normOnePartialLValueProd ν ϖ S e.toNat / normOnePartialLValueProd ν ϖ S (-e).toNat
+
+/-- The defining formula of `normOnePartialLValueProdInt`. At least one of the two products is
+`1`. -/
+theorem normOnePartialLValueProdInt_def (e : ℤ) :
+    normOnePartialLValueProdInt ν ϖ S e =
+      normOnePartialLValueProd ν ϖ S e.toNat / normOnePartialLValueProd ν ϖ S (-e).toNat :=
+  (rfl)
+
+/-- `L_*(S, ν, 0) = 1` for the integer extension. -/
+@[simp]
+theorem normOnePartialLValueProdInt_zero : normOnePartialLValueProdInt ν ϖ S 0 = 1 := by
+  simp [normOnePartialLValueProdInt_def]
 
 /-- On natural numbers the integer extension is `L_*(S, ν, e)`. -/
 @[simp]
@@ -451,6 +465,18 @@ theorem norm_normOnePartialLValue_inv (z : ℝ) :
 theorem normOnePartialLValueProd_inv (e : ℕ) :
     normOnePartialLValueProd ν⁻¹ ϖ S e = normOnePartialLValueProd ν ϖ S e := by
   simp only [normOnePartialLValueProd_def, norm_normOnePartialLValue_inv he hne hϖ hS]
+
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
+`L_*(S, ν⁻¹, e) = L_*(S, ν, e)` for every integer `e`. -/
+theorem normOnePartialLValueProdInt_inv (e : ℤ) :
+    normOnePartialLValueProdInt ν⁻¹ ϖ S e = normOnePartialLValueProdInt ν ϖ S e := by
+  simp only [normOnePartialLValueProdInt_def, normOnePartialLValueProd_inv he hne hϖ hS]
+
+/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
+`L♯(S, ν⁻¹, z) = L♯(S, ν, z)` for every real `z`. -/
+theorem normOnePartialLSharp_inv (z : ℝ) :
+    normOnePartialLSharp ν⁻¹ ϖ S z = normOnePartialLSharp ν ϖ S z := by
+  simp only [normOnePartialLSharp_def, norm_normOnePartialLValue_inv he hne hϖ hS]
 
 /-- **The L-value product of a twisted character.** For a character `ν` of nonzero weight,
 uniformizers `ϖ`, a finite set `S`, a character `ξ` and a finite set `T` disjoint from `S`,
