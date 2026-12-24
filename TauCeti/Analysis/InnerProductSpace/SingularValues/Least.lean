@@ -38,6 +38,10 @@ unit vectors therefore assume `Nontrivial E`.
   attained at a unit vector, the last right singular vector
   (`LinearMap.norm_apply_rightSingularBasis_eq_minimalStretch`).
 * `LinearMap.isLeast_minimalStretch`: `ℓ(A)` is the least value of `‖A v‖` on the unit sphere.
+* `LinearMap.iInf_sphere_norm_apply_eq_minimalStretch`: `ℓ(A)` is the real infimum of `‖A v‖`
+  over the unit sphere, also for `E = 0`, where both sides are `0`.
+* `LinearMap.minimalStretch_eq_norm_apply_of_finrank_eq_one`: `ℓ(A) = ‖A x‖` for every unit
+  vector `x` when `dim E = 1`.
 * `LinearMap.minimalStretch_le_norm`, `LinearMap.minimalStretch_eq_norm_iff`: `ℓ(A) ≤ ‖A‖`, with
   equality if and only if `A = 0` or `A` is conformal.
 * `LinearMap.minimalStretch_pos_iff`: `0 < ℓ(A)` if and only if `A` is injective;
@@ -96,7 +100,7 @@ theorem minimalStretch_nonneg (A : E →ₗ[𝕜] F) : 0 ≤ A.minimalStretch :=
   A.singularValues_nonneg _
 
 /-- On the zero space the minimal stretch is `0`. -/
-@[simp]
+@[simp↓ high]
 theorem minimalStretch_of_subsingleton [Subsingleton E] (A : E →ₗ[𝕜] F) :
     A.minimalStretch = 0 :=
   A.singularValues_of_finrank_le (by simp [finrank_zero_of_subsingleton])
@@ -141,6 +145,20 @@ theorem isLeast_minimalStretch [Nontrivial E] (A : E →ₗ[𝕜] F) :
   refine ⟨A.exists_mem_sphere_norm_apply_eq_minimalStretch, ?_⟩
   rintro _ ⟨v, hv, rfl⟩
   simpa [mem_sphere_zero_iff_norm.mp hv] using A.minimalStretch_mul_norm_le_norm_apply v
+
+/-- The infimum of `‖A v‖` over the unit sphere is the minimal stretch. For `E = 0` the sphere is
+empty and both sides are `0`. -/
+@[simp↓]
+theorem iInf_sphere_norm_apply_eq_minimalStretch (A : E →ₗ[𝕜] F) :
+    ⨅ v : Metric.sphere (0 : E) 1, ‖A v‖ = A.minimalStretch := by
+  cases subsingleton_or_nontrivial E
+  · rw [Real.iInf_of_isEmpty, A.minimalStretch_of_subsingleton]
+  · rw [← A.isLeast_minimalStretch.csInf_eq, sInf_image']
+
+/-- On a one-dimensional space, the minimal stretch is `‖A x‖` for every unit vector `x`. -/
+theorem minimalStretch_eq_norm_apply_of_finrank_eq_one (A : E →ₗ[𝕜] F) (hE : finrank 𝕜 E = 1)
+    {x : E} (hx : ‖x‖ = 1) : A.minimalStretch = ‖A x‖ := by
+  simp [minimalStretch_def, A.singularValues_eq_single_of_finrank_eq_one hE hx, hE]
 
 /-- The minimal stretch is at most the operator norm. -/
 theorem minimalStretch_le_norm (A : E →ₗ[𝕜] F) :
