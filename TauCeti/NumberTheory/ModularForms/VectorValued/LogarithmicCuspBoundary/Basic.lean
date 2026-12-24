@@ -78,7 +78,8 @@ public theorem logarithmicCuspBlock_zero_operator_eq_complexShiftCuspPullback
     logarithmicCuspBlock w r 0 G z = complexShiftCuspPullback w r G z := by
   rw [logarithmicCuspBlock_zero_operator, complexShiftCuspPullback_apply, smul_eq_mul]
 
-/-- Translation by one period acts by the scalar shift and the nilpotent monodromy. -/
+/-- Translating by the width `w` multiplies the block by the scalar `exp (2πi r)` and applies
+the unipotent monodromy operator `exp ((2πi) • N)`. -/
 public theorem logarithmicCuspBlock_add_width {w : ℝ} (hw : w ≠ 0) (r : ℂ)
     {N : V →L[ℂ] V} (hN : IsNilpotent N) (G : ℂ → V) (z : ℂ) :
     logarithmicCuspBlock w r N G (z + w) =
@@ -94,9 +95,8 @@ public theorem logarithmicCuspBlock_add_width {w : ℝ} (hw : w ≠ 0) (r : ℂ)
     dsimp [t]
     field_simp
   let _ := Algebra.compHom (V →L[ℂ] V) (algebraMap ℚ ℂ)
-  have hcomm : Commute (t • N) ((c * z) • N) := by
-    change (t • N) * ((c * z) • N) = ((c * z) • N) * (t • N)
-    simp only [smul_mul_smul_comm, mul_comm t]
+  have hcomm : Commute (t • N) ((c * z) • N) :=
+    ((Commute.refl N).smul_left t).smul_right (c * z)
   have ht : IsNilpotent (t • N) := hN.smul t
   have hz : IsNilpotent ((c * z) • N) := hN.smul _
   have hsum : IsNilpotent (t • N + (c * z) • N) := hcomm.isNilpotent_add ht hz
@@ -104,11 +104,9 @@ public theorem logarithmicCuspBlock_add_width {w : ℝ} (hw : w ≠ 0) (r : ℂ)
       NormedSpace.exp (t • N) * NormedSpace.exp ((c * z) • N) := by
     rw [hsum.normedSpace_exp_eq_exp, ht.normedSpace_exp_eq_exp, hz.normedSpace_exp_eq_exp]
     exact IsNilpotent.exp_add_of_commute hcomm ht hz
-  have harg : (c * (z + w)) • N = t • N + (c * z) • N := by
+  have harg : ((2 * Real.pi * I / w) * (z + w)) • N = t • N + (c * z) • N := by
     rw [mul_add, hcw, add_smul, add_comm]
   simp only [logarithmicCuspBlock_apply]
-  change Periodic.qParam w (r * (z + w)) •
-      NormedSpace.exp ((c * (z + w)) • N) (G (Periodic.qParam w (z + w))) = _
   rw [periodic_qParam w z, mul_add r, qParam_add, hq, harg, hexp]
   simp only [mul_apply_eq_comp, map_smul, smul_smul, t]
   rw [mul_comm]
@@ -121,19 +119,17 @@ public theorem map_logarithmicCuspBlock {V' : Type*} [NormedAddCommGroup V'] [No
     ι (logarithmicCuspBlock w r N G z) = logarithmicCuspBlock w r N' (ι ∘ G) z := by
   obtain ⟨k, hk⟩ := hN
   obtain ⟨k', hk'⟩ := hN'
-  let c : ℂ := (2 * Real.pi * I / w) * z
   let m := max k k'
   have hsemi : Function.Semiconj ι N N' := fun v ↦
     DFunLike.congr_fun hι v
   have hp (n : ℕ) (v : V) : ι ((N ^ n) v) = (N' ^ n) (ι v) := by
     simpa only [FunLike.coe_pow_eq_iterate] using hsemi.iterate_right n v
+  simp only [logarithmicCuspBlock_apply, Function.comp_apply, map_smul]
+  set c : ℂ := (2 * Real.pi * I / w) * z
   have h1 : (c • N) ^ m = 0 := by
     rw [smul_pow, pow_eq_zero_of_le (le_max_left _ _) hk, smul_zero]
   have h2 : (c • N') ^ m = 0 := by
     rw [smul_pow, pow_eq_zero_of_le (le_max_right _ _) hk', smul_zero]
-  simp only [logarithmicCuspBlock_apply, Function.comp_apply, map_smul]
-  change Periodic.qParam w (r * z) • ι ((NormedSpace.exp (c • N)) _) =
-    Periodic.qParam w (r * z) • (NormedSpace.exp (c • N')) _
   rw [NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ h1, NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ h2]
   simp only [sum_apply, smul_apply, map_sum, map_smul, smul_pow, hp]
 
@@ -163,12 +159,6 @@ public theorem logarithmicCuspBlock_eventuallyEq_zero {G : ℂ → V}
   filter_upwards [(tendsto_qParam_atImInftyInStrip hw a b).eventually
     (meromorphicOrderAt_eq_top_iff.mp hG)] with z hz
   simp [logarithmicCuspBlock_apply, hz]
-
-private theorem nilpotent_exp_apply_of_apply_eq_zero {A : V →L[ℂ] V} {k : ℕ}
-    (hA : A ^ k = 0) {v : V} (hv : A v = 0) : (NormedSpace.exp A) v = v := by
-  have hsucc : A ^ (k + 1) = 0 := by rw [pow_succ, hA, zero_mul]
-  rw [NormedSpace.exp_eq_sum_of_pow_eq_zero ℂ hsucc, Finset.sum_range_succ']
-  simp [add_apply, sum_apply, smul_apply, pow_succ, mul_apply_eq_comp, hv]
 
 private theorem exp_orbit_bounded_iff {N : V →L[ℂ] V} {k : ℕ} (hN : N ^ k = 0)
     {a b : ℝ} (hab : a ≤ b) {c : ℂ} (hc : c ≠ 0) (v : V) :
@@ -217,7 +207,8 @@ private theorem exp_orbit_bounded_iff {N : V →L[ℂ] V} {k : ℕ} (hN : N ^ k 
     exact not_isBoundedUnder_of_tendsto_atTop (P.tendsto_norm_atTop hdeg hz) hPb
   · intro hv
     have h (z : ℂ) : (NormedSpace.exp ((c * z) • N)) v = v :=
-      nilpotent_exp_apply_of_apply_eq_zero (k := k) (by simp [smul_pow, hN]) (by simp [hv])
+      ((show IsNilpotent N from ⟨k, hN⟩).smul (c * z))
+        |>.normedSpace_exp_apply_of_apply_eq_zero (by simp [hv])
     simpa only [BoundedAtFilter, Pi.one_def, h] using (tendsto_const_nhds (x := v)).isBigO_one
       (l := atImInftyInStrip a b) ℝ
 
@@ -249,8 +240,8 @@ private theorem not_boundedAtFilter_qParam_smul_exp_apply_of_re_neg
         exact hT.exp_neg_mul_exp_self
       simpa only [mul_apply_eq_comp, one_apply_eq_self, T, neg_mul, neg_smul, A, E] using
         congrArg (fun B : V →L[ℂ] V ↦ B (U z)) hinv
-    rw [show F z = Periodic.qParam w (s * z) • E z (U z) from rfl,
-      map_smul, smul_smul, neg_mul, qParam_neg_mul_self, one_smul, hAexp]
+    simp only [F]
+    rw [map_smul, smul_smul, neg_mul, qParam_neg_mul_self, one_smul, hAexp]
   exact hu0 (tendsto_nhds_unique hU (ht.congr hcancel))
 
 private theorem tendsto_exp_apply_sub_zero
@@ -315,7 +306,8 @@ private theorem qParam_smul_exp_apply_limits_of_re_eq_zero
   have hphase (hv : N v = 0) :
       Tendsto F l (𝓝 L) ↔ Tendsto (fun z ↦ Periodic.qParam w (s * z) • v) l (𝓝 L) := by
     have hfix (z : ℂ) : E z v = v :=
-      nilpotent_exp_apply_of_apply_eq_zero (k := k) (by simp [smul_pow, hk]) (by simp [hv])
+      ((show IsNilpotent N from ⟨k, hk⟩).smul (c * z))
+        |>.normedSpace_exp_apply_of_apply_eq_zero (by simp [hv])
     have herr : Tendsto
         (fun z ↦ F z - Periodic.qParam w (s * z) • v) l (𝓝 0) := by
       have hsmall : (fun z ↦ Periodic.qParam w (s * z) • E z (U z - v)) =o[l]
