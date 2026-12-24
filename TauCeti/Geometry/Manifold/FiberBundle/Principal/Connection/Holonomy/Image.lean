@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Gauge
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Representation
+import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Classification
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Range
 
@@ -204,6 +205,16 @@ theorem coe_framedFlatModuliHolonomyEquiv_apply
       framedFlatModuliHolonomy IB IG hβ y₀ hy₀ c := by
   simp [framedFlatModuliHolonomyEquiv]
 
+/-- The class of framed flat connections corresponding to `ρ` in the framed representation locus has
+holonomy `ρ`. -/
+@[simp]
+theorem framedFlatModuliHolonomy_framedFlatModuliHolonomyEquiv_symm
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X} {y₀ : ManifoldTotalSpace G P}
+    (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) (ρ : framedRepresentationLocus IB IG x₀ y₀) :
+    framedFlatModuliHolonomy IB IG hβ y₀ hy₀
+      ((framedFlatModuliHolonomyEquiv IB IG hβ y₀ hy₀).symm ρ) = ρ := by
+  rw [← coe_framedFlatModuliHolonomyEquiv_apply, Equiv.apply_symm_apply]
+
 variable (IB IG) in
 /-- **The moduli space of flat connections is the representation locus**: the holonomy map, based
 at a point `y₀` over `x₀`, is a bijection from the moduli space of flat connections on `P` onto the
@@ -224,6 +235,15 @@ theorem coe_flatModuliHolonomyEquiv_apply (hβ : ∀ a b : GroupLieAlgebra IG G,
         MonoidHom.ConjugacyClass (FundamentalGroup X x₀) G) =
       flatModuliHolonomy IB IG hβ y₀ hy₀ c := by
   simp [flatModuliHolonomyEquiv]
+
+/-- The class of flat connections corresponding to `c` in the representation locus has holonomy
+`c`. -/
+@[simp]
+theorem flatModuliHolonomy_flatModuliHolonomyEquiv_symm
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {x₀ : X} {y₀ : ManifoldTotalSpace G P}
+    (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀) (c : representationLocus G P IB IG x₀) :
+    flatModuliHolonomy IB IG hβ y₀ hy₀ ((flatModuliHolonomyEquiv IB IG hβ y₀ hy₀).symm c) = c := by
+  rw [← coe_flatModuliHolonomyEquiv_apply, Equiv.apply_symm_apply]
 
 end TauCeti.PrincipalBundle
 
@@ -258,13 +278,8 @@ theorem conjugacyClass_mem_representationLocus_iff :
         ∀ (h : G) y, Φ (MulOpposite.op h • y) = MulOpposite.op h • Φ y := by
   have : T2Space G := IG.t2Space_of_lieGroup ∞
   refine ⟨fun ⟨σ, hσ, Φ, hproj, hΦg⟩ ↦ ?_, fun h ↦ ⟨ρ, rfl, h⟩⟩
-  -- The bracket of the Lie algebra as a continuous bilinear map, through which flatness of the
-  -- connections on `P` is defined.
-  let β : EG →L[ℝ] EG →L[ℝ] EG := LinearMap.toContinuousLinearMap
-    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
-      (LieAlgebra.ad ℝ (GroupLieAlgebra IG G) :
-        GroupLieAlgebra IG G →ₗ[ℝ] Module.End ℝ (GroupLieAlgebra IG G)))
-  have hβ (a b : GroupLieAlgebra IG G) : β a b = ⁅a, b⁆ := LieAlgebra.ad_apply ℝ _ a b
+  -- Flatness of the connections on `P` is defined through the bracket `GroupLieAlgebra.bracketCLM`.
+  have hβ := GroupLieAlgebra.bracketCLM_apply IG G
   -- A point of `P` over `x₀`: the preimage of `[e₀, 1]` in the flat bundle of `σ`.
   set y₀ := Φ.symm (σ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
   have hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀ := by

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
+import TauCeti.Geometry.Lie.Tangent.Bracket
 
 /-!
 # Affine slices through a coadjoint orbit
@@ -75,7 +76,7 @@ public section
 
 noncomputable section
 
-open Filter Function Set Module
+open Filter Function GroupLieAlgebra Set Module
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Lie
@@ -88,27 +89,15 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {𝔮 : Submodule ℝ (GroupLieAlgebra I G)}
 
-variable (I G) in
-/-- The adjoint representation `X ↦ ad X` of the Lie algebra, as a continuous linear map into the
-bounded operators on the model space. -/
-private def adCLM : E →L[ℝ] E →L[ℝ] E :=
-  LinearMap.toContinuousLinearMap
-    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
-      ((LieAlgebra.ad ℝ (GroupLieAlgebra I G) :
-        GroupLieAlgebra I G →ₗ[ℝ] Module.End ℝ (GroupLieAlgebra I G)) : E →ₗ[ℝ] E →ₗ[ℝ] E))
-
-private theorem adCLM_apply (X Y : GroupLieAlgebra I G) : adCLM I G X Y = ⁅X, Y⁆ :=
-  rfl
-
 /-- **Local injectivity of `Y ↦ ν ∘ exp (ad Y)` on `𝔮`.** For a subspace `𝔠` meeting `𝔤_ν` only
 in `0` and `𝔤_ν + 𝔮 = 𝔤`, every small `Y ∈ 𝔠` with `ν (exp (ad Y) η) = ν η` for all `η ∈ 𝔮` is
 `0`. -/
-private theorem eventually_eq_zero_of_forall_apply_exp_adCLM_eq {𝔠 : Submodule ℝ E}
+private theorem eventually_eq_zero_of_forall_apply_exp_bracketCLM_eq {𝔠 : Submodule ℝ E}
     (h𝔠 : ∀ Y ∈ 𝔠, (show GroupLieAlgebra I G from Y) ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) ν →
       Y = 0)
     (h𝔮 : Codisjoint (lieAnnihilator ℝ (GroupLieAlgebra I G) ν).toSubmodule 𝔮) :
     ∀ᶠ Y in 𝓝 (0 : E), Y ∈ 𝔠 →
-      (∀ η ∈ 𝔮, ν (NormedSpace.exp (adCLM I G Y) η) = ν η) → Y = 0 := by
+      (∀ η ∈ 𝔮, ν (NormedSpace.exp (bracketCLM I G Y) η) = ν η) → Y = 0 := by
   -- A continuous projection `π` of the model space onto `𝔮`.
   obtain ⟨𝔮', h𝔮'⟩ := Submodule.exists_isCompl 𝔮
   let π : E →L[ℝ] E := LinearMap.toContinuousLinearMap
@@ -126,29 +115,30 @@ private theorem eventually_eq_zero_of_forall_apply_exp_adCLM_eq {𝔠 : Submodul
       map_add' := fun T T' ↦ by ext; simp
       map_smul' := fun c T ↦ by ext; simp }
   have hΛ (T : E →L[ℝ] E) (ξ : E) : Λ T ξ = ν (T (π ξ)) := rfl
-  let L : E →L[ℝ] E →L[ℝ] ℝ := Λ ∘L adCLM I G
-  have hψ : HasFDerivAt (fun Y ↦ Λ (NormedSpace.exp (adCLM I G Y))) L 0 := by
+  let L : E →L[ℝ] E →L[ℝ] ℝ := Λ ∘L bracketCLM I G
+  have hψ : HasFDerivAt (fun Y ↦ Λ (NormedSpace.exp (bracketCLM I G Y))) L 0 := by
     have hexp : HasFDerivAt (NormedSpace.exp : (E →L[ℝ] E) → E →L[ℝ] E)
-        (1 : (E →L[ℝ] E) →L[ℝ] E →L[ℝ] E) (adCLM I G 0) := by
+        (1 : (E →L[ℝ] E) →L[ℝ] E →L[ℝ] E) (bracketCLM I G 0) := by
       rw [map_zero]
       exact hasFDerivAt_exp_zero (𝕂 := ℝ)
-    exact Λ.hasFDerivAt.comp 0 (hexp.comp 0 (adCLM I G).hasFDerivAt)
+    exact Λ.hasFDerivAt.comp 0 (hexp.comp 0 (bracketCLM I G).hasFDerivAt)
   -- `L` is injective on `𝔠`, hence antilipschitz there, so `ψ` is locally injective on `𝔠` at `0`.
   have hker : LinearMap.ker ((L ∘L 𝔠.subtypeL : 𝔠 →L[ℝ] E →L[ℝ] ℝ) : 𝔠 →ₗ[ℝ] E →L[ℝ] ℝ) = ⊥ := by
     refine (Submodule.eq_bot_iff _).2 fun Y hY ↦ ?_
     refine Subtype.ext (h𝔠 _ Y.property
       (mem_lieAnnihilator_of_forall_apply_lie_eq_zero h𝔮 fun (η : E) hη ↦ ?_))
     -- `L Y = Λ (ad Y)` by the definition of `L`; `η` is read in the model space `E` of `hΛ`.
-    have h : Λ (adCLM I G Y) η = 0 :=
+    have h : Λ (bracketCLM I G Y) η = 0 :=
       congrArg (fun T : E →L[ℝ] ℝ ↦ T η) (LinearMap.mem_ker.1 hY)
     rw [hΛ, hπ η hη] at h
     -- `ad Y η = ⁅Y, η⁆`.
-    exact (congrArg ν (adCLM_apply (I := I) (G := G) (Y : E) η)).symm.trans h
-  have hψ𝔠 : HasFDerivAt (fun Y : 𝔠 ↦ Λ (NormedSpace.exp (adCLM I G Y))) (L ∘L 𝔠.subtypeL) 0 := by
+    exact (congrArg ν (bracketCLM_apply I G (Y : E) η)).symm.trans h
+  have hψ𝔠 : HasFDerivAt (fun Y : 𝔠 ↦ Λ (NormedSpace.exp (bracketCLM I G Y)))
+      (L ∘L 𝔠.subtypeL) 0 := by
     have h := hψ
     rw [← map_zero 𝔠.subtypeL] at h
     exact h.comp 0 𝔠.subtypeL.hasFDerivAt
-  have hne := hψ𝔠.eventually_ne (c := Λ (NormedSpace.exp (adCLM I G 0)))
+  have hne := hψ𝔠.eventually_ne (c := Λ (NormedSpace.exp (bracketCLM I G 0)))
     (by obtain ⟨K, -, hK⟩ := LinearMap.exists_antilipschitzWith _ hker; exact ⟨K, hK⟩)
   rw [eventually_nhdsWithin_iff, nhds_subtype, eventually_comap] at hne
   filter_upwards [hne] with Y hY hY𝔠 hYη
@@ -216,7 +206,7 @@ theorem eventually_coadjointRepresentation_eq_of_forall_apply_eq
   have : T2Space G := I.t2Space_of_lieGroup ∞
   obtain ⟨𝔠, h𝔠, Y, hY, hY𝔠, hYν⟩ := exists_tendsto_mulInvariantExp_mul_mem_stabilizer (I := I)
     (ν := ν)
-  filter_upwards [hYν, hY.eventually (eventually_eq_zero_of_forall_apply_exp_adCLM_eq h𝔠 h𝔮)]
+  filter_upwards [hYν, hY.eventually (eventually_eq_zero_of_forall_apply_exp_bracketCLM_eq h𝔠 h𝔮)]
     with g hg hgY hgν
   -- `Ad*_g ν = Ad*_(exp Y)⁻¹ ν`, which reads `ν ∘ exp (ad Y)`.
   have hAd : coadjointRepresentation ℝ I G g ν =
@@ -225,8 +215,14 @@ theorem eventually_coadjointRepresentation_eq_of_forall_apply_eq
     rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_left]
   have hexp (ξ : GroupLieAlgebra I G) :
       coadjointRepresentation ℝ I G (mulInvariantExp (I := I) (Y g))⁻¹ ν ξ =
-        ν (NormedSpace.exp (adCLM I G (Y g)) ξ) := by
+        ν (NormedSpace.exp (bracketCLM I G (Y g)) ξ) := by
     rw [coadjointRepresentation_apply, inv_inv, ← tangentAd_apply]
+    -- The operator `ad Y` of the adjoint-exponential formula is `bracketCLM I G Y`.
+    have had : Module.End.toContinuousLinearMap E
+        ((groupLieAlgebraEquivModelVectorSpace (I := I) (G := G)).conj
+          (LieAlgebra.ad ℝ (GroupLieAlgebra I G) (Y g))) = bracketCLM I G (Y g) :=
+      ContinuousLinearMap.ext fun η ↦ (bracketCLM_apply I G (Y g) η).symm
+    rw [← had]
     exact congrArg ν (tangentAd_mulInvariantExp_apply (I := I) (G := G) _ ξ)
   have hzero : Y g = 0 := hgY (hY𝔠 g) fun η hη ↦ by
     rw [← hexp, ← hAd]
