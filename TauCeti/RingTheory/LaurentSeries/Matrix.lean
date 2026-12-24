@@ -49,7 +49,7 @@ def laurentCoeffZero : Matrix m n R⸨X⸩ →+ Matrix m n R :=
 end
 
 section
-variable [Semiring R]
+variable [NonAssocSemiring R]
 
 @[simp] theorem laurentCoeffZero_map_C (U : Matrix m n R) :
     laurentCoeffZero (U.map (C (Γ := ℤ))) = U := by
