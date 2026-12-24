@@ -42,6 +42,8 @@ containing `I` (`Submodule.isModificationAlong_iff_forall_prime`).
 * `Submodule.IsModificationAlong.span_image`: the relation is preserved by extension of scalars. The
   extensions agree if `I` generates the unit ideal
   (`Submodule.IsModificationAlong.span_image_eq`).
+* `Submodule.IsModificationAlong.localized_eq`: modifications along `I` have the same localization
+  at every prime not containing `I`, without finiteness hypotheses.
 
 ## References
 
@@ -224,31 +226,33 @@ end IsModificationAlong
 
 section Prime
 
+/-- Modifications along `I` have the same localization at every prime not containing `I`. -/
+theorem IsModificationAlong.localized_eq (h : IsModificationAlong I L M) {p : Ideal R} [p.IsPrime]
+    (hIp : ¬ I ≤ p) : L.localized p.primeCompl = M.localized p.primeCompl := by
+  obtain ⟨r, hrI, hrp⟩ := not_le_iff_exists_mem_notMem.1 hIp
+  simp only [localized, localized'_eq_span]
+  exact h.span_image_eq (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hrI)
+    (IsLocalization.map_units (Localization p.primeCompl) (⟨r, hrp⟩ : p.primeCompl))) _
+
 /-- For finitely generated `I`, `L` and `M`, the submodules `L` and `M` are modifications of each
 other along `I` if and only if they agree away from `V(I)`, that is, have the same localization at
 every prime not containing `I`. -/
 theorem isModificationAlong_iff_forall_prime (hI : I.FG) (hL : L.FG) (hM : M.FG) :
     IsModificationAlong I L M ↔ ∀ p : Ideal R, [p.IsPrime] → ¬ I ≤ p →
       L.localized p.primeCompl = M.localized p.primeCompl := by
-  refine ⟨fun h p hp hIp ↦ ?_, fun h ↦ ?_⟩
-  · simp only [localized, localized'_eq_span]
-    exact h.span_image_eq (by
-      obtain ⟨r, hrI, hrp⟩ := not_le_iff_exists_mem_notMem.1 hIp
-      exact Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hrI)
-        (IsLocalization.map_units (Localization p.primeCompl)
-          (⟨r, hrp⟩ : p.primeCompl))) _
-  · have key {P Q : Submodule R V} (hP : P.FG) (h : ∀ p : Ideal R, [p.IsPrime] → ¬ I ≤ p →
-        P.localized p.primeCompl = Q.localized p.primeCompl) : ∃ n : ℕ, I ^ n • P ≤ Q := by
-      refine exists_pow_smul_le_of_forall_prime hI fun p hp hIp ↦
-        hP.exists_smul_mem_of_le_saturation ?_
-      rw [← comap_localized' (Localization p.primeCompl) p.primeCompl
-        (LocalizedModule.mkLinearMap p.primeCompl V)]
-      refine le_trans ?_ (comap_mono (restrictScalars_mono R (h p hIp).le))
-      rw [comap_localized']
-      exact (saturation p.primeCompl).le_closure P
-    obtain ⟨m, hm⟩ := key hL h
-    obtain ⟨n, hn⟩ := key hM fun p _ hIp ↦ (h p hIp).symm
-    exact .of_smul_le hm hn
+  refine ⟨fun h _ _ hIp ↦ h.localized_eq hIp, fun h ↦ ?_⟩
+  have key {P Q : Submodule R V} (hP : P.FG) (h : ∀ p : Ideal R, [p.IsPrime] → ¬ I ≤ p →
+      P.localized p.primeCompl = Q.localized p.primeCompl) : ∃ n : ℕ, I ^ n • P ≤ Q := by
+    refine exists_pow_smul_le_of_forall_prime hI fun p hp hIp ↦
+      hP.exists_smul_mem_of_le_saturation ?_
+    rw [← comap_localized' (Localization p.primeCompl) p.primeCompl
+      (LocalizedModule.mkLinearMap p.primeCompl V)]
+    refine le_trans ?_ (comap_mono (restrictScalars_mono R (h p hIp).le))
+    rw [comap_localized']
+    exact (saturation p.primeCompl).le_closure P
+  obtain ⟨m, hm⟩ := key hL h
+  obtain ⟨n, hn⟩ := key hM fun p _ hIp ↦ (h p hIp).symm
+  exact .of_smul_le hm hn
 
 end Prime
 
