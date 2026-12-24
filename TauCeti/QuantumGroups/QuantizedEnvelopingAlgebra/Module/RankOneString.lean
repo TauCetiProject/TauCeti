@@ -57,6 +57,10 @@ integrable modules behind Lusztig's braid operators on them.
   vectors for the rank-one subalgebra.
 * `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_normalizedF_iff`: rescaling turns a
   decomposition for `Fᵢ` into one for `fᵢ` and back.
+* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot`,
+  `TauCeti.QuantizedEnvelopingAlgebra.exists_quantumDividedPower_f_smul_eq` and their `IsIntegrable`
+  versions: if `λ` is a weight, then so is `sᵢλ`, and for `p = ⟨λ, hᵢ⟩ ≥ 0` every vector of weight
+  `sᵢλ` is `Fᵢ^(p) x` with `x ∈ M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_f`,
   `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_isStringDecomposition_normalizedF` and their
   `IsIntegrable` versions, from `exists_isStringDecomposition_f`,
@@ -598,6 +602,82 @@ theorem IsStringDecomposition.unique_f {i : ι}
   have h := hus.sub hvs
   rw [sub_self] at h
   exact sub_eq_zero.mp (h.eq_zero_of_f hgen)
+
+/-! ### The weight spaces of weights `λ` and `sᵢλ` -/
+
+/-- For generic `qᵢ`, if `M_λ` contains a nonzero vector on which `Eᵢ` and `Fᵢ` act nilpotently,
+then `M_(sᵢλ) ≠ 0`. -/
+theorem weightSpace_reflection_ne_bot (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    {u : M} (hu : u ∈ weightSpace D q M lam) (hu0 : u ≠ 0) (hE : ∃ N : ℕ, e D q i ^ N • u = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • u = 0) : weightSpace D q M (D.reflection i lam) ≠ ⊥ := by
+  obtain ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hu hE hF
+  -- One of the highest vectors `uₙ` in `u = ∑ Fᵢ^(n) uₙ` is nonzero; go down its string.
+  rw [hus.eq_sum] at hu0
+  obtain ⟨n, hn, -⟩ := Finset.exists_ne_zero_of_sum_ne_zero hu0
+  rw [Finsupp.mem_support_iff] at hn
+  have hle := hus.le_pairing hn
+  have hp := D.pairing_add_nsmul_root_coroot_self lam i n
+  obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le (a := D.pairing lam (D.coroot i) + n) (by omega)
+  have hmem := f_pow_smul_mem_weightSpace (hus.mem_weightSpace n) i a
+  have hwt : lam + n • D.root i - a • D.root i = D.reflection i lam := by
+    rw [D.reflection_apply, ← natCast_zsmul (D.root i) a, ← ha, add_smul, natCast_zsmul]
+    abel
+  rw [hwt] at hmem
+  exact (Submodule.ne_bot_iff _).mpr ⟨_, hmem, f_pow_smul_ne_zero i hgen (hus.mem_weightSpace n)
+    (hus.e_smul_eq_zero n) hn (by omega)⟩
+
+/-- For generic `qᵢ`, if `p = ⟨μ, hᵢ⟩ ≥ 0` and `y` is a vector of weight `sᵢμ` on which `Eᵢ` and
+`Fᵢ` act nilpotently, then `y = Fᵢ^(p) x` for some `x ∈ M_μ`. -/
+theorem exists_quantumDividedPower_f_smul_eq
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {mu : X}
+    (h : 0 ≤ D.pairing mu (D.coroot i)) {y : M}
+    (hy : y ∈ weightSpace D q M (D.reflection i mu)) (hE : ∃ N : ℕ, e D q i ^ N • y = 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • y = 0) :
+    ∃ x ∈ weightSpace D q M mu, quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
+      (D.pairing mu (D.coroot i)).toNat • x = y := by
+  obtain ⟨us, hus⟩ := exists_isStringDecomposition_f i hgen hy hE hF
+  obtain ⟨p, hp⟩ := Int.eq_ofNat_of_zero_le h
+  have hwt (n : ℕ) : D.reflection i mu + n • D.root i = mu + ((n : ℤ) - p) • D.root i := by
+    rw [D.reflection_apply, hp, sub_smul, natCast_zsmul, natCast_zsmul]
+    abel
+  -- Only the components of index at least `p` are nonzero.
+  have hle {n : ℕ} (hn : n ∈ us.support) : p ≤ n := by
+    have h1 := hus.le_pairing (Finsupp.mem_support_iff.mp hn)
+    simp [hwt, hp] at h1
+    omega
+  rw [hp, Int.toNat_natCast]
+  let c (n : ℕ) : K := (quantumFactorial (q ^ D.symmetrizer i) n)⁻¹ *
+    quantumFactorial (q ^ D.symmetrizer i) p
+  refine ⟨us.sum fun n u => c n • f D q i ^ (n - p) • u, sum_mem fun n hn => ?_, ?_⟩
+  · have h2 := f_pow_smul_mem_weightSpace (hus.mem_weightSpace n) i (n - p)
+    rw [hwt, ← natCast_zsmul, Nat.cast_sub (hle hn), add_sub_cancel_right] at h2
+    exact Submodule.smul_mem _ _ h2
+  · rw [hus.eq_sum, Finsupp.smul_sum]
+    refine Finsupp.sum_congr fun n hn => ?_
+    have hpow : f D q i ^ p • f D q i ^ (n - p) • us n = f D q i ^ n • us n := by
+      rw [← mul_smul, ← pow_add, Nat.add_sub_cancel' (hle hn)]
+    rw [smul_comm, quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc, hpow,
+      smul_smul]
+    simp [c, hgen]
+
+/-- For generic `qᵢ`, if `λ` is a weight of an integrable module, then so is `sᵢλ`. -/
+theorem IsIntegrable.weightSpace_reflection_ne_bot (hM : IsIntegrable D q M)
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (h : weightSpace D q M lam ≠ ⊥) :
+    weightSpace D q M (D.reflection i lam) ≠ ⊥ :=
+  let ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+  QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot i hgen hu hu0
+    (hM.exists_pow_e_smul_eq_zero i u) (hM.exists_pow_f_smul_eq_zero i u)
+
+/-- For generic `qᵢ`, if `p = ⟨μ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps the weight space `M_μ` of an
+integrable module onto the weight space of weight `sᵢμ`. -/
+theorem IsIntegrable.exists_quantumDividedPower_f_smul_eq (hM : IsIntegrable D q M)
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {mu : X}
+    (h : 0 ≤ D.pairing mu (D.coroot i)) {y : M}
+    (hy : y ∈ weightSpace D q M (D.reflection i mu)) :
+    ∃ x ∈ weightSpace D q M mu, quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
+      (D.pairing mu (D.coroot i)).toNat • x = y :=
+  QuantizedEnvelopingAlgebra.exists_quantumDividedPower_f_smul_eq i hgen h hy
+    (hM.exists_pow_e_smul_eq_zero i y) (hM.exists_pow_f_smul_eq_zero i y)
 
 /-! ### Passing between `Fᵢ` and `fᵢ = FᵢKᵢ` -/
 

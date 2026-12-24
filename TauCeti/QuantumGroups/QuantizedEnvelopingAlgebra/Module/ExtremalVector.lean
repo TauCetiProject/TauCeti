@@ -29,13 +29,15 @@ the Weyl group.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_ne_bot_iff`: the weights
   of an integrable module are stable under the Weyl group.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.exists_quantumDividedPower_f_smul_eq`: if
-  `p = ⟨μ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps `M_μ` onto the weight space of weight `sᵢ μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.pairing_weightAction_nonneg`: `⟨wλ, hᵢ⟩ ≥ 0` if
+  `λ` is a weight and `sᵢ w > w`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.extremalMonomial_smul_ne_zero`: the extremal
   vectors are nonzero if `u ≠ 0`.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.e_smul_extremalMonomial_smul_eq_zero`,
-  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.f_smul_extremalMonomial_smul_eq_zero`: they are
-  killed by `Eᵢ` or by `Fᵢ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.e_smul_eq_zero_of_not_isLeftDescent`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.f_smul_eq_zero_of_isLeftDescent`: `M_(wλ)` is
+  killed by `Eᵢ` or by `Fᵢ`. The same for the extremal vectors is
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.e_smul_extremalMonomial_smul_eq_zero` and
+  `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.f_smul_extremalMonomial_smul_eq_zero`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.weightSpace_weightAction_eq_span`: they span
   their weight spaces if `u` spans `M_λ`.
 
@@ -80,29 +82,6 @@ variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingA
 
 /-! ### The weights of an integrable module -/
 
-/-- If `M` is integrable and `qᵢ` is generic, then `M_λ ≠ 0` implies `M_(sᵢλ) ≠ 0`. -/
-private theorem IsIntegrable.weightSpace_reflection_ne_bot (hM : IsIntegrable D q M) (i : ι)
-    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {lam : X}
-    (h : weightSpace D q M lam ≠ ⊥) : weightSpace D q M (D.reflection i lam) ≠ ⊥ := by
-  obtain ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-  obtain ⟨us, hus, -⟩ := hM.existsUnique_isStringDecomposition_f i hgen hu
-  -- one of the highest vectors `uₙ` in `u = ∑ Fᵢ^(n) uₙ` is nonzero; go down its string
-  obtain ⟨n, hn⟩ : ∃ n, us n ≠ 0 := by
-    by_contra! h0
-    have h1 : us = 0 := Finsupp.ext (by simpa using h0)
-    exact hu0 (by rw [hus.eq_sum, h1, Finsupp.sum_zero_index])
-  have hle := hus.le_pairing hn
-  have hp := D.pairing_add_nsmul_root_coroot_self lam i n
-  obtain ⟨a, ha⟩ : ∃ a : ℕ, (a : ℤ) = D.pairing lam (D.coroot i) + n :=
-    ⟨(D.pairing lam (D.coroot i) + n).toNat, by omega⟩
-  have hmem := f_pow_smul_mem_weightSpace (hus.mem_weightSpace n) i a
-  have hwt : lam + n • D.root i - a • D.root i = D.reflection i lam := by
-    rw [D.reflection_apply, ← natCast_zsmul (D.root i) a, ha, add_smul, natCast_zsmul]
-    abel
-  rw [hwt] at hmem
-  exact fun hbot => f_pow_smul_ne_zero i hgen (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) hn
-    (by omega) ((Submodule.mem_bot K).mp (hbot ▸ hmem))
-
 /-- **The weights of an integrable module are stable under the Weyl group**, if all `qᵢ` are
 generic. -/
 theorem IsIntegrable.weightSpace_weightAction_ne_bot_iff (hM : IsIntegrable D q M)
@@ -119,39 +98,13 @@ theorem IsIntegrable.weightSpace_weightAction_ne_bot_iff (hM : IsIntegrable D q 
 
 /-! ### Extremal vectors -/
 
-/-- If `p = ⟨μ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps the weight space `M_μ` of an integrable module onto the
-weight space of weight `sᵢ μ`. -/
-theorem IsIntegrable.exists_quantumDividedPower_f_smul_eq (hM : IsIntegrable D q M) {i : ι}
-    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {mu : X}
-    (h : 0 ≤ D.pairing mu (D.coroot i)) {y : M}
-    (hy : y ∈ weightSpace D q M (D.reflection i mu)) :
-    ∃ x ∈ weightSpace D q M mu, quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
-      (D.pairing mu (D.coroot i)).toNat • x = y := by
-  obtain ⟨us, hus, -⟩ := hM.existsUnique_isStringDecomposition_f i hgen hy
-  obtain ⟨p, hp⟩ := Int.eq_ofNat_of_zero_le h
-  have hwt (n : ℕ) : D.reflection i mu + n • D.root i = mu + ((n : ℤ) - p) • D.root i := by
-    rw [D.reflection_apply, hp, sub_smul, natCast_zsmul, natCast_zsmul]
-    abel
-  -- Only the components of index at least `p` are nonzero.
-  have hle (n : ℕ) (hn : us n ≠ 0) : p ≤ n := by
-    have h1 := hus.le_pairing hn
-    rw [hwt, map_add, LinearMap.add_apply, map_zsmul, LinearMap.smul_apply,
-      D.pairing_root_coroot_self, smul_eq_mul, hp] at h1
-    omega
-  rw [hp, Int.toNat_natCast]
-  let c (n : ℕ) : K := (quantumFactorial (q ^ D.symmetrizer i) n)⁻¹ *
-    quantumFactorial (q ^ D.symmetrizer i) p
-  refine ⟨us.sum fun n u => c n • f D q i ^ (n - p) • u, sum_mem fun n hn => ?_, ?_⟩
-  · have hn := hle n (Finsupp.mem_support_iff.1 hn)
-    have h2 := f_pow_smul_mem_weightSpace (hus.mem_weightSpace n) i (n - p)
-    rw [hwt, ← natCast_zsmul, Nat.cast_sub hn, add_sub_cancel_right] at h2
-    exact Submodule.smul_mem _ _ h2
-  · rw [hus.eq_sum, Finsupp.smul_sum]
-    refine Finsupp.sum_congr fun n hn => ?_
-    have hn := hle n (Finsupp.mem_support_iff.1 hn)
-    rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc,
-      smul_comm _ (c n), smul_smul, ← mul_smul, ← pow_add, Nat.add_sub_cancel' hn, mul_comm,
-      mul_assoc, mul_inv_cancel₀ (quantumFactorial_ne_zero hgen p), mul_one]
+/-- If the word `i ω` is reduced, then `sᵢ w > w` for the product `w` of `ω`. -/
+private theorem not_isLeftDescent_wordProd_of_isReduced_cons {i : ι} {ω : List ι}
+    (hω : D.weylCoxeterSystem.IsReduced (i :: ω)) :
+    ¬D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i := by
+  have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
+  rw [D.weylCoxeterSystem.not_isLeftDescent_iff, ← CoxeterSystem.wordProd_cons, hω.eq, hω'.eq,
+    List.length_cons]
 
 section Extremal
 
@@ -161,18 +114,22 @@ variable (hM : IsIntegrable D q M) (hgen : ∀ i, IsGenericQuantumParameter (q ^
 
 include hM hgen hwt
 
+/-- If all weights of `M` lie in `λ - Q⁺` and `wλ + δ` is a weight, then `-w⁻¹δ ∈ Q⁺`. -/
+private theorem IsIntegrable.neg_weightAction_inv_mem_closure {w : D.weylGroup} {δ : X}
+    (h : weightSpace D q M (D.weightAction w lam + δ) ≠ ⊥) :
+    -D.weightAction w⁻¹ δ ∈ AddSubmonoid.closure (Set.range D.root) := by
+  have h1 := hwt _ ((hM.weightSpace_weightAction_ne_bot_iff hgen w⁻¹).mpr h)
+  have h2 : D.weightAction w⁻¹ (D.weightAction w lam) = lam := by
+    simp [← mul_apply_eq_comp]
+  rwa [map_add, h2, sub_add_cancel_left] at h1
+
 /-- If all weights of `M` lie in `λ - Q⁺` and `sᵢ w > w`, then `wλ + αᵢ` is not a weight. -/
 theorem IsIntegrable.weightSpace_weightAction_add_root_eq_bot {w : D.weylGroup} {i : ι}
     (h : ¬D.weylCoxeterSystem.IsLeftDescent w i) :
     weightSpace D q M (D.weightAction w lam + D.root i) = ⊥ := by
   by_contra hne
-  rw [← ne_eq, ← hM.weightSpace_weightAction_ne_bot_iff hgen w⁻¹] at hne
-  have h1 := hwt _ hne
-  have h2 : lam - D.weightAction w⁻¹ (D.weightAction w lam + D.root i) =
-      -D.weightAction w⁻¹ (D.root i) := by
-    rw [map_add, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-    abel
-  rw [h2, D.neg_weightAction_root_mem_closure_iff, D.weylCoxeterSystem.isRightDescent_inv_iff] at h1
+  have h1 := hM.neg_weightAction_inv_mem_closure hgen hwt hne
+  rw [D.neg_weightAction_root_mem_closure_iff, D.weylCoxeterSystem.isRightDescent_inv_iff] at h1
   exact h h1
 
 /-- If all weights of `M` lie in `λ - Q⁺` and `sᵢ w < w`, then `wλ - αᵢ` is not a weight. -/
@@ -180,14 +137,33 @@ theorem IsIntegrable.weightSpace_weightAction_sub_root_eq_bot {w : D.weylGroup} 
     (h : D.weylCoxeterSystem.IsLeftDescent w i) :
     weightSpace D q M (D.weightAction w lam - D.root i) = ⊥ := by
   by_contra hne
-  rw [← ne_eq, ← hM.weightSpace_weightAction_ne_bot_iff hgen w⁻¹] at hne
-  have h1 := hwt _ hne
-  have h2 : lam - D.weightAction w⁻¹ (D.weightAction w lam - D.root i) =
-      D.weightAction w⁻¹ (D.root i) := by
-    rw [map_sub, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-    abel
-  rw [h2, D.weightAction_root_mem_closure_iff, D.weylCoxeterSystem.isRightDescent_inv_iff] at h1
+  rw [sub_eq_add_neg] at hne
+  have h1 := hM.neg_weightAction_inv_mem_closure hgen hwt hne
+  rw [map_neg, neg_neg, D.weightAction_root_mem_closure_iff,
+    D.weylCoxeterSystem.isRightDescent_inv_iff] at h1
   exact h1 h
+
+/-- If all weights of `M` lie in `λ - Q⁺` and `sᵢ w > w`, then `Eᵢ` kills `M_(wλ)`. -/
+theorem IsIntegrable.e_smul_eq_zero_of_not_isLeftDescent {w : D.weylGroup} {i : ι}
+    (h : ¬D.weylCoxeterSystem.IsLeftDescent w i) {x : M}
+    (hx : x ∈ weightSpace D q M (D.weightAction w lam)) : e D q i • x = 0 := by
+  simpa [hM.weightSpace_weightAction_add_root_eq_bot hgen hwt h] using e_smul_mem_weightSpace hx i
+
+/-- If all weights of `M` lie in `λ - Q⁺` and `sᵢ w < w`, then `Fᵢ` kills `M_(wλ)`. -/
+theorem IsIntegrable.f_smul_eq_zero_of_isLeftDescent {w : D.weylGroup} {i : ι}
+    (h : D.weylCoxeterSystem.IsLeftDescent w i) {x : M}
+    (hx : x ∈ weightSpace D q M (D.weightAction w lam)) : f D q i • x = 0 := by
+  simpa [hM.weightSpace_weightAction_sub_root_eq_bot hgen hwt h] using f_smul_mem_weightSpace hx i
+
+/-- If `λ` is a weight, all weights of `M` lie in `λ - Q⁺` and `sᵢ w > w`, then
+`⟨wλ, hᵢ⟩ ≥ 0`. -/
+theorem IsIntegrable.pairing_weightAction_nonneg (h0 : weightSpace D q M lam ≠ ⊥)
+    {w : D.weylGroup} {i : ι} (h : ¬D.weylCoxeterSystem.IsLeftDescent w i) :
+    0 ≤ D.pairing (D.weightAction w lam) (D.coroot i) := by
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    ((hM.weightSpace_weightAction_ne_bot_iff hgen w).mpr h0)
+  exact not_lt.mp fun hp => hx0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i (hgen i) hx
+    (hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt h hx) (hM.exists_pow_f_smul_eq_zero i x) hp)
 
 include hu
 
@@ -203,19 +179,14 @@ private theorem IsIntegrable.extremalMonomial_aux {ω : List ι}
   | cons i ω ih =>
     have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
     obtain ⟨hy, hy0⟩ := ih hω'
-    have hd : ¬D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i := by
-      rw [D.weylCoxeterSystem.not_isLeftDescent_iff, ← CoxeterSystem.wordProd_cons, hω.eq,
-        hω'.eq, List.length_cons]
-    have he : e D q i • extremalMonomial D q lam ω • u = 0 := by
-      have h := e_smul_mem_weightSpace hy i
-      rwa [hM.weightSpace_weightAction_add_root_eq_bot hgen hwt hd, Submodule.mem_bot] at h
+    have hd := not_isLeftDescent_wordProd_of_isReduced_cons hω
+    have he := hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt hd hy
     rw [extremalMonomial_cons, mul_smul, CoxeterSystem.wordProd_cons, map_mul, mul_apply_eq_comp,
       D.weightAction_weylCoxeterSystem_simple]
     rcases eq_or_ne u 0 with rfl | hu0
     · simp
-    have hp : 0 ≤ D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i) :=
-      not_lt.mp fun h => hy0 hu0 (eq_zero_of_e_smul_eq_zero_of_pairing_neg i (hgen i) hy he
-        (hM.exists_pow_f_smul_eq_zero i _) h)
+    have hp := hM.pairing_weightAction_nonneg hgen hwt
+      ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩) hd
     refine ⟨?_, fun _ => ?_⟩
     · rw [D.reflection_apply, ← Int.toNat_of_nonneg hp, natCast_zsmul, Int.toNat_natCast]
       exact quantumDividedPower_f_smul_mem_weightSpace hy i _ _
@@ -239,28 +210,17 @@ theorem IsIntegrable.extremalMonomial_smul_ne_zero {ω : List ι}
 theorem IsIntegrable.e_smul_extremalMonomial_smul_eq_zero {ω : List ι}
     (hω : D.weylCoxeterSystem.IsReduced ω) {i : ι}
     (hi : ¬D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i) :
-    e D q i • extremalMonomial D q lam ω • u = 0 := by
-  have h := e_smul_mem_weightSpace (hM.extremalMonomial_smul_mem_weightSpace hgen hwt hu hω) i
-  rwa [hM.weightSpace_weightAction_add_root_eq_bot hgen hwt hi, Submodule.mem_bot] at h
+    e D q i • extremalMonomial D q lam ω • u = 0 :=
+  hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt hi
+    (hM.extremalMonomial_smul_mem_weightSpace hgen hwt hu hω)
 
 /-- `Fᵢ` kills the extremal vector for `w` if `sᵢ w < w`. -/
 theorem IsIntegrable.f_smul_extremalMonomial_smul_eq_zero {ω : List ι}
     (hω : D.weylCoxeterSystem.IsReduced ω) {i : ι}
     (hi : D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i) :
-    f D q i • extremalMonomial D q lam ω • u = 0 := by
-  have h := f_smul_mem_weightSpace (hM.extremalMonomial_smul_mem_weightSpace hgen hwt hu hω) i
-  rwa [hM.weightSpace_weightAction_sub_root_eq_bot hgen hwt hi, Submodule.mem_bot] at h
-
-/-- `⟨wλ, hᵢ⟩ ≥ 0` if `sᵢ w > w` and `M_λ` contains a vector `u ≠ 0`. -/
-theorem IsIntegrable.pairing_weightAction_nonneg (hu0 : u ≠ 0) {ω : List ι}
-    (hω : D.weylCoxeterSystem.IsReduced ω) {i : ι}
-    (hi : ¬D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i) :
-    0 ≤ D.pairing (D.weightAction (D.weylCoxeterSystem.wordProd ω) lam) (D.coroot i) :=
-  not_lt.mp fun h => hM.extremalMonomial_smul_ne_zero hgen hwt hu hω hu0
-    (eq_zero_of_e_smul_eq_zero_of_pairing_neg i (hgen i)
-      (hM.extremalMonomial_smul_mem_weightSpace hgen hwt hu hω)
-      (hM.e_smul_extremalMonomial_smul_eq_zero hgen hwt hu hω hi)
-      (hM.exists_pow_f_smul_eq_zero i _) h)
+    f D q i • extremalMonomial D q lam ω • u = 0 :=
+  hM.f_smul_eq_zero_of_isLeftDescent hgen hwt hi
+    (hM.extremalMonomial_smul_mem_weightSpace hgen hwt hu hω)
 
 omit hu in
 /-- **The weight space of weight `wλ` is spanned by the extremal vector** for every reduced word
@@ -282,14 +242,12 @@ theorem IsIntegrable.weightSpace_weightAction_eq_span (hspan : weightSpace D q M
   | nil => simp [hspan]
   | cons i ω ih =>
     have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
-    have hd : ¬D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i := by
-      rw [D.weylCoxeterSystem.not_isLeftDescent_iff, ← CoxeterSystem.wordProd_cons, hω.eq,
-        hω'.eq, List.length_cons]
+    have hd := not_isLeftDescent_wordProd_of_isReduced_cons hω
     intro y hy
     rw [CoxeterSystem.wordProd_cons, map_mul, mul_apply_eq_comp,
       D.weightAction_weylCoxeterSystem_simple] at hy
-    obtain ⟨x, hx, rfl⟩ := hM.exists_quantumDividedPower_f_smul_eq (hgen i)
-      (hM.pairing_weightAction_nonneg hgen hwt hu hu0 hω' hd) hy
+    obtain ⟨x, hx, rfl⟩ := hM.exists_quantumDividedPower_f_smul_eq i (hgen i)
+      (hM.pairing_weightAction_nonneg hgen hwt ((Submodule.ne_bot_iff _).mpr ⟨u, hu, hu0⟩) hd) hy
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (ih hω' hx)
     rw [extremalMonomial_cons, mul_smul, smul_comm _ c]
     exact Submodule.smul_mem _ c (Submodule.mem_span_singleton_self _)
