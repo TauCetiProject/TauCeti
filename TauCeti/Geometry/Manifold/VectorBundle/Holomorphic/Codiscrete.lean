@@ -102,10 +102,16 @@ theorem isInvertible_mem_codiscrete [PreconnectedSpace X] {e : ∀ z, E z →L[�
   have (z : X) : ContinuousSMul ℂ (E' z) := VectorBundle.continuousSMul ℂ F' E' z
   have hdich (x : X) := eventually_not_isInvertible_or_eventually_isInvertible
     ((contMDiffAt_hom_bundle _).1 ((contMDiff_hom_bundle_iff e).2 he x)).2
-  classical
+  -- By the dichotomy it is enough that `e` is not nowhere invertible near a point `x`.
   refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦ (hdich x).resolve_left fun hx ↦ ?_
-  have h := eq_zero_of_eventually_eq_zero_of_forall_eventually (E := fun _ ↦ ℕ)
-    (s := fun z ↦ if (e z).IsInvertible then 1 else 0) (by simpa using hdich) (by simpa using hx)
-  simpa [h₀] using congrFun h x₀
+  -- The points near which `e` is nowhere invertible form an open set, which is closed by the
+  -- dichotomy. The connectedness lemma states this for the zeros of a function, so apply it to the
+  -- indicator function `s` of the invertible fibres.
+  classical
+  let s (z : X) : ℕ := if (e z).IsInvertible then 1 else 0
+  have hs (z : X) : s z = 0 ↔ ¬ (e z).IsInvertible := one_ne_zero.ite_eq_right_iff
+  have h : s = 0 := eq_zero_of_eventually_eq_zero_of_forall_eventually
+    (by simpa only [ne_eq, hs, not_not] using hdich) (by simpa only [hs] using hx)
+  exact (hs x₀).1 (congrFun h x₀) h₀
 
 end TauCeti

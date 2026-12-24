@@ -25,16 +25,16 @@ import TauCeti.Topology.VectorBundle.TensorProduct.Line
 # Vanishing of first cohomology for high twists of a vector bundle
 
 Let `V` be a holomorphic vector bundle of finite rank on a compact Riemann surface `X`. This file
-shows that twisting `V` by a high multiple of a divisor of positive degree kills the first Čech
-cohomology of its sheaf of holomorphic sections.
+shows that twisting `V` by a high multiple of an effective divisor of positive degree kills the
+first Čech cohomology of its sheaf of holomorphic sections.
 
 * On a connected surface, `H¹(V((n + 1) p)) = 0` for every point `p` and all large `n`.
 * On a connected surface, `H¹(V ⊗ 𝒪(d)) = 0` for every effective divisor `d` in which a fixed point
   `p` has large multiplicity, and so `H¹(V ⊗ 𝒪(nD)) = 0` for every effective `D ≠ 0` and all
   large `n`.
 * On a disjoint union of compact connected surfaces, with a bundle whose rank may differ from one
-  component to another, `H¹(V ⊗ 𝒪(nD)) = 0` for all large `n` as soon as `D` has positive degree on
-  every component.
+  component to another, `H¹(V ⊗ 𝒪(nD)) = 0` for every effective `D` with positive degree on every
+  component and all large `n`.
 
 An effective divisor is given by a list `d` of points, and its line bundle `𝒪(d)` is
 `TauCeti.divisorCore` of the points of `d` with positive sign. The bounds do not depend on the order
@@ -51,13 +51,13 @@ with `V ⊗ 𝒪(d)` is another map of this kind.
 
 All names are in the namespace `TauCeti.RiemannSurface`.
 
-* `eventually_subsingleton_cechCohomology_one_iteratedPointTwist_of_finiteRank`:
+* `eventually_subsingleton_holomorphicSectionCechCohomology_one_iteratedPointTwist_of_finite`:
   vanishing for high multiples of a point.
-* `eventually_subsingleton_cechCohomology_one_tensor_of_le_count`: vanishing for
+* `eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_of_le_count`: vanishing for
   the effective divisors in which a given point has large multiplicity.
-* `eventually_subsingleton_cechCohomology_one_tensor_divisorCore`: vanishing for
+* `eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_divisorCore`: vanishing for
   high multiples of a nonzero effective divisor.
-* `eventually_subsingleton_cechCohomology_one_tensor_divisorCore_sigma` and
+* `eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_divisorCore_sigma` and
   `eventually_isZero_cechCohomology_one_tensor_divisorCore_sigma`: vanishing on a disjoint union of
   surfaces, on each component and for a sheaf on the union.
 
@@ -282,7 +282,7 @@ private theorem existsCodiscreteIso_tensor_pointTwist {L : X → Type}
     isModuleTopologyOfFiniteDimensional (E := PF)
   exact existsCodiscreteIso_of_equiv (fun z ↦
     (tensorSignedPointTwistEquiv F V ℂ L q true z).toContinuousLinearEquivOfIsModuleTopology)
-    (by simpa using contMDiff_tensorSignedPointTwistEquiv F V ℂ L q true)
+    ((tensorSignedPointTwistDiffeomorph F V ℂ L q true).contMDiff.congr fun p ↦ by simp)
 
 variable [IsManifold 𝓘(ℂ) ω X]
 
@@ -340,8 +340,8 @@ variable [PreconnectedSpace X]
 variable (F V) in
 /-- **Vanishing for high multiples of a point.** Let `V` be a holomorphic vector bundle of finite
 rank on a compact connected Riemann surface. Then `H¹(V((n + 1) p)) = 0` for all large `n`. -/
-theorem eventually_subsingleton_cechCohomology_one_iteratedPointTwist_of_finiteRank (p : X) :
-    ∀ᶠ n in atTop, Subsingleton (holomorphicSectionCechCohomology 𝓘(ℂ) F
+theorem eventually_subsingleton_holomorphicSectionCechCohomology_one_iteratedPointTwist_of_finite
+    (p : X) : ∀ᶠ n in atTop, Subsingleton (holomorphicSectionCechCohomology 𝓘(ℂ) F
       (iteratedPointTwistCore F V p n).Fiber 1) := by
   have := FiniteDimensional.completeSpace ℂ F
   obtain ⟨m, hm⟩ := (eventually_sectionEval_iteratedPointTwist_surjective F V p).exists
@@ -359,13 +359,14 @@ variable (F V) in
 /-- **Vanishing for divisors with a point of high multiplicity.** Let `V` be a holomorphic vector
 bundle of finite rank on a compact connected Riemann surface, and `p` a point. For all large `n`,
 `H¹(V ⊗ 𝒪(d)) = 0` for every effective divisor `d` in which `p` has multiplicity at least `n`. -/
-theorem eventually_subsingleton_cechCohomology_one_tensor_of_le_count
+theorem eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_of_le_count
     [DecidableEq X] (p : X) :
     ∀ᶠ n in atTop, ∀ d : List X, n ≤ d.count p → ∀ [∀ z, TopologicalSpace (Tens d z)]
       [∀ z, IsModuleTopology ℂ (Tens d z)],
       Subsingleton (holomorphicSectionCechCohomology 𝓘(ℂ) PF (Tens d) 1) := by
   obtain ⟨m, hm⟩ :=
-    (eventually_subsingleton_cechCohomology_one_iteratedPointTwist_of_finiteRank F V p).exists
+    (eventually_subsingleton_holomorphicSectionCechCohomology_one_iteratedPointTwist_of_finite
+      F V p).exists
   filter_upwards [eventually_ge_atTop (m + 1)] with n hn d hd _ _
   exact (existsCodiscreteIso_iteratedPointTwist_tensor d (hn.trans hd)).subsingleton hm
 
@@ -373,14 +374,15 @@ variable (F V) in
 /-- **Vanishing for high multiples of an effective divisor.** Let `V` be a holomorphic vector bundle
 of finite rank on a compact connected Riemann surface, and `D` a nonzero effective divisor. Then
 `H¹(V ⊗ 𝒪(nD)) = 0` for all large `n`, for every list of points presenting `nD`. -/
-theorem eventually_subsingleton_cechCohomology_one_tensor_divisorCore {D : Multiset X}
-    (hD : D ≠ 0) :
+theorem eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_divisorCore
+    {D : Multiset X} (hD : D ≠ 0) :
     ∀ᶠ n : ℕ in atTop, ∀ d : List X, (↑d : Multiset X) = n • D →
       ∀ [∀ z, TopologicalSpace (Tens d z)] [∀ z, IsModuleTopology ℂ (Tens d z)],
       Subsingleton (holomorphicSectionCechCohomology 𝓘(ℂ) PF (Tens d) 1) := by
   classical
   obtain ⟨p, hp⟩ := Multiset.exists_mem_of_ne_zero hD
-  filter_upwards [eventually_subsingleton_cechCohomology_one_tensor_of_le_count F V p]
+  filter_upwards
+    [eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_of_le_count F V p]
     with n hn d hd
   refine hn d ?_
   rw [← Multiset.coe_count, hd, Multiset.count_nsmul]
@@ -411,7 +413,7 @@ divisor on the disjoint union of the `X i` which has positive degree on each of 
 vary. Then for all large `n` and every family of lists of points presenting `nD`, the first
 cohomology of `E i ⊗ 𝒪(nD)` vanishes on every component. Such lists exist for `n > 0` only if `D` is
 effective, and the index type is finite because `D` has finite support. -/
-theorem eventually_subsingleton_cechCohomology_one_tensor_divisorCore_sigma
+theorem eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_divisorCore_sigma
     (hpos : ∀ i, 0 < WeilDivisor.degree
       (WeilDivisor.pullback (f := Sigma.mk i) sigma_mk_injective D)) :
     ∀ᶠ n : ℕ in atTop, ∀ d : ∀ i, List (X i),
@@ -430,14 +432,15 @@ theorem eventually_subsingleton_cechCohomology_one_tensor_divisorCore_sigma
   simp only [coeff_pullback] at hp
   choose p hp using hp
   filter_upwards [eventually_all.2 fun i ↦
-    eventually_subsingleton_cechCohomology_one_tensor_of_le_count (F i) (E i) (p i)]
+    eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_of_le_count
+      (F i) (E i) (p i)]
     with n hn d hd _ _ i
   refine hn i (d i) ?_
   rw [← Int.ofNat_le, hd, coeff_nsmul]
   exact le_mul_of_one_le_right (Int.natCast_nonneg n) (hp i)
 
 /-- **Vanishing of high twists for a sheaf on a disconnected surface.** In the situation of
-`eventually_subsingleton_cechCohomology_one_tensor_divisorCore_sigma`, let `𝓕` be
+`eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_divisorCore_sigma`, let `𝓕` be
 a sheaf on the disjoint union whose restriction to each component `X i` is the sheaf of holomorphic
 sections of `E i ⊗ 𝒪(nD)`. Then `H¹(𝓕) = 0`. The sheaf is given through its restrictions because
 a vector bundle on the union would have the same model fibre on every component. -/
@@ -455,7 +458,8 @@ theorem eventually_isZero_cechCohomology_one_tensor_divisorCore_sigma
             (holomorphicSectionSheaf 𝓘(ℂ) (ProjectiveTensor ℂ (F i) ℂ)
               fun z ↦ E i z ⊗[ℂ] (divisorCore ((d i).map fun y ↦ (y, true))).Fiber z).obj),
         IsZero ((cechCohomology (TopCat.of (Σ i, X i)) (ModuleCat.{0} ℂ) 1).obj 𝓕.obj) := by
-  filter_upwards [eventually_subsingleton_cechCohomology_one_tensor_divisorCore_sigma F E hpos]
+  filter_upwards
+    [eventually_subsingleton_holomorphicSectionCechCohomology_one_tensor_divisorCore_sigma F E hpos]
     with n hn d hd _ _ 𝓕 e
   exact isZero_cechCohomology_one_sigma 𝓕 fun i ↦ (ModuleCat.isZero_iff_subsingleton.2
     (hn d hd i)).of_iso ((cechCohomology (TopCat.of (X i)) (ModuleCat.{0} ℂ) 1).mapIso (e i))
