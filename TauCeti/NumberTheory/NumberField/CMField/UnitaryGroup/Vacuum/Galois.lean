@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.GaloisRatio
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Projective
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
 
 /-!

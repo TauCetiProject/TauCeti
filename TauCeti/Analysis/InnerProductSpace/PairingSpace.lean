@@ -92,7 +92,8 @@ variable [P.IsPosDef]
 /-- The form `P` on the pairing space. -/
 private def form : PairingSpace P →ₗ⋆[𝕜] PairingSpace P →ₗ[𝕜] 𝕜 := P
 
-/-- The inner product space core of an inner pairing (`LinearMap.IsSymm.innerProductCore`). -/
+/-- The inner product space core of a positive definite form
+(`LinearMap.IsSymm.innerProductCore`). -/
 @[instance_reducible]
 def core : InnerProductSpace.Core 𝕜 (PairingSpace P) :=
   IsSymm.innerProductCore (h := form P) (IsPosDef.isSymm (P := P))

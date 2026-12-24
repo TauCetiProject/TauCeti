@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.GroupAlgebra.OrthogonalIdempotent
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -49,6 +50,8 @@ self-adjoint idempotent whose range is stable under the Hecke polynomials.
 
 ## Main results
 
+* `TauCeti.ThetaLift.DescentPair.isPosDef_formsPairing`: for a positive definite hermitian `B` the
+  pairing of forms is positive definite and hermitian.
 * `TauCeti.ThetaLift.DescentPair.formsPairing_apply_apply_of_coe_eq_coind`: right translations
   preserve the pairing.
 * `TauCeti.ThetaLift.DescentPair.isInvariantSesqForm_formsPairing`: `G_O` acts by isometries.
@@ -131,6 +134,20 @@ theorem formsPairing_apply (f f' : O.formsV) :
         (Submodule.inclusion O.formsV_le_algebraicModularForms f)
         (Submodule.inclusion O.formsV_le_algebraicModularForms f') :=
   (rfl)
+
+/-- For a hermitian, positive definite invariant form `B`, the pairing of the forms of the pair is
+positive definite and hermitian, so the forms carry the inner product space
+`LinearMap.PairingSpace (O.formsPairing hB)`. -/
+theorem isPosDef_formsPairing (hBs : B.IsSymm)
+    (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w)) : (O.formsPairing hB).IsPosDef where
+  isSymm := ⟨fun f f' ↦ by
+    rw [formsPairing_apply, formsPairing_apply]
+    exact ((FramedHermitianSpace.standard E (Fin n)).isSymm_algebraicModularFormsPairing hB
+      hBs).eq _ _⟩
+  re_apply_self_pos f hf := by
+    rw [formsPairing_apply]
+    exact (FramedHermitianSpace.standard E (Fin n)).re_algebraicModularFormsPairing_self_pos hB
+      hBpos fun h ↦ hf (Submodule.inclusion_injective _ (h.trans (map_zero _).symm))
 
 /-- An operator on the forms of the pair that is right translation by an element `k` of the finite
 adelic unitary group preserves the pairing. -/
