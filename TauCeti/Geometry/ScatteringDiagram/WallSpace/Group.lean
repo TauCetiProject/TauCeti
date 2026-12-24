@@ -221,4 +221,23 @@ theorem map_completedMap_wallGroup_le (f : GradedLieHom T ℒ ℳ) {w : Supporte
 
 end Map
 
+section Projection
+
+variable {Γ Λ Λ' L : Type*} [AddCommGroup Γ] [DecidableEq Γ]
+  [AddCommMonoid Λ] [AddCommMonoid Λ']
+  [LieRing L] [LieAlgebra ℚ L]
+  {ρ : Γ →+ Λ} {ℒ : Γ → Submodule ℚ L} [GradedLieAlgebra ℒ]
+  (H : DirectedWallSpaces ρ ℒ) (π : Λ →+ Λ')
+  (d : PositiveDegrees Γ) [IsPositiveGrading d ℒ]
+
+/-- Spatial projection preserves the completed wall group as an actual subgroup of the same
+completed BCH group, pulling back the integral normal. -/
+@[simp]
+theorem mapTangent_wallGroup (w : SupportedRay d) (m : Λ' →+ ℤ) :
+    (H.mapTangent π).wallGroup d w m = H.wallGroup d w (m.comp π) := by
+  ext θ
+  simp only [mem_wallGroup_iff, truncated_mapTangent, mapTangent_raySubmodule]
+
+end Projection
+
 end TauCeti.DirectedWallSpaces

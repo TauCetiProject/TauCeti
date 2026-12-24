@@ -93,6 +93,12 @@ variable [RigidCategory C] [PivotalCategory C]
 noncomputable def pivotalIsoApp (X : C) : X ≅ ((Xᘁ : C)ᘁ : C) :=
   pivotalIso.app X
 
+/-- In a pivotal category, being isomorphic to the right dual is a symmetric relation. -/
+theorem nonempty_iso_rightDual_comm {X Y : C} : Nonempty (X ≅ Yᘁ) ↔ Nonempty (Y ≅ Xᘁ) := by
+  have flip {A B : C} : Nonempty (A ≅ Bᘁ) → Nonempty (B ≅ Aᘁ) :=
+    fun ⟨e⟩ ↦ ⟨pivotalIsoApp B ≪≫ e.rightAdjointMate⟩
+  exact ⟨flip, flip⟩
+
 /-- The components of the pivotal isomorphism are the morphisms `(pivotalIsoApp X).hom`. -/
 @[simp]
 theorem pivotalIso_hom_app (X : C) : (pivotalIso (C := C)).hom.app X = (pivotalIsoApp X).hom :=

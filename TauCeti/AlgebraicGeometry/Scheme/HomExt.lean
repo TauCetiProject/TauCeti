@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Scheme
+public import Mathlib.AlgebraicGeometry.Stalk
+import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 
 /-!
-# Extensionality of scheme morphisms through `appLE`
+# Extensionality of scheme morphisms
 
 Mathlib's `AlgebraicGeometry.Scheme.Hom.ext` compares two morphisms of schemes with the same
 underlying map through their maps `app` on sections, up to an `eqToHom` restriction. This file
-states the same criterion through the maps `appLE`, which avoids that restriction.
+states the same criterion through the maps `appLE`, which avoids that restriction. It also compares
+two morphisms through their restrictions to the spectra of the local rings of the source.
 
 ## Main results
 
@@ -25,11 +27,13 @@ states the same criterion through the maps `appLE`, which avoids that restrictio
 * `AlgebraicGeometry.Scheme.Hom.appLE_appLE_eq_app`: composing maps `appLE` of `g` and `f` gives
   the map `app` of `f ≫ g`, the form in which the hypothesis of `ext_of_appLE` arises for a
   composite.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_forall_fromSpecStalk`: two morphisms agree if they
+  agree on the spectrum of every local ring of the source.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 universe u
 
@@ -65,5 +69,15 @@ theorem appLE_appLE_eq_app {X : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) {U : Z.O
     (e₁ : V ≤ g ⁻¹ᵁ U) (e₂ : (f ≫ g) ⁻¹ᵁ U ≤ f ⁻¹ᵁ V) (x : Γ(Z, U)) :
     f.appLE V ((f ≫ g) ⁻¹ᵁ U) e₂ (g.appLE U V e₁ x) = (f ≫ g).app U x :=
   (appLE_appLE_of_comp_eq rfl e₁ e₂ le_rfl x).trans (by rw [appLE_eq_app])
+
+/-- Two morphisms `f`, `g : X ⟶ Y` of schemes are equal if they agree on the spectrum of every
+local ring of `X`. -/
+theorem ext_of_forall_fromSpecStalk {X Y : Scheme.{u}} {f g : X ⟶ Y}
+    (h : ∀ x, X.fromSpecStalk x ≫ f = X.fromSpecStalk x ≫ g) : f = g := by
+  have : Surjective (Sigma.desc X.fromSpecStalk) :=
+    Surjective.sigmaDesc_of_union_range_eq_univ <| Set.eq_univ_of_forall fun x ↦
+      Set.mem_iUnion.2 ⟨x, _, fromSpecStalk_closedPoint⟩
+  have := Flat.epi_of_flat_of_surjective (Sigma.desc X.fromSpecStalk)
+  exact (cancel_epi (Sigma.desc X.fromSpecStalk)).1 (Sigma.hom_ext _ _ fun x ↦ by simpa using h x)
 
 end AlgebraicGeometry.Scheme.Hom

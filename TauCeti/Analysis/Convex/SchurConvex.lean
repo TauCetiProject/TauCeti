@@ -10,18 +10,17 @@ public import Mathlib.Analysis.Convex.Function
 public import TauCeti.Algebra.Order.BigOperators.Majorization
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.Analysis.Convex.Majorization
+import TauCeti.Data.Set.Pi
 
 /-!
 # Schur-convex functions and the Schur–Ostrowski criterion
 
-A function `φ` on a set `s` of real tuples is *Schur-convex* on `s` (`TauCeti.SchurConvexOn s φ`)
+A function `φ` on a set `s` of tuples is *Schur-convex* on `s` (`TauCeti.SchurConvexOn s φ`)
 when `φ x ≤ φ y` for all `x, y ∈ s` with `x ≺ y` (`TauCeti.Majorizes x y`). Since `x` and every
-rearrangement `x ∘ σ` majorize each other, a Schur-convex function is symmetric wherever both
-points lie in `s`.
+rearrangement `x ∘ σ` majorize each other, a Schur-convex function with a partially ordered
+codomain is symmetric wherever both points lie in `s`.
 
 For an order-connected `I ⊆ ℝ` and `φ` differentiable on `Iⁿ = Set.univ.pi fun _ ↦ I`, the
 **Schur–Ostrowski criterion** says that `φ` is Schur-convex on `Iⁿ` exactly when it is symmetric
@@ -47,12 +46,12 @@ there (`ConvexOn.schurConvexOn`), by Rado's theorem
 
 ## Main results
 
-* `TauCeti.SchurConvexOn.apply_comp_perm`: Schur-convex functions are symmetric.
+* `TauCeti.SchurConvexOn.apply_comp_perm`: symmetry for a partially ordered codomain.
 * `TauCeti.SchurConvexOn.mul_fderivWithin_sub_nonneg`: the sign condition is necessary.
 * `TauCeti.schurConvexOn_pi_of_mul_fderivWithin_sub_nonneg`: symmetry and the sign condition are
   sufficient.
 * `TauCeti.schurConvexOn_pi_iff_fderivWithin`, `TauCeti.schurConvexOn_iff_fderiv`: the
-  **Schur–Ostrowski criterion**, for order-connected and for open `I`.
+  **Schur–Ostrowski criterion**, for order-connected `I` and for open intervals.
 * `ConvexOn.schurConvexOn`: symmetric convex functions are Schur-convex.
 
 ## References
@@ -73,13 +72,17 @@ namespace TauCeti
 
 variable {ι β : Type*} [Fintype ι]
 
+section Coordinates
+
+variable {M : Type*} [AddCommMonoid M] [LinearOrder M]
+
 /-- `φ` is *Schur-convex* on `s`: `φ x ≤ φ y` whenever `x, y ∈ s` and `x` is majorized by `y`. -/
-def SchurConvexOn [Preorder β] (s : Set (ι → ℝ)) (φ : (ι → ℝ) → β) : Prop :=
+def SchurConvexOn [Preorder β] (s : Set (ι → M)) (φ : (ι → M) → β) : Prop :=
   ∀ x ∈ s, ∀ y ∈ s, Majorizes x y → φ x ≤ φ y
 
 section Preorder
 
-variable [Preorder β] {s t : Set (ι → ℝ)} {φ : (ι → ℝ) → β}
+variable [Preorder β] {s t : Set (ι → M)} {φ : (ι → M) → β}
 
 /-- Unfolding `SchurConvexOn`. -/
 theorem schurConvexOn_iff :
@@ -87,7 +90,7 @@ theorem schurConvexOn_iff :
   Iff.rfl
 
 /-- A Schur-convex function is monotone for majorization on its set. -/
-theorem SchurConvexOn.apply_le (h : SchurConvexOn s φ) {x y : ι → ℝ} (hx : x ∈ s) (hy : y ∈ s)
+theorem SchurConvexOn.apply_le (h : SchurConvexOn s φ) {x y : ι → M} (hx : x ∈ s) (hy : y ∈ s)
     (hxy : Majorizes x y) : φ x ≤ φ y :=
   h x hx y hy hxy
 
@@ -97,35 +100,29 @@ theorem SchurConvexOn.mono (h : SchurConvexOn t φ) (hst : s ⊆ t) : SchurConve
 
 end Preorder
 
-/-- **Schur-convex functions are symmetric**: if `x` and its rearrangement `x ∘ σ` both lie in
+/-- **Symmetry for a partially ordered codomain.** If `x` and its rearrangement `x ∘ σ` both lie in
 `s`, then `φ (x ∘ σ) = φ x`, since each of the two majorizes the other. -/
-theorem SchurConvexOn.apply_comp_perm [PartialOrder β] {s : Set (ι → ℝ)} {φ : (ι → ℝ) → β}
-    (h : SchurConvexOn s φ) {x : ι → ℝ} (hx : x ∈ s) (σ : Equiv.Perm ι) (hxσ : x ∘ σ ∈ s) :
+theorem SchurConvexOn.apply_comp_perm [PartialOrder β] {s : Set (ι → M)} {φ : (ι → M) → β}
+    (h : SchurConvexOn s φ) {x : ι → M} (hx : x ∈ s) (σ : Equiv.Perm ι) (hxσ : x ∘ σ ∈ s) :
     φ (x ∘ σ) = φ x :=
   le_antisymm (h _ hxσ _ hx ((majorizes_comp_perm_left_iff σ).2 (.refl x)))
     (h _ hx _ hxσ ((majorizes_comp_perm_right_iff σ).2 (.refl x)))
 
+end Coordinates
+
 /-- **Symmetric convex functions are Schur-convex.** If `s` is closed under rearrangements and
 `φ` is convex on `s` and invariant under rearrangements of the points of `s`, then `φ` is
 Schur-convex on `s`. -/
-theorem _root_.ConvexOn.schurConvexOn [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
-    [Module ℝ β] [IsStrictOrderedModule ℝ β] {s : Set (ι → ℝ)} {φ : (ι → ℝ) → β}
+theorem _root_.ConvexOn.schurConvexOn [AddCommMonoid β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [Module ℝ β] [PosSMulMono ℝ β] {s : Set (ι → ℝ)} {φ : (ι → ℝ) → β}
     (hφ : ConvexOn ℝ s φ) (hs : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, x ∘ σ ∈ s)
     (hsym : ∀ x ∈ s, ∀ σ : Equiv.Perm ι, φ (x ∘ σ) = φ x) : SchurConvexOn s φ := by
   intro x _ y hy hxy
-  -- By Rado's theorem `x` is a convex combination of rearrangements `y ∘ τ k` of `y`; apply
-  -- Jensen's inequality.
-  obtain ⟨κ, _, w, z, hw₀, hw₁, hz, rfl⟩ := mem_convexHull_iff_exists_fintype.1
-    ((mem_convexHull_range_comp_perm_iff_majorizes x y).2 hxy)
-  choose τ hτ using hz
-  calc φ (∑ k, w k • z k) ≤ ∑ k, w k • φ (z k) :=
-        hφ.map_sum_le (fun k _ ↦ hw₀ k) hw₁ fun k _ ↦ hτ k ▸ hs y hy (τ k)
-    _ = ∑ k, w k • φ y := Finset.sum_congr rfl fun k _ ↦ by rw [← hτ k, hsym y hy]
-    _ = φ y := by rw [← Finset.sum_smul, hw₁, one_smul]
-
-private lemma comp_mem_univ_pi_const {α β γ : Type*} {s : Set γ} {x : α → γ}
-    (hx : x ∈ univ.pi fun _ ↦ s) (f : β → α) : x ∘ f ∈ univ.pi fun _ ↦ s :=
-  mem_univ_pi.2 fun k ↦ mem_univ_pi.1 hx (f k)
+  have horbit : range (fun σ : Equiv.Perm ι ↦ y ∘ σ) ⊆ {z ∈ s | φ z ≤ φ y} := by
+    rintro _ ⟨σ, rfl⟩
+    exact ⟨hs y hy σ, (hsym y hy σ).le⟩
+  exact (convexHull_min horbit (hφ.convex_le (φ y))
+    ((mem_convexHull_range_comp_perm_iff_majorizes x y).2 hxy)).2
 
 section SchurOstrowski
 

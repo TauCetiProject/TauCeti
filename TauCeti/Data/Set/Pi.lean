@@ -35,6 +35,11 @@ public section
 
 namespace Set
 
+/-- Precomposition preserves membership in a constant product of sets. -/
+theorem comp_mem_univ_pi_const {α β γ : Type*} {s : Set γ} {x : α → γ}
+    (hx : x ∈ univ.pi fun _ ↦ s) (f : β → α) : x ∘ f ∈ univ.pi fun _ ↦ s :=
+  mem_univ_pi.2 fun k ↦ mem_univ_pi.1 hx (f k)
+
 variable {ι : Type*} {α : ι → Type*} {s : Set ι} {x y : ∀ i, α i}
 
 /-- Agreement with `x` off `i` is the box of singletons over the complement of `{i}`. -/

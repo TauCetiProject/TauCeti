@@ -13,6 +13,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.RingTheory.Extension.Cotangent.Basic
 public import Mathlib.CategoryTheory.Sites.Spaces
+public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
@@ -29,7 +31,8 @@ Noetherian, properness, or smoothness assumption is needed.
 On global sections over an affine open `U`, the same comparisons identify `Γ(Ω_{X/R}, U)` with
 the module of Kähler differentials `Ω[Γ(X, U)⁄R]`, matching `d a` with `D a`. In particular, if
 `X` is locally of finite type over `Spec R`, these modules of sections are finitely generated,
-which is the finiteness needed to form the Fitting ideal sheaves of `Ω_{X/R}`.
+which is the finiteness needed to form the Fitting ideal sheaves of `Ω_{X/R}`. If `X` is formally
+unramified over `Spec R`, they all vanish, so `Ω_{X/R} = 0`; in particular `Ω_{Spec R/R} = 0`.
 
 ## Main declarations
 
@@ -44,7 +47,9 @@ which is the finiteness needed to form the Fitting ideal sheaves of `Ω_{X/R}`.
   `Ω[Γ(X, U)⁄R] ≃ Γ(Ω_{X/R}, U)`, characterized by
   `TauCeti.AlgebraicGeometry.relativeDifferentialsSectionsEquiv_D`;
 * `TauCeti.AlgebraicGeometry.finite_relativeDifferentials_sections`: these modules of sections
-  are finitely generated when `X` is locally of finite type over `Spec R`.
+  are finitely generated when `X` is locally of finite type over `Spec R`;
+* `TauCeti.AlgebraicGeometry.isZero_relativeDifferentials_of_formallyUnramified`: `Ω_{X/R} = 0`
+  when `X` is formally unramified over `Spec R`.
 
 ## References
 
@@ -237,6 +242,22 @@ instance isFiniteType_relativeDifferentials [LocallyOfFiniteType (X ↘ Spec (.o
     (X.relativeDifferentials R).IsFiniteType :=
   Scheme.Modules.isFiniteType_of_finite_sections _ fun U hU ↦
     finite_relativeDifferentials_sections R X ⟨U, hU⟩
+
+/-- **A formally unramified scheme has no relative differentials.** If the structure morphism
+`X ⟶ Spec R` is formally unramified, for instance an open immersion or an isomorphism, then
+`Ω_{X/R} = 0`. -/
+theorem isZero_relativeDifferentials_of_formallyUnramified
+    [FormallyUnramified (X ↘ Spec (.of R))] : IsZero (X.relativeDifferentials R) :=
+  (X.relativeDifferentialsOverSpecIso R).isZero_iff.mp
+    (X ↘ Spec (.of R)).isZero_relativeDifferentials
+
+/-- The spectrum of `R`, over itself, has no relative differentials: `Ω_{Spec R/R} = 0`. -/
+theorem isZero_relativeDifferentials_Spec_self :
+    IsZero ((Spec (.of R)).relativeDifferentials R) :=
+  have : FormallyUnramified (Spec (.of R) ↘ Spec (.of R)) := by
+    rw [specOverSpec_over, Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+    infer_instance
+  isZero_relativeDifferentials_of_formallyUnramified R _
 
 end
 

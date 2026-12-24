@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Representation
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Independence
 public import TauCeti.RepresentationTheory.KLR.Spanning
+public import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # The quiver Hecke basis theorem
@@ -22,6 +23,10 @@ The action of a crossing word is identified with `polynomialCrossingWord`, so th
 independence of the polynomial normal-form operators combines with straightening in the
 presented algebra. The basis itself requires no ordering of the colours: an auxiliary
 well-order is used only to prove independence.
+
+Grouping the basis by crossing word, `crossingPolynomialFamilyEquiv` writes every element of the
+algebra uniquely as `∑_w ψ_(ω w) f_w(y)` for polynomial families `f_w`, linearly over the
+invariant polynomial families.
 
 ## References
 
@@ -161,4 +166,56 @@ theorem polynomialRepresentation_crossingFactor_injective [LinearOrder I] :
       (fun _ => (permCoxeterSystem n).isReduced_reducedWord)
       (fun _ => (permCoxeterSystem n).wordProd_reducedWord))
 
+variable {n} (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
+
+/-- The map sending a family `f` of polynomial families indexed by permutations to
+`∑_w ψ_(ω w) f_w(y)`, linear over the invariant polynomial families. -/
+private def crossingPolynomialFamilyMap :
+    (Equiv.Perm (Fin n) → (Fin n → I) → MvPolynomial (Fin n) k) →ₗ[
+      invariantPolynomialFamilies I (Fin n) k] QuiverHeckeAlgebra P n :=
+  let φ : ((Fin n → I) → MvPolynomial (Fin n) k) →ₐ[
+      invariantPolynomialFamilies I (Fin n) k] QuiverHeckeAlgebra P n :=
+    { (polynomialFamilyMap P n).toRingHom with
+      commutes' := fun f => by
+        simp [algebraMap_invariantPolynomialFamilies_apply, Subalgebra.algebraMap_apply] }
+  LinearMap.lsum (invariantPolynomialFamilies I (Fin n) k) _
+    (invariantPolynomialFamilies I (Fin n) k) fun w =>
+      LinearMap.mulLeft _ ((ω w).map psi).prod ∘ₗ φ.toLinearMap
+
+private theorem crossingPolynomialFamilyMap_apply
+    (f : Equiv.Perm (Fin n) → (Fin n → I) → MvPolynomial (Fin n) k) :
+    crossingPolynomialFamilyMap P ω f =
+      ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (f w) := by
+  simp [crossingPolynomialFamilyMap, LinearMap.sum_apply]
+
+variable (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
+  (hprod : ∀ w, (permCoxeterSystem n).wordProd (ω w) = w)
+
+include hω hprod in
+private theorem crossingPolynomialFamilyMap_bijective :
+    Function.Bijective (crossingPolynomialFamilyMap P ω) := by
+  rw [← LinearMap.coe_restrictScalars k]
+  refine MvPolynomial.bijective_of_apply_single_monomial (basisOfReducedWords P n ω hω hprod) _
+    fun w a i => ?_
+  rw [basisOfReducedWords_apply, LinearMap.restrictScalars_apply, crossingPolynomialFamilyMap,
+    LinearMap.lsum_piSingle]
+  simp [polynomialFamilyMap_single, mul_assoc]
+
+/-- **Expansion along crossings with polynomial-family coefficients.** For any
+reduced word `ω w` of each permutation `w`, every element of `Rₙ` is uniquely
+`∑_w ψ_(ω w) f_w(y)` for polynomial families `f_w`. The equivalence is linear over the invariant
+polynomial families, which act centrally on `Rₙ` and by multiplication on the families. -/
+def crossingPolynomialFamilyEquiv :
+    (Equiv.Perm (Fin n) → (Fin n → I) → MvPolynomial (Fin n) k) ≃ₗ[
+      invariantPolynomialFamilies I (Fin n) k] QuiverHeckeAlgebra P n :=
+  .ofBijective (crossingPolynomialFamilyMap P ω)
+    (crossingPolynomialFamilyMap_bijective P ω hω hprod)
+
+/-- The equivalence sends a family of polynomial families `f` to `∑_w ψ_(ω w) f_w(y)`. -/
+@[simp]
+theorem crossingPolynomialFamilyEquiv_apply
+    (f : Equiv.Perm (Fin n) → (Fin n → I) → MvPolynomial (Fin n) k) :
+    crossingPolynomialFamilyEquiv P ω hω hprod f =
+      ∑ w, ((ω w).map psi).prod * polynomialFamilyMap P n (f w) :=
+  crossingPolynomialFamilyMap_apply P ω f
 end TauCeti.KLR.QuiverHeckeAlgebra

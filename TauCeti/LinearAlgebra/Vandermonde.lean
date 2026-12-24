@@ -18,6 +18,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -144,8 +145,17 @@ The index type `α` may be infinite, and then the rank is `n`.
 
 ## Main results
 
+* `TauCeti.det_vandermonde_eq_prod_finStrictUpper`: the Vandermonde determinant as one product
+  over the pairs `i < j`.
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
+* `TauCeti.det_vandermonde_comp_perm`: permuting the nodes multiplies the Vandermonde determinant by
+  the sign of the permutation, and `TauCeti.det_vandermonde_const_mul`: scaling the `n` nodes by `c`
+  multiplies it by `c ^ (n(n - 1)/2)`.
+* `RingHom.map_det_vandermonde`: a ring homomorphism maps the Vandermonde determinant of `v` to that
+  of the images of the nodes.
+* `TauCeti.abs_det_vandermonde_comp_perm`: permuting the nodes keeps the absolute value of the
+  determinant, over any lattice-ordered commutative ring.
 * `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
   the superfactorial `sf (n - 1)`.
 * `TauCeti.factorial_mul_sum_det_vandermonde`: **the box-sum identity for Vandermonde
@@ -171,6 +181,11 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `TauCeti.exists_lt_card_sum_mul_pow_ne_zero`: **nonvanishing power sums.** For pairwise
   distinct nodes `θᵢ` and weights `wᵢ`, not all zero, in a domain, one of the power sums
   `∑ᵢ wᵢ θᵢ ^ k` with `k` less than the number of nodes is nonzero.
+* `TauCeti.eq_zero_of_forall_ge_sum_mul_pow_eq_zero` and
+  `TauCeti.sum_mul_pow_eq_zero_of_forall_ge`: **power sums that vanish from some degree on.** If
+  the power sums `∑ᵢ wᵢ θᵢ ^ m` for pairwise distinct nodes of a domain vanish for all `m ≥ m₀`,
+  then the weights at the nonzero nodes vanish. For arbitrary nodes, the power sums then vanish
+  in all positive degrees.
 * `TauCeti.mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add`: **moment recovery.** For
   pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
   `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
@@ -195,6 +210,8 @@ The index type `α` may be infinite, and then the rank is `n`.
 * `TauCeti.det_eval_eq_zero_of_card_lt_of_forall_support_subset`: over any commutative ring, an
   evaluation matrix `(Q j).eval (α i)` has zero determinant when a finset `s` of cardinality
   strictly greater than `t.card` indexes polynomials `Q j` each with `support ⊆ t`.
+* `TauCeti.det_of_zpow_add`: the factor `(∏ r) ^ c` of a generalized Vandermonde determinant
+  `det (r i ^ (c + k j))` with integer exponents.
 * `Nat.Prime.not_natCast_dvd_det_vandermonde_of_injective`: for a prime `p`, if `γ : Fin n → ℤ`
   is injective modulo `p`, then `p` does not divide the Vandermonde determinant of `γ`.
 -/
@@ -205,18 +222,56 @@ namespace TauCeti
 
 open Finset Matrix Polynomial
 
+/-- The Vandermonde determinant is the product of the gaps `dⱼ - dᵢ` over the pairs `i < j`, indexed
+by the strictly increasing pairs. This is `Matrix.det_vandermonde` with a single product. -/
+theorem det_vandermonde_eq_prod_finStrictUpper {R : Type*} [CommRing R] {n : ℕ} (d : Fin n → R) :
+    (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
+  rw [det_vandermonde]
+  simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
+  rw [← Fintype.prod_sigma']
+  exact (Fintype.prod_equiv (Equiv.subtypeProdEquivSigmaSubtype fun i j : Fin n ↦ i < j) _ _
+    fun _ ↦ rfl).symm
+
 /-- The absolute Vandermonde determinant to any natural power is the corresponding product
 of powered absolute gaps. -/
 theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
     [IsStrictOrderedRing R] {n : ℕ} (d : Fin n → R) (k : ℕ) :
     |(vandermonde d).det| ^ k = ∏ ij : FinStrictUpper n, |d ij.val.2 - d ij.val.1| ^ k := by
-  let e := Equiv.subtypeProdEquivSigmaSubtype (fun i j : Fin n ↦ i < j)
-  have h : (vandermonde d).det = ∏ ij : FinStrictUpper n, (d ij.val.2 - d ij.val.1) := by
-    rw [det_vandermonde]
-    simp_rw [Finset.prod_subtype _ (fun _ ↦ Finset.mem_Ioi)]
-    rw [← Fintype.prod_sigma']
-    exact (Fintype.prod_equiv e _ _ fun _ ↦ rfl).symm
-  rw [h, Finset.abs_prod, Finset.prod_pow]
+  rw [det_vandermonde_eq_prod_finStrictUpper, Finset.abs_prod, Finset.prod_pow]
+
+/-- Permuting the nodes multiplies the Vandermonde determinant by the sign of the permutation. -/
+theorem det_vandermonde_comp_perm {R : Type*} [CommRing R] {n : ℕ} (v : Fin n → R)
+    (σ : Equiv.Perm (Fin n)) :
+    (vandermonde (v ∘ σ)).det = Equiv.Perm.sign σ * (vandermonde v).det := by
+  have hV : vandermonde (v ∘ σ) = (vandermonde v).submatrix σ id := by
+    ext i j
+    simp [vandermonde_apply]
+  rw [hV, det_permute]
+
+/-- Scaling the `n` nodes by `c` multiplies the Vandermonde determinant by `c ^ (n(n - 1)/2)`. -/
+theorem det_vandermonde_const_mul {R : Type*} [CommRing R] {n : ℕ} (c : R) (v : Fin n → R) :
+    (vandermonde fun i ↦ c * v i).det = c ^ n.choose 2 * (vandermonde v).det := by
+  have hV : vandermonde (fun i ↦ c * v i) =
+      of fun i j : Fin n ↦ c ^ (j : ℕ) * vandermonde v i j := by
+    ext i j
+    simp [vandermonde_apply, mul_pow]
+  rw [hV, det_mul_row, prod_pow_eq_pow_sum, Fin.sum_val_eq_choose_two]
+
+/-- A ring homomorphism maps the Vandermonde determinant of the nodes `v i` to the Vandermonde
+determinant of their images. -/
+theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
+    (f : R →+* S) (v : Fin n → R) :
+    f (vandermonde v).det = (vandermonde fun i ↦ f (v i)).det := by
+  simp only [det_vandermonde, map_prod, map_sub]
+
+/-- Permuting the nodes does not change the absolute value of the Vandermonde determinant, which
+it multiplies by the sign of the permutation (`TauCeti.det_vandermonde_comp_perm`). Only a lattice
+order is needed, whereas `Matrix.abs_det_submatrix_equiv_equiv` asks for a linearly ordered ring. -/
+theorem abs_det_vandermonde_comp_perm {R : Type*} [CommRing R] [Lattice R] {n : ℕ}
+    (v : Fin n → R) (σ : Equiv.Perm (Fin n)) :
+    |(vandermonde (v ∘ σ)).det| = |(vandermonde v).det| := by
+  rw [det_vandermonde_comp_perm]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
 
 /-- The product `∏_{i < j} (j - i)` of the differences of the nodes `0, 1, ..., n - 1` is the
 superfactorial `sf (n - 1) = 0! * 1! * ... * (n-1)!`: it is the Vandermonde determinant of these
@@ -716,6 +771,42 @@ theorem exists_lt_card_sum_mul_pow_ne_zero {ι R : Type*} [CommRing R] [IsDomain
       exact e.symm.sum_comp fun i : s ↦ w i * θ i ^ (k : ℕ)
   exact hw₀ (by simpa using congrFun hv (e ⟨i₀, hi₀⟩))
 
+/-- **Power sums that vanish from some degree on.** Let `θ` be pairwise distinct on a finite set
+`s` of indices of a domain. If the power sums `∑ i ∈ s, w i * θ i ^ m` vanish for all `m ≥ m₀`,
+then `w i = 0` for each `i ∈ s` with `θ i ≠ 0`. -/
+theorem eq_zero_of_forall_ge_sum_mul_pow_eq_zero {ι R : Type*} [CommRing R] [IsDomain R]
+    {s : Finset ι} {θ w : ι → R} (hθ : Set.InjOn θ s) {m₀ : ℕ}
+    (h : ∀ m ≥ m₀, ∑ i ∈ s, w i * θ i ^ m = 0) {i : ι} (hi : i ∈ s) (hθi : θ i ≠ 0) :
+    w i = 0 := by
+  by_contra hw
+  obtain ⟨k, -, hk⟩ := exists_lt_card_sum_mul_pow_ne_zero (w := fun j ↦ w j * θ j ^ m₀) hθ
+    ⟨i, hi, mul_ne_zero hw (pow_ne_zero _ hθi)⟩
+  apply hk
+  rw [← h (m₀ + k) (Nat.le_add_right m₀ k)]
+  simp only [pow_add, mul_assoc]
+
+/-- **Power sums that vanish from some degree on vanish in every positive degree.** Let `θ` be
+any nodes on a finite set `s` of indices of a domain. If the power sums `∑ i ∈ s, w i * θ i ^ m`
+vanish for all `m ≥ m₀`, then they vanish for every `m ≠ 0`. Grouping the indices by their node
+reduces this to distinct nodes, where `eq_zero_of_forall_ge_sum_mul_pow_eq_zero` applies. -/
+theorem sum_mul_pow_eq_zero_of_forall_ge {ι R : Type*} [CommRing R] [IsDomain R]
+    {s : Finset ι} {θ w : ι → R} {m₀ : ℕ}
+    (h : ∀ m ≥ m₀, ∑ i ∈ s, w i * θ i ^ m = 0) {m : ℕ} (hm : m ≠ 0) :
+    ∑ i ∈ s, w i * θ i ^ m = 0 := by
+  classical
+  have key (n : ℕ) : ∑ i ∈ s, w i * θ i ^ n =
+      ∑ x ∈ s.image θ, (∑ i ∈ s with θ i = x, w i) * x ^ n := by
+    rw [← Finset.sum_fiberwise_of_maps_to fun i hi ↦ Finset.mem_image_of_mem θ hi]
+    refine Finset.sum_congr rfl fun x _ ↦ ?_
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
+  rw [key]
+  refine Finset.sum_eq_zero fun x hx ↦ ?_
+  rcases eq_or_ne x 0 with rfl | hx0
+  · simp [hm]
+  · rw [eq_zero_of_forall_ge_sum_mul_pow_eq_zero (θ := id) (Set.injOn_id _)
+      (fun n hn ↦ (key n).symm.trans (h n hn)) hx hx0, zero_mul]
+
 /-! ### Moment recovery -/
 
 /-- **Recovering a weighted power from a window of moments.** Let `β` be pairwise distinct nodes
@@ -901,6 +992,18 @@ theorem det_eval_eq_zero_of_card_lt_of_forall_support_subset {R ι : Type*} [Com
       ← Finset.sum_coe_sort t, ← Equiv.sum_comp e.symm]
   rw [hrow]
   exact Submodule.sum_mem _ fun d _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨d, rfl⟩)
+
+/-- **The factor `(∏ r) ^ c` of a generalized Vandermonde determinant**, with integer exponents:
+`det (r i ^ (c + k j)) = (∏ r) ^ c * det (r i ^ k j)` for nonzero `r i`. -/
+theorem det_of_zpow_add {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {r : n → K}
+    (hr : ∀ i, r i ≠ 0) (c : ℤ) (k : n → ℤ) :
+    (Matrix.of fun i j ↦ r i ^ (c + k j)).det =
+      (∏ i, r i) ^ c * (Matrix.of fun i j ↦ r i ^ k j).det := by
+  have h : (Matrix.of fun i j ↦ r i ^ (c + k j)) =
+      Matrix.of fun i j ↦ r i ^ c * Matrix.of (fun i j ↦ r i ^ k j) i j := by
+    ext i j
+    simp [zpow_add₀ (hr i)]
+  rw [h, Matrix.det_mul_column, Finset.prod_zpow]
 
 /-- If `γ : Fin n → ℤ` is injective modulo a prime `p`, then `p` does not divide the integer
 Vandermonde determinant of `γ`. -/

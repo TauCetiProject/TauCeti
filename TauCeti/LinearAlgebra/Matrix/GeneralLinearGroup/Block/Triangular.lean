@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.Data.Set.BoolIndicator
@@ -43,8 +44,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
-* `TauCeti.conj_mem_unitriangularSubgroup`: block upper triangular matrices normalize the block
-  upper unitriangular subgroup.
+* `TauCeti.conj_mem_unitriangularSubgroup`,
+  `TauCeti.blockTriangularGroup_le_normalizer_unitriangularSubgroup`: block upper triangular
+  matrices normalize the block upper unitriangular subgroup.
 * `TauCeti.comap_generalLinearGroupMap_blockTriangularGroup` and
   `TauCeti.comap_generalLinearGroupMap_residue_blockTriangularGroup`: preimage of the block lower
   triangular subgroup under `GeneralLinearGroup.map f` (and under `IsLocalRing.residue R`) is the
@@ -183,6 +185,13 @@ theorem conj_mem_unitriangularSubgroup {u d : GL n R} (hd : d ∈ blockTriangula
     (RingHom.id R).blockUnitriangular_map_conj ((blockTriangularGroup R lev).inv_mem hd)
       (mem_unitriangularSubgroup _ |>.mp hu)
 
+variable (R lev) in
+/-- The block upper triangular matrices normalize the block upper unitriangular matrices. -/
+theorem blockTriangularGroup_le_normalizer_unitriangularSubgroup :
+    blockTriangularGroup R lev ≤ Subgroup.normalizer (unitriangularSubgroup lev R : Set (GL n R)) :=
+  Subgroup.le_normalizer_iff.2 fun p hp u hu ↦ by
+    simpa using conj_mem_unitriangularSubgroup (inv_mem hp) hu
+
 /-- **Unitriangular reduction.** Let `N - 1` be strictly block triangular for the level `lev`
 (its entry `(i, l)` vanishes unless `lev i < lev l`), and let `q a` shift every `a : S` into `A`,
 in the sense that `f (q a) + a ∈ A`. Then some block upper unitriangular matrix `r` over `R`
@@ -235,6 +244,11 @@ def leviSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) :=
 
 @[simp] theorem mem_leviSubgroup {g : GL n R} :
     g ∈ leviSubgroup τ R ↔ ∀ i j : n, τ i ≠ τ j → (g : Matrix n n R) i j = 0 := .rfl
+
+/-- The block-diagonal part of an element of the Levi subgroup is its entire matrix. -/
+theorem blockDiagonalPart_eq_of_mem_leviSubgroup [DecidableEq α] {C : GL n R}
+    (hC : C ∈ leviSubgroup τ R) : C.val.blockDiagonalPart τ = C.val :=
+  Matrix.blockDiagonalPart_eq_self ((mem_leviSubgroup τ).mp hC)
 
 /-- A diagonal matrix constant on each block commutes with the Levi subgroup. -/
 theorem commute_diagonal_of_mem_leviSubgroup {μ : n → α} {C : GL n R}
