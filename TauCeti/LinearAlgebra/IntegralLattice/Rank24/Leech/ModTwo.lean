@@ -30,7 +30,8 @@ action of `Co₁` on `Λ / 2Λ` faithful.
 The same bound separates the short vectors by norm: shells whose norms are distinct and sum to
 less than `16` have no class of `Λ / 2Λ` in common
 (`TauCeti.disjoint_normClassesModTwo_leechLattice`). So the zero class, the type-2 classes and
-the classes of the vectors of norm `6` and of norm `8` are pairwise distinct.
+the classes of the vectors of norm `6` and of norm `8` are pairwise distinct, and no nonzero
+vector of norm less than `16` is in `2Λ` (`TauCeti.zero_notMem_normClassesModTwo_leechLattice`).
 
 ## References
 
@@ -97,6 +98,13 @@ theorem disjoint_normClassesModTwo_leechLattice {m n : ℚ} (hmn : m ≠ n) (h :
   leechLattice.disjoint_normClassesModTwo hmn fun z hz ↦ by
     have := four_le_norm_leechLattice z.property fun h0 ↦ hz (Subtype.ext h0)
     linarith
+
+/-- **A short nonzero vector of the Leech lattice is not in `2Λ`**: the zero class of `Λ / 2Λ`
+is not represented by a vector of nonzero norm less than `16`. -/
+theorem zero_notMem_normClassesModTwo_leechLattice {n : ℚ} (hn : n ≠ 0) (h : n < 16) :
+    (0 : QuotSMulTop (2 : ℤ) leechLattice) ∉ leechLattice.normClassesModTwo n := fun h0 ↦
+  (disjoint_normClassesModTwo_leechLattice hn.symm (by simpa using h)).le_bot
+    ⟨leechLattice.mk_mem_normClassesModTwo (x := 0) (mem_vectorsOfNorm.mpr (by simp)), h0⟩
 
 /-- The identification of minimal pairs with type-2 classes is equivariant for the actual
 Leech lattice isometry group and its reduction on `Λ / 2Λ`. -/

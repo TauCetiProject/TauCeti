@@ -192,10 +192,7 @@ the class of a minimal vector is not zero. -/
 @[simp]
 theorem one_notMem_shortElements : (1 : DiagonalExtension θ) ∉ shortElements θ := fun h ↦ by
   rw [mem_shortElements_iff, map_one, toAdd_one] at h
-  have h0 : (0 : QuotSMulTop (2 : ℤ) leechLattice) ∈ leechLattice.normClassesModTwo 0 :=
-    leechLattice.mem_normClassesModTwo.mpr ⟨0, by simp, Submodule.Quotient.mk_zero _⟩
-  exact Set.disjoint_left.mp
-    (disjoint_normClassesModTwo_leechLattice (by norm_num) (by norm_num)) h0 h
+  exact zero_notMem_normClassesModTwo_leechLattice (by norm_num) (by norm_num) h
 
 /-- **A short element of `Q_x` is not central**: the centre of `Q_x` is the kernel of the
 homomorphism onto the Leech lattice modulo two, and the class of a minimal vector is not zero. -/
