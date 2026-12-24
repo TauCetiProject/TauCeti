@@ -20,6 +20,7 @@ import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.RCLike.Basic
+import TauCeti.Data.Matrix.Mul
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Triangular
@@ -635,18 +636,13 @@ theorem trace_exp_mul_mul_exp_neg (A x : Matrix m m 𝔸) :
 theorem list_prod_map_exp_conj {U : Matrix m m 𝔸} (hU : IsUnit U) (L : List (Matrix m m 𝔸)) :
     ((L.map fun A ↦ U * A * U⁻¹).map NormedSpace.exp).prod =
       U * (L.map NormedSpace.exp).prod * U⁻¹ := by
-  have hUU : U⁻¹ * U = 1 := nonsing_inv_mul U ((isUnit_iff_isUnit_det U).mp hU)
-  have hmul (X Y : Matrix m m 𝔸) :
-      (U * X * U⁻¹) * (U * Y * U⁻¹) = U * (X * Y) * U⁻¹ := by
-    simp only [mul_assoc]
-    rw [← mul_assoc U⁻¹ U (Y * U⁻¹), hUU, one_mul]
-  induction L with
-  | nil =>
-    simp only [List.map_nil, List.prod_nil, mul_one]
-    exact (mul_nonsing_inv U ((isUnit_iff_isUnit_det U).mp hU)).symm
-  | cons A L ih =>
-    simp only [List.map_cons, List.prod_cons]
-    rw [exp_conj U A hU, ih, hmul]
+  have hdet : IsUnit U.det := (isUnit_iff_isUnit_det U).mp hU
+  have hUU : U⁻¹ * U = 1 := nonsing_inv_mul U hdet
+  have h := list_prod_map_mul_eq_mul_list_prod_map L U
+    (fun A ↦ NormedSpace.exp (U * A * U⁻¹)) NormedSpace.exp
+    fun A _ ↦ by rw [exp_conj U A hU, Matrix.mul_assoc, hUU, Matrix.mul_one]
+  rw [List.map_map, Function.comp_def, ← h, Matrix.mul_assoc, mul_nonsing_inv U hdet,
+    Matrix.mul_one]
 
 end CommutativeEntries
 

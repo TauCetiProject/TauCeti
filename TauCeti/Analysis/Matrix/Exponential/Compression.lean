@@ -28,19 +28,20 @@ import TauCeti.LinearAlgebra.Matrix.Trace.NonsingularInverse
 /-!
 # Compressions of products of matrix exponentials
 
-Let `Q` be an orthogonal projection of `ℂⁿ` and `A₁, …, Aₘ` complex square matrices. The
-determinant of the compression of `M = exp A₁ ⋯ exp Aₘ` to the range of `Q` is
-`det (1 + Q (M - 1))`. This file expands it to second order:
+Let `Q` be an orthogonal projection and `A₁, …, Aₘ` square matrices over an `RCLike` field `𝕜`
+(in particular `ℝ` or `ℂ`). The determinant of the compression of `M = exp A₁ ⋯ exp Aₘ` to the
+range of `Q` is `det (1 + Q (M - 1))`. This file expands it to second order:
 `det (1 + Q (M - 1)) = exp (tr (Q ∑ Aᵢ) + Σ′ + R)`, where
 `Σ′ = ∑_{i < j} tr (Q Aᵢ (1 - Q) Aⱼ) + ½ ∑ᵢ tr (Q Aᵢ (1 - Q) Aᵢ)` is
 `Matrix.crossTrace Q [A₁, …, Aₘ]` (defined, with its algebraic API, in
 `TauCeti.LinearAlgebra.Matrix.Trace.CrossTrace`), with two bounds for the remainder `R` in terms
 of Frobenius norms, neither depending on the size of the matrices:
 
-* `‖R‖ ≤ 8 s ³` when `s = ∑ ‖Aᵢ‖ ≤ 1 / 3`: the remainder vanishes to third order;
-* `‖R‖ ≤ 59 s c ²` when moreover `s ≤ 3 / 20` and `c = ∑ ‖[Q, Aᵢ]‖`: the remainder also vanishes
-  to second order in the parts of the `Aᵢ` that cross `Q`. In particular, for three matrices of
-  norm at most `δ ≤ 1 / 20` whose commutators with `Q` have norm at most `ζ`,
+* `‖R‖ ≤ 8 s ³` when `s = ∑ ‖Aᵢ‖ ≤ 1 / 3` (over any `RCLike` field `𝕜`): the remainder vanishes
+  to third order;
+* `‖R‖ ≤ 59 s c ²` over `ℂ` when moreover `s ≤ 3 / 20` and `c = ∑ ‖[Q, Aᵢ]‖`: the remainder also
+  vanishes to second order in the parts of the `Aᵢ` that cross `Q`. In particular, for three
+  complex matrices of norm at most `δ ≤ 1 / 20` whose commutators with `Q` have norm at most `ζ`,
   `‖R‖ ≤ 10 ⁴ δ ζ ²`.
 
 When every `Aᵢ` commutes with `Q` the formula is exact with `R = 0` and `Σ′ = 0`.
@@ -58,8 +59,8 @@ for even functions (`Complex.norm_le_mul_div_sq_of_even`) evaluates the remainde
 
 ## Main results
 
-* `Matrix.differentiable_crossTrace`: the cross term of a list of differentiable matrix-valued maps
-  is differentiable.
+* `Matrix.differentiableAt_crossTrace`, `Matrix.differentiable_crossTrace`: the cross term of a
+  list of differentiable matrix-valued maps is differentiable (at a point or globally).
 * `Matrix.det_one_add_mul_list_prod_map_exp_sub_one_of_forall_commute`: the exact formula
   `det (1 + Q (∏ exp Aᵢ - 1)) = exp (tr (Q ∑ Aᵢ))` when the `Aᵢ` commute with an idempotent `Q`.
 * `Matrix.exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_le`: the second-order
@@ -92,21 +93,28 @@ section Differentiable
 
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- The cross term of a list of differentiable matrix-valued maps is differentiable (matrices carry
-the Frobenius norm). -/
-theorem differentiable_crossTrace (Q : Matrix n n 𝕜) {f : ι → E → Matrix n n 𝕜} {L : List ι}
-    (hf : ∀ i ∈ L, Differentiable 𝕜 (f i)) :
-    Differentiable 𝕜 fun x ↦ crossTrace Q (L.map fun i ↦ f i x) := by
+/-- The cross term of a list of matrix-valued maps differentiable at `x` is differentiable at `x`
+(matrices carry the Frobenius norm). -/
+@[fun_prop]
+theorem differentiableAt_crossTrace (Q : Matrix n n 𝕜) {f : ι → E → Matrix n n 𝕜} {L : List ι}
+    {x : E} (hf : ∀ i ∈ L, DifferentiableAt 𝕜 (f i) x) :
+    DifferentiableAt 𝕜 (fun y ↦ crossTrace Q (L.map fun i ↦ f i y)) x := by
   induction L with
   | nil => simp
   | cons a L ih =>
-    have hL : ∀ i ∈ L, Differentiable 𝕜 (f i) := fun i hi ↦ hf i (List.mem_cons_of_mem a hi)
-    have ha := (hf a List.mem_cons_self).matrix_elem
-    have hs := (TauCeti.differentiable_list_sum L hL).matrix_elem
+    have hL : ∀ i ∈ L, DifferentiableAt 𝕜 (f i) x := fun i hi ↦ hf i (List.mem_cons_of_mem a hi)
+    have ha := hf a List.mem_cons_self
     have ih' := ih hL
-    simp only [List.map_cons, crossTrace_cons, Matrix.trace, diag_apply, Matrix.mul_apply,
-      div_eq_mul_inv]
+    simp only [List.map_cons, crossTrace_cons, div_eq_mul_inv]
     fun_prop
+
+/-- The cross term of a list of differentiable matrix-valued maps is differentiable (matrices carry
+the Frobenius norm). -/
+@[fun_prop]
+theorem differentiable_crossTrace (Q : Matrix n n 𝕜) {f : ι → E → Matrix n n 𝕜} {L : List ι}
+    (hf : ∀ i ∈ L, Differentiable 𝕜 (f i)) :
+    Differentiable 𝕜 fun x ↦ crossTrace Q (L.map fun i ↦ f i x) :=
+  fun x ↦ differentiableAt_crossTrace Q fun i hi ↦ hf i hi x
 
 end Differentiable
 
@@ -137,15 +145,17 @@ theorem det_one_add_mul_list_prod_map_exp_sub_one_of_forall_commute {𝕜 : Type
 
 section ThirdOrder
 
+variable {𝕜 : Type*} [RCLike 𝕜]
+
 /-- The second-order term `∑ᵢ Aᵢ² / 2 + ∑_{i < j} Aᵢ Aⱼ` of the product `∏ exp Aᵢ`. -/
-private noncomputable def secondOrderPart : List (Matrix n n ℂ) → Matrix n n ℂ
+private noncomputable def secondOrderPart : List (Matrix n n 𝕜) → Matrix n n 𝕜
   | [] => 0
-  | A :: L => (2 : ℂ)⁻¹ • (A * A) + secondOrderPart L + A * L.sum
+  | A :: L => (2 : 𝕜)⁻¹ • (A * A) + secondOrderPart L + A * L.sum
 
 /-- Folding `IsStarProjection.isMinorExpansion_exp` with `TauCeti.IsMinorExpansion.mul` over a list
 of total Frobenius norm at most `1 / 3` gives a minor expansion of `∏ exp Aᵢ - 1`. -/
-private theorem isMinorExpansion_list_prod_map_exp {Q : Matrix n n ℂ} (hQ : IsStarProjection Q)
-    {L : List (Matrix n n ℂ)} (hL : (L.map (‖·‖)).sum ≤ 1 / 3) :
+private theorem isMinorExpansion_list_prod_map_exp {Q : Matrix n n 𝕜} (hQ : IsStarProjection Q)
+    {L : List (Matrix n n 𝕜)} (hL : (L.map (‖·‖)).sum ≤ 1 / 3) :
     TauCeti.IsMinorExpansion Q ((L.map exp).prod - 1) L.sum (secondOrderPart L)
       (L.map (‖·‖)).sum := by
   induction L with
@@ -163,8 +173,8 @@ private theorem isMinorExpansion_list_prod_map_exp {Q : Matrix n n ℂ} (hQ : Is
 
 /-- The quadratic trace combination `tr (Q * secondOrderPart L) - tr ((Q * ∑ L)²) / 2` equals
 `crossTrace Q L`. -/
-private theorem trace_secondOrderPart_sub_eq_crossTrace (Q : Matrix n n ℂ)
-    (L : List (Matrix n n ℂ)) :
+private theorem trace_secondOrderPart_sub_eq_crossTrace (Q : Matrix n n 𝕜)
+    (L : List (Matrix n n 𝕜)) :
     (Q * secondOrderPart L).trace - (Q * L.sum * (Q * L.sum)).trace / 2 = crossTrace Q L := by
   induction L with
   | nil => simp [secondOrderPart]
@@ -174,22 +184,22 @@ private theorem trace_secondOrderPart_sub_eq_crossTrace (Q : Matrix n n ℂ)
     have hc : (Q * S * (Q * A)).trace = (Q * A * (Q * S)).trace := trace_mul_comm _ _
     simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one,
       Matrix.mul_smul, trace_add, trace_sub, trace_smul, smul_eq_mul, Matrix.mul_assoc] at hc ⊢
-    linear_combination (-1 / 2 : ℂ) * hc
+    linear_combination (-1 / 2 : 𝕜) * hc
 
 /-- **The compression of a product of exponentials to second order.** For an orthogonal
-projection `Q` and a list `L = [A₁, …, Aₘ]` of complex matrices with `s = ∑ ‖Aᵢ‖ ≤ 1 / 3`
-(Frobenius norms),
+projection `Q` and a list `L = [A₁, …, Aₘ]` of matrices over an `RCLike` field `𝕜` with
+`s = ∑ ‖Aᵢ‖ ≤ 1 / 3` (Frobenius norms),
 `det (1 + Q (exp A₁ ⋯ exp Aₘ - 1)) = exp (tr (Q ∑ Aᵢ) + crossTrace Q L + r)` with
 `‖r‖ ≤ 8 s ³`, whatever the size of the matrices. -/
-theorem exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_le (Q : Matrix n n ℂ)
-    (hQ : IsStarProjection Q) {L : List (Matrix n n ℂ)} (hL : (L.map (‖·‖)).sum ≤ 1 / 3) :
-    ∃ r : ℂ, (1 + Q * ((L.map exp).prod - 1)).det =
-        Complex.exp ((Q * L.sum).trace + crossTrace Q L + r) ∧
+theorem exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_le (Q : Matrix n n 𝕜)
+    (hQ : IsStarProjection Q) {L : List (Matrix n n 𝕜)} (hL : (L.map (‖·‖)).sum ≤ 1 / 3) :
+    ∃ r : 𝕜, (1 + Q * ((L.map exp).prod - 1)).det =
+        exp ((Q * L.sum).trace + crossTrace Q L + r) ∧
       ‖r‖ ≤ 8 * (L.map (‖·‖)).sum ^ 3 := by
   obtain ⟨r, hdet, hr⟩ :=
     (isMinorExpansion_list_prod_map_exp hQ hL).exists_det_one_add_mul_eq_exp hQ hL
   refine ⟨r, ?_, hr⟩
-  rw [hdet, ← Complex.exp_eq_exp_ℂ, trace_secondOrderPart_sub_eq_crossTrace]
+  rw [hdet, trace_secondOrderPart_sub_eq_crossTrace]
 
 end ThirdOrder
 
@@ -337,7 +347,7 @@ private theorem exists_remFactor_eq_exp (hQ : IsStarProjection Q) {L : List (Mat
   obtain ⟨r, hr, hrb⟩ := exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_le Q hQ
     (hnorm.trans (by linarith))
   refine ⟨r, ?_, hrb.trans ?_⟩
-  · rw [remFactor, hr, ← Complex.exp_add]
+  · rw [remFactor, hr, ← Complex.exp_eq_exp_ℂ, ← Complex.exp_add]
     ring_nf
   · have : 0 ≤ ((L.map fun A ↦ reflPath Q A w).map (‖·‖)).sum := List.sum_nonneg (by simp)
     gcongr

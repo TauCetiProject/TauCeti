@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.LinearAlgebra.Matrix.Bilinear
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
@@ -927,8 +928,9 @@ theorem _root_.IsStarProjection.frobenius_norm_half_smul_sub_conj_eq_norm_lie [D
     {Q : Matrix n n 𝕜} (hQ : IsStarProjection Q) (A : Matrix n n 𝕜) :
     ‖(2⁻¹ : 𝕜) • (A - (2 * Q - 1) * A * (2 * Q - 1))‖ = ‖⁅Q, A⁆‖ := by
   let U : unitaryGroup n 𝕜 := ⟨2 * Q - 1, hQ.two_mul_sub_one_mem_unitary⟩
-  have hUh : (U : Matrix n n 𝕜)ᴴ = (U : Matrix n n 𝕜) := by
-    simp [U, ← star_eq_conjTranspose, hQ.isSelfAdjoint.star_eq, two_mul]
+  have hUh : (U : Matrix n n 𝕜)ᴴ = (U : Matrix n n 𝕜) :=
+    (star_eq_conjTranspose (U : Matrix n n 𝕜)).symm.trans
+      hQ.isSelfAdjoint.two_mul_sub_one.star_eq
   have hlie : ⁅A, (U : Matrix n n 𝕜)⁆ = (-2 : 𝕜) • ⁅Q, A⁆ := by
     rw [Ring.lie_def, Ring.lie_def, neg_smul, two_smul]
     simp only [U]
