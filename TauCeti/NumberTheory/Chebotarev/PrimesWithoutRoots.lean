@@ -11,7 +11,7 @@ import TauCeti.FieldTheory.GaloisGroups.Orbits
 import TauCeti.GroupTheory.GroupAction.Burnside
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
-import TauCeti.RingTheory.Polynomial.RootEnumeration
+import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
@@ -27,7 +27,7 @@ contains an element `σ` fixing no root; by the Chebotarev density theorem
 (`NumberField.Chebotarev.infinite_frobeniusPrimeSet`) `σ` is a Frobenius element at a prime `𝔔`
 of `𝓞_L` above infinitely many primes `𝔭`. If `f(w) ∈ 𝔭`, then `w ≡ α (mod 𝔔)` for a root `α`,
 hence `w ≡ σ α (mod 𝔔)`, and `α − σ α ∈ 𝔔`; this happens only for the finitely many `𝔭`
-containing the norm of the product of the differences of distinct roots. A polynomial `f` with
+containing the discriminant of `f`. A polynomial `f` with
 leading coefficient `a` is reduced to the monic case through its integral normalization `g`, for
 which `g(a w) = a^{deg f − 1} f(w)`.
 
@@ -77,11 +77,7 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
         (isRootEnumeration_map (S := K) f _).1 <| isRootEnumeration_of_injective
           Subtype.val_injective (fun x ↦ Multiset.mem_toFinset.1 (Finset.mem_coe.1 x.property))
           (by rw [natDegree_map, card_rootSet_eq_natDegree hsep (SplittingField.splits g)])
-  -- The product of the differences of distinct roots, and its norm.
-  set D : 𝓞 L := ∏ xy ∈ (Finset.univ : Finset (g.rootSet L)).offDiag, (ι xy.1 - ι xy.2)
-  have hD : D ≠ 0 := Finset.prod_ne_zero_iff.2 fun xy hxy ↦ sub_ne_zero.2 fun h ↦
-    (Finset.mem_offDiag.1 hxy).2.2 (Subtype.ext (congrArg (fun y : 𝓞 L ↦ (y : L)) h))
-  have he : Algebra.intNorm (𝓞 K) (𝓞 L) D ≠ 0 := by simpa using hD
+  have he : f.discr ≠ 0 := (hf.discr_ne_zero_iff_separable_map K).2 hsep
   refine Set.Infinite.mono ?_ ((NumberField.Chebotarev.infinite_frobeniusPrimeSet K L
     (ConjClasses.mk σ)).sdiff (finite_setOf_mem_asIdeal he))
   rintro 𝔭 ⟨h𝔭S, h𝔭E⟩ w hw
@@ -99,11 +95,14 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
       map_sub, AlgHom.commutes] at h
   have hdiff : ι x - ι (σ • x) ∈ Q :=
     sub_sub_sub_cancel_left (ι (σ • x)) (ι x) _ ▸ Q.sub_mem hσQ (by simpa using hx)
-  have hDQ : D ∈ Q := Ideal.mem_of_dvd _ (Finset.dvd_prod_of_mem _
-    (Finset.mem_offDiag (x := (x, σ • x)).2 ⟨Finset.mem_univ _, Finset.mem_univ _, (hσ x).symm⟩))
-    hdiff
+  have hprodQ : (∏ y, ∏ z ∈ Finset.univ.erase y, (ι y - ι z)) ∈ Q := by
+    refine (Ideal.IsPrime.prod_mem_iff (hp := hQ)).2 ⟨x, Finset.mem_univ _, ?_⟩
+    exact (Ideal.IsPrime.prod_mem_iff (hp := hQ)).2
+      ⟨σ • x, Finset.mem_erase.2 ⟨hσ x, Finset.mem_univ _⟩, hdiff⟩
+  rw [Finset.prod_prod_erase_sub_eq_neg_one_pow_mul_discr, ← hprod, hf.discr_map,
+    Ideal.unit_mul_mem_iff_mem Q (isUnit_neg_one.pow _)] at hprodQ
   rw [Set.mem_ofPred_eq, hover]
-  exact Ideal.mem_comap.2 (Ideal.mem_of_dvd _ (Algebra.dvd_algebraMap_intNorm_self _ _ D) hDQ)
+  exact Ideal.mem_comap.2 hprodQ
 
 /-- **Primes without a root** (Pólya–Szegő, Part VIII, Problem 100, for degree two over `ℚ`): a
 polynomial `f ∈ 𝓞_K[x]` of degree at least two that is irreducible over the number field `K` has
