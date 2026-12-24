@@ -300,6 +300,7 @@ theorem cocharacterAut_eq_neg_of_smul_eq_inv {σ : L ≃ₐ[k] L}
     AddEquiv.neg_apply, LinearMap.neg_apply]
 
 /-- The map on cocharacters induced by a morphism of coordinate rings commutes with `σ`. -/
+@[simp]
 theorem cocharacterMap_cocharacterAut {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
     (φ : H →ₐc[k] H') (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H') :
     cocharacterMap L φ (cocharacterAut H' σ l) = cocharacterAut H σ (cocharacterMap L φ l) := by
