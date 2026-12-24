@@ -68,11 +68,7 @@ private theorem exists_polar_eq_one_of_basis {W : Type*} [AddCommGroup W] [Modul
     ∃ e f : W, polar q e f = 1 ∧ IsUnit (1 - 4 * q e * q f) := by
   set β := polar q (c 0) (c 1)
   have hD : polarDiscr q c = 4 * q (c 0) * q (c 1) - β ^ 2 := by
-    have hc : ![c 0, c 1] = c := FinVec.etaExpand_eq c
-    rw [← det_polarBilin_pair q (c 0) (c 1), hc, polarDiscr_def]
-    congr 1
-    ext i j
-    rw [LinearMap.BilinForm.toMatrix_apply, Matrix.of_apply]
+    rw [polarDiscr_fin_two, discrim, neg_sub]
   -- Choose `t ∈ {0, 1}` with `β + 2 t q(c 0)` a unit.
   obtain ⟨t, U, htU⟩ : ∃ (t : A) (U : Aˣ), (U : A) = β + 2 * t * q (c 0) := by
     by_cases hβ : IsUnit β

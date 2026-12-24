@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.Topology.Compactness.Normed
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Algebra.Support
@@ -37,6 +38,9 @@ space, the same holds for the pairing `t ↦ ∫ y, ⟪κ y, Φ (t, y)⟫` with 
 `fderiv_integral_inner_apply_of_contDiff_of_hasCompactSupport`, and
 `hasDerivAt_integral_inner_of_contDiff_of_hasCompactSupport` for a real parameter), whose
 integrand is integrable (`integrable_inner_fderiv_apply_of_contDiff_of_hasCompactSupport`).
+
+For a compactly supported `C¹` function `φ`, the integral of the dilates `y ↦ φ (r⁻¹ • (y - x))` is
+differentiable in the scale `r ≠ 0` (`hasDerivAt_integral_comp_inv_smul_sub`).
 
 The lemmas `integrable_of_hasFDerivAt_of_compact_support` and
 `integrable_of_hasFDerivAt_of_hasFDerivAt_of_compact_support` give integrability of the first
@@ -507,5 +511,37 @@ theorem hasDerivAt_deriv_integral_of_compact_support {t₀ : 𝕜} (hU : U ∈ �
   simpa [e, e₁, comp_def, fderiv_apply_one_eq_deriv] using h'
 
 end Scalar
+
+section Dilation
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [MeasurableSpace Y]
+  [OpensMeasurableSpace Y] {ν : Measure Y} [IsFiniteMeasureOnCompacts ν]
+
+/-- **Differentiation of the integrals of the dilates of a function.** For a compactly supported
+`C¹` function `φ`, the integral of `y ↦ φ (r⁻¹ • (y - x))` is differentiable in the scale `r ≠ 0`,
+with derivative the integral of `y ↦ -r⁻¹ • Dφ(z) z`, where `z = r⁻¹ • (y - x)`. -/
+theorem hasDerivAt_integral_comp_inv_smul_sub {φ : Y → E} (hφ : ContDiff 𝕜 1 φ)
+    (hφc : HasCompactSupport φ) (x : Y) {r : 𝕜} (hr : r ≠ 0) :
+    HasDerivAt (fun s : 𝕜 ↦ ∫ y, φ (s⁻¹ • (y - x)) ∂ν)
+      (∫ y, -(r⁻¹ • fderiv 𝕜 φ (r⁻¹ • (y - x)) (r⁻¹ • (y - x))) ∂ν) r := by
+  -- For `s` in a compact neighbourhood `U` of `r`, the supports lie in a fixed compact set.
+  obtain ⟨U, hU, hU₀, hUc⟩ := local_compact_nhds (isOpen_ne.mem_nhds hr)
+  have hK : IsCompact ((fun p : 𝕜 × Y ↦ p.1 • p.2 + x) '' (U ×ˢ tsupport φ)) :=
+    (hUc.prod hφc).image (by fun_prop)
+  have hinv : ContinuousOn (fun p : 𝕜 × Y ↦ p.1⁻¹) (U ×ˢ univ) :=
+    continuousOn_fst.inv₀ fun p hp ↦ hU₀ hp.1
+  have hdil : ContinuousOn (fun p : 𝕜 × Y ↦ p.1⁻¹ • (p.2 - x)) (U ×ˢ univ) :=
+    hinv.smul (by fun_prop)
+  refine hasDerivAt_integral_of_compact_support (D := fun s y ↦ φ (s⁻¹ • (y - x)))
+    (D₁ := fun s y ↦ -(s⁻¹ • fderiv 𝕜 φ (s⁻¹ • (y - x)) (s⁻¹ • (y - x)))) hU hK
+    (fun s _ ↦ hφ.continuous.comp (by fun_prop))
+    (hinv.smul (((hφ.continuous_fderiv one_ne_zero).comp_continuousOn hdil).clm_apply hdil)).neg
+    (fun s hs y ↦ ?_) fun s hs y hy ↦ image_eq_zero_of_notMem_tsupport fun h ↦
+      hy ⟨(s, s⁻¹ • (y - x)), ⟨hs, h⟩, by simp [smul_inv_smul₀ (hU₀ hs)]⟩
+  refine ((hφ.differentiable one_ne_zero (s⁻¹ • (y - x))).hasFDerivAt.comp_hasDerivAt s
+    ((hasDerivAt_inv (hU₀ hs)).smul_const (y - x))).congr_deriv ?_
+  simp [smul_smul, pow_two]
+
+end Dilation
 
 end TauCeti

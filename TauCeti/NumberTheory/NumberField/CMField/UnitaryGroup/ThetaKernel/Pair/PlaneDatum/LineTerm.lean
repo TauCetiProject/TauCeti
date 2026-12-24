@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.GaussSum.Local
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.HomLocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.RealLine
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.IntegralFrame
-import Mathlib.NumberTheory.MulChar.Lemmas
+import TauCeti.MeasureTheory.Integral.AddChar
 
 /-!
 # The term along a line on the plane datum
@@ -22,14 +22,15 @@ of a finite quotient `R = O / ϖ O`. This file evaluates the term `λ₊(α)` al
 `b × n` matrix `y` (`TauCeti.WeilData.planeDatum`).
 
 The term is the zero slice of the splitting of `Hom(S, T′)` induced by `X` after the slice at
-`z = κ⁻¹ k_X α_f` of the splitting of `Hom(S′, T′)` induced by `D`
+`z = κ⁻¹ x_{T′}⁻¹ k_X α_f` of the splitting of `Hom(S′, T′)` induced by `D`
 (`TauCeti.IsotropicSplitting.lineTerm_realIntegrated_schrodingerOp_dataVacuum`). In the frame
 variable of the first slice, written in the adapted frame of `X`, the plane row datum factors over
-the coordinates (`TauCeti.IsotropicSplitting.exists_planeRowDatum_homSource_toGL_eq`): the
-character pairs `k_X a` only with the coordinate of the last line, where the integral is a tame
-Gauss sum `γ χ(ϖ π(ā))` (`TauCeti.exists_setIntegral_inv_mulChar_subring_mul_addChar_eq`), and
-the other coordinates contribute `1`. The second slice then reads the standard row datum of `y`
-(`TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`).
+the coordinates (`TauCeti.IsotropicSplitting.exists_planeRowDatum_homSource_toGL_eq`): the character
+pairs `x_{T′}⁻¹ k_X a` only with the coordinate of the last line, where the integral is a tame Gauss
+sum `γ χ(ϖ π(ā))` (`TauCeti.exists_inv_mul_setIntegral_inv_mulChar_subring_mul_addChar_eq`), and the
+other coordinates contribute `1`. The second slice then reads the standard row datum of `y`
+(`TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`). Here `x_{T′}⁻¹ k_X` is the finite
+adelic vector `X.finiteSplitting.k`, for the finite adelic frame `x_{T′}` of `T′`.
 
 ## Main results
 
@@ -50,7 +51,7 @@ integral over the frame of the composite splitting `New.Exchange.lineTermSplitti
 are computed one after the other, the first in the adapted frame of `X` and the second by
 `TauCeti.IsotropicSplitting.sliceDatum_homTarget_zero_apply`. The source states the Gauss sum
 factor through `New.Exchange.tameGaussSum`; here it is any `γ` with `‖γ‖² = 1 / #R` given by
-`TauCeti.exists_setIntegral_inv_mulChar_subring_mul_addChar_eq`.
+`TauCeti.exists_inv_mul_setIntegral_inv_mulChar_subring_mul_addChar_eq`.
 -/
 
 public section
@@ -86,9 +87,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [CommRin
   {θ : W.spaceOfData (pairSigns t' s') →L[ℂ] ℂ} {θ₁ : W.spaceOfData (pairSigns t' s) →L[ℂ] ℂ}
   {θ₀ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
 
-/-- The point `k_X a` of the first slice pairs, through `π`, with the column `j` of the frame
-matrix `V ∈ GL_{m′ × 1}(O)` of the adapted frame of `X` (`TauCeti.IntegralFrame.toGL`) to `π(ā)`
-if `e` sends `j` to the last line, and to `0` otherwise. -/
+/-- The point `x_{T′}⁻¹ k_X a` of the first slice pairs, through `π`, with the column `j` of the
+frame matrix `V ∈ GL_{m′ × 1}(O)` of the adapted frame of `X` (`TauCeti.IntegralFrame.toGL`) to
+`π(ā)` if `e` sends `j` to the last line, and to `0` otherwise. -/
 theorem sum_star_finiteSplitting_k_mul_toGL (e : m' × Unit ≃ Unit ⊕ (m ⊕ Unit)) (a : 𝔸ᶠ[E])
     (j : m' × Unit) :
     ∑ i, π (star (X.finiteSplitting.k i.1 () * a)) *
@@ -116,11 +117,11 @@ include hD in
 split `S′` over `S` and `X` split `T′` over `T` along lines, both base-adapted, and let `μ` be a
 left invariant measure on `F` with `μ O = 1`. There is a unit `u` of `O` such that, for every
 integral `b × n` matrix `y`, every finite adele `a` and every `y′` read through `π` as `K r + I Y`
-in the adapted frame `(K | I | L)` of `X`, the slice at `k_X a` of the splitting of `Hom(S′, T′)`
-induced by `D` sends the plane row datum of `y` (read through `π`) at `y′` to
-`χ(u)⁻¹ χ⁻¹(π a) ∫_O χ⁻¹(w) ψ_F(π(ā) w) dμ(w)` times the standard row datum of `y` at `Y` (both
-read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `r` is integral, and to `0` otherwise. Here
-`χ⁻¹` is extended by zero off `O` and `ψ_F` is the character of `F` induced by `π`. -/
+in the adapted frame `(K | I | L)` of `X`, the slice at `x_{T′}⁻¹ k_X a` of the splitting of
+`Hom(S′, T′)` induced by `D` sends the plane row datum of `y` (read through `π`) at `y′` to
+`χ(u)⁻¹ χ⁻¹(π a) ∫_O χ⁻¹(w) ψ_F(π(ā) w) dμ(w)` times the standard row datum of `y` at `Y` (both read
+in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `r` is integral, and to `0` otherwise. Here `χ⁻¹` is
+extended by zero off `O` and `ψ_F` is the character of `F` induced by `π`. -/
 theorem exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral [MeasurableSpace F]
     [BorelSpace F] (μ : Measure F) [μ.IsAddLeftInvariant] (hμ : μ O = 1) (σX : b ⊕ m ≃ n) :
     ∃ u : Oˣ, ∀ (y : Matrix b n O) (a : 𝔸ᶠ[E]) (r : n → F) (Y : Matrix m n F)
@@ -161,38 +162,27 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral [MeasurableSpac
     rw [h_x, hy', hu]
   rw [sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec W μ h hμ
     (planeRowDatum hD h σ y χ hχ).val.continuous.measurable _ f _ y' c h_prod]
-  -- The character pairs `k_X a` with the frame variable only along the last line.
-  have h_int (j : m' × Unit) : ∫ w in (O : Set F), (h.addChar W.selfDualAddChar ((∑ i, π (star
-      (X.finiteSplitting.k i.1 () * a)) *
-        ((PX.toGL (Equiv.prodPUnit m') e : Matrix (m' × Unit) (m' × Unit) O) i j : F)) * w) : ℂ) *
-          f j w ∂μ =
-        if e j = .inr (.inr ()) then ∫ w in (O : Set F), O.invExtend χ w *
-          (h.addChar W.selfDualAddChar (π (star a) * w) : ℂ) ∂μ else 1 := by
-    rw [sum_star_finiteSplitting_k_mul_toGL hX h e a j]
-    by_cases hj : e j = .inr (.inr ())
-    · simp only [hj, ↓reduceIte]
-      exact setIntegral_congr_fun h.isOpen.measurableSet fun w _ ↦ by
-        simp only [f, hj, ↓reduceIte]
-        exact mul_comm _ _
-    · simp [f, hj, measureReal_def, hμ]
-  simp only [h_int]
-  rw [← e.symm.prod_comp]
-  simp only [Equiv.apply_symm_apply, ReadsAt.addChar_apply, Finset.prod_ite_eq', Finset.mem_univ,
-    ↓reduceIte, ite_mul, one_mul, zero_mul, mul_ite, mul_zero, c]
-  split_ifs <;> ring
+  -- The character pairs `x_{T′}⁻¹ k_X a` with the frame variable only along the last line.
+  have hj (j : m' × Unit) : e j = .inr (.inr ()) ↔ j = e.symm (.inr (.inr ())) :=
+    e.eq_symm_apply.symm
+  rw [AddChar.prod_setIntegral_mul_eq_single hμ (h.addChar W.selfDualAddChar)
+    (e.symm (.inr (.inr ())))
+    (fun j hj' ↦ by rw [sum_star_finiteSplitting_k_mul_toGL hX h e a j]; simp [hj, hj'])
+    (fun j hj' ↦ funext fun w ↦ by simp [f, hj, hj']), sum_star_finiteSplitting_k_mul_toGL]
+  simp only [f, c, Equiv.apply_symm_apply, ↓reduceIte, ReadsAt.addChar_apply]
+  ring
 
 open scoped Classical in
 include hD hX in
-/-- **The first slice of the term along a line on the plane row datum.** Let `D` split `S′` over
-`S` and `X` split `T′` over `T` along lines, both base-adapted, and let `χ` be tame: `χ⁻¹` is
-inflated on the units of `O` from a primitive character `η` of a finite quotient `R = O / ϖ O`.
-There is `γ` with `‖γ‖² = 1 / #R`, independent of `y`, such that, for every integral `b × n`
-matrix `y`, every finite adele `a` and every `y′` read through `π` as `K r + I Y` in the adapted
-frame `(K | I | L)` of `X`, the slice at `k_X a` of the splitting of `Hom(S′, T′)` induced by `D`
-sends the plane row datum of `y` (read through `π`) to `χ⁻¹(π a) γ χ(ϖ π(ā))` times the
-standard row datum of `y` at `Y` (both read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) at `y′`
-when `r` is integral and `ϖ π(ā) ∈ O`, and to `0` otherwise. Here `χ⁻¹` is extended by zero off
-`O`. -/
+/-- **The first slice of the term along a line on the plane row datum.** Let `D` split `S′` over `S`
+and `X` split `T′` over `T` along lines, both base-adapted, and let `χ` be tame: `χ⁻¹` is inflated
+on the units of `O` from a primitive character `η` of a finite quotient `R = O / ϖ O`. There is `γ`
+with `‖γ‖² = 1 / #R`, independent of `y`, such that, for every integral `b × n` matrix `y`, every
+finite adele `a` and every `y′` read through `π` as `K r + I Y` in the adapted frame `(K | I | L)`
+of `X`, the slice at `x_{T′}⁻¹ k_X a` of the splitting of `Hom(S′, T′)` induced by `D` sends the
+plane row datum of `y` (read through `π`) to `χ⁻¹(π a) γ χ(ϖ π(ā))` times the standard row datum of
+`y` at `Y` (both read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) at `y′` when `r` is integral and
+`ϖ π(ā) ∈ O`, and to `0` otherwise. Here `χ⁻¹` is extended by zero off `O`. -/
 theorem exists_sliceDatum_homSource_planeRowDatum_eq {R : Type*} [CommRing R] [Fintype R]
     {ϖ : Fˣ} (hϖ : (ϖ : F) ∈ O) {πR : O →+* R} [IsLocalHom πR]
     (hπR : Function.Surjective πR) (hker : RingHom.ker πR = Ideal.span {⟨ϖ, hϖ⟩})
@@ -212,29 +202,17 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq {R : Type*} [CommRing R] [F
   borelize F
   -- Integrate against an additive Haar measure giving `O` mass one.
   obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
-  -- The tame Gauss sum on the coordinate of the last line.
-  obtain ⟨γ₀, hγ₀, h_gauss⟩ := exists_setIntegral_inv_mulChar_subring_mul_addChar_eq (μ := μ)
-    h.isOpen hμ hϖ hπR hker hη hχη (ψ := Circle.coeHom.compAddChar (h.addChar W.selfDualAddChar))
-      fun z ↦ by
-        simp only [MonoidHom.coe_compAddChar, Function.comp_apply]
-        exact (forall₂_congr fun x _ ↦ Circle.coe_eq_one).trans
-          (h.forall_addChar_mul_eq_one_iff W.selfDualAddChar
-            W.forall_selfDualAddChar_mul_eq_one_iff z)
   obtain ⟨u, hu⟩ :=
     exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral hD hX h σ χ hχ W μ hμ σX
-  -- `χ` takes values of norm one at units, being inflated from a character of a finite ring.
-  have hχu : ‖(χ u)⁻¹‖ = 1 := by
-    rw [← MulChar.inv_apply_eq_inv', ← hχη _ u.isUnit, ← IsUnit.unit_spec (u.isUnit.map πR),
-      ← MulChar.coe_equivToUnitHom]
-    exact Complex.norm_eq_one_of_mem_rootsOfUnity (MulChar.apply_mem_rootsOfUnity _)
-  refine ⟨(χ u)⁻¹ * γ₀, by rw [norm_mul, mul_pow, hχu, one_pow, one_mul, hγ₀], ?_⟩
-  intro y a r Y y' hy'
-  -- `Circle.coeHom.compAddChar ψ` is `ψ` followed by the coercion of `Circle` to `ℂ` only up to
-  -- unfolding `Circle`: `Circle.coeHom_apply` does not rewrite, being typed in the unit sphere.
-  rw [hu y a r Y y' hy', show (∫ w in (O : Set F), O.invExtend χ w *
-      (h.addChar W.selfDualAddChar (π (star a) * w) : ℂ) ∂μ) = _ from
-    h_gauss (O.invExtend χ) (O.invExtend_coe χ) (π (star a))]
-  split_ifs <;> ring
+  -- The integral is a tame Gauss sum on the coordinate of the last line.
+  obtain ⟨γ, hγ, h_gauss⟩ := exists_inv_mul_setIntegral_inv_mulChar_subring_mul_addChar_eq
+    (μ := μ) h.isOpen hμ hϖ hπR hker hη hχη
+    (h.forall_addChar_mul_eq_one_iff W.selfDualAddChar W.forall_selfDualAddChar_mul_eq_one_iff) u
+  refine ⟨γ, hγ, fun y a r Y y' hy' ↦ ?_⟩
+  rw [hu y a r Y y' hy']
+  linear_combination ((if ∀ j, r j ∈ O then 1 else 0) * O.invExtend χ (π a) *
+    O.standardRowDatum χ (of fun i j ↦ y i (σX j)) (of fun i j ↦ Y i (σX j))) *
+      h_gauss (O.invExtend χ) (O.invExtend_coe χ) (π (star a))
 
 open scoped Classical in
 include hD hX in
@@ -243,13 +221,12 @@ over `T` along lines, both base-adapted, and let the slices of the splittings of
 `Hom(S, T′)` induced by `D` and `X` have the mixed law, be nonzero at `0`, and send the vacuum to
 `c₁ vac` and `c₂ vac` at `0`. Let `π` read a set `P` of finite places disjoint from its conjugate,
 and let `χ` be tame: `χ⁻¹` is inflated on the units of `O` from a primitive character of a finite
-quotient `R = O / ϖ O`. There is `γ` with `‖γ‖² = 1 / #R`, independent of `y`, such that for
-every integral `b × n` matrix `y`, `λ₊(α)` sends the plane datum of `v` and `y` to
-`c_z c₂ χ⁻¹(π a) γ χ(ϖ π(ā))` times the local datum of `λ^ℝ₊(α_∞) v` and the standard row datum
-of `y` (read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `ϖ π(ā) ∈ O`, and to `0` otherwise.
-Here `a = κ⁻¹ α_f` with `κ` the scaling idele of `W`, `χ⁻¹` is extended by zero
-off `O`, and `c_z = c₁` if `z = κ⁻¹ k_X α_f` is integral at every place outside `P ∪ conj P` and
-`0` otherwise. -/
+quotient `R = O / ϖ O`. There is `γ` with `‖γ‖² = 1 / #R`, independent of `y`, such that for every
+integral `b × n` matrix `y`, `λ₊(α)` sends the plane datum of `v` and `y` to
+`c_z c₂ χ⁻¹(π a) γ χ(ϖ π(ā))` times the local datum of `λ^ℝ₊(α_∞) v` and the standard row datum of
+`y` (read in coordinates `σ_X : b ⊕ m ≃ n` of `S`) when `ϖ π(ā) ∈ O`, and to `0` otherwise. Here
+`a = κ⁻¹ α_f` with `κ` the scaling idele of `W`, `χ⁻¹` is extended by zero off `O`, and `c_z = c₁`
+if `z = κ⁻¹ x_{T′}⁻¹ k_X α_f` is integral at every place outside `P ∪ conj P` and `0` otherwise. -/
 theorem exists_lineTerm_planeDatum_eq [DecidableEq (InfinitePlace E)] {R : Type*} [CommRing R]
     [Fintype R] {ϖ : Fˣ} (hϖ : (ϖ : F) ∈ O) {πR : O →+* R}
     [IsLocalHom πR] (hπR : Function.Surjective πR)
@@ -288,7 +265,7 @@ theorem exists_lineTerm_planeDatum_eq [DecidableEq (InfinitePlace E)] {R : Type*
     (LocallyConstant.mem_compactlySupported.1 Ψ.property)
   have hΨ₀ := h.isSchwartzBruhatAbove_comp (Φ := Ψ₀.val) Ψ₀.val.isLocallyConstant
     (LocallyConstant.mem_compactlySupported.1 Ψ₀.property)
-  -- The slice index of the first slice is `k_X a`.
+  -- The slice index of the first slice is `x_{T′}⁻¹ k_X a`.
   have h_z : W.α⁻¹ • vec (X.finiteSplitting.k * α.2)ᵀ = fun q ↦ X.finiteSplitting.k q.1 () * a := by
     ext ⟨i, ⟨⟩⟩
     rw [Pi.smul_apply, Units.smul_def, smul_eq_mul]
