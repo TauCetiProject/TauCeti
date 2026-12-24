@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.WeakForm.PrincipalPart
 public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 
 /-!
@@ -23,6 +24,11 @@ with its degree-`0` coefficient kept as in `TauCeti.UpperHalfPlane.principalPart
 `q⁻¹ + 24`. This is the value of the principal map of the weak-form space on `Δ⁻¹`. With
 `E₄ = 1 + 240 q + ⋯`, the principal part of `E₄ Δ⁻¹` is `q⁻¹ + 264`.
 
+For every `m`, the expansion of `Δ⁻ᵐ = (Δ⁻¹)ᵐ` at period `N` begins with `q⁻ᵐᴺ`, so its principal
+part at period `1` is supported in degrees `-m, …, 0`, with leading coefficient `1`. With
+`τ(3) = 252` the coefficient of `q` in `Δ⁻¹` is `324`, and the principal part of `Δ⁻²` is
+`q⁻² + 48 q⁻¹ + 1224`, the value of the principal map of the weak forms of weight `-24`.
+
 ## Main results
 
 * `TauCeti.ModularForm.orderTop_laurentQExpansion_inv_discriminant`,
@@ -34,6 +40,17 @@ with its degree-`0` coefficient kept as in `TauCeti.UpperHalfPlane.principalPart
   `TauCeti.ModularForm.weakFormPrincipalMap_inv_discriminant`: the principal part `q⁻¹ + 24`.
 * `TauCeti.ModularForm.principalPart_E₄_mul_inv_discriminant`: the principal part `q⁻¹ + 264`
   of `E₄ Δ⁻¹`.
+* `TauCeti.ModularForm.laurentQExpansion_inv_discriminant_pow_coeff_of_lt`,
+  `TauCeti.ModularForm.laurentQExpansion_inv_discriminant_pow_coeff_neg`,
+  `TauCeti.ModularForm.orderTop_laurentQExpansion_inv_discriminant_pow`: `Δ⁻ᵐ` begins with
+  `q⁻ᵐᴺ`.
+* `TauCeti.ModularForm.principalPart_inv_discriminant_pow_of_lt`,
+  `TauCeti.ModularForm.principalPart_inv_discriminant_pow_self`: its principal part is finite, with
+  leading coefficient `1`.
+* `TauCeti.ModularForm.laurentQExpansion_one_inv_discriminant_coeff_one`: the coefficient `324`.
+* `TauCeti.ModularForm.principalPart_inv_discriminant_sq`,
+  `TauCeti.ModularForm.weakFormPrincipalMap_inv_discriminant_sq`: the principal part
+  `q⁻² + 48 q⁻¹ + 1224` of `Δ⁻²`.
 
 ## References
 
@@ -219,5 +236,182 @@ theorem principalPart_E₄_mul_inv_discriminant :
       (TauCeti.LaurentSeries.mul_mem_lattice hP hL)) (-((n + 2 : ℕ) : ℤ)) (by omega)
     rw [h]
     simp
+
+/-! ### Powers of `Δ⁻¹` -/
+
+private theorem meromorphicAt_cuspFunction_inv_discriminant :
+    MeromorphicAt (cuspFunction N discriminant⁻¹) 0 :=
+  meromorphicAt_cuspFunction_inv analyticAt_cuspFunction_natCast_discriminant.meromorphicAt
+
+private theorem laurentQExpansion_inv_discriminant_pow_mem_lattice (m : ℕ) :
+    laurentQExpansion N discriminant⁻¹ ^ m ∈
+      TauCeti.LaurentSeries.lattice ℂ ℂ ((m : ℤ) * -(N : ℤ)) := by
+  induction m with
+  | zero =>
+    simpa using TauCeti.LaurentSeries.coe_powerSeries_mem_lattice_zero (1 : PowerSeries ℂ)
+  | succ m ih =>
+    rw [pow_succ,
+      show ((m + 1 : ℕ) : ℤ) * -(N : ℤ) = (m : ℤ) * -(N : ℤ) + -(N : ℤ) by push_cast; ring]
+    exact TauCeti.LaurentSeries.mul_mem_lattice ih laurentQExpansion_inv_discriminant_mem_lattice
+
+/-- **The expansion of `Δ⁻ᵐ` begins with `q⁻ᵐᴺ`**: at period `N` its coefficients below `q⁻ᵐᴺ`
+vanish. -/
+theorem laurentQExpansion_inv_discriminant_pow_coeff_of_lt (m : ℕ) {n : ℤ}
+    (hn : n < (m : ℤ) * -(N : ℤ)) : (laurentQExpansion N (discriminant⁻¹ ^ m)).coeff n = 0 := by
+  rw [laurentQExpansion_pow meromorphicAt_cuspFunction_inv_discriminant]
+  exact (TauCeti.LaurentSeries.mem_lattice_iff.mp
+    (laurentQExpansion_inv_discriminant_pow_mem_lattice m)) n hn
+
+/-- **The leading coefficient of `Δ⁻ᵐ` is `1`**: its coefficient of `q⁻ᵐᴺ` at period `N` is `1`. -/
+theorem laurentQExpansion_inv_discriminant_pow_coeff_neg (m : ℕ) :
+    (laurentQExpansion N (discriminant⁻¹ ^ m)).coeff ((m : ℤ) * -(N : ℤ)) = 1 := by
+  rw [laurentQExpansion_pow meromorphicAt_cuspFunction_inv_discriminant]
+  induction m with
+  | zero => simp [HahnSeries.coeff_one]
+  | succ m ih =>
+    have h := TauCeti.LaurentSeries.coeff_mul_of_mem_lattice
+      (laurentQExpansion_inv_discriminant_pow_mem_lattice (N := N) m)
+      (laurentQExpansion_inv_discriminant_mem_lattice (N := N))
+    rw [show ((m + 1 : ℕ) : ℤ) * -(N : ℤ) = (m : ℤ) * -(N : ℤ) + -(N : ℤ) by push_cast; ring,
+      pow_succ, h, ih, laurentQExpansion_inv_discriminant_coeff_neg, one_mul]
+
+/-- **`Δ⁻ᵐ` has a pole of order `m N` at period `N`.** -/
+theorem orderTop_laurentQExpansion_inv_discriminant_pow (m : ℕ) :
+    (laurentQExpansion N (discriminant⁻¹ ^ m)).orderTop = ((m : ℤ) * -(N : ℤ) : ℤ) := by
+  rw [laurentQExpansion_pow meromorphicAt_cuspFunction_inv_discriminant,
+    HahnSeries.orderTop_pow, orderTop_laurentQExpansion_inv_discriminant,
+    ← WithTop.coe_nsmul, nsmul_eq_mul]
+
+/-- **The principal part of `Δ⁻ᵐ` is finite**: at period `1` it vanishes in degrees below `q⁻ᵐ`. -/
+theorem principalPart_inv_discriminant_pow_of_lt {m n : ℕ} (h : m < n) :
+    principalPart 1 (discriminant⁻¹ ^ m) n = 0 := by
+  rw [principalPart_apply]
+  simpa using laurentQExpansion_inv_discriminant_pow_coeff_of_lt (N := 1) m (n := -(n : ℤ))
+    (by push_cast; omega)
+
+/-- The leading principal coefficient of `Δ⁻ᵐ` at period `1` is `1`. -/
+theorem principalPart_inv_discriminant_pow_self (m : ℕ) :
+    principalPart 1 (discriminant⁻¹ ^ m) m = 1 := by
+  rw [principalPart_apply]
+  simpa using laurentQExpansion_inv_discriminant_pow_coeff_neg (N := 1) m
+
+/-- `Δ⁻¹ - q⁻¹ - 24` vanishes to order `1` at period `1`. -/
+private theorem sub_sub_mem_lattice_one :
+    laurentQExpansion 1 discriminant⁻¹ - single (-1) 1 - single 0 24 ∈
+      TauCeti.LaurentSeries.lattice ℂ ℂ 1 := by
+  rw [TauCeti.LaurentSeries.mem_lattice_iff]
+  intro n hn
+  rw [HahnSeries.coeff_sub, HahnSeries.coeff_sub]
+  rcases lt_trichotomy n (-1) with h | rfl | h
+  · rw [HahnSeries.coeff_single_of_ne h.ne, HahnSeries.coeff_single_of_ne (by omega),
+      laurentQExpansion_one_inv_discriminant_coeff_of_lt h, sub_zero, sub_zero]
+  · rw [HahnSeries.coeff_single_same, HahnSeries.coeff_single_of_ne (by norm_num), sub_zero]
+    simpa using sub_eq_zero.mpr (laurentQExpansion_inv_discriminant_coeff_neg (N := 1))
+  · obtain rfl : n = 0 := by omega
+    rw [HahnSeries.coeff_single_of_ne (by norm_num), HahnSeries.coeff_single_same,
+      laurentQExpansion_one_inv_discriminant_coeff_zero]
+    ring
+
+/-- **The coefficient of `q` in `Δ⁻¹` at period `1` is `324`**, from `τ(2) = -24` and
+`τ(3) = 252`. -/
+theorem laurentQExpansion_one_inv_discriminant_coeff_one :
+    (laurentQExpansion 1 discriminant⁻¹).coeff 1 = 324 := by
+  set L := laurentQExpansion 1 discriminant⁻¹ with hLdef
+  set D := laurentQExpansion 1 discriminant
+  have hD : D ∈ TauCeti.LaurentSeries.lattice ℂ ℂ 1 := by
+    simpa using laurentQExpansion_discriminant_mem_lattice (N := 1)
+  have hT := sub_sub_mem_lattice_one
+  rw [← hLdef] at hT
+  have e : D * L = D * single (-1) 1 + D * single 0 24 + D * (L - single (-1) 1 - single 0 24) := by
+    ring
+  have hDL : D * L = 1 := by simpa using laurentQExpansion_discriminant_mul_inv (N := 1)
+  have hA : (D * single (-1) (1 : ℂ)).coeff (3 + -1) = D.coeff 3 * 1 :=
+    HahnSeries.coeff_mul_single_add
+  have hB : (D * single 0 (24 : ℂ)).coeff (2 + 0) = D.coeff 2 * 24 :=
+    HahnSeries.coeff_mul_single_add
+  have hC := TauCeti.LaurentSeries.coeff_mul_of_mem_lattice hD hT
+  have h1 := laurentQExpansion_discriminant_coeff (N := 1) 1
+  have h2 := laurentQExpansion_discriminant_coeff (N := 1) 2
+  have h3 := laurentQExpansion_discriminant_coeff (N := 1) 3
+  simp only [Nat.cast_one, Nat.cast_ofNat] at h1 h2 h3
+  have hcoeff := congrArg (fun x : LaurentSeries ℂ ↦ x.coeff 2) e
+  simp only [hDL, HahnSeries.coeff_add, HahnSeries.coeff_one] at hcoeff
+  rw [show (3 : ℤ) + -1 = 2 by norm_num, mul_one] at hA
+  rw [add_zero] at hB
+  rw [show (1 : ℤ) + 1 = 2 by norm_num] at hC
+  rw [hA, hB, hC, HahnSeries.coeff_sub, HahnSeries.coeff_sub,
+    HahnSeries.coeff_single_of_ne (by norm_num : (1 : ℤ) ≠ -1),
+    HahnSeries.coeff_single_of_ne (by norm_num : (1 : ℤ) ≠ 0), h1, h2, h3,
+    ModularForm.discriminant_qExpansion_coeff_one, discriminant_qExpansion_coeff_two,
+    discriminant_qExpansion_coeff_three] at hcoeff
+  norm_num at hcoeff
+  linear_combination -hcoeff
+
+/-- `Δ⁻¹ - q⁻¹ - 24 - 324 q` vanishes to order `2` at period `1`. -/
+private theorem sub_sub_sub_mem_lattice_two :
+    laurentQExpansion 1 discriminant⁻¹ - single (-1) 1 - single 0 24 - single 1 324 ∈
+      TauCeti.LaurentSeries.lattice ℂ ℂ 2 := by
+  have hT := sub_sub_mem_lattice_one
+  rw [TauCeti.LaurentSeries.mem_lattice_iff]
+  intro n hn
+  rcases lt_or_eq_of_le (show n ≤ 1 by omega) with h | rfl
+  · rw [HahnSeries.coeff_sub, HahnSeries.coeff_single_of_ne h.ne, sub_zero]
+    exact (TauCeti.LaurentSeries.mem_lattice_iff.mp hT) n h
+  · rw [HahnSeries.coeff_sub, HahnSeries.coeff_sub, HahnSeries.coeff_sub,
+      HahnSeries.coeff_single_same, HahnSeries.coeff_single_of_ne (by norm_num),
+      HahnSeries.coeff_single_of_ne (by norm_num),
+      laurentQExpansion_one_inv_discriminant_coeff_one]
+    ring
+
+/-- **The principal part of `Δ⁻²`** at period `1` is `q⁻² + 48 q⁻¹ + 1224`. -/
+theorem principalPart_inv_discriminant_sq :
+    principalPart 1 (discriminant⁻¹ ^ 2) =
+      Finsupp.single 2 1 + Finsupp.single 1 48 + Finsupp.single 0 1224 := by
+  set L := laurentQExpansion 1 discriminant⁻¹ with hLdef
+  set S := L - single (-1) 1 - single 0 24 - single 1 324 with hSdef
+  have hS : S ∈ TauCeti.LaurentSeries.lattice ℂ ℂ 2 := sub_sub_sub_mem_lattice_two
+  set A : LaurentSeries ℂ := single (-1) 1 + single 0 24 + single 1 324
+  have hA : A ∈ TauCeti.LaurentSeries.lattice ℂ ℂ (-1) := by
+    refine add_mem (add_mem ?_ ?_) ?_ <;>
+      exact TauCeti.LaurentSeries.single_mem_lattice (by norm_num) _
+  have hLAS : L = A + S := by simp only [hSdef, A]; ring
+  have hsq : laurentQExpansion 1 (discriminant⁻¹ ^ 2) = A * A + (A * S + S * A + S * S) := by
+    have hm1 : MeromorphicAt (cuspFunction 1 discriminant⁻¹) 0 := by
+      simpa using meromorphicAt_cuspFunction_inv_discriminant (N := 1)
+    rw [laurentQExpansion_pow hm1, ← hLdef, hLAS]
+    ring
+  have hrest : A * S + S * A + S * S ∈ TauCeti.LaurentSeries.lattice ℂ ℂ 1 := by
+    have h1 := TauCeti.LaurentSeries.mul_mem_lattice hA hS
+    have h2 := TauCeti.LaurentSeries.mul_mem_lattice hS hA
+    have h3 := TauCeti.LaurentSeries.mul_mem_lattice hS hS
+    norm_num at h1 h2 h3
+    exact add_mem (add_mem h1 h2) (TauCeti.LaurentSeries.lattice_antitone (by norm_num) h3)
+  ext n
+  rw [principalPart_apply, hsq, HahnSeries.coeff_add,
+    (TauCeti.LaurentSeries.mem_lattice_iff.mp hrest) (-(n : ℤ)) (by omega), add_zero]
+  rcases n with _ | _ | _ | n
+  · simp only [A, add_mul, mul_add, single_mul_single, HahnSeries.coeff_add,
+      HahnSeries.coeff_single]
+    norm_num
+  · simp only [A, add_mul, mul_add, single_mul_single, HahnSeries.coeff_add,
+      HahnSeries.coeff_single]
+    norm_num
+  · simp only [A, add_mul, mul_add, single_mul_single, HahnSeries.coeff_add,
+      HahnSeries.coeff_single]
+    norm_num
+  · rw [(TauCeti.LaurentSeries.mem_lattice_iff.mp (TauCeti.LaurentSeries.mul_mem_lattice hA hA))
+      _ (by push_cast; omega)]
+    simp
+
+/-- **The principal map of the weak forms of weight `-24` on `SL(2, ℤ)` sends `Δ⁻²` to
+`q⁻² + 48 q⁻¹ + 1224`.** -/
+theorem weakFormPrincipalMap_inv_discriminant_sq :
+    weakFormPrincipalMap ⊤ ((2 : ℕ) * -12)
+        ⟨discriminant⁻¹ ^ 2, (mem_weakFormCarrier_iff _ _ _).mpr
+          (isWeakForm_inv_discriminant.pow 2)⟩ =
+      Finsupp.single 2 1 + Finsupp.single 1 48 + Finsupp.single 0 1224 := by
+  rw [← principalPart_inv_discriminant_sq]
+  ext n
+  rw [weakFormPrincipalMap_apply, principalPart_apply, Subgroup.strictLevel_top, Nat.cast_one]
 
 end TauCeti.ModularForm
