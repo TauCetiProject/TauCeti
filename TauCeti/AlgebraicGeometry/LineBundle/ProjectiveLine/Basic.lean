@@ -157,12 +157,6 @@ lemma picardDegreeEquiv_symm_apply (n : ℤ) :
   apply (picardDegreeEquiv k).injective
   simp
 
-/-- Degree on the projective line is additive, so inverting a line-bundle class negates its
-degree. -/
-lemma eulerDegree_inv (a : LineBundleClass (projectiveLine k)) :
-    LineBundleClass.eulerDegree k a⁻¹ = -LineBundleClass.eulerDegree k a := by
-  simp
-
 /-- A line bundle on the projective line is isomorphic to `𝒪(n)` exactly when its degree is `n`.
 Thus the integer in the twisting-sheaf classification is unique. -/
 @[simp]

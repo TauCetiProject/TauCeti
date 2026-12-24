@@ -9,14 +9,15 @@ public import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Curves.Finite
-import TauCeti.AlgebraicGeometry.Curves.Normalization
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
 # Pullback of degree-zero line bundles on proper curves
 
-A nonconstant map of proper integral curves is finite and dominant, even when the target
-is singular. Pullback multiplies degree by the degree of the function field extension.
+Let `k` be a field. A nonconstant morphism over `k` of proper integral curves over `k` is finite
+and dominant, even for a singular target.
+Pullback multiplies degree by the degree of the function field extension.
 A constant map pulls every line bundle back to the trivial bundle. This covers finite
 normalizations and also permits zero-dimensional components.
 -/
@@ -37,8 +38,8 @@ variable (k : Type u) [Field k] {X Y : Scheme.{u}}
     [IsIntegral X] [IsIntegral Y] (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
 
 /-- A pullback has degree zero exactly when the original class has degree zero or
-the morphism has singleton image. Both schemes are proper integral curves over the same
-field, allowing singularities and dimension zero. -/
+the morphism over `k` has singleton image. Both schemes are proper integral curves
+over `k`, allowing singularities and dimension zero. -/
 theorem eulerDegree_pullback_eq_zero_iff (a : LineBundleClass Y) :
     eulerDegree k (pullback f a) = 0 ↔ eulerDegree k a = 0 ∨ (Set.range f).Subsingleton := by
   have hX := (relativeDimensionLE_iff_of_field (d := 1) (X ↘ Spec (.of k))).mp inferInstance
@@ -58,7 +59,8 @@ theorem eulerDegree_pullback_eq_zero_iff (a : LineBundleClass Y) :
       (fun x ↦ h (Set.mem_range_self x) (Set.mem_range_self _)), eulerDegree_one]
     exact iff_of_true rfl (.inr h)
 
-/-- Degree zero is preserved by arbitrary morphisms of proper integral curves. -/
+/-- Pullback along any morphism over `k` of proper integral curves over `k`, constant or not,
+preserves degree zero. -/
 theorem eulerDegree_pullback_eq_zero (a : LineBundleClass Y) (ha : eulerDegree k a = 0) :
     eulerDegree k (pullback f a) = 0 :=
   (eulerDegree_pullback_eq_zero_iff k f a).mpr (.inl ha)
