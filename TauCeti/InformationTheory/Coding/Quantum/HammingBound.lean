@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Constructions
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.InformationTheory.Coding.Quantum.Weight
-public import TauCeti.InformationTheory.Hamming.Ball
 
 /-!
 # The quantum Hamming bound
@@ -150,30 +146,13 @@ theorem isNondegenerate_iff_linearIndependent {κ : Type*} (b : Basis κ ℂ Q) 
   exact ⟨fun h ↦ B.linearIndependent.map' L (LinearMap.ker_eq_bot.2 h),
     fun h ↦ LinearMap.injective_of_linearIndependent B.span_eq h⟩
 
-omit [DecidableEq ι] in
-/-- The equivalence between pairs of words and words of pairs identifies the Pauli labels of
-weight at most `t` with the Hamming ball of radius `t` about `0`, so there are
-`∑_{j ≤ t} (n choose j) 3^j` of them. -/
-private lemma card_pauliWeight_le (t : ℕ)
-    [Fintype {v : (ι → ZMod 2) × (ι → ZMod 2) // TauCeti.pauliWeight v.1 v.2 ≤ t}] :
-    Fintype.card {v : (ι → ZMod 2) × (ι → ZMod 2) // TauCeti.pauliWeight v.1 v.2 ≤ t} =
-      ∑ j ∈ Finset.range (t + 1), (Fintype.card ι).choose j * 3 ^ j := by
-  classical
-  let e : {v : (ι → ZMod 2) × (ι → ZMod 2) // TauCeti.pauliWeight v.1 v.2 ≤ t} ≃
-      {w : ι → ZMod 2 × ZMod 2 // hammingDist 0 w ≤ t} :=
-    ((Equiv.arrowProdEquivProdArrow ι (fun _ ↦ ZMod 2) fun _ ↦ ZMod 2).subtypeEquiv fun w ↦ by
-      simp [hammingDist_zero_left, TauCeti.pauliWeight_eq_hammingNorm]).symm
-  rw [Fintype.card_congr e, Fintype.card_subtype, TauCeti.card_hammingBall,
-    Nat.hammingBallVolume_def]
-  simp [Fintype.card_prod, ZMod.card]
-
 /-- **The quantum Hamming bound**: a code `Q` on `n` qubits that is nondegenerate for the Pauli
 errors of weight at most `t` satisfies `dim Q * ∑_{j ≤ t} (n choose j) 3^j ≤ 2^n`. -/
 theorem finrank_mul_sum_le_of_isNondegenerate (hQ : IsNondegenerate Q t) :
     finrank ℂ Q * ∑ j ∈ Finset.range (t + 1), (Fintype.card ι).choose j * 3 ^ j ≤
       2 ^ Fintype.card ι := by
   have hle := LinearMap.finrank_le_finrank_of_injective (isNondegenerate_iff_injective_lsum.1 hQ)
-  rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, card_pauliWeight_le,
+  rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, TauCeti.card_pauliWeight_le,
     Module.finrank_fintype_fun_eq_card, smul_eq_mul, mul_comm] at hle
   simpa using hle
 
