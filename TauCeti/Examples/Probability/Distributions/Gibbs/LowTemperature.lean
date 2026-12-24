@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gibbs.LowTemperature
 import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
@@ -66,7 +67,7 @@ theorem gibbs_twoStateEnergy_real_false (Δ β : ℝ) :
 
 /-- For `Δ > 0`, the mass of the minimiser of the two-state energy is strictly increasing in the
 inverse temperature. -/
-theorem strictMono_gibbs_twoStateEnergy_real_true {Δ : ℝ} (hΔ : 0 < Δ) :
+theorem gibbs_twoStateEnergy_real_true_strictMono {Δ : ℝ} (hΔ : 0 < Δ) :
     StrictMono fun β ↦ (gibbs (twoStateEnergy Δ) β).real {true} := by
   intro β β' h
   simp only [gibbs_twoStateEnergy_real_true]
@@ -136,7 +137,7 @@ theorem gibbs_tiedEnergy_real_singleton (β : ℝ) :
 /-- **The distance to the uniform law on the minimisers, with ties.** For the energy `(0, 0, 1)`,
 the half-distance between `π_β` and the uniform law on the two minimisers is
 `exp (-β) / (2 + exp (-β))`. -/
-theorem tvDist_gibbs_tiedEnergy_uniformOn (β : ℝ) :
+theorem tvDist_gibbs_tiedEnergy_uniformOn_div_two (β : ℝ) :
     tvDist (gibbs tiedEnergy β) (uniformOn {x | ∀ y, tiedEnergy x ≤ tiedEnergy y}) / 2 =
       exp (-β) / (2 + exp (-β)) := by
   obtain ⟨h₀, h₁, h₂⟩ := gibbs_tiedEnergy_real_singleton β
@@ -156,10 +157,10 @@ theorem tvDist_gibbs_tiedEnergy_uniformOn (β : ℝ) :
 
 /-- At `β = log 2`, the half-distance between the Gibbs law of the energy `(0, 0, 1)` and the
 uniform law on its two minimisers is `1/5`. -/
-theorem tvDist_gibbs_tiedEnergy_uniformOn_log_two :
+theorem tvDist_gibbs_tiedEnergy_uniformOn_log_two_div_two :
     tvDist (gibbs tiedEnergy (log 2)) (uniformOn {x | ∀ y, tiedEnergy x ≤ tiedEnergy y}) / 2 =
       1 / 5 := by
-  rw [tvDist_gibbs_tiedEnergy_uniformOn, exp_neg, exp_log two_pos]
+  rw [tvDist_gibbs_tiedEnergy_uniformOn_div_two, exp_neg, exp_log two_pos]
   norm_num
 
 /-- **The point mass at one minimiser is not the limit.** For the energy `(0, 0, 1)`, the
@@ -168,20 +169,14 @@ distance between `π_β` and the point mass at the minimiser `0` tends to `1`, n
 theorem tendsto_tvDist_gibbs_tiedEnergy_dirac_zero :
     Tendsto (fun β ↦ tvDist (gibbs tiedEnergy β) (Measure.dirac 0)) atTop (𝓝 1) := by
   have h (β : ℝ) : tvDist (gibbs tiedEnergy β) (Measure.dirac 0) =
-      1 + exp (-β) / (2 + exp (-β)) := by
-    obtain ⟨h₀, h₁, h₂⟩ := gibbs_tiedEnergy_real_singleton β
-    have hpos : 0 < 2 + exp (-β) := by positivity
-    rw [tvDist_eq_tsum_abs_singleton, tsum_fintype, Fin.sum_univ_three, h₀, h₁, h₂]
-    simp only [Measure.dirac_real_apply, Set.indicator_apply, Set.mem_singleton_iff,
-      Fin.reduceEq, ↓reduceIte, Pi.one_apply, sub_zero]
-    rw [abs_of_nonpos, abs_of_pos (by positivity), abs_of_pos (by positivity)]
-    · field_simp
-      ring
-    · rw [sub_nonpos, div_le_one hpos]
-      linarith [exp_pos (-β)]
+      2 * (1 - 1 / (2 + exp (-β))) := by
+    rw [tvDist_comm, tvDist_dirac_left, (gibbs_tiedEnergy_real_singleton β).1]
   simp_rw [h]
   have hexp : Tendsto (fun β : ℝ ↦ exp (-β)) atTop (𝓝 0) := tendsto_exp_neg_atTop_nhds_zero
-  simpa using tendsto_const_nhds.add (hexp.div (tendsto_const_nhds.add hexp) (by norm_num))
+  have hmass : Tendsto (fun β : ℝ ↦ 1 / (2 + exp (-β))) atTop (𝓝 (1 / (2 + 0))) :=
+    tendsto_const_nhds.div (tendsto_const_nhds.add hexp) (by norm_num)
+  convert (hmass.const_sub 1).const_mul 2 using 2
+  norm_num
 
 /-! ### A mass that is not monotone from `β = 0` -/
 
@@ -322,7 +317,7 @@ theorem not_summable_tvDist_gibbs_twoStateEnergy_alternating :
     · simp [Nat.not_even_iff_odd.2 hk, Nat.even_add_one.2 (Nat.not_even_iff_odd.2 hk), c,
         tvDist_comm]
   simp_rw [hterm]
-  intro h
-  exact hc.ne' (tendsto_nhds_unique tendsto_const_nhds h.tendsto_atTop_zero)
+  rw [summable_const_iff]
+  exact hc.ne'
 
 end TauCeti.Examples.GibbsLowTemperature
