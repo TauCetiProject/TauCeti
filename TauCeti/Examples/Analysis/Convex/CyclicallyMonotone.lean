@@ -17,11 +17,11 @@ On `ℝ` the maximal monotone sets are the graphs of the subdifferentials of pro
 semicontinuous convex functions, and the graph of `x ↦ -x` is not monotone
 (`not_isMonotoneSet_graph_neg`).
 
-In the plane, here `ℂ` with its real inner product, let `rotation` be the graph of `x ↦ i x`. It is
-maximal monotone (`maximal_isMonotoneSet_rotation`), but it is not cyclically monotone
-(`not_isCyclicallyMonotone_rotation`): on the cycle `1, i, -1, -i`, giving each point the image of
-the previous one raises the sum of the inner products from `0` to `4`. So it is the graph of no
-subdifferential (`rotation_ne_subdifferential`), and the hypothesis on the dimension in
+In the plane, here `ℂ` with its real inner product, let `rotationGraph` be the graph of `x ↦ i x`.
+It is maximal monotone (`maximal_isMonotoneSet_rotationGraph`), but it is not cyclically monotone
+(`not_isCyclicallyMonotone_rotationGraph`): on the cycle `1, i, -1, -i`, giving each point the image
+of the previous one raises the sum of the inner products from `0` to `4`. So it is the graph of no
+subdifferential (`rotationGraph_ne_subdifferential`), and the hypothesis on the dimension in
 `TauCeti.maximal_isMonotoneSet_iff_exists_subdifferential_of_rank_le_one` cannot be weakened to
 dimension at most two.
 -/
@@ -49,35 +49,33 @@ theorem not_isMonotoneSet_graph_neg : ¬ IsMonotoneSet (innerₗ ℝ) {p : ℝ �
   norm_num [innerₗ_apply_apply] at h01
 
 /-- The graph of the rotation `x ↦ i x` of the plane `ℂ` by a right angle. -/
-def rotation : Set (ℂ × ℂ) := {p | p.2 = I * p.1}
+def rotationGraph : Set (ℂ × ℂ) := {p | p.2 = I * p.1}
 
-theorem mem_rotation_iff {p : ℂ × ℂ} : p ∈ rotation ↔ p.2 = I * p.1 := Iff.rfl
+theorem mem_rotationGraph_iff {p : ℂ × ℂ} : p ∈ rotationGraph ↔ p.2 = I * p.1 := Iff.rfl
 
 /-- The graph of the rotation of the plane by a right angle is maximal monotone. -/
-theorem maximal_isMonotoneSet_rotation : Maximal (IsMonotoneSet (innerₗ ℂ)) rotation := by
+theorem maximal_isMonotoneSet_rotationGraph : Maximal (IsMonotoneSet (innerₗ ℂ)) rotationGraph := by
   refine maximal_isMonotoneSet_of_forall_exists (isMonotoneSet_iff.2 fun p hp q hq ↦ ?_)
     fun z ↦ ?_
-  · have horth (v : ℂ) : ⟪v, I * v⟫ = 0 := by
-      simp only [Complex.inner, mul_re, mul_im, conj_re, conj_im, I_re, I_im]
-      ring
-    rw [mem_rotation_iff] at hp hq
+  · have horth (v : ℂ) : ⟪v, I * v⟫ = 0 := real_inner_I_smul_self ℂ v
+    rw [mem_rotationGraph_iff] at hp hq
     rw [hp, hq, ← mul_sub, innerₗ_apply_apply, horth]
   · have h : (1 + I : ℂ) ≠ 0 := fun h ↦ by simpa using congrArg Complex.re h
-    refine ⟨z / (1 + I), mem_rotation_iff.2 ?_⟩
+    refine ⟨z / (1 + I), mem_rotationGraph_iff.2 ?_⟩
     field_simp
     ring
 
 /-- The graph of the rotation of the plane by a right angle is not cyclically monotone. -/
-theorem not_isCyclicallyMonotone_rotation :
-    ¬ IsCyclicallyMonotone (pairingCost (innerₗ ℂ)) rotation := by
+theorem not_isCyclicallyMonotone_rotationGraph :
+    ¬ IsCyclicallyMonotone (pairingCost (innerₗ ℂ)) rotationGraph := by
   intro h
   have hle := (isCyclicallyMonotone_pairingCost_iff _).1 h 4 ![1, I, -1, -I] ![I, -1, -I, 1]
-    (fun i ↦ by fin_cases i <;> simp [mem_rotation_iff]) (finRotate 4).symm
+    (fun i ↦ by fin_cases i <;> simp [mem_rotationGraph_iff]) (finRotate 4).symm
   norm_num [Fin.sum_univ_four, Complex.inner] at hle
 
 /-- The graph of the rotation of the plane by a right angle is the graph of no subdifferential. -/
-theorem rotation_ne_subdifferential (f : ℂ → EReal) :
-    rotation ≠ {p : ℂ × ℂ | p.2 ∈ subdifferential (innerₗ ℂ) f p.1} := fun h ↦
-  not_isCyclicallyMonotone_rotation (h ▸ isCyclicallyMonotone_pairingCost_subdifferential _ f)
+theorem rotationGraph_ne_subdifferential (f : ℂ → EReal) :
+    rotationGraph ≠ {p : ℂ × ℂ | p.2 ∈ subdifferential (innerₗ ℂ) f p.1} := fun h ↦
+  not_isCyclicallyMonotone_rotationGraph (h ▸ isCyclicallyMonotone_pairingCost_subdifferential _ f)
 
 end TauCeti.Examples.CyclicallyMonotone
