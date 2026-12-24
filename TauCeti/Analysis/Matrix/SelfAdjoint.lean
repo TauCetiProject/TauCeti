@@ -449,6 +449,22 @@ def selfAdjointBasis :
   ((Pi.basisFun ℝ (Fin n)).prod (Pi.basis fun _ ↦ finBasis ℝ 𝕜)).map
     selfAdjointCoordinates.symm.toLinearEquiv
 
+/-- A diagonal basis vector has a single unit diagonal coordinate. -/
+theorem selfAdjointBasis_inl (i : Fin n) :
+    selfAdjointBasis (𝕜 := 𝕜) (.inl i) = selfAdjointCoordinates.symm (Pi.single i 1, 0) := by
+  rw [selfAdjointBasis, Basis.map_apply]
+  apply congrArg selfAdjointCoordinates.symm
+  exact Prod.ext (by simp [Pi.basisFun_apply]) (by simp)
+
+/-- An off-diagonal basis vector places a real basis element of `𝕜` above the diagonal
+and its conjugate below. -/
+theorem selfAdjointBasis_inr (s : Σ _ : FinStrictUpper n, Fin (finrank ℝ 𝕜)) :
+    selfAdjointBasis (.inr s) =
+      selfAdjointCoordinates.symm (0, Pi.single s.1 (finBasis ℝ 𝕜 s.2)) := by
+  rw [selfAdjointBasis, Basis.map_apply]
+  apply congrArg selfAdjointCoordinates.symm
+  exact Prod.ext (by simp) (by simp [Pi.basis_apply])
+
 /-- The coordinate of `selfAdjointBasis` at a diagonal position is the real part of the entry. -/
 @[simp]
 theorem selfAdjointBasis_repr_inl (X : selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) 𝕜))
