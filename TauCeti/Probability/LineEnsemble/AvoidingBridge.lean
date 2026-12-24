@@ -42,6 +42,8 @@ integers.
 * `TauCeti.brownianBridgeEnsembleMeasure_avoidingEvent_pos`, `TauCeti.avoidingAcceptance_pos`:
   positivity of the acceptance probability.
 * `TauCeti.isProbabilityMeasure_avoidingBridgeMeasure`: the avoiding law is a probability measure.
+* `TauCeti.measurable_avoidingBridgeMeasure`: the avoiding law depends measurably on the end values
+  and the barriers.
 * `TauCeti.ae_eval_eq_brownianBridgeEnsembleMeasure`, `TauCeti.ae_eval_eq_avoidingBridgeMeasure`:
   under both laws almost every configuration has the prescribed end values.
 
@@ -72,17 +74,26 @@ noncomputable def bridgeEnsemble (a b θ : ℝ) (x y : ι → ℝ) (X : ι → C
 theorem bridgeEnsemble_apply (a b θ : ℝ) (x y : ι → ℝ) (X : ι → C(I, ℝ)) (p : ι × Icc a b) :
     bridgeEnsemble a b θ x y X p = bridgePath a b θ (x p.1) (y p.1) (X p.1) p.2 := (rfl)
 
+/-- The configuration depends continuously on the end values and the paths it is built from. -/
+@[fun_prop]
+theorem continuous_uncurry_bridgeEnsemble (a b θ : ℝ) :
+    Continuous fun p : ((ι → ℝ) × (ι → ℝ)) × (ι → C(I, ℝ)) ↦
+      bridgeEnsemble a b θ p.1.1 p.1.2 p.2 := by
+  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
+  have h : Continuous fun p : ι × ((((ι → ℝ) × (ι → ℝ)) × (ι → C(I, ℝ))) × Icc a b) ↦
+      bridgePath a b θ (p.2.1.1.1 p.1) (p.2.1.1.2 p.1) (p.2.1.2 p.1) p.2.2 :=
+    continuous_prod_of_discrete_left.2 fun i ↦
+      (continuous_uncurry_bridgePath a b θ).comp
+        (f := fun p : (((ι → ℝ) × (ι → ℝ)) × (ι → C(I, ℝ))) × Icc a b ↦
+          ((p.1.1.1 i, p.1.1.2 i), (p.1.2 i, (p.2 : ℝ)))) (by fun_prop)
+  exact h.comp (f := fun p : (((ι → ℝ) × (ι → ℝ)) × (ι → C(I, ℝ))) × (ι × Icc a b) ↦
+    (p.2.1, (p.1, p.2.2))) (by fun_prop)
+
 /-- The configuration depends continuously on the paths it is built from. -/
 @[fun_prop]
 theorem continuous_bridgeEnsemble (a b θ : ℝ) (x y : ι → ℝ) :
-    Continuous (bridgeEnsemble a b θ x y) := by
-  refine ContinuousMap.continuous_of_continuous_uncurry _ ?_
-  have h : Continuous fun p : ι × ((ι → C(I, ℝ)) × Icc a b) ↦
-      bridgePath a b θ (x p.1) (y p.1) (p.2.1 p.1) p.2.2 :=
-    continuous_prod_of_discrete_left.2 fun i ↦
-      (continuous_uncurry_bridgePath a b θ (x i) (y i)).comp
-        (f := fun p : (ι → C(I, ℝ)) × Icc a b ↦ (p.1 i, (p.2 : ℝ))) (by fun_prop)
-  exact h.comp (f := fun p : (ι → C(I, ℝ)) × (ι × Icc a b) ↦ (p.2.1, (p.1, p.2.2))) (by fun_prop)
+    Continuous (bridgeEnsemble a b θ x y) :=
+  (continuous_uncurry_bridgeEnsemble a b θ).comp (Continuous.prodMk_right (x, y))
 
 /-- Every configuration with the prescribed end values is built from paths on `[0, 1]` that vanish
 at both ends. -/
@@ -243,6 +254,12 @@ theorem avoidingBridgeMeasure_def (a b θ : ℝ) (x y : ι → ℝ) (f g : Icc a
     avoidingBridgeMeasure a b θ x y f g =
       (brownianBridgeEnsembleMeasure a b θ x y)[|avoidingEvent f g] := (rfl)
 
+/-- The avoiding law is a probability measure or, if the acceptance probability vanishes, zero. -/
+instance (a b θ : ℝ) (x y : ι → ℝ) (f g : Icc a b → EReal) :
+    IsZeroOrProbabilityMeasure (avoidingBridgeMeasure a b θ x y f g) := by
+  rw [avoidingBridgeMeasure_def]
+  infer_instance
+
 /-- For admissible data the avoiding law is a probability measure. -/
 theorem isProbabilityMeasure_avoidingBridgeMeasure {a b θ : ℝ} (hab : a ≤ b) (hθ : 0 < θ)
     {x y : ι → ℝ} (hx : StrictAnti x) (hy : StrictAnti y) {f g : Icc a b → EReal}
@@ -266,6 +283,38 @@ theorem ae_eval_eq_avoidingBridgeMeasure {a b : ℝ} (hab : a < b) (θ : ℝ) (x
     ∀ᵐ L ∂avoidingBridgeMeasure a b θ x y f g, ∀ i,
       L (i, ⟨a, left_mem_Icc.2 hab.le⟩) = x i ∧ L (i, ⟨b, right_mem_Icc.2 hab.le⟩) = y i :=
   cond_absolutelyContinuous.ae_le (ae_eval_eq_brownianBridgeEnsembleMeasure hab θ x y)
+
+/-- **The avoiding law depends measurably on its data.** If the end values and the continuous
+barriers are measurable functions of a parameter, then so is the avoiding law. No admissibility is
+needed: where the acceptance probability vanishes, the avoiding law is the zero measure. -/
+@[fun_prop]
+theorem measurable_avoidingBridgeMeasure {α : Type*} [MeasurableSpace α] (a b θ : ℝ)
+    {x y : α → ι → ℝ} {f g : α → C(Icc a b, EReal)} (hx : Measurable x) (hy : Measurable y)
+    (hf : Measurable f) (hg : Measurable g) :
+    Measurable fun z ↦ avoidingBridgeMeasure a b θ (x z) (y z) (f z) (g z) := by
+  let E : Set (α × (ι → C(I, ℝ))) :=
+    {p | bridgeEnsemble a b θ (x p.1) (y p.1) p.2 ∈ avoidingEvent (f p.1) (g p.1)}
+  have hL : Measurable fun p : α × (ι → C(I, ℝ)) ↦ bridgeEnsemble a b θ (x p.1) (y p.1) p.2 :=
+    (continuous_uncurry_bridgeEnsemble a b θ).measurable.comp
+      (((hx.comp measurable_fst).prodMk (hy.comp measurable_fst)).prodMk measurable_snd)
+  have hE : MeasurableSet E := isOpen_setOfPred_mem_avoidingEvent.measurableSet.preimage
+    (((hf.comp measurable_fst).prodMk (hg.comp measurable_fst)).prodMk hL)
+  -- The mass of a Borel set in the avoiding event is that of a section of a measurable set.
+  have key {A : Set C(ι × Icc a b, ℝ)} (hA : MeasurableSet A) :
+      Measurable fun z ↦
+        brownianBridgeEnsembleMeasure a b θ (x z) (y z) (avoidingEvent (f z) (g z) ∩ A) := by
+    convert measurable_measure_prodMk_left (ν := Measure.pi fun _ : ι ↦
+      standardBrownianBridgeMeasure) (hE.inter (hL hA)) using 2 with z
+    rw [brownianBridgeEnsembleMeasure, Measure.map_apply
+      (continuous_bridgeEnsemble a b θ _ _).measurable
+      ((measurableSet_avoidingEvent (f z).continuous (g z).continuous).inter hA)]
+    -- Both sets consist of the paths whose configuration lies in `A` and avoids the barriers.
+    rfl
+  refine Measure.measurable_of_measurable_coe _ fun A hA ↦ ?_
+  simp only [avoidingBridgeMeasure_def, cond_apply (measurableSet_avoidingEvent
+    (ContinuousMap.continuous _) (ContinuousMap.continuous _))]
+  exact (by simpa only [inter_univ] using key MeasurableSet.univ : Measurable fun z ↦
+    brownianBridgeEnsembleMeasure a b θ (x z) (y z) (avoidingEvent (f z) (g z))).inv.mul (key hA)
 
 /-- For one curve without barriers the avoiding law is the law of the Brownian bridge. -/
 @[simp]

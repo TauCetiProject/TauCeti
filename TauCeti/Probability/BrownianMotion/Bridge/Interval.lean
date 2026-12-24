@@ -65,10 +65,10 @@ theorem bridgePath_right {a b : ℝ} (hab : a ≠ b) (θ x y : ℝ) {X : C(I, �
     bridgePath a b θ x y X b = y := by
   simp [bridgePath_apply, hX, div_self (sub_ne_zero.2 hab.symm)]
 
-/-- `bridgePath` is jointly continuous in the path on `[0, 1]` and the time. -/
+/-- `bridgePath` is jointly continuous in the end values, the path on `[0, 1]` and the time. -/
 @[fun_prop]
-theorem continuous_uncurry_bridgePath (a b θ x y : ℝ) :
-    Continuous fun p : C(I, ℝ) × ℝ ↦ bridgePath a b θ x y p.1 p.2 := by
+theorem continuous_uncurry_bridgePath (a b θ : ℝ) :
+    Continuous fun p : (ℝ × ℝ) × C(I, ℝ) × ℝ ↦ bridgePath a b θ p.1.1 p.1.2 p.2.1 p.2.2 := by
   simp only [bridgePath_apply]
   fun_prop
 
