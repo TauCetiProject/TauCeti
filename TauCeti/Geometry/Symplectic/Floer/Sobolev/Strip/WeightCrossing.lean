@@ -83,13 +83,6 @@ private def asymptoticOperator : PathSobolev.H1 L₀ L₁ →L[ℝ] Lp V 2 μ₁
   ((LinearMap.toContinuousLinearMap J.toLinearMap).compLpL 2 μ₁).comp
     (PathSobolev.boundaryValueOperator L₀ L₁ 0)
 
-/-- Two Lagrangian subspaces have complementary dimensions. -/
-private theorem finrank_add_finrank_eq (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) :
-    finrank ℝ L₀ + finrank ℝ L₁ = finrank ℝ V := by
-  have h₀ := hL₀.two_mul_finrank
-  have h₁ := hL₁.two_mul_finrank
-  omega
-
 /-- The inverse of `J` as a bounded operator is `-J`. -/
 private theorem inverse_toContinuousLinearMap :
     (LinearMap.toContinuousLinearMap J.toLinearMap).inverse =
@@ -101,27 +94,8 @@ private theorem dysonSeriesLeft_zero_add_smul_inverse (c : ℝ) :
     dysonSeriesLeft (fun _ : ℝ ↦ (0 : V →L[ℝ] V) +
         c • (LinearMap.toContinuousLinearMap J.toLinearMap).inverse) 1 =
       (-J).rotation (cos c, sin c) := by
-  have h : (fun _ : ℝ ↦ (0 : V →L[ℝ] V) +
-      c • (LinearMap.toContinuousLinearMap J.toLinearMap).inverse) =
-      fun _ ↦ c • LinearMap.toContinuousLinearMap (-J).toLinearMap := by
-    funext
-    rw [inverse_toContinuousLinearMap]
-    ext v
-    simp
-  rw [h, (-J).dysonSeriesLeft_smul_eq_rotation, mul_one]
-
-/-- Rotating by `R_c` carries `R_c⁻¹ L₀ ∩ L₁` onto `L₀ ∩ R_c L₁`. -/
-private theorem map_rotation_inf (c : ℝ) :
-    (L₀.map ((-J).rotation (cos c, sin c) : V →ₗ[ℝ] V) ⊓ L₁).map
-        (J.rotationEquiv (c := (cos c, sin c)) (cos_sq_add_sin_sq c)).toLinearEquiv.toLinearMap =
-      L₀ ⊓ L₁.map (J.rotation (cos c, sin c) : V →ₗ[ℝ] V) := by
-  set e := (J.rotationEquiv (c := (cos c, sin c)) (cos_sq_add_sin_sq c)).toLinearEquiv
-  have he : (J.rotation (cos c, sin c) : V →ₗ[ℝ] V) = e :=
-    LinearMap.ext fun v ↦ (J.rotationEquiv_apply _ v).symm
-  have he' : ((-J).rotation (cos c, sin c) : V →ₗ[ℝ] V) = e.symm :=
-    LinearMap.ext fun v ↦ (J.rotationEquiv_symm_apply _ v).symm
-  rw [he, he', Submodule.map_inf _ e.injective, ← Submodule.map_comp]
-  simp
+  rw [inverse_toContinuousLinearMap, zero_add, smul_neg, ← neg_smul,
+    J.dysonSeriesLeft_neg_smul_eq_rotation_neg, mul_one]
 
 omit [FiniteDimensional ℝ V] in
 /-- The zero class in `L∞` is represented by the zero coefficient. -/
@@ -147,9 +121,10 @@ private theorem finrank_ker_asymptoticOperator_sub_smul (hg : ∀ v w, ω v (J w
     J.isInvertible_toContinuousLinearMap
     (hL₀.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     (hL₁.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
-    (finrank_add_finrank_eq hL₀ hL₁) coeFn_zero_coefficient continuous_const
+    (hL₀.finrank_add_finrank hL₁) coeFn_zero_coefficient continuous_const
     ae_inner_zero_coefficient_apply c
-  rw [asymptoticOperator, h, dysonSeriesLeft_zero_add_smul_inverse, ← map_rotation_inf]
+  rw [asymptoticOperator, h, dysonSeriesLeft_zero_add_smul_inverse,
+    ← J.map_rotationEquiv_map_rotation_neg_inf (cos_sq_add_sin_sq c)]
   exact (LinearEquiv.finrank_map_eq _ _).symm
 
 /-- The shift `J ∂t - c` is invertible on paths from `L₀` to `L₁` when `R_c L₁` is transverse to
@@ -159,10 +134,10 @@ private theorem isInvertible_asymptoticOperator_sub_smul (hL₀ : ω.IsLagrangia
     (hc : Disjoint L₀ (L₁.map (J.rotation (cos c, sin c) : V →ₗ[ℝ] V))) :
     (asymptoticOperator J L₀ L₁ - c • PathSobolev.valueL L₀ L₁).IsInvertible := by
   refine (PathSobolev.isInvertible_compLpL_comp_boundaryValueOperator_sub_smul_iff
-    J.isInvertible_toContinuousLinearMap (finrank_add_finrank_eq hL₀ hL₁)
+    J.isInvertible_toContinuousLinearMap (hL₀.finrank_add_finrank hL₁)
     coeFn_zero_coefficient continuous_const c).2 ?_
   rw [dysonSeriesLeft_zero_add_smul_inverse]
-  rw [disjoint_iff, ← map_rotation_inf] at hc
+  rw [disjoint_iff, ← J.map_rotationEquiv_map_rotation_neg_inf (cos_sq_add_sin_sq c)] at hc
   exact disjoint_iff.2 (Submodule.map_eq_bot_iff.1 hc)
 
 /-- `J ∂t` is symmetric through the value map. -/

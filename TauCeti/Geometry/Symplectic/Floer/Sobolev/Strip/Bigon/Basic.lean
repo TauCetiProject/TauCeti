@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Symplectic.Complex.Line
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.WeightCrossing
 import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.TotallyReal.Complex
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -78,11 +79,6 @@ local notation "Jℂ" => AlmostComplexStructure.ofComplexModule ℂ
 
 local notation "ℓ" => Submodule.span ℝ {(1 : ℂ)}
 
-/-- The real line in `ℂ` is the set of numbers with zero imaginary part. -/
-private theorem mem_span_one_iff {z : ℂ} : z ∈ ℓ ↔ z.im = 0 := by
-  rw [Submodule.mem_span_singleton]
-  exact ⟨by rintro ⟨a, rfl⟩; simp, fun h ↦ ⟨z.re, Complex.ext (by simp) (by simp [h])⟩⟩
-
 /-- The real line in `ℂ` is Lagrangian. -/
 private theorem isLagrangian_span_one : stdComplexSymplecticForm.IsLagrangian ℓ :=
   isLagrangian_stdComplexSymplecticForm_of_finrank_eq_one (finrank_span_singleton one_ne_zero)
@@ -92,8 +88,8 @@ private theorem disjoint_span_one_map_rotation {c : ℝ} (hc : sin c ≠ 0) :
     Disjoint ℓ ((ℓ).map ((Jℂ).rotation (cos c, sin c) : ℂ →ₗ[ℝ] ℂ)) := by
   rw [Submodule.disjoint_def]
   rintro _ hx ⟨y, hy, rfl⟩
-  have hy' := mem_span_one_iff.1 hy
-  have hx' := mem_span_one_iff.1 hx
+  have hy' := Complex.mem_span_one_iff.1 hy
+  have hx' := Complex.mem_span_one_iff.1 hx
   have hre : y.re = 0 := by simpa [hy', hc, ← Complex.ofReal_sin] using hx'
   simp [Complex.ext_iff (z := y) (w := 0) |>.2 ⟨hre, hy'⟩]
 

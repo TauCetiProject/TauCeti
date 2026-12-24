@@ -64,10 +64,8 @@ theorem exists_hilbertBasis_hasDerivAt_eq_neg_smul (hg : ∀ v w, ω v (J w) = �
         (b i : ℝ → V) =ᵐ[μ₁] e i := by
   set Jc : V →L[ℝ] V := LinearMap.toContinuousLinearMap J.toLinearMap
   have hJJ (v : V) : Jc (Jc v) = -v := J.apply_apply v
-  have hdim : Module.finrank ℝ L₀ + Module.finrank ℝ L₁ = Module.finrank ℝ V := by
-    have h₀ := hL₀.two_mul_finrank
-    have h₁ := hL₁.two_mul_finrank
-    omega
+  have hdim : Module.finrank ℝ L₀ + Module.finrank ℝ L₁ = Module.finrank ℝ V :=
+    hL₀.finrank_add_finrank hL₁
   have hSymm : ∀ᵐ t ∂μ₁, ∀ u v : V,
       ⟪(0 : Lp (V →L[ℝ] V) ∞ μ₁) t u, Jc v⟫ = ⟪Jc u, (0 : Lp (V →L[ℝ] V) ∞ μ₁) t v⟫ :=
     (Lp.coeFn_zero ..).mono fun t ht u v ↦ by

@@ -24,8 +24,11 @@ linear vector field `θ J`:
   operators `cos (θ t) + sin (θ t) J` themselves
   (`TauCeti.AlmostComplexStructure.hasDerivAt_rotation_cos_sin`), so that they are the
   propagator (`TauCeti.dysonSeriesLeft`) of the constant generator `θ J`
-  (`TauCeti.AlmostComplexStructure.dysonSeriesLeft_smul_eq_rotation`); the path of rotations is
-  smooth (`TauCeti.AlmostComplexStructure.contDiff_rotation_cos_sin`) with derivative bounded by
+  (`TauCeti.AlmostComplexStructure.dysonSeriesLeft_smul_eq_rotation`, and
+  `TauCeti.AlmostComplexStructure.dysonSeriesLeft_neg_smul_eq_rotation_neg` for `-θ J`); the
+  rotation carries `R_c⁻¹ L₀ ∩ L₁` onto `L₀ ∩ R_c L₁`
+  (`TauCeti.AlmostComplexStructure.map_rotationEquiv_map_rotation_neg_inf`); the path of rotations
+  is smooth (`TauCeti.AlmostComplexStructure.contDiff_rotation_cos_sin`) with derivative bounded by
   `|θ| ‖J‖ (1 + ‖J‖)` (`TauCeti.AlmostComplexStructure.norm_deriv_rotation_cos_sin_le`), and on a
   finite-dimensional space every solution is the rotation of its initial value
   (`TauCeti.AlmostComplexStructure.eq_cos_smul_add_sin_smul_of_hasDerivAt`);
@@ -151,6 +154,34 @@ theorem dysonSeriesLeft_smul_eq_rotation [FiniteDimensional ℝ V] (θ t : ℝ) 
     simp
   rw [h0, mul_one] at h
   exact h.symm
+
+/-- **The propagator of `Γ' = -θ J Γ` is the path of inverse rotations.** On a finite-dimensional
+space, the Dyson series of the constant generator `-θ J` is `t ↦ cos (θ t) - sin (θ t) J`, the
+rotation of `-J`. -/
+theorem dysonSeriesLeft_neg_smul_eq_rotation_neg [FiniteDimensional ℝ V] (θ t : ℝ) :
+    dysonSeriesLeft (fun _ ↦ -θ • LinearMap.toContinuousLinearMap J.toLinearMap) t =
+      (-J).rotation (cos (θ * t), sin (θ * t)) := by
+  have h : (fun _ : ℝ ↦ -θ • LinearMap.toContinuousLinearMap J.toLinearMap) =
+      fun _ ↦ θ • LinearMap.toContinuousLinearMap (-J).toLinearMap := by
+    funext
+    ext v
+    simp
+  rw [h, (-J).dysonSeriesLeft_smul_eq_rotation]
+
+/-- **Rotating subspaces back.** For a unit vector `c`, the rotation `R_c` of `J` carries
+`R_c⁻¹ L₀ ∩ L₁` onto `L₀ ∩ R_c L₁`, where `R_c⁻¹` is the rotation of `-J` by `c`. -/
+theorem map_rotationEquiv_map_rotation_neg_inf [FiniteDimensional ℝ V] {c : ℝ × ℝ}
+    (hc : c.1 ^ 2 + c.2 ^ 2 = 1) (L₀ L₁ : Submodule ℝ V) :
+    (L₀.map ((-J).rotation c : V →ₗ[ℝ] V) ⊓ L₁).map
+        (J.rotationEquiv hc).toLinearEquiv.toLinearMap =
+      L₀ ⊓ L₁.map (J.rotation c : V →ₗ[ℝ] V) := by
+  set e := (J.rotationEquiv hc).toLinearEquiv
+  have he : (J.rotation c : V →ₗ[ℝ] V) = e :=
+    LinearMap.ext fun v ↦ (J.rotationEquiv_apply hc v).symm
+  have he' : ((-J).rotation c : V →ₗ[ℝ] V) = e.symm :=
+    LinearMap.ext fun v ↦ (J.rotationEquiv_symm_apply hc v).symm
+  rw [he, he', Submodule.map_inf _ e.injective, ← Submodule.map_comp]
+  simp
 
 end Derivative
 
