@@ -38,6 +38,7 @@ need not satisfy the Leibniz rule, the obstruction being the value commutators
   on `Derivation R A (Bialgebra.CounitAlgebra R A B)`;
 * `Derivation.coe_bracket`, `Derivation.bracket_apply`: the bracket
   is the convolution commutator.
+* `Derivation.toConv_algEquivSelf_comp_lie`: the same, read in the coefficient algebra `B`.
 * `Derivation.instIsLieAbelianCounitAlgebra`: the tangent Lie algebra of a commutative
   affine monoid is abelian.
 
@@ -142,6 +143,24 @@ theorem coe_bracket (d₁ d₂ : Derivation R A (Bialgebra.CounitAlgebra R A B))
         (toConv (↑d₂ : A →ₗ[R] Bialgebra.CounitAlgebra R A B) *
           toConv (↑d₁ : A →ₗ[R] Bialgebra.CounitAlgebra R A B)).ofConv :=
   (Derivation.coe_mk'_linearMap _ _).trans (ofConv_sub _ _)
+
+/-- The bracket of tangent vectors, read in the coefficient algebra, is the convolution
+commutator. -/
+theorem toConv_algEquivSelf_comp_lie (d₁ d₂ : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
+    toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
+        (↑⁅d₁, d₂⁆ : A →ₗ[R] Bialgebra.CounitAlgebra R A B)) =
+      toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
+            (d₁ : A →ₗ[R] Bialgebra.CounitAlgebra R A B)) *
+          toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
+            (d₂ : A →ₗ[R] Bialgebra.CounitAlgebra R A B)) -
+        toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
+            (d₂ : A →ₗ[R] Bialgebra.CounitAlgebra R A B)) *
+          toConv ((Bialgebra.CounitAlgebra.algEquivSelf R A B).toLinearMap ∘ₗ
+            (d₁ : A →ₗ[R] Bialgebra.CounitAlgebra R A B)) := by
+  -- The distributivity lemma is stated for the linear map of an `AlgHom`.
+  rw [coe_bracket, ← AlgEquiv.toLinearEquiv_toLinearMap, ← AlgEquiv.toAlgHom_toLinearMap,
+    LinearMap.comp_sub, LinearMap.algHom_comp_convMul_distrib,
+    LinearMap.algHom_comp_convMul_distrib, toConv_sub, toConv_ofConv, toConv_ofConv]
 
 /-- The bracket of tangent vectors, valuewise: the difference of the two convolution
 products, in convolution normal form. -/

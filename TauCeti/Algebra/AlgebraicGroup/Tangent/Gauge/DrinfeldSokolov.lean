@@ -58,6 +58,8 @@ with `Lie(G)(B)` by `Derivation.tangentScalarExtensionEquiv`.
 * `IsSl2Triple.tangentScalarExtensionEquiv_symm_pointGauge_normalFormPoint`: the gauge transform by
   this point is the normal form.
 * `IsSl2Triple.eq_normalFormPoint`: the characterization of this point.
+* `IsSl2Triple.coe_expLieSubalgebraEquiv_symm_normalFormPoint`: the logarithm of this point is the
+  gauge element `IsSl2Triple.normalFormGauge`.
 * `IsSl2Triple.existsUnique_mem_quotientPointsSubgroup_pointGauge_sub_mem_ker_ad_e`: the normal form
   for an arbitrary `sl₂` triple.
 * `IsSl2Triple.eq_one_of_pointGauge_eq_self`: the action of `N(B)` is free.
@@ -129,6 +131,21 @@ theorem normalFormPoint_eq_expLieSubalgebraEquiv (t : IsSl2Triple h e f)
   rw [normalFormPoint]
   congr!
   exact Subsingleton.elim _ _
+
+/-- **Recovery of the gauge element.** The logarithm of the normalizing point is the gauge element of
+the normal form. -/
+@[simp]
+theorem coe_expLieSubalgebraEquiv_symm_normalFormPoint (t : IsSl2Triple h e f)
+    (hJ : unipotentCommHopfAlgProperty k (CommHopfAlgCat.of k (H ⧸ J.toIdeal)))
+    [Algebra ℚ (B ⊗[k] (H ⧸ J.toIdeal))] (δ : Derivation k B B)
+    (A : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    ((unipotentCommHopfAlgProperty.expLieSubalgebraEquiv hJ B).symm
+        (t.normalFormPoint hLie hJ δ A) : Derivation k H (Bialgebra.CounitAlgebra k H B)) =
+      Derivation.tangentScalarExtensionEquiv
+        (t.normalFormGauge δ (Derivation.tangentScalarExtensionEquiv.symm A)) := by
+  rw [t.normalFormPoint_eq_expLieSubalgebraEquiv hLie hJ δ A
+    ((mem_lieSubalgebra_iff_mem_layer_two hLie _).2 (t.normalFormGauge_mem_layer_two δ _)),
+    Equiv.symm_apply_apply]
 
 /-- If `A - f` does not have nonnegative weight, then the normalizing point is `1`. -/
 theorem normalFormPoint_of_notMem (t : IsSl2Triple h e f)

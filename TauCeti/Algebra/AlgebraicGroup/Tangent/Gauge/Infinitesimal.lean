@@ -75,6 +75,9 @@ action of the loop group on the affine Kac–Moody algebra.
 
 * `Derivation.tangentDeriv_smul`, `Derivation.adConnection_smul`: the Leibniz rules.
 * `Derivation.tangentDeriv_lie`: the Leibniz rule for the bracket.
+* `Derivation.toConv_algEquivSelf_comp_tangentDeriv` and
+  `Derivation.toConv_algEquivSelf_comp_adConnection`: the derivative of tangent vectors and the
+  adjoint connection, read in the convolution algebra of maps `H → B`.
 * `Derivation.tangentScalarExtensionEquiv_ofDerivation`: on `B ⊗ 𝔤` the derivative of tangent
   vectors is `D ⊗ 1`.
 * `Derivation.pointGauge_dualNumberPoint`: the infinitesimal gauge action is `-∇_ad`.
@@ -151,7 +154,7 @@ theorem tangentDeriv_smul (b : B) (x : Derivation R H (Bialgebra.CounitAlgebra R
 
 /-- The derivative of a tangent vector, read in the coefficient algebra, is the composite with
 `D`. -/
-private lemma toConv_algEquivSelf_comp_tangentDeriv
+theorem toConv_algEquivSelf_comp_tangentDeriv
     (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
         (D.tangentDeriv x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) =
@@ -159,32 +162,6 @@ private lemma toConv_algEquivSelf_comp_tangentDeriv
         (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
           (x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) :=
   congrArg toConv (LinearMap.ext (D.algEquivSelf_tangentDeriv_apply x))
-
-/-- The bracket of tangent vectors, read in the coefficient algebra, is the convolution
-commutator. -/
-private lemma toConv_algEquivSelf_comp_lie
-    (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-        (⁅x, y⁆ : Derivation R H (Bialgebra.CounitAlgebra R H B)).toLinearMap) =
-      toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-            (x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) *
-          toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-            (y : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) -
-        toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-            (y : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) *
-          toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-            (x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) := by
-  have hmul (d₁ d₂ : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-      (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-          (toConv (d₁ : H →ₗ[R] Bialgebra.CounitAlgebra R H B) *
-            toConv (d₂ : H →ₗ[R] Bialgebra.CounitAlgebra R H B)).ofConv =
-        (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-            (d₁ : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) *
-          toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
-            (d₂ : H →ₗ[R] Bialgebra.CounitAlgebra R H B))).ofConv :=
-    LinearMap.algHom_comp_convMul_distrib
-      (Bialgebra.CounitAlgebra.algEquivSelf R H B).toAlgHom _ _
-  rw [coe_bracket, LinearMap.comp_sub, hmul, hmul, toConv_sub, toConv_ofConv, toConv_ofConv]
 
 /-- **The Leibniz rule for the bracket**: the derivative of tangent vectors along `D` satisfies
 `⁅x, y⁆′ = ⁅x, y′⁆ - ⁅y, x′⁆`. -/
@@ -203,8 +180,7 @@ theorem tangentDeriv_lie (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) 
       Derivation.toConv_comp_convMul, Derivation.toConv_comp_convMul]
     simp only
     abel
-  exact Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
-    (LinearMap.congr_fun (congrArg ofConv key) a)
+  exact toConv_algEquivSelf_comp_injective key
 
 /-- The derivative of tangent vectors along `D`, as a derivation of the Lie algebra
 `Lie(G)(B)`. -/
@@ -293,7 +269,7 @@ algebra with `B` inside dual-number coordinates, after which the component lemma
 
 /-- The adjoint connection, read in the coefficient algebra, is
 `∇_ad x = x′ + A ⋆ x - x ⋆ A` in the convolution algebra. -/
-private lemma toConv_algEquivSelf_comp_adConnection
+theorem toConv_algEquivSelf_comp_adConnection
     (A x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
         (D.adConnection A x : H →ₗ[R] Bialgebra.CounitAlgebra R H B)) =
@@ -478,8 +454,7 @@ theorem adConnection_pointGauge_adDerivation (g : WithConv (H →ₐ[R] B))
     -- Both sides are now words in `g`, `g⁻¹`, `D ∘ g` and the coefficients of `A` and `x`.
     simp only [toConv_ofConv, mul_add, add_mul, mul_sub, sub_mul, mul_neg, mul_assoc, hGiG]
     abel
-  exact Derivation.ext fun a => (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
-    (LinearMap.congr_fun (congrArg ofConv key) a)
+  exact toConv_algEquivSelf_comp_injective key
 
 /-- **The derivative of an adjoint transform.** For a point `g ∈ G(B)` and a tangent vector `x`,
 `(Ad g x)′ = Ad g x′ + [dlog g, Ad g x]`: the adjoint action fails to commute with `D` by the

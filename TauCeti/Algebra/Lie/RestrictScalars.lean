@@ -169,9 +169,10 @@ end LieHom
 
 namespace LieEquiv
 
-variable {R S L L' : Type*} [CommRing R] [CommRing S]
+variable {R S L L' L'' : Type*} [CommRing R] [CommRing S]
   [LieRing L] [LieAlgebra S L] [LieAlgebra R L] [SMul R S] [IsScalarTower R S L]
   [LieRing L'] [LieAlgebra S L'] [LieAlgebra R L'] [IsScalarTower R S L']
+  [LieRing L''] [LieAlgebra S L''] [LieAlgebra R L''] [IsScalarTower R S L'']
 
 /-- Restrict the scalars of a Lie equivalence along compatible scalar actions. -/
 def restrictScalars (e : L ≃ₗ⁅S⁆ L') (R : Type*) [CommRing R]
@@ -196,6 +197,26 @@ theorem toLieHom_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
 @[simp]
 theorem symm_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
     (e.restrictScalars R).symm = e.symm.restrictScalars R := (rfl)
+
+/-- Restricting scalars to the original ring fixes a Lie equivalence. -/
+@[simp]
+theorem restrictScalars_self (e : L ≃ₗ⁅S⁆ L') : e.restrictScalars S = e := by
+  ext x
+  rw [restrictScalars_apply]
+
+/-- Scalar restriction preserves the identity equivalence. -/
+@[simp]
+theorem restrictScalars_refl :
+    (refl : L ≃ₗ⁅S⁆ L).restrictScalars R = refl := by
+  ext x
+  rw [restrictScalars_apply, refl_apply, refl_apply]
+
+/-- Scalar restriction preserves composition of Lie equivalences. -/
+@[simp]
+theorem restrictScalars_trans (e : L ≃ₗ⁅S⁆ L') (e' : L' ≃ₗ⁅S⁆ L'') :
+    (e.trans e').restrictScalars R = (e.restrictScalars R).trans (e'.restrictScalars R) := by
+  ext x
+  simp only [restrictScalars_apply, trans_apply]
 
 end LieEquiv
 

@@ -108,13 +108,11 @@ the Lie algebra of `G`: the Lie automorphism `Derivation.adjointLieEquiv` of `R�
 with its scalars restricted to `R`. -/
 def loopAdjoint : WithConv (H →ₐ[R] R⸨X⸩) →* (C ≃ₗ⁅R⁆ C) where
   toFun g := (Derivation.adjointLieEquiv (CommAlgCat.of R R⸨X⸩) g).restrictScalars R
-  map_one' := LieEquiv.ext fun u ↦ by
-    rw [LieEquiv.restrictScalars_apply, Derivation.adjointLieEquiv_one, one_apply_eq_self,
-      one_apply_eq_self]
-  map_mul' g h := LieEquiv.ext fun u ↦ by
-    rw [mul_apply_eq_comp, LieEquiv.restrictScalars_apply, LieEquiv.restrictScalars_apply,
-      LieEquiv.restrictScalars_apply]
-    exact congrArg (· u) (Derivation.adjointLieEquiv_mul (CommAlgCat.of R R⸨X⸩) g h)
+  map_one' := by
+    rw [Derivation.adjointLieEquiv_one, LieEquiv.one_eq_refl, LieEquiv.restrictScalars_refl,
+      LieEquiv.one_eq_refl]
+  map_mul' g h := by
+    rw [Derivation.adjointLieEquiv_mul, LieEquiv.restrictScalars_trans, LieEquiv.mul_eq_trans]
 
 variable {R H}
 
