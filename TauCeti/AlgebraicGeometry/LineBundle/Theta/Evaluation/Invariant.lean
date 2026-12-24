@@ -12,14 +12,15 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Pullback
 # Sections of a pull-back along `[c]` that are invariant under torsion translations
 
 Let `φ` be an analytic `L`-periodic family of complex points of a reduced scheme `X` over `O` with
-dense image, along which sections `s i` of `M` have theta coordinates `θ` of type `D`, and let
-`f : X ⟶ X` move `φ w` to `φ (c • w)`, as multiplication by `c` does on a uniformized abelian
-scheme. Along `φ`, the pulled-back sections `Λ' (s i)` have the theta coordinates `θ (c • w)` of the
-datum `D` pulled back along multiplication by `c`, so every section of the pull-back `M'` has a
-theta evaluation of that type. If a section `ω` of `M'` is fixed by lifts of the translations by
-`c⁻¹ • l`, `l ∈ L`, that fix the pulled-back sections, its theta evaluation is `F (c • w)` for a
-theta function `F` of type `D`; and `Λ' t = r • ω` as soon as `t` has theta evaluation `r • F`,
-because theta evaluation along a dense family is injective on a reduced scheme.
+dense image, along which sections `s i` of `M` have theta coordinates `θ` of type `D` without common
+zero, and let `f : X ⟶ X` move `φ w` to `φ (c • w)`, `c ≠ 0`, as multiplication by `c` does on a
+uniformized abelian scheme. Along `φ`, the pulled-back sections `Λ' (s i)` have the theta
+coordinates `θ (c • w)` of the datum `D` pulled back along multiplication by `c`, so every section
+of the pull-back `M'`, a line bundle, has a theta evaluation of that type. If a section `ω` of `M'`
+is fixed by lifts of the translations by `c⁻¹ • l`, `l ∈ L`, that fix the pulled-back sections, its
+theta evaluation is `F (c • w)` for a theta function `F` of type `D`; and `Λ' t = r • ω` as soon as
+`t` has theta evaluation `r • F`, because theta evaluation along a dense family is injective on a
+reduced scheme.
 
 So a section of `M'` fixed by the lifts `Ψ l`, for instance a trace over the `c`-torsion,
 satisfies the hypothesis `hω` of
@@ -57,11 +58,11 @@ variable {O : Type} [CommRing O] [Algebra O ℂ] {X : Scheme.{0}} [X.Over (Spec 
 
 /-- **Invariant sections of a pull-back along `[c]` are theta functions.** Let `φ` be an analytic
 `L`-periodic family of complex points over `O` with dense image in a reduced `X`, along which
-sections `s i` of `M` have theta coordinates `θ` of type `D`. Let `f : X ⟶ X` send `φ w` to
-`φ (c • w)`, with a lift `Λ'` from `M` to `M'`, and for `l ∈ L` let `g l` send `φ w` to
-`φ (w + c⁻¹ • l)`, with lifts `Ψ l` that fix every `Λ' t`. If a section `ω` of `M'` is fixed by
-every `Ψ l`, there is a theta function `F` of type `D` such that `Λ' t = r • ω` whenever `t` has
-theta evaluation `r • F`. -/
+sections `s i` of `M` have theta coordinates `θ` of type `D` without common zero. Let `c ≠ 0`, let
+`f : X ⟶ X` send `φ w` to `φ (c • w)`, with a lift `Λ'` from `M` to a line bundle `M'`, and for
+`l ∈ L` let `g l` send `φ w` to `φ (w + c⁻¹ • l)`, with lifts `Ψ l` that fix every `Λ' t`. If a
+section `ω` of `M'` is fixed by every `Ψ l`, there is a theta function `F` of type `D` such that
+`Λ' t = r • ω` whenever `t` has theta evaluation `r • F`. -/
 theorem exists_mem_thetaSpace_forall_apply_eq [IsReduced X] (hφ : ∀ z, IsAnalyticFamilyAt φ z)
     (hL : ∀ (l : L) (z : V), φ (z + l) = φ z)
     (h : HasThetaCoordinates M s (fun z ↦ (φ z).val) D θ) (hθ : ∀ z, ∃ i, θ z i ≠ 0)
