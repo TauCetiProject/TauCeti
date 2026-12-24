@@ -82,6 +82,8 @@ theorem contMDiff_and_neg_laplaceBeltrami_eq_of_forall_contMDiff_imp
     ContMDiff I 𝓘(ℝ) ∞ u ∧ ∀ x, -laplaceBeltrami I u x = f x := by
   have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
+  have (k : ℕ) : IsContMDiffRiemannianBundle I (k + 1) E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
   have hk (k : ℕ) : ContMDiff I 𝓘(ℝ) k u := by
     induction k with
     | zero => exact contMDiff_zero_iff.2 hu

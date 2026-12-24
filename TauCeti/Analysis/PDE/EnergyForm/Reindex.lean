@@ -15,7 +15,8 @@ import TauCeti.Dynamics.Ergodic.MeasurePreserving
 Let `ι` and `κ` be finite types and let `σ : κ ≃ ι`. Relabelling the coordinates by `σ` is a linear
 isometry `L : ℝ^κ → ℝ^ι` (Mathlib's `LinearIsometryEquiv.piLpCongrLeft`). It carries a
 divergence-form equation on an open `Ω ⊆ ℝ^ι` to one on `L⁻¹(Ω) ⊆ ℝ^κ`, whose principal coefficient
-is `a ∘ L` with rows and columns relabelled by `σ`.
+is `a ∘ L` with rows and columns relabelled by `σ`. The new coefficient is uniformly elliptic with
+the same constants (`TauCeti.PDE.UniformlyEllipticOn.submatrix`).
 
 The change of variables of `TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables` keeps the index type.
 The lemmas here change it. They transfer a theorem proved for `EuclideanSpace ℝ (Fin n)`, such as an
@@ -23,8 +24,6 @@ interior Schauder estimate, to `EuclideanSpace ℝ ι` for every finite `ι`.
 
 ## Main declarations
 
-* `TauCeti.PDE.UniformlyEllipticOn.submatrix`: relabelling rows and columns preserves uniform
-  ellipticity, with the same constants.
 * `TauCeti.PDE.energyFormH1_submatrix_compAffineIsometryEquivL`: the energy form is invariant under
   relabelling the coordinates.
 * `TauCeti.PDE.energyFormH1_submatrix_compAffineIsometryEquivL_eq_setIntegral`: a weak solution
@@ -33,7 +32,7 @@ interior Schauder estimate, to `EuclideanSpace ℝ ι` for every finite `ι`.
 
 public section
 
-open Matrix MeasureTheory Set TopologicalSpace
+open MeasureTheory Set TopologicalSpace
 open scoped Distributions
 
 namespace TauCeti
@@ -44,23 +43,6 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] (σ : κ ≃ ι)
 
 /-- The isometry `ℝ^κ → ℝ^ι` which relabels the coordinates by `σ`. -/
 local notation "L" => LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ
-
-/-- The form `ηᵀ A ξ` does not change when the indices of `A` and of both vectors are relabelled. -/
-private theorem dotProduct_submatrix_mulVec (A : Matrix ι ι ℝ) (η ξ : EuclideanSpace ℝ κ) :
-    η ⬝ᵥ (A.submatrix σ σ *ᵥ ξ) = L η ⬝ᵥ (A *ᵥ L ξ) := by
-  have hL (ζ : EuclideanSpace ℝ κ) : ⇑(L ζ) = ζ ∘ σ.symm := rfl
-  rw [submatrix_mulVec_equiv, hL, hL, comp_equiv_symm_dotProduct]
-
-/-- Relabelling the rows and columns of a uniformly elliptic coefficient field preserves uniform
-ellipticity, with the same constants. -/
-theorem UniformlyEllipticOn.submatrix [DecidableEq ι] [DecidableEq κ] {X : Type*} {s : Set X}
-    {a : X → Matrix ι ι ℝ} {lam Lam : ℝ} (h : UniformlyEllipticOn s a lam Lam) :
-    UniformlyEllipticOn s (fun x ↦ (a x).submatrix σ σ) lam Lam := by
-  refine .of_bounds h.pos h.le (fun x hx ξ ↦ ?_) fun x hx η ξ ↦ ?_
-  · simpa only [toQuadraticForm'_apply, dotProduct_submatrix_mulVec, LinearIsometryEquiv.norm_map]
-      using h.lower_bound hx (L ξ)
-  · simpa only [dotProduct_submatrix_mulVec, LinearIsometryEquiv.norm_map] using
-      h.upper_bound hx (L η) (L ξ)
 
 variable {Ω : Opens (EuclideanSpace ℝ ι)} {Ω' : Opens (EuclideanSpace ℝ κ)}
 
@@ -84,8 +66,8 @@ theorem energyFormH1_submatrix_compAffineIsometryEquivL
     W1p.value_compAffineIsometryEquivL_ae (L).toAffineIsometryEquiv hΩ v,
     W1p.gradient_compAffineIsometryEquivL_ae (L).toAffineIsometryEquiv hΩ u,
     W1p.gradient_compAffineIsometryEquivL_ae (L).toAffineIsometryEquiv hΩ v] with y hu hv hgu hgv
-  simp only [energyIntegrand_apply, jetField_apply, hu, hv, hgu, hgv, matrixBilinearForm_apply,
-    dotProduct_submatrix_mulVec, driftForm_apply, massForm_apply,
+  simp only [energyIntegrand_apply, jetField_apply, hu, hv, hgu, hgv,
+    matrixBilinearForm_submatrix_apply, driftForm_apply, massForm_apply,
     LinearIsometryEquiv.toAffineIsometryEquiv_linearIsometryEquiv,
     LinearIsometryEquiv.coe_toAffineIsometryEquiv, LinearIsometryEquiv.apply_symm_apply,
     LinearIsometryEquiv.inner_map_map]

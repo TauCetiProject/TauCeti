@@ -36,8 +36,8 @@ transfers Euclidean interior regularity to `H¹(M)` for linear elliptic equation
   for a `C¹` metric and continuous forcing `f`, if a weak solution agrees almost everywhere with a
   `C²` function `u`, then `Δ⁺u = f` pointwise everywhere.
 * **One classical derivative in every dimension**
-  (`TauCeti.Manifold.SobolevH1.exists_contMDiff_succ_ae_eq_of_dirichletForm_eq`): for a smooth
-  metric and `f` of class `Cᵏ`, a weak solution of `Δ⁺w = f` has a representative of class
+  (`TauCeti.Manifold.SobolevH1.exists_contMDiff_succ_ae_eq_of_dirichletForm_eq`): for a metric of
+  class `C^{k+1}` and `f` of class `Cᵏ`, a weak solution of `Δ⁺w = f` has a representative of class
   `C^{k+1}`. In coordinates this is
   `TauCeti.PDE.UniformlyEllipticOn.exists_contDiffOn_succ_ae_eq`.
 * **Linear `C^∞` regularity in every dimension**
@@ -73,7 +73,7 @@ lives in `TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Semilinear`.
   of a weak solution of `Δ⁺w = f` solves the equation everywhere.
 * `TauCeti.Manifold.SobolevH1.exists_contMDiff_succ_ae_eq_of_dirichletForm_eq` and
   `TauCeti.Manifold.SobolevH1.contMDiff_succ_of_dirichletForm_eq`: a weak solution of `Δ⁺w = f`
-  with `f` of class `Cᵏ` is of class `C^{k+1}`.
+  with a metric of class `C^{k+1}` and `f` of class `Cᵏ` is of class `C^{k+1}`.
 * `TauCeti.Manifold.SobolevH1.eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq`: a weak
   solution agreeing almost everywhere with a smooth function `u` is `ofSmooth u`, and `u` solves
   `Δ⁺u = f` everywhere.
@@ -254,28 +254,32 @@ theorem eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq
 
 end C1
 
-variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+section FiniteOrder
 
-attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+variable {k : ℕ} [IsContMDiffRiemannianBundle I (k + 1) E (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
-/-- **Weak solutions with `Cᵏ` data are `C^{k+1}`.** Let `M` be a closed smooth Riemannian manifold,
-of any dimension, and let `f` be of class `Cᵏ` on `M`. If `w ∈ H¹(M)` solves `D(w, φ) = ∫ f φ dV`
-against every smooth function `φ`, then `w` agrees almost everywhere with a function of class
-`C^{k+1}` on `M`. -/
-theorem exists_contMDiff_succ_ae_eq_of_dirichletForm_eq {k : ℕ} {f : M → ℝ}
+/-- **Weak solutions with `Cᵏ` data are `C^{k+1}`.** Let `M` be a closed smooth manifold, of any
+dimension, with a Riemannian metric of class `C^{k+1}`, and let `f` be of class `Cᵏ` on `M`. If
+`w ∈ H¹(M)` solves `D(w, φ) = ∫ f φ dV` against every smooth function `φ`, then `w` agrees almost
+everywhere with a function of class `C^{k+1}` on `M`. -/
+theorem exists_contMDiff_succ_ae_eq_of_dirichletForm_eq {f : M → ℝ}
     (hf : ContMDiff I 𝓘(ℝ) k f) {w : SobolevH1 I M}
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) :
     ∃ u : M → ℝ, ContMDiff I 𝓘(ℝ) (k + 1) u ∧ toLp w =ᵐ[riemannianVolume I M] u := by
   have : IsManifold I (k + 1) M := IsManifold.of_le (n := ∞) (by exact_mod_cast le_top)
+  have : IsManifold I (k + 1 + 1) M := IsManifold.of_le (n := ∞) (by exact_mod_cast le_top)
+  have : IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.of_le (n := k + 1) le_self_add
   -- Glue the `C^{k+1}` representatives found in charts.
   refine exists_contMDiff_ae_eq_of_locally (I' := 𝓘(ℝ)) fun p ↦ ?_
   obtain ⟨Ω, T, d⟩ := exists_isChartPDEData (I := I) p
   obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
   -- In coordinates `w` solves a divergence-form equation with the `Cᵏ` datum `ρ (f ∘ ψ)`.
-  obtain ⟨g, hg, hwg⟩ := hell.exists_contDiffOn_succ_ae_eq (k := k)
-    (fun i j ↦ (contDiffOn_chartMatrix p d.mapsTo_target i j).of_le (by exact_mod_cast le_top))
-    (contDiffOn_chartWeighted (k := k) p d.mapsTo_target hf.contMDiffOn) fun φ ↦ by
+  obtain ⟨g, hg, hwg⟩ := hell.exists_contDiffOn_succ_ae_eq
+    (contDiffOn_chartMatrix p d.mapsTo_target)
+    (contDiffOn_chartWeighted p d.mapsTo_target hf.contMDiffOn) fun φ ↦ by
       obtain ⟨Φ, hD, hI⟩ := d.exists_contMDiff_testFunction φ
       exact (hD w).symm.trans ((hw Φ).trans (hI f))
   refine ⟨_, (isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p d.mem_domain),
@@ -286,15 +290,22 @@ theorem exists_contMDiff_succ_ae_eq_of_dirichletForm_eq {k : ℕ} {f : M → ℝ
       with y hy h₁ h₂
     rw [h₁, h₂, euclideanEquivL_extChartAt_chartInvMap (d.mapsTo_target hy)]
 
-/-- If a weak solution `w ∈ H¹(M)` of `Δ⁺w = f`, with `f` of class `Cᵏ` on `M`, agrees almost
-everywhere with a continuous function `u`, then `u` is of class `C^{k+1}`. -/
-theorem contMDiff_succ_of_dirichletForm_eq {k : ℕ} {f u : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
+/-- If a weak solution `w ∈ H¹(M)` of `Δ⁺w = f`, for a metric of class `C^{k+1}` and `f` of class
+`Cᵏ` on `M`, agrees almost everywhere with a continuous function `u`, then `u` is of class
+`C^{k+1}`. -/
+theorem contMDiff_succ_of_dirichletForm_eq {f u : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) k f)
     {w : SobolevH1 I M} (hu : Continuous u) (hwu : toLp w =ᵐ[riemannianVolume I M] u)
     (hw : ∀ φ : C^∞⟮I, M; ℝ⟯,
       dirichletForm w (ofSmooth φ) = ∫ x, f x * φ x ∂riemannianVolume I M) :
     ContMDiff I 𝓘(ℝ) (k + 1) u := by
   obtain ⟨u', hu', hwu'⟩ := exists_contMDiff_succ_ae_eq_of_dirichletForm_eq hf hw
   rwa [Measure.eq_of_ae_eq (hwu.symm.trans hwu') hu hu'.continuous]
+
+end FiniteOrder
+
+variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **Smoothness in a chart for `Δ⁺ + V`.** If `w ∈ H¹(M)` weakly solves `Δ⁺w + V w = f` with
@@ -310,6 +321,7 @@ private theorem IsChartPDEData.exists_contDiffOn_ae_eq_of_dirichletForm_add_eq {
       ∫ x, f x * φ x ∂riemannianVolume I M) :
     ∃ g : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ, ContDiffOn ℝ ∞ g Ω ∧
       (fun y ↦ toLp w (chartInvMap (I := I) p y)) =ᵐ[volume.restrict (Ω : Set _)] g := by
+  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
   obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
   have hc : ContDiffOn ℝ ∞ (chartWeighted (I := I) p V) Ω :=
     contDiffOn_chartWeighted p d.mapsTo_target hV.contMDiffOn

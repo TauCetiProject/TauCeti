@@ -128,11 +128,12 @@ theorem continuousOn_chartInvMap (p : M) {s : Set (EuclideanSpace ℝ (Fin (finr
   (continuousOn_extChartAt_symm p).comp
     (finBasis ℝ E).euclideanEquivL.symm.continuous.continuousOn hs
 
-/-- The inverse chart map `chartInvMap p` is smooth on any set mapped into the chart target. -/
-theorem contMDiffOn_chartInvMap [IsManifold I ∞ M] (p : M)
+/-- On a `Cᵏ` manifold, the inverse chart map `chartInvMap p` is `Cᵏ` on any set mapped into the
+chart target. -/
+theorem contMDiffOn_chartInvMap {k : ℕ∞ω} [IsManifold I k M] (p : M)
     {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hs : MapsTo (finBasis ℝ E).euclideanEquivL.symm s (extChartAt I p).target) :
-    ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) I ∞ (chartInvMap (I := I) p) s :=
+    ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ E))) I k (chartInvMap (I := I) p) s :=
   (contMDiffOn_extChartAt_symm p).comp
     (finBasis ℝ E).euclideanEquivL.symm.contDiff.contMDiff.contMDiffOn hs
 

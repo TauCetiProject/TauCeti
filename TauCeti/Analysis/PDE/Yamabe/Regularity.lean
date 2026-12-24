@@ -103,31 +103,6 @@ private theorem memLp_yamabePotential (hn : 2 < finrank ℝ E) (μ₀ : ℝ) {u 
   have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
   exact ((h1.const_mul μ₀).sub (hS.memLp_of_hasCompactSupport (.of_compactSpace _))).const_mul _
 
-omit [I.Boundaryless] in
-/-- The Yamabe energy equation solved for the Dirichlet form: if `E_g(w, v) = μ ∫ F dV` for an
-integrable `F`, then `D(w, v) = ∫ aₙ⁻¹ (μ F - Scal_g w v) dV`. -/
-private theorem dirichletForm_eq_integral_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ₀ : ℝ}
-    {w v : SobolevH1 I M} {F : M → ℝ} (hF : Integrable F (riemannianVolume I M))
-    (h : energyForm I w v = μ₀ * ∫ x, F x ∂riemannianVolume I M) :
-    SobolevH1.dirichletForm w v =
-      ∫ x, (conformalCoefficient (finrank ℝ E))⁻¹ * (μ₀ * F x -
-        (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
-          SobolevH1.toLp w x * SobolevH1.toLp v x) ∂riemannianVolume I M := by
-  have ha := (conformalCoefficient_pos hn).ne'
-  have hS := (CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature
-  obtain ⟨C, hC⟩ := isCompact_univ.exists_bound_of_continuousOn hS.continuousOn
-  have hSwv : Integrable (fun x ↦
-      (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x *
-        SobolevH1.toLp w x * SobolevH1.toLp v x) (riemannianVolume I M) := by
-    simpa only [mul_assoc, Pi.mul_apply] using
-      ((Lp.memLp (SobolevH1.toLp w)).integrable_mul (Lp.memLp (SobolevH1.toLp v))).bdd_mul
-        hS.aestronglyMeasurable
-        (.of_forall fun x ↦ hC x (Set.mem_univ x))
-  rw [energyForm_apply] at h
-  rw [integral_const_mul, integral_sub (hF.const_mul _) hSwv, integral_const_mul, ← h]
-  field_simp
-  ring
-
 /-- A weak solution of the Yamabe equation `L_g w = μ |w| ^ (pₙ - 2) w` weakly solves
 `Δ⁺ w = V w` for the Yamabe potential `V = aₙ⁻¹ (μ |w| ^ (pₙ - 2) - Scal_g)`. -/
 private theorem dirichletForm_eq_of_energyForm_eq (hn : 2 < finrank ℝ E) {μ₀ : ℝ}
@@ -285,6 +260,8 @@ private theorem pos_of_dirichletForm_ofSmooth_eq [PreconnectedSpace M] {μ₀ q 
   have hpow {k : ℕ} (hk1 : (k : ℝ) ≤ q - 1) (hk : ContMDiff I 𝓘(ℝ) k u) :
       ContMDiff I 𝓘(ℝ) k fun x ↦ u x ^ (q - 1) :=
     (Real.contDiff_rpow_const_of_le hk1).contMDiff.comp hk
+  have (k : ℕ) : IsContMDiffRiemannianBundle I (k + 1) E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
   have hu0 : ContMDiff I 𝓘(ℝ) (0 : ℕ) u := contMDiff_zero_iff.2 hu
   have hu1 : ContMDiff I 𝓘(ℝ) (1 : ℕ) u := by
     exact_mod_cast SobolevH1.contMDiff_succ_of_dirichletForm_eq
