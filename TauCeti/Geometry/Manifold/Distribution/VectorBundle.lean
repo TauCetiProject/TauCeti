@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Subbundle.Section
 
 /-!
 # Distributions as vector bundles
@@ -260,12 +261,13 @@ variable [IsManifold I (n + 1) M] (hD : IsContMDiffDistribution I n k D)
 of a `C^n` distribution of rank `k` form a `C^n` section of `D →L[𝕜] TM`. -/
 def inclusionHom : letI := hD.fiberBundle; letI := hD.vectorBundle
     Cₛ^n⟮I; (Fin k → 𝕜) →L[𝕜] E, fun x ↦ D x →L[𝕜] TangentSpace I x⟯ :=
-  have : CompleteSpace 𝕜 := by let := IsRCLikeNormedField.rclike 𝕜; infer_instance
-  let := hD.fiberBundle; let := hD.vectorBundle
-  ⟨fun x ↦ (D x).subtypeL, (contMDiff_hom_bundle_iff _).2 hD.contMDiff_totalSpace_inclusion⟩
+  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
+  hD.hasLocalContMDiffSubbundleFrames.inclusionHom
 
 @[simp] theorem inclusionHom_apply (x : M) :
-    (letI := hD.fiberBundle; letI := hD.vectorBundle; hD.inclusionHom x) = (D x).subtypeL := (rfl)
+    (letI := hD.fiberBundle; letI := hD.vectorBundle; hD.inclusionHom x) = (D x).subtypeL :=
+  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
+  hD.hasLocalContMDiffSubbundleFrames.inclusionHom_apply x
 
 /-- Inclusion of `C^n` sections of `D` into `C^n` tangent vector fields over `C^n⟮I, M; 𝕜⟯`. -/
 def toTangentSection : letI := hD.fiberBundle; letI := hD.vectorBundle
@@ -290,12 +292,14 @@ theorem toTangentSection_injective : letI := hD.fiberBundle; letI := hD.vectorBu
 /-- A `C^n` tangent vector field taking values in `D` defines a `C^n` section of `D`. -/
 def mkSection (X : Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯) (hX : ∀ x, X x ∈ D x) :
     letI := hD.fiberBundle; Cₛ^n⟮I; Fin k → 𝕜, fun x ↦ D x⟯ :=
-  let := hD.fiberBundle
-  ⟨fun x ↦ ⟨X x, hX x⟩, fun _ ↦ hD.contMDiffAt_totalSpace_mk X.contMDiff.contMDiffAt hX⟩
+  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
+  hD.hasLocalContMDiffSubbundleFrames.mkSection X hX
 
 @[simp] theorem coe_mkSection_apply (X : Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯)
     (hX : ∀ x, X x ∈ D x) (x : M) :
-    (letI := hD.fiberBundle; (hD.mkSection X hX x : TangentSpace I x)) = X x := (rfl)
+    (letI := hD.fiberBundle; (hD.mkSection X hX x : TangentSpace I x)) = X x :=
+  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
+  hD.hasLocalContMDiffSubbundleFrames.coe_mkSection_apply X hX x
 
 @[simp] theorem toTangentSection_mkSection (X : Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯)
     (hX : ∀ x, X x ∈ D x) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Distribution.VectorBundle
+public import TauCeti.Geometry.Manifold.LieAlgebroid.Subalgebroid
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 import TauCeti.Geometry.Manifold.Distribution.Levi
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
@@ -20,6 +21,14 @@ An involutive smooth rank-`k` distribution `D ⊆ TM` carries a Lie algebroid st
 anchor is unique (`eq_of_anchor_eq_subtypeL`) and exists iff `D` is involutive
 (`exists_lieAlgebroid_anchor_eq_subtypeL_iff`; Mackenzie 2005, §3.3), ruling out
 `standardContactDistribution` (`not_exists_lieAlgebroid_standardContactDistribution`).
+
+Equivalently, an involutive distribution is a Lie subalgebroid of the tangent algebroid
+(`isSubalgebroid_tangent_of_isInvolutiveDistribution`), whose inherited bracket, like that of
+`ofDistribution`, is the Lie bracket of vector fields; over a Hausdorff base a distribution is a
+subalgebroid of the tangent algebroid exactly when it is involutive (`isSubalgebroid_tangent_iff`).
+The standard contact distribution, spanned by `∂_x` and `∂_y + x ∂_z`, is a smooth subbundle of
+the tangent bundle of `ℝ³` but not a subalgebroid
+(`not_isSubalgebroid_tangent_standardContactDistribution`): `[∂_x, ∂_y + x ∂_z] = ∂_z` leaves it.
 
 ## References
 
@@ -158,6 +167,19 @@ theorem ofDistributionSectionsInclusion_injective :
   let := hD.fiberBundle; let := hD.vectorBundle; let := hD.contMDiffVectorBundle
   (ofDistribution hD hinv).anchorLieHomOfBracket_lie _
 
+include hD hinv in
+/-- An involutive smooth rank-`k` distribution is a Lie subalgebroid of the tangent algebroid. -/
+theorem isSubalgebroid_tangent_of_isInvolutiveDistribution :
+    (tangent I M).IsSubalgebroid (Fin k) D where
+  hasLocalContMDiffSubbundleFrames := hD.hasLocalContMDiffSubbundleFrames
+  bracket_mem X Y hX hY x := by
+    have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
+    rw [tangent_bracket_apply]
+    exact hinv.mlieBracket_mem isOpen_univ
+      (X.contMDiff.mdifferentiable (by simp)).mdifferentiableOn
+      (Y.contMDiff.mdifferentiable (by simp)).mdifferentiableOn (fun y _ ↦ hX y) (fun y _ ↦ hY y)
+      (mem_univ x)
+
 end Involutive
 
 variable [T2Space M]
@@ -186,6 +208,33 @@ theorem eq_of_anchor_eq_subtypeL : letI := hD.fiberBundle; letI := hD.vectorBund
   exact (coe_bracket_eq_mlieBracket_of_anchor_eq_subtypeL hD hA₁ a b x).trans
     (coe_bracket_eq_mlieBracket_of_anchor_eq_subtypeL hD hA₂ a b x).symm
 
+include hD in
+/-- Over a Hausdorff base, a smooth constant-rank distribution `D` is involutive as soon as the Lie
+bracket of any two smooth vector fields tangent to `D` is tangent to `D`. -/
+theorem isInvolutiveDistribution_of_forall_mlieBracket_mem
+    (h : ∀ X Y : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯, (∀ x, X x ∈ D x) →
+      (∀ x, Y x ∈ D x) → ∀ x, mlieBracket I X Y x ∈ D x) :
+    IsInvolutiveDistribution I D := by
+  have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
+  let := hD.fiberBundle; let := hD.vectorBundle; let := hD.contMDiffVectorBundle
+  refine (isInvolutiveDistribution_iff_distributionLeviForm_eq_zero hD (by simp)).2 fun x ↦ ?_
+  ext u v
+  have hex (w : D x) :=
+    ContMDiffSection.evalLinearMap_surjective (I := I) (F := Fin k → ℝ) (V := fun y ↦ D y) ∞ x w
+  obtain ⟨sa, hax⟩ := hex u; obtain ⟨sb, hbx⟩ := hex v
+  have hall (s : Cₛ^∞⟮I; Fin k → ℝ, fun y ↦ D y⟯) (y : M) : hD.toTangentSection s y ∈ D y := by
+    rw [hD.toTangentSection_apply]; exact (s y).property
+  have hsub (s : Cₛ^∞⟮I; Fin k → ℝ, fun y ↦ D y⟯) :
+      (⟨hD.toTangentSection s x, hall s x⟩ : D x) = s x :=
+    Subtype.ext (hD.toTangentSection_apply s x)
+  rw [← hax, ← hbx, ContMDiffSection.evalLinearMap_apply, ContMDiffSection.evalLinearMap_apply,
+    ← hsub sa, ← hsub sb, LinearMap.zero_apply, LinearMap.zero_apply]
+  exact (distributionLeviForm_apply_eq_zero_iff hD (by simp)
+    ((hD.toTangentSection sa).contMDiff.mdifferentiableAt (by simp))
+    ((hD.toTangentSection sb).contMDiff.mdifferentiableAt (by simp))
+    (Eventually.of_forall (hall sa)) (Eventually.of_forall (hall sb))).2
+    (h _ _ (hall sa) (hall sb) x)
+
 /-- Over a Hausdorff base, the existence of a Lie algebroid structure on `D` with inclusion anchor
 forces `D` to be involutive. -/
 theorem isInvolutiveDistribution_of_anchor_eq_subtypeL :
@@ -193,25 +242,12 @@ theorem isInvolutiveDistribution_of_anchor_eq_subtypeL :
     ∀ {A : LieAlgebroid I (Fin k → ℝ) (fun x ↦ D x)},
       (∀ x, A.anchor x = (D x).subtypeL) → IsInvolutiveDistribution I D := by
   have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
-  let := hD.fiberBundle; let := hD.vectorBundle; let := hD.contMDiffVectorBundle; intro A hA
-  refine (isInvolutiveDistribution_iff_distributionLeviForm_eq_zero hD (by simp)).2 fun x ↦ ?_
-  ext u v
-  have hex (w : D x) :=
-    ContMDiffSection.evalLinearMap_surjective (I := I) (F := Fin k → ℝ) (V := fun y ↦ D y) ∞ x w
-  obtain ⟨sa, hax⟩ := hex u; obtain ⟨sb, hbx⟩ := hex v
-  have hmem (s : Cₛ^∞⟮I; Fin k → ℝ, fun y ↦ D y⟯) : ∀ᶠ y in 𝓝 x, hD.toTangentSection s y ∈ D y :=
-    Eventually.of_forall fun y ↦ by rw [hD.toTangentSection_apply]; exact (s y).property
-  have hsub (s : Cₛ^∞⟮I; Fin k → ℝ, fun y ↦ D y⟯) :
-      (⟨hD.toTangentSection s x, (hmem s).self_of_nhds⟩ : D x) = s x :=
-    Subtype.ext (hD.toTangentSection_apply s x)
-  rw [← hax, ← hbx, ContMDiffSection.evalLinearMap_apply, ContMDiffSection.evalLinearMap_apply,
-    ← hsub sa, ← hsub sb, LinearMap.zero_apply, LinearMap.zero_apply]
-  refine (distributionLeviForm_apply_eq_zero_iff hD (by simp)
-    ((hD.toTangentSection sa).contMDiff.mdifferentiableAt (by simp))
-    ((hD.toTangentSection sb).contMDiff.mdifferentiableAt (by simp)) (hmem sa) (hmem sb)).2 ?_
-  rw [funext (hD.toTangentSection_apply sa), funext (hD.toTangentSection_apply sb),
-    ← coe_bracket_eq_mlieBracket_of_anchor_eq_subtypeL hD hA sa sb x]
-  exact (A.bracket sa sb x).property
+  let := hD.fiberBundle; let := hD.vectorBundle; intro A hA
+  refine isInvolutiveDistribution_of_forall_mlieBracket_mem hD fun X Y hX hY x ↦ ?_
+  have h : ((A.bracket (hD.mkSection X hX) (hD.mkSection Y hY) x : D x) : TangentSpace I x) ∈
+      D x := (A.bracket (hD.mkSection X hX) (hD.mkSection Y hY) x).property
+  rw [coe_bracket_eq_mlieBracket_of_anchor_eq_subtypeL hD hA] at h
+  simpa only [IsContMDiffDistribution.coe_mkSection_apply] using h
 
 /-- Over a Hausdorff base, a smooth constant-rank distribution `D` carries a Lie algebroid
 structure with inclusion anchor if and only if `D` is involutive. -/
@@ -224,7 +260,26 @@ theorem exists_lieAlgebroid_anchor_eq_subtypeL_iff :
       have : IsManifold I (∞ + 1) M := .of_le (n := ∞) (by simp)
       let := hD.fiberBundle; let := hD.vectorBundle; simp [ofDistribution]⟩⟩
 
+include hD in
+/-- Over a Hausdorff base, a smooth constant-rank distribution `D` is a Lie subalgebroid of the
+tangent algebroid if and only if `D` is involutive. -/
+theorem isSubalgebroid_tangent_iff :
+    (tangent I M).IsSubalgebroid (Fin k) D ↔ IsInvolutiveDistribution I D :=
+  ⟨fun h ↦ isInvolutiveDistribution_of_forall_mlieBracket_mem hD fun X Y hX hY x ↦ by
+    simpa using h.bracket_mem hX hY x, isSubalgebroid_tangent_of_isInvolutiveDistribution hD⟩
+
 end Distribution
+
+/-- The standard contact distribution on `ℝ³`, spanned by `∂_x` and `∂_y + x ∂_z`, is not a Lie
+subalgebroid of the tangent algebroid, although it is a smooth subbundle of rank two
+(`TauCeti.IsContMDiffDistribution.hasLocalContMDiffSubbundleFrames`). -/
+theorem not_isSubalgebroid_tangent_standardContactDistribution :
+    ¬(tangent 𝓘(ℝ, ℝ × ℝ × ℝ) (ℝ × ℝ × ℝ)).IsSubalgebroid (Fin 2)
+      (standardContactDistribution ℝ : Π p : ℝ × ℝ × ℝ,
+        Submodule ℝ (TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p)) :=
+  fun h ↦ not_isInvolutiveDistribution_standardContactDistribution
+    ((isSubalgebroid_tangent_iff
+      (isContMDiffDistribution_standardContactDistribution (𝕜 := ℝ) ∞)).1 h)
 
 /-- The standard contact distribution on `ℝ³` admits no Lie algebroid with inclusion anchor. -/
 theorem not_exists_lieAlgebroid_standardContactDistribution :
