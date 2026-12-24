@@ -23,14 +23,15 @@ import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 Mathlib equips a nonarchimedean local field `K` with a valuation `ValuativeRel.valuation K`
 taking values in an abstract value group `ValueGroupWithZero K`, together with an order
 isomorphism `IsNonarchimedeanLocalField.valueGroupWithZeroIsoInt` of that group with `ℤᵐ⁰`.
-This file assembles them into the additively normalized valuation of a local field, the monoid
-homomorphism
+The valuation is discrete of rank one, and the additively normalized valuation of `K` is the
+associated homomorphism `Valuation.normalizedValuation`,
 
 `normalizedValuation K : Kˣ →* Multiplicative ℤ`,
 
-whose value at a uniformizer is `Multiplicative.ofAdd 1`, and its zero-preserving extension
-`normalizedValuationWithZero K : K →*₀ ℤᵐ⁰`. An integer is recovered from a nonzero value by
-decoding with `Multiplicative.toAdd`. The associated rational-valued absolute value is
+whose value at a uniformizer is `Multiplicative.ofAdd 1`. An integer is recovered from a value by
+decoding with `Multiplicative.toAdd`. This file expresses `normalizedValuation K` through
+`valueGroupWithZeroIsoInt`, and uses that isomorphism to define the zero-preserving extension
+`normalizedValuationWithZero K : K →*₀ ℤᵐ⁰`. The associated rational-valued absolute value is
 
 `normalizedAbsoluteValue K : AbsoluteValue K ℚ≥0`.
 
@@ -50,10 +51,10 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
 
 * `TauCeti.finite_residueField_valuationSubring`: the residue field of the valuation subring of
   `valuation K` is finite.
-* `TauCeti.toAdd_normalizedValuation_eq_neg_log`: the translation between the multiplicative
-  convention of `ValuativeRel.valuation` and the additive normalization.
 * `TauCeti.normalizedValuation_eq_normalizedValuation_valuation`: the defining formula of
   `TauCeti.normalizedValuation`.
+* `TauCeti.toAdd_normalizedValuation_eq_neg_log`: the description of the normalized valuation by
+  `ValuativeRel.valuation K` and `valueGroupWithZeroIsoInt`.
 * `TauCeti.normalizedValuation_surjective`: the normalized value group is all of `ℤ`.
 * `TauCeti.normalizedValuationMod_surjective`: every residue modulo `n` is the normalized
   valuation of a unit.
@@ -98,9 +99,10 @@ Its value at a nonzero `x` is `q ^ (-v_K(x))`, where `q` is the cardinality of t
 
 Mathlib's convention is multiplicative and decreasing: `valuation K π < 1` at a uniformizer `π`,
 and the integers of `K` are the elements of valuation at most `1`. The additive normalization
-therefore carries a minus sign, and that sign is confined to the single translation lemma
-`toAdd_normalizedValuation_eq_neg_log`; every statement mixing the two conventions is derived
-from it.
+therefore carries a minus sign. For `normalizedValuation` this sign is part of the general
+definition `Valuation.normalizedValuation`, and `toAdd_normalizedValuation_eq_neg_log` is the
+resulting comparison with `valueGroupWithZeroIsoInt`. For `normalizedValuationWithZero` it is the
+inversion of `ℤᵐ⁰` in the definition.
 
 The group-valued normalized valuation is defined on `Kˣ` because `Multiplicative ℤ` has no room
 for the value at `0`; `normalizedValuationWithZero` supplies the corresponding map on all of `K`.
@@ -204,9 +206,8 @@ theorem toAdd_normalizedValuation_eq_ord (x : Kˣ) :
   rw [normalizedValuation_eq_normalizedValuation_valuation,
     Valuation.toAdd_normalizedValuation_apply]
 
-/-- The translation between Mathlib's multiplicative valuation and the additive normalization:
-the normalized valuation is minus the logarithm of `ValuativeRel.valuation`, transported to
-`ℤᵐ⁰`. Every comparison of the two conventions goes through this lemma. -/
+/-- The normalized valuation is minus the logarithm of Mathlib's multiplicative valuation
+`ValuativeRel.valuation K`, transported to `ℤᵐ⁰` by `valueGroupWithZeroIsoInt`. -/
 theorem toAdd_normalizedValuation_eq_neg_log (x : Kˣ) :
     (normalizedValuation K x).toAdd
       = -WithZero.log (valueGroupWithZeroIsoInt K (valuation K (x : K))) := by
