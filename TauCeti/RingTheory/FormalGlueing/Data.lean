@@ -126,14 +126,16 @@ attribute [instance] formalAddCommGroup formalModuleBase formalModule formalIsSc
 theorem chartIso_self (D : FormalGlueData.{v₁, v₂} R S f) (i : ι)
     (x : Localization.Away (f i) ⊗[R] D.chart i) : D.chartIso i i x = x := by
   -- `αᵢᵢ` is idempotent on elements `1 ⊗ y`, and it is injective.
-  have hbij := IsLocalization.bijective_mk_one (.powers (f i)) (Localization.Away (f i)) (D.chart i)
+  have hbij := (Submonoid.powers (f i)).tensorProduct_mk_one_bijective_of_isLocalization
+    (Localization.Away (f i)) (D.chart i)
   obtain ⟨y, rfl⟩ := hbij.2 x
   obtain ⟨z, hz⟩ := hbij.2 (D.chartIso i i (1 ⊗ₜ y))
   have h := D.chartIso_cocycle i i i y
   rw [← hz] at h
   simp only [TensorProduct.mk_apply, LinearMap.lTensor_tmul, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap] at h
-  have h' := (IsLocalization.bijective_mk_one (.powers (f i)) (Localization.Away (f i)) _).1 h
+  have h' := ((Submonoid.powers (f i)).tensorProduct_mk_one_bijective_of_isLocalization
+    (Localization.Away (f i)) _).1 h
   rw [mk_apply] at hz ⊢
   exact (D.chartIso i i).injective (by rw [← hz, h'])
 
@@ -389,13 +391,13 @@ theorem homOfSections_chart {D : FormalGlueData.{max u₂ v, max u₁ v} R S f}
         (Localization.Away (f i)) := (rfl)
 
 private theorem homOfSections_formal_one_tmul {D : FormalGlueData.{max u₂ v, max u₁ v} R S f}
-    (h : M →ₗ[R] D.sections) (m : M) : (homOfSections h).formal (1 ⊗ₜ m) = (h m).val.1 :=
-  one_smul S _
+    (h : M →ₗ[R] D.sections) (m : M) : (homOfSections h).formal (1 ⊗ₜ m) = (h m).val.1 := by
+  simp
 
 private theorem homOfSections_chart_one_tmul {D : FormalGlueData.{max u₂ v, max u₁ v} R S f}
     (h : M →ₗ[R] D.sections) (m : M) (i : ι) :
-    (homOfSections h).chart i (1 ⊗ₜ m) = (h m).val.2 i :=
-  one_smul (Localization.Away (f i)) _
+    (homOfSections h).chart i (1 ⊗ₜ m) = (h m).val.2 i := by
+  simp
 
 /-- Morphisms `Can M ⟶ D` correspond to `R`-linear maps `M → H⁰(D)`. -/
 def homEquivSections (D : FormalGlueData.{max u₂ v, max u₁ v} R S f) :

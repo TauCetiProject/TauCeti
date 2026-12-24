@@ -40,8 +40,8 @@ of a finite sum of elementary tensors.
 * `TauCeti.IsLocalization.tensorProduct_tensorProduct_of_algebraMap_eq`: if `B` is a localization
   of `A` at `M`, then `B ⊗[R] S` is the localization of `A ⊗[R] S` at the image of `M`, along the
   map induced by `A → B`.
-* `TauCeti.IsLocalization.bijective_mk_one`: for a module `M` over a localization `K` of `R`, the
-  map `m ↦ 1 ⊗ₜ m` from `M` to `K ⊗[R] M` is bijective.
+* `Submonoid.tensorProduct_mk_one_bijective_of_isLocalization`: for a module `M` over a
+  localization `K` of `R`, the map `m ↦ 1 ⊗ₜ m` from `M` to `K ⊗[R] M` is bijective.
 * `IsLocalization.Away.tensorProductEquivTMulRight_one_tmul`: the base-change isomorphism on
   elements `1 ⊗ₜ z` is the induced map of localizations.
 * `TensorProduct.exists_eq_inv_natCast_tmul`: every element of `ℚ ⊗[ℤ] M` is an elementary
@@ -89,18 +89,25 @@ theorem tensorProduct_tensorProduct_of_algebraMap_eq (R : Type*) [CommSemiring R
   have : IsScalarTower A (A ⊗[R] S) (B ⊗[R] S) := .of_algebraMap_eq fun a ↦ by simp [H]
   exact _root_.IsLocalization.tensorProduct_tensorProduct R S M B (by ext; simp [H])
 
-include S in
+end TauCeti.IsLocalization
+
+namespace Submonoid
+
+open scoped TensorProduct
+
 /-- If `K` is a localization of `R` and `M` is a `K`-module, then `m ↦ 1 ⊗ₜ m` is a bijection from
 `M` to `K ⊗[R] M`. -/
-theorem bijective_mk_one (M : Type*) [AddCommMonoid M] [Module R M] [Module K M]
-    [IsScalarTower R K M] : Function.Bijective (TensorProduct.mk R K M 1) := by
-  have := _root_.IsLocalization.tensorProduct_compatibleSMul S K K M
+theorem tensorProduct_mk_one_bijective_of_isLocalization {R : Type*} [CommSemiring R]
+    (S : Submonoid R) (K : Type*) [CommSemiring K] [Algebra R K] [IsLocalization S K]
+    (M : Type*) [AddCommMonoid M] [Module R M] [Module K M] [IsScalarTower R K M] :
+    Function.Bijective (TensorProduct.mk R K M 1) := by
+  have := IsLocalization.tensorProduct_compatibleSMul S K K M
   have h : ⇑(TensorProduct.mk R K M 1) = (TensorProduct.lidOfCompatibleSMul R K M).symm := by
     ext m
     simp [LinearEquiv.eq_symm_apply, TensorProduct.lidOfCompatibleSMul_tmul]
   exact h ▸ (TensorProduct.lidOfCompatibleSMul R K M).symm.bijective
 
-end TauCeti.IsLocalization
+end Submonoid
 
 namespace IsLocalization.Away
 
