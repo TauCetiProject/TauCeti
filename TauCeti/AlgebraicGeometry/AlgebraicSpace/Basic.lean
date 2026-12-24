@@ -46,6 +46,8 @@ an algebraic space, with no separatedness hypothesis.
   `h_f` is an étale atlas if and only if `f` is étale and surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.comp`: composing an étale atlas with a morphism
   whose base changes are étale and surjective gives an étale atlas.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`: an étale atlas of a presheaf is
+  fppf locally surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.yoneda_map_comp`: precomposing an étale atlas with
   an étale surjective morphism of schemes gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.exists_commSq`: over étale atlases of its source
@@ -55,6 +57,8 @@ an algebraic space, with no separatedness hypothesis.
   representable presheaf, is an algebraic space.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_iso`: being an algebraic space is
   invariant under isomorphism of presheaves.
+* `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.isSheaf_zariskiTopology`: an algebraic space
+  is a Zariski sheaf.
 
 ## References
 
@@ -208,6 +212,24 @@ theorem comp_of_isPullback {A G P : SchemePresheaf.{u}} {a : A ⟶ F} {ι : G �
   exact hb.comp (MorphismProperty.of_isPullback hP he)
     (MorphismProperty.of_isPullback hP hs)
 
+/-- **An étale atlas is fppf locally surjective.** For an étale atlas `a : h_U ⟶ F` of a presheaf
+`F`, every `T`-point of `F` lifts to `U` after pulling back along the étale surjective base change
+`U ×_F T ⟶ T`, which is an fppf covering. -/
+theorem isLocallySurjective (ha : EtaleAtlas a) :
+    Presheaf.IsLocallySurjective Scheme.fppfTopology a where
+  imageSieve_mem {T} x := by
+    let g : yoneda.obj T ⟶ F := yonedaEquiv.symm x
+    have hr := ha.relativelyRepresentable
+    have := ha.etale_snd g
+    have := ha.surjective_snd g
+    refine Scheme.fppfTopology.superset_covering ?_ (Precoverage.generate_mem_toGrothendieck
+      (hr.snd g).singleton_mem_fppfPrecoverage)
+    rintro T' f ⟨W, b, c, ⟨⟩, rfl⟩
+    refine ⟨b ≫ hr.fst' g, ?_⟩
+    have hw := congrArg (fun φ ↦ yonedaEquiv (yoneda.map b ≫ φ)) (hr.isPullback' g).w
+    simp only [← Functor.map_comp_assoc, yonedaEquiv_comp, yonedaEquiv_yoneda_map] at hw
+    exact hw.trans (yonedaEquiv_symm_app_apply _ _ _)
+
 end EtaleAtlas
 
 /-- For a morphism of schemes `f : U ⟶ X`, the induced morphism of functors of points
@@ -277,6 +299,12 @@ theorem yoneda_obj (X : Scheme.{u}) : IsAlgebraicSpace (yoneda.obj X) where
 /-- A representable presheaf on schemes is an algebraic space. -/
 theorem of_isRepresentable (F : SchemePresheaf.{u}) [F.IsRepresentable] : IsAlgebraicSpace F :=
   (yoneda_obj F.reprX).of_iso F.reprW
+
+/-- An algebraic space is a Zariski sheaf, since the Zariski topology is coarser than the fppf
+topology. -/
+theorem isSheaf_zariskiTopology {F : SchemePresheaf.{u}} (hF : IsAlgebraicSpace F) :
+    Presheaf.IsSheaf Scheme.zariskiTopology F :=
+  hF.isSheaf.of_le (Precoverage.toGrothendieck_mono Scheme.zariskiPrecoverage_le_fppfPrecoverage)
 
 end IsAlgebraicSpace
 

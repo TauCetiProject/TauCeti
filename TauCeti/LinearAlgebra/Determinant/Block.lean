@@ -56,6 +56,15 @@ theorem blockDet_comp (A : Module.End 𝕜 E) {B : Module.End 𝕜 E} (hb : ∀ 
   rw [mul_comm, blockDet_def, blockDet_def, ← LinearMap.det_comp]
   simp only [LinearMap.comp_assoc, h]
 
+/-- Inserting an endomorphism that preserves `D` before a final map `A` multiplies the
+projected determinant by the determinant of the restriction. Only the first two maps in
+the composition must preserve `D`. The projection need not be a retraction. -/
+theorem blockDet_mul_mul_of_mapsTo (A : Module.End 𝕜 E) {T B : Module.End 𝕜 E}
+    (ht : ∀ x ∈ D, T x ∈ D) (hb : ∀ x ∈ D, B x ∈ D) :
+    π.blockDet (A * T * B) = LinearMap.det (T.restrict ht) * π.blockDet (A * B) := by
+  rw [Module.End.mul_eq_comp, blockDet_comp π _ hb, Module.End.mul_eq_comp,
+    blockDet_comp π _ ht, Module.End.mul_eq_comp, blockDet_comp π _ hb, mul_left_comm]
+
 /-- Left composition by `A` that preserves `D` and commutes with `π` multiplies the
 block determinant by `det (A.restrict ha)`. -/
 theorem blockDet_comp_left {A : Module.End 𝕜 E} (ha : ∀ v ∈ D, A v ∈ D)

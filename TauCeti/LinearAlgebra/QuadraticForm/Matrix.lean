@@ -60,6 +60,8 @@ holds in characteristic two, where `q` is not determined by its polar form.
   to `q'_A` over every `R`-algebra `A`.
 * `QuadraticForm.baseChangeForm_map_mulVec_of_algHom`: a matrix carrying `q_A` to `q'_A` over `A`
   carries `q_B` to `q'_B` after mapping along `A →ₐ[R] B`.
+* `QuadraticForm.eq_baseChangeForm_of_coefficientMatrix_map`: `q_A` is the form whose coefficients
+  are the images of those of `q`.
 * `QuadraticForm.baseChangeForm_zero`, `QuadraticForm.baseChangeForm_add`,
   `QuadraticForm.baseChangeForm_sum` and `QuadraticForm.baseChangeForm_proj`: `q ↦ q_A` is
   additive and sends the coordinate product `xᵢ xⱼ` to `xᵢ xⱼ`.
@@ -332,6 +334,16 @@ theorem baseChangeForm_baseChangeForm (q : QuadraticForm R (ι → R)) (A B : Ty
   ext x
   rw [baseChangeForm_apply, baseChangeForm_apply, coefficientMatrix_baseChangeForm, Matrix.map_map,
     ← RingHom.coe_comp, ← IsScalarTower.algebraMap_eq]
+
+/-- A form over `A` whose coefficients are the images of those of `q` is `q_A`. -/
+theorem eq_baseChangeForm_of_coefficientMatrix_map {q : QuadraticForm R (ι → R)} {A : Type*}
+    [CommRing A] [Algebra R A] {q' : QuadraticForm A (ι → A)}
+    (h : (coefficientMatrix q (Pi.basisFun R ι)).map (algebraMap R A) =
+      coefficientMatrix q' (Pi.basisFun A ι)) : q' = baseChangeForm q A := by
+  ext x
+  rw [baseChangeForm_apply, h, ← baseChangeForm_self q', baseChangeForm_apply, baseChangeForm_self,
+    Algebra.algebraMap_self]
+  simp only [RingHom.coe_id, Matrix.map_id]
 
 /-- **An isometry over `A` stays one along an algebra map.** If `Q` over `A` carries `q_A` to
 `q'_A`, `q'_A(Q x) = q_A(x)`, then its image along `φ : A →ₐ[R] B` carries `q_B` to `q'_B`. -/

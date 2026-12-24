@@ -33,6 +33,8 @@ when the target is replaced through an equivalence `e : D ≌ D'` and `F` by a f
   along `F.map p ≫ g` satisfies `P`, then `f` satisfies `P.relative F`.
 * `CategoryTheory.MorphismProperty.relative_monomorphisms_of_mono`: if `F` reflects monomorphisms,
   a relatively representable monomorphism satisfies `(monomorphisms C).relative F`.
+* `CategoryTheory.MorphismProperty.presheaf.mono_of_le`: a morphism of presheaves representable by
+  morphisms satisfying `P` is a monomorphism if every morphism satisfying `P` is.
 * `CategoryTheory.Functor.relativelyRepresentable.isPullback_diag_snd`: for `a : F.obj U ⟶ X`
   relatively representable, `b : F.obj V ⟶ X`, and `G : F.obj T ⟶ X ⨯ X` with components
   `F.map u ≫ a` and `F.map v ≫ b`, the base change of the diagonal of `X` along `G` is the base
@@ -101,6 +103,13 @@ theorem relative_monomorphisms_of_mono {C : Type*} [Category* C] {D : Type*} [Ca
     {F : C ⥤ D} [F.ReflectsMonomorphisms] {X Y : D} {f : X ⟶ Y} [Mono f]
     (hf : F.relativelyRepresentable f) : (monomorphisms C).relative F f :=
   ⟨hf, fun _ _ _ _ _ h ↦ have := h.mono_snd_of_mono; F.mono_of_mono_map ‹_›⟩
+
+/-- A morphism of presheaves representable by morphisms satisfying `P` is a monomorphism if every
+morphism satisfying `P` is. Mathlib's `presheaf_mono_of_le` is the case of a representable
+source. -/
+theorem presheaf.mono_of_le {C : Type u₁} [Category.{v₁} C] {P : MorphismProperty C}
+    {F G : Cᵒᵖ ⥤ Type v₁} {f : F ⟶ G} (hf : P.presheaf f) (hP : P ≤ monomorphisms C) : Mono f :=
+  presheaf_monomorphisms_le_monomorphisms _ (relative_monotone hP _ hf)
 
 end MorphismProperty
 

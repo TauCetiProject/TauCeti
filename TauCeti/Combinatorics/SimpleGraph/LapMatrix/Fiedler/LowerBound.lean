@@ -1,0 +1,158 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Hasse
+import Mathlib.Order.Sym2
+import TauCeti.Algebra.Order.BigOperators.Fin
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.PairCutCapacity
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.DiscreteWirtinger
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
+import TauCeti.Data.Fintype.Sort
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Data.Sym.Sym2
+
+/-!
+# Fiedler's lower bound for the algebraic connectivity
+
+For a finite simple graph `G` on `n` vertices with edge connectivity `κ'`, the algebraic
+connectivity satisfies `2 κ' (1 - cos (π / n)) ≤ a(G)`, with equality for the path `Pₙ`.
+
+Number the vertices so that a vector `u` is nondecreasing along the numbering. Each gap between
+consecutive values of `u` is crossed by at least `κ'` edges, and the square of the difference of
+`u` along an edge is at least the sum of the squares of the gaps it crosses. So the quadratic form
+of the Laplacian of `G` at `u` is at least `κ'` times that of the Laplacian of the path along the
+numbering. For `∑ v, u v = 0` the latter is at least `2 (1 - cos (π / n))` times the squared norm
+of `u`, by the discrete Wirtinger inequality
+(`TauCeti.two_mul_one_sub_cos_mul_sum_sq_le_sum_sq_sub`).
+
+## Main results
+
+* `SimpleGraph.edgeConnectivity_mul_sum_sq_le_dotProduct_mulVec_lapMatrix`: the comparison of the
+  quadratic forms of `G` and of the path along a monotone numbering.
+* `SimpleGraph.two_mul_edgeConnectivity_mul_le_algebraicConnectivity`: Fiedler's lower bound.
+* `SimpleGraph.two_mul_edgeConnectivity_mul_eq_algebraicConnectivity_pathGraph`: equality for the
+  path.
+
+## References
+
+* M. Fiedler, *Algebraic connectivity of graphs*, Czechoslovak Math. J. 23 (1973), 298–305.
+* D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
+  LMS Student Texts 75, Cambridge University Press, 2010, Remarks 7.4.8, p. 199.
+-/
+
+public section
+
+open Finset Matrix Real
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- **Comparison with the path.** If the vertices of `G` are numbered so that `u` is nondecreasing
+along the numbering, then the quadratic form of the Laplacian of `G` at `u` is at least the edge
+connectivity times the sum of the squares of the consecutive differences of `u`. -/
+theorem edgeConnectivity_mul_sum_sq_le_dotProduct_mulVec_lapMatrix {R : Type*} [Ring R]
+    [PartialOrder R] [IsOrderedRing R] {m : ℕ} (σ : Fin (m + 1) ≃ V) {u : V → R}
+    (hu : Monotone (u ∘ σ)) :
+    (G.edgeConnectivity.toNat : R) * ∑ k : Fin m, (u (σ k.succ) - u (σ k.castSucc)) ^ 2 ≤
+      u ⬝ᵥ (G.lapMatrix R *ᵥ u) := by
+  classical
+  let S (k : Fin m) : Finset V := (Iic k.castSucc).map σ.toEmbedding
+  have hS (k : Fin m) (i : Fin (m + 1)) : σ i ∈ S k ↔ i ≤ k.castSucc := by simp [S]
+  have hcut (k : Fin m) :
+      (G.edgeConnectivity.toNat : R) ≤ #{e ∈ G.edgeFinset | e.Crosses (S k : Set V)} := by
+    have hle : G.edgeConnectivity ≤ G.unitCutCapacity (S k) := by
+      refine G.edgeConnectivity_le_unitCutCapacity ⟨σ 0, (hS k 0).2 (Fin.zero_le _)⟩ fun h ↦ ?_
+      have hlast : σ k.succ ∈ S k := mem_coe.1 (h ▸ Set.mem_univ _)
+      exact (Fin.castSucc_lt_succ).not_ge ((hS k _).1 hlast)
+    rw [unitCutCapacity_eq_ncard] at hle
+    have hset : G.edgeSet ∩ {e | e.Crosses (S k : Set V)} =
+        ({e ∈ G.edgeFinset | e.Crosses (S k : Set V)} : Finset (Sym2 V)) := by
+      ext e; simp
+    rw [hset, Set.ncard_coe_finset] at hle
+    exact Nat.mono_cast (ENat.toNat_le_of_le_natCast hle)
+  calc
+    _ ≤ ∑ k : Fin m, ∑ e ∈ G.edgeFinset,
+        if e.Crosses (S k : Set V) then (u (σ k.succ) - u (σ k.castSucc)) ^ 2 else 0 := by
+      rw [mul_sum]
+      refine sum_le_sum fun k _ ↦ ?_
+      rw [← sum_filter, sum_const, nsmul_eq_mul]
+      exact mul_le_mul_of_nonneg_right (hcut k)
+        (pow_nonneg (sub_nonneg.2 (hu k.castSucc_le_succ)) 2)
+    _ ≤ u ⬝ᵥ (G.lapMatrix R *ᵥ u) := by
+      rw [sum_comm, dotProduct_mulVec_lapMatrix_self]
+      refine sum_le_sum fun e _ ↦ ?_
+      obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ := (Sym2.sortEquiv.symm.trans (Sym2.equivCongr σ)).surjective e
+      rw [Equiv.trans_apply, Sym2.equivCongr_apply, Sym2.sortEquiv_symm_apply, Sym2.map_mk,
+        Sym2.lift_mk]
+      have hgap := hu.sum_sq_succ_sub_castSucc_le i j
+      simp only [Function.comp_apply] at hgap
+      refine le_trans ?_ hgap
+      rw [sum_filter]
+      refine sum_le_sum fun k _ ↦ ?_
+      have hiff : s(σ i, σ j).Crosses (S k : Set V) ↔ i ≤ k.castSucc ∧ k.succ ≤ j := by
+        simp only [Sym2.crosses_mk_iff, mem_coe, hS, Fin.le_def, Fin.val_castSucc, Fin.val_succ]
+        have : i.val ≤ j.val := Fin.le_def.1 hij
+        omega
+      simp only [hiff, le_refl]
+
+/-- **Fiedler's lower bound.** A graph on `n` vertices with edge connectivity `κ'` has algebraic
+connectivity at least `2 κ' (1 - cos (π / n))`. For `n ≤ 1` both sides are `0`. -/
+theorem two_mul_edgeConnectivity_mul_le_algebraicConnectivity :
+    2 * G.edgeConnectivity.toNat * (1 - cos (π / Fintype.card V)) ≤ G.algebraicConnectivity := by
+  rcases lt_or_ge (Fintype.card V) 2 with hn | hn
+  · have := Fintype.card_le_one_iff_subsingleton.1 (Nat.le_of_lt_succ hn)
+    simp [G.algebraicConnectivity_of_lt_two hn]
+  obtain ⟨x, hx0, hx, hle⟩ := G.exists_dotProduct_mulVec_le_algebraicConnectivity_mul hn
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card V = m + 1 := ⟨Fintype.card V - 1, by omega⟩
+  have h := Fintype.exists_equiv_fin_monotone_comp_symm x
+  rw [hm] at h
+  obtain ⟨e, hσ⟩ := h
+  let σ := e.symm
+  have hsum : ∑ k, (x ∘ σ) k = 0 := (Equiv.sum_comp σ x).trans hx
+  have hW := TauCeti.two_mul_one_sub_cos_mul_sum_sq_le_sum_sq_sub hsum
+  rw [← dotProduct_self_eq_sum_sq, comp_equiv_dotProduct_comp_equiv] at hW
+  refine le_of_mul_le_mul_right ?_ (dotProduct_self_pos_iff.mpr hx0)
+  calc
+    _ = G.edgeConnectivity.toNat * (2 * (1 - cos (π / (m + 1))) * (x ⬝ᵥ x)) := by
+      rw [hm]; push_cast; ring
+    _ ≤ G.edgeConnectivity.toNat * ∑ k : Fin m, (x (σ k.succ) - x (σ k.castSucc)) ^ 2 := by
+      gcongr
+      exact hW
+    _ ≤ x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) :=
+      G.edgeConnectivity_mul_sum_sq_le_dotProduct_mulVec_lapMatrix σ hσ
+    _ ≤ G.algebraicConnectivity * (x ⬝ᵥ x) := hle
+
+/-- **Equality in Fiedler's lower bound for the path.** For `n ≥ 2` the edge connectivity of `Pₙ`
+is `1`, so this says that its algebraic connectivity is `2 (1 - cos (π / n))`; for `n ≤ 1` both
+sides are `0`. -/
+theorem two_mul_edgeConnectivity_mul_eq_algebraicConnectivity_pathGraph (n : ℕ) :
+    2 * (pathGraph n).edgeConnectivity.toNat * (1 - cos (π / n)) =
+      (pathGraph n).algebraicConnectivity := by
+  refine le_antisymm (by simpa using
+    (pathGraph n).two_mul_edgeConnectivity_mul_le_algebraicConnectivity) ?_
+  rcases lt_or_ge n 2 with hn | hn
+  · have : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.2 (by omega)
+    simp [(pathGraph n).algebraicConnectivity_of_lt_two (by simpa using hn)]
+  have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
+  have hone : 1 ≤ (pathGraph n).edgeConnectivity.toNat := by
+    rw [← ENat.toNat_one]
+    refine ENat.toNat_le_toNat ?_ (by
+      rwa [ne_eq, edgeConnectivity_eq_top_iff, not_subsingleton_iff_nontrivial])
+    exact isEdgeConnected_iff_le_edgeConnectivity.1 (isEdgeConnected_one.2
+      (preconnected_pathGraph n))
+  have hcos := cos_le_one (π / n)
+  have : (1 : ℝ) ≤ (pathGraph n).edgeConnectivity.toNat := by exact_mod_cast hone
+  rw [algebraicConnectivity_pathGraph hn]
+  nlinarith
+
+end SimpleGraph
