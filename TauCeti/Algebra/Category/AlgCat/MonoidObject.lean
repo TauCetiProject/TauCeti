@@ -60,56 +60,50 @@ private theorem extendScalarsAlgebraMapIso_inv_one (S : Type u) [CommRing S] [Al
       (extendScalars.{u, u, u} (algebraMap R S)).map η[(inverse.obj (AlgCat.of R A)).X]
         (Functor.LaxMonoidal.ε (extendScalars.{u, u, u} (algebraMap R S)) (1 : S)) := by
   let A₀ := (inverse.obj (AlgCat.of R A)).X
-  rw [map_one, Algebra.TensorProduct.one_def, extendScalars_ε_apply]
-  refine (extendScalarsAlgebraMapIso_inv_tmul A₀ 1 (1 : A)).trans (Eq.trans ?_
-    (ExtendScalars.map_tmul (algebraMap R S) η[A₀] 1 (1 : R)).symm)
-  exact congrArg (fun a : A₀ ↦ (1 : S) ⊗ₜ[R, algebraMap R S] a)
-    ((one_inverse_apply R A 1).trans (map_one (algebraMap R A))).symm
+  let G := extendScalars.{u, u, u} (algebraMap R S)
+  -- The carriers of `G.obj M` and of `A₀` agree with `S ⊗[R] M` and `A` only after unfolding, which
+  -- blocks `rw` with the lemmas on `G`. So the comparison and the pure tensors are named with the
+  -- types used here.
+  let i (x : S ⊗[R] A) : G.obj A₀ := (extendScalarsAlgebraMapIso (S := S) A₀).inv x
+  let T (M : ModuleCat.{u} R) (s : S) (m : M) : G.obj M := s ⊗ₜ[R, algebraMap R S] m
+  have hi (s : S) (a : A) : i (s ⊗ₜ[R] a) = T A₀ s a := extendScalarsAlgebraMapIso_inv_tmul A₀ s a
+  have hε (s : S) : Functor.LaxMonoidal.ε G s = T (𝟙_ _) s (1 : R) :=
+    extendScalars_ε_apply (algebraMap R S) s
+  have hη (s : S) (r : R) : G.map η[A₀] (T (𝟙_ _) s r) = T A₀ s (η[A₀] r) :=
+    ExtendScalars.map_tmul (algebraMap R S) η[A₀] s r
+  change i (algebraMap S (S ⊗[R] A) 1) = G.map η[A₀] (Functor.LaxMonoidal.ε G (1 : S))
+  rw [map_one, Algebra.TensorProduct.one_def, hi, hε, hη, one_inverse_apply, map_one]
 
-/-- The comparison of `S ⊗[R] A` with the extension of scalars of `A` takes products to the
+/-- The comparison of `S ⊗[R] A` with the extension of scalars of `A` is compatible with the
 multiplication of the image of the monoid object of `A` under extension of scalars. -/
-private theorem extendScalarsAlgebraMapIso_inv_mul (S : Type u) [CommRing S] [Algebra R S]
-    (x y : S ⊗[R] A) :
+private theorem mul_comp_extendScalarsAlgebraMapIso_inv (S : Type u) [CommRing S] [Algebra R S] :
     letI A₀ := (inverse.obj (AlgCat.of R A)).X
     letI G := extendScalars.{u, u, u} (algebraMap R S)
     letI e := (extendScalarsAlgebraMapIso (S := S) A₀).symm
-    e.hom (x * y) = G.map μ[A₀] (Functor.LaxMonoidal.μ G A₀ A₀
-      (TensorProduct.tmul S (M := G.obj A₀) (N := G.obj A₀) (e.hom x) (e.hom y))) := by
+    μ[(inverse.obj (AlgCat.of S (S ⊗[R] A))).X] ≫ e.hom =
+      (e.hom ⊗ₘ e.hom) ≫ Functor.LaxMonoidal.μ G A₀ A₀ ≫ G.map μ[A₀] := by
   let A₀ := (inverse.obj (AlgCat.of R A)).X
   let G := extendScalars.{u, u, u} (algebraMap R S)
-  let e := (extendScalarsAlgebraMapIso (S := S) A₀).symm
-  let φ (u v : G.obj A₀) : G.obj A₀ := G.map μ[A₀] (Functor.LaxMonoidal.μ G A₀ A₀
-    (TensorProduct.tmul S (M := G.obj A₀) (N := G.obj A₀) u v))
-  -- This only folds the local definitions `A₀`, `G`, `e` and `φ`.
-  change e.hom (x * y) = φ (e.hom x) (e.hom y)
-  have he (u v : S ⊗[R] A) : e.hom (u + v) = e.hom u + e.hom v := map_add e.hom.hom u v
-  have hφ₁ (u v w : G.obj A₀) : φ (u + v) w = φ u w + φ v w :=
-    (congrArg (Functor.LaxMonoidal.μ G A₀ A₀ ≫ G.map μ[A₀]).hom
-      (TensorProduct.add_tmul u v w)).trans (map_add _ _ _)
-  have hφ₂ (u v w : G.obj A₀) : φ u (v + w) = φ u v + φ u w :=
-    (congrArg (Functor.LaxMonoidal.μ G A₀ A₀ ≫ G.map μ[A₀]).hom
-      (TensorProduct.tmul_add u v w)).trans (map_add _ _ _)
-  induction x with
-  | tmul s a =>
-    induction y with
-    | tmul t b =>
-      have h₁ := extendScalarsAlgebraMapIso_inv_tmul A₀ s a
-      have h₂ := extendScalarsAlgebraMapIso_inv_tmul A₀ t b
-      have h₃ := extendScalarsAlgebraMapIso_inv_tmul A₀ (s * t) (a * b)
-      rw [Algebra.TensorProduct.tmul_mul_tmul]
-      refine h₃.trans ?_
-      refine Eq.trans ?_ (congrArg (fun z ↦ G.map μ[A₀] z)
-        ((congrArg₂ (fun u v ↦ Functor.LaxMonoidal.μ G A₀ A₀
-          (TensorProduct.tmul S (M := G.obj A₀) (N := G.obj A₀) u v)) h₁ h₂).trans
-            (extendScalars_μ_tmul (algebraMap R S) A₀ A₀ s t a b))).symm
-      exact ((ExtendScalars.map_tmul (algebraMap R S) μ[A₀] (s * t) (a ⊗ₜ[R] b)).trans
-        (congrArg (fun c : A₀ ↦ (s * t) ⊗ₜ[R, algebraMap R S] c) (mul_inverse_tmul R A a b))).symm
-    | add y z hy hz =>
-      rw [mul_add, he, he, hφ₂]
-      exact congrArg₂ _ hy hz
-  | add x z hx hz =>
-    rw [add_mul, he, he, hφ₁]
-    exact congrArg₂ _ hx hz
+  -- As in `extendScalarsAlgebraMapIso_inv_one`, the maps and pure tensors are named with the types
+  -- used here, since `rw` does not see through the carriers of `G.obj M` and `A₀`.
+  let i (x : S ⊗[R] A) : G.obj A₀ := (extendScalarsAlgebraMapIso (S := S) A₀).inv x
+  let m (u v : G.obj A₀) : G.obj (A₀ ⊗ A₀) := Functor.LaxMonoidal.μ G A₀ A₀
+    (TensorProduct.tmul S (M := G.obj A₀) (N := G.obj A₀) u v)
+  let T (M : ModuleCat.{u} R) (s : S) (m : M) : G.obj M := s ⊗ₜ[R, algebraMap R S] m
+  have hi (s : S) (a : A) : i (s ⊗ₜ[R] a) = T A₀ s a := extendScalarsAlgebraMapIso_inv_tmul A₀ s a
+  have hm (s t : S) (a b : A) : m (T A₀ s a) (T A₀ t b) = T (A₀ ⊗ A₀) (s * t) (a ⊗ₜ[R] b) :=
+    extendScalars_μ_tmul (algebraMap R S) A₀ A₀ s t a b
+  have hμ (s : S) (c : ↑(A₀ ⊗ A₀)) : G.map μ[A₀] (T (A₀ ⊗ A₀) s c) = T A₀ s (μ[A₀] c) :=
+    ExtendScalars.map_tmul (algebraMap R S) μ[A₀] s c
+  -- The extensionality lemma for `S ⊗[R] A` needs the target as an `R`-module.
+  let _ : Module R (G.obj A₀) := Module.compHom _ (algebraMap R S)
+  have _ : IsScalarTower R S (G.obj A₀) := .of_algebraMap_smul fun _ _ ↦ rfl
+  refine ModuleCat.hom_ext (TensorProduct.ext (TensorProduct.AlgebraTensorModule.ext
+    fun s (a : A) ↦ TensorProduct.AlgebraTensorModule.ext fun t (b : A) ↦ ?_))
+  -- Evaluate both composites on `(s ⊗ₜ a) ⊗ₜ (t ⊗ₜ b)`.
+  change i ((s ⊗ₜ[R] a) * (t ⊗ₜ[R] b)) =
+    G.map μ[A₀] (m (i (s ⊗ₜ[R] a)) (i (t ⊗ₜ[R] b)))
+  rw [Algebra.TensorProduct.tmul_mul_tmul, hi, hi, hi, hm, hμ, mul_inverse_tmul]
 
 /-- Extension of scalars takes the monoid object of an `R`-algebra `A` to the monoid object of the
 `S`-algebra `S ⊗[R] A`. -/
@@ -121,7 +115,7 @@ def extendScalarsMapMonIso (S : Type u) [CommRing S] [Algebra R S] :
   Iso.symm <| Mon.mkIso
     (extendScalarsAlgebraMapIso (S := S) (inverse.obj (AlgCat.of R A)).X).symm
     (ModuleCat.hom_ext (LinearMap.ext_ring (extendScalarsAlgebraMapIso_inv_one R A S)))
-    (ModuleCat.MonoidalCategory.tensor_ext (extendScalarsAlgebraMapIso_inv_mul R A S))
+    (mul_comp_extendScalarsAlgebraMapIso_inv R A S)
 
 /-- On underlying modules `extendScalarsMapMonIso` is `ModuleCat.extendScalarsAlgebraMapIso`, which
 sends `s ⊗ a` to `s ⊗ a`. -/

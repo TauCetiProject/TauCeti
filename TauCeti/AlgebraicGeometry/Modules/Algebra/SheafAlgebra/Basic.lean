@@ -229,31 +229,29 @@ def pullbackCompιIso (f : Y ⟶ X) :
     pullback f ⋙ ObjectProperty.ι _ ≅ ObjectProperty.ι _ ⋙ (Scheme.Modules.pullback f).mapMon :=
   NatIso.ofComponents
     (fun A ↦ Mon.mkIso (eqToIso (C := Y.Modules) (pullback_obj_X f A))
+      -- The carriers in the three goals are those of the values of the two composite functors. They
+      -- are the carriers in `pullback_obj_X f A` only after unfolding, so `rw` fails with
+      -- `eqToIso.hom` and with `Functor.obj.η_def` and `Functor.obj.μ_def`. So `change` restates
+      -- each goal first, with the unit `ε ≫ F.map η` and the multiplication `μ ≫ F.map μ` by which
+      -- `F.mapMon` is defined.
       (by
-        refine (congrArg (· ≫ eqToHom (C := Y.Modules) (pullback_obj_X f A))
-          (pullback_obj_one f A)).trans ?_
-        -- The unit of the image under `mapMon` is `ε ≫ F.map η` by definition.
-        refine Eq.trans ?_ (congrArg (· ≫ (Scheme.Modules.pullback f).map η[A.obj.X])
-          (Scheme.Modules.pullback_ε f).symm)
+        change η[((pullback f).obj A).obj.X] ≫ eqToHom (C := Y.Modules) (pullback_obj_X f A) =
+          Functor.LaxMonoidal.ε (Scheme.Modules.pullback f) ≫
+            (Scheme.Modules.pullback f).map η[A.obj.X]
+        rw [pullback_obj_one, Scheme.Modules.pullback_ε]
         simp)
       (by
-        refine (congrArg (· ≫ eqToHom (C := Y.Modules) (pullback_obj_X f A))
-          (pullback_obj_mul f A)).trans ?_
-        -- The multiplication of the image under `mapMon` is `μ ≫ F.map μ` by definition.
-        refine Eq.trans ?_ (congrArg
-          ((eqToHom (pullback_obj_X f A) ⊗ₘ eqToHom (pullback_obj_X f A)) ≫ · ≫
-            (Scheme.Modules.pullback f).map μ[A.obj.X])
-          (Functor.Monoidal.inv_δ (Scheme.Modules.pullback f) A.obj.X A.obj.X))
-        simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]))
-    fun {A B} g ↦ Mon.Hom.ext <|
-      (congrArg (· ≫ eqToHom (C := Y.Modules) (pullback_obj_X f B))
-        (pullback_map_hom_hom f g)).trans
-        (by
-          simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id,
-            Functor.comp_map, ObjectProperty.ι_map, Functor.mapMon_map_hom, Mon.comp_hom',
-            Mon.mkIso'_hom_hom]
-          exact congrArg (· ≫ (Scheme.Modules.pullback f).map g.hom.hom)
-            (eqToIso.hom (C := Y.Modules) (pullback_obj_X f A)).symm)
+        change μ[((pullback f).obj A).obj.X] ≫ eqToHom (C := Y.Modules) (pullback_obj_X f A) =
+          (eqToHom (pullback_obj_X f A) ⊗ₘ eqToHom (pullback_obj_X f A)) ≫
+            Functor.LaxMonoidal.μ (Scheme.Modules.pullback f) A.obj.X A.obj.X ≫
+              (Scheme.Modules.pullback f).map μ[A.obj.X]
+        rw [pullback_obj_mul, Functor.Monoidal.inv_δ]
+        simp))
+    fun {A B} g ↦ Mon.Hom.ext <| by
+      change ((pullback f).map g).hom.hom ≫ eqToHom (C := Y.Modules) (pullback_obj_X f B) =
+        eqToHom (C := Y.Modules) (pullback_obj_X f A) ≫ (Scheme.Modules.pullback f).map g.hom.hom
+      rw [pullback_map_hom_hom]
+      simp
 
 @[simp]
 theorem pullbackCompιIso_hom_app_hom (f : Y ⟶ X) (A : SheafAlgebra X) :
