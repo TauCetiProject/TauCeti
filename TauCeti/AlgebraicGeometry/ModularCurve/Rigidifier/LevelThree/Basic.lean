@@ -53,6 +53,9 @@ representable, affine, rigid moduli problem is representable (KM 4.7.0).
 
 * `TauCeti.AlgebraicGeometry.EllObj.existsUnique_hom_universalLevelThree`: the universal property
   of the universal level-three normal form in `Ell/B`.
+* `TauCeti.AlgebraicGeometry.EllObj.smoothOfRelativeDimension_universalLevelThree_structureMap`:
+  the base of the universal level-three normal form over `B` is smooth of relative dimension one
+  over `B`.
 * `ModuliProblem.naiveLevelEquiv_gammaNaiveThreeRepresentableBy_homEquiv_fst` and
   `ModuliProblem.naiveLevelEquiv_gammaNaiveThreeRepresentableBy_homEquiv_snd`: the naive
   `[Γ(3)]`-structure attached to an arrow `k` is the pullback of the universal basis along `k`.
@@ -130,6 +133,12 @@ projection, as an object of `Ell/B` through the first projection. Its basis of t
 `prodCurvePoint B firstPointHom`, `prodCurvePoint B secondPointHom`. -/
 noncomputable abbrev universalLevelThree : EllObj B :=
   prodCurve B curveGeom.{u}
+
+/-- The universal full level-three parameter is smooth of relative dimension one over the
+base. -/
+instance smoothOfRelativeDimension_universalLevelThree_structureMap :
+    SmoothOfRelativeDimension 1 (EllObj.universalLevelThree B).structureMap :=
+  MorphismProperty.of_isPullback (IsPullback.of_hasBinaryProduct' _ _).flip inferInstance
 
 variable {B} {X : EllObj B}
 
