@@ -29,8 +29,8 @@ the divided powers of an element `y`, it contains those of its Weyl transform.
 
 ## Main results
 
-* `UniversalEnvelopingAlgebra.exists_map_expAd_apply_eq_sum`: the formula above.
-* `UniversalEnvelopingAlgebra.map_expAd_mem`: `exp (ad x)` maps `S` into itself.
+* `TauCeti.UniversalEnvelopingAlgebra.exists_map_expAd_apply_eq_sum`: the formula above.
+* `TauCeti.UniversalEnvelopingAlgebra.map_expAd_mem`: `exp (ad x)` maps `S` into itself.
 * `IsSl2Triple.map_weylAut_mem`: the Weyl automorphism maps `S` into itself.
 * `IsSl2Triple.dividedPower_ι_weylAut_mem`: `S` contains the divided powers
   of the Weyl transform of `y` when it contains those of `y`.
@@ -44,9 +44,9 @@ the divided powers of an element `y`, it contains those of its Weyl transform.
 
 public section
 
-open LieAlgebra Finset Module.End TauCeti TauCeti.Associative TauCeti.UniversalEnvelopingAlgebra
+open LieAlgebra Finset Module.End TauCeti.Associative
 
-namespace UniversalEnvelopingAlgebra
+namespace TauCeti.UniversalEnvelopingAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -107,4 +107,4 @@ theorem _root_.IsSl2Triple.dividedPower_ι_weylAut_mem {S : Subring U}
   have := t.map_weylAut_mem he hf hSe hSf hy
   rwa [map_dividedPower, map_ι] at this
 
-end UniversalEnvelopingAlgebra
+end TauCeti.UniversalEnvelopingAlgebra
