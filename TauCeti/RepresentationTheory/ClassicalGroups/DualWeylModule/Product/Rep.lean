@@ -33,6 +33,8 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
 * `TauCeti.DualWeylModule.prodSchurRep`: the product-group representation
   `g ↦ (∏ τ, det (g τ) ^ e τ) • prodSchurMatrix μ g` as a group homomorphism
   `(∀ τ, GL (Fin (N τ)) R) →* GL (∀ τ, BoundedSSYT (N τ) (μ τ)) R`.
+* `TauCeti.DualWeylModule.combineCoordEquiv`: the coordinates of a family of diagrams that is `ν`
+  on the indices with `P` and `μ` elsewhere are pairs of coordinates of `ν` and of `μ`.
 
 ## Main results
 
@@ -412,6 +414,73 @@ theorem continuous_prodSchurRep [DecidableEq Φ] (μ : Φ → YoungDiagram) (e :
   exact (continuous_coe_prodSchurRep μ e).comp continuous_inv
 
 end CommRing
+
+section Combine
+
+variable {Φ : Type*} (P : Φ → Prop) [DecidablePred P]
+
+/-- The coordinates of the combined diagrams, equal to `ν` at the indices with `P` and to `μ` at the
+others, are pairs of coordinates of `ν` and of `μ`. -/
+def combineCoordEquiv (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
+    (∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) ≃
+      (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) :=
+  (Equiv.piEquivPiSubtypeProd P _).trans <| Equiv.prodCongr
+    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
+    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
+
+variable {P}
+
+/-- The coordinate equivalence first splits the indices and then casts the tableaux. -/
+theorem combineCoordEquiv_coe (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Φ → YoungDiagram) :
+    ⇑(combineCoordEquiv P n ν μ) = Prod.map
+      (Equiv.piCongrRight fun τ ↦
+        Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
+      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
+        ∘ Equiv.piEquivPiSubtypeProd P _ := by
+  rw [combineCoordEquiv]
+  rfl
+
+/-- The first factor reads the coordinate at an index satisfying `P`. -/
+@[simp]
+theorem combineCoordEquiv_apply_pos {n : ℕ} {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // P τ}) :
+    (combineCoordEquiv P n ν μ x).1 τ =
+      Equiv.cast (congrArg (BoundedSSYT n) (Subtype.val_injective.extend_apply ν μ τ)) (x τ) := by
+  rw [combineCoordEquiv_coe]
+  rfl
+
+/-- The second factor reads the coordinate at an index outside `P`. -/
+@[simp]
+theorem combineCoordEquiv_apply_neg {n : ℕ} {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // ¬P τ}) :
+    (combineCoordEquiv P n ν μ x).2 τ =
+      Equiv.cast (congrArg (BoundedSSYT n) (Function.extend_val_apply' τ.property)) (x τ) := by
+  rw [combineCoordEquiv_coe]
+  rfl
+
+/-- The inverse reads the first factor at an index satisfying `P`. -/
+@[simp]
+theorem combineCoordEquiv_symm_apply_pos {n : ℕ}
+    {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (y : (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)))
+    (τ : {τ // P τ}) : (combineCoordEquiv P n ν μ).symm y τ =
+      (Equiv.cast (congrArg (BoundedSSYT n)
+        (Subtype.val_injective.extend_apply ν μ τ))).symm (y.1 τ) := by
+  apply (Equiv.cast (congrArg (BoundedSSYT n) (Subtype.val_injective.extend_apply ν μ τ))).injective
+  rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_pos, Equiv.apply_symm_apply]
+
+/-- The inverse reads the second factor at an index outside `P`. -/
+@[simp]
+theorem combineCoordEquiv_symm_apply_neg {n : ℕ}
+    {ν : {τ // P τ} → YoungDiagram} {μ : Φ → YoungDiagram}
+    (y : (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)))
+    (τ : {τ // ¬P τ}) : (combineCoordEquiv P n ν μ).symm y τ =
+      (Equiv.cast (congrArg (BoundedSSYT n)
+        (Function.extend_val_apply' τ.property))).symm (y.2 τ) := by
+  apply (Equiv.cast (congrArg (BoundedSSYT n) (Function.extend_val_apply' τ.property))).injective
+  rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_neg, Equiv.apply_symm_apply]
+
+end Combine
 
 end DualWeylModule
 

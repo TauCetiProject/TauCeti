@@ -207,76 +207,7 @@ section
 open Matrix NumberField TauCeti.DualWeylModule TauCeti.finiteAdelicUnitaryGroup
 open scoped Kronecker
 
-namespace TauCeti
-
-section Combine
-
-variable {Ψ : Type*} (P : Ψ → Prop) [DecidablePred P]
-
-/-- The coordinates of the combined diagrams, equal to `ν` at the indices with `P` and to `μ` at the
-others, are pairs of coordinates of `ν` and of `μ`. -/
-def combineCoordEquiv (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Ψ → YoungDiagram) :
-    (∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) ≃
-      (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) :=
-  (Equiv.piEquivPiSubtypeProd P _).trans <| Equiv.prodCongr
-    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
-    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
-
-variable {P}
-
-/-- The coordinate equivalence first splits the places and then casts the tableaux. -/
-theorem combineCoordEquiv_coe (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Ψ → YoungDiagram) :
-    ⇑(combineCoordEquiv P n ν μ) = Prod.map
-      (Equiv.piCongrRight fun τ ↦
-        Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
-      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
-        ∘ Equiv.piEquivPiSubtypeProd P _ := by
-  rw [combineCoordEquiv]
-  rfl
-
-/-- The first factor reads the coordinate at a place satisfying `P`. -/
-@[simp]
-theorem combineCoordEquiv_apply_pos {n : ℕ} {ν : {τ // P τ} → YoungDiagram} {μ : Ψ → YoungDiagram}
-    (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // P τ}) :
-    (combineCoordEquiv P n ν μ x).1 τ =
-      Equiv.cast (congrArg (BoundedSSYT n) (Subtype.val_injective.extend_apply ν μ τ)) (x τ) := by
-  rw [combineCoordEquiv_coe]
-  rfl
-
-/-- The second factor reads the coordinate at a place outside `P`. -/
-@[simp]
-theorem combineCoordEquiv_apply_neg {n : ℕ} {ν : {τ // P τ} → YoungDiagram} {μ : Ψ → YoungDiagram}
-    (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // ¬P τ}) :
-    (combineCoordEquiv P n ν μ x).2 τ =
-      Equiv.cast (congrArg (BoundedSSYT n) (Function.extend_val_apply' τ.property)) (x τ) := by
-  rw [combineCoordEquiv_coe]
-  rfl
-
-/-- The inverse reads the first factor at a place satisfying `P`. -/
-@[simp]
-theorem combineCoordEquiv_symm_apply_pos {n : ℕ}
-    {ν : {τ // P τ} → YoungDiagram} {μ : Ψ → YoungDiagram}
-    (y : (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)))
-    (τ : {τ // P τ}) : (combineCoordEquiv P n ν μ).symm y τ =
-      (Equiv.cast (congrArg (BoundedSSYT n)
-        (Subtype.val_injective.extend_apply ν μ τ))).symm (y.1 τ) := by
-  apply (Equiv.cast (congrArg (BoundedSSYT n) (Subtype.val_injective.extend_apply ν μ τ))).injective
-  rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_pos, Equiv.apply_symm_apply]
-
-/-- The inverse reads the second factor at a place outside `P`. -/
-@[simp]
-theorem combineCoordEquiv_symm_apply_neg {n : ℕ}
-    {ν : {τ // P τ} → YoungDiagram} {μ : Ψ → YoungDiagram}
-    (y : (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)))
-    (τ : {τ // ¬P τ}) : (combineCoordEquiv P n ν μ).symm y τ =
-      (Equiv.cast (congrArg (BoundedSSYT n)
-        (Function.extend_val_apply' τ.property))).symm (y.2 τ) := by
-  apply (Equiv.cast (congrArg (BoundedSSYT n) (Function.extend_val_apply' τ.property))).injective
-  rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_neg, Equiv.apply_symm_apply]
-
-end Combine
-
-namespace CMType
+namespace TauCeti.CMType
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
   (Φ : CMType E) {n : ℕ} {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime]
@@ -305,9 +236,7 @@ theorem coe_padicWeightRep_extend (ν : {τ // P τ} → YoungDiagram)
   rw [padicWeightRepOn_apply, padicWeightRepOn_apply, h₁, h₂, kroneckerMap_submatrix_submatrix,
     submatrix_submatrix, padicWeightRepOn_apply, padicWeightRepOn_apply, combineCoordEquiv_coe]
 
-end CMType
-
-end TauCeti
+end TauCeti.CMType
 
 end
 
