@@ -31,7 +31,9 @@ target of any chart-local morphism of adic spaces with a complete Hausdorff affi
   Hausdorff.
 * `TauCeti.AdicSpace.exists_complete_openImmersion_chart_of_chartLocally` and
   `TauCeti.PreAdicSpace.chartLocally_of_forall_openImmersion_sq`: chart-local morphisms are
-  described by squares of complete affinoid open immersions.
+  described by squares of complete affinoid open immersions, whose images are charts in the sense
+  of `chartLocally`
+  (`TauCeti.PreAdicSpace.CompleteAffinoidOpen.exists_ofRestrict_comp_eq_of_pairComap_comp_hom`).
 * `TauCeti.AdicSpace.exists_openImmersion_over_rationalLocalization_of_chartLocally` and
   `TauCeti.AdicSpace.chartLocally_comp`: when `Q` is stable under composition, holds for rational
   localisations and cancels on the right, chart-locally `Q` morphisms of adic spaces admit charts
@@ -270,6 +272,34 @@ open Huber ValuationSpectrum
 
 universe u
 
+/-- **Restriction charts of an open-immersion square**: if `f : X ⟶ Y` is induced by a morphism of
+Huber pairs `φ : CY.pair → CX.pair` over complete affinoid open immersions `CX` and `CY`, then on
+the opens `U` and `V` that are their images, `f` restricted to `X|_U ⟶ Y|_V` is the morphism
+`Spa(φ)`, for isomorphisms `X|_U ≅ Spa(CX.pair)` and `Y|_V ≅ Spa(CY.pair)`. This is the shape of
+the charts of `TauCeti.PreAdicSpace.chartLocally`. -/
+theorem CompleteAffinoidOpen.exists_ofRestrict_comp_eq_of_pairComap_comp_hom
+    {X Y : PreAdicSpace.{u}} {f : X ⟶ Y} (CY : CompleteAffinoidOpen Y)
+    (CX : CompleteAffinoidOpen X) (φ : Pair.Hom CY.pair CX.pair)
+    (hsq : CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f) {U : Opens X}
+    (hU : (U : Set X) = Set.range CX.hom.base) {V : Opens Y}
+    (hV : (V : Set Y) = Set.range CY.hom.base) :
+    ∃ (eU : X.restrict U.isOpenEmbedding ≅ CX.space) (eV : Y.restrict V.isOpenEmbedding ≅ CY.space),
+      X.ofRestrict U.isOpenEmbedding ≫ f =
+        eU.hom ≫ presentationLimitPreAdicSpaceComap φ.toRingHom φ.continuous_toRingHom
+          φ.map_mem_plus CY.pair.isRingOfIntegralElements.isPowerBounded_of_mem
+          CX.pair.isRingOfIntegralElements.isPowerBounded_of_mem CY.le_plus CX.le_plus
+          CX.isSheaf ≫ eV.inv ≫ Y.ofRestrict V.isOpenEmbedding := by
+  let eU := IsOpenImmersion.isoOfRangeEq (X.ofRestrict U.isOpenEmbedding) CX.hom
+    ((Opens.set_range_inclusion' U).trans hU)
+  let eV := IsOpenImmersion.isoOfRangeEq (Y.ofRestrict V.isOpenEmbedding) CY.hom
+    ((Opens.set_range_inclusion' V).trans hV)
+  have heU : eU.hom ≫ CX.hom = X.ofRestrict U.isOpenEmbedding :=
+    IsOpenImmersion.isoOfRangeEq_hom_comp ..
+  have heV : eV.inv ≫ Y.ofRestrict V.isOpenEmbedding = CY.hom :=
+    IsOpenImmersion.isoOfRangeEq_inv_comp ..
+  refine ⟨eU, eV, ?_⟩
+  rw [heV, ← presentationLimitPreAdicSpacePairComap_def, hsq, ← Category.assoc, heU]
+
 /-- **Open-immersion chart criterion for `chartLocally`**: a morphism `f : X ⟶ Y` of pre-adic
 spaces is chart-locally `Q` if every point `x` of `X` lies in a complete affinoid open immersion
 `CX` mapped by `f` into a complete affinoid open immersion `CY`, over which `f` is induced by a
@@ -288,21 +318,15 @@ theorem chartLocally_of_forall_openImmersion_sq
   -- the charts are the ranges of the two open immersions
   let U : Opens X := ⟨Set.range CX.hom.base, CX.hom.isOpenEmbedding.isOpen_range⟩
   let V : Opens Y := ⟨Set.range CY.hom.base, CY.hom.isOpenEmbedding.isOpen_range⟩
-  let eU := IsOpenImmersion.isoOfRangeEq (X.ofRestrict U.isOpenEmbedding) CX.hom
-    (Opens.set_range_inclusion' U)
-  let eV := IsOpenImmersion.isoOfRangeEq (Y.ofRestrict V.isOpenEmbedding) CY.hom
-    (Opens.set_range_inclusion' V)
-  refine ⟨U, ⟨b₀, hb₀⟩, V, fun _ ⟨b, hb⟩ ↦
+  obtain ⟨eU, eV, hfac⟩ :=
+    CompleteAffinoidOpen.exists_ofRestrict_comp_eq_of_pairComap_comp_hom CY CX φ hsq
+      (U := U) rfl (V := V) rfl
+  exact ⟨U, ⟨b₀, hb₀⟩, V, fun _ ⟨b, hb⟩ ↦
       hb ▸ ⟨(CY.pairComap CX φ).base b, CY.pairComap_comp_hom_base CX φ hsq b⟩,
     CY.Ring, inferInstance, inferInstance, inferInstance, inferInstance, CY.pair,
     CY.pairOfDefinition, CY.le_plus, CX.Ring, inferInstance, inferInstance, inferInstance,
     inferInstance, inferInstance, inferInstance, inferInstance, CX.pair, CX.pairOfDefinition,
-    CX.le_plus, φ, hφ, CX.isSheaf, eU, eV, ?_⟩
-  have heU : eU.hom ≫ CX.hom = X.ofRestrict U.isOpenEmbedding :=
-    IsOpenImmersion.isoOfRangeEq_hom_comp ..
-  have heV : eV.inv ≫ Y.ofRestrict V.isOpenEmbedding = CY.hom :=
-    IsOpenImmersion.isoOfRangeEq_inv_comp ..
-  rw [heV, ← presentationLimitPreAdicSpacePairComap_def, hsq, ← Category.assoc, heU]
+    CX.le_plus, φ, hφ, CX.isSheaf, eU, eV, hfac⟩
 
 end TauCeti.PreAdicSpace
 
