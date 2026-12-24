@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 public import Mathlib.GroupTheory.DoubleCoset
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.Analysis.Matrix.Hermitian.Congruence
@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MaxCompact
 import TauCeti.NumberTheory.NumberField.Global.Adeles.DyadicCount
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Star.Unitary
 import TauCeti.Topology.Instances.Matrix.Prod

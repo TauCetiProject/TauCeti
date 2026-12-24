@@ -12,6 +12,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.Neat
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Pair
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ModuliPoint.FiniteClasses
+import TauCeti.RepresentationTheory.Coinduced.FiniteLevel
+import TauCeti.RepresentationTheory.Coinduced.Invariants
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 
 /-!
@@ -149,14 +151,11 @@ theorem definiteForms.mem_range_toFun_iff {F : GL n 𝔸ᶠ[E] → W} :
       exact Subtype.property _
     · rw [toFun_apply]
       exact ψ.property g hg
-    · -- `ψ` is invariant under `k`, which acts by right translation
-      have h_inv := (mem_invariants _ _).1 ψ.val.property ⟨k, hk⟩
-      rw [toFun_apply, toFun_apply, ← coe_coind_apply]
-      exact congrArg (fun v : coindV _ ξ ↦ v g) h_inv
+    · rw [toFun_apply, toFun_apply]
+      exact (mem_invariants_coind_comp_subtype_iff ξ).1 ψ.val.property g k hk
   · rintro ⟨h_equiv, h_zero, h_inv⟩
-    refine ⟨⟨⟨⟨F, h_equiv⟩, (mem_invariants _ _).2 fun k ↦ Subtype.ext (funext fun g ↦ ?_)⟩,
-      h_zero⟩, funext fun x ↦ toFun_apply _ x⟩
-    exact (coe_coind_apply ..).trans (h_inv g k k.property)
+    exact ⟨⟨⟨⟨F, h_equiv⟩, (mem_invariants_coind_comp_subtype_iff ξ).2 h_inv⟩, h_zero⟩,
+      funext fun x ↦ toFun_apply _ x⟩
 
 /-- The Hecke ring acts on definite forms by right translation:
 `(f • ψ)(x) = ∑_{g K(𝔑)} f(g) ψ(x g)`. -/

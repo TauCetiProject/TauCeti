@@ -19,9 +19,10 @@ representatives of these double cosets.
 
 Every `g ∉ D` then lies in `e(γ) x_c K` for exactly one pair `(c, γ)`. So the functions `F : G → W`
 that are equivariant for a representation `ρ` of `Γ` on `W`, vanish on `D` and are right
-`K`-invariant form a finite-dimensional space when `W` is finite-dimensional, and by the weighted
-trace formula (`Representation.trace_eq_sum_mul_finsum_mul_trace`), with all weights `1`, the Hecke
-operator of a function `f` has trace `∑_c ∑_γ f(x_c⁻¹ e(γ) x_c) tr ρ(γ)`.
+`K`-invariant form a finite-dimensional space when `W` is finite-dimensional
+(`Representation.isNoetherian_of_finite_image_compl`, in `Coinduced/FiniteLevel.lean`), and by the
+weighted trace formula (`Representation.trace_eq_sum_mul_finsum_mul_trace`), with all weights
+`1`, the Hecke operator of a function `f` has trace `∑_c ∑_γ f(x_c⁻¹ e(γ) x_c) tr ρ(γ)`.
 
 ## Main definitions
 
@@ -33,8 +34,6 @@ operator of a function `f` has trace `∑_c ∑_γ f(x_c⁻¹ e(γ) x_c) tr ρ(�
 * `Representation.ClassOff.out_mk_mem_iff`: for stable `D`, the class of `g` is off `D` exactly when
   `g ∉ D`.
 * `Representation.ClassOff.existsUnique_mem`: every `g ∉ D` lies in one `e(γ) x_c K`.
-* `Representation.isNoetherian_of_finite_image_compl`: the space is noetherian when `W` is, without
-  freeness.
 * `Representation.trace_eq_finsum_classOff`: the trace formula.
 
 ## References
@@ -105,22 +104,6 @@ theorem finite (h : (DoubleCoset.mk e.range K '' Dᶜ).Finite) : Finite (ClassOf
   (h.subset h_sub).to_subtype
 
 end ClassOff
-
-/-- **Noetherian spaces of equivariant functions.** Let `ι : M → (G → W)` be injective with every
-`ι ψ` equivariant along `e`, zero on `D` and right `K`-invariant. If the complement of `D` meets
-finitely many double cosets `e(Γ) g K` and `W` is noetherian, then `M` is noetherian. -/
-theorem isNoetherian_of_finite_image_compl {M : Type*} [CommRing A] [AddCommGroup W] [Module A W]
-    {ρ : Representation A Γ W} [AddCommMonoid M] [Module A M] [IsNoetherian A W]
-    (ι : M →ₗ[A] G → W) (hι_injective : Injective ι)
-    (hι : ∀ ψ : M,
-      ι ψ ∈ coindV e ρ ∧ (∀ g ∈ D, ι ψ g = 0) ∧ ∀ g, ∀ k ∈ K, ι ψ (g * k) = ι ψ g)
-    (h_fin : (DoubleCoset.mk e.range K '' Dᶜ).Finite) : IsNoetherian A M := by
-  have := h_fin.to_subtype
-  -- every `g ∉ D` is `e(γ) x_c k` for the chosen representative `x_c` of its double coset `c`
-  refine isNoetherian_of_forall_notMem_exists_mul_mem ι hι_injective hι
-    (fun c : DoubleCoset.mk e.range K '' Dᶜ ↦ c.val.out) fun g hg ↦ ?_
-  obtain ⟨_, ⟨γ, rfl⟩, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul e.range K g
-  exact ⟨⟨_, g, hg, rfl⟩, γ⁻¹, by simpa [h_out, mul_assoc] using hk⟩
 
 section
 

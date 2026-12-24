@@ -178,17 +178,13 @@ theorem _root_.Matrix.GeneralLinearGroup.exists_map_infiniteAdeleToComplex_eq
     {n : Type*} [Fintype n] [DecidableEq n] (a : InfinitePlace K → GL n ℂ) :
     ∃ g : GL n (InfiniteAdeleRing K),
       ∀ w, (g : Matrix n n (InfiniteAdeleRing K)).map (infiniteAdeleToComplex K w) = a w := by
-  -- the matrix over `K_∞` with component `b w` at `w`
-  let A (b : InfinitePlace K → Matrix n n ℂ) : Matrix n n (InfiniteAdeleRing K) :=
-    of fun i j ↦ (infiniteAdeleHomeomorphPi K).symm fun w ↦ b w i j
-  have hA (b : InfinitePlace K → Matrix n n ℂ) (w : InfinitePlace K) :
-      (A b).map (infiniteAdeleToComplex K w) = b w :=
-    Matrix.map_infiniteAdeleToComplex_of_infiniteAdeleHomeomorphPi_symm b w
-  have hinv (b c : InfinitePlace K → Matrix n n ℂ) (h : ∀ w, b w * c w = 1) : A b * A c = 1 :=
-    Matrix.ext_map_infiniteAdeleToComplex fun w ↦ by
-      rw [Matrix.map_mul, hA, hA, h, Matrix.map_one _ (map_zero _) (map_one _)]
-  exact ⟨⟨A fun w ↦ a w, A fun w ↦ ((a w)⁻¹ : GL n ℂ), hinv _ _ fun w ↦ (a w).mul_inv,
-    hinv _ _ fun w ↦ (a w).inv_mul⟩, fun w ↦ hA _ w⟩
+  refine ⟨(GeneralLinearGroup.piEquiv (n := n) fun w : InfinitePlace K ↦ w.Completion).symm
+    fun w ↦ (GeneralLinearGroup.mapEquiv n (InfinitePlace.Completion.ringEquivComplexOfIsComplex
+      (IsTotallyComplex.isComplex w))).symm (a w), fun w ↦ ?_⟩
+  ext i j
+  rw [Matrix.map_apply, infiniteAdeleToComplex_apply,
+    ← InfinitePlace.Completion.ringEquivComplexOfIsComplex_apply (IsTotallyComplex.isComplex w)]
+  simp [GeneralLinearGroup.piEquiv_symm_apply]
 
 end TotallyComplex
 
