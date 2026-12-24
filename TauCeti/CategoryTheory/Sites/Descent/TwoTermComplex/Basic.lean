@@ -105,6 +105,11 @@ lemma app_right_map_right (φ : K ⟶ K') (f : U ⟶ V) (x : (K.obj U).right) :
     (φ.app V).right.hom ((K.map f).right.hom x) = (K'.map f).right.hom ((φ.app U).right.hom x) :=
   congr($(congrArg Arrow.Hom.right (φ.naturality f)).hom x)
 
+/-- Restricting twice in degree zero is restricting along the composite. -/
+lemma map_left_map_left {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (a : (K.obj X).left) :
+    (K.map g).left.hom ((K.map f).left.hom a) = (K.map (f ≫ g)).left.hom a := by
+  simp
+
 /-- Restricting twice in degree one is restricting along the composite. -/
 lemma map_right_map_right {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (x : (K.obj X).right) :
     (K.map g).right.hom ((K.map f).right.hom x) = (K.map (f ≫ g)).right.hom x := by
