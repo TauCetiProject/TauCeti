@@ -70,7 +70,7 @@ variable {G X : Type*} [Group G] [MulAction G X] {H K : Subgroup G}
 `G`, the orbits of `H.subgroupOf K`, a subgroup of `K`, are the orbits of `H`. -/
 def MulAction.orbitRelQuotientSubgroupOfEquiv (hHK : H ≤ K) :
     MulAction.orbitRel.Quotient (H.subgroupOf K) X ≃ MulAction.orbitRel.Quotient H X :=
-  Quotient.congrRight fun x y ↦ by rw [MulAction.orbitRel_subgroupOf, inf_eq_left.2 hHK]
+  MulAction.orbitRelQuotientCongr (Subgroup.subgroupOfEquivOfLe hHK) (Equiv.refl X) fun _ _ ↦ rfl
 
 /-- `orbitRelQuotientSubgroupOfEquiv` preserves orbit representatives. -/
 @[simp]
@@ -78,7 +78,7 @@ theorem MulAction.orbitRelQuotientSubgroupOfEquiv_mk (hHK : H ≤ K) (x : X) :
     MulAction.orbitRelQuotientSubgroupOfEquiv hHK
         (Quotient.mk'' x : MulAction.orbitRel.Quotient (H.subgroupOf K) X) =
       Quotient.mk'' x :=
-  (rfl)
+  MulAction.orbitRelQuotientCongr_mk _ _ _ x
 
 /-- The inverse of `orbitRelQuotientSubgroupOfEquiv` preserves orbit representatives. -/
 @[simp]
@@ -86,7 +86,7 @@ theorem MulAction.orbitRelQuotientSubgroupOfEquiv_symm_mk (hHK : H ≤ K) (x : X
     (MulAction.orbitRelQuotientSubgroupOfEquiv hHK).symm
         (Quotient.mk'' x : MulAction.orbitRel.Quotient H X) =
       Quotient.mk'' x :=
-  (rfl)
+  MulAction.orbitRelQuotientCongr_symm_mk _ _ _ x
 
 /-- For `H ≤ K`, the projection `X ⧸ H → X ⧸ K` is the projection from the orbit space of
 `H.subgroupOf K`, a subgroup of `K`, after the identification of the two orbit spaces. -/
