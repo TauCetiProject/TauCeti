@@ -79,7 +79,7 @@ variable {k : Type*} [Field k] {J : Type v} [Fintype J] [DecidableEq J] {r : ℕ
 
 /-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, there are homogeneous vectors `V` and linear forms `Ψ`,
 dual to each other, on which `T` acts as the weighted shift. -/
-private theorem exists_cycle [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : k}
+private theorem exists_cycle (hT : T ∈ weightSubmodule k d 1) {c : k}
     (hTr : T ^ r = c • 1) (h : T ^ (r - 1) ≠ 0) :
     ∃ (j : ZMod r) (V : Matrix J (Fin r) k) (Ψ : Matrix (Fin r) J k),
       (∀ z (s : Fin r), d z ≠ j + (s : ℕ) → V z s = 0) ∧
@@ -118,7 +118,7 @@ private theorem exists_cycle [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : 
 
 /-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, then `T` is conjugate, by a matrix of weight zero, to the
 direct sum of the weighted shift of size `r` and of a matrix `S` of weight one. -/
-private theorem exists_split [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : k}
+private theorem exists_split (hT : T ∈ weightSubmodule k d 1) {c : k}
     (hTr : T ^ r = c • 1) (h : T ^ (r - 1) ≠ 0) :
     ∃ (κ : Type v) (_ : Fintype κ) (_ : DecidableEq κ) (j : ZMod r) (d' : κ → ZMod r)
       (S : Matrix κ κ k) (e : Fin r ⊕ κ ≃ J) (P : Matrix J J k),
