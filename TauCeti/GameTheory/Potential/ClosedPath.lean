@@ -55,8 +55,8 @@ def pathCostChange [Zero R] [Add R] [Sub R] (C : N → (∀ i, A i) → R) :
 @[simp] theorem deviateAlong_append (a : ∀ i, A i) (s t : List (Σ i, A i)) :
     deviateAlong a (s ++ t) = deviateAlong (deviateAlong a s) t := List.foldl_append
 /-- The cost change along a joined path is the sum of the cost changes along its two parts. -/
-@[simp] theorem pathCostChange_append [SubNegMonoid R] (C : N → (∀ i, A i) → R) (a : ∀ i, A i)
-    (s t : List (Σ i, A i)) : pathCostChange C a (s ++ t) =
+@[simp] theorem pathCostChange_append [AddMonoid R] [Sub R] (C : N → (∀ i, A i) → R)
+    (a : ∀ i, A i) (s t : List (Σ i, A i)) : pathCostChange C a (s ++ t) =
       pathCostChange C a s + pathCostChange C (deviateAlong a s) t := by
   induction s generalizing a with
   | nil => simp
@@ -76,7 +76,7 @@ theorem deviateAlong_fourCycle (a : ∀ i, A i) {i j : N} (b : A i) (c : A j) :
     deviateAlong a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] = a := by
   rcases eq_or_ne i j with rfl | hij <;> [simp; simp [update_comm hij]]
 /-- The cost change along the four-cycle where `i` deviates to `b`, `j` to `c`, and both return. -/
-theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i) → R) (a : ∀ i, A i)
+theorem pathCostChange_fourCycle [AddGroup R] (C : N → (∀ i, A i) → R) (a : ∀ i, A i)
     {i j : N} (b : A i) (c : A j) :
     pathCostChange C a [⟨i, b⟩, ⟨j, c⟩, ⟨i, a i⟩, ⟨j, a j⟩] =
       (C i (update a i b) - C i a) +
@@ -84,7 +84,7 @@ theorem pathCostChange_fourCycle [AddCommGroup R] (C : N → (∀ i, A i) → R)
         (C i (update a j c) - C i (update (update a i b) j c)) +
         (C j a - C j (update a j c)) := by
   rcases eq_or_ne i j with rfl | hij
-  · simp only [pathCostChange_cons, pathCostChange_nil, update_idem, update_eq_self]; abel
+  · simp [add_assoc]
   have h3 : update (update (update a i b) j c) i (a i) = update a j c := by
     rw [update_comm hij, update_idem, update_eq_self_iff, update_of_ne hij]
   simp [h3, add_assoc]
