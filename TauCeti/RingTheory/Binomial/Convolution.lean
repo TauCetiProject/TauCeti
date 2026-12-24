@@ -14,6 +14,14 @@ Signed and subset-weighted Vandermonde convolutions evaluate the coefficients
 of skew-symmetry and fixed-depth Leibniz expansions.
 
 Popov formalized the source; Leonardo Rastelli supplied its informal mathematics.
+
+## Main results
+
+* `TauCeti.Ring.sum_antidiagonal_neg_one_pow_choose_mul_choose`: signed Vandermonde with a
+  moving upper argument over an antidiagonal.
+* `TauCeti.Ring.sum_range_choose_mul_negOnePow_choose`: the integer signed convolution used by
+  skew-symmetry calculations.
+* `TauCeti.Ring.sum_antidiagonal_choose_mul_choose_mul_choose`: subset-weighted Vandermonde.
 -/
 
 public section
@@ -59,6 +67,29 @@ theorem sum_antidiagonal_neg_one_pow_choose_mul_choose (m k : R) (l : ℕ) :
       rw [hn k l]
       congr 2
       ring
+
+/-- A signed Vandermonde convolution for integer binomial coefficients. -/
+theorem sum_range_choose_mul_negOnePow_choose (d e : ℤ) (m : ℕ) :
+    ∑ k ∈ Finset.range (m + 1), _root_.Ring.choose e k * ((m : ℤ).negOnePow *
+      _root_.Ring.choose ((m : ℤ) - d - e) (m - k) : ℤ) =
+      _root_.Ring.choose (d - 1) m := by
+  have hv := _root_.Ring.add_choose_eq (r := e) (s := (m : ℤ) - d - e) m
+    (Commute.all _ _)
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ _root_.Ring.choose e i *
+    _root_.Ring.choose ((m : ℤ) - d - e) j) m] at hv
+  have hneg := _root_.Ring.choose_neg (d - m) m
+  rw [show -(d - m) = e + ((m : ℤ) - d - e) by ring,
+    show d - m + m - 1 = d - 1 by ring] at hneg
+  rw [Nat.succ_eq_add_one] at hv
+  calc
+    ∑ k ∈ Finset.range (m + 1), _root_.Ring.choose e k * ((m : ℤ).negOnePow *
+        _root_.Ring.choose ((m : ℤ) - d - e) (m - k) : ℤ) =
+        ((m : ℤ).negOnePow : ℤ) * ∑ k ∈ Finset.range (m + 1),
+          _root_.Ring.choose e k * _root_.Ring.choose ((m : ℤ) - d - e) (m - k) := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun k _ ↦ by ring
+    _ = _root_.Ring.choose (d - 1) m := by
+      rw [← hv, hneg, Units.smul_def, smul_eq_mul, ← mul_assoc, Int.units_coe_mul_self, one_mul]
 
 /-- Vandermonde convolution weighted by the binomial coefficient of a subset. -/
 theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht : t ≤ s) :
