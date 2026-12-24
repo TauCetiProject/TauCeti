@@ -253,7 +253,8 @@ theorem deRhamCohomologyLieDeriv_pPow (p : ℕ) [ExpChar S p] {δ : Derivation k
       (δ.deRhamCohomologyLieDeriv hδ)^[p] x :=
   congrFun ((isDGAlgebra R S).cohomologyEnd_iterate _ (extDeriv_deRhamLieDeriv δ hδ) p
     (extDeriv_deRhamLieDeriv _ (D_pPow_algebraMap_eq_zero p hδ)) (funext fun a ↦ by
-      simp [deRhamLieDeriv_pPow, Module.End.pow_apply])) x
+      simpa using (LinearMap.congr_fun (deRhamLieDeriv_pPow p δ hδ) a).trans
+        (pow_apply_eq_iterate _ _ _))) x
 
 section Compatible
 
