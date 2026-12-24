@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.ChainContraction
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.Chain.Contraction
 
 /-!
 # The chain contraction of a free triangle of the tetrahedron
