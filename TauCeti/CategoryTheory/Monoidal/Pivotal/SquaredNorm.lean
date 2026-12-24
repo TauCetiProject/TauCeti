@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.GlobalDim
-public import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Sewing
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Simple
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Semisimple.Rigid
@@ -81,8 +81,10 @@ is derived from this scalar-endomorphism condition by `TauCeti.normGlobalDim_con
   `TauCeti.normalizedExactPairing_coevaluation`), whose two closed loops are `𝟙 (𝟙_ C)` and the
   squared norm of `X`;
 * `TauCeti.squaredNorm_rightDual_comparison` and
-  `TauCeti.squaredNorm_normalizedDoubleDualIso_rightDual`: comparisons on an object and its right
-  dual have the same squared norm;
+  `TauCeti.squaredNorm_normalizedDoubleDualIso_rightDual`: for a simple object with
+  finite-dimensional endomorphisms, a comparison and the normalized comparison on its right dual
+  have the stated squared-norm identities; the induced inverse mate preserves squared norm
+  unconditionally by `CategoryTheory.Iso.squaredNorm_rightAdjointMate_symm`;
 * `TauCeti.normalizedDoubleDualIso_rightDual_hom_of_trace` and its inverse version identify the
   normalized comparison on a right dual from the trace scalar of a comparison on the object;
 * `TauCeti.normalizedDoubleDualIso_unit`: the normalized comparison on the tensor unit is the
@@ -95,9 +97,9 @@ is derived from this scalar-endomorphism condition by `TauCeti.normGlobalDim_con
 * `TauCeti.sum_coevaluation_comp_normalizedExactPairing_evaluation`: the coevaluations followed
   by the normalized evaluations, summed over the simple classes, give `globalDim C`.
 * `TauCeti.eq_zero_of_forall_doubleDualTrace_comp_eq_zero` and its left-argument analogue:
-  the double-dual trace pairing is nondegenerate on arbitrary objects in the finite semisimple
-  setting over an algebraically closed field, with simple unit and finite-dimensional
-  simple endomorphism spaces.
+  the double-dual trace pairing is nondegenerate on arbitrary objects in a finite semisimple
+  rigid preadditive category. Their proof adapts the pivotal analogue
+  `TauCeti.exists_rightTrace_comp_ne_zero` from `Pivotal.Nondegenerate`.
 
 ## References
 
@@ -174,6 +176,16 @@ theorem doubleDualTrace_rightAdjointMate_comp_whiskerLeft_scalar {X : C}
     whiskerLeft_comp, Category.assoc, whiskerLeft_rightScalar_comp]
   simp only [Category.assoc]
 
+end RightRigid
+
+end TauCeti
+
+namespace CategoryTheory.Iso
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+
 /-- Compatible double-dual inverse maps have the same trace on isomorphic objects. -/
 theorem doubleDualTrace_rightAdjointMate_eq_of_iso
     {X Y : C} (e : X ≅ Y) (b : (Xᘁ : C)ᘁ ⟶ X) (c : (Yᘁ : C)ᘁ ⟶ Y)
@@ -186,6 +198,16 @@ theorem doubleDualTrace_rightAdjointMate_eq_of_iso
   rw [doubleDualTrace_comm]
   simp only [← Category.assoc, ← comp_rightAdjointMate, Iso.inv_hom_id, rightAdjointMate_id,
     Category.id_comp]
+
+end CategoryTheory.Iso
+
+namespace TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+section RightRigid
+
+variable [RightRigidCategory C]
 
 /-- Taking the right adjoint mate twice preserves the double-dual trace. -/
 @[simp]
@@ -276,13 +298,27 @@ theorem squaredNorm_congr (R : Type w) [CommSemiring R] [Preadditive C] [Linear 
     smul_smul]
   rw [← Linear.smul_comp, ← doubleDualTrace_smul, mul_comm, hrs]
 
+end RightRigid
+
+end TauCeti
+
+namespace CategoryTheory.Iso
+
+open TauCeti
+
 /-- The comparison induced on the right dual has the same squared norm. -/
-theorem squaredNorm_rightAdjointMate_symm
+@[simp] theorem squaredNorm_rightAdjointMate_symm
     {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
     {X : C} (a : X ≅ (Xᘁ : C)ᘁ) : squaredNorm a.symm.rightAdjointMate = squaredNorm a := by
   rw [squaredNorm_def, Iso.rightAdjointMate_hom, Iso.rightAdjointMate_inv,
     doubleDualTrace_rightAdjointMate_rightAdjointMate, squaredNorm_def, scalar_comm]
   simp only [Iso.symm_hom, Iso.symm_inv]
+
+end CategoryTheory.Iso
+
+namespace TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-- The unit comparison of the double-dual functor has unit trace. -/
 @[simp] theorem doubleDualTrace_doubleRightDualFunctor_ε
@@ -318,8 +354,6 @@ theorem squaredNorm_rightAdjointMate_symm
   erw [ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom]
   -- Close the remaining canonical unit pairing.
   erw [ExactPairing.unit_coevaluation, ExactPairing.unit_evaluation, Iso.inv_hom_id]
-
-end RightRigid
 
 section Pivotal
 
@@ -436,7 +470,7 @@ theorem squaredNorm_rightDual_comparison (X : C) [Simple X]
     squaredNorm b = squaredNorm a.symm.rightAdjointMate :=
       squaredNorm_congr k (surjective_algebraMap_end_left_iff_right.1
         (bijective_algebraMap_end_of_simple k X).2) _ _
-    _ = squaredNorm a := squaredNorm_rightAdjointMate_symm a
+    _ = squaredNorm a := a.squaredNorm_rightAdjointMate_symm
 
 end RightDualComparison
 
@@ -702,37 +736,51 @@ end GlobalDim
 
 section TracePairing
 
-variable (k : Type w) [Field k] [IsAlgClosed k]
-variable [Abelian C] [MonoidalPreadditive C] [Linear k C] [MonoidalLinear k C]
-  [RigidCategory C] [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
-  [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+variable [Abelian C] [MonoidalPreadditive C] [RigidCategory C]
+  [IsFiniteSemisimpleCategory C]
 
-include k
+/-- In a finite semisimple rigid preadditive category, every nonzero morphism has a partner
+whose composite has nonzero double-dual trace. -/
+theorem exists_doubleDualTrace_comp_ne_zero {X Y : C} {f : X ⟶ Y} (hf : f ≠ 0) :
+    ∃ b : Y ⟶ (Xᘁ : C)ᘁ, doubleDualTrace (f ≫ b) ≠ 0 := by
+  let m : 𝟙_ C ⟶ Y ⊗ Xᘁ := η_ X Xᘁ ≫ f ▷ Xᘁ
+  have hm : m ≠ 0 := by
+    intro hm
+    apply hf
+    apply ExactPairing.leftHom_ext (Y := Xᘁ)
+    change m = η_ X Xᘁ ≫ (0 : X ⟶ Y) ▷ Xᘁ
+    rw [hm]
+    simp
+  obtain ⟨S, _, s, hs, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero hm
+  let g : Y ⊗ Xᘁ ⟶ 𝟙_ C := retraction (s ≫ m) ≫ s
+  have hmg : m ≫ g ≠ 0 := by
+    intro h
+    apply hs
+    have hid : (s ≫ m) ≫ retraction (s ≫ m) = 𝟙 S := IsSplitMono.id (s ≫ m)
+    calc
+      s = 𝟙 S ≫ s := (Category.id_comp s).symm
+      _ = ((s ≫ m) ≫ retraction (s ≫ m)) ≫ s :=
+        congrArg (fun q ↦ q ≫ s) hid.symm
+      _ = s ≫ (m ≫ g) := by simp only [g, Category.assoc]
+      _ = 0 := by rw [h, comp_zero]
+  obtain ⟨b, hb⟩ :=
+    TauCeti.ExactPairing.exists_eq_whiskerRight_comp_evaluation (X := (Xᘁ : C)ᘁ) g
+  refine ⟨b, ?_⟩
+  simpa only [m, hb, doubleDualTrace_def, comp_whiskerRight, Category.assoc] using hmg
 
-/-- The double-dual trace pairing is nondegenerate in its first argument, on arbitrary
-objects of a finite semisimple rigid linear monoidal category over an algebraically closed
-field, with simple unit and finite-dimensional simple endomorphism spaces. -/
+/-- The double-dual trace pairing is nondegenerate in its first argument on arbitrary objects
+of a finite semisimple rigid preadditive monoidal category. -/
 theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left {X Y : C}
     (f : X ⟶ Y) (hf : ∀ b : Y ⟶ (Xᘁ : C)ᘁ, doubleDualTrace (f ≫ b) = 0) : f = 0 := by
-  classical
   by_contra h
-  obtain ⟨S, _, s, _, hsm⟩ := exists_simple_isSplitMono_comp_of_ne_zero h
-  let r : Y ⟶ S := retraction (s ≫ f)
-  obtain ⟨a⟩ := nonempty_iso_rightDual_rightDual S
-  have hz : doubleDualTrace a.hom = 0 := by
-    calc
-      _ = doubleDualTrace (s ≫ f ≫ r ≫ a.hom) := by
-        rw [← Category.assoc, ← Category.assoc, IsSplitMono.id, Category.id_comp]
-      _ = doubleDualTrace ((f ≫ r ≫ a.hom) ≫ sᘁᘁ) := doubleDualTrace_comm s _
-      _ = 0 := by simpa only [Category.assoc] using hf (r ≫ a.hom ≫ sᘁᘁ)
-  exact (isIso_iff_ne_zero _).mp (isIso_doubleDualTrace k a.hom) hz
+  obtain ⟨b, hb⟩ := exists_doubleDualTrace_comp_ne_zero h
+  exact hb (hf b)
 
-/-- The double-dual trace pairing is nondegenerate in its second argument, on arbitrary
-objects of a finite semisimple rigid linear monoidal category over an algebraically closed
-field, with simple unit and finite-dimensional simple endomorphism spaces. -/
+/-- The double-dual trace pairing is nondegenerate in its second argument on arbitrary objects
+of a finite semisimple rigid preadditive monoidal category. -/
 theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
     (b : Y ⟶ (Xᘁ : C)ᘁ) (hb : ∀ f : X ⟶ Y, doubleDualTrace (f ≫ b) = 0) : b = 0 := by
-  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left k
+  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left
   intro c
   have h := hb ((doubleRightDualFunctor C).preimage (X := X) (Y := Y) c)
   rwa [doubleDualTrace_comm, doubleRightDualFunctor_map_preimage] at h
@@ -741,7 +789,7 @@ theorem eq_zero_of_forall_doubleDualTrace_comp_eq_zero {X Y : C}
 theorem eq_of_forall_doubleDualTrace_comp_eq {X Y : C} (b c : Y ⟶ (Xᘁ : C)ᘁ)
     (h : ∀ f : X ⟶ Y, doubleDualTrace (f ≫ b) = doubleDualTrace (f ≫ c)) : b = c := by
   apply sub_eq_zero.mp
-  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero k
+  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero
   intro f
   rw [Preadditive.comp_sub, doubleDualTrace_sub, h, sub_self]
 
@@ -749,7 +797,7 @@ theorem eq_of_forall_doubleDualTrace_comp_eq {X Y : C} (b c : Y ⟶ (Xᘁ : C)�
 theorem eq_of_forall_doubleDualTrace_comp_eq_left {X Y : C} (f g : X ⟶ Y)
     (h : ∀ b : Y ⟶ (Xᘁ : C)ᘁ, doubleDualTrace (f ≫ b) = doubleDualTrace (g ≫ b)) : f = g := by
   apply sub_eq_zero.mp
-  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left k
+  apply eq_zero_of_forall_doubleDualTrace_comp_eq_zero_left
   intro b
   rw [Preadditive.sub_comp, doubleDualTrace_sub, h, sub_self]
 

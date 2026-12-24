@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Semisimple.DualBasis
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.SquaredNorm
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Linear
+public import TauCeti.CategoryTheory.Semisimple.SplitSimpleFamily
 
 /-!
 # Natural normalized double-dual comparison
@@ -70,7 +70,7 @@ private theorem doubleDualTrace_rightAdjointMate_normalizedDoubleDualNatIso_inv_
   -- Naturality uses dual-functor maps; identify them with the iterated mates.
   change e.homᘁᘁ ≫ (normalizedDoubleDualNatIso k).inv.app X =
     (normalizedDoubleDualNatIso k).inv.app S.repr ≫ e.hom at hn
-  rw [← doubleDualTrace_rightAdjointMate_eq_of_iso e
+  rw [← Iso.doubleDualTrace_rightAdjointMate_eq_of_iso e
     ((normalizedDoubleDualNatIso k).inv.app S.repr)
     ((normalizedDoubleDualNatIso k).inv.app X) hn]
   rw [normalizedDoubleDualNatIso_inv_app]

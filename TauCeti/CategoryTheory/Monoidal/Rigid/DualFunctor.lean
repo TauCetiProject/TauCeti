@@ -82,12 +82,12 @@ with inverse right-adjoint mates. Its duality compatibility requires only right 
   dual functor is an equivalence, hence a monoidal autoequivalence;
 * `TauCeti.doubleRightDualFunctor_map_preimage`: mapping a full-faithfulness preimage recovers
   the original morphism;
-* `TauCeti.fourthDualNatIsoOfDoubleDual`: a natural isomorphism from the identity to the square
+* `CategoryTheory.Iso.fourthDualNatIsoOfDoubleDual`: a natural isomorphism from the identity to the square
   of the double right dual functor, constructed from a natural double-dual isomorphism;
-* `TauCeti.fourthDualNatIsoOfDoubleDual_hom_app` and
-  `TauCeti.fourthDualNatIsoOfDoubleDual_inv_app`: formulas for its component morphisms;
-* `TauCeti.fourthDualNatIsoOfDoubleDual_hom_app_rightDual` and
-  `TauCeti.fourthDualNatIsoOfDoubleDual_hom_app_doubleRightDual`: compatibility of the
+* `CategoryTheory.Iso.fourthDualNatIsoOfDoubleDual_hom_app` and
+  `CategoryTheory.Iso.fourthDualNatIsoOfDoubleDual_inv_app`: formulas for its component morphisms;
+* `CategoryTheory.Iso.fourthDualNatIsoOfDoubleDual_hom_app_rightDual` and
+  `CategoryTheory.Iso.fourthDualNatIsoOfDoubleDual_hom_app_doubleRightDual`: compatibility of the
   fourth-dual comparison with right duals and double right duals.
 
 ## References
@@ -569,20 +569,27 @@ end TauCeti
 
 /-! A natural double-dual comparison induces a natural fourth-dual comparison by composing
 with inverse right-adjoint mates. The construction and its component lemmas require right
-rigidity. The double-dual preimage formula requires a rigid category. -/
+rigidity. The double-dual preimage formula requires only right rigidity. -/
 
 namespace TauCeti
 
 /-- Taking two right-adjoint mates of a full double-dual preimage recovers the original map. -/
 @[simp]
 theorem doubleRightDualFunctor_map_preimage
-    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RigidCategory C]
+    {C : Type u} [Category.{v} C] [MonoidalCategory C] [RightRigidCategory C]
+    [Functor.Full (doubleRightDualFunctor C)]
     {X Y : C} (f : (Xᘁ : C)ᘁ ⟶ (Yᘁ : C)ᘁ) :
     ((doubleRightDualFunctor C).preimage (X := X) (Y := Y) f)ᘁᘁ = f := by
   have h := (doubleRightDualFunctor C).map_preimage (X := X) (Y := Y) f
   rw [doubleRightDualFunctor_map] at h
   -- The full functor's object aliases reduce to the two iterated right duals in f.
   exact h
+
+end TauCeti
+
+namespace CategoryTheory.Iso
+
+open TauCeti
 
 /-- A natural double-dual comparison induces a natural fourth-dual comparison by taking
 inverse right-adjoint mates at right duals. No monoidality hypothesis is used. -/
@@ -603,9 +610,11 @@ noncomputable def fourthDualNatIsoOfDoubleDual
       let ay : Y ⟶ (Yᘁ : C)ᘁ := a.hom.app Y
       let ux : (((Xᘁ : C)ᘁ : C)ᘁ) ⟶ (Xᘁ : C) := a.inv.app (Xᘁ : C)
       let uy : (((Yᘁ : C)ᘁ : C)ᘁ) ⟶ (Yᘁ : C) := a.inv.app (Yᘁ : C)
-      have h0 : fᘁᘁᘁ ≫ ux = uy ≫ fᘁ := a.inv.naturality (rightAdjointMate f)
+      have h0 : fᘁᘁᘁ ≫ ux = uy ≫ fᘁ :=
+        a.inv.naturality (_root_.CategoryTheory.rightAdjointMate f)
       have h := congrArg
-        (fun g : (((Yᘁ : C)ᘁ : C)ᘁ) ⟶ (Xᘁ : C) ↦ rightAdjointMate g) h0
+        (fun g : (((Yᘁ : C)ᘁ : C)ᘁ) ⟶ (Xᘁ : C) ↦
+          _root_.CategoryTheory.rightAdjointMate g) h0
       simp only [comp_rightAdjointMate] at h
       have ha : f ≫ ay = ax ≫ fᘁᘁ := a.hom.naturality f
       -- The dual functor objects and iterated right duals agree by unfolding; the typed
@@ -664,10 +673,12 @@ theorem fourthDualNatIsoOfDoubleDual_hom_app_rightDual
     a.inv.app ((Xᘁ : C)ᘁ)
   have hz : w = zᘁᘁ :=
     (Iso.inv_app_obj_of_id a X).trans (doubleRightDualFunctor_map _)
-  have hn := a.hom.naturality (rightAdjointMate z)
+  have hn := a.hom.naturality (_root_.CategoryTheory.rightAdjointMate z)
   -- Naturality at the typed map z has these concrete triple-dual endpoints.
-  change rightAdjointMate z ≫ a.hom.app ((((Xᘁ : C)ᘁ : C)ᘁ)) =
-    y ≫ rightAdjointMate (rightAdjointMate (rightAdjointMate z)) at hn
+  change _root_.CategoryTheory.rightAdjointMate z ≫
+      a.hom.app ((((Xᘁ : C)ᘁ : C)ᘁ)) =
+    y ≫ _root_.CategoryTheory.rightAdjointMate
+      (_root_.CategoryTheory.rightAdjointMate (_root_.CategoryTheory.rightAdjointMate z)) at hn
   rw [hy] at hn
   rw [fourthDualNatIsoOfDoubleDual_hom_app, fourthDualNatIsoOfDoubleDual_inv_app]
   -- The components use composite-functor objects rather than concrete iterated duals.
@@ -696,4 +707,4 @@ theorem fourthDualNatIsoOfDoubleDual_hom_app_doubleRightDual
   -- Expand the typed local maps x and y after distributing the right-adjoint mates.
   rfl
 
-end TauCeti
+end CategoryTheory.Iso

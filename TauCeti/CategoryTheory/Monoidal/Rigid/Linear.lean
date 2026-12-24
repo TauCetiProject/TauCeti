@@ -22,6 +22,9 @@ The instance uses
 
 The instance `TauCeti.instFiniteDimensionalEndRightDual` transports finite-dimensionality of
 `End(X)` to `End(Xᘁ)` through the linear right-adjoint-mate map.
+
+The instance `TauCeti.instAdditiveDoubleRightDualFunctor` makes the double right dual functor
+additive in a preadditive monoidal category, using additivity of the right-adjoint-mate map.
 -/
 
 public section
