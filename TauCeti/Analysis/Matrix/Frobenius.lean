@@ -417,6 +417,15 @@ theorem frobenius_norm_mul_of_conjTranspose_mul_self_eq_one {l : Type*} [Fintype
     ← re_trace_conjTranspose_mul_self, conjTranspose_mul, Matrix.mul_assoc,
     ← Matrix.mul_assoc Uᴴ, hU, Matrix.one_mul]
 
+/-- Right multiplication by a matrix `V` with orthonormal rows, `V * Vᴴ = 1`, preserves the
+Frobenius norm of a possibly rectangular matrix. -/
+theorem frobenius_norm_mul_of_mul_conjTranspose_self_eq_one {p : Type*} [Fintype p]
+    [DecidableEq n] {V : Matrix n p 𝕜} (hV : V * Vᴴ = 1) (A : Matrix m n 𝕜) :
+    ‖A * V‖ = ‖A‖ := by
+  rw [← frobenius_norm_conjTranspose, conjTranspose_mul,
+    frobenius_norm_mul_of_conjTranspose_mul_self_eq_one (by rwa [conjTranspose_conjTranspose]),
+    frobenius_norm_conjTranspose]
+
 /-- The Frobenius norm of a matrix with a single entry is the norm of that entry. -/
 @[simp]
 theorem frobenius_norm_unique [SeminormedAddCommGroup E] [Unique m] [Unique n]
