@@ -100,6 +100,21 @@ theorem homEquiv_comp_abelMorphismOfDegree {P T : Over S}
         ((Functor.representableByUliftFunctorEquiv.symm rD).homEquiv q) :=
   (Functor.representableByUliftFunctorEquiv.symm rD).homEquiv_comp_homOfNatTrans rP _ q
 
+/-- A `T`-point of `Picᵈ` lifts along the represented degree-`d` Abel morphism exactly when its
+class is the class of a relative effective Cartier divisor of degree `d` over `T`. -/
+theorem exists_comp_abelMorphismOfDegree_eq_iff {P T : Over S}
+    (rP : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) (q : T ⟶ P) :
+    (∃ x : T ⟶ D, x ≫ abelMorphismOfDegree f rD rP = q) ↔
+      rP.homEquiv q ∈ Set.range ((abelMapOfDegreeToPicardDegreeFppf f d).app (op T)) := by
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨_, (homEquiv_comp_abelMorphismOfDegree f rD rP x).symm⟩
+  · rintro ⟨E, hE⟩
+    refine ⟨(Functor.representableByUliftFunctorEquiv.symm rD).homEquiv.symm E,
+      rP.homEquiv.injective ?_⟩
+    rw [homEquiv_comp_abelMorphismOfDegree, Equiv.apply_symm_apply]
+    exact hE
+
 /-- The represented degree-`d` Abel–Jacobi morphism takes the class of the universal divisor
 minus `d` copies of the marked divisor. -/
 def abelJacobiMorphismOfDegree : D ⟶ J :=
