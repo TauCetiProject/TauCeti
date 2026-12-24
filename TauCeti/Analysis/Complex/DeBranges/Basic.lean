@@ -188,14 +188,6 @@ open UpperHalfPlane (upperHalfPlaneSet)
 
 variable {E' : ℂ → ℂ}
 
-/-- Where `E` does not vanish, `(E / E') (G / E) = G / E'`. -/
-private theorem eqOn_div_mul_div (hE : ∀ z : ℂ, 0 < z.im → E z ≠ 0) (G : ℂ → ℂ) :
-    EqOn ((fun z ↦ E z / E' z) * fun z ↦ G z / E z) (fun z ↦ G z / E' z) upperHalfPlaneSet :=
-  fun z hz ↦ by
-    have h := hE z hz
-    simp only [Pi.mul_apply]
-    field_simp
-
 /-- **Changing the denominator.** If `E` has no zeros in the upper half-plane and `E / E'` is
 holomorphic and bounded there, then every de Branges function for `E` is a de Branges function
 for `E'`. -/
@@ -206,7 +198,7 @@ theorem MemDeBranges.of_norm_div_le (hF : MemDeBranges E F)
   have key {G : ℂ → ℂ} (hG : MemUpperHalfPlaneHardy 2 fun z ↦ G z / E z) :
       MemUpperHalfPlaneHardy 2 fun z ↦ G z / E' z :=
     (hG.bdd_mul hd (C := C.toNNReal) fun z hz ↦ (hC z hz).trans (Real.le_coe_toNNReal C)).congr
-      (eqOn_div_mul_div hE G)
+      fun z hz ↦ div_mul_div_cancel₀' (hE z hz) _ _
   exact ⟨hF.differentiable, key hF.memUpperHalfPlaneHardy_div,
     key hF.memUpperHalfPlaneHardy_conj_div⟩
 
@@ -236,9 +228,7 @@ theorem MemDeBranges.deBrangesNorm_le_of_norm_div_le (hF : MemDeBranges E F)
     have hb : ‖E (x + y * I) / E' (x + y * I)‖₊ ≤ C.toNNReal := by
       rw [← NNReal.coe_le_coe, coe_nnNorm]
       exact (hC _ hz).trans (Real.le_coe_toNNReal C)
-    have he := eqOn_div_mul_div (E' := E') hE F hz
-    simp only [Pi.mul_apply] at he
-    rw [← he, nnNorm_mul]
+    rw [← div_mul_div_cancel₀' (hE _ hz) (E' _) (F _), nnNorm_mul]
     exact mul_le_mul_left hb _
   have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
     hF.memUpperHalfPlaneHardy_div.upperHalfPlaneHardyNorm_lt_top.ne) h
