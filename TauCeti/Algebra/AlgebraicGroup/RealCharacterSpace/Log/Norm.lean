@@ -22,7 +22,8 @@ This is a homomorphism `G(K) → a_G`, natural in `G`, and continuous when the c
 finitely generated. It is the local analogue of the Harish-Chandra map of an adelic group, and
 both are instances of `TauCeti.RealCharacterSpace.logHom`.
 
-Suppose now that `H` is spanned by its characters, so that `G` is diagonalizable, and that `K` is a
+Suppose now that `H` is spanned by its characters, so that `G` is diagonalizable, that `k` has no
+zero divisors and `H` is torsion-free over `k`, as is the case over a field, and that `K` is a
 normed algebra over `ℝ`. Then the logarithm has a section `exp : a_G → G(K)`, given by
 ```
 χ (exp a) = exp ⟨a, χ⟩,

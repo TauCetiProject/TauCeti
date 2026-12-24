@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.BaseChange
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.Topology.Algebra.PointTopology.Group
 import Mathlib.RingTheory.FiniteStability
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -28,7 +29,8 @@ the `k`-points of the center with the abstract center of the group of `k`-points
   statement.
 * `TauCeti.CommHopfAlgCat.range_mapDomain_mkQuotient_centerDefiningIdeal`: the points of the
   center are the central points.
-* `TauCeti.CommHopfAlgCat.centerPointsEquiv`: the resulting isomorphism of groups.
+* `TauCeti.CommHopfAlgCat.centerPointsEquiv`: the resulting isomorphism of groups, which is
+  continuous (`TauCeti.CommHopfAlgCat.continuous_centerPointsEquiv`).
 -/
 
 public section
@@ -121,5 +123,15 @@ theorem mapDomain_mkQuotient_centerPointsEquiv_symm [IsAlgClosed k]
     BialgHom.mapDomain (mkQuotient H (centerDefiningIdeal H)).hom ((centerPointsEquiv H).symm z) =
       (z : WithConv (H →ₐ[k] k)) := by
   rw [← coe_centerPointsEquiv_apply, MulEquiv.apply_symm_apply]
+
+open TauCeti.PointTopology in
+/-- The equivalence `centerPointsEquiv` is continuous for the point topologies. -/
+@[fun_prop]
+theorem continuous_centerPointsEquiv [IsAlgClosed k] [TopologicalSpace k]
+    (H : _root_.CommHopfAlgCat.{v} k) [Algebra.FiniteType k H] [IsReduced H] :
+    Continuous (centerPointsEquiv H) := by
+  refine continuous_induced_rng.2 ?_
+  rw [Function.comp_def, funext (coe_centerPointsEquiv_apply H)]
+  exact BialgHom.continuous_mapDomain _
 
 end TauCeti.CommHopfAlgCat

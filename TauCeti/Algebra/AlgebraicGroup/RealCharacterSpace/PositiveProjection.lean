@@ -11,7 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.Norm
 # The projection to the positive part of a diagonalizable subgroup
 
 Let `Z → G` be a homomorphism from a diagonalizable group to an affine group over `k`, for instance
-the inclusion of a central subgroup, and let `K` be a normed field over `k` and over `ℝ`. The points
+the inclusion of a central subgroup, and let `K` be a normed field over `k` and over `ℝ`. Suppose
+that `k` has no zero divisors and that the coordinate algebra of `Z` is torsion-free over `k`; both
+hold when `k` is a field. The points
 `z ∈ Z(K)` have a positive part `exp (log z)`. Suppose that a positive power of every character of
 `Z` extends to `G`, and that only characters of finite order of `G` are trivial on `Z`. Then
 `a_Z → a_G` is an isomorphism, and the composite

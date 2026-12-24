@@ -117,6 +117,17 @@ theorem IsTempered.map {K : Type*} [Group K] [TopologicalSpace K] [R1Space K]
   rw [isTempered_iff, funext (map_apply u hu c)]
   exact hc.closure_range_comp hu'
 
+/-- Essential temperedness is preserved by a continuous equivariant change of coefficients which
+maps the centre into the centre, for instance by a surjective one. -/
+theorem IsEssentiallyTempered.map {K : Type*} [Group K] [TopologicalSpace K]
+    [IsTopologicalGroup K] {β : Γ →* MulAut K} (hc : c.IsEssentiallyTempered) {u : H →* K}
+    (hu : ∀ γ x, u (α γ x) = β γ (u x)) (hu' : Continuous u)
+    (hZ : Subgroup.center H ≤ (Subgroup.center K).comap u) :
+    (c.map u hu).IsEssentiallyTempered := by
+  rw [isEssentiallyTempered_iff]
+  simpa only [Function.comp_def, QuotientGroup.map_mk, map_apply] using
+    hc.closure_range_comp (QuotientGroup.continuous_map _ _ u hu' hZ)
+
 /-- Temperedness is preserved by restriction along a homomorphism. -/
 theorem IsTempered.comap {Δ : Type*} [Monoid Δ] (hc : c.IsTempered) (f : Δ →* Γ) :
     (c.comap f).IsTempered := by
@@ -136,19 +147,6 @@ variable [IsTopologicalGroup H]
 /-- A tempered crossed cocycle is essentially tempered. -/
 theorem IsTempered.isEssentiallyTempered (hc : c.IsTempered) : c.IsEssentiallyTempered :=
   hc.closure_range_comp QuotientGroup.continuous_mk
-
-/-- Essential temperedness is preserved by a continuous equivariant change of coefficients which
-maps the centre into the centre, for instance by a surjective one. -/
-theorem IsEssentiallyTempered.map {K : Type*} [Group K] [TopologicalSpace K]
-    [IsTopologicalGroup K] {β : Γ →* MulAut K} (hc : c.IsEssentiallyTempered) {u : H →* K}
-    (hu : ∀ γ x, u (α γ x) = β γ (u x)) (hu' : Continuous u)
-    (hZ : Subgroup.center H ≤ (Subgroup.center K).comap u) :
-    (c.map u hu).IsEssentiallyTempered := by
-  have hcont : Continuous (QuotientGroup.map _ _ u hZ) :=
-    QuotientGroup.isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2
-      (QuotientGroup.continuous_mk.comp hu')
-  rw [isEssentiallyTempered_iff]
-  simpa only [Function.comp_def, QuotientGroup.map_mk, map_apply] using hc.closure_range_comp hcont
 
 /-- A central twist of a tempered crossed cocycle by a tempered one is tempered. -/
 theorem IsTempered.centralTwist (hc : c.IsTempered) (ha : a.IsTempered) :

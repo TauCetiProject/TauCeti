@@ -28,8 +28,9 @@ The projection required by
 part of `c`, and if `c` is essentially tempered then its twist by the inverse of this is tempered.
 
 If `W` acts through finitely many automorphisms, then both notions are invariant under conjugation
-by `G(ℂ)`, by `TauCeti.CommHopfAlgCat.finite_range_pointsAction` and
-`TauCeti.CrossedCocycle.isTempered_smul_iff_of_finite_range`.
+by `G(ℂ)`: apply `TauCeti.CrossedCocycle.isTempered_smul_iff_of_finite_range` and
+`TauCeti.CrossedCocycle.isEssentiallyTempered_smul_iff_of_finite_range` to
+`TauCeti.CommHopfAlgCat.finite_range_pointsAction`. This does not need `G` to be reductive.
 
 ## Main results
 

@@ -13,7 +13,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
 import TauCeti.Algebra.AlgebraicGroup.Center.GeometricPoints
 import TauCeti.Algebra.AlgebraicGroup.Center.Isomorphism
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
 # The positive part of the centre of a complex reductive group
@@ -76,10 +75,9 @@ private theorem coe_centerEquiv
   have : IsReduced H.obj := HopfAlgebra.isReduced_of_charZero ℂ H.obj
   coe_centerPointsEquiv_apply H.obj z
 
-private theorem continuous_centerEquiv : Continuous (centerEquiv H) := by
-  refine continuous_induced_rng.2 ?_
-  rw [Function.comp_def, funext coe_centerEquiv]
-  exact BialgHom.continuous_mapDomain _
+private theorem continuous_centerEquiv : Continuous (centerEquiv H) :=
+  have : IsReduced H.obj := HopfAlgebra.isReduced_of_charZero ℂ H.obj
+  continuous_centerPointsEquiv H.obj
 
 variable (hH : reductiveCommHopfAlgProperty ℂ H) (hH' : reductiveCommHopfAlgProperty ℂ H')
 
