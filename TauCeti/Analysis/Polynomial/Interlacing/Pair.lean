@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Polynomial.Interlacing.Basic
 public import Mathlib.Data.Fin.VecNotation
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
 import TauCeti.Analysis.Polynomial.Interlacing.ConvexCombination
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
@@ -15,7 +16,8 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 # Common interlacing of two polynomials
 
 `TauCeti.commonlyInterlaced_pair_iff` characterizes common interlacing by real-rootedness of
-the entire segment between two polynomials of equal degree with positive leading coefficients.
+the entire segment between two polynomials of equal degree whose leading
+coefficients have the same strict sign.
 This lets one check a binary interlacing family by varying a single probability.
 
 At `x + i/t` for positive `t`, each real root `r` contributes an angle
@@ -42,9 +44,9 @@ private def phase (p : ℝ[X]) (x t : ℝ) : ℝ :=
 
 variable {f g : ℝ[X]}
 
-private theorem aeval_polar (hf : f.Splits) (hl : 0 < f.leadingCoeff) (x t : ℝ) (ht : 0 < t) :
+private theorem aeval_polar (hf : f.Splits) (x t : ℝ) (ht : 0 < t) :
     ∃ a : ℝ, 0 < a ∧ aeval ((x : ℂ) + I / t) f =
-      I ^ f.natDegree * (a * Complex.exp (↑(phase f x t) * I)) := by
+      I ^ f.natDegree * (↑(f.leadingCoeff * a) * Complex.exp (↑(phase f x t) * I)) := by
   let z := (x : ℂ) + I / t
   have him (r : ℝ) : (z - r).im = t⁻¹ := by
     simp [z, div_eq_mul_inv, ← Complex.ofReal_inv]
@@ -52,7 +54,8 @@ private theorem aeval_polar (hf : f.Splits) (hl : 0 < f.leadingCoeff) (x t : ℝ
   have polar (r : ℝ) : z - r = I * ↑‖z - r‖ * Complex.exp (↑(arctan (t * (r - x))) * I) := by
     have hu : (z - r).re / (z - r).im = -(t * (r - x)) := by
       rw [him, div_inv_eq_mul]
-      simp [z, div_eq_mul_inv]
+      simp only [z, div_eq_mul_inv, ← Complex.ofReal_inv, Complex.sub_re, Complex.add_re,
+        Complex.I_mul_re, Complex.ofReal_im, neg_zero, add_zero, Complex.ofReal_re]
       ring
     have he := Complex.norm_mul_exp_arg_mul_I (z - r)
     rw [Complex.arg_eq_pi_div_two_sub_arctan_of_im_pos (hpos r), hu, arctan_neg,
@@ -60,9 +63,9 @@ private theorem aeval_polar (hf : f.Splits) (hl : 0 < f.leadingCoeff) (x t : ℝ
     push_cast at he
     simp only [add_mul, Complex.exp_add, Complex.exp_pi_div_two_mul_I] at he
     exact he.symm.trans (by ring)
-  refine ⟨f.leadingCoeff * ∏ j ∈ range f.natDegree, ‖z - ↑(f.sortedRoots.getD j 0)‖, ?_, ?_⟩
-  · exact mul_pos hl (prod_pos fun _ _ ↦ norm_pos_iff.mpr (Complex.ne_zero_of_im_pos (hpos _)))
-  rw [aeval_eq_prod_sortedRoots_getD hf z]
+  refine ⟨∏ j ∈ range f.natDegree, ‖z - ↑(f.sortedRoots.getD j 0)‖, ?_, ?_⟩
+  · exact prod_pos fun _ _ ↦ norm_pos_iff.mpr (Complex.ne_zero_of_im_pos (hpos _))
+  rw [hf.aeval_eq_prod_sortedRoots_getD z]
   simp only [Complex.coe_algebraMap]
   rw [prod_congr rfl (fun i (_ : i ∈ range f.natDegree) ↦ polar (f.sortedRoots.getD i 0))]
   simp only [prod_mul_distrib, prod_const, card_range,
@@ -88,13 +91,13 @@ private theorem phase_sub_lt_pi (hdeg : f.natDegree = g.natDegree)
       neg_pi_div_two_lt_arctan (t * (g.sortedRoots.getD n 0 - x))]
 
 private theorem segment_ne_zero (hf : f.Splits) (hg : g.Splits)
-    (hdeg : f.natDegree = g.natDegree) (hl : 0 < f.leadingCoeff) (hl' : 0 < g.leadingCoeff)
+    (hdeg : f.natDegree = g.natDegree) (hlc : 0 < f.leadingCoeff * g.leadingCoeff)
     {x t : ℝ} (ht : 0 < t) (h₁ : phase f x t - phase g x t < π)
     (h₂ : phase g x t - phase f x t < π) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
     aeval ((x : ℂ) + I / t) (C s * f + C (1 - s) * g) ≠ 0 := by
-  obtain ⟨a, ha, he⟩ := aeval_polar hf hl x t ht
-  obtain ⟨b, hb, he'⟩ := aeval_polar hg hl' x t ht
-  -- Rotate both values by the midpoint angle so that both real parts are positive.
+  obtain ⟨a, ha, he⟩ := aeval_polar hf x t ht
+  obtain ⟨b, hb, he'⟩ := aeval_polar hg x t ht
+  -- Rotate both values by the midpoint angle so the real parts have the same strict sign.
   let m := (phase f x t + phase g x t) / 2
   have hc : 0 < cos (phase f x t - m) :=
     cos_pos_of_mem_Ioo ⟨by unfold m; linarith, by unfold m; linarith⟩
@@ -103,27 +106,29 @@ private theorem segment_ne_zero (hf : f.Splits) (hg : g.Splits)
   intro hz
   rw [map_add, map_mul, map_mul, aeval_C, aeval_C, he, he', hdeg] at hz
   have hI : I ^ g.natDegree ≠ 0 := pow_ne_zero _ Complex.I_ne_zero
-  have hrot : (s : ℂ) * a * Complex.exp (↑(phase f x t - m) * I) +
-      ↑(1 - s : ℝ) * b * Complex.exp (↑(phase g x t - m) * I) = 0 := by
+  have hrot : (s : ℂ) * ↑(f.leadingCoeff * a) * Complex.exp (↑(phase f x t - m) * I) +
+      ↑(1 - s : ℝ) * ↑(g.leadingCoeff * b) * Complex.exp (↑(phase g x t - m) * I) = 0 := by
     apply mul_left_cancel₀ hI
     simp only [Complex.ofReal_sub, Complex.ofReal_one, sub_mul _ _ I, Complex.exp_sub, mul_zero]
-    simp only [Complex.coe_algebraMap] at hz
-    push_cast at hz
+    simp only [Complex.coe_algebraMap, Complex.ofReal_sub, Complex.ofReal_one] at hz
     linear_combination (Complex.exp (↑m * I))⁻¹ * hz
   have hr := congrArg Complex.re hrot
   simp only [Complex.add_re, ← Complex.ofReal_mul, Complex.re_ofReal_mul,
     Complex.exp_ofReal_mul_I_re, Complex.zero_re] at hr
-  rcases hs.1.eq_or_lt with h | h
-  · subst s; simp [hb.ne', hd.ne'] at hr
-  · exact (add_pos_of_pos_of_nonneg (mul_pos (mul_pos h ha) hc)
-      (mul_nonneg (mul_nonneg (sub_nonneg.mpr hs.2) hb.le) hd.le)).ne' hr
+  have hab : 0 < f.leadingCoeff * a * (g.leadingCoeff * b) := by
+    rw [mul_mul_mul_comm]
+    exact mul_pos hlc (mul_pos ha hb)
+  rw [mul_assoc, mul_assoc (1 - s)] at hr
+  apply mul_add_mul_ne_zero_of_mul_pos _ hs.1 (sub_nonneg.mpr hs.2) (by simp) hr
+  rw [mul_mul_mul_comm]
+  exact mul_pos hab (mul_pos hc hd)
 
-/-- Two polynomials of the same degree with positive leading coefficients are commonly
-interlaced exactly when every convex combination splits over the reals. The endpoints
+/-- Two polynomials of the same degree whose leading coefficients have the same strict sign
+are commonly interlaced exactly when every convex combination splits over the reals. The endpoints
 of the segment supply real-rootedness of the two polynomials (Marcus–Spielman–Srivastava,
 Lemma 4.5). -/
 public theorem commonlyInterlaced_pair_iff (hdeg : f.natDegree = g.natDegree)
-    (hl : 0 < f.leadingCoeff) (hl' : 0 < g.leadingCoeff) :
+    (hlc : 0 < f.leadingCoeff * g.leadingCoeff) :
     CommonlyInterlaced ![f, g] ↔
       ∀ s ∈ Set.Icc (0 : ℝ) 1, (C s * f + C (1 - s) * g).Splits := by
   constructor
@@ -133,12 +138,12 @@ public theorem commonlyInterlaced_pair_iff (hdeg : f.natDegree = g.natDegree)
       have he : (z.re : ℂ) + I / ↑z.im⁻¹ = z := by
         rw [Complex.ofReal_inv, div_inv_eq_mul, mul_comm, Complex.re_add_im]
       rw [← he]
-      exact segment_ne_zero (h.splits 0) (h.splits 1) hdeg hl hl' ht
+      exact segment_ne_zero (h.splits 0) (h.splits 1) hdeg hlc ht
         (phase_sub_lt_pi hdeg (fun _ hj ↦ h.sortedRoots_getD_succ_le 0 1 hj) _ _ ht)
         (phase_sub_lt_pi hdeg.symm (fun _ hj ↦ h.sortedRoots_getD_succ_le 1 0 hj) _ _ ht) hs
     exact splits_of_aeval_ne_zero_of_im_pos hu
   · intro h
-    apply commonlyInterlaced_pair_of_forall_splits hdeg (mul_pos hl hl')
+    apply commonlyInterlaced_pair_of_forall_splits hdeg hlc
     simpa only [smul_eq_C_mul] using h
 
 end

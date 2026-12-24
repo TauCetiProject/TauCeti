@@ -297,7 +297,9 @@ theorem of_mem_gardingCone (hp : IsHyperbolic p m a) (hb : b ∈ gardingCone p a
       rw [h, norm_zero] at h0
       exact (mul_pos (norm_pos_iff.2 (by exact_mod_cast hpb.ne')) (pow_pos hz m)).not_ge h0
     refine Polynomial.splits_of_aeval_ne_zero_of_im_pos fun z hz ↦ ?_
-    rw [← Polynomial.eval_map_algebraMap]
+    have hmap : algebraMap ℝ ℂ = ofRealHom :=
+      RingHom.ext fun x ↦ congrFun Complex.coe_algebraMap x
+    rw [← Polynomial.eval_map_algebraMap, hmap]
     exact (hev z).trans_ne (hup z hz)
 
 /-- A point of the closure of the Gårding cone `Γ(p, a)` of a hyperbolic polynomial at which `p`
