@@ -23,7 +23,8 @@ This module bundles a complete Hausdorff sheafy affinoid open immersion `Spa(A, 
 morphism properties: `space`, `isSheafyForEveryPresentation`, `pairComap`,
 `pairComap_comp_hom_injective`, `existsUnique_pairHom_of_range_subset`, `ofRestrictIso`,
 `exists_mem_range_hom_base` (complete affinoid opens through every point of an adic space),
-`spectralSpace_range_hom_base` (their images are spectral), `ofDiscrete`, `ringEquivOfIso`,
+`spectralSpace_range_hom_base` and `isCompact_range_hom_base` (their images are spectral, hence
+quasi-compact), `ofDiscrete`, `ringEquivOfIso`,
 `ofRationalLocalization`, `rationalLocalization`, `exists_ofRationalLocalization_lift`,
 `exists_rationalLocalization_lift_sq`, and discrete rational-chart descent
 `ringHom_prop_of_forall_rational_chart_discrete`.
@@ -229,14 +230,20 @@ theorem exists_mem_range_hom_base {X : PreAdicSpace.{u}} (hX : isLocallyAffinoid
   exact ⟨ofRestrictIso S P hP hsheaf eU, _, ofRestrictIso_hom_base S P hP hsheaf eU hxU⟩
 
 /-- The image of a complete affinoid open immersion is a spectral subspace: it is homeomorphic to
-the adic spectrum `Spa(A, A⁺)`. In particular it is a quasi-compact open subset. -/
-theorem spectralSpace_range_hom_base {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
+the adic spectrum `Spa(A, A⁺)`. In particular it is a quasi-compact open subset
+(`TauCeti.PreAdicSpace.CompleteAffinoidOpen.isCompact_range_hom_base`). -/
+instance spectralSpace_range_hom_base {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
     SpectralSpace (Set.range C.hom.base) := by
   have := spectralSpace_of_isAffinoid
     (isAffinoid_presentationLimitPreAdicSpace C.pair C.pairOfDefinition C.le_plus)
   let h := C.hom.isOpenEmbedding.isEmbedding.toHomeomorph
   have : CompactSpace (Set.range C.hom.base) := h.compactSpace
   exact h.symm.isOpenEmbedding.spectralSpace
+
+/-- The image of a complete affinoid open immersion is quasi-compact. -/
+theorem isCompact_range_hom_base {X : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) :
+    IsCompact (Set.range C.hom.base) :=
+  isCompact_iff_compactSpace.mpr inferInstance
 
 section OfDiscrete
 

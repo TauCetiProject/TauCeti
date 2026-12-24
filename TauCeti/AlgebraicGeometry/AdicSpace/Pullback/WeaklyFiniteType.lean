@@ -442,14 +442,6 @@ section BaseChange
 
 variable {Z X Y S : AdicSpace.{u}}
 
-/-- In a pullback square `IsPullback p q f g`, the two composites agree on points:
-`f(p(z)) = g(q(z))`. -/
-private theorem hom_base_hom_base_eq_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S}
-    {g : Y ⟶ S} (hs : IsPullback p q f g) (z : Z.obj) :
-    f.hom.base (p.hom.base z) = g.hom.base (q.hom.base z) := by
-  simpa only [ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.comp_base, TopCat.coe_comp,
-    Function.comp_apply] using congrArg (fun k : Z ⟶ S ↦ k.hom.base z) hs.w
-
 /-- **Affinoid charts of a fibre product over a chart of `f`**: in a pullback square
 `IsPullback p q f g` with `g` adic, let `(U, V)` be a chart of `f` with complete Hausdorff rings on
 which `f` is induced by `φ : (A, A⁺) → (C, C⁺)` satisfying `Q`, and let `W ⊆ g⁻¹(V)` be a stably
@@ -627,7 +619,9 @@ private theorem chartLocally_of_isPullback
     exists_complete_chart_of_chartLocally Q (fun _ ↦ hQcomp) hf (p.hom.base z)
   -- 2. Since `g(q(z)) = f(p(z)) ∈ V`, pick a stably sheafy affinoid `W ⊆ g⁻¹(V)` at `q(z)`.
   have hzqV : q.hom.base z ∈ (Opens.map g.hom.base).obj V :=
-    Opens.mem_map.mpr (hom_base_hom_base_eq_of_isPullback hs z ▸ hUV hzpU)
+    Opens.mem_map.mpr <| by
+      rw [← comp_hom_base_apply, ← hs.w, comp_hom_base_apply]
+      exact hUV hzpU
   obtain ⟨W, hWss, hzqW, hWV⟩ :=
     Opens.isBasis_iff_nbhd.mp hY.isBasis_stablySheafyAffinoidOpens hzqV
   -- 3. Over `p⁻¹(U) ∩ q⁻¹(W)`, `q` is `Spa` of the second coprojection of `(C, C⁺) ⊗̂_A (B, B⁺)`.
@@ -943,49 +937,20 @@ private theorem isCompact_preimage_inter_preimage_of_isCompact
     (hsq : CS.pairComap CX φ ≫ CS.hom = CX.hom ≫ f.hom) {K : Set Y.obj} (hKo : IsOpen K)
     (hKc : IsCompact K) (hKV : K ⊆ g.hom.base ⁻¹' Set.range CS.hom.base) :
     IsCompact (p.hom.base ⁻¹' Set.range CX.hom.base ∩ q.hom.base ⁻¹' K) := by
-  -- `K` is covered by the stably sheafy affinoid opens it contains, so by finitely many of them
-  let 𝒲 : Set (Opens Y.obj) := {W | W ∈ Y.obj.stablySheafyAffinoidOpens ∧ (W : Set Y.obj) ⊆ K}
-  have hcover : K ⊆ ⋃ W ∈ 𝒲, (W : Set Y.obj) := fun y hy ↦ by
-    obtain ⟨W, hW, hyW, hWK⟩ :=
-      Opens.isBasis_iff_nbhd.mp hY.isBasis_stablySheafyAffinoidOpens (U := ⟨K, hKo⟩) hy
-    exact Set.mem_biUnion ⟨hW, hWK⟩ hyW
-  obtain ⟨t, ht𝒲, htfin, htK⟩ := hKc.elim_finite_subcover_image (fun W _ ↦ W.isOpen) hcover
-  convert htfin.isCompact_biUnion fun W hW ↦
-    isCompact_preimage_inter_preimage_of_mem_stablySheafyAffinoidOpens hs hg CS CX φ hφ hsq
-      (ht𝒲 hW).1 ((ht𝒲 hW).2.trans hKV) using 1
-  ext z
-  simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_iUnion, exists_prop]
-  refine ⟨fun ⟨hzU, hzK⟩ ↦ ?_, fun ⟨W, hW, hzU, hzW⟩ ↦ ⟨hzU, (ht𝒲 hW).2 hzW⟩⟩
-  obtain ⟨W, hW, hzW⟩ := Set.mem_iUnion₂.mp (htK hzK)
-  exact ⟨W, hW, hzU, hzW⟩
-
-/-- **Charts inside a complete affinoid open of the target**: if `f : X ⟶ S` is locally of weakly
-finite type and `f(x)` lies in a complete affinoid open `CS` of `S`, then `f` is induced, around
-`x`, by a homomorphism of Huber pairs topologically of finite type from a complete affinoid open
-`CS₁ ⊆ CS` (a rational localisation of `CS`). -/
-private theorem LocallyOfWeaklyFiniteType.exists_chart_of_mem_preimage_range {f : X ⟶ S}
-    (hf : LocallyOfWeaklyFiniteType f) (CS : CompleteAffinoidOpen S.obj) {x : X.obj}
-    (hx : x ∈ f.hom.base ⁻¹' Set.range CS.hom.base) :
-    ∃ (CS₁ : CompleteAffinoidOpen S.obj) (CX : CompleteAffinoidOpen X.obj)
-      (β : Pair.Hom CS₁.pair CX.pair), IsTopologicallyFiniteType β.toRingHom ∧
-      Set.range CS₁.hom.base ⊆ Set.range CS.hom.base ∧ x ∈ Set.range CX.hom.base ∧
-      CS₁.pairComap CX β ≫ CS₁.hom = CX.hom ≫ f.hom := by
-  obtain ⟨a₀, ha₀⟩ := hx
-  -- homomorphisms topologically of finite type compose and cancel on the right, and rational
-  -- localisations are topologically of finite type
-  obtain ⟨TA, sA, hTA, -, CX, β, hβ, c₀, hc₀, hsq⟩ :=
-    exists_openImmersion_over_rationalLocalization_of_chartLocally
-      (Q := fun φ ↦ IsTopologicallyFiniteType φ.toRingHom)
-      (fun hα hβ ↦ by rw [Pair.Hom.toRingHom_comp]; exact hβ.comp hα)
-      (fun C T s hT ↦ (isTopologicallyFiniteType_toRationalLocalizationHom
-        C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT).isTopologicallyFiniteType_toRingHom)
-      (fun h ↦ by
-        rw [Pair.Hom.toRingHom_comp] at h
-        exact h.of_comp (Pair.Hom.continuous_toRingHom _) (Pair.Hom.continuous_toRingHom _))
-      ((locallyOfWeaklyFiniteType_iff_chartLocally f).mp hf) CS x ha₀
-  refine ⟨_, CX, β, hβ, ?_, ⟨c₀, hc₀⟩, hsq⟩
-  rw [ofRationalLocalization_hom, PreAdicSpace.comp_base, TopCat.coe_comp]
-  exact Set.range_comp_subset_range _ _
+  -- `K` is a finite union of basic opens, each a stably sheafy affinoid open contained in `K`
+  obtain ⟨t, hK⟩ := eq_sUnion_finset_of_isTopologicalBasis_of_isCompact_open _
+    hY.isBasis_stablySheafyAffinoidOpens K hKc hKo
+  have htK : ∀ w ∈ t, (w : Set Y.obj) ⊆ K := fun w hw ↦
+    hK ▸ Set.subset_sUnion_of_mem ⟨w, hw, rfl⟩
+  have hpiece : ∀ w ∈ t, IsCompact (p.hom.base ⁻¹' Set.range CX.hom.base ∩
+      q.hom.base ⁻¹' (w : Set Y.obj)) := fun w hw ↦ by
+    obtain ⟨W, hW, hWw⟩ := w.prop
+    rw [← hWw]
+    exact isCompact_preimage_inter_preimage_of_mem_stablySheafyAffinoidOpens hs hg CS CX φ hφ hsq
+      hW ((hWw.trans_subset (htK w hw)).trans hKV)
+  convert t.isCompact_biUnion hpiece using 1
+  rw [hK, Set.sUnion_image, Set.preimage_iUnion₂, Set.inter_iUnion₂]
+  rfl
 
 /-- **Quasi-compactness of base changes over an affinoid chart**: in a pullback square
 `IsPullback p q f g` with `f` quasi-compact and locally of weakly finite type, `g` adic and `Y`
@@ -999,7 +964,6 @@ private theorem isCompact_preimage_of_mem_stablySheafyAffinoidOpens
     (hWV : (W : Set Y.obj) ⊆ g.hom.base ⁻¹' Set.range CS.hom.base) :
     IsCompact (q.hom.base ⁻¹' W) := by
   have hVo : IsOpen (Set.range CS.hom.base) := CS.hom.isOpenEmbedding.isOpen_range
-  have := CS.spectralSpace_range_hom_base
   have : SpectralSpace W := spectralSpace_of_isAffinoid
     ((mem_propOpens_iff _).mp (stablySheafyAffinoidOpens_subset_affinoidOpens hW))
   -- 1. Charts of `f` over rational localisations of `CS` at the points of `f⁻¹(CS)`.
@@ -1007,8 +971,7 @@ private theorem isCompact_preimage_of_mem_stablySheafyAffinoidOpens
     hf'.exists_chart_of_mem_preimage_range CS x.prop
   -- 2. Finitely many of these charts cover the quasi-compact preimage `f⁻¹(CS)`.
   obtain ⟨t, htcov⟩ :=
-    (hf.isCompact_preimage (U := ⟨_, hVo⟩)
-      (isCompact_iff_compactSpace.mpr inferInstance)).elim_finite_subcover
+    (hf.isCompact_preimage (U := ⟨_, hVo⟩) CS.isCompact_range_hom_base).elim_finite_subcover
       (fun x ↦ Set.range (CX x).hom.base) (fun x ↦ (CX x).hom.isOpenEmbedding.isOpen_range)
       (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hxCX ⟨x, hx⟩⟩)
   -- 3. Over the chart `CX x`, the points of `q⁻¹(W)` lie over `W ∩ g⁻¹(CS₁ x)`, which is a
@@ -1019,14 +982,14 @@ private theorem isCompact_preimage_of_mem_stablySheafyAffinoidOpens
     have hK := (hWV'.isSpectralMap_restrict_iff g.hom.base.hom.continuous.continuousOn hVo).mp
       (hg.isLocallySpectralMap.isSpectralMap_restrict hWV' W.isOpen hVo) _ (hCS₁ x)
       (CS₁ x).hom.isOpenEmbedding.isOpen_range
-      (have := (CS₁ x).spectralSpace_range_hom_base; isCompact_iff_compactSpace.mpr inferInstance)
+      (CS₁ x).isCompact_range_hom_base
     convert isCompact_preimage_inter_preimage_of_isCompact hs hg hY (CS₁ x) (CX x) (β x)
       (hβ x) (hsq x)
       (W.isOpen.inter ((CS₁ x).hom.isOpenEmbedding.isOpen_range.preimage
         g.hom.base.hom.continuous)) hK Set.inter_subset_right using 1
     ext z
     refine ⟨fun ⟨⟨c, hc⟩, hzW⟩ ↦ ⟨⟨c, hc⟩, hzW, ?_⟩, fun ⟨hzU, hzW, _⟩ ↦ ⟨hzU, hzW⟩⟩
-    rw [Set.mem_preimage, ← hom_base_hom_base_eq_of_isPullback hs, ← hc,
+    rw [Set.mem_preimage, ← comp_hom_base_apply, ← hs.w, comp_hom_base_apply, ← hc,
       ← (CS₁ x).pairComap_comp_hom_base (CX x) (β x) (hsq x) c]
     exact Set.mem_range_self _
   -- 4. Hence `q⁻¹(W)` is a finite union of quasi-compact sets.
@@ -1035,7 +998,7 @@ private theorem isCompact_preimage_of_mem_stablySheafyAffinoidOpens
   simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_inter_iff, exists_prop]
   refine ⟨fun hzW ↦ ?_, fun ⟨_, _, _, hzW⟩ ↦ hzW⟩
   have hzV : p.hom.base z ∈ f.hom.base ⁻¹' Set.range CS.hom.base := by
-    rw [Set.mem_preimage, hom_base_hom_base_eq_of_isPullback hs]
+    rw [Set.mem_preimage, ← comp_hom_base_apply, hs.w, comp_hom_base_apply]
     exact hWV hzW
   obtain ⟨x, hx, hzx⟩ := Set.mem_iUnion₂.mp (htcov hzV)
   exact ⟨x, hx, hzx, hzW⟩

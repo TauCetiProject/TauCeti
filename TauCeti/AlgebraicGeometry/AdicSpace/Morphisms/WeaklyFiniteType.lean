@@ -92,6 +92,9 @@ finite type) to its source.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.exists_completeAffinoidOpen_isStablySheafyRing`: if
   moreover the source is locally stably sheafy, the source rings of these charts can be taken
   stably sheafy.
+* `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.exists_chart_of_mem_preimage_range`: around a point
+  mapped into a complete affinoid open `CY` of the target, such a chart can be taken over a
+  complete affinoid open contained in `CY`.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.comp`,
   `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.isMultiplicative`: morphisms locally of weakly
   finite type are stable under composition.
@@ -533,6 +536,42 @@ instance LocallyOfWeaklyFiniteType.isMultiplicative :
     LocallyOfWeaklyFiniteType.{u}.IsMultiplicative where
 
 end Composition
+
+/-! ### Charts over a complete affinoid open of the target -/
+
+section CompleteChart
+
+open CompleteAffinoidOpen
+
+/-- **Charts inside a complete affinoid open of the target**: if `f : X ⟶ Y` is locally of weakly
+finite type and `f(x)` lies in a complete affinoid open `CY` of `Y`, then `f` is induced, around
+`x`, by a homomorphism of Huber pairs topologically of finite type from a complete affinoid open
+`CY₁ ⊆ CY` (a rational localisation of `CY`). -/
+theorem LocallyOfWeaklyFiniteType.exists_chart_of_mem_preimage_range {f : X ⟶ Y}
+    (hf : LocallyOfWeaklyFiniteType f) (CY : CompleteAffinoidOpen Y.obj) {x : X.obj}
+    (hx : x ∈ f.hom.base ⁻¹' Set.range CY.hom.base) :
+    ∃ (CY₁ : CompleteAffinoidOpen Y.obj) (CX : CompleteAffinoidOpen X.obj)
+      (β : Pair.Hom CY₁.pair CX.pair), IsTopologicallyFiniteType β.toRingHom ∧
+      Set.range CY₁.hom.base ⊆ Set.range CY.hom.base ∧ x ∈ Set.range CX.hom.base ∧
+      CY₁.pairComap CX β ≫ CY₁.hom = CX.hom ≫ f.hom := by
+  obtain ⟨a₀, ha₀⟩ := hx
+  -- homomorphisms topologically of finite type compose and cancel on the right, and rational
+  -- localisations are topologically of finite type
+  obtain ⟨TA, sA, hTA, -, CX, β, hβ, c₀, hc₀, hsq⟩ :=
+    exists_openImmersion_over_rationalLocalization_of_chartLocally
+      (Q := fun φ ↦ IsTopologicallyFiniteType φ.toRingHom)
+      (fun hα hβ ↦ by rw [Pair.Hom.toRingHom_comp]; exact hβ.comp hα)
+      (fun C T s hT ↦ (isTopologicallyFiniteType_toRationalLocalizationHom
+        C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT).isTopologicallyFiniteType_toRingHom)
+      (fun h ↦ by
+        rw [Pair.Hom.toRingHom_comp] at h
+        exact h.of_comp (Pair.Hom.continuous_toRingHom _) (Pair.Hom.continuous_toRingHom _))
+      ((locallyOfWeaklyFiniteType_iff_chartLocally f).mp hf) CY x ha₀
+  refine ⟨_, CX, β, hβ, ?_, ⟨c₀, hc₀⟩, hsq⟩
+  rw [ofRationalLocalization_hom, PreAdicSpace.comp_base, TopCat.coe_comp]
+  exact Set.range_comp_subset_range _ _
+
+end CompleteChart
 
 end AdicSpace
 
