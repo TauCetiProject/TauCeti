@@ -10,13 +10,17 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Analysis.CStarAlgebra.Quotient
+public import TauCeti.Order.Hereditary
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unique
 import Mathlib.Analysis.CStarAlgebra.Projection
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.PosPart.Basic
+import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Cutdown
 import TauCeti.Analysis.CStarAlgebra.Ideal
+import TauCeti.Analysis.CStarAlgebra.RieszDecomposition
 import TauCeti.Topology.Algebra.Ring.TwoSidedIdeal.Basic
 
 /-!
@@ -32,6 +36,14 @@ quasispectrum does not accumulate at `0`
 (`TauCeti.mem_pedersenIdeal_of_eventually_notMem_quasispectrum`), in particular every projection
 (`IsStarProjection.mem_pedersenIdeal`). In a unital C⋆-algebra it is the whole algebra
 (`TauCeti.pedersenIdeal_eq_top`).
+
+The Pedersen ideal is hereditary: if `0 ≤ a ≤ b` and `b` lies in it, so does `a`
+(`TauCeti.isHereditary_pedersenIdeal`). The proof identifies its positive elements with the
+positive `x` satisfying `x ≤ ∑ i, star (w i) * w i` for finitely many `w i` with left units
+`e i * w i = w i` in the Pedersen ideal. Such an `x` lies in the Pedersen ideal by the Riesz
+decomposition (`TauCeti.CStarAlgebra.exists_eq_sum_star_mul_self_of_le`), which writes it as
+`∑ i, star (v i) * v i` with `e i * v i = v i`. Conversely, the complex span of these elements is
+a two-sided ideal, by polarization, and contains the generators `cfcₙ f a`.
 
 The key step is that every dense two-sided ideal `I` contains `cfcₙ f a` whenever `f` vanishes on
 `{t | ‖t‖ < ε}` (`TwoSidedIdeal.cfcₙ_mem_of_dense`). With `ψ t = star t / max (‖t‖², ε²)` one has
@@ -58,6 +70,7 @@ quotient map `A → A ⧸ J` by a closed ideal, the second says that the image o
   `IsStarProjection.mem_pedersenIdeal`: elements with `0` isolated in their quasispectrum, and
   projections.
 * `TauCeti.pedersenIdeal_eq_top`: the unital case.
+* `TauCeti.isHereditary_pedersenIdeal`: heredity.
 * `TauCeti.pedersenIdeal_le_comap` and `TauCeti.map_pedersenIdeal`: functoriality, with the
   special cases `TauCeti.pedersenIdeal_le_comap_subtype` for closed `⋆`-subalgebras and
   `TauCeti.map_mk_pedersenIdeal` for quotients.
@@ -301,6 +314,261 @@ theorem pedersenIdeal_le_comap_subtype {S : Type*} [SetLike S A] [NonUnitalSubri
     [SMulMemClass S ℂ A] [StarMemClass S A] (s : S) [IsClosed (s : Set A)] :
     pedersenIdeal s ≤ (pedersenIdeal A).comap (NonUnitalStarSubalgebraClass.subtype s) :=
   pedersenIdeal_le_comap _
+
+/-! ### Heredity
+
+The positive part of the Pedersen ideal is the cone `pedersenCone A` of positive elements
+dominated by a finite sum `∑ i, star (w i) * w i` in which each `w i` has a left unit in the
+Pedersen ideal. By the Riesz decomposition such an element is itself a sum
+`∑ i, star (v i) * v i` with `e i * v i = v i` for some `e i` in the Pedersen ideal, so it lies in
+the Pedersen ideal. Conversely, the complex span of `pedersenCone A` is a two-sided ideal
+containing the generators `cfcₙ f a`, hence the Pedersen ideal, and its positive elements lie in
+`pedersenCone A`. Since `pedersenCone A` is hereditary by construction, so is the Pedersen ideal.
+This follows Pedersen, *C⋆-Algebras and their Automorphism Groups*, Theorem 5.6.1. -/
+
+section Hereditary
+
+/-- `w` has a left unit in the Pedersen ideal. -/
+private def HasPedersenLeftUnit (w : A) : Prop :=
+  ∃ e ∈ pedersenIdeal A, e * w = w
+
+private theorem HasPedersenLeftUnit.mul_right {w : A} (hw : HasPedersenLeftUnit w) (c : A) :
+    HasPedersenLeftUnit (w * c) := by
+  obtain ⟨e, he, hew⟩ := hw
+  exact ⟨e, he, by rw [← mul_assoc, hew]⟩
+
+private theorem HasPedersenLeftUnit.smul {w : A} (hw : HasPedersenLeftUnit w) (r : ℂ) :
+    HasPedersenLeftUnit (r • w) := by
+  obtain ⟨e, he, hew⟩ := hw
+  exact ⟨e, he, by rw [mul_smul_comm, hew]⟩
+
+variable [PartialOrder A]
+
+variable (A) in
+/-- The positive elements below a finite sum `∑ i, star (w i) * w i` of elements `w i` with left
+units in the Pedersen ideal. This is the positive part of the Pedersen ideal. -/
+private def pedersenCone : Set A :=
+  {x | 0 ≤ x ∧ ∃ (n : ℕ) (w : Fin n → A), (∀ i, HasPedersenLeftUnit (w i)) ∧
+    x ≤ ∑ i, star (w i) * w i}
+
+private theorem mem_pedersenCone_of_le {x y : A} (hy : 0 ≤ y) (hyx : y ≤ x)
+    (hx : x ∈ pedersenCone A) : y ∈ pedersenCone A := by
+  obtain ⟨-, n, w, hw, hle⟩ := hx
+  exact ⟨hy, n, w, hw, hyx.trans hle⟩
+
+private theorem zero_mem_pedersenCone : (0 : A) ∈ pedersenCone A :=
+  ⟨le_rfl, 0, Fin.elim0, fun i => i.elim0, by simp⟩
+
+variable [StarOrderedRing A]
+
+private theorem pedersenCone_subset {x : A} (hx : x ∈ pedersenCone A) : x ∈ pedersenIdeal A := by
+  obtain ⟨hx, n, w, hw, hle⟩ := hx
+  obtain ⟨v, rfl, hv⟩ := CStarAlgebra.exists_eq_sum_star_mul_self_of_le hx hle
+  refine sum_mem fun i _ => ?_
+  obtain ⟨e, he, hew⟩ := hw i
+  -- `v i` lies in the closure of `w i * A`, on which left multiplication by `e` is the identity.
+  have hev : e * v i = v i := by
+    refine closure_minimal ?_ (isClosed_eq (continuous_const.mul continuous_id) continuous_id)
+      (hv i)
+    rintro _ ⟨b, rfl⟩
+    simp [← mul_assoc, hew]
+  have : star (v i) * v i = star (v i) * (e * v i) := by rw [hev]
+  rw [this]
+  exact (pedersenIdeal A).mul_mem_left _ _ ((pedersenIdeal A).mul_mem_right _ _ he)
+
+private theorem add_mem_pedersenCone {x y : A} (hx : x ∈ pedersenCone A)
+    (hy : y ∈ pedersenCone A) : x + y ∈ pedersenCone A := by
+  obtain ⟨hx, n, w, hw, hxw⟩ := hx
+  obtain ⟨hy, m, w', hw', hyw⟩ := hy
+  refine ⟨add_nonneg hx hy, n + m, Fin.append w w', fun i => ?_, ?_⟩
+  · refine Fin.addCases (fun j => ?_) (fun j => ?_) i
+    · simpa only [Fin.append_left] using hw j
+    · simpa only [Fin.append_right] using hw' j
+  · simpa only [Fin.sum_univ_add, Fin.append_left, Fin.append_right] using add_le_add hxw hyw
+
+private theorem smul_mem_pedersenCone {r : ℝ} (hr : 0 ≤ r) {x : A} (hx : x ∈ pedersenCone A) :
+    r • x ∈ pedersenCone A := by
+  obtain ⟨hx, n, w, hw, hle⟩ := hx
+  refine ⟨smul_nonneg hr hx, n, fun i => (√r : ℂ) • w i, fun i => (hw i).smul _, ?_⟩
+  have hterm (i : Fin n) : star ((√r : ℂ) • w i) * ((√r : ℂ) • w i) = r • (star (w i) * w i) := by
+    simp [smul_mul_smul_comm, Real.mul_self_sqrt hr, Complex.coe_smul]
+  simp only [hterm, ← Finset.smul_sum]
+  exact smul_le_smul_of_nonneg_left hle hr
+
+private theorem sum_mem_pedersenCone {ι : Type*} (s : Finset ι) {f : ι → A}
+    (hf : ∀ i ∈ s, f i ∈ pedersenCone A) : ∑ i ∈ s, f i ∈ pedersenCone A :=
+  Finset.sum_induction f (· ∈ pedersenCone A) (fun _ _ => add_mem_pedersenCone)
+    zero_mem_pedersenCone hf
+
+private theorem star_mul_mul_mem_pedersenCone {x : A} (hx : x ∈ pedersenCone A) (c : A) :
+    star c * x * c ∈ pedersenCone A := by
+  obtain ⟨hx, n, w, hw, hle⟩ := hx
+  refine ⟨star_left_conjugate_nonneg hx c, n, fun i => w i * c, fun i => (hw i).mul_right c, ?_⟩
+  refine (star_left_conjugate_le_conjugate hle c).trans_eq ?_
+  simp only [Finset.mul_sum, Finset.sum_mul, star_mul, mul_assoc]
+
+/-- If `star p * p` and `star q * q` lie in `pedersenCone A`, then `star p * q` lies in its
+complex span. -/
+private theorem star_mul_mem_span_pedersenCone {p q : A} (hp : star p * p ∈ pedersenCone A)
+    (hq : star q * q ∈ pedersenCone A) :
+    star p * q ∈ Submodule.span ℂ (pedersenCone A) := by
+  -- Each `star (q ± μ • p) * (q ± μ • p)` with `μ ∈ {1, I}` is below
+  -- `2 • (star q * q + star p * p)`; polarization expresses `star p * q` through these.
+  have hX : (2 : ℕ) • (star q * q + star p * p) ∈ pedersenCone A := by
+    rw [two_nsmul]
+    exact add_mem_pedersenCone (add_mem_pedersenCone hq hp) (add_mem_pedersenCone hq hp)
+  have key {u : A} (hu : star u * u = star p * p) :
+      star (q + u) * (q + u) ∈ Submodule.span ℂ (pedersenCone A) ∧
+        star (q - u) * (q - u) ∈ Submodule.span ℂ (pedersenCone A) := by
+    have h := TauCeti.star_add_mul_add_add_star_sub_mul_sub q u
+    rw [hu] at h
+    refine ⟨Submodule.subset_span (mem_pedersenCone_of_le (star_mul_self_nonneg _) ?_ hX),
+      Submodule.subset_span (mem_pedersenCone_of_le (star_mul_self_nonneg _) ?_ hX)⟩
+    · rw [← h]
+      exact le_add_of_nonneg_right (star_mul_self_nonneg _)
+    · rw [← h]
+      exact le_add_of_nonneg_left (star_mul_self_nonneg _)
+  have hI : star (Complex.I • p) * (Complex.I • p) = star p * p := by
+    simp [smul_mul_smul_comm]
+  obtain ⟨h₁, h₂⟩ := key (u := p) rfl
+  obtain ⟨h₃, h₄⟩ := key hI
+  rw [← inv_smul_smul₀ (by norm_num : (4 : ℂ) ≠ 0) (star p * q), TauCeti.star_mul_polarization]
+  exact Submodule.smul_mem _ _ (sub_mem (sub_mem (add_mem h₁ (Submodule.smul_mem _ _ h₃)) h₂)
+    (Submodule.smul_mem _ _ h₄))
+
+/-- The complex span of `pedersenCone A` is closed under `star`, since its generators are
+self-adjoint. -/
+private theorem star_mem_span_pedersenCone {x : A} (hx : x ∈ Submodule.span ℂ (pedersenCone A)) :
+    star x ∈ Submodule.span ℂ (pedersenCone A) := by
+  induction hx using Submodule.span_induction with
+  | mem m hm => rw [hm.1.isSelfAdjoint.star_eq]; exact Submodule.subset_span hm
+  | zero => simp
+  | add a b _ _ ha hb => simpa only [star_add] using add_mem ha hb
+  | smul r a _ ha => simpa only [star_smul] using Submodule.smul_mem _ (star r) ha
+
+/-- The complex span of `pedersenCone A` is closed under left multiplication. -/
+private theorem mul_mem_span_pedersenCone_left (x : A) {y : A}
+    (hy : y ∈ Submodule.span ℂ (pedersenCone A)) : x * y ∈ Submodule.span ℂ (pedersenCone A) := by
+  induction hy using Submodule.span_induction with
+  | mem m hm =>
+    -- `x * m = star p * q` with `p = √m * star x` and `q = √m`.
+    have hsa := (CFC.sqrt_nonneg m).isSelfAdjoint
+    have hmm := CFC.sqrt_mul_sqrt_self m hm.1
+    have hp : star (CFC.sqrt m * star x) * (CFC.sqrt m * star x) = star (star x) * m * star x := by
+      conv_rhs => rw [← hmm]
+      rw [star_mul, star_star, hsa.star_eq]
+      noncomm_ring
+    have hpq : star (CFC.sqrt m * star x) * CFC.sqrt m = x * m := by
+      conv_rhs => rw [← hmm]
+      rw [star_mul, star_star, hsa.star_eq]
+      noncomm_ring
+    rw [← hpq]
+    exact star_mul_mem_span_pedersenCone (hp ▸ star_mul_mul_mem_pedersenCone hm (star x))
+      (by rwa [hsa.star_eq, hmm])
+  | zero => simp
+  | add a b _ _ ha hb => simpa only [mul_add] using add_mem ha hb
+  | smul r a _ ha => simpa only [mul_smul_comm] using Submodule.smul_mem _ r ha
+
+/-- The complex span of `pedersenCone A` is closed under right multiplication: take adjoints in
+`mul_mem_span_pedersenCone_left`. -/
+private theorem mul_mem_span_pedersenCone_right {x : A}
+    (hx : x ∈ Submodule.span ℂ (pedersenCone A)) (y : A) :
+    x * y ∈ Submodule.span ℂ (pedersenCone A) := by
+  simpa only [star_mul, star_star] using star_mem_span_pedersenCone
+    (mul_mem_span_pedersenCone_left (star y) (star_mem_span_pedersenCone hx))
+
+variable (A) in
+/-- The complex span of `pedersenCone A`, as a two-sided ideal. -/
+private def pedersenConeIdeal : TwoSidedIdeal A :=
+  TwoSidedIdeal.mk' (Submodule.span ℂ (pedersenCone A) : Set A) (zero_mem _) add_mem neg_mem
+    (fun hy => mul_mem_span_pedersenCone_left _ hy) (fun hx => mul_mem_span_pedersenCone_right hx _)
+
+private theorem mem_pedersenConeIdeal {x : A} :
+    x ∈ pedersenConeIdeal A ↔ x ∈ Submodule.span ℂ (pedersenCone A) :=
+  TwoSidedIdeal.mem_mk' _ _ _ _ _ _ x
+
+/-- For a function `g ≥ 0` vanishing near `0`, `cfcₙ g a` lies in
+`pedersenCone A`: it is `star w * w` for `w = cfcₙ (√g) a`, which has the left unit `cfcₙ h a`
+for a cutoff `h` vanishing near `0` and equal to `1` off the zero set of `g`. -/
+private theorem cfcₙ_mem_pedersenCone {g : ℝ → ℝ} (hg : g =ᶠ[𝓝 0] 0) (hg0 : ∀ t, 0 ≤ g t)
+    (a : A) : cfcₙ g a ∈ pedersenCone A := by
+  by_cases hgc : ContinuousOn g (quasispectrum ℝ a)
+  swap
+  · rw [cfcₙ_apply_of_not_continuousOn a hgc]
+    exact zero_mem_pedersenCone
+  obtain ⟨ε, hε, hgε⟩ := Metric.eventually_nhds_iff.mp hg
+  set r : ℝ → ℝ := fun t => √(g t)
+  have hrc : ContinuousOn r (quasispectrum ℝ a) := Real.continuous_sqrt.comp_continuousOn hgc
+  have hr0 : r 0 = 0 := by simp [r, hg.self_of_nhds]
+  set h : ℝ → ℝ := fun t => min 1 (max 0 (2 * |t| / ε - 1))
+  have hhc : Continuous h := by fun_prop
+  have hh : h =ᶠ[𝓝 0] 0 := by
+    filter_upwards [Metric.ball_mem_nhds (0 : ℝ) (half_pos hε)] with t ht
+    rw [Metric.mem_ball, Real.dist_eq, sub_zero] at ht
+    have : 2 * |t| / ε - 1 ≤ 0 := by
+      rw [sub_nonpos, div_le_one hε]
+      linarith
+    simp [h, max_eq_left this]
+  have hhr (t : ℝ) : h t * r t = r t := by
+    by_cases ht : |t| < ε
+    · have : g t = 0 := hgε (by rwa [Real.dist_eq, sub_zero])
+      simp [r, this]
+    · have : 1 ≤ 2 * |t| / ε - 1 := by
+        rw [le_sub_iff_add_le, le_div_iff₀ hε]
+        linarith [not_lt.mp ht]
+      simp [h, max_eq_right (zero_le_one.trans this), min_eq_left this]
+  have hw : IsSelfAdjoint (cfcₙ r a) := cfcₙ_predicate _ _
+  refine ⟨cfcₙ_nonneg fun t _ => hg0 t, 1, fun _ => cfcₙ r a,
+    fun _ => ⟨cfcₙ h a, cfcₙ_mem_pedersenIdeal hh a, ?_⟩, le_of_eq ?_⟩
+  · rw [← cfcₙ_mul h r a hhc.continuousOn hh.self_of_nhds hrc hr0]
+    exact cfcₙ_congr fun t _ => hhr t
+  · rw [Fin.sum_univ_one, hw.star_eq, ← cfcₙ_mul r r a hrc hr0 hrc hr0]
+    exact cfcₙ_congr fun t _ => (Real.mul_self_sqrt (hg0 t)).symm
+
+private theorem pedersenIdeal_le_pedersenConeIdeal : pedersenIdeal A ≤ pedersenConeIdeal A := by
+  rw [pedersenIdeal_eq_span, TwoSidedIdeal.span_le]
+  rintro _ ⟨f, a, -, hf, rfl⟩
+  rw [SetLike.mem_coe, mem_pedersenConeIdeal]
+  by_cases hfc : ContinuousOn f (quasispectrum ℝ a)
+  swap
+  · rw [cfcₙ_apply_of_not_continuousOn a hfc]
+    exact zero_mem _
+  -- Split `f` into its positive and negative parts.
+  have hpos : (fun t => max (f t) 0) =ᶠ[𝓝 0] 0 := hf.mono fun t ht => by simp [ht]
+  have hneg : (fun t => max (-f t) 0) =ᶠ[𝓝 0] 0 := hf.mono fun t ht => by simp [ht]
+  have hsplit : cfcₙ f a = cfcₙ (fun t => max (f t) 0) a - cfcₙ (fun t => max (-f t) 0) a := by
+    rw [← cfcₙ_sub (fun t => max (f t) 0) (fun t => max (-f t) 0) a (by fun_prop)
+      hpos.self_of_nhds (by fun_prop) hneg.self_of_nhds]
+    exact cfcₙ_congr fun t _ => (max_zero_sub_max_neg_zero_eq_self (f t)).symm
+  rw [hsplit]
+  exact sub_mem
+    (Submodule.subset_span (cfcₙ_mem_pedersenCone hpos (fun _ => le_max_right _ _) a))
+    (Submodule.subset_span (cfcₙ_mem_pedersenCone hneg (fun _ => le_max_right _ _) a))
+
+/-- A positive element of the complex span of `pedersenCone A` lies in `pedersenCone A`. -/
+private theorem mem_pedersenCone_of_mem_span {x : A} (hx : x ∈ Submodule.span ℂ (pedersenCone A))
+    (hx0 : 0 ≤ x) : x ∈ pedersenCone A := by
+  obtain ⟨n, c, m, rfl⟩ := Submodule.mem_span_set'.mp hx
+  have hm (i : Fin n) : IsSelfAdjoint (m i : A) := (m i).property.1.isSelfAdjoint
+  -- A self-adjoint combination `∑ i, c i • m i` equals `∑ i, (c i).re • m i`.
+  have hre : ∑ i, c i • (m i : A) = ∑ i, (c i).re • (m i : A) := by
+    rw [← hx0.isSelfAdjoint.coe_realPart]
+    simp [map_sum, realPart_smul, (hm _).coe_realPart, (hm _).imaginaryPart]
+  rw [hre] at hx0 ⊢
+  refine mem_pedersenCone_of_le hx0 (Finset.sum_le_sum fun i _ =>
+    smul_le_smul_of_nonneg_right (Complex.re_le_norm (c i)) (m i).property.1) ?_
+  exact sum_mem_pedersenCone _ fun i _ => smul_mem_pedersenCone (norm_nonneg _) (m i).property
+
+/-- **The Pedersen ideal is hereditary**: if `0 ≤ a ≤ b` and `b` lies in the Pedersen ideal,
+then so does `a`. -/
+theorem isHereditary_pedersenIdeal : IsHereditary (pedersenIdeal A) := by
+  rw [isHereditary_def]
+  intro a b ha hab hb
+  have hb' := mem_pedersenConeIdeal.mp (pedersenIdeal_le_pedersenConeIdeal hb)
+  exact pedersenCone_subset
+    (mem_pedersenCone_of_le ha hab (mem_pedersenCone_of_mem_span hb' (ha.trans hab)))
+
+end Hereditary
 
 end NonUnital
 
