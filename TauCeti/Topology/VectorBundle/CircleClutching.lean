@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.Moebius
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Trivialization
 import TauCeti.Data.SignType.Basic
+import TauCeti.LinearAlgebra.Dimension.CardEqFinrank
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Topology.VectorBundle.Orientation.Atlas
@@ -155,7 +156,7 @@ theorem nonempty_vectorBundleOrientation_circleClutchingCore_iff :
   by_cases hfin : FiniteDimensional ℝ F
   swap
   · -- In infinite dimension the determinant is `1` and the rank is `0`.
-    have : IsEmpty ι := Fintype.card_eq_zero_iff.1 (hι.trans (finrank_of_not_finite hfin))
+    have := Module.isEmpty_of_card_eq_finrank_of_not_finite hι hfin
     refine iff_of_true ⟨VectorBundleOrientation.positive _ _ _⟩ ?_
     simp [ContinuousLinearMap.det, LinearMap.det_eq_one_of_not_module_finite hfin]
   let Z := circleClutchingCore A
