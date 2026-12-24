@@ -13,7 +13,7 @@ import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
 
 /-!
-# The completed tensor product of linearly topologized modules
+# The completed tensor product `V ⊗^! W` of linearly topologized modules
 
 Let `V` and `W` be topological modules over a commutative ring `R`, with `R` discrete. The tensor
 product `V ⊗[R] W` carries the linear topology in which the kernels of the maps
@@ -22,11 +22,16 @@ product `V ⊗[R] W` carries the linear topology in which the kernels of the map
 
 form a basis of neighbourhoods of zero. This kernel is the submodule spanned by the pure tensors
 `u ⊗ w` with `u ∈ U` and `v ⊗ t` with `t ∈ T`. The completed tensor product
-`TauCeti.TensorCompletion R V W` is the completion of `V ⊗[R] W` for this topology. It is the
-tensor product written `V ⊗^! W` in the literature on Tate modules and on the geometric Langlands
-correspondence, a notation used below in docstrings only. There it is defined as the inverse limit
-of the discrete modules `(V / U) ⊗ (W / T)`. That description is
-`TauCeti.TensorCompletion.limitEquiv` in the file `TensorCompletion.Limit`.
+`TauCeti.ShriekTensorCompletion R V W` is the completion of `V ⊗[R] W` for this topology. It is the
+tensor product written `V ⊗^! W` (read "shriek") in the literature on Tate modules and on the
+geometric Langlands correspondence, a notation used below in docstrings only. There it is defined as
+the inverse limit of the discrete modules `(V / U) ⊗ (W / T)`. That description is
+`TauCeti.ShriekTensorCompletion.limitEquiv` in the file `ShriekTensorCompletion.Limit`.
+
+The same literature uses other completions of `V ⊗[R] W`, for finer topologies: one through which
+all jointly continuous bilinear maps factor, and two that depend on the order of the factors. They
+differ from `V ⊗^! W` in general and are not treated here. In this file and its companions "the
+completed tensor product" always means `V ⊗^! W`.
 
 **Universal property.** Give the topological additive groups `V` and `W` their additive
 uniformities. For a linearly topologized module `M`, a bilinear map `B : V × W → M` extends to a
@@ -34,33 +39,35 @@ continuous linear map on `V ⊗[R] W` exactly when it is *uniformly* continuous 
 every open submodule `P` of `M` there must be open submodules `U` and `T` with `B(U, W) ⊆ P` and
 `B(V, T) ⊆ P`. If `M` is moreover complete and Hausdorff, then uniformly continuous bilinear maps
 `V × W → M` are the same as continuous linear maps from the completed tensor product to `M`
-(`TauCeti.TensorCompletion.liftEquiv`). A jointly continuous bilinear map, such as the
+(`TauCeti.ShriekTensorCompletion.liftEquiv`). A jointly continuous bilinear map, such as the
 multiplication of Laurent series, need not extend.
 
 The topology on `V ⊗[R] W` and the structure deduced from it are instances scoped to the namespace
-`TauCeti.TensorCompletion`, since other topologies on tensor products are in use. The structure of a
-linearly topologized module on the completed tensor product is available without this scope.
+`TauCeti.ShriekTensorCompletion`, since other topologies on tensor products are in use. The
+structure of a linearly topologized module on the completed tensor product is available without this
+scope.
 
 ## Main definitions
 
-* `TauCeti.TensorCompletion.instTopologicalSpace`: the topology on `V ⊗[R] W`.
-* `TauCeti.TensorCompletion R V W`: the completed tensor product.
-* `TauCeti.TensorCompletion.mk`: the bilinear map `(v, w) ↦ v ⊗ w` into the completed tensor
+* `TauCeti.ShriekTensorCompletion.instTopologicalSpace`: the topology on `V ⊗[R] W`.
+* `TauCeti.ShriekTensorCompletion R V W`: the completed tensor product.
+* `TauCeti.ShriekTensorCompletion.mk`: the bilinear map `(v, w) ↦ v ⊗ w` into the completed tensor
   product.
-* `TauCeti.TensorCompletion.map`: the map induced by continuous linear maps of the factors, and
-  `TauCeti.TensorCompletion.congr` its version for equivalences.
-* `TauCeti.TensorCompletion.lift`, `TauCeti.TensorCompletion.liftEquiv`: the universal property.
+* `TauCeti.ShriekTensorCompletion.map`: the map induced by continuous linear maps of the factors,
+  and `TauCeti.ShriekTensorCompletion.congr` its version for equivalences.
+* `TauCeti.ShriekTensorCompletion.lift`, `TauCeti.ShriekTensorCompletion.liftEquiv`: the universal
+  property.
 
 ## Main results
 
-* `TauCeti.TensorCompletion.hasBasis_nhds_zero_tensorProduct`,
-  `TauCeti.TensorCompletion.isOpen_tensorProduct_iff`,
-  `TauCeti.TensorCompletion.continuous_tensorProduct_iff`: neighbourhoods of zero, open submodules
-  and continuous linear maps for the topology of `V ⊗[R] W`.
-* `TauCeti.TensorCompletion.uniformContinuous_iff_continuous_tensorLift`: the linear map defined by
-  a bilinear map is continuous exactly when the bilinear map is uniformly continuous.
-* `TauCeti.TensorCompletion.continuousLinearMap_ext`: a continuous linear map from the completed
-  tensor product is determined by its values on pure tensors.
+* `TauCeti.ShriekTensorCompletion.hasBasis_nhds_zero_tensorProduct`,
+  `TauCeti.ShriekTensorCompletion.isOpen_tensorProduct_iff`,
+  `TauCeti.ShriekTensorCompletion.continuous_tensorProduct_iff`: neighbourhoods of zero, open
+  submodules and continuous linear maps for the topology of `V ⊗[R] W`.
+* `TauCeti.ShriekTensorCompletion.uniformContinuous_iff_continuous_tensorLift`: the linear map
+  defined by a bilinear map is continuous exactly when the bilinear map is uniformly continuous.
+* `TauCeti.ShriekTensorCompletion.continuousLinearMap_ext`: a continuous linear map from the
+  completed tensor product is determined by its values on pure tensors.
 
 ## References
 
@@ -75,7 +82,7 @@ open Filter Topology TensorProduct Uniformity UniformSpace
 
 namespace TauCeti
 
-namespace TensorCompletion
+namespace ShriekTensorCompletion
 
 section Topology
 
@@ -88,8 +95,8 @@ variable {R V W V' W' M : Type*} [CommRing R]
 
 /-- The topology on `V ⊗[R] W` in which the kernels of the maps to `(V / U) ⊗ (W / T)`, for `U` and
 `T` open submodules, form a basis of neighbourhoods of zero
-(`TauCeti.TensorCompletion.hasBasis_nhds_zero_tensorProduct`): the coarsest topology for which all
-these maps are continuous with discrete target. -/
+(`TauCeti.ShriekTensorCompletion.hasBasis_nhds_zero_tensorProduct`): the coarsest topology for which
+all these maps are continuous with discrete target. -/
 scoped instance instTopologicalSpace : TopologicalSpace (V ⊗[R] W) :=
   ⨅ p : {p : Submodule R V × Submodule R W // IsOpen (p.1 : Set V) ∧ IsOpen (p.2 : Set W)},
     TopologicalSpace.induced (TensorProduct.map p.val.1.mkQ p.val.2.mkQ) ⊥
@@ -276,19 +283,19 @@ theorem uniformContinuous_iff_continuous_tensorLift [IsLinearTopology R M] {B : 
 
 end Uniform
 
-end TensorCompletion
+end ShriekTensorCompletion
 
-open scoped TensorCompletion in
+open scoped ShriekTensorCompletion in
 /-- The completed tensor product `V ⊗^! W` of topological modules over a commutative ring: the
 completion of `V ⊗[R] W` for the linear topology in which the kernels of the maps to
 `(V / U) ⊗ (W / T)`, for `U` and `T` open submodules, form a basis of neighbourhoods of zero. It
 depends only on the open submodules of the factors. -/
-abbrev TensorCompletion (R V W : Type*) [CommRing R]
+abbrev ShriekTensorCompletion (R V W : Type*) [CommRing R]
     [AddCommGroup V] [Module R V] [TopologicalSpace V]
     [AddCommGroup W] [Module R W] [TopologicalSpace W] : Type _ :=
   Completion (V ⊗[R] W)
 
-namespace TensorCompletion
+namespace ShriekTensorCompletion
 
 section Instances
 
@@ -300,20 +307,23 @@ variable {R V W : Type*} [CommRing R]
   [AddCommGroup V] [Module R V] [TopologicalSpace V]
   [AddCommGroup W] [Module R W] [TopologicalSpace W]
 
-noncomputable instance instAddCommGroupTensorCompletion : AddCommGroup (TensorCompletion R V W) :=
+noncomputable instance instAddCommGroupShriekTensorCompletion :
+    AddCommGroup (ShriekTensorCompletion R V W) :=
   inferInstance
 
-noncomputable instance instModuleTensorCompletion : Module R (TensorCompletion R V W) :=
+noncomputable instance instModuleShriekTensorCompletion : Module R (ShriekTensorCompletion R V W) :=
   inferInstance
 
-instance instIsUniformAddGroupTensorCompletion : IsUniformAddGroup (TensorCompletion R V W) :=
+instance instIsUniformAddGroupShriekTensorCompletion :
+    IsUniformAddGroup (ShriekTensorCompletion R V W) :=
   inferInstance
 
-instance instUniformContinuousConstSMulTensorCompletion :
-    UniformContinuousConstSMul R (TensorCompletion R V W) :=
+instance instUniformContinuousConstSMulShriekTensorCompletion :
+    UniformContinuousConstSMul R (ShriekTensorCompletion R V W) :=
   inferInstance
 
-instance instIsLinearTopologyTensorCompletion : IsLinearTopology R (TensorCompletion R V W) :=
+instance instIsLinearTopologyShriekTensorCompletion :
+    IsLinearTopology R (ShriekTensorCompletion R V W) :=
   inferInstance
 
 end Instances
@@ -331,7 +341,7 @@ variable {R V W V' W' V'' W'' M : Type*} [CommRing R]
 /-- A continuous linear map from the completed tensor product to a Hausdorff module is determined by
 its values on pure tensors. -/
 theorem continuousLinearMap_ext [AddCommMonoid M] [Module R M] [TopologicalSpace M] [T2Space M]
-    {f g : TensorCompletion R V W →L[R] M}
+    {f g : ShriekTensorCompletion R V W →L[R] M}
     (h : ∀ v w, f (v ⊗ₜ[R] w : V ⊗[R] W) = g (v ⊗ₜ[R] w : V ⊗[R] W)) : f = g := by
   refine ContinuousLinearMap.ext_completion fun z ↦ ?_
   induction z with
@@ -340,7 +350,7 @@ theorem continuousLinearMap_ext [AddCommMonoid M] [Module R M] [TopologicalSpace
 
 variable (R V W) in
 /-- The universal bilinear map `(v, w) ↦ v ⊗ w` into the completed tensor product. -/
-noncomputable def mk : V →ₗ[R] W →ₗ[R] TensorCompletion R V W :=
+noncomputable def mk : V →ₗ[R] W →ₗ[R] ShriekTensorCompletion R V W :=
   (TensorProduct.mk R V W).compr₂ (Completion.toComplL (S := R)).toLinearMap
 
 /-- The value of the universal bilinear map is the image of the pure tensor. -/
@@ -350,7 +360,7 @@ theorem mk_apply (v : V) (w : W) : mk R V W v w = (v ⊗ₜ[R] w : V ⊗[R] W) :
 /-- The continuous linear map `V ⊗^! W → V' ⊗^! W'` induced by continuous linear maps `V → V'` and
 `W → W'`. -/
 noncomputable def map (f : V →L[R] V') (g : W →L[R] W') :
-    TensorCompletion R V W →L[R] TensorCompletion R V' W' :=
+    ShriekTensorCompletion R V W →L[R] ShriekTensorCompletion R V' W' :=
   ContinuousLinearMap.completion
     ⟨TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W'), continuous_tensorMap f g⟩
 
@@ -362,7 +372,7 @@ theorem map_coe (f : V →L[R] V') (g : W →L[R] W') (z : V ⊗[R] W) :
 
 /-- The identities of the factors induce the identity. -/
 @[simp]
-theorem map_id : map (.id R V) (.id R W) = .id R (TensorCompletion R V W) :=
+theorem map_id : map (.id R V) (.id R W) = .id R (ShriekTensorCompletion R V W) :=
   continuousLinearMap_ext fun v w ↦ by simp
 
 /-- The induced map of a composite is the composite of the induced maps. -/
@@ -373,7 +383,7 @@ theorem map_comp (f' : V' →L[R] V'') (g' : W' →L[R] W'') (f : V →L[R] V') 
 /-- Applying two induced maps in succession is applying the map induced by the composites. -/
 @[simp]
 theorem map_map (f' : V' →L[R] V'') (g' : W' →L[R] W'') (f : V →L[R] V') (g : W →L[R] W')
-    (x : TensorCompletion R V W) : map f' g' (map f g x) = map (f' ∘L f) (g' ∘L g) x := by
+    (x : ShriekTensorCompletion R V W) : map f' g' (map f g x) = map (f' ∘L f) (g' ∘L g) x := by
   rw [map_comp, ContinuousLinearMap.comp_apply]
 
 /-- The induced map is additive in the map of the first factor. -/
@@ -410,13 +420,13 @@ theorem map_zero_right (f : V →L[R] V') : map f (0 : W →L[R] W') = 0 :=
 
 /-- The equivalence of completed tensor products induced by equivalences of the factors. -/
 noncomputable def congr (e : V ≃L[R] V') (e' : W ≃L[R] W') :
-    TensorCompletion R V W ≃L[R] TensorCompletion R V' W' :=
+    ShriekTensorCompletion R V W ≃L[R] ShriekTensorCompletion R V' W' :=
   .ofContinuousLinearMap (map e e') (map e.symm e'.symm)
     (by rw [← map_comp]; simp) (by rw [← map_comp]; simp)
 
 /-- The equivalence induced by equivalences of the factors is the induced map. -/
 @[simp]
-theorem congr_apply (e : V ≃L[R] V') (e' : W ≃L[R] W') (x : TensorCompletion R V W) :
+theorem congr_apply (e : V ≃L[R] V') (e' : W ≃L[R] W') (x : ShriekTensorCompletion R V W) :
     congr e e' x = map (e : V →L[R] V') (e' : W →L[R] W') x := (rfl)
 
 /-- The inverse of the equivalence induced by equivalences of the factors is induced by their
@@ -445,7 +455,7 @@ theorem uniformContinuous_mk [IsUniformAddGroup V] [IsUniformAddGroup W] :
 /-- The continuous linear map from the completed tensor product to a complete Hausdorff linearly
 topologized module induced by a uniformly continuous bilinear map. -/
 noncomputable def lift (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2) :
-    TensorCompletion R V W →L[R] M :=
+    ShriekTensorCompletion R V W →L[R] M :=
   have := IsLinearTopology.continuousConstSMul R M
   have := uniformContinuousConstSMul_of_continuousConstSMul R M
   ContinuousLinearMap.fromCompletion
@@ -464,7 +474,7 @@ complete and Hausdorff, continuous linear maps `V ⊗^! W → M` are the
 same as uniformly continuous bilinear maps `V × W → M`. -/
 noncomputable def liftEquiv [IsUniformAddGroup V] [IsUniformAddGroup W] :
     {B : V →ₗ[R] W →ₗ[R] M // UniformContinuous fun p : V × W ↦ B p.1 p.2} ≃
-      (TensorCompletion R V W →L[R] M) where
+      (ShriekTensorCompletion R V W →L[R] M) where
   toFun B := lift B.val B.property
   invFun f := ⟨(mk R V W).compr₂ f.toLinearMap, by
     simpa [Function.comp_def] using f.uniformContinuous.comp (uniformContinuous_mk R V W)⟩
@@ -480,7 +490,7 @@ theorem liftEquiv_apply [IsUniformAddGroup V] [IsUniformAddGroup W]
 /-- The bilinear map corresponding to `f` is `(v, w) ↦ f (v ⊗ w)`. -/
 @[simp]
 theorem liftEquiv_symm_apply_apply [IsUniformAddGroup V] [IsUniformAddGroup W]
-    (f : TensorCompletion R V W →L[R] M) (v : V) (w : W) :
+    (f : ShriekTensorCompletion R V W →L[R] M) (v : V) (w : W) :
     (liftEquiv.symm f).val v w = f (v ⊗ₜ[R] w : V ⊗[R] W) := (rfl)
 
 /-- The universal property is natural in the factors: precomposing the extension of `B` with an
@@ -510,6 +520,6 @@ theorem comp_lift {M' : Type*} [AddCommGroup M'] [Module R M'] [UniformSpace M']
 
 end Lift
 
-end TensorCompletion
+end ShriekTensorCompletion
 
 end TauCeti

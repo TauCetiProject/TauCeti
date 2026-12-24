@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Quotient.Basic
-public import TauCeti.Topology.Algebra.Module.LinearTopology.TensorCompletion.Basic
+public import TauCeti.Topology.Algebra.Module.LinearTopology.ShriekTensorCompletion.Basic
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.Topology.Algebra.IsUniformGroup.DiscreteQuotients
@@ -16,7 +16,7 @@ import TauCeti.Topology.UniformSpace.DiscreteUniformity
 # The completed tensor product as an inverse limit
 
 Let `V` and `W` be topological modules over a commutative ring `R`. The completed tensor product
-`V ⊗^! W`, that is `TauCeti.TensorCompletion R V W`, has a projection to the discrete module
+`V ⊗^! W`, that is `TauCeti.ShriekTensorCompletion R V W`, has a projection to the discrete module
 `(V / U) ⊗ (W / T)` for every pair of open submodules `U ⊆ V` and `T ⊆ W`. This file proves that
 these projections identify `V ⊗^! W` with the inverse limit of the modules `(V / U) ⊗ (W / T)`,
 as topological modules, and that it suffices to take the limit over any family of pairs `(U i, T i)`
@@ -25,16 +25,16 @@ pairs `(tⁿ R⟦t⟧, tⁿ R⟦t⟧)`.
 
 ## Main definitions
 
-* `TauCeti.TensorCompletion.proj`: the projection to `(V / U) ⊗ (W / T)`.
-* `TauCeti.TensorCompletion.limit`: the inverse limit of the modules `(V / U i) ⊗ (W / T i)`.
-* `TauCeti.TensorCompletion.toLimit`: the canonical map to the inverse limit.
-* `TauCeti.TensorCompletion.limitEquiv`: the identification of the completed tensor product with the
-  inverse limit.
+* `TauCeti.ShriekTensorCompletion.proj`: the projection to `(V / U) ⊗ (W / T)`.
+* `TauCeti.ShriekTensorCompletion.limit`: the inverse limit of the modules `(V / U i) ⊗ (W / T i)`.
+* `TauCeti.ShriekTensorCompletion.toLimit`: the canonical map to the inverse limit.
+* `TauCeti.ShriekTensorCompletion.limitEquiv`: the identification of the completed tensor product
+  with the inverse limit.
 
 ## Main results
 
-* `TauCeti.TensorCompletion.hasBasis_nhds_zero_ker_proj`: the kernels of the projections form a
-  basis of neighbourhoods of zero.
+* `TauCeti.ShriekTensorCompletion.hasBasis_nhds_zero_ker_proj`: the kernels of the projections form
+  a basis of neighbourhoods of zero.
 
 ## References
 
@@ -47,7 +47,7 @@ open Filter Topology TensorProduct UniformSpace
 
 namespace TauCeti
 
-namespace TensorCompletion
+namespace ShriekTensorCompletion
 
 section Limit
 
@@ -91,7 +91,7 @@ theorem discreteTopology_tensorProduct_quotient {U : Submodule R V} {T : Submodu
 /-- The projection of the completed tensor product to the discrete module `(V / U) ⊗ (W / T)`, for
 open submodules `U` and `T`. -/
 noncomputable def proj {U : Submodule R V} {T : Submodule R W} (hU : IsOpen (U : Set V))
-    (hT : IsOpen (T : Set W)) : TensorCompletion R V W →L[R] (V ⧸ U) ⊗[R] (W ⧸ T) :=
+    (hT : IsOpen (T : Set W)) : ShriekTensorCompletion R V W →L[R] (V ⧸ U) ⊗[R] (W ⧸ T) :=
   have := discreteTopology_tensorProduct_quotient hU hT
   have : DiscreteUniformity ((V ⧸ U) ⊗[R] (W ⧸ T)) := IsRightUniformAddGroup.discreteUniformity
   ContinuousLinearMap.fromCompletion
@@ -116,7 +116,7 @@ theorem proj_surjective : Function.Surjective (proj hU hT) := fun y ↦ by
 
 /-- The kernels of the projections are open. -/
 theorem isOpen_ker_proj :
-    IsOpen (LinearMap.ker (proj hU hT).toLinearMap : Set (TensorCompletion R V W)) := by
+    IsOpen (LinearMap.ker (proj hU hT).toLinearMap : Set (ShriekTensorCompletion R V W)) := by
   have := discreteTopology_tensorProduct_quotient hU hT
   convert (isOpen_discrete {0}).preimage (proj hU hT).continuous
   ext
@@ -125,7 +125,7 @@ theorem isOpen_ker_proj :
 /-- The projections are compatible with the transition maps. -/
 @[simp]
 theorem tensorMap_factor_proj (hU' : IsOpen (U' : Set V)) (hT' : IsOpen (T' : Set W)) (h : U ≤ U')
-    (h' : T ≤ T') (x : TensorCompletion R V W) :
+    (h' : T ≤ T') (x : ShriekTensorCompletion R V W) :
     TensorProduct.map (Submodule.factor h) (Submodule.factor h') (proj hU hT x) =
       proj hU' hT' x := by
   have := discreteTopology_tensorProduct_quotient hU hT
@@ -143,7 +143,7 @@ theorem proj_map {V' W' : Type*} [AddCommGroup V'] [Module R V'] [TopologicalSpa
     {U' : Submodule R V'} {T' : Submodule R W'} (hU' : IsOpen (U' : Set V'))
     (hT' : IsOpen (T' : Set W')) (f : V →L[R] V') (g : W →L[R] W')
     (hf : U ≤ U'.comap (f : V →ₗ[R] V')) (hg : T ≤ T'.comap (g : W →ₗ[R] W'))
-    (x : TensorCompletion R V W) :
+    (x : ShriekTensorCompletion R V W) :
     proj hU' hT' (map f g x) =
       TensorProduct.map (U.mapQ U' (f : V →ₗ[R] V') hf) (T.mapQ T' (g : W →ₗ[R] W') hg)
         (proj hU hT x) := by
@@ -168,8 +168,9 @@ include hUT in
 /-- For a family of pairs of open submodules `(U i, T i)` that is cofinal among all such pairs, the
 kernels of the projections to `(V / U i) ⊗ (W / T i)` form a basis of neighbourhoods of zero. -/
 theorem hasBasis_nhds_zero_ker_proj :
-    (𝓝 (0 : TensorCompletion R V W)).HasBasis (fun _ ↦ True)
-      fun i ↦ (LinearMap.ker (proj (hU i) (hT i)).toLinearMap : Set (TensorCompletion R V W)) := by
+    (𝓝 (0 : ShriekTensorCompletion R V W)).HasBasis (fun _ ↦ True)
+      fun i ↦ (LinearMap.ker (proj (hU i) (hT i)).toLinearMap :
+        Set (ShriekTensorCompletion R V W)) := by
   have hb := (hasBasis_nhds_zero_tensorProduct R V W).hasBasis_of_isDenseInducing
     Completion.isDenseInducing_coe
   rw [Completion.coe_zero] at hb
@@ -205,13 +206,13 @@ theorem exists_forall_proj_eq {y : ∀ i, (V ⧸ U i) ⊗[R] (W ⧸ T i)} (hy : 
 variable (U T) in
 /-- The canonical map from the completed tensor product to the inverse limit of the modules
 `(V / U i) ⊗ (W / T i)`, for open submodules `U i` and `T i`. Its components are the projections. -/
-noncomputable def toLimit : TensorCompletion R V W →L[R] limit U T :=
+noncomputable def toLimit : ShriekTensorCompletion R V W →L[R] limit U T :=
   (ContinuousLinearMap.pi fun i ↦ proj (hU i) (hT i)).codRestrict (limit U T) fun x ↦
     mem_limit.2 fun i j h h' ↦ tensorMap_factor_proj (hU i) (hT i) (hU j) (hT j) h h' x
 
 /-- The components of the canonical map to the inverse limit are the projections. -/
 @[simp]
-theorem toLimit_apply_val (x : TensorCompletion R V W) (i : ι) :
+theorem toLimit_apply_val (x : ShriekTensorCompletion R V W) (i : ι) :
     (toLimit U T hU hT x).val i = proj (hU i) (hT i) x := (rfl)
 
 include hUT in
@@ -245,7 +246,7 @@ theorem isHomeomorph_toLimit : IsHomeomorph (toLimit U T hU hT) :=
 of pairs of open submodules `(U i, T i)` that is cofinal among all such pairs, the projections
 identify `V ⊗^! W` with the inverse limit of the discrete modules `(V / U i) ⊗ (W / T i)`. In
 particular the limit does not depend on the cofinal family. -/
-noncomputable def limitEquiv : TensorCompletion R V W ≃L[R] limit U T :=
+noncomputable def limitEquiv : ShriekTensorCompletion R V W ≃L[R] limit U T :=
   .ofIsHomeomorph (.ofBijective (toLimit U T hU hT).toLinearMap
     (by simpa using (isHomeomorph_toLimit hU hT hUT).bijective))
     (by
@@ -253,13 +254,13 @@ noncomputable def limitEquiv : TensorCompletion R V W ≃L[R] limit U T :=
       exact funext fun x ↦ by simp)
 
 /-- The isomorphism with the inverse limit is the canonical map. -/
-theorem limitEquiv_apply (x : TensorCompletion R V W) :
+theorem limitEquiv_apply (x : ShriekTensorCompletion R V W) :
     limitEquiv hU hT hUT x = toLimit U T hU hT x := by
   simp [limitEquiv]
 
 /-- The components of the isomorphism with the inverse limit are the projections. -/
 @[simp]
-theorem limitEquiv_apply_val (x : TensorCompletion R V W) (i : ι) :
+theorem limitEquiv_apply_val (x : ShriekTensorCompletion R V W) (i : ι) :
     (limitEquiv hU hT hUT x).val i = proj (hU i) (hT i) x := by
   rw [limitEquiv_apply, toLimit_apply_val]
 
@@ -271,6 +272,6 @@ theorem proj_limitEquiv_symm (y : limit U T) (i : ι) :
 
 end Cofinal
 
-end TensorCompletion
+end ShriekTensorCompletion
 
 end TauCeti
