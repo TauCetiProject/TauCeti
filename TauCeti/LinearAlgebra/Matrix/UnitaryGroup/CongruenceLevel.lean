@@ -211,21 +211,16 @@ theorem twistedCocycleSplitsOn_unitaryCuts_of_congruence [IsProfiniteRing O]
     _ = 1 := by rw [hUt, hst, hUt_inv]; simp
 
 omit [StarRing O] [StarModule O R] in
-/-- **Stability of a congruence level.** Let `ι m * v = ι u`, `ι u * v = v` and `u * m = m`, and
-let `ι = algebraMap O R` carry `τ` to `σ`, which commutes with `star`, with `τ m = m`. Then the
-group `L` of unitary `g` over `R` such that `v • (g - 1)` has entries in `O` is stable under the
-entrywise action of `σ`. -/
-theorem unitaryMap_mem_of_congruence {τ : O →+* O} {m u : O} (hτm : τ m = m)
-    (hum : u * m = m) {σ : R →+* R} {hσ : ∀ x, σ (star x) = star (σ x)}
-    (hιτ : ∀ x, algebraMap O R (τ x) = σ (algebraMap O R x)) {v : R}
-    (hmv : algebraMap O R m * v = algebraMap O R u) (huv : algebraMap O R u * v = v)
-    {L : Subgroup (unitary (Matrix n n R))}
+/-- **Stability of a congruence level.** Let `ι = algebraMap O R` carry `τ` to `σ`, which commutes
+with `star`, and let `σ` fix `v`. Then the group `L` of unitary `g` over `R` such that
+`v • (g - 1)` has entries in `O` is stable under the entrywise action of `σ`: `τ` maps the entries
+of `Y` with `ι Y = v • (g - 1)` to those of the matrix for `σ g`. -/
+theorem unitaryMap_mem_of_congruence {τ : O →+* O} {σ : R →+* R}
+    {hσ : ∀ x, σ (star x) = star (σ x)} (hιτ : ∀ x, algebraMap O R (τ x) = σ (algebraMap O R x))
+    {v : R} (hσv : σ v = v) {L : Subgroup (unitary (Matrix n n R))}
     (hL : ∀ g, g ∈ L ↔
       ∃ Y : Matrix n n O, Y.map (algebraMap O R) = v • ((g : Matrix n n R) - 1))
     {k : unitary (Matrix n n R)} (hk : k ∈ L) : unitaryMap σ hσ k ∈ L := by
-  -- `σ` fixes `v`, so `τ` maps the entries of `v • (k - 1)` to those of `v • (σ k - 1)`
-  have hσv := (map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq hmv huv
-    (by rw [← map_mul, hum]) (φ := σ) (by rw [← hιτ, hτm])).2
   obtain ⟨Y, hY⟩ := (hL k).1 hk
   refine (hL _).2 ⟨Y.map τ, ?_⟩
   rw [coe_unitaryMap, Matrix.map_map, show algebraMap O R ∘ τ = σ ∘ algebraMap O R from
@@ -427,8 +422,10 @@ theorem isMatchingPair_indicator_of_congruence [IsProfiniteRing O] [IsIntegrally
       ((L : Set (unitary (Matrix n n R))).indicator (1 : unitary (Matrix n n R) → V) ∘ j)
       ((L : Set (unitary (Matrix n n R))).indicator 1) := by
   classical
+  have hσv := (map_eq_self_and_map_eq_self_of_mul_eq_of_mul_eq hmv huv
+    (by rw [← map_mul, hum]) (φ := σ) (by rw [← hιτ, h_tame.map_level])).2
   have hL_map (k : unitary (Matrix n n R)) (hk : k ∈ L) : unitaryMap σ hσ k ∈ L :=
-    unitaryMap_mem_of_congruence h_tame.map_level hum hιτ hmv huv hL hk
+    unitaryMap_mem_of_congruence hιτ hσv hL hk
   have hN {δ : unitary (Matrix n n R)} (hδ : δ ∈ L) : (unitaryMap σ hσ).twistedNorm p δ ∈ L :=
     MonoidHom.twistedNorm_mem _ hL_map hδ p
   refine isMatchingPair_iff.2 ⟨fun k hk δ ↦ ?_, ?_⟩
