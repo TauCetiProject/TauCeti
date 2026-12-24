@@ -123,15 +123,15 @@ theorem SchemeAction.IsGaloisCovering.existsUnique_pointsAlong_map_app_eq {R k :
     [CommRing R] [Field k] [CharZero k] (f : R →+* k) {W Z : Over (Spec (CommRingCat.of R))}
     {c : W ⟶ Z} {Δ : Type*} [Group Δ] [Finite Δ] {a : Δ →* Aut W}
     (hc : SchemeAction.IsGaloisCovering c.left (((Over.forget _).mapAut W).comp a))
-    {x y : ((pointsAlong f).obj W).obj (.of k k)}
-    (h : ((pointsAlong f).map c).app _ x = ((pointsAlong f).map c).app _ y) :
-    ∃! δ : Δ, ((pointsAlong f).map (a δ).asIso.hom).app _ x = y := by
+    {x y : (f.pointsAlong.obj W).obj (.of k k)}
+    (h : (f.pointsAlong.map c).app _ x = (f.pointsAlong.map c).app _ y) :
+    ∃! δ : Δ, (f.pointsAlong.map (a δ).asIso.hom).app _ x = y := by
   let _ := f.toAlgebra
   -- a point along `f` is a morphism from `Spec k` over `Spec R`
   let x' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := x
   let y' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R k))) ⟶ W := y
-  rw [pointsAlong_map_app_apply, pointsAlong_map_app_apply] at h
-  simp only [pointsAlong_map_app_apply]
+  rw [RingHom.pointsAlong_map_app_apply, RingHom.pointsAlong_map_app_apply] at h
+  simp only [RingHom.pointsAlong_map_app_apply]
   obtain ⟨δ, hδ, hδ'⟩ := hc.existsUnique_comp_eq_of_comp_eq k x'.left y'.left
     (congrArg Over.Hom.left h)
   exact ⟨δ, Over.OverMorphism.ext hδ, fun ε hε ↦ hδ' ε (congrArg Over.Hom.left hε)⟩

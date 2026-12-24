@@ -12,7 +12,6 @@ import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.NumberTheory.HeckeRing.GroupRing
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.DoubleCoset
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Commute
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.PrincipalLevel
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 
 /-!

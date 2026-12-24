@@ -58,8 +58,8 @@ operators are natural in `F`.
 * `TauCeti.HeckeTower.eventually_legSum_op_smul`: `P_i(m x) = P_i(m) T_x` for `x` in the Hecke
   ring.
 * `TauCeti.HeckeTower.heckeAction_single`, `TauCeti.HeckeTower.heckeAction_list_prod`,
-  `TauCeti.HeckeTower.heckeOperator_mul`: the action of a double coset, of a word in double cosets,
-  and the product of two operators.
+  `TauCeti.HeckeTower.heckeOperator_mul_heckeOperator`: the action of a double coset, of a word
+  in double cosets, and the product of two operators.
 * `TauCeti.HeckeTower.commute_heckeOperator`: `T_D` and `T_{D'}` commute if `D` and `D'` do.
 
 ## References
@@ -221,17 +221,18 @@ private theorem eventually_legPullback_comp_of_eq {j : I} {D : HeckeCoset Δ K K
     hφ _ (hD _)] at h
   simpa only [MulAction.Quotient.smul_coe, smul_eq_mul, mul_one] using h
 
-variable [Nonempty I] [IsDirectedOrder I]
-
 variable (T) in
-omit [IsDirectedOrder I] in
 /-- Every large level contains the cosets of a given double coset in its set `s_i`. -/
 theorem eventually_forall_mem_legIndices (D : HeckeCoset Δ K K) :
     ∀ᶠ i in atTop, ∀ x : DecompQuotient K K (D.rep : G),
-      (((x.out : G) * D.rep : G) : G ⧸ K) ∈ T.legIndices i :=
-  Filter.eventually_all.2 fun x ↦ (T.eventually_translate (Δ.mul_mem
-    (IsHeckeTriple.mem_of_mem_left K x.out.property) D.rep.property)
-      (Classical.arbitrary I)).mono fun _ h ↦ h.1
+      (((x.out : G) * D.rep : G) : G ⧸ K) ∈ T.legIndices i := by
+  cases isEmpty_or_nonempty I
+  · simp [filter_eq_bot_of_isEmpty]
+  · exact Filter.eventually_all.2 fun x ↦ (T.eventually_translate (Δ.mul_mem
+      (IsHeckeTriple.mem_of_mem_left K x.out.property) D.rep.property)
+        (Classical.arbitrary I)).mono fun _ h ↦ h.1
+
+variable [Nonempty I] [IsDirectedOrder I]
 
 private theorem exists_heckeOperator (hF : T.HasDescent F) (D : HeckeCoset Δ K K) :
     ∃ t : Module.End k (F.obj (op T.base)), ∃ i : I,
@@ -494,7 +495,7 @@ theorem heckeAction_single (hF : T.HasDescent F) (D : HeckeCoset Δ K K) (c : �
 
 /-- **The product of two Hecke operators**: `T_D T_{D'} = ∑_E c_E T_E`, where
 `D D' = ∑_E c_E E` in the Hecke ring. -/
-theorem heckeOperator_mul (hF : T.HasDescent F) (D D' : HeckeCoset Δ K K) :
+theorem heckeOperator_mul_heckeOperator (hF : T.HasDescent F) (D D' : HeckeCoset Δ K K) :
     heckeOperator hF D * heckeOperator hF D' =
       heckeAction hF (HeckeCosetModule.single ℤ D 1 * HeckeCosetModule.single ℤ D' 1) := by
   rw [map_mul, heckeAction_single, heckeAction_single, one_smul, one_smul]

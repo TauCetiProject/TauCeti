@@ -39,7 +39,7 @@ fixed points and the cohomology use:
 "Model" names this list of properties. It is not a model over `R` of a given variety.
 
 The complex points are formed along `φ₀ : R → ℂ`, with the functor of points
-`TauCeti.pointsAlong` of schemes over `R` along a ring homomorphism. The Hecke elements at a place
+`RingHom.pointsAlong` of schemes over `R` along a ring homomorphism. The Hecke elements at a place
 `w` are formed with the central scalars `c_w` of `K₀`, and the element `β₀` of `𝓞_{K₀}` and the
 ideal `𝔑` determine the safe places (`TauCeti.IsSafePlace β₀ 𝔑 w`) at which the congruence
 relation is asked.
@@ -76,6 +76,7 @@ noncomputable section
 
 open AlgebraicGeometry CategoryTheory IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
   IsLocalRing Matrix Matrix.GeneralLinearGroup Module NumberField Opposite
+open RingHom (pointsAlong)
 open scoped NumberField.AdeleRing nonZeroDivisors
 
 namespace TauCeti
@@ -119,12 +120,14 @@ structure KugaSatoModel (Φ : CMType E) (φ₀ : Φ) (n : Type*) [Fintype n] [De
   point_surjective (i : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus E n)) :
     Function.Surjective (point i)
   /-- `p_1 [a]_i = p_1 [b]_i` if and only if `a` and `b` are isomorphic at level `K(𝔑)`. -/
-  point_eq_iff (i : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus E n)) (a b : ModuliPoint Φ φ₀ n ι) :
+  app_leg_one_point_eq_iff (i : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus E n))
+    (a b : ModuliPoint Φ φ₀ n ι) :
     ((pointsAlong _).map (leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _))).app _ (point i a) =
         ((pointsAlong _).map (leg i ((1 : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _))).app _ (point i b) ↔
       ∃ z : GL n E, ModuliPoint.IsLevelIso (similitudePrincipalLevel E n 𝔑) z a b
   /-- `m_α (p_g [a]_i) = p_1 [a (g, α)]_i` for `g ∈ GU⁺` with `g K(𝔑) ∈ s_i`. -/
-  point_act (i : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus E n)) (g : unitarySimilitudesPlus E n)
+  app_leg_comp_mulMap_point (i : Finset ((𝓞 E)⁰ × unitarySimilitudesPlus E n))
+    (g : unitarySimilitudesPlus E n)
     (hg : ((g : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) ∈ legIndices i)
     (α : ι → 𝓞 E) (a : ModuliPoint Φ φ₀ n ι) :
     ((pointsAlong _).map (leg i ((g : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ _) ≫ mulMap α)).app _
@@ -201,8 +204,8 @@ theorem exists_isLevelIso_of_app_leg_eq {i : Finset ((𝓞 E)⁰ × unitarySimil
     ∃ (a : ModuliPoint Φ φ₀ n ι) (z : GL n E), T.point i a = x ∧
       ModuliPoint.IsLevelIso (similitudePrincipalLevel E n 𝔑) z (a.act g α) a := by
   obtain ⟨a, rfl⟩ := T.point_surjective i x
-  rw [T.point_act i g hg] at hx
-  obtain ⟨z, hz⟩ := (T.point_eq_iff i _ _).1 hx
+  rw [T.app_leg_comp_mulMap_point i g hg] at hx
+  obtain ⟨z, hz⟩ := (T.app_leg_one_point_eq_iff i _ _).1 hx
   exact ⟨a, z, rfl, hz⟩
 
 /-- The leg at `1` does not change when a complex point is moved by the deck group. -/
