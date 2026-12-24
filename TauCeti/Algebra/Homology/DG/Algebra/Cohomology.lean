@@ -455,16 +455,19 @@ theorem cohomologyEnd_iterate (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ 
     ⇑(h.cohomologyEnd g hg) = (h.cohomologyEnd f hf)^[n] := by
   induction n generalizing g with
   | zero =>
-    rw [h.cohomologyEnd_congr hg (fun _ ↦ rfl) (DFunLike.coe_injective hfg : g = .id A),
-      cohomologyEnd_id]
-    rfl
+    have hg' : g = .id A := AddMonoidHom.ext fun a ↦ by simp [hfg]
+    rw [h.cohomologyEnd_congr hg (fun a ↦ by simp) hg', cohomologyEnd_id, AddMonoidHom.coe_id,
+      Function.iterate_zero]
   | succ n ih =>
     -- The `n`-fold iterate of `f` as an additive map.
-    let e : A →+ A := AddMonoidHom.mk' f^[n] (iterate_map_add f n)
-    have he : ∀ a, d (e a) = e (d a) := Function.Semiconj.iterate_right hf n
-    rw [h.cohomologyEnd_congr hg (fun a ↦ by simp [hf, he])
-        (DFunLike.coe_injective (hfg.trans (Function.iterate_succ' f n)) : g = f.comp e),
-      h.cohomologyEnd_comp f e hf he, AddMonoidHom.coe_comp, ih he rfl, Function.iterate_succ']
+    obtain ⟨e, he⟩ : ∃ e : A →+ A, ⇑e = f^[n] :=
+      ⟨AddMonoidHom.mk' f^[n] (iterate_map_add f n), by ext; simp⟩
+    have hsemi : Function.Semiconj d f f := hf
+    have hde (a : A) : d (e a) = e (d a) := by rw [he, hsemi.iterate_right n a]
+    have hg' : g = f.comp e :=
+      AddMonoidHom.ext fun a ↦ by simp [hfg, he, Function.iterate_succ_apply']
+    rw [h.cohomologyEnd_congr hg (fun a ↦ by simp [hf, hde]) hg', h.cohomologyEnd_comp f e hf hde,
+      AddMonoidHom.coe_comp, ih hde he, Function.iterate_succ']
 
 end IsDGAlgebra
 
