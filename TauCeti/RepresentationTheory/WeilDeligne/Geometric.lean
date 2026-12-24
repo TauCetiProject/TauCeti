@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 
+import TauCeti.NumberTheory.WeilNumber.Power
+import TauCeti.NumberTheory.WeilNumber.Twist
 import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.RepresentationTheory.WeilDeligne.FiniteInertia
 
@@ -35,7 +37,8 @@ two elements of the same degree have a common nonzero power on `V`
 and have the same weights, so neither the geometricity of the Weil action nor its weights depend
 on the choice of the Frobenius lift, and geometricity may be tested on a single element whose
 degree generates the degrees, such as one Frobenius lift
-(`TauCeti.WeilDeligneParameter.isGeometric_r_iff_isMixed`).
+(`TauCeti.WeilDeligneParameter.isGeometric_r_iff_isMixed`). For the same reason the weight
+decomposition of `V` under a Frobenius lift does not depend on the lift, and it is stable under `W`.
 
 ## Main definitions
 
@@ -57,6 +60,11 @@ degree generates the degrees, such as one Frobenius lift
   elements of the same degree are mixed together and have the same weights.
 * `TauCeti.WeilDeligneParameter.isGeometric_r_iff_isMixed`: with finite inertia image, the Weil
   action is geometric exactly when one element whose degree generates the degrees is mixed.
+* `TauCeti.WeilDeligneParameter.weightPart_r_eq_of_deg_eq`,
+  `TauCeti.WeilDeligneParameter.weightPart_r_le_comap`: with finite inertia image, elements of the
+  same degree have the same weight parts, and these are stable under the Weil action.
+* `TauCeti.WeilDeligneParameter.map_N_weightPart_r_le`: the monodromy operator carries the part of
+  weight `k` of `r(x)` into the part of weight `k + 2 deg x`.
 
 ## References
 
@@ -244,5 +252,48 @@ theorem isGeometric_r_iff_isMixed (D : WeilDeligneParameter E W V deg q)
     Subgroup.mem_zpowers_iff.mp (hΦ ▸ MonoidHom.mem_range.mpr ⟨w, rfl⟩)
   rw [D.isMixed_r_iff_of_deg_eq hI (w' := Φ ^ k) (by rw [map_zpow, hk])]
   exact h.apply_zpow k
+
+/-! ### The weight parts of the Weil action -/
+
+/-- **The weight decomposition depends only on the degree.** If the inertia image is finite, two
+elements of the same degree have the same weight parts, because they act on `V` with a common
+nonzero power. -/
+theorem weightPart_r_eq_of_deg_eq (D : WeilDeligneParameter E W V deg q)
+    (hI : (D.r '' (deg.ker : Set W)).Finite) {w w' : W} (h : deg w = deg w') (k : ℤ) :
+    weightPart q' k (D.r w) = weightPart q' k (D.r w') := by
+  obtain ⟨n, hn, hpow⟩ := D.exists_pow_r_eq_pow_r_of_deg_eq hI h
+  by_cases hq : 0 ≤ q'
+  · rw [← weightPart_pow hn hq, hpow, weightPart_pow hn hq]
+  · -- For `q' < 0` there are no Weil `q'`-numbers, so the weight parts vanish.
+    have hbot (F : End E V) : weightPart q' k F = ⊥ :=
+      weightPart_eq_bot_iff.2 fun _ _ hα ↦ hq (zero_le_one.trans hα.one_lt.le)
+    rw [hbot, hbot]
+
+/-- If the inertia image is finite, the weight parts of every element are stable under the Weil
+action. -/
+theorem weightPart_r_le_comap (D : WeilDeligneParameter E W V deg q)
+    (hI : (D.r '' (deg.ker : Set W)).Finite) (x y : W) (k : ℤ) :
+    weightPart q' k (D.r x) ≤ (weightPart q' k (D.r x)).comap (D.r y) := by
+  -- `r(y)` carries the weight parts of `r(x)` to those of `r(y x y⁻¹)`, of the same degree.
+  rw [← Submodule.map_le_iff_le_comap]
+  refine ((D.r y).map_weightPart_le (G := D.r (y * x * y⁻¹)) ?_).trans_eq
+    (D.weightPart_r_eq_of_deg_eq hI (by simp [mul_comm]) k)
+  simp [← Module.End.mul_eq_comp, ← map_mul]
+
+/-- The monodromy operator carries the weight-`k` part of `r(x)` into the part of weight
+`k + 2 deg x`. For a geometric Frobenius lift it lowers the weight by two. -/
+theorem map_N_weightPart_r_le (D : WeilDeligneParameter E W V deg q) (x : W) (k : ℤ) :
+    (weightPart (q : ℝ) k (D.r x)).map D.N ≤
+      weightPart (q : ℝ) (2 * (deg x).toAdd + k) (D.r x) := by
+  by_cases hq : 1 < q
+  · have hb := isWeilNumber_ratCast_zpow (K := E) (q := (q : ℚ)) (by exact_mod_cast hq)
+      (deg x).toAdd
+    simp only [Rat.cast_natCast] at hb
+    rw [← weightPart_smul hb]
+    refine D.N.map_weightPart_le ?_
+    rw [← Module.End.mul_eq_comp, D.r_mul_N, LinearMap.comp_smul, Module.End.mul_eq_comp]
+  · -- For `q ≤ 1` there are no Weil `q`-numbers, so the weight parts vanish.
+    rw [weightPart_eq_bot_iff.2 fun α _ hα ↦ hq (by exact_mod_cast hα.one_lt), Submodule.map_bot]
+    exact bot_le
 
 end TauCeti.WeilDeligneParameter
