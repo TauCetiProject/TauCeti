@@ -42,6 +42,7 @@ base-change arguments to open affinoid charts.
   change in `AdicSpace`, with images
   `TauCeti.AdicSpace.range_pullback_snd_of_isOpenImmersion_left` and
   `TauCeti.AdicSpace.range_pullback_fst_of_isOpenImmersion_right`.
+* `TauCeti.AdicSpace.isOpenImmersion_of_comp`: cancellation for open immersions.
 
 ## References
 
@@ -187,6 +188,14 @@ theorem isOpenImmersion_fst_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶
     [PreAdicSpace.IsOpenImmersion i.hom] (hs : IsPullback p q f i) :
     PreAdicSpace.IsOpenImmersion p.hom :=
   isOpenImmersion_snd_of_isPullback hs.flip
+
+/-- **Cancellation for open immersions**: if `f ≫ g` and `g` are open immersions, so is `f`. -/
+theorem isOpenImmersion_of_comp (f : X ⟶ Y) (g : Y ⟶ S) [PreAdicSpace.IsOpenImmersion g.hom]
+    [PreAdicSpace.IsOpenImmersion (f ≫ g).hom] : PreAdicSpace.IsOpenImmersion f.hom := by
+  have H : Set.range (f ≫ g).hom.base ⊆ Set.range g.hom.base :=
+    (exists_comp_eq_iff_of_isOpenImmersion g (f ≫ g)).mp ⟨f, rfl⟩
+  rw [liftOfIsOpenImmersion_uniq g (f ≫ g) H f rfl]
+  infer_instance
 
 /-- Open immersions in `AdicSpace` are stable under pullback on the left. -/
 instance isOpenImmersion_pullback_snd_of_left (i : X ⟶ S) [PreAdicSpace.IsOpenImmersion i.hom]

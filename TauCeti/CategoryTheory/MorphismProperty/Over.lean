@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 
 /-!
@@ -26,6 +27,9 @@ in `P`, and conversely any `W : P.Over ⊤ U.left` composes with `U.hom` to an o
 On underlying objects, the base change functor `CategoryTheory.MorphismProperty.Over.pullback`
 acts on morphisms by `CategoryTheory.Limits.pullback.map`
 (`CategoryTheory.MorphismProperty.Over.pullback_map_left_eq_pullback_map`).
+
+The equalizer in `C` of two morphisms of `P.Over ⊤ X` is also their equalizer in `P.Over ⊤ X`, when
+its structure morphism has `P` (`CategoryTheory.MorphismProperty.Over.hasEqualizer`).
 -/
 
 public section
@@ -198,6 +202,31 @@ lemma pullback_map_left_eq_pullback_map {V W : P.Over Q Y} (g : V ⟶ W) :
   · exact (pullback.lift_snd _ _ _).trans (by simp)
 
 end Pullback
+
+section Equalizer
+
+open Limits
+
+variable {C : Type*} [Category* C]
+
+/-- **Equalizers of objects over `S` with a property.** Let `u v : A ⟶ B` be morphisms over `S`
+between objects whose structure morphisms have `P`. If `u` and `v` have an equalizer in the ambient
+category and its structure morphism to `S` has `P`, then `u` and `v` have an equalizer among
+the objects over `S` whose structure morphism has `P`. -/
+theorem hasEqualizer {P : MorphismProperty C} {S : C} {A B : P.Over ⊤ S}
+    (u v : A ⟶ B) [HasEqualizer u.left v.left] (h : P (equalizer.ι u.left v.left ≫ A.hom)) :
+    HasEqualizer u v := by
+  let ι : MorphismProperty.Over.mk ⊤ _ h ⟶ A := MorphismProperty.Over.homMk (equalizer.ι _ _) rfl
+  refine ⟨⟨⟨Fork.ofι ι (MorphismProperty.Over.Hom.ext (equalizer.condition _ _)),
+    Fork.IsLimit.mk' _ fun s ↦ ⟨MorphismProperty.Over.homMk (equalizer.lift s.ι.left
+      (congrArg (·.left) s.condition)) ?_, ?_, fun {m} hm ↦ ?_⟩⟩⟩⟩
+  · exact (equalizer.lift_ι_assoc _ _ _).trans (MorphismProperty.Over.w s.ι)
+  · exact MorphismProperty.Over.Hom.ext (equalizer.lift_ι _ _)
+  · refine MorphismProperty.Over.Hom.ext (equalizer.hom_ext ?_)
+    exact (congrArg (·.left) hm).trans
+      (equalizer.lift_ι s.ι.left (congrArg (·.left) s.condition)).symm
+
+end Equalizer
 
 end Over
 
