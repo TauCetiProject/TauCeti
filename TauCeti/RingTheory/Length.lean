@@ -110,8 +110,7 @@ applies to the quotients appearing here without any further appeal to defeq.
   and `N ⧸ Q`.
 * `TauCeti.natCast_length_toNat_of_finite`: the length of a finite module is finite, so it is the
   cast of its `ENat.toNat`.
-* `Submodule.map_lsmul_eq_smul` and `TauCeti.range_lsmul_eq_smul_top`: `aN` and `aM` as Mathlib's
-  pointwise `a • N` and `a • ⊤`.
+* `TauCeti.range_lsmul_eq_smul_top`: the image of multiplication by `a` as the pointwise `a • ⊤`.
 * `TauCeti.comap_subtype_map_lsmul`: `aN` computed inside `N` agrees with `aN` computed in the
   ambient module.
 * `TauCeti.length_quotient_lsmul_congr`: the length of `M ⧸ aM` is a linear-equivalence invariant.
