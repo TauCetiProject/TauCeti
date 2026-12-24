@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Sites.Whiskering
 public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.RingTheory.HahnSeries.Addition
@@ -31,7 +32,7 @@ variable {X : TopCat.{u}} (P : TopCat.Presheaf AddCommGrpCat.{max u w} X)
   {Γ : Type v}
   {U V W : Opens X}
 
-/-- Apply the restriction of the coefficient sheaf in every degree. -/
+/-- Apply the restriction of the coefficient presheaf in every degree. -/
 def restrict (h : V ≤ U) (s : Γ → P.obj (op U)) : Γ → P.obj (op V) :=
   fun i ↦ P.map (homOfLE h).op (s i)
 
@@ -48,7 +49,8 @@ theorem restrict_restrict (h : V ≤ U) (k : W ≤ V) (s : Γ → P.obj (op U)) 
     restrict P k (restrict P h s) = restrict P (k.trans h) s := by
   exact funext fun i ↦ TopCat.Presheaf.restrict_restrict (F := P) k h (s i)
 
-variable [PartialOrder Γ]
+section
+variable [Preorder Γ]
 
 private theorem isPWO_support_restrict (h : V ≤ U) (k : W ≤ V) {s : Γ → P.obj (op U)}
     (hs : (Function.support (restrict P h s)).IsPWO) :
@@ -155,16 +157,13 @@ theorem sheaf_map_val_apply (h : V ≤ U) (s : sections F.obj Γ U) (i : Γ) :
     ((sheaf F Γ).obj.map (homOfLE h).op s).val i = F.obj.map (homOfLE h).op (s.val i) :=
   (congrFun (sheaf_map_val F h s) i).trans (restrict_apply F.obj h s.val i)
 
-/-- The coefficients of an ordinary Hahn series have locally partially well-ordered support. -/
-theorem coeff_mem_sections (s : HahnSeries Γ (P.obj (op U))) : s.coeff ∈ sections P Γ U :=
-  (mem_sections_iff P _).mpr fun _ hx ↦ ⟨U, le_rfl, hx,
-    by rw [restrict_refl]; exact s.isPWO_support⟩
-
 /-- On a quasi-compact open a section has partially well-ordered support. -/
-theorem isPWO_support (hU : IsCompact (U : Set X)) (s : sections F.obj Γ U) :
+theorem isPWO_support_of_isSeparated
+    (hP : Presheaf.IsSeparated (Opens.grothendieckTopology X) P)
+    (hU : IsCompact (U : Set X)) (s : sections P Γ U) :
     (Function.support s.val).IsPWO := by
   classical
-  choose V h hv hs using fun x : U ↦ (mem_sections_iff F.obj _).mp s.property x x.property
+  choose V h hv hs using fun x : U ↦ (mem_sections_iff P _).mp s.property x x.property
   obtain ⟨t, ht⟩ := hU.elim_finite_subcover (fun x ↦ (V x : Set X)) (fun x ↦ (V x).isOpen)
     (fun x hx ↦ Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hv _⟩)
   have hc : U ≤ ⨆ i : t, V i := by
@@ -175,22 +174,52 @@ theorem isPWO_support (hU : IsCompact (U : Set X)) (s : sections F.obj Γ U) :
   intro a ha
   by_contra hn
   apply ha
-  refine F.eq_of_locally_eq' (fun i : t ↦ V i) U (fun i ↦ homOfLE (h i)) hc _ _ ?_
-  intro i
-  rw [map_zero]
-  by_contra he
-  exact hn (Finset.le_sup (f := fun x ↦ Function.support (restrict F.obj (h x) s.val))
-    i.property he)
+  let S : Sieve U := {
+    arrows := fun W _ ↦ ∃ i : t, W ≤ V i
+    downward_closed := by
+      rintro W Z _ ⟨i, hi⟩ g
+      exact ⟨i, g.le.trans hi⟩ }
+  apply hP U S
+  · intro x hx
+    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (show x ∈ ⨆ i : t, V i from hc hx)
+    exact ⟨V i, homOfLE (h i), ⟨i, le_rfl⟩, hi⟩
+  · rintro W f ⟨i, hi⟩
+    have hz : P.map (homOfLE (h i)).op (s.val a) = 0 := by
+      by_contra he
+      exact hn (Finset.le_sup (f := fun x ↦ Function.support (restrict P (h x) s.val))
+        i.property he)
+    rw [show f = homOfLE hi ≫ homOfLE (h i) from Subsingleton.elim _ _, op_comp,
+      P.map_comp, ConcreteCategory.comp_apply, hz, map_zero, map_zero]
+
+theorem isPWO_support (hU : IsCompact (U : Set X)) (s : sections F.obj Γ U) :
+    (Function.support s.val).IsPWO :=
+  isPWO_support_of_isSeparated F.obj F.isSeparated hU s
+
+end
+
+section
+variable [PartialOrder Γ]
+
+/-- The coefficients of an ordinary Hahn series have locally partially well-ordered support. -/
+theorem coeff_mem_sections (s : HahnSeries Γ (P.obj (op U))) : s.coeff ∈ sections P Γ U :=
+  (mem_sections_iff P _).mpr fun _ hx ↦ ⟨U, le_rfl, hx,
+    by rw [restrict_refl]; exact s.isPWO_support⟩
 
 /-- The additive equivalence between sections over a quasi-compact open and Hahn series
-with coefficients in the sections of the original sheaf. -/
-def equiv (hU : IsCompact (U : Set X)) :
-    sections F.obj Γ U ≃+ HahnSeries Γ (F.obj.obj (op U)) where
-  toFun s := ⟨s.val, isPWO_support F hU s⟩
-  invFun s := ⟨s.coeff, coeff_mem_sections F.obj s⟩
+with coefficients in the sections of the separated presheaf. -/
+def equivOfIsSeparated (hP : Presheaf.IsSeparated (Opens.grothendieckTopology X) P)
+    (hU : IsCompact (U : Set X)) :
+    sections P Γ U ≃+ HahnSeries Γ (P.obj (op U)) where
+  toFun s := ⟨s.val, isPWO_support_of_isSeparated P hP hU s⟩
+  invFun s := ⟨s.coeff, coeff_mem_sections P s⟩
   left_inv _ := by rfl
   right_inv _ := by rfl
   map_add' _ _ := by rfl
+
+/-- The comparison for sheaves on quasi-compact opens. -/
+def equiv (hU : IsCompact (U : Set X)) :
+    sections F.obj Γ U ≃+ HahnSeries Γ (F.obj.obj (op U)) :=
+  equivOfIsSeparated F.obj F.isSeparated hU
 
 @[simp]
 theorem equiv_coeff (hU : IsCompact (U : Set X)) (s : sections F.obj Γ U) (i : Γ) :
@@ -210,6 +239,9 @@ theorem equiv_restrict (hU : IsCompact (U : Set X)) (hV : IsCompact (V : Set X))
   refine (equiv_coeff F hV _ i).trans ?_
   exact sheaf_map_val_apply F h s i
 
+end
+
+variable [Preorder Γ]
 variable {F} {G H : TopCat.Sheaf AddCommGrpCat.{max u w} X}
 
 variable {P} {Q : TopCat.Presheaf AddCommGrpCat.{max u w} X} in
@@ -274,7 +306,7 @@ theorem map_comp (f : Γ → (F ⟶ G)) (g : Γ → (G ⟶ H)) :
 
 -- The functor objects must reduce to sheaves in the statement of functor_map.
 /-- Uniform coefficient maps give a functor on abelian sheaves. -/
-@[expose] def functor (Γ : Type v) [PartialOrder Γ] :
+@[expose] def functor (Γ : Type v) [Preorder Γ] :
     TopCat.Sheaf AddCommGrpCat.{max u w} X ⥤ TopCat.Sheaf AddCommGrpCat.{max u v w} X where
   obj F := sheaf F Γ
   map f := map (fun _ ↦ f)
@@ -282,11 +314,11 @@ theorem map_comp (f : Γ → (F ⟶ G)) (g : Γ → (G ⟶ H)) :
   map_comp f g := map_comp (fun _ ↦ f) (fun _ ↦ g)
 
 @[simp]
-theorem functor_obj (Γ : Type v) [PartialOrder Γ] (F : TopCat.Sheaf AddCommGrpCat.{max u w} X) :
+theorem functor_obj (Γ : Type v) [Preorder Γ] (F : TopCat.Sheaf AddCommGrpCat.{max u w} X) :
     (functor Γ).obj F = sheaf F Γ := by rfl
 
 @[simp]
-theorem functor_map (Γ : Type v) [PartialOrder Γ] (f : F ⟶ G) :
+theorem functor_map (Γ : Type v) [Preorder Γ] (f : F ⟶ G) :
     (functor Γ).map f = map (fun _ ↦ f) := by rfl
 
 /-- The Hahn series sheaf isomorphism induced by coefficient isomorphisms in each degree,
@@ -303,6 +335,9 @@ theorem mapIso_hom (f : Γ → (F ≅ G)) : (mapIso f).hom = map (fun i ↦ (f i
 @[simp]
 theorem mapIso_inv (f : Γ → (F ≅ G)) : (mapIso f).inv = map (fun i ↦ (f i).inv) := by rfl
 
+section
+variable {Γ : Type v} [PartialOrder Γ]
+
 /-- On a quasi-compact open the functor acts by the ordinary Hahn series map. -/
 @[simp↓]
 theorem equiv_map (hU : IsCompact (U : Set X)) (f : F ⟶ G) (s : sections F.obj Γ U) :
@@ -318,5 +353,7 @@ theorem equiv_functor_map (hU : IsCompact (U : Set X)) (f : F ⟶ G) (s : sectio
     equiv G hU (((functor Γ).map f).hom.app (op U) s) =
       (equiv F hU s).map (f.hom.app (op U)).hom :=
   equiv_map hU f s
+
+end
 
 end TauCeti.Topology.HahnSeriesSheaf

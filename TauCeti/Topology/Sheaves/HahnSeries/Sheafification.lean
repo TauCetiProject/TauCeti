@@ -19,8 +19,8 @@ import TauCeti.CategoryTheory.Sites.LocallyBijective
 # Sheafifying ordinary Hahn series
 
 The inclusion from ordinary Hahn series of sections into families with locally
-partially well-ordered support is locally bijective. This identifies the sheafification
-with the concrete sheaf of coefficient families. For commutative ring sheaves with
+partially well-ordered support is locally bijective. When the coefficients form a sheaf,
+its locally supported families realize the sheafification. For commutative ring sheaves with
 exponents in an ordered cancellative additive monoid, multiplication is locally convolution.
 On quasi-compact opens the sheafification map from ordinary series is a ring equivalence.
 -/
@@ -185,8 +185,7 @@ theorem toSheafify_app_bijective (hU : IsCompact (U : Set X)) :
     ext i
     exact (equiv_coeff _ hU _ i).trans (ringSheafAddIso_toSheafify_coeff Γ R U s i)
   have hl : Function.LeftInverse (fun y ↦ f ((ringSheafAddIso Γ R).hom.hom.app (op U) y)) g := he
-  exact ⟨hl.injective, fun y ↦ ⟨f ((ringSheafAddIso Γ R).hom.hom.app (op U) y),
-      e.1 (f.injective (he _))⟩⟩
+  exact ⟨hl.injective, (hl.rightInverse_of_injective (f.injective.comp e.1)).surjective⟩
 
 variable {Γ} in
 /-- On quasi-compact opens sheafification does not change the ring of series. -/
