@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Monic
+import Mathlib.Algebra.Polynomial.Degree.Domain
+import Mathlib.RingTheory.Prime
 import TauCeti.RingTheory.GrothendieckRing
 
 /-!
@@ -17,7 +19,9 @@ to additively cancellative semirings via the Grothendieck ring of the coefficien
 consists of monic polynomials. The polynomial `X ^ n - X - C a` is monic whenever `1 < n`.
 `Polynomial.Monic.add_of_natDegree_ne` gives monicity of a sum of monic polynomials of
 different degrees. Over a commutative semiring without zero divisors, a monic `n`-th power is the
-`n`-th power of a monic polynomial (`Polynomial.Monic.exists_monic_eq_pow_of_eq_pow`).
+`n`-th power of a monic polynomial (`Polynomial.Monic.exists_monic_eq_pow_of_eq_pow`). Over a
+domain, `Polynomial.exists_subset_eq_C_mul_prod_of_dvd` describes divisors of a nonzero constant
+times a product of monic prime polynomials.
 -/
 
 public section
@@ -81,5 +85,26 @@ theorem Monic.exists_monic_eq_pow_of_eq_pow {R : Type*} [CommSemiring R] [NoZero
     monic_C_mul_of_mul_leadingCoeff_eq_one (by rw [pow_sub_one_mul hn, hlc]), ?_⟩
   rw [h, mul_pow, ← C_pow, ← pow_mul, pow_mul', hlc]
   simp
+
+/-- Over a domain, a divisor of a nonzero constant times a product of monic prime polynomials
+is its leading coefficient times a subproduct. The factors may repeat.
+
+The statement generalizes a result of B. Braams, `lean-POLY`,
+`POLY/FactorizationAlgorithms/Recombination.lean` (https://github.com/bjbraams/lean-POLY). -/
+theorem exists_subset_eq_C_mul_prod_of_dvd {R : Type*} [CommRing R] [IsDomain R]
+    {ι : Type*} {T : Finset ι} {G : R[X]} {a : R} (ha : a ≠ 0) {v : ι → R[X]}
+    (hmon : ∀ i ∈ T, (v i).Monic) (hprime : ∀ i ∈ T, Prime (v i))
+    (hG : G ∣ C a * ∏ i ∈ T, v i) :
+    ∃ S ⊆ T, G = C G.leadingCoeff * ∏ i ∈ S, v i := by
+  classical
+  obtain ⟨y, hy⟩ := hG
+  obtain ⟨S, U, b, c, hSU, -, hbc, hG, -⟩ := mul_eq_mul_prime_prod hprime hy.symm
+  have hS : S ⊆ T := hSU ▸ Finset.subset_union_left
+  have hm := monic_prod_of_monic S v fun i hi ↦ hmon i (hS hi)
+  have hb : b.natDegree ≤ 0 := by
+    simpa only [natDegree_C] using
+      natDegree_le_of_dvd (show b ∣ C a from ⟨c, hbc⟩) (C_ne_zero.mpr ha)
+  refine ⟨S, hS, ?_⟩
+  rw [hG, eq_C_of_natDegree_le_zero hb, leadingCoeff_mul, leadingCoeff_C, hm.leadingCoeff, mul_one]
 
 end Polynomial

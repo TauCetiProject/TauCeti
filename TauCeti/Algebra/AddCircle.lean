@@ -73,6 +73,9 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
   torsion subgroup, and `AddCircle.isAddCyclic_of_finite` shows that it is cyclic.
 * `AddCircle.exists_isCoprime_zsmul_eq_of_addOrderOf_eq`: two points of the same positive
   additive order are multiples of each other by an integer prime to that order.
+* `AddCircle.exists_apply_ofMul_eq_and_pow_eq_one_of_nsmul_eq_zero`: if a group `G` with an
+  injective homomorphism `S` to `AddCircle p` has an element of finite order divisible by `n`,
+  every point killed by `n` is `S h` for some `h` with `h ^ n = 1`.
 * `AddCircle.isCyclic_of_finite_multiplicative`: a finite subgroup of the multiplicative copy of a
   circle `𝕜 ⧸ p ℤ` over a characteristic-zero division ring is cyclic.
 * `AddCircle.torsionBy_le_torsionBy_iff` and `AddCircle.torsionBy_inj`: the torsion subgroups
@@ -383,6 +386,23 @@ theorem exists_isCoprime_zsmul_eq_of_addOrderOf_eq {u v : AddCircle p} (hu : 0 <
   obtain ⟨k, rfl⟩ := mem_zmultiples_iff.mp (huv ▸ mem_zmultiples v)
   exact ⟨k, Int.isCoprime_iff_gcd_eq_one.mpr
     (mem_zmultiples_zsmul_iff.mp (huv.symm ▸ mem_zmultiples u)), rfl⟩
+
+/-- Let `S` be an injective homomorphism from a group `G` to `AddCircle p`, and `g` an element of
+`G` of finite order divisible by `n`. Every point of `AddCircle p` killed by `n` is `S h` for some
+`h` with `h ^ n = 1`: a power `g'` of `g` has order `n`, so the multiples of `S g'` are the
+`n`-torsion (`AddCircle.eq_torsionBy_of_natCard_eq`). -/
+theorem exists_apply_ofMul_eq_and_pow_eq_one_of_nsmul_eq_zero {G : Type*} [Group G]
+    {S : Additive G →+ AddCircle p} (hS : Function.Injective S) {g : G} (hg : IsOfFinOrder g)
+    {n : ℕ} (hn : n ∣ orderOf g) {x : AddCircle p} (hx : n • x = 0) :
+    ∃ h : G, S (.ofMul h) = x ∧ h ^ n = 1 := by
+  have hg' : orderOf (g ^ (orderOf g / n)) = n := orderOf_pow_orderOf_div hg.orderOf_pos.ne' hn
+  have hH := eq_torsionBy_of_natCard_eq p
+    (Nat.cast_ne_zero.mpr (Nat.pos_of_dvd_of_pos hn hg.orderOf_pos).ne')
+    (H := zmultiples (S (.ofMul (g ^ (orderOf g / n)))))
+    (by rw [Nat.card_zmultiples, addOrderOf_injective S hS, addOrderOf_ofMul_eq_orderOf, hg'])
+  obtain ⟨k, rfl⟩ := mem_zmultiples_iff.mp (hH ▸ torsionBy.nsmul_iff.mpr hx)
+  refine ⟨(g ^ (orderOf g / n)) ^ k, by rw [ofMul_zpow, map_zsmul], ?_⟩
+  rw [← zpow_natCast, zpow_comm, zpow_natCast, orderOf_dvd_iff_pow_eq_one.mp hg'.dvd, one_zpow]
 
 end FiniteSubgroups
 

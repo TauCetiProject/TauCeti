@@ -336,6 +336,12 @@ theorem _root_.ProbabilityTheory.HasLaw.ae_norm_eq_one_of_rademacherMeasure
   (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure h.map_eq).mono fun ω hω ↦ by
     rcases hω with hω | hω <;> simp [hω]
 
+/-- Real signs, viewed as complex scalars, have modulus one almost surely. -/
+theorem ae_norm_eq_one_map_ofReal_rademacherMeasure :
+    ∀ᵐ c ∂rademacherMeasure.map Complex.ofReal, ‖c‖ = 1 := by
+  apply (ae_map_iff (by fun_prop) (measurableSet_eq_fun measurable_norm measurable_const)).2
+  simpa only [Complex.norm_real, id_eq] using HasLaw.id.ae_norm_eq_one_of_rademacherMeasure
+
 /-- A real variable with law `rademacherMeasure` squares to one almost surely. -/
 theorem _root_.ProbabilityTheory.HasLaw.ae_sq_eq_one_of_rademacherMeasure
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : Ω → ℝ}
