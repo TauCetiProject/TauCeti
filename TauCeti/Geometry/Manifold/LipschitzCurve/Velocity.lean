@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.Geometry.Manifold.PiecewisePath.Velocity
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Geometry.Manifold.Curve.IntervalReparametrization
 import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -27,6 +28,7 @@ The condition restricts to subintervals and is preserved by concatenation. When 
 multiplication by positive scalars, it is invariant under increasing bi-Lipschitz changes of
 parameter (`TauCeti.IsIncreasingBiLipschitzOn`): these preserve null sets and have a positive
 derivative at almost every parameter, so the chain rule scales velocities by positive factors.
+Translations of the parameter preserve it for every `C`.
 
 ## Main definitions
 
@@ -44,7 +46,11 @@ derivative at almost every parameter, so the chain rule scales velocities by pos
   `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.trans` and
   `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.if_le`: restriction and concatenation.
 * `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_comp_neg_iff`: reversal.
+* `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.comp_of_ae_deriv_smul_mem`: changes of parameter
+  whose derivatives scale `C` into `C'`, for arbitrary sets `C` and `C'`.
 * `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_comp_iff`: invariance under changes of parameter.
+* `TauCeti.Manifold.isLipschitzCurveWithVelocityIn_comp_add_right_iff`: invariance under
+  translations of the parameter, for any `C`.
 * `TauCeti.Manifold.IsLipschitzCurveWithVelocityIn.map`: images under `C¹` maps.
 -/
 
@@ -118,6 +124,23 @@ theorem if_le (hγ : IsLipschitzCurveWithVelocityIn C γ a b)
   (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans
     (hδ.congr ((eqOn_ite_le_Ici hb).mono Icc_subset_Ici_self))
 
+/-- **Changes of parameter, for arbitrary velocity sets.** Let `φ` be an increasing bi-Lipschitz
+change of parameter. If multiplication by almost every derivative of `φ` maps `C` into `C'`, then
+composing a curve with velocities in `C` with `φ` gives a curve with velocities in `C'`. -/
+theorem comp_of_ae_deriv_smul_mem (h : IsLipschitzCurveWithVelocityIn C γ (φ c) (φ d))
+    (hφ : IsIncreasingBiLipschitzOn φ c d)
+    (hC : ∀ᵐ t ∂volume.restrict (Icc c d), ∀ (x : M) (v : TangentSpace I x),
+      TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (deriv φ t • v) ∈ C') :
+    IsLipschitzCurveWithVelocityIn C' (γ ∘ φ) c d := by
+  obtain ⟨K, hK⟩ := hφ.exists_lipschitzOnWith
+  refine ⟨hφ.lt, h.isLocallyLipschitzCurveOn.comp hK.locallyLipschitzOn
+    hφ.bijOn.mapsTo, ?_⟩
+  filter_upwards [hφ.ae_comp h.ae_mem, hφ.ae_hasDerivAt, hC] with t ⟨hd, hv⟩ ⟨hφt, _⟩ hCt
+  refine ⟨hd.comp t hφt.differentiableAt.mdifferentiableAt, ?_⟩
+  rw [curveVelocityLift_apply] at hv ⊢
+  rw [curveVelocity_comp hφt hd]
+  exact hCt _ _ hv
+
 /-- **Changes of parameter.** If `C` is closed under multiplication by positive scalars, then
 composing a curve with velocities in `C` with an increasing bi-Lipschitz change of parameter gives a
 curve with velocities in `C`. -/
@@ -125,15 +148,8 @@ theorem comp (h : IsLipschitzCurveWithVelocityIn C γ (φ c) (φ d))
     (hφ : IsIncreasingBiLipschitzOn φ c d)
     (hC : ∀ (x : M) (v : TangentSpace I x) (r : ℝ), 0 < r →
       TotalSpace.mk' E x v ∈ C → TotalSpace.mk' E x (r • v) ∈ C) :
-    IsLipschitzCurveWithVelocityIn C (γ ∘ φ) c d := by
-  obtain ⟨K, hK⟩ := hφ.exists_lipschitzOnWith
-  refine ⟨hφ.lt, h.isLocallyLipschitzCurveOn.comp hK.locallyLipschitzOn
-    hφ.bijOn.mapsTo, ?_⟩
-  filter_upwards [hφ.ae_comp h.ae_mem, hφ.ae_hasDerivAt] with t ⟨hd, hv⟩ ⟨hφt, hpos⟩
-  refine ⟨hd.comp t hφt.differentiableAt.mdifferentiableAt, ?_⟩
-  rw [curveVelocityLift_apply] at hv ⊢
-  rw [curveVelocity_comp hφt hd]
-  exact hC _ _ _ hpos hv
+    IsLipschitzCurveWithVelocityIn C (γ ∘ φ) c d :=
+  h.comp_of_ae_deriv_smul_mem hφ <| hφ.ae_hasDerivAt.mono fun _ ht x v ↦ hC x v _ ht.2
 
 /-- **Reversal.** If `C'` contains the negatives of the vectors of `C`, then reversing a curve with
 velocities in `C` gives a curve with velocities in `C'`. -/
@@ -158,6 +174,16 @@ theorem comp_neg (h : IsLipschitzCurveWithVelocityIn C γ a b)
   rw [curveVelocityLift_apply] at hv ⊢
   rw [hvel]
   exact hC _ _ hv
+
+/-- **Translation of the parameter.** A translation has derivative `1`, so translating the parameter
+of a curve with velocities in `C` gives a curve with velocities in `C`, whatever `C` is. -/
+theorem comp_add_right (h : IsLipschitzCurveWithVelocityIn C γ (a + c) (b + c)) :
+    IsLipschitzCurveWithVelocityIn C (fun t ↦ γ (t + c)) a b := by
+  have hφ : IsPiecewiseC1Reparam (fun t ↦ t + c) a b := by
+    simpa only [one_mul] using IsPiecewiseC1Reparam.const_mul_add_const one_pos c
+      (lt_of_add_lt_add_right h.lt)
+  refine h.comp_of_ae_deriv_smul_mem hφ.isIncreasingBiLipschitzOn (.of_forall fun t x v hv ↦ ?_)
+  rwa [((hasDerivAt_id' t).add_const c).deriv, one_smul]
 
 /-- The image of a curve with velocities in `C` under a `C¹` map whose differential maps `C` into
 `D` has velocities in `D`. -/
@@ -219,5 +245,16 @@ theorem isLipschitzCurveWithVelocityIn_comp_iff (hφ : IsIncreasingBiLipschitzOn
   have h' : IsLipschitzCurveWithVelocityIn C (γ ∘ φ) (ψ (φ c)) (ψ (φ d)) := by
     rwa [hleft (left_mem_Icc.2 hφ.lt.le), hleft (right_mem_Icc.2 hφ.lt.le)]
   exact (h'.comp hψ hC).congr fun r hr ↦ by simp only [Function.comp_apply, hright hr]
+
+/-- **Invariance under translations of the parameter.** For any set `C` of tangent vectors, the
+curve `t ↦ γ (t + c)` has velocities in `C` on `[a, b]` exactly when `γ` has velocities in `C` on
+`[a + c, b + c]`. -/
+theorem isLipschitzCurveWithVelocityIn_comp_add_right_iff (c : ℝ) :
+    IsLipschitzCurveWithVelocityIn C (fun t ↦ γ (t + c)) a b ↔
+      IsLipschitzCurveWithVelocityIn C γ (a + c) (b + c) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_add_right⟩
+  have h' : IsLipschitzCurveWithVelocityIn C (fun t ↦ γ (t + c)) (a + c + -c) (b + c + -c) := by
+    simpa only [add_neg_cancel_right] using h
+  simpa only [neg_add_cancel_right] using h'.comp_add_right
 
 end TauCeti.Manifold
