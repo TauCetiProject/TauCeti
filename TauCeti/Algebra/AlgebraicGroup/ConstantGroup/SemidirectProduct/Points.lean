@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
+import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 
 /-!
 # Points of the semidirect product with a finite constant group
@@ -86,8 +87,8 @@ def semidirectPoint :
 
 variable {A}
 
--- Not `@[simp]`: the lemmas below on `semidirectPoint`, `semidirectPointsMulEquiv` and `coordinateInl`
--- are not in `simp` normal form. In their left sides `simp` rewrites the carrier of
+-- Not `@[simp]`: the lemmas below on `semidirectPoint`, `semidirectPointsMulEquiv` and
+-- `coordinateInl` are not in `simp` normal form. In their left sides `simp` rewrites the carrier of
 -- `(action ρ).coordinateHopfAlgebra` to the tensor product `H ⊗[R] coordinateRing R Γ`.
 
 /-- The point with components `n` and `γ` sends a function from `Γ` to `H` to the value of `n` at
@@ -121,8 +122,8 @@ theorem semidirectPoint_inl (n : WithConv (H →ₐ[R] A)) :
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inl]
   simp
 
-/-- The inclusion of the acting factor, on points: an element `γ` of `Γ` gives the constant point `γ`
-of `Γ_R`. -/
+/-- The inclusion of the acting factor, on points: an element `γ` of `Γ` gives the constant point
+`γ` of `Γ_R`. -/
 theorem semidirectPoint_inr (γ : Γ) :
     semidirectPoint ρ A (SemidirectProduct.inr γ) =
       BialgHom.mapDomain (action ρ).coordinateInr.hom
@@ -265,18 +266,18 @@ theorem comp_coordinateInl_bijective {B : Type u} [CommRing B] [Bialgebra R B]
       (p := toConv (L : (action ρ).coordinateHopfAlgebra →ₐ[R] B)) fun e he h0 ↦
         hB _ (he.map L) <| (CoalgHomClass.counit_comp_apply L e).trans <| by
           rw [← CoalgHomClass.counit_comp_apply (action ρ).coordinateInl.hom, h0, map_zero]
-    let i : (action ρ).coordinateHopfAlgebra →ₐ[R] H := (action ρ).coordinateInl.hom
-    have hi : Function.Surjective i := hs
-    have hL : n.ofConv.comp i = (L : (action ρ).coordinateHopfAlgebra →ₐ[R] B) := by
-      rw [BialgHom.mapDomain_apply] at hn
-      exact toConv_injective hn
-    refine ⟨BialgHom.ofAlgHom n.ofConv ?_ ?_, BialgHom.ext fun f ↦ ?_⟩
-    · rw [← AlgHom.cancel_right hi, AlgHom.comp_assoc, hL, BialgHom.counitAlgHom_comp,
-        BialgHom.counitAlgHom_comp]
-    · rw [← AlgHom.cancel_right hi, AlgHom.comp_assoc, AlgHom.comp_assoc, hL,
-        ← BialgHom.map_comp_comulAlgHom, ← BialgHom.map_comp_comulAlgHom, ← AlgHom.comp_assoc,
-        ← Algebra.TensorProduct.map_comp, hL]
-    · simpa [i] using DFunLike.congr_fun hL f
+    have hL (f : (action ρ).coordinateHopfAlgebra) :
+        L f = n.ofConv ((action ρ).coordinateInl.hom f) := by
+      rw [← BialgHom.mapDomain_apply_apply, hn, ofConv_toConv, BialgHom.coe_toAlgHom]
+    -- So `L` is zero on the kernel of the surjection `coordinateInl` and descends to `H`.
+    have hker : (HopfIdeal.kerOfSurjective _ hs).toIdeal ≤ RingHom.ker L.toAlgHom.toRingHom := by
+      intro f hf
+      rw [HopfIdeal.mem_toIdeal, HopfIdeal.mem_kerOfSurjective] at hf
+      simp [RingHom.mem_ker, hL, hf]
+    refine ⟨(Bialgebra.Quotient.liftBialgHom _ L hker).comp
+      (HopfIdeal.kerLiftBialgEquiv _ hs).symm.toBialgHom, BialgHom.ext fun f ↦ ?_⟩
+    simp only [BialgHom.comp_apply, BialgEquiv.coe_toBialgHom,
+      HopfIdeal.kerLiftBialgEquiv_symm_apply, Bialgebra.Quotient.liftBialgHom_mk]
 
 end
 
