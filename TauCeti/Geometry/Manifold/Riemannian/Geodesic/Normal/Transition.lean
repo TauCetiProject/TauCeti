@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
@@ -168,6 +167,36 @@ private theorem contMDiffAt_transitionPair (τa τb : Triv) [MemTrivializationAt
   exact contMDiffAt_fst.snd.fst.prodMk ((contMDiffAt_exp_in_trivialization τa hτa hx).comp q₀
     (hq.prodMk (hA.clm_apply (contMDiffAt_snd (I := C)))))
 
+omit [FiniteDimensional ℝ V] in
+/-- The coordinate representative of the transition is jointly smooth in the parameters and the
+coordinate vector, for any smooth map `L` in place of the logarithm at the limiting pair. -/
+private theorem contMDiffAt_transitionRep (τa : Triv) [MemTrivializationAtlas τa] {a₀ b₀ : Frames}
+    {v₀ : V} {L : M × M → TB} {u : TangentSpace I b₀.proj} (hτa : a₀.proj ∈ τa.baseSet)
+    (hdom : a₀.frame v₀ ∈ expDomain I M a₀.proj)
+    (hL : ContMDiffAt (I.prod I) I.tangent ∞ L
+      (b₀.proj, riemannianExp I M a₀.proj (a₀.frame v₀)))
+    (hL₀ : L (b₀.proj, riemannianExp I M a₀.proj (a₀.frame v₀)) = ⟨b₀.proj, u⟩) :
+    ContMDiffAt (((I.prod 𝓘(ℝ, V →L[ℝ] E)).prod (I.prod 𝓘(ℝ, E →L[ℝ] V))).prod 𝓘(ℝ, V)) 𝓘(ℝ, V) ∞
+      (uncurry fun (p : Par) (v : V) ↦
+        p.2.2 (trivializationAt E (TangentSpace I : M → Type _) b₀.proj
+          (L (transitionPair τa (p, v)))).2)
+      (transitionParams τa (trivializationAt E (TangentSpace I : M → Type _) b₀.proj) a₀ b₀,
+        v₀) := by
+  let τb := trivializationAt E (TangentSpace I : M → Type _) b₀.proj
+  have hpair := contMDiffAt_transitionPair τa τb (b₀ := b₀) hτa hdom
+  have hpair₀ := transitionPair_transitionParams τa τb (f := b₀) hτa v₀
+  have hL' : ContMDiffAt (I.prod I) I.tangent ∞ L
+      (transitionPair τa (transitionParams τa τb a₀ b₀, v₀)) := hpair₀ ▸ hL
+  have hτ : ContMDiffAt I.tangent 𝓘(ℝ, E) ∞ (fun w : TB ↦ (τb w).2)
+      (L (transitionPair τa (transitionParams τa τb a₀ b₀, v₀))) := by
+    rw [hpair₀, hL₀]
+    exact TotalSpace.contMDiffAt_trivializationAt_snd (⟨b₀.proj, u⟩ : TB)
+  have hread : ContMDiffAt (((I.prod 𝓘(ℝ, V →L[ℝ] E)).prod (I.prod 𝓘(ℝ, E →L[ℝ] V))).prod 𝓘(ℝ, V))
+      𝓘(ℝ, E) ∞ ((fun w : TB ↦ (τb w).2) ∘ (L ∘ transitionPair τa))
+      (transitionParams τa τb a₀ b₀, v₀) :=
+    hτ.comp (transitionParams τa τb a₀ b₀, v₀) (hL'.comp (transitionParams τa τb a₀ b₀, v₀) hpair)
+  exact contMDiffAt_fst.snd.snd.clm_apply hread
+
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 private theorem tendsto_transitionParams {ι : Type*} {l : Filter ι} {a b : ι → Frames}
     {a₀ b₀ : Frames} (ha : Tendsto a l (𝓝 a₀)) (hb : Tendsto b l (𝓝 b₀)) :
@@ -214,47 +243,27 @@ theorem tendstoContDiffAt_normalFrameTransition {ι : Type*} {l : Filter ι}
     (himg : riemannianExp I M a₀.proj (a₀.frame v₀) ∈ riemannianExp I M b₀.proj '' ball 0 r) :
     TendstoContDiffAt ℝ ⊤ (fun i ↦ normalFrameTransition (a i) (b i) r)
       (normalFrameTransition a₀ b₀ r) l v₀ := by
-  let p₀ := riemannianExp I M a₀.proj (a₀.frame v₀)
   obtain ⟨L, hL, hLlog⟩ := exists_contMDiffAt_eventuallyEq_riemannianLog hU₀ himg
   let logBundle (y : M × M) : TB := ⟨y.1, riemannianLog I M y.1 (ball 0 r) y.2⟩
   let τa := trivializationAt E (TangentSpace I : M → Type _) a₀.proj
   let τb := trivializationAt E (TangentSpace I : M → Type _) b₀.proj
   obtain ⟨hτa, hτb⟩ : a₀.proj ∈ τa.baseSet ∧ b₀.proj ∈ τb.baseSet :=
     ⟨mem_baseSet_trivializationAt E _ _, mem_baseSet_trivializationAt E _ _⟩
-  let C := (I.prod 𝓘(ℝ, V →L[ℝ] E)).prod (I.prod 𝓘(ℝ, E →L[ℝ] V))
   let q₀ : Par × V := (transitionParams τa τb a₀ b₀, v₀)
-  let F (p : Par) (v : V) : V := p.2.2 (τb (L (transitionPair τa (p, v)))).2
-  have hpair := contMDiffAt_transitionPair τa τb (b₀ := b₀) hτa hdom
-  have hpair₀ : transitionPair τa q₀ = (b₀.proj, p₀) :=
-    transitionPair_transitionParams τa τb hτa v₀
-  have hF : ContMDiffAt (C.prod 𝓘(ℝ, V)) 𝓘(ℝ, V) ∞ (uncurry F) q₀ := by
-    have hτ : ContMDiffAt I.tangent 𝓘(ℝ, E) ∞ (fun w : TB ↦ (τb w).2)
-        (L (transitionPair τa q₀)) := by
-      rw [hpair₀, hLlog.eq_of_nhdsWithin (mem_normalDomainPairs.2 ⟨hU₀, himg⟩)]
-      exact TotalSpace.contMDiffAt_trivializationAt_snd (logBundle (b₀.proj, p₀))
-    have hread : ContMDiffAt (C.prod 𝓘(ℝ, V)) 𝓘(ℝ, E) ∞
-        ((fun w : TB ↦ (τb w).2) ∘ (L ∘ transitionPair τa)) q₀ :=
-      hτ.comp q₀ ((hpair₀.symm ▸ hL).comp q₀ hpair)
-    exact contMDiffAt_fst.snd.snd.clm_apply hread
+  -- The coordinate representative is jointly smooth, so its jets converge with the parameters.
+  have hjet := (contMDiffAt_transitionRep τa hτa hdom hL
+    (hLlog.eq_of_nhdsWithin hU₀)).tendstoContDiffAt_of_tendsto (tendsto_transitionParams ha hb)
   have hmove : Tendsto (fun p : ι × V ↦ (transitionParams τa τb (a p.1) (b p.1), p.2))
       (l ×ˢ 𝓝 v₀) (𝓝 q₀) :=
     ((tendsto_transitionParams ha hb).comp tendsto_fst).prodMk_nhds tendsto_snd
-  have hjet := hF.tendstoContDiffAt_of_tendsto (tendsto_transitionParams ha hb)
+  -- Near the limiting parameters, `L` is the logarithm wherever the second centre is normal.
   have hlog : ∀ᶠ q in 𝓝[{q : Par × V | IsNormalDomain I M q.1.2.1 (ball 0 r)}] q₀,
-      L (transitionPair τa q) = logBundle (transitionPair τa q) := by
-    have hlim : Tendsto (transitionPair τa)
-        (𝓝[{q : Par × V | IsNormalDomain I M q.1.2.1 (ball 0 r)}] q₀) (𝓝 (b₀.proj, p₀)) :=
-      hpair₀ ▸ hpair.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-    refine hLlog.comp_tendsto (tendsto_nhdsWithin_iff.2 ⟨hlim, ?_⟩)
-    have hev : ∀ᶠ y : M × M in 𝓝 (b₀.proj, p₀),
-        y.2 ∈ riemannianExp I M y.1 '' ball 0 r := by
-      obtain ⟨w, hw, hwp⟩ := himg
-      have hwp' : riemannianExp I M b₀.proj w = p₀ := hwp
-      rw [← hwp']
-      exact eventually_mem_exp_image hw (hU₀.subset_expDomain hw)
-        (hU₀.isLocalDiffeomorphOn ⟨w, hw⟩)
-    filter_upwards [self_mem_nhdsWithin, hlim.eventually hev] with q hq hq'
-    exact mem_normalDomainPairs.2 ⟨hq, hq'⟩
+      L (transitionPair τa q) = logBundle (transitionPair τa q) :=
+    hLlog.comp_tendsto <| tendsto_nhdsWithin_iff.2
+      ⟨transitionPair_transitionParams τa τb (f := b₀) hτa v₀ ▸
+        (contMDiffAt_transitionPair τa τb hτa hdom).continuousAt.tendsto.mono_left
+          nhdsWithin_le_nhds, self_mem_nhdsWithin⟩
+  -- So the representative is the transition, along the family and at the limiting frames.
   refine hjet.congr_of_eventuallyEq ?_ ?_
   · filter_upwards [tendsto_fst.eventually
       (OrthonormalFrameBundle.eventually_proj_mem_baseSet ha hτa),
