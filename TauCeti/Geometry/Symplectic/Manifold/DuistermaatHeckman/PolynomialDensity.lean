@@ -11,10 +11,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 import TauCeti.Analysis.Distribution.Constancy.Polynomial
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.DeRham.Wedge
-import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Contraction
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Integral
-import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
@@ -94,39 +92,6 @@ namespace SmoothTwoForm.HamiltonianTorusData
 variable {σ : SmoothTwoForm 𝓘(ℝ, E') M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 omit [I.Boundaryless] [T2Space G] [CompactSpace G] in
-/-- **The components of a moment map are Hamiltonians of orbit directions.** For a differentiable
-function `ψ` on `𝔤*`, the derivative of `ψ` at `μ(x)` is an element `ξ ∈ 𝔤`, and
-`σ(ξ_M(x), ·) = d(ψ ∘ μ)_x`. -/
-private theorem exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq
-    (h : σ.HamiltonianTorusData μ) {ψ : StrongDual ℝ E → ℝ} (hψ : Differentiable ℝ ψ) (x : M) :
-    ∃ ξ : GroupLieAlgebra I G,
-      (∀ ν : StrongDual ℝ E,
-        fderiv ℝ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ν = ν ξ) ∧
-      ∀ v : TangentSpace 𝓘(ℝ, E') x, σ.val x ![fundamentalVectorField 𝓘(ℝ, E') ξ x, v] =
-        mfderiv 𝓘(ℝ, E') 𝓘(ℝ)
-          (fun y ↦ ψ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x v := by
-  let T : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E := LinearMap.toContinuousLinearMap
-  obtain ⟨ξ, hξ⟩ := (Module.evalEquiv ℝ E).surjective
-    ((fderiv ℝ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).toLinearMap ∘ₗ
-      T.toLinearMap)
-  have hν (ν : StrongDual ℝ E) :
-      fderiv ℝ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ν = ν ξ := by
-    have := LinearMap.congr_fun hξ (T.symm ν)
-    simpa [T] using this.symm
-  refine ⟨ξ, hν, fun v ↦ ?_⟩
-  have hm := h.toIsMomentMap
-  have hμ := (hm.contMDiff_toContinuousLinearMap.mdifferentiableAt (by simp) :
-    MDifferentiableAt _ _ (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x)
-  have hc := mfderiv_comp_apply x hψ.differentiableAt.mdifferentiableAt hμ v
-  rw [mfderiv_eq_fderiv, hm.mfderiv_toContinuousLinearMap_apply x v] at hc
-  -- `d(ψ ∘ μ)(v) = ⟨dμ_x(v), ξ⟩ = σ(ξ_M(x), v)`.
-  refine Eq.trans ?_ ((hν _).symm.trans hc.symm)
-  refine Eq.trans ?_ (congrFun (LinearMap.coe_toContinuousLinearMap' (hm.differential x v)) ξ).symm
-  have hd := hm.differential_apply_eq_eval₂ x v (show GroupLieAlgebra I G from ξ)
-  rw [SmoothBundleForm.eval₂_apply, InfinitesimalAction.fundamental_apply] at hd
-  exact hd.symm
-
-omit [I.Boundaryless] [T2Space G] [CompactSpace G] in
 /-- **Vanishing below the rank.** If the action is locally free at `x`, `κ` is horizontal there and
 `m < dim G`, then `σᵐ ∧ κ` vanishes at `x` in top degree: the orbits are isotropic, so its vertical
 degree along them is at most `m`. -/
@@ -153,13 +118,6 @@ private theorem wedgePow_wedge_val_eq_zero_of_lt_finrank (h : σ.HamiltonianToru
   -- `GroupLieAlgebra I G` is the model space `E`.
   exact (by omega : m * 1 + 0 + 1 ≤ finrank ℝ E)
 
-omit [FiniteDimensional ℝ E] in
-/-- The derivatives of a smooth function on `𝔤*`, evaluated in fixed directions, are continuous. -/
-private theorem continuous_iteratedFDeriv_apply {φ : StrongDual ℝ E → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    {j : ℕ} (v : Fin j → StrongDual ℝ E) : Continuous fun c ↦ iteratedFDeriv ℝ j φ c v :=
-  (ContinuousMultilinearMap.apply ℝ (fun _ : Fin j ↦ StrongDual ℝ E) ℝ v).continuous.comp
-    (hφ.continuous_iteratedFDeriv (by simp))
-
 omit [I.Boundaryless] [T2Space G] [CompactSpace G] in
 /-- If the support of a smooth function `φ` on `𝔤*` has compact preimage under `μ`, then
 `x ↦ (∂_{v₀} ⋯ ∂_{v_{j-1}} φ)(μ x)` is continuous with compact support. -/
@@ -171,7 +129,7 @@ private theorem continuous_and_hasCompactSupport_iteratedFDeriv_apply [T2Space M
         iteratedFDeriv ℝ j φ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) v) ∧
       HasCompactSupport fun x ↦
         iteratedFDeriv ℝ j φ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) v := by
-  refine ⟨(continuous_iteratedFDeriv_apply hφ v).comp
+  refine ⟨((hφ.continuous_iteratedFDeriv (by simp)).eval_const v).comp
     h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous,
     HasCompactSupport.intro hφc fun x hx ↦ ?_⟩
   have : iteratedFDeriv ℝ j φ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) = 0 :=
@@ -204,12 +162,13 @@ private theorem exists_integralTopForm_fderiv_smul_wedgePow_succ_wedge_eq
             ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) •
               (SmoothForm.wedge (SmoothForm.wedgePow σ m) κ').val x)) := by
   choose ξ hξ hξσ using
-    h.exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq (hψ.differentiable (by simp))
+    h.toIsMomentMap.exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq
+      (hψ.differentiable (by simp))
   let f : C^∞⟮𝓘(ℝ, E'), M; ℝ⟯ :=
     ⟨fun x ↦ ψ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E),
       hψ.contMDiff.comp h.toIsMomentMap.contMDiff_toContinuousLinearMap⟩
   obtain ⟨α, hα, hdα⟩ :=
-    exists_apply_fundamentalVectorField_eq_neg_and_verticalDegreeLT hfree ν.toLinearMap
+    exists_apply_fundamentalVectorField_eq_neg_and_mextDeriv_verticalDegreeLT hfree ν.toLinearMap
   have hI := integralTopForm_apply_smul_wedgePow_succ_wedge_eq o α hσ hκ f hψc
     (X := fun x ↦ fundamentalVectorField 𝓘(ℝ, E') (ξ x) x) hξσ fun x w i hi ↦
       ContinuousAlternatingMap.verticalDegreeLT_one_iff.1 (hκV x) w i (by
@@ -373,7 +332,7 @@ theorem integral_iteratedFDeriv_duistermaatHeckmanMeasure_eq_zero
     ⟨hσ.isClosed.mpullback _ contMDiff_subtypeVal,
       hσ.isNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph hloc⟩ hfree hφ hc v hN
   -- Outside `U` the integrand vanishes, so nothing is lost by restricting to `U`.
-  have hcont := continuous_iteratedFDeriv_apply hφ v
+  have hcont := (hφ.continuous_iteratedFDeriv (by simp)).eval_const v
   rw [duistermaatHeckmanMeasure_def, integral_map hfm.aemeasurable hcont.aestronglyMeasurable,
     ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := (U : Set M))]
   · refine Eq.trans ?_ hint

@@ -40,8 +40,6 @@ finite-dimensional real vector space, in the coordinates of a basis
 
 ## Main results
 
-* `Distribution.lineDerivOp_ofFun_of_contDiffOn`: the distributional derivative of a `C¹` function
-  is its classical derivative.
 * `Distribution.exists_mem_polynomialsDegLE_eq_ofFun_of_forall_iteratedLineDerivOp_eq_zero`: a
   distribution with vanishing derivatives of order `m + 1` is a polynomial of degree at most `m`.
 * `MeasureTheory.Measure.exists_mem_polynomialsDegLE_restrict_eq_withDensity`: the same for
@@ -62,25 +60,6 @@ open Set MeasureTheory TopologicalSpace LineDeriv
 open scoped Distributions Topology ContDiff
 
 namespace Distribution
-
-section General
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E}
-
-/-- **Classical derivatives are distributional derivatives.** For a function `f` of class `C¹` on
-`Ω`, the derivative along `v` of the distribution `f` is the distribution `x ↦ f'(x) v`. -/
-theorem lineDerivOp_ofFun_of_contDiffOn [FiniteDimensional ℝ E] [CompleteSpace F]
-    [MeasurableSpace E] [BorelSpace E]
-    {f : E → F} (μ : Measure E) [μ.IsAddHaarMeasure] (hf : ContDiffOn ℝ 1 f Ω) (v : E) :
-    ∂_{v} (ofFun Ω f μ ⊤) = ofFun Ω (fun x ↦ fderiv ℝ f x v) μ ⊤ := by
-  have h := (hf.hasWeakFDerivOn_fderiv (μ := μ)).hasWeakLineDerivOn v
-  obtain ⟨-, h₁, h₂, h⟩ := TauCeti.hasWeakLineDerivOn_iff_testFunction.1 h
-  ext φ
-  rw [lineDerivOp_apply_apply, map_neg, ofFun_apply h₁, ofFun_apply h₂, neg_eq_iff_eq_neg, ← h]
-  simp only [TestFunction.lineDerivOp_apply]
-
-end General
 
 section Euclidean
 

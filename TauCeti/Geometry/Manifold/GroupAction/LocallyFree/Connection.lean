@@ -68,7 +68,7 @@ Duistermaat–Heckman variation formula. For a commutative group `A` is invarian
 `ν ∈ 𝔤*` the component `⟨ν, A⟩` is an invariant one-form with constant values `-ν(ξ)` on the
 fundamental vector fields, and its differential is horizontal: it vanishes as soon as one of its
 arguments is tangent to an orbit
-(`TauCeti.exists_apply_fundamentalVectorField_eq_neg_and_verticalDegreeLT`).
+(`TauCeti.exists_apply_fundamentalVectorField_eq_neg_and_mextDeriv_verticalDegreeLT`).
 
 ## Main definitions
 
@@ -90,8 +90,8 @@ All but the last two are in the namespace `Bundle.ContMDiffRiemannianMetric`.
   isometry, `A` is invariant under it.
 * `TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg`: a locally
   free smooth action of a compact Lie group has a connection form.
-* `TauCeti.exists_apply_fundamentalVectorField_eq_neg_and_verticalDegreeLT`: for a commutative
-  group, the components of a connection form have horizontal differentials.
+* `TauCeti.exists_apply_fundamentalVectorField_eq_neg_and_mextDeriv_verticalDegreeLT`: for a
+  commutative group, the components of a connection form have horizontal differentials.
 
 ## References
 
@@ -410,7 +410,7 @@ theorem exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_ne
 with `α(η_M) = -ν(η)` and horizontal differential: `dα` vanishes as soon as one of its arguments is
 tangent to an orbit. It is the component along `ν` of a connection form, which is invariant because
 `G` is commutative. -/
-theorem exists_apply_fundamentalVectorField_eq_neg_and_verticalDegreeLT
+theorem exists_apply_fundamentalVectorField_eq_neg_and_mextDeriv_verticalDegreeLT
     [CompactSpace G] [IsMulCommutative G] [T2Space G] [I.Boundaryless] [I'.Boundaryless]
     [T2Space M] [SigmaCompactSpace M]
     (hfree : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥)
