@@ -322,4 +322,19 @@ noncomputable def latticeMap (a : ℤ) : powerSeriesLattice R V a →ₗ[R] powe
 theorem latticeMap_apply (a : ℤ) (x : powerSeriesLattice R V a) :
     (latticeMap f a x).val = f.hahnModuleMap x.val := (rfl)
 
+/-- Composition of coefficient maps on a fixed lattice. -/
+theorem latticeMap_comp {U : Type*} [AddCommGroup U] [Module R U]
+    (g : W →ₗ[R] U) (a : ℤ) :
+    latticeMap (g.comp f) a = (latticeMap g a).comp (latticeMap f a) := by
+  ext x : 1
+  apply Subtype.ext
+  simp [LinearMap.hahnModuleMap_comp]
+
+@[simp]
+theorem latticeMap_id (a : ℤ) :
+    latticeMap (LinearMap.id : V →ₗ[R] V) a = LinearMap.id := by
+  ext x : 1
+  apply Subtype.ext
+  simp
+
 end TauCeti.HahnModule

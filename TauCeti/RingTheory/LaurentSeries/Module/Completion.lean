@@ -10,6 +10,9 @@ public import TauCeti.RingTheory.LaurentSeries.Module.CoefficientWindow
 public import TauCeti.RingTheory.LaurentSeries.CompleteFiltration
 public import TauCeti.RingTheory.AdicCompletion.CompleteFiltration
 public import Mathlib.RingTheory.Localization.BaseChange
+public import Mathlib.Algebra.Exact.Basic
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.RingTheory.LaurentSeries.Module.Exact
 
 /-!
 # Completing and localizing Laurent series lattices
@@ -18,7 +21,9 @@ For any coefficient module, each power series lattice is complete for the ideal 
 by the parameter. Inverting the parameter then recovers the full Laurent series module.
 After an arbitrary change of coefficient rings, the new lattice identifies with the inverse
 limit of the finite windows extended separately. This comparison intertwines multiplication
-by the parameter with the finite shifts.
+by the parameter with the finite shifts. It is natural in the module and compatible
+with successive coefficient extensions. Right exact sequences and splittings are
+preserved on the resulting limits.
 -/
 
 public section
@@ -300,6 +305,65 @@ theorem latticeJet_map {W : Type*} [AddCommGroup W] [Module R W] (f : V →ₗ[R
     latticeQuotientEquiv_mk, latticeQuotientEquiv_mk]
   simp only [latticeMap_apply, LinearMap.coeff_hahnModuleMap]
 
+section Maps
+
+variable (A) {W : Type*} [AddCommGroup W] [Module R W]
+
+/-- The completed comparison is natural in the coefficient module at every level. -/
+theorem toBaseChangeJetLimit_map (f : V →ₗ[R] W) (a : ℤ)
+    (x : powerSeriesLattice A (A ⊗[R] V) a) (n : ℕ) :
+    (baseChangeJetTower R W A a).limπ n (toBaseChangeJetLimit R W A a
+      (latticeMap (f.baseChange A) a x)) =
+    (latticeQuotientMap f a (a + n)).baseChange A
+      ((baseChangeJetTower R V A a).limπ n (toBaseChangeJetLimit R V A a x)) := by
+  apply (latticeQuotientBaseChange R W A a (a + n)).injective
+  refine (toBaseChangeJetLimit_apply R W A a _ n).trans (Eq.trans ?_
+    (latticeQuotientBaseChange_map A f a (a + n) _).symm)
+  rw [toBaseChangeJetLimit_apply, latticeJet_map]
+
+/-- The map of completed modules obtained from a coefficient map on all the jets. -/
+noncomputable def baseChangeJetLimitMap (f : V →ₗ[R] W) (a : ℤ) :
+    (baseChangeJetTower R V A a).lim →ₗ[A] (baseChangeJetTower R W A a).lim :=
+  (toBaseChangeJetLimit R W A a).comp ((latticeMap (f.baseChange A) a).comp
+    (baseChangeJetLimitEquiv R V A a).symm.toLinearMap)
+
+/-- On each projection this is exactly the scalar extension of the finite map. -/
+theorem limπ_baseChangeJetLimitMap (f : V →ₗ[R] W) (a : ℤ)
+    (x : (baseChangeJetTower R V A a).lim) (n : ℕ) :
+    (baseChangeJetTower R W A a).limπ n (baseChangeJetLimitMap A f a x) =
+      (latticeQuotientMap f a (a + n)).baseChange A ((baseChangeJetTower R V A a).limπ n x) := by
+  rw [baseChangeJetLimitMap, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, toBaseChangeJetLimit_map,
+    ← baseChangeJetLimitEquiv_apply, LinearEquiv.apply_symm_apply]
+
+/-- The comparison carries the extended lattice map to the induced map on limits. -/
+theorem baseChangeJetLimitMap_comp_equiv (f : V →ₗ[R] W) (a : ℤ) :
+    (baseChangeJetLimitMap A f a).comp (baseChangeJetLimitEquiv R V A a).toLinearMap =
+      (baseChangeJetLimitEquiv R W A a).toLinearMap.comp (latticeMap (f.baseChange A) a) := by
+  ext x : 1
+  simp only [baseChangeJetLimitMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply, ← baseChangeJetLimitEquiv_apply]
+
+/-- Iterating coefficient maps on the limit agrees with mapping their composite. -/
+theorem baseChangeJetLimitMap_comp {U : Type*} [AddCommGroup U] [Module R U]
+    (g : W →ₗ[R] U) (f : V →ₗ[R] W) (a : ℤ) :
+    baseChangeJetLimitMap A (g.comp f) a =
+      (baseChangeJetLimitMap A g a).comp (baseChangeJetLimitMap A f a) := by
+  refine LinearMap.ext fun x ↦ ?_
+  simp only [baseChangeJetLimitMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ← baseChangeJetLimitEquiv_apply, LinearEquiv.symm_apply_apply, LinearMap.baseChange_comp,
+    latticeMap_comp]
+
+@[simp]
+theorem baseChangeJetLimitMap_id (a : ℤ) :
+    baseChangeJetLimitMap A (LinearMap.id : V →ₗ[R] V) a = LinearMap.id := by
+  refine LinearMap.ext fun x ↦ ?_
+  simp only [baseChangeJetLimitMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ← baseChangeJetLimitEquiv_apply, LinearMap.baseChange_id, latticeMap_id, LinearMap.id_apply,
+    LinearEquiv.apply_symm_apply]
+
+end Maps
+
 variable (R V A)
 
 open TensorProduct.AlgebraTensorModule
@@ -321,5 +385,38 @@ theorem toBaseChangeJetLimit_trans (a : ℤ)
     ((toBaseChangeJetLimit_apply A (A ⊗[R] V) B a x n).symm.trans ?_)
   exact congrArg (latticeQuotientBaseChange A (A ⊗[R] V) B a (a + n))
     (((latticeQuotientBaseChange R V A a (a + n)).baseChange A B _ _).apply_symm_apply _).symm
+
+end TauCeti.HahnModule
+
+namespace TauCeti.HahnModule
+
+variable {R U V W : Type*} [CommRing R] [AddCommGroup U] [Module R U]
+  [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+  {f : U →ₗ[R] V} {g : V →ₗ[R] W} (A : Type*) [CommRing A] [Algebra R A]
+
+/-- The limit of the extended windows preserves right exact sequences for any algebra. -/
+theorem exact_baseChangeJetLimitMap (h : Function.Exact f g) (hg : Function.Surjective g)
+    (a : ℤ) :
+    Function.Exact (baseChangeJetLimitMap A f a) (baseChangeJetLimitMap A g a) := by
+  rw [Function.Exact.iff_of_ladder_linearEquiv (baseChangeJetLimitMap_comp_equiv A f a)
+    (baseChangeJetLimitMap_comp_equiv A g a)]
+  apply exact_latticeMap
+  exact lTensor_exact A h hg
+
+/-- A surjection on coefficients gives a surjection on compatible families of extended jets. -/
+theorem baseChangeJetLimitMap_surjective (hg : Function.Surjective g) (a : ℤ) :
+    Function.Surjective (baseChangeJetLimitMap A g a) := by
+  intro y
+  obtain ⟨z, rfl⟩ := (baseChangeJetLimitEquiv R W A a).surjective y
+  obtain ⟨x, rfl⟩ := latticeMap_surjective (f := g.baseChange A)
+    (LinearMap.lTensor_surjective A hg) a z
+  exact ⟨_, LinearMap.congr_fun (baseChangeJetLimitMap_comp_equiv A g a) x⟩
+
+/-- A splitting is preserved even if the coefficient algebra is not flat. -/
+theorem baseChangeJetLimitMap_leftInverse {r : V →ₗ[R] U} (h : r.comp f = LinearMap.id)
+    (a : ℤ) : Function.LeftInverse (baseChangeJetLimitMap A r a) (baseChangeJetLimitMap A f a) := by
+  intro x
+  rw [← LinearMap.comp_apply, ← baseChangeJetLimitMap_comp, h, baseChangeJetLimitMap_id,
+    LinearMap.id_apply]
 
 end TauCeti.HahnModule

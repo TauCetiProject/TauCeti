@@ -438,6 +438,14 @@ theorem latticeQuotientEquiv_map (a b : ℤ) (x : latticeQuotient R V a b) (k : 
       f (latticeQuotientEquiv R V a b x k) := by
   simp [latticeQuotientMap]
 
+/-- The window coordinates identify the induced map with the product of coefficient maps. -/
+theorem piMap_comp_latticeQuotientEquiv (a b : ℤ) :
+    (LinearMap.piMap fun _ : Finset.Ico a b ↦ f).comp
+      (latticeQuotientEquiv R V a b).toLinearMap =
+    (latticeQuotientEquiv R W a b).toLinearMap.comp (latticeQuotientMap f a b) := by
+  ext x k
+  simp
+
 end Maps
 
 section BaseChange
@@ -572,6 +580,26 @@ theorem latticeQuotientBaseChange_split_tmul {a b c : ℤ} (hab : a ≤ b) (hbc 
       latticeQuotientBaseChange R V A b c
         (x ⊗ₜ[R] (latticeQuotientSplit R V hab hbc q).2)) := by
   simpa using latticeQuotientBaseChange_split R V A hab hbc (x ⊗ₜ[R] q)
+
+variable {R V} {W : Type*} [AddCommGroup W] [Module R W]
+
+/-- The window comparison is natural in the coefficient module. -/
+theorem latticeQuotientBaseChange_comp_map (f : V →ₗ[R] W) (a b : ℤ) :
+    (latticeQuotientBaseChange R W A a b).toLinearMap.comp
+        ((latticeQuotientMap f a b).baseChange A) =
+      (latticeQuotientMap (f.baseChange A) a b).comp
+        (latticeQuotientBaseChange R V A a b).toLinearMap := by
+  refine LinearMap.ext_one_tmul fun x ↦ ?_
+  apply (latticeQuotientEquiv A (A ⊗[R] W) a b).injective
+  funext k
+  simp
+
+/-- Extending a coefficient map on windows agrees with applying the extended map. -/
+theorem latticeQuotientBaseChange_map (f : V →ₗ[R] W) (a b : ℤ)
+    (x : A ⊗[R] latticeQuotient R V a b) :
+    latticeQuotientBaseChange R W A a b ((latticeQuotientMap f a b).baseChange A x) =
+      latticeQuotientMap (f.baseChange A) a b (latticeQuotientBaseChange R V A a b x) :=
+  LinearMap.congr_fun (latticeQuotientBaseChange_comp_map A f a b) x
 
 end BaseChange
 
