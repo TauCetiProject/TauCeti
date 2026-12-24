@@ -695,17 +695,17 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re
       (LinearPMap.graphSndIntertwiningMap hTf).equivariantIndex hTF
           (LinearPMap.continuous_graphSpaceRepresentation_apply hTf hcE
             (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
-              ENNReal.ofNat_ne_top hcont))
+              ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous)))
           (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
-            ENNReal.ofNat_ne_top hcont) =
+            ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous)) =
         sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ β hψ hρψ he' φ t' θ hθ β' hφ hθφ hm.le
           Φ Ψ hμG hR hRe (fun g u ↦ ⟨σ g⁻¹ u, fun y ↦ by rw [hσΦ, inv_inv g]⟩) hRG hcE
           (Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
-            ENNReal.ofNat_ne_top hcont) := by
+            ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous)) := by
   -- Synthesizing these once, outside the applications below, keeps their elaboration cheap.
   have : MeasurableMul G := inferInstance
   have hcF := Ψ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
-    (p := 2) ENNReal.ofNat_ne_top hcont
+    (p := 2) ENNReal.ofNat_ne_top (fun u ↦ hcont u u.contMDiff.continuous)
   -- `δ` comes from the comparison of Haar averages of norm approximations with `T`, so it depends
   -- on neither `P` nor the symbols nor `R`.
   refine (exists_pos_sectionChartSobolevEquivariantIndex_eq_of_norm_sub_lt hμ he ψ t ρ hρ β hψ hρψ

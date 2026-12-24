@@ -59,10 +59,10 @@ on the closure of the range of `R` by the continuous extensions of the operators
 def rangeClosureRepresentation : ContRepresentation 𝕜 G R.rangeClosure :=
   .ofMonoidHom
     { toFun g := R.rangeClosureExtension R (σ g)
-      map_one' := LinearMap.rangeClosureExtension_eq _ fun u ↦ by simp
-      map_mul' g h := LinearMap.rangeClosureExtension_eq _ fun u ↦ by
-        rw [mul_apply_eq_comp, LinearMap.rangeClosureExtension_toRangeClosure (hσ h),
-          LinearMap.rangeClosureExtension_toRangeClosure (hσ g), map_mul, mul_apply_eq_comp] }
+      map_one' := by rw [map_one]; exact LinearMap.rangeClosureExtension_id_self
+      map_mul' g h := by
+        rw [map_mul, Module.End.mul_eq_comp, ContinuousLinearMap.mul_def,
+          LinearMap.rangeClosureExtension_comp (hσ g) (hσ h)] }
 
 /-- Every `g` acts by the continuous extension of `σ g`. -/
 theorem rangeClosureRepresentation_apply (g : G) :
