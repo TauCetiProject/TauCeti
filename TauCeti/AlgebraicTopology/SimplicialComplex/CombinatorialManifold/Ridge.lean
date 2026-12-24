@@ -22,7 +22,8 @@ two top-dimensional faces when it is not on the boundary, and in exactly one whe
 Counting incidences between the faces with `n` and with `n + 1` vertices then shows that a
 combinatorial `n`-manifold with void boundary, `n ≥ 1`, satisfies
 `2 · #{faces with n vertices} = (n + 1) · #{faces with n + 1 vertices}`. For a closed
-combinatorial surface this is `2E = 3F`.
+combinatorial surface this is `2E = 3F`. With boundary and finitely many faces with `n` vertices,
+the right-hand side also counts the boundary faces with `n` vertices.
 
 ## Main results
 
@@ -30,15 +31,19 @@ combinatorial surface this is `2E = 3F`.
   vertices off the boundary lies in exactly two faces with `n + 1` vertices.
 * `PreAbstractSimplicialComplex.IsCombinatorialManifold.ncard_cofaces_eq_one`: a face with `n`
   vertices on the boundary lies in exactly one face with `n + 1` vertices.
+* `IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBoundary`: the
+  incidence count with a boundary-face term for a finite set of faces with `n` vertices.
 * `PreAbstractSimplicialComplex.IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard`: the
   incidence count for combinatorial manifolds with void boundary.
 * `PreAbstractSimplicialComplex.IsCombinatorialManifold.two_mul_ncard_edges_eq`: its surface
   case `2E = 3F`.
 * `PreAbstractSimplicialComplex.IsCombinatorialManifold.even_ncard_top_faces`: in positive even
-  dimension the number of top-dimensional faces is even.
+  dimension a finite set of top-dimensional faces has even cardinality.
 
 ## References
 
+* W. B. R. Lickorish, *Simplicial moves on complexes and manifolds*, Geom. Topol. Monogr. 2
+  (1999), §3, Definition 3.1 and Lemma 3.2(1) (stellar manifolds and links of faces).
 * D. Kozlov, *Combinatorial Algebraic Topology*, Springer (2008), Section 2.1.2,
   Definition 2.13 (the link of a simplex; in the hollow tetrahedron the link of an edge consists
   of the two vertices not on it).
@@ -51,13 +56,6 @@ open Finset
 namespace PreAbstractSimplicialComplex
 
 variable {ι : Type*} [DecidableEq ι] {K : PreAbstractSimplicialComplex ι} {σ : Finset ι} {n : ℕ}
-
-/-- The vertices of the boundary of an edge are its two endpoints. -/
-private theorem setOf_singleton_mem_simplexBoundary_pair {v w : ι} (hvw : v ≠ w) :
-    {x | ({x} : Finset ι) ∈ simplexBoundary {v, w}} = {v, w} := by
-  ext x
-  rw [Set.mem_ofPred_eq, ← mem_faces, faces_simplexBoundary_pair hvw]
-  simp
 
 /-- In a combinatorial `n`-manifold, a face with `n` vertices that is not on the boundary is a
 face of exactly two faces with `n + 1` vertices. -/
@@ -84,23 +82,6 @@ theorem IsCombinatorialManifold.ncard_cofaces_eq_one (hK : IsCombinatorialManifo
       Set.mem_singleton_iff]
   rw [← hcard, ← ncard_setOf_singleton_mem_link, hlink, hverts, Set.ncard_singleton]
 
-omit [DecidableEq ι] in
-/-- For `n ≥ 1`, if there are finitely many faces with `n` vertices and each lies in finitely many
-faces with `n + 1` vertices, then there are finitely many faces with `n + 1` vertices: each of
-them contains a face with `n` vertices. -/
-private theorem finite_setOf_card_succ (hn : 0 < n) (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite)
-    (hcof : ∀ σ ∈ {σ | σ ∈ K ∧ σ.card = n}, {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.Finite) :
-    {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
-  classical
-  refine (hS.biUnion (t := fun σ => {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}) hcof).subset ?_
-  rintro τ ⟨hτ, hτc⟩
-  obtain ⟨v, hv⟩ := Finset.card_pos.mp (by omega : 0 < τ.card)
-  have herase : (τ.erase v).card = n := by rw [Finset.card_erase_of_mem hv]; omega
-  exact Set.mem_biUnion (x := τ.erase v)
-    ⟨(K.isRelLowerSet_faces hτ).2 (Finset.erase_subset v τ) (Finset.card_pos.mp (by omega)),
-      herase⟩
-    ⟨hτ, Finset.erase_subset v τ, hτc⟩
-
 /-- The faces with `n + 1` vertices above a face `σ` with `n` vertices, read in the finsets of
 such faces. -/
 private theorem coe_bipartiteAbove_subset (hT : {τ | τ ∈ K ∧ τ.card = n + 1}.Finite)
@@ -117,95 +98,50 @@ private theorem card_bipartiteBelow_subset (hn : 0 < n) (hS : {σ | σ ∈ K ∧
     {τ : Finset ι} (hτ : τ ∈ hT.toFinset) :
     #(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) = n + 1 := by
   obtain ⟨hτK, hτc⟩ := hT.mem_toFinset.mp hτ
-  have hbelow : hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ = τ.powersetCard n := by
+  have hbelow :
+      (↑(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) : Set (Finset ι)) =
+        {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = n} := by
     ext σ
-    simp only [Finset.mem_bipartiteBelow, Set.Finite.mem_toFinset, Set.mem_ofPred_eq,
-      Finset.mem_powersetCard]
-    constructor
-    · rintro ⟨⟨-, hσc⟩, hστ⟩
-      exact ⟨hστ, hσc⟩
-    · rintro ⟨hστ, hσc⟩
-      exact ⟨⟨(K.isRelLowerSet_faces hτK).2 hστ (Finset.card_pos.mp (by omega)), hσc⟩, hστ⟩
-  rw [hbelow, Finset.card_powersetCard, hτc, Nat.choose_succ_self_right]
+    simp only [Finset.mem_coe, Finset.mem_bipartiteBelow, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    tauto
+  rw [← Set.ncard_coe_finset, hbelow]
+  exact ncard_subfaces_of_card_succ hn hτK hτc
 
-/-- In a combinatorial `n`-manifold with void boundary, `n ≥ 1`, the faces with `n` vertices are
-finite exactly when the faces with `n + 1` vertices are: every face of the first kind lies in one
-of the second kind, and every face of the second kind contains one of the first kind and has only
-finitely many subsets. -/
+open scoped Classical in
+/-- A face with `n` vertices of a combinatorial `n`-manifold has one top coface on the
+boundary and two off the boundary. -/
+theorem IsCombinatorialManifold.ncard_cofaces (hK : IsCombinatorialManifold K n)
+    (hσ : σ ∈ K) (hcard : σ.card = n) :
+    {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.ncard =
+      if σ ∈ manifoldBoundary K then 1 else 2 := by
+  split_ifs with hb
+  · exact hK.ncard_cofaces_eq_one hcard hb
+  · exact hK.ncard_cofaces_eq_two hσ hcard hb
+
+/-- In a positive-dimensional combinatorial `n`-manifold, the `n`-vertex faces form a finite set
+exactly when the `(n + 1)`-vertex faces do. -/
 private theorem IsCombinatorialManifold.finite_setOf_card_iff (hK : IsCombinatorialManifold K n)
-    (hb : manifoldBoundary K = ⊥) (hn : 0 < n) :
+    (hn : 0 < n) :
     {σ | σ ∈ K ∧ σ.card = n}.Finite ↔ {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
-  have htwo : ∀ σ ∈ {σ | σ ∈ K ∧ σ.card = n},
-      {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.ncard = 2 := fun σ hσ =>
-    hK.ncard_cofaces_eq_two hσ.1 hσ.2 (by rw [hb]; exact notMem_bot)
+  classical
   constructor
-  · exact fun hS => finite_setOf_card_succ hn hS fun σ hσ =>
-      Set.finite_of_ncard_pos (by rw [htwo σ hσ]; omega)
+  · exact finite_setOf_card_succ hn
   · intro hT
     refine (hT.biUnion fun τ _ => (τ.powerset : Set (Finset ι)).toFinite).subset ?_
     intro σ hσ
-    obtain ⟨τ, hτ, hστ, hτc⟩ := Set.nonempty_of_ncard_ne_zero (s :=
-      {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}) (by rw [htwo σ hσ]; omega)
+    obtain ⟨τ, hτ, hστ, hτc⟩ := hK.isPure.exists_coface hσ.1
     exact Set.mem_biUnion (x := τ) ⟨hτ, hτc⟩ (Finset.mem_coe.mpr (Finset.mem_powerset.mpr hστ))
 
-/-- In a combinatorial `n`-manifold with void boundary, `n ≥ 1`, each face with `n` vertices lies
-in two faces with `n + 1` vertices and each of those has `n + 1` faces with `n` vertices, so
-`2 · #{faces with n vertices} = (n + 1) · #{faces with n + 1 vertices}`. For a closed
-combinatorial surface this is `2E = 3F`. Both counts are the junk value `0` when infinite. -/
-theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard (hK : IsCombinatorialManifold K n)
-    (hb : manifoldBoundary K = ⊥) (hn : 0 < n) :
-    2 * {σ | σ ∈ K ∧ σ.card = n}.ncard = (n + 1) * {τ | τ ∈ K ∧ τ.card = n + 1}.ncard := by
-  by_cases hS : {σ | σ ∈ K ∧ σ.card = n}.Finite
-  · have hT := (hK.finite_setOf_card_iff hb hn).mp hS
-    rw [Set.ncard_eq_toFinset_card _ hS, Set.ncard_eq_toFinset_card _ hT]
-    have hcount : hS.toFinset.card * 2 = hT.toFinset.card * (n + 1) := by
-      apply Finset.card_mul_eq_card_mul (r := fun σ τ : Finset ι => σ ⊆ τ)
-      · intro σ hσ
-        obtain ⟨hσK, hσc⟩ := hS.mem_toFinset.mp hσ
-        rw [← hK.ncard_cofaces_eq_two hσK hσc (by rw [hb]; exact notMem_bot),
-          ← Set.ncard_coe_finset, coe_bipartiteAbove_subset hT]
-      · exact fun τ hτ => card_bipartiteBelow_subset hn hS hT hτ
-    exact (mul_comm _ _).trans (hcount.trans (mul_comm _ _))
-  · have hT : ¬{τ | τ ∈ K ∧ τ.card = n + 1}.Finite := fun hT =>
-      hS ((hK.finite_setOf_card_iff hb hn).mpr hT)
-    simp [Set.Infinite.ncard hS, Set.Infinite.ncard hT]
-
-/-- A closed combinatorial surface satisfies `2E = 3F`: twice its number of edges is three times
-its number of triangles. -/
-theorem IsCombinatorialManifold.two_mul_ncard_edges_eq
-    (hK : IsCombinatorialManifold K 2) (hb : manifoldBoundary K = ⊥) :
-    2 * {σ | σ ∈ K ∧ σ.card = 2}.ncard = 3 * {τ | τ ∈ K ∧ τ.card = 3}.ncard :=
-  hK.two_mul_ncard_eq_mul_ncard hb two_pos
-
-/-- A combinatorial manifold of positive even dimension `n` with void boundary has an even number
-of faces with `n + 1` vertices; for instance a closed combinatorial surface has an even number of
-triangles. -/
-theorem IsCombinatorialManifold.even_ncard_top_faces (hK : IsCombinatorialManifold K n)
-    (hb : manifoldBoundary K = ⊥) (hn : 0 < n) (hev : Even n) :
-    Even {τ | τ ∈ K ∧ τ.card = n + 1}.ncard := by
-  rw [even_iff_two_dvd]
-  have hdvd : 2 ∣ (n + 1) * {τ | τ ∈ K ∧ τ.card = n + 1}.ncard :=
-    ⟨_, (hK.two_mul_ncard_eq_mul_ncard hb hn).symm⟩
-  exact (Nat.coprime_two_left.mpr hev.add_one).dvd_mul_left.mp hdvd
-
-/-- In a combinatorial `n`-manifold, `n ≥ 1`, with finitely many faces with `n` vertices, each such
-face lies in two faces with `n + 1` vertices, or in one when it is on the boundary, so
+/-- In a combinatorial `n`-manifold, `n ≥ 1`, with finitely many faces with `n` vertices,
 `2 · #{faces with n vertices} = (n + 1) · #{faces with n + 1 vertices} + #{boundary faces with n
-vertices}`. Finiteness is needed: a triangulated half-infinite cylinder has infinitely many edges
-and triangles but finitely many boundary edges. -/
+vertices}`. Finiteness matters: a triangulated half-infinite cylinder has infinitely many edges
+and triangles and finitely many boundary edges. -/
 theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBoundary
     (hK : IsCombinatorialManifold K n) (hn : 0 < n) (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite) :
     2 * {σ | σ ∈ K ∧ σ.card = n}.ncard = (n + 1) * {τ | τ ∈ K ∧ τ.card = n + 1}.ncard +
       {σ | σ ∈ manifoldBoundary K ∧ σ.card = n}.ncard := by
   classical
-  have hcof : ∀ σ ∈ {σ | σ ∈ K ∧ σ.card = n},
-      {τ | τ ∈ K ∧ σ ⊆ τ ∧ τ.card = n + 1}.ncard =
-        if σ ∈ manifoldBoundary K then 1 else 2 := fun σ hσ => by
-    split_ifs with hb
-    · exact hK.ncard_cofaces_eq_one hσ.2 hb
-    · exact hK.ncard_cofaces_eq_two hσ.1 hσ.2 hb
-  have hT : {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := finite_setOf_card_succ hn hS fun σ hσ =>
-    Set.finite_of_ncard_pos (by rw [hcof σ hσ]; split_ifs <;> omega)
+  have hT := (hK.finite_setOf_card_iff hn).mp hS
   have hB : {σ | σ ∈ manifoldBoundary K ∧ σ.card = n} =
       ↑(hS.toFinset.filter (· ∈ manifoldBoundary K)) := by
     ext σ
@@ -217,7 +153,8 @@ theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBou
   have habove : ∀ σ ∈ hS.toFinset, #(hT.toFinset.bipartiteAbove (fun σ τ => σ ⊆ τ) σ) +
       (if σ ∈ manifoldBoundary K then 1 else 0) = 2 := by
     intro σ hσ
-    rw [← Set.ncard_coe_finset, coe_bipartiteAbove_subset hT, hcof σ (hS.mem_toFinset.mp hσ)]
+    obtain ⟨hσK, hσc⟩ := hS.mem_toFinset.mp hσ
+    rw [← Set.ncard_coe_finset, coe_bipartiteAbove_subset hT, hK.ncard_cofaces hσK hσc]
     split_ifs <;> rfl
   have hbelow : ∀ τ ∈ hT.toFinset,
       #(hS.toFinset.bipartiteBelow (fun σ τ : Finset ι => σ ⊆ τ) τ) = n + 1 :=
@@ -227,5 +164,37 @@ theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBou
   rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, hdouble, ← Finset.card_filter]
     at hsum
   linarith
+
+/-- A combinatorial `n`-manifold with void boundary, `n ≥ 1`, satisfies
+`2 · #{faces with n vertices} = (n + 1) · #{faces with n + 1 vertices}`. For a closed
+combinatorial surface this is `2E = 3F`. Both `ncard` values are zero when the sets are infinite. -/
+theorem IsCombinatorialManifold.two_mul_ncard_eq_mul_ncard (hK : IsCombinatorialManifold K n)
+    (hb : manifoldBoundary K = ⊥) (hn : 0 < n) :
+    2 * {σ | σ ∈ K ∧ σ.card = n}.ncard = (n + 1) * {τ | τ ∈ K ∧ τ.card = n + 1}.ncard := by
+  by_cases hS : {σ | σ ∈ K ∧ σ.card = n}.Finite
+  · simpa [hb] using hK.two_mul_ncard_eq_mul_ncard_add_ncard_manifoldBoundary hn hS
+  · have hT : ¬{τ | τ ∈ K ∧ τ.card = n + 1}.Finite := fun hT =>
+      hS ((hK.finite_setOf_card_iff hn).mpr hT)
+    simp [Set.Infinite.ncard hS, Set.Infinite.ncard hT]
+
+/-- A closed combinatorial surface satisfies `2E = 3F`: twice its number of edges is three times
+its number of triangles when its triangle set is finite. For an infinite set of top faces,
+`ncard` is zero. -/
+theorem IsCombinatorialManifold.two_mul_ncard_edges_eq
+    (hK : IsCombinatorialManifold K 2) (hb : manifoldBoundary K = ⊥) :
+    2 * {σ | σ ∈ K ∧ σ.card = 2}.ncard = 3 * {τ | τ ∈ K ∧ τ.card = 3}.ncard :=
+  hK.two_mul_ncard_eq_mul_ncard hb two_pos
+
+/-- A combinatorial manifold of positive even dimension `n` with void boundary has an even number
+of faces with `n + 1` vertices; for instance a closed combinatorial surface has an even number of
+triangles when its triangle set is finite. For an infinite set of top faces,
+`ncard` is zero. -/
+theorem IsCombinatorialManifold.even_ncard_top_faces (hK : IsCombinatorialManifold K n)
+    (hb : manifoldBoundary K = ⊥) (hn : 0 < n) (hev : Even n) :
+    Even {τ | τ ∈ K ∧ τ.card = n + 1}.ncard := by
+  rw [even_iff_two_dvd]
+  have hdvd : 2 ∣ (n + 1) * {τ | τ ∈ K ∧ τ.card = n + 1}.ncard :=
+    ⟨_, (hK.two_mul_ncard_eq_mul_ncard hb hn).symm⟩
+  exact (Nat.coprime_two_left.mpr hev.add_one).dvd_mul_left.mp hdvd
 
 end PreAbstractSimplicialComplex

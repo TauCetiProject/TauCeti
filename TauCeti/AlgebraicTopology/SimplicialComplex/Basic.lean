@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialComplex.Basic
 public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Data.Set.Card
+import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Union
 import Mathlib.Data.Fintype.Powerset
 
@@ -65,6 +67,39 @@ variable {ι : Type*} {K L : PreAbstractSimplicialComplex ι} {σ : Finset ι} {
 theorem finite_faces [Finite ι] (K : PreAbstractSimplicialComplex ι) : K.faces.Finite := by
   have := Fintype.ofFinite ι
   exact Set.toFinite _
+
+/-- If a complex has finitely many faces with `n` vertices for `n > 0`, it has finitely many
+faces with `n + 1` vertices. -/
+theorem finite_setOf_card_succ {n : ℕ} (hn : 0 < n) (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite) :
+    {τ | τ ∈ K ∧ τ.card = n + 1}.Finite := by
+  classical
+  let V := hS.toFinset.biUnion id
+  refine (V.powerset : Set (Finset ι)).toFinite.subset ?_
+  rintro τ ⟨hτ, hτc⟩
+  refine Finset.mem_coe.mpr (Finset.mem_powerset.mpr fun v hv => ?_)
+  have herase (u : ι) (hu : u ∈ τ) : (τ.erase u).card = n := by
+    rw [Finset.card_erase_of_mem hu, hτc]
+    omega
+  obtain ⟨u, hu⟩ := Finset.card_pos.mp (by simpa [herase v hv] using hn :
+    0 < (τ.erase v).card)
+  obtain ⟨huv, huτ⟩ := Finset.mem_erase.mp hu
+  have hsub : τ.erase u ∈ K :=
+    (K.isRelLowerSet_faces hτ).2 (Finset.erase_subset u τ)
+      (Finset.card_pos.mp (by simpa [herase u huτ] using hn))
+  exact Finset.mem_biUnion.mpr
+    ⟨τ.erase u, hS.mem_toFinset.mpr ⟨hsub, herase u huτ⟩, Finset.mem_erase.mpr ⟨huv.symm, hv⟩⟩
+
+/-- A face with `n + 1` vertices has exactly `n + 1` subfaces with `n` vertices when `n > 0`. -/
+theorem ncard_subfaces_of_card_succ {n : ℕ} {τ : Finset ι} (hn : 0 < n)
+    (hτ : τ ∈ K) (hτc : τ.card = n + 1) :
+    {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = n}.ncard = n + 1 := by
+  classical
+  have hsubfaces : {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = n} = (τ.powersetCard n : Set (Finset ι)) := by
+    ext σ
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_powersetCard]
+    exact ⟨fun h => h.2, fun ⟨hστ, hσc⟩ =>
+      ⟨(K.isRelLowerSet_faces hτ).2 hστ (Finset.card_pos.mp (hσc ▸ hn)), hστ, hσc⟩⟩
+  rw [hsubfaces, Set.ncard_coe_finset, Finset.card_powersetCard, hτc, Nat.choose_succ_self_right]
 
 /-- A finite set belongs to the underlying face set of a precomplex exactly when it is a face of
 the precomplex. -/

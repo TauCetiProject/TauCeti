@@ -28,24 +28,19 @@ theorem isCombinatorialManifold :
     IsCombinatorialManifold (simplex (Finset.univ : Finset (Fin 3))) 2 :=
   isCombinatorialManifold_simplex (by simp)
 
-/-- The edge `{0, 1}` lies on the boundary of the solid triangle. -/
-theorem edge_mem_manifoldBoundary :
-    ({0, 1} : Finset (Fin 3)) ∈ manifoldBoundary (simplex Finset.univ) := by
+/-- Every edge lies on the boundary of the solid triangle. -/
+theorem edge_mem_manifoldBoundary {σ : Finset (Fin 3)} (hcard : σ.card = 2) :
+    σ ∈ manifoldBoundary (simplex Finset.univ) := by
   rw [manifoldBoundary_simplex, mem_simplexBoundary]
-  refine ⟨by simp, Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, ?_⟩⟩
+  refine ⟨Finset.card_pos.mp (by omega), Finset.ssubset_univ_iff.mpr ?_⟩
   intro h
-  have : (2 : Fin 3) ∈ ({0, 1} : Finset (Fin 3)) := h ▸ Finset.mem_univ 2
-  simp at this
+  rw [h, Finset.card_univ, Fintype.card_fin] at hcard
+  omega
 
 /-- Every edge of the solid triangle lies in exactly one triangle. -/
 theorem ncard_triangles_containing_edge {σ : Finset (Fin 3)} (hcard : σ.card = 2) :
-    {τ | τ ∈ simplex Finset.univ ∧ σ ⊆ τ ∧ τ.card = 2 + 1}.ncard = 1 := by
-  refine isCombinatorialManifold.ncard_cofaces_eq_one hcard ?_
-  rw [manifoldBoundary_simplex, mem_simplexBoundary]
-  refine ⟨Finset.card_pos.mp (by omega),
-    Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, fun h => ?_⟩⟩
-  rw [h, Finset.card_univ, Fintype.card_fin] at hcard
-  omega
+    {τ | τ ∈ simplex Finset.univ ∧ σ ⊆ τ ∧ τ.card = 2 + 1}.ncard = 1 :=
+  isCombinatorialManifold.ncard_cofaces_eq_one hcard (edge_mem_manifoldBoundary hcard)
 
 /-- The incidence count of the solid triangle: twice its edges are three times its triangles plus
 its boundary edges. -/
