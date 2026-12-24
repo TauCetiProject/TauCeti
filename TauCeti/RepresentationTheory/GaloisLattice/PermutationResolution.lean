@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.GaloisLattice.FiniteQuotient
 public import TauCeti.RepresentationTheory.IsPermutation
 import Mathlib.GroupTheory.GroupAction.SubMulAction
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Rep.OfMulAction
 
 /-!
@@ -89,16 +90,18 @@ theorem exists_isPermutation_exact (M : GaloisLatticeCat k) :
   have hsurj : Function.Surjective f.hom := by
     rw [← Representation.IntertwiningMap.coe_toLinearMap, ← LinearMap.range_eq_top]
     refine top_unique (hspan.ge.trans (Submodule.span_le.2 fun v hv ↦ ?_))
-    exact ⟨MonoidAlgebra.single ⟨v, hv⟩ 1,
-      (Rep.ofMulActionLift_hom_single M.obj _ _ _ _).trans
-        (@one_smul ℤ M.obj _ M.obj.hV2.toMulAction v)⟩
+    refine ⟨MonoidAlgebra.single ⟨v, hv⟩ 1, ?_⟩
+    rw [Representation.IntertwiningMap.toLinearMap_apply, Rep.ofMulActionLift_hom_single]
+    -- The scalar action is that of the `ℤ`-module structure stored in `M.obj`. Instance search
+    -- would find `AddCommGroup.toIntModule` instead.
+    exact @one_smul ℤ M.obj _ M.obj.hV2.toMulAction v
   have : Module.Free ℤ P := inferInstanceAs (Module.Free ℤ (MonoidAlgebra ℤ S))
   have : Module.Finite ℤ P := inferInstanceAs (Module.Finite ℤ (MonoidAlgebra ℤ S))
   let N := Rep.subrepresentation P (LinearMap.ker f.hom.toLinearMap) hf
   have hP : galoisLatticeProperty k P := (galoisLatticeProperty_iff_isOpen_ker k P).2
     ⟨⟨‹_›, ‹_›⟩, Subgroup.isOpen_mono hker (isOpen_ker_ρ M)⟩
-  have hkerN : M.obj.ρ.ker ≤ N.ρ.ker := fun σ hσ ↦ LinearMap.ext fun x ↦
-    Subtype.ext (LinearMap.congr_fun (MonoidHom.mem_ker.1 (hker hσ)) x.val)
+  have hkerN : M.obj.ρ.ker ≤ N.ρ.ker :=
+    hker.trans ((Rep.subtype P _ hf).hom.ker_le_ker_of_injective Subtype.val_injective)
   have hN : galoisLatticeProperty k N := (galoisLatticeProperty_iff_isOpen_ker k N).2
     ⟨⟨inferInstanceAs (Module.Free ℤ (LinearMap.ker f.hom.toLinearMap)),
       inferInstanceAs (Module.Finite ℤ (LinearMap.ker f.hom.toLinearMap))⟩,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
+import Mathlib.RepresentationTheory.Stabilizer
 import TauCeti.FieldTheory.Galois.FixedField
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 
@@ -198,9 +199,7 @@ theorem galoisLatticeProperty_iff_isOpen_ker (k : Type u) [Field k]
   refine and_congr_right fun h ↦
     ⟨fun hM ↦ GaloisLatticeCat.isOpen_ker_ρ ⟨M, (galoisLatticeProperty_iff k M).2 ⟨h, hM⟩⟩,
       fun hM x ↦ ?_⟩
-  let _ : MulAction (Field.absoluteGaloisGroup k) M := .compHom M M.ρ
-  exact Subgroup.isOpen_mono (H₂ := MulAction.stabilizer (Field.absoluteGaloisGroup k) x)
-    (fun σ hσ ↦ by rw [MulAction.mem_stabilizer_iff, MulAction.compHom_smul_def,
-      MonoidHom.mem_ker.1 hσ, one_smul]) hM
+  exact Subgroup.isOpen_mono (H₂ := M.ρ.stabilizer x) (fun σ hσ ↦
+    Representation.mem_stabilizer.2 (by rw [MonoidHom.mem_ker.1 hσ, one_apply_eq_self])) hM
 
 end TauCeti

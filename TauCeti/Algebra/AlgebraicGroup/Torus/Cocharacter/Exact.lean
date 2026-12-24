@@ -137,7 +137,9 @@ theorem exists_cocharacterMap_eq_of_subsingleton_H1 {p : T ⟶ T'} {i : T' ⟶ Z
   obtain ⟨x, hx⟩ := ((cocharacterDiscreteShortExact h).restrict J)
     |>.explicitCoeff0_surjective_of_subsingleton ⟨y, fun σ ↦ hy σ σ.property⟩
   refine ⟨x, fun σ hσ ↦ x.property ⟨σ, hσ⟩, ?_⟩
-  have := congrArg Subtype.val hx
-  simpa using this
+  simpa only [ContCohomology.coe_explicitCoeff0,
+    ContCohomology.DiscreteShortExact.projDistribMulActionHom_apply,
+    ContCohomology.DiscreteShortExact.restrict_proj, cocharacterDiscreteShortExact_proj_apply]
+    using congrArg Subtype.val hx
 
 end TauCeti.TorusCommHopfAlgCat
