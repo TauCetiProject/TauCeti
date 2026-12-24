@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.PowSubPow
 
 /-!
 # Precision of the field operations for a valuation
@@ -32,6 +33,7 @@ the order of `p` is the ramification index `e` of the extension.
 * `Valuation.map_add_sub_add_le_exp`, `Valuation.map_mul_sub_mul_le_exp`: sums have precision
   `min N M`, and products have precision `min (N + b) (M + a)`.
 * `Valuation.map_le_exp_of_map_sub_le_exp`: a lower bound for the order from an approximation.
+* `Valuation.map_pow_sub_pow_le_exp`: a power has precision `N + (n - 1) * a`.
 * `Valuation.map_eq_exp_of_map_sub_le_exp`: an approximation of order `s` with precision above
   `s` determines the order.
 * `Valuation.map_inv_sub_inv_le_exp`: an inverse has precision `N - 2 * s`, for an
@@ -123,6 +125,20 @@ theorem map_mul_sub_mul_le_exp {x y c d : R} {N M a b : ℤ} (hx : v (x - c) ≤
       _ ≤ exp (-min (N + b) (M + a)) := by rw [← exp_add, exp_le_exp]; omega
   · calc exp (-N) * v d ≤ exp (-N) * exp (-b) := by gcongr
       _ ≤ exp (-min (N + b) (M + a)) := by rw [← exp_add, exp_le_exp]; omega
+
+/-- A power `x ^ n` has precision `N + (n - 1) * a` when `x` has precision `N`, and `x` and its
+approximation have order at least `a`. -/
+theorem map_pow_sub_pow_le_exp {x c : R} {N a : ℤ} (h : v (x - c) ≤ exp (-N))
+    (hx : v x ≤ exp (-a)) (hc : v c ≤ exp (-a)) (n : ℕ) :
+    v (x ^ n - c ^ n) ≤ exp (-(N + (n - 1) * a)) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  calc v (x ^ n - c ^ n) ≤ v (x - c) * exp (-a) ^ (n - 1) := v.map_pow_sub_pow_le hx hc n
+    _ ≤ exp (-N) * exp (-a) ^ (n - 1) := by gcongr
+    _ = exp (-(N + (n - 1) * a)) := by
+        rw [← exp_nsmul, ← exp_add, nsmul_eq_mul, Nat.cast_pred (Nat.pos_of_ne_zero hn)]
+        congr 1
+        ring
 
 /-- A linear combination with exact coefficients `u j` has precision `m` when
 `m ≤ N j + o j` for every nonzero coefficient, where `N j` is the precision of the `j`-th term and

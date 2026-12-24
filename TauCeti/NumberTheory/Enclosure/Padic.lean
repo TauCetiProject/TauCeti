@@ -53,6 +53,8 @@ precision above its valuation excludes `0` and reads off that valuation.
 
 * `TauCeti.PadicEnclosure.ratCast_mem_closedBall_iff`: a rational `q` lies in the ball exactly
   when `q = c` or `N ≤ v_p(q - c)`.
+* `TauCeti.PadicEnclosure.exists_prec_eq`: every `p`-adic number has an enclosure of every integer
+  precision.
 * `TauCeti.PadicEnclosure.zero_notMem_closedBall_iff`: `0` lies outside the ball exactly when
   `v < N`.
 * `TauCeti.PadicEnclosure.zpow_neg_normalizedVal`: `p ^ (-v) = max (‖c‖, p ^ (-N))`, and
@@ -125,6 +127,12 @@ theorem ofRat_center (q : ℚ) (N : ℤ) : (ofRat (p := p) q N).center = q :=
 @[simp]
 theorem ofRat_prec (q : ℚ) (N : ℤ) : (ofRat (p := p) q N).prec = N :=
   (rfl)
+
+/-- **Enclosures of every precision.** Since `ℚ` is dense in `ℚ_[p]`, every `p`-adic number has a
+rational-centred enclosure of every integer precision. -/
+theorem exists_prec_eq (x : ℚ_[p]) (N : ℤ) : ∃ E : PadicEnclosure p x, E.prec = N := by
+  obtain ⟨c, hc⟩ := Padic.rat_dense p x (zpow_pos (Nat.cast_pos.mpr hp.out.pos : (0 : ℝ) < p) (-N))
+  exact ⟨⟨c, N, hc.le⟩, rfl⟩
 
 /-- Lowering the precision of an enclosure gives an enclosure of the same number. -/
 def ofLE (E : PadicEnclosure p x) (N : ℤ) (h : N ≤ E.prec) : PadicEnclosure p x where
