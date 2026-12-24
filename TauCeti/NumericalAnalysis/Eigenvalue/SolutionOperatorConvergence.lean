@@ -46,6 +46,9 @@ The argument runs as follows.
 * `TauCeti.CompactFormPair.norm_solutionMap_sub_le_sqrt`: `‖S₀ - S‖ ≤ √(‖j ∘ S₀ - j ∘ S‖ / α)`, and
   hence `TauCeti.CompactFormPair.tendsto_solutionMap_of_tendsto_norm`: if `‖T - Tᵢ‖ → 0`, then
   `Sᵢ → S₀` in operator norm.
+* `TauCeti.CompactFormPair.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace`: if
+  `‖T - Tᵢ‖ → 0`, then the Galerkin approximations `Sᵢ (λ j e)` of an eigenvector `e` of
+  eigenvalue `λ` converge to `e` in `V`.
 * `TauCeti.CompactFormPair.eventually_eq_top_of_finiteDimensional`: if `H` is finite dimensional and
   `‖T - Tᵢ‖ → 0`, then `Lᵢ = V` eventually.
 
@@ -135,6 +138,21 @@ theorem tendsto_solutionMap_of_tendsto_norm (P : CompactFormPair ℝ V H) {α : 
   have h := hconv.div_const α
   rw [zero_div] at h
   simpa [Function.comp_def] using (Real.continuous_sqrt.tendsto 0).comp h
+
+/-- **The Galerkin approximations of an eigenvector converge to it.** For a coercive pair whose
+solution operators converge in norm, `‖j ∘ S₀ - j ∘ Sᵢ‖ → 0`, every variational eigenvector `e` of
+eigenvalue `λ` is the limit in `V` of its Galerkin approximations `Sᵢ (λ j e) ∈ Lᵢ`. -/
+theorem tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace (P : CompactFormPair ℝ V H)
+    {α : ℝ} (hα : 0 < α) (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
+    {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} {S : ι → H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
+    (hS : ∀ i, P.IsSolutionMap (L i) (S i))
+    (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) {lam : ℝ} {e : V}
+    (he : e ∈ P.formEigenspace lam) :
+    Tendsto (fun i ↦ S i (lam • P.inclusion e)) l (𝓝 e) := by
+  have h := ((ContinuousLinearMap.apply ℝ V (lam • P.inclusion e)).continuous.tendsto S₀).comp
+    (P.tendsto_solutionMap_of_tendsto_norm hα hcoer h₀ hS hconv)
+  rwa [ContinuousLinearMap.apply_apply,
+    h₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer he] at h
 
 /-- If `H` is finite dimensional, norm convergence of the solution operators forces `L i = V`
 eventually along `l`. No completeness of `V` and no coercivity is needed. -/

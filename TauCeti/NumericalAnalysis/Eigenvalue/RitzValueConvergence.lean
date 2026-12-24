@@ -68,11 +68,9 @@ theorem tendsto_rayleighMinMax_of_tendsto_norm
   obtain ⟨b, u, lam, hb, hmono, -, heq⟩ := P.exists_ordered_eigenbasis hH
   rw [← eigenvalue_eq_rayleighMinMax b hb hmono heq k]
   refine tendsto_rayleighMinMax_of_tendsto_infDist b hb hmono heq fun m _ ↦ ?_
-  -- `Sᵢ (λₘ j uₘ) ∈ Lᵢ` converges to `S₀ (λₘ j uₘ) = uₘ`.
-  have hSu := ((ContinuousLinearMap.apply ℝ V (lam m • P.inclusion (u m))).continuous.tendsto
-    S₀).comp (P.tendsto_solutionMap_of_tendsto_norm hα hcoer hS₀ hS hconv)
-  rw [ContinuousLinearMap.apply_apply,
-    hS₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer (heq m)] at hSu
+  -- `Sᵢ (λₘ j uₘ) ∈ Lᵢ` converges to `uₘ`.
+  have hSu := P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hα hcoer hS₀ hS hconv
+    (heq m)
   exact squeeze_zero (fun _ ↦ infDist_nonneg)
     (fun i ↦ infDist_le_dist_of_mem ((hS i).apply_mem (lam m • P.inclusion (u m))))
     (by simpa [dist_comm] using tendsto_iff_dist_tendsto_zero.1 hSu)

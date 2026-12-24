@@ -359,11 +359,9 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
         (by norm_num : (0 : ℝ) < 1 / 2)).mono fun _ h ↦ h.le
   -- The Galerkin approximations of `u₀, …, u_{k₀-1}` converge to them.
   have hlim : Tendsto (fun i ↦ fun j : Fin (Nat.find hex) ↦ S i (lam j • P.inclusion (u j))) l
-      (𝓝 fun j ↦ u j) := tendsto_pi_nhds.2 fun j ↦ by
-    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer
-      (heq j (j.isLt.trans_le hk₀).le), Function.comp_def, ContinuousLinearMap.apply_apply] using
-      ((ContinuousLinearMap.apply ℝ V (lam j • P.inclusion (u j))).continuous.tendsto S₀).comp
-        hSconv
+      (𝓝 fun j ↦ u j) := tendsto_pi_nhds.2 fun j ↦
+    P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hα hcoer hS₀ hS hconv
+      (heq j (j.isLt.trans_le hk₀).le)
   have huE : Orthonormal ℝ fun j : Fin (k + 1 - Nat.find hex) ↦
       P.inclusion (u (Nat.find hex + j)) :=
     hu.comp (fun j : Fin (k + 1 - Nat.find hex) ↦

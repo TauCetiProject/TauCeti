@@ -27,11 +27,14 @@ images `j wⱼ`, spanning `L`. Testing the equation of `x` with `wⱼ` gives, fo
 `(μⱼ - λ) cⱼ = λ ⟪j wⱼ, j (e - x)⟫`.
 
 If `|μⱼ - λ| ≥ g > 0` for `j` outside a set `s` of indices, then Bessel's inequality bounds the part
-of `x` outside `span {wⱼ | j ∈ s}` by `‖j (e - x)‖`, both in `H` and in the energy
-(`TauCeti.CompactFormPair.exists_mem_span_norm_sub_le_of_le_abs_sub`). No complexification, spectral
-projection or convergence of eigenspaces is involved, and the constants are explicit.
+of `x` outside `span {wⱼ | j ∈ s}` by `‖j (e - x)‖`, both in `H` and in the energy. If `a` is
+coercive on `L`, `α ‖u‖² ≤ a(u, u)` for `u ∈ L` with `α > 0`, the energy bound gives a bound in the
+norm of `V` (`TauCeti.CompactFormPair.exists_mem_span_norm_sub_le_of_le_abs_sub`). No
+complexification, spectral projection or convergence of eigenspaces is involved, and the constants
+are explicit. Completeness of `V` and `H` is not needed.
 
-For finite-dimensional trial spaces `Lᵢ` whose solution operators converge in norm, the Ritz values
+For a family of trial spaces, let `V` and `H` be complete and `a` coercive on all of `V`. For
+finite-dimensional trial spaces `Lᵢ` whose solution operators converge in norm, the Ritz values
 `rayleighMinMax Lᵢ j`, `j < dim Lᵢ`, whose limit `rayleighMinMax ⊤ j` differs from `λ` stay away
 from `λ` uniformly in `j`
 (`TauCeti.CompactFormPair.exists_pos_eventually_le_abs_rayleighMinMax_sub`). So `s` can be taken to
@@ -39,6 +42,9 @@ be the indices `j` with `rayleighMinMax ⊤ j = λ`, the positions of `λ` in th
 eigenvalues counted with multiplicity.
 
 ## Main results
+
+The first result assumes `a` coercive on the trial space; the other two assume `a` coercive on `V`,
+and `V` and `H` complete.
 
 * `TauCeti.CompactFormPair.exists_mem_span_norm_sub_le_of_le_abs_sub`: the bound on a fixed trial
   space, in the norms of `H` and of `V`, with explicit constants.
@@ -244,9 +250,8 @@ theorem exists_eventually_exists_mem_span_norm_sub_le (P : CompactFormPair ℝ V
   refine ⟨max (1 + |lam| / g) (1 + K * ‖P.inclusion‖), hsep.mono fun i hi e ↦ ?_⟩
   -- The discrete eigenvectors are linearly independent, so they span `L i`.
   have hspan : L i ≤ span ℝ (Set.range fun j : Fin (finrank ℝ (L i)) ↦ w i j) := by
-    have hli : LinearIndependent ℝ fun j : Fin (finrank ℝ (L i)) ↦ w i j :=
-      .of_comp (P.inclusion : V →ₗ[ℝ] H) (hw i).linearIndependent
-    refine (eq_of_le_of_finrank_eq (span_le.2 ?_) (by simpa using finrank_span_eq_card hli)).ge
+    refine (eq_of_le_of_finrank_eq (span_le.2 ?_) (by
+      simpa using finrank_span_eq_card (linearIndependent_of_orthonormal_inclusion (hw i)))).ge
     exact Set.range_subset_iff.2 fun j ↦ hwL i j j.isLt
   have hdim (j : ℕ) (hj : j < finrank ℝ (L i)) : ∃ M ≤ L i, finrank ℝ M = j + 1 := by
     obtain ⟨M, hML, hM⟩ := exists_le_rank_eq (M := L i) (k := j + 1)
