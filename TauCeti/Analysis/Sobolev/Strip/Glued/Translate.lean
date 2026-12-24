@@ -102,18 +102,14 @@ theorem tendsto_jetOperator_gluedCoeff_translateLp_sub_right (hp : p ≠ ∞)
         (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))
           (translateLp (-R) f) - translateLp (-R) (jetOperator p stripMeasure M₂ f)) atTop
       (𝓝 0) := by
-  have hA (R : ℝ) : MeasurableSet {z : ℝ × ℝ | z.1 ≤ -R} :=
-    measurableSet_le measurable_fst measurable_const
+  have hA (R : ℝ) : MeasurableSet {z : ℝ × ℝ | z.1 < -R} :=
+    measurableSet_lt measurable_fst measurable_const
   exact tendsto_jetOperator_translateLp_sub_of_eq_off hp hM₂
     (G := fun R ↦ Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))
     (fun R ↦ (memLp_uncurry_gluedCoeff hM₁ hM₂ R).1)
     (fun R ↦ (memLp_uncurry_gluedCoeff hM₁ hM₂ R).2) (fun R ↦ -R) hA
     (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith)
-    (iInter_eq_empty_iff.2 fun z ↦ ⟨1 - z.1, by simp⟩) (A₀ := {z | z.1 ≤ -0})
-    (fun _ _ ↦ by simp)
-    (fun R z hz ↦ uncurry_gluedCoeff_of_nonneg M₁ M₂ R (by
-      have hz' : ¬ z.1 ≤ -0 := hz
-      rw [neg_zero, not_le] at hz'
-      exact hz'.le)) f
+    (iInter_eq_empty_iff.2 fun z ↦ ⟨1 - z.1, by simp⟩) (A₀ := {z | z.1 < 0}) (fun _ _ ↦ by simp)
+    (fun R _ hz ↦ uncurry_gluedCoeff_of_nonneg M₁ M₂ R (not_lt.1 hz)) f
 
 end TauCeti.StripSobolev
