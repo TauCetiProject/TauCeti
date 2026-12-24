@@ -383,6 +383,33 @@ theorem pullbackGenericMap_map {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) :
       ((genericFiber Y).map ((pullback g).map φ)).hom := by
   rw [pullbackGenericMap, Iso.inv_comp_eq, genericFiberPullbackIso_naturality]
 
+/-- Pull back a rational bundle isomorphism along a dominant morphism. -/
+def pullbackGenericIso
+    {E F : FiniteLocallyFreeSheaf X} (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (genericFiber Y).obj ((pullback g).obj E) ≅ (genericFiber Y).obj ((pullback g).obj F) where
+  hom := ObjectProperty.homMk (pullbackGenericMap g e.hom)
+  inv := ObjectProperty.homMk (pullbackGenericMap g e.inv)
+  hom_inv_id := by
+    apply ObjectProperty.hom_ext
+    exact (pullbackGenericMap_comp g e.hom e.inv).symm.trans (by
+      rw [e.hom_inv_id,
+        pullbackGenericMap_id]
+      rfl)
+  inv_hom_id := by
+    apply ObjectProperty.hom_ext
+    exact (pullbackGenericMap_comp g e.inv e.hom).symm.trans (by
+      rw [e.inv_hom_id,
+        pullbackGenericMap_id]
+      rfl)
+
+@[simp] theorem pullbackGenericIso_hom_hom {E F : FiniteLocallyFreeSheaf X}
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (pullbackGenericIso g e).hom.hom = pullbackGenericMap g e.hom := by rfl
+
+@[simp] theorem pullbackGenericIso_inv_hom {E F : FiniteLocallyFreeSheaf X}
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (pullbackGenericIso g e).inv.hom = pullbackGenericMap g e.inv := by rfl
+
 end DominantPullback
 
 /-- Pulling back sections of a finite locally free sheaf `E` from an affine open `U` containing

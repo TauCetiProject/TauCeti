@@ -116,6 +116,11 @@ theorem mk_connectionIso (bundle : FiniteLocallyFreeSheaf X)
     (mk bundle connectionIso).connectionIso = connectionIso :=
   Iso.ext rfl
 
+@[simp] theorem mk_bundle_connectionIso (E : RationalDifferenceConnection σ) :
+    mk E.bundle E.connectionIso = E := by
+  apply ObjectProperty.FullSubcategory.ext
+  simp [mk]
+
 /-- Construct an isomorphism of rational difference connections from an isomorphism of underlying
 bundles satisfying the horizontal compatibility condition. -/
 def isoMk {E F : RationalDifferenceConnection σ} (e : E.bundle ≅ F.bundle)
