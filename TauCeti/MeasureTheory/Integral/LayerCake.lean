@@ -140,8 +140,10 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
 * `TauCeti.setLIntegral_rpow_le_add_mul_tsum` and
   `TauCeti.tsum_mul_measure_inter_le_setLIntegral_rpow` — the dyadic layer-cake bounds of
   `∫_S fᵖ` from above and from below through the level sets at the heights `Nᵏ`, `k ∈ ℕ`;
-* `TauCeti.tsum_mul_measure_inter_eq_setLIntegral` — the weighted sum of the measures of the
-  level sets `S ∩ {Nᵏ < f}` as the integral over `S` of the weighted indicator series of `f`;
+* `TauCeti.tsum_zpow_mul_measure_inter_le_setLIntegral_rpow` — the bound from below for `k ∈ ℤ`,
+  as atomic decompositions over spaces of infinite measure need it;
+* `TauCeti.tsum_mul_measure_inter_eq_setLIntegral` — the weighted sum of the measures of countably
+  many level sets `S ∩ {c k < f}`, as the integral over `S` of the weighted indicator series of `f`;
 * `Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf_lt` — a layer-cake bound for
   `∫ exp (-f)` through the sublevel sets of `f` at the integer heights `j + 1`, `j < N`;
 * `Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le` — exponential moments of a
@@ -744,19 +746,19 @@ section DyadicPowers
 
 variable {μ : Measure α} {S : Set α} {N : ℝ≥0∞} {p : ℝ}
 
-/-- The weighted sum of the measures of the level sets `S ∩ {Nᵏ < f}` as an integral over `S`. -/
-theorem tsum_mul_measure_inter_eq_setLIntegral {f : α → ℝ≥0∞}
-    (hf : AEMeasurable f (μ.restrict S)) (M : ℝ≥0∞) :
-    ∑' k : ℕ, M ^ k * μ (S ∩ {x | N ^ k < f x}) =
-      ∫⁻ x in S, ∑' k : ℕ, {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) (f x) ∂μ := by
-  have hmeas : ∀ k : ℕ, NullMeasurableSet {x | N ^ k < f x} (μ.restrict S) := fun k =>
-    hf.nullMeasurableSet_preimage measurableSet_Ioi
-  have hind : ∀ k : ℕ, (fun x => {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => M ^ k) (f x)) =
-      {x | N ^ k < f x}.indicator fun _ => M ^ k := fun k =>
-    funext fun _ => (indicator_comp_right (s := {s : ℝ≥0∞ | N ^ k < s}) f).symm
-  rw [lintegral_tsum fun k => (hind k).symm ▸ aemeasurable_const.indicator₀ (hmeas k)]
+/-- For countably many levels `c k` and weights `w k`, the weighted sum of the measures of the
+level sets `S ∩ {c k < f}` as an integral over `S`. -/
+theorem tsum_mul_measure_inter_eq_setLIntegral {ι : Type*} [Countable ι] {f : α → ℝ≥0∞}
+    (c : ι → ℝ≥0∞) (h : ∀ k, NullMeasurableSet {x | c k < f x} (μ.restrict S))
+    (w : ι → ℝ≥0∞) :
+    ∑' k, w k * μ (S ∩ {x | c k < f x}) =
+      ∫⁻ x in S, ∑' k, {s : ℝ≥0∞ | c k < s}.indicator (fun _ => w k) (f x) ∂μ := by
+  have hind : ∀ k, (fun x => {s : ℝ≥0∞ | c k < s}.indicator (fun _ => w k) (f x)) =
+      {x | c k < f x}.indicator fun _ => w k := fun k =>
+    funext fun _ => (indicator_comp_right (s := {s : ℝ≥0∞ | c k < s}) f).symm
+  rw [lintegral_tsum fun k => (hind k).symm ▸ aemeasurable_const.indicator₀ (h k)]
   refine tsum_congr fun k => ?_
-  rw [hind, lintegral_indicator_const₀ (hmeas k), Measure.restrict_apply₀ (hmeas k), inter_comm]
+  rw [hind, lintegral_indicator_const₀ (h k), Measure.restrict_apply₀ (h k), inter_comm]
 
 /-- **The dyadic layer-cake bound from above.** For `N > 1` and `p > 0`,
 
@@ -768,9 +770,25 @@ theorem setLIntegral_rpow_le_add_mul_tsum {f : α → ℝ≥0∞} (hf : AEMeasur
   have hsum : AEMeasurable (fun x => ∑' k : ℕ,
       {s : ℝ≥0∞ | N ^ k < s}.indicator (fun _ => (N ^ p) ^ k) (f x)) (μ.restrict S) :=
     (Measurable.tsum fun _ => measurable_const.indicator measurableSet_Ioi).comp_aemeasurable hf
-  rw [tsum_mul_measure_inter_eq_setLIntegral hf, ← lintegral_const_mul'' _ hsum, ← one_mul (μ S),
-    ← setLIntegral_const, ← lintegral_add_left measurable_const]
+  rw [tsum_mul_measure_inter_eq_setLIntegral (fun k : ℕ => N ^ k)
+    (fun k => hf.nullMeasurableSet_preimage measurableSet_Ioi) fun k => (N ^ p) ^ k,
+    ← lintegral_const_mul'' _ hsum, ← one_mul (μ S), ← setLIntegral_const,
+    ← lintegral_add_left measurable_const]
   exact lintegral_mono fun x => ENNReal.rpow_le_one_add_mul_tsum_indicator hp hN (f x)
+
+/-- **The dyadic layer-cake bound from below over all integer levels.** For `N > 1` and `p > 0`,
+`∑_{k ∈ ℤ} Nᵏᵖ μ(S ∩ {Nᵏ < g}) ≤ (1 - N⁻ᵖ)⁻¹ ∫_S gᵖ`. Unlike the bound for `k ∈ ℕ`, it also controls
+the level sets at the heights below `1`. -/
+theorem tsum_zpow_mul_measure_inter_le_setLIntegral_rpow {g : α → ℝ≥0∞}
+    (hg : AEMeasurable g (μ.restrict S)) (hp : 0 < p) (hN : 1 < N) :
+    ∑' k : ℤ, (N ^ p) ^ k * μ (S ∩ {x | N ^ k < g x}) ≤
+      (1 - (N ^ p)⁻¹)⁻¹ * ∫⁻ x in S, g x ^ p ∂μ := by
+  have hK : (1 - (N ^ p)⁻¹)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt
+    (ENNReal.inv_lt_one.2 (ENNReal.one_lt_rpow hN hp))).ne'
+  rw [tsum_mul_measure_inter_eq_setLIntegral (fun k : ℤ => N ^ k)
+    (fun k => hg.nullMeasurableSet_preimage measurableSet_Ioi) fun k => (N ^ p) ^ k,
+    ← lintegral_const_mul' _ _ hK]
+  exact lintegral_mono fun x => ENNReal.tsum_zpow_indicator_le_mul_rpow hp hN (g x)
 
 /-- **The dyadic layer-cake bound from below.** For `N > 1` and `p > 0`,
 
@@ -779,10 +797,10 @@ theorem tsum_mul_measure_inter_le_setLIntegral_rpow {g : α → ℝ≥0∞}
     (hg : AEMeasurable g (μ.restrict S)) (hp : 0 < p) (hN : 1 < N) :
     ∑' k : ℕ, (N ^ p) ^ k * μ (S ∩ {x | N ^ k < g x}) ≤
       (1 - (N ^ p)⁻¹)⁻¹ * ∫⁻ x in S, g x ^ p ∂μ := by
-  have hK : (1 - (N ^ p)⁻¹)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt
-    (ENNReal.inv_lt_one.2 (ENNReal.one_lt_rpow hN hp))).ne'
-  rw [tsum_mul_measure_inter_eq_setLIntegral hg, ← lintegral_const_mul' _ _ hK]
-  exact lintegral_mono fun x => ENNReal.tsum_indicator_le_mul_rpow hp hN (g x)
+  have h := (tsum_comp_le_tsum_of_injective (Nat.cast_injective (R := ℤ)) fun k =>
+    (N ^ p) ^ k * μ (S ∩ {x | N ^ k < g x})).trans
+      (tsum_zpow_mul_measure_inter_le_setLIntegral_rpow hg hp hN)
+  simpa only [zpow_natCast] using h
 
 end DyadicPowers
 
