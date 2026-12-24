@@ -7,30 +7,28 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.FactorialLoss
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 
 /-!
 # Conjugates of the rescaled vacuum value
 
 The size half of the sharpness of the valuation bound for theta derivatives: the number
-`t = (M ^ (12 f) ∏_τ B_τ ^ 2) c₀`, with `c₀` a value of the integral vacuum of rank twelve,
-`M = p₀ p₁` and `B_τ` the loss products, has all conjugates of absolute value at most
-`exp (f m b / k)`. Here `f` is the number of cyclotomic labels, `m = 2 ^ e` the chain length and
-`k = 3 ^ e' + 1 - 2 ^ e` the source rank.
+`t = (M ^ (12 f) ∏_τ B_τ ^ 2) c₀`, with `M = p₀ p₁` and `B_τ` the loss product at a jet order
+`l τ ≤ w τ + x ^ 42` (`w` the cutoff weight), has all conjugates of absolute value at most
+`exp (f m b / k)` whenever all conjugates of `c₀` are at most `exp (C q₁ ^ 2) ^ 12`. Here `f` is
+the number of cyclotomic labels, `m = 2 ^ e` the chain length and `k = 3 ^ e' + 1 - 2 ^ e` the
+source rank. `TauCeti.WeilData.IsVacuumScale.norm_integralVacuum_le_of_eq_prod` gives this bound
+on `c₀` for the values of the integral vacuum of rank twelve at a vacuum scale, at points where
+the theta values factor coordinatewise over a rank-one theta functional.
 
-* `TauCeti.OneSidedBound.lossProduct_le_pow`: a loss product with `n` factors is at most
-  `(l + n) ^ n`.
-* `TauCeti.OneSidedBound.AdmissibleData.cast_sourceRank_mem`,
-  `TauCeti.OneSidedBound.AdmissibleData.cast_lossFactorCount_le`,
-  `TauCeti.OneSidedBound.AdmissibleData.lossFactorCount_le_b`: `x ^ 5 / 2 ≤ k ≤ 4 x ^ 5` and
-  `n ≤ 13 b / x ^ 5`, so `n ≤ b`.
-* `TauCeti.OneSidedBound.AdmissibleData.mul_log_b_le_sqrt`: `1312 log b ≤ √x`.
+* `TauCeti.OneSidedBound.AdmissibleData.cast_lossFactorCount_le`,
+  `TauCeti.OneSidedBound.AdmissibleData.lossFactorCount_le_b`: `n ≤ 13 b / x ^ 5`, so `n ≤ b`,
+  from `x ^ 5 / 2 ≤ k` (`AdmissibleData.cast_sourceRank_mem`).
 * `TauCeti.OneSidedBound.AdmissibleData.exponentBudget_le`: the exponent budget
   `12 f log M + 2 f n log (3 b) + 12 C q₁ ^ 2 ≤ f m b / k`, from `(log b) ^ 100 ≤ x`,
   `x ^ 30 ≤ b` and `log (p₀ p₁) ≤ 22 log b` (`AdmissibleData.log_auxiliaryModulus_le`).
 * `TauCeti.OneSidedBound.AdmissibleData.norm_map_mul_le_exp`: the bound for the conjugates of
-  `t`, for any `c₀` whose conjugates are at most `exp (C q₁ ^ 2) ^ 12`, as
-  `TauCeti.WeilData.IsVacuumScale.norm_integralVacuum_le_of_eq_prod` gives for the integral vacuum.
+  `t`, using that a loss product with `n` factors is at most `(l + n) ^ n`
+  (`lossProduct_le_pow`).
 
 Adapted from `New.Data.norm_map_mul_intVacuum_le` in
 `src/New/Derivatives/Sharpness/BoundAttained.lean` of
@@ -48,32 +46,9 @@ open scoped NNReal
 
 namespace TauCeti.OneSidedBound
 
-/-- The loss product at `l` is at most `(l + n) ^ n`, with `n` the number of its factors. -/
-theorem lossProduct_le_pow (b k : ℝ) (l : ℕ) :
-    lossProduct b k l ≤ (l + lossFactorCount b k) ^ lossFactorCount b k := by
-  rw [lossProduct_def]
-  exact (Nat.ascFactorial_le_pow_add _ _).trans (Nat.pow_le_pow_left (by omega) _)
-
 namespace AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData P vacuumBound x)
-
-/-- The source rank `k = 3 ^ e' + 1 - 2 ^ e` lies between `x ^ 5 / 2` and `4 x ^ 5`. -/
-theorem cast_sourceRank_mem :
-    ((3 ^ D.e' + 1 - 2 ^ D.e : ℕ) : ℝ) ∈ Set.Icc ((x : ℝ) ^ 5 / 2) (4 * (x : ℝ) ^ 5) := by
-  have hle := D.chainLength_le_rank
-  have hx : (3 : ℝ) ^ 8 ≤ x := by exact_mod_cast D.three_pow_eight_le_cutoff
-  have hr := D.rank_mem
-  have hr₁ : (x : ℝ) ^ 5 ≤ (3 : ℝ) ^ D.e' := by exact_mod_cast hr.1
-  have hr₂ : (3 : ℝ) ^ D.e' ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast hr.2
-  have hm : (2 : ℝ) ^ D.e ≤ x := by exact_mod_cast D.chainLength_le_cutoff
-  have h1 : (1 : ℝ) ≤ (2 : ℝ) ^ D.e := one_le_pow₀ (by norm_num)
-  rw [Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_pow, Nat.cast_pow, Nat.cast_one,
-    Nat.cast_ofNat, Nat.cast_ofNat]
-  have hx5 : 4 * (x : ℝ) ≤ (x : ℝ) ^ 5 := by
-    have : (4 : ℝ) ≤ (x : ℝ) ^ 4 := by nlinarith [pow_le_pow_left₀ (by norm_num) hx 4]
-    nlinarith
-  constructor <;> nlinarith
 
 /-- The number of loss factors `n = ⌈6 b / k⌉` is at most `13 b / x ^ 5`. -/
 theorem cast_lossFactorCount_le :
@@ -109,7 +84,7 @@ theorem lossFactorCount_le_b :
   exact_mod_cast D.cast_lossFactorCount_le.trans h
 
 /-- `1312 log b ≤ √x`, from `(log b) ^ 100 ≤ x` and `log b ≥ 64`. -/
-theorem mul_log_b_le_sqrt : 1312 * log (D.b : ℝ) ≤ √(x : ℝ) := by
+private theorem mul_log_b_le_sqrt : 1312 * log (D.b : ℝ) ≤ √(x : ℝ) := by
   have hL64 : 64 ≤ log (D.b : ℝ) := D.sixty_four_le_log_b
   have hs : log (D.b : ℝ) ^ 50 ≤ √(x : ℝ) :=
     Real.le_sqrt_of_sq_le (by rw [← pow_mul]; exact D.log_b_pow_le)
@@ -119,13 +94,13 @@ theorem mul_log_b_le_sqrt : 1312 * log (D.b : ℝ) ≤ √(x : ℝ) := by
   nlinarith
 
 /-- `x ^ 25 ≤ b / x ^ 5`, as `x ^ 30 ≤ b`. -/
-theorem pow_twenty_five_le_b_div : (x : ℝ) ^ 25 ≤ (D.b : ℝ) / (x : ℝ) ^ 5 := by
+private theorem pow_twenty_five_le_b_div : (x : ℝ) ^ 25 ≤ (D.b : ℝ) / (x : ℝ) ^ 5 := by
   have hX : (3 : ℝ) ^ 8 ≤ (x : ℝ) := by exact_mod_cast D.three_pow_eight_le_cutoff
   rw [le_div_iff₀ (by positivity), ← pow_add]
   exact_mod_cast D.pow_x_le_b (n := 30) (by norm_num)
 
 /-- The main term `f m b / k` is at least `328 f (log b) b / x ^ 5`. -/
-theorem mul_log_b_mul_le_div_mul_b :
+private theorem mul_log_b_mul_le_div_mul_b :
     328 * (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * log (D.b : ℝ) *
         ((D.b : ℝ) / (x : ℝ) ^ 5) ≤
       (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * 2 ^ D.e /
@@ -201,9 +176,11 @@ theorem exponentBudget_le :
   linarith
 
 /-- **The conjugates of the rescaled vacuum value.** Let `l τ ≤ w τ + x ^ 42` at every label,
-with `w` the cutoff weight, and let `z` have `‖σ z‖ ≤ exp (C q₁ ^ 2) ^ 12`, as the values of the
-integral vacuum of rank twelve do. With `f`, `M = p₀ p₁`, `m = 2 ^ e` and `k = 3 ^ e' + 1 - 2 ^ e`
-as in `exponentBudget_le` and `B τ` the loss product at `l τ`,
+with `w` the cutoff weight, and let `z` have `‖σ z‖ ≤ exp (C q₁ ^ 2) ^ 12`, as
+`TauCeti.WeilData.IsVacuumScale.norm_integralVacuum_le_of_eq_prod` gives for the values of the
+integral vacuum of rank twelve at a vacuum scale where the theta values factor coordinatewise.
+With `f`, `M = p₀ p₁`, `m = 2 ^ e` and `k = 3 ^ e' + 1 - 2 ^ e` as in `exponentBudget_le` and
+`B τ` the loss product at `l τ`,
 `‖σ ((M ^ (12 f) ∏_τ B τ ^ 2) z)‖ ≤ exp (f m b / k)`. -/
 theorem norm_map_mul_le_exp {l : (ZMod (P.q₁ (22 * D.e)))ˣ → ℕ}
     (hl : ∀ τ, l τ ≤ D.cutoffWeight τ + x ^ 42) {z : ℂ} (σ : ℂ ≃+* ℂ)
