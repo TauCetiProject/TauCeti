@@ -869,6 +869,30 @@ theorem hasDerivAt_tsum_mul_pow {𝕜 : Type*} [NontriviallyNormedField 𝕜] [C
   rw [Nat.descFactorial_one]
   ring
 
+/-- Over a complete densely normed field, if a scalar power series `∑ cₙ zⁿ` converges at every
+point of the disc `‖z‖ₑ < r`, then so does its termwise derivative `∑ cₙ (n zⁿ⁻¹)`. -/
+theorem summable_mul_natCast_mul_pow_sub_one_of_summable {𝕜 : Type*} [DenselyNormedField 𝕜]
+    [CompleteSpace 𝕜] {c : ℕ → 𝕜} {r : ℝ≥0∞}
+    (h : ∀ z : 𝕜, ‖z‖ₑ < r → Summable fun n ↦ c n * z ^ n) {z : 𝕜} (hz : ‖z‖ₑ < r) :
+    Summable fun n ↦ c n * (n * z ^ (n - 1)) := by
+  have hrad : r ≤ (FormalMultilinearSeries.ofScalars 𝕜 c).radius :=
+    FormalMultilinearSeries.le_radius_ofScalars_of_summable c fun z _ hz ↦ h z hz
+  refine .of_norm_bounded (FormalMultilinearSeries.summable_natCast_mul_norm_mul_pow_pred c
+    (r := ‖z‖₊) ((eNorm_eq_nnNorm z ▸ hz).trans_le hrad)) fun n ↦ ?_
+  rw [norm_mul, norm_mul, norm_pow, coe_nnNorm, ← mul_assoc, mul_comm ‖c n‖]
+  gcongr
+  exact (Nat.norm_cast_le n).trans_eq (by rw [norm_one, mul_one])
+
+/-- **Termwise differentiation of a convergent scalar power series.** Over a complete densely
+normed field, if `∑ cₙ zⁿ` converges at every point of the disc `‖z‖ₑ < r`, then at every point of
+that disc the sum `z ↦ ∑' n, cₙ zⁿ` has derivative `∑' n, cₙ (n zⁿ⁻¹)`. -/
+theorem hasDerivAt_tsum_mul_pow_of_summable {𝕜 : Type*} [DenselyNormedField 𝕜]
+    [CompleteSpace 𝕜] {c : ℕ → 𝕜} {r : ℝ≥0∞}
+    (h : ∀ z : 𝕜, ‖z‖ₑ < r → Summable fun n ↦ c n * z ^ n) {z : 𝕜} (hz : ‖z‖ₑ < r) :
+    HasDerivAt (fun z ↦ ∑' n, c n * z ^ n) (∑' n, c n * (n * z ^ (n - 1))) z :=
+  hasDerivAt_tsum_mul_pow c (hz.trans_le
+    (FormalMultilinearSeries.le_radius_ofScalars_of_summable c fun z _ hz ↦ h z hz))
+
 /-- A shifted scalar power series `z ↦ FormalMultilinearSeries.ofScalarsSum c (z - z₀)` is analytic
 on its open ball of convergence around `z₀`. -/
 theorem analyticOnNhd_ofScalarsSum_sub {𝕜 E : Type*} [NontriviallyNormedField 𝕜]

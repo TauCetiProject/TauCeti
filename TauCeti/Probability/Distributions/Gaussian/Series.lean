@@ -15,6 +15,7 @@ public import Mathlib.Probability.Moments.Variance
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.Limit
@@ -59,8 +60,15 @@ for every `r < R`, the series converges almost surely, for all `|t| < R` at once
 (`MeasureTheory.ae_summable_mul_pow`); independence is not needed for this. For independent
 centred Gaussian coefficients `a k` of variances `c k`, the sum is therefore a Gaussian process on
 `{t | |t| < R}` with covariance `∑ k, c k (s t) ^ k`
-(`TauCeti.Probability.randomPowerSeries_isGaussianProcess`). Random power series of this kind are
-the Gaussian random functions whose mean number of real zeros is computed by Edelman and Kostlan.
+(`TauCeti.Probability.randomPowerSeries_isGaussianProcess`). On the same almost sure event the
+termwise derivative `∑ k, a k * (k t ^ (k - 1))` converges and is the derivative of the sum
+(`TauCeti.hasDerivAt_tsum_mul_pow_of_summable`). The sum and its derivative form one Gaussian
+process (`TauCeti.Probability.randomPowerSeries_deriv_isGaussianProcess`), whose cross-covariances
+are `∑ k, c k s ^ k (k t ^ (k - 1))` (`TauCeti.Probability.randomPowerSeries_covariance_deriv`) and
+`∑ k, c k (k s ^ (k - 1)) (k t ^ (k - 1))`
+(`TauCeti.Probability.randomPowerSeries_covariance_deriv_deriv`). Random power series of this kind
+are the Gaussian random functions whose mean number of real zeros is computed by Edelman and
+Kostlan, from the joint law of the value and the derivative.
 
 ## References
 
@@ -226,6 +234,72 @@ theorem randomPowerSeries_isGaussianProcess {a : ℕ → Ω → ℝ} {c : ℕ �
   refine ((hasSum_covariance_tsum_mul hG hind (h1.mono fun ω hω ↦ hω s hs)
     (h1.mono fun ω hω ↦ hω t ht)).tsum_eq.symm).trans (tsum_congr fun k ↦ ?_)
   rw [(ha k).variance_gaussianReal, mul_pow]
+
+variable {a : ℕ → Ω → ℝ} {c : ℕ → ℝ≥0} {R : ℝ≥0∞}
+
+/-- Under the hypotheses of `TauCeti.Probability.randomPowerSeries_isGaussianProcess`, for
+`|t| < R` the termwise derivative `∑ k, a k * (k t ^ (k - 1))` converges almost surely. -/
+private theorem ae_summable_randomPowerSeries_deriv
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
+    {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
+    ∀ᵐ ω ∂P, Summable fun k ↦ a k ω * (k * t ^ (k - 1)) := by
+  filter_upwards [(randomPowerSeries_isGaussianProcess ha hind hc).1] with ω hω
+  exact summable_mul_natCast_mul_pow_sub_one_of_summable
+    (fun z hz ↦ hω z (Real.eNorm_eq_ofReal_abs z ▸ hz)) (Real.eNorm_eq_ofReal_abs t ▸ ht)
+
+/-- **A Gaussian random power series and its derivative are jointly Gaussian.** Under the
+hypotheses of `TauCeti.Probability.randomPowerSeries_isGaussianProcess`, the sums
+`∑' k, a k * t ^ k` and `∑' k, a k * (k t ^ (k - 1))`, for `|t| < R`, form one Gaussian process,
+indexed by two copies of `{t | |t| < R}`. Almost surely the second sum is the derivative of the
+first at every `|t| < R` (`TauCeti.hasDerivAt_tsum_mul_pow_of_summable`). -/
+theorem randomPowerSeries_deriv_isGaussianProcess
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k)) :
+    IsGaussianProcess
+      (Sum.elim (fun (t : {t : ℝ // ENNReal.ofReal |t| < R}) ω ↦ ∑' k, a k ω * (t : ℝ) ^ k)
+        fun (t : {t : ℝ // ENNReal.ofReal |t| < R}) ω ↦ ∑' k, a k ω * (k * (t : ℝ) ^ (k - 1)))
+      P := by
+  have h1 := (randomPowerSeries_isGaussianProcess ha hind hc).1
+  let I := {t : ℝ // ENNReal.ofReal |t| < R}
+  convert (hind.isGaussianProcess_of_hasGaussianLaw fun k ↦ (ha k).hasGaussianLaw).tsum_mul
+    (b := Sum.elim (fun (t : I) k ↦ (t : ℝ) ^ k) fun (t : I) k ↦ k * (t : ℝ) ^ (k - 1)) ?_ using 1
+  · ext (t | t) ω <;> rfl
+  · rintro (t | t)
+    · exact h1.mono fun ω hω ↦ hω t t.property
+    · exact ae_summable_randomPowerSeries_deriv ha hind hc t.property
+
+/-- **The covariance of a Gaussian random power series with its derivative.** Under the
+hypotheses of `TauCeti.Probability.randomPowerSeries_isGaussianProcess`, for `|s|, |t| < R` the
+covariance of `∑' k, a k * s ^ k` and `∑' k, a k * (k t ^ (k - 1))` is
+`∑' k, c k * (s ^ k * (k t ^ (k - 1)))`. -/
+theorem randomPowerSeries_covariance_deriv (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P)
+    (hind : iIndepFun a P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
+    {s t : ℝ} (hs : ENNReal.ofReal |s| < R) (ht : ENNReal.ofReal |t| < R) :
+    cov[fun ω ↦ ∑' k, a k ω * s ^ k, fun ω ↦ ∑' k, a k ω * (k * t ^ (k - 1)); P] =
+      ∑' k, (c k : ℝ) * (s ^ k * (k * t ^ (k - 1))) := by
+  refine ((hasSum_covariance_tsum_mul (fun k ↦ (ha k).hasGaussianLaw) hind
+    ((randomPowerSeries_isGaussianProcess ha hind hc).1.mono fun ω hω ↦ hω s hs)
+    (ae_summable_randomPowerSeries_deriv ha hind hc ht)).tsum_eq.symm).trans
+    (tsum_congr fun k ↦ ?_)
+  rw [(ha k).variance_gaussianReal]
+
+/-- **The covariance of the derivative of a Gaussian random power series.** Under the hypotheses
+of `TauCeti.Probability.randomPowerSeries_isGaussianProcess`, for `|s|, |t| < R` the covariance of
+`∑' k, a k * (k s ^ (k - 1))` and `∑' k, a k * (k t ^ (k - 1))` is
+`∑' k, c k * ((k s ^ (k - 1)) * (k t ^ (k - 1)))`. -/
+theorem randomPowerSeries_covariance_deriv_deriv
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (hind : iIndepFun a P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k))
+    {s t : ℝ} (hs : ENNReal.ofReal |s| < R) (ht : ENNReal.ofReal |t| < R) :
+    cov[fun ω ↦ ∑' k, a k ω * (k * s ^ (k - 1)), fun ω ↦ ∑' k, a k ω * (k * t ^ (k - 1)); P] =
+      ∑' k, (c k : ℝ) * ((k * s ^ (k - 1)) * (k * t ^ (k - 1))) := by
+  refine ((hasSum_covariance_tsum_mul (fun k ↦ (ha k).hasGaussianLaw) hind
+    (ae_summable_randomPowerSeries_deriv ha hind hc hs)
+    (ae_summable_randomPowerSeries_deriv ha hind hc ht)).tsum_eq.symm).trans
+    (tsum_congr fun k ↦ ?_)
+  rw [(ha k).variance_gaussianReal]
 
 end PowerSeries
 
