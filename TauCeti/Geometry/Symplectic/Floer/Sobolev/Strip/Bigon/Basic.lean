@@ -510,10 +510,12 @@ theorem exists_ker_movingCauchyRiemann_span_eq_span :
       (fun z ↦ ((x : Lp (ℂ × ℂ × ℂ) 2 stripMeasure) z).1) =ᵐ[stripMeasure] h := by
   obtain ⟨e, G, hG, he, hev⟩ :=
     exists_equiv_movingCauchyRiemann_comp_eq_bigonRate hθ₁ hθ₂ hh hCR hc hlow hup hd
+  obtain ⟨K, hK⟩ := (continuous_bigonRate (θ₁ := θ₁) (θ₂ := θ₂)).exists_forall_norm_le_of_tendsto
+    tendsto_bigonRate_atBot tendsto_bigonRate_atTop
   obtain ⟨y, hy, hyv⟩ := exists_jetOperator_firstOrderJetCoeff_neg_smul_eq_zero
     stdComplexSymplecticForm_apply_ofComplexModule_eq_inner isLagrangian_span_one
-    isLagrangian_span_one (continuous_bigonRate (θ₁ := θ₁) (θ₂ := θ₂)) tendsto_bigonRate_atBot
-    tendsto_bigonRate_atTop hasDerivAt_bigonWeight (memLp_exp_bigonWeight hθ₁.1 hθ₂.1)
+    isLagrangian_span_one continuous_bigonRate hK hasDerivAt_bigonWeight
+    (memLp_exp_bigonWeight hθ₁.1 hθ₂.1)
     (Submodule.mem_span_singleton_self 1) (Submodule.mem_span_singleton_self 1)
   have hx : (fun z ↦ ((e y : Lp (ℂ × ℂ × ℂ) 2 stripMeasure) z).1) =ᵐ[stripMeasure] h := by
     filter_upwards [hev y, hyv] with z h₁ h₂

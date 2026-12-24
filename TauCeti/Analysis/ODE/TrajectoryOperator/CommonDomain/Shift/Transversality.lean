@@ -37,9 +37,10 @@ No monotonicity of `λ` between its limits is needed.
 the scalar equation `φ' = (λ(s) - c) φ`, by the symmetry of `B`, and is square integrable. A
 nonzero solution can only be square integrable if `λ - c` is not positive near `∞` and not
 negative near `-∞`, that is if `c₊ < c < c₋`. So if `c₋ ≤ c₊` every eigenmode of `u` vanishes. The
-operator `K = ι (B - c₋ ι)⁻¹` of `H` is compact and self-adjoint, its eigenvectors with nonzero
-eigenvalue are the `ι x`, and `ι u(s)` is orthogonal to its kernel; so by the spectral theorem
-`ι ∘ u = 0`, and then `B u = 0` and `u = 0`.
+operator `K = ι (B - c₊ ι)⁻¹` of `H` is compact and self-adjoint, its eigenvectors with nonzero
+eigenvalue are the `ι x` with `B x = c ι x` and `c ≠ c₊`, and `ι u(s)` is orthogonal to its
+kernel; so by the spectral theorem `ι ∘ u = 0`, and then `B u = 0` and `u = 0`. Injectivity only
+needs the invertibility of `B - c₊ ι`.
 
 **The cokernel** of the operator is the kernel of the trajectory operator of the paths
 `-(B - λ(s) ι) = (-B) - (-λ(s)) ι`
@@ -156,24 +157,23 @@ variable [CompleteSpace D] [CompleteSpace H]
 
 omit [CompleteSpace D] in
 /-- For `u` in the kernel of the trajectory operator of `B - λ(s) ι`, with `c₋ ≤ c₊`, the path
-`ι ∘ u` vanishes: it is orthogonal to every eigenspace of `K = ι (B - c₋ ι)⁻¹`. -/
+`ι ∘ u` vanishes: it is orthogonal to every eigenspace of `K = ι (B - c₊ ι)⁻¹`. -/
 private theorem compLpL_prev_eq_zero (hι : IsCompactOperator ι)
     (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ)
     (hlam : Continuous lam) (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop))
-    (hBbot : (B - cbot • ι).IsInvertible) (hBtop : (B - ctop • ι).IsInvertible)
-    (hle : cbot ≤ ctop) (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι)
-    {u : WeakDerivStep volume ⊤ 2 (ι.compLpL 2 μ₀)}
+    (hBtop : (B - ctop • ι).IsInvertible) (hle : cbot ≤ ctop)
+    (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) {u : WeakDerivStep volume ⊤ 2 (ι.compLpL 2 μ₀)}
     (hu : familyDomainTrajectoryOperator ι AL u = 0) :
     ⇑(ι.compLpL 2 μ₀ (prev (ι.compLpL 2 μ₀) u)) =ᵐ[μ₀] 0 := by
   set U := ι.compLpL 2 μ₀ (prev (ι.compLpL 2 μ₀) u)
   have hU : U =ᵐ[μ₀] fun s ↦ ι (prev (ι.compLpL 2 μ₀) u s) := ι.coeFn_compLpL _
-  obtain ⟨e, he⟩ := hBbot
-  have heB (x : D) : e x = B x - cbot • ι x := by
+  obtain ⟨e, he⟩ := hBtop
+  have heB (x : D) : e x = B x - ctop • ι x := by
     simpa using congrArg (fun T : D →L[ℝ] H ↦ T x) he
   set K : H →L[ℝ] H := ι.comp (e.symm : H →L[ℝ] D)
   have hK (v : H) : K v = ι (e.symm v) := rfl
   have hKe (x : D) (v : H) : ⟪K v, e x⟫_ℝ = ⟪v, ι x⟫_ℝ := by
-    have h := inner_sub_smul_apply_comm hSymm cbot (e.symm v) x
+    have h := inner_sub_smul_apply_comm hSymm ctop (e.symm v) x
     rw [← he] at h
     simpa [hK] using h.symm
   have hKs : (K : H →ₗ[ℝ] H).IsSymmetric := fun v w ↦ by
@@ -182,15 +182,12 @@ private theorem compLpL_prev_eq_zero (hι : IsCompactOperator ι)
     by_cases hκ : κ = 0
     · filter_upwards [hU] with s hs
       rw [hs, ← hKe, hv, hκ, zero_smul, inner_zero_left, Pi.zero_apply]
-    by_cases hv0 : v = 0
-    · exact .of_forall fun s ↦ by simp [hv0]
     set x := e.symm v
-    have hx0 : x ≠ 0 := fun h ↦ hv0 (by simpa [x] using congrArg e h)
     have hιx : ι x = κ • v := hv
-    have hBx : B x = (cbot + κ⁻¹) • ι x := by
+    have hBx : B x = (ctop + κ⁻¹) • ι x := by
       rw [add_smul, hιx, inv_smul_smul₀ hκ, ← hιx, ← sub_eq_iff_eq_add', ← heB,
         e.apply_symm_apply]
-    have hctop : cbot + κ⁻¹ ≠ ctop := fun h ↦ hx0 (hBtop.injective (by simp [hBx, h]))
+    have hctop : ctop + κ⁻¹ ≠ ctop := by simpa using hκ
     have h := inner_prev_ae_eq_zero hSymm hlam hbot htop hAL hu hle hBx hctop
     filter_upwards [h, hU] with s hs hUs
     rw [hιx, inner_smul_left, Pi.zero_apply] at hs
@@ -202,18 +199,18 @@ private theorem compLpL_prev_eq_zero (hι : IsCompactOperator ι)
 omit [CompleteSpace D] in
 /-- **No kernel when the slope does not decrease.** Let `ι : D → H` be a compact operator from a
 Banach space into a real Hilbert space and `B : D → H` an operator symmetric through `ι`. Let `λ`
-be a continuous real function with limits `c₋ ≤ c₊` at `-∞` and `∞`, at which the shifts
-`B - c₋ • ι` and `B - c₊ • ι` are invertible. Then `u ↦ (ι ∘ u)' + (B - λ(s) • ι) u` from
+be a continuous real function with limits `c₋ ≤ c₊` at `-∞` and `∞`, such that the shift
+`B - c₊ • ι` is invertible. Then `u ↦ (ι ∘ u)' + (B - λ(s) • ι) u` from
 `L²(ℝ, D) ∩ W^{1,2}(ℝ, H)` to `L²(ℝ, H)` is injective. -/
 theorem ker_familyDomainTrajectoryOperator_sub_smul_eq_bot (hι : IsCompactOperator ι)
     (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) (hlam : Continuous lam)
     (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop))
-    (hBbot : (B - cbot • ι).IsInvertible) (hBtop : (B - ctop • ι).IsInvertible)
-    (hle : cbot ≤ ctop) (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) :
+    (hBtop : (B - ctop • ι).IsInvertible) (hle : cbot ≤ ctop)
+    (hAL : AL =ᵐ[μ₀] fun s ↦ B - lam s • ι) :
     (familyDomainTrajectoryOperator (p := 2) ι AL).ker = ⊥ := by
   refine LinearMap.ker_eq_bot'.2 fun u hu ↦ ?_
   replace hu : familyDomainTrajectoryOperator ι AL u = 0 := hu
-  have hU := compLpL_prev_eq_zero hι hSymm hlam hbot htop hBbot hBtop hle hAL hu
+  have hU := compLpL_prev_eq_zero hι hSymm hlam hbot htop hBtop hle hAL hu
   -- The weak derivative of `ι ∘ u = 0` vanishes, so `B u = 0` as well.
   have hderiv := ((familyDomainTrajectoryOperator_eq_iff_hasWeakLineDerivOn ι AL u 0).1 hu).ae_eq
     (hasWeakLineDerivOn_zero.congr_ae hU.symm)
@@ -227,7 +224,7 @@ theorem ker_familyDomainTrajectoryOperator_sub_smul_eq_bot (hι : IsCompactOpera
     simpa only [sub_apply, smul_apply, hιu, smul_zero, sub_zero, Pi.zero_apply, zero_sub,
       neg_eq_zero] using h₂
   rw [h₆]
-  exact hBbot.injective (by
+  exact hBtop.injective (by
     simp only [sub_apply, smul_apply, hιu, hBu, Pi.zero_apply, map_zero, smul_zero, sub_zero])
 
 /-- **Transversality when the slope does not increase.** Let `ι : D → H` be a compact operator from
@@ -259,8 +256,7 @@ theorem surjective_familyDomainTrajectoryOperator_sub_smul (hι : IsCompactOpera
   have hneg (c : ℝ) : -B - (-c) • ι = -(B - c • ι) := by module
   have hker := ker_familyDomainTrajectoryOperator_sub_smul_eq_bot (B := -B) (AL := -AL) hι
     (fun x y ↦ by simpa using hSymm x y) hlam.neg hbot.neg htop.neg
-    (hneg cbot ▸ isInvertible_neg_iff.2 hBbot) (hneg ctop ▸ isInvertible_neg_iff.2 hBtop)
-    (neg_le_neg hle) (by
+    (hneg ctop ▸ isInvertible_neg_iff.2 hBtop) (neg_le_neg hle) (by
       filter_upwards [Lp.coeFn_neg AL, hAL] with s h₁ h₂
       rw [h₁, Pi.neg_apply, h₂, Pi.neg_apply, hneg])
   rw [hker, Submodule.map_bot, Submodule.orthogonal_eq_bot_iff] at horth

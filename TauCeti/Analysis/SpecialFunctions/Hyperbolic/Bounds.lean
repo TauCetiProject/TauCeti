@@ -176,9 +176,7 @@ theorem abs_cos_im_mul_cosh_re_le_norm_cosh (z : ℂ) :
 
 /-- The modulus of `cosh z` is at most `exp |Re z|`. -/
 theorem norm_cosh_le_exp_abs_re (z : ℂ) : ‖cosh z‖ ≤ Real.exp |z.re| := by
-  refine (norm_cosh_le z).trans ?_
-  rw [norm_exp, norm_exp, neg_re]
-  linarith [Real.exp_le_exp.2 (le_abs_self z.re), Real.exp_le_exp.2 (neg_le_abs z.re)]
+  simpa [cos_mul_I] using norm_cos_le_exp_abs_im (z * I)
 
 /-- For `|Im z| ≤ y ≤ π`, the modulus of `cosh z` is at least `(cos y / 2) exp |Re z|`. -/
 theorem cos_div_two_mul_exp_abs_re_le_norm_cosh {y : ℝ} (hy : y ≤ π) {z : ℂ}

@@ -16,8 +16,9 @@ families of subspaces `ℓ₀, ℓ₁ : ℝ → Submodule ℝ V`, this file defi
 `ξ ↦ ∂s ξ + J ∂t ξ` from `W^{1,2}` sections of the strip `ℝ × [0, 1]` with `ξ (s, 0) ∈ ℓ₀ s` and
 `ξ (s, 1) ∈ ℓ₁ s` to `L²`, `TauCeti.StripSobolev.movingCauchyRiemann`. When `ℓ₀ s` and `ℓ₁ s` are
 the tangent spaces of two submanifolds at the boundary values of a `J`-holomorphic strip in `V`,
-this is the linearization of the Cauchy–Riemann equation at that strip. For constant families it
-is the operator `TauCeti.StripSobolev.cauchyRiemann`
+this is the linearization of the Cauchy–Riemann equation at that strip. On the jet of a test
+section `ξ` it is `∂s ξ + J ∂t ξ` (`TauCeti.StripSobolev.movingCauchyRiemann_jetLp_ae_eq`). For
+constant families it is the operator `TauCeti.StripSobolev.cauchyRiemann`
 (`TauCeti.StripSobolev.movingCauchyRiemann_const_apply`).
 
 ## References
@@ -69,6 +70,17 @@ theorem coeFn_movingCauchyRiemann (x : jetClosure 2 (movingTestSection ℓ₀ �
   filter_upwards [coeFn_jetOperator (memLp_top_const (cauchyRiemannJetCoeff J))
     (x : Lp (V × V × V) 2 stripMeasure)] with z hz
   rw [movingCauchyRiemann_apply, hz, cauchyRiemannJetCoeff_apply]
+
+/-- On the `L²` jet of a test section `ξ` with moving boundary conditions, the Cauchy–Riemann
+operator is `∂s ξ + J ∂t ξ`. -/
+theorem movingCauchyRiemann_jetLp_ae_eq (ξ : movingTestSection ℓ₀ ℓ₁) :
+    movingCauchyRiemann J ℓ₀ ℓ₁
+        ⟨jetLp 2 (movingTestSection ℓ₀ ℓ₁) ξ, jetLp_mem_jetClosure ξ⟩ =ᵐ[stripMeasure]
+      fun z ↦ fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineReal +
+        J (fderiv ℝ (ξ : ℝ × ℝ → V) z stdComplexLineImag) := by
+  filter_upwards [coeFn_movingCauchyRiemann (J := J)
+    ⟨jetLp 2 (movingTestSection ℓ₀ ℓ₁) ξ, jetLp_mem_jetClosure ξ⟩, coeFn_jetLp 2 ξ] with z h₁ h₂
+  rw [h₁, h₂, ← cauchyRiemannJetCoeff_apply, cauchyRiemannJetCoeff_jet]
 
 /-- For constant boundary conditions, the operator is the Cauchy–Riemann operator
 `TauCeti.StripSobolev.cauchyRiemann`. -/

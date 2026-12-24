@@ -274,9 +274,9 @@ theorem isFredholm_jetOperator_stationaryJetCoeff_sub_smul_fst_comp_subtypeL
     ((jetOperator 2 stripMeasure fun z ↦
         stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) (fun t : ℝ ↦ S t) z -
           lam z.1 • ContinuousLinearMap.fst ℝ F (F × F)).comp (H1 F).subtypeL).IsFredholm := by
-  obtain ⟨AL, hAL⟩ := WeakDerivStep.exists_ae_eq_const_sub_smul hlam hbot htop
+  have hAL := ((hlam.memLp_top_of_tendsto hbot htop μ₀).const_sub_smul_const
     (I • CircleSobolev.loopOperator 1 S)
-    ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) μ₀
+    ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ)).coeFn_toLp
   exact (isFredholm_iff_and_index_eq hlam hbot htop hAL).1.2
     (WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_sub_smul
       (CircleSobolev.isCompactOperator_inclusion zero_lt_one)
@@ -309,12 +309,12 @@ theorem index_jetOperator_stationaryJetCoeff_sub_smul_fst_comp_subtypeL_eq_conle
           lam z.1 • ContinuousLinearMap.fst ℝ F (F × F)).comp (H1 F).subtypeL).index : ℝ) =
       (imInnerSymplecticForm F).conleyZehnderIndex Ψtop hΨtop -
         (imInnerSymplecticForm F).conleyZehnderIndex Ψbot hΨbot := by
-  obtain ⟨AL, hAL⟩ := WeakDerivStep.exists_ae_eq_const_sub_smul hlam hbot htop
+  have hAL := ((hlam.memLp_top_of_tendsto hbot htop μ₀).const_sub_smul_const
     (I • CircleSobolev.loopOperator 1 S)
-    ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ) μ₀
+    ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ)).coeFn_toLp
   rw [(isFredholm_iff_and_index_eq hlam hbot htop hAL).2]
   exact index_familyDomainTrajectoryOperator_sub_smul_eq_conleyZehnderIndex_sub hS hlam hbot htop
-    hbot' htop' AL hAL Ψbot Ψtop hΨbot hΨtop hΨbotf hΨtopf
+    hbot' htop' _ hAL Ψbot Ψtop hΨbot hΨtop hΨbotf hΨtopf
 
 /-! ### Paths of loops between nondegenerate loops -/
 

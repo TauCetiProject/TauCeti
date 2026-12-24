@@ -118,8 +118,7 @@ private theorem isInvertible_asymptoticOperator_sub_smul (hL₀ : ω.IsLagrangia
     J.isInvertible_toContinuousLinearMap (hL₀.finrank_add_finrank hL₁)
     (Lp.coeFn_zero ..) continuous_const c).2 ?_
   rw [dysonSeriesLeft_zero_add_smul_inverse]
-  rw [disjoint_iff, ← J.map_rotationEquiv_map_rotation_neg_inf (cos_sq_add_sin_sq c)] at hc
-  exact disjoint_iff.2 (Submodule.map_eq_bot_iff.1 hc)
+  exact (J.disjoint_map_rotation_neg_iff (cos_sq_add_sin_sq c)).2 hc
 
 /-- `J ∂t` is symmetric through the value map. -/
 private theorem inner_asymptoticOperator_valueL (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
@@ -142,38 +141,24 @@ private theorem asymptoticOperator_sub_smul_eq (c : ℝ) :
           (Lp.const ∞ μ₁ (-c • LinearMap.toContinuousLinearMap J.toLinearMap))) := by
   set Jc := LinearMap.toContinuousLinearMap J.toLinearMap
   ext1 x
-  have hJJ (y : Lp V 2 μ₁) : Jc.compLpL 2 μ₁ (Jc.compLpL 2 μ₁ y) = -y := by
-    refine Lp.ext ?_
-    filter_upwards [Jc.coeFn_compLpL (p := 2) (μ := μ₁) (Jc.compLpL 2 μ₁ y),
-      Jc.coeFn_compLpL (p := 2) (μ := μ₁) y, Lp.coeFn_neg y] with t h₁ h₂ h₃
-    rw [h₁, h₂, h₃]
+  have hJc : Jc.comp Jc = (-1 : ℝ) • ContinuousLinearMap.id ℝ V := by
+    ext v
     simp [Jc, J.apply_apply]
+  have hJJ (y : Lp V 2 μ₁) : Jc.compLpL 2 μ₁ (Jc.compLpL 2 μ₁ y) = -y := by
+    rw [ContinuousLinearMap.compLpL_compLpL, hJc, ContinuousLinearMap.smul_compLpL,
+      ContinuousLinearMap.id_compLpL]
+    simp
   simp only [asymptoticOperator, sub_apply, smul_apply, ContinuousLinearMap.comp_apply,
     PathSobolev.boundaryValueOperator_apply, Lp.operatorMultiplication_const, map_zero,
     zero_apply, sub_zero, map_sub, ContinuousLinearMap.smul_compLpL, map_smul, hJJ, Jc]
   module
-
-variable (J) in
-/-- The coefficient field of `∂s + J ∂t - c` is that of `∂s + J (∂t + c J)`. -/
-private theorem ae_firstOrderJetCoeff_neg_smul_apply (c : ℝ) :
-    ∀ᵐ t ∂μ₁, ∀ v : V × V × V,
-      firstOrderJetCoeff (LinearMap.toContinuousLinearMap J.toLinearMap)
-          (-c • ContinuousLinearMap.id ℝ V) v =
-        v.2.1 + LinearMap.toContinuousLinearMap J.toLinearMap (v.2.2 -
-          Lp.const ∞ μ₁ (-c • LinearMap.toContinuousLinearMap J.toLinearMap) t v.1) := by
-  filter_upwards [Lp.coeFn_const ∞ μ₁
-    (-c • LinearMap.toContinuousLinearMap J.toLinearMap)] with t ht v
-  rw [ht]
-  simp [J.apply_apply]
-  abel
 
 variable (J L₀ L₁) in
 /-- **The strip operator as a trajectory operator.** The operators `J ∂t - λ(s)` on paths from
 `L₀` to `L₁` have an `L∞` class `AL`, and slicing carries `∂s + J ∂t - λ(s)` on
 `W^{1,2}_L(ℝ × [0, 1], V)` to the trajectory operator of `AL`. -/
 private theorem exists_sliceLpEquiv_comp_jetOperator_neg_smul {lam : ℝ → ℝ}
-    (hlam : Continuous lam) {cbot ctop : ℝ} (hbot : Tendsto lam atBot (𝓝 cbot))
-    (htop : Tendsto lam atTop (𝓝 ctop)) :
+    (hlam : Continuous lam) {M : ℝ} (hM : ∀ s, ‖lam s‖ ≤ M) :
     ∃ AL : Lp (PathSobolev.H1 L₀ L₁ →L[ℝ] Lp V 2 μ₁) ∞ μ₀,
       (AL =ᵐ[μ₀] fun s ↦ asymptoticOperator J L₀ L₁ - lam s • PathSobolev.valueL L₀ L₁) ∧
       (sliceLpEquiv (E := V) (p := 2)
@@ -183,13 +168,12 @@ private theorem exists_sliceLpEquiv_comp_jetOperator_neg_smul {lam : ℝ → ℝ
               (-lam z.1 • ContinuousLinearMap.id ℝ V)).comp (H1 L₀ L₁).subtypeL) =
         (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL L₀ L₁)
           AL).comp (sliceH1L L₀ L₁) := by
-  obtain ⟨AL, hAL⟩ := WeakDerivStep.exists_ae_eq_const_sub_smul hlam hbot htop
-    (asymptoticOperator J L₀ L₁) (PathSobolev.valueL L₀ L₁) μ₀
-  obtain ⟨K, hK⟩ := hlam.exists_forall_norm_le_of_tendsto hbot htop
-  exact ⟨AL, hAL, sliceLpEquiv_comp_jetOperator_comp_subtypeL
-    (memLp_top_firstOrderJetCoeff_neg_smul _ hlam hK)
+  have hA := (memLp_top_of_bound (μ := μ₀) hlam.aestronglyMeasurable M
+    (.of_forall hM)).const_sub_smul_const (asymptoticOperator J L₀ L₁) (PathSobolev.valueL L₀ L₁)
+  exact ⟨_, hA.coeFn_toLp, sliceLpEquiv_comp_jetOperator_comp_subtypeL
+    (memLp_top_firstOrderJetCoeff_neg_smul _ hlam hM)
     (.of_forall fun s ↦ ae_firstOrderJetCoeff_neg_smul_apply J (lam s))
-    (hAL.trans (.of_forall fun s ↦ asymptoticOperator_sub_smul_eq (lam s)))⟩
+    (hA.coeFn_toLp.trans (.of_forall fun s ↦ asymptoticOperator_sub_smul_eq (lam s)))⟩
 
 section Main
 
@@ -209,7 +193,8 @@ theorem surjective_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL :
     Surjective ((jetOperator 2 stripMeasure fun z ↦ firstOrderJetCoeff
       (LinearMap.toContinuousLinearMap J.toLinearMap)
       (-lam z.1 • ContinuousLinearMap.id ℝ V)).comp (H1 L₀ L₁).subtypeL) := by
-  obtain ⟨AL, hAL, h⟩ := exists_sliceLpEquiv_comp_jetOperator_neg_smul J L₀ L₁ hlam hbot htop
+  obtain ⟨M, hM⟩ := hlam.exists_forall_norm_le_of_tendsto hbot htop
+  obtain ⟨AL, hAL, h⟩ := exists_sliceLpEquiv_comp_jetOperator_neg_smul J L₀ L₁ hlam hM
   have hT := WeakDerivStep.surjective_familyDomainTrajectoryOperator_sub_smul
     (PathSobolev.isCompactOperator_valueL (F₀ := L₀) (F₁ := L₁))
     (inner_asymptoticOperator_valueL hg hL₀ hL₁) hlam hbot htop
@@ -229,7 +214,8 @@ theorem finrank_ker_jetOperator_firstOrderJetCoeff_neg_smul_comp_subtypeL_eq_fin
       (-lam z.1 • ContinuousLinearMap.id ℝ V)).comp (H1 L₀ L₁).subtypeL).ker : ℤ) =
       ∑ᶠ c ∈ Ioo ctop cbot,
         (finrank ℝ ↥(L₀ ⊓ L₁.map (J.rotation (cos c, sin c) : V →ₗ[ℝ] V)) : ℤ) := by
-  obtain ⟨AL, hAL, h⟩ := exists_sliceLpEquiv_comp_jetOperator_neg_smul J L₀ L₁ hlam hbot htop
+  obtain ⟨M, hM⟩ := hlam.exists_forall_norm_le_of_tendsto hbot htop
+  obtain ⟨AL, hAL, h⟩ := exists_sliceLpEquiv_comp_jetOperator_neg_smul J L₀ L₁ hlam hM
   have hT := WeakDerivStep.finrank_ker_familyDomainTrajectoryOperator_sub_smul_eq_finsum
     (PathSobolev.isCompactOperator_valueL (F₀ := L₀) (F₁ := L₁))
     (inner_asymptoticOperator_valueL hg hL₀ hL₁) hlam hbot htop
@@ -303,19 +289,19 @@ private theorem exists_prev_ae_eq_exp_smul_and_familyDomainTrajectoryOperator_eq
         module))
   exact ⟨u, hu ▸ hP.coeFn_toLp, hu0⟩
 
-/-- **Solutions with constant direction.** For `v ∈ L₀ ∩ L₁` and `w' = λ`, the section
-`(s, t) ↦ exp (w s) v` solves `∂s ξ + J ∂t ξ - λ(s) ξ = 0`. When `exp w` is square integrable, it
-is the value of an element of the kernel on `W^{1,2}` sections of the strip. -/
+/-- **Solutions with constant direction.** For `v ∈ L₀ ∩ L₁` and `w' = λ`, with `λ` continuous
+and bounded, the section `(s, t) ↦ exp (w s) v` solves `∂s ξ + J ∂t ξ - λ(s) ξ = 0`. When `exp w`
+is square integrable, it is the value of an element of the kernel on `W^{1,2}` sections of the
+strip. -/
 theorem exists_jetOperator_firstOrderJetCoeff_neg_smul_eq_zero (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁) {lam w : ℝ → ℝ} (hlam : Continuous lam)
-    {cbot ctop : ℝ} (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop))
-    (hw : ∀ s, HasDerivAt w (lam s) s) (hw2 : MemLp (fun s ↦ rexp (w s)) 2) {v : V}
-    (hv₀ : v ∈ L₀) (hv₁ : v ∈ L₁) :
+    {M : ℝ} (hM : ∀ s, ‖lam s‖ ≤ M) (hw : ∀ s, HasDerivAt w (lam s) s)
+    (hw2 : MemLp (fun s ↦ rexp (w s)) 2) {v : V} (hv₀ : v ∈ L₀) (hv₁ : v ∈ L₁) :
     ∃ x : H1 L₀ L₁, (jetOperator 2 stripMeasure fun z ↦ firstOrderJetCoeff
         (LinearMap.toContinuousLinearMap J.toLinearMap)
         (-lam z.1 • ContinuousLinearMap.id ℝ V)) (x : Lp (V × V × V) 2 stripMeasure) = 0 ∧
       valueL L₀ L₁ 2 x =ᵐ[stripMeasure] fun z ↦ rexp (w z.1) • v := by
-  obtain ⟨AL, hAL, h⟩ := exists_sliceLpEquiv_comp_jetOperator_neg_smul J L₀ L₁ hlam hbot htop
+  obtain ⟨AL, hAL, h⟩ := exists_sliceLpEquiv_comp_jetOperator_neg_smul J L₀ L₁ hlam hM
   obtain ⟨y, hy, hBy⟩ :=
     exists_valueL_ae_eq_const_and_asymptoticOperator_eq_zero (J := J) hv₀ hv₁
   obtain ⟨u, hu, hu0⟩ :=

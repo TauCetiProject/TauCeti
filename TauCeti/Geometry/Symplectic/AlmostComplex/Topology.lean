@@ -249,6 +249,7 @@ theorem isInvertible_toContinuousLinearMap (J : AlmostComplexStructure V) :
   simpa using J.isInvertible_smul_id_add_smul (a := 0) (b := 1) (by norm_num)
 
 /-- The inverse of an almost complex structure `J` as a bounded operator is `-J`. -/
+@[simp]
 theorem inverse_toContinuousLinearMap (J : AlmostComplexStructure V) :
     J.toLinearMap.toContinuousLinearMap.inverse = -J.toLinearMap.toContinuousLinearMap := by
   refine ContinuousLinearMap.inverse_eq ?_ ?_ <;> ext v <;> simp [J.apply_apply]
