@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MvPolynomial.PiEval
+public import TauCeti.Algebra.MvPolynomial.PiMap
 public import TauCeti.LinearAlgebra.Matrix.Trace.Subalgebra
 public import TauCeti.RepresentationTheory.GroupAlgebra.TraceIdeal
 
@@ -26,10 +26,10 @@ and `γ i - 1` has the same traces as `X_{k i} (φ i - 1) H_{k i}(φ i)`: the va
 generator and `φ i` a Frobenius element at an auxiliary prime.
 
 The predicate `TauCeti.IsTraceIdeal` describes the same relations for a module of families
-`S → K[X_j]`. Evaluating the coefficients at the points of `S` (`TauCeti.mvPolynomialEval`) sends
+`S → K[X_j]`. Evaluating the coefficients at the points of `S` (`TauCeti.mvPolynomialMapPi`) sends
 the tied trace ideal to such a module, `TauCeti.tiedTraceModule`, and a polynomial lies in the tied
 trace ideal if and only if its image lies in that module
-(`TauCeti.mvPolynomialEval_mem_tiedTraceModule_iff`). If `𝕋` also contains the coefficients of the
+(`TauCeti.mvPolynomialMapPi_mem_tiedTraceModule_iff`). If `𝕋` also contains the coefficients of the
 characteristic polynomials of the `ρ x g`, `TauCeti.isTraceIdeal_tiedTraceModule` shows that it is
 a trace ideal for the same `m`, `γ`, `φ`, `k` and `H`, so the general results on trace ideals, such
 as `TauCeti.IsTraceIdeal.tie_linearCombination_mem`, apply to it. With `I = J × Bool` and
@@ -40,13 +40,13 @@ as `TauCeti.IsTraceIdeal.tie_linearCombination_mem`, apply to it. With `I = J ×
 
 * `TauCeti.tiedTraceIdeal hρ m γ φ k H`: the ideal of tied traces in `MvPolynomial J 𝕋`.
 * `TauCeti.tiedTraceModule hρ m γ φ k H`: the image of the tied trace ideal under
-  `TauCeti.mvPolynomialEval`.
+  `TauCeti.mvPolynomialMapPi`.
 
 ## Main results
 
 * `TauCeti.tiedTraceIdeal_le_iff`: an ideal contains the tied trace ideal if and only if it contains
   the two families of generators.
-* `TauCeti.mvPolynomialEval_mem_tiedTraceModule_iff`: membership in the tied trace ideal is
+* `TauCeti.mvPolynomialMapPi_mem_tiedTraceModule_iff`: membership in the tied trace ideal is
   membership of the image in `TauCeti.tiedTraceModule`.
 * `TauCeti.isTraceIdeal_tiedTraceModule`: `TauCeti.tiedTraceModule` is a trace ideal if `𝕋`
   contains the coefficients of the characteristic polynomials of the `ρ x g`.
@@ -126,20 +126,20 @@ theorem C_traceElement_sub_X_mul_mem_tiedTraceIdeal (i : I) (g : G) :
 
 /-- The image of the tied trace ideal in the families `S → MvPolynomial J K`, a module over the
 image of `MvPolynomial J 𝕋`. -/
-def tiedTraceModule : Submodule (mvPolynomialEval J 𝕋).range (S → MvPolynomial J K) :=
-  Submodule.map (Algebra.linearMap (mvPolynomialEval J 𝕋).range (S → MvPolynomial J K))
-    ((tiedTraceIdeal hρ m γ φ k H).map (mvPolynomialEval J 𝕋).rangeRestrict)
+def tiedTraceModule : Submodule (mvPolynomialMapPi J 𝕋).range (S → MvPolynomial J K) :=
+  Submodule.map (Algebra.linearMap (mvPolynomialMapPi J 𝕋).range (S → MvPolynomial J K))
+    ((tiedTraceIdeal hρ m γ φ k H).map (mvPolynomialMapPi J 𝕋).rangeRestrict)
 
 variable {m γ φ k H} in
 /-- The members of `tiedTraceModule` are the images of the members of `tiedTraceIdeal`. -/
 theorem mem_tiedTraceModule_iff {v : S → MvPolynomial J K} :
     v ∈ tiedTraceModule hρ m γ φ k H ↔
-      ∃ F ∈ tiedTraceIdeal hρ m γ φ k H, mvPolynomialEval J 𝕋 F = v := by
+      ∃ F ∈ tiedTraceIdeal hρ m γ φ k H, mvPolynomialMapPi J 𝕋 F = v := by
   rw [tiedTraceModule, Submodule.mem_map]
   constructor
   · rintro ⟨u, hu, rfl⟩
     obtain ⟨F, hF, rfl⟩ := (Ideal.mem_map_iff_of_surjective _
-      (mvPolynomialEval J 𝕋).rangeRestrict_surjective).1 hu
+      (mvPolynomialMapPi J 𝕋).rangeRestrict_surjective).1 hu
     exact ⟨F, hF, rfl⟩
   · rintro ⟨F, hF, rfl⟩
     exact ⟨_, Ideal.mem_map_of_mem _ hF, rfl⟩
@@ -148,10 +148,10 @@ variable {m γ φ k H} in
 /-- A polynomial over `𝕋` lies in `tiedTraceIdeal` if and only if its family of polynomials over
 `K` lies in `tiedTraceModule`. -/
 @[simp]
-theorem mvPolynomialEval_mem_tiedTraceModule_iff {F : MvPolynomial J 𝕋} :
-    mvPolynomialEval J 𝕋 F ∈ tiedTraceModule hρ m γ φ k H ↔ F ∈ tiedTraceIdeal hρ m γ φ k H := by
+theorem mvPolynomialMapPi_mem_tiedTraceModule_iff {F : MvPolynomial J 𝕋} :
+    mvPolynomialMapPi J 𝕋 F ∈ tiedTraceModule hρ m γ φ k H ↔ F ∈ tiedTraceIdeal hρ m γ φ k H := by
   rw [mem_tiedTraceModule_iff]
-  exact ⟨fun ⟨_, hF', h⟩ ↦ mvPolynomialEval_injective h ▸ hF', fun hF ↦ ⟨F, hF, rfl⟩⟩
+  exact ⟨fun ⟨_, hF', h⟩ ↦ mvPolynomialMapPi_injective h ▸ hF', fun hF ↦ ⟨F, hF, rfl⟩⟩
 
 /-- **The tied trace ideal is a trace ideal.** If `𝕋` contains the coefficients of the
 characteristic polynomials of the `ρ x g`, the image of `tiedTraceIdeal hρ m γ φ k H` in the
@@ -160,8 +160,8 @@ same `m`, `γ`, `φ`, `k` and `H`. -/
 theorem isTraceIdeal_tiedTraceModule
     (hcoeff : ∀ (g : G) (i : ℕ), (fun x ↦ (ρ x g).charpoly.coeff i) ∈ 𝕋) :
     IsTraceIdeal (tiedTraceModule hρ m γ φ k H) (fun x g ↦ ρ x g) m γ φ k H where
-  X_mem j := ⟨MvPolynomial.X j, mvPolynomialEval_X j⟩
-  C_charpoly_coeff_mem g i := ⟨MvPolynomial.C ⟨_, hcoeff g i⟩, mvPolynomialEval_C _⟩
+  X_mem j := ⟨MvPolynomial.X j, mvPolynomialMapPi_X j⟩
+  C_charpoly_coeff_mem g i := ⟨MvPolynomial.C ⟨_, hcoeff g i⟩, mvPolynomialMapPi_C _⟩
   C_smul_trace_mem g := (mem_tiedTraceModule_iff hρ).2
     ⟨_, smul_C_traceElement_mem_tiedTraceIdeal hρ m γ φ k H g, by
       funext x
