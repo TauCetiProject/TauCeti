@@ -138,7 +138,8 @@ theorem exists_householder_isUpperHessenberg (A : Matrix (Fin n) (Fin n) 𝕜) :
     isUpperHessenberg_fin_iff.2 fun i j hij ↦ hM i j (by omega) hij
   refine ⟨list_prod_mem fun H hHQ ↦ ?_, hH, fun hA ↦ ?_⟩
   · obtain ⟨k, rfl⟩ := List.mem_ofFn.1 hHQ
-    exact val_reflection_one_mem_unitary (v k)
+    exact (mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_one
+      (reflection (isHermitian_one (α := 𝕜)) (v k)).property).2 (Commute.one_right _)
   · have hA' : (Qᴴ * A * Q).IsHermitian := isHermitian_conjTranspose_mul_mul Q hA
     exact ⟨hA', hA'.isTridiagonal_of_isUpperHessenberg hH⟩
 
