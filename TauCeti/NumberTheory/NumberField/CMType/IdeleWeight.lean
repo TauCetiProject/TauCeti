@@ -74,6 +74,11 @@ theorem normOneWeightCharacter_def (Φ : CMType E) (e : InfinitePlace E → ℤ)
     Φ.normOneWeightCharacter (e - f) = Φ.normOneWeightCharacter e / Φ.normOneWeightCharacter f := by
   simp only [normOneWeightCharacter_def, map_sub, GlobalNumberFields.normOneWeightCharacter_sub]
 
+/-- Scaling a weight by `n` raises its character to the `n`-th power for a fixed CM type. -/
+@[simp↓] theorem normOneWeightCharacter_zsmul (Φ : CMType E) (n : ℤ) (e : InfinitePlace E → ℤ) :
+    Φ.normOneWeightCharacter (n • e) = Φ.normOneWeightCharacter e ^ n := by
+  simp only [normOneWeightCharacter_def, map_zsmul, GlobalNumberFields.normOneWeightCharacter_zsmul]
+
 /-- The complex value of the weight character is the product of the powers of the coordinates
 read through the completion embeddings of the CM type. -/
 theorem coe_normOneWeightCharacter_apply (Φ : CMType E) (e : InfinitePlace E → ℤ) (x : U) :
