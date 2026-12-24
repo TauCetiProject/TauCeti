@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.MaximumPrinciple.NormConstancy
-public import TauCeti.Topology.Covering.GraphSpace
+public import TauCeti.Topology.Covering.SectionGraphData
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Geometry.Manifold.Complex
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
@@ -19,50 +19,48 @@ public import Mathlib.Topology.WithTopology
 Given a positive modulus `ρ` on a Riemann surface, a *local holomorphic factor* of `ρ` on an open
 set `V` is a holomorphic function `f` on `V` with `‖f x‖ = ρ x`. On a preconnected set two such
 factors differ by a constant of modulus one, since their ratio is holomorphic with constant
-modulus one and therefore locally constant (`IsLocalFactor.exists_eqOn_const_mul`).
+modulus one and therefore locally constant (`IsHolomorphicFactorOn.exists_eqOn_const_mul`).
 
 This file develops the local uniqueness theory for such factors and the covering space they form:
 the pairs `(x, z)` with `‖z‖ = ρ x`, topologized by the graphs of local factors. Over a
 preconnected open set carrying a factor `f`, the sheets are the graphs of the unit multiples
-`c * f`. The covering construction is an instance of the generic graph-space construction
-`TauCeti.GraphSpace`, which also underlies `TauCeti.PrimitiveSpace` and proves the topology, the
-continuity of graph maps and the covering theorem once. Here the circle `Circle` acts on fibre
-values by multiplication.
+`c * f`. The covering construction is the multiplicative instance of the generic section-graph
+construction `TauCeti.SectionGraphData`; `TauCeti.PrimitiveSpace` is the additive instance, with
+unit multiples of local factors in place of translates of local primitives. Here the circle
+`Circle` acts on fibre values by multiplication.
 
 A continuous section of this covering is locally the graph of a local factor, hence gives a global
-holomorphic factor of `ρ` (`IsLocalFactor.of_continuous_section`). This is the elimination step used
-to globalize a local factor.
+holomorphic factor of `ρ` (`IsHolomorphicFactorOn.of_continuous_section`). This is the elimination
+step used to globalize a local factor.
 
 ## References
 
-The covering-space construction is the multiplicative instance of
-`TauCeti.GraphSpace`, which adapts `TauCeti.PrimitiveSpace` from
-`TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic`: additive translates of local
-primitives are replaced by unit multiples of local factors.
+* O. Forster, *Lectures on Riemann Surfaces*, Graduate Texts in Mathematics 81, Springer, 1981,
+  §4 (branched and unbranched coverings).
 
 ## Main declarations
 
-* `TauCeti.RiemannSurface.IsLocalFactor`: a holomorphic factor of `ρ` on an open set.
-* `TauCeti.RiemannSurface.IsLocalFactor.exists_eqOn_const_mul`: uniqueness up to a unit constant
-  on a preconnected set.
-* `TauCeti.RiemannSurface.IsLocalFactor.eventuallyEq_of_eq`: two local factors agreeing at a
-  point agree near it.
+* `TauCeti.RiemannSurface.IsHolomorphicFactorOn`: a holomorphic factor of `ρ` on an open set.
+* `TauCeti.RiemannSurface.IsHolomorphicFactorOn.exists_eqOn_const_mul`: uniqueness up to a unit
+  constant on a preconnected set.
+* `TauCeti.RiemannSurface.IsHolomorphicFactorOn.eventuallyEq_of_eq`: two local factors agreeing at
+  a point agree near it.
 * `TauCeti.RiemannSurface.LocalFactorSpace`: the space of points and factor values of modulus
   `ρ`, with its graph topology.
-* `TauCeti.RiemannSurface.LocalFactorSpace.graphSpace`: the graph-space data of local factors,
-  with `graphSpace_P`, `graphSpace_proj`, `graphSpace_value` and `graphSpace_graph` characterizing
-  its fields.
+* `TauCeti.RiemannSurface.LocalFactorSpace.sectionGraphData`: the section-graph data of local
+  factors, with `sectionGraphData_P`, `sectionGraphData_proj`, `sectionGraphData_value` and
+  `sectionGraphData_graph` characterizing its fields.
 * `TauCeti.RiemannSurface.LocalFactorSpace.isOpen_range_graph`,
   `TauCeti.RiemannSurface.LocalFactorSpace.mem_range_graph_iff` and
   `TauCeti.RiemannSurface.LocalFactorSpace.mk_proj_value`: the graph API of the space.
 * `TauCeti.RiemannSurface.LocalFactorSpace.exists_value_eq_smul_of_proj_mem`: every point over
   the domain of a local factor is a unit multiple of the factor value there.
-* `TauCeti.RiemannSurface.LocalFactorSpace.continuous_value_of_forall_exists_isLocalFactor` and
-  `TauCeti.RiemannSurface.LocalFactorSpace.continuousAt_of_eventually_value_eq`: continuity of the
-  value and a continuity criterion along a local graph.
-* `TauCeti.RiemannSurface.LocalFactorSpace.isCoveringMap_proj_of_forall_exists_isLocalFactor`: its
-  projection to the base is a covering map when local factors exist around every point.
-* `TauCeti.RiemannSurface.IsLocalFactor.of_continuous_section`: a continuous section of the
+* `TauCeti.RiemannSurface.LocalFactorSpace.continuous_value_of_forall_exists_isHolomorphicFactorOn`
+  and `TauCeti.RiemannSurface.LocalFactorSpace.continuousAt_of_eventually_value_eq`: continuity of
+  the value and a continuity criterion along a local graph.
+* `TauCeti.RiemannSurface.LocalFactorSpace.isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn`:
+  its projection to the base is a covering map when local factors exist around every point.
+* `TauCeti.RiemannSurface.IsHolomorphicFactorOn.of_continuous_section`: a continuous section of the
   covering gives a global factor.
 -/
 
@@ -80,22 +78,29 @@ variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(
 
 /-- A **local holomorphic factor** of a modulus `ρ` on an open set `V`: a holomorphic function on
 `V` whose pointwise norm is `ρ`. -/
-structure IsLocalFactor (ρ : X → ℝ) (f : X → ℂ) (V : Set X) : Prop where
+structure IsHolomorphicFactorOn (ρ : X → ℝ) (f : X → ℂ) (V : Set X) : Prop where
   isOpen : IsOpen V
   mdifferentiableOn : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f V
   norm_eq : ∀ x ∈ V, ‖f x‖ = ρ x
 
-namespace IsLocalFactor
+namespace IsHolomorphicFactorOn
 
 variable {ρ : X → ℝ} {f g : X → ℂ} {V W : Set X}
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
-theorem mono (hf : IsLocalFactor ρ f V) (hW : IsOpen W) (hWV : W ⊆ V) :
-    IsLocalFactor ρ f W :=
+theorem mono (hf : IsHolomorphicFactorOn ρ f V) (hW : IsOpen W) (hWV : W ⊆ V) :
+    IsHolomorphicFactorOn ρ f W :=
   ⟨hW, hf.mdifferentiableOn.mono hWV, fun x hx => hf.norm_eq x (hWV hx)⟩
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
-theorem ne_zero {x : X} (hρx : 0 < ρ x) (hf : IsLocalFactor ρ f V) (hx : x ∈ V) :
+/-- A local holomorphic factor can be replaced by a function agreeing with it on its domain. -/
+theorem congr (hf : IsHolomorphicFactorOn ρ f V) (hfg : Set.EqOn f g V) :
+    IsHolomorphicFactorOn ρ g V :=
+  ⟨hf.isOpen, hf.mdifferentiableOn.congr fun x hx => (hfg hx).symm,
+    fun x hx => by rw [← hfg hx]; exact hf.norm_eq x hx⟩
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+theorem ne_zero {x : X} (hρx : 0 < ρ x) (hf : IsHolomorphicFactorOn ρ f V) (hx : x ∈ V) :
     f x ≠ 0 := by
   intro h
   have := hf.norm_eq x hx
@@ -103,8 +108,8 @@ theorem ne_zero {x : X} (hρx : 0 < ρ x) (hf : IsLocalFactor ρ f V) (hx : x �
   exact hρx.ne' this.symm
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
-theorem const_mul (hf : IsLocalFactor ρ f V) {c : ℂ} (hc : ‖c‖ = 1) :
-    IsLocalFactor ρ (fun x => c * f x) V := by
+theorem const_mul (hf : IsHolomorphicFactorOn ρ f V) {c : ℂ} (hc : ‖c‖ = 1) :
+    IsHolomorphicFactorOn ρ (fun x => c * f x) V := by
   refine ⟨hf.isOpen, ?_, ?_⟩
   · convert (mdifferentiableOn_const (c := c)).mul hf.mdifferentiableOn using 1
   · intro x hx
@@ -117,24 +122,18 @@ variable {Y : Type*} [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(
 omit [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y] in
 /-- Pulling back a local factor along a holomorphic map gives a local factor of the pulled-back
 modulus. -/
-theorem comp {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f V) {g : Y → X} {W : Set Y}
+theorem comp {f : X → ℂ} {V : Set X} (hf : IsHolomorphicFactorOn ρ f V) {g : Y → X} {W : Set Y}
     (hW : IsOpen W) (hg : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) g W) (hmap : MapsTo g W V) :
-    IsLocalFactor (ρ ∘ g) (f ∘ g) W := by
+    IsHolomorphicFactorOn (ρ ∘ g) (f ∘ g) W := by
   refine ⟨hW, ?_, fun y hy => hf.norm_eq (g y) (hmap hy)⟩
   simpa [Function.comp_def] using hf.mdifferentiableOn.comp hg hmap
 
 end Comp
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
-private theorem mdifferentiableOn_div {f g : X → ℂ} {V : Set X}
-    (hf : IsLocalFactor ρ f V) (hg : IsLocalFactor ρ g V) (hne : ∀ x ∈ V, f x ≠ 0) :
-    MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun x => g x / f x) V := by
-  refine hg.mdifferentiableOn.div hf.mdifferentiableOn ?_
-  exact hne
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
 private theorem norm_div_eq_one {f g : X → ℂ} {V : Set X}
-    (hf : IsLocalFactor ρ f V) (hg : IsLocalFactor ρ g V) (hne : ∀ x ∈ V, f x ≠ 0) :
+    (hf : IsHolomorphicFactorOn ρ f V) (hg : IsHolomorphicFactorOn ρ g V)
+    (hne : ∀ x ∈ V, f x ≠ 0) :
     ∀ x ∈ V, ‖g x / f x‖ = 1 := by
   intro x hx
   have hρx : 0 < ρ x := by
@@ -145,7 +144,7 @@ private theorem norm_div_eq_one {f g : X → ℂ} {V : Set X}
 /-- Two local factors of the same modulus which agree at a point where the modulus is positive
 agree near that point; positivity is needed only at that point. -/
 theorem eventuallyEq_of_eq {f g : X → ℂ} {V W : Set X} {x : X} (hρ : 0 < ρ x)
-    (hf : IsLocalFactor ρ f V) (hg : IsLocalFactor ρ g W)
+    (hf : IsHolomorphicFactorOn ρ f V) (hg : IsHolomorphicFactorOn ρ g W)
     (hxV : x ∈ V) (hxW : x ∈ W) (hfg : f x = g x) :
     f =ᶠ[𝓝 x] g := by
   classical
@@ -159,43 +158,48 @@ theorem eventuallyEq_of_eq {f g : X → ℂ} {V W : Set X} {x : X} (hρ : 0 < ρ
     rw [hfg]
     exact hg.ne_zero hρ hxW
   have hxU : x ∈ U := ⟨⟨hxV, hxW⟩, by simpa using hfx⟩
-  have hfU : IsLocalFactor ρ f U := hf.mono hUopen (fun y hy => hy.1.1)
-  have hgU : IsLocalFactor ρ g U := hg.mono hUopen (fun y hy => hy.1.2)
+  have hfU : IsHolomorphicFactorOn ρ f U := hf.mono hUopen (fun y hy => hy.1.1)
+  have hgU : IsHolomorphicFactorOn ρ g U := hg.mono hUopen (fun y hy => hy.1.2)
   have hne : ∀ y ∈ U, f y ≠ 0 := fun y hy => hy.2
   have hratio : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun y => g y / f y) U :=
-    mdifferentiableOn_div hfU hgU hne
+    hgU.mdifferentiableOn.div hfU.mdifferentiableOn hne
   have hnorm : ∀ y ∈ U, ‖g y / f y‖ = ‖g x / f x‖ := by
     intro y hy
     rw [norm_div_eq_one hfU hgU hne y hy, norm_div_eq_one hfU hgU hne x hxU]
-  have hev := MDifferentiableOn.eventually_eq_of_norm_eq_const hratio hUopen hxU hnorm
+  have hd : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun y => g y / f y) y := by
+    filter_upwards [hUopen.mem_nhds hxU] with y hy
+    exact (hratio y hy).mdifferentiableAt (hUopen.mem_nhds hy)
+  have hmax : IsLocalMax (norm ∘ fun y => g y / f y) x := by
+    filter_upwards [hUopen.mem_nhds hxU] with y hy
+    rw [Function.comp_apply, Function.comp_apply, hnorm y hy, hnorm x hxU]
+  have hev := MDifferentiableOn.eventually_eq_of_isLocalMax_norm hd hmax
   have hxratio : g x / f x = 1 := by
     rw [hfg]
     exact div_self (hg.ne_zero hρ hxW)
   filter_upwards [hUopen.mem_nhds hxU, hev] with y hyU hgy
   have hfy : f y ≠ 0 := hne y hyU
   rw [hxratio] at hgy
-  field_simp [hfy] at hgy
-  exact hgy.symm
+  exact ((div_eq_one_iff_eq hfy).mp hgy).symm
 
 /-- **Uniqueness of local factors up to a unit constant.** On a preconnected open set two local
 holomorphic factors of the same positive modulus differ by a constant of modulus one. -/
 theorem exists_eqOn_const_mul (hρ : ∀ x ∈ V, 0 < ρ x) (hVpre : IsPreconnected V)
-    (hf : IsLocalFactor ρ f V) (hg : IsLocalFactor ρ g V) :
+    (hf : IsHolomorphicFactorOn ρ f V) (hg : IsHolomorphicFactorOn ρ g V) :
     ∃ c : ℂ, ‖c‖ = 1 ∧ EqOn g (fun x => c * f x) V := by
   classical
   have hne : ∀ x ∈ V, f x ≠ 0 := fun x hx => hf.ne_zero (hρ x hx) hx
   have hh : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun x => g x / f x) V :=
-    mdifferentiableOn_div hf hg hne
+    hg.mdifferentiableOn.div hf.mdifferentiableOn hne
   have hnorm : ∀ x ∈ V, ‖g x / f x‖ = 1 := norm_div_eq_one hf hg hne
   obtain ⟨c, hc, hhc⟩ :=
     MDifferentiableOn.exists_eqOn_const_of_norm_eq_one hh hf.isOpen hVpre hnorm
   refine ⟨c, hc, fun x hx => ?_⟩
   have hhx : g x / f x = c := hhc hx
   have hfx : f x ≠ 0 := hne x hx
-  calc g x = (g x / f x) * f x := by field_simp [hfx]
+  calc g x = (g x / f x) * f x := (div_mul_cancel₀ (g x) hfx).symm
     _ = c * f x := by rw [hhx]
 
-end IsLocalFactor
+end IsHolomorphicFactorOn
 
 /-! ### The space of local factor values -/
 
@@ -204,15 +208,15 @@ factors of `ρ`. It is a plain `def` rather than an `abbrev` so that instance se
 graph topology below, not the subtype topology inherited from `X × ℂ`. -/
 public def LocalFactorSpace (ρ : X → ℝ) : Type _ := {p : X × ℂ // ‖p.2‖ = ρ p.1}
 
-namespace IsLocalFactor
+namespace IsHolomorphicFactorOn
 
 variable {ρ : X → ℝ} {f : X → ℂ} {V : Set X}
 
 /-- The graph of a local factor on its domain, as a map into `LocalFactorSpace ρ`. -/
-public def graph (hf : IsLocalFactor ρ f V) (x : V) : LocalFactorSpace ρ :=
+public def graph (hf : IsHolomorphicFactorOn ρ f V) (x : V) : LocalFactorSpace ρ :=
   ⟨(x.val, f x.val), hf.norm_eq x.val x.property⟩
 
-end IsLocalFactor
+end IsHolomorphicFactorOn
 
 namespace LocalFactorSpace
 
@@ -245,13 +249,13 @@ theorem norm_value (e : LocalFactorSpace ρ) : ‖value e‖ = ρ (proj e) :=
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 @[simp]
-theorem proj_graph {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f V) (x : V) :
+theorem proj_graph {f : X → ℂ} {V : Set X} (hf : IsHolomorphicFactorOn ρ f V) (x : V) :
     proj (hf.graph x) = x.val :=
   (rfl)
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 @[simp]
-theorem value_graph {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f V) (x : V) :
+theorem value_graph {f : X → ℂ} {V : Set X} (hf : IsHolomorphicFactorOn ρ f V) (x : V) :
     value (hf.graph x) = f x.val :=
   (rfl)
 
@@ -268,13 +272,14 @@ theorem mk_proj_value (e : LocalFactorSpace ρ) :
     mk (proj e) (value e) (norm_value e) = e := by
   apply ext <;> rfl
 
--- `@[expose]` is needed to export the `rfl` characterization lemmas below: exporting a theorem
--- that reduces this bundled instance requires exposing it under the module system.
-/-- The graph-space data of local factors: the circle `Circle` acts on values by multiplication
+-- `@[expose]` is required by Lean's module system to export the `rfl` characterization lemmas
+-- below: a public theorem proved by `rfl` may unfold a definition only when that definition is
+-- exposed. Downstream code should use the four lemmas rather than unfold `sectionGraphData`.
+/-- The section-graph data of local factors: the circle `Circle` acts on values by multiplication
 and preserves local factors. -/
 @[expose]
-def graphSpace (ρ : X → ℝ) : GraphSpace X ℂ Circle (LocalFactorSpace ρ) where
-  P := IsLocalFactor ρ
+def sectionGraphData (ρ : X → ℝ) : SectionGraphData X ℂ Circle (LocalFactorSpace ρ) where
+  P := IsHolomorphicFactorOn ρ
   isOpen := fun hf => hf.isOpen
   mono := fun hf hW hWV => hf.mono hW hWV
   continuousOn := fun hf => hf.mdifferentiableOn.continuousOn
@@ -283,6 +288,7 @@ def graphSpace (ρ : X → ℝ) : GraphSpace X ℂ Circle (LocalFactorSpace ρ) 
     convert h using 1
     ext x
     simp [Circle.smul_def, smul_eq_mul]
+  congr := fun hf hfg => hf.congr hfg
   proj := proj
   value := value
   graph := fun {f _V} hf x => hf.graph x
@@ -292,32 +298,41 @@ def graphSpace (ρ : X → ℝ) : GraphSpace X ℂ Circle (LocalFactorSpace ρ) 
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 @[simp]
-theorem graphSpace_P (ρ : X → ℝ) : (graphSpace ρ).P = IsLocalFactor ρ := rfl
+theorem sectionGraphData_P (ρ : X → ℝ) :
+    (sectionGraphData ρ).P = IsHolomorphicFactorOn ρ := rfl
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 @[simp]
-theorem graphSpace_proj (ρ : X → ℝ) : (graphSpace ρ).proj = proj (ρ := ρ) := rfl
+theorem sectionGraphData_proj (ρ : X → ℝ) :
+    (sectionGraphData ρ).proj = proj (ρ := ρ) := rfl
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 @[simp]
-theorem graphSpace_value (ρ : X → ℝ) : (graphSpace ρ).value = value (ρ := ρ) := rfl
+theorem sectionGraphData_value (ρ : X → ℝ) :
+    (sectionGraphData ρ).value = value (ρ := ρ) := rfl
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 @[simp]
-theorem graphSpace_graph (ρ : X → ℝ) {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f V) :
-    (graphSpace ρ).graph hf = hf.graph := rfl
+theorem sectionGraphData_graph (ρ : X → ℝ) {f : X → ℂ} {V : Set X}
+    (hf : IsHolomorphicFactorOn ρ f V) :
+    (sectionGraphData ρ).graph (f := f) (V := V)
+      (by rw [sectionGraphData_P]; exact hf) = hf.graph := rfl
 
 end LocalFactorSpace
 
+-- The topology on `LocalFactorSpace ρ` is definitionally the graph topology of `sectionGraphData ρ`,
+-- so the generic section-graph lemmas apply; the wrapper lemmas below identify the generic fields
+-- with the named `proj`, `value`, `graph` and `IsHolomorphicFactorOn` through the `sectionGraphData_*`
+-- lemmas rather than by unfolding the bundled data.
 /-- The topology on `LocalFactorSpace ρ` generated by the graphs of all local factors of `ρ`. -/
 instance instTopologicalSpaceLocalFactorSpace (ρ : X → ℝ) :
     TopologicalSpace (LocalFactorSpace ρ) :=
-  (LocalFactorSpace.graphSpace ρ).topology
+  (LocalFactorSpace.sectionGraphData ρ).topology
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The circle acts freely on the values of a local factor of a positive modulus. -/
 private theorem localFactorCover_free (hρ : ∀ x, 0 < ρ x) {f : X → ℂ} {V : Set X}
-    (hf : IsLocalFactor ρ f V) {x : X} (hx : x ∈ V) {g₁ g₂ : Circle}
+    (hf : IsHolomorphicFactorOn ρ f V) {x : X} (hx : x ∈ V) {g₁ g₂ : Circle}
     (h : g₁ • f x = g₂ • f x) : g₁ = g₂ := by
   have hfx : f x ≠ 0 := hf.ne_zero (hρ x) hx
   have h' : (g₁ : ℂ) * f x = (g₂ : ℂ) * f x := by
@@ -329,141 +344,161 @@ namespace LocalFactorSpace
 variable {ρ : X → ℝ}
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- Every point of `LocalFactorSpace ρ` over the domain of a local factor `f`, at a point where the
-modulus is positive, is a unit multiple of the value of `f` there. -/
+/-- Every point of `LocalFactorSpace ρ` over the domain of a local factor `f` is a unit multiple of
+the value of `f` there. -/
 theorem exists_value_eq_smul_of_proj_mem {f : X → ℂ} {V : Set X}
-    (hf : IsLocalFactor ρ f V) {e : LocalFactorSpace ρ} (hρ : 0 < ρ (proj e)) (he : proj e ∈ V) :
-    ∃ c : Circle, value e = c • f (proj e) := by
-  have hfx : f (proj e) ≠ 0 := hf.ne_zero hρ he
-  have hnorm : ‖value e / f (proj e)‖ = 1 := by
-    have hval : ‖value e‖ = ρ (proj e) := norm_value e
-    have hfval : ‖f (proj e)‖ = ρ (proj e) := hf.norm_eq (proj e) he
-    rw [norm_div, hval, hfval, div_self hρ.ne']
-  let g : Circle := ⟨value e / f (proj e), by
-    simpa [Submonoid.unitSphere, mem_sphere_zero_iff_norm] using hnorm⟩
-  refine ⟨g, ?_⟩
-  rw [Circle.smul_def, smul_eq_mul]
-  exact (div_mul_cancel₀ (value e) hfx).symm
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- The same statement with the bundled projections of `graphSpace ρ`, in the form expected by
-the generic graph-space lemmas. -/
-private theorem graphSpace_exists_value_eq_smul_of_proj_mem (hρ : ∀ x, 0 < ρ x) {f : X → ℂ}
-    {V : Set X} (hf : (graphSpace ρ).P f V) (x : V) (e : LocalFactorSpace ρ)
-    (he : (graphSpace ρ).proj e = x.val) :
-    ∃ c : Circle, (graphSpace ρ).value e = c • f x.val := by
-  have hf' : IsLocalFactor ρ f V := hf
-  have he' : proj e = x.val := he
-  obtain ⟨c, hc⟩ :=
-    exists_value_eq_smul_of_proj_mem hf' (by rw [he']; exact hρ x.val)
-      (by rw [he']; exact x.property)
-  exact ⟨c, by simpa [graphSpace_value, he'] using hc⟩
+    (hf : IsHolomorphicFactorOn ρ f V) {x : X} (hx : x ∈ V) {e : LocalFactorSpace ρ}
+    (he : proj e = x) :
+    ∃ c : Circle, value e = c • f x := by
+  by_cases hfx : f x = 0
+  · refine ⟨1, ?_⟩
+    have hxnorm : ρ x = 0 := by
+      rw [← hf.norm_eq x hx, hfx, norm_zero]
+    have hval : value e = 0 := by
+      apply norm_eq_zero.mp
+      rw [norm_value, he, hxnorm]
+    simp [hval, hfx]
+  · have hfx' : f (proj e) ≠ 0 := by rwa [he]
+    have hnorm : ‖value e / f (proj e)‖ = 1 := by
+      have hval : ‖value e‖ = ρ (proj e) := norm_value e
+      have hfval : ‖f (proj e)‖ = ρ (proj e) := hf.norm_eq (proj e) (he ▸ hx)
+      have hpos : 0 < ρ (proj e) := by rw [← hfval]; exact norm_pos_iff.mpr hfx'
+      rw [norm_div, hval, hfval, div_self hpos.ne']
+    let g : Circle := ⟨value e / f (proj e), by
+      simpa [Submonoid.unitSphere, mem_sphere_zero_iff_norm] using hnorm⟩
+    refine ⟨g, ?_⟩
+    rw [Circle.smul_def, smul_eq_mul]
+    change value e = (value e / f (proj e)) * f x
+    rw [← he]
+    exact (div_mul_cancel₀ (value e) hfx').symm
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- A point of the total space lies on the graph of a local factor on `V` exactly when its base
 point lies in `V` and its value is the factor value there. -/
-theorem mem_range_graph_iff {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f V)
+theorem mem_range_graph_iff {f : X → ℂ} {V : Set X} (hf : IsHolomorphicFactorOn ρ f V)
     (e : LocalFactorSpace ρ) :
-    e ∈ Set.range hf.graph ↔ proj e ∈ V ∧ value e = f (proj e) :=
-  (graphSpace ρ).mem_range_graph_iff hf e
+    e ∈ Set.range hf.graph ↔ proj e ∈ V ∧ value e = f (proj e) := by
+  have hfD : (sectionGraphData ρ).P f V := by rwa [sectionGraphData_P]
+  have hgraph : (sectionGraphData ρ).graph hfD = hf.graph := rfl
+  have h := (sectionGraphData ρ).mem_range_graph_iff hfD e
+  rw [hgraph] at h
+  simpa only [sectionGraphData_proj, sectionGraphData_value] using h
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The graph of a local factor is open in `LocalFactorSpace ρ`. -/
-theorem isOpen_range_graph {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f V) :
-    IsOpen (Set.range hf.graph) :=
-  (graphSpace ρ).isOpen_range_graph hf
+theorem isOpen_range_graph {f : X → ℂ} {V : Set X} (hf : IsHolomorphicFactorOn ρ f V) :
+    IsOpen (Set.range hf.graph) := by
+  have hfD : (sectionGraphData ρ).P f V := by rwa [sectionGraphData_P]
+  have hgraph : (sectionGraphData ρ).graph hfD = hf.graph := rfl
+  have h := (sectionGraphData ρ).isOpen_range_graph hfD
+  rw [hgraph] at h
+  exact h
 
 /-- The graph of a local factor of a **positive** modulus is continuous. -/
 theorem continuous_graph {f : X → ℂ} {V : Set X} (hρ : ∀ x ∈ V, 0 < ρ x)
-    (hf : IsLocalFactor ρ f V) : Continuous hf.graph :=
-  (graphSpace ρ).continuous_graph (f := f) hf (by
+    (hf : IsHolomorphicFactorOn ρ f V) : Continuous hf.graph := by
+  have hfD : (sectionGraphData ρ).P f V := by rwa [sectionGraphData_P]
+  have hcont := (sectionGraphData ρ).continuous_graph (f := f) hfD (by
     intro g W x hg hxV hxW hfg
+    rw [sectionGraphData_P] at hg
     exact hf.eventuallyEq_of_eq (hρ x hxV) hg hxV hxW hfg)
+  have hgraph : (sectionGraphData ρ).graph hfD = hf.graph := rfl
+  rw [hgraph] at hcont
+  exact hcont
 
 /-- A map into `LocalFactorSpace ρ` whose projection is continuous at a parameter and whose value
 agrees near it with a local factor at a point where the modulus is positive is continuous there. -/
 theorem continuousAt_of_eventually_value_eq {Y : Type*} [TopologicalSpace Y]
     {Γ : Y → LocalFactorSpace ρ} {t : Y} (hΓ : ContinuousAt (fun s => proj (Γ s)) t)
-    {f : X → ℂ} {V : Set X} (hρ : 0 < ρ (proj (Γ t))) (hf : IsLocalFactor ρ f V)
+    {f : X → ℂ} {V : Set X} (hρ : 0 < ρ (proj (Γ t))) (hf : IsHolomorphicFactorOn ρ f V)
     (ht : proj (Γ t) ∈ V)
     (hval : ∀ᶠ s in 𝓝 t, value (Γ s) = f (proj (Γ s))) :
-    ContinuousAt Γ t :=
-  (graphSpace ρ).continuousAt_of_eventually_value_eq (f := f) hΓ (by
-    intro g W hg hxW hfg
-    exact hf.eventuallyEq_of_eq hρ hg ht hxW hfg) hval
+    ContinuousAt Γ t := by
+  have hΓ' : ContinuousAt (fun s => (sectionGraphData ρ).proj (Γ s)) t := by
+    simpa only [sectionGraphData_proj] using hΓ
+  have hcont : @ContinuousAt Y (LocalFactorSpace ρ) _ (sectionGraphData ρ).topology Γ t :=
+    (sectionGraphData ρ).continuousAt_of_eventually_value_eq (f := f) hΓ' (by
+      intro g W hg hxW hfg
+      rw [sectionGraphData_P] at hg
+      exact hf.eventuallyEq_of_eq hρ hg ht hxW hfg) hval
+  exact hcont
 
-/-- **The value is continuous.** When every point has a neighbourhood carrying a local factor of
-the positive modulus `ρ`, the value of a point of `LocalFactorSpace ρ` depends continuously on
-it. -/
-theorem continuous_value_of_forall_exists_isLocalFactor (hρ : ∀ x, 0 < ρ x)
-    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsLocalFactor ρ f V) :
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- **The value is continuous.** When every point has a neighbourhood carrying a local holomorphic
+factor of `ρ`, the value of a point of `LocalFactorSpace ρ` depends continuously on it. -/
+theorem continuous_value_of_forall_exists_isHolomorphicFactorOn
+    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsHolomorphicFactorOn ρ f V) :
     Continuous (value (ρ := ρ)) :=
-  (graphSpace ρ).continuous_value
-    (by
-      intro f g V W x hf hg hxV hxW hfg
-      exact hf.eventuallyEq_of_eq (hρ x) hg hxV hxW hfg)
-    (by
-      intro f V hf x hx g₁ g₂ h
-      exact localFactorCover_free hρ hf hx h)
+  (sectionGraphData ρ).continuous_value
     (by
       intro f V x hf e he
-      exact graphSpace_exists_value_eq_smul_of_proj_mem hρ hf x e he)
-    hloc
+      rw [sectionGraphData_P] at hf
+      exact exists_value_eq_smul_of_proj_mem hf x.property he)
+    (by simpa only [sectionGraphData_P] using hloc)
 
 /-- **The covering space of local factors.** Let `ρ` be a positive modulus on a Riemann surface
 and suppose every point has a neighbourhood carrying a local holomorphic factor of `ρ`. Then the
 projection `LocalFactorSpace.proj : LocalFactorSpace ρ → X` is a covering map. Over a
 neighbourhood `V` carrying a factor `f`, the sheets are the graphs of the unit multiples of `f`. -/
-theorem isCoveringMap_proj_of_forall_exists_isLocalFactor (hρ : ∀ x, 0 < ρ x)
-    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsLocalFactor ρ f V) :
-    IsCoveringMap (proj (ρ := ρ)) :=
-  (graphSpace ρ).isCoveringMap_proj
+theorem isCoveringMap_proj_of_forall_exists_isHolomorphicFactorOn (hρ : ∀ x, 0 < ρ x)
+    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsHolomorphicFactorOn ρ f V) :
+    IsCoveringMap (proj (ρ := ρ)) := by
+  have hcov := (sectionGraphData ρ).isCoveringMap_proj
     (by
       intro f g V W x hf hg hxV hxW hfg
+      rw [sectionGraphData_P] at hf hg
       exact hf.eventuallyEq_of_eq (hρ x) hg hxV hxW hfg)
     (by
       intro f V hf x hx g₁ g₂ h
+      rw [sectionGraphData_P] at hf
       exact localFactorCover_free hρ hf hx h)
     (by
       intro f V x hf e he
-      exact graphSpace_exists_value_eq_smul_of_proj_mem hρ hf x e he)
-    hloc
+      rw [sectionGraphData_P] at hf
+      exact exists_value_eq_smul_of_proj_mem hf x.property he)
+    (by simpa only [sectionGraphData_P] using hloc)
+  simpa only [sectionGraphData_proj] using hcov
 
 end LocalFactorSpace
 
-namespace IsLocalFactor
+namespace IsHolomorphicFactorOn
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- **Sections give global factors.** A continuous section of `LocalFactorSpace ρ → X` over a
-positive modulus with local factors everywhere is locally the graph of a local factor, hence gives
-a global holomorphic factor of `ρ`. -/
-theorem of_continuous_section (hρ : ∀ x, 0 < ρ x)
-    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsLocalFactor ρ f V)
+modulus with local factors everywhere is locally the graph of a local factor, hence gives a global
+holomorphic factor of `ρ`. -/
+theorem of_continuous_section
+    (hloc : ∀ x : X, ∃ (f : X → ℂ) (V : Set X), x ∈ V ∧ IsHolomorphicFactorOn ρ f V)
     {s : X → LocalFactorSpace ρ} (hs : Continuous s) (hproj : LocalFactorSpace.proj ∘ s = id) :
-    IsLocalFactor ρ (LocalFactorSpace.value ∘ s) univ := by
+    IsHolomorphicFactorOn ρ (LocalFactorSpace.value ∘ s) univ := by
   refine ⟨isOpen_univ, fun x _ => ?_, fun x _ => ?_⟩
   · obtain ⟨f, V, hxV, hf⟩ := hloc x
     have hxproj : LocalFactorSpace.proj (s x) = x := congrFun hproj x
     have hprojV : LocalFactorSpace.proj (s x) ∈ V := by rw [hxproj]; exact hxV
     obtain ⟨c, hc⟩ :=
-      LocalFactorSpace.exists_value_eq_smul_of_proj_mem hf (hρ (LocalFactorSpace.proj (s x))) hprojV
+      LocalFactorSpace.exists_value_eq_smul_of_proj_mem hf hprojV rfl
     have hc' : LocalFactorSpace.value (s x) = (c : ℂ) * f x := by
       have h := hc
       rw [hxproj] at h
       simpa only [Circle.smul_def, smul_eq_mul] using h
-    have hf' : IsLocalFactor ρ (fun y => (c : ℂ) * f y) V :=
+    have hf' : IsHolomorphicFactorOn ρ (fun y => (c : ℂ) * f y) V :=
       hf.const_mul (Circle.norm_coe c)
-    have hmem : s x ∈ Set.range hf'.graph := by
-      rw [LocalFactorSpace.mem_range_graph_iff hf' (s x)]
-      exact ⟨by rw [hxproj]; exact hxV, by simpa [hxproj] using hc'⟩
-    have hopen : IsOpen (Set.range hf'.graph) := LocalFactorSpace.isOpen_range_graph hf'
+    have hf'D : (LocalFactorSpace.sectionGraphData ρ).P (fun y => (c : ℂ) * f y) V := by
+      rwa [LocalFactorSpace.sectionGraphData_P]
+    have hval_t : (LocalFactorSpace.sectionGraphData ρ).value (s x) =
+        (fun y => (c : ℂ) * f y) ((LocalFactorSpace.sectionGraphData ρ).proj (s x)) := by
+      simpa only [LocalFactorSpace.sectionGraphData_proj, LocalFactorSpace.sectionGraphData_value,
+        hxproj] using hc'
+    have hxV' : (LocalFactorSpace.sectionGraphData ρ).proj (s x) ∈ V := by
+      simpa only [LocalFactorSpace.sectionGraphData_proj] using hprojV
+    have hev_range := (LocalFactorSpace.sectionGraphData ρ).eventually_value_eq_of_continuousAt
+      (Γ := s) (t := x) hs.continuousAt hf'D hxV' hval_t
     have hev : (LocalFactorSpace.value ∘ s) =ᶠ[𝓝 x] fun y => (c : ℂ) * f y := by
-      filter_upwards [hs.continuousAt.preimage_mem_nhds (hopen.mem_nhds hmem)] with y hy
-      have hy' : s y ∈ Set.range hf'.graph := by simpa using hy
-      rw [LocalFactorSpace.mem_range_graph_iff hf' (s y)] at hy'
+      filter_upwards [hev_range] with y hy
       have hyproj : LocalFactorSpace.proj (s y) = y := by
         simpa [Function.comp_apply] using congrFun hproj y
-      rw [Function.comp_apply, hy'.2, hyproj]
+      rw [Function.comp_apply, ← LocalFactorSpace.sectionGraphData_value, hy.2,
+        LocalFactorSpace.sectionGraphData_proj, hyproj]
     have hf'_at : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun y => (c : ℂ) * f y) x :=
       (hf'.mdifferentiableOn x hxV).mdifferentiableAt (hf'.isOpen.mem_nhds hxV)
     exact (hf'_at.congr_of_eventuallyEq hev).mdifferentiableWithinAt
@@ -471,7 +506,7 @@ theorem of_continuous_section (hρ : ∀ x, 0 < ρ x)
       simpa [Function.comp_apply] using congrFun hproj x
     rw [Function.comp_apply, LocalFactorSpace.norm_value, hxproj]
 
-end IsLocalFactor
+end IsHolomorphicFactorOn
 
 end TauCeti.RiemannSurface
 

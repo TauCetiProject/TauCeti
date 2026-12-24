@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
 public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-public import TauCeti.Topology.Covering.GraphSpace
+public import TauCeti.Topology.Covering.SectionGraphData
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.WithTopology
@@ -37,8 +37,9 @@ no regularity of `φ` beyond the local primitives, and no finite dimensionality,
 or completeness; for closed `φ` the local primitives come from the Poincaré lemma
 (`TauCeti.PrimitiveSpace.isCoveringMap_proj`). Translating the value is a continuous map of this
 space over `M` (`TauCeti.PrimitiveSpace.translate`).
-The graph-space construction is the additive instance of `TauCeti.GraphSpace`
-(`TauCeti.PrimitiveSpace.graphSpace`), shared with `TauCeti.RiemannSurface.LocalFactorSpace`.
+The graph construction is the additive instance of `TauCeti.SectionGraphData`
+(`TauCeti.PrimitiveSpace.sectionGraphData`), shared with
+`TauCeti.RiemannSurface.LocalFactorSpace`.
 
 This covering space is the integration theory of closed `1`-forms along continuous paths: a lift of
 a path is a primitive of the form along the path, and its monodromy is the integral. It gives the
@@ -110,6 +111,15 @@ theorem isPrimitiveOn_univ_of_mextDeriv_eq (hg : MDifferentiable I 𝓘(ℝ, F) 
 theorem IsPrimitiveOn.mono (hg : IsPrimitiveOn φ g U) (hV : IsOpen V) (hVU : V ⊆ U) :
     IsPrimitiveOn φ g V :=
   ⟨hV, hg.mdifferentiableOn.mono hVU, fun y hy ↦ hg.mextDeriv_eq y (hVU hy)⟩
+
+/-- A primitive can be replaced by a function agreeing with it on its domain. -/
+theorem IsPrimitiveOn.congr (hg : IsPrimitiveOn φ g U) (hgh : Set.EqOn g h U) :
+    IsPrimitiveOn φ h U := by
+  refine ⟨hg.isOpen, hg.mdifferentiableOn.congr fun y hy ↦ (hgh hy).symm, fun y hy ↦ ?_⟩
+  rw [← hg.mextDeriv_eq y hy]
+  refine mextDeriv_ofFunction_eq_of_eventuallyEq_add_const (I := I) (c := 0) ?_
+  filter_upwards [hg.isOpen.mem_nhds hy] with z hz
+  rw [hgh hz, add_zero]
 
 theorem IsPrimitiveOn.add_const (hg : IsPrimitiveOn φ g U) (c : F) :
     IsPrimitiveOn φ (fun y ↦ g y + c) U := by
@@ -374,29 +384,6 @@ variable (φ) in
 /-- The graph of a function, as a map into `PrimitiveSpace φ`. -/
 def graph (g : M → F) (y : M) : PrimitiveSpace φ := ((y, g y) : M × F)
 
-/-- The graph-space data of local primitives: the additive group `F` acts on values by
-translation and preserves primitives. -/
-def graphSpace (φ : RoughForm I M F 1) :
-    GraphSpace M F (Multiplicative F) (PrimitiveSpace φ) where
-  P := IsPrimitiveOn φ
-  isOpen := fun hg => hg.isOpen
-  mono := fun hg hW hWV => hg.mono hW hWV
-  continuousOn := fun hg => hg.mdifferentiableOn.continuousOn
-  smul := fun {f _V} hg g => by
-    have h := hg.add_const (Multiplicative.toAdd g)
-    convert h using 1
-    ext x
-    rw [← toAdd_vadd, vadd_eq_add, add_comm]
-  proj := proj φ
-  value := value φ
-  graph := fun {f _V} _hf x => graph φ f x.val
-  proj_graph := fun _ _ => rfl
-  value_graph := fun _ _ => rfl
-  ext := fun hp hv => Prod.ext hp hv
-
-instance : TopologicalSpace (PrimitiveSpace φ) :=
-  (graphSpace φ).topology
-
 private theorem primitiveCover_rigid [IsManifold I 1 M] {f g : M → F} {V W : Set M} {x : M}
     (hf : IsPrimitiveOn φ f V) (hg : IsPrimitiveOn φ g W) (hxV : x ∈ V) (hxW : x ∈ W)
     (hfg : f x = g x) : f =ᶠ[𝓝 x] g := by
@@ -430,30 +417,70 @@ theorem ext {e e' : PrimitiveSpace φ} (hp : proj φ e = proj φ e') (hv : value
 value. -/
 theorem eq_graph (e : PrimitiveSpace φ) : e = graph φ (fun _ ↦ value φ e) (proj φ e) := (rfl)
 
-private theorem graphSpace_graph {g : M → F} {U : Set M} (hg : IsPrimitiveOn φ g U) :
-    (graphSpace φ).graph hg = U.domRestrict (graph φ g) := rfl
+-- `@[expose]` is required by Lean's module system to export the `rfl` characterization lemmas
+-- below: a public theorem proved by `rfl` may unfold a definition only when that definition is
+-- exposed. Downstream code should use those lemmas rather than unfold `sectionGraphData`.
+/-- The section-graph data of local primitives: the additive group `F` acts on values by
+translation and preserves primitives. -/
+@[expose]
+def sectionGraphData (φ : RoughForm I M F 1) :
+    SectionGraphData M F (Multiplicative F) (PrimitiveSpace φ) where
+  P := IsPrimitiveOn φ
+  isOpen := fun hg => hg.isOpen
+  mono := fun hg hW hWV => hg.mono hW hWV
+  continuousOn := fun hg => hg.mdifferentiableOn.continuousOn
+  smul := fun {f _V} hg g => by
+    have h := hg.add_const (Multiplicative.toAdd g)
+    convert h using 1
+    ext x
+    rw [← toAdd_vadd, vadd_eq_add, add_comm]
+  congr := fun hg hgh => hg.congr hgh
+  proj := proj φ
+  value := value φ
+  graph := fun {f _V} _hf x => graph φ f x.val
+  proj_graph := fun {f _V} _hf x => PrimitiveSpace.proj_graph (g := f) x.val
+  value_graph := fun {f _V} _hf x => PrimitiveSpace.value_graph (g := f) x.val
+  ext := fun hp hv => PrimitiveSpace.ext hp hv
 
-private theorem graphSpace_proj (φ : RoughForm I M F 1) : (graphSpace φ).proj = proj φ := rfl
+instance : TopologicalSpace (PrimitiveSpace φ) :=
+  (sectionGraphData φ).topology
 
-private theorem graphSpace_value (φ : RoughForm I M F 1) : (graphSpace φ).value = value φ := rfl
+@[simp]
+theorem sectionGraphData_P (φ : RoughForm I M F 1) :
+    (sectionGraphData φ).P = IsPrimitiveOn φ := rfl
+
+@[simp]
+theorem sectionGraphData_graph {g : M → F} {U : Set M} (hg : (sectionGraphData φ).P g U) :
+    (sectionGraphData φ).graph hg = U.domRestrict (graph φ g) := rfl
+
+@[simp]
+theorem sectionGraphData_proj (φ : RoughForm I M F 1) :
+    (sectionGraphData φ).proj = proj φ := rfl
+
+@[simp]
+theorem sectionGraphData_value (φ : RoughForm I M F 1) :
+    (sectionGraphData φ).value = value φ := rfl
 
 /-- The image of a subset `U` of the domain of a primitive under its graph is the range of the
 graph of the primitive on `U`. -/
-private theorem image_graph_eq_range (hg : IsPrimitiveOn φ g U) :
-    graph φ g '' U = Set.range ((graphSpace φ).graph hg) := by
-  rw [Set.image_eq_range]
+private theorem image_graph_eq_range (hg : (sectionGraphData φ).P g U) :
+    graph φ g '' U = Set.range ((sectionGraphData φ).graph hg) := by
+  rw [Set.image_eq_range, sectionGraphData_graph]
   rfl
 
 theorem isOpen_image_graph (hg : IsPrimitiveOn φ g U) : IsOpen (graph φ g '' U) := by
   rw [image_graph_eq_range hg]
-  exact (graphSpace φ).isOpen_range_graph hg
+  exact (sectionGraphData φ).isOpen_range_graph (f := g) (V := U) hg
 
 /-- The graph of a primitive on an open set is continuous there. -/
 theorem continuousOn_graph [IsManifold I 1 M] (hg : IsPrimitiveOn φ g U) :
     ContinuousOn (graph φ g) U := by
-  rw [continuousOn_iff_continuous_domRestrict, ← graphSpace_graph hg]
-  exact (graphSpace φ).continuous_graph (f := g) hg (by
+  have hgD : (sectionGraphData φ).P g U := by rwa [sectionGraphData_P]
+  have hgraph := sectionGraphData_graph hgD
+  rw [continuousOn_iff_continuous_domRestrict, ← hgraph]
+  exact (sectionGraphData φ).continuous_graph (f := g) hgD (by
     intro h W x hW hxU hxW hfg
+    rw [sectionGraphData_P] at hW
     exact primitiveCover_rigid hg hW hxU hxW hfg)
 
 /-- A map into `PrimitiveSpace φ` which, near a parameter `t`, runs along the graph of a primitive
@@ -462,9 +489,15 @@ theorem continuousAt_of_eventually_value_eq [IsManifold I 1 M] {X : Type*} [Topo
     {Γ : X → PrimitiveSpace φ} {t : X} (hΓ : ContinuousAt (fun s ↦ proj φ (Γ s)) t)
     (hg : IsPrimitiveOn φ g U) (ht : proj φ (Γ t) ∈ U)
     (hval : ∀ᶠ s in 𝓝 t, value φ (Γ s) = g (proj φ (Γ s))) : ContinuousAt Γ t := by
-  refine (graphSpace φ).continuousAt_of_eventually_value_eq (f := g) hΓ ?_ hval
-  intro h W hW hxW hfg
-  exact primitiveCover_rigid hg hW ht hxW hfg
+  have hΓ' : ContinuousAt (fun s ↦ (sectionGraphData φ).proj (Γ s)) t := by
+    simpa only [sectionGraphData_proj] using hΓ
+  have hval' : ∀ᶠ s in 𝓝 t, (sectionGraphData φ).value (Γ s) =
+      g ((sectionGraphData φ).proj (Γ s)) := by
+    simpa only [sectionGraphData_proj, sectionGraphData_value] using hval
+  exact (sectionGraphData φ).continuousAt_of_eventually_value_eq (f := g) hΓ' (by
+    intro h W hW hxW hfg
+    rw [sectionGraphData_P] at hW
+    exact primitiveCover_rigid hg hW ht hxW hfg) hval'
 
 variable (φ) in
 /-- Translation of the value by `c`, as a map of `PrimitiveSpace φ` over `M`. -/
@@ -483,14 +516,18 @@ theorem value_translate (c : F) (e : PrimitiveSpace φ) :
 /-- Translation of the value is continuous: it carries the graph of a primitive `g` to the graph
 of the primitive `g + c`. -/
 theorem continuous_translate (c : F) : Continuous (translate φ c) := by
-  refine (graphSpace φ).continuous_of_preimage_range_graph ?_
+  refine (sectionGraphData φ).continuous_of_isOpen_preimage_range_graph ?_
   rintro g U hg
-  have hg' : IsPrimitiveOn φ g U := hg
-  have hpre : translate φ c ⁻¹' Set.range ((graphSpace φ).graph hg') =
-      Set.range ((graphSpace φ).graph (hg'.add_const (-c))) := by
+  have hgD : (sectionGraphData φ).P g U := hg
+  rw [sectionGraphData_P] at hg
+  have hgD' : (sectionGraphData φ).P (fun y ↦ g y + -c) U := by
+    rw [sectionGraphData_P]
+    exact hg.add_const (-c)
+  have hpre : translate φ c ⁻¹' Set.range ((sectionGraphData φ).graph hgD) =
+      Set.range ((sectionGraphData φ).graph (f := fun y ↦ g y + -c) (V := U) hgD') := by
     ext e
-    rw [mem_preimage, (graphSpace φ).mem_range_graph_iff hg',
-      (graphSpace φ).mem_range_graph_iff (hg'.add_const (-c)), graphSpace_proj, graphSpace_value,
+    rw [mem_preimage, (sectionGraphData φ).mem_range_graph_iff hgD,
+      (sectionGraphData φ).mem_range_graph_iff hgD', sectionGraphData_proj, sectionGraphData_value,
       proj_translate, value_translate]
     constructor
     · rintro ⟨hU, hv⟩
@@ -498,7 +535,7 @@ theorem continuous_translate (c : F) : Continuous (translate φ c) := by
     · rintro ⟨hU, hv⟩
       exact ⟨hU, eq_add_neg_iff_add_eq.mp hv⟩
   rw [hpre]
-  exact (graphSpace φ).isOpen_range_graph (hg'.add_const (-c))
+  exact (sectionGraphData φ).isOpen_range_graph hgD'
 
 /-- **Continuous maps run along local primitives.** Near a parameter `t`, a map `Γ` into
 `PrimitiveSpace φ` continuous at `t` runs along the graph of a translate of any primitive `g` of
@@ -508,12 +545,20 @@ theorem eventually_value_eq_add_const {X : Type*} [TopologicalSpace X] {Γ : X �
     {t : X} (hΓ : ContinuousAt Γ t) (hg : IsPrimitiveOn φ g U) (ht : proj φ (Γ t) ∈ U) :
     ∀ᶠ s in 𝓝 t, proj φ (Γ s) ∈ U ∧
       value φ (Γ s) = g (proj φ (Γ s)) + (value φ (Γ t) - g (proj φ (Γ t))) := by
-  have hmem : Γ t ∈ graph φ (fun y ↦ g y + (value φ (Γ t) - g (proj φ (Γ t)))) '' U :=
-    ⟨_, ht, ext rfl (by simp)⟩
-  filter_upwards [hΓ.preimage_mem_nhds ((isOpen_image_graph (hg.add_const _)).mem_nhds hmem)]
-    with s ⟨y, hy, hys⟩
-  rw [← hys]
-  exact ⟨hy, rfl⟩
+  let c : F := value φ (Γ t) - g (proj φ (Γ t))
+  have hgD : (sectionGraphData φ).P (fun y ↦ g y + c) U := by
+    rw [sectionGraphData_P]
+    exact hg.add_const c
+  have hproj_t : (sectionGraphData φ).proj (Γ t) ∈ U := by
+    simpa only [sectionGraphData_proj] using ht
+  have hval_t : (sectionGraphData φ).value (Γ t) =
+      (fun y ↦ g y + c) ((sectionGraphData φ).proj (Γ t)) := by
+    simp only [sectionGraphData_proj, sectionGraphData_value, c]
+    abel
+  have henv := (sectionGraphData φ).eventually_value_eq_of_continuousAt (Γ := Γ) (t := t)
+    hΓ hgD hproj_t hval_t
+  filter_upwards [henv] with s hs
+  simpa only [sectionGraphData_proj, sectionGraphData_value, c] using hs
 
 /-- **Lifts change value as local primitives do.** If a continuous map `Γ` into
 `PrimitiveSpace φ` sends a preconnected set `s` into the domain `U` of a primitive `g` of `φ`, then
@@ -539,22 +584,31 @@ covering map when every point lies in an open set carrying a primitive of `φ`. 
 carrying a primitive `g`, the sheets are the graphs of the translates `g + c`. -/
 theorem isCoveringMap_proj_of_forall_exists_isPrimitiveOn [IsManifold I 1 M]
     (hφ : ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U) : IsCoveringMap (proj φ) :=
-  (graphSpace φ).isCoveringMap_proj
-    (fun hf hg hxV hxW hfg => primitiveCover_rigid hf hg hxV hxW hfg)
-    (by intro f V hf x hx g₁ g₂ h; exact primitiveCover_free hf hx h)
-    (by intro f V x hf e he; exact primitiveCover_trans hf x e he)
-    hφ
+  (sectionGraphData φ).isCoveringMap_proj
+    (fun hf hg hxV hxW hfg => by
+      rw [sectionGraphData_P] at hf hg
+      exact primitiveCover_rigid hf hg hxV hxW hfg)
+    (by
+      intro f V hf x hx g₁ g₂ h
+      rw [sectionGraphData_P] at hf
+      exact primitiveCover_free hf hx h)
+    (by
+      intro f V x hf e he
+      rw [sectionGraphData_P] at hf
+      exact primitiveCover_trans hf x e he)
+    (by simpa only [sectionGraphData_P] using hφ)
 
 /-- **The value is continuous.** When `φ` has a primitive near every point, the value of an element
 of `PrimitiveSpace φ` depends continuously on it: on the graph of a primitive `g`, an open set, the
 value is `g` of the point. -/
-theorem continuous_value_of_forall_exists_isPrimitiveOn [IsManifold I 1 M]
+theorem continuous_value_of_forall_exists_isPrimitiveOn
     (hφ : ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U) : Continuous (value φ) :=
-  (graphSpace φ).continuous_value
-    (fun hf hg hxV hxW hfg => primitiveCover_rigid hf hg hxV hxW hfg)
-    (by intro f V hf x hx g₁ g₂ h; exact primitiveCover_free hf hx h)
-    (by intro f V x hf e he; exact primitiveCover_trans hf x e he)
-    hφ
+  (sectionGraphData φ).continuous_value
+    (by
+      intro f V x hf e he
+      rw [sectionGraphData_P] at hf
+      exact primitiveCover_trans hf x e he)
+    (by simpa only [sectionGraphData_P] using hφ)
 
 /-- When `M` is Hausdorff and `φ` has a primitive near every point, `PrimitiveSpace φ` is
 Hausdorff. -/
