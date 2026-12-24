@@ -12,6 +12,7 @@ public import Mathlib.Geometry.Convex.Cone.Pointed
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Algebra.AsymptoticCone
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.Analysis.Normed.Affine.AsymptoticCone
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Convex.PathConnected
@@ -41,6 +42,9 @@ the empty set is the whole space by its universal definition.
 * `Set.isClosed_recessionCone`: closed sets have closed recession cones.
 * `Convex.recessionCone_eq_asymptoticCone`: agreement with asymptotic directions for
   nonempty closed convex sets.
+* `Convex.salient_recessionCone_iff`: the recession cone of a nonempty closed convex set is salient
+  exactly when the set contains no line.
+* `Bornology.IsBounded.recessionCone_eq_bot`: a nonempty bounded set has zero recession cone.
 * `Convex.isOpen_inter_convexHull_frontier`: the part of an open convex set lying in the convex
   hull of its frontier is open.
 * `AffineMap.eventually_mem_atBot_iff`: the backward-ray eventual-membership criterion.
@@ -227,6 +231,26 @@ theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
     simpa [vadd_eq_add, add_comm] using
       hconvex.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone hclosed ht hv hp
 
+/-- The recession cone of a nonempty closed convex set is salient if and only if the set contains no
+line. -/
+theorem _root_.Convex.salient_recessionCone_iff {P : Set V} (hconvex : Convex ℝ P)
+    (hclosed : IsClosed P) (hne : P.Nonempty) :
+    (recessionCone ℝ P : ConvexCone ℝ V).Salient ↔
+      ∀ x v : V, (∀ t : ℝ, x + t • v ∈ P) → v = 0 := by
+  constructor
+  · intro h x v hv
+    have hmem (w : V) (hw : ∀ t : ℝ, 0 ≤ t → x + t • w ∈ P) : w ∈ recessionCone ℝ P := by
+      rw [← SetLike.mem_coe, hconvex.recessionCone_eq_asymptoticCone hclosed hne]
+      exact TauCeti.mem_asymptoticCone_of_forall_add_smul_mem hw
+    by_contra hv0
+    exact h v (hmem v fun t _ ↦ hv t) hv0 (hmem (-v) fun t _ ↦ by simpa using hv (-t))
+  · intro h v hv hv0 hnv
+    obtain ⟨x, hx⟩ := hne
+    refine hv0 (h x v fun t ↦ ?_)
+    rcases le_total 0 t with ht | ht
+    · exact mem_recessionCone.1 hv x hx t ht
+    · simpa using mem_recessionCone.1 hnv x hx (-t) (neg_nonneg.2 ht)
+
 /-- **The part of an open convex set in the convex hull of its frontier is open**: if `s` is an open
 convex set in a real topological vector space, then `s ∩ convexHull ℝ (frontier s)` is open. -/
 theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex ℝ s)
@@ -275,6 +299,15 @@ theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex 
   exact (hso.frontier_eq ▸ hξ i).2 (by convert h using 1; module)
 
 end Asymptotic
+
+/-- The recession cone of a nonempty bounded set is zero. -/
+theorem _root_.Bornology.IsBounded.recessionCone_eq_bot {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {P : Set V} (hb : Bornology.IsBounded P) (hne : P.Nonempty) :
+    recessionCone ℝ P = ⊥ := by
+  obtain ⟨x, hx⟩ := hne
+  refine (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
+  exact asymptoticCone_subset_singleton_of_bounded hb
+    (TauCeti.mem_asymptoticCone_of_forall_add_smul_mem (mem_recessionCone.1 hv x hx))
 
 end Set
 
