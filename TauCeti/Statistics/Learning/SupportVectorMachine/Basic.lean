@@ -45,6 +45,13 @@ over `h : H`. Its dual objective is
   conditions; for every maximizer, `svm H λ S = h_α` and the least value of the objective is
   `2λ` times the largest dual value.
 * `TauCeti.isMinOn_svmObjective_iff`: for `λ > 0`, `svm H λ S` is the unique minimizer.
+* `TauCeti.svm_eq_kernelExpansion_of_margin`: for `λ > 0`, a box point satisfying the
+  complementary slackness conditions certifies `svm H λ S = h_α` and the least objective value.
+* `TauCeti.isMaxOn_kernelDual_iff_eq_of_margin_lt_one`: for `λ > 0`, if every margin of the
+  machine is less than `1`, the upper corner of the box is the only dual maximizer.
+* `TauCeti.svm_of_isEmpty`: for the empty sample and `λ > 0` the machine is `0`.
+* `TauCeti.svm_const`: on a nonempty sample of copies of one labelled point, the machine is that
+  of the single point.
 
 The proof is self-contained: the identity above gives weak duality and identifies `h_α` as the
 unique minimizer at a dual point satisfying the complementary slackness conditions, and the
@@ -98,6 +105,36 @@ noncomputable def svm (lam : ℝ) (S : ι → X × Bool) : H :=
 theorem svm_def (lam : ℝ) (S : ι → X × Bool) :
     svm H lam S = Classical.epsilon fun h : H ↦ IsMinOn (svmObjective H lam S) univ h :=
   (rfl)
+
+/-- For the empty sample the objective is `λ ‖h‖²`. -/
+theorem svmObjective_of_isEmpty [IsEmpty ι] (lam : ℝ) (S : ι → X × Bool) (h : H) :
+    svmObjective H lam S h = lam * ‖h‖ ^ 2 := by
+  simp [svmObjective_def]
+
+/-- For the empty sample and `λ > 0` the machine is `0`. -/
+theorem svm_of_isEmpty [IsEmpty ι] {lam : ℝ} (hlam : 0 < lam) (S : ι → X × Bool) :
+    svm H lam S = 0 := by
+  have h0 : IsMinOn (svmObjective H lam S) univ 0 := isMinOn_univ_iff.2 fun h ↦ by
+    rw [svmObjective_of_isEmpty, svmObjective_of_isEmpty, norm_zero, zero_pow two_ne_zero,
+      mul_zero]
+    positivity
+  have h := isMinOn_univ_iff.1
+    (svm_def (H := H) lam S ▸ Classical.epsilon_spec ⟨0, h0⟩ : IsMinOn _ univ (svm H lam S)) 0
+  rw [svmObjective_of_isEmpty, svmObjective_of_isEmpty, norm_zero] at h
+  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (by nlinarith [sq_nonneg ‖svm H lam S‖]))
+
+/-- On a nonempty sample of copies of one labelled point `p`, the objective is the objective on
+the single point `p`. -/
+theorem svmObjective_const [Nonempty ι] (lam : ℝ) (p : X × Bool) :
+    svmObjective H lam (fun _ : ι ↦ p) = svmObjective H lam fun _ : Fin 1 ↦ p := by
+  ext h
+  simp [svmObjective_def, Fintype.card_ne_zero]
+
+/-- On a nonempty sample of copies of one labelled point `p`, the machine is the machine of the
+single point `p`. -/
+theorem svm_const [Nonempty ι] (lam : ℝ) (p : X × Bool) :
+    svm H lam (fun _ : ι ↦ p) = svm H lam fun _ : Fin 1 ↦ p := by
+  rw [svm_def, svm_def, svmObjective_const]
 
 end Objective
 
@@ -423,5 +460,43 @@ theorem isMaxOn_kernelDual_iff (lam : ℝ) (hlam : 0 < lam) (S : ι → X × Boo
       · exact (h3 hpos hlt).ge
   · have hsvm := svm_eq_kernelExpansion hlam S hα hmax
     exact ⟨hsvm, by rw [hsvm, svmObjective_kernelExpansion hlam S hα hmax]⟩
+
+/-- **A certificate for the machine.** For `λ > 0`, a point `α` of the box `[0, C]ⁿ`,
+`C = (2λn)⁻¹`, satisfying the complementary slackness conditions (`mᵢ ≤ 1` where `αᵢ > 0` and
+`mᵢ ≥ 1` where `αᵢ < C`, for the margins `mᵢ = yᵢ h_α(xᵢ)`) gives the machine as its kernel
+expansion `h_α`, with least objective value `2λ` times the dual value at `α`. -/
+theorem svm_eq_kernelExpansion_of_margin (hlam : 0 < lam) (S : ι → X × Bool) {α : ι → ℝ}
+    (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹)
+    (hs : ∀ i, (0 < α i → labelSign (S i).2 * kernelExpansion H S α (S i).1 ≤ 1) ∧
+      (α i < (2 * lam * Fintype.card ι)⁻¹ →
+        1 ≤ labelSign (S i).2 * kernelExpansion H S α (S i).1)) :
+    svm H lam S = kernelExpansion H S α ∧
+      svmObjective H lam S (svm H lam S) = 2 * lam * kernelDual H S α := by
+  have h := ((isMaxOn_kernelDual_iff lam hlam S).2 α hα).2
+    ((isMaxOn_kernelDual_iff_of_mem_Icc S hα).2 hs)
+  rwa [← kernelExpansion_def] at h
+
+/-- For `λ > 0`, if every sample point has margin less than `1` under the machine, the upper
+corner `(C, …, C)` of the box `[0, C]ⁿ`, `C = (2λn)⁻¹`, is the only maximizer of the dual on the
+box. -/
+theorem isMaxOn_kernelDual_iff_eq_of_margin_lt_one (hlam : 0 < lam) (S : ι → X × Bool)
+    (hm : ∀ i, labelSign (S i).2 * svm H lam S (S i).1 < 1) {α : ι → ℝ}
+    (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) :
+    IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) α ↔
+      α = fun _ ↦ (2 * lam * Fintype.card ι)⁻¹ := by
+  have key {β : ι → ℝ} (hβ : β ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹)
+      (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) β) :
+      β = fun _ ↦ (2 * lam * Fintype.card ι)⁻¹ := by
+    have hsvm := svm_eq_kernelExpansion hlam S hβ hmax
+    have hs := (isMaxOn_kernelDual_iff_of_mem_Icc S hβ).1 hmax
+    refine funext fun i ↦ (hβ.2 i).antisymm (not_lt.1 fun h ↦ ?_)
+    have := (hs i).2 h
+    rw [← hsvm] at this
+    linarith [hm i]
+  refine ⟨key hα, ?_⟩
+  rintro rfl
+  obtain ⟨β, hβ, hmax⟩ := exists_isMaxOn_kernelDual (H := H)
+    (C := (2 * lam * Fintype.card ι)⁻¹) (by positivity) S
+  exact key hβ hmax ▸ hmax
 
 end TauCeti

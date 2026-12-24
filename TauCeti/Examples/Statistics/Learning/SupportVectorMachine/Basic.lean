@@ -5,37 +5,41 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Analysis.InnerProductSpace.Reproducing
-public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
+public import TauCeti.Analysis.PositiveDefinite.Kernel.Linear
 public import TauCeti.Statistics.Learning.SupportVectorMachine.Basic
 
 /-!
 # Examples: the kernel support vector machine and its box-constrained dual
 
 Small samples on which the kernel support vector machine `TauCeti.svm` and the maximizers of its
-dual `TauCeti.kernelDual` on the box `[0, C]ⁿ` can be computed by hand. Each computation goes
-through the complementary slackness conditions `TauCeti.isMaxOn_kernelDual_iff_of_mem_Icc` and
-the box-constrained dual `TauCeti.isMaxOn_kernelDual_iff`.
+dual `TauCeti.kernelDual` on the box `[0, C]ⁿ` can be computed by hand. Throughout, `n` is the
+sample size, `y = labelSign b = ±1` is the sign of a label `b`, and the machine is compared with
+its dual on the box with `C = (2λn)⁻¹`. The machine computations at `λ > 0` on nonempty samples
+go through the complementary slackness conditions `TauCeti.isMaxOn_kernelDual_iff_of_mem_Icc` and
+the box-constrained dual `TauCeti.isMaxOn_kernelDual_iff`; the `λ = 0` checks are direct. The
+empty-sample check is `TauCeti.svmObjective_of_isEmpty` and `TauCeti.svm_of_isEmpty` (for
+`λ > 0` the machine is `0`).
 
-* For the empty sample the objective is `λ ‖h‖²`, and the machine is `0` for `λ > 0`.
-* For one point `x` with `K(x, x) = 1` and label `y`, the objective at `c y K(·, x)` is
-  `max(0, 1 - c) + λ c²`, and the machine is `min(1, (2λ)⁻¹) y K(·, x)` for `λ > 0`. At `λ = 1/8`
-  it is `K(·, x)`, of objective value `1/8`; at `λ = 1` it is `K(·, x)/2`, of value `3/4`. At
-  `λ = 0` every `c K(·, x)` with `c ≥ 1` minimizes the objective, so the minimizer is not unique.
+* For one point `x` with `K(x, x) = 1` and label `b`, the objective at `c y K(·, x)` is
+  `max(0, 1 - c) + λ c²`, and for `λ > 0` the machine is `min(1, (2λ)⁻¹) y K(·, x)`. For the
+  label `true` (`y = 1`): at `λ = 1/8` the machine is `K(·, x)`, of objective value `1/8`; at
+  `λ = 1` it is `K(·, x)/2`, of value `3/4`; at `λ = 0` every `c K(·, x)` with `c ≥ 1` minimizes
+  the objective, so the minimizer is not unique.
 * If the kernel vanishes on the diagonal at every sample point, every kernel expansion is `0`, the
-  only maximizer of the dual on a box is the upper corner `(C, …, C)`, the machine is `0`, the
-  largest dual value is `(2λ)⁻¹` and the least value of the objective is `1`.
-* For two copies of one point `x` with `K(x, x) = 1` and `λ = 1/4` (so `C = 1`), a box point
-  maximizes the dual exactly when `α₀ + α₁ = 1`, while the machine is the single function
-  `y K(·, x)`: the dual maximizers are not unique, only the machine is.
-* If every sample point has margin less than `1` under the machine, the upper corner is the only
-  maximizer of the dual on the box (`isMaxOn_kernelDual_iff_eq_of_margin_lt_one`).
-* With the linear kernel `⟪x, y⟫` on `ℝ²` (`LinearKernelSpace`), the points `(1, 0)` and
+  only maximizer of the dual on any box `[0, C]ⁿ` is its upper corner `(C, …, C)`, and for
+  `λ > 0` the machine is `0`. If moreover `n > 0` and `λ > 0`, the dual value at the upper corner
+  of the box with `C = (2λn)⁻¹` is `(2λ)⁻¹` and the least value of the objective is `1`.
+* For two copies of one point `x` with `K(x, x) = 1` and label `b`, and `λ = 1/4` (so `C = 1`),
+  a box point maximizes the dual exactly when `α₀ + α₁ = 1`, while the machine is the single
+  function `y K(·, x)` (by `TauCeti.svm_const`, the machine of the single point): the dual
+  maximizers are not unique, only the machine is.
+* With the linear kernel `⟪x, y⟫` on `ℝ²` (`TauCeti.LinearKernelSpace`), the points `(1, 0)` and
   `(0, 1)` labelled `true`, `(-1, 0)` and `(1/2, 1/2)` labelled `false`, and `λ = 1/4` (so
   `C = 1/2`), the only dual maximizer is `(1/2, 1/2, 1/2, 1/2)`, the machine is
   `⟪(3/4, 1/4), ·⟫`, the largest dual value is `27/16` and the least value of the objective is
-  `27/32 = 2λ · 27/16`.
+  `27/32 = 2λ · 27/16`. Uniqueness of the maximizer comes from
+  `TauCeti.isMaxOn_kernelDual_iff_eq_of_margin_lt_one`, since every margin is less than `1`.
 
 ## References
 
@@ -52,41 +56,7 @@ open Set
 namespace TauCeti.Examples.SupportVectorMachine
 
 variable {X H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Fintype ι]
-
-/-! ### The empty sample -/
-
-section Empty
-
-variable [RKHS ℝ H X ℝ] [IsEmpty ι]
-
-/-- For the empty sample the objective is `λ ‖h‖²`. -/
-theorem svmObjective_of_isEmpty (lam : ℝ) (S : ι → X × Bool) (h : H) :
-    svmObjective H lam S h = lam * ‖h‖ ^ 2 := by
-  simp [svmObjective_def]
-
-/-- For the empty sample and `λ > 0` the machine is `0`. -/
-theorem svm_of_isEmpty [CompleteSpace H] {lam : ℝ} (hlam : 0 < lam) (S : ι → X × Bool) :
-    svm H lam S = 0 := by
-  refine ((isMinOn_svmObjective_iff hlam S).1 (isMinOn_univ_iff.2 fun h ↦ ?_)).symm
-  rw [svmObjective_of_isEmpty, svmObjective_of_isEmpty, norm_zero]
-  nlinarith [sq_nonneg ‖h‖]
-
-end Empty
-
-variable [CompleteSpace H] [RKHS ℝ H X ℝ]
-
-/-- A dual point satisfying complementary slackness on the box `[0, (2λn)⁻¹]ⁿ` gives the
-machine as its kernel expansion, with least objective value `2λ` times its dual value. -/
-private theorem svm_eq_kernelExpansion_of_margin {lam : ℝ} (hlam : 0 < lam)
-    (S : ι → X × Bool) {α : ι → ℝ} (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹)
-    (hs : ∀ i, (0 < α i → labelSign (S i).2 * kernelExpansion H S α (S i).1 ≤ 1) ∧
-      (α i < (2 * lam * Fintype.card ι)⁻¹ →
-        1 ≤ labelSign (S i).2 * kernelExpansion H S α (S i).1)) :
-    svm H lam S = kernelExpansion H S α ∧
-      svmObjective H lam S (svm H lam S) = 2 * lam * kernelDual H S α := by
-  have h := ((isMaxOn_kernelDual_iff lam hlam S).2 α hα).2
-    ((isMaxOn_kernelDual_iff_of_mem_Icc S hα).2 hs)
-  rwa [← kernelExpansion_def] at h
+  [CompleteSpace H] [RKHS ℝ H X ℝ]
 
 /-! ### One sample point -/
 
@@ -94,8 +64,8 @@ section Single
 
 variable {x : X}
 
-/-- For one point `x` with `K(x, x) = 1` and label `y`, the objective at `c y K(·, x)` is
-`max(0, 1 - c) + λ c²`. -/
+/-- For one point `x` with `K(x, x) = 1` and label `b` (of sign `y`), the objective at
+`c y K(·, x)` is `max(0, 1 - c) + λ c²`. -/
 theorem svmObjective_single_smul_kerFun (hx : RKHS.kernel H x x 1 = 1) (lam c : ℝ) (b : Bool) :
     svmObjective H lam (fun _ : Fin 1 ↦ (x, b)) ((c * labelSign b) • RKHS.kerFun H x 1) =
       max 0 (1 - c) + lam * c ^ 2 := by
@@ -109,7 +79,7 @@ theorem svmObjective_single_smul_kerFun (hx : RKHS.kernel H x x 1 = 1) (lam c : 
   · linear_combination -c * hb
   · linear_combination c ^ 2 * hb
 
-/-- For one point `x` with `K(x, x) = 1` and label `y`, and `λ > 0`, the machine is
+/-- For one point `x` with `K(x, x) = 1` and label `b` (of sign `y`), and `λ > 0`, the machine is
 `min(1, (2λ)⁻¹) y K(·, x)`. -/
 theorem svm_single (hx : RKHS.kernel H x x 1 = 1) {lam : ℝ} (hlam : 0 < lam) (b : Bool) :
     svm H lam (fun _ : Fin 1 ↦ (x, b)) =
@@ -170,10 +140,9 @@ theorem isMinOn_svmObjective_zero_single (hx : RKHS.kernel H x x 1 = 1) {c : ℝ
 a unique minimizer. -/
 theorem not_existsUnique_isMinOn_svmObjective_zero_single (hx : RKHS.kernel H x x 1 = 1) :
     ¬∃! h : H, IsMinOn (svmObjective H 0 fun _ : Fin 1 ↦ (x, true)) univ h := by
-  rintro ⟨h, -, huniq⟩
-  have e := congrArg (fun f : H ↦ f x)
-    ((huniq _ (isMinOn_svmObjective_zero_single hx le_rfl)).trans
-      (huniq _ (isMinOn_svmObjective_zero_single hx one_le_two)).symm)
+  intro hu
+  have e := congrArg (fun f : H ↦ f x) (hu.unique (isMinOn_svmObjective_zero_single hx le_rfl)
+    (isMinOn_svmObjective_zero_single hx one_le_two))
   simp only [RKHS.coe_smul, Pi.smul_apply, RKHS.kerFun_apply, hx, smul_eq_mul] at e
   norm_num at e
 
@@ -207,7 +176,8 @@ theorem isMaxOn_kernelDual_iff_of_kernel_eq_zero
   · rintro rfl i
     exact ⟨fun _ ↦ zero_le_one, fun h ↦ (lt_irrefl _ h).elim⟩
 
-/-- If the kernel vanishes on the diagonal at every sample point, the machine is `0`. -/
+/-- If the kernel vanishes on the diagonal at every sample point and `λ > 0`, the machine is
+`0`. -/
 theorem svm_eq_zero_of_kernel_eq_zero (hK : ∀ i, RKHS.kernel H (S i).1 (S i).1 1 = 0) {lam : ℝ}
     (hlam : 0 < lam) : svm H lam S = 0 := by
   obtain ⟨α, hα, hmax⟩ := ((isMaxOn_kernelDual_iff (H := H) lam hlam S).1)
@@ -219,10 +189,10 @@ value at the upper corner of the box `[0, (2λn)⁻¹]ⁿ` is `(2λ)⁻¹`. -/
 theorem kernelDual_const_of_kernel_eq_zero [Nonempty ι]
     (hK : ∀ i, RKHS.kernel H (S i).1 (S i).1 1 = 0) (lam : ℝ) :
     kernelDual H S (fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) = (2 * lam)⁻¹ := by
-  rw [kernelDual_eq_sum_sub_norm_sq, kernelExpansion_eq_zero_of_kernel_eq_zero hK, norm_zero,
-    Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_inv, mul_inv,
-    mul_left_comm, mul_inv_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
-  ring
+  simp only [kernelDual_eq_sum_sub_norm_sq, kernelExpansion_eq_zero_of_kernel_eq_zero hK,
+    norm_zero, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [mul_inv_rev, mul_inv_cancel_left₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
+  simp
 
 /-- If the kernel vanishes on the diagonal at every sample point of a nonempty sample and
 `λ > 0`, the least value of the objective is `1`. -/
@@ -270,19 +240,12 @@ theorem isMaxOn_kernelDual_pair_iff (hx : RKHS.kernel H x x 1 = 1) (b : Bool) {�
     · linarith [a1 (by linarith)]
     · linarith [a0 h0']
 
-/-- For two copies of one point `x` with `K(x, x) = 1` and label `y`, at `λ = 1/4` the machine is
-`y K(·, x)`. -/
+/-- For two copies of one point `x` with `K(x, x) = 1` and label `b` (of sign `y`), at `λ = 1/4`
+the machine is `y K(·, x)`. -/
 theorem svm_pair (hx : RKHS.kernel H x x 1 = 1) (b : Bool) :
     svm H (1 / 4) (fun _ : Fin 2 ↦ (x, b)) = labelSign b • RKHS.kerFun H x 1 := by
-  have hC : (2 * (1 / 4 : ℝ) * Fintype.card (Fin 2))⁻¹ = 1 := by norm_num
-  have h := (svm_eq_kernelExpansion_of_margin (H := H) (by norm_num : (0 : ℝ) < 1 / 4)
-    (fun _ : Fin 2 ↦ (x, b)) (α := fun _ ↦ 1 / 2)
-    ⟨fun _ ↦ by norm_num, fun _ ↦ by rw [hC]; norm_num⟩ fun i ↦ ?_).1
-  · rw [h, kernelExpansion_def, Fin.sum_univ_two, ← add_smul]
-    congr 1
-    ring
-  · rw [hC, labelSign_mul_kernelExpansion_pair hx]
-    norm_num
+  rw [svm_const, svm_single hx (by norm_num)]
+  norm_num
 
 /-- For two copies of one point `x` with `K(x, x) = 1`, the dual has several maximizers on the box
 `[0, 1]²`, namely `(1, 0)` and `(0, 1)`. -/
@@ -292,71 +255,52 @@ theorem not_existsUnique_isMaxOn_kernelDual_pair (hx : RKHS.kernel H x x 1 = 1) 
   have hmem (i : Fin 2) : (Pi.single i 1 : Fin 2 → ℝ) ∈ Icc 0 fun _ ↦ 1 :=
     ⟨Pi.single_nonneg.2 zero_le_one, fun j ↦ by
       rcases eq_or_ne j i with rfl | h <;> simp [*]⟩
-  rintro ⟨α, -, huniq⟩
-  have e := (huniq _ ⟨hmem 0, (isMaxOn_kernelDual_pair_iff hx b (hmem 0)).2 (by simp)⟩).trans
-    (huniq _ ⟨hmem 1, (isMaxOn_kernelDual_pair_iff hx b (hmem 1)).2 (by simp)⟩).symm
+  intro hu
+  have e := hu.unique ⟨hmem 0, (isMaxOn_kernelDual_pair_iff hx b (hmem 0)).2 (by simp)⟩
+    ⟨hmem 1, (isMaxOn_kernelDual_pair_iff hx b (hmem 1)).2 (by simp)⟩
   simpa using congrFun e 0
 
 end Pair
 
-/-! ### Margins less than one -/
-
-/-- If every sample point has margin less than `1` under the machine, the upper corner
-`(C, …, C)` of the box `[0, C]ⁿ`, `C = (2λn)⁻¹`, is the only maximizer of the dual on the box. -/
-theorem isMaxOn_kernelDual_iff_eq_of_margin_lt_one {lam : ℝ} (hlam : 0 < lam)
-    (S : ι → X × Bool) (hm : ∀ i, labelSign (S i).2 * svm H lam S (S i).1 < 1) {α : ι → ℝ}
-    (hα : α ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) :
-    IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) α ↔
-      α = fun _ ↦ (2 * lam * Fintype.card ι)⁻¹ := by
-  have key {β : ι → ℝ} (hβ : β ∈ Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹)
-      (hmax : IsMaxOn (kernelDual H S) (Icc 0 fun _ ↦ (2 * lam * Fintype.card ι)⁻¹) β) :
-      β = fun _ ↦ (2 * lam * Fintype.card ι)⁻¹ := by
-    have hsvm := (((isMaxOn_kernelDual_iff lam hlam S).2 β hβ).2 hmax).1
-    rw [← kernelExpansion_def] at hsvm
-    have hs := (isMaxOn_kernelDual_iff_of_mem_Icc S hβ).1 hmax
-    refine funext fun i ↦ (hβ.2 i).antisymm (not_lt.1 fun h ↦ ?_)
-    have := (hs i).2 h
-    rw [← hsvm] at this
-    linarith [hm i]
-  refine ⟨key hα, ?_⟩
-  rintro rfl
-  obtain ⟨β, hβ, hmax⟩ := (isMaxOn_kernelDual_iff (H := H) lam hlam S).1
-  exact key hβ hmax ▸ hmax
-
 /-! ### Four points of the plane with the linear kernel -/
 
 section Linear
-
-variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The linear kernel `⟪x, y⟫`, the Gram matrix of the identity, is positive semidefinite. -/
-instance : Fact (positiveDefiniteKernelOperator fun x y : E ↦ inner ℝ x y).PosSemidef :=
-  ⟨posSemidef_positiveDefiniteKernelOperator (Matrix.posSemidef_gram ℝ (id : E → E))⟩
-
-/-- The reproducing-kernel Hilbert space of the linear kernel `⟪x, y⟫` on a real inner product
-space `E`, built by Mathlib's `RKHS.OfKernel`. -/
-noncomputable abbrev LinearKernelSpace :=
-  RKHS.OfKernel (positiveDefiniteKernelOperator fun x y : E ↦ inner ℝ x y)
-
-/-- The kernel of `LinearKernelSpace E` is the linear kernel. -/
-theorem kernel_linearKernelSpace (x y : E) :
-    RKHS.kernel (LinearKernelSpace E) x y 1 = inner ℝ x y := by
-  rw [RKHS.OfKernel.kernel_ofKernel]
-  simp
 
 /-- The sample `((1, 0), true)`, `((0, 1), true)`, `((-1, 0), false)`, `((1/2, 1/2), false)` in
 the plane. -/
 noncomputable def planeSample : Fin 4 → EuclideanSpace ℝ (Fin 2) × Bool :=
   ![(!₂[1, 0], true), (!₂[0, 1], true), (!₂[-1, 0], false), (!₂[1 / 2, 1 / 2], false)]
 
+/-- Unfolding `planeSample`. -/
+theorem planeSample_def : planeSample =
+    ![(!₂[1, 0], true), (!₂[0, 1], true), (!₂[-1, 0], false), (!₂[1 / 2, 1 / 2], false)] :=
+  (rfl)
+
+/-- The first labelled point of `planeSample`. -/
+@[simp] theorem planeSample_zero : planeSample 0 = (!₂[1, 0], true) := (rfl)
+
+/-- The second labelled point of `planeSample`. -/
+@[simp] theorem planeSample_one : planeSample 1 = (!₂[0, 1], true) := (rfl)
+
+/-- The third labelled point of `planeSample`. -/
+@[simp] theorem planeSample_two : planeSample 2 = (!₂[-1, 0], false) := (rfl)
+
+/-- The fourth labelled point of `planeSample`. -/
+@[simp] theorem planeSample_three : planeSample 3 = (!₂[1 / 2, 1 / 2], false) := (rfl)
+
 /-- The kernel expansion of `(1/2, 1/2, 1/2, 1/2)` on `planeSample` is `⟪(3/4, 1/4), ·⟫`. -/
-private theorem kernelExpansion_planeSample_apply (x : EuclideanSpace ℝ (Fin 2)) :
+theorem kernelExpansion_planeSample_apply (x : EuclideanSpace ℝ (Fin 2)) :
     kernelExpansion (LinearKernelSpace (EuclideanSpace ℝ (Fin 2))) planeSample
       (fun _ ↦ 1 / 2) x = inner ℝ !₂[3 / 4, 1 / 4] x := by
   simp only [kernelExpansion_apply, kernel_linearKernelSpace, Fin.sum_univ_four, planeSample,
     PiLp.inner_apply, Fin.sum_univ_two]
   simp
   ring
+
+/-- Every point of `planeSample` has margin less than `1` under `⟪(3/4, 1/4), ·⟫`. -/
+theorem labelSign_mul_inner_planeSample_lt_one (i : Fin 4) :
+    labelSign (planeSample i).2 * inner ℝ !₂[3 / 4, 1 / 4] (planeSample i).1 < 1 := by
+  fin_cases i <;> simp [PiLp.inner_apply, Fin.sum_univ_two] <;> norm_num
 
 /-- With the linear kernel on `planeSample` and `λ = 1/4`, the machine is `⟪(3/4, 1/4), ·⟫`, and
 the least value of the objective is `2λ` times the dual value at `(1/2, 1/2, 1/2, 1/2)`. -/
@@ -372,7 +316,7 @@ private theorem svm_planeSample :
   refine svm_eq_kernelExpansion_of_margin (by norm_num) planeSample
     ⟨fun _ ↦ by norm_num, fun _ ↦ by rw [hC]⟩ fun i ↦ ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
   · rw [kernelExpansion_planeSample_apply]
-    fin_cases i <;> simp [planeSample, PiLp.inner_apply, Fin.sum_univ_two] <;> norm_num
+    exact (labelSign_mul_inner_planeSample_lt_one i).le
   · rw [hC] at h
     exact (lt_irrefl _ h).elim
 
@@ -391,7 +335,7 @@ theorem isMaxOn_kernelDual_planeSample_iff {α : Fin 4 → ℝ} (hα : α ∈ Ic
   rw [← hC] at hα ⊢
   refine isMaxOn_kernelDual_iff_eq_of_margin_lt_one (by norm_num) planeSample (fun i ↦ ?_) hα
   rw [svm_planeSample_apply]
-  fin_cases i <;> simp [planeSample, PiLp.inner_apply, Fin.sum_univ_two] <;> norm_num
+  exact labelSign_mul_inner_planeSample_lt_one i
 
 /-- With the linear kernel on `planeSample`, the dual value at `(1/2, 1/2, 1/2, 1/2)` is
 `27/16`. -/
