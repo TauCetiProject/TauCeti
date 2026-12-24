@@ -7,7 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Measure.LevyConvergence
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import Mathlib.Probability.Independence.CharacteristicFunction
+public import Mathlib.Probability.Independence.Basic
+import TauCeti.MeasureTheory.Measure.MeasurableHull
+import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Hypotheses of the asymptotic linearity of averaged stochastic approximation
@@ -25,8 +28,7 @@ neither the bound on the second moments nor the measurability of the start can b
 use `A = 1`, `R θ = θ` (so `x⋆ = 0` and the linearization error vanishes) and the constant step
 `1 / 2`, which is admissible since `|1 - 1 / 2| < 1`.
 
-For this recursion the two sums telescope (`sqrt_mul_inv_mul_sum_add_eq`): the quantity above is
-`t ^ (-1/2) (x 0 - x t)`.
+For this recursion the two sums telescope: the quantity above is `t ^ (-1/2) (x 0 - x t)`.
 
 * `not_tendstoInMeasure_of_hasLaw_gaussianReal`: with `x 0 = 0` and independent noise
   `ξ i ~ N(0, i + 1)`, the quantity does not tend to `0` in probability. The theorem does not ask
@@ -38,13 +40,13 @@ For this recursion the two sums telescope (`sqrt_mul_inv_mul_sum_add_eq`): the q
   `t ^ (-1/2) ∑_{i < t} 2 ^ (-(t - i)) ξ i`, whose variance is at least the contribution `1 / 4`
   of its last term, so its characteristic function at `1` stays below `exp (-1 / 8)` instead of
   tending to `1`.
-* `not_tendstoInMeasure_of_not_aestronglyMeasurable`: on `ℕ` with the trivial σ-algebra and the
-  point mass at `0`, every nonempty set has outer measure `1`. With noise `0` and the start
-  `x 0 n = n`, which is not almost everywhere strongly measurable
-  (`not_aestronglyMeasurable_natCast_dirac`), the quantity is `(1 - 2 ^ (-t)) n / √t`, and the set
-  where it is at least `ε` is nonempty, of measure `1`, for every `t ≥ 1`. Convergence in
-  probability is defined through the outer measure of such sets, which is why it detects the
-  failure even though no hypothesis on later iterates or on the noise is broken.
+* `not_tendstoInMeasure_dirac_of_eq_bot`: on `ℕ` with the trivial σ-algebra and the point mass at
+  `0`, every nonempty set has outer measure `1`. With noise `0` and the start `x 0 n = n`, which is
+  not almost everywhere strongly measurable (`not_aestronglyMeasurable_natCast_dirac_of_eq_bot`),
+  the quantity is `(1 - 2 ^ (-t)) n / √t`, and the set where it is at least `ε` is nonempty, of
+  measure `1`, for every `t ≥ 1`. Convergence in probability is defined through the outer measure
+  of such sets, which is why it detects the failure even though no hypothesis on later iterates or
+  on the noise is broken.
 
 ## References
 
@@ -68,8 +70,8 @@ variable {Ω : Type*} {x ξ : ℕ → Ω → ℝ}
 
 /-- For the recursion `x (t + 1) = x t - (1 / 2) (x t + ξ t)`, the rescaled averaged iterate plus
 the rescaled noise sum telescopes to `t ^ (-1/2) (x 0 - x t)`. -/
-theorem sqrt_mul_inv_mul_sum_add_eq (hx : ∀ t ω, x (t + 1) ω = x t ω - 1 / 2 * (x t ω + ξ t ω))
-    (t : ℕ) (ω : Ω) :
+private lemma sqrt_mul_inv_mul_sum_add_eq
+    (hx : ∀ t ω, x (t + 1) ω = x t ω - 1 / 2 * (x t ω + ξ t ω)) (t : ℕ) (ω : Ω) :
     √t * ((t : ℝ)⁻¹ * ∑ i ∈ range t, x (i + 1) ω) + (√t)⁻¹ * ∑ i ∈ range t, ξ i ω =
       (√t)⁻¹ * (x 0 ω - x t ω) := by
   have hsum : ∑ i ∈ range t, x (i + 1) ω + ∑ i ∈ range t, ξ i ω = x 0 ω - x t ω := by
@@ -98,39 +100,13 @@ private lemma neg_eq_sum_of_recursion (hx0 : ∀ ω, x 0 ω = 0)
     rw [sum_range_succ, sum_congr rfl hpow, ← mul_sum, ← ih, hx, Nat.add_sub_cancel_left, pow_one]
     ring
 
-/-- Independent Gaussian noise: the characteristic function at `1` of `∑_{i < t} c i ξ i` for
-independent `ξ i ~ N(0, v i)` is `exp (-(∑_{i < t} v i (c i) ^ 2) / 2)`. -/
-private lemma charFun_map_sum_mul_one (hind : iIndepFun ξ P) {v : ℕ → ℝ≥0}
-    (hlaw : ∀ i, HasLaw (ξ i) (gaussianReal 0 (v i)) P) (c : ℕ → ℝ) (t : ℕ) :
-    charFun (P.map fun ω ↦ ∑ i ∈ range t, c i * ξ i ω) 1 =
-      cexp (-(∑ i ∈ range t, (v i : ℝ) * c i ^ 2) / 2 : ℝ) := by
-  have hind' : iIndepFun (fun i ω ↦ c i * ξ i ω) P :=
-    hind.comp (fun i y ↦ c i * y) fun i ↦ measurable_const.mul measurable_id
-  rw [iIndepFun.charFun_map_fun_finsetSum_eq_prod (X := fun i ω ↦ c i * ξ i ω)
-    (fun i _ ↦ (hlaw i).aemeasurable.const_mul _)
-    (iIndepFun_iff_finset.mp hind' (range t))]
-  have hfactor (i : ℕ) :
-      charFun (P.map fun ω ↦ c i * ξ i ω) 1 = cexp (-((v i : ℝ) * c i ^ 2 / 2) : ℝ) := by
-    rw [charFun_map_mul_comp (hlaw i).aemeasurable, (hlaw i).map_eq, charFun_gaussianReal]
-    push_cast
-    ring_nf
-  rw [Finset.prod_apply]
-  simp_rw [hfactor, ← Complex.exp_sum]
-  congr 1
-  push_cast
-  rw [neg_div, sum_div, ← sum_neg_distrib]
-
 /-- The noise `ξ t ~ N(0, t + 1)` has second moments `∫ (ξ t) ^ 2 = t + 1`, which are not
 bounded in `t`. -/
 theorem not_bddAbove_integral_sq_of_hasLaw_gaussianReal
     (hlaw : ∀ i, HasLaw (ξ i) (gaussianReal 0 ((i : ℝ≥0) + 1)) P) :
     ¬ BddAbove (Set.range fun t ↦ ∫ ω, ξ t ω ^ 2 ∂P) := by
   have hsq (t : ℕ) : ∫ ω, ξ t ω ^ 2 ∂P = t + 1 := by
-    have hmean : P[ξ t] = 0 := by rw [(hlaw t).integral_eq, integral_id_gaussianReal]
-    rw [← variance_of_integral_eq_zero (hlaw t).aemeasurable hmean, (hlaw t).variance_eq,
-      variance_id_gaussianReal]
-    push_cast
-    rfl
+    simpa using (hlaw t).integral_sq_gaussianReal
   rintro ⟨B, hB⟩
   have : (⌈B⌉₊ : ℝ) + 1 ≤ B := hsq ⌈B⌉₊ ▸ hB ⟨⌈B⌉₊, rfl⟩
   linarith [Nat.le_ceil B]
@@ -157,13 +133,17 @@ theorem not_tendstoInMeasure_of_hasLaw_gaussianReal (hind : iIndepFun ξ P)
     rw [sqrt_mul_inv_mul_sum_add_eq hx, hx0, zero_sub, neg_eq_sum_of_recursion hx0 hx, mul_sum]
     exact sum_congr rfl fun i _ ↦ by ring
   rw [hQ] at h
-  have hD := h.tendstoInDistribution fun t ↦
-    Finset.aemeasurable_fun_sum _ fun i _ ↦ (hlaw i).aemeasurable.const_mul _
+  have hsum (t : ℕ) := (hind.restrict (range t)).hasLaw_sum_mul_gaussianReal
+    (fun i _ ↦ hlaw i) (c t)
+  have hD := h.tendstoInDistribution fun t ↦ (hsum t).aemeasurable
   -- Convergence in probability to `0` would force the characteristic functions at `1` to `1`.
   have hlim := hD.tendsto_charFun 1
-  rw [show (0 : Ω → ℝ) = fun _ ↦ 0 from rfl, Measure.map_const, measure_univ, one_smul,
-    charFun_dirac, inner_zero_left, ofReal_zero, zero_mul, Complex.exp_zero] at hlim
-  simp_rw [charFun_map_sum_mul_one hind hlaw] at hlim
+  have hchar (t : ℕ) : charFun (P.map fun ω ↦ ∑ i ∈ range t, c t i * ξ i ω) 1 =
+      cexp (-(∑ i ∈ range t, (((i : ℝ≥0) + 1 : ℝ≥0) : ℝ) * c t i ^ 2) / 2 : ℝ) := by
+    rw [(hsum t).map_eq, charFun_gaussianReal]
+    simp [neg_div]
+  simp only [hchar, Pi.zero_def, Measure.map_const, measure_univ, one_smul, charFun_dirac,
+    inner_zero_left, ofReal_zero, zero_mul, Complex.exp_zero] at hlim
   have hre := (Complex.continuous_re.tendsto 1).comp hlim
   simp only [Function.comp_def, ← ofReal_exp, ofReal_re, one_re] at hre
   -- But the variance is at least `1 / 4`, the contribution of the last term.
@@ -187,32 +167,21 @@ section Measurability
 
 variable {m : MeasurableSpace ℕ}
 
-/-- For the trivial σ-algebra on `ℕ`, every nonempty set has outer measure `1` under the point mass
-at `0`. -/
-private lemma dirac_apply_of_nonempty (hm : m = ⊥) {s : Set ℕ} (hs : s.Nonempty) :
-    Measure.dirac 0 s = 1 := by
-  rw [← measure_toMeasurable s]
-  have hmeas : MeasurableSet[⊥] (toMeasurable (Measure.dirac (0 : ℕ)) s) := by
-    rw [← hm]
-    exact measurableSet_toMeasurable _ s
-  rcases MeasurableSpace.measurableSet_bot_iff.mp hmeas with h | h
-  · exact absurd h (hs.mono (subset_toMeasurable _ s)).ne_empty
-  · rw [h, measure_univ]
-
 /-- For the trivial σ-algebra on `ℕ` and the point mass at `0`, the start `n ↦ n` is not almost
 everywhere strongly measurable. -/
-theorem not_aestronglyMeasurable_natCast_dirac (hm : m = ⊥) :
+theorem not_aestronglyMeasurable_natCast_dirac_of_eq_bot (hm : m = ⊥) :
     ¬ AEStronglyMeasurable (fun n : ℕ ↦ (n : ℝ)) (Measure.dirac 0) := by
   rintro ⟨g, hg, hfg⟩
-  subst hm
-  obtain ⟨c, rfl⟩ := stronglyMeasurable_bot_iff.mp hg
+  have hg' : StronglyMeasurable[⊥] g := hm ▸ hg
+  obtain ⟨c, rfl⟩ := stronglyMeasurable_bot_iff.mp hg'
   obtain ⟨n, hn⟩ : ∃ n : ℕ, (n : ℝ) ≠ c := ⟨⌈c⌉₊ + 1, by
     have := Nat.le_ceil c
     push_cast
     intro h
     linarith⟩
-  have := dirac_apply_of_nonempty rfl (s := {n : ℕ | (n : ℝ) ≠ c}) ⟨n, hn⟩
-  rw [ae_iff.mp hfg] at this
+  have := measure_eq_measure_univ_of_eq_bot_of_nonempty hm (Measure.dirac 0)
+    (s := {n : ℕ | (n : ℝ) ≠ c}) ⟨n, hn⟩
+  rw [ae_iff.mp hfg, measure_univ] at this
   exact zero_ne_one this
 
 /-- **The measurability of the start cannot be dropped from asymptotic linearity.** On `ℕ` with
@@ -220,8 +189,8 @@ the trivial σ-algebra and the point mass at `0`, take the noise `0`, the start 
 `x (t + 1) = x t - (1 / 2) x t` (that is `A = 1`, `R θ = θ`, `x⋆ = 0` and the constant step
 `1 / 2`). Then `√t xAvg t`, where `xAvg t = t⁻¹ ∑_{i < t} x (i + 1)`, does not tend to `0` in
 probability. Every hypothesis of asymptotic linearity holds except the almost everywhere strong
-measurability of `x 0` (`not_aestronglyMeasurable_natCast_dirac`). -/
-theorem not_tendstoInMeasure_of_not_aestronglyMeasurable (hm : m = ⊥) {x : ℕ → ℕ → ℝ}
+measurability of `x 0` (`not_aestronglyMeasurable_natCast_dirac_of_eq_bot`). -/
+theorem not_tendstoInMeasure_dirac_of_eq_bot (hm : m = ⊥) {x : ℕ → ℕ → ℝ}
     (hx0 : ∀ n, x 0 n = n) (hx : ∀ t n, x (t + 1) n = x t n - 1 / 2 * x t n) :
     ¬ TendstoInMeasure (Measure.dirac 0)
       (fun (t : ℕ) n ↦ √t * ((t : ℝ)⁻¹ * ∑ i ∈ range t, x (i + 1) n)) atTop 0 := by
@@ -239,7 +208,8 @@ theorem not_tendstoInMeasure_of_not_aestronglyMeasurable (hm : m = ⊥) {x : ℕ
     ring
   have hmeas (t : ℕ) (ht : 1 ≤ t) : Measure.dirac 0
       {n | 1 ≤ dist (√t * ((t : ℝ)⁻¹ * ∑ i ∈ range t, x (i + 1) n)) ((0 : ℕ → ℝ) n)} = 1 := by
-    refine dirac_apply_of_nonempty hm ⟨⌈2 * √t⌉₊, ?_⟩
+    refine (measure_eq_measure_univ_of_eq_bot_of_nonempty hm _ ⟨⌈2 * √t⌉₊, ?_⟩).trans
+      measure_univ
     have hsqrt : 0 < √(t : ℝ) := Real.sqrt_pos.mpr (by exact_mod_cast ht)
     have hpow : (1 / 2 : ℝ) ^ t ≤ 1 / 2 := pow_le_of_le_one (by norm_num) (by norm_num)
       (by omega)
