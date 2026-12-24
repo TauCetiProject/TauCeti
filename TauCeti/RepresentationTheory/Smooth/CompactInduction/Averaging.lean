@@ -88,6 +88,7 @@ private theorem averageIntegrand_apply_ite (S : CompactOpens G) (x : G) (v : V) 
 
 open Classical in
 /-- The value of the test function at `h`. -/
+@[simp]
 theorem averageIntegrand_apply (S : CompactOpens G) (x : G) (v : V) (h : H) :
     (averageIntegrand σ hH S x v : LocallyConstant H V) h =
       (S : Set G).indicator (fun _ ↦ σ h v) ((h : G)⁻¹ * x) := by
@@ -186,6 +187,7 @@ private theorem averageToCompactInduction_val (S : CompactOpens G) (v : V) (x : 
 
 /-- The value of the average at `x` is the integral over `H` of the test function
 `h ↦ 1_S(h⁻¹ x) σ(h) v`. -/
+@[simp]
 theorem averageToCompactInduction_apply (S : CompactOpens G) (v : V) (x : G) :
     (averageToCompactInduction σ hH μ S v).val.val x =
       μ.integral (averageIntegrand σ hH S x v) :=
@@ -328,11 +330,10 @@ theorem averageToCompactInduction_mem_invariants {K : OpenSubgroup G} (hK : IsCo
     (g : G) (v : V) :
     averageToCompactInduction σ hH μ (g • K.toCompactOpens hK) v ∈
       invariants (V := σ.compactInduction.toSubmodule)
-        (σ.compactInduction.toRepresentation.comp K.toSubgroup.subtype) := fun k ↦ by
-  -- unfold the restriction of the representation to `K`
-  change σ.compactInduction.toRepresentation (k : G) _ = _
-  rw [compactInduction_apply_averageToCompactInduction, smul_comm (op (k : G)⁻¹) g,
-    OpenSubgroup.op_smul_toCompactOpens hK (inv_mem k.property)]
+        (σ.compactInduction.toRepresentation.comp K.toSubgroup.subtype) :=
+  mem_invariants_comp_subtype_iff.2 fun k hk ↦ mem_stabilizer.2 <| by
+    rw [compactInduction_apply_averageToCompactInduction, smul_comm (op k⁻¹) g,
+      OpenSubgroup.op_smul_toCompactOpens hK (inv_mem hk)]
 
 open Classical in
 /-- In the double coset coordinates, the average over `c q K` of a vector `w` fixed by
@@ -353,8 +354,9 @@ theorem invariantsCompactInductionEquiv_averageToCompactInduction
     rw [DFinsupp.single_eq_same, averageToCompactInduction_apply_of_forall_apply_eq σ hH _
       (fun _ ↦ CompactOpens.mem_subgroupTransporter hH) fun h hh ↦ ?_]
     · rfl
-    · exact w.property ⟨h, Subgroup.mem_subgroupOf.2 <| mem_mackeySubgroup_iff.2
-        ⟨h.property, (CompactOpens.mem_subgroupTransporter_smul_toCompactOpens hH hK).1 hh⟩⟩
+    · exact mem_stabilizer.1 <| mem_invariants_comp_subtype_iff.1 w.property <|
+        Subgroup.mem_subgroupOf.2 <| mem_mackeySubgroup_iff.2
+          ⟨h.property, (CompactOpens.mem_subgroupTransporter_smul_toCompactOpens hH hK).1 hh⟩
   · rw [DFinsupp.single_eq_of_ne (Ne.symm hq),
       averageToCompactInduction_apply_of_forall_notMem]
     · rfl

@@ -42,19 +42,6 @@ namespace Representation
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ]
 
-omit [IsSmooth ρ] in
-/-- A smooth vector is fixed by a compact open subgroup of invertible pro-order, as soon as one
-compact open subgroup of invertible pro-order exists. -/
-theorem exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors {A G V : Type*} [Semiring A]
-    [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V]
-    (ρ : Representation A G V) {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
-    (hA : TauCeti.HasUnitProOrder A U₀) {v : V} (hv : v ∈ ρ.smoothVectors) :
-    ∃ (K : OpenSubgroup G) (_ : IsCompact (K : Set G)), TauCeti.HasUnitProOrder A K ∧
-      ∀ k ∈ K, ρ k v = v :=
-  have ⟨W, hW⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hv
-  ⟨U₀ ⊓ W, hU₀.inter_right W.isClosed, hA.mono_openSubgroup hU₀ inf_le_left,
-    fun _ hk ↦ mem_stabilizer.1 (hW hk.2)⟩
-
 /-- If some compact open subgroup `U₀` has invertible pro-order, then every smooth functional is
 fixed by a compact open subgroup of invertible pro-order. -/
 theorem exists_openSubgroup_forall_apply_eq {A G V : Type*} [CommSemiring A] [Group G]
@@ -138,12 +125,11 @@ theorem smoothDual_ext_of_invariants {l l' : ρ.dual.smoothVectors.toSubmodule}
   have mem {m : ρ.dual.smoothVectors.toSubmodule} (hm : ∀ u ∈ U, ∀ v, m.val (ρ u v) = m.val v) :
       m ∈ invariants (V := ρ.dual.smoothVectors.toSubmodule)
         (ρ.smoothDual.comp U.toSubgroup.subtype) :=
-    mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 <| Subtype.ext <|
-      mem_stabilizer.1 (mem_stabilizer_dual_iff.2 (hm u hu))
+    mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer_smoothDual_iff.2 (hm u hu)
   refine congrArg Subtype.val <| (ρ.smoothDualInvariantsEquiv U hU).injective
     (a₁ := ⟨l, mem hl⟩) (a₂ := ⟨l', mem hl'⟩) <| LinearMap.ext fun v ↦ ?_
   rw [smoothDualInvariantsEquiv_apply, smoothDualInvariantsEquiv_apply]
-  exact h v fun u hu ↦ v.property ⟨u, hu⟩
+  exact h v fun u hu ↦ mem_stabilizer.1 (mem_invariants_comp_subtype_iff.1 v.property hu)
 
 /-- The inverse fixed-space dual equivalence extends a functional by averaging its argument
 over `U` before evaluation. -/
