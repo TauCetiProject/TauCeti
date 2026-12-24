@@ -46,7 +46,8 @@ Functors describe the rings attached to a test.
 * `TauCeti.PadicTest.genericAlgFunctor ψ` sends a test to `S[1/p]` as a `k`-algebra through
   `ψ : k → R[1/p] → S[1/p]`, and `TauCeti.PadicTest.genericAddCommGrp` sends it to the additive
   group of `S[1/p]`. The localization maps form a natural transformation
-  `TauCeti.PadicTest.ringToGenericAlg ψ` from `algFunctor` to the rings of `genericAlgFunctor ψ`.
+  `TauCeti.PadicTest.ringToGenericAlg ψ` from `TauCeti.PadicTest.ringFunctor` to the rings of
+  `genericAlgFunctor ψ`.
 * `TauCeti.PadicTest.genericRingFunctor`, `TauCeti.PadicTest.genericTest` and
   `TauCeti.PadicTest.genericTestOver ψ` send a test to `S[1/p]` as a commutative ring, as a test
   ring and, through `ψ`, as a test `k`-algebra.
