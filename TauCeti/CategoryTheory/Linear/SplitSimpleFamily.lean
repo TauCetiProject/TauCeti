@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Preadditive.IdentityDecomposition
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Split simple families and dual bases of morphisms over a commutative semiring
@@ -87,6 +88,10 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `TauCeti.IsSplitSimpleFamily.finrank_hom_self`, `TauCeti.IsSplitSimpleFamily.finrank_hom_of_ne`
   and `TauCeti.IsSplitSimpleFamily.moduleFinite_hom`: the members have one-dimensional
   endomorphisms and no morphisms between each other, and every Hom module is finite;
+* `TauCeti.IsSplitSimpleFamily.eq_of_iso`: isomorphic members have the same index;
+* `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one_iff` and
+  `TauCeti.IsSplitSimpleFamily.existsUnique_nonempty_iso`: an object has endomorphisms of rank one
+  if and only if it is isomorphic to exactly one member, and so for scalar endomorphisms;
 * `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv`: morphisms into the image of an object under
   a linear functor, with inverse `TauCeti.IsSplitSimpleFamily.directSumTensorEquiv_symm_apply`.
 
@@ -334,6 +339,11 @@ the image of `1` under the injective structure map. -/
 theorem id_ne_zero [Nontrivial R] (i : ι) : 𝟙 (S i) ≠ 0 := fun h ↦
   one_ne_zero <| (hS.bijective_algebraMap i).1 <| End.ext <| by simp [h]
 
+/-- Over a nontrivial semiring, isomorphic members of the family have the same index. -/
+theorem eq_of_iso [Nontrivial R] {i j : ι} (e : S i ≅ S j) : i = j := by
+  by_contra hij
+  exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero hij e.hom, zero_comp])
+
 /-- The summands isomorphic to `S i` in a decomposition of `X`: morphisms `u k : S i ⟶ X` and
 `v k : X ⟶ S i` with `u k ≫ v l = δ k l • 𝟙`, such that `∑ k, v k ≫ u k` acts as the identity on
 morphisms from `S i` and on morphisms to `S i`. -/
@@ -522,6 +532,36 @@ theorem finrank_hom_of_ne [Nontrivial R] {i j : ι} (hij : i ≠ j) :
     Module.finrank R (S i ⟶ S j) = 0 :=
   have : Subsingleton (S i ⟶ S j) := hS.homOrthogonal hij
   Module.finrank_zero_of_subsingleton
+
+/-- The endomorphisms of an object have rank `1` if and only if the object is isomorphic to exactly
+one member of the split simple family. -/
+theorem finrank_end_eq_one_iff [StrongRankCondition R] {X : C} :
+    Module.finrank R (X ⟶ X) = 1 ↔ ∃! i, Nonempty (X ≅ S i) := by
+  classical
+  refine ⟨fun hX ↦ ?_, fun ⟨i, ⟨e⟩, _⟩ ↦ ?_⟩
+  swap
+  · rw [(Linear.homCongr R e e).finrank_eq, hS.finrank_hom_self i]
+  obtain ⟨κ, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
+  have hfree (k : κ) (Y : C) := (hS.free_finite_hom (f k) Y).1
+  have hfin (k : κ) (Y : C) := (hS.free_finite_hom (f k) Y).2
+  have hrank : ∑ k, ∑ l, finrank R (S (f k) ⟶ S (f l)) = 1 := by
+    rw [← hX, (Linear.homCongr R d d).finrank_eq, finrank_hom_biproduct]
+    exact Finset.sum_congr rfl fun k _ ↦ (finrank_homTo_biproduct ..).symm
+  -- Each summand contributes at least `1` to the rank, so there is exactly one.
+  obtain ⟨k₀, hk₀⟩ := Fintype.exists_eq_ite_of_sum_eq_one hrank
+  let _ : Unique κ := ⟨⟨k₀⟩, fun k ↦ by
+    by_contra hk
+    have hrow := Finset.sum_eq_zero_iff.1 ((hk₀ k).trans (ite_eq_right hk)) k (Finset.mem_univ k)
+    exact one_ne_zero ((hS.finrank_hom_self (f k)).symm.trans hrow)⟩
+  let e : X ≅ S (f default) := d ≪≫ biproductUniqueIso _
+  exact ⟨f default, ⟨e⟩, fun j ⟨e'⟩ ↦ hS.eq_of_iso (e'.symm ≪≫ e)⟩
+
+/-- **Objects with scalar endomorphisms are members of the family.** An object whose endomorphisms
+are the scalars `R` is isomorphic to exactly one member of the split simple family. -/
+theorem existsUnique_nonempty_iso [StrongRankCondition R] {X : C}
+    (hX : Function.Bijective (algebraMap R (End X))) : ∃! i, Nonempty (X ≅ S i) := by
+  rw [← hS.finrank_end_eq_one_iff, ← (End.linearEquiv (R := R)).finrank_eq]
+  exact Module.finrank_of_bijective_algebraMap hX
 
 /-- **The Hom modules are finite.** -/
 theorem moduleFinite_hom (X Y : C) : Module.Finite R (X ⟶ Y) := by

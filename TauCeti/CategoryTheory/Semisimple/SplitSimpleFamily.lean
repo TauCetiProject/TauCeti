@@ -161,9 +161,7 @@ def simpleClassesEquiv : ι ≃ SimpleClasses C := by
   · intro X _
     obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso X
     exact ⟨i, ⟨e.symm⟩⟩
-  · rintro i j ⟨e⟩
-    by_contra hij
-    exact hS.id_ne_zero i (by rw [← e.hom_inv_id, hS.homOrthogonal.eq_zero hij e.hom, zero_comp])
+  · exact fun i j ⟨e⟩ ↦ hS.eq_of_iso e
 
 /-- The simple class indexed by `i` is the class of `S i`. -/
 @[simp]
