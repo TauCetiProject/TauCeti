@@ -110,7 +110,7 @@ noncomputable def mixedRestrictionInnerIso (b c : B)
     mixedRestriction.{w} he hf D E ≅ mixedRestriction he hf D' E' :=
   (mixedRestrictionIso he hf D E).symm ≪≫
     firstOrderRestrictionInnerIso (e := e * f) (by rw [mul_mul_mul_comm, he, zero_mul])
-      (D.val c - E.val b + ⁅b, c⁆) (by rw [h, k, lie_add_innerDerivation]) ≪≫
+      (D.val c - E.val b + ⁅b, c⁆) (by rw [h, k, add_innerDerivation_lie_add_innerDerivation]) ≪≫
     mixedRestrictionIso he hf D' E'
 
 -- Transporting a component map across the two compositors preserves its action on M.
@@ -131,7 +131,7 @@ theorem mixedRestrictionInnerIso_hom_app_apply (b c : B)
   -- Composition evaluates on the original carrier M. Fix the middle map before transport.
   have hp := firstOrderRestrictionInnerIso_hom_app_apply (e := e * f)
     (by rw [mul_mul_mul_comm, he, zero_mul]) (D.val c - E.val b + ⁅b, c⁆)
-    (D := ⁅D, E⁆) (E := ⁅D', E'⁆) (by rw [h, k, lie_add_innerDerivation]) M
+    (D := ⁅D, E⁆) (E := ⁅D', E'⁆) (by rw [h, k, add_innerDerivation_lie_add_innerDerivation]) M
     ((mixedRestrictionIso he hf D E).inv.app M x)
   exact mixedRestrictionIso_conjugate_apply he hf D E D' E' M x hp
 
@@ -145,7 +145,7 @@ theorem mixedRestrictionInnerIso_inv_app_apply (b c : B)
   -- Composition evaluates on the original carrier M. Fix the middle map before transport.
   have hp := firstOrderRestrictionInnerIso_inv_app_apply (e := e * f)
     (by rw [mul_mul_mul_comm, he, zero_mul]) (D.val c - E.val b + ⁅b, c⁆)
-    (D := ⁅D, E⁆) (E := ⁅D', E'⁆) (by rw [h, k, lie_add_innerDerivation]) M
+    (D := ⁅D, E⁆) (E := ⁅D', E'⁆) (by rw [h, k, add_innerDerivation_lie_add_innerDerivation]) M
     ((mixedRestrictionIso he hf D' E').inv.app M x)
   exact mixedRestrictionIso_conjugate_apply he hf D' E' D E M x hp
 
@@ -186,7 +186,7 @@ theorem mixedRestrictionIso_trans_innerIso (b c : B)
     (h : D' = D + innerDerivation K b) (k : E' = E + innerDerivation K c) :
     mixedRestrictionIso.{w} he hf D E ≪≫ mixedRestrictionInnerIso he hf b c h k =
       firstOrderRestrictionInnerIso (e := e * f) (by rw [mul_mul_mul_comm, he, zero_mul])
-        (D.val c - E.val b + ⁅b, c⁆) (by rw [h, k, lie_add_innerDerivation]) ≪≫
+        (D.val c - E.val b + ⁅b, c⁆) (by rw [h, k, add_innerDerivation_lie_add_innerDerivation]) ≪≫
       mixedRestrictionIso he hf D' E' := by
   simp only [mixedRestrictionInnerIso, Iso.self_symm_id_assoc]
 
