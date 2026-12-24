@@ -31,8 +31,9 @@ the FG-continuous functions are the locally constant ones
 vector space over `ℚ_p`, they are all the functions that are continuous for the `p`-adic topology
 (`TauCeti.fgContinuous_padicInt_iff_continuous`), which can have infinite image.
 
-The same dichotomy holds for representations of a locally compact group `W` that are FG-continuous
-over `ℤ_p` (`Representation.IsFGContinuous ℤ_[p]`): they are the smooth ones in the first case
+The same dichotomy holds for the `Λ`-linear representations of a locally compact group `W` on `M`,
+if `Λ` is a `ℤ_p`-algebra and `M` is a finitely generated `Λ`-module. Those that are FG-continuous
+over `ℤ_p` (`Representation.IsFGContinuous ℤ_[p]`) are the smooth ones in the first case
 (`Representation.isFGContinuous_padicInt_iff_isSmooth`), and those with `p`-adically continuous
 orbit maps in the second (`Representation.isFGContinuous_padicInt_iff_forall_continuous`).
 -/

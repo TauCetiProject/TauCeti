@@ -460,16 +460,17 @@ theorem fgContinuous_comp_iff_of_injective {M M' : Type*} [Ring R] [IsTopologica
   have hψ : Function.Injective ψ := fun x y hxy ↦ Subtype.ext (hφ (congrArg Subtype.val hxy))
   have : IsNoetherian R (N.comap φ) := isNoetherian_of_injective ψ hψ
   let _ : TopologicalSpace N := moduleTopology R N
-  let _ : TopologicalSpace (N.comap φ) := moduleTopology R _
   have := Module.finitePresentation_of_finite R N
   have : ContinuousAdd N := IsModuleTopology.toContinuousAdd R N
+  have : ContinuousSMul R N := ModuleTopology.continuousSMul R N
   have : T2Space N := t2Space_moduleTopology_of_compactSpace (A := R)
-  -- `N.comap φ` is a quotient of some `Rⁿ`, so it is compact, and `ψ` is a closed embedding.
-  have : CompactSpace (N.comap φ) := by
-    obtain ⟨n, g, hg⟩ := Module.Finite.exists_fin' R (N.comap φ)
-    exact hg.compactSpace (IsModuleTopology.isQuotientMap_of_surjective hg).continuous
-  exact fgContinuous_iff.2 ⟨N.comap φ, h, Module.Finite.iff_fg.1 inferInstance,
-    ((IsModuleTopology.continuous_of_linearMap ψ).isClosedEmbedding hψ).continuous_iff.2 hf⟩
+  -- The topology induced by `ψ` is Hausdorff, so it is the module topology of `N.comap φ`.
+  let _ : TopologicalSpace (N.comap φ) := .induced ψ inferInstance
+  have : ContinuousAdd (N.comap φ) := continuousAdd_induced ψ
+  have : ContinuousSMul R (N.comap φ) := continuousSMul_induced ψ
+  have : T2Space (N.comap φ) := .of_injective_continuous hψ continuous_induced_dom
+  have : IsModuleTopology R (N.comap φ) := isModuleTopology_of_finite_of_compactSpace
+  exact .of_continuous (g := fun s ↦ ⟨f s, h s⟩) (continuous_induced_rng.2 hf) (N.comap φ).subtype
 
 /-- Let `R` be a noetherian profinite ring and `M` a finitely generated module over a ring `Λ`. A
 family of `Λ`-linear maps `M → N` is FG-continuous over `R` exactly when its values at each element
