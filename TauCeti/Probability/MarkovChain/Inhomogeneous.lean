@@ -33,6 +33,7 @@ contracts, even when no single transition contracts.
 * `TauCeti.dobrushinCoeff_inhomProd_add_le`: submultiplicativity over consecutive intervals.
 * `TauCeti.dobrushinCoeff_inhomProd_antitone`: the coefficient is nonincreasing in the length.
 * `TauCeti.IsWeaklyErgodic`: weak ergodicity of a sequence of transition kernels.
+* `TauCeti.isWeaklyErgodic_iff`: the unfolding lemma for `TauCeti.IsWeaklyErgodic`.
 * `TauCeti.isWeaklyErgodic_const_iff`: a homogeneous chain is weakly ergodic exactly when its
   distance between starts tends to `0`.
 * `TauCeti.isWeaklyErgodic_iff_exists_strictMono`: the block criterion.
@@ -61,6 +62,12 @@ Dobrushin coefficient of the transition kernel from time `m` to time `m + n` ten
 def IsWeaklyErgodic (P : ℕ → Kernel S S) : Prop :=
   ∀ m, Tendsto (fun n ↦ (inhomProd P m n).dobrushinCoeff) atTop (𝓝 0)
 
+/-- Unfolding lemma for `IsWeaklyErgodic`: the Dobrushin coefficients from every starting time
+tend to `0`. -/
+theorem isWeaklyErgodic_iff {P : ℕ → Kernel S S} :
+    IsWeaklyErgodic P ↔ ∀ m, Tendsto (fun n ↦ (inhomProd P m n).dobrushinCoeff) atTop (𝓝 0) :=
+  Iff.rfl
+
 /-- A homogeneous chain is weakly ergodic exactly when its worst-case distance between starts
 tends to `0`. -/
 theorem isWeaklyErgodic_const_iff (κ : Kernel S S) :
@@ -68,8 +75,8 @@ theorem isWeaklyErgodic_const_iff (κ : Kernel S S) :
   simp only [IsWeaklyErgodic, inhomProd_const, ← Kernel.tvBetweenStarts_eq_dobrushinCoeff_pow,
     forall_const]
 
-/-- A weakly ergodic chain admits a strictly increasing sequence of times `k` whose blocks have
-coefficients `δ_j` at most `1 / 2`, so that `∑ j, (1 - δ_j) = ∞`. -/
+/-- A weakly ergodic chain admits a strictly increasing sequence of times `k` whose block
+coefficients `δ_j` satisfy `∑ j, (1 - δ_j) = ∞`. -/
 theorem IsWeaklyErgodic.exists_strictMono_not_summable {P : ℕ → Kernel S S}
     (hP : IsWeaklyErgodic P) :
     ∃ k : ℕ → ℕ, StrictMono k ∧
@@ -143,19 +150,16 @@ theorem IsWeaklyErgodic.of_not_summable {k : ℕ → ℕ} (hk : StrictMono k)
       (.of_forall fun _ ↦ sub_le_self _ Kernel.tvBetweenStarts_nonneg)
       (by simpa only [add_comm m] using (summable_nat_add_iff m).not.2 hsum)
     simpa only [sub_sub_cancel] using h
-  -- The coefficients from time `m` decrease to their infimum, which is at most every such
-  -- product, since block `m` starts at time `k m ≥ m`.
-  have hbdd : BddBelow (Set.range fun n ↦ (inhomProd P m n).dobrushinCoeff) :=
-    ⟨0, by rintro _ ⟨n, rfl⟩; exact Kernel.tvBetweenStarts_nonneg⟩
-  have hlim := tendsto_atTop_ciInf (dobrushinCoeff_inhomProd_antitone m) hbdd
-  have hle (t : ℕ) : ⨅ n, (inhomProd P m n).dobrushinCoeff ≤ ∏ s ∈ range t, δ (m + s) := by
+  -- The coefficient from time `m` to time `k (m + t)` is at most this product, since block `m`
+  -- starts at time `k m ≥ m`; as the coefficients are antitone, this subsequence suffices.
+  have hle (t : ℕ) :
+      (inhomProd P m (k (m + t) - m)).dobrushinCoeff ≤ ∏ s ∈ range t, δ (m + s) := by
     have hm : m ≤ k m := hk.id_le m
     have hsplit : k (m + t) - m = (k m - m) + (k (m + t) - k m) := by
       have := hk.monotone (Nat.le_add_right m t)
       omega
-    calc ⨅ n, (inhomProd P m n).dobrushinCoeff
-        ≤ (inhomProd P m (k (m + t) - m)).dobrushinCoeff := ciInf_le hbdd _
-      _ ≤ (inhomProd P (k m) (k (m + t) - k m)).dobrushinCoeff := by
+    calc (inhomProd P m (k (m + t) - m)).dobrushinCoeff
+        ≤ (inhomProd P (k m) (k (m + t) - k m)).dobrushinCoeff := by
           rw [hsplit]
           refine (dobrushinCoeff_inhomProd_add_le _ _ _).trans ?_
           rw [Nat.add_sub_cancel' hm]
@@ -163,9 +167,10 @@ theorem IsWeaklyErgodic.of_not_summable {k : ℕ → ℕ} (hk : StrictMono k)
       _ ≤ ∏ j ∈ Ico m (m + t), δ j :=
           dobrushinCoeff_inhomProd_le_prod hk.monotone (Nat.le_add_right m t)
       _ = ∏ s ∈ range t, δ (m + s) := by rw [prod_Ico_eq_prod_range, Nat.add_sub_cancel_left]
-  have hinf : ⨅ n, (inhomProd P m n).dobrushinCoeff = 0 :=
-    le_antisymm (ge_of_tendsto' hprod hle) (le_ciInf fun _ ↦ Kernel.tvBetweenStarts_nonneg)
-  rwa [hinf] at hlim
+  have hφ : Tendsto (fun t ↦ k (m + t) - m) atTop atTop :=
+    tendsto_atTop_mono (fun t ↦ le_tsub_of_add_le_left (hk.id_le (m + t))) tendsto_id
+  exact (tendsto_iff_tendsto_subseq_of_antitone (dobrushinCoeff_inhomProd_antitone m) hφ).2
+    (squeeze_zero (fun _ ↦ Kernel.tvBetweenStarts_nonneg) hle hprod)
 
 /-- **The block criterion.** A sequence of Markov kernels on a finite state space is weakly
 ergodic if and only if, for some strictly increasing sequence of times `k`, the coefficients `δ_j`
