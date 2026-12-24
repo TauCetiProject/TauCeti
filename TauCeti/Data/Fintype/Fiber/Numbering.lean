@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.Interval.Finset.Fin
-import Mathlib.Data.Fintype.Sort
+import TauCeti.Data.Fintype.Sort
 
 /-!
 # Numbering the fibres of a function
@@ -74,10 +74,10 @@ theorem exists_fiberNumbering_strictAnti [Fintype ι] [DecidableEq β]
   suffices ∀ b, ∃ e : Fin (Fintype.card {i // f i = b}) ≃ {i // f i = b},
       StrictAnti fun a ↦ l (e a) from Classical.skolem.1 this
   intro b
-  let : LinearOrder {i // f i = b} := LinearOrder.lift' (fun i ↦ l i) fun i j h ↦
+  obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_fin_antitone_comp_symm fun i : {i // f i = b} ↦ l i
+  have hinj : Injective fun i : {i // f i = b} ↦ l i := fun i j h ↦
     Subtype.ext (hl (Prod.ext (i.property.trans j.property.symm) h))
-  exact ⟨Fin.revPerm.trans (monoEquivOfFin _ rfl).toEquiv, fun a a' haa' ↦
-    (monoEquivOfFin {i // f i = b} rfl).strictMono (Fin.rev_lt_rev.2 haa')⟩
+  exact ⟨σ.symm, hσ.strictAnti_of_injective (hinj.comp σ.symm.injective)⟩
 
 variable [Fintype ι] [DecidableEq β] {e : ∀ b, Fin (N b) ≃ {i // f i = b}}
   (he : ∀ b, StrictAnti fun a ↦ l (e b a))
