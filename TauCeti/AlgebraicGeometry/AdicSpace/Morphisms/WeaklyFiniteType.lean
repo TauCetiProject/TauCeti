@@ -93,8 +93,9 @@ finite type) to its source.
   moreover the source is locally stably sheafy, the source rings of these charts can be taken
   stably sheafy.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.exists_openImmersion_over_rationalLocalization`:
-  around a point mapped into a complete affinoid open `CY` of the target, such a chart can be taken
-  over a rational localisation of `CY`.
+  around a point mapped into a complete affinoid open `CY` of the target, there is a complete
+  affinoid chart over a rational localisation of `CY`, induced by a Huber-pair morphism
+  topologically of finite type.
 * `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.comp`,
   `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.isMultiplicative`: morphisms locally of weakly
   finite type are stable under composition.
