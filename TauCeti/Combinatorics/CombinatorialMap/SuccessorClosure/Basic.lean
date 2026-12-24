@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 public import TauCeti.Combinatorics.CombinatorialMap.SuccessorClosure.Successor
 import TauCeti.Data.Set.Card
 import TauCeti.Dynamics.Ergodic.InducedMap.Perm
+import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
 import TauCeti.GroupTheory.Perm.ProdCongr
 
 /-!
@@ -198,7 +199,7 @@ private theorem closureEndTime_eq_of_closureEnd_eq {x : A × Bool} {j : D} {n : 
     (hn : n < M.faceDegree j) (hx : M.closureEnd ℓ A x = (M.facePerm.symm^[n] j, some j)) :
     M.closureEndTime ℓ A x = n := by
   obtain ⟨m, hm, hmlt, hmj⟩ := exists_closureEndTime_eq (congrArg Prod.snd hx)
-  rw [← minimalPeriod_facePerm_symm] at hn hmlt
+  rw [faceDegree_def, ← Perm.minimalPeriod_symm] at hn hmlt
   rw [hm, iterate_injOn_Iio_minimalPeriod hmlt hn (hmj.trans (congrArg Prod.fst hx))]
 
 /-- If the time of the end `x` in the corner `j` is `n`, the end `y` is at the place `φ⁻ᵐ j` with
@@ -243,7 +244,7 @@ private theorem closureTurn_eq_of_forall_le {x : A × Bool} {j : A}
   rw [hn] at hmax
   refine closureTurn_eq_of_forall_notMem_Ioo hx hn hnlt le_rfl ?_
     fun z hz h ↦ (hmax z hz).not_gt h.1
-  rw [closureEnd_true, ← minimalPeriod_facePerm_symm, iterate_minimalPeriod]
+  rw [closureEnd_true, faceDegree_def, ← Perm.minimalPeriod_symm, iterate_minimalPeriod]
 
 /-- The turn in a corner, by times: the next larger time, and after the largest one the departing
 end. -/

@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.Graph.Basic
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.Combinatorics.PermutationTriple.Basic
-import Mathlib.GroupTheory.GroupAction.Period
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
@@ -372,12 +371,6 @@ theorem vertexDegree_def (d : D) : M.vertexDegree d = minimalPeriod M.σ d := (r
 
 /-- The face degree of `d` is the minimal period of `d` under `φ`. -/
 theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := (rfl)
-
-/-- The inverse of the face permutation runs through a face in as many steps as `φ`. -/
-theorem minimalPeriod_facePerm_symm (d : D) :
-    minimalPeriod M.facePerm.symm d = M.faceDegree d := by
-  rw [faceDegree_def]
-  exact MulAction.period_inv M.facePerm d
 
 /-- On finitely many darts, face degrees are positive. -/
 theorem faceDegree_pos [Finite D] (d : D) : 0 < M.faceDegree d := by
