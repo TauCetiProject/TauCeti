@@ -5,13 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.QuotSMulTop
-public import TauCeti.RepresentationTheory.Continuous.TopRep.Subquotients
+public import TauCeti.RepresentationTheory.Continuous.TopRep.QuotSMulTop
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExactCochains.Basic
-import Mathlib.Topology.Algebra.Group.ClosedSubgroup
-import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RepresentationTheory.Continuous.TopRep.KernelCokernel
-import TauCeti.RepresentationTheory.QuotSMulTop
 
 /-!
 # The short exact sequence of an open subrepresentation
@@ -77,31 +73,6 @@ theorem topShortExact_quotientShortComplex [TopologicalSpace G] (X : TopRep.{v} 
   · exact ⟨Function.surjInv (quotientπ_surjective X W hW), continuous_of_discreteTopology,
       Function.surjInv_eq (quotientπ_surjective X W hW)⟩
 
-section SMul
-
-variable {R G : Type*} [CommRing R] [TopologicalSpace R] [Monoid G] (X : TopRep R G) (r : R)
-
-/-- The submodule `rX` of a topological representation `X` is invariant. -/
-theorem smul_top_stable (g : G) (x : X.V) (hx : x ∈ r • (⊤ : Submodule R X.V)) :
-    X.ρ g x ∈ r • (⊤ : Submodule R X.V) :=
-  X.ρ.toRepresentation.smul_top_le_comap_smul_top r g hx
-
-/-- The sequence `X → X → X/rX`, with first map multiplication by `r`, is exact. -/
-theorem exact_smul_quotientπ :
-    Function.Exact (r • 𝟙 X : X ⟶ X).hom (quotientπ X (r • ⊤) (X.smul_top_stable r)).hom :=
-  fun x ↦ by
-    rw [quotientπ_apply]
-    exact (TauCeti.exact_toLinearMap_mkQ r X.V x).trans
-      (by simp only [Set.mem_range, smul_id_apply, DistribSMul.toLinearMap_apply])
-
-/-- Multiplication by `r` on `X` followed by the projection to `X/rX` is zero. -/
-theorem smul_comp_quotientπ :
-    (r • 𝟙 X) ≫ quotientπ X (r • ⊤) (X.smul_top_stable r) = 0 := by
-  ext x
-  exact (X.exact_smul_quotientπ r).apply_apply_eq_zero x
-
-end SMul
-
 /-- **Reduction modulo `r` of a compact representation.** If `X` is compact and Hausdorff, `X/rX`
 is finite, multiplication by `r` is injective on `X` and `G` acts jointly continuously, then
 `0 → X → X → X/rX → 0`, with first map multiplication by `r`, is topologically short exact. -/
@@ -114,9 +85,8 @@ theorem topShortExact_smul_quotientπ {R : Type u} [CommRing R] [TopologicalSpac
   have hcont : Continuous fun x : X ↦ r • x := continuous_const_smul r
   -- `rX` is closed, as a compact subset, and of finite index, so it is open
   have hclosed : IsClosed ((r • ⊤ : Submodule R X) : Set X) := by
-    convert (isCompact_range hcont).isClosed using 1
-    ext x
-    exact (Submodule.mem_smul_pointwise_iff_exists x r ⊤).trans (by simp)
+    rw [Submodule.coe_pointwise_smul, Submodule.top_coe]
+    exact (isCompact_univ.smul r).isClosed
   have : Finite (X ⧸ (r • ⊤ : Submodule R X).toAddSubgroup) := ‹Finite (QuotSMulTop r X)›
   have := (r • ⊤ : Submodule R X).toAddSubgroup.finiteIndex_of_finite_quotient
   have : DiscreteTopology (quotient X (r • ⊤) (X.smul_top_stable r)) :=
