@@ -450,6 +450,19 @@ theorem elementaryDivisors_eq_of_linearEquiv {ι : Type*} [Fintype ι] {e : ι �
   rw [← hds, ← hs]
   exact map_eq_map_of_linearEquiv hd he' k (f.trans g)
 
+/-- A module isomorphic to a finite product of residue fields has one elementary
+divisor equal to one for each factor. -/
+theorem elementaryDivisors_eq_replicate_one_of_linearEquiv
+    {ι W : Type*} [Fintype ι] [AddCommGroup W] [Module R W]
+    (f : W ≃ₗ[R] (ι → R ⧸ maximalIdeal R)) :
+    elementaryDivisors R W = Multiset.replicate (Fintype.card ι) 1 := by
+  let g : W ≃ₗ[R] (∀ _ : ι, R ⧸ maximalIdeal R ^ (1 : ℕ)) :=
+    f.trans (LinearEquiv.piCongrRight fun _ ↦
+      Submodule.quotEquivOfEq _ _
+        (congrArg (fun I : Ideal R ↦ (I : Submodule R R)) (pow_one _).symm))
+  rw [elementaryDivisors_eq_of_linearEquiv (e := fun _ ↦ 1) g]
+  simp [Multiset.mem_replicate]
+
 /-- **Structure of modules of finite length over a discrete valuation ring.** A module of finite
 length is a finite product `∏ i, R ⧸ 𝔪 ^ e i` whose exponents are its elementary divisors. -/
 theorem exists_linearEquiv_pi_elementaryDivisors (hM : IsFiniteLength R M) :
