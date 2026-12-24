@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Complex.PreTilt
+public import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
 public import TauCeti.RingTheory.Perfectoid.ACris.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 public import TauCeti.RingTheory.Perfectoid.AMax.Action

@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Quadratic upper bounds for the real exponential
@@ -21,7 +20,7 @@ Mathlib records the lower bound `1 + x + x ^ 2 / 2 ≤ exp x` for `0 ≤ x`
 
 * `Real.exp_le_one_add_add_sq_div_two_of_nonpos`: for `x ≤ 0`,
   `exp x ≤ 1 + x + x ^ 2 / 2`;
-* `Real.exp_le_one_add_add_sq_div_of_le`: if `x ≤ c` with `0 ≤ c < 3`, then
+* `Real.exp_le_one_add_add_sq_div_of_le`: if `x ≤ c` with `c < 3`, then
   `exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3))`;
 * `Real.exp_le_one_add_add_sq_div_two_mul_exp_abs`: for every real `x`,
   `exp x ≤ 1 + x + x ^ 2 / 2 * exp |x|`;
@@ -82,58 +81,63 @@ theorem hasSum_pow_add_two_div_factorial (x : ℝ) :
   simpa [Finset.sum_range_succ, Nat.factorial_zero, Nat.factorial_one, sub_sub] using
     hasSum_pow_add_div_factorial 2 x
 
+/-- The Padé-type bound `6 + 2 t ≤ exp t * (6 - 4 t + t ^ 2)` for every real `t`: the difference of
+the two sides is convex, with second derivative `exp t * t ^ 2`, and is critical at `0`, where it
+vanishes. -/
+private theorem six_add_two_mul_le_exp_mul (t : ℝ) :
+    6 + 2 * t ≤ exp t * (6 - 4 * t + t ^ 2) := by
+  have hd1 (t : ℝ) : HasDerivAt (fun t ↦ exp t * (2 - 2 * t + t ^ 2) - 2) (exp t * t ^ 2) t := by
+    have h := ((hasDerivAt_const t (2 : ℝ)).sub ((hasDerivAt_id t).const_mul 2)).add
+      (hasDerivAt_pow 2 t)
+    exact (((Real.hasDerivAt_exp t).mul h).sub_const 2).congr_deriv (by simp; ring)
+  have hd2 (t : ℝ) : HasDerivAt (fun t ↦ exp t * (6 - 4 * t + t ^ 2) - 6 - 2 * t)
+      (exp t * (2 - 2 * t + t ^ 2) - 2) t := by
+    have h := ((hasDerivAt_const t (6 : ℝ)).sub ((hasDerivAt_id t).const_mul 4)).add
+      (hasDerivAt_pow 2 t)
+    exact ((((Real.hasDerivAt_exp t).mul h).sub_const 6).sub
+      ((hasDerivAt_id t).const_mul 2)).congr_deriv (by simp; ring)
+  have hconv : ConvexOn ℝ Set.univ fun t ↦ exp t * (6 - 4 * t + t ^ 2) - 6 - 2 * t := by
+    refine Monotone.convexOn_univ_of_deriv (fun t ↦ (hd2 t).differentiableAt) ?_
+    rw [funext fun t ↦ (hd2 t).deriv]
+    exact monotone_of_hasDerivAt_nonneg hd1 fun t ↦ mul_nonneg (exp_pos t).le (sq_nonneg t)
+  have hmin := hconv.isMinOn_of_rightDeriv_eq_zero (x := 0) (by simp) (by
+    rw [(hd2 0).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ioi 0)]
+    simp) (Set.mem_univ t)
+  simp only [Set.mem_ofPred_eq, exp_zero] at hmin
+  linarith
+
+/-- **Bernstein's exponential bound.** If `x ≤ c` with `c < 3`, then
+`exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3))`. Only an upper bound on `x` is needed, and it may be
+negative; for `x ≤ 0 ≤ c` the bound `Real.exp_le_one_add_add_sq_div_two_of_nonpos` is sharper. -/
+theorem exp_le_one_add_add_sq_div_of_le {x c : ℝ} (hxc : x ≤ c) (hc3 : c < 3) :
+    exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
+  have h6 : 0 < 6 - 2 * x := by linarith
+  -- The case `c = x` is `six_add_two_mul_le_exp_mul` at `-x`; the bound increases with `c`.
+  have hk : exp x * (6 - 2 * x) ≤ 6 + 4 * x + x ^ 2 := by
+    have h := mul_le_mul_of_nonneg_left (six_add_two_mul_le_exp_mul (-x)) (exp_pos x).le
+    rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul] at h
+    linarith
+  calc exp x ≤ (6 + 4 * x + x ^ 2) / (6 - 2 * x) := (le_div_iff₀ h6).2 hk
+    _ = 1 + x + x ^ 2 / (2 * (1 - x / 3)) := by
+      have : 6 - x * 2 ≠ 0 := by linarith
+      have : 3 - x ≠ 0 := by linarith
+      field_simp
+      ring
+    _ ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
+      have : 0 < 1 - c / 3 := by linarith
+      gcongr
+
 /-- For `x ≤ 0`, the exponential lies below its second-order Taylor polynomial at `0`. -/
 theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
     exp x ≤ 1 + x + x ^ 2 / 2 := by
-  -- `p = 1 - x + x ^ 2 / 2 ≤ exp (-x)` and `p * (1 + x + x ^ 2 / 2) = 1 + x ^ 4 / 4 ≥ 1`.
-  have hp : 0 < 1 + -x + (-x) ^ 2 / 2 := by nlinarith
-  have hle := quadratic_le_exp_of_nonneg (neg_nonneg.2 hx)
-  have hmul : exp x * exp (-x) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-  refine le_of_mul_le_mul_right ?_ hp
-  calc exp x * (1 + -x + (-x) ^ 2 / 2) ≤ exp x * exp (-x) :=
-        mul_le_mul_of_nonneg_left hle (exp_pos x).le
-    _ = 1 := hmul
-    _ ≤ (1 + x + x ^ 2 / 2) * (1 + -x + (-x) ^ 2 / 2) := by nlinarith [pow_two_nonneg (x ^ 2)]
+  simpa using exp_le_one_add_add_sq_div_of_le hx (by norm_num)
 
-/-- For `0 ≤ x ≤ c < 3`, the remainder `exp x - 1 - x` is at most `x ^ 2 / (2 * (1 - c / 3))`. -/
-private theorem exp_le_one_add_add_sq_div_of_nonneg_of_le {x c : ℝ} (hx : 0 ≤ x) (hxc : x ≤ c)
-    (hc : c < 3) : exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
-  have hc0 : 0 ≤ c := hx.trans hxc
-  have hs2 := hasSum_pow_add_two_div_factorial x
-  have hg : HasSum (fun n : ℕ ↦ x ^ 2 / 2 * (c / 3) ^ n) (x ^ 2 / 2 * (1 - c / 3)⁻¹) :=
-    (hasSum_geometric_of_lt_one (by positivity) (by linarith)).mul_left _
-  have hterm (n : ℕ) : x ^ (n + 2) / (n + 2)! ≤ x ^ 2 / 2 * (c / 3) ^ n := by
-    have hfac : (2 * 3 ^ n : ℝ) ≤ (n + 2)! := by
-      rw [add_comm n 2]
-      exact_mod_cast Nat.factorial_mul_pow_le_factorial (m := 2) (n := n)
-    have hxn : x ^ n ≤ c ^ n := pow_le_pow_left₀ hx hxc n
-    rw [div_le_iff₀ (by positivity), div_pow, pow_add]
-    calc x ^ n * x ^ 2 ≤ c ^ n * x ^ 2 := mul_le_mul_of_nonneg_right hxn (by positivity)
-      _ = x ^ 2 / 2 * (c ^ n / 3 ^ n) * (2 * 3 ^ n) := by field_simp
-      _ ≤ x ^ 2 / 2 * (c ^ n / 3 ^ n) * (n + 2)! := by gcongr
-  have := hasSum_le hterm hs2 hg
-  rw [mul_comm 2, ← div_div, div_eq_mul_inv _ (1 - c / 3)]
-  linarith
-
-/-- **Bernstein's exponential bound.** If `x ≤ c` with `0 ≤ c < 3`, then
-`exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3))`. Only an upper bound on `x` is needed: negative `x`
-are covered by `Real.exp_le_one_add_add_sq_div_two_of_nonpos`. -/
-theorem exp_le_one_add_add_sq_div_of_le {x c : ℝ} (hxc : x ≤ c) (hc0 : 0 ≤ c) (hc3 : c < 3) :
-    exp x ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
-  rcases le_total x 0 with hx | hx
-  · refine (exp_le_one_add_add_sq_div_two_of_nonpos hx).trans ?_
-    gcongr
-    · nlinarith
-    · linarith
-  · exact exp_le_one_add_add_sq_div_of_nonneg_of_le hx hxc hc3
-
-/-- **Scaled Bernstein bound.** For `x ≤ b`, `0 ≤ b`, `0 ≤ t` and `t * b < 3`, the
+/-- **Scaled Bernstein bound.** For `x ≤ b`, `0 ≤ t` and `t * b < 3`, the
 exponential `exp (t * x)` is bounded by a quadratic in `x`. -/
-theorem exp_mul_le_one_add_mul_add_mul_sq_of_le {x b t : ℝ} (hxb : x ≤ b) (hb : 0 ≤ b)
+theorem exp_mul_le_one_add_mul_add_mul_sq_of_le {x b t : ℝ} (hxb : x ≤ b)
     (ht : 0 ≤ t) (htb : t * b < 3) :
     exp (t * x) ≤ 1 + t * x + t ^ 2 / (2 * (1 - t * b / 3)) * x ^ 2 := by
-  have := exp_le_one_add_add_sq_div_of_le (mul_le_mul_of_nonneg_left hxb ht)
-    (mul_nonneg ht hb) htb
+  have := exp_le_one_add_add_sq_div_of_le (mul_le_mul_of_nonneg_left hxb ht) htb
   convert this using 2
   ring
 

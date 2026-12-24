@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Cone.Basic
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.ExteriorSquare
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
@@ -79,6 +80,8 @@ along every linear isometric embedding.
 
 ## Main results
 
+* `TauCeti.FourTensor.mem_nonnegCurvatureOperatorCone_iff_isPositive`: a tensor has nonnegative
+  curvature operator exactly when its bivector operator is a positive endomorphism.
 * `TauCeti.FourTensor.nonnegCurvatureOperatorCone_le_twoNonnegCurvatureOperatorCone`,
   `TauCeti.FourTensor.nonnegCurvatureOperatorCone_le_nonnegSectionalCurvatureCone`,
   `TauCeti.FourTensor.nonnegSectionalCurvatureCone_le_nonnegRicciCone`,
@@ -243,6 +246,14 @@ def nonnegCurvatureOperatorCone : ProperCone ℝ (algebraicCurvatureSubmodule V)
 theorem mem_nonnegCurvatureOperatorCone {r : algebraicCurvatureSubmodule V} :
     r ∈ nonnegCurvatureOperatorCone V ↔ ∀ ω, 0 ≤ ⟪curvatureEndomorphism r.val ω, ω⟫ := by
   simp [nonnegCurvatureOperatorCone, curvatureOperatorEvalL_apply]
+
+/-- An algebraic curvature tensor has nonnegative curvature operator exactly when its bivector
+operator is a positive endomorphism of `⋀² V`. -/
+theorem mem_nonnegCurvatureOperatorCone_iff_isPositive {r : algebraicCurvatureSubmodule V} :
+    r ∈ nonnegCurvatureOperatorCone V ↔ (curvatureEndomorphism r.val).IsPositive := by
+  rw [mem_nonnegCurvatureOperatorCone, LinearMap.isPositive_iff]
+  exact ⟨fun h ↦ ⟨(mem_algebraicCurvatureSubmodule.mp r.property).isBivectorSymmetric
+    |>.isSymmetric_curvatureEndomorphism, h⟩, And.right⟩
 
 variable (V) in
 /-- The cone of algebraic curvature tensors with 2-nonnegative curvature operator:
