@@ -24,10 +24,13 @@ This file proves for them the two laws which the cochain pullback of `φ` itself
 `TauCeti.IsAdaptedPseudoGradient.dgMorseCochainPullbackHomHomotopy`).
 
 **Naturality in the coefficients.** Both pullbacks commute with the morphisms of cochain complexes
-induced by a morphism of DG local systems and by its pullback along `g`, so they are natural
-transformations between the functors of the coefficients
-`TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSuperlevelCochainComplexFunctor` and
-`TauCeti.IsAdaptedPseudoGradient.dgMorseSublevelCochainComplexFunctor`.
+induced by a morphism of DG local systems and by its pullback along `g`, so each of them is a
+natural transformation of functors of the coefficients. The pullback relative to the sublevels goes
+from the functor `TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSuperlevelCochainComplexFunctor` of
+`f₁` at the level `b` to the same functor of `f₀` at the level `a`, precomposed with the pullback of
+DG local systems along `g`. The pullback of the sublevels goes from the functor
+`TauCeti.IsAdaptedPseudoGradient.dgMorseSublevelCochainComplexFunctor` of `f₁` at the level `b` to
+the same functor of `f₀` at the level `a`, again precomposed with the pullback along `g`.
 
 **Independence of the continuation chain system.** Let `T` and `T'` be two continuation chain
 systems along `φ`, joined by a parametrized chain system on the constant homotopy at `φ`. The
@@ -152,9 +155,9 @@ theorem dgMorseStrictSuperlevelCochainPullbackHom_naturality {𝓕 𝓖 : DGLoca
       _ _ ψ)).trans ?_)
   exact ((Category.assoc _ _ _).trans (whisker_eq _ (Category.assoc _ _ _))).symm
 
-/-- **The cochain pullbacks relative to the sublevels as a natural transformation** between the
-functors of the coefficients `C^*(M', {f₁ ≤ b}; ·)`, the target one precomposed with the pullback
-along `g`. -/
+/-- **The cochain pullbacks relative to the sublevels as a natural transformation** from the functor
+`𝓕 ↦ C^*(M', {f₁ ≤ b}; 𝓕)` to the functor `𝓕 ↦ C^*(M, {f₀ ≤ a}; g^* 𝓕)`, which is the functor
+`C^*(M, {f₀ ≤ a}; ·)` precomposed with the pullback of DG local systems along `g`. -/
 def dgMorseStrictSuperlevelCochainComplexFunctorPullbackHom :
     hX₁.dgMorseStrictSuperlevelCochainComplexFunctor hf₁ hdense₁ hθ hc₁ S₁ b ⟶
       DGLocalSystem.pullback R g hg ⋙
@@ -195,8 +198,9 @@ theorem dgMorseSublevelCochainPullbackHom_naturality {𝓕 𝓖 : DGLocalSystem 
       _ _ ψ)).trans ?_)
   exact ((Category.assoc _ _ _).trans (whisker_eq _ (Category.assoc _ _ _))).symm
 
-/-- **The cochain pullbacks of the sublevels as a natural transformation** between the functors of
-the coefficients `C^*({f₁ ≤ b}; ·)`, the target one precomposed with the pullback along `g`. -/
+/-- **The cochain pullbacks of the sublevels as a natural transformation** from the functor
+`𝓕 ↦ C^*({f₁ ≤ b}; 𝓕)` to the functor `𝓕 ↦ C^*({f₀ ≤ a}; g^* 𝓕)`, which is the functor
+`C^*({f₀ ≤ a}; ·)` precomposed with the pullback of DG local systems along `g`. -/
 def dgMorseSublevelCochainComplexFunctorPullbackHom :
     hX₁.dgMorseSublevelCochainComplexFunctor hf₁ hdense₁ hθ hc₁ S₁ b ⟶
       DGLocalSystem.pullback R g hg ⋙
