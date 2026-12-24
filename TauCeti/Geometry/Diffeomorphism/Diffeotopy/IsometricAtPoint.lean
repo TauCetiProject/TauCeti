@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.Calculus.BumpFunction.ScaleInvariantCutoff
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.FDeriv.StronglyMonotone
 import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.Polar.Smooth
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
@@ -87,46 +89,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-! ### Cutting off towards the identity -/
 
-/-- The derivative of the interpolation `x ↦ x + χ x • (f x - x)`. -/
-private theorem hasFDerivAt_add_smul_sub {χ : E → ℝ} {f : E → E} {x : E}
-    (hχ : DifferentiableAt ℝ χ x) (hf : DifferentiableAt ℝ f x) :
-    HasFDerivAt (fun x ↦ x + χ x • (f x - x)) (ContinuousLinearMap.id ℝ E +
-      (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
-        (fderiv ℝ χ x).smulRight (f x - x))) x :=
-  (hasFDerivAt_id x).add (hχ.hasFDerivAt.smul (hf.hasFDerivAt.sub (hasFDerivAt_id x)))
-
-/-- Interpolating between the identity and a map `f` with `c ‖v‖² ≤ ⟪Df(x) v, v⟫` and
-`‖f x - x‖ ≤ L ‖x‖` keeps the derivative positive when the scale-invariant gradient
-`‖x‖ ‖Dχ(x)‖` of the cutoff is small. -/
-private theorem le_inner_fderiv_add_smul_sub {χ : E → ℝ} {f : E → E} {x : E} {c L η : ℝ}
-    (hχ : DifferentiableAt ℝ χ x) (hf : DifferentiableAt ℝ f x) (hχI : χ x ∈ Icc (0 : ℝ) 1)
-    (hη : ‖x‖ * ‖fderiv ℝ χ x‖ ≤ η) (hL : 0 ≤ L) (hfL : ‖f x - x‖ ≤ L * ‖x‖)
-    (hc : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ f x v, v⟫) (v : E) :
-    (min 1 c - L * η) * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (fun x ↦ x + χ x • (f x - x)) x v, v⟫ := by
-  rw [(hasFDerivAt_add_smul_sub hχ hf).fderiv]
-  have herr : |fderiv ℝ χ x v * ⟪f x - x, v⟫| ≤ L * η * ‖v‖ ^ 2 := by
-    rw [abs_mul]
-    calc |fderiv ℝ χ x v| * |⟪f x - x, v⟫|
-        ≤ (‖fderiv ℝ χ x‖ * ‖v‖) * (L * ‖x‖ * ‖v‖) := by
-          gcongr
-          · exact (fderiv ℝ χ x).le_opNorm v
-          · exact (abs_real_inner_le_norm _ _).trans (by gcongr)
-      _ = L * (‖x‖ * ‖fderiv ℝ χ x‖) * ‖v‖ ^ 2 := by ring
-      _ ≤ L * η * ‖v‖ ^ 2 := by gcongr
-  have hconv : min 1 c * ‖v‖ ^ 2 ≤ (1 - χ x) * ‖v‖ ^ 2 + χ x * ⟪fderiv ℝ f x v, v⟫ := by
-    have h₁ : min 1 c * ‖v‖ ^ 2 ≤ 1 * ‖v‖ ^ 2 := by gcongr; exact min_le_left _ _
-    have h₂ : min 1 c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ f x v, v⟫ :=
-      (by gcongr; exact min_le_right _ _ : _ ≤ c * ‖v‖ ^ 2).trans (hc v)
-    nlinarith [hχI.1, hχI.2, mul_le_mul_of_nonneg_left h₁ (sub_nonneg.2 hχI.2),
-      mul_le_mul_of_nonneg_left h₂ hχI.1]
-  have hinner : ⟪(ContinuousLinearMap.id ℝ E + (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
-      (fderiv ℝ χ x).smulRight (f x - x))) v, v⟫ =
-      (1 - χ x) * ‖v‖ ^ 2 + χ x * ⟪fderiv ℝ f x v, v⟫ + fderiv ℝ χ x v * ⟪f x - x, v⟫ := by
-    simp [inner_add_left, inner_sub_left, inner_smul_left]
-    ring
-  rw [hinner]
-  linarith [(abs_le.1 herr).1]
-
 variable [FiniteDimensional ℝ E]
 
 /-- Let `q t` be a `C¹` family of maps fixing `0`, with derivative at `0` positive for `t` in a
@@ -199,7 +161,7 @@ private theorem exists_cutoff_forall_le_inner_fderiv {q : ℝ × E → E} (hq : 
   refine ⟨χ, hχ, hχ1, fun x hx ↦ hχ0 x (hρr.trans hx), min 1 c / 2, by positivity,
     fun t ht x v ↦ ?_⟩
   rcases le_or_gt ‖x‖ ρ with hx | hx
-  · refine le_trans ?_ (le_inner_fderiv_add_smul_sub (hχ.differentiable (by simp) x)
+  · refine le_trans ?_ ((hχ.differentiable (by simp) x).le_inner_fderiv_cutoff_perturbation
       ((hq.comp (contDiff_prodMk_right t)).differentiable one_ne_zero x) (hχI x) (hχη x) hL
       (h t ht x hx).1 (h t ht x hx).2 v)
     gcongr
@@ -208,10 +170,11 @@ private theorem exists_cutoff_forall_le_inner_fderiv {q : ℝ × E → E} (hq : 
       exact mul_le_of_le_one_right (by positivity) (by rw [div_le_one (by positivity)]; linarith)
     linarith
   · -- Off the ball the map is the identity.
-    have hid : (fun x ↦ x + χ x • (q (t, x) - x)) =ᶠ[𝓝 x] id := by
+    have hxχ : x ∉ tsupport χ := notMem_tsupport_iff_eventuallyEq.2 <| by
       filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hx] with y hy
-      simp [hχ0 y (le_of_lt hy)]
-    rw [hid.fderiv_eq, fderiv_id, ContinuousLinearMap.id_apply, real_inner_self_eq_norm_sq]
+      exact hχ0 y hy.le
+    rw [fderiv_cutoff_perturbation_eq_id_of_notMem_tsupport hxχ, ContinuousLinearMap.id_apply,
+      real_inner_self_eq_norm_sq]
     have : min 1 c / 2 ≤ 1 := by linarith [min_le_left 1 c]
     nlinarith [sq_nonneg ‖v‖]
 
@@ -238,8 +201,8 @@ private theorem exists_linearIsometryEquiv_forall_inner_fderiv_pos {n : ℕ∞ω
   set R : ℝ → E ≃ₗᵢ[ℝ] E := fun t ↦ (A t).polarIsometryEquiv (hAi t) (hAs t)
   have hR (t : ℝ) : (R t : E →L[ℝ] E) = (A t).polarFactor :=
     ContinuousLinearMap.polarIsometryEquiv_toContinuousLinearMap ..
-  have hR' (t : ℝ) : ((R t).symm : E →L[ℝ] E) = (A t).polarFactor† := by
-    rw [← hR, LinearIsometryEquiv.adjoint_eq_symm]
+  have hR' (t : ℝ) : ((R t).symm : E →L[ℝ] E) = (A t).polarFactor† :=
+    ContinuousLinearMap.polarIsometryEquiv_symm_toContinuousLinearMap ..
   refine ⟨R, by simpa only [hR] using hU, ?_, fun t v hv ↦ ?_, fun s t hst ↦ ?_, fun t ht ↦ ?_⟩
   · simp only [hR']
     exact (ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := E)).toContinuousLinearEquiv

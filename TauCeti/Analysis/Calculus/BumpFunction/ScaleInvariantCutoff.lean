@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
@@ -23,13 +24,16 @@ for a small `δ > 0` depending on `ρ` and `η`.
 
 Such a cutoff interpolates between two maps `f` and `g` with `f 0 = g 0` with a controlled
 derivative: the error term `Dχ ⊗ (f - g)` of `D(χ f + (1 - χ) g)` is at most `η` times a
-Lipschitz constant of `f - g`, even if `Df(0) ≠ Dg(0)`.
+Lipschitz constant of `f - g`, even if `Df(0) ≠ Dg(0)`. In particular, interpolating between the
+identity and a map `f` with `‖f x - x‖ ≤ L ‖x‖` and `c ‖v‖² ≤ ⟪Df(x) v, v⟫` keeps the derivative
+of the cutoff perturbation `x ↦ x + χ x • (f x - x)` positive when `L η < min 1 c`
+(`DifferentiableAt.le_inner_fderiv_cutoff_perturbation`).
 -/
 
 public section
 
 open Set Filter Topology
-open scoped ContDiff
+open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti
 
@@ -97,5 +101,40 @@ theorem exists_contDiff_cutoff_norm_mul_norm_fderiv_le {ρ η : ℝ} (hρ : 0 < 
       _ ≤ L * κ * 2 := by gcongr; exact norm_mul_norm_fderiv_log_add_norm_sq_le hδ0 x
       _ = η * (L / (L + 1)) := by rw [hκ]; field_simp
       _ ≤ η := mul_le_of_le_one_right hη.le (by rw [div_le_one (by positivity)]; linarith)
+
+/-- **Cutting off a strongly monotone map towards the identity.** Interpolating between the
+identity and a map `f` with `c ‖v‖² ≤ ⟪Df(x) v, v⟫` and `‖f x - x‖ ≤ L ‖x‖` by the cutoff
+perturbation `x ↦ x + χ x • (f x - x)`, with `χ x ∈ [0, 1]`, keeps the derivative positive when the
+scale-invariant gradient `‖x‖ ‖Dχ(x)‖` of the cutoff is at most `η`, with `L η < min 1 c`. -/
+theorem _root_.DifferentiableAt.le_inner_fderiv_cutoff_perturbation {χ : E → ℝ} {f : E → E}
+    {x : E} {c L η : ℝ}
+    (hχ : DifferentiableAt ℝ χ x) (hf : DifferentiableAt ℝ f x) (hχI : χ x ∈ Icc (0 : ℝ) 1)
+    (hη : ‖x‖ * ‖fderiv ℝ χ x‖ ≤ η) (hL : 0 ≤ L) (hfL : ‖f x - x‖ ≤ L * ‖x‖)
+    (hc : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ f x v, v⟫) (v : E) :
+    (min 1 c - L * η) * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ (fun x ↦ x + χ x • (f x - x)) x v, v⟫ := by
+  rw [(hχ.hasFDerivAt_cutoff_perturbation hf).fderiv]
+  have herr : |fderiv ℝ χ x v * ⟪f x - x, v⟫| ≤ L * η * ‖v‖ ^ 2 := by
+    rw [abs_mul]
+    calc |fderiv ℝ χ x v| * |⟪f x - x, v⟫|
+        ≤ (‖fderiv ℝ χ x‖ * ‖v‖) * (L * ‖x‖ * ‖v‖) := by
+          gcongr
+          · exact (fderiv ℝ χ x).le_opNorm v
+          · exact (abs_real_inner_le_norm _ _).trans (by gcongr)
+      _ = L * (‖x‖ * ‖fderiv ℝ χ x‖) * ‖v‖ ^ 2 := by ring
+      _ ≤ L * η * ‖v‖ ^ 2 := by gcongr
+  have hconv : min 1 c * ‖v‖ ^ 2 ≤ (1 - χ x) * ‖v‖ ^ 2 + χ x * ⟪fderiv ℝ f x v, v⟫ := by
+    have h₁ : min 1 c * ‖v‖ ^ 2 ≤ 1 * ‖v‖ ^ 2 := by gcongr; exact min_le_left _ _
+    have h₂ : min 1 c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ f x v, v⟫ :=
+      (by gcongr; exact min_le_right _ _ : _ ≤ c * ‖v‖ ^ 2).trans (hc v)
+    nlinarith [hχI.1, hχI.2, mul_le_mul_of_nonneg_left h₁ (sub_nonneg.2 hχI.2),
+      mul_le_mul_of_nonneg_left h₂ hχI.1]
+  have hinner : ⟪(ContinuousLinearMap.id ℝ E + (χ x • (fderiv ℝ f x - ContinuousLinearMap.id ℝ E) +
+      (fderiv ℝ χ x).smulRight (f x - x))) v, v⟫ =
+      (1 - χ x) * ‖v‖ ^ 2 + χ x * ⟪fderiv ℝ f x v, v⟫ + fderiv ℝ χ x v * ⟪f x - x, v⟫ := by
+    simp [inner_add_left, inner_sub_left, inner_smul_left]
+    ring
+  rw [hinner]
+  linarith [(abs_le.1 herr).1]
+
 
 end TauCeti

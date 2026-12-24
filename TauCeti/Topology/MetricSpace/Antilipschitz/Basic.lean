@@ -162,8 +162,7 @@ theorem isClosed_range_of_continuous {X Y : Type*} [PseudoEMetricSpace X] [EMetr
   refine isClosed_of_closure_subset fun z hz ↦ ?_
   have := comap_neBot_iff_frequently.2 (mem_closure_iff_frequently.1 hz)
   obtain ⟨a, ha⟩ := CompleteSpace.complete ((cauchy_nhds (a := z)).comap hf.comap_uniformity_le)
-  exact ⟨a, tendsto_nhds_unique (((hfc.tendsto a).comp ha) : Tendsto f (comap f (𝓝 z)) _)
-    tendsto_comap⟩
+  exact ⟨a, tendsto_nhds_unique ((hfc.tendsto a).mono_left ha) tendsto_comap⟩
 
 end AntilipschitzWith
 
