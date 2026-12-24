@@ -28,6 +28,8 @@ open scoped TensorProduct
 
 namespace TauCeti.KLR.ContentQuiverHeckeAlgebra
 
+open QuiverHeckeAlgebra
+
 variable {I k k' : Type*} [DecidableEq I] [CommRing k] [CommRing k'] [Algebra k k']
   {A : SymmetrizableDatum I} {P : Parameters A k} {P' : Parameters A k'}
   (hP : P.map (algebraMap k k') = P') (ν : I →₀ ℕ)
@@ -51,20 +53,58 @@ theorem val_baseChangeAlgEquiv_tmul (a : k') (x : ContentQuiverHeckeAlgebra P ν
         x.val :=
   QuiverHeckeAlgebra.val_contentBaseChangeAlgEquiv_tmul _ _ _ _
 
-section Embedding
+/-- Compression on the support commutes with scalar extension. -/
+@[simp]
+theorem baseChangeAlgEquiv_tmul_compress (a : k')
+    (z : QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
+      ν.degree) :
+    baseChangeAlgEquiv hP ν
+        (a ⊗ₜ[k] (isIdempotentElem_contentIdempotent
+          (ν.subtypeDomain (· ∈ ν.support))).compress z) =
+      a • (isIdempotentElem_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
+        (QuiverHeckeAlgebra.map (algebraMap k k')
+          ((P.restrict_map _ _).symm.trans
+          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP)) z) :=
+  QuiverHeckeAlgebra.contentBaseChangeAlgEquiv_tmul_compress _ _ _ _
 
-open QuiverHeckeAlgebra
+/-- The inverse comparison sends a compressed coefficient image to its original pure tensor. -/
+@[simp 1100]
+theorem baseChangeAlgEquiv_symm_compress_map
+    (z : QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
+      ν.degree) :
+    (baseChangeAlgEquiv hP ν).symm
+        ((isIdempotentElem_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
+          (QuiverHeckeAlgebra.map (algebraMap k k')
+            ((P.restrict_map _ _).symm.trans
+          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP)) z)) =
+      1 ⊗ₜ[k] (isIdempotentElem_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress z :=
+  QuiverHeckeAlgebra.contentBaseChangeAlgEquiv_symm_compress_map _ _ _
+
+/-- The inverse comparison tensors compression after applying the ambient inverse on the support. -/
+@[simp]
+theorem baseChangeAlgEquiv_symm_apply (x : ContentQuiverHeckeAlgebra P' ν) :
+    (baseChangeAlgEquiv hP ν).symm x =
+      (isIdempotentElem_contentIdempotent
+        (ν.subtypeDomain (· ∈ ν.support))).compressLinearMap (R := k).baseChange k'
+        ((QuiverHeckeAlgebra.baseChangeAlgEquiv
+          ((P.restrict_map _ _).symm.trans
+          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP))).symm
+          x.val) :=
+  QuiverHeckeAlgebra.contentBaseChangeAlgEquiv_symm_apply _ _ _
+
+section Embedding
 
 variable {J : Type*} [Fintype J] [DecidableEq J] {B : SymmetrizableDatum J}
   {Q : Parameters B k} {Q' : Parameters B k'} (hQ : Q.map (algebraMap k k') = Q')
   (f : J ↪ I) (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j)
-  (h' : ∀ i j, P'.Q (f i) (f j) = Q'.Q i j) {μ : J →₀ ℕ} (hμ : μ.embDomain f = ν)
+  {μ : J →₀ ℕ} (hμ : μ.embDomain f = ν)
 
 /-- Computing a fixed-content algebra on a larger finite colour set commutes with
 scalar extension. -/
 theorem algEquivOfEmbedding_symm_contentBaseChangeAlgEquiv
     (x : k' ⊗[k] (isIdempotentElem_contentIdempotent (P := Q) (n := ν.degree) μ).Corner) :
-    (algEquivOfEmbedding f h' hμ).symm (contentBaseChangeAlgEquiv hQ μ x) =
+    (algEquivOfEmbedding f (Parameters.map_Q_comp_eq (algebraMap k k') hP hQ f h)
+      hμ).symm (contentBaseChangeAlgEquiv hQ μ x) =
       baseChangeAlgEquiv hP ν
         (Algebra.TensorProduct.map (AlgHom.id k' k')
           (algEquivOfEmbedding f h hμ).symm.toAlgHom x) := by

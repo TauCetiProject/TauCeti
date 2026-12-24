@@ -215,9 +215,24 @@ theorem map_val_eq_zero_iff (f : k →+* k') (hP : P.map f = P')
   rw [hz, _root_.map_eq_zero_iff _ (contentQuotientKerEquiv hP hf ν).injective]
   exact Submodule.Quotient.mk_eq_zero _
 
+omit [Algebra k k'] in
+/-- Cyclotomic colour restriction commutes with arbitrary coefficient change. -/
+theorem restrictColors_map {J : Type*} [Fintype J] [DecidableEq J]
+    {B : SymmetrizableDatum J} {Q : Parameters B k} {Q' : Parameters B k'}
+    {Λ' : J → ℕ} (g : k →+* k') (hP : P.map g = P') (hQ : Q.map g = Q')
+    (f : J ↪ I) (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j)
+    (hΛ : ∀ j, Λ (f j) = Λ' j) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    restrictColors f (Parameters.map_Q_comp_eq g hP hQ f h) hΛ (map g hP x) =
+      map g hQ (restrictColors f h hΛ x) := by
+  obtain ⟨w, rfl⟩ := mkAlgHom_surjective x
+  simp only [map_mkAlgHom, restrictColors_mkAlgHom]
+  rw [QuiverHeckeAlgebra.restrictColors_map]
+
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
 
 namespace TauCeti.KLR.ContentCyclotomicQuiverHeckeAlgebra
+
+open CyclotomicQuiverHeckeAlgebra
 
 variable {I k k' : Type*} [DecidableEq I] [CommRing k] [CommRing k'] [Algebra k k']
   {A : SymmetrizableDatum I} {P : Parameters A k} {P' : Parameters A k'} {Λ : I → ℕ}
@@ -243,6 +258,46 @@ theorem val_baseChangeAlgEquiv_tmul (a : k') (x : ContentCyclotomicQuiverHeckeAl
         x.val :=
   CyclotomicQuiverHeckeAlgebra.val_contentBaseChangeAlgEquiv_tmul _ _ _ _
 
+/-- Compression on the support commutes with scalar extension. -/
+@[simp]
+theorem baseChangeAlgEquiv_tmul_compress (a : k')
+    (z : CyclotomicQuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
+      ν.degree (fun c : ν.support => Λ c)) :
+    baseChangeAlgEquiv hP ν
+        (a ⊗ₜ[k] (isIdempotentElem_mkAlgHom_contentIdempotent
+          (ν.subtypeDomain (· ∈ ν.support))).compress z) =
+      a • (isIdempotentElem_mkAlgHom_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
+        (CyclotomicQuiverHeckeAlgebra.map (algebraMap k k')
+          ((P.restrict_map _ _).symm.trans
+          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP)) z) :=
+  CyclotomicQuiverHeckeAlgebra.contentBaseChangeAlgEquiv_tmul_compress _ _ _ _
+
+/-- The inverse comparison sends a compressed coefficient image to its original pure tensor. -/
+@[simp 1100]
+theorem baseChangeAlgEquiv_symm_compress_map
+    (z : CyclotomicQuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
+      ν.degree (fun c : ν.support => Λ c)) :
+    (baseChangeAlgEquiv hP ν).symm
+        ((isIdempotentElem_mkAlgHom_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
+          (CyclotomicQuiverHeckeAlgebra.map (algebraMap k k')
+            ((P.restrict_map _ _).symm.trans
+          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP)) z)) =
+      1 ⊗ₜ[k] (isIdempotentElem_mkAlgHom_contentIdempotent
+        (ν.subtypeDomain (· ∈ ν.support))).compress z :=
+  CyclotomicQuiverHeckeAlgebra.contentBaseChangeAlgEquiv_symm_compress_map _ _ _
+
+/-- The inverse comparison tensors compression after applying the ambient inverse on the support. -/
+@[simp]
+theorem baseChangeAlgEquiv_symm_apply (x : ContentCyclotomicQuiverHeckeAlgebra P' Λ ν) :
+    (baseChangeAlgEquiv hP ν).symm x =
+      (isIdempotentElem_mkAlgHom_contentIdempotent
+        (ν.subtypeDomain (· ∈ ν.support))).compressLinearMap (R := k).baseChange k'
+        ((CyclotomicQuiverHeckeAlgebra.baseChangeAlgEquiv
+          ((P.restrict_map _ _).symm.trans
+          (congrArg (fun Q => Q.restrict (Function.Embedding.subtype (· ∈ ν.support))) hP))).symm
+          x.val) :=
+  CyclotomicQuiverHeckeAlgebra.contentBaseChangeAlgEquiv_symm_apply _ _ _
+
 /-- Scalar extension commutes with the quotient map from the fixed-content quiver Hecke
 algebra to its cyclotomic quotient. -/
 @[simp]
@@ -261,13 +316,10 @@ theorem baseChangeAlgEquiv_contentMkAlgHom (x : k' ⊗[k] ContentQuiverHeckeAlge
 
 section Embedding
 
-open CyclotomicQuiverHeckeAlgebra
-
 variable {J : Type*} [Fintype J] [DecidableEq J] {B : SymmetrizableDatum J}
   {Q : Parameters B k} {Q' : Parameters B k'} {Λ' : J → ℕ}
   (hQ : Q.map (algebraMap k k') = Q') (f : J ↪ I)
   (h : ∀ i j, P.Q (f i) (f j) = Q.Q i j)
-  (h' : ∀ i j, P'.Q (f i) (f j) = Q'.Q i j)
   (hΛ : ∀ j, Λ (f j) = Λ' j) {μ : J →₀ ℕ} (hμ : μ.embDomain f = ν)
 
 /-- Computing a fixed-content cyclotomic quotient on a larger finite colour set commutes
@@ -276,7 +328,8 @@ theorem algEquivOfEmbedding_symm_contentBaseChangeAlgEquiv
     (x : k' ⊗[k]
       (isIdempotentElem_mkAlgHom_contentIdempotent (P := Q) (n := ν.degree)
         (Λ := Λ') μ).Corner) :
-    (algEquivOfEmbedding f h' hΛ hμ).symm (contentBaseChangeAlgEquiv hQ μ x) =
+    (algEquivOfEmbedding f (Parameters.map_Q_comp_eq (algebraMap k k') hP hQ f h)
+      hΛ hμ).symm (contentBaseChangeAlgEquiv hQ μ x) =
       baseChangeAlgEquiv hP ν
         (Algebra.TensorProduct.map (AlgHom.id k' k')
           (algEquivOfEmbedding f h hΛ hμ).symm.toAlgHom x) := by
@@ -286,10 +339,7 @@ theorem algEquivOfEmbedding_symm_contentBaseChangeAlgEquiv
     simp only [val_algEquivOfEmbedding_symm_apply, val_contentBaseChangeAlgEquiv_tmul,
       _root_.map_smul, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
       val_baseChangeAlgEquiv_tmul]
-    obtain ⟨w, hw⟩ := mkAlgHom_surjective z.val
-    rw [← hw]
-    simp only [map_mkAlgHom, restrictColors_mkAlgHom]
-    rw [QuiverHeckeAlgebra.restrictColors_map]
+    rw [restrictColors_map]
   | add x y hx hy => simp [hx, hy]
 
 end Embedding
