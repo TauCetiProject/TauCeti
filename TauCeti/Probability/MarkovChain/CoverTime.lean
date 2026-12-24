@@ -138,9 +138,8 @@ theorem measureReal_lt_coverTime_add_one_le [MeasurableSpace S] {A : Finset S} (
       probReal_compl_eq_one_sub₀ ((hJ s).nullMeasurableSet_preimage (hmeas y hy))]
     exact sub_le_sub_left (hp s y hy) 1
   calc P.real (⋂ s ∈ range t, J s ⁻¹' {y}ᶜ) = ∏ s ∈ range t, P.real (J s ⁻¹' {y}ᶜ) := by
-        rw [measureReal_def, hindep.meas_biInter fun s _ ↦ ⟨_, (hmeas y hy).compl, rfl⟩,
-          ENNReal.toReal_prod]
-        rfl
+        simp only [measureReal_def]
+        rw [hindep.meas_biInter fun s _ ↦ ⟨_, (hmeas y hy).compl, rfl⟩, ENNReal.toReal_prod]
     _ ≤ ∏ _s ∈ range t, (1 - p y) :=
         prod_le_prod₀ (fun _ _ ↦ measureReal_nonneg) fun s _ ↦ hmiss s
     _ = (1 - p y) ^ t := by rw [prod_const, card_range]

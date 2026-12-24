@@ -89,7 +89,7 @@ theorem hypercubeWalk_apply (n : ℕ) (x : Fin n → Bool) :
   rw [hypercubeWalk_eq_coordinateKernel, ← map_update_refreshLaw, refreshLaw_inv_uniformOn_bool,
     ← (Equiv.sigmaEquivProd (Fin n) Bool).symm.map_uniformOn_univ,
     Measure.map_map .of_discrete .of_discrete]
-  rfl
+  simp only [comp_def, Equiv.sigmaEquivProd_symm_apply]
 
 private theorem sum_inv_eq_one (n : ℕ) [NeZero n] : ∑ _ : Fin n, (n : ℝ≥0)⁻¹ = 1 := by
   simp [NeZero.ne]

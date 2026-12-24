@@ -12,7 +12,6 @@ public import TauCeti.Probability.MarkovChain.StrongStationaryTime
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Probability.Distributions.Uniform.Finite.Prod
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.MarkovChain.CoverTime
