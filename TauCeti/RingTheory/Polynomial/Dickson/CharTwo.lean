@@ -72,7 +72,8 @@ private theorem exists_eval₂_X_mul_sq_eq (h : X * A ^ 2 + X * A * B + B ^ 2 = 
   have : CharP (LaurentPolynomial R) 2 :=
     charP_of_injective_ringHom (Polynomial.toLaurent_injective (R := R)) 2
   have h2 : (2 : LaurentPolynomial R) = 0 := CharTwo.two_eq_zero
-  have hT : (T 1 * T (-1) : LaurentPolynomial R) = 1 := mul_invOf_self (T 1)
+  have hT : (T 1 * T (-1) : LaurentPolynomial R) = 1 := by
+    rw [← LaurentPolynomial.invOf_T 1, mul_invOf_self]
   set a := eval₂ LaurentPolynomial.C (T 1 + T (-1)) A with ha
   set b := eval₂ LaurentPolynomial.C (T 1 + T (-1)) B with hb
   have hab : (T 1 + T (-1)) * a ^ 2 + (T 1 + T (-1)) * a * b + b ^ 2 = 1 := by
@@ -88,13 +89,14 @@ private theorem exists_eval₂_X_mul_sq_eq (h : X * A ^ 2 + X * A * B + B ^ 2 = 
         eval₂ LaurentPolynomial.C (T 1 + T (-1)) f :=
       (LaurentPolynomial.invert_eq_self_iff_exists_eval₂ _).2 ⟨f, rfl⟩
     simpa [ha, hb, hsymm] using (congrArg LaurentPolynomial.invert hk).symm
-  have hTk : (T k * T (-k) : LaurentPolynomial R) = 1 := mul_invOf_self (T k)
+  have hTk : (T k * T (-k) : LaurentPolynomial R) = 1 := by
+    rw [← LaurentPolynomial.invOf_T k, mul_invOf_self]
   have hr : LaurentPolynomial.C r ^ 2 = 1 := by
     rw [← hk, hinv] at huv
     linear_combination huv - LaurentPolynomial.C r ^ 2 * hTk
   refine ⟨k, ?_⟩
   have h₁ : (T (4 * k - 1) : LaurentPolynomial R) = T k ^ 4 * T (-1) := by
-    rw [LaurentPolynomial.T_pow, ← LaurentPolynomial.T_add]; rfl
+    rw [LaurentPolynomial.T_sub, LaurentPolynomial.T_pow, Nat.cast_ofNat]
   have h₂ : (T (-(4 * k - 1)) : LaurentPolynomial R) = T (-k) ^ 4 * T 1 := by
     rw [LaurentPolynomial.T_pow, ← LaurentPolynomial.T_add]; congr 1; push_cast; ring
   have hfrob (x y : LaurentPolynomial R) : (x + y) ^ 4 = x ^ 4 + y ^ 4 :=
