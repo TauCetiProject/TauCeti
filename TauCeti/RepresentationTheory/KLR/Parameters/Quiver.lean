@@ -49,6 +49,7 @@ def quiverDatum : SymmetrizableDatum I where
   symmetrizes := fun i j => by simp [eq_comm (a := i) (b := j), add_comm]
 
 /-- An off-diagonal Cartan entry counts arrows in both directions with a minus sign. -/
+@[simp]
 theorem quiverDatum_cartan_of_ne {i j : I} (h : i ≠ j) :
     (quiverDatum arrow).cartan i j =
       -((if arrow i j then 1 else 0) + (if arrow j i then 1 else 0)) := by
@@ -82,13 +83,15 @@ theorem quiverParameters_t {i j : I} (h : i ≠ j) :
     (quiverParameters arrow k).t i j h = if arrow i j then -1 else 1 := (rfl)
 
 /-- A lower coefficient is two at bidegree (1,1) for opposite arrows and zero otherwise. -/
+@[simp]
 theorem quiverParameters_s {i j : I} (h : i ≠ j)
     (p : Fin (edgeDegree (quiverDatum arrow) i j)) (q : Fin (edgeDegree (quiverDatum arrow) j i)) :
     (quiverParameters arrow k).s i j h p q =
       if (arrow i j ∧ arrow j i) ∧ (p : ℕ) = 1 ∧ (q : ℕ) = 1 then 2 else 0 := (rfl)
 
 /-- The quiver parameters are homogeneous for the constant symmetrizer one. -/
-theorem quiverParameters_isHomogeneous : (quiverParameters arrow k).IsHomogeneous := by
+@[simp]
+theorem isHomogeneous_quiverParameters : (quiverParameters arrow k).IsHomogeneous := by
   rw [Parameters.isHomogeneous_iff]
   intro i j h p q hw
   rw [quiverParameters_s]
@@ -100,11 +103,10 @@ theorem quiverParameters_isHomogeneous : (quiverParameters arrow k).IsHomogeneou
 
 /-- The quiver parameters induce the standard grading of the presented algebra. -/
 instance : Fact (quiverParameters arrow k).IsHomogeneous :=
-  ⟨quiverParameters_isHomogeneous arrow k⟩
+  ⟨isHomogeneous_quiverParameters arrow k⟩
 
 /-- With no arrows in either direction, the quadratic polynomial is one. -/
-@[simp]
-theorem quiverParameters_Q_of_not_arrow {i j : I} (h : i ≠ j)
+theorem Q_quiverParameters_of_not_arrow {i j : I} (h : i ≠ j)
     (hij : ¬ arrow i j) (hji : ¬ arrow j i) :
     (quiverParameters arrow k).Q i j = 1 := by
   rw [Parameters.Q_of_cartan_eq_zero _ h]
@@ -113,7 +115,7 @@ theorem quiverParameters_Q_of_not_arrow {i j : I} (h : i ≠ j)
 
 /-- A single forward arrow gives the quadratic polynomial v - u. -/
 @[simp]
-theorem quiverParameters_Q_of_arrow {i j : I} (h : i ≠ j)
+theorem Q_quiverParameters_of_arrow {i j : I} (h : i ≠ j)
     (hij : arrow i j) (hji : ¬ arrow j i) :
     (quiverParameters arrow k).Q i j = X 1 - X 0 := by
   rw [Parameters.Q_of_cartan_ne_zero _ h]
@@ -123,15 +125,15 @@ theorem quiverParameters_Q_of_arrow {i j : I} (h : i ≠ j)
 
 /-- A single backward arrow gives the quadratic polynomial u - v. -/
 @[simp]
-theorem quiverParameters_Q_of_reverse_arrow {i j : I} (h : i ≠ j)
+theorem Q_quiverParameters_of_reverse_arrow {i j : I} (h : i ≠ j)
     (hij : ¬ arrow i j) (hji : arrow j i) :
     (quiverParameters arrow k).Q i j = X 0 - X 1 := by
-  rw [← Parameters.rename_swap_Q, quiverParameters_Q_of_arrow arrow k h.symm hji hij]
+  rw [← Parameters.rename_swap_Q, Q_quiverParameters_of_arrow arrow k h.symm hji hij]
   simp
 
 /-- Opposite arrows give the negative square of the difference of the dot variables. -/
 @[simp]
-theorem quiverParameters_Q_of_arrows {i j : I} (h : i ≠ j)
+theorem Q_quiverParameters_of_arrows {i j : I} (h : i ≠ j)
     (hij : arrow i j) (hji : arrow j i) :
     (quiverParameters arrow k).Q i j = -(X 0 - X 1) ^ 2 := by
   rw [Parameters.Q_of_cartan_ne_zero _ h]
@@ -153,7 +155,7 @@ theorem quiverParameters_Q_of_arrows {i j : I} (h : i ≠ j)
 
 /-- For distinct vertices, the quadratic polynomial is the product of the factors
 contributed by the two possible arrows. -/
-theorem quiverParameters_Q_of_ne {i j : I} (h : i ≠ j) :
+theorem Q_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
     (quiverParameters arrow k).Q i j =
       (if arrow i j then X 1 - X 0 else 1) * (if arrow j i then X 0 - X 1 else 1) := by
   by_cases hij : arrow i j <;> by_cases hji : arrow j i <;> simp [h, hij, hji]
@@ -161,18 +163,19 @@ theorem quiverParameters_Q_of_ne {i j : I} (h : i ≠ j) :
 
 /-- The braid defect for distinct colours in variables u, u', v. With a single arrow it
 is the leading sign, and with opposite arrows it is twice the middle dot minus the outer dots. -/
-theorem quiverParameters_braidPolynomial_of_ne {i j : I} (h : i ≠ j) :
+@[simp]
+theorem braidPolynomial_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
     (quiverParameters arrow k).braidPolynomial i j =
       if arrow i j then
         if arrow j i then 2 * X 2 - X 0 - X 1 else -1
       else if arrow j i then 1 else 0 := by
-  rw [Parameters.braidPolynomial_eq_iff, quiverParameters_Q_of_ne arrow k h]
+  rw [Parameters.braidPolynomial_eq_iff, Q_quiverParameters_of_ne arrow k h]
   by_cases hij : arrow i j <;> by_cases hji : arrow j i <;>
     simp [hij, hji, Matrix.cons_val_zero, Matrix.cons_val_one]; ring
 
 /-- Extending coefficients preserves the quiver parameters. -/
 @[simp]
-theorem quiverParameters_map {k' : Type*} [CommRing k'] (f : k →+* k') :
+theorem map_quiverParameters {k' : Type*} [CommRing k'] (f : k →+* k') :
     (quiverParameters arrow k).map f = quiverParameters arrow k' := by
   apply Parameters.ext
   · funext i j h
