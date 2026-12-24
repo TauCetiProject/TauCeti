@@ -20,9 +20,11 @@ to `ϱ_f(x + y)`. Finite sums
 of signed translates therefore preserve integrality of all finite-point theta values. The
 argument only needs the Heisenberg product law and linearity of the theta functional.
 
-The same roots of unity have absolute value one after any ring endomorphism `σ` of `ℂ`, so a sum
-of `#S` signed translates of a vector whose finite-point theta values have conjugates under `σ` of
-absolute value at most `B` has finite-point theta values with conjugates at most `#S * B`
+The same roots of unity have norm one after any ring homomorphism `σ` from `ℂ` to a normed ring
+with multiplicative norm, such as a ring endomorphism of `ℂ` or an isomorphism
+`ℂ ≃+* PadicAlgCl p`. So a sum of `#S` signed translates of a vector whose finite-point theta
+values have images under `σ` of norm at most `B` has finite-point theta values with images of norm
+at most `#S * B`
 (`TauCeti.WeilData.norm_map_le_of_eq_sum_semichar_smul`).
 
 This is the integrality argument of `New.Space.norm_mul_vacElem_le_one_of_eq_sum` in
@@ -59,10 +61,11 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
     v (((W.semichar a)⁻¹ : Circle) : ℂ) = 1 := by
   rw [W.semichar_eq_finiteAdeleAddChar, ← AddChar.map_neg_eq_inv, v.map_finiteAdeleAddChar]
 
-/-- The factor used to sign a finite translation has absolute value `1` after any ring
-endomorphism of `ℂ`. -/
-@[simp↓] theorem norm_map_semichar {F : Type*} [FunLike F ℂ ℂ] [RingHomClass F ℂ ℂ] (σ : F)
-    (a : n → 𝔸ᶠ[E]) : ‖σ (W.semichar a : ℂ)‖ = 1 := by
+/-- The factor used to sign a finite translation has absolute value `1` after any multiplicative
+map `σ` from `ℂ` to a normed ring with multiplicative norm. -/
+@[simp↓] theorem norm_map_semichar {A F : Type*} [NormedRing A] [NormMulClass A] [NormOneClass A]
+    [FunLike F ℂ A] [MonoidHomClass F ℂ A] (σ : F) (a : n → 𝔸ᶠ[E]) :
+    ‖σ (W.semichar a : ℂ)‖ = 1 := by
   rw [W.semichar_eq_finiteAdeleAddChar, norm_map_finiteAdeleAddChar]
 
 variable [DecidableEq n] {s : n → ℤˣ}
@@ -86,10 +89,12 @@ independently of the signature at infinity. -/
       (W.finVec x) (W.finVec a) : ℂ) = 1 := by
   simp [W.finVec_apply, dotProduct]
 
-/-- Between finite vectors the adelic Heisenberg phase has absolute value `1` after any ring
-endomorphism of `ℂ`, independently of the signature at infinity. -/
-@[simp↓] theorem norm_map_adelicHeisenbergDatum_finVec_finVec {F : Type*} [FunLike F ℂ ℂ]
-    [RingHomClass F ℂ ℂ] (σ : F) (s : n → ℤˣ) (x a : n → 𝔸ᶠ[E]) :
+/-- Between finite vectors the adelic Heisenberg phase has absolute value `1` after any
+multiplicative map `σ` from `ℂ` to a normed ring with multiplicative norm, independently of the
+signature at infinity. -/
+@[simp↓] theorem norm_map_adelicHeisenbergDatum_finVec_finVec {A F : Type*} [NormedRing A]
+    [NormMulClass A] [NormOneClass A] [FunLike F ℂ A] [MonoidHomClass F ℂ A] (σ : F)
+    (s : n → ℤˣ) (x a : n → 𝔸ᶠ[E]) :
     ‖σ (adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s
       (W.finVec x) (W.finVec a) : ℂ)‖ = 1 := by
   simp [W.finVec_apply, dotProduct]
@@ -119,20 +124,21 @@ theorem valuation_le_one_of_eq_sum_semichar_smul {ι : Type*} (S : Finset ι)
   simpa only [map_smul, smul_eq_mul, map_mul, W.valuation_semichar, one_mul,
     W.valuation_apply_finVec_apply_finVec] using hf ((x + a i) + b i)
 
-/-- After a ring endomorphism `σ` of `ℂ`, the absolute value of the theta value of a finite
-translate at `x` is that of the original theta value at `x + a`. -/
-@[simp↓] theorem norm_map_apply_finVec_apply_finVec {F : Type*} [FunLike F ℂ ℂ]
-    [RingHomClass F ℂ ℂ] (σ : F) (f : M) (x a : n → 𝔸ᶠ[E]) :
+/-- After a multiplicative map `σ` from `ℂ` to a normed ring with multiplicative norm, the norm
+of the theta value of a finite translate at `x` is that of the original theta value at `x + a`. -/
+@[simp↓] theorem norm_map_apply_finVec_apply_finVec {A F : Type*} [NormedRing A] [NormMulClass A]
+    [NormOneClass A] [FunLike F ℂ A] [MonoidHomClass F ℂ A] (σ : F) (f : M) (x a : n → 𝔸ᶠ[E]) :
     ‖σ (θ (ρ (W.finVec x) (ρ (W.finVec a) f)))‖ = ‖σ (θ (ρ (W.finVec (x + a)) f))‖ := by
   rw [ρ.apply_apply, ← W.finVec_add, map_smul]
   simp only [smul_eq_mul, map_mul, norm_mul, W.norm_map_adelicHeisenbergDatum_finVec_finVec,
     one_mul]
 
-/-- A finite sum of `#S` signed Heisenberg translates of a vector whose finite-point theta values
-have conjugates under `σ` of absolute value at most `B` has finite-point theta values whose
-conjugates have absolute value at most `#S * B`. -/
-theorem norm_map_le_of_eq_sum_semichar_smul {F : Type*} [FunLike F ℂ ℂ] [RingHomClass F ℂ ℂ]
-    (σ : F) {ι : Type*} (S : Finset ι)
+/-- For a ring homomorphism `σ` from `ℂ` to a normed ring with multiplicative norm, a finite sum
+of `#S` signed Heisenberg translates of a vector whose finite-point theta values have images
+under `σ` of norm at most `B` has finite-point theta values whose images have norm at most
+`#S * B`. -/
+theorem norm_map_le_of_eq_sum_semichar_smul {A F : Type*} [NormedRing A] [NormMulClass A]
+    [NormOneClass A] [FunLike F ℂ A] [RingHomClass F ℂ A] (σ : F) {ι : Type*} (S : Finset ι)
     (a b : ι → n → 𝔸ᶠ[E]) {f g : M} {B : ℝ} (hf : ∀ x, ‖σ (θ (ρ (W.finVec x) f))‖ ≤ B)
     (hg : g = ∑ i ∈ S, (W.semichar (a i) : ℂ) • ρ (W.finVec (a i)) (ρ (W.finVec (b i)) f))
     (x : n → 𝔸ᶠ[E]) : ‖σ (θ (ρ (W.finVec x) g))‖ ≤ S.card * B := by
