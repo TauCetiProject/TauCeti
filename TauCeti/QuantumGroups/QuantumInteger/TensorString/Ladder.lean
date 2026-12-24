@@ -597,7 +597,7 @@ one for `E`, `F`. -/
 theorem flip (h : IsTensorLadder Q l m p F E) : IsTensorLadder Q m l (flipLadder l m p) E F where
   raising := h.lowering.raising_flipLadder
   lowering := h.raising.lowering_flipLadder h.eq_zero
-  eq_zero a b hab := flipLadder_eq_zero hab
+  eq_zero _ _ hab := flipLadder_eq_zero hab
   linearIndepOn := linearIndepOn_flipLadder h.linearIndepOn
 
 /-- The vectors of a tensor ladder on a part of an antidiagonal inside the rectangle `a ≤ l`,
