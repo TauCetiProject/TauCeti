@@ -8,10 +8,10 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.BrownianMotion.Vector.Filtered
 public import TauCeti.Probability.WhiteNoise.SpaceTime
-import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.Probability.Independence.Completion
+import TauCeti.Probability.Martingale.Basic
 
 /-!
 # The cylindrical Wiener process and the martingale measure of a space-time noise
@@ -253,21 +253,10 @@ theorem indep_pi_cylindricalWiener_sub (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
 theorem martingale_cylindricalWiener (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (φ : Lp ℝ 2 ν) :
     Martingale (fun r ↦ cylindricalWiener W t₀ r φ) ℱ P := by
   have := hW.isProbabilityMeasure
-  have hint (r : ℝ≥0) : Integrable (cylindricalWiener W t₀ r φ) P :=
-    (hW.memLp_two _).integrable one_le_two
-  refine ⟨(hW.adapted_cylindricalWiener φ).stronglyAdapted, fun {r r'} h ↦ ?_⟩
-  have hsub : P[cylindricalWiener W t₀ r' φ - cylindricalWiener W t₀ r φ | ℱ r] =ᵐ[P] 0 := by
-    refine (condExp_indep_eq ((hW.measurable _).sub (hW.measurable _)).comap_le (ℱ.le r)
-      (comap_measurable _).stronglyMeasurable
-      (hW.indep_cylindricalWiener_sub φ h)).trans (.of_forall fun ω ↦ ?_)
-    refine (integral_sub (hint r') (hint r)).trans ?_
-    rw [cylindricalWiener, cylindricalWiener, hW.integral_eq_zero, hW.integral_eq_zero, sub_zero,
-      Pi.zero_apply]
-  have hself := condExp_of_stronglyMeasurable (ℱ.le r)
-    (hW.adapted_cylindricalWiener φ r).stronglyMeasurable (hint r)
-  filter_upwards [hsub, condExp_sub (hint r') (hint r) (ℱ r)] with ω h₀ h₁
-  rw [h₁, Pi.sub_apply, hself] at h₀
-  exact sub_eq_zero.1 h₀
+  simpa only [cylindricalWiener_def, hW.integral_eq_zero, sub_zero] using
+    (hW.adapted_cylindricalWiener φ).stronglyAdapted.martingale_sub_integral_of_indep_sub
+      (fun r ↦ (hW.memLp_two _).integrable one_le_two)
+      fun _ _ h ↦ hW.indep_cylindricalWiener_sub φ h
 
 /-- **Walsh's martingale measure is a martingale** in the time variable. -/
 theorem martingale_martingaleMeasure (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {A : Set E}

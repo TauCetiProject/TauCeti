@@ -186,9 +186,7 @@ after `t₀ + c`. The filtration is unchanged as a function of the elapsed time.
 theorem translate (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (c : ℝ) :
     IsSpaceTimeWhiteNoise ℱ (t₀ + c) (fun φ ↦ W (translateTime ν c φ)) P :=
   hW.comp_linearIsometry _ fun r r' φ hφ ↦ by
-    have h := translateTime_mem_timeSlab c hφ
-    rwa [preimage_add_const_Ioc, add_right_comm, add_sub_cancel_right, add_right_comm,
-      add_sub_cancel_right] at h
+    simpa [add_right_comm t₀ c] using translateTime_mem_timeSlab c hφ
 
 /-- **Restarting.** A space-time white noise after `t₀` is a space-time white noise after `t₀ + s`,
 for the filtration `r ↦ ℱ (s + r)`. -/
