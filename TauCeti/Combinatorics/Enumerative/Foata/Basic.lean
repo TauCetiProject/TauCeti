@@ -37,6 +37,8 @@ allowed.
 * `List.foataStep_left_injective`: a step by a fixed letter is injective.
 * `List.foata_bijective`, `List.bijOn_foata_perm`: the map is a bijection, and restricts to a
   bijection of the rearrangements of each word.
+* `List.filter_foata`: on a word with distinct letters, the map keeps the order of any two letters
+  with no letter of the word strictly between them.
 * `List.card_univ_inversions_get_foata`: `inv(φ(w)) = maj(w)`.
 
 ## References
@@ -46,12 +48,15 @@ allowed.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.4, pp. 41–44.
 * The definitions and the plan of the proofs follow `foataStep` and `foataList`
   (`EnumerativeCombinatorics/Definitions.lean`) and `foataList_perm`, `numInversions_foataStep`,
-  `exists_foataShift_foataPred_eq_cons`, `foataStep_injective`, `foataList_injective` and
+  `exists_foataShift_foataPred_eq_cons`, `foataStep_injective`, `foataList_injective`,
+  `filter_foataShift_foataPred`, `invDescentSetWord_foataStep`, `invDescentSetWord_foataList` and
   `maj_get_eq_numInversions_foataList` (`EnumerativeCombinatorics/Permutation/MajorIndex.lean`) of
   AxiomMath/EnumerativeCombinatorics by Colin Defant (Apache-2.0), commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. There the second kind of cut is after the letters
   smaller than `a`, and the results on inversions and injectivity are for distinct letters. With the
-  cut after the letters at most `a` they hold for all words.
+  cut after the letters at most `a` they hold for all words. The order of the letters is recorded
+  there by a set of ranks, the inverse descent set of the word; here it is recorded by the sublists
+  of the word.
 -/
 
 public section
@@ -119,18 +124,22 @@ theorem foataStep_ne_nil (γ : List α) (a : α) : γ.foataStep a ≠ [] :=
 theorem getLast?_foataStep (γ : List α) (a : α) : (γ.foataStep a).getLast? = some a := by
   rw [foataStep, getLast?_concat]
 
+/-- The Foata step by `a` cuts `γ` after the letters on the same side of `a` as its last letter. -/
+private theorem foataStep_eq_rotateBlocks_append (γ : List α) (a : α) :
+    γ.foataStep a = rotateBlocks (fun x ↦ decide (a < x ↔ a < γ.getLastD a)) γ ++ [a] := by
+  rcases lt_or_ge a (γ.getLastD a) with h | h
+  · simp only [foataStep_of_lt h, h, iff_true]
+  · simp only [foataStep_of_le h, h.not_gt, iff_false, not_lt]
+
+private theorem forall_mem_getLast?_lt_iff (γ : List α) (a : α) :
+    ∀ z ∈ γ.getLast?, decide (a < z ↔ a < γ.getLastD a) = true :=
+  fun z hz ↦ by simp [Option.mem_def.1 hz]
+
 /-- For a fixed letter `a`, the Foata step `γ ↦ γ.foataStep a` is injective. -/
 theorem foataStep_left_injective (a : α) : Function.Injective fun γ : List α ↦ γ.foataStep a := by
-  -- The letters after which `γ` is cut are those on the same side of `a` as its last letter.
-  have hstep (γ : List α) :
-      γ.foataStep a = rotateBlocks (fun x ↦ decide (a < x ↔ a < γ.getLastD a)) γ ++ [a] := by
-    rcases lt_or_ge a (γ.getLastD a) with h | h
-    · simp only [foataStep_of_lt h, h, iff_true]
-    · simp only [foataStep_of_le h, h.not_gt, iff_false, not_lt]
-  have hlast (γ : List α) : ∀ z ∈ γ.getLast?, decide (a < z ↔ a < γ.getLastD a) = true :=
-    fun z hz ↦ by simp [Option.mem_def.1 hz]
+  have hlast (γ : List α) := forall_mem_getLast?_lt_iff γ a
   intro γ γ' h
-  simp only [hstep, append_left_inj] at h
+  simp only [foataStep_eq_rotateBlocks_append, append_left_inj] at h
   -- The first letter of the result is on that side of `a` too, so the side is the same for both.
   have hside : a < γ.getLastD a ↔ a < γ'.getLastD a := by
     have hhead := forall_mem_head?_rotateBlocks (countP_pos_of_forall_mem_getLast? (hlast γ))
@@ -150,6 +159,16 @@ theorem foataStep_left_injective (a : α) : Function.Injective fun γ : List α 
 theorem foataStep_left_inj {γ γ' : List α} {a : α} :
     γ.foataStep a = γ'.foataStep a ↔ γ = γ' :=
   (foataStep_left_injective a).eq_iff
+
+/-- **The Foata step keeps the order of the letters on one side of `a`**: if the letters of `γ`
+satisfying `q` are all greater than `a`, or all at most `a`, then the letters satisfying `q` come in
+the same order in `γ.foataStep a` as in `γ ++ [a]`. -/
+theorem filter_foataStep {γ : List α} {a : α} {q : α → Bool}
+    (hq : ∀ x ∈ γ, ∀ y ∈ γ, q x = true → q y = true → (a < x ↔ a < y)) :
+    (γ.foataStep a).filter q = (γ ++ [a]).filter q := by
+  rw [foataStep_eq_rotateBlocks_append, filter_append, filter_append,
+    filter_rotateBlocks (forall_mem_getLast?_lt_iff γ a) fun x hx y hy hqx hqy ↦
+      decide_eq_decide.2 (iff_congr (hq x hx y hy hqx hqy) Iff.rfl)]
 
 /-- **The Foata step and inversions**: if the last letter of `γ` is greater than `a`, the Foata step
 by `a` adds one inversion for each letter of `γ`; otherwise it adds none. -/
@@ -210,6 +229,22 @@ theorem foata_eq_nil_iff {l : List α} : foata l = [] ↔ l = [] := by
 @[simp]
 theorem getLast?_foata (l : List α) : (foata l).getLast? = l.getLast? := by
   rcases l.eq_nil_or_concat' with rfl | ⟨l, a, rfl⟩ <;> simp
+
+/-- **The Foata map keeps the order of consecutive letters**: if the letters of `l` are distinct,
+and no letter of `l` lies strictly between two letters satisfying `q`, then the letters satisfying
+`q` come in the same order in `foata l` as in `l`. The word `1 0 1 0`, whose image is `1 1 0 0`,
+shows that the letters have to be distinct. -/
+theorem filter_foata {l : List α} (hl : l.Nodup) {q : α → Bool}
+    (hq : ∀ x ∈ l, ∀ y ∈ l, ∀ z ∈ l, q x = true → q y = true → ¬(x < z ∧ z < y)) :
+    (foata l).filter q = l.filter q := by
+  induction l using reverseRecOn with
+  | nil => simp
+  | append_singleton l a ih =>
+    have ha : a ∉ l := by grind
+    rw [foata_append_singleton, filter_foataStep, filter_append, filter_append,
+      ih (nodup_append.1 hl).1 (by grind)]
+    simp only [mem_foata]
+    grind
 
 /-- The Foata map is injective. -/
 theorem foata_injective : Function.Injective (foata : List α → List α) := by
