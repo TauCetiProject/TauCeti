@@ -27,7 +27,9 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance
 Taking the absolute value of an almost everywhere measurable real coefficient does not change
 integrability of its scalar product with a real normed-space-valued function, even when that
 function is not measurable by itself. The equivalence permits signed Jacobians in oriented
-change of variables for arbitrary rough-form coefficients.
+change of variables for arbitrary rough-form coefficients. Against an almost everywhere
+nonnegative real weight `w`, integrability of `w • f` gives that of the weighted norm `w ‖f‖`
+(`MeasureTheory.Integrable.mul_norm_of_smul`).
 
 An integrable function weights singletons summably by the norms of its values
 (`MeasureTheory.summable_measureReal_mul_norm_of_integrable`), so the singleton masses of a finite
@@ -67,9 +69,10 @@ an almost everywhere strongly measurable, almost everywhere bounded function int
 integrable (`TauCeti.integrable_pow_of_ae_norm_le`); in particular, a finite measure on `ℝ`
 concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable_pow_of_ae_abs_le`).
 
-The pointwise supremum of finitely many integrable lattice-valued functions is integrable
-(`MeasureTheory.integrable_finset_sup'`), and so is the maximum of the coordinates of an
-integrable function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
+The pointwise supremum and infimum of a nonempty finite family of integrable lattice-valued
+functions are integrable (`MeasureTheory.integrable_finset_sup'`,
+`MeasureTheory.integrable_finset_inf'`), as is the maximum of the coordinates of an integrable
+function with values in `PiLp q` (`MeasureTheory.Integrable.sup'_eval_piLp`); for an
 integrable `f` with values in a real inner product space, the integral of the maximum of finitely
 many inner products `⟪w i, f x⟫` with `‖w i‖ ≤ 1` is at most the integral of `‖f x‖`
 (`MeasureTheory.integral_finset_sup'_inner_le_integral_norm`). A function nonzero at an
@@ -175,6 +178,16 @@ theorem Integrable.pos_part_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
   filter_upwards [hw] with x hx
   simp only [max_mul_of_nonneg _ _ hx, zero_mul]
 
+/-- The weighted norm `w ‖f‖` against an almost everywhere nonnegative real weight `w` is
+integrable when the scalar product `w • f` is. -/
+theorem Integrable.mul_norm_of_smul {X F : Type*} [MeasurableSpace X] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {μ : Measure X} {w : X → ℝ} {f : X → F}
+    (h : Integrable (fun x ↦ w x • f x) μ) (hw : 0 ≤ᵐ[μ] w) :
+    Integrable (fun x ↦ w x * ‖f x‖) μ := by
+  refine h.norm.congr ?_
+  filter_upwards [hw] with x hx
+  rw [norm_smul, Real.norm_of_nonneg hx]
+
 /-- Multiplication by an almost everywhere measurable real coefficient preserves integrability
 exactly when its absolute value does, without assuming measurability of the vector-valued `f`. -/
 theorem integrable_smul_iff_abs_smul {X F : Type*} [MeasurableSpace X]
@@ -241,6 +254,15 @@ theorem integrable_finset_sup' {X β κ : Type*} [MeasurableSpace X] [NormedAddC
     Integrable (fun x ↦ s.sup' hs fun i ↦ f i x) μ := by
   simpa only [← Finset.sup'_apply] using
     Finset.sup'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.sup h₂) hf
+
+/-- The pointwise infimum over a nonempty finset of integrable functions with values in a normed
+lattice is integrable. -/
+theorem integrable_finset_inf' {X β κ : Type*} [MeasurableSpace X] [NormedAddCommGroup β]
+    [Lattice β] [HasSolidNorm β] [IsOrderedAddMonoid β] {μ : Measure X} {s : Finset κ}
+    (hs : s.Nonempty) {f : κ → X → β} (hf : ∀ i ∈ s, Integrable (f i) μ) :
+    Integrable (fun x ↦ s.inf' hs fun i ↦ f i x) μ := by
+  simpa only [← Finset.inf'_apply] using
+    Finset.inf'_induction (p := fun h ↦ Integrable h μ) hs f (fun _ h₁ _ h₂ ↦ h₁.inf h₂) hf
 
 /-- The maximum of the coordinates of an integrable function with values in `PiLp q` is
 integrable. -/

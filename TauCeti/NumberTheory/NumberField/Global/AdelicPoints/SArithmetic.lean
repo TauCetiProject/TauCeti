@@ -117,14 +117,6 @@ theorem IsSArithmetic.finiteType (hΓ : IsSArithmetic S Γ) : Algebra.FiniteType
   let ⟨_, _, M, _⟩ := hΓ
   M.finiteType
 
-variable (K H) in
-/-- An affine group of finite type has an `S`-arithmetic subgroup, for every `S`: the integral
-points of an integral model. -/
-theorem exists_isSArithmetic [Algebra.FiniteType K H] (S : Set (HeightOneSpectrum R)) :
-    ∃ Γ : Subgroup (WithConv (H →ₐ[K] K)), IsSArithmetic S Γ :=
-  let ⟨M⟩ := SIntegerModel.nonempty (R := R) (K := K) (H := H) S
-  ⟨M.globalPoints S subset_rfl, S, subset_rfl, M, .refl _⟩
-
 end AdelicPoints
 
 namespace IntegralModel.SIntegerModel
@@ -163,6 +155,14 @@ theorem commensurable_globalPoints (M : SIntegerModel R K H S₀) (N : SIntegerM
 end IntegralModel.SIntegerModel
 
 namespace AdelicPoints
+
+variable (K H) in
+/-- An affine group of finite type has an `S`-arithmetic subgroup, for every `S`: the integral
+points of an integral model. -/
+theorem exists_isSArithmetic [Algebra.FiniteType K H] (S : Set (HeightOneSpectrum R)) :
+    ∃ Γ : Subgroup (WithConv (H →ₐ[K] K)), IsSArithmetic S Γ :=
+  let ⟨M⟩ := SIntegerModel.nonempty (R := R) (K := K) (H := H) S
+  ⟨M.globalPoints S subset_rfl, M.isSArithmetic_globalPoints subset_rfl⟩
 
 variable [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
 

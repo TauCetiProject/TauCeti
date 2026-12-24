@@ -156,10 +156,10 @@ theorem exists_ne_bot_forall_mem_levelArithmetic_specialLinear
   let j : FiniteAdelicPoints R K (SpecialLinear.coordinateHopfAlgebra K n) →*
       Matrix.GeneralLinearGroup (Fin n) (FiniteAdeleRing R K) :=
     Matrix.SpecialLinearGroup.toGL.comp
-      (SpecialLinear.pointsContinuousMulEquiv (k := K) n).toMulEquiv.toMonoidHom
+      (SpecialLinear.pointsContinuousMulEquiv K (FiniteAdeleRing R K) n).toMulEquiv.toMonoidHom
   have hj : Topology.IsEmbedding j :=
     Matrix.SpecialLinearGroup.isEmbedding_toGL.comp
-      (SpecialLinear.pointsContinuousMulEquiv (k := K) n).toHomeomorph.isEmbedding
+      (SpecialLinear.pointsContinuousMulEquiv K (FiniteAdeleRing R K) n).toHomeomorph.isEmbedding
   have hmem := hV.mem_nhds V.one_mem
   rw [hj.isInducing.nhds_eq_comap, map_one] at hmem
   obtain ⟨N, hN, hNV⟩ :=

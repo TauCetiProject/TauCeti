@@ -42,6 +42,9 @@ in a finite set (`TauCeti.isClosed_and_isDiscrete_iff_forall_finite_inter`).
 A closed map, which need not be continuous, carries a closed discrete set to a discrete set
 (`IsDiscrete.image_of_isClosedMap`).
 
+Near any point `x`, the points of a finite set specialise to `x`
+(`Set.Finite.eventually_mem_imp_specializes`).
+
 ## Main results
 
 * `IsDiscrete.sdiff_mem_nhdsWithin`: `U \ S ∈ 𝓝[U \ {x}] x` whenever `U ∩ S` is discrete and
@@ -58,6 +61,8 @@ A closed map, which need not be continuous, carries a closed discrete set to a d
 * `IsDiscrete.image_of_isClosedMap`: a closed map carries closed discrete sets to discrete sets.
 * `TauCeti.isClosed_and_isDiscrete_iff_forall_finite_inter`: in a T1 space, a set is closed and
   discrete exactly when it meets some neighbourhood of each point in a finite set.
+* `Set.Finite.eventually_mem_imp_specializes`: near a point `x`, the points of a finite set
+  specialise to `x`.
 -/
 
 public section
@@ -115,6 +120,12 @@ theorem Filter.Tendsto.isOpen_singleton_of_cofinite {X Y : Type*} [TopologicalSp
   obtain ⟨U, V, hU, hV, hxU, hyV, hUV⟩ := t2_separation hne
   exact isOpen_singleton_of_finite_mem_nhds x (hx.preimage_mem_nhds (hU.mem_nhds hxU))
     ((mem_cofinite.1 (hf (hV.mem_nhds hyV))).subset fun _ hz ↦ Set.disjoint_left.1 hUV hz)
+
+/-- Near a point `x`, the points of a finite set `C` specialise to `x`. -/
+theorem Set.Finite.eventually_mem_imp_specializes {X : Type*} [TopologicalSpace X] {C : Set X}
+    (hC : C.Finite) (x : X) : ∀ᶠ a in 𝓝 x, a ∈ C → a ⤳ x :=
+  eventually_nhdsWithin_iff.mp <| Disjoint.eventually_nhdsWithin_specializes
+    (disjoint_cofinite_right.mpr ⟨C, self_mem_nhdsWithin, hC⟩)
 
 namespace TauCeti
 

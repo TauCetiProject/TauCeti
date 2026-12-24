@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Taylor.Basic
+import TauCeti.Analysis.Calculus.Taylor.UniformOnCompact
 import TauCeti.Analysis.Normed.Group.UniformContinuity
 import Mathlib.Analysis.Asymptotics.Lemmas
 
@@ -146,6 +147,15 @@ theorem tendsto_sum_of_forall_abs_le_mul_sq_of_continuousOn {r : ℝ → ℝ →
   simpa only [Real.norm_eq_abs] using
     norm_le_pi_norm (fun i : Fin (n k) ↦ g (t k (i + 1)) - g (t k i)) ⟨i, hi⟩
 
+/-- The second-order Taylor remainder of a function C² near a compact set, in the form required by
+`tendsto_sum_of_forall_abs_le_mul_sq`. -/
+private theorem exists_pos_forall_abs_sub_taylorWithinEval_two_le {f : ℝ → ℝ} {s : Set ℝ}
+    (hs : IsCompact s) (hf : ∀ z ∈ s, ContDiffAt ℝ 2 f z) {ε : ℝ} (hε : 0 < ε) :
+    ∃ η > 0, ∀ x ∈ s, ∀ y, |y - x| < η →
+      |f y - taylorWithinEval f 2 univ x y| ≤ ε * (y - x) ^ 2 := by
+  obtain ⟨η, hη, h⟩ := hs.exists_pos_forall_norm_sub_taylorWithinEval_le hf hε
+  exact ⟨η, hη, fun x hx y hxy ↦ by simpa using h x hx y hxy.le⟩
+
 /-- The sum of the first- and second-order Taylor terms approximates the endpoint increment
 for functions C² near a fixed compact set and grids whose left endpoints are eventually
 confined to it, with vanishing increments and eventually bounded quadratic sums. The grid family
@@ -166,7 +176,7 @@ theorem tendsto_sub_sum_taylor_two {f : ℝ → ℝ} {s : Set ℝ} {K : ℝ}
   -- The compact set may have gaps where the function is not smooth, so use the compact-set
   -- estimate rather than the parameter-family estimate on a containing interval.
   exact tendsto_sum_of_forall_abs_le_mul_sq
-    (fun _ hε ↦ exists_pos_forall_abs_sub_taylorWithinEval_two_le_of_isCompact hf hs hε)
+    (fun _ ↦ exists_pos_forall_abs_sub_taylorWithinEval_two_le hs hf)
     hx hδ hδ0 hQ
 
 /-- Along grids eventually in a compact metric set with eventually controlled vanishing mesh
@@ -189,9 +199,8 @@ theorem tendsto_sub_sum_taylor_two_of_continuousOn {f : ℝ → ℝ}
         (g (t k (i + 1)) - g (t k i)) ^ 2) l (𝓝 0) := by
   refine (tendsto_sum_of_forall_abs_le_mul_sq_of_continuousOn
     (r := fun x y ↦ f y - taylorWithinEval f 2 univ x y)
-    (fun _ hε ↦ exists_pos_forall_abs_sub_taylorWithinEval_two_le_of_isCompact
-      (fun z hz ↦ by obtain ⟨x, hx, rfl⟩ := hz; exact hf x hx)
-      (hs.image_of_continuousOn hg) hε)
+    (fun _ ↦ exists_pos_forall_abs_sub_taylorWithinEval_two_le (hs.image_of_continuousOn hg)
+      (forall_mem_image.2 hf))
     hs hg ht hmesh hδ hQ).congr fun k ↦ ?_
   exact (sub_sum_taylor_two_eq_sum_sub_taylorWithinEval f (fun i ↦ g (t k i)) (n k)).symm
 

@@ -135,8 +135,9 @@ theorem exists_smul_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansi
   refine ⟨r, fun hψ hψ₁ hψ₁c hψψ₁ z hz u w hw x => ?_⟩
   rw [← quantizeSchwartzValue_toSymbol_ofDifferentialSymbol_sub_spectralParameter s v b hb hk hz]
   exact smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq
-    (fun y z hz w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero s v b hb
-      hk y hz (by omega)) hr hψ hψ₁ hψ₁c hψψ₁ hz u w hw x
+    (fun y z _ w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero s v b hb
+      hk y z (List.ne_nil_of_length_pos (by omega))
+        (fun i hi => (hk i hi).trans_lt (by omega))) hr hψ hψ₁ hψ₁c hψψ₁ hz u w hw x
 
 /-- **Seeley's resolvent parametrix of `P - z` as an operator, with a cutoff on the input.** Let
 `P = ∑ i ∈ s, bᵢ(x) ∂^{vᵢ}` be a differential operator of order at most `2` whose cut-off expansion
@@ -169,8 +170,9 @@ theorem exists_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansion_eq
   obtain ⟨r, hr⟩ := exists_sum_coefficient_sharpTerm_expansionRightParametrix_cutoffExpansion_eq_add
     s v b hb hk he N
   obtain ⟨T, hTψ, hTb, hT⟩ := exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hN
-    (fun y z hz w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero s v b hb
-      hk y hz (by omega)) hr hφ hφc hψ hψc hφψ
+    (fun y z _ w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero s v b hb
+      hk y z (List.ne_nil_of_length_pos (by omega))
+        (fun i hi => (hk i hi).trans_lt (by omega))) hr hφ hφc hψ hψc hφψ
   refine ⟨T, hTψ, hTb, fun z hz u f w hf hw x => ?_⟩
   rw [← quantizeSchwartzValue_toSymbol_ofDifferentialSymbol_sub_spectralParameter s v b hb hk hz]
   exact hT z hz u f w hf hw x
@@ -271,8 +273,9 @@ theorem exists_norm_quantizeSobolev_le_and_expansionRightParametrix_cutoffExpans
   obtain ⟨r, hr⟩ := exists_sum_coefficient_sharpTerm_expansionRightParametrix_cutoffExpansion_eq_add
     s v b hb hk he N
   obtain ⟨T, hTψ, hTb, hTs, hT⟩ := exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq hN
-    (fun y z hz w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero s v b hb
-      hk y hz (by omega)) hr hφ hφc hψ hψc hφψ
+    (fun y z _ w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero s v b hb
+      hk y z (List.ne_nil_of_length_pos (by omega))
+        (fun i hi => (hk i hi).trans_lt (by omega))) hr hφ hφc hψ hψc hφψ
   refine ⟨T, hTψ, hTb, hTs, fun z hz u f w hf hw x => ?_⟩
   rw [← quantizeSchwartzValue_toSymbol_ofDifferentialSymbol_sub_spectralParameter s v b hb hk hz]
   exact hT z hz u f w hf hw x

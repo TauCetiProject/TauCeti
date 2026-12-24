@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.Lattice.SpecialLinearTwo.Projective
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ArithmeticLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SpecialLinear
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup.Connected
 
@@ -53,7 +54,7 @@ private theorem semisimple_coordSL2 :
 
 /-- The real points of `SL₂`, as the topological group `SL(2, ℝ)`. -/
 private noncomputable abbrev realPointsSL2 : WithConv (coordSL2 →ₐ[ℚ] ℝ) ≃ₜ* SL(2, ℝ) :=
-  SpecialLinear.pointsContinuousMulEquiv 2
+  SpecialLinear.pointsContinuousMulEquiv ℚ ℝ 2
 
 /-- The projection `SL(2, ℝ) → PSL(2, ℝ)` from the real points of `SL₂`. -/
 private noncomputable def realPointsToPSL2 : WithConv (coordSL2 →ₐ[ℚ] ℝ) →ₜ* PSL(2, ℝ) :=
@@ -123,17 +124,12 @@ private theorem map_globalPointsSL2_realPointsToPSL2 :
         (Matrix.SpecialLinearGroup.map (algebraMap ℚ ℝ))).comp
           (rationalPointsSL2 : _ →* SL(2, ℚ)) :=
     MonoidHom.ext fun g ↦ by simpa using happly g
-  have hint (g : SL(2, ℤ)) : Matrix.SpecialLinearGroup.map (algebraMap ℚ ℝ)
-      (Matrix.SpecialLinearGroup.map (Int.castRingHom ℚ) g) =
-        Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ) g := by
-    ext i j
-    simp
   rw [Subgroup.map_map, hcomp, ← Subgroup.map_map,
     map_globalPointsSL2, ← MonoidHom.range_comp,
     ← range_sl2zToPSL2R_eq_range_psl2zToPSL2R]
   congr 1
   ext g : 1
-  simp [hint]
+  simp [Matrix.SpecialLinearGroup.map_intCast_coe (algebraMap ℚ ℝ) g]
 
 end TauCeti
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 public import TauCeti.MeasureTheory.Group.Lattice
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.SArithmetic.RealPoints
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.MeasureTheory.Group.Conjugation
 import TauCeti.MeasureTheory.Group.Lattice.Commensurable
@@ -30,10 +31,12 @@ required to be trivial: some arithmetic lattices need compact factors of `𝐇(�
 obtained from a group over a number field larger than `ℚ` by restriction of scalars and projection
 away from the compact archimedean factors.
 
-The pair `(𝐇, p)` is a `TauCeti.RationalSemisimplePresentation G`, since `p` presents `G⁰` as the
-quotient of `𝐇(ℝ)⁰` by a compact normal subgroup, and `p(Λ ∩ 𝐇(ℝ)⁰)` is
+The pair `(𝐇, p)` is a `TauCeti.RationalSemisimplePresentation G`, since `p` presents the abstract
+group `G⁰` as the quotient of `𝐇(ℝ)⁰` by a compact normal subgroup, and `p(Λ ∩ 𝐇(ℝ)⁰)` is
 `TauCeti.RationalSemisimplePresentation.image`. The definition only uses the topological group
-structure of `G`, so it is stated for topological groups. Arithmetic subgroups of `𝐇(ℚ)` are the
+structure of `G`, so it is stated for topological groups. For a real Lie group `G`, and more
+generally when `G` is Hausdorff and `G⁰` is a Baire space, `G⁰` also has the quotient topology,
+since `p` is then a proper map (`TauCeti.RationalSemisimplePresentation.isProperMap_hom`). Arithmetic subgroups of `𝐇(ℚ)` are the
 `∅`-arithmetic subgroups of `TauCeti.AdelicPoints.IsSArithmetic` for the Dedekind domain `ℤ`.
 
 The condition does not depend on the choice of `Λ`, and depends only on the commensurability class
@@ -85,8 +88,11 @@ variable {G G' : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 variable (G) in
 /-- A **rational semisimple presentation** of a topological group `G`: a connected semisimple group
 `𝐇` over `ℚ` with a continuous surjective homomorphism `𝐇(ℝ)⁰ → G⁰` with compact kernel, where `⁰`
-denotes the identity component. It presents `G⁰` as a quotient of `𝐇(ℝ)⁰`; the kernel may have
-positive dimension, so the homomorphism need not be a covering. -/
+denotes the identity component. It presents `G⁰`, as an abstract group, as the quotient of `𝐇(ℝ)⁰`
+by the kernel. The topology of `G⁰` is the quotient topology when `G` is Hausdorff and `G⁰` is a
+Baire space (`TauCeti.RationalSemisimplePresentation.isProperMap_hom`), but it may be coarser for
+other topological groups. The kernel may have positive dimension, so the homomorphism need not be a
+covering. -/
 structure RationalSemisimplePresentation where
   /-- The coordinate Hopf algebra of the group `𝐇`. -/
   coord : FiniteTypeCommHopfAlgCat.{0, 0} ℚ
@@ -132,9 +138,7 @@ theorem image_mono (h : Λ ≤ Λ') : C.image Λ ≤ C.image Λ' :=
 theorem image_inf_comap_connectedComponentOfOne (Λ : Subgroup (WithConv (C.coord →ₐ[ℚ] ℚ))) :
     C.image (Λ ⊓ (connectedComponentOfOne (WithConv (C.coord →ₐ[ℚ] ℝ))).comap
       (rationalToReal ℚ C.coord)) = C.image Λ := by
-  refine le_antisymm (C.image_mono inf_le_left) fun g hg ↦ ?_
-  obtain ⟨x, ⟨γ, hγ, hx⟩, hg⟩ := C.mem_image_iff.1 hg
-  exact C.mem_image_iff.2 ⟨x, ⟨γ, ⟨hγ, Subgroup.mem_comap.2 (hx ▸ x.property)⟩, hx⟩, hg⟩
+  simp only [image_def, Subgroup.map_inf_comap, Subgroup.inf_subgroupOf_right]
 
 /-- Commensurable subgroups of `𝐇(ℚ)` have commensurable images. -/
 theorem commensurable_image (h : Λ.Commensurable Λ') :
@@ -192,8 +196,8 @@ semisimple group `𝐇` over `ℚ` with `𝐇(ℝ)` connected, gives a rational 
   isCompact_ker_hom := by
     convert Subgroup.isClosed_connectedComponentOfOne.isClosedEmbedding_subtypeVal
       |>.isCompact_preimage hk using 1
-    ext x
-    simp
+    exact congrArg SetLike.coe ((MonoidHom.ker_codRestrict _ _ _).trans
+      (MonoidHom.comap_ker _ _).symm)
 
 /-- The coordinate Hopf algebra of the presentation given by a surjection from the real points. -/
 @[simp]
@@ -223,13 +227,12 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     (Λ : Subgroup (WithConv (H →ₐ[ℚ] ℚ))) :
     ((ofSurjective H hH f hf hk).image Λ).map (connectedComponentOfOne G).subtype =
       (Λ.map (rationalToReal ℚ H)).map f.toMonoidHom := by
-  ext g
-  constructor
-  · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-    exact ⟨x.val, hx, (coe_ofSurjective_hom_apply H hH f hf hk x).symm⟩
-  · rintro ⟨x, hx, rfl⟩
-    have hx' : x ∈ connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ)) := by simp
-    exact ⟨_, ⟨⟨x, hx'⟩, hx, rfl⟩, coe_ofSurjective_hom_apply H hH f hf hk ⟨x, hx'⟩⟩
+  have hcomp : (connectedComponentOfOne G).subtype.comp
+      (ofSurjective H hH f hf hk).hom.toMonoidHom =
+        f.toMonoidHom.comp (connectedComponentOfOne (WithConv (H →ₐ[ℚ] ℝ))).subtype :=
+    MonoidHom.ext (coe_ofSurjective_hom_apply H hH f hf hk)
+  rw [image_def, Subgroup.map_map, hcomp, ← Subgroup.map_map]
+  exact congrArg _ (Subgroup.map_subgroupOf_eq_of_le (by simp))
 
 /-- Transport of a rational semisimple presentation along an isomorphism of topological groups. -/
 @[expose] noncomputable def map (e : G ≃ₜ* G') : RationalSemisimplePresentation G' where
@@ -240,11 +243,9 @@ theorem map_subtype_image_ofSurjective (H : FiniteTypeCommHopfAlgCat.{0, 0} ℚ)
     rw [ContinuousMonoidHom.coe_comp, ContinuousMonoidHom.coe_ofClass]
     exact e.connectedComponentOfOneCongr.surjective.comp C.surjective_hom
   isCompact_ker_hom := by
-    have h : ((ContinuousMonoidHom.ofClass e.connectedComponentOfOneCongr).comp
-        C.hom).toMonoidHom.ker = C.hom.toMonoidHom.ker := by
-      ext x
-      simp
-    exact h ▸ C.isCompact_ker_hom
+    rw [ContinuousMonoidHom.toMonoidHom_comp, ContinuousMonoidHom.toMonoidHom_ofClass,
+      MonoidHom.ker_comp_of_injective _ _ e.connectedComponentOfOneCongr.injective]
+    exact C.isCompact_ker_hom
 
 /-- The coordinate Hopf algebra of a transported presentation is unchanged. -/
 @[simp]

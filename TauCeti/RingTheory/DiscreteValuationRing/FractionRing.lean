@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.Group.Action.MulDistribMulAction
 
 /-!
 # Fraction fields of discrete valuation rings
@@ -15,6 +16,12 @@ public import Mathlib.RingTheory.Localization.FractionRing
 This file relates the two natural descriptions of the fraction field of a discrete valuation
 ring. Besides being the localization at all non-zero elements, it is the localization away from
 any uniformizer. This is what makes the induced map of spectra a principal open immersion.
+
+A group acting on a discrete valuation ring preserves its uniformizers up to units, so it moves
+each element of the fraction field by a unit of the ring
+(`IsDiscreteValuationRing.exists_smul_eq_units_smul`). In a vector space over the fraction field
+with a semilinear action, a scalar and a group element can therefore be exchanged when testing
+membership in a submodule over the ring (`IsDiscreteValuationRing.smul_smul_mem_iff`).
 -/
 
 public section
@@ -40,3 +47,37 @@ theorem IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible R
   have hπ := IsLocalization.map_units K ⟨ϖ, mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero⟩
   exact ⟨ϖ, hπ.unit, hϖ, hπ.unit_spec.symm⟩
+
+/-- A group acting compatibly on a discrete valuation ring `R` and on its fraction field `K` moves
+every element of `K` by a unit of `R`. -/
+theorem IsDiscreteValuationRing.exists_smul_eq_units_smul {G R K : Type*} [Group G] [CommRing R]
+    [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [MulSemiringAction G R] [MulSemiringAction G K] [SMulDistribClass G R K] (g : G) (x : K) :
+    ∃ u : Rˣ, g • x = u • x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact ⟨1, by simp⟩
+  obtain ⟨ϖ, hϖ⟩ := exists_irreducible R
+  -- Write `x = u ϖⁿ` and `g • ϖ = w ϖ`. Then `g • x = (g • u) wⁿ ϖⁿ`.
+  obtain ⟨n, u, rfl⟩ := exists_units_eq_smul_zpow_of_irreducible hϖ hx
+  obtain ⟨w, hw⟩ := associated_of_irreducible R hϖ (hϖ.smul g)
+  have h0 : algebraMap R K ϖ ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hϖ.ne_zero
+  have hgϖ : g • algebraMap R K ϖ = algebraMap R K w * algebraMap R K ϖ := by
+    rw [← algebraMap.smul', ← hw, map_mul, mul_comm]
+  have hϖn : g • algebraMap R K ϖ ^ n = w ^ n • algebraMap R K ϖ ^ n := by
+    simpa [Units.smul_def, Algebra.smul_def] using TauCeti.smul_val_zpow_eq_map_zpow_mul
+      (algebraMap R K : R →* K) (t := Units.mk0 _ h0) hgϖ n
+  let v : Rˣ := Units.map (MulDistribMulAction.toMonoidHom R g) u
+  have hu (y : K) : g • u • y = v • g • y := by simp [v, Units.smul_def, smul_distrib_smul]
+  exact ⟨v * w ^ n * u⁻¹, by simp only [hu, hϖn, mul_smul, inv_smul_smul]⟩
+
+/-- Let `V` be a vector space over the fraction field `K` of a discrete valuation ring `R`, with a
+semilinear action of a group `G`. An `R`-submodule `N` of `V` contains `x • g • v` exactly when it
+contains `g • x • v`, although `g` need not fix the scalar `x` of `K`. -/
+theorem IsDiscreteValuationRing.smul_smul_mem_iff {G R K V : Type*} [Group G] [CommRing R]
+    [IsDomain R] [IsDiscreteValuationRing R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [MulSemiringAction G R] [MulSemiringAction G K] [SMulDistribClass G R K] [AddCommGroup V]
+    [Module R V] [Module K V] [IsScalarTower R K V] [DistribMulAction G V] [SMulDistribClass G K V]
+    {N : Submodule R V} {g : G} {x : K} {v : V} : x • g • v ∈ N ↔ g • x • v ∈ N := by
+  obtain ⟨u, hu⟩ := exists_smul_eq_units_smul (R := R) g x
+  rw [smul_distrib_smul g x v, hu, Units.smul_def, smul_assoc, N.smul_mem_iff_of_isUnit u.isUnit]

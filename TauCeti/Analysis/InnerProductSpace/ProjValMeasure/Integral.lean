@@ -54,6 +54,8 @@ continuous extension `LinearMap.extendOfNorm`.
 * `ProjValMeasure.integral_indicator`, `ProjValMeasure.proj_mul_integral`, and
   `ProjValMeasure.integral_mul_proj`: the integral of a measurable indicator is the projection, and
   composing a projection with an integral restricts the symbol to that set.
+* `ProjValMeasure.integral_mul_proj_of_eqOn`: if the symbol is constant on a measurable set,
+  its integral acts by that scalar on the range of the corresponding projection.
 * `ProjValMeasure.forall_commute_integral_iff`: an operator commutes with every integral iff it
   commutes with every projection.
 * `ProjValMeasure.integral_mem_closure_span_proj`: every integral lies in the norm closure of the
@@ -341,6 +343,16 @@ theorem integral_mul_proj (P : ProjValMeasure X H) (f : BoundedBorelFunction X) 
     (hB : MeasurableSet B) :
     P.integral f * P.proj B hB = P.integral (BoundedBorelFunction.indicator B hB f) := by
   rw [← P.integral_indicator hB, ← map_mul, BoundedBorelFunction.mul_indicator_one]
+
+/-- If `f` equals `c` on `B`, its integral acts by `c` on the range of `P(B)`. -/
+theorem integral_mul_proj_of_eqOn (P : ProjValMeasure X H) (f : BoundedBorelFunction X)
+    {B : Set X} (hB : MeasurableSet B) {c : ℂ} (hf : Set.EqOn f (fun _ => c) B) :
+    P.integral f * P.proj B hB = c • P.proj B hB := by
+  rw [P.integral_mul_proj, ← P.integral_indicator, ← map_smul]
+  congr 1
+  ext x
+  simp only [smul_apply, BoundedBorelFunction.indicator_apply, FunLike.coe_one,
+    Set.indicator_congr hf, Set.smul_indicator_one_apply]
 
 /-- Applying `P(B)` to `(∫ f dP) ξ` gives `(∫ 1_B f dP) ξ`. -/
 theorem proj_integral_apply (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
