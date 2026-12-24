@@ -10,11 +10,11 @@ public import TauCeti.MeasureTheory.Measure.HermitianPlace.NormFiber
 public import TauCeti.NumberTheory.NumberField.CMField.AdelicGaussSum
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt.HermitianPlace
 public import TauCeti.NumberTheory.NumberField.CMField.Norm.Density
+import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.SelfAdjoint
-import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.IdealZeta
-import TauCeti.Topology.Algebra.Star.SkewAdjoint
 
 /-!
 # The density at a norm splits at a finite set of places
@@ -117,7 +117,7 @@ theorem finiteAdeleAddChar_quadric_eq_mul (hP : P.IsFinitePlace (integers S)) (h
   have hb' : star b' = -b' := star_restrict_neg_mul hϖ hz
   -- `-b'/ϖ`, extended by zero, is the part of `z` at `T`
   have h_part : -extendByZero S b' * c = FiniteAdeleRing.indicatorOne (conjClosure S) * z := by
-    have hc : algebraMap E 𝔸ᶠ[E] ϖ * c = 1 := by rw [← map_mul, mul_inv_cancel₀ hϖ₀, map_one]
+    have hc : algebraMap E 𝔸ᶠ[E] ϖ * c = 1 := algebraMap_mul_algebraMap_inv (R := E) hϖ₀
     rw [extendByZero_restrict]
     linear_combination (FiniteAdeleRing.indicatorOne (conjClosure S) * z) * hc
   -- the values of the form at `x` and at `w` differ only at `T`
@@ -135,23 +135,24 @@ theorem finiteAdeleAddChar_quadric_eq_mul (hP : P.IsFinitePlace (integers S)) (h
       z * Q' + -extendByZero S (b + b') * c * Q - -extendByZero S b' * c * Q' := by
     rw [map_add]
     linear_combination z * h_ind.symm + (Q - Q') * h_part.symm
+  have restrict_norm (v : κ → 𝔸ᶠ[E]) :
+      restrict S (star v ⬝ᵥ v) = star (restrict S ∘ v) ⬝ᵥ (restrict S ∘ v) := by
+    rw [RingHom.map_dotProduct, show restrict S ∘ star v = star (restrict S ∘ v) from
+      funext fun i ↦ restrict_star (v i)]
   -- the last phase is one, as `O_T` is self-dual and `τ`, `b'` and `Q'_T` are integral
   have h_int : P.ψ (P.τ * b' * restrict S Q') = 1 := by
     have hQ' : restrict S Q' ∈ integers S := by
-      have : restrict S Q' = star (restrict S ∘ w) ⬝ᵥ (restrict S ∘ w) := by
-        simp [Q', β', map_sub, dotProduct, map_sum, restrict_star]
-      rw [this]
-      exact Subring.sum_mem _ fun i _ ↦ Subring.mul_mem _ (star_mem_integers (hw i)) (hw i)
+      rw [show restrict S Q' = star (restrict S ∘ w) ⬝ᵥ (restrict S ∘ w) by
+        simp [Q', β', restrict_norm]]
+      exact dotProduct_mem (fun i ↦ star_mem_integers (hw i)) hw
     exact (hP.forall_ψ_mul_eq_one_iff _).2 hQ' _ (Subring.mul_mem _ hP.τ_mem hzT)
   have norm_star (v : κ → 𝔸ᶠ[E]) : star (star v ⬝ᵥ v) = star v ⬝ᵥ v := (star_dotProduct v v).symm
-  have hQ : star Q = Q := by
-    simp only [Q]
-    rw [star_sub, hβ, norm_star]
+  have hQ : star Q = Q := by simp only [Q, star_sub, hβ, norm_star]
   have hQ'' : star Q' = Q' := by
     simp only [Q', β']
     rw [star_sub, star_sub, norm_star, ← extendByZero_star, ← restrict_star, hβ]
   have hrQ : restrict S Q = star y' ⬝ᵥ y' - restrict S β := by
-    simp [Q, x, y', dotProduct, map_sum, restrict_star]
+    rw [map_sub, restrict_norm, show restrict S ∘ x = y' by ext1 i; simp [x, y']]
   rw [h_arg, smul_sub, smul_add, AddChar.map_sub_eq_div, AddChar.map_add_eq_mul,
     Circle.coe_div, Circle.coe_mul, finiteAdeleAddChar_inv_two_smul_mul_eq hϖ hψ
       (by rw [star_add, hb, hb', neg_add]) hQ,
@@ -245,8 +246,8 @@ theorem normDensity_indicator_eq_mul (hP : P.IsFinitePlace (integers S)) (hϖ : 
     ⟨restrict S (-algebraMap E _ ϖ * z), star_restrict_neg_mul hϖ z.property.star_eq⟩
   have h_sec (b : skewAdjoint (CompletionsAt E S)) (z : selfAdjoint 𝔸ᶠ[E]) :
       p (ι b + z) = b + p z := by
-    have hc' : algebraMap E 𝔸ᶠ[E] ϖ * algebraMap E 𝔸ᶠ[E] ϖ⁻¹ = 1 := by
-      rw [← map_mul, mul_inv_cancel₀ hϖ₀, map_one]
+    have hc' : algebraMap E 𝔸ᶠ[E] ϖ * algebraMap E 𝔸ᶠ[E] ϖ⁻¹ = 1 :=
+      algebraMap_mul_algebraMap_inv (R := E) hϖ₀
     ext1
     simp only [p, ι, AddSubgroup.coe_add, mul_add, map_add]
     rw [show -algebraMap E 𝔸ᶠ[E] ϖ * (-extendByZero S b * algebraMap E _ ϖ⁻¹) =
