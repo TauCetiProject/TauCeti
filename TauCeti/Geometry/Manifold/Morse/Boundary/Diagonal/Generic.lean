@@ -48,7 +48,8 @@ pair, with tangent spaces the intersections of those of `W^u_{X₀}(a)` and `W^s
 `(X₀, X₁, σ^* X₂)` is a Morse–Smale triple exactly when the diffeomorphism `σ` carries each of these
 submanifolds transversally to each stable manifold `W^s_{X₂}(c)`
 (`IsMorseSmalePair.isMorseSmaleTriple_mpullback_iff`), and almost every map in a family
-submersive in the parameter does so, by the parametric transversality theorem
+submersive in the parameter does so (`IsMorseSmalePair.isNullSet_setOf_not_isTransverseAlongPair`),
+by the parametric transversality theorem
 (`TauCeti.IsAdaptedPseudoGradient.isNullSet_setOf_exists_not_transverse_stableSet`). For any
 submersive family of diffeomorphisms `Ψ s : M → N` and pseudo-gradient `Y` on `N`, the triple
 `(X₀, X₁, (Ψ s)^* Y)` is therefore Morse–Smale for almost every `s`
@@ -61,10 +62,13 @@ handles.
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `IsTransverseAlongPair`: a map carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)`
-  transversally to the stable manifolds of `Y`.
+  transversally to the stable manifolds of `Y`; `isTransverseAlongPair_iff` unfolds it.
 * `IsMorseSmalePair.isMorseSmaleTriple_mpullback_iff`: for a Morse–Smale pair `(X₀, X₁)` and a
   diffeomorphism `σ`, the triple `(X₀, X₁, σ^* Y)` is Morse–Smale exactly when `σ` has this
   property.
+* `IsMorseSmalePair.isNullSet_setOf_not_isTransverseAlongPair`: for a Morse–Smale pair `(X₀, X₁)`
+  and a family of maps `Φ (·, s) : M → N` submersive in the parameter, almost every map of the
+  family has this property.
 * `IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTriple_mpullback`: for a Morse–Smale pair
   `(X₀, X₁)` and a submersive family of diffeomorphisms `Ψ s`, the triple `(X₀, X₁, (Ψ s)^* Y)` is
   Morse–Smale for almost every `s`.
@@ -123,6 +127,17 @@ def IsTransverseAlongPair (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
             ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ y).toLinearMap : E →ₗ[ℝ] E) : Submodule ℝ E) ⊔
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hY.flow.stableSet c) (φ y)) = ⊤
 
+/-- Unfolding `TauCeti.IsAdaptedPseudoGradient.IsTransverseAlongPair`. -/
+theorem isTransverseAlongPair_iff {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} {hY : IsAdaptedPseudoGradient g Y} {φ : M → N} :
+    IsTransverseAlongPair hX₀ hX₁ hY φ ↔ ∀ ⦃a b : M⦄ ⦃c : N⦄ ⦃y : M⦄,
+      y ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b ∩ φ ⁻¹' hY.flow.stableSet c →
+        ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E)
+            (hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet b) y)).map
+              ((mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ y).toLinearMap : E →ₗ[ℝ] E) : Submodule ℝ E) ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hY.flow.stableSet c) (φ y)) = ⊤ :=
+  Iff.rfl
+
 namespace IsMorseSmalePair
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
@@ -150,10 +165,14 @@ theorem isMorseSmaleTriple_mpullback_iff (h : IsMorseSmalePair hX₀ hX₁)
     rw [← h.span_mtangentConeAt_unstableSet_inter_stableSet hf₀ ⟨ha, hb⟩]
     exact (σ.map_span_mtangentConeAt_sup_eq_top_iff (by simp) _ _ y).1 (H ⟨⟨ha, hb⟩, hc⟩)
 
-/-- In a `C^n` family of maps submersive in the parameter, `n ≥ dim M + 1`, almost every map
-carries the intersections `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` of a Morse–Smale pair transversally to the
-stable manifolds of `Y`. -/
-private theorem isNullSet_setOf_not_isTransverseAlongPair (h : IsMorseSmalePair hX₀ hX₁)
+/-- **Almost every map in a submersive family is transverse along a Morse–Smale pair.** Let `f₀`,
+`f₁` and `g` be Morse functions on compact boundaryless manifolds `M` and `N` modelled on `E`, with
+adapted pseudo-gradients `X₀` and `X₁` on `M` and `Y` on `N`, such that `(X₀, X₁)` is a
+Morse–Smale pair. Let `Φ : M × S → N` be a family of maps over a boundaryless finite-dimensional
+manifold `S`, of class `C^n` with `n ≥ dim M + 1`, whose derivative in the parameter is onto at
+every point. Then the parameters `s` for which `Φ (·, s)` does not carry the intersections
+`W^u_{X₀}(a) ∩ W^s_{X₁}(b)` transversally to the stable manifolds of `Y` form a null set of `S`. -/
+theorem isNullSet_setOf_not_isTransverseAlongPair (h : IsMorseSmalePair hX₀ hX₁)
     (hY : IsAdaptedPseudoGradient g Y) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
     (hg : IsMorse 𝓘(ℝ, E) g) {Φ : M × S → N} (hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E) n Φ)
     (hn : finrank ℝ E + 1 ≤ n)
@@ -185,7 +204,7 @@ private theorem isNullSet_setOf_not_isTransverseAlongPair (h : IsMorseSmalePair 
           ((Nat.sub_le _ _).trans (Submodule.finrank_le L)) 1)) (by exact_mod_cast hn))
         (fun u s _ ↦ hsurj u s)
       rwa [Subtype.range_coe] at hnull
-  · simp only [mem_ofPred_eq, IsTransverseAlongPair, not_forall] at hs
+  · simp only [mem_ofPred_eq, isTransverseAlongPair_iff, not_forall] at hs
     obtain ⟨a, b, c, y, hy, hne⟩ := hs
     exact mem_biUnion (x := (a, b, c)) ⟨hX₀.mfderiv_eq_zero_of_mem_unstableSet hy.1.1,
       hX₁.mfderiv_eq_zero_of_mem_stableSet hy.1.2, hY.mfderiv_eq_zero_of_mem_stableSet hy.2⟩
