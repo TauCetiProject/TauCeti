@@ -33,7 +33,8 @@ a closure operator. It is compatible with homomorphisms of extensions of `F`.
   `IntermediateField.algebraicClosureAdjoin_mono`,
   `IntermediateField.algebraicClosureAdjoin_algebraicClosureAdjoin`: it is a closure operator.
 * `IntermediateField.map_mem_algebraicClosureAdjoin`,
-  `IntermediateField.map_algebraicClosureAdjoin_eq`: the behaviour under homomorphisms and
+  `IntermediateField.map_algebraicClosureAdjoin_eq`,
+  `IntermediateField.map_algebraicClosureAdjoin`: the behaviour under homomorphisms and
   isomorphisms.
 * `AlgebraicIndependent.algebraicClosureAdjoin`: algebraic independence over `F(S)` implies that
   over the field of the elements algebraic over `F(S)`.
@@ -104,6 +105,7 @@ theorem algebraicClosureAdjoin_empty :
 
 /-- If `E` is algebraically closed, then so is the field of the elements algebraic over `F(S)`. -/
 instance [IsAlgClosed E] (S : Set E) : IsAlgClosed (algebraicClosureAdjoin F S) :=
+  -- by definition, `algebraicClosureAdjoin F S` has the same elements as this algebraic closure
   (algebraicClosure.isAlgClosure (adjoin F S) E).isAlgClosed
 
 /-- An element algebraic over `F(S ∪ T)` is algebraic over `D(T)` for every intermediate field `D`
@@ -142,6 +144,15 @@ theorem map_algebraicClosureAdjoin_eq (f : E ≃ₐ[F] E') {S : Set E} {T : Set 
     ⟨f.symm x, map_mem_algebraicClosureAdjoin (f.symm : E' →ₐ[F] E) h' hx, f.apply_symm_apply x⟩
   rintro _ ⟨x, hx, rfl⟩
   exact map_mem_algebraicClosureAdjoin (f : E →ₐ[F] E') h hx
+
+/-- An isomorphism maps the field of the elements algebraic over `F(S)` onto that for the image
+of `S`. -/
+theorem map_algebraicClosureAdjoin (f : E ≃ₐ[F] E') (S : Set E) :
+    (algebraicClosureAdjoin F S).map (f : E →ₐ[F] E') = algebraicClosureAdjoin F (f '' S) :=
+  map_algebraicClosureAdjoin_eq f
+    (fun _ hs ↦ subset_algebraicClosureAdjoin F _ (Set.mem_image_of_mem f hs))
+    (Set.forall_mem_image.2 fun s hs ↦
+      (f.symm_apply_apply s).symm ▸ subset_algebraicClosureAdjoin F S hs)
 
 /-- A family that is algebraically independent over `F(S)` is so over the field of the elements
 algebraic over `F(S)`. -/
