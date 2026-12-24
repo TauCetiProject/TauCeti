@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.Topology.Algebra.LinearTopology
 public import TauCeti.Topology.Algebra.LinearMapCompletion
-public import TauCeti.Topology.Algebra.LinearTopology
-import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
 # The completed tensor product of linearly topologized modules
@@ -53,7 +52,7 @@ The topology on `V ⊗[R] W` and the structure deduced from it are instances sco
 * `TauCeti.TensorCompletion.hasBasis_nhds_zero`, `TauCeti.TensorCompletion.isOpen_iff`,
   `TauCeti.TensorCompletion.continuous_iff`: neighbourhoods of zero, open submodules and
   continuous linear maps for the topology of `V ⊗[R] W`.
-* `TauCeti.TensorCompletion.uniformContinuous_iff_continuous_lift`: the linear map defined by a
+* `TauCeti.TensorCompletion.uniformContinuous_iff_continuous_tensorLift`: the linear map defined by a
   bilinear map is continuous exactly when the bilinear map is uniformly continuous.
 * `TauCeti.TensorCompletion.continuousLinearMap_ext`: a continuous linear map from the completed
   tensor product is determined by its values on pure tensors.
@@ -145,7 +144,7 @@ theorem hasBasis_nhds_zero : (𝓝 (0 : V ⊗[R] W)).HasBasis
     let _ : TopologicalSpace ((V ⧸ p.val.1) ⊗[R] (W ⧸ p.val.2)) := ⊥
     have : DiscreteTopology ((V ⧸ p.val.1) ⊗[R] (W ⧸ p.val.2)) := ⟨rfl⟩
     rw [nhds_induced, map_zero, nhds_discrete, ← principal_singleton, comap_principal]
-    rfl
+    exact congr_arg 𝓟 (Set.ext fun z ↦ by simp)
   have : Nonempty I := ⟨⟨⊤, ⊤⟩, by simp, by simp⟩
   have hd : Directed (· ≥ ·) fun p : I ↦
       (LinearMap.ker (TensorProduct.map p.val.1.mkQ p.val.2.mkQ) : Set (V ⊗[R] W)) := fun p q ↦
@@ -196,7 +195,7 @@ theorem continuous_iff [IsTopologicalAddGroup M] [IsLinearTopology R M] {f : V �
   exact fun P hP ↦ ((isOpen_iff (P := P.comap f)).2 (h P hP)).mem_nhds (zero_mem (P.comap f))
 
 /-- The tensor product of two continuous linear maps is continuous. -/
-theorem continuous_map (f : V →L[R] V') (g : W →L[R] W') :
+theorem continuous_tensorMap (f : V →L[R] V') (g : W →L[R] W') :
     Continuous (TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W')) := by
   refine continuous_iff.2 fun P hP ↦ ?_
   obtain ⟨U, T, hU, hT, hUP, hTP⟩ := isOpen_iff.1 hP
@@ -221,12 +220,17 @@ theorem continuous_tmul_left [IsTopologicalAddGroup W] (v : V) :
   exact fun p hp ↦ mem_of_superset (hp.2.mem_nhds p.2.zero_mem) fun w hw ↦
     (ker_map_mkQ_le_iff.1 le_rfl).2 v w hw
 
+/-- If zero is an open point of `V` and of `W`, then `V ⊗[R] W` is discrete. -/
+theorem discreteTopology_of_isOpen_singleton_zero (hV : IsOpen ({0} : Set V))
+    (hW : IsOpen ({0} : Set W)) : DiscreteTopology (V ⊗[R] W) := by
+  refine _root_.discreteTopology_of_isOpen_singleton_zero ?_
+  rw [← Submodule.bot_coe (R := R), isOpen_iff]
+  exact ⟨⊥, ⊥, by simpa using hV, by simpa using hW, by simp, by simp⟩
+
 /-- The tensor product of two discrete modules is discrete. -/
 scoped instance instDiscreteTopology [DiscreteTopology V] [DiscreteTopology W] :
-    DiscreteTopology (V ⊗[R] W) := by
-  refine discreteTopology_of_isOpen_singleton_zero ?_
-  rw [← Submodule.bot_coe (R := R), isOpen_iff]
-  exact ⟨⊥, ⊥, isOpen_discrete _, isOpen_discrete _, by simp, by simp⟩
+    DiscreteTopology (V ⊗[R] W) :=
+  discreteTopology_of_isOpen_singleton_zero (isOpen_discrete _) (isOpen_discrete _)
 
 /-- The additive uniformity of the topology. -/
 scoped instance instUniformSpace : UniformSpace (V ⊗[R] W) :=
@@ -266,7 +270,7 @@ theorem uniformContinuous_tmul : UniformContinuous fun p : V × W ↦ p.1 ⊗ₜ
 omit [IsUniformAddGroup V] [IsUniformAddGroup W] in
 /-- The linear map `V ⊗[R] W → M` defined by a uniformly continuous bilinear map to a linearly
 topologized module is continuous. -/
-theorem continuous_lift [IsLinearTopology R M] {B : V →ₗ[R] W →ₗ[R] M}
+theorem continuous_tensorLift [IsLinearTopology R M] {B : V →ₗ[R] W →ₗ[R] M}
     (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2) : Continuous (TensorProduct.lift B) := by
   refine continuous_iff.2 fun P hP ↦ ?_
   -- The submodules `{v | B(v, W) ⊆ P}` and `{w | B(V, w) ⊆ P}` are open.
@@ -291,9 +295,9 @@ theorem continuous_lift [IsLinearTopology R M] {B : V →ₗ[R] W →ₗ[R] M}
 
 /-- A bilinear map `V × W → M` to a linearly topologized module is uniformly continuous exactly when
 the linear map `V ⊗[R] W → M` it defines is continuous. -/
-theorem uniformContinuous_iff_continuous_lift [IsLinearTopology R M] {B : V →ₗ[R] W →ₗ[R] M} :
+theorem uniformContinuous_iff_continuous_tensorLift [IsLinearTopology R M] {B : V →ₗ[R] W →ₗ[R] M} :
     UniformContinuous (fun p : V × W ↦ B p.1 p.2) ↔ Continuous (TensorProduct.lift B) :=
-  ⟨continuous_lift, fun h ↦ (uniformContinuous_addMonoidHom_of_continuous
+  ⟨continuous_tensorLift, fun h ↦ (uniformContinuous_addMonoidHom_of_continuous
     (f := (TensorProduct.lift B).toAddMonoidHom) h).comp (uniformContinuous_tmul R V W)⟩
 
 end Uniform
@@ -347,7 +351,7 @@ theorem mk_apply (v : V) (w : W) : mk R V W v w = (v ⊗ₜ[R] w : V ⊗[R] W) :
 noncomputable def map (f : V →L[R] V') (g : W →L[R] W') :
     TensorCompletion R V W →L[R] TensorCompletion R V' W' :=
   ContinuousLinearMap.completion
-    ⟨TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W'), continuous_map f g⟩
+    ⟨TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W'), continuous_tensorMap f g⟩
 
 /-- On `V ⊗[R] W` the induced map is the tensor product of the two maps. -/
 @[simp]
@@ -366,13 +370,13 @@ theorem map_comp (f' : V' →L[R] V'') (g' : W' →L[R] W'') (f : V →L[R] V') 
   continuousLinearMap_ext fun v w ↦ by simp
 
 /-- The induced map is additive in the map of the first factor. -/
-theorem map_add_left [IsTopologicalAddGroup V'] (f₁ f₂ : V →L[R] V') (g : W →L[R] W') :
+theorem map_add_left [ContinuousAdd V'] (f₁ f₂ : V →L[R] V') (g : W →L[R] W') :
     map (f₁ + f₂) g = map f₁ g + map f₂ g :=
   continuousLinearMap_ext fun v w ↦ by
     simp [add_tmul, Completion.coe_add]
 
 /-- The induced map is additive in the map of the second factor. -/
-theorem map_add_right [IsTopologicalAddGroup W'] (f : V →L[R] V') (g₁ g₂ : W →L[R] W') :
+theorem map_add_right [ContinuousAdd W'] (f : V →L[R] V') (g₁ g₂ : W →L[R] W') :
     map f (g₁ + g₂) = map f g₁ + map f g₂ :=
   continuousLinearMap_ext fun v w ↦ by
     simp [tmul_add, Completion.coe_add]
@@ -425,7 +429,7 @@ topologized module induced by a uniformly continuous bilinear map. -/
 noncomputable def lift (B : V →ₗ[R] W →ₗ[R] M) (hB : UniformContinuous fun p : V × W ↦ B p.1 p.2) :
     TensorCompletion R V W →L[R] M :=
   ContinuousLinearMap.fromCompletion
-    ⟨TensorProduct.lift B, continuous_lift hB⟩
+    ⟨TensorProduct.lift B, continuous_tensorLift hB⟩
 
 /-- On `V ⊗[R] W` the map induced by a bilinear map is the usual one. -/
 @[simp]

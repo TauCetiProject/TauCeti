@@ -8,7 +8,8 @@ module
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
 public import TauCeti.Topology.Algebra.Module.LinearTopology.TensorCompletion.Basic
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
-import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Basic
 import TauCeti.Topology.UniformSpace.DiscreteUniformity
 
 /-!
@@ -196,21 +197,9 @@ variable {R V W V' W' : Type*} [CommRing R]
   [AddCommGroup W'] [Module R W'] [TopologicalSpace W']
   {f : V →L[R] V'} {g : W →L[R] W'}
 
-omit [TopologicalSpace V] [TopologicalSpace W] [TopologicalSpace V'] [TopologicalSpace W'] in
-/-- If `U` and `T` together with the ranges of `f` and `g` span the targets, then `f` and `g` induce
-an isomorphism from `(V / f⁻¹ U) ⊗ (W / g⁻¹ T)` to `(V' / U) ⊗ (W' / T)`. -/
-private theorem exists_equiv_map_mkQ_comp_map {f : V →ₗ[R] V'} {g : W →ₗ[R] W'}
-    {U : Submodule R V'} {T : Submodule R W'} (hU : LinearMap.range f ⊔ U = ⊤)
-    (hT : LinearMap.range g ⊔ T = ⊤) :
-    ∃ e : (V ⧸ U.comap f) ⊗[R] (W ⧸ T.comap g) ≃ₗ[R] (V' ⧸ U) ⊗[R] (W' ⧸ T),
-      TensorProduct.map U.mkQ T.mkQ ∘ₗ TensorProduct.map f g =
-        e.toLinearMap ∘ₗ TensorProduct.map (U.comap f).mkQ (T.comap g).mkQ :=
-  ⟨TensorProduct.congr (f.quotientComapEquivOfSupEqTop U hU) (g.quotientComapEquivOfSupEqTop T hT),
-    TensorProduct.ext' fun v w ↦ by simp⟩
-
 /-- If the ranges of `f` and `g` together with any open submodule span the targets, then the range
 of `f ⊗ g` is dense. -/
-theorem denseRange_map
+theorem denseRange_tensorMap
     (hf : ∀ U : Submodule R V', IsOpen (U : Set V') → LinearMap.range (f : V →ₗ[R] V') ⊔ U = ⊤)
     (hg : ∀ T : Submodule R W', IsOpen (T : Set W') → LinearMap.range (g : W →ₗ[R] W') ⊔ T = ⊤) :
     DenseRange (TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W')) := by
@@ -218,17 +207,17 @@ theorem denseRange_map
   have hS' : (fun y ↦ x + y) ⁻¹' S ∈ 𝓝 0 :=
     (continuous_const_add x).continuousAt.preimage_mem_nhds (by simpa using hS)
   obtain ⟨⟨U, T⟩, ⟨hU, hT⟩, h⟩ := (hasBasis_nhds_zero R V' W').mem_iff.1 hS'
-  obtain ⟨e, he⟩ := exists_equiv_map_mkQ_comp_map (hf U hU) (hg T hT)
-  obtain ⟨z, hz⟩ := (e.surjective.comp (TensorProduct.map_surjective
-    (Submodule.mkQ_surjective _) (Submodule.mkQ_surjective _))) (TensorProduct.map U.mkQ T.mkQ x)
+  obtain ⟨z, hz⟩ := ((TensorProduct.quotientComapEquivOfSupEqTop (f : V →ₗ[R] V')
+    (g : W →ₗ[R] W') U T (hf U hU) (hg T hT)).surjective.comp (TensorProduct.map_surjective
+      (Submodule.mkQ_surjective _) (Submodule.mkQ_surjective _))) (TensorProduct.map U.mkQ T.mkQ x)
   refine ⟨_, ?_, z, rfl⟩
   have := @h (TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W') z - x) <| by
-    simpa [sub_eq_zero] using (DFunLike.congr_fun he z).trans hz
+    simpa [sub_eq_zero] using hz
   simpa using this
 
 /-- If moreover the preimages of open submodules under `f` and `g` are cofinal among the open
 submodules, then `f ⊗ g` induces the topology of `V ⊗[R] W`. -/
-theorem isInducing_map
+theorem isInducing_tensorMap
     (hf : ∀ U : Submodule R V', IsOpen (U : Set V') → LinearMap.range (f : V →ₗ[R] V') ⊔ U = ⊤)
     (hf' : ∀ U : Submodule R V, IsOpen (U : Set V) →
       ∃ U' : Submodule R V', IsOpen (U' : Set V') ∧ U'.comap (f : V →ₗ[R] V') ≤ U)
@@ -237,20 +226,21 @@ theorem isInducing_map
       ∃ T' : Submodule R W', IsOpen (T' : Set W') ∧ T'.comap (g : W →ₗ[R] W') ≤ T) :
     IsInducing (TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W')) := by
   refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.2 (le_antisymm ?_ ?_)
-  · simpa using ((continuous_map f g).tendsto 0).le_comap
+  · simpa using ((continuous_tensorMap f g).tendsto 0).le_comap
   · refine (hasBasis_nhds_zero R V W).ge_iff.2 fun ⟨U, T⟩ ⟨hU, hT⟩ ↦ ?_
     obtain ⟨U', hU', hU'U⟩ := hf' U hU
     obtain ⟨T', hT', hT'T⟩ := hg' T hT
     refine mem_comap.2 ⟨_, (isOpen_ker_map_mkQ hU' hT').mem_nhds (zero_mem _), fun z hz ↦ ?_⟩
-    obtain ⟨e, he⟩ := exists_equiv_map_mkQ_comp_map (hf U' hU') (hg T' hT')
     refine ker_map_mkQ_mono hU'U hT'T ?_
-    simpa using (DFunLike.congr_fun he z).symm.trans hz
+    rw [Set.mem_preimage, SetLike.mem_coe, LinearMap.mem_ker,
+      ← TensorProduct.quotientComapEquivOfSupEqTop_map_mkQ _ _ _ _ (hf U' hU') (hg T' hT'),
+      LinearEquiv.map_eq_zero_iff] at hz
+    exact LinearMap.mem_ker.2 hz
 
 /-- Continuous linear maps `f` and `g` induce an isomorphism `V ⊗^! W ≃ V' ⊗^! W'` if their ranges
 together with any open submodule span the targets, and the preimages of the open submodules of the
-targets are cofinal among the open submodules of the sources. This holds in particular for
-inducing maps of topological modules with dense range
-(`Submodule.range_sup_eq_top_of_denseRange`, `IsDenseInducing.exists_isOpen_comap_eq`). -/
+targets are cofinal among the open submodules of the sources. For example, `f` may be the map to the
+completion (`TauCeti.TensorCompletion.completionLeft`). -/
 noncomputable def equivOfCofinal (f : V →L[R] V') (g : W →L[R] W')
     (hf : ∀ U : Submodule R V', IsOpen (U : Set V') → LinearMap.range (f : V →ₗ[R] V') ⊔ U = ⊤)
     (hf' : ∀ U : Submodule R V, IsOpen (U : Set V) →
@@ -259,8 +249,8 @@ noncomputable def equivOfCofinal (f : V →L[R] V') (g : W →L[R] W')
     (hg' : ∀ T : Submodule R W, IsOpen (T : Set W) →
       ∃ T' : Submodule R W', IsOpen (T' : Set W') ∧ T'.comap (g : W →ₗ[R] W') ≤ T) :
     TensorCompletion R V W ≃L[R] TensorCompletion R V' W' :=
-  .completionOfIsInducing ⟨TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W'), continuous_map f g⟩
-    (isInducing_map hf hf' hg hg') (denseRange_map hf hg)
+  .completionOfIsInducing ⟨TensorProduct.map (f : V →ₗ[R] V') (g : W →ₗ[R] W'), continuous_tensorMap f g⟩
+    (isInducing_tensorMap hf hf' hg hg') (denseRange_tensorMap hf hg)
 
 /-- As a continuous linear map, `equivOfCofinal f g` is the map induced by `f` and `g`. -/
 @[simp]
@@ -294,10 +284,11 @@ variable (R V W : Type*) [CommRing R]
 noncomputable def completionLeft :
     TensorCompletion R V W ≃L[R] TensorCompletion R (Completion V) W :=
   equivOfCofinal Completion.toComplL (.id R W)
-    (fun _ ↦ Submodule.range_sup_eq_top_of_denseRange _ Completion.denseRange_coe)
-    (fun _ hU ↦ (Completion.isDenseInducing_coe.exists_isOpen_comap_eq
-      (f := (Completion.toComplL : V →L[R] Completion V).toLinearMap) hU).imp
-        fun _ ↦ .imp_right le_of_eq)
+    (fun _ ↦ LinearMap.range_sup_eq_top_of_denseRange _ Completion.denseRange_coe)
+    (fun U hU ↦ ⟨(U.map (Completion.toComplL : V →L[R] Completion V).toLinearMap).topologicalClosure,
+      by simpa using Completion.isOpen_closure_image_coe (G := U.toAddSubgroup) hU,
+      SetLike.coe_subset_coe.1 <| by
+        simpa using (Completion.preimage_closure_image_coe (G := U.toAddSubgroup) hU).subset⟩)
     (fun _ _ ↦ by simp) (fun T hT ↦ ⟨T, hT, le_rfl⟩)
 
 /-- Completing the second factor does not change the completed tensor product. -/
@@ -307,12 +298,17 @@ noncomputable def completionRight :
 
 variable {R V W}
 
-/-- On pure tensors `completionLeft` completes the first factor. -/
-@[simp]
-theorem completionLeft_coe_tmul (v : V) (w : W) :
-    completionLeft R V W (v ⊗ₜ[R] w : V ⊗[R] W) = ((v : Completion V) ⊗ₜ[R] w :
-      Completion V ⊗[R] W) := by
+/-- The isomorphism `completionLeft` is the map induced by `V → Completion V`. -/
+theorem completionLeft_apply (x : TensorCompletion R V W) :
+    completionLeft R V W x = map Completion.toComplL (.id R W) x := by
   simp [completionLeft]
+
+/-- On `V ⊗[R] W` the isomorphism `completionLeft` completes the first factor. -/
+@[simp]
+theorem completionLeft_coe (z : V ⊗[R] W) :
+    completionLeft R V W z =
+      TensorProduct.map (Completion.toComplL (S := R) (α := V)).toLinearMap (.id : W →ₗ[R] W) z := by
+  simp [completionLeft_apply]
 
 /-- On pure tensors the inverse of `completionLeft` is `v ⊗ w ↦ v ⊗ w`, for `v` in the module
 before completion. -/
@@ -320,14 +316,20 @@ before completion. -/
 theorem completionLeft_symm_coe_tmul (v : V) (w : W) :
     (completionLeft R V W).symm ((v : Completion V) ⊗ₜ[R] w : Completion V ⊗[R] W) =
       (v ⊗ₜ[R] w : V ⊗[R] W) := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, completionLeft_coe_tmul]
+  simp [ContinuousLinearEquiv.symm_apply_eq]
 
-/-- On pure tensors `completionRight` completes the second factor. -/
+/-- The isomorphism `completionRight` is the map induced by `V → Completion V`. -/
+theorem completionRight_apply (x : TensorCompletion R W V) :
+    completionRight R V W x = map (.id R W) Completion.toComplL x :=
+  DFunLike.congr_fun (continuousLinearMap_ext (f := (completionRight R V W).toContinuousLinearMap)
+    (g := map (.id R W) Completion.toComplL) fun w v ↦ by simp [completionRight]) x
+
+/-- On `W ⊗[R] V` the isomorphism `completionRight` completes the second factor. -/
 @[simp]
-theorem completionRight_coe_tmul (w : W) (v : V) :
-    completionRight R V W (w ⊗ₜ[R] v : W ⊗[R] V) = (w ⊗ₜ[R] (v : Completion V) :
-      W ⊗[R] Completion V) := by
-  simp [completionRight]
+theorem completionRight_coe (z : W ⊗[R] V) :
+    completionRight R V W z =
+      TensorProduct.map (.id : W →ₗ[R] W) (Completion.toComplL (S := R) (α := V)).toLinearMap z := by
+  simp [completionRight_apply]
 
 /-- On pure tensors the inverse of `completionRight` is `w ⊗ v ↦ w ⊗ v`, for `v` in the module
 before completion. -/
@@ -335,7 +337,7 @@ before completion. -/
 theorem completionRight_symm_coe_tmul (w : W) (v : V) :
     (completionRight R V W).symm (w ⊗ₜ[R] (v : Completion V) : W ⊗[R] Completion V) =
       (w ⊗ₜ[R] v : W ⊗[R] V) := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, completionRight_coe_tmul]
+  simp [ContinuousLinearEquiv.symm_apply_eq]
 
 end CompleteFactor
 
@@ -381,9 +383,9 @@ theorem continuous_tensorAssoc_symm : Continuous (TensorProduct.assoc R V W X).s
       | add a b ha hb => simp_all [tmul_add]
     | add a b ha hb => simp_all
   rw [h]
-  exact (continuous_map ⟨_, continuous_tensorComm R W V⟩ (.id R X)).comp <|
+  exact (continuous_tensorMap ⟨_, continuous_tensorComm R W V⟩ (.id R X)).comp <|
     (continuous_tensorComm R X (W ⊗[R] V)).comp <| (continuous_tensorAssoc R X W V).comp <|
-      (continuous_map ⟨_, continuous_tensorComm R W X⟩ (.id R V)).comp <|
+      (continuous_tensorMap ⟨_, continuous_tensorComm R W X⟩ (.id R V)).comp <|
         continuous_tensorComm R V (W ⊗[R] X)
 
 /-- The associativity isomorphism `(V ⊗^! W) ⊗^! X ≃ V ⊗^! (W ⊗^! X)`: both sides are completions of
@@ -410,7 +412,7 @@ theorem assoc_coe_tmul (v : V) (w : W) (x : X) :
 
 /-- A continuous linear map from `(V ⊗^! W) ⊗^! X` to a Hausdorff module is determined by its values
 on threefold pure tensors. -/
-theorem continuousLinearMap_ext_assoc {M : Type*} [AddCommMonoid M] [Module R M]
+theorem continuousLinearMap_ext_threefold {M : Type*} [AddCommMonoid M] [Module R M]
     [TopologicalSpace M] [T2Space M]
     {f g : TensorCompletion R (TensorCompletion R V W) X →L[R] M}
     (h : ∀ v w x, f (((v ⊗ₜ[R] w : V ⊗[R] W) : TensorCompletion R V W) ⊗ₜ[R] x :
@@ -418,7 +420,7 @@ theorem continuousLinearMap_ext_assoc {M : Type*} [AddCommMonoid M] [Module R M]
       g (((v ⊗ₜ[R] w : V ⊗[R] W) : TensorCompletion R V W) ⊗ₜ[R] x :
         TensorCompletion R V W ⊗[R] X)) : f = g := by
   refine continuousLinearMap_ext fun z x ↦ ?_
-  have hc := (Completion.continuous_coe _).comp 
+  have hc := (Completion.continuous_coe _).comp
     (continuous_tmul_right (R := R) (TensorCompletion R V W) x)
   induction z using Completion.induction_on with
   | hp => exact isClosed_eq (f.continuous.comp hc) (g.continuous.comp hc)
@@ -441,7 +443,7 @@ theorem assoc_symm_coe_tmul (v : V) (w : W) (x : X) :
 theorem assoc_comp_map_map (f : V →L[R] V') (g : W →L[R] W') (h : X →L[R] X') :
     (assoc R V' W' X').toContinuousLinearMap ∘L map (map f g) h =
       map f (map g h) ∘L (assoc R V W X).toContinuousLinearMap :=
-  continuousLinearMap_ext_assoc fun v w x ↦ by simp
+  continuousLinearMap_ext_threefold fun v w x ↦ by simp
 
 end Assoc
 

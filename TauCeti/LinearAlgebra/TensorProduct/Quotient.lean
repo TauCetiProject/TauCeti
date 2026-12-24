@@ -23,6 +23,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.LinearAlgebra.Dual.Divisibility
 import TauCeti.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -64,6 +65,9 @@ relations, for instance the rationalisation of a module over an integral group r
   `(R ⧸ I) ⊗[R] (R ⧸ J) ≃ₗ[R] R ⧸ (I ⊔ J)`, with its values on representatives.
 * `TensorProduct.quotTensorQuotEquivQuotQuot`: for `I • M ≤ P`, the `R ⧸ I`-linear isomorphism
   `(R ⧸ I) ⊗[R] (M ⧸ P) ≃ₗ[R ⧸ I] (M ⧸ I • M) ⧸ (P ⧸ I • M)`, with its values on representatives.
+* `TensorProduct.quotientComapEquivOfSupEqTop`: the `R`-linear isomorphism
+  `(M ⧸ f⁻¹ P) ⊗[R] (N ⧸ g⁻¹ Q) ≃ₗ[R] (M' ⧸ P) ⊗[R] (N' ⧸ Q)` for linear maps `f` and `g` whose
+  ranges span the targets together with `P` and `Q`, with its values on representatives.
 * `TauCeti.submoduleQuotSMulOrderIso`: the order isomorphism between the `R`-submodules of
   `M ⧸ I • M` and the `R ⧸ I`-submodules of `(R ⧸ I) ⊗[R] M`;
   `TauCeti.one_tmul_mem_submoduleQuotSMulOrderIso_iff` says that `1 ⊗ x` lies in the
@@ -244,6 +248,49 @@ theorem quotTensorQuotEquivQuotQuot_symm_mk_mk {I : Ideal R} {P : Submodule R M}
       1 ⊗ₜ Submodule.Quotient.mk x := by
   rw [LinearEquiv.symm_apply_eq, ← map_one (Ideal.Quotient.mk I),
     quotTensorQuotEquivQuotQuot_mk_tmul_mk, map_one, one_smul]
+
+section ComapQuotient
+
+variable {N M' N' : Type*} [AddCommGroup N] [Module R N] [AddCommGroup M'] [Module R M']
+  [AddCommGroup N'] [Module R N'] (f : M →ₗ[R] M') (g : N →ₗ[R] N') (P : Submodule R M')
+  (Q : Submodule R N') (hP : LinearMap.range f ⊔ P = ⊤) (hQ : LinearMap.range g ⊔ Q = ⊤)
+
+/-- If the ranges of `f : M → M'` and `g : N → N'` span the targets together with `P` and `Q`, then
+`f` and `g` induce an isomorphism `(M ⧸ f⁻¹ P) ⊗[R] (N ⧸ g⁻¹ Q) ≃ₗ[R] (M' ⧸ P) ⊗[R] (N' ⧸ Q)`. This
+is the tensor product of two isomorphisms `LinearMap.quotientComapEquivOfSupEqTop`. -/
+noncomputable def quotientComapEquivOfSupEqTop :
+    (M ⧸ P.comap f) ⊗[R] (N ⧸ Q.comap g) ≃ₗ[R] (M' ⧸ P) ⊗[R] (N' ⧸ Q) :=
+  TensorProduct.congr (f.quotientComapEquivOfSupEqTop P hP) (g.quotientComapEquivOfSupEqTop Q hQ)
+
+/-- `TensorProduct.quotientComapEquivOfSupEqTop` sends `[x] ⊗ [y]` to `[f x] ⊗ [g y]`. -/
+@[simp]
+theorem quotientComapEquivOfSupEqTop_mk_tmul_mk (x : M) (y : N) :
+    quotientComapEquivOfSupEqTop f g P Q hP hQ
+        (Submodule.Quotient.mk x ⊗ₜ Submodule.Quotient.mk y) =
+      Submodule.Quotient.mk (f x) ⊗ₜ Submodule.Quotient.mk (g y) := by
+  simp [quotientComapEquivOfSupEqTop]
+
+/-- The inverse of `TensorProduct.quotientComapEquivOfSupEqTop` sends `[f x] ⊗ [g y]` to
+`[x] ⊗ [y]`. -/
+@[simp]
+theorem quotientComapEquivOfSupEqTop_symm_mk_tmul_mk (x : M) (y : N) :
+    (quotientComapEquivOfSupEqTop f g P Q hP hQ).symm
+        (Submodule.Quotient.mk (f x) ⊗ₜ Submodule.Quotient.mk (g y)) =
+      Submodule.Quotient.mk x ⊗ₜ Submodule.Quotient.mk y := by
+  rw [LinearEquiv.symm_apply_eq, quotientComapEquivOfSupEqTop_mk_tmul_mk]
+
+/-- `TensorProduct.quotientComapEquivOfSupEqTop` is compatible with the quotient maps: it sends the
+image of `z : M ⊗[R] N` to the image of `(f ⊗ g) z`. -/
+@[simp]
+theorem quotientComapEquivOfSupEqTop_map_mkQ (z : M ⊗[R] N) :
+    quotientComapEquivOfSupEqTop f g P Q hP hQ
+        (TensorProduct.map (P.comap f).mkQ (Q.comap g).mkQ z) =
+      TensorProduct.map P.mkQ Q.mkQ (TensorProduct.map f g z) := by
+  induction z with
+  | tmul x y => simp
+  | add x y hx hy => simp [hx, hy]
+
+end ComapQuotient
 
 /-- **Base change along a surjective ring map.** If `R → S` is surjective with kernel `I`, then
 `x ↦ 1 ⊗ x` from `M` to `S ⊗[R] M` has kernel `I M`: writing `S = R ⧸ I`, the tensor product is
