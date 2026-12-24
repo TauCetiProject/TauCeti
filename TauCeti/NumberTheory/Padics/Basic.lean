@@ -296,6 +296,13 @@ theorem norm_natCast_eq_one_of_not_dvd [NormOneClass K] {n : ℕ} (hn : ¬ p ∣
   rw [norm_natCast_eq_norm_padic (p := p), Padic.norm_natCast_eq_one_iff]
   exact (Fact.out : p.Prime).coprime_iff_not_dvd.mpr hn
 
+/-- For `q` not divisible by `p`, a quotient `s / q` of natural numbers has norm at most one in a
+normed division ring over `ℚ_[p]`: it is a `p`-adic integer. -/
+theorem norm_natCast_div_natCast_le_one_of_not_dvd {L : Type*} [NormedDivisionRing L]
+    [NormedAlgebra ℚ_[p] L] {q : ℕ} (hq : ¬ p ∣ q) (s : ℕ) : ‖(s / q : L)‖ ≤ 1 := by
+  rw [norm_div, norm_natCast_eq_one_of_not_dvd hq, div_one, norm_natCast_eq_norm_padic (p := p)]
+  simpa using Padic.norm_int_le_one (p := p) s
+
 /-- A nonzero natural number `m` has norm `p⁻¹ ^ v_p(m)` in a seminormed `ℚ_p`-algebra with
 `‖1‖ = 1`. -/
 theorem norm_natCast_eq_inv_pow_factorization [NormOneClass K] {m : ℕ} (hm : m ≠ 0) :
