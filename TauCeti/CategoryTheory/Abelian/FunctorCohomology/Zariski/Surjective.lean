@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
-public import Mathlib.RingTheory.KrullDimension.Basic
 
 /-!
 # Zariski descent along surjections that reflect units
@@ -23,8 +22,6 @@ gives Zariski descent for `κ` (`CategoryTheory.HasZariskiDescent.of_surjective`
 * `CategoryTheory.Subfunctor.IsZariskiLocallyTop.of_surjective`: being Zariski-locally everything
   passes from `κ` to `κ'`.
 * `CategoryTheory.HasZariskiDescent.of_surjective`: Zariski descent passes from `κ'` to `κ`.
-* `RingHom.isLocalHom_of_ker_sq_eq_bot`: a surjection whose kernel has square zero is local, so it
-  reflects units.
 -/
 
 public section
@@ -33,28 +30,18 @@ open CategoryTheory Abelian
 
 universe t w v u w'
 
-/-- A surjective ring map whose kernel has square zero is local: its kernel consists of
-nilpotent elements, so it lies in the Jacobson radical. -/
-theorem RingHom.isLocalHom_of_ker_sq_eq_bot {A B : Type*} [CommRing A] [CommRing B]
-    {f : A →+* B} (hf : Function.Surjective f) (hker : RingHom.ker f ^ 2 = ⊥) : IsLocalHom f :=
-  (RingHom.isLocalHom_iff_ker_le_jacobson hf).2 fun x hx ↦ nilradical_le_jacobson A
-    (mem_nilradical.2 ⟨2, by
-      rw [← Ideal.mem_bot, ← hker]
-      exact Ideal.pow_mem_pow hx 2⟩)
-
 namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] {κ κ' : C ⥤ CommRingCat.{w'}}
 
 /-- Let `η : κ ⟶ κ'` be onto at every object and reflect units. A subfunctor that is
-Zariski-locally everything for `κ` is Zariski-locally everything for `κ'`: a maximal ideal `m` of
-`κ' A` pulls back to a maximal ideal of `κ A`, and the image of an element outside it lies outside
-`m`. -/
+Zariski-locally everything for `κ` is Zariski-locally everything for `κ'`. -/
 theorem Subfunctor.IsZariskiLocallyTop.of_surjective {Y : C ⥤ Type w} {U : Subfunctor Y}
     (η : κ ⟶ κ') (hsurj : ∀ A, Function.Surjective (η.app A).hom)
     (hunit : ∀ (A : C) (x : κ.obj A), IsUnit ((η.app A).hom x) → IsUnit x)
     (hU : U.IsZariskiLocallyTop κ) : U.IsZariskiLocallyTop κ' := by
   refine (U.isZariskiLocallyTop_iff κ').2 fun A y m hm ↦ ?_
+  -- `m` pulls back to a maximal ideal of `κ A`; the image of an element outside it is outside `m`
   have := Ideal.comap_isMaximal_of_surjective (η.app A).hom (hsurj A) (K := m)
   obtain ⟨a, ha, hU⟩ := (U.isZariskiLocallyTop_iff κ).1 hU A y _ this
   refine ⟨(η.app A).hom a, ha, fun B f hf ↦ hU B f (hunit B _ ?_)⟩
