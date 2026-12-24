@@ -38,7 +38,8 @@ this.
 * `TauCeti.Huber.PairOfDefinition.isStronglyNoetherian_completion_self`: the carrier does not
   matter.
 * `TauCeti.Huber.PairOfDefinition.isStronglyNoetherian_completion`: a rational localisation of a
-  strongly noetherian Huber ring is strongly noetherian.
+  strongly noetherian Huber ring is strongly noetherian, when the numerators together with the
+  denominator generate the unit ideal.
 -/
 
 public section
@@ -95,9 +96,9 @@ theorem isStronglyNoetherian_completion_self (P : PairOfDefinition A) (T : Finse
 /-- **A rational localisation of a strongly noetherian Huber ring is strongly noetherian**,
 whenever the numerators together with the denominator `s` generate the unit ideal.
 
-Strong noetherianity of `A` alone suffices: nothing is assumed of the localisation, and the
-hypothesis on the numerators is the rational-subset condition, which holds by definition wherever
-`A⟨T/s⟩` is the ring of a rational subset.
+Nothing is assumed of the localisation. The unit ideal hypothesis holds for every rational subset
+of a Tate ring; over a general Huber ring a rational subset only needs its numerators to generate
+an open ideal, and this theorem does not cover all of those.
 
 This is the form Wedhorn's §8.2 needs in order to iterate: it makes strong noetherianity stable
 under passing to a rational localisation, so the argument may be repeated inside `A⟨T/s⟩`. -/

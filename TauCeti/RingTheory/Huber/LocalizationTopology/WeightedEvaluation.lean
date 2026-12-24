@@ -475,7 +475,7 @@ theorem isOpenMap_weightedRationalEvalHom :
   have _ := isCountablyGenerated_nhds_zero_weightedPolynomials (hT := hW)
   have hopen := isOpenMap_weightedPolyEvalHom P T s S hden hW
   rw [← locUniformSpace_toTopologicalSpace P T s S hden] at hopen
-  exact AddMonoidHom.isOpenMap_of_comp_completionMap_eq _ uniformContinuous_subtypeVal rfl _
+  exact AddMonoidHom.isOpenMap_of_comp_completionMap_eq _ _
     (continuous_weightedPolyEvalHom_locUniformSpace P T s S hden hW) hopen
     (congrFun (weightedRationalEvalHom_comp_completionMap P T s S hden hW))
 
