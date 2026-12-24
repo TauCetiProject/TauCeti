@@ -129,7 +129,8 @@ theorem Q_quiverParameters_of_arrows {i j : I} (h : i ≠ j)
     (hij : arrow i j) (hji : arrow j i) :
     (quiverParameters arrow k).Q i j = -(X 0 - X 1) ^ 2 := by
   rw [Parameters.Q_of_cartan_ne_zero _ h]
-  · have hsum (m n : ℕ) (hm : m = 2) (hn : n = 2) :
+  · -- Generalize the Fin bounds so substitution evaluates the dependent sums at degree two.
+    have hsum (m n : ℕ) (hm : m = 2) (hn : n = 2) :
         (∑ p : Fin m, ∑ q : Fin n,
           C (if (p : ℕ) = 1 ∧ (q : ℕ) = 1 then (2 : k) else 0) * X (0 : Fin 2) ^ (p : ℕ) *
             X 1 ^ (q : ℕ)) = 2 * X 0 * X 1 := by
@@ -150,8 +151,12 @@ contributed by the two possible arrows. -/
 theorem Q_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
     (quiverParameters arrow k).Q i j =
       (if arrow i j then X 1 - X 0 else 1) * (if arrow j i then X 0 - X 1 else 1) := by
-  by_cases hij : arrow i j <;> by_cases hji : arrow j i <;> simp [h, hij, hji]
-  ring
+  by_cases hij : arrow i j <;> by_cases hji : arrow j i
+  · simp [h, hij, hji]
+    ring
+  · simp [h, hij, hji]
+  · simp [h, hij, hji]
+  · simp [h, hij, hji]
 
 /-- The braid defect for distinct colours in variables u, u', v. With a single arrow it
 is the leading sign, and with opposite arrows it is twice the middle dot minus the outer dots. -/
@@ -162,8 +167,12 @@ theorem braidPolynomial_quiverParameters_of_ne {i j : I} (h : i ≠ j) :
         if arrow j i then 2 * X 2 - X 0 - X 1 else -1
       else if arrow j i then 1 else 0 := by
   rw [Parameters.braidPolynomial_eq_iff, Q_quiverParameters_of_ne arrow k h]
-  by_cases hij : arrow i j <;> by_cases hji : arrow j i <;>
-    simp [hij, hji, Matrix.cons_val_zero, Matrix.cons_val_one]; ring
+  by_cases hij : arrow i j <;> by_cases hji : arrow j i
+  · simp [hij, hji, Matrix.cons_val_zero, Matrix.cons_val_one]
+    ring
+  · simp [hij, hji]
+  · simp [hij, hji]
+  · simp [hij, hji]
 
 /-- Extending coefficients preserves the quiver parameters. -/
 @[simp]
