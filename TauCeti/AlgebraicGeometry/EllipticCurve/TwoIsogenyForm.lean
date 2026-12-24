@@ -94,16 +94,6 @@ instance [(twoIsogenyForm c d).IsElliptic] :
   rw [(by ring : (-2 * c) ^ 2 - 4 * (c ^ 2 - 4 * d) = 2 ^ 4 * d)]
   exact (h2.pow 4).mul hd
 
-/-- The partial derivative in `y` of `y² - x(x² + cx + d)` vanishes at `(0, 0)`. -/
-theorem twoIsogenyForm_evalEval_polynomialY_zero :
-    (twoIsogenyForm c d).toAffine.polynomialY.evalEval 0 0 = 0 := by
-  simp [Affine.evalEval_polynomialY]
-
-/-- The value `-W_X(0, 0)` of `y² = x(x² + cx + d)` is `d`. -/
-theorem twoIsogenyForm_neg_evalEval_polynomialX_zero :
-    -(twoIsogenyForm c d).toAffine.polynomialX.evalEval 0 0 = d := by
-  simp [Affine.evalEval_polynomialX_zero]
-
 /-- The point `(0, 0)` of `y² = x(x² + cx + d)` is nonsingular exactly when `d ≠ 0`. -/
 theorem nonsingular_twoIsogenyForm_zero_iff :
     (twoIsogenyForm c d).toAffine.Nonsingular 0 0 ↔ d ≠ 0 := by

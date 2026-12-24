@@ -85,16 +85,19 @@ variable [DecidableEq K]
 theorem coe_twoDescentUnit_twoIsogenyForm_some_of_eq
     {hT : (twoIsogenyForm c d).toAffine.Nonsingular 0 0} {x y : K}
     (h : (twoIsogenyForm c d).toAffine.Nonsingular x y) (hx : x = 0) :
-    ((twoIsogenyForm c d).twoDescentUnit hT twoIsogenyForm_evalEval_polynomialY_zero
+    ((twoIsogenyForm c d).twoDescentUnit hT
+      (Affine.evalEval_polynomialY_zero.trans (twoIsogenyForm_a₃ c d))
       (.some x y h) : K) = d := by
-  rw [coe_twoDescentUnit_some_of_eq _ _ _ _ hx, twoIsogenyForm_neg_evalEval_polynomialX_zero]
+  rw [coe_twoDescentUnit_some_of_eq _ _ _ _ hx]
+  simp
 
 /-- The `2`-descent map of `y² = x(x² + cx + d)` at `(0, 0)` sends `(x, y)` with `x ≠ 0` to
 `x`. -/
 theorem coe_twoDescentUnit_twoIsogenyForm_some_of_ne
     {hT : (twoIsogenyForm c d).toAffine.Nonsingular 0 0} {x y : K}
     (h : (twoIsogenyForm c d).toAffine.Nonsingular x y) (hx : x ≠ 0) :
-    ((twoIsogenyForm c d).twoDescentUnit hT twoIsogenyForm_evalEval_polynomialY_zero
+    ((twoIsogenyForm c d).twoDescentUnit hT
+      (Affine.evalEval_polynomialY_zero.trans (twoIsogenyForm_a₃ c d))
       (.some x y h) : K) = x := by
   rw [coe_twoDescentUnit_some_of_ne _ _ _ _ hx, sub_zero]
 
@@ -136,7 +139,8 @@ theorem twoIsogenyDualMap_some_of_ne {X Y : K}
 theorem isSquare_twoDescentUnit_twoIsogenyDualMap
     (Q : (twoIsogenyForm (-2 * c) (c ^ 2 - 4 * d)).toAffine.Point) :
     IsSquare ((twoIsogenyForm c d).twoDescentUnit nonsingular_twoIsogenyForm_zero
-      twoIsogenyForm_evalEval_polynomialY_zero (twoIsogenyDualMap c d Q)) := by
+      (Affine.evalEval_polynomialY_zero.trans (twoIsogenyForm_a₃ c d))
+      (twoIsogenyDualMap c d Q)) := by
   have h2 := (isElliptic_twoIsogenyForm_iff.1 ‹(twoIsogenyForm c d).IsElliptic›).1.ne_zero
   rcases Q with _ | ⟨X, Y, h⟩
   · rw [← Affine.Point.zero_def, twoIsogenyDualMap_zero, twoDescentUnit_zero]
@@ -186,7 +190,7 @@ theorem twoIsogenyDualMap_some_of_eq_mul_self {s : K} (hs : d = s * s)
 `φ′`. -/
 theorem mem_range_twoIsogenyDualMap_of_isSquare {P : (twoIsogenyForm c d).toAffine.Point}
     (hP : IsSquare ((twoIsogenyForm c d).twoDescentUnit nonsingular_twoIsogenyForm_zero
-      twoIsogenyForm_evalEval_polynomialY_zero P)) :
+      (Affine.evalEval_polynomialY_zero.trans (twoIsogenyForm_a₃ c d)) P)) :
     P ∈ Set.range (twoIsogenyDualMap c d) := by
   rcases P with _ | ⟨x, y, h⟩
   · exact ⟨0, twoIsogenyDualMap_zero c d⟩
@@ -216,7 +220,8 @@ and `α(x, y) = x` for `x ≠ 0`) takes a square value at `P` exactly when `P` i
 theorem isSquare_twoDescentUnit_iff_mem_range_twoIsogenyDualMap
     (P : (twoIsogenyForm c d).toAffine.Point) :
     IsSquare ((twoIsogenyForm c d).twoDescentUnit nonsingular_twoIsogenyForm_zero
-      twoIsogenyForm_evalEval_polynomialY_zero P) ↔ P ∈ Set.range (twoIsogenyDualMap c d) := by
+      (Affine.evalEval_polynomialY_zero.trans (twoIsogenyForm_a₃ c d))
+      P) ↔ P ∈ Set.range (twoIsogenyDualMap c d) := by
   refine ⟨mem_range_twoIsogenyDualMap_of_isSquare, ?_⟩
   rintro ⟨Q, rfl⟩
   exact isSquare_twoDescentUnit_twoIsogenyDualMap Q
