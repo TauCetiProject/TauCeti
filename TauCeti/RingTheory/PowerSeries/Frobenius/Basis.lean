@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Basic
-public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.AdicCompletion.Basic
-public import Mathlib.RingTheory.PowerBasis
-public import Mathlib.RingTheory.PowerSeries.Expand
-public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Cartier
 
-import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.MvPowerSeries.Expand
 import TauCeti.LinearAlgebra.SModEq.Basic
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.Dvd
@@ -26,7 +21,7 @@ For a prime `p` and a commutative ring `R`, the Frobenius substitution
 series ring becomes an algebra over itself, `a • f = φ a * f`; this is not the ordinary
 self-module structure. When `R` is `p`-adically complete and `p` is a nonzerodivisor of `R`,
 for instance over `ℤ_[p]` or over the integers of a finite unramified extension of `ℚ_[p]`,
-this algebra is free of rank `p` with basis `1, 1 + X, …, (1 + X) ^ (p - 1)`: every series has a
+this algebra is free with basis `1, 1 + X, …, (1 + X) ^ (p - 1)`: every series has a
 unique expansion
 
   `f = ∑ i < p, (1 + X) ^ i * φ (a i)`.
@@ -34,8 +29,8 @@ unique expansion
 This is the finite free algebra whose determinant norm and trace are Coleman's norm and trace
 operators on `R⟦X⟧`.
 
-The proof reduces modulo `p`. Over any commutative ring `S`, the series `(1 + X) ^ i` with
-`i < q` form a basis of `S⟦X⟧` over itself through the expansion `f ↦ f (X ^ q)`
+The proof reduces modulo `p`. For `q ≠ 0` over a commutative ring `S`, the series
+`(1 + X) ^ i` with `i < q` form a basis of `S⟦X⟧` over itself through the expansion `f ↦ f (X ^ q)`
 (`PowerSeries.exists_sum_one_add_X_pow_mul_expand` and
 `PowerSeries.eq_zero_of_sum_one_add_X_pow_mul_expand_eq_zero` in `Cartier.lean`). Modulo `p`,
 the binomial theorem turns `φ` into the expansion by `p`. Existence of coordinates modulo every
@@ -56,12 +51,16 @@ and Hausdorffness for the same ideal.
 ## Main results
 
 * `PowerSeries.frobeniusSubst_eq_expand`: if `p = 0` in `S`, then `φ` is the expansion by `p`.
+* `PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`: `p ∣ g ^ p - φ g` when the Frobenius of
+  `R ⧸ p` is the identity.
 * `PowerSeries.map_frobeniusAssembly`: the Frobenius assembly commutes with change of
   coefficients.
 * `PowerSeries.exists_frobeniusAssembly_add_pow_mul`: every series is a Frobenius assembly up to a
   multiple of `p ^ r`.
 * `PowerSeries.natCast_pow_dvd_frobeniusAssembly_iff`: if `p` is a nonzerodivisor, `p ^ r` divides
   a Frobenius assembly exactly when it divides every coordinate.
+* `PowerSeries.natCast_pow_dvd_frobeniusSubst_iff`: if `p` is a nonzerodivisor,
+  `p ^ k ∣ φ f ↔ p ^ k ∣ f`.
 * `PowerSeries.frobeniusAssembly_injective`, `PowerSeries.frobeniusAssembly_surjective`: the
   Frobenius coordinates exist when `R` is `p`-adically complete, and are unique when `R` is
   `p`-adically Hausdorff and `p` is a nonzerodivisor.
@@ -69,7 +68,8 @@ and Hausdorffness for the same ideal.
   basis assemble to `f`.
 * `PowerSeries.frobeniusBasis_repr_frobeniusSubst_mul`: the coordinates of `φ a * f` are `a`
   times those of `f`.
-* `PowerSeries.finrank_frobeniusAlgebra`: `R⟦X⟧` has rank `p` over itself through `φ`.
+* `PowerSeries.map_frobeniusBasis_repr`: changing coefficients commutes with taking coordinates.
+* `PowerSeries.finrank_frobeniusAlgebra`: for nontrivial `R`, the rank through `φ` is `p`.
 * `PowerSeries.minpoly_frobeniusAlgebra_one_add_X`: over the Frobenius scalars, `1 + X` has
   minimal polynomial `Z ^ p - (1 + X)`.
 
@@ -140,6 +140,27 @@ theorem frobeniusSubst_eq_expand [hp : Fact p.Prime] {S : Type*} [CommRing S]
   have hp' : (p : S⟦X⟧) = 0 := by rw [← map_natCast (C (R := S)), hpS, map_zero]
   rw [frobeniusSubst_apply, expand_apply, hr, hp']
   simp
+
+/-- **The Frobenius substitution modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, that is the
+Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
+theorem natCast_dvd_pow_sub_frobeniusSubst [Fact p.Prime] (hF : ∀ r : R, (p : R) ∣ r ^ p - r)
+    (g : R⟦X⟧) : (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
+  have hp := (Fact.out : p.Prime).ne_zero
+  -- `g ^ p ≡ expand p g`, the Frobenius congruence for the identity of `R`.
+  have h₁ : (p : R⟦X⟧) ∣ g ^ p - expand p hp g := by
+    have h := MvPowerSeries.natCast_dvd_pow_sub_expand_map (σ := Unit) 1 (φ := RingHom.id R)
+      (fun a ↦ by simpa [dvd_sub_comm] using hF a) g
+    simp only [pow_one, MvPowerSeries.map_id, RingHom.id_apply] at h
+    -- `PowerSeries.expand` is by definition `MvPowerSeries.expand` in one variable.
+    exact h
+  -- Modulo `p`, `φ` is the expansion by `p`.
+  have hpS : (p : R ⧸ Ideal.span {(p : R)}) = 0 := by
+    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem]
+    exact Ideal.mem_span_singleton_self _
+  have h₂ : (p : R⟦X⟧) ∣ expand p hp g - frobeniusSubst R p g := by
+    rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_frobeniusSubst,
+      frobeniusSubst_eq_expand p hpS, map_expand, sub_self]
+  simpa using dvd_add h₁ h₂
 
 /-! ### The Frobenius scalar algebra -/
 
@@ -276,6 +297,23 @@ theorem natCast_pow_dvd_frobeniusAssembly_iff [Fact p.Prime] (hp : IsSMulRegular
     rw [show a = fun i ↦ (p : R⟦X⟧) ^ r * c i from funext hc, frobeniusAssembly_mul, map_pow,
       map_natCast]
     exact dvd_mul_right _ _
+
+/-- **Reflection of divisibility through `φ`.** If `p` is a nonzerodivisor of `R`, then `p ^ k`
+divides `φ f` if and only if it divides `f`. -/
+theorem natCast_pow_dvd_frobeniusSubst_iff [Fact p.Prime] (hp : IsSMulRegular R (p : R))
+    {k : ℕ} {f : R⟦X⟧} :
+    (p : R⟦X⟧) ^ k ∣ frobeniusSubst R p f ↔ (p : R⟦X⟧) ^ k ∣ f := by
+  classical
+  -- `φ f` is the Frobenius assembly of the coordinates `(f, 0, …, 0)`.
+  let i₀ : Fin p := ⟨0, (Fact.out : p.Prime).pos⟩
+  have h : frobeniusSubst R p f = frobeniusAssembly R p (Pi.single i₀ f) := by
+    rw [frobeniusAssembly_single]
+    simp [i₀]
+  rw [h, natCast_pow_dvd_frobeniusAssembly_iff p hp]
+  refine ⟨fun h ↦ by simpa using h i₀, fun h i ↦ ?_⟩
+  rcases eq_or_ne i i₀ with rfl | hi
+  · simpa using h
+  · simp [hi]
 
 /-! ### Exact coordinates -/
 
@@ -446,6 +484,17 @@ theorem frobeniusBasis_repr_frobeniusAssembly (a : Fin p → R⟦X⟧) (i : Fin 
   let : Module R⟦X⟧ R⟦X⟧ := (frobeniusAlgebra R p).toModule
   rw [← Module.Basis.equivFun_apply, ← frobeniusBasis_equivFun_symm_apply p hp,
     LinearEquiv.apply_symm_apply]
+
+/-- Every Frobenius coordinate commutes with change of coefficients between
+`p`-adically complete rings on which `p` acts regularly. -/
+theorem map_frobeniusBasis_repr {S : Type*} [CommRing S] [IsAdicComplete (Ideal.span {(p : S)}) S]
+    (hp' : IsSMulRegular S (p : S)) (ι : R →+* S) (f : R⟦X⟧) (i : Fin p) :
+    map ι (@Module.Basis.repr _ _ _ _ _ (frobeniusAlgebra R p).toModule
+      (frobeniusBasis R p hp) f i) =
+      @Module.Basis.repr _ _ _ _ _ (frobeniusAlgebra S p).toModule
+        (frobeniusBasis S p hp') (map ι f) i := by
+  conv_rhs => rw [← frobeniusAssembly_frobeniusBasis_repr p hp f,
+    map_frobeniusAssembly, frobeniusBasis_repr_frobeniusAssembly]
 
 /-- The Frobenius coordinates are linear over the Frobenius scalars: the coordinates of
 `φ a * f` are `a` times the coordinates of `f`. -/

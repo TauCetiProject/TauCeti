@@ -87,8 +87,7 @@ theorem cubeBound_bochner_iff (hp : p ≠ ∞) {s : Set α} (hs : MeasurableSet 
   have htest := (cubeBound_iff.mp h) n (fun k a ↦ J (v k a)) c hc
   simp_rw [← J.map_smul] at htest
   rw [hmap, hmap] at htest
-  exact (eLpNorm_indicatorConstLp_comp_le_mul_iff hp hs hs0
-    hs_top _ _ C).mp htest
+  exact (eLpNorm_indicatorConstLp_comp_le_mul_iff hs hs0 hs_top _ _ C).mp htest
 
 /-- A Bochner space at a matching finite exponent has the same optimal cube constant as its
 fibre whenever the measure has a measurable set of positive finite mass. -/

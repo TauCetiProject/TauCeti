@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.ZeroLocus
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import Mathlib.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Tactic.Linarith
@@ -72,7 +73,7 @@ theorem exists_pos_smul_add_forall_le [Finite ι] (g : ι → (V →ᵃ[ℝ] ℝ
   have heach (j : ι) : ∀ᶠ ε : ℝ in 𝓝 0,
       0 ≤ ε → g j (ε • v + x) ≤ 0 := by
     have hval (ε : ℝ) : g j (ε • v + x) = ε * (g j).linear v + g j x := by
-      simpa only [vadd_eq_add, map_smul, smul_eq_mul] using (g j).map_vadd x (ε • v)
+      rw [add_comm, (g j).map_add_smul, smul_eq_mul, add_comm]
     by_cases hj : g j x = 0
     · exact Eventually.of_forall fun ε hε => by
         rw [hval, hj, add_zero]

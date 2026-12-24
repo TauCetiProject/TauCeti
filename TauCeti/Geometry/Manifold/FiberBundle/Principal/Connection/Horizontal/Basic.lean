@@ -63,7 +63,9 @@ When `D` is invariant under the right action, `A_D` is equivariant, because `d(R
 * `TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnection`: the horizontal distribution
   of a connection form is an Ehresmann connection.
 * `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq`:
-  a horizontal vector is determined by its image under the derivative of the projection.
+  a horizontal vector is determined by its image under the derivative of the projection, and
+  `TauCeti.PrincipalBundle.IsConnectionForm.exists_mem_horizontalDistribution_mfderiv_proj_eq`:
+  every tangent vector of the base has a horizontal lift.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_op_smul_mem_horizontalDistribution` and
   `TauCeti.PrincipalBundle.IsConnectionForm.isEhresmannConnectionHom_op_smul`: it is invariant
   under the right action.
@@ -156,6 +158,16 @@ theorem eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq [PrincipalBundle G P
     (h : mfderiv (IB.prod IG) IB (proj G P) x v = mfderiv (IB.prod IG) IB (proj G P) x w) :
     v = w :=
   LinearMap.injOn_of_disjoint_ker le_rfl (hA.isCompl_horizontalDistribution x).disjoint hv hw h
+
+/-- **Horizontal lifts**: every tangent vector of the base at the image of `x` is the image under
+the derivative of the projection of a horizontal vector at `x`. -/
+theorem exists_mem_horizontalDistribution_mfderiv_proj_eq [PrincipalBundle G P]
+    (hA : IsConnectionForm A) (x : ManifoldTotalSpace G P) (v : TangentSpace IB (proj G P x)) :
+    ∃ w ∈ horizontalDistribution A x, mfderiv (IB.prod IG) IB (proj G P) x w = v := by
+  obtain ⟨⟨w, hw⟩, h⟩ := (LinearMap.surjective_domRestrict_iff
+    ((ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x)).2
+      (hA.isCompl_horizontalDistribution x).codisjoint v
+  exact ⟨w, hw, h⟩
 
 /-- **A one-form is determined at a point by its values on horizontal and on fundamental
 vectors**: for a connection form `A`, every tangent vector `v` at `x` is the sum of the horizontal

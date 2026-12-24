@@ -9,6 +9,9 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.Algebra.Lie.Cochain
 public import TauCeti.Algebra.Lie.Current.Basic
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
+import TauCeti.Algebra.Lie.InvariantForm.Basic
+
+import TauCeti.RingTheory.LaurentSeries.CoefficientDuality
 
 /-!
 # The residue 2-cocycle on formal currents
@@ -47,6 +50,8 @@ of an invariant symmetric form `κ` is the cocycle attached here to `Φ = -κ`.
   preserves their pairing.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_zero_of_mem_orderSubmodule`: vanishing on currents of
   orders summing to a positive integer.
+* `TauCeti.CurrentAlgebra.residueProductPairing_eq_zero_of_mem_orderSubmodule`: vanishing of the
+  residue product pairing on currents of orders summing to a nonnegative integer.
 * `TauCeti.CurrentAlgebra.residuePairing_eq_zero_of_mem_truncSubmodule`: vanishing on polynomial
   currents of orders below `M` and `N` with `M + N ≤ 1`.
 * `TauCeti.CurrentAlgebra.residuePairing_lie`: the 2-cocycle identity for an invariant form.
@@ -135,6 +140,12 @@ theorem residuePairing_zero : residuePairing R L 0 = 0 := by
 theorem residuePairing_smul (r : R) : residuePairing R L (r • Φ) = r • residuePairing R L Φ := by
   simp [residuePairing, LinearMap.BilinForm.tmul]
 
+/-- Rescaling the form rescales the residue product pairing. -/
+@[simp]
+theorem residueProductPairing_smul (r : R) :
+    residueProductPairing R L (r • Φ) = r • residueProductPairing R L Φ := by
+  simp [residueProductPairing, LinearMap.BilinForm.tmul]
+
 /-- The residue pairing is additive in the form. -/
 @[simp]
 theorem residuePairing_add (Ψ : LinearMap.BilinForm R L) :
@@ -171,6 +182,22 @@ theorem residuePairing_eq_zero_of_mem_orderSubmodule {M N : ℤ} {u v : currentA
     (hu : u ∈ orderSubmodule R L M) (hv : v ∈ orderSubmodule R L N) (hMN : 0 < M + N) :
     residuePairing R L Φ u v = 0 := by
   rw [residuePairing_eq_sum R L Φ hu hv, Finset.Icc_eq_empty (by omega), Finset.sum_empty]
+
+/-- The residue product pairing `Res(f g dt) Φ(x, y)` vanishes when the orders of its arguments sum
+to a nonnegative integer. -/
+theorem residueProductPairing_eq_zero_of_mem_orderSubmodule {M N : ℤ} {u v : currentAlgebra R L}
+    (hu : u ∈ orderSubmodule R L M) (hv : v ∈ orderSubmodule R L N) (hMN : 0 ≤ M + N) :
+    residueProductPairing R L Φ u v = 0 := by
+  rw [orderSubmodule_def] at hu hv
+  rw [← Submodule.mem_bot R]
+  refine LinearMap.BilinMap.apply_apply_mem_of_mem_span ⊥ _ _ (residueProductPairing R L Φ) ?_
+    u v hu hv
+  rintro _ ⟨f, x, hf, rfl⟩ _ ⟨g, y, hg, rfl⟩
+  rw [Submodule.mem_bot, residueProductPairing_tmul, LaurentSeries.residueProductPairing_apply,
+    ← TauCeti.LaurentSeries.residueForm_apply,
+    TauCeti.LaurentSeries.residueForm_eq_zero_of_mem_lattice
+      (TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.2 hf)
+      (TauCeti.LaurentSeries.mem_lattice_iff_le_orderTop.2 hg) hMN, zero_mul]
 
 /-- The residue pairing vanishes on two currents of nonnegative order. -/
 theorem residuePairing_eq_zero_of_mem_orderSubmodule_zero {u v : currentAlgebra R L}
@@ -261,19 +288,10 @@ theorem residuePairing_lie (hΦ : Φ.lieInvariant L) (u v w : currentAlgebra R L
 
 /-- The residue product pairing of an invariant form is invariant. -/
 theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
-    (residueProductPairing R L Φ).lieInvariant (currentAlgebra R L) := by
-  intro u v w
-  induction u using TensorProduct.inductionOn with
-  | add u₁ u₂ hu₁ hu₂ => simp only [add_lie, map_add, LinearMap.add_apply, hu₁, hu₂, neg_add]
-  | tmul f x =>
-  induction v using TensorProduct.inductionOn with
-  | add v₁ v₂ hv₁ hv₂ => simp only [lie_add, map_add, LinearMap.add_apply, hv₁, hv₂, neg_add]
-  | tmul g y =>
-  induction w using TensorProduct.inductionOn with
-  | add w₁ w₂ hw₁ hw₂ => simp only [lie_add, map_add, hw₁, hw₂, neg_add]
-  | tmul h z =>
-  simp only [LieAlgebra.ExtendScalars.bracket_tmul, residueProductPairing_tmul,
-    LaurentSeries.residueProductPairing_apply, hΦ x y z, mul_neg, mul_assoc, mul_left_comm g f]
+    (residueProductPairing R L Φ).lieInvariant (currentAlgebra R L) := fun u v w ↦ by
+  rw [residueProductPairing_apply_eq_coeff_baseChange,
+    residueProductPairing_apply_eq_coeff_baseChange, hΦ.baseChange R⸨X⸩ u v w,
+    HahnSeries.coeff_neg]
 
 /-- The residue pairing restricts to Mathlib's residue pairing on polynomial currents. -/
 @[simp]

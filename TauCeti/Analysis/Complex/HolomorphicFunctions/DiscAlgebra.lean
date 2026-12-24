@@ -5,20 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.DSlope
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Algebra
-public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Basic
 import Mathlib.Analysis.Analytic.Constructions
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.Topology.ContinuousMap.Polynomial
 import TauCeti.Analysis.Analytic.ContinuousMap
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.Complex.PowerSeries.Approximation
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Integral.Circle.ContinuousMap
 import TauCeti.Topology.ContinuousOn.Extension
@@ -56,6 +56,9 @@ With the supremum norm inherited from `C(closedBall c R, ℂ)`, `discAlgebra c R
 * `TauCeti.DiscAlgebra.analyticAt_extend_of_analyticAt`: conversely, for any complex normed space
   `E`, an analytic map `W : E → discAlgebra c R` at `a` evaluates to a jointly analytic function
   `(x, z) ↦ extend (W x) z` at every `(a, z₀)` with `z₀ ∈ ball c R`.
+* `TauCeti.DiscAlgebra.norm_eq_sSup_extend`, `TauCeti.DiscAlgebra.norm_aeval_coord_eq_sSup`,
+  `TauCeti.DiscAlgebra.denseRange_aeval_coord`: the supremum-norm identity and density of complex
+  polynomials in `discAlgebra c R`.
 
 ## References
 
@@ -276,6 +279,12 @@ theorem norm_extend_apply_le (f : discAlgebra c R) (z : ℂ) : ‖extend f z‖ 
     exact ContinuousMap.norm_coe_le_norm (f : C(closedBall c R, ℂ)) ⟨z, hz⟩
   · rw [extend_apply_of_notMem f hz, norm_zero]
     exact norm_nonneg _
+
+/-- The disc-algebra norm of `f` is the supremum of `‖extend f z‖` over `closedBall c R`. -/
+theorem norm_eq_sSup_extend (f : discAlgebra c R) :
+    ‖f‖ = sSup ((fun z => ‖extend f z‖) '' closedBall c R) := by
+  rw [AddSubgroupClass.coe_norm, ContinuousMap.norm_eq_iSup_norm, sSup_image']
+  simp only [extend_apply]
 
 /-- Recovering an element of the disc algebra from its zero extension does not change it. -/
 @[simp]
@@ -578,6 +587,70 @@ theorem analyticAt_extend_of_analyticAt {E : Type*} [NormedAddCommGroup E] [Norm
       (continuousOn_extend (W q.1)).mono closure_ball_subset_closedBall⟩
   dsimp only [Φ]
   rw [hint, ← smul_eq_mul, hdiff.two_pi_i_inv_smul_circleIntegral_sub_inv_smul hq.2]
+
+section Polynomial
+
+open scoped Polynomial
+
+/-- Evaluating `Polynomial.aeval (coord c R) p` at a point of `closedBall c R` gives `p.eval`. -/
+@[simp]
+theorem aeval_coord_apply (p : ℂ[X]) (z : closedBall c R) :
+    (Polynomial.aeval (coord c R) p : C(closedBall c R, ℂ)) z = p.eval (z : ℂ) := by
+  rw [Polynomial.aeval_subalgebra_coe, Polynomial.aeval_continuousMap_apply, coord_apply]
+
+/-- On `closedBall c R`, the zero extension of `Polynomial.aeval (coord c R) p` is `p.eval`. -/
+@[simp]
+theorem extend_aeval_coord (p : ℂ[X]) {z : ℂ} (hz : z ∈ closedBall c R) :
+    extend (Polynomial.aeval (coord c R) p) z = p.eval z :=
+  (extend_apply _ ⟨z, hz⟩).trans (aeval_coord_apply p ⟨z, hz⟩)
+
+/-- The disc-algebra norm of `Polynomial.aeval (coord c R) p` is the supremum of `‖p.eval z‖`
+over `closedBall c R`. -/
+theorem norm_aeval_coord_eq_sSup (p : ℂ[X]) :
+    ‖Polynomial.aeval (coord c R) p‖ = sSup ((fun z => ‖p.eval z‖) '' closedBall c R) := by
+  rw [norm_eq_sSup_extend, Set.image_congr fun z hz => by rw [extend_aeval_coord p hz]]
+
+/-- Complex polynomials are dense in the disc algebra `TauCeti.discAlgebra c R` for every centre
+`c : ℂ` and radius `R : ℝ`. -/
+theorem denseRange_aeval_coord (c : ℂ) (R : ℝ) :
+    DenseRange (Polynomial.aeval (R := ℂ) (coord c R)) := by
+  rw [Metric.denseRange_iff]
+  intro f ε hε
+  obtain ⟨R₁, hR₁, g, hg_diff, hg_close⟩ :=
+    (continuousOn_extend f).exists_differentiableOn_ball_norm_sub_lt
+      (differentiableOn_extend f) (half_pos hε)
+  obtain ⟨h, hh_diff, hh_close⟩ :=
+    hg_diff.exists_differentiable_norm_sub_lt hR₁ (by positivity : 0 < ε / 4)
+  obtain ⟨P, hP_close⟩ :=
+    hh_diff.exists_polynomial_norm_sub_lt (isBounded_closedBall (x := c) (r := R))
+      (by positivity : 0 < ε / 4)
+  refine ⟨P, ?_⟩
+  rw [dist_eq_norm, AddSubgroupClass.coe_norm, ContinuousMap.norm_lt_iff _ hε]
+  intro z
+  have hsub : ‖((f - Polynomial.aeval (coord c R) P : discAlgebra c R) :
+      C(closedBall c R, ℂ)) z‖ = ‖extend f (z : ℂ) - P.eval (z : ℂ)‖ := by
+    simp [extend_apply]
+  rw [hsub]
+  calc ‖extend f (z : ℂ) - P.eval (z : ℂ)‖
+      ≤ ‖extend f (z : ℂ) - g (z : ℂ)‖ + ‖g (z : ℂ) - h (z : ℂ)‖ +
+          ‖h (z : ℂ) - P.eval (z : ℂ)‖ := by
+        simpa only [dist_eq_norm] using dist_triangle4 (extend f z) (g z) (h z) (P.eval z)
+    _ < ε / 2 + ε / 4 + ε / 4 :=
+        add_lt_add (add_lt_add (hg_close z z.property) (hh_close z z.property))
+          (hP_close z z.property)
+    _ = ε := by ring
+
+/-- Two continuous `ℂ`-algebra homomorphisms out of the disc algebra into a Hausdorff topological
+`ℂ`-algebra are equal if they agree on the coordinate function `coord c R`, since polynomials in
+`coord c R` are dense (`denseRange_aeval_coord`, via Mathlib's `DenseRange.equalizer`). -/
+@[ext (iff := false)]
+theorem algHom_ext {A : Type*} [Semiring A] [Algebra ℂ A] [TopologicalSpace A] [T2Space A]
+    {φ ψ : discAlgebra c R →ₐ[ℂ] A} (hφ : Continuous φ) (hψ : Continuous ψ)
+    (h : φ (coord c R) = ψ (coord c R)) : φ = ψ := by
+  refine AlgHom.coe_fn_injective ((denseRange_aeval_coord c R).equalizer hφ hψ ?_)
+  rw [← AlgHom.coe_comp, ← AlgHom.coe_comp, ← Polynomial.aeval_algHom, ← Polynomial.aeval_algHom, h]
+
+end Polynomial
 
 end DiscAlgebra
 

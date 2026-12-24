@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.RingTheory.PowerSeries.GaussNorm
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
+public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.GaussNorm.FiniteSum
 public import TauCeti.RingTheory.PowerSeries.Restricted
 import Mathlib.Algebra.Order.GroupWithZero.Finset
@@ -49,11 +50,14 @@ by the Gauss norm.
 
 * `TauCeti.PowerSeries.hasGaussNorm_add`, `TauCeti.PowerSeries.hasGaussNorm_mul` and
   `TauCeti.PowerSeries.gaussNorm_mul_le`: boundedness and submultiplicativity at nonnegative radii
-  over ultrametric seminormed rings.
+  over ultrametric seminormed rings, with `TauCeti.PowerSeries.hasGaussNorm_pow` for powers and
+  `TauCeti.PowerSeries.gaussNorm_pow_succ_le` for positive powers.
 * `PowerSeries.HasGaussNorm.isRestricted_of_abs_lt`: boundedness gives restrictedness inside.
 * `TauCeti.PowerSeries.gaussNorm_eq_of_forall_le`: a dominating coefficient attains the norm;
   `PowerSeries.gaussNorm_zero_right`: at radius `0`, the Gauss norm is the norm of the
   constant coefficient.
+* `PowerSeries.gaussNorm_X_pow_mul`: multiplication by `X ^ k` scales the Gauss norm by `c ^ k`
+  for real-valued `v` with `0 ≤ c`, `v 0 ≤ 0` and `0 ≤ v (constantCoeff f)`.
 * `TauCeti.PowerSeries.gaussNorm_le_gaussNorm_of_le`: monotonicity in the radius;
   `TauCeti.PowerSeries.tendsto_gaussNorm_of_isRestricted`: right continuity for restricted series.
 * `TauCeti.PowerSeries.exists_isDistinguished` and `TauCeti.PowerSeries.IsDistinguished.unique`:
@@ -173,6 +177,28 @@ theorem gaussNorm_mul_le (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c)
     norm_mul_le IsUltrametricDist.isNonarchimedean_norm norm_zero hf.hasMvGaussNorm
     hg.hasMvGaussNorm
 
+/-- The powers of a power series with bounded weighted coefficient norms again have bounded
+weighted coefficient norms, at a nonnegative radius over an ultrametric seminormed ring. -/
+theorem hasGaussNorm_pow (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c) (k : ℕ) :
+    (f ^ k).HasGaussNorm norm c := by
+  induction k with
+  | zero =>
+    refine ⟨‖(1 : R)‖, ?_⟩
+    rintro _ ⟨_ | t, rfl⟩ <;> simp [PowerSeries.coeff_one]
+  | succ k ih => rw [pow_succ]; exact hasGaussNorm_mul hc ih hf
+
+/-- The Gauss norm of a positive power is at most the power of the Gauss norm, at a nonnegative
+radius over an ultrametric seminormed ring. Unlike the case of the power `0`, which is `‖1‖`, no
+assumption on `‖1‖` is needed. -/
+theorem gaussNorm_pow_succ_le (hc : 0 ≤ c) (hf : f.HasGaussNorm norm c) (k : ℕ) :
+    (f ^ (k + 1)).gaussNorm norm c ≤ f.gaussNorm norm c ^ (k + 1) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [pow_succ f, pow_succ (f.gaussNorm norm c)]
+    exact (gaussNorm_mul_le hc (hasGaussNorm_pow hc hf (k + 1)) hf).trans
+      (mul_le_mul_of_nonneg_right ih (PowerSeries.gaussNorm_nonneg norm c f norm_nonneg))
+
 end Ultrametric
 
 /-- A bound on the tail suffices for boundedness of all weighted coefficients. -/
@@ -187,6 +213,36 @@ theorem gaussNorm_eq_of_forall_le {S : Type*} [Semiring S] {v : S → ℝ} {a : 
     a.gaussNorm v c = v (a.coeff s) * c ^ s :=
   le_antisymm ((PowerSeries.gaussNorm_eq v c a).trans_le (ciSup_le h))
     (PowerSeries.le_gaussNorm v c a ⟨_, Set.forall_mem_range.mpr h⟩ s)
+
+section Shift
+
+open _root_.PowerSeries
+
+/-- At a nonnegative radius `c`, multiplication by `X ^ k` scales the Gauss norm of `f` by
+`c ^ k` if `v` is nonpositive at zero and nonnegative at the constant coefficient of `f`.
+This also holds when the weighted coefficients are unbounded above and both suprema are zero. -/
+@[simp low]
+theorem _root_.PowerSeries.gaussNorm_X_pow_mul {S : Type*} [Semiring S] {v : S → ℝ}
+    (f : PowerSeries S) (h0 : v 0 ≤ 0) (hv : 0 ≤ v (constantCoeff f)) (hc : 0 ≤ c) (k : ℕ) :
+    (X ^ k * f).gaussNorm v c = f.gaussNorm v c * c ^ k := by
+  rw [PowerSeries.gaussNorm_eq, PowerSeries.gaussNorm_eq,
+    Real.iSup_mul_of_nonneg (pow_nonneg hc k)]
+  -- Compare the ranges in both directions, including when they are unbounded.
+  simp only [iSup]
+  apply csSup_eq_csSup_of_forall_exists_le <;>
+    simp only [Set.forall_mem_range, Set.exists_range_iff]
+  · intro n
+    rcases lt_or_ge n k with hn | hn
+    · refine ⟨0, ?_⟩
+      rw [X_pow_dvd_iff.mp (dvd_mul_right _ f) n hn, pow_zero, mul_one,
+        coeff_zero_eq_constantCoeff_apply]
+      exact (mul_nonpos_of_nonpos_of_nonneg h0 (pow_nonneg hc n)).trans
+        (mul_nonneg hv (pow_nonneg hc k))
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+      exact ⟨m, (f.apply_coeff_X_pow_mul_mul_pow v c k m).le⟩
+  · exact fun n ↦ ⟨n + k, (f.apply_coeff_X_pow_mul_mul_pow v c k n).ge⟩
+
+end Shift
 
 /-- At radius `0`, only the constant term contributes to the Gauss norm when its value is
 nonnegative. -/
