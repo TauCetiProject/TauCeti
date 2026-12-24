@@ -299,7 +299,9 @@ theorem hasBoundedDenominators_ofPowerSeries_iff_of_isInteger_coeff_pow [CommRin
   refine ⟨fun hf ↦ ?_, fun hf ↦ hasBoundedDenominators_ofPowerSeries_iff.mpr
     ⟨1, one_mem _, fun k ↦ by simpa using hf k⟩⟩
   rw [ofPowerSeries_apply, hasBoundedDenominators_embDomain_iff] at hf
-  exact hf.isInteger_coeff_of_isInteger_coeff_pow hn fun k ↦ by simpa [← map_pow] using hfn k
+  intro k
+  simpa only [coeff_toPowerSeries_symm] using
+    hf.isInteger_coeff_of_isInteger_coeff_pow hn (fun k ↦ by simpa [← map_pow] using hfn k) k
 
 end PowerSeries
 
