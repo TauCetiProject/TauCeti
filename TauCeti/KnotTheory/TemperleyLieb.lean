@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TemperleyLieb.JonesDelta
 public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
 public import TauCeti.KnotTheory.Markov.Basic
 import Mathlib.Tactic.LinearCombination
@@ -14,7 +15,7 @@ import Mathlib.Tactic.Module
 # The Jones representation of the braid group
 
 For a unit `a : Rˣ`, set the Temperley-Lieb loop value to
-`δ = -(a ^ 2 + a⁻¹ ^ 2)`. The Kauffman-bracket assignment
+`δ = -(a ^ 2 + a⁻¹ ^ 2)` (`TauCeti.TemperleyLieb.jonesDelta`). The Kauffman-bracket assignment
 
 `σ i ↦ a • 1 + a⁻¹ • e i`
 
@@ -38,7 +39,6 @@ the braid route and the diagram route agree on it.
 
 ## Main definitions
 
-* `TauCeti.TemperleyLieb.jonesDelta`: the loop value `-(a ^ 2 + a⁻¹ ^ 2)`.
 * `TauCeti.TemperleyLieb.jonesUnit`: the Kauffman-bracket expansion of one crossing as a unit.
 * `TauCeti.TemperleyLieb.jones`: the Jones representation
   `BraidGroup n →* (TemperleyLieb R (jonesDelta a) n)ˣ`.
@@ -47,10 +47,6 @@ the braid route and the diagram route agree on it.
 
 ## Main results
 
-* `TauCeti.TemperleyLieb.jonesDelta_inv`: the loop value is unchanged by inverting the unit.
-* `TauCeti.TemperleyLieb.mul_jonesDelta_add_inv` and `TauCeti.TemperleyLieb.inv_mul_jonesDelta_add`:
-  closing up the two smoothings of a positive or negative crossing on a new strand multiplies by
-  `-a ^ 3` or by its inverse, the identities behind invariance under stabilization.
 * `TauCeti.TemperleyLieb.jones_sigma`: the representation sends `sigma i` to `jonesUnit a i`.
 * `TauCeti.TemperleyLieb.jonesUnit_mul_jonesUnit_comm`: units for disjoint crossings satisfy the
   distant-generator braid relation.
@@ -82,34 +78,6 @@ namespace TauCeti.TemperleyLieb
 
 variable (R : Type*) [CommRing R] (n : ℕ)
 variable {R n}
-
-/-- The loop value `-(a ^ 2 + a⁻¹ ^ 2)` at which the Jones representation is defined. -/
-def jonesDelta (a : Rˣ) : R := -((a : R) ^ 2 + ((a⁻¹ : Rˣ) : R) ^ 2)
-
-/-- The defining equation of the Jones loop value. -/
-@[simp]
-theorem jonesDelta_def (a : Rˣ) :
-    jonesDelta a = -((a : R) ^ 2 + ((a⁻¹ : Rˣ) : R) ^ 2) := (rfl)
-
-/-- The Jones loop value is symmetric in `a` and `a⁻¹`, which is what lets the two coefficients
-of a crossing be swapped. -/
-theorem jonesDelta_eq_neg_inv_sq_add_sq (a : Rˣ) :
-    jonesDelta a = -((((a⁻¹ : Rˣ) : R)) ^ 2 + (a : R) ^ 2) := by
-  rw [jonesDelta_def]
-  ring
-
-/-- The Jones loop value is unchanged by inverting the unit. -/
-theorem jonesDelta_inv (a : Rˣ) : jonesDelta a⁻¹ = jonesDelta a := by
-  rw [jonesDelta_def, inv_inv, ← jonesDelta_eq_neg_inv_sq_add_sq]
-
-/-- The Jones loop value is `p + p⁻¹` for the unit `p = -a⁻²`, which is the Hecke parameter whose
-Temperley-Lieb quotient carries the Jones representation
-(`TauCeti.TypeAHeckeAlgebra.toTemperleyLieb_braidHom`). -/
-theorem jonesDelta_eq_add_inv (a : Rˣ) :
-    jonesDelta a = ((-a⁻¹ ^ 2 : Rˣ) : R) + ((-a⁻¹ ^ 2 : Rˣ)⁻¹ : Rˣ) := by
-  simp only [jonesDelta_def, Units.val_neg, inv_neg, Units.val_pow_eq_pow_val, inv_pow, inv_inv]
-  rw [← inv_pow, Units.val_pow_eq_pow_val]
-  ring
 
 /-- The Kauffman-bracket expansion of an elementary braid, as a unit of the Temperley-Lieb
 algebra: `a • 1 + a⁻¹ • e i`, with inverse `a⁻¹ • 1 + a • e i`. -/
@@ -184,27 +152,6 @@ theorem jones_sigma_ne_one_two [Nontrivial R] (a : Rˣ) (i : Fin (2 - 1)) :
   have hone : (1 : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 := Matrix.one_apply_ne (by decide)
   have hmat := congrArg (fun x => twoStrandRep (jonesDelta a) x 1 0) hval
   simp [hone] at hmat
-
-/-- The Jones loop value is `-(q + q⁻¹)` for the unit `q = a ^ 2`, the form in which the Markov
-trace `TauCeti.TemperleyLieb.markovTrace` is built. -/
-theorem jonesDelta_eq_neg_sq_add_inv_sq (a : Rˣ) :
-    jonesDelta a = -((↑(a ^ 2) : R) + ((a ^ 2)⁻¹ : Rˣ)) := by
-  simp
-
-/-- The two smoothings of a positive crossing on a new strand, closed up by the Markov trace,
-contribute `a * δ + a⁻¹ = -a ^ 3`. -/
-theorem mul_jonesDelta_add_inv (a : Rˣ) :
-    (a : R) * jonesDelta a + ((a⁻¹ : Rˣ) : R) = ((-a ^ 3 : Rˣ) : R) := by
-  simp only [jonesDelta_def, Units.val_neg, Units.val_pow_eq_pow_val]
-  linear_combination (-((a⁻¹ : Rˣ) : R)) * a.mul_inv
-
-/-- The two smoothings of a negative crossing on a new strand, closed up by the Markov trace,
-contribute `a⁻¹ * δ + a = -a⁻¹ ^ 3`. -/
-theorem inv_mul_jonesDelta_add (a : Rˣ) :
-    ((a⁻¹ : Rˣ) : R) * jonesDelta a + (a : R) = ((-a ^ 3 : Rˣ)⁻¹ : Rˣ) := by
-  have h := mul_jonesDelta_add_inv a⁻¹
-  rw [jonesDelta_inv, inv_inv] at h
-  rw [h, inv_neg, inv_pow]
 
 /-- Adding a straight last strand commutes with the Jones representation: the braid with an added
 uncrossed strand goes to the image of its Jones representative under
