@@ -111,6 +111,28 @@ theorem adPairing_baseFormSMul_left_apply (c : SmoothForm IB B ℝ l)
   rw [SmoothForm.wedgeWith_apply_zero_right, baseFormSMul_apply, map_smul,
     _root_.smul_apply, smul_eq_mul]
 
+/-- **The pairing of a product by a form on the base with a section, for a constant pairing of the
+sections**, with the product in the left slot: if `κ(ξ, ξ') = a` over the support of a real form `c`
+on the base, for a constant `a`, then `κ((π^* c) ξ ∧ ξ')_B = a c`. -/
+theorem adPairing_baseFormSMul_left_eq_smul (c : SmoothForm IB B ℝ l)
+    (ξ ξ' : adTensorialForms G P IB IG 0) {a : ℝ}
+    (h : ∀ x, proj G P x ∈ tsupport (α := EB [⋀^Fin l]→L[ℝ] ℝ) c.val →
+      κ ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)
+        ((ξ' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) = a) :
+    adPairing κ hκ (baseFormSMul c ξ) ξ' = a • c := by
+  refine SmoothBundleForm.ext fun b w ↦ ?_
+  obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
+  refine (adPairing_baseFormSMul_left_apply (hκ := hκ) c ξ ξ' x w).trans ?_
+  rw [Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply, smul_eq_mul, mul_comm a]
+  by_cases hx : proj G P x ∈ tsupport (α := EB [⋀^Fin l]→L[ℝ] ℝ) c.val
+  · rw [h x hx]
+  · have h0 : c.val (proj G P x) w = 0 := by
+      rw [image_eq_zero_of_notMem_tsupport hx]
+      -- The zero map is read on the tangent space of the base, which is `EB`, so `zero_apply`
+      -- does not match.
+      rfl
+    rw [h0, zero_mul, zero_mul]
+
 /-- **The integrated pairing of tensorial forms is nondegenerate.** Over an oriented manifold `B`
 of positive dimension `m = k + l`, for a nondegenerate bilinear form `κ` on the Lie algebra
 invariant under the adjoint action, every nonzero tensorial `k`-form `η` pairs nontrivially with

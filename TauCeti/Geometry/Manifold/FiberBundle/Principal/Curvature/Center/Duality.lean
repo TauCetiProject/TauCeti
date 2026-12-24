@@ -11,6 +11,7 @@ import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
 
 /-!
 # Top-degree duality for the central local system `𝔷_P`
@@ -310,8 +311,9 @@ private theorem CentralChart.apply_eq_integralTopFormₗ {n : ℕ}
   set v' : EG := Lie.centerProjection IG G v
   have hv : baseFormSMul f (C.Z v) = baseFormSMul f (C.Z v') :=
     baseFormSMul_congr_right f fun x hx ↦ (hZ v x (hf hx)).symm
-  rw [hv, hw _ f hf, adPairing_baseFormSMul_eq_smul hκ f _ _ (a := κ w v') fun x hx ↦ ?_,
-    map_smul, SmoothForm.integralTopFormₗ_apply, smul_eq_mul, mul_comm]
+  rw [hv, hw _ f hf,
+    adPairing_baseFormSMul_left_eq_smul (hκ := hκ) f _ _ (a := κ w v') fun x hx ↦ ?_, map_smul,
+    SmoothForm.integralTopFormₗ_apply, smul_eq_mul, mul_comm]
   obtain ⟨g, hg⟩ := C.frame x (hf hx)
   rw [hZ v x (hf hx), hg, hg]
   refine (hκ g _ _).trans ((hκs _ _).trans ?_)

@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Geometry.Manifold.DeRham.Integration.Surjective
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Basic
 
 /-!
@@ -44,7 +43,8 @@ duality for the central local system `𝔷_P`
   frames, `c ↦ ∫_B κ(c, Σ_i ρ_i ξ_i)`
   (`TauCeti.PrincipalBundle.apply_eq_integralTopFormₗ_adPairing`). The sections `ξ_i` need not
   agree on the overlaps. The local form above is of this kind, for a section `ξ_i` with
-  `κ(ζ^i_v, ξ_i) = κ(w_i, v)` over `U_i` (`TauCeti.PrincipalBundle.adPairing_baseFormSMul_eq_smul`).
+  `κ(ζ^i_v, ξ_i) = κ(w_i, v)` over `U_i`
+  (`TauCeti.PrincipalBundle.adPairing_baseFormSMul_left_eq_smul`).
 
 ## References
 
@@ -126,27 +126,21 @@ theorem sum_baseFormSMul_funSMulₗ_adPairing_apply (ρ : C^∞⟮IB, B; 𝓘(�
       SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v =
       ρ (proj G P x) •
         (c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v := by
-  -- Evaluation at `(x, v)` is linear.
-  let ev : adTensorialForms G P IB IG k →ₗ[ℝ] EG :=
-    { toFun := fun η ↦ (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  -- The left side is `ev` applied to the sum, by definition of `ev`.
-  change ev _ = _
-  have hval (j : m) : ev (baseFormSMul (SmoothForm.funSMulₗ ρ
-      (adPairing κ hκ c (Z (e' j)))) (Z (e j))) =
+  have hval (j : m) : ((baseFormSMul (SmoothForm.funSMulₗ ρ
+      (adPairing κ hκ c (Z (e' j)))) (Z (e j)) : adTensorialForms G P IB IG k) :
+        SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v =
       ρ (proj G P x) • (κ ((c : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v)
         ((Z (e' j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) •
           (Z (e j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
-    simp only [ev, LinearMap.coe_mk, AddHom.coe_mk, baseFormSMul_apply, SmoothForm.coe_funSMulₗ]
-    rw [smul_apply, smul_assoc]
+    rw [baseFormSMul_apply, SmoothForm.coe_funSMulₗ, smul_apply, smul_assoc]
     -- The pairing is read through `adPairing_apply_mfderiv`, whose tuple of tangent vectors is
     -- indexed by `Fin (k + 0)` rather than `Fin k`, so it is applied with `exact`, not `rw`.
     exact congrArg (fun a : ℝ ↦ ρ (proj G P x) •
       (a • (Z (e j) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0))
       ((adPairing_apply_mfderiv (k := k) (l := 0) (hκ := hκ) (η := c) (η' := Z (e' j)) x
         v).trans (SmoothForm.wedgeWith_apply_zero_right _ _ _ x v))
-  simp only [map_sum, hval, ← Finset.smul_sum]
+  -- The value of a sum of forms is the sum of the values.
+  simp only [Submodule.coe_sum, Finset.sum_apply, _root_.sum_apply, hval, ← Finset.smul_sum]
   by_cases hx : ρ (proj G P x) = 0
   · rw [hx, zero_smul, zero_smul]
   · rw [hc hx]
@@ -167,13 +161,8 @@ theorem eq_sum_sum_baseFormSMul {ι : Type*} [Fintype ι] {U : ι → Set B}
     c = ∑ i, ∑ j, baseFormSMul (SmoothForm.funSMulₗ (ρ i)
       (adPairing κ hκ c (Z i (e' j)))) (Z i (e j)) := by
   refine adTensorialForms_ext fun x v ↦ ?_
-  let ev : adTensorialForms G P IB IG k →ₗ[ℝ] EG :=
-    { toFun := fun η ↦ (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k).val x v
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  -- The right side is `ev` applied to the sum, by definition of `ev`.
-  change _ = ev _
-  rw [map_sum]
+  -- The value of the outer sum is the sum of the values.
+  rw [Submodule.coe_sum, Submodule.coe_sum, Finset.sum_apply, _root_.sum_apply]
   refine ((Finset.sum_congr rfl fun i _ ↦ sum_baseFormSMul_funSMulₗ_adPairing_apply hκ (ρ i) (Z i)
     e e' c x v fun h ↦ hc i x (hρ i (subset_tsupport _ h)) v).trans ?_).symm
   exact ρ.sum_smul_eq_of_forall_eq (mem_univ _) fun _ _ ↦ rfl
@@ -192,13 +181,8 @@ theorem adPairing_sum_baseFormSMul_ofFunction {ι : Type*} [Fintype ι]
   rw [map_sum]
   simp only [mpullback_proj_adPairing]
   refine SmoothBundleForm.ext fun x v ↦ ?_
-  let ev : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) ℝ (k + 0) →ₗ[ℝ] ℝ :=
-    { toFun := fun φ ↦ φ.val x v
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  -- The left side is `ev` applied to the sum, by definition of `ev`.
-  change ev _ = _
-  rw [map_sum]
+  -- The value of a sum of forms is the sum of the values.
+  rw [Submodule.coe_sum, Finset.sum_apply, _root_.sum_apply]
   refine (Finset.sum_congr rfl fun i _ ↦
     SmoothForm.wedgeWith_apply_zero_right κ _ _ x v).trans ?_
   refine Eq.trans ?_ (SmoothForm.wedgeWith_apply_zero_right κ _ _ x v).symm
@@ -287,28 +271,6 @@ section Representation
 variable [CompactSpace B] [IB.Boundaryless] [IG.Boundaryless]
   (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
     (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
-
-omit [CompactSpace B] [FiniteDimensional ℝ EB] [T2Space B] in
-/-- If `κ(ζ, ξ) = a` over the support of a real form `f` on the base, for a constant `a`, then
-`κ((π^* f) ζ, ξ) = a f`. -/
-theorem adPairing_baseFormSMul_eq_smul {k : ℕ} (f : SmoothForm IB B ℝ k)
-    (ζ ξ : adTensorialForms G P IB IG 0) {a : ℝ}
-    (h : ∀ x, proj G P x ∈ tsupport (α := EB [⋀^Fin k]→L[ℝ] ℝ) f.val →
-      κ ((ζ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)
-        ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) = a) :
-    adPairing κ hκ (baseFormSMul f ζ) ξ = a • f := by
-  refine SmoothBundleForm.ext fun b w ↦ ?_
-  obtain ⟨x, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
-  refine (adPairing_baseFormSMul_left_apply (hκ := hκ) f ζ ξ x w).trans ?_
-  rw [Submodule.coe_smul, Pi.smul_apply, smul_apply, smul_eq_mul, mul_comm a]
-  by_cases hx : proj G P x ∈ tsupport (α := EB [⋀^Fin k]→L[ℝ] ℝ) f.val
-  · rw [h x hx]
-  · have h0 : f.val (proj G P x) w = 0 := by
-      rw [image_eq_zero_of_notMem_tsupport hx]
-      -- The zero map is read on the tangent space of the base, which is `EB`, so `zero_apply`
-      -- does not match.
-      rfl
-    rw [h0, zero_mul, zero_mul]
 
 omit [T2Space B] in
 /-- **A functional with local representatives is integration against the glued section.** Let `ρ_i`

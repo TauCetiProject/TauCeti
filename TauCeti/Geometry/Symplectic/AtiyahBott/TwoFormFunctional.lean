@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.DeRham.Integration.Localization
 import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.LocalFrame
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.AdPairing.Nondegenerate
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Frame
 
 /-!
@@ -37,7 +38,8 @@ The proof is local, and uses neither elliptic theory nor continuity of `λ`.
 * **Local primitives.** In a local parallel frame `v ↦ ζ_v` of `ad P`
   (`TauCeti.PrincipalBundle.IsConnectionForm.exists_parallelFrame_of_forall_adjoint`), `a` is a
   combination of frame sections with closed real one-forms as coefficients, so near any point
-  `a = d_A η` for a section `η`.
+  `a = d_A η` for a section `η`
+  (`TauCeti.PrincipalBundle.exists_eventually_adCovariantDeriv_val_eq`).
 * **Local form of the functional.** Over a disc where `a = d_A η`, the functional
   `λ(c) - ∫_Σ κ(c, η)` kills `(π^* f) ζ_v` for every real two-form `f` supported in the disc with
   `∫_Σ f = 0`, since `f = db` with `b` supported in the disc
@@ -52,6 +54,9 @@ The proof is local, and uses neither elliptic theory nor continuity of `λ`.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.exists_eventually_adCovariantDeriv_val_eq`: a tensorial one-form `a`
+  with `d_A a = 0` is locally `d_A η` for a section `η` of `ad P`, the local exactness of the
+  twisted de Rham complex in degree one.
 * `TauCeti.PrincipalBundle.exists_adCovariantDeriv_eq_forall_apply_eq`: a functional `λ` on the
   tensorial two-forms with `λ(d_A b) = -Ω(a, b)`, for `a` with `d_A a = 0`, is integration against
   a section `ξ` with `d_A ξ = a`.
@@ -103,7 +108,7 @@ any point of the base, for a section `η` of `ad P`. In a parallel frame `ζ_v` 
 `a = Σ_j (π^* α_j) ζ_{e_j}` for the real one-forms `α_j = κ(a, ζ_{e'_j})`, where `e'` is the
 `κ`-dual basis of `e`. They are closed near the point, and `η = Σ_j (π^* h_j) ζ_{e_j}` for local
 primitives `h_j`. -/
-private theorem exists_eventually_adCovariantDeriv_val_eq (hκs : ∀ u v, κ u v = κ v u)
+theorem exists_eventually_adCovariantDeriv_val_eq (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
     (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
       ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
@@ -116,7 +121,7 @@ private theorem exists_eventually_adCovariantDeriv_val_eq (hκs : ∀ u v, κ u 
     hA.exists_parallelFrame_of_forall_adjoint hβ hF (b₀ := b₀) univ_mem
   have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
   set e := Module.finBasis ℝ EG
-  set e' := κ.toBilinForm.dualBasis hN e
+  set e' := κ.toBilinForm.dualBasis hN e with he'
   -- The coefficients `α_j` are closed over `U`, since the frame is parallel there.
   let α (j) : SmoothForm IB B ℝ 1 := adPairing κ hκ a (Z (e' j))
   have hα (j) (b : B) (hb : b ∈ U) : mextDeriv (α j).val b = 0 := by
@@ -137,13 +142,8 @@ private theorem exists_eventually_adCovariantDeriv_val_eq (hκs : ∀ u v, κ u 
   filter_upwards [hU.mem_nhds hbU, Filter.iInter_mem.2 hV] with b hb hbV x hx
   subst hx
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  let ev : adTensorialForms G P IB IG 1 →ₗ[ℝ] EG :=
-    { toFun := fun η ↦ (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x v
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  -- The left side is `ev` applied to the covariant derivative, by definition of `ev`.
-  change ev _ = _
-  rw [map_sum, map_sum]
+  -- The value of a sum of forms is the sum of the values.
+  rw [map_sum, Submodule.coe_sum, Submodule.coe_sum, Finset.sum_apply, _root_.sum_apply]
   obtain ⟨g, hg⟩ := hframe x hb
   refine Eq.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
     (Lie.sum_apply_adjointContinuousLinearMap_dualBasis_smul_eq hκ hκs hN e g
@@ -155,7 +155,10 @@ private theorem exists_eventually_adCovariantDeriv_val_eq (hκs : ∀ u v, κ u 
   refine congrArg (· • _) ?_
   refine ((adPairing_apply_mfderiv (k := 1) (l := 0) (hκ := hκ) (η := a) (η' := Z (e' j)) x
     v).trans (SmoothForm.wedgeWith_apply_zero_right _ _ _ x v)).trans ?_
-  rw [hg]
+  rw [hg, he']
+  -- The two sides differ only in the types read through `adPairing_apply_mfderiv`: its tangent
+  -- vectors are indexed by `Fin (1 + 0)` and its value lies in the fibre
+  -- `Bundle.Trivial B ℝ (π x)`, which are `Fin 1` and `ℝ` by definition.
   rfl
 
 /-- **The local form of a functional with a prescribed boundary term.** Let the curvature of `A`
@@ -213,7 +216,7 @@ private theorem exists_frame_forall_apply_baseFormSMul_eq (hκs : ∀ u v, κ u 
   rw [hl', sub_eq_iff_eq_add] at h
   -- The pairing of two frame sections is constant over the disc.
   have hZ : adPairing κ hκ (baseFormSMul f (Z v)) (Z w) = κ w v • f :=
-    adPairing_baseFormSMul_eq_smul hκ f (Z v) (Z w) fun x hx ↦ by
+    adPairing_baseFormSMul_left_eq_smul (hκ := hκ) f (Z v) (Z w) fun x hx ↦ by
       obtain ⟨g, hg⟩ := hframe x (hWV (hf hx))
       rw [hg, hg]
       exact (hκ g v w).trans (hκs v w)

@@ -152,11 +152,14 @@ theorem gaugeCovariantDeriv_baseFormSMul_apply (h : SmoothForm IB B ℝ 0)
     rw [pow_zero, one_smul]
     exact congrArg₂ (· + ·) (RoughForm.wedgeWith_apply_zero_right (k := 1) _ _ _ x _)
       (RoughForm.wedgeWith_apply_zero_left (l := 1) _ _ _ x _)
-  rw [gaugeCovariantDeriv_val, hd, ← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback,
-    coe_baseFormSMul, SmoothForm.wedgeWith_apply_zero_right, coe_baseFormSMul,
-    SmoothForm.wedgeWith_apply_zero_right, ContinuousLinearMap.lsmul_apply,
-    ContinuousLinearMap.lsmul_apply, map_smul, add_assoc, ← smul_add, ← hz, zero_apply, smul_zero,
-    add_zero]
+  -- The Leibniz rule: `d_A ((π^* h) ζ) = d(π^* h) ζ + (π^* h) (dζ + [A, ζ])` at `x`.
+  rw [gaugeCovariantDeriv_val, hd, coe_baseFormSMul h ζ, SmoothForm.wedgeWith_apply_zero_right,
+    ContinuousLinearMap.lsmul_apply, map_smul, add_assoc, ← smul_add]
+  -- The term `(π^* h) d_A ζ` vanishes, as `ζ` is parallel at `x`.
+  rw [← hz, zero_apply, smul_zero, add_zero]
+  -- The remaining term is `(π^* dh) ζ`, as `d` commutes with the pullback by `π`.
+  rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, coe_baseFormSMul,
+    SmoothForm.wedgeWith_apply_zero_right, ContinuousLinearMap.lsmul_apply]
 
 namespace IsConnectionForm
 

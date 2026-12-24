@@ -10,53 +10,38 @@ public import TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Reduced
 public import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
-import TauCeti.Geometry.Symplectic.AtiyahBott.DeformationCohomology.Duality
 
 /-!
-# The Atiyah–Bott form on `H¹_A` is symplectic for a commutative structure group
+# The Atiyah–Bott form for a commutative structure group
 
 Let `P → Σ` be a smooth principal `G`-bundle over a closed oriented surface, whose structure group
-`G` is commutative, such as a torus, and let `κ` be a symmetric nondegenerate bilinear form on its
-Lie algebra `𝔤`. For a connection form `A`, the Atiyah–Bott form `Ω([a], [b]) = ∫_Σ κ(a ∧ b)`
-descends to the first cohomology `H¹_A(Σ; ad P)` of the deformation complex
-(`TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm`). This file proves that it is
-nondegenerate there
-(`TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_nondegenerate_of_isMulCommutative`),
-hence a symplectic form on `H¹_A(Σ; ad P)`, which, when `A` is flat, is the tangent space of the
-moduli space of flat connections at `[A]`; by
-`TauCeti.PrincipalBundle.finrank_adCohomologyOne_eq_two_mul_genus_mul_of_isMulCommutative` it has
-dimension `2g dim 𝔤` on a surface of genus `g`. Equivalently, the closed tensorial one-forms that
-are Ω-orthogonal to all closed ones are exactly the infinitesimal gauge directions `d_A ξ`
-(`forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq_of_isMulCommutative`, in the
-namespace `TauCeti.PrincipalBundle`).
+`G` is commutative, such as a torus, and let `κ` be a bilinear form on its Lie algebra `𝔤`. For a
+commutative group, `H¹_A(Σ; ad P)` is the de Rham cohomology of `Σ` with coefficients in `𝔤`
+(`TauCeti.PrincipalBundle.adCohomologyOneEquivPi`), and the Atiyah–Bott form
+`Ω(a, b) = ∫_Σ κ(a ∧ b)` of tensorial one-forms is the wedge-and-integration pairing of the
+`𝔤`-valued one-forms on `Σ` to which they descend
+(`TauCeti.PrincipalBundle.atiyahBottForm_eq_atiyahBottFormWith_of_isMulCommutative`).
 
-The adjoint action of a commutative group is trivial, so the curvature of every connection form
-takes values fixed by it, and these are the cases of
-`TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_nondegenerate` and
-`TauCeti.PrincipalBundle.forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq` with no
-condition on the connection.
-
-For a commutative group, `H¹_A(Σ; ad P)` is the de Rham cohomology of `Σ` with coefficients in
-`𝔤` (`TauCeti.PrincipalBundle.adCohomologyOneEquivPi`) and `Ω` is the wedge-and-integration pairing
-of `𝔤`-valued forms paired by `κ`
-(`TauCeti.PrincipalBundle.atiyahBottForm_eq_atiyahBottFormWith_of_isMulCommutative`). For forms on
-`Σ` with values in any finite-dimensional space, nondegeneracy needs no symmetry or invariance of
-`κ`, and follows from Poincaré duality for real coefficients
+For forms on `Σ` with values in any finite-dimensional space, nondegeneracy of this pairing needs no
+symmetry or invariance of `κ`, and follows from Poincaré duality for real coefficients
 (`TauCeti.deRhamCohomology.atiyahBottForm_nondegenerate`): if a closed `𝔤`-valued one-form `a` on
 `Σ` has `∫_Σ κ(a ∧ b) = 0` for every closed `b`, then for every `z ∈ 𝔤` the real component
 `κ(a, z)` pairs to zero with every closed real one-form `c`, testing against `b = c z`, so it is
 exact. Every functional on `𝔤` is such a component, `κ` being nondegenerate, so `a` is exact
 (`TauCeti.mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero`).
 
+The adjoint action of a commutative group is trivial, so the curvature of every connection form
+takes values fixed by it, and the nondegeneracy of the Atiyah–Bott form on `H¹_A(Σ; ad P)` is the
+case of `TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_nondegenerate` with no condition on
+the connection.
+
 ## Main results
 
 * `TauCeti.mem_range_mextDerivₗ_of_forall_atiyahBottFormWith_eq_zero`: a closed `𝔤`-valued
   one-form on a closed oriented surface that is Ω-orthogonal to every closed one is exact.
-* `TauCeti.PrincipalBundle.adCohomologyOne.atiyahBottForm_nondegenerate_of_isMulCommutative`: for
-  a commutative structure group, the Atiyah–Bott form on `H¹_A(Σ; ad P)` is nondegenerate.
-* `forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq_of_isMulCommutative` (in the
-  namespace `TauCeti.PrincipalBundle`): its null directions on the closed tensorial one-forms are
-  the infinitesimal gauge directions.
+* `TauCeti.PrincipalBundle.atiyahBottForm_eq_atiyahBottFormWith_of_isMulCommutative`: for a
+  commutative structure group, the Atiyah–Bott form of tensorial one-forms is that of the
+  `𝔤`-valued one-forms on the base.
 
 ## References
 
@@ -145,8 +130,6 @@ variable {B G : Type*}
   (hκ : ∀ (g : G) (u v : EG), κ (Lie.adjointContinuousLinearMap (I := IG) g u)
     (Lie.adjointContinuousLinearMap (I := IG) g v) = κ u v)
   (o : Manifold.Orientation IB B (Fin 2))
-  {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-  {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 omit [T2Space B] [FiniteDimensional ℝ EG] in
 /-- **For a commutative structure group the Atiyah–Bott form is that of the base**:
@@ -159,29 +142,6 @@ theorem atiyahBottForm_eq_atiyahBottFormWith_of_isMulCommutative
         (adTensorialFormsEquiv G P IB IG 1 b) := by
   rw [atiyahBottForm_apply, adPairing_eq_wedgeWith_adTensorialFormsEquiv,
     atiyahBottFormWith_apply, SmoothForm.coe_wedgeWith]
-
-/-- **The Atiyah–Bott form on `H¹_A` is symplectic for a commutative structure group.** For a
-connection form `A` on a principal bundle over a closed oriented surface whose structure group is
-commutative, and a symmetric nondegenerate invariant bilinear form `κ`, the Atiyah–Bott form
-`Ω([a], [b]) = ∫_Σ κ(a ∧ b)` on `H¹_A(Σ; ad P)` is nondegenerate. -/
-theorem adCohomologyOne.atiyahBottForm_nondegenerate_of_isMulCommutative
-    (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A) :
-    (adCohomologyOne.atiyahBottForm hκ o hβ hκs hA).Nondegenerate :=
-  adCohomologyOne.atiyahBottForm_nondegenerate hκ o hβ hκs hκ' hA fun g _ _ ↦
-    Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _
-
-/-- **The null directions of the Atiyah–Bott form on the closed tensorial one-forms are the gauge
-directions.** For a commutative structure group, a tensorial one-form `a` with `d_A a = 0` has
-`Ω(a, b) = 0` for every tensorial one-form `b` with `d_A b = 0` exactly when `a = d_A ξ` for a
-section `ξ` of `ad P`, a tangent vector of the gauge orbit. -/
-theorem forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq_of_isMulCommutative
-    (hκs : ∀ u v, κ u v = κ v u) (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (a : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
-    (∀ b : LinearMap.ker (adCovariantExtDeriv hβ hA),
-        atiyahBottForm hκ o (a : adTensorialForms G P IB IG 1) b = 0) ↔
-      ∃ ξ, adCovariantDeriv hβ hA ξ = a :=
-  forall_atiyahBottForm_eq_zero_iff_exists_adCovariantDeriv_eq hκ o hβ hκs hκ' hA
-    (fun g _ _ ↦ Lie.adjointContinuousLinearMap_apply_of_isMulCommutative g _) a
 
 end PrincipalBundle
 
