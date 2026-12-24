@@ -188,10 +188,8 @@ private theorem exists_restricted_isLassoSolution (X : Matrix (Fin n) ι ℝ) (S
     LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa using hj) βc
   have hβhS (k : S) : βh k = βc k := by simp [βh]
   have hfit : toEuclideanLin X βh = toEuclideanLin (X.submatrix id (Subtype.val : S → ι)) βc := by
-    rw [X.toEuclideanLin_eq_toEuclideanLin_submatrix hβh0]
-    congr 1
-    ext k
-    exact hβhS k
+    ext i
+    exact LinearIsometry.sum_mul_piLpExtendByZero (Function.Embedding.subtype (· ∈ S)) βc (X i)
   refine ⟨βh, hβh0, fun j hj ↦ ?_⟩
   have h := (isLassoSolution_iff _ y hlam βc).1 hβc ⟨j, hj⟩
   rw [← hfit, transpose_submatrix, toEuclideanLin_submatrix_apply, ← hβhS ⟨j, hj⟩] at h

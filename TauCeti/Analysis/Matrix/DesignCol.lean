@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.LeastSquares.Matrix
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The columns of a matrix as Euclidean vectors
@@ -226,8 +227,8 @@ theorem starProjection_columnSpan_apply {X : Matrix m ι 𝕜} {s : Finset ι}
     rw [hXS, hG_def, conjTranspose_submatrix, submatrix_mul _ _ _ _ _ Function.bijective_id]
   -- `X_sᴴ v` is the restriction of `Xᴴ v` to the coordinates in `s`
   have hv : XSᴴ *ᵥ v.ofLp = fun k : s ↦ (Xᴴ *ᵥ v.ofLp) k := by
-    ext k
-    simp [XS, mulVec, dotProduct]
+    rw [hXS, conjTranspose_submatrix]
+    exact submatrix_id_mulVec Xᴴ Subtype.val v.ofLp
   rw [← range_toEuclideanLin_submatrix, starProjection_range_toEuclideanLin_apply XS (hGXS ▸ hG),
     hGXS, hv]
 
