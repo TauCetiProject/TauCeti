@@ -74,8 +74,9 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   rings with connected spectra are equivalences for `LC_Λ`.
 * `TauCeti.TestRingCat.exists_cohomologyMap_eq_of_isColimit` and
   `TauCeti.TestRingCat.exists_cohomologyMap_eq_zero_of_isColimit`: for a filtered colimit `A` of
-  test rings `A_j`, `Hⁿ_Λ(Hom(A, -))` is the colimit of the `Hⁿ_Λ(Hom(A_j, -))`: every class comes
-  from some `A_j`, and a class at `A_j` that vanishes at `A` vanishes at some later `A_i`.
+  test rings `A_j` preserved by the forgetful functor to types (for instance a small one),
+  `Hⁿ_Λ(Hom(A, -))` is the colimit of the `Hⁿ_Λ(Hom(A_j, -))`: every class comes from some `A_j`,
+  and a class at `A_j` that vanishes at `A` vanishes at some later `A_i`.
 
 ## References
 
@@ -109,6 +110,15 @@ constant functions `Spec A → Λ`, and a map of test rings acts by pulling back
 map of spectra. -/
 abbrev locallyConstant : TestRingCat.{u} ⥤ AddCommGrpCat.{max u w} :=
   CommRingCat.isTestRing.ι ⋙ CommRingCat.locallyConstantSpec Λ
+
+variable {Λ} in
+/-- On elements, `LC_Λ` acts on maps of test rings as `PrimeSpectrum.locallyConstantFunctor Λ`, the
+functor to types for which continuity along filtered colimits is stated. -/
+private lemma locallyConstant_map_eq_locallyConstantFunctor_map {A B : TestRingCat.{u}} (φ : A ⟶ B)
+    (g : LocallyConstant (PrimeSpectrum A.obj) Λ) :
+    (locallyConstant Λ).map φ g = (PrimeSpectrum.locallyConstantFunctor Λ).map φ.hom g :=
+  (CommRingCat.locallyConstantSpec_map_apply φ.hom g).trans
+    (PrimeSpectrum.locallyConstantFunctor_map_apply φ.hom g).symm
 
 /-- `LC_Λ` has *partitions* for the inclusion of test rings into rings: an idempotent `e` of a test
 ring `A` is killed universally by the quotient map `A ⟶ A ⧸ (e)`, whose target is again a test ring
@@ -328,24 +338,23 @@ theorem isCohomologyEquiv_of_connectedSpace {X X' : CommRingCat.{u} ⥤ Type (ma
     (corepresentableByOfBijective (CommRingCat.isTestRing.ι.whiskerLeft q') hq') _
 
 /-- **Pull-back of degree-`0` classes along a map of test rings.** For a map of test rings
-`φ : B ⟶ B'`, the pull-back along `Hom(B', -) ⟶ Hom(B, -)` sends the degree-`0` class of a map
-`f : ℤ[Hom(B, -)] ⟶ LC_Λ` to the class of the map corresponding to the pull-back `g ∘ Spec φ` of
-the locally constant function `g` on `Spec B` corresponding to `f` (additive Yoneda,
-`CategoryTheory.Functor.CorepresentableBy.freeHomAddEquiv`); by
-`bijective_cohomologyMap_mk₀_of_bijective` every class in `H⁰_Λ(Hom(B, -))` has this form. -/
+`φ : B ⟶ B'`, the pull-back `H⁰_Λ(Hom(B, -)) ⟶ H⁰_Λ(Hom(B', -))` along `Hom(B', -) ⟶ Hom(B, -)`
+is, under the identifications of `H⁰_Λ(Hom(B, -))` and `H⁰_Λ(Hom(B', -))` with the locally constant
+functions on `Spec B` and `Spec B'` (`CategoryTheory.Functor.CorepresentableBy.extZeroAddEquiv`),
+the pull-back of locally constant functions along `Spec φ`. The coercion is taken with values in
+`(CommRingCat.locallyConstantSpec Λ).obj B'.obj`, the `simp`-normal form of the value of `LC_Λ` at
+`B'`, so that the left-hand side is in `simp`-normal form. -/
 @[simp]
-theorem cohomologyMap_uliftCoyoneda_map_mk₀ {B B' : TestRingCat.{u}} (φ : B ⟶ B')
-    (f : (CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op B.obj)) ⋙ AddCommGrpCat.free ⟶
-      locallyConstant.{w} Λ) :
-    cohomologyMap.{t} Λ (uliftCoyoneda.{w}.map φ.hom.op) 0 (Ext.mk₀ f) =
-      Ext.mk₀ (((corepresentableByUliftCoyoneda B').freeHomAddEquiv (locallyConstant Λ)).symm
-        ((locallyConstant Λ).map φ
-          ((corepresentableByUliftCoyoneda B).freeHomAddEquiv (locallyConstant Λ) f))) := by
-  rw [cohomologyMap_apply, Ext.mk₀_comp_mk₀]
-  congr 1
-  apply ((corepresentableByUliftCoyoneda B').freeHomAddEquiv (locallyConstant Λ)).injective
-  rw [(corepresentableByUliftCoyoneda B).freeHomAddEquiv_whiskerRight_comp
-    (corepresentableByUliftCoyoneda B'), AddEquiv.apply_symm_apply]
+theorem extZeroAddEquiv_cohomologyMap_uliftCoyoneda_map {B B' : TestRingCat.{u}} (φ : B ⟶ B')
+    (x : cohomology.{t} Λ (uliftCoyoneda.{w}.obj (op B.obj)) 0) :
+    DFunLike.coe (F := cohomology.{t} Λ (uliftCoyoneda.{w}.obj (op B'.obj)) 0 ≃+
+        (CommRingCat.locallyConstantSpec Λ).obj B'.obj)
+      ((corepresentableByUliftCoyoneda B').extZeroAddEquiv (locallyConstant Λ))
+      (cohomologyMap Λ (uliftCoyoneda.map φ.hom.op) 0 x) =
+      (locallyConstant Λ).map φ
+        ((corepresentableByUliftCoyoneda B).extZeroAddEquiv (locallyConstant Λ) x) := by
+  rw [cohomologyMap_apply, (corepresentableByUliftCoyoneda B).extZeroAddEquiv_mk₀_whiskerRight_comp
+    (corepresentableByUliftCoyoneda B')]
   -- It remains to see that the map of test rings classifying `Hom(B', -) ⟶ Hom(B, -)` is `φ`.
   congr 3
   rw [Equiv.symm_apply_eq]
@@ -357,58 +366,57 @@ variable {J : Type*} [Category J] [IsFiltered J] {L : J ⥤ TestRingCat.{u}} {c 
   [PreservesColimit (L ⋙ CommRingCat.isTestRing.ι) (forget CommRingCat.{u})]
 
 /-- **Continuity along filtered colimits of test rings, surjectivity.** Let `c` be a cocone over a
-filtered diagram of test rings `A_j` that is a colimit `A` in `CommRingCat`. Then every class in
-`Hⁿ_Λ(Hom(A, -))` is pulled back from `Hⁿ_Λ(Hom(A_j, -))` for some `j`. In degree `0` both sides
-are the locally constant functions on the spectra, which commute with filtered colimits, and in
-positive degree both sides vanish. -/
+filtered diagram of test rings `A_j` that is a colimit `A` in `CommRingCat`, preserved by the
+forgetful functor to types (which is automatic for a small diagram, `J : Type u` with
+`[SmallCategory J]`). Then every class in `Hⁿ_Λ(Hom(A, -))` is pulled back from
+`Hⁿ_Λ(Hom(A_j, -))` for some `j`. In degree `0` both sides are the locally constant functions on
+the spectra, which commute with such colimits, and in positive degree both sides vanish. -/
 theorem exists_cohomologyMap_eq_of_isColimit
     (hc : IsColimit (CommRingCat.isTestRing.ι.mapCocone c)) (n : ℕ)
     (x : cohomology.{t} Λ (uliftCoyoneda.{w}.obj (op c.pt.obj)) n) :
     ∃ (j : J) (y : cohomology.{t} Λ (uliftCoyoneda.{w}.obj (op (L.obj j).obj)) n),
       cohomologyMap Λ (uliftCoyoneda.map (c.ι.app j).hom.op) n y = x := by
-  obtain ⟨j⟩ := IsFiltered.nonempty (C := J)
   rcases n with _ | n
-  · obtain ⟨g, rfl⟩ := (bijective_cohomologyMap_mk₀_of_bijective.{t} Λ (B := c.pt) (𝟙 _)
-      fun _ ↦ Function.bijective_id).surjective x
-    obtain ⟨j, g', hg'⟩ := PrimeSpectrum.locallyConstantFunctor_isColimit_exists_rep hc g
-    refine ⟨j, Ext.mk₀ (((corepresentableByUliftCoyoneda (L.obj j)).freeHomAddEquiv
-      (locallyConstant Λ)).symm g'), ?_⟩
-    rw [cohomologyMap_uliftCoyoneda_map_mk₀, AddEquiv.apply_symm_apply]
-    simp only [cohomologyMap_id, AddMonoidHom.id_apply]
-    -- `hg'` is stated with `PrimeSpectrum.locallyConstantFunctor`, whose action on maps is the
-    -- action of `locallyConstant Λ` by definition (`CommRingCat.locallyConstantSpec_comp_forget`).
-    exact hg' ▸ rfl
-  · have := subsingleton_cohomology_of_bijective.{t} Λ (B := c.pt) (𝟙 _)
+  · let E (B : TestRingCat.{u}) :=
+      (corepresentableByUliftCoyoneda.{w} B).extZeroAddEquiv.{t} (locallyConstant Λ)
+    obtain ⟨j, g, hg⟩ := PrimeSpectrum.locallyConstantFunctor_isColimit_exists_rep hc (E c.pt x)
+    refine ⟨j, (E (L.obj j)).symm g, (E c.pt).injective ?_⟩
+    rw [extZeroAddEquiv_cohomologyMap_uliftCoyoneda_map, AddEquiv.apply_symm_apply,
+      locallyConstant_map_eq_locallyConstantFunctor_map]
+    exact hg
+  · obtain ⟨j⟩ := IsFiltered.nonempty (C := J)
+    have := subsingleton_cohomology_of_bijective.{t} Λ (B := c.pt) (𝟙 _)
       (fun _ ↦ Function.bijective_id) n
     exact ⟨j, 0, @Subsingleton.elim _ this _ _⟩
 
 /-- **Continuity along filtered colimits of test rings, injectivity.** Let `c` be a cocone over a
-filtered diagram of test rings `A_j` that is a colimit `A` in `CommRingCat`. A class in
-`Hⁿ_Λ(Hom(A_j, -))` whose pull-back to `Hⁿ_Λ(Hom(A, -))` vanishes already vanishes in
-`Hⁿ_Λ(Hom(A_i, -))` for some `j ⟶ i`. With `exists_cohomologyMap_eq_of_isColimit`, this says that
-`Hⁿ_Λ(Hom(A, -))` is the colimit of the `Hⁿ_Λ(Hom(A_j, -))`. -/
+filtered diagram of test rings `A_j` that is a colimit `A` in `CommRingCat`, preserved by the
+forgetful functor to types (which is automatic for a small diagram, `J : Type u` with
+`[SmallCategory J]`). A class in `Hⁿ_Λ(Hom(A_j, -))` whose pull-back to `Hⁿ_Λ(Hom(A, -))` vanishes
+already vanishes in `Hⁿ_Λ(Hom(A_i, -))` for some `j ⟶ i`. With
+`exists_cohomologyMap_eq_of_isColimit`, this says that `Hⁿ_Λ(Hom(A, -))` is the colimit of the
+`Hⁿ_Λ(Hom(A_j, -))`. -/
 theorem exists_cohomologyMap_eq_zero_of_isColimit
     (hc : IsColimit (CommRingCat.isTestRing.ι.mapCocone c)) {n : ℕ} {j : J}
     (y : cohomology.{t} Λ (uliftCoyoneda.{w}.obj (op (L.obj j).obj)) n)
     (hy : cohomologyMap Λ (uliftCoyoneda.map (c.ι.app j).hom.op) n y = 0) :
     ∃ (i : J) (f : j ⟶ i), cohomologyMap Λ (uliftCoyoneda.map (L.map f).hom.op) n y = 0 := by
   rcases n with _ | n
-  · obtain ⟨g, rfl⟩ := (bijective_cohomologyMap_mk₀_of_bijective.{t} Λ (B := L.obj j) (𝟙 _)
-      fun _ ↦ Function.bijective_id).surjective y
-    simp only [cohomologyMap_id, AddMonoidHom.id_apply] at hy ⊢
-    rw [cohomologyMap_uliftCoyoneda_map_mk₀, AddEquiv.apply_symm_apply] at hy
-    have hg : (locallyConstant Λ).map (c.ι.app j) g = (locallyConstant Λ).map (c.ι.app j) 0 := by
-      simpa only [map_zero, Ext.mk₀_eq_zero_iff, AddEquiv.map_eq_zero_iff] using hy
+  · let E (B : TestRingCat.{u}) :=
+      (corepresentableByUliftCoyoneda.{w} B).extZeroAddEquiv.{t} (locallyConstant Λ)
+    have hg : (locallyConstant Λ).map (c.ι.app j) (E (L.obj j) y) =
+        (locallyConstant Λ).map (c.ι.app j) 0 := by
+      rw [← extZeroAddEquiv_cohomologyMap_uliftCoyoneda_map, hy, map_zero, map_zero]
+    rw [locallyConstant_map_eq_locallyConstantFunctor_map,
+      locallyConstant_map_eq_locallyConstantFunctor_map] at hg
     obtain ⟨i, f, hf⟩ :=
-      PrimeSpectrum.locallyConstantFunctor_isColimit_exists_of_rep_eq hc g
-        (0 : LocallyConstant (PrimeSpectrum (L.obj j).obj) Λ) hg
-    refine ⟨i, f, ?_⟩
-    rw [cohomologyMap_uliftCoyoneda_map_mk₀, AddEquiv.apply_symm_apply]
-    -- `hf` compares `g` with `0` at stage `i` as functions; `0` pulls back to `0`.
-    have hf' : (locallyConstant Λ).map (L.map f) g = 0 := by
-      rw [← map_zero (ConcreteCategory.hom ((locallyConstant Λ).map (L.map f)))]
-      exact hf
-    rw [hf', map_zero, Ext.mk₀_zero]
+      PrimeSpectrum.locallyConstantFunctor_isColimit_exists_of_rep_eq hc _ _ hg
+    refine ⟨i, f, (E (L.obj i)).injective ?_⟩
+    rw [extZeroAddEquiv_cohomologyMap_uliftCoyoneda_map, map_zero,
+      ← map_zero (ConcreteCategory.hom ((locallyConstant Λ).map (L.map f))),
+      locallyConstant_map_eq_locallyConstantFunctor_map,
+      locallyConstant_map_eq_locallyConstantFunctor_map]
+    exact hf
   · have := subsingleton_cohomology_of_bijective.{t} Λ (B := L.obj j) (𝟙 _)
       (fun _ ↦ Function.bijective_id) n
     exact ⟨j, 𝟙 j, @Subsingleton.elim _ this _ _⟩
