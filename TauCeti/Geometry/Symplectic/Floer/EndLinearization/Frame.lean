@@ -26,21 +26,23 @@ end of `u` which converges to an orbit `x(t) = φ_{s₀, t}(x)` of the Hamiltoni
 Write a frame along the orbit relative to the linearized flow, as `dφ_{s₀, t}(x) ∘ Ψ_t`. If it
 carries `i` to `J`, the linearized operator at the stationary cylinder over the orbit reads
 `∂_s + i (∂_t - S_t)` with `S_t = -Ψ_t⁻¹ Ψ'_t` (`TauCeti.trivializedCoeff Ψ 0`), by
-`TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UnitaryFrame`. The result here is that
-`C(s, t) → -i S_t`: the linearized operator along `u` is asymptotic to the stationary cylinder
-operator of the orbit, in one frame of `u^* TM` and with no chart of `M`.
+`TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.UnitaryFrame`. The result here is that,
+for a torsion-free connection `∇`, `C(s, t) → -i S_t`: the linearized operator along `u` is
+asymptotic to the stationary cylinder operator of the orbit, in one frame of `u^* TM` and with no
+chart of `M`.
 
 * `TauCeti.SmoothTwoForm.tendsto_floerLinearization`: if the points `u z`, the velocities `∂_t u`,
   the values of a field `ξ` along `u` and its covariant derivatives `∇_s ξ`, `∇_t ξ` converge in the
   tangent bundle, so does `D_u ξ`, to the value of its formula on the limits.
 * `TauCeti.SmoothTwoForm.tendsto_floerFrameCoeff`: the resulting convergence of the coefficient `C`
   in a frame which converges with its two covariant derivatives.
-* `TauCeti.SmoothTwoForm.tendsto_floerFrameCoeff_of_tendsto_timeDependentFlowOf`: when the limits
-  are those of the stationary cylinder over an orbit, `C` converges to `-i S_t`.
+* `TauCeti.SmoothTwoForm.tendsto_floerFrameCoeff_of_tendsto_timeDependentFlowOf`: for a
+  torsion-free connection `∇`, when the limits are those of the stationary cylinder over an orbit,
+  `C` converges to `-i S_t`.
 * `tendstoUniformlyOn_floerFrameCoeff_of_tendsto_timeDependentFlowOf` (in the namespace
-  `TauCeti.SmoothTwoForm`): for a frame `Φ(s, t) = Θ_t(u(s, t))` coming from a `C¹` time-dependent
-  frame `Θ` of `TM` near the orbit, `C¹` convergence of `u` to the orbit alone gives
-  `C(s, t) → -i S_t` uniformly on compact sets of times.
+  `TauCeti.SmoothTwoForm`): for a torsion-free connection `∇` and a frame `Φ(s, t) = Θ_t(u(s, t))`
+  coming from a `C¹` time-dependent frame `Θ` of `TM` near the orbit, `C¹` convergence of `u` to
+  the orbit gives `C(s, t) → -i S_t` uniformly on compact sets of times.
 
 The first three statements are along an arbitrary filter on the `(s, t)`-plane on which `t`
 converges, so that they apply to positive and negative ends.
@@ -168,15 +170,16 @@ theorem tendsto_floerFrameCoeff {F : Type*} [NormedAddCommGroup F] [NormedSpace 
 variable [BoundarylessManifold I M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
   [FiniteDimensional ℂ F] {s₀ : ℝ} {x : M} {Ψ : ℝ → F →L[ℝ] E}
 
-/-- **The zeroth-order coefficient at an orbit.** Let `x(t) = φ_{s₀, t}(x)` be a trajectory of the
-Hamiltonian flow `φ` of `G`, defined at time `t₀`, and let `Ψ_t : F → T_x M` be differentiable and
-invertible at `t₀`, such that `dφ_{s₀, t₀}(x) ∘ Ψ_{t₀}` carries `i` to `J_{t₀}`. Let `u` be a map
-and `Φ` a frame along it such that, along a filter on which `t → t₀`, the velocities `∂_t u`
-converge to `X_{G_{t₀}}(x(t₀))` and, for every `v`, the fields `Φ v`, `∇_s (Φ v)`, `∇_t (Φ v)`
-converge to the values at `t₀` of the field `dφ_{s₀, t}(x) (Ψ_t v)` along the orbit, of `0`, and of
-its covariant derivative along the orbit. Then the zeroth-order coefficient of `D_u` in the frame
-`Φ` converges to `-i S_{t₀}`, where `S_t = -Ψ_t⁻¹ Ψ'_t` is the coefficient of the stationary
-cylinder operator `∂s + i (∂t - S_t)` of the orbit. -/
+/-- **The zeroth-order coefficient at an orbit.** Let `∇` be a torsion-free connection and let
+`x(t) = φ_{s₀, t}(x)` be a trajectory of the Hamiltonian flow `φ` of `G`, defined at time `t₀`, and
+let `Ψ_t : F → T_x M` be differentiable and invertible at `t₀`, such that `dφ_{s₀, t₀}(x) ∘ Ψ_{t₀}`
+carries `i` to `J_{t₀}`. Let `u` be a map and `Φ` a frame along it such that, along a filter on
+which `t → t₀`, the velocities `∂_t u` converge to `X_{G_{t₀}}(x(t₀))` and, for every `v`, the
+fields `Φ v`, `∇_s (Φ v)`, `∇_t (Φ v)` converge to the values at `t₀` of the field
+`dφ_{s₀, t}(x) (Ψ_t v)` along the orbit, of `0`, and of its covariant derivative along the orbit.
+Then the zeroth-order coefficient of `D_u` in the frame `Φ` converges to `-i S_{t₀}`, where
+`S_t = -Ψ_t⁻¹ Ψ'_t` is the coefficient of the stationary cylinder operator `∂s + i (∂t - S_t)` of
+the orbit. -/
 theorem tendsto_floerFrameCoeff_of_tendsto_timeDependentFlowOf (htor : cov.IsTorsionFree)
     (hJ : ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
@@ -232,14 +235,15 @@ theorem tendsto_floerFrameCoeff_of_tendsto_timeDependentFlowOf (htor : cov.IsTor
     (mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t₀) x
       (Ψ t₀ v)) 0))
 
-/-- **The linearized Floer operator on an end converging to an orbit.** Let `u(s, ·)` converge in
-`C¹` along `l`, on a compact set `T` of times, to a trajectory `x(t) = φ_{s₀, t}(x)` of the
-Hamiltonian flow `φ` of `G`: for each `t₀ ∈ T`, as `s` runs along `l` and `t → t₀` in `T`, the
-velocities `∂_s u` and `∂_t u` converge in the tangent bundle to `0` and to `X_{G_{t₀}}` at `x(t₀)`.
-Let `Θ_t(y) : F → T_y M` be a time-dependent frame of `TM`, jointly `C¹` at the points
-`(t, x(t))` with `t ∈ T`, which carries `i` to `J` there and is `dφ_{s₀, t}(x) ∘ Ψ_t` along the
-orbit for a `C¹` family of invertible maps `Ψ_t : F → T_x M`. Then the zeroth-order coefficient `C`
-of the linearized operator `D_u` in the frame `Φ(s, t) = Θ_t(u(s, t))` satisfies
+/-- **The linearized Floer operator on an end converging to an orbit.** Let `∇` be a torsion-free
+connection, and let `u(s, ·)` converge in `C¹` along `l`, on a compact set `T` of times, to a
+trajectory `x(t) = φ_{s₀, t}(x)` of the Hamiltonian flow `φ` of `G`: for each `t₀ ∈ T`, as `s` runs
+along `l` and `t → t₀` in `T`, the velocities `∂_s u` and `∂_t u` converge in the tangent bundle to
+`0` and to `X_{G_{t₀}}` at `x(t₀)`. Let `Θ_t(y) : F → T_y M` be a time-dependent frame of `TM`,
+jointly `C¹` at the points `(t, x(t))` with `t ∈ T`, which carries `i` to `J` there and is
+`dφ_{s₀, t}(x) ∘ Ψ_t` along the orbit for a `C¹` family of invertible maps `Ψ_t : F → T_x M`. Then
+the zeroth-order coefficient `C` of the linearized operator `D_u` in the frame
+`Φ(s, t) = Θ_t(u(s, t))` satisfies
 
 `C(s, t) → -i S_t` uniformly for `t ∈ T`,
 

@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -24,6 +25,9 @@ fibrewise linear structure, in the form in which the vectors are not the values 
   converge;
 * `Bundle.tendsto_mk_clm_apply`: linear maps between the fibres of two bundles, converging in the
   Hom bundle, applied to converging vectors, converge;
+* `Bundle.tendsto_continuousLinearMapAt_comp`: linear maps `Φ i : G → E (x i)` from a
+  finite-dimensional space which converge pointwise in the total space converge in operator norm
+  when read in the preferred trivialization at `x₀`;
 * `Bundle.eventually_isInvertible_of_tendsto_mk_apply`: linear maps `Φ i : G → E (x i)` from a
   finite-dimensional space which converge pointwise to an isomorphism are eventually isomorphisms;
 * `Bundle.tendsto_of_tendsto_mk_apply`: coordinates in converging frames converge. If linear maps
@@ -85,17 +89,6 @@ variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {E' : B → 
   [∀ x, TopologicalSpace (E' x)] [∀ x, IsTopologicalAddGroup (E' x)]
   [∀ x, ContinuousSMul 𝕜 (E' x)] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
 
-omit [∀ x, IsTopologicalAddGroup (E' x)] [∀ x, ContinuousSMul 𝕜 (E' x)] in
-/-- In the preferred trivializations at `x₀`, a linear map between fibres acts on the coordinates
-of a vector by its coordinate expression. -/
-private theorem continuousLinearMapAt_clm_apply {y : B} (hy : y ∈ (trivializationAt F E x₀).baseSet)
-    (A : E y →L[𝕜] E' y) (ζ : E y) :
-    (trivializationAt F' E' x₀).continuousLinearMapAt 𝕜 y (A ζ) =
-      ContinuousLinearMap.inCoordinates F E F' E' x₀ y x₀ y A
-        ((trivializationAt F E x₀).continuousLinearMapAt 𝕜 y ζ) := by
-  rw [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.comp_apply, Trivialization.symmL_continuousLinearMapAt _ hy]
-
 /-- Linear maps `A i : E (x i) → E' (x i)` converging in the Hom bundle, applied to vectors
 converging in the total space of `E`, converge in the total space of `E'`. -/
 theorem tendsto_mk_clm_apply {A : ∀ i, E (x i) →L[𝕜] E' (x i)} {A₀ : E x₀ →L[𝕜] E' x₀}
@@ -111,11 +104,12 @@ theorem tendsto_mk_clm_apply {A : ∀ i, E (x i) →L[𝕜] E' (x i)} {A₀ : E 
     (F := F →L[𝕜] F') (E := fun y ↦ E y →L[𝕜] E' y))).1 hA).2
   simp only [hom_trivializationAt_apply] at hA'
   rw [(trivializationAt F' E' x₀).tendsto_mk_nhds_mk_iff 𝕜
-    (FiberBundle.mem_baseSet_trivializationAt F' E' x₀), continuousLinearMapAt_clm_apply h₀]
+    (FiberBundle.mem_baseSet_trivializationAt F' E' x₀),
+    ← ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt h₀]
   refine ⟨hξ.1, ((isBoundedBilinearMap_apply.continuous.tendsto _).comp
     (hA'.prodMk_nhds hξ.2)).congr' ?_⟩
   filter_upwards [hξ.1 ((trivializationAt F E x₀).open_baseSet.mem_nhds h₀)] with i hi
-  exact (continuousLinearMapAt_clm_apply hi (A i) (ξ i)).symm
+  exact ContinuousLinearMap.inCoordinates_apply_continuousLinearMapAt hi (A i) (ξ i)
 
 end Hom
 
@@ -127,7 +121,7 @@ variable [CompleteSpace 𝕜] {G : Type*} [NormedAddCommGroup G] [NormedSpace �
 omit [CompleteSpace 𝕜] in
 /-- The coordinate reading, in the preferred trivialization at the limit point, of linear maps
 `Φ i : G → E (x i)` converging pointwise in the total space converges in operator norm. -/
-private theorem tendsto_continuousLinearMapAt_comp {Φ : ∀ i, G →L[𝕜] E (x i)} {Φ₀ : G →L[𝕜] E x₀}
+theorem tendsto_continuousLinearMapAt_comp {Φ : ∀ i, G →L[𝕜] E (x i)} {Φ₀ : G →L[𝕜] E x₀}
     (hΦ : ∀ v, Tendsto (fun i ↦ TotalSpace.mk' F (x i) (Φ i v)) l
       (𝓝 (TotalSpace.mk' F x₀ (Φ₀ v)))) :
     Tendsto (fun i ↦ ((trivializationAt F E x₀).continuousLinearMapAt 𝕜 (x i)).comp (Φ i)) l
@@ -135,14 +129,6 @@ private theorem tendsto_continuousLinearMapAt_comp {Φ : ∀ i, G →L[𝕜] E (
   ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 fun v ↦
     (((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜
       (FiberBundle.mem_baseSet_trivializationAt F E x₀)).1 (hΦ v)).2
-
-omit [CompleteSpace 𝕜] [FiniteDimensional 𝕜 G] in
-/-- Composition with a trivialization at a point of its base set preserves and reflects
-invertibility of linear maps into the fibre. -/
-private theorem isInvertible_continuousLinearMapAt_comp_iff {e : Trivialization F (π F E)}
-    [MemTrivializationAtlas e] {y : B} (hy : y ∈ e.baseSet) {A : G →L[𝕜] E y} :
-    ((e.continuousLinearMapAt 𝕜 y).comp A).IsInvertible ↔ A.IsInvertible := by
-  rw [← e.coe_continuousLinearEquivAt_eq' hy, ContinuousLinearMap.isInvertible_equiv_comp]
 
 /-- **Invertibility is an open condition along converging frames.** If linear maps
 `Φ i : G → E (x i)` from a finite-dimensional space converge pointwise, in the total space, to an
@@ -156,8 +142,9 @@ theorem eventually_isInvertible_of_tendsto_mk_apply {Φ : ∀ i, G →L[𝕜] E 
   have : CompleteSpace G := FiniteDimensional.completeSpace 𝕜 G
   filter_upwards [hx ((trivializationAt F E x₀).open_baseSet.mem_nhds h₀),
     (tendsto_continuousLinearMapAt_comp hΦ).eventually
-      ((isInvertible_continuousLinearMapAt_comp_iff h₀).2 hΦ₀).eventually_nhds] with i hi hinv
-  exact (isInvertible_continuousLinearMapAt_comp_iff hi).1 hinv
+      (((trivializationAt F E x₀).isInvertible_continuousLinearMapAt_comp_iff h₀).2
+        hΦ₀).eventually_nhds] with i hi hinv
+  exact ((trivializationAt F E x₀).isInvertible_continuousLinearMapAt_comp_iff hi).1 hinv
 
 /-- **Coordinates in converging frames converge.** Let linear maps `Φ i : G → E (x i)` from a
 finite-dimensional space converge pointwise, in the total space, to an invertible map
@@ -173,7 +160,7 @@ theorem tendsto_of_tendsto_mk_apply {Φ : ∀ i, G →L[𝕜] E (x i)} {Φ₀ : 
   have : CompleteSpace G := FiniteDimensional.completeSpace 𝕜 G
   -- The coordinate readings `A i` of the frames converge in operator norm to an invertible map.
   have hA := tendsto_continuousLinearMapAt_comp hΦ
-  have hA₀ := (isInvertible_continuousLinearMapAt_comp_iff h₀).2 hΦ₀
+  have hA₀ := ((trivializationAt F E x₀).isInvertible_continuousLinearMapAt_comp_iff h₀).2 hΦ₀
   have hinv := (hA₀.contDiffAt_map_inverse (n := 0)).continuousAt.tendsto.comp hA
   have h := (isBoundedBilinearMap_apply.continuous.tendsto _).comp
     (hinv.prodMk_nhds (((trivializationAt F E x₀).tendsto_mk_nhds_mk_iff 𝕜 h₀).1 hc).2)
