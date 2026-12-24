@@ -8,10 +8,9 @@ module
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Order.KrullDimension
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.ZetaPolynomial
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import Mathlib.Order.WithBotTop
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.OpenInterval
-import TauCeti.Order.Chain
 import TauCeti.Order.Interval.Finset.Basic
 import TauCeti.Order.KrullDimension
 
@@ -30,13 +29,10 @@ least element `⊥` and a greatest element `⊤`, then also `Z(P, x) = Z(⊥, �
 
 ## Main definitions
 
-* `TauCeti.chainCount P j`: the number of chains of `P` with `j` elements.
 * `TauCeti.stanleyZeta P`: Stanley's zeta polynomial of `P`.
 
 ## Main results
 
-* `TauCeti.chainCount_succ_ne_zero_iff`: a finite `P` has a chain with `k + 1` elements exactly when
-  `k ≤ Order.krullDim P`.
 * `TauCeti.stanleyZeta_eq_sum_sum_zetaPoly`: `Z(P, x) = ∑_{a, b} Z(a, b; x - 2)`.
 * `TauCeti.eval_natCast_stanleyZeta`: for `n ≥ 2`, `Z(P, n)` is the number of multichains
   `t₁ ≤ ⋯ ≤ t_{n-1}` of `P`; in particular `Z(P, 2) = #P` (`TauCeti.eval_two_stanleyZeta`).
@@ -58,12 +54,11 @@ least element `⊥` and a greatest element `⊤`, then also `Z(P, x) = Z(⊥, �
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
   Colin Defant (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: `zetaPolynomial` in
   `EnumerativeCombinatorics/Definitions.lean`, and `eval_zetaPolynomial`,
-  `fwdDiff_iter_eval_zetaPolynomial`, `chainCount_hat_ne_zero_iff`, `natDegree_zetaPolynomial`,
+  `fwdDiff_iter_eval_zetaPolynomial`, `natDegree_zetaPolynomial`,
   `leadingCoeff_zetaPolynomial`, `eval_two_zetaPolynomial`, `eval_one_zetaPolynomial`,
   `eval_zetaPolynomial_eq_zetaUnit_zpow`, `eval_neg_one_zetaPolynomial`,
   `eval_zero_zetaPolynomial` and `eval_one_zetaPolynomial_of_boundedOrder` in
-  `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean`. As in its
-  `card_filter_eq_sum_natCard`, multichains and chains are counted by their two ends.
+  `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean`.
 -/
 
 public section
@@ -71,114 +66,6 @@ public section
 open Finset Polynomial IncidenceAlgebra
 
 namespace TauCeti
-
-section ChainCount
-
-variable (P : Type*) [PartialOrder P]
-
-/-- The number of chains of `P` with `j` elements, counted as finite sets. Being a `Nat.card`, it
-is `0` when there are infinitely many. -/
-noncomputable def chainCount (j : ℕ) : ℕ :=
-  Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ #C = j}
-
-/-- `chainCount P j` is the `Nat.card` of the type of chains of `P` with `j` elements. -/
-theorem chainCount_def (j : ℕ) :
-    chainCount P j = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ #C = j} := (rfl)
-
-/-- The empty set is the only chain without elements. -/
-@[simp]
-theorem chainCount_zero : chainCount P 0 = 1 := by
-  rw [chainCount_def, Nat.card_eq_one_iff_exists]
-  exact ⟨⟨∅, by simp⟩, fun C => Subtype.ext (card_eq_zero.1 C.property.2)⟩
-
-/-- The chains with one element are the elements of `P`. -/
-@[simp]
-theorem chainCount_one : chainCount P 1 = Nat.card P := by
-  rw [chainCount_def]
-  refine (Nat.card_eq_of_bijective (fun x : P => ⟨{x}, by simp⟩) ⟨fun x y h => ?_,
-    fun C => ?_⟩).symm
-  · simpa using h
-  · obtain ⟨x, hx⟩ := card_eq_one.1 C.property.2
-    exact ⟨x, Subtype.ext hx.symm⟩
-
-/-- A finite poset has no chain with more elements than the poset. -/
-theorem chainCount_eq_zero_of_card_lt [Finite P] {j : ℕ} (hj : Nat.card P < j) :
-    chainCount P j = 0 := by
-  have := Fintype.ofFinite P
-  rw [chainCount_def, Nat.card_eq_zero]
-  refine Or.inl ⟨fun C => ?_⟩
-  have := C.property.2 ▸ card_le_univ C.val
-  rw [Nat.card_eq_fintype_card] at hj
-  omega
-
-variable {P} in
-/-- Isomorphic posets have the same numbers of chains. -/
-theorem _root_.OrderIso.chainCount_eq {Q : Type*} [PartialOrder Q] (e : P ≃o Q) (j : ℕ) :
-    chainCount P j = chainCount Q j := by
-  rw [chainCount_def, chainCount_def]
-  refine Nat.card_congr (e.toEquiv.finsetCongr.subtypeEquiv fun C => ?_)
-  simp [IsChain, Set.Pairwise]
-
-/-- The chains with `k + 1` elements, counted by their least and greatest elements: they are the
-chains of length `k` between two elements of the poset. -/
-theorem sum_sum_numChains [Fintype P] [LocallyFiniteOrder P] [DecidableEq P] (k : ℕ) :
-    ∑ a : P, ∑ b : P, numChains k a b = chainCount P (k + 1) := by
-  classical
-  have hmem {a b : P} {C : Finset P} : C ∈ chainsBetween a b ↔
-      IsChain (· ≤ ·) (C : Set P) ∧ IsLeast (C : Set P) a ∧ IsGreatest (C : Set P) b := by
-    simp only [mem_chainsBetween, IsLeast, IsGreatest, mem_lowerBounds, mem_upperBounds, mem_coe,
-      subset_iff, mem_Icc]
-    grind
-  let IsEnds (x : P × P) (C : Finset P) : Prop :=
-    IsLeast (C : Set P) x.1 ∧ IsGreatest (C : Set P) x.2
-  let chains : Finset (Finset P) := {C | IsChain (· ≤ ·) (C : Set P) ∧ #C = k + 1}
-  calc ∑ a : P, ∑ b : P, numChains k a b
-      = ∑ x : P × P, #{C ∈ chains | IsEnds x C} := by
-        rw [Fintype.sum_prod_type]
-        refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => ?_
-        rw [numChains_def]
-        congr 1
-        ext C
-        simp only [chains, IsEnds, mem_filter, hmem, mem_univ, true_and]
-        tauto
-    _ = ∑ C ∈ chains, #{x : P × P | IsEnds x C} :=
-        (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow _).symm
-    _ = #chains := by
-        rw [card_eq_sum_ones]
-        refine sum_congr rfl fun C hC => ?_
-        obtain ⟨hchain, hcard⟩ := (mem_filter.1 hC).2
-        have hne : (C : Set P).Nonempty := coe_nonempty.2 (card_pos.1 (by omega))
-        obtain ⟨a, ha⟩ := hchain.exists_isLeast C.finite_toSet hne
-        obtain ⟨b, hb⟩ := hchain.exists_isGreatest C.finite_toSet hne
-        refine card_eq_one.2 ⟨(a, b), ?_⟩
-        ext x
-        simp only [IsEnds, mem_filter, mem_univ, true_and, mem_singleton, Prod.ext_iff]
-        exact ⟨fun h => ⟨h.1.unique ha, h.2.unique hb⟩, fun h => ⟨h.1 ▸ ha, h.2 ▸ hb⟩⟩
-    _ = chainCount P (k + 1) := by
-        rw [chainCount_def, Nat.card_eq_fintype_card, Fintype.card_subtype]
-
-/-- A finite poset has a chain with `k + 1` elements exactly when its length, the length
-`Order.krullDim P` of its longest chain, is at least `k`. -/
-theorem chainCount_succ_ne_zero_iff [Finite P] {k : ℕ} :
-    chainCount P (k + 1) ≠ 0 ↔ (k : WithBot ℕ∞) ≤ Order.krullDim P := by
-  classical
-  have := Fintype.ofFinite P
-  constructor
-  · intro h
-    rw [chainCount_def, Nat.card_ne_zero] at h
-    obtain ⟨⟨C, hC, hcard⟩⟩ := h.1
-    -- The linear order on the chain extends the order induced from `P`.
-    let := hC.lt_of_le.linearOrder
-    have hk : Order.krullDim (C : Set P) = k :=
-      Order.krullDim_eq_natCast_iff_natCard_eq.2 (by simp [hcard])
-    exact hk ▸ Order.krullDim_le_of_strictMono _ (Subtype.val_strictMono _)
-  · intro h
-    obtain ⟨l, rfl⟩ := Order.le_krullDim_iff.1 h
-    rw [chainCount_def, Nat.card_ne_zero]
-    refine ⟨⟨univ.map ⟨l, l.strictMono.injective⟩, ?_, by simp⟩, inferInstance⟩
-    simpa using l.strictMono.monotone.isChain_range
-
-end ChainCount
 
 section StanleyZeta
 
@@ -195,6 +82,16 @@ theorem stanleyZeta_def :
     stanleyZeta P =
       ∑ k ∈ range (Nat.card P), (chainCount P (k + 1) : ℚ[X]) * Ring.choose (X - 2 : ℚ[X]) k :=
   (rfl)
+
+/-- Stanley's zeta polynomial of the empty poset is `0`. -/
+@[simp]
+theorem stanleyZeta_of_isEmpty [IsEmpty P] : stanleyZeta P = 0 := by
+  simp [stanleyZeta]
+
+/-- Stanley's zeta polynomial of an infinite poset is `0` by convention. -/
+@[simp]
+theorem stanleyZeta_of_infinite [Infinite P] : stanleyZeta P = 0 := by
+  simp [stanleyZeta]
 
 /-- The value of Stanley's zeta polynomial at `r` is `∑_k b_{k+2} (r - 2 choose k)`. -/
 theorem eval_stanleyZeta (r : ℚ) :
@@ -217,7 +114,7 @@ theorem stanleyZeta_eq_sum_sum_zetaPoly [Fintype P] [LocallyFiniteOrder P] [Deci
     stanleyZeta P = ∑ a : P, ∑ b : P, (zetaPoly a b).comp (X - 2) := by
   have h (a b : P) : (zetaPoly a b).comp (X - 2) =
       ∑ k ∈ range (Nat.card P), (numChains k a b : ℚ[X]) * Ring.choose (X - 2 : ℚ[X]) k := by
-    rw [zetaPoly_eq_sum_range ((card_le_univ _).trans_eq Nat.card_eq_fintype_card.symm),
+    rw [zetaPoly_eq_sum_range (Finset.card_le_natCard (Icc a b)),
       ← coe_compRingHom_apply, map_sum]
     simp_rw [map_mul, map_natCast, Ring.map_choose, coe_compRingHom_apply, X_comp]
   simp_rw [stanleyZeta, h, ← sum_sum_numChains, Nat.cast_sum, sum_mul]
@@ -246,7 +143,7 @@ theorem eval_natCast_stanleyZeta {n : ℕ} (hn : 2 ≤ n) :
     have : Infinite {t : Fin (m + 1) → P // Monotone t} :=
       .of_injective (fun x => ⟨fun _ => x, monotone_const⟩) fun x y h =>
         congrFun (congrArg Subtype.val h) 0
-    simp [stanleyZeta]
+    simp
 
 /-- The iterated forward differences of Stanley's zeta polynomial at `2` count chains:
 `(Δ^i Z(P, ·))(2) = b_{i+2}` is the number of chains of `P` with `i + 1` elements. -/
@@ -271,7 +168,7 @@ infinite `P`. -/
 theorem eval_two_stanleyZeta : (stanleyZeta P).eval 2 = Nat.card P := by
   cases finite_or_infinite P
   · simpa using fwdDiff_iter_eval_stanleyZeta P 0
-  · simp [stanleyZeta]
+  · simp
 
 /-- `Z(P, 1) = 1 + μ(⊥, ⊤)`, where `μ` is the Möbius function of `P` with a new least element `⊥`
 and a new greatest element `⊤` adjoined. -/
@@ -280,7 +177,7 @@ theorem eval_one_stanleyZeta [LocallyFiniteOrder (WithBot (WithTop P))]
     (stanleyZeta P).eval 1 = 1 + mu ℚ (⊥ : WithBot (WithTop P)) ⊤ := by
   classical
   have : Finite (WithBot (WithTop P)) := Finite.of_locallyFiniteOrder_of_boundedOrder
-  have : Finite P := .of_injective _ (WithBot.coe_injective.comp WithTop.coe_injective)
+  have : Finite P := .of_injective _ WithBotTop.coe_injective
   have := Fintype.ofFinite P
   let := Fintype.toLocallyFiniteOrder (α := P)
   have h (a b : P) : (zetaPoly a b).eval (1 - 2) = mu ℚ a b := by
@@ -291,22 +188,25 @@ theorem eval_one_stanleyZeta [LocallyFiniteOrder (WithBot (WithTop P))]
 /-- Stanley's zeta polynomial of a finite poset vanishes exactly when the poset is empty. -/
 @[simp]
 theorem stanleyZeta_eq_zero_iff [Finite P] : stanleyZeta P = 0 ↔ IsEmpty P := by
-  refine ⟨fun h => ?_, fun h => by simp [stanleyZeta]⟩
+  refine ⟨fun h => ?_, fun _ => stanleyZeta_of_isEmpty P⟩
   have h2 := eval_two_stanleyZeta P
   rw [h, eval_zero, eq_comm, Nat.cast_eq_zero, Nat.card_eq_zero] at h2
   exact h2.resolve_right (not_infinite_iff_finite.2 ‹_›)
 
 /-- The leading coefficient of `Z(P, x)` is `b_{d+2} / d!`, where `d` is the degree and `b_{d+2}`
-is the number of chains of `P` with `d + 1` elements. For nonempty `P`, these are the chains of
-maximal length (`TauCeti.natDegree_stanleyZeta`). -/
-theorem leadingCoeff_stanleyZeta [Finite P] :
+is the number of chains of `P` with `d + 1` elements. For finite nonempty `P`, these are the chains
+of maximal length (`TauCeti.natDegree_stanleyZeta`). For infinite `P` both sides are `0` by
+convention. -/
+theorem leadingCoeff_stanleyZeta :
     (stanleyZeta P).leadingCoeff =
       chainCount P ((stanleyZeta P).natDegree + 1) / (stanleyZeta P).natDegree.factorial := by
-  rw [← fwdDiff_iter_eval_stanleyZeta, fwdDiff_iter_degree_eq_factorial]
-  simp [Nat.factorial_ne_zero]
+  cases finite_or_infinite P
+  · rw [← fwdDiff_iter_eval_stanleyZeta, fwdDiff_iter_degree_eq_factorial]
+    simp [Nat.factorial_ne_zero]
+  · simp
 
-/-- For nonempty `P`, the degree of `Z(P, x)` is the length `Order.krullDim P` of the longest chain
-of `P`. -/
+/-- For finite nonempty `P`, the degree of `Z(P, x)` is the length `Order.krullDim P` of the longest
+chain of `P`. -/
 theorem natDegree_stanleyZeta [Finite P] [Nonempty P] :
     ((stanleyZeta P).natDegree : WithBot ℕ∞) = Order.krullDim P := by
   have hZ : stanleyZeta P ≠ 0 := by simp
@@ -325,7 +225,7 @@ are `⊥` when `P` is empty. -/
 theorem degree_stanleyZeta [Finite P] :
     (stanleyZeta P).degree.map (fun n : ℕ => (n : ℕ∞)) = Order.krullDim P := by
   rcases isEmpty_or_nonempty P with hP | hP
-  · rw [(stanleyZeta_eq_zero_iff P).2 hP, degree_zero, WithBot.map_bot, Order.krullDim_eq_bot]
+  · rw [stanleyZeta_of_isEmpty, degree_zero, WithBot.map_bot, Order.krullDim_eq_bot]
   · rw [degree_eq_natDegree (by simp), WithBot.map_natCast, ← natDegree_stanleyZeta]
     norm_cast
 
@@ -380,7 +280,7 @@ theorem eval_zero_stanleyZeta [Nontrivial P] : (stanleyZeta P).eval 0 = 0 := by
   · have := Fintype.ofFinite P
     let := Fintype.toLocallyFiniteOrder (α := P)
     simpa [stanleyZeta_eq_zetaPoly] using eval_natCast_zetaPoly 0 (⊥ : P) ⊤
-  · simp [stanleyZeta]
+  · simp
 
 end BoundedOrder
 
