@@ -108,11 +108,11 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X} {p q}
   {u : AddCircle p × AddCircle q → X}
 
-omit [IsManifold I ∞ X] in
 /-- Reparametrizing an immersion `u` of the torus `ℝ / pℤ × ℝ / qℤ` by
 `ℂ ⧸ (pℤ + qiℤ) ≃ ℝ / pℤ × ℝ / qℤ` gives an immersion of `ℂ ⧸ (pℤ + qiℤ)`, modelled on `ℂ` as a
 real space. -/
-theorem isImmersion_comp_rectangularLatticeQuotientAddEquiv {n : ℕ∞ω}
+theorem isImmersion_comp_rectangularLatticeQuotientAddEquiv {X : Type*} [TopologicalSpace X]
+    [ChartedSpace H X] {u : AddCircle p × AddCircle q → X} {n : ℕ∞ω}
     (hu : Manifold.IsImmersion (𝓘(ℝ).prod 𝓘(ℝ)) I n u) :
     Manifold.IsImmersion 𝓘(ℝ, ℂ) I n (u ∘ rectangularLatticeQuotientAddEquiv p q) := by
   rw [← coe_rectangularLatticeQuotientDiffeomorph p q n]

@@ -63,7 +63,8 @@ orbit torus through `0`: `Gr(χ (n [γ₀])) = -n` for `n ≥ 1`, with vacuum co
 `Gr(B) = 0` at every other class
 (`configurationCount_range_orbitTorus_eq_zero_of_coe_eq_catMapUnit_smul`). These are the counts at a
 block almost complex structure, with the labels prescribed by the return maps; the comparison with
-the determinant signs of the twisted normal operators of the orbit tori is not treated here.
+the determinant signs of the twisted normal operators of the orbit tori is
+`TauCeti.SmoothMappingTorus.embeddedTorusLabel_range_orbitTorus_of_block`.
 
 ## Main results
 

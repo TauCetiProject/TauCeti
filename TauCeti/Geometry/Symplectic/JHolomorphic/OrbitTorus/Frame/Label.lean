@@ -47,13 +47,10 @@ the orbit tori of a symplectic suspension enter Taubes's count.
   on the orbit torus, so the model operator of the connection of such a frame carries the signs
   of `P` (`TauCeti.exists_unitary_frame_forall_torusTwistSign_eq_orbitTorusTwistSign`).
 
-These are statements about the model operator of the connection, not yet about the normal operator
-of the orbit torus itself. The frame lives on the cover `(ℝ × ℝ) × M` of the suspension. Reading
-the normal operator of the embedded orbit torus of the suspension in a frame of its normal line, as
-Taubes's count does, needs the frame to descend to the torus, which is not done here. Moreover, the
-slice formula is a pointwise identity for classical sections over the cover, and its identification
-with the Sobolev realization of the model operator used by `TauCeti.torusTwistSign` is not done
-here either.
+These are statements about the model operator of the connection. The frame lives on the cover
+`(ℝ × ℝ) × M` of the suspension. It descends to a frame of the normal line of the embedded orbit
+torus, in which the normal operator of the torus is this model operator, so that the label of the
+torus is that of `P`: see `TauCeti.Geometry.Symplectic.Manifold.Suspension.OrbitTorus.Label`.
 
 ## Main results
 
@@ -61,6 +58,8 @@ here either.
   connection of a frame and the return map `P` prescribe the same signs.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_frame`: the twisted signs of the model operator
   of the connection of a unitary frame are the signs of `P`, for every sign character.
+* `TauCeti.apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign_toMatrix`: signs prescribed by
+  `P` have untwisted sign `sgn det (1 - P)` and twist label `[det (1 + P) < 0]`.
 * `TauCeti.torusWeightSeries_torusTwistSign_eq_of_frame`: the local series of the label read off
   these twisted signs is the series of the label `(det (1 - P) > 0, [det (1 + P) < 0])` of `P`.
 * `TauCeti.exists_unitary_frame_forall_torusTwistSign_eq_orbitTorusTwistSign`: a smooth unitary
@@ -146,6 +145,24 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_frame (b : Module.Basis (Fin 2)
     (frameConnection_periodic (hΦ1.differentiable one_ne_zero) hΦ hseam) hsym hν hμ hνμ χ
   rwa [pow_one] at key
 
+/-- **The label of signs prescribed by an endomorphism of a real plane.** Signs `s` on the sign
+characters of a lattice `Λ` that are the signs `TauCeti.orbitTorusTwistSign` prescribed by the
+matrix of `P` in some basis, read through a basis `e : ℤ × ℤ ≃+ Λ`, have untwisted sign
+`sgn det (1 - P)` and twist label `1` if `det (1 + P) < 0`, `0` otherwise. -/
+theorem apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign_toMatrix {Λ : Type*}
+    [AddCommGroup Λ] [Module.Free ℤ Λ] [Module.Finite ℤ Λ] (hrank : Module.finrank ℤ Λ = 2)
+    {e : ℤ × ℤ ≃+ Λ} (b : Module.Basis (Fin 2) ℝ V) {s : (Λ →+ ZMod 2) → SignType}
+    (hs : ∀ χ, s χ = orbitTorusTwistSign (LinearMap.toMatrix b b (P : V →ₗ[ℝ] V))
+      (χ.comp e.toAddMonoidHom)) :
+    s 0 = SignType.sign (LinearMap.det (LinearMap.id - (P : V →ₗ[ℝ] V))) ∧
+      twistLabel hrank s =
+        if LinearMap.det (LinearMap.id + (P : V →ₗ[ℝ] V)) < 0 then 1 else 0 := by
+  obtain ⟨h₀, hlabel⟩ := apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign hrank hs
+  rw [h₀, hlabel, twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero,
+    ← LinearMap.det_toMatrix b, ← LinearMap.det_toMatrix b, map_sub, map_add,
+    LinearMap.toMatrix_id]
+  exact ⟨rfl, rfl⟩
+
 open PowerSeries in
 /-- **The local series of an orbit torus in a unitary frame is that of its return map.** Under
 the hypotheses of `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_frame`, the local series of
@@ -171,15 +188,10 @@ theorem torusWeightSeries_torusTwistSign_eq_of_frame [Module.Free ℤ Λ] [Modul
   -- Read `P` in the basis of `V` that `Φ(0)` carries from `(1, i)`.
   obtain ⟨E, -⟩ := hΦ 0
   set b := basisOneI.map E.toLinearEquiv
-  set M := LinearMap.toMatrix b b (P : V →ₗ[ℝ] V)
-  obtain ⟨h₀, hlabel⟩ := apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign hrank
+  obtain ⟨h₀, hlabel⟩ := apply_zero_eq_and_twistLabel_eq_of_eq_orbitTorusTwistSign_toMatrix hrank b
     (torusTwistSign_eq_orbitTorusTwistSign_of_frame A b hp hp_top hℓ hd he₁ he₂ hΦ1 hΦ hσΦ hseam
       hν hμ hνμ)
-  have hsub : (1 - M).det = LinearMap.det (LinearMap.id - (P : V →ₗ[ℝ] V)) := by
-    rw [← LinearMap.det_toMatrix b, map_sub, LinearMap.toMatrix_id]
-  have hadd : (1 + M).det = LinearMap.det (LinearMap.id + (P : V →ₗ[ℝ] V)) := by
-    rw [← LinearMap.det_toMatrix b, map_add, LinearMap.toMatrix_id]
-  rw [hlabel, h₀, twistLabel_orbitTorusTwistSign, orbitTorusTwistSign_zero, hsub, hadd]
+  rw [hlabel, h₀]
   simp only [sign_eq_one_iff]
 
 /-- **A smooth unitary frame, whose connection's model operator carries the signs of `P`.**

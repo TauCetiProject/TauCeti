@@ -68,8 +68,9 @@ the class `PD_X(pr₂^* ψ)` of a pulled-back label whose dual `-PD_Y(ψ)` has t
 `intCast_configurationCount_secondPoincareDualEquiv_eq_coeff_orbitZeta_of_le`).
 
 As in `TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.EmbeddedCount`, the labels of the
-orbit tori are those that their return maps prescribe; their comparison with the determinant
-signs of the twisted normal operators of the orbit tori is not made here.
+orbit tori are those that their return maps prescribe; their comparison with the determinant signs
+of the twisted normal operators is
+`TauCeti.SmoothMappingTorus.embeddedTorusLabel_range_orbitTorus_of_block`.
 
 ## Main results
 
