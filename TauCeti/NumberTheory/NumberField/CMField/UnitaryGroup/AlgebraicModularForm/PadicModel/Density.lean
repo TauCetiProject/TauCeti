@@ -60,7 +60,7 @@ models of all forms of level `(K, θ')` and of the weight with diagrams `ν` at 
 and `μ` at the others, then it contains the twisted model of every function of type `j ∘ θ'`
 equivariant for the rational points through the Kronecker product of the `p`-adic weights of `ν`
 and `μ`. -/
-theorem twistedModel_mem_span_of_forms {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+private theorem twistedModel_mem_span_of_forms {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
     (θ' : K →* ℂ) (U : OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n))) (hUK : ∀ u ∈ U, u ∈ K)
     (hθ' : ∀ u : K, (u : finiteAdelicUnitaryGroup E (Fin n)) ∈ U → θ' u = 1)
     (ν : {τ // P τ} → YoungDiagram) [∀ τ, DecidableEq (BoundedSSYT n (ν τ))]
@@ -111,7 +111,7 @@ variable {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ
 /-- **The off-factor twist is bounded.** For a compact subgroup `K`, a character `θ'` of `K` trivial
 on an open subgroup `U` and a point `c`, the entries of `j (θ' u) • ρ (c u)⁻¹` for a `p`-adic
 weight `ρ` are bounded on `K`. -/
-theorem CMType.exists_bound_character_mul_padicWeightRepOn
+private theorem CMType.exists_bound_character_mul_padicWeightRepOn
     {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
     (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E (Fin n)))) (θ' : K →* ℂ)
     (U : OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n)))
@@ -204,7 +204,7 @@ with `P` are `1` fix `φ` by right translation and have trivial `θ'`. For every
 values `φ'` of `φ` is a uniform limit on `K` of linear combinations of matrix coefficients
 `u ↦ β ⬝ᵥ ρ_ν (c u)⁻¹ ξ` of the `p`-adic weights at the places with `P` of diagrams `ν` free up to
 `B`. -/
-theorem ofFun_padicWeightRepOn_kronecker_one_mulVec_splitValues_mem_closure_span
+private theorem ofFun_padicWeightRepOn_kronecker_one_mulVec_splitValues_mem_closure_span
     [IsAlgClosed F] {K : Subgroup G} (hK : IsCompact (K : Set G)) (θ' : K →* ℂ)
     (U : OpenSubgroup G) (hθ' : ∀ u : K, (u : G) ∈ U → θ' u = 1)
     {φ : Representation.coindV (X).finiteRationalEmbedding
