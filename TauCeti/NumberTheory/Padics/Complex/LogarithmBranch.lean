@@ -45,7 +45,7 @@ branches agree on the units of `𝓞_ℂ_[p]`. Near a nonzero `x` every branch i
   `ℂ_[p]ˣ`.
 * `TauCeti.padicLogBranch_zero`: `log_0` is the Iwasawa logarithm.
 * `TauCeti.padicLogBranch_apply_zero`, `TauCeti.padicLogBranch_apply_one` and
-  `TauCeti.padicLogBranch_natCast_p`: the values at `0`, `1` and `p`.
+  `TauCeti.padicLogBranch_apply_natCast_p`: the values at `0`, `1` and `p`.
 * `TauCeti.padicLogBranch_sub_padicLogBranch` and `TauCeti.IsLogBranch.sub_eq_sub_mul`: the
   change of branch `log_b x - log_a x = (b - a) v_p(x)`.
 * `TauCeti.padicLogBranch_of_norm_eq_one`: all branches agree on the units of `𝓞_ℂ_[p]`.
@@ -103,7 +103,7 @@ theorem padicLogBranch_apply_one (a : ℂ_[p]) : padicLogBranch p a 1 = 0 := by
 
 /-- The branch parameter: `log_a p = a`. -/
 @[simp]
-theorem padicLogBranch_natCast_p (a : ℂ_[p]) : padicLogBranch p a p = a := by
+theorem padicLogBranch_apply_natCast_p (a : ℂ_[p]) : padicLogBranch p a p = a := by
   simp [padicLogBranch_def]
 
 /-- On the units of `𝓞_ℂ_[p]` every branch is the Iwasawa logarithm. -/
@@ -132,7 +132,7 @@ variable (p) in
 /-- `log_a` is a branch of the logarithm with parameter `a`. -/
 theorem isLogBranch_padicLogBranch (a : ℂ_[p]) : IsLogBranch p a (padicLogBranch p a) where
   map_mul := padicLogBranch_mul a
-  map_p := padicLogBranch_natCast_p a
+  map_p := padicLogBranch_apply_natCast_p a
   map_one_add {z} hz := padicLogBranch_of_norm_sub_one_lt_one a (by rwa [add_sub_cancel_left])
 
 /-- **Uniqueness of the branch.** A branch of the logarithm on `ℂ_[p]` with parameter `a` is `log_a`
