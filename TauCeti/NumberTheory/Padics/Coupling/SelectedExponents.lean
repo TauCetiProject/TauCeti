@@ -142,6 +142,15 @@ theorem eq_mapDomain_iff (h : IsCouplingFamily S pr e) {p : ℕ} (hp : 1 < p)
   obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp ha
   exact h.mem i
 
+/-- If `a` is the least admissible exponent and the couplings of exponent `a` have an injective
+partner map, then every place, coupled with exponent `a`, is a lowest-exponent coupling. -/
+theorem of_injective {a : ℕ} (ha : IsLeast S a) (hinj : Injective (pr a)) :
+    IsCouplingFamily S pr (fun _ ↦ a) where
+  mem _ := ha.1
+  eq_of_exponent_le {i j k} hk hle hpr := by
+    obtain rfl : k = a := le_antisymm hle (ha.2 hk)
+    rw [hinj hpr]
+
 end IsCouplingFamily
 
 end TauCeti
