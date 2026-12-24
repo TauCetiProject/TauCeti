@@ -14,10 +14,18 @@ import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
 # Counterexamples to the quotient formula
 
 The Crabtree–Haynsworth quotient formula `Matrix.schurCompl_schurCompl` assumes
-that the nested leading blocks `K` and `E` both have unit determinant. Over a
-nontrivial commutative ring the two ways of eliminating these blocks can disagree
-when `E` is singular. The example with `K = 0` assumes `7 ≠ 0`, since the two
-values `5` and `-2` coincide in characteristic seven.
+that the nested leading blocks `K` and `E` both have unit determinant. In each example
+below one of these two determinants is zero, and the iterated and the direct value of
+`Matrix.schurCompl` differ.
+
+Mathlib sets the inverse of a matrix to `0` when its determinant is not a unit. So
+`schurCompl` returns the trailing block when the leading block is singular, and this value is
+not the result of an elimination. In the first example this happens for both the iterated and
+the direct value. In the second it happens only for the iterated value: `E` is invertible
+there, and the direct value `-2` is the genuine Schur complement.
+
+The first example works over any nontrivial commutative ring. The example with `K = 0`
+assumes `7 ≠ 0`, since its two values `5` and `-2` coincide in characteristic seven.
 
 ## References
 
@@ -33,8 +41,9 @@ namespace TauCeti.SchurComplementExamples
 
 variable (R : Type*) [CommRing R] [Nontrivial R]
 
-/-- With `K = (1)` and `E` the two-by-two matrix of ones, successive elimination
-gives four and direct elimination gives five over any nontrivial commutative ring. -/
+/-- For `K = (1)` and `E` the two-by-two matrix of ones, the iterated `schurCompl` is four and
+the direct one is five over any nontrivial commutative ring. Both use the convention that the
+inverse of a singular matrix is `0`, since `E` and `E / K = (0)` are singular. -/
 theorem schurCompl_schurCompl_ne_of_det_toBlocks₁₁_eq_zero :
     let +zeta E : Matrix (Unit ⊕ Unit) (Unit ⊕ Unit) R := fromBlocks 1 1 1 1
     let +zeta M := fromBlocks E (fromRows 1 2) (fromCols 1 3) (5 : Matrix Unit Unit R)
@@ -57,8 +66,10 @@ theorem schurCompl_schurCompl_ne_of_det_toBlocks₁₁_eq_zero :
   norm_num
 
 omit [Nontrivial R] in
-/-- With `K = (0)` and `E` the two-by-two exchange matrix, successive elimination
-gives five and direct elimination gives minus two, distinct whenever seven is nonzero. -/
+/-- For `K = (0)` and `E` the two-by-two exchange matrix, the iterated `schurCompl` is five and
+the direct one is minus two, distinct whenever seven is nonzero. The iterated value uses the
+convention that the inverse of a singular matrix is `0`, for `K` and for `E / K = (0)`. The direct
+value uses the true inverse of `E`. -/
 theorem schurCompl_schurCompl_ne_of_det_toBlocks₁₁_toBlocks₁₁_eq_zero [NeZero (7 : R)] :
     let +zeta E : Matrix (Unit ⊕ Unit) (Unit ⊕ Unit) R := fromBlocks 0 1 1 0
     let +zeta M := fromBlocks E (fromRows 1 2) (fromCols 3 1) (5 : Matrix Unit Unit R)
