@@ -15,6 +15,7 @@ import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 import TauCeti.RingTheory.Valuation.Denominator
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.NontrivialComap
 import TauCeti.RingTheory.Valuation.Surjective
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -52,6 +53,8 @@ finite extension the converse holds.
   `Valuation.normalizedRealAddVal_algebraMap`, and
   `Valuation.ramificationIdx_eq_ideal_ramificationIdx`: generator scaling, additive scaling, and
   agreement with `Ideal.ramificationIdx`.
+* `Valuation.ord_algebraMap_of_surjective`: for surjective `ℤᵐ⁰`-valued valuations, the order for
+  `w` is `w.ramificationIdx K` times the order for `v` on `K`.
 * `Valuation.normalization_comap_discreteNormalization` and `Valuation.ramificationIdx_eq_ordIndex`:
   compatibility with `ordIndex` and `normalization` on a division ring over a field.
 * `Valuation.realAddValOver_algebraMap`, `Valuation.exists_realAddValOver_eq_ratCast_iff_of_pos`,
@@ -184,6 +187,17 @@ theorem ord_discreteNormalization_algebraMap (x : K) :
       w.ramificationIdx K * ord v.discreteNormalization x := by
   rw [ord_def, discreteNormalization_algebraMap v w x, WithZero.log_pow, nsmul_eq_mul, ord_def,
     mul_neg]
+
+omit hv hw in
+/-- For surjective `ℤᵐ⁰`-valued valuations `v` of `K` and `w` of `L` with `v.HasExtension w`, the
+order for `w` of an element of `K` is `w.ramificationIdx K` times its order for `v`. -/
+theorem ord_algebraMap_of_surjective (v : Valuation K ℤᵐ⁰) (w : Valuation L ℤᵐ⁰)
+    [v.HasExtension w] (hv : Function.Surjective v) (hw : Function.Surjective w) (x : K) :
+    w.ord (algebraMap K L x) = w.ramificationIdx K * v.ord x := by
+  have := IsRankOneDiscrete.of_surjective hv
+  have := IsRankOneDiscrete.of_surjective hw
+  simpa [discreteNormalization_eq_self_of_surjective hv,
+    discreteNormalization_eq_self_of_surjective hw] using ord_discreteNormalization_algebraMap v w x
 
 /-- **Ramification scaling of `intAddVal`.** Restricting `w.intAddVal` along `algebraMap K L`
 multiplies `v.intAddVal` by `w.ramificationIdx K`. -/
