@@ -26,8 +26,9 @@ Let `M` and `N` be `C^k` manifolds modelled on the half-space `𝓡∂ (n + 1)`,
 `B ⊆ ∂N` be clopen, that is, unions of boundary components, and let `e : A ≃ B` be a `C^k`
 diffeomorphism. This file gives the glued space `M ∪_e N` of
 `TauCeti.Geometry.Manifold.Boundary.ComponentPushout` the structure of a `C^k` manifold with
-boundary, in which `M` and `N` are smoothly embedded and whose boundary is the disjoint union
-`(∂M ∖ A) ⊔ (∂N ∖ B)` of the unglued parts.
+boundary, whose boundary is the disjoint union `(∂M ∖ A) ⊔ (∂N ∖ B)` of the unglued parts. For
+`1 ≤ k` the inclusions of `M` and `N` are `C^k` closed embeddings with invertible differentials, and
+they are smooth embeddings when the dimension is at least two.
 
 The construction is reduced to gluing along the whole boundary. The manifold
 `TauCeti.retainBoundary A`, obtained from `M` by deleting the boundary points outside `A`, has
@@ -58,11 +59,11 @@ compact smooth `M` by `TauCeti.nonempty_smoothCollar`.
 * `TauCeti.ComponentPushout.contMDiff_iff`: a map out of `M ∪_e N` is `C^k` exactly when its
   restrictions to `M ∖ A`, to `N ∖ B` and to the bicollar are.
 * `TauCeti.ComponentPushout.isSmoothEmbedding_inl`,
-  `TauCeti.ComponentPushout.isSmoothEmbedding_inr`: `M` and `N` are smoothly embedded, in dimension
-  at least two.
+  `TauCeti.ComponentPushout.isSmoothEmbedding_inr`: `M` and `N` are smoothly embedded, for
+  `1 ≤ k` and in dimension at least two.
 * `TauCeti.ComponentPushout.isInvertible_mfderiv_inl`,
   `TauCeti.ComponentPushout.isInvertible_mfderiv_inr`: the differentials of the inclusions are
-  invertible, in every dimension.
+  invertible, for `1 ≤ k` and in every dimension.
 * `TauCeti.ComponentPushout.boundary_eq`: the boundary of `M ∪_e N` consists of the unglued parts.
 
 ## Implementation notes

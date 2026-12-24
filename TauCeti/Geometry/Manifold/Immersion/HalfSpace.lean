@@ -69,8 +69,7 @@ theorem isImmersionAt_isLocalDiffeomorphAt_comp_of_halfSpace (hm : m ≠ 0) {g :
   obtain ⟨Φ, hxΦ, -, hΦ⟩ := hj.exists_partialDiffeomorph_eqOn Filter.univ_mem
   have h := hg.isImmersionAtOfComplement_complement
   obtain ⟨σ, hσ, w, -, hσs, hσw, hσx⟩ :=
-    OpenPartialHomeomorph.exists_mem_maximalAtlas_translate_apply_ne_zero hm
-      h.domChart_mem_maximalAtlas x
+    h.domChart.exists_mem_maximalAtlas_translate_apply_ne_zero h.domChart_mem_maximalAtlas hm x
   -- Recentre the normal form of `g`, with values in the interior of the range of `J`.
   obtain ⟨ρ, hρ, L, O₁, hO₁, hxO₁, hO₁σ, hO₁g⟩ := h.exists_codChart_of_translate_domChart hσs
     (fun y _ ↦ hσw y) hσx isOpen_interior J.nonempty_interior

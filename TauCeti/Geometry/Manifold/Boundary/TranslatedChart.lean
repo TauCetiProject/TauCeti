@@ -38,9 +38,9 @@ variable {m : ℕ} {k : ℕ∞ω} {M : Type*} [TopologicalSpace M]
 /-- **Moving a chart away from the origin.** A chart `σ` of the maximal atlas of a manifold with
 boundary of dimension at least two can be translated by a vector `w` parallel to the boundary of the
 half-space, so that it does not send a given point `x` to `0`. -/
-theorem exists_mem_maximalAtlas_translate_apply_ne_zero (hm : m ≠ 0)
-    {σ : OpenPartialHomeomorph M (EuclideanHalfSpace (m + 1))}
-    (hσ : σ ∈ IsManifold.maximalAtlas (𝓡∂ (m + 1)) k M) (x : M) :
+theorem exists_mem_maximalAtlas_translate_apply_ne_zero
+    (σ : OpenPartialHomeomorph M (EuclideanHalfSpace (m + 1)))
+    (hσ : σ ∈ IsManifold.maximalAtlas (𝓡∂ (m + 1)) k M) (hm : m ≠ 0) (x : M) :
     ∃ σ' ∈ IsManifold.maximalAtlas (𝓡∂ (m + 1)) k M, ∃ w : EuclideanSpace ℝ (Fin (m + 1)),
       w 0 = 0 ∧ σ'.source = σ.source ∧
         (∀ y, (𝓡∂ (m + 1)) (σ' y) = (𝓡∂ (m + 1)) (σ y) + w) ∧ (𝓡∂ (m + 1)) (σ' x) ≠ 0 := by

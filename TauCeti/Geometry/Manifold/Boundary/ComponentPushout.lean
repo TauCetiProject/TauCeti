@@ -223,7 +223,7 @@ variable {e} in
 @[ext]
 theorem hom_ext {F G : C(ComponentPushout e, T)} (hl : ∀ x, F (inl e x) = G (inl e x))
     (hr : ∀ y, F (inr e y) = G (inr e y)) : F = G :=
-  ContinuousMap.ext (ind e hl hr)
+  (isPushout e).continuousMap_ext hl hr
 
 variable (f : C(M, T)) (g : C(N, T))
   (h : ∀ a : A.toOpens, f ((a : (𝓡∂ (n + 1)).boundary M) : M) =
