@@ -81,6 +81,8 @@ multiplies a leading minor by the diagonal entries of `A` and `B` on that segmen
   at matrices with entries in a commutative `R`-algebra, with its one-sided forms
   `TauCeti.aeval_leadingMinorProd_mul_of_isLowerTriangular` and
   `TauCeti.aeval_leadingMinorProd_mul_of_isUpperTriangular`.
+* `TauCeti.aeval_leadingMinorProd_transpose`: `Δ_λ` takes the same value at a matrix and at its
+  transpose.
 * `TauCeti.isHomogeneous_leadingMinorProd`: `Δ_λ` is homogeneous of degree `∑ⱼ cⱼ`.
 * `TauCeti.monic_rename_toLex_leadingMinorProd` and
   `TauCeti.degree_rename_toLex_leadingMinorProd`: for the row-major lexicographic order, `Δ_λ` is
@@ -359,6 +361,17 @@ theorem aeval_leadingMinorProd_mul_of_isUpperTriangular {S : Type*} [CommRing S]
       (∏ j, U j j ^ leadingMinorWeight m j) *
         aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
   simpa using aeval_leadingMinorProd_mul_mul (R := R) blockTriangular_one hU Z m
+
+/-- **Products of leading principal minors at the transpose.** The value of `Δ_λ` at the
+transpose of a matrix with entries in a commutative `R`-algebra is its value at the matrix. -/
+theorem aeval_leadingMinorProd_transpose {S : Type*} [CommRing S] [Algebra R S]
+    (Z : Matrix ι ι S) (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ Zᵀ ij.1 ij.2) (leadingMinorProd R m) =
+      aeval (fun ij : ι × ι ↦ Z ij.1 ij.2) (leadingMinorProd R m) := by
+  -- A leading principal minor of the transpose is the determinant of the transpose of a leading
+  -- principal submatrix.
+  simp only [leadingMinorProd_def, map_prod, map_pow, aeval_mvPolynomialMinor,
+    ← transpose_submatrix, det_transpose]
 
 /-- **The highest weight vectors `Δ_λ`.** For `g₁` lower triangular and `g₂` upper triangular,
 `(g₁, g₂) • Δ_λ = ∏ⱼ ((g₁⁻¹) j j * g₂ j j) ^ cⱼ • Δ_λ`. -/
