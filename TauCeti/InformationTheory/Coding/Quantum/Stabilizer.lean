@@ -18,6 +18,8 @@ import Mathlib.GroupTheory.Exponent
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RepresentationTheory.Character
 import TauCeti.Data.ZMod.Two
+import TauCeti.RepresentationTheory.Character.OfGL
+import TauCeti.RepresentationTheory.OfGL.Invariants
 
 /-!
 # Stabilizer groups and their codes
@@ -46,7 +48,10 @@ the averaging map is computed from the trace orthogonality of the Pauli operator
 * `TauCeti.stabilizerCode_eq_invariants`: `stabilizerCode G` is the invariant subspace of
   `Representation.ofGL G.subtype`.
 * `TauCeti.isProj_averageMap_ofGL_subtype`: the averaging map of `Representation.ofGL G.subtype`
-  is a projection onto `stabilizerCode G`.
+  is a projection onto `stabilizerCode G`;
+  `TauCeti.IsStabilizerGroup.isHermitian_toMatrix'_averageMap` says that its matrix is Hermitian.
+* `TauCeti.stabilizerCode_antitone`, `TauCeti.stabilizerCode_bot`,
+  `TauCeti.stabilizerCode_closure`: the dependence of the code on the group.
 
 ## References
 
@@ -98,6 +103,13 @@ theorem IsStabilizerGroup.neg_one_notMem
     (-1 : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) ∉ G :=
   (isStabilizerGroup_iff.mp hG).2
 
+/-- The matrix of an element of a stabilizer group is not `-1`. -/
+private theorem IsStabilizerGroup.val_ne_neg_one
+    {G : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} (hG : IsStabilizerGroup G)
+    {g : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} (hg : g ∈ G) :
+    (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) ≠ -1 := fun h =>
+  hG.neg_one_notMem ((Units.ext (by simpa using h) : g = -1) ▸ hg)
+
 /-- The **stabilizer code** of `G`: the vectors fixed by every element of `G`. -/
 noncomputable def stabilizerCode (G : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) :
     Submodule ℂ ((ι → ZMod 2) → ℂ) :=
@@ -113,12 +125,41 @@ theorem mem_stabilizerCode_iff
   simp only [stabilizerCode, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.sub_apply,
     Matrix.mulVecLin_apply, LinearMap.id_apply, sub_eq_zero]
 
+/-- A larger group has a smaller stabilizer code. -/
+theorem stabilizerCode_antitone : Antitone (stabilizerCode (ι := ι)) := fun _ _ hGH _ hv =>
+  mem_stabilizerCode_iff.mpr fun g hg => mem_stabilizerCode_iff.mp hv g (hGH hg)
+
+/-- The stabilizer code of the trivial group is the whole state space. -/
+@[simp]
+theorem stabilizerCode_bot :
+    stabilizerCode (⊥ : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) = ⊤ := by
+  ext v
+  simp [Subgroup.mem_bot]
+
+/-- The stabilizer code of a generated subgroup consists of the vectors fixed by the generators. -/
+theorem stabilizerCode_closure (S : Set (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) :
+    stabilizerCode (Subgroup.closure S) =
+      ⨅ g ∈ S, LinearMap.ker
+        ((g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ).mulVecLin - LinearMap.id) := by
+  ext v
+  simp only [mem_stabilizerCode_iff, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.sub_apply,
+    Matrix.mulVecLin_apply, LinearMap.id_apply, sub_eq_zero]
+  refine ⟨fun h g hg => h g (Subgroup.subset_closure hg), fun h g hg => ?_⟩
+  induction hg using Subgroup.closure_induction with
+  | mem g hg => exact h g hg
+  | one => simp
+  | mul g g' _ _ hg hg' => rw [Units.val_mul, ← mulVec_mulVec, hg', hg]
+  | inv g _ hg =>
+    calc (↑g⁻¹ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ v
+        = (↑g⁻¹ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ
+          ((g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *ᵥ v) := by rw [hg]
+      _ = v := by rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
+
 /-- If `c ^ 4 = 1`, then `c ^ 2` times a sign is `1` unless it is `-1`. -/
 private lemma coeff_sq_mul_sign_eq_one {c : ℂ} (hc : c ^ 4 = 1) {n : ℕ}
     (hne : c * c * (-1 : ℂ) ^ n ≠ -1) : c * c * (-1 : ℂ) ^ n = 1 := by
   refine (sq_eq_one_iff.mp ?_).resolve_right hne
-  rw [mul_pow, ← pow_mul, mul_comm n, pow_mul, neg_one_sq, one_pow, mul_one, ← hc]
-  ring
+  rcases neg_one_pow_eq_or ℂ n with h | h <;> rw [h] <;> linear_combination hc
 
 /-- Every element of a stabilizer group satisfies `g * g = 1`. -/
 theorem IsStabilizerGroup.mul_self_eq_one
@@ -127,17 +168,9 @@ theorem IsStabilizerGroup.mul_self_eq_one
   obtain ⟨c, hc4, a, b, hrep⟩ := hG.exists_eq_smul_pauliOp hg
   have hne : c * c * (-1 : ℂ) ^ (a ⬝ᵥ b).val ≠ -1 := by
     intro hd
-    have hmat : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *
-        (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = -1 := by
-      rw [hrep, smul_mul_smul_comm, pauliOp_mul_self, smul_smul, hd]
-      simp
-    have hu : g * g = -1 := by
-      apply Units.ext
-      simpa [Units.val_mul] using hmat
-    have hmem : (-1 : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) ∈ G := by
-      rw [← hu]
-      exact G.mul_mem hg hg
-    exact hG.neg_one_notMem hmem
+    refine hG.val_ne_neg_one (G.mul_mem hg hg) ?_
+    rw [Units.val_mul, hrep, smul_mul_smul_comm, pauliOp_mul_self, smul_smul, hd]
+    simp
   have hmat : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) *
       (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) = 1 := by
     rw [hrep, smul_mul_smul_comm, pauliOp_mul_self, smul_smul,
@@ -181,15 +214,7 @@ theorem IsStabilizerGroup.eq_one_of_eq_smul_one
   · apply Units.ext
     rw [h, hc, one_smul]
     simp
-  · exfalso
-    have hneg : g = -1 := by
-      apply Units.ext
-      rw [h, hc]
-      simp
-    have hmem : (-1 : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) ∈ G := by
-      rw [← hneg]
-      exact hg
-    exact hG.neg_one_notMem hmem
+  · exact absurd (by rw [h, hc]; simp) (hG.val_ne_neg_one hg)
 
 /-- A stabilizer group is finite: its elements are determined by a fourth root of unity and a
 Pauli label. -/
@@ -209,7 +234,8 @@ matrix-vector multiplication. -/
 theorem stabilizerCode_eq_invariants (G : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ) :
     stabilizerCode G = (Representation.ofGL G.subtype).invariants := by
   ext v
-  simp [Representation.mem_invariants]
+  rw [mem_stabilizerCode_iff, Representation.mem_invariants_ofGL, Subtype.forall]
+  rfl
 
 /-- The averaging map of the action of `G` on the state space is a projection onto the stabilizer
 code. -/
@@ -219,6 +245,37 @@ theorem isProj_averageMap_ofGL_subtype
     LinearMap.IsProj (stabilizerCode G) (Representation.ofGL G.subtype).averageMap := by
   rw [stabilizerCode_eq_invariants]
   exact (Representation.ofGL G.subtype).isProj_averageMap
+
+/-- The elements of a stabilizer group are Hermitian. -/
+theorem IsStabilizerGroup.isHermitian
+    {G : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} (hG : IsStabilizerGroup G)
+    {g : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} (hg : g ∈ G) :
+    (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ).IsHermitian := by
+  obtain ⟨c, hc, a, b, h⟩ := hG.exists_eq_smul_pauliOp hg
+  have hu : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ᴴ * g = 1 := by
+    rw [h, conjTranspose_smul, smul_mul_smul_comm, conjTranspose_pauliOp_mul_self, Complex.star_def,
+      Complex.conj_mul', Complex.norm_eq_one_of_pow_eq_one hc (by norm_num)]
+    simp
+  have hsq : (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) * g = 1 := by
+    simpa using congrArg Units.val (hG.mul_self_eq_one hg)
+  calc (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ᴴ
+      = (g : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ᴴ * (g * g) := by rw [hsq, mul_one]
+    _ = g := by rw [← mul_assoc, hu, one_mul]
+
+/-- The averaging map of a stabilizer group is self-adjoint, that is, its matrix is Hermitian. With
+`TauCeti.isProj_averageMap_ofGL_subtype` it is the orthogonal projection onto the stabilizer
+code. -/
+theorem IsStabilizerGroup.isHermitian_toMatrix'_averageMap
+    {G : Subgroup (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ} (hG : IsStabilizerGroup G)
+    [Fintype G] [Invertible (Fintype.card G : ℂ)] :
+    (LinearMap.toMatrix' (Representation.ofGL G.subtype).averageMap).IsHermitian := by
+  have h : LinearMap.toMatrix' (Representation.ofGL G.subtype).averageMap =
+      (Fintype.card G : ℂ)⁻¹ • ∑ g : G, (g : (Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)ˣ).val := by
+    simp [GroupAlgebra.average, map_sum, Representation.ofGL_apply]
+  rw [h, IsHermitian, conjTranspose_smul, conjTranspose_sum]
+  congr 1
+  · simp
+  · exact Finset.sum_congr rfl fun g _ => hG.isHermitian g.property
 
 /-- A nonidentity element of a stabilizer group has trace zero. -/
 theorem IsStabilizerGroup.trace_eq_zero
@@ -247,8 +304,7 @@ theorem finrank_stabilizerCode_mul_natCard
     rw [Finset.sum_eq_single (1 : G)]
     · simp [Representation.char_one]
     · intro g _ hne
-      rw [Representation.character, Representation.ofGL_apply, Matrix.toLin'_apply',
-        Matrix.trace_mulVecLin_eq]
+      rw [Representation.character_ofGL_apply]
       exact hG.trace_eq_zero g.property (by simpa using hne)
     · simp
   have htrace : (Nat.card G : ℂ)⁻¹ * ∑ g : G, ρ.character g =
@@ -256,10 +312,8 @@ theorem finrank_stabilizerCode_mul_natCard
     rw [stabilizerCode_eq_invariants]
     exact ρ.card_inv_mul_sum_char_eq_finrank
   rw [hsum] at htrace
-  have hmul : (finrank ℂ (stabilizerCode G) : ℂ) * (Nat.card G : ℂ) =
-      ((2 ^ Fintype.card ι : ℕ) : ℂ) := by
-    rw [← htrace, mul_comm ((Nat.card G : ℂ)⁻¹ * _) (Nat.card G : ℂ), ← mul_assoc,
-      mul_inv_cancel₀ hcard_ne, one_mul]
-  exact_mod_cast hmul
+  have hmul := (inv_mul_eq_iff_eq_mul₀ hcard_ne).mp htrace
+  rw [mul_comm]
+  exact_mod_cast hmul.symm
 
 end TauCeti
