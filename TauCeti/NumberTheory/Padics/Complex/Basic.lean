@@ -119,10 +119,8 @@ variable {p} in
 /-- In `𝓞_ℂ_[p]`, `x` divides `y` exactly when `‖y‖ ≤ ‖x‖`. -/
 theorem _root_.PadicComplexInt.dvd_iff_norm_coe_le {x y : 𝓞_ℂ_[p]} :
     x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ := by
-  rw [(PadicComplexInt.integers_normedFieldValuation p).dvd_iff_le,
-    ValuationSubring.algebraMap_apply, ValuationSubring.algebraMap_apply,
-    NormedField.valuation_apply, NormedField.valuation_apply, ← NNReal.coe_le_coe, coe_nnNorm,
-    coe_nnNorm]
+  rw [(PadicComplexInt.integers_normedFieldValuation p).dvd_iff_le, ← NNReal.coe_le_coe]
+  simp only [ValuationSubring.algebraMap_apply, NormedField.valuation_apply, coe_nnNorm]
 
 section NormValuation
 

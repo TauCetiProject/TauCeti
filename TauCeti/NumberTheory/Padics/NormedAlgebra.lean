@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Degree
+public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 
 /-!
@@ -24,7 +27,9 @@ In any normed field extension of `ℚ_[p]`, an element `π` with `‖π‖ ^ e =
 uniformizer: the nonzero terms `aᵢ πⁱ`, `i < e`, have pairwise distinct norms. More generally, in
 any normed field with `‖π‖ ^ (d * e) = c⁻¹` for some `c > 1`, the terms `bᵢ πⁱ`, `i < e`, have
 pairwise distinct norms when every `‖bᵢ‖ ^ d` lies in `c ^ ℤ`; this applies to coefficients in a
-subfield of degree `d` over `ℚ_[p]`, a relative expansion.
+subfield of degree `d` over `ℚ_[p]`, a relative expansion. In an ultrametric normed field, it
+follows that each term of a polynomial `D` with `deg D < e` at such a point is bounded by the
+value of `D`.
 
 ## Main results
 
@@ -36,6 +41,9 @@ subfield of degree `d` over `ℚ_[p]`, a relative expansion.
   `‖bᵢ‖ ^ d` lies in `c ^ ℤ`, the terms `bᵢ πⁱ` (`i < e`) have pairwise distinct norms.
 * `TauCeti.pairwise_norm_smul_pow_ne`: if `‖π‖ ^ e = p⁻¹`, the nonzero terms `aᵢ πⁱ`
   (`aᵢ ∈ ℚ_[p]`, `i < e`) have pairwise distinct norms.
+* `TauCeti.norm_coeff_mul_pow_le_norm_eval`: in an ultrametric normed field, if `‖x‖ ^ e = q < 1`
+  and the nonzero coefficients of `D`, `deg D < e`, have norms in `q ^ ℕ`, then
+  `‖D_i x ^ i‖ ≤ ‖D (x)‖` for every `i`.
 
 ## Provenance
 
@@ -122,5 +130,34 @@ theorem pairwise_norm_smul_pow_ne {p : ℕ} [Fact p.Prime] {K : Type*} [NormedFi
   refine pairwise_norm_mul_pow_ne (c := p) (d := 1) (by exact_mod_cast (Fact.out : p.Prime).one_lt)
     (by rwa [one_mul]) fun i hi ↦ ⟨(hs i hi).1, -(a i).valuation, ?_⟩
   rw [pow_one, norm_algebraMap', Padic.norm_eq_zpow_neg_valuation (hs i hi).2]
+
+open Polynomial in
+/-- **The terms of a polynomial at a point of small norm.** In an ultrametric normed field, let
+`‖x‖ ^ e = q` with `0 < q < 1`, and let every coefficient of `D` be `0` or have norm a power of
+`q`. If `deg D < e`, then the nonzero terms `D_i x ^ i` have pairwise distinct norms
+(`TauCeti.pairwise_norm_mul_pow_ne`), so `‖D (x)‖` is at least the norm of each term. -/
+theorem norm_coeff_mul_pow_le_norm_eval {K : Type*} [NormedField K] [IsUltrametricDist K]
+    {e : ℕ} {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) {x : K} (hx : ‖x‖ ^ e = q) {D : K[X]}
+    (hD : D.natDegree < e) (hc : ∀ i, D.coeff i = 0 ∨ ∃ m : ℕ, ‖D.coeff i‖ = q ^ m) (i : ℕ) :
+    ‖D.coeff i‖ * ‖x‖ ^ i ≤ ‖D.eval x‖ := by
+  classical
+  rw [← norm_pow, ← norm_mul]
+  by_cases hti : D.coeff i * x ^ i = 0
+  · rw [hti, norm_zero]
+    exact norm_nonneg _
+  let s := (Finset.range e).filter fun l ↦ D.coeff l * x ^ l ≠ 0
+  have hs (l : ℕ) (hl : l ∈ s) : l < e ∧ ∃ k : ℤ, ‖D.coeff l‖ ^ 1 = q⁻¹ ^ k := by
+    rw [Finset.mem_filter, Finset.mem_range] at hl
+    obtain h | ⟨m, hm⟩ := hc l
+    · exact absurd (by rw [h, zero_mul]) hl.2
+    exact ⟨hl.1, -m, by rw [pow_one, hm, inv_zpow', neg_neg, zpow_natCast]⟩
+  have hne := pairwise_norm_mul_pow_ne ((one_lt_inv₀ hq0).mpr hq1) (d := 1) (π := x)
+    (by rw [one_mul, hx, inv_inv]) hs
+  have his : i ∈ s := Finset.mem_filter.mpr ⟨Finset.mem_range.mpr
+    ((le_natDegree_of_ne_zero (left_ne_zero_of_mul hti)).trans_lt hD), hti⟩
+  have hsum : D.eval x = ∑ l ∈ s, D.coeff l * x ^ l := by
+    rw [eval_eq_sum_range' hD, Finset.sum_filter_ne_zero]
+  rw [hsum, IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, his⟩ hne]
+  exact Finset.le_sup' (fun l ↦ ‖D.coeff l * x ^ l‖) his
 
 end TauCeti
