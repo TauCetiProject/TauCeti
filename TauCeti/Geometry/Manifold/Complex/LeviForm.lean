@@ -585,13 +585,10 @@ theorem IsManifoldStrictlyPlurisubharmonicAt.eventually_atTop_add_smul
     rfl
   have hpos (v : E) (hv : v ≠ 0) : 0 < B p v v := by
     simpa only [hB] using isManifoldStrictlyPlurisubharmonicAt_iff.mp h v hv
-  have hnonneg (v : E) : 0 ≤ B p v v := by
-    by_cases hv : v = 0
-    · simp [hv]
-    · exact (hpos v hv).le
   have hlarge := (isCompact_singleton (x := ())).eventually_exists_pos_forall_mul_norm_sq_le_mul_add
     (a := fun _ ↦ B p) (b := fun _ ↦ B r) continuousOn_const continuousOn_const
-    (fun _ _ ↦ hnonneg) (fun _ _ v hv hz ↦ ((hpos v hv).ne' hz).elim)
+    (fun _ _ ↦ ContinuousLinearMap.apply_self_nonneg_of_pos hpos)
+    (fun _ _ v hv hz ↦ ((hpos v hv).ne' hz).elim)
   filter_upwards [hlarge] with c hc
   obtain ⟨δ, hδ, hbound⟩ := hc
   rw [isManifoldStrictlyPlurisubharmonicAt_iff]

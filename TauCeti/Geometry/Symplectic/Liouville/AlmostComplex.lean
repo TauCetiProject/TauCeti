@@ -178,10 +178,6 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 private theorem contactBilin_self_pos
     (g₀ : ContMDiffRiemannianMetric I (⊤ : ℕ∞) E (fun x : M ↦ TangentSpace I x)) {x : M}
     {u : TangentSpace I x} (hu : u ≠ 0) : 0 < contactBilin ω α W Z R R' g₀ x u u := by
-  have hg (v : TangentSpace I x) : 0 ≤ g₀.inner x v v := by
-    rcases eq_or_ne v 0 with rfl | hv
-    · simp
-    · exact (g₀.pos x v hv).le
   rw [contactBilin_apply]
   set w := contactWeight Z W R R' x
   by_cases hd : w * mvfderiv I (liouvilleRadialCoordinate Z W) x u = 0 ∧ w * α.val x ![u] = 0
@@ -191,7 +187,8 @@ private theorem contactBilin_self_pos
       simp
     rw [hP, hd.1, hd.2]
     linarith [g₀.pos x u hu]
-  · have := hg (contactProjection ω α W Z R R' x u)
+  · have := ContinuousLinearMap.apply_self_nonneg_of_pos (g₀.pos x)
+      (contactProjection ω α W Z R R' x u)
     rcases not_and_or.1 hd with hd | hd
     · nlinarith [mul_self_pos.2 hd, mul_self_nonneg (w * α.val x ![u])]
     · nlinarith [mul_self_pos.2 hd,

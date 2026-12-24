@@ -499,17 +499,14 @@ von Neumann bounded unit set are closed under convex combinations. -/
 theorem convex_setOfPred_symm_pos_isVonNBounded :
     Convex ℝ {g : V →L[ℝ] V →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧ (∀ v, v ≠ 0 → 0 < g v v) ∧
       IsVonNBounded ℝ {v | g v v < 1}} := by
-  -- A positive definite form is nonnegative on the diagonal.
-  have nonneg {g : V →L[ℝ] V →L[ℝ] ℝ} (hg : ∀ v, v ≠ 0 → 0 < g v v) (v : V) : 0 ≤ g v v := by
-    rcases eq_or_ne v 0 with rfl | hv
-    · simp
-    · exact (hg v hv).le
   rw [convex_iff_forall_pos]
   rintro g ⟨hgs, hgp, hgb⟩ g' ⟨hgs', hgp', -⟩ a b ha hb hab
   have hab' (v : V) : (a • g + b • g') v v = a * g v v + b * g' v v := by simp
   obtain ⟨hs, hp⟩ := convex_setOfPred_symm_pos ⟨hgs, hgp⟩ ⟨hgs', hgp'⟩ ha.le hb.le hab
   exact ⟨hs, hp, isVonNBounded_setOfPred_lt_one_of_le ha (fun v ↦ by
-    rw [hab']; exact le_add_of_nonneg_right (mul_nonneg hb.le (nonneg hgp' v))) hgb⟩
+    rw [hab']
+    exact le_add_of_nonneg_right
+      (mul_nonneg hb.le (ContinuousLinearMap.apply_self_nonneg_of_pos hgp' v))) hgb⟩
 
 omit [ContinuousConstSMul ℝ V] in
 /-- A continuous bilinear form that reads as a form `q` pulled back along a continuous linear

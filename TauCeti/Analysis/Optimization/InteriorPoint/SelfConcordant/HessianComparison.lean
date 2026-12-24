@@ -35,9 +35,9 @@ The Hessian may be degenerate, and `f` need not tend to infinity at the frontier
 * `TauCeti.SelfConcordantOn.hessian_comparison`: the comparison of the Hessians.
 * `TauCeti.SelfConcordantOn.mul_localNorm_le_localNorm_add`,
   `TauCeti.SelfConcordantOn.mul_localNorm_add_le_localNorm`: the same comparison for local norms,
-  `(1 - r) |g|ₓ ≤ |g|_{x + h}` and `(1 - r) |g|_{x + h} ≤ |g|ₓ`.
-* `TauCeti.SelfConcordantOn.fderiv_fderiv_add_self_pos`: positive definiteness of the Hessian
-  survives such a step.
+  `(1 - r) |g|ₓ ≤ |g|_{x + h}` and `(1 - r) |g|_{x + h} ≤ |g|ₓ`, for every `r`.
+* `TauCeti.SelfConcordantOn.fderiv_fderiv_add_self_pos`: a direction of positive curvature
+  `D²f(x)[v, v] > 0` stays one after a step with `r < 1`.
 
 ## References
 
@@ -150,32 +150,39 @@ theorem hessian_comparison (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x +
     rwa [le_div_iff₀' (pow_pos (sub_pos.2 hr) 2)]
 
 /-- **Local norms after a step, from below.** If `f` is self-concordant on `U`, `x, x + h ∈ U` and
-`r = |h|ₓ < 1`, then `(1 - r) |g|ₓ ≤ |g|_{x + h}` for every direction `g`. This is the square root
-of the lower half of `TauCeti.SelfConcordantOn.hessian_comparison`. -/
+`r = |h|ₓ`, then `(1 - r) |g|ₓ ≤ |g|_{x + h}` for every direction `g`. For `r < 1` this is the
+square root of the lower half of `TauCeti.SelfConcordantOn.hessian_comparison`; for `1 ≤ r` the
+left side is nonpositive. -/
 theorem mul_localNorm_le_localNorm_add (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
-    (hr : localNorm f x h < 1) (g : E) :
-    (1 - localNorm f x h) * localNorm f x g ≤ localNorm f (x + h) g := by
+    (g : E) : (1 - localNorm f x h) * localNorm f x g ≤ localNorm f (x + h) g := by
+  rcases le_or_gt 1 (localNorm f x h) with hr | hr
+  · exact (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hr) (localNorm_nonneg f x g)).trans
+      (localNorm_nonneg f (x + h) g)
   rw [localNorm_def f x g, localNorm_def f (x + h) g, ← Real.sqrt_sq (sub_pos.2 hr).le,
     ← Real.sqrt_mul (sq_nonneg _)]
   exact Real.sqrt_le_sqrt (hf.hessian_comparison hx hxh hr g).1
 
 /-- **Local norms after a step, from above.** If `f` is self-concordant on `U`, `x, x + h ∈ U` and
-`r = |h|ₓ < 1`, then `(1 - r) |g|_{x + h} ≤ |g|ₓ` for every direction `g`. This is the square root
-of the upper half of `TauCeti.SelfConcordantOn.hessian_comparison`. -/
+`r = |h|ₓ`, then `(1 - r) |g|_{x + h} ≤ |g|ₓ` for every direction `g`. For `r < 1` this is the
+square root of the upper half of `TauCeti.SelfConcordantOn.hessian_comparison`; for `1 ≤ r` the
+left side is nonpositive. -/
 theorem mul_localNorm_add_le_localNorm (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
-    (hr : localNorm f x h < 1) (g : E) :
-    (1 - localNorm f x h) * localNorm f (x + h) g ≤ localNorm f x g := by
+    (g : E) : (1 - localNorm f x h) * localNorm f (x + h) g ≤ localNorm f x g := by
+  rcases le_or_gt 1 (localNorm f x h) with hr | hr
+  · exact (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hr) (localNorm_nonneg f (x + h) g)).trans
+      (localNorm_nonneg f x g)
   rw [localNorm_def f x g, localNorm_def f (x + h) g, ← Real.sqrt_sq (sub_pos.2 hr).le,
     ← Real.sqrt_mul (sq_nonneg _)]
   exact Real.sqrt_le_sqrt
     ((le_div_iff₀' (pow_pos (sub_pos.2 hr) 2)).1 (hf.hessian_comparison hx hxh hr g).2)
 
-/-- Positive definiteness of the Hessian of a self-concordant function survives a step `h` with
-`x + h ∈ U` and `|h|ₓ < 1`. This follows from the lower half of
-`TauCeti.SelfConcordantOn.hessian_comparison`. -/
+/-- If the Hessian of a self-concordant function at `x` is positive in a direction `v`, that is,
+`0 < D²f(x)[v, v]`, then so is the Hessian at `x + h`, for a step `h` with `x + h ∈ U` and
+`|h|ₓ < 1`. In particular, positive definiteness survives such a step. This follows from the lower
+half of `TauCeti.SelfConcordantOn.hessian_comparison`. -/
 theorem fderiv_fderiv_add_self_pos (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh : x + h ∈ U)
-    (hr : localNorm f x h < 1) (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) {v : E}
-    (hv : v ≠ 0) : 0 < fderiv ℝ (fderiv ℝ f) (x + h) v v :=
-  (mul_pos (pow_pos (sub_pos.2 hr) 2) (hpd v hv)).trans_le (hf.hessian_comparison hx hxh hr v).1
+    (hr : localNorm f x h < 1) {v : E} (hv : 0 < fderiv ℝ (fderiv ℝ f) x v v) :
+    0 < fderiv ℝ (fderiv ℝ f) (x + h) v v :=
+  (mul_pos (pow_pos (sub_pos.2 hr) 2) hv).trans_le (hf.hessian_comparison hx hxh hr v).1
 
 end TauCeti.SelfConcordantOn

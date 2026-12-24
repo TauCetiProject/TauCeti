@@ -53,7 +53,7 @@ objective are followed along Newton and path-following steps.
   points.
 * `TauCeti.SelfConcordantOn.dualLocalNorm_add_le_div`,
   `TauCeti.SelfConcordantOn.mul_dualLocalNorm_le_dualLocalNorm_add`: the dual local norm of a
-  self-concordant function after a step of local length below `1`.
+  self-concordant function after a step `h`, the upper bound for `|h|ₓ < 1`.
 * `TauCeti.newtonDecrement_eq_localNorm_newtonMap_sub`,
   `TauCeti.fderiv_apply_newtonMap_sub`, `TauCeti.newtonDecrement_eq_zero_iff`,
   `TauCeti.abs_fderiv_apply_le_newtonDecrement_mul_localNorm`,
@@ -321,18 +321,21 @@ theorem dualLocalNorm_add_le_div (hf : SelfConcordantOn f U) (hx : x ∈ U) (hxh
     dualLocalNorm f (x + h) s ≤ dualLocalNorm f x s / (1 - localNorm f x h) := by
   rw [le_div_iff₀' (sub_pos.2 hr)]
   exact mul_dualLocalNorm_le_of_mul_localNorm_le hpd (hf.isSymmSndFDerivAt hx)
-    (hf.mul_localNorm_le_localNorm_add hx hxh hr) s
+    (hf.mul_localNorm_le_localNorm_add hx hxh) s
 
 /-- **The dual local norm after a step, from below.** If `f` is self-concordant on `U` with
-positive definite Hessian at `x ∈ U`, `x + h ∈ U` and `r = |h|ₓ < 1`, then
-`(1 - r) ‖s‖⋆ₓ ≤ ‖s‖⋆_{x + h}` for every functional `s`. -/
+positive definite Hessian at `x ∈ U`, `x + h ∈ U` and `r = |h|ₓ`, then
+`(1 - r) ‖s‖⋆ₓ ≤ ‖s‖⋆_{x + h}` for every functional `s`. For `1 ≤ r` the left side is
+nonpositive. -/
 theorem mul_dualLocalNorm_le_dualLocalNorm_add (hf : SelfConcordantOn f U) (hx : x ∈ U)
-    (hxh : x + h ∈ U) (hr : localNorm f x h < 1)
-    (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) (s : E →L[ℝ] ℝ) :
-    (1 - localNorm f x h) * dualLocalNorm f x s ≤ dualLocalNorm f (x + h) s :=
-  mul_dualLocalNorm_le_of_mul_localNorm_le
-    (fun _ hv ↦ hf.fderiv_fderiv_add_self_pos hx hxh hr hpd hv) (hf.isSymmSndFDerivAt hxh)
-    (hf.mul_localNorm_add_le_localNorm hx hxh hr) s
+    (hxh : x + h ∈ U) (hpd : ∀ v, v ≠ 0 → 0 < fderiv ℝ (fderiv ℝ f) x v v) (s : E →L[ℝ] ℝ) :
+    (1 - localNorm f x h) * dualLocalNorm f x s ≤ dualLocalNorm f (x + h) s := by
+  rcases le_or_gt 1 (localNorm f x h) with hr | hr
+  · exact (mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 hr) (dualLocalNorm_nonneg f x s)).trans
+      (dualLocalNorm_nonneg f (x + h) s)
+  exact mul_dualLocalNorm_le_of_mul_localNorm_le
+    (fun v hv ↦ hf.fderiv_fderiv_add_self_pos hx hxh hr (hpd v hv)) (hf.isSymmSndFDerivAt hxh)
+    (hf.mul_localNorm_add_le_localNorm hx hxh) s
 
 end SelfConcordantOn
 
