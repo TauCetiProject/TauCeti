@@ -49,24 +49,19 @@ theorem lpSobolevGraph_embed₀ (r : ℕ) (f : Lp F p (μ.restrict Ω)) :
   (rfl)
 
 /-- The second embedding is the value map of the Sobolev graph. -/
+@[simp]
 theorem lpSobolevGraph_embed₁ (u : (sobolevGraph μ Ω p F r).Carrier) :
     (lpSobolevGraph F μ Ω p r).embed₁ u = (sobolevGraph μ Ω p F r).value u :=
   (rfl)
 
-/-- The Sobolev graph embeds contractively into `Lᵖ`. -/
-theorem norm_lpSobolevGraph_embed₁_le (u : (sobolevGraph μ Ω p F r).Carrier) :
-    ‖(lpSobolevGraph F μ Ω p r).embed₁ u‖ ≤ ‖u‖ := by
-  rw [lpSobolevGraph_embed₁, ← sobolevGraphIteratedLineDerivL_zero (Nat.zero_le r) (fun _ ↦ 0) u]
-  simpa using norm_sobolevGraphIteratedLineDerivL_apply_le (Nat.zero_le r) (fun _ ↦ 0) u
-
 /-- A Sobolev element and its `Lᵖ` value have the same image in the sum space. -/
-theorem fstToSum_embed₁_lpSobolevGraph (u : (sobolevGraph μ Ω p F r).Carrier) :
-    (lpSobolevGraph F μ Ω p r).fstToSum ((lpSobolevGraph F μ Ω p r).embed₁ u) =
+theorem fstToSum_value_lpSobolevGraph (u : (sobolevGraph μ Ω p F r).Carrier) :
+    (lpSobolevGraph F μ Ω p r).fstToSum ((sobolevGraph μ Ω p F r).value u) =
       (lpSobolevGraph F μ Ω p r).sndToSum u :=
-  fstToSum_eq_sndToSum (ι := (lpSobolevGraph F μ Ω p r).embed₁)
-    (fun _ ↦ lpSobolevGraph_embed₀ r _) u
+  fstToSum_eq_sndToSum (ι := (sobolevGraph μ Ω p F r).value) (by simp) u
 
 /-- Every element of `Lᵖ + W^{r,p}` comes from its image in `Lᵖ`. -/
+@[simp]
 theorem fstToSum_sumSpaceEmbed_lpSobolevGraph (v : (lpSobolevGraph F μ Ω p r).SumSpace) :
     (lpSobolevGraph F μ Ω p r).fstToSum ((lpSobolevGraph F μ Ω p r).sumSpaceEmbed v) = v :=
   (lpSobolevGraph F μ Ω p r).sumSpace_ext (sumSpaceEmbed_fstToSum _ _)
@@ -75,16 +70,15 @@ theorem fstToSum_sumSpaceEmbed_lpSobolevGraph (v : (lpSobolevGraph F μ Ω p r).
 @[simp]
 theorem norm_lpSobolevGraph_fstToSum (r : ℕ) (f : Lp F p (μ.restrict Ω)) :
     ‖(lpSobolevGraph F μ Ω p r).fstToSum f‖ = ‖f‖ :=
-  norm_fstToSum_of_norm_le (ι := (lpSobolevGraph F μ Ω p r).embed₁)
-    (fun _ ↦ lpSobolevGraph_embed₀ r _) norm_lpSobolevGraph_embed₁_le f
+  norm_fstToSum_of_norm_le (ι := (sobolevGraph μ Ω p F r).value) (by simp)
+    norm_sobolevGraph_value_apply_le f
 
 /-- The `K`-functional of `(Lᵖ, W^{r,p})` is the infimum of the approximation error plus the
 weighted graph norm of the approximant. -/
 theorem kFunctional_lpSobolevGraph_fstToSum (r : ℕ) {s : ℝ} (hs : 0 ≤ s)
     (f : Lp F p (μ.restrict Ω)) :
     (lpSobolevGraph F μ Ω p r).kFunctional s ((lpSobolevGraph F μ Ω p r).fstToSum f) =
-      ⨅ u : (sobolevGraph μ Ω p F r).Carrier, ‖f - (lpSobolevGraph F μ Ω p r).embed₁ u‖ + s * ‖u‖ :=
-  kFunctional_fstToSum_eq_iInf (ι := (lpSobolevGraph F μ Ω p r).embed₁)
-    (fun _ ↦ lpSobolevGraph_embed₀ r _) hs f
+      ⨅ u : (sobolevGraph μ Ω p F r).Carrier, ‖f - (sobolevGraph μ Ω p F r).value u‖ + s * ‖u‖ :=
+  kFunctional_fstToSum_eq_iInf (ι := (sobolevGraph μ Ω p F r).value) (by simp) hs f
 
 end TauCeti.CompatibleCouple

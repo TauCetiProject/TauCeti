@@ -57,7 +57,7 @@ theorem modulusOfSmoothness_le_kFunctional_lpSobolevGraph (r : ℕ) (ht : 0 ≤ 
   · have hf : ⇑(castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f) = f :=
       funext (coeFn_castLpₗᵢ _ f)
     rw [Lp.eNorm_def, eLpNorm_congr_ae (Lp.coeFn_sub _ _), eLpNorm_restrict_coe_opens_top,
-      hf, lpSobolevGraph_embed₁]
+      hf]
   · exact mul_le_mul_right (eNorm_le_iff_norm_le.mpr (norm_sobolevGraph_highest_apply_le u)) _
 
 /-- **Inhomogeneous lower bound for the Sobolev `K`-functional.** For `t ≥ 0` the same
@@ -76,5 +76,16 @@ theorem modulusOfSmoothness_add_mul_eNorm_le_kFunctional_lpSobolevGraph (r : ℕ
   simpa only [ENNReal.ofReal_mul (le_min zero_le_one (pow_nonneg ht r)),
     ENNReal.ofReal_mono.map_min, ENNReal.ofReal_one, ENNReal.ofReal_pow ht, ofReal_norm] using
     ENNReal.ofReal_le_ofReal h
+
+/-- **Johnen–Scherer lower bound on the whole space.** For `0 ≤ t ≤ 1`, the Sobolev
+`K`-functional controls `ωᵣ(f, t)ₚ + t^r ‖f‖ₚ`. -/
+theorem modulusOfSmoothness_add_mul_eNorm_le_kFunctional_lpSobolevGraph_of_le_one (r : ℕ)
+    (ht : 0 ≤ t) (ht₁ : t ≤ 1) (f : Lp F p μ) :
+    μ.modulusOfSmoothness p r f t + ENNReal.ofReal t ^ r * ‖f‖ₑ ≤
+      (2 ^ r + 1) * ENNReal.ofReal
+        ((lpSobolevGraph F μ ⊤ p r).kFunctional (t ^ r) ((lpSobolevGraph F μ ⊤ p r).fstToSum
+          (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top μ).symm f))) := by
+  simpa only [min_eq_right (pow_le_one₀ (n := r) bot_le (ENNReal.ofReal_le_one.2 ht₁))] using
+    modulusOfSmoothness_add_mul_eNorm_le_kFunctional_lpSobolevGraph r ht f
 
 end TauCeti.CompatibleCouple
