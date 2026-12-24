@@ -10,9 +10,13 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.BigOperators.Intervals
+import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.AddCircle.Convolution
 import TauCeti.Analysis.Normed.Group.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.SineRatio
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # The normalized Fejér kernel on the circle
@@ -32,6 +36,23 @@ the number of sample points near zero on the unit circle.
 The normalization uses `AddCircle.haarAddCircle`, of total mass one, and the Fourier
 monomials of Mathlib. This is the positive kernel underlying Cesàro means of Fourier sums.
 
+## Fejér means
+
+The Fejér mean `fejerMean N f` of a function `f` with values in a real normed space is its
+convolution with the Fejér kernel of order `N`. Since the kernel is a nonnegative trigonometric
+polynomial, Fejér means are continuous for integrable `f` (`continuous_fejerMean`) and
+nonnegative for almost everywhere nonnegative real `f` (`fejerMean_nonneg`). For complex Banach
+space valued `f`, `fourierCoeff_fejerMean` multiplies the Fourier coefficients by those of the
+kernel, which lie in `[0, 1]`, vanish for `|n| ≥ N` and tend to one. Consequently Fejér means
+do not increase any nonnegatively weighted quadratic Fourier energy
+(`tsum_mul_norm_fourierCoeff_fejerMean_sq_le`), their energies converge to that of `f`
+(`tendsto_tsum_mul_norm_fourierCoeff_fejerMean_sq`), and by Parseval's identity they converge
+to `f` in `L²` (`MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub`, and
+`MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub_real` for real functions). Together these
+approximate a nonnegative square integrable function in `L²` by continuous nonnegative functions
+with finitely many nonzero Fourier coefficients and controlled energy, as in Weissler's proof of
+the logarithmic Sobolev inequality on the circle.
+
 The development is motivated by the real periodic Fejér kernel and convergence formalization
 in the [PrimeNumberTheoremAnd formalization][PNTFejer], by Aristotle (Harmonic) and
 Dr. Gotthelf. That source uses half the usual real kernel with weight
@@ -40,12 +61,19 @@ here the kernel is normalized against probability Haar measure for every positiv
 
 [PNTFejer]:
 https://github.com/TauCetiProject/PrimeNumberTheoremAnd/blob/dc6e36e/PrimeNumberTheoremAnd/Unused/Fejer_I_know_this_is_dirty_but_it_typechecks.lean
+
+## References
+
+* F. B. Weissler, *Logarithmic Sobolev inequalities and hypercontractive estimates on the
+  circle*, J. Funct. Anal. 37 (1980), 218–234.
+* Y. Katznelson, *An Introduction to Harmonic Analysis*, third edition, Cambridge University
+  Press (2004), Chapter I, §2.
 -/
 
 public section
 
-open MeasureTheory AddCircle
-open scoped BigOperators ComplexConjugate
+open MeasureTheory AddCircle Filter
+open scoped BigOperators ComplexConjugate Topology Convolution
 
 namespace TauCeti
 
@@ -367,5 +395,181 @@ theorem integral_fejerKernel (N : ℕ) (hN : 0 < N) :
   have h := fourierCoeff_fejerKernel (T := T) N 0
   rw [fourierCoeff_zero_eq_integral] at h
   simpa [Nat.ne_of_gt hN] using h
+
+/-- The Fourier coefficients of the Fejér kernel vanish at frequencies of magnitude at least `N`. -/
+theorem fourierCoeff_fejerKernel_eq_zero {N : ℕ} {k : ℤ} (hk : N ≤ k.natAbs) :
+    AddCircle.fourierCoeff (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) k = 0 := by
+  rw [fourierCoeff_fejerKernel, Nat.sub_eq_zero_of_le hk, Nat.cast_zero, zero_div]
+
+/-- Every Fourier coefficient of the Fejér kernel has norm at most one. -/
+theorem norm_fourierCoeff_fejerKernel_le_one (N : ℕ) (k : ℤ) :
+    ‖AddCircle.fourierCoeff (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) k‖ ≤ 1 := by
+  rw [fourierCoeff_fejerKernel, norm_div, Complex.norm_natCast, Complex.norm_natCast]
+  exact div_le_one_of_le₀ (Nat.cast_le.2 (Nat.sub_le _ _)) (Nat.cast_nonneg _)
+
+/-- Each Fourier coefficient of the Fejér kernel tends to one as the order tends to infinity. -/
+theorem tendsto_fourierCoeff_fejerKernel (k : ℤ) :
+    Tendsto (fun N ↦ AddCircle.fourierCoeff (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) k)
+      atTop (𝓝 1) := by
+  simpa only [fourierCoeff_fejerKernel, Complex.cpow_one] using
+    Complex.tendsto_natCast_sub_div_natCast_cpow 1 k.natAbs
+
+section Mean
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The **Fejér mean** of order `N` of a function `f` on the circle is its convolution
+`x ↦ ∫ t, fejerKernel N t • f (x - t)` with the Fejér kernel, for normalized Haar measure.
+For an integrable `f` with values in a complex Banach space, its Fourier coefficients are
+those of `f` multiplied by the triangular weights `(N - |n|) / N`, truncated to zero
+outside `|n| < N` (`fourierCoeff_fejerMean`). Order zero gives the zero function. -/
+noncomputable def fejerMean (N : ℕ) (f : AddCircle T → E) : AddCircle T → E :=
+  fejerKernel N ⋆[ContinuousLinearMap.lsmul ℝ ℝ, haarAddCircle] f
+
+/-- The Fejér mean as an integral against the Fejér kernel. -/
+theorem fejerMean_apply (N : ℕ) (f : AddCircle T → E) (x : AddCircle T) :
+    fejerMean N f x = ∫ t, fejerKernel N t • f (x - t) ∂haarAddCircle :=
+  convolution_lsmul
+
+/-- The Fejér mean of order zero vanishes. -/
+@[simp]
+theorem fejerMean_zero (f : AddCircle T → E) : fejerMean 0 f = 0 := by
+  ext x
+  simp [fejerMean_apply, fejerKernel_zero]
+
+/-- Fejér means only depend on the almost everywhere class of the function. -/
+theorem fejerMean_congr_ae (N : ℕ) {f g : AddCircle T → E} (h : f =ᵐ[haarAddCircle] g) :
+    fejerMean N f = fejerMean N g :=
+  convolution_congr _ (Filter.EventuallyEq.refl _ _) h
+
+/-- The Fejér mean of an integrable function is continuous. -/
+theorem continuous_fejerMean (N : ℕ) {f : AddCircle T → E} (hf : Integrable f haarAddCircle) :
+    Continuous (fejerMean N f) :=
+  (HasCompactSupport.of_compactSpace _).continuous_convolution_left _ (continuous_fejerKernel N)
+    hf.locallyIntegrable
+
+/-- **Positivity of Fejér means**: the Fejér mean of an almost everywhere nonnegative real
+function is nonnegative at every point. -/
+theorem fejerMean_nonneg (N : ℕ) {f : AddCircle T → ℝ} (hf : 0 ≤ᵐ[haarAddCircle] f)
+    (x : AddCircle T) : 0 ≤ fejerMean N f x := by
+  rw [fejerMean_apply]
+  refine integral_nonneg_of_ae ?_
+  filter_upwards [(haarAddCircle.measurePreserving_sub_left x).quasiMeasurePreserving.ae hf]
+    with t ht
+  exact smul_nonneg (fejerKernel_nonneg N t) ht
+
+/-- The Fejér mean of a real function, viewed as a complex function, is the Fejér mean of its
+complexification. -/
+theorem ofReal_fejerMean (N : ℕ) (f : AddCircle T → ℝ) (x : AddCircle T) :
+    ((fejerMean N f x : ℝ) : ℂ) = fejerMean N (fun y ↦ (f y : ℂ)) x := by
+  rw [fejerMean_apply, fejerMean_apply, ← integral_complex_ofReal]
+  simp only [smul_eq_mul, Complex.ofReal_mul, Complex.real_smul]
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+/-- **Fourier coefficients of Fejér means**: for integrable `f`, the `n`-th Fourier coefficient
+of `fejerMean N f` is that of `f` multiplied by the `n`-th Fourier coefficient of the Fejér
+kernel. -/
+theorem fourierCoeff_fejerMean (N : ℕ) {f : AddCircle T → F} (hf : Integrable f haarAddCircle)
+    (n : ℤ) :
+    AddCircle.fourierCoeff (fejerMean N f) n =
+      AddCircle.fourierCoeff (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) n •
+        AddCircle.fourierCoeff f n := by
+  have hK : Integrable (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) haarAddCircle :=
+    (Complex.continuous_ofReal.comp (continuous_fejerKernel N)).integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)
+  have hconv : fejerMean N f =
+      (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) ⋆[ContinuousLinearMap.lsmul ℂ ℂ,
+        haarAddCircle] f := by
+    ext x
+    simp only [fejerMean_apply, convolution_lsmul, Complex.coe_smul]
+  rw [hconv, hK.fourierCoeff_convolution hf, ContinuousLinearMap.lsmul_apply]
+
+/-- The Fourier coefficients of a Fejér mean of an integrable function are bounded in norm by
+those of the function. -/
+theorem norm_fourierCoeff_fejerMean_le (N : ℕ) {f : AddCircle T → F}
+    (hf : Integrable f haarAddCircle) (n : ℤ) :
+    ‖AddCircle.fourierCoeff (fejerMean N f) n‖ ≤ ‖AddCircle.fourierCoeff f n‖ := by
+  rw [fourierCoeff_fejerMean N hf, norm_smul]
+  exact mul_le_of_le_one_left (norm_nonneg _) (norm_fourierCoeff_fejerKernel_le_one N n)
+
+/-- Each Fourier coefficient of the Fejér means of an integrable function converges to the
+corresponding coefficient of the function. -/
+theorem tendsto_fourierCoeff_fejerMean {f : AddCircle T → F} (hf : Integrable f haarAddCircle)
+    (n : ℤ) :
+    Tendsto (fun N ↦ AddCircle.fourierCoeff (fejerMean N f) n) atTop
+      (𝓝 (AddCircle.fourierCoeff f n)) := by
+  simpa only [fourierCoeff_fejerMean _ hf, one_smul] using
+    (tendsto_fourierCoeff_fejerKernel n).smul_const (AddCircle.fourierCoeff f n)
+
+/-- **Fejér means do not increase weighted Fourier energies**: for integrable `f` and
+nonnegative weights `c` with `∑ₙ cₙ ‖f̂ n‖²` summable, the corresponding energy of every Fejér
+mean of `f` is at most that of `f`. -/
+theorem tsum_mul_norm_fourierCoeff_fejerMean_sq_le (N : ℕ) {f : AddCircle T → F}
+    (hf : Integrable f haarAddCircle) {c : ℤ → ℝ} (hc : ∀ n, 0 ≤ c n)
+    (hs : Summable fun n ↦ c n * ‖AddCircle.fourierCoeff f n‖ ^ 2) :
+    ∑' n, c n * ‖AddCircle.fourierCoeff (fejerMean N f) n‖ ^ 2 ≤
+      ∑' n, c n * ‖AddCircle.fourierCoeff f n‖ ^ 2 := by
+  have hle (n : ℤ) : c n * ‖AddCircle.fourierCoeff (fejerMean N f) n‖ ^ 2 ≤
+      c n * ‖AddCircle.fourierCoeff f n‖ ^ 2 :=
+    mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (norm_nonneg _) (norm_fourierCoeff_fejerMean_le N hf n) 2) (hc n)
+  exact (hs.of_nonneg_of_le (fun n ↦ mul_nonneg (hc n) (by positivity)) hle).tsum_le_tsum hle hs
+
+/-- **Convergence of weighted Fourier energies**: for integrable `f` and nonnegative weights `c`
+with `∑ₙ cₙ ‖f̂ n‖²` summable, the corresponding energies of the Fejér means `fejerMean N f`
+converge to the energy of `f` as `N → ∞`. -/
+theorem tendsto_tsum_mul_norm_fourierCoeff_fejerMean_sq {f : AddCircle T → F}
+    (hf : Integrable f haarAddCircle) {c : ℤ → ℝ} (hc : ∀ n, 0 ≤ c n)
+    (hs : Summable fun n ↦ c n * ‖AddCircle.fourierCoeff f n‖ ^ 2) :
+    Tendsto (fun N ↦ ∑' n, c n * ‖AddCircle.fourierCoeff (fejerMean N f) n‖ ^ 2) atTop
+      (𝓝 (∑' n, c n * ‖AddCircle.fourierCoeff f n‖ ^ 2)) := by
+  refine tendsto_tsum_of_dominated_convergence hs
+    (fun n ↦ (((tendsto_fourierCoeff_fejerMean hf n).norm).pow 2).const_mul (c n))
+    (Eventually.of_forall fun N n ↦ ?_)
+  rw [Real.norm_of_nonneg (mul_nonneg (hc n) (by positivity))]
+  exact mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (norm_nonneg _) (norm_fourierCoeff_fejerMean_le N hf n) 2) (hc n)
+
+/-- **`L²` convergence of Fejér means**: the Fejér means of a square integrable complex
+function on the circle converge to it in `L²`. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub {f : AddCircle T → ℂ}
+    (hf : MemLp f 2 haarAddCircle) :
+    Tendsto (fun N ↦ eLpNorm (fejerMean N f - f) 2 haarAddCircle) atTop (𝓝 0) := by
+  have hfi : Integrable f haarAddCircle := hf.integrable one_le_two
+  have hcoeff : MemLp (AddCircle.fourierCoeff f) 2 Measure.count :=
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <| by
+      rw [hf.eLpNorm_fourierCoeff_two_eq]
+      exact hf.eLpNorm_lt_top
+  have heq (N : ℕ) : eLpNorm (fejerMean N f - f) 2 haarAddCircle =
+      eLpNorm ((fun n ↦ AddCircle.fourierCoeff (fun x : AddCircle T ↦ (fejerKernel N x : ℂ)) n •
+        AddCircle.fourierCoeff f n) - AddCircle.fourierCoeff f) 2 Measure.count := by
+    have hN : MemLp (fejerMean N f) 2 haarAddCircle :=
+      (continuous_fejerMean N hfi).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+    rw [← (hN.sub hf).eLpNorm_fourierCoeff_two_eq]
+    congr 1
+    ext n
+    rw [Pi.sub_def (fejerMean N f), fourierCoeff_sub (hN.integrable one_le_two) hfi,
+      fourierCoeff_fejerMean N hfi, Pi.sub_apply]
+  simp only [heq]
+  exact tendsto_eLpNorm_smul_sub_of_ae_tendsto_one (C := 1) (by norm_num) hcoeff
+    (Eventually.of_forall fun _ ↦ AEStronglyMeasurable.of_discrete)
+    (Eventually.of_forall fun N ↦ ae_of_all _ (norm_fourierCoeff_fejerKernel_le_one N))
+    (ae_of_all _ tendsto_fourierCoeff_fejerKernel)
+
+/-- **`L²` convergence of Fejér means** of a square integrable real function on the circle. -/
+theorem _root_.MeasureTheory.MemLp.tendsto_eLpNorm_fejerMean_sub_real {f : AddCircle T → ℝ}
+    (hf : MemLp f 2 haarAddCircle) :
+    Tendsto (fun N ↦ eLpNorm (fejerMean N f - f) 2 haarAddCircle) atTop (𝓝 0) := by
+  have hc : MemLp (fun x ↦ (f x : ℂ)) 2 haarAddCircle := hf.ofReal
+  have hfi : Integrable f haarAddCircle := hf.integrable one_le_two
+  refine hc.tendsto_eLpNorm_fejerMean_sub.congr fun N ↦ eLpNorm_congr_norm_ae
+    ((continuous_fejerMean N (hc.integrable one_le_two)).aestronglyMeasurable.sub
+      hc.aestronglyMeasurable)
+    ((continuous_fejerMean N hfi).aestronglyMeasurable.sub hf.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ ?_)
+  rw [Pi.sub_apply, Pi.sub_apply, ← ofReal_fejerMean, ← Complex.ofReal_sub, Complex.norm_real]
+
+end Mean
 
 end TauCeti
