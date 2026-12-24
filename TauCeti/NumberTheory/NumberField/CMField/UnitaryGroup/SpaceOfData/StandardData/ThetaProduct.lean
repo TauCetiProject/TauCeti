@@ -18,10 +18,16 @@ import TauCeti.RingTheory.MvPowerSeries.Substitution
 The jet series of a standard datum of level `δ₀`, read through `ι`, is a power of a product of
 copies of `Θ` along linear forms times a series in the substituted coordinates `Y`, where `Θ` and
 `Y` are the Taylor series at `0` of the translated theta function and of the translated `y` of a CM
-lattice, read through `ι`. The data whose jet series are multiples of a fixed series in this sense
-form a submodule over the valuation ring (`TauCeti.WeilData.jetMultiples`), which contains the
-translates of the integral vacuum by points `x` with `δ₀ x` integral outside `S`, once the vacuum
-is expanded in translates of a resolution product.
+lattice, read through `ι`. For a fixed series, the data whose jet series are multiples of it in
+this sense form a submodule over the valuation ring (`TauCeti.WeilData.jetMultiples`). Suppose the
+integral vacuum is a `v`-integral combination of rational translates of a resolution product, and
+that the frame coordinates of the resulting rational translations are carried into the periods by
+some `k₀ δ` with `‖ι k₀‖ = 1`, where `conj δ` is a degree-`N` self-isogeny of the CM lattice
+with `δ ≠ 0`. Then for each point `x` with `δ₀ x` integral outside `S`, the
+translate of the integral vacuum by `x` lies, for every sufficiently divisible `k` with
+`‖ι k‖ = 1`, in the submodule attached to the series `(∏ᵢ Θ(Bᵢ) ^ m i.1) ^ (k² N)`, where `Bᵢ` is
+the `i`-th row of `(a / conj (k δ)) • frameMatrix`. The series, and so the submodule, depend on
+`k`, and the admissible `k` depend on `x`.
 
 ## Main definitions and results
 
@@ -102,11 +108,15 @@ variable {W} {I : Type*} [Fintype I] {L : PeriodPair} {d : ℕ} {t a₁ : ℂ}
   {b : ℂ} {w : I → E} {m : I → ℕ} {θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ}
   {F : W.spaceOfData (1 : n → ℤˣ)} {δ : ℂ} {N : ℕ}
 
-/-- **Jets of rational translates of a resolution product, at a fixed scale.** If `k₀ δ` takes
+/-- **Jets of rational translates of a resolution product, at a fixed scale.** Let `F` be a
+resolution product of the powers `L.translatedTheta t ^ m i.1` for a CM lattice `L`
+(squarefree `d ≡ 7 mod 8`) along a frame `w` at scale `b`, and let `conj δ` be a degree-`N`
+self-isogeny of `L` with `δ ≠ 0`. If `k₀ δ` takes
 the rows of the frame matrix at the real image of `γ` into the periods of `L`, then for every
 multiple `k` of `k₀` with `‖ι k‖ = 1`, the jet series at `a` of the translate of `F` by
 `finImage γ`, read through `ι`, is `(∏ᵢ Θ(Bᵢ) ^ m i.1) ^ (k² N)` times a series over `𝒪` in the
-`Y(Bᵢ)`, where `Bᵢ` is the `i`-th row of `(a / conj (k δ)) • frameMatrix`. -/
+`Y(Bᵢ)`, where `Bᵢ` is the `i`-th row of `(a / conj (k δ)) • frameMatrix` and `Θ`, `Y` are the
+Taylor series at `0` of `L.translatedTheta t` and `L.translatedY t a₁` read through `ι`. -/
 theorem IsResolutionProduct.exists_map_jetSeries_translate_eq_prod_pow_mul_of_dvd
     (h : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (hsq : Squarefree d)
     (hF : W.IsResolutionProduct L b w m θ (fun i ↦ L.monomialSection t a₁ (m i.1) 0 0) F)

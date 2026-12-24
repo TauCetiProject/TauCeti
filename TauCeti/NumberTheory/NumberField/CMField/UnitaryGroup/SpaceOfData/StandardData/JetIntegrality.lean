@@ -11,14 +11,16 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.JetInte
 /-!
 # Integrality of the jets of standard data
 
-The jets of the theta functions of standard data along polynomials with integral
-coefficients are integral at the scale `conj δ * d * a₀`. This follows from the expansion of
-their jet series as theta products
-(`TauCeti.WeilData.exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData`) and the integrality
-of jets of products of theta functions of CM lattices
-(`PeriodPair.IsCMLattice.norm_jetPairing_prod_pow_mul_subst_le_one`). Along a homogeneous
-polynomial of degree `l`, the jet at any other scale `c'` then has norm at most
-`‖ι (c' / (conj δ * d * a₀))‖ ^ l`.
+Let `L` be a CM lattice with CM parameter `d` (squarefree, `d ≡ 7 mod 8`), let `conj δ` be a
+self-isogeny of `L` with `δ ≠ 0`, and let `a₀` be a number such that the entries of
+`a₀ • frameMatrix` are integral under `ι`. The jets of the theta functions of standard data along
+polynomials with integral coefficients are then integral at the scale `conj δ * d * a₀`, under the
+hypotheses of `TauCeti.WeilData.exists_map_jetSeries_eq_prod_pow_mul_of_mem_standardData`. This
+follows from the expansion of their jet series as theta products given by that theorem and the
+integrality of jets of products of theta functions of CM lattices
+(`PeriodPair.IsCMLattice.norm_jetPairing_prod_pow_mul_subst_le_one`). When moreover `a₀ ≠ 0`,
+the jet along a homogeneous polynomial of degree `l` with integral coefficients at any other scale
+`c'` has norm at most `‖ι (c' / (conj δ * d * a₀))‖ ^ l`.
 
 ## Main results
 
