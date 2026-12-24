@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.Exponent.DoubleCoset
+public import TauCeti.RepresentationTheory.Smooth.Exponent.UOperator
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TorusCharacter
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Degree
 
 /-!
 # Evaluating the first diagonal Hecke operator through an exponent
@@ -16,9 +15,10 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 Let `K` be a valued field with valuation subring `O`, and `I ⊆ GL_m(K)` the pro-`p` Iwahori
 subgroup. On `I`-fixed vectors of a smooth representation, a normalized exponent `ℓ` for the
 dominant diagonal submonoid sends the double coset operator of `diag(ϖ, 1, …, 1)` to the scalar
-`θ ⊥ ϖ` times `ℓ`, for `ϖ` a uniformizer: the index `q` of the double coset cancels against the
-normalizing character `δ ϖ = q⁻¹`. This is the degree-one step in comparing Iwahori Hecke
-eigenvalues with the characters of the torus.
+`θ ⊥ ϖ` times `ℓ`, for `ϖ` a uniformizer. With `q` the residue cardinality, the degree
+`q ^ (card m - 1)` of the double coset cancels against the factor `(δ ϖ) ^ (card m - 1)` of the
+normalized torus character, where `δ ϖ = q⁻¹`. This is the degree-one step in comparing Iwahori
+Hecke eigenvalues with the characters of the torus.
 
 ## Main results
 
@@ -33,7 +33,7 @@ descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PB
 public section
 
 open IsLocalRing Matrix
-open scoped Pointwise WithZero Finset
+open scoped WithZero Finset
 
 namespace Representation
 
@@ -83,12 +83,9 @@ theorem IsExponent.apply_doubleCosetOperator_diagGL_mulSingle_bot
       (θ ⊥ ϖ : R) * (δ ϖ : R) ^ (Fintype.card m - 1) := by
     rw [hξ _ ht, TauCeti.normalizedTorusChar_mulSingle, hcard, Units.val_mul,
       Units.val_pow_eq_pow_val]
-  have hindex : (ConjAct.toConjAct (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) •
-      I).relIndex I = Nat.card (ResidueField O) ^ (Fintype.card m - 1) :=
-    ValuationSubring.relIndex_toConjAct_diagGL_mulSingle_bot_smul_map_iwahoriOne O hϖ hmax
-  exact hℓ.apply_doubleCosetOperator_eq_smul_of_relIndex
-    ⟨GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ),
-      (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).2 ht⟩
-    (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hv hindex hξd hδ
+  rw [ρ.doubleCosetOperator_diagGL_mulSingle_bot_apply hI hϖ hmax hv, map_nsmul,
+    hℓ.map_uOperator_apply ⟨_, (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).2 ht⟩ hv, hξd,
+    ← Nat.cast_smul_eq_nsmul R, smul_smul, Nat.cast_pow, mul_left_comm, ← mul_pow, hδ, one_pow,
+    mul_one]
 
 end Representation

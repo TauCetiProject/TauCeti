@@ -11,12 +11,12 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.A
 /-!
 # Transporting the tame Artin calculation to a place of a number field
 
-Main's tame local calculation describes how the geometric Artin symbol of a unit acts on a
-`(q - 1)`-st root of a uniformizer of a local field. This file restates it at a place of a number
-field `K` given by `e : Ω →+* ℚ_pᵃˡᵍ`: for a `(q - 1)`-st root `z ∈ Ω` of an element of `K` that is
-a uniformizer at the place, the Artin symbol `s` of a unit `u` sends `z` to `ζ z`, where `ζ` is a
-root of unity with `ζ u⁻¹` a principal unit. It is the input for reading residues off tame
-exponents (`Tame/ArtinValue.lean`).
+The tame local calculation in `TauCeti.NumberTheory.ClassFieldTheory.Local.Tame.Unit` describes how
+the geometric Artin symbol of a unit acts on a `(q - 1)`-st root of a uniformizer of a local field.
+This file restates it at a place of a number field `K` given by `e : Ω →+* ℚ_pᵃˡᵍ`: for a
+`(q - 1)`-st root `z ∈ Ω` of an element of `K` that is a uniformizer at the place, the Artin
+symbol `s` of a unit `u` sends `z` to `ζ z`, where `ζ` is a root of unity with `ζ u⁻¹` a principal
+unit. It is the input for reading residues off tame exponents (`Tame/ArtinValue.lean`).
 
 ## Main results
 
