@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 
 /-!
@@ -225,15 +226,13 @@ theorem trace_restrict_range_rieszIdempotent_eq_finsum_finrank_mul :
       (rieszIdempotent T K).range ⊓ maxGenEigenspace (T : E →ₗ[ℂ] E) ν :=
     (Submodule.inf_genEigenspace _ _ (mapsTo_range_rieszIdempotent T K)).symm
   -- The eigenvalues of the restriction lie in `K`.
-  have hs (ν : ℂ) (hν : f.HasEigenvalue ν) : ν ∈ hfin.toFinset := by
+  have hs (h : ∀ x ∈ (rieszIdempotent T K).range, (T : E →ₗ[ℂ] E) x ∈ (rieszIdempotent T K).range)
+      (ν : ℂ) (hν : HasEigenvalue ((T : E →ₗ[ℂ] E).restrict h) ν) : ν ∈ hfin.toFinset := by
     rw [Set.Finite.mem_toFinset]
-    by_contra hνK
-    have h := (isTopCompl_range_rieszIdempotent_range_rieszIdempotent_compl T K).isCompl
-    rw [← ker_rieszIdempotent] at h
-    exact hasEigenvalue_iff.mp hν (eigenspace_restrict_eq_bot (mapsTo_range_rieszIdempotent T K)
-      (h.disjoint.symm.mono_left (eigenspace_le_maxGenEigenspace.trans
-        (maxGenEigenspace_le_ker_rieszIdempotent T K hνK))))
-  rw [← pow_one f, trace_pow_eq_sum_finrank f hfin.toFinset hs 1,
+    revert h
+    rw [range_rieszIdempotent_eq_iSup_maxGenEigenspace]
+    exact fun _ hν ↦ hν.of_restrict_biSup_maxGenEigenspace.2
+  rw [← pow_one f, trace_pow_eq_sum_finrank f hfin.toFinset (hs _) 1,
     finsum_mem_eq_finite_toFinset_sum _ hfin]
   refine Finset.sum_congr rfl fun ν hν ↦ ?_
   obtain ⟨x, hx, rfl⟩ := hfin.mem_toFinset.mp hν

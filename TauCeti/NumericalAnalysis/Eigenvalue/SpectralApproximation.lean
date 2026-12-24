@@ -71,15 +71,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E
 
 namespace ContinuousLinearMap
 
-/- The next lemma is stated for a normed space `G` and applied to a spectral subspace. For operators
-on a submodule the general norm lemmas do not apply directly: their two norm instances are not
-identified at instance transparency. -/
-
-/-- The trace is bounded with respect to the operator norm. -/
-private theorem exists_norm_traceCLM_le (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G]
-    [FiniteDimensional ℂ G] : ∃ C : ℝ, 0 ≤ C ∧ ∀ A : G →L[ℂ] G, ‖traceCLM ℂ G A‖ ≤ C * ‖A‖ :=
-  ⟨‖traceCLM ℂ G‖, norm_nonneg _, (traceCLM ℂ G).le_opNorm⟩
-
 /-- **The sum of the eigenvalues in a spectral region converges to first order.** Let the frontier
 of `U` miss the spectrum of `T`, and let the spectral subspace `G` of `T` for the part of the
 spectrum in `U` be finite dimensional. For every `S` near `T`, the sums of the eigenvalues of `T`
@@ -93,7 +84,11 @@ theorem exists_eventually_norm_finsum_finrank_mul_sub_finsum_finrank_mul_le {T :
           ∑ᶠ ν ∈ spectrum ℂ S ∩ U, (finrank ℂ (End.maxGenEigenspace (S : End ℂ E) ν) : ℂ) * ν‖ ≤
         c * ‖(T - S) ∘L (rieszIdempotent T (spectrumClopensOf T U)).range.subtypeL‖ := by
   obtain ⟨c, hc⟩ := exists_eventually_norm_conj_restrict_range_rieszIdempotent_sub_le h
-  obtain ⟨C, hC₀, hC⟩ := exists_norm_traceCLM_le (rieszIdempotent T (spectrumClopensOf T U)).range
+  -- `bounds_nonempty` does not elaborate directly for `traceCLM` on a submodule, where their
+  -- instances do not unify, so it is applied on a normed space `G` first.
+  have hbound (G : Type _) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G] :=
+    bounds_nonempty (f := traceCLM ℂ G)
+  obtain ⟨C, hC₀, hC⟩ := hbound (rieszIdempotent T (spectrumClopensOf T U)).range
   refine ⟨C * c, ?_⟩
   filter_upwards [hc, spectrum.eventually_disjoint_of_isClosed isClosed_frontier h]
     with S ⟨e, he⟩ hS
