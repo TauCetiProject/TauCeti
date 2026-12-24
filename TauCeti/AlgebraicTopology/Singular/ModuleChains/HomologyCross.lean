@@ -36,6 +36,8 @@ every class pulled back from `Y` along the projection vanishes on it.
 On cycles the cross product is computed by the shuffle product of chains
 `TopCat.singularChainsCross`, a bilinear map: `[z] × [z']` is the class of any cycle lying over the
 shuffle product of the chains of `z` and `z'` (`TopCat.singularHomologyCrossBilinear_homologyπ`).
+This bilinear map is the shuffle map `TopCat.shuffle` in one bidegree, with the coefficients
+`k ⊗ k` identified with `k` (`TopCat.singularChainsCross_apply`).
 On a pair of singular simplices it is the shuffle chain of `Δ[p] × Δ[q]` pushed forward along the
 map classifying the pair (`TopCat.singularChainsCross_simplexChain`). With a `1`-simplex `y`, the
 shuffle product of a `p`-simplex `x` is the signed sum `∑ᵣ (-1)^(p + r) (sᵣ x, αᵣ^* y)` over the
@@ -269,6 +271,18 @@ def singularChainsCross (X Y : TopCat.{w}) (p q n : ℕ) (h : p + q = n) :
 
 variable {k}
 
+/-- The cross product of singular chains is the shuffle map (`TopCat.shuffle`) on the summand of
+bidegree `(p, q)`, followed by the coefficient identification `k ⊗ k ≅ k`. -/
+theorem singularChainsCross_apply {p q n : ℕ} (h : p + q = n) (a : ((singularChains k).obj X).X p)
+    (b : ((singularChains k).obj Y).X q) :
+    singularChainsCross k X Y p q n h a b =
+      (ιTensorObj ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k)))
+          ((toSSet.obj Y).chainComplex (𝟙_ (ModuleCat.{w} k))) p q n h ≫
+        (shuffle X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _)).f n ≫
+        (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
+          (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f n).hom (a ⊗ₜ b) :=
+  (rfl)
+
 /-- **The cross product of two singular simplices.** The cross product of the chains of a singular
 `p`-simplex `x` of `X` and a singular `q`-simplex `y` of `Y` is the shuffle chain of
 `Δ[p] × Δ[q]` (`SSet.shuffleChain`), pushed forward along the map classifying the pair `(x, y)`,
@@ -281,12 +295,31 @@ theorem singularChainsCross_simplexChain {p q n : ℕ} (h : p + q = n) (x : (toS
           Functor.LaxMonoidal.μ toSSet X Y) (𝟙_ (ModuleCat.{w} k) ⊗ 𝟙_ _)).f n ≫
         (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
           (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f n).hom
-        ((1 : k) ⊗ₜ (1 : k)) :=
-  -- The chains of `singularChains k` unfold to those of `TopCat.toSSet`, so the left side is by
-  -- definition the image of `1 ⊗ 1` under the tensor product of the two simplex inclusions.
-  congrArg (fun f ↦ (f ≫ (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
+        ((1 : k) ⊗ₜ (1 : k)) := by
+  rw [singularChainsCross_apply]
+  -- The tensor product of the chains of `x` and `y` is by definition the image of `1 ⊗ 1` under
+  -- the tensor product of the two simplex inclusions.
+  exact congrArg (fun f ↦ (f ≫ (((SSet.chainComplexFunctor (ModuleCat.{w} k)).map
       (λ_ (𝟙_ (ModuleCat.{w} k))).hom).app (toSSet.obj (X ⊗ Y))).f n).hom ((1 : k) ⊗ₜ (1 : k)))
     (ιChainComplex_tensorHom_ιChainComplex_shuffle_f (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) x y h)
+
+/-- The map classifying a pair `(x, y)` sends the `r`-th nondegenerate simplex of the prism
+`Δ[p] × Δ[1]` to the pair of the `r`-th degeneracy of `x` and the image of `y` under the vertex map
+of the second coordinate. -/
+private theorem yonedaEquiv_symm_tensorHom_app_nonDegenerateEquiv {K L : SSet.{w}} {p : ℕ}
+    (x : K _⦋p⦌) (y : L _⦋1⦌) (r : Fin (p + 1)) :
+    (SSet.yonedaEquiv.symm x ⊗ₘ SSet.yonedaEquiv.symm y).app _
+        (SSet.prodStdSimplex₁.nonDegenerateEquiv r).val =
+      ((K.σ r x, L.map (SSet.stdSimplex.objEquiv
+        (SSet.stdSimplex.objMk₁.{w} r.succ.castSucc)).op y) : (K ⊗ L) _⦋p + 1⦌) := by
+  apply Prod.ext
+  · refine (congrArg ((SSet.yonedaEquiv.symm x).app _)
+      (SSet.prodStdSimplex₁.nonDegenerateEquiv_fst r)).trans ?_
+    rw [SSet.yonedaEquiv_symm_app_objEquiv_symm, SimplicialObject.σ_def]
+  · refine (congrArg ((SSet.yonedaEquiv.symm y).app _)
+      ((SSet.prodStdSimplex₁.nonDegenerateEquiv_snd r).trans
+        (SSet.stdSimplex.objEquiv.symm_apply_apply _).symm)).trans ?_
+    rw [SSet.yonedaEquiv_symm_app_objEquiv_symm, Fin.succ_castSucc]
 
 /-- **The shuffle product with a `1`-simplex.** The cross product of a singular `p`-simplex `x`
 with a singular `1`-simplex `y` is the signed sum `∑ᵣ (-1)^(p + r) (sᵣ x, αᵣ^* y)` over the `p + 1`
@@ -312,7 +345,9 @@ theorem singularChainsCross_simplexChain_one {p : ℕ} (x : (toSSet.obj X) _⦋p
   -- `erw` is needed because the tensor products of `ModuleCat` are not syntactically
   -- `TensorProduct`.
   erw [ModuleCat.MonoidalCategory.leftUnitor_hom_apply, one_smul]
-  -- The classifying maps of `x` and `y` act on a prism simplex by its two vertex maps.
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply,
+    yonedaEquiv_symm_tensorHom_app_nonDegenerateEquiv]
+  -- Both sides are now the chain of the same simplex, which `simplexChain` abbreviates.
   rfl
 
 /-- For cycles `z` and `z'`, the cycle of `X × Y` computing the cross product of their classes lies
@@ -336,6 +371,7 @@ private theorem iCycles_cyclesMap_cyclesCross {p q n : ℕ} (h : p + q = n)
       (iCycles _ p ⊗ₘ iCycles _ q) ≫ ιTensorObj _ _ p q n h ≫ φ.f n := by
     rw [cyclesMap_i]
     exact cyclesCross_iCycles_assoc _ _ p q n h _
+  rw [singularChainsCross_apply]
   exact congrArg (fun f ↦ f.hom (z ⊗ₜ z')) hcomp
 
 /-- The cross product of the chains of two singular cycles is a cycle. -/

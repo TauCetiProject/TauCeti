@@ -158,12 +158,14 @@ private lemma classified_prism {n : ℕ} (r : Fin (n + 1)) (π : Perm (Fin n)) :
           TopCat.toSSet.obj (TopCat.of unitInterval)) _⦋n + 1⦌)) =
         ((TopCat.of (Fin (n + 1) → unitInterval)).toSSetObjEquiv _).symm
           (staircaseSimplex ((snocFin r π.symm).symm)) := by
+  -- The degeneracy `σ r` and the vertex map of the interval simplex are the actions of the maps
+  -- classifying the two simplices.
+  rw [SimplicialObject.σ_def, ← SSet.yonedaEquiv_symm_app_objEquiv_symm,
+    ← SSet.yonedaEquiv_symm_app_objEquiv_symm, Equiv.symm_apply_apply]
   apply ((TopCat.of (Fin (n + 1) → unitInterval)).toSSetObjEquiv _).injective
   apply ContinuousMap.ext
   intro w
-  -- Pointwise evaluation of the native product functor keeps its product instance intact. The
-  -- degeneracy `σ r` and the vertex map of the interval simplex are by definition the actions of
-  -- the maps classifying the two simplices (`SSet.yonedaEquiv_symm_app_objEquiv_symm`).
+  -- Pointwise evaluation of the native product functor keeps its product instance intact.
   change snocMap n (((TopCat.of (Fin n → unitInterval)) ⊗ TopCat.of unitInterval).toSSetObjEquiv _
     ((Functor.LaxMonoidal.μ TopCat.toSSet _ _).app _
       ((SSet.yonedaEquiv.symm
