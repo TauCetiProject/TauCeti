@@ -61,6 +61,18 @@ private lemma fourierCoeff_circleRestriction_neg (H : ℂ → ℂ) (ρ r : ℝ)
   unfold circleRestriction
   exact h
 
+private lemma norm_scaledCoeff_le (H : ℂ → ℂ) (ρ M r : ℝ)
+    (hρ : 0 < ρ) (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ))
+    (hM : ∀ z ∈ sphere (0 : ℂ) ρ, ‖H z‖ ≤ M) (hr : 0 ≤ r) (n : ℕ) :
+    ‖scaledCoeff H r n‖ ≤ M * (r / ρ) ^ n := by
+  rw [show scaledCoeff H r n =
+      ((n.factorial : ℂ)⁻¹ * (r : ℂ) ^ n) • iteratedDeriv n H 0 by
+    simp only [scaledCoeff, smul_eq_mul]
+    ring]
+  simpa only [sub_zero, smul_smul] using
+    hH.norm_taylorSeries_term_le hρ hM n (z := (r : ℂ))
+      (by simp [abs_of_nonneg hr])
+
 private lemma summable_circleRestriction (H : ℂ → ℂ) (ρ M r : ℝ)
     (hρ : 0 < ρ) (hH : DiffContOnCl ℂ H (ball (0 : ℂ) ρ))
     (hM : ∀ z ∈ sphere (0 : ℂ) ρ, ‖H z‖ ≤ M) (hr : 0 < r) (hrρ : r < ρ) :
@@ -74,10 +86,7 @@ private lemma summable_circleRestriction (H : ℂ → ℂ) (ρ M r : ℝ)
     · exact fun _ ↦ norm_nonneg _
     · intro n
       rw [fourierCoeff_circleRestriction_nat H ρ r hH hr hrρ n]
-      simpa only [scaledCoeff, smul_eq_mul, div_eq_mul_inv, sub_zero, smul_smul,
-        mul_comm, mul_left_comm, mul_assoc] using
-        hH.norm_taylorSeries_term_le hρ hM n (z := (r : ℂ))
-          (by simp [abs_of_pos hr])
+      exact norm_scaledCoeff_le H ρ M r hρ hH hM hr.le n
   have hs_neg_tail : Summable fun n : ℕ ↦
       ‖AddCircle.fourierCoeffOn Real.two_pi_pos (circleRestriction H r) (-((n : ℤ) + 1))‖ := by
     have hzero (n : ℕ) :
@@ -136,11 +145,7 @@ theorem norm_normalizedDFT_sub_taylorCoeff_le
     N k (div_nonneg hr.le hρ.le) ((div_lt_one hρ).2 hrρ) hk
     (fourierCoeff_circleRestriction_nat H ρ r hH hr hrρ)
     (fourierCoeff_circleRestriction_neg H ρ r hH hr hrρ)
-    (fun n ↦ by
-      simpa only [scaledCoeff, smul_eq_mul, div_eq_mul_inv, sub_zero, smul_smul,
-        mul_comm, mul_left_comm, mul_assoc] using
-        hH.norm_taylorSeries_term_le hρ hM n (z := (r : ℂ))
-          (by simp [abs_of_pos hr])))
+    (norm_scaledCoeff_le H ρ M r hρ hH hM hr.le))
 
 end
 
