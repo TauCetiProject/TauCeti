@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Component.DynkinType
 public import TauCeti.LinearAlgebra.RootSystem.Minuscule
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
+import TauCeti.LinearAlgebra.RootSystem.Component.Base
 import TauCeti.LinearAlgebra.RootSystem.Component.FundamentalWeight
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Minuscule
 
@@ -24,9 +25,9 @@ span.
 
 ## Main results
 
-* `TauCeti.DynkinType.isMinuscule_single_iff`: the case of the pinned simply connected root datum
-  of a Dynkin type.
-* `RootPairing.Base.isMinuscule_iff_componentDynkinType`: the general case.
+* `RootPairing.Base.isMinuscule_iff_componentDynkinType`: a fundamental weight is minuscule exactly
+  when its node is listed for the Dynkin type of its component. The case of the pinned simply
+  connected root datum of a type is `TauCeti.DynkinType.isMinuscule_single_iff`.
 
 ## References
 
@@ -37,14 +38,6 @@ span.
 public section
 
 open TauCeti
-
-/-- The fundamental weight `ωₖ` of the pinned simply connected root datum of type `t` is minuscule
-exactly when `k` is one of the nodes listed in `TauCeti.DynkinType.IsMinuscule`. -/
-@[simp]
-theorem TauCeti.DynkinType.isMinuscule_single_iff {t : DynkinType} (ht : t.Valid)
-    {k : Fin t.rank} :
-    (t.simplyConnectedRootDatum ht).IsMinuscule (Pi.single k 1) ↔ t.IsMinuscule k :=
-  RootPairing.isMinuscule_iff.trans (DynkinType.isMinuscule_iff ht).symm
 
 namespace RootPairing.Base
 
