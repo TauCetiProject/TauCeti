@@ -41,6 +41,8 @@ In the main example the absolute Galois group of `ℚ_p` acts on the valuation r
   `TauCeti.associated_smul_of_ker_fontaineThetaBDeRhamPlus_eq_span`: `G` carries a generator of the
   kernel of `θ` on `B_dR⁺` to a generator, an associate when `B_dR⁺` is a domain.
 * `TauCeti.smul_mem_bDeRhamFil`: `G` preserves the filtration of `B_dR`.
+* `TauCeti.bDeRhamFilSMul_one`, `TauCeti.bDeRhamFilSMul_mul`: the maps `TauCeti.bDeRhamFilSMul`
+  form a group action on `Filⁿ`.
 
 ## Provenance
 
@@ -204,6 +206,23 @@ theorem coe_bDeRhamFilSMul_apply {t : BDeRhamPlus R p}
     (x : bDeRhamFil ht n) :
     (bDeRhamFilSMul p ht hker g n x : BDeRham R p) = g • (x : BDeRham R p) :=
   (rfl)
+
+/-- The identity of `G` acts trivially on `Filⁿ`. -/
+@[simp]
+theorem bDeRhamFilSMul_one {t : BDeRhamPlus R p}
+    (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
+    (hker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (n : ℤ)
+    (x : bDeRhamFil ht n) : bDeRhamFilSMul p ht hker (1 : G) n x = x :=
+  Subtype.ext <| by rw [coe_bDeRhamFilSMul_apply, one_smul]
+
+/-- A product `g * h` acts on `Filⁿ` as `h` followed by `g`. -/
+theorem bDeRhamFilSMul_mul {t : BDeRhamPlus R p}
+    (ht : IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) t))
+    (hker : RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {t}) (g h : G) (n : ℤ)
+    (x : bDeRhamFil ht n) :
+    bDeRhamFilSMul p ht hker (g * h) n x =
+      bDeRhamFilSMul p ht hker g n (bDeRhamFilSMul p ht hker h n x) :=
+  Subtype.ext <| by simp only [coe_bDeRhamFilSMul_apply, mul_smul]
 
 end Group
 
