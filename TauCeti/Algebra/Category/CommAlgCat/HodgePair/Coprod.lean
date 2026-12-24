@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryFan
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.TensorProduct.Maps
@@ -13,7 +14,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.Algebra.DirectSum.Finsupp
 public import Mathlib.Algebra.DirectSum.Module
 import TauCeti.LinearAlgebra.Basis.Semilinear
-import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
+import TauCeti.CategoryTheory.Yoneda.Cofan
 
 /-!
 # Coproducts of Hodge pairs
@@ -32,8 +33,11 @@ product of the functors corepresented by `P` and by `Q`.
 * `TauCeti.CommAlgCat.HodgePair.coprodDesc f g`: the morphism out of the coproduct with
   components `f` and `g` (`inl_coprodDesc`, `inr_coprodDesc`), and the extensionality lemma
   `TauCeti.CommAlgCat.HodgePair.coprod_hom_ext`.
+* `TauCeti.CommAlgCat.HodgePair.isColimitCoprod P Q`: `coprod P Q` is the coproduct of `P` and `Q`
+  in the category of Hodge pairs, with `isColimitCoprod_desc`.
 * `TauCeti.CommAlgCat.HodgePair.coprodCorepresentableBy P Q`: `coprod P Q` corepresents
-  `coyoneda.obj (op P) ⨯ coyoneda.obj (op Q)`, with `coprodCorepresentableBy_homEquiv`.
+  `coyoneda.obj (op P) ⨯ coyoneda.obj (op Q)`, with `coprodCorepresentableBy_homEquiv` and
+  `coprodCorepresentableBy_homEquiv_symm`.
 * `TauCeti.CommAlgCat.HodgePair.formsProd P Q b`: the map `⨁_j ⋀P ⟶ ⋀(coprod P Q)` of products
   with the forms `b j` on `Q` (`formsProd_of`).
 * `TauCeti.CommAlgCat.HodgePair.formsProd_bijective`: if `b` is a `k`-basis of the forms on `Q`,
@@ -217,33 +221,42 @@ theorem coprod_hom_ext {φ ψ : coprod P Q ⟶ R} (h₁ : inl P Q ≫ φ = inl P
 
 end Desc
 
+/-- `coprod P Q`, with the inclusions `inl P Q` and `inr P Q`, is the coproduct of `P` and `Q` in
+the category of Hodge pairs. -/
+noncomputable def isColimitCoprod : IsColimit (BinaryCofan.mk (inl P Q) (inr P Q)) :=
+  BinaryCofan.isColimitMk (fun s ↦ coprodDesc s.inl s.inr) (fun _ ↦ inl_coprodDesc _ _)
+    (fun _ ↦ inr_coprodDesc _ _) fun _ _ h₁ h₂ ↦ coprod_hom_ext
+      (h₁.trans (inl_coprodDesc _ _).symm) (h₂.trans (inr_coprodDesc _ _).symm)
+
+variable {P Q} in
+/-- The morphism out of `coprod P Q` given by its universal property is `coprodDesc f g`. -/
+@[simp]
+theorem isColimitCoprod_desc {R : HodgePair k} (f : P ⟶ R) (g : Q ⟶ R) :
+    BinaryCofan.IsColimit.desc (isColimitCoprod P Q) f g = coprodDesc f g :=
+  (rfl)
+
 /-- `coprod P Q` corepresents the product of the functors corepresented by `P` and `Q`: a
 morphism `φ : coprod P Q ⟶ R` corresponds to the pair `(inl P Q ≫ φ, inr P Q ≫ φ)`. -/
 noncomputable def coprodCorepresentableBy :
-    (coyoneda.obj (op P) ⨯ coyoneda.obj (op Q)).CorepresentableBy (coprod P Q) where
-  homEquiv {R} :=
-    { toFun φ := FunctorToTypes.prodMk (F := coyoneda.obj (op P)) (G := coyoneda.obj (op Q))
-        (inl P Q ≫ φ) (inr P Q ≫ φ)
-      invFun z := coprodDesc ((Limits.prod.fst (X := coyoneda.obj (op P))).app R z)
-        ((Limits.prod.snd (X := coyoneda.obj (op P))).app R z)
-      left_inv φ := coprod_hom_ext
-        (by rw [inl_coprodDesc]; exact FunctorToTypes.prodMk_fst _ _)
-        (by rw [inr_coprodDesc]; exact FunctorToTypes.prodMk_snd _ _)
-      right_inv z := FunctorToTypes.prod_ext' _ _ _ _ _
-        ((FunctorToTypes.prodMk_fst _ _).trans (inl_coprodDesc _ _))
-        ((FunctorToTypes.prodMk_snd _ _).trans (inr_coprodDesc _ _)) }
-  homEquiv_comp φ g := by
-    dsimp only [Equiv.coe_fn_mk]
-    -- `(coyoneda.obj _).map φ` is composition with `φ`, by definition of `coyoneda`
-    exact (congrArg₂ FunctorToTypes.prodMk (Category.assoc _ _ _).symm
-      (Category.assoc _ _ _).symm).trans (FunctorToTypes.map_prodMk φ _ _).symm
+    (coyoneda.obj (op P) ⨯ coyoneda.obj (op Q)).CorepresentableBy (coprod P Q) :=
+  .binaryCofan (.coyoneda (op P)) (.coyoneda (op Q)) _ (isColimitCoprod P Q)
 
 /-- The corepresentation sends `φ : coprod P Q ⟶ R` to the pair `(inl P Q ≫ φ, inr P Q ≫ φ)`. -/
+@[simp]
 theorem coprodCorepresentableBy_homEquiv {R : HodgePair k} (φ : coprod P Q ⟶ R) :
     (coprodCorepresentableBy P Q).homEquiv φ =
       FunctorToTypes.prodMk (F := coyoneda.obj (op P)) (G := coyoneda.obj (op Q))
         (inl P Q ≫ φ) (inr P Q ≫ φ) :=
-  (rfl)
+  Functor.CorepresentableBy.binaryCofan_homEquiv_apply _ _ _ (isColimitCoprod P Q) φ
+
+variable {P Q} in
+/-- The inverse of the corepresentation sends the pair `(f, g)` to `coprodDesc f g`. -/
+@[simp]
+theorem coprodCorepresentableBy_homEquiv_symm {R : HodgePair k} (f : P ⟶ R) (g : Q ⟶ R) :
+    (coprodCorepresentableBy P Q).homEquiv.symm
+      (FunctorToTypes.prodMk (F := coyoneda.obj (op P)) (G := coyoneda.obj (op Q)) f g) =
+        coprodDesc f g := by
+  rw [Equiv.symm_apply_eq, coprodCorepresentableBy_homEquiv, inl_coprodDesc, inr_coprodDesc]
 
 section Forms
 
@@ -257,6 +270,19 @@ private noncomputable def inlEmb : P.Index ↪o (coprod P Q).Index :=
 private noncomputable def inrEmb : Q.Index ↪o (coprod P Q).Index :=
   OrderEmbedding.ofStrictMono (fun i ↦ toLex (Sum.inr i)) fun _ _ h ↦ Sum.Lex.inr_lt_inr_iff.2 h
 
+/-- As a finset of `P.Index ⊕ Q.Index`, the image of `S` under `inlEmb P Q` is its image under
+`Sum.inl`. This is `rfl`: `(coprod P Q).Index` is `P.Index ⊕ₗ Q.Index`, `Lex` is a type synonym, and
+`inlEmb P Q` is `Sum.inl` followed by the identity `toLex`. -/
+private lemma map_inlEmb (S : Finset P.Index) : S.map (inlEmb P Q).toEmbedding =
+    (S.map Function.Embedding.inl : Finset (P.Index ⊕ Q.Index)) :=
+  rfl
+
+/-- As a finset of `P.Index ⊕ Q.Index`, the image of `T` under `inrEmb P Q` is its image under
+`Sum.inr`. This is `rfl` for the same reasons as `map_inlEmb`. -/
+private lemma map_inrEmb (T : Finset Q.Index) : T.map (inrEmb P Q).toEmbedding =
+    (T.map Function.Embedding.inr : Finset (P.Index ⊕ Q.Index)) :=
+  rfl
+
 /-- Up to a sign, the product of a basis form of `P` carried along `inl P Q` and a basis form of
 `Q` carried along `inr P Q` is the basis form of `coprod P Q` indexed by the disjoint sum. -/
 private lemma exists_semilinearMap_inl_mul_inr (S : Finset P.Index) (T : Finset Q.Index) :
@@ -267,11 +293,13 @@ private lemma exists_semilinearMap_inl_mul_inr (S : Finset P.Index) (T : Finset 
       ε • (Pi.basisFun (coprod P Q).baseAlg (coprod P Q).Index).ExteriorAlgebra (S.disjSum T) := by
   rw [semilinearMap_mod_basis (inl P Q) (inlEmb P Q) (inl_mod_single P Q),
     semilinearMap_mod_basis (inr P Q) (inrEmb P Q) (inr_mod_single P Q)]
-  have h : Disjoint (S.map (inlEmb P Q).toEmbedding) (T.map (inrEmb P Q).toEmbedding) :=
-    Finset.disjoint_map_inl_map_inr S T
-  -- the disjoint union of the two images is the disjoint sum, by definition of `Finset.disjSum`
+  have h : Disjoint (S.map (inlEmb P Q).toEmbedding) (T.map (inrEmb P Q).toEmbedding) := by
+    rw [map_inlEmb, map_inrEmb]
+    exact Finset.disjoint_map_inl_map_inr S T
   have h_union : (S.map (inlEmb P Q).toEmbedding).disjUnion (T.map (inrEmb P Q).toEmbedding) h =
-      S.disjSum T := rfl
+      S.disjSum T := by
+    simp only [map_inlEmb, map_inrEmb]
+    exact Finset.map_inl_disjUnion_map_inr S T
   rw [← h_union]
   exact ⟨_, ExteriorAlgebra.basis_mul_of_disjoint (I := (coprod P Q).Index) _ ⟨_, rfl⟩
     ⟨_, rfl⟩ h⟩
@@ -297,12 +325,16 @@ private lemma exists_basis_mul : ∃ B : Module.Basis (Finset P.Index × Finset 
       ExteriorAlgebra.semilinearMap (inr P Q).mod
         ((Pi.basisFun Q.baseAlg Q.Index).ExteriorAlgebra T) := by
   choose ε hε using exists_semilinearMap_inl_mul_inr P Q
+  -- `(coprod P Q).Index` is `P.Index ⊕ₗ Q.Index`, a type synonym of `P.Index ⊕ Q.Index`, by
+  -- definition, so `Finset.sumEquiv` applies to its finsets
   let σ : Finset (coprod P Q).Index ≃ Finset P.Index × Finset Q.Index := Finset.sumEquiv.toEquiv
+  have hσ (S : Finset P.Index) (T : Finset Q.Index) : σ.symm (S, T) = S.disjSum T :=
+    Finset.sumEquiv_symm_apply (S, T)
   refine ⟨((Pi.basisFun (coprod P Q).baseAlg (coprod P Q).Index).ExteriorAlgebra.reindex
     σ).unitsSMul fun x ↦ Units.map (Int.castRingHom _).toMonoidHom (ε x.1 x.2), fun S T ↦ ?_⟩
+  rw [hε, Module.Basis.unitsSMul_apply, Module.Basis.reindex_apply, hσ, Units.smul_def,
+    Units.smul_def, Units.coe_map]
   -- a unit of `ℤ` acts through its image in the algebra
-  rw [hε, Module.Basis.unitsSMul_apply, Module.Basis.reindex_apply, Units.smul_def, Units.smul_def,
-    Units.coe_map]
   exact Int.cast_smul_eq_zsmul _ _ _
 
 /-- The product map `⋀P ⊗[k] ⋀Q ⟶ ⋀(coprod P Q)`, `x ⊗ y ↦ inl_* x * inr_* y`, is bijective: in

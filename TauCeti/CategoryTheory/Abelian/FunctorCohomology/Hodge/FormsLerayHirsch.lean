@@ -33,7 +33,9 @@ is `TauCeti.CommAlgCat.HodgePair.formsProd`, which is bijective by
 ## Main definitions and results
 
 * `TauCeti.CommAlgCat.HodgePair.formClass c x`: the product with a form `x` on `c`, as a class of
-  degree `0` from `⋀ ⊗ ℤ[h_c]` to `⋀`.
+  degree `0` from `⋀ ⊗ ℤ[h_c]` to `⋀`, additive in `x` (`formClass_add`, `formClass_zero`).
+* `TauCeti.CommAlgCat.HodgePair.mk₀_comp_map_formClass`: the class of a form `x` on `c'` times
+  `formClass c y` is, on `coprod c' c`, the form `inl_* x * inr_* y`.
 * `TauCeti.CommAlgCat.HodgePair.lerayHirsch_formClass_bijective`: the Leray–Hirsch map of
   `– ⊗ ℤ[h_c]` and the classes `formClass c (b j)` of a `k`-basis `b` of the forms on `c` is
   bijective at every `ℤ[h_c']`.
@@ -75,9 +77,25 @@ theorem formClass_def (c : HodgePair.{u} k) (x : ExteriorAlgebra c.baseAlg (c.In
         exteriorMulPairing) :=
   (rfl)
 
+/-- The class of a form is additive in the form. -/
+@[simp]
+theorem formClass_add (c : HodgePair.{u} k)
+    (x y : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
+    formClass.{t} c (x + y) = formClass c x + formClass c y := by
+  let e := (Functor.CorepresentableBy.coyoneda (op c)).freeHomAddEquiv exteriorAddCommGrp
+  rw [formClass_def, formClass_def, formClass_def, ← map_add, ← Ext.mk₀_add,
+    ← Preadditive.add_comp, ← Functor.map_add]
+  exact congrArg (fun f ↦ TotalExt.mk₀ (((objectwiseTensor _).obj exteriorAddCommGrp).map f ≫
+    exteriorMulPairing)) (map_add e.symm x y)
+
+/-- The class of the zero form is zero. -/
+@[simp]
+theorem formClass_zero (c : HodgePair.{u} k) : formClass.{t} c 0 = 0 := by
+  simpa using formClass_add.{t} c 0 0
+
 /-- The Leray–Hirsch class of a form `x` on `c'` and a form `y` on `c`, pulled back to
 `ℤ[h_c' × h_c]`, is the product `inl_* x * inr_* y` on `coprod c' c`. -/
-private lemma mk₀_comp_map_formClass (c c' : HodgePair.{u} k)
+theorem mk₀_comp_map_formClass (c c' : HodgePair.{u} k)
     (x : ExteriorAlgebra c'.baseAlg (c'.Index → c'.baseAlg))
     (y : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
     TotalExt.comp.{t} (Z := exteriorAddCommGrp) (TotalExt.mk₀
@@ -109,10 +127,13 @@ private lemma mk₀_comp_map_formClass (c c' : HodgePair.{u} k)
   have h₂ : w.app (coprod c' c) (FreeAddCommGroup.of (inr c' c)) =
       exteriorAddCommGrp.map (inr c' c) y :=
     Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of _ _ _ _
-  -- the tensor maps act on the pure tensor of the two generators factorwise
-  refine Eq.trans ?_ (exteriorMulPairing_app_tmul (coprod c' c)
-    (v.app (coprod c' c) (FreeAddCommGroup.of (inl c' c)))
-    (w.app (coprod c' c) (FreeAddCommGroup.of (inr c' c)))).symm
+  -- the tensor maps act on the pure tensor of the two generators factorwise, `v` on the left
+  -- factor and then `w` on the right one
+  refine Eq.trans ?_ (((congrArg (exteriorMulPairing.app (coprod c' c)) ((congrArg _
+    (objectwiseTensor.map_app_app_tmul v _ (coprod c' c) (FreeAddCommGroup.of (inl c' c))
+      (FreeAddCommGroup.of (inr c' c)))).trans
+    (objectwiseTensor.obj_map_app_tmul exteriorAddCommGrp w (coprod c' c) _ _))).trans
+    (exteriorMulPairing_app_tmul (coprod c' c) _ _)).symm)
   rw [h₁, h₂, exteriorAddCommGrp_map_apply, exteriorAddCommGrp_map_apply]
 
 /-- **Leray–Hirsch for forms on a represented Hodge pair.** If `b` is a `k`-basis of the forms on
