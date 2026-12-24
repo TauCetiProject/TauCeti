@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
 public import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+import Mathlib.Probability.HasLaw
 
 /-!
 # Bandit policies and the law of their interaction with an environment
@@ -508,7 +509,9 @@ theorem const_first (a : ι) : (const a).first = Measure.dirac a := (rfl)
 
 /-- Every kernel of the constant policy at `a` is the constant kernel of the point mass at `a`. -/
 @[simp]
-theorem const_next (a : ι) (n : ℕ) : (const a).next n = Kernel.const _ (Measure.dirac a) := (rfl)
+theorem const_next (a : ι) (n : ℕ) : (const a).next n = Kernel.const _ (Measure.dirac a) := by
+  ext h : 1
+  simp [const, Kernel.deterministic_apply]
 
 /-- The constant policy at `a` plays in the singletons `{a}`. -/
 theorem const_playsIn (a : ι) : (const a).PlaysIn fun _ _ ↦ {a} :=
@@ -527,11 +530,9 @@ theorem ae_forall_arm_eq_const [MeasurableSingletonClass ι] (ρ : ℕ → Kerne
     | succ n =>
       have h := congrArg Measure.snd (envLaw_map_history_arm_succ ρ (Policy.const a) n)
       rwa [Measure.snd_map_prodMk (by fun_prop) (by fun_prop), Policy.const_next,
-        Measure.compProd_const, Measure.snd, Measure.map_snd_prod, measure_univ, one_smul] at h
-  refine ae_all_iff.2 fun t ↦ ae_of_ae_map (f := fun ω : ℕ → ι × ℝ ↦ (ω t).1) (p := (· = a))
-    (measurable_fst.comp (measurable_pi_apply t)).aemeasurable ?_
-  rw [hlaw, ae_dirac_eq]
-  exact Filter.eventually_pure.2 rfl
+        Measure.compProd_const, Measure.snd_prod] at h
+  exact ae_all_iff.2 fun t ↦ HasLaw.ae_eq_of_dirac
+    ⟨(measurable_fst.comp (measurable_pi_apply t)).aemeasurable, hlaw t⟩
 
 variable [Countable ι] [MeasurableSingletonClass ι]
 

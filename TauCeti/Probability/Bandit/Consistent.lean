@@ -12,11 +12,12 @@ public import TauCeti.Probability.Bandit.Stochastic
 
 A policy `π` is consistent over a set `E` of stochastic bandits if on every `ν ∈ E` its regret
 grows more slowly than every positive power of the horizon: `regret ν π n / n ^ p → 0` for every
-real `p > 0`. Consistency is the hypothesis of the asymptotic lower bounds of Lai and Robbins: if
-a policy is also consistent at a bandit that changes only the law of a suboptimal arm, making it
-the unique optimal arm at finite Kullback–Leibler divergence from its old law, then the policy
-cannot play that arm much less than logarithmically often, because it must be able to tell the two
-bandits apart.
+real `p > 0`. Consistency is the hypothesis of the asymptotic lower bounds of Lai and Robbins:
+suppose a policy is also consistent at a bandit `ν'` that replaces only the law `ν a` of a
+suboptimal arm `a` by a law `Q` with `klDiv (ν a) Q < ∞`, making `a` the unique optimal arm of
+`ν'`, where every arm of `ν'` has a finite mean. Then the expected number of pulls of `a` on `ν`
+cannot grow much more slowly than logarithmically in the horizon, because the policy must be able
+to tell the two bandits apart.
 
 ## Main definitions
 
@@ -29,8 +30,8 @@ bandits apart.
 * `TauCeti.Bandit.isConsistent_const_iff`: over bandits with finite means, the constant policy at
   `a` is consistent exactly when `a` is optimal in every bandit of the class.
 * `TauCeti.Bandit.IsConsistent.update`: a policy consistent over a product class of bandits is
-  consistent at every bandit obtained from a member by changing the law of one arm within the
-  class.
+  consistent at every bandit obtained by giving one arm a law within the class, provided the
+  other arms already have laws within the class.
 * `TauCeti.Bandit.IsConsistent.eventually_mul_log_le`: the asymptotic step of the Lai–Robbins
   bound. If `π` is consistent at `ν'` and a sequence `E n` satisfies
   `exp (-(k * E n)) ≤ (c * E n + C * regret ν' π n) / n` eventually, with `k, c ≥ 0`, then
@@ -103,13 +104,13 @@ theorem isConsistent_const_iff (hE : ∀ ν ∈ E, ∀ b, Integrable (fun x ↦ 
   · simp [regret_const (hE ν hν), h ν hν]
 
 /-- A policy consistent over the product class of the bandits whose arms `b` have laws in `M b`
-is consistent at the bandit obtained from a member `ν` of the class by giving the arm `a` a law
-`Q ∈ M a`. -/
+is consistent at the bandit obtained from a bandit `ν`, whose arms other than `a` have laws in the
+class, by giving the arm `a` a law `Q ∈ M a`. -/
 theorem IsConsistent.update [DecidableEq ι] {M : ι → Set (ProbabilityMeasure ℝ)}
-    (hπ : IsConsistent {ν | ∀ b, ν b ∈ M b} π) (hν : ∀ b, ν b ∈ M b) {a : ι}
+    (hπ : IsConsistent {ν | ∀ b, ν b ∈ M b} π) {a : ι} (hν : ∀ b, b ≠ a → ν b ∈ M b)
     {Q : ProbabilityMeasure ℝ} (hQ : Q ∈ M a) : IsConsistent {Function.update ν a Q} π :=
   hπ.mono (Set.singleton_subset_iff.2
-    ((Function.forall_update_iff ν fun b Q ↦ Q ∈ M b).2 ⟨hQ, fun b _ ↦ hν b⟩))
+    ((Function.forall_update_iff ν fun b Q ↦ Q ∈ M b).2 ⟨hQ, hν⟩))
 
 /-- **The asymptotic step of the Lai–Robbins bound.** Let `π` be consistent at the bandit `ν'`,
 let `k ≥ 0` and `c ≥ 0`, and let the sequence `E` satisfy, eventually in `n`,
