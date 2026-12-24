@@ -24,7 +24,7 @@ sections of `f`, as the characters `Γ(X, ⊤) →ₐ[R] R` of its coordinate ri
 
 Points over `Spec R` are written as morphisms `𝟙_ (Over (Spec R)) ⟶ Over.mk f` of the cartesian
 monoidal category `Over (Spec R)`, as for the points of group schemes over `Spec R`; the tensor
-unit is `Spec R` over itself by main's `Scheme.Spec_asOver_self_eq_tensorUnit`.
+unit is `Spec R` over itself (`AlgebraicGeometry.Scheme.Spec_asOver_self_eq_tensorUnit`).
 
 ## Main definitions
 
