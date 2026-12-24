@@ -343,11 +343,7 @@ theorem firstVariationMass_ball_le_of_varifoldTendsto {V : ℕ → Measure (W ×
   · simp [Metric.ball_eq_empty.2 ht]
   refine firstVariationMass_le_iff.2 fun X hXt hX ↦ ?_
   -- The support of `X` lies in a smaller ball `B_u(y)`, whose closure is a compact subset of `W`.
-  obtain ⟨u₀, hu₀, hXu₀⟩ := exists_lt_subset_ball (isClosed_tsupport X) hXt
-  set u := max u₀ (t / 2)
-  have hu : u ∈ Ioo 0 t := ⟨lt_max_of_lt_right (half_pos ht), max_lt hu₀ (half_lt_self ht)⟩
-  have hXu : tsupport X ⊆ Metric.ball y u :=
-    hXu₀.trans (Metric.ball_subset_ball (le_max_left _ _))
+  obtain ⟨u, hu, hXu⟩ := exists_pos_lt_subset_ball ht (isClosed_tsupport X) hXt
   have hK : Metric.closedBall y u ⊆ Metric.ball y t := Metric.closedBall_subset_ball hu.2
   calc ENNReal.ofReal (firstVariation V₀ X)
       ≤ firstVariationMass V₀ (Metric.ball y u) :=

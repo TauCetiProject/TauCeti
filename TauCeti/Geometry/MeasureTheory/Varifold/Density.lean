@@ -11,6 +11,7 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Restrict
 import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Identity
+import TauCeti.Topology.Instances.ENNReal
 
 /-!
 # Monotonicity of the mass ratio and densities of Euclidean varifolds
@@ -35,6 +36,12 @@ varifold exists and is finite at every point of `W`, and is bounded by every mas
 `‖V‖(B_ρ(x)) / (ω_k ρᵏ)` with `B_ρ₀(x) ⊆ W` and `0 < ρ < ρ₀`
 (`Euclidean.IsStationary.upperDensity_le_densityRatio`).
 
+The statement for the balls drops the nonnegative normal term from
+`Euclidean.exp_mul_add_integral_le_of_firstVariationMass_le`.
+
+The analogous statement for a smooth profile `φ` in place of the indicator of the ball is in
+`TauCeti/Geometry/MeasureTheory/Varifold/Monotonicity/Profile.lean`.
+
 Monotonicity also controls how the density varies. If `‖δV‖(B) ≤ Λ ‖V‖(B)` for every open ball
 `B` inside an open set `U ⊆ W`, then the density is upper semicontinuous on `U`
 (`Euclidean.limsup_upperDensity_le`), also along convergent sequences of varifolds satisfying such
@@ -43,12 +50,6 @@ density is at least `1` almost everywhere on `U`, as for integral varifolds, it 
 every point `x` of the support of `‖V‖` in `U` (`Euclidean.one_le_upperDensity_of_mem_support`),
 and `‖V‖(B_ρ(x)) ≥ e^{-Λρ} ω_k ρᵏ` for `0 < ρ < ρ₀` whenever `B_ρ₀(x) ⊆ U`
 (`Euclidean.le_weight_ball_of_mem_support`).
-
-The statement for the balls drops the nonnegative normal term from
-`Euclidean.exp_mul_add_integral_le_of_firstVariationMass_le`.
-
-The analogous statement for a smooth profile `φ` in place of the indicator of the ball is in
-`TauCeti/Geometry/MeasureTheory/Varifold/Monotonicity/Profile.lean`.
 
 ## Main results
 
@@ -67,10 +68,12 @@ The analogous statement for a smooth profile `φ` in place of the indicator of t
   semicontinuity of the density where `‖δV‖ ≤ Λ ‖V‖` on balls (Simon, 17.8).
 * `Euclidean.limsup_upperDensity_le_of_varifoldTendsto`: upper semicontinuity of the density under
   varifold convergence, with a uniform bound `‖δV_j‖ ≤ Λ ‖V_j‖` on balls.
-* `Euclidean.le_weight_ball_of_le_upperDensity`: `‖V‖(B_ρ(x)) ≥ e^{-Λρ} θ ω_k ρᵏ` when
+* `Euclidean.le_weight_ball_of_le_upperDensity`: if `B_ρ₀(x) ⊆ W` and `‖δV‖ ≤ Λ ‖V‖` on the
+  balls `B_t(x)`, `0 < t < ρ₀`, then `‖V‖(B_ρ(x)) ≥ e^{-Λρ} θ ω_k ρᵏ` for `0 < ρ < ρ₀` whenever
   `θ ≤ Θ^{*k}(‖V‖, x)`.
 * `Euclidean.one_le_upperDensity_of_mem_support`, `Euclidean.le_weight_ball_of_mem_support`: if
-  `Θ^{*k}(‖V‖, ·) ≥ 1` holds `‖V‖`-a.e. on `U`, then `Θ^{*k}(‖V‖, x) ≥ 1` on `spt ‖V‖ ∩ U`, and
+  `‖δV‖ ≤ Λ ‖V‖` on the balls in an open set `U ⊆ W` and `Θ^{*k}(‖V‖, ·) ≥ 1` holds `‖V‖`-a.e.
+  on `U`, then `Θ^{*k}(‖V‖, x) ≥ 1` on `spt ‖V‖ ∩ U`, and
   `‖V‖(B_ρ(x)) ≥ e^{-Λρ} ω_k ρᵏ` for `0 < ρ < ρ₀` whenever `B_ρ₀(x) ⊆ U` (Simon, 17.9).
 
 ## References
@@ -351,17 +354,13 @@ private theorem le_upperDensity_of_forall [IsFiniteMeasureOnCompacts V] (hx : x 
       L ≤ ENNReal.ofReal ((t ^ m)⁻¹) * (weight V).upperDensity k x :=
     ge_of_tendsto (ENNReal.Tendsto.const_mul (tendsto_exp_mul_densityRatio hx hδ)
       (Or.inr ENNReal.ofReal_ne_top)) (h t ht)
-  have hc : Tendsto (fun t : ℝ ↦ ENNReal.ofReal ((t ^ m)⁻¹)) (𝓝[<] 1) (𝓝 1) := by
-    have hc : ContinuousAt (fun t : ℝ ↦ ENNReal.ofReal ((t ^ m)⁻¹)) 1 :=
-      ENNReal.continuous_ofReal.continuousAt.comp
-        ((continuousAt_id.pow m).inv₀ (by simp))
-    simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
-  have hlim := ENNReal.Tendsto.mul_const hc (Or.inl one_ne_zero)
-    (b := (weight V).upperDensity k x)
-  rw [one_mul] at hlim
-  exact ge_of_tendsto hlim (by filter_upwards [Ioo_mem_nhdsLT one_pos] with t ht using hL t ht)
+  refine ENNReal.le_of_forall_one_lt_le_ofReal_pow_mul m fun c hc ↦ ?_
+  have hc0 : 0 < c := one_pos.trans hc
+  simpa only [inv_pow, inv_inv, ENNReal.ofReal_pow hc0.le] using
+    hL c⁻¹ ⟨inv_pos.2 hc0, inv_lt_one_of_one_lt₀ hc⟩
 
-/-- Let `B_R(x) ⊆ U`, `t ∈ (0, 1)` and `0 < s < R / 2`. At a point `y` with
+/-- Let `U ⊆ W` with `‖δV‖(B) ≤ Λ ‖V‖(B)` for every open ball `B ⊆ U`, and let `B_R(x) ⊆ U`,
+`t ∈ (0, 1)` and `0 < s < R / 2`. At a point `y` with
 `|y - x| < t (1 - t) s`, the density is at most `e^{Λs} ‖V‖(K) / (ω_k (t² s)ᵏ)`, where `K` is the
 closed ball of radius `ts` about `x`. -/
 private theorem upperDensity_le_exp_mul_weight_closedBall_div [IsFiniteMeasureOnCompacts V]
@@ -398,7 +397,7 @@ private theorem measure_closedBall_div_le (μ : Measure E) (k : ℕ) (x : E) {t 
     μ (closedBall x (t * s)) / (unitBallVolume k * ENNReal.ofReal (t * t * s) ^ k) ≤
       ENNReal.ofReal ((t ^ (2 * k))⁻¹) * μ.densityRatio k x s := by
   have h := Measure.measure_div_le_ofReal_div_pow_mul_densityRatio μ k
-    (closedBall_subset_ball (x := x) (mul_lt_of_lt_one_left hs ht.2))
+    ((closedBall_subset_ball (x := x) (mul_lt_of_lt_one_left hs ht.2)).trans_eq eball_ofReal.symm)
     (mul_pos (mul_pos ht.1 ht.1) hs)
   rw [div_mul_cancel_right₀ hs.ne', inv_pow] at h
   rwa [pow_mul, sq]
@@ -522,10 +521,7 @@ theorem one_le_upperDensity_of_mem_support [IsFiniteMeasureOnCompacts V] (hU : I
   rintro s ⟨hxs, hs⟩
   have hpos : weight V (s ∩ U) ≠ 0 := ((Measure.mem_support_iff_forall x).1 hx _
     (inter_mem (hs.mem_nhds hxs) (hU.mem_nhds hxU))).ne'
-  have : (ae ((weight V).restrict (s ∩ U))).NeBot :=
-    ae_neBot.2 (Measure.restrict_eq_zero.not.2 hpos)
-  obtain ⟨y, hy, hy1⟩ := ((ae_restrict_mem (hs.inter hU).measurableSet).and
-    (ae_restrict_of_ae h1)).exists
+  obtain ⟨y, hy, hy1⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae hpos (ae_restrict_of_ae h1)
   exact ⟨y, hy.1, hy1 hy.2⟩
 
 /-- **The lower mass bound on the support** (Simon, *Lectures on Geometric Measure Theory*,
