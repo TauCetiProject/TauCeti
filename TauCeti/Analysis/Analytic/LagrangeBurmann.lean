@@ -40,12 +40,13 @@ namespace TauCeti
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {Φ F w : 𝕜 → 𝕜}
 
-/-- A solution `w` of the implicit equation `w(t) = t Φ(w(t))` near `0` that is continuous at `0`
-is analytic at `0`, for `Φ` analytic at `0`: it is the root near `0` of `u - t Φ(u)`, whose
-`u`-derivative at `(0, 0)` is `1`, so the analytic implicit function theorem applies. -/
+/-- Let `Φ` be analytic at `0`. A solution `w` of `w(t) = t Φ(w(t))` near `0` that is continuous
+at `0` is analytic at `0`. -/
 theorem analyticAt_of_eventually_eq_mul_comp (hΦ : AnalyticAt 𝕜 Φ 0) (hw : ContinuousAt w 0)
     (hwΦ : w =ᶠ[𝓝 0] fun t ↦ t * Φ (w t)) : AnalyticAt 𝕜 w 0 := by
   have hw0 : w 0 = 0 := by simpa using hwΦ.self_of_nhds
+  -- Apply the analytic implicit function theorem to u - t Φ(u), whose derivative
+  -- with respect to u at (0, 0) is 1.
   have hf : AnalyticAt 𝕜 (fun p : 𝕜 × 𝕜 ↦ p.2 - p.1 * Φ p.2) (0, 0) :=
     analyticAt_snd.sub (analyticAt_fst.mul (hΦ.comp_of_eq analyticAt_snd rfl))
   obtain ⟨g, hg, -, -, hiff⟩ :=
