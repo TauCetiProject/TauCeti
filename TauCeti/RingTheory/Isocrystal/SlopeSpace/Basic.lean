@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.Finsupp.SupportMinimal
 import TauCeti.LinearAlgebra.LinearIndependent.SpanEq
 import TauCeti.Order.Monotone.FiberCard
 import TauCeti.RingTheory.Valuation.ZPow
@@ -48,6 +49,8 @@ of an affine group.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
 * `LinearMap.gradedMonoid_slopeSpace`: if `σ` fixes `π ≠ 0`, the slope spaces of a multiplicative
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
+* `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π ≠ 0` and the slope spaces of `Φ`
+  span, then so do those of every subobject.
 
 The following assume that `σ` preserves a valuation `v` with `v π` neither `0` nor `1`.
 
@@ -162,7 +165,7 @@ end Map
 section Bilinear
 
 /-- If `σ` fixes `π`, an equation `Φ ^ r x = π ^ (r q) • x` persists for every multiple of `r`. -/
-theorem exists_iterate_eq_zpow_smul_of_dvd (hσπ : σ π = π) {r n : ℕ} {a : ℤ} {x : V} (hrn : r ∣ n)
+private theorem exists_iterate_eq_zpow_smul_of_dvd (hσπ : σ π = π) {r n : ℕ} {a : ℤ} {x : V} (hrn : r ∣ n)
     (ha : (a : ℚ) = r * q) (hx : Φ^[r] x = π ^ a • x) :
     ∃ c : ℤ, (c : ℚ) = n * q ∧ Φ^[n] x = π ^ c • x := by
   obtain ⟨m, rfl⟩ := hrn
@@ -210,6 +213,57 @@ section AddCommGroup
 
 variable {L V : Type*} [Field L] [AddCommGroup V] [Module L V] {σ : L →+* L} {Φ : V →ₛₗ[σ] V}
   {π : L} {q : ℚ}
+
+/-! ### Subobjects -/
+
+/-- **Slope spaces of a subobject.** Let `σ` fix `π ≠ 0`, and let `f : W → V` be an injective linear
+map that intertwines `Ψ` and `Φ`. If the slope spaces of `Φ` span `V`, then those of `Ψ`
+span `W`. -/
+theorem iSup_slopeSpace_eq_top_of_injective {V W : Type*} [AddCommMonoid V] [Module L V]
+    [AddCommMonoid W] [Module L W] {Φ : V →ₛₗ[σ] V} {Ψ : W →ₛₗ[σ] W} (hσπ : σ π = π) (hπ : π ≠ 0)
+    (f : W →ₗ[L] V) (hf : Semiconj f Ψ Φ) (hinj : Injective f)
+    (h : ⨆ q, Φ.slopeSpace π q = ⊤) : ⨆ q, Ψ.slopeSpace π q = ⊤ := by
+  classical
+  let := Module.addCommMonoidToAddCommGroup L (M := V)
+  let := Module.addCommMonoidToAddCommGroup L (M := W)
+  -- Choose a basis `e` of `V` with `Φ ^ (r i) (e i) = π ^ (c i) • e i`.
+  rw [iSup_slopeSpace] at h
+  obtain ⟨t, hts, hspan, hli⟩ :=
+    exists_linearIndependent L {x | ∃ (r : ℕ) (c : ℤ), 0 < r ∧ Φ^[r] x = π ^ c • x}
+  let e : Basis t L V := .mk hli (by rw [Subtype.range_coe, hspan, h])
+  choose r c hr hrc using fun i : t ↦ hts i.property
+  -- In coordinates, `W` is spanned by its vectors of minimal support. So it suffices to show that
+  -- these are multiples of eigenvectors of iterates of `Ψ`.
+  let g : W →ₗ[L] t →₀ L := e.repr.toLinearMap ∘ₗ f
+  have hg : Injective g := e.repr.injective.comp hinj
+  rw [iSup_slopeSpace, ← (Submodule.map_injective_of_injective hg).eq_iff, Submodule.map_top]
+  refine le_antisymm map_le_range ?_
+  rw [← Submodule.span_setOf_isSupportMinimal (range g), Submodule.span_le]
+  intro v hv
+  obtain ⟨i, hi⟩ := hv.support_nonempty
+  obtain ⟨w, rfl⟩ := hv.mem
+  have hwi := Finsupp.mem_support_iff.1 hi
+  -- `N` is a common period of the `e j` that occur in `w`.
+  let N := ∏ j ∈ (g w).support, r j
+  let b (j : t) : ℤ := c j * (N / r j : ℕ)
+  have he (j : t) (hj : j ∈ (g w).support) : Φ^[N] (e j) = π ^ b j • e j := by
+    have h := iterate_mul_apply_eq_zpow_smul hσπ (hrc j) (N / r j)
+    rw [Nat.mul_div_cancel' (Finset.dvd_prod_of_mem r hj)] at h
+    simpa only [e, Basis.mk_apply] using h
+  have hcoord (j : t) : g (Ψ^[N] w) j = σ^[N] (g w j) * π ^ b j := by
+    simpa only [g, comp_apply, LinearEquiv.coe_toLinearMap, hf.iterate_right N w] using repr_iterate he j
+  -- By minimality of the support, `Ψ ^ N w` is a multiple of `w`.
+  have hw : Ψ^[N] w = (σ^[N] (g w i) * π ^ b i * (g w i)⁻¹) • w := by
+    refine hg ((hv.eq_smul_of_support_subset (mem_range_self g _) (fun j hj ↦ ?_) hi).trans ?_)
+    · rw [Finsupp.mem_support_iff, hcoord] at hj
+      exact Finsupp.mem_support_iff.2 fun h0 ↦ hj (by simp [h0, iterate_map_zero])
+    · rw [hcoord, map_smul]
+  refine ⟨w, (Submodule.smul_mem_iff _ (inv_ne_zero hwi)).1 (Submodule.subset_span
+    ⟨N, b i, Finset.prod_pos fun j _ ↦ hr j, ?_⟩), rfl⟩
+  have hσi : (σ ^ N) (g w i) ≠ 0 := (map_ne_zero _).2 hwi
+  rw [TauCeti.iterate_map_smulₛₗ, hw, ← RingHom.coe_pow, map_inv₀, smul_smul, smul_smul]
+  congr 1
+  field_simp
 
 /-! ### Independence -/
 

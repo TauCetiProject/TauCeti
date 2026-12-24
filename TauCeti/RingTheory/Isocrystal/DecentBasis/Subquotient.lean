@@ -99,7 +99,7 @@ theorem exists_basis_iterate_eq_of_mapsTo (he : ∀ i, Φ^[r] (e i) = π ^ a i �
   -- `Φ ^ r (b j)` and `π ^ (a j) • b j` lie in `W` and have the same `s`-coordinates.
   have h : (⟨Φ^[r] (b j), hW _ (b j).property⟩ : W) = π ^ a j • b j :=
     b.repr.injective <| Finsupp.ext fun i ↦ by
-      rw [hb, hb, repr_iterate he]
+      rw [hb, hb, repr_iterate fun i _ ↦ he i]
       simp only [hbj, Submodule.coe_smul, map_smul, _root_.smul_apply]
       split_ifs with h <;> simp [h, iterate_map_one, iterate_map_zero]
   exact congrArg Subtype.val h
@@ -156,7 +156,7 @@ theorem HasNewtonSlopes.exists_basis_forall_isDefinedOver {t : ι → ℚ} (hπ 
   simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, Basis.equivFun_apply,
     SetLike.mem_coe, RingHom.mem_eqLocusField, RingHom.id_apply, RingHom.coe_pow]
   -- A nonzero coordinate of `b j` at `f i` forces `i` and `j` to be equivalent.
-  have hz := repr_iterate hf (b j) i
+  have hz := repr_iterate (e := f) (x := b j) (fun i _ ↦ hf i) i
   rw [hb, map_smul, smul_apply, smul_eq_mul] at hz
   by_cases h0 : f.repr (b j) i = 0
   · rw [h0, iterate_map_zero]

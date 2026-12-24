@@ -55,8 +55,8 @@ whether or not `σ` fixes it:
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
-* `LinearMap.repr_iterate`: if `Φ ^ r` is diagonal on a basis `e` with entries `π ^ a i`, it acts
-  on the coordinates by `σ ^ r` followed by multiplication by `π ^ a i`.
+* `LinearMap.repr_iterate`: if `Φ ^ r` multiplies the members `e i` of a basis that occur in `x` by
+  `π ^ a i`, it acts on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`.
 * `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if moreover
   `π ≠ 0` and `σ` preserves a valuation `v` with `v π ≠ 1`, a vector with `Φ ^ r x = π ^ c • x` has
   no coordinate at the `e i` with `a i ≠ c`; it suffices that `Φ ^ r x = d • x` with
@@ -147,17 +147,19 @@ section Coordinates
 
 variable {Φ : V →ₛₗ[σ] V} {π : L} {e : Basis ι L V} {r : ℕ} {a : ι → ℤ}
 
-/-- If `Φ ^ r` is diagonal on `e` with entries `π ^ a i`, then it acts on coordinates by `σ ^ r`
-followed by multiplication by `π ^ a i`. -/
-theorem repr_iterate [Finite ι] (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (x : V) (i : ι) :
+/-- If `Φ ^ r` multiplies each member `e i` of a basis that occurs in `x` by `π ^ a i`, then it acts
+on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`. -/
+theorem repr_iterate {x : V} (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = π ^ a i • e i) (i : ι) :
     e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * π ^ a i := by
-  have := Fintype.ofFinite ι
-  conv_lhs => rw [← e.sum_repr x]
+  conv_lhs => rw [← e.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
   rw [TauCeti.iterate_map_sum, map_sum, sum_apply, sum_eq_single i]
-  · simp [TauCeti.iterate_map_smulₛₗ, he, smul_smul]
-  · intro j _ hj
-    simp [TauCeti.iterate_map_smulₛₗ, he, smul_smul, hj]
-  · simp
+  · by_cases hi : e.repr x i = 0
+    · simp [hi]
+    · simp [TauCeti.iterate_map_smulₛₗ, he i (Finsupp.mem_support_iff.2 hi), smul_smul]
+  · intro j hj hji
+    simp [TauCeti.iterate_map_smulₛₗ, he j hj, smul_smul, hji]
+  · intro hi
+    simp [Finsupp.notMem_support_iff.1 hi]
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
@@ -170,7 +172,7 @@ theorem repr_eq_zero_of_iterate_eq_smul [Finite ι] (hv : ∀ x, v (σ x) = v x)
     e.repr x i = 0 := by
   -- In coordinates, `σ ^ r (xᵢ) π ^ a i = d xᵢ`. The valuations of the two sides differ unless
   -- `xᵢ = 0`.
-  have h := repr_iterate he x i
+  have h := repr_iterate (x := x) (fun i _ ↦ he i) i
   rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
   have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _

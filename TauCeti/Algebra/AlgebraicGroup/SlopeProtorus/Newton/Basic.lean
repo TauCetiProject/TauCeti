@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import Mathlib.RingTheory.GradedAlgebra.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.SlopeSpace
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.BaseChange
@@ -42,7 +43,8 @@ spaces are the pieces of a grading by `ℚ`, and `ν_b` sends a function `x` of 
 is a homomorphism of groups, let `x ∈ L ⊗[E] V` have slope `q`. Every matrix coefficient of `x`
 against a functional on `V` is a function of slope `q`, since functionals on `V` give morphisms of
 representations from `V` to the regular one. So `x` has weight `q` for `ν_b`. For `V = H`, this is
-the compatibility of `ν_b` with the comultiplication.
+the compatibility of `ν_b` with the comultiplication. The slope spaces of every `L ⊗[E] V` span,
+since the coaction embeds `V` into a sum of copies of `H`, so they are the weight spaces of `ν_b`.
 
 The only hypotheses are that `σ` fixes `π ≠ 0` and that `L ⊗[E] H` is the internal direct sum of its
 slope spaces. They hold over the completed maximal unramified extension of a nonarchimedean local
@@ -57,7 +59,7 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
 
 * `TauCeti.SlopeProtorus.slopeSpace_le_weightSpace_newtonHom`,
   `TauCeti.SlopeProtorus.weightSpace_newtonHom`: vectors of slope `q` in `L ⊗[E] V` have weight `q`
-  for `ν_b`, and conversely if the slope spaces of `L ⊗[E] V` span.
+  for `ν_b`, and conversely.
 * `TauCeti.SlopeProtorus.eq_newtonHom`: this determines `ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_mapDomain_apply`, `TauCeti.SlopeProtorus.newtonHom_comp_map`:
   `ν_b` is functorial in the group.
@@ -216,12 +218,14 @@ theorem slopeSpace_le_weightSpace_newtonHom (q : ℚ) :
   rw [DiagonalizableGroup.mem_weightSpace, newtonHom_toLinearMap, ← LinearMap.lTensor_def]
   exact lTensor_newtonAlgHom_coact hπ hσπ h hx
 
-/-- **The Newton morphism induces the slope decomposition of every representation** whose slope
-spaces span: the `q`-weight space of `L ⊗[E] V` for `ν_b` is the slope space of slope `q`. -/
-theorem weightSpace_newtonHom
-    (hV : ⨆ q, (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q = ⊤) (q : ℚ) :
+variable (V) in
+/-- **The Newton morphism induces the slope decomposition of every representation**: the `q`-weight
+space of `L ⊗[E] V` for `ν_b` is the slope space of slope `q`. -/
+theorem weightSpace_newtonHom (q : ℚ) :
     DiagonalizableGroup.weightSpace (L ⊗[E] V) (newtonHom hπ hσπ h).toCoalgHom (ofAdd q) =
       (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q := by
+  have hV := Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_regular (V := V) hσπ hπ
+    h.submodule_iSup_eq_top
   let := Module.addCommMonoidToAddCommGroup L (M := L ⊗[E] V)
   let : DecidableEq (Multiplicative ℚ) := Classical.decEq _
   have hind := (DiagonalizableGroup.isInternal_weightSpace (L ⊗[E] V)
@@ -269,6 +273,7 @@ theorem newtonHom_mapDomain_apply {H' : Type*} [Semiring H'] [Bialgebra E H'] (f
     hf]
 
 /-- The Newton morphism of the unit point is the trivial homomorphism. -/
+@[simp]
 theorem newtonHom_one
     (h : DirectSum.IsInternal
       ((Comodule.semilinearEndOfPoint H σ (1 : WithConv (H →ₐ[E] L))).slopeSpace π)) :

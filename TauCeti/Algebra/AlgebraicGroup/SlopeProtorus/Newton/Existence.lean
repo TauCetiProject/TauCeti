@@ -102,14 +102,13 @@ attribute [local instance] Comodule.baseChange
 /-- **The Newton morphism induces the slope decomposition of every representation**: for every
 representation `V` of `G` and every `q ∈ ℚ`, the `q`-weight space of `Breve E ⊗[E] V` for `ν_b` is
 the slope space of slope `q` of `b ∘ (σ ⊗ id)`. -/
-theorem weightSpace_newtonHom (hπ : Irreducible π) (V : Type*) [AddCommGroup V] [Module E V]
+theorem weightSpace_newtonHom (hπ : Irreducible π) (V : Type*) [AddCommMonoid V] [Module E V]
     [Comodule E H V] (q : ℚ) :
     DiagonalizableGroup.weightSpace (Breve E ⊗[E] V) (newtonHom b).toCoalgHom (ofAdd q) =
       (Comodule.semilinearEndOfPoint V (frobenius E : Breve E →ₐ[E] Breve E) b).slopeSpace
         (algebraMap E (Breve E) π) q := by
   rw [newtonHom_eq_of_irreducible b hπ]
-  exact SlopeProtorus.weightSpace_newtonHom _ _ _
-    (iSup_slopeSpace_semilinearEndOfPoint_eq_top hπ V b) q
+  exact SlopeProtorus.weightSpace_newtonHom V _ _ _ q
 
 /-- **Uniqueness of the Newton morphism**: `ν_b` is the only homomorphism `ν : D → G_{Breve E}` such
 that the functions of slope `q` on `G_{Breve E}` have weight `q` for `ν`. -/
