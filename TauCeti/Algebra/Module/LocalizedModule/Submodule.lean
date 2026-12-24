@@ -39,6 +39,8 @@ This file proves the following facts about submodules and localized modules:
   Mathlib's `multiple_mem_span_of_mem_localization_span`. In particular, a single element of `S`
   carries a finitely generated `R`-submodule into the `R`-span of any `F`-basis
   (`Submodule.FG.exists_smul_mem_span_range_basis`).
+* `Submodule.span_eq_top_iff_forall_exists_smul_mem`: over the localization of `R` at `S`, an
+  `R`-submodule spans exactly when every vector has a multiple by an element of `S` in it.
 * `Submodule.span_inf_restrictScalars_of_isLocalization`: over a localization `F` of `R`, taking
   `F`-spans of `R`-submodules commutes with intersecting with an `F`-submodule.
 * `Submodule.localized'_fg_iff`: the localization of a submodule `N` is finitely generated exactly
@@ -127,6 +129,17 @@ theorem FG.exists_smul_mem_of_le_span {N : Submodule R E} (hN : N.FG)
     obtain ⟨v₁, hv₁, v₂, hv₂, rfl⟩ := mem_sup.1 hv
     rw [smul_add, mul_smul, mul_comm, mul_smul]
     exact add_mem (smul_mem _ r₂ (h₁ v₁ hv₁)) (smul_mem _ r₁ (h₂ v₂ hv₂))
+
+/-- Over the localization `F` of `R` at `S`, an `R`-submodule `M` spans the ambient `F`-module
+exactly when every vector has a multiple by an element of `S` in `M`. -/
+theorem span_eq_top_iff_forall_exists_smul_mem :
+    span F (M : Set E) = ⊤ ↔ ∀ x, ∃ r ∈ S, r • x ∈ M := by
+  refine ⟨fun h x ↦ ?_, fun h ↦ eq_top_iff.mpr fun x _ ↦ ?_⟩
+  · obtain ⟨r, hr, hx⟩ := (fg_span_singleton (R := R) x).exists_smul_mem_of_le_span (F := F) S
+      (M := M) (by simp [h])
+    exact ⟨r, hr, hx x (mem_span_singleton_self x)⟩
+  · obtain ⟨r, hr, hx⟩ := h x
+    exact (IsLocalization.smul_mem_iff (s := (⟨r, hr⟩ : S))).mp (subset_span hx)
 
 /-- **Clearing denominators against a basis.** If `F` is the localization of `R` at `S` and `b` is
 an `F`-basis of `E`, a single element of `S` carries a finitely generated `R`-submodule `N` into the

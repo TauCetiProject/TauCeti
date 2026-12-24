@@ -7,20 +7,64 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 import Mathlib.RingTheory.Finiteness.Cardinality
+import TauCeti.Data.Finsupp.Interval
 
 /-!
 # Finite-dimensional polynomial quotients
+
+Over a commutative semiring, finitely many standard monomials force a pure power of each
+variable to occur as a leading monomial. For finitely many variables the converse holds too.
+These are `MonomialOrder.exists_degree_eq_single_of_finite_standardMonomials` and
+`MonomialOrder.finite_standardMonomials_of_forall_exists_degree_eq_single`. The exponent
+may be zero, as for the unit ideal over a nontrivial semiring.
 
 Using `MonomialOrder.IsGroebnerBasis.basisQuotient`,
 `MonomialOrder.IsGroebnerBasis.finite_quotient_iff` characterizes module-finite quotients for ideals
 with a Gröbner basis whose nonzero members have unit leading coefficients.
 `MonomialOrder.finite_quotient_iff_finite_standardMonomials` specializes this to all ideals over a
 field.
+
+## References
+
+* D. Cox, J. Little, D. O'Shea, *Ideals, Varieties, and Algorithms*, Chapter 5, §3, Theorem 6
+  (the finiteness theorem over a field).
 -/
 
 public section
 
 namespace MonomialOrder
+
+section CommSemiring
+
+variable {σ R : Type*} [CommSemiring R] (m : MonomialOrder σ)
+
+variable {I : Ideal (MvPolynomial σ R)}
+
+/-- If there are only finitely many standard monomials, some power of each variable is the
+leading monomial of a nonzero member of the ideal, even for infinitely many variables. -/
+theorem exists_degree_eq_single_of_finite_standardMonomials
+    (h : (m.standardMonomials I).Finite) (i : σ) :
+    ∃ n : ℕ, ∃ p ∈ I, p ≠ 0 ∧ m.degree p = Finsupp.single i n := by
+  obtain ⟨_, ⟨n, rfl⟩, hn⟩ :=
+    (Set.infinite_range_of_injective (Finsupp.single_injective i)).exists_notMem_finite h
+  rw [mem_standardMonomials_iff] at hn
+  push Not at hn
+  obtain ⟨p, hp, hp₀, hle⟩ := hn
+  exact ⟨m.degree p i, p, hp, hp₀, Finsupp.support_subset_singleton.mp
+    ((Finsupp.support_mono hle).trans Finsupp.support_single_subset)⟩
+
+/-- In finitely many variables, the standard monomials form a finite set if some power of
+each variable is the leading monomial of a nonzero member of the ideal. -/
+theorem finite_standardMonomials_of_forall_exists_degree_eq_single [Finite σ]
+    (h : ∀ i : σ, ∃ n : ℕ, ∃ p ∈ I, p ≠ 0 ∧ m.degree p = Finsupp.single i n) :
+    (m.standardMonomials I).Finite := by
+  choose n p hp hp₀ hd using h
+  refine Set.Finite.subset (s := {c : σ →₀ ℕ | ∀ i, c i < n i}) ?_ fun c hc i ↦ ?_
+  · exact Set.finite_coe_iff.mp (Finite.of_equiv _ (Finsupp.boundedEquivPiFin n).symm)
+  have hi := mem_standardMonomials_iff.mp hc _ (hp i) (hp₀ i)
+  rwa [hd, Finsupp.single_le_iff, not_le] at hi
+
+end CommSemiring
 
 /-- If `G` is a Gröbner basis of `I` and every nonzero member of `G` has unit leading
 coefficient, the quotient by `I` is module-finite if and only if `I` has finitely many
