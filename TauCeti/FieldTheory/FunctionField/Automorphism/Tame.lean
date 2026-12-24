@@ -47,9 +47,10 @@ field of `F`, the tame Hurwitz formula for `F / F^H` reads
 
 ## Main results
 
-* `TauCeti.Place.isSeparable_residueField_fixedField` and
-  `TauCeti.Place.ramificationIdx_fixedField`: for a finite group `H` of order invertible in `k`,
-  the residue extensions of `F / F^H` are separable, and `e(Q ∣ Q ∩ F^H) = |H ∩ I_Q|`.
+* `TauCeti.Place.isSeparable_residueField_fixedField`: for a finite group `H` of order invertible
+  in `k`, the residue extensions of `F / F^H` are separable.
+* `TauCeti.Place.ramificationIdx_fixedField`: `e(Q ∣ Q ∩ F^H) = |H ∩ I_Q|` for a finite group `H`,
+  if the residue extension at `Q` is separable.
 * `TauCeti.Place.isTame_fixedField`: every place is then tame over `F^H`.
 * `TauCeti.two_mul_genus_sub_two_eq_natCard_mul_add_degree_tameDifferent`: the Hurwitz genus
   formula for `F / F^H` when every place is tame.
@@ -88,17 +89,18 @@ theorem isSeparable_residueField_fixedField :
   apply (algebraMap k (Q.restrict k (fixedField H)).ResidueField).injective
   rw [map_natCast, map_zero, hc, Nat.cast_mul, relativeDegree_def, h0, zero_mul]
 
-include hH in
 /-- **The ramification index over a fixed field is the order of the inertia group** (Stichtenoth,
-Theorem 3.8.2): for a finite group `H` of automorphisms of `F` whose order is invertible in `k`,
-the ramification index of a place `Q` of `F` over the fixed field `F^H` is the number of elements
-of `H` in the inertia group of `Q`. -/
-theorem ramificationIdx_fixedField :
+Theorem 3.8.2): for a finite group `H` of automorphisms of `F` and a place `Q` of `F` whose residue
+field is separable over that of its restriction to the fixed field `F^H`, the ramification index
+of `Q` over `F^H` is the number of elements of `H` in the inertia group of `Q`. The place may be
+wildly ramified. -/
+theorem ramificationIdx_fixedField
+    [Algebra.IsSeparable (Q.restrict k (fixedField H)).ResidueField Q.ResidueField] :
     ramificationIdx (fixedField H) Q = Nat.card ↥(H ⊓
       (Q.integers.inertiaSubgroup k).map (Q.integers.decompositionSubgroup k).subtype) := by
   have hcard := card_fixingSubgroup_inf_inertiaSubgroup k Q (fixedField H)
-  rw [fixingSubgroup_fixedField_of_finite H, (isSeparable_iff_finInsepDegree_eq_one _ _).1
-    (isSeparable_residueField_fixedField H hH Q), mul_one] at hcard
+  rw [fixingSubgroup_fixedField_of_finite H,
+    (isSeparable_iff_finInsepDegree_eq_one _ _).1 inferInstance, mul_one] at hcard
   exact hcard.symm
 
 include hH in
@@ -107,9 +109,9 @@ include hH in
 ramification index divides `|H|`, and its residue extension is separable. No hypothesis on `k` is
 needed. -/
 theorem isTame_fixedField : IsTame k (fixedField H) Q := by
-  refine (isTame_iff_isSeparable_residueField k _ Q).2
-    ⟨isSeparable_residueField_fixedField H hH Q, fun h0 ↦ hH ?_⟩
-  obtain ⟨c, hc⟩ := (ramificationIdx_fixedField H hH Q).symm ▸
+  have hsep := isSeparable_residueField_fixedField H hH Q
+  refine (isTame_iff_isSeparable_residueField k _ Q).2 ⟨hsep, fun h0 ↦ hH ?_⟩
+  obtain ⟨c, hc⟩ := (ramificationIdx_fixedField H Q).symm ▸
     Subgroup.card_dvd_of_le (inf_le_left (b := (Q.integers.inertiaSubgroup k).map
       (Q.integers.decompositionSubgroup k).subtype))
   apply (algebraMap k (Q.restrict k (fixedField H)).ResidueField).injective

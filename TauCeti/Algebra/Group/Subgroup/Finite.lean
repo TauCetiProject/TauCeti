@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Subgroup.Finite
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 /-!
 # Finite subgroups
@@ -42,8 +43,8 @@ group of automorphisms partitioned by subgroups.
   cardinality than the group.
 * `Subgroup.exists_ne_one_of_natCard_ne_one`, `AddSubgroup.exists_ne_zero_of_natCard_ne_one`:
   a subgroup whose order is not `1`, such as one of prime order, has a nontrivial element.
-* `Subgroup.sum_card_inf_add_one_eq`: if every nonidentity element of `K` lies in exactly one
-  `H i`, then `∑ i, |H i ⊓ K| + 1 = |K| + |ι|`.
+* `Subgroup.sum_card_inf_add_one_eq`, `AddSubgroup.sum_card_inf_add_one_eq`: if every nonidentity
+  element of `K` lies in exactly one `H i`, then `∑ i, |H i ⊓ K| + 1 = |K| + |ι|`.
 * `Subgroup.map_eq_of_injective_of_le_of_card_eq`,
   `AddSubgroup.map_eq_of_injective_of_le_of_card_eq`: an injective homomorphism carrying `H` into
   a finite subgroup `K` of the same order carries `H` onto `K`.
@@ -90,6 +91,10 @@ theorem exists_ne_one_of_natCard_ne_one {H : Subgroup G} (hH : Nat.card H ≠ 1)
 open Finset in
 /-- **Counting a partition of a finite subgroup.** If every nonidentity element of the finite
 subgroup `K` lies in exactly one of the subgroups `H i`, then `∑ i, |H i ⊓ K| + 1 = |K| + |ι|`. -/
+@[to_additive sum_card_inf_add_one_eq
+  /-- **Counting a partition of a finite additive subgroup.** If every nonzero element of the
+  finite additive subgroup `K` lies in exactly one of the additive subgroups `H i`, then
+  `∑ i, |H i ⊓ K| + 1 = |K| + |ι|`. -/]
 theorem sum_card_inf_add_one_eq {ι : Type*} [Fintype ι] (H : ι → Subgroup G) (K : Subgroup G)
     [Finite K] (hK : ∀ g ∈ K, g ≠ 1 → ∃! i, g ∈ H i) :
     ∑ i, Nat.card ↥(H i ⊓ K) + 1 = Nat.card K + Fintype.card ι := by
@@ -101,17 +106,16 @@ theorem sum_card_inf_add_one_eq {ι : Type*} [Fintype ι] (H : ι → Subgroup G
     -- `H i ⊓ K` is the image of `(H i).subgroupOf K`, whose membership is that of `H i`.
     rw [← subgroupOf_map_subtype, card_subtype]
     exact Nat.subtype_card _ fun g ↦ by rw [mem_filter_univ, mem_subgroupOf]
-  have h2 (g : K) : #{i | (g : G) ∈ H i} = if g = 1 then Fintype.card ι else 1 := by
+  have h2 (g : K) : #{i | (g : G) ∈ H i} + (if g = 1 then 1 else 0) =
+      1 + if g = 1 then Fintype.card ι else 0 := by
     split_ifs with hg
-    · simp [hg]
-    · exact (Fintype.existsUnique_iff_card_one _).1 (hK g g.property (by simpa using hg))
-  simp_rw [h1, Finset.card_filter]
-  rw [Finset.sum_comm]
-  simp_rw [← Finset.card_filter, h2]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (1 : K)), ite_eq_left rfl,
-    Finset.sum_congr rfl fun g hg ↦ ite_eq_right (Finset.ne_of_mem_erase hg), Finset.sum_const,
-    smul_eq_mul, mul_one, add_assoc, Finset.card_erase_add_one (Finset.mem_univ _),
-    Finset.card_univ, Nat.card_eq_fintype_card, add_comm]
+    · simp [hg, add_comm]
+    · rw [(Fintype.existsUnique_iff_card_one _).1 (hK g g.property (by simpa using hg))]
+  have h3 : ∑ i, #{g : K | (g : G) ∈ H i} = ∑ g : K, #{i | (g : G) ∈ H i} :=
+    sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow fun i (g : K) ↦ (g : G) ∈ H i
+  have h4 := sum_congr rfl fun g (_ : g ∈ (univ : Finset K)) ↦ h2 g
+  rw [sum_congr rfl fun i _ ↦ h1 i, h3]
+  simpa [sum_add_distrib, Nat.card_eq_fintype_card] using h4
 
 /-- An injective homomorphism `f` carrying a subgroup `H` into a finite subgroup `K` of the same
 order carries `H` onto `K`. -/
