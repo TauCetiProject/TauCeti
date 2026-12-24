@@ -42,6 +42,9 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 * `TauCeti.tendsto_div_atTop_of_superadditive_error`: otherwise `a n / n` tends to `+∞`.
 * `TauCeti.exists_tendsto_rpow_inv_of_supermultiplicative`: the `n`-th roots of a positive
   supermultiplicative sequence bounded by `C ^ n` converge to a positive limit.
+* `TauCeti.eventually_pow_le_of_supermultiplicative`: if `r ^ k ≤ q k` for one `k ≠ 0`, an
+  eventually positive supermultiplicative sequence `q` is eventually at least `s ^ n`, for
+  `0 ≤ s < r`.
 * `TauCeti.tendsto_div_ennreal_of_subadditive`: Fekete's lemma in `ℝ≥0∞` when `u 1 < ∞`.
 * `TauCeti.tendsto_div_ennreal_of_subadditive_of_le`: Fekete's lemma in `ℝ≥0∞` when `u 1 ≤ u n`
   for every `n > 0`, allowing `u 1 = ∞`.
@@ -444,6 +447,52 @@ theorem exists_tendsto_rpow_inv_of_supermultiplicative {q : ℕ → ℝ} (hpos :
   have hpos' : 0 < hsub.lim := (inv_pos.2 hC₀).trans_le hge
   refine ⟨hsub.lim⁻¹, inv_pos.2 hpos', (hlim.inv₀ hpos'.ne').congr fun n ↦ ?_⟩
   rw [Real.inv_rpow (hpos n).le, inv_inv]
+
+/-- **Exponential lower bounds for supermultiplicative sequences.** Let `q` be
+supermultiplicative and eventually positive. If `r ^ k ≤ q k` for a single `k ≠ 0`, then for every
+`0 ≤ s < r` the bound `s ^ n ≤ q n` holds for all large `n`. The sequence may vanish or be negative
+at small indices. -/
+theorem eventually_pow_le_of_supermultiplicative {q : ℕ → ℝ}
+    (hpos : ∀ᶠ n in atTop, 0 < q n) (hmul : ∀ m n, q m * q n ≤ q (m + n)) {r s : ℝ} (hs : 0 ≤ s)
+    (hsr : s < r) {k : ℕ} (hk : k ≠ 0) (hr : r ^ k ≤ q k) : ∀ᶠ n in atTop, s ^ n ≤ q n := by
+  have hr0 : 0 < r := hs.trans_lt hsr
+  have hqk : 0 ≤ q k := (pow_nonneg hr0.le k).trans hr
+  obtain ⟨J, hJ⟩ := eventually_atTop.1 hpos
+  -- `q b / r ^ b` is at least some `c > 0` on the window `[J, J + k)`.
+  obtain ⟨b₀, hb₀, hmin⟩ := (Finset.Ico J (J + k)).exists_min_image (fun b ↦ q b / r ^ b)
+    ⟨J, by simp [Nat.pos_of_ne_zero hk]⟩
+  have hc : 0 < q b₀ / r ^ b₀ := div_pos (hJ b₀ (Finset.mem_Ico.1 hb₀).1) (pow_pos hr0 _)
+  have hpow : ∀ a, q k ^ a ≤ q (k * a) ∨ a = 0 := fun a ↦ by
+    induction a with
+    | zero => exact .inr rfl
+    | succ a ih =>
+      left
+      obtain ih | rfl := ih
+      · rw [pow_succ, Nat.mul_succ]
+        exact (mul_le_mul_of_nonneg_right ih hqk).trans (hmul _ _)
+      · simp
+  have hlim : Tendsto (fun n : ℕ ↦ (s / r) ^ n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hs hr0.le) ((div_lt_one hr0).2 hsr)
+  filter_upwards [hlim.eventually (ge_mem_nhds hc), eventually_ge_atTop J] with n hn hnJ
+  -- Write `n = k * a + b` with `b` in the window.
+  obtain ⟨a, b, hb, rfl⟩ : ∃ a b, b ∈ Finset.Ico J (J + k) ∧ n = k * a + b :=
+    ⟨(n - J) / k, J + (n - J) % k, by simp [Nat.mod_lt _ (Nat.pos_of_ne_zero hk)], by
+      have := Nat.div_add_mod (n - J) k
+      omega⟩
+  have hb' : q b₀ / r ^ b₀ * r ^ b ≤ q b := (le_div_iff₀ (pow_pos hr0 b)).1 (hmin b hb)
+  have hqb : 0 ≤ q b := (hJ b (Finset.mem_Ico.1 hb).1).le
+  have hstep : q k ^ a * q b ≤ q (k * a + b) := by
+    obtain h | rfl := hpow a
+    · exact (mul_le_mul_of_nonneg_right h hqb).trans (hmul _ _)
+    · simp
+  rw [div_pow, div_le_iff₀ (pow_pos hr0 _)] at hn
+  calc s ^ (k * a + b) ≤ (r ^ k) ^ a * (q b₀ / r ^ b₀ * r ^ b) := by
+        rw [← pow_mul]
+        exact hn.trans_eq (by ring)
+    _ ≤ q k ^ a * q b := by
+        have := pow_nonneg hqk a
+        gcongr
+    _ ≤ q (k * a + b) := hstep
 
 /-- **Fekete's lemma in `ℝ≥0∞`.** If `u : ℕ → ℝ≥0∞` is subadditive and `u 1` is finite, then
 `u n / n` converges to its infimum `⨅ n, u (n + 1) / (n + 1)` over the positive indices. In
