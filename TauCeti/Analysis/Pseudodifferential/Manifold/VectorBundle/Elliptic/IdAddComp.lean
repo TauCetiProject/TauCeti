@@ -282,13 +282,9 @@ theorem sectionClassicalPrincipalSymbol_id_add_comp_of_forall_integral_inner_eq
     sectionClassicalPseudodifferentialOperators_le k (by rw [hk]; ring)
       id_mem_sectionClassicalPseudodifferentialOperators
   rw [add_comm LinearMap.id, sectionClassicalPrincipalSymbol_add_of_mem_sub_one hid,
-    sectionClassicalPrincipalSymbol_comp hP' hP]
-  -- The principal symbol of `P'` is the Hermitian adjoint of that of `P`.
-  congr 1
-  refine LinearMap.ext fun w ↦ ext_inner_right ℂ fun u ↦ ?_
-  rw [sectionSymbolAdjoint_inner_left, ← inner_conj_symm,
-    ← inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq hμ hE hF hP hPP',
-    inner_conj_symm]
+    sectionClassicalPrincipalSymbol_comp hP' hP,
+    sectionClassicalPrincipalSymbol_eq_sectionSymbolAdjoint_of_forall_integral_inner_eq hμ hE hF hP
+      hPP']
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W]
