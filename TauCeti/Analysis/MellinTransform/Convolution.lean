@@ -65,6 +65,10 @@ for continuous real-bilinear maps before imposing convergence.
   `z`, the Mellin transform of `∫₀^∞ f(t) h(xt) dt` is `𝓜f(1 - z) 𝓜h(z)` (DLMF 2.5.3–2.5.4).
 * `TauCeti.hasMellin_integral_conj_mul_comp_mul`: if `g` is Mellin convergent at `s` and `h` at
   `1 - conj s`, the Mellin transform of `∫₀^∞ conj (h t) g(xt) dt` is `𝓜g(s) conj (𝓜h(1 - conj s))`.
+* `TauCeti.support_integral_mul_comp_mul_subset_Icc`: if `f` vanishes on `(0, ∞)` off `[a, b]`,
+  `0 < a`, and `h` vanishes on all of `ℝ` off `[c, d]`, `0 ≤ c`, then `∫₀^∞ f(t) h(xt) dt` vanishes
+  on all of `ℝ` off `[c / b, d / a]`. `TauCeti.support_integral_conj_mul_comp_mul_subset_Icc` is
+  the case of `∫₀^∞ conj (h t) g(xt) dt`.
 * `TauCeti.integral_mul_comp_mul_eq_mellinInv`: the Parseval formula (DLMF 2.5.5), under the
   hypotheses above.
 
@@ -375,6 +379,29 @@ theorem hasMellin_integral_conj_mul_comp_mul {g h : ℝ → ℂ} {s : ℂ} (hg :
     rwa [mellinConvergent_conj_iff, map_sub, map_one]
   have hm := hasMellin_integral_mul_comp_mul hc hg
   rwa [mellin_conj, map_sub, map_one, mul_comm] at hm
+
+/-- If `f` vanishes on `(0, ∞)` off `[a, b]` with `0 < a` and `h` vanishes off `[c, d]` with
+`0 ≤ c`, then `x ↦ ∫₀^∞ f(t) h(xt) dt` vanishes on all of `ℝ` off `[c / b, d / a]`. -/
+theorem support_integral_mul_comp_mul_subset_Icc {f h : ℝ → ℂ} {a b c d : ℝ}
+    (ha : 0 < a) (hc : 0 ≤ c) (hf : Function.support f ∩ Ioi 0 ⊆ Icc a b)
+    (hh : Function.support h ⊆ Icc c d) :
+    Function.support (fun x ↦ ∫ t in Ioi 0, f t * h (x * t)) ⊆ Icc (c / b) (d / a) := by
+  have hk : Function.support (fun y : ℝ ↦ f y⁻¹ / y) ∩ Ioi 0 ⊆ Icc b⁻¹ a⁻¹ := by
+    rintro y ⟨hy, hy₀⟩
+    obtain ⟨hl, hu⟩ := hf ⟨(div_ne_zero_iff.mp hy).1, inv_pos.mpr hy₀⟩
+    exact ⟨(inv_le_comm₀ hy₀ (ha.trans_le (hl.trans hu))).mp hu, (le_inv_comm₀ ha hy₀).mp hl⟩
+  have H := support_mellinConv_subset_Icc hc hk hh
+  rwa [funext (mellinConv_comp_inv_div_eq_integral_mul_comp_mul f h), inv_mul_eq_div,
+    inv_mul_eq_div] at H
+
+/-- If `h` vanishes on `(0, ∞)` off `[a, b]` with `0 < a` and `g` vanishes off `[c, d]` with
+`0 ≤ c`, the cross-correlation `x ↦ ∫₀^∞ conj (h t) g(xt) dt` of `g` against `h` vanishes off
+`[c / b, d / a]`. -/
+theorem support_integral_conj_mul_comp_mul_subset_Icc {g h : ℝ → ℂ} {a b c d : ℝ}
+    (ha : 0 < a) (hc : 0 ≤ c) (hh : Function.support h ∩ Ioi 0 ⊆ Icc a b)
+    (hg : Function.support g ⊆ Icc c d) :
+    Function.support (fun x ↦ ∫ t in Ioi 0, conj (h t) * g (x * t)) ⊆ Icc (c / b) (d / a) :=
+  support_integral_mul_comp_mul_subset_Icc ha hc (fun _ ht ↦ hh ⟨by simpa using ht.1, ht.2⟩) hg
 
 /-- DLMF 2.5.5, the Parseval formula: if `𝓜f(1 - z)` and `𝓜h(z)` converge absolutely on the line
 `Re z = c`, their product is integrable along that line, and `I(x) = ∫₀^∞ f(t) h(xt) dt` is
