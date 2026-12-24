@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import Mathlib.Order.JordanHolder
 public import TauCeti.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.NormalSubgroup.Lattice
-import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.GroupTheory.QuotientGroup.Subquotient
 
 /-!
 # Chief series of a group with operators
@@ -236,7 +236,7 @@ theorem factorIso_sup_left (x y : StableNormalSubgroup Γ G) : FactorIso (x, x �
   have he (b : (y : Subgroup G)) :
       e b = (inclusion (le_sup_left : (y : Subgroup G) ≤ y ⊔ x) b : x.Factor (y ⊔ x)) := by
     rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk]
-    exact TauCeti.QuotientGroup.quotientInfEquivProdNormalQuotient_apply_mk _ _ b
+    exact QuotientGroup.quotientInfEquivProdNormalQuotient_mk _ _ b
   refine FactorIso.symm ⟨e, fun γ a ↦ QuotientGroup.induction_on a fun b ↦ ?_⟩
   rw [smul_mk, he, he, smul_mk]
   exact congrArg QuotientGroup.mk (Subtype.ext rfl)

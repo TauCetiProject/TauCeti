@@ -55,10 +55,6 @@ Mathlib.
 * `TauCeti.QuotientGroup.quotientKerEquivRange_symm_apply`: the inverse sends `φ g` back to the
   class of `g`; its additive counterpart is
   `TauCeti.QuotientAddGroup.quotientKerEquivRange_symm_apply`.
-* `TauCeti.QuotientGroup.quotientInfEquivProdNormalQuotient_apply_mk`: the isomorphism
-  `H ⧸ N.subgroupOf H ≃* (H ⊔ N) ⧸ N.subgroupOf (H ⊔ N)` of Noether's second isomorphism theorem
-  sends the class of `h` to the class of `h`; its additive counterpart is
-  `TauCeti.QuotientAddGroup.quotientInfEquivSumNormalQuotient_apply_mk`.
 * `TauCeti.QuotientGroup.le_ker_of_forall_eq`: a homomorphism `φ : G →* M` that factors through
   `G ⧸ N` contains `N` in its kernel; its additive counterpart is
   `TauCeti.QuotientAddGroup.le_ker_of_forall_eq`.
@@ -141,16 +137,6 @@ theorem quotientKerEquivRange_apply_mk (g : G) :
 theorem quotientKerEquivRange_symm_apply (g : G) :
     (QuotientGroup.quotientKerEquivRange φ).symm (φ.rangeRestrict g) = (g : G ⧸ φ.ker) :=
   (MulEquiv.symm_apply_eq _).2 (quotientKerEquivRange_apply_mk φ g).symm
-
-/-- Noether's second isomorphism theorem `H ⧸ (H ⊓ N) ≃* (H ⊔ N) ⧸ N` sends the class of `h` to the
-class of `h`. -/
-@[to_additive (attr := simp) TauCeti.QuotientAddGroup.quotientInfEquivSumNormalQuotient_apply_mk
-  /-- Noether's second isomorphism theorem `H ⧸ (H ⊓ N) ≃+ (H ⊔ N) ⧸ N` sends the class of `h` to
-  the class of `h`. -/]
-theorem quotientInfEquivProdNormalQuotient_apply_mk (H N : Subgroup G) [N.Normal] (h : H) :
-    QuotientGroup.quotientInfEquivProdNormalQuotient H N h =
-      QuotientGroup.mk (Subgroup.inclusion le_sup_left h) :=
-  rfl
 
 /-- A homomorphism `φ : G →* M` that factors through `G ⧸ N`, as `ψ g = φ g` for some
 `ψ : G ⧸ N →* M`, is trivial on `N`. -/

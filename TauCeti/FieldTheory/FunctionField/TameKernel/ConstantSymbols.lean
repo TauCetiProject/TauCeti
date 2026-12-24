@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
-import TauCeti.GroupTheory.QuotientGroup.KerEquiv
+import TauCeti.GroupTheory.QuotientGroup.Subquotient
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
@@ -331,7 +331,7 @@ theorem tameCorrectedClass_eq_mk {x : tameCorrectable k K} {y : tameKernel k K}
       (constantEntrySymbols k K)).symm
         (QuotientAddGroup.mk (AddSubgroup.inclusion (by rw [tameCorrectable]) x)) =
           QuotientAddGroup.mk y := by
-    rw [AddEquiv.symm_apply_eq, QuotientAddGroup.quotientInfEquivSumNormalQuotient_apply_mk,
+    rw [AddEquiv.symm_apply_eq, QuotientAddGroup.quotientInfEquivSumNormalQuotient_mk,
       QuotientAddGroup.eq_iff_sub_mem, AddSubgroup.mem_addSubgroupOf]
     simpa using h
   simp [tameCorrectedClass, hxy]
