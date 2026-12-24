@@ -39,20 +39,21 @@ open TensorProduct
 namespace WittVector
 
 variable (p : ℕ) [Fact p.Prime] {B : Type*} [CommRing B] [CharP B p] [PerfectRing B p]
-  [Algebra (WittVector p B) B]
 
 /-- Tensoring a module with a Witt ideal preserves regularity of the prime when the corresponding
 radical ideal in the residue ring is flat. -/
 theorem isSMulRegular_p_tensor_ideal (I : Ideal B) (hI : I.IsRadical) [Module.Flat B I]
-    (hB : algebraMap (WittVector p B) B = constantCoeff)
     {M : Type*} [AddCommGroup M] [Module (WittVector p B) M] (hM : IsSMulRegular M p) :
     IsSMulRegular (M ⊗[WittVector p B] ideal p I) p := by
+  -- `W(B)` acts on `B` through the zeroth coordinate.
+  let _ : Algebra (WittVector p B) B := (constantCoeff : WittVector p B →+* B).toAlgebra
+  have hB : algebraMap (WittVector p B) B = constantCoeff := rfl
   have hreg : IsSMulRegular (ideal p I) (p : WittVector p B) :=
     (isRegular_natCast (p := p) (R := B)).left.isSMulRegular.submodule (ideal p I)
   have hpW : (fun x : WittVector p B ↦ (p : WittVector p B) • x) = (p • ·) :=
     funext fun x ↦ Nat.cast_smul_eq_nsmul _ p x
-  obtain ⟨hsurj, hexact⟩ :=
-    (TauCeti.isSMulReductionMod_iff _ _).1 (isSMulReductionMod_idealConstantCoeffLinearMap p hI hB)
+  obtain ⟨hsurj, hexact⟩ := (TauCeti.isSMulReductionMod_iff _ _).1
+    (isSMulReductionMod_idealConstantCoeffLinearMap p (surjective_frobenius B p) hI hB)
   rw [← TauCeti.isSMulRegular_natCast_iff (R := WittVector p B)] at hM ⊢
   refine hreg.tensorProduct_of_flat_quotient (O := B) ?_ ?_ hexact hsurj hM
   · rw [hpW, hB]

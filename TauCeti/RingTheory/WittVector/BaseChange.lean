@@ -10,13 +10,14 @@ public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.WittVector.Complete
-public import TauCeti.LinearAlgebra.TensorProduct.ReductionMod
+public import TauCeti.Algebra.Regular.SMul
 import Mathlib.LinearAlgebra.TensorProduct.Map
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.Algebra.CharP.Frobenius.TensorProduct
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.WittVector.Defs
@@ -152,17 +153,21 @@ include hfrob in
 theorem lTensor_constantCoeff_exact (M : Type*) [AddCommGroup M] [Module R M] :
     Function.Exact (fun x : M ⊗[R] WittVector p A ↦ p • x)
       ((constantCoeffLinearMap p h).lTensor M) := by
+  obtain ⟨hs, he⟩ := (TauCeti.isSMulReductionMod_iff _ _).1
+    (isSMulReductionMod_constantCoeffLinearMap p h hfrob)
   intro x
-  simpa only [Nat.cast_smul_eq_nsmul] using ((TauCeti.isSMulReductionMod_iff _ _).1
-    ((isSMulReductionMod_constantCoeffLinearMap p h hfrob).lTensor (N := M))).2 x
+  simpa only [Nat.cast_smul_eq_nsmul] using
+    (constantCoeffLinearMap p h).exact_smul_lTensor M he hs x
 
 include hfrob in
 /-- For `A` of characteristic `p` with surjective Frobenius and `B` killed by `p`,
 `constantCoeff ⊗ id_B` is bijective. -/
 theorem rTensor_constantCoeff_bijective (B : Type*) [AddCommGroup B] [Module R B]
     (hpB : ∀ b : B, p • b = 0) :
-    Function.Bijective ((constantCoeffLinearMap p h).rTensor B) :=
-  (isSMulReductionMod_constantCoeffLinearMap p h hfrob).rTensor_bijective fun b ↦ by
+    Function.Bijective ((constantCoeffLinearMap p h).rTensor B) := by
+  obtain ⟨hs, he⟩ := (TauCeti.isSMulReductionMod_iff _ _).1
+    (isSMulReductionMod_constantCoeffLinearMap p h hfrob)
+  exact LinearMap.rTensor_bijective_of_exact_smul he hs fun b ↦ by
     rw [Nat.cast_smul_eq_nsmul]
     exact hpB b
 

@@ -7,13 +7,14 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ideal.Reduction
 public import TauCeti.RingTheory.WittVector.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.ReductionMod
 
 /-!
 # Reduction of tensor products with Witt ideals
 
-Let `B` be a perfect ring of characteristic `p`, `I` a radical ideal of `B`, and `A` a perfect
-ring of characteristic `p` whose Witt vectors are a `W(B)`-algebra. For a `W(B)`-algebra `Λ`, the
-zeroth coordinates on both factors give a `Λ`-linear map
+Let `B` and `A` be rings of characteristic `p` with surjective Frobenius (for instance perfect
+rings), `I` a radical ideal of `B`, and suppose that `W(A)` is a `W(B)`-algebra. For a
+`W(B)`-algebra `Λ`, the zeroth coordinates on both factors give a `Λ`-linear map
 `(Λ ⊗ W(I)) ⊗ W(A) → (Λ ⊗ I) ⊗ A`. Both coordinates are reductions modulo `p`, so by
 `TauCeti.IsSMulReductionMod.tensorMap` it is a reduction modulo `p` as well. The primitive period
 comparison uses it to reduce period coefficients built from Witt ideals to coefficients over the
@@ -40,7 +41,7 @@ namespace WittVector
 open TauCeti
 
 variable {p : ℕ} [Fact p.Prime]
-  {B A Λ : Type*} [CommRing B] [CommRing A] [CommRing Λ] [CharP B p] [PerfectRing B p]
+  {B A Λ : Type*} [CommRing B] [CommRing A] [CommRing Λ]
 
 local notation "W" => WittVector p B
 
@@ -56,7 +57,6 @@ noncomputable def idealTensorConstantCoeff (I : Ideal B)
   AlgebraTensorModule.rTensor W A ((idealConstantCoeffLinearMap p I hB).baseChange Λ) ∘ₗ
     AlgebraTensorModule.lTensor Λ (Λ ⊗[W] ideal p I) (constantCoeffLinearMap p hA)
 
-omit [CharP B p] [PerfectRing B p] in
 /-- On a tensor of a Witt-ideal coefficient and a Witt vector, reduce each factor. -/
 @[simp]
 theorem idealTensorConstantCoeff_tmul (I : Ideal B) (hB : algebraMap W B = constantCoeff)
@@ -67,14 +67,17 @@ theorem idealTensorConstantCoeff_tmul (I : Ideal B) (hB : algebraMap W B = const
   rw [idealTensorConstantCoeff, LinearMap.comp_apply, AlgebraTensorModule.lTensor_tmul,
     AlgebraTensorModule.rTensor_tmul, constantCoeffLinearMap_apply]
 
-/-- For a radical ideal `I` and a perfect residue algebra `A` of characteristic `p`, the
-simultaneous zeroth coordinates are a reduction modulo `p`. -/
-theorem isSMulReductionMod_idealTensorConstantCoeff [CharP A p] [PerfectRing A p] (I : Ideal B)
+/-- Let `B` and `A` have characteristic `p` and surjective Frobenius (for instance, be perfect).
+For a radical ideal `I` of `B`, the simultaneous zeroth coordinates are a reduction modulo `p`. -/
+theorem isSMulReductionMod_idealTensorConstantCoeff [CharP B p] [CharP A p]
+    (hfrobB : Function.Surjective (_root_.frobenius B p))
+    (hfrobA : Function.Surjective (_root_.frobenius A p)) (I : Ideal B)
     (hI : I.IsRadical) (hB : algebraMap W B = constantCoeff)
     (hA : ∀ (a : W) (x : WittVector p A), (a • x).coeff 0 = a • x.coeff 0) :
     IsSMulReductionMod (p : Λ) (idealTensorConstantCoeff (Λ := Λ) I hB hA) := by
-  have h := ((isSMulReductionMod_idealConstantCoeffLinearMap p hI hB).lTensor (N := Λ)).tensorMap
-    (isSMulReductionMod_constantCoeffLinearMap p hA (surjective_frobenius A p))
+  have h :=
+    ((isSMulReductionMod_idealConstantCoeffLinearMap p hfrobB hI hB).lTensor (N := Λ)).tensorMap
+      (isSMulReductionMod_constantCoeffLinearMap p hA hfrobA)
   have hf : ⇑(idealTensorConstantCoeff (Λ := Λ) I hB hA) =
       TensorProduct.map ((idealConstantCoeffLinearMap p I hB).lTensor Λ)
         (constantCoeffLinearMap p hA) := by
