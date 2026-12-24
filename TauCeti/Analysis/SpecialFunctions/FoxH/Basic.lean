@@ -46,7 +46,8 @@ separating-contour integral defining the Fox `H`-function.
 
 ## Main results
 
-* `TauCeti.FoxHParams.analyticOnNhd_foxHKernel`: the kernel is holomorphic off the poles.
+* `TauCeti.FoxHParams.analyticOnNhd_foxHKernel`, `TauCeti.FoxHParams.analyticOnNhd_foxHIntegrand`:
+  the kernel and the integrand are holomorphic off `leftPoles ∪ rightPoles`.
 * `TauCeti.FoxHParams.finite_leftPoles_inter_le_re`,
   `TauCeti.FoxHParams.finite_rightPoles_inter_re_le`: only finitely many left poles lie to the
   right of a vertical line, and only finitely many right poles to its left.
@@ -138,8 +139,9 @@ theorem foxHIntegrand_def (w s : ℂ) :
     P.foxHIntegrand w s = P.foxHKernel s * cexp (-(s * w)) := (rfl)
 
 /-- The constant `Δ = Σ_{j≤n} α_j - Σ_{j>n} α_j + Σ_{j≤m} β_j - Σ_{j>m} β_j`, the weights of the
-numerator factors minus those of the denominator factors. The kernel decays like
-`e^{-πΔ|Im s|/2}` on vertical lines. -/
+numerator factors minus those of the denominator factors. On a vertical line `Re s = c`, as
+`|Im s| → ∞`, the kernel has size `|Im s|^{γ(c)} e^{-πΔ|Im s|/2}` for an exponent `γ(c)`
+depending on `c`, so it decays exponentially when `Δ > 0`. -/
 def delta : ℝ :=
   (P.aTop.map Prod.snd).sum - (P.aBot.map Prod.snd).sum + (P.bTop.map Prod.snd).sum -
     (P.bBot.map Prod.snd).sum
@@ -188,14 +190,17 @@ def rightPoles : Set ℂ := {s | ∃ x ∈ P.aTop, ∃ k : ℕ, s = (1 - x.1 + k
 /-- The two families of poles are disjoint, so that a contour can separate them. -/
 def Separated : Prop := Disjoint P.leftPoles P.rightPoles
 
-/-- The vertical line `Re s = c` meets no pole of the kernel. -/
+/-- The vertical line `Re s = c` meets no point of `leftPoles ∪ rightPoles`, the poles of the
+numerator Gamma factors. -/
 def LineAvoidsPoles (c : ℝ) : Prop := ∀ s ∈ P.leftPoles ∪ P.rightPoles, s.re ≠ c
 
 variable {P}
 
+@[simp]
 theorem mem_leftPoles_iff {s : ℂ} :
     s ∈ P.leftPoles ↔ ∃ x ∈ P.bTop, ∃ k : ℕ, s = -(x.1 + k) / x.2 := Iff.rfl
 
+@[simp]
 theorem mem_rightPoles_iff {s : ℂ} :
     s ∈ P.rightPoles ↔ ∃ x ∈ P.aTop, ∃ k : ℕ, s = (1 - x.1 + k) / x.2 := Iff.rfl
 
@@ -379,7 +384,7 @@ theorem lineAvoidsPoles_of_forall_re_lt {c : ℝ} (hl : ∀ p ∈ P.leftPoles, p
 
 /-! ### Holomorphy of the kernel -/
 
-/-- The kernel is complex differentiable at every point that is not a pole. -/
+/-- The kernel is complex differentiable at every point off `leftPoles ∪ rightPoles`. -/
 theorem differentiableAt_foxHKernel {s : ℂ} (hs : s ∉ P.leftPoles ∪ P.rightPoles) :
     DifferentiableAt ℂ P.foxHKernel s := by
   have hl : s ∉ P.leftPoles := fun h => hs (Or.inl h)
@@ -401,18 +406,27 @@ theorem differentiableAt_foxHKernel {s : ℂ} (hs : s ∉ P.leftPoles ∪ P.righ
   · exact (differentiable_one_div_Gamma.comp (hlin _ _)) s
 
 variable (P) in
-/-- The kernel is holomorphic on the complement of its poles, an open set. -/
+/-- The kernel is holomorphic off `leftPoles ∪ rightPoles`, on the complement of a closed set. -/
 theorem analyticOnNhd_foxHKernel :
     AnalyticOnNhd ℂ P.foxHKernel (P.leftPoles ∪ P.rightPoles)ᶜ :=
   DifferentiableOn.analyticOnNhd
     (fun _ hs => (differentiableAt_foxHKernel hs).differentiableWithinAt)
     P.isClosed_poles.isOpen_compl
 
-/-- The integrand `K(s) e^{-s w}` is complex differentiable in `s` off the poles. -/
+/-- The integrand `K(s) e^{-s w}` is complex differentiable in `s` off
+`leftPoles ∪ rightPoles`. -/
 theorem differentiableAt_foxHIntegrand (w : ℂ) {s : ℂ} (hs : s ∉ P.leftPoles ∪ P.rightPoles) :
     DifferentiableAt ℂ (P.foxHIntegrand w) s := by
   rw [show P.foxHIntegrand w = _ from funext (P.foxHIntegrand_def w)]
   exact (differentiableAt_foxHKernel hs).mul (by fun_prop)
+
+variable (P) in
+/-- The integrand `K(s) e^{-s w}` is holomorphic in `s` off `leftPoles ∪ rightPoles`. -/
+theorem analyticOnNhd_foxHIntegrand (w : ℂ) :
+    AnalyticOnNhd ℂ (P.foxHIntegrand w) (P.leftPoles ∪ P.rightPoles)ᶜ :=
+  DifferentiableOn.analyticOnNhd
+    (fun _ hs => (differentiableAt_foxHIntegrand w hs).differentiableWithinAt)
+    P.isClosed_poles.isOpen_compl
 
 /-- On a vertical line meeting no pole, the kernel is continuous in the height `τ`. -/
 theorem continuous_foxHKernel_line {c : ℝ} (hc : P.LineAvoidsPoles c) :
