@@ -144,7 +144,7 @@ theorem pairWeilRep_ofFinite_modDatum {k : finiteAdelicUnitaryGroup E n}
     rw [Subgroup.smul_def, ← hg, Units.smul_def, coe_integralGL, Matrix.smul_eq_mulVec,
       integralBoxResidueLift_map_mulVec, hgbar]
   rw [modDatum_eq_realIntegrated, modDatum_eq_realIntegrated,
-    W.pairWeilRep_ofFinite_realIntegrated_schrodingerOp a b h₄ h₇ hk hk'
+    W.pairWeilRep_ofFinite_realIntegrated_schrodingerOp_dataVacuum a b h₄ h₇ hk hk'
       h𝔪.indicatorOne_support_mul_star_eq_zero
       (isSchwartzBruhatAbove_integralBoxResidueLift _ 𝔪.finitePart_ne_bot Ψ), ← hu_def]
   congr 5

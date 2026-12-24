@@ -28,7 +28,8 @@ consider the named datum `v ⊗ (Ψ·vac)`.
 
 ## Main results
 
-* `TauCeti.WeilData.pairWeilRep_ofFinite_realIntegrated_schrodingerOp`: integral finite points.
+* `TauCeti.WeilData.pairWeilRep_ofFinite_realIntegrated_schrodingerOp_dataVacuum`: integral finite
+  points.
 * `TauCeti.WeilData.pairWeilRep_ofFinite_realIntegrated_schrodingerOp_of_mem_supportedOn`: finite
   points supported on `S ∪ conj S`.
 
@@ -67,7 +68,8 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 `k′ ∈ K₀(n′)` and `Ψ` Schwartz–Bruhat above `S`, `ω_{a,b}((1, k), (1, k′))(v ⊗ (Ψ·vac))` is
 `a(det k′) b(det k)⁻¹` times `v ⊗ ((Ψ ∘ u⁻¹)·vac)`, where `u` is the finite part of the action of
 `(k, k′)` on `n′ × n` matrices. -/
-theorem pairWeilRep_ofFinite_realIntegrated_schrodingerOp {k : finiteAdelicUnitaryGroup E n}
+theorem pairWeilRep_ofFinite_realIntegrated_schrodingerOp_dataVacuum
+    {k : finiteAdelicUnitaryGroup E n}
     (hk : k ∈ integralAdelicUnitaryGroup E n) {k' : finiteAdelicUnitaryGroup E n'}
     (hk' : k' ∈ integralAdelicUnitaryGroup E n')
     (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
