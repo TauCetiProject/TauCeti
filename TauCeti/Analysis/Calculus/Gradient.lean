@@ -60,7 +60,8 @@ chain rule for the gradient of a real profile composed with a real function.
   wherever `‖v‖ ≥ C` has gradient `t a` at every `w` with `‖w‖ > C`.
 * `TauCeti.hasGradientAt_euclideanSpace_apply` and `TauCeti.gradient_euclideanSpace_apply`: on
   `EuclideanSpace 𝕜 ι`, the coordinate `y ↦ y i` has gradient `eᵢ`.
-* `TauCeti.gradient_const_smul`: `∇ (c • f) x = conj c • ∇ f x`.
+* `TauCeti.gradient_const_smul` and `TauCeti.gradient_const_mul`: `∇ (c • f) x = conj c • ∇ f x`
+  and `∇ (fun y ↦ c * f y) x = conj c • ∇ f x`.
 * `TauCeti.gradient_neg` and `TauCeti.gradient_sub`: the gradient of a negative and of a
   difference.
 * `TauCeti.gradient_fun_mul`: the Leibniz rule `∇ (f g) = conj f ∇ g + conj g ∇ f`.
@@ -238,6 +239,13 @@ theorem gradient_const_smul (c : 𝕜) :
   apply (toDual 𝕜 F).injective
   simp only [toDual_gradient, map_smulₛₗ, RingHomCompTriple.comp_apply, RingHom.id_apply,
     fderiv_const_smul_field, Pi.smul_apply]
+
+/-- The gradient of `y ↦ c * f y` is `conj c • ∇ f x`. Over `ℝ` the conjugation is the
+identity. No differentiability hypothesis is needed. -/
+@[simp]
+theorem gradient_const_mul (c : 𝕜) (f : F → 𝕜) (x : F) :
+    ∇ (fun y ↦ c * f y) x = conj c • ∇ f x :=
+  gradient_const_smul (f := f) (x := x) c
 
 /-- The gradient of the negative of a function is the negative of its gradient. -/
 @[simp]
