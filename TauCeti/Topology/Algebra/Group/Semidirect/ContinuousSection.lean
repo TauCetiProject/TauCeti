@@ -74,7 +74,7 @@ variable {β : Q →* MulAut H} {η : Γ →ₜ* Q}
     (DFunLike.congr_fun (CrossedCocycle.coe_semidirectHomEquiv_apply c.val) g)).trans
     (c.val.left_toSemidirectHom g)
 
-@[simp] theorem ContinuousLift.equiv_symm_apply (s : ContinuousLift β η) (g : Γ) :
+theorem ContinuousLift.equiv_symm_apply (s : ContinuousLift β η) (g : Γ) :
     ((ContinuousLift.equiv β η).symm s).val g = (s.val g).left :=
   (DFunLike.congr_fun (CrossedCocycle.semidirectHomEquiv_symm_apply
     ⟨s.val.toMonoidHom, s.property⟩) g).trans (CrossedCocycle.ofSemidirectHom_apply _ _ g)
