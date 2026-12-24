@@ -29,7 +29,8 @@ So a polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip, and a fun
 `O(exp (-c Im z))` at `i∞`, with `0 < c`, times one that is `O((Im z)ⁿ)` tends to `0`
 (`TauCeti.UpperHalfPlane.tendsto_mul_of_isBigO_exp`).
 
-Integer translation `τ ↦ T ^ m • τ = τ + m` does not change `Im τ`, so it carries `i∞` to `i∞`
+Real translations preserve the filter `atImInfty`, hence also boundedness and vanishing there.
+In particular, integer translation `τ ↦ T ^ m • τ = τ + m` carries `i∞` to `i∞`
 (`TauCeti.UpperHalfPlane.tendsto_coe_T_zpow_smul`): growth conditions at `i∞` may be checked after
 such a translation, as at the cusps of a congruence subgroup reached through `T ^ m`.
 
@@ -113,6 +114,26 @@ theorem exists_isBigO_exp_div {E : Type*} [Norm E] {l : Filter ℍ} {c w : ℝ} 
     exact Int.le_ceil _
   simp only [mul_div_right_comm _ (UpperHalfPlane.im _) w]
   exact isBigO_exp_mul_im_of_le hc hf
+
+open scoped Pointwise in
+/-- Real translations preserve the filter of approach to `i∞`. -/
+@[simp] theorem vadd_atImInfty (x : ℝ) : x +ᵥ atImInfty = atImInfty := by
+  rw [← Filter.map_vadd, map_eq_comap_of_inverse (n := fun z : ℍ ↦ -x +ᵥ z)
+    (by funext z; simp) (by funext z; simp), atImInfty, comap_comap]
+  simp only [Function.comp_def, vadd_im]
+
+/-- Real translation of the argument preserves boundedness at `i∞`. -/
+@[simp] theorem isBoundedAtImInfty_comp_vadd_iff {E : Type*} [Norm E] (f : ℍ → E) (x : ℝ) :
+    IsBoundedAtImInfty (fun z ↦ f (x +ᵥ z)) ↔ IsBoundedAtImInfty f := by
+  unfold IsBoundedAtImInfty BoundedAtFilter
+  conv_rhs => rw [← vadd_atImInfty x, ← Filter.map_vadd, isBigO_map, Pi.one_comp, Function.comp_def]
+
+/-- Real translation of the argument preserves vanishing at `i∞`. -/
+@[simp] theorem isZeroAtImInfty_comp_vadd_iff {E : Type*} [Zero E] [TopologicalSpace E]
+    (f : ℍ → E) (x : ℝ) :
+    IsZeroAtImInfty (fun z ↦ f (x +ᵥ z)) ↔ IsZeroAtImInfty f := by
+  unfold IsZeroAtImInfty ZeroAtFilter
+  conv_rhs => rw [← vadd_atImInfty x, ← Filter.map_vadd, tendsto_map'_iff, Function.comp_def]
 
 /-- `τ + m → i∞` in `ℂ` as `Im τ → ∞` in `ℍ`, for every integer `m`. -/
 theorem tendsto_coe_T_zpow_smul (m : ℤ) :

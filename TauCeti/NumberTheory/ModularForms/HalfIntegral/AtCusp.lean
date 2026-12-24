@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.HalfIntegral.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GeometricLevel
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Phase
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.Analysis.Complex.UpperHalfPlane.Sqrt
 import TauCeti.NumberTheory.ModularForms.HalfIntegral.MulModularForm
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
@@ -118,19 +119,15 @@ theorem zeroAtCusps_iff_cuspTransform {f : ℍ → ℂ} :
 @[simp] theorem isBoundedAtImInfty_cuspTransform_mul_T_zpow (k : ℕ) (A : SL(2, ℤ)) (n : ℤ)
     (f : ℍ → ℂ) : IsBoundedAtImInfty (cuspTransform k (A * ModularGroup.T ^ n) f) ↔
       IsBoundedAtImInfty (cuspTransform k A f) := by
-  simp only [isBoundedAtImInfty_iff, cuspTransform_mul_T_zpow, modular_T_zpow_smul]
-  refine exists_congr fun M ↦ exists_congr fun y ↦ ?_
-  refine (AddAction.toPerm (n : ℝ) : Equiv.Perm ℍ).forall_congr fun z ↦ ?_
-  simp only [AddAction.toPerm_apply, vadd_im]
+  rw [funext (cuspTransform_mul_T_zpow k A n f)]
+  simp only [modular_T_zpow_smul, UpperHalfPlane.isBoundedAtImInfty_comp_vadd_iff]
 
 /-- An integral translation of the cusp coordinate preserves vanishing at infinity. -/
 @[simp] theorem isZeroAtImInfty_cuspTransform_mul_T_zpow (k : ℕ) (A : SL(2, ℤ)) (n : ℤ)
     (f : ℍ → ℂ) : IsZeroAtImInfty (cuspTransform k (A * ModularGroup.T ^ n) f) ↔
       IsZeroAtImInfty (cuspTransform k A f) := by
-  simp only [isZeroAtImInfty_iff, cuspTransform_mul_T_zpow, modular_T_zpow_smul]
-  refine forall_congr' fun ε ↦ imp_congr_right fun _ ↦ exists_congr fun y ↦ ?_
-  refine (AddAction.toPerm (n : ℝ) : Equiv.Perm ℍ).forall_congr fun z ↦ ?_
-  simp only [AddAction.toPerm_apply, vadd_im]
+  rw [funext (cuspTransform_mul_T_zpow k A n f)]
+  simp only [modular_T_zpow_smul, UpperHalfPlane.isZeroAtImInfty_comp_vadd_iff]
 
 private theorem exists_cusp_multiplier (A γ : SL(2, ℤ)) (hγ : γ ∈ Gamma0 4) :
     ∃ u : ℂ, u ^ 4 = 1 ∧ ∀ z : ℍ, thetaAutomorphy γ (A • z) * Complex.sqrt (denom A z) /
