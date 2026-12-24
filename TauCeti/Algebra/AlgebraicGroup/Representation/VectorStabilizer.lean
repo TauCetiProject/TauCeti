@@ -407,13 +407,11 @@ theorem stabilizerHopfIdeal_eq_iSup_of_forall_eq_zero {ι : Type*} {N : ι → T
         Hom.coe_toLinearMap, sub_self]
     -- Over a field the family still detects zero after tensoring with `A`.
     have hx0 : TensorProduct.comm k A M x = 0 :=
-      tensor_eq_zero_of_forall_rTensor_eq_zero
-        (fun i ↦ (LinearMap.single k N i).comp (f i).toLinearMap)
-        (fun m hm ↦ hf m fun i ↦ by simpa using congrFun (hm i) i) _ fun i ↦ by
+      tensor_eq_zero_of_forall_rTensor_eq_zero (fun i ↦ (f i).toLinearMap) hf _ fun i ↦ by
           have hcomm := LinearMap.congr_fun (LinearMap.rTensor_comp_comm (N := A)
             (f i).toLinearMap) x
           simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcomm
-          rw [LinearMap.rTensor_comp_apply, hcomm, hx i, map_zero, map_zero]
+          rw [hcomm, hx i, map_zero]
     have hv : endOfPoint M g.ofConv (1 ⊗ₜ[k] v) = 1 ⊗ₜ[k] v :=
       sub_eq_zero.mp ((TensorProduct.comm k A M).map_eq_zero_iff.mp hx0)
     rw [← HopfIdeal.toIdeal_le_toIdeal, ← hker]

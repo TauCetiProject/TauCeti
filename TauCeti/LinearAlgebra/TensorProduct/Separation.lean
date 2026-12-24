@@ -18,7 +18,7 @@ Families of linear maps detecting zero in the left factor also detect zero after
 with a projective right factor over a commutative semiring. Products of separating families
 of linear functionals likewise detect zero tensors by contraction in both factors.
 Over a Prüfer domain, for instance a principal ideal domain, tensoring with a torsion-free
-right factor also preserves zero detection when the common target of the detecting maps is flat.
+right factor also preserves zero detection when the targets of the detecting maps are flat.
 These lemmas supply the shared separation step for rational-point separation and reducedness
 of tensor products of algebras. Over a field, every module is projective. In particular, over a
 commutative semiring without zero divisors, the tensor product of nonzero vectors of projective
@@ -36,12 +36,12 @@ open scoped TensorProduct
 namespace TauCeti
 
 /-- Tensoring a family of linear maps detecting zero with a projective module preserves
-zero detection. The maps may take values in any module. -/
+zero detection. The maps may take values in any modules, one for each index. -/
 theorem tensor_eq_zero_of_forall_rTensor_eq_zero
-    {R M N P ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {R M N ι : Type*} {P : ι → Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     [AddCommMonoid N] [Module R N] [Module.Projective R N]
-    [AddCommMonoid P] [Module R P]
-    (f : ι → M →ₗ[R] P) (hf : ∀ m, (∀ i, f i m = 0) → m = 0)
+    [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)]
+    (f : ∀ i, M →ₗ[R] P i) (hf : ∀ m, (∀ i, f i m = 0) → m = 0)
     (x : M ⊗[R] N) (hx : ∀ i, (f i).rTensor N x = 0) :
     x = 0 := by
   apply TensorProduct.tensor_eq_of_forall_tensorComponent_eq
@@ -53,11 +53,12 @@ theorem tensor_eq_zero_of_forall_rTensor_eq_zero
     (LinearMap.tensorComponent_map φ (f i) LinearMap.id x).symm
 
 /-- Over a Prüfer domain, a family detecting zero in the left factor detects zero after tensoring
-with a torsion-free module, when the common target of the detecting maps is flat. -/
+with a torsion-free module, when the targets of the detecting maps are flat. -/
 theorem tensor_eq_zero_of_forall_rTensor_eq_zero_of_isTorsionFree
-    {R M N P ι : Type*} [CommRing R] [IsDomain R] [IsPruferDomain R]
+    {R M N ι : Type*} {P : ι → Type*} [CommRing R] [IsDomain R] [IsPruferDomain R]
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module.IsTorsionFree R N]
-    [AddCommGroup P] [Module R P] [Module.Flat R P] (f : ι → M →ₗ[R] P)
+    [∀ i, AddCommGroup (P i)] [∀ i, Module R (P i)] [∀ i, Module.Flat R (P i)]
+    (f : ∀ i, M →ₗ[R] P i)
     (hf : ∀ m, (∀ i, f i m = 0) → m = 0)
     (x : M ⊗[R] N) (hx : ∀ i, (f i).rTensor N x = 0) :
     x = 0 := by
@@ -66,7 +67,7 @@ theorem tensor_eq_zero_of_forall_rTensor_eq_zero_of_isTorsionFree
   let : Module.Finite R L := hL
   obtain ⟨y, rfl⟩ := hmem (Set.mem_singleton x)
   have hy (i : ι) : (f i).rTensor L y = 0 := by
-    apply Module.Flat.lTensor_preserves_injective_linearMap (M := P) L.subtype L.subtype_injective
+    apply Module.Flat.lTensor_preserves_injective_linearMap (M := P i) L.subtype L.subtype_injective
     rw [map_zero, LinearMap.lTensor_rTensor_comm]
     exact hx i
   rw [tensor_eq_zero_of_forall_rTensor_eq_zero f hf y hy, map_zero]
