@@ -75,10 +75,9 @@ theorem map_smul_of_map_relRegularEquiv {V : Type*} [AddCommMonoid V] [Module R 
     (φ : R[T;T⁻¹] →ₐ[R] R[T;T⁻¹]) (f : C.RelRegular →ₗ[R] V)
     (hf : ∀ x, f (C.relRegularEquiv x) = φ (T 1) • f x) (p : R[T;T⁻¹]) (x : C.RelRegular) :
     f (p • x) = φ p • f x := by
-  let u := ((isUnit_T (R := R) 1).map φ).unit
-  have hu : φ (T 1) = ↑u := ((isUnit_T 1).map φ).unit_spec.symm
-  rw [map_smul_eq_laurentEval_smul u f (fun y => by rw [T_one_smul_relRegular, hf, hu]),
-    ← laurentEval_unique u φ hu]
+  rw [map_smul_eq_laurentEval_smul (laurentEvalEquiv.symm φ) f
+    (fun y => by rw [T_one_smul_relRegular, hf, laurentEvalEquiv_symm_apply]),
+    laurentEval_laurentEvalEquiv_symm]
 
 /-- The Laurent-linear map on regular quotients induced by a map of relations. -/
 noncomputable def relRegularLaurentMap (f : M →ₗ[R] N) (h : C.RelMapsTo D f f) :
