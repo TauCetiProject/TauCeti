@@ -15,11 +15,12 @@ import TauCeti.RingTheory.Length.SMulTop
 /-!
 # Rank double-counting and cup-exponent defect bounds
 
-This file proves two module-theoretic bounds underlying Bloch–Kato crystalline cocycle rank and
+This file proves the module-theoretic bounds underlying Bloch–Kato crystalline cocycle rank and
 defect estimates:
 
-* `TauCeti.finrank_eq_add_sum_countP_of_orbit_compat`: in a finite-free ring extension `R → O`
-  with `0 < Module.finrank R O`, if `Z` and `M` are finite free `O`-modules whose `R`-ranks satisfy
+* `TauCeti.finrank_eq_add_sum_countP_of_orbit_compat`: in a ring extension `R → O` with
+  `StrongRankCondition` and `O` free over `R`, if `Z` and `M` are free `O`-modules whose
+  `R`-ranks satisfy
   `finrank R Z = finrank R M + m * (∑ φ, K φ).countP p` and a group `G` acts compatibly on
   families of multisets `K : Φ_O → Multiset α` (of cardinality `finrank R O`) and
   `J : Φ_E → Multiset α` (of cardinality `m`), then
@@ -53,9 +54,9 @@ namespace TauCeti
 
 section RankDoubleCounting
 
-/-- **Double-counting rank formula over an extension `R → O`.** Let `R → O` be a finite-free
-extension of commutative rings with `StrongRankCondition` and `0 < finrank R O`, and let `M`, `Z`
-be finite free `O`-modules. Suppose a group `G` maps into finite types `Φ_O` (of cardinality
+/-- **Double-counting rank formula over an extension `R → O`.** Let `R → O` be an extension
+of commutative rings with `StrongRankCondition` and `O` free over `R`, and let `M`, `Z` be
+free `O`-modules. Suppose a group `G` maps into finite types `Φ_O` (of cardinality
 `finrank R O`) and `Φ_E` (of cardinality `m`) via `coeffEmb` and `placeEmb`, with sections `s`, `r`
 inducing bijections on `Φ_O` and `Φ_E` under left and right multiplication in `G`, and multiset
 families `K : Φ_O → Multiset α`, `J : Φ_E → Multiset α` satisfying
@@ -64,13 +65,12 @@ families `K : Φ_O → Multiset α`, `J : Φ_E → Multiset α` satisfying
 `finrank O Z = finrank O M + ∑ σ, (J σ).countP p`. -/
 theorem finrank_eq_add_sum_countP_of_orbit_compat
     {R O M Z G Φ_O Φ_E α : Type*} [CommRing R] [CommRing O] [Algebra R O]
-    [StrongRankCondition R] [StrongRankCondition O] [Module.Free R O] [Module.Finite R O]
+    [StrongRankCondition R] [StrongRankCondition O] [Module.Free R O]
     [AddCommGroup M] [Module R M] [Module O M] [IsScalarTower R O M]
-    [Module.Free O M] [Module.Finite O M]
+    [Module.Free O M]
     [AddCommGroup Z] [Module R Z] [Module O Z] [IsScalarTower R O Z]
-    [Module.Free O Z] [Module.Finite O Z]
+    [Module.Free O Z]
     [Group G] [Fintype Φ_O] [Fintype Φ_E]
-    (hO_pos : 0 < Module.finrank R O)
     (hcard_O : Fintype.card Φ_O = Module.finrank R O)
     {coeffEmb : G → Φ_O} {placeEmb : G → Φ_E}
     {s : Φ_O → G} {r : Φ_E → G}
@@ -82,6 +82,7 @@ theorem finrank_eq_add_sum_countP_of_orbit_compat
     (hZ : Module.finrank R Z =
       Module.finrank R M + Fintype.card Φ_E * (∑ φ : Φ_O, K φ).countP p) :
     Module.finrank O Z = Module.finrank O M + ∑ σ : Φ_E, (J σ).countP p := by
+  have hO_pos : 0 < Module.finrank R O := hcard_O ▸ Fintype.card_pos_iff.2 ⟨coeffEmb 1⟩
   have hsum_K (g : G) : ∑ φ : Φ_O, K (coeffEmb (g * s φ)) = ∑ φ : Φ_O, K φ :=
     (hs_bij g).sum_comp K
   have hsum_J (g : G) : ∑ σ : Φ_E, J (placeEmb (r σ * g)) = ∑ σ : Φ_E, J σ :=
@@ -176,16 +177,18 @@ theorem length_quotient_le_finrank_mul_length_quotient_ideal
   rw [hcongr, hpi, hI, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard] at hfac
   exact hfac
 
-/-- **Cup-exponent defect bound.** In a finite-free extension `R → O` with `0 < finrank R O`, let
-`M`, `Z` be finite free `O`-modules with `finrank R Z = finrank R M + m * negJumps` for `0 < m`
-and `negJumps ≤ finrank R M`. If `Ideal.span {a ^ k} • ⊤ ≤ Q` for a submodule `Q ≤ Z`, then
+/-- **Cup-exponent defect bound.** In an extension `R → O` of commutative rings with
+`StrongRankCondition` and `O` free over `R` and `0 < finrank R O`, let `M` be a free
+`O`-module and `Z` a finite free `O`-module with `finrank R Z = finrank R M + m * negJumps`
+for `0 < m` and `negJumps ≤ finrank R M`. If `Ideal.span {a ^ k} • ⊤ ≤ Q` for a submodule
+`Q ≤ Z`, then
 `Module.length O (Z ⧸ Q) ≤`
 `(m * (Module.finrank O M * (2 * k)) : ℕ) * Module.length O (O ⧸ Ideal.span {a})`. -/
 theorem length_quotient_le_of_finrank_le_and_span_pow_smul_le
     {R M Z : Type*} [CommRing R] [Algebra R O]
-    [StrongRankCondition R] [StrongRankCondition O] [Module.Free R O] [Module.Finite R O]
+    [StrongRankCondition R] [StrongRankCondition O] [Module.Free R O]
     [AddCommGroup M] [Module R M] [Module O M] [IsScalarTower R O M]
-    [Module.Free O M] [Module.Finite O M]
+    [Module.Free O M]
     [AddCommGroup Z] [Module R Z] [Module O Z] [IsScalarTower R O Z]
     [Module.Free O Z] [Module.Finite O Z]
     (hO_pos : 0 < Module.finrank R O)
