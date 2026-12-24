@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Pareto
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Probability.Distributions.Pareto.PDF
 
 /-!
@@ -31,10 +32,12 @@ The definition makes sense for every real `ζ`, and gives the zero measure for `
 * `TauCeti.Probability.zetaIntensity_univ`: the total mass is infinite;
 * `TauCeti.Probability.setLIntegral_Ioi_rpow_zetaIntensity`,
   `TauCeti.Probability.setLIntegral_Ioo_rpow_zetaIntensity`: the moments above and below a cutoff;
+* `TauCeti.Probability.map_const_mul_zetaIntensity`: dilation by `s > 0` multiplies the intensity by
+  `s ^ ζ`;
 * `TauCeti.Probability.zetaIntensity_restrict_Ici`: above a cutoff, the intensity is a multiple of a
   Pareto law.
 
-The Lévy measure of a totally skewed stable law is a multiple of the intensity
+The Lévy measure of a stable law with skewness `1` is a multiple of the intensity
 (`TauCeti.Probability.stableLevyMeasure_one_eq_smul_zetaIntensity`).
 
 ## References
@@ -68,6 +71,7 @@ theorem zetaIntensity_def (ζ : ℝ) : zetaIntensity ζ =
     (volume.restrict (Ioi 0)).withDensity fun x ↦ ENNReal.ofReal (ζ * x ^ (-1 - ζ)) := (rfl)
 
 /-- `zetaIntensity ζ` is the zero measure for `ζ ≤ 0`. -/
+@[simp]
 theorem zetaIntensity_of_nonpos (hζ : ζ ≤ 0) : zetaIntensity ζ = 0 := by
   rw [zetaIntensity_def, ← withDensity_zero (μ := volume.restrict (Ioi 0))]
   refine withDensity_congr_ae ((ae_restrict_mem measurableSet_Ioi).mono fun x (hx : 0 < x) ↦ ?_)
@@ -136,11 +140,13 @@ theorem setLIntegral_Ioo_rpow_zetaIntensity (ha : ζ < a) (ht : 0 ≤ t) :
   ring
 
 /-- The mass above `t > 0` is `t ^ (-ζ)`. -/
+@[simp]
 theorem zetaIntensity_Ioi (hζ : 0 < ζ) (ht : 0 < t) :
     zetaIntensity ζ (Ioi t) = ENNReal.ofReal (t ^ (-ζ)) := by
   simpa [hζ.ne'] using setLIntegral_Ioi_rpow_zetaIntensity hζ ht
 
 /-- The mass of `[t, ∞)` is `t ^ (-ζ)`. -/
+@[simp]
 theorem zetaIntensity_Ici (hζ : 0 < ζ) (ht : 0 < t) :
     zetaIntensity ζ (Ici t) = ENNReal.ofReal (t ^ (-ζ)) := by
   rw [← measure_congr Ioi_ae_eq_Ici, zetaIntensity_Ioi hζ ht]
@@ -151,6 +157,34 @@ theorem zetaIntensity_univ (hζ : 0 < ζ) : zetaIntensity ζ univ = ∞ := by
   have h := setLIntegral_rpow_zetaIntensity ζ 0 (Subset.refl (Ioi 0))
   rw [lintegral_ofReal_rpow_Ioi, ENNReal.mul_top (by simpa using hζ)] at h
   exact measure_mono_top (subset_univ _) (by simpa using h)
+
+/-- **Scaling law.** Dilation by `s > 0` multiplies `zetaIntensity ζ` by `s ^ ζ`. This holds for
+every real `ζ`, since the measure is zero for `ζ ≤ 0`. -/
+theorem map_const_mul_zetaIntensity (ζ : ℝ) {s : ℝ} (hs : 0 < s) :
+    (zetaIntensity ζ).map (s * ·) = ENNReal.ofReal (s ^ ζ) • zetaIntensity ζ := by
+  rcases le_or_gt ζ 0 with hζ | hζ
+  · simp [hζ]
+  -- Both measures vanish on `(-∞, 0]`, so it is enough to compare the masses of `(x, ∞)`, `x > 0`.
+  have hIic : (zetaIntensity ζ).map (s * ·) (Iic 0) = 0 := by
+    rw [Measure.map_apply (by fun_prop) measurableSet_Iic, preimage_const_mul_Iic₀ _ hs, zero_div,
+      zetaIntensity_Iic_zero]
+  have hIio {x : ℝ} (hx : x < 0) : zetaIntensity ζ (Iio x) = 0 :=
+    measure_mono_null (Iio_subset_Iic hx.le) (zetaIntensity_Iic_zero ζ)
+  have hIio' {x : ℝ} (hx : x < 0) : (zetaIntensity ζ).map (s * ·) (Iio x) = 0 :=
+    measure_mono_null (Iio_subset_Iic hx.le) hIic
+  have hIoi {x : ℝ} (hx : 0 < x) :
+      (zetaIntensity ζ).map (s * ·) (Ioi x) = ENNReal.ofReal (s ^ ζ * x ^ (-ζ)) := by
+    rw [Measure.map_apply (by fun_prop) measurableSet_Ioi, preimage_const_mul_Ioi₀ _ hs,
+      zetaIntensity_Ioi hζ (div_pos hx hs), Real.div_rpow hx.le hs.le, Real.rpow_neg hs.le,
+      div_inv_eq_mul, mul_comm]
+  refine Measure.ext_of_Iio_of_Ioi 0 ?_ (fun x hx ↦ ?_) (fun x hx ↦ ?_) (fun x hx ↦ ?_)
+    fun x hx ↦ ?_
+  · simp [measure_mono_null (singleton_subset_iff.2 self_mem_Iic) hIic]
+  · simp [hIio' hx]
+  · simp [hIoi hx]
+  · simp [hIio' hx, hIio hx]
+  · rw [hIoi hx, smul_apply, zetaIntensity_Ioi hζ hx, smul_eq_mul,
+      ENNReal.ofReal_mul (by positivity)]
 
 /-- Above a cutoff, `zetaIntensity ζ` is a multiple of a Pareto law. -/
 theorem zetaIntensity_restrict_Ici (ζ : ℝ) (ht : 0 < t) :
