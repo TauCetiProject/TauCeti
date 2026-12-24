@@ -10,11 +10,12 @@ public import TauCeti.Probability.RandomField.Spectral.Measure
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Bochner.CharFun.Bochner
-import TauCeti.Analysis.Bochner.CharFun.PositiveDefinite
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
+import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.ExpNegAbs
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Spectral densities of integrable covariances
@@ -31,8 +32,8 @@ between covariance and spectral density on the angular-frequency side, where
 `charFun F h = ∫ exp(i⟪ω, h⟫) dF(ω)`.
 
 In the ordinary-frequency convention `∫ exp(2πi⟪h, ξ⟫) dG(ξ)` of Mathlib's Fourier transform, the
-spectral measure of `C` is the image `G` of `F` under `ω ↦ ω / (2π)`, and its density is
-`Re 𝓕 C(ξ) = (2π)^d f(2πξ)`.
+spectral measure of `C` is the image `G` of `F` under `ω ↦ ω / (2π)`. Whenever `F` has a density
+`f`, `G` has the density `(2π)^d f(2πξ)`; for integrable `C` this is `Re 𝓕 C(ξ)`.
 
 The proofs read Tau Ceti's Fourier inversion for measures,
 `MeasureTheory.Measure.eq_withDensity_re_fourierInv_charFun`, through the substitution
@@ -44,6 +45,7 @@ The proofs read Tau Ceti's Fourier inversion for measures,
 * `TauCeti.spectralDensity_eq_re_fourier`: `f(ω) = (2π)^{-d} Re 𝓕 C(ω / (2π))`.
 * `TauCeti.spectralDensity_eq_charFunDensity`: on `ℝ` it is the inversion density
   `MeasureTheory.Measure.charFunDensity` of the measure with characteristic function `C`.
+* `TauCeti.spectralDensity_of_not_integrable`: the function is `0` when `C` is not integrable.
 * `TauCeti.continuous_spectralDensity`, `TauCeti.spectralDensity_nonneg` and
   `TauCeti.integrable_spectralDensity`: the density is continuous, and nonnegative and integrable
   for a continuous positive definite `C`.
@@ -52,8 +54,10 @@ The proofs read Tau Ceti's Fourier inversion for measures,
 * `TauCeti.integral_cos_inner_mul_spectralDensity`: `∫ cos⟪h, ω⟫ f(ω) dω = C(h)`.
 * `TauCeti.IsSecondOrderStationary.stationaryCov_eq_integral_cos_inner_mul_spectralDensity`: the
   same identity for the covariance of a mean-square continuous stationary field.
-* `MeasureTheory.Measure.map_inv_two_pi_smul_eq_withDensity_re_fourier`: the ordinary-frequency
-  spectral measure `F.map (ω ↦ ω / (2π))` has density `Re 𝓕 C`.
+* `TauCeti.map_inv_two_pi_smul_withDensity_ofReal`: if `F` has the density `f`, then the
+  ordinary-frequency measure `F.map (ω ↦ ω / (2π))` has the density `(2π)^d f(2πξ)`.
+* `MeasureTheory.Measure.map_inv_two_pi_smul_eq_withDensity_re_fourier`: for integrable `C` that
+  density is `Re 𝓕 C`.
 * `TauCeti.spectralDensity_exp_neg_abs` and `TauCeti.spectralDensity_exp_neg_sq_norm`: the
   exponential covariance `e^{-|h|}` on `ℝ` has the Cauchy density `1 / (π(1 + ω²))`, and the
   Gaussian covariance `e^{-‖h‖²}` on `E` has the density `(4π)^{-d/2} e^{-‖ω‖²/4}`.
@@ -110,15 +114,9 @@ theorem spectralDensity_eq_re_fourier (C : E → ℝ) (ω : E) :
 `2π`-convention, of `v ↦ C((-2π) • v)`: substitute `h = -2πv`. -/
 theorem spectralDensity_eq_re_fourierInv (C : E → ℝ) (ω : E) :
     spectralDensity C ω = (𝓕⁻ (fun v ↦ (C ((-2 * π) • v) : ℂ)) ω).re := by
-  have h := Measure.integral_comp_smul volume (fun h : E ↦ cexp (-(⟪h, ω⟫ * I)) * C h) (-2 * π)
-  rw [abs_inv, abs_pow, abs_mul, abs_neg, abs_two, abs_of_pos Real.pi_pos] at h
-  have hcongr : (∫ v, cexp (↑(2 * π * ⟪v, ω⟫) * I) • (C ((-2 * π) • v) : ℂ)) =
-      ∫ v, cexp (-(⟪(-2 * π) • v, ω⟫ * I)) * C ((-2 * π) • v) := by
-    refine integral_congr_ae (ae_of_all _ fun v ↦ ?_)
-    simp only [smul_eq_mul, real_inner_smul_left]
-    push_cast
-    ring_nf
-  rw [spectralDensity_def, Real.fourierInv_eq', hcongr, h, Complex.smul_re, smul_eq_mul]
+  rw [spectralDensity_eq_re_fourier, fourierInv_comp_smul (fun h ↦ (C h : ℂ)) (-2 * π),
+    Real.fourierInv_eq_fourier_neg, Complex.smul_re, smul_eq_mul]
+  simp [abs_of_pos Real.pi_pos]
 
 /-- On the real line the spectral density of a real characteristic function is the inversion
 density `MeasureTheory.Measure.charFunDensity` of the measure. -/
@@ -126,15 +124,22 @@ theorem spectralDensity_eq_charFunDensity {C : ℝ → ℝ} {μ : Measure ℝ}
     (hμ : ∀ t, charFun μ t = C t) (x : ℝ) : spectralDensity C x = μ.charFunDensity x := by
   simp_rw [spectralDensity_eq_re_fourierInv, Measure.charFunDensity_eq_re_fourierInv, hμ]
 
+/-- The spectral density of a non-integrable function is `0`. -/
+theorem spectralDensity_of_not_integrable {C : E → ℝ} (hC : ¬Integrable C) :
+    spectralDensity C = 0 := by
+  have hC' : ¬Integrable fun v ↦ (C ((-2 * π) • v) : ℂ) := fun h ↦
+    hC ((integrable_comp_smul_iff volume C neg_two_pi_ne_zero).1 (by simpa using h.re))
+  funext ω
+  rw [spectralDensity_eq_re_fourierInv, Real.fourierInv_eq_zero_of_not_integrable hC']
+  simp
+
 /-- The spectral density of every real function is continuous. -/
 theorem continuous_spectralDensity (C : E → ℝ) : Continuous (spectralDensity C) := by
-  rw [funext (spectralDensity_eq_re_fourierInv C)]
   by_cases hC : Integrable C
-  · exact continuous_re.comp
+  · rw [funext (spectralDensity_eq_re_fourierInv C)]
+    exact continuous_re.comp
       ((hC.ofReal (𝕜 := ℂ)).comp_smul neg_two_pi_ne_zero).continuous_fourierInv
-  · have hC' : ¬Integrable fun v ↦ (C ((-2 * π) • v) : ℂ) := fun h ↦
-      hC ((integrable_comp_smul_iff volume C neg_two_pi_ne_zero).1 (by simpa using h.re))
-    simp only [Real.fourierInv_eq_zero_of_not_integrable hC', Pi.zero_apply, zero_re]
+  · rw [spectralDensity_of_not_integrable hC]
     exact continuous_const
 
 /-- The spectral density of a continuous real positive definite function is nonnegative. -/
@@ -150,6 +155,22 @@ theorem integrable_spectralDensity {C : E → ℝ} (hpd : IsPositiveDefiniteSub 
   rw [funext (spectralDensity_eq_re_fourierInv C)]
   exact (integrable_fourierInv_of_posSemidef _
     (isPositiveDefiniteSub_iff_posSemidef.1 (hpd.comp_smul (-2 * π))) (by fun_prop)).re
+
+/-- **Change of variables to ordinary frequency.** If a measure has the density `f` with respect
+to Lebesgue measure on a real inner product space of dimension `d`, then its image under
+`ω ↦ ω / (2π)` has the density `(2π)^d f(2πξ)`. No measurability of `f` is needed. -/
+theorem map_inv_two_pi_smul_withDensity_ofReal (f : E → ℝ) :
+    (volume.withDensity fun ω ↦ ENNReal.ofReal (f ω)).map (fun ω ↦ (2 * π)⁻¹ • ω) =
+      volume.withDensity fun ξ ↦
+        ENNReal.ofReal ((2 * π) ^ Module.finrank ℝ E * f ((2 * π) • ξ)) := by
+  have h2π : (2 * π)⁻¹ ≠ 0 := inv_ne_zero Real.two_pi_pos.ne'
+  rw [show (fun ω : E ↦ (2 * π)⁻¹ • ω) = MeasurableEquiv.smul₀ (2 * π)⁻¹ h2π from rfl,
+    MeasurableEquiv.map_withDensity, MeasurableEquiv.coe_smul₀, Measure.map_addHaar_smul _ h2π,
+    withDensity_smul_measure, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  congr 1 with ξ
+  simp only [MeasurableEquiv.symm_smul₀, MeasurableEquiv.coe_smul₀, inv_inv, Pi.smul_apply,
+    smul_eq_mul, abs_pow, abs_of_pos Real.two_pi_pos, inv_pow,
+    ENNReal.ofReal_mul (pow_nonneg Real.two_pi_pos.le _)]
 
 end TauCeti
 
@@ -174,23 +195,16 @@ theorem eq_withDensity_spectralDensity {C : E → ℝ} (F : Measure E) [IsFinite
 /-- **The spectral measure in ordinary frequency.** If a finite measure `F` has an integrable
 real characteristic function `C`, then its image `G` under `ω ↦ ω / (2π)`, which represents `C`
 in the convention `C(h) = ∫ exp(2πi⟪h, ξ⟫) dG(ξ)` of Mathlib's Fourier transform, has the density
-`Re 𝓕 C`, which by `TauCeti.spectralDensity_eq_re_fourier` is `(2π)^d f(2πξ)` for
-`f = spectralDensity C`. -/
+`Re 𝓕 C`. This is `TauCeti.map_inv_two_pi_smul_withDensity_ofReal` applied to the density
+`f = spectralDensity C`, since `(2π)^d f(2πξ) = Re 𝓕 C(ξ)`. -/
 theorem map_inv_two_pi_smul_eq_withDensity_re_fourier {C : E → ℝ} (F : Measure E)
     [IsFiniteMeasure F] (hF : ∀ h, charFun F h = C h) (hC : Integrable C) :
     F.map (fun ω ↦ (2 * π)⁻¹ • ω) =
       volume.withDensity fun ξ ↦ ENNReal.ofReal (𝓕 (fun h ↦ (C h : ℂ)) ξ).re := by
-  have hG (v : E) : charFun (F.map fun ω ↦ (2 * π)⁻¹ • ω) v = C ((2 * π)⁻¹ • v) := by
-    rw [charFun_map_smul, hF]
-  have hint : Integrable (charFun (F.map fun ω ↦ (2 * π)⁻¹ • ω)) := by
-    rw [funext hG]
-    exact (hC.ofReal (𝕜 := ℂ)).comp_smul (by positivity)
-  have hneg : (fun v ↦ charFun (F.map fun ω ↦ (2 * π)⁻¹ • ω) ((-2 * π) • v)) =
-      fun v ↦ (C (-v) : ℂ) := by
-    funext v
-    rw [hG, smul_smul, show (2 * π)⁻¹ * (-2 * π) = -1 by field_simp, neg_one_smul]
-  conv_lhs => rw [eq_withDensity_re_fourierInv_charFun hint]
-  simp_rw [hneg, Real.fourierInv_eq_fourier_comp_neg, neg_neg]
+  rw [F.eq_withDensity_spectralDensity hF hC, map_inv_two_pi_smul_withDensity_ofReal]
+  congr 2 with ξ
+  rw [spectralDensity_eq_re_fourier, inv_smul_smul₀ Real.two_pi_pos.ne',
+    mul_inv_cancel_left₀ (pow_ne_zero _ Real.two_pi_pos.ne')]
 
 end MeasureTheory.Measure
 
@@ -258,7 +272,7 @@ theorem spectralDensity_exp_neg_sq_norm (ω : E) :
   rw [hfun] at h
   have hpow : ((π : ℂ) / 1) ^ ((Module.finrank ℝ E : ℂ) / 2) =
       ((π ^ ((Module.finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) := by
-    rw [div_one, ofReal_cpow Real.pi_pos.le, ofReal_div, ofReal_natCast, ofReal_ofNat]
+    simp [ofReal_cpow Real.pi_pos.le]
   have hexp : cexp (-π ^ 2 * ‖(2 * π)⁻¹ • ω‖ ^ 2 / 1) = ((Real.exp (-‖ω‖ ^ 2 / 4) : ℝ) : ℂ) := by
     rw [ofReal_exp, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (by positivity)]
     congr 1
@@ -267,10 +281,9 @@ theorem spectralDensity_exp_neg_sq_norm (ω : E) :
     ring
   have hscale : (2 * π) ^ Module.finrank ℝ E =
       (4 * π) ^ ((Module.finrank ℝ E : ℝ) / 2) * π ^ ((Module.finrank ℝ E : ℝ) / 2) := by
-    rw [← Real.mul_rpow (by positivity) (by positivity),
-      show 4 * π * π = (2 * π) ^ (2 : ℝ) by rw [Real.rpow_two]; ring,
-      ← Real.rpow_mul (by positivity), show (2 : ℝ) * (Module.finrank ℝ E / 2) =
-        Module.finrank ℝ E by ring, Real.rpow_natCast]
+    rw [← Real.mul_rpow (by positivity) (by positivity), show 4 * π * π = (2 * π) ^ 2 by ring,
+      ← Real.rpow_natCast_mul (by positivity)]
+    norm_num [mul_div_cancel₀]
   rw [spectralDensity_eq_re_fourier, h, hpow, hexp, ← ofReal_mul, ofReal_re, hscale,
     Real.rpow_neg (by positivity)]
   field_simp
