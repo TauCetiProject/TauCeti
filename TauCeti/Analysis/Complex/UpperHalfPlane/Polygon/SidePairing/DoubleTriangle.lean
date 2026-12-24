@@ -46,6 +46,8 @@ relations of the triangle group.
   itself, so the type of self-paired sides is empty.
 * `ConvexPolygon.doubleTriangleSidePairing_sameCycle_iff`: two vertices of the double lie on the
   same cycle exactly when they come from the same vertex of `P`.
+* `ConvexPolygon.doubleTriangleSidePairing_cycleMap_ne_one`: no cycle transformation of the
+  double is the identity.
 * `ConvexPolygon.doubleTriangleSidePairing_cycleAngleSum` and its special cases
   `ConvexPolygon.doubleTriangleSidePairing_cycleAngleSum_zero` etc.: the cycle angle sums are
   twice the angles of `P`.
@@ -58,8 +60,6 @@ relations of the triangle group.
   polygon theorem.
 * `ConvexPolygon.isParabolic_doubleTriangleSidePairing_cycleMap`: the cycle transformations at the
   ideal vertices of the double are parabolic, the cusp condition of Poincaré's polygon theorem.
-* `ConvexPolygon.doubleTriangleSidePairing_cycleMap_ne_one`: no cycle transformation of the double
-  is the identity.
 
 ## References
 
@@ -240,6 +240,14 @@ theorem doubleTriangleSidePairing_sameCycle_iff {j k : Fin 4} :
   revert j k
   decide
 
+/-- No cycle transformation of the double is the identity: at every vertex the cycle angle sum
+is twice an angle of `P`, which is strictly less than `2π`. -/
+theorem doubleTriangleSidePairing_cycleMap_ne_one (j : Fin 4) :
+    (P.doubleTriangleSidePairing h₀ h₁).cycleMap j ≠ 1 := by
+  refine SidePairing.cycleMap_ne_one_of_cycleAngleSum_lt _ ?_
+  rw [doubleTriangleSidePairing_cycleAngleSum]
+  exact mul_lt_mul_of_pos_left (P.interiorAngle_lt_pi _) two_pos
+
 /-! ### Orders of the cycle transformations -/
 
 /-- **The relations of the triangle group.** If `P` has angle `π / m` at the vertex that a vertex
@@ -295,16 +303,5 @@ theorem isParabolic_doubleTriangleSidePairing_cycleMap (j : Fin 4) (ξ : OnePoin
     simpa [vertexReflectionComp_two] using hv
   · simpa [vertexReflectionComp_one] using hv
   · simpa [vertexReflectionComp_two] using hv
-
-/-- No cycle transformation of the double is the identity: at a finite vertex the cycle angle sum
-is twice an angle of `P`, which is strictly between `0` and `2π`, and at an ideal vertex the cycle
-transformation is parabolic. -/
-theorem doubleTriangleSidePairing_cycleMap_ne_one (j : Fin 4) :
-    (P.doubleTriangleSidePairing h₀ h₁).cycleMap j ≠ 1 := by
-  rcases hv : (P.doubleTriangle h₀ h₁).vertex j with z | ξ
-  · refine SidePairing.cycleMap_ne_one_of_cycleAngleSum_lt _ (by rw [hv, Sum.isLeft_inl]) ?_
-    fin_cases j <;> simp <;> linarith [P.interiorAngle_lt_pi 0, P.interiorAngle_lt_pi 1,
-      P.interiorAngle_lt_pi 2]
-  · exact (isParabolic_doubleTriangleSidePairing_cycleMap j ξ hv).ne_one
 
 end TauCeti.UpperHalfPlane.ConvexPolygon
