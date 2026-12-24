@@ -58,6 +58,8 @@ since `𝕎 R ⧸ (p) ≅ R` (`WittVector.prime_p_iff_isDomain`).
 * `WittVector.teichmuller_add_p_mul_coeff_zero`, `WittVector.teichmuller_add_p_mul_coeff_succ`:
   the Witt coordinates of `[a] + p u` in characteristic `p`.
 * `WittVector.isUnit_iff_isUnit_coeff_zero`: in characteristic `p`, `x` is a unit iff `x₀` is.
+* `WittVector.map_constantCoeff_eq_top_iff`: in characteristic `p`, an ideal of `𝕎 R` is the unit
+  ideal iff its image in `R` is.
 * `WittVector.isUnit_natCast_iff`: in characteristic `p`, a natural number `n` is a unit of `𝕎 R`
   iff `p ∤ n`.
 * `WittVector.isUnit_teichmuller_sub`: in characteristic `p`, `[a] - [b]` is a unit of `𝕎 R` iff
@@ -219,6 +221,17 @@ Witt vector is a unit exactly when its zeroth Witt coordinate is a unit of `R`. 
 theorem isUnit_iff_isUnit_coeff_zero {x : 𝕎 R} : IsUnit x ↔ IsUnit (x.coeff 0) :=
   ⟨fun h ↦ by simpa using h.map (constantCoeff (p := p) (R := R)),
     fun ⟨_, ha⟩ ↦ (mkUnit ha.symm).isUnit⟩
+
+/-- Over a ring `R` of characteristic `p`, an ideal of `𝕎 R` is the unit ideal exactly when the
+zeroth Witt coordinates of its elements form the unit ideal of `R`. -/
+theorem map_constantCoeff_eq_top_iff {I : Ideal (𝕎 R)} :
+    I.map (constantCoeff : 𝕎 R →+* R) = ⊤ ↔ I = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, Ideal.map_top]⟩
+  obtain ⟨x, hx, hx1⟩ := (Ideal.mem_map_iff_of_surjective _ (constantCoeff_surjective p)).1
+    (h ▸ Submodule.mem_top (x := (1 : R)))
+  refine Ideal.eq_top_of_isUnit_mem _ hx (isUnit_iff_isUnit_coeff_zero.2 ?_)
+  rw [← constantCoeff_apply, hx1]
+  exact isUnit_one
 
 /-- In characteristic `p`, a natural number is a unit of `𝕎 R` exactly when `p` does not divide
 it. -/

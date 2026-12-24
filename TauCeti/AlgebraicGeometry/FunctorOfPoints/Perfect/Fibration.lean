@@ -1,0 +1,308 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
+import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
+
+/-!
+# Perfect schemes fibred over a perfect scheme
+
+Let `π : F ⟶ G` be a map of functors on the perfect `R`-algebras of characteristic `p`. For a point
+`g ∈ G(S)`, the fibre of `π` over `g` is the functor on perfect `S`-algebras which takes `T` to the
+points of `F(T)` lying over the extension of `g` to `T`. If `G` is a perfect scheme and so are all
+these fibres, then `F` is a perfect scheme
+(`TauCeti.FunctorOfPoints.Perfect.IsLocallyCorepresentable.of_isFiber`). An open chart of `G` over
+`S` and an open chart of the fibre over it, corepresented by a perfect `S`-algebra `E`, give an open
+chart of `F` corepresented by `E` as an `R`-algebra.
+
+## Main definitions
+
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber π g j`: the map `j : H ⟶ F` identifies `H` with the fibre
+  of `π` over `g`.
+
+## Main results
+
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_app_eq`: a point of `F(A)` over the extension of
+  `g` along `θ : S ⟶ A` comes from the fibre over `g`.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.isOpenChart`: open charts of the fibre over an open chart
+  are open charts of the total space.
+* `TauCeti.FunctorOfPoints.Perfect.isSheaf_of_isFiber`: a functor over a sheaf whose fibres are
+  sheaves is a sheaf.
+* `TauCeti.FunctorOfPoints.Perfect.IsLocallyCorepresentable.of_isFiber`: a functor over a perfect
+  scheme whose fibres are perfect schemes is a perfect scheme.
+
+## References
+
+* M. Demazure, P. Gabriel, *Groupes algébriques I*, I.1.3.
+* B. Bhatt, P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math. 209
+  (2017), §7.
+-/
+
+public section
+
+open CategoryTheory Opposite CommAlgCat TauCeti.CommAlgCat
+
+universe u
+
+namespace TauCeti.FunctorOfPoints.Perfect
+
+variable {p : ℕ} {R : Type u} [CommRing R] {F G : PerfectFpAlgCat.{u} p R ⥤ Type u}
+
+/-- A functor `H` on perfect `S`-algebras, with a natural map `j` from `H` to the restriction of
+`F`, is the *fibre* of `π : F ⟶ G` over a point `g ∈ G(S)` when `j` identifies `H(T)`, for every
+perfect `S`-algebra `T`, with the points of `F(T)` which `π` sends to the extension of `g` along
+`S → T`. -/
+structure IsFiber (π : F ⟶ G) {S : PerfectFpAlgCat.{u} p R} (g : G.obj S)
+    {H : PerfectFpAlgCat.{u} p S.obj ⥤ Type u}
+    (j : H ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F) : Prop where
+  injective (T : PerfectFpAlgCat.{u} p S.obj) : Function.Injective (j.app T)
+  mem_range_iff {T : PerfectFpAlgCat.{u} p S.obj}
+    {y : F.obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T)} :
+    y ∈ Set.range (j.app T) ↔ π.app _ y = G.map (perfectStructureMap T) g
+
+variable {π : F ⟶ G}
+
+namespace IsFiber
+
+variable {S : PerfectFpAlgCat.{u} p R} {g : G.obj S} {H : PerfectFpAlgCat.{u} p S.obj ⥤ Type u}
+  {j : H ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F}
+
+/-- Points of the fibre over `g` map to the extensions of `g`. -/
+theorem app_app (hj : IsFiber π g j) {T : PerfectFpAlgCat.{u} p S.obj} (z : H.obj T) :
+    π.app _ (j.app T z) = G.map (perfectStructureMap T) g :=
+  hj.mem_range_iff.1 ⟨z, rfl⟩
+
+/-- For a point `z` of the fibre over `g` and a map `ψ : T ⟶ A` of perfect `R`-algebras, `π` sends
+the image of `z` in `F(A)` to the extension of `g` along `S → T → A`. -/
+theorem app_map_app (hj : IsFiber π g j) {T : PerfectFpAlgCat.{u} p S.obj} (z : H.obj T)
+    {A : PerfectFpAlgCat.{u} p R}
+    (ψ : (perfectRestrictScalars (algebraMap R S.obj)).obj T ⟶ A) :
+    π.app A (F.map ψ (j.app T z)) = G.map (perfectStructureMap T ≫ ψ) g := by
+  rw [NatTrans.naturality_apply, hj.app_app, ← Functor.map_comp_apply]
+
+/-- A point `y ∈ F(A)` whose image in `G` is the extension of `g` along `θ : S ⟶ A` comes from a
+point of the fibre over `g`, when `A` is read as a perfect `S`-algebra through `θ`. -/
+theorem exists_app_eq (hj : IsFiber π g j) {A : PerfectFpAlgCat.{u} p R} {y : F.obj A}
+    {θ : S ⟶ A} (hy : π.app A y = G.map θ g) :
+    ∃ (T : PerfectFpAlgCat.{u} p S.obj)
+      (e : A ≅ (perfectRestrictScalars (algebraMap R S.obj)).obj T) (z : H.obj T),
+      θ ≫ e.hom = perfectStructureMap T ∧ j.app T z = F.map e.hom y := by
+  obtain ⟨T, e, he⟩ := exists_iso_perfectRestrictScalars_obj θ
+  obtain ⟨z, hz⟩ := (hj.mem_range_iff (y := F.map e.hom y)).2 (by
+    rw [NatTrans.naturality_apply, hy, ← Functor.map_comp_apply, he])
+  exact ⟨T, e, z, he, hz⟩
+
+/-- An open chart of `G` and an open chart `v` of the fibre over it determine a map
+`Hom(E, -) → F` which is injective. -/
+private theorem eq_of_map_app_eq (hj : IsFiber π g j) (hg : IsOpenChart g)
+    {E : PerfectFpAlgCat.{u} p S.obj} {v : H.obj E} (hv : IsOpenChart v)
+    {A : PerfectFpAlgCat.{u} p R}
+    {φ ψ : (perfectRestrictScalars (algebraMap R S.obj)).obj E ⟶ A}
+    (h : F.map φ (j.app E v) = F.map ψ (j.app E v)) : φ = ψ := by
+  have hθ : perfectStructureMap E ≫ φ = perfectStructureMap E ≫ ψ :=
+    hg.injective (by rw [← hj.app_map_app, ← hj.app_map_app, h])
+  obtain ⟨T, e, he⟩ := exists_iso_perfectRestrictScalars_obj (perfectStructureMap E ≫ φ)
+  obtain ⟨φ', hφ'⟩ := exists_perfectRestrictScalars_map_eq (φ ≫ e.hom)
+    ((Category.assoc _ _ _).symm.trans he)
+  obtain ⟨ψ', hψ'⟩ := exists_perfectRestrictScalars_map_eq (ψ ≫ e.hom)
+    ((Category.assoc _ _ _).symm.trans (hθ ▸ he))
+  have : φ' = ψ' := hv.injective <| hj.injective T <| by
+    simp only [NatTrans.naturality_apply, Functor.comp_map, hφ', hψ', Functor.map_comp_apply, h]
+  rw [← cancel_mono e.hom, ← hφ', ← hψ', this]
+
+/-- Let `g` be an open chart of `G` and `v` an open chart of the fibre over `g`. If the image of
+`y ∈ F(A)` factors through `g`, then the locus where `y` factors through `v` is open. -/
+private theorem exists_ideal_of_app_eq (hj : IsFiber π g j) (hg : IsOpenChart g)
+    {E : PerfectFpAlgCat.{u} p S.obj} {v : H.obj E} (hv : IsOpenChart v)
+    {A : PerfectFpAlgCat.{u} p R} (y : F.obj A) (θ : S ⟶ A) (hy : π.app A y = G.map θ g) :
+    ∃ I : Ideal A.obj, ∀ {B : PerfectFpAlgCat.{u} p R} (φ : A ⟶ B),
+      (∃ ψ, F.map ψ (j.app E v) = F.map φ y) ↔ I.map (φ.hom.hom : A.obj →+* B.obj) = ⊤ := by
+  obtain ⟨T, e, z, he, hz⟩ := hj.exists_app_eq hy
+  obtain ⟨I, hI⟩ := hv.exists_ideal z
+  refine ⟨I.map e.inv.hom.hom.toRingHom, fun {B} φ ↦ ?_⟩
+  obtain ⟨T', e', he'⟩ := exists_iso_perfectRestrictScalars_obj (θ ≫ φ)
+  obtain ⟨χ, hχ⟩ := exists_perfectRestrictScalars_map_eq (T := T) (e.inv ≫ φ ≫ e'.hom) (by
+    rw [← he', ← he]; simp)
+  have hχz : j.app T' (H.map χ z) = F.map e'.hom (F.map φ y) := by
+    rw [NatTrans.naturality_apply, hz, Functor.comp_map, hχ]
+    simp only [← Functor.map_comp_apply, Iso.hom_inv_id_assoc]
+  have hψ (ψ' : E ⟶ T') : H.map ψ' v = H.map χ z ↔
+      F.map ((perfectRestrictScalars (algebraMap R S.obj)).map ψ' ≫ e'.inv) (j.app E v) =
+        F.map φ y := by
+    rw [← (hj.injective T').eq_iff, hχz, NatTrans.naturality_apply, Functor.comp_map,
+      ← (ConcreteCategory.bijective_of_isIso (F.map e'.hom)).injective.eq_iff,
+      ← Functor.map_comp_apply F (_ ≫ _) e'.hom, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  have hideal : I.map (χ.hom.hom : T.obj →+* T'.obj) = ⊤ ↔
+      (I.map e.inv.hom.hom.toRingHom).map (φ.hom.hom : A.obj →+* B.obj) = ⊤ := by
+    have h₁ : (χ.hom.hom : T.obj →+* T'.obj) = e'.hom.hom.hom.toRingHom.comp
+        ((φ.hom.hom : A.obj →+* B.obj).comp e.inv.hom.hom.toRingHom) :=
+      congrArg (fun χ ↦ χ.hom.hom.toRingHom) hχ
+    rw [h₁, ← Ideal.map_map, ← Ideal.map_map]
+    exact Ideal.map_eq_top_of_bijective _
+      (algEquivOfIso ((isPerfectFpAlgebra p).ι.mapIso e')).bijective
+  rw [← hideal, ← hI]
+  constructor
+  · rintro ⟨ψ, h⟩
+    obtain ⟨ψ', hψ'⟩ := exists_perfectRestrictScalars_map_eq (ψ ≫ e'.hom) (by
+      rw [← he', ← Category.assoc]
+      congr 1
+      exact hg.injective (by rw [← hj.app_map_app, h, NatTrans.naturality_apply, hy,
+        ← Functor.map_comp_apply]))
+    exact ⟨ψ', (hψ ψ').2 (by rw [hψ', Category.assoc, Iso.hom_inv_id, Category.comp_id, h])⟩
+  · rintro ⟨ψ', h⟩
+    exact ⟨_, (hψ ψ').1 h⟩
+
+variable [Fact p.Prime]
+
+/-- **Composition of open charts.** Let `g ∈ G(S)` be an open chart of `G` and `v` an open chart of
+the fibre of `π : F ⟶ G` over `g`. Then the point of `F` given by `v` is an open chart of `F`. -/
+theorem isOpenChart (hj : IsFiber π g j) (hg : IsOpenChart g)
+    {E : PerfectFpAlgCat.{u} p S.obj} {v : H.obj E} (hv : IsOpenChart v) :
+    IsOpenChart (F := F) (E := (perfectRestrictScalars (algebraMap R S.obj)).obj E)
+      (j.app E v) where
+  injective h := hj.eq_of_map_app_eq hg hv h
+  exists_ideal {A} y := by
+    -- The locus in `A` where the image of `y` in `G` factors through `g`.
+    obtain ⟨I, hI⟩ := hg.exists_ideal (π.app A y)
+    let P ⦃B : CommAlgCat.{u} R⦄ (hB : isPerfectFpAlgebra p B) (φ : A.obj ⟶ B) : Prop :=
+      ∃ ψ : (perfectRestrictScalars (algebraMap R S.obj)).obj E ⟶ ⟨B, hB⟩,
+        F.map ψ (j.app E v) = F.map (ObjectProperty.homMk φ : A ⟶ ⟨B, hB⟩) y
+    refine (exists_ideal_forall_iff_map_eq_top (fun _ hB b ↦ hB.localizationAway b) A.property
+      (I := I) (P := P) ?_ ?_).imp fun J hJ B φ ↦ hJ B.property φ.hom
+    · rintro B hB φ ⟨ψ, h⟩
+      let φ' : A ⟶ ⟨B, hB⟩ := ObjectProperty.homMk φ
+      have h' : G.map (perfectStructureMap E ≫ ψ) g = G.map φ' (π.app A y) := by
+        rw [← hj.app_map_app, h, NatTrans.naturality_apply]
+      exact (hI φ').1 ⟨_, h'⟩
+    · intro B hB φ hφ
+      let φ' : A ⟶ ⟨B, hB⟩ := ObjectProperty.homMk φ
+      obtain ⟨θ, hθ⟩ := (hI φ').2 hφ
+      obtain ⟨J, hJ⟩ := hj.exists_ideal_of_app_eq hg hv (F.map φ' y) θ
+        ((NatTrans.naturality_apply π _ _).trans hθ.symm)
+      refine ⟨J, fun C hC χ ↦ ?_⟩
+      let χ' : (⟨B, hB⟩ : PerfectFpAlgCat.{u} p R) ⟶ ⟨C, hC⟩ := ObjectProperty.homMk χ
+      have hcomp : (ObjectProperty.homMk (φ ≫ χ) : A ⟶ ⟨C, hC⟩) = φ' ≫ χ' :=
+        ObjectProperty.hom_ext _ rfl
+      refine Iff.trans (exists_congr fun ψ ↦ ?_) (hJ χ')
+      rw [hcomp, Functor.map_comp_apply]
+
+/-- The perfect `A`-algebras whose structure map belongs to a sieve `T` on `A`, as a sieve on `A` in
+the category of perfect `A`-algebras. -/
+private noncomputable def overSieve {A : PerfectFpAlgCat.{u} p R} (T : Sieve (op A)) :
+    Sieve (op (PerfectFpAlgCat.self A)) where
+  arrows B _ := T (perfectStructureMap B.unop).op
+  downward_closed {_ _} _ hB f := by
+    rw [← perfectStructureMap_comp_map f.unop]
+    exact T.downward_closed hB _
+
+/-- If `T` is a covering sieve on `A`, then `overSieve T` is a covering sieve. -/
+private theorem overSieve_mem {A : PerfectFpAlgCat.{u} p R} {T : Sieve (op A)}
+    (hT : T ∈ perfectZariskiTopology p R (op A)) :
+    overSieve T ∈ perfectZariskiTopology p A.obj (op (PerfectFpAlgCat.self A)) :=
+  mem_perfectZariskiTopology_iff.2 fun m hm ↦ by
+    obtain ⟨a, ham, ha⟩ := mem_perfectZariskiTopology_iff.1 hT m hm
+    refine ⟨a, ham, fun B φ hφ ↦ ha (perfectStructureMap B) ?_⟩
+    exact ((perfectStructureMap_hom_hom_apply B a).trans (φ.hom.hom.commutes a).symm) ▸ hφ
+
+/-- Compatible points of `F` whose images in `G` glue to `g` glue to a point of the fibre over `g`,
+when this fibre is a sheaf. -/
+private theorem existsUnique_isAmalgamation {A : PerfectFpAlgCat.{u} p R}
+    {T : Sieve (op A)} (hT : T ∈ perfectZariskiTopology p R (op A))
+    {x : Presieve.FamilyOfElements (unopUnop _ ⋙ F) T.arrows} (hx : x.Compatible) {g : G.obj A}
+    (hg : ∀ ⦃B : PerfectFpAlgCat.{u} p R⦄ (φ : A ⟶ B) (hφ : T φ.op),
+      π.app B (x φ.op hφ) = G.map φ g)
+    {H : PerfectFpAlgCat.{u} p A.obj ⥤ Type u}
+    {j : H ⟶ perfectRestrictScalars (algebraMap R A.obj) ⋙ F} (hj : IsFiber π g j)
+    (hH : Presieve.IsSheaf (perfectZariskiTopology p A.obj) (unopUnop _ ⋙ H)) :
+    ∃! z : H.obj (PerfectFpAlgCat.self A), ∀ ⦃B : PerfectFpAlgCat.{u} p A.obj⦄
+      (χ : PerfectFpAlgCat.self A ⟶ B) (hB : T (perfectStructureMap B).op),
+        j.app B (H.map χ z) = x _ hB := by
+  have hx₀ {B : (PerfectFpAlgCat.{u} p A.obj)ᵒᵖ} (hB : T (perfectStructureMap B.unop).op) :
+      ∃ z, j.app B.unop z = x _ hB := hj.mem_range_iff.2 (hg _ hB)
+  choose x₀ hx₀ using @hx₀
+  obtain ⟨z, hz, hzuniq⟩ := hH (overSieve T) (overSieve_mem hT) (fun B _ hB ↦ x₀ hB)
+    fun B B' U f f' _ _ h h' _ ↦ hj.injective _ <| by
+      refine (NatTrans.naturality_apply j f.unop _).trans (.trans ?_
+        (NatTrans.naturality_apply j f'.unop _).symm)
+      refine (congrArg _ (hx₀ h)).trans (.trans ?_ (congrArg _ (hx₀ h')).symm)
+      exact hx ((perfectRestrictScalars _).map f.unop).op
+        ((perfectRestrictScalars _).map f'.unop).op h h' (Quiver.Hom.unop_inj
+          ((perfectStructureMap_comp_map _).trans (perfectStructureMap_comp_map _).symm))
+  refine ⟨z, fun B χ hB ↦ (congrArg _ (hz χ.op hB)).trans (hx₀ hB), fun z' hz' ↦ ?_⟩
+  exact hzuniq _ fun B f hB ↦ hj.injective _ ((hz' f.unop hB).trans (hx₀ hB).symm)
+
+end IsFiber
+
+/-- **Sheaves fibred over a sheaf.** If `G` is a Zariski sheaf and the fibre of `π : F ⟶ G` over
+every point of `G` is a Zariski sheaf, then `F` is a Zariski sheaf. -/
+theorem isSheaf_of_isFiber [Fact p.Prime]
+    (hG : Presieve.IsSheaf (perfectZariskiTopology p R) (unopUnop _ ⋙ G))
+    (hπ : ∀ (S : PerfectFpAlgCat.{u} p R) (g : G.obj S),
+      ∃ (H : PerfectFpAlgCat.{u} p S.obj ⥤ Type u)
+        (j : H ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F), IsFiber π g j ∧
+          Presieve.IsSheaf (perfectZariskiTopology p S.obj) (unopUnop _ ⋙ H)) :
+    Presieve.IsSheaf (perfectZariskiTopology p R) (unopUnop _ ⋙ F) := by
+  intro A T hT x hx
+  -- Glue the images in `G`, then glue the points themselves in the fibre over the result.
+  obtain ⟨g, hg, hguniq⟩ := hG T hT _ (hx.map (Functor.whiskerLeft (unopUnop _) π))
+  obtain ⟨H, j, hj, hH⟩ := hπ A.unop g
+  obtain ⟨z, hz, hzuniq⟩ :=
+    hj.existsUnique_isAmalgamation hT hx (fun B φ hφ ↦ (hg φ.op hφ).symm) hH
+  let σ := asIso (perfectStructureMap (PerfectFpAlgCat.self A.unop))
+  refine ⟨F.map σ.inv (j.app _ z), fun B φ hφ ↦ ?_, fun y hy ↦ ?_⟩
+  · obtain ⟨B', e, he⟩ := exists_iso_perfectRestrictScalars_obj φ.unop
+    obtain ⟨χ, hχ⟩ := exists_perfectRestrictScalars_map_eq (T := PerfectFpAlgCat.self A.unop)
+      (T' := B') (σ.inv ≫ perfectStructureMap B') (σ.hom_inv_id_assoc _)
+    have hB' : T (perfectStructureMap B').op := he ▸ T.downward_closed hφ e.hom.op
+    refine (ConcreteCategory.bijective_of_isIso (F.map e.hom)).injective
+      (Eq.trans (b := x _ hB') ?_ ?_)
+    · rw [← hz χ hB']
+      refine .trans ?_ ((NatTrans.naturality_apply j χ z).trans
+        (congrArg (fun ψ ↦ F.map ψ (j.app _ z)) hχ)).symm
+      rw [← he, Functor.map_comp_apply, Functor.map_comp_apply]
+      -- Both sides are now `F.map e.hom (F.map φ.unop _)`.
+      rfl
+    · have := hx e.hom.op (𝟙 _) hφ hB' (Quiver.Hom.unop_inj (by simpa using he))
+      rw [op_id, Functor.map_id_apply] at this
+      exact this.symm
+  · obtain ⟨z', hz'⟩ := (hj.mem_range_iff (y := F.map σ.hom y)).2 (by
+      rw [NatTrans.naturality_apply]
+      exact congrArg _ (hguniq _ (hy.map (Functor.whiskerLeft (unopUnop _) π))))
+    have : z' = z := hzuniq _ fun B χ hB ↦ by
+      rw [NatTrans.naturality_apply, hz', Functor.comp_map, ← Functor.map_comp_apply]
+      exact (congrArg (fun χ ↦ F.map χ y) (perfectStructureMap_comp_map χ)).trans (hy _ hB)
+    rw [← this, hz', ← Functor.map_comp_apply, σ.hom_inv_id, Functor.map_id_apply]
+
+/-- **Perfect schemes fibred over a perfect scheme.** Let `π : F ⟶ G` be a map of functors on
+perfect `R`-algebras of characteristic `p`. If `G` is locally corepresentable and the fibre of `π`
+over every point of `G` is locally corepresentable, then `F` is locally corepresentable. -/
+theorem IsLocallyCorepresentable.of_isFiber [Fact p.Prime] (hG : IsLocallyCorepresentable G)
+    (hπ : ∀ (S : PerfectFpAlgCat.{u} p R) (g : G.obj S),
+      ∃ (H : PerfectFpAlgCat.{u} p S.obj ⥤ Type u)
+        (j : H ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F),
+        IsFiber π g j ∧ IsLocallyCorepresentable H) : IsLocallyCorepresentable F where
+  isSheaf := isSheaf_of_isFiber hG.isSheaf fun S g ↦
+    let ⟨H, j, hj, hH⟩ := hπ S g
+    ⟨H, j, hj, hH.isSheaf⟩
+  exists_cover := by
+    obtain ⟨ι, S, g, hg, hcov⟩ := hG.exists_cover
+    choose H j hj hH using fun i ↦ hπ (S i) (g i)
+    choose κ E v hv hcovH using fun i ↦ (hH i).exists_cover
+    refine ⟨Σ i, κ i, _, fun k ↦ (j k.1).app _ (v k.1 k.2),
+      fun k ↦ (hj k.1).isOpenChart (hg k.1) (hv k.1 k.2), fun K hK y ↦ ?_⟩
+    obtain ⟨i, θ, hθ⟩ := hcov K hK (π.app K y)
+    obtain ⟨T, e, z, _, hz⟩ := (hj i).exists_app_eq hθ.symm
+    have hT : IsField T.obj :=
+      (algEquivOfIso ((isPerfectFpAlgebra p).ι.mapIso e)).symm.toMulEquiv.isField hK
+    obtain ⟨k, φ, hφ⟩ := hcovH i T hT z
+    refine ⟨⟨i, k⟩, (perfectRestrictScalars _).map φ ≫ e.inv, ?_⟩
+    have := (NatTrans.naturality_apply (j i) φ (v i k)).symm.trans ((congrArg _ hφ).trans hz)
+    rw [Functor.map_comp_apply]
+    refine (congrArg _ this).trans ?_
+    rw [← Functor.map_comp_apply, e.hom_inv_id, Functor.map_id_apply]
+
+end TauCeti.FunctorOfPoints.Perfect

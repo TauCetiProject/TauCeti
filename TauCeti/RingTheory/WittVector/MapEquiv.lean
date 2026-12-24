@@ -19,6 +19,9 @@ vector is a specialisation of the universal Witt vector over `ℤ[X₀, X₁, �
 ## Main definitions
 
 * `WittVector.mapEquiv`: the ring isomorphism of Witt vectors induced by a ring isomorphism.
+* `WittVector.mapAlgebra`: for an `R`-algebra `S`, the action of `WittVector p R` on
+  `WittVector p S` through `WittVector.map`; not a global instance. It is compatible with towers
+  (`WittVector.isScalarTower_mapAlgebra`).
 * `RingHom.wittVectorMapAlgHom`, `RingHom.wittVectorMapAlgHom_apply`: promote `WittVector.map f`
   to an `R`-algebra homomorphism when it commutes with the `R`-algebra structure maps.
 
@@ -52,6 +55,34 @@ theorem map_map_algebraMap {T F : Type*} [CommRing T] [Algebra R S] [Algebra R T
     map (σ : S →+* T) (map (algebraMap R S) a) = map (algebraMap R T) a := by
   ext n
   simp [AlgHomClass.commutes]
+
+variable (p R S) in
+/-- For an `R`-algebra `S`, the action of `W(R)` on `W(S)` through `W(R) → W(S)`. This is not an
+instance, since for `S = R` it is not the action of `W(R)` on itself by definition. -/
+@[expose, instance_reducible]
+noncomputable def mapAlgebra [Algebra R S] : Algebra (WittVector p R) (WittVector p S) :=
+  (map (algebraMap R S)).toAlgebra
+
+/-- The structure map of `mapAlgebra p R S` is the map of Witt vectors induced by `R → S`. -/
+theorem algebraMap_mapAlgebra [Algebra R S] :
+    letI := mapAlgebra p R S
+    algebraMap (WittVector p R) (WittVector p S) = map (algebraMap R S) :=
+  (rfl)
+
+/-- For a tower of rings `R → S → T`, the actions `mapAlgebra` of `W(R)` and `W(S)` on `W(T)` and of
+`W(R)` on `W(S)` form a tower. -/
+theorem isScalarTower_mapAlgebra {T : Type*} [CommRing T] [Algebra R S] [Algebra S T] [Algebra R T]
+    [IsScalarTower R S T] :
+    letI := mapAlgebra p R S
+    letI := mapAlgebra p S T
+    letI := mapAlgebra p R T
+    IsScalarTower (WittVector p R) (WittVector p S) (WittVector p T) :=
+  letI := mapAlgebra p R S
+  letI := mapAlgebra p S T
+  letI := mapAlgebra p R T
+  .of_algebraMap_eq fun r ↦ by
+    simp only [algebraMap_mapAlgebra]
+    exact (map_map_algebraMap (IsScalarTower.toAlgHom R S T) r).symm
 
 /-- `WittVector.map` commutes with the ghost components: `w_n(W(f) x) = f (w_n(x))`. -/
 @[simp]
