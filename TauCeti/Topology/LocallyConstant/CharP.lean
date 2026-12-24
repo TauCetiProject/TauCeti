@@ -8,20 +8,19 @@ module
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.Topology.LocallyConstant.Algebra
 
-import Mathlib.Algebra.CharP.Algebra
-
 /-!
-# Characteristic and perfectness of rings of locally constant functions
+# Characteristic, reducedness and perfectness of rings of locally constant functions
 
 For a topological space `X` and a ring `R`, the ring `LC(X, R)` of locally constant functions
-`X → R` inherits the characteristic of `R` when `X` is nonempty, and is perfect whenever `R` is.
-Over an empty space it is the zero ring.
+`X → R` inherits the characteristic of `R` when `X` is nonempty, and is reduced or perfect whenever
+`R` is. The instances are stated for the weakest structure on `R` in which each property makes
+sense.
 
 ## Main results
 
-* `LocallyConstant.charP` and `LocallyConstant.perfectRing`: `LC(X, R)` inherits the
-  characteristic of `R` when `X` is nonempty, and perfectness of `R` for every `X`.
-* `LocallyConstant.subsingleton`: `LC(X, R)` has one element when `X` is empty.
+* `LocallyConstant.charP`: `LC(X, R)` inherits the characteristic of `R` when `X` is nonempty.
+* `LocallyConstant.isReduced` and `LocallyConstant.perfectRing`: `LC(X, R)` inherits reducedness
+  and perfectness of `R` for every `X`.
 -/
 
 public section
@@ -30,20 +29,21 @@ namespace LocallyConstant
 
 variable {X : Type*} [TopologicalSpace X] {R : Type*}
 
-/-- Over an empty space there is only one locally constant function. -/
-instance subsingleton [IsEmpty X] : Subsingleton (LocallyConstant X R) :=
-  ⟨fun _ _ ↦ LocallyConstant.ext isEmptyElim⟩
+/-- On a nonempty space, `LC(X, R)` has the characteristic of `R`: a natural number is zero in
+`LC(X, R)` exactly when it is zero in `R`. -/
+instance charP [AddMonoidWithOne R] (p : ℕ) [CharP R p] [Nonempty X] :
+    CharP (LocallyConstant X R) p where
+  cast_eq_zero_iff n := by
+    simp [LocallyConstant.ext_iff, CharP.cast_eq_zero_iff R p]
 
-/-- On a nonempty space, `LC(X, R)` has the characteristic of `R`: the constant functions embed
-`R`. -/
-instance charP [NonAssocSemiring R] (p : ℕ) [CharP R p] [Nonempty X] :
-    CharP (LocallyConstant X R) p :=
-  charP_of_injective_ringHom (f := constRingHom) (fun a b hab ↦ by
-    simpa using DFunLike.congr_fun hab (Classical.arbitrary X)) p
+/-- If `R` is reduced, so is `LC(X, R)`: powers are computed pointwise. -/
+instance isReduced [Zero R] [Pow R ℕ] [IsReduced R] : IsReduced (LocallyConstant X R) where
+  eq_zero f := fun ⟨n, hn⟩ ↦ LocallyConstant.ext fun x ↦
+    IsReduced.eq_zero (f x) ⟨n, by simpa using DFunLike.congr_fun hn x⟩
 
 /-- If `R` is perfect, so is `LC(X, R)`: the `p`-th power map acts pointwise. This holds for empty
 `X` too, where `LC(X, R)` is zero. -/
-instance perfectRing (p : ℕ) [Monoid R] [PerfectRing R p] :
+instance perfectRing (p : ℕ) [Pow R ℕ] [PerfectRing R p] :
     PerfectRing (LocallyConstant X R) p where
   bijective_frobenius := by
     have hR := PerfectRing.bijective_frobenius (R := R) (p := p)

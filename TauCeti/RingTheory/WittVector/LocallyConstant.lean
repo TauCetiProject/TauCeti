@@ -11,7 +11,9 @@ public import TauCeti.RingTheory.WittVector.PadicInt
 public import TauCeti.Topology.LocallyConstant.CharP
 
 import TauCeti.RingTheory.WittVector.Defs
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
+import TauCeti.Topology.LocallyConstant.Basic
 
 /-!
 # Witt vectors of locally constant functions to a perfect ring
@@ -40,6 +42,7 @@ induced by the constant functions.
 * `WittVector.isSMulReductionMod_coeff_zero_locallyConstant` and
   `LocallyConstant.isSMulReductionMod_truncateWitt`: the zeroth coordinate and the truncation to
   length `k` are reductions modulo `ℓ` and modulo `ℓ ^ k`.
+* `LocallyConstant.truncateWitt_surjective`: truncation is onto, for every commutative ring `R`.
 * `LocallyConstant.truncateWitt_wittComap`: truncation commutes with pull-back.
 
 ## Provenance
@@ -101,8 +104,6 @@ theorem pow_smul_locallyConstant (k : ℕ) (x : 𝕎 (LocallyConstant X R)) :
 /-- If `R` is reduced, multiplication by `ℓ ^ k` on the `ℤ_ℓ`-module `W(LC(X, R))` is injective. -/
 theorem isSMulRegular_locallyConstant [IsReduced R] (k : ℕ) :
     IsSMulRegular (𝕎 (LocallyConstant X R)) ((ℓ : ℤ_[ℓ]) ^ k) := fun x y hxy ↦ by
-  have : IsReduced (LocallyConstant X R) :=
-    isReduced_of_injective (FunLike.coeRingHom (LocallyConstant X R)) DFunLike.coe_injective
   have hreg := (isRegular_iff_mem_nonZeroDivisors.2
     (p_mem_nonZeroDivisors_of_isReduced (p := ℓ) (R := LocallyConstant X R))).pow k
   exact hreg.left (by simpa only [pow_smul_locallyConstant] using hxy)
@@ -143,17 +144,18 @@ variable [CharP R ℓ]
 `W(LC(Y, R)) → W(LC(X, R))`. -/
 noncomputable def wittComap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (f : C(X, Y)) :
-    𝕎 (LocallyConstant Y R) →ₐ[ℤ_[ℓ]] 𝕎 (LocallyConstant X R) where
-  toRingHom := WittVector.map (LocallyConstant.comapRingHom f)
+    𝕎 (LocallyConstant Y R) →ₐ[ℤ_[ℓ]] 𝕎 (LocallyConstant X R) :=
   -- pulling back a constant function gives the same constant function
-  commutes' _ := WittVector.ext fun _ ↦ LocallyConstant.ext fun _ ↦ rfl
+  (LocallyConstant.comapRingHom f).wittVectorMapAlgHom fun _ ↦
+    WittVector.ext fun _ ↦ LocallyConstant.ext fun _ ↦ rfl
 
 /-- The pull-back `wittComap ℓ f` pulls back the coordinates along `f`. -/
 @[simp]
 theorem coeff_wittComap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (f : C(X, Y)) (x : 𝕎 (LocallyConstant Y R)) (n : ℕ) :
-    (wittComap ℓ f x).coeff n = (x.coeff n).comap f :=
-  (rfl)
+    (wittComap ℓ f x).coeff n = (x.coeff n).comap f := by
+  ext a
+  simp [wittComap]
 
 /-- Pulling back along the identity is the identity. -/
 @[simp]
@@ -201,20 +203,22 @@ theorem truncateWitt_wittComap [CharP R ℓ] {X Y : Type*} [TopologicalSpace X]
     truncateWitt ℓ X k (wittComap ℓ f x) = (truncateWitt ℓ Y k x).comap f :=
   LocallyConstant.ext fun _ ↦ TruncatedWittVector.ext fun _ ↦ by simp
 
+/-- Pointwise truncation `W(LC(X, R)) → LC(X, W_k(R))` is onto, for every commutative ring `R`. -/
+theorem truncateWitt_surjective (X : Type*) [TopologicalSpace X] (k : ℕ) :
+    Function.Surjective (truncateWitt (R := R) ℓ X k) := fun y ↦
+  ⟨WittVector.mk ℓ fun i ↦ y.map (·.out.coeff i),
+    LocallyConstant.ext fun _ ↦ TruncatedWittVector.ext fun _ ↦ by simp⟩
+
 /-- `truncateWitt ℓ X k` is a reduction modulo `ℓ ^ k`: it is onto, and its kernel is the
 multiples of `ℓ ^ k`. -/
 theorem isSMulReductionMod_truncateWitt [CharP R ℓ] [PerfectRing R ℓ] (X : Type*)
     [TopologicalSpace X] (k : ℕ) :
     IsSMulReductionMod ((ℓ : ℤ_[ℓ]) ^ k) (truncateWitt (R := R) ℓ X k) := by
-  refine (isSMulReductionMod_iff _ _).2 ⟨fun y ↦ ?_, fun x ↦ ?_⟩
-  · -- lift the coordinates of `y` and pad with zeros
-    refine ⟨WittVector.mk ℓ fun i ↦ if h : i < k then y.map (·.coeff ⟨i, h⟩) else 0,
-      LocallyConstant.ext fun a ↦ TruncatedWittVector.ext fun i ↦ ?_⟩
-    simp [i.isLt]
-  · simp only [pow_smul_locallyConstant, Set.mem_range]
-    rw [exists_pow_mul_eq_iff_locallyConstant]
-    refine ⟨fun h i hi ↦ LocallyConstant.ext fun a ↦ ?_, fun h ↦ ?_⟩
-    · simpa using congr(($h a).coeff ⟨i, hi⟩)
-    · exact LocallyConstant.ext fun a ↦ TruncatedWittVector.ext fun i ↦ by simp [h i i.isLt]
+  refine (isSMulReductionMod_iff _ _).2 ⟨truncateWitt_surjective ℓ X k, fun x ↦ ?_⟩
+  simp only [pow_smul_locallyConstant, Set.mem_range]
+  rw [exists_pow_mul_eq_iff_locallyConstant]
+  refine ⟨fun h i hi ↦ LocallyConstant.ext fun a ↦ ?_, fun h ↦ ?_⟩
+  · simpa using congr(($h a).coeff ⟨i, hi⟩)
+  · exact LocallyConstant.ext fun a ↦ TruncatedWittVector.ext fun i ↦ by simp [h i i.isLt]
 
 end LocallyConstant
