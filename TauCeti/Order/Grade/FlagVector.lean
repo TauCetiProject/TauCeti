@@ -25,8 +25,8 @@ Let `P` be a poset graded by `ℕ`. For a finite set `S : Finset ℕ` of grades,
 
 ## Main results
 
-* `TauCeti.flagF_eq_natCard_subtype`: the flag f-vector at `S` counts the chains of any subposet
-  that contains every element with grade in `S`.
+* `TauCeti.flagF_eq_natCard_subtype`: the flag f-vector at `S` is the number of chains with grade
+  set `S` in any subposet that contains every element with grade in `S`.
 * `TauCeti.flagH_eq_of_forall_flagF_eq_sum`: if `flagF P T = ∑_{U ⊆ T} γ U` for every `T ⊆ S`,
   then `flagH P S = γ S`. A count `flagF P T` of objects whose descent set lies in `T` thus
   makes `flagH P S` the count of those whose descent set is exactly `S`.
@@ -63,8 +63,8 @@ theorem flagF_eq_natCard (S : Finset ℕ) :
     flagF P S = Nat.card {C : Finset P // IsChain (· ≤ ·) (C : Set P) ∧ C.image (grade ℕ) = S} := by
   rw [flagF]
 
-/-- The flag f-vector at `S` counts the chains of any subposet of `P` that contains every element
-with grade in `S`. -/
+/-- The flag f-vector at `S` is the number of chains with grade set `S` in any subposet of `P` that
+contains every element with grade in `S`. Grades are taken in `P`. -/
 theorem flagF_eq_natCard_subtype {p : P → Prop} {S : Finset ℕ} (h : ∀ x : P, grade ℕ x ∈ S → p x) :
     flagF P S = Nat.card {C : Finset {x // p x} //
       IsChain (· ≤ ·) (C : Set {x // p x}) ∧
