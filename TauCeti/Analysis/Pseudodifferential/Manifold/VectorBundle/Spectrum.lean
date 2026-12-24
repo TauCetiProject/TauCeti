@@ -407,7 +407,8 @@ adjoint `Q' : Γ(F) → Γ(E)` is elliptic classical of order `m`, the Hermitian
 smooth. The kernel of the adjoint of the realization of `Q` is the space of smooth solutions of
 `Q' u = 0`, a smooth solution corresponding to its class in `L²(F, μ)`
 (`TauCeti.IsSectionClassicalElliptic.coe_kerAdjointSectionChartSobolevRealizationEquiv_symm_apply`).
-This identifies the cokernel of the realization of `Q` with the smooth kernel of `Q'`. -/
+When the realization of `Q` has closed range, combining this with
+`LinearPMap.cokerEquivKerAdjoint` identifies its cokernel with the smooth kernel of `Q'`. -/
 def IsSectionClassicalElliptic.kerAdjointSectionChartSobolevRealizationEquiv
     {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
