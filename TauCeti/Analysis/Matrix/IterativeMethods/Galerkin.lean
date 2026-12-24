@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid.Basic
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
@@ -149,9 +150,9 @@ theorem IsGalerkinLevel.conjTranspose_coarseCorrection_add_mul_mul {ℓ : ℕ}
     (hG : H.IsGalerkinLevel ℓ) (X : Matrix (Fin (H.size ℓ)) (Fin (H.size (ℓ + 1))) K) :
     (H.coarseCorrection ℓ + H.prol ℓ * X)ᴴ * H.A (ℓ + 1) * (H.coarseCorrection ℓ + H.prol ℓ * X) =
       H.A (ℓ + 1) * H.coarseCorrection ℓ + Xᴴ * H.A ℓ * X := by
-  have hK : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) = H.A (ℓ + 1) * H.coarseCorrection ℓ := by
-    simpa only [conjTranspose_mul, hG.posDef_fine.isHermitian.eq] using
-      hG.posSemidef_mul_coarseCorrection.isHermitian.eq
+  have hK : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) = H.A (ℓ + 1) * H.coarseCorrection ℓ :=
+    hG.posDef_fine.isHermitian.conjTranspose_mul_eq_mul_of_isHermitian_mul
+      hG.posSemidef_mul_coarseCorrection.isHermitian
   have hKp : (H.coarseCorrection ℓ)ᴴ * H.A (ℓ + 1) * H.prol ℓ = 0 := by
     rw [hK, Matrix.mul_assoc, hG.coarseCorrection_mul_prol, Matrix.mul_zero]
   have hpK : (H.prol ℓ)ᴴ * H.A (ℓ + 1) * H.coarseCorrection ℓ = 0 := by

@@ -9,7 +9,6 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
 # The energy norm of a matrix
@@ -400,11 +399,8 @@ theorem PosDef.isGreatest_energyOpNorm [Nonempty ι] {A M : Matrix ι ι 𝕜} (
     rw [← hu.unit_spec, ← coe_units_inv, spectrum.units_conjugate]
   rw [hspec, hA.energyOpNorm_eq_l2_opNorm, hB.l2_opNorm_eq_norm_eigenvalues,
     hB.spectrum_eq_image_range]
-  constructor
-  · obtain ⟨i, hi⟩ := Pi.exists_norm_apply_eq_norm hB.eigenvalues
-    exact ⟨_, ⟨_, ⟨i, rfl⟩, rfl⟩, by simpa using hi⟩
-  · rintro _ ⟨_, ⟨_, ⟨i, rfl⟩, rfl⟩, rfl⟩
-    simpa using norm_le_pi_norm hB.eigenvalues i
+  simpa only [← Set.range_comp, Function.comp_def, RCLike.norm_ofReal, Real.norm_eq_abs] using
+    IsGreatest.pi_norm hB.eigenvalues
 
 omit [DecidableEq ι] in
 /-- If `-c A ≤ A M ≤ c A` in the Loewner order, with `0 ≤ c`, then the energy operator norm of `M`
