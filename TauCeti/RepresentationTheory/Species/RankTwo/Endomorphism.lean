@@ -98,7 +98,7 @@ theorem sinkEnd_right (a : M.leftᵐᵒᵖ) :
 
 @[simp]
 theorem sinkEnd_symm_apply (f : End (atSink (M.tensorFunctor h) (of M.left M.left))) :
-    (sinkEnd h).symm f = MulOpposite.op (f.asHom.right.hom.hom 1) := by
+    (sinkEnd h).symm f = MulOpposite.op (f.asHom.right.hom.hom (1 : M.left)) := by
   rw [sinkEnd, RingEquiv.symm_trans_apply, RingEquiv.symm_symm, regularEnd_symm_apply,
     sinkProjection, RingEquiv.ofBijective_apply, Functor.mapEndRingHom_apply_asHom, snd_map]
 
