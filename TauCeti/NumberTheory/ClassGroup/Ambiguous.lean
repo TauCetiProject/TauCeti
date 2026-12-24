@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassGroup.Equiv
 
-import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.FixedSubgroup
 import TauCeti.RingTheory.ClassGroup.Basic
 import TauCeti.RingTheory.FractionalIdeal.Operations
