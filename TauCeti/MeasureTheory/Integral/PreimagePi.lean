@@ -19,14 +19,14 @@ product of the mass integrals of the `Yᵢ`, and `μ(Z) = t ∏ᵢ νᵢ(Yᵢ)`.
 
 ## Main results
 
-* `TauCeti.measure_preimage_pi_eq`: the measure of `Z`.
-* `TauCeti.setIntegral_preimage_pi_eq`, `TauCeti.lintegral_pi_comp_eq`: integrals of
-  `∏ᵢ gᵢ ∘ eᵢ`, for any measurable embedding `e : G → ∏ᵢ Hᵢ` (no group structure).
-* `TauCeti.setIntegral_preimage_pi_conj_eq`: the inner integral over `Z` is `t` times the product
-  of the inner integrals over the `Yᵢ`.
-* `TauCeti.lintegral_preimage_pi_conj_eq`: the mass integral over `Z`.
-* `TauCeti.lintegral_preimage_pi_mul_le`: comparisons `ϰ(Yᵢ) νᵢ(Wᵢ) cᵢ ≤ ϰ(Wᵢ) νᵢ(Yᵢ)` of mass
-  integral times measure multiply over `i`.
+* `MeasurableEmbedding.measure_preimage_pi_eq`: the measure of `Z`.
+* `MeasurableEmbedding.setIntegral_preimage_pi_eq`, `MeasurableEmbedding.lintegral_pi_comp_eq`:
+  integrals of `∏ᵢ gᵢ ∘ eᵢ`, for any measurable embedding `e : G → ∏ᵢ Hᵢ` (no group structure).
+* `MeasurableEmbedding.setIntegral_preimage_pi_conj_eq`: the inner integral over `Z` is `t` times
+  the product of the inner integrals over the `Yᵢ`.
+* `MeasurableEmbedding.lintegral_preimage_pi_conj_eq`: the mass integral over `Z`.
+* `MeasurableEmbedding.lintegral_preimage_pi_mul_le`: comparisons
+  `ϰ(Yᵢ) νᵢ(Wᵢ) cᵢ ≤ ϰ(Wᵢ) νᵢ(Yᵢ)` of mass integral times measure multiply over `i`.
 
 ## Provenance
 
@@ -43,7 +43,7 @@ public section
 open MeasureTheory Finset
 open scoped ENNReal NNReal
 
-namespace TauCeti
+namespace MeasurableEmbedding
 
 section Measure
 
@@ -73,7 +73,7 @@ theorem lintegral_pi_comp_eq {e : G → ∀ i, H i} (he : MeasurableEmbedding e)
     (ht : μ.map e = t • Measure.pi ν) {g : ∀ i, H i → ℝ≥0∞} (hg : ∀ i, AEMeasurable (g i) (ν i)) :
     ∫⁻ x, ∏ i, g i (e x i) ∂μ = t * ∏ i, ∫⁻ z, g i z ∂ν i := by
   rw [← he.lintegral_map (fun z : ∀ i, H i ↦ ∏ i, g i (z i)), ht, lintegral_smul_measure,
-    lintegral_fintype_prod_eq_prod₀ ν hg, smul_eq_mul]
+    TauCeti.lintegral_fintype_prod_eq_prod₀ ν hg, smul_eq_mul]
 
 end Measure
 
@@ -91,7 +91,7 @@ theorem setIntegral_preimage_pi_conj_eq (he : MeasurableEmbedding e)
     ∫ y in e ⁻¹' Set.univ.pi Y, f (y * x * y⁻¹) ∂μ =
       t.toReal • ∏ i, ∫ y in Y i, g i (y * e x i * y⁻¹) ∂ν i := by
   simp_rw [hf, map_mul, map_inv, Pi.mul_apply, Pi.inv_apply]
-  exact setIntegral_preimage_pi_eq he ht (fun i w ↦ g i (w * e x i * w⁻¹)) Y
+  exact he.setIntegral_preimage_pi_eq ht (fun i w ↦ g i (w * e x i * w⁻¹)) Y
 
 /-- **Mass integral of a product.** With `Z = e⁻¹(∏ Yᵢ)`, the mass integral of `Z` is `|t|² t`
 times the product of the mass integrals of the `Yᵢ`. -/
@@ -103,12 +103,12 @@ theorem lintegral_preimage_pi_conj_eq (he : MeasurableEmbedding e)
       ‖t.toReal‖ₑ ^ 2 * t * ∏ i, ∫⁻ z, ‖∫ y in Y i, g i (y * z * y⁻¹) ∂ν i‖ₑ ^ 2 ∂ν i := by
   have h_pt (x : G) : ‖∫ y in e ⁻¹' Set.univ.pi Y, f (y * x * y⁻¹) ∂μ‖ₑ ^ 2 =
       ‖t.toReal‖ₑ ^ 2 * ∏ i, ‖∫ y in Y i, g i (y * e x i * y⁻¹) ∂ν i‖ₑ ^ 2 := by
-    rw [setIntegral_preimage_pi_conj_eq he ht hf Y, eNorm_smul, mul_pow, Finset.prod_pow]
+    rw [he.setIntegral_preimage_pi_conj_eq ht hf Y, eNorm_smul, mul_pow, Finset.prod_pow]
     congr 2
     simp only [eNorm_eq_nnNorm, nnNorm_prod, ENNReal.ofNNReal_finsetProd]
   simp_rw [h_pt]
   rw [lintegral_const_mul' _ _ (by simp),
-    lintegral_pi_comp_eq (g := fun i z ↦ ‖∫ y in Y i, g i (y * z * y⁻¹) ∂ν i‖ₑ ^ 2) he ht h_meas,
+    he.lintegral_pi_comp_eq (g := fun i z ↦ ‖∫ y in Y i, g i (y * z * y⁻¹) ∂ν i‖ₑ ^ 2) ht h_meas,
     mul_assoc]
 
 /-- **Comparisons multiply.** If on each factor `ϰ(Yᵢ) νᵢ(Wᵢ) cᵢ ≤ ϰ(Wᵢ) νᵢ(Yᵢ)` for the mass
@@ -124,8 +124,8 @@ theorem lintegral_preimage_pi_mul_le (he : MeasurableEmbedding e)
         μ (e ⁻¹' Set.univ.pi W) * ∏ i, c i ≤
       (∫⁻ x, ‖∫ y in e ⁻¹' Set.univ.pi W, f (y * x * y⁻¹) ∂μ‖ₑ ^ 2 ∂μ) *
         μ (e ⁻¹' Set.univ.pi Y) := by
-  rw [lintegral_preimage_pi_conj_eq he ht hf Y hY, lintegral_preimage_pi_conj_eq he ht hf W hW,
-    measure_preimage_pi_eq he ht Y, measure_preimage_pi_eq he ht W]
+  rw [he.lintegral_preimage_pi_conj_eq ht hf Y hY, he.lintegral_preimage_pi_conj_eq ht hf W hW,
+    he.measure_preimage_pi_eq ht Y, he.measure_preimage_pi_eq ht W]
   calc _ = ‖t.toReal‖ₑ ^ 2 * t * t * ∏ i,
         (∫⁻ z, ‖∫ y in Y i, g i (y * z * y⁻¹) ∂ν i‖ₑ ^ 2 ∂ν i) * ν i (W i) * c i := by
         simp only [prod_mul_distrib]
@@ -138,4 +138,4 @@ theorem lintegral_preimage_pi_mul_le (he : MeasurableEmbedding e)
         simp only [prod_mul_distrib]
         ring
 
-end TauCeti
+end MeasurableEmbedding

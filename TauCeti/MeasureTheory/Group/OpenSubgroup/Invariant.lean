@@ -19,8 +19,8 @@ right translation by an open subgroup, which is locally constant
 
 ## Main results
 
-* `TauCeti.measurable_enorm_setIntegral_conj_sq`: measurability of the squared inner integral of a
-  continuous function.
+* `Continuous.measurable_enorm_setIntegral_conj_sq`: measurability of the squared inner integral of
+  a continuous function.
 * `TauCeti.measurable_enorm_setIntegral_conj_sq_of_isOpen`: the same for a function invariant under
   right translation by an open subgroup.
 
@@ -46,8 +46,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Meas
 
 /-- The squared inner integral `z ↦ |∫_Z f(y z y⁻¹) dμ(y)|²` of a continuous function is
 measurable. -/
-theorem measurable_enorm_setIntegral_conj_sq {f : G → ℂ} (hf : Continuous f) (μ : Measure G)
-    [SFinite μ] (Z : Set G) : Measurable fun z ↦ ‖∫ y in Z, f (y * z * y⁻¹) ∂μ‖ₑ ^ 2 := by
+theorem _root_.Continuous.measurable_enorm_setIntegral_conj_sq {f : G → ℂ} (hf : Continuous f)
+    (μ : Measure G) [SFinite μ] (Z : Set G) :
+    Measurable fun z ↦ ‖∫ y in Z, f (y * z * y⁻¹) ∂μ‖ₑ ^ 2 := by
   have hc : Continuous fun p : G × G ↦ f (p.2 * p.1 * p.2⁻¹) := by fun_prop
   have hm : StronglyMeasurable fun z ↦ ∫ y in Z, f (y * z * y⁻¹) ∂μ :=
     StronglyMeasurable.integral_prod_right (f := fun z y ↦ f (y * z * y⁻¹)) hc.stronglyMeasurable
@@ -58,8 +59,8 @@ translation by an open subgroup is measurable: such a function is locally consta
 theorem measurable_enorm_setIntegral_conj_sq_of_isOpen {H : Subgroup G} (hH : IsOpen (H : Set G))
     {f : G → ℂ} (hf : ∀ y, ∀ k ∈ H, f (y * k) = f y) (μ : Measure G) [SFinite μ] (Z : Set G) :
     Measurable fun z ↦ ‖∫ y in Z, f (y * z * y⁻¹) ∂μ‖ₑ ^ 2 :=
-  measurable_enorm_setIntegral_conj_sq
-    (isLocallyConstant_of_isOpen_rightTranslationStabilizer (Subgroup.isOpen_mono
-      (fun k hk ↦ mem_rightTranslationStabilizer.2 fun y ↦ hf y k hk) hH)).continuous μ Z
+  (isLocallyConstant_of_isOpen_rightTranslationStabilizer (Subgroup.isOpen_mono
+    (fun k hk ↦ mem_rightTranslationStabilizer.2 fun y ↦ hf y k hk) hH)).continuous
+      |>.measurable_enorm_setIntegral_conj_sq μ Z
 
 end TauCeti
