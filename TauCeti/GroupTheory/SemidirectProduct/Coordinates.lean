@@ -10,14 +10,13 @@ public import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
-# Conjugates and words in the coordinates of a semidirect product
+# Words in the coordinates of a semidirect product
 
-This file gives the coordinates of two operations in a semidirect product `N ⋊[φ] Q`: the
-conjugation by an element of `N`, and, for the trivial action, the evaluation of a word at a tuple.
+This file gives the coordinates of the evaluation of a word at a tuple in a semidirect product
+`N ⋊ Q` for the trivial action.
 
 ## Main results
 
-* `SemidirectProduct.conj_inl_mk`: the conjugate of `(n, s)` by `g` in `N`.
 * `SemidirectProduct.freeGroupLift_mk`: for the trivial action, words are evaluated in each
   coordinate.
 -/
@@ -27,12 +26,6 @@ public section
 namespace SemidirectProduct
 
 variable {N Q : Type*} [Group N] [Group Q]
-
-/-- Conjugation by an element of `N` does not change the coordinate in `Q`. This is
-`TauCeti.inl_mul_inl_mul_inr_mul_inv` in coordinates, for `MulAut.conj`. -/
-theorem conj_inl_mk {φ : Q →* MulAut N} (g n : N) (s : Q) :
-    MulAut.conj (inl g) (⟨n, s⟩ : N ⋊[φ] Q) = ⟨g * n * φ s g⁻¹, s⟩ := by
-  ext <;> simp
 
 /-- For the trivial action, a word is evaluated in each coordinate. -/
 theorem freeGroupLift_mk {ι : Type*} (x : ι → N) (s : ι → Q) (w : FreeGroup ι) :

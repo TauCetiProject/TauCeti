@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Substitution
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.Pseudocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Pseudocharacter.Basic
 
 /-!
 # Pseudocharacters and substitution of words
