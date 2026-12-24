@@ -197,16 +197,19 @@ theorem _root_.PositiveContinuousLinearMap.eq_nnNorm_smul_of_mem_extremePoints_s
   have hseg : StrongDual.toWeakDual (ω : A →L[ℂ] ℂ) ∈
       openSegment ℝ (StrongDual.toWeakDual (g.normalize : A →L[ℂ] ℂ))
         (StrongDual.toWeakDual (h.normalize : A →L[ℂ] ℂ)) := by
+    have hω' : ‖(g : A →L[ℂ] ℂ)‖₊ • g.normalize + ‖(h : A →L[ℂ] ℂ)‖₊ • h.normalize = ω := by
+      rw [g.nnNorm_smul_normalize, h.nnNorm_smul_normalize, ← hsum]
     refine ⟨_, _, hg₁, hh₁, hnorm, DFunLike.ext _ _ fun a => ?_⟩
-    simp [hg₁.ne', hh₁.ne', hh]
+    simpa only [_root_.add_apply, _root_.smul_apply, StrongDual.toWeakDual_apply,
+      PositiveContinuousLinearMap.coe_toContinuousLinearMap, NNReal.smul_def, coe_nnNorm] using
+      DFunLike.congr_fun hω' a
   have heq := ((mem_extremePoints.1 hω).2 _
     ((g.normalize).toWeakDual_mem_stateSpace_iff.2 (g.opNorm_normalize hg₀)) _
     ((h.normalize).toWeakDual_mem_stateSpace_iff.2 (h.opNorm_normalize hh₀)) hseg).1
-  ext a
-  have ha : g.normalize a = ω a := by simpa using DFunLike.congr_fun heq a
-  rw [smul_apply, ← ha, PositiveContinuousLinearMap.normalize_apply, NNReal.smul_def, coe_nnNorm,
-    Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ hg₁.ne',
-    Complex.ofReal_one, one_mul]
+  have hgω : g.normalize = ω := PositiveContinuousLinearMap.ext fun a => by
+    simpa only [StrongDual.toWeakDual_apply,
+      PositiveContinuousLinearMap.coe_toContinuousLinearMap] using DFunLike.congr_fun heq a
+  rw [← hgω, g.nnNorm_smul_normalize]
 
 /-- **Pure states and domination.** A positive functional is a pure state exactly when it has norm
 one and every positive functional dominated by it is a multiple of it. -/

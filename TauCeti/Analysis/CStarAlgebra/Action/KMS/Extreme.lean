@@ -206,17 +206,13 @@ private theorem ofReal_mul_kmsStateOfCentralPositive_apply {f : A →P[ℂ] ℂ}
     {y : f.GNS →L[ℂ] f.GNS} (hy : y ∈ f.toPositiveLinearMap.gnsVonNeumannAlgebra.commutant)
     (hy_pos : y.IsPositive) {t : ℝ} (hyΩ : ⟪f.gnsVector, y f.gnsVector⟫_ℂ = (t : ℂ)) (a : A) :
     (t : ℂ) * kmsStateOfCentralPositive hy hy_pos a = f.gnsVectorFunctional y a := by
-  rcases eq_or_ne t 0 with rfl | ht
-  · -- A vector functional of mass zero has norm zero.
-    have h : f.gnsVectorFunctional y = 0 := by
-      rw [← norm_eq_zero, ← f.toContinuousLinearMap_gnsVectorPositiveFunctional
-        (f.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy) hy_pos,
-        f.opNorm_gnsVectorPositiveFunctional, gnsNonUnitalVector_eq_gnsVector, hyΩ,
-        Complex.ofReal_re]
-    rw [h]
-    simp
-  · rw [kmsStateOfCentralPositive_apply hy hy_pos hyΩ, ← mul_assoc, ← Complex.ofReal_mul,
-      mul_inv_cancel₀ ht, Complex.ofReal_one, one_mul]
+  rw [kmsStateOfCentralPositive]
+  simpa only [_root_.smul_apply, NNReal.smul_def, coe_nnNorm, Complex.real_smul,
+    f.opNorm_gnsVectorPositiveFunctional, gnsNonUnitalVector_eq_gnsVector, hyΩ, Complex.ofReal_re,
+    gnsVectorPositiveFunctional_apply] using
+    DFunLike.congr_fun (f.gnsVectorPositiveFunctional
+      (f.toPositiveLinearMap.mem_gnsVonNeumannAlgebra_commutant_iff_mem_centralizer.mp hy)
+      hy_pos).nnNorm_smul_normalize a
 
 private theorem isKMSState_kmsStateOfCentralPositive (hω : α.IsKMSState β ω)
     {y : ω.toPositiveLinearMap.GNS →L[ℂ] ω.toPositiveLinearMap.GNS}
