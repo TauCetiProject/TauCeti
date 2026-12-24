@@ -27,8 +27,8 @@ constant `n * ε`. The bounds include matrices with empty row or column types.
   (`Matrix.l2_opNorm_le_card_mul_of_norm_apply_le`).
 * `Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le`: the finite Schur test, and its form
   `Matrix.norm_toEuclideanLin_apply_le_sqrt_mul_of_row_col_sum_le` on a single vector.
-* `Matrix.l2_opNorm_of_sub_le_of_hasSum`: the finite sections `d (j - i)` of a Toeplitz kernel
-  `d : ℤ → 𝕜` have operator norm at most `∑ₖ ‖d k‖`.
+* `Matrix.l2_opNorm_of_sub_le_of_hasSum`: the finite sections `d (g j - f i)` (for injective
+  `f`, `g`) of a Toeplitz kernel `d : ℤ → 𝕜` have operator norm at most `∑ₖ ‖d k‖`.
 * `Matrix.norm_star_dotProduct_mulVec_le_l2_opNorm`: the sesquilinear form of a matrix is bounded
   by its Euclidean operator norm.
 * `Matrix.norm_sum_sq_le_l2_opNorm_mul_of_inner_le`: vectors whose pairwise inner products are
@@ -257,17 +257,19 @@ theorem norm_toEuclideanLin_apply_le_sqrt_mul_of_row_col_sum_le (A : Matrix m n 
     exact A.l2_opNorm_le_sqrt_mul_of_row_col_sum_le hrow hcol
 
 /-- **Schur's test for Toeplitz sections.** If the kernel `d : ℤ → 𝕜` is absolutely summable,
-with `∑ₖ ‖d k‖ = S`, then every `N × N` section with entries `d (j - i)` has Euclidean operator
-norm at most `S`. -/
+with `∑ₖ ‖d k‖ = S`, then for injective index maps `f : m → ℤ` and `g : n → ℤ` the section with
+entries `d (g j - f i)` has Euclidean operator norm at most `S`. This covers rectangular sections,
+shifted windows and leading `N × N` sections alike. -/
 theorem l2_opNorm_of_sub_le_of_hasSum {d : ℤ → 𝕜} {S : ℝ} (hd : HasSum (fun k ↦ ‖d k‖) S)
-    (N : ℕ) : ‖(of fun i j : Fin N ↦ d ((j : ℕ) - (i : ℕ)) : Matrix (Fin N) (Fin N) 𝕜)‖ ≤ S := by
+    {f : m → ℤ} {g : n → ℤ} (hf : Function.Injective f) (hg : Function.Injective g) :
+    ‖(of fun i j ↦ d (g j - f i) : Matrix m n 𝕜)‖ ≤ S := by
   -- Each row and each column evaluates `d` at distinct integers.
-  have hsum (g : Fin N → ℤ) (hg : Function.Injective g) : ∑ j, ‖d (g j)‖ ≤ S :=
-    hasSum_le_inj g hg (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (hasSum_fintype _) hd
   rw [← Real.sqrt_mul_self (hd.nonneg fun _ ↦ norm_nonneg _)]
   exact l2_opNorm_le_sqrt_mul_of_row_col_sum_le _
-    (fun i ↦ hsum _ fun j₁ j₂ h ↦ Fin.ext (by simpa using h))
-    (fun j ↦ hsum _ fun i₁ i₂ h ↦ Fin.ext (by simpa using h))
+    (fun i ↦ hasSum_le_inj (fun j ↦ g j - f i) (fun _ _ h ↦ hg (by simpa using h))
+      (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (hasSum_fintype _) hd)
+    (fun j ↦ hasSum_le_inj (fun i ↦ g j - f i) (fun _ _ h ↦ hf (by simpa using h))
+      (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (hasSum_fintype _) hd)
 
 /-- For a Hermitian matrix, an upper bound on the absolute row sums bounds the Euclidean
 operator norm. Nonnegativity of the bound also covers the empty matrix. -/

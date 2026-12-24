@@ -280,7 +280,9 @@ theorem norm_toEuclideanCLM_sign_sub_div_abs_sub_add_one_le (n : ℕ) :
   set D : Matrix (Fin n) (Fin n) 𝕜 := of fun i j ↦ ((d (((j : ℕ) : ℤ) - (i : ℕ)) : ℝ) : 𝕜)
   have hd : HasSum (fun k ↦ ‖((d k : ℝ) : 𝕜)‖) 2 := by
     simpa only [RCLike.norm_ofReal] using hasSum_abs_sign_div_abs_add_one_sub_inv
-  have hD : ‖D‖ ≤ 2 := l2_opNorm_of_sub_le_of_hasSum hd n
+  have hD : ‖D‖ ≤ 2 := l2_opNorm_of_sub_le_of_hasSum hd
+    (f := fun i : Fin n ↦ ((i : ℕ) : ℤ)) (g := fun j : Fin n ↦ ((j : ℕ) : ℤ))
+    (Nat.cast_injective.comp Fin.val_injective) (Nat.cast_injective.comp Fin.val_injective)
   have hsplit : (of fun i j : Fin n ↦
       (Int.sign (((j : ℕ) : ℤ) - (i : ℕ)) : 𝕜) / ((|((j : ℕ) : ℤ) - (i : ℕ)| + 1 : ℤ) : 𝕜)) =
       D - of fun i j : Fin n ↦ (((i : ℕ) : 𝕜) - (j : ℕ))⁻¹ := by
