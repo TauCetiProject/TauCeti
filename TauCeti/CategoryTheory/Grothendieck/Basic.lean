@@ -102,6 +102,13 @@ def toTransportOfEq {X Y : Grothendieck C} (u : X.base ⟶ Y.base)
     (h : (C.map u).toFunctor.obj X.fiber = Y.fiber) : X ⟶ Y :=
   ⟨u, eqToHom h⟩
 
+/-- For `Y = X.transport u`, the transport arrow `toTransportOfEq u` is Mathlib's
+`Grothendieck.toTransport`. -/
+theorem toTransportOfEq_rfl (X : Grothendieck C) {d : D} (u : X.base ⟶ d) :
+    toTransportOfEq (Y := X.transport u) u rfl = X.toTransport u :=
+  -- The fibre component of `toTransportOfEq u rfl` is `eqToHom rfl`.
+  rfl
+
 @[simp]
 theorem toTransportOfEq_id (X : Grothendieck C) : toTransportOfEq (𝟙 X.base) (by simp) = 𝟙 X :=
   -- Both arrows are the pair of `𝟙 X.base` and an `eqToHom` in the fibre.

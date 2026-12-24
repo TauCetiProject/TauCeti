@@ -114,6 +114,8 @@ variable {P : LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{v₂, w₂
   (L : RelativeEquivariantLift P)
 
 /-- The restriction of a relative lift along a functor `K` of coefficient categories. -/
+-- The body is exposed because the types of `pullback_comparison_naturality` and
+-- `pullback_fiberEquivalence` need `(L.pullback K).joint` and its comparison to unfold.
 @[expose] noncomputable def pullback :
     RelativeEquivariantLift ((prescribedParametersPre K).toPseudofunctor.comp P) where
   joint := (relativeParametersPre K).toPseudofunctor.comp L.joint
