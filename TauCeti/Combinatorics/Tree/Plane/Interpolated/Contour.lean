@@ -176,10 +176,7 @@ theorem contourFunction_mirror (t : PlaneTree α) :
     t.mirror.contourFunction = t.contourFunction.comp ⟨σ, continuous_symm⟩ := by
   rw [contourFunction_eq_interpolate, contourFunction_eq_interpolate, interpolate_comp_symm,
     size_mirror]
-  ext s
-  simp only [interpolate_apply]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hk : k ≤ 2 * (t.size - 1) := Finset.mem_range_succ_iff.1 hk
+  refine interpolate_congr fun k hk ↦ ?_
   have ht := t.size_pos
   rw [contour_mirror, List.getD_reverse _ (by rw [length_contour]; omega), length_contour,
     show 2 * t.size - 1 - 1 - k = 2 * (t.size - 1) - k by omega]
