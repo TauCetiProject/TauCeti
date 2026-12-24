@@ -115,7 +115,7 @@ private theorem rightAction_hom_ext {T : Over (Spec (CommRingCat.of R))}
   apply (cancel_mono ((Spec.map
     (CommRingCat.ofHom (mkQuotient H I).hom.toAlgHom.toRingHom)).asOver
     (Spec (CommRingCat.of R)))).1
-  simp only [translationAlong_def, MonObj.comp_mul] at hact
+  simp only [comp_translationAlong, ← Category.assoc] at hact
   rw [hfst] at hact
   exact mul_left_cancel hact
 

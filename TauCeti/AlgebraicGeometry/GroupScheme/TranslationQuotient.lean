@@ -19,9 +19,7 @@ import TauCeti.AlgebraicGeometry.Quotient.EquivalenceRelation.Relative
 Let `i : H ⟶ G` be a monomorphism of group schemes over `S`, with `H` finite locally free over `S`,
 and let `φ : G ⟶ G'` be an affine homomorphism that kills `H`. Then translation by `H` has a
 quotient `p : G ⟶ Q`, finite locally free and surjective, through which `φ` factors
-(`TauCeti.GroupScheme.exists_quotient_of_comp_eq_one`). When `G` is commutative, `Q` is a
-commutative group scheme and `p` is a homomorphism
-(`TauCeti.GroupScheme.exists_commGrpObj_quotient_of_comp_eq_one`).
+(`TauCeti.GroupScheme.exists_quotient_of_comp_eq_one`).
 
 The group law descends to any fppf quotient by translations. Let `G` be a commutative group scheme
 over `S` and `i : H ⟶ G` a morphism of schemes over `S`. If `p : G ⟶ Q` is flat, surjective and
@@ -91,17 +89,6 @@ theorem exists_quotient_of_comp_eq_one :
   let d' : Over.mk (d ≫ G'.hom) ⟶ G' := Over.homMk d
   exact ⟨_, p, d', Over.OverMorphism.ext hd, hda, .of_map_of_faithful (Over.forget S) hk, hqf,
     hqfl, hqs, hql⟩
-
-/-- **The quotient of a commutative group scheme by a finite locally free subgroup scheme.** If `G`
-is commutative, the quotient `p : G ⟶ Q` of `exists_quotient_of_comp_eq_one` is a homomorphism of
-commutative group schemes. -/
-theorem exists_commGrpObj_quotient_of_comp_eq_one [IsCommMonObj G] :
-    ∃ (Q : Over S) (_ : GrpObj Q) (p : G ⟶ Q) (d : Q ⟶ G'), IsCommMonObj Q ∧ IsMonHom p ∧
-      p ≫ d = φ ∧ IsAffineHom d.left ∧ IsKernelPair p (fst G H) (translationAlong i) ∧
-      IsFinite p.left ∧ Flat p.left ∧ Surjective p.left ∧ LocallyOfFinitePresentation p.left := by
-  obtain ⟨Q, p, d, hd, hda, hk, hf, hfl, hs, hl⟩ := exists_quotient_of_comp_eq_one i φ hφ
-  obtain ⟨grp, hcomm, hp⟩ := exists_commGrpObj_of_isKernelPair_translation_of_flat i p hk
-  exact ⟨Q, grp, p, d, hcomm, hp, hd, hda, hk, hf, hfl, hs, hl⟩
 
 end Existence
 

@@ -61,10 +61,9 @@ given by morphisms of affine schemes which are not presented as spectra of ring 
   `AlgebraicGeometry.Scheme.Hom.isColimitAffineCoequalizerCofork` and
   `AlgebraicGeometry.Scheme.Hom.isColimitFppfYonedaAffineCoequalizerCofork`: the quotient of an
   affine scheme by a finite locally free equivalence relation of schemes.
-* `AlgHom.isKernelPair_SpecMap_algebraMap_equalizer`: for algebra maps `φ ψ : A →ₐ[R] B` whose
-  spectra form a finite locally free equivalence relation of schemes, the spectrum of the inclusion
-  of the equalizer `AlgHom.equalizer φ ψ` into `A` is the quotient. It is compared with the affine
-  coequalizer by `AlgHom.exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer`.
+* `AlgHom.exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer`: for algebra maps
+  `φ ψ : A →ₐ[R] B`, the projection to the affine coequalizer of their spectra is, up to an
+  isomorphism of the target, the spectrum of the inclusion of `AlgHom.equalizer φ ψ` into `A`.
 
 ## References
 
@@ -361,68 +360,5 @@ theorem exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer :
   ext a
   -- `e` sends `a` to `(ΓSpecIso A).inv a`, regarded in the subring of invariant sections
   exact (Scheme.ΓSpecIso (.of A)).inv_hom_id_apply (a : A)
-
-/-- A property of morphisms that is preserved by composing with isomorphisms and holds for the
-projection to the affine coequalizer holds for the spectrum of the inclusion of the equalizer of
-`φ` and `ψ`. The preservation is a hypothesis rather than `[P.RespectsIso]`: instance search does
-not find that class for `@IsFinite`, `@Flat` or `@LocallyOfFinitePresentation`. -/
-private theorem SpecMap_algebraMap_equalizer_of_comp_iso {P : MorphismProperty Scheme.{u}}
-    (hP : ∀ {X Y Z : Scheme.{u}} (f : X ⟶ Y) (e : Y ≅ Z), P f → P (f ≫ e.hom))
-    (h : P ((Spec.map (CommRingCat.ofHom φ.toRingHom)).affineCoequalizerπ
-      (Spec.map (CommRingCat.ofHom ψ.toRingHom)))) :
-    P (Spec.map (CommRingCat.ofHom (algebraMap (equalizer φ ψ) A))) := by
-  obtain ⟨e, he⟩ := exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer φ ψ
-  rw [← he]
-  exact hP _ e h
-
-section Quotient
-
-variable
-  [IsEquivalenceRelation (Spec.map (CommRingCat.ofHom φ.toRingHom))
-    (Spec.map (CommRingCat.ofHom ψ.toRingHom))]
-  [IsFinite (Spec.map (CommRingCat.ofHom φ.toRingHom))]
-  [AlgebraicGeometry.Flat (Spec.map (CommRingCat.ofHom φ.toRingHom))]
-  [LocallyOfFinitePresentation (Spec.map (CommRingCat.ofHom φ.toRingHom))]
-
-/-- **The quotient of an equivalence relation of spectra.** If `Spec φ, Spec ψ : Spec B ⟶ Spec A`
-is an equivalence relation of schemes with `Spec φ` finite locally free, then it is the kernel
-pair of the spectrum `Spec A ⟶ Spec (equalizer φ ψ)` of the inclusion of the equalizer of `φ`
-and `ψ` (Stacks, Proposition 39.23.9 (03BM)). -/
-theorem isKernelPair_SpecMap_algebraMap_equalizer :
-    IsKernelPair (Spec.map (CommRingCat.ofHom (algebraMap (equalizer φ ψ) A)))
-      (Spec.map (CommRingCat.ofHom φ.toRingHom)) (Spec.map (CommRingCat.ofHom ψ.toRingHom)) := by
-  obtain ⟨e, he⟩ := exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer φ ψ
-  rw [← he]
-  exact (Scheme.Hom.isKernelPair_affineCoequalizerπ _ _).comp_of_mono
-
-/-- The spectrum of the inclusion of the equalizer of `φ` and `ψ` is finite when
-`Spec φ, Spec ψ` is a finite locally free equivalence relation. -/
-theorem isFinite_SpecMap_algebraMap_equalizer :
-    IsFinite (Spec.map (CommRingCat.ofHom (algebraMap (equalizer φ ψ) A))) :=
-  SpecMap_algebraMap_equalizer_of_comp_iso φ ψ (P := @IsFinite)
-    (fun _ _ _ ↦ inferInstance) inferInstance
-
-/-- The spectrum of the inclusion of the equalizer of `φ` and `ψ` is flat when `Spec φ, Spec ψ`
-is a finite locally free equivalence relation. -/
-theorem flat_SpecMap_algebraMap_equalizer :
-    AlgebraicGeometry.Flat (Spec.map (CommRingCat.ofHom (algebraMap (equalizer φ ψ) A))) :=
-  SpecMap_algebraMap_equalizer_of_comp_iso φ ψ (P := @AlgebraicGeometry.Flat)
-    (fun _ _ _ ↦ inferInstance) inferInstance
-
-/-- The spectrum of the inclusion of the equalizer of `φ` and `ψ` is surjective when
-`Spec φ, Spec ψ` is a finite locally free equivalence relation. -/
-theorem surjective_SpecMap_algebraMap_equalizer :
-    Surjective (Spec.map (CommRingCat.ofHom (algebraMap (equalizer φ ψ) A))) :=
-  SpecMap_algebraMap_equalizer_of_comp_iso φ ψ (P := @Surjective)
-    (fun _ _ _ ↦ inferInstance) inferInstance
-
-/-- The spectrum of the inclusion of the equalizer of `φ` and `ψ` is locally of finite
-presentation when `Spec φ, Spec ψ` is a finite locally free equivalence relation. -/
-theorem locallyOfFinitePresentation_SpecMap_algebraMap_equalizer :
-    LocallyOfFinitePresentation (Spec.map (CommRingCat.ofHom (algebraMap (equalizer φ ψ) A))) :=
-  SpecMap_algebraMap_equalizer_of_comp_iso φ ψ (P := @LocallyOfFinitePresentation)
-    (fun _ _ _ ↦ inferInstance) inferInstance
-
-end Quotient
 
 end AlgHom

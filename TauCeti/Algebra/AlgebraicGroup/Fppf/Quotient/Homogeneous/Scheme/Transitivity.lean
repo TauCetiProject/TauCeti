@@ -161,17 +161,16 @@ private theorem exists_surjective_quotient_pullback
     rw [hP, ← Category.assoc i, toUnit_unique (i ≫ toUnit P) (toUnit P'), ← Category.assoc qZ,
       toUnit_unique (qZ ≫ toUnit Z) (toUnit P')]
   obtain ⟨w, hwfst, hwsnd⟩ := exists_lift_to_quotient_pullback eJ f j hbase
-  have hact : (G ◁ i) ≫ translationAlong (inclusion J) =
-      fst G P' * (snd G P' ≫ inclusion K) := by
+  have hact : (G ◁ i) ≫ translationAlong (inclusion J) = translationAlong (inclusion K) := by
     rw [← lift_comp_fst_snd (G ◁ i), whiskerLeft_fst, whiskerLeft_snd,
-      lift_comp_translationAlong, Category.assoc]
+      lift_comp_translationAlong, Category.assoc, translationAlong_def]
     exact congrArg (fun a ↦ fst G P' * (snd G P' ≫ a)) hi
   have hw : (G ◁ qZ) ≫ w = (G ◁ i) ≫ v := by
     apply pullback.hom_ext
     · rw [Category.assoc, hwfst, Category.assoc, hvfst]
       exact (whiskerLeft_fst G qZ).trans (whiskerLeft_fst G i).symm
     · rw [Category.assoc, hwsnd, Category.assoc, hvsnd, ← Category.assoc (G ◁ i),
-        hact, ModObj.comp_smul, whiskerLeft_fst, whiskerLeft_snd_assoc, hj',
+        hact, translationAlong_def, ModObj.comp_smul, whiskerLeft_fst, whiskerLeft_snd_assoc, hj',
         ← Category.assoc (snd G P'), ← IsModHom.map_smul qI,
         TauCeti.ModObj.regular_smul_eq_mul]
   have : Surjective ((G ◁ qZ).left ≫ w.left) := by

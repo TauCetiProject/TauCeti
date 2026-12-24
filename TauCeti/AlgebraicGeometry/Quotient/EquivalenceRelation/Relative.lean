@@ -20,7 +20,7 @@ Its projection is finite locally free and represents the fppf quotient when the 
 form an equivalence relation and the first map is finite locally free. On an affine chart the
 quotient is the affine coequalizer `AlgebraicGeometry.Scheme.Hom.affineCoequalizerπ` of the two
 maps of spectra, identified with the spectrum of the equalizer of the two maps of sections
-(`AlgHom.isKernelPair_SpecMap_algebraMap_equalizer`).
+(`AlgHom.exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer`).
 
 ## References
 
@@ -65,21 +65,22 @@ private theorem equalizer_chart (U : X.AffineZariskiSite) :
   have : LocallyOfFinitePresentation
       (Spec.map (CommRingCat.ofHom (sectionsAlgHom f U.val).toRingHom)) :=
     MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation) hs inferInstance
-  have h₁ := AlgHom.isKernelPair_SpecMap_algebraMap_equalizer (sectionsAlgHom f U.val)
-    (sectionsAlgHom g U.val)
-  have h₂ := AlgHom.isFinite_SpecMap_algebraMap_equalizer (sectionsAlgHom f U.val)
-    (sectionsAlgHom g U.val)
-  have h₃ := AlgHom.flat_SpecMap_algebraMap_equalizer (sectionsAlgHom f U.val)
-    (sectionsAlgHom g U.val)
-  have h₄ := AlgHom.surjective_SpecMap_algebraMap_equalizer (sectionsAlgHom f U.val)
-    (sectionsAlgHom g U.val)
-  have h₅ := AlgHom.locallyOfFinitePresentation_SpecMap_algebraMap_equalizer
-    (sectionsAlgHom f U.val) (sectionsAlgHom g U.val)
-  -- the sections on which `f` and `g` agree are the equalizer of the two maps of sections
-  rw [← equalizerSections_eq_equalizer, ← equalizerSubalgebraPresheaf_sections] at h₁ h₂ h₃ h₄ h₅
+  let φ := sectionsAlgHom f U.val
+  let ψ := sectionsAlgHom g U.val
+  -- the spectrum of the equalizer of `φ` and `ψ` is the affine coequalizer of their spectra
+  have h : let q := Spec.map (CommRingCat.ofHom (algebraMap (AlgHom.equalizer φ ψ) Γ(A.X, U.val)))
+      IsKernelPair q (Spec.map (CommRingCat.ofHom φ.toRingHom))
+          (Spec.map (CommRingCat.ofHom ψ.toRingHom)) ∧
+        IsFinite q ∧ Flat q ∧ Surjective q ∧ LocallyOfFinitePresentation q := by
+    obtain ⟨e, he⟩ := φ.exists_affineCoequalizerπ_comp_hom_eq_SpecMap_algebraMap_equalizer ψ
+    rw [← he]
+    exact ⟨(Scheme.Hom.isKernelPair_affineCoequalizerπ _ _).comp_of_mono, inferInstance,
+      inferInstance, inferInstance, inferInstance⟩
+  -- the sections on which `f` and `g` agree are that equalizer
+  rw [← equalizerSections_eq_equalizer, ← equalizerSubalgebraPresheaf_sections] at h
   dsimp only
   rw [SubalgebraPresheaf.sectionsPresheafι_app_eq_algebraMap]
-  exact ⟨h₁, h₂, h₃, h₄, h₅⟩
+  exact h
 
 /-- The relative quotient projection is finite. -/
 instance isFinite_equalizerSubalgebraPresheaf_relativeSpecπ :

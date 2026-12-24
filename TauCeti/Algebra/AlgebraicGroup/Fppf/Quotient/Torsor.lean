@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Projection
 public import TauCeti.CategoryTheory.CosetPresheaf
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # The fppf quotient projection as a torsor
@@ -215,14 +216,13 @@ noncomputable def fppfQuotientTorsorAction
     (CartesianMonoidalCategory.snd _ _ ≫
       (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom)
 
-/-- The quotient torsor action multiplies an ambient point by a subgroup point. -/
+/-- The quotient torsor action is translation along the subgroup inclusion: it multiplies an
+ambient point by a subgroup point. -/
 theorem fppfQuotientTorsorAction_def
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
     fppfQuotientTorsorAction H I =
-      CartesianMonoidalCategory.fst _ _ *
-        (CartesianMonoidalCategory.snd _ _ ≫
-          (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom) :=
-  (rfl)
+      translationAlong (quotientSubgroupPointsFppfGrpInclusion H I).hom.hom :=
+  (translationAlong_def _).symm
 
 end TauCeti.CommHopfAlgCat
 

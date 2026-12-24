@@ -75,7 +75,7 @@ theorem isPullback_translationAlong_incl :
   · simpa using hm₁
   · apply (cancel_mono (incl G x)).mp
     have hm : s.fst * (m ≫ snd _ _ ≫ incl G x) = s.snd := by
-      simpa only [translationAlong_def, MonObj.comp_mul, hm₁] using hm₂
+      simpa only [comp_translationAlong, hm₁] using hm₂
     simp only [lift_snd, hk]
     rw [Category.assoc]
     exact (eq_inv_mul_iff_mul_eq).mpr hm
@@ -109,7 +109,7 @@ theorem kernelPairIso_inv_snd_incl :
     (kernelPairIso G x).inv ≫ snd G (stabilizer G x) ≫ incl G x =
       (pullback.fst (orbitMap G x) (orbitMap G x))⁻¹ * pullback.snd _ _ := by
   have h := (isPullback_translationAlong_incl G x).isoPullback_inv_snd
-  rw [← kernelPairIso, translationAlong_def, MonObj.comp_mul, kernelPairIso_inv_fst] at h
+  rw [← kernelPairIso, comp_translationAlong, kernelPairIso_inv_fst] at h
   exact (eq_inv_mul_iff_mul_eq).mpr h
 
 end stabilizer

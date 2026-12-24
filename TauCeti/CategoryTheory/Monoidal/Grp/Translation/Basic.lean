@@ -69,7 +69,8 @@ first projection relates `y` to its translates by points of `X`.
 * `TauCeti.GrpObj.lift_comp_universalShift`: the universal shift on points with values in an
   object.
 * `TauCeti.GrpObj.map_universalShift_comp_prodComparison`: compatibility with monoidal functors.
-* `TauCeti.lift_comp_translationAlong`: translation along `c` sends a point `(y, x)` to `y * c x`.
+* `TauCeti.comp_translationAlong` and `TauCeti.lift_comp_translationAlong`: translation along `c` on
+  points with values in an object; it sends `(y, x)` to `y * c x`.
 * `TauCeti.translationAlong_comp_of_comp_eq_one`: a homomorphism that kills `c` is constant along
   translations by `c`.
 
@@ -209,6 +210,42 @@ theorem leftTranslation_hom_comp {H : C} [GrpObj H] (i : H ⟶ G) [IsMonHom i] (
 
 /-! ### Translation by a point with values in an object -/
 
+section Along
+
+variable {H G : C} [MonObj G] (i : H ⟶ G)
+
+/-- **Translation along** a morphism `i : H ⟶ G` into a monoid object: the morphism `G ⊗ H ⟶ G`,
+`(x, c) ↦ x * i c` (`TauCeti.lift_comp_translationAlong`), the second component of
+`TauCeti.GrpObj.universalShift i` (`TauCeti.GrpObj.universalShift_snd`). With the first projection
+it forms the translation relation of `i`. -/
+noncomputable def translationAlong : G ⊗ H ⟶ G :=
+  fst G H * (snd G H ≫ i)
+
+/-- Translation along `i` multiplies the first projection by the image of the second projection
+under `i`. -/
+theorem translationAlong_def : translationAlong i = fst G H * (snd G H ≫ i) := (rfl)
+
+/-- Composing with translation along `i` multiplies the first component by the image of the second
+component under `i`. -/
+@[reassoc (attr := simp)]
+theorem comp_translationAlong {T : C} (f : T ⟶ G ⊗ H) :
+    f ≫ translationAlong i = (f ≫ fst G H) * (f ≫ snd G H ≫ i) := by
+  rw [translationAlong_def, MonObj.comp_mul]
+
+/-- Translation along `i` sends a point `(x, c)` of `G ⊗ H` to `x * i c`. -/
+@[reassoc]
+theorem lift_comp_translationAlong {T : C} (x : T ⟶ G) (c : T ⟶ H) :
+    lift x c ≫ translationAlong i = x * (c ≫ i) := by
+  simp
+
+/-- A homomorphism of monoid objects that kills `i` is constant along translations by `i`. -/
+@[reassoc]
+theorem translationAlong_comp_of_comp_eq_one {G' : C} [MonObj G'] (φ : G ⟶ G') [IsMonHom φ]
+    (h : i ≫ φ = 1) : translationAlong i ≫ φ = fst G H ≫ φ := by
+  rw [translationAlong_def, MonObj.mul_comp, Category.assoc, h, MonObj.comp_one, _root_.mul_one]
+
+end Along
+
 section Prod
 
 variable {Y : C}
@@ -284,11 +321,11 @@ theorem lift_comp_rightTranslationProd_hom {Z : C} (a : Z ⟶ G) (b : Z ⟶ Y) (
     lift a b ≫ (rightTranslationProd φ).hom = lift (a * (b ≫ φ)) b := by
   simp [rightTranslationProd_hom, MonObj.comp_mul]
 
-/-- The first component of right translation by `φ` is `g * φ y`. -/
+/-- The first component of right translation by `φ` is translation along `φ`, `(g, y) ↦ g * φ y`. -/
 @[reassoc (attr := simp)]
 theorem rightTranslationProd_hom_fst (φ : Y ⟶ G) :
-    (rightTranslationProd φ).hom ≫ fst G Y = fst G Y * (snd G Y ≫ φ) := by
-  simp [rightTranslationProd_hom]
+    (rightTranslationProd φ).hom ≫ fst G Y = translationAlong φ := by
+  simp [rightTranslationProd_hom, translationAlong_def]
 
 /-- Right translation by `φ` lies over `Y`. -/
 @[reassoc (attr := simp)]
@@ -308,8 +345,8 @@ theorem rightTranslationProd_hom_comp_whiskerRight {H : C} [GrpObj H] (i : G ⟶
 translation automorphism. -/
 theorem rightTranslationProd_hom_fst_eq_whiskerLeft_mul (φ : Y ⟶ G) :
     (rightTranslationProd φ).hom ≫ fst G Y = (G ◁ φ) ≫ μ[G] := by
-  simp only [rightTranslationProd_hom_fst, Hom.mul_def, ← lift_whiskerLeft_assoc, lift_fst_snd,
-    Category.id_comp]
+  simp only [rightTranslationProd_hom_fst, translationAlong_def, Hom.mul_def,
+    ← lift_whiskerLeft_assoc, lift_fst_snd, Category.id_comp]
 
 end Prod
 
@@ -334,17 +371,17 @@ noncomputable def universalShift (c : X ⟶ G) : G ⊗ X ⟶ G ⊗ G :=
 theorem universalShift_fst (c : X ⟶ G) : universalShift c ≫ fst G G = fst G X := by
   simp [universalShift]
 
-/-- The second coordinate of the universal shift is `y * c x`. -/
+/-- The second coordinate of the universal shift is translation along `c`, `(y, x) ↦ y * c x`. -/
 @[reassoc (attr := simp)]
 theorem universalShift_snd (c : X ⟶ G) :
-    universalShift c ≫ snd G G = fst G X * snd G X ≫ c := by
-  simp [universalShift]
+    universalShift c ≫ snd G G = translationAlong c := by
+  simp [universalShift, translationAlong_def]
 
 /-- The universal shift sends a pair of points `(y, x)` to `(y, y * c x)`. -/
 @[reassoc (attr := simp)]
 theorem lift_comp_universalShift {T : C} (y : T ⟶ G) (x : T ⟶ X) (c : X ⟶ G) :
     lift y x ≫ universalShift c = lift y (y * x ≫ c) := by
-  ext <;> simp [MonObj.comp_mul]
+  ext <;> simp
 
 /-- The universal shift of the trivial morphism is the diagonal shift `(y, x) ↦ (y, y)`. -/
 @[simp]
@@ -360,40 +397,6 @@ theorem map_universalShift_comp_prodComparison {D : Type u'} [Category.{v'} D]
     F.map (universalShift c) ≫ prodComparison F G G =
       prodComparison F G X ≫ universalShift (F.map c) := by
   rw [universalShift, Functor.map_lift_prodComparison]
-  ext <;> simp [Functor.map_mul, MonObj.comp_mul]
+  ext <;> simp [Functor.map_mul]
 
 end TauCeti.GrpObj
-
-/-! ### Translation along a morphism -/
-
-namespace TauCeti
-
-universe u v
-
-variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {H G : C} [MonObj G]
-  (i : H ⟶ G)
-
-/-- **Translation along** a morphism `i : H ⟶ G` into a monoid object: the morphism `G ⊗ H ⟶ G`,
-`(x, c) ↦ x * i c` (`TauCeti.lift_comp_translationAlong`), the second component of
-`TauCeti.GrpObj.universalShift i`. With the first projection it forms the translation relation
-of `i`. -/
-noncomputable def translationAlong : G ⊗ H ⟶ G :=
-  fst G H * (snd G H ≫ i)
-
-/-- Translation along `i` multiplies the first projection by the image of the second projection
-under `i`. -/
-theorem translationAlong_def : translationAlong i = fst G H * (snd G H ≫ i) := (rfl)
-
-/-- Translation along `i` sends a point `(x, c)` of `G ⊗ H` to `x * i c`. -/
-@[reassoc (attr := simp)]
-theorem lift_comp_translationAlong {T : C} (x : T ⟶ G) (c : T ⟶ H) :
-    lift x c ≫ translationAlong i = x * (c ≫ i) := by
-  simp [translationAlong_def, MonObj.comp_mul]
-
-/-- A homomorphism of monoid objects that kills `i` is constant along translations by `i`. -/
-@[reassoc]
-theorem translationAlong_comp_of_comp_eq_one {G' : C} [MonObj G'] (φ : G ⟶ G') [IsMonHom φ]
-    (h : i ≫ φ = 1) : translationAlong i ≫ φ = fst G H ≫ φ := by
-  rw [translationAlong_def, MonObj.mul_comp, Category.assoc, h, MonObj.comp_one, _root_.mul_one]
-
-end TauCeti

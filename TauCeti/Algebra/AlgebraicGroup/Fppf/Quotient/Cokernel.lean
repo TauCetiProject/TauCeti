@@ -53,7 +53,7 @@ noncomputable abbrev fppfQuotientCokernelCofork (H : _root_.CommHopfAlgCat.{u} R
       (pointsFppfGroupObject H).X) (𝟙 _) ≫ f) hw
   -- Expose the translation action so that precomposition evaluates it at `(1,n)`.
   simp only [fppfQuotientTorsorAction_def] at he
-  simp [← Category.assoc, MonObj.comp_mul] at he
+  simp [← Category.assoc] at he
   simpa [← Hom.one_def] using he.symm
 
 /-- The projection of the cokernel cofork is the canonical fppf quotient projection. -/

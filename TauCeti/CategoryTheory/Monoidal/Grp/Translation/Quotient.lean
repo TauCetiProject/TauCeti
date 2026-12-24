@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.CategoryTheory.EffectiveEpi.CartesianMonoidal
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
+import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
@@ -54,7 +55,7 @@ theorem ofPairHom_translationAlong_iff {T : C} {a b : T ⟶ G} :
   rw [CategoryTheory.Rel.ofPairHom_iff]
   constructor
   · rintro ⟨r, rfl, rfl⟩
-    exact ⟨r ≫ snd G H, by simp [translationAlong_def, MonObj.comp_mul]⟩
+    exact ⟨r ≫ snd G H, by simp⟩
   · rintro ⟨c, rfl⟩
     exact ⟨lift a c, lift_fst _ _, lift_comp_translationAlong i a c⟩
 
@@ -75,11 +76,7 @@ include h in
 has already been given a group law. -/
 theorem isPullback_one_of_isKernelPair_translation :
     IsPullback i (toUnit H) p (η[G] ≫ p) := by
-  -- `i` is a monomorphism: if `a ≫ i = b ≫ i`, then `(1, a)` and `(1, b)` agree on both legs
-  have : Mono i := ⟨fun {T} a b hab ↦ by
-    have he : lift (1 : T ⟶ G) a = lift (1 : T ⟶ G) b :=
-      h.hom_ext (by simp) (by simpa [MonObj.comp_mul] using hab)
-    simpa using congrArg (· ≫ snd G H) he⟩
+  have : Mono i := mono_of_isKernelPair_translation i p h
   have hi : i ≫ p = toUnit H ≫ η[G] ≫ p := by
     rw [← Category.assoc, ← Hom.one_def]
     exact ((comp_eq_iff_exists_translation i p h 1 i).2 ⟨𝟙 H, by simp⟩).symm
@@ -106,7 +103,7 @@ theorem isEquivalenceRelation_translationAlong :
     (isPullback_fst_whiskerRight (translationAlong i) H).hasPullback
   refine CategoryTheory.isEquivalenceRelation_iff.mpr ⟨⟨fun _ f g h₁ h₂ ↦ ?_⟩, fun T ↦ ?_⟩
   · refine CartesianMonoidalCategory.hom_ext _ _ h₁ ?_
-    simpa only [translationAlong_def, MonObj.comp_mul, h₁, mul_right_inj, ← Category.assoc,
+    simpa only [comp_translationAlong, h₁, mul_right_inj, ← Category.assoc,
       cancel_mono] using h₂
   · refine ⟨fun a ↦ ofPairHom_translationAlong_iff.2 ⟨1, by simp⟩, fun hab ↦ ?_,
       fun hab hbd ↦ ?_⟩

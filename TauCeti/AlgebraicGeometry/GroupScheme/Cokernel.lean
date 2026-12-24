@@ -60,7 +60,7 @@ noncomputable def isColimitKernelCofork :
   exact h.of_iso ((β_ (kernel f).X G.X) ≪≫ (asIso ι[G.X] ⊗ᵢ asIso ι[(kernel f).X]))
     (asIso ι[G.X]) (asIso ι[G.X]) (asIso ι[H.X])
     (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv])
-    (by simp [MonObj.comp_mul, GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
+    (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
     (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
     (by simp [GrpObj.inv_eq_inv, GrpObj.comp_inv, GrpObj.inv_comp])
 
