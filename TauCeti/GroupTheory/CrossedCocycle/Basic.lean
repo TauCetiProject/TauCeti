@@ -317,6 +317,20 @@ theorem comap_smul (c : CrossedCocycle α) (f : Δ →* Γ) (h : H) :
     (h • c).comap f = h • c.comap f :=
   ext fun δ ↦ by simp
 
+/-- The restriction of a crossed cocycle along a homomorphism `f` over `Q`, for the actions that
+come from an action `α` of `Q` through `η` and `η'`. The actions of `Δ` through `η` and through
+`η'.comp f` are equal only by `h`, so this is `CrossedCocycle.comap` followed by the change of
+coefficients along the identity. -/
+def restrict {Q : Type*} [Monoid Q] (α : Q →* MulAut H) {η : Δ →* Q} {η' : Γ →* Q} (f : Δ →* Γ)
+    (h : η'.comp f = η) (c : CrossedCocycle (α.comp η')) : CrossedCocycle (α.comp η) :=
+  (c.comap f).map (MonoidHom.id H) fun δ n ↦ by simp [← h]
+
+@[simp]
+theorem restrict_apply {Q : Type*} [Monoid Q] (α : Q →* MulAut H) {η : Δ →* Q} {η' : Γ →* Q}
+    (f : Δ →* Γ) (h : η'.comp f = η) (c : CrossedCocycle (α.comp η')) (δ : Δ) :
+    c.restrict α f h δ = c (f δ) := by
+  simp [restrict]
+
 /-- Restriction along a surjective homomorphism is injective. -/
 theorem comap_injective {f : Δ →* Γ} (hf : Function.Surjective f) :
     Function.Injective fun c : CrossedCocycle α ↦ c.comap f :=

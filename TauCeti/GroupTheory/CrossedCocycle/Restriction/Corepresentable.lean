@@ -62,53 +62,49 @@ variable {C : Type u} [Category.{v} C] {Q : Type u₂} [Monoid Q] (P : C ⥤ Grp
   (e'' : (crossedCocycleFunctor P (fun X ↦ (φ X).comp η'')
     fun _ _ a δ n ↦ hφ a (η'' δ) n).CorepresentableBy A'')
 
-/-- The restriction of a crossed cocycle along `f`, for the action through `η`. -/
-private def restrict (f : Δ →* Δ') (h : η'.comp f = η) {X : C}
-    (c : CrossedCocycle ((φ X).comp η')) : CrossedCocycle ((φ X).comp η) :=
-  (c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]
-
-private theorem restrict_apply (f : Δ →* Δ') (h : η'.comp f = η) {X : C}
-    (c : CrossedCocycle ((φ X).comp η')) (δ : Δ) : restrict P φ f h c δ = c (f δ) :=
-  (CrossedCocycle.map_apply _ _ _ δ).trans (CrossedCocycle.comap_apply c f δ)
-
 /-- The morphism of corepresenting objects of the restriction of crossed cocycles along a
 homomorphism `f : Δ →* Δ'` over `Q`. It classifies the restriction of the universal crossed
 cocycle. -/
 def restrictHom (f : Δ →* Δ') (h : η'.comp f = η) : A ⟶ A' :=
-  (e.homEquiv (Y := A')).symm (restrict P φ f h (e'.homEquiv (𝟙 A')))
+  (e.homEquiv (Y := A')).symm
+    (CrossedCocycle.restrict (φ A') f h (e'.homEquiv (𝟙 A')))
 
 /-- The crossed cocycle of a composite `restrictHom ≫ p` has at `δ` the value at `f δ` of the
 crossed cocycle of `p`. -/
+@[simp]
 theorem homEquiv_restrictHom_comp_apply (f : Δ →* Δ') (h : η'.comp f = η) {X : C} (p : A' ⟶ X)
     (δ : Δ) :
     -- The values of the two functors are seen as their types of crossed cocycles.
     letI c : CrossedCocycle ((φ X).comp η) := e.homEquiv (restrictHom P φ hφ e e' f h ≫ p)
     letI d : CrossedCocycle ((φ X).comp η') := e'.homEquiv p
     c δ = d (f δ) := by
-  have h₁ := e.homEquiv_comp p
-    ((e.homEquiv (Y := A')).symm (restrict P φ f h (e'.homEquiv (𝟙 A'))))
-  refine (congrArg (fun d : CrossedCocycle ((φ X).comp η) ↦ d δ) h₁).trans ?_
-  refine Eq.trans ?_
-    (congrArg (fun d : CrossedCocycle ((φ X).comp η') ↦ d (f δ)) (e'.homEquiv_eq p)).symm
-  refine (CrossedCocycle.map_apply _ _ _ δ).trans
-    (Eq.trans ?_ (CrossedCocycle.map_apply _ _ _ (f δ)).symm)
-  exact congrArg (P.map p) ((congrArg (fun d : CrossedCocycle ((φ A').comp η) ↦ d δ)
-    ((e.homEquiv (Y := A')).apply_symm_apply _)).trans (restrict_apply P φ f h _ δ))
+  have hc : e.homEquiv (restrictHom P φ hφ e e' f h ≫ p) =
+      CrossedCocycle.map (P.map p).hom (fun δ n ↦ hφ p (η δ) n)
+        (CrossedCocycle.restrict (φ A') f h (e'.homEquiv (𝟙 A'))) :=
+    (e.homEquiv_comp p _).trans <| (crossedCocycleFunctor_map_eq_map _ _ _ p _).trans <|
+      congrArg _ (e.homEquiv.apply_symm_apply _)
+  have hd : e'.homEquiv p =
+      CrossedCocycle.map (P.map p).hom (fun δ n ↦ hφ p (η' δ) n) (e'.homEquiv (𝟙 A')) :=
+    (e'.homEquiv_eq p).trans (crossedCocycleFunctor_map_eq_map _ _ _ p _)
+  refine (congrArg (fun d : CrossedCocycle ((φ X).comp η) ↦ d δ) hc).trans ?_
+  refine Eq.trans ?_ (congrArg (fun d : CrossedCocycle ((φ X).comp η') ↦ d (f δ)) hd).symm
+  refine (CrossedCocycle.map_apply _ _ _ δ).trans ?_
+  refine (congrArg _ (CrossedCocycle.restrict_apply (φ A') f h (e'.homEquiv (𝟙 A')) δ)).trans ?_
+  exact (CrossedCocycle.map_apply (P.map p).hom (fun δ n ↦ hφ p (η' δ) n)
+    (e'.homEquiv (𝟙 A')) (f δ)).symm
 
 /-- The composite of `restrictHom` with the morphism of a crossed cocycle `c` of `Δ'` is the
-morphism of the restriction of `c` along `f`. The change of coefficients along the identity only
-replaces the action through `η'.comp f` by the equal action through `η`. -/
+morphism of the restriction of `c` along `f`. -/
 @[simp]
 theorem restrictHom_comp_homEquiv_symm (f : Δ →* Δ') (h : η'.comp f = η) {X : C}
     (c : CrossedCocycle ((φ X).comp η')) :
     restrictHom P φ hφ e e' f h ≫ (e'.homEquiv (Y := X)).symm c =
-      (e.homEquiv (Y := X)).symm
-        ((c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]) := by
+      (e.homEquiv (Y := X)).symm (c.restrict (φ X) f h) := by
   refine (Equiv.eq_symm_apply _).2 (CrossedCocycle.ext fun δ ↦ ?_)
   refine (homEquiv_restrictHom_comp_apply P φ hφ e e' f h _ δ).trans ?_
   refine (congrArg (fun d : CrossedCocycle ((φ X).comp η') ↦ d (f δ))
     ((e'.homEquiv (Y := X)).apply_symm_apply c)).trans ?_
-  exact (restrict_apply P φ f h c δ).symm
+  exact (CrossedCocycle.restrict_apply _ f h c δ).symm
 
 /-- The morphism of the restriction along the identity is the identity. -/
 @[simp]

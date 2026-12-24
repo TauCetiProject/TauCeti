@@ -65,7 +65,7 @@ variable {k : Type u} [CommRing k] {H : Type a} [CommRing H] [_root_.HopfAlgebra
 omit [CommRing H] [_root_.HopfAlgebra k H] in
 /-- An invariant function at the crossed cocycle of a point `p` of `Spec A` is the image under `p`
 of its value at the universal crossed cocycle. -/
-private theorem val_homEquiv (F : cocycleInvariants N φ hφ η) {S : CommAlgCat.{a} k} (p : A ⟶ S) :
+theorem val_homEquiv (F : cocycleInvariants N φ hφ η) {S : CommAlgCat.{a} k} (p : A ⟶ S) :
     F.val S (e.homEquiv p) = p.hom (F.val A (e.homEquiv (𝟙 A))) :=
   (congrArg (F.val S) ((e.homEquiv_eq p).trans (crossedCocycleFunctor_map_eq_map _ _ _ p _))).trans
     ((mem_cocycleInvariants.1 F.property).1 p _).symm

@@ -39,7 +39,7 @@ inflation of parameters.
 
 public section
 
-open CategoryTheory
+open CategoryTheory TensorProduct WithConv
 
 universe u v w a
 
@@ -74,12 +74,50 @@ theorem cocycleInvariantsEquiv_map (f : Δ →* Δ') (h : η'.comp f = η)
     (cocycleInvariantsEquiv N φ hφ ν hν η' e' (cocycleInvariantsMap N φ hφ f h F) : A') =
       (restrictHom N φ hφ e e' f h).hom (cocycleInvariantsEquiv N φ hφ ν hν η e F : A) := by
   rw [coe_cocycleInvariantsEquiv_apply, coe_cocycleInvariantsEquiv_apply]
-  have hF := (mem_cocycleInvariants.1 F.property).1
-    (restrictHom N φ hφ e e' f h) (e.homEquiv (𝟙 A))
-  refine Eq.trans ?_ hF.symm
+  rw [← val_homEquiv N φ hφ η e F (restrictHom N φ hφ e e' f h)]
   refine cocycleInvariantsMap_apply_eq N φ hφ f h F _ _ fun δ ↦ ?_
-  exact (congrArg (fun d : CrossedCocycle ((φ A').comp η) ↦ d δ) (e.homEquiv_eq _)).symm.trans
-    (homEquiv_restrictHom_comp_apply N φ hφ e e' f h (𝟙 A') δ)
+  have h₁ := homEquiv_restrictHom_comp_apply N φ hφ e e' f h (𝟙 A') δ
+  rw [Category.comp_id] at h₁
+  exact h₁
+
+/-- The homomorphism `restrictHom` of coordinate rings intertwines the gauge coactions. -/
+theorem coact_restrictHom_apply (f : Δ →* Δ') (h : η'.comp f = η) (a : A) :
+    letI := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
+    letI := (gaugeAction N φ hφ ν η' e').toComoduleAlgebra
+    Comodule.coact (R := k) (C := H) ((restrictHom N φ hφ e e' f h).hom a) =
+      Algebra.TensorProduct.map (restrictHom N φ hφ e e' f h).hom (AlgHom.id k H)
+        (Comodule.coact (R := k) (C := H) a) := by
+  let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
+  let := (gaugeAction N φ hφ ν η' e').toComoduleAlgebra
+  -- Both coactions are the action of the universal point of `Spec H` on a universal point.
+  let S : CommAlgCat.{a} k := .of k (A' ⊗[k] H)
+  let g : WithConv (H →ₐ[k] S) := toConv Algebra.TensorProduct.includeRight
+  let c : CrossedCocycle ((φ S).comp η') :=
+    e'.homEquiv (CommAlgCat.ofHom Algebra.TensorProduct.includeLeft)
+  have hc : (e'.homEquiv (Y := S)).symm c = CommAlgCat.ofHom Algebra.TensorProduct.includeLeft :=
+    e'.homEquiv.symm_apply_apply _
+  have h₁ : restrictHom N φ hφ e e' f h ≫ CommAlgCat.ofHom Algebra.TensorProduct.includeLeft =
+      (e.homEquiv (Y := S)).symm (c.restrict (φ S) f h) := by
+    rw [← hc, restrictHom_comp_homEquiv_symm]
+  have h₂ : restrictHom N φ hφ e e' f h ≫
+      (e'.homEquiv (Y := S)).symm (((ν.app S).hom g)⁻¹ • c) =
+        (e.homEquiv (Y := S)).symm (((ν.app S).hom g)⁻¹ • c.restrict (φ S) f h) := by
+    rw [restrictHom_comp_homEquiv_symm]
+    exact congrArg _ (CrossedCocycle.ext fun δ ↦ by simp [← h])
+  have h₃ := gaugeAction_act_homEquiv_symm N φ hφ ν η' e' c g
+  rw [hc] at h₃
+  have h₄ := gaugeAction_act_homEquiv_symm N φ hφ ν η e (c.restrict (φ S) f h) g
+  rw [← h₁, ← h₂, CommAlgCat.hom_comp, CommAlgCat.hom_comp, ← h₃] at h₄
+  rw [NaturalAction.coact_toComoduleAlgebra, NaturalAction.coact_toComoduleAlgebra,
+    NaturalAction.coactAlgHom_def, NaturalAction.coactAlgHom_def]
+  refine (AlgHom.congr_fun h₄.symm a).trans ?_
+  rw [← AlgHom.comp_apply]
+  refine (AlgHom.congr_fun ?_ a).symm
+  refine ((gaugeAction N φ hφ ν η e).comp_act _ _ _).trans ?_
+  exact congrArg₂ ((gaugeAction N φ hφ ν η e).act)
+    (Algebra.TensorProduct.map_comp_includeLeft _ _)
+    (WithConv.ext <| (congrArg WithConv.ofConv (AlgHom.mapValue_apply _ _)).trans
+      (Algebra.TensorProduct.map_comp_includeRight _ _))
 
 /-- The homomorphism of the algebras of coinvariants of the restriction of crossed cocycles along a
 homomorphism `f : Δ →* Δ'` over `Q`. -/
@@ -89,28 +127,25 @@ def coinvariantsRestrictHom (f : Δ →* Δ') (h : η'.comp f = η) :
     coinvariants k H A →ₐ[k] coinvariants k H A' :=
   letI := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
   letI := (gaugeAction N φ hφ ν η' e').toComoduleAlgebra
-  ((cocycleInvariantsEquiv N φ hφ ν hν η' e').toAlgHom.comp (cocycleInvariantsMap N φ hφ f h)).comp
-    (cocycleInvariantsEquiv N φ hφ ν hν η e).symm.toAlgHom
+  coinvariantsMap (restrictHom N φ hφ e e' f h).hom (coact_restrictHom_apply N φ hφ ν e e' f h)
 
 /-- The homomorphism on coinvariants is the restriction of `restrictHom`. -/
 @[simp]
 theorem coe_coinvariantsRestrictHom_apply (f : Δ →* Δ') (h : η'.comp f = η) :
     letI := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
     letI := (gaugeAction N φ hφ ν η' e').toComoduleAlgebra
-    ∀ a : coinvariants k H A, (coinvariantsRestrictHom N φ hφ ν hν e e' f h a : A') =
-      (restrictHom N φ hφ e e' f h).hom a := by
-  let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
-  let := (gaugeAction N φ hφ ν η' e').toComoduleAlgebra
-  intro a
-  refine (cocycleInvariantsEquiv_map N φ hφ ν hν e e' f h _).trans ?_
-  exact congrArg (fun b : coinvariants k H A ↦ (restrictHom N φ hφ e e' f h).hom b)
-    ((cocycleInvariantsEquiv N φ hφ ν hν η e).apply_symm_apply a)
+    ∀ a : coinvariants k H A, (coinvariantsRestrictHom N φ hφ ν e e' f h a : A') =
+      (restrictHom N φ hφ e e' f h).hom a :=
+  by
+    let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
+    let := (gaugeAction N φ hφ ν η' e').toComoduleAlgebra
+    exact fun a ↦ coe_coinvariantsMap _ _ a
 
 /-- The homomorphism on coinvariants of the restriction along the identity is the identity. -/
 @[simp]
 theorem coinvariantsRestrictHom_id :
     letI := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
-    coinvariantsRestrictHom N φ hφ ν hν e e (MonoidHom.id Δ) (MonoidHom.comp_id η) =
+    coinvariantsRestrictHom N φ hφ ν e e (MonoidHom.id Δ) (MonoidHom.comp_id η) =
       AlgHom.id k (coinvariants k H A) := by
   let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
   refine AlgHom.ext fun a ↦ Subtype.ext ?_
@@ -123,9 +158,9 @@ theorem coinvariantsRestrictHom_comp (f : Δ →* Δ') (h : η'.comp f = η) (g 
     letI := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
     letI := (gaugeAction N φ hφ ν η' e').toComoduleAlgebra
     letI := (gaugeAction N φ hφ ν η'' e'').toComoduleAlgebra
-    coinvariantsRestrictHom N φ hφ ν hν e e'' (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) =
-      (coinvariantsRestrictHom N φ hφ ν hν e' e'' g h').comp
-        (coinvariantsRestrictHom N φ hφ ν hν e e' f h) := by
+    coinvariantsRestrictHom N φ hφ ν e e'' (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) =
+      (coinvariantsRestrictHom N φ hφ ν e' e'' g h').comp
+        (coinvariantsRestrictHom N φ hφ ν e e' f h) := by
   let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
   let := (gaugeAction N φ hφ ν η' e').toComoduleAlgebra
   let := (gaugeAction N φ hφ ν η'' e'').toComoduleAlgebra
