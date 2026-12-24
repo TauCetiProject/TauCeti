@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Diagonal matrices in the special linear group
@@ -387,10 +388,8 @@ theorem mem_diagonalTorus_iff {g : SpecialLinearGroup (Fin n) R} :
 /-- A matrix of `SL₂` over a commutative ring is diagonal exactly when its two off-diagonal entries
 vanish. -/
 theorem mem_diagonalTorus_two_iff {g : SpecialLinearGroup (Fin 2) R} :
-    g ∈ diagonalTorus R 2 ↔ g 0 1 = 0 ∧ g 1 0 = 0 := by
-  rw [mem_diagonalTorus_iff]
-  refine ⟨fun h ↦ ⟨h (by decide), h (by decide)⟩, fun h i j hij ↦ ?_⟩
-  fin_cases i <;> fin_cases j <;> simp_all
+    g ∈ diagonalTorus R 2 ↔ g 0 1 = 0 ∧ g 1 0 = 0 :=
+  mem_diagonalTorus_iff.trans isDiag_fin_two_iff
 
 /-- A diagonal entry of an element of the diagonal torus of `SL_n(R)` is nonzero. -/
 theorem apply_self_ne_zero_of_mem_diagonalTorus [Nontrivial R] {g : SpecialLinearGroup (Fin n) R}

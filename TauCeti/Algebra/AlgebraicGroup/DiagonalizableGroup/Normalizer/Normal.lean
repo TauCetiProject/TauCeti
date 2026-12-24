@@ -60,18 +60,18 @@ variable (π : H →ₐc[R] MonoidAlgebra R X) (hπ : Function.Surjective π)
 defining ideals reverses the inclusion of closed subgroup schemes. -/
 theorem normalizerHopfIdeal_le_centralizerHopfIdeal :
     normalizerHopfIdeal π hπ ≤ centralizerHopfIdeal π := by
-  let A := CommAlgCat.of R (H ⧸ (centralizerHopfIdeal π).toIdeal)
-  let q : WithConv (H →ₐ[R] A) := toConv (Ideal.Quotient.mkₐ R (centralizerHopfIdeal π).toIdeal)
-  have hq : q ∈ centralizerPointsSubgroup π A := by
-    rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-    exact fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hx
+  let A := CommAlgCat.of R (CommHopfAlgCat.quotient (.of R H) (centralizerHopfIdeal π))
+  let q : WithConv (H →ₐ[R] A) := CommHopfAlgCat.universalPoint (.of R H) (centralizerHopfIdeal π)
+  have hq : q ∈ centralizerPointsSubgroup π A :=
+    CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _ _
   have hle : (normalizerHopfIdeal π hπ).toIdeal ≤ RingHom.ker (q.ofConv : H →+* A) := by
     rw [normalizerHopfIdeal_le_ker_iff, mem_universalNormalizerPoints]
     refine fun B φ ↦ Subgroup.centralizer_le_normalizer _ ?_
     rw [Subgroup.mem_centralizer_iff]
     rintro _ ⟨t, rfl⟩
     exact ((mem_centralizerPointsSubgroup_iff π A q).mp hq φ t).symm
-  exact fun x hx ↦ Ideal.Quotient.eq_zero_iff_mem.mp (hle (HopfIdeal.mem_toIdeal.mpr hx))
+  exact fun x hx ↦ (CommHopfAlgCat.universalPoint_apply_eq_zero_iff (.of R H) _).mp
+    (hle (HopfIdeal.mem_toIdeal.mpr hx))
 
 /-- The image in the normalizer of a closed subgroup of `G` is normal as soon as the points of
 the normalizer normalize the points of the subgroup over every value algebra. -/

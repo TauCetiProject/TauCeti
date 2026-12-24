@@ -107,11 +107,8 @@ theorem mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff
   · intro hg
     -- Conjugate the diagonal matrix `diag(X, X⁻¹)` over the Laurent polynomials `A[X;X⁻¹]`.
     let φ : A →ₐ[k] LaurentPolynomial A := (Algebra.ofId A (LaurentPolynomial A)).restrictScalars k
-    let t : (LaurentPolynomial A)ˣ := ⟨.T 1, .T (-1),
-      by rw [← LaurentPolynomial.T_add, add_neg_cancel, LaurentPolynomial.T_zero],
-      by rw [← LaurentPolynomial.T_add, neg_add_cancel, LaurentPolynomial.T_zero]⟩
     let h := (pointsMulEquiv (R := k) (A := LaurentPolynomial A) 2).symm
-      (SpecialLinearGroup.diag2nUnit (zero_ne_one' (Fin 2)) t)
+      (SpecialLinearGroup.diag2nUnit (zero_ne_one' (Fin 2)) (LaurentPolynomial.genericUnit A))
     have hh : h ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k 2)
         (diagonalTorusDefiningIdeal 1 k) (CommAlgCat.of k (LaurentPolynomial A)) := by
       rw [mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff, MulEquiv.apply_symm_apply]
@@ -123,7 +120,8 @@ theorem mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff
     have hφ (a : A) : φ a = LaurentPolynomial.C a := by
       simp [φ, Algebra.ofId_apply, LaurentPolynomial.algebraMap_apply]
     simp only [SpecialLinearGroup.diag2nUnit_coe, diagonal_apply] at hconj
-    simp only [Fin.isValue, ↓reduceIte, one_ne_zero, hφ, t, Units.inv_mk] at hconj
+    simp only [Fin.isValue, ↓reduceIte, one_ne_zero, hφ,
+      LaurentPolynomial.genericUnit_val, LaurentPolynomial.genericUnit_inv] at hconj
     -- The difference `X - X⁻¹` is not a zero divisor.
     have hreg {a : A} (ha : LaurentPolynomial.C a * (.T 1 - .T (-1)) = 0) : a = 0 := by
       rw [(LaurentPolynomial.isRegular_T_sub_T (by decide)).right.mul_right_eq_zero_iff] at ha
@@ -248,13 +246,18 @@ theorem smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal
   have hlift {g : HopfAlgebra.points (R := k) (H := H)
       (CommAlgCat.of k (CommHopfAlgCat.quotient H D))} (hg : ∀ x ∈ D.normalizer, g.ofConv x = 0)
       (h : (CommHopfAlgCat.liftQuotientPoint H D.normalizer _ g hg).ofConv
-        ((CommHopfAlgCat.mkQuotient H D.normalizer).hom x) = 0) : g.ofConv x = 0 :=
-    (CommHopfAlgCat.liftQuotientPoint_mk H D.normalizer _ g hg x).symm.trans h
+        ((CommHopfAlgCat.mkQuotient H D.normalizer).hom x) = 0) : g.ofConv x = 0 := by
+    rwa [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk,
+      CommHopfAlgCat.liftQuotientPoint_mk] at h
+  -- The two components of `f` are the lifts of the points on `T` and on `T w⁻¹`.
+  have hyT := congrFun hy 0
+  have hyTw := congrFun hy 1
+  simp only [f, AlgHom.pi_apply, cons_val_zero, cons_val_one, Pi.zero_apply] at hyT hyTw
   refine (CommHopfAlgCat.mkQuotient_eq_zero_iff H D.normalizer x).mpr <|
     (CommHopfAlgCat.universalPoint_apply_eq_zero_iff H D.normalizer).mp <|
-      apply_eq_zero_of_mem_normalizer ?_ (hlift hTw (congrFun hy 1))
+      apply_eq_zero_of_mem_normalizer ?_ (hlift hTw hyTw)
         (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup H D.normalizer)
-  exact (CommHopfAlgCat.universalPoint_apply_eq_zero_iff H D).mp (hlift hT (congrFun hy 0))
+  exact (CommHopfAlgCat.universalPoint_apply_eq_zero_iff H D).mp (hlift hT hyT)
 
 /-- **The normalizer of the diagonal torus of `SL₂` is not connected**, over every field. -/
 theorem not_connectedSpace_quotient_normalizer_diagonalTorusDefiningIdeal_one

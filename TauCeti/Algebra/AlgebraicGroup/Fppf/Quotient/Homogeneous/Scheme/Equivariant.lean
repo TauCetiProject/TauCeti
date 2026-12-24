@@ -461,21 +461,21 @@ variable (H) in
 `g⁻¹Pg ⊆ Q`. Fixedness is equality of the orbit map and the constant map `P ⟶ Y`;
 the subgroup inclusion is opposite to the inclusion of defining Hopf ideals. -/
 theorem smul_comp_representedQuotientProjection_eq_iff_conjugate_le :
-    Spec.mapMulEquiv (S := H) (WithConv.toConv (mkQuotient H I).hom.toAlgHom) •
+    Spec.mapMulEquiv (S := H) (universalPoint H I) •
         (Spec.mapMulEquiv (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g) ≫
           representedQuotientProjection H J eJ) =
       Spec.mapMulEquiv (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g) ≫
         representedQuotientProjection H J eJ ↔ J.conjugate g ≤ I := by
   rw [mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eJ
-    (WithConv.toConv (mkQuotient H I).hom.toAlgHom)
+    (universalPoint H I)
     (HopfAlgebra.extendPoint H (CommAlgCat.of R (quotient H I)) g)]
   refine eq_comm.trans ((mapMulEquiv_comp_representedQuotientProjection_eq_iff H J eJ _ _).trans ?_)
   refine (Iff.trans ?_ (mem_quotientPointsSubgroup_iff_toIdeal_le_ker H (J.conjugate g)
-    (CommAlgCat.of R (quotient H I)) (WithConv.toConv (mkQuotient H I).hom.toAlgHom))).trans ?_
+    (CommAlgCat.of R (quotient H I)) (universalPoint H I))).trans ?_
   · simpa only [mul_assoc] using
       extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate J g
-        (CommAlgCat.of R (quotient H I)) (WithConv.toConv (mkQuotient H I).hom.toAlgHom)
-  · rw [WithConv.ofConv_toConv]
+        (CommAlgCat.of R (quotient H I)) (universalPoint H I)
+  · rw [ofConv_universalPoint]
     simp only [mkQuotient_ker H I, HopfIdeal.toIdeal_le_toIdeal]
 
 /-- For an equivariant morphism `f`, the value of `f` at the image of `x ∈ G(A)` is `x` acting on

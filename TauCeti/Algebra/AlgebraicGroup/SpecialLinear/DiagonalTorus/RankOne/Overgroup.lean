@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Connected
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Overgroup
 
@@ -137,13 +138,6 @@ private theorem geometricPoints_bot :
   rw [geometricPoints, CommHopfAlgCat.quotientPointsSubgroup_bot,
     Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
 
-/-- The diagonal torus of `SL₂` is reduced. -/
-private theorem isReduced_quotient_diagonalTorus :
-    IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
-      (diagonalTorusDefiningIdeal 1 k)) :=
-  isReduced_of_smoothCommHopfAlgProperty
-    (torusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal 1 k).smooth
-
 /-- The matrix classification, read on geometric points: a closed subgroup contains the diagonal
 torus exactly when its geometric points are those of one of the five subgroups. No reducedness is
 needed, since only the torus has to be determined by its points. -/
@@ -155,14 +149,9 @@ private theorem le_diagonalTorusDefiningIdeal_iff_geometricPoints
       geometricPoints I = geometricPoints (Borel.definingHopfIdeal k) ∨
       geometricPoints I = geometricPoints ((Borel.definingHopfIdeal k).conjugate (weylPoint k)) ∨
       geometricPoints I = geometricPoints ⊥ := by
-  have := isReduced_quotient_diagonalTorus (k := k)
+  have := isReduced_quotient_diagonalTorusDefiningIdeal 1 k
   rw [← geometricPoints_le_iff, geometricPoints_diagonalTorus, geometricPoints_normalizer,
     geometricPoints_borel, geometricPoints_conjugate_borel, geometricPoints_bot]
-  classical
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset (AlgebraicClosure k))
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
-  have : Nontrivial (AlgebraicClosure k)ˣ :=
-    ⟨Units.mk0 a ha.1, 1, fun h ↦ ha.2 (by simpa using congrArg Units.val h)⟩
   exact SpecialLinearGroup.diagonalTorus_two_le_iff IsAlgClosed.isSquare
 
 /-- **Reduced closed subgroups of `SL₂` containing the diagonal torus.** Over every field, a closed
@@ -177,7 +166,7 @@ theorem isReduced_and_le_diagonalTorusDefiningIdeal_one_iff
       I = diagonalTorusDefiningIdeal 1 k ∨ I = (diagonalTorusDefiningIdeal 1 k).normalizer ∨
         I = Borel.definingHopfIdeal k ∨ I = (Borel.definingHopfIdeal k).conjugate (weylPoint k) ∨
         I = ⊥ := by
-  have hT := isReduced_quotient_diagonalTorus (k := k)
+  have hT := isReduced_quotient_diagonalTorusDefiningIdeal 1 k
   have hN := isReduced_of_smoothCommHopfAlgProperty
     (smoothCommHopfAlgProperty_quotient_normalizer_diagonalTorusDefiningIdeal_one k)
   have hB : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2)
@@ -186,8 +175,7 @@ theorem isReduced_and_le_diagonalTorusDefiningIdeal_one_iff
   have hB' := isReduced_of_smoothCommHopfAlgProperty
     (UpperTriangular.smoothCommHopfAlgProperty_quotient_conjugate_weylPoint k)
   have hG : IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) ⊥) :=
-    (CommHopfAlgCat.isReduced_quotient_bot_iff _).mpr
-      (isReduced_of_smoothCommHopfAlgProperty ((smoothCommHopfAlgProperty_iff _).mpr inferInstance))
+    (CommHopfAlgCat.isReduced_quotient_bot_iff _).mpr inferInstance
   have hinj {J : HopfIdeal k (coordinateHopfAlgebra k 2)}
       [IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) I)]
       [IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) J)]
@@ -262,8 +250,7 @@ theorem le_diagonalTorusDefiningIdeal_one_iff_of_charZero [CharZero k]
       I = diagonalTorusDefiningIdeal 1 k ∨ I = (diagonalTorusDefiningIdeal 1 k).normalizer ∨
         I = Borel.definingHopfIdeal k ∨ I = (Borel.definingHopfIdeal k).conjugate (weylPoint k) ∨
         I = ⊥ := by
-  have := isReduced_of_smoothCommHopfAlgProperty (smoothCommHopfAlgProperty_of_charZero k
-    (CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) I))
+  have := HopfIdeal.isReduced_quotient_of_charZero I
   rw [← isReduced_and_le_diagonalTorusDefiningIdeal_one_iff, and_iff_right this]
 
 end TauCeti.SpecialLinear

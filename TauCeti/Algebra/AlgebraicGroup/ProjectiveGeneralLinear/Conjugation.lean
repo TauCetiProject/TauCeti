@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 
 /-!
@@ -330,22 +331,7 @@ theorem kernelHopfIdeal_conjugationMap (k : Type u) [Field k] :
       ← GeneralLinear.map_centerPointsSubgroup_pointsMulEquiv_eq_center]
     exact ⟨fun ⟨g', hg', h⟩ => (GeneralLinear.pointsMulEquiv n).injective h ▸ hg',
       fun hg => Subgroup.mem_map_of_mem _ hg⟩
-  apply le_antisymm
-  · -- Test the kernel ideal on the generic point of the center, the quotient map.
-    let A : CommAlgCat.{u} k := CommAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k n ⧸
-      (CommHopfAlgCat.centerDefiningIdeal (GeneralLinear.coordinateHopfAlgebra k n)).toIdeal)
-    let q : HopfAlgebra.points (R := k) (H := GeneralLinear.coordinateHopfAlgebra k n) A :=
-      toConv (Ideal.Quotient.mkₐ k _)
-    have hq : q ∈ CommHopfAlgCat.centerPointsSubgroup _ A :=
-      (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ A q).mpr fun y hy =>
-        Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)
-    intro x hx
-    have hx0 := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ A q).mp ((hmem A q).mpr hq) x hx
-    exact HopfIdeal.mem_toIdeal.mp (Ideal.Quotient.eq_zero_iff_mem.mp hx0)
-  · rw [CommHopfAlgCat.centerDefiningIdeal_le_iff,
-      CommHopfAlgCat.isCentral_iff_forall_isCentralPoint]
-    intro A g hg
-    exact (CommHopfAlgCat.mem_centerPointsSubgroup_iff _ A g).mp ((hmem A g).mp hg)
+  exact HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext (hmem A)
 
 /-- **`GLₙ → PGLₙ` is surjective on points with values in a local ring**, in particular in a
 field: by the Skolem–Noether theorem, every such point of `PGLₙ` comes from a point of `GLₙ`. -/

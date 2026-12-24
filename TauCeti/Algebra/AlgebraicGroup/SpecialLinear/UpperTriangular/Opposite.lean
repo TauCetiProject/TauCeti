@@ -170,8 +170,7 @@ theorem coe_pointsMulEquiv_comp_oppositeCoordinateMap_one_one
 theorem smoothCommHopfAlgProperty_quotient_conjugate_weylPoint :
     smoothCommHopfAlgProperty R (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra R 2)
       ((definingHopfIdeal R 2).conjugate (weylPoint R))) :=
-  (smoothCommHopfAlgProperty R).prop_of_iso
-    (_root_.CommHopfAlgCat.isoMk (HopfIdeal.quotientConjugationEquiv _ _ (weylPoint R) rfl)).symm
+  (HopfIdeal.prop_quotient_conjugate_iff (smoothCommHopfAlgProperty R) _ _).mpr
     (smoothCommHopfAlgProperty_coordinateHopfAlgebra R 2)
 
 /-- The lower-triangular subgroup `w B w⁻¹` of `SL₂` is geometrically connected over every
@@ -181,8 +180,7 @@ theorem geometricallyConnectedCommHopfAlgProperty_quotient_conjugate_weylPoint
     geometricallyConnectedCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2)
         ((definingHopfIdeal k 2).conjugate (weylPoint k))) :=
-  (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
-    (_root_.CommHopfAlgCat.isoMk (HopfIdeal.quotientConjugationEquiv _ _ (weylPoint k) rfl)).symm
+  (HopfIdeal.prop_quotient_conjugate_iff (geometricallyConnectedCommHopfAlgProperty k) _ _).mpr
     (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra 2 k)
 
 end UpperTriangular

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Normalizer
-import TauCeti.Data.Fin.Basic
 
 /-!
 # Determinant-one monomial matrices and the normalizer of the diagonal torus of `SLₙ`
@@ -58,15 +57,7 @@ variable {k : Type u} {n : ℕ} [CommRing k]
 diagonal or antidiagonal. -/
 theorem toGL_mem_monomialGL_two_iff {g : SpecialLinearGroup (Fin 2) k} :
     toGL g ∈ monomialGL k 2 ↔ (g 0 1 = 0 ∧ g 1 0 = 0) ∨ (g 0 0 = 0 ∧ g 1 1 = 0) := by
-  rw [mem_monomialGL_iff_exists_perm, coe_GL_coe_matrix]
-  constructor
-  · rintro ⟨σ, hσ⟩
-    rcases σ.eq_one_or_swap_fin_two with rfl | rfl
-    · exact Or.inl ⟨hσ 0 1 (by simp), hσ 1 0 (by simp)⟩
-    · exact Or.inr ⟨hσ 0 0 (by simp), hσ 1 1 (by simp)⟩
-  · rintro (⟨h, h'⟩ | ⟨h, h'⟩)
-    · exact ⟨1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
-    · exact ⟨Equiv.swap 0 1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
+  rw [mem_monomialGL_two_iff, coe_GL_coe_matrix]
 
 /-- The determinant-one monomial matrices normalize the diagonal torus of `SLₙ(k)`. -/
 theorem comap_monomialGL_le_normalizer_diagonalTorus :
