@@ -27,7 +27,8 @@ diagrams. This file develops the structure these functors form:
   actions;
 * `NatTrans.IsLeftLinear`: a natural transformation between lax left-linear functors is
   left-linear (equivariant) when it commutes with the lineators. These are closed under
-  identities, vertical and horizontal composition, whiskering and inverses, and the unitors and
+  identities, vertical and horizontal composition, whiskering and inverses (of isomorphisms and of
+  invertible transformations, `NatTrans.IsLeftLinear.inv`), and the unitors and
   associators of functor composition are left-linear. Between left-linear functors, it is
   equivalent to commute with the oplax lineators (`app_comp_δₗ`, `of_app_comp_δₗ`);
 * `Adjunction.rightAdjointLaxLeftLinear`: the right adjoint of an oplax left-linear functor is lax
@@ -349,6 +350,12 @@ instance (e : F₁ ≅ F₂) [NatTrans.IsLeftLinear e.hom C] :
   μₗ_comp_app c d := by
     rw [← cancel_mono (e.hom.app (c ⊙ₗ d))]
     simp [← actionHomRight_comp_assoc]
+
+/-- The inverse of an invertible left-linear natural transformation is left-linear. -/
+instance _root_.CategoryTheory.NatTrans.IsLeftLinear.inv (τ : F₁ ⟶ F₂) [IsIso τ]
+    [NatTrans.IsLeftLinear τ C] : NatTrans.IsLeftLinear (CategoryTheory.inv τ) C :=
+  letI : NatTrans.IsLeftLinear (asIso τ).hom C := ‹NatTrans.IsLeftLinear τ C›
+  inferInstanceAs (NatTrans.IsLeftLinear (asIso τ).inv C)
 
 end CategoryTheory.Iso
 
