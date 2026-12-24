@@ -20,19 +20,21 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 /-!
 # Densities of the Davenport–Heilbronn sets by splitting symbol
 
-Let `p` be a prime. The Davenport–Heilbronn set `U_p` of integral binary cubic forms whose cubic
-ring is maximal at `p` (`TauCeti.Cubic.davenportHeilbronnSet p`) is defined modulo `p²`, so its
-`p`-adic density, and that of its intersections `U_p(σ) = U_p ∩ T_p(σ)` with the sets of forms of
-splitting symbol `σ` at `p`, is the number of residue classes modulo `p²` it contains divided by
-`p⁸`. This file counts these classes, following Davenport–Heilbronn and
-Bhargava–Shankar–Tsimerman (Lemmas 18 and 19).
+Let `p` be a prime. The Davenport–Heilbronn set `U_p` of integral binary cubic forms
+(`TauCeti.Cubic.davenportHeilbronnSet p`) is defined modulo `p²`, so its `p`-adic density, and that
+of its intersections `U_p(σ) = U_p ∩ T_p(σ)` with the sets of forms of splitting symbol `σ` at `p`,
+is the number of residue classes modulo `p²` it contains divided by `p⁸`. This file counts these
+classes, following Davenport–Heilbronn and Bhargava–Shankar–Tsimerman (Lemmas 18 and 19).
+
+By Davenport–Heilbronn (BST, Lemma 13), `U_p` consists of the forms whose cubic ring is maximal at
+`p`; cubic rings do not appear in this file, and this interpretation is not proved.
 
 * For the unramified symbols `(111)`, `(12)` and `(3)`, the reduction modulo `p` is squarefree,
-  and every form is maximal at `p`: `U_p(σ) = T_p(σ)`
+  and every form lies in `U_p`: `U_p(σ) = T_p(σ)`
   (`TauCeti.Cubic.splittingSymbolSet_subset_davenportHeilbronnSet`), so `U_p(σ)` contains `p⁴`
   classes over each form over `𝔽_p` of symbol `σ`.
 * For the ramified symbols `(1²1)` and `(1³)`, move the multiple zero of the reduction to
-  `(1 : 0)`, so that `p ∣ a` and `p ∣ b`; then the form is maximal at `p` exactly when `p² ∤ a`
+  `(1 : 0)`, so that `p ∣ a` and `p ∣ b`; then the form lies in `U_p` exactly when `p² ∤ a`
   (`TauCeti.Cubic.mem_davenportHeilbronnSet_iff_not_sq_dvd_a`). This cuts out a proportion
   `(p - 1) / p` of the classes over each form over `𝔽_p`.
 
@@ -49,7 +51,7 @@ theorems.
   than `(1²1)` and `(1³)`.
 * `TauCeti.Cubic.mem_davenportHeilbronnSet_iff_not_sq_dvd_a`: a form nonzero modulo `p` with
   `p ∣ a` and `p ∣ b` lies in `U_p` exactly when `p² ∤ a`.
-* `TauCeti.Cubic.davenportHeilbronnSet_inter_splittingSymbolSet` and
+* `TauCeti.Cubic.davenportHeilbronnSet_inter_splittingSymbolSet_eq_preimage` and
   `TauCeti.Cubic.maximalNotTotallyRamifiedSet_eq_preimage`: `U_p(σ)` and `V_p` are the preimages of
   sets of classes modulo `p²`.
 * `TauCeti.Cubic.ncard_setOf_mem_davenportHeilbronnResidues_and_splittingSymbol_eq_of_ne`,
@@ -99,8 +101,8 @@ theorem mem_davenportHeilbronnResidues_of_splittingSymbol_ne {P : Cubic (ZMod (p
   exact hg.elim h₁ h₂
 
 /-- **Unramified symbols.** An integral binary cubic form whose splitting symbol at `p` is
-neither `(1²1)` nor `(1³)` is maximal at `p`: `T_p(σ) ⊆ U_p`, that is `U_p(σ) = T_p(σ)`, for the
-symbols `(111)`, `(12)` and `(3)`. -/
+neither `(1²1)` nor `(1³)` lies in the Davenport–Heilbronn set `U_p`: `T_p(σ) ⊆ U_p`, that is
+`U_p(σ) = T_p(σ)`, for the symbols `(111)`, `(12)` and `(3)`. -/
 theorem splittingSymbolSet_subset_davenportHeilbronnSet {σ : Multiset (ℕ × ℕ)}
     (h₁ : σ ≠ {(1, 2), (1, 1)}) (h₂ : σ ≠ {(1, 3)}) :
     splittingSymbolSet p σ ⊆ davenportHeilbronnSet p := by
@@ -147,8 +149,8 @@ theorem mem_davenportHeilbronnResidues_iff_a_ne_zero {P : Cubic (ZMod (p ^ 2))}
     linear_combination hga - g 0 0 ^ 2 * hb01 - (P.c * g 0 0 + P.d * g 0 1) * h0101
   exact (h00.pow 3).mul_left_eq_zero.mp hga'
 
-/-- **Maximality in normal position.** An integral binary cubic form that is nonzero modulo `p`,
-with `p ∣ a` and `p ∣ b`, is maximal at `p` exactly when `p² ∤ a`. -/
+/-- **The Davenport–Heilbronn set in normal position.** An integral binary cubic form that is
+nonzero modulo `p`, with `p ∣ a` and `p ∣ b`, lies in `U_p` exactly when `p² ∤ a`. -/
 theorem mem_davenportHeilbronnSet_iff_not_sq_dvd_a {P : Cubic ℤ}
     (hP : P.map (Int.castRingHom (ZMod p)) ≠ 0) (ha : (p : ℤ) ∣ P.a) (hb : (p : ℤ) ∣ P.b) :
     P ∈ davenportHeilbronnSet p ↔ ¬ (p : ℤ) ^ 2 ∣ P.a := by
@@ -227,7 +229,7 @@ private theorem ncard_inter_preimage_of_forall_eq_or (T : Set (Cubic (ZMod p)))
 /-- `U_p(σ) = U_p ∩ T_p(σ)` is the set of integral forms whose class modulo `p²` lies in
 `davenportHeilbronnResidues p` and reduces modulo `p` to a form of splitting symbol `σ`. Its
 density is the number of these classes, counted below, divided by `p⁸`. -/
-theorem davenportHeilbronnSet_inter_splittingSymbolSet (σ : Multiset (ℕ × ℕ)) :
+theorem davenportHeilbronnSet_inter_splittingSymbolSet_eq_preimage (σ : Multiset (ℕ × ℕ)) :
     davenportHeilbronnSet p ∩ splittingSymbolSet p σ =
       Cubic.map (Int.castRingHom (ZMod (p ^ 2))) ⁻¹'
         {Q | Q ∈ davenportHeilbronnResidues p ∧
@@ -301,84 +303,7 @@ theorem ncard_setOf_mem_davenportHeilbronnResidues_and_splittingSymbol_eq_one_cu
     _root_.Cubic.ncard_setOf_splittingSymbol_eq_one_cube, Nat.card_zmod]
   ring
 
-/-- The symbols `(1²1)` and `(1³)` are distinct. -/
-private theorem one_sq_one_ne_one_cube : ({(1, 2), (1, 1)} : Multiset (ℕ × ℕ)) ≠ {(1, 3)} :=
-  fun e ↦ by simpa using congrArg Multiset.card e
-
-/-- The nonzero forms over `𝔽_p` with a squarefree reduction, of splitting symbol `(111)`, `(12)`
-or `(3)`, number `(p - 1)² p (p + 1)`. -/
-private theorem ncard_setOf_ne_zero_and_splittingSymbol_ne :
-    {Q : Cubic (ZMod p) | Q ≠ 0 ∧ Q.splittingSymbol ≠ {(1, 2), (1, 1)} ∧
-      Q.splittingSymbol ≠ {(1, 3)}}.ncard = (p - 1) ^ 2 * p * (p + 1) := by
-  set T : Set (Cubic (ZMod p)) := {Q | Q ≠ 0 ∧ Q.splittingSymbol ≠ {(1, 2), (1, 1)} ∧
-    Q.splittingSymbol ≠ {(1, 3)}}
-  set S₁ : Set (Cubic (ZMod p)) := {Q | Q.splittingSymbol = {(1, 2), (1, 1)}}
-  set S₂ : Set (Cubic (ZMod p)) := {Q | Q.splittingSymbol = {(1, 3)}}
-  -- The nonzero forms split into `T`, `S₁` and `S₂`.
-  have hdecomp : T ∪ (S₁ ∪ S₂) = Set.univ \ {0} := by
-    ext Q
-    simp only [T, S₁, S₂, Set.mem_union, Set.mem_ofPred_eq, Set.mem_sdiff, Set.mem_univ,
-      Set.mem_singleton_iff, true_and]
-    refine ⟨fun h hQ ↦ ?_, fun hQ ↦ ?_⟩
-    · subst hQ
-      simp at h
-    · tauto
-  have hdisj₁ : Disjoint T (S₁ ∪ S₂) := Set.disjoint_left.mpr fun Q hT hS ↦ by
-    rcases hS with hS | hS
-    · exact hT.2.1 hS
-    · exact hT.2.2 hS
-  have hdisj₂ : Disjoint S₁ S₂ := Set.disjoint_left.mpr fun Q h₁ h₂ ↦
-    one_sq_one_ne_one_cube ((h₁ : _).symm.trans h₂)
-  have hcard := congrArg Set.ncard hdecomp
-  rw [Set.ncard_union_eq hdisj₁, Set.ncard_union_eq hdisj₂,
-    Set.ncard_sdiff_singleton_of_mem (Set.mem_univ _), Set.ncard_univ, Nat.card_cubic,
-    Nat.card_zmod, _root_.Cubic.ncard_setOf_splittingSymbol_eq_one_sq_one,
-    _root_.Cubic.ncard_setOf_splittingSymbol_eq_one_cube, Nat.card_zmod] at hcard
-  have hp : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
-  zify [hp, Nat.one_le_pow 4 p (by omega)] at hcard ⊢
-  linear_combination hcard
-
-/-- **Davenport–Heilbronn, BST Lemma 19, maximal forms.** The set `U_p` consists of
-`(p² - 1)(p³ - 1) p³` classes modulo `p²`: its density is `(1 - p⁻²)(1 - p⁻³)`. -/
-theorem ncard_davenportHeilbronnResidues :
-    (davenportHeilbronnResidues p).ncard = (p ^ 2 - 1) * (p ^ 3 - 1) * p ^ 3 := by
-  set π := ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p)
-  set T : Set (Cubic (ZMod p)) := {Q | Q ≠ 0 ∧ Q.splittingSymbol ≠ {(1, 2), (1, 1)} ∧
-    Q.splittingSymbol ≠ {(1, 3)}}
-  set S : Set (Cubic (ZMod p)) :=
-    {Q | Q.splittingSymbol = {(1, 2), (1, 1)}} ∪ {Q | Q.splittingSymbol = {(1, 3)}}
-  -- Every class in `davenportHeilbronnResidues p` reduces to a form in `T` or in `S`.
-  have hU : davenportHeilbronnResidues p =
-      (davenportHeilbronnResidues p ∩ Cubic.map π ⁻¹' T) ∪
-        (davenportHeilbronnResidues p ∩ Cubic.map π ⁻¹' S) := by
-    rw [← Set.inter_union_distrib_left, ← Set.preimage_union, eq_comm, Set.inter_eq_left]
-    intro P hP
-    have h0 := (mem_davenportHeilbronnResidues_iff.mp hP).1
-    simp only [T, S, Set.mem_preimage, Set.mem_union, Set.mem_ofPred_eq]
-    tauto
-  have hdisj : Disjoint (davenportHeilbronnResidues p ∩ Cubic.map π ⁻¹' T)
-      (davenportHeilbronnResidues p ∩ Cubic.map π ⁻¹' S) :=
-    Set.disjoint_left.mpr fun P hT hS ↦ by
-      have hT' := hT.2
-      have hS' := hS.2
-      simp only [T, S, Set.mem_preimage, Set.mem_union, Set.mem_ofPred_eq] at hT' hS'
-      tauto
-  have hS : S.ncard = (p - 1) * p * (p + 1) + (p - 1) * (p + 1) := by
-    have hdisj' : Disjoint {Q : Cubic (ZMod p) | Q.splittingSymbol = {(1, 2), (1, 1)}}
-        {Q | Q.splittingSymbol = {(1, 3)}} := Set.disjoint_left.mpr fun Q h₁ h₂ ↦
-      one_sq_one_ne_one_cube ((h₁ : _).symm.trans h₂)
-    rw [Set.ncard_union_eq hdisj',
-      _root_.Cubic.ncard_setOf_splittingSymbol_eq_one_sq_one,
-      _root_.Cubic.ncard_setOf_splittingSymbol_eq_one_cube, Nat.card_zmod]
-  rw [hU, Set.ncard_union_eq hdisj,
-    ncard_inter_preimage_of_forall_ne T fun _ hQ ↦ hQ,
-    ncard_inter_preimage_of_forall_eq_or S fun _ hQ ↦ hQ, hS,
-    ncard_setOf_ne_zero_and_splittingSymbol_ne]
-  have hp : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
-  zify [hp, Nat.one_le_pow 2 p (by omega), Nat.one_le_pow 3 p (by omega)]
-  ring
-
-/-- **Davenport–Heilbronn, BST Lemma 19, maximal and not totally ramified forms.** The set
+/-- **Davenport–Heilbronn, BST Lemma 19, the set `V_p`.** The set
 `V_p = U_p \ T_p(1³)` consists of `(p² - 1)² p⁴` classes modulo `p²`: its density is
 `(1 - p⁻²)²`. -/
 theorem ncard_setOf_mem_davenportHeilbronnResidues_and_splittingSymbol_ne_one_cube :
@@ -404,7 +329,7 @@ theorem ncard_setOf_mem_davenportHeilbronnResidues_and_splittingSymbol_ne_one_cu
     · rcases h with h | h
       · exact h.2.2
       · rw [h]
-        exact one_sq_one_ne_one_cube
+        decide
   have hdisj : Disjoint (davenportHeilbronnResidues p ∩ Cubic.map π ⁻¹' T)
       (davenportHeilbronnResidues p ∩ Cubic.map π ⁻¹' S) :=
     Set.disjoint_left.mpr fun P hT hS ↦ hT.2.2.1 hS.2
@@ -412,9 +337,26 @@ theorem ncard_setOf_mem_davenportHeilbronnResidues_and_splittingSymbol_ne_one_cu
     ncard_inter_preimage_of_forall_ne T fun _ hQ ↦ hQ,
     ncard_inter_preimage_of_forall_eq_or S fun _ hQ ↦ Or.inl hQ,
     _root_.Cubic.ncard_setOf_splittingSymbol_eq_one_sq_one, Nat.card_zmod,
-    ncard_setOf_ne_zero_and_splittingSymbol_ne]
+    _root_.Cubic.ncard_setOf_ne_zero_and_splittingSymbol_ne_one_sq_one_and_ne_one_cube,
+    Nat.card_zmod]
   have hp : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
   zify [hp, Nat.one_le_pow 2 p (by omega)]
+  ring
+
+/-- **Davenport–Heilbronn, BST Lemma 19, the set `U_p`.** The set `U_p` consists of
+`(p² - 1)(p³ - 1) p³` classes modulo `p²`: its density is `(1 - p⁻²)(1 - p⁻³)`. It is the disjoint
+union of `V_p` and `U_p(1³)`, counted above. -/
+theorem ncard_davenportHeilbronnResidues :
+    (davenportHeilbronnResidues p).ncard = (p ^ 2 - 1) * (p ^ 3 - 1) * p ^ 3 := by
+  have h := Set.ncard_inter_add_ncard_sdiff_eq_ncard (davenportHeilbronnResidues p)
+    {P | (P.map (ZMod.castHom (dvd_pow_self p two_ne_zero) (ZMod p))).splittingSymbol = {(1, 3)}}
+    (Set.toFinite _)
+  rw [← h]
+  refine (congrArg₂ (· + ·)
+    ncard_setOf_mem_davenportHeilbronnResidues_and_splittingSymbol_eq_one_cube
+    ncard_setOf_mem_davenportHeilbronnResidues_and_splittingSymbol_ne_one_cube).trans ?_
+  have hp : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
+  zify [hp, Nat.one_le_pow 2 p (by omega), Nat.one_le_pow 3 p (by omega)]
   ring
 
 end TauCeti.Cubic

@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Polynomial.Cubic.SplittingSymbol.Basic
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MkOfDetNeZero
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
@@ -33,7 +33,6 @@ stabilizer of `(1 : 0)`.
 
 ## Main results
 
-* `Cubic.X_one_sq_dvd_homogenize_toPoly_iff`: `v² ∣ f` exactly when `a = b = 0`.
 * `Cubic.splittingSymbol_eq_or_of_a_eq_zero_of_b_eq_zero`: a nonzero form with `a = b = 0` has
   the splitting symbol `(1²1)` or `(1³)`.
 * `Cubic.exists_smul_a_eq_zero_and_smul_b_eq_zero_iff`: a nonzero form has the splitting symbol
@@ -52,23 +51,6 @@ public section
 open MvPolynomial Matrix
 
 namespace Cubic
-
-/-- The square of the second variable divides the binary cubic form `a u³ + b u² v + c u v² + d v³`
-exactly when `a = b = 0`; the form is then `v² (c u + d v)`. -/
-theorem X_one_sq_dvd_homogenize_toPoly_iff {R : Type*} [CommSemiring R] {P : Cubic R} :
-    X 1 ^ 2 ∣ P.toPoly.homogenize 3 ↔ P.a = 0 ∧ P.b = 0 := by
-  constructor
-  · -- Dehomogenize at `u = 1`: `X²` divides `a + b X + c X² + d X³`.
-    intro h
-    have h' := map_dvd (aeval ![(1 : Polynomial R), Polynomial.X]) h
-    simp only [homogenize_toPoly, map_pow, map_add, map_mul, aeval_X, aeval_C,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Polynomial.algebraMap_eq, one_pow,
-      mul_one] at h'
-    rw [Polynomial.X_pow_dvd_iff] at h'
-    exact ⟨by simpa [Polynomial.coeff_X_pow, Polynomial.coeff_X] using h' 0 (by norm_num),
-      by simpa [Polynomial.coeff_X_pow, Polynomial.coeff_X] using h' 1 (by norm_num)⟩
-  · rintro ⟨ha, hb⟩
-    exact ⟨C P.c * X 0 + C P.d * X 1, by rw [homogenize_toPoly, ha, hb]; simp only [map_zero]; ring⟩
 
 variable {K : Type*} [Field K]
 
@@ -99,16 +81,6 @@ theorem splittingSymbol_eq_or_of_a_eq_zero_of_b_eq_zero {P : Cubic K} (hP : P �
   · exact Or.inl h
   · exact Or.inr h
 
-/-- Over a field, a nonzero row vector `(u, w)` is the first row of an invertible matrix. -/
-private theorem exists_eq_and_eq_of_ne_zero {u w : K} (h : u ≠ 0 ∨ w ≠ 0) :
-    ∃ g : GL (Fin 2) K, g 0 0 = u ∧ g 0 1 = w := by
-  by_cases hu : u = 0
-  · have hw : w ≠ 0 := h.resolve_left (not_not.mpr hu)
-    exact ⟨GeneralLinearGroup.mkOfDetNeZero !![u, w; 1, 0] (by simp [det_fin_two, hw]),
-      rfl, rfl⟩
-  · exact ⟨GeneralLinearGroup.mkOfDetNeZero !![u, w; 0, 1] (by simp [det_fin_two, hu]),
-      rfl, rfl⟩
-
 /-- A form with the splitting symbol `(1²1)` or `(1³)` has a repeated linear factor; moving its
 zero to `(1 : 0)` gives a translate with `a = b = 0`. -/
 private theorem exists_smul_a_eq_zero_and_smul_b_eq_zero_of_splittingSymbol {P : Cubic K}
@@ -138,12 +110,14 @@ private theorem exists_smul_a_eq_zero_and_smul_b_eq_zero_of_splittingSymbol {P :
     exact hqhom
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp hspan
   rw [Fin.sum_univ_two] at hc
-  have hc0 : c 1 ≠ 0 ∨ -c 0 ≠ 0 := by
-    by_contra! h0
-    rw [neg_eq_zero] at h0
-    exact hq.ne_zero (by rw [← hc, h0.1, h0.2, zero_smul, zero_smul, add_zero])
+  have hc0 : ![c 1, -c 0] ≠ 0 := fun h0 ↦ hq.ne_zero <| by
+    have h1 : c 1 = 0 := congrFun h0 0
+    have h2 : c 0 = 0 := neg_eq_zero.mp (congrFun h0 1)
+    rw [← hc, h1, h2, zero_smul, zero_smul, add_zero]
   -- Move the zero `(c₁ : -c₀)` of `q` to `(1 : 0)`; then `q` becomes a multiple of `v`.
-  obtain ⟨g, hg0, hg1⟩ := exists_eq_and_eq_of_ne_zero hc0
+  obtain ⟨g, hg⟩ := TauCeti.exists_row_eq_of_ne_zero hc0 0
+  have hg0 : g 0 0 = c 1 := congrFun hg 0
+  have hg1 : g 0 1 = -c 0 := congrFun hg 1
   refine ⟨g, X_one_sq_dvd_homogenize_toPoly_iff.mp ?_⟩
   have hq' : linearSubst (g : Matrix (Fin 2) (Fin 2) K)ᵀ q =
       C (c 0 * g 1 0 + c 1 * g 1 1) * X 1 := by

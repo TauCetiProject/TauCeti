@@ -58,6 +58,7 @@ localizations and completions.
   cubics are exactly the binary cubic forms, as homogeneous polynomials of degree three.
 * `Cubic.totalDegree_homogenize_toPoly`: the binary form of a nonzero cubic has total degree
   three.
+* `Cubic.X_one_sq_dvd_homogenize_toPoly_iff`: `v²` divides the form exactly when `a = b = 0`.
 * `Cubic.homogenize_toPoly_polynomialAction`: on binary forms `Cubic.polynomialAction` is
   `TauCeti.polynomialAction`.
 * `Cubic.polynomialAction_mul`: substitution is a left action of the monoid of `2 × 2` matrices.
@@ -136,6 +137,23 @@ theorem homogenize_toPoly_eq_zero_iff {P : Cubic R} : P.toPoly.homogenize 3 = 0 
 theorem totalDegree_homogenize_toPoly {P : Cubic R} (hP : P ≠ 0) :
     (P.toPoly.homogenize 3).totalDegree = 3 :=
   (Polynomial.isHomogeneous_homogenize _).totalDegree (homogenize_toPoly_eq_zero_iff.not.mpr hP)
+
+/-- The square of the second variable divides the binary cubic form `a u³ + b u² v + c u v² + d v³`
+exactly when `a = b = 0`; the form is then `v² (c u + d v)`. -/
+theorem X_one_sq_dvd_homogenize_toPoly_iff {P : Cubic R} :
+    X 1 ^ 2 ∣ P.toPoly.homogenize 3 ↔ P.a = 0 ∧ P.b = 0 := by
+  constructor
+  · -- Dehomogenize at `u = 1`: `X²` divides `a + b X + c X² + d X³`.
+    intro h
+    have h' := map_dvd (aeval ![(1 : Polynomial R), Polynomial.X]) h
+    simp only [homogenize_toPoly, map_pow, map_add, map_mul, aeval_X, aeval_C,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Polynomial.algebraMap_eq, one_pow,
+      mul_one] at h'
+    rw [Polynomial.X_pow_dvd_iff] at h'
+    exact ⟨by simpa [Polynomial.coeff_X_pow, Polynomial.coeff_X] using h' 0 (by norm_num),
+      by simpa [Polynomial.coeff_X_pow, Polynomial.coeff_X] using h' 1 (by norm_num)⟩
+  · rintro ⟨ha, hb⟩
+    exact ⟨C P.c * X 0 + C P.d * X 1, by rw [homogenize_toPoly, ha, hb]; simp only [map_zero]; ring⟩
 
 end BinaryForm
 
