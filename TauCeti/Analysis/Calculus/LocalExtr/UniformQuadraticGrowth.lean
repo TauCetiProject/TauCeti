@@ -83,10 +83,9 @@ theorem exists_eventually_strongConvexOn_ball_of_mul_norm_sq_le
       ((hg.continuousAt_fderiv_fderiv le_rfl).eventually_mem
         (by exact ball_mem_nhds (H (l₀, w₀)) (sub_pos.2 hm)))
   rw [nhds_prod_eq] at hnear
-  obtain ⟨pl, hpl, pw, hpw, hprod⟩ := eventually_prod_iff.1 hnear
-  obtain ⟨δ, hδ, hball⟩ := eventually_nhds_iff_ball.1 hpw
+  obtain ⟨pl, hpl, δ, hδ, hprod⟩ := eventually_prod_nhds_iff.1 hnear
   refine ⟨δ, hδ, hpl.mono fun l hl ↦ ?_⟩
-  have hp {w : W} (hw : w ∈ ball w₀ δ) := hprod hl (hball w hw)
+  have hp {w : W} (hw : w ∈ ball w₀ δ) := hprod hl hw
   have hslice {w : W} (hw : w ∈ ball w₀ δ) : ContDiffAt ℝ 2 (fun v ↦ g (l, v)) w :=
     (hp hw).1.comp w (contDiffAt_const.prodMk contDiffAt_id)
   have hcd : ContDiffOn ℝ 2 (fun w ↦ g (l, w)) (ball w₀ δ) :=
@@ -98,14 +97,10 @@ theorem exists_eventually_strongConvexOn_ball_of_mul_norm_sq_le
   -- On vertical directions, the Hessian of `g` moves by at most `(c - m) ‖v‖²`.
   have hdiff : |(H (l, w) - H (l₀, w₀)) (0, v) (0, v)| ≤ (c - m) * ‖v‖ ^ 2 := by
     have hv : ‖((0 : Λ), v)‖ = ‖v‖ := by simp [Prod.norm_def]
-    calc |(H (l, w) - H (l₀, w₀)) (0, v) (0, v)|
-        ≤ ‖H (l, w) - H (l₀, w₀)‖ * ‖((0 : Λ), v)‖ * ‖((0 : Λ), v)‖ :=
-          (H (l, w) - H (l₀, w₀)).le_opNorm₂ _ _
-      _ ≤ (c - m) * ‖v‖ ^ 2 := by
-          rw [hv, mul_assoc, ← sq]
-          gcongr
-          have hH : dist (H (l, w)) (H (l₀, w₀)) < c - m := (hp hw).2
-          exact (dist_eq_norm (H (l, w)) (H (l₀, w₀)) ▸ hH).le
+    have hH : dist (H (l, w)) (H (l₀, w₀)) < c - m := (hp hw).2
+    rw [sq, ← mul_assoc]
+    exact (H (l, w) - H (l₀, w₀)).le_of_opNorm₂_le_of_le
+      (dist_eq_norm (H (l, w)) (H (l₀, w₀)) ▸ hH).le hv.le hv.le
   rw [TauCeti.fderiv_fderiv_slice_right_apply (hp hw).1]
   have h₀ := hc v
   rw [TauCeti.fderiv_fderiv_slice_right_apply hg] at h₀
