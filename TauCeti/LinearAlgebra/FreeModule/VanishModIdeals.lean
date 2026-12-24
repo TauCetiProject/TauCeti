@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Basic
 public import Mathlib.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Vanishing of elements and linear maps modulo a family of ideals with zero intersection
@@ -44,19 +45,6 @@ namespace Module.Free
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
   [AddCommGroup N] [Module R N]
 
-omit [Module.Free R M] in
-/-- In a free `R`-module `M`, if `x ∈ I • ⊤` then every coordinate of `x` in any basis lies in
-`I`. -/
-theorem basis_repr_mem_of_mem_smul_top {ι : Type*} (b : Module.Basis ι R M) (I : Ideal R)
-    {x : M} (hx : x ∈ I • (⊤ : Submodule R M)) (i : ι) : b.repr x i ∈ I := by
-  refine Submodule.smul_induction_on hx ?_ ?_
-  · intro r hr m _
-    rw [map_smul, smul_apply, smul_eq_mul]
-    exact I.mul_mem_right _ hr
-  · intro y z hy hz
-    rw [map_add, add_apply]
-    exact I.add_mem hy hz
-
 /-- **Spreading-out vanishing for elements of a free module.** If `S : Set (Ideal R)` satisfies
 `sInf S = ⊥` and `x ∈ I • ⊤` for all `I ∈ S`, then `x = 0`. -/
 theorem eq_zero_of_forall_mem_smul_top {S : Set (Ideal R)} (hS : sInf S = ⊥) {x : M}
@@ -65,7 +53,7 @@ theorem eq_zero_of_forall_mem_smul_top {S : Set (Ideal R)} (hS : sInf S = ⊥) {
   apply b.repr.injective
   ext i
   have hmem : b.repr x i ∈ sInf S :=
-    Submodule.mem_sInf.mpr fun I hI ↦ basis_repr_mem_of_mem_smul_top b I (hx I hI) i
+    Submodule.mem_sInf.mpr fun I hI ↦ b.mem_smul_top_iff.mp (hx I hI) i
   rw [hS, Submodule.mem_bot] at hmem
   simpa using hmem
 
