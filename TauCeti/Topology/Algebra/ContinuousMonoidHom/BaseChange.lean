@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.CompactOpen
 import Mathlib.Tactic.Ring
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
@@ -29,8 +30,8 @@ CM-field application, principal ideles and Hilbert's Theorem 90). Building on
   `υ : G →ₜ* C` trivial on `P_G` and of order at most `2` on `ker q`, a character `χ : G →ₜ* C`
   trivial on `P_G` agrees with `υ ^ k` on `ker q` (for `k : ℤ`) if and only if there is a unique
   `ν : U →ₜ* C` trivial on `P_U` with `ν.comp q * υ ^ (-k) = χ`.
-* `ContinuousMonoidHom.compRightHom`, `ContinuousMonoidHom.compRightHom_apply`: precomposition
-  with `q : G →ₜ* U` as a monoid homomorphism `(U →ₜ* C) →* (G →ₜ* C)`.
+* The splitting-character identities route precomposition with `q` through Mathlib's
+  `ContinuousMonoidHom.compLeft C q : (U →ₜ* C) →* (G →ₜ* C)` (with TauCeti's `compLeft_apply`).
 * `ContinuousMonoidHom.comp_mul_zpow_neg_add`,
   `ContinuousMonoidHom.comp_inv_mul_zpow_mul_zpow_neg`,
   `ContinuousMonoidHom.comp_mul_zpow_add_two_mul`,
@@ -132,19 +133,11 @@ section SplittingAlgebra
 variable {G U C : Type*} [Monoid G] [TopologicalSpace G]
   [Monoid U] [TopologicalSpace U] [CommGroup C] [TopologicalSpace C] [IsTopologicalGroup C]
 
-/-- Precomposition with `q : G →ₜ* U` as a monoid homomorphism `(U →ₜ* C) →* (G →ₜ* C)`. -/
-def compRightHom (q : G →ₜ* U) : (U →ₜ* C) →* (G →ₜ* C) :=
-  MonoidHom.mk' (fun f ↦ f.comp q) fun _ _ ↦ by ext; rfl
-
-@[simp]
-theorem compRightHom_apply (q : G →ₜ* U) (f : U →ₜ* C) : compRightHom q f = f.comp q := by
-  rfl
-
 /-- Product rule for splitting characters: multiplying `ν` at rank `k` and `ν'` at rank `l` yields
 `ν * ν'` at rank `k + l`. -/
 theorem comp_mul_zpow_neg_add (q : G →ₜ* U) (υ : G →ₜ* C) (ν ν' : U →ₜ* C) (k l : ℤ) :
     (ν * ν').comp q * υ ^ (-(k + l)) = (ν.comp q * υ ^ (-k)) * (ν'.comp q * υ ^ (-l)) := by
-  rw [← compRightHom_apply q, map_mul, compRightHom_apply, compRightHom_apply, neg_add, zpow_add]
+  rw [← compLeft_apply q, map_mul, compLeft_apply, compLeft_apply, neg_add, zpow_add]
   ac_rfl
 
 /-- Inversion rule for splitting characters: if `upsilonU1.comp q = υ ^ (2 : ℤ)`, then replacing
@@ -152,7 +145,7 @@ theorem comp_mul_zpow_neg_add (q : G →ₜ* U) (υ : G →ₜ* C) (ν ν' : U �
 theorem comp_inv_mul_zpow_mul_zpow_neg {q : G →ₜ* U} {υ : G →ₜ* C} {upsilonU1 : U →ₜ* C}
     (hυ1 : upsilonU1.comp q = υ ^ (2 : ℤ)) (ν : U →ₜ* C) (k : ℤ) :
     (ν⁻¹ * upsilonU1 ^ k).comp q * υ ^ (-k) = (ν.comp q * υ ^ (-k))⁻¹ := by
-  rw [← compRightHom_apply q, map_mul, map_inv, map_zpow, compRightHom_apply, compRightHom_apply,
+  rw [← compLeft_apply q, map_mul, map_inv, map_zpow, compLeft_apply, compLeft_apply,
     hυ1, ← zpow_mul, mul_assoc, ← zpow_add]
   have hexp : (2 : ℤ) * k + -k = k := by ring
   rw [hexp, mul_inv, zpow_neg, inv_inv]
@@ -162,7 +155,7 @@ while multiplying `ν` by `upsilonU1 ^ l` preserves the splitting character. -/
 theorem comp_mul_zpow_add_two_mul {q : G →ₜ* U} {υ : G →ₜ* C} {upsilonU1 : U →ₜ* C}
     (hυ1 : upsilonU1.comp q = υ ^ (2 : ℤ)) (ν : U →ₜ* C) (k l : ℤ) :
     (ν * upsilonU1 ^ l).comp q * υ ^ (-(k + 2 * l)) = ν.comp q * υ ^ (-k) := by
-  rw [← compRightHom_apply q, map_mul, map_zpow, compRightHom_apply, compRightHom_apply, hυ1,
+  rw [← compLeft_apply q, map_mul, map_zpow, compLeft_apply, compLeft_apply, hυ1,
     ← zpow_mul, mul_assoc, ← zpow_add]
   have hexp : (2 : ℤ) * l + -(k + 2 * l) = -k := by ring
   rw [hexp]
@@ -173,7 +166,7 @@ theorem comp_mul_zpow_add_two_mul {q : G →ₜ* U} {υ : G →ₜ* C} {upsilonU
 theorem comp_pow_mul_zpow_neg_add {q : G →ₜ* U} {υ : G →ₜ* C} {upsilonU1 : U →ₜ* C}
     (hυ1 : upsilonU1.comp q = υ ^ (2 : ℤ)) (nPos nNeg : ℕ) :
     (upsilonU1 ^ nNeg).comp q * υ ^ (-((nPos + nNeg : ℕ) : ℤ)) = υ ^ (-((nPos : ℤ) - nNeg)) := by
-  rw [← compRightHom_apply q, map_pow, compRightHom_apply, hυ1, ← zpow_natCast (υ ^ (2 : ℤ)) nNeg,
+  rw [← compLeft_apply q, map_pow, compLeft_apply, hυ1, ← zpow_natCast (υ ^ (2 : ℤ)) nNeg,
     ← zpow_mul, ← zpow_add]
   congr 1
   push_cast
