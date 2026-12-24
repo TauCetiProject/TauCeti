@@ -68,19 +68,20 @@ theorem exists_det_add_eq_pow_mul_of_rank_le {K : Type*} [CommRing K] [IsDomain 
   let S := (Int.castRingHom K).range
   let φ : ℤ →+* S := (Int.castRingHom K).rangeRestrict
   have hφ (k : ℤ) : (φ k : K) = k := by simp [φ]
-  have hZS : (of fun i j ↦ φ (kZ i j)).map S.subtype = Z := by
+  have hZS : S.subtype.mapMatrix (of fun i j ↦ φ (kZ i j)) = Z := by
     ext i j
     simp [hkZ]
-  have hGS : (of fun i j ↦ φ (d * kG i j)).map S.subtype = G := by
+  have hGS : S.subtype.mapMatrix (of fun i j ↦ φ (d * kG i j)) = G := by
     ext i j
     simp [hkG]
   obtain ⟨x, hx⟩ := pow_dvd_det_add_of_rank_map_le (f := S.subtype) Subtype.val_injective
-    (hZS ▸ hZ) (d := φ d) (G := of fun i j ↦ φ (d * kG i j)) fun i j ↦ by simp
+    (r := R) (by rwa [← RingHom.mapMatrix_apply, hZS]) (d := φ d)
+    (G := of fun i j ↦ φ (d * kG i j)) fun i j ↦ by simp
   obtain ⟨m, rfl⟩ := RingHom.rangeRestrict_surjective _ x
   refine ⟨m, ?_⟩
   have hdet := congrArg S.subtype hx
-  rwa [RingHom.map_det, map_add, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, hZS, hGS,
-    map_mul, map_pow, Subring.subtype_apply, Subring.subtype_apply, hφ, hφ] at hdet
+  rw [RingHom.map_det, map_add, hZS, hGS] at hdet
+  simpa [hφ] using hdet
 
 /-- **Divisible minors.** Let `p` be an integer, nonzero in the field `K`, and `Z` and `G` square
 matrices over `K` of size `s`. If the entries of `Z` lie in `p ^ (-b) ℤ`, the rank of `Z` is at
@@ -93,10 +94,8 @@ theorem exists_det_add_eq_zpow_mul_of_rank_le {K : Type*} [Field K] {p : ℤ} (h
     ∃ m : ℤ, (Z + G).det = (p : K) ^ ((q : ℤ) * (Fintype.card n - R) - b * R) * m := by
   have hpb : (p : K) ^ b ≠ 0 := pow_ne_zero _ hp
   -- Scaling by `p ^ b` makes `Z` integral and `G` divisible by `p ^ (b + q)`.
-  have hrank : ((p : K) ^ b • Z).rank ≤ R := by
-    have : (p : K) ^ b • Z = Z * ((p : K) ^ b • (1 : Matrix n n K)) := by
-      rw [Matrix.mul_smul, mul_one]
-    exact this ▸ (rank_mul_le_left _ _).trans hZ
+  have hrank : ((p : K) ^ b • Z).rank ≤ R :=
+    (rank_smul_of_mem_nonZeroDivisors Z (mem_nonZeroDivisors_of_ne_zero hpb)).trans_le hZ
   obtain ⟨m, hm⟩ := exists_det_add_eq_pow_mul_of_rank_le (d := p ^ (b + q))
     (G := (p : K) ^ b • G) hrank
     (fun i j ↦ by
@@ -104,32 +103,22 @@ theorem exists_det_add_eq_zpow_mul_of_rank_le {K : Type*} [Field K] {p : ℤ} (h
       exact ⟨k, by simp [hk, mul_div_cancel₀ _ hpb]⟩)
     (fun i j ↦ by
       obtain ⟨k, hk⟩ := hG i j
-      exact ⟨k, by simp [hk]; ring⟩)
+      exact ⟨k, by rw [Matrix.smul_apply, hk, smul_eq_mul]; push_cast; ring⟩)
   rw [← smul_add, det_smul] at hm
   -- Now `p ^ (b s) det (Z + G) = p ^ ((b + q) (s - R)) m`; compare the exponents.
   refine ⟨p ^ ((b + q) * (R - Fintype.card n)) * m, ?_⟩
+  have hexp : (b * Fintype.card n : ℕ) + ((q : ℤ) * (Fintype.card n - R) - b * R) +
+      ((b + q) * (R - Fintype.card n) : ℕ) = ((b + q) * (Fintype.card n - R) : ℕ) := by
+    have h : ((Fintype.card n - R : ℕ) : ℤ) - (R - Fintype.card n : ℕ) = Fintype.card n - R := by
+      omega
+    push_cast
+    linear_combination -(b + q : ℤ) * h
+  have hpow := congrArg ((p : K) ^ ·) hexp
+  simp only [zpow_add₀ hp, zpow_natCast, pow_mul] at hpow
   rw [← mul_right_inj' (pow_ne_zero (Fintype.card n) hpb), hm]
   push_cast
-  rcases le_total R (Fintype.card n) with h | h
-  · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h
-    have he : (q : ℤ) * (Fintype.card n - R) - b * R = ((q * d : ℕ) : ℤ) - ((b * R : ℕ) : ℤ) := by
-      rw [hd]
-      push_cast
-      ring
-    rw [he, zpow_sub₀ hp, zpow_natCast, zpow_natCast, hd, Nat.add_sub_cancel_left,
-      Nat.sub_eq_zero_of_le (Nat.le_add_right R d)]
-    field_simp
-    ring
-  · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le h
-    have he : (q : ℤ) * (Fintype.card n - R) - b * R =
-        -(((b + q) * d + b * Fintype.card n : ℕ) : ℤ) := by
-      rw [hd]
-      push_cast
-      ring
-    rw [he, zpow_neg, zpow_natCast, hd, Nat.add_sub_cancel_left,
-      Nat.sub_eq_zero_of_le (Nat.le_add_right _ d)]
-    field_simp
-    ring
+  rw [← hpow]
+  ring
 
 /-- **The rank under a small and a divisible error.** Let `p > 1`, `b` and `q` be natural numbers
 and write the identity matrix of size `N` as `Z + G + E` over `ℝ`, with the entries of `Z` in
@@ -142,10 +131,11 @@ theorem le_rank_of_add_add_eq_one {p b q : ℕ} (hp : 1 < p) {Z G E : Matrix n n
       Z.rank := by
   set ε₁ := ∑ i, ∑ j, |E i j|
   have hZG : Z + G = 1 + -E := by rw [← sub_eq_add_neg, ← hsum, add_sub_cancel_right]
-  obtain ⟨m, hm⟩ := exists_det_add_eq_zpow_mul_of_rank_le (K := ℝ) (p := p) (R := Z.rank)
-    (by simp; omega) le_rfl (fun i j ↦ by simpa using hZ i j) (fun i j ↦ by simpa using hG i j)
-  simp only [Int.cast_natCast, hZG] at hm
   have hp0 : (0 : ℝ) < p := by exact_mod_cast (zero_lt_one.trans hp)
+  obtain ⟨m, hm⟩ := exists_det_add_eq_zpow_mul_of_rank_le (K := ℝ) (p := p) (R := Z.rank)
+    (by exact_mod_cast hp0.ne') le_rfl (fun i j ↦ by simpa using hZ i j)
+    (fun i j ↦ by simpa using hG i j)
+  simp only [Int.cast_natCast, hZG] at hm
   set k : ℤ := (q : ℤ) * (Fintype.card n - Z.rank) - b * Z.rank
   -- The determinant of `1 - E` is nonzero, since the rows of `E` are small, so it is a nonzero
   -- integer multiple of `p ^ k` ...
