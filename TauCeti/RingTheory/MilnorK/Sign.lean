@@ -70,8 +70,9 @@ homomorphism is the real Hilbert symbol on `K₂(ℝ)`.
 * `TauCeti.MilnorK.positiveEntrySpan_nsmul_right_surjective`: over a real closed field,
   multiplication by every `m ≠ 0` is surjective on `Dₙ`.
 * `TauCeti.SymbolGroup.signHom_symbol`, `TauCeti.SymbolGroup.eq_signHom`,
-  `TauCeti.SymbolGroup.signHom_surjective`: the values of the sign homomorphism on symbols, its
-  uniqueness given these values, and its surjectivity.
+  `TauCeti.SymbolGroup.signHom_surjective`, `TauCeti.SymbolGroup.signHom_map`: the values of the
+  sign homomorphism on symbols, its uniqueness given these values, its surjectivity, and its
+  naturality for monotone ring homomorphisms.
 
 ## References
 
@@ -552,6 +553,18 @@ theorem signHom_surjective : Function.Surjective (signHom R) := by
   rcases Int.units_eq_one_or v with rfl | rfl
   · exact ⟨0, map_zero _⟩
   · exact ⟨symbol (-1) (-1), by simp⟩
+
+/-- The sign homomorphism is natural for monotone ring homomorphisms. -/
+theorem signHom_map {S : Type*} [CommRing S] [LinearOrder S] [IsStrictOrderedRing S] {f : R →+* S}
+    (hf : Monotone f) (x : SymbolGroup R) : signHom S (map f x) = signHom R x := by
+  have h (a : Rˣ) : f a < 0 ↔ (a : R) < 0 := by
+    have h0 : f a ≠ 0 := (a.map (f : R →* S)).ne_zero
+    refine ⟨fun h ↦ lt_of_not_ge fun h' ↦ h.not_ge ?_, fun h ↦ lt_of_le_of_ne ?_ h0⟩
+    · simpa using hf h'
+    · simpa using hf h.le
+  induction x using SymbolGroup.induction_on with
+  | symbol a b => simp [h]
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
 
 end SymbolGroup
 

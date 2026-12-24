@@ -447,6 +447,17 @@ theorem symbol_self (a : Fˣ) : symbol a a = symbol a (-1) :=
 theorem symbol_neg_left (a b : Fˣ) : symbol (-a) b = symbol b (-1) + symbol a b :=
   isSteinbergPairing_symbol.map_neg_left a b
 
+/-- **Expansion of a symbol along powers of a fixed unit.** Over a field, a symbol whose entries are
+written as `t ^ i * u` and `t ^ j * w` is `{u, w}` up to a single symbol with second entry `t`. -/
+theorem symbol_zpow_mul_zpow_mul (t u w : Fˣ) (i j : ℤ) :
+    symbol (t ^ i * u) (t ^ j * w) =
+      symbol u w + symbol ((-1) ^ (i * j) * u ^ j * w ^ (-i)) t := by
+  have htt : symbol t t = symbol (-1) t := by
+    rw [symbol_self, isSteinbergPairing_symbol.map_neg_one_left]
+  simp only [symbol_mul_left, symbol_mul_right, symbol_zpow_left, symbol_zpow_right]
+  rw [htt, symbol_swap t w, smul_add, smul_smul, mul_comm j i, smul_neg, neg_smul]
+  abel
+
 /-- Over a field, `2 • {a, a} = 0`. -/
 theorem two_nsmul_symbol_self (a : Fˣ) : 2 • symbol a a = 0 :=
   isSteinbergPairing_symbol.two_nsmul_map_self a

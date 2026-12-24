@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+public import TauCeti.RingTheory.Valuation.Discrete.Order
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Henselian.Quotient
@@ -26,7 +28,9 @@ these are the basic examples of valued fields of `p`-rank one: `ℚ_[p]` with `�
 The quotient for `ℚ` is computed from that for `ℚ_[p]`. Since the `p`-adic valuation on `ℚ` is
 the restriction of that on `ℚ_[p]`, its valuation subring is a pullback, so its quotient by `p`
 embeds into `ℤ_[p] / p ℤ_[p]` (`ValuationSubring.comap_span_singleton_restrict`); the embedding is
-onto because every `p`-adic integer is congruent modulo `p` to a natural number.
+onto because every `p`-adic integer is congruent modulo `p` to a natural number. As `p` generates
+the maximal ideal, this makes the residue field of `ℤ_(p)` the field `ZMod p`, by reduction of a
+rational number with denominator prime to `p`.
 
 ## Main results
 
@@ -42,6 +46,10 @@ onto because every `p`-adic integer is congruent modulo `p` to a natural number.
   `Padic.natCard_mulValuation_valuationSubring_quotient_span_p`: by `p`, it has `p` elements.
 * `Rat.natCard_padicValuation_valuationSubring_quotient_span_p`: the quotient of the valuation
   subring of `Rat.padicValuation p` by `p` has `p` elements.
+* `Rat.ord_padicValuation`: the order function of `Rat.padicValuation p` is `padicValRat p`.
+* `Rat.residueFieldPadicValuationEquiv`: the isomorphism of the residue field of
+  `Rat.padicValuation p` with `ZMod p`, sending the residue of `x` to the cast of `x`
+  (`Rat.residueFieldPadicValuationEquiv_residue`).
 -/
 
 public section
@@ -138,5 +146,54 @@ theorem natCard_padicValuation_valuationSubring_quotient_span_p :
   rw [map_natCast, ← map_natCast (Ideal.Quotient.mk _), eq_comm, Ideal.Quotient.eq,
     Ideal.mem_span_singleton]
   exact hdvd
+
+/-- The order function of the `p`-adic valuation of `ℚ` is `padicValRat p`. -/
+@[simp]
+theorem ord_padicValuation (x : ℚ) : (padicValuation p).ord x = padicValRat p x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · rw [Valuation.ord_def, padicValuation_of_ne_zero hx, WithZero.log_exp, neg_neg]
+
+/-- The residue field of the `p`-adic valuation of `ℚ` has `p` elements. -/
+theorem natCard_residueField_padicValuation :
+    Nat.card (IsLocalRing.ResidueField (padicValuation p).valuationSubring) = p := by
+  have h : IsLocalRing.maximalIdeal (padicValuation p).valuationSubring =
+      Ideal.span {(p : (padicValuation p).valuationSubring)} :=
+    Valuation.maximalIdeal_eq_span_of_map_eq_exp_neg_one _ (by simp)
+  exact (Nat.card_congr (Ideal.quotEquivOfEq h).toEquiv).trans
+    (natCard_padicValuation_valuationSubring_quotient_span_p p)
+
+/-- The residue field of the `p`-adic valuation of `ℚ` is `ZMod p`. The isomorphism sends the
+residue of `x` to the cast of `x` (`Rat.residueFieldPadicValuationEquiv_residue`). -/
+noncomputable def residueFieldPadicValuationEquiv :
+    IsLocalRing.ResidueField (padicValuation p).valuationSubring ≃+* ZMod p :=
+  have h := natCard_residueField_padicValuation p
+  have : Finite (IsLocalRing.ResidueField (padicValuation p).valuationSubring) :=
+    Nat.finite_of_card_ne_zero (by rw [h]; exact (Fact.out : p.Prime).ne_zero)
+  have := Fintype.ofFinite (IsLocalRing.ResidueField (padicValuation p).valuationSubring)
+  (ZMod.ringEquivOfPrime _ Fact.out (by rw [← Nat.card_eq_fintype_card, h])).symm
+
+/-- The isomorphism `Rat.residueFieldPadicValuationEquiv` sends the residue of a rational number `x`
+with denominator prime to `p` to the cast of `x`, which is `x.num / x.den` in `ZMod p`. -/
+@[simp]
+theorem residueFieldPadicValuationEquiv_residue (x : (padicValuation p).valuationSubring) :
+    residueFieldPadicValuationEquiv p (IsLocalRing.residue _ x) = ((x : ℚ) : ZMod p) := by
+  have hden : ((x : ℚ).den : ZMod p) ≠ 0 := by
+    rw [Ne, ZMod.natCast_eq_zero_iff]
+    exact padicValuation_le_one_iff.1 x.property
+  have h : x * ((x : ℚ).den : (padicValuation p).valuationSubring) = ((x : ℚ).num : ℤ) :=
+    Subtype.ext (by push_cast; exact mul_den_eq_num _)
+  rw [cast_def, eq_div_iff hden, ← map_natCast (residueFieldPadicValuationEquiv p),
+    ← map_natCast (IsLocalRing.residue _), ← map_mul, ← map_mul, h, map_intCast, map_intCast]
+
+/-- The isomorphism `Rat.residueFieldPadicValuationEquiv` sends the residue of a unit `u` of the
+valuation subring to the cast of `u`. -/
+theorem residueFieldPadicValuationEquiv_unitGroupToResidueFieldUnits
+    (u : (padicValuation p).valuationSubring.unitGroup) :
+    residueFieldPadicValuationEquiv p
+        ((padicValuation p).valuationSubring.unitGroupToResidueFieldUnits u) =
+      (((u : ℚˣ) : ℚ) : ZMod p) :=
+  residueFieldPadicValuationEquiv_residue p
+    ((padicValuation p).valuationSubring.unitGroupMulEquiv u)
 
 end Rat
