@@ -14,8 +14,8 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 /-!
 # Descent along a structure map with a section
 
-Let `π : X ⟶ S` have a section `x₀` and satisfy `𝒪_S ≅ π_*𝒪_X`. The section makes `π` a
-topological quotient map, so `π` is a contraction in the sense of
+Let `π : X ⟶ S` have a section `x₀` and satisfy `𝒪_S ≅ π_*𝒪_X` over affine opens. The section
+makes `π` a topological quotient map, so `π` satisfies the hypotheses of the descent results in
 `TauCeti.AlgebraicGeometry.Descent.Contraction.Basic`. Hence a morphism over `S` out of `X` whose
 map of points is constant on the fibres of `π` is pulled back from its value at `x₀`
 (`CategoryTheory.Over.eq_toUnit_comp_of_factorsThrough`).

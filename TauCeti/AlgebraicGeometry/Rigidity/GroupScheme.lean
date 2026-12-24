@@ -133,8 +133,8 @@ theorem existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat {A B : Over S}
     [IsSeparated B.hom] (f : A ⟶ B) :
     ∃! h : A ⟶ B, IsMonHom h ∧ h ≫ (leftTranslation (η[A] ≫ f)).hom = f := by
   refine ⟨(toUnit A ≫ η[A] ≫ f)⁻¹ * f, ⟨isMonHom_of_one_hom_of_flat hA _ ?_, ?_⟩, ?_⟩
-  · rw [comp_mul, GrpObj.comp_inv, comp_toUnit_assoc, toUnit_unit, Category.id_comp,
-      inv_mul_cancel, Hom.one_def, toUnit_unit, Category.id_comp]
+  · simp only [comp_mul, GrpObj.comp_inv, comp_toUnit_assoc, toUnit_unit, Category.id_comp,
+      inv_mul_cancel, Hom.one_def]
   · rw [comp_leftTranslation_hom, mul_inv_cancel_left]
   · rintro h ⟨-, hf⟩
     rw [comp_leftTranslation_hom] at hf

@@ -69,16 +69,22 @@ private theorem fiberι_comp_div_eq_section_iff (f g : A ⟶ B) (s : S) :
   exact ⟨fun he ↦ congrArg Over.Hom.left (h.mp (Over.OverMorphism.ext he)),
     fun he ↦ congrArg Over.Hom.left (h.mpr (Over.OverMorphism.ext he))⟩
 
+private theorem one_comp_toOverHom_div (f g : A ⟶ B) :
+    η[A.toOver] ≫ (toOverHom f / toOverHom g) = η[B.toOver] := by
+  simp only [GrpObj.comp_div, one_hom, div_self', Hom.one_def, toUnit_unit, Category.id_comp]
+
+private theorem eq_of_toOverHom_div_eq {f g : A ⟶ B}
+    (h : toOverHom f / toOverHom g = toUnit A.toOver ≫ η[B.toOver]) : f = g :=
+  toOverHom_injective (div_eq_one.mp (by simpa only [Hom.one_def] using h))
+
 /-- The locus on which two homomorphisms of abelian schemes agree on the residue fibre is
 open and closed, over any base. -/
 theorem isClopen_setOf_baseChange_eq (f g : A ⟶ B) :
     IsClopen {s : S | (baseChangeFunctor (S.fromSpecResidueField s)).map f =
       (baseChangeFunctor (S.fromSpecResidueField s)).map g} := by
-  have hunit : η[A.toOver] ≫ (toOverHom f / toOverHom g) = η[B.toOver] := by
-    simp only [GrpObj.comp_div, one_hom, div_self', Hom.one_def, toUnit_unit, Category.id_comp]
   simpa only [fiberι_comp_div_eq_section_iff] using
     Over.isClopen_setOf_fiber_eq_section A.toOver.hom.isOpenMap
-      (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver] hunit
+      (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver] (one_comp_toOverHom_div f g)
 
 /-- Over a reduced base, two homomorphisms of abelian schemes agree if they agree on one
 residue fibre in each connected component. -/
@@ -87,13 +93,9 @@ theorem eq_of_baseChange_eq_on_connectedComponents [IsReduced S] (f g : A ⟶ B)
       (baseChangeFunctor (S.fromSpecResidueField t)).map f =
         (baseChangeFunctor (S.fromSpecResidueField t)).map g) : f = g := by
   have : IsReduced A.toScheme := A.toOver.hom.isReduced_of_smooth
-  have hunit : η[A.toOver] ≫ (toOverHom f / toOverHom g) = η[B.toOver] := by
-    simp only [GrpObj.comp_div, one_hom, div_self', Hom.one_def, toUnit_unit, Category.id_comp]
-  apply toOverHom_injective
-  apply div_eq_one.mp
-  simpa only [Hom.one_def] using Over.eq_comp_section_of_fiber_eq_on_connectedComponents
-    A.toOver.hom.isOpenMap (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver] hunit (by
-      simpa only [fiberι_comp_div_eq_section_iff] using h)
+  exact eq_of_toOverHom_div_eq (Over.eq_comp_section_of_fiber_eq_on_connectedComponents
+    A.toOver.hom.isOpenMap (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver]
+    (one_comp_toOverHom_div f g) (by simpa only [fiberι_comp_div_eq_section_iff] using h))
 
 /-- Over a preconnected reduced base, restriction to a residue fibre is injective on
 homomorphisms of abelian schemes. -/
@@ -110,15 +112,10 @@ theorem eq_of_baseChange_eq_on_connectedComponents_of_isIso_app
     (hA : ∀ V : S.affineOpens, IsIso (A.toOver.hom.app V)) (f g : A ⟶ B)
     (h : ∀ s : S, ∃ t ∈ connectedComponent s,
       (baseChangeFunctor (S.fromSpecResidueField t)).map f =
-        (baseChangeFunctor (S.fromSpecResidueField t)).map g) : f = g := by
-  have hunit : η[A.toOver] ≫ (toOverHom f / toOverHom g) = η[B.toOver] := by
-    simp only [GrpObj.comp_div, one_hom, div_self', Hom.one_def, toUnit_unit, Category.id_comp]
-  apply toOverHom_injective
-  apply div_eq_one.mp
-  simpa only [Hom.one_def] using
-    Over.eq_comp_section_of_fiber_eq_on_connectedComponents_of_isIso_app hA
-      A.toOver.hom.isOpenMap (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver] hunit (by
-        simpa only [fiberι_comp_div_eq_section_iff] using h)
+        (baseChangeFunctor (S.fromSpecResidueField t)).map g) : f = g :=
+  eq_of_toOverHom_div_eq (Over.eq_comp_section_of_fiber_eq_on_connectedComponents_of_isIso_app hA
+    A.toOver.hom.isOpenMap (toOverHom f / toOverHom g) η[A.toOver] η[B.toOver]
+    (one_comp_toOverHom_div f g) (by simpa only [fiberι_comp_div_eq_section_iff] using h))
 
 /-- Two homomorphisms of abelian schemes that agree after base change to a field-valued point
 agree after base change to the residue field at its image. -/
