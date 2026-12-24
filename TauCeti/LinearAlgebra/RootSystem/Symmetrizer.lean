@@ -221,6 +221,15 @@ private def scaledCorootValues (P : RootPairing ι K M N) (d : ι → ℕ) : M �
 private def rootValues (P : RootPairing ι K M N) : N →ₗ[K] ι → K :=
   LinearMap.pi P.root'
 
+omit [CharZero K] [P.IsCrystallographic] in
+private theorem scaledCorootValues_apply (x : M) (i : ι) :
+    scaledCorootValues P d x i = d i * P.coroot' i x := by
+  simp [scaledCorootValues]
+
+omit [CharZero K] [P.IsCrystallographic] in
+private theorem rootValues_apply (y : N) (i : ι) : rootValues P y i = P.root' i y := by
+  simp [rootValues]
+
 variable (hd : P.IsSymmetrizer d)
 
 include hd in
@@ -229,7 +238,7 @@ private theorem IsSymmetrizer.scaledCorootValues_root (j : ι) :
   ext i
   have h := congrArg (algebraMap ℤ K) (hd.mul_pairingIn i j)
   simp only [map_mul, map_natCast, algebraMap_pairingIn] at h
-  simpa [scaledCorootValues, rootValues] using h
+  simpa [scaledCorootValues_apply, rootValues_apply] using h
 
 include hd in
 private theorem IsSymmetrizer.range_scaledCorootValues [P.IsRootSystem] :
@@ -249,12 +258,15 @@ private theorem IsSymmetrizer.injective_scaledCorootValues [P.IsRootSystem] :
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦
     P.eq_zero_iff_forall_coroot'_eq_zero.mpr fun i ↦ ?_
   have hi : (d i : K) ≠ 0 := by exact_mod_cast (hd.pos i).ne'
-  exact (mul_eq_zero.mp (congrFun hx i)).resolve_left hi
+  have hxi := congrFun hx i
+  rw [scaledCorootValues_apply, Pi.zero_apply] at hxi
+  exact (mul_eq_zero.mp hxi).resolve_left hi
 
 omit [CharZero K] [P.IsCrystallographic] in
 private theorem injective_rootValues [P.IsRootSystem] : Function.Injective (rootValues P) :=
-  (injective_iff_map_eq_zero _).mpr fun _ hy ↦
-    P.flip.eq_zero_iff_forall_coroot'_eq_zero.mpr (congrFun hy)
+  (injective_iff_map_eq_zero _).mpr fun y hy ↦
+    P.flip.eq_zero_iff_forall_coroot'_eq_zero.mpr fun i ↦ by
+      simpa [rootValues_apply] using congrFun hy i
 
 /-- **The isomorphism of weights and coweights given by a symmetrizer** `d` of a root system: the
 linear map with `β ↦ d_β β^∨` for every root `β`. -/
@@ -271,8 +283,8 @@ private theorem IsSymmetrizer.rootValues_weightEquivCoweight [P.IsRootSystem] (x
 root `β` and every weight `x`. -/
 @[simp]
 theorem IsSymmetrizer.root'_weightEquivCoweight [P.IsRootSystem] (i : ι) (x : M) :
-    P.root' i (hd.weightEquivCoweight x) = d i * P.coroot' i x :=
-  congrFun (hd.rootValues_weightEquivCoweight x) i
+    P.root' i (hd.weightEquivCoweight x) = d i * P.coroot' i x := by
+  rw [← rootValues_apply, hd.rootValues_weightEquivCoweight, scaledCorootValues_apply]
 
 @[simp]
 theorem IsSymmetrizer.weightEquivCoweight_root [P.IsRootSystem] (i : ι) :
@@ -321,9 +333,12 @@ theorem IsSymmetrizer.exists_linearEquiv [P.IsBalanced] :
     simp [ψ]
   have hψ₂ (x : P.corootKer) : ψ x = e₂ x := by
     simp [ψ]
-  have hroot (i : ι) : ψ (P.root i) = (d i : K) • P.coroot i :=
-    (hψ₁ ((P.restrictScalars' K).root i)).trans
-      (congrArg Subtype.val ((hd.restrictScalars' K).weightEquivCoweight_root i))
+  have he₁ (i : ι) :
+      e₁ ((P.restrictScalars' K).root i) = (d i : K) • (P.restrictScalars' K).coroot i :=
+    (hd.restrictScalars' K).weightEquivCoweight_root i
+  have hroot (i : ι) : ψ (P.root i) = (d i : K) • P.coroot i := by
+    rw [← P.restrictScalars_coe_root K, hψ₁, he₁, Submodule.coe_smul,
+      P.restrictScalars_coe_coroot K]
   refine ⟨ψ, hroot, fun i x ↦ ?_⟩
   obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp (hM.sup_eq_top ▸ Submodule.mem_top (x := x))
   have hz₁ : P.coroot' i z = 0 := P.mem_corootKer.mp hz i
