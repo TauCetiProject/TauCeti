@@ -24,7 +24,6 @@ characterized.
 * `CategoryTheory.PrelaxFunctor.LocallyAdditive F`: the action on `2`-morphisms is additive.
 * `CategoryTheory.PrelaxFunctor.LocallyLinear R F`: the action of `F` on `2`-morphisms is
   `R`-linear.
-* `CategoryTheory.PrelaxFunctor.LocallyLinear.map₂LinearMap`: that action as a linear map.
 
 ## References
 
@@ -93,17 +92,6 @@ instance LocallyAdditive.comp (F : PrelaxFunctor B C) (G : PrelaxFunctor C D)
   map₂_add η θ := (congrArg G.map₂ (map₂_add η θ)).trans (map₂_add _ _)
 
 variable (F : PrelaxFunctor B C) [F.LocallyLinear R]
-
-/-- The action of a locally `R`-linear functor on `2`-morphisms, as an `R`-linear map. -/
-def LocallyLinear.map₂LinearMap {a b : B} (f g : a ⟶ b) :
-    (f ⟶ g) →ₗ[R] (F.map f ⟶ F.map g) where
-  toFun := F.map₂
-  map_add' := LocallyAdditive.map₂_add
-  map_smul' := map₂_smul
-
-@[simp]
-theorem LocallyLinear.map₂LinearMap_apply {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
-    map₂LinearMap R F f g η = F.map₂ η := (rfl)
 
 /-- A locally `R`-linear functor acts on hom-categories by `R`-linear functors. -/
 instance LocallyLinear.mapFunctor_linear (a b : B) : (F.mapFunctor a b).Linear R where

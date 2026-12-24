@@ -173,7 +173,9 @@ private theorem evalCons_eq_eqToIso (p : Path a b) (f : b ⟶ c) :
   cases p with
   | nil =>
     apply Iso.ext
-    simp [Strict.leftUnitor_eqToIso]
+    simp only [eval_cons_nil, eval_nil, evalCons_nil_hom, Strict.leftUnitor_eqToIso,
+      eqToIso.inv]
+    -- The remaining equality unfolds the hom of `eqToIso`; its proof arguments are irrelevant.
     rfl
   | cons p g => rfl
 
@@ -184,11 +186,16 @@ theorem evalComp_eq_eqToIso (p : Path a b) (q : Path b c) :
   induction q with
   | nil =>
     apply Iso.ext
-    simp [evalComp_nil, Strict.rightUnitor_eqToIso]
+    simp only [comp_nil, eval_nil, evalComp_nil, Strict.rightUnitor_eqToIso, Iso.symm_hom,
+      eqToIso.inv]
+    -- The remaining equality unfolds the hom of `eqToIso`; its proof arguments are irrelevant.
     rfl
   | cons q f ih =>
     apply Iso.ext
-    simp [evalComp_cons, evalCons_eq_eqToIso, ih, Strict.associator_eqToIso]
+    simp only [comp_cons, evalComp_cons, evalCons_eq_eqToIso, ih, Strict.associator_eqToIso,
+      Iso.trans_hom, eqToIso.hom, whiskerRightIso_hom, eqToHom_whiskerRight,
+      whiskerLeftIso_hom, Iso.symm_hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_trans]
+    -- Both sides transport along the same equality; `eqToIso.hom` is definitionally `eqToHom`.
     rfl
 
 end Strict
