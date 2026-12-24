@@ -294,11 +294,18 @@ theorem koszulFiltration_range {M' : Type*} [AddCommGroup M'] [Module R M'] (f :
   have h : Submodule.span R (_root_.ExteriorAlgebra.ι R '' (LinearMap.range f : Set M)) =
       (LinearMap.range (_root_.ExteriorAlgebra.ι R (M := M'))).map
         (_root_.ExteriorAlgebra.map f).toLinearMap := by
-    rw [Submodule.span_image, Submodule.span_eq, ← LinearMap.range_comp, ← LinearMap.range_comp]
-    congr 1
-    ext x
-    simp
+    rw [Submodule.span_image, Submodule.span_eq]
+    exact (_root_.ExteriorAlgebra.ι_range_map_map f).symm
   rw [koszulFiltration_eq_pow_mul_top, h, ← Submodule.map_pow]
+
+/-- For `N = range f`, the Koszul filtration step `K^p = f(⋀ᵖ M') · ⋀ M` lies in a submodule `L`
+if and only if every product `f a * b` with `a ∈ ⋀ᵖ M'` does. -/
+theorem koszulFiltration_range_le_iff {M' : Type*} [AddCommGroup M'] [Module R M']
+    (f : M' →ₗ[R] M) {p : ℕ} {L : Submodule R (_root_.ExteriorAlgebra R M)} :
+    koszulFiltration (LinearMap.range f) p ≤ L ↔
+      ∀ a ∈ ⋀[R]^p M', ∀ b, _root_.ExteriorAlgebra.map f a * b ∈ L := by
+  simp only [koszulFiltration_range, Submodule.mul_le, Submodule.mem_map, Submodule.mem_top,
+    forall_const, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, AlgHom.toLinearMap_apply]
 
 /-- `ExteriorAlgebra.map f` maps `koszulFiltration N p` into `koszulFiltration (N.map f) p`. -/
 theorem map_mem_koszulFiltration {P : Type*} [AddCommGroup P] [Module R P]

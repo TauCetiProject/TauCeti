@@ -268,22 +268,15 @@ open ExteriorAlgebra
 
 variable (f : M' →ₗ[R] M)
 
-/-- The Koszul filtration step `f(⋀ⁱ M') · ⋀ M` of the range of `f` lies in a submodule `P` exactly
-when every product `f a * b` with `a ∈ ⋀ⁱ M'` does. -/
-private theorem koszulFiltration_range_le_iff {i : ℕ} {P : Submodule R (ExteriorAlgebra R M)} :
-    TauCeti.ExteriorAlgebra.koszulFiltration (LinearMap.range f) i ≤ P ↔
-      ∀ a ∈ ⋀[R]^i M', ∀ b, ExteriorAlgebra.map f a * b ∈ P := by
-  simp only [TauCeti.ExteriorAlgebra.koszulFiltration_range, Submodule.mul_le, mem_map, mem_top,
-    forall_const, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, AlgHom.toLinearMap_apply]
-
 /-- The degree-`(i + j)` part of an element of `f(⋀ⁱ M') · ⋀ M` is a wedge product `f a ∧ b` with
 `a ∈ ⋀ⁱ M'` and `b ∈ ⋀ʲ M`. -/
 private theorem proj_mem_range_of_mem_koszulFiltration (i j : ℕ) (x : ExteriorAlgebra R M)
     (hx : x ∈ TauCeti.ExteriorAlgebra.koszulFiltration (LinearMap.range f) i) :
     TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) (i + j) x ∈
       LinearMap.range (f.exteriorPowerWedge i j) := by
-  refine (koszulFiltration_range_le_iff f (P := (LinearMap.range (f.exteriorPowerWedge i j)).comap
-    (TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) (i + j)))).mpr (fun a ha b ↦ ?_) hx
+  refine (TauCeti.ExteriorAlgebra.koszulFiltration_range_le_iff f
+    (L := (LinearMap.range (f.exteriorPowerWedge i j)).comap
+      (TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) (i + j)))).mpr (fun a ha b ↦ ?_) hx
   refine ⟨⟨a, ha⟩ ⊗ₜ TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) j b, Subtype.ext ?_⟩
   rw [LinearMap.coe_exteriorPowerWedge_tmul, TauCeti.homogeneousProj_apply,
     TauCeti.homogeneousProj_apply,
@@ -406,7 +399,7 @@ theorem mem_exteriorPowerFiltration_range_inl_iff {n i : ℕ} {x : ⋀[R]^n (M �
             (homogeneousProj (fun i ↦ ⋀[R]^i N) (n - k)) ∘ₗ
           (GradedTensorProduct.of R (fun i ↦ ⋀[R]^i M) (fun i ↦ ⋀[R]^i N)).symm.toLinearMap ∘ₗ
           (ExteriorAlgebra.prodEquivTensor R M N).toLinearMap) :=
-      (Submodule.koszulFiltration_range_le_iff _).mpr fun a ha b ↦
+      (ExteriorAlgebra.koszulFiltration_range_le_iff _).mpr fun a ha b ↦
         map_proj_prodEquivTensor_map_inl_mul hk _ ha b
     simpa only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       AlgEquiv.toLinearMap_apply] using key hmem
