@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.LocalExtr
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Morse.Deformation
 import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Topology.ConnectedComponents
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
 import TauCeti.Topology.Order.Sublevel
 
@@ -19,7 +20,7 @@ import TauCeti.Topology.Order.Sublevel
 # The mountain pass lemma
 
 Let `g` be a smooth real function on a boundaryless finite-dimensional manifold `M`, let `x` be a
-strict local minimum of `g`, and let `y` be a point with `g y < g x` in the same connected
+strict local minimum of `g`, and let `y ≠ x` be a point with `g y ≤ g x` in the same connected
 component of the open sublevel `{g < b}`. If the bands `g⁻¹[c, d]` with `g x < c` and `d < b` are
 compact, then `g` has a critical point `z` with `g x < g z < b` which is not a local
 minimum (`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin`).
@@ -141,11 +142,7 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g)
     have h₀ := hKm z₀ hz₀
     exact ⟨(g z₀ + m) / 2, ⟨K, hK, hKc, hxK, hyK, fun z hz ↦ by
       linarith [show g z ≤ g z₀ from hmax hz]⟩, by linarith⟩
-  have hxb : g x < b := connectedComponentIn_nonempty_iff.1 ⟨y, hy⟩
-  have hpc : IsPathConnected (connectedComponentIn {z | g z < b} x) :=
-    (isOpen_lt hgc continuous_const).connectedComponentIn.isConnected_iff_isPathConnected.1
-      (isConnected_connectedComponentIn_iff.2 hxb)
-  obtain ⟨γ, hγ⟩ := hpc.joinedIn x (mem_connectedComponentIn hxb) y hy
+  obtain ⟨γ, hγ⟩ := (isOpen_lt hgc continuous_const).joinedIn_of_mem_connectedComponentIn hy
   obtain ⟨m₀, hm₀S, hm₀b⟩ := hSlt (range γ) (isCompact_range γ.continuous)
     (isConnected_range γ.continuous).isPreconnected ⟨0, γ.source⟩ ⟨1, γ.target⟩ b
     (by rintro _ ⟨t, rfl⟩; exact connectedComponentIn_subset _ _ (hγ t))
@@ -197,13 +194,9 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn {b : ℝ}
     (tendsto_subtype_val_nhdsNE x').eventually hx
   have hyW : y ∈ W := connectedComponentIn_subset _ _ hy
   have hy' : (⟨y, hyW⟩ : W) ∈ connectedComponentIn {z : W | g' z < b} x' := by
-    have huniv : {z : W | g' z < b} = univ := eq_univ_of_forall fun z ↦ z.property
-    rw [huniv, connectedComponentIn_univ]
-    have h := hy
-    rw [connectedComponentIn_eq_image hxb] at h
-    obtain ⟨w, hw, hwy⟩ := h
-    have : w = ⟨y, hyW⟩ := Subtype.ext hwy
-    exact this ▸ hw
+    have h := IsInducing.subtypeVal.image_connectedComponentIn_preimage (F := {z | g z < b})
+      (y := x') fun z hz ↦ ⟨(⟨z, connectedComponentIn_subset _ _ hz⟩ : W), rfl⟩
+    exact Subtype.val_injective.mem_set_image.1 (h.symm ▸ hy)
   obtain ⟨z, hz₁, hz₂, hz, hz'⟩ :=
     exists_mfderiv_eq_zero_not_isLocalMin hg's hcpt' hx' (y := ⟨y, hyW⟩) hyx
       (fun he ↦ hyx' (congrArg Subtype.val he)) hy'
