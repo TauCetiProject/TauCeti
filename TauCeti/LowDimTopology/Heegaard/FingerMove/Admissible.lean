@@ -19,10 +19,18 @@ Ozsváth and Szabó make a pointed Heegaard diagram admissible by winding its `�
 `TauCeti.LowDimTopology.Heegaard.Winding` and
 `TauCeti.LowDimTopology.Heegaard.Periodic.Transport` take a wound diagram as a hypothesis: one with
 regions on which the periodic domains `P` have multiplicities `N aᵢ(P)` and `-N aᵢ(P)`, up to fixed
-terms, where `aᵢ(P)` is the multiplicity of `αᵢ` in the boundary of `P`. This file constructs the
-wound diagrams, by finger moves, from a diagram in which the boundary of every region is a single
-closed walk (`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`), as when the regions are
-discs.
+terms, where `aᵢ(P)` is the multiplicity of `αᵢ` in the boundary of `P`. This file constructs such
+diagrams, by finger moves on the incidence data, from a diagram in which the boundary of every
+region is a single closed walk for some signs of the crossings compatible with the labels
+(`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`), as when the regions are discs.
+
+**Incidence data and surfaces.** Both the hypothesis and the moves are conditions on the labels of
+the regions. As explained at `TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`, the signs
+need not be the geometric ones when some labels at a crossing coincide, and a finger path
+(`TauCeti.HeegaardRegionSystem.IsFingerPath`) need not come from a finger on the surface. The new
+diagram is the one obtained by winding the `α`-curves on the surface, with the Euler characteristics
+of its regions, when each finger path is realized by a finger that cuts a disc off its region. The
+results below do not assume this: they hold for the incidence data in any case.
 
 **Pushing a finger along a path.** A finger of an `α`-arc on `αᵢ` that crosses a `β`-arc into a
 region has a tip on which `P` has the multiplicity of that region, lowered by `aᵢ(P)`. The finger
@@ -155,9 +163,12 @@ namespace PeriodicTransport
 
 /-- A periodic transport is a **sequence of finger moves** when it is composed, starting from the
 identity of `H`, of reversals of the orientations of `α`- and `β`-curves and of finger moves of
-`α`-arcs across `β`-arcs. The Euler characteristics of the regions are those for which each finger
-cuts a disc off its region. The target is thus the diagram after an isotopy of the `α`-curves that
-never crosses a basepoint, up to the orientations of the curves. -/
+`α`-arcs across `β`-arcs. These are finger moves on the incidence data: each one is made along a
+finger path that satisfies the conditions of `TauCeti.HeegaardRegionSystem.IsFingerPath` on the
+labels, and the cut-off piece is assigned Euler characteristic one. When each finger path is
+realized on the surface by a finger that cuts a disc off its region, the target is the diagram after
+an isotopy of the `α`-curves that never crosses a basepoint, up to the orientations of the curves,
+and `χ'` gives the Euler characteristics of its regions if `χ` gives those of the regions of `H`. -/
 inductive IsFingerMoveSequence : ∀ {Point' : Type u} {Region' : Type v} [Fintype Point']
     [Fintype Region'] [DecidableEq Region']
     {H' : HeegaardRegionSystem n Point' Region' Basepoint} {χ' : Region' → ℤ},
@@ -508,12 +519,16 @@ public section Admissible
 variable (χ)
 
 /-- **Weakly admissible diagrams by finger moves.** Let the boundary of every region of `H` be a
-single closed walk, let every `α`-curve have an intersection point, and let every component of
-`Σ - α` and every component of `Σ - β` contain a basepoint. Then a sequence of finger moves leads
-from `H` to a weakly admissible diagram, whose regions again have connected boundaries.
+single closed walk for some signs of the crossings compatible with the labels, let every `α`-curve
+have an intersection point, and let every component of `Σ - α` and every component of `Σ - β`
+contain a basepoint. Then a sequence of finger moves leads from `H` to a weakly admissible diagram
+with the same property of the boundaries of its regions.
 
 This is the winding construction of [Ozsváth–Szabó, *Holomorphic disks and topological invariants
-for closed three-manifolds*, Lemma 5.2], for diagrams whose regions have connected boundaries. -/
+for closed three-manifolds*, Lemma 5.2], carried out on the incidence data. The signs need not be
+the geometric ones, see `TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`, and the moves
+are isotopies on the surface under the condition stated at
+`TauCeti.HeegaardRegionSystem.PeriodicTransport.IsFingerMoveSequence`. -/
 theorem HasConnectedRegionBoundaries.exists_isFingerMoveSequence_weaklyAdmissible
     (hc : H.HasConnectedRegionBoundaries) (hs : Function.Surjective H.alpha)
     (hα : ∀ r, ∃ z, H.SameAlphaComponent r (H.basepoint z))
@@ -546,14 +561,17 @@ theorem HasConnectedRegionBoundaries.exists_isFingerMoveSequence_weaklyAdmissibl
   exact (congrArg Subtype.val hP).symm
 
 /-- **Strongly admissible diagrams by finger moves.** Let the boundary of every region of `H` be a
-single closed walk, let every `α`-curve have an intersection point, let `Σ - α` be connected, and
-let every component of `Σ - β` contain a basepoint. Then a sequence of finger moves leads from `H`
-to a diagram, whose regions again have connected boundaries, that is weakly admissible and is
-strongly admissible at every generator of `H`: one diagram serves all
-generators of `H`, whatever their `Spinᶜ` structures.
+single closed walk for some signs of the crossings compatible with the labels, let every `α`-curve
+have an intersection point, let `Σ - α` be connected, and let every component of `Σ - β` contain a
+basepoint. Then a sequence of finger moves leads from `H` to a diagram, with the same property of
+the boundaries of its regions, that is weakly admissible and is strongly admissible at every
+generator of `H`: one diagram serves all generators of `H`, whatever their `Spinᶜ` structures.
 
 This is the winding construction of [Ozsváth–Szabó, *Holomorphic disks and topological invariants
-for closed three-manifolds*, Lemma 5.4], for diagrams whose regions have connected boundaries. -/
+for closed three-manifolds*, Lemma 5.4], carried out on the incidence data. The signs need not be
+the geometric ones, see `TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`, and the moves
+are isotopies on the surface, with `χ'` the Euler characteristics of the new regions, under the
+condition stated at `TauCeti.HeegaardRegionSystem.PeriodicTransport.IsFingerMoveSequence`. -/
 theorem HasConnectedRegionBoundaries.exists_isFingerMoveSequence_stronglyAdmissible
     (hc : H.HasConnectedRegionBoundaries) (hs : Function.Surjective H.alpha)
     (hα : ∀ r r', H.SameAlphaComponent r r')

@@ -85,8 +85,8 @@ and the criteria hold with them as the coordinates (in the namespace
 `PeriodicTransport.exists_forall_stronglyAdmissible_of_winding_periodicAlphaMultiplicity`).
 
 These criteria take the winding regions as a hypothesis. For a diagram whose regions have connected
-boundaries, `TauCeti.LowDimTopology.Heegaard.FingerMove.Admissible` chooses the finger moves that
-create them.
+boundaries for some signs of the crossings compatible with the labels,
+`TauCeti.LowDimTopology.Heegaard.FingerMove.Admissible` chooses the finger moves that create them.
 
 ## Main definitions
 

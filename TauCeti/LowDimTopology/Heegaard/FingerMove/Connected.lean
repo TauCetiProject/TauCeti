@@ -14,10 +14,12 @@ import TauCeti.GroupTheory.Perm.Cycle.Arc
 A finger move of a Heegaard diagram pushes a finger of an `α`-arc through the region `R` to its
 left and across a `β`-arc having `R` to its right. The construction
 `TauCeti.HeegaardRegionSystem.fingerMove` takes as data the way in which the finger cuts `R` into
-two pieces (`TauCeti.HeegaardRegionSystem.IsFingerPath`). This file shows that the cut exists
-whenever the boundary of every region is a single closed walk
-(`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`), as in a diagram whose regions are
-discs, and that the new diagram has the same property, so that finger moves can be iterated.
+two pieces (`TauCeti.HeegaardRegionSystem.IsFingerPath`). This file shows that such data exist
+whenever the boundary of every region is a single closed walk for some signs of the crossings
+compatible with the labels (`TauCeti.HeegaardRegionSystem.HasConnectedRegionBoundaries`), as in a
+diagram whose regions are discs, and that the new diagram has the same property, so that finger
+moves can be iterated. The cut is made on the incidence data, along the boundary walk for these
+signs; it is a cut of the region on the surface when the signs are the geometric ones.
 
 **The cut.** Walked with `R` on the left, the boundary of `R` follows the `α`-arc of the finger
 forwards and the `β`-arc backwards. So the part of the walk after the `β`-arc and before the
@@ -599,8 +601,8 @@ public theorem IsCrossingSign.exists_isFingerPath [DecidableEq Point] {σ : Poin
 /-- **Finger moves exist when the boundaries of the regions are connected.** Let the region to the
 left of the `α`-arc starting at `a` be the region to the right of the `β`-arc starting at `b`, and
 let the regions on the other sides of these two arcs be other ones. If the boundary of every region
-is a single closed walk, then the finger of the `α`-arc can be pushed across the `β`-arc, and the
-boundary of every region of the new diagram is again a single closed walk. -/
+is a single closed walk for some signs of the crossings compatible with the labels, then the finger
+of the `α`-arc can be pushed across the `β`-arc, and the new diagram has the same property. -/
 public theorem HasConnectedRegionBoundaries.exists_isFingerPath [DecidableEq Point]
     (h : H.HasConnectedRegionBoundaries) {a b : Point} (hab : H.alphaLeft a = H.betaRight b)
     (ha : H.alphaRight a ≠ H.alphaLeft a) (hb : H.betaLeft b ≠ H.alphaLeft a) :
