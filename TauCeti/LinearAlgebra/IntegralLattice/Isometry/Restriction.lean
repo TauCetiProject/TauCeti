@@ -46,6 +46,15 @@ def restrictOfMapEq (g : Isometry L M) (S : Submodule ℤ L) (T : Submodule ℤ 
     LinearEquiv.symm_apply_apply]
   exact congrArg _ (Subtype.ext (LinearEquiv.ofSubmodules_apply _ _ _))
 
+-- The simp normal form already follows from restrictOfMapEq_apply and symm_apply_apply.
+/-- Reading the restricted image back in the ambient lattice recovers the original image. -/
+theorem coe_restrictCarrierEquiv_symm_restrictOfMapEq_apply (g : Isometry L M)
+    (S : Submodule ℤ L) (T : Submodule ℤ M) (h : S.map g.carrierEquiv.toLinearMap = T) (x : S) :
+    ((M.restrictCarrierEquiv T).symm
+      ((g.restrictOfMapEq S T h).carrierEquiv (L.restrictCarrierEquiv S x)) : M) =
+        g.carrierEquiv x := by
+  rw [restrictOfMapEq_apply, LinearEquiv.symm_apply_apply]
+
 end TauCeti.IntegralLattice.Isometry
 
 namespace Submodule

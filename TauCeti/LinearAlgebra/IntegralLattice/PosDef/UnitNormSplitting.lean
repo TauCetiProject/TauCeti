@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
 public import TauCeti.LinearAlgebra.IntegralLattice.PosDef.RepresentationNumber
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Restriction
-import all TauCeti.LinearAlgebra.IntegralLattice.Restriction
 
 /-!
 # Splitting off the vectors of norm one
@@ -356,8 +355,8 @@ summand is the complement `unitNormComplement L`. -/
 noncomputable def unitNormDecomposition :
     Isometry ((unitLattice (Fin (finrank ℤ L.unitNormSubmodule))).orthogonalSum
       L.unitNormComplement) L :=
-  -- `unitNormComplement L` is by definition the second summand of `orthogonalSplittingIsometry`.
-  ((unitLatticeIsometry hL).orthogonalSum (Isometry.refl _)).trans
+  ((unitLatticeIsometry hL).orthogonalSum
+    (Isometry.ofEq (L.restrict_def (L.integralForm.orthogonal L.unitNormSubmodule)))).trans
     (L.orthogonalSplittingIsometry _ hL.bijective_integralForm_restrict_unitNormSubmodule)
 
 /-- The splitting sends the `i`-th coordinate vector of `I_k` to the `i`-th vector of the
@@ -369,9 +368,7 @@ theorem unitNormDecomposition_apply_single (i : Fin (finrank ℤ L.unitNormSubmo
     hL.bijective_integralForm_restrict_unitNormSubmodule (hL.unitNormBasis i) 0
   simp only [tmul_zero, ZeroMemClass.coe_zero, add_zero] at h
   refine (Isometry.trans_apply _ _ _).trans ?_
-  rw [Isometry.orthogonalSum_apply, unitLatticeIsometry_single, Isometry.refl_apply]
-  -- `h` is stated for `orthogonalSplittingIsometry`, whose second summand is
-  -- `unitNormComplement L` by definition.
+  rw [Isometry.orthogonalSum_apply, unitLatticeIsometry_single, Isometry.ofEq_apply]
   exact h
 
 /-- The splitting is the inclusion on the complement of the unit-norm sublattice. -/
@@ -383,15 +380,14 @@ theorem unitNormDecomposition_apply_zero_tmul (r : ℚ)
     hL.bijective_integralForm_restrict_unitNormSubmodule 0 r 0 t
   simp only [tmul_zero, zero_smul, zero_add] at h
   refine (Isometry.trans_apply _ _ _).trans ?_
-  rw [Isometry.orthogonalSum_apply, map_zero, Isometry.refl_apply]
-  -- As above, `h` is stated for `orthogonalSplittingIsometry`.
+  rw [Isometry.orthogonalSum_apply, map_zero, Isometry.ofEq_apply]
   exact h
 
 /-- The complement of the unit-norm sublattice of a positive definite lattice is positive
 definite. -/
-theorem isPosDef_unitNormComplement : L.unitNormComplement.IsPosDef :=
-  -- `unitNormComplement L` is by definition the rationalized restriction to the complement.
-  hL.isPosDef_ofIntegralForm_restrict _
+theorem isPosDef_unitNormComplement : L.unitNormComplement.IsPosDef := by
+  rw [unitNormComplement, restrict_def]
+  exact hL.isPosDef_ofIntegralForm_restrict _
 
 /-- Splitting off the unit-norm sublattice preserves the determinant. -/
 @[simp]
@@ -472,9 +468,8 @@ theorem coe_unitNormComplementEquiv_symm_unitNormComplement_apply (e : Isometry 
     (M.unitNormComplementEquiv.symm
         (e.unitNormComplement.carrierEquiv (L.unitNormComplementEquiv t)) : M) =
       e.carrierEquiv t := by
-  have h := e.restrictOfMapEq_apply _ _ e.map_orthogonal_unitNormSubmodule t
-  -- The restricted carriers are definitionally the two unit-norm complements.
-  erw [unitNormComplement, h, LinearEquiv.symm_apply_apply]
+  exact e.coe_restrictCarrierEquiv_symm_restrictOfMapEq_apply _ _
+    e.map_orthogonal_unitNormSubmodule t
 
 end Isometry
 
