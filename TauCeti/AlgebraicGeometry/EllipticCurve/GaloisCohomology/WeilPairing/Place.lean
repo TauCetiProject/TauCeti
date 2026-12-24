@@ -144,7 +144,7 @@ theorem placeTateKerWeilPairing_flip_injective (v : GlobalNumberFields.Place K) 
     (φ.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero (L := v.Completion))
     (φ.placeTateKerWeilPairing v).flip hbij).1
   exact (injective_iff_map_eq_zero _).mpr fun y hy ↦ hsep y fun x ↦ by
-    rw [hy, AddMonoidHom.zero_apply]
+    rw [hy, zero_apply]
 
 /-- The local pairing at `v` is perfect on the right as well: every homomorphism
 `H¹(K_v, E₁[φ]) → ℤ/deg φ` is pairing with a class of `H¹(K_v, E₂[φ̂])`. -/
@@ -234,13 +234,13 @@ theorem sum_placeTateKerWeilPairing_eq_zero
   refine φ.sum_ringEquivCongr_localTateKerWeilPairing_add_sum_infiniteTateKerWeilPairing_eq_zero c d
     (fun v ↦ τ (.inl v)) (fun w ↦ τ (.inr w)) S (fun v hv ↦ ?_) (fun v hv ↦ ?_) (fun w hw ↦ ?_)
     (fun w hw ↦ ?_)
-  · rw [pointRes_kerCoeffIncl]
+  · rw [pointRes_kerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hc (.inl v) hv)
-  · rw [pointRes_dualKerCoeffIncl]
+  · rw [pointRes_dualKerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hd (.inl v) hv)
-  · rw [pointRes_kerCoeffIncl]
+  · rw [pointRes_kerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hc (.inr w) hw)
-  · rw [pointRes_dualKerCoeffIncl]
+  · rw [pointRes_dualKerSubtype]
     exact (mem_localKummerCondition_iff _ _).mp (hd (.inr w) hw)
 
 end TauCeti.Isogeny

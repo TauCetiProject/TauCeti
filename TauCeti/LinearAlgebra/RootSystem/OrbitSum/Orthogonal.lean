@@ -39,11 +39,6 @@ section SingleOrbit
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
-private theorem aut_inv_indexEquiv_comm {P : RootPairing ι R M N} {g σ : P.Aut}
-    (h : g * σ = σ * g) (z : ι) :
-    (g⁻¹).indexEquiv (σ.indexEquiv z) = σ.indexEquiv ((g⁻¹).indexEquiv z) :=
-  Equiv.indexEquiv_comm_of_commute (Commute.inv_left h) z
-
 variable (P : RootPairing ι R M N) [Finite ι]
 
 /-- If `i` has zero Cartan pairing with every other root in its `σ`-orbit, then the entire orbit
@@ -372,7 +367,9 @@ theorem pairwise_isOrthogonal_orbitIndices (r : ι) :
       (P.orbitIndices σ s : Set ι).Pairwise P.IsOrthogonal := by
     obtain ⟨w, hw_comm, i, hi, hwi⟩ :=
       P.exists_weylGroup_comm_and_mem_support_of_isPos b σ hsl hσ horth hs
-    have hwinv_comm (z : ι) := P.weylGroup.coe_inv w ▸ aut_inv_indexEquiv_comm hw_comm z
+    -- `hw_comm` is a `Commute`: `Commute a b` unfolds to `a * b = b * a` by definition
+    have hwinv_comm (z : ι) := P.weylGroup.coe_inv w ▸
+      Equiv.indexEquiv_comm_of_commute (Commute.inv_left hw_comm) z
     have hws : ((w⁻¹ : P.weylGroup) : P.Aut).indexEquiv s = i := by
       rw [← weylGroupToPerm_apply, ← hwi, ← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel,
         map_one, Equiv.Perm.one_apply]
@@ -390,13 +387,10 @@ theorem pairwise_isOrthogonal_orbitIndices (r : ι) :
       (isPos_reflectionPerm_self_iff_mem_negRoots P b r).mpr ((mem_negRoots P b r).mpr hr)
     have hneg_orb := hpos_case hr_neg
     intro j hj k hk hjk
-    have hmap {z : ι} (hz : z ∈ P.orbitIndices σ r) :
-        P.reflectionPerm z z ∈ P.orbitIndices σ (P.reflectionPerm r r) :=
-      mem_orbitIndices.mpr ((mem_orbitIndices.mp hz).map (g := fun x ↦ P.reflectionPerm x x)
-        fun x ↦ (σ.toHom.indexEquiv_reflectionPerm x x).symm)
     have hne : P.reflectionPerm j j ≠ P.reflectionPerm k k := fun h ↦ hjk <| by
       rw [← P.reflectionPerm_reflectionPerm_self j, h, P.reflectionPerm_reflectionPerm_self]
-    have horth_neg := hneg_orb (hmap hj) (hmap hk) hne
+    have horth_neg := hneg_orb (reflectionPerm_self_mem_orbitIndices hj)
+      (reflectionPerm_self_mem_orbitIndices hk) hne
     have hp (x y : ι) :
         P.pairing (P.reflectionPerm x x) (P.reflectionPerm y y) = P.pairing x y := by
       rw [P.pairing_reflectionPerm_self_left, P.pairing_reflectionPerm_self_right, neg_neg]

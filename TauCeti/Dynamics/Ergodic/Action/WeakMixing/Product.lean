@@ -110,10 +110,10 @@ private theorem tendsto_average_inner_rectL2 [IsProbabilityMeasure μ] [IsProbab
     simpa only [Function.comp_def, ← Complex.ofReal_inv, Complex.real_smul, mul_one,
       Complex.conj_ofReal, ← Complex.ofReal_mul, Complex.ofReal_re] using h'
   have hlim := TauCeti.tendsto_average_mul_of_tendsto_average_abs_sub
-    (fun T => (TauCeti.continuous_measureReal_preimage_vadd_inter μ hA hC
-      (measure_ne_top _ _) (measure_ne_top _ _)).intervalIntegrable 0 T)
-    (fun T => (TauCeti.continuous_measureReal_preimage_vadd_inter ν hB hD
-      (measure_ne_top _ _) (measure_ne_top _ _)).intervalIntegrable 0 T)
+    (fun T => (TauCeti.uniformContinuous_measureReal_preimage_vadd_inter μ hA
+      (measure_ne_top _ _) _).continuous.intervalIntegrable 0 T)
+    (fun T => (TauCeti.uniformContinuous_measureReal_preimage_vadd_inter ν hB
+      (measure_ne_top _ _) _).continuous.intervalIntegrable 0 T)
     (C := 1) (fun t => by
       rw [abs_of_nonneg measureReal_nonneg]
       exact measureReal_le_one) ((isWeaklyMixing_def.1 hμ) A C hA hC) h₂

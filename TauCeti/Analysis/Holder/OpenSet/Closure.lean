@@ -10,6 +10,7 @@ public import Mathlib.Topology.ExtendFrom
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Holder.OpenSet.FDeriv
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -89,14 +90,38 @@ theorem closureExtend_eventuallyEq_extend (f : CkHolderSpaceOn k α Ω F) {x : E
   filter_upwards [Ω.isOpen.mem_nhds hx] with y hy
   exact (f.closureExtend_apply ⟨y, hy⟩).trans (f.extend_apply_of_mem hy).symm
 
+/-- The first derivative of the extension by zero is bounded on the domain by the norm
+of an element of positive differentiability order. -/
+theorem norm_fderiv_extend_le (f : CkHolderSpaceOn k α Ω F) (hk : 1 ≤ k)
+    {x : E} (hx : x ∈ Ω) : ‖fderiv ℝ f.extend x‖ ≤ ‖f‖ := by
+  simpa only [norm_iteratedFDeriv_one] using f.norm_iteratedFDeriv_extend_le hk ⟨x, hx⟩
+
 /-- **Elements of `C^{k+1,α}(Ω)` are Lipschitz.** On a convex open set, an element of
 `C^{k+1,α}(Ω)` is Lipschitz on `Ω` with constant its norm, which bounds its derivative. -/
 theorem lipschitzOnWith_extend (hΩ : Convex ℝ (Ω : Set E)) (f : CkHolderSpaceOn (k + 1) α Ω F) :
     LipschitzOnWith ‖f‖₊ f.extend Ω := by
   refine hΩ.lipschitzOnWith_of_nnNorm_fderiv_le (𝕜 := ℝ) (fun x hx ↦ ?_) fun x hx ↦ ?_
   · exact f.differentiableAt_extend hx
-  · rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, ← norm_iteratedFDeriv_one (𝕜 := ℝ)]
-    exact f.norm_iteratedFDeriv_extend_le (i := 1) (by omega) ⟨x, hx⟩
+  · exact_mod_cast f.norm_fderiv_extend_le (by omega) hx
+
+/-- On a convex open set, an element of positive differentiability order is Lipschitz
+as a map on the domain subtype, with constant its norm. -/
+theorem lipschitzWith (hΩ : Convex ℝ (Ω : Set E)) (hk : 1 ≤ k)
+    (f : CkHolderSpaceOn k α Ω F) : LipschitzWith ‖f‖₊ (f : Ω → F) := by
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  simpa only [Set.domRestrict_def, extend_apply] using (f.lipschitzOnWith_extend hΩ).to_restrict
+
+/-- On a convex open set, the derivative of the extension by zero of an element of order
+at least two is Lipschitz on the domain, with constant the norm of the element. -/
+theorem lipschitzOnWith_fderiv_extend (hΩ : Convex ℝ (Ω : Set E))
+    (f : CkHolderSpaceOn (k + 2) α Ω F) : LipschitzOnWith ‖f‖₊ (fderiv ℝ f.extend) Ω := by
+  have hnorm : ‖fderivL (k + 1) α Ω F f‖ ≤ ‖f‖ := by
+    simpa only [one_mul] using
+      (fderivL (k + 1) α Ω F).le_of_opNorm_le norm_fderivL_le_one f
+  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
+  have h := ((fderivL (k + 1) α Ω F f).lipschitzOnWith_extend hΩ).dist_le_mul x hx y hy
+  rw [extend_apply_of_mem _ hx, extend_apply_of_mem _ hy, fderivL_apply, fderivL_apply] at h
+  exact h.trans (mul_le_mul_of_nonneg_right hnorm dist_nonneg)
 
 /-- From order one on, the extension to the closure is differentiable on `Ω`. -/
 theorem differentiableOn_closureExtend (f : CkHolderSpaceOn (k + 1) α Ω F) :

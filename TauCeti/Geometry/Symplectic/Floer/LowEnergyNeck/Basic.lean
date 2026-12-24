@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylindricalEnd
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 
 /-!
 # Floer cylinders of small energy stay near a single orbit

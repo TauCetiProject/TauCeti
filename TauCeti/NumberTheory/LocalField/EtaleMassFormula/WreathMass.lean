@@ -7,6 +7,9 @@ module
 
 public import TauCeti.FieldTheory.Galois.GaloisSet.Wreath
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.Mass
+import Mathlib.Data.Fintype.Powerset
+import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Data.ENNReal.Factorial
 
 /-!
 # The wreath mass of a local field
@@ -25,7 +28,9 @@ of `S_m ≀ S_n`. Orbit by orbit of the base, with `L_i` the fixed field of a ba
 `M_i / L_i` the étale algebra on its fibre, the tower law for discriminants gives
 `c(ρ) = ∑ d(L_i / K) + f(L_i / K) · d(M_i / L_i)`, the valuation of the discriminant of `L / K`
 times the norm of the discriminant of `M / L`; this is not the discriminant of `M / K`, and that
-decomposition is not proved in this file. For `m = 2` it is
+decomposition is not proved in this file. What is proved is the bound `m · d(Y) ≤ d(X)`
+(`TauCeti.WreathGaloisSet.mul_base_discriminantExponent_le`), so the truncated subtraction in `c`
+is exact. For `m = 2` it is
 the Artin conductor of the signed permutation representation of the hyperoctahedral group
 `W(B_n) = S_2 ≀ S_n` ([Kedlaya 2007, Lemma 8.4]). Kedlaya's formula for `W(B_n)` and Wood's for
 `S_m ≀ S_n` evaluate `W_{m,n}(K)`.
@@ -36,6 +41,13 @@ wreath product is `S_n`, the counting function is the discriminant exponent of t
 weight zero, and `W_{m,1}(K) = M_m(K)` (`TauCeti.wreathMass_one_right`); for `n = 0` there is one
 wreath Galois set and `W_{m,0}(K) = 1` (`TauCeti.wreathMass_zero_right`).
 
+The discriminant exponents `d(X)` and `d(Y)`, and hence the counting function, add over disjoint
+unions of wreath Galois sets (`TauCeti.WreathGaloisSet.conductor_sum`). Splitting off the fibres
+over the base orbit of a label, the **transitive wreath mass** `T_{m,k}(K)` of the wreath Galois
+sets with transitive base determines the wreath mass through the **orbit recursion**
+`n · W_{m,n} = ∑_{k=1}^{n} k · T_{m,k} · W_{m,n-k}` (`TauCeti.wreathMass_recursion`), the
+exponential formula in recursion form. For `m = 1` it is a recursion for Bhargava's étale mass.
+
 ## Main definitions and results
 
 * `TauCeti.WreathGaloisSet.discriminantExponent`: the discriminant exponent `d(X)` of the action.
@@ -43,6 +55,10 @@ wreath Galois set and `W_{m,0}(K) = 1` (`TauCeti.wreathMass_zero_right`).
 * `TauCeti.wreathMass`: the wreath mass `W_{m,n}(K)`.
 * `TauCeti.wreathMass_zero_right`, `TauCeti.wreathMass_one_left` and
   `TauCeti.wreathMass_one_right`: the degenerate cases.
+* `TauCeti.WreathGaloisSet.mul_base_discriminantExponent_le`: the tower bound `m · d(Y) ≤ d(X)`.
+* `TauCeti.WreathGaloisSet.conductor_sum`: the counting function adds over disjoint unions.
+* `TauCeti.wreathTransitiveMass`: the transitive wreath mass `T_{m,n}(K)`.
+* `TauCeti.wreathMass_recursion`: the orbit recursion `n · W_{m,n} = ∑_k k · T_{m,k} · W_{m,n-k}`.
 
 ## References
 
@@ -61,7 +77,7 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K] {m n : ℕ}
+  [IsNonarchimedeanLocalField K] {m n k l : ℕ}
 
 namespace WreathGaloisSet
 
@@ -107,13 +123,29 @@ theorem discriminantExponent_eq_fiberEquiv (ρ : WreathGaloisSet K m 1) :
   obtain rfl := Subsingleton.elim i 0
   simp
 
+/-- The discriminant exponent of a disjoint union of two wreath Galois sets is the sum of their
+discriminant exponents. -/
+@[simp]
+theorem discriminantExponent_sum (ρ₁ : WreathGaloisSet K m k) (ρ₂ : WreathGaloisSet K m l)
+    (e : Fin k ⊕ Fin l ≃ Fin n) :
+    (sum ρ₁ ρ₂ e).discriminantExponent = ρ₁.discriminantExponent + ρ₂.discriminantExponent := by
+  let := ρ₁.mulAction
+  let := ρ₂.mulAction
+  let := (sum ρ₁ ρ₂ e).mulAction
+  let E := (Equiv.sumProdDistrib (Fin k) (Fin l) (Fin m)).symm.trans
+    (e.prodCongr (Equiv.refl (Fin m)))
+  rw [discriminantExponent_def, ← orbitDiscriminantExponent_eq_of_equiv K E
+    (fun σ x ↦ by rcases x with ⟨i, a⟩ | ⟨j, a⟩ <;> simp [E])]
+  exact orbitDiscriminantExponent_sum K
+
 variable [NeZero m]
 
 /-- The **counting function** of a wreath Galois set ([Wood 2008, (4)–(5)]):
 `c(ρ) = d(X) - (m - 1) · d(Y)` for the action on `X = Fin n × Fin m` and its base on `Y = Fin n`.
 For the Galois set of a tower `M / L / K` it is the valuation of
-`Disc(L / K) · N_{L/K}(Disc(M / L))` by the tower law for discriminants, which also makes the
-truncated subtraction exact; neither fact is proved in this file. For `m = 2` it is the Artin
+`Disc(L / K) · N_{L/K}(Disc(M / L))` by the tower law for discriminants, which is not proved in
+this file. The truncated subtraction is exact
+(`TauCeti.WreathGaloisSet.conductor_add_mul_base_discriminantExponent`). For `m = 2` it is the Artin
 conductor of the signed permutation representation of `W(B_n)` ([Kedlaya 2007, Lemma 8.4]). -/
 def conductor (ρ : WreathGaloisSet K m n) : ℕ :=
   ρ.discriminantExponent - (m - 1) * ρ.base.discriminantExponent
@@ -127,6 +159,40 @@ theorem conductor_def (ρ : WreathGaloisSet K m n) :
 @[simp]
 theorem conductor_trivial : (trivial K m n).conductor = 0 := by
   simp [conductor_def]
+
+/-- **The tower bound for wreath Galois sets**: `m · d(Y) ≤ d(X)` for the action on
+`X = Fin n × Fin m` and its base on `Y = Fin n`. For a tower `M / L / K` of étale algebras with
+`[M : L] = m` this is `m · d(L / K) ≤ d(M / K)`. -/
+theorem mul_base_discriminantExponent_le (ρ : WreathGaloisSet K m n) :
+    m * ρ.base.discriminantExponent ≤ ρ.discriminantExponent := by
+  let := ρ.mulAction
+  let := ρ.base.mulAction
+  rw [discriminantExponent_def, GaloisSet.discriminantExponent_def]
+  refine mul_orbitDiscriminantExponent_le K Prod.fst (fun σ x ↦ ρ.fst_val_apply σ x)
+    (fun x ↦ Subgroup.isOpen_mono (fun σ hσ ↦ ?_) ρ.isOpen_ker) fun i ↦ ?_
+  · rw [MonoidHom.mem_ker] at hσ
+    simp [MulAction.mem_stabilizer_iff, hσ]
+  · simpa using Nat.card_le_card_of_injective (fun a : Fin m ↦ (⟨(i, a), rfl⟩ : {x // x.1 = i}))
+      fun a b h ↦ by simpa using congrArg (fun x ↦ x.val.2) h
+
+/-- The truncated subtraction in the counting function is exact:
+`c(ρ) + (m - 1) · d(Y) = d(X)`. -/
+theorem conductor_add_mul_base_discriminantExponent (ρ : WreathGaloisSet K m n) :
+    ρ.conductor + (m - 1) * ρ.base.discriminantExponent = ρ.discriminantExponent :=
+  Nat.sub_add_cancel <| (Nat.mul_le_mul_right _ (Nat.sub_le m 1)).trans
+    ρ.mul_base_discriminantExponent_le
+
+/-- The counting function of a disjoint union of two wreath Galois sets is the sum of their
+counting functions. -/
+@[simp]
+theorem conductor_sum (ρ₁ : WreathGaloisSet K m k) (ρ₂ : WreathGaloisSet K m l)
+    (e : Fin k ⊕ Fin l ≃ Fin n) :
+    (sum ρ₁ ρ₂ e).conductor = ρ₁.conductor + ρ₂.conductor := by
+  have h₁ := ρ₁.conductor_add_mul_base_discriminantExponent
+  have h₂ := ρ₂.conductor_add_mul_base_discriminantExponent
+  have h := (sum ρ₁ ρ₂ e).conductor_add_mul_base_discriminantExponent
+  rw [discriminantExponent_sum, base_sum, GaloisSet.discriminantExponent_sum, mul_add] at h
+  omega
 
 end WreathGaloisSet
 
@@ -185,5 +251,135 @@ wreath mass for `n = 1` is the étale mass, `W_{m,1}(K) = M_m(K)`. -/
 theorem wreathMass_one_right (m : ℕ) [NeZero m] : wreathMass K m 1 = etaleMass K m := by
   rw [wreathMass_def, etaleMass_def, ← WreathGaloisSet.fiberEquiv.tsum_eq]
   simp [WreathGaloisSet.conductor_eq_fiberEquiv]
+
+variable (K) in
+/-- The **transitive wreath mass** `T_{m,n}(K)`: the part of the wreath mass `W_{m,n}(K)` coming
+from the wreath Galois sets whose base is transitive, `(1 / ((m!)^n n!)) ∑_ρ q ^ (-c(ρ))`. For
+`n > 0` these are the towers `M / L / K` in which `L` is a field. As with
+`TauCeti.GaloisSet.IsTransitive`, the empty base counts as transitive, so `T_{m,0}(K) = 1` although
+the zero algebra is not a field; the orbit recursion only uses `T_{m,k}` for `k ≥ 1`. -/
+def wreathTransitiveMass (m n : ℕ) [NeZero m] : ℝ≥0∞ :=
+  ((m.factorial : ℝ≥0∞) ^ n * n.factorial)⁻¹ *
+    ∑' ρ : {ρ : WreathGaloisSet K m n // ρ.base.IsTransitive},
+      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.val.conductor
+
+variable (K) in
+/-- The transitive wreath mass is `1 / ((m!)^n n!)` times the sum of `q ^ (-c(ρ))` over the wreath
+Galois sets with transitive base. -/
+theorem wreathTransitiveMass_def (m n : ℕ) [NeZero m] :
+    wreathTransitiveMass K m n = ((m.factorial : ℝ≥0∞) ^ n * n.factorial)⁻¹ *
+      ∑' ρ : {ρ : WreathGaloisSet K m n // ρ.base.IsTransitive},
+        1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.val.conductor :=
+  (rfl)
+
+section Recursion
+
+variable [NeZero m]
+
+variable (K m) in
+/-- The unnormalized wreath mass `∑_ρ q ^ (-c(ρ))` over the wreath Galois sets of size `n`. -/
+private def wreathSum (n : ℕ) : ℝ≥0∞ :=
+  ∑' ρ : WreathGaloisSet K m n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.conductor
+
+variable (K m) in
+/-- The unnormalized transitive wreath mass: `∑_ρ q ^ (-c(ρ))` over the wreath Galois sets of
+size `n` with transitive base. -/
+private def wreathTransitiveSum (n : ℕ) : ℝ≥0∞ :=
+  ∑' ρ : {ρ : WreathGaloisSet K m n // ρ.base.IsTransitive},
+    1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.val.conductor
+
+/-- The wreath Galois sets in which `i₀` has base orbit `s` contribute the product of the
+transitive sum of size `#s` and the full sum of size `n - #s`. -/
+private theorem tsum_orbit_eq {i₀ : Fin n} {s : Finset (Fin n)} (hi₀ : i₀ ∈ s) :
+    ∑' ρ : {ρ : WreathGaloisSet K m n //
+        letI := ρ.base.mulAction; MulAction.orbit Gal(SeparableClosure K/K) i₀ = s},
+      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.val.conductor =
+      wreathTransitiveSum K m s.card * wreathSum K m (n - s.card) := by
+  classical
+  have hcard : Fintype.card {j : Fin n // j ∉ (s : Set (Fin n))} = n - s.card := by
+    simp [Fintype.card_subtype_compl]
+  let e₁ : Fin s.card ≃ (s : Set (Fin n)) :=
+    s.equivFin.symm.trans (Equiv.subtypeEquivRight fun _ ↦ Finset.mem_coe.symm)
+  let e₂ : Fin (n - s.card) ≃ {j : Fin n // j ∉ (s : Set (Fin n))} :=
+    (Fintype.equivFinOfCardEq hcard).symm
+  rw [wreathTransitiveSum, wreathSum, ← (WreathGaloisSet.orbitSumEquiv hi₀ e₁ e₂).tsum_eq,
+    tsum_prod', ← ENNReal.tsum_mul_right]
+  refine tsum_congr fun ρ₁ ↦ ?_
+  rw [← ENNReal.tsum_mul_left]
+  refine tsum_congr fun ρ₂ ↦ ?_
+  rw [WreathGaloisSet.coe_orbitSumEquiv_apply, WreathGaloisSet.conductor_sum, pow_add,
+    one_div, ENNReal.mul_inv (.inr (by simp)) (.inl (by simp)), one_div, one_div]
+
+/-- Splitting the wreath Galois sets of size `n` by the base orbit `s` of a label `i₀`. -/
+private theorem wreathSum_eq_sum_orbit (i₀ : Fin n) :
+    wreathSum K m n =
+      ∑ s ∈ (Finset.univ : Finset (Finset (Fin n))) with i₀ ∈ s,
+        wreathTransitiveSum K m s.card * wreathSum K m (n - s.card) := by
+  classical
+  -- The base orbit of `i₀`, as a finset.
+  let F (ρ : WreathGaloisSet K m n) : Finset (Fin n) :=
+    {j | j ∈ (letI := ρ.base.mulAction; MulAction.orbit Gal(SeparableClosure K/K) i₀)}
+  have hF (ρ : WreathGaloisSet K m n) (s : Finset (Fin n)) :
+      F ρ = s ↔ (letI := ρ.base.mulAction; MulAction.orbit Gal(SeparableClosure K/K) i₀) = s := by
+    rw [← Finset.coe_inj, Finset.coe_filter_univ, Set.ofPred_mem_eq]
+  rw [wreathSum, ← tsum_fiberwise (fun ρ : WreathGaloisSet K m n ↦
+      1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.conductor) F, tsum_fintype,
+    ← Finset.sum_filter_add_sum_filter_not Finset.univ (i₀ ∈ ·),
+    Finset.sum_eq_zero (s := {s | i₀ ∉ s}) fun s hs ↦ ?_, add_zero]
+  · refine Finset.sum_congr rfl fun s hs ↦ ?_
+    rw [← tsum_orbit_eq (Finset.mem_filter.1 hs).2]
+    exact (Equiv.subtypeEquivRight fun ρ ↦ hF ρ s).tsum_eq
+      fun ρ ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.val.conductor
+  · refine tsum_eq_zero_iff.2 fun ρ ↦ ((Finset.mem_filter.1 hs).2 ?_).elim
+    have hρ : F ρ = s := ρ.property
+    rw [← hρ]
+    let := ρ.val.base.mulAction
+    simp [F]
+
+variable (K) in
+/-- **The orbit recursion for the wreath mass** ([Kedlaya 2007, §8], [Wood 2008, §2]):
+`n · W_{m,n} = ∑_{k=1}^{n} k · T_{m,k} · W_{m,n-k}`, where `T_{m,k}` is the transitive wreath
+mass. It is the exponential formula in recursion form: a wreath Galois set splits into the
+fibres over the base orbit of a label, of some size `k`, and the fibres over the other labels,
+and the counting function adds over these pieces. -/
+theorem wreathMass_recursion (n : ℕ) :
+    n * wreathMass K m n =
+      ∑ k ∈ Finset.Icc 1 n, k * wreathTransitiveMass K m k * wreathMass K m (n - k) := by
+  classical
+  -- Counting the pairs of a label and its base orbit.
+  have hcount : (n : ℝ≥0∞) * wreathSum K m n =
+      ∑ k ∈ Finset.range (n + 1),
+        n.choose k • (k * (wreathTransitiveSum K m k * wreathSum K m (n - k))) := by
+    calc (n : ℝ≥0∞) * wreathSum K m n = ∑ _i₀ : Fin n, wreathSum K m n := by simp
+      _ = ∑ i₀ : Fin n, ∑ s ∈ (Finset.univ : Finset (Finset (Fin n))) with i₀ ∈ s,
+            wreathTransitiveSum K m s.card * wreathSum K m (n - s.card) :=
+          Finset.sum_congr rfl fun i₀ _ ↦ wreathSum_eq_sum_orbit i₀
+      _ = ∑ s : Finset (Fin n), ∑ _i₀ ∈ Finset.univ with _i₀ ∈ s,
+            wreathTransitiveSum K m s.card * wreathSum K m (n - s.card) :=
+          Finset.sum_comm' fun _ _ ↦ by simp
+      _ = ∑ s ∈ (Finset.univ : Finset (Fin n)).powerset,
+            (s.card : ℝ≥0∞) * (wreathTransitiveSum K m s.card * wreathSum K m (n - s.card)) := by
+          simp
+      _ = _ := by
+          rw [Finset.sum_powerset_apply_card
+              (fun k ↦ (k : ℝ≥0∞) * (wreathTransitiveSum K m k * wreathSum K m (n - k))),
+            Finset.card_univ, Fintype.card_fin]
+  rw [wreathMass_def, ← wreathSum, ← mul_assoc, mul_comm (n : ℝ≥0∞), mul_assoc, hcount,
+    Finset.mul_sum]
+  refine (Finset.sum_subset (fun k hk ↦ ?_) fun k hk hk' ↦ ?_).symm.trans
+    (Finset.sum_congr rfl fun k hk ↦ ?_)
+  · rw [Finset.mem_Icc] at hk
+    exact Finset.mem_range.2 (Nat.lt_succ_of_le hk.2)
+  · obtain rfl : k = 0 := by
+      rw [Finset.mem_Icc] at hk'
+      rw [Finset.mem_range] at hk
+      omega
+    simp
+  · rw [wreathTransitiveMass_def, ← wreathTransitiveSum, wreathMass_def, ← wreathSum,
+      nsmul_eq_mul, ← mul_assoc, ← mul_assoc,
+      ENNReal.inv_pow_mul_factorial_mul_choose _ (Finset.mem_Icc.1 hk).2]
+    ring
+
+end Recursion
 
 end TauCeti

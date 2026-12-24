@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Round
+public import Mathlib.Algebra.Order.ToIntervalMod
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Basic
@@ -41,6 +42,13 @@ Near each `x₀` this is the translate `x ↦ g (x - round x₀)`
 (`TauCeti.comp_sub_round_eventuallyEq`), so it is `C^n` when `g` is
 (`TauCeti.contDiff_comp_sub_round`), and its derivative at `x₀` is that of `g` at
 `x₀ - round x₀` (`TauCeti.hasDerivAt_comp_sub_round`).
+
+Rescaled to period `d > 0`, this is the `d`-periodic extension `t ↦ Y (toIcoMod hd 0 t)` of
+`Y : ℝ → W` from `[0, d)`, which agrees with `Y` on `[0, d]` when `Y d = Y 0`
+(`TauCeti.comp_toIcoMod_eq_of_mem_Icc`). For maps vanishing near the ends of `[0, d]` it is
+locally a translate, uniformly over a family (`TauCeti.comp_toIcoMod_eventuallyEq`), so it
+preserves joint continuity of a family (`TauCeti.continuous_uncurry_comp_toIcoMod`) and `C^n`
+smoothness (`TauCeti.contDiff_comp_toIcoMod`).
 -/
 
 public section
@@ -189,5 +197,83 @@ theorem hasDerivAt_comp_sub_round {W : Type*} [NormedAddCommGroup W] [NormedSpac
   (hgd.comp_sub_const x₀ _).congr_of_eventuallyEq (comp_sub_round_eventuallyEq hr hg x₀)
 
 end Round
+
+/-! ### Periodic extension with period `d` -/
+
+section ToIcoMod
+
+variable {X W : Type*} {d c : ℝ}
+
+/-- Reduction into `[0, d)` is the reduction `x ↦ x - round x` read at `x = t / d - 1 / 2`,
+rescaled. -/
+private theorem toIcoMod_zero_eq_mul_sub_round (hd : 0 < d) (t : ℝ) :
+    toIcoMod hd 0 t = d * (t / d - 1 / 2 - round (t / d - 1 / 2)) + d / 2 := by
+  rw [toIcoMod_eq_fract_mul, Int.fract, round_eq, sub_add_cancel]
+  ring
+
+/-- If `Y` vanishes on `(-∞, c]` and on `[d - c, ∞)`, then `v ↦ Y (d v + d / 2)` vanishes off
+`(-r, r)` for `r = 1 / 2 - c / d`. -/
+private theorem apply_mul_add_half_eq_zero [Zero W] (hd : 0 < d) {Y : ℝ → W}
+    (hY : ∀ u, u ≤ c ∨ d - c ≤ u → Y u = 0) {v : ℝ} (hv : 1 / 2 - c / d ≤ |v|) :
+    Y (d * v + d / 2) = 0 := by
+  refine hY _ ?_
+  rcases le_abs'.1 hv with hv | hv
+  · left
+    have := mul_le_mul_of_nonneg_left hv hd.le
+    rw [mul_neg, mul_sub, mul_div_cancel₀ _ hd.ne'] at this
+    linarith
+  · right
+    have := mul_le_mul_of_nonneg_left hv hd.le
+    rw [mul_sub, mul_div_cancel₀ _ hd.ne'] at this
+    linarith
+
+/-- Near each `t₀`, the `d`-periodic extensions of a family of maps vanishing near the ends of
+`[0, d]` are the translates by `d round (t₀ / d - 1 / 2)`, uniformly in the family. -/
+theorem comp_toIcoMod_eventuallyEq [Zero W] {Y : X → ℝ → W} (hd : 0 < d) (hc : 0 < c)
+    (hY : ∀ s u, u ≤ c ∨ d - c ≤ u → Y s u = 0) (t₀ : ℝ) :
+    ∀ᶠ t in 𝓝 t₀, ∀ s, Y s (toIcoMod hd 0 t) = Y s (t - d * round (t₀ / d - 1 / 2)) := by
+  have hg (v : ℝ) (hv : 1 / 2 - c / d ≤ |v|) : (fun s ↦ Y s (d * v + d / 2)) = 0 :=
+    funext fun s ↦ apply_mul_add_half_eq_zero hd (hY s) hv
+  have hx : Continuous fun t : ℝ ↦ t / d - 1 / 2 := (continuous_id.div_const d).sub continuous_const
+  filter_upwards [(hx.tendsto t₀).eventually
+    (comp_sub_round_eventuallyEq (by linarith [div_pos hc hd]) hg (t₀ / d - 1 / 2))] with t ht s
+  rw [toIcoMod_zero_eq_mul_sub_round hd, congrFun ht s]
+  congr 1
+  field_simp
+  ring
+
+/-- The `d`-periodic extension of a jointly continuous family of maps vanishing near the ends of
+`[0, d]` is jointly continuous. -/
+theorem continuous_uncurry_comp_toIcoMod [TopologicalSpace X] [Zero W] [TopologicalSpace W]
+    {Y : X → ℝ → W} (hd : 0 < d) (hc : 0 < c) (hY : ∀ s u, u ≤ c ∨ d - c ≤ u → Y s u = 0)
+    (hYc : Continuous (Function.uncurry Y)) :
+    Continuous fun p : X × ℝ ↦ Y p.1 (toIcoMod hd 0 p.2) := by
+  refine continuous_iff_continuousAt.2 fun p₀ ↦ ?_
+  have hev := (continuous_snd.tendsto p₀).eventually (comp_toIcoMod_eventuallyEq hd hc hY p₀.2)
+  refine ContinuousAt.congr ?_ (hev.mono fun p hp ↦ (hp p.1).symm)
+  exact (hYc.comp (continuous_fst.prodMk (continuous_snd.sub continuous_const))).continuousAt
+
+/-- The `d`-periodic extension of a `C^n` map vanishing near the ends of `[0, d]` is `C^n`. -/
+theorem contDiff_comp_toIcoMod [NormedAddCommGroup W] [NormedSpace ℝ W] {n : WithTop ℕ∞}
+    {Y : ℝ → W} (hd : 0 < d) (hc : 0 < c) (hY : ∀ u, u ≤ c ∨ d - c ≤ u → Y u = 0)
+    (hYs : ContDiff ℝ n Y) : ContDiff ℝ n fun t ↦ Y (toIcoMod hd 0 t) := by
+  have hg := contDiff_comp_sub_round (g := fun v ↦ Y (d * v + d / 2))
+    (hYs.comp ((contDiff_const.mul contDiff_id).add contDiff_const))
+    (by linarith [div_pos hc hd]) fun v hv ↦ apply_mul_add_half_eq_zero hd hY hv
+  have ha : ContDiff ℝ n fun t : ℝ ↦ t / d - 1 / 2 := (contDiff_id.div_const d).sub contDiff_const
+  simp only [toIcoMod_zero_eq_mul_sub_round hd]
+  exact hg.comp ha
+
+/-- On `[0, d]`, the `d`-periodic extension of a map taking the same value at `0` and `d` is the
+map itself. -/
+theorem comp_toIcoMod_eq_of_mem_Icc (hd : 0 < d) {Y : ℝ → W} (hYd : Y d = Y 0) {t : ℝ}
+    (ht : t ∈ Icc 0 d) : Y (toIcoMod hd 0 t) = Y t := by
+  rcases eq_or_lt_of_le ht.2 with rfl | htd
+  · have h := toIcoMod_apply_right hd (0 : ℝ)
+    rw [zero_add] at h
+    rw [h, hYd]
+  · rw [(toIcoMod_eq_self hd).2 ⟨ht.1, by rwa [zero_add]⟩]
+
+end ToIcoMod
 
 end TauCeti

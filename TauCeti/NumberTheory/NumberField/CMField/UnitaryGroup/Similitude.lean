@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Congruence
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 
@@ -37,12 +38,15 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * A frame for `β` multiplied by `g ∈ GU` is a frame for a positive rational multiple of `β`.
 * Every element of `K(𝔑)` is a frame for `1`: if `c·g*g = ε·1` with `g` and `g⁻¹` integral, then
   `c⁻¹` and `c` are both integers, so `c = 1`.
+* `GU¹ ⊆ GU` is the subgroup of the frames for `1`, the `g` with `g*g = ε·1` for some
+  `ε ∈ Ô_ℚ^×`; it contains `K(𝔑)`.
 
 ## Main definitions
 
 * `TauCeti.unitarySimilitudes`: the subgroup `GU`.
 * `TauCeti.unitarySimilitudesPlus`: the submonoid `GU⁺`.
 * `TauCeti.similitudePrincipalLevel`: the subgroup `K(𝔑)`.
+* `TauCeti.unitarySimilitudesOne`: the subgroup `GU¹`.
 
 ## Main results
 
@@ -58,10 +62,14 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * `TauCeti.principalUnitaryLevel_eq_subgroupOf`: the unitary principal level is the trace of
   `K(𝔑)` on `U(1_n)(𝔸_f)`.
 * `TauCeti.IsFrameFor.exists_pos_isFrameFor_mul`: frames under `GU`.
+* `TauCeti.IsFrameFor.inv_mul_mul_mem_unitarySimilitudes_iff`: for a frame `x` for `β`, `x⁻¹ g x`
+  lies in `GU` exactly when `c·g* β g = ε·β` with `c > 0` rational and `ε ∈ Ô_ℚ^×`.
 * `TauCeti.smul_star_mul_self_inv_eq`: if `c·g*g = ε·1`, then `c⁻¹·(g⁻¹)*g⁻¹ = ε⁻¹·1`.
 * `TauCeti.inv_mem_range_of_smul_star_mul_self_eq`: for nonempty `n`, if `G` is integral and
   `c·G*G = ε·1`, then `c⁻¹` is an integer.
 * `TauCeti.isFrameFor_one_of_mem_similitudePrincipalLevel`: elements of `K(𝔑)` are frames for `1`.
+* `TauCeti.unitarySimilitudesOne_le_unitarySimilitudes`: `GU¹ ⊆ GU`;
+  `TauCeti.similitudePrincipalLevel_le_unitarySimilitudesOne`: `K(𝔑) ⊆ GU¹`.
 
 ## References
 
@@ -163,6 +171,27 @@ theorem IsFrameFor.exists_pos_isFrameFor_mul {β : Matrix n n E} {x g : GL n �
     ∃ c : ℚ, 0 < c ∧ IsFrameFor E ((c : E) • β) (x * g) :=
   let ⟨c, hc, _, h⟩ := hg
   ⟨c, hc, hx.mul_of_smul_star_mul_self_eq h⟩
+
+/-- **Conjugates of unitary similitudes by a frame**: if `x` is a frame for `β`, then `x⁻¹ g x`
+is a unitary similitude exactly when `c·g* β g = ε·β` for some rational `c > 0` and some
+`ε ∈ Ô_ℚ^×`. So `x·GU·x⁻¹` is the group of the similitudes of the form of `β` whose multiplier is
+a finite idele of `ℚ`. -/
+theorem IsFrameFor.inv_mul_mul_mem_unitarySimilitudes_iff {β : Matrix n n E}
+    {x g : GL n 𝔸ᶠ[E]} (hx : IsFrameFor E β x) :
+    x⁻¹ * g * x ∈ unitarySimilitudes E n ↔ ∃ c : ℚ, 0 < c ∧ ∃ ε : (integralAdeles ℤ ℚ)ˣ,
+      algebraMap E 𝔸ᶠ[E] c • (star (g : Matrix n n 𝔸ᶠ[E]) * β.map (algebraMap E 𝔸ᶠ[E]) * g) =
+        (zhatUnitsMap E ε : 𝔸ᶠ[E]) • β.map (algebraMap E 𝔸ᶠ[E]) := by
+  -- `c·y* y = ε·1` says that `y` is a frame for `c·1`
+  have hframe (c : ℚ) (y : GL n 𝔸ᶠ[E]) : IsFrameFor E ((c : E) • 1) y ↔
+      ∃ ε : (integralAdeles ℤ ℚ)ˣ, algebraMap E 𝔸ᶠ[E] c • (star (y : Matrix n n 𝔸ᶠ[E]) * y) =
+        (zhatUnitsMap E ε : 𝔸ᶠ[E]) • 1 := by
+    simp only [isFrameFor_iff, Matrix.map_smul' _ _ _ (map_mul _),
+      Matrix.map_one _ (map_zero _) (map_one _), Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
+  have hxy : x * (x⁻¹ * g * x) = g * x := by group
+  rw [mem_unitarySimilitudes_iff]
+  refine exists_congr fun c ↦ and_congr_right fun _ ↦ ?_
+  rw [← hframe, ← hx.mul_iff, hxy, hx.isFrameFor_mul_iff]
+  simp only [Matrix.map_smul' _ _ _ (map_mul _), Matrix.mul_smul, Matrix.smul_mul]
 
 variable (E n) in
 /-- The monoid `GU⁺ ⊆ GU` of unitary similitudes `g` with integral inverse `g⁻¹ ∈ M_n(Ô)`. -/
@@ -332,5 +361,38 @@ theorem isFrameFor_one_of_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} {
       (mul_inv_cancel₀ (inv_ne_zero hc.ne')) with h1 | h1 <;> linarith [inv_pos.2 hc, h1.1]
   refine ⟨ε, ?_⟩
   rwa [inv_eq_one.1 hc1, Rat.cast_one, map_one, one_smul] at h
+
+variable (E n) in
+/-- The subgroup `GU¹ ⊆ GL_n(𝔸_f)` of the `g` with `g* g = ε·1` for some `ε ∈ Ô_ℚ^×`: the frames
+for the identity matrix. -/
+def unitarySimilitudesOne : Subgroup (GL n 𝔸ᶠ[E]) where
+  carrier := {g | IsFrameFor E 1 g}
+  one_mem' := isFrameFor_one
+  mul_mem' {x g} hx hg := by
+    simpa using (IsFrameFor.mul_iff (c := 1) (g := g) hx).2 (by simpa using hg)
+  inv_mem' {g} hg := by
+    simpa using IsFrameFor.inv_mul hg isFrameFor_one
+
+theorem mem_unitarySimilitudesOne_iff {g : GL n 𝔸ᶠ[E]} :
+    g ∈ unitarySimilitudesOne E n ↔ IsFrameFor E 1 g :=
+  Iff.rfl
+
+/-- An element `g` of `GU¹` has `g* g = ε·1` with `ε ∈ Ô_ℚ^×`. -/
+theorem exists_star_mul_self_eq_of_mem_unitarySimilitudesOne {g : GL n 𝔸ᶠ[E]}
+    (hg : g ∈ unitarySimilitudesOne E n) :
+    ∃ ε : (integralAdeles ℤ ℚ)ˣ, star (g : Matrix n n 𝔸ᶠ[E]) * g = (zhatUnitsMap E ε : 𝔸ᶠ[E]) • 1 :=
+  let ⟨ε, hε⟩ := isFrameFor_iff.1 (mem_unitarySimilitudesOne_iff.1 hg)
+  ⟨ε, by simpa using hε⟩
+
+/-- **`GU¹ ⊆ GU`**: an element of `GU¹` is a unitary similitude with multiplier `1`. -/
+theorem unitarySimilitudesOne_le_unitarySimilitudes :
+    unitarySimilitudesOne E n ≤ unitarySimilitudes E n := fun _ hg ↦
+  let ⟨ε, hε⟩ := exists_star_mul_self_eq_of_mem_unitarySimilitudesOne hg
+  mem_unitarySimilitudes_iff.2 ⟨1, one_pos, ε, by simpa using hε⟩
+
+/-- **`K(𝔑) ⊆ GU¹`**: the principal level consists of frames for `1`. -/
+theorem similitudePrincipalLevel_le_unitarySimilitudesOne (𝔑 : Ideal (𝓞 E)) :
+    similitudePrincipalLevel E n 𝔑 ≤ unitarySimilitudesOne E n :=
+  fun _ hg ↦ isFrameFor_one_of_mem_similitudePrincipalLevel hg
 
 end TauCeti

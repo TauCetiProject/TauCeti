@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -46,6 +47,8 @@ integrates term by term against an `L¹` function.
 * `TauCeti.norm_fourier_sub_one_le`: `‖e_n h - 1‖ ≤ ‖2πin/T‖ ‖h‖` on the circle, where `‖h‖` is
   the distance from `h` to `0`.
 * `TauCeti.one_le_norm_fourier_sub_one`: `1 ≤ ‖e_n x - 1‖` for `T / (6 |n|) ≤ x ≤ T / (3 |n|)`.
+* `TauCeti.four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one`: `4 |x| ≤ |e^{2πix} - 1|` for
+  `|x| ≤ 1 / 2`.
 * `TauCeti.integral_fourier_mul_deriv_fourier_comp`: for a `C¹` lift `F` with
   `F (x + T) = F x + T`, `∫₀ᵀ e_{-n} (e_m ∘ F)' = (2πin/T) ∫₀ᵀ e_{-n} (e_m ∘ F)`.
 * `TauCeti.continuous_inv_one_sub_mul_fourier`,
@@ -82,6 +85,14 @@ theorem AddCircle.fourier_coe_two_pi (n : ℤ) (θ : ℝ) :
   field_simp
 
 namespace TauCeti
+
+/-- The opposite Fourier modes on the circle of length `2π` sum to twice a cosine. -/
+theorem fourier_add_fourier_neg_two_pi (n : ℤ) (θ : ℝ) :
+    AddCircle.fourier n (θ : AddCircle (2 * π)) + AddCircle.fourier (-n) (θ : AddCircle (2 * π)) =
+      2 * (Real.cos (n * θ) : ℂ) := by
+  rw [AddCircle.fourier_coe_two_pi, AddCircle.fourier_coe_two_pi, ofReal_cos, two_cos]
+  push_cast
+  ring_nf
 
 variable {T : ℝ}
 
@@ -256,6 +267,21 @@ theorem one_le_norm_fourier_sub_one (hT : 0 < T) {n : ℤ} (hn : n ≠ 0) {x : �
       exact neg_le_abs _
   linarith
 
+/-- **Jordan's inequality for the chord to `1`.** `4 |x| ≤ |e^{2πix} - 1|` for `|x| ≤ 1 / 2`: this
+is Jordan's chord bound `TauCeti.abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap` for the unit
+circle, between the angles `2πx` and `0`. -/
+theorem four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    4 * |x| ≤ ‖cexp (2 * π * I * x) - 1‖ := by
+  have hθ : |2 * π * x - 0| = 2 * π * |x| := by
+    rw [sub_zero, abs_mul, abs_of_pos two_pi_pos]
+  have hj := abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap 0 1 (θ := 2 * π * x) (θ' := 0)
+    (by rw [hθ]; nlinarith [pi_pos])
+  -- `hj` reads `|2πx - 0| * |1| ≤ π / 2 * dist (circleMap 0 1 (2πx)) (circleMap 0 1 0)`.
+  have hj' : 2 * π * |x| ≤ π / 2 * ‖cexp (2 * π * I * x) - 1‖ := by
+    simpa [hθ, circleMap_zero, dist_eq_norm, mul_right_comm _ I] using hj
+  rw [← mul_le_mul_iff_of_pos_left (half_pos pi_pos)]
+  linarith
+
 /-- **Integration by parts against a reparametrized monomial.** For a `C¹` lift `F` with
 `F (x + T) = F x + T`,
 `∫₀ᵀ e_{-n}(y) F'(y) (2πim/T) e_m(F y) dy = (2πin/T) ∫₀ᵀ e_{-n}(y) e_m(F y) dy`: the boundary
@@ -358,6 +384,21 @@ theorem mFourier_apply_sub (n : d → ℤ) (x y : UnitAddTorus d) :
   rw [sub_eq_add_neg, mFourier_apply_add]
   simp only [mFourier, ContinuousMap.coe_mk, Pi.neg_apply, AddCircle.fourier_apply, smul_neg,
       neg_smul]
+
+/-- A multivariate Fourier monomial on the integer line `t ↦ (m i • t)ᵢ` through the origin is
+the circle character of the pairing of the two integer vectors:
+`mFourier n (fun i ↦ m i • t) = fourier (∑ i, n i * m i) t`. -/
+theorem mFourier_apply_zsmul (n m : d → ℤ) (t : UnitAddCircle) :
+    mFourier n (fun i ↦ m i • t) = AddCircle.fourier (∑ i, n i * m i) t := by
+  classical
+  simp only [mFourier, ContinuousMap.coe_mk]
+  have he (a b : ℤ) : AddCircle.fourier a (b • t) = AddCircle.fourier (a * b) t := by
+    simp only [AddCircle.fourier_apply, mul_smul]
+  simp_rw [he]
+  induction Finset.univ (α := d) using Finset.induction_on with
+  | empty => simp
+  | @insert i s hi ih =>
+    rw [Finset.prod_insert hi, Finset.sum_insert hi, AddCircle.fourier_add, ih]
 
 /-- Multivariate Fourier monomials take values in the unit circle. -/
 @[simp]

@@ -47,8 +47,10 @@ The bubbles are planes. When `ω` is closed, each of them extends, by the remova
 at infinity, to a smooth map of the Riemann sphere, pseudoholomorphic for the frozen structure,
 whose class in `π₂(M)` has symplectic area between the quantum `κ(L₀, z)` and the mass `m z` lost at
 its bubbling point (`exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_capping_ne_zero`, in
-the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The Floer cylinders breaking off along the
-two ends and the long-neck end `L → ∞` are not treated here.
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). A whole bubble tree at every bubbling point,
+carrying the mass lost there, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Bubble.Tree`. The Floer
+cylinders breaking off along the two ends and the long-neck end `L → ∞` are not treated here.
 
 ## References
 
@@ -72,7 +74,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {Hb : Puncture → ℝ → M → ℝ} {e : M → F}
 
 /-- **Gromov–Floer compactness for the capping family in a closed manifold, with a bubble at every

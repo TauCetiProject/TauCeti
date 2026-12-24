@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.NumberTheory.NumberField.Minpoly
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -54,6 +55,8 @@ odd degree, in particular to the real quadratic fields.
   absolute value of the norm.
 * `NumberField.InfinitePlace.exists_torsion_mul_embedding_eq_abs`: a torsion sign makes a
   unit's real embedding equal its absolute value at a real place.
+* `IsOfFinOrder.pow_torsionOrder_eq_one`: every root of unity `ζ` of `K` satisfies
+  `ζ ^ torsionOrder K = 1`.
 * `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_isSemireal`: in a semireal field,
   every torsion unit is `1` or `-1`.
 * `TauCeti.NumberField.Units.torsion_eq_rootsOfUnity_two_of_isSemireal`: in a semireal field,
@@ -63,6 +66,12 @@ odd degree, in particular to the real quadratic fields.
   in a field with a real place, the torsion order is `2`.
 * `TauCeti.NumberField.Units.torsion_eq_one_or_neg_one_of_torsionOrder_eq_two`: with torsion
   order `2`, every torsion unit is `1` or `-1`.
+* `TauCeti.NumberField.norm_apply_pow_mult_eq_abs_norm`: over a field with one infinite place,
+  `|ι x|` raised to the multiplicity of that place is `|N(x)|`, for a complex embedding `ι`.
+* `TauCeti.NumberField.norm_apply_eq_one_of_isUnit`,
+  `TauCeti.NumberField.two_le_sq_norm_apply`: over a field with one infinite place, a complex
+  embedding sends units to the unit circle and nonzero non-units on or outside the circle of
+  radius `√2`.
 -/
 
 public section
@@ -116,6 +125,25 @@ theorem abs_norm_val_smul (u : (𝓞 K)ˣ) (x : Kˣ) :
   exact_mod_cast abs_norm_smul u (x : K)
 
 end Units
+
+namespace IsOfFinOrder
+
+variable {K : Type*} [Field K]
+
+/-- **The torsion order kills every root of unity of the field.** A root of unity of `K` is an
+algebraic integer, hence a torsion unit of `𝓞 K`, so its `torsionOrder K`-th power is `1`. So
+`torsionOrder K` kills all roots of unity of `K`, not only the torsion units of `𝓞 K`. -/
+theorem pow_torsionOrder_eq_one {x : K} (hx : IsOfFinOrder x) :
+    x ^ torsionOrder K = 1 := by
+  obtain ⟨y, rfl⟩ : ∃ y : 𝓞 K, (y : K) = x := ⟨⟨x, hx.isIntegral⟩, RingOfIntegers.map_mk _ _⟩
+  have hy : IsOfFinOrder y :=
+    (FaithfulSMul.algebraMap_injective (𝓞 K) K).isOfFinOrder_iff
+      (f := (algebraMap (𝓞 K) K : 𝓞 K →* K)) |>.mp hx
+  simpa using congrArg (fun u : (𝓞 K)ˣ ↦ ((u : 𝓞 K) : K)) <|
+    NumberField.Units.pow_torsionOrder_eq_one K
+      (ζ := hy.unit) ((CommGroup.mem_torsion _).mpr (Units.isOfFinOrder_val.mp hy))
+
+end IsOfFinOrder
 
 namespace TauCeti.NumberField.Units
 
@@ -238,3 +266,50 @@ theorem mem_torsion_of_mem_bot {v : (𝓞 K)ˣ} (hv : (v : K) ∈ (⊥ : Interme
   exact (mem_torsion K).mpr fun w => by rw [hval, h1]
 
 end TauCeti.NumberField.Units
+
+namespace TauCeti.NumberField
+
+variable {K : Type*} [Field K] [NumberField K] (ι : K →+* ℂ)
+
+/-- Over a field with one infinite place, `|ι x|` raised to the multiplicity of the place is the
+absolute value of the norm of `x`. -/
+theorem norm_apply_pow_mult_eq_abs_norm (hK : Fintype.card (InfinitePlace K) = 1)
+    (x : K) :
+    ‖ι x‖ ^ (InfinitePlace.mk ι).mult = |(Algebra.norm ℚ x : ℝ)| := by
+  have : Subsingleton (InfinitePlace K) := Fintype.card_le_one_iff_subsingleton.mp hK.le
+  have h := InfinitePlace.prod_eq_abs_norm x
+  rw [Fintype.prod_subsingleton _ (InfinitePlace.mk ι), InfinitePlace.apply] at h
+  rw [h, Rat.cast_abs]
+
+/-- Over a field with one infinite place, every complex embedding sends units of `𝓞 K` to the
+unit circle. -/
+theorem norm_apply_eq_one_of_isUnit (hK : Fintype.card (InfinitePlace K) = 1) {u : 𝓞 K}
+    (hu : IsUnit u) : ‖ι u‖ = 1 := by
+  have h := norm_apply_pow_mult_eq_abs_norm ι hK u
+  have hN : |(Algebra.norm ℚ (u : K) : ℝ)| = 1 := by
+    have := _root_.NumberField.isUnit_iff_norm.mp hu
+    rw [_root_.NumberField.RingOfIntegers.coe_norm] at this
+    exact_mod_cast this
+  rw [hN] at h
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) InfinitePlace.mult_pos.ne').mp h
+
+/-- Over a field with one infinite place, a nonzero non-unit `c` of `𝓞 K` has `|ι c|² ≥ 2`. -/
+theorem two_le_sq_norm_apply (hK : Fintype.card (InfinitePlace K) = 1) {c : 𝓞 K} (hc : c ≠ 0)
+    (hu : ¬IsUnit c) : 2 ≤ ‖ι c‖ ^ 2 := by
+  -- `|N c|` is an integer other than `0` and `±1`
+  have hN : (2 : ℝ) ≤ |(Algebra.norm ℚ (c : K) : ℝ)| := by
+    have h0 : Algebra.norm ℤ c ≠ 0 := Algebra.norm_ne_zero_iff.mpr hc
+    have h1 : |Algebra.norm ℤ c| ≠ 1 := fun h ↦ hu <| _root_.NumberField.isUnit_iff_norm.mpr <| by
+      rw [_root_.NumberField.RingOfIntegers.coe_norm, ← Algebra.coe_norm_int]
+      exact_mod_cast h
+    have h2 : 2 ≤ |Algebra.norm ℤ c| := by
+      have := abs_pos.mpr h0
+      omega
+    rw [← Algebra.coe_norm_int]
+    exact_mod_cast h2
+  rw [← norm_apply_pow_mult_eq_abs_norm ι hK c, InfinitePlace.mult] at hN
+  split_ifs at hN
+  · nlinarith
+  · exact hN
+
+end TauCeti.NumberField

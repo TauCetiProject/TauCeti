@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Kasteleyn
+public import TauCeti.LinearAlgebra.Matrix.Determinant.RestrictedLeibniz
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
@@ -51,11 +52,21 @@ the summand of `torusPartitionFunction` (`prod_edge_torusChoice_eq_prod`).
   directions.
 * `TauCeti.torusTilingEquivChoice`, `TauCeti.ncard_setOf_isTorusTiling`: torus tilings correspond
   to the choices `f` making `u ↦ torusColumn u (f u)` bijective, and so are counted by them.
+* `TauCeti.sum_torusChoice_eq_sum_choice`: a sum over torus tilings of a function of their
+  directions is the sum over these choices.
 * `TauCeti.IsTorusTiling.torusChoice_vadd`: translating a torus tiling by `v` shifts its directions
   by the class of `v`.
+* `TauCeti.IsTorusTiling.card_filter_torusChoice_eq_zero_eq_mul_heightChange_fst`,
+  `TauCeti.IsTorusTiling.card_filter_torusChoice_eq_one_eq_mul_heightChange_snd`: for a torus
+  tiling of height change `(h₁, h₂)`, `n₂ h₁` white faces of the fundamental domain carry a
+  lozenge of type 1 and `n₁ h₂` one of type 2.
+* `TauCeti.twistedKasteleyn_eq_of_sum`: the entries of `K_{ab}` as sums of edge contributions.
+* `TauCeti.prod_mul_restrictedLeibnizSum_twistedKasteleyn`: the terms of the torus tilings through
+  prescribed lozenges in the Leibniz expansion of `det K_{ab}`, for any weight.
 * `TauCeti.det_twistedKasteleyn_eq_sum`: **the Leibniz expansion**, `det K_{ab}` as a signed sum
   over torus tilings of their weights.
-* `TauCeti.torusTilingSign_eq_one_or_neg_one`: the signs are `±1`.
+* `TauCeti.torusTilingSign_eq_one_or_neg_one`, `TauCeti.IsTorusTiling.abs_torusTilingSign`: the
+  signs are `±1`.
 * `TauCeti.torusTilingSign_edgesOfDir_two`, `TauCeti.torusTilingSign_edgesOfDir_zero`,
   `TauCeti.torusTilingSign_edgesOfDir_one`: the all-type-3 tiling has sign `+1`, the type-1
   tiling (height change `(n₁, 0)`) sign `(−1)^{(n₂ + 1 + b) n₁}` and the type-2 tiling (height
@@ -63,6 +74,8 @@ the summand of `torusPartitionFunction` (`prod_edge_torusChoice_eq_prod`).
 * `TauCeti.prod_edge_torusChoice_eq_prod`, `TauCeti.det_twistedKasteleyn_eq_sum_of_periodic`: for
   `L`-periodic weights the weight of a torus tiling is the product over its edges with initial
   vertex in the fundamental domain, the summand of `torusPartitionFunction`.
+* `TauCeti.torusPartitionFunction_eq_sum_choice`: for `L`-periodic weights the torus partition
+  function is the sum over the choices `f` making `u ↦ torusColumn u (f u)` bijective.
 
 ## References
 
@@ -98,6 +111,15 @@ theorem torusColumn_def (u : Fin n₁ × Fin n₂) (k : Fin 3) :
 
 @[simp] theorem torusColumn_two (u : Fin n₁ × Fin n₂) : torusColumn u 2 = u := by
   simp [torusColumn_def, torusIndex_def, Prod.ext_iff]
+
+/-- An edge `e` joins the row of the class of its white face to the column of the class of its black
+face, along its direction. -/
+@[simp] theorem torusColumn_torusIndex_whiteFace (e : TriEdge) :
+    torusColumn (torusIndex n₁ n₂ e.whiteFace.v) e.k = torusIndex n₁ n₂ e.blackFace.v := by
+  rw [torusColumn_def, ← map_add]
+  congr 1
+  obtain ⟨v, k⟩ := e
+  fin_cases k <;> simp [Prod.ext_iff, sub_eq_add_neg]
 
 variable (n₁ n₂) in
 /-- The `L`-periodic set of edges given by a choice of direction `f u` at every white face `W(u)`
@@ -214,6 +236,63 @@ theorem IsTiling.edge_mem_iff_eq_torusChoice {M : Set TriEdge} (h : IsTiling Set
   rw [torusChoice_eq_of_unique hj hu]
   exact ⟨fun hk => hu k hk, fun hk => hk ▸ hj⟩
 
+omit [NeZero n₁] [NeZero n₂] in
+/-- A plane tiling picks direction `0` at `W(u)` iff it contains the edge of direction `e₁` from
+the representative of `u`. -/
+theorem IsTiling.torusChoice_eq_zero_iff {M : Set TriEdge} (h : IsTiling Set.univ M)
+    (u : Fin n₁ × Fin n₂) : torusChoice n₁ n₂ M u = 0 ↔ (⟨torusPoint u, 0⟩ : TriEdge) ∈ M := by
+  rw [eq_comm, ← h.edge_mem_iff_eq_torusChoice u]
+  simp
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- A plane tiling picks direction `1` at `W(u)` iff it contains the edge of direction `e₂` from
+the representative of `u` shifted by `e₁`. -/
+theorem IsTiling.torusChoice_eq_one_iff {M : Set TriEdge} (h : IsTiling Set.univ M)
+    (u : Fin n₁ × Fin n₂) :
+    torusChoice n₁ n₂ M u = 1 ↔ (⟨torusPoint u + (1, 0), 1⟩ : TriEdge) ∈ M := by
+  rw [eq_comm, ← h.edge_mem_iff_eq_torusChoice u]
+  simp
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- The points of the fundamental domain with a property `P` are counted over
+`[0, n₁) × [0, n₂)` in `ℕ²`. -/
+private theorem card_filter_torusPoint (P : ℤ × ℤ → Prop) [DecidablePred P] :
+    (Finset.univ.filter fun u : Fin n₁ × Fin n₂ => P (torusPoint u)).card =
+      ((Finset.range n₁ ×ˢ Finset.range n₂).filter
+        fun p : ℕ × ℕ => P ((p.1 : ℤ), (p.2 : ℤ))).card := by
+  refine Finset.card_bij (fun u _ => ((u.1 : ℕ), (u.2 : ℕ))) (fun u hu => ?_)
+    (fun u _ u' _ h => ?_) fun p hp => ?_
+  · simpa [torusPoint_def] using hu
+  · simp only [Prod.mk.injEq] at h
+    exact Prod.ext (Fin.ext h.1) (Fin.ext h.2)
+  · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
+    exact ⟨(⟨p.1, hp.1.1⟩, ⟨p.2, hp.1.2⟩), by simpa [torusPoint_def] using hp.2, rfl⟩
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- **Type-1 lozenges of a torus tiling**: `n₂ h₁` white faces of the fundamental domain pick
+direction `0`. -/
+theorem IsTorusTiling.card_filter_torusChoice_eq_zero_eq_mul_heightChange_fst {M : Set TriEdge}
+    (h : IsTorusTiling n₁ n₂ M) :
+    (Finset.univ.filter fun u => torusChoice n₁ n₂ M u = 0).card =
+      n₂ * (heightChange n₁ n₂ M).1 := by
+  classical
+  simp_rw [h.isTiling.torusChoice_eq_zero_iff]
+  rw [card_filter_torusPoint fun v => (⟨v, 0⟩ : TriEdge) ∈ M]
+  simpa only [zero_add] using h.card_filter_type_one 0 0
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- **Type-2 lozenges of a torus tiling**: `n₁ h₂` white faces of the fundamental domain pick
+direction `1`. -/
+theorem IsTorusTiling.card_filter_torusChoice_eq_one_eq_mul_heightChange_snd {M : Set TriEdge}
+    (h : IsTorusTiling n₁ n₂ M) :
+    (Finset.univ.filter fun u => torusChoice n₁ n₂ M u = 1).card =
+      n₁ * (heightChange n₁ n₂ M).2 := by
+  classical
+  simp_rw [h.isTiling.torusChoice_eq_one_iff]
+  rw [card_filter_torusPoint fun v => (⟨v + (1, 0), 1⟩ : TriEdge) ∈ M]
+  simpa only [zero_add, add_comm (1 : ℤ), Prod.mk_add_mk, add_zero] using
+    h.card_filter_type_two 1 0
+
 @[simp] theorem torusChoice_choiceEdges (f : Fin n₁ × Fin n₂ → Fin 3) :
     torusChoice n₁ n₂ (choiceEdges n₁ n₂ f) = f := by
   funext u
@@ -294,6 +373,23 @@ theorem ncard_setOf_isTorusTiling :
   rw [← Nat.card_coe_set_eq]
   exact Nat.card_congr (torusTilingEquivChoice n₁ n₂)
 
+/-- **Reindexing sums over torus tilings by direction choices.** The sum over the torus tilings `M`
+of `g (torusChoice M)` is the sum of `g f` over the choices `f` for which
+`u ↦ torusColumn u (f u)` is bijective. -/
+theorem sum_torusChoice_eq_sum_choice {A : Type*} [AddCommMonoid A]
+    [DecidablePred fun f : Fin n₁ × Fin n₂ → Fin 3 =>
+      Function.Bijective fun u => torusColumn u (f u)]
+    (g : (Fin n₁ × Fin n₂ → Fin 3) → A) :
+    ∑ M ∈ (finite_setOf_isTorusTiling (NeZero.pos n₁) (NeZero.pos n₂)).toFinset,
+        g (torusChoice n₁ n₂ M) =
+      ∑ f : Fin n₁ × Fin n₂ → Fin 3 with Function.Bijective fun u => torusColumn u (f u), g f := by
+  let _ : Fintype {M : Set TriEdge // IsTorusTiling n₁ n₂ M} :=
+    .ofEquiv _ (torusTilingEquivChoice n₁ n₂).symm
+  rw [Finset.sum_subtype _ (p := IsTorusTiling n₁ n₂) (fun M => Set.Finite.mem_toFinset _)]
+  refine (Fintype.sum_equiv (torusTilingEquivChoice n₁ n₂) _ (fun f => g f) fun M => ?_).trans
+    (Finset.sum_subtype _ (fun f => Finset.mem_filter_univ f) g).symm
+  rw [coe_torusTilingEquivChoice_apply]
+
 /-! ### The Leibniz expansion -/
 
 /-- The twist sign of the contribution of direction `k` at `W(u)` to `K_{ab}`: `(−1)^b` for the
@@ -330,6 +426,14 @@ theorem twistedKasteleyn_apply_eq_sum (w : TriEdge → ℝ) (a b : Fin 2) (u c :
   simp only [Fin.isValue, Fin.reduceEq, ite_true, ite_false, one_mul]
   ring
 
+/-- `K_{ab}` as the matrix of the sums of the edge contributions `torusTwist a b u k * w(e)`, the
+form to which `Matrix.det_of_sum_ite_eq_sum` applies. -/
+theorem twistedKasteleyn_eq_of_sum (w : TriEdge → ℝ) (a b : Fin 2) :
+    twistedKasteleyn n₁ n₂ w a b = Matrix.of fun u c => ∑ k : Fin 3,
+      if c = torusColumn u k then
+        torusTwist a b u k * w ((⟨torusPoint u, true⟩ : TriFace).edge k) else 0 :=
+  Matrix.ext fun u c => twistedKasteleyn_apply_eq_sum w a b u c
+
 variable (n₁ n₂) in
 /-- The sign of the term of `M` in `det K_{ab}`: the sign of the permutation
 `u ↦ torusColumn u (torusChoice M u)` times the twist signs of the edges of `M` at the white faces
@@ -360,6 +464,10 @@ theorem torusTilingSign_eq_one_or_neg_one (a b : Fin 2) {M : Set TriEdge}
     rcases Finset.prod_eq_one_or_neg_one Finset.univ
       fun u _ => torusTwist_eq_one_or_neg_one a b u (torusChoice n₁ n₂ M u) with hq | hq <;>
     simp [hs, hq]
+
+@[simp] theorem IsTorusTiling.abs_torusTilingSign {M : Set TriEdge} (h : IsTorusTiling n₁ n₂ M)
+    (a b : Fin 2) : |torusTilingSign n₁ n₂ a b M| = 1 := by
+  rcases torusTilingSign_eq_one_or_neg_one a b h with hs | hs <;> simp [hs]
 
 omit [NeZero n₁] [NeZero n₂] in
 /-- The tiling `M_{k+1}` by lozenges of a single type picks direction `k` at every white face. -/
@@ -432,37 +540,34 @@ theorem torusTilingSign_edgesOfDir_one (a b : Fin 2) :
   push_cast
   exact neg_one_pow_pow_mul_neg_one_pow_pow m a n₂
 
-/-- The Leibniz formula with the entries expanded into edge contributions: `det K_{ab}` is the sum,
-over the choices `f` of a direction at every white face for which `u ↦ torusColumn u (f u)` is a
-permutation, of its sign times the product of the signed weights. -/
-private theorem det_twistedKasteleyn_eq_sum_choice (w : TriEdge → ℝ) (a b : Fin 2) :
-    (twistedKasteleyn n₁ n₂ w a b).det = ∑ f : Fin n₁ × Fin n₂ → Fin 3,
-      if h : Function.Bijective (fun u => torusColumn u (f u)) then
-        ((Equiv.Perm.sign (Equiv.ofBijective _ h) : ℤ) : ℝ) *
-          ∏ u, torusTwist a b u (f u) * w ((⟨torusPoint u, true⟩ : TriFace).edge (f u))
-      else 0 := by
+/-- **The tilings through prescribed lozenges in the Leibniz expansion of `det K_{ab}`.** Prescribe
+pairwise distinct directions `k i` at the white faces of classes `u i`. The terms of the torus
+tilings `M` picking these directions add up to the product of the signed weights of the prescribed
+lozenges times the restricted Leibniz sum of `K_{ab}` at the rows `u i` and the columns
+`torusColumn (u i) (k i)`. The weight need not be periodic; the edges at the white faces of the
+fundamental domain are used. -/
+theorem prod_mul_restrictedLeibnizSum_twistedKasteleyn {ι : Type*} [Fintype ι]
+    (w : TriEdge → ℝ) (a b : Fin 2) (u : ι → Fin n₁ × Fin n₂) (k : ι → Fin 3)
+    (huk : Function.Injective fun i => (u i, k i)) :
+    (∏ i, torusTwist a b (u i) (k i) *
+        w ((⟨torusPoint (u i), true⟩ : TriFace).edge (k i))) *
+        (twistedKasteleyn n₁ n₂ w a b).restrictedLeibnizSum u
+          (fun i => torusColumn (u i) (k i)) =
+      ∑ M ∈ (finite_setOf_isTorusTiling (NeZero.pos n₁) (NeZero.pos n₂)).toFinset with
+          ∀ i, torusChoice n₁ n₂ M (u i) = k i,
+        torusTilingSign n₁ n₂ a b M *
+          ∏ x, w ((⟨torusPoint x, true⟩ : TriFace).edge (torusChoice n₁ n₂ M x)) := by
   classical
-  rw [← Matrix.det_transpose, Matrix.det_apply']
-  simp only [Matrix.transpose_apply, twistedKasteleyn_apply_eq_sum, Finset.prod_univ_sum,
-    Fintype.piFinset_univ, Fintype.prod_ite_zero, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun f _ => ?_
-  split_ifs with h
-  · rw [Finset.sum_eq_single (Equiv.ofBijective _ h)]
-    · simp
-    · intro σ _ hσ
-      rw [ite_eq_right]
-      · simp
-      · intro hall
-        exact hσ (Equiv.ext hall)
-    · simp
-  · refine Finset.sum_eq_zero fun σ _ => ?_
-    rw [ite_eq_right, mul_zero]
-    intro hall
-    exact h (by
-      have : (fun u => torusColumn u (f u)) = σ := funext fun u => (hall u).symm
-      rw [this]
-      exact σ.bijective)
+  rw [twistedKasteleyn_eq_of_sum, Matrix.prod_mul_restrictedLeibnizSum_of_sum_ite torusColumn
+    (fun u k => torusTwist a b u k * w ((⟨torusPoint u, true⟩ : TriFace).edge k)) u k huk,
+    Finset.sum_filter, ← Finset.sum_filter_of_ne (p := fun f =>
+      Function.Bijective (fun u => torusColumn u (f u))) (fun f _ hf => by
+        by_contra h
+        exact hf (by rw [dite_eq_right h, ite_self])), ← sum_torusChoice_eq_sum_choice,
+    Finset.sum_filter]
+  refine Finset.sum_congr rfl fun M hM => ?_
+  have hb := ((Set.Finite.mem_toFinset _).1 hM).bijective_torusColumn_torusChoice
+  rw [dite_eq_left hb, torusTilingSign_of_bijective a b hb, mul_assoc, Finset.prod_mul_distrib]
 
 /-- **The Leibniz expansion of the twisted Kasteleyn determinant.** Expanding every entry of
 `K_{ab}` into its edge contributions, `det K_{ab}` is the sum, over the torus tilings `M`, of the
@@ -473,23 +578,23 @@ theorem det_twistedKasteleyn_eq_sum (w : TriEdge → ℝ) (a b : Fin 2) :
       ∑ M ∈ (finite_setOf_isTorusTiling (NeZero.pos n₁) (NeZero.pos n₂)).toFinset,
         torusTilingSign n₁ n₂ a b M *
           ∏ u, w ((⟨torusPoint u, true⟩ : TriFace).edge (torusChoice n₁ n₂ M u)) := by
-  classical
-  rw [det_twistedKasteleyn_eq_sum_choice, ← Finset.sum_filter_of_ne (p := fun f =>
-    Function.Bijective (fun u => torusColumn u (f u))) (fun f _ hf => by
-      by_contra h
-      exact hf (dite_eq_right h))]
-  refine Finset.sum_nbij' (choiceEdges n₁ n₂) (torusChoice n₁ n₂) (fun f hf => ?_)
-    (fun M hM => ?_) (fun f _ => torusChoice_choiceEdges f) (fun M hM => ?_) (fun f hf => ?_)
-  · simpa [isTorusTiling_choiceEdges_iff] using hf
-  · exact Finset.mem_filter.2 ⟨Finset.mem_univ _,
-      IsTorusTiling.bijective_torusColumn_torusChoice ((Set.Finite.mem_toFinset _).1 hM)⟩
-  · exact ((Set.Finite.mem_toFinset _).1 hM).choiceEdges_torusChoice
-  · have hb := (Finset.mem_filter.1 hf).2
-    rw [dite_eq_left hb, torusTilingSign_of_bijective a b (by simpa using hb)]
-    simp only [torusChoice_choiceEdges]
-    rw [mul_assoc, Finset.prod_mul_distrib]
+  simpa using prod_mul_restrictedLeibnizSum_twistedKasteleyn w a b (Empty.elim : Empty → _)
+    Empty.elim (Function.injective_of_subsingleton _)
 
 /-! ### Periodic weights -/
+
+/-- **Periodic weights and classes of edges.** An `L`-periodic weight takes the same value at an
+edge `e` and at the edge of the same direction of the white face of the fundamental domain in the
+class of the white face of `e`. -/
+theorem apply_edge_torusPoint_torusIndex_whiteFace {α : Type*} {w : TriEdge → α}
+    (hw : ∀ (m₁ m₂ : ℤ) (e : TriEdge), w ((m₁ * n₁, m₂ * n₂) +ᵥ e) = w e) (e : TriEdge) :
+    w ((⟨torusPoint (torusIndex n₁ n₂ e.whiteFace.v), true⟩ : TriFace).edge e.k) = w e := by
+  obtain ⟨m₁, m₂, hm⟩ := torusIndex_eq_torusIndex_iff.1
+    (torusIndex_torusPoint (torusIndex n₁ n₂ e.whiteFace.v))
+  have hface : (⟨torusPoint (torusIndex n₁ n₂ e.whiteFace.v), true⟩ : TriFace) =
+      (m₁ * n₁, m₂ * n₂) +ᵥ e.whiteFace :=
+    TriFace.ext hm (e.whiteFace_isWhite).symm
+  rw [hface, TriFace.edge_vadd, hw, TriFace.mem_edges_iff_edge_eq.1 e.mem_whiteFace_edges]
 
 /-- The representative in the fundamental domain of an edge: same direction, initial vertex
 reduced modulo `L`. -/
@@ -552,5 +657,21 @@ theorem det_twistedKasteleyn_eq_sum_of_periodic {w : TriEdge → ℝ}
   rw [det_twistedKasteleyn_eq_sum]
   refine Finset.sum_congr rfl fun M hM => ?_
   rw [prod_edge_torusChoice_eq_prod ((Set.Finite.mem_toFinset _).1 hM) hw]
+
+/-- **The partition function as a sum over direction choices.** For an `L`-periodic weight, the
+torus partition function is the sum, over the choices `f` of a direction at every white face of the
+fundamental domain for which `u ↦ torusColumn u (f u)` is bijective, of the product of the weights
+of the chosen edges. -/
+theorem torusPartitionFunction_eq_sum_choice {w : TriEdge → ℝ}
+    (hw : ∀ (m₁ m₂ : ℤ) (e : TriEdge), w ((m₁ * n₁, m₂ * n₂) +ᵥ e) = w e)
+    [DecidablePred fun f : Fin n₁ × Fin n₂ → Fin 3 =>
+      Function.Bijective fun u => torusColumn u (f u)] :
+    torusPartitionFunction n₁ n₂ w =
+      ∑ f : Fin n₁ × Fin n₂ → Fin 3 with Function.Bijective fun u => torusColumn u (f u),
+        ∏ u, w ((⟨torusPoint u, true⟩ : TriFace).edge (f u)) := by
+  rw [torusPartitionFunction_eq_sum (NeZero.pos n₁) (NeZero.pos n₂),
+    ← sum_torusChoice_eq_sum_choice]
+  exact Finset.sum_congr rfl fun M hM =>
+    (prod_edge_torusChoice_eq_prod ((Set.Finite.mem_toFinset _).1 hM) hw).symm
 
 end TauCeti

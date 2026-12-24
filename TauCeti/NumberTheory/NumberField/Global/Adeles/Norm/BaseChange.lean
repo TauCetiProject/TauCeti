@@ -40,6 +40,7 @@ commutes with complex conjugation.
   `𝔸_L` over `𝔸_K`.
 * `TauCeti.GlobalNumberFields.adeleNorm_adeleEquiv`: `N_{L/K}(f a) = e (N_{L/K} a)` for ring
   automorphisms `e` of `K` and `f` of `L` compatible with `K → L`.
+* `TauCeti.GlobalNumberFields.finiteAdeleNorm_finiteAdeleEquiv`: the same for the finite adeles.
 
 ## Attribution
 
@@ -140,5 +141,16 @@ theorem adeleNorm_adeleEquiv {e : K ≃+* K} {f : L ≃+* L}
   ext b
   simp only [RingHom.comp_apply, algebraMap_adeleExtensionAlgebra, RingHom.coe_coe,
     adeleEquiv_adeleExtension K L hef]
+
+/-- **The finite adele norm commutes with compatible automorphisms.** If ring automorphisms `e` of
+`K` and `f` of `L` are compatible with `K → L`, then `N_{L/K}(f a) = e (N_{L/K} a)` for every
+finite adele `a` of `L`. -/
+theorem finiteAdeleNorm_finiteAdeleEquiv {e : K ≃+* K} {f : L ≃+* L}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K L (e x)) (a : FiniteAdeleRing (𝓞 L) L) :
+    finiteAdeleNorm K L (finiteAdeleEquiv L L f a) =
+      finiteAdeleEquiv K K e (finiteAdeleNorm K L a) := by
+  -- This is the finite part of `adeleNorm_adeleEquiv` at the adele `(0, a)`.
+  have h := congrArg Prod.snd (adeleNorm_adeleEquiv hef ((0, a) : AdeleRing (𝓞 L) L))
+  rwa [adeleNorm_snd, adeleEquiv_snd, adeleEquiv_snd, adeleNorm_snd] at h
 
 end TauCeti.GlobalNumberFields
