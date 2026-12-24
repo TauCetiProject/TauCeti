@@ -22,6 +22,8 @@ Positive power substitution expands every exponent of this series by the same fa
 
 ## Main results
 
+* `TauCeti.eulerFunction_zero`, `TauCeti.eulerFunction_one`: the Euler function is one at zero, and
+  zero at one, where its defining series diverges.
 * `TauCeti.eulerFunction_ne_zero`: the Euler function has no zero on the open unit ball.
 * `TauCeti.differentiableOn_eulerFunction`: the Euler function is differentiable there.
 * `TauCeti.analyticAt_eulerFunction_comp_pow`: every natural power substitution is analytic
@@ -44,6 +46,17 @@ theorem eulerFunction_zero {R : Type*} [NormedCommRing R] : eulerFunction (0 : R
   · simp [coeff_zero_eq_constantCoeff_apply]
   · intro n hn
     simp [zero_pow hn]
+
+/-- The Euler function takes the value zero at one, where its defining series diverges. -/
+@[simp]
+theorem eulerFunction_one {R : Type*} [NormedCommRing R] : eulerFunction (1 : R) = 0 := by
+  nontriviality R
+  rw [eulerFunction_eq_tsum_pentagonal]
+  refine tsum_eq_zero_of_not_summable fun h ↦ ?_
+  have hnorm (k : ℤ) : ‖((k.negOnePow : ℤ) : R) * 1 ^ pentagonal k‖ = ‖(1 : R)‖ := by
+    obtain hk | hk := Int.units_eq_one_or k.negOnePow <;> simp [hk]
+  have h₀ := h.tendsto_cofinite_zero.norm
+  simp only [hnorm, norm_zero, tendsto_const_nhds_iff, norm_eq_zero, one_ne_zero] at h₀
 
 /-- The Euler function has no zero on the open unit ball of a complete normed field: no factor of
 the convergent product `∏_{n ≥ 0} (1 - x^{n+1})` vanishes. -/
