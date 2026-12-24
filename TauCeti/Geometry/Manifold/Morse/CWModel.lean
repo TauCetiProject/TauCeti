@@ -12,7 +12,6 @@ public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.CellMap
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
-import TauCeti.GroupTheory.Finiteness
 import TauCeti.Topology.Homotopy.Extension.Pushout
 
 /-!
@@ -104,8 +103,7 @@ attaching map is the one of Milnor's handle theorem up to homotopy.
   smooth manifolds have finite CW type.
 * `TauCeti.finite_singularHomology_int_of_isManifold`,
   `TauCeti.addGroup_fg_singularHomology_of_isManifold`: the integral homology of a compact
-  boundaryless manifold is finitely generated, and hence countable
-  (`TauCeti.countable_singularHomology_of_isManifold`).
+  boundaryless manifold is finitely generated.
 
 ## References
 
@@ -607,18 +605,5 @@ theorem addGroup_fg_singularHomology_of_isManifold {X : Type} [TopologicalSpace 
   -- The `ℤ`-module structure of a `ModuleCat ℤ` object is not syntactically the canonical one of
   -- an additive group, so `convert` identifies the two, `ℤ`-module structures being unique.
   exact Module.Finite.iff_addGroup_fg.1 (by convert this; exact Subsingleton.elim _ _)
-
-omit [FiniteDimensional ℝ E] in
-variable (I) in
-include I in
-/-- **The integral homology of a compact manifold is countable.** For a compact boundaryless
-smooth manifold `X` in `Type`, the integral homology `Hⱼ(X; ℤ)` is countable in every degree, being
-a finitely generated group. -/
-theorem countable_singularHomology_of_isManifold {X : Type} [TopologicalSpace X]
-    [ChartedSpace H X] [IsManifold I ∞ X] [T2Space X] [CompactSpace X] (j : ℕ) :
-    Countable (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) j).obj
-      (ModuleCat.of ℤ ℤ)).obj (TopCat.of X)) := by
-  have := addGroup_fg_singularHomology_of_isManifold I (X := X) j
-  exact IsAddFG.countable _
 
 end TauCeti

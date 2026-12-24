@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.ExceptionalImage
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Finiteness
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.SelfIntersection
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
+import Mathlib.LinearAlgebra.Countable
 import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount.Rigid
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction
@@ -187,14 +188,8 @@ variable (J hE) in
 /-- **A closed almost complex four-manifold has only countably many embedded curves of negative
 square**, since they are determined by their classes and `H₂(X; ℤ)` is finitely generated. -/
 theorem countable_negativeCurveImages : (negativeCurveImages J hE).Countable := by
-  -- `H₂(X; ℤ)` with coefficients `ULift ℤ` is isomorphic to the one with coefficients `ℤ`. The
-  -- ends of `uliftIntHomologyIso` are these values of `singularHomologyFunctor` only up to
-  -- unfolding, so the type of the equivalence is ascribed.
-  let e : secondHomology X ≃ₗ[ℤ] ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ)
-      2).obj (ModuleCat.of ℤ ℤ)).obj (TopCat.of X) :=
-    (uliftIntHomologyIso (TopCat.of X) 2).toLinearEquiv
-  have := countable_singularHomology_of_isManifold I (X := X) 2
-  have : Countable (secondHomology X) := e.injective.countable
+  have := finite_singularHomology_int_of_isManifold X I 2
+  have : Countable (secondHomology X) := .of_moduleFinite (R := ℤ)
   exact countable_of_injective_of_countable_image
     (injOn_embeddedCurveClass_negativeCurveImages J hE) (to_countable _)
 

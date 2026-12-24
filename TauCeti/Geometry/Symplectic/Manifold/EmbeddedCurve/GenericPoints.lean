@@ -199,8 +199,8 @@ theorem eventually_residual_injective_and_forall_isGoodCycle (G' : Type) [Normed
   filter_upwards [eventually_residual_injective_and_forall_notMem_exceptionalImages J hE]
     with x ⟨hx, hxS⟩
   refine ⟨hx, fun pts s A l hpts hind hexc hA hl hdim ↦
-    HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem _ hE rfl hxS
-      hpts (fun S hS ↦ ?_) hind hexc hA hl hdim⟩
+    HomologicalOrientation.isGoodCycle_of_mem_pointConfigurations_of_forall_notMem _ hE rfl
+      (fun S _ hS ↦ hxS S hS) hpts (fun S _ hS ↦ ?_) hind hexc hA hl hdim⟩
   rw [hκ, singularKronecker_firstChernClass_eq_one_of_mem_exceptionalImages G' hS]
 
 end TauCeti
