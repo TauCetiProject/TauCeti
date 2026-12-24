@@ -97,32 +97,28 @@ theorem leftInvariantDerivation_rTensor (d : Derivation R H (Bialgebra.CounitAlg
         (D.toLinearMap.rTensor H x) =
       D.toLinearMap.rTensor H (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d) x) -
         Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv (D.tangentDeriv d)) x := by
-  -- `D ⊗ 1` satisfies the Leibniz rule for scalars in `B`.
+  -- `D ⊗ 1` satisfies the Leibniz rule for scalars in `B`. Mathlib states it for a Lie algebra, and
+  -- `H` is one for the commutator bracket.
+  let := LieRing.ofAssociativeRing (A := H)
+  let := LieAlgebra.ofAssociativeAlgebra (R := R) (A := H)
   have hsmul (b : B) (y : B ⊗[R] H) :
-      D.toLinearMap.rTensor H (b • y) = D b • y + b • D.toLinearMap.rTensor H y := by
-    induction y using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [smul_add, map_add, hy, hz]; abel
-    | tmul c h => simp [TensorProduct.smul_tmul', D.leibniz, add_tmul, mul_comm, add_comm]
+      D.toLinearMap.rTensor H (b • y) = b • D.toLinearMap.rTensor H y + D b • y := by
+    simpa only [Lie.Derivation.ofDerivation_apply] using Lie.Derivation.ofDerivation_leibniz D b y
   -- Differentiating the coefficients of `∑ d(h₍₂₎) ⊗ h₍₁₎` differentiates `d`.
   have hone (h : H) : D.toLinearMap.rTensor H
       (Bialgebra.leftInvariantDerivation (tangentBaseChangeLieEquiv d) (1 ⊗ₜ[R] h)) =
         Bialgebra.leftInvariantDerivation
           (tangentBaseChangeLieEquiv (D.tangentDeriv d)) (1 ⊗ₜ[R] h) := by
     rw [Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul,
-      Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul, one_smul, one_smul]
-    induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul y z =>
-      -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
-      simp only [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, LinearMap.rTensor_tmul,
-        LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
-        algEquivSelf_tangentDeriv_apply]
+      Bialgebra.leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul, one_smul, one_smul,
+      LinearMap.rTensor_comm, ← LinearMap.lTensor_comp_apply,
+      toConv_injective (D.toConv_algEquivSelf_comp_tangentDeriv d)]
   induction x using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, hx, hy]; abel
   | tmul b h =>
-    have hb (c : B) : c ⊗ₜ[R] h = c • (1 : B) ⊗ₜ[R] h := by simp [TensorProduct.smul_tmul']
-    rw [LinearMap.rTensor_tmul, Derivation.coeFn_coe, hb b, hb (D b), map_smul, map_smul, map_smul,
-      hsmul, hone, add_sub_cancel_right]
+    have hb : b ⊗ₜ[R] h = b • (1 : B) ⊗ₜ[R] h := by simp [TensorProduct.smul_tmul']
+    rw [hb, hsmul, LinearMap.rTensor_tmul, coeFn_coe, D.map_one_eq_zero, zero_tmul, smul_zero,
+      zero_add, map_smul, map_smul, map_smul, hsmul, hone, add_sub_cancel_left]
 
 end Commutator
 

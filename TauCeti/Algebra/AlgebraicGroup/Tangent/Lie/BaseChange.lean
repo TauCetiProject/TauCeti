@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.Derivation.BaseChange
 import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
 
 /-!
@@ -416,14 +417,15 @@ theorem _root_.AlgHom.map_leftInvariantDerivation_tangentBaseChangeLieEquiv {A B
     rw [Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq,
       leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul,
       leftInvariantDerivation_tangentBaseChangeLieEquiv_tmul]
-    induction Coalgebra.comul (R := R) h using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, smul_add, hx, hy]
-    | tmul x y =>
-      -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
-      simp only [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, LinearMap.comp_apply,
-        Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply, TensorProduct.smul_tmul', smul_eq_mul,
-        Algebra.TensorProduct.map_tmul, AlgHom.coe_id, id_eq, map_mul]
-      rw [Derivation.mapValue_apply, CounitAlgebra.algEquivSelf_map]
+    have hd : (CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ
+        (Derivation.mapValue φ d).toLinearMap =
+          φ.toLinearMap ∘ₗ (CounitAlgebra.algEquivSelf R H A).toLinearMap ∘ₗ d.toLinearMap := by
+      rw [← Derivation.mapValueLinear_toLinearMap]
+      exact LinearMap.ext (Derivation.algEquivSelf_mapValueLinear_apply φ.toLinearMap d)
+    rw [← AlgHom.coe_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+      TensorProduct.AlgebraTensorModule.map_eq, AlgHom.tensorProduct_map_smul,
+      AlgHom.toLinearMap_id, ← LinearMap.rTensor_def, LinearMap.rTensor_comm,
+      ← LinearMap.lTensor_comp_apply, hd]
 
 /-- The iterated left-invariant derivations of the extensions of coefficient-valued tangent
 vectors are natural in the value algebra. -/

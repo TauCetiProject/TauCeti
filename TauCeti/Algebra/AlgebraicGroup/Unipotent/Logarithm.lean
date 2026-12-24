@@ -522,12 +522,12 @@ theorem coe_expLieSubalgebraEquiv_symm
       J.quotientLieHom ((expValuePointEquiv hJ B).symm
         (CommHopfAlgCat.liftQuotientPoint (.of k H) J (.of k B) g
           ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).1 g.property))) := by
-  rw [← HopfIdeal.quotientLieEquiv_apply_coe]
-  refine congrArg Subtype.val ((Equiv.symm_apply_eq _).2 (Subtype.ext ?_))
-  rw [coe_expLieSubalgebraEquiv, LieEquiv.symm_apply_apply, Equiv.apply_symm_apply,
-    ← CommHopfAlgCat.hom_mkQuotient (.of k H) J,
-    ← CommHopfAlgCat.coe_quotientPointsHom (.of k H) J (.of k B),
-    CommHopfAlgCat.quotientPointsHom_liftQuotientPoint]
+  rw [← HopfIdeal.quotientLieEquiv_apply_coe, ← CommHopfAlgCat.quotientPointsSubgroupIso_inv_apply]
+  simp only [expLieSubalgebraEquiv, Equiv.symm_trans_apply, MulEquiv.toEquiv_eq_coe,
+    MulEquiv.coe_toEquiv_symm, LinearEquiv.coe_symm_toEquiv,
+    CategoryTheory.Iso.groupIsoToMulEquiv, MonoidHom.toMulEquiv_symm_apply]
+  refine congrArg Subtype.val ((LinearEquiv.symm_apply_eq _).2 ?_)
+  rw [LieEquiv.coe_toLinearEquiv, LieEquiv.symm_apply_apply]
 
 /-- The exponential of the zero tangent vector is the identity point. -/
 @[simp]
