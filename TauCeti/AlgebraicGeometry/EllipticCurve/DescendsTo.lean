@@ -25,7 +25,7 @@ displayed coefficients of `W` lie in `F`.
 For `F = ℚ` and `K` an imaginary quadratic field this is the descent condition on quadratic twists
 in the work of Burungale and Tian on twists with nonvanishing central `L`-value: the twists of a
 fixed curve over `K` that descend to `ℚ` are sparse in the height ordering. The coset bound on
-such twists is in `TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Descent`.
+such twists is in `TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Descent.Basic`.
 
 ## Main definitions
 

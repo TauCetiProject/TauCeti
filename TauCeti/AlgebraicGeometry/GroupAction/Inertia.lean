@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.Affine
 public import TauCeti.AlgebraicGeometry.ResidueField
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
+import TauCeti.AlgebraicGeometry.GroupAction.GlobalSections
 
 /-!
 # Decomposition and inertia groups of a group acting on a scheme
@@ -29,6 +32,17 @@ The decomposition group acts on `κ(y)` through `residueAction σ y`, whose kern
 group (`ker_residueAction`); if `G` acts by automorphisms over a scheme `X`, this action fixes
 the residue field of the image of `y` in `X`. Moving the point by `g` conjugates both groups by
 `g` (`decomposition_apply_eq_map_conj`, `inertia_apply_eq_map_conj`).
+
+On values of global functions, `residueAction σ y` agrees with the action `g • a = (σ g⁻¹)^*(a)`
+of `G` on `Γ(Y, ⊤)` (`AlgebraicGeometry.Scheme.globalSectionsMulSemiringAction`), evaluated at `y`
+(`residueAction_Γevaluation`). Using the `G`-equivariance of `Y ⟶ Spec Γ(Y, ⊤)`
+(`AlgebraicGeometry.Scheme.toSpecΓ_equivariant` in
+`TauCeti.AlgebraicGeometry.GroupAction.GlobalSections`), comparing with the prime ideal
+`P = (Y.toSpecΓ y).asIdeal` of global functions vanishing at `y`, `D_y` lies in the stabilizer of
+`P` and `I_y` lies in `Ideal.inertia G P` (`decomposition_le_stabilizer`,
+`inertia_le_ideal_inertia`); when `Y.toSpecΓ` is a monomorphism (in particular when `Y` is
+quasi-affine), both inclusions are equalities (`decomposition_eq_stabilizer`,
+`inertia_eq_ideal_inertia`).
 
 Let `π : Y ⟶ X` be a `G`-invariant morphism and `x = π y`. Then `D_y` acts on `κ(y)` by
 automorphisms over `κ(x)` (`residueAlgAction σ π hπ y`). Suppose moreover that any two points of
@@ -70,6 +84,11 @@ Galois extensions of rings available for affine Galois covers.
   `σ g` and the identity, are the points whose inertia group contains `g`.
 * `ker_residueAction`, `ker_residueAlgAction`: the inertia group is the kernel of the action on
   the residue field.
+* `residueAction_Γevaluation`: evaluation of global functions at `y` is equivariant for the
+  decomposition group.
+* `decomposition_eq_stabilizer`, `inertia_eq_ideal_inertia`: when `Y.toSpecΓ` is a monomorphism
+  (in particular on a quasi-affine scheme), the decomposition and inertia groups of `y` are the
+  stabilizer and the inertia group of the prime ideal of global functions vanishing at `y`.
 * `residueAlgAction_surjective`: if points of `Y` with values in a field and the same image in `X`
   differ by an element of `G`, the decomposition group surjects onto the automorphisms of `κ(y)`
   over `κ(π y)`.
@@ -79,6 +98,7 @@ Galois extensions of rings available for affine Galois covers.
 * A. Grothendieck, *Revêtements étales et groupe fondamental (SGA 1)*, Exposé V, §2,
   Proposition 2.2.
 * N. Bourbaki, *Commutative Algebra*, Chapter V, §2, no. 2.
+* J.-P. Serre, *Local Fields*, Chapter I, §7.
 -/
 
 public section
@@ -253,9 +273,8 @@ private lemma SpecMap_residueIso_fromSpecResidueField {y : Y} {g : G}
     (hg : g ∈ decomposition σ y) :
     Spec.map (residueIso σ hg).hom ≫ Y.fromSpecResidueField y =
       Y.fromSpecResidueField y ≫ (σ g⁻¹).asIso.hom := by
-  rw [residueIso, Iso.trans_hom, asIso_hom, Spec.map_comp, Category.assoc, Iso.symm_hom,
-    Scheme.residueFieldCongr_inv, Scheme.residueFieldCongr_fromSpecResidueField,
-    Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField]
+  rw [residueIso, Iso.trans_hom, asIso_hom, Iso.symm_hom,
+    Scheme.Hom.SpecMap_residueFieldCongr_inv_residueFieldMap_fromSpecResidueField]
 
 /-- The **action of the decomposition group on the residue field** `κ(y)`: an element `g` acts by
 the residue field map of `g⁻¹` at `y`, which makes this a left action. It is characterized by
@@ -280,6 +299,16 @@ theorem SpecMap_residueAction_fromSpecResidueField (y : Y) (g : decomposition σ
       Y.fromSpecResidueField y ≫ (σ (g : G)⁻¹).asIso.hom :=
   SpecMap_residueIso_fromSpecResidueField σ g.property
 
+/-- The underlying ring homomorphism of `residueAction σ y g` is the residue field map of
+`σ g⁻¹`, with its source `κ(σ g⁻¹ y)` identified with `κ(y)`. -/
+theorem residueAction_asIso_hom (y : Y) (g : decomposition σ y) :
+    (residueAction σ y g).asIso.hom =
+      (Y.residueFieldCongr ((mem_decomposition σ).mp (inv_mem g.property))).inv ≫
+        (σ (g : G)⁻¹).asIso.hom.residueFieldMap y :=
+  Scheme.eq_of_SpecMap_comp_fromSpecResidueField (by
+    rw [SpecMap_residueAction_fromSpecResidueField,
+      Scheme.Hom.SpecMap_residueFieldCongr_inv_residueFieldMap_fromSpecResidueField])
+
 /-- The inertia group is the kernel of the action of the decomposition group on the residue
 field. -/
 theorem ker_residueAction (y : Y) :
@@ -295,6 +324,14 @@ theorem ker_residueAction (y : Y) :
 instance normal_inertia_subgroupOf (y : Y) :
     ((inertia σ y).subgroupOf (decomposition σ y)).Normal :=
   ker_residueAction σ y ▸ (residueAction σ y).normal_ker
+
+/-- Evaluation of global functions at `y` is equivariant for the decomposition group acting on
+`Γ(Y, ⊤)` by `g • a = (σ g⁻¹)^*(a)` and on `κ(y)` through `residueAction`. -/
+theorem residueAction_Γevaluation (y : Y) (g : decomposition σ y) (a : Γ(Y, ⊤)) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    (residueAction σ y g).asIso.hom (Y.Γevaluation y a) = Y.Γevaluation y ((g : G) • a) := by
+  rw [residueAction_asIso_hom, Scheme.Hom.residueFieldCongr_inv_residueFieldMap_Γevaluation,
+    Scheme.globalSectionsMulSemiringAction_smul_def]
 
 /-- If an element `g` of the decomposition group of `y` acts by an automorphism over a scheme `X`,
 for instance if `G` acts by automorphisms over `X`, then its action on `κ(y)` fixes the residue
@@ -452,5 +489,51 @@ theorem inertia_specAction (P : Spec (.of A)) :
   rw [← sub_eq_zero, ← map_sub, Ideal.algebraMap_residueField_eq_zero]
 
 end Affine
+
+section GlobalSections
+
+/-- The decomposition group of `y` stabilizes the prime ideal of global functions vanishing at
+`y`. -/
+theorem decomposition_le_stabilizer (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    decomposition σ y ≤ MulAction.stabilizer G (Y.toSpecΓ y).asIdeal := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  intro g hg
+  rw [MulAction.mem_stabilizer_iff, ← Scheme.toSpecΓ_apply_asIdeal_eq_smul,
+    (mem_decomposition σ).mp hg]
+
+/-- When `Y.toSpecΓ` is a monomorphism (in particular on a quasi-affine scheme), the
+decomposition group of `y` is the stabilizer of the prime ideal of global functions vanishing at
+`y`. -/
+theorem decomposition_eq_stabilizer [Mono Y.toSpecΓ] (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    decomposition σ y = MulAction.stabilizer G (Y.toSpecΓ y).asIdeal := by
+  refine le_antisymm (decomposition_le_stabilizer σ y) fun g hg ↦ (mem_decomposition σ).mpr ?_
+  -- A point of `Y` is determined by its image in `Spec Γ(Y, ⊤)`.
+  exact Y.toSpecΓ.injective
+    (PrimeSpectrum.ext ((Scheme.toSpecΓ_apply_asIdeal_eq_smul σ g y).trans hg))
+
+/-- The inertia group of `y` acts trivially modulo the prime ideal of global functions vanishing at
+`y`. -/
+theorem inertia_le_ideal_inertia (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    inertia σ y ≤ (Y.toSpecΓ y).asIdeal.inertia G := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  rw [← inertia_specAction G Γ(Y, ⊤) (Y.toSpecΓ y)]
+  intro g hg
+  rw [← comp_eq_self_iff_mem_inertia_of_residueField _ Y.toSpecΓ y, Category.assoc,
+    ← Scheme.toSpecΓ_equivariant, ← Category.assoc, (mem_inertia σ).mp hg]
+
+/-- When `Y.toSpecΓ` is a monomorphism (in particular on a quasi-affine scheme), the inertia
+group of `y` is the inertia group of the prime ideal of global functions vanishing at `y`: the
+elements acting trivially modulo this prime. -/
+theorem inertia_eq_ideal_inertia [Mono Y.toSpecΓ] (y : Y) :
+    letI := Scheme.globalSectionsMulSemiringAction σ
+    inertia σ y = (Y.toSpecΓ y).asIdeal.inertia G := by
+  let _ := Scheme.globalSectionsMulSemiringAction σ
+  rw [← inertia_specAction G Γ(Y, ⊤) (Y.toSpecΓ y)]
+  exact (inertia_apply_of_mono _ σ Y.toSpecΓ (Scheme.toSpecΓ_equivariant σ) y).symm
+
+end GlobalSections
 
 end TauCeti.SchemeInertia

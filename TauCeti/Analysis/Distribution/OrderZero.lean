@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Distribution
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Regular
 public import TauCeti.Analysis.Distribution.Mass.Basic
+import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
+import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Signed
 import TauCeti.Topology.ContinuousMap.CompactlySupported
 
 /-!
-# Distributions of order zero are Radon measures
+# Distributions of order zero and positive distributions are Radon measures
 
 Let `Ω` be an open set of a real normed space `E`; the substantive case is finite-dimensional `E`,
 since in infinite dimensions every test function is zero and the statements below hold trivially.
@@ -44,17 +44,32 @@ represents it by two regular measures.
 The converse uses the sup-norm bound for integrals of test functions
 (`TestFunction.norm_integral_le_measureReal_mul_norm`).
 
+A **positive** functional, one that is nonnegative on nonnegative test functions, has order zero:
+on a compact `K ⊆ Ω`, `|T φ| ≤ T χ ‖φ‖_∞` for a cutoff `χ` equal to one on `K`. Its extension to
+`C_c(Ω, ℝ)` is again positive, so Mathlib's Riesz–Markov–Kakutani theorem for positive
+functionals (`RealRMK.integral_rieszMeasure`) represents it by a single regular measure. This is
+how the distributional Laplacian of a subharmonic function becomes a measure.
+
 ## Main results
 
 * `Distribution.hasLocallyFiniteMass_iff_exists_regular`: a linear functional on the test
   functions has order zero (`Distribution.HasLocallyFiniteMass`) if and only if it is the
   difference of the integrals against two regular measures on `Ω`. No finite-dimensionality of `E`
   is assumed.
+* `Distribution.hasLocallyFiniteMass_of_forall_nonneg`: a positive linear functional on the test
+  functions has order zero.
+* `Distribution.forall_nonneg_iff_exists_regular`: a linear functional on the test functions is
+  positive if and only if it is the integral against a regular measure on `Ω`.
+* `MeasureTheory.Measure.ext_of_integral_eq_on_testFunction`: over a finite-dimensional space, a
+  regular measure on `Ω` is determined by its integrals of test functions.
+* `MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff`: a measure on a finite-dimensional
+  space that is finite on compact sets is determined by its integrals of smooth compactly supported
+  functions.
 
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, §2.1 (distributions
-  of order zero are measures).
+  of order zero are measures; Theorem 2.1.7, positive distributions are positive measures).
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised edition,
   §1.8 (the Riesz representation theorem) and §5.1 (its use for functions of bounded
   variation).
@@ -209,6 +224,9 @@ private def extendₗ : C_c(Ω, ℝ) →ₗ[ℝ] ℝ where
     exact tendsto_nhds_unique hcf (((hf.tendsto_extend hT h₀).const_mul c).congr fun n => by
       rw [Pi.smul_apply, map_smul, smul_eq_mul])
 
+private lemma extendₗ_apply (f : C_c(Ω, ℝ)) : extendₗ hT f = extend T f :=
+  rfl
+
 private lemma extendₗ_toCompactlySupportedContinuousMap (φ : 𝓓(Ω, ℝ)) :
     extendₗ hT φ.toCompactlySupportedContinuousMap = T φ :=
   tendsto_nhds_unique
@@ -271,9 +289,7 @@ theorem hasLocallyFiniteMass_iff_exists_regular [MeasurableSpace E] [BorelSpace 
   by_cases hE : FiniteDimensional ℝ E
   swap
   · -- In an infinite-dimensional space every test function vanishes.
-    have h0 (φ : 𝓓(Ω, ℝ)) : φ = 0 :=
-      TestFunction.ext <| congrFun <|
-        (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.contDiff.continuous).resolve_right hE
+    have h0 (φ : 𝓓(Ω, ℝ)) := TestFunction.eq_zero_of_not_finiteDimensional φ hE
     exact iff_of_true
       (hasLocallyFiniteMass_def.2 fun K _ _ => ⟨0, le_rfl, fun φ _ => by simp [h0 φ]⟩)
       ⟨0, 0, inferInstance, inferInstance, fun φ => by simp [h0 φ]⟩
@@ -297,5 +313,162 @@ theorem hasLocallyFiniteMass_iff_exists_regular [MeasurableSpace E] [BorelSpace 
           ((subset_tsupport φ).trans hφ))
         (φ.norm_integral_le_measureReal_mul_norm hK'.measure_lt_top
           ((subset_tsupport φ).trans hφ)))
+
+end Distribution
+
+/-! ### Positive distributions -/
+
+namespace Distribution
+
+variable [NormedSpace ℝ E] {𝓕 : Type*} [FunLike 𝓕 𝓓(Ω, ℝ) ℝ]
+  [LinearMapClass 𝓕 ℝ 𝓓(Ω, ℝ) ℝ] {T : 𝓕}
+
+/-- **Positive distributions have order zero.** A linear functional on the test functions of `Ω`
+that is nonnegative on nonnegative test functions has locally finite mass. -/
+theorem hasLocallyFiniteMass_of_forall_nonneg (hT : ∀ φ : 𝓓(Ω, ℝ), (∀ x, 0 ≤ φ x) → 0 ≤ T φ) :
+    HasLocallyFiniteMass (T : 𝓓(Ω, ℝ) → ℝ) := by
+  refine hasLocallyFiniteMass_def.2 fun K hK hKΩ => ?_
+  by_cases hE : FiniteDimensional ℝ E
+  swap
+  · exact ⟨0, le_rfl, fun φ _ => by simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]⟩
+  obtain ⟨χ, hχ01, hχ1, -⟩ :=
+    TestFunction.exists_cutoff_tsupport_subset (n := ⊤) hK univ_mem hKΩ
+  refine ⟨T χ, hT χ fun x => (hχ01 x).1, fun φ hφ => ?_⟩
+  set c := ‖φ.toBoundedContinuousFunction‖
+  -- `φ` is squeezed between `-c χ` and `c χ`.
+  have hle (x : E) : |φ x| ≤ c * χ x := by
+    by_cases hx : x ∈ K
+    · rw [hχ1.self_of_nhdsSet x hx, mul_one, ← Real.norm_eq_abs]
+      simpa [c, TestFunction.coe_toBoundedContinuousFunction] using
+        φ.toBoundedContinuousFunction.norm_coe_le_norm x
+    · rw [image_eq_zero_of_notMem_tsupport fun h => hx (hφ h), abs_zero]
+      exact mul_nonneg (norm_nonneg _) (hχ01 x).1
+  have h₁ := hT (c • χ - φ) fun x => by simpa using (abs_le.1 (hle x)).2
+  have h₂ := hT (c • χ + φ) fun x => by simpa [neg_le_iff_add_nonneg'] using (abs_le.1 (hle x)).1
+  simp only [map_sub, map_add, map_smul, smul_eq_mul] at h₁ h₂
+  rw [Real.norm_eq_abs, abs_le]
+  constructor <;> linarith
+
+/-- Integrals against a measure finite on compact sets converge along an approximating sequence
+of a compactly supported continuous function. -/
+private lemma IsApprox.tendsto_integral [MeasurableSpace E] [BorelSpace E] {f : C_c(Ω, ℝ)}
+    {φ : ℕ → 𝓓(Ω, ℝ)} {ε : ℕ → ℝ} (hφ : IsApprox f φ ε) (hε : Tendsto ε atTop (𝓝 0))
+    (ν : Measure Ω) [IsFiniteMeasureOnCompacts ν] :
+    Tendsto (fun n => ∫ x, φ n x ∂ν) atTop (𝓝 (∫ x, f x ∂ν)) := by
+  obtain ⟨⟨K, hK, hKΩ, hφK⟩, hφε⟩ := hφ
+  -- All the functions involved vanish off a fixed compact subset `S` of `Ω`.
+  set S : Set Ω := ((↑) : Ω → E) ⁻¹' K ∪ tsupport f
+  have hS : IsCompact S :=
+    (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' hK
+      (by simpa using hKΩ)).union f.hasCompactSupport.isCompact
+  have hbound (n : ℕ) : ‖∫ x, φ n x ∂ν - ∫ x, f x ∂ν‖ ≤ ε n * ν.real S := by
+    rw [← integral_sub (φ n).integrable_subtype f.integrable,
+      ← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => ?_]
+    · refine norm_setIntegral_le_of_norm_le_const hS.measure_lt_top fun x _ => ?_
+      simpa [extendZero_apply] using hφε n x
+    · rw [mem_union, not_or] at hx
+      rw [image_eq_zero_of_notMem_tsupport fun h => hx.1 (hφK n h),
+        image_eq_zero_of_notMem_tsupport hx.2, sub_zero]
+  exact tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero_norm' (Eventually.of_forall fun n =>
+    by simpa using hbound n) (by simpa using hε.mul_const (ν.real S))
+
+/-- **Regular measures are determined by their integrals against test functions.** Two regular
+measures on an open subset `Ω` of a finite-dimensional space that give every test function the
+same integral are equal. -/
+theorem _root_.MeasureTheory.Measure.ext_of_integral_eq_on_testFunction [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {ν₁ ν₂ : Measure Ω} [ν₁.Regular] [ν₂.Regular]
+    (h : ∀ φ : 𝓓(Ω, ℝ), ∫ x, φ x ∂ν₁ = ∫ x, φ x ∂ν₂) : ν₁ = ν₂ := by
+  have := Ω.isOpen.locallyCompactSpace
+  refine Measure.ext_of_integral_eq_on_compactlySupported fun f => ?_
+  obtain ⟨φ, hφ⟩ := exists_isApprox f
+  have h₀ := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  exact tendsto_nhds_unique ((hφ.tendsto_integral h₀ ν₁).congr fun n => h (φ n))
+    (hφ.tendsto_integral h₀ ν₂)
+
+open scoped ContDiff in
+/-- **Smooth compactly supported functions determine a measure.** Two measures on a
+finite-dimensional space that are finite on compact sets are equal when every smooth compactly
+supported function has the same integral against both. -/
+theorem _root_.MeasureTheory.Measure.ext_of_forall_integral_eq_of_contDiff [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] {μ ν : Measure E}
+    [IsFiniteMeasureOnCompacts μ] [IsFiniteMeasureOnCompacts ν]
+    (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → ∫ y, φ y ∂μ = ∫ y, φ y ∂ν) :
+    μ = ν := by
+  have := (⊤ : Opens E).isOpen.locallyCompactSpace
+  have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens E) → E) :=
+    .subtypeVal (⊤ : Opens E).isOpen.measurableSet
+  have hfin (ρ : Measure E) [IsFiniteMeasureOnCompacts ρ] :
+      IsFiniteMeasureOnCompacts (ρ.comap ((↑) : (⊤ : Opens E) → E)) :=
+    IsFiniteMeasureOnCompacts.comap' ρ continuous_subtypeVal hemb
+  have := hfin μ
+  have := hfin ν
+  have hcomap : μ.comap ((↑) : (⊤ : Opens E) → E) = ν.comap (↑) := by
+    refine Measure.ext_of_integral_eq_on_testFunction fun φ ↦ ?_
+    have hint (ρ : Measure E) :
+        ∫ y : (⊤ : Opens E), φ y ∂ρ.comap (↑) = ∫ y, φ y ∂ρ :=
+      (integral_subtype_comap (⊤ : Opens E).isOpen.measurableSet φ).trans (by simp)
+    rw [hint, hint]
+    exact h φ φ.contDiff φ.hasCompactSupport
+  have hmap (ρ : Measure E) : (ρ.comap ((↑) : (⊤ : Opens E) → E)).map (↑) = ρ :=
+    (map_comap_subtypeVal (⊤ : Opens E).isOpen.measurableSet ρ).trans (by simp)
+  rw [← hmap μ, hcomap, hmap]
+
+/-- The extension to compactly supported continuous functions of a linear functional that is
+nonnegative on nonnegative test functions is again nonnegative on nonnegative functions. -/
+private lemma extendₗ_nonneg [FiniteDimensional ℝ E] (hT : HasLocallyFiniteMass (T : 𝓓(Ω, ℝ) → ℝ))
+    (hpos : ∀ φ : 𝓓(Ω, ℝ), (∀ x, 0 ≤ φ x) → 0 ≤ T φ) {f : C_c(Ω, ℝ)} (hf : 0 ≤ f) :
+    0 ≤ extendₗ hT f := by
+  rw [extendₗ_apply]
+  obtain ⟨φ, hφ⟩ := exists_isApprox f
+  obtain ⟨⟨K, hK, hKΩ, hφK⟩, hφε⟩ := id hφ
+  obtain ⟨χ, hχ01, hχ1, -⟩ :=
+    TestFunction.exists_cutoff_tsupport_subset (n := ⊤) hK univ_mem hKΩ
+  have hf0 (x : E) : 0 ≤ f.extendZero Ω.isOpenEmbedding' x := by
+    by_cases h : x ∈ range ((↑) : Ω → E)
+    · obtain ⟨y, rfl⟩ := h
+      simpa [extendZero_apply] using le_def.1 hf y
+    · simp [extendZero_apply_of_notMem_range _ _ h]
+  -- Lifting `φ n` by its error times the cutoff `χ` makes it nonnegative.
+  have hnonneg (n : ℕ) : 0 ≤ T (φ n) + 1 / ((n : ℝ) + 1) * T χ := by
+    have h := hpos (φ n + (1 / ((n : ℝ) + 1)) • χ) fun x => ?_
+    · simpa only [map_add, map_smul, smul_eq_mul] using h
+    by_cases hx : x ∈ K
+    · have := (abs_le.1 (hφε n x)).1
+      simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+        hχ1.self_of_nhdsSet x hx, smul_eq_mul, mul_one]
+      linarith [hf0 x]
+    · simp only [FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
+        image_eq_zero_of_notMem_tsupport fun h => hx (hφK n h), smul_eq_mul, zero_add]
+      exact mul_nonneg (by positivity) (hχ01 x).1
+  have h₀ := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have hlim : Tendsto (fun n : ℕ => T (φ n) + 1 / ((n : ℝ) + 1) * T χ) atTop
+      (𝓝 (extend T f)) := by
+    simpa using (hφ.tendsto_extend hT h₀).add (h₀.mul_const (T χ))
+  exact ge_of_tendsto hlim (Eventually.of_forall hnonneg)
+
+/-- **Positive distributions are positive Radon measures.** A linear functional `T` on the test
+functions of `Ω` is nonnegative on nonnegative test functions if and only if there is a regular
+measure `ν` on `Ω` with `T φ = ∫ φ dν` for every test function `φ`. The measure is finite on
+compact subsets of `Ω` but need not be finite. Over a finite-dimensional space it is unique
+(`MeasureTheory.Measure.ext_of_integral_eq_on_testFunction`). Neither continuity of `T` nor
+finite-dimensionality of `E` is assumed. -/
+theorem forall_nonneg_iff_exists_regular [MeasurableSpace E] [BorelSpace E] (T : 𝓕) :
+    (∀ φ : 𝓓(Ω, ℝ), (∀ x, 0 ≤ φ x) → 0 ≤ T φ) ↔
+      ∃ ν : Measure Ω, ν.Regular ∧ ∀ φ : 𝓓(Ω, ℝ), T φ = ∫ x, φ x ∂ν := by
+  refine ⟨fun hpos => ?_, ?_⟩
+  · by_cases hE : FiniteDimensional ℝ E
+    swap
+    · exact ⟨0, inferInstance, fun φ => by
+        simp [TestFunction.eq_zero_of_not_finiteDimensional φ hE]⟩
+    have := Ω.isOpen.locallyCompactSpace
+    have hT := hasLocallyFiniteMass_of_forall_nonneg hpos
+    -- The extension of `T` to `C_c(Ω, ℝ)` is positive, so Riesz–Markov–Kakutani applies.
+    let Λ : C_c(Ω, ℝ) →ₚ[ℝ] ℝ := .mk₀ (extendₗ hT) fun f hf => extendₗ_nonneg hT hpos hf
+    refine ⟨RealRMK.rieszMeasure Λ, inferInstance, fun φ => ?_⟩
+    simpa [Λ] using (extendₗ_toCompactlySupportedContinuousMap hT φ).symm.trans
+      (RealRMK.integral_rieszMeasure Λ φ.toCompactlySupportedContinuousMap).symm
+  · rintro ⟨ν, -, h⟩ φ hφ
+    rw [h]
+    exact integral_nonneg fun x => hφ x
 
 end Distribution

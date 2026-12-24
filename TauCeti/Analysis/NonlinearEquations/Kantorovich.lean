@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.NonlinearEquations.AffineCovariant
+import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
+import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The Newton–Kantorovich theorem
@@ -22,6 +26,20 @@ the closed ball of radius `r` about `x₀` lies in `C`.
 * `TauCeti.newtonSeq_kantorovich_quadratic` gives the quadratic rate when the roots are distinct.
   Any zero in a concentric closed ball contained in `C` of radius below the larger root
   equals the limit.
+* `TauCeti.newtonKantorovich_apriori` gives the error bound
+  `(L r) ^ (2 ^ k) / (L 2 ^ k)` at step `k` and invertibility at interior points of `C`
+  at distance less than `1 / L` from `x₀`. Only those points need the derivative and Lipschitz
+  hypotheses, since `L r ≤ 1` (`TauCeti.mul_kantorovichRadius_le_one`). Continuity on the
+  closed ball suffices, and only the open ball must lie in `C`. The estimate allows `b = 0`
+  when `x₀` is interior to `C`.
+* `TauCeti.newtonSeq_kantorovich_of_lipschitzOnWith` and
+  `TauCeti.newtonSeq_kantorovich_quadratic_of_lipschitzOnWith` are the usual forms, for an
+  `L₀`-Lipschitz derivative and `‖A⁻¹‖ ≤ β`, with `L = β L₀`.
+
+The radius satisfies `b ≤ r ≤ 2 b` (`TauCeti.le_kantorovichRadius`,
+`TauCeti.kantorovichRadius_le_two_mul`) and tends to `b` as `L → 0`
+(`TauCeti.tendsto_kantorovichRadius_nhdsNE_zero`), through the rationalized formula
+`r = 2 b / (1 + √(1 - 2 b L))`.
 
 We track the gap `g` from the scalar Newton iterate to `r`. Writing `a = 1 - L r`,
 the residual bound is `p(r - g) = a g + L g² / 2`. The next gap is `L g² / (2 (a + L g))`.
@@ -33,12 +51,14 @@ may fail to exist.
 
 * O. P. Ferreira and B. F. Svaiter, *Kantorovich's Theorem on Newton's Method*,
   arXiv:1209.5704v1, Theorem 1, p. 2.
+* P. G. Ciarlet, *Linear and Nonlinear Functional Analysis with Applications*, SIAM, 2013,
+  Theorem 7.7-3, pp. 485–487 (a priori estimate).
 -/
 
 public section
 
 open ContinuousLinearMap Filter Metric Set
-open scoped Topology
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -69,6 +89,19 @@ theorem kantorovichOuterRadius_def (L b : ℝ) :
   simp [kantorovichOuterRadius_def, one_add_one_eq_two]
 
 variable {L b : ℝ}
+
+/-- When `1 ≤ 2 b L` the discriminant `1 - 2 b L` is nonpositive, so `√(1 - 2 b L) = 0` and the
+Kantorovich radius is `1 / L`. At `2 b L = 1` this is the double root of the majorant; for
+`2 b L > 1` the majorant has no real root and the value comes from the convention for `√`. -/
+theorem kantorovichRadius_eq_inv_of_one_le_two_mul_mul (h : 1 ≤ 2 * b * L) :
+    kantorovichRadius L b = L⁻¹ := by
+  rw [kantorovichRadius_def, Real.sqrt_eq_zero'.mpr (sub_nonpos.mpr h), sub_zero, one_div]
+
+/-- When `1 ≤ 2 b L` the outer radius is also `1 / L`, so it equals the Kantorovich radius. At
+`2 b L = 1` this is the double root of the majorant. -/
+theorem kantorovichOuterRadius_eq_inv_of_one_le_two_mul_mul (h : 1 ≤ 2 * b * L) :
+    kantorovichOuterRadius L b = L⁻¹ := by
+  rw [kantorovichOuterRadius_def, Real.sqrt_eq_zero'.mpr (sub_nonpos.mpr h), add_zero, one_div]
 
 /-- A positive residual bound gives a positive radius for every nonzero `L`. -/
 theorem kantorovichRadius_pos (hL : L ≠ 0) (hb : 0 < b) : 0 < kantorovichRadius L b := by
@@ -104,12 +137,40 @@ theorem kantorovichRadius_lt_kantorovichOuterRadius (hL : 0 < L) (h : 2 * b * L 
   have hs := Real.sqrt_pos_of_pos (sub_pos.mpr h)
   exact div_lt_div_of_pos_right ((sub_lt_self _ hs).trans (lt_add_of_pos_right _ hs)) hL
 
+/-- The Kantorovich radius in rationalized form, `r = 2 b / (1 + √(1 - 2 b L))`, valid
+whenever `L ≠ 0` and `2 b L ≤ 1`. Unlike the defining formula, it is defined and continuous at
+`L = 0`, where it equals `b`. -/
+theorem kantorovichRadius_eq_two_mul_div (hL : L ≠ 0) (h : 2 * b * L ≤ 1) :
+    kantorovichRadius L b = 2 * b / (1 + √(1 - 2 * b * L)) := by
+  rw [kantorovichRadius_def, Real.one_sub_sqrt_one_sub_eq_div h, div_right_comm,
+    mul_div_cancel_right₀ _ hL]
+
+/-- As `L → 0` with `L ≠ 0`, the Kantorovich radius tends to the residual bound `b`. -/
+theorem tendsto_kantorovichRadius_nhdsNE_zero (b : ℝ) :
+    Tendsto (fun L ↦ kantorovichRadius L b) (𝓝[≠] 0) (𝓝 b) := by
+  have hc : Continuous fun L : ℝ ↦ 2 * b / (1 + √(1 - 2 * b * L)) :=
+    continuous_const.div (continuous_const.add (by fun_prop)) fun _ ↦ by positivity
+  have hlim := hc.tendsto 0
+  simp only [mul_zero, sub_zero, Real.sqrt_one] at hlim
+  rw [show 2 * b / (1 + 1) = b by ring] at hlim
+  refine (tendsto_nhdsWithin_of_tendsto_nhds hlim).congr' ?_
+  have hev : ∀ᶠ L in 𝓝 (0 : ℝ), 2 * b * L < 1 :=
+    (continuous_const.mul continuous_id).continuousAt.eventually_lt continuousAt_const
+      (by simp)
+  filter_upwards [nhdsWithin_le_nhds hev, self_mem_nhdsWithin] with L hL hL0
+  exact (kantorovichRadius_eq_two_mul_div hL0 hL.le).symm
+
 /-- The negative of the slope of the majorant at the Kantorovich radius. -/
 @[simp] theorem one_sub_mul_kantorovichRadius (L b : ℝ) :
     1 - L * kantorovichRadius L b = √(1 - 2 * b * L) := by
   by_cases hL : L = 0
   · simp [hL]
   rw [kantorovichRadius_def, mul_div_cancel₀ _ hL, sub_sub_cancel]
+
+/-- The Kantorovich radius scaled by `L` is at most one, even at a double root. -/
+theorem mul_kantorovichRadius_le_one (L b : ℝ) : L * kantorovichRadius L b ≤ 1 := by
+  rw [← sub_nonneg, one_sub_mul_kantorovichRadius]
+  exact Real.sqrt_nonneg _
 
 /-- Factorization of the majorant at the two Kantorovich radii. -/
 theorem kantorovich_factorization (hL : L ≠ 0) (h : 2 * b * L ≤ 1) (t : ℝ) :
@@ -130,6 +191,24 @@ theorem majorant_kantorovichRadius_eq_zero (hL : L ≠ 0) (h : 2 * b * L ≤ 1) 
 theorem majorant_kantorovichOuterRadius_eq_zero (hL : L ≠ 0) (h : 2 * b * L ≤ 1) :
     L / 2 * kantorovichOuterRadius L b ^ 2 - kantorovichOuterRadius L b + b = 0 := by
   rw [kantorovich_factorization hL h, sub_self, mul_zero]
+
+/-- For `L > 0` and `2 b L ≤ 1` the Kantorovich radius is at least the residual bound `b`.
+So when `‖A⁻¹ (f x₀)‖ ≤ b`, the closed Kantorovich ball contains the first Newton iterate
+`x₀ - A⁻¹ (f x₀)`. -/
+theorem le_kantorovichRadius (hL : 0 < L) (h : 2 * b * L ≤ 1) : b ≤ kantorovichRadius L b := by
+  linarith only [majorant_kantorovichRadius_eq_zero hL.ne' h,
+    show 0 ≤ L / 2 * kantorovichRadius L b ^ 2 by positivity]
+
+/-- For a nonnegative residual bound the Kantorovich radius is at most `2 b`, for every `L`. -/
+theorem kantorovichRadius_le_two_mul (hb : 0 ≤ b) : kantorovichRadius L b ≤ 2 * b := by
+  rcases eq_or_ne L 0 with rfl | hL
+  · simpa [kantorovichRadius_def] using hb
+  rcases le_or_gt (2 * b * L) 1 with h | h
+  · rw [kantorovichRadius_eq_two_mul_div hL h]
+    exact div_le_self (by positivity) (le_add_of_nonneg_right (Real.sqrt_nonneg _))
+  · have hL0 : 0 < L := pos_of_mul_pos_right (one_pos.trans h) (by positivity)
+    refine le_of_mul_le_mul_left ?_ hL0
+    linarith only [mul_kantorovichRadius_le_one L b, h]
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
@@ -279,6 +358,37 @@ private theorem kantorovich_convergence (hr : 0 < r)
 variable (hL0 : L ≠ 0) (hb : ‖A.symm (f x₀)‖ ≤ b)
   (hball : closedBall x₀ (kantorovichRadius L b) ⊆ C)
 
+variable (hopen : ball x₀ (kantorovichRadius L b) ⊆ C)
+  (hcont : ContinuousOn f (closedBall x₀ (kantorovichRadius L b)))
+
+omit hf hfc hLip in
+include hL hb hcont in
+/-- For positive radius, the comparison gives a unique limit and controls both the
+distance left in the ball and the error after one more step. -/
+private theorem kantorovich_convergence_of_radius
+    (hd : ∀ x ∈ ball x₀ (kantorovichRadius L b), HasFDerivAt f (f' x) x)
+    (hl : ∀ x ∈ ball x₀ (kantorovichRadius L b), ∀ y ∈ ball x₀ (kantorovichRadius L b),
+      ‖(A.symm : F →L[ℝ] E) ∘L (f' y - f' x)‖ ≤ L * ‖x - y‖)
+    (hr : 0 < kantorovichRadius L b) (hbL : 2 * b * L ≤ 1) :
+    L * kantorovichRadius L b ∈ Ioc (0 : ℝ) 1 ∧
+    (∀ k, newtonSeq f x₀ k ∈ ball x₀ (kantorovichRadius L b)) ∧
+    ∃ z ∈ closedBall x₀ (kantorovichRadius L b), f z = 0 ∧
+      Tendsto (newtonSeq f x₀) atTop (𝓝 z) ∧
+      (∀ w ∈ closedBall x₀ (kantorovichRadius L b), f w = 0 → w = z) ∧
+      ∀ k, ‖z - newtonSeq f x₀ k‖ + ‖newtonSeq f x₀ k - x₀‖ ≤ kantorovichRadius L b ∧
+        L * ‖newtonSeq f x₀ k - x₀‖ < 1 ∧
+        (1 - L * ‖newtonSeq f x₀ k - x₀‖) * ‖z - newtonMap f (newtonSeq f x₀ k)‖ ≤
+          L / 2 * ‖z - newtonSeq f x₀ k‖ ^ 2 := by
+  rw [← interior_closedBall x₀ hr.ne'] at hd hl
+  have hrle := mul_kantorovichRadius_le_one L b
+  have ha := sub_nonneg.mpr hrle
+  have hroot := majorant_kantorovichRadius_eq_zero hL.ne' hbL
+  obtain ⟨hmem, z, hz, hfz, ht, hu, hsum⟩ :=
+    kantorovich_convergence hd hcont hA hl hL ha le_rfl Subset.rfl hr (by linarith only [hb, hroot])
+  refine ⟨⟨mul_pos hL hr, hrle⟩, hmem, z, hz, hfz, ht, hu, fun k ↦ ?_⟩
+  have hlt := (mul_lt_mul_of_pos_left (mem_ball_iff_norm.mp (hmem k)) hL).trans_le hrle
+  exact ⟨hsum k, hlt, (kantorovich_bounds hd hcont hA hl Subset.rfl (hmem k) hlt).2.2 z hz hfz⟩
+
 include hL0 hb hball in
 /-- The two error estimates in a form that also makes sense at the double root. -/
 private theorem kantorovich_rates (hb0 : b ≠ 0) (hbL : 2 * b * L ≤ 1) :
@@ -289,7 +399,6 @@ private theorem kantorovich_rates (hb0 : b ≠ 0) (hbL : 2 * b * L ≤ 1) :
       ∀ k, ‖xStar - newtonSeq f x₀ (k + 1)‖ ≤ ‖xStar - newtonSeq f x₀ k‖ / 2 ∧
         √(1 - 2 * b * L) * ‖xStar - newtonSeq f x₀ (k + 1)‖ ≤
           L / 2 * ‖xStar - newtonSeq f x₀ k‖ ^ 2 := by
-  set r := kantorovichRadius L b
   have hr := kantorovichRadius_pos hL0
     (lt_of_le_of_ne ((norm_nonneg _).trans hb) hb0.symm)
   rcases subsingleton_or_nontrivial E with hE | hE
@@ -298,25 +407,22 @@ private theorem kantorovich_rates (hb0 : b ≠ 0) (hbL : 2 * b * L ≤ 1) :
     exact ⟨fun _ ↦ mem_ball_self hr, x₀, mem_closedBall_self hr.le,
       A.symm.injective (Subsingleton.elim _ _), tendsto_const_nhds,
       fun _ _ _ ↦ Subsingleton.elim _ _, by simp⟩
+  have hi := ball_subset_interior_closedBall.trans (interior_mono hball)
   have hL : 0 < L := by
-    have hi := ball_subset_interior_closedBall.trans (interior_mono hball)
     obtain ⟨x, hx, y, hy, hne⟩ :=
       (infinite_of_mem_nhds x₀ (mem_of_superset (ball_mem_nhds x₀ hr) hi)).nontrivial
     exact lt_of_le_of_ne (nonneg_of_mul_nonneg_left
       ((norm_nonneg _).trans (hLip x hx y hy)) (norm_sub_pos_iff.mpr hne)) hL0.symm
-  have ha : 0 ≤ 1 - L * r := by simp [r, Real.sqrt_nonneg]
-  have hroot := majorant_kantorovichRadius_eq_zero hL0 hbL
-  obtain ⟨hmem, xStar, hstar, hf0, ht, hu, hd⟩ :=
-    kantorovich_convergence hf hfc hA hLip hL ha le_rfl hball hr (by linarith only [hb, hroot])
+  obtain ⟨hrange, hmem, xStar, hstar, hf0, ht, hu, hsteps⟩ :=
+    kantorovich_convergence_of_radius hA hL hb (hfc.mono hball)
+      (fun x hx ↦ hf x (hi hx)) (fun x hx y hy ↦ hLip x (hi hx) y (hi hy)) hr hbL
   refine ⟨hmem, xStar, hstar, hf0, ht, hu, fun k ↦ ?_⟩
-  have hlt : L * ‖newtonSeq f x₀ k - x₀‖ < 1 :=
-    (mul_lt_mul_of_pos_left (mem_ball_iff_norm.mp (hmem k)) hL).trans_le (by linarith)
-  have he := (kantorovich_bounds hf hfc hA hLip hball (hmem k) hlt).2.2 xStar hstar hf0
+  obtain ⟨hd, hlt, he⟩ := hsteps k
   rw [newtonSeq_succ]
   refine ⟨?_, ?_⟩
   · apply le_of_mul_le_mul_left _ (sub_pos.mpr hlt)
     have h : L * ‖xStar - newtonSeq f x₀ k‖ ≤ 1 - L * ‖newtonSeq f x₀ k - x₀‖ := by
-      linarith only [ha, mul_le_mul_of_nonneg_left (hd k) hL.le]
+      linarith only [hrange.2, mul_le_mul_of_nonneg_left hd hL.le]
     linarith only [he, mul_le_mul_of_nonneg_right h (norm_nonneg (xStar - newtonSeq f x₀ k))]
   · refine le_trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)) he
     rw [← one_sub_mul_kantorovichRadius L b]
@@ -407,10 +513,7 @@ theorem newtonSeq_kantorovich_quadratic (hbL : 2 * b * L < 1) :
   rcases ((norm_nonneg _).trans hb).eq_or_lt with h | hb0
   · subst b
     have hf0 : f x₀ = 0 := A.symm.map_eq_zero_iff.mp (norm_le_zero_iff.mp hb)
-    have hseq : newtonSeq f x₀ = fun _ ↦ x₀ := by
-      funext k
-      rw [newtonSeq_def, Function.iterate_fixed (newtonMap_eq_self_of_eq_zero hf0)]
-    rw [hseq]
+    rw [funext (newtonSeq_eq_self_of_eq_zero hf0)]
     refine ⟨x₀, by simp, hf0, tendsto_const_nhds, by simp,
       fun _ hρ hC z hz hfz ↦ ?_⟩
     simpa using hsmall hρ hC hz hfz
@@ -421,5 +524,119 @@ theorem newtonSeq_kantorovich_quadratic (hbL : 2 * b * L < 1) :
   have ha := Real.sqrt_pos_of_pos (sub_pos.mpr hbL)
   rw [div_mul_eq_mul_div, le_div_iff₀ (mul_pos two_pos ha)]
   linarith only [(hrate k).2]
+
+omit hf hfc hLip in
+include hL hb hopen hcont in
+/-- **Ciarlet's a priori Newton–Kantorovich estimate** (Theorem 7.7-3).
+Let `E` be complete and `x₀` interior to `C`, with invertible derivative `A` and
+`‖A⁻¹ (f x₀)‖ ≤ b`. Assume `L > 0`, `2 b L ≤ 1` and put `r = kantorovichRadius L b`.
+The open ball of radius `r` about `x₀` must lie in `C`, and `f` must be continuous on the
+closed ball. On `interior C ∩ ball x₀ (1 / L)`, assume `f` has derivative `f'` and
+`‖A⁻¹ ∘ (f' y - f' x)‖ ≤ L ‖x - y‖`. Then `f'` is invertible there, and the iterates
+converge to a zero with error at most `(L r) ^ (2 ^ k) / (L 2 ^ k)` at step `k`.
+For `2 b L = 1` this bound is `r / 2 ^ k`.
+
+The hypotheses of `newtonSeq_kantorovich` with `L > 0` and `x₀ ∈ interior C` suffice by
+restriction to these smaller sets. -/
+theorem newtonKantorovich_apriori
+    (hd : ∀ x ∈ interior C ∩ ball x₀ (1 / L), HasFDerivAt f (f' x) x)
+    (hl : ∀ x ∈ interior C ∩ ball x₀ (1 / L), ∀ y ∈ interior C ∩ ball x₀ (1 / L),
+      ‖(A.symm : F →L[ℝ] E) ∘L (f' y - f' x)‖ ≤ L * ‖x - y‖)
+    (hx₀ : x₀ ∈ interior C) (hbL : 2 * b * L ≤ 1) :
+    (∀ x ∈ interior C, ‖x - x₀‖ < 1 / L → (f' x).IsInvertible) ∧
+    ∃ xStar, f xStar = 0 ∧ Tendsto (newtonSeq f x₀) atTop (𝓝 xStar) ∧
+      ∀ k : ℕ, ‖xStar - newtonSeq f x₀ k‖ ≤
+        (L * kantorovichRadius L b) ^ (2 ^ k) / (L * 2 ^ k) := by
+  constructor
+  · intro x hx hdist
+    apply isInvertible_of_norm_symm_comp_sub_id_lt_one (A := A)
+    have h := hl x₀ ⟨hx₀, mem_ball_self (by positivity)⟩ x ⟨hx, mem_ball_iff_norm.mpr hdist⟩
+    rw [comp_sub, hA, ContinuousLinearEquiv.coe_symm_comp_coe, norm_sub_rev x₀ x] at h
+    exact h.trans_lt ((lt_div_iff₀' hL).mp hdist)
+  rcases ((norm_nonneg _).trans hb).eq_or_lt with h | hb0
+  · subst b
+    have hf0 := A.symm.map_eq_zero_iff.mp (norm_le_zero_iff.mp hb)
+    rw [funext (newtonSeq_eq_self_of_eq_zero hf0)]
+    exact ⟨x₀, hf0, tendsto_const_nhds, by simp⟩
+  have hr := (le_div_iff₀' hL).mpr (mul_kantorovichRadius_le_one L b)
+  have hi := subset_inter (interior_maximal hopen isOpen_ball) (ball_subset_ball hr)
+  obtain ⟨hrange, -, z, hz, hfz, ht, -, hsteps⟩ :=
+    kantorovich_convergence_of_radius hA hL hb hcont (fun x hx ↦ hd x (hi hx))
+      (fun x hx y hy ↦ hl x (hi hx) y (hi hy)) (kantorovichRadius_pos hL.ne' hb0) hbL
+  refine ⟨z, hfz, ht, fun k ↦ ?_⟩
+  induction k with
+  | zero =>
+    simpa [mul_div_cancel_left₀ _ hL.ne'] using mem_closedBall_iff_norm.mp hz
+  | succ k ih =>
+    obtain ⟨hsum, hlt, hs⟩ := hsteps k
+    -- Scale the error at index k by L 2^k and the slope bound by 2^k.
+    rw [le_div_iff₀ (by positivity)] at ih
+    rw [newtonSeq_succ, le_div_iff₀ (by positivity)]
+    rw [pow_succ (2 : ℕ), pow_mul, pow_succ (2 : ℝ)]
+    refine le_sq_of_one_sub_add_le_of_mul_le_sq
+      (d := 2 ^ k * (1 - L * ‖newtonSeq f x₀ k - x₀‖))
+      (by positivity) ih (pow_le_one₀ hrange.1.le hrange.2)
+      (mul_pos (by positivity) (sub_pos.mpr hlt)) ?_ ?_
+    · -- Bernoulli's inequality accounts for the slack in the scaled error bound.
+      have h := one_add_mul_sub_le_pow ((neg_nonpos.mpr zero_le_one).trans hrange.1.le) (2 ^ k)
+      push_cast at h
+      linarith only [h, mul_le_mul_of_nonneg_left hsum (by positivity : 0 ≤ L * 2 ^ k)]
+    · linarith only [mul_le_mul_of_nonneg_right hs (by positivity : 0 ≤ L * (2 ^ k) ^ 2)]
+
+end TauCeti
+
+/-! ### The usual form, for a Lipschitz derivative and a bound on `‖A⁻¹‖` -/
+
+namespace TauCeti
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+  {f : E → F} {f' : E → E →L[ℝ] F} {C : Set E} {x₀ : E} {A : E ≃L[ℝ] F} {β η : ℝ} {L₀ : ℝ≥0}
+
+/-- **Newton–Kantorovich theorem for a Lipschitz derivative**, the usual form of
+`TauCeti.newtonSeq_kantorovich`. Let `E` be complete, `f` continuous on `C` with derivative
+`f'` on its interior, and `A = f' x₀` invertible with `‖A⁻¹‖ ≤ β`. Suppose `f'` is
+`L₀`-Lipschitz on the interior of `C`, `‖A⁻¹ (f x₀)‖ ≤ η` with `η ≠ 0`, `β L₀ ≠ 0` and
+`h = β L₀ η ≤ 1 / 2`. If `C` contains the closed ball of radius
+`kantorovichRadius (β L₀) η = (1 - √(1 - 2 h)) / (β L₀)` about `x₀`, the iterates stay in the
+open ball, converge to the unique zero in the closed ball, and the error at least halves at
+every step. -/
+theorem newtonSeq_kantorovich_of_lipschitzOnWith
+    (hf : ∀ x ∈ interior C, HasFDerivAt f (f' x) x) (hfc : ContinuousOn f C) (hA : f' x₀ = A)
+    (hβ : ‖(A.symm : F →L[ℝ] E)‖ ≤ β) (hf' : LipschitzOnWith L₀ f' (interior C))
+    (hη : ‖A.symm (f x₀)‖ ≤ η) (hη0 : η ≠ 0) (hK : β * L₀ ≠ 0) (h : β * L₀ * η ≤ 1 / 2)
+    (hball : closedBall x₀ (kantorovichRadius (β * L₀) η) ⊆ C) :
+    (∀ k, newtonSeq f x₀ k ∈ ball x₀ (kantorovichRadius (β * L₀) η)) ∧
+    ∃ xStar ∈ closedBall x₀ (kantorovichRadius (β * L₀) η), f xStar = 0 ∧
+      Tendsto (newtonSeq f x₀) atTop (𝓝 xStar) ∧
+      (∀ z ∈ closedBall x₀ (kantorovichRadius (β * L₀) η), f z = 0 → z = xStar) ∧
+      ∀ k, ‖xStar - newtonSeq f x₀ (k + 1)‖ ≤ ‖xStar - newtonSeq f x₀ k‖ / 2 :=
+  newtonSeq_kantorovich hf hfc hA
+    (fun x hx y hy ↦ dist_eq_norm' y x ▸ hf'.norm_clm_comp_sub_le hβ hy hx) hK hη hball hη0
+    (by linarith)
+
+/-- **Quadratic Newton–Kantorovich theorem for a Lipschitz derivative**, the usual form of
+`TauCeti.newtonSeq_kantorovich_quadratic`. Under the hypotheses of
+`TauCeti.newtonSeq_kantorovich_of_lipschitzOnWith`, allowing `η = 0` and requiring
+`h = β L₀ η < 1 / 2`, the iterates converge to a zero in the closed ball of radius
+`kantorovichRadius (β L₀) η`, the error is at most `β L₀ / (2 √(1 - 2 h))` times the previous
+squared error, and any zero in a concentric closed ball contained in `C` with radius strictly
+below `kantorovichOuterRadius (β L₀) η` equals the limit. -/
+theorem newtonSeq_kantorovich_quadratic_of_lipschitzOnWith
+    (hf : ∀ x ∈ interior C, HasFDerivAt f (f' x) x) (hfc : ContinuousOn f C) (hA : f' x₀ = A)
+    (hβ : ‖(A.symm : F →L[ℝ] E)‖ ≤ β) (hf' : LipschitzOnWith L₀ f' (interior C))
+    (hη : ‖A.symm (f x₀)‖ ≤ η) (hK : β * L₀ ≠ 0) (h : β * L₀ * η < 1 / 2)
+    (hball : closedBall x₀ (kantorovichRadius (β * L₀) η) ⊆ C) :
+    ∃ xStar ∈ closedBall x₀ (kantorovichRadius (β * L₀) η), f xStar = 0 ∧
+      Tendsto (newtonSeq f x₀) atTop (𝓝 xStar) ∧
+      (∀ k, ‖xStar - newtonSeq f x₀ (k + 1)‖ ≤
+        β * L₀ / (2 * √(1 - 2 * (β * L₀ * η))) * ‖xStar - newtonSeq f x₀ k‖ ^ 2) ∧
+      ∀ ρ < kantorovichOuterRadius (β * L₀) η, closedBall x₀ ρ ⊆ C →
+        ∀ z ∈ closedBall x₀ ρ, f z = 0 → z = xStar := by
+  have hh : 2 * (β * L₀ * η) = 2 * η * (β * L₀) := by ring
+  rw [hh]
+  exact newtonSeq_kantorovich_quadratic hf hfc hA
+    (fun x hx y hy ↦ dist_eq_norm' y x ▸ hf'.norm_clm_comp_sub_le hβ hy hx) hK hη hball
+    (by linarith)
 
 end TauCeti

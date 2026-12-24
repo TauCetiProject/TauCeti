@@ -44,6 +44,8 @@ domain `ℤ[v, v⁻¹]`.
   `[m choose r]_v [r]_v! = [m]_v [m-1]_v ⋯ [m-r+1]_v`, which determines `[m choose r]_v`.
 * `TauCeti.signedLaurentQuantumBinomial_neg`: the reflection
   `[-m choose r]_v = (-1)^r [m + r - 1 choose r]_v` for every integer `m`.
+* `TauCeti.signedLaurentQuantumBinomial_succ_succ_mul`: the absorption identity
+  `[m + 1 choose r + 1]_v [r + 1]_v = [m + 1]_v [m choose r]_v` for every integer upper argument.
 * `TauCeti.signedLaurentQuantumBinomial_succ_succ`: the Pascal rule for every integer upper
   argument.
 
@@ -143,6 +145,15 @@ theorem laurentEval_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ) (n r 
       by_cases h : r ≤ n
       · rw [← Nat.cast_sub h, zpow_natCast]
       · simp [quantumBinomial_eq_zero_of_lt _ (by omega : n < r)]
+
+/-- Substituting `T ↦ T^d` in a Laurent Gaussian and specializing at `u` gives the Gaussian
+coefficient at `u ^ d`. -/
+theorem laurentEval_mapDomainAlgHom_mulRight_laurentQuantumBinomial {K : Type*} [Field K] (u : Kˣ)
+    (d : ℤ) (n r : ℕ) :
+    laurentEval u (AddMonoidAlgebra.mapDomainAlgHom ℤ ℤ (AddMonoidHom.mulRight d)
+      (laurentQuantumBinomial n r)) = quantumBinomial ((u : K) ^ d) n r := by
+  rw [← AlgHom.comp_apply, laurentEval_comp_mapDomainAlgHom_mulRight,
+    laurentEval_laurentQuantumBinomial, Units.val_zpow_eq_zpow_val]
 
 /-- Specialization at `1` gives ordinary binomial coefficients over any ring. -/
 @[simp]
@@ -274,6 +285,17 @@ theorem signedLaurentQuantumBinomial_mul_laurentQuantumFactorial (m : ℤ) (r : 
     push_cast
     ring
 
+/-- The absorption identity `[m choose r + 1]_v [r + 1]_v = [m choose r]_v [m - r]_v`, for every
+integer `m`. -/
+theorem signedLaurentQuantumBinomial_succ_right_eq (m : ℤ) (r : ℕ) :
+    signedLaurentQuantumBinomial m (r + 1) * laurentQuantumInteger (r + 1) =
+      signedLaurentQuantumBinomial m r * laurentQuantumInteger (m - r) := by
+  refine mul_right_cancel₀ (laurentQuantumFactorial_ne_zero r) ?_
+  have h := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial m (r + 1)
+  rw [prod_range_succ, ← signedLaurentQuantumBinomial_mul_laurentQuantumFactorial,
+    laurentQuantumFactorial_succ] at h
+  linear_combination h
+
 /-- The reflection identity `[-m choose r]_v = (-1)^r [m + r - 1 choose r]_v` for every integer
 `m`. -/
 theorem signedLaurentQuantumBinomial_neg (m : ℤ) (r : ℕ) :
@@ -282,6 +304,31 @@ theorem signedLaurentQuantumBinomial_neg (m : ℤ) (r : ℕ) :
   refine mul_right_cancel₀ (laurentQuantumFactorial_ne_zero r) ?_
   rw [mul_assoc, signedLaurentQuantumBinomial_mul_laurentQuantumFactorial,
     signedLaurentQuantumBinomial_mul_laurentQuantumFactorial, prod_laurentQuantumInteger_neg_sub]
+
+/-- `[m+1]_v [m]_v ⋯ [m-r+1]_v = ([m]_v ⋯ [m-r+1]_v) [m+1]_v`. -/
+private theorem prod_laurentQuantumInteger_add_one_sub (m : ℤ) (r : ℕ) :
+    ∏ j ∈ range (r + 1), laurentQuantumInteger (m + 1 - j) =
+      (∏ j ∈ range r, laurentQuantumInteger (m - j)) * laurentQuantumInteger (m + 1) := by
+  rw [prod_range_succ']
+  simp only [Nat.cast_add_one, Nat.cast_zero, sub_zero, add_sub_add_right_eq_sub]
+
+/-- The absorption identity `[m + 1 choose r + 1]_v [r + 1]_v = [m + 1]_v [m choose r]_v`, for every
+integer upper argument `m`. -/
+theorem signedLaurentQuantumBinomial_succ_succ_mul (m : ℤ) (r : ℕ) :
+    signedLaurentQuantumBinomial (m + 1) (r + 1) * laurentQuantumInteger (r + 1) =
+      laurentQuantumInteger (m + 1) * signedLaurentQuantumBinomial m r := by
+  refine mul_right_cancel₀ (laurentQuantumFactorial_ne_zero r) ?_
+  have h₁ := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial m r
+  have h₂ := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial (m + 1) (r + 1)
+  rw [laurentQuantumFactorial_succ, prod_laurentQuantumInteger_add_one_sub] at h₂
+  linear_combination h₂ - laurentQuantumInteger (m + 1) * h₁
+
+/-- The absorption identity `[n + 1 choose r + 1]_v [r + 1]_v = [n + 1]_v [n choose r]_v`. -/
+theorem laurentQuantumBinomial_succ_succ_mul (n r : ℕ) :
+    laurentQuantumBinomial (n + 1) (r + 1) * laurentQuantumInteger (r + 1) =
+      laurentQuantumInteger (n + 1) * laurentQuantumBinomial n r := by
+  simpa only [← Nat.cast_add_one, signedLaurentQuantumBinomial_natCast] using
+    signedLaurentQuantumBinomial_succ_succ_mul n r
 
 /-- The Pascal rule
 `[m+1 choose r+1]_v = v^(m-r) [m choose r]_v + v^(-(r+1)) [m choose r+1]_v`, for every integer
@@ -293,17 +340,13 @@ theorem signedLaurentQuantumBinomial_succ_succ (m : ℤ) (r : ℕ) :
   refine mul_right_cancel₀ (laurentQuantumFactorial_ne_zero (r + 1)) ?_
   -- Both sides become multiples of `P = [m]_v ⋯ [m-r+1]_v`; the coefficients agree by the
   -- addition formula `[m + 1]_v = v^(m-r) [r+1]_v + v^(-(r+1)) [m-r]_v`.
-  have hL : ∏ j ∈ range (r + 1), laurentQuantumInteger (m + 1 - j) =
-      (∏ j ∈ range r, laurentQuantumInteger (m - j)) * laurentQuantumInteger (m + 1) := by
-    rw [prod_range_succ']
-    simp only [Nat.cast_add_one, Nat.cast_zero, sub_zero, add_sub_add_right_eq_sub]
   have hadd := laurentQuantumInteger_add (m - r) (r + 1)
   rw [show m - r + (r + 1) = m + 1 by ring] at hadd
   have h₁ := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial m r
   have h₂ := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial m (r + 1)
   have h₃ := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial (m + 1) (r + 1)
   rw [laurentQuantumFactorial_succ, prod_range_succ] at h₂
-  rw [laurentQuantumFactorial_succ, hL] at h₃
+  rw [laurentQuantumFactorial_succ, prod_laurentQuantumInteger_add_one_sub] at h₃
   rw [laurentQuantumFactorial_succ]
   linear_combination h₃ - T (m - r) * laurentQuantumInteger (r + 1) * h₁ -
     T (-((r : ℤ) + 1)) * h₂ + (∏ j ∈ range r, laurentQuantumInteger (m - j)) * hadd
@@ -344,6 +387,6 @@ theorem algebraMap_laurentQuantumBinomial {K : Type*} [Field K] [Algebra ℤ[T;T
     algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomial n r) =
       quantumBinomial (laurentParameter K) n r := by
   rw [algebraMap_eq_laurentEval_laurentParameter, laurentEval_laurentQuantumBinomial,
-    Units.val_mk0]
+    val_laurentParameterUnit]
 
 end TauCeti

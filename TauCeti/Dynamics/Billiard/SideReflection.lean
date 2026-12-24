@@ -41,6 +41,8 @@ the image of the Haar measure `volume` of `AddCircle (2π)` under `AddCircle.hom
   apply to it.
 * `TauCeti.Billiard.sideReflection_eq_reflection`: `σ_d` is Mathlib's `reflection (ℝ ∙ d)`.
 * `TauCeti.Billiard.sideReflection_eq_self_iff`: `σ_d` fixes exactly the real multiples of `d`.
+* `TauCeti.Billiard.directionReflection_eq_self_iff`: on directions, `σ_d` fixes exactly those
+  parallel to `d`.
 * `TauCeti.Billiard.im_conj_sideReflection_mul_sideReflection`: `σ_d` reverses the cross product
   `w × z = Im (conj w · z)`.
 * `TauCeti.Billiard.sideReflection_neg`: `σ_{-d} = σ_d`.
@@ -87,7 +89,7 @@ theorem sideReflection_eq_reflection (d : Circle) :
   push_cast
   rw [re_eq_add_conj]
   simp only [map_mul, Complex.conj_conj]
-  linear_combination (-z) * d.coe_mul_conj_self
+  linear_combination (-z) * d.coe_mul_conj
 
 /-- The reflection fixes its own direction. -/
 theorem sideReflection_self (d : Circle) : sideReflection d d = d := by
@@ -97,7 +99,7 @@ theorem sideReflection_self (d : Circle) : sideReflection d d = d := by
 /-- The reflection negates the normal direction `i · d`. -/
 theorem sideReflection_I_mul (d : Circle) : sideReflection d (I * d) = -(I * d) := by
   rw [sideReflection_apply, map_mul, conj_I]
-  linear_combination (-I * d) * d.coe_mul_conj_self
+  linear_combination (-I * d) * d.coe_mul_conj
 
 /-- The reflection negates the component normal to `d`:
 `Im (conj d · σ_d z) = -Im (conj d · z)`. -/
@@ -116,7 +118,7 @@ theorem sideReflection_eq_self_iff (d : Circle) (w : ℂ) :
   · have hw : (d : ℂ) * conj w = conj (d : ℂ) * w := by
       simpa using Complex.conj_eq_iff_im.2 h
     rw [sideReflection_apply]
-    linear_combination (d : ℂ) * hw + w * d.coe_mul_conj_self
+    linear_combination (d : ℂ) * hw + w * d.coe_mul_conj
 
 /-- **The reflection reverses the cross product**: `σ_d w × σ_d z = -(w × z)`, where
 `w × z = Im (conj w · z)`. -/
@@ -124,7 +126,7 @@ theorem im_conj_sideReflection_mul_sideReflection (d : Circle) (w z : ℂ) :
     (conj (sideReflection d w) * sideReflection d z).im = -(conj w * z).im := by
   have h : conj (sideReflection d w) * sideReflection d z = conj (conj w * z) := by
     simp only [sideReflection_apply, map_mul, map_pow, Complex.conj_conj]
-    linear_combination (w * conj z * ((d : ℂ) * conj (d : ℂ) + 1)) * d.coe_mul_conj_self
+    linear_combination (w * conj z * ((d : ℂ) * conj (d : ℂ) + 1)) * d.coe_mul_conj
   rw [h, Complex.conj_im]
 
 /-- The reflection depends on the direction only up to sign. -/
@@ -215,6 +217,11 @@ theorem coe_directionReflection (d v : Circle) :
 theorem im_conj_mul_directionReflection (d v : Circle) :
     (conj (d : ℂ) * (directionReflection d v : ℂ)).im = -(conj (d : ℂ) * (v : ℂ)).im := by
   rw [coe_directionReflection, im_conj_mul_sideReflection]
+
+/-- **The reflection on directions fixes exactly the two directions parallel to `d`.** -/
+theorem directionReflection_eq_self_iff (d v : Circle) :
+    directionReflection d v = v ↔ (conj (d : ℂ) * (v : ℂ)).im = 0 := by
+  rw [← Circle.coe_inj, coe_directionReflection, sideReflection_eq_self_iff]
 
 theorem directionReflection_involutive (d : Circle) :
     Function.Involutive (directionReflection d) :=

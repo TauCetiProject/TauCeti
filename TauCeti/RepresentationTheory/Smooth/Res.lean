@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Rep.Res
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.RepresentationTheory.Smooth.Category
+import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 
 /-!
 # Restriction of smooth representations
@@ -33,6 +34,8 @@ linear group, converts smooth left representations into smooth right ones.
 * `TauCeti.SmoothRep.resEquiv A φ`: the equivalence `SmoothRep A G ≌ SmoothRep A H` given by
   restriction along an isomorphism of topological groups `φ : H ≃ₜ* G`; its inverse is
   restriction along `φ.symm`.
+* `TauCeti.SmoothRep.resFunctorCompIso A φ ψ`: restriction in two steps is restriction along the
+  composite homomorphism.
 
 ## Main results
 
@@ -40,6 +43,10 @@ linear group, converts smooth left representations into smooth right ones.
 * `TauCeti.SmoothRep.resFunctor_obj_obj`, `TauCeti.SmoothRep.resFunctor_map_hom`: on objects and
   morphisms, restriction is Mathlib's `Rep.res` and `Rep.resMap`.
 * `TauCeti.SmoothRep.resFunctor_obj_obj_ρ_apply`: in the restriction, `h` acts by `φ h`.
+* `Representation.instIsSmoothCompSubgroupOfEquivOfLeSymm`: for subgroups `K ≤ H`, a smooth
+  representation of `K.subgroupOf H` is smooth as a representation of `K`.
+* `TauCeti.SmoothRep.full_resFunctor`: restriction along a surjective homomorphism is full.
+  Restriction along any homomorphism is faithful (`TauCeti.SmoothRep.faithful_resFunctor`).
 -/
 
 @[expose] public section
@@ -47,6 +54,18 @@ linear group, converts smooth left representations into smooth right ones.
 open CategoryTheory Representation
 
 universe w u v₁ v₂
+
+namespace Representation
+
+/-- For subgroups `K ≤ H` of `G`, a smooth representation of `K`, seen as the subgroup
+`K.subgroupOf H` of `H`, is smooth as a representation of the subgroup `K` of `G`. -/
+instance instIsSmoothCompSubgroupOfEquivOfLeSymm {A G V : Type*} [Semiring A] [Group G]
+    [TopologicalSpace G] [AddCommMonoid V] [Module A V] {H K : Subgroup G}
+    (σ : Representation A (K.subgroupOf H) V) [IsSmooth σ] (hKH : K ≤ H) :
+    IsSmooth (σ.comp (Subgroup.subgroupOfEquivOfLe hKH).symm.toMonoidHom) :=
+  .comp (Subgroup.subgroupOfContinuousMulEquivOfLe hKH).symm.continuous
+
+end Representation
 
 namespace TauCeti
 
@@ -91,6 +110,23 @@ theorem resFunctor_comp_ι (φ : H →ₜ* G) :
     resFunctor.{w} A φ ⋙ ι A H = ι A G ⋙ Rep.resFunctor (φ : H →* G) :=
   rfl
 
+/-- Restriction of smooth representations is faithful, since it does not change linear maps. -/
+instance faithful_resFunctor (φ : H →ₜ* G) : (resFunctor.{w} A φ).Faithful :=
+  have : (resFunctor.{w} A φ ⋙ ι A H).Faithful := by
+    rw [resFunctor_comp_ι]
+    infer_instance
+  Functor.Faithful.of_comp _ (ι A H)
+
+/-- Restriction of smooth representations along a surjective homomorphism is full: a linear map that
+commutes with the action of `H` commutes with the action of `G`. -/
+theorem full_resFunctor (φ : H →ₜ* G) (hφ : Function.Surjective φ) :
+    (resFunctor.{w} A φ).Full :=
+  have : (resFunctor.{w} A φ ⋙ ι A H).Full := by
+    have := Rep.full_res (k := A) (f := (φ : H →* G)) hφ
+    rw [resFunctor_comp_ι]
+    infer_instance
+  Functor.Full.of_comp_faithful _ (ι A H)
+
 variable (A) in
 /-- **Restriction along an isomorphism of topological groups is an equivalence.** For
 `φ : H ≃ₜ* G`, restriction along `φ` is an equivalence `SmoothRep A G ≌ SmoothRep A H` whose
@@ -121,9 +157,40 @@ theorem resEquiv_unitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep
     (v : V.obj.V) : ((resEquiv A φ).unitIso.hom.app V).hom.hom v = v :=
   rfl
 
+/-- The inverse of the unit of `resEquiv` is the identity on the underlying module. -/
+theorem resEquiv_unitIso_inv_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep.{w} A G)
+    (v : V.obj.V) : ((resEquiv A φ).unitIso.inv.app V).hom.hom v = v :=
+  rfl
+
 /-- The counit of `resEquiv` is the identity on the underlying module. -/
 theorem resEquiv_counitIso_hom_app_hom_hom_apply (φ : H ≃ₜ* G) (V : SmoothRep.{w} A H)
     (v : V.obj.V) : ((resEquiv A φ).counitIso.hom.app V).hom.hom v = v :=
+  rfl
+
+variable (A) {K : Type*} [Group K] [TopologicalSpace K]
+
+/-- **Restriction in two steps.** Restriction along `φ : H →ₜ* G` followed by restriction along
+`ψ : K →ₜ* H` is restriction along `φ.comp ψ`. The components are identities of the underlying
+modules. -/
+def resFunctorCompIso (φ : H →ₜ* G) (ψ : K →ₜ* H) :
+    resFunctor.{w} A φ ⋙ resFunctor.{w} A ψ ≅ resFunctor.{w} A (φ.comp ψ) :=
+  NatIso.ofComponents
+    (fun V ↦ mkIso (LinearEquiv.refl A V.obj.V) fun k ↦ by
+      -- Both sides act on the same module `V`, by `ρ (φ (ψ k))`.
+      ext v
+      rfl)
+    fun _ ↦ rfl
+
+/-- The isomorphism `resFunctorCompIso` is the identity on the underlying module. -/
+theorem resFunctorCompIso_hom_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →ₜ* H)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCompIso A φ ψ).hom.app V).hom.hom v = v :=
+  rfl
+
+/-- The inverse of `resFunctorCompIso` is the identity on the underlying module. -/
+theorem resFunctorCompIso_inv_app_hom_hom_apply (φ : H →ₜ* G) (ψ : K →ₜ* H)
+    (V : SmoothRep.{w} A G) (v : V.obj.V) :
+    ((resFunctorCompIso A φ ψ).inv.app V).hom.hom v = v :=
   rfl
 
 end SmoothRep

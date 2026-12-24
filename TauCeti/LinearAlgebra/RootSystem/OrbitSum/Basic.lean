@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FixedSubmodule
+public import TauCeti.LinearAlgebra.RootSystem.Flip
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
@@ -58,8 +59,12 @@ are therefore indexed by the image `RootPairing.foldedIndices P σ`, a finite se
   `RootPairing.coroot'_eq_of_mem_orbitIndices` says coroot evaluations on any `σ`-fixed weight are
   constant along each `σ`-orbit; `RootPairing.smul_orbitSum_of_commute` says an automorphism
   commuting with `σ` carries orbit sums to orbit sums.
+* `RootPairing.reflectionPerm_self_mem_orbitIndices`: the opposites of the roots of an orbit lie
+  in the orbit of the opposite root.
 * `RootPairing.orbitSum_reflectionPerm_self`: the orbit sum of a negated root is the negated
   orbit sum.
+* `RootPairing.orbitSum_autFlip`: for the automorphism `RootPairing.Equiv.autFlip P σ` of the
+  flipped pairing, the orbit sums are the sums of the coroots of the root orbits of `σ`.
 * `RootPairing.mem_support_iff_of_mem_orbitIndices`: for an automorphism permuting the simple roots
   of a base, a root orbit either consists entirely of simple roots or contains none.
 * `RootPairing.Base.orbitIndices_subset_support` and
@@ -111,6 +116,12 @@ theorem mem_orbitIndices_iff_exists_pow :
 theorem indexEquiv_mem_orbitIndices_iff :
     σ.indexEquiv j ∈ P.orbitIndices σ i ↔ j ∈ P.orbitIndices σ i := by
   simp only [mem_orbitIndices, Equiv.Perm.sameCycle_apply_right]
+
+/-- The opposites of the roots of one root orbit lie in the root orbit of the opposite root. -/
+theorem reflectionPerm_self_mem_orbitIndices (h : j ∈ P.orbitIndices σ i) :
+    P.reflectionPerm j j ∈ P.orbitIndices σ (P.reflectionPerm i i) :=
+  mem_orbitIndices.mpr ((mem_orbitIndices.mp h).map (g := fun x ↦ P.reflectionPerm x x)
+    fun x ↦ (σ.toHom.indexEquiv_reflectionPerm x x).symm)
 
 /-- Two indices in one root orbit have the same root orbit. -/
 theorem orbitIndices_eq_of_mem (h : j ∈ P.orbitIndices σ i) :
@@ -310,6 +321,24 @@ theorem coroot'_eq_of_mem_orbitIndices (hj : j ∈ P.orbitIndices σ i)
     simpa [LinearMap.mem_fixedSubmodule_iff.mp hx] using
       σ.coroot'_weightEquiv (i := z) (x := x)).symm
 
+/-! ### Coroot orbit sums -/
+
+/-- The automorphism `RootPairing.Equiv.autFlip P σ` of the flipped pairing permutes the root
+indices as `σ` does, so it has the same root orbits. -/
+@[simp]
+theorem orbitIndices_autFlip :
+    P.flip.orbitIndices (Equiv.autFlip P σ) i = P.orbitIndices σ i := by
+  ext j
+  simp only [mem_orbitIndices, Equiv.indexEquiv_autFlip]
+
+/-- The orbit sums of `RootPairing.Equiv.autFlip P σ` in the flipped pairing are the sums of the
+coroots of the root orbits of `σ`, each counted once. -/
+@[simp]
+theorem orbitSum_autFlip :
+    P.flip.orbitSum (Equiv.autFlip P σ) i = ∑ j ∈ P.orbitIndices σ i, P.coroot j := by
+  rw [orbitSum_def, orbitIndices_autFlip]
+  simp only [flip_root]
+
 /-! ### Negation -/
 
 /-- The orbit sum of the negative of a root is the negative of its orbit sum. -/
@@ -317,15 +346,11 @@ theorem coroot'_eq_of_mem_orbitIndices (hj : j ∈ P.orbitIndices σ i)
 theorem orbitSum_reflectionPerm_self :
     P.orbitSum σ (P.reflectionPerm i i) = -P.orbitSum σ i := by
   have hneg := reflectionPerm_self_involutive P
-  have hmaps {i j : ι} (hj : j ∈ P.orbitIndices σ i) :
-      P.reflectionPerm j j ∈ P.orbitIndices σ (P.reflectionPerm i i) := by
-    rw [mem_orbitIndices] at hj ⊢
-    exact hj.map (g := fun z ↦ P.reflectionPerm z z) fun z ↦
-      (σ.toHom.indexEquiv_reflectionPerm z z).symm
   rw [orbitSum, orbitSum, ← sum_neg_distrib]
   refine sum_nbij' (fun j ↦ P.reflectionPerm j j) (fun j ↦ P.reflectionPerm j j)
-    (fun j hj ↦ ?_) (fun j hj ↦ hmaps hj) (fun j _ ↦ hneg j) (fun j _ ↦ hneg j) fun j _ ↦ ?_
-  · simpa only [hneg i] using hmaps hj
+    (fun j hj ↦ ?_) (fun j hj ↦ reflectionPerm_self_mem_orbitIndices hj) (fun j _ ↦ hneg j)
+    (fun j _ ↦ hneg j) fun j _ ↦ ?_
+  · simpa only [hneg i] using reflectionPerm_self_mem_orbitIndices hj
   · rw [root_reflectionPerm, reflection_apply_self, neg_neg]
 
 /-! ### Orbit sums and a base -/

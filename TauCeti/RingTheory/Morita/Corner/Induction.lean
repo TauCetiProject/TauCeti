@@ -98,6 +98,13 @@ def toIdeal : he.InductionBimodule φ ≃ₗ[B] (Ideal.span {e} : Ideal B) := Li
 /-- The underlying element of `B`. -/
 def val (x : he.InductionBimodule φ) : B := (toIdeal x : B)
 
+@[simp]
+theorem coe_toIdeal (x : he.InductionBimodule φ) : (toIdeal x : B) = x.val := (rfl)
+
+@[simp]
+theorem val_toIdeal_symm (x : (Ideal.span {e} : Ideal B)) :
+    ((toIdeal (φ := φ)).symm x).val = (x : B) := (rfl)
+
 /-- The element `b * e` of `Be`. -/
 def mk (b : B) : he.InductionBimodule φ :=
   toIdeal.symm ⟨b * e, Ideal.mul_mem_left _ b (Ideal.mem_span_singleton_self e)⟩
@@ -284,6 +291,24 @@ def includeRight : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ (he.Induction 
 theorem coe_includeRight_apply (n : N) : (includeRight he φ N n : he.Induction φ N) =
     tmul he φ 1 n := (rfl)
 
+/-- The unit of induction along a surjection onto a corner is surjective. -/
+theorem includeRight_surjective (hφ : Function.Surjective φ) :
+    Function.Surjective (includeRight he φ N) := by
+  rintro ⟨x, hx⟩
+  suffices ∃ n : N, tmul he φ 1 n = e • x by
+    obtain ⟨n, hn⟩ := this
+    refine ⟨n, Subtype.ext ?_⟩
+    rw [coe_includeRight_apply, hn, he.smul_eq_self_of_mem_smul_top hx]
+  clear hx
+  induction x using induction_on with
+  | tmul b n =>
+    obtain ⟨a, ha⟩ := hφ (he.compress b)
+    exact ⟨a • n, by rw [tmul_smul, ha, one_mul, val_compress, tmul_mul_self, smul_tmul]⟩
+  | add x y hx hy =>
+    obtain ⟨m, hm⟩ := hx
+    obtain ⟨n, hn⟩ := hy
+    exact ⟨m + n, by rw [tmul_add, hm, hn, smul_add]⟩
+
 /-- The balanced biadditive map `(x, n) ↦ x • g n` attached to a `φ`-semilinear map `g`. -/
 private def liftAux (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) :
     he.InductionBimodule φ →ₗ[ℤ] N →ₗ[ℤ] Q :=
@@ -359,6 +384,14 @@ theorem map_tmul (g : N →ₗ[A] N') (b : B) (n : N) :
     map he φ g (tmul he φ b n) = tmul he φ b (g n) := by
   simp [map, smul_tmul]
 
+/-- The map induced by `g` is the map `Be ⊗_A g` of balanced tensor products. -/
+theorem coe_map (g : N →ₗ[A] N') :
+    ⇑(map he φ g) = TauCeti.BalancedTensorProduct.lTensor ℤ (he.InductionBimodule φ) g := by
+  funext x
+  induction x using induction_on with
+  | tmul b n => rw [map_tmul, tmul_def, tmul_def, TauCeti.BalancedTensorProduct.lTensor_tmul]
+  | add x y hx hy => rw [LinearMap.map_add, LinearMap.map_add, hx, hy]
+
 @[simp]
 theorem map_id : map he φ (LinearMap.id : N →ₗ[A] N) = LinearMap.id :=
   hom_ext fun n ↦ by simp
@@ -369,6 +402,45 @@ theorem map_comp (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
 
 theorem map_add (g g' : N →ₗ[A] N') : map he φ (g + g') = map he φ g + map he φ g' :=
   hom_ext fun n ↦ by simp [tmul_add]
+
+variable (he φ) in
+/-- Induction of a linear equivalence. -/
+noncomputable def mapEquiv (g : N ≃ₗ[A] N') : he.Induction φ N ≃ₗ[B] he.Induction φ N' :=
+  LinearEquiv.ofLinearMap (map he φ g.toLinearMap) (map he φ g.symm.toLinearMap)
+    (by rw [← map_comp, LinearEquiv.comp_symm, map_id])
+    (by rw [← map_comp, LinearEquiv.symm_comp, map_id])
+
+@[simp]
+theorem mapEquiv_toLinearMap (g : N ≃ₗ[A] N') :
+    (mapEquiv he φ g).toLinearMap = map he φ g.toLinearMap := (rfl)
+
+@[simp]
+theorem coe_mapEquiv (g : N ≃ₗ[A] N') :
+    ⇑(mapEquiv he φ g) = map he φ g.toLinearMap := (rfl)
+
+@[simp]
+theorem mapEquiv_refl :
+    mapEquiv he φ (LinearEquiv.refl A N) =
+      LinearEquiv.refl B (he.Induction φ N) := by
+  apply LinearEquiv.toLinearMap_injective
+  rw [mapEquiv_toLinearMap, LinearEquiv.refl_toLinearMap, map_id,
+    LinearEquiv.refl_toLinearMap]
+
+@[simp]
+theorem mapEquiv_trans (g : N ≃ₗ[A] N') (g' : N' ≃ₗ[A] N'') :
+    mapEquiv he φ (g.trans g') = (mapEquiv he φ g).trans (mapEquiv he φ g') := by
+  apply LinearEquiv.toLinearMap_injective
+  simp only [mapEquiv_toLinearMap, LinearEquiv.coe_trans, map_comp]
+
+@[simp]
+theorem mapEquiv_tmul (g : N ≃ₗ[A] N') (b : B) (n : N) :
+    mapEquiv he φ g (tmul he φ b n) = tmul he φ b (g n) :=
+  map_tmul g.toLinearMap b n
+
+@[simp]
+theorem mapEquiv_symm (g : N ≃ₗ[A] N') :
+    (mapEquiv he φ g).symm = mapEquiv he φ g.symm := by
+  rfl
 
 end Map
 

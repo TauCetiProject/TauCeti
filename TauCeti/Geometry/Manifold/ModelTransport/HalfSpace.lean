@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Local
 public import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
+public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 
 /-!
 # Half-space charts for a manifold without boundary
@@ -53,7 +54,9 @@ Through `Diffeomorph.diffCongr`, the diffeomorphism `TauCeti.HalfSpaceModel.diff
 identifies the self-diffeomorphism groups `TauCeti.Diff (𝓡 (n + 1)) M k` and
 `TauCeti.Diff (𝓡∂ (n + 1)) (HalfSpaceModel n M) k`, compatibly with the underlying homeomorphisms
 (`Diffeomorph.toHomeomorph_diffCongr`); for compact `M`, `Diffeomorph.diffCongrContinuousMulEquiv`
-makes this identification a homeomorphism for the weak Whitney topologies.
+makes this identification a homeomorphism for the weak Whitney topologies. Likewise
+`Diffeomorph.diffeotopyCongr` identifies the diffeotopies of `M` for the two atlases, so that
+corresponding diffeotopies have corresponding time slices (`Diffeomorph.timeSlice_diffeotopyCongr`).
 
 ## References
 
@@ -110,6 +113,10 @@ theorem homeomorph_apply (x : M) : homeomorph n M x = x :=
 @[simp]
 theorem homeomorph_symm_apply (x : HalfSpaceModel n M) : (homeomorph n M).symm x = x :=
   (rfl)
+
+/-- The half-space model of a space of finite CW type has finite CW type. -/
+instance instFiniteCWType [FiniteCWType M] : FiniteCWType (HalfSpaceModel n M) :=
+  (homeomorph n M).symm.finiteCWType
 
 variable {n M} [ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) M]
 

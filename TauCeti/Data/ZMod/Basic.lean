@@ -23,6 +23,7 @@ public import Mathlib.GroupTheory.Perm.Fin
 * `ZMod.sign_addRight_one`: the shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its
   sign is `(-1) ^ (n - 1)`. Mathlib computes this sign only for `finRotate n` on `Fin n`
   (`sign_finRotate`); the proof transports that along `ZMod.finEquiv`.
+* `ZMod.sign_addRight_of_isUnit`: translation by any unit of `ZMod m` has sign `(-1) ^ (m - 1)`.
 * `ZMod.sub_one_nsmul_eq_neg`: `(n - 1) • i = -i` in `ZMod n` for `n ≠ 0`, the form in which
   inversion in a cyclic group of order `n` is the `(n - 1)`-st power.
 * `ZMod.sum_eq_zero_of_forall_neg_mem`: for odd `n`, a finite set of residues modulo `n` that is
@@ -34,6 +35,9 @@ public import Mathlib.GroupTheory.Perm.Fin
   `n - a.val` when `a.val ≠ 0`, and that of `-1` is `n - 1`. They restate
   `ZMod.val_neg_of_ne_zero` and `ZMod.val_neg_one` with a hypothesis on the representative instead
   of a `NeZero a` instance, and for any modulus `n ≠ 0` instead of one written `m.succ`.
+* `ZMod.val_add_one_of_lt`: the representative of `a + 1` is `a.val + 1` below the modulus.
+* `ZMod.natCast_sub_one_add_one`: `((n - 1 : ℕ) : ZMod n) + 1 = 0` for `0 < n`, the wraparound
+  step from the last residue to `0` with the last residue written as a cast from `ℕ`.
 -/
 
 public section
@@ -69,6 +73,12 @@ theorem sign_addRight_one (n : ℕ) [NeZero n] :
     simp [Equiv.permCongr_apply, finRotate_apply]
   rw [← h, Equiv.Perm.sign_permCongr, sign_finRotate]
 
+/-- Translation by a unit is conjugate to the one-step rotation and has sign `(-1)^(m-1)`. -/
+theorem sign_addRight_of_isUnit {m : ℕ} [NeZero m] {a : ZMod m} (ha : IsUnit a) :
+    Equiv.Perm.sign (Equiv.addRight a) = (-1) ^ (m - 1) := by
+  rw [← ZMod.sign_addRight_one m]
+  exact (Equiv.Perm.sign_eq_sign_of_equiv _ _ ha.unit.mulRight (by simp [add_mul])).symm
+
 /-- `(n - 1) • i = -i` in `ZMod n` for `n ≠ 0`: negation is the `(n - 1)`-st multiple. -/
 theorem sub_one_nsmul_eq_neg {n : ℕ} [NeZero n] (i : ZMod n) : (n - 1) • i = -i := by
   rw [nsmul_eq_mul, Nat.cast_sub NeZero.one_le, natCast_self, Nat.cast_one, zero_sub, neg_one_mul]
@@ -101,5 +111,15 @@ theorem val_neg_of_val_ne_zero {n : ℕ} [NeZero n] {a : ZMod n} (ha : a.val ≠
 theorem val_neg_one_eq_sub_one {n : ℕ} [NeZero n] : (-1 : ZMod n).val = n - 1 := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   exact val_neg_one m
+
+/-- The representative of `a + 1` is `a.val + 1` when this does not reach `n`; this is the
+`ZMod` form of `Fin.val_add_one_of_lt'`. -/
+theorem val_add_one_of_lt {n : ℕ} {a : ZMod n} (h : a.val + 1 < n) : (a + 1).val = a.val + 1 := by
+  have : Fact (1 < n) := ⟨by omega⟩
+  rw [val_add_of_lt (by rwa [val_one]), val_one]
+
+/-- For `0 < n`, the cast of `n - 1` into `ZMod n` is followed by `0`. -/
+theorem natCast_sub_one_add_one {n : ℕ} (hn : 0 < n) : ((n - 1 : ℕ) : ZMod n) + 1 = 0 := by
+  rw [← Nat.cast_add_one, Nat.sub_add_cancel hn, natCast_self]
 
 end ZMod
