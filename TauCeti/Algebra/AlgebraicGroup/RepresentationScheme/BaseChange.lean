@@ -148,10 +148,11 @@ theorem baseChangeEquiv_tmul_mk_singleAlgHom (i : S) (c : K) (a : A) :
 theorem baseChangeEquiv_symm_mk_singleAlgHom (i : S) (c : K) (a : A) :
     (baseChangeEquiv K hs).symm (mk K (K ⊗[k] A) s (singleAlgHom i (c ⊗ₜ[k] a))) =
       c ⊗ₜ mk k A s (singleAlgHom (A := fun _ : S ↦ A) i a) :=
-  (AlgEquiv.eq_symm_apply _).mp (baseChangeEquiv_tmul_mk_singleAlgHom K hs i c a).symm
+  (AlgEquiv.symm_apply_eq _).mpr (baseChangeEquiv_tmul_mk_singleAlgHom K hs i c a).symm
 
 /-- The base-change isomorphism is induced by scalar extension of the tensor power: on a
 pure tensor of a quotient class it applies the tensor-power base-change isomorphism. -/
+@[simp]
 theorem baseChangeEquiv_tmul_mk (c : K) (x : ⨂[k] _ : S, A) :
     baseChangeEquiv K hs (c ⊗ₜ mk k A s x) =
       mk K (K ⊗[k] A) s (baseChangeAlgEquiv K (fun _ : S ↦ A) (c ⊗ₜ x)) := by
@@ -172,6 +173,7 @@ theorem baseChangeEquiv_tmul_mk (c : K) (x : ⨂[k] _ : S, A) :
   simp only [TensorProduct.tmul_eq_smul_one_tmul (R := k) c, map_smul, hx]
 
 /-- The inverse base-change isomorphism on any class in the base-changed tensor power. -/
+@[simp]
 theorem baseChangeEquiv_symm_mk (y : ⨂[K] _ : S, K ⊗[k] A) :
     (baseChangeEquiv K hs).symm (mk K (K ⊗[k] A) s y) =
       Algebra.TensorProduct.map (AlgHom.id K K) (mk k A s)

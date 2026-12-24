@@ -21,4 +21,19 @@ in the group. -/
 @[simp]
 theorem Group.Presentation.presentedGroupEquiv_mk {Γ I : Type*} [Group Γ]
     (P : Group.Presentation Γ I) (w : FreeGroup I) :
-    P.presentedGroupEquiv (PresentedGroup.mk P.rel w) = P.lift w := (rfl)
+    P.presentedGroupEquiv (PresentedGroup.mk P.rel w) = P.lift w := by
+  -- The presented-group projection is the quotient projection by the normal closure.
+  change ((QuotientGroup.quotientMulEquivOfEq P.ker_lift.symm).trans
+    (QuotientGroup.quotientKerEquivOfSurjective P.lift P.lift_surjective))
+      (QuotientGroup.mk w) = _
+  rw [MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk]
+  -- On elements the surjective kernel equivalence is the kernel lift.
+  exact QuotientGroup.kerLift_mk P.lift w
+
+/-- The equivalence associated to a group presentation sends each presented generator to
+the corresponding element of the generating family. -/
+@[simp]
+theorem Group.Presentation.presentedGroupEquiv_of {Γ I : Type*} [Group Γ]
+    (P : Group.Presentation Γ I) (i : I) :
+    P.presentedGroupEquiv (PresentedGroup.of i) = P.val i := by
+  rw [PresentedGroup.of, P.presentedGroupEquiv_mk, FreeGroup.lift_apply_of]
