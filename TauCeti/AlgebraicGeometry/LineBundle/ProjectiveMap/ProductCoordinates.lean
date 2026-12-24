@@ -17,10 +17,11 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 Let `Y` be embedded in projective space over `Spec R` by sections `s' b` of a line bundle `M`,
 and let `Z` be reduced over `Spec R`, with sections `s i` of a line bundle `N` and sections
-`t (b, i)` of a line bundle `L`, both without common zero. If at points `y j` of `Z` with dense
-images the products `v_b * u_i ^ k` of homogeneous coordinates `v` of points `p j` of `Y`, lying
-over the same points of `Spec R` as the `y j`, and `u` of the `y j` for the `s i` are homogeneous
-coordinates of the `y j` for the `t (b, i)`, then there is a morphism `ψ : Z ⟶ Y` over `R` with
+`t (b, i)` of a line bundle `L`, both without common zero. Let `y j : T j ⟶ Z` be points with
+dense images, whose test schemes `T j` may vary with `j`. If at the `y j` the products
+`v_b * u_i ^ k` of homogeneous coordinates `v` of points `p j` of `Y`, lying over the same points
+of `Spec R` as the `y j`, and `u` of the `y j` for the `s i` are homogeneous coordinates of the
+`y j` for the `t (b, i)`, then there is a morphism `ψ : Z ⟶ Y` over `R` with
 `y j ≫ ψ = p j`, and `[L] = ψ^* [M] · [N] ^ k`.
 
 On the locus where `t (b₀, i₀)` does not vanish, `ψ` is the lift through the embedding of the
@@ -52,13 +53,14 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
-variable {R : Type u} [CommRing R] {Z Y T : Scheme.{u}} [IsReduced Z] (fZ : Z ⟶ Spec (.of R))
+variable {R : Type u} [CommRing R] {Z Y : Scheme.{u}} [IsReduced Z] (fZ : Z ⟶ Spec (.of R))
   (fY : Y ⟶ Spec (.of R)) (M : InvertibleSheaf Y) {κ ι : Type u} (s' : κ → Γ(M.obj, ⊤))
   (hs' : ⨆ b, M.obj.nonvanishingLocus (s' b) = ⊤)
   [IsClosedImmersion (M.projectiveMap s' ((Scheme.ΓSpecIso (.of R)).inv ≫ fY.appTop).hom hs')]
-  (L : InvertibleSheaf Z) (t : κ × ι → Γ(L.obj, ⊤)) (k : ℕ) {J : Type*} (y : J → (T ⟶ Z))
-  (p : J → (T ⟶ Y)) (hp : ∀ j, p j ≫ fY = y j ≫ fZ) (v : J → κ → Γ(T, ⊤))
-  (u : J → ι → Γ(T, ⊤)) (hpv : ∀ j, (p j).IsHomogeneousCoordinates M.obj s' (v j))
+  (L : InvertibleSheaf Z) (t : κ × ι → Γ(L.obj, ⊤)) (k : ℕ) {J : Type*} {T : J → Scheme.{u}}
+  (y : ∀ j, T j ⟶ Z) (p : ∀ j, T j ⟶ Y) (hp : ∀ j, p j ≫ fY = y j ≫ fZ)
+  (v : ∀ j, κ → Γ(T j, ⊤)) (u : ∀ j, ι → Γ(T j, ⊤))
+  (hpv : ∀ j, (p j).IsHomogeneousCoordinates M.obj s' (v j))
   (hyt : ∀ j, (y j).IsHomogeneousCoordinates L.obj t fun q ↦ v j q.1 * u j q.2 ^ k)
 
 omit [IsReduced Z]
@@ -71,7 +73,7 @@ projective map of `Y` at `p j`. -/
 private theorem comp_projectiveMap_lift_eq {W P : Scheme.{u}} {o : W ⟶ Z}
     {LW : InvertibleSheaf W} {Φ : Γ(L.obj, ⊤) → Γ(LW.obj, ⊤)}
     (hΦ : o.IsSectionLift L.obj LW.obj Φ) (i₀ : ι)
-    (hσ : ⨆ b, LW.obj.nonvanishingLocus (Φ (t (b, i₀))) = ⊤) (j : J) (q : P ⟶ T) (x : P ⟶ W)
+    (hσ : ⨆ b, LW.obj.nonvanishingLocus (Φ (t (b, i₀))) = ⊤) (j : J) (q : P ⟶ T j) (x : P ⟶ W)
     (hq : q ≫ y j = x ≫ o) :
     x ≫ LW.projectiveMap (fun b ↦ Φ (t (b, i₀)))
         ((Scheme.ΓSpecIso (.of R)).inv ≫ (o ≫ fZ).appTop).hom hσ =
@@ -193,7 +195,7 @@ theorem mk_eq_pullback_mul_of_isHomogeneousCoordinates (hy : Dense (⋃ j, Set.r
 include hp hpv hyt hs' in
 /-- **Morphisms from product coordinates.** Let `Y` be embedded over `R` by sections `s' b` of
 `M`, and let `Z` be reduced over `R`, with sections `s i` of `N` and `t (b, i)` of `L`, each family
-without common zero. If at points `y j` of `Z` with dense images the products `v_b * u_i ^ k` of
+without common zero. If at points `y j : T j ⟶ Z` with dense images the products `v_b * u_i ^ k` of
 homogeneous coordinates `v` of points `p j` of `Y` over the same points of `Spec R` and `u` of the
 `y j` for the `s i` are homogeneous coordinates of the `y j` for the `t (b, i)`, then there is a
 morphism `ψ : Z ⟶ Y` over `R` with `y j ≫ ψ = p j`, and `[L] = ψ^* [M] · [N] ^ k`. -/

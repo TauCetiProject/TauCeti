@@ -10,13 +10,16 @@ public import TauCeti.AlgebraicGeometry.LineBundle.HomogeneousCoordinates
 /-!
 # Nonvanishing loci from homogeneous coordinates at a dense family of points
 
-Two sections of a line bundle whose homogeneous coordinates agree at every point of a family of
-points with dense images have the same nonvanishing locus. Applied to products of pulled back
+A section of a line bundle whose homogeneous coordinate vanishes at every point of a family of
+points with dense images vanishes everywhere, and two sections whose homogeneous coordinates agree
+at every such point have the same nonvanishing locus. Applied to products of pulled back
 sections, an identity between products of evaluations along a dense family of points gives an
 identity between intersections of preimages of nonvanishing loci.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_eq_bot_of_isHomogeneousCoordinates`: a
+  section whose coordinate vanishes at a family of points with dense images vanishes everywhere.
 * `AlgebraicGeometry.Scheme.Modules.nonvanishingLocus_eq_of_isHomogeneousCoordinates`: sections
   with equal homogeneous coordinates at a family of points with dense images have the same
   nonvanishing locus.
@@ -43,6 +46,23 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {Y : Scheme.{u}} {V ι : Type*} {T : V → Scheme.{u}} {P : ∀ z, T z ⟶ Y}
 
+/-- **Vanishing coordinates at a dense family of points.** Let `P z` be a family of points of `Y`,
+with values in schemes `T z`, whose images together are dense, and let `v z` be homogeneous
+coordinates of `P z` for sections `s` of a line bundle `M`. If the coordinate of `s i` vanishes at
+every `P z`, then `s i` vanishes everywhere: its nonvanishing locus is open and misses the image of
+every `P z`. -/
+theorem nonvanishingLocus_eq_bot_of_isHomogeneousCoordinates {M : Y.Modules}
+    [SheafOfModules.isInvertible Y M] (hP : Dense (⋃ z, Set.range (P z))) {s : ι → Γ(M, ⊤)}
+    {v : ∀ z, ι → Γ(T z, ⊤)} (h : ∀ z, (P z).IsHomogeneousCoordinates M s (v z)) {i : ι}
+    (hv : ∀ z, v z i = 0) : M.nonvanishingLocus (s i) = ⊥ := by
+  by_contra hne
+  obtain ⟨_, hx, hmem⟩ := hP.inter_open_nonempty _ (M.nonvanishingLocus (s i)).isOpen
+    ((M.nonvanishingLocus (s i)).ne_bot_iff_nonempty.1 hne)
+  obtain ⟨z, y, rfl⟩ := Set.mem_iUnion.1 hmem
+  have hz := (h z).preimage_nonvanishingLocus i
+  rw [hv z, Scheme.basicOpen_zero] at hz
+  exact (congrArg (y ∈ ·) hz).mp hx
+
 /-- **Equal coordinates at a dense family of points give equal nonvanishing loci.** Let `P z` be a
 family of points of `Y`, with values in schemes `T z`, whose images together are dense, and let
 `v z` be homogeneous coordinates of `P z` for sections `s` of a line bundle `M`. If the coordinates
@@ -55,17 +75,12 @@ theorem nonvanishingLocus_eq_of_isHomogeneousCoordinates {M : Y.Modules}
     {i j : ι} (hv : ∀ z, v z i = v z j) :
     M.nonvanishingLocus (s i) = M.nonvanishingLocus (s j) := by
   -- the difference `s i - s j` vanishes on the image of every `P z`, hence everywhere
-  have h0 (i j : ι) (hv : ∀ z, v z i = v z j) : M.nonvanishingLocus (s i - s j) = ⊥ := by
-    by_contra hne
-    obtain ⟨_, hx, hmem⟩ := hP.inter_open_nonempty _ (M.nonvanishingLocus (s i - s j)).isOpen
-      ((M.nonvanishingLocus (s i - s j)).ne_bot_iff_nonempty.1 hne)
-    obtain ⟨z, y, rfl⟩ := Set.mem_iUnion.1 hmem
-    have hz := (h z).preimage_nonvanishingLocus_eval (s i - s j)
-    have hsub := (h z).eval_add (s j) (s i - s j)
-    rw [add_sub_cancel, Scheme.Hom.IsHomogeneousCoordinates.eval_section,
-      Scheme.Hom.IsHomogeneousCoordinates.eval_section, hv z, left_eq_add] at hsub
-    rw [hsub, Scheme.basicOpen_zero] at hz
-    exact (congrArg (y ∈ ·) hz).mp hx
+  have h0 (i j : ι) (hv : ∀ z, v z i = v z j) : M.nonvanishingLocus (s i - s j) = ⊥ :=
+    nonvanishingLocus_eq_bot_of_isHomogeneousCoordinates hP
+      (fun z ↦ (h z).isHomogeneousCoordinates_eval fun _ : Unit ↦ s i - s j) (i := ()) fun z ↦ by
+        have hsub := (h z).eval_add (s j) (s i - s j)
+        rwa [add_sub_cancel, Scheme.Hom.IsHomogeneousCoordinates.eval_section,
+          Scheme.Hom.IsHomogeneousCoordinates.eval_section, hv z, left_eq_add] at hsub
   -- each locus lies in the other, up to the locus of the difference
   have key (i j : ι) (hv : ∀ z, v z i = v z j) :
       M.nonvanishingLocus (s i) ≤ M.nonvanishingLocus (s j) := by
