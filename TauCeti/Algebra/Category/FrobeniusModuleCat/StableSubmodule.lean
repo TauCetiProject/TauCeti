@@ -373,11 +373,10 @@ theorem eq_top_of_mapsTo_frobenius {K : Type*} [Field K] {σ : K →+* K}
         σ j j F M.frobenius).mpr fun _ ↦ rfl
     have : Mono L := mono_of_mono_fac hc.symm
     have hi := (ModuleCat.mono_iff_injective L).mp inferInstance
-    -- Extension of scalars preserves the number of basis vectors.
-    let b := Module.finBasis K W
-    let b' := ModuleCat.ExtendScalars.basis σ (M := V) b
-    have := Module.Finite.of_basis b'
-    have he := (Module.finrank_eq_card_basis b').trans (Module.finrank_eq_card_basis b).symm
+    have := ModuleCat.finite_extendScalars_obj σ V
+    have he : Module.finrank K ((ModuleCat.extendScalars σ).obj V) = Module.finrank K V := by
+      let := σ.toAlgebra
+      exact Module.finrank_baseChange (R := K) (S := K) (M' := V)
     exact (ConcreteCategory.isIso_iff_bijective L).mpr
       ⟨hi, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := L.hom) he).mp hi⟩
   let N := ofFrobenius V F
