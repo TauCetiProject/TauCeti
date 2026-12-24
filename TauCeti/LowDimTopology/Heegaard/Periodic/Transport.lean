@@ -32,11 +32,12 @@ extends along every finger move of `H'`, across a `β`-arc having the finger on 
 (`TauCeti.HeegaardRegionSystem.PeriodicTransport.fingerMove`) or on its left
 (`TauCeti.HeegaardRegionSystem.PeriodicTransport.leftFingerMove`), with the Euler characteristics
 `TauCeti.HeegaardRegionSystem.fingerMoveEuler` of the new regions. Reversing the `β`-curves
-(`TauCeti.HeegaardRegionSystem.PeriodicTransport.reverseBeta`) or exchanging the roles of the two
+(`TauCeti.HeegaardRegionSystem.PeriodicTransport.reverseBeta`), reversing some of the `α`-curves
+(`TauCeti.HeegaardRegionSystem.PeriodicTransport.reverseAlpha`) or exchanging the roles of the two
 families of curves (`TauCeti.HeegaardRegionSystem.PeriodicTransport.swap`) changes no periodic
 domain, so periodic transports extend along these too. Compositions of these steps give the finger
 moves of `β`-arcs across `α`-arcs, as finger moves of `H'.swap`, and the finger moves of `α`-arcs
-into the region to their right, as finger moves of `H'.swap.reverseBeta.swap`, in which all
+into the region to their right, as finger moves of `H'.reverseAlpha Finset.univ`, in which all
 `α`-curves are reversed. The number of curves may change along a periodic transport, as it does
 under stabilization; periodic transports along handle slides and stabilizations are in
 `TauCeti.LowDimTopology.Heegaard.Periodic.Transport.HandleSlide` and
@@ -83,8 +84,9 @@ and the criteria hold with them as the coordinates (in the namespace
 `PeriodicTransport.exists_forall_weaklyAdmissible_of_winding_periodicAlphaMultiplicity` and
 `PeriodicTransport.exists_forall_stronglyAdmissible_of_winding_periodicAlphaMultiplicity`).
 
-The choice of the finger paths along a curve dual to an `α`-curve, which places the winding regions
-in an actual diagram, is not made here.
+These criteria take the winding regions as a hypothesis. For a diagram whose regions have connected
+boundaries, `TauCeti.LowDimTopology.Heegaard.FingerMove.Admissible` chooses the finger moves that
+create them.
 
 ## Main definitions
 
@@ -273,6 +275,30 @@ theorem reverseBeta_generator :
 
 /-- Reversing the `β`-curves keeps the regions. -/
 theorem extendedBy_reverseBeta : T.ExtendedBy T.reverseBeta :=
+  extendedBy_iff.2 ⟨id, fun P r => by simp⟩
+
+/-- A periodic transport into `H'` is one into `H'.reverseAlpha s`, which has the same periodic
+domains and Maslov indices. -/
+def reverseAlpha (s : Finset (Fin n')) : PeriodicTransport H χ (H'.reverseAlpha s) χ' where
+  equiv := T.equiv.trans (AddEquiv.addSubgroupCongr (H'.periodicDomains_reverseAlpha s).symm)
+  generator := H'.reverseAlphaGeneratorEquiv s ∘ T.generator
+  maslovIndex_equiv x P := by
+    rw [AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply]
+    exact (DFunLike.congr_fun (H'.maslovIndex_reverseAlpha s χ' _ _) _).trans
+      (T.maslovIndex_equiv x P)
+
+@[simp]
+theorem coe_reverseAlpha_equiv_apply (s : Finset (Fin n')) (P : H.periodicDomains) :
+    ((T.reverseAlpha s).equiv P : Region' → ℤ) = T.equiv P := by
+  rw [reverseAlpha, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply]
+
+@[simp]
+theorem reverseAlpha_generator (s : Finset (Fin n')) :
+    (T.reverseAlpha s).generator = H'.reverseAlphaGeneratorEquiv s ∘ T.generator :=
+  (rfl)
+
+/-- Reversing some `α`-curves keeps the regions. -/
+theorem extendedBy_reverseAlpha (s : Finset (Fin n')) : T.ExtendedBy (T.reverseAlpha s) :=
   extendedBy_iff.2 ⟨id, fun P r => by simp⟩
 
 /-- A periodic transport into `H'` is one into `H'.swap`, which has the same periodic domains and
