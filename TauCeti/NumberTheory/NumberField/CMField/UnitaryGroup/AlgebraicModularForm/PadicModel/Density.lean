@@ -54,20 +54,21 @@ local notation "X" => FramedHermitianSpace.standard E (Fin n)
 
 /-- **Twisted models of `p`-adic equivariant functions from those of forms.** Let `θ'` be a
 character of `K` trivial on an open subgroup `U ≤ K`. If the span of `D` contains the twisted
-models of all forms of level `(K, θ')` and of the combined weight of `ν` and `μ`, then it contains
-the twisted model of every function of type `j ∘ θ'` equivariant for the rational points through
-the Kronecker product of the `p`-adic weights of `ν` and `μ`. -/
+models of all forms of level `(K, θ')` and of the weight with diagrams `ν` at the places with `P`
+and `μ` at the others, then it contains the twisted model of every function of type `j ∘ θ'`
+equivariant for the rational points through the Kronecker product of the `p`-adic weights of `ν`
+and `μ`. -/
 theorem twistedModel_mem_span_of_forms {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
     (θ' : K →* ℂ) (U : OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n))) (hUK : ∀ u ∈ U, u ∈ K)
     (hθ' : ∀ u : K, (u : finiteAdelicUnitaryGroup E (Fin n)) ∈ U → θ' u = 1)
     (ν : {τ // P τ} → YoungDiagram) [∀ τ, DecidableEq (BoundedSSYT n (ν τ))]
-    [∀ τ, DecidableEq (BoundedSSYT n (combineDiagram P ν μ τ))] {ι₁ : Type*}
+    [∀ τ, DecidableEq (BoundedSSYT n (Function.extend Subtype.val ν μ τ))] {ι₁ : Type*}
     {D : Set (finiteAdelicUnitaryGroup E (Fin n) ×
       (ι₁ × ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)}
     (M : Matrix (ι₁ × ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ))
       ((∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) F)
-    (hD : ∀ ψ ∈ (X).algebraicModularFormsOfLevel (Φ.schurWeightRep n (combineDiagram P ν μ) e)
-        K θ',
+    (hD : ∀ ψ ∈ (X).algebraicModularFormsOfLevel
+        (Φ.schurWeightRep n (Function.extend Subtype.val ν μ) e) K θ',
       (Φ.padicWeightRepOn p j.toRingHom P ν (fun τ ↦ e τ)).twistedModel
         (Φ.padicWeightRepOn p j.toRingHom (fun τ ↦ ¬P τ) (fun τ ↦ μ τ) (fun τ ↦ e τ)) M
         (fun g y ↦ j ((ψ.val g).coords ((combineCoordEquiv P n ν μ).symm y))) ∈
@@ -106,7 +107,7 @@ variable {F : Type*} [NormedField F] (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ
   [DecidableEq (NumberField.InfinitePlace E)] (Φ : CMType E) (j : ℂ ≃+* F)
 
 /-- **The off-factor twist is bounded.** For a unitary level `K`, a character `θ'` of `K` trivial
-on an open subgroup `U ≤ K` and a point `c`, the entries of `j (θ' u) • ρ (c u)⁻¹` for a `p`-adic
+on an open subgroup `U` and a point `c`, the entries of `j (θ' u) • ρ (c u)⁻¹` for a `p`-adic
 weight `ρ` are bounded on `K`. -/
 theorem CMType.exists_bound_character_mul_padicWeightRepOn
     {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (hK : IsUnitaryLevel K) (θ' : K →* ℂ)
@@ -198,7 +199,7 @@ private theorem factorsThrough_padicWeightRepOn_kronecker_one_mulVec_splitValues
 
 /-- **The selected weight factor is approximated by free matrix coefficients.** Let `φ` be a form
 of weight `(μ, e)`, `K` a unitary level, and `θ'` a character of `K` trivial on an open subgroup
-`U ≤ K`. Assume that elements of `K` whose
+`U`. Assume that elements of `K` whose
 components at the places with `P` are `1` fix `φ` by right translation and have trivial `θ'`.
 For every point `c`, coordinate
 `y` and bound `B`, the transform `u ↦ ((ρ_P (c u)⁻¹ ⊗ 1) (j (θ' u⁻¹) • φ' (c u))) y` of the `p`-adic
@@ -206,7 +207,6 @@ values `φ'` of `φ` is a uniform limit on `K` of linear combinations of matrix 
 `u ↦ β ⬝ᵥ ρ_ν (c u)⁻¹ ξ` of the `p`-adic weights at the places with `P` of diagrams `ν` free up to
 `B`. -/
 theorem ofFun_padicWeightRepOn_kronecker_one_mulVec_splitValues_mem_closure_span
-    [IsUltrametricDist F]
     {K : Subgroup G} (hK : IsUnitaryLevel K) (θ' : K →* ℂ) (U : OpenSubgroup G)
     (hθ' : ∀ u : K, (u : G) ∈ U → θ' u = 1)
     {φ : Representation.coindV (X).finiteRationalEmbedding
@@ -226,6 +226,7 @@ theorem ofFun_padicWeightRepOn_kronecker_one_mulVec_splitValues_mem_closure_span
           (β ξ : (∀ τ, BoundedSSYT n (a.val τ)) → F),
           ψ = fun u : K ↦ β ⬝ᵥ ((Φ.padicWeightRepOn p j.toRingHom P a.val (fun τ ↦ e τ)
             (c * (u : G))⁻¹).val *ᵥ ξ)} : Set (K → F))) := by
+  have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
   have : IsAlgClosed F := .of_ringEquiv' j
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK.isCompact
   have hcu : Continuous fun u : K ↦ (c * (u : G))⁻¹ :=
@@ -294,16 +295,16 @@ local notation "ρ₁" => Φ.padicWeightRepOn p j.toRingHom P (fun τ ↦ μ τ)
 local notation "ρ₂" => Φ.padicWeightRepOn p j.toRingHom (fun τ ↦ ¬P τ) (fun τ ↦ μ τ) (fun τ ↦ e τ)
 
 /-- **Density of free weights.** Let `φ` be a form of weight `(μ, e)` and let `K` be a unitary
-level with a character `θ'` trivial on an open subgroup `U ≤ K`. Assume that elements of `K`
+level with a character `θ'` trivial on an open subgroup `U`. Assume that elements of `K`
 whose components at the places with `P` are `1` fix `φ` by right translation and lie in the
 kernel of `θ'`. Suppose the span of `D` contains the twisted
 models of all forms of level `(K, θ')` whose weight is `μ` off `P` and a diagram `ν` free up to `B`
 on `P`, through coordinate maps `M` intertwining the `p`-adic weights on the points acting
 trivially at `P`. Then the twisted model of the `p`-adic values of `φ` is a uniform limit from the
 span of `D`. -/
-theorem ofFun_twistedModel_splitValues_mem_closure_span [IsUltrametricDist F]
+theorem ofFun_twistedModel_splitValues_mem_closure_span
     {K : Subgroup G} (hK : IsUnitaryLevel K) (θ' : K →* ℂ) (U : OpenSubgroup G)
-    (hUK : ∀ u ∈ U, u ∈ K) (hθ' : ∀ u : K, (u : G) ∈ U → θ' u = 1)
+    (hθ' : ∀ u : K, (u : G) ∈ U → θ' u = 1)
     {φ : Representation.coindV (X).finiteRationalEmbedding
       ((X).coefficientRep (Φ.schurWeightRep n μ e))}
     (hφ : φ ∈ (X).algebraicModularForms (Φ.schurWeightRep n μ e))
@@ -312,7 +313,8 @@ theorem ofFun_twistedModel_splitValues_mem_closure_span [IsUltrametricDist F]
     (B : ℕ) {D : Set (G × ((∀ τ : {τ // P τ}, BoundedSSYT n (μ τ)) ×
       ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)}
     (hD : ∀ ν : {τ // P τ} → YoungDiagram, (∀ τ, (ν τ).IsFree B n) →
-      ∀ ψ ∈ (X).algebraicModularFormsOfLevel (Φ.schurWeightRep n (combineDiagram P ν μ) e) K θ',
+      ∀ ψ ∈ (X).algebraicModularFormsOfLevel
+        (Φ.schurWeightRep n (Function.extend Subtype.val ν μ) e) K θ',
       ∀ M : Matrix ((∀ τ : {τ // P τ}, BoundedSSYT n (μ τ)) ×
           ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ))
         ((∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) F,
@@ -326,6 +328,7 @@ theorem ofFun_twistedModel_splitValues_mem_closure_span [IsUltrametricDist F]
       _root_.closure (UniformFun.ofFun '' (Submodule.span F D : Set (G ×
         ((∀ τ : {τ // P τ}, BoundedSSYT n (μ τ)) × ∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) →
           F))) := by
+  have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
   have : CharZero F := charZero_of_injective_ringHom (f := j.toRingHom) j.injective
   have := (hK.hasFiniteType_finiteRationalPoints (X)).finite_doubleCoset
   refine Subgroup.ofFun_twistedModel_mem_closure_span (X).finiteRationalPoints
@@ -340,7 +343,8 @@ theorem ofFun_twistedModel_splitValues_mem_closure_span [IsUltrametricDist F]
     obtain ⟨γ, rfl⟩ := hγ
     exact Φ.splitValues_finiteRationalEmbedding_mul μ e p j.toRingHom P φ γ g
   · rintro ⟨ν, hν⟩ φ' hφ' M hM
-    exact Φ.twistedModel_mem_span_of_forms p j P μ e θ' U hUK hθ' ν M
+    exact Φ.twistedModel_mem_span_of_forms p j P μ e θ' (U ⊓ ⟨K, hK.isOpen⟩)
+      (fun _ hu ↦ hu.2) (fun u hu ↦ hθ' u hu.1) ν M
       (fun ψ hψ ↦ hD ν hν ψ hψ M hM) φ' hφ'
   · exact Φ.ofFun_padicWeightRepOn_kronecker_one_mulVec_splitValues_mem_closure_span
       p j P μ e hK θ' U hθ' hφ h_fix B q.out y

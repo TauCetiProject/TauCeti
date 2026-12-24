@@ -96,19 +96,9 @@ theorem map_coords_coefficientRep (γ : unitaryGroupOf (X).gram)
     (fun i ↦ j (((X).coefficientRep ρ γ ξ).coords i)) =
       (Φ.padicWeightRep μ e p j ((X).finiteRationalEmbedding γ)).val *ᵥ fun i ↦ j (ξ.coords i) := by
   ext i
-  have hcomp : padicComponents p σ ((X).finiteRationalEmbedding γ) = fun τ ↦
-      GeneralLinearGroup.map j (GeneralLinearGroup.map
-        (ComplexEmbedding.conjugate (Φ.embedding τ)) (γ : GL (Fin n) E)) := by
-    funext τ
-    rw [padicComponents_finiteRationalEmbedding_standard]
-    ext a b
-    simp [GeneralLinearGroup.map_apply]
-  have hmap (g : GL (∀ τ : InfinitePlace E, BoundedSSYT n (μ τ)) ℂ) :
-      (GeneralLinearGroup.map j g).val = g.val.map j := by
-    ext a b
-    rw [GeneralLinearGroup.map_apply, Matrix.map_apply]
-  rw [coords_coefficientRep_schurWeightRep_standard, padicWeightRep_apply, hcomp, prodSchurRep_map,
-    RingHom.map_mulVec, hmap, Function.comp_def]
+  rw [coords_coefficientRep_schurWeightRep_standard, padicWeightRep_apply,
+    padicComponents_comp_finiteRationalEmbedding_standard, prodSchurRep_map, RingHom.map_mulVec,
+    GeneralLinearGroup.val_map_apply, Function.comp_def]
 
 /-- After `j`, the values of a coinduced function of weight `(μ, e)` on the standard space satisfy
 `φ(γ g) = ρ_{μ,e}(γ) φ(g)`, where `γ` is read in the finite adelic unitary group. -/
@@ -223,55 +213,42 @@ section Combine
 
 variable {Ψ : Type*} (P : Ψ → Prop) [DecidablePred P]
 
-/-- The Young diagrams `ν` at the indices with `P` and `μ` at the others. -/
-def combineDiagram (ν : {τ // P τ} → YoungDiagram) (μ : Ψ → YoungDiagram) : Ψ → YoungDiagram :=
-  fun τ ↦ if h : P τ then ν ⟨τ, h⟩ else μ τ
-
-variable {P}
-
-@[simp]
-theorem combineDiagram_pos (ν : {τ // P τ} → YoungDiagram) (μ : Ψ → YoungDiagram)
-    (τ : {τ // P τ}) : combineDiagram P ν μ τ = ν τ := by
-  simp [combineDiagram, τ.property]
-
-@[simp]
-theorem combineDiagram_neg (ν : {τ // P τ} → YoungDiagram) (μ : Ψ → YoungDiagram)
-    (τ : {τ // ¬P τ}) : combineDiagram P ν μ τ = μ τ := by
-  simp [combineDiagram, τ.property]
-
-variable (P) in
-/-- The coordinates of the combined diagrams are pairs of coordinates of `ν` and of `μ`. -/
+/-- The coordinates of the combined diagrams, equal to `ν` at the indices with `P` and to `μ` at the
+others, are pairs of coordinates of `ν` and of `μ`. -/
 def combineCoordEquiv (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Ψ → YoungDiagram) :
-    (∀ τ, BoundedSSYT n (combineDiagram P ν μ τ)) ≃
+    (∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) ≃
       (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) :=
   (Equiv.piEquivPiSubtypeProd P _).trans <| Equiv.prodCongr
-    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (combineDiagram_pos ν μ τ)))
-    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (combineDiagram_neg ν μ τ)))
+    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
+    (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
+
+variable {P}
 
 /-- The coordinate equivalence first splits the places and then casts the tableaux. -/
 theorem combineCoordEquiv_coe (n : ℕ) (ν : {τ // P τ} → YoungDiagram) (μ : Ψ → YoungDiagram) :
     ⇑(combineCoordEquiv P n ν μ) = Prod.map
-      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (combineDiagram_pos ν μ τ)))
-      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (combineDiagram_neg ν μ τ))) ∘
-      Equiv.piEquivPiSubtypeProd P _ := by
+      (Equiv.piCongrRight fun τ ↦
+        Equiv.cast (congrArg _ (Subtype.val_injective.extend_apply ν μ τ)))
+      (Equiv.piCongrRight fun τ ↦ Equiv.cast (congrArg _ (Function.extend_val_apply' τ.property)))
+        ∘ Equiv.piEquivPiSubtypeProd P _ := by
   rw [combineCoordEquiv]
   rfl
 
 /-- The first factor reads the coordinate at a place satisfying `P`. -/
 @[simp]
 theorem combineCoordEquiv_apply_pos {n : ℕ} {ν : {τ // P τ} → YoungDiagram} {μ : Ψ → YoungDiagram}
-    (x : ∀ τ, BoundedSSYT n (combineDiagram P ν μ τ)) (τ : {τ // P τ}) :
+    (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // P τ}) :
     (combineCoordEquiv P n ν μ x).1 τ =
-      Equiv.cast (congrArg (BoundedSSYT n) (combineDiagram_pos ν μ τ)) (x τ) := by
+      Equiv.cast (congrArg (BoundedSSYT n) (Subtype.val_injective.extend_apply ν μ τ)) (x τ) := by
   rw [combineCoordEquiv_coe]
   rfl
 
 /-- The second factor reads the coordinate at a place outside `P`. -/
 @[simp]
 theorem combineCoordEquiv_apply_neg {n : ℕ} {ν : {τ // P τ} → YoungDiagram} {μ : Ψ → YoungDiagram}
-    (x : ∀ τ, BoundedSSYT n (combineDiagram P ν μ τ)) (τ : {τ // ¬P τ}) :
+    (x : ∀ τ, BoundedSSYT n (Function.extend Subtype.val ν μ τ)) (τ : {τ // ¬P τ}) :
     (combineCoordEquiv P n ν μ x).2 τ =
-      Equiv.cast (congrArg (BoundedSSYT n) (combineDiagram_neg ν μ τ)) (x τ) := by
+      Equiv.cast (congrArg (BoundedSSYT n) (Function.extend_val_apply' τ.property)) (x τ) := by
   rw [combineCoordEquiv_coe]
   rfl
 
@@ -281,8 +258,9 @@ theorem combineCoordEquiv_symm_apply_pos {n : ℕ}
     {ν : {τ // P τ} → YoungDiagram} {μ : Ψ → YoungDiagram}
     (y : (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)))
     (τ : {τ // P τ}) : (combineCoordEquiv P n ν μ).symm y τ =
-      (Equiv.cast (congrArg (BoundedSSYT n) (combineDiagram_pos ν μ τ))).symm (y.1 τ) := by
-  apply (Equiv.cast (congrArg (BoundedSSYT n) (combineDiagram_pos ν μ τ))).injective
+      (Equiv.cast (congrArg (BoundedSSYT n)
+        (Subtype.val_injective.extend_apply ν μ τ))).symm (y.1 τ) := by
+  apply (Equiv.cast (congrArg (BoundedSSYT n) (Subtype.val_injective.extend_apply ν μ τ))).injective
   rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_pos, Equiv.apply_symm_apply]
 
 /-- The inverse reads the second factor at a place outside `P`. -/
@@ -291,8 +269,9 @@ theorem combineCoordEquiv_symm_apply_neg {n : ℕ}
     {ν : {τ // P τ} → YoungDiagram} {μ : Ψ → YoungDiagram}
     (y : (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)))
     (τ : {τ // ¬P τ}) : (combineCoordEquiv P n ν μ).symm y τ =
-      (Equiv.cast (congrArg (BoundedSSYT n) (combineDiagram_neg ν μ τ))).symm (y.2 τ) := by
-  apply (Equiv.cast (congrArg (BoundedSSYT n) (combineDiagram_neg ν μ τ))).injective
+      (Equiv.cast (congrArg (BoundedSSYT n)
+        (Function.extend_val_apply' τ.property))).symm (y.2 τ) := by
+  apply (Equiv.cast (congrArg (BoundedSSYT n) (Function.extend_val_apply' τ.property))).injective
   rw [Equiv.apply_symm_apply, ← combineCoordEquiv_apply_neg, Equiv.apply_symm_apply]
 
 end Combine
@@ -307,20 +286,22 @@ local notation "σ" => fun τ : InfinitePlace E ↦ j.comp (ComplexEmbedding.con
 
 /-- **The `p`-adic weight of combined diagrams** is the Kronecker product of the `p`-adic weights
 of `ν` at the places with `P` and of `μ` at the others. -/
-theorem coe_padicWeightRep_combineDiagram (ν : {τ // P τ} → YoungDiagram)
+theorem coe_padicWeightRep_extend (ν : {τ // P τ} → YoungDiagram)
     (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
     [∀ τ, DecidableEq (BoundedSSYT n (ν τ))] [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
-    [∀ τ, DecidableEq (BoundedSSYT n (combineDiagram P ν μ τ))]
+    [∀ τ, DecidableEq (BoundedSSYT n (Function.extend Subtype.val ν μ τ))]
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    (Φ.padicWeightRep (combineDiagram P ν μ) e p j g).val =
+    (Φ.padicWeightRep (Function.extend Subtype.val ν μ) e p j g).val =
       ((Φ.padicWeightRepOn p j P ν (fun τ ↦ e τ) g).val ⊗ₖ
         (Φ.padicWeightRepOn p j (fun τ ↦ ¬P τ) (fun τ ↦ μ τ) (fun τ ↦ e τ) g).val).submatrix
           (combineCoordEquiv P n ν μ) (combineCoordEquiv P n ν μ) := by
   rw [coe_padicWeightRep_eq_submatrix Φ _ e p j P]
   have h₁ := coe_prodSchurRep_congr (R := F) (N := fun _ : {τ // P τ} ↦ n)
-    (combineDiagram_pos ν μ) (fun τ ↦ e τ) (padicComponents p (fun τ : {τ // P τ} ↦ σ τ) g)
+    (Subtype.val_injective.extend_apply ν μ) (fun τ ↦ e τ)
+    (padicComponents p (fun τ : {τ // P τ} ↦ σ τ) g)
   have h₂ := coe_prodSchurRep_congr (R := F) (N := fun _ : {τ // ¬P τ} ↦ n)
-    (combineDiagram_neg ν μ) (fun τ ↦ e τ) (padicComponents p (fun τ : {τ // ¬P τ} ↦ σ τ) g)
+    (fun τ ↦ Function.extend_val_apply' (g := ν) (j := μ) τ.property) (fun τ ↦ e τ)
+    (padicComponents p (fun τ : {τ // ¬P τ} ↦ σ τ) g)
   rw [padicWeightRepOn_apply, padicWeightRepOn_apply, h₁, h₂, kroneckerMap_submatrix_submatrix,
     submatrix_submatrix, padicWeightRepOn_apply, padicWeightRepOn_apply, combineCoordEquiv_coe]
 
@@ -342,20 +323,21 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
   [NormedAlgebra ℚ_[p] F] (j : ℂ ≃+* F) (P : InfinitePlace E → Prop) [DecidablePred P]
   (ν : {τ // P τ} → YoungDiagram) (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
   [∀ τ, DecidableEq (BoundedSSYT n (ν τ))] [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
-  [∀ τ, DecidableEq (BoundedSSYT n (combineDiagram P ν μ τ))]
+  [∀ τ, DecidableEq (BoundedSSYT n (Function.extend Subtype.val ν μ τ))]
 
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 
-/-- The function of the combined weight whose coordinates are `j⁻¹` of those of `φ'`. -/
+/-- The function of the combined weight, with diagrams `ν` at the places with `P` and `μ` at the
+others, whose coordinates are `j⁻¹` of those of `φ'`. -/
 def ofPadic (φ' : finiteAdelicUnitaryGroup E (Fin n) →
       (∀ τ : {τ // P τ}, BoundedSSYT n (ν τ)) × (∀ τ : {τ // ¬P τ}, BoundedSSYT n (μ τ)) → F)
     (g : finiteAdelicUnitaryGroup E (Fin n)) :
-    WeylCoord (fun _ : InfinitePlace E ↦ n) (combineDiagram P ν μ) :=
+    WeylCoord (fun _ : InfinitePlace E ↦ n) (Function.extend Subtype.val ν μ) :=
   (WeylCoord.toCoords _ _).symm fun x ↦ j.symm (φ' g (combineCoordEquiv P n ν μ x))
 
 omit [DecidableEq (InfinitePlace E)] [∀ τ, DecidableEq (BoundedSSYT n (ν τ))]
   [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
-  [∀ τ, DecidableEq (BoundedSSYT n (combineDiagram P ν μ τ))] in
+  [∀ τ, DecidableEq (BoundedSSYT n (Function.extend Subtype.val ν μ τ))] in
 /-- The coordinates of `ofPadic` recover the original p-adic function after applying `j`. -/
 @[simp]
 theorem coords_ofPadic (φ' : finiteAdelicUnitaryGroup E (Fin n) →
@@ -375,17 +357,17 @@ theorem ofPadic_mem_coindV (φ' : finiteAdelicUnitaryGroup E (Fin n) →
         (Φ.padicWeightRepOn p j.toRingHom (fun τ ↦ ¬P τ) (fun τ ↦ μ τ) (fun τ ↦ e τ)
           ((X).finiteRationalEmbedding γ)).val) *ᵥ φ' g) :
     ofPadic j P ν μ φ' ∈ coindV (X).finiteRationalEmbedding
-      ((X).coefficientRep (Φ.schurWeightRep n (combineDiagram P ν μ) e)) := by
-  rw [Φ.mem_coindV_iff_padic (combineDiagram P ν μ) e p j.toRingHom]
+      ((X).coefficientRep (Φ.schurWeightRep n (Function.extend Subtype.val ν μ) e)) := by
+  rw [Φ.mem_coindV_iff_padic (Function.extend Subtype.val ν μ) e p j.toRingHom]
   intro γ g
   simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, coords_ofPadic]
-  rw [coe_padicWeightRep_combineDiagram, submatrix_mulVec_equiv, hφ']
+  rw [coe_padicWeightRep_extend, submatrix_mulVec_equiv, hφ']
   ext x
   simp [Function.comp_def]
 
 omit [DecidableEq (InfinitePlace E)] [∀ τ, DecidableEq (BoundedSSYT n (ν τ))]
   [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
-  [∀ τ, DecidableEq (BoundedSSYT n (combineDiagram P ν μ τ))] in
+  [∀ τ, DecidableEq (BoundedSSYT n (Function.extend Subtype.val ν μ τ))] in
 /-- If `φ'` transforms on the right under `K` by `j ∘ θ'`, so does `ofPadic j P ν μ φ'` by `θ'`. -/
 theorem ofPadic_mul {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))} (θ' : K →* ℂ)
     (φ' : finiteAdelicUnitaryGroup E (Fin n) →
@@ -415,7 +397,8 @@ theorem ofPadic_mem_algebraicModularFormsOfLevel
           ((X).finiteRationalEmbedding γ)).val) *ᵥ φ' g)) :
     ⟨ofPadic j P ν μ φ', Φ.ofPadic_mem_coindV p j P ν μ e φ' fun γ g ↦ by
       simpa using hφ' γ g 1⟩ ∈
-      (X).algebraicModularFormsOfLevel (Φ.schurWeightRep n (combineDiagram P ν μ) e) K θ' := by
+      (X).algebraicModularFormsOfLevel
+        (Φ.schurWeightRep n (Function.extend Subtype.val ν μ) e) K θ' := by
   have hmul : ∀ g (u : K), φ' (g * u) = j (θ' u) • φ' g := fun g u ↦ by
     simpa using hφ' 1 g u
   refine ((X).mem_algebraicModularFormsOfLevel_iff _).2

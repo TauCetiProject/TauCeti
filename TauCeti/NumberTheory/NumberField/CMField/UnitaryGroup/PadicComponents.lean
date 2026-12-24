@@ -36,6 +36,8 @@ norm at most `1`.
 
 * `TauCeti.finiteAdelicUnitaryGroup.padicComponents_finiteRationalEmbedding_standard`: the
   components of a rational point of the standard space.
+* `TauCeti.finiteAdelicUnitaryGroup.padicComponents_comp_finiteRationalEmbedding_standard`: the
+  same for embeddings that factor through a coefficient ring.
 * `TauCeti.finiteAdelicUnitaryGroup.padicComponents_mem_range_iff`: the points with integral
   components.
 * `TauCeti.finiteAdelicUnitaryGroup.weylGauge_padicComponents_finiteRationalEmbedding_mul`,
@@ -84,6 +86,18 @@ theorem padicComponents_finiteRationalEmbedding_standard
   rw [padicComponents_apply, FramedHermitianSpace.coe_finiteRationalEmbedding]
   ext i j
   simp
+
+/-- If the embeddings factor as `j ∘ φ τ`, the components of a rational point of the standard space
+are the images under `j` of its images under the maps `φ τ`. -/
+theorem padicComponents_comp_finiteRationalEmbedding_standard {S : Type*} [CommRing S]
+    (j : S →+* F) (φ : T → E →+* S)
+    (γ : unitaryGroupOf (FramedHermitianSpace.standard E ι).gram) :
+    padicComponents p (fun τ ↦ j.comp (φ τ))
+        ((FramedHermitianSpace.standard E ι).finiteRationalEmbedding γ) =
+      fun τ ↦ GeneralLinearGroup.map j (GeneralLinearGroup.map (φ τ) (γ : GL ι E)) := by
+  funext τ
+  rw [padicComponents_finiteRationalEmbedding_standard, GeneralLinearGroup.map_comp,
+    MonoidHom.comp_apply]
 
 /-- The component at `τ` is an invertible matrix over the closed unit ball exactly when the point is
 integral at the prime that `σ τ` induces. -/
@@ -140,14 +154,9 @@ theorem weylGauge_padicComponents_finiteRationalEmbedding_mul (φ : T → E →+
         ((prodSchurRep (N := fun _ ↦ n) μ e
           fun τ ↦ GeneralLinearGroup.map (φ τ) (γ : GL (Fin n) E)).val *ᵥ ξ) =
       weylGauge (N := fun _ ↦ n) j μ e (padicComponents p fun τ ↦ j.comp (φ τ)) g ξ := by
-  have h : padicComponents p (fun τ ↦ j.comp (φ τ))
-      ((FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding γ) =
-        fun τ ↦ GeneralLinearGroup.map j (GeneralLinearGroup.map (φ τ) (γ : GL (Fin n) E)) := by
-    funext τ
-    rw [padicComponents_finiteRationalEmbedding_standard, GeneralLinearGroup.map_comp,
-      MonoidHom.comp_apply]
   refine weylGauge_mul_apply_of_comp_eq (N := fun _ ↦ n) _ g ?_
-  rw [h, prodSchurRep_map (N := fun _ ↦ n), GeneralLinearGroup.val_map_apply]
+  rw [padicComponents_comp_finiteRationalEmbedding_standard, prodSchurRep_map (N := fun _ ↦ n),
+    GeneralLinearGroup.val_map_apply]
   exact funext fun A ↦ RingHom.map_mulVec j _ ξ A
 
 omit [Fintype T] [DecidableEq T] in
