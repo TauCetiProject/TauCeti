@@ -66,10 +66,6 @@ example {K ι X : Type*} [Field K] [DecidableEq ι] [IsEmpty ι] [AddCommGroup X
 /-- The adjoint datum of type `A₁`: `X = ℤα`, `Y = ℤϖ` with `⟨α, ϖ⟩ = 1` and `h = 2ϖ`. -/
 noncomputable abbrev adjointA₁ : CartanDatum Unit (Dual ℤ ℤ) ℤ := .rankOne LinearMap.id 2 rfl
 
-/-- The simply connected datum of type `A₁`: `Y = ℤh`, with `⟨α, h⟩ = 2`. -/
-noncomputable abbrev simplyConnectedA₁ : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
-  .rankOne (2 • LinearMap.id) 1 rfl
-
 /-- For the adjoint datum over `ℚ` at `q = 2`, `K_ϖ E K_(-ϖ) = 2E`, while `K₁ E K₁⁻¹ = 4E`. -/
 example :
     k adjointA₁ (2 : ℚ) 1 * e adjointA₁ 2 () * k adjointA₁ 2 (-1) = (2 : ℚ) • e adjointA₁ 2 () ∧
@@ -82,9 +78,10 @@ example :
       CartanDatum.pairing_root_simpleTorus_self]
     norm_num [zpow_ofNat]
 
-/-- For the simply connected datum over `ℚ` at `q = 2`, no `K_y` acts on `E` by the scalar `2`. -/
-example : ¬ ∃ y : ℤ, k simplyConnectedA₁ (2 : ℚ) y * e simplyConnectedA₁ 2 () *
-    k simplyConnectedA₁ 2 (-y) = (2 : ℚ) • e simplyConnectedA₁ 2 () := by
+/-- For the simply connected datum `CartanDatum.slTwo` over `ℚ` at `q = 2`, no `K_y` acts on `E` by
+the scalar `2`. -/
+example : ¬ ∃ y : ℤ, k CartanDatum.slTwo (2 : ℚ) y * e CartanDatum.slTwo 2 () *
+    k CartanDatum.slTwo 2 (-y) = (2 : ℚ) • e CartanDatum.slTwo 2 () := by
   rintro ⟨y, hy⟩
   rw [k_mul_e_mul_k_neg_eq_smul_iff _ two_ne_zero] at hy
   have h : (2 : ℚ) ^ (1 : ℤ) = 2 ^ (2 * y) := by simpa using hy

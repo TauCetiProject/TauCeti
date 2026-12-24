@@ -152,7 +152,8 @@ lemma coreflection_rankOne_apply (i : Unit) (y : Y) :
   simp [coreflection_apply]
 
 /-- The **Cartan datum of `SL₂`**: the coweight lattice is `ℤ` with coroot `1`, the weight lattice
-is its dual, and the simple root is twice the generator of the weight lattice. -/
+is its dual, and the simple root is twice the generator of the weight lattice. This is an
+abbreviation for a `rankOne` datum, so the lemmas and constructions for `rankOne` apply to it. -/
 abbrev slTwo : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
   rankOne (2 • LinearMap.id) 1 (by simp)
 
@@ -260,8 +261,7 @@ example :
     (rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).coreflection () 1 = -1 ∧
       (∃ y : ℤ, (rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).pairing
         ((rankOne (LinearMap.id : Dual ℤ ℤ) 2 rfl).root ()) y = 1) ∧
-      ¬ ∃ y : ℤ, (rankOne (2 • LinearMap.id : Dual ℤ ℤ) 1 rfl).pairing
-        ((rankOne (2 • LinearMap.id : Dual ℤ ℤ) 1 rfl).root ()) y = 1 := by
+      ¬ ∃ y : ℤ, slTwo.pairing (slTwo.root ()) y = 1 := by
   refine ⟨by simp [coreflection_rankOne_apply], ⟨1, by simp⟩, ?_⟩
   rintro ⟨y, hy⟩
   simp at hy
