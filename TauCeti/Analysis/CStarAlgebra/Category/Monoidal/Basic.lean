@@ -46,7 +46,10 @@ Roberts.
 * `TauCeti.CStarCategory.norm_whiskerLeft`, `TauCeti.CStarCategory.norm_whiskerRight`:
   whiskering by a nonzero object with a dual is isometric over a scalar unit;
 * `TauCeti.CStarCategory.one_le_norm_coevaluation_mul_norm_evaluation`: the coevaluation and
-  evaluation of a nonzero object have norms with product at least `1`.
+  evaluation of a nonzero object have norms with product at least `1`;
+* `CategoryTheory.ExactPairing.norm_coevaluation_mul_norm_evaluation_exactPairingCongrLeft`,
+  `CategoryTheory.ExactPairing.norm_coevaluation_mul_norm_evaluation_exactPairingCongrRight`:
+  transporting either member of an exact pairing along a unitary preserves its norm product.
 
 ## References
 
@@ -253,5 +256,27 @@ theorem norm_tensor_coevaluation_mul_norm_tensor_evaluation_le
     (CStarCategory.norm_nonneg _)
     (mul_nonneg (CStarCategory.norm_nonneg _) (CStarCategory.norm_nonneg _))).trans_eq
     (by ring)
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- Unitary transport of the left member of an exact pairing preserves its norm product. -/
+theorem norm_coevaluation_mul_norm_evaluation_exactPairingCongrLeft {X X' Y : C}
+    (P : ExactPairing X' Y) (e : X ≅ X') (he : IsUnitary e.hom) :
+    ‖@ExactPairing.coevaluation C _ _ X Y (exactPairingCongrLeft e)‖ *
+        ‖@ExactPairing.evaluation C _ _ X Y (exactPairingCongrLeft e)‖ =
+      ‖η_ X' Y‖ * ‖ε_ X' Y‖ := by
+  rw [exactPairingCongrLeft_coevaluation, exactPairingCongrLeft_evaluation,
+    (he.whiskerLeft Y).norm_comp_left, ← e.dagger_hom_eq_inv_of_isUnitary he,
+    (he.dagger.whiskerRight Y).norm_comp_right]
+
+omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
+/-- Unitary transport of the right member of an exact pairing preserves its norm product. -/
+theorem norm_coevaluation_mul_norm_evaluation_exactPairingCongrRight {X Y Y' : C}
+    (P : ExactPairing X Y') (e : Y ≅ Y') (he : IsUnitary e.hom) :
+    ‖@ExactPairing.coevaluation C _ _ X Y (exactPairingCongrRight e)‖ *
+        ‖@ExactPairing.evaluation C _ _ X Y (exactPairingCongrRight e)‖ =
+      ‖η_ X Y'‖ * ‖ε_ X Y'‖ := by
+  rw [exactPairingCongrRight_coevaluation, exactPairingCongrRight_evaluation,
+    (he.whiskerRight X).norm_comp_left, ← e.dagger_hom_eq_inv_of_isUnitary he,
+    (he.dagger.whiskerLeft X).norm_comp_right]
 
 end CategoryTheory.ExactPairing
