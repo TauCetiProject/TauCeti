@@ -18,14 +18,14 @@ import TauCeti.Topology.Circle.AddCircle
 /-!
 # Weight spaces of a circle subgroup
 
-Let `U` be a continuous representation of a monoid `G` on a complex normed space `E`, and let
+Let `U` be a continuous representation of a monoid `G` on a complex topological module `E`, and let
 `κ : Circle →* G` be a circle subgroup. The **weight space** of weight `j : ℤ` is
 
 `weightSpace U κ j = {v | U (κ u) v = u ^ j • v for every u : Circle}`,
 
 the eigenspace of the character `u ↦ u ^ j` of the restriction of `U` along `κ`
-(`Representation.charEigenspace`), hence a closed subspace
-(`ContRepresentation.isClosed_weightSpace`).
+(`Representation.charEigenspace`). It is closed when `E` is T₀ and multiplication by each fixed
+scalar is continuous (`ContRepresentation.isClosed_weightSpace`).
 
 On an inner product space `H` on which the circle subgroup acts unitarily (`U.restrict κ` is
 unitary), the weight spaces of distinct weights are orthogonal. If moreover
@@ -79,9 +79,10 @@ open scoped InnerProductSpace
 
 namespace ContRepresentation
 
-section Normed
+section Basic
 
-variable {G E : Type*} [Monoid G] [NormedAddCommGroup E] [NormedSpace ℂ E]
+variable {G E : Type*} [Monoid G] [AddCommGroup E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [Module ℂ E]
   (U : ContRepresentation ℂ G E) (κ : Circle →* G)
 
 /-- The **weight space** `{v | U (κ u) v = u ^ j • v for every u}` of weight `j` of the circle
@@ -97,7 +98,8 @@ theorem weightSpace_def (j : ℤ) :
   (rfl)
 
 /-- Each weight space of the circle subgroup is closed. -/
-theorem isClosed_weightSpace (j : ℤ) : IsClosed (U.weightSpace κ j : Set E) :=
+theorem isClosed_weightSpace [T0Space E] [ContinuousConstSMul ℂ E] (j : ℤ) :
+    IsClosed (U.weightSpace κ j : Set E) :=
   U.isClosed_charEigenspace κ _
 
 variable {U κ}
@@ -108,9 +110,16 @@ theorem mem_weightSpace {j : ℤ} {v : E} :
     v ∈ U.weightSpace κ j ↔ ∀ u : Circle, U (κ u) v = (u : ℂ) ^ j • v := by
   simp [weightSpace_def, toMonoidHom_apply]
 
+end Basic
+
+section Normed
+
+variable {G E : Type*} [Monoid G] [NormedAddCommGroup E] [NormedSpace ℂ E]
+  {U : ContRepresentation ℂ G E} {κ : Circle →* G}
+
 /-- The `n`-th Fourier coefficient `∫ e_{-n}(t) • U (κ (toCircle t)) v dt` of an orbit of the
 circle subgroup, read on `AddCircle T`, is a weight vector of weight `n`.
-The Bochner integral is zero if `H` is incomplete or the integrand is not integrable. -/
+The Bochner integral is zero if `E` is incomplete or the integrand is not integrable. -/
 theorem fourierCoeff_orbit_mem_weightSpace {T : ℝ} [hT : Fact (0 < T)] (v : E) (n : ℤ) :
     AddCircle.fourierCoeff (fun t : AddCircle T ↦ U (κ (toCircle t)) v) n ∈ U.weightSpace κ n := by
   set F : AddCircle T → E := fun t ↦ U (κ (toCircle t)) v
