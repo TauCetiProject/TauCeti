@@ -44,6 +44,8 @@ linear in `χ` and in the family `c`. -/
 def cartanDifferential (b : P.Base) : (b.support → A) →ₗ[R] M →ₗ[R] A :=
   ∑ i : b.support, LinearMap.smulRightₗ (P.coroot' i) ∘ₗ LinearMap.proj i
 
+-- Not `@[simp]`: `simp` would expand `dχ(H)` into a sum before it can use linearity in `χ`, or a
+-- hypothesis on `dχ(H)`.
 /-- The defining formula `dχ(H) = ∑ᵢ ⟨χ, αᵢ^∨⟩ cᵢ`. -/
 theorem cartanDifferential_apply (c : b.support → A) (χ : M) :
     b.cartanDifferential c χ = ∑ i : b.support, P.coroot' i χ • c i := by
