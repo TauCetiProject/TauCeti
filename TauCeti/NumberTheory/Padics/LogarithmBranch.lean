@@ -128,16 +128,11 @@ theorem map_prod (hL : IsLogBranch p a L) {ι : Type*} (s : Finset ι) {f : ι �
 the characteristic is needed: the order of a root of unity is nonzero in the field. -/
 theorem eq_zero_of_pow_eq_one (hL : IsLogBranch p a L) {x : K} {n : ℕ} (hn : 0 < n)
     (h : x ^ n = 1) : L x = 0 := by
-  have hx : x ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hn.ne'] at h
-    exact zero_ne_one h
-  have : NeZero (orderOf x) :=
-    ⟨(orderOf_pos_iff.mpr (isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, h⟩)).ne'⟩
-  have hd := (IsPrimitiveRoot.orderOf x).neZero'.out
-  have h' := hL.map_pow hx (orderOf x)
-  rw [pow_orderOf_eq_one, hL.map_one, eq_comm, mul_eq_zero] at h'
-  exact h'.resolve_left hd
+  obtain ⟨k, hk, hr⟩ := IsPrimitiveRoot.exists_pos h hn.ne'
+  have : NeZero k := ⟨hk.ne'⟩
+  have h' := hL.map_pow (hr.ne_zero hk.ne') k
+  rw [hr.pow_eq_one, hL.map_one, eq_comm, mul_eq_zero] at h'
+  exact h'.resolve_left hr.neZero'.out
 
 /-- A branch of the logarithm is even on nonzero elements. At `0` the two sides are the same
 value. -/
