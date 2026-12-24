@@ -48,13 +48,15 @@ theorem norm_finsum_smul_le {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 
     (fun i hi ↦ mem_closedBall_zero_iff.2 (hC i (hρ i (subset_tsupport _ hi))))
     (convex_closedBall 0 C)
 
-/-- For a partition of unity `ρ` of `s` subordinate to `U` and a family `ξ i j` satisfying the
-twisted cocycle relation `ξ i j + ψ i j • ξ j k = ξ i k` on triple intersections, the functions
+/-- For a partition of unity `ρ` of `s` subordinate to `U` and a family `ξ i j` of functions, or of
+sections of a family `F` of real vector spaces, satisfying the twisted cocycle relation
+`ξ i j + ψ i j • ξ j k = ξ i k` on triple intersections, the functions
 `g i = -∑ᶠ k, ρ k • ξ i k` satisfy `ξ i j = ψ i j • g j - g i` on `s ∩ U i ∩ U j`. No condition
 on the overlap scalars `ψ` is needed. -/
-theorem eq_finsum_smul_sub_smul_finsum_smul {R F : Type*} [AddCommGroup F] [Module ℝ F]
-    [DistribSMul R F] [SMulCommClass ℝ R F] (hρ : ρ.IsSubordinate U) {ψ : ι → ι → X → R}
-    {ξ : ι → ι → X → F}
+theorem eq_finsum_smul_sub_smul_finsum_smul {R : Type*} {F : X → Type*}
+    [∀ x, AddCommGroup (F x)] [∀ x, Module ℝ (F x)] [∀ x, DistribSMul R (F x)]
+    [∀ x, SMulCommClass ℝ R (F x)] (hρ : ρ.IsSubordinate U) {ψ : ι → ι → X → R}
+    {ξ : ι → ι → Π x, F x}
     (hcocycle : ∀ i j k, ∀ x ∈ U i ∩ U j ∩ U k, ξ i j x + ψ i j x • ξ j k x = ξ i k x)
     {i j : ι} {x : X} (hxs : x ∈ s) (hx : x ∈ U i ∩ U j) :
     ξ i j x = (∑ᶠ k, ρ k x • ξ i k x) - ψ i j x • ∑ᶠ k, ρ k x • ξ j k x := by

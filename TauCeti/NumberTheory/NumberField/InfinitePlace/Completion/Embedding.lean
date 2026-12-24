@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
-import Mathlib.Data.Set.Card
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
@@ -140,19 +139,6 @@ open Completion
 
 variable {K : Type*} [Field K] (w : InfinitePlace K)
 
-/-- The complex embeddings inducing a given infinite place. -/
-abbrev EmbeddingAt := {σ : K →+* ℂ // mk σ = w}
-
-/-- One embedding for a real place and two for a complex place. -/
-theorem natCard_embeddingAt : Nat.card w.EmbeddingAt = w.mult := by
-  change Nat.card ↥{σ : K →+* ℂ | mk σ = w} = w.mult
-  rw [Nat.card_coe_set_eq, setOf_mk_eq]
-  rcases w.isReal_or_isComplex with hw | hw
-  · rw [conjugate_embedding_eq_of_isReal hw, Set.pair_eq_singleton, Set.ncard_singleton,
-      hw.mult_eq_one]
-  · rw [Set.ncard_pair fun h ↦ isComplex_iff.mp hw (ComplexEmbedding.isReal_iff.mpr h.symm),
-      hw.mult_eq_two]
-
 /-- Every continuous complex embedding of an archimedean completion preserves the norm. -/
 theorem Completion.isometry_of_continuous {f : w.Completion →+* ℂ} (hf : Continuous f) :
     Isometry f := by
@@ -193,38 +179,13 @@ namespace EmbeddingAt
 
 variable {w} (σ : w.EmbeddingAt)
 
-/-- The label corresponding to the conjugate embedding. -/
-def conjugate : w.EmbeddingAt :=
-  ⟨ComplexEmbedding.conjugate σ.val, (mk_conjugate_eq _).trans σ.property⟩
-
-@[simp] theorem conjugate_val : σ.conjugate.val = ComplexEmbedding.conjugate σ.val := (rfl)
-
-@[simp] theorem conjugate_conjugate : σ.conjugate.conjugate = σ := by
-  apply Subtype.ext
-  rw [conjugate_val, conjugate_val]
-  exact star_star _
-
-@[simp] theorem conjugate_eq_self_iff : σ.conjugate = σ ↔ w.IsReal := by
-  have h := isReal_mk_iff (φ := σ.val)
-  rw [σ.property, ComplexEmbedding.isReal_iff] at h
-  rw [Subtype.ext_iff, conjugate_val, h]
-
-/-- Whether to conjugate the chosen embedding to obtain the given one.
-At a real place take the identity. -/
-def change : ℂ ≃A[ℝ] ℂ := open Classical in
-  if σ.val = w.embedding then ContinuousAlgEquiv.refl ℝ ℂ else Complex.conjCAE
-
 /-- Each extension is obtained by a continuous real algebra automorphism of the target. -/
 theorem extensionEmbeddingOf_apply (x : w.Completion) :
     extensionEmbeddingOf w σ.val x = σ.change (extensionEmbedding w x) := by
-  rw [change]
-  split
-  · rename_i h
-    rw [h, extensionEmbeddingOf_embedding]
-    rfl
-  · rename_i h
-    rw [extensionEmbeddingOf_of_ne w h]
-    rfl
+  by_cases h : σ.val = w.embedding
+  · rw [σ.change_of_eq h, ContinuousAlgEquiv.refl_apply, h, extensionEmbeddingOf_embedding]
+  · rw [σ.change_of_ne h, extensionEmbeddingOf_of_ne w h, RingHom.comp_apply,
+      Complex.conjCAE_apply]
 
 variable (w) in
 /-- Embeddings inducing a place correspond to continuous embeddings of its completion. -/
@@ -235,7 +196,7 @@ def completionEquiv : w.EmbeddingAt ≃ {f : w.Completion →+* ℂ // Continuou
   left_inv σ := Subtype.ext (RingHom.ext (extensionEmbeddingOf_algebraMap σ.property))
   right_inv f :=
     Subtype.ext (eq_extensionEmbeddingOf (mk_comp_algebraMap w f.property) f.property
-      fun _ ↦ rfl).symm
+      fun x ↦ (RingHom.comp_apply _ _ x).symm).symm
 
 @[simp] theorem completionEquiv_apply (σ : w.EmbeddingAt) :
     (completionEquiv w σ).val = extensionEmbeddingOf w σ.val := (rfl)

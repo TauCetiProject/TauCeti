@@ -230,6 +230,15 @@ theorem isReductiveCartanInvolution_differential :
     D.differential.IsReductiveCartanInvolution :=
   FiniteCartanMatrixModel.isReductiveCartanInvolution_lieEquiv D.map_θ
 
+/-- The differential of a Cartan involution is an involution. -/
+theorem involutive_differential : Function.Involutive D.differential :=
+  D.isReductiveCartanInvolution_differential.involutive
+
+@[simp]
+theorem differential_differential (X : LeftInvariantDerivation I G) :
+    D.differential (D.differential X) = X :=
+  D.involutive_differential X
+
 include D in
 /-- The Lie algebra of `G` is the direct sum of its centre and its derived algebra. -/
 theorem isCompl_center_derivedSeries :
@@ -270,7 +279,7 @@ theorem isCompl_lieSubalgebraOfSubgroup_fixedSubgroup_cartanP [T2Space G]
       D.differential.cartanP := by
   rw [lieSubalgebraOfSubgroup_fixedSubgroup]
   exact D.differential.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
-    D.isReductiveCartanInvolution_differential.involutive
+    D.involutive_differential
 
 end CartanInvolution
 

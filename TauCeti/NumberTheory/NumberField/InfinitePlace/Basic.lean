@@ -95,6 +95,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   degree less the real places counts the complex places, for any number field.
 * `NumberField.InfinitePlace.nrRealPlaces_add_nrComplexPlaces_pos`: a number field has at least
   one infinite place.
+* `NumberField.InfinitePlace.abs_norm_le_abs_norm_of_forall_le`: the absolute norm to `ℚ` is
+  monotone in the values at the infinite places.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
@@ -111,6 +113,8 @@ conjugate one, so the norms of their values at `x` multiply to `w x ^ w.mult`.
   and the same unramified infinite place are equal.
 * `NumberField.InfinitePlace.setOf_mk_eq`: the complex embeddings inducing an infinite place are
   its embedding and the conjugate one.
+* `NumberField.InfinitePlace.EmbeddingAt` is the type of embeddings inducing a given place.
+  `EmbeddingAt.change` gives the real algebra automorphism taking the chosen embedding to it.
 * `NumberField.InfinitePlace.re_apply_eq_re_embedding`: a complex embedding at `w` has the real
   part of `w.embedding`.
 * `NumberField.InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply`: the norms of `τ x` over these
@@ -399,6 +403,15 @@ theorem IsTotallyReal.nontrivial_ringHom_real [IsTotallyReal K]
   refine ⟨⟨hφ.embedding, hψ.embedding, fun h ↦ hφψ (RingHom.ext fun x ↦ ?_)⟩⟩
   rw [← hφ.coe_embedding_apply, ← hψ.coe_embedding_apply, h]
 
+/-- The absolute norm is monotone in the values at the infinite places: if `w x ≤ w y` at every
+infinite place `w`, then `|N x| ≤ |N y|` for the norm `N` to `ℚ`. -/
+theorem InfinitePlace.abs_norm_le_abs_norm_of_forall_le {x y : K}
+    (h : ∀ w : InfinitePlace K, w x ≤ w y) :
+    |(Algebra.norm ℚ x : ℝ)| ≤ |(Algebra.norm ℚ y : ℝ)| := by
+  rw [← Rat.cast_abs, ← Rat.cast_abs, ← prod_eq_abs_norm, ← prod_eq_abs_norm]
+  exact Finset.prod_le_prod₀ (fun w _ ↦ by positivity)
+    fun w _ ↦ pow_le_pow_left₀ (apply_nonneg w x) (h w) _
+
 end NumberField
 
 /-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
@@ -499,6 +512,80 @@ theorem InfinitePlace.subsingleton_of_isReal {v : InfinitePlace K} (hv : v.IsRea
   ⟨fun σ τ ↦ Subtype.ext <| (hv.eq_embedding σ.property).trans
     (hv.eq_embedding τ.property).symm⟩
 
+namespace InfinitePlace
+
+variable (w : InfinitePlace K)
+
+/-- The complex embeddings inducing a given infinite place. -/
+abbrev EmbeddingAt := {σ : K →+* ℂ // mk σ = w}
+
+/-- One embedding for a real place and two for a complex place. -/
+theorem natCard_embeddingAt : Nat.card w.EmbeddingAt = w.mult := by
+  refine (Nat.card_coe_set_eq {σ : K →+* ℂ | mk σ = w}).trans ?_
+  rw [setOf_mk_eq]
+  rcases w.isReal_or_isComplex with hw | hw
+  · rw [conjugate_embedding_eq_of_isReal hw, Set.pair_eq_singleton, Set.ncard_singleton,
+      hw.mult_eq_one]
+  · rw [Set.ncard_pair fun h ↦ isComplex_iff.mp hw (ComplexEmbedding.isReal_iff.mpr h.symm),
+      hw.mult_eq_two]
+
+namespace EmbeddingAt
+
+variable {w} (σ : w.EmbeddingAt)
+
+/-- The label corresponding to the conjugate embedding. -/
+noncomputable def conjugate : w.EmbeddingAt :=
+  ⟨ComplexEmbedding.conjugate σ.val, (mk_conjugate_eq _).trans σ.property⟩
+
+@[simp] theorem conjugate_val : σ.conjugate.val = ComplexEmbedding.conjugate σ.val := (rfl)
+
+@[simp] theorem conjugate_conjugate : σ.conjugate.conjugate = σ := by
+  apply Subtype.ext
+  rw [conjugate_val, conjugate_val]
+  exact star_star _
+
+@[simp] theorem conjugate_eq_self_iff : σ.conjugate = σ ↔ w.IsReal := by
+  have h := isReal_mk_iff (φ := σ.val)
+  rw [σ.property, ComplexEmbedding.isReal_iff] at h
+  rw [Subtype.ext_iff, conjugate_val, h]
+
+/-- Whether to conjugate the chosen embedding to obtain the given one.
+At a real place take the identity. -/
+noncomputable def change : ℂ ≃A[ℝ] ℂ := open Classical in
+  if σ.val = w.embedding then ContinuousAlgEquiv.refl ℝ ℂ else Complex.conjCAE
+
+/-- The distinguished embedding uses the identity automorphism. -/
+theorem change_of_eq (h : σ.val = w.embedding) :
+    σ.change = ContinuousAlgEquiv.refl ℝ ℂ := by
+  rw [change, ite_eq_left h]
+
+/-- The other embedding uses complex conjugation. -/
+theorem change_of_ne (h : σ.val ≠ w.embedding) : σ.change = Complex.conjCAE := by
+  rw [change, ite_eq_right h]
+
+@[simp]
+theorem change_embedding :
+    change (w := w) ⟨w.embedding, mk_embedding w⟩ = ContinuousAlgEquiv.refl ℝ ℂ :=
+  change_of_eq (w := w) ⟨w.embedding, mk_embedding w⟩ rfl
+
+/-- There is only one label at a real place, so its change of embedding is the identity. -/
+theorem change_of_isReal (hw : w.IsReal) : σ.change = ContinuousAlgEquiv.refl ℝ ℂ :=
+  σ.change_of_eq (hw.eq_embedding σ.property)
+
+/-- Applying the real algebra automorphism associated to a label gives its embedding. -/
+@[simp]
+theorem change_apply_embedding (x : K) : σ.change (w.embedding x) = σ.val x := by
+  by_cases h : σ.val = w.embedding
+  · rw [σ.change_of_eq h, ContinuousAlgEquiv.refl_apply, h]
+  · have hσ : σ.val ∈ {τ : K →+* ℂ | mk τ = w} := σ.property
+    rw [setOf_mk_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hσ
+    rw [σ.change_of_ne h, Complex.conjCAE_apply, hσ.resolve_left h,
+      ComplexEmbedding.conjugate_coe_eq]
+
+end EmbeddingAt
+
+end InfinitePlace
+
 /-- The product of `‖τ x‖` over the complex embeddings `τ` inducing an infinite place `w` is
 `w x ^ w.mult`. -/
 theorem InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply (w : InfinitePlace K) (x : K) :
@@ -550,3 +637,13 @@ theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
   simpa using v.apply_eq_sqrt_abs_of_sq_eq_intCast (D := -d) (by push_cast; exact hb)
 
 end NumberField
+
+namespace NumberField.InfinitePlace
+
+/-- Every complex embedding is the chosen embedding of an infinite place or its conjugate. -/
+theorem exists_eq_embedding_or_conjugate {E : Type*} [Field E] (τ : E →+* ℂ) :
+    ∃ w : InfinitePlace E, τ = w.embedding ∨ τ = ComplexEmbedding.conjugate w.embedding :=
+  ⟨mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
+    rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
+
+end NumberField.InfinitePlace

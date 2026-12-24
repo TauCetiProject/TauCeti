@@ -12,12 +12,17 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Conjugate exponent optimization for binary martingale transforms
+# Conjugate exponent optimization for martingale transforms
 
 The direct binary transform estimate at exponents `p, q` has factor
 `2 ^ (1 / p + 1 / q + 1) * (3 * exp 1 + 1) * (1 + p / q) * p'`.
 Applying the same estimate to the adjoint gives the factor at `p', q'`.
 Their minimum is at most `8 * (3 * exp 1 + 1) * (p / q + p' / q')`, and at least one.
+
+On general filtrations, extrapolation and Doob's inequality give the terminal factor
+`113 * p * (1 + p / q) * p'`, and the adjoint gives the same factor at `p', q'`, with `p'' = p`.
+Since `p / q ≤ 1` or `p' / q' ≤ 1`, their minimum is at most `226 * p * p'`
+(`TauCeti.min_extrapolation_constants_le`).
 
 The reciprocal-exponent inequality is proved on the closed unit square, so it also
 includes the limiting exponent configurations. The exponent form applies directly
@@ -83,6 +88,27 @@ theorem min_binary_extrapolation_constants_le {p q : ℝ} (hp : 1 < p) (hq : 1 <
   · congr 1 <;> field_simp [hp₀.ne', hq₀.ne', hp₁, hq₁]; ring
   · field_simp [hp₀.ne', hq₀.ne', hp₁, hq₁]
     ring
+
+/-- The minimum of the terminal factor `113 * p * (1 + p / q) * p'` of extrapolation and Doob's
+inequality at `p, q` and the same factor at the conjugate exponents is at most `226 * p * p'`, for
+`p, q > 1`: either `p ≤ q`, or `p' ≤ q'`. Here the conjugate exponents are written explicitly as
+`p / (p - 1)` and `q / (q - 1)`, and `p / (p - 1)` has conjugate exponent `p`. -/
+theorem min_extrapolation_constants_le {p q : ℝ} (hp : 1 < p) (hq : 1 < q) :
+    min (113 * p * (1 + p / q) * (p / (p - 1)))
+      (113 * (p / (p - 1)) * (1 + (p / (p - 1)) / (q / (q - 1))) * p) ≤
+      226 * p * (p / (p - 1)) := by
+  have hp₁ : 0 < p - 1 := by linarith
+  have hq₁ : 0 < q - 1 := by linarith
+  have hX : 0 ≤ 113 * p * (p / (p - 1)) := by positivity
+  rcases le_total p q with hpq | hqp
+  · have h : p / q ≤ 1 := (div_le_one (by linarith)).2 hpq
+    refine (min_le_left _ _).trans ?_
+    nlinarith [mul_le_mul_of_nonneg_left h hX]
+  · have h : (p / (p - 1)) / (q / (q - 1)) ≤ 1 := by
+      rw [div_le_one (by positivity), div_le_div_iff₀ hp₁ hq₁]
+      nlinarith
+    refine (min_le_right _ _).trans ?_
+    nlinarith [mul_le_mul_of_nonneg_left h hX]
 
 /-- The direct binary terminal factor at `p, q` and its conjugate factor are both at least one,
 for `p, q > 1`, so their minimum is too. Here the conjugate exponents are written explicitly as
