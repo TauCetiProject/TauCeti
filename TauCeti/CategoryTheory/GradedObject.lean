@@ -52,16 +52,6 @@ variable {C : Type u} [Category.{v} C]
 
 namespace TauCeti
 
-/-- Pointwise addition of morphisms of graded objects. -/
-instance gradedObjectHomAdd (β : Type w) [Preadditive C] (X Y : GradedObject β C) :
-    Add (X ⟶ Y) :=
-  ⟨fun f g i => f i + g i⟩
-
-/-- Pointwise negation of morphisms of graded objects. -/
-instance gradedObjectHomNeg (β : Type w) [Preadditive C] (X Y : GradedObject β C) :
-    Neg (X ⟶ Y) :=
-  ⟨fun f i => -f i⟩
-
 /-- The pointwise preadditive structure on Mathlib's category of graded objects. -/
 instance gradedObjectPreadditive (β : Type w) [Preadditive C] :
     Preadditive (GradedObject β C) :=
