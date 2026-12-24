@@ -17,7 +17,8 @@ The underlying point `Over.pointValue p` of a rational point `p` is the image of
 of the field spectrum; a morphism preserves equality of the connected components of underlying
 points. When the scheme is a monoid object, the underlying point of a product
 `p * q` of rational points is the image of the underlying point of `q` under left multiplication
-by `p`, and the underlying point of `1` is that of the unit `η`.
+by `p`, and the underlying point of `1` is that of the unit `η`. For a group object, the latter
+is also the image of the underlying point of `p` under right multiplication by `q`.
 
 Over an algebraically closed field, closed points of a locally finite-type scheme give rational
 points, and the value at the closed point of the field spectrum determines a rational point.
@@ -80,6 +81,15 @@ theorem CategoryTheory.Over.Hom.leftTranslation_apply_point {G : Over (Spec (.of
       (GrpObj.mulRight b).hom.left (a.left pt) := by
   rw [← Over.pointValue_comp, TauCeti.comp_leftTranslation_hom_eq_comp_mulRight,
     Over.pointValue_comp]
+
+/-- Right multiplication by a rational point `b` of a group object, evaluated at the underlying
+point of a rational point `a`, is left multiplication by `a` evaluated at the underlying point of
+`b`: both are the underlying point of `a * b`. -/
+theorem CategoryTheory.Over.mulRight_apply_pointValue {G : Over (Spec (.of k))} [GrpObj G]
+    (a b : 𝟙_ (Over (Spec (.of k))) ⟶ G) :
+    (GrpObj.mulRight b).hom.left (pointValue a) =
+      (TauCeti.MonObj.mulLeft a).left (pointValue b) := by
+  rw [← TauCeti.leftTranslation_hom, Over.Hom.leftTranslation_apply_point]
 
 /-- Evaluate the section that fixes the left factor at a rational point. -/
 theorem CategoryTheory.Over.Hom.point_lift_const_left_apply {A B : Over (Spec (.of k))}

@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.GroupAction.Transporter
 public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Closure
 import Mathlib.Algebra.Pointwise.Stabilizer
-import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Translation.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.ContractedCurve
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 import TauCeti.Topology.JacobsonSpace
 import TauCeti.Topology.NoetherianSpace.Iterate
 
@@ -44,8 +45,8 @@ closed field and a closed set `Z`, the closed points of `Z` are rational and den
 stabilizer is Zariski closed among rational points: it is the group of rational points of its
 reduced closure
 (`TauCeti.GroupScheme.exists_comp_ofPointSubgroup_translationStabilizer_arrow_iff`). If moreover
-`G` is proper and the stabilizer of the support of a closed subscheme `D` is finite, then the
-closed transporter of `D` into itself, with its nilpotent structure, is finite over the field
+`G` is of finite type and the stabilizer of the support of a closed subscheme `D` is finite, then
+the closed transporter of `D` into itself, with its nilpotent structure, is finite over the field
 (`TauCeti.GroupScheme.isFinite_transporterIdeal_subschemeι_comp_of_finite`).
 
 ## Main declarations
@@ -60,9 +61,9 @@ closed transporter of `D` into itself, with its nilpotent structure, is finite o
 * `TauCeti.GroupScheme.exists_comp_ofPointSubgroup_translationStabilizer_arrow_iff`: for a group
   scheme locally of finite type over an algebraically closed field and a closed set `Z`, the
   stabilizer of `Z` is the group of rational points of its closure.
-* `TauCeti.GroupScheme.isFinite_transporterIdeal_subschemeι_comp_of_finite`: for a proper group
-  scheme over an algebraically closed field, the closed transporter of `D` into itself is finite
-  as soon as the stabilizer of the support of `D` is.
+* `TauCeti.GroupScheme.isFinite_transporterIdeal_subschemeι_comp_of_finite`: for a group scheme
+  of finite type over an algebraically closed field, the closed transporter of `D` into itself is
+  finite as soon as the stabilizer of the support of `D` is.
 
 ## References
 
@@ -91,6 +92,15 @@ noncomputable def translationStabilizer (Z : Set G.left) : Subgroup (𝟙_ (Over
   letI := SchemeAction.translationMulAction G G
   MulAction.stabilizer (𝟙_ (Over S) ⟶ G) Z
 
+/-- The translation stabilizer is the `MulAction.stabilizer` of `Z` for the action of the global
+points of `G` on its underlying space by left translation. -/
+theorem translationStabilizer_def (Z : Set G.left) :
+    translationStabilizer Z =
+      letI := ModObj.regular G
+      letI := SchemeAction.translationMulAction G G
+      MulAction.stabilizer (𝟙_ (Over S) ⟶ G) Z :=
+  (rfl)
+
 /-- A global point lies in the translation stabilizer of `Z` exactly when its left translation
 has `Z` as its preimage. -/
 @[simp]
@@ -101,9 +111,9 @@ theorem mem_translationStabilizer_iff {Z : Set G.left} {x : 𝟙_ (Over S) ⟶ G
   -- For the action of `G` on itself by multiplication, translation is left multiplication.
   have htr : (translation G x).hom = MonObj.mulLeft x := by
     rw [← Category.id_comp (translation G x).hom, comp_translation_hom,
-      ← Category.id_comp (MonObj.mulLeft x), MonObj.comp_mulLeft]
-    rfl
-  rw [translationStabilizer, MulAction.mem_stabilizer_set, Set.ext_iff]
+      ← Category.id_comp (MonObj.mulLeft x), MonObj.comp_mulLeft,
+      TauCeti.ModObj.regular_smul_eq_mul]
+  rw [translationStabilizer_def, MulAction.mem_stabilizer_set, Set.ext_iff]
   simp only [SchemeAction.translationMulAction_smul, htr, Set.mem_preimage]
 
 /-- A global point stabilizes `Z` as soon as its left translation and the left translation by its
@@ -141,8 +151,7 @@ variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [GrpObj G]
 
 /-- If a rational point `x` of a group scheme over a field lies in a closed set `Z`, then right
 multiplication by `x` carries the Zariski closure of the underlying points of the translation
-stabilizer of `Z` into `Z`. For `h` in the stabilizer, `h * x` is the left translate of `x` by
-`h`, and the condition is closed. -/
+stabilizer of `Z` into `Z`. -/
 theorem closure_pointValue_translationStabilizer_subset {Z : Set G.left} (hZ : IsClosed Z)
     {x : 𝟙_ (Over (Spec (.of K))) ⟶ G} (hx : Over.pointValue x ∈ Z) :
     closure (Over.pointValue '' (translationStabilizer Z : Set (𝟙_ (Over (Spec (.of K))) ⟶ G))) ⊆
@@ -150,15 +159,13 @@ theorem closure_pointValue_translationStabilizer_subset {Z : Set G.left} (hZ : I
   refine closure_minimal ?_ (hZ.preimage (GrpObj.mulRight x).hom.left.continuous)
   rintro _ ⟨h, hh, rfl⟩
   rw [SetLike.mem_coe, mem_translationStabilizer_iff] at hh
-  rw [Set.mem_preimage, Over.pointValue, ← Over.Hom.leftTranslation_apply_point,
-    leftTranslation_hom]
+  rw [Set.mem_preimage, Over.mulRight_apply_pointValue]
   rw [← hh] at hx
   exact hx
 
 /-- A rational point of the closed transporter of a closed subscheme `D` of a group scheme into
 itself, for the action of the group scheme on itself by left multiplication, stabilizes the
-support of `D`, provided the underlying space is Noetherian. The transporter condition says that
-the left translate of `D` lies in `D` as a subscheme, so in particular on supports. -/
+support of `D`, provided the underlying space is Noetherian. -/
 theorem mem_translationStabilizer_of_transporterIdeal_le_ker
     [TopologicalSpace.NoetherianSpace G.left] (D : G.left.IdealSheafData)
     {x : 𝟙_ (Over (Spec (.of K))) ⟶ G}
@@ -172,8 +179,7 @@ theorem mem_translationStabilizer_of_transporterIdeal_le_ker
   rw [mem_translationStabilizer_iff_mapsTo D.support.isClosed]
   have h := (SchemeAction.transporterIdeal_le_ker_iff_forall_smul G j D x).1 hx (toUnit Y) (𝟙 Y)
   have hj : (toUnit Y ≫ x) • (𝟙 Y ≫ j) = j ≫ MonObj.mulLeft x := by
-    rw [MonObj.comp_mulLeft, Category.id_comp]
-    rfl
+    rw [MonObj.comp_mulLeft, Category.id_comp, TauCeti.ModObj.regular_smul_eq_mul]
   rw [hj] at h
   have hsupp : ((j ≫ MonObj.mulLeft x).left.ker.support : Set G.left) ⊆ D.support :=
     SetLike.coe_subset_coe.mpr (Scheme.IdealSheafData.support_antitone h)
@@ -205,20 +211,17 @@ private theorem mapsTo_mulLeft_of_pointValue_mem_closure [LocallyOfFiniteType G.
     let x := RationalPoint.pointOfClosedPoint (A := G) c hc
     have hx : Over.pointValue x = c := RationalPoint.pointOfClosedPoint_apply c hc _
     have h := closure_pointValue_translationStabilizer_subset hZ (hx ▸ hcZ) hg
-    rw [Set.mem_preimage, Over.pointValue, ← Over.Hom.leftTranslation_apply_point,
-      leftTranslation_hom] at h
+    rw [Set.mem_preimage, Over.mulRight_apply_pointValue] at h
     rw [← hx]
     exact h
   have h := closure_minimal hpre (hZ.preimage (MonObj.mulLeft g).left.continuous)
   rwa [JacobsonSpace.closure_inter_closedPoints_eq_closure hZ.isLocallyClosed,
     hZ.closure_eq] at h
 
-/-- **The translation stabilizer of a closed set is Zariski closed.** Over an algebraically closed
-field, a rational point of a group scheme locally of finite type whose underlying point lies in
-the Zariski closure of the translation stabilizer of a closed set `Z` belongs to the stabilizer.
-Left translation by such a point `g` carries `Z` into itself, and so does left translation by
-`g⁻¹`, whose underlying point lies in the same closure because inversion is continuous and
-preserves the stabilizer. -/
+/-- **The translation stabilizer of a closed set is Zariski closed.** Over an algebraically
+closed field, a rational point of a group scheme locally of finite type whose underlying point
+lies in the Zariski closure of the translation stabilizer of a closed set `Z` belongs to the
+stabilizer. -/
 theorem mem_translationStabilizer_of_pointValue_mem_closure [LocallyOfFiniteType G.hom]
     {Z : Set G.left} (hZ : IsClosed Z) {g : 𝟙_ (Over (Spec (.of K))) ⟶ G}
     (hg : Over.pointValue g ∈
@@ -247,13 +250,12 @@ theorem exists_comp_ofPointSubgroup_translationStabilizer_arrow_iff [LocallyOfFi
   exact ⟨mem_translationStabilizer_of_pointValue_mem_closure hZ,
     fun hg ↦ subset_closure ⟨g, hg, rfl⟩⟩
 
-/-- **Finite transporters.** Let `D` be a closed subscheme of a proper group scheme over an
-algebraically closed field whose support has finite translation stabilizer. Then the closed
+/-- **Finite transporters.** Let `D` be a closed subscheme of a group scheme of finite type over
+an algebraically closed field whose support has finite translation stabilizer. Then the closed
 transporter of `D` into itself under translations, a closed subscheme that keeps its nilpotent
-structure, is finite over the field. Its closed points are rational points of the stabilizer of
-the support, so there are finitely many of them; as the transporter is of finite type over the
-field it is then a finite set, and being proper over the field it is finite. -/
-theorem isFinite_transporterIdeal_subschemeι_comp_of_finite [IsProper G.hom]
+structure, is finite over the field. -/
+theorem isFinite_transporterIdeal_subschemeι_comp_of_finite [LocallyOfFiniteType G.hom]
+    [QuasiCompact G.hom]
     (D : G.left.IdealSheafData) (hfin : Finite (translationStabilizer (D.support : Set G.left))) :
     IsFinite ((letI := ModObj.regular G
       SchemeAction.transporterIdeal G
@@ -286,8 +288,12 @@ theorem isFinite_transporterIdeal_subschemeι_comp_of_finite [IsProper G.hom]
   have huniv : (Set.univ : Set T.subscheme).Finite :=
     isClosed_univ.isLocallyClosed.finite_of_finite_inter_closedPoints (by
       simpa only [Set.univ_inter] using Set.finite_coe_iff.mp (Finite.of_injective φ hφ))
-  rw [Scheme.Hom.isFinite_iff_forall_isClosed_finite_preimage_singleton]
-  exact fun _ _ ↦ huniv.subset (Set.subset_univ _)
+  -- A closed subscheme with finitely many points is finite over the field.
+  let _ : G.left.Over (Spec (.of K)) := ⟨G.hom⟩
+  have : LocallyOfFiniteType (G.left ↘ Spec (.of K)) := inferInstanceAs (LocallyOfFiniteType G.hom)
+  refine T.isFinite_subschemeι_comp_of_finite_support K ?_
+  rw [← Scheme.IdealSheafData.range_subschemeι, ← Set.image_univ]
+  exact huniv.image _
 
 end AlgClosed
 

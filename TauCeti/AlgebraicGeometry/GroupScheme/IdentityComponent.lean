@@ -538,8 +538,7 @@ universe u
 variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [GrpObj G]
 
 /-- The connected component of a rational point of a group scheme over a field is a point as soon
-as the connected component of the identity is: left translation by the inverse of the point is a
-homeomorphism carrying the first component into the second. -/
+as the connected component of the identity is. -/
 theorem subsingleton_connectedComponent_pointValue
     (he : (connectedComponent (Over.pointValue η[G])).Subsingleton)
     (q : 𝟙_ (Over (Spec (.of K))) ⟶ G) :

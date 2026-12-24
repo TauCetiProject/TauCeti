@@ -113,14 +113,12 @@ theorem finite_translationStabilizer {Z : Set A.toScheme} (hZ : IsClosed Z) (hne
   obtain ⟨p, hp, hpZ⟩ := hZ.isLocallyClosed.exists_rationalPoint_mem A.toOver.hom hne
   exact hno B i hi hB (Over.homMk p hp) (hsub _ hpZ)
 
-/-- **The translation stabilizer of a divisor is finite.** Let `D` be a closed subscheme of an
+/-- **The self-transporter of a closed subscheme is finite.** Let `D` be a closed subscheme of an
 abelian variety `A` over an algebraically closed field, for instance an effective divisor, whose
 support is nonempty and contains no translate of a positive-dimensional closed abelian
 subvariety. Then the composite of the closed immersion of the closed transporter of `D` into
 itself under translations, a closed subscheme of `A` that keeps its nilpotent structure, with the
-structure morphism of `A` is finite: the transporter is finite over `K`. Its closed points are
-rational points of the finite translation stabilizer of the support, and the transporter is
-proper over `K`, being closed in `A`. -/
+structure morphism of `A` is finite: the transporter is finite over `K`. -/
 theorem isFinite_transporterIdeal_subschemeι_comp (D : A.toScheme.IdealSheafData)
     (hne : (D.support : Set A.toScheme).Nonempty)
     (hno : ∀ (B : AbelianVariety K) (i : B ⟶ A), IsClosedImmersion (Hom.toSchemeHom i) →
