@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.InvariantDifferential
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Basic
 -- Proof-only: the source of an isogeny to an elliptic curve is elliptic.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IsElliptic
 -- Proof-only: a separable isogeny has trivial different.
@@ -297,31 +297,19 @@ theorem differentialScalar_zsmul (f : Hom W₁ W₂) (n : ℤ) :
     pullbackDifferential_eq_smul_differentialScalar f, ← Int.cast_smul_eq_zsmul F n, smul_smul,
     zsmul_eq_mul]
 
-/-- **The differential scalar vanishes only for the zero morphism in characteristic zero**. -/
-@[simp]
-theorem differentialScalar_eq_zero_iff [CharZero F] (f : Hom W₁ W₂) :
-    f.differentialScalar = 0 ↔ f = 0 := by
-  constructor
-  · intro h
-    by_contra hf
-    obtain ⟨φ, rfl⟩ := f.eq_zero_or_exists_ofIsogeny.resolve_left hf
-    have hc : (Hom.ofIsogeny φ).pullbackDifferential (invariantDifferential W₂) =
-        (0 : F) • invariantDifferential W₁ := by
-      rw [← h, ← pullbackDifferential_eq_smul_differentialScalar (Hom.ofIsogeny φ)]
-    have hc' : φ.pullbackDifferential (invariantDifferential W₂) =
-        (0 : F) • invariantDifferential W₁ := by
-      simpa only [Hom.pullbackDifferential_ofIsogeny] using hc
-    exact Isogeny.ne_zero_of_pullbackDifferential_eq_smul φ hc' rfl
-  · rintro rfl
-    exact differentialScalar_zero
-
 /-- **The differential scalar is injective on morphisms in characteristic zero**. -/
 theorem differentialScalar_injective [CharZero F] :
     Function.Injective (differentialScalar : Hom W₁ W₂ → F) := by
   intro f g h
-  have hsub : (f - g).differentialScalar = 0 := by
-    rw [differentialScalar_sub, h, sub_self]
-  exact sub_eq_zero.mp ((differentialScalar_eq_zero_iff (f - g)).mp hsub)
+  apply Hom.eq_of_pullbackDifferential_invariantDifferential_eq
+  rw [pullbackDifferential_eq_smul_differentialScalar f,
+    pullbackDifferential_eq_smul_differentialScalar g, h]
+
+/-- **The differential scalar vanishes only for the zero morphism in characteristic zero**. -/
+@[simp]
+theorem differentialScalar_eq_zero_iff [CharZero F] (f : Hom W₁ W₂) :
+    f.differentialScalar = 0 ↔ f = 0 :=
+  (differentialScalar_injective (W₁ := W₁) (W₂ := W₂)).eq_iff' differentialScalar_zero
 
 /-- The differential scalar is nonzero exactly for nonzero morphisms in characteristic zero. -/
 theorem differentialScalar_ne_zero_iff [CharZero F] (f : Hom W₁ W₂) :

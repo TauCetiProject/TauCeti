@@ -5,21 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.DifferentialScalar
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Scalar
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Algebra.QuadraticAlgebra.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.CurveX3SubX
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultiplication
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Differential
 
 /-!
 # Endomorphisms over `ℚ` are multiplication by integers
 
 The differential scalar of a morphism and its elementary compatibilities live in
-`Isogeny/InvariantDifferential.lean`; its compatibility with the endomorphism ring, base change,
-integer multiplication and integrality lives in `Isogeny/Hom/DifferentialScalar.lean`. In
-particular the differential scalar `c` of an endomorphism `f` of an elliptic curve is integral over
-`ℤ`: the dual isogeny gives the characteristic polynomial `f² = t f - deg f` with integer
-coefficients, where `t` is the trace (`TauCeti.Isogeny.Hom.mul_self_eq_polar_smul_sub_degree`).
+`Isogeny/InvariantDifferential.lean`; base change lives in `Isogeny/FormalSeries/Differential.lean`;
+its compatibility with the endomorphism ring, integer multiplication and integrality lives in
+`Isogeny/Hom/Differential/Scalar.lean`. In particular the differential scalar `c` of an
+endomorphism `f` of an elliptic curve is integral over `ℤ`: the dual isogeny gives the
+characteristic polynomial `f² = t f - deg f` with integer coefficients, where `t` is the trace
+(`TauCeti.Isogeny.Hom.mul_self_eq_polar_smul_sub_degree`).
 
 Over `ℚ`, an integral rational number is an integer, so `f` is multiplication by that integer: the
 canonical ring map `ℤ → Hom W W` is bijective. This includes elliptic curves with geometric
@@ -119,17 +121,6 @@ example : ((-2 : ℤ) : Hom W W).degree = 4 := by
   rw [W.degree_intCast]
   norm_num
 
-/-- The Gaussian integer `i` on `y² = x³ + a₄x` pulls the invariant differential back by `i`. -/
-private theorem differentialScalar_gaussianIntCMAction_sqrtd {K : Type*} [Field K]
-    (W : WeierstrassCurve.Affine K) [W.IsShortNF] [W.IsElliptic]
-    (ha₆ : W.a₆ = 0) {i : K} (hi : i ^ 2 = -1) :
-    (W.gaussianIntCMAction ha₆ i hi Zsqrtd.sqrtd : Hom W W).differentialScalar = i := by
-  have h : (W.gaussianIntCMAction ha₆ i hi Zsqrtd.sqrtd).pullbackDifferential
-      (invariantDifferential W) = i • invariantDifferential W := by
-    simpa using WeierstrassCurve.pullbackDifferential_gaussianIntCMAction_invariantDifferential
-      W ha₆ hi Zsqrtd.sqrtd
-  exact (differentialScalar_eq_of_pullbackDifferential_eq_smul h).symm
-
 private abbrev QI := QuadraticAlgebra ℚ (-1) 0
 
 /-- Over `ℚ(i)`, the Gaussian endomorphism of `y² = x³ - x` has differential scalar `i`. -/
@@ -139,7 +130,7 @@ example :
         QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero Zsqrtd.sqrtd :
       Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine).differentialScalar =
       (QuadraticAlgebra.omega : QI) :=
-  differentialScalar_gaussianIntCMAction_sqrtd _ (by simp)
+  (CurveX3SubX.curve QI).toAffine.differentialScalar_gaussianIntCMAction_sqrtd (by simp)
     QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero
 
 /-- Over `ℚ(i)`, the Gaussian endomorphism of `y² = x³ - x` is not multiplication by an
@@ -154,7 +145,7 @@ example :
   rintro ⟨n, hn⟩
   have hscalar := congrArg (differentialScalar :
     Hom (CurveX3SubX.curve QI).toAffine (CurveX3SubX.curve QI).toAffine → QI) hn
-  rw [differentialScalar_gaussianIntCMAction_sqrtd _ (by simp)
+  rw [(CurveX3SubX.curve QI).toAffine.differentialScalar_gaussianIntCMAction_sqrtd (by simp)
       QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero,
     (CurveX3SubX.curve QI).toAffine.differentialScalar_intCast] at hscalar
   exact QuadraticAlgebra.omega_notMem_range_intCast (R := ℚ) (-1) 0 ⟨n, hscalar⟩
@@ -172,8 +163,9 @@ example :
             Hom curveQI curveQI) := by
   rintro ⟨f, hf⟩
   have hscalar := congrArg (differentialScalar : Hom curveQI curveQI → QI) hf
-  rw [differentialScalar_map, differentialScalar_gaussianIntCMAction_sqrtd _ (by simp [curveQI])
-    QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero] at hscalar
+  rw [differentialScalar_map,
+    curveQI.differentialScalar_gaussianIntCMAction_sqrtd (by simp [curveQI])
+      QuadraticAlgebra.omega_sq_eq_neg_one_neg_one_zero] at hscalar
   obtain ⟨m, hm⟩ := differentialScalar_exists_intCast _ f
   apply QuadraticAlgebra.omega_notMem_range_intCast (R := ℚ) (-1) 0
   refine ⟨m, ?_⟩
