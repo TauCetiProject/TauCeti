@@ -40,7 +40,8 @@ namespace TauCeti.PerfectAlgCat
 
 variable {p : ℕ} {B : Type u} [CommRing B]
 
-/-- A perfect algebra under `A` has a perfect `A`-algebra structure along the given homomorphism. -/
+/-- For a map `f : A ⟶ D` of perfect `B`-algebras, `over f` is `D` regarded as a perfect `A`-algebra
+through `f`. -/
 noncomputable abbrev over {A D : PerfectAlgCat p B} (f : A ⟶ D) : PerfectAlgCat p A.obj :=
   letI : Algebra A.obj D.obj := f.hom.hom.toRingHom.toAlgebra
   ⟨CommAlgCat.of A.obj D.obj,

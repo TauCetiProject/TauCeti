@@ -10,7 +10,6 @@ import TauCeti.Algebra.Polynomial.Laurent.Symmetric
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.RingTheory.Perfect.Colimit
-import TauCeti.RingTheory.Perfect.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Maps
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Valuation.ValuationRing

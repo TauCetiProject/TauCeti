@@ -9,16 +9,17 @@ public import TauCeti.Algebra.Category.CommAlgCat.Perfect.TensorModule
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push.BaseChange
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.TensorProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Vanishing
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 
 /-!
 # Faithfully flat vanishing of relative cohomology with tensor coefficients
 
 Let `S` be a perfect ring with `p = 0` and `E` a perfect `S`-algebra. If `A` is initial and
-`y : A ⟶ D` is a map such that `E` receives a map from `D`, the unit of
+`y : A ⟶ D` is a map such that `E` receives a map from `D`, then the unit of
 `TauCeti.PerfectAlgCat.tensorLeft` kills the relative free functor of `y`. When `E` is
 faithfully flat over a ring `L` and the coefficients are `D ↦ L ⊗_S (D ⊗_B M)`, for a module `M`
-over a ring `B` under `S`, the injectivity of `X → E ⊗ X` turns this into vanishing of
-the relative `Ext` groups.
+over a ring `B` under `S`, and the relative free functor of `y` has flat base change, the
+injectivity of `X → E ⊗ X` turns this into vanishing of the relative `Ext` groups.
 
 * `TauCeti.PerfectAlgCat.subsingleton_ext_relativeFreeOfHom_perfectTensorCoeff_of_faithfullyFlat`:
   relative cohomology with tensor coefficients vanishes after a faithfully flat point.
@@ -42,13 +43,7 @@ namespace TauCeti.PerfectAlgCat
 variable {p : ℕ} [Fact p.Prime] {S : Type u} [CommRing S] [PerfectRing S p]
   {B L : Type u} [CommRing B] [Algebra B S] [CommRing L] [Algebra S L]
 
-/-- An `S`-algebra is a `B`-algebra through `S`. -/
-noncomputable local instance baseAlgebra (D : CommAlgCat.{u} S) : Algebra B D :=
-  Algebra.compHom D (algebraMap B S)
-
-/-- The `B`-algebra structure of an `S`-algebra through `S` is compatible with `S`. -/
-local instance baseScalarTower (D : CommAlgCat.{u} S) : IsScalarTower B S D :=
-  IsScalarTower.of_algebraMap_eq' rfl
+attribute [local instance] CommAlgCat.baseAlgebra CommAlgCat.baseScalarTower
 
 /-- The multiplication `L ⊗ E → E` on coefficients at one perfect algebra `U`, from the tensor
 coefficients of `E ⊗ U` tensored with `L` to those of `U` tensored with `E`. -/
@@ -99,7 +94,8 @@ private noncomputable def tensorLeftCoeffMap (hp : (p : S) = 0) (M : ModuleCat.{
             (Φ.map f).hom.lTensor E.obj
               (tensorLeftCoeffLinear hp M E U (s ⊗ₜ[S] ((e ⊗ₜ[S] u) ⊗ₜ[B] z)))
           rw [tensorLeftCoeffLinear_tmul, tensorLeftCoeffLinear_tmul]
-          rfl
+          exact ((LinearMap.lTensor_tmul _ _ _ _).trans
+            (congrArg _ (CommAlgCat.tensorModule_map_tmul B M f.hom u z))).symm
         exact LinearMap.congr_fun h' w
     exact LinearMap.congr_fun h a
 
@@ -139,9 +135,9 @@ private theorem tensorCoeffMap_eq_whiskerRight_comp (hp : (p : S) = 0) (M : Modu
       rfl
   exact LinearMap.congr_fun h a
 
-/-- If `A` is initial, its map to `D` becomes split on points in any tensor product with `E`
-receiving a map from `D`. For `E` faithfully flat over `L`, this kills relative cohomology with
-the tensor coefficients `D ↦ D ⊗_B M` already over `L`. -/
+/-- Let `A` be initial, `y : A ⟶ D` a map whose relative free functor `relativeFreeOfHom y` has flat
+base change, and `E` a perfect algebra receiving a map from `D` and faithfully flat over `L`. Then
+the relative `Ext` groups of `y` with coefficients `U ↦ L ⊗_S (U ⊗_B M)` vanish in every degree. -/
 theorem subsingleton_ext_relativeFreeOfHom_perfectTensorCoeff_of_faithfullyFlat
     [HasExt.{t} (PerfectAlgCat p S ⥤ AddCommGrpCat.{u})] (hp : (p : S) = 0)
     (M : ModuleCat.{u} B) {A D E : PerfectAlgCat p S} (hA : IsInitial A) (y : A ⟶ D)
@@ -154,6 +150,6 @@ theorem subsingleton_ext_relativeFreeOfHom_perfectTensorCoeff_of_faithfullyFlat
   refine subsingleton_of_forall_eq 0 fun z ↦ ?_
   apply hK.tensorPush_algebraMap_injective (perfectTensorCoeff M) L E.obj n
   rw [tensorPush_apply, tensorCoeffMap_eq_whiskerRight_comp hp M E, map_zero]
-  exact postcomp_mk₀_eq_zero_of_whiskerRight_eq_zero _ _ hzero z
+  exact Functor.postcomp_mk₀_eq_zero_of_whiskerRight_eq_zero _ _ hzero z
 
 end TauCeti.PerfectAlgCat

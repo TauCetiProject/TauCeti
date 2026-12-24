@@ -15,8 +15,9 @@ import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 Let `φ : C' ⥤ C` be a functor and `Y` a set-valued functor on `C`. If the inclusion of a subfunctor
 `U` of `Y` induces isomorphisms on `Ext` into given coefficients (`IsExtEquivFor`), and `U`
-contains every point of `Y` after restriction along `φ`, then bijectivity of the comparison along
-`φ` up to a degree passes from `U` to `Y`. For `U` the range of a map of represented functors
+contains every point of `Y` after restriction along `φ`, then the first `r` conditions of
+`TauCeti.BijectiveUpTo` for the comparison along `φ` pass from `U` to `Y`, for every `r`. For `U`
+the range of a map of represented functors
 `h_{D} → h_A` that is a cover for the coefficients (`IsCoverFor`), this combines with Čech descent
 along the wide pushouts of `A → D` and gives the step of almost descent from the acyclic cover to
 an arbitrary perfect algebra.
@@ -45,9 +46,9 @@ variable {C : Type u} [Category.{w} C] {C' : Type u'} [Category.{v'} C'] (φ : C
   [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
   (F : C ⥤ AddCommGrpCat.{w})
 
-/-- Bijectivity up to a degree passes from a subfunctor `U` of `Y` whose inclusion induces
-isomorphisms on `Ext` into `F` to `Y` itself, when `U` contains every point of `Y` after
-restriction along `φ`. -/
+/-- The first `r` conditions of `TauCeti.BijectiveUpTo` for the comparison pass from a subfunctor
+`U` of `Y` whose inclusion induces isomorphisms on `Ext` into `F` to `Y` itself, when `U` contains
+every point of `Y` after restriction along `φ`. -/
 theorem bijectiveUpTo_extComparison_of_isExtEquivFor {Y : C ⥤ Type w} (U : Subfunctor Y)
     (hU : IsExtEquivFor.{t} F (Functor.whiskerRight U.ι AddCommGrpCat.free))
     (hφ : ∀ d : C', ∀ x : Y.obj (φ.obj d), x ∈ U.obj (φ.obj d))
@@ -114,9 +115,9 @@ private theorem bijectiveUpTo_freeComparisonMap_witnessed {A D : C} (y : A ⟶ D
   exact bijectiveUpTo_extComparison_of_iso φ _ (Iso.refl _) a.symm (by simp [q]) h
 
 /-- Čech descent along a map `y : A ⟶ D`: if the range of `h_D → h_A` is a cover for `F` and
-every point of `A` in the image of `φ` factors through `y`, then bijectivity of the comparison for
-`h_A` up to degree `r + 1` follows from bijectivity for `h_D` up to `r + 1` and for the wide
-pushouts of copies of `y` up to `r`. -/
+every point of `A` in the image of `φ` factors through `y`, then the first `r + 1` conditions of
+`TauCeti.BijectiveUpTo` for the comparison for `h_A` follow from the first `r + 1` for `h_D` and the
+first `r` for the wide pushouts of copies of `y`. -/
 theorem bijectiveUpTo_extComparison_coyoneda_of_isCoverFor {A D : C} (y : A ⟶ D)
     [∀ m : ℕ, HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)]
     (hU : IsCoverFor.{t} F (coyoneda.map y.op))

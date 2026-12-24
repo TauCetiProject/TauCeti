@@ -116,8 +116,9 @@ private theorem range_coyoneda_map_eq_preimage {I : PerfectAlgCat p A.obj} (hI :
   rw [← exists_overHom_iff y]
   exact ⟨fun ⟨f, _⟩ ↦ ⟨f⟩, fun ⟨f⟩ ↦ ⟨f, hI.hom_ext _ _⟩⟩
 
-/-- Relative Ext vanishes over the base if it vanishes for the representing arrow over its
-source. The category of elements identifies the two relative cohomology calculations. -/
+/-- The relative `Ext` groups of `y : A ⟶ D` over the base `B`, with coefficients `G`, vanish in
+degree `n` if those of `i : I ⟶ over y` over `A` do, for `I` initial and with coefficients `G`
+restricted to perfect `A`-algebras. -/
 theorem subsingleton_ext_relativeFreeOfHom_of_over
     [HasExt.{t} (PerfectAlgCat p B ⥤ AddCommGrpCat.{u})]
     [HasExt.{t'} (PerfectAlgCat p A.obj ⥤ AddCommGrpCat.{u})]

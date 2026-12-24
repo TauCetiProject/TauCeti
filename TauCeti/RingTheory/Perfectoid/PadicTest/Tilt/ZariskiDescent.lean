@@ -48,8 +48,8 @@ private noncomputable abbrev ringToGeneric :
 omit [Fact ¬IsUnit (p : R)] in
 private theorem ringToGeneric_app_apply (c : PadicTest p R) (x : c.ProdRing) :
     (ringToGeneric.app c) x = algebraMap c.ProdRing c.GenericRing x := by
-  rw [ringToGeneric, Functor.whiskerRight_app, algToGeneric_app]
-  rfl
+  rw [ringToGeneric, Functor.whiskerRight_app]
+  exact algToGeneric_app_apply c x
 
 /-- Tilted tensor coefficients have Zariski descent along the generic-fibre functor. -/
 theorem hasZariskiDescent_tiltTensorCoeff
@@ -66,13 +66,12 @@ theorem hasZariskiDescent_tiltTensorCoeff
       ((ringToGeneric_app_apply c x).symm.trans (h.trans (ringToGeneric_app_apply c y)))) ?_
   intro c a b
   let f := algebraMap c.ProdRing c.GenericRing
-  have associated_to_algebraMap (x : c.GenericRing) : ∃ y, Associated x (f y) := by
-    obtain ⟨⟨r, s⟩, hs⟩ := IsLocalization.surj (Submonoid.powers (p : c.ProdRing)) x
-    obtain ⟨u, hu⟩ := IsLocalization.map_units (M := Submonoid.powers (p : c.ProdRing))
-      (S := c.GenericRing) s
-    exact ⟨r, u, by simpa only [hu] using hs⟩
-  obtain ⟨a₀, ha⟩ := associated_to_algebraMap a
-  obtain ⟨b₀, hb⟩ := associated_to_algebraMap b
+  let a₀ := (IsLocalization.Away.sec (S := c.GenericRing) (p : c.ProdRing) a).1
+  let b₀ := (IsLocalization.Away.sec (S := c.GenericRing) (p : c.ProdRing) b).1
+  have ha : Associated a (f a₀) :=
+    (IsLocalization.Away.associated_sec_fst (S := c.GenericRing) (p : c.ProdRing) a).symm
+  have hb : Associated b (f b₀) :=
+    (IsLocalization.Away.associated_sec_fst (S := c.GenericRing) (p : c.ProdRing) b).symm
   obtain ⟨e, he, hab, hba⟩ := IsTestRing.exists_isIdempotentElem_dvd_mul a₀ b₀
   refine ⟨e, he, ?_, ?_⟩
   · rw [ringToGeneric_app_apply]

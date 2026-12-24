@@ -15,16 +15,22 @@ public import TauCeti.RingTheory.Perfectoid.PadicTest.AlmostDescent.Cover
 
 Let `R` be an integral perfectoid ring, `O♭ = PreTilt R p` with maximal ideal `𝔪`, and `N` an
 `O♭`-module killed by a nonzero element `p♭` whose untilt is associated to `p`. Assume that `O♭`
-is a valuation domain whose maximal ideal is not finitely generated and lies in the radical of
-every nonzero principal ideal. For every perfect
-`O♭`-algebra `b`, restriction from the cohomology of the points of `b` on all `O♭`-algebras to
-the cohomology of its points in tilts of tests is bijective, with coefficients `D ↦ D ⊗ (N ⊗ 𝔪)`.
+is a valuation domain whose maximal ideal lies in the radical of every nonzero principal ideal; it
+is then not finitely generated, since `O♭` is perfect. For every perfect `O♭`-algebra `b`,
+restriction from the cohomology of the points of `b` on all `O♭`-algebras to the cohomology of its
+points in tilts of tests is bijective, with coefficients `D ↦ D ⊗ (N ⊗ 𝔪)`.
 The proof first compares with the cohomology of the points of `b` on perfect algebras, and then
 uses Čech descent along the acyclic cover of `b`, whose image has the cohomology of the points of
 `b` by the v-descent statement.
 
 * `TauCeti.PadicTest.perfectTilt`: the tilt functor into perfect algebras.
 * `TauCeti.PadicTest.isTiltAcyclic_almostCoeff`: acyclicity of almost coefficients.
+
+## References
+
+* P. Scholze, *Étale cohomology of diamonds*, arXiv 1709.07343 (2017), Theorem 8.7 and
+  Proposition 8.8: the almost vanishing of the higher v-cohomology of the integral structure sheaf,
+  adapted here to the cohomology of functors with `𝔪` in the coefficients.
 
 ## Provenance
 
@@ -100,18 +106,17 @@ private theorem isTiltAcyclic_iff_perfect
       exact Category.comp_id _)).symm
 
 variable [IsDomain (PreTilt R p)] [ValuationRing (PreTilt R p)]
-  [IsAdicComplete (Ideal.span {(p : R)}) R]
 
 local notation "𝔪" => maximalIdeal B
 local notation "F[" N "]" => moduleCoeff (perfectAlmostCoeff (p := p) (S := B) N)
 
 /-- The points of a perfect algebra in the tilts of tests are acyclic for the almost
 coefficients of any module killed by a nonzero element `t₀` whose untilt is associated to `p`,
-when the maximal ideal of the valuation domain `O♭` is not finitely generated and lies in the
-radical of every nonzero principal ideal. -/
+when the maximal ideal of the valuation domain `O♭` lies in the radical of every nonzero principal
+ideal. -/
 theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
     {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
-    (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (𝔪).FG)
+    (hN : ∀ x : N, t₀ • x = 0)
     (hrad : ∀ t : B, t ≠ 0 → 𝔪 ≤ (Ideal.span {t}).radical)
     (A : CommAlgCat.{u} B) [PerfectRing A p] :
     IsTiltAcyclic.{u, t, t'}
@@ -140,7 +145,7 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
         intro g
         obtain ⟨f, hf⟩ := hy c g.hom
         exact ⟨⟨f⟩, ObjectProperty.hom_ext _ hf⟩
-      have hU := isCoverFor_of_surjective_tiltPoints N ht₀ hnt hN hfg hrad z
+      have hU := isCoverFor_of_surjective_tiltPoints N ht₀ hnt hN hrad z
         (fun c f ↦ by
           obtain ⟨g, hg⟩ := hcover c (⟨CommAlgCat.ofHom f⟩ : C ⟶ φ.obj c)
           exact ⟨g.hom.hom, congrArg (fun g : C ⟶ φ.obj c ↦ g.hom.hom) hg⟩)

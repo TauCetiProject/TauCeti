@@ -47,8 +47,10 @@ variable {V S D P N : Type*} {M₁ M₂ : Type u} [CommRing V] [IsDomain V] [Val
   [AddCommGroup M₂] [Module V M₂] [Module S M₂] [IsScalarTower V S M₂]
   [AddCommGroup N] [Module V N]
 
-/-- Tensoring an exact sequence by the maximal ideal and then by `N` preserves injectivity
-when the last algebra, after the scalar tensor with `D`, is reduced. -/
+/-- Let `V` be a valuation domain whose maximal ideal `𝔪` is not finitely generated and lies in the
+radical of every nonzero principal ideal, and `M₁ → M₂ → P → 0` an exact sequence of `S`-modules,
+with `P` an `S`-algebra such that `P ⊗ D` is reduced. If `M₁ → M₂` stays injective after tensoring
+with `D`, it stays injective after tensoring with `D ⊗ (N ⊗ 𝔪)`. -/
 theorem rTensor_tensor_maximalIdeal_injective_of_exact [IsReduced (P ⊗[S] D)]
     (hfg : ¬ (maximalIdeal V).FG)
     (hrad : ∀ t : V, t ≠ 0 → maximalIdeal V ≤ (Ideal.span {t}).radical)

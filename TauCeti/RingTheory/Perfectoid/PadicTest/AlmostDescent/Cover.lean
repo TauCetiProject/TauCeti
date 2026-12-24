@@ -56,8 +56,6 @@ abbrev IsTiltAcyclic (F : CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})
   IsExtComparisonBijective.{t, t'} tilt (𝟙 (tilt ⋙ F))
     (𝟙 (tilt ⋙ (coyoneda.obj (Opposite.op A) ⋙ AddCommGrpCat.free)))
 
-variable [IsAdicComplete (Ideal.span {(p : R)}) R]
-
 /-- A perfect algebra admits a map to an acyclic algebra through which every point in the tilt
 of a test factors. -/
 theorem exists_isTiltAcyclic_cover (M : ModuleCat.{u} (PreTilt R p))

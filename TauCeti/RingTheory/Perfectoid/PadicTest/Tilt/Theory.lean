@@ -17,8 +17,8 @@ primitive comparison uses: prime torsion, Zariski descent, and, for an ideal of 
 surjectivity of restriction to the sieve of maps killing it together with local support of
 sections vanishing on the sieve. Acyclicity on perfect algebras gives the last two properties, so
 almost descent makes `N ⊗ 𝔪` a tilted theory for every module `N` killed by a choice of `p♭`.
-For this, `O♭` is a valuation domain whose maximal ideal `𝔪` is not finitely generated and lies in
-the radical of every nonzero principal ideal, and the chosen `p♭` is nonzero.
+For this, `O♭` is a valuation domain whose maximal ideal `𝔪` lies in the radical of every nonzero
+principal ideal, and the chosen `p♭` is nonzero.
 
 * `TauCeti.PadicTest.IsTiltTheory`: the tilted theory.
 * `TauCeti.PadicTest.isTiltTheory_of_isTiltAcyclic`: a theory from acyclicity on perfect algebras.
@@ -48,7 +48,6 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] [Fact ¬IsUnit (p : 
 local notation "B" => PreTilt R p
 
 variable [IsDomain (PreTilt R p)] [ValuationRing (PreTilt R p)]
-  [IsAdicComplete (Ideal.span {(p : R)}) R]
   [HasExt.{t'} (PadicTest p R ⥤ AddCommGrpCat.{u})]
 
 section Theory
@@ -80,7 +79,7 @@ structure IsTiltTheory (M : ModuleCat.{u} B) : Prop where
     ∃ r : c.GenericRing, r ∉ m ∧ ∀ (d : PadicTest p R) (f : c ⟶ d),
       IsUnit (c.genericRingMap f r) → (F[M]).map f x = 0
 
-omit [IsDomain B] [ValuationRing B] [IsAdicComplete (Ideal.span {(p : R)}) R] in
+omit [IsDomain B] [ValuationRing B] in
 /-- Acyclicity on perfect algebras supplies the closed-locus properties of tilted coefficients.
 Together with Zariski descent and prime torsion these form the tilted theory. -/
 theorem isTiltTheory_of_isTiltAcyclic
@@ -99,17 +98,17 @@ theorem isTiltTheory_of_isTiltAcyclic
         (hacyclic _ (c.perfectRing_quotient_tiltNearZeros I)) x hx)
 
 /-- Tensoring a module killed by a nonzero choice `t₀` of `p♭` with the maximal ideal `𝔪` gives a
-tilted coefficient theory, when `𝔪` is not finitely generated and lies in the radical of every
-nonzero principal ideal of the valuation domain `O♭`. -/
+tilted coefficient theory, when `𝔪` lies in the radical of every nonzero principal ideal of the
+valuation domain `O♭`. -/
 theorem isTiltTheory_almostCoeff (N : ModuleCat.{u} B) {t₀ : B}
     (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
-    (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (maximalIdeal B).FG)
+    (hN : ∀ x : N, t₀ • x = 0)
     (hrad : ∀ t : B, t ≠ 0 → maximalIdeal B ≤ (Ideal.span {t}).radical) :
     IsTiltTheory.{u, t'} (ModuleCat.of B (N ⊗[B] maximalIdeal B)) :=
   let _ := HasExt.standard (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})
   isTiltTheory_of_isTiltAcyclic _ fun A hA ↦ by
     let _ : PerfectRing A p := hA
-    exact isTiltAcyclic_almostCoeff N ht₀ hnt hN hfg hrad A
+    exact isTiltAcyclic_almostCoeff N ht₀ hnt hN hrad A
 
 end Theory
 

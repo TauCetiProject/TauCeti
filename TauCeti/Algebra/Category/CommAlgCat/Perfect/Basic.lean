@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 public import TauCeti.Algebra.Category.Ring.Perfect
 public import TauCeti.RingTheory.Perfect.Basic
 import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
-import Mathlib.CategoryTheory.Limits.Connected
 import Mathlib.CategoryTheory.Limits.FullSubcategory
 
 /-!

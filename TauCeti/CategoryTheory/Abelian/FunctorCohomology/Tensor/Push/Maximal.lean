@@ -47,24 +47,6 @@ variable {C : Type v} [Category C] [HasExt.{t} (C ⥤ AddCommGrpCat.{u})]
   {S A : Type u} [CommRing S] [CommRing A] [Algebra S A]
   (K : C ⥤ AddCommGrpCat.{u}) (Φ : C ⥤ ModuleCat.{u} S) (n : ℕ)
 
-/-- Transport from the `Ext` group with its scalar action to the group with explicit tensor
-coefficients carries scalar multiplication to tensor pushforward along multiplication. -/
-private theorem tensorPush_mulLeft {V : Type u} [CommRing V] [Algebra S V]
-    (s : V) (x : ExtWithAction (moduleScalarAction (Φ.scalarExtension V)) K n) :
-    tensorPush K Φ n (LinearMap.mulLeft S s)
-      ((ExtWithAction.toExt _ x).comp (Ext.mk₀ (scalarExtensionForgetIso Φ V).hom) (add_zero n)) =
-    (ExtWithAction.toExt _ (s • x)).comp
-      (Ext.mk₀ (scalarExtensionForgetIso Φ V).hom) (add_zero n) := by
-  -- Both sides are `extBaseChange` of `s ⊗ₜ x = 1 ⊗ₜ (s • x)` with coefficients `V`.
-  have hs : (LinearMap.toSpanSingleton V V s).restrictScalars S = LinearMap.mulLeft S s :=
-    LinearMap.ext fun v ↦ by simp [mul_comm]
-  have h₁ : (LinearMap.toSpanSingleton V V (1 : V)).restrictScalars S = LinearMap.id :=
-    LinearMap.ext fun v ↦ by simp
-  have hst : s ⊗ₜ[V] x = (1 : V) ⊗ₜ[V] (s • x) := by
-    rw [← TensorProduct.smul_tmul, smul_eq_mul, mul_one]
-  rw [← hs, ← extBaseChange_tmul_comp_scalarExtensionTensorLeftForgetIso.{t} K Φ V (M := V) n s x,
-    hst, extBaseChange_tmul_comp_scalarExtensionTensorLeftForgetIso, h₁, tensorPush_id]
-
 /-- If every relabeling in a chain of divisibility relations preserves a cohomology class,
 the reduced product preserves it and realizes every relation in the chain. -/
 private theorem exists_tensorPush_ne_zero_of_isChain (p : ℕ)
@@ -107,8 +89,8 @@ private theorem exists_tensorPush_ne_zero_of_isChain (p : ℕ)
     have hfactor : (ψ i).toLinearMap =
         LinearMap.proj i ∘ₗ LinearMap.mulLeft S s ∘ₗ Ψ.toLinearMap := by
       ext y
-      simp [hi]
-      rfl
+      have hΨ : Ψ y i = ψ i y := AlgHom.pi_apply ψ y i
+      simp [hi, hΨ]
     exact hψ i (by rw [hfactor, tensorPush_comp, tensorPush_comp, hkill, map_zero])
   · intro s hs x y hxy
     rw [AlgHom.comp_apply, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom']

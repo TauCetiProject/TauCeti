@@ -38,6 +38,12 @@ the class.
 * `TauCeti.exists_valuationRing_tensorPush_ne_zero`: the class survives in a perfect valuation
   domain.
 
+## References
+
+* O. Gabber, S. Kelly, *Points in algebraic geometry*, J. Pure Appl. Algebra 219 (2015),
+  Theorem 2.3: the argument by points, adapted here to the cohomology of functors with `𝔪` in the
+  coefficients.
+
 ## Provenance
 
 Adapted from `New.Variety.tensorPush_quotient_ne_zero` and
@@ -58,13 +64,7 @@ namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime] {V S : Type u} [CommRing V] [CommRing S] [Algebra V S]
 
-/-- An `S`-algebra is a `V`-algebra through `S`. -/
-noncomputable local instance baseAlgebra (D : CommAlgCat.{u} S) : Algebra V D :=
-  Algebra.compHom D (algebraMap V S)
-
-/-- The `V`-algebra structure of an `S`-algebra through `S` is compatible with `S`. -/
-local instance baseScalarTower (D : CommAlgCat.{u} S) : IsScalarTower V S D :=
-  IsScalarTower.of_algebraMap_eq' rfl
+attribute [local instance] CommAlgCat.baseAlgebra CommAlgCat.baseScalarTower
 
 section Local
 
@@ -84,8 +84,9 @@ local notation "Φ" => perfectAlmostCoeff (p := p) (S := S) N
 local notation "J" => maximalIdeal V
 
 omit [Fact p.Prime] in
-/-- If `t₀` kills `N`, a nonzero class with almost coefficients survives in `A ⧸ I` when the image
-of `t₀` divides every element of `I`, or for any `I` when that image is a radical element. -/
+/-- If `𝔪` is idempotent and contained in the radical of `(t₀)`, and `t₀` kills `N`, a nonzero class
+with almost coefficients survives in `A ⧸ I` when the image of `t₀` divides every element of `I`, or
+for any `I` when that image is a radical element. -/
 theorem tensorPush_perfectAlmostCoeff_quotient_ne_zero {t₀ : V} (hJ : IsIdempotentElem J)
     (hrad : J ≤ (Ideal.span {t₀}).radical) (hN : ∀ x : N, t₀ • x = 0)
     {z : Ext.{t} K (tensorCoeff Φ A.obj) n} (hz : z ≠ 0) (I : Ideal A.obj)
@@ -124,8 +125,10 @@ private theorem injective_tensorPush_blowup_charts (hp : (p : S) = 0)
     (PerfectAlgCat.isPerfectFpAlgebra_tensorProduct hp B₀ D).isReduced
   exact rTensor_tensor_maximalIdeal_injective_of_exact (N := N) hfg hrad he hg (hf D)
 
-/-- If lower-degree groups vanish, a nonzero class with almost coefficients remains nonzero
-along some map which makes divisibility of images total. -/
+/-- Let the maximal ideal `𝔪` of the valuation domain `V` be not finitely generated and lie in the
+radical of every nonzero principal ideal. If `K` has flat base change and the lower-degree groups
+vanish, a nonzero class with almost coefficients remains nonzero along some map which makes
+divisibility of images total. -/
 theorem exists_tensorPush_ne_zero_and_dvd_total (hp : (p : S) = 0)
     (hfg : ¬ (J).FG) (hrad : ∀ t₀ : V, t₀ ≠ 0 → J ≤ (Ideal.span {t₀}).radical)
     (hK : HasFlatBaseChange.{t} K)
@@ -170,8 +173,10 @@ theorem exists_tensorPush_ne_zero_and_dvd_total (hp : (p : S) = 0)
   rw [_root_.map_zero, ← tensorPush_comp, hsplit]
   simp [hz₁, hz₂, -AlgHom.comp_toLinearMap]
 
-/-- If the lower-degree groups vanish and `K` has flat base change, a nonzero class with almost
-coefficients stays nonzero along a map to a perfect algebra that is a valuation domain. -/
+/-- Let the maximal ideal `𝔪` of the valuation domain `V` be not finitely generated and lie in the
+radical of every nonzero principal ideal. If `K` has flat base change and the lower-degree groups
+vanish, a nonzero class with almost coefficients stays nonzero along a map to a perfect algebra that
+is a valuation domain. -/
 theorem exists_valuationRing_tensorPush_ne_zero (hp : (p : S) = 0)
     (hfg : ¬ (J).FG) (hrad : ∀ t₀ : V, t₀ ≠ 0 → J ≤ (Ideal.span {t₀}).radical)
     (hK : HasFlatBaseChange.{t} K)

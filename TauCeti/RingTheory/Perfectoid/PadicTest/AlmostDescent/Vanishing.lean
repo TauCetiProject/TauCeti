@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfect.AlmostDescent.Points
 public import TauCeti.RingTheory.Perfect.AlmostDescent.Valuation
 public import TauCeti.RingTheory.Perfectoid.PadicTest.ValuationCover
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
+import TauCeti.RingTheory.Perfectoid.PreTilt.MaximalIdeal
 import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
 
 import TauCeti.Algebra.CharP.Lemmas
@@ -19,8 +20,9 @@ import TauCeti.Algebra.CharP.Lemmas
 
 Let `R` be an integral perfectoid ring with tilt `O♭ = PreTilt R p`, with maximal ideal `𝔪`, and
 `N` an `O♭`-module killed by a choice `p♭` of an element whose untilt is associated to `p`.
-Throughout, `O♭` is a valuation domain whose maximal ideal is not finitely generated and lies in the
-radical of every nonzero principal ideal, and `p♭ ≠ 0`. Let `y : b ⟶ b'` be a map of perfect
+Throughout, `O♭` is a valuation domain whose maximal ideal lies in the radical of every nonzero
+principal ideal, and `p♭ ≠ 0`; the maximal ideal is then not finitely generated
+(`PreTilt.not_fg_maximalIdeal`). Let `y : b ⟶ b'` be a map of perfect
 `O♭`-algebras such that every map from `b` to the tilt of a `p`-adic test factors through `y`.
 Then the image of the points of `b'` in the points of `b` has the same cohomology as the points of
 `b`, for the coefficients `D ↦ D ⊗ (N ⊗ 𝔪)`. This is the v-descent statement of almost descent for
@@ -34,6 +36,16 @@ along `y`.
 
 * `TauCeti.PadicTest.isCoverFor_of_surjective_tiltPoints`: the points of `b'` cover the points
   of `b`, that is, the image has the cohomology of the points of `b`.
+
+## References
+
+* B. Bhatt, P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math. 209
+  (2017), Theorem 4.1: v-descent on perfect schemes.
+* O. Gabber, S. Kelly, *Points in algebraic geometry*, J. Pure Appl. Algebra 219 (2015),
+  Theorem 2.3: the argument by points.
+
+The statement here is adapted from these to the cohomology of functors on perfect algebras, with `𝔪`
+in the coefficients.
 
 ## Provenance
 
@@ -60,9 +72,7 @@ variable [IsDomain (PreTilt R p)] [ValuationRing (PreTilt R p)]
   {S : Type u} [CommRing S] [Algebra (PreTilt R p) S] [PerfectRing S p]
   [HasExt.{t} (PerfectAlgCat p S ⥤ AddCommGrpCat.{u})] (hp : (p : S) = 0)
 
-/-- A perfect `S`-algebra is a `B`-algebra through `S`. -/
-noncomputable local instance (D : PerfectAlgCat p S) : Algebra B D.obj :=
-  Algebra.compHom D.obj (algebraMap B S)
+attribute [local instance] CommAlgCat.baseAlgebra
 
 local notation "I₀" => PerfectAlgCat.self (p := p) (S := S) hp
 
@@ -70,13 +80,14 @@ local notation "I₀" => PerfectAlgCat.self (p := p) (S := S) hp
 tilts of tests has trivial relative cohomology for these almost coefficients in every degree. -/
 private theorem subsingleton_ext_relativeFreeOfHom_perfectAlmostCoeff_of_surjective_tiltPoints
     (N : ModuleCat.{u} B) {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
-    (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (maximalIdeal B).FG)
+    (hN : ∀ x : N, t₀ • x = 0)
     (hrad : ∀ t : B, t ≠ 0 → maximalIdeal B ≤ (Ideal.span {t}).radical)
     {D : PerfectAlgCat p S} (y : I₀ ⟶ D)
     (hcover : ∀ (c : PadicTest p R) (s : S →ₐ[B] c.TiltRing),
       ∃ g : D.obj →ₐ[B] c.TiltRing, g.toRingHom.comp (algebraMap S D.obj) = s.toRingHom)
     (hflat : HasFlatBaseChange.{t} (relativeFreeOfHom y)) (n : ℕ) (A : PerfectAlgCat p S) :
     Subsingleton (Ext.{t} (relativeFreeOfHom y) (tensorCoeff (perfectAlmostCoeff N) A.obj) n) := by
+  have hfg := PreTilt.not_fg_maximalIdeal ht₀ hnt
   let K := relativeFreeOfHom y
   induction n using Nat.strong_induction_on generalizing A with
   | _ n ih =>
@@ -140,13 +151,12 @@ private noncomputable def almostCoeffOverIso (A : PerfectAlgCat p B) (N : Module
       NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ rfl)
 
 /-- Let `N` be killed by `t₀`, whose untilt is associated to `p`, with `t₀ ≠ 0`, and let the
-maximal ideal of the valuation domain `O♭` be not finitely generated and lie in the radical of
-every nonzero principal ideal. If every map from `A` to the tilt of a test factors through
-`y : A ⟶ D`, then the range of the points of `D` in the points of `A` is a cover for the almost
-coefficients of `N`. -/
+maximal ideal of the valuation domain `O♭` lie in the radical of every nonzero principal ideal. If
+every map from `A` to the tilt of a test factors through `y : A ⟶ D`, then the range of the points
+of `D` in the points of `A` is a cover for the almost coefficients of `N`. -/
 theorem isCoverFor_of_surjective_tiltPoints
     (N : ModuleCat.{u} B) {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
-    (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (maximalIdeal B).FG)
+    (hN : ∀ x : N, t₀ • x = 0)
     (hrad : ∀ t : B, t ≠ 0 → maximalIdeal B ≤ (Ideal.span {t}).radical)
     {A D : PerfectAlgCat p B} (y : A ⟶ D)
     (hcover : ∀ (c : PadicTest p R) (s : A.obj →ₐ[B] c.TiltRing),
@@ -177,7 +187,7 @@ theorem isCoverFor_of_surjective_tiltPoints
         commutes' := hbase }
     exact ⟨f, hg₀⟩
   have h := subsingleton_ext_relativeFreeOfHom_perfectAlmostCoeff_of_surjective_tiltPoints hp N
-    ht₀ hnt hN hfg hrad i hcover' (hasFlatBaseChange_relativeFreeOfHom i) n I
+    ht₀ hnt hN hrad i hcover' (hasFlatBaseChange_relativeFreeOfHom i) n I
   apply PerfectAlgCat.subsingleton_ext_relativeFreeOfHom_of_over y hI i _ n
   let e := almostCoeffOverIso A N ≪≫
     moduleCoeffIsoTensorCoeffSelf (perfectAlmostCoeff (S := A.obj) N)

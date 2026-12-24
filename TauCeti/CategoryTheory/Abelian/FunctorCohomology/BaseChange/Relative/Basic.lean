@@ -54,23 +54,30 @@ noncomputable def witnessedFactorThroughCorepresentableBy (y : A ⟶ D) (m : ℕ
       (Witnessed.functor (Subfunctor.graph (Subfunctor.toRange (coyoneda.map y.op))) (m + 1))
       (widePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)) where
   homEquiv {B} :=
-    let f (_ : Fin (m + 1)) : A ⟶ D := y
-    { toFun := fun h ↦ by
-        let leg (i : Fin (m + 1)) : D ⟶ B := WidePushout.ι f i ≫ h
-        let head : A ⟶ B := WidePushout.head f ≫ h
-        have he (i : Fin (m + 1)) : y ≫ leg i = head :=
-          WidePushout.arrow_ι_assoc f i h
-        refine ⟨(⟨head, ⟨leg 0, he 0⟩⟩, leg), fun i ↦ (Subfunctor.mem_graph_obj _ _).2 ?_⟩
-        exact Subtype.ext (he i)
-      invFun := fun s ↦ WidePushout.desc s.val.fst.val s.val.snd fun i ↦ by
-        exact congrArg Subtype.val ((Subfunctor.mem_graph_obj _ _).1 (s.property i))
-      left_inv := fun h ↦ WidePushout.hom_ext _ _ _ (fun _ ↦ WidePushout.ι_desc ..)
-        (WidePushout.head_desc ..)
-      right_inv := fun s ↦ Subtype.ext (Prod.ext
-        (Subtype.ext (WidePushout.head_desc ..))
-        (funext fun _ ↦ WidePushout.ι_desc ..)) }
-  homEquiv_comp f g := Subtype.ext (Prod.ext
-    (Subtype.ext (Category.assoc _ _ _).symm) (funext fun _ ↦ (Category.assoc _ _ _).symm))
+    (TauCeti.CategoryTheory.Limits.widePushoutHomEquiv (fun _ : Fin (m + 1) ↦ y) B).trans
+      { toFun := fun l ↦ ⟨(⟨y ≫ l.val 0, ⟨l.val 0, rfl⟩⟩, l.val), fun i ↦
+          (Subfunctor.mem_graph_obj _ _).2 (Subtype.ext (l.property i 0))⟩
+        invFun := fun s ↦ ⟨s.val.snd, fun i j ↦ congrArg Subtype.val
+          (((Subfunctor.mem_graph_obj _ _).1 (s.property i)).trans
+            ((Subfunctor.mem_graph_obj _ _).1 (s.property j)).symm)⟩
+        left_inv := fun _ ↦ rfl
+        right_inv := fun s ↦ Subtype.ext (Prod.ext
+          ((Subfunctor.mem_graph_obj _ _).1 (s.property 0)) rfl) }
+  homEquiv_comp f g := by
+    have h (i : Fin (m + 1)) := (TauCeti.CategoryTheory.Limits.widePushoutHomEquiv_apply_coe
+      (fun _ ↦ y) (g ≫ f) i).trans ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ f)
+        (TauCeti.CategoryTheory.Limits.widePushoutHomEquiv_apply_coe (fun _ ↦ y) g i).symm))
+    exact Subtype.ext (Prod.ext (Subtype.ext
+      ((congrArg (y ≫ ·) (h 0)).trans (Category.assoc _ _ _).symm)) (funext h))
+
+/-- The `i`-th witness of a map `h` out of the wide pushout is `WidePushout.ι _ i ≫ h`. -/
+@[simp]
+theorem witnessedFactorThroughCorepresentableBy_homEquiv_val_snd (y : A ⟶ D) (m : ℕ)
+    [HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)] {B : C}
+    (h : widePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y) ⟶ B) (i : Fin (m + 1)) :
+    ((witnessedFactorThroughCorepresentableBy y m).homEquiv h).val.snd i =
+      WidePushout.ι _ i ≫ h :=
+  TauCeti.CategoryTheory.Limits.widePushoutHomEquiv_apply_coe _ h i
 
 /-- The witnessed tuple of a map `h` out of the wide pushout has base point
 `WidePushout.head _ ≫ h`. -/
@@ -80,16 +87,8 @@ theorem witnessedFactorThroughCorepresentableBy_homEquiv_val_fst (y : A ⟶ D) (
     (h : widePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y) ⟶ B) :
     ((witnessedFactorThroughCorepresentableBy y m).homEquiv h).val.fst.val =
       WidePushout.head _ ≫ h :=
-  (rfl)
-
-/-- The `i`-th witness of a map `h` out of the wide pushout is `WidePushout.ι _ i ≫ h`. -/
-@[simp]
-theorem witnessedFactorThroughCorepresentableBy_homEquiv_val_snd (y : A ⟶ D) (m : ℕ)
-    [HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)] {B : C}
-    (h : widePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y) ⟶ B) (i : Fin (m + 1)) :
-    ((witnessedFactorThroughCorepresentableBy y m).homEquiv h).val.snd i =
-      WidePushout.ι _ i ≫ h :=
-  (rfl)
+  (congrArg (y ≫ ·) (TauCeti.CategoryTheory.Limits.widePushoutHomEquiv_apply_coe _ h 0)).trans
+    (WidePushout.arrow_ι_assoc _ 0 h)
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{v})]
 

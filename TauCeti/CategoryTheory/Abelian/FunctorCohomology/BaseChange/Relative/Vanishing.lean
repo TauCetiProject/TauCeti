@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Basic
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
 /-!
@@ -20,8 +19,9 @@ factors through this unit therefore kills relative cohomology. Almost descent ap
 
 * `CategoryTheory.whiskerRight_relativeFreeOfHom_eq_zero`: the unit vanishes on the relative free
   functor.
-* `CategoryTheory.postcomp_mk₀_eq_zero_of_whiskerRight_eq_zero`: a coefficient push through the
-  unit vanishes on relative cohomology.
+
+The vanishing of the coefficient push is
+`CategoryTheory.Functor.postcomp_mk₀_eq_zero_of_whiskerRight_eq_zero`.
 
 ## Provenance
 
@@ -32,16 +32,15 @@ at `bc0e48a9c6` (Apache 2.0, descended from `lsernau/grh-lean`).
 
 public section
 
-universe u v t
+universe u v
 
-open CategoryTheory Functor Limits Abelian
+open CategoryTheory Functor Limits
 
 namespace CategoryTheory
 
-variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{v})]
+variable {C : Type u} [Category.{v} C]
   {A D : C} {T : C ⥤ C} (y : A ⟶ D) (η : 𝟭 C ⟶ T)
 
-omit [HasExt (C ⥤ AddCommGrpCat.{v})] in
 /-- If `A` is initial and every value of `T` receives a map from `D`, then the unit of `T`
 vanishes on the relative free abelian functor of `y : A ⟶ D`. -/
 theorem whiskerRight_relativeFreeOfHom_eq_zero (hA : IsInitial A)
@@ -56,16 +55,5 @@ theorem whiskerRight_relativeFreeOfHom_eq_zero (hA : IsInitial A)
   apply ConcreteCategory.hom_ext
   intro x
   exact @Subsingleton.elim _ h _ _
-
-/-- A coefficient push factoring through the unit of an endofunctor vanishes when the unit
-vanishes on the source functor. -/
-theorem postcomp_mk₀_eq_zero_of_whiskerRight_eq_zero
-    {K F G : C ⥤ AddCommGrpCat.{v}} (β : T ⋙ F ⟶ G) (hK : Functor.whiskerRight η K = 0)
-    {n : ℕ} (z : Ext.{t} K F n) :
-    z.comp (Ext.mk₀ (Functor.whiskerRight η F ≫ β)) (add_zero n) = 0 := by
-  have h := extComparison_whiskerRight_comp (φ := 𝟭 C) η β (𝟙 K) z
-  rw [extComparison_id_apply, Ext.mk₀_id_comp, hK, comp_zero, extComparison_apply,
-    Ext.mk₀_zero, Ext.zero_comp] at h
-  exact h
 
 end CategoryTheory
