@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.Tensor
 public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
+import Mathlib.CategoryTheory.Triangulated.Adjunction
 
 /-!
 # Derived extension of scalars and its adjunction with restriction of scalars
@@ -46,14 +47,16 @@ provides:
   isomorphism `TauCeti.derivedExtendScalarsKFlatIso`; on a K-flat complex, the adjunction
   transposes a morphism induced by a morphism of complexes into the morphism induced by its
   degreewise transpose (`TauCeti.derivedExtendScalarsAdj_homEquiv_symm_Q_map_comp`);
-* on a stalk in any degree where the comparison is invertible, for example the stalk of a flat
-  module, derived extension agrees with ordinary extension in the same degree
-  (`TauCeti.derivedExtendScalarsSingleIso`), naturally in the module
-  (`TauCeti.derivedExtendScalarsSingleIso_hom_naturality`) and compatibly with the units
-  (`TauCeti.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso`).
+* exactness of derived extension (`RingHom.derivedExtendScalars_isTriangulated`), with the shift
+  comparison induced by that of restriction (`RingHom.derivedExtendScalarsAdj_commShift`);
+* a map from the derived extension of a stalk to the stalk of the ordinary extension in the same
+  degree, natural in the module (`RingHom.derivedExtendScalarsSingleHom`) and compatible with the
+  units (`RingHom.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleHom_app`). It is
+  invertible where the derived counit is, for example at a flat module
+  (`RingHom.derivedExtendScalarsSingleIso`).
   Extension preserves the free generator (`RingHom.derivedExtendScalarsUnitIso`), and under
   this identification the adjunction unit is the stalk map induced by `f`
-  (`TauCeti.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsUnitIso`).
+  (`RingHom.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsUnitIso`).
 
 ## References
 
@@ -367,67 +370,71 @@ lemma derivedExtendScalarsKFlatIso_inv (P : CochainComplex (ModuleCat.{u} R) ℤ
     (derivedExtendScalarsKFlatIso.{u, w, w'} f P).inv =
       inv ((derivedExtendScalarsCounit f).app P) := (rfl)
 
+/-- The natural map from the derived extension of the stalk of `M` in degree `n` to the stalk of
+`S ⊗_R M` in degree `n`. It is the derived counit at the stalk, followed by the comparison for
+termwise extension of scalars. -/
+def _root_.RingHom.derivedExtendScalarsSingleHom (n : ℤ) :
+    DerivedCategory.singleFunctor _ n ⋙ derivedExtendScalars.{u, w, w'} f ⟶
+      ModuleCat.extendScalars f ⋙ DerivedCategory.singleFunctor _ n :=
+  Functor.whiskerRight (DerivedCategory.singleFunctorIsoCompQ _ n).hom (derivedExtendScalars f) ≫
+    Functor.whiskerLeft (single _ (.up ℤ) n) (derivedExtendScalarsCounit f) ≫
+    Functor.whiskerRight (singleMapHomologicalComplex
+      (ModuleCat.extendScalars f) (.up ℤ) n).hom DerivedCategory.Q ≫
+    Functor.whiskerLeft (ModuleCat.extendScalars f) (DerivedCategory.singleFunctorIsoCompQ _ n).inv
+
+/-- The components of `RingHom.derivedExtendScalarsSingleHom` in terms of the derived counit. -/
+lemma _root_.RingHom.derivedExtendScalarsSingleHom_app (n : ℤ) (M : ModuleCat.{u} R) :
+    (RingHom.derivedExtendScalarsSingleHom.{u, w, w'} f n).app M =
+      (derivedExtendScalars f).map ((DerivedCategory.singleFunctorIsoCompQ _ n).hom.app M) ≫
+        (derivedExtendScalarsCounit f).app ((single _ (.up ℤ) n).obj M) ≫
+        DerivedCategory.Q.map ((singleMapHomologicalComplex
+          (ModuleCat.extendScalars f) (.up ℤ) n).hom.app M) ≫
+        (DerivedCategory.singleFunctorIsoCompQ _ n).inv.app _ := (rfl)
+
+/-- The stalk comparison is invertible where the derived counit is. -/
+instance _root_.RingHom.isIso_derivedExtendScalarsSingleHom_app (M : ModuleCat.{u} R) (n : ℤ)
+    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app ((single _ (.up ℤ) n).obj M))] :
+    IsIso ((RingHom.derivedExtendScalarsSingleHom.{u, w, w'} f n).app M) := by
+  rw [RingHom.derivedExtendScalarsSingleHom_app]
+  infer_instance
+
 /-- If the comparison `derivedExtendScalarsCounit f` is invertible at the stalk of `M` in
 degree `n`, its derived extension is the stalk of `S ⊗_R M` in degree `n`. This applies in
 particular to every flat module. -/
-def derivedExtendScalarsSingleIso (M : ModuleCat.{u} R) (n : ℤ)
-    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app
-      ((HomologicalComplex.single _ (.up ℤ) n).obj M))] :
+def _root_.RingHom.derivedExtendScalarsSingleIso (M : ModuleCat.{u} R) (n : ℤ)
+    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app ((single _ (.up ℤ) n).obj M))] :
     (derivedExtendScalars.{u, w, w'} f).obj ((DerivedCategory.singleFunctor _ n).obj M) ≅
       (DerivedCategory.singleFunctor _ n).obj ((ModuleCat.extendScalars f).obj M) :=
-  (derivedExtendScalars f).mapIso ((DerivedCategory.singleFunctorIsoCompQ _ n).app M) ≪≫
-    asIso ((derivedExtendScalarsCounit f).app ((HomologicalComplex.single _ (.up ℤ) n).obj M)) ≪≫
-    DerivedCategory.Q.mapIso ((HomologicalComplex.singleMapHomologicalComplex
-      (ModuleCat.extendScalars f) (.up ℤ) n).app M) ≪≫
-    ((DerivedCategory.singleFunctorIsoCompQ _ n).app _).symm
+  asIso ((f.derivedExtendScalarsSingleHom n).app M)
 
-/-- The stalk comparison factors through the derived counit and the comparison
-for termwise extension of scalars. -/
-lemma derivedExtendScalarsSingleIso_def (M : ModuleCat.{u} R) (n : ℤ)
-    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app
-      ((HomologicalComplex.single _ (.up ℤ) n).obj M))] :
-    derivedExtendScalarsSingleIso.{u, w, w'} f M n =
-      (derivedExtendScalars f).mapIso ((DerivedCategory.singleFunctorIsoCompQ _ n).app M) ≪≫
-        asIso ((derivedExtendScalarsCounit f).app ((single _ (.up ℤ) n).obj M)) ≪≫
-        DerivedCategory.Q.mapIso ((singleMapHomologicalComplex
-          (ModuleCat.extendScalars f) (.up ℤ) n).app M) ≪≫
-        ((DerivedCategory.singleFunctorIsoCompQ _ n).app _).symm := (rfl)
+/-- The forward map of the stalk comparison is a component of a natural transformation defined
+for all modules. -/
+@[simp]
+lemma _root_.RingHom.derivedExtendScalarsSingleIso_hom (M : ModuleCat.{u} R) (n : ℤ)
+    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app ((single _ (.up ℤ) n).obj M))] :
+    (RingHom.derivedExtendScalarsSingleIso.{u, w, w'} f M n).hom =
+      (f.derivedExtendScalarsSingleHom n).app M := (rfl)
 
-/-- Under the stalk comparisons, derived extension of a stalk map is the stalk map
-of its ordinary extension of scalars. -/
-@[reassoc]
-lemma derivedExtendScalarsSingleIso_hom_naturality (n : ℤ) {M N : ModuleCat.{u} R}
-    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app ((single _ (.up ℤ) n).obj M))]
-    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app ((single _ (.up ℤ) n).obj N))]
-    (g : M ⟶ N) :
-    (derivedExtendScalars f).map ((DerivedCategory.singleFunctor _ n).map g) ≫
-        (derivedExtendScalarsSingleIso f N n).hom =
-      (derivedExtendScalarsSingleIso f M n).hom ≫
-        (DerivedCategory.singleFunctor _ n).map ((ModuleCat.extendScalars f).map g) := by
-  have h₁ := (DerivedCategory.singleFunctorIsoCompQ _ n).hom.naturality g
-  have h₂ := (derivedExtendScalarsCounit f).naturality ((single _ (.up ℤ) n).map g)
-  have h₃ := (singleMapHomologicalComplex (ModuleCat.extendScalars f) (.up ℤ) n).hom.naturality g
-  have h₄ := (DerivedCategory.singleFunctorIsoCompQ _ n).inv.naturality
-    ((ModuleCat.extendScalars f).map g)
-  dsimp only [Functor.comp_map] at h₁ h₂ h₃ h₄
-  simp only [derivedExtendScalarsSingleIso_def, Iso.trans_hom, Functor.mapIso_hom,
-    Iso.app_hom, asIso_hom, Iso.symm_hom, Iso.app_inv, Category.assoc]
-  rw [← Functor.map_comp_assoc, h₁, Functor.map_comp_assoc, reassoc_of% h₂,
-    ← Functor.map_comp_assoc, h₃, Functor.map_comp_assoc, h₄]
+/-- The backward map of the stalk comparison is the inverse of the same component. -/
+@[simp]
+lemma _root_.RingHom.derivedExtendScalarsSingleIso_inv (M : ModuleCat.{u} R) (n : ℤ)
+    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app ((single _ (.up ℤ) n).obj M))] :
+    (RingHom.derivedExtendScalarsSingleIso.{u, w, w'} f M n).inv =
+      inv ((f.derivedExtendScalarsSingleHom n).app M) := (rfl)
 
 /-- Derived scalar extension preserves the rank-one free stalk in degree `n`. -/
 def _root_.RingHom.derivedExtendScalarsUnitIso (n : ℤ) :
     (derivedExtendScalars f).obj ((DerivedCategory.singleFunctor _ n).obj (ModuleCat.of R R)) ≅
       (DerivedCategory.singleFunctor _ n).obj (ModuleCat.of S S) :=
   -- The tensor unit of ModuleCat R is ModuleCat.of R R by definition, and likewise for S.
-  derivedExtendScalarsSingleIso f (ModuleCat.of R R) n ≪≫
+  f.derivedExtendScalarsSingleIso (ModuleCat.of R R) n ≪≫
     (DerivedCategory.singleFunctor _ n).mapIso
       (Functor.Monoidal.εIso (ModuleCat.extendScalars f)).symm
 
-/-- On the free stalk the flat comparison is followed by the inverse unit map. -/
+/-- On the free stalk the stalk comparison is followed by the inverse unit map. -/
 lemma _root_.RingHom.derivedExtendScalarsUnitIso_hom (n : ℤ) :
     (f.derivedExtendScalarsUnitIso n).hom =
-      (derivedExtendScalarsSingleIso f (ModuleCat.of R R) n).hom ≫
+      (f.derivedExtendScalarsSingleHom n).app (ModuleCat.of R R) ≫
         (DerivedCategory.singleFunctor _ n).map
           (Functor.Monoidal.εIso (ModuleCat.extendScalars f)).inv := by
   simp [RingHom.derivedExtendScalarsUnitIso]
@@ -437,7 +444,7 @@ lemma _root_.RingHom.derivedExtendScalarsUnitIso_inv (n : ℤ) :
     (f.derivedExtendScalarsUnitIso n).inv =
       (DerivedCategory.singleFunctor _ n).map
           (Functor.Monoidal.εIso (ModuleCat.extendScalars f)).hom ≫
-        (derivedExtendScalarsSingleIso f (ModuleCat.of R R) n).inv := by
+        inv ((f.derivedExtendScalarsSingleHom n).app (ModuleCat.of R R)) := by
   simp [RingHom.derivedExtendScalarsUnitIso]
 
 /-- The canonical adjunction
@@ -446,6 +453,20 @@ extension and derived restriction of scalars. -/
 def derivedExtendScalarsAdj :
     derivedExtendScalars.{u, w, w'} f ⊣ (ModuleCat.restrictScalars.{u} f).mapDerivedCategory :=
   derivedExtendRestrictScalarsAdj f (derivedExtendScalars f) (derivedExtendScalarsCounit f)
+
+/-- Shift comparison on derived scalar extension adjoint to that on restriction. -/
+instance _root_.RingHom.derivedExtendScalarsCommShift : (derivedExtendScalars f).CommShift ℤ :=
+  (derivedExtendScalarsAdj f).leftAdjointCommShift ℤ
+
+/-- The extension–restriction adjunction respects these shifts. -/
+instance _root_.RingHom.derivedExtendScalarsAdj_commShift :
+    (derivedExtendScalarsAdj f).CommShift ℤ :=
+  (derivedExtendScalarsAdj f).commShift_of_rightAdjoint ℤ
+
+/-- Derived scalar extension is exact on unbounded complexes. -/
+instance _root_.RingHom.derivedExtendScalars_isTriangulated :
+    (derivedExtendScalars f).IsTriangulated :=
+  (derivedExtendScalarsAdj f).isTriangulated_leftAdjoint
 
 /-- The unit of `derivedExtendScalarsAdj` intertwines `derivedExtendScalarsCounit` with the
 degreewise unit of `ModuleCat.extendRestrictScalarsAdj f`. -/
@@ -493,16 +514,14 @@ lemma derivedExtendScalarsAdj_homEquiv_symm_Q_map_comp {K : CochainComplex (Modu
   dsimp only [Functor.comp_obj, Functor.comp_map] at h
   rw [map_comp_derivedExtendScalarsAdj_counit_app, reassoc_of% h, Functor.map_comp]
 
-/-- Under `derivedExtendScalarsSingleIso`, the unit `M ⟶ M ⊗^L_R S` of the derived adjunction at a
-module `M` in degree `n` is the unit `M ⟶ S ⊗_R M` of the ordinary adjunction, `m ↦ 1 ⊗ m`. -/
+/-- The unit `M ⟶ M ⊗^L_R S` of the derived adjunction at a module `M` in degree `n`, followed by
+the stalk comparison, is the unit `M ⟶ S ⊗_R M` of the ordinary adjunction, `m ↦ 1 ⊗ m`. -/
 @[reassoc (attr := simp)]
-lemma derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso
-    (M : ModuleCat.{u} R) (n : ℤ)
-    [IsIso ((derivedExtendScalarsCounit.{u, w, w'} f).app
-      ((HomologicalComplex.single _ (.up ℤ) n).obj M))] :
+lemma _root_.RingHom.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleHom_app
+    (M : ModuleCat.{u} R) (n : ℤ) :
     (derivedExtendScalarsAdj.{u, w, w'} f).unit.app ((DerivedCategory.singleFunctor _ n).obj M) ≫
         (ModuleCat.restrictScalars.{u} f).mapDerivedCategory.map
-          (derivedExtendScalarsSingleIso f M n).hom =
+          ((f.derivedExtendScalarsSingleHom n).app M) =
       (DerivedCategory.singleFunctor _ n).map ((ModuleCat.extendRestrictScalarsAdj f).unit.app M) ≫
         ((ModuleCat.restrictScalars.{u} f).mapDerivedCategorySingleFunctor n).inv.app _ := by
   -- the unit of the degreewise adjunction at `M` in degree `n` is the unit at `M`
@@ -526,8 +545,7 @@ lemma derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso
     ((HomologicalComplex.singleMapHomologicalComplex
       (ModuleCat.extendScalars f) (.up ℤ) n).hom.app M)
   dsimp at hn hf
-  simp only [derivedExtendScalarsSingleIso_def, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom,
-    asIso_hom, Iso.symm_hom, Iso.app_inv, Functor.map_comp]
+  simp only [RingHom.derivedExtendScalarsSingleHom_app, Functor.map_comp]
   rw [← reassoc_of% hn, derivedExtendScalarsAdj_unit_app_comp_assoc, ← reassoc_of% hf]
   have h' := congrArg DerivedCategory.Q.map h
   simp only [Functor.map_comp] at h'
@@ -537,14 +555,14 @@ lemma derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso
 /-- Under `RingHom.derivedExtendScalarsUnitIso`, the derived adjunction unit on the free stalk
 in degree `n` is induced by `r ↦ f r` (see `ModuleCat.restrictScalars_η`). -/
 @[reassoc (attr := simp)]
-lemma derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsUnitIso (n : ℤ) :
+lemma _root_.RingHom.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsUnitIso (n : ℤ) :
     (derivedExtendScalarsAdj.{u, w, w'} f).unit.app
         ((DerivedCategory.singleFunctor _ n).obj (ModuleCat.of R R)) ≫
       (ModuleCat.restrictScalars f).mapDerivedCategory.map (f.derivedExtendScalarsUnitIso n).hom =
     (DerivedCategory.singleFunctor _ n).map (Functor.LaxMonoidal.ε (ModuleCat.restrictScalars f)) ≫
       ((ModuleCat.restrictScalars f).mapDerivedCategorySingleFunctor n).inv.app _ := by
   rw [f.derivedExtendScalarsUnitIso_hom, Functor.map_comp,
-    derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleIso_assoc,
+    f.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsSingleHom_app_assoc,
     Functor.Monoidal.εIso_inv, ← (ModuleCat.extendRestrictScalarsAdj f).unit_app_unit_comp_map_η,
     Functor.map_comp, Category.assoc]
   -- The tensor unit of ModuleCat R is ModuleCat.of R R.

@@ -442,19 +442,6 @@ theorem restrictScalarsAlgebraMapIso_inv_apply (M : Type v) [AddCommGroup M] [Mo
     (restrictScalarsAlgebraMapIso (R := R) (S := S) M).inv m = m :=
   (rfl)
 
-variable (R) in
-/-- The identification with the given `R`-module structure is natural in `S`-linear maps. -/
-@[reassoc]
-lemma restrictScalarsAlgebraMapIso_hom_naturality
-    {M N : ModuleCat.{v} S} [Module R M] [IsScalarTower R S M] [Module R N]
-    [IsScalarTower R S N] (f : M ⟶ N) :
-    (restrictScalars (algebraMap R S)).map f ≫ (restrictScalarsAlgebraMapIso N).hom =
-      (restrictScalarsAlgebraMapIso M).hom ≫ ofHom (f.hom.restrictScalars R) := by
-  ext x
-  -- Rebundling M and N over S leaves them and the underlying function of f unchanged.
-  exact (restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) N (f.hom x)).trans
-    (congrArg f.hom (restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) M x).symm)
-
 variable (S) in
 /-- An `R`-linear map between `S`-modules whose `R`-module structures factor through
 `algebraMap R S`, as a morphism of their restrictions of scalars along `algebraMap R S`. -/

@@ -102,6 +102,12 @@ lemma restrictScalarsAlgebraMapMapDerivedCategorySingleIso_hom_naturality
         (singleFunctor _ i).map (ofHom (f.hom.restrictScalars R)) := by
   simp only [restrictScalarsAlgebraMapMapDerivedCategorySingleIso_hom, Category.assoc]
   rw [← Functor.comp_map, NatTrans.naturality_assoc, Functor.comp_map, ← Functor.map_comp,
-    ← Functor.map_comp, restrictScalarsAlgebraMapIso_hom_naturality]
+    ← Functor.map_comp]
+  apply congrArg (_ ≫ ·)
+  apply congrArg ((singleFunctor (ModuleCat R) i).map)
+  ext x
+  -- Both restrictions leave the underlying function of f unchanged.
+  exact (restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) N (f.hom x)).trans
+    (congrArg f.hom (restrictScalarsAlgebraMapIso_hom_apply (R := R) (S := S) M x).symm)
 
 end ModuleCat

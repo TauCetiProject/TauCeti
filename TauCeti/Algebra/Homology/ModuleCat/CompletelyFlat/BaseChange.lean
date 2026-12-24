@@ -155,7 +155,7 @@ theorem IsCompletelyFlat.derivedExtendScalars (h : IsCompletelyFlat.{w, w₁} I 
   obtain ⟨F, hF, ⟨e⟩⟩ := isCompletelyFlat_iff.1 h
   exact isCompletelyFlat_iff.2 ⟨_, ModuleCat.flat_extendScalars (Ideal.quotientMap J f hIJ) F,
     ⟨derivedReductionExtendScalarsIso f hIJ M ≪≫ (TauCeti.derivedExtendScalars _).mapIso e ≪≫
-      derivedExtendScalarsSingleIso _ F 0⟩⟩
+      RingHom.derivedExtendScalarsSingleIso _ F 0⟩⟩
 
 include hIJ in
 /-- **Derived base change preserves complete faithful flatness.** If `M` is `I`-completely
@@ -168,7 +168,7 @@ theorem IsCompletelyFaithfullyFlat.derivedExtendScalars
   exact isCompletelyFaithfullyFlat_iff.2 ⟨_,
     ModuleCat.faithfullyFlat_extendScalars (Ideal.quotientMap J f hIJ) F,
     ⟨derivedReductionExtendScalarsIso f hIJ M ≪≫ (TauCeti.derivedExtendScalars _).mapIso e ≪≫
-      derivedExtendScalarsSingleIso _ F 0⟩⟩
+      RingHom.derivedExtendScalarsSingleIso _ F 0⟩⟩
 
 include hIJ in
 /-- **Completed derived base change preserves complete flatness.** If `M` is `I`-completely flat and

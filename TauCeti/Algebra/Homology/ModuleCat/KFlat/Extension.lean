@@ -12,14 +12,12 @@ import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Basic
 import TauCeti.CategoryTheory.Shift.Adjunction
 
 /-!
-# Exactness and boundary cases of derived scalar extension
+# Boundary cases of derived scalar extension
 
-For a homomorphism `R →+* S` of commutative rings, derived extension of scalars preserves
-distinguished triangles (`RingHom.derivedExtendScalars_isTriangulated`). Its shift comparison
-is induced by that of restriction, and the adjunction respects shifts
-(`RingHom.derivedExtendScalarsAdj_commShift`). Extension along the identity is naturally
-isomorphic to the identity (`TauCeti.derivedExtendScalarsIdIso`), compatibly with shifts
-(`TauCeti.derivedExtendScalarsIdIso_commShift`).
+Derived extension of scalars along the identity of a commutative ring is naturally isomorphic to
+the identity (`TauCeti.derivedExtendScalarsIdIso`), compatibly with shifts
+(`TauCeti.derivedExtendScalarsIdIso_commShift`). Let `R →+* S` be a homomorphism of commutative
+rings.
 
 * `RingHom.homSingleDerivedExtendScalarsEquiv` identifies maps from the free stalk over `S` to
   the derived extension of the free stalk over `R` in the same degree with `S` as an `S`-module.
@@ -44,18 +42,6 @@ namespace RingHom
 variable {R S : Type u} [CommRing R] [CommRing S]
   [HasDerivedCategory.{w} (ModuleCat.{u} R)] [HasDerivedCategory.{w'} (ModuleCat.{u} S)]
   (f : R →+* S)
-
-/-- Shift comparison on derived scalar extension adjoint to that on restriction. -/
-instance derivedExtendScalarsCommShift : (derivedExtendScalars f).CommShift ℤ :=
-  (derivedExtendScalarsAdj f).leftAdjointCommShift ℤ
-
-/-- The extension–restriction adjunction respects these shifts. -/
-instance derivedExtendScalarsAdj_commShift : (derivedExtendScalarsAdj f).CommShift ℤ :=
-  (derivedExtendScalarsAdj f).commShift_of_rightAdjoint ℤ
-
-/-- Derived scalar extension is exact on unbounded complexes. -/
-instance derivedExtendScalars_isTriangulated : (derivedExtendScalars f).IsTriangulated :=
-  (derivedExtendScalarsAdj f).isTriangulated_leftAdjoint
 
 /-- Maps from the free stalk over `S` to the derived extension of the free stalk over `R`
 in degree `n` identify `S`-linearly with `S` by the unit comparison and evaluation at one. -/
