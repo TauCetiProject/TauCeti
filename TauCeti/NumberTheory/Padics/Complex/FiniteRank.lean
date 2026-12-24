@@ -8,13 +8,13 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.Continuous.SemilinearRep.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
-import Mathlib.Algebra.Module.Rat
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.MetricSpace.Ultra.Pi
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.OrbitSum
+import TauCeti.NumberTheory.Padics.Module
 
 /-!
 # Finite-rank maps on extensions of semilinear representations
@@ -144,8 +144,9 @@ private theorem exists_approx_lift {D : Type*} [NormedAddCommGroup D] [IsUltrame
 
 variable [FiniteDimensional ℂ_[p] W] [IsModuleTopology ℂ_[p] W]
 
-/-- For a compact equivariant operator on a Banach extension of a semilinear
-representation, every value is approximable by values on the kernel of the projection.
+/-- For a compact equivariant operator on a Banach extension of a finite-dimensional
+semilinear `ℂ_p`-representation, every value is approximable by values on the kernel
+of the projection.
 Only the actions on the two targets need to be continuous. -/
 theorem mem_closure_image_ker_of_isCompactOperator
     (hq : Continuous q) (hs : Function.Surjective q)
@@ -157,14 +158,8 @@ theorem mem_closure_image_ker_of_isCompactOperator
   have hb : Continuous b := IsModuleTopology.continuous_of_linearMap b.toLinearMap
   let f := b.toLinearMap.toAddMonoidHom.comp q
   have hf : Continuous f := hb.comp hq
-  -- Continuity extends rational linearity of the additive map to ℚ_p.
   let π : E →L[ℚ_[p]] (Fin (Module.finrank ℂ_[p] W) → ℂ_[p]) :=
-    { f with
-      cont := hf
-      map_smul' := fun c y => congrFun ((Padic.denseRange_ratCast p).equalizer
-        (hf.comp (continuous_id.smul (continuous_const (y := y))))
-        (continuous_id.smul (continuous_const (y := f y)))
-        (funext fun r => map_ratCast_smul f ℚ_[p] ℚ_[p] r y)) c }
+    { f with cont := hf, map_smul' := map_padic_smul f hf }
   have hπ (y : E) : π y = b (q y) := rfl
   have hsurj : Function.Surjective π := b.surjective.comp hs
   refine Metric.mem_closure_iff.mpr fun ε hε => ?_
@@ -186,9 +181,10 @@ theorem mem_closure_image_ker_of_isCompactOperator
   rw [dist_eq_norm, map_sub, sub_sub_cancel, map_sub]
   exact (norm_sub_le _ _).trans_lt ((add_lt_add_of_le_of_lt hz huη).trans_eq (add_halves ε))
 
-/-- **Infinite-dimensional image in a fundamental extension.** If `η(E) ≠ η(V)`
-for the kernel `V` of the semilinear quotient, then `η` has infinite rank over `ℚ_p`.
-This works for any finite-dimensional semilinear quotient and any kernel. -/
+/-- **Infinite-dimensional image in a fundamental extension.** Let `η : E → ℂ_p` be a
+`G_K`-equivariant continuous `ℚ_p`-linear map on a Banach space `E`. Let `V` be the kernel
+of a `G_K`-equivariant continuous additive surjection from `E` onto a finite-dimensional
+semilinear `ℂ_p`-representation. If `η(E) ≠ η(V)`, then `η` has infinite rank over `ℚ_p`. -/
 theorem not_finiteDimensional_range_of_ne_map_ker
     (hq : Continuous q) (hs : Function.Surjective q)
     (heq : ∀ σ y, q (ρ σ y) = ρW.act σ (q y))
