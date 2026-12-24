@@ -98,10 +98,12 @@ theorem quotient_mk {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Subm
 
 /-- The horizontality condition `N.mkQ.rTensor Ω (c n) = 0` used by `c.quotient N hN` says that
 `c n` lies in the range of `N ⊗[A] Ω → M ⊗[A] Ω`. -/
-theorem mkQ_rTensor_eq_zero_iff_mem_range {Ω : Type*} [AddCommGroup Ω] [Module A Ω] [Module R Ω]
-    {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M) (n : M) :
+theorem mkQ_rTensor_eq_zero_iff_mem_range {d : Derivation R A Ω} (c : ModuleConnection d M)
+    (N : Submodule A M) (n : M) :
     N.mkQ.rTensor Ω (c n) = 0 ↔ c n ∈ LinearMap.range (N.subtype.rTensor Ω) := by
-  rw [← rTensor_mkQ, LinearMap.mem_ker]
+  -- `Ω` is a module over the ring `A`, so it has the negation that `rTensor_mkQ` asks for.
+  let _ : AddCommGroup Ω := Module.addCommMonoidToAddCommGroup A
+  exact LinearMap.mem_ker.symm.trans (SetLike.ext_iff.mp (rTensor_mkQ Ω N) (c n))
 
 /-- The quotient map `N.mkQ : M →ₗ[A] M ⧸ N` is horizontal from `c` to `c.quotient N hN`. -/
 theorem isHorizontal_mkQ {d : Derivation R A Ω} (c : ModuleConnection d M) (N : Submodule A M)
