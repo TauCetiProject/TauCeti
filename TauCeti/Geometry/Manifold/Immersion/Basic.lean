@@ -82,6 +82,11 @@ both sides, in order to apply the rule to `e.symm` as well.
   with an immersion, given continuity in the same sense.
 * `Manifold.IsImmersion.tangentMap_injective_iff`: for a `C^n` immersion (`n ≠ 0`),
   `tangentMap I J f` is injective if and only if `f` is injective.
+* `Manifold.IsImmersionAtOfComplement.completeSpace`, `Manifold.IsImmersionAt.completeSpace`:
+  completeness of the target model space transfers to the source model space of an immersion.
+* `Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse`,
+  `Manifold.IsImmersionAt.exists_contMDiffOn_leftInverse`: a `C^n` immersion at `x` from a
+  boundaryless manifold admits a `C^n` left inverse on an open neighbourhood of `f x`.
 
 `Manifold.IsImmersion` asks for one complement serving every point, so it is not obviously a
 local property; Mathlib's docstring of `Manifold.IsImmersion.isImmersionAt` explains that the
@@ -672,5 +677,72 @@ theorem _root_.ContMDiffOn.iff_comp_isImmersion {φ : N → N'} {s : Set M}
       (ContMDiffWithinAt.iff_comp_isImmersionAt (hφ.isImmersionAt (f x))).2 ⟨hf x hx, h' x hx⟩⟩
 
 end CompIsImmersion
+
+section LocalLeftInverse
+
+/-- If the target model space of an immersion at `x` is complete, then so is the source model
+space, as a topological direct summand. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.completeSpace [CompleteSpace E'] {x : M}
+    (h : IsImmersionAtOfComplement F I J n f x) : CompleteSpace E := by
+  have : CompleteSpace (E × F) :=
+    (completeSpace_congr (e := h.equiv.toEquiv) h.equiv.isUniformEmbedding).2 inferInstance
+  exact .fst_of_prod (X := F)
+
+/-- If the target model space of an immersion at `x` is complete, then so is the source model
+space. -/
+theorem _root_.Manifold.IsImmersionAt.completeSpace [CompleteSpace E'] {x : M}
+    (h : IsImmersionAt I J n f x) : CompleteSpace E :=
+  h.isImmersionAtOfComplement_complement.completeSpace
+
+/-- **Local left inverse of an immersion.** A `C^n` immersion `f : M → N` at `x` from a
+boundaryless manifold admits a `C^n` left inverse `r : N → M` defined on an open neighbourhood
+`W` of `f x` and satisfying `r (f z) = z` for all `z` in an open neighbourhood `U` of `x` with
+`f '' U ⊆ W`. -/
+theorem _root_.Manifold.IsImmersionAtOfComplement.exists_contMDiffOn_leftInverse
+    [I.Boundaryless] {x : M} (h : IsImmersionAtOfComplement F I J n f x) :
+    ∃ (U : Set M) (W : Set N) (r : N → M), IsOpen U ∧ x ∈ U ∧ IsOpen W ∧ Set.MapsTo f U W ∧
+      ContMDiffOn J I n r W ∧ Set.EqOn (r ∘ f) id U := by
+  let proj : E' →L[𝕜] E :=
+    (ContinuousLinearMap.fst 𝕜 E F).comp h.equiv.symm.toContinuousLinearMap
+  let W : Set N :=
+    h.codChart.source ∩ (h.codChart.extend J) ⁻¹' (proj ⁻¹' (h.domChart.extend I).target)
+  let r : N → M := (h.domChart.extend I).symm ∘ proj ∘ h.codChart.extend J
+  have hWo : IsOpen W :=
+    (h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).continuousOn.isOpen_inter_preimage
+      h.codChart.open_source (h.domChart.isOpen_extend_target.preimage proj.continuous)
+  have hkey {z : M} (hz : z ∈ h.domChart.source) :
+      proj (h.codChart.extend J (f z)) = h.domChart.extend I z := by
+    have hb : h.domChart.extend I z ∈ (h.domChart.extend I).target :=
+      (h.domChart.extend I).map_source (by simpa using hz)
+    have hinv : (h.domChart.extend I).symm (h.domChart.extend I z) = z :=
+      (h.domChart.extend I).left_inv (by simpa using hz)
+    have hw := h.writtenInCharts hb
+    simp only [Function.comp_apply, hinv] at hw
+    rw [hw]
+    simp [proj]
+  refine ⟨h.domChart.source, W, r, h.domChart.open_source, h.mem_domChart_source, hWo,
+    fun z hz ↦ ⟨h.source_subset_preimage_source hz, by
+      rw [Set.mem_preimage, Set.mem_preimage, hkey hz]
+      exact (h.domChart.extend I).map_source (by simpa using hz)⟩, ?_,
+    fun z hz ↦ by
+      simp only [Function.comp_apply, id_eq, r, hkey hz]
+      exact (h.domChart.extend I).left_inv (by simpa using hz)⟩
+  exact (h.domChart.extend_target' (I := I) ▸
+    contMDiffOn_extend_symm h.domChart_mem_maximalAtlas).comp
+      (proj.contDiff.contMDiff.comp_contMDiffOn
+        ((h.codChart.contMDiffOn_extend h.codChart_mem_maximalAtlas).mono Set.inter_subset_left))
+      fun _ hw ↦ hw.2
+
+/-- **Local left inverse of an immersion.** A `C^n` immersion `f : M → N` at `x` from a
+boundaryless manifold admits a `C^n` left inverse `r : N → M` defined on an open neighbourhood
+`W` of `f x` and satisfying `r (f z) = z` for all `z` in an open neighbourhood `U` of `x` with
+`f '' U ⊆ W`. -/
+theorem _root_.Manifold.IsImmersionAt.exists_contMDiffOn_leftInverse
+    [I.Boundaryless] {x : M} (h : IsImmersionAt I J n f x) :
+    ∃ (U : Set M) (W : Set N) (r : N → M), IsOpen U ∧ x ∈ U ∧ IsOpen W ∧ Set.MapsTo f U W ∧
+      ContMDiffOn J I n r W ∧ Set.EqOn (r ∘ f) id U :=
+  h.isImmersionAtOfComplement_complement.exists_contMDiffOn_leftInverse
+
+end LocalLeftInverse
 
 end TauCeti
