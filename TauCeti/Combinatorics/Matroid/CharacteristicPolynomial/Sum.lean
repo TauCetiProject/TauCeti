@@ -25,8 +25,11 @@ are the sums of those of the traces. Each term of the expansion for the direct s
 factors as a product of terms of the expansions for the summands.
 
 A matroid with nonempty ground set has characteristic polynomial divisible by `X - 1`, so the
-characteristic polynomial of a direct sum of `k` matroids with nonempty ground sets is divisible
-by `(X - 1)^k`. This is how one obtains the divisibility of the characteristic polynomials of
+characteristic polynomial of a direct sum of `k` matroids with nonempty ground sets is `(X - 1)^k`
+times the product of their reduced characteristic polynomials
+(`Matroid.characteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul`), and in particular it is
+divisible by `(X - 1)^k` (`Matroid.X_sub_one_pow_dvd_characteristicPolynomial_disjointSigma`).
+This is how one obtains the divisibility of the characteristic polynomials of
 flag initial matroids, which are such direct sums.
 
 ## References
@@ -96,5 +99,23 @@ theorem characteristicPolynomial_disjointSigma (h : Pairwise (Disjoint on fun i 
       ENat.toNat_sum fun i _ ↦ ((M i).isRkFinite_set _).eRk_lt_top.ne,
       ← sum_tsub_distrib _ fun i _ ↦ (M i).toNat_eRk_le_toNat_eRank _, prod_mul_distrib,
       prod_pow_eq_pow_sum, prod_pow_eq_pow_sum]
+
+/-- For finitely many finite matroids `M i` with pairwise disjoint nonempty ground sets, the
+characteristic polynomial of their direct sum is `(X - 1)^k` times the product of their reduced
+characteristic polynomials, where `k` is the number of summands. -/
+theorem characteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul
+    (h : Pairwise (Disjoint on fun i ↦ (M i).E)) (hne : ∀ i, (M i).E.Nonempty) :
+    (Matroid.disjointSigma M h).characteristicPolynomial =
+      (X - 1) ^ Fintype.card ι * ∏ i, (M i).reducedCharacteristicPolynomial := by
+  rw [characteristicPolynomial_disjointSigma, ← card_univ, ← prod_const, ← prod_mul_distrib]
+  exact prod_congr rfl fun i _ ↦ ((M i).X_sub_one_mul_reducedCharacteristicPolynomial (hne i)).symm
+
+/-- For finitely many finite matroids `M i` with pairwise disjoint nonempty ground sets,
+`(X - 1)^k` divides the characteristic polynomial of their direct sum, where `k` is the number of
+summands. -/
+theorem X_sub_one_pow_dvd_characteristicPolynomial_disjointSigma
+    (h : Pairwise (Disjoint on fun i ↦ (M i).E)) (hne : ∀ i, (M i).E.Nonempty) :
+    (X - 1) ^ Fintype.card ι ∣ (Matroid.disjointSigma M h).characteristicPolynomial :=
+  Dvd.intro _ (characteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul h hne).symm
 
 end Matroid

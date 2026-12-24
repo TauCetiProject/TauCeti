@@ -72,12 +72,9 @@ theorem characteristicPolynomial_flagInitial_eq_X_sub_one_pow_mul
     (hE : ∀ F ∈ 𝓕, F ⊆ M.E) (htop : M.E ∈ 𝓕) (hne : ∅ ∉ 𝓕) :
     (M.flagInitial 𝓕).characteristicPolynomial =
       (X - 1) ^ #𝓕 * ∏ F : 𝓕, (M.flagMinor 𝓕 F).reducedCharacteristicPolynomial := by
-  rw [characteristicPolynomial_flagInitial h𝓕 hE htop, ← Fintype.card_coe, ← card_univ,
-    ← prod_const, ← prod_mul_distrib]
-  exact prod_congr rfl fun F _ ↦
-    ((M.flagMinor 𝓕 F).X_sub_one_mul_reducedCharacteristicPolynomial
-      (M.flagMinor_ground_nonempty h𝓕
-        (Set.ne_empty_iff_nonempty.1 fun h ↦ hne (h ▸ F.property)))).symm
+  simp only [flagInitial_eq_disjointSigma h𝓕 hE htop, ← Fintype.card_coe]
+  exact characteristicPolynomial_disjointSigma_eq_X_sub_one_pow_mul _ fun F ↦
+    M.flagMinor_ground_nonempty h𝓕 (Set.ne_empty_iff_nonempty.1 fun h ↦ hne (h ▸ F.property))
 
 /-- For a chain `𝓕` of nonempty subsets of the ground set not containing the ground set, the
 reduced characteristic polynomial of the flag initial matroid is `(X - 1)^{|𝓕|}` times the
@@ -122,7 +119,8 @@ theorem X_sub_one_pow_dvd_reducedCharacteristicPolynomial_flagInitial
     (X - 1) ^ #𝓕 ∣ (M.flagInitial 𝓕).reducedCharacteristicPolynomial := by
   classical
   have := fun F : (insert M.E 𝓕 : Finset (Set α)) ↦ M.flagMinor_finite (𝓕 := insert M.E 𝓕)
-    (F := F) (by simpa using (mem_insert.1 F.property).imp (·.le) (hE _))
+    (F := F) (M.ground_finite.subset
+      (by simpa using (mem_insert.1 F.property).imp (·.le) (hE _)))
   exact Dvd.intro _
     (reducedCharacteristicPolynomial_flagInitial_eq_X_sub_one_pow_mul h𝓕 hE htop hne).symm
 
@@ -133,7 +131,7 @@ theorem X_sub_one_pow_dvd_characteristicPolynomial_flagInitial
     (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α))) (hE : ∀ F ∈ 𝓕, F ⊆ M.E) (hne : ∅ ∉ 𝓕) :
     (X - 1) ^ #𝓕 ∣ (M.flagInitial 𝓕).characteristicPolynomial := by
   by_cases htop : M.E ∈ 𝓕
-  · have := fun F : 𝓕 ↦ M.flagMinor_finite (hE _ F.property)
+  · have := fun F : 𝓕 ↦ M.flagMinor_finite (M.ground_finite.subset (hE _ F.property))
     exact Dvd.intro _
       (characteristicPolynomial_flagInitial_eq_X_sub_one_pow_mul h𝓕 hE htop hne).symm
   rcases M.E.eq_empty_or_nonempty with hE₀ | hE₀
