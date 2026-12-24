@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.Algebra.Group.Action.Opposite
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Commutative
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightExtension
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Balanced extension of scalars and tensor products over a commutative base ring
@@ -51,15 +52,25 @@ variable {A : Type u} [CommRing A] {B : Type v} {C : Type w} [Ring B] [Ring C]
 
 attribute [local instance] moduleBase
 
+/-- For a homomorphism `B → C` of `A`-algebras, the map `X → C ⊗_B X`, `x ↦ 1 ⊗ x`, of
+`TauCeti.BalancedExtension.includeRight` is `A`-linear. -/
+private noncomputable def includeRightBase : X →ₗ[A] BalancedExtension (f : B →+* C) X :=
+  { includeRight (f : B →+* C) X with
+    map_smul' := fun a x ↦ by
+      -- The underlying function of the linear map being defined is that of `includeRight`.
+      change includeRight (f : B →+* C) X (a • x) = a • includeRight (f : B →+* C) X x
+      rw [includeRight_apply, includeRight_apply]
+      exact (tmul_smul' (φ := f) 1 a x).trans (smul_tmul' a 1 x).symm }
+
+private theorem includeRightBase_apply (x : X) :
+    includeRightBase f X x = tmul (f : B →+* C) 1 x :=
+  includeRight_apply (f := (f : B →+* C)) x
+
 /-- **Extension of scalars commutes with tensoring.** For a homomorphism `f : B →ₐ[A] C` of
 `A`-algebras, `C ⊗_B (X ⊗[A] M) ≃ (C ⊗_B X) ⊗[A] M`, sending `c ⊗ (x ⊗ m)` to `(c ⊗ x) ⊗ m`. -/
 noncomputable def tensorRightEquiv :
     BalancedExtension (f : B →+* C) (X ⊗[A] M) ≃ₗ[C] BalancedExtension (f : B →+* C) X ⊗[A] M :=
-  let i : X →ₗ[A] BalancedExtension (f : B →+* C) X :=
-    { toFun := tmul (f : B →+* C) 1
-      map_add' := tmul_add 1
-      map_smul' := fun a x ↦ (tmul_smul' (φ := f) 1 a x).trans (smul_tmul' a 1 x).symm }
-  have hi (x : X) : i x = tmul (f : B →+* C) 1 x := rfl
+  let i := includeRightBase f X
   let g : X ⊗[A] M →ₛₗ[(f : B →+* C)] BalancedExtension (f : B →+* C) X ⊗[A] M :=
     { i.rTensor M with
       map_smul' := fun b t ↦ by
@@ -68,23 +79,20 @@ noncomputable def tensorRightEquiv :
         induction t using TensorProduct.inductionOn with
         | tmul x m =>
           rw [TensorProduct.smul_tmul', LinearMap.rTensor_tmul, LinearMap.rTensor_tmul,
-            TensorProduct.smul_tmul', hi, hi, one_tmul_smul, RingHom.coe_coe]
+            TensorProduct.smul_tmul', includeRightBase_apply, includeRightBase_apply, one_tmul_smul,
+            RingHom.coe_coe]
         | add s t hs ht => rw [smul_add, _root_.map_add, hs, ht, _root_.map_add, smul_add] }
-  have hg (x : X) (m : M) : g (x ⊗ₜ m) = tmul (f : B →+* C) 1 x ⊗ₜ m := rfl
+  have hg (x : X) (m : M) : g (x ⊗ₜ m) = tmul (f : B →+* C) 1 x ⊗ₜ m :=
+    congrArg (· ⊗ₜ m) (includeRightBase_apply f X x)
   let h : BalancedExtension (f : B →+* C) X →ₗ[C]
       M →ₗ[A] BalancedExtension (f : B →+* C) (X ⊗[A] M) :=
     lift
-      { toFun := fun x ↦
-          { toFun := fun m ↦ tmul (f : B →+* C) 1 (x ⊗ₜ m)
-            map_add' := fun m m' ↦ by rw [TensorProduct.tmul_add, tmul_add]
-            map_smul' := fun a m ↦ by
-              rw [TensorProduct.tmul_smul, RingHom.id_apply]
-              exact (tmul_smul' (φ := f) 1 a _).trans (smul_tmul' a 1 _).symm }
-        map_add' := fun x x' ↦ LinearMap.ext fun m ↦
-          (congrArg _ (TensorProduct.add_tmul x x' m)).trans (tmul_add _ _ _)
-        map_smul' := fun b x ↦ LinearMap.ext fun m ↦ one_tmul_smul b (x ⊗ₜ[A] m) }
+      { toFun := fun x ↦ includeRightBase f (X ⊗[A] M) ∘ₗ TensorProduct.mk A X M x
+        map_add' := fun x x' ↦ by rw [_root_.map_add, LinearMap.comp_add]
+        map_smul' := fun b x ↦ LinearMap.ext fun m ↦ by
+          simp [includeRightBase_apply, ← TensorProduct.smul_tmul', one_tmul_smul] }
   have hh (x : X) (m : M) : h (tmul (f : B →+* C) 1 x) m = tmul (f : B →+* C) 1 (x ⊗ₜ m) := by
-    simp only [h, lift_tmul, one_smul, LinearMap.coe_mk, AddHom.coe_mk]
+    simp [h, includeRightBase_apply]
   LinearEquiv.ofLinearMap (lift g) (AlgebraTensorModule.lift h)
     (AlgebraTensorModule.curry_injective <| hom_ext fun x ↦ LinearMap.ext fun m ↦ by
       simp [hh, hg])
@@ -98,7 +106,7 @@ theorem tensorRightEquiv_tmul (c : C) (x : X) (m : M) :
     tensorRightEquiv f X M (tmul (f : B →+* C) c (x ⊗ₜ m)) = tmul (f : B →+* C) c x ⊗ₜ m := by
   rw [tmul_eq_smul_one_tmul c x, ← TensorProduct.smul_tmul']
   simp only [tensorRightEquiv, LinearEquiv.coe_ofLinearMap, lift_tmul, LinearMap.coe_mk,
-    AddHom.coe_mk, LinearMap.coe_toAddHom, LinearMap.rTensor_tmul]
+    LinearMap.coe_toAddHom, LinearMap.rTensor_tmul, includeRightBase_apply]
 
 @[simp]
 theorem tensorRightEquiv_symm_tmul (c : C) (x : X) (m : M) :
@@ -204,9 +212,8 @@ noncomputable def opAlgebraMapTensorCancelEquiv :
       | tmul b' x =>
         rw [smul_tmul', hc, hc, TensorProduct.smul_tmul', MulOpposite.unop_smul]
       | add s t hs ht => rw [smul_add, _root_.map_add, hs, ht, _root_.map_add, smul_add]
-  (((TensorProduct.congr e (.refl B Q)).trans (TensorProduct.comm B _ Q)).trans
-    (AlgebraTensorModule.cancelBaseChange A B B Q X)).toAddEquiv.trans
-      (TensorProduct.comm A Q X).toAddEquiv
+  (TensorProduct.congr e (.refl B Q)).toAddEquiv.trans
+    (TensorProduct.cancelBaseChangeLeft A B X Q).toAddEquiv
 
 @[simp]
 theorem opAlgebraMapTensorCancelEquiv_tmul (b : Bᵐᵒᵖ) (x : X) (q : Q) :

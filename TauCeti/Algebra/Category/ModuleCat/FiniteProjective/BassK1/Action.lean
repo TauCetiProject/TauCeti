@@ -55,7 +55,7 @@ on `Additive (AlgebraicK1 B)`.
 * `TauCeti.AlgebraicK1.splitK0_of_smul_bassK1Equiv_of`: `[P] • [X, a] = [X ⊗[A] P, a ⊗ 1]`.
 * `TauCeti.AlgebraicK1.splitK0_of_smul_of_basis`: a free module of rank `n` acts as multiplication
   by `n`.
-* `TauCeti.AlgebraicK1.toAdditive_map_smul`, `RingHom.algebraicK1Transfer_smul`: `f^*` and `f_*` are
+* `TauCeti.AlgebraicK1.toAdditive_map_smul`, `AlgHom.algebraicK1Transfer_smul`: `f^*` and `f_*` are
   `K₀(A)`-linear.
 * `TauCeti.AlgebraicK1.finiteProjectiveModulesSplitK0Extend_smul`: compatibility with extension of
   the base ring `A`.
@@ -96,6 +96,7 @@ instance instModuleSplitK0 :
 variable {A B}
 
 /-- The comparison of Bass's `K₁` with algebraic `K₁` is linear over `K₀(A)`. -/
+@[simp]
 theorem _root_.TauCeti.FiniteProjectiveRight.bassK1Equiv_smul
     (r : SplitK0.{u} (finiteProjectiveModules A).FullSubcategory)
     (x : BassK1 (FiniteProjectiveRight B)) :
@@ -104,6 +105,7 @@ theorem _root_.TauCeti.FiniteProjectiveRight.bassK1Equiv_smul
   ((FiniteProjectiveRight.bassK1Equiv B).symm.linearEquiv _).symm.map_smul r x
 
 /-- **The action on classes.** `[P] • [X, a] = [X ⊗[A] P, a ⊗ 1]`. -/
+@[simp]
 theorem splitK0_of_smul_bassK1Equiv_of (P : (finiteProjectiveModules A).FullSubcategory)
     {X : FiniteProjectiveRight B} (a : X ≅ X) :
     SplitK0.of.{u} P • FiniteProjectiveRight.bassK1Equiv B (BassK1.of a) =
@@ -158,9 +160,7 @@ end Action
 
 end TauCeti.AlgebraicK1
 
-namespace RingHom
-
-section Linear
+namespace AlgHom
 
 variable {A B C : Type u} [CommRing A] [Ring B] [Ring C] [Algebra A B] [Algebra A C]
   (f : B →ₐ[A] C)
@@ -183,7 +183,9 @@ theorem algebraicK1Transfer_smul (r : SplitK0.{u} (finiteProjectiveModules A).Fu
     (fun P ↦ ⟨P, rfl, ⟨FiniteProjectiveModules.actionLeftCompRestrictScalarsIso (AlgHom.op f) P
       hfin hproj⟩⟩) r x
 
-end Linear
+end AlgHom
+
+namespace RingHom
 
 section Projection
 
@@ -232,7 +234,7 @@ theorem algebraicK1Transfer_finiteProjectiveModulesSplitK0Extend_smul
         ((algebraMap A B).finiteProjectiveModulesSplitK0Extend r • x) =
       r • ((algebraMap A B).algebraicK1Transfer hfin hproj).toAdditive x := by
   rw [AlgebraicK1.finiteProjectiveModulesSplitK0Extend_smul]
-  exact algebraicK1Transfer_smul (Algebra.ofId A B) hfin hproj r x
+  exact (Algebra.ofId A B).algebraicK1Transfer_smul hfin hproj r x
 
 /-- **The projection formula, for classes extended from `K₁(A)`.** For a commutative finite
 projective `A`-algebra `B`, `f_* (y • f^* x) = f_* y • x` for `y ∈ K₀(B)` and `x ∈ K₁(A)`, where
@@ -248,21 +250,16 @@ theorem algebraicK1Transfer_smul_map [Module.Finite A B] [Module.Projective A B]
   rw [← FiniteProjectiveRight.bassK1Equiv_bassK1Map, ← FiniteProjectiveRight.bassK1Equiv_smul,
     ← FiniteProjectiveRight.bassK1Equiv_smul]
   refine ((algebraMap A B).bassK1Equiv_bassK1Map_restrictScalars _ _ _).symm.trans (congrArg _ ?_)
-  induction y using SplitK0.induction_on with
-  | zero =>
-    rw [map_zero]
-    -- `rw [zero_smul]` fails to unify the zero of this `K₀` with that of the instance it infers.
-    have h₁ := zero_smul (SplitK0.{u} (finiteProjectiveModules B).FullSubcategory)
-      (BassK1.map (RingHom.op (algebraMap A B)).finiteProjectiveModulesExtendScalars x)
-    have h₂ := zero_smul (SplitK0.{u} (finiteProjectiveModules A).FullSubcategory) x
-    rw [h₁, h₂, map_zero]
-  | of Q =>
-    rw [finiteProjectiveModulesK0Restrict_of, BassK1.of_smul, BassK1.of_smul,
-      ← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply, ← BassK1.map_comp, ← BassK1.map_comp,
-      BassK1.map_congr _ (FiniteProjectiveModules.extendScalarsCompActionLeftCompRestrictScalarsIso
-        A B Q)]
-  | add y z hy hz => rw [add_smul, map_add, hy, hz, map_add, add_smul]
-  | neg y hy => rw [neg_smul, map_neg, hy, map_neg, neg_smul]
+  have h := BassK1.map_smul_map_eq_smul_map
+    ((algebraMap A B).finiteProjectiveModulesK0Restrict (by rwa [RingHom.toModule_algebraMap])
+      (by rwa [RingHom.toModule_algebraMap]))
+    (RingHom.op (algebraMap A B)).finiteProjectiveModulesExtendScalars
+    ((RingHom.op (algebraMap A B)).finiteProjectiveModulesRestrictScalars
+      (finite_op_algebraMap_iff.2 ‹_›) (projective_op_algebraMap_iff.2 ‹_›))
+    (𝟭 (FiniteProjectiveRight A)) (fun Q ↦ ⟨_, finiteProjectiveModulesK0Restrict_of _ _ _ Q,
+      ⟨FiniteProjectiveModules.extendScalarsCompActionLeftCompRestrictScalarsIso A B Q ≪≫
+        (Functor.leftUnitor _).symm⟩⟩) y x
+  rwa [BassK1.map_id, AddMonoidHom.id_apply] at h
 
 end ProjectionComm
 

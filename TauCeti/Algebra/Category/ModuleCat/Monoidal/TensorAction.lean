@@ -111,17 +111,27 @@ attribute [local instance] tensorLeftAction
 
 variable {A B}
 
+/-- A morphism `f` of `A`-modules acts on `X ⊗[A] M` as `X ⊗ f`. -/
+theorem actionHomLeft_hom {M N : ModuleCat.{u} A} (f : M ⟶ N) (X : ModuleCat.{u} B) :
+    (f ⊵ₗ X).hom = AlgebraTensorModule.lTensor B X f.hom :=
+  rfl
+
+/-- An `A`-module `M` acts on a morphism `g` of `B`-modules as `g ⊗ M`. -/
+theorem actionHomRight_hom (M : ModuleCat.{u} A) {X Y : ModuleCat.{u} B} (g : X ⟶ Y) :
+    (M ⊴ₗ g).hom = AlgebraTensorModule.rTensor A M g.hom :=
+  rfl
+
 /-- A morphism `f` of `A`-modules acts on `X ⊗[A] M` by `x ⊗ m ↦ x ⊗ f m`. -/
 @[simp]
 theorem actionHomLeft_tmul {M N : ModuleCat.{u} A} (f : M ⟶ N) (X : ModuleCat.{u} B) (x : X)
     (m : M) : (f ⊵ₗ X).hom (x ⊗ₜ[A] m) = x ⊗ₜ[A] f.hom m :=
-  AlgebraTensorModule.lTensor_tmul f.hom x m
+  congr($(actionHomLeft_hom f X) (x ⊗ₜ[A] m))
 
 /-- An `A`-module `M` acts on a morphism `g` of `B`-modules by `x ⊗ m ↦ g x ⊗ m`. -/
 @[simp]
 theorem actionHomRight_tmul (M : ModuleCat.{u} A) {X Y : ModuleCat.{u} B} (g : X ⟶ Y) (x : X)
     (m : M) : (M ⊴ₗ g).hom (x ⊗ₜ[A] m) = g.hom x ⊗ₜ[A] m :=
-  AlgebraTensorModule.rTensor_tmul g.hom x m
+  congr($(actionHomRight_hom M g) (x ⊗ₜ[A] m))
 
 @[simp]
 theorem actionAssocIso_hom_tmul (M N : ModuleCat.{u} A) (X : ModuleCat.{u} B) (x : X) (m : M)
@@ -142,6 +152,18 @@ theorem actionUnitIso_hom_tmul (X : ModuleCat.{u} B) (x : X) (a : A) :
 theorem actionUnitIso_inv_apply (X : ModuleCat.{u} B) (x : X) :
     (λₗ[ModuleCat.{u} A] X).inv.hom x = x ⊗ₜ[A] (1 : A) :=
   rfl
+
+-- In the two instances below, the action and the sum of morphisms are computed on pure tensors by
+-- definition, so additivity is that of `⊗ₜ` in each factor.
+/-- The action of an `A`-module on morphisms of `B`-modules is additive. -/
+instance (M : ModuleCat.{u} A) : (actionLeft (ModuleCat.{u} B) M).Additive where
+  map_add {_ _ f g} := hom_ext <| AlgebraTensorModule.ext fun x m ↦
+    TensorProduct.add_tmul (f.hom x) (g.hom x) m
+
+/-- The action of morphisms of `A`-modules on a `B`-module is additive. -/
+instance (X : ModuleCat.{u} B) : (actionRight (ModuleCat.{u} A) X).Additive where
+  map_add {_ _ f g} := hom_ext <| AlgebraTensorModule.ext fun x m ↦
+    TensorProduct.tmul_add x (f.hom m) (g.hom m)
 
 end Action
 
@@ -211,7 +233,13 @@ end RestrictScalars
 /-! ### Natural isomorphisms
 
 The component lemmas are not `@[simp]`: their left-hand sides mention composite functors, which
-`simp` unfolds. -/
+`simp` unfolds.
+
+Each naturality proof applies the naturality of the underlying equivalence. A module `M` acts on a
+morphism `g` as `AlgebraTensorModule.rTensor A M g.hom` (`ModuleCat.actionHomRight_hom`), and a
+composite of morphisms is a composite of maps. Both hold by definition and are used by unfolding:
+the sources and targets of the components are values of composite functors only up to unfolding, so
+`rw` and `simp` do not apply these equations. -/
 
 variable {A}
 
@@ -230,7 +258,9 @@ noncomputable def actionLeftCompBalancedExtensionIso :
     actionLeft (ModuleCat.{u} B) M ⋙ BalancedExtension.functor.{u, u, u} (f : B →+* C) ≅
       BalancedExtension.functor.{u, u, u} (f : B →+* C) ⋙ actionLeft (ModuleCat.{u} C) M :=
   NatIso.ofComponents (fun X ↦ (BalancedExtension.tensorRightEquiv f X M).toModuleIso)
-    fun g ↦ hom_ext <| LinearMap.ext <| BalancedExtension.tensorRightEquiv_map_rTensor f M g.hom
+    fun g ↦
+      -- `M` acts on `g` as `rTensor A M g.hom` by definition; see the remark above.
+      hom_ext <| LinearMap.ext <| BalancedExtension.tensorRightEquiv_map_rTensor f M g.hom
 
 theorem actionLeftCompBalancedExtensionIso_hom_app_tmul (X : ModuleCat.{u} B) (c : C) (x : X)
     (m : M) : ((actionLeftCompBalancedExtensionIso f M).hom.app X).hom
@@ -250,8 +280,9 @@ noncomputable def restrictScalarsCompActionLeftIso :
     restrictScalars.{u} (f : B →+* C) ⋙ actionLeft (ModuleCat.{u} B) M ≅
       actionLeft (ModuleCat.{u} C) M ⋙ restrictScalars.{u} (f : B →+* C) :=
   NatIso.ofComponents (fun Y ↦ (restrictScalarsTensorRightEquiv f Y M).toModuleIso)
-    fun {Y Y'} (g : Y ⟶ Y') ↦ hom_ext <| LinearMap.ext <|
-      restrictScalarsTensorRightEquiv_rTensor f M g.hom
+    fun {Y Y'} (g : Y ⟶ Y') ↦
+      -- `M` acts on `g` as `rTensor A M g.hom` by definition; see the remark above.
+      hom_ext <| LinearMap.ext <| restrictScalarsTensorRightEquiv_rTensor f M g.hom
 
 theorem restrictScalarsCompActionLeftIso_hom_app_tmul (Y : ModuleCat.{u} C) (y : Y) (m : M) :
     ((restrictScalarsCompActionLeftIso f M).hom.app Y).hom
@@ -281,6 +312,7 @@ noncomputable def balancedExtensionCompRestrictScalarsIso :
       (BalancedExtension.opAlgebraMapTensorProductEquiv_smul A B))
     fun g ↦ by
       ext t
+      -- `B` acts on `g` as `rTensor A B g.hom` by definition; see the remark above.
       refine (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _).trans <|
         (BalancedExtension.opAlgebraMapTensorProductEquiv_map A B g.hom t).trans ?_
       refine congrArg (AlgebraTensorModule.rTensor A B g.hom) (Eq.symm ?_)
@@ -319,6 +351,7 @@ noncomputable def balancedExtensionCompActionLeftCompRestrictScalarsIso :
       (BalancedExtension.opAlgebraMapTensorCancelEquiv_smul A B Q))
     fun g ↦ by
       ext t
+      -- `Q` acts on `g` as `rTensor A Q g.hom` by definition; see the remark above.
       refine (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _).trans <|
         (BalancedExtension.opAlgebraMapTensorCancelEquiv_rTensor_map A B Q g.hom t).trans ?_
       refine congrArg (AlgebraTensorModule.rTensor A Q g.hom) (Eq.symm ?_)
@@ -356,7 +389,9 @@ noncomputable def actionLeftBalancedExtensionIso :
       actionLeft (ModuleCat.{u} B) M :=
   have (X : ModuleCat.{u} B) : IsScalarTower A A' X := IsScalarTower.to₁₂₄ A A' B X
   NatIso.ofComponents (fun X ↦ (BalancedExtension.tensorCancelEquiv A' B X M).toModuleIso)
-    fun g ↦ hom_ext <| LinearMap.ext <| BalancedExtension.tensorCancelEquiv_rTensor A' B M g.hom
+    fun g ↦
+      -- `M` and `A' ⊗_A M` act on `g` as `rTensor` by definition; see the remark above.
+      hom_ext <| LinearMap.ext <| BalancedExtension.tensorCancelEquiv_rTensor A' B M g.hom
 
 theorem actionLeftBalancedExtensionIso_hom_app_tmul (X : ModuleCat.{u} B) (x : X) (a : A')
     (m : M) : ((actionLeftBalancedExtensionIso B M).hom.app X).hom
