@@ -8,8 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
-import Mathlib.RingTheory.LocalProperties.Submodule
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Submodule.LocalGlobal
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
@@ -194,6 +193,14 @@ theorem saturation_induction {P : Submodule R X} {s : Set R} {motive : X → Pro
   | one => exact h₀ x (by simpa using hrx)
   | mul_right _ _ t ht ih => exact h₁ t ht x (ih (by simpa [mul_smul] using hrx))
 
+/-- A submodule can be recovered by intersecting its saturations at maximal ideals. -/
+theorem iInf_saturation_primeCompl (B : Submodule R X) :
+    (⨅ p : MaximalSpectrum R, saturation p.asIdeal.primeCompl B) = B := by
+  refine le_antisymm ?_ (le_iInf fun _ ↦ (saturation _).le_closure _)
+  intro x hx
+  exact mem_of_forall_maximal_exists_smul_mem B x fun q hq ↦
+    mem_saturation_iff.mp ((mem_iInf _).mp hx ⟨q, hq⟩)
+
 end CommSemiring
 
 section Quotient
@@ -244,16 +251,6 @@ theorem relIndex_saturation (P : Submodule R X) (M : Submonoid R) :
   have hindex := AddSubgroup.relIndex_ker (saturation M P).toAddSubgroup P.mkQ.toAddMonoidHom
   rw [← LinearMap.ker_toAddSubgroup, ker_mkQ] at hindex
   exact hindex.trans (congrArg (fun S : AddSubgroup (X ⧸ P) ↦ Nat.card S) hmap')
-
-/-- A submodule can be recovered by intersecting its saturations at maximal ideals. -/
-theorem iInf_saturation_primeCompl (B : Submodule R X) :
-    (⨅ p : MaximalSpectrum R, saturation p.asIdeal.primeCompl B) = B := by
-  refine le_antisymm ?_ (le_iInf fun _ ↦ (saturation _).le_closure _)
-  intro x hx
-  refine mem_of_localization_maximal (fun P _ ↦ LocalizedModule P.primeCompl X)
-    (fun P _ ↦ LocalizedModule.mkLinearMap P.primeCompl X) x B fun P hP ↦ ?_
-  rw [← IsLocalizedModule.mk'_one P.primeCompl, mk'_mem_localized₀_iff]
-  simpa [mem_saturation_iff] using (mem_iInf _).mp hx ⟨P, hP⟩
 
 end CommRing
 

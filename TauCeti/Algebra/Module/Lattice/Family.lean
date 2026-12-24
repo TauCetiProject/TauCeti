@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Lattice
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 public import Mathlib.Algebra.Module.Lattice.Full
@@ -94,6 +95,7 @@ theorem saturation_iInf_saturation_primeCompl (B : MaximalSpectrum R → Submodu
     rw [he] at h
     exact hd h
 
+omit [Ring.DimensionLEOne R] in
 /-- The global lattice is finitely generated and spans the generic fibre. -/
 theorem isFullLattice_iInf_saturation_primeCompl (B : MaximalSpectrum R → Submodule R V)
     (hB : (Set.range B).Finite) [∀ p, IsFullLattice K (B p)] :
@@ -105,27 +107,23 @@ theorem isFullLattice_iInf_saturation_primeCompl (B : MaximalSpectrum R → Subm
     apply hf.of_le
     rw [← iInf_saturation_primeCompl (iSup S)]
     exact iInf_mono fun p ↦ (saturation _).monotone (le_iSup S ⟨_, Set.mem_range_self p⟩)
-  · have := (algebraMap R K).domain_nontrivial
-    obtain ⟨m, hm, _⟩ := Ideal.exists_le_maximal (⊥ : Ideal R) bot_ne_top
-    let p : MaximalSpectrum R := ⟨m, hm⟩
-    let L := ⨅ q, saturation q.asIdeal.primeCompl (B q)
-    refine top_unique ?_
-    rw [← IsFullLattice.span_eq_top (A := K) (M := B p)]
-    refine span_le.mpr fun x hx ↦ ?_
-    have h : x ∈ saturation p.asIdeal.primeCompl L := by
-      unfold L
-      rw [ saturation_iInf_saturation_primeCompl K B hB p]
-      exact (saturation _).le_closure _ hx
-    obtain ⟨d, hd, h⟩ := mem_saturation_iff.mp h
-    have hn : d ≠ 0 := fun he ↦ hd (he.symm ▸ p.asIdeal.zero_mem)
-    have hu := isUnit_iff_ne_zero.mpr ((map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hn)
-    apply (smul_mem_iff_of_isUnit _ hu).mp
-    rw [algebraMap_smul]
-    exact subset_span h
+  · classical
+    let := hB.fintype
+    refine (span_eq_top_iff_forall_exists_smul_mem (nonZeroDivisors R)).mpr fun x ↦ ?_
+    have hc (b : Set.range B) : ∃ d ∈ nonZeroDivisors R, d • x ∈ b.val := by
+      obtain ⟨_, p, rfl⟩ := b
+      exact (span_eq_top_iff_forall_exists_smul_mem (nonZeroDivisors R)
+        (F := K) (M := B p)).mp IsFullLattice.span_eq_top x
+    choose d hd he using hc
+    refine ⟨∏ b, d b, (nonZeroDivisors R).prod_mem (fun b _ ↦ hd b), (mem_iInf _).mpr fun p ↦ ?_⟩
+    let b : Set.range B := ⟨_, Set.mem_range_self p⟩
+    apply mem_saturation_of_mem
+    rw [← Finset.mul_prod_erase _ d (Finset.mem_univ b), mul_comm, mul_smul]
+    exact (B p).smul_mem _ (he b)
 
 /-- A family with a common presentation off a finite set determines a unique
 global lattice. The presentations at the exceptional points are arbitrary. -/
-theorem existsUnique_isFullLattice_of_finite_modifications
+theorem existsUnique_isFullLattice_saturation_primeCompl_eq
     (M : Submodule R V) [IsFullLattice K M] (L : MaximalSpectrum R → Submodule R V)
     (hL : ∀ p, ∃ B : Submodule R V, IsFullLattice K B ∧
       saturation p.asIdeal.primeCompl B = L p)
