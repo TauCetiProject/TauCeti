@@ -78,7 +78,7 @@ expansion here of the function read in the scaling coordinate of the cusp.
   `TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_pnat_mul`: meromorphy at `i∞` passes to a
   multiple of the period and, for holomorphic functions, descends to a smaller period.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_qParam_zpow_mul`: multiplying by the `z`-th power of
-  the `q`-parameter multiplies the expansion by `X ^ z`.
+  the `q`-parameter multiplies the expansion of a function meromorphic at `i∞` by `X ^ z`.
 * `TauCeti.UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul`: at width `t * w`,
   multiplying by an integer power of the width-`t * w` parameter reindexes the width-`w`
   expansion by `HahnSeries.single z 1 * LaurentSeries.expand ℂ t a`.
@@ -762,8 +762,8 @@ theorem meromorphicAt_cuspFunction_qParam_zpow_mul (hf : MeromorphicAt (cuspFunc
   meromorphicAt_cuspFunction_mul
     (meromorphicAt_cuspFunction_zpow (analyticAt_cuspFunction_qParam h).meromorphicAt z) hf
 
-/-- Multiplying `f` by the `z`-th power of the `q`-parameter multiplies its Laurent
-`q`-expansion by `X ^ z`. -/
+/-- If `f` is meromorphic at `i∞`, multiplying it by the `z`-th power of the `q`-parameter
+multiplies its Laurent `q`-expansion by `X ^ z`. -/
 theorem laurentQExpansion_qParam_zpow_mul (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0)
     (z : ℤ) :
     laurentQExpansion h (fun τ ↦ 𝕢 h τ ^ z * f τ) =

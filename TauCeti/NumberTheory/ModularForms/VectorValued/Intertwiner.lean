@@ -14,15 +14,17 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 # Intertwiners acting on the coefficients of vector-valued forms
 
 Let `F : ℍ → ℂ^ι` satisfy `F(h + τ) = M F(τ)` for a matrix `M` with a diagonal witness
-`E⁻¹ M E = diag(exp(2πi r_j))`. The components of `E⁻¹ F` are then the eigencomponents of `F` under
-translation, and the component `j` has an expansion
-`(E⁻¹ F)_j(τ) = exp(2πi r_j τ / h) ∑ a_j(n) exp(2πi n τ / h)`. Here `a_j` are the coefficients of
-the Laurent expansion of `exponentGauge h r_j (E⁻¹ F)_j`.
+`E⁻¹ M E = diag(exp(2πi r_j))`, where `h > 0`. The components of `E⁻¹ F` are then the
+eigencomponents of `F` under translation. Assume that the gauged eigencomponents
+`exponentGauge h r_j (E⁻¹ F)_j` are meromorphic at the cusp, and let `a_j` be the coefficients of
+their Laurent expansions. Then, for `τ` sufficiently high in the upper half-plane,
+`(E⁻¹ F)_j(τ) = exp(2πi r_j τ / h) ∑ a_j(n) exp(2πi n τ / h)`.
 
 Let `M'` have the witness `E'⁻¹ M' E' = diag(exp(2πi s_l))`, let `P` be a matrix with
-`P M = M' P`, and put `Q = E'⁻¹ P E`. Then `P F` transforms by `M'`, and its coefficients at the
-exponents `s_l` are
-`a'_l(n) = ∑_j Q_lj a_j(n - d_lj)`, where `d_lj = r_j - s_l` is an integer whenever `Q_lj ≠ 0`.
+`P M = M' P`, and put `Q = E'⁻¹ P E`. Then `P F` transforms by `M'`, and under the same assumption
+on `F` its gauged eigencomponents are meromorphic at the cusp and its coefficients at the exponents
+`s_l` are `a'_l(n) = ∑_j Q_lj a_j(n - d_lj)`, where `d_lj = r_j - s_l` is an integer whenever
+`Q_lj ≠ 0`.
 The matrix `P` may be rectangular or singular, and the exponents may be any complex logarithms of
 the eigenvalues.
 
@@ -38,7 +40,8 @@ For a form of integral weight `k` on `SL₂(ℤ)` with representation `ρ`, take
 * `TauCeti.VectorValuedModularForm.exists_int_laurentQExpansion_coeff_exponentGauge_mulVec`: the
   integers `d_lj` and the coefficient formula, from the equation `P M = M' P`.
 * `TauCeti.VectorValuedModularForm.eq_mulVec_iff_laurentQExpansion_coeff`: conversely, for
-  holomorphic `F` and `G`, the coefficient formula characterizes `G = P F`.
+  holomorphic `F` and `G` whose gauged eigencomponents are meromorphic at the cusp, the coefficient
+  formula characterizes `G = P F`.
 * `TauCeti.VectorValuedModularForm.slash_mulVec`: `P F` satisfies the slash equation of an element
   of `SL₂(ℤ)` on which `P` intertwines the two matrices.
 
@@ -105,13 +108,12 @@ private theorem inv_mulVec_mulVec_eq_sum (E : GL ι ℂ) (E' : GL κ ℂ) (P : M
       ∑ j, ((↑E'⁻¹ : Matrix κ κ ℂ) * P * (E : Matrix ι ι ℂ)) l j •
         fun τ ↦ ((↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j := by
   funext τ
-  have h : (↑E'⁻¹ : Matrix κ κ ℂ) *ᵥ P *ᵥ F τ =
-      ((↑E'⁻¹ : Matrix κ κ ℂ) * P * (E : Matrix ι ι ℂ)) *ᵥ (↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ := by
-    rw [← mulVec_mulVec, GeneralLinearGroup.mulVec_inv_mulVec, mulVec_mulVec]
-  rw [h, mulVec_apply_eq_sum, Finset.sum_apply]
+  rw [mulVec_mulVec, ← GeneralLinearGroup.mul_mulVec_inv_mulVec _ E, mulVec_apply_eq_sum,
+    Finset.sum_apply]
   simp
 
-/-- The gauged eigencomponents of `P F` are meromorphic at the cusp when those of `F` are. -/
+/-- The gauged eigencomponents of `P F` are meromorphic at the cusp when those of `F` are, provided
+`r_j = s_l + d_lj` with `d_lj ∈ ℤ` at every nonzero entry of `E'⁻¹ P E`. -/
 theorem meromorphicAt_cuspFunction_exponentGauge_mulVec
     (hF : ∀ j, MeromorphicAt (cuspFunction h
       (exponentGauge h (r j) fun τ ↦ ((↑E⁻¹ : Matrix ι ι ℂ) *ᵥ F τ) j)) 0)
@@ -122,8 +124,9 @@ theorem meromorphicAt_cuspFunction_exponentGauge_mulVec
   rw [inv_mulVec_mulVec_eq_sum E]
   exact meromorphicAt_cuspFunction_exponentGauge_sum_smul (fun j _ _ ↦ hF j) fun j _ ↦ hd l j
 
-/-- **Laurent series of `P F` in diagonal coordinates.** Let `h_j` be the Laurent series of the
-`j`-th component of `E⁻¹ F` at the exponent `r_j`, and let `Q = E'⁻¹ P E`. If `r_j = s_l + d_lj`
+/-- **Laurent series of `P F` in diagonal coordinates.** Suppose the components of `E⁻¹ F`, gauged
+by the exponents `r_j`, are meromorphic at the cusp. Let `h_j` be the Laurent series of the `j`-th
+component at the exponent `r_j`, and let `Q = E'⁻¹ P E`. If `r_j = s_l + d_lj` with `d_lj ∈ ℤ`
 whenever `Q_lj ≠ 0`, the Laurent series of the `l`-th component of `E'⁻¹ P F` at the exponent `s_l`
 is `∑_j Q_lj X ^ d_lj h_j`. -/
 theorem laurentQExpansion_exponentGauge_mulVec (hh : 0 < h)
@@ -139,8 +142,9 @@ theorem laurentQExpansion_exponentGauge_mulVec (hh : 0 < h)
   rw [inv_mulVec_mulVec_eq_sum E]
   exact laurentQExpansion_exponentGauge_sum_smul hh (fun j _ _ ↦ hF j) fun j _ ↦ hd l j
 
-/-- **Coefficients of `P F` in diagonal coordinates.** With the notation of
-`laurentQExpansion_exponentGauge_mulVec`, the coefficients satisfy
+/-- **Coefficients of `P F` in diagonal coordinates.** With the notation and hypotheses of
+`laurentQExpansion_exponentGauge_mulVec`, in particular that the components of `E⁻¹ F`, gauged by
+the exponents `r_j`, are meromorphic at the cusp, the coefficients satisfy
 `a'_l(n) = ∑_j Q_lj a_j(n - d_lj)`. -/
 theorem laurentQExpansion_coeff_exponentGauge_mulVec (hh : 0 < h)
     (hF : ∀ j, MeromorphicAt (cuspFunction h
@@ -155,7 +159,8 @@ theorem laurentQExpansion_coeff_exponentGauge_mulVec (hh : 0 < h)
   exact laurentQExpansion_coeff_exponentGauge_sum_smul hh (fun j _ _ ↦ hF j) (fun j _ ↦ hd l j) n
 
 /-- **An intertwiner shifts coefficients by the exponent differences.** Let
-`E⁻¹ M E = diag(exp(2πi r_j))` and `E'⁻¹ M' E' = diag(exp(2πi s_l))`, and let `P M = M' P`. There
+`E⁻¹ M E = diag(exp(2πi r_j))` and `E'⁻¹ M' E' = diag(exp(2πi s_l))`, and let `P M = M' P`.
+Suppose the components of `E⁻¹ F`, gauged by the exponents `r_j`, are meromorphic at the cusp. There
 are integers `d_lj` with `r_j = s_l + d_lj` at every nonzero entry of `Q = E'⁻¹ P E`, and the
 coefficients `a'_l` of the components of `E'⁻¹ P F` at the exponents `s_l` are
 `a'_l(n) = ∑_j Q_lj a_j(n - d_lj)`, where `a_j` are the coefficients of the components of `E⁻¹ F`
@@ -218,8 +223,10 @@ theorem eq_mulVec_iff_laurentQExpansion_coeff (hh : 0 < h)
       exp_mul_exponentGauge]
   -- Both sides are holomorphic, so they agree everywhere.
   have hPFhol (l : κ) : MDiff fun τ ↦ (P *ᵥ F τ) l := by
-    have hsum : (fun τ ↦ (P *ᵥ F τ) l) = ∑ j, P l j • fun τ ↦ F τ j :=
-      vecMul_eq_sum (P l) (Matrix.of fun j τ ↦ F τ j)
+    have hsum : (fun τ ↦ (P *ᵥ F τ) l) = ∑ j, P l j • fun τ ↦ F τ j := by
+      funext τ
+      rw [mulVec_apply_eq_sum, Finset.sum_apply]
+      simp
     exact hsum ▸ MDifferentiable.sum fun j _ ↦ (hFhol j).const_smul (P l j)
   intro τ
   funext l

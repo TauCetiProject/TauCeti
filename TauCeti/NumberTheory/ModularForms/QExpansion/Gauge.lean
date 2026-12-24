@@ -34,8 +34,8 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
   coefficients paired with their actual exponents `(n + r) / h`.
 * `laurentQExpansion_exponentGauge_sum_smul` expands a finite linear combination `∑ c_j f_j` at the
   exponent `s`, when each `f_j` with `c_j ≠ 0` has an exponent `e_j = s + m_j` with `m_j` an
-  integer. Its coefficient at `n` is `∑ c_j a_j(n - m_j)`, where `a_j` are the coefficients of
-  `f_j` at the exponent `e_j`.
+  integer and its gauge at `e_j` is meromorphic at the cusp. Its coefficient at `n` is
+  `∑ c_j a_j(n - m_j)`, where `a_j` are the coefficients of `f_j` at the exponent `e_j`.
 -/
 
 public section
@@ -257,10 +257,10 @@ theorem meromorphicAt_cuspFunction_exponentGauge_sum_smul
   exact mem_cuspMeromorphicSubalgebra.1 <| sum_mem fun j hj ↦
     smul_qParam_zpow_mul_mem_cuspMeromorphicSubalgebra (hF j hj) (m j)
 
-/-- **Expansion of a linear combination with exponents in one class modulo `ℤ`.** If
-`e_j = s + m_j` with `m_j ∈ ℤ` whenever `c_j ≠ 0`, the Laurent series of `∑ c_j f_j` at the
-exponent `s` is `∑ c_j X ^ m_j h_j`, where `h_j` is the Laurent series of `f_j` at the exponent
-`e_j`. -/
+/-- **Expansion of a linear combination with exponents in one class modulo `ℤ`.** If the gauges of
+the `f_j` with `c_j ≠ 0` at the exponents `e_j` are meromorphic at the cusp, and `e_j = s + m_j`
+with `m_j ∈ ℤ` for these `j`, the Laurent series of `∑ c_j f_j` at the exponent `s` is
+`∑ c_j X ^ m_j h_j`, where `h_j` is the Laurent series of `f_j` at the exponent `e_j`. -/
 theorem laurentQExpansion_exponentGauge_sum_smul (hh : 0 < h)
     (hF : ∀ j ∈ S, c j ≠ 0 → MeromorphicAt (cuspFunction h (exponentGauge h (e j) (F j))) 0)
     (hd : ∀ j ∈ S, c j ≠ 0 → e j = s + m j) :
@@ -278,8 +278,10 @@ theorem laurentQExpansion_exponentGauge_sum_smul (hh : 0 < h)
     rw [laurentQExpansion_smul (meromorphicAt_cuspFunction_qParam_zpow_mul hj (m j)),
       laurentQExpansion_qParam_zpow_mul hh hj]
 
-/-- The coefficient at `n` of `∑ c_j f_j` at the exponent `s` is `∑ c_j a_j(n - m_j)`, where `a_j`
-are the coefficients of `f_j` at the exponent `e_j = s + m_j`. -/
+/-- If the gauges of the `f_j` with `c_j ≠ 0` at the exponents `e_j` are meromorphic at the cusp,
+and `e_j = s + m_j` with `m_j ∈ ℤ` for these `j`, the coefficient at `n` of `∑ c_j f_j` at the
+exponent `s` is `∑ c_j a_j(n - m_j)`, where `a_j` are the coefficients of `f_j` at the exponent
+`e_j`. -/
 theorem laurentQExpansion_coeff_exponentGauge_sum_smul (hh : 0 < h)
     (hF : ∀ j ∈ S, c j ≠ 0 → MeromorphicAt (cuspFunction h (exponentGauge h (e j) (F j))) 0)
     (hd : ∀ j ∈ S, c j ≠ 0 → e j = s + m j) (n : ℤ) :
