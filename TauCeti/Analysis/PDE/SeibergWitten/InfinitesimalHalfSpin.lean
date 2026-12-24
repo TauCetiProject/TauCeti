@@ -226,37 +226,6 @@ end SpinLift
 
 section Infinitesimal
 
-/-- The infinitesimal action on the model half-spinors is the derivative at the identity of the
-half-spin representation, applied to the underlying eigenvector. -/
-private theorem toEigenspace_fundamentalLinearMap (X : GroupLieAlgebra IC SpinC)
-    (ψ : o.HalfSpinModel hQ b ρ hρ ε) :
-    toEigenspace (fundamentalLinearMap IC SpinC (o.HalfSpinModel hQ b ρ hρ ε) X ψ) =
-      mvfderiv IC (realSpinCHalfSpinSmoothHom o hQ b ρ ε) 1 X (toEigenspace ψ) := by
-  have hR : MDifferentiableAt IC
-      𝓘(ℝ, Module.End.eigenspace (ρ (chirality Q o)) ε →L[ℂ]
-        Module.End.eigenspace (ρ (chirality Q o)) ε)
-      (realSpinCHalfSpinSmoothHom o hQ b ρ ε) 1 :=
-    (realSpinCHalfSpinSmoothHom o hQ b ρ ε).contMDiff_toFun.mdifferentiableAt (by simp)
-  have horbit := (ContMDiffSMul.contMDiff_smul_const (I := IC)
-    (I' := 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε)) (n := 1) ψ).mdifferentiableAt one_ne_zero
-      (x := (1 : SpinC))
-  let L : o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] Module.End.eigenspace (ρ (chirality Q o)) ε :=
-    ((toEigenspace (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ)
-      (ε := ε)).toContinuousLinearEquiv : o.HalfSpinModel hQ b ρ hρ ε →L[ℂ] _).restrictScalars ℝ
-  let E : (Module.End.eigenspace (ρ (chirality Q o)) ε →L[ℂ]
-      Module.End.eigenspace (ρ (chirality Q o)) ε) →L[ℝ]
-        Module.End.eigenspace (ρ (chirality Q o)) ε :=
-    (ContinuousLinearMap.apply ℂ _ (toEigenspace ψ)).restrictScalars ℝ
-  -- Through `toEigenspace`, the orbit map of `ψ` is the half-spin representation applied to `ψ`.
-  have h₁ := L.mvfderiv_comp_apply horbit X
-  have hcomp : L ∘ (fun g : SpinC ↦ g • ψ) = E ∘ realSpinCHalfSpinSmoothHom o hQ b ρ ε :=
-    funext fun g ↦ toEigenspace_smul g ψ
-  rw [hcomp, E.mvfderiv_comp_apply hR X] at h₁
-  simp only [L, E, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearMap.apply_apply] at h₁
-  rw [fundamentalLinearMap_apply]
-  exact h₁.symm
-
 /-- The defect `ξ ψ - ρ(y) ψ ∈ W` between the infinitesimal action of `e⁻¹(ξ, 0)` on `S^ε` and
 the Clifford action of the spin lift `y` of `ξ`. -/
 private def defect (ξ : GroupLieAlgebra IO EuclideanOrthogonal)
