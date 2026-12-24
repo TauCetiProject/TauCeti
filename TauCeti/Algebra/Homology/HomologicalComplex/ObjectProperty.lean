@@ -108,24 +108,15 @@ variable {P}
 /-- A complex concentrated in degree `n` has terms in `P` exactly when its degree-`n` term does. -/
 @[simp]
 theorem termsIn_single_iff [HasZeroObject C] [DecidableEq ι] [P.ContainsZero]
-    [P.IsClosedUnderIsomorphisms] {n : ι} {X : C} : termsIn P c ((single C c n).obj X) ↔ P X := by
-  let e := singleObjXSelf c n X
-  exact ⟨fun h ↦ P.prop_of_iso e (h n), fun h ↦ P.prop_of_mem_or_isZero (s := {n})
-    (fun i hi ↦ isZero_single_obj_X c n X i (by simpa using hi))
-    (by simpa using P.prop_of_iso e.symm h)⟩
+    [P.IsClosedUnderIsomorphisms] {n : ι} {X : C} : termsIn P c ((single C c n).obj X) ↔ P X :=
+  P.forall_prop_iff_of_isZero (singleObjXSelf c n X) (isZero_single_obj_X c n X)
 
 /-- A two-term complex `X₀ ⟶ X₁` has terms in `P` exactly when `X₀` and `X₁` satisfy `P`. -/
 theorem termsIn_double_iff [HasZeroObject C] [P.ContainsZero] [P.IsClosedUnderIsomorphisms]
     {X₀ X₁ : C} (g : X₀ ⟶ X₁) {i₀ i₁ : ι} (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁) :
-    termsIn P c (double g hi₀₁) ↔ P X₀ ∧ P X₁ := by
-  classical
-  let e₀ := doubleXIso₀ g hi₀₁
-  let e₁ := doubleXIso₁ g hi₀₁ h
-  refine ⟨fun hg ↦ ⟨P.prop_of_iso e₀ (hg i₀), P.prop_of_iso e₁ (hg i₁)⟩, fun ⟨h₀, h₁⟩ ↦
-    P.prop_of_mem_or_isZero (s := {i₀, i₁}) (fun k hk ↦ ?_)
-      (by simpa using ⟨P.prop_of_iso e₀.symm h₀, P.prop_of_iso e₁.symm h₁⟩)⟩
-  obtain ⟨hk₀, hk₁⟩ : k ≠ i₀ ∧ k ≠ i₁ := by simpa using hk
-  exact isZero_double_X g hi₀₁ k hk₀ hk₁
+    termsIn P c (double g hi₀₁) ↔ P X₀ ∧ P X₁ :=
+  P.forall_prop_iff_of_isZero₂ (doubleXIso₀ g hi₀₁) (doubleXIso₁ g hi₀₁ h)
+    (isZero_double_X g hi₀₁)
 
 end Terms
 
@@ -210,10 +201,8 @@ instance [P.IsStableUnderRetracts] : (homologyIn P c).IsStableUnderRetracts wher
 
 instance [P.ContainsZero] [P.IsClosedUnderIsomorphisms] : (homologyIn P c).ContainsZero where
   exists_zero := by
-    obtain ⟨Z, hZ, -⟩ := P.exists_prop_of_containsZero
-    have : HasZeroObject C := ⟨Z, hZ⟩
-    exact ⟨_, Limits.isZero_zero _, fun i ↦
-      P.prop_of_isZero ((homologyFunctor C c i).map_isZero (Limits.isZero_zero _))⟩
+    obtain ⟨K, hK, -⟩ := (termsIn P c).exists_prop_of_containsZero
+    exact ⟨K, hK, fun i ↦ P.prop_of_isZero ((homologyFunctor C c i).map_isZero hK)⟩
 
 /-- Complexes with homology in a class closed under limits of shape `J`, for instance under binary
 products, are closed under limits of shape `J` if homology commutes with these. -/
@@ -230,11 +219,9 @@ satisfies `P`. -/
 @[simp]
 theorem homologyIn_single_iff [HasZeroObject C] [DecidableEq ι] [P.ContainsZero]
     [P.IsClosedUnderIsomorphisms] {n : ι} {X : C} :
-    homologyIn P c ((single C c n).obj X) ↔ P X := by
-  let e := (homologyFunctorSingleIso C c n).app X
-  exact ⟨fun h ↦ P.prop_of_iso e (h n), fun h ↦ P.prop_of_mem_or_isZero (s := {n})
-    (fun i hi ↦ isZero_single_obj_homology c n X i (by simpa using hi))
-    (by simpa using P.prop_of_iso e.symm h)⟩
+    homologyIn P c ((single C c n).obj X) ↔ P X :=
+  P.forall_prop_iff_of_isZero ((homologyFunctorSingleIso C c n).app X)
+    (isZero_single_obj_homology c n X)
 
 /-- A two-term complex `X₀ ⟶ X₁` has homology in `P` exactly when its kernel and its cokernel
 satisfy `P`. -/
@@ -242,14 +229,9 @@ theorem homologyIn_double_iff [HasZeroObject C] [P.ContainsZero] [P.IsClosedUnde
     {X₀ X₁ : C} (g : X₀ ⟶ X₁) [HasKernel g] [HasCokernel g] {i₀ i₁ : ι} (hi₀₁ : c.Rel i₀ i₁)
     (h : i₀ ≠ i₁) :
     homologyIn P c (double g hi₀₁) ↔ P (kernel g) ∧ P (cokernel g) := by
-  classical
   let e₀ := doubleHomologyIso₀ (hi₀₁ := hi₀₁) h (kernelIsKernel g)
   let e₁ := doubleHomologyIso₁ (hi₀₁ := hi₀₁) h (cokernelIsCokernel g)
-  refine ⟨fun hg ↦ ⟨P.prop_of_iso e₀ (hg i₀), P.prop_of_iso e₁ (hg i₁)⟩, fun ⟨h₀, h₁⟩ ↦
-    P.prop_of_mem_or_isZero (s := {i₀, i₁}) (fun k hk ↦ ?_)
-      (by simpa using ⟨P.prop_of_iso e₀.symm h₀, P.prop_of_iso e₁.symm h₁⟩)⟩
-  obtain ⟨hk₀, hk₁⟩ : k ≠ i₀ ∧ k ≠ i₁ := by simpa using hk
-  exact isZero_double_homology g hi₀₁ k hk₀ hk₁
+  exact P.forall_prop_iff_of_isZero₂ e₀ e₁ fun k ↦ isZero_double_homology g hi₀₁ k
 
 end Homology
 

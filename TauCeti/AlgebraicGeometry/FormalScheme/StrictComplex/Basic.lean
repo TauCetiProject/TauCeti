@@ -28,6 +28,7 @@ Complexes are graded cohomologically, by `ℤ`, so a chain complex `E` has `E_i`
 
 ## Main results
 
+* `strictComplexes_eq_inf`, `strictComplexes_iff`: characterizations.
 * `strictComplexes_X₂_of_splitting`, and the instances for direct sums, shifts and mapping cones:
   the closure properties.
 * `strictComplexes_anti`, `strictComplexes_pow`, `strictComplexes_bot_iff`,
@@ -71,37 +72,46 @@ def strictComplexes (𝒥 : X.IdealSheafData) : ObjectProperty (CochainComplex X
     (termsIn (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf) (.up ℤ) ⊓
       homologyIn 𝒥.formallySupported (.up ℤ))
 
+/-- The strict complexes with support in `V(𝒥)` are the intersection of the bounded complexes, the
+complexes with finite locally free terms and those with formally supported homology. -/
+theorem strictComplexes_eq_inf (𝒥 : X.IdealSheafData) :
+    𝒥.strictComplexes = CochainComplex.bounded X.Modules ⊓
+      (termsIn (SheafOfModules.isFiniteLocallyFree X.ringCatSheaf) (.up ℤ) ⊓
+        homologyIn 𝒥.formallySupported (.up ℤ)) :=
+  (rfl)
+
 theorem strictComplexes_iff {E : CochainComplex X.Modules ℤ} :
     𝒥.strictComplexes E ↔ CochainComplex.bounded X.Modules E ∧
       (∀ i, SheafOfModules.isFiniteLocallyFree X.ringCatSheaf (E.X i)) ∧
         ∀ i, 𝒥.formallySupported (E.homology i) := by
-  rw [← termsIn_iff (c := .up ℤ), ← homologyIn_iff (c := .up ℤ)]
+  rw [strictComplexes_eq_inf, ← termsIn_iff (c := .up ℤ), ← homologyIn_iff (c := .up ℤ)]
   exact Iff.rfl
 
 /-! ### Closure properties -/
 
 instance : 𝒥.strictComplexes.IsClosedUnderIsomorphisms := by
-  unfold strictComplexes; infer_instance
+  rw [strictComplexes_eq_inf]; infer_instance
 
 instance : 𝒥.strictComplexes.ContainsZero := by
   -- instance search does not find the instance for the whole intersection without this step
   have : (CochainComplex.bounded X.Modules).ContainsZero := inferInstance
-  unfold strictComplexes; infer_instance
+  rw [strictComplexes_eq_inf]; infer_instance
 
 instance : 𝒥.strictComplexes.IsStableUnderShift ℤ := by
-  unfold strictComplexes; infer_instance
+  rw [strictComplexes_eq_inf]; infer_instance
 
 instance : 𝒥.strictComplexes.IsStableUnderMappingCone := by
-  unfold strictComplexes; infer_instance
+  rw [strictComplexes_eq_inf]; infer_instance
 
 /-- Strict complexes with support in `V(𝒥)` are closed under direct sums. -/
 instance : 𝒥.strictComplexes.IsClosedUnderBinaryProducts := by
-  unfold strictComplexes; infer_instance
+  rw [strictComplexes_eq_inf]; infer_instance
 
 /-- Strict complexes with support in `V(𝒥)` are closed under degreewise split extensions. -/
 theorem strictComplexes_X₂_of_splitting {S : ShortComplex (CochainComplex X.Modules ℤ)}
     (σ : ∀ i, (S.map (eval X.Modules (.up ℤ) i)).Splitting) (h₁ : 𝒥.strictComplexes S.X₁)
     (h₃ : 𝒥.strictComplexes S.X₃) : 𝒥.strictComplexes S.X₂ := by
+  rw [strictComplexes_eq_inf] at h₁ h₃ ⊢
   have hS := shortExact_of_degreewise_shortExact S fun i ↦ (σ i).shortExact
   refine ⟨?_, termsIn_X₂_of_splitting σ h₁.2.1 h₃.2.1,
     (homologyIn _ _).prop_X₂_of_shortExact hS h₁.2.2 h₃.2.2⟩
@@ -111,13 +121,14 @@ theorem strictComplexes_X₂_of_splitting {S : ShortComplex (CochainComplex X.Mo
 
 /-- The class of strict complexes grows with the support: if `𝒦 ≤ 𝒥`, a strict complex with support
 in `V(𝒥)` has support in the larger `V(𝒦)`. -/
-theorem strictComplexes_anti (h : 𝒦 ≤ 𝒥) : 𝒥.strictComplexes ≤ 𝒦.strictComplexes :=
-  inf_le_inf_left _ (inf_le_inf_left _ (homologyIn_monotone (formallySupported_anti h)))
+theorem strictComplexes_anti (h : 𝒦 ≤ 𝒥) : 𝒥.strictComplexes ≤ 𝒦.strictComplexes := by
+  rw [strictComplexes_eq_inf, strictComplexes_eq_inf]
+  exact inf_le_inf_left _ (inf_le_inf_left _ (homologyIn_monotone (formallySupported_anti h)))
 
 /-- An ideal sheaf and its nonzero powers have the same strict complexes. -/
 theorem strictComplexes_pow (𝒥 : X.IdealSheafData) {n : ℕ} (hn : n ≠ 0) :
     (𝒥 ^ n).strictComplexes = 𝒥.strictComplexes := by
-  rw [strictComplexes, formallySupported_pow 𝒥 hn, strictComplexes]
+  rw [strictComplexes_eq_inf, formallySupported_pow 𝒥 hn, strictComplexes_eq_inf]
 
 /-- The strict complexes with full support are the bounded complexes of finite locally free
 modules. -/
@@ -151,8 +162,9 @@ is finite locally free and formally supported on `V(𝒥)`. -/
 @[simp]
 theorem strictComplexes_single_iff {n : ℤ} :
     𝒥.strictComplexes ((single X.Modules (.up ℤ) n).obj E) ↔
-      SheafOfModules.isFiniteLocallyFree X.ringCatSheaf E ∧ 𝒥.formallySupported E :=
-  (and_iff_right (CochainComplex.bounded_single n E)).trans
+      SheafOfModules.isFiniteLocallyFree X.ringCatSheaf E ∧ 𝒥.formallySupported E := by
+  rw [strictComplexes_eq_inf]
+  exact (and_iff_right (CochainComplex.bounded_single n E)).trans
     (and_congr termsIn_single_iff homologyIn_single_iff)
 
 /-- A two-term complex `E ⟶ F` is strict with support in `V(𝒥)` exactly when `E` and `F` are finite
@@ -163,6 +175,7 @@ theorem strictComplexes_double_iff (φ : E ⟶ F) (hij : (ComplexShape.up ℤ).R
         SheafOfModules.isFiniteLocallyFree X.ringCatSheaf F) ∧
       𝒥.formallySupported (kernel φ) ∧ 𝒥.formallySupported (cokernel φ) := by
   have h := ComplexShape.ne_of_up_rel hij
+  rw [strictComplexes_eq_inf]
   exact (and_iff_right (CochainComplex.bounded_double φ hij)).trans
     (and_congr (termsIn_double_iff φ hij h) (homologyIn_double_iff φ hij h))
 
