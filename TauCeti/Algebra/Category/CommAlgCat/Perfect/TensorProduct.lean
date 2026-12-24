@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.Basic
-public import Mathlib.RingTheory.TensorProduct.Basic
+public import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 
 /-!
 # Tensor products of perfect algebras
@@ -36,14 +36,10 @@ variable {p : ℕ} [Fact p.Prime] {S : Type u} [CommRing S] [PerfectRing S p] (h
 -- The body is exposed so that the algebras `((tensorLeft hp E).obj D).obj` are seen to be
 -- `E.obj ⊗[S] D.obj`, on which the coefficient maps of almost descent are defined.
 /-- Tensoring with a fixed perfect algebra `E`, `D ↦ E ⊗[S] D`, as an endofunctor of perfect
-algebras. -/
-@[expose] noncomputable def tensorLeft : PerfectAlgCat p S ⥤ PerfectAlgCat p S where
-  obj D := ⟨CommAlgCat.of S (E.obj ⊗[S] D.obj), isPerfectFpAlgebra_tensorProduct hp E D⟩
-  map f := ⟨CommAlgCat.ofHom (Algebra.TensorProduct.map (AlgHom.id S E.obj) f.hom.hom)⟩
-  map_id _ := ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <|
-    Algebra.TensorProduct.ext' fun _ _ ↦ rfl
-  map_comp _ _ := ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <|
-    Algebra.TensorProduct.ext' fun _ _ ↦ rfl
+algebras: the restriction of `MonoidalCategory.tensorLeft E.obj` on `CommAlgCat S`. -/
+@[expose] noncomputable def tensorLeft : PerfectAlgCat p S ⥤ PerfectAlgCat p S :=
+  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ MonoidalCategory.tensorLeft E.obj) fun D ↦
+    isPerfectFpAlgebra_tensorProduct hp E D
 
 /-- `tensorLeft hp E` maps `e ⊗ₜ d` to `e ⊗ₜ f d`. -/
 @[simp]
@@ -52,7 +48,7 @@ theorem tensorLeft_map_tmul {D D' : PerfectAlgCat p S} (f : D ⟶ D') (e : E.obj
   rfl
 
 /-- The unit `D ⟶ E ⊗[S] D`, `d ↦ 1 ⊗ₜ d`. -/
-@[expose] noncomputable def tensorLeftUnit : 𝟭 (PerfectAlgCat p S) ⟶ tensorLeft hp E where
+noncomputable def tensorLeftUnit : 𝟭 (PerfectAlgCat p S) ⟶ tensorLeft hp E where
   app _ := ⟨CommAlgCat.ofHom Algebra.TensorProduct.includeRight⟩
   naturality _ _ _ := ObjectProperty.hom_ext _ <| CommAlgCat.hom_ext <| AlgHom.ext fun _ ↦ rfl
 
@@ -61,6 +57,6 @@ theorem tensorLeft_map_tmul {D D' : PerfectAlgCat p S} (f : D ⟶ D') (e : E.obj
 theorem tensorLeftUnit_app_apply (D : PerfectAlgCat p S) (d : D.obj) :
     CommAlgCat.Hom.hom (A := D.obj) ((tensorLeftUnit hp E).app D).hom d =
       (1 : E.obj) ⊗ₜ[S] d :=
-  rfl
+  (rfl)
 
 end TauCeti.PerfectAlgCat

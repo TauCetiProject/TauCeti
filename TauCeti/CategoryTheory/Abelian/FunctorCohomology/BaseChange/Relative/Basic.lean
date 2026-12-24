@@ -74,6 +74,7 @@ noncomputable def witnessedFactorThroughCorepresentableBy (y : A ⟶ D) (m : ℕ
 
 /-- The witnessed tuple of a map `h` out of the wide pushout has base point
 `WidePushout.head _ ≫ h`. -/
+@[simp]
 theorem witnessedFactorThroughCorepresentableBy_homEquiv_val_fst (y : A ⟶ D) (m : ℕ)
     [HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)] {B : C}
     (h : widePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y) ⟶ B) :
@@ -82,6 +83,7 @@ theorem witnessedFactorThroughCorepresentableBy_homEquiv_val_fst (y : A ⟶ D) (
   (rfl)
 
 /-- The `i`-th witness of a map `h` out of the wide pushout is `WidePushout.ι _ i ≫ h`. -/
+@[simp]
 theorem witnessedFactorThroughCorepresentableBy_homEquiv_val_snd (y : A ⟶ D) (m : ℕ)
     [HasWidePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y)] {B : C}
     (h : widePushout A (fun _ : Fin (m + 1) ↦ D) (fun _ ↦ y) ⟶ B) (i : Fin (m + 1)) :

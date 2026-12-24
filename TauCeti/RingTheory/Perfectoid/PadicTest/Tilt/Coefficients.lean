@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Partitions
-public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
+public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
 import Mathlib.CategoryTheory.Preadditive.Biproducts
 import TauCeti.Algebra.CharP.LinearMaps
 
@@ -17,9 +17,8 @@ Let `S` be the ring of a `p`-adic test over `R`, with tilt `S♭`, an algebra ov
 file provides the coefficients on tests used in almost descent and in the primitive period
 comparison.
 
-* `TauCeti.PadicTest.tensorCoeffOnTilt M` is the coefficient functor `A ↦ A ⊗ M` on algebras
-  over `PreTilt R p`.
-* `TauCeti.PadicTest.tiltTensorCoeff M` is its restriction `S ↦ S♭ ⊗ M` to tests, and
+* `TauCeti.PadicTest.tiltTensorCoeff M` is the coefficient functor `S ↦ S♭ ⊗ M` on tests,
+  the restriction of `CommAlgCat.tensorModule (PreTilt R p) M` along the tilt, and
   `TauCeti.PadicTest.tiltAlmostCoeff N` is `S ↦ S♭ ⊗ (N ⊗ 𝔪)`, for `𝔪` the maximal ideal of
   `PreTilt R p`. Both carry partitions of a test to products
   (`TauCeti.PadicTest.hasPartitions_tiltTensorCoeff`).
@@ -49,19 +48,10 @@ noncomputable abbrev tiltModule [Fact ¬IsUnit (p : R)] :
   tilt ⋙ forget₂ (CommAlgCat.{u} (PreTilt R p)) (AlgCat.{u} (PreTilt R p)) ⋙
     forget₂ (AlgCat.{u} (PreTilt R p)) (ModuleCat.{u} (PreTilt R p))
 
-/-- Tensoring an algebra over the base tilt with a fixed module gives a module-valued coefficient
-functor `A ↦ A ⊗ M`. -/
-noncomputable abbrev tensorCoeffOnTilt [Fact ¬IsUnit (p : R)]
-    (M : ModuleCat.{u} (PreTilt R p)) :
-    CommAlgCat.{u} (PreTilt R p) ⥤ ModuleCat.{u} (PreTilt R p) :=
-  forget₂ (CommAlgCat.{u} (PreTilt R p)) (AlgCat.{u} (PreTilt R p)) ⋙
-    forget₂ (AlgCat.{u} (PreTilt R p)) (ModuleCat.{u} (PreTilt R p)) ⋙
-      MonoidalCategory.tensorRight M
-
 /-- Tensoring the tilt of a test with a fixed module gives a module-valued coefficient functor. -/
 noncomputable abbrev tiltTensorCoeff [Fact ¬IsUnit (p : R)]
     (M : ModuleCat.{u} (PreTilt R p)) : PadicTest p R ⥤ ModuleCat.{u} (PreTilt R p) :=
-  tilt ⋙ tensorCoeffOnTilt M
+  tilt ⋙ CommAlgCat.tensorModule (PreTilt R p) M
 
 /-- Almost coefficients on the tilts of tests are obtained by tensoring with `N ⊗ 𝔪`, where
 `𝔪` is the maximal ideal of the base tilt. -/
@@ -78,7 +68,8 @@ theorem hasPartitions_tiltTensorCoeff [Fact ¬IsUnit (p : R)]
   have h : HasPartitions (ringFunctor (p := p) (R := R))
       (tiltModule ⋙ forget₂ (ModuleCat.{u} (PreTilt R p)) AddCommGrpCat.{u}) :=
     hasPartitions_tilt p R
-  exact h.of_moduleCat_comp (MonoidalCategory.tensorRight M)
+  exact h.of_moduleCat_comp_iso (MonoidalCategory.tensorRight M)
+    (Functor.isoWhiskerLeft tilt (CommAlgCat.tensorModuleSelfIso M)).symm
 
 /-- The prime kills tilted tensor coefficients. -/
 theorem nsmul_tiltTensorCoeff_eq_zero [Fact ¬IsUnit (p : R)] (M : ModuleCat.{u} (PreTilt R p))

@@ -7,11 +7,10 @@ module
 
 public import TauCeti.RingTheory.Perfect.AlmostDescent.FaithfullyFlat
 public import TauCeti.RingTheory.Perfect.AlmostDescent.Points
+public import TauCeti.RingTheory.Perfect.AlmostDescent.Valuation
 public import TauCeti.RingTheory.Perfectoid.PadicTest.ValuationCover
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.Basic
 import TauCeti.RingTheory.Valuation.IdempotentMaximalIdeal
-import TauCeti.RingTheory.Flat.Descent
-import Mathlib.Algebra.Category.CommAlgCat.Monoidal
 
 import TauCeti.Algebra.CharP.Lemmas
 
@@ -69,7 +68,7 @@ local notation "I₀" => PerfectAlgCat.self (p := p) (S := S) hp
 
 /-- A map of perfect algebras over the initial perfect `S`-algebra which is onto on points in the
 tilts of tests has trivial relative cohomology for these almost coefficients in every degree. -/
-private theorem subsingleton_relativeAlmostCoeff_of_surjective_tiltPoints
+private theorem subsingleton_ext_relativeFreeOfHom_perfectAlmostCoeff_of_surjective_tiltPoints
     (N : ModuleCat.{u} B) {t₀ : B} (ht₀ : Associated t₀.untilt (p : R)) (hnt : t₀ ≠ 0)
     (hN : ∀ x : N, t₀ • x = 0) (hfg : ¬ (maximalIdeal B).FG)
     (hrad : ∀ t : B, t ≠ 0 → maximalIdeal B ≤ (Ideal.span {t}).radical)
@@ -177,9 +176,9 @@ theorem isCoverFor_of_surjective_tiltPoints
       { toRingHom := g₀
         commutes' := hbase }
     exact ⟨f, hg₀⟩
-  have h := subsingleton_relativeAlmostCoeff_of_surjective_tiltPoints hp N ht₀ hnt hN hfg hrad i
-    hcover' (hasFlatBaseChange_relativeFreeOfHom i) n I
-  apply PerfectAlgCat.subsingleton_relativeFreeOfHom_of_over y hI i _ n
+  have h := subsingleton_ext_relativeFreeOfHom_perfectAlmostCoeff_of_surjective_tiltPoints hp N
+    ht₀ hnt hN hfg hrad i hcover' (hasFlatBaseChange_relativeFreeOfHom i) n I
+  apply PerfectAlgCat.subsingleton_ext_relativeFreeOfHom_of_over y hI i _ n
   let e := almostCoeffOverIso A N ≪≫
     moduleCoeffIsoTensorCoeffSelf (perfectAlmostCoeff (S := A.obj) N)
   exact ⟨fun x y ↦ (extAddEquivOfIso (Iso.refl _) e n).injective (h.elim _ _)⟩

@@ -21,7 +21,7 @@ perfect `B`-algebras is the category of perfect `A`-algebras
 cohomology of a map `A ⟶ D` of perfect `B`-algebras to relative cohomology over `A`, where `A`
 is initial.
 
-* `TauCeti.PerfectAlgCat.subsingleton_relativeFreeOfHom_of_over`: relative `Ext` over the base
+* `TauCeti.PerfectAlgCat.subsingleton_ext_relativeFreeOfHom_of_over`: relative `Ext` over the base
   vanishes when it vanishes over the source of the map.
 
 ## Provenance
@@ -118,7 +118,7 @@ private theorem range_coyoneda_map_eq_preimage {I : PerfectAlgCat p A.obj} (hI :
 
 /-- Relative Ext vanishes over the base if it vanishes for the representing arrow over its
 source. The category of elements identifies the two relative cohomology calculations. -/
-theorem subsingleton_relativeFreeOfHom_of_over
+theorem subsingleton_ext_relativeFreeOfHom_of_over
     [HasExt.{t} (PerfectAlgCat p B ⥤ AddCommGrpCat.{u})]
     [HasExt.{t'} (PerfectAlgCat p A.obj ⥤ AddCommGrpCat.{u})]
     {I : PerfectAlgCat p A.obj} (hI : IsInitial I) (i : I ⟶ over y)

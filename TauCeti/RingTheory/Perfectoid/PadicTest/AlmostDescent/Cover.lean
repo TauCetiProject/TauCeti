@@ -64,7 +64,8 @@ theorem exists_isTiltAcyclic_cover (M : ModuleCat.{u} (PreTilt R p))
     (A : CommAlgCat.{u} (PreTilt R p)) [PerfectRing A p] :
     ∃ (D : CommAlgCat.{u} (PreTilt R p)) (_ : PerfectRing D p) (y : A ⟶ D),
       (∀ c : PadicTest p R, Function.Surjective (fun g : D ⟶ tilt.obj c ↦ y ≫ g)) ∧
-        IsTiltAcyclic.{u, t, t'} (tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat) D := by
+        IsTiltAcyclic.{u, t, t'}
+          (CommAlgCat.tensorModule (PreTilt R p) M ⋙ forget₂ _ AddCommGrpCat) D := by
   by_cases h : ∃ c : PadicTest p R, Nonempty (A ⟶ tilt.obj c)
   · have h' : ∃ c : PadicTest p R, Nonempty (A →ₐ[PreTilt R p] c.TiltRing) := by
       obtain ⟨c, ⟨f⟩⟩ := h

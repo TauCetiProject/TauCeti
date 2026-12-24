@@ -53,7 +53,6 @@ variable (p : ℕ) {R : Type u} [CommRing R]
 
 /-- The perfect commutative `R`-algebras of characteristic `p`: those in which `p = 0` and
 `x ↦ x ^ p` is bijective. The zero ring is included. -/
-@[expose]
 def isPerfectFpAlgebra : ObjectProperty (CommAlgCat.{w} R) :=
   fun S ↦ PerfectRing S p ∧ (p : S) = 0
 

@@ -187,7 +187,7 @@ omit [Fact p.Prime] in
 /-- On a perfect algebra `A`, the map `x ↦ x ^ p ^ n` is bijective for every `n`. -/
 private theorem bijective_pow_prime_pow (A : PerfectAlgCat p S) (n : ℕ) :
     Bijective fun x : A.obj ↦ x ^ p ^ n :=
-  (A.property.1.pow _ p n).bijective_frobenius
+  ((inferInstance : PerfectRing A.obj p).pow _ p n).bijective_frobenius
 
 /-- Let p = 0 in S and B, B₁, B₂, B₀ be perfect S-algebras. Let E₁, E₂ map B[X] to B₁, B₂, let E₀
 map B[T, T⁻¹] to B₀, and let j₁, j₂ map B₁, B₂ to B₀ with j₁ (E₁ P) = E₀ (P(T)) and

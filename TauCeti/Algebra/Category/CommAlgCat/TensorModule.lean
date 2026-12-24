@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
-public import Mathlib.Algebra.Category.ModuleCat.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -18,6 +18,8 @@ through `S`. These are the coefficient functors of almost descent.
 
 * `CommAlgCat.tensorModule`: the functor `D ↦ D ⊗[V] M`.
 * `CommAlgCat.tensorModule_map_tmul`: its value on a map, on pure tensors.
+* `CommAlgCat.tensorModuleSelfIso`: for `V = S`, it is the functor `D ↦ D ⊗[S] M` on underlying
+  modules, with identity components.
 
 ## Provenance
 
@@ -58,5 +60,30 @@ to `S`-modules; `D` is a `V`-algebra through `S`. -/
 theorem tensorModule_map_tmul (M : ModuleCat.{u} V) {D E : CommAlgCat.{u} S} (f : D ⟶ E) (d : D)
     (x : M) : ((tensorModule V M).map f).hom (d ⊗ₜ[V] x) = f.hom d ⊗ₜ[V] x :=
   rfl
+
+/-- For `V = S`, tensoring with `M` is tensoring the underlying `S`-module with `M`. The components
+are identities: the `S`-algebra structure of `D` through `S` is its own up to unfolding
+`RingHom.id`. -/
+noncomputable def tensorModuleSelfIso (M : ModuleCat.{u} S) :
+    tensorModule S M ≅ forget₂ (CommAlgCat.{u} S) (AlgCat.{u} S) ⋙
+      forget₂ (AlgCat.{u} S) (ModuleCat.{u} S) ⋙ MonoidalCategory.tensorRight M :=
+  NatIso.ofComponents (fun D ↦ Iso.refl (ModuleCat.of S (D ⊗[S] M))) fun _ ↦
+    ModuleCat.hom_ext <| TensorProduct.ext' fun _ _ ↦ rfl
+
+/-- The components of `CommAlgCat.tensorModuleSelfIso` are identities. -/
+@[simp]
+theorem tensorModuleSelfIso_hom_app_apply (M : ModuleCat.{u} S) (D : CommAlgCat.{u} S)
+    (x : D ⊗[S] M) :
+    ModuleCat.Hom.hom (B := MonoidalCategoryStruct.tensorObj (ModuleCat.of S D) M)
+      ((tensorModuleSelfIso M).hom.app D) x = x :=
+  (rfl)
+
+/-- The components of the inverse of `CommAlgCat.tensorModuleSelfIso` are identities. -/
+@[simp]
+theorem tensorModuleSelfIso_inv_app_apply (M : ModuleCat.{u} S) (D : CommAlgCat.{u} S)
+    (x : D ⊗[S] M) :
+    ModuleCat.Hom.hom (A := MonoidalCategoryStruct.tensorObj (ModuleCat.of S D) M)
+      ((tensorModuleSelfIso M).inv.app D) x = x :=
+  (rfl)
 
 end CommAlgCat

@@ -56,7 +56,7 @@ variable [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})]
   [HasExt.{t'} (PadicTest p R ⥤ AddCommGrpCat.{u})]
 
 local notation "comparisonBijective[" M "]" => IsExtComparisonBijective tilt
-  (𝟙 (tilt ⋙ tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat))
+  (𝟙 (tilt ⋙ CommAlgCat.tensorModule B M ⋙ forget₂ _ AddCommGrpCat))
   (𝟙 (tilt ⋙ (coyoneda.obj (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J))) ⋙
     AddCommGrpCat.free)))
 
@@ -83,7 +83,7 @@ theorem map_tiltQuotientMap_eq_zero_of_forall_mem_killingMaps (M : ModuleCat.{u}
     (x : (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).obj c)
     (hx : ∀ (d : PadicTest p R) (f : c ⟶ d), f ∈ (S).obj d →
       (tiltTensorCoeff M ⋙ forget₂ _ AddCommGrpCat).map f x = 0) :
-    (tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat).map (c.tiltQuotientMap I) x = 0 :=
+    (CommAlgCat.tensorModule B M ⋙ forget₂ _ AddCommGrpCat).map (c.tiltQuotientMap I) x = 0 :=
   (S).map_eq_zero_of_extComparison_injective tilt (CorepresentableBy.coyoneda (Opposite.op c))
     (CorepresentableBy.coyoneda (Opposite.op (CommAlgCat.of B (c.TiltRing ⧸ J))))
     (c.tiltQuotientMap I) (c.mem_killingMaps_of_tiltQuotientMap_comp_eq I)

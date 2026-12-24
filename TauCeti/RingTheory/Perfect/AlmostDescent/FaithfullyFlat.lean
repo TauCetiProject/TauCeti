@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfect.AlmostDescent.Valuation
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect.TensorModule
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push.BaseChange
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.TensorProduct
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relative.Vanishing
 
@@ -15,8 +16,8 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange.Relati
 Let `S` be a perfect ring with `p = 0` and `E` a perfect `S`-algebra. If `A` is initial and
 `y : A ⟶ D` is a map such that `E` receives a map from `D`, the unit of
 `TauCeti.PerfectAlgCat.tensorLeft` kills the relative free functor of `y`. When `E` is
-faithfully flat over a ring `L` and the coefficients are `D ↦ D ⊗_B M` tensored over `L`, for a
-module `M` over a ring `B` under `S`, the injectivity of `X → E ⊗ X` turns this into vanishing of
+faithfully flat over a ring `L` and the coefficients are `D ↦ L ⊗_S (D ⊗_B M)`, for a module `M`
+over a ring `B` under `S`, the injectivity of `X → E ⊗ X` turns this into vanishing of
 the relative `Ext` groups.
 
 * `TauCeti.PerfectAlgCat.subsingleton_ext_relativeFreeOfHom_perfectTensorCoeff_of_faithfullyFlat`:
@@ -41,12 +42,12 @@ namespace TauCeti.PerfectAlgCat
 variable {p : ℕ} [Fact p.Prime] {S : Type u} [CommRing S] [PerfectRing S p]
   {B L : Type u} [CommRing B] [Algebra B S] [CommRing L] [Algebra S L]
 
-/-- A perfect `S`-algebra is a `B`-algebra through `S`. -/
-noncomputable local instance (D : PerfectAlgCat p S) : Algebra B D.obj :=
-  Algebra.compHom D.obj (algebraMap B S)
+/-- An `S`-algebra is a `B`-algebra through `S`. -/
+noncomputable local instance baseAlgebra (D : CommAlgCat.{u} S) : Algebra B D :=
+  Algebra.compHom D (algebraMap B S)
 
-/-- The `B`-algebra structure of a perfect `S`-algebra through `S` is compatible with `S`. -/
-local instance (D : PerfectAlgCat p S) : IsScalarTower B S D.obj :=
+/-- The `B`-algebra structure of an `S`-algebra through `S` is compatible with `S`. -/
+local instance baseScalarTower (D : CommAlgCat.{u} S) : IsScalarTower B S D :=
   IsScalarTower.of_algebraMap_eq' rfl
 
 /-- The multiplication `L ⊗ E → E` on coefficients at one perfect algebra `U`, from the tensor
@@ -125,10 +126,16 @@ private theorem tensorCoeffMap_eq_whiskerRight_comp (hp : (p : S) = 0) (M : Modu
   have h : q.toLinearMap.rTensor (Φ.obj U) ∘ₗ TensorProduct.mk S L (Φ.obj U) s =
       r ∘ₗ TensorProduct.mk S L (Φ.obj U) s :=
     AlgebraTensorModule.ext (R := B) fun u z ↦ by
+      -- unfold the composites, `TensorProduct.mk`, `rTensor` and `lTensor` on pure tensors:
+      -- `u ⊗ z` is typed through the inclusion of perfect algebras, so `LinearMap.comp_apply`
+      -- does not match
+      change q s ⊗ₜ[S] (u ⊗ₜ[B] z) = tensorLeftCoeffLinear hp M E U
+        (s ⊗ₜ[S] (Φ.map ((tensorLeftUnit hp E).app U)).hom (u ⊗ₜ[B] z))
       -- evaluate the unit on `u`: it is `1 ⊗ u`
-      change q s ⊗ₜ[S] (u ⊗ₜ[B] z) =
-        tensorLeftCoeffLinear hp M E U (s ⊗ₜ[S] (((1 : E.obj) ⊗ₜ[S] u) ⊗ₜ[B] z))
-      rw [tensorLeftCoeffLinear_tmul, mul_one]
+      simp only [Φ, Functor.comp_map, ObjectProperty.ι_map]
+      rw [CommAlgCat.tensorModule_map_tmul B M ((tensorLeftUnit hp E).app U).hom u z,
+        tensorLeftUnit_app_apply, tensorLeftCoeffLinear_tmul, mul_one]
+      -- `q` is `IsScalarTower.toAlgHom`, so `q s` is `algebraMap L E s` by definition
       rfl
   exact LinearMap.congr_fun h a
 

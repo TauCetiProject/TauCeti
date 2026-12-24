@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfect.AlmostDescent.TensorExact
-public import TauCeti.Algebra.Category.CommAlgCat.TensorModule
+public import TauCeti.Algebra.Category.CommAlgCat.Perfect.TensorModule
 public import TauCeti.RingTheory.Perfect.BlowupCharts
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Tensor.Push.Maximal
 import TauCeti.Algebra.CharP.Lemmas
@@ -28,8 +28,8 @@ maximal divisibility relation preserving the class, uses the perfected charts of
 show that divisibility in the image is total, and checks that the allowed quotients do not kill
 the class.
 
-* `TauCeti.perfectTensorCoeff`, `TauCeti.perfectAlmostCoeff`: the coefficients `D ↦ D ⊗_V M` and
-  almost coefficients on perfect algebras.
+* `TauCeti.perfectAlmostCoeff`: the almost coefficients on perfect algebras,
+  `TauCeti.perfectTensorCoeff` at `N ⊗_V 𝔪`.
 * `TauCeti.tensorPush_perfectAlmostCoeff_quotient_ne_zero`: for an element `t₀` killing `N`, a
   class survives in the quotient by an ideal all of whose elements are divisible by the image of
   `t₀`, or by any ideal when the image of `t₀` is radical.
@@ -58,16 +58,13 @@ namespace TauCeti
 
 variable {p : ℕ} [Fact p.Prime] {V S : Type u} [CommRing V] [CommRing S] [Algebra V S]
 
-local notation "coeffAlgebra" T => Algebra.compHom T (algebraMap V S)
+/-- An `S`-algebra is a `V`-algebra through `S`. -/
+noncomputable local instance baseAlgebra (D : CommAlgCat.{u} S) : Algebra V D :=
+  Algebra.compHom D (algebraMap V S)
 
-/-- The coefficient functor `D ↦ D ⊗_V M` on perfect algebras: the restriction of
-`CommAlgCat.tensorModule V M` to perfect algebras. -/
-noncomputable abbrev perfectTensorCoeff (M : ModuleCat.{u} V) :
-    PerfectAlgCat p S ⥤ ModuleCat.{u} S where
-  obj D := (CommAlgCat.tensorModule V M).obj D.obj
-  map f := (CommAlgCat.tensorModule V M).map f.hom
-  map_id D := (CommAlgCat.tensorModule V M).map_id D.obj
-  map_comp f g := (CommAlgCat.tensorModule V M).map_comp f.hom g.hom
+/-- The `V`-algebra structure of an `S`-algebra through `S` is compatible with `S`. -/
+local instance baseScalarTower (D : CommAlgCat.{u} S) : IsScalarTower V S D :=
+  IsScalarTower.of_algebraMap_eq' rfl
 
 section Local
 
@@ -97,10 +94,6 @@ theorem tensorPush_perfectAlmostCoeff_quotient_ne_zero {t₀ : V} (hJ : IsIdempo
     tensorPush K Φ n (Ideal.Quotient.mkₐ S I).toLinearMap z ≠ 0 := by
   apply (map_ne_zero_iff _ (tensorPush_bijective_of_bijective K Φ n _ ?_).injective).2 hz
   intro D
-  let _ : Algebra V A.obj := coeffAlgebra (A.obj)
-  let _ : Algebra V D.obj := coeffAlgebra (D.obj)
-  let _ : IsScalarTower V S A.obj := IsScalarTower.of_algebraMap_eq' rfl
-  let _ : IsScalarTower V S D.obj := IsScalarTower.of_algebraMap_eq' rfl
   exact Ideal.rTensor_mkQ_bijective_of_isIdempotentElem I J hJ hrad hN hI
 
 end Local
@@ -122,15 +115,12 @@ private theorem injective_tensorPush_blowup_charts (hp : (p : S) = 0)
     (hbelow : ∀ m < n, Subsingleton (Ext.{t} K (tensorCoeff Φ B₀.obj) m)) :
     Function.Injective (tensorPush K Φ n f) := by
   refine tensorPush_injective_of_exact K Φ he hg (fun D ↦ ?_) (fun m hm ↦ hbelow m (by omega))
-  let _ : Algebra V B₀.obj := coeffAlgebra (B₀.obj)
-  let _ : Algebra V D.obj := coeffAlgebra (D.obj)
-  let _ : IsScalarTower V S B₀.obj := IsScalarTower.of_algebraMap_eq' rfl
-  let _ : IsScalarTower V S D.obj := IsScalarTower.of_algebraMap_eq' rfl
   let _ : Module V B.obj := Module.compHom B.obj (algebraMap V S)
   let _ : Module V (B₁.obj × B₂.obj) := Module.compHom (B₁.obj × B₂.obj) (algebraMap V S)
   let _ : IsScalarTower V S B.obj := IsScalarTower.of_compHom V S B.obj
   let _ : IsScalarTower V S (B₁.obj × B₂.obj) := IsScalarTower.of_compHom V S _
-  have : IsReduced (B₀.obj ⊗[S] D.obj) :=
+  -- the coefficients are evaluated at `D` through the inclusion of perfect algebras
+  have : IsReduced (B₀.obj ⊗[S] ((CommAlgCat.isPerfectFpAlgebra p).ι.obj D : CommAlgCat S)) :=
     (PerfectAlgCat.isPerfectFpAlgebra_tensorProduct hp B₀ D).isReduced
   exact rTensor_tensor_maximalIdeal_injective_of_exact (N := N) hfg hrad he hg (hf D)
 

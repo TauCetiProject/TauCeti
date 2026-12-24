@@ -40,7 +40,8 @@ reduction modulo `p` of `W(S)` is naturally `S` (`CommAlgCat.wittVectorReduction
 
 * `CommAlgCat.injectiveLTensorSubtype_wittVector`: `W(S) ⊗ (p) → W(S)` is injective for `S`
   reduced.
-* `CommAlgCat.ker_constantCoeff_eq_map_span`: on these, the kernel of `W(S) → S` is `p W(S)`.
+* `CommAlgCat.ker_constantCoeff_eq_map_span`: on the perfect algebras of characteristic `p`, the
+  kernel of `W(S) → S` is `p W(S)`.
 -/
 
 public section
@@ -146,8 +147,8 @@ theorem ker_constantCoeff_eq_map_span {S : CommAlgCat.{w} R} (hS : isPerfectFpAl
     RingHom.ker (WittVector.constantCoeff : 𝕎 S →+* S) =
       (Ideal.span {(p : 𝕎 R)}).map (WittVector.map (algebraMap R S)) := by
   rw [Ideal.map_span, Set.image_singleton, map_natCast]
-  have := hS.1
-  exact WittVector.ker_constantCoeff_of_natCast_eq_zero hS.2
+  have := (isPerfectFpAlgebra_iff.1 hS).1
+  exact WittVector.ker_constantCoeff_of_natCast_eq_zero (isPerfectFpAlgebra_iff.1 hS).2
 
 /-- The value of `wittVectorReductionIso` at a perfect `R`-algebra `S`. -/
 private noncomputable def wittVectorReductionObjIso (S : CommAlgCat.{w} R)

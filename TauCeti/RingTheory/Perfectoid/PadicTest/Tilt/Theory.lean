@@ -86,7 +86,7 @@ Together with Zariski descent and prime torsion these form the tilted theory. -/
 theorem isTiltTheory_of_isTiltAcyclic
     [HasExt.{t} (CommAlgCat.{u} (PreTilt R p) ⥤ AddCommGrpCat.{u})] (M : ModuleCat.{u} B)
     (hacyclic : ∀ (A : CommAlgCat.{u} B), PerfectRing A p →
-      IsTiltAcyclic.{u, t, t'} (tensorCoeffOnTilt M ⋙ forget₂ _ AddCommGrpCat) A) :
+      IsTiltAcyclic.{u, t, t'} (CommAlgCat.tensorModule B M ⋙ forget₂ _ AddCommGrpCat) A) :
     IsTiltTheory.{u, t'} M where
   prime_smul_eq_zero := nsmul_tiltTensorCoeff_eq_zero M
   zariskiDescent := hasZariskiDescent_tiltTensorCoeff M

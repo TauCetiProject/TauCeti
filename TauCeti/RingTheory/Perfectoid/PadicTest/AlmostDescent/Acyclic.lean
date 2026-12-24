@@ -105,12 +105,6 @@ variable [IsDomain (PreTilt R p)] [ValuationRing (PreTilt R p)]
 local notation "𝔪" => maximalIdeal B
 local notation "F[" N "]" => moduleCoeff (perfectAlmostCoeff (p := p) (S := B) N)
 
-private noncomputable def almostCoeffIso (N : ModuleCat.{u} B) :
-    F[N] ≅ perfectInclusion p B ⋙ tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙
-      forget₂ _ AddCommGrpCat :=
-  NatIso.ofComponents (fun A ↦ Iso.refl (AddCommGrpCat.of (A.obj ⊗[B] (N ⊗[B] 𝔪))))
-    fun _ ↦ rfl
-
 /-- The points of a perfect algebra in the tilts of tests are acyclic for the almost
 coefficients of any module killed by a nonzero element `t₀` whose untilt is associated to `p`,
 when the maximal ideal of the valuation domain `O♭` is not finitely generated and lies in the
@@ -121,16 +115,15 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
     (hrad : ∀ t : B, t ≠ 0 → 𝔪 ≤ (Ideal.span {t}).radical)
     (A : CommAlgCat.{u} B) [PerfectRing A p] :
     IsTiltAcyclic.{u, t, t'}
-      (tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙ forget₂ _ AddCommGrpCat) A := by
+      (CommAlgCat.tensorModule (S := B) B (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙
+        forget₂ _ AddCommGrpCat) A := by
   let _ := HasExt.standard (PerfectAlgCat p (PreTilt R p) ⥤ AddCommGrpCat.{u})
-  let F₀ := tensorCoeffOnTilt (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙ forget₂ _ AddCommGrpCat
+  let F₀ := CommAlgCat.tensorModule (S := B) B (ModuleCat.of B (N ⊗[B] 𝔪)) ⋙ forget₂ _ AddCommGrpCat
   let φ := perfectTilt (p := p) (R := R)
   let AA : P := ⟨A, CommAlgCat.isPerfectFpAlgebra_iff.2
     ⟨inferInstance, natCast_eq_zero_of_algebra (CharP.cast_eq_zero B p) _⟩⟩
+  -- `perfectInclusion p B ⋙ F₀` is `F[N]` by definition
   apply (isTiltAcyclic_iff_perfect F₀ AA).2
-  refine (isExtComparisonBijective_iff_of_coeff_iso (φ := φ) (β := 𝟙 (φ ⋙ F[N]))
-    (β' := 𝟙 (φ ⋙ perfectInclusion p B ⋙ F₀)) (almostCoeffIso (p := p) (R := R) N)
-    (Functor.isoWhiskerLeft φ (almostCoeffIso N)) (by simp)).1 ?_
   let _ (m : ℕ) : HasColimitsOfShape (WidePushoutShape (Fin (m + 1))) P :=
     PerfectAlgCat.hasColimitsOfShape _
   have hAll (r : ℕ) (C : P) : BijectiveUpTo (fun n ↦ (extComparison φ (𝟙 (φ ⋙ F[N]))
@@ -151,10 +144,7 @@ theorem isTiltAcyclic_almostCoeff (N : ModuleCat.{u} B)
         (fun c f ↦ by
           obtain ⟨g, hg⟩ := hcover c (⟨CommAlgCat.ofHom f⟩ : C ⟶ φ.obj c)
           exact ⟨g.hom.hom, congrArg (fun g : C ⟶ φ.obj c ↦ g.hom.hom) hg⟩)
-      have hcmp := (isTiltAcyclic_iff_perfect F₀ DD).1 hacyc
-      have hcmp' := (isExtComparisonBijective_iff_of_coeff_iso (φ := φ) (β := 𝟙 (φ ⋙ F[N]))
-        (β' := 𝟙 (φ ⋙ perfectInclusion p B ⋙ F₀)) (almostCoeffIso N)
-        (Functor.isoWhiskerLeft φ (almostCoeffIso N)) (by simp)).2 hcmp
+      have hcmp' := (isTiltAcyclic_iff_perfect F₀ DD).1 hacyc
       exact bijectiveUpTo_extComparison_coyoneda_of_isCoverFor φ F[N] z hU hcover
         (forall_bijective_iff_forall_bijectiveUpTo.mp hcmp'.bijective (r + 1))
         (fun m ↦ ih (widePushout C (fun _ : Fin (m + 1) ↦ DD) (fun _ ↦ z)))

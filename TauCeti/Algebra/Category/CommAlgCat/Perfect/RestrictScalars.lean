@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
+public import Mathlib.CategoryTheory.Elements
 
 /-!
 # Change of base for perfect algebras
@@ -43,7 +43,8 @@ variable {p : ℕ} {B : Type u} [CommRing B]
 /-- A perfect algebra under `A` has a perfect `A`-algebra structure along the given homomorphism. -/
 noncomputable abbrev over {A D : PerfectAlgCat p B} (f : A ⟶ D) : PerfectAlgCat p A.obj :=
   letI : Algebra A.obj D.obj := f.hom.hom.toRingHom.toAlgebra
-  ⟨CommAlgCat.of A.obj D.obj, D.property⟩
+  ⟨CommAlgCat.of A.obj D.obj,
+    CommAlgCat.isPerfectFpAlgebra_iff.2 (CommAlgCat.isPerfectFpAlgebra_iff.1 D.property)⟩
 
 /-- The `A`-algebra structure of `over f` is `f`. -/
 theorem algebraMap_over_apply {A D : PerfectAlgCat p B} (f : A ⟶ D) (a : A.obj) :
@@ -55,7 +56,7 @@ theorem algebraMap_over_apply {A D : PerfectAlgCat p B} (f : A ⟶ D) (a : A.obj
 noncomputable abbrev restrictScalars (A : PerfectAlgCat p B) :
     PerfectAlgCat p A.obj ⥤ PerfectAlgCat p B :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars (algebraMap B A.obj))
-    fun D ↦ D.property
+    fun D ↦ CommAlgCat.isPerfectFpAlgebra_iff.2 (CommAlgCat.isPerfectFpAlgebra_iff.1 D.property)
 
 variable (A : PerfectAlgCat p B)
 
@@ -79,19 +80,21 @@ scalars of `D`. -/
   map_comp f g := Functor.Elements.hom_ext ((restrictScalars A).map_comp f g)
 
 /-- The point of `A` given by a perfect `A`-algebra `E` is its algebra map. -/
+@[simp]
 theorem perfectAlgToPoints_obj_val_hom_apply (E : PerfectAlgCat p A.obj) (a : A.obj) :
     ((perfectAlgToPoints A).obj E).val.hom.hom a = algebraMap A.obj E.obj a :=
   rfl
 
 /-- The projection from the category of points restricts the scalars of a perfect algebra. -/
-@[expose] noncomputable def perfectAlgToPointsCompForgetIso :
+noncomputable def perfectAlgToPointsCompForgetIso :
     perfectAlgToPoints A ⋙ Elements.π (Y) ≅ restrictScalars A :=
   Iso.refl _
 
 /-- The components of `perfectAlgToPointsCompForgetIso` are identities. -/
+@[simp]
 theorem perfectAlgToPointsCompForgetIso_hom_app (E : PerfectAlgCat p A.obj) :
     (perfectAlgToPointsCompForgetIso A).hom.app E = 𝟙 _ :=
-  rfl
+  (rfl)
 
 /-- A point of `A` is isomorphic to its target viewed as a perfect `A`-algebra. -/
 private noncomputable def pointsUnderlyingIso (D : (Y).Elements) :
