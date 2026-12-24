@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.ModPAbelian.Coweight
+public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.StringLength
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
@@ -23,9 +24,9 @@ minuscule representations `V(ωᵢ)` at the test nodes `i`. The bounds are expre
 a weight `χ` for which `χ + α` is again a weight, which means that `⟨χ, α^∨⟩ = -1`.
 
 On the other side, explicit curves show that the tangent space contains the directions of `α` up to
-the largest `k_α` for which the dominant representative of `lam - k_α α^∨` is still `≤ μ`. This file
-proves the finite statement `j_α = k_α`, by which the two bounds meet. The affine Schubert varieties
-themselves do not appear.
+the largest `k_α` for which the dominant representative of `lam - k_α α^∨` is still `≤ μ`; this is
+`RootPairing.saturatedStringLength`, applied to coweights. This file proves the finite statement
+`j_α = k_α`, by which the two bounds meet. The affine Schubert varieties themselves do not appear.
 
 The argument is that the dominance test at the test nodes applies to any coweight `y` in the coset
 of `μ`: the largest value of `y` on the Weyl orbit of `ωᵢ` is the value of its dominant
@@ -45,8 +46,8 @@ on `n`, and that condition is that `n` is at most the gap.
   the dominant representative of an arbitrary coweight.
 * `RootPairing.Base.ModPAbelianLabelling.IsMinusculeTestFamily.isLeast_rootTangentBound`: some
   weight attains `j_α`.
-* `RootPairing.Base.ModPAbelianLabelling.IsMinusculeTestFamily.isGreatest_rootTangentBound`:
-  `j_α = k_α`.
+* `rootTangentBound_eq_saturatedStringLength`, in the namespace
+  `RootPairing.Base.ModPAbelianLabelling.IsMinusculeTestFamily`: `j_α = k_α`.
 
 ## References
 
@@ -262,17 +263,22 @@ theorem le_rootTangentBound_iff [P.flip.IsReduced] (hω : L.IsMinusculeTestFamil
     le_isGLB_iff (hω.isLeast_rootTangentBound μ lam α).isGLB, mem_lowerBounds]
 
 /-- **The root bound is sharp**, `j_α = k_α`: the least gap `j_α` of a weight `χ` with
-`⟨χ, α^∨⟩ = -1` is the largest `n ≥ 0` for which the dominant representative of `lam - n α^∨` is
-`≤ μ`. -/
-theorem isGreatest_rootTangentBound [P.flip.IsReduced] (hω : L.IsMinusculeTestFamily ω)
+`⟨χ, α^∨⟩ = -1` is the largest `n` for which `lam - n α^∨` lies in the saturated set of `μ`, that
+is, for which the dominant representative of `lam - n α^∨` is `≤ μ`. -/
+theorem rootTangentBound_eq_saturatedStringLength (hω : L.IsMinusculeTestFamily ω)
     (hμ : μ ∈ L.modPAbelianCoweights) (hlam : lam ∈ dominantChamber P.flip b.flip)
     (hle : P.flip.rootLE b.flip lam μ) (α : ι) :
-    IsGreatest {n : ℤ | 0 ≤ n ∧
-      P.flip.rootLE b.flip (P.flip.dominantRepresentative b.flip (lam - n • P.coroot α)) μ}
-      (L.rootTangentBound ω μ lam α) := by
-  have h0 := hω.rootTangentBound_nonneg hlam hle α
-  exact ⟨⟨h0, (hω.le_rootTangentBound_iff hμ hlam hle α h0).mp le_rfl⟩,
-    fun n hn ↦ (hω.le_rootTangentBound_iff hμ hlam hle α hn.1).mpr hn.2⟩
+    L.rootTangentBound ω μ lam α = P.flip.saturatedStringLength b.flip μ lam α := by
+  have := b.flip.isReduced
+  have hmem : lam ∈ P.flip.saturatedSet b.flip μ :=
+    (mem_saturatedSet_iff_rootLE fun i hi ↦ Int.eq_ofNat_of_zero_le
+      ((RootPairing.mem_dominantChamber _ _ _).mp hlam i hi)).mpr hle
+  have hroot : P.flip.root α = P.coroot α := rfl
+  obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (hω.rootTangentBound_nonneg hlam hle α)
+  rw [hn, Nat.cast_inj]
+  refine eq_of_forall_le_iff fun m ↦ ?_
+  rw [← dominantRepresentative_sub_nsmul_root_rootLE_iff hmem, ← Nat.cast_le (α := ℤ), ← hn,
+    hω.le_rootTangentBound_iff hμ hlam hle α m.cast_nonneg, natCast_zsmul, hroot]
 
 end IsMinusculeTestFamily
 
