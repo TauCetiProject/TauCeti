@@ -9,13 +9,25 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Algebra.Polynomial.HasseDeriv
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Jacobi polynomials as terminating `₂F₁`
 
-The Jacobi polynomial has the hypergeometric form (DLMF 18.5.8), written with `x = 1 + 2u`, so
+The Taylor expansion at `1` gives the hypergeometric form (DLMF 18.5.7)
+
+`P_n^{(α,β)}(1 - 2u) = (α + 1)_n / n! · ₂F₁(-n, n + α + β + 1; α + 1; u)`
+
+when `(α + 1)_n ≠ 0`. In particular `u = 1` is allowed, as needed for the reduced matrix
+elements of SU(2) at angle `π`. As in the Chebyshev formulas of
+`TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre`, we compare
+`Polynomial.eval_eq_sum_range_iterate_derivative_eval` with
+`TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`, here using `Polynomial.iterate_derivative_jacobi`.
+
+The alternative form (DLMF 18.5.8) is written with `x = 1 + 2u`, so
 that `(1 + x) / 2 = 1 + u` and `(x - 1) / (x + 1) = u / (1 + u)`:
 
 `P_n^{(α,β)}(1 + 2u) = (α + 1)_n / n! · (1 + u)^n ₂F₁(-n, -n - β; α + 1; u / (1 + u))`,
@@ -25,12 +37,12 @@ whenever `(α + 1)_n ≠ 0` and `1 + u ≠ 0`. Here `P_n^{(α,β)}` is `Polynomi
 
 ## Main results
 
-* `Polynomial.eval_one_add_two_mul_jacobi_eq_ordinaryHypergeometric`: the hypergeometric form of
-  the Jacobi polynomial.
+* `Polynomial.eval_one_sub_two_mul_jacobi_eq_ordinaryHypergeometric`: the form in `u`.
+* `Polynomial.eval_one_add_two_mul_jacobi_eq_ordinaryHypergeometric`: the form in `u / (1 + u)`.
 
 ## References
 
-* DLMF, *NIST Digital Library of Mathematical Functions*, 18.5.8, <https://dlmf.nist.gov/18.5>.
+* DLMF, *NIST Digital Library of Mathematical Functions*, 18.5.7–18.5.8, <https://dlmf.nist.gov/18.5>.
 -/
 
 public section
@@ -39,6 +51,31 @@ open Finset
 open scoped Nat
 
 namespace Polynomial
+
+/-- **The hypergeometric form of the Jacobi polynomial** (DLMF 18.5.7):
+`P_n^{(α,β)}(1 - 2u) = (α + 1)_n / n! · ₂F₁(-n, n + α + β + 1; α + 1; u)`
+when `(α + 1)_n ≠ 0`. The series terminates, so no restriction on `u` is required. -/
+theorem eval_one_sub_two_mul_jacobi_eq_ordinaryHypergeometric {K : Type*} [Field K] [CharZero K]
+    [TopologicalSpace K] [IsTopologicalRing K] (α β u : K) (n : ℕ)
+    (hα : (ascPochhammer K n).eval (α + 1) ≠ 0) :
+    (jacobi α β n).eval (1 - 2 * u) =
+      (ascPochhammer K n).eval (α + 1) / n ! *
+        ordinaryHypergeometric (-n : K) (n + α + β + 1) (α + 1) u := by
+  rw [eval_eq_sum_range_iterate_derivative_eval (Nat.lt_succ_of_le (natDegree_jacobi_le α β n)) 1,
+    TauCeti.ordinaryHypergeometric_neg_nat_eq_sum, mul_sum]
+  refine sum_congr rfl fun k hk => ?_
+  have hkn := Nat.lt_succ_iff.mp (mem_range.mp hk)
+  have hak := TauCeti.ascPochhammer_eval_ne_zero_of_le hkn hα
+  -- The shifted Jacobi value at 1 supplies the tail `(α + k + 1)_{n-k}` of `(α + 1)_n`.
+  rw [iterate_derivative_jacobi α β hkn]
+  simp only [eval_smul, eval_mul, eval_C, eval_one_jacobi, smul_eq_mul]
+  rw [TauCeti.ascPochhammer_eval_eq_mul_of_le (α + 1) hkn, add_right_comm α 1,
+    TauCeti.ascPochhammer_eval_neg_natCast, Nat.cast_choose K hkn]
+  simp only [← eval_eq_smeval, Rat.smul_def]
+  push_cast
+  have hu : 1 - 2 * u - 1 = -1 * 2 * u := by ring
+  rw [hu, mul_pow, mul_pow]
+  field_simp
 
 /-- The coefficient of `uⁱ (1 + u)^{k-i}` in `k! / (α + 1)_k · P_k^{(α,β)}(1 + 2u)` is the `i`-th
 coefficient `(-k)_i (-k - β)_i / (i! (α + 1)_i)` of the terminating Gauss series
