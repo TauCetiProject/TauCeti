@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.ChainDeformation
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Collapse.Chain.Deformation
 
 /-!
 # A two-step chain deformation of the tetrahedron
@@ -85,7 +85,8 @@ theorem reflTransGen_step₂ :
 /-- **A chain deformation retraction of the tetrahedron's ordered chains onto `step₂`**, over
 every ring, composed from the two elementary collapses. -/
 theorem nonempty_orderedChainDeformation (R : Type) [Ring R] :
-    Nonempty (OrderedChainDeformation R tetrahedron step₂) :=
+    ∃ hle : step₂.toPreAbstractSimplicialComplex ≤ tetrahedron.toPreAbstractSimplicialComplex,
+      Nonempty (OrderedChainDeformation R tetrahedron step₂ (SimplicialMap.inclusion hle)) :=
   OrderedChainDeformation.nonempty_of_reflTransGen (R := R) reflTransGen_step₂
 
 end TauCeti.TetrahedronChainDeformation
