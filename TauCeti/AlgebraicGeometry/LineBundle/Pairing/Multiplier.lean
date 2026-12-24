@@ -12,14 +12,22 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.Torsion
 
 /-!
-# Points killed by one of two homomorphisms with the same multiplier
+# Points killed by one of two homomorphisms with the same pullback of classes
 
-Let `R` act on commutative group schemes `G₀` and `G` over `S`, let `g : G₀ ⟶ G` be an `R`-linear
-fpqc cover and `g' : G₀ ⟶ G'` a homomorphism, and let `c`, `c'` be line bundle classes on `G`, `G'`
-with the same pullback to `G₀`. Suppose that `t ∈ R` is adjoint to `s ∈ R` for the pairing of `c`,
-and that `t • g'` factors through `g`. If a point `y` of `G₀` is killed by `g'`, then
-`s • g y` is in the kernel of the pairing of `c`. If `s` and `t` are coprime, this gives a criterion
-for `g` to kill the kernel of `g'`.
+Let `g : G₀ ⟶ G` be a homomorphism of group schemes over `S` that is an fpqc cover and
+`g' : G₀ ⟶ G'` a homomorphism, where `G` is commutative and rigidified line bundles for `G₀` have
+trivial automorphisms. Let `c`, `c'` be line bundle classes on `G`, `G'` with the same pullback to
+`G₀`. Let `σ`, `τ` be endomorphisms of `G` with `τ` adjoint to `σ` for the pairing of `c`, and let
+`τ₀` be an endomorphism of `G₀` with `g ∘ τ₀ = τ ∘ g`, such that `g' ∘ τ₀` factors through `g`.
+If a point `y` of `G₀` is killed by `g'`, then `σ (g y)` is in the kernel of the pairing of `c`.
+If `σ` and `τ` are the actions of coprime elements `s`, `t` of a ring acting on `G`, `g ∘ τ₀`
+factors through `g'` by a homomorphism, and `σ (g y)` is trivial whenever it is in the kernel of the
+pairing, then `g` kills `y`.
+
+## Main results
+
+* `TauCeti.AlgebraicGeometry.LineBundleClass.comp_mem_pairingKernel_of_comp_eq_one`
+* `TauCeti.AlgebraicGeometry.LineBundleClass.comp_eq_one_of_comp_eq_one`
 
 ## References
 
@@ -43,49 +51,46 @@ open _root_.AlgebraicGeometry
 
 universe u v
 
-variable {S : Scheme.{u}} {G₀ G G' : Over S} [GrpObj G₀] [IsCommMonObj G₀] [GrpObj G]
-  [IsCommMonObj G] [GrpObj G'] {R : Type v} [CommRing R] {ρ₀ : R →+* End (CommGrp.mk G₀)}
-  {ρ : R →+* End (CommGrp.mk G)} {g : G₀ ⟶ G} [IsMonHom g] [IsFpqcCover g.left] {g' : G₀ ⟶ G'}
-  [IsMonHom g'] {c : LineBundleClass G.left} {c' : LineBundleClass G'.left} {s t : R}
+variable {S : Scheme.{u}} {G₀ G G' : Over S} [MonObj G₀] [GrpObj G] [IsCommMonObj G] [MonObj G']
+  {g : G₀ ⟶ G} [IsMonHom g] [IsFpqcCover g.left] {g' : G₀ ⟶ G'} [IsMonHom g']
+  {c : LineBundleClass G.left} {c' : LineBundleClass G'.left} {τ₀ : G₀ ⟶ G₀}
 
-/-- Let `g : G₀ ⟶ G` and `g' : G₀ ⟶ G'` be homomorphisms of group schemes along which classes `c`
-and `c'` have the same pullback, where `g` is an fpqc cover, and rigidified line bundles for `G₀`
-have trivial automorphisms. Let `R` act on `G₀` and `G`, and let `s`, `t ∈ R` with
-`⟨t x, z⟩_c = ⟨x, s z⟩_c` and `g (t x) = t (g x)`. If `ν (g x) = g' (t x)` for a morphism
-`ν : G ⟶ G'`, then `s (g y)` is in the kernel of the pairing of `c` for every point `y` of `G₀` that
-is killed by `g'`. -/
+/-- Let `g : G₀ ⟶ G` and `g' : G₀ ⟶ G'` be homomorphisms along which classes `c` and `c'` have the
+same pullback, where `g` is an fpqc cover, and rigidified line bundles for `G₀` have trivial
+automorphisms. Let `σ`, `τ` be endomorphisms of `G` with `⟨τ x, z⟩_c = ⟨x, σ z⟩_c`, and `τ₀` an
+endomorphism of `G₀` with `g (τ₀ x) = τ (g x)`. If `ν (g x) = g' (τ₀ x)` for a morphism
+`ν : G ⟶ G'`, then `σ (g y)` is in the kernel of the pairing of `c` for every point `y` of `G₀`
+that is killed by `g'`. -/
 theorem comp_mem_pairingKernel_of_comp_eq_one
     (hG₀ : HasTrivialRigidifiedAutomorphisms G₀.hom η[G₀].left
       (η[G₀].w.trans Over.tensorUnit_hom))
-    (hc : pullback g.left c = pullback g'.left c')
-    (hst : ∀ ⦃T : Over S⦄ (x z : T ⟶ G), pairing c (x ≫ (ρ t).asHom.hom.hom.hom) z =
-      pairing c x (z ≫ (ρ s).asHom.hom.hom.hom))
-    (hg : g ≫ (ρ t).asHom.hom.hom.hom = (ρ₀ t).asHom.hom.hom.hom ≫ g)
-    {ν : G ⟶ G'} (hν : g ≫ ν = (ρ₀ t).asHom.hom.hom.hom ≫ g') {T : Over S} {y : T ⟶ G₀}
-    (hy : y ≫ g' = (1 : T ⟶ G')) : (y ≫ g) ≫ (ρ s).asHom.hom.hom.hom ∈ pairingKernel c T := by
+    (hc : pullback g.left c = pullback g'.left c') {σ τ : G ⟶ G}
+    (hst : ∀ ⦃T : Over S⦄ (x z : T ⟶ G), pairing c (x ≫ τ) z = pairing c x (z ≫ σ))
+    (hg : g ≫ τ = τ₀ ≫ g) {ν : G ⟶ G'} (hν : g ≫ ν = τ₀ ≫ g') {T : Over S} {y : T ⟶ G₀}
+    (hy : y ≫ g' = (1 : T ⟶ G')) : (y ≫ g) ≫ σ ∈ pairingKernel c T := by
   refine mem_pairingKernel_iff_forall.2 fun T' p z ↦ ?_
-  -- Move `s` across the pairing, and then pass from `c` to `c'`, where `y` becomes trivial.
+  -- Move `σ` across the pairing, and then pass from `c` to `c'`, where `y` becomes trivial.
   have h := pairing_comp_eq_of_pullback_eq hG₀ g g' hc g hg hν z (p ≫ y)
   rw [hst, Category.assoc p y g', hy, MonObj.comp_one, pairing_one_right] at h
   rw [pairing_comm]
   simpa only [Category.assoc] using h
 
-/-- Let `g : G₀ ⟶ G` and `g' : G₀ ⟶ G'` be homomorphisms of group schemes along which classes `c`
-and `c'` have the same pullback, where `g` is an fpqc cover, and rigidified line bundles for `G₀`
-have trivial automorphisms. Let `R` act on `G₀` and `G`, and let `s`, `t ∈ R` be coprime with
-`⟨t x, z⟩_c = ⟨x, s z⟩_c` and `g (t x) = t (g x)`. Suppose that `ν (g x) = g' (t x)` and
-`ν' (g' x) = g (t x)` for a morphism `ν : G ⟶ G'` and a homomorphism `ν' : G' ⟶ G`. Then `g` kills
-every point `y` that `g'` kills, if `s (g y)` is trivial whenever it is in the kernel of the pairing
-of `c`. -/
-theorem comp_eq_one_of_comp_eq_one
+/-- Let `g : G₀ ⟶ G` and `g' : G₀ ⟶ G'` be homomorphisms along which classes `c` and `c'` have the
+same pullback, where `g` is an fpqc cover, and rigidified line bundles for `G₀` have trivial
+automorphisms. Let a commutative ring `R` act on `G`, let `s, t ∈ R` be coprime with
+`⟨t x, z⟩_c = ⟨x, s z⟩_c`, and let `τ₀` be an endomorphism of `G₀` with `g (τ₀ x) = t (g x)`.
+Suppose that `ν (g x) = g' (τ₀ x)` and `ν' (g' x) = g (τ₀ x)` for a morphism `ν : G ⟶ G'` and a
+homomorphism `ν' : G' ⟶ G`. Then `g` kills every point `y` that `g'` kills, if `s (g y)` is trivial
+whenever it is in the kernel of the pairing of `c`. -/
+theorem comp_eq_one_of_comp_eq_one {R : Type v} [CommRing R] {ρ : R →+* End (CommGrp.mk G)}
+    {s t : R}
     (hG₀ : HasTrivialRigidifiedAutomorphisms G₀.hom η[G₀].left
       (η[G₀].w.trans Over.tensorUnit_hom))
     (hc : pullback g.left c = pullback g'.left c') (hcop : IsCoprime s t)
     (hst : ∀ ⦃T : Over S⦄ (x z : T ⟶ G), pairing c (x ≫ (ρ t).asHom.hom.hom.hom) z =
       pairing c x (z ≫ (ρ s).asHom.hom.hom.hom))
-    (hg : g ≫ (ρ t).asHom.hom.hom.hom = (ρ₀ t).asHom.hom.hom.hom ≫ g)
-    {ν : G ⟶ G'} (hν : g ≫ ν = (ρ₀ t).asHom.hom.hom.hom ≫ g')
-    {ν' : G' ⟶ G} [IsMonHom ν'] (hν' : g' ≫ ν' = (ρ₀ t).asHom.hom.hom.hom ≫ g) {T : Over S}
+    (hg : g ≫ (ρ t).asHom.hom.hom.hom = τ₀ ≫ g) {ν : G ⟶ G'} (hν : g ≫ ν = τ₀ ≫ g')
+    {ν' : G' ⟶ G} [IsMonHom ν'] (hν' : g' ≫ ν' = τ₀ ≫ g) {T : Over S}
     {y : T ⟶ G₀} (hy : y ≫ g' = (1 : T ⟶ G'))
     (hrig : (y ≫ g) ≫ (ρ s).asHom.hom.hom.hom ∈ pairingKernel c T →
       (y ≫ g) ≫ (ρ s).asHom.hom.hom.hom = 1) : y ≫ g = 1 := by
