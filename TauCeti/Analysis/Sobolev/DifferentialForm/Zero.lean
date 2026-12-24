@@ -13,7 +13,6 @@ public import TauCeti.Topology.Algebra.Module.ClosedSubmodule
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
-import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 
 /-!
@@ -329,18 +328,8 @@ def valueEquivOfFinrankLE (hk : Module.finrank ℝ V ≤ k) (hp : p ≠ ∞) :
   let i : WpForm0 μ Ω p k →ₗᵢ[ℝ] Lp (Covector V k) p (μ.restrict Ω) :=
     { toLinearMap := WpForm.value.toLinearMap.domRestrict (wpForm0Submodule μ Ω p k).toSubmodule
       norm_map' := fun u ↦ by
-        have hd : WpForm.extDeriv (u : WpForm μ Ω p k) = 0 := by
-          apply Lp.ext
-          filter_upwards [Lp.coeFn_zero (Covector V (k + 1)) p (μ.restrict Ω)] with x hx
-          rw [hx, Pi.zero_apply]
-          apply Covector.ext
-          rw [Covector.ofCovector_zero]
-          exact ContinuousAlternatingMap.eq_zero_of_finrank_lt _
-            (by simpa using Nat.lt_succ_of_le hk)
-        refine le_antisymm (WpForm.norm_value_le _) ?_
-        simpa only [hd, norm_zero, add_zero, LinearMap.domRestrict_apply,
-          ContinuousLinearMap.coe_coe, Submodule.norm_coe] using
-          WpForm.norm_le_norm_value_add_norm_extDeriv (u : WpForm μ Ω p k) }
+        simpa only [LinearMap.domRestrict_apply, ContinuousLinearMap.coe_coe, Submodule.norm_coe]
+          using WpForm.norm_value_of_finrank_le hk (u : WpForm μ Ω p k) }
   LinearIsometry.equivOfDenseRange (E := WpForm0 μ Ω p k)
     (F := Lp (Covector V k) p (μ.restrict Ω)) (σ₁₂ := RingHom.id ℝ) i
     (denseRange_value (μ := μ) (Ω := Ω) (k := k) hp)
