@@ -266,10 +266,9 @@ private def reImₗᵢ : Lp (EuclideanSpace ℂ ι) 2 μ →ₗᵢ[ℂ]
       ContinuousLinearMap.imCLM_compLpL_smul, ofLp_smul, Complexification.smul_re,
       Complexification.smul_im, RingHom.id_apply]
   norm_map' F := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), complexification_norm_sq_eq]
-    conv_rhs => rw [← ContinuousLinearMap.ofRealCLM_compLpL_reCLM_add_I_smul F]
-    simp only [LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.compLpL_apply,
-      ContinuousLinearMap.norm_ofRealCLM_compLp_add_I_smul_sq]
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), complexification_norm_sq_eq,
+      ContinuousLinearMap.norm_sq_eq_norm_reCLM_compLp_sq_add_norm_imCLM_compLp_sq F]
+    simp only [LinearMap.coe_mk, AddHom.coe_mk, ContinuousLinearMap.compLpL_apply]
 
 /-- The real and imaginary parts of `f + i g` are `f` and `g`. -/
 private theorem reImₗᵢ_ofRealCLM_compLp_add_I_smul
@@ -320,12 +319,7 @@ theorem coeFn_complexificationEuclideanEquiv
     complexificationEuclideanEquiv μ z =ᵐ[μ] fun x ↦ EuclideanSpace.ofRealCLM (z.ofLp.re x) +
       Complex.I • EuclideanSpace.ofRealCLM (z.ofLp.im x) := by
   rw [complexificationEuclideanEquiv_apply]
-  filter_upwards [Lp.coeFn_add (EuclideanSpace.ofRealCLM.compLp z.ofLp.re)
-    (Complex.I • EuclideanSpace.ofRealCLM.compLp z.ofLp.im),
-    Lp.coeFn_smul Complex.I (EuclideanSpace.ofRealCLM.compLp z.ofLp.im),
-    EuclideanSpace.ofRealCLM.coeFn_compLp z.ofLp.re,
-    EuclideanSpace.ofRealCLM.coeFn_compLp z.ofLp.im] with x h₁ h₂ h₃ h₄
-  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄]
+  exact ContinuousLinearMap.coeFn_ofRealCLM_compLp_add_I_smul z.ofLp.re z.ofLp.im
 
 /-- The componentwise real part of the image of `f + i g` under
 `MeasureTheory.Lp.complexificationEuclideanEquiv` is `f`. -/
