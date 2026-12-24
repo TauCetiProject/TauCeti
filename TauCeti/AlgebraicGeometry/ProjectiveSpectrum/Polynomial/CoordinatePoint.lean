@@ -114,12 +114,32 @@ theorem coordinatePoint_toSpecCoeff (i : J) :
   rw [he]
   exact projectiveMap_appTop_toSpecCoeff _ _ _ (𝟙 _)
 
+/-- The coordinate point belongs to its own standard chart. -/
+@[simp] theorem coordinatePoint_preimage_basicOpen_self (i : J) :
+    coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X i) = ⊤ := by
+  obtain ⟨_, he⟩ := coordinatePoint_eq_projectiveMap (R := R) i
+  rw [he, projectiveMap_preimage_basicOpen]
+  erw [ite_eq_left rfl]
+  -- ObjectProperty.tensorUnit_obj identifies the underlying unit bundle with the structure sheaf.
+  exact (Scheme.Modules.nonvanishingLocus_unit (1 : Γ(Spec (.of R), ⊤))).trans
+    ((Spec (.of R)).basicOpen_of_isUnit isUnit_one)
+
+/-- The coordinate point misses every other standard chart. -/
+@[simp] theorem coordinatePoint_preimage_basicOpen_of_ne {i j : J} (hj : j ≠ i) :
+    coordinatePoint (R := R) i ⁻¹ᵁ Proj.basicOpen 𝒜 (MvPolynomial.X j) = ⊥ := by
+  obtain ⟨_, he⟩ := coordinatePoint_eq_projectiveMap (R := R) i
+  rw [he, projectiveMap_preimage_basicOpen]
+  erw [ite_eq_right hj]
+  -- ObjectProperty.tensorUnit_obj identifies the two types of zero sections.
+  exact Scheme.Modules.nonvanishingLocus_zero _
+
 /-- Every other coordinate vanishes at the coordinate point. -/
 @[simp]
 theorem comap_zeroIdealSheaf_coordinatePoint {i j : J} (hj : j ≠ i) :
     (zeroIdealSheaf ⟨T, inferInstance⟩ (C j)).comap (coordinatePoint (R := R) i) = ⊥ := by
   obtain ⟨hc, he⟩ := coordinatePoint_eq_projectiveMap (R := R) i
   rw [he, comap_zeroIdealSheaf_projectiveMap_coordinate, zeroIdealSheaf_eq_bot_iff]
+  -- ObjectProperty.tensorUnit_obj identifies the underlying unit bundle with the structure sheaf.
   exact ite_eq_right hj
 
 private theorem le_ker_coordinatePoint (i j : J) (hj : j ≠ i) :
