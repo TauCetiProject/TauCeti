@@ -48,7 +48,8 @@ limit sequence itself is not proved here).
   modulo `pⁿ`, and is positive at the real places of `𝔣`.
 
 Exactness at `Cl_𝔣` is `TauCeti.GlobalNumberFields.classMap_surjective`, and the quotient form of
-the sequence is `TauCeti.GlobalNumberFields.residueUnitsQuotientEquivKerClassMap`.
+the sequence is `TauCeti.GlobalNumberFields.residueUnitsQuotientEquivKerClassMap`, which applies
+to the tower by `TauCeti.ClassFieldTheory.rayTowerUnitsRayClass_eq_coprimeResidueRayClass`.
 
 ## References
 
@@ -82,12 +83,21 @@ def rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.fin
   coprimeResidueRayClass (rayTowerModulus_finitePart p 𝔣 n)
     (isCoprime_span_pow_finitePart p 𝔣 hcop n)
 
+/-- `rayTowerUnitsRayClass` at level `n` is `coprimeResidueRayClass` for the decomposition of the
+finite part of `pⁿ 𝔣` as the product of `(pⁿ)` and the finite part of `𝔣`. -/
+theorem rayTowerUnitsRayClass_eq_coprimeResidueRayClass
+    (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart) (n : ℕ) :
+    rayTowerUnitsRayClass p 𝔣 hcop n =
+      coprimeResidueRayClass (rayTowerModulus_finitePart p 𝔣 n)
+        (isCoprime_span_pow_finitePart p 𝔣 hcop n) :=
+  (rfl)
+
 /-- **Exactness at `Cl_{pⁿ 𝔣}`.** For `𝔣` prime to `p`, the image of `rayTowerUnitsRayClass` at
 level `n` is the kernel of the transition map `Cl_{pⁿ 𝔣} → Cl_𝔣`. -/
 theorem range_rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 𝔣.finitePart)
     (n : ℕ) :
     (rayTowerUnitsRayClass p 𝔣 hcop n).range = (classMap (dvd_rayTowerModulus p 𝔣 n)).ker := by
-  rw [rayTowerUnitsRayClass]
+  rw [rayTowerUnitsRayClass_eq_coprimeResidueRayClass]
   exact range_coprimeResidueRayClass _ (rayTowerModulus_infinitePart p 𝔣 n).subset _ _
 
 /-- **Exactness at the units modulo `pⁿ`.** For `𝔣` prime to `p`, the kernel of
@@ -98,7 +108,7 @@ theorem ker_rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 
     (rayTowerUnitsRayClass p 𝔣 hcop n).ker =
       (unitsCongruenceSubgroup 𝔣).map
         (Units.map (Ideal.Quotient.mk (Ideal.span {(p : 𝓞 K) ^ n}) : 𝓞 K →* _)) := by
-  rw [rayTowerUnitsRayClass]
+  rw [rayTowerUnitsRayClass_eq_coprimeResidueRayClass]
   exact ker_coprimeResidueRayClass (dvd_rayTowerModulus p 𝔣 n)
     (rayTowerModulus_infinitePart p 𝔣 n).subset _ _
 
@@ -111,8 +121,9 @@ theorem classMap_rayTowerUnitsRayClass (hcop : IsCoprime (Ideal.span {(p : 𝓞 
     classMap (rayTowerModulus_dvd_rayTowerModulus p 𝔣 hmn) (rayTowerUnitsRayClass p 𝔣 hcop n u) =
       rayTowerUnitsRayClass p 𝔣 hcop m
         (Units.map (Ideal.Quotient.factor (Ideal.span_singleton_le_span_singleton.mpr
-          (pow_dvd_pow (p : 𝓞 K) hmn))).toMonoidHom u) := by
-  simp only [rayTowerUnitsRayClass]
+          (pow_dvd_pow (p : 𝓞 K) hmn)) :
+            𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n} →* 𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ m}) u) := by
+  simp only [rayTowerUnitsRayClass_eq_coprimeResidueRayClass]
   exact classMap_coprimeResidueRayClass _ _ _ _ _ _ u
 
 /-- **The left map is the ray class of a principal ideal.** Let `𝔣` be prime to `p`. If an
@@ -128,7 +139,7 @@ theorem idealClass_eq_rayTowerUnitsRayClass
     {u : (𝓞 K ⧸ Ideal.span {(p : 𝓞 K) ^ n})ˣ}
     (hu : Ideal.Quotient.mk (Ideal.span {(p : 𝓞 K) ^ n}) α = u) :
     idealClass (rayTowerModulus p 𝔣 n) J = rayTowerUnitsRayClass p 𝔣 hcop n u := by
-  rw [rayTowerUnitsRayClass]
+  rw [rayTowerUnitsRayClass_eq_coprimeResidueRayClass]
   exact idealClass_eq_coprimeResidueRayClass _ _ hJ
     (fun w hw ↦ hpos w (rayTowerModulus_infinitePart p 𝔣 n ▸ hw)) hα hu
 

@@ -40,20 +40,14 @@ variable {K : Type*} [Field K] [NumberField K] {𝔮 𝔣 𝔯 : Modulus K}
 
 namespace TauCeti.GlobalNumberFields
 
-/-- `finiteUnitsMap` is the map on units induced by the reduction between the quotients. -/
-private theorem finiteUnitsMap_eq_units_map (h : 𝔮.finitePart ∣ 𝔯.finitePart)
-    (a : (𝓞 K ⧸ 𝔯.finitePart)ˣ) :
-    finiteUnitsMap h a = Units.map (Ideal.Quotient.factor (Ideal.le_of_dvd h) :
-      𝓞 K ⧸ 𝔯.finitePart →* 𝓞 K ⧸ 𝔮.finitePart) a :=
-  Units.ext (coe_finiteUnitsMap h a)
-
 /-- **The Chinese remainder theorem for the kernel of reduction of residue units.** If the finite
 part of `𝔯` is the product of `I` and the finite part of `𝔮`, the two being coprime, every unit
 modulo `I` is the reduction of a residue unit of `𝔯` that reduces to one modulo `𝔮.finitePart`. -/
 theorem exists_finiteUnitsMap_eq_one_and_map_factor_eq {I : Ideal (𝓞 K)}
     (hfin : 𝔯.finitePart = I * 𝔮.finitePart) (hcop : IsCoprime I 𝔮.finitePart) (u : (𝓞 K ⧸ I)ˣ) :
     ∃ a : (𝓞 K ⧸ 𝔯.finitePart)ˣ, finiteUnitsMap (Dvd.intro_left I hfin.symm) a = 1 ∧
-      Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left)).toMonoidHom a = u :=
+      Units.map (Ideal.Quotient.factor (hfin.trans_le Ideal.mul_le_left) :
+        𝓞 K ⧸ 𝔯.finitePart →* 𝓞 K ⧸ I) a = u :=
   ⟨Ideal.extendUnit hfin hcop u, (finiteUnitsMap_eq_units_map _ _).trans
     (Ideal.units_map_factor_extendUnit_right hfin hcop u),
     Ideal.units_map_factor_extendUnit_left hfin hcop u⟩
@@ -130,7 +124,7 @@ theorem eq_extendResidueUnit_iff (w : (𝓞 K ⧸ (𝔮 * 𝔣).finitePart)ˣ)
 
 /-- Reduction at the first factor recovers the input, so extension by one is injective. -/
 theorem extendResidueUnit_injective : Function.Injective hc.extendResidueUnit :=
-  Function.LeftInverse.injective (finiteUnitsMap_extendResidueUnit_left hc)
+  Ideal.extendUnit_injective _ hc
 
 /-- An integer represents the extension of `u` exactly when it reduces to `u` at the first
 factor and to one at the second. -/

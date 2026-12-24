@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.MatrixReciprocity.Basic
 import TauCeti.Algebra.QuadraticAlgebra.PeriodMatrix
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RootsOfUnity
-import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
 import TauCeti.NumberTheory.NumberField.TotallyPositive
 import TauCeti.NumberTheory.QuadraticOrder.Reduction
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
