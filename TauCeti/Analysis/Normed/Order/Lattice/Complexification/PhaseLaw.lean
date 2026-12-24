@@ -93,8 +93,8 @@ private theorem latticePower_reL1_imL1 :
       ae_norm_eq_one_phaseLaw] with c h1 h2 h3
     have hclosed : IsClosed {β : Metric.closedBall (0 : ℂ) 1 | (conj (β : ℂ) * c).re ≤ v c} :=
       isClosed_le (by fun_prop) continuous_const
-    have hall := hDd.closure_eq ▸ hclosed.closure_subset_iff.2 h1
-    have hc := hall (Set.mem_univ ⟨c, by simp [h3]⟩)
+    have hc : (conj c * c).re ≤ v c :=
+      hDd.induction (P := fun β ↦ (conj (β : ℂ) * c).re ≤ v c) h1 hclosed ⟨c, by simp [h3]⟩
     have hc1 : (conj c * c).re = 1 := by
       rw [Complex.conj_mul', h3]
       norm_num

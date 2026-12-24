@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Complexification
 public import TauCeti.Analysis.Normed.Order.Lattice.Power.Complex
 import TauCeti.Algebra.Order.Module.Lattice
 import TauCeti.Analysis.Convex.Zonotope
+import TauCeti.Analysis.Normed.Order.Lattice.Basic
 
 /-!
 # The Taylor norm and the lattice modulus
@@ -140,13 +141,11 @@ private theorem norm_le_mul_norm_of_latticePower_of_lt {z : Complexification E} 
     refine (norm_smul_re_le _ z).trans_eq ?_
     rw [Complex.norm_conj, halfCircle, Complex.norm_exp_ofReal_mul_I, one_mul]
   set V := r⁻¹ • ∑ j, |ℓ j| with hV_def
-  have hV0 : 0 ≤ V := smul_nonneg (inv_nonneg.2 hr.le) (Finset.sum_nonneg fun j _ ↦ abs_nonneg _)
   -- every unit combination of the coordinates is below `V`
   have huV : u ≤ V := (latticePower_two_fin_two_iff.1 hu).2 <| by
     rintro _ ⟨β, hβ, rfl⟩
     exact re_smul_add_im_smul_le_inv_smul_sum_abs hr z.re z.im (mem_closedBall_zero_iff.1 hβ)
-  calc ‖u‖ ≤ ‖V‖ := norm_le_norm_of_abs_le_abs (by
-        rwa [abs_of_nonneg hu.nonneg, abs_of_nonneg hV0])
+  calc ‖u‖ ≤ ‖V‖ := norm_le_norm_of_le_of_nonneg huV hu.nonneg
     _ ≤ r⁻¹ * ∑ j, ‖ℓ j‖ := by
         rw [hV_def, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hr.le)]
         gcongr
