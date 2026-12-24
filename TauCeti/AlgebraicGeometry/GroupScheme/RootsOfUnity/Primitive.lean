@@ -34,7 +34,9 @@ Applied to the tautological section of `μ_N` over the scheme `μ_N` itself
 (`TauCeti.GroupScheme.muTautologicalSection`), it gives the scheme of primitive `N`-th roots of
 unity over `S` (`TauCeti.GroupScheme.IsPrimitiveSection.existsUnique_comp_ι_eq`). It is used to show
 that, where `N` is invertible, `μ_N` acquires a primitive section after a finite étale cover of `S`
-(`TauCeti.GroupScheme.exists_isPrimitiveSection`).
+(`TauCeti.GroupScheme.exists_isPrimitiveSection`). The counterpart over an affine base `Spec R`,
+through the cyclotomic polynomial, is the scheme `Spec R[X]/(Φ_N)` of
+`TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Primitive`.
 
 If `S` carries a primitive section `ζ`, then `N` is invertible on `S`, so `μ_N` is étale, and every
 root of unity in a field over `S` is a power of `ζ`. Hence the sections `ζ^a`, for `a ∈ ℤ/Nℤ`,
@@ -129,6 +131,7 @@ noncomputable def primitiveLocus : S.Opens where
 
 variable {ζ} in
 /-- The defining condition of the primitive locus. -/
+@[simp]
 theorem mem_primitiveLocus_iff {s : S} : s ∈ primitiveLocus ζ ↔ ∀ k : ℕ, 0 < k → k < N →
     (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s :=
   Iff.rfl
@@ -328,8 +331,8 @@ theorem isOpenImmersion_left_of_forall_pow_left_apply_ne {ζ : 𝟙_ (Over S) �
 /-! ### Primitive sections exist after a finite étale cover -/
 
 /-- **The primitive locus of the tautological section is universal.** Let `ζ` be a primitive section
-of `μ_{N,S'}`, for `f : S' ⟶ S`. The point of `μ_{N,S}` with values in `S'` which `ζ` defines factors
-uniquely through the primitive locus of the tautological section. -/
+of `μ_{N,S'}`, for `f : S' ⟶ S`. The point of `μ_{N,S}` with values in `S'` which `ζ` defines
+factors uniquely through the primitive locus of the tautological section. -/
 theorem IsPrimitiveSection.existsUnique_comp_ι_eq (f : S' ⟶ S)
     {ζ : 𝟙_ (Over S') ⟶ (mu S' N).X} (hζ : IsPrimitiveSection ζ) :
     ∃! v : S' ⟶ primitiveLocus (muTautologicalSection S N),
