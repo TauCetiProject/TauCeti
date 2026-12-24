@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RankOneMap
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.RationalVectors
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 
 /-!
 # The frame `k` of the induced splitting of `Hom(V, T)` through rank-one maps
@@ -72,10 +72,7 @@ omit [Fintype n'] [DecidableEq n'] in
 map `Z lCoord`, with `Z` the matrix of columns `z_j`. -/
 theorem sum_rankOneMap_k_col (z : p → n' → E) :
     ∑ j, V.rankOneMap (z j) (D.k.col j) = vec ((of fun i j ↦ z j i) * D.lCoord)ᵀ := by
-  funext x
-  simp only [Finset.sum_apply, FramedHermitianSpace.rankOneMap_apply, vec, transpose_apply,
-    Matrix.mul_apply, of_apply, lCoord_def, vecMul, dotProduct, conjTranspose_apply, col_apply,
-    Pi.star_apply]
+  rw [V.sum_rankOneMap_col, lCoord_def]
 
 /-- **The columns of the induced frame are rank-one maps**: the column `(i, j)` of the frame
 `J_T⁻¹ ⊗ lCoordᵀ` of the induced splitting of `Hom(V, T)` is the map `(J_T⁻¹)_i ⟨k_j, ·⟩_V`. -/
@@ -93,8 +90,8 @@ theorem range_homSource_k_mulVecLin {ι : Type*} {u : ι → n' → E}
     LinearMap.range (D.homSource T).k.mulVecLin =
       Submodule.span E (Set.range fun ij : ι × p ↦ V.rankOneMap (u ij.1) (D.k.col ij.2)) := by
   have h_cols : Submodule.span E (Set.range T.gram⁻¹.col) = ⊤ := by
-    rw [← Matrix.range_mulVecLin, LinearMap.range_eq_top]
-    exact Matrix.mulVec_surjective_iff_isUnit.2 (Matrix.isUnit_nonsing_inv_iff.2 T.isUnit_gram)
+    simpa only [coe_units_inv, IsUnit.unit_spec] using
+      GeneralLinearGroup.span_range_col_eq_top T.isUnit_gram.unit⁻¹
   rw [Matrix.range_mulVecLin, V.span_rankOneMap_eq_of_span_eq_top hu,
     ← V.span_rankOneMap_eq_of_span_eq_top h_cols, homSource_k_col]
 

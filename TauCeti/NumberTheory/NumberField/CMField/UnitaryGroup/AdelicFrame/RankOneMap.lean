@@ -35,6 +35,8 @@ pairwise orthogonal vectors span an isotropic subspace.
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.rankOneMap_smul`: moving `S` does not change its rank-one maps.
+* `TauCeti.FramedHermitianSpace.sum_rankOneMap_col`: `∑_j z_j ⟨c_j, ·⟩_S = Z C* J_S` for the columns
+  `z_j` of `Z` and `c_j` of `C`.
 * `TauCeti.FramedHermitianSpace.span_rankOneMap_eq_of_span_eq_top`: the rank-one maps of a spanning
   family span the same subspace as all rank-one maps.
 * `TauCeti.FramedHermitianSpace.rationalVectors_hom_rankOneMap_fst`,
@@ -151,6 +153,14 @@ theorem sum_rankOneMap_right {ι : Type*} (t : Finset ι) (u : n' → E) (v : ι
     ∑ j ∈ t, S.rankOneMap u (v j) = S.rankOneMap u (∑ j ∈ t, v j) := by
   funext p
   simp [star_sum, sum_vecMul, Finset.mul_sum]
+
+/-- The sum of the rank-one maps `z_j ⟨c_j, ·⟩_S` of the columns `c_j` of a matrix `C` is the map
+`Z C* J_S`, with `Z` the matrix of columns `z_j`. -/
+theorem sum_rankOneMap_col {q : Type*} [Fintype q] (z : q → n' → E) (C : Matrix n q E) :
+    ∑ j, S.rankOneMap (z j) (C.col j) = vec ((of fun i j ↦ z j i) * (Cᴴ * S.gram))ᵀ := by
+  funext x
+  simp only [Finset.sum_apply, rankOneMap_apply, vec, transpose_apply, Matrix.mul_apply, of_apply,
+    vecMul, dotProduct, conjTranspose_apply, col_apply, Pi.star_apply]
 
 /-- **Rank-one maps of a spanning family.** If `u` spans `E^{n′}`, the rank-one maps
 `u_i ⟨c_j, ·⟩_S` span the same subspace as all the rank-one maps `x ⟨c_j, ·⟩_S`, `x ∈ E^{n′}`. -/

@@ -143,10 +143,8 @@ theorem quotientMean_sub_zeroTerm_eq_zero {ι : Type*} {u : ι → n' → E}
       rw [hZ]
       exact a.property
     obtain ⟨b, hb⟩ := D'.mem_adelicPoints_range_k_iff.1 ha
-    have h := D'.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀
-      (W.dataHeisenbergRep (pairSigns s' s) (D'.kVec b) f) 0
-    simp only [HeisenbergDatum.Representation.zero_apply, map_zero] at h
-    rw [← hb, ContinuousAddEquiv.symm_apply_apply, h, D'.kMean_dataHeisenbergRep_kVec]
+    rw [← hb, ContinuousAddEquiv.symm_apply_apply, D'.apply_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀,
+      D'.kMean_dataHeisenbergRep_kVec]
   let _ : MeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints) := borel _
   have : BorelSpace (Z.adelicPoints ⧸ Z.rationalPoints) := ⟨rfl⟩
   set ν : Measure (Z.adelicPoints ⧸ Z.rationalPoints) := Measure.addHaarMeasure ⊤

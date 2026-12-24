@@ -57,6 +57,8 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   fourth and seventh roots of unity, `θ` invariant under the rational vectors of `V`, a finite `μ`
   and a right-invariant probability measure `ν₀`, the zero term exists, is unique, and has the
   stated theta values.
+* `TauCeti.IsotropicSplitting.apply_zeroTerm_eq_kMean`: under these assumptions,
+  `θ₀(ev_D f) = ℓ_D(f)`.
 * `TauCeti.IsotropicSplitting.apply_zeroTerm_eq_quotientMean`: if moreover `μ` is a right-invariant
   probability measure, `θ₀(ev_D f)` is the mean of the theta values of `f` along the frame `k`.
 * `TauCeti.IsotropicSplitting.norm_sub_apply_zeroTerm_le`: `‖θ(f) - θ₀(ev_D f)‖` is at most a bound
@@ -624,6 +626,15 @@ theorem apply_dataHeisenbergRep_zeroTerm_eq_kMean (f : W.spaceOfData s)
   rw [D.apply_dataHeisenbergRep_zeroTerm W μ hθ h₄ h₇ hθ₀,
     D.integral_apply_dataHeisenbergRep_coreVec_add_kVec W μ hθ]
 
+/-- **The value of `θ₀` at the zero term is the mean along the frame `k`**: `θ₀(ev_D f) = ℓ_D(f)`,
+if `E` contains primitive fourth and seventh roots of unity, `θ` is invariant under the rational
+vectors of `V`, `μ` is finite and `θ₀` is a theta functional of `V₀` for a right-invariant
+probability measure `ν₀` on the core quotient. -/
+theorem apply_zeroTerm_eq_kMean (f : W.spaceOfData s) :
+    θ₀ (D.zeroTerm W μ θ θ₀ f) = D.kMean W μ hθ f := by
+  simpa only [HeisenbergDatum.Representation.zero_apply, map_zero] using
+    D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀ f 0
+
 omit [IsFiniteMeasure μ] in
 /-- The value of `θ₀` at the zero term is the mean of the theta values along the frame `k`:
 `θ₀(ev_D f)` is the mean over `b ∈ 𝔸^p / E^p` of `θ(ϱ(x⁻¹ k b) f)`, if `E` contains primitive fourth
@@ -648,12 +659,10 @@ measure `μ`, if `‖θ(f) - θ(ϱ(x⁻¹ k b) f)‖ ≤ B` for every `b ∈ �
 theorem norm_sub_apply_zeroTerm_le [IsProbabilityMeasure μ] (f : W.spaceOfData s) {B : ℝ}
     (hB : ∀ b, ‖θ f - θ (W.dataHeisenbergRep s (D.kVec b) f)‖ ≤ B) :
     ‖θ f - θ₀ (D.zeroTerm W μ θ θ₀ f)‖ ≤ B := by
-  have h := D.apply_dataHeisenbergRep_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀ f 0
-  simp only [HeisenbergDatum.Representation.zero_apply, map_zero] at h
   have h_mean : D.kMean W μ hθ f = (W.dataHeisenbergRep s).isotropicMean μ
       (D.adelicHeisenbergDatum_kVec_kVec _ _) (D.apply_dataHeisenbergRep_kVec_of_mem W hθ) f := by
     rw [kMean_apply, HeisenbergDatum.Representation.isotropicMean_apply]
-  rw [h, h_mean, ← _root_.sub_apply]
+  rw [D.apply_zeroTerm_eq_kMean W μ hθ h₄ h₇ hθ₀, h_mean, ← _root_.sub_apply]
   exact (W.dataHeisenbergRep s).norm_sub_isotropicMean_apply_le μ
     (D.adelicHeisenbergDatum_kVec_kVec _ _) (D.apply_dataHeisenbergRep_kVec_of_mem W hθ) f hB
 
