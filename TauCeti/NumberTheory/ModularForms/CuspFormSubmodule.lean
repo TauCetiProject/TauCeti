@@ -14,13 +14,17 @@ public import TauCeti.NumberTheory.ModularForms.Basic
 For subgroups `Γ' ≤ Γ` of `GL₂(ℝ)` of determinant one, the cusp-form submodule of Mathlib's
 `ModularForm.cuspFormSubmodule` is preserved by both maps between `M_k(Γ)` and `M_k(Γ')`:
 restricting a cusp form to `Γ'` keeps it cuspidal
-(`ModularForm.restrict_mem_cuspFormSubmodule`), and so does tracing a cusp form from `Γ'` up to
+(`ModularForm.restrict_mem_cuspFormSubmodule`), and when `Γ'` has finite index in `Γ` a form whose
+restriction is cuspidal is itself cuspidal, since every cusp of `Γ` is a cusp of `Γ'`
+(`ModularForm.restrict_mem_cuspFormSubmodule_iff`), and so does tracing a cusp form from `Γ'` up to
 `Γ` (`ModularForm.traceₗ_mem_cuspFormSubmodule`), because the trace of a cusp form is Mathlib's
 `CuspForm.trace`.
 
 ## Main results
 
-* `ModularForm.restrict_mem_cuspFormSubmodule`: restriction preserves cusp forms.
+* `ModularForm.restrict_mem_cuspFormSubmodule`: restriction preserves cusp forms, and
+  `ModularForm.restrict_mem_cuspFormSubmodule_iff`: along a finite-index restriction it also
+  reflects them.
 * `ModularForm.traceₗ_mem_cuspFormSubmodule`: the trace preserves cusp forms.
 -/
 
@@ -40,6 +44,22 @@ theorem restrict_mem_cuspFormSubmodule [Γ.HasDetOne] [Γ'.HasDetOne] (h : Γ' �
   refine ⟨CuspForm.restrict h g, ext fun z ↦ ?_⟩
   rw [CuspForm.toModularFormₗ_apply, CuspForm.coe_restrict, coe_restrict,
     CuspForm.toModularFormₗ_apply]
+
+/-- **Vanishing at the cusps reflects along a finite-index restriction.** If `Γ'` has finite index
+in `Γ`, a form for `Γ` whose restriction to `Γ'` is a cusp form is a cusp form for `Γ`: every cusp
+of `Γ` is a cusp of `Γ'` (`IsCusp.of_isFiniteRelIndex`), at which the restriction, and so the
+form, vanishes. Without finite index `Γ` can have cusps that `Γ'` lacks. -/
+theorem restrict_mem_cuspFormSubmodule_iff [Γ.HasDetOne] [Γ'.HasDetOne] [Γ'.IsFiniteRelIndex Γ]
+    (h : Γ' ≤ Γ) {f : ModularForm Γ k} :
+    restrict h f ∈ cuspFormSubmodule Γ' k ↔ f ∈ cuspFormSubmodule Γ k := by
+  refine ⟨fun hf ↦ ?_, restrict_mem_cuspFormSubmodule h⟩
+  obtain ⟨g, hg⟩ := hf
+  have hgf : ⇑g = ⇑f := by
+    funext z
+    rw [← CuspForm.toModularFormₗ_apply, hg, coe_restrict]
+  refine ⟨CuspForm.ofSlashInvariant (fun _ hc ↦ hc.of_isFiniteRelIndex) g
+    (fun γ hγ ↦ by rw [hgf]; exact f.slash_action_eq' γ hγ), ext fun z ↦ ?_⟩
+  rw [CuspForm.toModularFormₗ_apply, CuspForm.coe_ofSlashInvariant, hgf]
 
 /-- The trace of a cusp form is a cusp form. -/
 theorem traceₗ_mem_cuspFormSubmodule [Γ.HasDetOne] [Γ'.HasDetOne] [Γ'.IsFiniteRelIndex Γ]
