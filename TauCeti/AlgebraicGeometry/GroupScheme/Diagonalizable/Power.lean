@@ -20,12 +20,14 @@ hypothesis on `S` is needed.
 
 More generally, `D` turns sums of homomorphisms of character groups into pointwise products of
 homomorphisms of group schemes (`TauCeti.GroupScheme.diagonalizableMap_add`,
-`TauCeti.GroupScheme.diagonalizableMap_zero` and `TauCeti.GroupScheme.diagonalizableMap_sum`).
+`TauCeti.GroupScheme.diagonalizableMap_zero`, `TauCeti.GroupScheme.diagonalizableMap_sum` and
+`TauCeti.GroupScheme.diagonalizableMap_nsmul`); the statement about multiplication by `n` is the
+special case of the identity of `M`.
 
 Over an affine base a point with values in a ring `A` is a homomorphism from `M` to `Aˣ`, on which
-multiplication by `n` on `M` acts as the `n`-th power
-(`TauCeti.DiagonalizableGroup.groupSchemeMap_powMonoidHom`). The general case is the base change of
-the universal point over `Spec ℤ`.
+pointwise products of homomorphisms of character groups act as pointwise products
+(`TauCeti.DiagonalizableGroup.groupSchemeMap_mul`). The general case is the base change of the
+universal point over `Spec ℤ`.
 
 ## References
 
@@ -48,6 +50,7 @@ variable {N : Type u} [AddCommGroup N] [AddGroup.FG N]
 
 /-- **The sum of two homomorphisms of character groups induces the pointwise product** of the
 induced homomorphisms of diagonalizable group schemes. -/
+@[simp]
 theorem diagonalizableMap_add (φ ψ : N →+ M) :
     (diagonalizableMap S (φ + ψ)).hom.hom =
       (diagonalizableMap S φ).hom.hom * (diagonalizableMap S ψ).hom.hom := by
@@ -74,6 +77,7 @@ theorem diagonalizableMap_add (φ ψ : N →+ M) :
 
 /-- **The zero homomorphism of character groups induces the trivial homomorphism** of
 diagonalizable group schemes. -/
+@[simp]
 theorem diagonalizableMap_zero : (diagonalizableMap S (0 : N →+ M)).hom.hom = 1 := by
   have h : AddMonoidHom.toMultiplicative (0 : N →+ M) = 1 := MonoidHom.ext fun _ ↦ rfl
   have key : (Over.pullback (specULiftZIsTerminal.from S)).map
@@ -87,6 +91,7 @@ theorem diagonalizableMap_zero : (diagonalizableMap S (0 : N →+ M)).hom.hom = 
 
 /-- **A finite sum of homomorphisms of character groups induces the pointwise product** of the
 induced homomorphisms of diagonalizable group schemes. -/
+@[simp]
 theorem diagonalizableMap_sum {I : Type*} (s : Finset I) (φ : I → N →+ M) :
     (diagonalizableMap S (∑ i ∈ s, φ i)).hom.hom =
       ∏ i ∈ s, (diagonalizableMap S (φ i)).hom.hom := by
@@ -95,22 +100,19 @@ theorem diagonalizableMap_sum {I : Type*} (s : Finset I) (φ : I → N →+ M) :
   | empty => exact diagonalizableMap_zero
   | insert i s hi ih => rw [Finset.sum_insert hi, Finset.prod_insert hi, diagonalizableMap_add, ih]
 
+/-- **The `n`-th multiple of a homomorphism of character groups induces the pointwise `n`-th
+power** of the induced homomorphism of diagonalizable group schemes. -/
+@[simp]
+theorem diagonalizableMap_nsmul (n : ℕ) (φ : N →+ M) :
+    (diagonalizableMap S (n • φ)).hom.hom = (diagonalizableMap S φ).hom.hom ^ n := by
+  induction n with
+  | zero => rw [zero_nsmul, diagonalizableMap_zero, pow_zero]
+  | succ n ih => rw [succ_nsmul, diagonalizableMap_add, ih, pow_succ]
+
 /-- **Multiplication by `n` on `M` induces the `n`-th power map of `D_S(M)`.** -/
 theorem diagonalizableMap_nsmul_id (n : ℕ) :
     (diagonalizableMap S (n • AddMonoidHom.id M)).hom.hom = 𝟙 (diagonalizable S M).X ^ n := by
-  have h : AddMonoidHom.toMultiplicative (n • AddMonoidHom.id M) =
-      (powMonoidHom n : Multiplicative M →* Multiplicative M) :=
-    MonoidHom.ext fun _ ↦ Multiplicative.toAdd.injective (by simp)
-  have key : (Over.pullback (specULiftZIsTerminal.from S)).map
-      (DiagonalizableGroup.groupSchemeMap (ULift.{u} ℤ)
-        (FGCommGrpCat.ofHom (powMonoidHom n : FGCommGrpCat.of (Multiplicative M) →* _))).hom.hom =
-          𝟙 _ ^ n := by
-    rw [DiagonalizableGroup.groupSchemeMap_powMonoidHom, ← Functor.homMonoidHom_apply, map_pow,
-      Functor.homMonoidHom_apply, CategoryTheory.Functor.map_id]
-  rw [diagonalizableMap_def, h, Functor.mapGrp_map_hom_hom]
-  -- `(diagonalizable S M).X` is the base change of `Spec ℤ[M]` by `Functor.mapGrp_obj_X`; `rw`
-  -- cannot replace it, as both sides have types depending on it and `mapGrp` is not reducible
-  exact key
+  rw [diagonalizableMap_nsmul, diagonalizableMap_id, Grp.id_hom_hom]
 
 /-- The homomorphism induced by multiplication by `n` on `M` carries a point `x` of `D_S(M)` to
 `x ^ n`. -/
