@@ -26,6 +26,7 @@ then `trace M = ∑ t, d t`, including for empty matrices.
 a multiset `s`, with trace the sum of `s`, and `Matrix.trace_eq_add_of_charpoly_eq_mul` is its case
 `charpoly M = (X - C a) * (X - C b)`, with trace `a + b`.
 
+`Matrix.charpoly_eq_of_isConj`: conjugate matrices have the same characteristic polynomial.
 `Matrix.charpoly_eq_of_map_eq_conj`: two matrices whose images along an injective ring
 homomorphism are conjugate have the same characteristic polynomial.
 
@@ -58,6 +59,12 @@ theorem Matrix.map_eval_charmatrix {R n : Type*} [CommRing R] [Fintype n]
     M.charmatrix.map (eval t) = Matrix.scalar n t - M := by
   simpa only [Matrix.matPolyEquiv_charmatrix, eval_sub, eval_X, eval_C] using
     (matPolyEquiv_eval_eq_map M.charmatrix t).symm
+
+/-- Conjugate square matrices have the same characteristic polynomial. -/
+theorem Matrix.charpoly_eq_of_isConj {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+    {A B : Matrix n n R} (h : IsConj A B) : B.charpoly = A.charpoly := by
+  obtain ⟨c, hc⟩ := h
+  rw [(Units.eq_mul_inv_iff_mul_eq c).2 hc.eq.symm, coe_units_inv, charpoly_units_conj]
 
 /-- Two matrices whose images along an injective ring homomorphism `f` are conjugate by a unit
 have the same characteristic polynomial; for instance two matrices over a domain that are
