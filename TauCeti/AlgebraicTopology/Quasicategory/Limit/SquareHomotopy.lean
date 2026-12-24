@@ -15,7 +15,6 @@ import TauCeti.AlgebraicTopology.Quasicategory.Limit.HomotopyRestriction
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.NaturalTransformation
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.TwoPoints
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner
-import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Square
 
 /-!
 # Natural transformations of edges, squares and rectangles
@@ -82,28 +81,18 @@ theorem Edge.exists_homotopy {x y x' y' : C _⦋0⦌} {f : C.Edge x y} {f' : C.E
       stdSimplex.δ 0 ▷ Δ[1] ≫ K.h = snd _ _ ≫ yonedaEquiv.symm b.edge := by
   obtain ⟨d, ⟨c₁⟩⟩ := Edge.exists_compStruct f b
   obtain ⟨c₀⟩ := (homMk_comp_homMk_eq_iff a f' d).1 (h.symm.trans (homMk_comp_homMk c₁))
-  let k := prodStdSimplex₁.squareDesc (yonedaEquiv.symm c₀.simplex) (yonedaEquiv.symm c₁.simplex)
-    (by rw [stdSimplex.δ_comp_yonedaEquiv_symm, stdSimplex.δ_comp_yonedaEquiv_symm, c₀.d₁, c₁.d₁])
-  have hs (j : Δ[0] ⟶ (Δ[1] : SSet.{u})) :
-      snd _ _ ≫ lift (stdSimplex.σ 0) (𝟙 _) ≫ j ▷ Δ[1] = j ▷ Δ[1] := by
-    rw [← Category.assoc]
-    convert Category.id_comp _
-    exact CartesianMonoidalCategory.hom_ext _ _ (stdSimplex.isTerminalObj₀.hom_ext _ _) (by simp)
-  have h₀ : ι₀ = stdSimplex.δ 2 ≫ prodStdSimplex₁.ι.{u} (p := 1) 1 := by
-    rw [← prodStdSimplex₁.yonedaEquiv_symm_codimOneSimplex_last]
-    exact (prodStdSimplex₁.δ_succ_ι 1).symm
-  have h₁ : ι₁ = stdSimplex.δ 0 ≫ prodStdSimplex₁.ι.{u} (p := 1) 0 := by
-    rw [← prodStdSimplex₁.yonedaEquiv_symm_codimOneSimplex_zero]
-    exact (prodStdSimplex₁.δ_castSucc_ι 0).symm
+  obtain ⟨k, -, -, hf, hb, ha, hf'⟩ := c₁.exists_square c₀
+  have hs (i : Fin 2) : stdSimplex.δ i.rev ▷ Δ[1] ≫ k =
+      snd _ _ ≫ yonedaEquiv.symm (square.edgeSnd k i).edge := by
+    rw [square.edgeSnd_edge, Equiv.symm_apply_apply, ← tensorHom_id,
+      reassoc_of% square.δ_rev_tensorHom_id i]
   refine ⟨.mk' k ?_ ?_, ?_, ?_⟩
-  · rw [h₀, Category.assoc, prodStdSimplex₁.ι_one_squareDesc, stdSimplex.δ_comp_yonedaEquiv_symm,
-      c₁.d₂]
-  · rw [h₁, Category.assoc, prodStdSimplex₁.ι_zero_squareDesc, stdSimplex.δ_comp_yonedaEquiv_symm,
-      c₀.d₀]
-  · rw [Homotopy.mk'_h, ← hs, ← prodStdSimplex₁.δ_two_ι_zero, Category.assoc, Category.assoc,
-      prodStdSimplex₁.ι_zero_squareDesc, stdSimplex.δ_comp_yonedaEquiv_symm, c₀.d₂]
-  · rw [Homotopy.mk'_h, ← hs, ← prodStdSimplex₁.δ_zero_ι_one, Category.assoc, Category.assoc,
-      prodStdSimplex₁.ι_one_squareDesc, stdSimplex.δ_comp_yonedaEquiv_symm, c₁.d₀]
+  · rw [← hf, square.edgeFst_edge, Equiv.symm_apply_apply, ι₀, stdSimplex.obj₀Equiv_symm_apply]
+  · rw [← hf', square.edgeFst_edge, Equiv.symm_apply_apply, ι₁, stdSimplex.obj₀Equiv_symm_apply]
+  · rw [Homotopy.mk'_h, ← ha]
+    exact hs 0
+  · rw [Homotopy.mk'_h, ← hb]
+    exact hs 1
 
 namespace rectangle
 

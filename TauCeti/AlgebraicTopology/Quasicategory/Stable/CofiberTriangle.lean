@@ -48,8 +48,8 @@ is not unique.
   triangles.
 * `SSet.Edge.cofiberTriangle_mor₃`: the connecting map of the cofibre triangle, computed with
   `SSet.Edge.suspensionIsoCofiberToCofiber`.
-* `SSet.Edge.isZero_cofiberTriangle_id_obj₃`: the third object of the cofibre triangle of a
-  degenerate edge is zero.
+* `SSet.Edge.isZero_cofiberTriangle_obj₃_of_isEquivalence`: the third object of the cofibre
+  triangle of an equivalence is zero.
 
 ## References
 
@@ -359,12 +359,14 @@ theorem exists_cofiberTriangle_hom {a : HomotopyCategory.mk x ⟶ HomotopyCatego
     ∃ φ : f.cofiberTriangle ⟶ f'.cofiberTriangle, φ.hom₁ = a ∧ φ.hom₂ = b :=
   IsCofiberSquare.exists_triangle_hom _ _ _ _ h
 
-/-! ### The cofibre triangle of a degenerate edge -/
+/-! ### The cofibre triangle of an equivalence -/
 
-/-- The third object of the cofibre triangle of a degenerate edge is a zero object. -/
-theorem isZero_cofiberTriangle_id_obj₃ (x : C _⦋0⦌) : IsZero (Edge.id x).cofiberTriangle.obj₃ := by
+/-- The third object of the cofibre triangle of an equivalence, for instance of a degenerate edge,
+is a zero object. -/
+theorem isZero_cofiberTriangle_obj₃_of_isEquivalence (hf : f.IsEquivalence) :
+    IsZero f.cofiberTriangle.obj₃ := by
   rw [cofiberTriangle_obj₃]
-  exact (isZeroVertex_cofiber_id x _).isZero_mk
+  exact (isZeroVertex_cofiber_of_isEquivalence hf _).isZero_mk
 
 /-- For the stable quasicategory `Δ[0]`, every cofibre triangle consists of zero objects. -/
 theorem isZero_cofiberTriangle_stdSimplex_zero {x y : (Δ[0] : SSet.{u}) _⦋0⦌}

@@ -29,7 +29,9 @@ directly: every morphism between two vertices is the class of an edge
 (`SSet.HomotopyCategory.homMk_eq_homMk_iff`), the class of an edge is the composite of the classes
 of two others exactly when a `2`-simplex exhibits it as their composite
 (`SSet.HomotopyCategory.homMk_comp_homMk_eq_iff`), and two vertices are isomorphic exactly when an
-equivalence joins them (`SSet.HomotopyCategory.nonempty_iso_mk_iff`). Consequently a map into a
+equivalence joins them (`SSet.HomotopyCategory.nonempty_iso_mk_iff`). For a map to a quasicategory
+along which triangles lift, two parallel edges have the same class as soon as their images do
+(`SSet.HomotopyCategory.homMk_eq_of_lift`). Consequently a map into a
 quasicategory is essentially surjective on homotopy categories exactly when every vertex of the
 target is joined by an equivalence to a vertex of the image
 (`SSet.essSurj_mapHomotopyCategory_iff`).
@@ -37,9 +39,9 @@ target is joined by an equivalence to a vertex of the image
 For arbitrary simplicial sets, two edges with the same underlying `1`-simplex have the same class
 up to identifications of their endpoints
 (`SSet.HomotopyCategory.congr_eqToHom_comp_homMk_comp_eqToHom`,
-`SSet.HomotopyCategory.homMk_ofEq`), a degenerate edge has the class of an identity
-(`SSet.HomotopyCategory.homMk_eq_eqToHom`), an equality of classes lifts along a map which lifts
-triangles (`SSet.HomotopyCategory.homMk_eq_of_lift`), and the induced functors of
+`SSet.HomotopyCategory.homMk_ofEq`), in particular up to an isomorphism of their targets when they
+have the same source (`SSet.HomotopyCategory.exists_iso_of_edge_eq`). A degenerate edge has the
+class of an identity (`SSet.HomotopyCategory.homMk_eq_eqToHom`), and the induced functors of
 homotopy categories preserve identities and composition
 (`SSet.mapHomotopyCategory_id`, `SSet.mapHomotopyCategory_comp`). The image of a degenerate edge
 has invertible class (`SSet.Edge.isIso_homotopyCategoryHomMk_map_mk'_σ_zero`), and the image of an
@@ -382,6 +384,14 @@ lemma congr_eqToHom_comp_homMk_comp_eqToHom {V : SSet.{u}} {a b : V.HomotopyCate
   obtain rfl : y = y' := by rw [← e.tgt_eq, ← e'.tgt_eq, h]
   obtain rfl : e = e' := by cases e; cases e'; cases h; rfl
   rfl
+
+/-- Two edges out of `x` with the same `1`-simplex agree in the homotopy category up to an
+isomorphism of their targets. It serves to compare edges whose targets are equal, but not by
+definition. -/
+lemma exists_iso_of_edge_eq {V : SSet.{u}} {x y z : V _⦋0⦌} {e : Edge x y} {e' : Edge x z}
+    (h : e.edge = e'.edge) : ∃ i : mk y ≅ mk z, homMk e ≫ i.hom = homMk e' := by
+  have p : mk y = mk z := by rw [← e.tgt_eq, h, e'.tgt_eq]
+  exact ⟨eqToIso p, by simpa using congr_eqToHom_comp_homMk_comp_eqToHom e e' h rfl p rfl rfl⟩
 
 end HomotopyCategory
 
