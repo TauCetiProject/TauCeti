@@ -76,6 +76,12 @@ theorem dualDerivation_apply (b : Basis ι A Ω[A⁄R]) (i : ι) (a : A) :
     b.dualDerivation i a = b.repr (KaehlerDifferential.D R A a) i := by
   simp [dualDerivation]
 
+/-- The lift of the derivation dual to `b i` is the `i`-th coordinate map. -/
+@[simp]
+theorem liftKaehlerDifferential_dualDerivation (b : Basis ι A Ω[A⁄R]) (i : ι) :
+    (b.dualDerivation i).liftKaehlerDifferential = b.coord i :=
+  Derivation.liftKaehlerDifferential_unique _ _ (b.dualDerivation i).liftKaehlerDifferential_comp
+
 variable {b : Basis ι A Ω[A⁄R]} {s : ι → A}
 
 /-- If `b` is the basis `ds_i` of exact differentials, `∂_i s_j = δ_ij`. -/

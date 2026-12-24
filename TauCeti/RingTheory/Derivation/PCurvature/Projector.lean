@@ -11,6 +11,7 @@ import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.End.LocallyNilpotent
 
 /-!
 # Katz's Taylor projector
@@ -90,8 +91,6 @@ theorem sum_katzProjector_eq (N : Module.End R M) (x : A) (m : M) {p : ℕ}
   · simpa [eq_comm] using hN
   have hpow (k j : ℕ) : (N ^ k) ((N ^ j) m) = (N ^ (j + k)) m := by
     rw [← Module.End.pow_add_apply, add_comm]
-  have hzero {n : ℕ} (hn : p ≤ n) : (N ^ n) m = 0 := by
-    exact Module.End.pow_map_zero_of_le hn hN
   -- Terms of total degree at least `p` vanish by nilpotence.
   let F (j k : ℕ) : M :=
     ((-1 : A) ^ k * (Ring.inverse (j ! : A) * Ring.inverse (k ! : A))) •
@@ -99,15 +98,15 @@ theorem sum_katzProjector_eq (N : Module.End R M) (x : A) (m : M) {p : ℕ}
   have hF : ∀ j ∈ range p,
       (Ring.inverse (j ! : A) * x ^ j) • N.katzProjector x p ((N ^ j) m) =
         ∑ k ∈ range (p - j), F j k := by
-    intro j _
-    rw [katzProjector_apply, smul_sum, ← sum_subset (range_subset_range.mpr (Nat.sub_le p j))]
-    · refine sum_congr rfl fun k _ ↦ ?_
-      simp only [F, hpow, pow_add x, smul_smul]
-      congr 1
-      ring
-    · intro k _ hk
-      simp only [mem_range, not_lt] at hk
-      rw [hpow, hzero (by omega), smul_zero, smul_zero]
+    intro j hj
+    have hjzero : (N ^ (p - j)) ((N ^ j) m) = 0 := by
+      rw [← Module.End.pow_add_apply, Nat.sub_add_cancel (mem_range.mp hj).le, hN]
+    rw [katzProjector_apply, N.sum_range_smul_pow_apply_eq_of_le _ hjzero (Nat.sub_le p j),
+      smul_sum]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp only [F, hpow, pow_add x, smul_smul]
+    congr 1
+    ring
   rw [sum_congr rfl hF, ← sum_range_diag_flip]
   -- Grouping the terms by total degree leaves only the constant term.
   have hdiag : ∀ n ∈ range p, ∑ i ∈ range (n + 1), F i (n - i) =
@@ -131,10 +130,9 @@ theorem sum_katzProjector_eq (N : Module.End R M) (x : A) (m : M) {p : ℕ}
 /-- A horizontal section is fixed by the Taylor projector with a positive number of terms. -/
 theorem katzProjector_apply_of_apply_eq_zero (N : Module.End R M) (x : A) {p : ℕ}
     (hp : 0 < p) {m : M} (hm : N m = 0) : N.katzProjector x p m = m := by
-  rw [katzProjector_apply, sum_eq_single_of_mem 0 (mem_range.mpr hp)]
-  · simp
-  · intro j _ hj
-    rw [Module.End.pow_map_zero_of_le (Nat.one_le_iff_ne_zero.mpr hj) hm, smul_zero]
+  have hm₁ : (N ^ (1 : ℕ)) m = 0 := by simpa only [pow_one] using hm
+  rw [katzProjector_apply, N.sum_range_smul_pow_apply_eq_of_le _ hm₁ hp]
+  simp
 
 /-- The Taylor projector is a projection onto the kernel of the nilpotent covariant derivative. -/
 theorem isProj_katzProjector (N : Module.End R M) (D : Derivation R A A)
@@ -147,13 +145,6 @@ theorem isProj_katzProjector (N : Module.End R M) (D : Derivation R A A)
     exact N.apply_katzProjector_eq_zero D hN hx hp hfac m (by simp [hpow])
   · intro m hm
     exact N.katzProjector_apply_of_apply_eq_zero x hp (LinearMap.mem_ker.mp hm)
-
-/-- The Taylor projector has range equal to the kernel of the nilpotent covariant derivative. -/
-theorem range_katzProjector_eq_ker (N : Module.End R M) (D : Derivation R A A)
-    (hN : ∀ a m, N (a • m) = a • N m + D a • m) {x : A} (hx : D x = 1)
-    {p : ℕ} (hp : 0 < p) (hfac : IsUnit ((p - 1)! : A)) (hpow : N ^ p = 0) :
-    LinearMap.range (N.katzProjector x p) = LinearMap.ker N :=
-  (N.isProj_katzProjector D hN hx hp hfac hpow).range
 
 /-- A covariant derivative commuting with `N` and whose symbol annihilates the coordinate `x`
 commutes with the Taylor projector. -/

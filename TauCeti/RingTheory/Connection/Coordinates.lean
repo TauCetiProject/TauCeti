@@ -33,15 +33,9 @@ theorem apply_eq_zero_iff_evalDerivation_dualDerivation
     (b : Module.Basis ι A Ω[A⁄R]) (m : M) :
     c m = 0 ↔ ∀ i, c.evalDerivation (b.dualDerivation i) m = 0 := by
   refine ⟨fun h i ↦ c.evalDerivation_apply_eq_zero_of_apply_eq_zero _ h, fun h ↦ ?_⟩
-  have he (i : ι) : (b.dualDerivation i).liftKaehlerDifferential = b.coord i := by
-    have hd : KaehlerDifferential.linearMapEquivDerivation R A (b.coord i) =
-        b.dualDerivation i := by
-      ext a
-      simp [Module.Basis.coord_apply]
-    rw [← KaehlerDifferential.linearMapEquivDerivation_symm_apply, ← hd,
-      LinearEquiv.symm_apply_apply]
   have hz (i : ι) : LinearMap.tensorComponent (b.coord i) (c m) = 0 := by
-    simpa only [evalDerivation_eq_contract, contract_apply, he] using h i
+    simpa only [evalDerivation_eq_contract, contract_apply,
+      b.liftKaehlerDifferential_dualDerivation] using h i
   classical
   apply (TensorProduct.equivFinsuppOfBasisRight b (M := M)).injective
   ext i
