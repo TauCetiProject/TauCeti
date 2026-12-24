@@ -586,16 +586,11 @@ def canonicalSerreScalarIndicialPolynomial (K a₁ a₀ b₁ b₀ : ℂ) : Polyn
   (canonicalSerreCompanionMatrix K 1
     (cuspCanonicalCoefficientRow a₁ a₀ b₁ b₀)).charpoly
 
-/-- The canonical coefficient row as a function of the eight coefficient values `v` and the four
-values `d` of the coordinatewise derivatives of the third cyclic row. -/
-private def canonicalRowOfValues (v : Fin 8 → ℂ) (d : Fin 4 → ℂ) : Fin 4 → ℂ :=
-  -((fun j ↦ d j + (cyclicRowThree (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) (v 6) (v 7) ᵥ*
-      tensorSystemMatrix (v 0) (v 1) (v 2) (v 3)) j) ᵥ*
-    (cyclicMatrix (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) (v 6) (v 7))⁻¹)
-
-private theorem continuousAt_canonicalRowOfValues (v : Fin 8 → ℂ) (d : Fin 4 → ℂ)
+private theorem continuousAt_canonicalCoefficientRow_of_values (v : Fin 8 → ℂ) (d : Fin 4 → ℂ)
     (hδ : cyclicityDelta (v 0) (v 1) (v 2) (v 3) (v 4) (v 6) ≠ 0) :
-    ContinuousAt (fun p : (Fin 8 → ℂ) × (Fin 4 → ℂ) ↦ canonicalRowOfValues p.1 p.2) (v, d) := by
+    ContinuousAt (fun p : (Fin 8 → ℂ) × (Fin 4 → ℂ) ↦
+      canonicalCoefficientRow (fun j _ ↦ p.2 j) (p.1 0) (p.1 1) (p.1 2) (p.1 3)
+        (p.1 4) (p.1 5) (p.1 6) (p.1 7)) (v, d) := by
   have hM : Continuous fun p : (Fin 8 → ℂ) × (Fin 4 → ℂ) ↦ cyclicMatrix (p.1 0) (p.1 1) (p.1 2)
       (p.1 3) (p.1 4) (p.1 5) (p.1 6) (p.1 7) := by
     refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
@@ -661,10 +656,12 @@ theorem tendsto_actualCanonicalSerreCoefficientRow {L : Filter ℍ} {a₁ a₀ b
       (nhds (v₀, d₀)) := by
     refine Filter.Tendsto.prodMk_nhds (tendsto_pi_nhds.2 fun i ↦ ?_) (tendsto_pi_nhds.2 hthird)
     fin_cases i <;> assumption
-  have h := (continuousAt_canonicalRowOfValues v₀ d₀ (by simpa [v₀] using hδ)).tendsto.comp hv
+  have h :=
+    (continuousAt_canonicalCoefficientRow_of_values v₀ d₀
+      (by simpa [v₀] using hδ)).tendsto.comp hv
   convert h using 1
   · funext z
-    simp only [Function.comp_apply, canonicalRowOfValues]
+    simp only [Function.comp_apply]
     rw [actualCanonicalSerreCoefficientRow, canonicalSerreCoefficientRow]
     congr 2
     funext j
@@ -742,9 +739,11 @@ theorem secondOrderSerreEulerResidue_mulVec_factorCuspSerreEigenvector (k a₁ a
     factorCuspSerreEigenvector k alpha u₀ := by
   ext i
   fin_cases i
-  · simp [secondOrderSerreEulerResidue, factorCuspSerreEigenvector]
+  · rw [secondOrderSerreEulerResidue_eq]
+    simp [factorCuspSerreEigenvector]
     ring
-  · simp only [secondOrderSerreEulerResidue, factorCuspSerreEigenvector, Matrix.mulVec,
+  · rw [secondOrderSerreEulerResidue_eq]
+    simp only [factorCuspSerreEigenvector, Matrix.mulVec,
       dotProduct, Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Pi.smul_apply, smul_eq_mul]
     have hind' :

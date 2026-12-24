@@ -217,10 +217,6 @@ theorem serreCyclicityDelta_slash_invariant (a₁ a₀ b₁ b₀ : ℍ → ℂ) 
   rw [serreCyclicityDelta_eq]
   rw [SlashAction.add_slash, SlashAction.add_slash, hquad, hconstant, hderivative]
 
-/-- Weights of the coefficients of the canonical monic order-four operator, from its constant
-coefficient through its third-derivative coefficient. -/
-@[expose] def canonicalCoefficientWeight : Fin 4 → ℕ := ![8, 6, 4, 2]
-
 /-- Integral version of the canonical coefficient weights, used by slash actions. -/
 @[expose] def canonicalCoefficientIntWeight : Fin 4 → ℤ := ![8, 6, 4, 2]
 
@@ -231,7 +227,8 @@ coefficient through its third-derivative coefficient. -/
 @[expose] def tensorCoordinateIntWeight : Fin 4 → ℤ := ![0, 2, 2, 4]
 
 /-- The canonical coefficient in position `j` has the required weight `2(4-j)`. -/
-theorem canonicalCoefficientWeight_eq (j : Fin 4) : canonicalCoefficientWeight j = 2 * (4 - j) := by
+theorem canonicalCoefficientWeight_eq (j : Fin 4) :
+    canonicalCoefficientIntWeight j = 2 * (4 - (j : ℤ)) := by
   fin_cases j <;> decide
 
 /-- The coefficient row of the canonical monic fourth-order equation on the cyclic locus. -/

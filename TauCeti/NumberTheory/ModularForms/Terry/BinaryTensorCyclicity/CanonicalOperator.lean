@@ -686,13 +686,13 @@ def secondOrderSerreEulerResidueAt (E k a₁ a₀ : ℂ) : Matrix (Fin 2) (Fin 2
 constant term one.  It includes the two changes of derivative from `Dₖ` and `Dₖ₊₂` to the
 ordinary Euler derivative. -/
 @[expose] def secondOrderSerreEulerResidue (k a₁ a₀ : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  !![k * 12⁻¹, 1; -a₀, (k + 2) * 12⁻¹ - a₁]
+  secondOrderSerreEulerResidueAt 1 k a₁ a₀
 
-/-- Specializing the general second-order cusp residue at `E₂(0)=1` gives the residue used by the
-indicial calculation. -/
-theorem secondOrderSerreEulerResidueAt_one (k a₁ a₀ : ℂ) : secondOrderSerreEulerResidueAt 1 k a₁ a₀
-    = secondOrderSerreEulerResidue k a₁ a₀ := by
-  simp only [secondOrderSerreEulerResidueAt, secondOrderSerreEulerResidue, mul_one]
+/-- The public matrix formula of the corrected second-order Euler residue. -/
+theorem secondOrderSerreEulerResidue_eq (k a₁ a₀ : ℂ) :
+    secondOrderSerreEulerResidue k a₁ a₀ =
+      !![k * 12⁻¹, 1; -a₀, (k + 2) * 12⁻¹ - a₁] := by
+  simp only [secondOrderSerreEulerResidue, secondOrderSerreEulerResidueAt, mul_one]
 
 /-- Coefficient limits together with `E₂ → 1` produce the corrected second-order Euler residue.
 This is the limit bridge behind the constant matrix used in the cusp calculation. -/
@@ -728,10 +728,7 @@ for the four coordinates of weights `k+l`, `k+l+2`, `k+l+2`, and `k+l+4`. This i
 whose exponents enter the scalar canonical equation; the uncorrected `tensorSystemMatrix` is only
 the graded-Serre recurrence. -/
 def tensorSerreEulerResidue (k l a₁ a₀ b₁ b₀ : ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
-  !![(k + l) * 12⁻¹, 1, 1, 0;
-     -a₀, (k + 2 + l) * 12⁻¹ - a₁, 0, 1;
-     -b₀, 0, (k + l + 2) * 12⁻¹ - b₁, 1;
-     0, -b₀, -a₀, (k + l + 4) * 12⁻¹ - (a₁ + b₁)]
+  tensorSerreEulerResidueAt 1 k l a₁ a₀ b₁ b₀
 
 /-- The public matrix formula of the corrected tensor Euler residue. -/
 theorem tensorSerreEulerResidue_eq (k l a₁ a₀ b₁ b₀ : ℂ) :
@@ -740,12 +737,7 @@ theorem tensorSerreEulerResidue_eq (k l a₁ a₀ b₁ b₀ : ℂ) :
          -a₀, (k + 2 + l) * 12⁻¹ - a₁, 0, 1;
          -b₀, 0, (k + l + 2) * 12⁻¹ - b₁, 1;
          0, -b₀, -a₀, (k + l + 4) * 12⁻¹ - (a₁ + b₁)] := by
-  simp only [tensorSerreEulerResidue]
-
-/-- The tensor residue used below is exactly the specialization at `E₂(0)=1`. -/
-theorem tensorSerreEulerResidueAt_one (k l a₁ a₀ b₁ b₀ : ℂ) : tensorSerreEulerResidueAt 1 k l a₁ a₀
-    b₁ b₀ = tensorSerreEulerResidue k l a₁ a₀ b₁ b₀ := by
-  simp only [tensorSerreEulerResidueAt, tensorSerreEulerResidue, mul_one]
+  simp only [tensorSerreEulerResidue, tensorSerreEulerResidueAt, mul_one]
 
 /-- The tensor residue is likewise the actual limit obtained from `E₂ → 1` and the four coefficient
 limits. -/
@@ -812,7 +804,8 @@ theorem cuspCyclicMatrix_mul_tensorSerreEulerResidue (k l a₁ a₀ b₁ b₀ : 
   have hcj := congrFun hc j
   fin_cases i <;> fin_cases j
   all_goals
-    simp only [cuspCyclicMatrix, tensorSerreEulerResidue, canonicalSerreCompanionMatrix,
+    simp only [cuspCyclicMatrix, tensorSerreEulerResidue, tensorSerreEulerResidueAt,
+      canonicalSerreCompanionMatrix,
       cuspCanonicalCoefficientRow, cyclicRowFour_eq, cuspThirdCyclicRowDerivative,
       thirdCyclicCoefficientWeight, cuspSerreDerivative,
       cyclicMatrix, cyclicRowZero, cyclicRowOne, cyclicRowTwo, cyclicRowThree,
@@ -865,7 +858,8 @@ theorem tensorSerreEulerResidue_mulVec_tensorJetFrame_col (k l a₁ a₀ b₁ b�
   simp only [tensorJetFrame_col_symbolic, tensorIndicialSpectrum_apply_symbolic]
   ext i
   fin_cases i <;>
-    simp only [secondOrderSerreEulerResidue, tensorSerreEulerResidue, Matrix.mulVec, dotProduct,
+    simp only [secondOrderSerreEulerResidue, secondOrderSerreEulerResidueAt,
+      tensorSerreEulerResidue, tensorSerreEulerResidueAt, Matrix.mulVec, dotProduct,
       Fin.sum_univ_two, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val_zero,
       Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.vecHead,
       Matrix.vecTail, Matrix.cons_val_succ, Matrix.cons_val_succ', Fin.zero_eta,
