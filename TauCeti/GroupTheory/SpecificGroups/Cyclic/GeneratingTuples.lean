@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic
+public import TauCeti.GroupTheory.Commutator.Product
 public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 
+import Mathlib.Basic.Finite.Sum
+import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Data.ZMod.GCD
 import TauCeti.Data.ZMod.MulCastHom
 
@@ -31,6 +35,8 @@ onto `ZMod N`, which is how Lawrence and Venkatesh use it.
   dividing every `(y i).val`.
 * `ZMod.natCard_closure_range_eq_top_eq_jordanTotient`: there are `J_k(N)` generating families
   indexed by a finite type of cardinality `k`.
+* `IsCyclic.natCard_closure_range_eq_top_eq_jordanTotient`: the same count for an arbitrary
+  finite cyclic group, in multiplicative notation.
 
 ## References
 
@@ -124,3 +130,40 @@ theorem natCard_closure_range_eq_top_eq_jordanTotient (ι : Type*) [Finite ι] (
         sum_congr rfl fun d hd ↦ by rw [hcount d hd]
 
 end ZMod
+
+/-- A finite cyclic group of order `n` has `J_k(n)` generating families indexed by a finite
+type of cardinality `k`, where `J_k` is Jordan's totient function. -/
+theorem IsCyclic.natCard_closure_range_eq_top_eq_jordanTotient {G : Type*} [Group G] [Finite G]
+    [IsCyclic G] (ι : Type*) [Finite ι] :
+    (Nat.card {y : ι → G // Subgroup.closure (Set.range y) = ⊤} : ℤ) =
+      jordanTotient (Nat.card ι) (Nat.card G) := by
+  let e := zmodCyclicMulEquiv (G := G) inferInstance
+  have : NeZero (Nat.card G) := ⟨Nat.card_pos.ne'⟩
+  rw [← ZMod.natCard_closure_range_eq_top_eq_jordanTotient]
+  congr 1
+  symm
+  apply Nat.card_congr
+  refine ((Equiv.refl ι).arrowCongr (Multiplicative.ofAdd.trans e.toEquiv)).subtypeEquiv fun y ↦ ?_
+  have hy : (Equiv.refl ι).arrowCongr (Multiplicative.ofAdd.trans e.toEquiv) y =
+      e ∘ Multiplicative.ofAdd ∘ y := by
+    funext i
+    simp
+  rw [hy]
+  simp
+
+open TauCeti
+
+/-- A finite cyclic group of order `n` has `J_{2k}(n)` generating families of pairs indexed by
+a finite type of cardinality `k`. -/
+theorem IsCyclic.natCard_pairedSubgroup_eq_top_eq_jordanTotient {G : Type*} [Group G] [Finite G]
+    [IsCyclic G] (ι : Type*) [Finite ι] :
+    (Nat.card {u : ι → G × G // pairedSubgroup u = ⊤} : ℤ) =
+      jordanTotient (2 * Nat.card ι) (Nat.card G) := by
+  have h := IsCyclic.natCard_closure_range_eq_top_eq_jordanTotient (G := G) (ι ⊕ ι)
+  rw [Nat.card_sum, ← two_mul] at h
+  rw [← h]
+  congr 1
+  symm
+  apply Nat.card_congr
+  exact (Equiv.sumArrowEquivArrowProd ι G).subtypeEquiv fun u ↦ by
+    rw [pairedSubgroup_sumArrowEquivArrowProd]
