@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Bases of scalar extensions
@@ -80,8 +81,8 @@ coordinates of `x`: `Algebra.TensorProduct.basis_repr_rTensor` for the algebra m
 theorem basis_repr_map {R A A' C ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
     [CommSemiring A'] [Algebra R A'] [Semiring C] [Algebra R C] (b : Module.Basis ι R C)
     (φ : A →ₐ[R] A') (x : A ⊗[R] C) (i : ι) :
-    (basis A' b).repr (map φ (AlgHom.id R C) x) i = φ ((basis A b).repr x i) :=
-  basis_repr_rTensor b φ x i
+    (basis A' b).repr (map φ (AlgHom.id R C) x) i = φ ((basis A b).repr x i) := by
+  simpa only [AlgHom.rTensor_toLinearMap_apply] using basis_repr_rTensor b φ x i
 
 /-- The endomorphism of `A ⊗[R] C` with matrix `M` in the basis `1 ⊗ bᵢ` is natural in `A`: after
 `φ ⊗ id` it is the endomorphism of `A' ⊗[R] C` with matrix `M.map φ`. -/

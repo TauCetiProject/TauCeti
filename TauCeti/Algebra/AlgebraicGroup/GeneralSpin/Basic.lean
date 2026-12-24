@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Order
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # The group scheme `GSpin(q)`
@@ -165,11 +166,12 @@ namespace GeneralPin
 /-- The Hopf ideal of `GPin(q)` is contained in that of `GSpin(q)`. -/
 theorem definingHopfIdeal_le_generalSpin_definingHopfIdeal :
     definingHopfIdeal b ≤ GeneralSpin.definingHopfIdeal b := by
-  rw [← HopfIdeal.toIdeal_le_toIdeal, definingHopfIdeal_toIdeal,
-    GeneralSpin.definingHopfIdeal_toIdeal]
-  exact UnitGroup.unitsIdeal_le_unitsIdeal (fun A ↦ CliffordGroup.cutsOut_specialEquations b A)
-    (fun A ↦ CliffordGroup.cutsOut_equations b A)
-    fun A ↦ CliffordGroup.specialUnitsSubgroup_le_unitsSubgroup q A
+  rw [HopfIdeal.le_iff_forall_quotientPointsSubgroup_le]
+  intro A g hg
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker] at hg ⊢
+  obtain ⟨x, hx, hxg⟩ := (GeneralSpin.definingHopfIdeal_toIdeal_le_ker_iff b g.ofConv).mp hg
+  exact (definingHopfIdeal_toIdeal_le_ker_iff b g.ofConv).mpr
+    ⟨x, specialCliffordGroup_le_cliffordGroup _ hx, hxg⟩
 
 end GeneralPin
 

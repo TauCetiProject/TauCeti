@@ -8,7 +8,9 @@ module
 public import TauCeti.RingTheory.FittingIdeal.Content
 
 import Mathlib.LinearAlgebra.TensorProduct.Projective
+import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Closed conditions on a projective base change
@@ -50,11 +52,10 @@ theorem minorsIdeal_one_le_ker_iff_rTensor (N : Submodule A (A ⊗[R] M)) (φ : 
   have hφ : algebraMap A A' = (φ : A →+* A') := φ.toRingHom.algebraMap_toAlgebra
   have : IsScalarTower R A A' := IsScalarTower.of_algebraMap_eq' φ.comp_algebraMap.symm
   let f : A ⊗[R] M →ₗ[A] A' ⊗[R] M :=
-    TensorProduct.AlgebraTensorModule.map (Algebra.linearMap A A') LinearMap.id
+    TensorProduct.AlgebraTensorModule.rTensor R M (Algebra.linearMap A A')
   have hf (x : A ⊗[R] M) : f x = φ.toLinearMap.rTensor M x := by
-    induction x with
-    | tmul a m => simp [f, RingHom.algebraMap_toAlgebra]
-    | add x y hx hy => simp only [map_add, hx, hy]
+    rw [TensorProduct.AlgebraTensorModule.rTensor_linearMap_apply]
+    exact congr(LinearMap.rTensor M (AlgHom.toLinearMap $(AlgHom.ext fun a ↦ congr($hφ a))) x)
   have hc : IsBaseChange A' ((f : A ⊗[R] M →ₗ[R] A' ⊗[R] M) ∘ₗ TensorProduct.mk R A M 1) := by
     convert TensorProduct.isBaseChange R M A' using 1
     ext m
@@ -95,9 +96,11 @@ theorem exists_forall_tensorProduct_map_eq_zero_iff [Module.Projective A B] {T :
   refine ⟨N.minorsIdeal 1, fun {T'} _ _ φ ↦ ?_⟩
   have hfe (x : T ⊗[A] B) : Algebra.TensorProduct.comm A T' B (φ.toLinearMap.rTensor B x) =
       Algebra.TensorProduct.map (AlgHom.id B B) φ (e x) := by
-    induction x with
-    | tmul t b => simp [e]
-    | add x y hx hy => simp only [map_add, hx, hy]
+    simp only [e]
+    rw [Algebra.TensorProduct.map_id_left_restrictScalars_apply, ← AlgHom.lTensor_toLinearMap_apply,
+      ← AlgEquiv.toLinearEquiv_apply, ← AlgEquiv.toLinearEquiv_apply,
+      Algebra.TensorProduct.comm_toLinearEquiv, Algebra.TensorProduct.comm_toLinearEquiv,
+      LinearMap.lTensor_comm]
   have h1 : (∀ a ∈ I, Algebra.TensorProduct.map (AlgHom.id B B) φ a = 0) ↔
       ∀ x ∈ N, φ.toLinearMap.rTensor B x = 0 := by
     refine ⟨fun h x hx ↦ ?_, fun h a ha ↦ ?_⟩

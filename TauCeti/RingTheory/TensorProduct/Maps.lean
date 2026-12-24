@@ -535,8 +535,8 @@ theorem map_rTensor_eq_rTensor_lTensor {M C D : Type*} [AddCommMonoid M] [Module
 theorem map_baseChange_apply {P T C D : Type*} [CommSemiring P] [Algebra R P] [CommSemiring T]
     [Algebra R T] [Semiring C] [Algebra R C] [Semiring D] [Algebra R D] (φ : P →ₐ[R] T)
     (L : C →ₗ[R] D) (z : P ⊗[R] C) :
-    map φ (AlgHom.id R D) (L.baseChange P z) = L.baseChange T (map φ (AlgHom.id R C) z) :=
-  LinearMap.rTensor_baseChange φ z L
+    map φ (AlgHom.id R D) (L.baseChange P z) = L.baseChange T (map φ (AlgHom.id R C) z) := by
+  simpa only [AlgHom.rTensor_toLinearMap_apply] using LinearMap.rTensor_baseChange φ z L
 
 section AssocInclude
 

@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.LeftRegular
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Equiv
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.ComplementProj
 import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LocallyHomogeneous
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.ComplementProj
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.Free
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -44,7 +44,9 @@ No condition is imposed on `q`.
   `TauCeti.CliffordGroup.unitsSubgroupEquiv` and
   `TauCeti.CliffordGroup.specialUnitsSubgroupEquiv`.
 * `TauCeti.CliffordGroup.equations`, `TauCeti.CliffordGroup.specialEquations`: their equations over
-  the coordinate Hopf algebra of `GL(C(q))`.
+  the coordinate Hopf algebra of `GL(C(q))`, listed by `TauCeti.CliffordGroup.equations_def` and
+  `TauCeti.CliffordGroup.specialEquations_def`. Both sets are finite
+  (`TauCeti.CliffordGroup.finite_equations`, `TauCeti.CliffordGroup.finite_specialEquations`).
 * `TauCeti.CliffordGroup.cutsOut_equations`, `TauCeti.CliffordGroup.cutsOut_specialEquations`: the
   equations cut out these subgroups over every commutative `R`-algebra.
 -/
@@ -292,6 +294,48 @@ noncomputable def specialEquations :
     Set (GeneralLinear.coordinateHopfAlgebra R N ⊗[R] CliffordAlgebra q) :=
   normalizerEquations b ∪
     {(GradedAlgebra.proj (evenOdd q) 1).baseChange _ (UnitGroup.genericElement b)}
+
+/-- **The equations of `GPin(q)`, explicitly**: with `u` the generic element, `v` its inverse, `π`
+the projection of `C(q)` onto a complement of the vectors, and `u₀`, `u₁` the even and odd parts of
+`u`, they are `π(α(u) ι(eₖ) v)` and `π(α(v) ι(eₖ) u)` for the coordinate vectors `eₖ`, and `c u₁`
+for the coordinates `c` of `u₀` in the basis `b`. -/
+theorem equations_def :
+    equations b =
+      Set.range (fun k : Fin n ↦ (vectorComplementProj q).baseChange _
+        ((involute (Q := q)).toLinearMap.baseChange _ (UnitGroup.genericElement b) *
+          (1 ⊗ₜ[R] ι q (Pi.single k 1)) * UnitGroup.genericInverse b)) ∪
+      Set.range (fun k : Fin n ↦ (vectorComplementProj q).baseChange _
+        ((involute (Q := q)).toLinearMap.baseChange _ (UnitGroup.genericInverse b) *
+          (1 ⊗ₜ[R] ι q (Pi.single k 1)) * UnitGroup.genericElement b)) ∪
+      Set.range fun i : Fin N ↦
+        (Algebra.TensorProduct.basis _ b).repr
+            ((GradedAlgebra.proj (evenOdd q) 0).baseChange _ (UnitGroup.genericElement b)) i •
+          (GradedAlgebra.proj (evenOdd q) 1).baseChange _ (UnitGroup.genericElement b) := by
+  simp only [equations, normalizerEquations, Set.range, normalizerEquation, homogeneousEquation]
+
+/-- **The equations of `GSpin(q)`, explicitly**: with `u` the generic element, `v` its inverse and
+`π` the projection of `C(q)` onto a complement of the vectors, they are `π(α(u) ι(eₖ) v)` and
+`π(α(v) ι(eₖ) u)` for the coordinate vectors `eₖ`, and the odd part of `u`. -/
+theorem specialEquations_def :
+    specialEquations b =
+      Set.range (fun k : Fin n ↦ (vectorComplementProj q).baseChange _
+        ((involute (Q := q)).toLinearMap.baseChange _ (UnitGroup.genericElement b) *
+          (1 ⊗ₜ[R] ι q (Pi.single k 1)) * UnitGroup.genericInverse b)) ∪
+      Set.range (fun k : Fin n ↦ (vectorComplementProj q).baseChange _
+        ((involute (Q := q)).toLinearMap.baseChange _ (UnitGroup.genericInverse b) *
+          (1 ⊗ₜ[R] ι q (Pi.single k 1)) * UnitGroup.genericElement b)) ∪
+      {(GradedAlgebra.proj (evenOdd q) 1).baseChange _ (UnitGroup.genericElement b)} := by
+  simp only [specialEquations, normalizerEquations, Set.range, normalizerEquation]
+
+/-- `GPin(q)` is cut out in `GL(C(q))` by finitely many equations. -/
+theorem finite_equations : (equations b).Finite := by
+  rw [equations_def]
+  exact ((Set.finite_range _).union (Set.finite_range _)).union (Set.finite_range _)
+
+/-- `GSpin(q)` is cut out in `GL(C(q))` by finitely many equations. -/
+theorem finite_specialEquations : (specialEquations b).Finite := by
+  rw [specialEquations_def]
+  exact ((Set.finite_range _).union (Set.finite_range _)).union (Set.finite_singleton _)
 
 variable (A : Type w) [CommRing A] [Algebra R A]
 

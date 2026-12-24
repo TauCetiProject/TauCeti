@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.Data.ZMod.Defs
+import TauCeti.Algebra.Module.GradedModule.Coarsen
 
 /-!
 # Basic results on graded algebras
@@ -301,35 +302,14 @@ theorem proj_zero_mul (x y : A) :
     _root_.GradedAlgebra.proj 𝒜 0 (x * y) =
       _root_.GradedAlgebra.proj 𝒜 0 x * _root_.GradedAlgebra.proj 𝒜 0 y +
         _root_.GradedAlgebra.proj 𝒜 1 x * _root_.GradedAlgebra.proj 𝒜 1 y := by
-  have h01 : (0 : ZMod 2) ≠ 1 := by decide
-  induction x using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | add x x' hx hx' =>
-    simp only [add_mul, map_add, hx, hx']
-    abel
-  | @homogeneous i x =>
-    obtain ⟨x, hx⟩ := x
-    induction y using DirectSum.Decomposition.inductionOn 𝒜 with
-    | zero => simp
-    | add y y' hy hy' =>
-      simp only [mul_add, map_add, hy, hy']
-      abel
-    | @homogeneous j y =>
-      obtain ⟨y, hy⟩ := y
-      dsimp only
-      have hxy : x * y ∈ 𝒜 (i + j) := SetLike.mul_mem_graded hx hy
-      obtain rfl | rfl := (by decide : ∀ k : ZMod 2, k = 0 ∨ k = 1) i <;>
-        obtain rfl | rfl := (by decide : ∀ k : ZMod 2, k = 0 ∨ k = 1) j
-      · rw [add_zero] at hxy
-        rw [proj_of_mem_same hxy, proj_of_mem_same hx, proj_of_mem_same hy,
-          proj_of_mem_ne hx h01, zero_mul, add_zero]
-      · rw [proj_of_mem_ne hxy (by decide), proj_of_mem_ne hx h01, proj_of_mem_ne hy h01.symm,
-          mul_zero, zero_mul, add_zero]
-      · rw [proj_of_mem_ne hxy (by decide), proj_of_mem_ne hx h01.symm, proj_of_mem_ne hy h01,
-          mul_zero, zero_mul, add_zero]
-      · rw [show (1 : ZMod 2) + 1 = 0 by decide] at hxy
-        rw [proj_of_mem_same hxy, proj_of_mem_same hx, proj_of_mem_same hy,
-          proj_of_mem_ne hx h01.symm, zero_mul, zero_add]
+  have h {i j : ZMod 2} (hij : i + j = 0) :
+      (DirectSum.decompose 𝒜 ((DirectSum.decompose 𝒜 x i : A) * y) 0 : A) =
+        DirectSum.decompose 𝒜 x i * DirectSum.decompose 𝒜 y j := by
+    rw [← hij, DirectSum.coe_decompose_mul_add_of_left_mem 𝒜 (SetLike.coe_mem _)]
+  simp only [_root_.GradedAlgebra.proj_apply]
+  conv_lhs => rw [← TauCeti.coe_decompose_zero_add_coe_decompose_one 𝒜 x]
+  rw [add_mul, DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
+    h (add_zero 0), h (by decide : (1 : ZMod 2) + 1 = 0)]
 
 variable {𝒜}
 

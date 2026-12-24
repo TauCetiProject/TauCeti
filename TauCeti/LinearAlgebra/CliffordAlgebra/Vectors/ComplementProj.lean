@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
+import TauCeti.LinearAlgebra.Projection.LeftInverse
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The vectors of a Clifford algebra as the kernel of a projection
@@ -38,6 +40,10 @@ namespace CliffordAlgebra
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
   (Q : QuadraticForm R M)
 
+/-- The chosen linear left inverse of `ι`, as an equality of linear maps. -/
+private theorem choose_comp_ι : (exists_leftInverse_ι_of_free Q).choose ∘ₗ ι Q = LinearMap.id :=
+  LinearMap.ext (exists_leftInverse_ι_of_free Q).choose_spec
+
 /-- A projection of `C(Q)` onto a complement of the vectors `ι(M)`, for a form on a free module:
 `x ↦ x - ι (f x)` for a chosen linear left inverse `f` of `ι`. The complement depends on this
 choice, but the kernel is `ι(M)` (`CliffordAlgebra.vectorComplementProj_eq_zero_iff`). -/
@@ -46,37 +52,27 @@ noncomputable def vectorComplementProj : CliffordAlgebra Q →ₗ[R] CliffordAlg
 
 variable {Q}
 
+/-- **The kernel of `vectorComplementProj Q`** consists of the vectors. -/
+theorem vectorComplementProj_eq_zero_iff {x : CliffordAlgebra Q} :
+    vectorComplementProj Q x = 0 ↔ x ∈ LinearMap.range (ι Q) := by
+  rw [LinearMap.range_eq_ker_of_leftInverse (LinearMap.congr_fun (choose_comp_ι Q)),
+    LinearMap.mem_ker, vectorComplementProj, LinearMap.sub_apply, LinearMap.sub_apply,
+    sub_eq_zero, sub_eq_zero, eq_comm]
+
 /-- The projection `vectorComplementProj Q` kills the vectors. -/
 @[simp]
-theorem vectorComplementProj_ι (m : M) : vectorComplementProj Q (ι Q m) = 0 := by
-  simp [vectorComplementProj, (exists_leftInverse_ι_of_free Q).choose_spec _]
+theorem vectorComplementProj_ι (m : M) : vectorComplementProj Q (ι Q m) = 0 :=
+  vectorComplementProj_eq_zero_iff.2 (LinearMap.mem_range_self _ m)
 
 /-- **The kernel of the scalar extension of `vectorComplementProj Q`** is the image of the scalar
 extension of `ι`. -/
 theorem baseChange_vectorComplementProj_eq_zero_iff {A : Type*} [CommRing A] [Algebra R A]
     {z : A ⊗[R] CliffordAlgebra Q} :
     (vectorComplementProj Q).baseChange A z = 0 ↔ z ∈ LinearMap.range ((ι Q).baseChange A) := by
-  constructor
-  · intro hz
-    refine ⟨((exists_leftInverse_ι_of_free Q).choose).baseChange A z, ?_⟩
-    rw [vectorComplementProj, LinearMap.baseChange_sub, LinearMap.sub_apply,
-      LinearMap.baseChange_id, LinearMap.id_apply, sub_eq_zero, LinearMap.baseChange_comp,
-      LinearMap.comp_apply] at hz
-    exact hz.symm
-  · rintro ⟨y, rfl⟩
-    have h : vectorComplementProj Q ∘ₗ ι Q = 0 := LinearMap.ext vectorComplementProj_ι
-    rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h, LinearMap.baseChange_zero,
-      LinearMap.zero_apply]
-
-/-- **The kernel of `vectorComplementProj Q`** consists of the vectors. -/
-theorem vectorComplementProj_eq_zero_iff {x : CliffordAlgebra Q} :
-    vectorComplementProj Q x = 0 ↔ x ∈ LinearMap.range (ι Q) := by
-  constructor
-  · intro hx
-    rw [vectorComplementProj, LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero] at hx
-    exact ⟨_, hx.symm⟩
-  · rintro ⟨m, rfl⟩
-    exact vectorComplementProj_ι m
+  rw [LinearMap.range_eq_ker_of_leftInverse (LinearMap.baseChange_leftInverse (choose_comp_ι Q)),
+    LinearMap.mem_ker, vectorComplementProj, LinearMap.baseChange_sub, LinearMap.baseChange_id,
+    LinearMap.baseChange_comp, LinearMap.sub_apply, LinearMap.sub_apply, sub_eq_zero, sub_eq_zero,
+    eq_comm]
 
 variable (Q) in
 /-- `vectorComplementProj Q` changes an element of `C(Q)` by a vector. -/
@@ -89,8 +85,7 @@ theorem sub_vectorComplementProj_mem_range_ι (x : CliffordAlgebra Q) :
 @[simp]
 theorem vectorComplementProj_vectorComplementProj (x : CliffordAlgebra Q) :
     vectorComplementProj Q (vectorComplementProj Q x) = vectorComplementProj Q x := by
-  have h := vectorComplementProj_eq_zero_iff.2 (sub_vectorComplementProj_mem_range_ι Q x)
-  rw [map_sub, sub_eq_zero] at h
-  exact h.symm
+  rw [← Module.End.mul_apply, vectorComplementProj,
+    (LinearMap.isIdempotentElem_id_sub_comp_of_comp_eq_id (choose_comp_ι Q)).eq]
 
 end CliffordAlgebra

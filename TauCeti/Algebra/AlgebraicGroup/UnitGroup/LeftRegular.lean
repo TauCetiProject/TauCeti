@@ -38,8 +38,9 @@ the groups `S(A)` (`TauCeti.UnitGroup.subgroupPointsMulEquiv`).
 ## Main declarations
 
 * `TauCeti.UnitGroup.genericElement`, `TauCeti.UnitGroup.genericInverse`: the elements `u` and `v`.
-* `TauCeti.UnitGroup.unitsIdeal`, `TauCeti.UnitGroup.unitsIdeal_le_ker_iff`: the equations of a
-  closed subfunctor of the unit group and the points at which they vanish.
+* `TauCeti.UnitGroup.unitsIdeal`, `TauCeti.UnitGroup.unitsIdeal_def`,
+  `TauCeti.UnitGroup.unitsIdeal_le_ker_iff`: the equations of a closed subfunctor of the unit group,
+  their generators, and the points at which they vanish.
 * `TauCeti.UnitGroup.CutsOut`: the equations `T` cut out the subgroup `S` of units.
 * `TauCeti.UnitGroup.unitsHopfIdeal`: the Hopf ideal of a closed subgroup of the unit group.
 * `TauCeti.UnitGroup.subgroupPointsMulEquiv`: the points of the closed subgroup scheme.
@@ -108,6 +109,18 @@ representation and by the coordinates of the elements of a set `T ⊆ H ⊗[R] C
 the submodule of `H ⊗[R] C` spanned by these elements. -/
 noncomputable def unitsIdeal (T : Set (HGL R N ⊗[R] C)) : Ideal (HGL R N) :=
   (Submodule.span (HGL R N) (Set.range (regularRelation b) ∪ T)).minorsIdeal 1
+
+/-- `TauCeti.UnitGroup.unitsIdeal b T` is the content of the submodule spanned by the elements
+`X(bⱼ) - u bⱼ`, for `X` the generic matrix and `u` the generic element, and by the elements of
+`T`. -/
+theorem unitsIdeal_def (T : Set (HGL R N ⊗[R] C)) :
+    unitsIdeal b T =
+      (Submodule.span (HGL R N)
+        (Set.range (fun j ↦
+          Matrix.toLin (Algebra.TensorProduct.basis _ b) (Algebra.TensorProduct.basis _ b)
+              (GeneralLinear.genericMatrix R N) (Algebra.TensorProduct.basis _ b j) -
+            genericElement b * Algebra.TensorProduct.basis _ b j) ∪ T)).minorsIdeal 1 := by
+  simp only [unitsIdeal, funext (regularRelation.eq_def b)]
 
 section Points
 
@@ -204,20 +217,6 @@ theorem unitsHopfIdeal_toIdeal (T : Set (HGL R N ⊗[R] C))
     (S : ∀ A : CommAlgCat.{u} R, Subgroup (A ⊗[R] C)ˣ) (hS : ∀ A, CutsOut b T (S A)) :
     (unitsHopfIdeal b T S hS).toIdeal = unitsIdeal b T := by
   rw [unitsHopfIdeal, HopfIdeal.ofIdealOfPointsSubgroup_toIdeal]
-
-variable {b} in
-/-- If the equations `T` and `T'` cut out subgroups `S(A) ≤ S'(A)` for every `A`, the ideal of `T'`
-is contained in that of `T`. -/
-theorem unitsIdeal_le_unitsIdeal {T T' : Set (HGL R N ⊗[R] C)}
-    {S S' : ∀ A : CommAlgCat.{u} R, Subgroup (A ⊗[R] C)ˣ} (hS : ∀ A, CutsOut b T (S A))
-    (hS' : ∀ A, CutsOut b T' (S' A)) (h : ∀ A, S A ≤ S' A) :
-    unitsIdeal b T' ≤ unitsIdeal b T := by
-  -- test the inclusion at the universal point killing `unitsIdeal b T`
-  let A := CommAlgCat.of R (HGL R N ⧸ unitsIdeal b T)
-  let p : HGL R N →ₐ[R] A := Ideal.Quotient.mkₐ R (unitsIdeal b T)
-  have hp : RingHom.ker (p : HGL R N →+* A) = unitsIdeal b T := Ideal.Quotient.mkₐ_ker R _
-  have hmem := ((hS A).unitsIdeal_le_ker_iff b p).mp hp.ge
-  exact (((hS' A).unitsIdeal_le_ker_iff b p).mpr (Subgroup.map_mono (h A) hmem)).trans hp.le
 
 section SubgroupPoints
 
