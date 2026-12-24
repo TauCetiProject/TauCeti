@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism
-import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.NonSimplyLaced
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Orthogonal
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.DiagramAutomorphism.Orbit
@@ -70,7 +69,7 @@ private theorem diagramRootPerm_reflectionPerm_eq_self {α β : Fin t.numRoots}
   simpa only [diagramAut_indexEquiv, hα, hβ] using
     (t.diagramAut ht hσ).toHom.indexEquiv_reflectionPerm α β
 
-/-- **A fixed node joined to a fixed node.** If the node `i` is joined by a simple bond of the
+/-- **A node joined to a fixed node.** If the node `i` is joined by a simple bond of the
 Dynkin diagram to a node `j` fixed by the diagram symmetry `σ`, then the simple root of `i` has
 Cartan pairing `-1` with a root fixed by the permutation of the roots induced by `σ`, namely the
 simple root of `j`. -/

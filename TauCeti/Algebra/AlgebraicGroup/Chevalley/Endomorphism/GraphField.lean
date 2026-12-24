@@ -132,7 +132,7 @@ group is parametrized by the unitary subgroup of the Heisenberg group
   subgroup of the fixed root `γ` do not form a twisted root group of their own: they are the
   centre and the derived subgroup of the twisted root group of the class `{α, ρ α, γ}`.
 
-The root group `x_γ(𝔽_q)` of a root `γ` fixed by `ρ` consists of commutators of fixed points
+The root group `x_γ(𝔽_q)` of a root `γ` fixed by `ρ` lies in a commutator subgroup of fixed points
 whenever `γ` is the sum of two roots fixed by `ρ`, over every ring and for every `φ`. Unlike the
 commutators of a twisted root group with the fixed points of the torus, this needs no element
 `s` of the field with `s² ≠ 1`, so it covers the fields with two and three elements:
@@ -804,7 +804,7 @@ variable (hs : t.IsSimplyLaced)
   (horth : ∀ i j, σ.SameCycle i j → i ≠ j → t.cartanMatrix i j = 0)
 include hs horth
 
-/-- **The root group of a sum of two fixed roots consists of commutators.** Let
+/-- **The root group of a sum of two fixed roots lies in a commutator subgroup.** Let
 `F = γ_σ ∘ G(φ)` in a simply laced type, where the nodes of each cycle of the diagram symmetry
 `σ` are pairwise non-adjacent, and let `γ = α + β` be a root with `α` and `β` fixed by the
 permutation of the roots induced by `σ`. Then the `F`-fixed points of the root subgroup of `γ`
