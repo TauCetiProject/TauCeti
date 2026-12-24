@@ -493,32 +493,6 @@ theorem b2ChevalleySpecialIsogeny_rootSubgroupPoints (γ : Fin (B 2).numRoots) (
         ((B 2).scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ :=
   elementarySubgroupToGroup_rootSubgroupPoints _ _ γ u
 
-/-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
-the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
-theorem b2ChevalleySpecialIsogeny_apply_apply
-    (g : ((B 2).scChevalleyDatum ht).elementarySubgroup K) :
-    (b2ChevalleySpecialIsogeny ht K (b2ChevalleySpecialIsogeny ht K g) :
-        ((B 2).scChevalleyDatum ht).points K) =
-      ((B 2).scChevalleyDatum ht).frobenius 2 1 K g := by
-  have h : ((((B 2).scChevalleyDatum ht).elementarySubgroup K).subtype.comp
-        ((b2ChevalleySpecialIsogeny ht K).comp (b2ChevalleySpecialIsogeny ht K))) =
-      (((B 2).scChevalleyDatum ht).frobenius 2 1 K).comp
-        (((B 2).scChevalleyDatum ht).elementarySubgroup K).subtype := by
-    refine ((B 2).scChevalleyDatum ht).elementarySubgroup_hom_ext K
-      (fun i u => ?_) (fun i u => ?_) <;>
-    · rw [← ofAdd_toAdd u]
-      simp only [MonoidHom.comp_apply, b2ChevalleySpecialIsogeny_rootSubgroupPoints,
-        Subgroup.coe_subtype, ChevalleyDatum.frobenius_rootSubgroupPoints,
-        b2SpecialRootPerm_apply_apply, ← pow_mul,
-        b2SpecialRootExponent_mul_b2SpecialRootExponent, pow_one]
-  exact DFunLike.congr_fun h g
-
-/-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
-Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
-theorem b2ChevalleySpecialIsogeny_bijective [PerfectRing K 2] :
-    Function.Bijective (b2ChevalleySpecialIsogeny ht K) :=
-  ChevalleyDatum.bijective_of_apply_apply_eq_frobenius (b2ChevalleySpecialIsogeny_apply_apply ht K)
-
 /-- **The exceptional isogeny on the positive simple root subgroups**:
 `τ (x_{α_i}(u)) = x_{α_{σ i}}(u ^ e_i)`, where `σ` is the special node permutation of `B₂` and
 `e_i` is `1` at the long and `2` at the short simple root. -/
@@ -551,6 +525,28 @@ theorem b2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex {σ : Equiv.Perm (F
   simp only [b2ChevalleySpecialIsogeny_rootSubgroupPoints, b2SpecialRootPerm_reflectionPerm_self,
     b2SpecialRootExponent_reflectionPerm_self, b2SpecialRootPerm_simpleIndex ht hσ,
     b2SpecialRootExponent_simpleIndex]
+
+/-- **The square of the exceptional isogeny is the Frobenius**: `τ (τ g)` is the image of `g` under
+the Frobenius `x ↦ x ^ 2` of the matrix entries. -/
+theorem b2ChevalleySpecialIsogeny_apply_apply
+    (g : ((B 2).scChevalleyDatum ht).elementarySubgroup K) :
+    (b2ChevalleySpecialIsogeny ht K (b2ChevalleySpecialIsogeny ht K g) :
+        ((B 2).scChevalleyDatum ht).points K) =
+      ((B 2).scChevalleyDatum ht).frobenius 2 1 K g := by
+  refine ChevalleyDatum.apply_apply_eq_frobenius_of_rootSubgroupPoints
+    (σ := DFunLike.coe (F := Equiv.Perm (Fin (B 2).rank)) lengthPermRankTwo)
+    (e := fun i => if (B 2).IsLongSimpleRoot i then 1 else 2) lengthPermRankTwo_lengthPermRankTwo
+    (fun i => ?_) (b2ChevalleySpecialIsogeny_simpleIndex ht K isSpecialNodePerm_B2)
+    (b2ChevalleySpecialIsogeny_reflectionPerm_simpleIndex ht K isSpecialNodePerm_B2) g
+  -- One of the two nodes is long and the other one is short.
+  have h := isSpecialNodePerm_B2.isLongSimpleRoot_apply i
+  by_cases hi : (B 2).IsLongSimpleRoot i <;> simp only [h, hi] <;> decide
+
+/-- **The exceptional isogeny is bijective over a perfect field**, since its square is the
+Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 2` is bijective on `K`. -/
+theorem b2ChevalleySpecialIsogeny_bijective [PerfectRing K 2] :
+    Function.Bijective (b2ChevalleySpecialIsogeny ht K) :=
+  ChevalleyDatum.bijective_of_apply_apply_eq_frobenius (b2ChevalleySpecialIsogeny_apply_apply ht K)
 
 /-- **The character map of the exceptional isogeny of type `B₂`.** On the torus of `G_sc(B₂)` in
 its elementary subgroup, `τ` pulls characters back by the weight map of the special isogeny

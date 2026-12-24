@@ -250,6 +250,9 @@ end DynkinType
 @[simp] theorem orderOf_trialityPermD4 : orderOf trialityPermD4 = 3 :=
   orderOf_eq_prime trialityPermD4_pow_three (by decide)
 
+/-- The rank-two length permutation is the exchange of the two nodes. -/
+theorem lengthPermRankTwo_eq_swap : lengthPermRankTwo = Equiv.swap 0 1 := (rfl)
+
 /-- The rank-two length permutation sends node `0` to node `1`. -/
 @[simp] lemma lengthPermRankTwo_apply_zero : lengthPermRankTwo 0 = 1 := by decide
 /-- The rank-two length permutation sends node `1` to node `0`. -/

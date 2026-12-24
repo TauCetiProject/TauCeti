@@ -131,11 +131,8 @@ theorem finCongr_lengthPerm (d : ReeG2LieIndex) (i : Fin d.val.rank) :
     finCongr d.rank_eq_two (d.toSuzukiReeIndex.lengthPerm i) =
       Equiv.swap 0 1 (finCongr d.rank_eq_two i) := by
   obtain ⟨m, hvalid, rfl⟩ := d.exists_eq_of
-  have hswap : lengthPermRankTwo = Equiv.swap 0 1 := by
-    ext j
-    rw [lengthPermRankTwo_apply]
-    fin_cases j <;> decide
-  simp [toSuzukiReeIndex, SuzukiReeIndex.lengthPerm_reeG2, Equiv.permCongr_def, hswap]
+  simp [toSuzukiReeIndex, SuzukiReeIndex.lengthPerm_reeG2, Equiv.permCongr_def,
+    lengthPermRankTwo_eq_swap]
 
 end ReeG2LieIndex
 

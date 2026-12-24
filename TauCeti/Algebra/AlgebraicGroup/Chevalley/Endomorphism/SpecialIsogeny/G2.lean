@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.CharacterMap
+public import TauCeti.LinearAlgebra.RootSystem.Isogeny.Special
 public import TauCeti.LinearAlgebra.RootSystem.RootLength
 public import TauCeti.LinearAlgebra.RootSystem.SpecialNodePermutations
 import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Endomorphism.Restrict
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Perfect
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Comparison
 import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.SpecialIsogeny
@@ -65,6 +68,8 @@ sends each signed simple root subgroup into the image, hence preserves the image
 * `TauCeti.DynkinType.g2ChevalleySpecialIsogeny_apply_apply`: `τ ∘ τ` is the Frobenius.
 * `TauCeti.DynkinType.g2ChevalleySpecialIsogeny_bijective`: `τ` is bijective over a perfect
   field.
+* `TauCeti.DynkinType.isCharacterMap_g2ChevalleySpecialIsogeny`: `τ` acts on the torus through the
+  weight map of `TauCeti.DynkinType.g2SpecialIsogeny`.
 
 ## Implementation notes
 
@@ -187,10 +192,6 @@ private theorem g2ShortRootPoints_reflectionPerm_simpleIndex (i : Fin 2) (u : Mu
       G2ShortRoot.PrimeField.rootSubgroupPoints (.inr i) K u :=
   Subtype.ext (g2ShortRootMatrix_reflectionPerm_simpleIndex i u)
 
-/-- The permutation of the nodes used for the carrier is `TauCeti.lengthPermRankTwo`. -/
-private theorem swap_eq_lengthPermRankTwo (i : Fin 2) : Equiv.swap 0 1 i = lengthPermRankTwo i := by
-  fin_cases i <;> simp [lengthPermRankTwo_apply]
-
 /-- The carrier's exceptional endomorphism on the positive simple root subgroups. -/
 private theorem specialIsogeny_rootSubgroupPoints_inl (i : Fin 2) (u : Multiplicative K) :
     G2ShortRoot.PrimeField.specialIsogeny K
@@ -198,7 +199,7 @@ private theorem specialIsogeny_rootSubgroupPoints_inl (i : Fin 2) (u : Multiplic
       G2ShortRoot.PrimeField.rootSubgroupPoints (.inl (lengthPermRankTwo i)) K
         (ofAdd (u.toAdd ^ G2ShortRoot.PrimeField.specialIsogenyExponent (.inl i))) := by
   rw [← ofAdd_toAdd u, G2ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, toAdd_ofAdd,
-    G2ShortRoot.PrimeField.specialIsogenyRootIndex_inl, swap_eq_lengthPermRankTwo]
+    G2ShortRoot.PrimeField.specialIsogenyRootIndex_inl, ← lengthPermRankTwo_eq_swap]
 
 /-- The carrier's exceptional endomorphism on the negative simple root subgroups. -/
 private theorem specialIsogeny_rootSubgroupPoints_inr (i : Fin 2) (u : Multiplicative K) :
@@ -209,7 +210,7 @@ private theorem specialIsogeny_rootSubgroupPoints_inr (i : Fin 2) (u : Multiplic
   rw [← ofAdd_toAdd u, G2ShortRoot.PrimeField.specialIsogeny_rootSubgroupPoints, toAdd_ofAdd,
     G2ShortRoot.PrimeField.specialIsogenyRootIndex_inr,
     G2ShortRoot.PrimeField.specialIsogenyExponent_inr,
-    ← G2ShortRoot.PrimeField.specialIsogenyExponent_inl, swap_eq_lengthPermRankTwo]
+    ← G2ShortRoot.PrimeField.specialIsogenyExponent_inl, ← lengthPermRankTwo_eq_swap]
 
 /-- The carrier's exceptional endomorphism preserves the image of `E(K)`: it carries each signed
 simple root subgroup to a signed simple root subgroup. -/
@@ -217,18 +218,14 @@ private theorem specialIsogeny_g2ShortRootPoints_mem_range
     (g : (G2.scChevalleyDatum ht).elementarySubgroup K) :
     G2ShortRoot.PrimeField.specialIsogeny K (g2ShortRootPoints ht K g) ∈
       (g2ShortRootPoints ht K).range := by
-  have h : ((g2ShortRootPoints ht K).range.comap
-      ((G2ShortRoot.PrimeField.specialIsogeny K).comp (g2ShortRootPoints ht K))) = ⊤ := by
-    refine (G2.scChevalleyDatum ht).eq_top_of_rootSubgroupPoints_mem K
-      (fun (i : Fin 2) u => ?_) (fun (i : Fin 2) u => ?_)
-    · rw [Subgroup.mem_comap, MonoidHom.comp_apply, g2ShortRootPoints_simpleIndex,
-        specialIsogeny_rootSubgroupPoints_inl, ← g2ShortRootPoints_simpleIndex (ht := ht)]
-      exact ⟨_, rfl⟩
-    · rw [Subgroup.mem_comap, MonoidHom.comp_apply, g2ShortRootPoints_reflectionPerm_simpleIndex,
-        specialIsogeny_rootSubgroupPoints_inr,
-        ← g2ShortRootPoints_reflectionPerm_simpleIndex (ht := ht)]
-      exact ⟨_, rfl⟩
-  exact Subgroup.mem_comap.mp (h.ge (Subgroup.mem_top g))
+  refine ChevalleyDatum.map_mem_range_of_rootSubgroupPoints_mem (D := G2.scChevalleyDatum ht)
+    (fun (i : Fin 2) u => ?_) (fun (i : Fin 2) u => ?_) g
+  · rw [g2ShortRootPoints_simpleIndex, specialIsogeny_rootSubgroupPoints_inl,
+      ← g2ShortRootPoints_simpleIndex (ht := ht)]
+    exact ⟨_, rfl⟩
+  · rw [g2ShortRootPoints_reflectionPerm_simpleIndex, specialIsogeny_rootSubgroupPoints_inr,
+      ← g2ShortRootPoints_reflectionPerm_simpleIndex (ht := ht)]
+    exact ⟨_, rfl⟩
 
 variable (ht K) in
 /-- The restriction of the carrier's exceptional endomorphism to `E(K)`, for a field with a
@@ -236,17 +233,8 @@ chosen `𝔽₃`-algebra structure. -/
 private def g2SpecialIsogenyAux :
     (G2.scChevalleyDatum ht).elementarySubgroup K →*
       (G2.scChevalleyDatum ht).elementarySubgroup K :=
-  (MonoidHom.ofInjective g2ShortRootPoints_injective).symm.toMonoidHom.comp
-    (((G2ShortRoot.PrimeField.specialIsogeny K).comp (g2ShortRootPoints ht K)).codRestrict _
-      specialIsogeny_g2ShortRootPoints_mem_range)
-
-/-- The embedding into the carrier over `𝔽₃` intertwines the restricted endomorphism with the
-carrier's exceptional endomorphism. -/
-private theorem g2ShortRootPoints_g2SpecialIsogenyAux
-    (g : (G2.scChevalleyDatum ht).elementarySubgroup K) :
-    g2ShortRootPoints ht K (g2SpecialIsogenyAux ht K g) =
-      G2ShortRoot.PrimeField.specialIsogeny K (g2ShortRootPoints ht K g) :=
-  MonoidHom.apply_ofInjective_symm g2ShortRootPoints_injective _
+  ChevalleyDatum.elementaryRestrict g2ShortRootPoints_injective
+    specialIsogeny_g2ShortRootPoints_mem_range
 
 /-- The restricted endomorphism on a positive simple root element. -/
 private theorem g2SpecialIsogenyAux_simpleIndex (i : Fin 2) (u : K) :
@@ -256,8 +244,8 @@ private theorem g2SpecialIsogenyAux_simpleIndex (i : Fin 2) (u : K) :
       ⟨(G2.scChevalleyDatum ht).rootSubgroupPoints (G2.simpleIndex ht (lengthPermRankTwo i))
             K (ofAdd (u ^ G2ShortRoot.PrimeField.specialIsogenyExponent (.inl i))),
           (G2.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
-  apply g2ShortRootPoints_injective
-  rw [g2ShortRootPoints_g2SpecialIsogenyAux, g2ShortRootPoints_simpleIndex,
+  refine (ChevalleyDatum.elementaryRestrict_eq_iff _ _).2 ?_
+  rw [g2ShortRootPoints_simpleIndex,
     g2ShortRootPoints_simpleIndex, specialIsogeny_rootSubgroupPoints_inl, toAdd_ofAdd]
 
 /-- The restricted endomorphism on a negative simple root element. -/
@@ -272,45 +260,10 @@ private theorem g2SpecialIsogenyAux_reflectionPerm_simpleIndex (i : Fin 2) (u : 
               (G2.simpleIndex ht (lengthPermRankTwo i)) (G2.simpleIndex ht (lengthPermRankTwo i)))
             K (ofAdd (u ^ G2ShortRoot.PrimeField.specialIsogenyExponent (.inl i))),
           (G2.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
-  apply g2ShortRootPoints_injective
-  rw [g2ShortRootPoints_g2SpecialIsogenyAux, g2ShortRootPoints_reflectionPerm_simpleIndex,
+  refine (ChevalleyDatum.elementaryRestrict_eq_iff _ _).2 ?_
+  rw [g2ShortRootPoints_reflectionPerm_simpleIndex,
     g2ShortRootPoints_reflectionPerm_simpleIndex, specialIsogeny_rootSubgroupPoints_inr,
     toAdd_ofAdd]
-
-/-- The exponents met at a node and at the other node multiply to `3`. -/
-private theorem specialIsogenyExponent_mul_specialIsogenyExponent (i : Fin 2) :
-    G2ShortRoot.PrimeField.specialIsogenyExponent (.inl i) *
-      G2ShortRoot.PrimeField.specialIsogenyExponent (.inl (lengthPermRankTwo i)) = 3 := by
-  fin_cases i <;> simp [lengthPermRankTwo_apply]
-
-/-- The square of the restricted endomorphism is the Frobenius. -/
-private theorem g2SpecialIsogenyAux_apply_apply [CharP K 3]
-    (g : (G2.scChevalleyDatum ht).elementarySubgroup K) :
-    (g2SpecialIsogenyAux ht K (g2SpecialIsogenyAux ht K g) : (G2.scChevalleyDatum ht).points K) =
-      (G2.scChevalleyDatum ht).frobenius 3 1 K g := by
-  have h : (((G2.scChevalleyDatum ht).elementarySubgroup K).subtype.comp
-        ((g2SpecialIsogenyAux ht K).comp (g2SpecialIsogenyAux ht K))) =
-      ((G2.scChevalleyDatum ht).frobenius 3 1 K).comp
-        ((G2.scChevalleyDatum ht).elementarySubgroup K).subtype := by
-    refine (G2.scChevalleyDatum ht).elementarySubgroup_hom_ext K
-      (fun (i : Fin 2) u => ?_) (fun (i : Fin 2) u => ?_)
-    · rw [← ofAdd_toAdd u, MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-        g2SpecialIsogenyAux_simpleIndex, g2SpecialIsogenyAux_simpleIndex, Subgroup.coe_subtype,
-        ChevalleyDatum.frobenius_rootSubgroupPoints, lengthPermRankTwo_lengthPermRankTwo,
-        ← pow_mul, specialIsogenyExponent_mul_specialIsogenyExponent, pow_one]
-    · rw [← ofAdd_toAdd u, MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-        g2SpecialIsogenyAux_reflectionPerm_simpleIndex,
-        g2SpecialIsogenyAux_reflectionPerm_simpleIndex, Subgroup.coe_subtype,
-        ChevalleyDatum.frobenius_rootSubgroupPoints, lengthPermRankTwo_lengthPermRankTwo,
-        ← pow_mul, specialIsogenyExponent_mul_specialIsogenyExponent, pow_one]
-  exact DFunLike.congr_fun h g
-
-/-- The exponent of the carrier's endomorphism in terms of the root length. The node is written
-with type `Fin G2.rank`, for which the length of a simple root is defined. -/
-private theorem specialIsogenyExponent_inl_eq_ite (i : Fin G2.rank) :
-    G2ShortRoot.PrimeField.specialIsogenyExponent (.inl i) =
-      if G2.IsLongSimpleRoot i then 1 else 3 :=
-  (G2ShortRoot.PrimeField.specialIsogenyExponent_inl i).trans (by revert i; decide)
 
 end Embedding
 
@@ -348,7 +301,7 @@ theorem g2ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex
             K (ofAdd (u ^ if G2.IsLongSimpleRoot i then 1 else 3)),
           (G2.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
   let := ZMod.algebra K 3
-  rw [g2ChevalleySpecialIsogeny, ← specialIsogenyExponent_inl_eq_ite]
+  rw [g2ChevalleySpecialIsogeny, ← G2ShortRoot.PrimeField.specialIsogenyExponent_inl_eq_ite]
   -- The node type `Fin G2.rank` is `Fin 2` by definition.
   exact g2SpecialIsogenyAux_simpleIndex i u
 
@@ -374,7 +327,7 @@ theorem g2ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex
             K (ofAdd (u ^ if G2.IsLongSimpleRoot i then 1 else 3)),
           (G2.scChevalleyDatum ht).rootSubgroupPoints_mem_elementarySubgroup K _ _⟩ := by
   let := ZMod.algebra K 3
-  rw [g2ChevalleySpecialIsogeny, ← specialIsogenyExponent_inl_eq_ite]
+  rw [g2ChevalleySpecialIsogeny, ← G2ShortRoot.PrimeField.specialIsogenyExponent_inl_eq_ite]
   -- The node type `Fin G2.rank` is `Fin 2` by definition.
   exact g2SpecialIsogenyAux_reflectionPerm_simpleIndex i u
 
@@ -418,9 +371,14 @@ theorem g2ChevalleySpecialIsogeny_apply_apply
     (g2ChevalleySpecialIsogeny ht K (g2ChevalleySpecialIsogeny ht K g) :
         (G2.scChevalleyDatum ht).points K) =
       (G2.scChevalleyDatum ht).frobenius 3 1 K g := by
-  let := ZMod.algebra K 3
-  rw [g2ChevalleySpecialIsogeny]
-  exact g2SpecialIsogenyAux_apply_apply g
+  refine ChevalleyDatum.apply_apply_eq_frobenius_of_rootSubgroupPoints
+    (σ := DFunLike.coe (F := Equiv.Perm (Fin G2.rank)) lengthPermRankTwo)
+    (e := fun i => if G2.IsLongSimpleRoot i then 1 else 3) lengthPermRankTwo_lengthPermRankTwo
+    (fun i => ?_) (g2ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex ht K)
+    (g2ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex ht K) g
+  -- One of the two nodes is long and the other one is short.
+  have h := isSpecialNodePerm_G2.isLongSimpleRoot_apply i
+  by_cases hi : G2.IsLongSimpleRoot i <;> simp only [h, hi] <;> decide
 
 /-- **The exceptional isogeny of `G_sc(G₂)` is bijective over a perfect field** of characteristic
 three. -/
@@ -428,6 +386,27 @@ theorem g2ChevalleySpecialIsogeny_bijective [PerfectRing K 3] :
     Function.Bijective (g2ChevalleySpecialIsogeny ht K) :=
   -- Its square is the Frobenius, which is bijective on `E(K)` when `x ↦ x ^ 3` is on `K`.
   ChevalleyDatum.bijective_of_apply_apply_eq_frobenius (g2ChevalleySpecialIsogeny_apply_apply ht K)
+
+/-- **The character map of the exceptional isogeny of type `G₂`.** On the torus of `G_sc(G₂)` in
+its elementary subgroup, `τ` pulls characters back by the weight map of the special isogeny
+`TauCeti.DynkinType.g2SpecialIsogeny` of the root datum. -/
+theorem isCharacterMap_g2ChevalleySpecialIsogeny :
+    IsCharacterMap (G2.scElementaryTorusPoints ht K) (g2ChevalleySpecialIsogeny ht K)
+      g2SpecialIsogeny.weightMap :=
+  -- The node permutation is applied as a permutation of `Fin G2.rank`, as in the pinned equations.
+  isCharacterMap_scElementaryTorusPoints_of_rootSubgroupPoints (g2ChevalleySpecialIsogeny ht K)
+    (DFunLike.coe (F := Equiv.Perm (Fin G2.rank)) lengthPermRankTwo) 1
+    (fun i => if G2.IsLongSimpleRoot i then 1 else 3)
+    (fun i => by split_ifs <;> norm_num)
+    (fun i u => (congrArg Subtype.val
+      (g2ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex ht K i u)).trans
+        (by rw [Pi.one_apply, Units.val_one, one_mul]; rfl))
+    (fun i u => (congrArg Subtype.val
+      (g2ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex ht K i u)).trans
+        (by rw [Pi.one_apply, inv_one, Units.val_one, one_mul]; rfl))
+    _ (fun χ i => (g2SpecialIsogeny_weightMap_apply χ i).trans
+      (congrArg (· * χ (lengthPermRankTwo i))
+        (by fin_cases i <;> simp [lengthPermRankTwo_apply, rootLength_G2])))
 
 end Isogeny
 
