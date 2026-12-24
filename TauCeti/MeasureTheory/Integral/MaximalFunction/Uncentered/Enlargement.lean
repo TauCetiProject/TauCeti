@@ -65,10 +65,7 @@ theorem mem_maximalEnlargement {x : X} :
 theorem maximalEnlargement_mono (h : s ⊆ t) :
     maximalEnlargement μ s ⊆ maximalEnlargement μ t := fun x hx =>
   mem_maximalEnlargement.2 <| (mem_maximalEnlargement.1 hx).trans_le <|
-    uncenteredMaximalFunction_mono_ae <| .of_forall fun y => by
-      by_cases hy : y ∈ s
-      · simp [indicator_of_mem hy, indicator_of_mem (h hy)]
-      · simp [indicator_of_notMem hy]
+    uncenteredMaximalFunction_mono_ae <| .of_forall fun y => eNorm_indicator_le_of_subset h _ y
 
 /-- The maximal enlargement of every set is open. -/
 theorem isOpen_maximalEnlargement (μ : Measure X) (s : Set X) :
@@ -83,7 +80,7 @@ theorem IsDoubling.measure_maximalEnlargement_le [OpensMeasurableSpace X] {D : �
     μ (maximalEnlargement μ s) ≤ 2 * D ^ 2 * μ s := by
   have hs : ∫⁻ x, ‖s.indicator (1 : X → ℝ) x‖ₑ ∂μ ≤ μ s := by
     simp_rw [eNorm_indicator_eq_indicator_eNorm, Pi.one_apply, eNorm_one]
-    exact (lintegral_indicator_const_le s 1).trans_eq (one_mul _)
+    exact lintegral_indicator_one_le s
   calc μ (maximalEnlargement μ s) = 2 * (1 / 2 * μ (maximalEnlargement μ s)) := by
         rw [one_div, ← mul_assoc, ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
     _ ≤ 2 * (D ^ 2 * ∫⁻ x, ‖s.indicator (1 : X → ℝ) x‖ₑ ∂μ) :=
@@ -101,13 +98,11 @@ theorem measure_ball_le_two_mul_measure_sdiff_of_not_subset_maximalEnlargement
   -- `v` is a measurable part of `s`, and `B \ v` has the same measure as `B \ s`.
   let v := ball y r \ toMeasurable μ (ball y r \ s)
   have hv : MeasurableSet v := measurableSet_ball.diff (measurableSet_toMeasurable _ _)
-  have hvs : v ⊆ s := fun z hz =>
-    by_contra fun hzs => hz.2 (subset_toMeasurable _ _ ⟨hz.1, hzs⟩)
+  have hvs : v ⊆ s := sdiff_subset_comm.1 (subset_toMeasurable _ _)
   have hM : uncenteredMaximalFunction μ (v.indicator (1 : X → ℝ)) x ≤ 1 / 2 :=
     not_lt.1 fun hlt => hxs (maximalEnlargement_mono hvs (mem_maximalEnlargement.2 hlt))
   have hle : μ (ball y r \ v) ≤ μ (ball y r \ s) :=
-    (measure_mono fun z (hz : z ∈ ball y r \ v) =>
-      by_contra fun hzt => ((mem_sdiff z).mp hz).2 ⟨((mem_sdiff z).mp hz).1, hzt⟩).trans_eq
+    (measure_mono ((Set.sdiff_sdiff_right_self _ _).trans_subset inter_subset_right)).trans_eq
       (measure_toMeasurable _)
   exact (hv.nullMeasurableSet
     |>.measure_ball_le_two_mul_measure_sdiff_of_uncenteredMaximalFunction_indicator_le_half
