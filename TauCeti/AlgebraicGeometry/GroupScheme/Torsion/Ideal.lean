@@ -428,7 +428,7 @@ variable {R : Type*} [Ring R] (σ : R →+* End G) (𝔟 : Ideal R) [𝔟.IsTwoS
 
 /-- **The action of `R ⧸ 𝔟` on the kernel of a two-sided ideal** `𝔟`: by
 `torsionBySetRingHom_eq_zero_of_mem`, the action of `R` on `G[𝔟]` factors through the quotient
-ring `R ⧸ 𝔟`, so that the point groups of `G[𝔟]` are `R ⧸ 𝔟`-modules. -/
+ring `R ⧸ 𝔟`, giving a ring homomorphism `R ⧸ 𝔟 →+* End G[𝔟]`. -/
 noncomputable def torsionBySetQuotientRingHom : R ⧸ 𝔟 →+* End (torsionBySetCommGrp σ 𝔟) :=
   Ideal.Quotient.lift 𝔟 (torsionBySetRingHom σ 𝔟) fun _ ha ↦
     torsionBySetRingHom_eq_zero_of_mem σ 𝔟 ha
@@ -447,15 +447,6 @@ section BaseChange
 
 variable {T : Scheme.{u}} (b : T ⟶ S)
 
-omit [IsSeparated G.X.hom] in
-/-- Base change along `b` carries the endomorphism by which `a` acts on `G` to the endomorphism by
-which `a` acts on the base change of `G`, for the base-changed action
-`((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ`. -/
-private theorem baseChange_action_asHom_hom_hom_hom (a : O) :
-    ((((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ) a).asHom.hom.hom.hom =
-      (Over.pullback b).map (ρ a).asHom.hom.hom.hom := by
-  rw [RingHom.comp_apply, Functor.mapEndRingHom_apply_asHom, Functor.mapCommGrp_map_hom_hom_hom]
-
 /-- The endomorphisms by which the elements of `s` act on the base change of `G` for the
 base-changed action, as homomorphisms between base changes of the group scheme underlying `G`:
 the family whose common kernel is the kernel of `s` for the base-changed action. -/
@@ -472,7 +463,7 @@ private theorem baseChangeTorsionFamily_hom_hom (s : Set O) (a : s) :
     (baseChangeTorsionFamily ρ b s a).hom.hom =
       (Over.pullback b).map ((CommGrp.forget₂Grp (Over S)).map (ρ a).asHom).hom.hom := by
   rw [baseChangeTorsionFamily, CommGrp.forget₂Grp_map_hom, CommGrp.forget₂Grp_map_hom,
-    baseChange_action_asHom_hom_hom_hom]
+    RingHom.comp_apply, Functor.mapEndRingHom_mapCommGrp_apply_asHom_hom_hom_hom]
   -- both sides are now the same morphism, but the equation still lives in the hom type between
   -- the carriers `((Over.pullback b).mapGrp.obj _).X`, which are `(Over.pullback b).obj G.X` only
   -- by unfolding `Functor.mapGrp` and `CommGrp.forget₂Grp`; `rw` closes goals only up to
@@ -536,7 +527,8 @@ theorem torsionBySetBaseChangeIso_hom_hom_hom_comp_torsionBySetSMul (𝔞 : Idea
   refine (cancel_mono (torsionBySetι (((Over.pullback b).mapCommGrp.mapEndRingHom G).comp ρ)
     𝔞)).1 ?_
   -- after cancelling, the left side is the base change of `torsionBySetι ρ 𝔞 ≫ ρ c`
-  rw [Category.assoc, torsionBySetSMul_ι, reassoc_of% hι, baseChange_action_asHom_hom_hom_hom]
+  rw [Category.assoc, torsionBySetSMul_ι, reassoc_of% hι, RingHom.comp_apply,
+    Functor.mapEndRingHom_mapCommGrp_apply_asHom_hom_hom_hom]
   -- and the right side is that of `torsionBySetSMul ρ 𝔞 c hc ≫ torsionBySetι ρ 𝔞`, equal to it by
   -- `hs`. The carrier `((Over.pullback b).mapGrp.obj _).X` of the source of the comparison is
   -- `(Over.pullback b).obj _.X` only after unfolding `Functor.mapGrp`, which `rw` and `simp` do
