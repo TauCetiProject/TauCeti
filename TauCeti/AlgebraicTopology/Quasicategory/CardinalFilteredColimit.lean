@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Presentable.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.CardinalFiltered
 import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.SetTheory.Cardinal.AlephOne
 
 /-!
 # Cardinal filtered colimits in quasicategories
@@ -256,7 +257,7 @@ theorem preservesCardinalFilteredColimits_nerve_of_hasCardinalLT (hP : HasCardin
 theorem preservesCardinalFilteredColimits_aleph_one_nerve [Countable P] (f : nerve P ⟶ nerve Q) :
     PreservesCardinalFilteredColimits f ℵ₁ :=
   preservesCardinalFilteredColimits_nerve_of_hasCardinalLT
-    (by simp [HasCardinalLT, Cardinal.lt_aleph_one_iff]) f
+    ((TauCeti.hasCardinalLT_aleph_one_iff P).2 inferInstance) f
 
 /-- A map from the nerve of a countable preorder need not preserve `ℵ₀`-filtered colimits, although
 it preserves `ℵ₁`-filtered ones (`SSet.preservesCardinalFilteredColimits_aleph_one_nerve`). The
