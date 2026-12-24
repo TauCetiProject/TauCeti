@@ -236,7 +236,7 @@ include hO hW
 
 /-- The maps `W(𝔽_q) → W(k) → k` and `W(𝔽_q) → 𝒪[E] → k` agree if `W(𝔽_q) → W(k)` and
 `W(𝔽_q) → 𝒪[E]` lift the inclusion `𝔽_q → k` and the identity of `𝔽_q`. -/
-theorem coeff_zero_algebraMap_witt (x : WittVector p 𝓀[E]) :
+theorem coeff_zero_algebraMap_wittVector (x : WittVector p 𝓀[E]) :
     (algebraMap _ (WittVector p 𝓀[Breve E]) x).coeff 0 =
       algebraMap 𝒪[E] 𝓀[Breve E] (algebraMap _ 𝒪[E] x) := by
   rw [hW, ← hO, ValuativeExtension.residueField_algebraMap_residue,
@@ -250,7 +250,7 @@ identity of `𝔽_q` and the inclusion `𝔽_q → k`. Then `𝒪[E] ⊗ W(k)`, 
 of `k` along any uniformizer of `E`. Hence it is the ring of integers of `Breve E`, by
 `TauCeti.IsStrictLift.breveIntegerEquiv`. -/
 theorem isStrictLift_tensorReduction (hπ : 𝓂[E] = Ideal.span {π}) :
-    IsStrictLift π (WittVector.tensorReduction (coeff_zero_algebraMap_witt hO hW)) := by
+    IsStrictLift π (WittVector.tensorReduction (coeff_zero_algebraMap_wittVector hO hW)) := by
   have := (algebraMap (WittVector p 𝓀[E]) 𝒪[E]).charP_of_wittVector
   have := WittVector.moduleFinite_of_residue_algebraMap hO
   have := WittVector.moduleFree_of_residue_algebraMap hO
