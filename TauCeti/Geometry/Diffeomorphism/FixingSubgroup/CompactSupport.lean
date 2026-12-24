@@ -65,9 +65,8 @@ supported symplectic isotopies.
   outside `K`.
 * `Diffeomorph.tendsto_fixingSubgroup_toContMDiffMap`: the forgetful map from the diffeomorphisms
   fixing `s` to `C^n` maps is continuous and lands in the maps fixing `s` pointwise.
-* `Diffeomorph.eventually_nhds_fixingSubgroup_of_eventually`: an eventual property on `C^n` maps
-  fixing `s` pointwise near a member `k₀` transfers to `fixingSubgroup s` near `k₀`; the identity
-  case is `Diffeomorph.eventually_nhds_one_fixingSubgroup_of_eventually`.
+* `Diffeomorph.eventually_nhds_one_fixingSubgroup_of_eventually`: an eventual property on `C^n`
+  maps fixing `s` pointwise near the identity transfers to `fixingSubgroup s` near the identity.
 
 ## References
 
@@ -152,16 +151,6 @@ theorem tendsto_fixingSubgroup_toContMDiffMap {s : Set M}
     simpa only [Diffeomorph.coe_toContMDiffMap] using
       (mem_fixingSubgroup_iff.mp k'.property) x hx
 
-/-- An eventual property on the `C^n` maps fixing `s` pointwise near a member `k₀` transfers to the
-diffeomorphisms fixing `s` pointwise near `k₀`. -/
-theorem eventually_nhds_fixingSubgroup_of_eventually {s : Set M}
-    (k₀ : fixingSubgroup (I := I) (n := n) s) {P : C^n⟮I, M; I, M⟯ → Prop}
-    (h : ∀ᶠ k in 𝓝[{k : C^n⟮I, M; I, M⟯ | ∀ x ∈ s, k x = x}]
-      (k₀ : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap, P k) :
-    ∀ᶠ k : fixingSubgroup (I := I) (n := n) s in 𝓝 k₀,
-      P (k : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap :=
-  (tendsto_fixingSubgroup_toContMDiffMap (I := I) (n := n) (s := s) k₀).eventually h
-
 /-- An eventual property on the `C^n` maps fixing `s` pointwise transfers to the diffeomorphisms
 fixing `s` pointwise near the identity. -/
 theorem eventually_nhds_one_fixingSubgroup_of_eventually {s : Set M}
@@ -172,7 +161,7 @@ theorem eventually_nhds_one_fixingSubgroup_of_eventually {s : Set M}
   have h' : ∀ᶠ k in 𝓝[{k : C^n⟮I, M; I, M⟯ | ∀ x ∈ s, k x = x}]
       ((1 : fixingSubgroup (I := I) (n := n) s) : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap, P k := by
     simpa only [Subgroup.coe_one, Diffeomorph.one_def, Diffeomorph.toContMDiffMap_refl] using h
-  exact eventually_nhds_fixingSubgroup_of_eventually (I := I) (n := n) (s := s) 1 h'
+  exact (tendsto_fixingSubgroup_toContMDiffMap (I := I) (n := n) (s := s) 1).eventually h'
 
 /-- A family of diffeomorphisms fixing `s` is continuous exactly when the underlying family of
 `C^n` maps is. -/
