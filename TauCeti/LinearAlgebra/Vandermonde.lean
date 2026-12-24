@@ -18,6 +18,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -148,6 +149,11 @@ The index type `α` may be infinite, and then the rank is `n`.
   over the pairs `i < j`.
 * `TauCeti.abs_det_vandermonde_pow_eq_prod`: the power of the absolute determinant
   as a product over strictly increasing pairs of indices.
+* `TauCeti.det_vandermonde_comp_perm`: permuting the nodes multiplies the Vandermonde determinant by
+  the sign of the permutation, and `TauCeti.det_vandermonde_const_mul`: scaling the `n` nodes by `c`
+  multiplies it by `c ^ (n(n - 1)/2)`.
+* `RingHom.map_det_vandermonde`: a ring homomorphism maps the Vandermonde determinant of `v` to that
+  of the images of the nodes.
 * `TauCeti.abs_det_vandermonde_comp_perm`: permuting the nodes keeps the absolute value of the
   determinant, over any lattice-ordered commutative ring.
 * `TauCeti.prod_Ioi_sub_eq_superFactorial`: the product `∏_{i < j} (j - i)` over `i, j < n` is
@@ -231,16 +237,38 @@ theorem abs_det_vandermonde_pow_eq_prod {R : Type*} [CommRing R] [LinearOrder R]
     |(vandermonde d).det| ^ k = ∏ ij : FinStrictUpper n, |d ij.val.2 - d ij.val.1| ^ k := by
   rw [det_vandermonde_eq_prod_finStrictUpper, Finset.abs_prod, Finset.prod_pow]
 
-/-- Permuting the nodes does not change the absolute value of the Vandermonde determinant, which
-it multiplies by the sign of the permutation (`Matrix.det_permute`). Only a lattice order is
-needed, whereas `Matrix.abs_det_submatrix_equiv_equiv` asks for a linearly ordered ring. -/
-theorem abs_det_vandermonde_comp_perm {R : Type*} [CommRing R] [Lattice R] {n : ℕ}
-    (v : Fin n → R) (σ : Equiv.Perm (Fin n)) :
-    |(vandermonde (v ∘ σ)).det| = |(vandermonde v).det| := by
+/-- Permuting the nodes multiplies the Vandermonde determinant by the sign of the permutation. -/
+theorem det_vandermonde_comp_perm {R : Type*} [CommRing R] {n : ℕ} (v : Fin n → R)
+    (σ : Equiv.Perm (Fin n)) :
+    (vandermonde (v ∘ σ)).det = Equiv.Perm.sign σ * (vandermonde v).det := by
   have hV : vandermonde (v ∘ σ) = (vandermonde v).submatrix σ id := by
     ext i j
     simp [vandermonde_apply]
   rw [hV, det_permute]
+
+/-- Scaling the `n` nodes by `c` multiplies the Vandermonde determinant by `c ^ (n(n - 1)/2)`. -/
+theorem det_vandermonde_const_mul {R : Type*} [CommRing R] {n : ℕ} (c : R) (v : Fin n → R) :
+    (vandermonde fun i ↦ c * v i).det = c ^ n.choose 2 * (vandermonde v).det := by
+  have hV : vandermonde (fun i ↦ c * v i) =
+      of fun i j : Fin n ↦ c ^ (j : ℕ) * vandermonde v i j := by
+    ext i j
+    simp [vandermonde_apply, mul_pow]
+  rw [hV, det_mul_row, prod_pow_eq_pow_sum, Fin.sum_val_eq_choose_two]
+
+/-- A ring homomorphism maps the Vandermonde determinant of the nodes `v i` to the Vandermonde
+determinant of their images. -/
+theorem _root_.RingHom.map_det_vandermonde {R S : Type*} [CommRing R] [CommRing S] {n : ℕ}
+    (f : R →+* S) (v : Fin n → R) :
+    f (vandermonde v).det = (vandermonde fun i ↦ f (v i)).det := by
+  simp only [det_vandermonde, map_prod, map_sub]
+
+/-- Permuting the nodes does not change the absolute value of the Vandermonde determinant, which
+it multiplies by the sign of the permutation (`TauCeti.det_vandermonde_comp_perm`). Only a lattice
+order is needed, whereas `Matrix.abs_det_submatrix_equiv_equiv` asks for a linearly ordered ring. -/
+theorem abs_det_vandermonde_comp_perm {R : Type*} [CommRing R] [Lattice R] {n : ℕ}
+    (v : Fin n → R) (σ : Equiv.Perm (Fin n)) :
+    |(vandermonde (v ∘ σ)).det| = |(vandermonde v).det| := by
+  rw [det_vandermonde_comp_perm]
   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h]
 
 /-- The product `∏_{i < j} (j - i)` of the differences of the nodes `0, 1, ..., n - 1` is the
