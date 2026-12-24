@@ -28,6 +28,8 @@ the constant extensions of functions `x i` on `[a i, b i]` converge locally unif
 
 ## Main results
 
+* `TauCeti.continuous_projIcc'`: the projection `Set.projIcc` is continuous as soon as the order is
+  closed, without assuming the order topology.
 * `TauCeti.exists_continuous_retraction_Icc`, `TauCeti.exists_continuous_retraction_uIcc`: there is
   a continuous retraction of the whole space onto `[a, b]`, if `a ≤ b`, and onto `[[a, b]]`.
 * `ContinuousOn.exists_continuous_eqOn_Icc`: a function continuous on `[a, b]`
@@ -55,11 +57,17 @@ namespace TauCeti
 
 variable {X : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
 
+/-- The projection onto a closed interval of a linear order with a closed order is continuous.
+Mathlib's `continuous_projIcc` assumes the order topology. -/
+@[continuity, fun_prop]
+theorem continuous_projIcc' {a b : X} {h : a ≤ b} : Continuous (projIcc a b h) :=
+  Continuous.subtype_mk (by fun_prop) _
+
 /-- If `a ≤ b`, there is a continuous retraction of the whole space onto the closed interval
 `[a, b]`. -/
 theorem exists_continuous_retraction_Icc {a b : X} (hab : a ≤ b) :
     ∃ r : X → X, Continuous r ∧ (∀ x, r x ∈ Icc a b) ∧ ∀ ⦃x⦄, x ∈ Icc a b → r x = x :=
-  ⟨fun x ↦ projIcc a b hab x, by simp only [coe_projIcc]; fun_prop,
+  ⟨fun x ↦ projIcc a b hab x, continuous_projIcc'.subtypeVal,
     fun x ↦ (projIcc a b hab x).property, fun _ hx ↦ by simp only [projIcc_of_mem hab hx]⟩
 
 /-- There is a continuous retraction of the whole space onto the closed interval between `a` and
