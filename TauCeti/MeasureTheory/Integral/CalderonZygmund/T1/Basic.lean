@@ -236,13 +236,6 @@ structure HasOffDiagKernel [MeasurableSpace V]
 
 namespace HasOffDiagKernel
 
-/-- The product of two Schwartz functions with disjoint topological supports is zero. -/
-private theorem mul_eq_zero_of_disjoint_tsupport {f g : 𝓢(V, ℂ)}
-    (hdisj : Disjoint (tsupport f) (tsupport g)) (x : V) : f x * g x = 0 := by
-  by_cases hx : x ∈ tsupport f
-  · rw [image_eq_zero_of_notMem_tsupport (disjoint_left.1 hdisj hx), mul_zero]
-  · rw [image_eq_zero_of_notMem_tsupport hx, zero_mul]
-
 variable [MeasurableSpace V] {B B₁ B₂ : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}
   {K K₁ K₂ : V → V → ℂ} {μ : Measure V}
 
@@ -259,7 +252,9 @@ theorem congr (h : HasOffDiagKernel B K₁ μ) (hK : ∀ x y, x ≠ y → K₁ x
   rw [h.eq_integral f g hf hg hdisj]
   refine integral_congr_ae (ae_of_all _ fun x ↦ integral_congr_ae (ae_of_all _ fun y ↦ ?_))
   obtain rfl | hxy := eq_or_ne x y
-  · simp only [mul_assoc, mul_eq_zero_of_disjoint_tsupport hdisj, mul_zero]
+  · by_cases hx : x ∈ tsupport f
+    · simp only [image_eq_zero_of_notMem_tsupport (disjoint_left.1 hdisj hx), mul_zero]
+    · simp only [image_eq_zero_of_notMem_tsupport hx, mul_zero, zero_mul]
   · simp only [hK x y hxy]
 
 /-- Multiplication by `b`, i.e. `B f g = ∫ x, b x * f x * g x ∂μ`, has off-diagonal kernel `0`. -/
@@ -267,7 +262,9 @@ theorem of_forall_eq_integral_mul {b : V → ℂ} (hB : ∀ f g, B f g = ∫ x, 
     HasOffDiagKernel B 0 μ := by
   refine ⟨fun f g _ _ hdisj ↦ ?_⟩
   have h : ∀ x, b x * f x * g x = 0 := fun x ↦ by
-    rw [mul_assoc, mul_eq_zero_of_disjoint_tsupport hdisj, mul_zero]
+    by_cases hx : x ∈ tsupport f
+    · rw [image_eq_zero_of_notMem_tsupport (disjoint_left.1 hdisj hx), mul_zero]
+    · rw [image_eq_zero_of_notMem_tsupport hx, mul_zero, zero_mul]
   simp [hB, h]
 
 /-- Scaling a bilinear form scales its off-diagonal kernel. -/
