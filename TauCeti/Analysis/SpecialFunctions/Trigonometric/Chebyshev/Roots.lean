@@ -82,8 +82,8 @@ theorem chebyshevRootAngle_def (n i : ℕ) :
 
 /-- The cosine of the Chebyshev angle of index `i` is the corresponding Chebyshev point. -/
 theorem cos_chebyshevRootAngle (n i : ℕ) :
-    cos (chebyshevRootAngle n i) = chebyshevRoot n i :=
-  (rfl)
+    cos (chebyshevRootAngle n i) = chebyshevRoot n i := by
+  rw [chebyshevRootAngle_def, chebyshevRoot_def]
 
 /-- Every node angle is at least half a mesh width from both ends of `[0, π]`. -/
 theorem chebyshevRootAngle_mem_Icc {n i : ℕ} (hi : i < n) :
