@@ -80,6 +80,11 @@ def IsIsogenyFactor (B A : AbelianVariety K) : Prop :=
 
 variable {A B C D : AbelianVariety K}
 
+/-- Unfolding lemma for `IsIsogenyFactor`, exposing the complement and the isogeny. -/
+theorem isIsogenyFactor_def :
+    IsIsogenyFactor B A ↔ ∃ (C : AbelianVariety K) (φ : prod B C ⟶ A), IsIsogeny φ :=
+  Iff.rfl
+
 /-- An isogeny `B × C → A` exhibits `B` as an isogeny factor of `A`. -/
 theorem IsIsogeny.isIsogenyFactor_of_prod {φ : prod B C ⟶ A} (hφ : IsIsogeny φ) :
     IsIsogenyFactor B A :=
@@ -92,7 +97,7 @@ theorem IsIsogeny.isIsogenyFactor {f : B ⟶ A} (hf : IsIsogeny f) : IsIsogenyFa
   exact ((isIsogeny_of_isIso (prod.fst B (trivial K))).comp hf).isIsogenyFactor_of_prod
 
 /-- Every abelian variety is an isogeny factor of itself. -/
-@[refl]
+@[refl, simp]
 theorem IsIsogenyFactor.refl (A : AbelianVariety K) : IsIsogenyFactor A A :=
   (isIsogeny_id A).isIsogenyFactor
 
@@ -103,10 +108,12 @@ theorem isIsogenyFactor_of_dim_eq_zero (hB : B.dim = 0) (A : AbelianVariety K) :
   exact (isIsogeny_of_isIso (prod.snd B A)).isIsogenyFactor_of_prod
 
 /-- The first factor of a product is an isogeny factor of the product. -/
+@[simp]
 theorem isIsogenyFactor_prod_left (B C : AbelianVariety K) : IsIsogenyFactor B (prod B C) :=
   (isIsogeny_id (prod B C)).isIsogenyFactor_of_prod
 
 /-- The second factor of a product is an isogeny factor of the product. -/
+@[simp]
 theorem isIsogenyFactor_prod_right (B C : AbelianVariety K) : IsIsogenyFactor C (prod B C) :=
   (isIsogeny_of_isIso (β_ C B).hom).isIsogenyFactor_of_prod
 
@@ -155,7 +162,7 @@ theorem IsIsogenyFactor.exists_isIsogeny_isClosedImmersion (h : IsIsogenyFactor 
     infer_instance
   have := IsFinite.of_comp (Hom.toSchemeHom (toImage (j ≫ φ))) (Hom.toSchemeHom (imageι (j ≫ φ)))
   exact ⟨image (j ≫ φ), toImage (j ≫ φ), imageι (j ≫ φ),
-    isIsogeny_of_isFinite _ (dim_le_of_surjective (toImage (j ≫ φ))), inferInstance⟩
+    (isIsogeny_iff _).mpr ⟨inferInstance, inferInstance⟩, inferInstance⟩
 
 /-- With coefficients in a `ℚ`-algebra `R`, an isogeny factor `B` of `A` is a retract of `A`:
 there are `f ∈ R ⊗ Hom(B, A)` and `r ∈ R ⊗ Hom(A, B)` with `r ∘ f = 1`. -/
@@ -163,10 +170,11 @@ theorem IsIsogenyFactor.nonempty_retract (R : Type v) [CommRing R] [Algebra ℚ 
     (h : IsIsogenyFactor B A) :
     Nonempty (Retract ((coefficientFunctor R).obj B) ((coefficientFunctor R).obj A)) := by
   obtain ⟨C, φ, hφ⟩ := h
-  let F : AbelianVariety K ⥤ WithCoefficients R K := coefficientFunctor R
   have := hφ.isIso_coefficientFunctor_map R
-  refine ⟨⟨F.map (prod.lift (𝟙 B) 1) ≫ F.map φ, inv (F.map φ) ≫ F.map (prod.fst B C), ?_⟩⟩
-  rw [Category.assoc, IsIso.hom_inv_id_assoc, ← F.map_comp, prod.lift_fst, F.map_id]
+  -- `B` is a retract of `B × C`, and `φ` becomes invertible with coefficients in `R`.
+  let r : Retract B (prod B C) := ⟨prod.lift (𝟙 B) 1, prod.fst B C, prod.lift_fst _ _⟩
+  exact ⟨(r.map (coefficientFunctor R)).trans
+    (Retract.ofIso (asIso ((coefficientFunctor R).map φ)))⟩
 
 /-- An isogeny factor of `A` has dimension at most that of `A`. -/
 theorem IsIsogenyFactor.dim_le (h : IsIsogenyFactor B A) : B.dim ≤ A.dim := by

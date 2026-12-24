@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.TangentSpace
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Trivial
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Pi
+import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # Products of abelian varieties
@@ -345,6 +346,23 @@ the two factors of a product. -/
 instance braidedCategory : BraidedCategory (AbelianVariety K) :=
   .ofCartesianMonoidalCategory
 
+/-- The pairing of the cartesian monoidal structure on abelian varieties is `prod.lift`. -/
+lemma cartesianMonoidalCategory_lift {A B X : AbelianVariety K} (f : X ⟶ A) (g : X ⟶ B) :
+    CartesianMonoidalCategory.lift f g = prod.lift f g :=
+  by rfl
+
+/-- The first projection of the cartesian monoidal structure on abelian varieties is
+`prod.fst`. -/
+lemma cartesianMonoidalCategory_fst (A B : AbelianVariety K) :
+    CartesianMonoidalCategory.fst A B = prod.fst A B :=
+  by rfl
+
+/-- The second projection of the cartesian monoidal structure on abelian varieties is
+`prod.snd`. -/
+lemma cartesianMonoidalCategory_snd (A B : AbelianVariety K) :
+    CartesianMonoidalCategory.snd A B = prod.snd A B :=
+  by rfl
+
 /-- The group scheme underlying a tensor product of abelian varieties is the fibre product group
 scheme. -/
 @[simp]
@@ -360,6 +378,7 @@ lemma tensorObj_toScheme (A B : AbelianVariety K) :
 
 /-- The morphism over `Spec K` underlying a tensor product of homomorphisms is the tensor product
 of the underlying morphisms of group schemes, that is, the induced map of fibre products. -/
+@[simp]
 lemma toOverHom_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
     Hom.toOverHom (f ⊗ₘ g) = eqToHom (tensorObj_toOver A B) ≫
       (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫
@@ -368,16 +387,13 @@ lemma toOverHom_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B �
   change Hom.toOverHom (prod.lift (prod.fst A B ≫ f) (prod.snd A B ≫ g)) =
     eqToHom (prod_toOver A B) ≫ (Hom.toOverHom f ⊗ₘ Hom.toOverHom g) ≫
       eqToHom (prod_toOver A' B').symm
-  rw [prod.toOverHom_lift, ← Category.assoc]
-  congr 1
-  apply CartesianMonoidalCategory.hom_ext
-  · simp only [CartesianMonoidalCategory.lift_fst, Hom.toOverHom_comp, prod.toOverHom_fst,
-      Category.assoc, tensorHom_fst]
-  · simp only [CartesianMonoidalCategory.lift_snd, Hom.toOverHom_comp, prod.toOverHom_snd,
-      Category.assoc, tensorHom_snd]
+  rw [prod.toOverHom_lift, Hom.toOverHom_comp, Hom.toOverHom_comp, prod.toOverHom_fst,
+    prod.toOverHom_snd, Category.assoc, Category.assoc, ← CartesianMonoidalCategory.comp_lift,
+    CartesianMonoidalCategory.lift_fst_comp_snd_comp, Category.assoc]
 
 /-- On underlying schemes, a tensor product of homomorphisms is the induced map of fibre products
 over `Spec K`, up to the identifications of the fibre products with the product schemes. -/
+@[simp]
 lemma toSchemeHom_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
     Hom.toSchemeHom (f ⊗ₘ g) = eqToHom (tensorObj_toScheme A B) ≫
       pullback.map _ _ _ _ (Hom.toSchemeHom f) (Hom.toSchemeHom g) (𝟙 _)
@@ -425,16 +441,18 @@ instance isIso_lift_baseChange_fst_baseChange_snd (A B : AbelianVariety K) (L : 
             (prod (A.baseChange L) (B.baseChange L)).toOver by
               rw [prod_toOver, baseChange_toOver, baseChange_toOver]) := by
     -- Transport the projections along the identifications of the factors.
-    have key (X Y : Over (Spec (.of L))) (hX : F.obj A.toOver = X) (hY : F.obj B.toOver = Y)
-        (h : F.obj A.toOver ⊗ F.obj B.toOver = X ⊗ Y) :
-        eqToHom h ≫ CartesianMonoidalCategory.fst X Y =
-          CartesianMonoidalCategory.fst _ _ ≫ eqToHom hX ∧
-        eqToHom h ≫ CartesianMonoidalCategory.snd X Y =
-          CartesianMonoidalCategory.snd _ _ ≫ eqToHom hY := by
-      subst hX hY
-      simp
-    have hf := fun h ↦ (key _ _ (baseChange_toOver A L).symm (baseChange_toOver B L).symm h).1
-    have hs := fun h ↦ (key _ _ (baseChange_toOver A L).symm (baseChange_toOver B L).symm h).2
+    have hA := (baseChange_toOver A L).symm
+    have hB := (baseChange_toOver B L).symm
+    have hf (h : F.obj A.toOver ⊗ F.obj B.toOver =
+        (A.baseChange L).toOver ⊗ (B.baseChange L).toOver) :
+        eqToHom h ≫ CartesianMonoidalCategory.fst _ _ =
+          CartesianMonoidalCategory.fst _ _ ≫ eqToHom hA := by
+      rw [← eqToHom_tensorHom_eqToHom hA hB, tensorHom_fst]
+    have hs (h : F.obj A.toOver ⊗ F.obj B.toOver =
+        (A.baseChange L).toOver ⊗ (B.baseChange L).toOver) :
+        eqToHom h ≫ CartesianMonoidalCategory.snd _ _ =
+          CartesianMonoidalCategory.snd _ _ ≫ eqToHom hB := by
+      rw [← eqToHom_tensorHom_eqToHom hA hB, tensorHom_snd]
     rw [← cancel_mono (eqToHom (prod_toOver _ _))]
     apply CartesianMonoidalCategory.hom_ext <;>
       simp [-baseChange_toOver, F, Hom.toOverHom_baseChange, eqToHom_map, hf, hs]
@@ -531,18 +549,6 @@ end
 
 end prod
 
-/-- The concrete product supplies the categorical binary product of abelian varieties. -/
-instance hasBinaryProduct (A B : AbelianVariety K) : HasBinaryProduct A B :=
-  HasLimit.mk ⟨prod.binaryFan A B, prod.binaryFanIsLimit A B⟩
-
-/-- Abelian varieties over a field have categorical binary products. -/
-instance hasBinaryProducts : HasBinaryProducts (AbelianVariety K) :=
-  hasBinaryProducts_of_hasLimit_pair (AbelianVariety K)
-
-/-- Abelian varieties over a field have all finite products. -/
-instance hasFiniteProducts : HasFiniteProducts (AbelianVariety K) :=
-  CategoryTheory.hasFiniteProducts_of_has_binary_and_terminal
-
 /-- The categorical binary product has the sum of the dimensions of its factors. -/
 @[simp]
 lemma dim_prod' (A B : AbelianVariety K) : (A ⨯ B).dim = A.dim + B.dim := by
@@ -565,7 +571,6 @@ lemma dim_piObj {J : Type v} [Fintype J] (f : J → AbelianVariety K) :
       rw [dim_eq_of_iso (ht.uniqueUpToIso (isTerminalTrivial K)), dim_trivial]
       simp
     | succ n ih =>
-      let : CartesianMonoidalCategory (AbelianVariety K) := .ofHasFiniteProducts
       have es : (∏ᶜ g) ≅ g 0 ⨯ ∏ᶜ fun i : Fin n ↦ g i.succ :=
         (CartesianMonoidalCategory.piFinSuccIso g) ≪≫
           (tensorLeftIsoProd (g 0)).app (∏ᶜ fun i : Fin n ↦ g i.succ)
