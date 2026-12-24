@@ -9,8 +9,10 @@ public import TauCeti.Analysis.LaplaceTransform.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.HalfLinePrimitive
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Exp.Complex
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -235,11 +237,9 @@ theorem HasImproperLaplace.sub (hf : HasImproperLaplace f s F) (hg : HasImproper
 @[grind ←]
 theorem HasLaplace.hasImproperLaplace (h : HasLaplace f s F) : HasImproperLaplace f s F := by
   refine ⟨?_, h.integral_eq ▸ intervalIntegral_tendsto_integral_Ioi 0 h.integrable tendsto_id⟩
-  refine (((integrableOn_Ici_iff_integrableOn_Ioi).mpr h.integrable).locallyIntegrableOn
-    |>.continuousOn_smul isClosed_Ici.isLocallyClosed
-      (by fun_prop : ContinuousOn (fun t : ℝ ↦ cexp (s * t)) (Ici 0))).congr
-    (.of_forall fun t ↦ ?_)
-  simp [smul_smul, ← Complex.exp_add]
+  apply locallyIntegrableOn_of_integrableOn_exp_neg_mul_smul (p := s.re)
+  simpa only [← ofReal_neg, ← ofReal_mul, ← ofReal_exp, coe_smul, neg_mul] using
+    h.integrableOn_of_re_le (s := (s.re : ℂ)) (by simp)
 
 /-- **The absolutely convergent transform and the improper transform.** `HasLaplace f s F` holds
 exactly when the improper Laplace integral of `f` at `s` converges to `F` and the integrand
@@ -281,8 +281,7 @@ theorem _root_.MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive
   -- the boundary term `e^{-(s-s₀)T} φ(T)` is at most `C e^{-(Re (s-s₀) - σ)T}`, so it tends to `0`
   have hbdry : Tendsto (fun T : ℝ ↦ cexp (-(s - s₀) * T) • φ T) atTop (𝓝 0) := by
     have hlim : Tendsto (fun T : ℝ ↦ C * Real.exp (-((s - s₀).re - σ) * T)) atTop (𝓝 0) := by
-      simpa using (Real.tendsto_exp_atBot.comp
-        (tendsto_id.const_mul_atTop_of_neg (by linarith : -((s - s₀).re - σ) < 0))).const_mul C
+      simpa only [neg_mul] using Real.tendsto_const_mul_exp_neg_mul_atTop C (sub_pos.mpr hs)
     refine squeeze_zero_norm' ?_ hlim
     filter_upwards [eventually_ge_atTop 0] with T hT
     exact norm_cexp_neg_mul_smul_le_mul_exp (hC T hT)
