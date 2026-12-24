@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
@@ -21,25 +20,26 @@ Borel's lemma produces a smooth function of a real variable `t` with prescribed 
 `t = 0`. The building block is a cutoff of `t ^ k / k! • A` near `t = 0`: its derivatives at `0`
 vanish except for the one of order `k`, which is `A`, and shrinking its support makes its
 derivatives of order less than `k` as small as desired
-(`TauCeti.exists_contDiff_iteratedDeriv_eq_ite_norm_iteratedFDeriv_le`). The sum of these cutoffs
-over all `k` converges together with all its derivatives (`TauCeti.exists_smooth_endpoint_jets`).
+(`TauCeti.exists_contDiff_iteratedDeriv_eq_ite_norm_iteratedFDeriv_le`).
 
-This file also proves the version in which the derivatives are smooth compactly supported
-functions `a m : E → F` on a normed space. The solution is a series `∑ₘ cₘ(t) • a m x`, where `cₘ`
+This file proves the version in which the derivatives are smooth compactly supported functions
+`a m : E → F` on a normed space. The solution is a series `∑ₘ cₘ(t) • a m x`, where `cₘ`
 is a cutoff of `t ^ m / m!` near `t = 0`: its derivatives at `0` vanish except for the one of order
 `m`, which is `1`. Shrinking the support of `cₘ` makes the derivatives of order less than `m` of the
 `m`-th term as small as desired, so the series converges together with all its derivatives.
+Borel's lemma itself (`TauCeti.exists_smooth_endpoint_jets`) is the case of constant functions
+`a m` on a point.
 
 ## Main results
 
 * `TauCeti.exists_contDiff_iteratedDeriv_eq_ite_norm_iteratedFDeriv_le`: a small function with a
   single prescribed derivative at `0`.
-* `TauCeti.exists_smooth_endpoint_jets`: Borel's lemma, any derivatives at `0` are realized by a
-  smooth function on `ℝ`.
 * `TauCeti.exists_contDiff_norm_iteratedFDeriv_smul_le`: the cutoffs making one term small.
 * `TauCeti.exists_contDiff_hasSum_iteratedFDeriv_smul`: the series is smooth and can be
   differentiated term by term. In particular its derivatives in `t` at `t = 0` are the functions
   `a m`, and its derivatives along any curve can be computed term by term.
+* `TauCeti.exists_smooth_endpoint_jets`: Borel's lemma, any derivatives at `0` are realized by a
+  smooth function on `ℝ`.
 
 The version for functions on a manifold, without assumptions on their supports, is
 `TauCeti.exists_contMDiff_iteratedDeriv_fst_eq`.
@@ -172,30 +172,6 @@ theorem exists_contDiff_iteratedDeriv_eq_ite_norm_iteratedFDeriv_le (k : ℕ) (A
   · exact ((endpointJetBase_rescale_eventually_eq k A hr.ne').iteratedDeriv_eq m).trans
       (endpointJetPolynomial_deriv k m A)
 
-variable [CompleteSpace E]
-
-/-- Endpoint jets have a genuine smooth representative on the real line. -/
-theorem exists_smooth_endpoint_jets (A : ℕ → E) :
-    ∃ f : ℝ → E, ContDiff ℝ ∞ f ∧ ∀ m, iteratedDeriv m f 0 = A m := by
-  choose f hf _ _ hsmall hjet using fun k : ℕ ↦
-    exists_contDiff_iteratedDeriv_eq_ite_norm_iteratedFDeriv_le k (A k) one_pos
-      (ε := (1 / 2 : ℝ) ^ k) (by positivity)
-  have hev (k : ℕ) (_ : (k : ℕ∞) ≤ ⊤) : ∀ᶠ m in cofinite, ∀ x, ‖iteratedFDeriv ℝ k (f m) x‖ ≤
-      (1 / 2 : ℝ) ^ m := by
-    rw [Nat.cofinite_eq_atTop]
-    exact (eventually_gt_atTop k).mono fun m hm ↦ hsmall m k hm
-  have hsum (m : ℕ) := hasSum_iteratedFDeriv_tsum_of_eventually (k := m) hf
-    (fun _ _ ↦ summable_geometric_two) hev le_top 0
-  refine ⟨fun x ↦ ∑' k, f k x,
-    contDiff_tsum_of_eventually hf (fun _ _ ↦ summable_geometric_two) hev, fun m ↦ ?_⟩
-  have hj : iteratedDeriv m (fun x ↦ ∑' k, f k x) 0 = ∑' k, iteratedDeriv m (f k) 0 := by
-    simp only [iteratedDeriv_eq_equiv_comp, Function.comp_apply]
-    rw [(hsum m).tsum_eq.symm]
-    exact (ContinuousMultilinearMap.piFieldEquiv ℝ (Fin m) E).symm.toContinuousLinearEquiv.map_tsum
-  rw [hj]
-  simp only [hjet]
-  simpa only [eq_comm] using (tsum_ite_eq m (fun k ↦ A k))
-
 end OneVariable
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
@@ -263,5 +239,26 @@ theorem exists_contDiff_hasSum_iteratedFDeriv_smul [CompleteSpace F] {a : ℕ �
   exact ⟨c, hc, hcδ, hcj,
     contDiff_tsum_of_eventually hterm (fun _ _ ↦ summable_geometric_two) hev, fun k p ↦
     hasSum_iteratedFDeriv_tsum_of_eventually hterm (fun _ _ ↦ summable_geometric_two) hev le_top p⟩
+
+
+variable [CompleteSpace F]
+
+/-- **Borel's lemma.** Endpoint jets have a genuine smooth representative on the real line. This is
+the case of constant coefficients of `TauCeti.exists_contDiff_hasSum_iteratedFDeriv_smul`. -/
+theorem exists_smooth_endpoint_jets (A : ℕ → F) :
+    ∃ f : ℝ → F, ContDiff ℝ ∞ f ∧ ∀ m, iteratedDeriv m f 0 = A m := by
+  obtain ⟨c, hc, -, hcj, hG, hGs⟩ := exists_contDiff_hasSum_iteratedFDeriv_smul
+    (a := fun m (_ : Unit) ↦ A m) (fun _ ↦ contDiff_const) (fun _ ↦ (Set.toFinite _).isCompact)
+    one_pos
+  have hle (k : ℕ) : (k : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
+  have hh : ContDiff ℝ ∞ fun t : ℝ ↦ (t, ()) := contDiff_id.prodMk contDiff_const
+  refine ⟨fun t ↦ ∑' m, c m t • A m, hG.comp hh, fun j ↦ ?_⟩
+  -- The derivatives at `0` along `t ↦ (t, ())` are computed term by term.
+  refine (hasSum_iteratedDeriv_comp (h := fun t : ℝ ↦ (t, ())) (t := 0)
+    (fun k _ ↦ hGs k _) (fun m ↦ ((((hc m).comp contDiff_fst).smul contDiff_const).of_le
+      (hle j)).contDiffAt) (hG.of_le (hle j)).contDiffAt (hh.of_le (hle j)).contDiffAt).unique
+    ((hasSum_ite_eq j (A j)).congr_fun fun m ↦ ?_)
+  rw [Function.comp_def, iteratedDeriv_smul_const ((hc m).of_le (hle j)).contDiffAt, hcj]
+  rcases eq_or_ne m j with rfl | h <;> simp [*, Ne.symm]
 
 end TauCeti

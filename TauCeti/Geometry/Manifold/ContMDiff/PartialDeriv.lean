@@ -36,11 +36,11 @@ When `E = 𝕜` and `Φ` is `C^(n + k)`, its iterated partial derivatives of ord
 functions of both variables (`ContMDiff.contMDiff_iteratedDeriv_prodMk`, stated with the scalar
 variable last).
 
-On `(ι → ℝ) × M`, for a finite type `ι`, the derivatives in the coordinates of `ι → ℝ` are
+On `(ι → 𝕜) × M`, for a finite type `ι`, the derivatives in the coordinates of `ι → 𝕜` are
 expressed through `Function.update`: moving a coordinate is smooth
 (`TauCeti.contMDiff_update_prodMk`), the derivatives in one coordinate of a `C^(n + m)` function are
 `C^n` (`TauCeti.contMDiff_iteratedDeriv_update`), and derivatives in two different coordinates
-commute (`TauCeti.iteratedDeriv_update_comm`).
+commute when `𝕜` is `ℝ` or `ℂ` (`TauCeti.iteratedDeriv_update_comm`).
 -/
 
 public section
@@ -115,26 +115,28 @@ section Coordinates
 
 namespace TauCeti
 
-variable {ι E H M F : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {f : (ι → ℝ) × M → F}
+variable {𝕜 ι E H M F : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  [TopologicalSpace M] [ChartedSpace H M] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {f : (ι → 𝕜) × M → F}
 
-/-- Moving the `i`-th coordinate of a point of `(ι → ℝ) × M` is smooth in the point and in the new
+/-- Moving the `i`-th coordinate of a point of `(ι → 𝕜) × M` is smooth in the point and in the new
 value of the coordinate. -/
 theorem contMDiff_update_prodMk {n : WithTop ℕ∞} (i : ι) :
-    ContMDiff ((𝓘(ℝ, ι → ℝ).prod I).prod 𝓘(ℝ)) (𝓘(ℝ, ι → ℝ).prod I) n
-      (fun p : ((ι → ℝ) × M) × ℝ ↦ (update p.1.1 i p.2, p.1.2)) := by
-  have h : ContDiff ℝ n fun q : (ι → ℝ) × ℝ ↦ update q.1 i q.2 := contDiff_fst.update i contDiff_snd
+    ContMDiff ((𝓘(𝕜, ι → 𝕜).prod I).prod 𝓘(𝕜)) (𝓘(𝕜, ι → 𝕜).prod I) n
+      (fun p : ((ι → 𝕜) × M) × 𝕜 ↦ (update p.1.1 i p.2, p.1.2)) := by
+  have h : ContDiff 𝕜 n fun q : (ι → 𝕜) × 𝕜 ↦ update q.1 i q.2 :=
+    contDiff_fst.update i contDiff_snd
   exact (h.contMDiff.comp (contMDiff_fst.fst.prodMk_space contMDiff_snd)).prodMk contMDiff_fst.snd
 
-/-- **Mixed derivatives in two of the coordinates of `ι → ℝ` commute**, for a `C^(l + m)` function
-on `(ι → ℝ) × M`. -/
-theorem iteratedDeriv_update_comm (l m : ℕ)
-    (hf : ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) (l + m : ℕ) f) {i j : ι} (hij : i ≠ j)
-    (t : ι → ℝ) (x : M) (c d : ℝ) :
+/-- **Mixed derivatives in two of the coordinates of `ι → 𝕜` commute**, for a `C^(l + m)` function
+on `(ι → 𝕜) × M`. -/
+theorem iteratedDeriv_update_comm [IsRCLikeNormedField 𝕜] (l m : ℕ)
+    (hf : ContMDiff (𝓘(𝕜, ι → 𝕜).prod I) 𝓘(𝕜, F) (l + m : ℕ) f) {i j : ι} (hij : i ≠ j)
+    (t : ι → 𝕜) (x : M) (c d : 𝕜) :
     iteratedDeriv l (fun s ↦ iteratedDeriv m (fun r ↦ f (update (update t i s) j r, x)) d) c =
       iteratedDeriv m (fun r ↦ iteratedDeriv l (fun s ↦ f (update (update t j r) i s, x)) c) d := by
-  have h : ContDiff ℝ (l + m : ℕ) fun z : ℝ × ℝ ↦ f (update (update t i z.1) j z.2, x) := by
+  have h : ContDiff 𝕜 (l + m : ℕ) fun z : 𝕜 × 𝕜 ↦ f (update (update t i z.1) j z.2, x) := by
     have := hf.comp ((contMDiff_update_prodMk j).comp
       ((((contMDiff_update_prodMk i).comp (contMDiff_const (c := (t, x)) |>.prodMk
         contMDiff_id)).comp contMDiff_fst).prodMk contMDiff_snd))
@@ -144,11 +146,11 @@ theorem iteratedDeriv_update_comm (l m : ℕ)
   simp only [update_comm hij]
 
 /-- The derivative of order `m` in the coordinate `i` at the value `c` of that coordinate, of a
-`C^(n + m)` function on `(ι → ℝ) × M`, is `C^n`, for a boundaryless manifold `M`. -/
+`C^(n + m)` function on `(ι → 𝕜) × M`, is `C^n`, for a boundaryless manifold `M`. -/
 theorem contMDiff_iteratedDeriv_update [I.Boundaryless] {n : WithTop ℕ∞} (m : ℕ)
-    (hf : ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) (n + m) f) (i : ι) (c : ℝ) :
-    ContMDiff (𝓘(ℝ, ι → ℝ).prod I) 𝓘(ℝ, F) n
-      fun p : (ι → ℝ) × M ↦ iteratedDeriv m (fun s ↦ f (update p.1 i s, p.2)) c :=
+    (hf : ContMDiff (𝓘(𝕜, ι → 𝕜).prod I) 𝓘(𝕜, F) (n + m) f) (i : ι) (c : 𝕜) :
+    ContMDiff (𝓘(𝕜, ι → 𝕜).prod I) 𝓘(𝕜, F) n
+      fun p : (ι → 𝕜) × M ↦ iteratedDeriv m (fun s ↦ f (update p.1 i s, p.2)) c :=
   ((hf.comp (contMDiff_update_prodMk i)).contMDiff_iteratedDeriv_prodMk m).comp
     (contMDiff_id.prodMk contMDiff_const)
 
