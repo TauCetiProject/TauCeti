@@ -266,8 +266,10 @@ theorem isPIndependent_option_iff {b : ι → k} (hb : IsPIndependent p b) (x : 
 /-- A one-element family is `p`-independent iff its member is not a `p`-th power. -/
 theorem isPIndependent_unique_iff [Unique ι] (b : ι → k) :
     IsPIndependent p b ↔ b default ∉ (frobenius k p).fieldRange := by
-  have hb : b ∘ (Equiv.ofUnique (Option Empty) ι) = Option.elim' (b default) Empty.elim :=
-    funext fun o ↦ by rw [Unique.eq_default o]; rfl
+  have hb : b ∘ (Equiv.ofUnique (Option Empty) ι) = Option.elim' (b default) Empty.elim := by
+    ext (_ | e)
+    · rw [Function.comp_apply, Option.elim'_none, Subsingleton.elim (Equiv.ofUnique _ ι none)]
+    · exact e.elim
   rw [← isPIndependent_equiv b (Equiv.ofUnique (Option Empty) ι), hb,
     isPIndependent_option_iff (isPIndependent_empty _), Set.range_eq_empty,
     IntermediateField.adjoin_empty, IntermediateField.mem_bot]

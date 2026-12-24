@@ -9,8 +9,8 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.Algebra.CharP.Subring
-import Mathlib.LinearAlgebra.ExteriorPower.Basis
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.RingTheory.DiscreteValuationRing.Frobenius
 import TauCeti.RingTheory.Kaehler.PBasis
@@ -70,8 +70,7 @@ theorem subsingleton_exteriorPower_kaehlerDifferential_int_of_charP {n : ℕ} (h
     Subsingleton (⋀[K]^n Ω[K⁄ℤ]) := by
   have h := finrank_kaehlerDifferential_int_of_charP K p
   have : Module.Finite K Ω[K⁄ℤ] := Module.finite_of_finrank_pos (by simp [h])
-  exact Module.finrank_zero_iff.1 (by
-    rw [exteriorPower.finrank_eq, h, Nat.choose_eq_zero_of_lt hn])
+  exact exteriorPower.subsingleton_of_finrank_lt (by omega)
 
 end IsNonarchimedeanLocalField
 

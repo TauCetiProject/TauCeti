@@ -202,8 +202,9 @@ private theorem exists_nsmul_degreeMap_eq (p : ℕ) [ExpChar F p] {a : F}
   have hint : IsIntegral E a := Algebra.IsIntegral.isIntegral a
   have hdeg : Module.finrank E E⟮a⟯ = p := by
     rw [IntermediateField.adjoin.finrank hint, minpoly_eq_X_pow_sub_C_of_notMem_range
-      (a := ⟨a ^ p, a, frobenius_def ..⟩)
-      (by rintro ⟨y, rfl⟩; exact ha y.property) rfl,
+      (p := p) (a := ⟨a ^ p, a, frobenius_def ..⟩)
+      (by simpa [E, Algebra.algebraMap_ofSubsemiring_apply] using ha)
+      (by simp [Algebra.algebraMap_ofSubsemiring_apply]),
       natDegree_X_pow_sub_C]
   -- `e : F ≃ F ^ p(a)` is the identity on underlying elements.
   let e : F →+* E⟮a⟯ :=
@@ -234,7 +235,8 @@ theorem injective_nsmul_degree_of_rank_le (p : ℕ) [ExpChar F p]
   | 1 =>
     obtain ⟨u, rfl⟩ := degreeOneEquiv.surjective x
     rw [← map_nsmul, LinearEquiv.map_eq_zero_iff] at hx
-    have hu : (u.toMul : F) ^ p = 1 := congrArg (fun v : Additive Fˣ ↦ (v.toMul : F)) hx
+    have hu : (u.toMul : F) ^ p = 1 := by
+      simpa using congrArg (fun v : Additive Fˣ ↦ (v.toMul : F)) hx
     have hu1 : u.toMul = 1 := Units.ext (frobenius_inj F p (by simpa [frobenius_def] using hu))
     rw [toMul_eq_one.1 hu1, map_zero]
   | n + 2 =>
@@ -242,7 +244,9 @@ theorem injective_nsmul_degree_of_rank_le (p : ℕ) [ExpChar F p]
     · obtain ⟨a, ha⟩ := h
       have : Fact p.Prime := ⟨prime_of_notMem_fieldRange_frobenius p ha⟩
       obtain ⟨f, hf⟩ := exists_nsmul_degreeMap_eq p ha (adjoin_simple_eq_top_of_rank_le
-        (by rintro ⟨y, rfl⟩; exact ha y.property) ⟨⟨_, a, rfl⟩, rfl⟩ hrank) (n + 2)
+        (by simpa [Algebra.algebraMap_ofSubsemiring_apply] using ha)
+        ⟨⟨_, a, rfl⟩, by simp [Algebra.algebraMap_ofSubsemiring_apply, frobenius_def]⟩ hrank)
+        (n + 2)
       obtain ⟨y, rfl⟩ := surjective_nsmul_degree_of_rank_le p hrank (Nat.le_add_left 2 n) x
       refine degreeMap_injective_of_comp_eq_id (f := (frobenius F p).rangeRestrictField)
         (g := ((frobenius F p).rangeRestrictFieldEquiv.symm : _ →+* F))

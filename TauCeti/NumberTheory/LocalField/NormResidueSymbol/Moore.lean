@@ -14,6 +14,7 @@ import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.FieldTheory.MilnorK.PDivisible
 import TauCeti.GroupTheory.Divisible.LocalizationAtPrime
+import TauCeti.GroupTheory.Divisible.Torsion
 import TauCeti.NumberTheory.LocalField.EqualCharacteristic
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Divisibility
 import TauCeti.RingTheory.MilnorK.Grading
@@ -45,13 +46,13 @@ divisible kernel splits off the torsion subgroup of its source.
 * `TauCeti.MilnorK.bijective_nsmul_degree_of_isNonarchimedeanLocalField_of_charP`: `K_nᴹ(K)` is
   uniquely divisible for `n ≥ 3`.
 * `TauCeti.SymbolGroup.bijective_nsmul_normResidueKernel_of_charP`: `U(K)` is uniquely divisible.
-* `TauCeti.SymbolGroup.isCompl_normResidueKernel_torsion`: `K₂(K) = U(K) ⊕ K₂(K)_tors`.
-* `TauCeti.SymbolGroup.bijective_normResidueHom_comp_subtype_torsion`: `h_K` identifies `K₂(K)_tors`
-  with `μ(K)`; `TauCeti.SymbolGroup.natCard_torsion_of_charP` deduces that it has `#𝓀[K] - 1`
-  elements.
-* `TauCeti.SymbolGroup.maxDivisible_eq_normResidueKernel`,
-  `TauCeti.SymbolGroup.divisibleSubgroup_eq_normResidueKernel`,
-  `TauCeti.SymbolGroup.range_nsmul_eq_normResidueKernel`: the three descriptions of `U(K)`.
+* `TauCeti.SymbolGroup.isCompl_normResidueKernel_torsion_of_charP`: `K₂(K) = U(K) ⊕ K₂(K)_tors`.
+* `TauCeti.SymbolGroup.bijective_normResidueHom_comp_subtype_torsion_of_charP`: `h_K` identifies
+  `K₂(K)_tors` with `μ(K)`; `TauCeti.SymbolGroup.natCard_torsion_of_charP` deduces that it has
+  `#𝓀[K] - 1` elements.
+* `TauCeti.SymbolGroup.maxDivisible_eq_normResidueKernel_of_charP`,
+  `TauCeti.SymbolGroup.divisibleSubgroup_eq_normResidueKernel_of_charP`,
+  `TauCeti.SymbolGroup.range_nsmul_eq_normResidueKernel_of_charP`: the three descriptions of `U(K)`.
 
 ## References
 
@@ -132,67 +133,67 @@ theorem bijective_nsmul_normResidueKernel_of_charP {m : ℕ} (hm : m ≠ 0) :
       (isUnit_natCast_of_coprime p hl).ne_zero) hm
 
 /-- In characteristic `p`, the norm-residue kernel `U(K)` is a divisible subgroup of `K₂(K)`. -/
-theorem isDivisible_normResidueKernel : (normResidueKernel K).IsDivisible :=
+theorem isDivisible_normResidueKernel_of_charP : (normResidueKernel K).IsDivisible :=
   AddSubgroup.isDivisible_iff_surjective_nsmul.2 fun _ hm ↦
     (bijective_nsmul_normResidueKernel_of_charP K p hm).2
 
 /-- In characteristic `p`, the norm-residue kernel `U(K)` is torsion-free. -/
-theorem hasUniqueDiv_normResidueKernel : HasUniqueDiv (normResidueKernel K) :=
+theorem hasUniqueDiv_normResidueKernel_of_charP : HasUniqueDiv (normResidueKernel K) :=
   ⟨fun _ hm ↦ (bijective_nsmul_normResidueKernel_of_charP K p hm).1⟩
 
 /-- **Moore's theorem, the splitting.** For a nonarchimedean local field `K` of characteristic `p`,
 `K₂(K)` is the direct sum of the norm-residue kernel `U(K)` and the torsion subgroup. -/
-theorem isCompl_normResidueKernel_torsion :
+theorem isCompl_normResidueKernel_torsion_of_charP :
     IsCompl (normResidueKernel K) (AddCommGroup.torsion (SymbolGroup K)) := by
-  have h := isDivisible_normResidueKernel K p
-  have := hasUniqueDiv_normResidueKernel K p
+  have h := isDivisible_normResidueKernel_of_charP K p
+  have := hasUniqueDiv_normResidueKernel_of_charP K p
   rw [normResidueKernel_def] at h this ⊢
-  exact AddCommGroup.isCompl_ker_torsion _ isAddTorsion_of_finite h
+  exact AddMonoidHom.isCompl_ker_torsion _ isAddTorsion_of_finite h
 
 /-- **Moore's theorem, the torsion.** For a nonarchimedean local field `K` of characteristic `p`,
 the full norm-residue map `K₂(K) → μ(K)` restricts to an isomorphism on the torsion subgroup. -/
-theorem bijective_normResidueHom_comp_subtype_torsion :
+theorem bijective_normResidueHom_comp_subtype_torsion_of_charP :
     Function.Bijective ((normResidueHom K (Nat.card (CommGroup.torsion Kˣ))).comp
       (AddCommGroup.torsion (SymbolGroup K)).subtype) := by
-  have h := isDivisible_normResidueKernel K p
-  have := hasUniqueDiv_normResidueKernel K p
+  have h := isDivisible_normResidueKernel_of_charP K p
+  have := hasUniqueDiv_normResidueKernel_of_charP K p
   rw [normResidueKernel_def] at h this
-  exact AddCommGroup.bijective_comp_subtype_torsion normResidueHom_surjective
+  exact AddMonoidHom.bijective_comp_subtype_torsion _ normResidueHom_surjective
     isAddTorsion_of_finite h
 
 /-- For a nonarchimedean local field `K` of characteristic `p` with residue field of cardinality
 `q`, the torsion subgroup of `K₂(K)` has order `q - 1`. -/
 theorem natCard_torsion_of_charP :
     Nat.card (AddCommGroup.torsion (SymbolGroup K)) = Nat.card 𝓀[K] - 1 := by
-  rw [Nat.card_eq_of_bijective _ (bijective_normResidueHom_comp_subtype_torsion K p),
+  rw [Nat.card_eq_of_bijective _ (bijective_normResidueHom_comp_subtype_torsion_of_charP K p),
     Nat.card_congr Additive.toMul, HasEnoughRootsOfUnity.natCard_rootsOfUnity,
     torsion_units_eq_rootsOfUnity_of_natCast_eq_zero (by
       rw [ringChar.eq 𝓀[K] p, CharP.cast_eq_zero]),
     HasEnoughRootsOfUnity.natCard_rootsOfUnity]
 
 /-- In characteristic `p`, the norm-residue kernel is the maximal divisible subgroup of `K₂(K)`. -/
-theorem maxDivisible_eq_normResidueKernel :
+theorem maxDivisible_eq_normResidueKernel_of_charP :
     AddCommGroup.maxDivisible (SymbolGroup K) = normResidueKernel K := by
-  have h := isDivisible_normResidueKernel K p
+  have h := isDivisible_normResidueKernel_of_charP K p
   rw [normResidueKernel_def] at h ⊢
-  exact AddCommGroup.maxDivisible_eq_ker _ AddCommGroup.maxDivisible_eq_bot_of_finite h
+  exact AddMonoidHom.maxDivisible_eq_ker _ AddCommGroup.maxDivisible_eq_bot_of_finite h
 
 /-- In characteristic `p`, the norm-residue kernel is the subgroup `⋂_{m ≥ 1} m K₂(K)`. -/
-theorem divisibleSubgroup_eq_normResidueKernel :
+theorem divisibleSubgroup_eq_normResidueKernel_of_charP :
     AddCommGroup.divisibleSubgroup (SymbolGroup K) = normResidueKernel K := by
-  have h := isDivisible_normResidueKernel K p
+  have h := isDivisible_normResidueKernel_of_charP K p
   rw [normResidueKernel_def] at h ⊢
-  exact AddCommGroup.divisibleSubgroup_eq_ker _
+  exact AddMonoidHom.divisibleSubgroup_eq_ker _
     (AddCommGroup.divisibleSubgroup_eq_bot_of_exponentExists .of_finite) h
 
 /-- In characteristic `p`, the norm-residue kernel is `w K₂(K)`, where `w` is the number of roots of
 unity of `K`. -/
-theorem range_nsmul_eq_normResidueKernel :
+theorem range_nsmul_eq_normResidueKernel_of_charP :
     (nsmulAddMonoidHom (α := SymbolGroup K) (Nat.card (CommGroup.torsion Kˣ))).range =
       normResidueKernel K := by
-  have h := isDivisible_normResidueKernel K p
+  have h := isDivisible_normResidueKernel_of_charP K p
   rw [normResidueKernel_def] at h ⊢
-  refine AddCommGroup.range_nsmul_eq_ker _ (NeZero.ne _) (fun η ↦ ?_) h
+  refine AddMonoidHom.range_nsmul_eq_ker _ (NeZero.ne _) (fun η ↦ ?_) h
   rw [← toMul_eq_one, toMul_nsmul]
   exact rootsOfUnity.pow_eq_one _
 
