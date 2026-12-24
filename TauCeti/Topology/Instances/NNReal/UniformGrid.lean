@@ -22,9 +22,8 @@ pathwise variation estimates to be applied on intervals with arbitrary endpoints
 
 Rounding times up to the grid of mesh `1 / (m + 1)` with `NNReal.ceilGrid` gives maps that
 lie above their argument, are zero at zero and compare with rounding down by
-`NNReal.ceilGrid_le_iff`. They are at most `m + 1` when their argument is, converge pointwise
-to the identity and are eventually strictly increasing on every finite set of times, so time
-changes can be interpolated through grid points.
+`NNReal.ceilGrid_le_iff`. They are at most `m + 1` when their argument is and converge pointwise
+to the identity.
 The floor-grid index is below `(m + 1)²` exactly before the same horizon.
 
 On a nondecreasing grid, a bound on the cell lengths bounds the distances between consecutive
@@ -126,16 +125,6 @@ theorem tendsto_ceilGrid_atTop (t : ℝ≥0) :
   apply h.congr'
   filter_upwards with m
   rw [Nat.cast_add, Nat.cast_one, mul_comm (t : ℝ) ((m : ℝ) + 1)]
-
-/-- On every finite set `I`, rounding times up to the grid of mesh `1 / (m + 1)` is eventually
-strictly increasing, allowing time changes to be interpolated through grid points. -/
-theorem _root_.Finset.eventually_strictMonoOn_ceilGrid (I : Finset ℝ≥0) :
-    ∀ᶠ m : ℕ in atTop, StrictMonoOn (ceilGrid m) I := by
-  filter_upwards [(eventually_all_finset I).2 fun a _ ↦ (eventually_all_finset I).2 fun b _ ↦
-    Filter.eventually_imp_distrib_left.2 fun hab ↦
-      (tendsto_ceilGrid_atTop a).eventually_lt
-        (tendsto_ceilGrid_atTop b) hab] with m hm
-  exact fun a ha b hb hab ↦ hm a ha b hb hab
 
 /-- On a nondecreasing grid, a bound on the cell lengths bounds the distances between consecutive
 grid points. -/

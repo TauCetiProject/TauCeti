@@ -33,6 +33,8 @@ subgroup is the orthogonal group: these are the matrices whose transpose is a tw
 * `TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup` and
   `TauCeti.transpose_mul_self_of_mem_unitarySubgroup`: over a ring with trivial star, a unitary
   invertible matrix is inverted by its transpose.
+* `TauCeti.mem_unitarySubgroup_GL_iff_transpose_mul_self`: over a ring with trivial star, `g` is
+  unitary exactly when `gᵀ g = 1`.
 * `TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup` and
   `TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup`: over a ring with trivial star,
   conjugation by a unitary `g` is `A ↦ g * A * gᵀ`, which fixes `A` exactly when `g` commutes
@@ -96,6 +98,13 @@ is a left inverse. -/
 theorem transpose_mul_self_of_mem_unitarySubgroup (hg : g ∈ unitarySubgroup (GL n R)) :
     (g : Matrix n n R)ᵀ * (g : Matrix n n R) = 1 := by
   rw [← coe_inv_eq_transpose_of_mem_unitarySubgroup hg, Units.inv_mul]
+
+/-- Over a ring with trivial star, an invertible matrix lies in the unitary subgroup of `GL n R`
+exactly when its transpose is a left inverse. -/
+theorem mem_unitarySubgroup_GL_iff_transpose_mul_self :
+    g ∈ unitarySubgroup (GL n R) ↔ (g : Matrix n n R)ᵀ * (g : Matrix n n R) = 1 := by
+  rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, mem_unitaryGroup_iff', star_eq_conjTranspose,
+    conjTranspose_eq_transpose_of_trivial]
 
 /-- Over a ring with trivial star, conjugation by an element `g` of the unitary subgroup of
 `GL n R` is `A ↦ g * A * gᵀ`. -/

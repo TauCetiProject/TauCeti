@@ -29,8 +29,10 @@ simplification lemmas, companions of Mathlib's `HahnSeries.order_pow`. Mathlib's
 divisors; for powers it suffices that the coefficients are reduced, and, for `orderTop`, that
 they form a nontrivial semiring. Over a commutative semiring without zero divisors, the leading
 coefficient of a finite product is the product of the leading coefficients
-(`HahnSeries.leadingCoeff_prod`). Over a semiring without zero divisors, the leading coefficient
-is a monoid-with-zero hom `HahnSeries.leadingCoeffHom : HahnSeries Γ R →*₀ R`, the analogue of
+(`HahnSeries.leadingCoeff_prod`), and, if the semiring is nontrivial, the `orderTop` of the product
+is the sum of the `orderTop`s (`HahnSeries.orderTop_prod`). Over a semiring without zero divisors,
+the leading coefficient is a monoid-with-zero hom
+`HahnSeries.leadingCoeffHom : HahnSeries Γ R →*₀ R`, the analogue of
 `Polynomial.leadingCoeffHom`; on units it gives the leading coefficient of a unit as a unit of `R`
 (via `Units.map`).
 
@@ -71,7 +73,9 @@ each coefficient commutes with `c`. Over coefficients of characteristic zero, Ha
 characteristic zero (`HahnSeries.charZero`), since the constant series embed the coefficients; this
 is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the
 same way Hahn series inherit the characteristic exponent of their coefficients
-(`HahnSeries.expChar`).
+(`HahnSeries.expChar`), and a numeral that is invertible in the coefficients is invertible in the
+Hahn series (`HahnSeries.invertibleOfNat`), with the constant series of its inverse as inverse
+(`HahnSeries.invOf_ofNat`).
 -/
 
 public section
@@ -147,6 +151,17 @@ theorem leadingCoeff_prod {R ι : Type*} [CommSemiring R] [NoZeroDivisors R] (s 
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih => rw [Finset.prod_insert hi, Finset.prod_insert hi, leadingCoeff_mul, ih]
+
+/-- Over a nontrivial commutative semiring without zero divisors, the `orderTop` of a finite
+product is the sum of the `orderTop`s. -/
+@[simp]
+theorem orderTop_prod {R ι : Type*} [CommSemiring R] [NoZeroDivisors R] [Nontrivial R]
+    (s : Finset ι) (f : ι → HahnSeries Γ R) :
+    (∏ i ∈ s, f i).orderTop = ∑ i ∈ s, (f i).orderTop := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.prod_insert hi, Finset.sum_insert hi, orderTop_mul, ih]
 
 /-- The leading coefficient of a Hahn series, as a monoid-with-zero hom. -/
 noncomputable def leadingCoeffHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
@@ -372,5 +387,16 @@ theorem charZero [NonAssocSemiring R] [CharZero R] : CharZero (HahnSeries Γ R) 
 since the constant series `C` embed the coefficients. -/
 instance expChar [NonAssocSemiring R] (p : ℕ) [ExpChar R p] : ExpChar (HahnSeries Γ R) p :=
   expChar_of_injective_ringHom (f := C) C_injective p
+
+/-- A numeral that is invertible in the coefficients is invertible in the Hahn series, with inverse
+the constant series of its inverse. -/
+noncomputable instance invertibleOfNat [NonAssocSemiring R] (n : ℕ) [n.AtLeastTwo]
+    [Invertible (ofNat(n) : R)] : Invertible (ofNat(n) : HahnSeries Γ R) :=
+  (Invertible.map (C : R →+* HahnSeries Γ R) ofNat(n)).copy _ (map_ofNat C n).symm
+
+/-- The inverse of a numeral in the Hahn series is the constant series of its inverse. -/
+@[simp]
+theorem invOf_ofNat [NonAssocSemiring R] (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
+    ⅟(ofNat(n) : HahnSeries Γ R) = C ⅟(ofNat(n) : R) := (rfl)
 
 end HahnSeries
