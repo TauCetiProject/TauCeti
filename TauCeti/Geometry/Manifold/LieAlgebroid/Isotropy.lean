@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Subalgebra
+public import TauCeti.Geometry.Manifold.LieAlgebroid.LieAlgebraBundle.Basic
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.VanishingIdeal
@@ -33,8 +34,9 @@ Equivalently, the sections whose value at `x` is isotropic form a Lie subalgebra
 homomorphism from it onto `𝔤_x` (`TauCeti.LieAlgebroid.isotropyEval`) whose kernel consists of the
 sections vanishing at `x`.
 
-For the tangent algebroid every isotropy algebra is zero, and the isotropy at `x` is the whole
-fibre exactly when the anchor vanishes at `x`, as for a bundle of Lie algebras with zero anchor.
+For the tangent algebroid every isotropy algebra is zero (`TauCeti.LieAlgebroid.isotropy_tangent`),
+and the isotropy at `x` is the whole fibre exactly when the anchor vanishes at `x`, as for a bundle
+of Lie algebras with zero anchor (`TauCeti.LieAlgebroid.isotropy_ofFiberwiseBracket`).
 
 ## Main definitions
 
@@ -113,6 +115,23 @@ theorem isotropy_eq_top_iff {x : M} : A.isotropy x = ⊤ ↔ A.anchor x = 0 := b
 theorem isotropy_tangent [FiniteDimensional ℝ E] (x : M) : (tangent I M).isotropy x = ⊥ := by
   ext v
   simp only [mem_isotropy_iff, tangent_anchor_apply, Submodule.mem_bot]
+
+/-- Every fibre of a bundle of Lie algebras with zero anchor is its own isotropy. -/
+@[simp]
+theorem isotropy_ofFiberwiseBracket [∀ x, IsTopologicalAddGroup (V x)]
+    [∀ x, ContinuousSMul ℝ (V x)]
+    (B : Cₛ^∞⟮I; F →L[ℝ] F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x →L[ℝ] V x⟯)
+    (hself : ∀ (x : M) (v : V x), B x v v = 0)
+    (hjacobi : ∀ (x : M) (u v w : V x), B x u (B x v w) = B x (B x u v) w + B x v (B x u w))
+    (x : M) : (ofFiberwiseBracket B hself hjacobi).isotropy x = ⊤ :=
+  (ofFiberwiseBracket B hself hjacobi).isotropy_eq_top_iff.mpr (by simp)
+
+/-- Every fibre of the trivial Lie algebra bundle `M × 𝔤` is its own isotropy. -/
+@[simp]
+theorem isotropy_trivialLieAlgebra {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤] [TopologicalSpace 𝔤]
+    [IsTopologicalAddGroup 𝔤] [ContinuousSMul ℝ 𝔤] [T2Space 𝔤] [FiniteDimensional ℝ 𝔤] (x : M) :
+    (trivialLieAlgebra I M 𝔤).isotropy x = ⊤ :=
+  (trivialLieAlgebra I M 𝔤).isotropy_eq_top_iff.mpr (by simp)
 
 section Bracket
 
