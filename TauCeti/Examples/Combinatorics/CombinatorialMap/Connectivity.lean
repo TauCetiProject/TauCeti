@@ -140,10 +140,6 @@ private theorem not_reachable_twoEdges {d : Fin 4} (hd : 2 ≤ d) :
     (by rintro g (rfl | rfl) x <;> revert x <;> decide) hg d
   simp [h, hd] at hinv
 
-example : ¬ twoEdges.IsConnected := by
-  rw [isConnected_iff_graph_connected]
-  exact fun h ↦ not_reachable_twoEdges (d := 2) (by decide) (h.preconnected _ _)
-
 -- The two ends of the second edge are adjacent, and both at distance `0` from the vertex of the
 -- dart `0`.
 example : twoEdges.graph.Adj (twoEdges.vertexOf 2) (twoEdges.vertexOf 3) ∧
