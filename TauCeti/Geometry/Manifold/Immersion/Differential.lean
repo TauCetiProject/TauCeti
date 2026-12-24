@@ -151,24 +151,28 @@ theorem ContDiffOn.isImmersionAt_iff_hasLeftInverse
     congrArg (NormedSpace.fromTangentSpace (𝕜 := 𝕜) x) hleft
 
 omit [CompleteSpace F] in
+/-- On normed spaces, the manifold derivative is injective exactly when the Fréchet derivative
+is. -/
+theorem TauCeti.injective_mfderiv_iff_injective_fderiv :
+    Injective (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, F) f x) ↔ Injective (fderiv 𝕜 f x) := by
+  rw [mfderiv_eq_fderiv]
+  exact ((NormedSpace.fromTangentSpace (𝕜 := 𝕜) (f x)).symm.injective.of_comp_iff _).trans
+    (Injective.of_comp_iff' _ (NormedSpace.fromTangentSpace (𝕜 := 𝕜) x).bijective)
+
+omit [CompleteSpace F] in
 /-- For a finite-dimensional target, a `C^n` map on an open set has the immersion
 normal form exactly when its derivative is injective. -/
 theorem ContDiffOn.isImmersionAt_iff_injective_fderiv [FiniteDimensional 𝕜 F]
     (hf : ContDiffOn 𝕜 n f s) (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n) :
     IsImmersionAt 𝓘(𝕜, E) 𝓘(𝕜, F) n f x ↔ Injective (fderiv 𝕜 f x) := by
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  refine ⟨fun h => ?_, fun hdf => ?_⟩
-  · intro u v huv
-    have h' := h.mfderiv_injective hn0 (a₁ := (NormedSpace.fromTangentSpace x).symm u)
-      (a₂ := (NormedSpace.fromTangentSpace x).symm v) (by
-      simp only [mfderiv_eq_fderiv, ContinuousLinearMap.comp_apply,
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply, huv])
-    exact (NormedSpace.fromTangentSpace (𝕜 := 𝕜) x).symm.injective h'
-  · have : FiniteDimensional 𝕜 E :=
-      FiniteDimensional.of_injective (fderiv 𝕜 f x).toLinearMap hdf
-    have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
-    exact hf.isImmersionAt_of_hasLeftInverse hs hx hn
-      (ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hdf)
+  refine ⟨fun h => TauCeti.injective_mfderiv_iff_injective_fderiv.1 (h.mfderiv_injective hn0),
+    fun hdf => ?_⟩
+  have : FiniteDimensional 𝕜 E :=
+    FiniteDimensional.of_injective (fderiv 𝕜 f x).toLinearMap hdf
+  have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
+  exact hf.isImmersionAt_of_hasLeftInverse hs hx hn
+    (ContinuousLinearMap.HasLeftInverse.of_injective_of_finiteDimensional hdf)
 
 end Euclidean
 
