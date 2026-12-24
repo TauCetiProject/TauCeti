@@ -24,7 +24,8 @@ The finite indexing uses the native equivalence between the natural antidiagonal
 `Fin (n + 1)`. No invertibility or nontriviality assumption is needed for these constructions.
 
 `mem_homogeneousSubmodule_iff` characterizes a component by its monomial coefficients.
-`finrank_homogeneousSubmodule` gives the rank `n + 1` of the degree-`n` component.
+Over a semiring with the strong rank condition, `finrank_homogeneousSubmodule` gives the rank
+`n + 1` of the degree-`n` component.
 `decompose_basis` computes the direct-sum decomposition of a monomial; the two generators
 belong to degree one by `x_mem_homogeneousSubmodule` and `y_mem_homogeneousSubmodule`.
 -/
@@ -71,21 +72,29 @@ def homogeneousBasis (n : ℕ) : Module.Basis (Fin (n + 1)) R (homogeneousSubmod
       (Finset.Nat.antidiagonalEquivFin n))).map
     (LinearEquiv.ofEq _ _ (homogeneousSubmodule_eq_span q n).symm)
 
-/-- The `j`th homogeneous basis vector is the ordered monomial `y^j x^(n - j)`. -/
-@[simp]
-theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
-    (homogeneousBasis q n j : QuantumPlane q) = y q ^ (j : ℕ) * x q ^ (n - j) := by
+/-- The `j`th homogeneous basis vector is the member `(j, n - j)` of the monomial basis. -/
+theorem coe_homogeneousBasis_eq_basis (n : ℕ) (j : Fin (n + 1)) :
+    (homogeneousBasis q n j : QuantumPlane q) = basis q (j, n - j) := by
   simp only [homogeneousBasis, Module.Basis.map_apply, Module.Basis.reindex_apply,
     LinearEquiv.coe_ofEq_apply, Module.Basis.spanImageFiber_apply]
   -- The inverse antidiagonal equivalence has pair `(j, n - j)`; the subtype equivalence
   -- only changes its membership proof, leaving this pair unchanged.
-  change basis q (j, n - j) = _
-  exact basis_apply q (j : ℕ) (n - j)
+  rfl
+
+/-- The `j`th homogeneous basis vector is the ordered monomial `y^j x^(n - j)`. -/
+@[simp]
+theorem coe_homogeneousBasis (n : ℕ) (j : Fin (n + 1)) :
+    (homogeneousBasis q n j : QuantumPlane q) = y q ^ (j : ℕ) * x q ^ (n - j) := by
+  rw [coe_homogeneousBasis_eq_basis, basis_apply]
+
+instance (n : ℕ) : Module.Free R (homogeneousSubmodule q n) :=
+  .of_basis (homogeneousBasis q n)
 
 instance (n : ℕ) : Module.Finite R (homogeneousSubmodule q n) :=
   .of_basis (homogeneousBasis q n)
 
-/-- The homogeneous component of degree `n` has rank `n + 1`. -/
+/-- Over a semiring with the strong rank condition, the homogeneous component of degree `n` has rank
+`n + 1`. -/
 @[simp]
 theorem finrank_homogeneousSubmodule [StrongRankCondition R] (n : ℕ) :
     Module.finrank R (homogeneousSubmodule q n) = n + 1 := by
