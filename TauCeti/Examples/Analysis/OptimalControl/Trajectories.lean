@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OptimalControl.Trajectory
+import TauCeti.Examples.Analysis.ODE.NonlinearCaratheodory.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
@@ -23,8 +24,9 @@ Lipschitz condition, and that the Grönwall estimate of
   (`TauCeti.ControlledTrajectoryExample.linearProblem`), a constant control `c` has the trajectory
   `y s = e^(a (s - t)) (x + c / a) - c / a` when `a ≠ 0`
   (`isAdmissiblePair_linearProblem_const`), and `y s = x + (s - t) c` when `a = 0`
-  (`isAdmissiblePair_linearProblem_zero_const`); a bang-bang control, equal to `c` before a
-  switching time and to `-c` after it, follows one and then the other
+  (`isAdmissiblePair_linearProblem_zero_const`). When `a ≠ 0`, a bang-bang control, equal to
+  `c` before a switching time `τ ≥ t` and to `-c` from `τ` on, follows the trajectory of the
+  constant control `c` up to `τ` and then that of `-c` from the state reached at `τ`
   (`isAdmissiblePair_linearProblem_bangBang`). For `y' = u`, the bang-bang control equal to `c`
   before `1` and to `-c` from `1` on has the trajectory `y s = min(s, 2 - s) c` from `(0, 0)`
   (`isAdmissiblePair_linearProblem_zero_bangBang`). That trajectory is not differentiable at `1`
@@ -278,20 +280,19 @@ theorem not_lipschitzWith_sqrtProblem_f {v : EuclideanSpace ℝ (Fin n)} (hv : v
     (K : ℝ≥0) (u : EuclideanSpace ℝ (Fin n)) :
     ¬ LipschitzWith K (fun x ↦ (sqrtProblem v T).f x u) := by
   intro h
-  -- Compare `0` with the point `x = (δ² / ‖v‖) v` of norm `δ²`, for `δ = ‖v‖ / (K + 1)`: the
-  -- dynamics there have norm `2 δ ‖v‖ = 2 (K + 1) δ²`, more than `K δ²`.
+  -- Restricted to the line through the unit vector `‖v‖⁻¹ • v`, the dynamics are the scalar field
+  -- `a ↦ 2 √|a|` times `v`, which would then be Lipschitz with constant `K / ‖v‖`.
   have hr : 0 < ‖v‖ := norm_pos_iff.2 hv
-  set δ : ℝ := ‖v‖ / ((K : ℝ) + 1)
-  have hδ : 0 < δ := by positivity
-  have hv' : ‖v‖ = δ * ((K : ℝ) + 1) := (div_mul_cancel₀ _ (by positivity)).symm
-  have hn : ‖(δ ^ 2 / ‖v‖) • v‖ = δ ^ 2 := by
-    rw [norm_smul, norm_of_nonneg (by positivity)]
-    field_simp
-  have := h.dist_le_mul ((δ ^ 2 / ‖v‖) • v) 0
-  simp only [sqrtProblem_f, norm_zero, sqrt_zero, mul_zero, zero_smul,
-    dist_eq_norm, sub_zero, hn, sqrt_sq hδ.le, norm_smul, norm_mul, Real.norm_two,
-    norm_of_nonneg hδ.le] at this
-  nlinarith [sq_pos_of_pos hδ]
+  refine TauCeti.Examples.NonlinearCaratheodory.not_lipschitzWith_sqrt (K / ‖v‖₊)
+    (LipschitzWith.of_dist_le_mul fun a b ↦ ?_)
+  have hn (c : ℝ) : ‖c • ‖v‖⁻¹ • v‖ = |c| := by
+    rw [norm_smul, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hr.ne', mul_one, norm_eq_abs]
+  have := h.dist_le_mul (a • ‖v‖⁻¹ • v) (b • ‖v‖⁻¹ • v)
+  rw [dist_eq_norm, dist_eq_norm, ← sub_smul, hn, sqrtProblem_f, sqrtProblem_f, ← sub_smul,
+    norm_smul, hn, hn] at this
+  rw [NNReal.coe_div, coe_nnNorm, dist_eq_norm, dist_eq_norm, div_mul_eq_mul_div,
+    le_div_iff₀ hr]
+  simpa using this
 
 /-- The zero curve is a trajectory of `y' = 2 √‖y‖ v` from `(t, 0)`, for every control. -/
 theorem isAdmissiblePair_sqrtProblem_zero (v : EuclideanSpace ℝ (Fin n))
