@@ -226,6 +226,8 @@ theorem memLp_left_of_memLp_add {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCo
     {μ : Measure Ω} [IsFiniteMeasure μ] {Y Z : Ω → E} (h : Y ⟂ᵢ[μ] Z)
     (hY : AEStronglyMeasurable Y μ) (hZ : AEStronglyMeasurable Z μ) {p : ℝ≥0∞}
     (hYZ : MemLp (Y + Z) p μ) : MemLp Y p μ := by
+  -- Switch to the Borel σ-algebra so the product-law and strong-measurability lemmas
+  -- have a `BorelSpace` instance. `MemLp` on `Ω` does not depend on the σ-algebra on `E`.
   have hid : Measurable[‹MeasurableSpace E›, borel E] id :=
     measurable_id.mono le_rfl OpensMeasurableSpace.borel_le
   let _ : MeasurableSpace E := borel E
