@@ -22,10 +22,12 @@ The oscillator group `TauCeti.Oscillator`, with elements `(w, α, δ)` for a com
 is continuous in these coordinates, so this is a locally compact topological group, homeomorphic to
 `ℝ⁴`.
 
+The construction follows `TauCeti.Topology.Algebra.Group.Heisenberg.Basic`.
+
 ## Main definitions
 
-* `TauCeti.Oscillator.equivProd`, `TauCeti.Oscillator.homeomorphProd`: the coordinates
-  `(w, α, δ)`, as an equivalence and as a homeomorphism with `ℂ × ℝ × ℝ`.
+* `TauCeti.Oscillator.homeomorphProd`: the coordinates `(w, α, δ)` as a homeomorphism
+  with `ℂ × ℝ × ℝ`.
 
 ## Main results
 
@@ -38,19 +40,6 @@ is continuous in these coordinates, so this is a locally compact topological gro
 public section
 
 namespace TauCeti.Oscillator
-
-/-- The coordinates `(w, α, δ)` of the oscillator group. -/
-def equivProd : Oscillator ≃ ℂ × ℝ × ℝ where
-  toFun g := (g.w, g.angle, g.delta)
-  invFun p := ⟨p.1, p.2.1, p.2.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-@[simp]
-theorem equivProd_apply (g : Oscillator) : equivProd g = (g.w, g.angle, g.delta) := (rfl)
-
-@[simp]
-theorem equivProd_symm_apply (p : ℂ × ℝ × ℝ) : equivProd.symm p = ⟨p.1, p.2.1, p.2.2⟩ := (rfl)
 
 /-- The topology of the oscillator group: the product topology of `ℂ × ℝ × ℝ`, pulled back along
 the coordinates. -/

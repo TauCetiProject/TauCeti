@@ -5,16 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.MeasureTheory.Group.Prod
+import Mathlib.Analysis.Complex.Isometry
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
-# Shears preserve Lebesgue measure on `ℝ × ℝ` and `ℝ × ℝ × ℝ`
+# Shears and rotations preserving Lebesgue measure
 
 A shear adds to one coordinate a multiple of another, which leaves Lebesgue measure unchanged:
 on each fibre it is a translation. Composed with a translation, it gives an affine map of
 determinant one. These are the coordinate forms of left and right multiplication in the real
-Heisenberg group. All three results specialise `TauCeti.measurePreserving_skew_add_right`.
+Heisenberg group. The three real shears below
+specialise `TauCeti.measurePreserving_skew_add_right`.
 
 ## Main results
 
@@ -24,6 +28,8 @@ Heisenberg group. All three results specialise `TauCeti.measurePreserving_skew_a
   preserves Lebesgue measure on `ℝ × ℝ × ℝ`.
 * `TauCeti.measurePreserving_prod3_add_shear_snd`: `(x, y, z) ↦ (x + a, y + b, z + c + d y)`
   preserves Lebesgue measure on `ℝ × ℝ × ℝ`.
+* `TauCeti.measurePreserving_prod3_rotation_shear` combines a fixed rotation with measurable
+  translations on the fibres of `ℂ × ℝ × ℝ`.
 -/
 
 public section
@@ -58,5 +64,26 @@ theorem measurePreserving_prod3_add_shear_snd (a b c d : ℝ) :
       volume volume := by
   rw [Measure.volume_eq_prod]
   exact (measurePreserving_add_right volume a).prod (measurePreserving_prod_add_shear d b c)
+
+/-- The skew product that translates `α`, moves `w` by a fixed rotation and a translation
+depending on `α`, and shifts `δ` by a function of `(w, α)` preserves Lebesgue measure. -/
+theorem measurePreserving_prod3_rotation_shear (u : Circle) (a : ℝ)
+    {c : ℝ → ℂ} (hc : Measurable c)
+    {s : ℂ → ℝ → ℝ} (hs : Measurable (Function.uncurry s)) :
+    MeasurePreserving
+      (fun p : ℂ × ℝ × ℝ ↦ (u * p.1 + c p.2.1, p.2.1 + a, p.2.2 + s p.1 p.2.1)) := by
+  -- the action on `(α, w)`
+  have h₁ : MeasurePreserving (fun q : ℝ × ℂ ↦ (q.1 + a, u * q.2 + c q.1)) := by
+    refine (measurePreserving_add_right volume a).skew_product (g := fun x z ↦ u * z + c x)
+      (by fun_prop) (ae_of_all _ fun x ↦ ?_)
+    exact ((measurePreserving_add_right volume (c x)).comp (rotation u).measurePreserving).map_eq
+  have h₂ : MeasurePreserving (fun q : ℂ × ℝ ↦ (u * q.1 + c q.2, q.2 + a)) :=
+    Measure.measurePreserving_swap.comp (h₁.comp Measure.measurePreserving_swap)
+  have h₃ : MeasurePreserving
+      (fun p : (ℂ × ℝ) × ℝ ↦ ((u * p.1.1 + c p.1.2, p.1.2 + a), p.2 + s p.1.1 p.1.2)) :=
+    h₂.skew_product (g := fun q d ↦ d + s q.1 q.2)
+      (measurable_snd.add (hs.comp measurable_fst))
+      (ae_of_all _ fun q ↦ map_add_right_eq_self volume _)
+  exact volume_preserving_prodAssoc.comp (h₃.comp volume_preserving_prodAssoc.symm)
 
 end TauCeti

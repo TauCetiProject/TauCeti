@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Topology.Algebra.Group.Oscillator
-import Mathlib.Analysis.Complex.Isometry
+import TauCeti.MeasureTheory.Measure.Lebesgue.Shear
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
@@ -19,6 +19,8 @@ translations are skew products: they translate the angle `α`, rotate and transl
 `w ∈ ℂ` by amounts that depend on `α`, and translate the central coordinate `δ` by an amount that
 depends on `w` and `α`. So they preserve Lebesgue measure `dw dα dδ`, and the oscillator group is
 unimodular. With `w = 2r e^{iϑ}` the measure is `4 r dr dϑ dα dδ`.
+
+The construction follows `TauCeti.MeasureTheory.Group.Heisenberg.Basic`.
 
 ## Main definitions
 
@@ -65,26 +67,6 @@ theorem measurePreserving_homeomorphProd : MeasurePreserving homeomorphProd := b
   rw [volume_eq, Measure.map_map homeomorphProd.continuous.measurable
     homeomorphProd.symm.continuous.measurable, homeomorphProd.self_comp_symm, Measure.map_id]
 
-/-- The skew product that translates `α`, moves `w` by a rotation and a translation depending on
-`α`, and translates `δ` by an amount depending on `(w, α)` preserves Lebesgue measure. -/
-private theorem measurePreserving_skew (u : Circle) (a : ℝ) {c : ℝ → ℂ} (hc : Measurable c)
-    {s : ℂ → ℝ → ℝ} (hs : Measurable (Function.uncurry s)) :
-    MeasurePreserving
-      (fun p : ℂ × ℝ × ℝ ↦ (u * p.1 + c p.2.1, p.2.1 + a, p.2.2 + s p.1 p.2.1)) := by
-  -- the action on `(α, w)`
-  have h₁ : MeasurePreserving (fun q : ℝ × ℂ ↦ (q.1 + a, u * q.2 + c q.1)) := by
-    refine (measurePreserving_add_right volume a).skew_product (g := fun x z ↦ u * z + c x)
-      (by fun_prop) (ae_of_all _ fun x ↦ ?_)
-    exact ((measurePreserving_add_right volume (c x)).comp (rotation u).measurePreserving).map_eq
-  have h₂ : MeasurePreserving (fun q : ℂ × ℝ ↦ (u * q.1 + c q.2, q.2 + a)) :=
-    Measure.measurePreserving_swap.comp (h₁.comp Measure.measurePreserving_swap)
-  have h₃ : MeasurePreserving
-      (fun p : (ℂ × ℝ) × ℝ ↦ ((u * p.1.1 + c p.1.2, p.1.2 + a), p.2 + s p.1.1 p.1.2)) :=
-    h₂.skew_product (g := fun q d ↦ d + s q.1 q.2)
-      (measurable_snd.add (hs.comp measurable_fst))
-      (ae_of_all _ fun q ↦ map_add_right_eq_self volume _)
-  exact volume_preserving_prodAssoc.comp (h₃.comp volume_preserving_prodAssoc.symm)
-
 /-- A self-map of the oscillator group preserves the measure if it does so in coordinates. -/
 private theorem map_volume_eq_of_comp {T : Oscillator → Oscillator} {F : ℂ × ℝ × ℝ → ℂ × ℝ × ℝ}
     (hF : MeasurePreserving F) (h : ∀ g, homeomorphProd (T g) = F (homeomorphProd g)) :
@@ -99,7 +81,8 @@ private theorem map_volume_eq_of_comp {T : Oscillator → Oscillator} {F : ℂ �
 
 /-- Left translations preserve Lebesgue measure on the oscillator group. -/
 instance : (volume : Measure Oscillator).IsMulLeftInvariant := by
-  refine ⟨fun g ↦ map_volume_eq_of_comp (measurePreserving_skew (Circle.exp (-g.angle)) g.angle
+  refine ⟨fun g ↦ map_volume_eq_of_comp
+    (measurePreserving_prod3_rotation_shear (Circle.exp (-g.angle)) g.angle
     (c := fun _ ↦ g.w) measurable_const
     (s := fun w _ ↦ g.delta - (conj g.w * ((Circle.exp (-g.angle) : ℂ) * w)).im / 4)
     (Continuous.measurable (by fun_prop))) fun h ↦ ?_⟩
@@ -108,7 +91,8 @@ instance : (volume : Measure Oscillator).IsMulLeftInvariant := by
 
 /-- Right translations preserve Lebesgue measure on the oscillator group: it is unimodular. -/
 instance : (volume : Measure Oscillator).IsMulRightInvariant := by
-  refine ⟨fun g ↦ map_volume_eq_of_comp (measurePreserving_skew 1 g.angle
+  refine ⟨fun g ↦ map_volume_eq_of_comp
+    (measurePreserving_prod3_rotation_shear 1 g.angle
     (c := fun a ↦ (Circle.exp (-a) : ℂ) * g.w) (Continuous.measurable (by fun_prop))
     (s := fun w a ↦ g.delta - (conj w * ((Circle.exp (-a) : ℂ) * g.w)).im / 4)
     (Continuous.measurable (by fun_prop))) fun h ↦ ?_⟩
@@ -125,9 +109,7 @@ instance : (volume : Measure Oscillator).IsHaarMeasure where
     rw [volume_eq]
     exact homeomorphProd.symm.continuous.isOpenPosMeasure_map homeomorphProd.symm.surjective
 
-/-- **The Haar measure of the oscillator group in polar coordinates**: with `w = 2r e^{iϑ}`,
-`r > 0` and `-π < ϑ < π`, it is `4 r dr dϑ dα dδ`. -/
-theorem lintegral_eq_lintegral_polar {f : Oscillator → ℝ≥0∞} (hf : Measurable f) :
+private theorem lintegral_polar_of_measurable {f : Oscillator → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ g, f g = 4 * ∫⁻ r in Ioi (0 : ℝ), ∫⁻ θ in Ioo (-Real.pi) Real.pi, ∫⁻ α : ℝ, ∫⁻ δ : ℝ,
       ENNReal.ofReal r * f ⟨2 * r * Complex.exp (θ * Complex.I), α, δ⟩ := by
   -- integrate out `α` and `δ`
@@ -164,5 +146,33 @@ theorem lintegral_eq_lintegral_polar {f : Oscillator → ℝ≥0∞} (hf : Measu
     simp only [Complex.polarCoord_symm_apply]
     exact (ENNReal.measurable_ofReal.comp measurable_fst).smul
       (hF.comp (Continuous.measurable (by fun_prop)))
+
+/-- **The Haar measure of the oscillator group in polar coordinates**: with `w = 2r e^{iϑ}`,
+`r > 0` and `-π < ϑ < π`, it is `4 r dr dϑ dα dδ`. -/
+theorem lintegral_eq_lintegral_polar {f : Oscillator → ℝ≥0∞} (hf : AEMeasurable f volume) :
+    ∫⁻ g, f g = 4 * ∫⁻ r in Ioi (0 : ℝ), ∫⁻ θ in Ioo (-Real.pi) Real.pi, ∫⁻ α : ℝ, ∫⁻ δ : ℝ,
+      ENNReal.ofReal r * f ⟨2 * r * Complex.exp (θ * Complex.I), α, δ⟩ := by
+  classical
+  -- Bound the iterated integral pointwise to avoid choosing representatives on each fibre.
+  let P (g : Oscillator → ℝ≥0∞) := 4 * ∫⁻ r in Ioi (0 : ℝ), ∫⁻ θ in Ioo (-Real.pi) Real.pi,
+    ∫⁻ α : ℝ, ∫⁻ δ : ℝ, ENNReal.ofReal r * g ⟨2 * r * Complex.exp (θ * Complex.I), α, δ⟩
+  have hP : Monotone P := fun _ _ h ↦
+    mul_le_mul_right (lintegral_mono fun _ ↦ lintegral_mono fun _ ↦
+      lintegral_mono fun _ ↦ lintegral_mono fun _ ↦ mul_le_mul_right (h _) _) _
+  obtain ⟨g, hg, hgf, heq⟩ := exists_measurable_le_lintegral_eq volume f
+  refine le_antisymm (heq.trans (lintegral_polar_of_measurable hg) |>.le.trans (hP hgf)) ?_
+  obtain ⟨s, hs, hsm, he⟩ := Filter.Eventually.exists_measurable_mem hf.ae_eq_mk
+  let k := s.piecewise (hf.mk f) (fun _ ↦ ⊤)
+  have hk : Measurable k := hf.measurable_mk.piecewise hsm measurable_const
+  have hfk : f ≤ k := by
+    intro x
+    by_cases hx : x ∈ s
+    · simp [k, hx, he x hx]
+    · simp [k, hx]
+  refine (hP hfk).trans ((lintegral_polar_of_measurable hk).symm.le.trans ?_)
+  apply le_of_eq
+  apply lintegral_congr_ae
+  filter_upwards [hs] with x hx
+  simp [k, hx, he x hx]
 
 end TauCeti.Oscillator
