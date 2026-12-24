@@ -28,7 +28,8 @@ open MeasureTheory Set
 
 namespace TauCeti.Examples.DiracSzego
 
-/-- For the zero potential, `w = 1` almost everywhere and `∫ log w dx / (1 + x²) = 0`. -/
+/-- For the zero potential, with `w` the density of the Neumann spectral measure,
+`∫ log w dx / (1 + x²) = 0`. -/
 theorem integral_log_rnDeriv_diracSpectralMeasure_zero_potential :
     ∫ x, Real.log ((diracSpectralMeasure 0).rnDeriv volume x).toReal
       ∂upperHalfPlanePoissonMeasure = 0 := by

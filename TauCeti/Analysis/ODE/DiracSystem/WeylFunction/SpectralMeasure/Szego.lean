@@ -66,8 +66,8 @@ variable {q : ℝ → ℂ} {t : ℝ}
 
 /-! ### The truncated potential -/
 
-/-- The logarithm of `|E(t, ·)|` on the real axis is bounded, hence integrable against
-`dx / (1 + x²)`. -/
+/-- For `q` integrable on the interval between `0` and `t`, `log |E(t, ·)|` on the real axis is
+integrable against `dx / (1 + x²)`. -/
 theorem integrable_upperHalfPlanePoissonMeasure_log_norm_diracHermiteBiehler
     (hq : IntegrableOn q (uIcc 0 t)) :
     Integrable (fun x : ℝ ↦ Real.log ‖diracHermiteBiehler q t x‖) upperHalfPlanePoissonMeasure := by
@@ -159,7 +159,8 @@ theorem klDiv_normalizedCircleArcLength_toCircle_diracSpectralMeasure_indicator_
 /-- **The entropy bound.** Let `q` be square-integrable on `[0, ∞)` with Weyl function `m`, and let
 `Im m = β Im z + P[μ]` with `μ` the Neumann spectral measure. The divergence of normalised arc
 length from the circle measure `C_*(dμ / (π (1 + x²))) + β δ₁` is at most
-`Im m(i) - 1 + 2 log 2 + ∫₀^∞ |q|²`, where `Im m(i)` is the total mass of that measure. -/
+`Im m(i) - 1 + 2 log 2 + ∫₀^∞ |q|²`. By `TauCeti.coe_mass_toCircle_diracSpectralMeasure`,
+`Im m(i)` is the total mass of that measure. -/
 theorem klDiv_normalizedCircleArcLength_toCircle_diracSpectralMeasure_le
     (hq : MemLp q 2 (volume.restrict (Ici 0))) {β : ℝ≥0}
     (hβ : ∀ z ∈ upperHalfPlaneSet, (diracWeylFunction q z).im =
@@ -225,8 +226,9 @@ theorem integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure
       upperHalfPlanePoissonMeasure :=
   (szego_diracSpectralMeasure hq).1.2
 
-/-- **The quantitative Szegő condition for the Neumann spectral measure**: with `w` the density of
-the Neumann spectral measure, `∫ log w dx / (1 + x²) ≥ -2π log 2 - π ∫₀^∞ |q|²`. -/
+/-- **The quantitative Szegő condition for the Neumann spectral measure**: for a square-integrable
+potential, with `w` the density of the Neumann spectral measure,
+`∫ log w dx / (1 + x²) ≥ -2π log 2 - π ∫₀^∞ |q|²`. -/
 theorem le_integral_log_rnDeriv_diracSpectralMeasure (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     -(2 * π * Real.log 2) - π * ∫ s in Ioi 0, ‖q s‖ ^ 2 ≤
       ∫ x, Real.log ((diracSpectralMeasure q).rnDeriv volume x).toReal
@@ -251,8 +253,9 @@ theorem integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracDirichletSpectr
   rw [← diracSpectralMeasure_neg_potential (hq.locallyIntegrableOn one_le_two)]
   exact integrable_upperHalfPlanePoissonMeasure_log_rnDeriv_diracSpectralMeasure hq.neg
 
-/-- **The quantitative Szegő condition for the Dirichlet spectral measure**: with `w~` the density
-of the Dirichlet spectral measure, `∫ log w~ dx / (1 + x²) ≥ -2π log 2 - π ∫₀^∞ |q|²`. -/
+/-- **The quantitative Szegő condition for the Dirichlet spectral measure**: for a
+square-integrable potential, with `w~` the density of the Dirichlet spectral measure,
+`∫ log w~ dx / (1 + x²) ≥ -2π log 2 - π ∫₀^∞ |q|²`. -/
 theorem le_integral_log_rnDeriv_diracDirichletSpectralMeasure
     (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     -(2 * π * Real.log 2) - π * ∫ s in Ioi 0, ‖q s‖ ^ 2 ≤

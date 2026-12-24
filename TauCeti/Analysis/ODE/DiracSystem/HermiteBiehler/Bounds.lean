@@ -15,8 +15,8 @@ exponential, have modulus between the exponentials of minus and plus the
 integrated norm of the potential throughout the closed upper half-plane.
 These estimates give the denominator comparison with the free Dirac
 de Branges space, and bound the quotients `E~ / E` and `E / E~` by
-`exp (2 ∫₀ᵗ |q|)` there. Their moduli are also at most `2 e^{t Im z} |a(t, z)|`, with `a` the
-scattering function.
+`exp (2 ∫₀ᵗ |q|)` there. On the closed upper half-plane, `|E(t, z)|` and
+`|E~(t, z)|` are also at most `2 e^{t Im z} |a(t, z)|`, with `a` the scattering function.
 
 ## References
 
@@ -114,7 +114,8 @@ private theorem norm_diracScatteringA_add_signedB_le
   rw [← hB] at h
   exact (norm_add_le _ _).trans (by linarith)
 
-/-- On the closed upper half-plane, `|E(t, z)| ≤ 2 e^{t Im z} |a(t, z)|`. -/
+/-- For `q` integrable on `[0, t]`, `|E(t, z)| ≤ 2 e^{t Im z} |a(t, z)|` on the closed upper
+half-plane. -/
 theorem norm_diracHermiteBiehler_le_two_mul
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     ‖diracHermiteBiehler q t z‖ ≤ 2 * Real.exp (t * z.im) * ‖diracScatteringA q t z‖ := by
@@ -128,7 +129,8 @@ theorem norm_diracHermiteBiehler_le_two_mul
         exact norm_diracScatteringA_add_signedB_le hq ht hz _ rfl
     _ = 2 * Real.exp (t * z.im) * ‖diracScatteringA q t z‖ := by ring
 
-/-- On the closed upper half-plane, `|E~(t, z)| ≤ 2 e^{t Im z} |a(t, z)|`. -/
+/-- For `q` integrable on `[0, t]`, `|E~(t, z)| ≤ 2 e^{t Im z} |a(t, z)|` on the closed upper
+half-plane. -/
 theorem norm_diracHermiteBiehlerDirichlet_le_two_mul
     (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im) :
     ‖diracHermiteBiehlerDirichlet q t z‖ ≤

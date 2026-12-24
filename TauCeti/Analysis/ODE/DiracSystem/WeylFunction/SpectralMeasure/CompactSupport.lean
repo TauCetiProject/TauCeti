@@ -183,8 +183,8 @@ theorem diracDirichletSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn
     (ae_indicator_Icc_eq_zero_of_mem_Ioi q 0 T)]
   simp_rw [diracHermiteBiehlerDirichlet_indicator hT]
 
-/-- The density of the Neumann spectral measure of the potential cut off to `[0, T]` is
-`1 / |E(T, x)|²`. -/
+/-- For `q` integrable on `[0, T]`, the density of the Neumann spectral measure of the potential
+cut off to `[0, T]` is `1 / |E(T, x)|²` almost everywhere. -/
 theorem rnDeriv_diracSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn q (Icc 0 T))
     (hT : 0 ≤ T) : (diracSpectralMeasure ((Icc 0 T).indicator q)).rnDeriv volume =ᵐ[volume]
       fun x : ℝ ↦ ENNReal.ofReal (‖diracHermiteBiehler q T x‖ ^ 2)⁻¹ := by
@@ -193,8 +193,8 @@ theorem rnDeriv_diracSpectralMeasure_indicator_Icc {T : ℝ} (hq : IntegrableOn 
   rw [diracSpectralMeasure_indicator_Icc hq hT]
   exact Measure.rnDeriv_withDensity volume (hc.measurable.norm.pow_const 2).inv.ennreal_ofReal
 
-/-- The density of the Dirichlet spectral measure of the potential cut off to `[0, T]` is
-`1 / |E~(T, x)|²`. -/
+/-- For `q` integrable on `[0, T]`, the density of the Dirichlet spectral measure of the potential
+cut off to `[0, T]` is `1 / |E~(T, x)|²` almost everywhere. -/
 theorem rnDeriv_diracDirichletSpectralMeasure_indicator_Icc {T : ℝ}
     (hq : IntegrableOn q (Icc 0 T)) (hT : 0 ≤ T) :
     (diracDirichletSpectralMeasure ((Icc 0 T).indicator q)).rnDeriv volume =ᵐ[volume]
