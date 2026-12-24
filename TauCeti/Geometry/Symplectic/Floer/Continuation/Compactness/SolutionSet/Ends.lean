@@ -8,11 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
-import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
+import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.SquareIntegrable
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
-import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
@@ -21,14 +21,21 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space with Floer data that are cylindrical
 near the ends, with Hamiltonians `H₋` and `H₊` there, and consider the Floer cylinders with values
-in a compact set `B` and energy at most `E` (`TauCeti.SymplecticForm.floerCylinderSet`). When the
-one-periodic orbits of `H₋` and `H₊` in `B` are nondegenerate, this file describes the cylinders
-near the ends, one at a time and along a convergent sequence.
+in a compact set `B` and energy at most `E` (`TauCeti.SymplecticForm.floerCylinderSet`). Where the
+flows of `H₋` and `H₊` or the nondegeneracy of their orbits are used, their suspended Hamiltonian
+vector fields (`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are assumed globally
+Lipschitz, a restriction on the growth of `H₋` and `H₊`. When moreover the one-periodic orbits of
+`H₋` and `H₊` in `B` are nondegenerate, this file describes the cylinders near the ends, one at a
+time and along a convergent sequence.
 
 * **One cylinder.** Its loops converge uniformly to a one-periodic orbit at each end
   (`TauCeti.SymplecticForm.exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet`,
-  `TauCeti.SymplecticForm.exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet`), and its
-  defect `∂t u - X_{H±}(u)` decays there
+  `TauCeti.SymplecticForm.exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet`). If one
+  point of the loops is known to converge to a point of an orbit, the loops converge uniformly to
+  that orbit, nondegenerate or not
+  (`TauCeti.SymplecticForm.tendstoUniformly_atTop_of_mem_floerCylinderSet`,
+  `TauCeti.SymplecticForm.tendstoUniformly_atBot_of_mem_floerCylinderSet`). The defect
+  `∂t u - X_{H±}(u)` decays there
   (`TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet`,
   `TauCeti.SymplecticForm.tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet`).
 * **The orbits of a limit.** Let cylinders `w_n` from `x₋` to `x₊` converge in `C¹` on compact sets
@@ -73,7 +80,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 section Ends
 
-variable (hcyl : ∀ u, IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+variable {u₀ : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
 include hcyl
 
 /-- For `s ≥ R` a cylinder solves the Floer equation of the positive end, with the same energy
@@ -82,10 +89,10 @@ private theorem floer_pos (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {z : ℝ 
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jp z.2 (u z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z : ℝ × ℝ →ₗ[ℝ] V) ∧
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hp w.2) u z = ω.floerEnergyDensity Ks Kt u z := by
-  have hs : (fun _ ↦ 0) = Ks z := ((hcyl 0).hamiltonianS_eq_zero z fun h ↦ h.2.not_ge hz).symm
-  have ht : Hp z.2 = Kt z := ((hcyl 0).hamiltonianT_eq_of_le z hz).symm
+  have hs : (fun _ ↦ 0) = Ks z := (hcyl.hamiltonianS_eq_zero z fun h ↦ h.2.not_ge hz).symm
+  have ht : Hp z.2 = Kt z := (hcyl.hamiltonianT_eq_of_le z hz).symm
   rw [ω.perturbedFDeriv_congr (Ks' := Ks) (Kt' := Kt) u hs ht,
-    ← (hcyl 0).almostComplex_eq_of_le z hz]
+    ← hcyl.almostComplex_eq_of_le z hz]
   exact ⟨isComplexLinearMap_of_mem_floerCylinderSet hu z,
     ω.floerEnergyDensity_congr_perturbation u hs ht⟩
 
@@ -95,10 +102,10 @@ private theorem floer_neg (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {z : ℝ 
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jm z.2 (u z))
         (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z : ℝ × ℝ →ₗ[ℝ] V) ∧
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hm w.2) u z = ω.floerEnergyDensity Ks Kt u z := by
-  have hs : (fun _ ↦ 0) = Ks z := ((hcyl 0).hamiltonianS_eq_zero z fun h ↦ h.1.not_ge hz).symm
-  have ht : Hm z.2 = Kt z := ((hcyl 0).hamiltonianT_eq_of_le_neg z hz).symm
+  have hs : (fun _ ↦ 0) = Ks z := (hcyl.hamiltonianS_eq_zero z fun h ↦ h.1.not_ge hz).symm
+  have ht : Hm z.2 = Kt z := (hcyl.hamiltonianT_eq_of_le_neg z hz).symm
   rw [ω.perturbedFDeriv_congr (Ks' := Ks) (Kt' := Kt) u hs ht,
-    ← (hcyl 0).almostComplex_eq_of_le_neg z hz]
+    ← hcyl.almostComplex_eq_of_le_neg z hz]
   exact ⟨isComplexLinearMap_of_mem_floerCylinderSet hu z,
     ω.floerEnergyDensity_congr_perturbation u hs ht⟩
 
@@ -124,6 +131,46 @@ private theorem setLIntegral_neg_le (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
 
 end Ends
 
+section DefectIntegral
+
+variable {u₀ : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+  (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+  (hJ : ContDiff ℝ (⊤ : ℕ∞)
+    fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+  (hJper : ∀ s t, J (s, t + 1) = J (s, t))
+  (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+include hcyl hKt hJ hJper hB hJt
+
+/-- The defect of a cylinder is square integrable over every part of the positive end. -/
+private theorem lintegral_norm_sq_sliceDefect_ne_top_pos (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    {S : Set ℝ} (hS : MeasurableSet S) (hSR : S ⊆ Ici R) :
+    ∫⁻ z in S ×ˢ Icc 0 1, ENNReal.ofReal
+      (‖sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u z‖ ^ 2) ≠ ⊤ := by
+  obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hB
+    (hcyl.contDiff_endData_pos hJ hKt).1.continuous.continuousOn
+    (hcyl.periodic_almostComplex_pos hJper) (hcyl.tames_almostComplex_pos hJt)
+  exact ω.lintegral_norm_sq_sliceDefect_ne_top (hS.prod measurableSet_Icc) hc
+    (J := fun z ↦ Jp z.2 (u z)) (fun z _ v ↦ (hcM z.2 _ (mem_of_mem_floerCylinderSet hu z) v).1)
+    (fun z _ v ↦ (hcM z.2 _ (mem_of_mem_floerCylinderSet hu z) v).2)
+    (fun z hz ↦ (floer_pos hcyl hu (hSR hz.1)).1)
+    ((setLIntegral_pos_le hcyl hu hS hSR).trans_lt ENNReal.ofReal_lt_top).ne
+
+/-- The defect of a cylinder is square integrable over every part of the negative end. -/
+private theorem lintegral_norm_sq_sliceDefect_ne_top_neg (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    {S : Set ℝ} (hS : MeasurableSet S) (hSR : S ⊆ Iic (-R)) :
+    ∫⁻ z in S ×ˢ Icc 0 1, ENNReal.ofReal
+      (‖sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u z‖ ^ 2) ≠ ⊤ := by
+  obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hB
+    (hcyl.contDiff_endData_neg hJ hKt).1.continuous.continuousOn
+    (hcyl.periodic_almostComplex_neg hJper) (hcyl.tames_almostComplex_neg hJt)
+  exact ω.lintegral_norm_sq_sliceDefect_ne_top (hS.prod measurableSet_Icc) hc
+    (J := fun z ↦ Jm z.2 (u z)) (fun z _ v ↦ (hcM z.2 _ (mem_of_mem_floerCylinderSet hu z) v).1)
+    (fun z _ v ↦ (hcM z.2 _ (mem_of_mem_floerCylinderSet hu z) v).2)
+    (fun z hz ↦ (floer_neg hcyl hu (hSR hz.1)).1)
+    ((setLIntegral_neg_le hcyl hu hS hSR).trans_lt ENNReal.ofReal_lt_top).ne
+
+end DefectIntegral
+
 /-! ### Convergence to periodic orbits -/
 
 /-- The limit of the loops `u(s, ·)` of a Floer cylinder along a filter has period one. -/
@@ -142,7 +189,7 @@ theorem mem_of_tendsto_of_mem_floerCylinderSet (hB : IsClosed B)
 
 section Limits
 
-variable (hcyl : ∀ u, IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+variable {u₀ : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
   (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
   (hJ : ContDiff ℝ (⊤ : ℕ∞)
     fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -153,9 +200,10 @@ include hcyl hKs hKt hJ hKsper hKtper hJper hB hJt
 
 /-- **A continuation cylinder converges to a periodic orbit at `+∞`.** Let the Floer data be
 smooth, of period one in `t` and cylindrical near the ends, with `J` tamed by `ω` on the compact set
-`B`, and let the one-periodic orbits of `H₊` in `B` be nondegenerate. Then for every Floer cylinder
-`u` with values in `B` and energy at most `E` the loops `u(s, ·)` converge uniformly, as `s → ∞`, to
-a one-periodic orbit of `H₊` in `B`. -/
+`B`. Let the suspended vector field of `H₊` be globally Lipschitz, and let the one-periodic orbits
+of `H₊` in `B` be nondegenerate. Then for every Floer cylinder `u` with values in `B` and energy at
+most `E` the loops `u(s, ·)` converge uniformly, as `s → ∞`, to a one-periodic orbit of `H₊` in
+`B`. -/
 theorem exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet {L : ℝ≥0}
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension Hp))
     (hnd : ∀ y : ℝ → V, Periodic y 1 →
@@ -164,10 +212,10 @@ theorem exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet {L : ℝ�
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) :
     ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hp t) (x t)) t) ∧
       (∀ t, x t ∈ B) ∧ TendstoUniformly (fun s t ↦ u (s, t)) x atTop := by
-  obtain ⟨hJe, hH⟩ := (hcyl 0).contDiff_endData_pos hJ hKt
-  have hHper := (hcyl 0).periodic_hamiltonian_pos hKtper
-  have hJeper := (hcyl 0).periodic_almostComplex_pos hJper
-  have hJet := (hcyl 0).tames_almostComplex_pos hJt
+  obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_pos hJ hKt
+  have hHper := hcyl.periodic_hamiltonian_pos hKtper
+  have hJeper := hcyl.periodic_almostComplex_pos hJper
+  have hJet := hcyl.tames_almostComplex_pos hJt
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
   obtain ⟨c, hc, M', hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hB
@@ -186,7 +234,8 @@ theorem exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet {L : ℝ�
 
 /-- **A continuation cylinder converges to a periodic orbit at `-∞`.** The counterpart of
 `TauCeti.SymplecticForm.exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet` for the
-Hamiltonian `H₋` of the negative end. -/
+Hamiltonian `H₋` of the negative end, whose suspended vector field is globally Lipschitz and whose
+one-periodic orbits in `B` are nondegenerate. -/
 theorem exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet {L : ℝ≥0}
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension Hm))
     (hnd : ∀ y : ℝ → V, Periodic y 1 →
@@ -195,10 +244,10 @@ theorem exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet {L : ℝ�
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) :
     ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hm t) (x t)) t) ∧
       (∀ t, x t ∈ B) ∧ TendstoUniformly (fun s t ↦ u (s, t)) x atBot := by
-  obtain ⟨hJe, hH⟩ := (hcyl 0).contDiff_endData_neg hJ hKt
-  have hHper := (hcyl 0).periodic_hamiltonian_neg hKtper
-  have hJeper := (hcyl 0).periodic_almostComplex_neg hJper
-  have hJet := (hcyl 0).tames_almostComplex_neg hJt
+  obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_neg hJ hKt
+  have hHper := hcyl.periodic_hamiltonian_neg hKtper
+  have hJeper := hcyl.periodic_almostComplex_neg hJper
+  have hJet := hcyl.tames_almostComplex_neg hJt
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
   obtain ⟨c, hc, M', hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hB
@@ -215,37 +264,59 @@ theorem exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet {L : ℝ�
       ENNReal.ofReal_lt_top).ne (fun z _ ↦ hM u hu z) hL hnd
   exact ⟨x, hxper, hx, mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hu hlim.tendsto_at, hlim⟩
 
-/-- If the points `u(s, 0)` of a cylinder converge to `x(0)` as `s → ∞`, for a one-periodic orbit
-`x`, then its loops converge uniformly to `x`. -/
+/-- **Convergence at one point of the loops suffices, at `+∞`.** Let the Floer data be smooth, of
+period one in `t` and cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`, and
+let the suspended vector field of `H₊` be globally Lipschitz. If the points `u(s, 0)` of a Floer
+cylinder with values in `B` and energy at most `E` converge to `x(0)` as `s → ∞`, for an orbit `x`
+of `H₊`, then its loops converge uniformly to `x`. The orbits need not be nondegenerate: every
+uniform cluster point of the loops is an orbit through `x(0)`, hence equal to `x`. -/
 theorem tendstoUniformly_atTop_of_mem_floerCylinderSet {L : ℝ≥0}
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension Hp))
-    (hnd : ∀ y : ℝ → V, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hp hL 0 1) (y 0))
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hp t) (x t)) t)
     (hux : Tendsto (fun s ↦ u (s, 0)) atTop (𝓝 (x 0))) :
     TendstoUniformly (fun s t ↦ u (s, t)) x atTop := by
-  obtain ⟨y, -, hy, -, hlim⟩ := exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet
-    hcyl hKs hKt hJ hKsper hKtper hJper hB hJt hL hnd hu
-  rwa [ω.eq_of_hasDerivAt_hamiltonianVectorField_of_apply_eq _ hL hy hx
-    (tendsto_nhds_unique hux (hlim.tendsto_at 0))]
+  have hH := (hcyl.contDiff_endData_pos hJ hKt).2
+  have hHper := hcyl.periodic_hamiltonian_pos hKtper
+  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
+    (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
+  exact tendstoUniformly_atTop_of_tendsto_apply_zero (a := R)
+    (X := fun t ↦ ω.hamiltonianVectorField (Hp t)) (contDiff_of_mem_floerCylinderSet hu).contDiffOn
+    (fun s _ t ↦ periodic_of_mem_floerCylinderSet hu s t) hB
+    (fun s _ t ↦ mem_of_mem_floerCylinderSet hu _)
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (hH.of_le (by simp))).continuous
+    (fun v t ↦ by simp only [hHper t])
+    (lintegral_norm_sq_sliceDefect_ne_top_pos hcyl hKt hJ hJper hB hJt hu measurableSet_Ioi
+      Ioi_subset_Ici_self)
+    (fun z _ ↦ hM u hu z)
+    (fun y _ hy hy0 ↦ ω.eq_of_hasDerivAt_hamiltonianVectorField_of_apply_eq _ hL hx hy hy0) hux
 
-/-- If the points `u(s, 0)` of a cylinder converge to `x(0)` as `s → -∞`, for a one-periodic orbit
-`x`, then its loops converge uniformly to `x`. -/
+/-- **Convergence at one point of the loops suffices, at `-∞`.** Let the Floer data be smooth, of
+period one in `t` and cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`, and
+let the suspended vector field of `H₋` be globally Lipschitz. If the points `u(s, 0)` of a Floer
+cylinder with values in `B` and energy at most `E` converge to `x(0)` as `s → -∞`, for an orbit `x`
+of `H₋`, then its loops converge uniformly to `x`. The orbits need not be nondegenerate: every
+uniform cluster point of the loops is an orbit through `x(0)`, hence equal to `x`. -/
 theorem tendstoUniformly_atBot_of_mem_floerCylinderSet {L : ℝ≥0}
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension Hm))
-    (hnd : ∀ y : ℝ → V, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hL 0 1) (y 0))
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {x : ℝ → V}
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hm t) (x t)) t)
     (hux : Tendsto (fun s ↦ u (s, 0)) atBot (𝓝 (x 0))) :
     TendstoUniformly (fun s t ↦ u (s, t)) x atBot := by
-  obtain ⟨y, -, hy, -, hlim⟩ := exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet
-    hcyl hKs hKt hJ hKsper hKtper hJper hB hJt hL hnd hu
-  rwa [ω.eq_of_hasDerivAt_hamiltonianVectorField_of_apply_eq _ hL hy hx
-    (tendsto_nhds_unique hux (hlim.tendsto_at 0))]
+  have hH := (hcyl.contDiff_endData_neg hJ hKt).2
+  have hHper := hcyl.periodic_hamiltonian_neg hKtper
+  obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
+    (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
+  exact tendstoUniformly_atBot_of_tendsto_apply_zero (a := -R)
+    (X := fun t ↦ ω.hamiltonianVectorField (Hm t)) (contDiff_of_mem_floerCylinderSet hu).contDiffOn
+    (fun s _ t ↦ periodic_of_mem_floerCylinderSet hu s t) hB
+    (fun s _ t ↦ mem_of_mem_floerCylinderSet hu _)
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (hH.of_le (by simp))).continuous
+    (fun v t ↦ by simp only [hHper t])
+    (lintegral_norm_sq_sliceDefect_ne_top_neg hcyl hKt hJ hJper hB hJt hu measurableSet_Iio
+      Iio_subset_Iic_self)
+    (fun z _ ↦ hM u hu z)
+    (fun y _ hy hy0 ↦ ω.eq_of_hasDerivAt_hamiltonianVectorField_of_apply_eq _ hL hx hy hy0) hux
 
 omit hJper in
 /-- The actions of the loops of a cylinder converge to the action of the loop to which they
@@ -274,8 +345,8 @@ private theorem hamiltonianAction_slice_mem_Icc_pos (hu : u ∈ ω.floerCylinder
     (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x atTop) {s : ℝ} (hs : R < s) :
     ω.hamiltonianAction Hp (fun t ↦ u (s, t)) ∈
       Icc (ω.hamiltonianAction Hp x - max E 0) (ω.hamiltonianAction Hp x) := by
-  obtain ⟨-, hH⟩ := (hcyl 0).contDiff_endData_pos hJ hKt
-  have hJet := (hcyl 0).tames_almostComplex_pos hJt
+  obtain ⟨-, hH⟩ := hcyl.contDiff_endData_pos hJ hKt
+  have hJet := hcyl.tames_almostComplex_pos hJt
   have hA := tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper hB hJt hH hu hx
     hlim
   have hF (z : ℝ × ℝ) (hz : z ∈ Ioi R ×ˢ Icc (0 : ℝ) 1) :=
@@ -304,8 +375,8 @@ private theorem hamiltonianAction_slice_mem_Icc_neg (hu : u ∈ ω.floerCylinder
     (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x atBot) {s : ℝ} (hs : s < -R) :
     ω.hamiltonianAction Hm (fun t ↦ u (s, t)) ∈
       Icc (ω.hamiltonianAction Hm x) (ω.hamiltonianAction Hm x + max E 0) := by
-  obtain ⟨-, hH⟩ := (hcyl 0).contDiff_endData_neg hJ hKt
-  have hJet := (hcyl 0).tames_almostComplex_neg hJt
+  obtain ⟨-, hH⟩ := hcyl.contDiff_endData_neg hJ hKt
+  have hJet := hcyl.tames_almostComplex_neg hJt
   have hA := tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper hB hJt hH hu hx
     hlim
   have hF (z : ℝ × ℝ) (hz : z ∈ Iio (-R) ×ˢ Icc (0 : ℝ) 1) :=
@@ -342,7 +413,7 @@ theorem hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop {x y : ℝ �
     (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atTop) :
     ω.hamiltonianAction Hp y ∈
       Icc (ω.hamiltonianAction Hp x - max E 0) (ω.hamiltonianAction Hp x) := by
-  have hH := ((hcyl 0).contDiff_endData_pos hJ hKt).2
+  have hH := (hcyl.contDiff_endData_pos hJ hKt).2
   refine isClosed_Icc.mem_of_tendsto (tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper
     hB hJt hH hv hy hvy) ((eventually_gt_atTop R).mono fun s hs ↦ ?_)
   exact isClosed_Icc.mem_of_tendsto
@@ -364,7 +435,7 @@ theorem hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atBot {x y : ℝ �
     (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atBot) :
     ω.hamiltonianAction Hm y ∈
       Icc (ω.hamiltonianAction Hm x) (ω.hamiltonianAction Hm x + max E 0) := by
-  have hH := ((hcyl 0).contDiff_endData_neg hJ hKt).2
+  have hH := (hcyl.contDiff_endData_neg hJ hKt).2
   refine isClosed_Icc.mem_of_tendsto (tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper
     hB hJt hH hv hy hvy) ((eventually_lt_atBot (-R)).mono fun s hs ↦ ?_)
   exact isClosed_Icc.mem_of_tendsto
@@ -389,10 +460,10 @@ private theorem exists_eventually_forall_norm_sub_le_pos {L : ℝ≥0}
     (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atTop)
     (hA : ω.hamiltonianAction Hp x = ω.hamiltonianAction Hp y) {δ : ℝ} (hδ : 0 < δ) :
     ∃ T, ∀ᶠ n in atTop, ∀ s, T ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖w n (s, t) - y t‖ ≤ δ := by
-  obtain ⟨hJe, hH⟩ := (hcyl 0).contDiff_endData_pos hJ hKt
-  have hHper := (hcyl 0).periodic_hamiltonian_pos hKtper
-  have hJeper := (hcyl 0).periodic_almostComplex_pos hJper
-  have hJet := (hcyl 0).tames_almostComplex_pos hJt
+  obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_pos hJ hKt
+  have hHper := hcyl.periodic_hamiltonian_pos hKtper
+  have hJeper := hcyl.periodic_almostComplex_pos hJper
+  have hJet := hcyl.tames_almostComplex_pos hJt
   have hAct (u : ℝ × ℝ → V) (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {x : ℝ → V} :=
     tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper hB hJt hH (l := atTop) hu
       (x := x)
@@ -432,10 +503,10 @@ private theorem exists_eventually_forall_norm_sub_le_neg {L : ℝ≥0}
     (hvy : TendstoUniformly (fun s t ↦ v (s, t)) y atBot)
     (hA : ω.hamiltonianAction Hm x = ω.hamiltonianAction Hm y) {δ : ℝ} (hδ : 0 < δ) :
     ∃ T, ∀ᶠ n in atTop, ∀ s, s ≤ -T → ∀ t ∈ Icc (0 : ℝ) 1, ‖w n (s, t) - y t‖ ≤ δ := by
-  obtain ⟨hJe, hH⟩ := (hcyl 0).contDiff_endData_neg hJ hKt
-  have hHper := (hcyl 0).periodic_hamiltonian_neg hKtper
-  have hJeper := (hcyl 0).periodic_almostComplex_neg hJper
-  have hJet := (hcyl 0).tames_almostComplex_neg hJt
+  obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_neg hJ hKt
+  have hHper := hcyl.periodic_hamiltonian_neg hKtper
+  have hJeper := hcyl.periodic_almostComplex_neg hJper
+  have hJet := hcyl.tames_almostComplex_neg hJt
   have hAct (u : ℝ × ℝ → V) (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {x : ℝ → V} :=
     tendsto_hamiltonianAction_of_mem hcyl hKs hKt hJ hKsper hKtper hB hJt hH (l := atBot) hu
       (x := x)
@@ -461,8 +532,9 @@ private theorem exists_eventually_forall_norm_sub_le_neg {L : ℝ≥0}
     (hn s).1 (s, t) ⟨⟨le_rfl, by simpa using hs⟩, ht⟩⟩
 
 /-- **Without loss of action the convergence is uniform.** Let the Floer data be smooth, of period
-one in `t` and cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`, and let the
-one-periodic orbits of `H₋` and `H₊` in `B` be nondegenerate. Let `w_n` be Floer cylinders with
+one in `t` and cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`. Let the
+suspended vector fields of `H₋` and `H₊` be globally Lipschitz, and let the one-periodic orbits of
+`H₋` and `H₊` in `B` be nondegenerate. Let `w_n` be Floer cylinders with
 values in `B` and energy at most `E`, all from the orbit `x₋` to the orbit `x₊`, that converge in
 `C¹` on compact sets to a Floer cylinder `v` from `y₋` to `y₊`. If `A(y₋) = A(x₋)` and
 `A(y₊) = A(x₊)`, then `y₋ = x₋`, `y₊ = x₊` and `w_n → v` uniformly on the whole cylinder: no Floer
@@ -516,64 +588,9 @@ end Limits
 
 /-! ### Decay of the defect -/
 
-/-- **The defect decays where the loops converge to an orbit.** Let `u` be a smooth map with bounded
-derivative that solves the Floer equation of `(Jₑ_t, 0, H_t)` on the windows `|s - s₀| < 1`, for
-`s₀` eventually along a translation-invariant filter `l`. If its loops converge uniformly along `l`
-to a solution `x` of `x' = X_{H_t}(x)`, then the defect `∂t u - X_{H_t}(u)` tends to zero along `l`,
-uniformly in `t ∈ [0, 1]`: the derivatives of the translates of `u` converge to the derivative of
-the stationary cylinder `(s, t) ↦ x(t)`. -/
-private theorem tendstoUniformlyOn_sliceDefect_of_tendstoUniformly {H : ℝ → V → ℝ}
-    {Je : ℝ → V → AlmostComplexStructure V} (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
-    (hJe : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hu : ContDiff ℝ (⊤ : ℕ∞) u) {M : ℝ} (hM : ∀ z, ‖fderiv ℝ u z‖ ≤ M) {l : Filter ℝ}
-    [l.IsCountablyGenerated] (hl : ∀ a, Tendsto (· + a) l l)
-    (hF : ∀ᶠ s₀ in l, ∀ z : ℝ × ℝ, z.1 ∈ Ioo (s₀ - 1) (s₀ + 1) →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Je z.2 (u z))
-        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z : ℝ × ℝ →ₗ[ℝ] V))
-    {x : ℝ → V} (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x l) :
-    TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u (s, t)) 0 l
-      (Icc 0 1) := by
-  refine tendstoUniformlyOn_sliceDefect_of_fderiv
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (hH.of_le (by simp))).continuous hx
-    hlim.tendstoUniformlyOn (tendstoUniformlyOn_iff_seq_tendstoUniformlyOn.2 fun σ hσ ↦ ?_)
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hσ.eventually hF)
-  -- The translates `w_n = u(· + (σ_{n + N}, 0))` solve one equation on the window `|s| < 1`.
-  set w : ℕ → ℝ × ℝ → V := fun n z ↦ u (z + (σ (n + N), 0))
-  have hdw (n : ℕ) (z : ℝ × ℝ) : fderiv ℝ (w n) z = fderiv ℝ u (z + (σ (n + N), 0)) :=
-    fderiv_comp_add_right _
-  have hconv := (ω.tendstoLocallyUniformlyOn_fderiv_of_floer (Ks := fun _ _ ↦ 0)
-    (Kt := fun w ↦ H w.2) (J := fun w ↦ Je w.2) (W := univ) (Ω := Ioo (-1 : ℝ) 1 ×ˢ univ)
-    (u := w) (v := fun z ↦ x z.2) isOpen_univ contDiffOn_const
-    (contDiff_uncurry_cylindrical (hH.of_le (by simp))).contDiffOn
-    ((hJe.of_le (by simp)).comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
-    (isOpen_Ioo.prod isOpen_univ) (fun _ _ ↦ mem_univ _)
-    (fun n ↦ (hu.comp (contDiff_id.add contDiff_const)).contDiffOn) (fun n z hz ↦ ?_)
-    (fun C _ _ ↦ ⟨M, fun n z _ ↦ (hdw n z).symm ▸ hM _⟩) fun z _ ↦ ?_).2.1
-  · have h := hconv.tendstoUniformlyOn_slice_right (a := (0 : ℝ)) (K := Icc 0 1) isCompact_Icc
-      fun t _ ↦ ⟨by simp, mem_univ t⟩
-    intro U hU
-    rw [← Filter.map_add_atTop_eq_nat N, eventually_map]
-    refine (h U hU).mono fun n hn t ht ↦ ?_
-    have hxt : fderiv ℝ (fun z : ℝ × ℝ ↦ x z.2) (0, t) =
-        (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ) :=
-      ((hx t).differentiableAt.hasFDerivAt.comp (0, t) hasFDerivAt_snd).fderiv
-    simpa [hdw, hxt] using hn t ht
-  · have hz' := hN (n + N) (Nat.le_add_left N n) (z + (σ (n + N), 0)) (by
-      simp only [Prod.fst_add, mem_Ioo]
-      exact ⟨by linarith [hz.1.1], by linarith [hz.1.2]⟩)
-    rw [Prod.snd_add, add_zero] at hz'
-    rw [← ω.perturbedFDeriv_comp_add_right] at hz'
-    simpa using hz'
-  · have h := (hlim.tendsto_at z.2).comp ((hl z.1).comp (hσ.comp (tendsto_add_atTop_nat N)))
-    refine h.congr fun n ↦ ?_
-    simp only [w, Function.comp_apply]
-    congr 1
-    ext <;> simp [add_comm]
-
 section Defect
 
-variable (hcyl : ∀ u, IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+variable {u₀ : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
   (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
   (hJ : ContDiff ℝ (⊤ : ℕ∞)
     fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -590,7 +607,7 @@ theorem tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet
     (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x atTop) :
     TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hp t)) u (s, t)) 0
       atTop (Icc 0 1) := by
-  obtain ⟨hJe, hH⟩ := (hcyl 0).contDiff_endData_pos hJ hKt
+  obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_pos hJ hKt
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
   exact tendstoUniformlyOn_sliceDefect_of_tendstoUniformly hH hJe
@@ -608,7 +625,7 @@ theorem tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet
     (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x atBot) :
     TendstoUniformlyOn (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hm t)) u (s, t)) 0
       atBot (Icc 0 1) := by
-  obtain ⟨hJe, hH⟩ := (hcyl 0).contDiff_endData_neg hJ hKt
+  obtain ⟨hJe, hH⟩ := hcyl.contDiff_endData_neg hJ hKt
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
   exact tendstoUniformlyOn_sliceDefect_of_tendstoUniformly hH hJe
@@ -621,88 +638,9 @@ end Defect
 
 /-! ### Square integrable differences -/
 
-omit [FiniteDimensional ℝ V] in
-/-- **Square integrability from a slicewise estimate.** Let `S × [0, 1]` be a part of the cylinder
-on which the defect `∂t u - X_t(u)` is square integrable, and suppose that each loop `u(s, ·)` with
-`s ∈ S` is at distance at most `C ∫₀¹ ‖∂t u - X_t(u)‖ dt` from the loop `x`. Then `u - x` is square
-integrable on `S × [0, 1]`. -/
-private theorem integrableOn_norm_sub_sq_of_forall_le {X : ℝ → V → V}
-    (hX : Continuous (uncurry X)) (hu : ContDiff ℝ 1 u) {x : ℝ → V} (hx : Continuous x) {S : Set ℝ}
-    (hS : MeasurableSet S) {C : ℝ}
-    (h : ∀ s ∈ S, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖u (s, t) - x t‖ ≤ C * ∫ τ in (0 : ℝ)..1, ‖sliceDefect X u (s, τ)‖)
-    (hD : ∫⁻ z in S ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤) :
-    IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (S ×ˢ Icc 0 1) := by
-  have hDc : Continuous (sliceDefect X u) := by
-    rw [funext (sliceDefect_def X u)]
-    exact ((hu.continuous_fderiv one_ne_zero).clm_apply continuous_const).sub
-      (hX.comp (continuous_snd.prodMk hu.continuous))
-  have hc : Continuous fun z : ℝ × ℝ ↦ ‖u z - x z.2‖ ^ 2 :=
-    ((hu.continuous.sub (hx.comp continuous_snd)).norm).pow 2
-  have hmD : Measurable fun z ↦ ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) :=
-    (hDc.norm.pow 2).measurable.ennreal_ofReal
-  refine ⟨hc.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal
-    (.of_forall fun z ↦ sq_nonneg _)).2 (lt_of_le_of_lt ?_
-      (ENNReal.mul_lt_top (ENNReal.ofReal_lt_top (r := C ^ 2)) hD.lt_top))⟩
-  -- On each slice, the Cauchy–Schwarz inequality bounds `‖u - x‖²` by `C² ∫₀¹ ‖∂t u - X(u)‖²`.
-  have hslice (s : ℝ) (hs : s ∈ S) : ∫⁻ t in Icc (0 : ℝ) 1, ENNReal.ofReal (‖u (s, t) - x t‖ ^ 2) ≤
-      ENNReal.ofReal (C ^ 2) *
-        ∫⁻ t in Icc (0 : ℝ) 1, ENNReal.ofReal (‖sliceDefect X u (s, t)‖ ^ 2) := by
-    have hDs : Continuous fun t ↦ ‖sliceDefect X u (s, t)‖ :=
-      (hDc.comp (Continuous.prodMk_right s)).norm
-    have hint : IntegrableOn (fun t ↦ ‖sliceDefect X u (s, t)‖ ^ 2) (Icc 0 1) :=
-      (hDs.pow 2).continuousOn.integrableOn_compact isCompact_Icc
-    have hCS := sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := volume)
-      (fun t ↦ ‖sliceDefect X u (s, t)‖) (Icc 0 1) (by simp) hint
-    rw [Real.volume_real_Icc_of_le zero_le_one, sub_zero, one_mul, integral_Icc_eq_integral_Ioc,
-      ← intervalIntegral.integral_of_le zero_le_one] at hCS
-    rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun t ↦ sq_nonneg _),
-      ← ENNReal.ofReal_mul (sq_nonneg C)]
-    refine (setLIntegral_mono measurable_const fun t ht ↦ ENNReal.ofReal_le_ofReal
-      (((pow_le_pow_left₀ (norm_nonneg _) (h s hs t ht) 2).trans_eq (mul_pow _ _ 2)).trans
-        (mul_le_mul_of_nonneg_left hCS (sq_nonneg C)))).trans ?_
-    simp
-  rw [Measure.volume_eq_prod, setLIntegral_prod _ hc.measurable.ennreal_ofReal.aemeasurable,
-    setLIntegral_prod _ hmD.aemeasurable,
-    ← lintegral_const_mul _ (hmD.lintegral_prod_right' (ν := volume.restrict (Icc 0 1)))]
-  exact setLIntegral_mono' hS hslice
-
-/-- **Square integrability near a nondegenerate orbit.** Let the loops of the `C¹` map `u` converge
-uniformly along `l` to the nondegenerate one-periodic orbit `x`. There is a member `A` of `l` such
-that `u - x` is square integrable on `S × [0, 1]` for every measurable `S ⊆ A` over which the defect
-of `u` is square integrable. -/
-private theorem exists_mem_forall_integrableOn_norm_sub_sq {H : ℝ → V → ℝ}
-    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) {L : ℝ≥0}
-    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H)) (hu : ContDiff ℝ 1 u)
-    (huper : ∀ s t, u (s, t + 1) = u (s, t)) {x : ℝ → V}
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (x 0))
-    {l : Filter ℝ} [l.NeBot] (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x l) :
-    ∃ A ∈ l, ∀ S ⊆ A, MeasurableSet S → ∫⁻ z in S ×ˢ Icc 0 1, ENNReal.ofReal
-        (‖sliceDefect (fun t ↦ ω.hamiltonianVectorField (H t)) u z‖ ^ 2) ≠ ⊤ →
-      IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (S ×ˢ Icc 0 1) := by
-  have hx1 : x 1 = x 0 := tendsto_nhds_unique (hlim.tendsto_at 1)
-    ((hlim.tendsto_at 0).congr fun s ↦ by simpa using (huper s 0).symm)
-  obtain ⟨δ, hδ, C, -, hC⟩ := ω.exists_forall_norm_sub_le_mul_integral_of_nondegenerate
-    (hH.of_le (by simp)) hx hx1
-    fun v hv ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL (hH.of_le (by simp)) hx hnd hv
-  have hX : Continuous (uncurry fun t ↦ ω.hamiltonianVectorField (H t)) :=
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (hH.of_le (by simp))).continuous
-  refine ⟨_, Metric.tendstoUniformly_iff.1 hlim δ hδ, fun S hSA hS hD ↦
-    integrableOn_norm_sub_sq_of_forall_le hX hu
-      (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) hS (C := C)
-      (fun s hs t ht ↦ ?_) hD⟩
-  have h := hC (γ := fun t ↦ u (s, t)) (γ' := fun t ↦ fderiv ℝ u (s, t) (0, 1))
-    (((hu.continuous_fderiv one_ne_zero).comp (Continuous.prodMk_right s)).clm_apply
-      continuous_const)
-    (fun t ↦ hasDerivAt_slice_right (hu.differentiable one_ne_zero _))
-    (by simpa using huper s 0)
-    (fun t _ ↦ by rw [← dist_eq_norm, dist_comm]; exact (hSA hs t).le) t ht
-  simpa only [sliceDefect_def] using h
-
 section SquareIntegrable
 
-variable (hcyl : ∀ u, IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+variable {u₀ : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
   (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
   (hJ : ContDiff ℝ (⊤ : ℕ∞)
     fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -718,22 +656,14 @@ private theorem exists_integrableOn_norm_sub_sq_pos {L : ℝ≥0}
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
     (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x atTop) :
     ∃ T₀, ∀ T ≥ T₀, IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (Ioi T ×ˢ Icc 0 1) := by
-  obtain ⟨hJe, hH⟩ := (hcyl 0).contDiff_endData_pos hJ hKt
-  have hJeper := (hcyl 0).periodic_almostComplex_pos hJper
-  have hJet := (hcyl 0).tames_almostComplex_pos hJt
-  obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hB
-    hJe.continuous.continuousOn hJeper hJet
+  have hH := (hcyl.contDiff_endData_pos hJ hKt).2
   obtain ⟨A, hA, h⟩ := exists_mem_forall_integrableOn_norm_sub_sq hH hL
     (contDiff_of_mem_floerCylinderSet hu) (periodic_of_mem_floerCylinderSet hu) hx hnd hlim
   obtain ⟨T₁, hT₁⟩ := mem_atTop_sets.1 hA
   refine ⟨max T₁ R, fun T hT ↦ h _ (fun s hs ↦ hT₁ s ?_) measurableSet_Ioi ?_⟩
   · exact (le_max_left _ _).trans (hT.trans (mem_Ioi.1 hs).le)
   have hR : Ioi T ⊆ Ici R := fun s hs ↦ (le_max_right _ _).trans (hT.trans (mem_Ioi.1 hs).le)
-  exact ω.lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Ioi.prod measurableSet_Icc) hc
-    (J := fun z ↦ Jp z.2 (u z)) (fun z _ v ↦ (hcM z.2 _ (mem_of_mem_floerCylinderSet hu z) v).1)
-    (fun z _ v ↦ (hcM z.2 _ (mem_of_mem_floerCylinderSet hu z) v).2)
-    (fun z hz ↦ (floer_pos hcyl hu (hR hz.1)).1)
-    ((setLIntegral_pos_le hcyl hu measurableSet_Ioi hR).trans_lt ENNReal.ofReal_lt_top).ne
+  exact lintegral_norm_sq_sliceDefect_ne_top_pos hcyl hKt hJ hJper hB hJt hu measurableSet_Ioi hR
 
 /-- A cylinder is square integrably close to its limit orbit on a half-cylinder `s < -T`. -/
 private theorem exists_integrableOn_norm_sub_sq_neg {L : ℝ≥0}
@@ -743,11 +673,7 @@ private theorem exists_integrableOn_norm_sub_sq_neg {L : ℝ≥0}
     (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
     (hlim : TendstoUniformly (fun s t ↦ u (s, t)) x atBot) :
     ∃ T₀, ∀ T ≥ T₀, IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (Iio (-T) ×ˢ Icc 0 1) := by
-  obtain ⟨hJe, hH⟩ := (hcyl 0).contDiff_endData_neg hJ hKt
-  have hJeper := (hcyl 0).periodic_almostComplex_neg hJper
-  have hJet := (hcyl 0).tames_almostComplex_neg hJt
-  obtain ⟨c, hc, M, hcM⟩ := exists_pos_forall_mul_norm_sq_le_and_norm_le hB
-    hJe.continuous.continuousOn hJeper hJet
+  have hH := (hcyl.contDiff_endData_neg hJ hKt).2
   obtain ⟨A, hA, h⟩ := exists_mem_forall_integrableOn_norm_sub_sq hH hL
     (contDiff_of_mem_floerCylinderSet hu) (periodic_of_mem_floerCylinderSet hu) hx hnd hlim
   obtain ⟨T₁, hT₁⟩ := mem_atBot_sets.1 hA
@@ -756,17 +682,14 @@ private theorem exists_integrableOn_norm_sub_sq_neg {L : ℝ≥0}
   have hR : Iio (-T) ⊆ Iic (-R) := fun s hs ↦ by
     simp only [mem_Iic]
     linarith [mem_Iio.1 hs, (le_max_right (-T₁) R).trans hT]
-  exact ω.lintegral_norm_sq_sliceDefect_ne_top (measurableSet_Iio.prod measurableSet_Icc) hc
-    (J := fun z ↦ Jm z.2 (u z)) (fun z _ v ↦ (hcM z.2 _ (mem_of_mem_floerCylinderSet hu z) v).1)
-    (fun z _ v ↦ (hcM z.2 _ (mem_of_mem_floerCylinderSet hu z) v).2)
-    (fun z hz ↦ (floer_neg hcyl hu (hR hz.1)).1)
-    ((setLIntegral_neg_le hcyl hu measurableSet_Iio hR).trans_lt ENNReal.ofReal_lt_top).ne
+  exact lintegral_norm_sq_sliceDefect_ne_top_neg hcyl hKt hJ hJper hB hJt hu measurableSet_Iio hR
 
 /-- **Cylinders with the same ends differ by a square integrable section.** Let the Floer data be
 smooth, of period one in `t` and cylindrical near the ends, with `J` tamed by `ω` on the compact set
-`B`. If two Floer cylinders with values in `B` and finite energy converge uniformly to the same
-nondegenerate one-periodic orbits `x₋` of `H₋` and `x₊` of `H₊`, then their difference is square
-integrable on `ℝ × [0, 1]`. Near a nondegenerate orbit the distance of a loop to the orbit is
+`B`, and let the suspended vector fields of `H₋` and `H₊` be globally Lipschitz. If two Floer
+cylinders with values in `B` and finite energy converge uniformly to the same nondegenerate
+one-periodic orbits `x₋` of `H₋` and `x₊` of `H₊`, then their difference is square integrable on
+`ℝ × [0, 1]`. Near a nondegenerate orbit the distance of a loop to the orbit is
 controlled by its defect `∂t u - X_H(u)`, which is square integrable since the energy is finite. -/
 theorem integrableOn_norm_sub_sq_of_mem_floerCylinderSet {Lm Lp : ℝ≥0}
     (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))

@@ -24,7 +24,11 @@ complexes of two Hamiltonians `H₋` and `H₊` counts the solutions `u` of the 
 that interpolate between those of `H₋` and `H₊`, that run from an orbit `x₋` of `H₋` to an orbit
 `x₊` of `H₊` and are rigid. This file proves that the count is finite
 (`TauCeti.SymplecticForm.finite_setOf_mem_floerCylinderSet_and_tendsto`), for the solutions with
-values in a compact set `B` and energy at most `E`, under two hypotheses.
+values in a compact set `B` and energy at most `E`. The standing assumptions are that `J` is
+compatible with `ω` on `B`, that the suspended Hamiltonian vector fields of `H₋` and `H₊`
+(`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are globally Lipschitz, which
+restricts the growth of `H₋` and `H₊`, and that the one-periodic orbits of `H₋` and `H₊` in `B` are
+nondegenerate. Finiteness then holds under two further hypotheses.
 
 * **Regularity.** The linearized operator `D_u : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of every such
   solution is injective. An operator of index zero that is onto is injective.
@@ -77,7 +81,7 @@ cylinder with values in `B` and finite energy whose linearized operator `D_v` sa
 injectivity estimate. There is `ε > 0` such that every Floer cylinder `u` in the same set with
 `‖u - v‖ ≤ ε` everywhere and `u - v` square integrable on `ℝ × [0, 1]` equals `v`. -/
 theorem exists_pos_forall_eq_of_mem_floerCylinderSet
-    (hcyl : ∀ u, IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    {u₀ : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
     (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
       fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -103,7 +107,7 @@ theorem exists_pos_forall_eq_of_mem_floerCylinderSet
   have hφQ (z : ℝ × ℝ) : φ z ∈ Q :=
     ⟨Subtype.coe_prop _, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
   have hdata (z : ℝ × ℝ) : J (φ z) = J z ∧ Ks (φ z) = Ks z ∧ Kt (φ z) = Kt z := by
-    obtain ⟨h₁, h₂, h₃⟩ := (hcyl 0).eq_projIcc z.1 z.2
+    obtain ⟨h₁, h₂, h₃⟩ := hcyl.eq_projIcc z.1 z.2
     refine ⟨.trans ?_ h₁.symm, .trans ?_ h₂.symm, .trans ?_ h₃.symm⟩
     · exact (Function.Periodic.apply_fract (f := fun t ↦ J (_, t)) (hJper _) z.2)
     · exact (Function.Periodic.apply_fract (f := fun t ↦ Ks (_, t)) (hKsper _) z.2)
@@ -144,7 +148,7 @@ theorem exists_pos_forall_eq_of_mem_floerCylinderSet
 
 section Finite
 
-variable (hcyl : ∀ u, IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+variable {u₀ : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
   (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
   (hJ : ContDiff ℝ (⊤ : ℕ∞)
     fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -167,11 +171,11 @@ include hcyl hKs hKt hJ hKsper hKtper hJper hB hJc hLm hLp hndm hndp hxm hxp
 omit hJper hndm hndp in
 /-- **An injective linearized operator satisfies the injectivity estimate.** Let the Floer data be
 smooth, of period one in `t` and cylindrical near the ends, with `J` compatible with `ω` on the
-compact set `B`, and let `x₋` and `x₊` be nondegenerate one-periodic orbits of `H₋` and `H₊`. Let
-`v` be a Floer cylinder with values in `B` and finite energy whose loops converge to `x₋` at `-∞`
-and to `x₊` at `+∞`. If `D_v : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` is injective, then
-`‖ξ‖²_{W^{1,2}} ≤ C ‖D_v ξ‖²_{L²}` for the `C²` maps `ξ` of period one in `t` that vanish outside a
-strip. -/
+compact set `B`. Let the suspended vector fields of `H₋` and `H₊` be globally Lipschitz, and let
+`x₋` and `x₊` be nondegenerate one-periodic orbits of `H₋` and `H₊`. Let `v` be a Floer cylinder
+with values in `B` and finite energy whose loops converge to `x₋` at `-∞` and to `x₊` at `+∞`. If
+`D_v : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` is injective, then `‖ξ‖²_{W^{1,2}} ≤ C ‖D_v ξ‖²_{L²}` for
+the `C²` maps `ξ` of period one in `t` that vanish outside a strip. -/
 theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_of_mem_floerCylinderSet
     (hndxm : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (xm 0))
     (hndxp : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
@@ -187,30 +191,33 @@ theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_of_mem_f
           C * ∫ z in Icc a b ×ˢ Icc (0 : ℝ) 1, ‖ω.floerLinearization
             (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v ξ z‖ ^ 2 := by
   have hJt (z : ℝ × ℝ) (x : V) (hx : x ∈ B) : ω.Tames (J z x) := (hJc z x hx).tames
+  have hcv := isCylindricalNearEnds_of_contDiff hcyl (hJ.of_le (by simp)) (hKs.of_le (by simp))
+    (hKt.of_le (by simp)) v
   have hv₁ := contDiff_of_mem_floerCylinderSet (n := 1) hv
   have hxmB := mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvm.tendsto_at
   have hxpB := mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvp.tendsto_at
-  obtain ⟨hJm, hHm⟩ := (hcyl v).contDiff_endData_neg (hJ.of_le (by simp) : ContDiff ℝ 1 _)
+  obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg (hJ.of_le (by simp) : ContDiff ℝ 1 _)
     (hKt.of_le (by simp) : ContDiff ℝ 2 _)
-  obtain ⟨hJp, hHp⟩ := (hcyl v).contDiff_endData_pos (hJ.of_le (by simp) : ContDiff ℝ 1 _)
+  obtain ⟨hJp, hHp⟩ := hcyl.contDiff_endData_pos (hJ.of_le (by simp) : ContDiff ℝ 1 _)
     (hKt.of_le (by simp) : ContDiff ℝ 2 _)
   have hδm := tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
     hKtper hB hJt hv hxm hvm
   have hδp := tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper
     hKtper hB hJt hv hxp hvp
   exact ω.exists_forall_setIntegral_le_mul_setIntegral_floerLinearization_of_injective
-    (ω.memLp_floerJetCoeff_of_cylindrical (hcyl v) hv₁ hHm hJm hvm.tendstoUniformlyOn hδm hHp hJp
+    (ω.memLp_floerJetCoeff_of_cylindrical hcv hv₁ hHm hJm hvm.tendstoUniformlyOn hδm hHp hJp
       hvp.tendstoUniformlyOn hδp) hinj
-    (ω.isClosed_range_floerSobolevOperator_of_cylindrical (hcyl v) hv₁
+    (ω.isClosed_range_floerSobolevOperator_of_cylindrical hcv hv₁
       (fun z ↦ hJc z _ (mem_of_mem_floerCylinderSet hv z)) hLm hHm hxm hndxm hJm
-      (fun t ↦ (hcyl v).compatible_almostComplex_neg hJc t _ (hxmB t))
+      (fun t ↦ hcyl.compatible_almostComplex_neg hJc t _ (hxmB t))
       hvm.tendstoUniformlyOn hδm hLp hHp hxp hndxp hJp
-      (fun t ↦ (hcyl v).compatible_almostComplex_pos hJc t _ (hxpB t))
+      (fun t ↦ hcyl.compatible_almostComplex_pos hJc t _ (hxpB t))
       hvp.tendstoUniformlyOn hδp)
 
 /-- **Finiteness of rigid continuation cylinders.** Let the Floer data be smooth, of period one in
-`t` and cylindrical near the ends, with `J` compatible with `ω` on the compact set `B`, and let the
-one-periodic orbits of `H₋` and `H₊` in `B` be nondegenerate. Let `x₋` and `x₊` be one-periodic
+`t` and cylindrical near the ends, with `J` compatible with `ω` on the compact set `B`. Let the
+suspended vector fields of `H₋` and `H₊` be globally Lipschitz, and let the one-periodic orbits of
+`H₋` and `H₊` in `B` be nondegenerate. Let `x₋` and `x₊` be one-periodic
 orbits of `H₋` and `H₊`. Consider the Floer cylinders from `x₋` to `x₊` with values in `B` and
 energy at most `E`, and suppose
 
@@ -246,9 +253,9 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
   obtain ⟨φ, hφ, v, hv, hlim, hdlim⟩ := exists_subseq_tendstoLocallyUniformly_floerCylinderSet hKs
     hKt hJ hKsper hKtper hB hJt fun n ↦ (hf n).1
   have hwm (n : ℕ) := tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-    hJper hB hJt hLm hndm (hf (φ n)).1 hxm (hf (φ n)).2.1
+    hJper hB hJt hLm (hf (φ n)).1 hxm (hf (φ n)).2.1
   have hwp (n : ℕ) := tendstoUniformly_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-    hJper hB hJt hLp hndp (hf (φ n)).1 hxp (hf (φ n)).2.2
+    hJper hB hJt hLp (hf (φ n)).1 hxp (hf (φ n)).2.2
   -- The limit runs between orbits of the same actions, so it has the same ends as the sequence.
   obtain ⟨ym, hymper, hym, hymB, hvm⟩ :=
     exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
@@ -313,8 +320,9 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto_of_forall_notMem
 end Finite
 
 /-- **Finiteness of the rigid cylinders of the continuation homotopy.** Let `H₋`, `H₊` be smooth
-Hamiltonians and `J₋_t(y)`, `J₊_t(y)` smooth families of almost complex structures compatible with
-`ω`, all of period one in `t`, and let the one-periodic orbits of `H₋` and `H₊` in the compact set
+Hamiltonians with globally Lipschitz suspended vector fields and `J₋_t(y)`, `J₊_t(y)` smooth
+families of almost complex structures compatible with `ω`, all of period one in `t`, and let the
+one-periodic orbits of `H₋` and `H₊` in the compact set
 `B` be nondegenerate. Consider the solutions of the Floer equation of the continuation homotopies
 from `(J₋, H₋)` to `(J₊, H₊)` with values in `B` and energy at most `E` that run from the orbit `x₋`
 of `H₋` to the orbit `x₊` of `H₊`. If their linearized operators are injective on `W^{1,2}`, and no
@@ -362,7 +370,7 @@ theorem finite_setOf_mem_floerCylinderSet_continuationHomotopy_and_tendsto
         Tendsto (fun s ↦ u (s, 0)) atTop (𝓝 (xp 0))}.Finite :=
   finite_setOf_mem_floerCylinderSet_and_tendsto_of_forall_notMem
     (isCylindricalNearEnds_continuationHomotopy h₀ (hJm.of_le (by simp)) (hJp.of_le (by simp))
-      (hHm.of_le (by simp)) (hHp.of_le (by simp)))
+      (hHm.of_le (by simp)) (hHp.of_le (by simp)) 0)
     contDiff_const (contDiff_uncurry_continuationHomotopy hHm hHp)
     (contDiff_continuationAlmostComplex h₀ hJm hJp) (fun _ _ ↦ rfl)
     (continuationHomotopy_add_one hHmper hHpper)

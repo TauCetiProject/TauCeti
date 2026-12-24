@@ -247,20 +247,19 @@ be `C²`, of period one in `t` and cylindrical near the ends, and let `B ⊆ V` 
 cylinder `u` with values in `B` and energy at most `E` satisfies `‖du‖ ≤ M` everywhere. -/
 theorem exists_forall_norm_fderiv_le_of_mem_floerCylinderSet
     {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ}
-    (hcyl : ∀ u, IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    {u₀ : ℝ × ℝ → V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
     (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
     (hJ : ContDiff ℝ 2 fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
     (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) (E : ℝ) :
     ∃ M, ∀ u ∈ ω.floerCylinderSet J Ks Kt B E, ∀ z, ‖fderiv ℝ u z‖ ≤ M := by
-  have hc := hcyl 0
-  obtain ⟨hJm, hHm⟩ := hc.contDiff_endData_neg hJ hKt
-  obtain ⟨hJp, hHp⟩ := hc.contDiff_endData_pos hJ hKt
+  obtain ⟨hJm, hHm⟩ := hcyl.contDiff_endData_neg hJ hKt
+  obtain ⟨hJp, hHp⟩ := hcyl.contDiff_endData_pos hJ hKt
   -- The bounds beyond `±(R + 1)` and on the core `[-(R + 1), R + 1] × [0, 1]`.
   obtain ⟨Mm, hMm⟩ := exists_forall_norm_fderiv_le_of_eq_cylindrical (J := J) hHm hJm hB
-    (hc.tames_almostComplex_neg hJt) hKsper hKtper E
+    (hcyl.tames_almostComplex_neg hJt) hKsper hKtper E
   obtain ⟨Mp, hMp⟩ := exists_forall_norm_fderiv_le_of_eq_cylindrical (J := J) hHp hJp hB
-    (hc.tames_almostComplex_pos hJt) hKsper hKtper E
+    (hcyl.tames_almostComplex_pos hJt) hKsper hKtper E
   obtain ⟨Mc, hMc⟩ := exists_forall_norm_fderiv_le_of_isCompact hKs hKt hJ hKsper hKtper hB hJt E
     ((isCompact_Icc (a := -(R + 1)) (b := R + 1)).prod (isCompact_Icc (a := (0 : ℝ)) (b := 1)))
   refine ⟨max Mc (max Mm Mp), fun u hu ⟨s, t⟩ ↦ ?_⟩
@@ -273,13 +272,13 @@ theorem exists_forall_norm_fderiv_le_of_mem_floerCylinderSet
   rcases lt_or_ge s (-(R + 1)) with hs | hs
   · refine (hMm u hu s (fun z hz ↦ ?_) t' ht₀).trans (le_max_of_le_right (le_max_left _ _))
     have hz' : z.1 ≤ -R := by linarith [hz.2]
-    exact ⟨hc.almostComplex_eq_of_le_neg z hz',
-      hc.hamiltonianS_eq_zero z fun h ↦ h.1.not_ge hz', hc.hamiltonianT_eq_of_le_neg z hz'⟩
+    exact ⟨hcyl.almostComplex_eq_of_le_neg z hz',
+      hcyl.hamiltonianS_eq_zero z fun h ↦ h.1.not_ge hz', hcyl.hamiltonianT_eq_of_le_neg z hz'⟩
   rcases lt_or_ge (R + 1) s with hs' | hs'
   · refine (hMp u hu s (fun z hz ↦ ?_) t' ht₀).trans (le_max_of_le_right (le_max_right _ _))
     have hz' : R ≤ z.1 := by linarith [hz.1]
-    exact ⟨hc.almostComplex_eq_of_le z hz',
-      hc.hamiltonianS_eq_zero z fun h ↦ h.2.not_ge hz', hc.hamiltonianT_eq_of_le z hz'⟩
+    exact ⟨hcyl.almostComplex_eq_of_le z hz',
+      hcyl.hamiltonianS_eq_zero z fun h ↦ h.2.not_ge hz', hcyl.hamiltonianT_eq_of_le z hz'⟩
   · exact (hMc u hu (s, t') ⟨⟨hs, hs'⟩, ht₀⟩).trans (le_max_left _ _)
 
 /-- **Floer cylinders of bounded energy in a symplectic vector space are compact in `C¹_loc`.** Let
