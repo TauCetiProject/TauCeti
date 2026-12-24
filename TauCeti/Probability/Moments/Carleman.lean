@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.IteratedDeriv
 import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Moments.Basic
+import TauCeti.Probability.Moments.SqrtSymmetrization
 
 /-!
 # Carleman's criteria for moment determinacy
@@ -32,7 +33,8 @@ If `ν` has the same moments as `μ`, the difference of the characteristic funct
 with all its derivatives, and its `n`-th derivative is bounded by the sum of the absolute moments
 of order `n` of `μ` and `ν`. The absolute moments are log-convex, and those of even order are the
 moments, so the uniqueness half of the Denjoy–Carleman theorem applies. The Stieltjes form follows
-from the Hamburger form for the image of `μ` under `x ↦ ±√x`, with equal weights.
+from the Hamburger form for the image of `μ` under `x ↦ ±√x`, with equal weights
+(`MeasureTheory.Measure.sqrtSymmetrization`).
 
 ## Main results
 
@@ -124,56 +126,6 @@ theorem isMomentDeterminate_of_tsum_eq_top (hμ : ∀ n : ℕ, Integrable (fun x
 
 /-! ### The Stieltjes form -/
 
-/-- The image of `μ` under `x ↦ ±√x`, with equal weights. -/
-private noncomputable def sqrtSymmetrization (μ : Measure ℝ) : Measure ℝ :=
-  (2 : ℝ≥0∞)⁻¹ • (μ.map Real.sqrt + μ.map fun x ↦ -√x)
-
-/-- The symmetrization has finite moments. -/
-private theorem integrable_pow_sqrtSymmetrization
-    (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) (n : ℕ) :
-    Integrable (fun x : ℝ ↦ x ^ n) (sqrtSymmetrization μ) := by
-  refine Integrable.smul_measure (.add_measure ?_ ?_) (by simp)
-  · rw [integrable_map_measure (by fun_prop) (by fun_prop)]
-    exact integrable_sqrt_pow_of_forall_integrable_pow hμ n
-  · rw [integrable_map_measure (by fun_prop) (by fun_prop)]
-    simpa only [Function.comp_def, neg_pow √_ n] using
-      (integrable_sqrt_pow_of_forall_integrable_pow hμ n).const_mul ((-1 : ℝ) ^ n)
-
-/-- The moments of the symmetrization, in terms of those of `√x`. -/
-private theorem integral_pow_sqrtSymmetrization
-    (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) (n : ℕ) :
-    ∫ x, x ^ n ∂(sqrtSymmetrization μ) = (1 + (-1) ^ n) / 2 * ∫ x, √x ^ n ∂μ := by
-  have h := integrable_pow_sqrtSymmetrization hμ n
-  rw [sqrtSymmetrization, integrable_smul_measure (by simp) (by simp),
-    integrable_add_measure] at h
-  rw [sqrtSymmetrization, integral_smul_measure, integral_add_measure h.1 h.2,
-    integral_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop)]
-  simp only [neg_pow √_ n, integral_const_mul, ENNReal.toReal_inv, ENNReal.toReal_ofNat,
-    smul_eq_mul]
-  ring
-
-/-- The moments of even order of the symmetrization of a measure on `[0, ∞)` are its moments. -/
-private theorem integral_pow_two_mul_sqrtSymmetrization (hμ0 : μ (Iio 0) = 0)
-    (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) (n : ℕ) :
-    ∫ x, x ^ (2 * n) ∂(sqrtSymmetrization μ) = ∫ x, x ^ n ∂μ := by
-  rw [integral_pow_sqrtSymmetrization hμ, (even_two_mul n).neg_one_pow]
-  norm_num
-  exact integral_congr_ae ((ae_le_of_measure_Iio_eq_zero hμ0).mono fun x hx ↦ by
-    simp only [pow_mul, Real.sq_sqrt hx])
-
-/-- A measure on `[0, ∞)` is the image of its symmetrization under `x ↦ x ^ 2`. -/
-private theorem map_sq_sqrtSymmetrization (hμ0 : μ (Iio 0) = 0) :
-    (sqrtSymmetrization μ).map (fun x ↦ x ^ 2) = μ := by
-  have hmap {g : ℝ → ℝ} (hg : Measurable g) (h : ∀ x, g x ^ 2 = √x ^ 2) :
-      (μ.map g).map (fun x ↦ x ^ 2) = μ := by
-    rw [Measure.map_map (by fun_prop) hg]
-    refine (Measure.map_congr ((ae_le_of_measure_Iio_eq_zero hμ0).mono fun x hx ↦ ?_)).trans
-      Measure.map_id
-    simp only [Function.comp_apply, h, Real.sq_sqrt hx, id]
-  rw [sqrtSymmetrization, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
-    hmap (by fun_prop) fun x ↦ rfl, hmap (by fun_prop) fun x ↦ neg_sq _]
-  simp [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel]
-
 /-- **Carleman's criterion for the Stieltjes moment problem.** If `μ` is a measure on `ℝ` carried
 by `[0, ∞)`, with finite moments `s n = ∫ x ^ n ∂μ`, and `∑_{n ≥ 1} s n ^ (-1 / (2 n)) = ∞`, then
 `μ` is the only measure carried by `[0, ∞)` with these moments. The sum is taken in `ℝ≥0∞`, so
@@ -183,17 +135,19 @@ theorem eq_of_tsum_eq_top_stieltjes (hμ0 : μ (Iio 0) = 0) (hν0 : ν (Iio 0) =
     (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν)
     (h : ∑' n : ℕ, ENNReal.ofReal (∫ x, x ^ (n + 1) ∂μ) ^ (-(1 / (2 * (n + 1) : ℝ))) = ∞)
     (hmom : ∀ n : ℕ, ∫ x, x ^ n ∂ν = ∫ x, x ^ n ∂μ) : ν = μ := by
-  have hdet : (sqrtSymmetrization μ).IsMomentDeterminate :=
-    isMomentDeterminate_of_tsum_eq_top (integrable_pow_sqrtSymmetrization hμ)
-      (by simpa only [integral_pow_two_mul_sqrtSymmetrization hμ0 hμ] using h)
-  have heq : sqrtSymmetrization ν = sqrtSymmetrization μ :=
-    hdet.eq_of_forall_integral_pow_eq (integrable_pow_sqrtSymmetrization hν) fun n ↦ by
+  have hμ0' := ae_le_of_measure_Iio_eq_zero hμ0
+  have hν0' := ae_le_of_measure_Iio_eq_zero hν0
+  have hdet : μ.sqrtSymmetrization.IsMomentDeterminate :=
+    isMomentDeterminate_of_tsum_eq_top (Measure.integrable_pow_sqrtSymmetrization hμ)
+      (by simpa only [Measure.integral_pow_two_mul_sqrtSymmetrization hμ0'] using h)
+  have heq : ν.sqrtSymmetrization = μ.sqrtSymmetrization :=
+    hdet.eq_of_forall_integral_pow_eq (Measure.integrable_pow_sqrtSymmetrization hν) fun n ↦ by
       rcases n.even_or_odd with hn | hn
       · obtain ⟨k, rfl⟩ := even_iff_exists_two_mul.1 hn
-        rw [integral_pow_two_mul_sqrtSymmetrization hν0 hν,
-          integral_pow_two_mul_sqrtSymmetrization hμ0 hμ, hmom]
-      · simp only [integral_pow_sqrtSymmetrization hν, integral_pow_sqrtSymmetrization hμ,
-          hn.neg_one_pow, add_neg_cancel, zero_div, zero_mul]
-  rw [← map_sq_sqrtSymmetrization hν0, heq, map_sq_sqrtSymmetrization hμ0]
+        rw [Measure.integral_pow_two_mul_sqrtSymmetrization hν0',
+          Measure.integral_pow_two_mul_sqrtSymmetrization hμ0', hmom]
+      · simp only [Measure.integral_pow_sqrtSymmetrization, hn.neg_one_pow, add_neg_cancel,
+          zero_div, zero_mul]
+  rw [← ν.map_sq_sqrtSymmetrization hν0', heq, μ.map_sq_sqrtSymmetrization hμ0']
 
 end TauCeti

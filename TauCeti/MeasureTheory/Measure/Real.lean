@@ -64,6 +64,10 @@ determines the measure outright.
   undoes squaring.
 * `MeasureTheory.Measure.map_sq_map_sqrt` — on the nonnegative half-line, squaring undoes
   taking square roots.
+* `MeasureTheory.Measure.sqrtSymmetrization`, `MeasureTheory.Measure.map_neg_sqrtSymmetrization`,
+  `MeasureTheory.Measure.map_sq_sqrtSymmetrization` — the image of a measure under `x ↦ ±√x`
+  with equal weights is reflection invariant, and squaring maps it back to the measure when that
+  is carried by the nonnegative half-line.
 -/
 
 public section
@@ -248,6 +252,39 @@ theorem map_sq_map_sqrt (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
   refine (Measure.map_congr ?_).trans Measure.map_id
   filter_upwards [hμ] with t ht
   exact Real.sq_sqrt ht
+
+/-- The **square-root symmetrization** of a measure `μ` on `ℝ`: the image of `μ` under
+`x ↦ ±√x`, with equal weights `1 / 2`. For `μ` carried by `[0, ∞)` it is the reflection-invariant
+measure whose image under squaring is `μ` (`map_sq_sqrtSymmetrization`), and its moments of
+order `2 n` are the moments of order `n` of `μ`. -/
+noncomputable def sqrtSymmetrization (μ : Measure ℝ) : Measure ℝ :=
+  (2 : ℝ≥0∞)⁻¹ • (μ.map Real.sqrt + μ.map fun x ↦ -√x)
+
+/-- The defining equation of the square-root symmetrization. -/
+theorem sqrtSymmetrization_def (μ : Measure ℝ) :
+    μ.sqrtSymmetrization = (2 : ℝ≥0∞)⁻¹ • (μ.map Real.sqrt + μ.map fun x ↦ -√x) := (rfl)
+
+/-- The square-root symmetrization is invariant under the reflection `x ↦ -x`. -/
+@[simp]
+theorem map_neg_sqrtSymmetrization (μ : Measure ℝ) :
+    μ.sqrtSymmetrization.map (fun x ↦ -x) = μ.sqrtSymmetrization := by
+  rw [sqrtSymmetrization_def, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop),
+    add_comm]
+  simp [Function.comp_def]
+
+/-- A measure carried by `[0, ∞)` is the image of its square-root symmetrization under
+`x ↦ x ^ 2`. -/
+theorem map_sq_sqrtSymmetrization (μ : Measure ℝ) (hμ : ∀ᵐ t ∂μ, 0 ≤ t) :
+    μ.sqrtSymmetrization.map (fun x ↦ x ^ 2) = μ := by
+  have hneg : (μ.map fun x ↦ -√x).map (fun x : ℝ ↦ x ^ 2) = μ := by
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    refine (Measure.map_congr ?_).trans Measure.map_id
+    filter_upwards [hμ] with t ht
+    simp [Real.sq_sqrt ht]
+  rw [sqrtSymmetrization_def, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
+    map_sq_map_sqrt μ hμ, hneg]
+  simp [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel]
 
 end MeasureTheory.Measure
 
