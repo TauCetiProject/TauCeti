@@ -30,6 +30,7 @@ indefinite integral, including all its observation times, with one error estimat
 * `MeasureTheory.VectorMeasure.integral_fun_smul_of_smul_left` and
   `MeasureTheory.VectorMeasure.integral_smul_vectorMeasure_of_smul_right`: homogeneity in the
   integrand and in the measure.
+* `MeasureTheory.VectorMeasure.integral_smul_cbm`: homogeneity in the pairing.
 * `MeasureTheory.VectorMeasure.dominatedFinMeasAdditive_transpose_of_variation_le`: if
   `|μ| ≤ C ν`, the set function `s ↦ B (·) (μ s)` is dominated by `C ‖B‖ ν`.
 * `MeasureTheory.VectorMeasure.transpose_lsmul_apply`: the set function `s ↦ (c ↦ c • μ s)`
@@ -112,6 +113,12 @@ theorem integral_smul_vectorMeasure_of_smul_right [NormedField 𝕜] [NormedAlge
       rwa [VectorMeasure.Integrable, variation_smul, ENNReal.smul_def,
         integrable_smul_measure (by simpa using hc) ENNReal.coe_ne_top]
     rw [integral_undef hf, integral_undef hf', smul_zero]
+
+/-- The vector-measure integral commutes with real scalar multiplication of the pairing. -/
+theorem integral_smul_cbm {μ : VectorMeasure X F} {B : E →L[ℝ] F →L[ℝ] G} (c : ℝ) (f : X → E) :
+    ∫ᵛ x, f x ∂[c • B; μ] = c • ∫ᵛ x, f x ∂[B; μ] := by
+  simp only [integral_eq_setToFun]
+  exact setToFun_smul_left' _ _ c (fun s _ _ ↦ by ext; simp [transpose_eq_cbmApplyMeasure]) f
 
 /-- The integral of an integrable simple function against a vector measure, as a sum over any finite
 set containing its nonzero values. -/

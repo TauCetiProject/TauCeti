@@ -255,6 +255,7 @@ theorem stieltjesMeasure_neg (hf : BoundedVariationOn f univ) :
   simpa using hf.stieltjesMeasure_const_smul hcf
 
 /-- The Stieltjes vector measure of a constant function is zero. -/
+@[simp]
 theorem stieltjesMeasure_const {c : E} (hc : BoundedVariationOn (fun _ : α ↦ c) univ) :
     hc.stieltjesMeasure = 0 := by
   have h : (fun _ : α ↦ c).rightLim = fun _ ↦ c := IsRightContinuous.const.rightLim_eq

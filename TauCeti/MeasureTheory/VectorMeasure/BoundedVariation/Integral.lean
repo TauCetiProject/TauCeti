@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.VectorMeasure.WithDensityVec
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Iic
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 import TauCeti.MeasureTheory.VectorMeasure.Integral
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
@@ -76,8 +76,9 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/FiniteVariation/StieltjesIntegral.lean` by Rémy Degenne, declaration
 `stieltjesIntegral` and the lemmas about it, except those on jumps, on associativity and on
-continuous linear maps. Here the convergence theorems are stated for general filters, and they, the
-linearity in `f` and `stieltjesIntegral_comp_min` do not assume that `f` is right-continuous.
+continuous linear maps. Here the convergence theorems are stated along countably generated filters.
+The convergence theorems at a point, the linearity in `f` and `stieltjesIntegral_comp_min` do not
+assume that `f` is right-continuous; the uniform convergence theorem does.
 -/
 
 public section
@@ -111,6 +112,12 @@ theorem stieltjesIntegral_def (B : E →L[ℝ] F →L[ℝ] G) (v : ι → E) (f 
 theorem stieltjesIntegral_bot : stieltjesIntegral B v f ⊥ = 0 := by
   simp [stieltjesIntegral]
 
+/-- The Stieltjes integral is zero when the integrand is not integrable over `(⊥, t]`. -/
+theorem stieltjesIntegral_undef
+    (h : ¬ ((stieltjesMeasureIic f t).restrict (Ioc ⊥ t)).Integrable v) :
+    stieltjesIntegral B v f t = 0 :=
+  integral_undef h
+
 /-! ### Linearity in the integrand and in the bilinear map -/
 
 /-- The Stieltjes integral of the zero function is zero. -/
@@ -122,6 +129,13 @@ theorem stieltjesIntegral_zero_left : stieltjesIntegral B (0 : ι → E) f t = 0
 theorem stieltjesIntegral_congr (h : EqOn v w (Ioc ⊥ t)) :
     stieltjesIntegral B v f t = stieltjesIntegral B w f t :=
   setIntegral_congr_fun h
+
+/-- The Stieltjes integral up to `t` only depends on the integrand up to equality almost everywhere
+on `(⊥, t]` for the variation of `df`. -/
+theorem stieltjesIntegral_congr_ae
+    (h : v =ᵐ[(stieltjesMeasureIic f t).variation.restrict (Ioc ⊥ t)] w) :
+    stieltjesIntegral B v f t = stieltjesIntegral B w f t :=
+  setIntegral_congr_ae ((ae_restrict_iff' measurableSet_Ioc).1 h)
 
 /-- The Stieltjes integral is additive in the integrand. -/
 theorem stieltjesIntegral_add (hv : (stieltjesMeasureIic f t).Integrable v)
@@ -168,10 +182,32 @@ theorem stieltjesIntegral_smul_const [CompleteSpace G] {c : ι → ℝ}
   ext x
   simp
 
+/-- The Stieltjes integral for the zero bilinear map is zero. -/
+@[simp]
+theorem stieltjesIntegral_zero_cbm :
+    stieltjesIntegral (0 : E →L[ℝ] F →L[ℝ] G) v f t = 0 :=
+  integral_zero_cbm _ _
+
 /-- The Stieltjes integral is additive in the bilinear map. -/
 theorem stieltjesIntegral_add_cbm (hv : (stieltjesMeasureIic f t).Integrable v) :
     stieltjesIntegral (B + C) v f t = stieltjesIntegral B v f t + stieltjesIntegral C v f t :=
   integral_add_cbm hv.restrict
+
+/-- The Stieltjes integral for `-B` is the opposite of that for `B`. -/
+@[simp]
+theorem stieltjesIntegral_neg_cbm : stieltjesIntegral (-B) v f t = -stieltjesIntegral B v f t :=
+  integral_neg_cbm
+
+/-- The Stieltjes integral for a difference of bilinear maps is the difference of the integrals. -/
+theorem stieltjesIntegral_sub_cbm (hv : (stieltjesMeasureIic f t).Integrable v) :
+    stieltjesIntegral (B - C) v f t = stieltjesIntegral B v f t - stieltjesIntegral C v f t :=
+  integral_sub_cbm hv.restrict
+
+/-- The Stieltjes integral commutes with scalar multiplication of the bilinear map. -/
+@[simp]
+theorem stieltjesIntegral_const_smul_cbm (c : ℝ) :
+    stieltjesIntegral (c • B) v f t = c • stieltjesIntegral B v f t :=
+  integral_smul_cbm c v
 
 /-! ### Linearity in the integrator -/
 
@@ -236,37 +272,39 @@ theorem eNorm_stieltjesIntegral_le :
   rw [stieltjesIntegral, ← variation_restrict measurableSet_Ioc]
   exact eNorm_integral_le_lintegral_eNorm
 
-/-- **Dominated convergence theorem** for the Stieltjes integral. -/
+/-- **Dominated convergence theorem** for the Stieltjes integral. The hypotheses only concern the
+functions on `(⊥, t]`. -/
 theorem tendsto_stieltjesIntegral_of_dominated_convergence {κ : Type*} {l : Filter κ}
     [l.IsCountablyGenerated] {V : κ → ι → E} (bound : ι → ℝ)
-    (hV_meas : ∀ᶠ n in l, AEStronglyMeasurable (V n) (stieltjesMeasureIic f t).variation)
-    (h_le : ∀ᶠ n in l, ∀ᵐ x ∂(stieltjesMeasureIic f t).variation, ‖V n x‖ ≤ bound x)
-    (h_bound : Integrable bound (stieltjesMeasureIic f t).variation)
-    (h_lim : ∀ᵐ x ∂(stieltjesMeasureIic f t).variation, Tendsto (V · x) l (𝓝 (v x))) :
+    (hV_meas : ∀ᶠ n in l,
+      AEStronglyMeasurable (V n) ((stieltjesMeasureIic f t).variation.restrict (Ioc ⊥ t)))
+    (h_le : ∀ᶠ n in l,
+      ∀ᵐ x ∂(stieltjesMeasureIic f t).variation.restrict (Ioc ⊥ t), ‖V n x‖ ≤ bound x)
+    (h_bound : Integrable bound ((stieltjesMeasureIic f t).variation.restrict (Ioc ⊥ t)))
+    (h_lim : ∀ᵐ x ∂(stieltjesMeasureIic f t).variation.restrict (Ioc ⊥ t),
+      Tendsto (V · x) l (𝓝 (v x))) :
     Tendsto (fun n ↦ stieltjesIntegral B (V n) f t) l (𝓝 (stieltjesIntegral B v f t)) := by
-  simp only [stieltjesIntegral]
-  have h_var := variation_restrict (μ := stieltjesMeasureIic f t)
-    (measurableSet_Ioc (a := ⊥) (b := t))
-  refine tendsto_integral_filter_of_dominated_convergence bound ?_ ?_ ?_ ?_ <;> rw [h_var]
-  · exact hV_meas.mono fun n hn ↦ hn.restrict
-  · exact h_le.mono fun n hn ↦ ae_restrict_of_ae hn
-  · exact h_bound.restrict
-  · exact ae_restrict_of_ae h_lim
+  rw [← variation_restrict measurableSet_Ioc] at h_bound h_lim
+  simp only [← variation_restrict measurableSet_Ioc] at hV_meas h_le
+  exact tendsto_integral_filter_of_dominated_convergence bound hV_meas h_le h_bound h_lim
 
-/-- **Bounded convergence theorem** for the Stieltjes integral. -/
+/-- **Bounded convergence theorem** for the Stieltjes integral. The hypotheses only concern the
+functions on `(⊥, t]`. -/
 theorem tendsto_stieltjesIntegral_of_norm_le {κ : Type*} {l : Filter κ} [l.IsCountablyGenerated]
     {V : κ → ι → E}
-    (hV : ∀ᶠ n in l, AEStronglyMeasurable (V n) (stieltjesMeasureIic f t).variation) {K : ℝ}
-    (hK : ∀ᶠ n in l, ∀ s ∈ Ioc ⊥ t, ‖V n s‖ ≤ K)
+    (hV : ∀ᶠ n in l,
+      AEStronglyMeasurable (V n) ((stieltjesMeasureIic f t).variation.restrict (Ioc ⊥ t)))
+    {K : ℝ} (hK : ∀ᶠ n in l, ∀ s ∈ Ioc ⊥ t, ‖V n s‖ ≤ K)
     (h_lim : ∀ s ∈ Ioc ⊥ t, Tendsto (V · s) l (𝓝 (v s))) :
     Tendsto (fun n ↦ stieltjesIntegral B (V n) f t) l (𝓝 (stieltjesIntegral B v f t)) := by
-  simp only [stieltjesIntegral]
   have h_var := variation_restrict (μ := stieltjesMeasureIic f t)
     (measurableSet_Ioc (a := ⊥) (b := t))
-  refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ K) ?_ ?_ ?_ ?_ <;> rw [h_var]
-  · exact hV.mono fun n hn ↦ hn.restrict
+  have : IsFiniteMeasure ((stieltjesMeasureIic f t).restrict (Ioc ⊥ t)).variation := by
+    rw [h_var]
+    infer_instance
+  refine tendsto_integral_filter_of_norm_le_const ?_ ⟨K, ?_⟩ ?_ <;> rw [h_var]
+  · exact hV
   · exact hK.mono fun n hn ↦ ae_restrict_of_forall_mem measurableSet_Ioc hn
-  · exact integrable_const K
   · exact ae_restrict_of_forall_mem measurableSet_Ioc h_lim
 
 end TauCeti
@@ -475,29 +513,15 @@ theorem tendstoUniformlyOn_stieltjesIntegral_of_dominated_convergence
   set μ := (stieltjesMeasureIic f T).variation
   have hV_int : ∀ᶠ n in l, Integrable (V n) μ := by
     filter_upwards [hV_meas, h_le] with n hn hn' using h_bound.mono' hn hn'
-  -- the limit is integrable, as an almost everywhere limit of a sequence dominated by `bound`
-  have hv_int : Integrable v μ := by
-    obtain ⟨u, hu⟩ := l.exists_seq_tendsto
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (hu.eventually (hV_meas.and h_le))
-    have hu' := hu.comp (tendsto_add_atTop_nat N)
-    refine h_bound.mono' (aestronglyMeasurable_of_tendsto_ae atTop
-      (fun n ↦ (hN (n + N) (N.le_add_left n)).1) (h_lim.mono fun x hx ↦ hx.comp hu')) ?_
-    filter_upwards [ae_all_iff.2 fun n ↦ (hN (n + N) (N.le_add_left n)).2, h_lim] with x hx hx_lim
-    exact le_of_tendsto' (hx_lim.comp hu').norm hx
-  have h_L1 : Tendsto (fun n ↦ ∫⁻ x, ‖V n x - v x‖ₑ ∂μ) l (𝓝 0) := by
-    rw [← lintegral_zero (μ := μ)]
-    refine tendsto_lintegral_filter_of_dominated_convergence' (fun x ↦ ‖bound x‖ₑ + ‖v x‖ₑ)
-      (hV_int.mono fun n hn ↦ (hn.sub hv_int).aestronglyMeasurable.eNorm) ?_ ?_ ?_
-    · filter_upwards [h_le] with n hn
-      filter_upwards [hn] with x hx
-      refine eNorm_sub_le.trans (add_le_add_left (eNorm_le_iff_norm_le.2 ?_) _)
-      exact hx.trans (le_abs_self _)
-    · rw [lintegral_add_left' h_bound.aestronglyMeasurable.eNorm]
-      exact ENNReal.add_ne_top.2 ⟨h_bound.2.ne, hv_int.2.ne⟩
-    · filter_upwards [h_lim] with x hx
-      simpa using (hx.sub_const (v x)).eNorm
-  have h := (tendstoUniformly_setIntegral_of_L1 (B := B) hv_int.aestronglyMeasurable hV_int
-    h_L1).comp (Ioc (⊥ : ι))
+  have hv_meas : AEStronglyMeasurable v μ := by
+    obtain ⟨u, hu, hu_meas⟩ := exists_seq_forall_of_frequently hV_meas.frequently
+    exact aestronglyMeasurable_of_tendsto_ae atTop hu_meas (h_lim.mono fun x hx ↦ hx.comp hu)
+  have h_L1 : Tendsto (fun n ↦ ∫⁻ x, ‖V n x - v x‖ₑ ∂μ) l (𝓝 0) :=
+    (tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le ENNReal.one_ne_top hV_meas
+      (memLp_one_iff_integrable.2 h_bound).eNorm (h_le.mono fun n hn ↦ hn.mono fun x hx ↦
+        eNorm_le_iff_norm_le.2 (hx.trans (le_abs_self _))) h_lim).congr'
+      (hV_meas.mono fun n hn ↦ eLpNorm_one_eq_lintegral_eNorm (hn.sub hv_meas))
+  have h := (tendstoUniformly_setIntegral_of_L1 (B := B) hv_meas hV_int h_L1).comp (Ioc (⊥ : ι))
   refine (h.tendstoUniformlyOn (s := Iic T)).congr ?_ |>.congr_right ?_
   · exact .of_forall fun n t ht ↦ (hf.stieltjesIntegral_eq_setIntegral hf_rc ht).symm
   · exact fun t ht ↦ (hf.stieltjesIntegral_eq_setIntegral hf_rc ht).symm
