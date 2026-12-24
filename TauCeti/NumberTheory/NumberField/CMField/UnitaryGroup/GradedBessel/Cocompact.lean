@@ -127,7 +127,8 @@ theorem exists_isCompact_forall_exists_besselRationalPoints_mul_mem (hN : N ≠ 
   have hlevi : V.besselLevi Y ⟨γ * g, hγg⟩ = c := by
     rw [hprod, map_mul, besselLevi_besselLeviSection, ← hδc, inv_mul_cancel_left]
   -- The unipotent part `μ = γ g σ(c)⁻¹` is moved into `K` by some `β ∈ R(E)`.
-  obtain ⟨hμ₁, hμ₂⟩ := V.mul_inv_besselLeviSection_besselLevi_mem_gradedUnipotent Y hN ⟨γ * g, hγg⟩
+  obtain ⟨hμ₁, hμ₂⟩ := (V.mem_besselUnipotent_iff Y).1
+    (V.mul_inv_besselLeviSection_besselLevi_mem_besselUnipotent Y hN ⟨γ * g, hγg⟩)
   rw [hlevi] at hμ₁ hμ₂
   obtain ⟨β, hβ, hβK⟩ := hKmem _ hμ₁ hμ₂
   refine ⟨β * γ, mul_mem hβ hγ, ?_⟩
