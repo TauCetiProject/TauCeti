@@ -45,7 +45,8 @@ and the très ramifiée flag, which may be set only when `β = α + 1`. On it th
   `1 + p * min α β + max α β`, plus `p - 1` when très ramifiée, on wild data;
 * `SerreWeightData.detExponent`: the exponent `e` with `det ρ = χ ^ e` on inertia;
 * `SerreWeightData.twist`: the renormalised data of the cyclotomic twist `ρ ⊗ χ`;
-* `SerreWeightData.charExponents`: the exponents of the inertial characters, an injective encoding
+* `SerreWeightData.charExponents`: the exponents of the inertial characters, together with the
+  très ramifiée flag on wild data. This is an injective encoding
   (`SerreWeightData.charExponents_injective`) under which, for `2 ≤ p`, `twist` becomes translation
   by `1` on powers of `χ` and by `p + 1` on powers of `ψ` (`SerreWeightData.charExponents_twist`).
 
@@ -608,7 +609,8 @@ private lemma add_mul_lt (hp : 2 ≤ p) {x y : ℕ} (hx : x ≤ p - 1) (hy : y �
   · have := Nat.mul_le_mul_left (q + 2) hy'
     omega
 
-/-- Serre's data are determined by the exponents of their inertial characters. -/
+/-- Serre's data are determined by the exponents of their inertial characters, together with the
+très ramifiée flag on wild data. -/
 theorem charExponents_injective : Function.Injective (charExponents (p := p)) := by
   rcases lt_or_ge p 2 with hp | hp
   · -- For `p < 2` the bounds on the exponents leave only the unramified data.
