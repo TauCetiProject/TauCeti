@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Ring
 
 /-!
@@ -38,8 +37,8 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
   of `λ + ρ` at indices of different signs are at least `h` apart.
 * `TauCeti.lowestKType_congr_sign`: the lowest `K`-type at an index `a` depends on a signature
   only through the set of indices of the sign of `a`, so it is unchanged by a sign relabelling.
-* `TauCeti.sum_twoRhoOn_eq_zero`, `TauCeti.two_mul_sum_lowestKType`: for a symmetric relation
-  the entries of `2ρ_r` sum to zero, so the lowest `K`-type and `l / 2` have the same sum.
+* `TauCeti.two_mul_sum_lowestKType`: since the entries of `2ρ_r` sum to zero for a symmetric
+  relation (`TauCeti.sum_twoRhoOn_eq_zero`), the lowest `K`-type and `l / 2` have the same sum.
 * `TauCeti.lowestKType_two_mul_sub`: reflecting `l` to `2 c - l` reflects its lowest `K`-type to
   `c - Λ`.
 * `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
@@ -53,8 +52,7 @@ Adapted from `New.paramAddRho`, `New.HCParam.lowestKType`, `New.two_mul_paramAdd
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
 `TauCeti.twoRhoOn` and `TauCeti.DiscreteSeries.HasGap`.
 
-`TauCeti.sum_twoRhoOn_eq_zero` and `TauCeti.two_mul_sum_lowestKType` are adapted from
-`New.sum_twoRho_eq_zero` and `New.HCParam.HasGap.two_mul_sum_lowestKType` in
+`TauCeti.two_mul_sum_lowestKType` is adapted from `New.HCParam.HasGap.two_mul_sum_lowestKType` in
 `src/Lib/DiscreteSeries/Theta/CasimirComparison.lean` of the community Riemann Hypothesis
 repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`,
 Apache 2.0).
@@ -169,15 +167,6 @@ theorem abs_lowestKType_le_abs_add {α : Type*} [DecidableEq α] (s : n → α) 
   rw [abs_le]
   constructor <;> omega
 
-/-- For a symmetric relation `r`, the entries of `twoRhoOn l r` sum to zero. -/
-theorem sum_twoRhoOn_eq_zero {α : Type*} [LT α] [DecidableLT α] (l : n → α)
-    (r : n → n → Prop) [DecidableRel r] (hr : ∀ a b, r a b → r b a) :
-    ∑ a, twoRhoOn l r a = 0 := by
-  simp only [twoRhoOn_def, sum_sub_distrib, card_filter, Nat.cast_sum, sub_eq_zero]
-  rw [sum_comm]
-  refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
-  simp only [Iff.intro (hr a b) (hr b a)]
-
 /-- For an injective `l` with entries of the parity of `card n - 1`, the lowest `K`-type and
 `l / 2` have the same sum of entries: `2 ∑ Λ_a = ∑ l_a`. -/
 theorem two_mul_sum_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l : n → ℤ}
@@ -189,21 +178,21 @@ theorem two_mul_sum_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l 
     sum_add_distrib, ← mul_sum, h₀, h₁]
   ring
 
-/-- Reflecting an injective `l`, with entries of the parity of `card n - 1`, to `2 c - l` reflects
-its lowest `K`-type `Λ` to `c - Λ`. -/
+/-- Reflecting an injective `l` to `2 c - l` reflects its lowest `K`-type `Λ` to `c - Λ` at every
+index `a` where `l a` has the parity of `card n - 1`. -/
 theorem lowestKType_two_mul_sub {α : Type*} [DecidableEq α] (s : n → α) {l : n → ℤ}
-    (hl : l.Injective) (hpar : ∀ a, Even (l a + Fintype.card n - 1)) (c : ℤ) (a : n) :
+    (hl : l.Injective) (c : ℤ) (a : n) (hpar : Even (l a + Fintype.card n - 1)) :
     lowestKType s (fun i ↦ 2 * c - l i) a = c - lowestKType s l a := by
   have hl' : (fun i ↦ 2 * c - l i).Injective := fun i j h ↦ hl (by simpa using h)
   have hpar' : Even (2 * c - l a + Fintype.card n - 1) := by
-    obtain ⟨k, hk⟩ := hpar a
+    obtain ⟨k, hk⟩ := hpar
     exact ⟨c - l a + k, by omega⟩
   have hrho (r : n → n → Prop) [DecidableRel r] :
       twoRhoOn (fun i ↦ 2 * c - l i) r a = -twoRhoOn l r a := by
     rw [← twoRhoOn_neg]
     exact twoRhoOn_eq_of_lt_iff (fun b _ ↦ by simp) (fun b _ ↦ by simp)
   have h₁ := two_mul_lowestKType s hl' a hpar'
-  have h₂ := two_mul_lowestKType s hl a (hpar a)
+  have h₂ := two_mul_lowestKType s hl a hpar
   rw [hrho, hrho] at h₁
   omega
 

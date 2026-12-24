@@ -112,17 +112,11 @@ theorem image_twoRhoOn_top {n α : Type*} [Fintype n] [LinearOrder α] {l : n �
     (hl : l.Injective) :
     univ.image (twoRhoOn l fun _ _ ↦ True) = doubledBlock (card n) := by
   classical
-  have hinj : (twoRhoOn l fun _ _ ↦ True).Injective := by
-    intro a b hab
-    by_contra hne
-    rcases lt_or_gt_of_ne (hl.ne hne) with h | h <;>
-    · have := two_le_twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial trivial h
-      omega
   refine eq_of_subset_of_card_le (fun z hz ↦ ?_) ?_
   · obtain ⟨a, -, rfl⟩ := mem_image.1 hz
     have h := abs_twoRhoOn_le_card_sub_one l (fun _ _ ↦ True) a
     exact mem_doubledBlock.2 ⟨by omega, even_twoRhoOn_top_add_card_sub_one hl a⟩
-  · rw [card_doubledBlock, card_image_of_injective _ hinj, card_univ]
+  · rw [card_doubledBlock, card_image_of_injective _ (twoRhoOn_top_injective hl), card_univ]
 
 /-- For an injective ordering `l` of `N = card n` indices, `3 ∑ (2ρ)_a² = N (N² - 1)`, that is
 `|ρ|² = N (N² - 1) / 12`. -/
@@ -130,11 +124,8 @@ theorem three_mul_sum_twoRhoOn_top_sq {n α : Type*} [Fintype n] [LinearOrder α
     (hl : l.Injective) :
     3 * ∑ a, twoRhoOn l (fun _ _ ↦ True) a ^ 2 = (card n : ℤ) * ((card n : ℤ) ^ 2 - 1) := by
   classical
-  rw [← three_mul_sum_sq_doubledBlock, ← image_twoRhoOn_top hl, sum_image fun a _ b _ hab ↦ ?_]
-  by_contra hne
-  rcases lt_or_gt_of_ne (hl.ne hne) with h | h <;>
-  · have := two_le_twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial trivial h
-    omega
+  rw [← three_mul_sum_sq_doubledBlock, ← image_twoRhoOn_top hl,
+    sum_image (twoRhoOn_top_injective hl).injOn]
 
 /-- If the values of an injective family `b` are those of a family `a` together with the doubled
 block `[d]`, and `card C + d ≤ card R`, then the squares of `b` and of `a` differ in sum by
