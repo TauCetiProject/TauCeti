@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Space
-public import TauCeti.Topology.MetricSpace.RoundUp
+import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.FiniteNet
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.TotalVariation
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
-import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.RoundUp
 
 /-!
 # The Gromov–Hausdorff–Prokhorov space is separable
@@ -23,9 +23,9 @@ compact metric probability spaces is second countable.
 For density, a compact metric probability space is replaced in three steps: by a finite net with a
 probability measure on it, then by the same net with positive rational weights, and finally by the
 same net and weights with all distances rounded up to multiples of a small rational mesh
-(`MetricSpace.roundUp`). Rounding up keeps the triangle inequality, which rounding to the nearest
-multiple does not. All weights obtained are positive, so the classes with a measure of full support
-are already dense.
+(`MeasureTheory.Measure.ghpEDist_roundUp_le`). Rounding up keeps the triangle inequality, which
+rounding to the nearest multiple does not. All weights obtained are positive, so the classes with a
+measure of full support are already dense.
 
 ## Main definitions
 
@@ -34,8 +34,6 @@ are already dense.
 
 ## Main results
 
-* `MeasureTheory.Measure.ghpEDist_roundUp_le`: rounding all distances up to multiples of `h` moves
-  a space by at most `h`.
 * `MeasureTheory.ProbabilityMeasure.toGHPSpace_mem_finiteRational_iff`: membership of the class of
   `(X, μ)` is read off `(X, μ)`.
 * `TauCeti.GHPSpace.countable_finiteRational`, `TauCeti.GHPSpace.dense_finiteRational`: these
@@ -69,42 +67,6 @@ universe u v
 
 namespace TauCeti
 
-/-- Rounding all distances of a space up to multiples of `h`, and keeping the measure, moves the
-space by at most `h` in Gromov–Hausdorff–Prokhorov distance. -/
-theorem _root_.MeasureTheory.Measure.ghpEDist_roundUp_le {X : Type u} [m : MetricSpace X]
-    [MeasurableSpace X] (μ : Measure X) {h : ℝ} (hh : 0 < h) :
-    @ghpEDist X X m.toEMetricSpace.toPseudoEMetricSpace _
-      (m.roundUp hh).toEMetricSpace.toPseudoEMetricSpace _ μ μ ≤ ENNReal.ofReal h := by
-  have h2 : 2 * ENNReal.ofReal (h / 2) = ENNReal.ofReal h := by
-    rw [← ENNReal.ofReal_ofNat, ← ENNReal.ofReal_mul zero_le_two, mul_div_cancel₀ h two_ne_zero]
-  -- The graph of the identity, from the given metric to the rounded one, has distortion `≤ h`.
-  have hdis : @distortion X X m.toPseudoMetricSpace (m.roundUp hh).toPseudoMetricSpace
-      (Function.graph id) ≤ 2 * ENNReal.ofReal (h / 2) := by
-    rw [@distortion_le_iff X X m.toPseudoMetricSpace (m.roundUp hh).toPseudoMetricSpace, h2]
-    rintro ⟨x, x'⟩ hx ⟨y, y'⟩ hy
-    obtain rfl : x = x' := Function.mem_graph.1 hx
-    obtain rfl : y = y' := Function.mem_graph.1 hy
-    exact ENNReal.ofReal_le_ofReal <| abs_sub_le_iff.2
-      ⟨by linarith [m.dist_le_dist_roundUp hh x y], by linarith [m.dist_roundUp_lt_add hh x y]⟩
-  -- In the coupling given by this graph the two copies of a point are at distance `h / 2`, so no
-  -- set loses mass.
-  have hd := @isMetricCoupling_biInf_of_distortion_le X X m.toPseudoMetricSpace
-    (m.roundUp hh).toPseudoMetricSpace _ _ hdis
-  have hself (x : X) := @ENNReal.biInf_edist_add_add_edist_eq_of_mem X X
-    m.toEMetricSpace.toPseudoEMetricSpace (m.roundUp hh).toEMetricSpace.toPseudoEMetricSpace
-    (Function.graph id) x x (ENNReal.ofReal (h / 2)) (Function.mem_graph.2 rfl)
-  refine (@ghpEDist_le_ghpCost X X m.toEMetricSpace.toPseudoEMetricSpace _
-    (m.roundUp hh).toEMetricSpace.toPseudoEMetricSpace _ _ hd μ μ).trans ?_
-  rw [@ghpCost_def X X m.toEMetricSpace.toPseudoEMetricSpace _
-    (m.roundUp hh).toEMetricSpace.toPseudoEMetricSpace, ← h2, two_mul]
-  refine add_le_add (@hausdorffEDist_le_of_isCorrespondence X X m.toPseudoMetricSpace
-    (m.roundUp hh).toPseudoMetricSpace _ (isCorrespondence_graph Function.surjective_id) _ hdis) ?_
-  refine le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦
-    @levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling X X
-      m.toEMetricSpace.toPseudoEMetricSpace (m.roundUp hh).toEMetricSpace.toPseudoEMetricSpace
-      _ _ μ μ _ δ hd (fun A _ ↦ ?_) fun A _ ↦ ?_
-  all_goals exact le_add_right (measure_mono fun x hx ↦ ⟨x, hx, (hself x).trans_lt hδ⟩)
-
 variable {X : Type u} [MetricSpace X] [MeasurableSpace X] {Y : Type v} [MetricSpace Y]
   [MeasurableSpace Y]
 
@@ -136,7 +98,7 @@ private theorem finite_and_rational_of_areMeasuredIsometric [MeasurableSingleton
   · rw [e.dist_eq]
     exact hdist x y
   · rw [← he.measureReal_preimage (measurableSet_singleton _).nullMeasurableSet,
-      ← image_singleton, e.injective.preimage_image]
+      e.injective.preimage_singleton]
     exact hmass x
 
 /-- The class of `(X, μ)` belongs to `TauCeti.GHPSpace.finiteRational` exactly when `X` is finite,
@@ -167,7 +129,7 @@ theorem countable_finiteRational : finiteRational.Countable := by
       refine ⟨g.continuous.measurable, Measure.ext_of_measureReal_singleton <|
         e'.surjective.forall.2 fun i ↦ ?_⟩
       rw [map_measureReal_apply g.continuous.measurable (measurableSet_singleton _), hem', ← hg,
-        ← image_singleton, g.injective.preimage_image, hem]
+        g.injective.preimage_singleton, hem]
     rw [← p.toGHPSpace_rep, ← q.toGHPSpace_rep]
     exact toGHPSpace_eq_toGHPSpace_iff.2 (areMeasuredIsometric_iff.2 ⟨g, hmp⟩)
   refine (countable_iUnion fun c ↦ (hS c).countable).mono fun p ⟨_, hdist, hmass⟩ ↦ ?_
@@ -184,7 +146,10 @@ private theorem exists_finite_rational_edist_toGHPSpace_le {X : Type u} [m : Met
     (hμ : ∀ x, ∃ q : ℚ, 0 < q ∧ (μ : Measure X).real {x} = q) {h : ℚ} (hh : 0 < (h : ℝ)) :
     ∃ p ∈ finiteRational ∩ {p | (p.measure : Measure p.Rep).IsOpenPosMeasure},
       edist (toGHPSpace X μ) p ≤ ENNReal.ofReal h := by
-  have hm := (μ : Measure X).ghpEDist_roundUp_le hh
+  have hm : @ghpEDist X X m.toPseudoMetricSpace.toPseudoEMetricSpace _
+      (m.roundUp hh).toPseudoMetricSpace.toPseudoEMetricSpace _ (μ : Measure X) μ ≤
+        ENNReal.ofReal h :=
+    (μ : Measure X).ghpEDist_roundUp_le hh
   have hrat (x y : X) : ∃ q : ℚ, (m.roundUp hh).dist x y = q :=
     ⟨h * ⌈m.dist x y / h⌉, by simp⟩
   -- The finite space `X` is discrete for both metrics, so its σ-algebra is the Borel one for both.

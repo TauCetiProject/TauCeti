@@ -9,6 +9,7 @@ import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Separable
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov.UnitIntervalGrid
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Topology.MetricSpace.RoundUp
 
 /-!
 # Approximation of measured spaces by finite rational ones

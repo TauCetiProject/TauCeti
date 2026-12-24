@@ -91,7 +91,8 @@ theorem AreMeasuredIsometric.isProbabilityMeasure [MetricSpace X] [MeasurableSpa
   rw [← he.map_eq]
   infer_instance
 
-/-- Measured-isometric spaces carry measures of full support together. -/
+/-- If the first of two measured-isometric spaces carries a measure of full support, so does the
+second. For the converse, `TauCeti.AreMeasuredIsometric.symm` needs Borel spaces. -/
 theorem AreMeasuredIsometric.isOpenPosMeasure [MetricSpace X] [MeasurableSpace X] [MetricSpace Y]
     [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y} (h : AreMeasuredIsometric μ ν)
     [μ.IsOpenPosMeasure] : ν.IsOpenPosMeasure := by

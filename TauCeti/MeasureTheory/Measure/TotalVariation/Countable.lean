@@ -345,9 +345,10 @@ theorem Measure.exists_rat_tvDist_lt [Finite α] (μ : Measure α) [IsProbabilit
     (show 0 < ε / 4 by positivity)
   have hw0' (x : α) : (0 : ℝ) ≤ w x := by exact_mod_cast (hw0 x).le
   let ν : Measure α := ∑ x, ENNReal.ofReal (w x) • dirac x
-  have hν : IsProbabilityMeasure ν := ⟨by
+  have hν : IsProbabilityMeasure ν := by
     have h1 : ∑ x, (w x : ℝ) = 1 := by exact_mod_cast hw1
-    simp [ν, ← ENNReal.ofReal_sum_of_nonneg fun x _ ↦ hw0' x, h1]⟩
+    simpa only [ν, Measure.sum_fintype, id] using
+      HasSum.isProbabilityMeasure_sum_dirac (d := id) hw0' (h1 ▸ hasSum_fintype _)
   have hle : ENNReal.ofReal (1 - ε / 4) • μ ≤ ν := by
     rw [hc, Finset.smul_sum]
     refine Finset.sum_le_sum fun x _ ↦ ?_

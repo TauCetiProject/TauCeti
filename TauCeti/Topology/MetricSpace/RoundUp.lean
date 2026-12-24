@@ -10,24 +10,26 @@ public import Mathlib.Topology.MetricSpace.Defs
 /-!
 # Rounding the distances of a metric space up
 
-Rounding every distance of a metric space up to a multiple of a mesh `h > 0` gives a metric,
-`MetricSpace.roundUp`, because the ceiling is monotone and subadditive. It increases each distance
-by less than `h`. So a finite metric space is approximated by metric spaces on the same points whose
-distances are multiples of `h`, for instance rational numbers when `h` is rational.
+Rounding every distance of a pseudometric space up to a multiple of a mesh `h > 0` gives a
+pseudometric, `PseudoMetricSpace.roundUp`, because the ceiling is monotone and subadditive. It
+increases each distance by less than `h`, and leaves the distance `0` as it is. So a metric is
+rounded up to a metric, `MetricSpace.roundUp`, and a finite metric space is approximated by metric
+spaces on the same points whose distances are multiples of `h`, for instance rational numbers when
+`h` is rational.
 
 Rounding to the nearest multiple does not work: it can break the triangle inequality.
 -/
 
 public section
 
-namespace MetricSpace
-
 variable {X : Type*}
 
-/-- The metric that rounds every distance of `m` up to a multiple of the mesh `h > 0`. Distinct
-points are then at distance at least `h` (`MetricSpace.le_dist_roundUp`). -/
+namespace PseudoMetricSpace
+
+/-- The pseudometric that rounds every distance of `m` up to a multiple of the mesh `h > 0`. Points
+at positive distance are then at distance at least `h` (`PseudoMetricSpace.le_dist_roundUp`). -/
 @[instance_reducible]
-noncomputable def roundUp (m : MetricSpace X) {h : ℝ} (hh : 0 < h) : MetricSpace X where
+noncomputable def roundUp (m : PseudoMetricSpace X) {h : ℝ} (hh : 0 < h) : PseudoMetricSpace X where
   dist x y := h * ⌈dist x y / h⌉
   dist_self x := by simp
   dist_comm x y := by rw [dist_comm]
@@ -38,12 +40,8 @@ noncomputable def roundUp (m : MetricSpace X) {h : ℝ} (hh : 0 < h) : MetricSpa
     rw [← mul_add]
     gcongr
     exact_mod_cast hsub
-  eq_of_dist_eq_zero {x y} hxy := by
-    have hle : dist x y / h ≤ 0 := by
-      simpa [(mul_eq_zero_iff_left hh.ne').1 hxy] using Int.le_ceil (dist x y / h)
-    exact dist_le_zero.1 (by simpa using (div_le_iff₀ hh).1 hle)
 
-variable (m : MetricSpace X) {h : ℝ} (hh : 0 < h) (x y : X)
+variable (m : PseudoMetricSpace X) {h : ℝ} (hh : 0 < h) (x y : X)
 
 /-- The rounded distance is `h` times the ceiling of the original distance divided by `h`. -/
 @[simp]
@@ -60,10 +58,36 @@ theorem dist_roundUp_lt_add : (m.roundUp hh).dist x y < m.dist x y + h := by
   rw [dist_roundUp, ← lt_div_iff₀' hh, add_div, div_self hh.ne']
   exact Int.ceil_lt_add_one _
 
-/-- Distinct points are at rounded distance at least `h`. -/
-theorem le_dist_roundUp {x y : X} (hxy : x ≠ y) : h ≤ (m.roundUp hh).dist x y := by
+/-- Points at positive distance are at rounded distance at least `h`. -/
+theorem le_dist_roundUp {x y : X} (hxy : 0 < m.dist x y) : h ≤ (m.roundUp hh).dist x y := by
   rw [dist_roundUp]
   refine le_mul_of_one_le_right hh.le ?_
-  exact_mod_cast Int.one_le_ceil_iff.2 (div_pos (dist_pos.2 hxy) hh)
+  exact_mod_cast Int.one_le_ceil_iff.2 (div_pos hxy hh)
+
+end PseudoMetricSpace
+
+namespace MetricSpace
+
+/-- The metric that rounds every distance of `m` up to a multiple of the mesh `h > 0`: the
+pseudometric `PseudoMetricSpace.roundUp` separates points when `m` does. Distinct points are at
+distance at least `h` (`MetricSpace.le_dist_roundUp`). -/
+@[expose, instance_reducible]
+noncomputable def roundUp (m : MetricSpace X) {h : ℝ} (hh : 0 < h) : MetricSpace X where
+  toPseudoMetricSpace := m.toPseudoMetricSpace.roundUp hh
+  eq_of_dist_eq_zero {x y} hxy := dist_le_zero.1 <|
+    (m.toPseudoMetricSpace.dist_le_dist_roundUp hh x y).trans_eq hxy
+
+variable (m : MetricSpace X) {h : ℝ} (hh : 0 < h)
+
+/-- The pseudometric of the rounded metric is the rounded pseudometric. So the lemmas on
+`PseudoMetricSpace.roundUp` apply to `MetricSpace.roundUp`. -/
+@[simp]
+theorem toPseudoMetricSpace_roundUp :
+    (m.roundUp hh).toPseudoMetricSpace = m.toPseudoMetricSpace.roundUp hh :=
+  rfl
+
+/-- Distinct points are at rounded distance at least `h`. -/
+theorem le_dist_roundUp {x y : X} (hxy : x ≠ y) : h ≤ (m.roundUp hh).dist x y :=
+  m.toPseudoMetricSpace.le_dist_roundUp hh (dist_pos.2 hxy)
 
 end MetricSpace
