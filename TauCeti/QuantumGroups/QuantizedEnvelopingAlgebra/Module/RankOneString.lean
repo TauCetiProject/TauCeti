@@ -650,11 +650,8 @@ theorem exists_list_prod_quantumDividedPower_normalizedF_smul
     funext p
     rcases Nat.eq_zero_or_pos p.2 with h | h
     · simp [h]
-    · have h0 : quantumFactorial ((0 : K) ^ D.symmetrizer p.1) p.2 = 0 := by
-        by_contra hne
-        exact sub_inv_ne_zero_of_quantumFactorial_ne_zero h.ne' hne
-          (by simp [zero_pow (D.symmetrizer_pos p.1).ne'])
-      rw [quantumDividedPower_def, quantumDividedPower_def, h0, inv_zero, zero_smul, zero_smul]
+    · rw [zero_pow (D.symmetrizer_pos p.1).ne', quantumDividedPower_zero_left_of_ne_zero _ h.ne',
+        quantumDividedPower_zero_left_of_ne_zero _ h.ne']
   induction l with
   | nil => exact ⟨0, by simp⟩
   | cons p l ih =>

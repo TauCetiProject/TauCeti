@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.Basic
+import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.Order.CompactlyGenerated
@@ -95,20 +96,6 @@ theorem smul_mem_weylLatticeOver {x : QuantizedEnvelopingAlgebra D v} (hx : x �
   rw [weylLatticeOver_def] at hw ⊢
   exact (Submodule.image_span_subset ((DistribSMul.toLinearMap K _ x).restrictScalars R) _ _).2
     (fun w hw => Submodule.subset_span (smul_mem_weylLattice hx hw)) (Set.mem_image_of_mem _ hw)
-
-/-- `V_R(λ)` is stable under Kashiwara's divided powers `eᵢ^(n)`. -/
-theorem quantumDividedPower_normalizedE_smul_mem_weylLatticeOver (i : ι) (n : ℕ)
-    {w : IrreducibleIntegrable D v lam} (hw : w ∈ weylLatticeOver D K lam R) :
-    quantumDividedPower (v ^ D.symmetrizer i) (normalizedE D v i) n • w ∈
-      weylLatticeOver D K lam R :=
-  smul_mem_weylLatticeOver (quantumDividedPower_normalizedE_mem_integralForm i n) hw
-
-/-- `V_R(λ)` is stable under Kashiwara's divided powers `fᵢ^(n)`. -/
-theorem quantumDividedPower_normalizedF_smul_mem_weylLatticeOver (i : ι) (n : ℕ)
-    {w : IrreducibleIntegrable D v lam} (hw : w ∈ weylLatticeOver D K lam R) :
-    quantumDividedPower (v ^ D.symmetrizer i) (normalizedF D v i) n • w ∈
-      weylLatticeOver D K lam R :=
-  smul_mem_weylLatticeOver (quantumDividedPower_normalizedF_mem_integralForm i n) hw
 
 /-- `V_R(λ)` is the sum of the `R`-spans of the weight pieces of `V_A(λ)`. -/
 theorem iSup_span_weylLatticeWeight :
