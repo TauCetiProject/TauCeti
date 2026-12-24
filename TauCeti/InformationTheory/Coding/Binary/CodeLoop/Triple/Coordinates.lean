@@ -398,13 +398,11 @@ theorem tripleSign_apply (i : Fin 3) (a b c : CodeLoop θ) :
 theorem tripleSign_injective :
     Function.Injective
       (tripleSign : Fin 3 → Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ)) := by
-  have hne : (1 : CodeLoop θ) ≠ -1 := fun h ↦
-    zero_ne_one (ofSign_injective (ofSign_zero.trans (h.trans ofSign_one.symm)))
   intro i j h
   have h1 := Equiv.congr_fun h (1, 1, 1)
   clear h
   rw [tripleSign_apply, tripleSign_apply] at h1
-  fin_cases i <;> fin_cases j <;> simp_all [hne.symm]
+  fin_cases i <;> fin_cases j <;> simp_all
 
 /-- **The relation `τ * s_i = s_{i - 1} * τ`** between the triality and the sign changes of the
 triples of a code loop. -/
@@ -449,8 +447,7 @@ theorem commute_tripleSign_of_mem_tripleKernel (hA : ∀ f ∈ A, f (-1) = -1)
       simp only [Equiv.Perm.mul_apply, tripleSign_apply, tripleY_apply, mul_ite, ite_mul, mul_neg,
         neg_mul]
     · -- An automorphism fixing `-1` commutes with the negation.
-      have hneg (x : CodeLoop θ) : f (-x) = -f x := by
-        rw [← neg_one_mul, map_mul, hA f hf, neg_one_mul]
+      have hneg := apply_neg_of_apply_neg_one f (hA f hf)
       rw [Subgroup.mem_centralizer_singleton_iff]
       ext ⟨a, b, c⟩ : 1
       simp only [Equiv.Perm.mul_apply, tripleSign_apply, tripleAut_apply, apply_ite f, hneg]
