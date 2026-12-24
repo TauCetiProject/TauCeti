@@ -46,6 +46,9 @@ variables `X₀`, `X₁`, `X₂`, and its Frobenius trace satisfies `q * (tr ρ(
 * `TauCeti.Deformation.coe_unipotentInertiaHomEquiv_apply_iwasawaTau` and
   `TauCeti.Deformation.coe_unipotentInertiaHomEquiv_apply_iwasawaSigma`: the
   values at `τ` and `σ` of the lift attached to a morphism out of `Λ⟦X₀, X₁, X₂⟧`.
+* `TauCeti.Deformation.truncation_unipotentInertiaHomEquiv_apply`: the truncations of that lift are
+  the lifts attached by `TauCeti.Deformation.unipotentInertiaEquiv` to the classes of the images of
+  the variables.
 * `TauCeti.Deformation.natCard_mul_trace_sq_eq_of_mem_continuousLiftSubfunctor`: the Frobenius
   trace of a continuous lift with unipotent inertia and determinant `χ` satisfies
   `q * (tr ρ(σ))² = (1 + q)² * χ(σ)`.
@@ -81,15 +84,10 @@ theorem natCard_mul_trace_sq_eq_of_mem_continuousLiftSubfunctor {ρ : Continuous
     (Nat.card 𝓀[K] : A.obj.left) *
         (ρ (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left).trace ^ 2 =
       (1 + Nat.card 𝓀[K]) ^ 2 * algebraMap Λ A.obj.left (χ (iwasawaSigma K)) := by
-  refine eq_of_forall_toTruncation_eq fun m ↦ ?_
+  refine eq_of_forall_algHom_truncation_eq fun m f hf ↦ ?_
   have htr := natCard_mul_trace_sq_eq_of_mem_unipotentInertiaProblem h
     ((DeformationProblem.mem_continuousLiftSubfunctor_obj_iff _).mp hρ m)
-  rw [toTruncation_hom_left_hom_apply, toTruncation_hom_left_hom_apply]
-  simp only [Matrix.trace, Matrix.diag, ContinuousLift.truncation_apply] at htr
-  simp only [map_mul, map_pow, map_add, map_one, map_natCast, map_sum, Matrix.trace, Matrix.diag,
-    Ideal.Quotient.mk_algebraMap]
-  -- The truncation and the quotient ring have the same carrier and algebra structure.
-  exact htr
+  simpa [Matrix.trace_fin_two, ← hf] using htr
 
 end Trace
 
@@ -150,23 +148,40 @@ theorem unipotentInertiaHomEquiv_comp {B : CompleteLocalAlg Λ k}
 
 variable (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A)
 
-/-- The images of the variables under `φ : Λ⟦X₀, X₁, X₂⟧ ⟶ A` stay in the maximal ideal in the
-truncations of `A`. -/
-private theorem toTruncation_map_mvPowerSeriesX_mem (m : ℕ) (i : Fin 3) :
-    (A.toTruncation m).hom.left.hom (φ.hom.left.hom (mvPowerSeriesX hk i)) ∈
-      maximalIdeal (A.truncation m).obj.left :=
-  map_mvPowerSeriesX_mem hk (φ ≫ A.toTruncation m) i
-
 /-- The truncations of the lift attached to `φ : Λ⟦X₀, X₁, X₂⟧ ⟶ A` are the lifts whose coordinates
-are the classes of the images of the variables. -/
-private theorem truncation_unipotentInertiaHomEquiv (m : ℕ) :
+in `TauCeti.Deformation.unipotentInertiaEquiv` are the classes of the images of the variables. -/
+@[simp]
+theorem truncation_unipotentInertiaHomEquiv_apply (m : ℕ) :
     (unipotentInertiaHomEquiv h hk A φ).val.truncation m =
       ((unipotentInertiaEquiv h (A.truncation m)).symm fun i ↦
-        ⟨_, toTruncation_map_mvPowerSeriesX_mem hk φ m i⟩).val :=
+        ⟨(A.toTruncation m).hom.left.hom (φ.hom.left.hom (mvPowerSeriesX hk i)),
+          map_mvPowerSeriesX_mem hk (φ ≫ A.toTruncation m) i⟩).val :=
   (DeformationProblem.truncation_continuousLiftHomEquiv_apply _ (artinHomEquiv h hk)
     (artinHomEquiv_comp h hk) φ m).trans <|
       congrArg (fun x ↦ ((unipotentInertiaEquiv h (A.truncation m)).symm x).val) <|
         funext fun i ↦ Subtype.ext (coe_mvPowerSeriesCorepresentableBy_homEquiv_apply hk _ i)
+
+/-- To compute the value at `g` of the lift attached to `φ : Λ⟦X₀, X₁, X₂⟧ ⟶ A`, it is enough to
+compute the values at `g` of the lifts over the objects of `C_Λ` whose coordinates are images of
+those of `φ`. -/
+private theorem coe_unipotentInertiaHomEquiv_apply_eq (g : IwasawaGroup K)
+    {M : Matrix (Fin 2) (Fin 2) A.obj.left}
+    (hM : ∀ (B : ArtinLocalAlg Λ k) (f : A.obj.left →ₐ[Λ] B.obj.left)
+      (hf : ∀ i, f (φ.hom.left.hom (mvPowerSeriesX hk i)) ∈ maximalIdeal B.obj.left),
+      (((unipotentInertiaEquiv h B).symm fun i ↦ ⟨_, hf i⟩).val g :
+        Matrix (Fin 2) (Fin 2) B.obj.left) = M.map f) :
+    ((unipotentInertiaHomEquiv h hk A φ).val g : Matrix (Fin 2) (Fin 2) A.obj.left) = M := by
+  ext i j
+  refine eq_of_forall_algHom_truncation_eq fun m f hf ↦ ?_
+  have hX (i : Fin 3) : (A.toTruncation m).hom.left.hom (φ.hom.left.hom (mvPowerSeriesX hk i)) =
+      f (φ.hom.left.hom (mvPowerSeriesX hk i)) := by
+    rw [toTruncation_hom_left_hom_apply, hf]
+  have hmem (i : Fin 3) : f (φ.hom.left.hom (mvPowerSeriesX hk i)) ∈
+      maximalIdeal (A.truncation m).obj.left :=
+    hX i ▸ map_mvPowerSeriesX_mem hk (φ ≫ A.toTruncation m) i
+  rw [hf, ← ContinuousLift.truncation_apply, truncation_unipotentInertiaHomEquiv_apply]
+  simp only [hX]
+  rw [hM _ f hmem, Matrix.map_apply]
 
 /-- The image of `1 + X₁` under `φ` is a unit. -/
 private theorem isUnit_one_add_map_mvPowerSeriesX :
@@ -177,30 +192,22 @@ private theorem isUnit_one_add_map_mvPowerSeriesX :
 
 /-- **The universal lift at `τ`.** The lift attached to `φ : Λ⟦X₀, X₁, X₂⟧ ⟶ A` sends `τ` to
 `!![1 + a, 1 + b; -a² / (1 + b), 1 - a]`, where `a` and `b` are the images of `X₀` and `X₁`. -/
+@[simp]
 theorem coe_unipotentInertiaHomEquiv_apply_iwasawaTau :
     letI a : A.obj.left := φ.hom.left.hom (mvPowerSeriesX hk 0)
     letI b : A.obj.left := φ.hom.left.hom (mvPowerSeriesX hk 1)
     ((unipotentInertiaHomEquiv h hk A φ).val (iwasawaTau K) :
         Matrix (Fin 2) (Fin 2) A.obj.left) =
       !![1 + a, 1 + b; -(a ^ 2 * Ring.inverse (1 + b)), 1 - a] := by
+  refine coe_unipotentInertiaHomEquiv_apply_eq h hk φ _ fun B f hf ↦ ?_
+  have hu := (isUnit_one_add_map_mvPowerSeriesX hk φ).map_ringInverse f
   ext i j
-  refine eq_of_forall_toTruncation_eq fun m ↦ ?_
-  have hτ := congrArg (fun ρ : Lift ρbar (A.truncation m) ↦
-    (ρ (iwasawaTau K) : Matrix (Fin 2) (Fin 2) (A.truncation m).obj.left) i j)
-    (truncation_unipotentInertiaHomEquiv h hk φ m)
-  simp only [ContinuousLift.truncation_apply, coe_unipotentInertiaEquiv_symm_apply_iwasawaTau,
-    toTruncation_hom_left_hom_apply] at hτ
-  rw [toTruncation_hom_left_hom_apply]
-  refine hτ.trans ?_
-  have hu := (isUnit_one_add_map_mvPowerSeriesX hk φ).map_ringInverse
-    (A.toTruncation m).hom.left.hom
-  rw [map_add, map_one, toTruncation_hom_left_hom_apply, toTruncation_hom_left_hom_apply] at hu
-  -- The two sides agree up to the identification of the truncation with the quotient ring.
-  fin_cases i <;> fin_cases j <;> simp [hu] <;> rfl
+  fin_cases i <;> fin_cases j <;> simp [hu]
 
 /-- **The universal lift at `σ`.** The lift attached to `φ : Λ⟦X₀, X₁, X₂⟧ ⟶ A` sends `σ` to the
 matrix of `TauCeti.Deformation.coe_unipotentInertiaEquiv_symm_apply_iwasawaSigma` whose coordinates
 are the images `a`, `b`, `c - z` of `X₀`, `X₁`, `X₂`. -/
+@[simp]
 theorem coe_unipotentInertiaHomEquiv_apply_iwasawaSigma :
     letI a : A.obj.left := φ.hom.left.hom (mvPowerSeriesX hk 0)
     letI b : A.obj.left := φ.hom.left.hom (mvPowerSeriesX hk 1)
@@ -210,20 +217,10 @@ theorem coe_unipotentInertiaHomEquiv_apply_iwasawaSigma :
         Matrix (Fin 2) (Fin 2) A.obj.left) =
       !![Nat.card 𝓀[K] * d + a * c, (1 + b) * c;
         Ring.inverse (1 + b) * (a * (1 - Nat.card 𝓀[K]) * d - a ^ 2 * c), d - a * c] := by
+  refine coe_unipotentInertiaHomEquiv_apply_eq h hk φ _ fun B f hf ↦ ?_
+  have hu := (isUnit_one_add_map_mvPowerSeriesX hk φ).map_ringInverse f
   ext i j
-  refine eq_of_forall_toTruncation_eq fun m ↦ ?_
-  have hσ := congrArg (fun ρ : Lift ρbar (A.truncation m) ↦
-    (ρ (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) (A.truncation m).obj.left) i j)
-    (truncation_unipotentInertiaHomEquiv h hk φ m)
-  simp only [ContinuousLift.truncation_apply, coe_unipotentInertiaEquiv_symm_apply_iwasawaSigma,
-    toTruncation_hom_left_hom_apply] at hσ
-  rw [toTruncation_hom_left_hom_apply]
-  refine hσ.trans ?_
-  have hu := (isUnit_one_add_map_mvPowerSeriesX hk φ).map_ringInverse
-    (A.toTruncation m).hom.left.hom
-  rw [map_add, map_one, toTruncation_hom_left_hom_apply, toTruncation_hom_left_hom_apply] at hu
-  -- The two sides agree up to the identification of the truncation with the quotient ring.
-  fin_cases i <;> fin_cases j <;> simp [hu] <;> rfl
+  fin_cases i <;> fin_cases j <;> simp [hu]
 
 variable (ρ : {ρ : ContinuousLift ρbar A // ρ ∈ (unipotentInertiaProblem χ
   h.coe_apply_iwasawaTau_sub_one_sq_eq_zero h.det_residual_eq).continuousLiftSubfunctor.obj A})
@@ -235,7 +232,7 @@ theorem unipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_zero :
     ((unipotentInertiaHomEquiv h hk A).symm ρ).hom.left.hom (mvPowerSeriesX hk 0) =
       (ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 0 - 1 := by
   obtain ⟨φ, rfl⟩ := (unipotentInertiaHomEquiv h hk A).surjective ρ
-  simp [coe_unipotentInertiaHomEquiv_apply_iwasawaTau]
+  simp
 
 /-- The morphism `Λ⟦X₀, X₁, X₂⟧ ⟶ A` classifying a lift `ρ` sends `X₁` to the upper right entry of
 `ρ(τ)`, minus one. -/
@@ -244,7 +241,7 @@ theorem unipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_one :
     ((unipotentInertiaHomEquiv h hk A).symm ρ).hom.left.hom (mvPowerSeriesX hk 1) =
       (ρ.val (iwasawaTau K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 - 1 := by
   obtain ⟨φ, rfl⟩ := (unipotentInertiaHomEquiv h hk A).surjective ρ
-  simp [coe_unipotentInertiaHomEquiv_apply_iwasawaTau]
+  simp
 
 /-- The morphism `Λ⟦X₀, X₁, X₂⟧ ⟶ A` classifying a lift `ρ` sends `X₂` to the quotient of the upper
 right entries of `ρ(σ)` and `ρ(τ)`, minus `z`. -/
@@ -255,9 +252,7 @@ theorem unipotentInertiaHomEquiv_symm_apply_mvPowerSeriesX_two :
           (ρ.val (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) A.obj.left) 0 1 -
         algebraMap Λ A.obj.left z := by
   obtain ⟨φ, rfl⟩ := (unipotentInertiaHomEquiv h hk A).surjective ρ
-  simp [coe_unipotentInertiaHomEquiv_apply_iwasawaTau,
-    coe_unipotentInertiaHomEquiv_apply_iwasawaSigma,
-    Ring.inverse_mul_cancel_left _ _ (isUnit_one_add_map_mvPowerSeriesX hk φ)]
+  simp [Ring.inverse_mul_cancel_left _ _ (isUnit_one_add_map_mvPowerSeriesX hk φ)]
 
 end PowerSeries
 
@@ -286,6 +281,16 @@ noncomputable def unipotentInertiaCorepresentableBy :
 /-- The bijections of `unipotentInertiaCorepresentableBy` are `unipotentInertiaHomEquiv`. -/
 theorem unipotentInertiaCorepresentableBy_homEquiv_apply (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A) :
     (unipotentInertiaCorepresentableBy h hk).homEquiv φ = unipotentInertiaHomEquiv h hk A φ :=
+  (rfl)
+
+/-- The inverse bijections of `unipotentInertiaCorepresentableBy` are those of
+`unipotentInertiaHomEquiv`. -/
+theorem unipotentInertiaCorepresentableBy_homEquiv_symm_apply
+    (ρ : {ρ : ContinuousLift ρbar A // ρ ∈ (unipotentInertiaProblem χ
+      h.coe_apply_iwasawaTau_sub_one_sq_eq_zero
+        h.det_residual_eq).continuousLiftSubfunctor.obj A}) :
+    (unipotentInertiaCorepresentableBy h hk).homEquiv.symm ρ =
+      (unipotentInertiaHomEquiv h hk A).symm ρ :=
   (rfl)
 
 end Corepresentable

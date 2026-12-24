@@ -348,6 +348,18 @@ theorem eq_of_forall_toTruncation_eq {a b : A.obj.left}
   · simp only [toTruncation_hom_left_hom_apply] at h
     simpa [SModEq.sub_mem] using Ideal.Quotient.eq.mp (h n)
 
+variable {A} in
+/-- An element of an object `A` of `\hat{C}_Λ` is determined by its classes, as elements of the
+objects `A.truncation n` of `C_Λ`. In contrast to `eq_of_forall_toTruncation_eq`, the quotient maps
+are `Λ`-algebra maps `f` to `(A.truncation n).obj.left` itself, so the images under `f` of sums,
+products and scalars are formed in the ring over which lifts to `A.truncation n` are defined. -/
+theorem eq_of_forall_algHom_truncation_eq {a b : A.obj.left}
+    (h : ∀ (n : ℕ) (f : A.obj.left →ₐ[Λ] (A.truncation n).obj.left),
+      (∀ x, f x = Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (n + 1)) x) → f a = f b) : a = b :=
+  -- The inclusion of `C_Λ` in `\hat{C}_Λ` preserves the carrier and the algebra structure.
+  eq_of_forall_toTruncation_eq fun n ↦
+    h n (A.toTruncation n).hom.left.hom (A.toTruncation_hom_left_hom_apply n)
+
 /-- The transition morphism `A ⧸ 𝔪_A ^ (n + 1) ⟶ A ⧸ 𝔪_A ^ (m + 1)` of `C_Λ`, for `m ≤ n`. -/
 noncomputable def truncationMap {m n : ℕ} (h : m ≤ n) : A.truncation n ⟶ A.truncation m :=
   ArtinLocalAlg.homMk' (Ideal.Quotient.factorₐ Λ

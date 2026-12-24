@@ -293,6 +293,16 @@ theorem truncation_continuousLiftHomEquiv_apply (φ : R ⟶ A) (m : ℕ) :
     (D.continuousLiftHomEquiv e he A φ).val.truncation m = (e _ (φ ≫ A.toTruncation m)).val :=
   ContinuousLift.truncation_truncationEquiv_symm_apply _ m
 
+/-- The morphism `R ⟶ A` attached to a continuous lift `ρ`, followed by the quotient morphism to a
+truncation of `A`, is the morphism attached by `e` to the truncation of `ρ`. -/
+@[reassoc (attr := simp)]
+theorem continuousLiftHomEquiv_symm_apply_comp_toTruncation
+    (ρ : {ρ : ContinuousLift ρbar A // ρ ∈ D.continuousLiftSubfunctor.obj A}) (m : ℕ) :
+    (D.continuousLiftHomEquiv e he A).symm ρ ≫ A.toTruncation m =
+      (e _).symm ⟨ρ.val.truncation m,
+        D.mem_continuousLiftSubfunctor_obj_iff.mp ρ.property m⟩ :=
+  A.isLimitTruncationCone.fac _ (.op m)
+
 /-- The correspondence `continuousLiftHomEquiv` is natural: composing with a morphism `f : A ⟶ B`
 pushes the continuous lift forward along `f`. -/
 theorem continuousLiftHomEquiv_comp (φ : R ⟶ A) (f : A ⟶ B) :

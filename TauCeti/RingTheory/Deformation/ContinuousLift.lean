@@ -353,6 +353,9 @@ end Truncation
 
 section Gluing
 
+-- The ring underlying `A.truncation m` is `A ⧸ 𝔪_A ^ (m + 1)` by definition of `truncation`. The
+-- steps below closed by `exact` or `rfl` across the two use only this identification.
+
 omit [Fintype n] [DecidableEq n] in
 /-- Matrices over `A` with the same reductions modulo all powers `𝔪_A ^ (m + 1)` are equal. -/
 private theorem matrix_eq_of_forall_map_mk_eq {M M' : Matrix n n A.obj.left}
