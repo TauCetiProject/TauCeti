@@ -442,6 +442,24 @@ theorem rootsOfUnityAlgebraMulEquivUnitsResidueField_unitFiltrationZeroEquivProd
       unitFiltrationGradedZeroEquivResidueFieldUnits (QuotientGroup.mk u) := by
   simp [unitFiltrationZeroEquivProd, teichmullerProjection, unitFiltrationZeroReduction]
 
+/-- The root-of-unity component of a unit `u` of `𝒪[K]` is the Teichmüller lift of the residue of
+`u`. -/
+theorem coe_fst_unitFiltrationZeroEquivProd_unitsMap (u : 𝒪[K]ˣ)
+    (hu : Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u ∈ unitFiltration K 0) :
+    ((unitFiltrationZeroEquivProd K ⟨_, hu⟩).1 : Kˣ) =
+      Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K)
+        (teichmuller 𝒪[K] (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u)) := by
+  have h : rootsOfUnityAlgebraMulEquivUnitsResidueField 𝒪[K] K
+      (unitFiltrationZeroEquivProd K ⟨_, hu⟩).1 =
+        Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u := by
+    ext
+    rw [rootsOfUnityAlgebraMulEquivUnitsResidueField_unitFiltrationZeroEquivProd_apply_fst,
+      coe_unitFiltrationGradedZeroEquivResidueFieldUnits_mk]
+    exact congrArg (residue 𝒪[K]) (Subtype.ext (coe_unitFiltrationToIntegerUnits 0 _))
+  ext
+  rw [← h]
+  exact (algebraMap_teichmuller_rootsOfUnityAlgebraMulEquivUnitsResidueField 𝒪[K] K _).symm
+
 /-- The principal-unit component of `u ∈ U(K,0)` is `u ζ⁻¹`, for `ζ` the root-of-unity
 component. -/
 @[simp]
