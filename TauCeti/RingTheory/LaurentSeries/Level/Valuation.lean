@@ -103,10 +103,10 @@ theorem orderTop_ringEquivLaurentSeries_basis_equivFun_symm (x : Fin r → k⸨X
   · simp_rw [addVal_smul_basis]
   intro i _ j _ hij hi hj he
   rw [addVal_smul_basis, addVal_smul_basis] at he
-  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.mp (show (x i).orderTop ≠ ⊤ by
-    intro ht; rw [HahnSeries.orderTop_eq_top.mp ht] at hi; simp at hi)
-  obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.mp (show (x j).orderTop ≠ ⊤ by
-    intro ht; rw [HahnSeries.orderTop_eq_top.mp ht] at hj; simp at hj)
+  have hs := HahnSeries.order_eq_orderTop_of_ne_zero
+    (left_ne_zero_of_smul ((addVal r).ne_top_iff.mp hi))
+  have ht := HahnSeries.order_eq_orderTop_of_ne_zero
+    (left_ne_zero_of_smul ((addVal r).ne_top_iff.mp hj))
   simp only [← hs, ← ht, ← WithTop.coe_nsmul, ← WithTop.coe_add, WithTop.coe_eq_coe,
     nsmul_eq_mul] at he
   apply hij
@@ -134,7 +134,7 @@ theorem valuation_apply (x : Level K d) :
   by_cases h : ringEquivLaurentSeries K d x = 0
   · simp [h]
   rw [valuation_eq_exp_neg_order h, WithZero.negLog_exp, neg_neg,
-    ← HahnSeries.addVal_apply, HahnSeries.addVal_apply_of_ne h]
+    ← HahnSeries.order_eq_orderTop_of_ne_zero h]
 
 variable {K d} in
 /-- Additive and multiplicative cutoffs describe the same filtration, including zero. -/

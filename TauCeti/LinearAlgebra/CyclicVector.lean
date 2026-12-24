@@ -130,16 +130,15 @@ theorem _root_.LinearMap.isCyclicVector_of_eq_top_of_mapsTo {σ : K →+* K} (D 
       refine hs _ (Set.mapsTo_iff_image_subset.mpr ((Submodule.image_span_subset D _ _).mpr ?_)) ?_
       · rintro _ ⟨i, _, rfl⟩
         exact Submodule.subset_span ⟨i + 1, by simp, Function.iterate_succ_apply' D i x⟩
-      · intro hz
-        have h : D^[1] x ∈ Submodule.span K s := Submodule.subset_span ⟨1, by simp, rfl⟩
-        exact hi.ne_zero 1 (by simpa only [hz, Submodule.mem_bot] using h)
+      · exact (Submodule.ne_bot_iff _).mpr
+          ⟨_, Submodule.subset_span ⟨1, by simp, rfl⟩, hi.ne_zero 1⟩
     exact linearIndependent_iff_notMem_span.mp hi 0 (he.symm ▸ Submodule.mem_top)
   obtain ⟨n, hi, hn⟩ :=
     Function.exists_linearIndependent_iterate_mem_span_of_not_linearIndependent D hx hd
   let W := Submodule.span K (Set.range fun i : Fin (n + 1) => D^[i.val] x)
   have he : x ∈ W := Submodule.subset_span ⟨0, rfl⟩
   have ht : W = ⊤ := by
-    refine hs W ?_ (fun h => hx (by simpa [h] using he))
+    refine hs W ?_ (W.ne_bot_iff.mpr ⟨x, he, hx⟩)
     refine Set.mapsTo_iff_image_subset.mpr ((Submodule.image_span_subset D _ W).mpr ?_)
     rintro _ ⟨i,rfl⟩
     dsimp only
