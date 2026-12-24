@@ -36,6 +36,9 @@ projection `U_{𝒫_U} ⟶ U` is cartesian.
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.tensorRepresentableBy`: the simultaneous
   problem `𝒫 ⊗ 𝒬` is represented by the base change of `U` to `𝒫_U`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.rigidification`: for a relatively
+  representable `𝒬`, the arrow classifying a given `𝒫`-structure on `X` together with the universal
+  `𝒬`-structure on `X`.
 
 ## Main results
 
@@ -175,6 +178,24 @@ theorem tensorRepresentableBy_homEquiv {X : EllObj B}
     (D.tensorRepresentableBy R).homEquiv f =
       (P.map f.op (D.universal U), R.homEquiv (f ≫ U.baseChangeFunctorHom (D.rep U))) :=
   (rfl)
+
+/-- **The universal rigidification of a level structure.** Let `𝒬` be relatively representable, let
+`V` represent the simultaneous problem `(𝒫, 𝒬)`, and let `α` be a `𝒫`-structure on `X`. This is
+the arrow `X_{𝒬_X} ⟶ V` from the base change of `X` to the scheme `𝒬_X` of `𝒬`-structures on `X`
+which classifies the pull-back of `α` together with the universal `𝒬`-structure
+(`homEquiv_rigidification`). -/
+noncomputable def rigidification (D : Q.RelRepData) {V : EllObj B}
+    (R : (P ⊗ Q).RepresentableBy V) {X : EllObj B} (α : P.obj (op X)) :
+    X.baseChangeFunctor.obj (D.rep X) ⟶ V :=
+  R.homEquiv.symm (P.map (X.baseChangeFunctorHom (D.rep X)).op α, D.universal X)
+
+/-- The arrow `rigidification` classifies the pull-back of `α` to the scheme of `𝒬`-structures on
+`X`, paired with the universal `𝒬`-structure. -/
+theorem homEquiv_rigidification (D : Q.RelRepData) {V : EllObj B}
+    (R : (P ⊗ Q).RepresentableBy V) {X : EllObj B} (α : P.obj (op X)) :
+    R.homEquiv (D.rigidification R α) =
+      (P.map (X.baseChangeFunctorHom (D.rep X)).op α, D.universal X) :=
+  R.homEquiv.apply_symm_apply _
 
 end RelRepData
 

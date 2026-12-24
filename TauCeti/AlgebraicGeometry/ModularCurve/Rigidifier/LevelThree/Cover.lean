@@ -161,12 +161,12 @@ theorem isFppfLocallyPullback_gammaOneLevelThreeCyclic
     -- definition
     rfl
   -- classify the pull-back of the generator `b` together with the universal level-three basis
-  let k := (gammaOneLevelThreeRepresentableBy B N).homEquiv.symm
-    ((gammaOne B N).map f.op b, D.universal (Y i))
+  let k := D.rigidification (gammaOneLevelThreeRepresentableBy B N) b
   have hk : (gammaZero B N).map k.op (gammaOneLevelThreeCyclic B N) =
       (gammaZero B N).map (f ≫ X.baseChangeFunctorHom (Over.mk (𝒰.f i))).op a := by
     rw [← gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst,
-      Equiv.apply_symm_apply, NatTrans.naturality_apply, hb, op_comp, Functor.map_comp_apply]
+      RelRepData.homEquiv_rigidification, NatTrans.naturality_apply, hb, op_comp,
+      Functor.map_comp_apply]
   rw [← hq]
   refine ⟨(EllObj.isoBaseChange q).inv ≫ k, ?_⟩
   rw [op_comp, Functor.map_comp_apply, hk, ← Functor.map_comp_apply, ← op_comp,

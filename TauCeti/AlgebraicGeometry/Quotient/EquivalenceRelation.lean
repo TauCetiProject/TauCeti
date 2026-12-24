@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.Sites.KernelPair
 public import TauCeti.RingTheory.Invariant.EquivalenceRelation.Quotient
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # The quotient of an affine scheme by a finite locally free equivalence relation
@@ -201,10 +203,8 @@ theorem affineCoequalizer_condition :
 inclusion of the ring `{a ∈ Γ(X, ⊤) : p₁^* a = p₂^* a}` into `Γ(X, ⊤)`. -/
 theorem affineCoequalizerπ_appTop_eq :
     (Scheme.ΓSpecIso _).inv ≫ (p₁.affineCoequalizerπ p₂).appTop =
-      CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype := by
-  rw [affineCoequalizerπ_def, comp_appTop, Scheme.toSpecΓ_appTop,
-    ← Scheme.ΓSpecIso_inv_naturality_assoc]
-  simp
+      CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype :=
+  (Scheme.toSpecΓ_SpecMap_eq_iff.mp (affineCoequalizerπ_def p₁ p₂).symm).symm
 
 variable {p₁ p₂}
 
@@ -219,15 +219,11 @@ theorem affineCoequalizer_hom_ext {T : Scheme.{u}} [T.IsSeparated]
   have : Mono (p₁.affineCoequalizerπ p₂).appTop := by
     rw [(Iso.inv_comp_eq _).mp (p₁.affineCoequalizerπ_appTop_eq p₂)]
     infer_instance
-  -- the projection factors through the closed subscheme on which `k` and `l` agree, so no nonzero
-  -- global section vanishes on that subscheme, which is therefore everything
-  have hι : Mono (equalizer.ι k l).appTop := by
-    have : Mono ((equalizer.ι k l).appTop ≫ (equalizer.lift _ h).appTop) := by
-      rwa [← comp_appTop, equalizer.lift_ι]
-    exact mono_of_mono _ (equalizer.lift _ h).appTop
-  have : IsIso (equalizer.ι k l) := IsClosedImmersion.isIso_of_injective_of_isAffine
-    ((ConcreteCategory.mono_iff_injective_of_preservesPullback _).mp hι)
-  exact (cancel_epi (equalizer.ι k l)).mp (equalizer.condition k l)
+  have : IsSchemeTheoreticallyDominant (p₁.affineCoequalizerπ p₂) :=
+    (isSchemeTheoreticallyDominant_iff_appTop_injective _).mpr
+      ((ConcreteCategory.mono_iff_injective_of_preservesPullback _).mp this)
+  exact TauCeti.ext_of_isSchemeTheoreticallyDominant (p₁.affineCoequalizerπ p₂) (terminal.from T)
+    (terminal.hom_ext _ _) h
 
 /-- **Descent to the affine coequalizer.** The morphism from the affine coequalizer of
 `p₁ p₂ : R ⟶ X` to an affine scheme `T` induced by a morphism `t : X ⟶ T` that agrees on `p₁` and
@@ -248,9 +244,8 @@ theorem affineCoequalizerπ_affineCoequalizerDesc {T : Scheme.{u}} [IsAffine T] 
       Spec.map (Fork.IsLimit.lift (CommRingCat.equalizerForkIsLimit p₁.appTop p₂.appTop) t.appTop
         (by rw [← comp_appTop, ← comp_appTop, ht])) = Spec.map t.appTop :=
     (Spec.map_comp _ _).symm.trans (congrArg Spec.map (Fork.IsLimit.lift_ι' _ _ _))
-  rw [affineCoequalizerDesc, ← cancel_mono T.isoSpec.hom, Category.assoc, Category.assoc,
-    Iso.inv_hom_id, Category.comp_id, affineCoequalizerπ_def, Category.assoc]
-  exact (congrArg (X.toSpecΓ ≫ ·) h).trans (Scheme.toSpecΓ_naturality t).symm
+  rw [affineCoequalizerDesc, affineCoequalizerπ_def, Category.assoc, reassoc_of% h,
+    Scheme.toSpecΓ_SpecMap_appTop_isoSpec_inv]
 
 variable (p₁ p₂)
 

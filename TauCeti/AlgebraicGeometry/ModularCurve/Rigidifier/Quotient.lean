@@ -302,23 +302,13 @@ theorem base_comp_doubleQuotientπ_eq_iff [IsAffine V.base] [IsFinite (D.rep V).
     rw [R.homEquiv_comp]
     exact hσ.symm.trans (Functor.Monoidal.tensorObj_map_apply_fst _ _).symm
 
--- the arrow `X_{δ_X} ⟶ V` classifying the pullback of `α` to the scheme `δ_X` of `δ`-structures
--- on `X`, together with the universal `δ`-structure
-private noncomputable def rigidification {X : EllObj B} (α : P.obj (op X)) :
-    X.baseChangeFunctor.obj (D.rep X) ⟶ V :=
-  R.homEquiv.symm (P.map (X.baseChangeFunctorHom (D.rep X)).op α, D.universal X)
-
-private lemma fst_homEquiv_rigidification_self {X : EllObj B} (α : P.obj (op X)) :
-    (R.homEquiv (D.rigidification R α)).1 = P.map (X.baseChangeFunctorHom (D.rep X)).op α :=
-  congrArg Prod.fst (R.homEquiv.apply_symm_apply _)
-
 -- pulling back `rigidification` along a morphism `T ⟶ δ_X` of schemes over `X.base` gives an arrow
 -- classifying the pullback of `α` to `T`
 private lemma fst_homEquiv_rigidification {X : EllObj B} (α : P.obj (op X)) {T : Over X.base}
     (k : T ⟶ D.rep X) :
     (R.homEquiv (X.baseChangeFunctor.map k ≫ D.rigidification R α)).1 =
       P.map (X.baseChangeFunctorHom T).op α := by
-  rw [R.homEquiv_comp, Functor.Monoidal.tensorObj_map_apply_fst, fst_homEquiv_rigidification_self,
+  rw [R.homEquiv_comp, Functor.Monoidal.tensorObj_map_apply_fst, homEquiv_rigidification,
     ← Functor.map_comp_apply, ← op_comp, EllObj.baseChangeFunctor_map_baseChangeFunctorHom]
 
 -- two points `g₁ g₂` of `δ_X` over the same point of `X.base` are two `δ`-structures on one base
@@ -507,7 +497,7 @@ theorem toDoubleQuotient_doubleQuotientDesc {X : EllObj B} (a : P.obj (op X)) :
     (congrArg ((D.rigidification R a).base ≫ ·)
       (D.doubleQuotientπ_doubleQuotientDesc R t ht)).trans <|
     (base_comp_invariant R t ht _).trans <|
-    (congrArg (t _) (D.fst_homEquiv_rigidification_self R a)).trans <|
+    (congrArg (t _) (congrArg Prod.fst (D.homEquiv_rigidification R a))).trans <|
     (ht _ a).symm.trans (congrArg (· ≫ t X a) (EllObj.baseChangeFunctorHom_base _))
 
 end Desc
