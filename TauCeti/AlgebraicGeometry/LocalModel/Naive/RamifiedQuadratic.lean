@@ -8,7 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import TauCeti.AlgebraicGeometry.LocalModel.Naive.Basic
 
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
+import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 
 /-!
 # The naive local model of a ramified quadratic extension is not flat
@@ -190,11 +192,13 @@ variable (R) in
 noncomputable def ramifiedQuadraticPoint' : G(2, A ⊗[R] ((Fin 2 → R) × (Fin 2 → R)); A) :=
   kerPoint A ramifiedQuadraticFirstCoords_surjective
 
+@[simp]
 theorem toSubmodule_ramifiedQuadraticPoint :
     (ramifiedQuadraticPoint R A).toSubmodule =
       LinearMap.ker ((LinearMap.fst R (Fin 2 → R) (Fin 2 → R)).baseChange A) :=
   toSubmodule_kerPoint A _
 
+@[simp]
 theorem toSubmodule_ramifiedQuadraticPoint' :
     (ramifiedQuadraticPoint' R A).toSubmodule =
       LinearMap.ker ((ramifiedQuadraticFirstCoords (R := R)).baseChange A) :=
@@ -234,17 +238,6 @@ section Uniqueness
 
 variable {A : Type u} [CommRing A] [Algebra R A] {a b : R}
 
-private theorem reflect_one_sub_C_mul_X_sq (c : A) :
-    ((1 - Polynomial.C c * Polynomial.X) ^ 2).reflect 2 = (Polynomial.X - Polynomial.C c) ^ 2 := by
-  have h1 : (1 - Polynomial.C c * Polynomial.X) ^ 2 = Polynomial.C 1 * Polynomial.X ^ 0 +
-      Polynomial.C (-(c + c)) * Polynomial.X ^ 1 + Polynomial.C (c ^ 2) * Polynomial.X ^ 2 := by
-    simp
-    ring
-  rw [h1, Polynomial.reflect_add, Polynomial.reflect_add]
-  simp only [Polynomial.reflect_C_mul_X_pow]
-  simp
-  ring
-
 /-- **The action on the quotient.** On the quotient by a point of the naive local model over an
 algebra in which `a - b` is invertible, `T` acts by `a`. -/
 private theorem baseChange_sub_mem (h : IsUnit (algebraMap R A (a - b)))
@@ -274,7 +267,7 @@ private theorem baseChange_sub_mem (h : IsUnit (algebraMap R A (a - b)))
   have hCH := LinearMap.aeval_reflect_projectiveCharpolyRev_eq_zero_of_rankAtStalk_le (d := 2)
     (fun p ↦ ((N 0).rankAtStalk_eq p).le) (ψ 1)
   have hsq : (ψ 1 - algebraMap A _ (algebraMap R A a)) ^ 2 = 0 := by
-    rw [hrev, reflect_one_sub_C_mul_X_sq] at hCH
+    rw [hrev, Polynomial.reflect_one_sub_C_mul_X_pow] at hCH
     simpa using hCH
   have hsub (c : R) (y : A ⊗[R] ((Fin 2 → R) × (Fin 2 → R))) :
       (ψ 1 - algebraMap A _ (algebraMap R A c)) (Submodule.Quotient.mk y) =
@@ -342,16 +335,17 @@ private theorem hom_ext_of_isUnit {a b : R} {K : Type u} [CommRing K] [Algebra R
       p ≫ Spec.map (CommRingCat.ofHom (algebraMap R K)))
     (hg : g ≫ (ramifiedQuadraticDatum a b).scheme.hom =
       p ≫ Spec.map (CommRingCat.ofHom (algebraMap R K))) : f = g := by
-  have key {S : CommRingCat.{u}} (j : Spec S ⟶ T) : j ≫ f = j ≫ g := by
-    obtain ⟨φ, hφ⟩ := Spec.map_surjective (j ≫ p)
-    let : Algebra R S := (φ.hom.comp (algebraMap R K)).toAlgebra
-    have hbase : j ≫ p ≫ Spec.map (CommRingCat.ofHom (algebraMap R K)) =
-        Spec.map (CommRingCat.ofHom (algebraMap R S)) := by
-      rw [← Category.assoc, ← hφ, ← Spec.map_comp]
-      rfl
-    exact hom_ext_of_isUnit_algebraMap (A := S) (h.map φ.hom) (by rw [Category.assoc, hf, hbase])
-      (by rw [Category.assoc, hg, hbase])
-  exact T.affineCover.hom_ext _ _ fun i ↦ key (T.affineCover.f i)
+  refine Scheme.hom_ext_of_forall_spec_over p fun S _ _ j hj ↦ ?_
+  let : Algebra R S := Algebra.compHom S (algebraMap R K)
+  have : IsScalarTower R K S := .of_algebraMap_eq' rfl
+  have hbase : j ≫ p ≫ Spec.map (CommRingCat.ofHom (algebraMap R K)) =
+      Spec.map (CommRingCat.ofHom (algebraMap R S)) := by
+    rw [← Category.assoc, hj, Spec.algebraMap_comp_algebraMap]
+  have hS : IsUnit (algebraMap R S (a - b)) := by
+    rw [IsScalarTower.algebraMap_apply R K S]
+    exact h.map _
+  exact hom_ext_of_isUnit_algebraMap hS (by rw [Category.assoc, hf, hbase])
+    (by rw [Category.assoc, hg, hbase])
 
 /-- **The naive local model of a ramified quadratic extension is not flat.** If `a - b` is a
 nonzerodivisor of `R` and not a unit, the naive local model of the datum
@@ -363,7 +357,6 @@ theorem not_flat_ramifiedQuadraticDatum {a b : R} (h : a - b ∈ nonZeroDivisors
   let K := Localization.Away (a - b)
   have hK : Function.Injective (algebraMap R K) :=
     IsLocalization.injective K (Submonoid.powers_le.2 h)
-  have := (isSchemeTheoreticallyDominant_SpecMap_iff (CommRingCat.ofHom (algebraMap R K))).2 hK
   -- the section of the model defined by the point `0 × R²`
   let σ : Spec (.of R) ⟶ D.scheme.left := (NaiveModelDatum.homEquiv.symm
     ⟨_, isPoint_ramifiedQuadraticPoint R a b⟩).left
@@ -371,13 +364,12 @@ theorem not_flat_ramifiedQuadraticDatum {a b : R} (h : a - b ∈ nonZeroDivisors
     simp
   -- by flatness the generic fibre is schematically dense, so the model is this section
   have hid : 𝟙 D.scheme.left = D.scheme.hom ≫ σ := by
-    refine ext_of_isSchemeTheoreticallyDominant
-      (pullback.fst D.scheme.hom (Spec.map (CommRingCat.ofHom (algebraMap R K)))) D.scheme.hom
+    refine ext_of_genericFiberι_eq R K hK D.scheme.hom D.scheme.hom
       (by rw [Category.assoc, hσ, Category.id_comp, Category.comp_id]) ?_
-    refine hom_ext_of_isUnit (IsLocalization.Away.algebraMap_isUnit (a - b)) (pullback.snd _ _)
-      ?_ ?_
-    · rw [Category.comp_id, pullback.condition]
-    · rw [Category.assoc, Category.assoc, hσ, Category.comp_id, pullback.condition]
+    refine hom_ext_of_isUnit (IsLocalization.Away.algebraMap_isUnit (a - b))
+      (genericFiber R K D.scheme.hom).hom ?_ ?_
+    · rw [Category.comp_id, genericFiberι_toBase]
+    · rw [Category.assoc, Category.assoc, hσ, Category.comp_id, genericFiberι_toBase]
   -- but over a residue field in which `a = b` it has two points
   obtain ⟨m, hm, hab⟩ := exists_max_ideal_of_mem_nonunits h'
   let k := R ⧸ m

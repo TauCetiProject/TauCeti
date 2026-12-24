@@ -124,10 +124,8 @@ theorem projectiveDetPoly_baseChange (A : Type*) [CommRing A] [Algebra R A]
   let e := AlgebraTensorModule.cancelBaseChange R A (MvPolynomial κ A) (MvPolynomial κ A) M
   have hmap (p : MvPolynomial κ R) :
       MvPolynomial.map (algebraMap R A) p = aeval (X : κ → MvPolynomial κ A) p := by
-    induction p using MvPolynomial.induction_on with
-    | C r => simp [MvPolynomial.algebraMap_apply]
-    | add p q hp hq => rw [map_add, map_add, hp, hq]
-    | mul_X p k hp => rw [map_mul, map_mul, hp, map_X, aeval_X]
+    rw [aeval_eq_eval₂Hom, IsScalarTower.algebraMap_eq R A (MvPolynomial κ A),
+      algebraMap_eq, ← map_eq_eval₂Hom_C_comp]
   rw [hmap, aeval_projectiveDetPoly, projectiveDetPoly_def, ← projectiveDet_conj _ e]
   congr 1
   ext m

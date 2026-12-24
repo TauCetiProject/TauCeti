@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Pairing
 public import TauCeti.AlgebraicGeometry.Schubert.AffineFlag.Projective
 public import TauCeti.RingTheory.Grassmannian.DeterminantLocus
 
@@ -61,7 +60,7 @@ Kottwitz's formulation, so it is meaningful over nonreduced bases and over finit
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.hom_ext`: morphisms into the naive local model are
   determined by their projections.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isProjectiveOver_scheme`: it is projective over the
-  base when `M` is a finite module.
+  base when `⋀[R]^D.rank M` is a finite module, for instance when `M` is one.
 * `TauCeti.AlgebraicGeometry.NaiveModelDatum.isPoint_iff_of_act_eq_smul_one`: when `O` acts by
   scalars with the expected polynomial, the action and the determinant condition impose nothing.
 
@@ -144,10 +143,6 @@ noncomputable abbrev equivariantScheme : Over (Spec (.of R)) :=
   pairingScheme R M (fun _ ↦ D.rank) (Sum.elim D.src Prod.fst) (Sum.elim D.tgt Prod.fst)
     (Sum.elim D.trans fun p : Fin n × κ ↦ D.act p.1 p.2) D.left D.right D.form
 
-private noncomputable abbrev affineOver (A : Type u) [CommRing A] [Algebra R A] :
-    Over (Spec (.of R)) :=
-  Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A)))
-
 omit [Fintype κ] in
 /-- The submodules of an affine point of the equivariant scheme are stable under the action. -/
 theorem mem_invtSubmodule_pairingSchemeHomEquiv
@@ -160,11 +155,13 @@ theorem mem_invtSubmodule_pairingSchemeHomEquiv
 
 /-- The ideal of an affine point of the equivariant scheme: the sum over the steps of the
 determinant loci. -/
-private noncomputable def pointIdeal (g : affineOver (R := R) A ⟶ D.equivariantScheme) : Ideal A :=
+private noncomputable def pointIdeal
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ D.equivariantScheme) : Ideal A :=
   ⨆ i, determinantLocus ((pairingSchemeHomEquiv g).val i) (D.act i)
     (D.mem_invtSubmodule_pairingSchemeHomEquiv g i) D.detPoly
 
-private theorem pointIdeal_eq_bot_iff (g : affineOver (R := R) A ⟶ D.equivariantScheme) :
+private theorem pointIdeal_eq_bot_iff
+    (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ D.equivariantScheme) :
     D.pointIdeal g = ⊥ ↔ D.IsPoint (pairingSchemeHomEquiv g).val := by
   simp only [pointIdeal, iSup_eq_bot, determinantLocus_eq_bot_iff]
   exact ⟨fun h ↦ ⟨fun a ↦ (pairingSchemeHomEquiv g).property.1 (Sum.inl a),
@@ -172,8 +169,8 @@ private theorem pointIdeal_eq_bot_iff (g : affineOver (R := R) A ⟶ D.equivaria
     fun h ↦ h.quotientDetPoly_eq⟩
 
 private theorem pointIdeal_map (f : A →ₐ[R] B)
-    {g : affineOver (R := R) A ⟶ D.equivariantScheme}
-    {g' : affineOver (R := R) B ⟶ D.equivariantScheme}
+    {g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ D.equivariantScheme}
+    {g' : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R B))) ⟶ D.equivariantScheme}
     (h : Spec.map (CommRingCat.ofHom f.toRingHom) ≫ g.left = g'.left) :
     D.pointIdeal g' = Ideal.map f (D.pointIdeal g) := by
   rw [AlgHom.toRingHom_eq_coe] at h
@@ -208,15 +205,15 @@ theorem ker_schemeι : D.schemeι.left.ker = D.determinantIncidence :=
 instance : IsClosedImmersion D.schemeι.left :=
   inferInstanceAs (IsClosedImmersion D.determinantIncidence.subschemeι)
 
-/-- **The naive local model is projective** over the base when `M` is a finite module. -/
-instance isProjectiveOver_scheme [Module.Finite R M] : D.scheme.left.IsProjectiveOver R :=
-  have := Scheme.IsProjectiveOver.of_isClosedImmersion R (pairingSchemeι R M (fun _ ↦ D.rank)
-    (Sum.elim D.src Prod.fst) (Sum.elim D.tgt Prod.fst)
-    (Sum.elim D.trans fun p : Fin n × κ ↦ D.act p.1 p.2) D.left D.right D.form).left
+/-- **The naive local model is projective** over the base when the exterior power of `M` of degree
+the rank of the quotients is finite, for instance when `M` is a finite module. -/
+instance isProjectiveOver_scheme [Module.Finite R (⋀[R]^D.rank M)] :
+    D.scheme.left.IsProjectiveOver R :=
   Scheme.IsProjectiveOver.of_isClosedImmersion R D.schemeι.left
 
-/-- The naive local model is proper over the base when `M` is a finite module. -/
-instance isProper_scheme_hom [Module.Finite R M] : IsProper D.scheme.hom :=
+/-- The naive local model is proper over the base when the exterior power of `M` of degree the rank
+of the quotients is finite, for instance when `M` is a finite module. -/
+instance isProper_scheme_hom [Module.Finite R (⋀[R]^D.rank M)] : IsProper D.scheme.hom :=
   inferInstanceAs (IsProper (D.scheme.left ↘ Spec (.of R)))
 
 /-- The projection of the naive local model to the Grassmannian of its `i`th step. -/
@@ -258,68 +255,28 @@ theorem hom_ext {T : Scheme} {f g : T ⟶ D.scheme.left}
   · simpa only [Category.assoc, Over.w] using hbase
   · simpa only [Category.assoc, schemeι_comp_pairingSchemeπ] using hπ i
 
-/-- Affine points of the naive local model are the affine points of the equivariant scheme whose
-ideal vanishes. -/
-private noncomputable abbrev pointEquiv :
-    (affineOver A ⟶ D.scheme) ≃
-      {g : {g : Spec (.of A) ⟶ D.equivariantScheme.left //
-          g ≫ D.equivariantScheme.hom = Spec.map (CommRingCat.ofHom (algebraMap R A))} //
-        D.pointIdeal (Over.homMk g.val g.property) = ⊥} :=
-  D.equivariantScheme.hom.idealSheafOfAffinePointsSubschemeHomEquiv
-    (fun g ↦ D.pointIdeal (Over.homMk g.val g.property)) (fun f _ _ h ↦ D.pointIdeal_map f h)
-
-private theorem homMk_pointEquiv (g : affineOver A ⟶ D.scheme) :
-    Over.homMk (pointEquiv g).val.val (pointEquiv g).val.property = g ≫ D.schemeι :=
-  Over.OverMorphism.ext <|
-    D.equivariantScheme.hom.coe_coe_idealSheafOfAffinePointsSubschemeHomEquiv_apply
-      (fun g ↦ D.pointIdeal (Over.homMk g.val g.property)) (fun f _ _ h ↦ D.pointIdeal_map f h) g
-
-private theorem pointEquiv_symm_comp
-    (g : {g : {g : Spec (.of A) ⟶ D.equivariantScheme.left //
-          g ≫ D.equivariantScheme.hom = Spec.map (CommRingCat.ofHom (algebraMap R A))} //
-        D.pointIdeal (Over.homMk g.val g.property) = ⊥}) :
-    pointEquiv.symm g ≫ D.schemeι = Over.homMk g.val.val g.val.property :=
-  Over.OverMorphism.ext <|
-    Scheme.Hom.idealSheafOfAffinePointsSubschemeHomEquiv_symm_apply_left_comp
-      D.equivariantScheme.hom (fun g ↦ D.pointIdeal (Over.homMk g.val g.property))
-      (fun f _ _ h ↦ D.pointIdeal_map f h) g
-
-/-- The point of the equivariant scheme defined by a family satisfying the naive local model
-conditions. -/
-private noncomputable def IsPoint.toEquivariantScheme {N : Fin n → G(D.rank, A ⊗[R] M; A)}
-    (hN : D.IsPoint N) : affineOver (R := R) A ⟶ D.equivariantScheme :=
-  pairingSchemeHomEquiv.symm ⟨N, Sum.rec hN.map_trans_le fun p ↦
-    (Module.End.mem_invtSubmodule_iff_map_le _).1 (hN.mem_invtSubmodule p.1 p.2), hN.form_eq_zero⟩
-
 /-- **The universal property of the naive local model.** Its points with values in an `R`-algebra
 `A` are the families of submodules of `A ⊗[R] M` with finite projective quotients of rank `D.rank`
 satisfying the conditions `NaiveModelDatum.IsPoint`: compatibility with the chain, linearity over
 the order, duality, and the determinant condition. -/
 noncomputable def homEquiv :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ D.scheme) ≃
-      {N : Fin n → G(D.rank, A ⊗[R] M; A) // D.IsPoint N} where
-  toFun g := ⟨(pairingSchemeHomEquiv (g ≫ D.schemeι)).val, (D.pointIdeal_eq_bot_iff _).1 <| by
-    rw [← homMk_pointEquiv g]
-    exact (pointEquiv g).property⟩
-  invFun N := pointEquiv.symm ⟨⟨N.property.toEquivariantScheme.left, Over.w _⟩, by
-    rw [Over.homMk_eta, pointIdeal_eq_bot_iff, IsPoint.toEquivariantScheme, Equiv.apply_symm_apply]
-    exact N.property⟩
-  left_inv g := by
-    rw [Equiv.symm_apply_eq]
-    refine Subtype.ext (Subtype.ext ?_)
-    simp only [IsPoint.toEquivariantScheme, Subtype.coe_eta, Equiv.symm_apply_apply]
-    exact congrArg Over.Hom.left (homMk_pointEquiv g).symm
-  right_inv N := by
-    apply Subtype.ext
-    simp only [pointEquiv_symm_comp, Over.homMk_eta, IsPoint.toEquivariantScheme,
-      Equiv.apply_symm_apply]
+      {N : Fin n → G(D.rank, A ⊗[R] M; A) // D.IsPoint N} :=
+  (Scheme.Hom.idealSheafOfAffinePointsSubschemeOverHomEquiv D.equivariantScheme
+      (fun g ↦ D.pointIdeal g) (fun f _ _ h ↦ D.pointIdeal_map f h)).trans <|
+    (pairingSchemeHomEquiv.subtypeEquiv D.pointIdeal_eq_bot_iff).trans <|
+      Equiv.subtypeSubtypeEquivSubtype fun {_} hN ↦ ⟨Sum.rec hN.map_trans_le fun p ↦
+        (Module.End.mem_invtSubmodule_iff_map_le _).1 (hN.mem_invtSubmodule p.1 p.2),
+        hN.form_eq_zero⟩
 
 /-- **Forgetting the determinant condition keeps the family of points.** -/
 @[simp]
 theorem pairingSchemeHomEquiv_comp_schemeι
     (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ D.scheme) :
     (pairingSchemeHomEquiv (g ≫ D.schemeι)).val = (homEquiv g).val :=
-  (rfl)
+  congrArg (fun h ↦ (pairingSchemeHomEquiv h).val)
+    (Scheme.Hom.coe_idealSheafOfAffinePointsSubschemeOverHomEquiv_apply D.equivariantScheme
+      (fun g ↦ D.pointIdeal g) (fun f _ _ h ↦ D.pointIdeal_map f h) g).symm
 
 /-- The `i`th Grassmannian point of an affine point of the naive local model is classified by its
 `i`th projection. -/
