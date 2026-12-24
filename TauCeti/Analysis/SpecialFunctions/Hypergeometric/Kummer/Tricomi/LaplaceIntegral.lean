@@ -12,12 +12,14 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.HalfLineExpKernel
+import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 
 /-!
 # The Laplace integral of Tricomi's function
@@ -36,6 +38,7 @@ the integral by which `U` is usually introduced as the solution of Kummer's equa
 * `Complex.integrableOn_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi`: the integrand is integrable
   on `(0, ∞)` for `0 < Re a` and `0 < Re z`;
 * `Complex.kummerU_eq_integral`: the Laplace integral DLMF 13.4.4.
+* `Complex.kummerU_eq_cpow_mul_integral` gives the rescaled integral on the slit plane.
 
 ## Implementation notes
 
@@ -521,5 +524,29 @@ theorem kummerU_eq_integral {a b z : ℂ} (ha : 0 < a.re) (hz : 0 < z.re) :
     fun b hb => laplaceU_eq_Gamma_mul_kummerU_of_re_mem_Ioo ha hb.1 hb.2 hz)) b
   unfold laplaceU at h
   rw [h, ← mul_assoc, inv_mul_cancel₀ (Gamma_ne_zero_of_re_pos ha), one_mul]
+
+/-- For `Re a > 0` and `z` in the slit plane, Tricomi's function satisfies
+`U(a, b, z) = z^{1−b} / Γ(a) ∫₀^∞ t^{a−1} e^{−t} (t + z)^{b−a−1} dt`. -/
+theorem kummerU_eq_cpow_mul_integral {a b z : ℂ} (ha : 0 < a.re) (hz : z ∈ slitPlane) :
+    kummerU a b z = z ^ (1 - b) / Gamma a *
+      ∫ t : ℝ in Ioi 0, (t : ℂ) ^ (a - 1) * cexp (-t) * ((t : ℂ) + z) ^ (b - a - 1) := by
+  have hd := TauCeti.differentiableOn_integral_mul_ofReal_add_cpow
+    (g := fun t ↦ (t : ℂ) ^ (a - 1) * cexp (-t)) one_mem_slitPlane
+    ((TauCeti.integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff (b - a - 1)
+      one_mem_slitPlane).2 (by simp [ha]))
+  have hp : DifferentiableOn ℂ (fun w : ℂ ↦ w ^ (1 - b)) slitPlane :=
+    differentiableOn_id.cpow_const fun _ hw ↦ hw
+  refine (analyticOnNhd_kummerU a b).eqOn_slitPlane_of_ofReal_pos_eq
+    (((hp.div_const (Gamma a)).mul hd).analyticOnNhd isOpen_slitPlane) ?_ hz
+  intro x hx
+  have h := TauCeti.cpow_mul_integral_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi
+    (a - 1) (b - a - 1) hx
+  rw [show a - 1 + (b - a - 1) + 1 = -(1 - b) by ring, cpow_neg] at h
+  simp only [ofReal_add, add_comm (x : ℂ) _] at h
+  simp only [Pi.mul_apply]
+  simp_rw [mul_comm (_ ^ (a - 1)) (cexp (-_))]
+  rw [kummerU_eq_integral ha (by simpa using hx), ← h]
+  have hx' : (x : ℂ) ^ (1 - b) ≠ 0 := cpow_ne_zero_iff.mpr (.inl (ofReal_ne_zero.mpr hx.ne'))
+  field_simp
 
 end Complex

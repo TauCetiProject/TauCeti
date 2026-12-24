@@ -46,11 +46,8 @@ theorem integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff {s w : ℂ} (p : ℂ) (h
       -1 < s.re := by
   refine ⟨fun h ↦ ?_, fun hs ↦ ?_⟩
   · -- Near `0` the factor `e^{−t} (t + w)^p` is continuous and has no zero.
-    have hne {t : ℝ} (ht : t ∈ Icc 0 1) : (t : ℂ) + w ∈ slitPlane := by
-      rw [add_comm]
-      exact add_ofReal_mem_slitPlane hw ht.1
     have hcont : ContinuousOn (fun t : ℝ ↦ cexp t * ((t : ℂ) + w) ^ (-p)) (Icc 0 1) :=
-      .mul (by fun_prop) (.cpow_const (f := fun t : ℝ ↦ (t : ℂ) + w) (by fun_prop) fun _ ↦ hne)
+      .mul (by fun_prop) ((continuousOn_ofReal_add_cpow_Ici hw (-p)).mono Icc_subset_Ici_self)
     rw [← intervalIntegral.integrableOn_Ioo_cpow_iff one_pos,
       ← integrableOn_Icc_iff_integrableOn_Ioo]
     have hF := (integrableOn_Icc_iff_integrableOn_Ioc (b := 1)).2
@@ -58,7 +55,8 @@ theorem integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff {s w : ℂ} (p : ℂ) (h
     refine (hF.mul_continuousOn hcont isCompact_Icc).congr_fun (fun t ht ↦ ?_) measurableSet_Icc
     have h1 : cexp (-t) * cexp t = 1 := by rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
     have h2 : ((t : ℂ) + w) ^ p * ((t : ℂ) + w) ^ (-p) = 1 := by
-      rw [← cpow_add _ _ (slitPlane_ne_zero (hne ht)), add_neg_cancel, cpow_zero]
+      rw [← cpow_add _ _ (slitPlane_ne_zero (ofReal_add_mem_slitPlane hw ht.1)),
+        add_neg_cancel, cpow_zero]
     linear_combination (t : ℂ) ^ s * ((t : ℂ) + w) ^ p * ((t : ℂ) + w) ^ (-p) * h1 +
       (t : ℂ) ^ s * h2
   · refine (integrableOn_mul_ofReal_add_cpow_iff_norm_mul_one_add_rpow
@@ -79,11 +77,6 @@ theorem cpow_mul_integral_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi (a c : ℂ) 
   have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
   have hxa : (x : ℂ) ^ a ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hx0)
   have hxc : (x : ℂ) ^ c ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hx0)
-  have hdiv : ∀ {u : ℝ}, 0 ≤ u → ∀ e : ℂ, ((u / x : ℝ) : ℂ) ^ e = (u : ℂ) ^ e / (x : ℂ) ^ e := by
-    intro u hu e
-    rw [div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow hu, ofReal_inv,
-      inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hx.le]; exact Real.pi_ne_zero.symm),
-      div_eq_mul_inv]
   set G : ℝ → ℂ := fun s => cexp (-(s : ℂ)) * ((s / x : ℝ) : ℂ) ^ a * (((x + s) / x : ℝ) : ℂ) ^ c
   have hL : (∫ t : ℝ in Ioi 0, cexp (-(x * (t : ℂ))) * (t : ℂ) ^ a * (1 + (t : ℂ)) ^ c) =
       (x : ℂ)⁻¹ * ∫ s : ℝ in Ioi 0, G s := by
@@ -98,7 +91,9 @@ theorem cpow_mul_integral_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi (a c : ℂ) 
   rw [hL, ← mul_assoc, ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) => ?_
   simp only [G]
-  rw [hdiv hs.le, hdiv (by linarith), cpow_add _ _ hx0, cpow_add _ _ hx0, cpow_one]
+  rw [ofReal_div, ofReal_div, div_cpow_ofReal_nonneg hs.le hx.le,
+    div_cpow_ofReal_nonneg (add_nonneg hx.le hs.le) hx.le,
+    cpow_add _ _ hx0, cpow_add _ _ hx0, cpow_one]
   field_simp
 
 end TauCeti
