@@ -18,7 +18,7 @@ the strong monotonicity
 
 `c ‖x - y‖² ≤ ⟪f x - f y, x - y⟫`
 
-(`TauCeti.mul_sq_norm_sub_le_inner_sub_of_le_inner_fderiv`), so `f` expands distances by at least
+(`TauCeti.mul_norm_sub_sq_le_inner_sub_of_le_inner_fderiv`), so `f` expands distances by at least
 the factor `c` (`TauCeti.mul_norm_sub_le_norm_sub_of_le_inner_fderiv`).
 
 A radial map `x ↦ β (‖x‖²) • x` with `β` nondecreasing and `κ ≤ β` satisfies the bound on its
@@ -35,7 +35,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f : E →
 
 /-- **Strong monotonicity from the derivative.** If `c ‖v‖² ≤ ⟪Df(x) v, v⟫` for all `x` and `v`,
 then `c ‖x - y‖² ≤ ⟪f x - f y, x - y⟫` for all `x` and `y`. -/
-theorem mul_sq_norm_sub_le_inner_sub_of_le_inner_fderiv (hf : Differentiable ℝ f)
+theorem mul_norm_sub_sq_le_inner_sub_of_le_inner_fderiv (hf : Differentiable ℝ f)
     (hc : ∀ x v, c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ f x v, v⟫) (x y : E) :
     c * ‖x - y‖ ^ 2 ≤ ⟪f x - f y, x - y⟫ := by
   have hd (s : ℝ) : HasDerivAt (fun s : ℝ ↦ ⟪f (y + s • (x - y)), x - y⟫)
@@ -53,7 +53,7 @@ theorem mul_norm_sub_le_norm_sub_of_le_inner_fderiv (hf : Differentiable ℝ f)
     (hc : ∀ x v, c * ‖v‖ ^ 2 ≤ ⟪fderiv ℝ f x v, v⟫) (x y : E) :
     c * ‖x - y‖ ≤ ‖f x - f y‖ :=
   mul_norm_le_norm_of_mul_norm_sq_le_re_inner (𝕜 := ℝ)
-    (by simpa using mul_sq_norm_sub_le_inner_sub_of_le_inner_fderiv hf hc x y)
+    (by simpa using mul_norm_sub_sq_le_inner_sub_of_le_inner_fderiv hf hc x y)
 
 /-- A radial map `x ↦ β (‖x‖²) • x` with `β` nondecreasing and `κ ≤ β` has derivative at least
 `κ`: `κ ‖v‖² ≤ ⟪Df(x) v, v⟫` for all `x` and `v`. -/
