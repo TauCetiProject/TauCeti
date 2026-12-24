@@ -27,9 +27,12 @@ open MeasureTheory
 
 namespace TauCeti
 
-/-- The complex line has real dimension `2 = 2 * 1`, in the form the Liouville measure takes. -/
-instance fact_finrank_real_complex_two_mul_one : Fact (Module.finrank ℝ ℂ = 2 * 1) :=
+/-- The complex line has real dimension `2 = 2 * 1`, in the form the Liouville measure takes.
+Enable it with `attribute [local instance]` where needed. -/
+theorem fact_finrank_real_complex_two_mul_one : Fact (Module.finrank ℝ ℂ = 2 * 1) :=
   ⟨Complex.finrank_real_complex⟩
+
+attribute [local instance] fact_finrank_real_complex_two_mul_one
 
 /-- **The Liouville measure of the area form** `d(Re z) ∧ d(Im z)` of `ℂ` is Lebesgue measure. -/
 theorem liouvilleMeasure_constSmooth_stdComplexSymplecticForm :

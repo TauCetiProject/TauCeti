@@ -81,6 +81,8 @@ open scoped ENNReal Manifold ContDiff
 
 namespace TauCeti.Toric
 
+attribute [local instance] fact_finrank_real_complex_two_mul_one
+
 variable {a b d n : ℕ} {ε : ℝ}
 
 /-! ### Averaging over the residual group of a slice -/
@@ -215,7 +217,7 @@ private theorem sliceSum_add_sliceSum {c : weightedSliceDisc b ε ⊕ weightedSl
             (weightedSliceGroupoidHomEquiv x' (.inr w) f).property⟩
       left_inv := by rintro (p | p) <;> simp
       right_inv := by
-        rintro ⟨w | w, f⟩ <;> simp [-coe_weightedSliceGroupoidHomEquiv_apply] }
+        rintro ⟨w | w, f⟩ <;> simp }
   rw [← h1, ← e.tsum_eq, CompleteLattice.summable.tsum_sum CompleteLattice.summable]
   simp [e]
 

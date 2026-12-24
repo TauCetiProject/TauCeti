@@ -382,7 +382,6 @@ def weightedSliceGroupoidHomEquiv (x y : WeightedSliceGroupoid a b ε) :
   invFun u := InducedCategory.homMk (Functor.Elements.homMk (u : Circle) u.property)
 
 omit [NeZero ε] in
-@[simp]
 theorem coe_weightedSliceGroupoidHomEquiv_apply {x y : WeightedSliceGroupoid a b ε} (f : x ⟶ y) :
     (weightedSliceGroupoidHomEquiv x y f : Circle) = f.hom.hom :=
   (rfl)
@@ -396,12 +395,14 @@ theorem weightedSliceGroupoidHomEquiv_symm_apply_hom_hom {x y : WeightedSliceGro
 
 omit [NeZero ε] in
 /-- The identity arrow of the groupoid of the two slice charts is the identity of the circle. -/
+@[simp]
 theorem coe_weightedSliceGroupoidHomEquiv_id (x : WeightedSliceGroupoid a b ε) :
     (weightedSliceGroupoidHomEquiv x x (𝟙 x) : Circle) = 1 :=
   (rfl)
 
 omit [NeZero ε] in
 /-- Composing arrows of the groupoid of the two slice charts multiplies their circle elements. -/
+@[simp]
 theorem coe_weightedSliceGroupoidHomEquiv_comp {x y z : WeightedSliceGroupoid a b ε} (f : x ⟶ y)
     (g : y ⟶ z) :
     (weightedSliceGroupoidHomEquiv x z (f ≫ g) : Circle) =
