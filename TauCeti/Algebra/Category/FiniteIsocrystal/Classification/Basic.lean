@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.BlockSlopes
+import TauCeti.Algebra.BigOperators.Group.Finset.Defs
 
 /-!
 # The Dieudonné–Manin classification of finite isocrystals
@@ -93,8 +94,7 @@ theorem hasBlockSlopes_pi_standardBlock {I : Type} [Fintype I] {s : I → ℤ} {
     (hr : ∀ i, 0 < r i) (hsr : ∀ i, (s i).natAbs.Coprime (r i)) :
     (pi fun i => standardBlock σ hπ (s i) (r i)).frobenius.HasBlockSlopes π
       (Finset.univ.val.map fun i => (s i : ℚ) / r i) := by
-  rw [← Multiset.sum_map_singleton (Multiset.map _ _), Multiset.map_map,
-    ← Finset.sum_eq_multiset_sum]
+  rw [← Finset.sum_multiset_map_singleton]
   exact hasBlockSlopes_pi fun i => hasBlockSlopes_standardBlock (hr i) (hsr i)
 
 /-- The Frobenius of `standardBlockSum σ hπ S` has block slopes `S`. -/

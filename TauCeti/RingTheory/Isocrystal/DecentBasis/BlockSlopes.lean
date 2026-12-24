@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
+import TauCeti.Algebra.BigOperators.Group.Finset.Defs
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.GroupTheory.GroupAction.Hom
@@ -203,13 +204,11 @@ theorem HasBlockSlopes.piMap {J : Type*} [Fintype J] {V : J → Type*} [∀ j, A
   classical
   choose e he using h
   have hsum (T : Multiset ℚ) : ∑ q : T, ({(q : ℚ)} : Multiset ℚ) = T := by
-    rw [Finset.sum_eq_multiset_sum, Multiset.map_univ T fun q => ({q} : Multiset ℚ),
-      Multiset.sum_map_singleton]
+    rw [Finset.sum_multiset_map_singleton, Multiset.map_univ_coe]
   have hS : univ.val.map (fun x : Σ j, S j => ((x.2 : ℚ).num : ℚ) / (x.2 : ℚ).den) =
       ∑ j, S j := by
     simp only [Rat.num_div_den]
-    rw [← Multiset.sum_map_singleton (univ.val.map _), Multiset.map_map,
-      ← Finset.sum_eq_multiset_sum, Fintype.sum_sigma]
+    rw [← Finset.sum_multiset_map_singleton, Fintype.sum_sigma]
     exact sum_congr rfl fun j _ => hsum (S j)
   let E := (Equiv.sigmaAssoc fun j (q : S j) => Fin (q : ℚ).den).symm
   have hE (j) (q : S j) (i) : E.symm ⟨⟨j, q⟩, i⟩ = ⟨j, q, i⟩ := by simp [E, Equiv.sigmaAssoc]
