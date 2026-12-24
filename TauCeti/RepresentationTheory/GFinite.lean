@@ -127,6 +127,13 @@ theorem exists_finiteDimensional_subrepresentation_of_finset (s : Finset V)
 
 variable {ρ σ}
 
+/-- Pulling an action back along a homomorphism preserves finite orbit spans. -/
+theorem IsGFinite.comp {H : Type*} [Monoid H] {v : V} (hv : ρ.IsGFinite v) (p : H →* G) :
+    IsGFinite (ρ.comp p) v := by
+  rw [isGFinite_iff] at hv
+  exact IsGFinite.of_forall_apply_mem (W := Submodule.span k (Set.range fun g : G => ρ g v))
+    fun h ↦ Submodule.subset_span ⟨p h, rfl⟩
+
 /-- A vector in a finite-dimensional invariant submodule is `G`-finite. -/
 theorem IsGFinite.of_mem {W : Submodule k V} [FiniteDimensional k W]
     (hW : ∀ g, ∀ w ∈ W, ρ g w ∈ W) {v : V} (hv : v ∈ W) : ρ.IsGFinite v :=
