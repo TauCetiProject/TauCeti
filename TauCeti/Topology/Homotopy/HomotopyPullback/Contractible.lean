@@ -98,6 +98,15 @@ def prodHomotopyEquiv [ContractibleSpace B]
     rw [prodMk_fst_snd_comp_lift, this]
 
 @[simp]
+theorem prodHomotopyEquiv_toFun [ContractibleSpace B] (H : (f.comp .fst).Homotopy (g.comp .snd)) :
+    (prodHomotopyEquiv H).toFun = (fst f g).prodMk (snd f g) :=
+  (rfl)
+
+@[simp]
+theorem prodHomotopyEquiv_invFun [ContractibleSpace B] (H : (f.comp .fst).Homotopy (g.comp .snd)) :
+    (prodHomotopyEquiv H).invFun = lift .fst .snd H :=
+  (rfl)
+
 theorem prodHomotopyEquiv_apply [ContractibleSpace B] (H : (f.comp .fst).Homotopy (g.comp .snd))
     (x : HomotopyPullback f g) : prodHomotopyEquiv H x = (fst f g x, snd f g x) :=
   (rfl)
