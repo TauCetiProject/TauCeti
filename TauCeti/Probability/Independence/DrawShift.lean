@@ -49,12 +49,6 @@ open TauCeti
 variable {α : Type*} [MeasurableSpace α] {ν : Measure α} [IsProbabilityMeasure ν]
 variable {τ : (ℕ → α) → WithTop ℕ}
 
-private theorem hasLaw_shift_drawFiltration_fixed (n : ℕ) :
-    HasLaw (fun x : ℕ → α ↦ fun j ↦ x (n + j))
-      (Measure.infinitePi fun _ ↦ ν) (Measure.infinitePi fun _ ↦ ν) :=
-  (measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ ν)
-    (f := fun j ↦ n + j) (fun _ _ h ↦ Nat.add_left_cancel h)).hasLaw
-
 /-- On a stopped event intersected with the finite-cut event, the shifted draw
 sequence has the product law weighted by the mass of the intersection. -/
 theorem hasLaw_restrict_shift_drawFiltration (hτ :
@@ -64,7 +58,8 @@ theorem hasLaw_restrict_shift_drawFiltration (hτ :
       ((Measure.infinitePi fun _ ↦ ν) (A ∩ {x | τ x ≠ ⊤}) • (Measure.infinitePi fun _ ↦ ν))
       ((Measure.infinitePi fun _ ↦ ν).restrict (A ∩ {x | τ x ≠ ⊤})) :=
   hτ.hasLaw_restrict_stoppedValue_of_countable_range (to_countable _)
-    hasLaw_shift_drawFiltration_fixed Probability.indep_shift_drawFiltration hA
+    (fun n ↦ (measurePreserving_infinitePi_shift ν n).hasLaw)
+    Probability.indep_shift_drawFiltration hA
 
 /-- At an almost surely finite cut the shifted draw sequence has the original law. -/
 theorem hasLaw_shift_drawFiltration (hτ :
@@ -73,7 +68,8 @@ theorem hasLaw_shift_drawFiltration (hτ :
     HasLaw (fun x j ↦ x ((τ x).untopA + j))
       (Measure.infinitePi fun _ ↦ ν) (Measure.infinitePi fun _ ↦ ν) :=
   hτ.hasLaw_stoppedValue_of_countable_range (to_countable _) hfin
-    hasLaw_shift_drawFiltration_fixed Probability.indep_shift_drawFiltration
+    (fun n ↦ (measurePreserving_infinitePi_shift ν n).hasLaw)
+    Probability.indep_shift_drawFiltration
 
 /-- At an almost surely finite cut the shifted draw sequence is independent of
 the stopped draw history. -/
@@ -83,6 +79,7 @@ theorem indep_shift_drawFiltration (hτ :
     Indep (MeasurableSpace.comap (fun x j ↦ x ((τ x).untopA + j)) inferInstance)
       hτ.measurableSpace (Measure.infinitePi fun _ ↦ ν) :=
   hτ.indep_stoppedValue_of_countable_range (to_countable _) hfin
-    hasLaw_shift_drawFiltration_fixed Probability.indep_shift_drawFiltration
+    (fun n ↦ (measurePreserving_infinitePi_shift ν n).hasLaw)
+    Probability.indep_shift_drawFiltration
 
 end MeasureTheory.IsStoppingTime

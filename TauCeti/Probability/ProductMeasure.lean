@@ -68,6 +68,8 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   the letters `a` of `w` counted with multiplicity.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
+* `TauCeti.measurePreserving_infinitePi_shift`: dropping the first `n` coordinates preserves
+  the product of copies of a measure.
 * `TauCeti.measurable_reversePrefix`, `TauCeti.measurePreserving_reversePrefix`: reversing the
   first `n` coordinates is measurable and preserves the product of copies of a measure.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
@@ -282,6 +284,18 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
     MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
+
+/-- Dropping the first `n` entries preserves the product of copies of a measure. -/
+theorem measurePreserving_infinitePi_shift {α : Type*} [MeasurableSpace α]
+    (ν : Measure α) (n : ℕ) :
+    MeasurePreserving (fun x : ℕ → α ↦ fun j ↦ x (n + j))
+      (Measure.infinitePi fun _ ↦ ν) (Measure.infinitePi fun _ ↦ ν) := by
+  by_cases hν : IsProbabilityMeasure ν
+  · exact measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ ν)
+      (f := fun j ↦ n + j) (fun _ _ h ↦ Nat.add_left_cancel h)
+  · rw [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) (fun h ↦ hν (h 0))]
+    exact ⟨by fun_prop, Measure.map_zero _⟩
 
 /-- Reversing the first `n` entries of a sequence is measurable. -/
 @[fun_prop]
