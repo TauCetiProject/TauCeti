@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.Grothendieck
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.Transport
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 import TauCeti.CategoryTheory.Functor.Whiskering
 
 /-!
@@ -47,7 +48,9 @@ The rest of the structure is derived.
 * The transport functors on the prescribed categories commute with `B_u`, compatibly with
   identities and composition in `Γ R`: `RelativeEquivariantLift.transportBaseChangeIso`,
   `RelativeEquivariantLift.transportBaseChangeIso_id` and
-  `RelativeEquivariantLift.transportBaseChangeIso_comp`.
+  `RelativeEquivariantLift.transportBaseChangeIso_comp`. They are also compatible with identities
+  and composition in `A`, by `RelativeEquivariantLift.transportBaseChangeIso_id_base` and
+  `RelativeEquivariantLift.transportBaseChangeIso_comp_base`.
 
 The base change functors `B_u(p)` are not assumed to be equivalences.
 
@@ -330,6 +333,71 @@ theorem totalMapIso_inv_app {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y) (M 
   -- definition.
   exact congrArg (· ≫ _) (Equivalence.invFunIdAssoc_inv_app ..)
 
+/-- The isomorphisms `totalMapIso` are compatible with the unit isomorphisms of the total
+pseudofunctor and of `P`. -/
+@[reassoc]
+theorem totalMapIso_hom_app_comp_mapId'_hom_app {X : PrescribedParameters Γ H} (φ : X ⟶ X)
+    (hφ : φ = 𝟙 X) (M : P.obj ⟨X⟩) :
+    (L.totalMapIso φ).hom.app M ≫
+        (P.mapId' φ.toLoc (congrArg Quiver.Hom.toLoc hφ)).hom.toNatTrans.app M =
+      (L.total.mapId' φ.hom.toLoc
+        (congrArg (fun f ↦ f.hom.toLoc) hφ)).hom.toNatTrans.app M := by
+  have hn := Pseudofunctor.StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app L.comparison
+    φ.toLoc (congrArg Quiver.Hom.toLoc hφ) ((L.fiberEquivalence X.obj).inverse.obj M)
+  have hε := (P.mapId' φ.toLoc (congrArg Quiver.Hom.toLoc hφ)).hom.toNatTrans.naturality
+    ((L.fiberEquivalence X.obj).counit.app M)
+  -- The equations are composed as terms, because the objects in them are written through `L.total`,
+  -- through the restriction of `L.joint` and through `P`, and agree only after unfolding.
+  refine (congrArg (· ≫ _) (L.totalMapIso_hom_app φ M)).trans (Eq.trans ?_
+    (L.total_mapId'_hom_toNatTrans_app φ.hom (congrArg (fun f ↦ f.hom.toLoc) hφ) M).symm)
+  refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hε).trans ?_)
+  refine (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) (hn.trans ?_))
+  exact congrArg (fun t ↦ (L.fiberEquivalence X.obj).functor.map (t.hom.toNatTrans.app
+      ((L.fiberEquivalence X.obj).inverse.obj M)))
+    ((wideSubcategoryInclusion (gaugeTrivial Γ H)).toPseudofunctor.comp_mapId'_eq_mapId' L.joint
+      φ.toLoc (congrArg Quiver.Hom.toLoc hφ))
+
+/-- The isomorphisms `totalMapIso` are compatible with the composition isomorphisms of the total
+pseudofunctor and of `P`. -/
+@[reassoc]
+theorem totalMapIso_hom_app_comp_mapComp'_hom_app {X Y Z : PrescribedParameters Γ H} (φ : X ⟶ Y)
+    (ψ : Y ⟶ Z) (χ : X ⟶ Z) (h : φ ≫ ψ = χ) (M : P.obj ⟨X⟩) :
+    (L.totalMapIso χ).hom.app M ≫
+        (P.mapComp' φ.toLoc ψ.toLoc χ.toLoc (congrArg Quiver.Hom.toLoc h)).hom.toNatTrans.app M =
+      (L.total.mapComp' φ.hom.toLoc ψ.hom.toLoc χ.hom.toLoc
+          (congrArg (fun f ↦ f.hom.toLoc) h)).hom.toNatTrans.app M ≫
+        (L.totalMapIso ψ).hom.app ((L.total.map φ.hom.toLoc).toFunctor.obj M) ≫
+          (P.map ψ.toLoc).toFunctor.map ((L.totalMapIso φ).hom.app M) := by
+  -- The cancellation of the unit and the counit of the fibre comparison at `Y`.
+  have cancel {𝒞 𝒟 : Type w₂} [Category.{v₂} 𝒞] [Category.{v₂} 𝒟] (G : 𝒞 ⥤ 𝒟) {c₀ c₁ c₂ c₃ : 𝒞}
+      {d₀ d₁ d₂ d₃ : 𝒟} {n : d₀ ⟶ d₁} {e : d₁ ⟶ d₂} {k : d₂ ⟶ G.obj c₃} {k' : d₁ ⟶ G.obj c₂}
+      {a : d₀ ⟶ d₃} {m' : d₃ ⟶ G.obj c₁} {r : c₁ ⟶ c₂} {s : c₂ ⟶ c₃} {d₄ : 𝒟} {b : d₃ ⟶ d₄}
+      {m : d₄ ⟶ G.obj c₀} {w : c₁ ⟶ c₀} {t : c₀ ⟶ c₁} (hk : e ≫ k = k' ≫ G.map s)
+      (hn : n ≫ k' = a ≫ m' ≫ G.map r) (hm : b ≫ m = m' ≫ G.map w) (hw : w ≫ t = 𝟙 c₁) :
+      (n ≫ e) ≫ k = (a ≫ b) ≫ (m ≫ G.map t) ≫ G.map (r ≫ s) := by
+    simp only [Category.assoc, hk, reassoc_of% hn, reassoc_of% hm, G.map_comp]
+    rw [← G.map_comp_assoc w t, hw, G.map_id, Category.id_comp]
+  let M' := (L.fiberEquivalence X.obj).inverse.obj M
+  let N := (L.joint.map φ.hom.toLoc).toFunctor.obj M'
+  have hn := Pseudofunctor.StrongTrans.naturality_comp'_hom_app_comp_mapComp'_hom_app L.comparison
+    φ.toLoc ψ.toLoc χ.toLoc (congrArg Quiver.Hom.toLoc h) M'
+  have hJ := (wideSubcategoryInclusion (gaugeTrivial Γ H)).toPseudofunctor.comp_mapComp'_eq_mapComp'
+    L.joint φ.toLoc ψ.toLoc χ.toLoc (congrArg Quiver.Hom.toLoc h)
+  -- As above, the equations are composed as terms.
+  refine (congrArg (· ≫ _) (L.totalMapIso_hom_app χ M)).trans (Eq.trans ?_
+    (congrArg₂ (· ≫ ·) ((L.total_mapComp'_hom_toNatTrans_app φ.hom ψ.hom χ.hom
+        (congrArg (fun f ↦ f.hom.toLoc) h) M).trans (Functor.map_comp _ _ _))
+      (congrArg₂ (· ≫ ·) (L.totalMapIso_hom_app ψ _)
+        (congrArg (P.map ψ.toLoc).toFunctor.map (L.totalMapIso_hom_app φ M)))).symm)
+  refine cancel (P.map ψ.toLoc).toFunctor
+    ((P.mapComp' φ.toLoc ψ.toLoc χ.toLoc (congrArg Quiver.Hom.toLoc h)).hom.toNatTrans.naturality
+      ((L.fiberEquivalence X.obj).counit.app M))
+    (hn.trans (congrArg (fun t ↦ (L.fiberEquivalence Z.obj).functor.map
+      (t.hom.toNatTrans.app M') ≫ _) hJ))
+    ((L.comparison.naturality ψ.toLoc).hom.toNatTrans.naturality
+      ((L.fiberEquivalence Y.obj).unit.app N))
+    ((L.fiberEquivalence Y.obj).functor_unit_comp N)
+
 section TransportBaseChange
 
 variable {R S : A} (u : R ⟶ S) {p p' p'' : Γ.obj R} {q q' q'' : Γ.obj S}
@@ -372,8 +440,8 @@ theorem transportBaseChangeIso_inv_app (h : (Γ.map u).toFunctor.obj p = q)
           (L.totalMapIso (prescribedTransport u h')).hom.app (((L.lift R).transport g).obj M) :=
   (rfl)
 
-/-- The isomorphism of transport with base change is compatible with identities: at `𝟙 p` it is the
-comparison of the unit isomorphisms of transport over `R` and over `S`. -/
+/-- The isomorphism of transport with base change is compatible with identities of `Γ R`: at `𝟙 p`
+it is the comparison of the unit isomorphisms of transport over `R` and over `S`. -/
 @[reassoc]
 theorem transportBaseChangeIso_id (h : (Γ.map u).toFunctor.obj p = q)
     (M : fiber (prescribedAction P R) p) :
@@ -419,6 +487,72 @@ theorem transportBaseChangeIso_comp (h : (Γ.map u).toFunctor.obj p = q)
   -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hpaste` is the
   -- pasting equation of their squares, written with the 2-cells of `Cat`.
   exact Iso.conj_square_pasting_app _ _ _ _ _ _ _ _ _ hpaste
+
+/-- The isomorphism of transport with base change is compatible with identities of `A`: over `𝟙 R`,
+it is the comparison of the unit isomorphisms of the prescribed base change at the two
+endpoints. -/
+@[reassoc]
+theorem transportBaseChangeIso_id_base (h : (Γ.map (𝟙 R)).toFunctor.obj p = p)
+    (h' : (Γ.map (𝟙 R)).toFunctor.obj p' = p') (g : p ⟶ p')
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIso (𝟙 R) h h' g g
+        (Cat.map_id_map_comp_eqToHom Γ h h' g)).hom.app M ≫
+        ((L.lift R).transport g).map ((P.mapId' (prescribedTransport (𝟙 R) h).toLoc
+          (congrArg Quiver.Hom.toLoc (prescribedTransport_id h))).hom.toNatTrans.app M) =
+      (P.mapId' (prescribedTransport (𝟙 R) h').toLoc
+        (congrArg Quiver.Hom.toLoc (prescribedTransport_id h'))).hom.toNatTrans.app
+          (((L.lift R).transport g).obj M) := by
+  have hsq := L.total.isoMapOfCommSq_hom_whiskerRight_mapId'_app
+    (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom (H := H) (𝟙 R) h h' g g
+      (Cat.map_id_map_comp_eqToHom Γ h h' g))).toLoc
+    (congrArg (fun f ↦ f.hom.toLoc) (prescribedTransport_id (H := H) h))
+    (congrArg (fun f ↦ f.hom.toLoc) (prescribedTransport_id (H := H) h')) M
+  rw [transportBaseChangeIso_hom_app]
+  -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hsq` is the
+  -- unit equation of the square, written with the 2-cells of `Cat`.
+  exact Iso.conj_square_app_comp_map_app_eq _ _ _ _ _ _ _ _
+    (L.totalMapIso_hom_app_comp_mapId'_hom_app _ (prescribedTransport_id h) M)
+    (L.totalMapIso_hom_app_comp_mapId'_hom_app _ (prescribedTransport_id h') _) hsq
+
+/-- The isomorphism of transport with base change is compatible with composition in `A`: over a
+composite `u ≫ v`, it is the pasting of those over `u` and `v`, along the composition isomorphisms
+of the prescribed base change at the two endpoints. -/
+@[reassoc]
+theorem transportBaseChangeIso_comp_base {T : A} (v : S ⟶ T) {r r' : Γ.obj T}
+    (h : (Γ.map u).toFunctor.obj p = q) (h' : (Γ.map u).toFunctor.obj p' = q')
+    (k : (Γ.map v).toFunctor.obj q = r) (k' : (Γ.map v).toFunctor.obj q' = r')
+    (g : p ⟶ p') (g' : q ⟶ q') (g'' : r ⟶ r')
+    (hg : (Γ.map u).toFunctor.map g ≫ eqToHom h' = eqToHom h ≫ g')
+    (hg' : (Γ.map v).toFunctor.map g' ≫ eqToHom k' = eqToHom k ≫ g'')
+    (M : fiber (prescribedAction P R) p) :
+    (L.transportBaseChangeIso (u ≫ v) (by simp [h, k]) (by simp [h', k']) g g''
+        (Cat.map_comp_map_comp_eqToHom Γ u v hg hg')).hom.app M ≫
+        ((L.lift T).transport g'').map ((P.mapComp' (prescribedTransport u h).toLoc
+          (prescribedTransport v k).toLoc (prescribedTransport (u ≫ v) _).toLoc
+          (congrArg Quiver.Hom.toLoc
+            (prescribedTransport_comp_prescribedTransport u v h k))).hom.toNatTrans.app M) =
+      (P.mapComp' (prescribedTransport u h').toLoc (prescribedTransport v k').toLoc
+        (prescribedTransport (u ≫ v) _).toLoc (congrArg Quiver.Hom.toLoc
+          (prescribedTransport_comp_prescribedTransport u v h' k'))).hom.toNatTrans.app
+            (((L.lift R).transport g).obj M) ≫
+        (prescribedBaseChange P v k').map ((L.transportBaseChangeIso u h h' g g' hg).hom.app M) ≫
+          (L.transportBaseChangeIso v k k' g' g'' hg').hom.app
+            ((prescribedBaseChange P u h).obj M) := by
+  have hw := prescribedTransport_comp_prescribedTransport (H := H) u v h k
+  have hw' := prescribedTransport_comp_prescribedTransport (H := H) u v h' k'
+  have hpaste := L.total.isoMapOfCommSq_hom_whiskerRight_mapComp'_app
+    (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom (H := H) u h h' g g' hg)).toLoc
+    (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom v k k' g' g'' hg')).toLoc
+    (CommSq.mk (gaugeInclusion_map_comp_prescribedTransport_hom (u ≫ v) (by simp [h, k])
+      (by simp [h', k']) g g'' (Cat.map_comp_map_comp_eqToHom Γ u v hg hg'))).toLoc
+    (congrArg (fun f ↦ f.hom.toLoc) hw) (congrArg (fun f ↦ f.hom.toLoc) hw') M
+  rw [transportBaseChangeIso_hom_app, transportBaseChangeIso_hom_app,
+    transportBaseChangeIso_hom_app]
+  -- The transport functors are the functors of `L.total`, by `lift_transport`, and `hpaste` is the
+  -- pasting equation of their squares, written with the 2-cells of `Cat`.
+  exact Iso.conj_square_vertical_pasting_app _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    (L.totalMapIso_hom_app_comp_mapComp'_hom_app _ _ _ hw M)
+    (L.totalMapIso_hom_app_comp_mapComp'_hom_app _ _ _ hw' _) hpaste
 
 end TransportBaseChange
 

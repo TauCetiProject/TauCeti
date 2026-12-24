@@ -120,6 +120,16 @@ theorem toTransportOfEq_comp_toTransportOfEq {X Y Z : Grothendieck C} (u : X.bas
   exact (congrArg (_ ≫ _ ≫ ·) (eqToHom_trans _ _)).trans
     ((congrArg (_ ≫ ·) (eqToHom_trans _ _)).trans (eqToHom_trans _ _))
 
+/-- A transport arrow followed by an arrow `f` of the target fibre is the arrow whose fibre
+component is `f`, preceded by the equality of the endpoints. -/
+theorem toTransportOfEq_comp_ι_map {X : Grothendieck C} {d : D} {y z : C.obj d} (u : X.base ⟶ d)
+    (h : (C.map u).toFunctor.obj X.fiber = y) (f : y ⟶ z) :
+    (toTransportOfEq u h : X ⟶ (ι C d).obj y) ≫ (ι C d).map f = ⟨u, eqToHom h ≫ f⟩ := by
+  subst h
+  -- For `h = rfl`, the transport arrow is a component of `ιNatTrans u`, by definition.
+  exact (ιNatTrans_app_comp_ι_map (Y := (ι C d).obj z) ⟨u, f⟩).trans
+    (Grothendieck.ext _ _ rfl rfl)
+
 /-- The canonical transport `ιNatTrans u`, for a base arrow `u` whose action on fibres is presented
 by a functor `G` equal to `C.map u`. -/
 -- The body is exposed so that its components unfold to `toTransportOfEq`.

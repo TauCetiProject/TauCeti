@@ -22,11 +22,11 @@ an arrow `u p ⟶ q` of `Γ S` and an element of `H S`.
 Its arrows whose component in `Γ S` is an identity, up to the equality of the endpoints, form the
 wide subcategory `PrescribedParameters Γ H`. It contains the elements of the monoids `H R`, included
 by `loopInclusion`, and the transport arrows `(R, p) ⟶ (S, u p)`, which form the natural
-transformations `loopInclusionBaseChange`; each of its arrows is a transport arrow followed by an
-element of a monoid. A pseudofunctor on it is therefore a family of
-categories with actions of the monoids `H R` and with base change functors, but with no functors
-attached to the nontrivial arrows of `Γ R`. Such functors are what a relative lift adds; see
-`TauCeti.RelativeEquivariantLift`.
+transformations `loopInclusionBaseChange`. Transport arrows compose strictly, and each arrow is a
+transport arrow followed by an element of a monoid, by `prescribedTransport_comp_loopInclusion_map`.
+A pseudofunctor on it is therefore a family of categories with actions of the monoids `H R` and with
+base change functors, but with no functors attached to the nontrivial arrows of `Γ R`. Such functors
+are what a relative lift adds; see `TauCeti.RelativeEquivariantLift`.
 
 ## Main declarations
 
@@ -34,6 +34,8 @@ attached to the nontrivial arrows of `Γ R`. Such functors are what a relative l
 * `TauCeti.RelativeParameters`: its Grothendieck construction;
 * `TauCeti.gaugeTrivial`, `TauCeti.PrescribedParameters`: the arrows with trivial component in
   `Γ`, and the wide subcategory they form;
+* `TauCeti.prescribedTransport`: the transport arrows of `PrescribedParameters Γ H`;
+* `TauCeti.prescribedTransport_comp_loopInclusion_map`: the factorization of its arrows;
 * `TauCeti.loopInclusion`, `TauCeti.loopInclusionBaseChange`: the inclusion of `H R` at a
   parameter, and its compatibility with the arrows of `A`;
 * `TauCeti.gaugeInclusion`, `TauCeti.gaugeInclusion_map_comp_prescribedTransport_hom`: the
@@ -201,6 +203,34 @@ theorem prescribedTransport_hom {R S : A} (u : R ⟶ S) {p : Γ.obj R} {q : Γ.o
     (prescribedTransport (H := H) u h).hom =
       Grothendieck.toTransportOfEq u (congrArg (·, SingleObj.star (H.obj S)) h) :=
   rfl
+
+@[simp]
+theorem prescribedTransport_id {R : A} {p : Γ.obj R} (h : (Γ.map (𝟙 R)).toFunctor.obj p = p) :
+    prescribedTransport (H := H) (𝟙 R) h = 𝟙 _ :=
+  WideSubcategory.hom_ext _ (Grothendieck.toTransportOfEq_id _)
+
+@[reassoc (attr := simp)]
+theorem prescribedTransport_comp_prescribedTransport {R S T : A} (u : R ⟶ S) (v : S ⟶ T)
+    {p : Γ.obj R} {q : Γ.obj S} {r : Γ.obj T} (h : (Γ.map u).toFunctor.obj p = q)
+    (h' : (Γ.map v).toFunctor.obj q = r) :
+    prescribedTransport (H := H) u h ≫ prescribedTransport v h' =
+      prescribedTransport (u ≫ v) (by simp [h, h']) :=
+  WideSubcategory.hom_ext _ (Grothendieck.toTransportOfEq_comp_toTransportOfEq ..)
+
+/-- **Factorization of the prescribed arrows.** Every arrow `φ` of the prescribed index category is
+the transport arrow over its component in `A`, followed by its component in the monoid. -/
+theorem prescribedTransport_comp_loopInclusion_map {X Y : PrescribedParameters Γ H} (φ : X ⟶ Y)
+    (h : (Γ.map φ.hom.base).toFunctor.obj X.obj.fiber.1 = Y.obj.fiber.1) :
+    prescribedTransport φ.hom.base h ≫
+      (loopInclusion Y.obj.base Y.obj.fiber.1).map φ.hom.fiber.2 = φ := by
+  obtain ⟨_, hφ⟩ := φ.property
+  refine WideSubcategory.hom_ext _ ((Grothendieck.toTransportOfEq_comp_ι_map _ _ _).trans
+    (Grothendieck.ext _ _ rfl ((Category.id_comp _).trans (Prod.hom_ext ?_ ?_))))
+  -- Composition in a product is componentwise, by definition: the components on the left are
+  -- `eqToHom _ ≫ 𝟙 _` and `eqToHom _ ≫ φ.hom.fiber.2`.
+  · exact (Category.comp_id _).trans ((eqToHom_fst _).trans hφ.symm)
+  · exact (congrArg (· ≫ φ.hom.fiber.2)
+      (eqToHom_snd (congrArg (·, SingleObj.star (H.obj Y.obj.base)) h))).trans (Category.id_comp _)
 
 /-- The transport arrows are natural for the monoids: an element `a : H R` followed by the transport
 arrow over `u` is the transport arrow followed by `u a : H S`. -/
