@@ -26,10 +26,10 @@ The base change of the line `Representation.ofLinearCharacter χ` of a linear ch
 For a representation `ρ` over a commutative ring `R`, a linear character `χ : G →* Rˣ` and an
 `R`-algebra `A`, write `χ_A : G →* Aˣ` for the composite of `χ` with `Rˣ → Aˣ`. The `χ_A`-eigenspace
 of `A ⊗[R] ρ` is the space of invariants of the scalar extension of the twist of `ρ` by `χ⁻¹`
-(`Representation.charEigenspace_baseChange`), so the results on invariants under scalar extension
-apply to eigenspaces: the rank of the eigenspace is unchanged by an injective extension of domains,
-and, for a lattice over a local ring in which `#G` is invertible, by any extension at all, in
-particular by reduction to the residue field.
+(`Representation.charEigenspace_baseChange_eq_invariants_charTwist`), so the results on invariants
+under scalar extension apply to eigenspaces: the rank of the eigenspace is unchanged by an injective
+extension of domains, and, for a lattice over a local ring in which `#G` is invertible, by any
+extension at all, in particular by reduction to the residue field.
 
 A representation on a finitely generated module with torsion behaves differently: the eigenspace of
 the reduction also sees the torsion. Let `V` be a finitely generated module over a principal ideal
@@ -89,7 +89,7 @@ variable [Group G] {A : Type*} [CommRing A] [Algebra R A]
 
 /-- The eigenspace, for the extension of a character `χ`, of an extension of scalars of `ρ` is the
 space of invariants of the extension of scalars of the twist of `ρ` by `χ⁻¹`. -/
-theorem charEigenspace_baseChange (ρ : Representation R G V) (χ : G →* Rˣ) :
+theorem charEigenspace_baseChange_eq_invariants_charTwist (ρ : Representation R G V) (χ : G →* Rˣ) :
     (ρ.baseChange A).charEigenspace ((Units.map (algebraMap R A : R →* A)).comp χ) =
       ((charTwist χ⁻¹ ρ).baseChange A).invariants := by
   rw [charEigenspace_eq_invariants_charTwist, baseChange_charTwist, MonoidHom.comp_inv]
@@ -102,7 +102,7 @@ theorem finrank_charEigenspace_baseChange [Monoid.FG G] [IsDomain A] [FaithfulSM
     finrank A ((ρ.baseChange A).charEigenspace
         ((Units.map (algebraMap R A : R →* A)).comp χ)) =
       finrank R (ρ.charEigenspace χ) := by
-  rw [charEigenspace_baseChange, finrank_invariants_baseChange,
+  rw [charEigenspace_baseChange_eq_invariants_charTwist, finrank_invariants_baseChange,
     charEigenspace_eq_invariants_charTwist]
 
 /-- **The rank of an eigenspace of a lattice is unchanged by reduction.** Let `ρ` be a
@@ -115,7 +115,7 @@ theorem finrank_charEigenspace_baseChange_of_isUnit [Finite G] [IsLocalRing R] [
     finrank A ((ρ.baseChange A).charEigenspace
         ((Units.map (algebraMap R A : R →* A)).comp χ)) =
       finrank R (ρ.charEigenspace χ) := by
-  rw [charEigenspace_baseChange, finrank_invariants_baseChange_of_isUnit hG,
+  rw [charEigenspace_baseChange_eq_invariants_charTwist, finrank_invariants_baseChange_of_isUnit hG,
     charEigenspace_eq_invariants_charTwist]
 
 /-- **Ranks of eigenspaces in a tower.** Let `R → A → B` be a tower of commutative rings with `A`
@@ -135,14 +135,15 @@ end Eigenspace
 
 section Torsion
 
-variable {G R T V W : Type*} [Group G] [Finite G] [CommRing R] [AddCommGroup T] [Module R T]
+variable {G R T V W : Type*} [Group G] [CommRing R] [AddCommGroup T] [Module R T]
   [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W] {τ : Representation R G T}
   {ρ : Representation R G V} {σ : Representation R G W}
 
 /-- **Torsion does not contribute to multiplicities over a domain.** If `T → V → W → 0` is an exact
-sequence of representations of `G` over `R` with `T` torsion, then over every domain `A` containing
-`R` the `χ`-eigenspaces of `A ⊗[R] V` and `A ⊗[R] W` have the same rank. -/
-theorem finrank_charEigenspace_baseChange_eq_of_isTorsion {f : IntertwiningMap τ ρ}
+sequence of representations of a finitely generated group `G` over `R` with `T` torsion, then over
+every domain `A` containing `R` the `χ`-eigenspaces of `A ⊗[R] V` and `A ⊗[R] W` have the same
+rank. -/
+theorem finrank_charEigenspace_baseChange_eq_of_isTorsion [Monoid.FG G] {f : IntertwiningMap τ ρ}
     {g : IntertwiningMap ρ σ} (hg : Function.Surjective g) (h : Function.Exact f g)
     (hT : Module.IsTorsion R T) {A : Type*} [CommRing A] [IsDomain A] [Algebra R A]
     [FaithfulSMul R A] (χ : G →* Aˣ) :
@@ -168,8 +169,8 @@ theorem finrank_charEigenspace_baseChange_eq_of_isTorsion {f : IntertwiningMap �
     ← finrank_charEigenspace_baseChange_tower (B := E) σ,
     (e.charEigenspaceEquiv _).finrank_eq]
 
-variable {O k : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [Algebra R O] [FaithfulSMul R O]
-  [Field k] [Algebra R k] [Algebra O k] [IsScalarTower R O k]
+variable [Finite G] {O k : Type*} [CommRing O] [IsDomain O] [IsLocalRing O] [Algebra R O]
+  [FaithfulSMul R O] [Field k] [Algebra R k] [Algebra O k] [IsScalarTower R O k]
 
 /-- **Reduction of multiplicities, with the torsion term.** Let `0 → T → V → W → 0` be an exact
 sequence of representations over `R` of a finite group `G`, with `V` finitely generated, `T` torsion

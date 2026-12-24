@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.CharacterMultiplicity
 public import TauCeti.NumberTheory.NumberField.Units.Log.BaseChange
-import Mathlib.FieldTheory.Galois.IsGaloisGroup
-import Mathlib.RingTheory.Invariant.Basic
+import TauCeti.Algebra.TensorProduct.CommonOverfield
+import TauCeti.NumberTheory.NumberField.Units.Invariants
 import TauCeti.RepresentationTheory.BaseChange.Invariants
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 
@@ -35,7 +35,8 @@ complex places of `F` (`TauCeti.NumberField.Units.finrank_charEigenspace_units_e
 The hypothesis concerns the actual stabilizers, so no assumption on the roots of unity in the Galois
 closure of `F` is needed. The trivial character has multiplicity `r₁(F) + r₂(F) - 1` instead,
 because the units of `L` fixed by `Gal(L/F)` are the units of `F`
-(`TauCeti.NumberField.Units.finrank_invariants_units`).
+(`TauCeti.NumberField.Units.invariantsUnitsEquiv`); see
+`TauCeti.NumberField.Units.finrank_invariants_units`.
 
 ## Main definitions
 
@@ -65,8 +66,6 @@ public noncomputable section
 open Module MonoidAlgebra NumberField NumberField.InfinitePlace Representation TensorProduct
 
 namespace TauCeti.NumberField.Units
-
-universe u
 
 variable {K L k R : Type*} [Field K] [Field L] [NumberField L] [Algebra K L] [Field k] [Algebra ℝ k]
   [CommRing R] [IsDomain R] [CharZero R]
@@ -105,21 +104,6 @@ theorem coe_unitsLogCharEquiv_apply (χ : (L ≃ₐ[K] L) →* kˣ) (hχ : χ �
   rw [unitsLogCharEquiv, LinearEquiv.ofBijective_apply,
     IntertwiningMap.coe_charEigenspaceMap_apply]
 
-/-- A domain of characteristic zero embeds in a field containing the real numbers. -/
-private theorem exists_field_algebra_real (R : Type u) [CommRing R] [IsDomain R] [CharZero R] :
-    ∃ (E : Type u) (_ : Field E) (_ : Algebra ℝ E) (_ : Algebra R E), FaithfulSMul R E := by
-  let Q := FractionRing R
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal (Q ⊗[ℚ] ℝ)
-  let _ : Field ((Q ⊗[ℚ] ℝ) ⧸ m) := Ideal.Quotient.field m
-  let i : Q →+* (Q ⊗[ℚ] ℝ) ⧸ m :=
-    (Ideal.Quotient.mk m).comp Algebra.TensorProduct.includeLeftRingHom
-  let j : ℝ →+* (Q ⊗[ℚ] ℝ) ⧸ m :=
-    (Ideal.Quotient.mk m).comp Algebra.TensorProduct.includeRight.toRingHom
-  let _ := (i.comp (algebraMap R Q)).toAlgebra
-  refine ⟨(Q ⊗[ℚ] ℝ) ⧸ m, inferInstance, j.toAlgebra, inferInstance,
-    (faithfulSMul_iff_algebraMap_injective R _).2 ?_⟩
-  exact i.injective.comp (FaithfulSMul.algebraMap_injective R Q)
-
 /-- **The multiplicity of a nontrivial character in the units** of a number field `L` equals its
 multiplicity in the permutation module `R[S_∞(L)]` of the infinite places of `L`, over any domain
 `R` of characteristic zero, for instance `ℂ` or `ℤ_p`. -/
@@ -128,8 +112,12 @@ theorem finrank_charEigenspace_units (χ : (L ≃ₐ[K] L) →* Rˣ) (hχ : χ �
       finrank R ((ofMulAction R (L ≃ₐ[K] L) (InfinitePlace L)).charEigenspace χ) := by
   have : CharZero K := ((algebraMap K L).charZero_iff (algebraMap K L).injective).2 inferInstance
   have : FiniteDimensional K L := Module.Finite.of_restrictScalars_finite ℚ K L
-  -- compute both ranks over a common field extension `E` of `R` and `ℝ`
-  obtain ⟨E, _, _, _, _⟩ := exists_field_algebra_real R
+  -- compute both ranks over a common overfield `E` of `ℝ` and the fraction field of `R`
+  let d := Algebra.TensorProduct.commonOverfield ℚ ℝ (FractionRing R)
+  let E := d.Ω
+  let _ : Algebra R E := (d.right.toRingHom.comp (algebraMap R (FractionRing R))).toAlgebra
+  have : FaithfulSMul R E := (faithfulSMul_iff_algebraMap_injective R E).2 <|
+    d.right.toRingHom.injective.comp (FaithfulSMul.algebraMap_injective R (FractionRing R))
   have hE : (Units.map (algebraMap R E : R →* E)).comp χ ≠ 1 := fun h ↦ hχ <|
     MonoidHom.ext fun g ↦ Units.map_injective (FaithfulSMul.algebraMap_injective R E) <| by
       simpa using DFunLike.congr_fun h g
@@ -165,36 +153,7 @@ theorem finrank_charEigenspace_units_eq_nrComplexPlaces_of_injective [IsGalois F
       nrComplexPlaces F :=
   finrank_charEigenspace_units_eq_nrComplexPlaces
     (fun h ↦ not_subsingleton Gal(L/F) ⟨fun _ _ ↦ hχ (by simp [h])⟩)
-    fun _ ↦ not_stabilizer_le_ker_of_injective hχ
-
-variable (F L) in
-/-- The units of `L` fixed by `Gal(L/F)` are the units of `F`, as `ℤ`-modules. -/
-private theorem nonempty_invariants_units_equiv [IsGalois F L] :
-    Nonempty ((ofMulDistribMulAction Gal(L/F) (𝓞 L)ˣ).invariants ≃ₗ[ℤ] Additive (𝓞 F)ˣ) := by
-  have : FiniteDimensional F L := Module.Finite.of_restrictScalars_finite ℚ F L
-  have hinj : Function.Injective (Units.map (algebraMap (𝓞 F) (𝓞 L) : 𝓞 F →* 𝓞 L)) :=
-    Units.map_injective (FaithfulSMul.algebraMap_injective (𝓞 F) (𝓞 L))
-  let f : Additive (𝓞 F)ˣ →ₗ[ℤ] Additive (𝓞 L)ˣ :=
-    (Units.map (algebraMap (𝓞 F) (𝓞 L) : 𝓞 F →* 𝓞 L)).toAdditive.toIntLinearMap
-  have hf : LinearMap.range f = (ofMulDistribMulAction Gal(L/F) (𝓞 L)ˣ).invariants := by
-    ext u
-    rw [mem_invariants, LinearMap.mem_range]
-    constructor
-    · rintro ⟨v, rfl⟩ σ
-      refine congrArg Additive.ofMul (Units.ext (RingOfIntegers.ext ?_))
-      exact σ.commutes _
-    · intro h
-      have hfix (v : (𝓞 L)ˣ) (hv : ∀ σ : Gal(L/F), σ • v = v) :
-          ∃ a : 𝓞 F, algebraMap (𝓞 F) (𝓞 L) a = v :=
-        Algebra.IsInvariant.isInvariant (G := Gal(L/F)) (v : 𝓞 L) fun σ ↦
-          congrArg Units.val (hv σ)
-      have hu (σ : Gal(L/F)) : σ • u.toMul = u.toMul := congrArg Additive.toMul (h σ)
-      obtain ⟨a, ha⟩ := hfix u.toMul hu
-      obtain ⟨b, hb⟩ := hfix u.toMul⁻¹ fun σ ↦ by rw [smul_inv', hu]
-      have hab : a * b = 1 := FaithfulSMul.algebraMap_injective (𝓞 F) (𝓞 L) <| by
-        rw [map_mul, ha, hb, Units.mul_inv, map_one]
-      exact ⟨Additive.ofMul (Units.mkOfMulEqOne a b hab), congrArg Additive.ofMul (Units.ext ha)⟩
-  exact ⟨((LinearEquiv.ofInjective f hinj).trans (LinearEquiv.ofEq _ _ hf)).symm⟩
+    fun w ↦ not_stabilizer_le_ker_of_injective hχ (IsTotallyComplex.isComplex w)
 
 /-- **The multiplicity of the trivial character in the units** of a finite Galois extension `L/F`
 of number fields is the unit rank `r₁(F) + r₂(F) - 1` of `F`, over any domain `R` of
@@ -203,7 +162,7 @@ theorem finrank_invariants_units [IsGalois F L] :
     finrank R ((ofMulDistribMulAction Gal(L/F) (𝓞 L)ˣ).baseChange R).invariants =
       NumberField.Units.rank F := by
   have : FiniteDimensional F L := Module.Finite.of_restrictScalars_finite ℚ F L
-  obtain ⟨e⟩ := nonempty_invariants_units_equiv L F
-  rw [finrank_invariants_baseChange, e.finrank_eq, NumberField.Units.finrank_eq]
+  rw [finrank_invariants_baseChange, (invariantsUnitsEquiv F L).finrank_eq,
+    NumberField.Units.finrank_eq]
 
 end TauCeti.NumberField.Units

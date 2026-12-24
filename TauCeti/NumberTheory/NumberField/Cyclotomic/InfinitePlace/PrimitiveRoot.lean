@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Embeddings
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
@@ -13,7 +13,8 @@ import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 /-!
 # Infinite-place counts above a cyclotomic subfield
 
-A primitive root of unity of order greater than two rules out real places. The number
+A primitive root of unity of order greater than two rules out real places,
+so the field is totally complex (`IsPrimitiveRoot.isTotallyComplex`). The number
 of infinite places is then half the absolute degree, so adjoining the primitive root over
 `ℚ` determines a factor of the place count even in a field that it does not generate. In
 particular the `n`-th cyclotomic field with `n > 2` has `φ(n) / 2` infinite places.
@@ -22,6 +23,11 @@ particular the `n`-th cyclotomic field with `n > 2` has `φ(n) / 2` infinite pla
 public section
 
 open NumberField NumberField.InfinitePlace
+
+/-- A number field containing a primitive `n`-th root of unity with `n > 2` is totally complex. -/
+theorem IsPrimitiveRoot.isTotallyComplex {E : Type*} [Field E] [NumberField E] {n : ℕ} {ζ : E}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 2 < n) : IsTotallyComplex E :=
+  nrRealPlaces_eq_zero_iff.1 (hζ.nrRealPlaces_eq_zero_of_two_lt hn)
 
 /-- If `ζ` is a primitive `n`-th root of unity with `n > 2` in a number field `E`, its
 number of infinite places is `(φ(n) / 2) * [E : ℚ(ζ)]`. -/

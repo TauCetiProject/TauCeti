@@ -9,7 +9,10 @@ public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.Units.CharacterMultiplicity.Reduction
 public import TauCeti.RingTheory.Henselian.Teichmuller.Character
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
+import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
+import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
@@ -35,7 +38,6 @@ For `F = ℚ` the eigenspace modulo `p` is zero for `p ≥ 5` and is a line for 
 
 * `TauCeti.NumberField.Units.finrank_charEigenspace_units_teichmullerCharacter_inv`: the rank over a
   Henselian local domain of characteristic zero, such as `ℤ_p`.
-* `TauCeti.NumberField.Units.inv_autToPow_eq_autToPow_iff`: `ω⁻¹ = ω` if and only if `[L : F] = 2`.
 * `TauCeti.NumberField.Units.finrank_charEigenspace_units_inv_autToPow`: the dimension over a field
   of characteristic `p`.
 * `TauCeti.NumberField.Units.finrank_charEigenspace_units_inv_autToPow_of_coprime_discr`: the
@@ -57,45 +59,13 @@ namespace TauCeti.NumberField.Units
 variable {F L : Type*} [Field F] [NumberField F] [Field L] [NumberField L] [Algebra F L] {p : ℕ}
   [Fact p.Prime] [IsCyclotomicExtension {p} F L] {ζ : L}
 
-omit [Fact p.Prime] [IsCyclotomicExtension {p} F L] in
-/-- A field containing a primitive `p`-th root of unity is a proper extension of any subfield
-containing none. -/
-private theorem finrank_ne_one (hζ : IsPrimitiveRoot ζ p) (hF : ¬ ∃ x : F, IsPrimitiveRoot x p) :
-    finrank F L ≠ 1 := fun h ↦ by
-  obtain ⟨x, hx⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h).2 ζ
-  exact hF ⟨x, .of_map_of_injective (hx ▸ hζ) (algebraMap F L).injective⟩
-
-variable (F) in
-/-- The degree of `F(ζ_p)/F` divides `p - 1`, so it is prime to `p`. -/
-private theorem not_dvd_finrank (hζ : IsPrimitiveRoot ζ p) : ¬ p ∣ finrank F L := by
-  have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
-  have hdvd := Subgroup.card_dvd_of_injective _ (hζ.autToPow_injective F)
-  rw [IsGalois.card_aut_eq_finrank, Nat.card_eq_fintype_card, ZMod.card_units] at hdvd
-  intro h
-  have hp := (Fact.out : p.Prime).two_le
-  have := Nat.le_of_dvd (by omega) (h.trans hdvd)
-  omega
-
-omit [Fact p.Prime] [NumberField L] [IsCyclotomicExtension {p} F L] in
-/-- The prime `p` is odd if `F` has no primitive `p`-th root of unity. -/
-private theorem ne_two (hF : ¬ ∃ x : F, IsPrimitiveRoot x p) : p ≠ 2 := by
-  rintro rfl
-  exact hF ⟨-1, IsPrimitiveRoot.neg_one 0 (by norm_num)⟩
-
 omit [Algebra F L] [IsCyclotomicExtension {p} F L] in
-/-- The field `F(ζ_p)` is totally complex if `F` has no primitive `p`-th root of unity. -/
-private theorem isTotallyComplex (hζ : IsPrimitiveRoot ζ p)
+/-- The field `F(ζ_p)` is totally complex if `F` has no primitive `p`-th root of unity, because `p`
+is then odd. -/
+private theorem isTotallyComplex_of_not_exists (hζ : IsPrimitiveRoot ζ p)
     (hF : ¬ ∃ x : F, IsPrimitiveRoot x p) : IsTotallyComplex L :=
-  nrRealPlaces_eq_zero_iff.1 <| hζ.nrRealPlaces_eq_zero_of_two_lt <|
-    lt_of_le_of_ne (Fact.out : p.Prime).two_le (ne_two hF).symm
-
-omit [Fact p.Prime] in
-/-- The group `Gal(F(ζ_p)/F)` is nontrivial if `F` has no primitive `p`-th root of unity. -/
-private theorem nontrivial_gal (hζ : IsPrimitiveRoot ζ p) (hF : ¬ ∃ x : F, IsPrimitiveRoot x p) :
-    Nontrivial Gal(L/F) := by
-  have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
-  refine not_subsingleton_iff_nontrivial.1 fun _ ↦ finrank_ne_one hζ hF ?_
-  rw [← IsGalois.card_aut_eq_finrank, Nat.card_of_subsingleton 1]
+  hζ.isTotallyComplex <| lt_of_le_of_ne (Fact.out : p.Prime).two_le
+    (ne_two_of_not_exists_isPrimitiveRoot two_ne_zero hF).symm
 
 open IsLocalRing in
 /-- **The free rank of the inverse cyclotomic eigenspace in the units of `F(ζ_p)`.** Let `p` be a
@@ -112,28 +82,12 @@ theorem finrank_charEigenspace_units_teichmullerCharacter_inv
           ZMod p →* ResidueField O)).comp (hζ.autToPow F))⁻¹)) =
       nrComplexPlaces F := by
   have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
-  have : IsTotallyComplex L := isTotallyComplex hζ hF
-  have : Nontrivial Gal(L/F) := nontrivial_gal hζ hF
+  have : IsTotallyComplex L := isTotallyComplex_of_not_exists hζ hF
+  have : Nontrivial Gal(L/F) := hζ.nontrivial_gal_of_not_exists_isPrimitiveRoot hF
   refine finrank_charEigenspace_units_eq_nrComplexPlaces_of_injective ?_
   rw [← MonoidHom.ker_eq_bot_iff, ker_teichmullerCharacter, MonoidHom.ker_eq_bot_iff]
   exact inv_injective.comp ((Units.map_injective (algebraMap (ZMod p) _).injective).comp
     (hζ.autToPow_injective F))
-
-/-- The cyclotomic character of `F(ζ_p)/F` is its own inverse exactly when `F(ζ_p)/F` is quadratic,
-provided `F` has no primitive `p`-th root of unity. -/
-theorem inv_autToPow_eq_autToPow_iff (hζ : IsPrimitiveRoot ζ p)
-    (hF : ¬ ∃ x : F, IsPrimitiveRoot x p) :
-    (hζ.autToPow F)⁻¹ = hζ.autToPow F ↔ finrank F L = 2 := by
-  have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
-  have hinj := hζ.autToPow_injective F
-  have hiff : (hζ.autToPow F)⁻¹ = hζ.autToPow F ↔ ∀ g : Gal(L/F), g ^ 2 = 1 := by
-    rw [MonoidHom.ext_iff]
-    refine forall_congr' fun g ↦ ?_
-    rw [inv_apply, inv_eq_iff_mul_eq_one, ← map_mul, ← sq, map_eq_one_iff _ hinj]
-  have : IsCyclic Gal(L/F) := isCyclic_of_injective _ hinj
-  rw [hiff, ← Monoid.exponent_dvd_iff_forall_pow_eq_one, IsCyclic.exponent_eq_card,
-    IsGalois.card_aut_eq_finrank, Nat.dvd_prime Nat.prime_two]
-  exact or_iff_right (finrank_ne_one hζ hF)
 
 variable {k : Type*} [Field k] [Algebra (ZMod p) k]
 
@@ -141,8 +95,8 @@ variable {k : Type*} [Field k] [Algebra (ZMod p) k]
 `p` be a prime, `F` a number field without a primitive `p`-th root of unity, and `L = F(ζ_p)`.
 Over a field `k` of characteristic `p`, let `ω` be the character by which `Gal(L/F)` acts on `ζ_p`.
 The `ω⁻¹`-eigenspace of `k ⊗[ℤ] (𝓞 L)ˣ` has dimension `r₂(F) + 1` if `L/F` is quadratic,
-equivalently if `ω⁻¹ = ω` (`TauCeti.NumberField.Units.inv_autToPow_eq_autToPow_iff`), and `r₂(F)`
-otherwise. The extra dimension comes from the torsion units. -/
+equivalently if `ω⁻¹ = ω` (`IsPrimitiveRoot.inv_autToPow_eq_autToPow_iff`), and `r₂(F)` otherwise.
+The extra dimension comes from the torsion units. -/
 theorem finrank_charEigenspace_units_inv_autToPow (hζ : IsPrimitiveRoot ζ p)
     (hF : ¬ ∃ x : F, IsPrimitiveRoot x p) :
     finrank k (((ofMulDistribMulAction Gal(L/F) (𝓞 L)ˣ).baseChange k).charEigenspace
@@ -150,8 +104,8 @@ theorem finrank_charEigenspace_units_inv_autToPow (hζ : IsPrimitiveRoot ζ p)
       nrComplexPlaces F + if finrank F L = 2 then 1 else 0 := by
   classical
   have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
-  have : IsTotallyComplex L := isTotallyComplex hζ hF
-  have : Nontrivial Gal(L/F) := nontrivial_gal hζ hF
+  have : IsTotallyComplex L := isTotallyComplex_of_not_exists hζ hF
+  have : Nontrivial Gal(L/F) := hζ.nontrivial_gal_of_not_exists_isPrimitiveRoot hF
   have hmap : Function.Injective (Units.map (algebraMap (ZMod p) k : ZMod p →* k)) :=
     Units.map_injective (algebraMap (ZMod p) k).injective
   have hinj : Function.Injective
@@ -159,12 +113,17 @@ theorem finrank_charEigenspace_units_inv_autToPow (hζ : IsPrimitiveRoot ζ p)
         Gal(L/F) →* kˣ) := fun a b h ↦ by
     rw [inv_apply, inv_apply, inv_inj] at h
     exact hmap.comp (hζ.autToPow_injective F) h
-  rw [finrank_charEigenspace_units_eq_nrComplexPlaces_add hζ
-    (not_dvd_finrank F hζ)
-    (fun h ↦ not_subsingleton Gal(L/F) ⟨fun _ _ ↦ hinj (by rw [h]; rfl)⟩)
-    fun _ ↦ not_stabilizer_le_ker_of_injective hinj]
+  -- the degree divides `p - 1`, so it is prime to `p`
+  have hdeg : ¬ p ∣ finrank F L := fun h ↦ (Fact.out : p.Prime).one_lt.not_ge <| by
+    have hdvd := h.trans (IsCyclotomicExtension.finrank_dvd_totient (n := p) F L)
+    rw [Nat.totient_prime Fact.out] at hdvd
+    have := Nat.eq_zero_of_dvd_of_lt hdvd (Nat.sub_lt (NeZero.pos p) one_pos)
+    omega
+  rw [finrank_charEigenspace_units_eq_nrComplexPlaces_add hζ hdeg
+    (fun h ↦ not_subsingleton Gal(L/F) ⟨fun _ _ ↦ hinj (by simp [h])⟩)
+    fun w ↦ not_stabilizer_le_ker_of_injective hinj (IsTotallyComplex.isComplex w)]
   refine congrArg _ (if_congr ?_ rfl rfl)
-  rw [← inv_autToPow_eq_autToPow_iff hζ hF, ← MonoidHom.comp_inv, MonoidHom.cancel_left hmap]
+  rw [← hζ.inv_autToPow_eq_autToPow_iff hF, ← MonoidHom.comp_inv, MonoidHom.cancel_left hmap]
 
 /-- **The dimension of the inverse cyclotomic eigenspace for `p` prime to the discriminant.** Let
 `p` be an odd prime not dividing the discriminant of the number field `F`, and `L = F(ζ_p)`. Then
@@ -180,15 +139,11 @@ theorem finrank_charEigenspace_units_inv_autToPow_of_coprime_discr (hp : p ≠ 2
     rw [IsCyclotomicExtension.finrank_eq_totient F L p hcop, Nat.totient_prime Fact.out]
   have hp2 := (Fact.out : p.Prime).two_le
   have hF : ¬ ∃ x : F, IsPrimitiveRoot x p := by
-    rintro ⟨x, hx⟩
     have : IsGalois F L := IsCyclotomicExtension.isGalois {p} F L
-    obtain ⟨i, -, hi⟩ := (hx.map_of_injective (algebraMap F L).injective).eq_pow_of_pow_eq_one
-      hζ.pow_eq_one
-    have h1 (g : Gal(L/F)) : g = 1 := (map_eq_one_iff _ (hζ.autToPow_injective F)).1 <|
-      (hζ.autToPow_eq_one_iff g).2 <| by rw [← hi, map_pow, g.commutes]
-    have : Subsingleton Gal(L/F) := ⟨fun g h ↦ (h1 g).trans (h1 h).symm⟩
-    have := IsGalois.card_aut_eq_finrank F L
-    rw [Nat.card_of_subsingleton 1] at this
+    have : FiniteDimensional F L := Module.Finite.of_restrictScalars_finite ℚ F L
+    refine hζ.nontrivial_gal_iff_not_exists_isPrimitiveRoot.1
+      (Finite.one_lt_card_iff_nontrivial.1 ?_)
+    rw [IsGalois.card_aut_eq_finrank, hdeg]
     omega
   rw [finrank_charEigenspace_units_inv_autToPow hζ hF, hdeg]
   exact congrArg _ (if_congr (by omega) rfl rfl)

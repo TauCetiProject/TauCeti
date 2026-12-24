@@ -72,8 +72,8 @@ is a torsion unit. -/
 private theorem mem_torsionSubrepresentation_units {u : Additive (𝓞 L)ˣ} :
     u ∈ (ofMulDistribMulAction (L ≃ₐ[K] L) (𝓞 L)ˣ).torsionSubrepresentation.toSubmodule ↔
       u.toMul ∈ torsion L := by
-  rw [toSubmodule_torsionSubrepresentation]
-  exact ofMul_mem_torsion_int_iff
+  rw [toSubmodule_torsionSubrepresentation, ← ofMul_toMul u, ofMul_mem_torsion_int_iff,
+    toMul_ofMul, torsion]
 
 /-- Without `p`-th roots of unity in `L`, the torsion units vanish modulo `p`. -/
 private theorem subsingleton_tensorProduct_torsion_units (hp : p.Prime)
@@ -87,10 +87,11 @@ private theorem subsingleton_tensorProduct_torsion_units (hp : p.Prime)
     have htors := mem_torsionSubrepresentation_units.1 t.property
     obtain ⟨u, hu⟩ := (torsion_le_range_powMonoidHom_iff hp).2 hroot htors
     have hut : u ∈ torsion L := by
-      rw [← hu] at htors
-      exact (isOfFinOrder_pow.1 htors).resolve_right hp.ne_zero
+      rw [← hu, powMonoidHom_apply, torsion, CommGroup.mem_torsion, isOfFinOrder_pow] at htors
+      exact (CommGroup.mem_torsion u).2 (htors.resolve_right hp.ne_zero)
     have ht : t = p • ⟨Additive.ofMul u, mem_torsionSubrepresentation_units.2 hut⟩ :=
-      Subtype.ext (congrArg Additive.ofMul hu.symm)
+      Subtype.ext <| by
+        rw [AddSubmonoidClass.coe_nsmul, ← ofMul_pow, ← powMonoidHom_apply, hu, ofMul_toMul]
     have hpk : (p : k) = 0 := by
       rw [← map_natCast (algebraMap (ZMod p) k), ZMod.natCast_self, map_zero]
     rw [ht, TensorProduct.tmul_smul, ← Nat.cast_smul_eq_nsmul k, hpk, zero_smul]
@@ -103,11 +104,12 @@ private theorem autToPow_eq_natCast_of_smul_eq_pow [Fact p.Prime] {ζ : L}
     {g : L ≃ₐ[K] L} {n : ℕ} (hn : g • μ = μ ^ n) : (hζ.autToPow K g : ZMod p) = n := by
   rw [hζ.coe_autToPow_eq_natCast_iff]
   let z : (𝓞 L)ˣ := (hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne p)).unit
-  have hz : z ∈ torsion L := isOfFinOrder_iff_pow_eq_one.2
-    ⟨p, NeZero.pos p, Units.ext hζ.toInteger_isPrimitiveRoot.pow_eq_one⟩
+  have hzζ : ((z : 𝓞 L) : L) = ζ := by rw [IsUnit.unit_spec, hζ.coe_toInteger]
+  have hz : z ∈ torsion L := (CommGroup.mem_torsion z).2 <| isOfFinOrder_iff_pow_eq_one.2
+    ⟨p, NeZero.pos p, (hζ.toInteger_isPrimitiveRoot.isUnit_unit (NeZero.ne p)).pow_eq_one⟩
   obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1 (hμ.ge hz)
   have hgz : g • z = z ^ n := by rw [← hj, smul_zpow', hn, ← zpow_natCast, zpow_comm, zpow_natCast]
-  exact congrArg (fun u : (𝓞 L)ˣ ↦ ((u : 𝓞 L) : L)) hgz
+  rw [← hzζ, ← algebraMap_smul_eq_apply, ← Units.coe_smul, hgz, Units.val_pow_eq_pow_val, map_pow]
 
 /-- If `L` contains a primitive `p`-th root of unity `ζ`, then the torsion units modulo `p` form a
 line on which `Aut(L/K)` acts through its action on `ζ`. -/
@@ -138,17 +140,20 @@ private theorem exists_span_eq_top_and_mem_charEigenspace_torsion_units [Fact p.
     | tmul a t =>
       obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1
         (hμ.ge (mem_torsionSubrepresentation_units.1 t.property))
-      have ht : t = n • t₀ := Subtype.ext (congrArg Additive.ofMul hn.symm)
+      have ht : t = n • t₀ := Subtype.ext <| by
+        rw [Submodule.coe_smul, ← ofMul_zpow, hn, ofMul_toMul]
       rw [ht, Submodule.mem_span_singleton]
       exact ⟨n • a, by rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one, TensorProduct.smul_tmul]⟩
   · rw [mem_charEigenspace_iff]
     intro g
     obtain ⟨n, hn⟩ : ∃ n : ℕ, μ ^ n = g • μ := by
       have hgμ : g • μ ∈ Subgroup.zpowers μ :=
-        hμ.ge ((MulDistribMulAction.toMonoidHom (𝓞 L)ˣ g).isOfFinOrder hμt)
-      exact (isOfFinOrder_iff_pow_eq_one.2 (isOfFinOrder_iff_pow_eq_one.1 hμt)
-        |>.mem_powers_iff_mem_zpowers).2 hgμ
-    have hg : T.toRepresentation g t₀ = n • t₀ := Subtype.ext (congrArg Additive.ofMul hn.symm)
+        hμ.ge <| (CommGroup.mem_torsion _).2 <|
+          (MulDistribMulAction.toMonoidHom (𝓞 L)ˣ g).isOfFinOrder ((CommGroup.mem_torsion μ).1 hμt)
+      exact ((CommGroup.mem_torsion μ).1 hμt).mem_powers_iff_mem_zpowers.2 hgμ
+    have hg : T.toRepresentation g t₀ = n • t₀ := Subtype.ext <| by
+      rw [Subrepresentation.coe_toRepresentation_apply, ofMulDistribMulAction_apply_apply,
+        toMul_ofMul, ← hn, ofMul_pow, AddSubmonoidClass.coe_nsmul]
     rw [baseChange_apply, LinearMap.baseChange_tmul, hg, MonoidHom.comp_apply, Units.coe_map,
       MonoidHom.coe_ofClass, autToPow_eq_natCast_of_smul_eq_pow hζ hμ hn.symm, map_natCast,
       Nat.cast_smul_eq_nsmul, TensorProduct.tmul_smul]
@@ -170,6 +175,7 @@ private theorem finrank_charEigenspace_units_eq_add_torsion (hp : p.Prime)
   -- the Teichmüller lift `ψ` of `χ` to characteristic zero
   let ψ : (L ≃ₐ[K] L) →* (WittVector p E)ˣ :=
     (Units.map (WittVector.teichmuller p)).comp ((Units.map (algebraMap k E : k →* E)).comp χ)
+  -- `algebraMap (WittVector p E) E` is the constant coefficient, by the choice of algebra above
   have hψ : (Units.map (algebraMap (WittVector p E) E : WittVector p E →* E)).comp ψ =
       (Units.map (algebraMap k E : k →* E)).comp χ :=
     MonoidHom.ext fun g ↦ Units.ext (WittVector.teichmuller_coeff_zero p _)
@@ -180,9 +186,8 @@ private theorem finrank_charEigenspace_units_eq_add_torsion (hp : p.Prime)
     simpa using (DFunLike.congr_fun hψ g).symm
   have hunit : IsUnit (Nat.card (L ≃ₐ[K] L) : WittVector p E) := by
     refine WittVector.isUnit_of_coeff_zero_ne_zero _ fun h ↦ hG ?_
-    rw [← CharP.cast_eq_zero_iff E p, ← map_natCast (WittVector.constantCoeff (p := p) (R := E))]
-    exact h
-  have hfin : Module.Finite ℤ (Additive (𝓞 L)ˣ) := inferInstance
+    rwa [← CharP.cast_eq_zero_iff E p, ← map_natCast (WittVector.constantCoeff (p := p) (R := E)),
+      WittVector.constantCoeff_apply]
   rw [← finrank_charEigenspace_baseChange_tower (B := E) _ χ,
     ← finrank_charEigenspace_baseChange_tower (B := E) (ofMulDistribMulAction (L ≃ₐ[K] L)
       (𝓞 L)ˣ).torsionSubrepresentation.toRepresentation χ,
