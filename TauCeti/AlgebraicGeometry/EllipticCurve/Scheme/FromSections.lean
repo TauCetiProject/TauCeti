@@ -115,15 +115,6 @@ private theorem localProjModelMap_compat (i j : Fin 3) :
         L.obj.nonvanishingLocus (s j) ≤ L.obj.nonvanishingLocus (s j)) ≫
         W.localProjModelMap L s c h j := by
   let U := L.obj.nonvanishingLocus (s i) ⊓ L.obj.nonvanishingLocus (s j)
-  let a : Fin 3 → Γ(X, U) := fun k ↦
-    X.presheaf.map (homOfLE inf_le_left).op (L.sectionRatio s i k)
-  let b : Fin 3 → Γ(X, U) := fun k ↦
-    X.presheaf.map (homOfLE inf_le_right).op (L.sectionRatio s j k)
-  have hratio (k : Fin 3) : a j * b k = a k :=
-    L.sectionRatio_mul_sectionRatio s j i k inf_le_right inf_le_left
-  have hu : IsUnit (a j) := IsUnit.of_mul_eq_one (b i) <| by
-    rw [hratio]
-    simp [a]
   rw [localProjModelMap_def, localProjModelMap_def,
     ← Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_assoc,
     ← Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_assoc]
@@ -137,10 +128,8 @@ private theorem localProjModelMap_compat (i j : Fin 3) :
     rw [← RingHom.comp_assoc, ← RingHom.comp_assoc]
     exact congrArg (·.comp c) ((X.presheaf_map_homOfLE_comp inf_le_left le_top).trans
       (X.presheaf_map_homOfLE_comp inf_le_right le_top).symm)
-  · refine ⟨hu.unit, funext fun k ↦ ?_⟩
-    rw [Function.comp_apply, Pi.smul_apply, Function.comp_apply, Units.smul_def, smul_eq_mul,
-      hu.unit_spec]
-    exact (hratio k).symm
+  · -- The ratios are compared in `Γ(X, U)` itself, so the coefficient map is the identity.
+    exact L.exists_units_smul_map_sectionRatio s j i inf_le_right inf_le_left (RingHom.id Γ(X, U))
 
 variable (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
 

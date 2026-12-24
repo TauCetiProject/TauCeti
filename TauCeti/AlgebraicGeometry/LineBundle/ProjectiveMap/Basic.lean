@@ -120,6 +120,19 @@ theorem sectionRatio_mul_sectionRatio {U : X.Opens} (i j k : I)
   rw [mul_comm, mul_smul, L.map_sectionRatio_smul s j i hj,
     L.map_sectionRatio_smul s i k hi]
 
+/-- Where the sections `s i` and `s j` both generate, their vectors of coordinate ratios differ by a
+unit, also after applying a ring homomorphism `ψ`. -/
+theorem exists_units_smul_map_sectionRatio {U : X.Opens} (i j : I)
+    (hi : U ≤ L.obj.nonvanishingLocus (s i)) (hj : U ≤ L.obj.nonvanishingLocus (s j))
+    {A : Type*} [CommRing A] (ψ : Γ(X, U) →+* A) :
+    ∃ v : Aˣ, (fun k ↦ ψ (X.presheaf.map (homOfLE hj).op (L.sectionRatio s j k))) =
+      v • fun k ↦ ψ (X.presheaf.map (homOfLE hi).op (L.sectionRatio s i k)) := by
+  have hmul (k : I) := (map_mul ψ _ _).symm.trans
+    (congrArg ψ (L.sectionRatio_mul_sectionRatio s i j k hi hj))
+  have hu := IsUnit.of_mul_eq_one _ ((hmul j).trans (by simp))
+  refine ⟨hu.unit, funext fun k ↦ ?_⟩
+  rw [Pi.smul_apply, Units.smul_def, smul_eq_mul, hu.unit_spec, hmul k]
+
 /-- The basic open of a coordinate ratio is the intersection of the two nonvanishing loci. -/
 theorem basicOpen_sectionRatio (i j : I) :
     X.basicOpen (L.sectionRatio s i j) =
@@ -267,12 +280,8 @@ theorem localProjectiveMap_compat (i j : I) :
     U.topIso.inv (X.presheaf.map (homOfLE inf_le_left).op (L.sectionRatio s i k))
   let b : I → Γ(U.toScheme, ⊤) := fun k ↦
     U.topIso.inv (X.presheaf.map (homOfLE inf_le_right).op (L.sectionRatio s j k))
-  have hratio (k : I) : b i * a k = b k := by
-    dsimp only [a, b]
-    rw [← map_mul, L.sectionRatio_mul_sectionRatio s i j k inf_le_left inf_le_right]
-  have hu : IsUnit (b i) := IsUnit.of_mul_eq_one (a j) (by
-    rw [hratio]
-    simp [b])
+  obtain ⟨v, hb⟩ : ∃ v : Γ(U.toScheme, ⊤)ˣ, b = v • a :=
+    L.exists_units_smul_map_sectionRatio s i j inf_le_left inf_le_right U.topIso.inv.hom
   let d : R →+* Γ(U.toScheme, ⊤) :=
     U.topIso.inv.hom.comp ((X.presheaf.map U.leTop.op).hom.comp c)
   have hp : p.appTop.hom.comp (L.coordinateRingHom s c i) = MvPolynomial.eval₂Hom d a :=
@@ -283,19 +292,12 @@ theorem localProjectiveMap_compat (i j : I) :
     Proj.fromOfGlobalSections_naturality, Proj.fromOfGlobalSections_naturality]
   have heval (n : ℕ) (f : MvPolynomial I R)
       (hf : f ∈ MvPolynomial.homogeneousSubmodule I R n) :
-      MvPolynomial.eval₂Hom d b f = hu.unit ^ n * MvPolynomial.eval₂Hom d a f := by
-    have hb : b = fun k ↦ (hu.unit : Γ(U.toScheme, ⊤)) * a k := by
-      funext k
-      rw [IsUnit.unit_spec]
-      exact (hratio k).symm
-    calc
-      MvPolynomial.eval₂Hom d b f =
-          MvPolynomial.eval₂Hom d (fun k ↦ (hu.unit : Γ(U.toScheme, ⊤)) * a k) f :=
-        congrArg (fun v ↦ MvPolynomial.eval₂Hom d v f) hb
-      _ = _ := ((MvPolynomial.mem_homogeneousSubmodule n f).mp hf).eval₂_const_mul d a _
+      MvPolynomial.eval₂Hom d b f = v ^ n * MvPolynomial.eval₂Hom d a f := by
+    rw [hb]
+    exact ((MvPolynomial.mem_homogeneousSubmodule n f).mp hf).eval₂_const_mul d a _
   symm
   exact TauCeti.ProjectiveSpectrum.fromOfGlobalSections_eq_of_unit_rescaling
-    (MvPolynomial.homogeneousSubmodule I R) _ _ hu.unit
+    (MvPolynomial.homogeneousSubmodule I R) _ _ v
     (fun n f hf ↦ by rw [hp, hq]; exact heval n f hf) _
 
 variable (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)

@@ -164,14 +164,6 @@ lemma pluriformMul_apply {m n : ℕ} (s : pluriformSections R X hE m)
     TensorProduct.mk_apply]
   exact Hom.appₗ_apply _ _ _
 
-/-- Multiplying by a pluriform of degree zero is multiplication by the corresponding regular
-function. -/
-lemma pluriformMul_pluriformSectionsZeroEquiv_symm {n : ℕ} (r : Γ(X, ⊤))
-    (t : pluriformSections R X hE n) :
-    pluriformMul R X hE 0 n ((pluriformSectionsZeroEquiv R X hE).symm r) t = r • t := by
-  rw [pluriformMul_apply, pluriformSectionsZeroEquiv_symm_apply]
-  exact mulTensorPowSections_degree_zero_left r t
-
 end Sections
 
 /-! ### Pullback -/

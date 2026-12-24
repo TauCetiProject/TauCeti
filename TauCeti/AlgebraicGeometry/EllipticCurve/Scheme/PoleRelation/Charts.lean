@@ -14,17 +14,15 @@ For the weight-three sections `u x z, u y, z³` built from a pole relation, the 
 the morphism to the cubic is the locus where `z³` generates, that is, where `z` generates
 (`WeierstrassCurve.projModelMapOfSections_preimage_basicOpen`). On it the affine coordinates
 `X / Z` and `Y / Z` satisfy `(X / Z) z² = u x` as sections of `L ^ 2` and `(Y / Z) z³ = u y` as
-sections of `L ^ 3`. These relations persist after every base change, in particular on the closed
-fiber.
+sections of `L ^ 3`. Both have the form `r • s|_D = t|_D` for global sections `s` and `t`, so they
+pull back along every morphism `g : Y ⟶ X`, in particular to a closed fibre, by
+`AlgebraicGeometry.Scheme.Hom.pullbackSections_smul_map_eq_map`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.sectionRatio_weierstrassPoleCoordinates_zero_smul` and
   `TauCeti.AlgebraicGeometry.sectionRatio_weierstrassPoleCoordinates_one_smul`: the relations
   `(X / Z) z² = u x` and `(Y / Z) z³ = u y`.
-* `TauCeti.AlgebraicGeometry.pullback_sectionRatio_weierstrassPoleCoordinates_zero_smul` and
-  `TauCeti.AlgebraicGeometry.pullback_sectionRatio_weierstrassPoleCoordinates_one_smul`: the same
-  relations after base change.
 
 ## References
 
@@ -99,37 +97,5 @@ theorem sectionRatio_weierstrassPoleCoordinates_one_smul :
   exact (congrArg (fun t ↦ _ • (tensorPow L.obj 3).presheaf.map _ t)
     (weierstrassPoleCoordinates_two u z x y).symm).trans (hr.trans
       (congrArg ((tensorPow L.obj 3).presheaf.map _) (weierstrassPoleCoordinates_one u z x y)))
-
-/-- The first affine coordinate relation persists as an equality of sections on every base
-change, including the closed fiber. -/
-theorem pullback_sectionRatio_weierstrassPoleCoordinates_zero_smul {Y : Scheme.{u}} (g : Y ⟶ X) :
-    g.app _ ((L.objTensorPow 3).sectionRatio (weierstrassPoleCoordinates u z x y) 2 0) •
-        ((Scheme.Modules.pullback g).obj (tensorPow L.obj 2)).presheaf.map
-          (g ⁻¹ᵁ (tensorPow L.obj 3).nonvanishingLocus
-            (weierstrassPoleCoordinates u z x y 2)).leTop.op
-          (g.pullbackSections (tensorPow L.obj 2) ⊤ (tensorPowSection z 2)) =
-      ((Scheme.Modules.pullback g).obj (tensorPow L.obj 2)).presheaf.map
-          (g ⁻¹ᵁ (tensorPow L.obj 3).nonvanishingLocus
-            (weierstrassPoleCoordinates u z x y 2)).leTop.op
-          (g.pullbackSections (tensorPow L.obj 2) ⊤ (u • x)) :=
-  (congrArg (_ • ·) (g.pullbackSections_restrict _ ⊤ _ (tensorPowSection z 2))).trans
-    (g.pullbackSections_smul_eq_map _ ⊤ _
-      (sectionRatio_weierstrassPoleCoordinates_zero_smul L u z x y))
-
-/-- The second affine coordinate relation persists as an equality of sections on every base
-change, including the closed fiber. -/
-theorem pullback_sectionRatio_weierstrassPoleCoordinates_one_smul {Y : Scheme.{u}} (g : Y ⟶ X) :
-    g.app _ ((L.objTensorPow 3).sectionRatio (weierstrassPoleCoordinates u z x y) 2 1) •
-        ((Scheme.Modules.pullback g).obj (tensorPow L.obj 3)).presheaf.map
-          (g ⁻¹ᵁ (tensorPow L.obj 3).nonvanishingLocus
-            (weierstrassPoleCoordinates u z x y 2)).leTop.op
-          (g.pullbackSections (tensorPow L.obj 3) ⊤ (tensorPowSection z 3)) =
-      ((Scheme.Modules.pullback g).obj (tensorPow L.obj 3)).presheaf.map
-          (g ⁻¹ᵁ (tensorPow L.obj 3).nonvanishingLocus
-            (weierstrassPoleCoordinates u z x y 2)).leTop.op
-          (g.pullbackSections (tensorPow L.obj 3) ⊤ (u • y)) :=
-  (congrArg (_ • ·) (g.pullbackSections_restrict _ ⊤ _ (tensorPowSection z 3))).trans
-    (g.pullbackSections_smul_eq_map _ ⊤ _
-      (sectionRatio_weierstrassPoleCoordinates_one_smul L u z x y))
 
 end TauCeti.AlgebraicGeometry

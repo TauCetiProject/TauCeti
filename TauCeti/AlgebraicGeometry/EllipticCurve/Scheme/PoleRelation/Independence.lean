@@ -125,7 +125,8 @@ theorem linearIndependent_pullback_weierstrassPoleMonomials {Y : Scheme.{u}}
     _ (hgen M (tensorPowSection e 6) (hepow 6 (by decide))) w (φ a) (φ b) (φ d) _ (p := p) hp
   · exact InvertibleSheaf.germ_ne_zero_of_smul_eq_map ((InvertibleSheaf.pullback g).obj L)
       V.leTop hz (g.pullbackSections_smul_eq_map L.obj ⊤ U.leTop ha) hp
-  · exact fun hu ↦ hpz ((hunit L z e a he ha).mp hu)
+  · rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
+    exact fun hu ↦ hpz ((hunit L z e a he ha).mp hu)
   · exact (hunit (L.objTensorPow 2) x _ _ (hepow 2 (by decide)) hb).mpr hpx
   · exact (hunit (L.objTensorPow 3) y _ _ (hepow 3 (by decide)) hd).mpr hpy
   · intro i
