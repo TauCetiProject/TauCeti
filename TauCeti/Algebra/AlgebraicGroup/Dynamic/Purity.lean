@@ -361,31 +361,33 @@ section WeilNumber
 
 variable [Algebra ℚ k] {q : ℝ} {w a₀ b₀ : ℤ} {F : ℤ → Submodule k V}
 
-/-- A filtration with pure graded pieces that `Γ` preserves gives the hypotheses of the general
-theorems for the weights of Weil numbers. -/
-private theorem isWeilNumber_and_mapsTo_weightFiltration_of_isGradedPure [FiniteDimensional k V]
-    (hq : 1 < q) (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) (hF : Monotone F)
+omit [IsAlgClosed k] in
+/-- A point that is pure on the graded pieces of a finite increasing filtration of a faithful
+representation is mixed. -/
+private theorem isMixedPoint_of_isGradedPure [FiniteDimensional k V] (hq : 1 < q)
+    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) (hF : Monotone F)
     (ha₀ : F a₀ = ⊥) (hb₀ : F b₀ = ⊤)
+    (hγ : IsGradedPure q w F (Comodule.basePointsRepresentation (R := k) (H := H) V γ)) :
+    IsMixedPoint q γ :=
+  (isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful hV hq).mpr <|
+    (Comodule.isMixed_basePointsRepresentation_iff γ).mp <|
+      hγ.isMixed (le_max_left a₀ b₀) ha₀ (eq_top_iff.mpr (hb₀.ge.trans (hF (le_max_right a₀ b₀))))
+
+/-- If `Γ` preserves a finite increasing filtration with pure graded pieces, then it preserves the
+filtration by the weights of the generalized eigenspaces of `γ`. -/
+private theorem mapsTo_weightFiltration_of_isGradedPure [FiniteDimensional k V]
+    (hF : Monotone F) (ha₀ : F a₀ = ⊥) (hb₀ : F b₀ = ⊤)
     (hγ : IsGradedPure q w F (Comodule.basePointsRepresentation (R := k) (H := H) V γ))
     (hΓ : ∀ g ∈ Γ, ∀ a,
       Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V g) (F a) (F a)) :
-    (∀ z ∈ eigenvalueSubgroup γ, ∃ n, IsWeilNumber q n (z : k)) ∧
-      ∀ g ∈ Γ, ∀ r, Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V g)
-        ((Comodule.basePointsRepresentation (R := k) (H := H) V γ).weightFiltration
-          (weilWeight q) r)
-        ((Comodule.basePointsRepresentation (R := k) (H := H) V γ).weightFiltration
-          (weilWeight q) r) := by
-  have hmixed : IsMixedPoint q γ :=
-    (isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful hV hq).mpr <|
-      (Comodule.isMixed_basePointsRepresentation_iff γ).mp <|
-        hγ.isMixed (le_max_left a₀ b₀) ha₀ (eq_top_iff.mpr (hb₀.ge.trans (hF (le_max_right a₀ b₀))))
-  refine ⟨fun z hz ↦ ?_, fun g hg r ↦ ?_⟩
-  · obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
-    exact isMixed_iff_forall_hasEigenvalue.mp ((Comodule.isMixed_basePointsRepresentation_iff γ).mpr
-      (hmixed.isMixed_endOfPoint M)) _ hM
-  · have h := hγ.eq_weightFiltration (Module.End.iSup_maxGenEigenspace_eq_top _) hF ha₀ hb₀ (r - w)
-    rw [add_sub_cancel] at h
-    exact h ▸ hΓ g hg (r - w)
+    ∀ g ∈ Γ, ∀ r, Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V g)
+      ((Comodule.basePointsRepresentation (R := k) (H := H) V γ).weightFiltration (weilWeight q) r)
+      ((Comodule.basePointsRepresentation (R := k) (H := H) V γ).weightFiltration
+        (weilWeight q) r) := by
+  intro g hg r
+  have h := hγ.eq_weightFiltration (Module.End.iSup_maxGenEigenspace_eq_top _) hF ha₀ hb₀ (r - w)
+  rw [add_sub_cancel] at h
+  exact h ▸ hΓ g hg (r - w)
 
 /-- **Irreducibility implies purity.** On a faithful representation let `γ` be pure on the graded
 pieces of a finite increasing filtration that the irreducible subgroup `Γ` preserves. Then `γ` is
@@ -401,8 +403,10 @@ theorem exists_isPure_of_forall_le_parabolic_imp_eq_bot [FiniteDimensional k V] 
     (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M]
     [IsSimpleOrder (Subcomodule k H M)] :
     ∃ n, IsPure q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ) := by
-  obtain ⟨hW, hΓ'⟩ :=
-    isWeilNumber_and_mapsTo_weightFiltration_of_isGradedPure hq hV hF ha₀ hb₀ hγ hΓ
+  have hW (z : kˣ) (hz : z ∈ eigenvalueSubgroup γ) : ∃ n : ℤ, IsWeilNumber q n (z : k) :=
+    (isMixedPoint_of_isGradedPure hq hV hF ha₀ hb₀ hγ).exists_isWeilNumber_of_mem_eigenvalueSubgroup
+      hz
+  have hΓ' := mapsTo_weightFiltration_of_isGradedPure hF ha₀ hb₀ hγ hΓ
   simp only [isPure_iff_forall_hasEigenvalue]
   by_cases h : ∃ μ, (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue μ
   · obtain ⟨μ₀, hμ₀⟩ := h
@@ -430,8 +434,10 @@ theorem isPure_zero_of_forall_le_parabolic_imp_eq_bot
       Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V g) (F a) (F a))
     (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M] :
     IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) M γ) := by
-  obtain ⟨hW, hΓ'⟩ :=
-    isWeilNumber_and_mapsTo_weightFiltration_of_isGradedPure hq hV hF ha₀ hb₀ hγ hΓ
+  have hW (z : kˣ) (hz : z ∈ eigenvalueSubgroup γ) : ∃ n : ℤ, IsWeilNumber q n (z : k) :=
+    (isMixedPoint_of_isGradedPure hq hV hF ha₀ hb₀ hγ).exists_isWeilNumber_of_mem_eigenvalueSubgroup
+      hz
+  have hΓ' := mapsTo_weightFiltration_of_isGradedPure hF ha₀ hb₀ hγ hΓ
   refine isPure_iff_forall_hasEigenvalue.mpr fun μ hμ ↦ ?_
   obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue hμ
   exact (isWeilNumber_iff_weilWeight_eq (hW z z.property)).mpr

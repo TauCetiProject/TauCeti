@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.EigenvalueGroup
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
@@ -15,6 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.BaseChange
 import TauCeti.Algebra.Coalgebra.Comodule.Character
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
+import TauCeti.LinearAlgebra.Charpoly.Roots
 import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.NumberTheory.WeilNumber.Power
@@ -58,6 +60,8 @@ finite type.
   is mixed relative to `q`.
 * `TauCeti.HopfAlgebra.isMixedPoint_iff_isMixed_endOfPoint_of_isFaithful`: the condition can be
   tested in one faithful representation.
+* `TauCeti.HopfAlgebra.IsMixedPoint.exists_isWeilNumber_of_mem_eigenvalueSubgroup`: the eigenvalue
+  group of a mixed rational point consists of Weil `q`-numbers.
 * `TauCeti.HopfAlgebra.IsMixedPoint.mapDomain`,
   `TauCeti.HopfAlgebra.isMixedPoint_mapDomain_iff_of_surjective`: morphisms of affine groups
   preserve mixed points, and closed immersions reflect them.
@@ -284,6 +288,17 @@ theorem IsMixedPoint.isMixed_endOfPoint (hg : IsMixedPoint q g) (M : Type*) [Add
     funext (Comodule.transportToHom_apply e)
   exact (Comodule.isMixed_endOfPoint_iff_of_bijective
     (Comodule.transportToHom (R := k) (C := H) e) (he ▸ e.bijective) g.ofConv).mp (hg _)
+
+/-- Every element of the eigenvalue group `Λ_g` of a mixed rational point `g` is a Weil `q`-number of
+some integer weight. -/
+theorem IsMixedPoint.exists_isWeilNumber_of_mem_eigenvalueSubgroup [Algebra ℚ k]
+    {g : WithConv (H →ₐ[k] k)} (hg : IsMixedPoint q g) {z : kˣ} (hz : z ∈ eigenvalueSubgroup g) :
+    ∃ n : ℤ, IsWeilNumber q n (z : k) := by
+  let _ : Ring H := Algebra.semiringToRing k
+  obtain ⟨M, hM⟩ := exists_hasEigenvalue_of_mem_eigenvalueSubgroup hz
+  exact ((Comodule.isMixed_basePointsRepresentation_iff g).mpr
+    (hg.isMixed_endOfPoint M)).exists_isWeilNumber_of_mem_aroots
+      ((Module.End.hasEigenvalue_iff_mem_aroots_charpoly _).mp hM)
 
 /-- The base `q` of a mixed point is greater than `1`: the trivial representation has the
 eigenvalue `1`, which is a Weil `q`-number only for `q > 1`. -/
