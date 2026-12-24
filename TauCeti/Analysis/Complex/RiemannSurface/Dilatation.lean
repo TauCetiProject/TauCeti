@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Complex.Orientation.Determinant
 
 import Mathlib.Analysis.SpecialFunctions.Artanh
 import Mathlib.Topology.Order.Compact
+import TauCeti.Algebra.Field.LinearFractional
+import TauCeti.Algebra.Order.Field.CayleyTransform
 import TauCeti.Analysis.Complex.Beltrami.CoordinateChange
 import TauCeti.Geometry.Manifold.Complex.Chart
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
@@ -34,6 +36,10 @@ attains a maximum `m < 1` and the greatest pointwise dilatation is `(1 + m) / (1
 * `Function.beltramiNorm_eq_norm_beltramiCoeff` and
   `Function.pointwiseDilatation_eq_norm_div_minimalStretch` identify the quantities at an
   orientation-preserving point with the corresponding quantities of the real derivative.
+* `Function.pointwiseDilatation_eq_one_iff` characterizes when an orientation-preserving point has
+  dilatation one.
+* `Function.sSup_range_beltramiNorm_lt_one` bounds the greatest coefficient ratio norm strictly
+  below one.
 * `Function.isGreatest_range_pointwiseDilatation` gives the attained maximal dilatation.
 
 ## References
@@ -128,9 +134,20 @@ theorem one_le_pointwiseDilatation {x : X}
     (hf : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
       (complexManifoldOrientation ℂ Y) f x) :
     1 ≤ f.pointwiseDilatation x := by
-  rw [pointwiseDilatation_def, one_le_div₀ (sub_pos.mpr (f.beltramiNorm_lt_one hf))]
-  have hb := f.beltramiNorm_nonneg x
-  exact (sub_le_self 1 hb).trans (le_add_of_nonneg_right hb)
+  rw [pointwiseDilatation_def]
+  exact one_le_one_add_div_one_sub (f.beltramiNorm_nonneg x) (f.beltramiNorm_lt_one hf)
+
+/-- At an orientation-preserving point, the dilatation is one exactly when the conjugate-linear
+coefficient of the real derivative vanishes. -/
+theorem pointwiseDilatation_eq_one_iff {x : X}
+    (hf : (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
+      (complexManifoldOrientation ℂ Y) f x) :
+    f.pointwiseDilatation x = 1 ↔ (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x).toLinearMap.conjCoeff = 0 := by
+  have hcoeff := LinearMap.complexCoeff_ne_zero
+    (isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp hf)
+  rw [pointwiseDilatation_def, one_add_div_one_sub_eq_iff (x := 1)
+    (f.beltramiNorm_lt_one hf).ne (add_pos one_pos one_pos).ne', sub_self, zero_div]
+  exact f.beltramiNorm_eq_zero_iff hcoeff
 
 /-- At a differentiable point, any pair of holomorphic charts computes the same norm of the
 coefficient ratio of the real derivative. -/
@@ -192,9 +209,11 @@ theorem continuousAt_beltramiNorm {x : X} (hf : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(
     simpa only [LinearMap.complexCoeff_eq_complexLinearPart, LinearMap.toContinuousLinearMap_coe,
       ← wirtingerDeriv_eq_complexLinearPart] using
       (hF.wirtingerDeriv_apply (m := 0) (by simp) 1).continuousAt
+  have hderiv : fderiv ℝ F (c x) = (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x : ℂ →L[ℝ] ℂ) := by
+    simpa only [F, c, c'] using
+      (hf.mdifferentiableAt one_ne_zero).fderiv_chartAt_comp_comp_chartAt_symm
   have hne : (fderiv ℝ F (c x)).toLinearMap.complexCoeff ≠ 0 := by
-    rwa [show fderiv ℝ F (c x) = _ from
-      (hf.mdifferentiableAt one_ne_zero).fderiv_chartAt_comp_comp_chartAt_symm]
+    rwa [hderiv]
   refine ((hnum.div hden hne).norm.comp (c.continuousAt hcx)).congr_of_eventuallyEq ?_
   filter_upwards [c.open_source.mem_nhds hcx,
     hf.continuousAt.eventually (c'.open_source.mem_nhds hc'fx),
@@ -218,6 +237,18 @@ theorem isGreatest_range_beltramiNorm (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, �
     IsGreatest (range f.beltramiNorm) (sSup (range f.beltramiNorm)) :=
   (isCompact_range (f.continuous_beltramiNorm hf hcoeff)).isGreatest_sSup
     (range_nonempty f.beltramiNorm)
+
+/-- For a `C¹` map preserving orientation everywhere on a nonempty compact source, the
+greatest value of the Beltrami coefficient norm is strictly less than one. -/
+theorem sSup_range_beltramiNorm_lt_one (hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 f)
+    (horient : ∀ x, (complexManifoldOrientation ℂ X).IsOrientationPreservingAt
+      (complexManifoldOrientation ℂ Y) f x) :
+    sSup (range f.beltramiNorm) < 1 := by
+  have hmax := f.isGreatest_range_beltramiNorm hf fun x ↦ LinearMap.complexCoeff_ne_zero
+    (isOrientationPreservingAt_complexManifoldOrientation_iff_det_pos.mp (horient x))
+  obtain ⟨x, hx⟩ := hmax.1
+  rw [← hx]
+  exact f.beltramiNorm_lt_one (horient x)
 
 /-- For a `C¹` map preserving orientation everywhere on a nonempty compact source, the
 greatest pointwise dilatation is `(1 + m) / (1 - m)`, where `m` is the greatest value of
