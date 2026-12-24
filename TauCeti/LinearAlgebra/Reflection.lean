@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Hom.Instances
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Reflection
 public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -16,8 +17,12 @@ import TauCeti.LinearAlgebra.Dual.Basis
 # Module reflections
 
 This file computes the determinant of Mathlib's `Module.reflection` on a finite free module, and
-records that a reflection negates the linear form defining it. Consequently a finite free module
-of positive rank has a linear automorphism of determinant `-1`.
+records that a reflection negates the linear form defining it. Consequently a free module of
+positive `Module.finrank` has a linear automorphism of determinant `-1`.
+
+The pre-reflection of an integral character along evaluation at a chosen point can be written
+using natural scalar multiples, as in `AddMonoidHom.preReflection_eval_of_nonneg` and
+`AddMonoidHom.preReflection_eval_of_nonpos`.
 
 It also computes the fixed vectors of a product of reflections `y ↦ y - fᵢ(y) • vᵢ` along
 linearly independent vectors `vᵢ`, each used at most once: they are exactly the common zeros of the
@@ -33,6 +38,15 @@ needed), read off the `f`-coordinate of `(r₁ r₂)ⁿ x`, which avoids the val
 zero, an integral Cartan product `c ≥ 4` gives infinite order for linearly independent `x` and `y`.
 This is the rank-two computation behind the Weyl group of a Kac–Moody realization, where the
 simple roots need not belong to any finite root system.
+
+Two reflections in the same vector, `y ↦ y - f y • x` and `y ↦ y - g y • x`, have as product the
+shear `y ↦ y + (g y - f y) • x`. Over a ring without additive torsion it has finite order only if
+`f = g` (`Module.Dual.eq_of_isOfFinOrder_reflection_mul_reflection`), so a finite group of linear
+automorphisms contains at most one reflection in a given vector
+(`Module.Dual.eq_of_reflection_mem`). Mathlib's `Module.Dual.eq_of_preReflection_mapsTo` draws the
+same conclusion from a finite spanning set stable under both reflections. The version here needs no
+spanning set: it determines the coroots of a root datum on the whole weight lattice, which its roots
+need not span.
 
 ## References
 
@@ -71,6 +85,37 @@ namespace Module
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
   {x : M} {f : Module.Dual R M} (h : f x = 2)
 
+/-- If `f x = 1`, applying `preReflection x f` sends every vector into the kernel of `f`. -/
+theorem apply_preReflection_of_eq_one (h : f x = 1) (y : M) :
+    f (preReflection x f y) = 0 := by
+  rw [preReflection_apply, map_sub, map_smul, h, smul_eq_mul, mul_one, sub_self]
+
+/-- A pre-reflection fixes vectors in the kernel of its defining linear form. -/
+theorem preReflection_apply_of_eq_zero {y : M} (h : f y = 0) : preReflection x f y = y := by
+  rw [preReflection_apply, h, zero_smul, sub_zero]
+
+section IntegralCharacters
+
+variable {N : Type*} [AddZeroClass N] {v : N}
+
+/-- For a character with nonnegative value at `v`, pre-reflection subtracts a natural multiple
+of the splitting character. -/
+theorem _root_.AddMonoidHom.preReflection_eval_of_nonneg
+    (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a - (a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
+  simp [Module.preReflection_apply]
+
+/-- For a character with nonpositive value at `v`, pre-reflection adds a natural multiple
+of the splitting character. -/
+theorem _root_.AddMonoidHom.preReflection_eval_of_nonpos
+    (e : N →+ ℤ) (a : N →+ ℤ) (ha : a v ≤ 0) :
+    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a + (-a v).toNat • e := by
+  rw [← natCast_zsmul, Int.toNat_of_nonneg (neg_nonneg.mpr ha), neg_smul, ← sub_eq_add_neg]
+  simp [Module.preReflection_apply]
+
+end IntegralCharacters
+
 /-- The determinant of a module reflection is `-1` on a finite free module. -/
 @[simp]
 theorem det_reflection [Module.Free R M] [Module.Finite R M] :
@@ -106,12 +151,13 @@ theorem apply_preReflection (y : M) : f (preReflection x f y) = -f y := by
   rw [preReflection_apply, map_sub, map_smul, smul_eq_mul, h]
   ring
 
-/-- A finite free module of positive rank has a linear automorphism of determinant `-1`, namely
-a reflection in a basis vector. -/
-theorem exists_det_eq_neg_one [Module.Free R M] [Module.Finite R M]
+/-- A free module of positive `Module.finrank` has a linear automorphism of determinant `-1`, namely
+a reflection in a basis vector. Over a nontrivial ring such a module is finite. -/
+theorem exists_det_eq_neg_one [Module.Free R M]
     (hM : 0 < finrank R M) : ∃ g : M ≃ₗ[R] M, LinearEquiv.det g = -1 := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact ⟨LinearEquiv.refl R M, Subsingleton.elim _ _⟩
+  have := Module.finite_of_finrank_pos hM
   let b := Module.Free.chooseBasis R M
   have := Module.nontrivial_of_finrank_pos (R := R) hM
   obtain ⟨i⟩ := b.index_nonempty
@@ -329,6 +375,44 @@ theorem orderOf_reflection_mul_reflection_eq_zero [CharZero R]
   linarith [(Nat.cast_nonneg m : (0 : ℤ) ≤ m)]
 
 end Pair
+
+section SameVector
+
+variable {x : M} {f g : Dual R M}
+
+/-- The powers of a product of two reflections in the same vector are shears. -/
+theorem Dual.reflection_mul_reflection_pow_apply_of_same (hf : f x = 2) (hg : g x = 2) (n : ℕ)
+    (y : M) :
+    ((reflection hf * reflection hg) ^ n) y = y + (n : R) • (g y - f y) • x := by
+  induction n generalizing y with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, mul_apply_eq_comp, ih]
+    simp only [mul_apply_eq_comp, reflection_apply, map_sub, map_smul, hf, hg,
+      smul_eq_mul, Nat.cast_succ]
+    module
+
+variable [IsAddTorsionFree R]
+
+/-- **Two reflections in the same vector whose product has finite order are equal.** -/
+theorem Dual.eq_of_isOfFinOrder_reflection_mul_reflection (hf : f x = 2) (hg : g x = 2)
+    (h : IsOfFinOrder (reflection hf * reflection hg)) : f = g := by
+  obtain ⟨n, hn, hpow⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+  ext y
+  have hy := Dual.reflection_mul_reflection_pow_apply_of_same hf hg n y
+  rw [hpow, FunLike.coe_one_eq_id, id_eq, left_eq_add] at hy
+  -- Evaluating `f` turns `n • (g y - f y) • x = 0` into `(n * 2) • (g y - f y) = 0`.
+  have h2 : (n * 2) • (g y - f y) = 0 := by
+    simpa [hf, nsmul_eq_mul, mul_assoc, mul_comm] using congrArg f hy
+  exact (sub_eq_zero.mp ((nsmul_eq_zero_iff_right (by positivity)).mp h2)).symm
+
+/-- **A finite group contains at most one reflection in a given vector.** -/
+theorem Dual.eq_of_reflection_mem (W : Subgroup (M ≃ₗ[R] M)) [Finite W] (hf : f x = 2)
+    (hg : g x = 2) (hfW : reflection hf ∈ W) (hgW : reflection hg ∈ W) : f = g :=
+  Dual.eq_of_isOfFinOrder_reflection_mul_reflection hf hg <|
+    W.subtype.isOfFinOrder (isOfFinOrder_of_finite (⟨_, W.mul_mem hfW hgW⟩ : W))
+
+end SameVector
 
 section BilinForm
 

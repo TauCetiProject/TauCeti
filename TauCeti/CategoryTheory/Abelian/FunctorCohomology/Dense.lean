@@ -41,6 +41,10 @@ sections, and this coproduct must exist in the universe of `F`.
   then `U` is dense in `Y`.
 * `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_of_fromPreimage`: if `W ⊆ Y` is dense and
   `u : X ⟶ Y` restricts to an equivalence `u⁻¹ W ⟶ W`, then `u` is an equivalence.
+* `CategoryTheory.Functor.denseAnnihilatorSubgroup`: the sections of `N(c)` whose annihilator is
+  dense for `F`, a subgroup of `N(c)`;
+  `CategoryTheory.Functor.mem_denseAnnihilatorSubgroup_of_isDenseFor`: a section killed by every
+  map that moves a point into a dense subfunctor lies in it.
 
 The local-to-global statement is proved by dévissage in each degree, adapting the annihilator
 argument of https://github.com/TauCetiProject/TauCeti/pull/55517. For a section `s ∈ N(c)` of a
@@ -184,7 +188,7 @@ private noncomputable abbrev coyoRepr (c : C) : (coyo.{w} c).CorepresentableBy c
 
 /-- Given the local-to-global statement below `n`, the sections of `N` at `d` whose annihilator is
 dense below `n` form a subgroup. -/
-private def denseAnnihilatorSubgroup (hL : LocalToGlobal.{t} F n)
+private def denseBelowSubgroup (hL : LocalToGlobal.{t} F n)
     (N : C ⥤ AddCommGrpCat.{max u v w}) (d : C) : AddSubgroup (N.obj d) :=
   N.annihilatorSubgroup.{max u w} d (DenseBelow F n) (denseBelow_top _)
     (fun _ _ ha hb ↦ hL.denseBelow_inf ha hb) (fun _ _ hle hU ↦ hL.denseBelow_mono hU hle)
@@ -196,7 +200,7 @@ private lemma denseBelow_annihilatorSubfunctor_sigma (hL : LocalToGlobal.{t} F n
     (hN : ∀ j d (s : (N j).obj d), DenseBelow F n ((N j).annihilatorSubfunctor.{max u w} s)) (d : C)
     (s : (∐ N).obj d) : DenseBelow F n ((∐ N).annihilatorSubfunctor.{max u w} s) := by
   -- the sections with annihilator dense below `n` form a subgroup containing every summand
-  let S := denseAnnihilatorSubgroup hL (∐ N) d
+  let S := denseBelowSubgroup hL (∐ N) d
   have hcolim := isColimitOfPreserves ((evaluation C AddCommGrpCat.{max u v w}).obj d)
     (colimit.isColimit (Discrete.functor N))
   have h_mk : AddCommGrpCat.ofHom (QuotientAddGroup.mk' S) = 0 := by
@@ -204,7 +208,7 @@ private lemma denseBelow_annihilatorSubfunctor_sigma (hL : LocalToGlobal.{t} F n
     ext x
     simp only [Functor.mapCocone_ι_app, evaluation_obj_map, colimit.cocone_ι,
       AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_zero,
-      AddMonoidHom.zero_apply, AddCommGrpCat.hom_ofHom, comp_zero]
+      zero_apply, AddCommGrpCat.hom_ofHom, comp_zero]
     exact (QuotientAddGroup.eq_zero_iff _).2 <| (Functor.mem_annihilatorSubgroup_iff ..).2
       (hL.denseBelow_mono (hN j d x) ((Sigma.ι N j).annihilatorSubfunctor_le_app x))
   exact (Functor.mem_annihilatorSubgroup_iff ..).1 <|
@@ -219,7 +223,7 @@ private lemma denseBelow_annihilatorSubfunctor_cokernel (hL : LocalToGlobal.{t} 
       (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)) s) := by
   let Q := cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)
   let π : coyo.{w} c ⋙ AddCommGrpCat.free ⟶ Q := cokernel.π _
-  let S := denseAnnihilatorSubgroup hL Q d
+  let S := denseBelowSubgroup hL Q d
   obtain ⟨z, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (π.app d)).1 inferInstance s
   refine (Functor.mem_annihilatorSubgroup_iff ..).1 <|
     (AddSubgroup.closure_le (K := S)).2 ?_ (AddMonoidHom.mem_closure_range_freeMk _ z)
@@ -426,5 +430,41 @@ lemma IsDenseFor.isExtEquivFor_of_fromPreimage {X : C ⥤ Type (max u v w)} {W :
   exact ((hd.preimage u).isExtEquivFor.comp_iff_right _).1 h_square
 
 end Subfunctor
+
+section AnnihilatorSubgroup
+
+variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
+
+/-- The sections of `N(c)` that are locally zero for `F`: those whose annihilator is dense for
+`F`. -/
+def Functor.denseAnnihilatorSubgroup (N F : C ⥤ AddCommGrpCat.{max u v w}) (c : C) :
+    AddSubgroup (N.obj c) :=
+  N.annihilatorSubgroup.{max u w} c (fun U ↦ U.IsDenseFor.{t} F) (Subfunctor.isDenseFor_top _)
+    (fun _ _ ha hb ↦ ha.inf hb) (fun _ _ hle h ↦ h.mono hle)
+
+variable {F : C ⥤ AddCommGrpCat.{max u v w}}
+
+/-- Membership in `N.denseAnnihilatorSubgroup F c`. -/
+@[simp]
+theorem Functor.mem_denseAnnihilatorSubgroup_iff {N : C ⥤ AddCommGrpCat.{max u v w}} {c : C}
+    (s : N.obj c) :
+    s ∈ N.denseAnnihilatorSubgroup.{t} F c ↔
+      (N.annihilatorSubfunctor.{max u w} s).IsDenseFor.{t} F :=
+  Functor.mem_annihilatorSubgroup_iff ..
+
+/-- If `S ⊆ W` is dense for `F` and the section `s : N(c)` vanishes after every `g : c ⟶ d` that
+moves a point `x : W(c)` into `S`, then `s` is locally zero for `F`. -/
+theorem Functor.mem_denseAnnihilatorSubgroup_of_isDenseFor {W : C ⥤ Type (max u v w)}
+    {N : C ⥤ AddCommGrpCat.{max u v w}} {S : Subfunctor W} (hS : S.IsDenseFor.{t} F) {c : C}
+    (x : W.obj c) (s : N.obj c)
+    (hzero : ∀ (d : C) (g : c ⟶ d), W.map g x ∈ S.obj d → N.map g s = 0) :
+    s ∈ N.denseAnnihilatorSubgroup.{t} F c :=
+  (Functor.mem_denseAnnihilatorSubgroup_iff s).2 <|
+    hS.of_preimage_le (uliftCoyonedaEquiv.{max u w}.symm x) fun d g hg ↦ by
+      rw [Subfunctor.preimage_obj, Set.mem_preimage, uliftCoyonedaEquiv_symm_apply_app] at hg
+      simp only [ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk] at hg
+      exact (N.mem_annihilatorSubfunctor_iff s _).2 (hzero d g.down hg)
+
+end AnnihilatorSubgroup
 
 end CategoryTheory

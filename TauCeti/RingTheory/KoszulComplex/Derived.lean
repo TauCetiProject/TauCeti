@@ -70,15 +70,9 @@ theorem isStrictlyGE (f : Fin r → A) :
   let K := koszulComplex (Fintype.linearCombination A f)
   by_cases h : ∃ n, (e).f n = i
   · obtain ⟨n, hn⟩ := h
-    have hz : IsZero (K.X n) := by
-      rw [koszulComplex_X]
-      let b := Pi.basisFun A (Fin r)
-      have hdim : Nat.card (Fin r) < n := by
-        simp only [Nat.card_fin, embeddingDownNat_f] at hn ⊢
-        omega
-      have : Subsingleton (⋀[A]^n (Fin r → A)) :=
-        exteriorPower.subsingleton_of_span_eq_top_of_card_lt b b.span_eq n hdim
-      exact ModuleCat.isZero_of_subsingleton _
+    have hz : IsZero (K.X n) := koszulComplex.isZero_X_of_lt _ (by
+      simp only [embeddingDownNat_f] at hn
+      omega)
     exact hz.of_iso (K.extendXIso e hn)
   · exact K.isZero_extend_X e i (by simpa using h)
 
@@ -159,7 +153,7 @@ theorem isZero_extendScalars_of_isUnit (f : Fin r → A) (i : Fin r)
   obtain ⟨v, hv⟩ := hi
   have (n : ℤ) : IsIso (gB.f n) := by
     simp only [gB, Functor.mapHomologicalComplex_map_f, g, smul_f_apply, id_f, F,
-      ModuleCat.extendScalars_map_smul_id]
+      ModuleCat.extendScalars_map_smul, CategoryTheory.Functor.map_id]
     apply Linear.isIso_of_smul_eq_id (c := (↑v⁻¹ : B))
     simp only [smul_smul, ← hv, Units.inv_mul, one_smul, Functor.mapHomologicalComplex_obj_X]
   have : IsIso gB := Hom.isIso_of_components _

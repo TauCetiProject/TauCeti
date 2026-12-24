@@ -10,6 +10,7 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
@@ -66,6 +67,8 @@ representation need neither.
   carries the action of the tensor product of the lines of `χ₁` and `χ₂` to that of `χ₁ χ₂`.
 * `Representation.comp_charTwist_eq_charTwist_comp_iff`: a linear map intertwines two
   representations exactly when it intertwines their twists by a common character.
+* `Representation.algebraMap_intertwiningMap_charTwist_bijective_iff`: the twist has scalar
+  endomorphisms exactly when the representation does.
 * `Representation.isIrreducible_charTwist_iff`: **the twist of an irreducible representation is
   irreducible**, and conversely.
 * `Representation.hasFiniteMultiplicities_charTwist_iff`: the twist has finite multiplicities
@@ -391,6 +394,15 @@ theorem coe_charTwistLinearEquiv_symm (f : IntertwiningMap (charTwist χ ρ) (ch
 
 end IntertwiningMap
 
+/-- The twist of a representation with scalar endomorphisms by a character has scalar
+endomorphisms. -/
+theorem algebraMap_intertwiningMap_charTwist_bijective_iff :
+    Function.Bijective (algebraMap k (IntertwiningMap (charTwist χ ρ) (charTwist χ ρ))) ↔
+      Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
+  rw [← (IntertwiningMap.charTwistLinearEquiv χ (ρ := ρ) (σ := ρ)).bijective.of_comp_iff']
+  refine iff_of_eq (congrArg _ (funext fun c ↦ IntertwiningMap.ext (LinearMap.ext fun v ↦ ?_)))
+  simp
+
 namespace Equiv
 
 /-- Twist both representations in an equivariant equivalence by a common character,
@@ -555,5 +567,19 @@ theorem lsmul_equivariant_of_smul_twist {ρ_μ : Representation F G R}
   simp [hμ, hρ', hρR]
 
 end ScalarTwist
+
+section Generator
+
+variable [Monoid G] [AddCommGroup V]
+
+/-- Removing the unit factor from the twisted difference preserves its image. -/
+theorem range_charTwist_sub_one [CommSemiring k] [Module k V]
+    (χ : G →* kˣ) (ρ : Representation k G V) (g : G) :
+    LinearMap.range (charTwist χ ρ g - 1) =
+      LinearMap.range (ρ g - (↑(χ g)⁻¹ : k) • 1) := by
+  rw [← LinearMap.range_smul_of_isUnit (ρ g - (↑(χ g)⁻¹ : k) • 1) (χ g).isUnit,
+    smul_sub, smul_smul, Units.mul_inv, one_smul, charTwist_apply]
+
+end Generator
 
 end Representation
