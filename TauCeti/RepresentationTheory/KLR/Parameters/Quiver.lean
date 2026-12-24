@@ -41,7 +41,7 @@ variable {I : Type*} (h : I → I → ℕ)
 
 /-- The leading exponent counts arrows in both directions. -/
 @[simp]
-theorem edgeDegree_quiverDatumOfCounts {i j : I} (hij : i ≠ j) :
+theorem edgeDegree_quiverDatumOfCounts_of_ne {i j : I} (hij : i ≠ j) :
     edgeDegree (quiverDatumOfCounts h) i j = h i j + h j i := by
   rw [edgeDegree_def, quiverDatumOfCounts_cartan_of_ne h hij, neg_neg, Int.toNat_natCast]
 
@@ -133,7 +133,7 @@ theorem Q_quiverParametersOfCounts_of_ne {i j : I} (hij : i ≠ j) :
       C ((-1 : k) ^ h i j) * (X 0 - X 1) ^ (h i j + h j i) := by
   have hc : (quiverDatumOfCounts h).cartan i j = -((h i j + h j i : ℕ) : ℤ) := by
     simp [hij]
-  have he := edgeDegree_quiverDatumOfCounts h hij
+  have he := edgeDegree_quiverDatumOfCounts_of_ne h hij
   have he' : edgeDegree (quiverDatumOfCounts h) j i = h i j + h j i := by
     simp [hij.symm, add_comm]
   have ht (a b : I) (hab : a ≠ b) :
@@ -221,7 +221,8 @@ theorem quiverParameters_s {i j : I} (h : i ≠ j)
   classical
   have hp := p.isLt
   have hq := q.isLt
-  simp only [edgeDegree_quiverDatumOfCounts _ h, edgeDegree_quiverDatumOfCounts _ h.symm] at hp hq
+  simp only [edgeDegree_quiverDatumOfCounts_of_ne _ h,
+    edgeDegree_quiverDatumOfCounts_of_ne _ h.symm] at hp hq
   rw [quiverParameters, quiverParametersOfCounts_s]
   by_cases hij : arrow i j <;> by_cases hji : arrow j i <;> simp_all only [ite_true, ite_false]
   all_goals interval_cases p.val <;> interval_cases q.val <;> norm_num [hij, hji]
