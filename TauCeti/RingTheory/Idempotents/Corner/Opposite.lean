@@ -79,6 +79,13 @@ theorem val_unop_cornerAlgEquivToOpposite_apply (x : he.Corner) :
   rw [cornerAlgEquivToOpposite, AlgEquiv.trans_apply, val_unop_cornerOpAlgEquiv_apply,
     val_cornerAlgEquiv_apply]
 
+/-- The inverse of the restricted anti-automorphism acts by its ambient inverse. -/
+@[simp]
+theorem val_cornerAlgEquivToOpposite_symm_apply (x : he.Cornerᵐᵒᵖ) :
+    ((he.cornerAlgEquivToOpposite f h).symm x).val = f.symm (op (unop x).val) := by
+  rw [cornerAlgEquivToOpposite, AlgEquiv.symm_trans_apply,
+    val_cornerAlgEquiv_symm_apply, val_cornerOpAlgEquiv_symm_apply]
+
 /-- An involutive algebra anti-automorphism remains involutive on the corner. -/
 theorem cornerAlgEquivToOpposite_unop_apply (hf : ∀ x, f (unop (f x)) = op x)
     (x : he.Corner) :

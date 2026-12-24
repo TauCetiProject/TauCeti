@@ -59,6 +59,14 @@ theorem contentReverseOpEquiv_unop_contentReverseOpEquiv (ν : I →₀ ℕ)
     contentReverseOpEquiv ν (unop (contentReverseOpEquiv ν x)) = op x :=
   IsIdempotentElem.cornerAlgEquivToOpposite_unop_apply _ _ _ reverseOpEquiv_unop_reverseOpEquiv x
 
+/-- The inverse cyclotomic block reflection acts by reflection in the opposite algebra. -/
+@[simp]
+theorem contentReverseOpEquiv_symm_apply (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) ν).Cornerᵐᵒᵖ) :
+    (contentReverseOpEquiv ν).symm x = unop (contentReverseOpEquiv ν (unop x)) := by
+  apply (contentReverseOpEquiv ν).symm_apply_eq.mpr
+  rw [contentReverseOpEquiv_unop_contentReverseOpEquiv, op_unop]
+
 /-- Compressing an ambient cyclotomic element to a block commutes with horizontal reflection. -/
 @[simp]
 theorem contentReverseOpEquiv_compress (ν : I →₀ ℕ) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
@@ -109,6 +117,23 @@ theorem reverseOpEquiv_def :
 theorem reverseOpEquiv_unop_reverseOpEquiv (x : ContentCyclotomicQuiverHeckeAlgebra P Λ ν) :
     reverseOpEquiv P Λ ν (unop (reverseOpEquiv P Λ ν x)) = op x :=
   contentReverseOpEquiv_unop_contentReverseOpEquiv _ x
+
+/-- The inverse cyclotomic reflection acts by reflection in the opposite algebra. -/
+@[simp]
+theorem reverseOpEquiv_symm_apply (x : (ContentCyclotomicQuiverHeckeAlgebra P Λ ν)ᵐᵒᵖ) :
+    (reverseOpEquiv P Λ ν).symm x = unop (reverseOpEquiv P Λ ν (unop x)) :=
+  contentReverseOpEquiv_symm_apply _ x
+
+/-- Cyclotomic horizontal reflection commutes with compression from the quotient on the support. -/
+@[simp]
+theorem reverseOpEquiv_compress
+    (x : CyclotomicQuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support)))
+      ν.degree (fun c => Λ c.val)) :
+    reverseOpEquiv P Λ ν ((isIdempotentElem_mkAlgHom_contentIdempotent
+      (ν.subtypeDomain (· ∈ ν.support))).compress x) =
+      op ((isIdempotentElem_mkAlgHom_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
+        (unop (CyclotomicQuiverHeckeAlgebra.reverseOpEquiv _ _ _ x))) :=
+  contentReverseOpEquiv_compress _ x
 
 /-- Cyclotomic horizontal reflection preserves and reflects word degree on the support of the
 content. -/

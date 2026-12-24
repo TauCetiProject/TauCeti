@@ -80,6 +80,14 @@ theorem contentReverseOpEquiv_unop_contentReverseOpEquiv (ν : I →₀ ℕ)
     contentReverseOpEquiv ν (unop (contentReverseOpEquiv ν x)) = op x :=
   IsIdempotentElem.cornerAlgEquivToOpposite_unop_apply _ _ _ reverseOpEquiv_unop_reverseOpEquiv x
 
+/-- The inverse block reflection is horizontal reflection read in the opposite algebra. -/
+@[simp]
+theorem contentReverseOpEquiv_symm_apply (ν : I →₀ ℕ)
+    (x : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Cornerᵐᵒᵖ) :
+    (contentReverseOpEquiv ν).symm x = unop (contentReverseOpEquiv ν (unop x)) := by
+  apply (contentReverseOpEquiv ν).symm_apply_eq.mpr
+  rw [contentReverseOpEquiv_unop_contentReverseOpEquiv, op_unop]
+
 /-- Compressing an ambient element to a block commutes with horizontal reflection. -/
 @[simp]
 theorem contentReverseOpEquiv_compress (ν : I →₀ ℕ) (x : QuiverHeckeAlgebra P n) :
@@ -168,6 +176,18 @@ theorem coe_contentStrandRevCornerPieceEquiv_apply (ν : I →₀ ℕ) (i j : Fi
       contentStrandRevEquiv ν x.val :=
   LinearEquiv.ofSubmodules_apply ..
 
+/-- The inverse degreewise equivalence acts by reversing strands back. -/
+@[simp]
+theorem coe_contentStrandRevCornerPieceEquiv_symm_apply (ν : I →₀ ℕ) (i j : Fin n → I)
+    (d : ℤ) (x : ↥(contentGradedPiece P ν d ⊓ cornerSubmodule k
+      ((isIdempotentElem_contentIdempotent ν).compress (e (i ∘ Fin.rev)))
+      ((isIdempotentElem_contentIdempotent ν).compress (e (j ∘ Fin.rev))))) :
+    ((contentStrandRevCornerPieceEquiv P ν i j d).symm x :
+      (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) =
+      contentStrandRevEquiv ν x.val := by
+  rw [contentStrandRevCornerPieceEquiv, LinearEquiv.ofSubmodules_symm_apply,
+    ← AlgEquiv.toLinearEquiv_symm, contentStrandRevEquiv_symm, AlgEquiv.toLinearEquiv_apply]
+
 end TauCeti.KLR.QuiverHeckeAlgebra
 
 namespace TauCeti.KLR.ContentQuiverHeckeAlgebra
@@ -201,11 +221,42 @@ theorem reverseOpEquiv_unop_reverseOpEquiv (x : ContentQuiverHeckeAlgebra P ν) 
     reverseOpEquiv P ν (unop (reverseOpEquiv P ν x)) = op x :=
   contentReverseOpEquiv_unop_contentReverseOpEquiv _ x
 
+/-- The inverse of horizontal reflection acts by reflection in the opposite algebra. -/
+@[simp]
+theorem reverseOpEquiv_symm_apply (x : (ContentQuiverHeckeAlgebra P ν)ᵐᵒᵖ) :
+    (reverseOpEquiv P ν).symm x = unop (reverseOpEquiv P ν (unop x)) :=
+  contentReverseOpEquiv_symm_apply _ x
+
 /-- Applying strand reversal twice is the identity. -/
 @[simp]
 theorem strandRevEquiv_strandRevEquiv (x : ContentQuiverHeckeAlgebra P ν) :
     strandRevEquiv P ν (strandRevEquiv P ν x) = x :=
   contentStrandRevEquiv_contentStrandRevEquiv _ x
+
+/-- The inverse of strand reversal is strand reversal itself. -/
+@[simp]
+theorem strandRevEquiv_symm : (strandRevEquiv P ν).symm = strandRevEquiv P ν :=
+  contentStrandRevEquiv_symm _
+
+/-- Horizontal reflection commutes with compression from the algebra on the support. -/
+@[simp]
+theorem reverseOpEquiv_compress
+    (x : QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) ν.degree) :
+    reverseOpEquiv P ν ((isIdempotentElem_contentIdempotent
+      (ν.subtypeDomain (· ∈ ν.support))).compress x) =
+      op ((isIdempotentElem_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
+        (unop (QuiverHeckeAlgebra.reverseOpEquiv _ _ x))) :=
+  contentReverseOpEquiv_compress _ x
+
+/-- Strand reversal commutes with compression from the algebra on the support. -/
+@[simp]
+theorem strandRevEquiv_compress
+    (x : QuiverHeckeAlgebra (P.restrict (Function.Embedding.subtype (· ∈ ν.support))) ν.degree) :
+    strandRevEquiv P ν ((isIdempotentElem_contentIdempotent
+      (ν.subtypeDomain (· ∈ ν.support))).compress x) =
+      (isIdempotentElem_contentIdempotent (ν.subtypeDomain (· ∈ ν.support))).compress
+        (QuiverHeckeAlgebra.strandRevEquiv _ _ x) :=
+  contentStrandRevEquiv_compress _ x
 
 /-- Horizontal reflection commutes with strand reversal on the arbitrary-colour block. -/
 @[simp]
