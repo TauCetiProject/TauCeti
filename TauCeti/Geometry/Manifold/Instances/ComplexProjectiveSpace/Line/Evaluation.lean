@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Su
 public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation
 public import TauCeti.LinearAlgebra.Quotient.Prod
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
@@ -263,11 +264,8 @@ theorem mfderiv_pointedLineEval_apply
         mfderiv I 𝓘(ℂ, Fin (n + 1) → ℂ) (pointedLineEvalAt 2) y v) := by
   have hd (l : Fin 3) := (contMDiff_pointedLineEvalAt hs l y).mdifferentiableAt hr
   unfold pointedLineEval
-  rw [mfderiv_prodMk (hd 0) ((hd 1).prodMk (hd 2)), mfderiv_prodMk (hd 1) (hd 2)]
-  -- `rw` cannot use `ContinuousLinearMap.prod_apply` here: the tangent space of the product is the
-  -- product of the tangent spaces only after unfolding `TangentSpace`.
-  exact (ContinuousLinearMap.prod_apply _ _ v).trans
-    (congrArg _ (ContinuousLinearMap.prod_apply _ _ v))
+  exact ((hd 0).mfderiv_prodMk_apply ((hd 1).prodMk (hd 2)) v).trans
+    (congrArg _ ((hd 1).mfderiv_prodMk_apply (hd 2) v))
 
 /-- The derivative of the evaluation of marked lines at a three-pointed line `y` factors through
 the derivative of the evaluation of the incidence manifold at the point of `y`: it is that

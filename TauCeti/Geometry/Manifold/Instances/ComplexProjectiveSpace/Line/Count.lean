@@ -176,13 +176,6 @@ private theorem mem_map_mfderivMk_ker_hyperplaneForm {x : ℙ ℂ (Fin (n + 1 + 
   rw [hyperplaneForm_apply]
   simpa [fderiv_fun_add, fderiv_apply, differentiableAt_apply] using h
 
-private theorem mk_single_ne :
-    Projectivization.mk ℂ (Pi.single 0 1 : Fin (n + 1 + 1) → ℂ) (by simp) ≠
-      Projectivization.mk ℂ (Pi.single 1 1) (by simp) := by
-  rw [Ne, mk_eq_mk_iff']
-  rintro ⟨a, ha⟩
-  simpa using congrFun ha 0
-
 private theorem mk_single_notMem_projectivization {i : Fin (n + 1 + 1)} (hi : i = 0 ∨ i = 1) :
     Projectivization.mk ℂ (Pi.single i 1 : Fin (n + 1 + 1) → ℂ) (by simp) ∉
       (LinearMap.ker (hyperplaneForm n)).projectivization := by
@@ -223,8 +216,10 @@ private theorem eq_zero_of_forall_sectionLinearization_conditionSection
   have hy' := And.intro h₀ (And.intro h₁ h₂)
   simp only [pointedLineEvalAt_apply] at hy'
   obtain ⟨v₀, hv₀', hA, hx₀, rfl⟩ := exists_eq_markedLinePoint_of_mem_pointedLineIncidence
-    mk_single_ne hp hq hyI (mem_projectivization_ker_hyperplaneForm_iff.2 hy'.1) hy'.2.1 hy'.2.2
-  have hind := linearIndependent_pair_iff_ne.2 (mk_single_ne (n := n))
+    (mk_single_injective.ne zero_ne_one) hp hq hyI
+    (mem_projectivization_ker_hyperplaneForm_iff.2 hy'.1) hy'.2.1 hy'.2.2
+  have hind := linearIndependent_pair_iff_ne.2
+    ((mk_single_injective (K := ℂ) (ι := Fin (n + 1 + 1))).ne zero_ne_one)
   rw [Submodule.mem_projectivization_iff_rep_mem, LinearMap.mem_ker] at hp hq
   have hinj := (mk_mem_markedLineSpace_iff hv₀').1 hx₀
   have hu := markedLine_ne_zero hind hp hq (t := Pi.single 1 1) (by simp)
@@ -245,7 +240,7 @@ private theorem eq_zero_of_forall_sectionLinearization_conditionSection
 private theorem exists_setOf_conditionSection_eq_singleton :
     ∃ y, {y : pointedLineIncidence n (Fin 3) | ∀ k, conditionSection k y = 0} = {y} := by
   obtain ⟨y, ⟨hy, h₀, h₁, h₂⟩, huniq⟩ := existsUnique_mem_pointedLineIncidence (n := n)
-    mk_single_ne (mk_single_notMem_projectivization (.inl rfl))
+    (mk_single_injective.ne zero_ne_one) (mk_single_notMem_projectivization (.inl rfl))
       (mk_single_notMem_projectivization (.inr rfl))
   refine ⟨⟨y, hy⟩, Set.ext fun z ↦ (conditionSection_eq_zero_iff z).trans ⟨?_, ?_⟩⟩
   · rintro ⟨hz₀, hz₁, hz₂⟩
@@ -282,7 +277,7 @@ private theorem degreeTwoCupMultilinear_firstChernClass_condition :
       fun k ↦ TopCat.singularCohomologyMap (TopCat.ofHom (pointedLineEvalAt (conditionLabel n k)))
         2 (hyperplaneClass (n + 1)) :=
     funext fun k ↦ (firstChernClass_pullback _).trans
-      (congrArg _ (hyperplaneClass_def (n + 1)).symm)
+      (congrArg _ (hyperplaneClass_eq_firstChernClass_natCast (n + 1)).symm)
   rw [hc, TopCat.degreeTwoCupMultilinear_succ_apply,
     TopCat.singularCohomologyMap_degreeTwoCupMultilinear,
     TopCat.singularCohomologyMap_degreeTwoCupMultilinear, ← TopCat.degreeTwoCupMultilinear_append]

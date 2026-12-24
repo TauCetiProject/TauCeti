@@ -22,17 +22,17 @@ derivative of `u ↦ [u]` along `w`, exactly when the derivative of `P` at `v` a
 form `P` this says that `w` is itself a zero of `P`.
 
 In the frame of the standard chart at a coordinate `i` with `v i ≠ 0`, the section has the
-coordinate `P u / u i ^ d` at `[u]`, whose derivative at a zero `v` of `P` along `w` is that of `P`
-divided by `v i ^ d`.
+coordinate `P u / u i ^ d` at `[u]` (`Projectivization.twistTransition_mul_homogeneousSection_mk`),
+whose derivative at a zero `v` of `P` along `w` is that of `P` divided by `v i ^ d`.
 
 ## Main results
 
 * `Projectivization.sectionLinearization_homogeneousSection_mfderivMk_eq_zero_iff`: the kernel of
   the linearization at a zero, read through the projection from the space of homogeneous
   coordinates.
-* `Projectivization.forall_homogeneousSection_X_eq_zero_iff`,
-  `Projectivization.eq_zero_of_forall_sectionLinearization_homogeneousSection_X`: the sections of
-  `𝒪(1)` defined by all homogeneous coordinates but one meet in one point, transversely.
+* `Projectivization.eq_zero_of_forall_sectionLinearization_homogeneousSection_X`: the sections of
+  `𝒪(1)` defined by all homogeneous coordinates but one meet transversely at their common zero, the
+  coordinate point (`Projectivization.forall_homogeneousSection_X_eq_zero_iff`).
 
 ## References
 
@@ -49,16 +49,6 @@ namespace Projectivization
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {n d : ℕ} {P : MvPolynomial (Fin (n + 1)) 𝕜}
   {v : Fin (n + 1) → 𝕜}
-
-/-- In homogeneous coordinates `u`, the section of `𝒪(d)` defined by a homogeneous polynomial `P` of
-degree `d` has the coordinate `P u / u i ^ d` in the frame of the chart `i`. -/
-theorem twistTransition_mul_homogeneousSection_mk (hP : P.IsHomogeneous d) (i : Fin (n + 1))
-    (hv : v ≠ 0) :
-    twistTransition (d : ℤ) ((twistCore (d : ℤ)).indexAt (mk 𝕜 v hv)) i (mk 𝕜 v hv) *
-        homogeneousSection d P (mk 𝕜 v hv) = eval v P / v i ^ d := by
-  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep 𝕜 v hv
-  rw [twistTransition_mul_homogeneousSection, ← ha, Units.smul_def, hP.eval_smul, Pi.smul_apply,
-    smul_eq_mul, mul_pow, mul_div_mul_left _ _ (pow_ne_zero _ a.ne_zero)]
 
 /-- **The linearization of the section of a homogeneous polynomial at a zero.** Let `P` be a
 homogeneous polynomial of degree `d` and `v ≠ 0` a zero of `P`. The linearization at `[v]` of the
@@ -97,22 +87,6 @@ theorem sectionLinearization_homogeneousSection_mfderivMk_eq_zero_iff (hP : P.Is
     (mul_eq_zero_iff_left (inv_ne_zero (pow_ne_zero d hi))))
 
 /-! ### Coordinate sections of the hyperplane bundle -/
-
-/-- The sections of `𝒪(1)` defined by the homogeneous coordinates other than the coordinate `j`
-vanish together only at the coordinate point `[e_j]`. -/
-theorem forall_homogeneousSection_X_eq_zero_iff {j : Fin (n + 1)} {x : ℙ 𝕜 (Fin (n + 1) → 𝕜)} :
-    (∀ i, homogeneousSection 1 (X (j.succAbove i)) x = 0) ↔
-      x = mk 𝕜 (Pi.single j 1) (by simp) := by
-  induction x using Projectivization.ind with | h v hv =>
-  simp only [homogeneousSection_mk_eq_zero_iff (isHomogeneous_X 𝕜 _) v hv, eval_X]
-  rw [mk_eq_mk_iff']
-  constructor
-  · refine fun h ↦ ⟨v j, funext fun k ↦ ?_⟩
-    rcases Fin.eq_self_or_eq_succAbove j k with rfl | ⟨i, rfl⟩
-    · simp
-    · simp [h i]
-  · rintro ⟨a, rfl⟩ i
-    simp
 
 /-- **The coordinate sections meet transversely at a coordinate point.** At the common zero of the
 sections of `𝒪(1)` defined by the homogeneous coordinates other than the coordinate `j`, only the

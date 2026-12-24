@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.DegreeTwo
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.EulerNumber.Complex
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
+import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization.Pi
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Linearization.RestrictScalars
 import TauCeti.Topology.VectorBundle.Orientation.Complex.Whitney.Pi

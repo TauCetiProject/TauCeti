@@ -56,6 +56,13 @@ theorem hyperplaneClass_def :
     hyperplaneClass n = firstChernClass ℂ (twistCore (𝕜 := ℂ) (n := n) 1).Fiber :=
   (rfl)
 
+/-- The hyperplane class is the first Chern class of `𝒪(d)` for `d = 1 : ℕ`, the form in which
+`𝒪(1)` carries the sections `Projectivization.homogeneousSection 1 P` of linear forms. The cast
+`((1 : ℕ) : ℤ) = 1` holds by definition. -/
+theorem hyperplaneClass_eq_firstChernClass_natCast :
+    hyperplaneClass n = firstChernClass ℂ (twistCore (𝕜 := ℂ) (n := n) ((1 : ℕ) : ℤ)).Fiber :=
+  (rfl)
+
 /-- **The top power of the hyperplane class is `1` on the fundamental class**: for the complex
 orientation of `ℙⁿ⁺¹`, `⟨xⁿ⁺¹, [ℙⁿ⁺¹]⟩ = 1`. -/
 theorem evalFundamentalClass_degreeTwoCupMultilinear_hyperplaneClass :
@@ -81,7 +88,7 @@ theorem evalFundamentalClass_degreeTwoCupMultilinear_hyperplaneClass :
       (j := (0 : Fin (n + 2))) hx hξ)
     (hZ ▸ Set.finite_singleton _)
   have hncard := h.trans (congrArg (fun Z : Set (ℙ ℂ (Fin (n + 1 + 1) → ℂ)) ↦ (Z.ncard : ℤ)) hZ)
-  rw [Set.ncard_singleton, Nat.cast_one] at hncard
+  rw [Set.ncard_singleton, ← hyperplaneClass_eq_firstChernClass_natCast, Nat.cast_one] at hncard
   exact hncard
 
 end Projectivization
