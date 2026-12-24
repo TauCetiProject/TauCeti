@@ -42,6 +42,8 @@ invariant under measured isometries.
 * `MeasureTheory.ProbabilityMeasure.dist_toGHPSpace`,
   `MeasureTheory.ProbabilityMeasure.edist_toGHPSpace`: the distance of two classes is the
   Gromov–Hausdorff–Prokhorov distance of any two spaces in them.
+* `TauCeti.tendsto_toGHPSpace_iff_tendsto_ghpEDist`: convergence of classes is convergence to `0` of
+  the Gromov–Hausdorff–Prokhorov distances of the spaces.
 * `MeasureTheory.ProbabilityMeasure.toGHSpace_toGHPSpace`: the class of `(X, μ)` is sent to the
   Gromov–Hausdorff class of `X`.
 
@@ -58,7 +60,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace
+open Filter MeasureTheory TopologicalSpace Topology
 open scoped ENNReal lp
 
 universe u v
@@ -217,6 +219,16 @@ theorem _root_.MeasureTheory.ProbabilityMeasure.edist_toGHPSpace (μ : Probabili
     (ν : ProbabilityMeasure Y) :
     edist (toGHPSpace X μ) (toGHPSpace Y ν) = ghpEDist (μ : Measure X) (ν : Measure Y) := by
   rw [edist_dist, μ.dist_toGHPSpace, ofReal_ghpDist (ghpEDist_ne_top (by simp))]
+
+/-- Classes `toGHPSpace (X i) (μ i)` converge to the class of `(Y, ν)` exactly when the
+Gromov–Hausdorff–Prokhorov distance of `μ i` and `ν` tends to `0`. -/
+theorem tendsto_toGHPSpace_iff_tendsto_ghpEDist {ι : Type*} {l : Filter ι} {X : ι → Type*}
+    [∀ i, MetricSpace (X i)] [∀ i, CompactSpace (X i)] [∀ i, Nonempty (X i)]
+    [∀ i, MeasurableSpace (X i)] [∀ i, BorelSpace (X i)] {μ : ∀ i, ProbabilityMeasure (X i)}
+    {ν : ProbabilityMeasure Y} :
+    Tendsto (fun i ↦ toGHPSpace (X i) (μ i)) l (𝓝 (toGHPSpace Y ν)) ↔
+      Tendsto (fun i ↦ ghpEDist (μ i : Measure (X i)) (ν : Measure Y)) l (𝓝 0) := by
+  simp only [tendsto_iff_edist_tendsto_0, ProbabilityMeasure.edist_toGHPSpace]
 
 end Presentation
 

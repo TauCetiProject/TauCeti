@@ -25,6 +25,8 @@ that Borel measures at zero Lévy–Prokhorov edistance are equal when the first
 * `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_levyProkhorovEDist`: on a separable
   pseudometric space, weak convergence of probability measures is convergence to `0` of the
   Lévy–Prokhorov edistances to the limit.
+* `Filter.Tendsto.of_tendsto_levyProkhorovEDist`: on any pseudometric space with measurable open
+  sets, convergence to `0` of the Lévy–Prokhorov edistances implies weak convergence.
 * `MeasureTheory.Measure.levyProkhorovEDist_map_le_of_edist_le`: if two a.e.-measurable maps are
   almost everywhere at distance at most `δ`, then the Lévy–Prokhorov distance between the
   pushforwards of a measure along them is at most `δ`.
@@ -114,6 +116,16 @@ theorem levyProkhorovEDist_map_le_of_forall {T : X → Z} {S : Y → Z}
 end TauCeti
 
 namespace MeasureTheory.ProbabilityMeasure
+
+/-- On a pseudometric space with measurable open sets, separable or not, probability measures `μ i`
+whose Lévy–Prokhorov edistances to `ν` tend to `0` converge weakly to `ν`. -/
+theorem _root_.Filter.Tendsto.of_tendsto_levyProkhorovEDist {Ω ι : Type*} [PseudoMetricSpace Ω]
+    [MeasurableSpace Ω] [OpensMeasurableSpace Ω] {l : Filter ι} {μ : ι → ProbabilityMeasure Ω}
+    {ν : ProbabilityMeasure Ω}
+    (h : Tendsto (fun i ↦ levyProkhorovEDist (μ i : Measure Ω) ν) l (𝓝 0)) : Tendsto μ l (𝓝 ν) := by
+  have hLP : Tendsto (fun i ↦ LevyProkhorov.ofMeasure (μ i)) l (𝓝 (.ofMeasure ν)) := by
+    simpa only [tendsto_iff_edist_tendsto_0, LevyProkhorov.edist_probabilityMeasure_def] using h
+  exact (LevyProkhorov.continuous_toMeasure_probabilityMeasure.tendsto _).comp hLP
 
 /-- **The Lévy–Prokhorov edistance metrizes weak convergence.** On a separable pseudometric space
 with measurable open sets, probability measures `μ i` converge weakly to `ν` exactly when their
