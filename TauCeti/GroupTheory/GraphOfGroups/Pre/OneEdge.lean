@@ -309,6 +309,8 @@ private def ofSemidirect :
     (zpowersHom _ (edge ∅ ((), false)))
     fun g => MonoidHom.ext fun c => by
       simp only [zpowersHom_apply]
+      change of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ () ((ψ ^ g.toAdd) c) =
+        edge ∅ ((), false) ^ g.toAdd * of ∅ () c * (edge ∅ ((), false) ^ g.toAdd)⁻¹
       exact MonoidHom.map_mulAut_zpow_apply_eq_conj (N := G)
         (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ())
         (fun x ↦ (edge_false_mul_of_semidirect ψ x).symm) g.toAdd c

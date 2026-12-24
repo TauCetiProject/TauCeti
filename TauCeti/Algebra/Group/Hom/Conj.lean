@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Order.Setoid.Basic
-import Mathlib.Algebra.Group.Basic
+import TauCeti.Algebra.Group.Basic
 
 /-!
 # Conjugacy of multiplicative homomorphisms
@@ -80,17 +80,7 @@ that `SemidirectProduct.lift` needs for an action of `ℤ`. -/
 theorem map_mulAut_zpow_apply_eq_conj {N H : Type*} [MulOneClass N] [Group H] (φ : N →* H)
     {α : MulAut N} {h : H} (hα : ∀ n, φ (α n) = h * φ n * h⁻¹) (k : ℤ) (n : N) :
     φ ((α ^ k) n) = h ^ k * φ n * (h ^ k)⁻¹ := by
-  have hinv (n : N) : φ (α⁻¹ n) = h⁻¹ * φ n * h := by
-    have hn := hα (α⁻¹ n)
-    rw [MulAut.apply_inv_self] at hn
-    simp [hn, mul_assoc]
-  induction k generalizing n with
-  | zero => simp
-  | succ k ih =>
-    rw [zpow_add_one, MulAut.mul_apply, ih, hα, zpow_add_one]
-    simp only [mul_inv_rev, mul_assoc]
-  | pred k ih =>
-    rw [zpow_sub_one, MulAut.mul_apply, ih, hinv, zpow_sub_one]
-    simp only [mul_inv_rev, inv_inv, mul_assoc]
+  simpa using (TauCeti.zpow_conj_of_conj (a := fun j : ℤ ↦ φ ((α ^ j) n)) (h := h)
+    (fun j ↦ by rw [← hα, ← MulAut.mul_apply, mul_self_zpow]) k 0).symm
 
 end MonoidHom

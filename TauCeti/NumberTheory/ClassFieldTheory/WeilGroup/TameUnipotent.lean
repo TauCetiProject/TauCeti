@@ -110,9 +110,8 @@ theorem coe_tameUnipotentParameter_apply_self :
     (tameUnipotentParameter hℓ e c hf f : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
       !![(Nat.card 𝓀[K] : ℚ_[ℓ]), 0; 0, 1] := by
   refine (congrArg Units.val (weilGroupLift_apply_self hf _ _ _)).trans ?_
-  rw [coe_diagonal_apply]
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
+  rw [coe_diagonal_apply, Matrix.diagonal_fin_two]
+  simp
 
 /-- On inertia, the unipotent tame parameter is the matrix form of the tame monodromy
 representation. -/
