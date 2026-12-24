@@ -39,7 +39,8 @@ with a common source are the edges out of `(0, 0)` of a pushout square
 (`SSet.Edge.exists_isPushoutSquare`), and dually for cospans and pullback squares
 (`SSet.Edge.exists_isPullbackSquare`). A square with the same cospan as a pullback square `σ`
 factors through `σ`: there is an edge into `σ(0, 0)` whose composites with the edges of `σ` are the
-edges of the square (`SSet.IsPullbackSquare.exists_compStruct`). A square with corners
+edges of the square (`SSet.IsPullbackSquare.exists_compStruct`), the image of a morphism of cones
+(`SSet.square.exists_compStruct_of_edge`). A square with corners
 `p : ∂Δ[1] ⟶ X` is a cocone under its span read as a cone over `p` (`SSet.square.toUnder`).
 
 A square is a pushout square exactly when restricting cocones from the square to its span is a
@@ -136,14 +137,6 @@ noncomputable def cone (σ : Δ[1] ⊗ Δ[1] ⟶ X) : (slice (cospan σ)) _⦋0�
 lemma objEquiv_cone (σ : Δ[1] ⊗ Δ[1] ⟶ X) : (slice.objEquiv (cone σ)).val = coneIso.hom ≫ σ := by
   rw [cone, Equiv.apply_symm_apply]
 
-/-- The leg of the cone of a square `σ` at the vertex `0` of its cospan is the edge of `σ` from
-`(0, 0)` to `(1, 0)`. -/
-lemma edge_cone_horn_const_zero (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
-    (slice.edge (cone σ) (horn.const 0 2 0 _)).edge = (edgeFst σ 0).edge := by
-  rw [slice.edge_edge, objEquiv_cone, edgeFst_edge, horn₂₂.const_horn_const_zero,
-    ← stdSimplexIso_inv_comp_map_comp_coneIso_hom]
-  simp only [Category.assoc]
-
 /-- A cone over a cospan whose underlying map `Δ[0] ⋆ Λ[2, 2] ⟶ X` is a square `σ`, such as the cone
 `SSet.square.cone σ`, has as its leg at the vertex `0` of the cospan the edge of `σ` from `(0, 0)`
 to `(1, 0)`. -/
@@ -153,6 +146,13 @@ lemma leg_horn_const_zero_edge {q : (Λ[2, 2] : SSet.{u}) ⟶ X} {c : (slice q) 
   rw [slice.leg_edge, hc, edgeFst_edge, yonedaEquiv_symm_zero, horn₂₂.const_horn_const_zero,
     ← stdSimplexIso_inv_comp_map_comp_coneIso_hom]
   simp only [Category.assoc]
+
+/-- The leg of the cone of a square `σ` at the vertex `0` of its cospan is the edge of `σ` from
+`(0, 0)` to `(1, 0)`. -/
+lemma edge_cone_horn_const_zero (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
+    (slice.edge (cone σ) (horn.const 0 2 0 _)).edge = (edgeFst σ 0).edge := by
+  rw [slice.edge_edge, ← yonedaEquiv_symm_zero, ← slice.leg_edge]
+  exact leg_horn_const_zero_edge (objEquiv_cone σ)
 
 /-- A cone over a cospan whose underlying map `Δ[0] ⋆ Λ[2, 2] ⟶ X` is a square `σ`, such as the cone
 `SSet.square.cone σ`, has as its leg at the vertex `1` of the cospan the edge of `σ` from `(0, 0)`
@@ -392,6 +392,31 @@ lemma Edge.exists_isPullbackSquare {x y z : X _⦋0⦌} (g : X.Edge y z) (f : X.
   · rw [square.edgeFst_edge, ← square.ι_zero_comp_cospan, hτ, horn₂₂.isPushout.inr_desc,
       Equiv.apply_symm_apply]
 
+/-- A morphism `η` from a cone over a cospan with underlying square `τ` to one with underlying
+square `σ` gives an edge `e`, its image in `X`, from `τ(0, 0)` to `σ(0, 0)` whose composites with
+the two edges of `σ` out of `(0, 0)` are the corresponding edges of `τ`, as witnessed by
+`2`-simplices. -/
+lemma square.exists_compStruct_of_edge {q : (Λ[2, 2] : SSet.{u}) ⟶ X} {c d : (slice q) _⦋0⦌}
+    (η : (slice q).Edge d c) {σ τ : Δ[1] ⊗ Δ[1] ⟶ X}
+    (hc : (slice.objEquiv c).val = square.coneIso.hom ≫ σ)
+    (hd : (slice.objEquiv d).val = square.coneIso.hom ≫ τ)
+    {v w a b : X _⦋0⦌} {u : X.Edge v a} {u' : X.Edge v b} {p : X.Edge w a} {p' : X.Edge w b}
+    (hu : (square.edgeFst τ 0).edge = u.edge) (hu' : (square.edgeSnd τ 0).edge = u'.edge)
+    (hp : (square.edgeFst σ 0).edge = p.edge) (hp' : (square.edgeSnd σ 0).edge = p'.edge) :
+    ∃ e : X.Edge v w, e.edge = (η.map (slice.π _)).edge ∧
+      Nonempty (Edge.CompStruct e p u) ∧ Nonempty (Edge.CompStruct e p' u') := by
+  have hd₀ := square.leg_horn_const_zero_edge hd
+  have hc₀ := square.leg_horn_const_zero_edge hc
+  have hv : (slice.π _).app _ d = v := by
+    rw [← (slice.leg d (horn.const 0 2 0 _)).src_eq, hd₀, hu, u.src_eq]
+  have hw : (slice.π _).app _ c = w := by
+    rw [← (slice.leg c (horn.const 0 2 0 _)).src_eq, hc₀, hp, p.src_eq]
+  exact ⟨(η.map (slice.π _)).ofEq hv hw, rfl,
+    ⟨(slice.legCompStruct η (horn.const 0 2 0 _)).ofEq rfl (hc₀.trans hp) (hd₀.trans hu)⟩,
+    ⟨(slice.legCompStruct η (horn.const 0 2 1 _)).ofEq rfl
+      ((square.leg_horn_const_one_edge hc).trans hp')
+      ((square.leg_horn_const_one_edge hd).trans hu')⟩⟩
+
 /-- **Morphisms into a pullback**: let `σ` be a pullback square and `τ` a square with the same edges
 into `(1, 1)`, hence a cone over the same cospan. There is an edge `e` from `τ(0, 0)` to `σ(0, 0)`
 whose composites with the two edges of `σ` out of `(0, 0)` are the corresponding edges of `τ`, as
@@ -406,20 +431,10 @@ lemma IsPullbackSquare.exists_compStruct {σ τ : Δ[1] ⊗ Δ[1] ⟶ X} (hσ : 
   -- `τ` as a cone over the cospan of `σ`, and a morphism of cones to the limit cone `σ`.
   let d : (slice (square.cospan σ)) _⦋0⦌ := slice.objEquiv.symm
     ⟨square.coneIso.hom ≫ τ, (square.cospan_def τ).symm.trans (square.cospan_eq_of_edge_eq h₁ h₂)⟩
-  have hd : (slice.objEquiv d).val = square.coneIso.hom ≫ τ :=
-    congrArg Subtype.val (Equiv.apply_symm_apply _ _)
   obtain ⟨η⟩ := slice.IsLimit.nonempty_edge hσ d
-  have hd₀ := square.leg_horn_const_zero_edge hd
-  have hσ₀ := square.leg_horn_const_zero_edge (square.objEquiv_cone σ)
-  have hv : (slice.π _).app _ d = v := by
-    rw [← (slice.leg d (horn.const 0 2 0 _)).src_eq, hd₀, hu, u.src_eq]
-  have hw : (slice.π _).app _ (square.cone σ) = w := by
-    rw [← (slice.leg (square.cone σ) (horn.const 0 2 0 _)).src_eq, hσ₀, hp, p.src_eq]
-  exact ⟨(η.map (slice.π _)).ofEq hv hw,
-    ⟨(slice.legCompStruct η (horn.const 0 2 0 _)).ofEq rfl (hσ₀.trans hp) (hd₀.trans hu)⟩,
-    ⟨(slice.legCompStruct η (horn.const 0 2 1 _)).ofEq rfl
-      ((square.leg_horn_const_one_edge (square.objEquiv_cone σ)).trans hp')
-      ((square.leg_horn_const_one_edge hd).trans hu')⟩⟩
+  obtain ⟨e, -, he⟩ := square.exists_compStruct_of_edge η (square.objEquiv_cone σ)
+    (congrArg Subtype.val (Equiv.apply_symm_apply _ _)) hu hu' hp hp'
+  exact ⟨e, he⟩
 
 /-- In a terminal simplicial set, such as `Δ[0]`, every square is a pullback square. -/
 lemma isPullbackSquare_of_isTerminal (hX : IsTerminal X) (σ : Δ[1] ⊗ Δ[1] ⟶ X) :

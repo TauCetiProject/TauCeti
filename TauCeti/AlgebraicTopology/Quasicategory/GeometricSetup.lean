@@ -242,35 +242,37 @@ private lemma exists_diagonal (hE : IsGeometricSetup C E) {x y : C _⦋0⦌} {f 
   have hlim : slice.IsLimit _ c := (isPullbackSquare_iff_isLimit hσ).1 hP
   obtain ⟨η⟩ := hlim.nonempty_edge (square.cone D)
   -- The legs of the diagonal square are identities.
-  have hD₀ := square.leg_horn_const_zero_edge (square.objEquiv_cone D)
-  have hD₀' := square.leg_horn_const_one_edge (square.objEquiv_cone D)
-  rw [square.edgeFst_diagonal_zero_edge, Equiv.apply_symm_apply, f.src_eq] at hD₀
-  rw [square.edgeSnd_diagonal_zero_edge, Equiv.apply_symm_apply, f.src_eq] at hD₀'
-  have hy : (slice.π _).app _ (square.cone D) = y := by
-    rw [← (slice.leg _ (horn.const 0 2 0 _)).src_eq, hD₀]
-    exact (Edge.id y).src_eq
+  have hu : (square.edgeFst D 0).edge = (Edge.id y).edge := by
+    rw [square.edgeFst_diagonal_zero_edge, Equiv.apply_symm_apply, f.src_eq, Edge.id_edge]
+  have hu' : (square.edgeSnd D 0).edge = (Edge.id y).edge := by
+    rw [square.edgeSnd_diagonal_zero_edge, Equiv.apply_symm_apply, f.src_eq, Edge.id_edge]
   have hy₀ : (square.cospan D).app _ (horn.const 0 2 0 _) = y := by
-    rw [← (slice.leg (square.cone D) (horn.const 0 2 0 _)).tgt_eq, hD₀]
+    rw [← (slice.leg (square.cone D) (horn.const 0 2 0 _)).tgt_eq,
+      square.leg_horn_const_zero_edge (square.objEquiv_cone D), hu]
     exact (Edge.id y).tgt_eq
   have hy₁ : (square.cospan D).app _ (horn.const 0 2 1 _) = y := by
-    rw [← (slice.leg (square.cone D) (horn.const 0 2 1 _)).tgt_eq, hD₀']
+    rw [← (slice.leg (square.cone D) (horn.const 0 2 1 _)).tgt_eq,
+      square.leg_horn_const_one_edge (square.objEquiv_cone D), hu']
     exact (Edge.id y).tgt_eq
-  refine ⟨_, σ, (η.map (slice.π _)).ofEq hy rfl, (slice.leg c (horn.const 0 2 0 _)).ofEq rfl hy₀,
-    (slice.leg c (horn.const 0 2 1 _)).ofEq rfl hy₁, hP, (square.leg_horn_const_zero_edge hc).symm,
-    (square.leg_horn_const_one_edge hc).symm, ?_, ?_, hE.diagonal_mem hf hlim η, ?_, ?_⟩
+  let t := (slice.leg c (horn.const 0 2 0 _)).ofEq rfl hy₀
+  let l := (slice.leg c (horn.const 0 2 1 _)).ofEq rfl hy₁
+  have ht : (square.edgeFst σ 0).edge = t.edge := (square.leg_horn_const_zero_edge hc).symm
+  have hl : (square.edgeSnd σ 0).edge = l.edge := (square.leg_horn_const_one_edge hc).symm
+  obtain ⟨δ, hδ, ⟨st⟩, ⟨sl⟩⟩ :=
+    square.exists_compStruct_of_edge η hc (square.objEquiv_cone D) hu hu' ht hl
+  refine ⟨_, σ, δ, t, l, hP, ht, hl, ?_, ?_, hδ ▸ hE.diagonal_mem hf hlim η,
+    by rw [homMk_comp_homMk st, homMk_id], by rw [homMk_comp_homMk sl, homMk_id]⟩
   · rw [square.edgeFst_edge, ← square.ι_zero_comp_cospan, hσ, square.ι_zero_comp_cospan,
       ← square.edgeFst_edge, hD₁]
   · rw [square.edgeSnd_edge, ← square.ι_one_comp_cospan, hσ, square.ι_one_comp_cospan,
       ← square.edgeSnd_edge, hD₁']
-  · rw [homMk_comp_homMk ((slice.legCompStruct η _).ofEq (f₀₂ := .id y) rfl rfl hD₀), homMk_id]
-  · rw [homMk_comp_homMk ((slice.legCompStruct η _).ofEq (f₀₂ := .id y) rfl rfl hD₀'), homMk_id]
 
 variable [Quasicategory C]
 
 /-- Base change of a section: let `σ` be a pullback square on the cospan `w ⟶ y ⟵ z` with edges `t`
 and `g`, and let `δ : y ⟶ w` be an edge of `E` which is a section of `t` in the homotopy category.
-The edge `z ⟶ σ(0, 0)` induced by the section `δ ∘ g` of `σ(0, 0) ⟶ z` lies in `E`, being a base
-change of `δ`. -/
+There is an edge `e : z ⟶ σ(0, 0)` of `E` whose composite with the edge
+`k : σ(0, 0) ⟶ w` of `σ` is homotopic to `δ ∘ g`. -/
 private lemma exists_mem_of_isPullbackSquare (hE : IsGeometricSetup C E) {y z w v : C _⦋0⦌}
     {g : C.Edge z y} {δ : C.Edge y w} {t : C.Edge w y} {a : C.Edge v z} {k : C.Edge v w}
     {σ : Δ[1] ⊗ Δ[1] ⟶ C} (hσ : IsPullbackSquare σ) (ha : (square.edgeFst σ 0).edge = a.edge)
@@ -346,9 +348,7 @@ private lemma exists_mem_homMk_eq (hE : IsGeometricSetup C E) {x y z w v : C _�
   exact hE.mem_of_isPullbackSquare hO hrE
 
 /-- **Right cancellation** in a geometric setup on a quasicategory: if `f : y ⟶ x` and a composite
-`h : z ⟶ x` of `g : z ⟶ y` with `f` lie in `E`, then so does `g`. Indeed `g` is the composite of
-its graph `z ⟶ z ×_x y`, a base change of the diagonal of `f`, with the projection
-`z ×_x y ⟶ y`, a base change of `h`. -/
+`h : z ⟶ x` of `g : z ⟶ y` with `f` lie in `E`, then so does `g`. -/
 theorem mem_of_postcomp (hE : IsGeometricSetup C E) {x y z : C _⦋0⦌} {g : C.Edge z y}
     {f : C.Edge y x} {h : C.Edge z x} (s : Edge.CompStruct g f h) (hf : f.edge ∈ E)
     (hh : h.edge ∈ E) : g.edge ∈ E := by
