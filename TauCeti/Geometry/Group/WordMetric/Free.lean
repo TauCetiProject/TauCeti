@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.FreeGroup.Reduce
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Geometry.Group.WordMetric.Basic
 import Mathlib.Analysis.Normed.Group.Int
-import Mathlib.LinearAlgebra.Basis.SMul
 
 /-!
 # Word lengths in free groups and free abelian groups
@@ -83,21 +82,14 @@ theorem wordLength_addGenerators (x : M) :
 `|m| + |n|`. -/
 theorem wordLength_addGenerators_smul_add_smul {i j : ι} (hij : i ≠ j) (m n : ℤ) :
     b.addGenerators.wordLength (m • b i + n • b j) = m.natAbs + n.natAbs := by
-  classical
-  rw [wordLength_addGenerators, Finsupp.sum_of_support_subset _ (s := {i, j}) _ _ (by simp),
-    Finset.sum_pair hij]
-  · simp [hij, hij.symm]
-  · intro k
-    simp only [Finsupp.mem_support_iff, Finset.mem_insert, Finset.mem_singleton]
-    contrapose!
-    rintro ⟨hki, hkj⟩
-    simp [hki.symm, hkj.symm]
+  simp only [wordLength_addGenerators, map_add, map_smul, repr_self, Finsupp.smul_single_one]
+  exact Finsupp.sum_single_add_single _ _ _ _ _ hij (by simp)
 
 /-- If the basis consists of `b i` alone, the word length is the absolute value of the
 coordinate. -/
 theorem wordLength_addGenerators_of_subsingleton [Subsingleton ι] (i : ι) (x : M) :
     b.addGenerators.wordLength x = (b.repr x i).natAbs := by
-  rw [wordLength_addGenerators, Finsupp.sum_of_support_subset _ (s := {i})
-    (fun j _ ↦ by simp [Subsingleton.elim j i]) _ (by simp), Finset.sum_singleton]
+  let := uniqueOfSubsingleton i
+  rw [wordLength_addGenerators, Finsupp.sum_unique (by simp), Subsingleton.elim default i]
 
 end Module.Basis

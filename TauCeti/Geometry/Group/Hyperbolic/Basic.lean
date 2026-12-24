@@ -156,18 +156,25 @@ instance [Finite G] : IsHyperbolic G := by
   have : Finite P.WithWordMetric := .of_equiv G P.toWithWordMetric.toEquiv
   exact P.isHyperbolic isHyperbolicWith_diam.isGromovHyperbolic
 
+end Group
+
+namespace MulEquiv
+
+variable {G H : Type*} [Group G] [Group H]
+
+open Group
+
 /-- A group isomorphic to a hyperbolic group is hyperbolic. -/
 @[to_additive /-- An additive group isomorphic to a hyperbolic one is hyperbolic. -/]
-theorem IsHyperbolic.of_mulEquiv [h : IsHyperbolic G] (e : G ≃* H) : IsHyperbolic H := by
+theorem isHyperbolic (e : G ≃* H) [h : IsHyperbolic G] : IsHyperbolic H := by
   obtain ⟨n, P, hP⟩ := isHyperbolic_iff_exists_generators_fin.1 h
   refine (P.map (e : G →* H) e.surjective).isHyperbolic <|
     hP.of_isometry <| Generators.isometry_map _ P (e.symm : H →* G) fun g ↦ ?_
   simpa using (P.wordLength_map_mulEquiv e (e.symm g)).symm
 
-end Group
-
 /-- Hyperbolicity is invariant under group isomorphisms. -/
 @[to_additive /-- Hyperbolicity is invariant under isomorphisms of additive groups. -/]
-theorem MulEquiv.isHyperbolic_iff {G H : Type*} [Group G] [Group H] (e : G ≃* H) :
-    Group.IsHyperbolic G ↔ Group.IsHyperbolic H :=
-  ⟨fun _ ↦ .of_mulEquiv e, fun _ ↦ .of_mulEquiv e.symm⟩
+theorem isHyperbolic_iff (e : G ≃* H) : IsHyperbolic G ↔ IsHyperbolic H :=
+  ⟨fun _ ↦ e.isHyperbolic, fun _ ↦ e.symm.isHyperbolic⟩
+
+end MulEquiv

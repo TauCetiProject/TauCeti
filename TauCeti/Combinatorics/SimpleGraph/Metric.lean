@@ -37,6 +37,8 @@ steps form a path of length `n`.
   between the vertex indices.
 * `SimpleGraph.Walk.dist_add_dist_of_mem_support`: the vertices of a shortest walk lie between its
   endpoints.
+* `SimpleGraph.dist_eq_zero_of_not_preconnected`: if the graph distance of a graph that is not
+  preconnected satisfies the triangle inequality, then it vanishes.
 * `SimpleGraph.exists_adj_dist_add_one_eq`, `SimpleGraph.exists_adj_dist_eq`: a vertex at
   positive distance from another has a neighbour one step closer to it.
 * `SimpleGraph.Preconnected.exists_adj_adj_not_adj_ne` finds two distinct nonadjacent neighbours
@@ -119,6 +121,20 @@ theorem Walk.dist_add_dist_of_mem_support {u v w : V} {p : G.Walk u v}
   rw [Walk.getVert_zero, Nat.dist_eq_sub_of_le (Nat.zero_le _)] at h₀
   rw [Walk.getVert_length, Nat.dist_eq_sub_of_le hn] at h₁
   omega
+
+/-- If a graph is not preconnected and its graph distance satisfies the triangle inequality, then
+the graph distance vanishes. The reason is that vertices in different components are at graph
+distance `0`. -/
+theorem dist_eq_zero_of_not_preconnected (hG : ¬G.Preconnected)
+    (htri : ∀ u v w, G.dist u w ≤ G.dist u v + G.dist v w) (x y : V) : G.dist x y = 0 := by
+  obtain ⟨u, v, huv⟩ : ∃ u v, ¬G.Reachable u v := by simpa [Preconnected] using hG
+  have hu (z : V) : G.dist z u = 0 := by
+    by_cases hz : G.Reachable z u
+    · have := htri z v u
+      rwa [dist_eq_zero_of_not_reachable fun h ↦ huv (hz.symm.trans h),
+        dist_eq_zero_of_not_reachable fun h ↦ huv h.symm, Nat.le_zero] at this
+    · exact dist_eq_zero_of_not_reachable hz
+  simpa [hu, dist_comm (u := u)] using htri x u y
 
 /-- A vertex at positive distance from `x` has a neighbour one step closer to `x`. -/
 theorem exists_adj_dist_add_one_eq {x v : V} (h : G.dist x v ≠ 0) :

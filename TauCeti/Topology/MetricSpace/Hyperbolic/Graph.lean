@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Topology.MetricSpace.Hyperbolic.Basic
-import Mathlib.Tactic.Rify
 
 /-!
 # Slim triangles in graphs
@@ -20,8 +19,8 @@ inequality for the graph distance, without realising the graph as a metric space
 The comparison is the discrete form of the one for geodesic spaces in
 `TauCeti.Topology.MetricSpace.Hyperbolic.Slim`. There a point `m` of a geodesic segment from `x` to
 `y` with `(x | w)_m = (y | w)_m` is found by the intermediate value theorem. On a walk
-the difference of these two products is a multiple of `1/2` and changes by at most `1` at each step,
-so at some vertex its absolute value is at most `1/2`. The constants grow from `3δ` to `3δ + 1/2`.
+the difference of these two products changes by at most `1` at each step, so at some vertex its
+absolute value is at most `1/2`. The constants grow from `3δ` to `3δ + 1/2`.
 
 A simple graph is not a metric space in Mathlib, so the graph distance enters through a map
 `f : V → X` to a pseudometric space with `dist (f x) (f y) = Γ.dist x y`. For a Cayley graph, `f`
@@ -33,11 +32,13 @@ is the identification of the group with its copy carrying the word metric.
 
 ## Main results
 
-* `SimpleGraph.isRipsHyperbolicWith_three_mul_add`: if the graph distance is `δ`-hyperbolic, then
-  the graph is Rips `(3δ + 1/2)`-hyperbolic.
-* `SimpleGraph.IsRipsHyperbolicWith.isHyperbolicWith_three_mul_add`: the graph distance of a Rips
-  `δ`-hyperbolic graph is `(3δ + 1/2)`-hyperbolic.
-* `SimpleGraph.isGromovHyperbolic_iff_exists_isRipsHyperbolicWith`: the graph distance is Gromov
+* `SimpleGraph.isRipsHyperbolicWith_three_mul_add`: if some map `f : V → X` carries the graph
+  distance to the distance of a `δ`-hyperbolic space `X`, then the graph is Rips
+  `(3δ + 1/2)`-hyperbolic.
+* `SimpleGraph.IsRipsHyperbolicWith.isHyperbolicWith_three_mul_add`: if the graph is Rips
+  `δ`-hyperbolic and a surjective map `f : V → X` carries the graph distance to the distance of the
+  pseudometric space `X`, then `X` is `(3δ + 1/2)`-hyperbolic.
+* `SimpleGraph.isGromovHyperbolic_iff_exists_isRipsHyperbolicWith`: for such a map, `X` is Gromov
   hyperbolic if and only if, for some `δ`, all triangles of shortest walks are `δ`-slim.
 
 ## References
@@ -88,52 +89,45 @@ theorem IsRipsHyperbolicWith.nonneg [Nonempty V] (h : Γ.IsRipsHyperbolicWith δ
 
 /-! ### Comparison with Gromov's inequality -/
 
-/-- The images in `X` of the vertices of a shortest walk from `x` to `y` lie between the images of
-`x` and `y`. -/
-theorem Walk.dist_map_add_dist_map_eq (hf : ∀ x y, Dist.dist (f x) (f y) = Γ.dist x y)
-    {x y m : V} {p : Γ.Walk x y} (hp : p.length = Γ.dist x y) (hm : m ∈ p.support) :
-    Dist.dist (f x) (f m) + Dist.dist (f m) (f y) = Dist.dist (f x) (f y) := by
-  simp only [hf]
+/-- If `g` carries the graph distance to a distance function on `Y`, then the images of the vertices
+of a shortest walk from `x` to `y` lie between the images of `x` and `y`. The distance function on
+`Y` need not satisfy the triangle inequality. -/
+theorem Walk.dist_map_add_dist_map_eq {Y : Type*} [Dist Y] {g : V → Y}
+    (hg : ∀ x y, Dist.dist (g x) (g y) = Γ.dist x y) {x y m : V} {p : Γ.Walk x y}
+    (hp : p.length = Γ.dist x y) (hm : m ∈ p.support) :
+    Dist.dist (g x) (g m) + Dist.dist (g m) (g y) = Dist.dist (g x) (g y) := by
+  simp only [hg]
   exact_mod_cast Walk.dist_add_dist_of_mem_support hp hm
 
-/-- Let `p` be a walk from `x` to `y` and `w` a vertex. If at every vertex `m` of `p` one of the
-products `(x | w)_m` and `(y | w)_m` is at most `δ`, then some vertex of `p` is at distance at most
-`(x | y)_w + 2δ + 1/2` from `w`. -/
-theorem Walk.exists_mem_support_dist_le (hf : ∀ x y, Dist.dist (f x) (f y) = Γ.dist x y)
-    {x y : V} (p : Γ.Walk x y) (w : V)
+/-- Let `f` map adjacent vertices to points at distance at most `1`, let `p` be a walk from `x` to
+`y` and let `w` be a point of `X`. If at the image `m` of every vertex of `p` one of the products
+`(f x | w)_m` and `(f y | w)_m` is at most `δ`, then some vertex of `p` has image at distance at
+most `(f x | f y)_w + 2δ + 1/2` from `w`. -/
+theorem Walk.exists_mem_support_dist_le (hf : ∀ ⦃u v⦄, Γ.Adj u v → Dist.dist (f u) (f v) ≤ 1)
+    {x y : V} (p : Γ.Walk x y) (w : X)
     (hδ : ∀ m ∈ p.support,
-      min (gromovProduct (f m) (f x) (f w)) (gromovProduct (f m) (f y) (f w)) ≤ δ) :
-    ∃ m ∈ p.support,
-      Dist.dist (f w) (f m) ≤ gromovProduct (f w) (f x) (f y) + 2 * δ + 1 / 2 := by
-  -- `t m` is twice the difference of the two products at `m`. It is an integer, goes from a
-  -- nonpositive to a nonnegative value along `p` and changes by at most `2` at each step.
-  let t (m : V) : ℤ := (Γ.dist x m + Γ.dist w y) - (Γ.dist y m + Γ.dist w x)
-  have ht (m : V) :
-      gromovProduct (f m) (f x) (f w) - gromovProduct (f m) (f y) (f w) = t m / 2 := by
-    simp only [t, gromovProduct_eq, hf, dist_comm (u := m), dist_comm (v := w)]
-    push_cast
-    ring
-  suffices ∃ m ∈ p.support, |t m| ≤ 1 by
+      min (gromovProduct (f m) (f x) w) (gromovProduct (f m) (f y) w) ≤ δ) :
+    ∃ m ∈ p.support, Dist.dist w (f m) ≤ gromovProduct w (f x) (f y) + 2 * δ + 1 / 2 := by
+  -- The difference `t m` of the two products at `m` goes from a nonpositive to a nonnegative value
+  -- along `p` and changes by at most `1` at each step.
+  let t (m : V) : ℝ := gromovProduct (f m) (f x) w - gromovProduct (f m) (f y) w
+  suffices ∃ m ∈ p.support, |t m| ≤ 1 / 2 by
     obtain ⟨m, hm, htm⟩ := this
-    refine ⟨m, hm, dist_le_gromovProduct_add_of_min_le ?_ (hδ m hm)⟩
-    rify at htm
-    rw [ht, abs_div, abs_two]
-    linarith
-  have h₁ := dist_triangle (f w) (f x) (f y)
-  have h₂ := dist_triangle_right (f w) (f x) (f y)
-  simp only [hf] at h₁ h₂
-  norm_cast at h₁ h₂
-  have hx : t x ≤ 0 := by simp only [t, dist_self, dist_comm (u := y) (v := x)]; omega
-  have hy : 0 ≤ t y := by simp only [t, dist_self]; omega
+    exact ⟨m, hm, dist_le_gromovProduct_add_of_min_le htm (hδ m hm)⟩
+  have hx : t x ≤ 0 := by simp [t, gromovProduct_nonneg]
+  have hy : 0 ≤ t y := by simp [t, gromovProduct_nonneg]
   by_cases hx' : t x < 0
   · obtain ⟨d, hd, hd₁, hd₂⟩ := p.exists_boundary_dart {m | t m < 0} hx' (not_lt.2 hy)
-    refine ⟨d.snd, p.dart_snd_mem_support_of_mem_darts hd, ?_⟩
-    simp only [Set.mem_ofPred_eq, t] at hd₁ hd₂ ⊢
-    have h₃ := d.adj.diff_dist_adj (u := x)
-    have h₄ := d.adj.diff_dist_adj (u := y)
-    rw [abs_le]
-    omega
-  · exact ⟨x, p.start_mem_support, by rw [abs_le]; omega⟩
+    have hstep : t d.snd - t d.fst ≤ 1 := by
+      have := hf d.adj
+      simp only [t, gromovProduct_eq]
+      linarith [dist_triangle_left (f d.snd) (f x) (f d.fst),
+        dist_triangle (f d.fst) (f d.snd) (f y)]
+    simp only [Set.mem_ofPred_eq, not_lt] at hd₁ hd₂
+    rcases le_total (t d.snd) (1 / 2) with h | h
+    · exact ⟨d.snd, p.dart_snd_mem_support_of_mem_darts hd, abs_le.2 ⟨by linarith, h⟩⟩
+    · exact ⟨d.fst, p.dart_fst_mem_support_of_mem_darts hd, abs_le.2 ⟨by linarith, by linarith⟩⟩
+  · exact ⟨x, p.start_mem_support, by simp [hx.antisymm (not_lt.1 hx')]⟩
 
 /-- The Gromov product `(x | y)_w` is at most the distance from `w` to any vertex of a shortest
 walk from `x` to `y`. -/
@@ -142,13 +136,15 @@ theorem Walk.gromovProduct_le_dist (hf : ∀ x y, Dist.dist (f x) (f y) = Γ.dis
     gromovProduct w (f x) (f y) ≤ Dist.dist w (f m) :=
   gromovProduct_le_dist_of_dist_add_dist_eq (Walk.dist_map_add_dist_map_eq hf hp hm) w
 
-/-- **Gromov's inequality gives slim triangles in graphs.** If the graph distance of `Γ` is
-`δ`-hyperbolic, then every triangle of shortest walks in `Γ` is `(3δ + 1/2)`-slim. The graph need
-not be connected. -/
+/-- **Gromov's inequality gives slim triangles in graphs.** Let `f` map the vertices of `Γ` to a
+`δ`-hyperbolic space so that distances in `X` between images are graph distances. Then every
+triangle of shortest walks in `Γ` is `(3δ + 1/2)`-slim. The graph need not be connected. -/
 theorem isRipsHyperbolicWith_three_mul_add (hf : ∀ x y, Dist.dist (f x) (f y) = Γ.dist x y)
     (h : IsHyperbolicWith X δ) : Γ.IsRipsHyperbolicWith (3 * δ + 1 / 2) := by
+  have hadj ⦃u v : V⦄ (h : Γ.Adj u v) : Dist.dist (f u) (f v) ≤ 1 := by
+    simp [hf, dist_eq_one_iff_adj.2 h]
   have near {x y : V} {p : Γ.Walk x y} (hp : p.length = Γ.dist x y) (a : V) :=
-    Walk.exists_mem_support_dist_le hf p a fun m hm ↦
+    Walk.exists_mem_support_dist_le hadj p (f a) fun m hm ↦
       h.min_gromovProduct_le_of_dist_add_dist_eq (Walk.dist_map_add_dist_map_eq hf hp hm) (f a)
   rw [isRipsHyperbolicWith_iff]
   intro x y z p q r hp hq hr a ha
@@ -162,25 +158,10 @@ theorem isRipsHyperbolicWith_three_mul_add (hf : ∀ x y, Dist.dist (f x) (f y) 
     rw [hf] at hab
     exact ⟨b, .inl hb, by linarith⟩
 
-/-- If the graph distance of a graph that is not preconnected satisfies the triangle inequality,
-then it vanishes: distances between different components are `0`. -/
-private theorem dist_eq_zero_of_not_preconnected
-    (hf : ∀ x y, Dist.dist (f x) (f y) = Γ.dist x y) (hΓ : ¬Γ.Preconnected) (x y : V) :
-    Γ.dist x y = 0 := by
-  obtain ⟨u, v, huv⟩ : ∃ u v, ¬Γ.Reachable u v := by simpa [Preconnected] using hΓ
-  have hu (z : V) : Γ.dist z u = 0 := by
-    by_cases hz : Γ.Reachable z u
-    · have h₁ := dist_triangle_right (f z) (f u) (f v)
-      simp only [hf, dist_eq_zero_of_not_reachable huv,
-        dist_eq_zero_of_not_reachable fun h ↦ huv (hz.symm.trans h)] at h₁
-      simpa using h₁
-    · exact dist_eq_zero_of_not_reachable hz
-  have h₂ := dist_triangle_right (f x) (f y) (f u)
-  simp only [hf, hu] at h₂
-  simpa using h₂
-
-/-- **Slim triangles give Gromov's inequality in graphs.** If every triangle of shortest walks in
-`Γ` is `δ`-slim, then the graph distance of `Γ` is `(3δ + 1/2)`-hyperbolic. -/
+/-- **Slim triangles give Gromov's inequality in graphs.** Let `f` be a surjective map from
+the vertices of `Γ` to a pseudometric space `X` such that distances in `X` between images are graph
+distances. If every triangle of shortest walks in `Γ` is `δ`-slim, then `X` is
+`(3δ + 1/2)`-hyperbolic. -/
 theorem IsRipsHyperbolicWith.isHyperbolicWith_three_mul_add (h : Γ.IsRipsHyperbolicWith δ)
     (hf : ∀ x y, Dist.dist (f x) (f y) = Γ.dist x y) (hsurj : Function.Surjective f) :
     IsHyperbolicWith X (3 * δ + 1 / 2) := by
@@ -191,14 +172,20 @@ theorem IsRipsHyperbolicWith.isHyperbolicWith_three_mul_add (h : Γ.IsRipsHyperb
   have hδ := h.nonneg
   by_cases hΓ : Γ.Preconnected
   swap
-  · simp only [gromovProduct_eq, hf, dist_eq_zero_of_not_preconnected hf hΓ]
+  · have htri (u v w : V) : Γ.dist u w ≤ Γ.dist u v + Γ.dist v w := by
+      have := dist_triangle (f u) (f v) (f w)
+      simp only [hf] at this
+      exact_mod_cast this
+    simp only [gromovProduct_eq, hf, dist_eq_zero_of_not_preconnected hΓ htri]
     norm_num
     linarith
   obtain ⟨p, hp⟩ := (hΓ x z).exists_walk_length_eq_dist
   obtain ⟨q, hq⟩ := (hΓ z y).exists_walk_length_eq_dist
   obtain ⟨r, hr⟩ := (hΓ y x).exists_walk_length_eq_dist
+  have hadj ⦃u v : V⦄ (h : Γ.Adj u v) : Dist.dist (f u) (f v) ≤ 1 := by
+    simp [hf, dist_eq_one_iff_adj.2 h]
   -- Some vertex `m` of `p` is near `w`, and it is within `δ` of a vertex `b` of `q` or of `r`.
-  obtain ⟨m, hm, hwm⟩ := Walk.exists_mem_support_dist_le (δ := δ) hf p w fun m hm ↦ by
+  obtain ⟨m, hm, hwm⟩ := Walk.exists_mem_support_dist_le (δ := δ) hadj p (f w) fun m hm ↦ by
     obtain ⟨s, hs⟩ := (hΓ z w).exists_walk_length_eq_dist
     obtain ⟨t, ht⟩ := (hΓ w x).exists_walk_length_eq_dist
     obtain ⟨b, hb, hmb⟩ := isRipsHyperbolicWith_iff.1 h hp hs ht m hm
@@ -218,8 +205,9 @@ theorem IsRipsHyperbolicWith.isHyperbolicWith_three_mul_add (h : Γ.IsRipsHyperb
     rw [gromovProduct_comm] at this
     linarith [min_le_left (gromovProduct (f w) (f x) (f y)) (gromovProduct (f w) (f y) (f z))]
 
-/-- The graph distance is Gromov hyperbolic if and only if, for some `δ`, all triangles of
-shortest walks are `δ`-slim. -/
+/-- Let `f` be a surjective map from the vertices of `Γ` to a pseudometric space `X` such that
+distances in `X` between images are graph distances. Then `X` is Gromov hyperbolic if and only if,
+for some `δ`, all triangles of shortest walks in `Γ` are `δ`-slim. -/
 theorem isGromovHyperbolic_iff_exists_isRipsHyperbolicWith
     (hf : ∀ x y, Dist.dist (f x) (f y) = Γ.dist x y) (hsurj : Function.Surjective f) :
     IsGromovHyperbolic X ↔ ∃ δ : ℝ, Γ.IsRipsHyperbolicWith δ := by

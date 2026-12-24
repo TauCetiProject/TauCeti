@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.MetricSpace.GromovProduct
 public import Mathlib.Topology.MetricSpace.Isometry
 import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Continuity and change of base point for the Gromov product

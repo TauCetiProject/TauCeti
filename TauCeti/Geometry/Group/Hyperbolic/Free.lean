@@ -8,7 +8,6 @@ module
 public import TauCeti.Data.List.CommonPrefix
 public import TauCeti.Geometry.Group.Hyperbolic.Basic
 public import TauCeti.Geometry.Group.WordMetric.Free
-import Mathlib.LinearAlgebra.Basis.SMul
 import TauCeti.GroupTheory.FreeGroup.Reduce
 
 /-!
@@ -105,9 +104,9 @@ theorem isHyperbolicWith_zero_addGenerators [Subsingleton ι] :
     refine isHyperbolicWith_real.of_isometry
       (f := fun x ↦ (b.repr (b.addGenerators.toWithWordMetric.symm x) i : ℝ)) ?_
     refine Isometry.of_dist_eq fun x y ↦ ?_
-    rw [b.addGenerators.dist_eq_wordLength, b.wordLength_addGenerators_of_subsingleton i,
-      dist_comm, Real.dist_eq, Nat.cast_natAbs, map_add, map_neg, add_apply, neg_apply,
-      neg_add_eq_sub, Int.cast_abs, Int.cast_sub]
+    rw [b.addGenerators.dist_eq_wordLength, neg_add_eq_sub, dist_comm,
+      b.wordLength_addGenerators_of_subsingleton i]
+    simp [Real.dist_eq, Nat.cast_natAbs]
 
 /-- The word metric of a `ℤ`-basis with two distinct elements `b i` and `b j` is not Gromov
 hyperbolic: the squares with vertices `0`, `n • b i`, `n • b j` and `n • b i + n • b j` violate the
