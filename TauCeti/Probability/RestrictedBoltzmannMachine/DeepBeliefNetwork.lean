@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.RestrictedBoltzmannMachine.Transpose
 
-import Mathlib.Analysis.Convex.Jensen
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.Analysis.MeanInequalities.LogSum
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.Probability.Kernel.Composition.TotalVariation
 
 /-!
 # The greedy layer-wise bound for deep belief networks
@@ -22,21 +22,26 @@ belief network keeps the visible kernel of the first machine and replaces its hi
 better model `p'` of the hidden configurations, typically the visible law of a second machine
 trained on samples of the hidden layer.
 
-For a finite measure `q` on the visible configurations (the law of the data), the *aggregated
-posterior* `q.bind (hiddenKernel θ)` is the law of the hidden configuration when `v` is drawn
-from `q` and `h` from `hiddenKernel θ v`. The main result is Hinton, Osindero and Teh's guarantee
-for the greedy training of deep belief networks: if `p'` charges every hidden configuration and
-fits the aggregated posterior at least as well as the hidden law of the machine, in average
-log-likelihood, then the model that draws `h` from `p'` and `v` from `visibleKernel θ h` has
-average log-likelihood under `q` at least that of the machine.
+For a finite measure `q` on the visible configurations, the *aggregated posterior*
+`q.bind (hiddenKernel θ)` is the measure on the hidden configurations obtained by integrating
+`hiddenKernel θ v` against `q`; when `q` is a probability measure (the law of the data), it is the
+law of the hidden configuration when `v` is drawn from `q` and `h` from `hiddenKernel θ v`. The
+main result is Hinton, Osindero and Teh's guarantee for the greedy training of deep belief
+networks: if `p'` charges every hidden configuration and the integral of `log p' {h}` against the
+aggregated posterior is at least that of the log-mass under the hidden law of the machine, then
+the integral against `q` of the log-mass of `v` under the model that draws `h` from `p'` and `v`
+from `visibleKernel θ h` is at least that of the log-mass under the visible law of the machine.
+For probability measures these integrals are average log-likelihoods: a better fit of the
+aggregated posterior gives a better fit of the data.
 
-The result rests on an evidence lower bound with the hidden kernel as recognition law. By
-concavity of `log`, for every visible configuration `v` and with `Q = hiddenKernel θ v`,
+The result rests on the evidence lower bound. By the Gibbs inequality, for every visible
+configuration `v` and every probability measure `Q` on the hidden configurations,
 
     log (p'.bind (visibleKernel θ)) {v}
       ≥ ∑ h, Q {h} (log p' {h} + log (visibleKernel θ h) {v} - log Q {h}),
 
-with equality for `p' = hiddenLaw θ` because `Q` is then the exact posterior. Subtracting the two
+and for `Q = hiddenKernel θ v` this is an equality when `p' = hiddenLaw θ`, because `Q` is then
+the exact posterior. Subtracting the two
 and integrating against `q` gives the difference of the two sides of the hypothesis.
 
 When `p'` is the visible law of a second machine `θ'` on the hidden units, the hypothesis
@@ -46,17 +51,16 @@ weights.
 
 ## Main results
 
-* `TauCeti.RestrictedBoltzmannMachine.sum_hiddenKernel_mul_log_le_log_bind_visibleKernel`: the
-  evidence lower bound, for the model with hidden law `p'`, with the hidden kernel of `θ` as
-  recognition law.
-* `TauCeti.RestrictedBoltzmannMachine.sum_hiddenKernel_mul_log_hiddenLaw_eq_log_visibleLaw`: the
-  bound is an equality for the hidden law of `θ`.
+* `TauCeti.RestrictedBoltzmannMachine.sum_mul_log_le_log_bind_visibleKernel`: the evidence lower
+  bound, for the model with hidden law `p'` and an arbitrary recognition law `Q`.
+* `TauCeti.RestrictedBoltzmannMachine.sum_hiddenKernel_mul_log_hiddenLaw_eq_log_visibleLaw`: with
+  the hidden kernel of `θ` as recognition law, the bound is an equality for the hidden law of `θ`.
 * `TauCeti.RestrictedBoltzmannMachine.integral_log_visibleLaw_le_bind_visibleKernel`: replacing the
-  hidden law by a law that fits the aggregated posterior at least as well does not decrease the
-  average log-likelihood of the data.
+  hidden law by a measure with at least as large an integrated log-mass under the aggregated
+  posterior does not decrease the integrated log-mass of the data.
 * `TauCeti.RestrictedBoltzmannMachine.integral_log_visibleLaw_le_dbn`: adding a second machine
-  that fits the aggregated posterior at least as well as the transposed machine does not decrease
-  the average log-likelihood of the data.
+  whose visible law has at least as large an integrated log-mass under the aggregated posterior as
+  the transposed machine does not decrease the integrated log-mass of the data.
 
 ## References
 
@@ -74,42 +78,35 @@ namespace TauCeti.RestrictedBoltzmannMachine
 
 variable {ι κ κ' : Type*} [Fintype ι] [Fintype κ] [Fintype κ']
 
-/-- **The evidence lower bound with the hidden kernel as recognition law.** For a finite measure
-`p'` charging every hidden configuration and `Q = hiddenKernel θ v`, the log-mass of `v` under
-the model `p'.bind (visibleKernel θ)` is at least
+/-- **The evidence lower bound.** For a finite measure `p'` charging every hidden configuration
+and a probability measure `Q` on the hidden configurations (the recognition law), the log-mass of
+`v` under the model `p'.bind (visibleKernel θ)` is at least
 `∑ h, Q {h} * (log p' {h} + log (visibleKernel θ h) {v} - log Q {h})`. -/
-theorem sum_hiddenKernel_mul_log_le_log_bind_visibleKernel [DecidableEq κ] (θ : Params ι κ)
-    (p' : Measure (κ → Bool)) [IsFiniteMeasure p'] (hp' : ∀ h, 0 < p' {h}) (v : ι → Bool) :
-    ∑ h, (hiddenKernel θ v).real {h} * (log (p'.real {h}) + log ((visibleKernel θ h).real {v}) -
-        log ((hiddenKernel θ v).real {h})) ≤
+theorem sum_mul_log_le_log_bind_visibleKernel [DecidableEq κ] (θ : Params ι κ)
+    (p' : Measure (κ → Bool)) [IsFiniteMeasure p'] (hp' : ∀ h, 0 < p' {h})
+    (Q : Measure (κ → Bool)) [IsProbabilityMeasure Q] (v : ι → Bool) :
+    ∑ h, Q.real {h} * (log (p'.real {h}) + log ((visibleKernel θ h).real {v}) -
+        log (Q.real {h})) ≤
       log ((p'.bind (visibleKernel θ)).real {v}) := by
-  have hQ := hiddenKernel_real_singleton_pos θ v
-  have hP (h : κ → Bool) := visibleKernel_real_singleton_pos θ h v
   have hp'r (h : κ → Bool) : 0 < p'.real {h} :=
     ENNReal.toReal_pos (hp' h).ne' (measure_ne_top _ _)
-  -- Jensen's inequality for `log` with the weights `Q {h}` at the points
-  -- `p' {h} * (visibleKernel θ h) {v} / Q {h}`.
-  have hJ := strictConcaveOn_log_Ioi.concaveOn.le_map_sum (t := Finset.univ)
-    (w := fun h ↦ (hiddenKernel θ v).real {h})
-    (p := fun h ↦ p'.real {h} * (visibleKernel θ h).real {v} / (hiddenKernel θ v).real {h})
-    (fun h _ ↦ (hQ h).le) (by simp) (fun h _ ↦ div_pos (mul_pos (hp'r h) (hP h)) (hQ h))
-  simp only [smul_eq_mul] at hJ
+  have hw (h : κ → Bool) : 0 < p'.real {h} * (visibleKernel θ h).real {v} :=
+    mul_pos (hp'r h) (visibleKernel_real_singleton_pos θ h v)
+  -- The Gibbs inequality with the weights `p' {h} * (visibleKernel θ h) {v}`, whose sum is the
+  -- mass of `v` under `p'.bind (visibleKernel θ)`, at the point `Q` of the simplex.
+  have hG := neg_log_sum_le_sum_mul_log_div hw (y := fun h ↦ Q.real {h})
+    (mem_simplex_iff.2 ⟨fun h ↦ measureReal_nonneg, by simp [sum_measureReal_singleton]⟩)
+  rw [Measure.measureReal_comp_apply_eq_sum p' (visibleKernel θ) (measurableSet_singleton v)]
   calc
-    _ = ∑ h, (hiddenKernel θ v).real {h} *
-          log (p'.real {h} * (visibleKernel θ h).real {v} / (hiddenKernel θ v).real {h}) :=
-      Finset.sum_congr rfl fun h _ ↦ by
-        rw [log_div (mul_pos (hp'r h) (hP h)).ne' (hQ h).ne', log_mul (hp'r h).ne' (hP h).ne']
-    _ ≤ _ := hJ
-    _ = _ := by
-      -- The mass of `v` under `p'.bind (visibleKernel θ)` is
-      -- `∑ h, p' {h} * (visibleKernel θ h) {v}`.
-      rw [Measure.bind_apply_real (visibleKernel θ).aemeasurable (measurableSet_singleton v)
-        (ae_of_all _ fun _ ↦ measure_ne_top _ _), integral_fintype .of_finite]
-      congr 1
+    _ = -∑ h, Q.real {h} * log (Q.real {h} / (p'.real {h} * (visibleKernel θ h).real {v})) := by
+      rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun h _ ↦ ?_
-      have := (hQ h).ne'
-      simp only [smul_eq_mul]
-      field_simp
+      rcases (measureReal_nonneg (μ := Q) (s := {h})).eq_or_lt with h0 | h0
+      · simp [← h0]
+      · rw [log_div h0.ne' (hw h).ne', log_mul (hp'r h).ne'
+          (visibleKernel_real_singleton_pos θ h v).ne']
+        ring
+    _ ≤ _ := by linarith
 
 /-- **The evidence lower bound is tight for the machine.** With `Q = hiddenKernel θ v`, the exact
 posterior of the hidden layer given `v`,
@@ -134,11 +131,13 @@ theorem sum_hiddenKernel_mul_log_hiddenLaw_eq_log_visibleLaw [DecidableEq κ] (�
     probReal_univ, one_mul]
 
 /-- **The greedy step for deep belief networks** (Hinton–Osindero–Teh). Let `q` be a finite
-measure on the visible configurations (the law of the data) and `p'` a finite measure charging
-every hidden configuration that fits the aggregated posterior `q.bind (hiddenKernel θ)` at least
-as well as the hidden law of `θ`, in average log-likelihood. Then the model that draws the hidden
-configuration from `p'` and the visible one from the visible kernel of `θ` has average
-log-likelihood under `q` at least that of the machine. -/
+measure on the visible configurations and `p'` a finite measure charging every hidden
+configuration such that the integral of `log p' {h}` against the aggregated posterior
+`q.bind (hiddenKernel θ)` is at least that of `log (hiddenLaw θ) {h}`. Then the integral against
+`q` of the log-mass of `v` under `p'.bind (visibleKernel θ)` is at least that of
+`log (visibleLaw θ) {v}`. When `q` is the law of the data and `p'` a probability measure, this
+says that the model drawing the hidden configuration from `p'` and the visible one from the
+visible kernel of `θ` has average log-likelihood at least that of the machine. -/
 theorem integral_log_visibleLaw_le_bind_visibleKernel (θ : Params ι κ) (q : Measure (ι → Bool))
     [IsFiniteMeasure q] (p' : Measure (κ → Bool)) [IsFiniteMeasure p'] (hp' : ∀ h, 0 < p' {h})
     (hfit : ∫ h, log ((hiddenLaw θ).real {h}) ∂(q.bind (hiddenKernel θ)) ≤
@@ -158,8 +157,9 @@ theorem integral_log_visibleLaw_le_bind_visibleKernel (θ : Params ι κ) (q : M
             log ((visibleKernel θ h).real {v}) - log ((hiddenKernel θ v).real {h})) := by
         rw [← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun h _ ↦ by ring
-      _ ≤ _ := sub_le_sub_right (sum_hiddenKernel_mul_log_le_log_bind_visibleKernel θ p' hp' v) _
-  -- Integrating the right side of `hpt` against `q` gives an integral against the aggregated
+      _ ≤ _ := sub_le_sub_right
+        (sum_mul_log_le_log_bind_visibleKernel θ p' hp' (hiddenKernel θ v) v) _
+  -- Integrating the left side of `hpt` against `q` gives an integral against the aggregated
   -- posterior.
   have hagg : ∫ v, ∑ h, (hiddenKernel θ v).real {h} *
         (log (p'.real {h}) - log ((hiddenLaw θ).real {h})) ∂q =
@@ -184,10 +184,12 @@ theorem integral_log_visibleLaw_le_bind_visibleKernel (θ : Params ι κ) (q : M
 
 /-- **Adding a layer to a deep belief network** (Hinton–Osindero–Teh). Let `q` be a finite
 measure on the visible configurations of `θ` and `θ'` a second machine whose visible units are the
-hidden units of `θ`. If `θ'` fits the aggregated posterior `q.bind (hiddenKernel θ)` at least as
-well as the transposed machine `transposeParams θ`, in average log-likelihood, then the two-layer
-deep belief network `(visibleLaw θ').bind (visibleKernel θ)` has average log-likelihood under `q`
-at least that of `θ`. -/
+hidden units of `θ`. If the integral of the log-mass under the visible law of `θ'` against the
+aggregated posterior `q.bind (hiddenKernel θ)` is at least that under the visible law of the
+transposed machine `transposeParams θ`, then the integral against `q` of the log-mass under the
+two-layer deep belief network `(visibleLaw θ').bind (visibleKernel θ)` is at least that under the
+visible law of `θ`. When `q` is the law of the data, these integrals are average
+log-likelihoods. -/
 theorem integral_log_visibleLaw_le_dbn (θ : Params ι κ) (θ' : Params κ κ')
     (q : Measure (ι → Bool)) [IsFiniteMeasure q]
     (hfit : ∫ h, log ((visibleLaw (transposeParams θ)).real {h}) ∂(q.bind (hiddenKernel θ)) ≤

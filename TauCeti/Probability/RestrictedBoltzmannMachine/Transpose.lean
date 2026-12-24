@@ -65,33 +65,32 @@ def transposeParams : Params ι κ ≃ₗᵢ[ℝ] Params κ ι :=
 weight between hidden unit `i` and visible unit `j` of `θ`. -/
 @[simp]
 theorem transposeParams_inl (θ : Params ι κ) (j : ι) (i : κ) :
-    transposeParams θ (Sum.inl (j, i)) = θ (Sum.inl (i, j)) :=
-  (rfl)
+    transposeParams θ (Sum.inl (j, i)) = θ (Sum.inl (i, j)) := by
+  simp [transposeParams, LinearIsometryEquiv.piLpCongrLeft_apply]
 
 /-- The visible biases of the transposed machine are the hidden biases of `θ`. -/
 @[simp]
 theorem transposeParams_inr_inl (θ : Params ι κ) (i : κ) :
-    transposeParams θ (Sum.inr (Sum.inl i)) = θ (Sum.inr (Sum.inr i)) :=
-  (rfl)
+    transposeParams θ (Sum.inr (Sum.inl i)) = θ (Sum.inr (Sum.inr i)) := by
+  simp [transposeParams, LinearIsometryEquiv.piLpCongrLeft_apply]
 
 /-- The hidden biases of the transposed machine are the visible biases of `θ`. -/
 @[simp]
 theorem transposeParams_inr_inr (θ : Params ι κ) (j : ι) :
-    transposeParams θ (Sum.inr (Sum.inr j)) = θ (Sum.inr (Sum.inl j)) :=
-  (rfl)
+    transposeParams θ (Sum.inr (Sum.inr j)) = θ (Sum.inr (Sum.inl j)) := by
+  simp [transposeParams, LinearIsometryEquiv.piLpCongrLeft_apply]
+
+/-- Transposition is its own inverse. -/
+@[simp]
+theorem transposeParams_symm :
+    (transposeParams : Params ι κ ≃ₗᵢ[ℝ] Params κ ι).symm = transposeParams := by
+  simp [transposeParams, LinearIsometryEquiv.piLpCongrLeft_symm]
 
 /-- Transposing twice gives back the machine. -/
 @[simp]
 theorem transposeParams_transposeParams (θ : Params ι κ) :
     transposeParams (transposeParams θ) = θ := by
-  ext (⟨i, j⟩ | j | i) <;> simp
-
-/-- Transposition is its own inverse. -/
-@[simp]
-theorem transposeParams_symm :
-    (transposeParams : Params ι κ ≃ₗᵢ[ℝ] Params κ ι).symm = transposeParams :=
-  LinearIsometryEquiv.ext fun θ ↦ by
-    rw [LinearIsometryEquiv.symm_apply_eq, transposeParams_transposeParams]
+  rw [← transposeParams_symm (ι := κ), LinearIsometryEquiv.apply_symm_apply]
 
 /-- The energy of the transposed machine at `(h, v)` is the energy of `θ` at `(v, h)`. -/
 @[simp]
