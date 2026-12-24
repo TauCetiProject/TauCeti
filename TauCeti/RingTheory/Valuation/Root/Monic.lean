@@ -14,8 +14,10 @@ import Mathlib.Data.Finset.Order
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.CubicDiscriminant
 import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.Polynomial.Basic
 
 /-!
 # Valuations of roots of monic polynomials
@@ -29,8 +31,9 @@ most one. These estimates do not require the ring to be commutative or the value
 have inverses. With values in a group with zero, the leading term of a polynomial that need not be
 monic dominates at any `t` with `1 ≤ ν t` at which each lower coefficient has value below
 `ν (leadingCoeff p) * ν t`, and so, over a division ring, at every `t` of large enough value.
-The last estimate, that at a root of a monic cubic with `ν`-integral quadratic and linear
-coefficients and unit discriminant the derivative is a unit, is stated over a commutative ring.
+The last estimates, on the derivative `3t² + 2at + b` of a monic cubic `t³ + at² + bt + c` at a
+root `t` (integral when `a`, `b` and the discriminant are, a unit when `a`, `b` are integral and the
+discriminant is a unit) and on `3t + a`, are stated over a commutative ring.
 
 ## Main results
 
@@ -297,20 +300,6 @@ section CubicDerivative
 variable {L Γ : Type*} [CommRing L] [LinearOrderedCommMonoidWithZero Γ] (ν : Valuation L Γ)
   {t a b c : L}
 
-/-- At a root, the discriminant of the monic cubic `t³ + at² + bt + c` is `s² ((a² - 3b) - s)` for
-the derivative `s = 3t² + 2at + b`. -/
-private lemma cubic_discr_eq (heq : t ^ 3 + a * t ^ 2 + b * t + c = 0) :
-    a ^ 2 * b ^ 2 - 4 * b ^ 3 - 4 * a ^ 3 * c - 27 * c ^ 2 + 18 * a * b * c =
-      (3 * t ^ 2 + 2 * a * t + b) ^ 2 * ((a ^ 2 - 3 * b) - (3 * t ^ 2 + 2 * a * t + b)) := by
-  obtain rfl : c = -(t ^ 3 + a * t ^ 2 + b * t) := by linear_combination heq
-  ring
-
-private lemma map_sq_sub_three_mul_le_one (ha : ν a ≤ 1) (hb : ν b ≤ 1) :
-    ν (a ^ 2 - 3 * b) ≤ 1 := by
-  refine ν.map_sub_le (by rw [map_pow]; exact pow_le_one ha 2) ?_
-  rw [map_mul]
-  exact mul_le_one (mod_cast ν.map_natCast_le_one 3) hb
-
 /-- **At a root of a monic cubic with `ν`-integral `a`, `b` and discriminant, the derivative is
 integral.** If `t³ + at² + bt + c = 0`, and `a`, `b` and the discriminant
 `a²b² - 4b³ - 4a³c - 27c² + 18abc` of the cubic have value at most `1`, then so does
@@ -322,7 +311,8 @@ lemma map_cubic_deriv_le_one (ha : ν a ≤ 1) (hb : ν b ≤ 1)
     ν (3 * t ^ 2 + 2 * a * t + b) ≤ 1 :=
   ν.le_one_of_root_cubic
     ((ν.map_sub_swap (3 * b) (a ^ 2)).trans_le (ν.map_sq_sub_three_mul_le_one ha hb))
-    (ν.map_zero.trans_le zero_le) hd (by linear_combination cubic_discr_eq heq)
+    (ν.map_zero.trans_le zero_le) hd
+    (by linear_combination TauCeti.Cubic.discr_eq_deriv_sq_mul_of_root heq)
 
 /-- **At a root of a monic cubic with `ν`-integral `a`, `b` and unit discriminant, the derivative
 is a unit.** If `t³ + at² + bt + c = 0`, the coefficients `a`, `b` are integral and the
@@ -334,7 +324,7 @@ lemma map_cubic_deriv_eq_one (ha : ν a ≤ 1) (hb : ν b ≤ 1)
     (hd : ν (a ^ 2 * b ^ 2 - 4 * b ^ 3 - 4 * a ^ 3 * c - 27 * c ^ 2 + 18 * a * b * c) = 1) :
     ν (3 * t ^ 2 + 2 * a * t + b) = 1 := by
   have hs := ν.map_cubic_deriv_le_one ha hb heq hd.le
-  rw [cubic_discr_eq heq, sq, mul_assoc] at hd
+  rw [TauCeti.Cubic.discr_eq_deriv_sq_mul_of_root heq, sq, mul_assoc] at hd
   exact ν.eq_one_of_mul_eq_one hs (by
     rw [map_mul]
     exact mul_le_one hs (ν.map_sub_le (ν.map_sq_sub_three_mul_le_one ha hb) hs)) hd

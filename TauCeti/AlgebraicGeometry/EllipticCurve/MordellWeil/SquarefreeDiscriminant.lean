@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.SelmerGroupA
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.FieldNorm
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
+import TauCeti.RingTheory.Valuation.Polynomial.Basic
 import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
@@ -64,7 +65,7 @@ and section `WithZeroArith` (the value-group lemmas, adapted in
 `EllipticCurves/WeakMordellWeil.lean`, section `DerivativeUnit`
 (`valuation_deriv_eval_eq_one_of_exp_neg_one_le`, there `valuation_deriv_eval_eq_one`). Here the
 statements are proved over a Dedekind domain, with the norm formula summed over all primes above
-`v`.
+`v`, and integrality of `a₆` is weakened to integrality of `disc f`.
 
 ## References
 
@@ -77,14 +78,9 @@ open Polynomial IsDedekindDomain WithZero TauCeti
 
 namespace WeierstrassCurve.Affine
 
-variable {K : Type*} [Field K] (W : Affine K)
+section CommRing
 
-/- Notation local to this file: for a monic irreducible factor `p` of `f`, `𝕃 p` is the field
-factor `K[X] ⧸ (p)` of `W.A`, `ι p : K →+* 𝕃 p` is the canonical embedding, and `θ p` is the image
-of the root `T` of `f` in `𝕃 p`. -/
-local notation:max "𝕃" p:max => AdjoinRoot (p : K[X])
-local notation:max "ι" p:max => algebraMap K (AdjoinRoot (p : K[X]))
-local notation:max "θ" p:max => AdjoinRoot.root (p : K[X])
+variable {K : Type*} [CommRing K] (W : Affine K)
 
 /-- At a root `x` of `f`, if `a₂` and `a₄` are `ν`-integral and `exp (-1) ≤ ν (disc f) ≤ 1`, then
 `f' x = 3x² + 2a₂x + a₄` is a `ν`-unit: `disc f` is the integral discriminant of the cofactor
@@ -93,16 +89,25 @@ theorem valuation_deriv_eval_eq_one_of_exp_neg_one_le {ν : Valuation K ℤᵐ�
     (hx : W.f.eval x = 0) (ha₂ : ν W.a₂ ≤ 1) (ha₄ : ν W.a₄ ≤ 1)
     (hd : exp (-1) ≤ ν W.f.discr) (hd₁ : ν W.f.discr ≤ 1) :
     ν (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) = 1 := by
-  have ha₂' : W.a₂ ∈ ν.integer := ha₂
-  have ha₄' : W.a₄ ∈ ν.integer := ha₄
-  have hfx : 3 * x ^ 2 + 2 * W.a₂ * x + W.a₄ ∈ ν.integer :=
+  have hfx : ν (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) ≤ 1 :=
     ν.map_cubic_deriv_le_one ha₂ ha₄ (by rwa [eval_f] at hx) (by rwa [W.discr_f] at hd₁)
-  have hcd : (x + W.a₂) ^ 2 - 4 * (x ^ 2 + W.a₂ * x + W.a₄) ∈ ν.integer := by
+  have hcd : ν ((x + W.a₂) ^ 2 - 4 * (x ^ 2 + W.a₂ * x + W.a₄)) ≤ 1 := by
     rw [show (x + W.a₂) ^ 2 - 4 * (x ^ 2 + W.a₂ * x + W.a₄) =
       W.a₂ ^ 2 - 3 * W.a₄ - (3 * x ^ 2 + 2 * W.a₂ * x + W.a₄) by ring]
-    exact sub_mem (sub_mem (pow_mem ha₂' 2) (mul_mem (ofNat_mem _ 3) ha₄')) hfx
+    exact ν.map_sub_le (ν.map_sq_sub_three_mul_le_one ha₂ ha₄) hfx
   rw [W.discr_f_eq_mul_sq_of_eval_eq_zero hx, map_mul, map_pow] at hd
   exact eq_one_of_exp_neg_one_le_sq hfx (hd.trans (mul_le_of_le_one_left' hcd))
+
+end CommRing
+
+variable {K : Type*} [Field K] (W : Affine K)
+
+/- Notation local to this file: for a monic irreducible factor `p` of `f`, `𝕃 p` is the field
+factor `K[X] ⧸ (p)` of `W.A`, `ι p : K →+* 𝕃 p` is the canonical embedding, and `θ p` is the image
+of the root `T` of `f` in `𝕃 p`. -/
+local notation:max "𝕃" p:max => AdjoinRoot (p : K[X])
+local notation:max "ι" p:max => algebraMap K (AdjoinRoot (p : K[X]))
+local notation:max "θ" p:max => AdjoinRoot.root (p : K[X])
 
 variable [W.IsElliptic] [W.IsCharNeTwoNF]
 

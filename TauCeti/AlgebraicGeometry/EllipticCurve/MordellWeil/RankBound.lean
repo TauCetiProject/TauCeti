@@ -73,7 +73,8 @@ whose proof needs a count of the local descent image at every good place; here o
 inclusion `Sel₂(W/F) ≤ A(S, 2)` is needed, and it follows directly from the semilocal comparison
 (adapted from the same source) together with Step 6 of weak Mordell–Weil applied over each
 completion. The hypotheses of `selmerGroup₂_le_selmerGroupA` follow the source's later revision
-`3bfe124`, `EllipticCurves/SelmerGroup.lean`.
+`3bfe124`, `EllipticCurves/SelmerGroup.lean`, with integrality of `a₆` weakened to integrality of
+`disc f`; the bounds below assume the same.
 
 `two_mul_card_selmerGroup₂_le` follows the theorem of that name at revision `3bfe124`, whose
 argument through the class of `-1` is `two_mul_card_selmerGroup₂_le_card_selmerGroupA` here. The

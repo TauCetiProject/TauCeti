@@ -54,7 +54,7 @@ square classes as its own `Units.modPow`; they are re-spelled here to this repos
 spelling `Mˣ ⧸ (powMonoidHom n).range`, and `HeightOneSpectrum.below` is Mathlib's
 `HeightOneSpectrum.under`. `range_μ_le_selmerGroupA_empty` is the source's
 `range_μ_le_selmerGroupA_empty_of_exp_neg_one_le_discr` at its later revision `3bfe124`,
-`EllipticCurves/SelmerGroup.lean`.
+`EllipticCurves/SelmerGroup.lean`, with integrality of `a₆` weakened to integrality of `disc f`.
 
 -/
 

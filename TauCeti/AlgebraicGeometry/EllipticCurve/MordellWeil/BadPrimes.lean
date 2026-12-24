@@ -59,11 +59,12 @@ puts the group theory back and reads it as membership in a Selmer group.
   the prime under `w`, `f' θ` is integral at `w`.
 * `WeierstrassCurve.Affine.valuation_deriv_root_eq_one`: if `a₂` and `a₄` are integral and
   `disc f` is a unit at the prime under `w`, `f' θ` is a `w`-unit.
-* `WeierstrassCurve.Affine.valuation_cofactor_eq_one`: if `f' θ` is a `w`-unit and `x - θ`
-  has valuation less than `1`, then the cofactor of `x - θ` in the Weierstrass equation is a unit.
-* `WeierstrassCurve.Affine.valuation_projFactor_torsion_eq_one`: at a root `x` of `f` with `f' x`
-  a unit, the component of the corrected `2`-torsion representative `x - T + fCofactor x` is a
-  unit.
+* `WeierstrassCurve.Affine.valuation_cofactor_eq_one`: if `a₂` and `a₄` are integral at the prime
+  under `w`, `f' θ` is a `w`-unit and `x - θ` has valuation less than `1`, then the cofactor of
+  `x - θ` in the Weierstrass equation is a unit.
+* `WeierstrassCurve.Affine.valuation_projFactor_torsion_eq_one`: if `a₂` and `a₄` are integral at
+  the prime under `w`, then at a root `x` of `f` with `f' x` a unit there, the component of the
+  corrected `2`-torsion representative `x - T + fCofactor x` is a unit.
 * `WeierstrassCurve.Affine.even_valuationOfNeZero_sub_root`: if `a₂` and `a₄` are integral and
   `f' θ` is a `w`-unit, the valuation of `x - θ` is even. This is the arithmetic core of Step 6.
 
@@ -337,10 +338,9 @@ lemma valuation_cofactor_eq_one {x : K}
   set A := algebraMap K L W.a₄
   have hA₂ : ν A₂ ≤ 1 := W.valuation_algebraMap_le_one R p w ha₂
   have hA : ν A ≤ 1 := W.valuation_algebraMap_le_one R p w ha₄
-  have h2t : s + 2 * t + A₂ ∈ ν.integer := by
+  have h2t : ν (s + 2 * t + A₂) ≤ 1 := by
     rw [show s + 2 * t + A₂ = (s - t) + (3 * t + A₂) by ring]
-    exact add_mem (show ν (s - t) ≤ 1 from hlt.le)
-      (ν.map_three_mul_add_le_one hA₂ hA hderiv.le)
+    exact ν.map_add_le hlt.le (ν.map_three_mul_add_le_one hA₂ hA hderiv.le)
   have hlt' : ν ((s - t) * (s + 2 * t + A₂)) < ν (3 * t ^ 2 + 2 * A₂ * t + A) := by
     rw [hderiv, map_mul]
     exact (mul_le_of_le_one_right' h2t).trans_lt hlt
@@ -353,8 +353,7 @@ omit ha₆ in
 `f' x = 3x² + 2a₂x + a₄` is a unit there, then the `p`-component of the `x - T` representative is
 a unit at `w`.
 
-Both `x` and `θ` are roots of `f`, so `x - θ` times the cofactor is `0` and, `L` being a field,
-one of the two factors vanishes. If `x = θ` the component is `f' x`. If the cofactor vanishes, the
+If `x = θ` the component is `f' x`. Otherwise the cofactor vanishes (`mk_fCofactor_of_ne`), the
 component is `x - θ`, which is a root of `Y² - (3x + a₂) Y + f' x`; here `3x + a₂` is integral, so
 `x - θ` is a unit. -/
 lemma valuation_projFactor_torsion_eq_one {x : K} (hx : W.f.eval x = 0)
@@ -364,25 +363,23 @@ lemma valuation_projFactor_torsion_eq_one {x : K} (hx : W.f.eval x = 0)
   set L := 𝕃 p
   set ν := w.valuation L
   set t := θ p
-  set s := algebraMap K L x with hsdef
-  set A₂ := algebraMap K L W.a₂ with hA₂def
-  set A := algebraMap K L W.a₄ with hAdef
-  set B := algebraMap K L W.a₆ with hBdef
+  set s := algebraMap K L x
+  set A₂ := algebraMap K L W.a₂
+  set A := algebraMap K L W.a₄
   have hA₂ : ν A₂ ≤ 1 := W.valuation_algebraMap_le_one R p w ha₂
   have hA : ν A ≤ 1 := W.valuation_algebraMap_le_one R p w ha₄
   have hderiv : ν (3 * s ^ 2 + 2 * A₂ * s + A) = 1 := by
     simpa only [map_add, map_mul, map_pow, map_ofNat] using
       W.valuation_algebraMap_eq_one R p (w := w) hdx
-  -- `x` is a root of the cubic too
-  have hs : s ^ 3 + A₂ * s ^ 2 + A * s + B = 0 := by
-    rw [hsdef, hA₂def, hAdef, hBdef, ← W.map_eval_f, hx, map_zero]
-  have hprod : (s - t) * (t ^ 2 + (s + A₂) * t + (s ^ 2 + A₂ * s + A)) = 0 := by
-    linear_combination hs - W.root_cubic_eq_zero p
-  rcases mul_eq_zero.mp hprod with h0 | h0
+  rcases eq_or_ne s t with hst | hst
   · -- `x = θ`: the component is `f' x`
+    have h0 : s - t = 0 := sub_eq_zero.mpr hst
     rw [h0, zero_add, show t ^ 2 + (s + A₂) * t + (s ^ 2 + A₂ * s + A)
         = 3 * s ^ 2 + 2 * A₂ * s + A by linear_combination -(t + 2 * s + A₂) * h0, hderiv]
   · -- the cofactor vanishes: the component is `x - θ`, a root of `Y² - (3x + a₂) Y + f' x`
+    have h0 : t ^ 2 + (s + A₂) * t + (s ^ 2 + A₂ * s + A) = 0 := by
+      rw [← W.mk_fCofactor_eq p x]
+      exact W.mk_fCofactor_of_ne p.dvd hx hst
     rw [h0, add_zero]
     have h3s : ν (3 * s + A₂) ≤ 1 := ν.map_three_mul_add_le_one hA₂ hA hderiv.le
     have hst : ν (s - t) ≤ 1 :=
