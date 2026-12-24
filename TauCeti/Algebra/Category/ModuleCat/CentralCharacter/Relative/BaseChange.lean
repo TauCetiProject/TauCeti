@@ -35,13 +35,14 @@ coefficient algebras, such as the local Artinian ones.
 
 ## Main definitions
 
-* `CommAlgCat.characterFiberBaseChange f h`: the functor `C_R(χ) ⥤ C_S(ψ)`, `M ↦ S ⊗[R] M`, for a
-  character `ψ` with `h : f ∘ χ = ψ`.
-* `CommAlgCat.characterFiberBaseChangeId` and `CommAlgCat.characterFiberBaseChangeComp`: the unit
-  and composition comparisons of these functors, whose underlying maps are those of all modules.
-* `CommAlgCat.characterFiberFamily F χ hχ`: the pseudofunctor `j ↦ C_(F j)(χ j)`.
-* `CommAlgCat.characterFiberFamilyι F χ hχ`: its inclusion into the pseudofunctor of all modules
-  over `F j ⊗[k] Λ`, a strong transformation with identity naturality isomorphisms.
+* `CommAlgCat.relativeDiscreteCentralCharacterBaseChange f h`: the functor `C_R(χ) ⥤ C_S(ψ)`,
+  `M ↦ S ⊗[R] M`, for a character `ψ` with `h : f ∘ χ = ψ`.
+* `CommAlgCat.relativeDiscreteCentralCharacterBaseChangeId` and
+  `CommAlgCat.relativeDiscreteCentralCharacterBaseChangeComp`: the unit and composition comparisons
+  of these functors, whose underlying maps are those of all modules.
+* `CommAlgCat.relativeDiscreteCentralCharacterFamily F χ hχ`: the pseudofunctor `j ↦ C_(F j)(χ j)`.
+* `CommAlgCat.relativeDiscreteCentralCharacterFamilyι F χ hχ`: its inclusion into the pseudofunctor
+  of all modules over `F j ⊗[k] Λ`, a strong transformation with identity naturality isomorphisms.
 
 ## References
 
@@ -98,7 +99,8 @@ variable {χ : Subalgebra.center k Λ →ₐ[k] R} {ψ : Subalgebra.center k Λ 
 /-- Base change `M ↦ S ⊗[R] M` along `f : R ⟶ S` between strict character fibers, from the
 character `χ` to the character `ψ = f ∘ χ`. The target character is given up to an equality, so
 that composites of base changes have the expected targets. -/
-@[expose] noncomputable def characterFiberBaseChange (f : R ⟶ S) (h : f.hom.comp χ = ψ) :
+@[expose] noncomputable def relativeDiscreteCentralCharacterBaseChange (f : R ⟶ S)
+    (h : f.hom.comp χ = ψ) :
     (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory ⥤
       (relativeDiscreteCentralCharacterModules.{u} ψ).FullSubcategory :=
   (relativeDiscreteCentralCharacterModules ψ).lift
@@ -107,44 +109,47 @@ that composites of base changes have the expected targets. -/
 
 /-- The module underlying a base change in the fibers is the base change of the module. -/
 @[simp]
-lemma characterFiberBaseChange_obj_obj (f : R ⟶ S) (h : f.hom.comp χ = ψ)
+lemma relativeDiscreteCentralCharacterBaseChange_obj_obj (f : R ⟶ S) (h : f.hom.comp χ = ψ)
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    ((characterFiberBaseChange f h).obj M).obj = (moduleCatBaseChange Λ f).obj M.obj :=
+    ((relativeDiscreteCentralCharacterBaseChange f h).obj M).obj =
+      (moduleCatBaseChange Λ f).obj M.obj :=
   rfl
 
 /-- The map underlying a base change in the fibers is the base change of the map. -/
 @[simp]
-lemma characterFiberBaseChange_map_hom (f : R ⟶ S) (h : f.hom.comp χ = ψ)
+lemma relativeDiscreteCentralCharacterBaseChange_map_hom (f : R ⟶ S) (h : f.hom.comp χ = ψ)
     {M N : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory} (φ : M ⟶ N) :
-    ((characterFiberBaseChange f h).map φ).hom = (moduleCatBaseChange Λ f).map φ.hom :=
+    ((relativeDiscreteCentralCharacterBaseChange f h).map φ).hom =
+      (moduleCatBaseChange Λ f).map φ.hom :=
   rfl
 
 /-- Forgetting the character after base change is base change after forgetting the character. -/
-lemma characterFiberBaseChange_comp_ι (f : R ⟶ S) (h : f.hom.comp χ = ψ) :
-    characterFiberBaseChange f h ⋙ (relativeDiscreteCentralCharacterModules.{u} ψ).ι =
+lemma relativeDiscreteCentralCharacterBaseChange_comp_ι (f : R ⟶ S) (h : f.hom.comp χ = ψ) :
+    relativeDiscreteCentralCharacterBaseChange f h ⋙
+        (relativeDiscreteCentralCharacterModules.{u} ψ).ι =
       (relativeDiscreteCentralCharacterModules χ).ι ⋙ moduleCatBaseChange Λ f :=
   rfl
 
 /-- Base change between strict character fibers is additive. -/
 instance (f : R ⟶ S) (h : f.hom.comp χ = ψ) :
-    (characterFiberBaseChange f h).Additive :=
+    (relativeDiscreteCentralCharacterBaseChange f h).Additive :=
   inferInstanceAs ((relativeDiscreteCentralCharacterModules ψ).lift
     ((relativeDiscreteCentralCharacterModules χ).ι ⋙ moduleCatBaseChange Λ f) _).Additive
 
 /-- Base change between strict character fibers is semilinear along `f` on morphisms. -/
 @[simp]
-lemma characterFiberBaseChange_map_smul (f : R ⟶ S) (h : f.hom.comp χ = ψ)
+lemma relativeDiscreteCentralCharacterBaseChange_map_smul (f : R ⟶ S) (h : f.hom.comp χ = ψ)
     {M N : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory} (r : R)
     (φ : M ⟶ N) :
-    (characterFiberBaseChange f h).map (r • φ) =
-      f.hom r • (characterFiberBaseChange f h).map φ := by
+    (relativeDiscreteCentralCharacterBaseChange f h).map (r • φ) =
+      f.hom r • (relativeDiscreteCentralCharacterBaseChange f h).map φ := by
   ext1
   exact moduleCatBaseChange_map_smul Λ f r φ.hom
 
 /-- Base change along `𝟙 R` is isomorphic to the identity of the fiber of `χ`, by
 `r ⊗ m ↦ r • m`. -/
-noncomputable def characterFiberBaseChangeId (χ : Subalgebra.center k Λ →ₐ[k] R) :
-    characterFiberBaseChange (𝟙 R) (AlgHom.id_comp χ) ≅
+noncomputable def relativeDiscreteCentralCharacterBaseChangeId (χ : Subalgebra.center k Λ →ₐ[k] R) :
+    relativeDiscreteCentralCharacterBaseChange (𝟙 R) (AlgHom.id_comp χ) ≅
       𝟭 (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory :=
   ((relativeDiscreteCentralCharacterModules χ).fullyFaithfulι.whiskeringRight _).preimageIso
     (Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules χ).ι
@@ -152,46 +157,47 @@ noncomputable def characterFiberBaseChangeId (χ : Subalgebra.center k Λ →ₐ
 
 /-- The unit comparison of the fibers is that of all modules. -/
 @[simp]
-lemma characterFiberBaseChangeId_hom_app_hom
+lemma relativeDiscreteCentralCharacterBaseChangeId_hom_app_hom
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    ((characterFiberBaseChangeId χ).hom.app M).hom =
+    ((relativeDiscreteCentralCharacterBaseChangeId χ).hom.app M).hom =
       (moduleCatBaseChangeId Λ R).hom.app M.obj :=
   (rfl)
 
 /-- The inverse unit comparison of the fibers is that of all modules. -/
 @[simp]
-lemma characterFiberBaseChangeId_inv_app_hom
+lemma relativeDiscreteCentralCharacterBaseChangeId_inv_app_hom
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    ((characterFiberBaseChangeId χ).inv.app M).hom =
+    ((relativeDiscreteCentralCharacterBaseChangeId χ).inv.app M).hom =
       (moduleCatBaseChangeId Λ R).inv.app M.obj :=
   (rfl)
 
 /-- Base change along a composite `f ≫ g = fg` between strict character fibers is isomorphic to
 the composite of the base changes, by `t ⊗ m ↦ t ⊗ (1 ⊗ m)`. -/
-noncomputable def characterFiberBaseChangeComp (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T)
-    (hfg : f ≫ g = fg) (hf : f.hom.comp χ = ψ) (hg : g.hom.comp ψ = φ) :
-    characterFiberBaseChange.{w, v, u} fg
+noncomputable def relativeDiscreteCentralCharacterBaseChangeComp (f : R ⟶ S) (g : S ⟶ T)
+    (fg : R ⟶ T) (hfg : f ≫ g = fg) (hf : f.hom.comp χ = ψ) (hg : g.hom.comp ψ = φ) :
+    relativeDiscreteCentralCharacterBaseChange.{w, v, u} fg
         (show fg.hom.comp χ = φ by subst hfg hf hg; exact AlgHom.comp_assoc _ _ _) ≅
-      characterFiberBaseChange f hf ⋙ characterFiberBaseChange g hg :=
+      relativeDiscreteCentralCharacterBaseChange f hf ⋙
+        relativeDiscreteCentralCharacterBaseChange g hg :=
   ((relativeDiscreteCentralCharacterModules φ).fullyFaithfulι.whiskeringRight _).preimageIso
     (Functor.isoWhiskerLeft (relativeDiscreteCentralCharacterModules χ).ι
       (moduleCatBaseChangeComp Λ f g fg hfg))
 
 /-- The composition comparison of the fibers is that of all modules. -/
 @[simp]
-lemma characterFiberBaseChangeComp_hom_app_hom (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T)
-    (hfg : f ≫ g = fg) (hf : f.hom.comp χ = ψ) (hg : g.hom.comp ψ = φ)
+lemma relativeDiscreteCentralCharacterBaseChangeComp_hom_app_hom (f : R ⟶ S) (g : S ⟶ T)
+    (fg : R ⟶ T) (hfg : f ≫ g = fg) (hf : f.hom.comp χ = ψ) (hg : g.hom.comp ψ = φ)
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    ((characterFiberBaseChangeComp f g fg hfg hf hg).hom.app M).hom =
+    ((relativeDiscreteCentralCharacterBaseChangeComp f g fg hfg hf hg).hom.app M).hom =
       (moduleCatBaseChangeComp Λ f g fg hfg).hom.app M.obj :=
   (rfl)
 
 /-- The inverse composition comparison of the fibers is that of all modules. -/
 @[simp]
-lemma characterFiberBaseChangeComp_inv_app_hom (f : R ⟶ S) (g : S ⟶ T) (fg : R ⟶ T)
-    (hfg : f ≫ g = fg) (hf : f.hom.comp χ = ψ) (hg : g.hom.comp ψ = φ)
+lemma relativeDiscreteCentralCharacterBaseChangeComp_inv_app_hom (f : R ⟶ S) (g : S ⟶ T)
+    (fg : R ⟶ T) (hfg : f ≫ g = fg) (hf : f.hom.comp χ = ψ) (hg : g.hom.comp ψ = φ)
     (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
-    ((characterFiberBaseChangeComp f g fg hfg hf hg).inv.app M).hom =
+    ((relativeDiscreteCentralCharacterBaseChangeComp f g fg hfg hf hg).inv.app M).hom =
       (moduleCatBaseChangeComp Λ f g fg hfg).inv.app M.obj :=
   (rfl)
 
@@ -203,14 +209,15 @@ variable [TopologicalSpace Λ] {J : Type*} [Category* J] (F : J ⥤ CommAlgCat.{
   (χ : ∀ j, Subalgebra.center k Λ →ₐ[k] F.obj j)
   (hχ : ∀ {i j : J} (f : i ⟶ j), (F.map f).hom.comp (χ i) = χ j)
 
--- `characterFiberObjectProperty`, `characterFiberFamily` and `characterFiberFamilyι` are exposed
--- because the statements of the lemmas below on their components, such as
--- `characterFiberFamily_map_toFunctor`, are only type-correct once the objects of the family unfold
--- to the categories `C_(F j)(χ j)`, and the components of the inclusion to the inclusion functors.
+-- `relativeDiscreteCentralCharacterObjectProperty`, `relativeDiscreteCentralCharacterFamily` and
+-- `relativeDiscreteCentralCharacterFamilyι` are exposed because the statements of the lemmas below
+-- on their components, such as `relativeDiscreteCentralCharacterFamily_map_toFunctor`, are only
+-- type-correct once the objects of the family unfold to the categories `C_(F j)(χ j)`, and the
+-- components of the inclusion to the inclusion functors.
 
 /-- The strict character fibers `j ↦ C_(F j)(χ j)`, as a property of objects of the pullback along
 `F` of the pseudofunctor `R ↦ ModuleCat (R ⊗[k] Λ)`. -/
-@[expose] def characterFiberObjectProperty :
+@[expose] def relativeDiscreteCentralCharacterObjectProperty :
     Pseudofunctor.ObjectProperty
       (F.toPseudofunctor.comp (moduleCatBaseChangePseudofunctor.{w, v, u} k Λ)) where
   prop j := relativeDiscreteCentralCharacterModules.{u} (χ j.as)
@@ -218,8 +225,8 @@ variable [TopologicalSpace Λ] {J : Type*} [Category* J] (F : J ⥤ CommAlgCat.{
 include hχ in
 /-- Base change carries the strict character fibers of a compatible family of characters to each
 other. -/
-theorem isClosedUnderMapObj_characterFiberObjectProperty :
-    (characterFiberObjectProperty F χ).IsClosedUnderMapObj where
+theorem isClosedUnderMapObj_relativeDiscreteCentralCharacterObjectProperty :
+    (relativeDiscreteCentralCharacterObjectProperty F χ).IsClosedUnderMapObj where
   map_obj {i j M} hM f := by
     -- The functor of the pulled back pseudofunctor at `f` is base change along `F.map f.as`.
     have h := relativeDiscreteCentralCharacterModules_moduleCatBaseChange (F.map f.as) hM
@@ -227,59 +234,62 @@ theorem isClosedUnderMapObj_characterFiberObjectProperty :
 
 /-- The strict character fibers of a family of characters, compatible with base change, as a
 pseudofunctor `j ↦ C_(F j)(χ j)`. The functors are the base changes
-`CommAlgCat.characterFiberBaseChange`, and the comparisons are those of all modules. -/
-@[expose] noncomputable def characterFiberFamily :
+`CommAlgCat.relativeDiscreteCentralCharacterBaseChange`, and the comparisons are those of all
+modules. -/
+@[expose] noncomputable def relativeDiscreteCentralCharacterFamily :
     LocallyDiscrete J ⥤ᵖ Cat.{u, max (u + 1) v} :=
-  haveI := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
-  (characterFiberObjectProperty F χ).fullsubcategory
+  haveI := isClosedUnderMapObj_relativeDiscreteCentralCharacterObjectProperty F χ hχ
+  (relativeDiscreteCentralCharacterObjectProperty F χ).fullsubcategory
 
 /-- The inclusion of the strict character fibers into all modules, as a strong transformation of
 pseudofunctors with identity naturality isomorphisms. -/
-@[expose] noncomputable def characterFiberFamilyι :
-    Pseudofunctor.StrongTrans (characterFiberFamily F χ hχ)
+@[expose] noncomputable def relativeDiscreteCentralCharacterFamilyι :
+    Pseudofunctor.StrongTrans (relativeDiscreteCentralCharacterFamily F χ hχ)
       (F.toPseudofunctor.comp (moduleCatBaseChangePseudofunctor.{w, v, u} k Λ)) :=
-  haveI := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
-  (characterFiberObjectProperty F χ).ι
+  haveI := isClosedUnderMapObj_relativeDiscreteCentralCharacterObjectProperty F χ hχ
+  (relativeDiscreteCentralCharacterObjectProperty F χ).ι
 
 variable {F χ hχ}
 
 @[simp]
-lemma characterFiberFamily_obj (j : LocallyDiscrete J) :
-    (characterFiberFamily F χ hχ).obj j =
+lemma relativeDiscreteCentralCharacterFamily_obj (j : LocallyDiscrete J) :
+    (relativeDiscreteCentralCharacterFamily F χ hχ).obj j =
       Cat.of (relativeDiscreteCentralCharacterModules.{u} (χ j.as)).FullSubcategory :=
   rfl
 
 @[simp]
-lemma characterFiberFamily_map_toFunctor {i j : LocallyDiscrete J} (f : i ⟶ j) :
-    ((characterFiberFamily F χ hχ).map f).toFunctor =
-      characterFiberBaseChange (F.map f.as) (hχ f.as) :=
+lemma relativeDiscreteCentralCharacterFamily_map_toFunctor {i j : LocallyDiscrete J} (f : i ⟶ j) :
+    ((relativeDiscreteCentralCharacterFamily F χ hχ).map f).toFunctor =
+      relativeDiscreteCentralCharacterBaseChange (F.map f.as) (hχ f.as) :=
   rfl
 
 /-- The unit comparison of the family sends `r ⊗ m` to `r • m`. -/
-lemma characterFiberFamily_mapId_hom_toNatTrans_app_hom_tmul (j : LocallyDiscrete J)
+lemma relativeDiscreteCentralCharacterFamily_mapId_hom_toNatTrans_app_hom_tmul
+    (j : LocallyDiscrete J)
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ j.as)).FullSubcategory)
     (r : F.obj j.as) (m : M.obj) :
-    (((characterFiberFamily F χ hχ).mapId j).hom.toNatTrans.app M).hom.hom
+    (((relativeDiscreteCentralCharacterFamily F χ hχ).mapId j).hom.toNatTrans.app M).hom.hom
       (moduleCatBaseChangeTmul Λ (F.map (𝟙 j.as)) r m) = r • m := by
-  have := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
-  -- `characterFiberFamily F χ hχ` is by definition the pseudofunctor `fullsubcategory` of
-  -- `characterFiberObjectProperty F χ`.
-  have h : ((characterFiberFamily F χ hχ).mapId j).hom.toNatTrans.app M = _ :=
-    (characterFiberObjectProperty F χ).mapId_hom_app M
+  have := isClosedUnderMapObj_relativeDiscreteCentralCharacterObjectProperty F χ hχ
+  -- `relativeDiscreteCentralCharacterFamily F χ hχ` is by definition the pseudofunctor
+  -- `fullsubcategory` of `relativeDiscreteCentralCharacterObjectProperty F χ`.
+  have h : ((relativeDiscreteCentralCharacterFamily F χ hχ).mapId j).hom.toNatTrans.app M = _ :=
+    (relativeDiscreteCentralCharacterObjectProperty F χ).mapId_hom_app M
   rw [h, Pseudofunctor.comp_mapId_eq_mapId']
   exact moduleCatBaseChangePseudofunctor_mapId'_hom_toNatTrans_app_hom_tmul Λ
     (F.toPseudofunctor.map (𝟙 j)) (obj_ext_of_isDiscrete (F.toPseudofunctor.mapId j).hom) M.obj r m
 
 /-- The inverse unit comparison of the family sends `m` to `1 ⊗ m`. -/
-lemma characterFiberFamily_mapId_inv_toNatTrans_app_hom_apply (j : LocallyDiscrete J)
+lemma relativeDiscreteCentralCharacterFamily_mapId_inv_toNatTrans_app_hom_apply
+    (j : LocallyDiscrete J)
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ j.as)).FullSubcategory) (m : M.obj) :
-    (((characterFiberFamily F χ hχ).mapId j).inv.toNatTrans.app M).hom.hom m =
+    (((relativeDiscreteCentralCharacterFamily F χ hχ).mapId j).inv.toNatTrans.app M).hom.hom m =
       moduleCatBaseChangeTmul Λ (F.map (𝟙 j.as)) 1 m := by
-  have := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
-  -- `characterFiberFamily F χ hχ` is by definition the pseudofunctor `fullsubcategory` of
-  -- `characterFiberObjectProperty F χ`.
-  have h : ((characterFiberFamily F χ hχ).mapId j).inv.toNatTrans.app M = _ :=
-    (characterFiberObjectProperty F χ).mapId_inv_app M
+  have := isClosedUnderMapObj_relativeDiscreteCentralCharacterObjectProperty F χ hχ
+  -- `relativeDiscreteCentralCharacterFamily F χ hχ` is by definition the pseudofunctor
+  -- `fullsubcategory` of `relativeDiscreteCentralCharacterObjectProperty F χ`.
+  have h : ((relativeDiscreteCentralCharacterFamily F χ hχ).mapId j).inv.toNatTrans.app M = _ :=
+    (relativeDiscreteCentralCharacterObjectProperty F χ).mapId_inv_app M
   rw [h, Pseudofunctor.comp_mapId_eq_mapId']
   exact moduleCatBaseChangePseudofunctor_mapId'_inv_toNatTrans_app_hom_apply Λ
     (F.toPseudofunctor.map (𝟙 j)) (obj_ext_of_isDiscrete (F.toPseudofunctor.mapId j).hom) M.obj m
@@ -287,19 +297,20 @@ lemma characterFiberFamily_mapId_inv_toNatTrans_app_hom_apply (j : LocallyDiscre
 /-- The composition comparison of the family is that of base change of all modules, for the
 factorization `F.map f ≫ F.map g = F.map (f ≫ g)`. -/
 @[simp]
-lemma characterFiberFamily_mapComp_hom_toNatTrans_app {i j l : LocallyDiscrete J} (f : i ⟶ j)
-    (g : j ⟶ l) (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
-    ((characterFiberFamily F χ hχ).mapComp f g).hom.toNatTrans.app M =
-      (characterFiberBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
+lemma relativeDiscreteCentralCharacterFamily_mapComp_hom_toNatTrans_app {i j l : LocallyDiscrete J}
+    (f : i ⟶ j) (g : j ⟶ l)
+    (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
+    ((relativeDiscreteCentralCharacterFamily F χ hχ).mapComp f g).hom.toNatTrans.app M =
+      (relativeDiscreteCentralCharacterBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
         (F.map_comp f.as g.as).symm (hχ f.as) (hχ g.as)).hom.app M := by
-  have := isClosedUnderMapObj_characterFiberObjectProperty F χ hχ
-  -- `characterFiberFamily F χ hχ` is by definition the pseudofunctor `fullsubcategory` of
-  -- `characterFiberObjectProperty F χ`.
-  have h : ((characterFiberFamily F χ hχ).mapComp f g).hom.toNatTrans.app M = _ :=
-    (characterFiberObjectProperty F χ).mapComp_hom_app f g M
+  have := isClosedUnderMapObj_relativeDiscreteCentralCharacterObjectProperty F χ hχ
+  -- `relativeDiscreteCentralCharacterFamily F χ hχ` is by definition the pseudofunctor
+  -- `fullsubcategory` of `relativeDiscreteCentralCharacterObjectProperty F χ`.
+  have h : ((relativeDiscreteCentralCharacterFamily F χ hχ).mapComp f g).hom.toNatTrans.app M = _ :=
+    (relativeDiscreteCentralCharacterObjectProperty F χ).mapComp_hom_app f g M
   rw [h, Pseudofunctor.comp_mapComp_eq_mapComp']
   refine ObjectProperty.hom_ext _ ?_
-  rw [characterFiberBaseChangeComp_hom_app_hom]
+  rw [relativeDiscreteCentralCharacterBaseChangeComp_hom_app_hom]
   exact moduleCatBaseChangePseudofunctor_mapComp'_hom_toNatTrans_app Λ
     (F.toPseudofunctor.map f) (F.toPseudofunctor.map g) (F.toPseudofunctor.map (f ≫ g))
     (obj_ext_of_isDiscrete (F.toPseudofunctor.mapComp f g).hom).symm M.obj
@@ -307,36 +318,40 @@ lemma characterFiberFamily_mapComp_hom_toNatTrans_app {i j l : LocallyDiscrete J
 /-- The inverse composition comparison of the family is that of base change of all modules, for the
 factorization `F.map f ≫ F.map g = F.map (f ≫ g)`. -/
 @[simp]
-lemma characterFiberFamily_mapComp_inv_toNatTrans_app {i j l : LocallyDiscrete J} (f : i ⟶ j)
-    (g : j ⟶ l) (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
-    ((characterFiberFamily F χ hχ).mapComp f g).inv.toNatTrans.app M =
-      (characterFiberBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
+lemma relativeDiscreteCentralCharacterFamily_mapComp_inv_toNatTrans_app {i j l : LocallyDiscrete J}
+    (f : i ⟶ j) (g : j ⟶ l)
+    (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
+    ((relativeDiscreteCentralCharacterFamily F χ hχ).mapComp f g).inv.toNatTrans.app M =
+      (relativeDiscreteCentralCharacterBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
         (F.map_comp f.as g.as).symm (hχ f.as) (hχ g.as)).inv.app M :=
   -- The components of the isomorphism of functors `Cat.Hom.toNatIso e` and of its inverse are by
   -- definition those of `e.hom` and `e.inv`, so the statement for `hom` gives that for `inv`.
-  congrArg Iso.inv <| show (Cat.Hom.toNatIso ((characterFiberFamily F χ hχ).mapComp f g)).app M =
-    (characterFiberBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
+  congrArg Iso.inv <| show (Cat.Hom.toNatIso
+      ((relativeDiscreteCentralCharacterFamily F χ hχ).mapComp f g)).app M =
+    (relativeDiscreteCentralCharacterBaseChangeComp (F.map f.as) (F.map g.as) (F.map (f ≫ g).as)
       (F.map_comp f.as g.as).symm (hχ f.as) (hχ g.as)).app M from
-    Iso.ext (characterFiberFamily_mapComp_hom_toNatTrans_app f g M)
+    Iso.ext (relativeDiscreteCentralCharacterFamily_mapComp_hom_toNatTrans_app f g M)
 
 @[simp]
-lemma characterFiberFamilyι_app_toFunctor (j : LocallyDiscrete J) :
-    ((characterFiberFamilyι F χ hχ).app j).toFunctor =
+lemma relativeDiscreteCentralCharacterFamilyι_app_toFunctor (j : LocallyDiscrete J) :
+    ((relativeDiscreteCentralCharacterFamilyι F χ hχ).app j).toFunctor =
       (relativeDiscreteCentralCharacterModules.{u} (χ j.as)).ι :=
   rfl
 
 /-- The naturality isomorphisms of the inclusion of the fibers are identities. -/
 @[simp]
-lemma characterFiberFamilyι_naturality_hom_toNatTrans_app {i j : LocallyDiscrete J} (f : i ⟶ j)
+lemma relativeDiscreteCentralCharacterFamilyι_naturality_hom_toNatTrans_app
+    {i j : LocallyDiscrete J} (f : i ⟶ j)
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
-    ((characterFiberFamilyι F χ hχ).naturality f).hom.toNatTrans.app M = 𝟙 _ :=
+    ((relativeDiscreteCentralCharacterFamilyι F χ hχ).naturality f).hom.toNatTrans.app M = 𝟙 _ :=
   rfl
 
 /-- The inverses of the naturality isomorphisms of the inclusion of the fibers are identities. -/
 @[simp]
-lemma characterFiberFamilyι_naturality_inv_toNatTrans_app {i j : LocallyDiscrete J} (f : i ⟶ j)
+lemma relativeDiscreteCentralCharacterFamilyι_naturality_inv_toNatTrans_app
+    {i j : LocallyDiscrete J} (f : i ⟶ j)
     (M : (relativeDiscreteCentralCharacterModules.{u} (χ i.as)).FullSubcategory) :
-    ((characterFiberFamilyι F χ hχ).naturality f).inv.toNatTrans.app M = 𝟙 _ :=
+    ((relativeDiscreteCentralCharacterFamilyι F χ hχ).naturality f).inv.toNatTrans.app M = 𝟙 _ :=
   rfl
 
 end Family
