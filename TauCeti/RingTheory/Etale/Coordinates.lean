@@ -287,44 +287,35 @@ theorem RingHom.FormallyUnramified.exists_comp_includeLeft_eq_iff
   have : Algebra.EssFiniteType (MvPolynomial ι k) R := hft
   -- `R` is unramified over the polynomial ring of its coordinates, and `e` lifts the element
   -- `Algebra.FormallyUnramified.elem` of `R ⊗ R` over that polynomial ring.
-  obtain ⟨T, hT⟩ := TensorProduct.exists_finset
+  obtain ⟨e, he⟩ := Algebra.TensorProduct.mapOfCompatibleSMul_surjective (MvPolynomial ι k) k k R R
     (Algebra.FormallyUnramified.elem (MvPolynomial ι k) R)
-  refine ⟨∑ j ∈ T, j.1 ⊗ₜ[k] j.2, fun {C} _ _ χ ↦ ?_⟩
-  set p := χ.comp Algebra.TensorProduct.includeLeft
-  set q := χ.comp (Algebra.TensorProduct.includeRight (R := k) (A := R))
-  have htmul (r s : R) : χ (r ⊗ₜ s) = p r * q s := by
-    conv_lhs => rw [← AlgHom.productMap_comp_includeLeft_includeRight χ]
-    exact Algebra.TensorProduct.productMap_apply_tmul _ _ r s
-  have hsum : χ (∑ j ∈ T, j.1 ⊗ₜ[k] j.2) = ∑ j ∈ T, p j.1 * q j.2 := by
-    rw [map_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ htmul _ _
+  refine ⟨e, fun {C} _ _ χ ↦ ?_⟩
+  set p := χ.comp Algebra.TensorProduct.includeLeft with hp
+  set q := χ.comp (Algebra.TensorProduct.includeRight (R := k) (A := R)) with hq
   have hcoord : (∀ i, χ (x i ⊗ₜ 1 - 1 ⊗ₜ x i) = 0) ↔ ∀ i, p (x i) = q (x i) := by
-    simp only [map_sub, htmul, map_one, mul_one, one_mul, sub_eq_zero]
-  rw [hsum, hcoord]
-  constructor
-  · intro h
-    refine ⟨?_, fun i ↦ by rw [h]⟩
-    -- For `p = q` the sum is the image under `p` of the product of `elem`, which is `1`.
-    have h1 : ∑ j ∈ T, p j.1 * q j.2 = p (Algebra.TensorProduct.lmul' (MvPolynomial ι k)
-        (Algebra.FormallyUnramified.elem (MvPolynomial ι k) R)) := by
-      rw [hT, map_sum, map_sum, ← h]
-      exact Finset.sum_congr rfl fun j _ ↦ by rw [Algebra.TensorProduct.lmul'_apply_tmul, map_mul]
-    rw [h1, Algebra.FormallyUnramified.lmul_elem, map_one]
-    exact isUnit_one
-  · rintro ⟨hu, hc⟩
-    -- Equal coordinates make `p` and `q` maps of algebras over the polynomial ring, and the
-    -- equalizer idempotent of these maps is the unit `∑ j ∈ T, p j.1 * q j.2`, so it is `1`.
-    algebraize [(aeval (R := k) fun i ↦ p (x i)).toRingHom]
-    let p' : R →ₐ[MvPolynomial ι k] C :=
-      liftToMvPolynomial p fun i ↦ by simp [algebraMap_toAlgebra]
-    let q' : R →ₐ[MvPolynomial ι k] C :=
-      liftToMvPolynomial q fun i ↦ by simp [algebraMap_toAlgebra, (hc i).symm]
-    have he : Algebra.FormallyUnramified.equalizerIdempotent p' q' = ∑ j ∈ T, p j.1 * q j.2 := by
-      rw [Algebra.FormallyUnramified.equalizerIdempotent, hT, map_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ Algebra.TensorProduct.productMap_apply_tmul _ _ _ _
-    have h1 := (IsIdempotentElem.iff_eq_one_of_isUnit (he ▸ hu)).1
-      (Algebra.FormallyUnramified.isIdempotentElem_equalizerIdempotent p' q')
-    have h2 := Algebra.FormallyUnramified.equalizerIdempotent_eq_one_iff.1 h1
-    exact AlgHom.ext fun s ↦ congrArg (· s) h2
+    simp [hp, hq, sub_eq_zero]
+  rw [hcoord]
+  suffices h : (∀ i, p (x i) = q (x i)) → (p = q ↔ IsUnit (χ e)) from
+    ⟨fun hpq ↦ have hc i := AlgHom.congr_fun hpq (x i); ⟨(h hc).1 hpq, hc⟩,
+      fun ⟨hu, hc⟩ ↦ (h hc).2 hu⟩
+  intro hc
+  -- Equal coordinates make `p` and `q` maps of algebras over the polynomial ring, and `χ e` is the
+  -- equalizer idempotent of these maps, which is a unit exactly when it is `1`.
+  algebraize [(aeval (R := k) fun i ↦ p (x i)).toRingHom]
+  let p' : R →ₐ[MvPolynomial ι k] C :=
+    liftToMvPolynomial p fun i ↦ by simp [algebraMap_toAlgebra]
+  let q' : R →ₐ[MvPolynomial ι k] C :=
+    liftToMvPolynomial q fun i ↦ by simp [algebraMap_toAlgebra, (hc i).symm]
+  have hχ : ((Algebra.TensorProduct.productMap p' q').restrictScalars k).comp
+      (Algebra.TensorProduct.mapOfCompatibleSMul (MvPolynomial ι k) k k R R) = χ := by
+    ext r <;> simp [p', q', hp, hq, liftToMvPolynomial_apply, ← Algebra.TensorProduct.one_def]
+  have hχe : χ e = Algebra.FormallyUnramified.equalizerIdempotent p' q' := by
+    rw [← hχ, AlgHom.comp_apply, he, AlgHom.restrictScalars_apply,
+      Algebra.FormallyUnramified.equalizerIdempotent]
+  have hpq : p' = q' ↔ p = q := by
+    simp only [AlgHom.ext_iff, p', q', liftToMvPolynomial_apply]
+  rw [hχe, ← hpq, ← Algebra.FormallyUnramified.equalizerIdempotent_eq_one_iff]
+  exact ⟨fun h ↦ h ▸ isUnit_one, fun hu ↦ (IsIdempotentElem.iff_eq_one_of_isUnit hu).1
+    (Algebra.FormallyUnramified.isIdempotentElem_equalizerIdempotent p' q')⟩
 
 end Diagonal
