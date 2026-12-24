@@ -26,9 +26,11 @@ The convention is the modern one, in which `⟨r, s⟩` is defined when `1 - r s
 pre-1980 symbol, defined when `1 + r s` is a unit, is `⟨-r, s⟩` in this notation. The symbol is
 trivial when `r = 0` or `s = 0`, and for a unit `r` it is the Steinberg symbol `{r, 1 - r s}`; in
 particular every Steinberg symbol `{u, v}` of commuting units is `⟨u, u⁻¹ (1 - v)⟩`. Over a
-commutative ring these symbols are the intended images of the generators of the presentation group
-`TauCeti.DennisSteinGroup`; the relations D1–D3 needed to define that homomorphism are not proved
-here.
+commutative ring these symbols are the images of the generators of the presentation group
+`TauCeti.DennisSteinGroup` under the homomorphism `TauCeti.DennisSteinGroup.toAlgebraicK2`, defined
+in `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Steinberg/DennisStein/GeneratorMap.lean`. The
+relations D1–D3 that it needs are proved in
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Steinberg/DennisStein/Relations.lean`.
 
 ## Main definitions
 

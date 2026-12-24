@@ -59,6 +59,8 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
 * `Commute.of_mul_eq_one_sub`: if `C * w = 1 - E` and `w * C = 1 - E`, then `Commute C E`.
 * `Commute.one_sub_smul_left`, `Commute.one_sub_smul_right`: commutation with `1 - a • u`.
 * `Commute.one_sub_mul_left`, `Commute.one_sub_mul_right`: commutation with `1 - a * b`.
+* `Commute.one_sub_mul_add_sub`: `1 - a * (b + c - a * b * c) = (1 - a * b) * (1 - a * c)` when `a`
+  commutes with `b`.
 * `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
   with `u` and `Wₖ` satisfies the inhomogeneous recurrence `C W₀ = d₀`, `C Wₖ₊₁ = dₖ₊₁ + u Wₖ`
@@ -121,6 +123,16 @@ theorem one_sub_mul_left (ha : Commute a x) (hb : Commute b x) : Commute (1 - a 
 /-- An element commuting with `a` and `b` commutes with `1 - a * b`, on the right. -/
 theorem one_sub_mul_right (ha : Commute x a) (hb : Commute x b) : Commute x (1 - a * b) :=
   (Commute.one_right x).sub_right (ha.mul_right hb)
+
+/-- If `a` commutes with `b`, then `1 - a * (b + c - a * b * c) = (1 - a * b) * (1 - a * c)`. In
+particular the left side is a unit when `1 - a * b` and `1 - a * c` are, which is what the
+Dennis–Stein relation D2 needs. -/
+theorem one_sub_mul_add_sub (hab : Commute a b) (c : A) :
+    1 - a * (b + c - a * b * c) = (1 - a * b) * (1 - a * c) := by
+  have h : a * b * (a * c) = a * (a * b * c) := by
+    rw [← mul_assoc, mul_assoc a b a, ← hab.eq, mul_assoc a]
+  rw [mul_sub, mul_add, sub_mul, one_mul, mul_sub, mul_one, h]
+  abel
 
 end OneSubMul
 
