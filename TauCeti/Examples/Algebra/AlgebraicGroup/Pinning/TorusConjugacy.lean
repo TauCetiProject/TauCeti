@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.TorusConjugacy
 public import TauCeti.Examples.Algebra.AlgebraicGroup.Pinning.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ContravariantDual
+import TauCeti.Data.Rat.Lemmas
 import TauCeti.FieldTheory.IsAlgClosed.Units
 
 /-!
@@ -61,7 +62,7 @@ example (k : Type u) [Field k] [IsAlgClosed k] (r : ℕ)
       (BialgHom.mapDomain (standardPinning k r).torus.coordinateMap.hom t)) = Q :=
   (standardPinning k r).forall_exists_comapOfIso_innerConjugationIso_eq_iff.mpr
     (SplitMaximalTorus.simpleRootValues_surjective
-      (linearIndepOn_isSimpleRoot_standardPinning k r)) Q htorus hborel
+      (by simpa using linearIndepOn_isSimpleRoot k r)) Q htorus hborel
 
 omit [Nontrivial R] [ConnectedSpace (PrimeSpectrum R)] in
 /-- The values of the simple root of `SL₂` at the points of the torus are the squares. -/
@@ -90,26 +91,21 @@ theorem exists_comapOfIso_eq_rescale_iff_isSquare (c : Rˣ) :
   simp only [standardPinning_torus, standardPinning_borel,
     isSimpleRoot_iff_exists_diagonalSimpleRoot, Fin.exists_fin_one, forall_eq]
 
-/-- The unit `2` of `ℚ` is not a square. -/
-theorem not_isSquare_two : ¬ IsSquare (Units.mk0 (2 : ℚ) two_ne_zero) := fun h ↦ by
-  have h2 : IsSquare (2 : ℚ) := h.map (Units.coeHom ℚ)
-  rw [Rat.isSquare_ofNat_iff] at h2
-  exact Nat.prime_two.prime.not_isSquare h2
-
 /-- Over `ℚ`, the simple root of `SL₂` does not take the value `2` on the torus. -/
 example (t : WithConv (MonoidAlgebra ℚ (Multiplicative (ULift.{0} (Fin 1) →₀ ℤ)) →ₐ[ℚ] ℚ)) :
     DiagonalizableGroup.charOfPoint t.ofConv
       (Multiplicative.ofAdd ((diagonalRootDatum.{0} 1).root (diagonalSimpleRootIndex 1 0))) ≠
         Units.mk0 (2 : ℚ) two_ne_zero := fun h ↦
-  not_isSquare_two ((exists_charOfPoint_simpleRoot_eq_iff_isSquare _).mp ⟨t, h⟩)
+  Rat.not_isSquare_two (Units.isSquare_coe_iff.mpr
+    ((exists_charOfPoint_simpleRoot_eq_iff_isSquare _).mp ⟨t, h⟩))
 
 /-- Over `ℚ`, the simple root of `SL₂` does not take the value `1/2` on the torus. -/
 example (t : WithConv (MonoidAlgebra ℚ (Multiplicative (ULift.{0} (Fin 1) →₀ ℤ)) →ₐ[ℚ] ℚ)) :
     DiagonalizableGroup.charOfPoint t.ofConv
       (Multiplicative.ofAdd ((diagonalRootDatum.{0} 1).root (diagonalSimpleRootIndex 1 0))) ≠
         (Units.mk0 (2 : ℚ) two_ne_zero)⁻¹ := fun h ↦
-  not_isSquare_two (isSquare_inv.mp
-    ((exists_charOfPoint_simpleRoot_eq_iff_isSquare _).mp ⟨t, h⟩))
+  Rat.not_isSquare_two (Units.isSquare_coe_iff.mpr (isSquare_inv.mp
+    ((exists_charOfPoint_simpleRoot_eq_iff_isSquare _).mp ⟨t, h⟩)))
 
 /-- Over `ℚ`, there is a pinning of `SL₂` with the standard torus and Borel subgroup and with the
 root vector `2 E₁₂`, and no point of the torus carries the standard pinning to it. -/
@@ -121,7 +117,8 @@ example : ∃ Q : Pinning ℚ (coordinateHopfAlgebra ℚ 2) 1,
         (BialgHom.mapDomain (standardPinning ℚ 1).torus.coordinateMap.hom t)) = Q := by
   refine ⟨(standardPinning ℚ 1).rescale fun _ ↦ Units.mk0 2 two_ne_zero,
     (Pinning.rescale_torus _ _).symm, (Pinning.rescale_borel _ _).symm, fun h ↦ ?_,
-    fun h ↦ not_isSquare_two ((exists_comapOfIso_eq_rescale_iff_isSquare _).mp h)⟩
+    fun h ↦ Rat.not_isSquare_two (Units.isSquare_coe_iff.mpr
+      ((exists_comapOfIso_eq_rescale_iff_isSquare _).mp h))⟩
   rw [Pinning.rescale_rootVector, standardPinning_rootVector, Units.smul_def, Units.val_mk0]
 
 end SpecialLinear
