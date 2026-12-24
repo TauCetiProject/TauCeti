@@ -482,12 +482,9 @@ theorem isSelfAdjoint_friedrichsExtension (hdense : Dense (S.domain : Set E)) :
 /-- The Friedrichs extension extends `S`. -/
 theorem le_friedrichsExtension (hdense : Dense (S.domain : Set E)) :
     S ≤ friedrichsExtension hS hdense := by
-  refine le_of_le_graph fun p hp => ?_
-  obtain ⟨x, hx, hSx⟩ := (mem_graph_iff S).mp hp
-  rw [← Prod.mk.eta (p := p), ← hx, ← hSx]
-  exact (mem_graph_friedrichsExtension_iff hS hdense).mpr
-    ⟨toFriedrichsSpace hS x, friedrichsInclusion_toFriedrichsSpace hS x,
-      friedrichsForm_toFriedrichsSpace_left hS x⟩
+  rw [friedrichsExtension_eq_closedFormOperator, ContinuousLinearMap.le_closedFormOperator_iff]
+  exact fun x => ⟨toFriedrichsSpace hS x, friedrichsInclusion_toFriedrichsSpace hS x,
+    friedrichsForm_toFriedrichsSpace_left hS x⟩
 
 /-- **Uniqueness of the Friedrichs extension** (Kato, Chapter VI, Theorem 2.11). A self-adjoint
 extension of `S` whose domain lies in the image of the form completion is the Friedrichs
