@@ -51,6 +51,9 @@ is a uniform limit of continuous potentials.
   `TauCeti.adjointDoubleLayer`: the adjoint double-layer operator, with the transposed kernel.
 * `TauCeti.harmonicOnNhd_singleLayerPotential`, `TauCeti.harmonicOnNhd_doubleLayerPotential`:
   the potentials are harmonic off a compact set carrying the measure.
+* `TauCeti.hasGradientAt_singleLayerPotential`, `TauCeti.inner_gradient_singleLayerPotential`:
+  the gradient of the single-layer potential there; its component in a direction `n` is the adjoint
+  double-layer operator for the constant field `n`.
 * `TauCeti.integrable_laplaceFundamentalSolution_sub_mul`: under a growth bound on the measure
   the single-layer integrand is integrable at every point, including points of the carrier.
 * `TauCeti.continuous_singleLayerPotential`: under the same bound the single-layer potential is
@@ -72,7 +75,7 @@ noncomputable section
 namespace TauCeti
 
 open InnerProductSpace MeasureTheory Metric Module Real Set
-open scoped ENNReal NNReal RealInnerProductSpace
+open scoped ENNReal Gradient NNReal RealInnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
@@ -206,6 +209,61 @@ theorem harmonicOnNhd_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank �
     HarmonicOnNhd (singleLayerPotential σ φ) Kᶜ :=
   harmonicOnNhd_integral_comp_sub_mul (fun _ hz ↦ harmonicAt_laplaceFundamentalSolution hF hz)
     hK hσ hφ
+
+/-- Off a compact carrier of `σ` the field `φ y • G(x - y)` is integrable. -/
+private theorem integrable_smul_divergenceKernel_sub (hK : IsCompact K) (hσ : σ Kᶜ = 0)
+    {φ : F → ℝ} (hφ : Integrable φ σ) {x : F} (hx : x ∉ K) :
+    Integrable (fun y ↦ φ y • divergenceKernel volume (x - y)) σ := by
+  have hcont : ContinuousOn (fun y ↦ divergenceKernel volume (x - y)) K := fun y hy ↦
+    ((hasFDerivAt_divergenceKernel _ (sub_ne_zero.2 (ne_of_mem_of_not_mem hy hx).symm)
+      ).continuousAt.comp (continuous_const.sub continuous_id).continuousAt).continuousWithinAt
+  have h := hφ.integrableOn.smul_continuousOn hcont hK
+  rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
+
+/-- **The gradient of the single-layer potential** off the boundary, in the plane and in space: for
+a measure `σ` carried by a compact set `K` and an integrable density `φ`,
+`∇ S φ (x) = -∫ φ y G(x - y) dσ(y)` for `x` off `K`, where `G = TauCeti.divergenceKernel volume`. -/
+theorem hasGradientAt_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3)
+    (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) {x : F} (hx : x ∉ K) :
+    HasGradientAt (singleLayerPotential σ φ)
+      (-∫ y, φ y • divergenceKernel volume (x - y) ∂σ) x := by
+  have h := hasFDerivAt_integral_smul_comp_sub hK hσ hφ (k := laplaceFundamentalSolution F)
+    (fun z hz ↦ ((harmonicAt_laplaceFundamentalSolution hF hz).1.of_le
+      one_le_two).contDiffWithinAt) hx
+  have hS : singleLayerPotential σ φ =
+      fun x ↦ ∫ y, φ y • laplaceFundamentalSolution F (x - y) ∂σ := by
+    ext x
+    simp only [singleLayerPotential_def, smul_eq_mul, mul_comm]
+  -- On `K` the derivative of `Φ(· - y)` at `x` is `-⟪G(x - y), ·⟫`.
+  have hae : ∀ᵐ y ∂σ, φ y • fderiv ℝ (laplaceFundamentalSolution F) (x - y) =
+      -innerSL ℝ (φ y • divergenceKernel volume (x - y)) := by
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hσ] with y hy
+    have hxy : x - y ≠ 0 := sub_ne_zero.2 fun h ↦ hy (h ▸ hx)
+    rw [(hasFDerivAt_laplaceFundamentalSolution hF hxy).fderiv]
+    ext w
+    simp
+  have hdual (v : F) : toDual ℝ F v = innerSL ℝ v := by
+    ext
+    simp
+  rw [hasGradientAt_iff_hasFDerivAt, hS, hdual, map_neg,
+    ← (innerSL ℝ).integral_comp_comm (integrable_smul_divergenceKernel_sub hK hσ hφ hx),
+    ← integral_neg, ← integral_congr_ae hae]
+  exact h
+
+/-- **The directional derivative of the single-layer potential** off the boundary, in the plane and
+in space: `⟪n, ∇ S φ (x)⟫ = ∫ ∂Φ(x - y)/∂n φ y dσ(y)` for `x` off the compact carrier of `σ`, the
+adjoint double-layer operator for the constant field `n`. -/
+theorem inner_gradient_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3)
+    (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) {x : F} (hx : x ∉ K)
+    (n : F) :
+    ⟪n, ∇ (singleLayerPotential σ φ) x⟫ = adjointDoubleLayer σ (fun _ ↦ n) φ x := by
+  rw [(hasGradientAt_singleLayerPotential hF hK hσ hφ hx).gradient, inner_neg_right,
+    ← innerSL_apply_apply ℝ, ← (innerSL ℝ n).integral_comp_comm
+      (integrable_smul_divergenceKernel_sub hK hσ hφ hx), adjointDoubleLayer_def, ← integral_neg]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [doubleLayerKernel_def, innerSL_apply_apply]
+  rw [← neg_sub x y, divergenceKernel_neg, inner_neg_right, inner_smul_right]
+  ring
 
 /-- The double-layer kernel against a density, expanded in an orthonormal basis `b` into dipoles
 in the fixed directions `b i`: `∂Φ(x - y)/∂ν(y) φ y = ∑ᵢ ∂Φ(x - y)/∂bᵢ ⟪b i, φ y • ν y⟫`. -/

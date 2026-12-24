@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -52,7 +53,9 @@ When `E` and `P` are normed spaces and `F` is `C^n` on an open set `W ⊆ E × P
 (`TauCeti.contDiffOn_integral_smul_of_contDiffOn`), with derivative the integral of the partial
 derivatives of `F` in `x` (`TauCeti.hasFDerivAt_integral_smul_of_contDiffOn`).  The weight need
 not be continuous; this is the regularity of kernel integrals such as the Poisson integral of
-integrable boundary data on a sphere.
+integrable boundary data on a sphere. For a measure `σ` on `E` carried by a compact set `K` and a
+kernel `k` that is `C¹` off the origin, the potential `x ↦ ∫ y, g y • k (x - y) ∂σ` is
+differentiable off `K` (`TauCeti.hasFDerivAt_integral_smul_comp_sub`).
 
 The parameter space `α` itself need carry no differentiable structure. If `F (x, y)` is `C^n` in
 `x` on an open set `U` for each `y`, and its partial derivatives in `x` of every order `k ≤ n`
@@ -544,6 +547,30 @@ theorem hasFDerivAt_integral_smul_of_contDiffOn {G : Type*} [NormedAddCommGroup 
     (hF.continuousOn.comp hc.continuousOn hUW) (fun y ↦ (hFy y).differentiableOn one_ne_zero)
     ((ContDiffOn.fderiv_partial_of_isOpen (m := 0) (by simpa using hF) hW).continuousOn.comp
       hc.continuousOn hUW) hx₀
+
+/-- **Differentiation of a potential off the carrier of its measure.** Let `σ` be a measure carried
+by a compact set `K`, `g` an integrable weight and `k` a kernel that is `C¹` off the origin. At
+every point `x` off `K` the potential `x ↦ ∫ g(y) k(x - y) dσ(y)` is differentiable, with derivative
+`∫ g(y) Dk(x - y) dσ(y)`. -/
+theorem hasFDerivAt_integral_smul_comp_sub {E G : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {σ : Measure E} {K : Set E} (hK : IsCompact K) (hσ : σ Kᶜ = 0) {g : E → ℝ}
+    (hg : Integrable g σ) {k : E → G} (hk : ContDiffOn ℝ 1 k {0}ᶜ) {x : E} (hx : x ∉ K) :
+    HasFDerivAt (fun x ↦ ∫ y, g y • k (x - y) ∂σ) (∫ y, g y • fderiv ℝ k (x - y) ∂σ) x := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have hσ' : σ.restrict Kᶜ = 0 := Measure.restrict_eq_zero.2 hσ
+  -- The integrals over `E` are integrals over the compact parameter space `K`.
+  have hrestr (x : E) :
+      ∫ y, g y • k (x - y) ∂σ = ∫ y : K, g y • k (x - y) ∂σ.comap Subtype.val :=
+    integral_eq_subtype_comap_of_ae_eq_zero hK.measurableSet (by simp [hσ', EventuallyEq])
+  rw [funext hrestr, integral_eq_subtype_comap_of_ae_eq_zero hK.measurableSet
+    (by simp [hσ', EventuallyEq])]
+  have h := hasFDerivAt_integral_smul_of_contDiffOn (F := fun p : E × E ↦ k (p.1 - p.2))
+    ((integrableOn_iff_comap_subtypeVal hK.measurableSet).1 hg.integrableOn)
+    continuous_subtypeVal (isOpen_ne_fun continuous_fst continuous_snd)
+    (hk.comp (contDiff_fst.sub contDiff_snd).contDiffOn fun p hp ↦ sub_ne_zero.2 hp) (x₀ := x)
+    fun y ↦ (ne_of_mem_of_not_mem y.property hx).symm
+  simpa only [fderiv_comp_sub, Function.comp_apply] using h
 
 /-- **Smoothness of integrals over a compact parameter space.** If `F` is `C^n` on an open set
 `W ⊆ E × P` and `{x} × ι(α) ⊆ W` for every `x` in a set `U`, then integrating `F (x, ι y)`

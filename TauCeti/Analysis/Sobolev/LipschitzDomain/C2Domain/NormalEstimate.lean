@@ -28,6 +28,9 @@ estimate by Taylor's formula and the second one because normalisation is Lipschi
 norm at least `1`. A finite cover of the compact boundary by such charts and a Lebesgue number of
 the cover glue the local constants; boundary points far apart are handled by `‖ν‖ = 1`.
 
+The first estimate implies that the point `x + t ν(x)`, for `|t|` small, stays at distance at least
+`|t|` from the whole boundary, uniformly in the boundary point `x`.
+
 ## Main results
 
 * `Set.IsC2Domain.exists_forall_mem_ball_abs_inner_outerUnitNormal_le`: the two estimates near
@@ -36,6 +39,8 @@ the cover glue the local constants; boundary points far apart are handled by `�
   on the whole boundary of a `C²` domain with compact boundary.
 * `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_le`: the two estimates on the whole boundary of
   a `C²` domain with bounded boundary, `E` finite-dimensional.
+* `Set.IsC2Domain.exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq`: the
+  points `x ± t ν(x)`, `0 ≤ t ≤ δ`, have distance at least `t` from the boundary, uniformly in `x`.
 
 ## References
 
@@ -171,5 +176,34 @@ theorem exists_abs_inner_outerUnitNormal_le [FiniteDimensional ℝ E]
         ‖Ω.outerUnitNormal x - Ω.outerUnitNormal y‖ ≤ L * ‖x - y‖ :=
   hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier
     (Metric.isCompact_of_isClosed_isBounded isClosed_frontier hb)
+
+/-- **Points on the normals keep their distance from the boundary.** If `Ω ⊆ ℝ × E` is a `C²` domain
+with compact frontier and outer unit normal `ν`, there is `δ > 0` such that
+`‖x - y‖² / 2 + t² ≤ ‖x + t ν(x) - y‖²` for all boundary points `x` and `y` and all `|t| ≤ δ`. In
+particular `x + t ν(x)` has distance at least `|t|` from the boundary, and
+`‖x - y‖ ≤ 2 ‖x + t ν(x) - y‖`. -/
+theorem exists_norm_sq_div_two_add_sq_le_norm_add_smul_outerUnitNormal_sub_sq
+    {Ω : Set (WithLp 2 (ℝ × E))} (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
+    ∃ δ > 0, ∀ x ∈ frontier Ω, ∀ y ∈ frontier Ω, ∀ t : ℝ, |t| ≤ δ →
+      ‖x - y‖ ^ 2 / 2 + t ^ 2 ≤ ‖x + t • Ω.outerUnitNormal x - y‖ ^ 2 := by
+  obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier hc
+  refine ⟨(4 * (|L| + 1))⁻¹, by positivity, fun x hx y hy t ht ↦ ?_⟩
+  have := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
+    |>.finiteDimensional_of_isCompact_frontier hc ⟨x, hx⟩
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hs : |⟪Ω.outerUnitNormal x, x - y⟫| ≤ |L| * ‖x - y‖ ^ 2 :=
+    (hL x hx y hy).1.trans (mul_le_mul_of_nonneg_right (le_abs_self L) (by positivity))
+  have ht' : |t| * |L| ≤ 1 / 4 := by
+    rw [← one_div, le_div_iff₀ (by positivity)] at ht
+    linarith [abs_nonneg t]
+  have hts : |t * ⟪Ω.outerUnitNormal x, x - y⟫| ≤ 1 / 4 * ‖x - y‖ ^ 2 :=
+    calc |t * ⟪Ω.outerUnitNormal x, x - y⟫| ≤ |t| * (|L| * ‖x - y‖ ^ 2) := by
+          rw [abs_mul]
+          gcongr
+      _ = |t| * |L| * ‖x - y‖ ^ 2 := by ring
+      _ ≤ 1 / 4 * ‖x - y‖ ^ 2 := by gcongr
+  rw [add_sub_right_comm, norm_add_sq_real, inner_smul_right, norm_smul,
+    hΩ.norm_outerUnitNormal hx, mul_one, Real.norm_eq_abs, sq_abs, real_inner_comm]
+  linarith [neg_abs_le (t * ⟪Ω.outerUnitNormal x, x - y⟫)]
 
 end Set.IsC2Domain
