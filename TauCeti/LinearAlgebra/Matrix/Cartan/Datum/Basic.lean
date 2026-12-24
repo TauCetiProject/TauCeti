@@ -52,8 +52,12 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.cartan_pair_cases_of_mul_lt_four`: the six pairs `(aᵢⱼ, aⱼᵢ)` with
   `aᵢⱼ aⱼᵢ < 4`.
 * `TauCeti.CartanDatum.pairing_reflection_coreflection`: the two reflections preserve the pairing.
+* `TauCeti.CartanDatum.pairing_linearCombination_root_coroot_eq_mulVec`: `⟨Σⱼ cⱼαⱼ, hᵢ⟩` is the
+  entry at `i` of the Cartan matrix applied to `c`.
 * `TauCeti.CartanDatum.linearIndependent_simpleTorus`: the toral directions `dᵢ hᵢ` are linearly
   independent.
+* `TauCeti.CartanDatum.pairing_root_linearCombination_eq_symmetrizer_mul`: `y = Σ cⱼdⱼhⱼ` satisfies
+  `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for `x = Σ cⱼαⱼ`.
 * `TauCeti.CartanDatum.coreflection_simpleTorus`:
   `sᵢ(dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ dᵢ hᵢ`, by symmetrizability.
 * `TauCeti.CartanDatum.coxeterMatrixOfGeneralizedCartanMatrix_cartan_apply_eq_zero_iff`: the
@@ -318,6 +322,12 @@ theorem pairing_linearCombination_root_coroot (c : ι →₀ ℤ) (i : ι) :
   rw [← LinearMap.flip_apply, Finsupp.apply_linearCombination]
   simp only [Function.comp_def, LinearMap.flip_apply, pairing_root_coroot]
 
+/-- For a finite index set, the pairing of `Σⱼ cⱼ αⱼ` with the coroot `hᵢ` is the entry at `i` of
+the product of the Cartan matrix with the vector `c`. -/
+theorem pairing_linearCombination_root_coroot_eq_mulVec [Fintype ι] (c : ι →₀ ℤ) (i : ι) :
+    D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) = D.cartan.mulVec c i := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype, Matrix.mulVec, dotProduct, mul_comm]
+
 /-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
 coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
 theorem reflection_linearCombination_root (i : ι) (c : ι →₀ ℤ) :
@@ -369,6 +379,13 @@ lemma pairing_root_linearCombination (i : ι) (c : ι →₀ ℤ) :
   have h : D.pairing (D.root i) ∘ D.simpleTorus = D.pairing.flip (D.simpleTorus i) ∘ D.root :=
     funext fun j => D.pairing_root_simpleTorus_comm i j
   rw [Finsupp.apply_linearCombination, h, ← Finsupp.apply_linearCombination, LinearMap.flip_apply]
+
+/-- Replacing each `αⱼ` by the toral direction `dⱼhⱼ` in the root lattice vector `x = Σ cⱼαⱼ` gives
+`y = Σ cⱼdⱼhⱼ` with `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for all `i`. -/
+lemma pairing_root_linearCombination_eq_symmetrizer_mul (c : ι →₀ ℤ) (i : ι) :
+    D.pairing (D.root i) (Finsupp.linearCombination ℤ D.simpleTorus c) =
+      D.symmetrizer i * D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) := by
+  rw [pairing_root_linearCombination, simpleTorus_def, map_nsmul, nsmul_eq_mul]
 
 /-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
 noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
