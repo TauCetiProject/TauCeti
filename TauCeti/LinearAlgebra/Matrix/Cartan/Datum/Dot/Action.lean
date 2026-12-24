@@ -33,6 +33,7 @@ arbitrary.
 ## Main results
 
 * `TauCeti.CartanDatum.dotAction_sub_dotAction`: `w ∘ μ - w ∘ ν = w (μ - ν)`.
+* `TauCeti.CartanDatum.dotAction_add`: `w ∘ (μ + ν) = w ∘ μ + w ν`.
 * `TauCeti.CartanDatum.dotAction_eq_weightAction_add_sub`: `w ∘ μ = w (μ + ρ) - ρ`.
 * `TauCeti.CartanDatum.IsDominant.coweight_dotAction_nonneg`: if `λ` is dominant and
   `ℓ(sᵢ w) > ℓ(w)`, then `⟨w ∘ λ, hᵢ⟩ ≥ 0`.
@@ -167,6 +168,11 @@ theorem dotAction_sub_dotAction (w : D.weylGroup) (μ ν : X) :
   | one => simp
   | mul u v hu hv =>
     rw [map_mul, map_mul, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, hu, hv, mul_apply_eq_comp]
+
+/-- The dot action on a sum of weights: `w ∘ (μ + ν) = w ∘ μ + w ν`. -/
+theorem dotAction_add (w : D.weylGroup) (μ ν : X) :
+    D.dotAction w (μ + ν) = D.dotAction w μ + D.weightAction w ν := by
+  rw [← sub_eq_iff_eq_add', dotAction_sub_dotAction, add_sub_cancel_left]
 
 /-- If `⟨ρ, hᵢ⟩ = 1` for every `i`, then `w ∘ μ = w (μ + ρ) - ρ`. -/
 theorem dotAction_eq_weightAction_add_sub {ρ : X} (hρ : ∀ i, D.coweight ρ i = 1)
