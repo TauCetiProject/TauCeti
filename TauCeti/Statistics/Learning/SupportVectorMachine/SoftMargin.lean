@@ -11,8 +11,10 @@ public import TauCeti.Analysis.InnerProductSpace.HardMargin
 
 -- Proof-only: averages as expectations, the orthogonal projection onto the finite-dimensional
 -- span of the sample, minimizers of continuous functions on compact sets, and uniqueness of the
--- fitted value of a penalized quadratic objective; weighted sums of affine constraint values.
+-- fitted value of a penalized quadratic objective; weighted sums of affine constraint values, and
+-- the lower lines `α * z ≤ max 0 z` of the hinge.
 import Mathlib.Algebra.Order.BigOperators.Expect
+import TauCeti.Algebra.Order.Ring.PosPart.Envelope
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.PenalizedLeastSquares
@@ -416,10 +418,7 @@ theorem IsMarginMultiplier.mul_norm_sq_add_mul_norm_sub_sq_le_softObjective
     set s := 1 - y i * (⟪q.1, x i⟫ + q.2)
     have ht₀ : 0 ≤ 2 * lam * Fintype.card ι * α i :=
       mul_nonneg (mul_nonneg (mul_nonneg zero_le_two hlam) (Nat.cast_nonneg _)) (hα₀ i)
-    have ht : 2 * lam * Fintype.card ι * α i * s ≤ max 0 s := by
-      rcases le_total 0 s with hs | hs
-      · exact (mul_le_of_le_one_left hs (hαlam i)).trans (le_max_right _ _)
-      · exact (mul_nonpos_of_nonneg_of_nonpos ht₀ hs).trans (le_max_left _ _)
+    have ht : 2 * lam * Fintype.card ι * α i * s ≤ max 0 s := mul_le_max_zero ⟨ht₀, hαlam i⟩ s
     calc 2 * lam * (α i * s) = (Fintype.card ι : ℝ)⁻¹ * (2 * lam * Fintype.card ι * α i * s) := by
           field_simp
       _ ≤ (Fintype.card ι : ℝ)⁻¹ * max 0 s :=
