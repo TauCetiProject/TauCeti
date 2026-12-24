@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.CircleOfConvergence
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Binomial
 
@@ -23,7 +24,8 @@ kind are the Gauss hypergeometric functions
 For `|k| < 1`, `(2/π) K(k) = K₀(k²/16)` and `(2/π) E(k) = E₀(k²/16)`
 (DLMF 19.5.1, 19.5.2). Both are
 defined through Mathlib's `ordinaryHypergeometric`; the series and analytic identities below
-are proved on `‖16 x‖ < 1`. DLMF 19.5 uses the modulus `k`, with `|k| < 1`; the
+are proved on `‖16 x‖ < 1`, except that the second-kind series sums on `‖16 x‖ ≤ 1`
+by absolute convergence (DLMF 15.2(i)). DLMF 19.5 uses the modulus `k`, with `|k| < 1`; the
 hypergeometric parameter is `k² = 16 x`.
 
 DLMF 19.2(ii) specifies the principal branches of `K(k)` and `E(k)`, with modulus cuts
@@ -91,7 +93,7 @@ theorem ellipticFirstKindK0_apply (x : ℂ) :
   norm_num [ellipticFirstKindK0_apply]
 
 /-- The normalized complete elliptic integral of the second kind in the variable `x = k² / 16`,
-`E₀(x) = ₂F₁(-1/2, 1/2; 1; 16 x)`, the sum of its series on `‖16 x‖ < 1`. -/
+`E₀(x) = ₂F₁(-1/2, 1/2; 1; 16 x)`, the sum of its series on `‖16 x‖ ≤ 1`. -/
 noncomputable def ellipticSecondKindE0 (x : ℂ) : ℂ :=
   ₂F₁ (-1 / 2 : ℂ) (1 / 2) 1 (16 * x)
 
@@ -110,12 +112,19 @@ theorem hasSum_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
       (ellipticFirstKindK0 x) :=
   TauCeti.hasSum_ordinaryHypergeometric (1 / 2 : ℂ) (1 / 2) 1 hx
 
-/-- On `‖16 x‖ < 1`, `E₀(x)` is the sum of the hypergeometric series at `16 x`. -/
-theorem hasSum_ellipticSecondKindE0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
+/-- On `‖16 x‖ ≤ 1`, `E₀(x)` is the sum of the absolutely convergent hypergeometric series
+at `16 x`. The closed-disc condition uses `Re(c - a - b) = 1 > 0` (DLMF 15.2(i)). -/
+theorem hasSum_ellipticSecondKindE0 {x : ℂ} (hx : ‖16 * x‖ ≤ 1) :
     HasSum
       (fun n : ℕ ↦ ordinaryHypergeometricCoefficient (-1 / 2 : ℂ) (1 / 2) 1 n • (16 * x) ^ n)
-      (ellipticSecondKindE0 x) :=
-  TauCeti.hasSum_ordinaryHypergeometric (-1 / 2 : ℂ) (1 / 2) 1 hx
+      (ellipticSecondKindE0 x) := by
+  have hs := Complex.summable_norm_gaussTerm_of_re_pos
+    (a := (-1 / 2 : ℂ)) (b := 1 / 2) (c := 1) hx (by norm_num)
+  have ht : Summable (fun n : ℕ ↦
+      ordinaryHypergeometricCoefficient (-1 / 2 : ℂ) (1 / 2) 1 n • (16 * x) ^ n) := by
+    simpa [ordinaryHypergeometricCoefficient_eq_div, smul_eq_mul] using hs.of_norm
+  simpa only [ellipticSecondKindE0, ordinaryHypergeometric_eq_tsum,
+    ordinaryHypergeometricCoefficient] using ht.hasSum
 
 /-- **The central binomial series**: on `‖16 x‖ < 1`, `K₀(x) = ∑ₙ C(2n, n)² xⁿ`. -/
 theorem hasSum_centralBinom_sq_ellipticFirstKindK0 {x : ℂ} (hx : ‖16 * x‖ < 1) :
@@ -172,8 +181,13 @@ theorem hasDerivAt_ellipticFirstKindK0Primitive {x : ℂ} (hx : ‖16 * x‖ < 1
     TauCeti.analyticOnNhd_ordinaryHypergeometric ℂ (1 / 2 : ℂ) (1 / 2) 1
       (16 * x) (by simpa [Metric.mem_ball, dist_zero_right] using hx)
   -- Gauss's equation `z (1 - z) F′′ + (1 - 2 z) F′ - F / 4 = 0` at `z = 16 x`
-  have hode := TauCeti.ordinaryHypergeometric_gaussEquation_of_norm_lt_one (1 / 2 : ℂ) (1 / 2) 1
-    (fun k h ↦ Nat.cast_add_one_ne_zero k (by linear_combination h)) hx
+  have hreg (a b : ℂ) : regularizedGaussHGFun a b 1 = ₂F₁ a b 1 := by
+    funext z
+    simpa using (Gamma_mul_regularizedGaussHGFun (a := a) (b := b) (c := 1) (z := z)
+      (fun j ↦ by exact_mod_cast (by omega : (1 : ℤ) ≠ -(j : ℤ))))
+  have hode := Complex.regularizedGaussHGFun_ode (1 / 2) (1 / 2) 1 hx
+  rw [hreg] at hode
+  simp only [Function.iterate_succ_apply, Function.iterate_zero_apply] at hode
   have hP : HasDerivAt (fun z : ℂ ↦ z * (1 - z) * deriv (₂F₁ (1 / 2 : ℂ) (1 / 2) 1) z / 4)
       (₂F₁ (1 / 2 : ℂ) (1 / 2) 1 (16 * x) / 16) (16 * x) := by
     convert ((((hasDerivAt_id' (16 * x)).fun_mul ((hasDerivAt_id' (16 * x)).const_sub 1)).fun_mul
@@ -258,8 +272,12 @@ for `₂F₁(1/2, 1/2; 1)`. -/
 theorem ellipticSecondKindE0_eq_one_sub_mul_add_deriv {x : ℂ} (hx : ‖16 * x‖ < 1) :
     ellipticSecondKindE0 x =
       (1 - 16 * x) * (ellipticFirstKindK0 x + 2 * x * deriv ellipticFirstKindK0 x) := by
-  have h := Complex.mul_one_sub_mul_deriv_ordinaryHypergeometric (1 / 2) (1 / 2)
-    (c := 1) (fun j ↦ by exact_mod_cast (by omega : (1 : ℤ) ≠ -(j : ℤ))) hx
+  have hreg (a b : ℂ) : regularizedGaussHGFun a b 1 = ₂F₁ a b 1 := by
+    funext z
+    simpa using (Gamma_mul_regularizedGaussHGFun (a := a) (b := b) (c := 1) (z := z)
+      (fun j ↦ by exact_mod_cast (by omega : (1 : ℤ) ≠ -(j : ℤ))))
+  have h := Complex.mul_one_sub_mul_deriv_regularizedGaussHGFun (1 / 2) (1 / 2) 1 hx
+  simp only [hreg] at h
   rw [(hasDerivAt_ellipticFirstKindK0 hx).deriv, ellipticSecondKindE0_apply,
     ellipticFirstKindK0_apply, TauCeti.ordinaryHypergeometric_symm (-1 / 2 : ℂ) (1 / 2)]
   norm_num at h ⊢
