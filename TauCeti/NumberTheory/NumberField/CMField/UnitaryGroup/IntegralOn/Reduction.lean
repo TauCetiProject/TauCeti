@@ -139,20 +139,12 @@ theorem residueOnProj_inclusion (w : HeightOneSpectrum (𝓞 E))
       integralAdelicUnitaryGroup.residueProj E ι w g := by
   rw [residueOnProj_apply, integralOnProj_inclusion, integralAdelicUnitaryGroup.residueProj_apply]
 
-omit [IsCMField E] in
-/-- The map `GL_n(𝒪_w) → GL_n(E_w)` of `integralGL` is the one of `integralOn`: `algebraMap`
-from `𝒪_w` is the inclusion `(w.adicCompletionIntegers E).subtype`. -/
-private theorem map_algebraMap_eq_map_subtype (w : HeightOneSpectrum (𝓞 E)) :
-    GeneralLinearGroup.map (n := ι) (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E))
-      = GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype :=
-  congrArg _ (RingHom.ext fun x ↦ ValuationSubring.algebraMap_apply _ x)
-
 /-- `g` lies in the level at `w` exactly when its component at `w` lies in `GL_n(𝒪_w)`. -/
 theorem mem_integralOn_singleton_iff {w : HeightOneSpectrum (𝓞 E)}
     {g : finiteAdelicUnitaryGroup E ι} :
     g ∈ integralOn E ι {w} ↔
       proj E ι w g ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := by
-  rw [mem_integralOn_iff, integralGL, map_algebraMap_eq_map_subtype]
+  rw [mem_integralOn_iff, integralGL, ValuationSubring.map_algebraMap_eq_map_subtype]
   simp only [Set.mem_singleton_iff, forall_eq]
 
 /-- **The reduction is the reduction of the component**: the reduction in `GL_n(k_w)` of the
@@ -165,7 +157,8 @@ theorem integralGLResidue_proj (w : HeightOneSpectrum (𝓞 E)) (g : integralOn 
   have h : (⟨proj E ι w g, mem_integralOn_singleton_iff.1 g.property⟩ :
       integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι) =
       ⟨GeneralLinearGroup.map (algebraMap _ _) (integralOnProj E ι w g), _, rfl⟩ :=
-    Subtype.ext (by simp only [map_algebraMap_eq_map_subtype, map_subtype_integralOnProj])
+    Subtype.ext (by
+      simp only [ValuationSubring.map_algebraMap_eq_map_subtype, map_subtype_integralOnProj])
   rw [h, integralGLResidue_map, residueOnProj_apply]
 
 end Proj
