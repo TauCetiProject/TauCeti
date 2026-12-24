@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Minor
+import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
 # Row shears and completed columns
@@ -20,7 +21,7 @@ Let `ι : r ↪ m` be an embedding of finite index types and `R` a commutative r
 
 For a column `v : r → R` and a row `l : m → R`, the **row shear** `Matrix.rowShear ι v l` is the
 `m × m` matrix `1 + v' l`, where `v'` is `v` on the range of `ι` and `0` elsewhere. It fixes every
-matrix that `l` annihilates (`Matrix.one_add_vecMulVec_mul_eq_self`), its rows outside the range of
+matrix that `l` annihilates (`Matrix.rowShear_mul_eq_self`), its rows outside the range of
 `ι` are those of the identity, and its block on the range of `ι` is `1 + v (l ∘ ι)`. Over a local
 ring, every element of the subgroup of `GL_r` fixing the hyperplane of the reduced row `l ∘ ι`
 (`TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup`) is the reduction of the block of an
@@ -69,6 +70,11 @@ noncomputable def rowShear (v : r → R) (l : m → R) : Matrix m m R :=
 theorem rowShear_def (v : r → R) (l : m → R) :
     rowShear ι v l = 1 + vecMulVec (Function.extend ι v 0) l :=
   (rfl)
+
+/-- A row shear along `l` fixes every matrix that `l` annihilates. -/
+theorem rowShear_mul_eq_self [Fintype m] {k : Type*} {x : Matrix m k R} {l : m → R}
+    (hl : l ᵥ* x = 0) (v : r → R) : rowShear ι v l * x = x := by
+  rw [rowShear_def, one_add_vecMulVec_mul_eq_self hl]
 
 /-- Row shears are carried to row shears by ring homomorphisms. -/
 theorem map_rowShear {S : Type*} [CommRing S] (f : R →+* S) (v : r → R) (l : m → R) :

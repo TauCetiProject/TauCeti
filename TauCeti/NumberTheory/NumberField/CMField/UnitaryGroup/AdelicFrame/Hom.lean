@@ -61,12 +61,17 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   `TauCeti.FramedHermitianSpace.rationalCoords_hom_onHom_snd`: the rational coordinates of
   `x ↦ h x g⁻¹` are `B ⊗ (A⁻¹)ᵀ`, for the rational coordinates `A` of `g` and `B` of `h`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_eq_finitePart_onHom_ofFinite`: the finite part of
+  `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`.
+* `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite`,
+  `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_mk_ofFinite_one`: for finite points
+  `(1, k)`, `(1, k′)`, the action `x ↦ k′ x k⁻¹` is a finite point.
 * `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite`: for finite points `(1, k)`, `(1, k′)`,
   the finite part of `x ↦ k′ x k⁻¹` is `k′ ⊗ (k⁻¹)ᵀ`, and
   `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom` states it as a
   Kronecker product in the general linear group.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_smul`,
-  `TauCeti.adelicUnitaryGroup.matrixAt_finitePart_onHom_ofFinite_smul`: this finite part acts on
+  `TauCeti.adelicUnitaryGroup.map_of_curry_finitePart_onHom_ofFinite_smul`: this finite part acts on
   `n′ × n` matrices by `x ↦ k′ x k⁻¹`, and on their components at a finite place `w` by
   `x_w ↦ k′_w x_w k_w⁻¹`.
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup`: for
@@ -436,6 +441,14 @@ theorem infinitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
     infinitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) = 1 :=
   Subtype.ext <| Units.ext <| by simp
 
+/-- The finite part of `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`. -/
+theorem finitePart_onHom_eq_finitePart_onHom_ofFinite
+    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') :
+    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) =
+      finitePart E (pairSigns s' s) (onHom E s s'
+        (ofFinite E s (finitePart E s g), ofFinite E s' (finitePart E s' h))) :=
+  Subtype.ext <| Units.ext <| by simp
+
 /-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the finite point `(1, k₀)`,
 where `k₀` is its finite part. -/
 @[simp]
@@ -446,6 +459,15 @@ theorem ofFinite_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
       onHom E s s' (ofFinite E s k, ofFinite E s' k') := by
   conv_rhs => rw [← ofFinite_finitePart_mul_ofInfinite_infinitePart (onHom E s s' _)]
   rw [infinitePart_onHom_ofFinite, map_one, mul_one]
+
+/-- `x ↦ x g⁻¹` for a finite point `g = (1, k)` is the finite point `(1, k₀)`, where `k₀` is its
+finite part. -/
+@[simp]
+theorem ofFinite_finitePart_onHom_mk_ofFinite_one (k : finiteAdelicUnitaryGroup E n) :
+    ofFinite E (pairSigns s' s)
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, 1))) =
+      onHom E s s' (ofFinite E s k, 1) := by
+  rw [← map_one (ofFinite E s'), ofFinite_finitePart_onHom_ofFinite]
 
 /-- The finite part of `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the matrix
 `k′ ⊗ (k⁻¹)ᵀ`. -/
@@ -477,29 +499,32 @@ theorem finitePart_onHom_ofFinite_smul (k : finiteAdelicUnitaryGroup E n)
       Function.uncurry (((k' : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E]) *
         Matrix.of (Function.curry x) *
           (((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])) := by
-  rw [Subgroup.smul_def, Units.smul_def, coe_finitePart_onHom_ofFinite, Matrix.smul_eq_mulVec]
-  -- `x` is the vector of the matrix `Matrix.of (Function.curry x)`, by `Function.uncurry_curry`.
-  exact (kronecker_mulVec_uncurry _ (Matrix.of (Function.curry x)) _).trans
-    (by rw [transpose_transpose])
+  have hx : Function.uncurry (Matrix.of (Function.curry x)) = x := Function.uncurry_curry x
+  have h := kronecker_mulVec_uncurry ((k' : GL n' 𝔸ᶠ[E]) : Matrix n' n' 𝔸ᶠ[E])
+    (Matrix.of (Function.curry x))
+    ((((k⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ)
+  rw [hx, transpose_transpose] at h
+  rw [Subgroup.smul_def, Units.smul_def, coe_finitePart_onHom_ofFinite, Matrix.smul_eq_mulVec, h]
 
 /-- At a finite place `w`, the action of the finite points `(1, k)`, `(1, k′)` on `n′ × n` matrices
-is `x_w ↦ k′_w x_w k_w⁻¹`. -/
-theorem matrixAt_finitePart_onHom_ofFinite_smul (w : HeightOneSpectrum (𝓞 E))
+is `x_w ↦ k′_w x_w k_w⁻¹`, where `x_w` is the component at `w` of the matrix of `x`. -/
+theorem map_of_curry_finitePart_onHom_ofFinite_smul (w : HeightOneSpectrum (𝓞 E))
     (k : finiteAdelicUnitaryGroup E n) (k' : finiteAdelicUnitaryGroup E n')
     (x : n' × n → 𝔸ᶠ[E]) :
-    FiniteAdeleRing.matrixAt w
-        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) • x) =
+    (Matrix.of (Function.curry
+        (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) • x))).map
+        (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) =
       (finiteAdelicUnitaryGroup.proj E n' w k' : Matrix n' n' (w.adicCompletion E)) *
-        FiniteAdeleRing.matrixAt w x *
+        (Matrix.of (Function.curry x)).map
+          (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) *
           (finiteAdelicUnitaryGroup.proj E n w k⁻¹ : Matrix n n (w.adicCompletion E)) := by
-  have hmap (X : Matrix n' n 𝔸ᶠ[E]) : FiniteAdeleRing.matrixAt w (Function.uncurry X) =
-      X.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) := by
-    ext i j
-    simp [Function.uncurry]
-  rw [finitePart_onHom_ofFinite_smul, hmap, Matrix.map_mul, Matrix.map_mul, ← hmap (Matrix.of _),
-    finiteAdelicUnitaryGroup.proj_eq_map, finiteAdelicUnitaryGroup.proj_eq_map]
-  -- The two sides differ by `Function.uncurry_curry x` and by the matrix of `GL.map`.
-  rfl
+  have hof (M : Matrix n' n 𝔸ᶠ[E]) :
+      Matrix.of (Function.curry (Function.uncurry M : n' × n → 𝔸ᶠ[E])) = M :=
+    -- Entrywise, `curry (uncurry M) i j` reduces to `M i j`.
+    Matrix.ext fun _ _ ↦ (rfl)
+  rw [finitePart_onHom_ofFinite_smul, hof, Matrix.map_mul, Matrix.map_mul,
+    finiteAdelicUnitaryGroup.proj_eq_map, finiteAdelicUnitaryGroup.proj_eq_map,
+    GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply]
 
 /-- `x ↦ h x g⁻¹` for integral finite points `g = (1, k)`, `h = (1, k′)`, `k, k′ ∈ K₀`, is
 integral: its finite part `k′ ⊗ (k⁻¹)ᵀ` lies in `K₀`. -/

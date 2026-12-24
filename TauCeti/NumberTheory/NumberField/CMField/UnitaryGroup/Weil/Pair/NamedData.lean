@@ -146,7 +146,8 @@ theorem pairWeilRep_ofFinite_realIntegrated_schrodingerOp_of_mem_supportedOn
     rw [ofFinite_finitePart_onHom_ofFinite]
   rw [pairWeilRep_ofFinite_realIntegrated, pairWeilRep_apply, hω,
     W.dataWeilRep_ofFinite_schrodingerOp h₄ h₇ hc hΨ
-      (finitePart_onHom_ofFinite_mem_supportedOn hk hk')]
+      (finitePart_onHom_mem_supportedOn (by rwa [finitePart_ofFinite])
+        (by rwa [finitePart_ofFinite]))]
   simp only [map_smul, smul_smul]
 
 end WeilData

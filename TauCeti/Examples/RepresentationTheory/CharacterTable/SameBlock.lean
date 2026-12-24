@@ -79,9 +79,9 @@ end C3
 
 section S3
 
--- Modulo an ideal containing `2`, the sign character of `S₃` is congruent to the trivial one: the
--- difference is `0` on even permutations and `|C| (-1 - 1) = -2|C|` on odd ones.
-example (h2 : (2 : integralClosure ℤ ℂ) ∈ M) :
+/-- Modulo an ideal containing `2`, the sign character of `S₃` is congruent to the trivial one: the
+difference is `0` on even permutations and `|C| (-1 - 1) = -2|C|` on odd ones. -/
+theorem sameBlock_sign_one (h2 : (2 : integralClosure ℤ ℂ) ∈ M) :
     SameBlock M (fun σ : Equiv.Perm (Fin 3) => ((Equiv.Perm.sign σ : ℤ) : ℂ)) 1 := by
   refine sameBlock_iff.2 fun g => ?_
   rcases Int.units_eq_one_or (Equiv.Perm.sign g) with hg | hg
@@ -94,10 +94,10 @@ example (h2 : (2 : integralClosure ℤ ℂ) ∈ M) :
       push_cast
       ring
 
--- Modulo a proper ideal containing `2`, the standard character `σ ↦ #fix(σ) - 1` of `S₃` is not
--- congruent to the trivial one: on the class of the three transpositions the difference is
--- `3 (0/2 - 1) = -3`, and `1 = 3 - 2`.
-example (h2 : (2 : integralClosure ℤ ℂ) ∈ M) (hM : M ≠ ⊤) :
+/-- Modulo a proper ideal containing `2`, the standard character `σ ↦ #fix(σ) - 1` of `S₃` is not
+congruent to the trivial one: on the class of the three transpositions the difference is
+`3 (0/2 - 1) = -3`, and `1 = 3 - 2`. -/
+theorem not_sameBlock_standard_one (h2 : (2 : integralClosure ℤ ℂ) ∈ M) (hM : M ≠ ⊤) :
     ¬ SameBlock M (fun σ : Equiv.Perm (Fin 3) =>
       ((Finset.univ.filter fun i => σ i = i).card : ℂ) - 1) 1 := by
   intro h
