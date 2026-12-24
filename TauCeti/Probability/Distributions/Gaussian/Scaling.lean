@@ -33,7 +33,25 @@ convexity of `F`.
 
 public section
 
-open MeasureTheory ProbabilityTheory Set TauCeti.Probability
+open MeasureTheory ProbabilityTheory Set TauCeti TauCeti.Probability
+
+namespace TauCeti
+
+private lemma strip_quantile_level_mem_Ioo {y : ℝ} (hy : y ∈ Ioo (-1) 1) :
+    (1 + y) / 2 ∈ Ioo (0 : ℝ) 1 := by
+  constructor <;> linarith [hy.1, hy.2]
+
+private lemma strip_cdf_comparisons {x y : ℝ} (hy : y ∈ Ioo (-1) 1) :
+    (x ≤ (gaussianReal 0 1).quantile ((1 + y) / 2) →
+      2 * cdf (gaussianReal 0 1) x - 1 ≤ y) ∧
+    ((gaussianReal 0 1).quantile ((1 + y) / 2) ≤ x →
+      y ≤ 2 * cdf (gaussianReal 0 1) x - 1) := by
+  have hlevel := strip_quantile_level_mem_Ioo hy
+  constructor <;> intro h <;>
+    have hc := (monotone_cdf (gaussianReal 0 1)) h <;>
+    rw [cdf_quantile_gaussianReal 0 one_ne_zero hlevel] at hc <;> linarith
+
+end TauCeti
 
 namespace DifferentiableOn
 
@@ -50,9 +68,8 @@ theorem monotoneOn_quantile_gaussianReal_div_iff {F : ℝ → ℝ} {D : Set ℝ}
     MonotoneOn (fun t ↦ a t / t) D ↔
       ∀ t ∈ interior D, 2 * a t * gaussianPDFReal 0 1 (a t) ≤ t * deriv F t := by
   intro a
-  have hq (t : ℝ) (ht : t ∈ D) : (1 + F t) / 2 ∈ Ioo (0 : ℝ) 1 := by
-    obtain ⟨hl, hu⟩ := hFrange t ht
-    constructor <;> linarith
+  have hq (t : ℝ) (ht : t ∈ D) : (1 + F t) / 2 ∈ Ioo (0 : ℝ) 1 :=
+    strip_quantile_level_mem_Ioo (hFrange t ht)
   have hd (t : ℝ) (ht : t ∈ interior D) :
       HasDerivAt a ((gaussianPDFReal 0 1 (a t))⁻¹ * (deriv F t / 2)) t := by
     have hf := (hF t ht).differentiableAt (isOpen_interior.mem_nhds ht)
@@ -81,11 +98,27 @@ theorem monotoneOn_quantile_gaussianReal_div_iff {F : ℝ → ℝ} {D : Set ℝ}
             (((continuousOn_const.add hFc).div_const 2) t ht))
         hd (fun t ht ↦ by simpa only [one_mul] using (hsign t).2 (hm t ht))
 
+private lemma quantile_gaussianReal_div_le_div_of_le_mul_deriv
+    {F : ℝ → ℝ} {s t : ℝ} (hF : DifferentiableOn ℝ F (Ioo s t))
+    (hFc : ContinuousOn F (Icc s t)) (hFrange : ∀ r ∈ Icc s t, F r ∈ Ioo (-1) 1)
+    (h : ∀ r ∈ Ioo s t,
+      2 * (gaussianReal 0 1).quantile ((1 + F r) / 2) *
+          gaussianPDFReal 0 1 ((gaussianReal 0 1).quantile ((1 + F r) / 2)) ≤
+        r * deriv F r)
+    (hs : 0 < s) (hst : s ≤ t) :
+    (gaussianReal 0 1).quantile ((1 + F s) / 2) / s ≤
+      (gaussianReal 0 1).quantile ((1 + F t) / 2) / t := by
+  exact ((hF.mono (by rw [interior_Icc])).monotoneOn_quantile_gaussianReal_div_iff
+    (convex_Icc s t) (fun r hr ↦ hs.trans_le hr.1) hFc hFrange).2
+    (fun r hr ↦ h r (by simpa only [interior_Icc] using hr))
+    (left_mem_Icc.2 hst) (right_mem_Icc.2 hst) hst
+
 /-- If `F` satisfies the strip differential inequality on `(s, t)` and `0 < s ≤ t`, then
 `2 Φ((t / s) a(s)) - 1 ≤ F t`, where `a(s) = Φ⁻¹((1 + F s) / 2)`.
 For mass functions, the centered strip matched at scale `s`, dilated by `t / s`, has at most
 the mass of the set at scale `t`. -/
-theorem cdf_mul_quantile_gaussianReal_le_of_le_mul_deriv {F : ℝ → ℝ} {s t : ℝ}
+theorem two_mul_cdf_mul_quantile_gaussianReal_sub_one_le_of_le_mul_deriv
+    {F : ℝ → ℝ} {s t : ℝ}
     (hF : DifferentiableOn ℝ F (Ioo s t)) (hFc : ContinuousOn F (Icc s t))
     (hFrange : ∀ r ∈ Icc s t, F r ∈ Ioo (-1) 1)
     (h : ∀ r ∈ Ioo s t,
@@ -96,28 +129,22 @@ theorem cdf_mul_quantile_gaussianReal_le_of_le_mul_deriv {F : ℝ → ℝ} {s t 
     2 * cdf (gaussianReal 0 1)
       (t / s * (gaussianReal 0 1).quantile ((1 + F s) / 2)) - 1 ≤ F t := by
   have ht := hs.trans_le hst
-  have hm := ((hF.mono (by rw [interior_Icc])).monotoneOn_quantile_gaussianReal_div_iff
-    (convex_Icc s t) (fun r hr ↦ hs.trans_le hr.1) hFc hFrange).2
-    (fun r hr ↦ h r (by simpa only [interior_Icc] using hr))
-    (left_mem_Icc.2 hst) (right_mem_Icc.2 hst) hst
+  have hm := hF.quantile_gaussianReal_div_le_div_of_le_mul_deriv hFc hFrange h hs hst
   have hq : t / s * (gaussianReal 0 1).quantile ((1 + F s) / 2) ≤
       (gaussianReal 0 1).quantile ((1 + F t) / 2) := by
     rw [div_le_div_iff₀ hs ht] at hm
     rw [div_mul_eq_mul_div, div_le_iff₀ hs]
     nlinarith
-  have hr := hFrange t (right_mem_Icc.2 hst)
-  have hlevel : (1 + F t) / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hr.1], by linarith [hr.2]⟩
-  have hc := (monotone_cdf (gaussianReal 0 1)) hq
-  rw [cdf_quantile_gaussianReal 0 one_ne_zero hlevel] at hc
-  linarith
+  exact (strip_cdf_comparisons (hFrange t (right_mem_Icc.2 hst))).1 hq
 
 /-- If `F` satisfies the strip differential inequality on `(s, t)` and `0 < s ≤ t`, then
 `F s ≤ 2 Φ((s / t) a(t)) - 1`, where `a(t) = Φ⁻¹((1 + F t) / 2)`.
 For mass functions, the strip matched at scale `t`, dilated by `s / t`, has at least the mass
 of the set at scale `s`. Together with
-`DifferentiableOn.cdf_mul_quantile_gaussianReal_le_of_le_mul_deriv`, this gives both
+`DifferentiableOn.two_mul_cdf_mul_quantile_gaussianReal_sub_one_le_of_le_mul_deriv`, this gives both
 directions of strip comparison about any reference scale. -/
-theorem le_cdf_mul_quantile_gaussianReal_of_le_mul_deriv {F : ℝ → ℝ} {s t : ℝ}
+theorem le_two_mul_cdf_mul_quantile_gaussianReal_sub_one_of_le_mul_deriv
+    {F : ℝ → ℝ} {s t : ℝ}
     (hF : DifferentiableOn ℝ F (Ioo s t)) (hFc : ContinuousOn F (Icc s t))
     (hFrange : ∀ r ∈ Icc s t, F r ∈ Ioo (-1) 1)
     (h : ∀ r ∈ Ioo s t,
@@ -128,19 +155,12 @@ theorem le_cdf_mul_quantile_gaussianReal_of_le_mul_deriv {F : ℝ → ℝ} {s t 
     F s ≤ 2 * cdf (gaussianReal 0 1)
       (s / t * (gaussianReal 0 1).quantile ((1 + F t) / 2)) - 1 := by
   have ht := hs.trans_le hst
-  have hm := ((hF.mono (by rw [interior_Icc])).monotoneOn_quantile_gaussianReal_div_iff
-    (convex_Icc s t) (fun r hr ↦ hs.trans_le hr.1) hFc hFrange).2
-    (fun r hr ↦ h r (by simpa only [interior_Icc] using hr))
-    (left_mem_Icc.2 hst) (right_mem_Icc.2 hst) hst
+  have hm := hF.quantile_gaussianReal_div_le_div_of_le_mul_deriv hFc hFrange h hs hst
   have hq : (gaussianReal 0 1).quantile ((1 + F s) / 2) ≤
       s / t * (gaussianReal 0 1).quantile ((1 + F t) / 2) := by
     rw [div_le_div_iff₀ hs ht] at hm
     rw [div_mul_eq_mul_div, le_div_iff₀ ht]
     nlinarith
-  have hr := hFrange s (left_mem_Icc.2 hst)
-  have hlevel : (1 + F s) / 2 ∈ Ioo (0 : ℝ) 1 := ⟨by linarith [hr.1], by linarith [hr.2]⟩
-  have hc := (monotone_cdf (gaussianReal 0 1)) hq
-  rw [cdf_quantile_gaussianReal 0 one_ne_zero hlevel] at hc
-  linarith
+  exact (strip_cdf_comparisons (hFrange s (left_mem_Icc.2 hst))).2 hq
 
 end DifferentiableOn
