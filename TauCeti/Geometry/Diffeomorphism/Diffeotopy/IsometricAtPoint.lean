@@ -188,9 +188,7 @@ private theorem exists_linearIsometryEquiv_forall_inner_fderiv_pos {n : ℕ∞ω
   have hR' (t : ℝ) : ((R t).symm : E →L[ℝ] E) = (A t).polarFactor† :=
     ContinuousLinearMap.polarIsometryEquiv_symm_toContinuousLinearMap ..
   refine ⟨R, by simpa only [hR] using hU, ?_, fun t v hv ↦ ?_, fun s t hst ↦ ?_, fun t ht ↦ ?_⟩
-  · simp only [hR']
-    exact (ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := E)).toContinuousLinearEquiv
-      |>.contDiff.comp hU
+  · simpa only [hR'] using hU.clm_adjoint
   · have hd : fderiv ℝ (fun x ↦ (R t).symm (g t x)) 0 = (A t).modulus := by
       rw [← ContinuousLinearMap.adjoint_polarFactor_comp, ← hR']
       exact (((R t).symm : E →L[ℝ] E).hasFDerivAt.comp 0
