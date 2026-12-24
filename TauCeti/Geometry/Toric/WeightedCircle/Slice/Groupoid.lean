@@ -57,6 +57,8 @@ vanishes in the orbit directions and pulls back to a nondegenerate form on the d
 
 * `TauCeti.Toric.isLocalDiffeomorph_smul_weightedSlice`: the slice map is a local diffeomorphism.
 * `TauCeti.Toric.weightedSliceForm_eq_mpullback`: the reduced form is the area form of each disc.
+* `TauCeti.Toric.mpullback_weightedSlice_eq_weightedSliceForm`: the reduced form is the pullback
+  along the slices of the symplectic form restricted to `E`.
 * The instance `IsProperEtaleGroupoid 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (WeightedSliceGroupoid a b ε)`.
 * `TauCeti.Toric.isSymplectic_weightedSliceForm`,
   `TauCeti.Toric.weightedSliceForm_mem_invariantForms`: the reduced form is symplectic and
@@ -299,8 +301,9 @@ theorem isSymplectic_weightedSliceForm : (weightedSliceForm a b ε).IsSymplectic
     (SymplecticForm.isNondegenerate_constSmooth _).isNondegenerate_mpullback_of_isLocalDiffeomorph
       (isLocalDiffeomorph_sumElim_weightedSliceDisc a b ε)⟩
 
-/-- The reduced form is the pullback along the two slices of the form on the ellipsoid. -/
-private theorem mpullback_weightedSlice_eq_weightedSliceForm :
+/-- **The reduced form is the pullback along the two slices** of the standard symplectic form of the
+weighted plane restricted to the ellipsoid. -/
+theorem mpullback_weightedSlice_eq_weightedSliceForm :
     SmoothForm.mpullback _ contMDiff_weightedSlice
         (SmoothForm.mpullback _ WeightedPlane.contMDiff_equivProd_symm_coe
           (WeightedPlane.symplecticForm a b).constSmooth) =
@@ -408,6 +411,16 @@ theorem coe_weightedSliceGroupoidHomEquiv_comp {x y z : WeightedSliceGroupoid a 
     (weightedSliceGroupoidHomEquiv x z (f ≫ g) : Circle) =
       weightedSliceGroupoidHomEquiv y z g * weightedSliceGroupoidHomEquiv x y f :=
   (rfl)
+
+omit [NeZero ε] in
+/-- Reversing an arrow of the groupoid of the two slice charts inverts its circle element. -/
+@[simp]
+theorem coe_weightedSliceGroupoidHomEquiv_inv {x y : WeightedSliceGroupoid a b ε} (f : x ⟶ y) :
+    (weightedSliceGroupoidHomEquiv y x (inv f) : Circle) =
+      (weightedSliceGroupoidHomEquiv x y f : Circle)⁻¹ :=
+  eq_inv_of_mul_eq_one_left <| by
+    rw [← coe_weightedSliceGroupoidHomEquiv_comp, IsIso.hom_inv_id,
+      coe_weightedSliceGroupoidHomEquiv_id]
 
 /-! ### Isotropy groups and coarse space -/
 

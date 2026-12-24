@@ -61,6 +61,7 @@ def sliceSum (s : X → M) (f : X → ℝ≥0∞) : MulAction.orbitRel.Quotient 
     exact e.tsum_eq fun p ↦ f p.val.2
 
 /-- The sum over the arrows into a slice, at the orbit of `z`. -/
+@[simp]
 theorem sliceSum_mk (s : X → M) (f : X → ℝ≥0∞) (z : M) :
     sliceSum (G := G) s f (Quotient.mk _ z) =
       ∑' p : {p : G × X // p.1 • z = s p.2}, f p.val.2 :=
