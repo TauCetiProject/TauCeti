@@ -173,8 +173,12 @@ private noncomputable def geometricFiberGroupSchemeIso (T : MultiplicativeTypeCo
         (geometricCoordinateIso T)).op)
 
 /-- The geometric cocharacter lattice: group-scheme morphisms `G_m → T_bar` over
-the chosen algebraic closure. -/
-abbrev cocharacterLattice (T : MultiplicativeTypeCommHopfAlgCat k) :=
+the chosen algebraic closure.
+
+This is a type synonym so that zero is the zero of the transported additive group.
+On the underlying morphism type, the categorical zero would otherwise take priority,
+preventing the use of additive lemmas such as `map_zero` for the pairing. -/
+@[expose] def cocharacterLattice (T : MultiplicativeTypeCommHopfAlgCat k) :=
   DiagonalizableGroup.multiplicativeGroupScheme (AlgebraicClosure k) ⟶
     geometricFiberGroupScheme T
 
@@ -283,6 +287,7 @@ private theorem cocharacter_comp_geometricFiberGroupSchemeIso
   -- Full faithfulness identifies the reconstructed character-group map: by definition,
   -- `cocharacterFGMap T f` is the preimage of `f ≫ (geometricFiberDiagonalizableIso T).hom`.
   rw [← diagonalizableGroupSchemeHomEquiv_apply, cocharacterFGMap, cocharacterLatticeEquivFG]
+  unfold cocharacterLattice at f ⊢
   simp only [Equiv.trans_apply, Equiv.apply_symm_apply, Iso.homCongr_apply,
     Iso.refl_inv, Category.id_comp]
   -- Unfold the composite target isomorphism: the coordinate reconstruction, then `eqToHom`.
@@ -398,10 +403,9 @@ theorem cocharacter_comp_geometricCharacterGroupSchemeMap
     f ≫ geometricCharacterGroupSchemeMap T x =
       DiagonalizableGroup.powEndGroupSchemeMap (R := AlgebraicClosure k)
         (characterCocharacterPairing T x f) := by
-  rw [geometricCharacterGroupSchemeMap_eq]
-  simp only [← Category.assoc]
+  rw [geometricCharacterGroupSchemeMap_eq, ← Category.assoc f, ← Category.assoc]
   rw [
-    cocharacter_comp_geometricFiberGroupSchemeIso,
+    cocharacter_comp_geometricFiberGroupSchemeIso T f,
     ← cocharacterGroupSchemeMap_eq,
     DiagonalizableGroup.cocharacterGroupSchemeMap_comp_characterGroupSchemeMap,
     characterCocharacterPairing_apply, pairing_cocharacterMonoidHom]
