@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.InfinitelyDivisible.LaplaceExponent
 public import TauCeti.Probability.LevyProcesses.Triplet
 import TauCeti.Probability.InfinitelyDivisible.HalfLine
 import TauCeti.Probability.Process.MonotoneAE
@@ -35,6 +36,13 @@ cannot be dropped: under the uniform law on `[0, 1]`, the process `1{u = t}` of
 `TauCeti.exists_isLevyProcessInLaw_forall_not_isRightContinuous` is a Lévy process in law whose
 laws are all `δ₀`, with triplet `(0, 0, 0)`, but almost none of its paths is monotone.
 
+The Laplace transforms need no condition on the paths. If `X` is a Lévy process in law and
+`X 1 ≥ 0` almost surely, then `E e^{-s X_t} = exp (-t Φ_T(s))` for all `s, t ≥ 0`, where
+
+`Φ_T(s) = (b - ∫_{(0, 1]} x dν) s + ∫ (1 - e^{-s x}) dν`
+
+is the Laplace exponent `TauCeti.laplaceExponent` of the triplet.
+
 ## Main results
 
 * `TauCeti.IsLevyProcessInLaw.map_eval_Iio_zero_eq_zero`: under the four conditions, the law of
@@ -47,11 +55,13 @@ laws are all `δ₀`, with triplet `(0, 0, 0)`, but almost none of its paths is 
   process is nondecreasing.
 * `TauCeti.IsLevyProcess.ae_monotone_iff`: almost every path of a Lévy process is nondecreasing if
   and only if the triplet satisfies the four conditions.
+* `TauCeti.IsLevyProcessInLaw.integral_exp_neg`: if `X 1 ≥ 0` almost surely, then
+  `E e^{-s X_t} = exp (-t Φ_T(s))` for all `s, t ≥ 0`.
 
 ## References
 
 * K. Sato, *Lévy Processes and Infinitely Divisible Distributions*, Cambridge University Press,
-  1999, Theorem 21.5.
+  1999, Theorems 21.5 and 24.11.
 -/
 
 public section
@@ -135,5 +145,21 @@ theorem IsLevyProcess.ae_monotone_iff (hX : IsLevyProcess X P)
       0 ≤ T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure :=
   ⟨fun h ↦ (hX.forall_ae_le_iff hT).1 fun _ _ hst ↦ h.mono fun _ hω ↦ hω hst,
     fun ⟨hσ, hν, hint, hb⟩ ↦ hX.ae_monotone hT hσ hν hint hb⟩
+
+/-- **The Laplace transform of a subordinator.** Let `X` be a Lévy process in law and `T` the
+triplet of the law of `X 1`. If `X 1 ≥ 0` almost surely, then `E e^{-s X_t} = exp (-t Φ_T(s))` for
+all `t ≥ 0` and `s ≥ 0`, where `Φ_T` is the Laplace exponent `TauCeti.laplaceExponent`. -/
+theorem IsLevyProcessInLaw.integral_exp_neg (hX : IsLevyProcessInLaw X P)
+    (hT : HasLevyTriplet (P.map (X 1)) T) (h0 : ∀ᵐ ω ∂P, 0 ≤ X 1 ω) (t : ℝ≥0) {s : ℝ}
+    (hs : 0 ≤ s) :
+    ∫ ω, Real.exp (-(s * X t ω)) ∂P = Real.exp (-(t * laplaceExponent T s)) := by
+  -- The law of `X 1` does not charge `(-∞, 0)`, so neither does the law of `X t`.
+  have h1 : P.map (X 1) (Iio 0) = 0 := by
+    rw [Measure.map_apply (hX.measurable 1) measurableSet_Iio, measure_eq_zero_iff_ae_notMem]
+    exact h0.mono fun _ hω ↦ notMem_Iio.2 hω
+  obtain ⟨hσ, hν, hint, hb⟩ := hT.measure_Iio_zero_eq_zero_iff.1 h1
+  have ht := hX.map_eval_Iio_zero_eq_zero hT hσ hν hint hb t
+  rw [← laplaceExponent_smul, ← (hX.hasLevyTriplet_map hT t).integral_exp_neg ht hs,
+    integral_map (hX.aemeasurable t) (by fun_prop)]
 
 end TauCeti
