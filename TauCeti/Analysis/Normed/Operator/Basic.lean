@@ -67,8 +67,9 @@ the difference of two inverses through the resolvent identity,
 `‖f⁻¹ - g⁻¹‖ ≤ ‖f⁻¹‖ ‖g - f‖ ‖g⁻¹‖`
 (`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). Precomposition by an
 operator `T`, as a map between spaces of operators, has norm at most `‖T‖`
-(`ContinuousLinearMap.norm_precomp_le`). Composing a `K`-Lipschitz family of operators `g` with an
-operator `T` of norm at most `β` gives `‖T ∘ (g x - g y)‖ ≤ β K dist x y`
+(`ContinuousLinearMap.norm_precomp_le`), and any multiple of `‖(T - S) ∘ L‖` is small for `S` near
+`T` (`ContinuousLinearMap.eventually_mul_norm_sub_comp_lt`). Composing a `K`-Lipschitz family of
+operators `g` with an operator `T` of norm at most `β` gives `‖T ∘ (g x - g y)‖ ≤ β K dist x y`
 (`LipschitzOnWith.norm_clm_comp_sub_le`). A finite combination `∑ i ∈ s, c i • L i` of operators
 with `‖c i‖ ≤ M i` has norm at most `∑ i ∈ s, M i * ‖L i‖`
 (`ContinuousLinearMap.norm_sum_smul_le`).
@@ -490,6 +491,14 @@ theorem norm_precomp_le {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜
     (T : X →L[𝕜] Y) : ‖(precomp Z T : (Y →L[𝕜] Z) →L[𝕜] X →L[𝕜] Z)‖ ≤ ‖T‖ :=
   opNorm_le_bound _ (norm_nonneg T) fun f ↦ by
     simpa only [precomp_apply, mul_comm] using opNorm_comp_le f T
+
+/-- For a fixed bounded operator `L`, a multiple of the norm of `(T - S) ∘ L` is small for `S` near
+`T` in operator norm. -/
+theorem eventually_mul_norm_sub_comp_lt {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜 Z]
+    (T : Y →L[𝕜] Z) (L : X →L[𝕜] Y) (c : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∀ᶠ S in 𝓝 T, c * ‖(T - S) ∘L L‖ < δ := by
+  have : Continuous fun S : Y →L[𝕜] Z ↦ c * ‖(T - S) ∘L L‖ := by fun_prop
+  exact this.continuousAt.eventually_lt_const (by simpa using hδ)
 
 /-- A combination `∑ i ∈ s, c i • L i` of operators with coefficients `‖c i‖ ≤ M i` has operator
 norm at most `∑ i ∈ s, M i * ‖L i‖`. -/

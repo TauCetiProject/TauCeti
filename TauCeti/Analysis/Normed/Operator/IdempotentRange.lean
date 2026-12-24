@@ -31,6 +31,10 @@ No compactness, separation or finite-dimensionality is assumed of the base or th
   a continuous family are isomorphic.
 * `TauCeti.isLocallyConstant_finrank_range`: the rank of a continuous family of projections is
   locally constant.
+* `ContinuousLinearMap.IsIdempotentElem.exists_eventually_norm_conj_restrict_sub_restrict_le`:
+  if `T` preserves the range of `p` and `S` commutes with a projection `q` near `p`, then `S` on
+  the range of `q` is conjugate to an operator on the range of `p` whose distance to `T` is at most
+  a constant times the norm of `T - S` on the range of `p`.
 
 ## References
 
@@ -87,3 +91,47 @@ theorem isLocallyConstant_finrank_range (hp : Continuous p)
       e.toLinearEquiv.finrank_eq.symm
 
 end TauCeti
+
+open TauCeti in
+/-- **Comparison of two operators on the ranges of nearby projections.** Let `p` be an idempotent
+operator on a Banach space. There is a constant `c` such that, for every idempotent `q` near `p`,
+some isomorphism `e` from the range of `p` onto the range of `q` has the following property: if `T`
+preserves the range of `p` and `S` commutes with `q`, then `e⁻¹ S e` differs from `T` on the range
+of `p` by at most `c ‖(T - S)|_{range p}‖`. The bound does not involve `‖p - q‖`. -/
+theorem ContinuousLinearMap.IsIdempotentElem.exists_eventually_norm_conj_restrict_sub_restrict_le
+    {𝕜 F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [CompleteSpace F] {p : F →L[𝕜] F} (hp : IsIdempotentElem p) :
+    ∃ c : ℝ, ∀ᶠ q in 𝓝 p, ∀ hq : IsIdempotentElem q, ∃ e : p.range ≃L[𝕜] q.range,
+      ∀ (T S : F →L[𝕜] F) (hT : ∀ x ∈ p.range, T x ∈ p.range) (hSq : Commute S q),
+        ‖e.conjContinuousAlgEquiv.symm (S.restrict
+            ((Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1
+              ((commute_iff hq).1 hSq.symm).1)) - T.restrict hT‖ ≤
+          c * ‖(T - S) ∘L p.range.subtypeL‖ := by
+  have hU₀ : IsUnit (intertwiner p p) := hp.isUnit_intertwiner_self
+  have hcont : ContinuousAt (fun q ↦ ‖(intertwiner p q)⁻¹ʳ‖ * ‖q‖) p :=
+    (((continuousOn_inverse_intertwiner continuous_id p).continuousAt
+      ((isOpen_setOf_isUnit_intertwiner continuous_id p).mem_nhds hU₀)).norm).mul
+      continuous_norm.continuousAt
+  refine ⟨‖(intertwiner p p)⁻¹ʳ‖ * ‖p‖ + 1, ?_⟩
+  filter_upwards [(isOpen_setOf_isUnit_intertwiner continuous_id p).mem_nhds hU₀,
+    hcont.eventually_le_const (lt_add_one _)] with q (hU : IsUnit (intertwiner p q)) hc hq
+  refine ⟨rangeEquiv hp hq hU, fun T S hT hSq ↦ ?_⟩
+  have hS : ∀ x ∈ q.range, S x ∈ q.range :=
+    (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 ((commute_iff hq).1 hSq.symm).1
+  -- On the range of `p` the intertwiner `U` is `q`, so `U⁻¹ S U - T = U⁻¹ q (S - T)` there.
+  have hUp (x : p.range) : intertwiner p q x = q x := by
+    simp [intertwiner_def, apply_coe_range hp x]
+  have key (x : p.range) :
+      (((rangeEquiv hp hq hU).conjContinuousAlgEquiv.symm (S.restrict hS) - T.restrict hT) x : F) =
+        -(intertwiner p q)⁻¹ʳ (q ((T - S) x)) := by
+    have hTx : (intertwiner p q)⁻¹ʳ (q (T x)) = T x := by
+      rw [← hUp ⟨T x, hT x x.property⟩]
+      exact congr($(Ring.inverse_mul_cancel _ hU) (T x))
+    have hSx : S (q x) = q (S x) := congr($hSq.eq x)
+    simp [hUp, hSx, hTx]
+  refine (opNorm_le_bound _ (by positivity) fun x ↦ ?_).trans
+    (mul_le_mul_of_nonneg_right hc (norm_nonneg _))
+  calc _ = ‖(intertwiner p q)⁻¹ʳ (q ((T - S) x))‖ := by rw [← Submodule.norm_coe, key, norm_neg]
+    _ ≤ ‖(intertwiner p q)⁻¹ʳ‖ * (‖q‖ * (‖(T - S) ∘L p.range.subtypeL‖ * ‖x‖)) :=
+      le_opNorm_of_le _ (le_opNorm_of_le _ (((T - S) ∘L p.range.subtypeL).le_opNorm x))
+    _ = _ := by ring
