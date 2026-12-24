@@ -9,12 +9,13 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Covolume
 
 /-!
-# A CM lattice for the maximal order and its covolume
+# A CM lattice for the order of discriminant `-d` and its covolume
 
 For `d ≡ 3 (mod 4)` and `ω = (1 + √-d) / 2`, there is a CM lattice `(L, t, a₁)` whose lattice is
-`Ω₀ (ℤ + ℤ ω)` for some `Ω₀ ≠ 0`; its covolume is `‖Ω₀‖² √d / 2`. The period `Ω₀` is the third
-ingredient of the Taylor scale `TauCeti.OneSidedBound.Parameters.cmTaylorScale`, next to the
-vacuum scalar and the Chowla–Selberg unit.
+`Ω₀ (ℤ + ℤ ω)` for some `Ω₀ ≠ 0`; its covolume is `‖Ω₀‖² √d / 2`. Here `ℤ + ℤ ω` is the order of
+discriminant `-d` of `ℚ(√-d)`, which is the maximal order when `d` is squarefree. The period `Ω₀`
+is the third ingredient of the Taylor scale `TauCeti.OneSidedBound.Parameters.cmTaylorScale`, next
+to the vacuum scalar and the Chowla–Selberg unit.
 
 ## Main results
 
@@ -37,9 +38,10 @@ namespace PeriodPair
 
 variable {d : ℕ}
 
-/-- **CM lattices with lattice `Ω₀ 𝒪_K`** exist for every `d ≡ 3 mod 4`: there are a CM lattice
-`(L, t, a₁)` for `ω = (1 + √-d) / 2` and a nonzero `Ω₀` with `L.lattice = Ω₀ (ℤ + ℤ ω)`; its
-covolume is `‖Ω₀‖² √d / 2`. -/
+/-- **CM lattices with lattice `Ω₀ (ℤ + ℤ ω)`** exist for every `d ≡ 3 mod 4`: there are a CM
+lattice `(L, t, a₁)` for `ω = (1 + √-d) / 2` and a nonzero `Ω₀` with `L.lattice = Ω₀ (ℤ + ℤ ω)`;
+its covolume is `‖Ω₀‖² √d / 2`. The ring `ℤ + ℤ ω` is the order of discriminant `-d` of `ℚ(√-d)`,
+the ring of integers when `d` is squarefree. -/
 theorem exists_isCMLattice_mem_lattice_iff (hd : d % 4 = 3) :
     ∃ (L : PeriodPair) (t a₁ Ω₀ : ℂ), L.IsCMLattice d t a₁ ∧ Ω₀ ≠ 0 ∧
       (∀ z, z ∈ L.lattice ↔ ∃ m n : ℤ, z = (m + n * cmOmega d) * Ω₀) ∧

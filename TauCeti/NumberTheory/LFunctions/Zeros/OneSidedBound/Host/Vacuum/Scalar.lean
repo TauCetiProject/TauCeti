@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.VacuumRoot
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Vacuum.Root
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.WeilData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.AdelicChar
 
