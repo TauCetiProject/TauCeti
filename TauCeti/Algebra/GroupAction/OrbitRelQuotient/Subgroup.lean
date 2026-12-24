@@ -28,6 +28,8 @@ on `X ⧸ N`, as the orbits of the image of `H` in `G ⧸ N`.
 
 * `Setoid.map_of_le_orbitRel_subgroup_le`: the projection `X ⧸ K → X ⧸ G` is the map of orbit
   spaces induced by the identity of `X`.
+* `Subgroup.quotientMapOfLE_eq_map_of_le`: the projection `G ⧸ H → G ⧸ K` of coset spaces is the
+  projection between the orbit spaces of the right translation actions of `H` and `K` on `G`.
 * `TauCeti.MulAction.orbitRelQuotientSubgroupOfEquiv`: for `H ≤ K`, the orbit space of
   `H.subgroupOf K` is that of `H`, compatibly with the projections to the orbit space of `K`
   (`TauCeti.MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm`).
@@ -125,6 +127,16 @@ end TauCeti
 namespace Subgroup
 
 variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- **The projection of coset spaces is a projection of orbit spaces.** The coset space `G ⧸ H` is by
+definition the orbit space of the right translation action of `H` on `G`. For `H ≤ K`, Mathlib's
+projection `Subgroup.quotientMapOfLE : G ⧸ H → G ⧸ K` is the projection `Setoid.map_of_le` of these
+orbit spaces. -/
+theorem quotientMapOfLE_eq_map_of_le {H K : Subgroup G} (hHK : H ≤ K) :
+    quotientMapOfLE hHK =
+      Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (op_le_op_iff.2 hHK)) :=
+  funext <| QuotientGroup.mk_surjective.forall.2 fun g ↦
+    (quotientMapOfLE_apply_mk hHK g).trans (TauCeti.Setoid.map_of_le_mk _ g).symm
 
 /-- **Orbits of a subgroup of the quotient group on normal-subgroup orbits.** For a normal subgroup
 `N` of `G` and a subgroup `H` containing it, the `N`-orbits of `x` and `y` lie in one orbit of the

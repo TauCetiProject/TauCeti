@@ -88,8 +88,8 @@ theorem existsUnique_continuousMap_forall_quotientGroupMk_eq [ContinuousMul G] [
     {S : Type*} [TopologicalSpace S] (φ : ∀ i, C(S, G ⧸ H i))
     (hφ : ∀ ⦃i j⦄ (hij : i ≤ j) (s : S), Subgroup.quotientMapOfLE (hmono hij) (φ i s) = φ j s) :
     ∃! f : C(S, G), ∀ i s, (f s : G ⧸ H i) = φ i s := by
-  -- `G ⧸ H i` is by definition the orbit space of the right translation action of `H i` on `G`, and
-  -- `Subgroup.quotientMapOfLE` is by definition the projection `Setoid.map_of_le` of orbit spaces.
+  simp only [Subgroup.quotientMapOfLE_eq_map_of_le] at hφ
+  -- `G ⧸ H i` is by definition the orbit space of the right translation action of `H i` on `G`.
   refine MulAction.existsUnique_continuousMap_forall_mk_eq (G := Gᵐᵒᵖ) (H := fun i ↦ (H i).op)
     (fun i j hij ↦ Subgroup.op_le_op_iff.2 (hmono hij))
     (fun i ↦ (hopen i).preimage MulOpposite.continuous_unop)
