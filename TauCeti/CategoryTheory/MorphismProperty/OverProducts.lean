@@ -5,21 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Constructions.FiniteProductsOfBinaryProducts
 public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
-public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import Mathlib.CategoryTheory.Limits.MorphismProperty
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
 # Finite products in an over category
 
-Let `P` be a morphism property of a category `C` with pullbacks that is stable under base change,
-holds for isomorphisms, and is stable under composition with a morphism into a fixed object `S`.
-Then for a finite family `Z` of objects of `Over S` whose structure morphisms are in `P`, the
-structure morphism of the product `∏ᶜ Z` is in `P`
-(`CategoryTheory.MorphismProperty.over_pi_hom`). The product of `Z 0` with the product of the
-remaining `Z i` is a pullback over `S` (`CategoryTheory.Over.prodLeftIsoPullback`), so the
-structure morphism of the product is a base change followed by a structure morphism; the empty
-product is `S` itself.
+Let `P` be a morphism property of a category `C` that is stable under base change, holds for
+isomorphisms, and is stable under composition with a morphism into a fixed object `S`. Then for a
+finite family `Z` of objects of `Over S` whose structure morphisms are in `P`, the structure
+morphism of the product `∏ᶜ Z` is in `P` (`CategoryTheory.MorphismProperty.over_pi_hom`). The
+objects of `Over S` with structure morphism in `P` form Mathlib's object property `P.overObj`, so
+by `ObjectProperty.IsClosedUnderFiniteProducts.mk'` it suffices that it contains a terminal object,
+Mathlib's `Over.closedUnderLimitsOfShape_discrete_empty`, and is closed under binary products
+(`CategoryTheory.MorphismProperty.isClosedUnderBinaryProducts_overObj`): a binary product in
+`Over S` is a pullback over `S` (`CategoryTheory.Over.isPullback_of_binaryFan_isLimit`), so its
+structure morphism is a base change followed by a structure morphism.
 
 The composition hypothesis is stated only for morphisms into `S`, so that it covers properties
 such as projectivity, which is stable under composition over a quasi-compact quasi-separated base.
@@ -38,42 +40,39 @@ namespace CategoryTheory.MorphismProperty
 
 open Limits
 
-variable {C : Type*} [Category* C] [HasPullbacks C] {S : C} [HasFiniteProducts (Over S)]
+variable {C : Type*} [Category* C] {S : C}
   (P : MorphismProperty C) [P.IsStableUnderBaseChange]
 
-/-- The case of a product indexed by `Fin n`, by induction on `n`. -/
-theorem over_pi_hom_fin (hiso : isomorphisms C ≤ P)
+/-- **Binary products in `Over S`.** If `P` is stable under base change and under composition with
+morphisms into `S`, then the objects of `Over S` whose structure morphisms are in `P` are closed
+under binary products: the product of `Y` and `Z` is the base change of `Z` along `Y.hom`
+(`CategoryTheory.Over.prodLeftIsoPullback`), followed by `Y.hom`. -/
+theorem isClosedUnderBinaryProducts_overObj
     (hcomp : ∀ {X Y : C} (f : X ⟶ Y) (g : Y ⟶ S), P f → P g → P (f ≫ g)) :
-    ∀ (n : ℕ) (Z : Fin n → Over S), (∀ i, P (Z i).hom) → P (∏ᶜ Z).hom
-  | 0, Z, _ => by
-    -- The empty product is terminal, so its structure morphism is an isomorphism.
-    let t : Over.mk (𝟙 S) ⟶ ∏ᶜ Z := Pi.lift fun i ↦ i.elim0
-    have h1 : t.left ≫ (∏ᶜ Z).hom = 𝟙 S := by simp
-    have h2 : (Over.homMk (∏ᶜ Z).hom : ∏ᶜ Z ⟶ Over.mk (𝟙 S)) ≫ t = 𝟙 _ :=
-      Pi.hom_ext _ _ fun i ↦ i.elim0
-    exact hiso _ ⟨t.left, congrArg CommaMorphism.left h2, h1⟩
-  | n + 1, Z, h => by
-    -- `∏ᶜ Z` is `Z 0 ⨯ ∏ᶜ (Z ∘ Fin.succ)`, whose structure morphism is the base change of that of
-    -- `∏ᶜ (Z ∘ Fin.succ)` along `(Z 0).hom`, followed by `(Z 0).hom`.
-    let e : ∏ᶜ Z ≅ Z 0 ⨯ ∏ᶜ fun i : Fin n ↦ Z i.succ :=
-      (limit.isLimit _).conePointUniqueUpToIso
-        (extendFanIsLimit Z (limit.isLimit _) (prodIsProd _ _))
-    have key : (∏ᶜ Z).hom = (e.hom.left ≫ (Over.prodLeftIsoPullback _ _).hom) ≫
-        pullback.fst _ _ ≫ (Z 0).hom := by
-      rw [Category.assoc, Over.prodLeftIsoPullback_hom_fst_assoc, Over.w, Over.w]
-    rw [key]
-    exact hcomp _ _ (hiso _ inferInstance) (hcomp _ _ (P.pullback_fst _ _
-      (over_pi_hom_fin hiso hcomp n _ fun i ↦ h _)) (h 0))
+    (P.overObj (X := S)).IsClosedUnderBinaryProducts := by
+  refine .mk' ?_
+  rintro _ ⟨F, hF⟩
+  -- the limit cone of `F`, as a binary fan of `F.obj ⟨.left⟩` and `F.obj ⟨.right⟩`
+  let c : BinaryFan (F.obj ⟨.left⟩) (F.obj ⟨.right⟩) :=
+    (Cone.postcompose (diagramIsoPair F).hom).obj (limit.cone F)
+  have hc : IsLimit c := (IsLimit.postcomposeHomEquiv (diagramIsoPair F) _).symm (limit.isLimit F)
+  have hpt : P c.pt.hom := by
+    rw [← CategoryTheory.Over.w c.fst]
+    exact hcomp _ _ (P.of_isPullback (Over.isPullback_of_binaryFan_isLimit c hc).flip
+      (hF ⟨.right⟩)) (hF ⟨.left⟩)
+  -- the cone point of `c` is `limit F` by definition of `Cone.postcompose`
+  exact hpt
 
 /-- **Finite products in `Over S`.** If `P` is stable under base change, holds for isomorphisms
 and is stable under composition with morphisms into `S`, then the structure morphism of a finite
 product in `Over S` of objects whose structure morphisms are in `P` is in `P`. -/
-theorem over_pi_hom {J : Type*} [Finite J] (Z : J → Over S) (hiso : isomorphisms C ≤ P)
+theorem over_pi_hom [HasFiniteProducts (Over S)] {J : Type*} [Finite J] (Z : J → Over S)
+    (hiso : isomorphisms C ≤ P)
     (hcomp : ∀ {X Y : C} (f : X ⟶ Y) (g : Y ⟶ S), P f → P g → P (f ≫ g))
     (h : ∀ j, P (Z j).hom) : P (∏ᶜ Z).hom := by
-  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin J
-  let i : ∏ᶜ Z ≅ ∏ᶜ fun k : Fin n ↦ Z (e.symm k) := Pi.whiskerEquiv e fun j ↦ eqToIso (by simp)
-  rw [← Over.w i.hom]
-  exact hcomp _ _ (hiso _ inferInstance) (over_pi_hom_fin P hiso hcomp n _ fun k ↦ h _)
+  have : P.ContainsIdentities := ⟨fun X ↦ hiso _ (isomorphisms.infer_property (𝟙 X))⟩
+  have := P.isClosedUnderBinaryProducts_overObj hcomp
+  have := ObjectProperty.IsClosedUnderFiniteProducts.mk' (P := P.overObj (X := S))
+  exact (P.overObj (X := S)).prop_product h
 
 end CategoryTheory.MorphismProperty

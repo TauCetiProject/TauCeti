@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
+public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
+public import TauCeti.AlgebraicGeometry.Modules.LinearCombination
 public import TauCeti.AlgebraicGeometry.Morphisms.Projective
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Classifying
 
@@ -19,15 +19,14 @@ over `S` (`TauCeti.AlgebraicGeometry.ProjectiveBundles.isProjective_projection_f
 
 For a morphism `f : T ⟶ S` and global functions `v : I → Γ(T, ⊤)` with no common zero
 (`⨆ i, T.basicOpen (v i) = ⊤`), the map `f^* 𝒪_S^I ≅ 𝒪_T^I ⟶ 𝒪_T` sending the `i`-th basis
-section to `v i` is an epimorphism onto the structure sheaf
-(`TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.epi_coordQuotient`), so main's
+section to `v i`, main's `Scheme.Modules.linearCombination v`, is an epimorphism onto the trivial
+line bundle `𝟙_ (InvertibleSheaf T)` (main's `Scheme.Modules.epi_linearCombination`, in
+`TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.epi_coordQuotient`), so main's
 `projectiveBundle.classifyingMap` gives the point `projectiveBundle.ofCoords f v hv : T ⟶ P(𝒪_S^I)`
 over `f` with homogeneous coordinates `v` (`projectiveBundle.ofCoords_projection`).
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.InvertibleSheaf.structureSheaf X`: the structure sheaf `𝒪_X` as an
-  invertible sheaf.
 * `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.coordQuotient f v`: the map
   `f^* 𝒪_S^I ⟶ 𝒪_T` with coordinates `v`.
 * `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle.ofCoords f v hv`: the point of
@@ -46,22 +45,11 @@ with a chosen hyperplane bundle and points are given by homogeneous coordinates 
 
 noncomputable section
 
-open AlgebraicGeometry CategoryTheory
+open AlgebraicGeometry CategoryTheory MonoidalCategory
 
 namespace TauCeti.AlgebraicGeometry
 
 universe u
-
-/-- The structure sheaf `𝒪_X`, as an invertible sheaf. -/
-def InvertibleSheaf.structureSheaf (X : Scheme.{u}) : InvertibleSheaf X :=
-  ⟨SheafOfModules.unit X.ringCatSheaf, inferInstance⟩
-
-/-- The underlying module of `InvertibleSheaf.structureSheaf X` is `𝒪_X`. -/
-@[simp]
-lemma InvertibleSheaf.structureSheaf_obj (X : Scheme.{u}) :
-    (InvertibleSheaf.structureSheaf X).obj = SheafOfModules.unit X.ringCatSheaf :=
-  -- the definition of `structureSheaf`
-  (rfl)
 
 namespace ProjectiveBundles
 
@@ -80,25 +68,21 @@ namespace projectiveBundle
 
 variable {S I} {T : Scheme.{u}} (f : T ⟶ S)
 
-/-- The map `f^* 𝒪_S^I ≅ 𝒪_T^I ⟶ 𝒪_T` sending the `i`-th basis section to the function `v i`. -/
+/-- The map `f^* 𝒪_S^I ≅ 𝒪_T^I ⟶ 𝒪_T` sending the `i`-th basis section to the function `v i`:
+main's `Scheme.Modules.linearCombination v` after the identification of `f^* 𝒪_S^I` with
+`𝒪_T^I`. Its target is the trivial line bundle `𝟙_ (InvertibleSheaf T)`, whose underlying sheaf is
+`𝒪_T`. -/
 def coordQuotient (v : I → Γ(T, ⊤)) :
     ((QuasicoherentSheaf.pullback f).obj (QuasicoherentSheaf.free S I)).obj ⟶
-      (InvertibleSheaf.structureSheaf T).obj :=
+      (𝟙_ (InvertibleSheaf T)).obj :=
   eqToHom (QuasicoherentSheaf.pullback_obj_obj f _) ≫
     (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I).hom ≫
-    (SheafOfModules.freeHomEquiv _).symm fun i ↦
-      (InvertibleSheaf.structureSheaf T).obj.sectionsEquivTop.symm
-        (show Γ(SheafOfModules.unit T.ringCatSheaf, ⊤) from v i)
+    Scheme.Modules.linearCombination v
 
 /-- If the functions `v i` have no common zero, `coordQuotient f v` is an epimorphism. -/
 theorem epi_coordQuotient {v : I → Γ(T, ⊤)} (hv : ⨆ i, T.basicOpen (v i) = ⊤) :
     Epi (coordQuotient f v) := by
-  have : Epi ((SheafOfModules.freeHomEquiv _).symm fun i ↦
-      (InvertibleSheaf.structureSheaf T).obj.sectionsEquivTop.symm
-        (show Γ(SheafOfModules.unit T.ringCatSheaf, ⊤) from v i)) := by
-    refine epi_freeHomEquiv_symm_of_iSup_nonvanishingLocus_eq_top _ ?_
-    simpa only [InvertibleSheaf.structureSheaf, Scheme.Modules.nonvanishingLocus_unit]
-      using hv
+  have := Scheme.Modules.epi_linearCombination v hv
   -- The composite is taken in `T.Modules`; its first two factors are isomorphisms.
   change @Epi T.Modules _ _ _ _
   exact epi_comp' (@IsIso.epi_of_iso _ _ _ _ _ (Iso.isIso_hom
@@ -110,14 +94,14 @@ theorem epi_coordQuotient {v : I → Γ(T, ⊤)} (hv : ⨆ i, T.basicOpen (v i) 
 invertible quotient `coordQuotient f v` of `f^* 𝒪_S^I`. -/
 def ofCoords (v : I → Γ(T, ⊤)) (hv : ⨆ i, T.basicOpen (v i) = ⊤) :
     T ⟶ projectiveBundle S (QuasicoherentSheaf.free S I).obj :=
-  @classifyingMap _ _ f _ (InvertibleSheaf.structureSheaf T) (coordQuotient f v)
+  @classifyingMap _ _ f _ (𝟙_ (InvertibleSheaf T)) (coordQuotient f v)
     (epi_coordQuotient f hv)
 
 /-- The point with homogeneous coordinates `v` lies over `f`. -/
 @[reassoc (attr := simp)]
 theorem ofCoords_projection (v : I → Γ(T, ⊤)) (hv : ⨆ i, T.basicOpen (v i) = ⊤) :
     ofCoords f v hv ≫ projection S _ = f :=
-  @classifyingMap_projection _ _ f _ (InvertibleSheaf.structureSheaf T) (coordQuotient f v)
+  @classifyingMap_projection _ _ f _ (𝟙_ (InvertibleSheaf T)) (coordQuotient f v)
     (epi_coordQuotient f hv)
 
 end projectiveBundle
