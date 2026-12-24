@@ -21,6 +21,8 @@ normalises the functions `a ↦ sin (a + i p)` of a real variable: the modulus o
 ## Main results
 
 * `TauCeti.resonanceFactor_sq_mul_sinh`: `γ(p)² sinh 2p = 2`.
+* `TauCeti.pos_and_resonanceFactor_eq_iff`: for `g ≥ 0`, `g² sinh 2p = 2` exactly when `p > 0` and
+  `γ(p) = g`.
 * `TauCeti.isEquivalent_resonanceFactor`: `γ(p) ~ 2 e^{-p}` as `p → ∞`.
 * `TauCeti.two_mul_exp_neg_le_resonanceFactor`: `2 e^{-p} ≤ γ(p)`.
 * `TauCeti.sq_norm_resonanceFactor_mul_sin`:
@@ -78,6 +80,16 @@ theorem resonanceFactor_sq (hp : 0 ≤ p) : resonanceFactor p ^ 2 = 2 / Real.sin
 theorem resonanceFactor_sq_mul_sinh (hp : 0 < p) :
     resonanceFactor p ^ 2 * Real.sinh (2 * p) = 2 := by
   rw [resonanceFactor_sq hp.le, div_mul_cancel₀ _ (Real.sinh_pos_iff.2 (by positivity)).ne']
+
+/-- The relation `g² sinh 2p = 2` characterises `γ(p)` for `p > 0`: for `g ≥ 0` it holds exactly
+when `p > 0` and `γ(p) = g`. -/
+theorem pos_and_resonanceFactor_eq_iff {g : ℝ} (hg : 0 ≤ g) :
+    0 < p ∧ resonanceFactor p = g ↔ g ^ 2 * Real.sinh (2 * p) = 2 := by
+  refine ⟨fun ⟨hp, h⟩ ↦ h ▸ resonanceFactor_sq_mul_sinh hp, fun h ↦ ?_⟩
+  have hsinh : 0 < Real.sinh (2 * p) := pos_of_mul_pos_right (two_pos.trans_eq h.symm) (sq_nonneg g)
+  have hp : 0 < p := by linarith [Real.sinh_pos_iff.1 hsinh]
+  refine ⟨hp, (sq_eq_sq₀ (resonanceFactor_nonneg p) hg).1 ?_⟩
+  rw [resonanceFactor_sq hp.le, div_eq_iff hsinh.ne', h]
 
 /-- The closed form `γ(p) = 2 e^{-p} / √(1 - e^{-4p})` for `p > 0`. -/
 private theorem resonanceFactor_eq_exp_div (hp : 0 < p) :

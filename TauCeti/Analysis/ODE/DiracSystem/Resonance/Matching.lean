@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Resonance.Factor
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # Matching trigonometric resonance data at a point
@@ -49,27 +48,17 @@ open scoped ComplexConjugate
 
 namespace TauCeti
 
-/-- A number close to `z₀ ≠ 0` is `z₀ e^δ` for a small `δ`. -/
-private theorem exists_eq_mul_exp_of_norm_sub_le {z z₀ : ℂ} {r m : ℝ} (hm : 0 < m)
+/-- `Complex.exists_eq_mul_exp_of_norm_sub_le` with a lower bound `2 m` for `‖z₀‖` and an upper
+bound `r ≤ m` for `‖z - z₀‖`. -/
+private theorem exists_eq_mul_exp_of_two_mul_le_norm {z z₀ : ℂ} {r m : ℝ} (hm : 0 < m)
     (hz₀ : 2 * m ≤ ‖z₀‖) (h : ‖z - z₀‖ ≤ r) (hr : r ≤ m) :
     ∃ δ : ℂ, z = z₀ * exp δ ∧ ‖δ‖ ≤ 3 / 4 * (r / m) := by
-  have hpos : 0 < ‖z₀‖ := by linarith
-  have hne : z₀ ≠ 0 := norm_pos_iff.1 hpos
-  have hx : ‖(z - z₀) / z₀‖ ≤ r / (2 * m) := by
-    rw [norm_div]
-    exact div_le_div₀ ((norm_nonneg _).trans h) h (by positivity) hz₀
-  have hx2 : ‖(z - z₀) / z₀‖ ≤ 1 / 2 := hx.trans <| by
-    rw [div_le_div_iff₀ (by positivity) two_pos]
-    linarith
-  have h1 : 1 + (z - z₀) / z₀ ≠ 0 := fun h0 ↦ by
-    rw [← neg_eq_of_add_eq_zero_right h0, norm_neg, norm_one] at hx2
-    norm_num at hx2
-  refine ⟨log (1 + (z - z₀) / z₀), ?_, (norm_log_one_add_half_le_self hx2).trans ?_⟩
-  · rw [exp_log h1]
-    field_simp
-    ring
-  · calc 3 / 2 * ‖(z - z₀) / z₀‖ ≤ 3 / 2 * (r / (2 * m)) := by gcongr
-      _ = 3 / 4 * (r / m) := by ring
+  obtain ⟨δ, hδ, hδ'⟩ := exists_eq_mul_exp_of_norm_sub_le (z := z) (z₀ := z₀) (by linarith)
+  refine ⟨δ, hδ, hδ'.trans ?_⟩
+  calc 3 / 2 * (‖z - z₀‖ / ‖z₀‖) ≤ 3 / 2 * (r / (2 * m)) := by
+        have := (norm_nonneg _).trans h
+        gcongr
+    _ = 3 / 4 * (r / m) := by ring
 
 /-- For `cos Φ ≠ 0`, the two numbers `c e^{iθ}` and `c e^{-iθ}` in terms of `u = c sin θ` and
 `v = c cos (θ - Φ)`. -/
@@ -135,19 +124,11 @@ private theorem norm_sq_sub_norm_sq_eq_four {Φ : ℝ} (hΦ : Real.cos Φ ≠ 0)
     linear_combination (-2 * I) * h' - 4 * I_sq
   exact_mod_cast hC
 
-/-- If `(g e^y)² - (g e^{-y})² = 4` with `g ≥ 0`, then `y > 0` and `g = γ(y)`. -/
-private theorem pos_and_resonanceFactor_eq {g y : ℝ} (hg : 0 ≤ g)
-    (h : (g * Real.exp y) ^ 2 - (g * Real.exp (-y)) ^ 2 = 4) :
-    0 < y ∧ resonanceFactor y = g := by
-  have hs : g ^ 2 * Real.sinh (2 * y) = 2 := by
-    rw [Real.sinh_eq, show 2 * y = y + y by ring, neg_add, Real.exp_add, Real.exp_add]
-    linear_combination h / 2
-  have hpos : 0 < Real.sinh (2 * y) := by
-    by_contra hn
-    nlinarith [mul_nonneg (sq_nonneg g) (neg_nonneg.2 (not_lt.1 hn))]
-  have hy : 0 < y := by linarith [Real.sinh_pos_iff.1 hpos]
-  refine ⟨hy, (sq_eq_sq₀ (resonanceFactor_nonneg y) hg).1 ?_⟩
-  rw [resonanceFactor_sq hy.le, div_eq_iff hpos.ne', hs]
+/-- `(g e^y)² - (g e^{-y})² = 2 g² sinh 2y`. -/
+private theorem sq_mul_exp_sub_sq_mul_exp_neg (g y : ℝ) :
+    (g * Real.exp y) ^ 2 - (g * Real.exp (-y)) ^ 2 = 2 * (g ^ 2 * Real.sinh (2 * y)) := by
+  rw [Real.sinh_eq, show 2 * y = y + y by ring, neg_add, Real.exp_add, Real.exp_add]
+  ring
 
 /-- For `|α| = 1` and `Im θ > 0`, both numbers `α γ(Im θ) e^{±iθ}` have modulus at least
 `2 e^{-2 Im θ}`. -/
@@ -211,10 +192,11 @@ private theorem exists_form_of_eq_mul_exp {Φ : ℝ} (hΦ : Real.cos Φ ≠ 0) {
   have hcn : ‖c‖ = γ * Real.exp s.re := by
     rw [hc, norm_mul, norm_mul, hα, one_mul, norm_real, Real.norm_of_nonneg hγ.le, norm_exp]
   -- The determinant identity gives the height and the modulus of the common factor.
-  obtain ⟨hy, hfac⟩ := pos_and_resonanceFactor_eq (g := ‖c‖) (y := (θ + d).im) (norm_nonneg c) (by
+  obtain ⟨hy, hfac⟩ := (pos_and_resonanceFactor_eq_iff (norm_nonneg c)).2 (by
     have h4 := norm_sq_sub_norm_sq_eq_four hΦ h
-    rw [hA, hB, norm_mul c, norm_mul c, norm_exp, norm_exp] at h4
-    simpa [add_comm] using h4)
+    rw [hA, hB, norm_mul c, norm_mul c, norm_exp, norm_exp, neg_re, mul_I_re, neg_neg,
+      sq_mul_exp_sub_sq_mul_exp_neg] at h4
+    linarith)
   have hform : α * exp (s.im * I) * resonanceFactor (θ + d).im = c := by
     rw [hfac, hcn, hc]
     nth_rw 3 [← re_add_im s]
@@ -273,8 +255,8 @@ theorem exists_eq_resonanceFactor_mul_sin_and_cos_of_norm_sub_le {w w' Φ ε : �
   rw [hA₀] at hA
   rw [hB₀] at hB
   obtain ⟨hA₁, hB₁⟩ := two_mul_exp_le_norm hα hθ
-  obtain ⟨δ, hδ, hδ'⟩ := exists_eq_mul_exp_of_norm_sub_le (Real.exp_pos _) hA₁ hA hε
-  obtain ⟨η, hη, hη'⟩ := exists_eq_mul_exp_of_norm_sub_le (Real.exp_pos _) hB₁ hB hε
+  obtain ⟨δ, hδ, hδ'⟩ := exists_eq_mul_exp_of_two_mul_le_norm (Real.exp_pos _) hA₁ hA hε
+  obtain ⟨η, hη, hη'⟩ := exists_eq_mul_exp_of_two_mul_le_norm (Real.exp_pos _) hB₁ hB hε
   have hdet' : √w * e * conj (√w' * e') - √w' * e' * conj (√w * e) = 2 * I * Real.cos Φ := by
     rw [hΦ]
     simp only [map_mul, conj_ofReal, ofReal_mul]
