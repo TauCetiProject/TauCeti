@@ -288,23 +288,36 @@ theorem tensorObj {κ : Type*} {N : X.Modules} {t : κ → Γ(N, ⊤)} {w : κ �
   obtain ⟨Θ, hΘ, hΘst⟩ := hΦ.exists_isSectionLift_tensorObj_unit hΨ
   exact ⟨Θ, hΘ, fun p ↦ by rw [hΘst, hv, hw]⟩
 
+/-- **Homogeneous coordinates of products of sections.** If `v` is a vector of homogeneous
+coordinates of a point for the sections `s i`, the products `∏ a, v (e a)` are homogeneous
+coordinates of the point for the products of the sections `s (e a)`, which are sections of the
+tensor power `Mᵐ`. -/
+theorem tensorPowProdSection (h : x.IsHomogeneousCoordinates M s v) (m : ℕ) :
+    x.IsHomogeneousCoordinates (TauCeti.tensorPow M m)
+      (fun e : Fin m → ι ↦ Scheme.Modules.tensorPowProdSection (s ∘ e))
+      fun e ↦ ∏ a, v (e a) := by
+  induction m with
+  | zero =>
+    simpa only [Finset.univ_eq_empty, Finset.prod_empty, map_one,
+      Scheme.Modules.tensorPowProdSection_zero] using
+      isHomogeneousCoordinates_appTop x fun _ : Fin 0 → ι ↦ (1 : Γ(X, ⊤))
+  | succ m ih =>
+    -- `tensorPow M (m + 1)` is reducibly `M ⊗ tensorPow M m`.
+    have := (h.tensorObj ih).comp_sections fun e : Fin (m + 1) → ι ↦ (e 0, Fin.tail e)
+    simpa only [Fin.prod_univ_succ, Function.comp_def, Scheme.Modules.tensorPowProdSection_succ,
+      Fin.tail_def] using this
+
 /-- **Homogeneous coordinates of tensor powers of sections.** If `v` is a vector of homogeneous
 coordinates of a point `x` for sections `s i` of `M`, then the powers `v i ^ n` are homogeneous
 coordinates of `x` for the tensor powers `(s i)ⁿ`, which are sections of the tensor power
-`TauCeti.tensorPow M n`. -/
+`TauCeti.tensorPow M n`. These are the constant families of `tensorPowProdSection`. -/
 theorem tensorPow (h : x.IsHomogeneousCoordinates M s v) (n : ℕ) :
     x.IsHomogeneousCoordinates (TauCeti.tensorPow M n)
       (fun i ↦ Scheme.Modules.tensorPowSection (s i) n) fun i ↦ v i ^ n := by
-  induction n with
-  | zero =>
-    -- The zeroth power of a section is the function `1`, whose pull-back along `x` is `1`.
-    simpa only [pow_zero, Scheme.Modules.tensorPowSection_zero, map_one] using
-      isHomogeneousCoordinates_appTop x fun _ : ι ↦ (1 : Γ(X, ⊤))
-  | succ n ih =>
-    -- `(s i)ⁿ⁺¹ = s i ⊗ (s i)ⁿ` is one of the products of the sections `s i` and `(s j)ⁿ`;
-    -- `tensorPow M (n + 1)` is reducibly `M ⊗ tensorPow M n`.
-    simpa only [pow_succ', Scheme.Modules.tensorPowSection_succ, Function.comp_def] using
-      (h.tensorObj ih).comp_sections fun i ↦ (i, i)
+  -- `(s i)ⁿ` is the product of the constant family `fun _ : Fin n ↦ s i`.
+  simpa only [Function.comp_def, Scheme.Modules.tensorPowProdSection_const, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin] using
+    (h.tensorPowProdSection n).comp_sections fun i (_ : Fin n) ↦ i
 
 section Invertible
 
