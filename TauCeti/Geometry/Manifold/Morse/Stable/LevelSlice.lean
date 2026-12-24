@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Transversality
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 import TauCeti.Logic.Relation
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Level slices of transverse trajectories of an adapted pseudo-gradient
@@ -391,7 +392,7 @@ theorem exists_tendsto_flow_of_tendsto {w : M}
     {s : ι → ℝ} (hs : ∀ i, f (hX.flow (s i) (u i)) = c) :
     ∃ σ : ℝ, f (hX.flow σ w) = c ∧
       Tendsto (fun i ↦ hX.flow (s i) (u i)) l (𝓝 (hX.flow σ w)) := by
-  have hab : a ≠ b := by rintro rfl; exact (hbc.trans hca).false
+  have hab : a ≠ b := Set.ne_of_mem_Ioo_apply ⟨hbc, hca⟩
   obtain ⟨σ, hσ, -⟩ := hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hw hbc hca
   -- Move everything to the crossing point `flow σ w`, where the crossing time is `0`.
   have hu' : Tendsto (fun i ↦ hX.flow σ (u i)) l (𝓝 (hX.flow σ w)) :=
@@ -695,7 +696,7 @@ theorem exists_flow_eq_of_mem_unstableSet {p x : M}
     (hx : x ∈ hX.flow.unstableSet p) {c : ℝ} (hcp : c < f p) (hxc : f x < c) :
     ∃ t, f (hX.flow t x) = c := by
   obtain ⟨a, hpa, hxa⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hx
-    (ne_of_apply_ne f (hxc.trans hcp).ne)
+    (Set.ne_of_mem_Ioo_apply ⟨hxc, hcp⟩).symm
   exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hxa
     ((hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa hxa).1.trans hxc) hcp).exists
 
@@ -704,7 +705,7 @@ theorem exists_flow_eq_of_mem_stableSet {r x : M}
     (hx : x ∈ hX.flow.stableSet r) {c : ℝ} (hrc : f r < c) (hcx : c < f x) :
     ∃ t, f (hX.flow t x) = c := by
   obtain ⟨b, hbr, hxb⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hx
-    (ne_of_apply_ne f (hrc.trans hcx).ne')
+    (Set.ne_of_mem_Ioo_apply ⟨hrc, hcx⟩)
   exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hxb hrc
     (hcx.trans (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hbr hxb).2)).exists
 
@@ -714,7 +715,7 @@ theorem strictAnti_flow_and_exists_flow_eq_of_mem_unstableSet {p x : M}
     (hx : x ∈ hX.flow.unstableSet p) {c : ℝ} (hcp : c < f p) (hxc : f x < c) :
     (StrictAnti fun t ↦ f (hX.flow t x)) ∧ ∃ t, f (hX.flow t x) = c := by
   obtain ⟨a, hpa, hxa⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hx
-    (ne_of_apply_ne f (hxc.trans hcp).ne)
+    (Set.ne_of_mem_Ioo_apply ⟨hxc, hcp⟩).symm
   exact ⟨hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hpa hxa,
     hX.exists_flow_eq_of_mem_unstableSet hx hcp hxc⟩
 
@@ -724,7 +725,7 @@ theorem strictAnti_flow_and_exists_flow_eq_of_mem_stableSet {r x : M}
     (hx : x ∈ hX.flow.stableSet r) {c : ℝ} (hrc : f r < c) (hcx : c < f x) :
     (StrictAnti fun t ↦ f (hX.flow t x)) ∧ ∃ t, f (hX.flow t x) = c := by
   obtain ⟨b, hbr, hxb⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hx
-    (ne_of_apply_ne f (hrc.trans hcx).ne')
+    (Set.ne_of_mem_Ioo_apply ⟨hrc, hcx⟩)
   exact ⟨hX.strictAnti_flow_of_mem_unstableSet_inter_stableSet hbr hxb,
     hX.exists_flow_eq_of_mem_stableSet hx hrc hcx⟩
 
@@ -829,7 +830,7 @@ theorem tendsto_levelPoint {a b w : M}
     (hca : c < f a) {ι : Type*} {l : Filter ι} {u : ι → M} (hu : Tendsto u l (𝓝 w))
     (hex : ∀ᶠ i in l, ∃ t, f (hX.flow t (u i)) = c) :
     Tendsto (fun i ↦ hX.levelPoint c (u i)) l (𝓝 (hX.levelPoint c w)) := by
-  have hab : a ≠ b := by rintro rfl; exact (hbc.trans hca).false
+  have hab : a ≠ b := Set.ne_of_mem_Ioo_apply ⟨hbc, hca⟩
   set T := {i | ∃ t, f (hX.flow t (u i)) = c}
   rw [← tendsto_comap'_iff (i := ((↑) : T → ι)) (by rwa [Subtype.range_coe])]
   obtain ⟨σ, hσ, hlim⟩ := hX.exists_tendsto_flow_of_tendsto hw hbc hca (hu.comp tendsto_comap)
@@ -891,7 +892,7 @@ theorem upperLevelPoint_eq_of_flow_eq {p x w : M} (hx : x ∈ hX.flow.unstableSe
     (hcp : c < f p) (hxc : f x < c) (hw : f w = c) {t : ℝ} (ht : hX.flow t w = x) :
     hX.upperLevelPoint c x = w := by
   obtain ⟨a, hpa, hxa⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hx
-    (ne_of_apply_ne f (hxc.trans hcp).ne)
+    (Set.ne_of_mem_Ioo_apply ⟨hxc, hcp⟩).symm
   rw [hX.upperLevelPoint_of_lt hxc, hX.levelPoint_eq hpa hxa (t := -t)
     (by rw [← ht, Flow.map_neg_apply_map, hw]), ← ht, Flow.map_neg_apply_map]
 
@@ -902,7 +903,7 @@ theorem lowerLevelPoint_eq_of_flow_eq {r x w : M} (hx : x ∈ hX.flow.stableSet 
     (hrc : f r < c) (hcx : c < f x) (hw : f w = c) {t : ℝ} (ht : hX.flow t w = x) :
     hX.lowerLevelPoint c x = w := by
   obtain ⟨b, hbr, hxb⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hx
-    (ne_of_apply_ne f (hrc.trans hcx).ne')
+    (Set.ne_of_mem_Ioo_apply ⟨hrc, hcx⟩)
   rw [hX.lowerLevelPoint_of_lt hcx, hX.levelPoint_eq hbr hxb (t := -t)
     (by rw [← ht, Flow.map_neg_apply_map, hw]), ← ht, Flow.map_neg_apply_map]
 
@@ -1034,7 +1035,7 @@ theorem upperLevelPoint_levelPoint {p r q₀ : M}
     (hq₀ : q₀ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r) {v c' : ℝ} (hv : f r < v)
     (hvc : v < c') (hc' : c' < f p) :
     hX.upperLevelPoint c' (hX.levelPoint v q₀) = hX.levelPoint c' q₀ := by
-  have hpr : p ≠ r := ne_of_apply_ne f (hv.trans (hvc.trans hc')).ne'
+  have hpr : p ≠ r := Set.ne_of_mem_Ioo_apply ⟨hv, hvc.trans hc'⟩
   obtain ⟨τ, hτ, -⟩ :=
     hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hq₀ hv (hvc.trans hc')
   obtain ⟨τ', hτ', -⟩ :=
@@ -1058,7 +1059,7 @@ theorem upperLevelPoint_eq_lowerLevelPoint_neg (hf : IsMorse 𝓘(ℝ, E) f) {p 
   rcases le_or_gt c (f x) with hcx | hxc
   · rw [hX.upperLevelPoint_of_le hcx, (hX.neg hf).lowerLevelPoint_of_le (neg_le_neg hcx)]
   · obtain ⟨a, hpa, hxa⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet hx
-      (ne_of_apply_ne f (hxc.trans hcp).ne)
+      (Set.ne_of_mem_Ioo_apply ⟨hxc, hcp⟩).symm
     rw [hX.upperLevelPoint_of_lt hxc, (hX.neg hf).lowerLevelPoint_of_lt (neg_lt_neg hxc),
       hX.levelPoint_neg hf hpa hxa (hX.exists_flow_eq_of_mem_unstableSet hx hcp hxc)]
 
@@ -1070,7 +1071,7 @@ theorem lowerLevelPoint_eq_upperLevelPoint_neg (hf : IsMorse 𝓘(ℝ, E) f) {r 
   rcases le_or_gt (f x) c with hxc | hcx
   · rw [hX.lowerLevelPoint_of_le hxc, (hX.neg hf).upperLevelPoint_of_le (neg_le_neg hxc)]
   · obtain ⟨b, hbr, hxb⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet hx
-      (ne_of_apply_ne f (hrc.trans hcx).ne')
+      (Set.ne_of_mem_Ioo_apply ⟨hrc, hcx⟩)
     rw [hX.lowerLevelPoint_of_lt hcx, (hX.neg hf).upperLevelPoint_of_lt (neg_lt_neg hcx),
       hX.levelPoint_neg hf hbr hxb (hX.exists_flow_eq_of_mem_stableSet hx hrc hcx)]
 
@@ -1149,7 +1150,7 @@ theorem tendsto_upperLevelPoint_of_tendsto_flow {p q r z w : M} {c : ℝ}
     {u : α → M} (hu : ∀ᶠ a in l, u a ∈ hX.flow.unstableSet p) {s : α → ℝ}
     (hlim : Tendsto (fun a ↦ hX.flow (s a) (u a)) l (𝓝 z)) (hbelow : ∀ᶠ a in l, f (u a) < c) :
     Tendsto (fun a ↦ hX.upperLevelPoint c (u a)) l (𝓝 w) := by
-  have hqr : q ≠ r := by rintro rfl; exact (hrc.trans hcq).false
+  have hqr : q ≠ r := Set.ne_of_mem_Ioo_apply ⟨hrc, hcq⟩
   -- The level points of the shifted points tend to the level point `w` of `z`.
   have h1 := hX.tendsto_levelPoint hz hrc hcq hlim ((hbelow.and hu).mono fun a ha ↦ by
     obtain ⟨τ, hτ⟩ := hX.exists_flow_eq_of_mem_unstableSet ha.2 hcp ha.1
@@ -1160,7 +1161,7 @@ theorem tendsto_upperLevelPoint_of_tendsto_flow {p q r z w : M} {c : ℝ}
   beta_reduce
   rw [hX.upperLevelPoint_of_lt ha.1]
   obtain ⟨b', hpb', hub'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet ha.2
-    (ne_of_apply_ne f (ha.1.trans hcp).ne)
+    (Set.ne_of_mem_Ioo_apply ⟨ha.1, hcp⟩).symm
   exact hX.levelPoint_flow hpb' hub' (hX.exists_flow_eq_of_mem_unstableSet ha.2 hcp ha.1) _
 
 /-- **The lower level point is continuous on a stable manifold.** For `f r < c`, the point of

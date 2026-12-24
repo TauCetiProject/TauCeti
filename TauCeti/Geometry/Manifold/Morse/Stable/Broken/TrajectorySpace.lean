@@ -70,7 +70,7 @@ empty unless `y` has smaller index than `x`
   trajectories, has empty boundary, is finite, and, when some level of `c` lies strictly between
   the values at its ends, has as many points as there are unparametrized trajectories.
 * `IsAdaptedPseudoGradient.IsMorseSmale.finite_morseBrokenTrajectorySpace_of_eq_add_one`: the
-  same finiteness, stated for points of `criticalPoints`; and the unbroken
+  same finiteness, as a `Finite` instance on the subtype; and the unbroken
   trajectories are open in the trajectory space
   (`isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one` in the
   namespace `IsAdaptedPseudoGradient.IsMorseSmale`).
@@ -171,14 +171,14 @@ theorem notMem_morseBrokenTrajectorySpaceBoundary {x y : M}
 
 section Unbroken
 
-variable {x y : criticalPoints 𝓘(ℝ, E) f}
+variable {x y : M}
 
 variable (hX) in
 /-- **The unbroken trajectories of `L(x, y)` are its records of trajectories.** For distinct
-critical points `x` and `y`, the complement of the boundary of the trajectory space `L(x, y)` is
+points `x` and `y`, the complement of the boundary of the trajectory space `L(x, y)` is
 the set of records of the unbroken trajectories from `x` to `y` on the levels strictly between
 `f y` and `f x`. -/
-noncomputable def morseBrokenTrajectorySpaceComplHomeomorph (hxy : (x : M) ≠ y) :
+noncomputable def morseBrokenTrajectorySpaceComplHomeomorph (hxy : x ≠ y) :
     ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ≃ₜ
       hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) where
   toFun w := ⟨w.val.val, notMem_morseBrokenTrajectorySpaceBoundary.1 w.property⟩
@@ -192,7 +192,7 @@ noncomputable def morseBrokenTrajectorySpaceComplHomeomorph (hxy : (x : M) ≠ y
 
 /-- The homeomorphism sends an unbroken trajectory to its record. -/
 @[simp]
-theorem coe_morseBrokenTrajectorySpaceComplHomeomorph_apply (hxy : (x : M) ≠ y)
+theorem coe_morseBrokenTrajectorySpaceComplHomeomorph_apply (hxy : x ≠ y)
     (w : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ) :
     (hX.morseBrokenTrajectorySpaceComplHomeomorph hxy w : c ⁻¹' Ioo (f y) (f x) → M) =
       (w : hX.morseBrokenTrajectorySpace c x y) := by
@@ -200,7 +200,7 @@ theorem coe_morseBrokenTrajectorySpaceComplHomeomorph_apply (hxy : (x : M) ≠ y
 
 /-- The inverse homeomorphism sends a record of an unbroken trajectory to that trajectory. -/
 @[simp]
-theorem coe_morseBrokenTrajectorySpaceComplHomeomorph_symm_apply (hxy : (x : M) ≠ y)
+theorem coe_morseBrokenTrajectorySpaceComplHomeomorph_symm_apply (hxy : x ≠ y)
     (r : hX.morseTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)) :
     (((hX.morseBrokenTrajectorySpaceComplHomeomorph hxy).symm r :
       hX.morseBrokenTrajectorySpace c x y) : c ⁻¹' Ioo (f y) (f x) → M) = r := by
@@ -339,22 +339,22 @@ theorem IsMorseSmale.finite_morseBrokenTrajectorySpace (h : hX.IsMorseSmale)
       .of_equiv _ Φ.toEquiv.symm
     exact Set.toFinite _
 
-/-- **Between consecutive indices a trajectory space of critical points is finite.** For critical
-points `x` and `z` with `ind x = ind z + 1`, the space `L(x, z)` is finite
+/-- **Between consecutive indices a trajectory space is a finite type.** For points `x` and `z`
+with `ind x = ind z + 1`, the space `L(x, z)` is finite
 (`IsMorseSmale.finite_morseBrokenTrajectorySpace`). -/
 theorem IsMorseSmale.finite_morseBrokenTrajectorySpace_of_eq_add_one (h : hX.IsMorseSmale)
-    (hf : IsMorse 𝓘(ℝ, E) f) {x z : criticalPoints 𝓘(ℝ, E) f}
+    (hf : IsMorse 𝓘(ℝ, E) f) {x z : M}
     (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
     Finite (hX.morseBrokenTrajectorySpace c x z) :=
   (h.finite_morseBrokenTrajectorySpace hf hxz).to_subtype
 
 namespace IsMorseSmale
 
-/-- **Between consecutive indices every trajectory is unbroken.** For critical points `x` and `z`
+/-- **Between consecutive indices every trajectory is unbroken.** For points `x` and `z`
 with `ind x ≤ ind z + 1`, the boundary of `L(x, z)` is empty, so the unbroken trajectories are open
 in `L(x, z)`: their inclusion is an open embedding. -/
 theorem isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one
-    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {x z : criticalPoints 𝓘(ℝ, E) f}
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f) {x z : M}
     (hxz : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f z + 1) :
     Topology.IsOpenEmbedding (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ →
       hX.morseBrokenTrajectorySpace c x z) := by
@@ -409,7 +409,7 @@ theorem exists_homeomorph_morseBrokenTrajectorySpace_of_forall_notMem {x y : M}
 
 section LevelSlice
 
-variable {x y : criticalPoints 𝓘(ℝ, E) f}
+variable {x y : M}
 
 variable (hX) in
 /-- **The unbroken trajectories of `L(x, y)` are a level slice.** For a level `c i` strictly
@@ -418,7 +418,7 @@ from the unbroken trajectories of the trajectory space `L(x, y)`, the complement
 onto the level slice `W^u(x) ∩ W^s(y) ∩ {f = c i}`. -/
 noncomputable def morseBrokenTrajectorySpaceLevelHomeomorph (i : c ⁻¹' Ioo (f y) (f x)) :
     ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ ≃ₜ
-      ↥(hX.flow.unstableSet (x : M) ∩ hX.flow.stableSet (y : M) ∩ {z | f z = c i}) :=
+      ↥(hX.flow.unstableSet x ∩ hX.flow.stableSet y ∩ {z | f z = c i}) :=
   (hX.morseBrokenTrajectorySpaceComplHomeomorph (ne_of_mem_Ioo_apply i.property)).trans
     (Classical.choose (hX.exists_homeomorph_morseTrajectoryRecords
       (c := (c ⁻¹' Ioo (f y) (f x)).domRestrict c) (fun j ↦ j.property) i))
@@ -439,7 +439,7 @@ theorem coe_morseBrokenTrajectorySpaceLevelHomeomorph_apply (i : c ⁻¹' Ioo (f
 it: its point on the level `c i` is the given point. -/
 @[simp]
 theorem coe_morseBrokenTrajectorySpaceLevelHomeomorph_symm_apply (i : c ⁻¹' Ioo (f y) (f x))
-    (z : ↥(hX.flow.unstableSet (x : M) ∩ hX.flow.stableSet (y : M) ∩ {z | f z = c i})) :
+    (z : ↥(hX.flow.unstableSet x ∩ hX.flow.stableSet y ∩ {z | f z = c i})) :
     (((hX.morseBrokenTrajectorySpaceLevelHomeomorph i).symm z :
       hX.morseBrokenTrajectorySpace c x y) : c ⁻¹' Ioo (f y) (f x) → M) i = z := by
   rw [← coe_morseBrokenTrajectorySpaceLevelHomeomorph_apply, Homeomorph.apply_symm_apply]
@@ -466,7 +466,7 @@ theorem exists_notMem_morseBrokenTrajectorySpaceBoundary (hf : IsMorse 𝓘(ℝ,
     hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hxy _ hrec⟩⟩,
     notMem_morseBrokenTrajectorySpaceBoundary.2 hrec, fun t ↦ ?_⟩
   exact hX.morseLevelPoint_eq_of_orbit hf (subset_closure_range_domRestrict_preimage isOpen_Ioo
-    hdense) hxy hm (fun i ↦ ⟨hτ i, τ i, rfl⟩) (Or.inr (Or.inr ⟨t, rfl⟩))
+    hdense) hm (fun i ↦ ⟨hτ i, τ i, rfl⟩) (Or.inr (Or.inr ⟨t, rfl⟩))
 
 variable {x z y : M}
 
@@ -479,8 +479,8 @@ noncomputable def morseBrokenTrajectorySpaceConcat (hz : ∀ i, c i ≠ f z) :
   toFun w := ⟨hX.morseRecordsConcat hz (inclusion (morseBrokenTrajectorySpace_subset x z) w.1,
       inclusion (morseBrokenTrajectorySpace_subset z y) w.2),
     mem_morseBrokenTrajectorySpace.2
-      ⟨fun h ↦ ((value_lt_of_mem_morseBrokenTrajectorySpace w.2.property).trans
-        (value_lt_of_mem_morseBrokenTrajectorySpace w.1.property)).ne' (congrArg f h),
+      ⟨ne_of_mem_Ioo_apply ⟨value_lt_of_mem_morseBrokenTrajectorySpace w.2.property,
+        value_lt_of_mem_morseBrokenTrajectorySpace w.1.property⟩,
       Subtype.property _⟩⟩
   continuous_toFun := (continuous_subtypeVal.comp <| (hX.morseRecordsConcat hz).continuous.comp
     ((continuous_inclusion _).prodMap (continuous_inclusion _))).subtype_mk _
@@ -586,7 +586,7 @@ theorem morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary
 /-- The points of an unbroken trajectory from `x` to `y` on the levels strictly between `f y` and
 `f x` lie on a trajectory from `x` to `y`. -/
 theorem morseLevelPoint_mem_of_notMem_morseBrokenTrajectorySpaceBoundary (hf : IsMorse 𝓘(ℝ, E) f)
-    {x y : criticalPoints 𝓘(ℝ, E) f} (hdense : Ioo (f y) (f x) ⊆ closure (range c))
+    {x y : M} (hdense : Ioo (f y) (f x) ⊆ closure (range c))
     {w : hX.morseBrokenTrajectorySpace c x y}
     (hw : w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y) {a : ℝ} (ha : a ∈ Ioo (f y) (f x)) :
     hX.morseLevelPoint x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c) w a ∈

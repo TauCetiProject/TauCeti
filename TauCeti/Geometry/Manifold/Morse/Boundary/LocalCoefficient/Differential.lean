@@ -155,7 +155,7 @@ private theorem recordPathClass_eq_trajectoryPathClass {x y : criticalPoints ùì
   rw [recordPathClass, toPath_recordMoorePath, trajectoryPathClass_def]
   exact Path.Homotopic.Quotient.eq.2 (hX.homotopic_toPath_morseLevelPath hf
     (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y))
-    (ne_of_manifoldMorseIndex_eq_add_one hind) (hX.morseTrajectorySlice_subset x y
+    (hX.morseTrajectorySlice_subset x y
       (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hind w).property)
     (inclusion (morseBrokenTrajectorySpace_subset _ _) w)
     (h.exists_flow_morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hind

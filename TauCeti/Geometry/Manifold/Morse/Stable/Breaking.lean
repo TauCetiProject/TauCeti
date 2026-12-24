@@ -12,6 +12,7 @@ import TauCeti.Dynamics.Flow.Breaking
 import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # Breaking of trajectories and finiteness of index-one trajectories on a compact manifold
@@ -527,7 +528,7 @@ theorem mem_of_tendsto_upperLevelPoint_of_mem_unstableSet {hX : IsAdaptedPseudoG
       hX.levelPoint c (hX.flow (t k) (u (n k))) = hX.levelPoint c (u (n k)) := by
     filter_upwards [hbelow, hex] with k hk hk'
     obtain ⟨a', hpa', hxa'⟩ := hX.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet
-      (hu (n k)) (ne_of_apply_ne f (hk.trans hcp).ne)
+      (hu (n k)) (Set.ne_of_mem_Ioo_apply ⟨hk, hcp⟩).symm
     exact hX.levelPoint_flow hpa' hxa' hk' _
   obtain ⟨hmem, hc⟩ := hX.mapsTo_levelPoint hpa hac hcp ⟨hzp', hz⟩
   exact tendsto_nhds_unique (hw'.comp hn) (h1.congr' h2) ▸ ⟨hmem, hc⟩

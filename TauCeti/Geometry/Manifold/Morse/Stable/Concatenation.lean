@@ -34,7 +34,7 @@ point and the levels are regular values. Then:
 * it sends broken trajectories from `p` to `q` and from `q` to `r` to a broken trajectory from `p`
   to `r` (`TauCeti.IsAdaptedPseudoGradient.concatLevelRecords_mem`), through the two chains of
   critical points put end to end (`TauCeti.IsAdaptedPseudoGradient.chain_concatLevelRecords`);
-* every broken trajectory from `p` to `r ≠ p` is either unbroken or the concatenation at its first
+* every broken trajectory from `p` to `r` is either unbroken or the concatenation at its first
   breaking point `q` of an unbroken trajectory from `p` to `q` and a broken trajectory from `q` to
   `r` (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectoryRecords_eq_union`);
 * if `c` has a level strictly between `f q` and `f p`, no concatenation at `q ≠ r` is unbroken
@@ -371,11 +371,11 @@ private theorem mem_iUnion_image2_concatLevelRecords_of_chain {k : ℕ} {x : Fin
     · rw [concatLevelRecords_of_lt _ _ _ h]
 
 /-- **A broken trajectory is unbroken, or a concatenation at its first breaking point.** Let no
-level of `c` be a critical value of `f`. A broken trajectory from `p` to `r ≠ p`, recorded on the
+level of `c` be a critical value of `f`. A broken trajectory from `p` to `r`, recorded on the
 levels of `c` strictly between `f r` and `f p`, is either an unbroken trajectory, or the
 concatenation at a critical point `q ≠ p, r` of an unbroken trajectory from `p` to `q` and a broken
 trajectory from `q` to `r`; conversely all of these are broken trajectories from `p` to `r`. -/
-theorem morseBrokenTrajectoryRecords_eq_union (hpr : p ≠ r)
+theorem morseBrokenTrajectoryRecords_eq_union
     (hc : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → ∀ i, c i ≠ f y) :
     hX.morseBrokenTrajectoryRecords p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) =
       hX.morseTrajectoryRecords p r ((c ⁻¹' Ioo (f r) (f p)).domRestrict c) ∪
@@ -383,17 +383,32 @@ theorem morseBrokenTrajectoryRecords_eq_union (hpr : p ≠ r)
           image2 (concatLevelRecords c (hc q hq.1))
             (hX.morseTrajectoryRecords p q ((c ⁻¹' Ioo (f q) (f p)).domRestrict c))
             (hX.morseBrokenTrajectoryRecords q r ((c ⁻¹' Ioo (f r) (f q)).domRestrict c)) := by
-  refine subset_antisymm ?_ (union_subset
-    (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hpr _)
+  refine subset_antisymm ?_ (union_subset ?_
     (iUnion₂_subset fun q ⟨hq, hqp, _⟩ ↦ image2_subset_iff.2 fun w₁ h₁ w₂ h₂ ↦
       hX.concatLevelRecords_mem (hc q hq)
         (hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hqp.symm _ h₁) h₂))
+  swap
+  · intro w hw
+    rcases eq_or_ne p r with rfl | hpr
+    · -- From `p` to itself there are no levels, and the chain has no steps.
+      obtain ⟨y, hy, -⟩ := hX.mem_morseTrajectoryRecords.1 hw
+      refine hX.mem_morseBrokenTrajectoryRecords.2 ⟨0, ![p], ![], rfl, rfl, fun j ↦ ?_,
+        fun j ↦ j.elim0, fun j ↦ j.elim0,
+        fun i ↦ (lt_irrefl _ (i.property.1.trans i.property.2)).elim⟩
+      fin_cases j
+      exact hX.mfderiv_eq_zero_of_mem_unstableSet hy.1
+    · exact hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords hpr _ hw
   intro w hw
   obtain ⟨k, x, z, hx0, hxk, hxc, hne, hz, hw⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
-  -- A broken trajectory from `p` to `r ≠ p` has at least one component; with one component it is
-  -- unbroken, and otherwise it splits at its first breaking point.
+  -- With no component, `p = r` and the constant trajectory has this record; with one component the
+  -- broken trajectory is unbroken; otherwise it splits at its first breaking point.
   obtain _ | _ | k := k
-  · exact absurd (hx0.symm.trans hxk) hpr
+  · obtain rfl : p = r := hx0.symm.trans hxk
+    have hfix := hX.flow_apply_of_mfderiv_eq_zero (hx0 ▸ hxc 0)
+    exact Or.inl (hX.mem_morseTrajectoryRecords.2 ⟨p,
+      ⟨Flow.mem_unstableSet.2 (by simp only [hfix, tendsto_const_nhds]),
+        Flow.mem_stableSet.2 (by simp only [hfix, tendsto_const_nhds])⟩,
+      fun i ↦ (lt_irrefl _ (i.property.1.trans i.property.2)).elim⟩)
   · exact Or.inl (hX.mem_morseTrajectoryRecords_of_chain hx0 hxk hz hw fun i ↦ i.property)
   · exact Or.inr (hX.mem_iUnion_image2_concatLevelRecords_of_chain hx0 hxk hxc hne hz hw hc)
 

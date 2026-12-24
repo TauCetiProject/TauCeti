@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Breaks
 import TauCeti.Geometry.Manifold.Morse.Stable.Gluing
 import TauCeti.Geometry.Manifold.Morse.Stable.Manifold
+import TauCeti.Order.Interval.Set.Basic
 
 /-!
 # The trajectory space near a once-broken trajectory
@@ -145,7 +146,7 @@ private theorem splitPassage_eq_of_morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E)
       splitQuadraticFlow (splitExitTime ε (φ.splitCoord (φ.coord (φ.toChart m₂))))
         (φ.splitCoord (φ.coord (φ.toChart m₂))) := by
   subst h₁ h₂
-  have hpr : p ≠ r := fun h ↦ (ha₂.1.trans ha₂.2).ne (congrArg f h.symm)
+  have hpr : p ≠ r := Set.ne_of_mem_Ioo_apply ha₂
   -- The point on the level `a₂` is the image of the point on the level `a₁` under the flow.
   obtain ⟨t, ht⟩ :=
     (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm₁ ha₂.1 ha₂.2).exists
@@ -232,10 +233,10 @@ private theorem exists_morseBox_morseBrokenTrajectorySpaceComp (h : hX.IsMorseSm
     ?_, ?_⟩
   · rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_le hc (hdense p r) (hdense p x) hf _
       (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpx hy₁).1.le]
-    exact hX.morseLevelPoint_eq_of_orbit hf hd₁ hpx hza hzaw (Or.inr (Or.inr ⟨T₁, rfl⟩))
+    exact hX.morseLevelPoint_eq_of_orbit hf hd₁ hza hzaw (Or.inr (Or.inr ⟨T₁, rfl⟩))
   · rw [hX.morseLevelPoint_morseBrokenTrajectorySpaceComp_of_ge hc (hdense p r) (hdense x r) hf _
       (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr hy₂).2.le]
-    exact hX.morseLevelPoint_eq_of_orbit hf hd₂ hxr hzb hzbw (Or.inr (Or.inr ⟨T₂, rfl⟩))
+    exact hX.morseLevelPoint_eq_of_orbit hf hd₂ hzb hzbw (Or.inr (Or.inr ⟨T₂, rfl⟩))
 
 include hf hc hdense in
 /-- **Near a trajectory broken once at `x`, every trajectory is unbroken or broken exactly at
@@ -445,8 +446,8 @@ private theorem exists_reading (h : hX.IsMorseSmale) [Countable ι] {m₁ m₂ :
     hw₁, hw₂⟩ := exists_morseBox_morseBrokenTrajectorySpaceComp hf hc hdense h ha hb
   have hfy₁ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpx' hy₁
   have hfy₂ := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr' hy₂
-  have hpr : (p : M) ≠ r := fun h' ↦
-    (hfy₂.1.trans (hfy₂.2.trans (hfy₁.1.trans hfy₁.2))).ne (congrArg f h'.symm)
+  have hpr : (p : M) ≠ r :=
+    Set.ne_of_mem_Ioo_apply ⟨hfy₂.1, hfy₂.2.trans (hfy₁.1.trans hfy₁.2)⟩
   -- The levels of `y₁` and `y₂` meet the two gaps of `a ⋆ b`, so the points on them determine the
   -- trajectories near `a ⋆ b`.
   have hA := nonempty_inter_Ioo_of_morseBrokenTrajectorySpaceComp hc hdense ha hb hfy₁ hfy₂
