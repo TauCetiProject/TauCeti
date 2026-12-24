@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
 # Spanning by lifts of coordinate vectors
@@ -60,18 +61,16 @@ theorem Submodule.span_range_ringHom_comp_eq_top {A B F ι κ : Type*} [Semiring
     (hv : span A (Set.range v) = ⊤) : span B (Set.range fun k ↦ f ∘ v k) = ⊤ := by
   classical
   have := Fintype.ofFinite ι
-  let F : (ι → A) →ₛₗ[(f : A →+* B)] ι → B :=
-    { toFun w := f ∘ w
-      map_add' w w' := by ext; simp
-      map_smul' c w := by ext; simp }
+  let F := (f : A →+* B).toSemilinearMap.compLeftSemilinear ι
+  have hFv (w : ι → A) : F w = f ∘ w := by ext; simp [F]
   have hF : ⊤ ≤ (span B (Set.range fun k ↦ f ∘ v k)).comap F := by
     rw [← hv, span_le]
     rintro _ ⟨k, rfl⟩
-    exact subset_span ⟨k, rfl⟩
+    exact subset_span ⟨k, (hFv _).symm⟩
   -- the span contains the standard basis
   rw [← top_le_iff, ← (Pi.basisFun B ι).span_eq, span_le]
   rintro _ ⟨i, rfl⟩
   have hi : F (Pi.single i 1) = Pi.basisFun B ι i := by
     ext j
-    simp [F, Pi.single_apply, apply_ite f]
+    simp [F, Pi.single_apply]
   exact hi ▸ hF (mem_top (x := Pi.single i 1))

@@ -116,7 +116,9 @@ theorem Scheme.Hom.generalizingMap_of_forall_exists_lift (f : X ⟶ Y)
     rw [← Scheme.Hom.comp_apply, hψ, Scheme.fromSpecResidueField_apply]
   let η : Spec R := (⊥ : PrimeSpectrum R)
   have h : η ⤳ Spec.map ψ s := (PrimeSpectrum.le_iff_specializes _ _).1 bot_le
-  have hη : Spec.map φ η = 𝔮 := PrimeSpectrum.ext hφ
+  have hη : Spec.map φ η = 𝔮 := PrimeSpectrum.ext <| by
+    rw [Spec.map_apply, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot,
+      ← RingHom.ker_eq_comap_bot, hφ]
   refine ⟨p η, (h.map p.continuous).trans (specializes_of_eq hx), ?_⟩
   rw [← Scheme.Hom.comp_apply, hp, Scheme.Hom.comp_apply, hη]
 

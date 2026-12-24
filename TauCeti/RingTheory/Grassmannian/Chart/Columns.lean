@@ -72,6 +72,13 @@ theorem columnMap_fun_apply_tmul_single [DecidableEq ι] (φ : A ⊗[R] (ι → 
   ((Pi.basisFun R ι).baseChange A).ext fun i ↦ by
     rw [Basis.baseChange_apply, Pi.basisFun_apply, columnMap_tmul_single, one_smul]
 
+/-- The linear map with given columns is natural in the algebra. -/
+theorem columnMap_rTensor (f : A →ₐ[R] B) (U : ι → Fin k → A) (x : A ⊗[R] (ι → R)) :
+    columnMap R (fun i ↦ f ∘ U i) (f.toLinearMap.rTensor (ι → R) x) = f ∘ columnMap R U x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul b x => ext; simp
+  | add x y hx hy => ext; simp [hx, hy]
+
 /-- The range of the linear map with columns `U` is the span of the columns. -/
 @[simp]
 theorem range_columnMap (U : ι → Fin k → A) :
@@ -103,14 +110,12 @@ theorem map_ofColumns (f : A →ₐ[R] B) (U : ι → Fin k → A)
     (hU : Submodule.span A (Set.range U) = ⊤) :
     map f (ofColumns R U hU) =
       ofColumns R (fun i ↦ f ∘ U i) (Submodule.span_range_ringHom_comp_eq_top f hU) := by
-  classical
-  have h : f.toLinearMap.compLeft (Fin k) ∘ₗ Fintype.linearCombination R U =
-      Fintype.linearCombination R (fun i ↦ f ∘ U i) := by
-    refine (Pi.basisFun R ι).ext fun i ↦ funext fun j ↦ ?_
-    simp [Fintype.linearCombination_apply, Pi.single_apply, ite_smul, ite_apply]
-  refine (map_ofSurjective_liftBaseChange f (Fintype.linearCombination R U) _).trans ?_
-  ext : 1
-  rw [toSubmodule_ofSurjective, h, toSubmodule_ofColumns, columnMap]
+  refine eq_of_le ?_
+  rw [map_toSubmodule_eq_span, Submodule.span_le, toSubmodule_ofColumns, toSubmodule_ofColumns]
+  rintro _ ⟨x, hx, rfl⟩
+  rw [SetLike.mem_coe, LinearMap.mem_ker, columnMap_rTensor, LinearMap.mem_ker.1 hx]
+  ext
+  simp
 
 /-- Over a local ring, every point of the Grassmannian of a finite free module is given by the
 columns of a matrix. -/
@@ -131,8 +136,8 @@ theorem exists_ofColumns_eq [IsLocalRing A] (N : G(k, A ⊗[R] (ι → R); A)) :
     exact ker_chartEquiv_apply _ ⟨N, hy⟩
 
 /-- A linear map `α` carries the point with columns `V` into the point with columns `U` exactly when
-the columns of `U ∘ α` are the images of the columns of `V` under a matrix `c`. The two points may have different quotient
-ranks `k` and `l`, and `c` has `k` rows and `l` columns. -/
+the columns of `U ∘ α` are the images of the columns of `V` under a matrix `c`. The two points
+may have different quotient ranks `k` and `l`, and `c` has `k` rows and `l` columns. -/
 theorem map_toSubmodule_ofColumns_le_iff [DecidableEq κ] {l : ℕ}
     (α : A ⊗[R] (κ → R) →ₗ[A] A ⊗[R] (ι → R)) {U : ι → Fin k → A} {V : κ → Fin l → A}
     (hU : Submodule.span A (Set.range U) = ⊤) (hV : Submodule.span A (Set.range V) = ⊤) :

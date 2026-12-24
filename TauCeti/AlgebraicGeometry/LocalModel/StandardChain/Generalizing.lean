@@ -16,6 +16,7 @@ import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.LinearAlgebra.Matrix.WeightSupport.CyclicLift
+import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Topology.Sober
 
@@ -124,11 +125,9 @@ private theorem cyclicMatrix_mem (C : Fin r → Matrix (Fin q) (Fin q) A) :
     rw [chainDegree, chainDegree, hp, ZMod.natCast_finRotate]
     ring
 
-private theorem cyclicMatrix_mulVec_apply (C : Fin r → Matrix (Fin q) (Fin q) A)
-    (v : Fin r × Fin q → A) (i : Fin r) (x : Fin q) :
-    (cyclicMatrix C *ᵥ v) (i, x) = (C i *ᵥ fun y ↦ v (finRotate r i, y)) x := by
-  rw [mulVec_apply_of_mem (cyclicMatrix_mem C)]
-  congr 2
+/-- The block of `cyclicMatrix C` from the `(i + 1)`st to the `i`th summand is `C i`. -/
+private theorem cyclicMatrix_block (C : Fin r → Matrix (Fin q) (Fin q) A) (i : Fin r) :
+    (of fun x y ↦ cyclicMatrix C (i, x) (finRotate r i, y)) = C i := by
   ext x y
   exact ite_eq_left rfl
 
@@ -148,6 +147,17 @@ private noncomputable def chainColumn (T : Matrix (Fin r × Fin q) (Fin r × Fin
     (s : Fin h → Fin r) (y : Fin h → Fin r × Fin q → A) (i : Fin r) (k : Fin h) (x : Fin q) : A :=
   (T ^ (Grid.cIco i (s k)).card *ᵥ y k) (i, x)
 
+/-- The block of `T` from the `(i + 1)`st to the `i`th summand sends the `k`th column at `i + 1` to
+the `i`th component of `T ^ (n + 1) (y k)`, where `n` is the number of steps from `i + 1` to
+`s k`. -/
+private theorem mulVec_chainColumn {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
+    (hT : T ∈ weightSubmodule A (chainDegree r q) 1) (y : Fin h → Fin r × Fin q → A) (i : Fin r)
+    (k : Fin h) (x : Fin q) :
+    ((of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ chainColumn T s y (finRotate r i) k) x =
+      (T ^ ((Grid.cIco (finRotate r i) (s k)).card + 1) *ᵥ y k) (i, x) := by
+  rw [pow_succ', ← mulVec_mulVec, mulVec_apply_of_mem hT]
+  simp only [chainColumn, mulVec, dotProduct]
+
 /-- If `T ^ r = π`, the columns obtained from `T` satisfy the equations of the chain. -/
 private theorem smul_chainColumn (hs : ∀ i k, k ∈ standardChainStep a i ↔ i = s k)
     {T : Matrix (Fin r × Fin q) (Fin r × Fin q) A}
@@ -156,8 +166,7 @@ private theorem smul_chainColumn (hs : ∀ i k, k ∈ standardChainStep a i ↔ 
     algebraMap O A (standardChainDiag π a i k) • chainColumn T s y i k =
       (of fun x y ↦ T (i, x) (finRotate r i, y)) *ᵥ chainColumn T s y (finRotate r i) k := by
   ext x
-  refine Eq.trans ?_ (mulVec_apply_of_mem hT _ i x)
-  rw [mulVec_mulVec, ← pow_succ', Pi.smul_apply, chainColumn]
+  rw [mulVec_chainColumn hT, Pi.smul_apply, chainColumn]
   by_cases hik : i = s k
   · rw [standardChainDiag_of_mem π ((hs i k).2 hik), ← hik, Grid.card_cIco_finRotate_self_add_one,
       hTr, Grid.cIco_self, Finset.card_empty, pow_zero, smul_mulVec, Pi.smul_apply]
@@ -178,16 +187,13 @@ private theorem chainColumn_cyclicMatrix (hs : ∀ i k, k ∈ standardChainStep 
     rw [chainColumn, hn, pow_zero, one_mulVec]
   | succ n ih =>
     have hik : i ≠ s k := by rintro rfl; simp at hn
-    have hn' : (Grid.cIco (finRotate r i) (s k)).card = n :=
-      Nat.succ_injective ((Grid.card_cIco_finRotate_add_one hik).trans hn)
-    have hi := ih _ hn'
+    have hi := ih _ (Nat.succ_injective ((Grid.card_cIco_finRotate_add_one hik).trans hn))
     have h1 := hU i k
-    rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul, ← hi] at h1
+    rw [standardChainDiag_of_notMem π (mt (hs i k).1 hik), map_one, one_smul, ← hi,
+      ← cyclicMatrix_block C i] at h1
     ext x
-    rw [chainColumn, hn, pow_succ', ← mulVec_mulVec, cyclicMatrix_mulVec_apply, h1,
-      ← hn']
-    -- both sides are now `C i` applied to the column at `finRotate r i`, by definition
-    rfl
+    rw [h1, mulVec_chainColumn (cyclicMatrix_mem C), Grid.card_cIco_finRotate_add_one hik,
+      chainColumn]
 
 /-- The composite of the matrices `C i` once around the chain, from the index `i` to itself,
 multiplies the `k`th column at `i` by `π`. -/
@@ -201,12 +207,10 @@ private theorem cyclicMatrix_pow_mulVec (hs : ∀ i k, k ∈ standardChainStep a
   have h1 (x : Fin q) : (cyclicMatrix C ^ r *ᵥ fun p ↦ U p.1 k p.2) (s k, x) =
       algebraMap O A π * U (s k) k x := by
     have h2 := congr_fun (hU (s k) k) x
-    rw [standardChainDiag_of_mem π ((hs _ _).2 rfl), ← key (finRotate r _)] at h2
-    have h3 : cyclicMatrix C ^ r =
-        cyclicMatrix C * cyclicMatrix C ^ (Grid.cIco (finRotate r (s k)) (s k)).card := by
-      rw [← pow_succ', Grid.card_cIco_finRotate_self_add_one]
-    rw [h3, ← mulVec_mulVec]
-    exact (cyclicMatrix_mulVec_apply C _ _ _).trans h2.symm
+    rw [standardChainDiag_of_mem π ((hs _ _).2 rfl), ← key (finRotate r _),
+      ← cyclicMatrix_block C (s k), mulVec_chainColumn (cyclicMatrix_mem C),
+      Grid.card_cIco_finRotate_self_add_one] at h2
+    exact h2.symm
   rw [mulVec_mulVec, pow_mul_comm, ← mulVec_mulVec, ← key i k, chainColumn,
     ← smul_eq_mul, ← Pi.smul_apply, ← mulVec_smul]
   refine mulVec_congr_of_mem_weightSubmodule
@@ -351,8 +355,7 @@ theorem universally_generalizingMap_standardChainScheme_hom (ha : StrictMono a) 
   -- the prime `𝔮` lies in the maximal ideal, which is the kernel of `𝒪_{Y, f x} → κ(x)`
   have h𝔮 : 𝔮 ≤ RingHom.ker (Y.residue (f x) ≫ f.residueFieldMap x).hom := by
     have h1 : RingHom.ker (Y.residue (f x)).hom = IsLocalRing.maximalIdeal _ :=
-      IsLocalRing.eq_maximalIdeal
-        (RingHom.ker_isMaximal_of_surjective _ (Y.residue_surjective (f x)))
+      IsLocalRing.ker_eq_maximalIdeal _ (Y.residue_surjective (f x))
     refine (IsLocalRing.le_maximalIdeal (Ideal.IsPrime.ne_top ‹_›)).trans
       (h1.ge.trans fun y hy ↦ ?_)
     rw [RingHom.mem_ker] at hy ⊢
@@ -389,11 +392,9 @@ theorem flat_standardChainScheme_hom_of_isReduced_specialFiber [IsDomain O]
     Flat (standardChainScheme O π q a).hom := by
   have : IsLocallyNoetherian (standardChainScheme O π q a).left :=
     LocallyOfFiniteType.isLocallyNoetherian (standardChainScheme O π q a).hom
-  refine (Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint _).2
-    ((dense_preimage_genericPoint_standardChainScheme π ha).mono fun x hx h ↦
-      IsDiscreteValuationRing.not_a_field O ?_)
-  rw [Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine, h] at hx
-  simpa [IsLocalRing.closedPoint, PrimeSpectrum.asIdeal_bot] using congrArg PrimeSpectrum.asIdeal hx
+  exact (Scheme.Hom.flat_iff_dense_setOf_ne_closedPoint _).2
+    (Scheme.Hom.dense_setOf_ne_closedPoint_of_generalizingMap
+      (IsDiscreteValuationRing.not_a_field O) (generalizingMap_standardChainScheme_hom π ha))
 
 end Main
 

@@ -28,12 +28,12 @@ incidence scheme given by such a family of columns. Over a local ring every poin
 
 * `TauCeti.AlgebraicGeometry.map_standardChainTransition_ofColumns_le_iff`: compatibility with a
   transition in terms of columns.
-* `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfColumns_left_π`: the `i`th projection of the point
-  given by the columns `U` is the point of the Grassmannian with columns `U i`.
-* `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfColumns_eq_iff`: two families of columns give the
-  same point exactly when they differ by invertible matrices.
-* `TauCeti.AlgebraicGeometry.exists_standardChainSchemeHomOfColumns_eq`: over a local ring, every point
-  is given by columns.
+* `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfColumns_left_π`: the `i`th projection of the
+  point given by the columns `U` is the point of the Grassmannian with columns `U i`.
+* `TauCeti.AlgebraicGeometry.standardChainSchemeHomOfColumns_eq_iff`: two families of columns give
+  the same point exactly when they differ by invertible matrices.
+* `TauCeti.AlgebraicGeometry.exists_standardChainSchemeHomOfColumns_eq`: over a local ring, every
+  point is given by columns.
 * `TauCeti.AlgebraicGeometry.SpecMap_comp_standardChainSchemeHomOfColumns_left`: base change applies
   the ring map to the columns.
 -/
@@ -92,7 +92,8 @@ index, they differ by an invertible matrix. -/
 theorem standardChainSchemeHomOfColumns_eq_iff {U V : Fin r → Fin h → Fin q → A}
     {hU : ∀ i, Submodule.span A (Set.range (U i)) = ⊤} {hc}
     {hV : ∀ i, Submodule.span A (Set.range (V i)) = ⊤} {hc'} :
-    standardChainSchemeHomOfColumns π (a := a) U hU hc = standardChainSchemeHomOfColumns π V hV hc' ↔
+    standardChainSchemeHomOfColumns π (a := a) U hU hc =
+        standardChainSchemeHomOfColumns π V hV hc' ↔
       ∀ i, ∃ g : GL (Fin q) A, ∀ k, g.val *ᵥ U i k = V i k := by
   rw [standardChainSchemeHomOfColumns, standardChainSchemeHomOfColumns, Equiv.apply_eq_iff_eq,
     Subtype.mk.injEq, funext_iff]
@@ -120,7 +121,8 @@ theorem SpecMap_comp_standardChainSchemeHomOfColumns_left {B : Type u} [CommRing
   refine transitionScheme_hom_ext ?_ fun i ↦ ?_
   · rw [Category.assoc, Over.w, Over.w]
     simp only [Over.mk_hom, ← Spec.map_comp, ← CommRingCat.ofHom_comp, f.comp_algebraMap]
-  · rw [Category.assoc, standardChainSchemeHomOfColumns_left_π, standardChainSchemeHomOfColumns_left_π,
-      ← Module.Grassmannian.map_ofColumns f _ (hU i), Module.Grassmannian.toSchemeHom_map]
+  · rw [Category.assoc, standardChainSchemeHomOfColumns_left_π,
+      standardChainSchemeHomOfColumns_left_π, ← Module.Grassmannian.map_ofColumns f _ (hU i),
+      Module.Grassmannian.toSchemeHom_map]
 
 end TauCeti.AlgebraicGeometry

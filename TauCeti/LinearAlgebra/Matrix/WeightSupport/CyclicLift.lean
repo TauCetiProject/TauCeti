@@ -7,12 +7,9 @@ module
 
 public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
-import Mathlib.RingTheory.Localization.FractionRing
+import TauCeti.Algebra.BigOperators.Ring.SquareZero
 import TauCeti.Algebra.Group.Indicator
-import TauCeti.Algebra.Ring.SquareZero
 import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Data.ZMod.FinEquiv
@@ -20,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 import TauCeti.LinearAlgebra.Matrix.WeightedShift
-import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.LocalRing.Localization
 
 /-!
 # Lifting cyclic matrices to local domains
@@ -157,39 +154,6 @@ private theorem exists_cycle [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : 
         lia
   · rw [Matrix.smul_mul, Matrix.mul_smul, of_pow_apply_mul hTr]
 
-/-- Homogeneous vectors `V` with dual linear forms `Ψ` can be completed by homogeneous vectors `U`
-and linear forms `Φ` to a basis and its dual basis. -/
-private theorem exists_complement {ι : Type*} [Fintype ι] [DecidableEq ι] {d₀ : ι → ZMod r}
-    {V : Matrix J ι k} {Ψ : Matrix ι J k} (hV : ∀ z s, d z ≠ d₀ s → V z s = 0)
-    (hΨ : ∀ s z, d z ≠ d₀ s → Ψ s z = 0) (hΨV : Ψ * V = 1) :
-    ∃ (κ : Type v) (_ : Fintype κ) (_ : DecidableEq κ) (d₁ : κ → ZMod r) (U : Matrix J κ k)
-      (Φ : Matrix κ J k), (∀ z w, d z ≠ d₁ w → U z w = 0) ∧ Ψ * U = 0 ∧ Φ * V = 0 ∧ Φ * U = 1 ∧
-        V * Ψ + U * Φ = 1 := by
-  -- the projection `Q = 1 - V Ψ` along the span of `V` is homogeneous
-  let Q : Matrix J J k := 1 - V * Ψ
-  have hQ : Q ∈ weightSubmodule k d 0 := by
-    refine sub_mem (SetLike.one_mem_graded _) (mem_weightSubmodule.2 fun a b hab ↦ ?_)
-    rw [Matrix.mul_apply]
-    refine Finset.sum_eq_zero fun s _ ↦ ?_
-    by_cases ha : d a = d₀ s
-    · rw [hΨ s b fun hb ↦ hab (by rw [ha, hb, sub_self]), mul_zero]
-    · rw [hV a s ha, zero_mul]
-  have hΨQ : Ψ * Q = 0 := by
-    rw [Matrix.mul_sub, ← Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
-  have hQV : Q * V = 0 := by
-    rw [Matrix.sub_mul, Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
-  have hQQ : IsIdempotentElem Q := .one_sub <| by
-    rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc Ψ, hΨV, Matrix.one_mul]
-  obtain ⟨κ, _, _, a, Φ, hUΦ, hΦU⟩ := exists_submatrix_mul_eq_of_isIdempotentElem hQQ
-  have hUQ : Q.submatrix id a = Q * Q.submatrix id a := by
-    rw [← congrArg (· * Q.submatrix id a) hUΦ, Matrix.mul_assoc, hΦU, Matrix.mul_one]
-  have hΦQ : Φ = Φ * Q := by rw [← hUΦ, ← Matrix.mul_assoc, hΦU, Matrix.one_mul]
-  refine ⟨κ, inferInstance, inferInstance, d ∘ a, Q.submatrix id a, Φ, fun z w hz ↦
-    mem_weightSubmodule.1 hQ z (a w) fun h ↦ hz (sub_eq_zero.1 h), ?_, ?_, hΦU, ?_⟩
-  · rw [hUQ, ← Matrix.mul_assoc, hΨQ, Matrix.zero_mul]
-  · rw [hΦQ, Matrix.mul_assoc, hQV, Matrix.mul_zero]
-  · rw [hUΦ, add_sub_cancel]
-
 /-- If `T ^ r = c` and `T ^ (r - 1) ≠ 0`, then `T` is conjugate, by a matrix of weight zero, to the
 direct sum of the weighted shift of size `r` and of a matrix `S` of weight one. -/
 private theorem exists_split [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : k}
@@ -200,7 +164,8 @@ private theorem exists_split [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : 
       S ∈ weightSubmodule k d' 1 ∧ S ^ r = c • 1 ∧ IsUnit P.det ∧ P ∈ weightSubmodule k d 0 ∧
       T = P * (fromBlocks (weightedShift r c) 0 0 S).reindex e e * P⁻¹ := by
   obtain ⟨j, V, Ψ, hV, hΨ, hΨV, hTV, hΨT⟩ := exists_cycle hT hTr h
-  obtain ⟨κ, _, _, d', U, Φ, hU, hΨU, hΦV, hΦU, hVU⟩ := exists_complement hV hΨ hΨV
+  obtain ⟨κ, _, _, d', U, Φ, hU, -, hΨU, hΦV, hΦU, hVU⟩ :=
+    exists_homogeneous_complement_of_mul_eq_one hV hΨ hΨV
   -- the change of coordinates
   let B : Matrix J (Fin r ⊕ κ) k := fromCols V U
   let C : Matrix (Fin r ⊕ κ) J k := fromRows Ψ Φ
@@ -232,7 +197,7 @@ private theorem exists_split [NeZero r] (hT : T ∈ weightSubmodule k d 1) {c : 
   refine ⟨κ, inferInstance, inferInstance, j, d', S, e, P, he, ?_, ?_, hPu, hPd, ?_⟩
   · have hSd : P⁻¹ * T * P ∈ weightSubmodule k d 1 := by
       simpa using SetLike.mul_mem_graded
-        (SetLike.mul_mem_graded (inv_mem_weightSubmodule_zero hPd) hT) hPd
+        (SetLike.mul_mem_graded (inv_mem_weightSubmodule hPd) hT) hPd
     refine mem_weightSubmodule.2 fun z w hzw ↦ ?_
     have h1 := mem_weightSubmodule.1 hSd (e (.inr z)) (e (.inr w))
       (by simpa only [he, Sum.elim_inr] using hzw)
@@ -256,15 +221,6 @@ section Deform
 
 variable {k : Type*} [Field k] {r : ℕ} {J : Type*} [Fintype J] [DecidableEq J] {d : J → ZMod r}
   {T : Matrix J J k}
-
-/-- If `T` has weight one, then `φ T ^ s z = 0` for a linear form `φ` of degree `i` and a vector `z`
-of degree `j`, unless `i = s + j`. -/
-private theorem dotProduct_pow_mulVec_eq_zero (hT : T ∈ weightSubmodule k d 1) {i j : ZMod r}
-    {φ z : J → k} (hφ : (d ⁻¹' {i}).indicator φ = φ) (hz : (d ⁻¹' {j}).indicator z = z) {s : ℕ}
-    (h : i ≠ s + j) : φ ⬝ᵥ (T ^ s *ᵥ z) = 0 := by
-  rw [← hz, mulVec_indicator_of_mem_weightSubmodule (pow_mem_weightSubmodule_natCast hT s), ← hφ]
-  rw [indicator_dotProduct, Set.indicator_indicator, ← Set.preimage_inter,
-    Set.singleton_inter_eq_empty.2 h, Set.preimage_empty, Set.indicator_empty', dotProduct_zero]
 
 /-- The powers of the deformation `T + x E` of `T`, when `E T ^ s E = 0` for `s + 1 < r`. -/
 private theorem deformation_pow {E : Matrix J J k} (hE : ∀ s, s + 1 < r → E * T ^ s * E = 0)
@@ -300,7 +256,8 @@ private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) (hTr : T ^
   -- composites through `E` twice vanish for reasons of degree
   have hEE (s : ℕ) (hs : s + 1 < r) : E * T ^ s * E = 0 := by
     have h0 : φ ⬝ᵥ (T ^ s *ᵥ z) = 0 := by
-      refine dotProduct_pow_mulVec_eq_zero hT hφ hz fun h ↦ ?_
+      refine dotProduct_mulVec_eq_zero_of_mem_weightSubmodule
+        (pow_mem_weightSubmodule_natCast hT s) hφ hz fun h ↦ ?_
       have h1 : ((s + 1 : ℕ) : ZMod r) = 0 := by push_cast; linear_combination -h
       exact absurd (Nat.le_of_dvd s.succ_pos ((ZMod.natCast_eq_zero_iff _ _).1 h1)) (by lia)
     rw [Matrix.mul_assoc, mul_vecMulVec, vecMulVec_mul_vecMulVec, h0, zero_smul, vecMulVec_zero]
@@ -330,58 +287,13 @@ private theorem exists_deformation (hT : T ∈ weightSubmodule k d 1) (hTr : T ^
       exact smul_ne_zero ht hm h1
     · intro s hs hst
       have h2 : φ ⬝ᵥ (T ^ s *ᵥ w) = 0 := by
-        refine dotProduct_pow_mulVec_eq_zero hT hφ hw fun h ↦ hst ?_
+        refine dotProduct_mulVec_eq_zero_of_mem_weightSubmodule
+          (pow_mem_weightSubmodule_natCast hT s) hφ hw fun h ↦ hst ?_
         have h1 : ((s : ℕ) : ZMod r) = (t : ℕ) := by linear_combination -h
         rw [ZMod.natCast_eq_natCast_iff'] at h1
         rwa [Nat.mod_eq_of_lt (by grind), Nat.mod_eq_of_lt (by lia)] at h1
       rw [← mulVec_mulVec, ← mulVec_mulVec, vecMulVec_mulVec, h2]
       simp
-
-omit [DecidableEq J] in
-/-- If the degrees `i` and `i + 1` have the same dimension and `T` kills a nonzero vector of degree
-`i`, then some nonzero linear form of degree `i + 1` vanishes on the image of `T`. -/
-private theorem exists_vecMul_eq_zero (hT : T ∈ weightSubmodule k d 1) {i : ZMod r}
-    (hd : Fintype.card {x // d x = i} = Fintype.card {x // d x = i + 1}) {u : J → k}
-    (hu : (d ⁻¹' {i}).indicator u = u) (hu0 : u ≠ 0) (hTu : T *ᵥ u = 0) :
-    ∃ φ : J → k, φ ≠ 0 ∧ (d ⁻¹' {i + 1}).indicator φ = φ ∧ φ ᵥ* T = 0 := by
-  classical
-  replace hu (x) (hx : d x ≠ i) : u x = 0 := by rw [← hu, Set.indicator_of_notMem hx]
-  let e := Fintype.equivOfCardEq hd.symm
-  let N : Matrix {x // d x = i + 1} {x // d x = i + 1} k := T.submatrix (↑) fun x ↦ (e x : J)
-  have hN : N.det = 0 := by
-    refine exists_mulVec_eq_zero_iff.1 ⟨fun x ↦ u (e x), fun h ↦ hu0 ?_, ?_⟩
-    · ext x
-      by_cases hx : d x = i
-      · simpa using congr_fun h (e.symm ⟨x, hx⟩)
-      · exact hu x hx
-    · ext x
-      refine Eq.trans ?_ (congr_fun hTu x)
-      simp only [mulVec, dotProduct, N, submatrix_apply]
-      rw [e.sum_comp fun y : {x // d x = i} ↦ T x y * u y]
-      exact Fintype.sum_of_injective _ Subtype.val_injective _ (fun y ↦ T x y * u y)
-        (fun y hy ↦ by rw [hu y (by simpa using hy), mul_zero]) fun _ ↦ rfl
-  obtain ⟨φ, hφ, hφN⟩ := exists_vecMul_eq_zero_iff.2 hN
-  refine ⟨fun x ↦ if h : d x = i + 1 then φ ⟨x, h⟩ else 0, fun h ↦ hφ ?_,
-    Set.indicator_eq_self.2 fun x hx ↦ ?_, ?_⟩
-  · ext x
-    simpa [x.property] using congr_fun h x
-  · by_contra h
-    exact hx (dite_eq_right h)
-  · ext y
-    rw [Pi.zero_apply]
-    by_cases hy : d y = i
-    · refine Eq.trans ?_ (congr_fun hφN (e.symm ⟨y, hy⟩))
-      simp only [vecMul, dotProduct, N, submatrix_apply, e.apply_symm_apply]
-      exact (Fintype.sum_of_injective _ Subtype.val_injective _ _
-        (fun x hx ↦ by rw [dite_eq_right (by simpa using hx), zero_mul])
-        fun x ↦ by rw [dite_eq_left x.property]).symm
-    · refine Finset.sum_eq_zero fun x _ ↦ ?_
-      beta_reduce
-      split_ifs with hx
-      · rw [mem_weightSubmodule.1 hT x y fun h ↦ hy ?_, mul_zero]
-        rw [hx, sub_eq_iff_eq_add'] at h
-        exact (add_right_cancel h).symm
-      · rw [zero_mul]
 
 /-- First case of the deformation: some vector `w` outside the kernel of `φ₁` is killed by
 `T ^ (r - (l + 1))`. Its chain is attached to the end of the longest chain of `T`. -/
@@ -465,12 +377,13 @@ private theorem exists_deformation_of_pow_eq_zero
   have hdx : l + d x = d y := by
     rw [← not_imp_comm.1 (mem_weightSubmodule.1 hTn y x) hyx, sub_add_cancel]
   -- a linear form `φ₁` in the degree after that of `T ^ l x` that vanishes on the image of `T`
-  obtain ⟨φ₁, hφ₁0, hφ₁, hφ₁T⟩ := exists_vecMul_eq_zero hT (hd (d y) _)
+  obtain ⟨φ₁, hφ₁0, hφ₁, hφ₁T⟩ := exists_vecMul_eq_zero_of_mem_weightSubmodule hT (hd (d y) _)
     (u := T ^ l *ᵥ Pi.single x 1)
     (by rw [← hdx, ← mulVec_indicator_of_mem_weightSubmodule hTn,
       Set.indicator_single_of_mem rfl])
     (fun h ↦ hyx (by simpa using congr_fun h y))
     (by rw [mulVec_mulVec, ← pow_succ', hTl, zero_mulVec])
+  rw [add_comm] at hφ₁
   by_cases! hw : ∃ w, φ₁ ⬝ᵥ w ≠ 0 ∧ T ^ (r - (l + 1)) *ᵥ w = 0
   · obtain ⟨w, hw, hTw⟩ := hw
     exact exists_deformation_of_mulVec_eq_zero hT hl hTl hyx hφ₁ hw hTw
@@ -535,7 +448,7 @@ private theorem HasLift.conj (h : HasLift π 𝔮 d β n T) {P : Matrix J J k} (
     exact map_nonsing_inv (f : R →+* k) Q
   refine ⟨R, _, inferInstance, _, f, Q * T' * Q⁻¹, fun x ↦ ⟨s x, hs x⟩, hker, ?_, ?_, ?_⟩
   · simpa using SetLike.mul_mem_graded (SetLike.mul_mem_graded hQd hT')
-      (inv_mem_weightSubmodule_zero hQd)
+      (inv_mem_weightSubmodule hQd)
   · rw [Matrix.conj_pow hQu, hpow, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul,
       mul_nonsing_inv _ hQu]
   · rw [Matrix.map_mul, Matrix.map_mul, hQ, hQi]

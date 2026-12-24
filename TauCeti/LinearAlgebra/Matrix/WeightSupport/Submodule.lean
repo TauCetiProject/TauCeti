@@ -10,7 +10,9 @@ public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.Matrix.WeightSupport
-import TauCeti.Algebra.Ring.Invertible
+import Mathlib.LinearAlgebra.Matrix.Nonsingular
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The grading of matrices by weights
@@ -34,11 +36,16 @@ submodules form a graded monoid.
   entries `q^(p (μ a))` scales a matrix of weight `β` by `q^(p β)`.
 * `Matrix.eq_zero_of_mem_weightSubmodule`: a matrix of weight `β` is zero if no two weights differ
   by `β`.
-* `Matrix.inv_mem_weightSubmodule_zero`: the inverse of a matrix of weight `0` has weight `0`.
+* `Matrix.inv_mem_weightSubmodule`: the inverse of a matrix of weight `β` has weight `-β`.
 * `Matrix.mulVec_indicator_of_mem_weightSubmodule`,
   `Matrix.indicator_vecMul_of_mem_weightSubmodule`: a matrix of weight `β` carries the part of
   weight `i` of a vector to the part of weight `β + i`, and the part of weight `i` of a row vector
   to the part of weight `-β + i`.
+* `Matrix.dotProduct_mulVec_eq_zero_of_mem_weightSubmodule`: the form of a matrix of weight `β`
+  pairs the parts of weight `i` and `j` to zero unless `i = β + j`.
+* `Matrix.exists_vecMul_eq_zero_of_mem_weightSubmodule`: if as many
+  coordinates have weight `i` as weight `β + i` and a matrix of weight `β` kills a nonzero vector
+  of weight `i`, then some nonzero row vector of weight `β + i` vanishes on its image.
 -/
 
 public section
@@ -156,25 +163,89 @@ theorem pow_mem_weightSubmodule_natCast [AddGroupWithOne X] [Fintype n] [Decidab
     M ^ m ∈ weightSubmodule R μ m := by
   simpa using SetLike.pow_mem_graded m hM
 
-/-- The inverse of a matrix of weight `0` has weight `0`. -/
-theorem inv_mem_weightSubmodule_zero {S : Type*} [CommRing S] [AddGroup X] [Fintype n]
-    [DecidableEq n] {μ : n → X} {M : Matrix n n S} (hM : M ∈ weightSubmodule S μ 0) :
-    M⁻¹ ∈ weightSubmodule S μ 0 := by
+/-- The inverse of a matrix of weight `β` has weight `-β`. -/
+theorem inv_mem_weightSubmodule {S : Type*} [CommRing S] [AddGroup X] [Fintype n] [DecidableEq n]
+    {μ : n → X} {β : X} {M : Matrix n n S} (hM : M ∈ weightSubmodule S μ β) :
+    M⁻¹ ∈ weightSubmodule S μ (-β) := by
   classical
   refine mem_weightSubmodule.2 fun a b hab ↦ ?_
-  -- `M` commutes with the projection `D` to the part of weight `μ a`, hence so does `M⁻¹`
-  let D : Matrix n n S := diagonal fun x ↦ if μ x = μ a then 1 else 0
-  have hD : M * D = D * M := by
+  -- `M` intertwines the projections to the parts of weight `μ a` and `β + μ a`, hence so does `M⁻¹`
+  let D (i : X) : Matrix n n S := diagonal fun x ↦ if μ x = i then 1 else 0
+  have hD : M.map (RingHom.id S) * D (μ a) = D (β + μ a) * M := by
     ext x y
-    rw [mul_diagonal, diagonal_mul]
+    rw [mul_diagonal, diagonal_mul, map_apply, RingHom.id_apply]
     by_cases h : M x y = 0
     · simp [h]
-    · rw [sub_eq_zero.1 (not_imp_comm.1 (mem_weightSubmodule.1 hM x y) h), mul_comm]
-  have h : Commute D M⁻¹ := by
-    rw [nonsing_inv_eq_ringInverse]
-    exact Commute.ringInverse_right hD.symm
-  have hb : μ b ≠ μ a := fun h ↦ hab (sub_eq_zero.2 h.symm)
-  simpa [D, diagonal_mul, mul_diagonal, hb] using congr_fun₂ h.eq a b
+    · have hxy := sub_eq_iff_eq_add.1 (not_imp_comm.1 (mem_weightSubmodule.1 hM x y) h)
+      simp [hxy]
+  have hb : μ b ≠ β + μ a := fun h ↦ hab <| by
+    rw [h, sub_eq_add_neg, neg_add_rev, add_neg_cancel_left]
+  simpa [D, diagonal_mul, mul_diagonal, hb] using
+    (congr_fun₂ (map_nonsing_inv_mul_eq_of_map_mul_eq (RingHom.id S) hD) a b).symm
+
+/-- For a matrix `M` of weight `β`, a row vector `φ` of weight `i` and a vector `z` of weight `j`,
+the pairing `φ ⬝ᵥ M *ᵥ z` vanishes unless `i = β + j`. -/
+theorem dotProduct_mulVec_eq_zero_of_mem_weightSubmodule [AddGroup X] [Fintype n] {μ : n → X}
+    {β : X} {M : Matrix n n R} (hM : M ∈ weightSubmodule R μ β) {i j : X} {φ z : n → R}
+    (hφ : (μ ⁻¹' {i}).indicator φ = φ) (hz : (μ ⁻¹' {j}).indicator z = z) (h : i ≠ β + j) :
+    φ ⬝ᵥ (M *ᵥ z) = 0 := by
+  rw [← hz, mulVec_indicator_of_mem_weightSubmodule hM, ← hφ, indicator_dotProduct,
+    Set.indicator_indicator, ← Set.preimage_inter, Set.singleton_inter_eq_empty.2 h,
+    Set.preimage_empty, Set.indicator_empty', dotProduct_zero]
+
+/-- Let `M` be a matrix of weight `β` over a commutative ring. If as many coordinates have weight
+`i` as weight `β + i` and `M` kills a nonzero vector of weight `i`, then some nonzero row vector of
+weight `β + i` vanishes on the image of `M`. -/
+theorem exists_vecMul_eq_zero_of_mem_weightSubmodule {S : Type*} [CommRing S]
+    [AddGroup X] [DecidableEq X] [Fintype n] {μ : n → X} {β : X} {M : Matrix n n S}
+    (hM : M ∈ weightSubmodule S μ β) {i : X}
+    (hd : Fintype.card {x // μ x = i} = Fintype.card {x // μ x = β + i}) {u : n → S}
+    (hu : (μ ⁻¹' {i}).indicator u = u) (hu0 : u ≠ 0) (hMu : M *ᵥ u = 0) :
+    ∃ φ : n → S, φ ≠ 0 ∧ (μ ⁻¹' {β + i}).indicator φ = φ ∧ φ ᵥ* M = 0 := by
+  classical
+  replace hu (x) (hx : μ x ≠ i) : u x = 0 := by rw [← hu, Set.indicator_of_notMem hx]
+  let e := Fintype.equivOfCardEq hd.symm
+  let N : Matrix {x // μ x = β + i} {x // μ x = β + i} S := M.submatrix (↑) fun x ↦ (e x : n)
+  -- a square matrix is injective on column vectors exactly when it is injective on row vectors
+  have hN : ¬N.Nonsingular := by
+    refine fun hN ↦ hu0 ?_
+    have h : (fun x ↦ u (e x)) = 0 :=
+      (injective_iff_map_eq_zero N.mulVecLin).1
+        (mulVec_injective_iff.2 hN.linearIndependent_col) _ ?_
+    · ext x
+      by_cases hx : μ x = i
+      · simpa using congr_fun h (e.symm ⟨x, hx⟩)
+      · exact hu x hx
+    · ext x
+      refine Eq.trans ?_ (congr_fun hMu x)
+      simp only [mulVecLin_apply, mulVec, dotProduct, N, submatrix_apply]
+      rw [e.sum_comp fun y : {x // μ x = i} ↦ M x y * u y]
+      exact Fintype.sum_of_injective _ Subtype.val_injective _ (fun y ↦ M x y * u y)
+        (fun y hy ↦ by rw [hu y (by simpa using hy), mul_zero]) fun _ ↦ rfl
+  obtain ⟨φ, hφN, hφ⟩ : ∃ φ, φ ᵥ* N = 0 ∧ φ ≠ 0 := by
+    by_contra! h
+    exact hN <| .of_linearIndependent_row <| vecMul_injective_iff.1 <|
+      (injective_iff_map_eq_zero N.vecMulLinear).2 h
+  refine ⟨fun x ↦ if h : μ x = β + i then φ ⟨x, h⟩ else 0, fun h ↦ hφ ?_,
+    Set.indicator_eq_self.2 fun x hx ↦ ?_, ?_⟩
+  · ext x
+    simpa [x.property] using congr_fun h x
+  · by_contra h
+    exact hx (dite_eq_right h)
+  · ext y
+    rw [Pi.zero_apply]
+    by_cases hy : μ y = i
+    · refine Eq.trans ?_ (congr_fun hφN (e.symm ⟨y, hy⟩))
+      simp only [vecMul, dotProduct, N, submatrix_apply, e.apply_symm_apply]
+      exact (Fintype.sum_of_injective _ Subtype.val_injective _ _
+        (fun x hx ↦ by rw [dite_eq_right (by simpa using hx), zero_mul])
+        fun x ↦ by rw [dite_eq_left x.property]).symm
+    · refine Finset.sum_eq_zero fun x _ ↦ ?_
+      beta_reduce
+      split_ifs with hx
+      · rw [mem_weightSubmodule.1 hM x y fun h ↦ hy ?_, mul_zero]
+        exact add_left_cancel ((sub_eq_iff_eq_add.1 h).symm.trans hx)
+      · rw [zero_mul]
 
 /-- Let `p` be an additive map from the weights to `ℤ`. For `q ≠ 0`, conjugation by the diagonal
 matrix with entries `q^(p (μ a))` scales a matrix of weight `β` by `q^(p β)`. -/

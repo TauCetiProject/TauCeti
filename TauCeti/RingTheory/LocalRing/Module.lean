@@ -170,7 +170,8 @@ theorem exists_basis_of_linearIndependent_residue_coord {ι κ : Type*} [Fintype
 field `k` and a finite index type `ι`, a set `s` of vectors of `ι → R` spans `ι → R` if and only
 if the reductions `residue R ∘ v`, `v ∈ s`, span `ι → k` over `k`. The analogue for families of
 square matrices is `IsLocalRing.span_range_eq_top_of_span_range_map_residue_eq_top`, and
-`RingHom.span_range_eq_top_of_span_range_comp_eq_top` treats every surjection that reflects units. -/
+`RingHom.span_range_eq_top_of_span_range_comp_eq_top` treats every surjection that reflects
+units. -/
 theorem span_eq_top_iff_span_image_residue_eq_top {ι : Type*} [Finite ι] {s : Set (ι → R)} :
     Submodule.span R s = ⊤ ↔ Submodule.span (_root_.IsLocalRing.ResidueField R)
       ((_root_.IsLocalRing.residue R ∘ ·) '' s) = ⊤ := by

@@ -21,7 +21,10 @@ rank of the coordinate projector of a non-empty proper set of indices
 
 Over a field, an idempotent `p` factors through a selection of its columns: `p = U Φ` and `Φ U = 1`,
 where the columns of `U` are some of the columns of `p`
-(`Matrix.exists_submatrix_mul_eq_of_isIdempotentElem`).
+(`Matrix.exists_submatrix_mul_eq_of_isIdempotentElem`). Applied to the projection along the span of
+some vectors with given dual linear forms, this completes them to a basis and its dual basis, with
+homogeneous vectors and linear forms if the coordinates have degrees and the given vectors and
+linear forms are homogeneous (`Matrix.exists_homogeneous_complement_of_mul_eq_one`).
 
 ## References
 
@@ -95,5 +98,58 @@ theorem exists_submatrix_mul_eq_of_isIdempotentElem {K : Type*} {n : Type v} [Fi
   rw [mulVec_mulVec, ← Matrix.mul_assoc, h1, one_mulVec]
   exact congrArg (· *ᵥ _)
     ((submatrix_mul p p id id a Function.bijective_id).symm.trans (by rw [hp.eq]))
+
+/-- Let the coordinates have degrees `d`. Homogeneous vectors `V`, the columns of a matrix, with
+dual homogeneous linear forms `Ψ`, `Ψ * V = 1`, can be completed by homogeneous vectors `U` and
+homogeneous linear forms `Φ` to a basis and its dual basis. -/
+theorem exists_homogeneous_complement_of_mul_eq_one {K X ι : Type*} {n : Type v} [Field K]
+    [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] {d : n → X} {d₀ : ι → X}
+    {V : Matrix n ι K} {Ψ : Matrix ι n K} (hV : ∀ z s, d z ≠ d₀ s → V z s = 0)
+    (hΨ : ∀ s z, d z ≠ d₀ s → Ψ s z = 0) (hΨV : Ψ * V = 1) :
+    ∃ (κ : Type v) (_ : Fintype κ) (_ : DecidableEq κ) (d₁ : κ → X) (U : Matrix n κ K)
+      (Φ : Matrix κ n K), (∀ z w, d z ≠ d₁ w → U z w = 0) ∧ (∀ w z, d z ≠ d₁ w → Φ w z = 0) ∧
+        Ψ * U = 0 ∧ Φ * V = 0 ∧ Φ * U = 1 ∧ V * Ψ + U * Φ = 1 := by
+  classical
+  -- the projection `Q = 1 - V Ψ` along the span of `V` is homogeneous
+  let Q : Matrix n n K := 1 - V * Ψ
+  have hQ (a b : n) (hab : d a ≠ d b) : Q a b = 0 := by
+    simp only [Q, Matrix.sub_apply]
+    rw [one_apply_ne fun h ↦ hab (congrArg d h), zero_sub, neg_eq_zero, Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun s _ ↦ ?_
+    by_cases ha : d a = d₀ s
+    · rw [hΨ s b fun hb ↦ hab (ha.trans hb.symm), mul_zero]
+    · rw [hV a s ha, zero_mul]
+  have hΨQ : Ψ * Q = 0 := by
+    rw [Matrix.mul_sub, ← Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
+  have hQV : Q * V = 0 := by
+    rw [Matrix.sub_mul, Matrix.mul_assoc, hΨV, Matrix.mul_one, Matrix.one_mul, sub_self]
+  have hQQ : IsIdempotentElem Q := .one_sub <| by
+    rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc Ψ, hΨV, Matrix.one_mul]
+  obtain ⟨κ, _, _, a, Φ, hUΦ, hΦU⟩ := exists_submatrix_mul_eq_of_isIdempotentElem hQQ
+  have hUQ : Q.submatrix id a = Q * Q.submatrix id a := by
+    rw [← congrArg (· * Q.submatrix id a) hUΦ, Matrix.mul_assoc, hΦU, Matrix.mul_one]
+  have hΦQ : Φ = Φ * Q := by rw [← hUΦ, ← Matrix.mul_assoc, hΦU, Matrix.one_mul]
+  -- the entries of the `z`th column of `Φ` in the wrong degrees are the coefficients of a linear
+  -- relation between the columns of `Q`, as this column expresses the homogeneous vector `Q z`
+  have hΦ (w : κ) (z : n) (h : d z ≠ d (a w)) : Φ w z = 0 := by
+    let c : κ → K := fun w ↦ if d z = d (a w) then 0 else Φ w z
+    have hc : Q.submatrix id a *ᵥ c = 0 := by
+      ext b
+      by_cases hb : d b = d z
+      · refine Finset.sum_eq_zero fun w _ ↦ ?_
+        by_cases hw : d z = d (a w)
+        · simp [c, hw]
+        · simp [hQ b (a w) (hb ▸ hw)]
+      · rw [Pi.zero_apply, ← hQ b z hb, ← congr_fun₂ hUΦ b z, Matrix.mul_apply]
+        refine Finset.sum_congr rfl fun w _ ↦ ?_
+        by_cases hw : d z = d (a w)
+        · simp [hQ b (a w) (hw ▸ hb)]
+        · simp [c, hw]
+    simpa [mulVec_mulVec, hΦU, c, h] using congr_fun (congrArg (Φ *ᵥ ·) hc) w
+  refine ⟨κ, inferInstance, inferInstance, d ∘ a, Q.submatrix id a, Φ, fun z w ↦ hQ z (a w), hΦ,
+    ?_, ?_, hΦU, ?_⟩
+  · rw [hUQ, ← Matrix.mul_assoc, hΨQ, Matrix.zero_mul]
+  · rw [hΦQ, Matrix.mul_assoc, hQV, Matrix.mul_zero]
+  · rw [hUΦ, add_sub_cancel]
 
 end Matrix
