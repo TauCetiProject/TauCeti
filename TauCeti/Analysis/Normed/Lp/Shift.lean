@@ -54,11 +54,17 @@ Fredholmness and index formulas for the unilateral shifts and their powers live 
 * `lp.kerLeftShiftEquiv`, `lp.cokerRightShiftEquiv`, `lp.kerLeftShiftPowEquiv`,
   `lp.cokerRightShiftPowEquiv`: linear equivalences identifying `ker (leftShift ^ m)` and
   `coker (rightShift ^ m)` with `E` (for `m = 1`) and `Fin m → E`.
+* `lp.isTopCompl_range_single_range_rightShift`: the sequences supported at `0` form a topological
+  complement of the range of the right shift.
 * `lp.rightShift_comp_leftShift_comp_rightShift`, `lp.leftShift_comp_rightShift_comp_leftShift`,
   `lp.hasGeneralizedInverse_rightShift`: the left shift is a reflexive generalized inverse of the
   right shift.
 * `lp.isClosedEmbedding_rightShift`, `lp.isQuotientMap_leftShift`: topological embedding and
   quotient properties of the shifts and their powers.
+* `lp.tendsto_leftShift_pow_apply`: for `p ≠ ∞`, the powers of the left shift converge strongly to
+  `0`.
+* `lp.not_tendsto_rightShift_pow_apply`: the powers of the right shift converge at no nonzero
+  vector.
 * `lp.adjoint_rightShift`, `lp.adjoint_leftShift`: adjointness of the unilateral shifts on
   `ℓ²(ℕ, E)`.
 * `lp.precomp_rightShift_eq_conjContinuousAlgEquiv_leftShift`,
@@ -77,7 +83,7 @@ Fredholmness and index formulas for the unilateral shifts and their powers live 
 
 public section
 
-open Topology
+open Filter Topology
 open scoped ENNReal InnerProductSpace lp
 
 namespace lp
@@ -176,6 +182,13 @@ theorem leftShift_apply (f : ℓ^p(ℕ, E)) (n : ℕ) :
 @[simp]
 theorem norm_rightShift_apply (f : ℓ^p(ℕ, E)) : ‖rightShift 𝕜 E p f‖ = ‖f‖ := by
   rw [← rightShiftₗᵢ_apply, (rightShiftₗᵢ 𝕜 E p).norm_map]
+
+/-- Every natural-number power of the unilateral right shift on `ℓ^p(ℕ, E)` preserves the norm. -/
+@[simp]
+theorem norm_rightShift_pow_apply (m : ℕ) (f : ℓ^p(ℕ, E)) :
+    ‖(rightShift 𝕜 E p ^ m) f‖ = ‖f‖ := by
+  rw [FunLike.coe_pow_eq_iterate]
+  exact congrFun (Function.iterate_invariant (funext (norm_rightShift_apply 𝕜 E p)) m) f
 
 /-- The unilateral right shift on `ℓ^p(ℕ, E)` is an isometry. -/
 theorem isometry_rightShift : Isometry (rightShift 𝕜 E p) := by
@@ -428,6 +441,15 @@ theorem ker_leftShift :
   rintro ⟨x, rfl⟩
   exact leftShift_single_zero 𝕜 E p x
 
+/-- The image of the `0`-th coordinate inclusion is a topological complement of the range of the
+unilateral right shift. -/
+theorem isTopCompl_range_single_range_rightShift :
+    (LinearMap.range (singleContinuousLinearMap 𝕜 (fun _ : ℕ ↦ E) p 0).toLinearMap).IsTopCompl
+      (LinearMap.range (rightShift 𝕜 E p).toLinearMap) := by
+  rw [← ker_leftShift]
+  exact ((rightShift 𝕜 E p).isTopCompl_range_ker_of_leftInverse (leftShift 𝕜 E p)
+    (leftInverse_leftShift_rightShift 𝕜 E p)).symm
+
 /-- The kernel of `leftShift` is linearly isomorphic to the fiber `E` via evaluation at `0`. -/
 noncomputable def kerLeftShiftEquiv :
     LinearMap.ker (leftShift 𝕜 E p).toLinearMap ≃ₗ[𝕜] E :=
@@ -566,6 +588,31 @@ theorem isQuotientMap_leftShift : IsQuotientMap (leftShift 𝕜 E p) :=
 theorem isQuotientMap_leftShift_pow (m : ℕ) : IsQuotientMap ⇑(leftShift 𝕜 E p ^ m) :=
   IsQuotientMap.of_inverse (rightShift 𝕜 E p ^ m).continuous (leftShift 𝕜 E p ^ m).continuous
     (leftInverse_leftShift_pow_rightShift_pow 𝕜 E p m)
+
+/-- For `p ≠ ∞`, the powers of the unilateral left shift on `ℓ^p(ℕ, E)` converge strongly to `0`:
+the norm of `leftShift ^ m` at `f` is the norm of the tail `(f m, f (m + 1), …)`. -/
+theorem tendsto_leftShift_pow_apply (hp : p ≠ ∞) (f : ℓ^p(ℕ, E)) :
+    Tendsto (fun m ↦ (leftShift 𝕜 E p ^ m) f) atTop (𝓝 0) := by
+  refine tendsto_zero_iff_norm_tendsto_zero.2 <|
+    (tendsto_iff_norm_sub_tendsto_zero.1 (lp.hasSum_single hp f).tendsto_sum_nat).congr fun m ↦ ?_
+  rw [norm_sub_rev, ← Fin.sum_univ_eq_sum_range fun i ↦ lp.single p i (f i),
+    ← rightShift_pow_leftShift_pow 𝕜 E p, norm_rightShift_pow_apply]
+
+/-- The powers of the unilateral right shift on `ℓ^p(ℕ, E)` do not converge at any nonzero vector:
+their coordinates tend to `0`, but their norms are constant. -/
+theorem not_tendsto_rightShift_pow_apply {f : ℓ^p(ℕ, E)} (hf : f ≠ 0) (g : ℓ^p(ℕ, E)) :
+    ¬ Tendsto (fun m ↦ (rightShift 𝕜 E p ^ m) f) atTop (𝓝 g) := by
+  intro h
+  have hg : g = 0 := by
+    ext k
+    refine tendsto_nhds_unique (((lp.evalCLM 𝕜 (fun _ : ℕ ↦ E) p k).continuous.tendsto g).comp h)
+      (tendsto_const_nhds.congr' ?_)
+    filter_upwards [eventually_gt_atTop k] with m hm
+    exact (rightShift_pow_apply_of_lt 𝕜 E p hm f).symm
+  have hnorm := h.norm
+  simp only [norm_rightShift_pow_apply, hg, norm_zero, tendsto_const_nhds_iff, norm_eq_zero]
+    at hnorm
+  exact hf hnorm
 
 end BoundedSMul
 

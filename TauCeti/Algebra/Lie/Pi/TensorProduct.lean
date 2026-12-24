@@ -71,11 +71,8 @@ theorem piTensorProduct_single (i : ι) (x : L i) :
     piTensorProduct R L V (Pi.single i x) =
       PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) i (toEnd R (L i) (V i) x)) := by
   rw [piTensorProduct_apply, ← slotSum_single]
-  apply congrArg (slotSum ι)
-  funext j
-  rcases eq_or_ne j i with rfl | h
-  · rw [Pi.single_eq_same, Pi.single_eq_same]
-  · rw [Pi.single_eq_of_ne h, Pi.single_eq_of_ne h, map_zero]
+  exact congrArg (slotSum ι)
+    (Pi.single_op (fun k ↦ ⇑(toEnd R (L k) (V k))) (fun _ ↦ map_zero _) i x).symm
 
 /-- The action of the `i`th Lie algebra changes just the `i`th entry of a pure tensor. -/
 @[simp high] theorem piTensorProduct_single_tprod (i : ι) (x : L i) (v : ∀ i, V i) :
@@ -83,7 +80,9 @@ theorem piTensorProduct_single (i : ι) (x : L i) :
       PiTensorProduct.tprod R (Function.update v i ⁅x, v i⁆) := by
   rw [piTensorProduct_single, PiTensorProduct.map_tprod]
   refine congrArg _ (funext fun j ↦ ?_)
-  rcases eq_or_ne j i with rfl | h <;> simp [*, LieModule.toEnd_apply_apply]
+  simpa only [LinearMap.id_apply, LieModule.toEnd_apply_apply] using
+    Function.apply_update (fun k (e : Module.End R (V k)) ↦ e (v k))
+      (fun _ ↦ LinearMap.id) i (toEnd R (L i) (V i) x) j
 
 variable {L V} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module R (W i)]
   [∀ i, LieRingModule (L i) (W i)] [∀ i, LieModule R (L i) (W i)]
