@@ -19,9 +19,10 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
 Let `L` be a line bundle on a scheme `X` with finitely many global sections `s i` without common
 zero. Their morphism `p` to projective space pulls the twisting sheaf `𝒪(1)` back to `L`. If `p` is
 affine, then `L` is ample, since `𝒪(1)` is ample and ampleness pulls back along affine morphisms.
-This applies when `X` is proper over `Spec R` and `p` is a monomorphism, that is, injective on
-`T`-valued points for every scheme `T`: a proper monomorphism is a closed immersion (Mathlib's
-`AlgebraicGeometry.IsClosedImmersion.iff_isProper_and_mono`).
+This applies when `X` is proper over `Spec R` and `p` is locally quasi-finite: a proper locally
+quasi-finite morphism is finite (Mathlib's
+`AlgebraicGeometry.IsFinite.of_isProper_of_locallyQuasiFinite`). In particular it applies when `p`
+is a monomorphism, that is, injective on `T`-valued points for every scheme `T`.
 
 ## Main results
 
@@ -29,6 +30,9 @@ This applies when `X` is proper over `Spec R` and `p` is a monomorphism, that is
   projective map pulls the class of `𝒪(1)` back to the class of `L`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isAmple_mk_of_isAffineHom_projectiveMap`: a line
   bundle whose projective map is affine is ample.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.isAmple_mk_of_locallyQuasiFinite_projectiveMap`:
+  on a scheme proper over `Spec R`, a line bundle whose projective map is locally quasi-finite is
+  ample.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isAmple_mk_of_mono_projectiveMap`: on a scheme proper
   over `Spec R`, a line bundle whose projective map is a monomorphism is ample.
 
@@ -57,7 +61,7 @@ omit [Finite I] in
 /-- **The projective map pulls `𝒪(1)` back to `L`.** If global sections `s i` of `L` without common
 zero define the morphism to projective space over `R`, for any coefficient map
 `c : R →+* Γ(X, ⊤)`, then it pulls the class of the twisting sheaf `𝒪(1)` back to the class of
-`L` (main's `projectiveMapPullbackTwistingSheafIso`). -/
+`L`. The underlying isomorphism of sheaves is `projectiveMapPullbackTwistingSheafIso`. -/
 theorem pullback_projectiveMap_mk_twistingSheaf (c : R →+* Γ(X, ⊤)) :
     LineBundleClass.pullback (L.projectiveMap s c hcover)
         (LineBundleClass.mk ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule I R) 1,
@@ -79,18 +83,30 @@ theorem isAmple_mk_of_isAffineHom_projectiveMap (c : R →+* Γ(X, ⊤))
   exact (Proj.isAmple_twistingSheaf MvPolynomial.X MvPolynomial.X_mem_homogeneousSubmodule
     (Proj.iSup_basicOpen_X_eq_top R I) one_pos).pullback _
 
+/-- **A line bundle with a locally quasi-finite projective map on a proper scheme is ample.** Let
+`X` be proper over `Spec R` via `f`, and let finitely many global sections `s i` of `L` without
+common zero define, with the coefficient map `R →+* Γ(X, ⊤)` induced by `f`, a locally quasi-finite
+morphism to projective space over `R`. Then `L` is ample: the projective map is proper and locally
+quasi-finite, hence finite. -/
+theorem isAmple_mk_of_locallyQuasiFinite_projectiveMap (f : X ⟶ Spec (.of R)) [IsProper f]
+    [LocallyQuasiFinite
+      (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover)] :
+    (LineBundleClass.mk L).IsAmple := by
+  have := L.isProper_projectiveMap_appTop s hcover f
+  have := IsFinite.of_isProper_of_locallyQuasiFinite
+    (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover)
+  exact L.isAmple_mk_of_isAffineHom_projectiveMap s hcover
+    ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom
+
 /-- **A line bundle with a monomorphic projective map on a proper scheme is ample.** Let `X` be
 proper over `Spec R` via `f`, and let finitely many global sections `s i` of `L` without common
 zero define, with the coefficient map `R →+* Γ(X, ⊤)` induced by `f`, a monomorphism to
-projective space over `R`. Then `L` is ample: the projective map is a proper monomorphism, hence a
-closed immersion. -/
+projective space over `R`. Then `L` is ample, since a proper monomorphism is locally
+quasi-finite. -/
 theorem isAmple_mk_of_mono_projectiveMap (f : X ⟶ Spec (.of R)) [IsProper f]
     [Mono (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom hcover)] :
     (LineBundleClass.mk L).IsAmple := by
   have := L.isProper_projectiveMap_appTop s hcover f
-  have : IsClosedImmersion (L.projectiveMap s ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom
-      hcover) := (IsClosedImmersion.iff_isProper_and_mono _).2 ⟨inferInstance, inferInstance⟩
-  exact L.isAmple_mk_of_isAffineHom_projectiveMap s hcover
-    ((Scheme.ΓSpecIso (.of R)).inv ≫ f.appTop).hom
+  exact L.isAmple_mk_of_locallyQuasiFinite_projectiveMap s hcover f
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
