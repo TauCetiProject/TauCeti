@@ -120,8 +120,17 @@ theorem _root_.Representation.IsIntertwiningMap.isStable_range {f : M.Hom N}
   have h : Function.Semiconj f (A.ρ g) (B.ρ g) := hf.isIntertwining g
   exact Hom.mem_range.mpr (h.mapsTo_range (Hom.mem_range.mp hw))
 
+/-- The inverse image of a stable submodule under a joint intertwiner is stable. -/
+theorem _root_.Representation.IsIntertwiningMap.isStable_comap {f : M.Hom N}
+    (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
+    {U : GKSubmodule N} (hU : B.IsStable U) : A.IsStable (U.comap f) := by
+  intro g v hv
+  have e : f (A.ρ g v) = B.ρ g (f v) := hf.isIntertwining g v
+  rw [GKSubmodule.mem_comap, e]
+  exact hU g (GKSubmodule.mem_comap.mp hv)
+
 /-- Any nonzero joint intertwiner to an irreducible target is surjective. -/
-theorem IsIrreducible.surjective (hB : B.IsIrreducible) {f : M.Hom N}
+theorem IsIrreducible.surjective_of_exists_ne_zero (hB : B.IsIrreducible) {f : M.Hom N}
     (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
     (hne : ∃ v, f v ≠ 0) : Function.Surjective f := by
   apply Hom.range_eq_top_iff.mp
@@ -146,7 +155,7 @@ theorem isSubquotientOf_iff_exists_ne_zero (hB : B.IsIrreducible) :
     obtain ⟨v, rfl⟩ := hs w
     exact ⟨U, hU, f, hf, v, hw⟩
   · rintro ⟨U, hU, f, hf, hn⟩
-    exact ⟨U, hU, f, hf, hB.surjective hf hn⟩
+    exact ⟨U, hU, f, hf, hB.surjective_of_exists_ne_zero hf hn⟩
 
 /-- A quotient of a subquotient is still a subquotient. -/
 theorem IsSubquotientOf.of_surjective (h : B.IsSubquotientOf A) (q : N.Hom P)
@@ -165,23 +174,12 @@ theorem IsIrreducible.of_surjective [Nontrivial D] (hB : B.IsIrreducible)
     (q : N.Hom P) (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (hs : Function.Surjective q) : C.IsIrreducible := by
   refine ⟨inferInstance, fun U hu hn ↦ ?_⟩
-  have mem_comap {w : W} :
-      w ∈ U.toLieSubmodule.comap q.toLieModuleHom ↔ q w ∈ U :=
-    LieSubmodule.mem_comap
-  let T : GKSubmodule N :=
-    { toLieSubmodule := U.toLieSubmodule.comap q.toLieModuleHom
-      apply_mem := fun a w hw ↦ mem_comap.mpr <| by
-        rw [q.map_ρ_apply]
-        exact U.apply_mem a (mem_comap.mp hw) }
-  have ht : B.IsStable T := by
-    intro g w hw
-    apply mem_comap.mpr
-    have e : q (B.ρ g w) = C.ρ g (q w) := hq.isIntertwining g w
-    rw [e]
-    exact hu g (mem_comap.mp hw)
+  let T := U.comap q
+  have ht : B.IsStable T := hq.isStable_comap hu
   have hr : q.toLieModuleHom.range = ⊤ := (LieModuleHom.range_eq_top q.toLieModuleHom).mpr hs
-  have him : T.toLieSubmodule.map q.toLieModuleHom = U.toLieSubmodule :=
-    LieSubmodule.map_comap_eq U.toLieSubmodule q.toLieModuleHom (by rw [hr]; exact le_top)
+  have him : T.toLieSubmodule.map q.toLieModuleHom = U.toLieSubmodule := by
+    rw [show T = U.comap q from rfl, GKSubmodule.toLieSubmodule_comap]
+    exact LieSubmodule.map_comap_eq U.toLieSubmodule q.toLieModuleHom (by rw [hr]; exact le_top)
   have hne : T ≠ ⊥ := by
     intro he
     apply hn
@@ -217,21 +215,21 @@ theorem isSubquotientOf_iff_of_bijective (q : N.Hom P)
 theorem isSubquotientOf_of_injective (q : N.Hom P)
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (hi : Function.Injective q) : B.IsSubquotientOf C := by
-  let i : N.Hom (P.submodule q.range) :=
-    { toLieModuleHom := q.toLieModuleHom.codRestrict q.range.toLieSubmodule
-        (fun w ↦ Hom.mem_range.mpr ⟨w, rfl⟩)
-      map_ρ := fun a w ↦ by
-        apply Subtype.ext
-        rw [GKModule.submodule_ρ_apply_coe]
-        exact q.map_ρ_apply a w }
+  let i := q.codRestrict q.range (fun w ↦ Hom.mem_range.mpr ⟨w, rfl⟩)
   let e : Set.range q ≃ q.range.toLieSubmodule :=
     Equiv.subtypeEquivRight fun w ↦ (Hom.mem_range (φ := q) (w := w)).symm
-  have hi' : Function.Bijective i := e.bijective.comp (Set.rangeFactorization_bijective.mpr hi)
+  have hi' : Function.Bijective i := by
+    have hi' := e.bijective.comp (Set.rangeFactorization_bijective.mpr hi)
+    convert hi' using 1
+    funext w
+    apply Subtype.ext
+    exact q.codRestrict_apply_coe _ _ w
   have hs := hq.isStable_range
   have h : B.ρ.IsIntertwiningMap (C.submodule q.range hs).ρ i.toLieModuleHom.toLinearMap := by
     refine ⟨fun g w ↦ ?_⟩
     apply Subtype.ext
-    rw [submodule_ρ_apply_coe]
+    simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, i,
+      submodule_ρ_apply_coe, Hom.codRestrict_apply_coe]
     exact hq.isIntertwining g w
   obtain ⟨t, ht, htq, _⟩ := exists_inverse i h hi'
   exact ⟨_, hs, t, ht, htq.surjective⟩
@@ -250,17 +248,45 @@ theorem IsSubquotientOf.of_injective (h : B.IsSubquotientOf A) (q : M.Hom P)
     (hq : A.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
     (hi : Function.Injective q) : B.IsSubquotientOf C := by
   obtain ⟨U, hU, f, hf, hs⟩ := h
-  let i : (M.submodule U).Hom M :=
-    { toLieModuleHom := U.toLieSubmodule.incl
-      map_ρ := fun a v ↦ M.submodule_ρ_apply_coe U a v }
-  have hi' : Function.Injective (q.comp i) := by
-    rw [Hom.coe_comp]
-    exact hi.comp U.toLieSubmodule.injective_incl
+  have hi' : Function.Injective (q.comp U.incl) := by
+    rw [Hom.coe_comp, GKSubmodule.coe_incl]
+    exact hi.comp Subtype.val_injective
   have he : (A.submodule U hU).IsSubquotientOf C := by
-    refine isSubquotientOf_of_injective (q.comp i) ⟨fun g v ↦ ?_⟩ hi'
-    rw [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, Hom.comp_apply, Hom.comp_apply]
+    refine isSubquotientOf_of_injective (q.comp U.incl) ⟨fun g v ↦ ?_⟩ hi'
+    simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, Hom.comp_apply,
+      GKSubmodule.coe_incl, submodule_ρ_apply_coe]
     exact hq.isIntertwining g v
   exact he.of_surjective f hf hs
+
+/-- Subquotients of subquotients are subquotients. Lift the inner stable submodule
+through the outer surjection before composing the quotient maps. -/
+theorem IsSubquotientOf.trans (h : B.IsSubquotientOf A) (h' : A.IsSubquotientOf C) :
+    B.IsSubquotientOf C := by
+  obtain ⟨U, hU, f, hf, sf⟩ := h
+  obtain ⟨T, hT, q, hq, sq⟩ := h'
+  have hpre : (A.submodule U hU).IsSubquotientOf (C.submodule T hT) := by
+    let r := q.comp (U.comap q).incl
+    have hr (v : (U.comap q).toLieSubmodule) : r v ∈ U := by
+      simp only [r, Hom.comp_apply, GKSubmodule.coe_incl]
+      exact GKSubmodule.mem_comap.mp v.property
+    refine ⟨_, hq.isStable_comap hU, r.codRestrict U hr, ⟨fun g v ↦ ?_⟩, ?_⟩
+    · apply Subtype.ext
+      simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, Hom.codRestrict_apply_coe,
+        submodule_ρ_apply_coe, r, Hom.comp_apply, GKSubmodule.coe_incl]
+      exact hq.isIntertwining g v.val
+    · intro u
+      obtain ⟨t, ht⟩ := sq u.val
+      have ht' : t ∈ U.comap q := GKSubmodule.mem_comap.mpr (ht.symm ▸ u.property)
+      refine ⟨⟨t, ht'⟩, Subtype.ext ?_⟩
+      simpa only [Hom.codRestrict_apply_coe, r, Hom.comp_apply, GKSubmodule.coe_incl] using ht
+  have hi : (C.submodule T hT).ρ.IsIntertwiningMap C.ρ T.incl.toLieModuleHom.toLinearMap := by
+    refine ⟨fun g t ↦ ?_⟩
+    simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, GKSubmodule.coe_incl,
+      submodule_ρ_apply_coe]
+  have hinj : Function.Injective T.incl := by
+    rw [GKSubmodule.coe_incl]
+    exact Subtype.val_injective
+  exact (hpre.of_injective T.incl hi hinj).of_surjective f hf sf
 
 end Monoid
 
@@ -282,7 +308,7 @@ noncomputable def fixed (J : Subgroup G) : GKSubmodule M where
     exact (A.map_ρ g.val a v).trans (congrArg (M.ρ a) h)
 
 @[simp]
-theorem mem_fixed_iff {J : Subgroup G} {v : V} :
+theorem mem_fixed {J : Subgroup G} {v : V} :
     v ∈ A.fixed J ↔ ∀ g : J, A.ρ g.val v = v :=
   (Iff.rfl)
 
@@ -333,7 +359,8 @@ structure IsAdmissible : Prop where
     (M.submodule (A.fixed J.toSubgroup)).ρ.HasFiniteMultiplicities
 
 /-- An irreducible admissible subquotient for all three actions. -/
-structure IsConstituentOf (B : CommutingAction N G) (A : CommutingAction M G) : Prop where
+structure IsIrreducibleAdmissibleSubquotientOf
+    (B : CommutingAction N G) (A : CommutingAction M G) : Prop where
   /-- Irreducibility of the candidate for the joint action. -/
   irreducible : B.IsIrreducible
   /-- Admissibility of the candidate. -/
@@ -370,9 +397,10 @@ theorem IsAdmissible.of_injective (hC : C.IsAdmissible) (q : N.Hom P)
 
 /-- Being an irreducible admissible subquotient depends only on the joint
 isomorphism class of the candidate. -/
-theorem isConstituentOf_iff_of_bijective (q : N.Hom P)
+theorem isIrreducibleAdmissibleSubquotientOf_iff_of_bijective (q : N.Hom P)
     (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap)
-    (hb : Function.Bijective q) : B.IsConstituentOf A ↔ C.IsConstituentOf A := by
+    (hb : Function.Bijective q) :
+    B.IsIrreducibleAdmissibleSubquotientOf A ↔ C.IsIrreducibleAdmissibleSubquotientOf A := by
   obtain ⟨t, ht, htq, hqt⟩ := exists_inverse q hq hb
   constructor
   · rintro ⟨hi, ha, ho⟩

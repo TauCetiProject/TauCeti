@@ -80,6 +80,17 @@ theorem finitelyRepresentable_iff :
         ∃ T : S →L[𝕜] F, ∀ x : S, (1 - ε) * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ (1 + ε) * ‖x‖ :=
   Iff.rfl
 
+/-- A normed space is finitely representable in `F` if each of its finite-dimensional
+subspaces embeds linearly and isometrically into `F`. -/
+theorem finitelyRepresentable_of_forall_linearIsometry
+    (h : ∀ S : Submodule 𝕜 E, FiniteDimensional 𝕜 S → Nonempty (S →ₗᵢ[𝕜] F)) :
+    FinitelyRepresentable 𝕜 E F := by
+  intro S hS ε hε
+  obtain ⟨J⟩ := h S hS
+  refine ⟨J.toContinuousLinearMap, fun x ↦ ?_⟩
+  simp only [LinearIsometry.coe_toContinuousLinearMap, J.norm_map]
+  constructor <;> nlinarith [norm_nonneg x]
+
 /-- If `E` is finitely representable in `F`, then each finite-dimensional subspace of `E` embeds
 into `F` with distortion bounds `1 ± ε`, for every `ε > 0`. -/
 theorem FinitelyRepresentable.exists_continuousLinearMap (h : FinitelyRepresentable 𝕜 E F)

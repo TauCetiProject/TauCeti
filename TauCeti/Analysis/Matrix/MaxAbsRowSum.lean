@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Normed.Lp.Matrix
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
@@ -45,6 +47,9 @@ second moment about a point into the variance and the squared distance of the me
 * `Matrix.maxAbsRowSum_eq_linfty_opNNNorm`: it is the norm of Mathlib's scoped instance
   `Matrix.linftyOpNormedAddCommGroup`.
 * `Matrix.maxAbsRowSum_le_iff`, `Matrix.sum_nnNorm_le_maxAbsRowSum`: its characterization.
+* `Matrix.norm_toLpLin_top_top`, `Matrix.norm_toLpLin_one_one`: the operator norm of `v ↦ A v`
+  for the `ℓ^∞` norm on vectors is the largest absolute row sum of `A`, and for the `ℓ¹` norm the
+  largest absolute column sum.
 * `Matrix.maxAbsRowSum_mul_le`, `Matrix.nnNorm_mulVec_le`, `Matrix.nnNorm_vecMul_le`:
   submultiplicativity and the bounds on matrix-vector products.
 * `Matrix.maxAbsRowSum_vecMulVec`: `‖u vᵀ‖∞ = ‖u‖∞ ∑_j ‖v_j‖`, hence
@@ -206,6 +211,43 @@ theorem norm_vecMul_le (v : m → α) (A : Matrix m n α) :
   NNReal.coe_le_coe.2 (nnNorm_vecMul_le v A)
 
 end NonUnitalSeminormedRing
+
+/-! ### Operator norms for the `ℓ^∞` and `ℓ¹` norms on vectors -/
+
+section LpOperatorNorm
+
+variable [DecidableEq n] {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+
+open scoped Matrix.Norms.Operator in
+/-- For the sup norm `ℓ^∞` on vectors, the operator norm of `v ↦ A v` is the largest absolute row
+sum of `A`. -/
+theorem norm_toLpLin_top_top [NormedAlgebra ℝ 𝕜] (A : Matrix m n 𝕜) :
+    ‖LinearMap.toContinuousLinearMap (toLpLin ⊤ ⊤ A)‖ = maxAbsRowSum A := by
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (NNReal.coe_nonneg _) fun v ↦ ?_) ?_
+  · simpa [toLpLin_apply] using norm_mulVec_le A v.ofLp
+  · rw [coe_maxAbsRowSum_eq_linfty_opNorm, linfty_opNorm_eq_opNorm]
+    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_
+    simpa [toLpLin_apply] using
+      (LinearMap.toContinuousLinearMap (toLpLin ⊤ ⊤ A)).le_opNorm (WithLp.toLp ⊤ v)
+
+/-- For the `ℓ¹` norm on vectors, the operator norm of `v ↦ A v` is the largest absolute column
+sum of `A`, the largest absolute row sum of `Aᵀ`. -/
+theorem norm_toLpLin_one_one (A : Matrix m n 𝕜) :
+    ‖LinearMap.toContinuousLinearMap (toLpLin 1 1 A)‖ = maxAbsRowSum Aᵀ := by
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (NNReal.coe_nonneg _) fun v ↦ ?_)
+    (coe_maxAbsRowSum_le (norm_nonneg _) fun j ↦ ?_)
+  · simp only [LinearMap.coe_toContinuousLinearMap', toLpLin_apply, PiLp.norm_eq_of_L1, mul_sum]
+    calc ∑ i, ‖(A *ᵥ v.ofLp) i‖ ≤ ∑ i, ∑ j, ‖A i j‖ * ‖v j‖ :=
+          sum_le_sum fun i _ ↦ (norm_sum_le _ _).trans (sum_le_sum fun j _ ↦ norm_mul_le _ _)
+      _ = ∑ j, (∑ i, ‖A i j‖) * ‖v j‖ := by rw [sum_comm]; simp only [sum_mul]
+      _ ≤ ∑ j, (maxAbsRowSum Aᵀ : ℝ) * ‖v j‖ := by
+          gcongr with j
+          exact sum_norm_le_maxAbsRowSum Aᵀ j
+  · have h := (LinearMap.toContinuousLinearMap (toLpLin 1 1 A)).le_opNorm
+      (WithLp.toLp 1 (Pi.single j 1))
+    simpa [toLpLin_apply, PiLp.norm_eq_of_L1, mulVec_single] using h
+
+end LpOperatorNorm
 
 /-! ### Positive-semidefinite matrices -/
 

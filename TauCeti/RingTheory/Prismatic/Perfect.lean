@@ -1,0 +1,83 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Torsion.Basic
+public import TauCeti.RingTheory.Prismatic.Prism
+import TauCeti.RingTheory.DeltaRing.Distinguished.Quotient
+import TauCeti.RingTheory.DeltaRing.Torsion
+import TauCeti.RingTheory.Prismatic.Frobenius.Pullback
+import TauCeti.RingTheory.Prismatic.Orientation
+
+/-!
+# Perfect prisms are orientable and bounded
+
+Let `(B, J)` be a perfect prism, that is, a prism on a `δ`-ring `B` whose Frobenius lift `φ` is
+bijective. For every prism the ideal `φ(J) B` is principal
+(`TauCeti.Prism.isPrincipal_map_frobenius`); as `φ` is an automorphism of `B`, so is `J`. Hence
+`(B, J)` is orientable, and `B ⧸ J` is the quotient of `B` by a distinguished element. A perfect
+`δ`-ring is `p`-torsion-free with reduced reduction modulo `p`, so the torsion bound for such
+quotients (`TauCeti.DeltaRing.IsDistinguished.torsion'_powers_eq_torsionBy`) gives
+`(B ⧸ J)[p ^ ∞] = (B ⧸ J)[p]`. In particular `(B, J)` is bounded.
+
+## Main results
+
+* `TauCeti.Prism.isOrientable_of_isPerfect`: a perfect prism is orientable.
+* `TauCeti.Prism.natCast_mul_eq_zero_of_natCast_pow_mul_eq_zero_of_isPerfect`: an element of
+  `B ⧸ J` killed by a power of `p` is killed by `p`.
+* `TauCeti.Prism.torsion'_powers_eq_torsionBy_of_isPerfect`: `(B ⧸ J)[p ^ ∞] = (B ⧸ J)[p]`.
+* `TauCeti.Prism.isBounded_of_isPerfect`: a perfect prism is bounded.
+
+## References
+
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022),
+  Lemma 2.34, Lemma 3.6 and Lemma 3.8.
+-/
+
+public section
+
+namespace TauCeti.Prism
+
+open DeltaRing
+
+variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [DeltaRing p B] (P : Prism p B)
+
+/-- **A perfect prism is orientable** (Bhatt and Scholze, Lemma 3.8): if `φ(J) B = (d)`, then
+`J = (φ⁻¹ d)`. -/
+theorem isOrientable_of_isPerfect (hB : IsPerfect p B) : P.IsOrientable := by
+  obtain ⟨d, hd⟩ := P.isPrincipal_map_frobenius
+  refine P.isOrientable_iff.2 ⟨hB.frobeniusEquiv.symm d, ?_⟩
+  have hφ : (hB.frobeniusEquiv : B →+* B) = frobenius p B := RingHom.ext hB.frobeniusEquiv_apply
+  rw [← Ideal.map_of_equiv (I := P.ideal) hB.frobeniusEquiv, hφ, hd]
+  simp [Ideal.map_span]
+
+/-- **The sharp torsion bound for perfect prisms** (Bhatt and Scholze, Lemma 3.8): for a perfect
+prism `(B, J)`, the submodule of elements of `B ⧸ J` killed by a power of `p` is the submodule of
+elements killed by `p`. -/
+theorem torsion'_powers_eq_torsionBy_of_isPerfect (hB : IsPerfect p B) :
+    Submodule.torsion' (B ⧸ P.ideal) (B ⧸ P.ideal) (Submonoid.powers (p : B ⧸ P.ideal)) =
+      Submodule.torsionBy (B ⧸ P.ideal) (B ⧸ P.ideal) (p : B ⧸ P.ideal) := by
+  obtain ⟨d⟩ := (P.isOrientable_of_isPerfect hB).nonempty_orientation
+  have := hB.isReduced_quotient
+  rw [d.ideal_eq]
+  exact d.isDistinguished.torsion'_powers_eq_torsionBy hB.isRegular_natCast
+
+/-- For a perfect prism `(B, J)`, an element of `B ⧸ J` killed by a power of `p` is killed by `p`
+(Bhatt and Scholze, Lemma 3.8). -/
+theorem natCast_mul_eq_zero_of_natCast_pow_mul_eq_zero_of_isPerfect (hB : IsPerfect p B)
+    {x : B ⧸ P.ideal} {n : ℕ} (hx : (p : B ⧸ P.ideal) ^ n * x = 0) : (p : B ⧸ P.ideal) * x = 0 := by
+  have h : x ∈ Submodule.torsion' (B ⧸ P.ideal) (B ⧸ P.ideal)
+      (Submonoid.powers (p : B ⧸ P.ideal)) := ⟨⟨_, n, rfl⟩, hx⟩
+  rwa [P.torsion'_powers_eq_torsionBy_of_isPerfect hB, Submodule.mem_torsionBy_iff,
+    smul_eq_mul] at h
+
+/-- **A perfect prism is bounded** (Bhatt and Scholze, Lemma 3.8). -/
+theorem isBounded_of_isPerfect (hB : IsPerfect p B) : P.IsBounded :=
+  P.isBounded_iff.2 ⟨1, fun _ ⟨_, hx⟩ ↦ by
+    rw [pow_one]
+    exact P.natCast_mul_eq_zero_of_natCast_pow_mul_eq_zero_of_isPerfect hB hx⟩
+
+end TauCeti.Prism

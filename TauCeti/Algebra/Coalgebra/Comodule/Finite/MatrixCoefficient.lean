@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
@@ -369,20 +370,21 @@ theorem matrixCoefficientSubmodule_tensorUnit :
 
 end Bialgebra
 
-section FieldBialgebra
+section RingBialgebra
 
-variable {K : Type u} [Field K]
-variable {C : Type v} [Semiring C] [Bialgebra K C]
+variable {R : Type u} [CommRing R]
+variable {C : Type v} [Semiring C] [Bialgebra R C]
 
-/-- The matrix coefficients of two tensor powers of a finite-dimensional comodule multiply into
+/-- The matrix coefficients of two tensor powers of a finite projective comodule multiply into
 the coefficients of the tensor power of the summed degree. -/
-theorem mul_matrixCoefficientSubmodule_tensorPow (X : FGComoduleCat.{u, v, u} K C) (m n : ℕ) :
-    Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := ↥(tensorPow X m)) *
-        Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := ↥(tensorPow X n)) =
-      Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := ↥(tensorPow X (n + m))) := by
+theorem mul_matrixCoefficientSubmodule_tensorPow (X : FGComoduleCat.{u, v, u} R C)
+    [Module.Projective R X] (m n : ℕ) :
+    Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := ↥(tensorPow X m)) *
+        Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := ↥(tensorPow X n)) =
+      Comodule.matrixCoefficientSubmodule (R := R) (C := C) (M := ↥(tensorPow X (n + m))) := by
   rw [← matrixCoefficientSubmodule_tensorObj,
     matrixCoefficientSubmodule_eq_of_iso (tensorPowAddIso X m n)]
 
-end FieldBialgebra
+end RingBialgebra
 
 end TauCeti.FGComoduleCat

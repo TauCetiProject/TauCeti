@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Assoc
 public import TauCeti.RepresentationTheory.Tensor.Pi.Discrete
 public import TauCeti.RepresentationTheory.Tensor.Power
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 
 /-!
 # Tensor powers of a discrete `G`-module as cup-product coefficients
@@ -43,6 +44,8 @@ iterated cup product of degree-one classes
   `TauCeti.DiagonalTensorPower.tmulTopPairing`: concatenation, appending a factor and the tensor
   product of two factors as coefficient pairings `TauCeti.TopPairing` of discrete `G`-modules.
 * `TauCeti.DiagonalTensorPower.oneIso`: the identification `M ≅ M^{⊗1}` of discrete `G`-modules.
+* `TauCeti.DiagonalTensorPower.tmulLiftHom`: the morphism of discrete `G`-modules `M^{⊗2} → N`
+  attached to an equivariant biadditive map `M × M → N`.
 
 ## Main results
 
@@ -50,6 +53,8 @@ iterated cup product of degree-one classes
   discrete `G`-modules.
 * `TauCeti.DiagonalTensorPower.cup_snocTopPairing_snocTopPairing`: for degree-one classes `y`, `z`,
   `(x ⌣ y) ⌣ z = x ⌣ (y ⌣ z)` with `y ⌣ z ∈ H²(G, M^{⊗2})`.
+* `TauCeti.DiagonalTensorPower.map_tmulLiftHom_cup_tmulTopPairing`: the cup product along a pairing
+  `M × M → N` is the image of the cup product with values in `M^{⊗2}`.
 
 ## References
 
@@ -172,6 +177,26 @@ theorem oneIso_inv_apply (t : DiagonalTensorPower G M 1) :
 
 end Cup
 
+section Lift
+
+variable {G : Type*} [Monoid G] {M : Type u} [AddCommGroup M] [DistribMulAction G M]
+  {N : Type u} [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
+
+/-- **The coefficient map of a pairing**: the morphism of discrete `G`-modules `M^{⊗2} → N`,
+`x ⊗ y ↦ f x y`, attached to an equivariant biadditive map `f : M × M → N`. -/
+noncomputable def tmulLiftHom (f : M →+ M →+ N)
+    (hf : ∀ (g : G) (x y : M), f (g • x) (g • y) = g • f x y) :
+    ofDiscreteModule ℤ G (DiagonalTensorPower G M 2) ⟶ ofDiscreteModule ℤ G N :=
+  ofDiscreteModuleMap (tmulLift f).toIntLinearMap (tmulLift_smul hf)
+
+@[simp]
+theorem tmulLiftHom_hom_apply (f : M →+ M →+ N)
+    (hf : ∀ (g : G) (x y : M), f (g • x) (g • y) = g • f x y) (t : DiagonalTensorPower G M 2) :
+    (tmulLiftHom f hf).hom t = tmulLift f t :=
+  ofDiscreteModuleMap_hom_apply _ _ t
+
+end Lift
+
 section CupAssoc
 
 variable {M : Type u} [AddCommGroup M] {G : Type u} [Group G] [TopologicalSpace G]
@@ -189,6 +214,28 @@ theorem cup_snocTopPairing_snocTopPairing (m : ℕ)
   TopPairing.cup_assoc _ _ _ _ (fun (t : DiagonalTensorPower G M h) (x y : M) ↦ by
     simp only [snocTopPairing_bil, mulTopPairing_bil, tmulTopPairing_bil]
     exact snocPairing_snocPairing t x y) m 1 1 x y z
+
+open CategoryTheory in
+/-- **The cup product along a pairing factors through the tensor square**: for an equivariant
+biadditive map `f : M × M → N`, the coefficient map `M^{⊗2} → N` of `f` sends the cup product
+`x ⌣ y ∈ Hᵐ⁺ⁿ(G, M^{⊗2})` to the cup product of `x` and `y` along `f`. -/
+theorem map_tmulLiftHom_cup_tmulTopPairing {N : Type u} [AddCommGroup N] [TopologicalSpace N]
+    [DiscreteTopology N] [DistribMulAction G N] (f : M →+ M →+ N)
+    (hf : ∀ (g : G) (x y : M), f (g • x) (g • y) = g • f x y) (m n : ℕ)
+    (x : continuousCohomology m (ofDiscreteModule ℤ G M))
+    (y : continuousCohomology n (ofDiscreteModule ℤ G M)) :
+    (continuousCohomologyFunctor _ _ (m + n)).map (tmulLiftHom f hf)
+        ((tmulTopPairing G M).cup m n x y) =
+      (ofDiscreteModulePairing f hf).cup m n x y := by
+  have h := (tmulTopPairing G M).cup_coeffMap_left_id (ofDiscreteModulePairing f hf) (𝟙 _)
+    (tmulLiftHom f hf)
+    -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
+    -- with `M` and `DiagonalTensorPower G M 2` up to unfolding `ofDiscreteModule`
+    (fun (x y : M) ↦ (congrArg _ (tmulTopPairing_bil x y)).trans <|
+      (tmulLiftHom_hom_apply f hf _).trans <|
+        (show tmulLift f (tmulPairing G M x y) = f x y by simp).trans
+          (ofDiscreteModulePairing_bil_apply f hf x y).symm) m n x y
+  rwa [CategoryTheory.Functor.map_id, CategoryTheory.id_apply] at h
 
 end CupAssoc
 
