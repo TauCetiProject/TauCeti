@@ -44,7 +44,7 @@ That `N_G(𝔮_J)` is closed is `TauCeti.Lie.isClosed_adjointNormalizer`.
 
 public section
 
-open LieAlgebra Module TauCeti.Lie
+open TauCeti.Lie
 open scoped ContDiff Manifold
 
 namespace LieEquiv.IsCartanInvolution
@@ -66,16 +66,9 @@ theorem mem_adjointNormalizer_standardParabolic_of_forall_Ad_eq {g : G}
     (hg : ∀ X ∈ splitComponent b J, Ad (I := I) g X = X) :
     g ∈ adjointNormalizer (standardParabolic b J).toSubmodule := by
   obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
-  have hgX := hg X (coe_mem_splitComponent_iff.mpr fun j hj ↦ (hX j).2.mpr hj)
-  rw [mem_adjointNormalizer_iff_forall_mem,
-    toSubmodule_standardParabolic_eq_nonnegEigenspaces (fun j ↦ (hX j).1) fun j ↦ (hX j).2]
-  -- `Ad_g` fixes `X`, so it preserves each eigenspace of `ad X`.
-  refine End.nonnegEigenspaces_le_iff
-    (p := Submodule.comap (Ad (I := I) g).toLinearEquiv.toLinearMap _)
-    |>.mpr fun c hc Y hY ↦ End.eigenspace_le_nonnegEigenspaces _ hc ?_
-  rw [End.mem_eigenspace_iff, ad_apply] at hY ⊢
-  exact (congrArg (⁅·, Ad (I := I) g Y⁆) hgX.symm).trans <|
-    ((Ad (I := I) g).map_lie _ _).symm.trans <| (congrArg _ hY).trans (map_smul _ _ _)
+  rw [toSubmodule_standardParabolic_eq_nonnegEigenspaces (fun j ↦ (hX j).1) fun j ↦ (hX j).2]
+  exact mem_adjointNormalizer_nonnegEigenspaces_of_Ad_eq <|
+    hg X (coe_mem_splitComponent_iff.mpr fun j hj ↦ (hX j).2.mpr hj)
 
 /-- **The Lie algebra of `N_G(𝔮_J)` is `𝔮_J`.** -/
 theorem lieSubalgebraOfSubgroup_adjointNormalizer_standardParabolic [T2Space G] :

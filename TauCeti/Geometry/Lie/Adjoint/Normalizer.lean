@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Normalizer
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
+public import TauCeti.LinearAlgebra.Eigenspace.Nonneg
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
 import TauCeti.Geometry.Lie.Subgroup.Commutative
@@ -34,6 +35,8 @@ A parabolic subgroup of a real semisimple Lie group is the normalizer `N_G(𝔮)
 * `TauCeti.Lie.mem_adjointNormalizer_iff_forall_mem` and
   `TauCeti.Lie.mem_adjointNormalizer_iff_map_eq`:
   `g ∈ N_G(S)` exactly when `Ad_g S ⊆ S`, and exactly when `Ad_g S = S`.
+* `TauCeti.Lie.mem_adjointNormalizer_nonnegEigenspaces_of_Ad_eq`: if `Ad_g X = X`, then `g`
+  normalizes the sum of the eigenspaces of `ad X` with nonnegative eigenvalue.
 * `TauCeti.Lie.isClosed_adjointNormalizer`: `N_G(S)` is closed.
 * `TauCeti.Lie.mem_lieSubalgebraOfSubgroup_adjointNormalizer`: the Lie algebra of `N_G(S)` is
   `{X | [X, S] ⊆ S}`.
@@ -127,6 +130,25 @@ theorem adjointNormalizer_map_Ad (g : G) (S : Submodule ℝ (LeftInvariantDeriva
   ext h
   simp only [adjointNormalizer, Subgroup.mem_comap, Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
     MonoidHom.comp_apply, map_mul, map_inv]
+
+/-- **If `Ad_g` fixes `X`, then `g` normalizes the sum of the eigenspaces of `ad X` with nonnegative
+eigenvalue**: `Ad_g` preserves each eigenspace of `ad X`. -/
+theorem mem_adjointNormalizer_nonnegEigenspaces_of_Ad_eq {X : LeftInvariantDerivation I G}
+    (hg : Ad (I := I) g X = X) :
+    g ∈ adjointNormalizer (LieAlgebra.ad ℝ _ X).nonnegEigenspaces := by
+  rw [mem_adjointNormalizer_iff_forall_mem]
+  suffices h : (LieAlgebra.ad ℝ _ X).nonnegEigenspaces ≤
+      (LieAlgebra.ad ℝ _ X).nonnegEigenspaces.comap (Ad (I := I) g).toLinearEquiv.toLinearMap by
+    intro Y hY
+    simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
+      using h hY
+  refine Module.End.nonnegEigenspaces_le_iff.mpr fun c hc Y hY ↦ ?_
+  rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
+  refine Module.End.eigenspace_le_nonnegEigenspaces _ hc ?_
+  rw [Module.End.mem_eigenspace_iff, LieAlgebra.ad_apply] at hY ⊢
+  calc ⁅X, Ad (I := I) g Y⁆ = ⁅Ad (I := I) g X, Ad (I := I) g Y⁆ := by rw [hg]
+    _ = Ad (I := I) g ⁅X, Y⁆ := (LieEquiv.map_lie _ X Y).symm
+    _ = c • Ad (I := I) g Y := by rw [hY, map_smul]
 
 /-- **The normalizer of a subspace of the Lie algebra is a closed subgroup.** -/
 theorem isClosed_adjointNormalizer (S : Submodule ℝ (LeftInvariantDerivation I G)) :
