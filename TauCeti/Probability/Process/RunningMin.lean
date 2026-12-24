@@ -13,9 +13,11 @@ import Mathlib.Topology.Order.Compact
 # Running minima and excursion intervals of real-valued paths on `ℝ≥0`
 
 For a path `k : ℝ≥0 → ℝ`, the running minimum `TauCeti.runMin k t = sInf (k '' Set.Iic t)` is
-antitone and continuous whenever `k` is continuous. The open set `{r | runMin k r < k r}` decomposes
-into countably many pairwise disjoint open excursion intervals `TauCeti.IsExcursionInterval k a b`,
-carrying normalized continuous excursions `TauCeti.excursionAbove k a b`.
+antitone and continuous whenever `k` is continuous. When `k` is continuous and coincides with
+`runMin k` on `[T, ∞)`, the open set `{r ∈ (0, T) | runMin k r < k r}` decomposes into countably
+many pairwise disjoint open excursion intervals `TauCeti.IsExcursionInterval k a b`
+(`TauCeti.iUnion_isExcursionInterval`), carrying normalized continuous excursions
+`TauCeti.excursionAbove k a b`.
 
 ## Main definitions and results
 
@@ -94,8 +96,8 @@ theorem antitone_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) : Antitone (ru
 theorem continuous_runMin {k : ℝ≥0 → ℝ} (hk : Continuous k) : Continuous (runMin k) := by
   have heq : runMin k = fun t ↦ sInf ((fun s : ℝ≥0 ↦ k (s * t)) '' Icc 0 1) := by
     ext t
-    rw [runMin_def, show (fun s : ℝ≥0 ↦ k (s * t)) = k ∘ (· * t) from rfl,
-      Set.image_comp, Set.image_mul_right_Icc zero_le_one (zero_le (a := t)),
+    rw [runMin_def, ← Set.image_image (f := (· * t)) (g := k),
+      Set.image_mul_right_Icc zero_le_one (zero_le (a := t)),
       zero_mul, one_mul, show Icc (0 : ℝ≥0) t = Iic t from Set.Icc_bot]
   rw [heq]
   exact isCompact_Icc.continuous_sInf (f := fun t s : ℝ≥0 ↦ k (s * t))

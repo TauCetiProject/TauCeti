@@ -27,7 +27,10 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 
 ## Main definitions
 
-* `TauCeti.codingMin g s t`: the minimum `m_g(s, t)` of `g` on `Set.uIcc s t`.
+* `TauCeti.codingMin g s t`: the minimum `m_g(s, t)` of a continuous function `g : C(X, ℝ)` on
+  `Set.uIcc s t`, for any linear order `X` with a topology (with `TauCeti.le_codingMin_iff`,
+  `TauCeti.codingMin_le`, `TauCeti.exists_mem_uIcc_eq_codingMin`, `TauCeti.codingMin_self`, and
+  `TauCeti.codingMin_comm`).
 * `TauCeti.codingDist g s t`: `d_g(s, t) = g s + g t - 2 m_g(s, t)`.
 * `TauCeti.CodingPseudo g`: the type `I` with the pseudometric `d_g`.
 * `TauCeti.CodedTree g`: the tree `T_g` coded by `g`, the separation quotient of `CodingPseudo g`.
@@ -68,7 +71,7 @@ namespace TauCeti
 /-! ### The minimum of a coding function and the pseudometric `d_g` -/
 
 /-- `m_g(s, t)`: the minimum of `g` on the interval `Set.uIcc s t` between `s` and `t`. -/
-def codingMin (g : C(I, ℝ)) (s t : I) : ℝ :=
+def codingMin {X : Type*} [TopologicalSpace X] [LinearOrder X] (g : C(X, ℝ)) (s t : X) : ℝ :=
   sInf (g '' uIcc s t)
 
 /-- `d_g(s, t) = g s + g t - 2 m_g(s, t)`, the pseudometric coded by `g`. -/
@@ -76,7 +79,8 @@ def codingDist (g : C(I, ℝ)) (s t : I) : ℝ :=
   g s + g t - 2 * codingMin g s t
 
 /-- The defining formula of `codingMin`. -/
-theorem codingMin_def (g : C(I, ℝ)) (s t : I) : codingMin g s t = sInf (g '' uIcc s t) :=
+theorem codingMin_def {X : Type*} [TopologicalSpace X] [LinearOrder X] (g : C(X, ℝ))
+    (s t : X) : codingMin g s t = sInf (g '' uIcc s t) :=
   (rfl)
 
 /-- The defining formula of `codingDist`. -/
@@ -85,23 +89,36 @@ theorem codingDist_def (g : C(I, ℝ)) (s t : I) :
   (rfl)
 
 /-- `m_g(s, t)` is at most the value of `g` at each point between `s` and `t`. -/
-theorem codingMin_le (g : C(I, ℝ)) {s t r : I} (hr : r ∈ uIcc s t) : codingMin g s t ≤ g r := by
+theorem codingMin_le {X : Type*} [TopologicalSpace X] [LinearOrder X] [CompactIccSpace X]
+    (g : C(X, ℝ)) {s t r : X} (hr : r ∈ uIcc s t) : codingMin g s t ≤ g r := by
   rw [codingMin_def]
   exact csInf_le (isCompact_uIcc.image g.continuous).bddBelow (mem_image_of_mem g hr)
 
+/-- `c ≤ m_g(s, t)` if and only if `c ≤ g r` for every `r ∈ Set.uIcc s t`. -/
+theorem le_codingMin_iff {X : Type*} [TopologicalSpace X] [LinearOrder X] [CompactIccSpace X]
+    (g : C(X, ℝ)) (s t : X) {c : ℝ} :
+    c ≤ codingMin g s t ↔ ∀ r ∈ uIcc s t, c ≤ g r := by
+  rw [codingMin_def]
+  refine ⟨fun hc r hr ↦ hc.trans (csInf_le (isCompact_uIcc.image g.continuous).bddBelow
+    (mem_image_of_mem g hr)),
+    fun hc ↦ le_csInf (nonempty_uIcc.image g) (by rintro _ ⟨r, hr, rfl⟩; exact hc r hr)⟩
+
 /-- `g` attains its minimum `m_g(s, t)` between `s` and `t`. -/
-theorem exists_mem_uIcc_eq_codingMin (g : C(I, ℝ)) (s t : I) :
+theorem exists_mem_uIcc_eq_codingMin {X : Type*} [TopologicalSpace X] [LinearOrder X]
+    [CompactIccSpace X] (g : C(X, ℝ)) (s t : X) :
     ∃ r ∈ uIcc s t, g r = codingMin g s t := by
   rw [codingMin_def]
   exact (isCompact_uIcc.image g.continuous).sInf_mem (nonempty_uIcc.image g)
 
 /-- The minimum of `g` on `[s, s]` is `g s`. -/
 @[simp]
-theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s := by
+theorem codingMin_self {X : Type*} [TopologicalSpace X] [LinearOrder X] (g : C(X, ℝ)) (s : X) :
+    codingMin g s s = g s := by
   simp [codingMin_def]
 
 /-- `m_g(s, t)` does not depend on the order of `s` and `t`. -/
-theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s := by
+theorem codingMin_comm {X : Type*} [TopologicalSpace X] [LinearOrder X] (g : C(X, ℝ))
+    (s t : X) : codingMin g s t = codingMin g t s := by
   rw [codingMin_def, codingMin_def, uIcc_comm]
 
 /-- The key inequality behind the triangle inequality of `d_g`:
