@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 /-!
 # Truncating the singular values of a matrix
 
-Let `A` be a square matrix and `τ ≥ 0`. Replacing every singular value `σ` of `A` by `min σ √τ`
+Let `A` be a rectangular matrix and `τ ≥ 0`. Replacing every singular value `σ` of `A` by `min σ √τ`
 gives a matrix `A'` of operator norm at most `√τ`. The spectral measure of `A' A'ᴴ` is the image of
 the spectral measure of `A Aᴴ` under `t ↦ min t τ`, and the rank of `A - A'` is at most the number
 of eigenvalues of `A Aᴴ` above `τ`. So a family of matrices `A` for which the spectral measures of
@@ -36,18 +36,7 @@ open scoped ComplexOrder Matrix.Norms.L2Operator
 
 namespace Matrix
 
-variable {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] [Nonempty n]
-
-/-- The number of eigenvalues above `τ` in terms of the spectral measure. -/
-private lemma card_eigenvalues_gt_eq {T : Matrix n n 𝕜} (hT : T.IsHermitian) (τ : ℝ) :
-    (Fintype.card {i // τ < hT.eigenvalues i} : ℝ) =
-      Fintype.card n * (T.spectralMeasure hT : Measure ℝ).real (Set.Ioi τ) := by
-  have h : ∑ i, (Set.Ioi τ).indicator (1 : ℝ → ENNReal) (hT.eigenvalues i) =
-      (Fintype.card {i // τ < hT.eigenvalues i} : ENNReal) := by
-    simp [Set.indicator_apply, Fintype.card_subtype]
-  rw [Measure.real, spectralMeasure_apply _ hT measurableSet_Ioi, h, ENNReal.toReal_mul,
-    ENNReal.toReal_inv, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
-    mul_inv_cancel_left₀ (by simp)]
+variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [Fintype n] [DecidableEq n]
 
 /-- The weight that is `1` for `t ≤ τ` and `√(τ / t)` for `t > τ` truncates `t` at `τ`. -/
 private lemma ite_sqrt_div_mul_mul {τ : ℝ} (hτ : 0 ≤ τ) (t : ℝ) :
@@ -58,10 +47,9 @@ private lemma ite_sqrt_div_mul_mul {τ : ℝ} (hτ : 0 ≤ τ) (t : ℝ) :
     rw [mul_right_comm, Real.mul_self_sqrt (by positivity), div_mul_cancel₀ _ ht.ne',
       min_eq_right (not_le.1 h).le]
 
-omit [Nonempty n] in
 /-- Multiplying `A` on the left by a real function of `A Aᴴ`, written in the eigenbasis of `A Aᴴ`,
 changes the eigenvalues `t` of `A Aᴴ` into `g(t) t g(t)`. -/
-private lemma conjStarAlgAut_diagonal_mul_mul_conjTranspose (A : Matrix n n 𝕜) (g : ℝ → ℝ) :
+private lemma conjStarAlgAut_diagonal_mul_mul_conjTranspose (A : Matrix n m 𝕜) (g : ℝ → ℝ) :
     let hT := isHermitian_mul_conjTranspose_self A
     let φ := Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) hT.eigenvectorUnitary
     let G := φ (diagonal fun i ↦ (g (hT.eigenvalues i) : 𝕜))
@@ -80,15 +68,15 @@ private lemma conjStarAlgAut_diagonal_mul_mul_conjTranspose (A : Matrix n n 𝕜
     _ = G * φ (diagonal fun i ↦ (hT.eigenvalues i : 𝕜)) * G := by rw [hφ]
     _ = _ := by
       rw [← map_mul, ← map_mul, diagonal_mul_diagonal, diagonal_mul_diagonal]
-      push_cast
-      rfl
+      simp only [RCLike.ofReal_mul]
 
-/-- **Truncation of the singular values.** For a square matrix `A` and `τ ≥ 0` there is a matrix
-`A'` with `‖A'‖² ≤ τ` such that the spectral measure of `A' A'ᴴ` is the image of that of `A Aᴴ`
-under `t ↦ min t τ`, and such that the rank of `A - A'` is at most the number of eigenvalues of
-`A Aᴴ` above `τ`. -/
-theorem exists_norm_sq_le_and_spectralMeasure_eq_map_min (A : Matrix n n 𝕜) {τ : ℝ} (hτ : 0 ≤ τ) :
-    ∃ A' : Matrix n n 𝕜, ‖A'‖ ^ 2 ≤ τ ∧
+/-- **Truncation of the singular values.** For a rectangular matrix `A` and `τ ≥ 0` there is a
+matrix `A'` with `‖A'‖² ≤ τ` such that the spectral measure of `A' A'ᴴ` is the image of that of
+`A Aᴴ` under `t ↦ min t τ`, and such that the rank of `A - A'` is at most the number of eigenvalues
+of `A Aᴴ` above `τ`. -/
+theorem exists_norm_sq_le_and_spectralMeasure_eq_map_min [DecidableEq m] [Nonempty n]
+    (A : Matrix n m 𝕜) {τ : ℝ} (hτ : 0 ≤ τ) :
+    ∃ A' : Matrix n m 𝕜, ‖A'‖ ^ 2 ≤ τ ∧
       (A' * A'ᴴ).spectralMeasure (isHermitian_mul_conjTranspose_self A') =
         ((A * Aᴴ).spectralMeasure (isHermitian_mul_conjTranspose_self A)).map (fun t ↦ min t τ) ∧
       ((A - A').rank : ℝ) ≤ Fintype.card n * ((A * Aᴴ).spectralMeasure
@@ -101,8 +89,7 @@ theorem exists_norm_sq_le_and_spectralMeasure_eq_map_min (A : Matrix n n 𝕜) {
   let G := φ (diagonal fun i ↦ (g (e i) : 𝕜))
   have hG : (G * A) * (G * A)ᴴ = φ (diagonal fun i ↦ ((min (e i) τ : ℝ) : 𝕜)) := by
     refine (conjStarAlgAut_diagonal_mul_mul_conjTranspose A g).trans ?_
-    simp only [g, ite_sqrt_div_mul_mul hτ]
-    rfl
+    simp only [g, ite_sqrt_div_mul_mul hτ, φ, e]
   refine ⟨G * A, ?_, ?_, ?_⟩
   · rw [sq, ← l2_opNorm_mul_conjTranspose_self, hG, Unitary.conjStarAlgAut_apply,
       ← Unitary.coe_star, CStarRing.norm_mul_coe_unitary, CStarRing.norm_coe_unitary_mul]
@@ -116,8 +103,14 @@ theorem exists_norm_sq_le_and_spectralMeasure_eq_map_min (A : Matrix n n 𝕜) {
     rw [spectralMeasure_eq_of_charpoly_eq _ (isHermitian_diagonal_of_self_adjoint _
       (by ext i; simp)) hchar, spectralMeasure_diagonal, spectralMeasure_def,
       map_empiricalMeasureOfFintype (by fun_prop)]
-    rfl
-  · rw [← card_eigenvalues_gt_eq hT.isHermitian]
+    simp only [e, Function.comp_def]
+  · have hcard : (Fintype.card n * ((A * Aᴴ).spectralMeasure hT.isHermitian : Measure ℝ).real
+        (Set.Ioi τ) : ℝ) = Fintype.card {i // τ < e i} := by
+      rw [hT.isHermitian.spectralMeasure_real_Ioi, mul_div_cancel₀ _ (by simp),
+        Fintype.card_subtype]
+      exact congrArg _ (Finset.card_equiv (Fintype.equivOfCardEq (Fintype.card_fin _))
+        (by simp [e, IsHermitian.eigenvalues]))
+    rw [hcard]
     have hdiff : A - G * A = φ (diagonal fun i ↦ (1 - g (e i) : 𝕜)) * A := by
       have h1 : (diagonal fun i ↦ (1 - g (e i) : 𝕜)) = 1 - diagonal fun i ↦ (g (e i) : 𝕜) := by
         rw [← diagonal_one, diagonal_sub]

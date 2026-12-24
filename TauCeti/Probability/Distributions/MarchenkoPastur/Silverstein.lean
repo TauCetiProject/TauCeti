@@ -65,6 +65,10 @@ solutions are the solution.
 * `TauCeti.Probability.IsSilversteinSolution.unique`: there is at most one solution.
 * `TauCeti.Probability.existsUnique_isSilversteinSolution`: if `∫ t² dν < ∞`, there is exactly
   one solution.
+* `TauCeti.Probability.isSilversteinSolution_iff_mul_integral_inv_one_add`: for `Im m ≥ 0` the
+  equation is equivalent to `y ∫ (1 + t m)⁻¹ dν(t) = y - 1 - z m`.
+* `TauCeti.Probability.IsSilversteinSolution.im_mul_nonneg`: if `ν` lives on `[0, ∞)`, every
+  solution satisfies `0 ≤ Im (z m)`.
 * `TauCeti.Probability.IsSilversteinSolution.exists_analyticAt`,
   `TauCeti.Probability.exists_analyticOnNhd_isSilversteinSolution`: the solution depends
   analytically on `z`, so if `∫ t² dν < ∞` it is an analytic function on the upper half-plane.
@@ -238,6 +242,70 @@ theorem exists_analyticAt (h : IsSilversteinSolution ν y z m) (hz : 0 < z.im) :
   linear_combination hw
 
 end IsSilversteinSolution
+
+/-! ### An equivalent form of the equation -/
+
+/-- For `Im m > 0`, `(1 + t m)⁻¹` integrates to `1 - m ∫ t / (1 + t m) dν` against a probability
+measure `ν`. -/
+private lemma integral_inv_one_add_eq [IsProbabilityMeasure ν] (hm : 0 < m.im) :
+    ∫ t, (1 + (t : ℂ) * m)⁻¹ ∂ν = 1 - m * ∫ t, (t : ℂ) / (1 + t * m) ∂ν := by
+  have h (t : ℝ) : (1 + (t : ℂ) * m)⁻¹ = 1 - m * ((t : ℂ) / (1 + t * m)) := by
+    have := slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane hm.ne' t)
+    field_simp
+    ring
+  simp_rw [h]
+  rw [integral_sub (integrable_const _)
+    ((integrable_ofReal_div_one_add_ofReal_mul hm.ne').const_mul _), integral_const_mul]
+  simp
+
+/-- For `Im z > 0` and `0 ≤ Im m`, Silverstein'm equation is equivalent to
+`y ∫ (1 + t m)⁻¹ dν(t) = y - 1 - z m`. In particular, for `Im z > 0` the latter equation has no real
+solutions `m`. -/
+theorem isSilversteinSolution_iff_mul_integral_inv_one_add [IsProbabilityMeasure ν]
+    (hz : 0 < z.im) (hm : 0 ≤ m.im) :
+    IsSilversteinSolution ν y z m ↔ (y : ℂ) * ∫ t, (1 + (t : ℂ) * m)⁻¹ ∂ν = y - 1 - z * m := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [integral_inv_one_add_eq h.im_pos]
+    linear_combination m * h.eq_neg_inv_add_mul_integral - mul_inv_cancel₀ h.ne_zero
+  · have hm' : 0 < m.im := by
+      refine hm.lt_of_ne' fun hm0 ↦ ?_
+      -- For real `m` the left side is real, so `Im (z m) = 0`, hence `m = 0` and `y = y - 1`.
+      obtain ⟨r, rfl⟩ : ∃ r : ℝ, (r : ℂ) = m := ⟨m.re, Complex.ext rfl (by simp [hm0])⟩
+      have hreal : ∫ t, (1 + (t : ℂ) * r)⁻¹ ∂ν = ((∫ t, (1 + t * r)⁻¹ ∂ν : ℝ) : ℂ) := by
+        rw [← integral_complex_ofReal]
+        simp
+      rw [hreal] at h
+      have him := congrArg Complex.im h
+      have hr : r = 0 := by simpa [hz.ne'] using him
+      simp [hr, eq_sub_iff_add_eq] at h
+    refine ⟨hm', ?_⟩
+    have hm0 : m ≠ 0 := fun h0 ↦ by simp [h0] at hm'
+    rw [integral_inv_one_add_eq hm'] at h
+    apply mul_left_cancel₀ hm0
+    linear_combination h + mul_inv_cancel₀ hm0
+
+/-- If `ν` lives on `[0, ∞)`, then every solution `m` of Silverstein'm equation at `z` satisfies
+`0 ≤ Im (z m)`. -/
+theorem IsSilversteinSolution.im_mul_nonneg [IsProbabilityMeasure ν]
+    (h : IsSilversteinSolution ν y z m) (hν : ∀ᵐ t ∂ν, 0 ≤ t) : 0 ≤ (z * m).im := by
+  have hint := integrable_ofReal_div_one_add_ofReal_mul (ν := ν) h.im_pos.ne'
+  have hzm : z * m = -1 + y * ∫ t, m * ((t : ℂ) / (1 + t * m)) ∂ν := by
+    rw [integral_const_mul]
+    linear_combination m * h.eq_neg_inv_add_mul_integral - mul_inv_cancel₀ h.ne_zero
+  have him := integral_im (hint.const_mul m)
+  simp only [RCLike.im_eq_complex_im] at him
+  rw [hzm, add_im, neg_im, one_im, neg_zero, zero_add, im_ofReal_mul, ← him]
+  refine mul_nonneg y.coe_nonneg (integral_nonneg_of_ae ?_)
+  filter_upwards [hν] with t ht
+  -- `m t / (1 + t m) = 1 - (1 + t m)⁻¹` has imaginary part `t Im m / |1 + t m|²`.
+  have hne := slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane h.im_pos.ne' t)
+  have he : m * ((t : ℂ) / (1 + t * m)) = 1 - (1 + (t : ℂ) * m)⁻¹ := by
+    rw [mul_div_assoc', div_eq_iff hne, sub_mul, inv_mul_cancel₀ hne]
+    ring
+  rw [he]
+  simp only [Pi.zero_apply, sub_im, one_im, inv_im, zero_sub, add_im, im_ofReal_mul, zero_add,
+    neg_div, neg_neg]
+  exact div_nonneg (mul_nonneg ht h.im_pos.le) (normSq_nonneg _)
 
 /-! ### Existence by iteration -/
 

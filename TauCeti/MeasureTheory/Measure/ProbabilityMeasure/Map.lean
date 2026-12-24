@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Continuous pushforwards of probability measures
@@ -24,6 +25,12 @@ when the product topology has measurable opens.
 `MeasureTheory.ProbabilityMeasure.continuous_map` by making the map's measurability explicit
 instead of requiring the target's measurable space to be Borel. Its proof uses the same
 bounded-continuous-test-function characterization of weak convergence.
+
+`MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_tendsto`: if random variables converge almost
+surely, then their laws converge weakly. So a law on a space `E` is the weak limit of its images
+under maps of `E` tending pointwise to the identity
+(`MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_tendsto_id`), for instance of the truncations
+of a real law at levels tending to infinity (`MeasureTheory.ProbabilityMeasure.tendsto_map_min`).
 
 `MeasureTheory.ProbabilityMeasure.continuous_map_of_ae_continuous`: the laws of a family of random
 variables that depends continuously on a parameter, for almost every outcome, depend continuously
@@ -149,6 +156,39 @@ end MeasureTheory.ProbabilityMeasure
 
 namespace MeasureTheory.ProbabilityMeasure
 
+open Filter Topology
+
+variable {ι Ω E : Type*} {l : Filter ι} [l.IsCountablyGenerated] [MeasurableSpace Ω]
+  [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+
+/-- If `f i ω → g ω` for almost every `ω`, then the laws of `f i` converge weakly to the law
+of `g`. -/
+lemma tendsto_map_of_ae_tendsto (P : ProbabilityMeasure Ω) {f : ι → Ω → E} {g : Ω → E}
+    (hf : ∀ i, AEMeasurable (f i) P) (hg : AEMeasurable g P)
+    (h : ∀ᵐ ω ∂(P : Measure Ω), Tendsto (fun i ↦ f i ω) l (𝓝 (g ω))) :
+    Tendsto (fun i ↦ P.map (f i)) l (𝓝 (P.map g)) :=
+  (tendstoInDistribution_of_ae_tendsto hf hg h).tendsto
+
+/-- The images of a probability measure under maps which tend almost everywhere to the identity
+converge weakly to the measure. -/
+lemma tendsto_map_of_ae_tendsto_id (μ : ProbabilityMeasure E) {f : ι → E → E}
+    (hf : ∀ i, AEMeasurable (f i) μ)
+    (h : ∀ᵐ x ∂(μ : Measure E), Tendsto (fun i ↦ f i x) l (𝓝 x)) :
+    Tendsto (fun i ↦ μ.map (f i)) l (𝓝 μ) := by
+  have hid : μ.map id = μ := toMeasure_injective (by simp [toMeasure_map])
+  simpa only [hid] using μ.tendsto_map_of_ae_tendsto hf aemeasurable_id h
+
+/-- The truncations of a probability measure on `ℝ` at levels tending to infinity converge weakly
+to the measure. -/
+lemma tendsto_map_min (μ : ProbabilityMeasure ℝ) {c : ι → ℝ} (hc : Tendsto c l atTop) :
+    Tendsto (fun i ↦ μ.map (fun x ↦ min x (c i))) l (𝓝 μ) :=
+  μ.tendsto_map_of_ae_tendsto_id (fun i ↦ by fun_prop)
+    (.of_forall fun _ ↦ tendsto_const_nhds.min_atTop hc)
+
+end MeasureTheory.ProbabilityMeasure
+
+namespace MeasureTheory.ProbabilityMeasure
+
 variable {T Ω E : Type*} [TopologicalSpace T] [SequentialSpace T] [MeasurableSpace Ω]
   [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
 
@@ -158,8 +198,8 @@ space of continuous paths form a continuous curve. -/
 lemma continuous_map_of_ae_continuous (P : ProbabilityMeasure Ω) {f : T → Ω → E}
     (hf : ∀ t, AEMeasurable (f t) P) (hcont : ∀ᵐ ω ∂(P : Measure Ω), Continuous fun t ↦ f t ω) :
     Continuous fun t ↦ P.map (f t) :=
-  continuous_iff_seqContinuous.2 fun _ t hx ↦ (tendstoInDistribution_of_ae_tendsto
-    (fun _ ↦ hf _) (hf t) (hcont.mono fun _ h ↦ (h.tendsto t).comp hx)).tendsto
+  continuous_iff_seqContinuous.2 fun _ t hx ↦ P.tendsto_map_of_ae_tendsto
+    (fun _ ↦ hf _) (hf t) (hcont.mono fun _ h ↦ (h.tendsto t).comp hx)
 
 end MeasureTheory.ProbabilityMeasure
 

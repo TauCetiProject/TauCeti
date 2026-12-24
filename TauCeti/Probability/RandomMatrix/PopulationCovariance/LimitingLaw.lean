@@ -6,13 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Generalized
-public import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
+public import TauCeti.Analysis.Matrix.SampleSecondMoment
+public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.Analysis.Complex.Basic
+public import Mathlib.Probability.HasLaw
+import TauCeti.Analysis.Matrix.SampleCovariance.Rank
+import TauCeti.Analysis.Matrix.SpectralMeasure.ResolventStability
 import TauCeti.Analysis.Matrix.SpectralMeasure.TraceMoments
 import TauCeti.Analysis.Matrix.SpectralMeasure.Truncation
+import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
+import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.WeakConvergence
+import TauCeti.MeasureTheory.Measure.Interval
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
+import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import TauCeti.Probability.Distributions.MarchenkoPastur.Silverstein
 import TauCeti.Probability.RandomMatrix.PopulationCovariance.DeterministicEquivalent
-import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import Mathlib.MeasureTheory.Measure.Portmanteau
 
 /-!
 # The limiting law of sample covariance matrices with a general population covariance
@@ -65,29 +74,6 @@ namespace TauCeti.Probability
 
 variable {p : ℕ → ℕ} [∀ n, NeZero (p n)] {y : ℝ≥0} {ν : ProbabilityMeasure ℝ}
 
-/-- The laws `ν` truncated at `j + 1` tend to `ν`. -/
-private lemma tendsto_map_min (ν : ProbabilityMeasure ℝ) :
-    Tendsto (fun j : ℕ ↦ ν.map (fun t ↦ min t (j + 1 : ℝ))) atTop (𝓝 ν) := by
-  have hid : (Measure.map id (ν : Measure ℝ)).toProbabilityMeasure = ν :=
-    ProbabilityMeasure.toMeasure_injective (by simp)
-  have h := (tendstoInDistribution_of_ae_tendsto (μ' := (ν : Measure ℝ)) (l := atTop) (Z := id)
-    (X := fun (j : ℕ) t ↦ min t (j + 1 : ℝ)) (fun j ↦ by fun_prop) aemeasurable_id
-    (.of_forall fun t ↦ tendsto_const_nhds.congr' <| (eventually_ge_atTop ⌈t⌉₊).mono fun j hj ↦
-      (min_eq_left ((Nat.ceil_le.1 hj).trans (by linarith))).symm)).tendsto
-  rwa [hid] at h
-
-/-- The mass of `ν` above `j + 1` tends to zero. -/
-private lemma tendsto_measure_Ici (ν : ProbabilityMeasure ℝ) :
-    Tendsto (fun j : ℕ ↦ (ν : Measure ℝ) (Set.Ici (j + 1 : ℝ))) atTop (𝓝 0) := by
-  have h := tendsto_measure_iInter_atTop (μ := (ν : Measure ℝ))
-    (s := fun j : ℕ ↦ Set.Ici (j + 1 : ℝ)) (fun _ ↦ measurableSet_Ici.nullMeasurableSet)
-    (fun i j hij ↦ Set.Ici_subset_Ici.2 (by gcongr)) ⟨0, measure_ne_top _ _⟩
-  have he : ⋂ j : ℕ, Set.Ici (j + 1 : ℝ) = ∅ :=
-    Set.eq_empty_of_forall_notMem fun t ht ↦ by
-      have := Set.mem_iInter.1 ht ⌈t⌉₊
-      linarith [Set.mem_Ici.1 this, Nat.le_ceil t]
-  rwa [he, measure_empty] at h
-
 /-- Changing the factor `A` of the data `A X` into `A'` changes the resolvent transform of the
 spectral measure of the sample covariance by at most `2 rank (A - A') / (m |Im z|)`. -/
 private lemma norm_resolventTransform_sampleCovariance_mul_sub_le {m n : ℕ} [NeZero m]
@@ -131,7 +117,8 @@ private lemma tendsto_spectralMeasure_sampleCovariance_mul_of_truncation
   refine ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform.2 fun z hz ↦ ?_
   -- The limits for the truncated populations tend to the limit for `ν`.
   have hlaw := ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform.1
-    (tendsto_generalizedMarchenkoPastur (tendsto_map_min ν) tendsto_const_nhds hy
+    (tendsto_generalizedMarchenkoPastur (ν.tendsto_map_min
+      (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)) tendsto_const_nhds hy
       (.of_forall fun j ↦ by
         rw [ProbabilityMeasure.toMeasure_map, ae_map_iff (by fun_prop) measurableSet_Ici]
         exact hν₀.mono fun t ht ↦ le_min ht (by positivity))) z hz
@@ -148,8 +135,11 @@ private lemma tendsto_spectralMeasure_sampleCovariance_mul_of_truncation
     field_simp
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
   have hmass : ∀ᶠ j : ℕ in atTop,
-      (ν : Measure ℝ) (Set.Ici (j + 1 : ℝ)) < ENNReal.ofReal (z.im * ε / 6) :=
-    (tendsto_measure_Ici ν).eventually_lt_const (by positivity)
+      (ν : Measure ℝ) (Set.Ici (j + 1 : ℝ)) < ENNReal.ofReal (z.im * ε / 6) := by
+    filter_upwards [((Measure.tendsto_measureReal_Ioi_atTop (ν : Measure ℝ)).comp
+      tendsto_natCast_atTop_atTop).eventually_lt_const (by positivity : 0 < z.im * ε / 6)] with j hj
+    exact (measure_mono (Set.Ici_subset_Ioi.2 (lt_add_one _))).trans_lt
+      ((ENNReal.lt_ofReal_iff_toReal_lt (measure_ne_top _ _)).2 hj)
   obtain ⟨j, hj, hjlaw⟩ :=
     (hmass.and (Metric.tendsto_nhds.1 hlaw (ε / 3) (by positivity))).exists
   have hjn := eventually_lt_of_limsup_lt
@@ -203,8 +193,8 @@ private lemma ae_tendsto_spectralMeasure_sampleCovariance_mul_of_norm_le {a : �
   rw [← hm] at hs hsz hsI
   set s := (y : ℂ) * m - (1 - (y : ℝ)) * z⁻¹ with hsdef
   -- The normalized traces of the deterministic equivalents tend to `m`.
-  have hQ : Tendsto (fun n ↦ (p n : ℂ)⁻¹ * (covarianceEquivalent (A n * (A n)ᴴ) s z).trace) atTop
-      (𝓝 m) := by
+  have hQ : Tendsto (fun n ↦ (p n : ℂ)⁻¹ *
+      (resolventDeterministicEquivalent (A n * (A n)ᴴ) s z).trace) atTop (𝓝 m) := by
     have hy' : ((y : ℝ) : ℂ) ≠ 0 := by simpa using hy
     have hI : -z⁻¹ * ∫ t, (1 + (t : ℂ) * s)⁻¹ ∂(ν : Measure ℝ) = m := by
       refine mul_left_cancel₀ hy' ?_
@@ -215,9 +205,10 @@ private lemma ae_tendsto_spectralMeasure_sampleCovariance_mul_of_norm_le {a : �
     refine ((tendsto_integral_inv_one_add_ofReal_mul_const hν hz hsz
       (.of_forall fun n ↦ (hT n).ae_mem_Ici_spectralMeasure)).const_mul (-z⁻¹)).congr
         fun n ↦ ?_
-    rw [← normalizedTrace_covarianceEquivalent (hT n) hz hsz, Fintype.card_fin]
-  filter_upwards [ae_tendsto_normalizedTrace_mul_sub_covarianceEquivalent (B := fun _ ↦ 1) hx hindep
-    hmean hvar (.of_forall hA) (.of_forall fun n ↦ l2_opNorm_one_le) hν hp hy hz hs] with ω hω
+    rw [← (hT n).normalizedTrace_resolventDeterministicEquivalent hz hsz, Fintype.card_fin]
+  filter_upwards [ae_tendsto_normalizedTrace_mul_sub_resolventDeterministicEquivalent
+    (B := fun _ ↦ 1) hx hindep hmean hvar (.of_forall hA) (.of_forall fun n ↦ l2_opNorm_one_le)
+    hν hp hy hz hs] with ω hω
   refine (zero_add m ▸ hω.add hQ).congr fun n ↦ ?_
   rw [resolventTransform_spectralMeasure _ _
     ((isHermitian_sampleCovariance _).notMem_spectrum_of_im_ne_zero hz.ne'),
@@ -266,17 +257,11 @@ theorem ae_tendsto_spectralMeasure_sampleCovariance_mul
       Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).spectralMeasure
         (isHermitian_sampleCovariance _)) atTop (𝓝 (generalizedMarchenkoPastur y ν)) := by
   let f := toComplexStarAlgHom 𝕜
-  have hiso : Isometry f := isometry_toComplexStarAlgHom 𝕜
-  have hf : Measurable f := hiso.continuous.measurable
-  let e := f.toAlgHom.toLinearMap.toLinearIsometry hiso
-  have he (z : 𝕜) : e z = f z := rfl
+  have hf : Measurable f := (continuous_toComplexStarAlgHom 𝕜).measurable
   have hmean' : ∫ z, z ∂μ.map f = 0 := by
-    rw [integral_map hf.aemeasurable (f := fun z : ℂ ↦ z) aestronglyMeasurable_id]
-    simp_rw [← he]
-    rw [e.integral_comp_comm (fun z ↦ z), hmean, map_zero]
-  have hvar' : ∫ z, ‖z‖ ^ 2 ∂μ.map f = 1 := by
-    rw [integral_map hf.aemeasurable (by fun_prop)]
-    simpa only [← he, e.norm_map] using hvar
+    rw [integral_id_map_toComplexStarAlgHom, hmean, map_zero]
+  have hvar' : ∫ z, ‖z‖ ^ 2 ∂μ.map f = 1 :=
+    (integral_comp_norm_map_toComplexStarAlgHom μ (· ^ 2)).trans hvar
   have hTf (n : ℕ) : (A n).map f * ((A n).map f)ᴴ = (A n * (A n)ᴴ).map f := by
     rw [Matrix.map_mul, conjTranspose_map _ (map_star f)]
   have hν' : Tendsto (fun n ↦ ((A n).map f * ((A n).map f)ᴴ).spectralMeasure
@@ -289,7 +274,7 @@ theorem ae_tendsto_spectralMeasure_sampleCovariance_mul
   have hX : (A n).map f * Matrix.of (fun (i : Fin (p n)) (j : Fin n) ↦ f (x (i, j) ω)) =
       (A n * Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω).map f := by
     rw [Matrix.map_mul]
-    rfl
+    congr 1
   simp only [hX, sampleCovariance_map, spectralMeasure_map]
 
 open scoped MatrixOrder in

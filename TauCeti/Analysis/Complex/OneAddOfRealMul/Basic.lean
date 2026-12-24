@@ -23,8 +23,8 @@ spectrum. Also `|Im m| ≤ |m| |1 + t m|`, which bounds the kernel in terms of `
 for some `s > 0`. In that region also `|m| ≤ s⁻¹`.
 
 For `t ≥ 0` the factor is also bounded below on the region `0 ≤ Im (z m)`, where `Im z > 0`, which
-contains real `m`: there `Im z ≤ |z| |1 + t m|`. So `(1 + t m)⁻¹` has modulus at most `|z| / Im z`,
-and it is Lipschitz in `m` with constant `(|z| / Im z)² t`.
+contains the real `m ≥ 0`: there `Im z ≤ |z| |1 + t m|`. So `(1 + t m)⁻¹` has modulus at most
+`|z| / Im z`, and it is Lipschitz in `m` with constant `(|z| / Im z)² t`.
 -/
 
 public section

@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Stability
-public import TauCeti.Probability.RandomMatrix.QuadraticForm
+public import TauCeti.Probability.Moments.HansonWright
 public import TauCeti.Probability.RandomMatrix.SampleCovariance.ZeroMass
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.SampleCovariance.SelfConsistency
 import TauCeti.Analysis.Matrix.SpectralMeasure.Scaling
 import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Probability.RandomMatrix.SampleCovariance.Approximation
+import TauCeti.Probability.RandomMatrix.PopulationCovariance.Concentration
+import TauCeti.Probability.RandomMatrix.PopulationCovariance.LimitingLaw
 import TauCeti.Probability.RandomMatrix.SampleCovariance.ExpectedSpectralMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.ProductMeasure
@@ -28,10 +28,9 @@ converge in mean absolute error and in probability. The proof uses uniform leave
 concentration, the rank-one resolvent estimate and stability of the Marchenko–Pastur equation.
 
 For the corners of one infinite array of i.i.d. real or complex entries with mean zero and
-unit second absolute moment, `marchenkoPastur_ae` removes the sub-Gaussian assumption.
-`ae_tendsto_spectralMeasure_sampleCovariance_of_bounded` gives the bounded case, and
-the bounded-entry reduction `ae_tendsto_spectralMeasure_sampleCovariance_of_bounded_entries`
-transfers it to finite variance.
+unit second absolute moment, `marchenkoPastur_ae` removes the sub-Gaussian assumption. It is the
+case of the identity population of the limiting law for a general population covariance,
+`TauCeti.Probability.ae_tendsto_spectralMeasure_sampleCovariance_mul`.
 
 ## References
 
@@ -83,6 +82,7 @@ private theorem tendsto_covariance_quadratic_of_tendsto_columnErrors
   simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
     norm_sampleCovariance_resolvent_quadratic_le (M m) hz
 
+open scoped Matrix.Norms.L2Operator in
 /-- **Marchenko–Pastur law for uniformly sub-Gaussian entries.** With independent entries
 within each matrix, unit second absolute moments and a common directional sub-Gaussian
 proxy, the empirical covariance spectral measures converge almost surely if the aspect
@@ -96,20 +96,22 @@ theorem ae_tendsto_spectralMeasure_sampleCovariance_of_hasSubgaussianMGF
     (hy : Tendsto (fun m : ℕ ↦ (p m : ℝ≥0) / (m + 1)) atTop (𝓝 y)) (hy₀ : y ≠ 0) :
     ∀ᵐ ω ∂P, Tendsto (fun m ↦ (sampleCovariance (X m ω)).spectralMeasure
       (isHermitian_sampleCovariance _)) atTop (𝓝 (marchenkoPastur y).toProbabilityMeasure) := by
-  have hdim : ∃ C : ℝ, 0 < C ∧ ∀ᶠ m in atTop, (p m : ℝ) ≤ C * (m + 1) := by
-    refine ⟨(y : ℝ) + 1, by positivity, ?_⟩
+  have hdim : ∀ᶠ m : ℕ in atTop, (p m : ℝ) ≤ (y + 1) * (m + 1 : ℕ) := by
     have h := (NNReal.continuous_coe.tendsto y).comp hy
     filter_upwards [h.eventually_lt_const (lt_add_one (y : ℝ))] with m hm
-    apply (div_le_iff₀ (by positivity : 0 < (m + 1 : ℝ))).mp
+    apply (div_le_iff₀ (by positivity : 0 < ((m + 1 : ℕ) : ℝ))).mp
     simpa only [Function.comp_def, NNReal.coe_div, NNReal.coe_add, NNReal.coe_natCast,
-      NNReal.coe_one] using hm.le
+      NNReal.coe_one, Nat.cast_add, Nat.cast_one] using hm.le
   apply (ae_tendsto_marchenkoPastur_iff_ae_quadratic_tendsto_zero hy).2
   intro z hz
-  filter_upwards [ae_tendsto_norm_star_dotProduct_sampleCovariance_resolvent_mulVec_sub_trace
-    hind hX hunit hdim hz.ne'] with ω hω
-  refine tendsto_covariance_quadratic_of_tendsto_columnErrors (fun m ↦ X m ω) hy hy₀ hz.ne' ?_
-  simpa only [sampleCovarianceResolventColumnError_def, Fintype.card_fin, Matrix.col_apply']
-    using hω
+  -- The column errors are those of the identity population with the test matrix `1`.
+  filter_upwards [ae_tendsto_norm_populationCovarianceColumnError (A := fun _ ↦ 1) (C := fun _ ↦ 1)
+    hind hX hunit (.of_forall fun _ ↦ l2_opNorm_one_le) (.of_forall fun _ ↦ l2_opNorm_one_le)
+    (.of_forall fun m ↦ m.le_succ) hdim hz.ne'] with ω hω
+  refine tendsto_covariance_quadratic_of_tendsto_columnErrors (fun m ↦ X m ω) hy hy₀ hz.ne'
+    (hω.congr fun m ↦ ?_)
+  simp only [conjTranspose_one, Matrix.mul_one, Matrix.one_mul]
+  exact congrArg norm (funext fun k ↦ populationCovarianceColumnError_one_one (X m ω) z k)
 
 /-- Under the sub-Gaussian Marchenko–Pastur hypotheses, the proportion of sample covariance
 eigenvalues equal to zero converges almost surely to the limiting atom at zero. -/
@@ -181,43 +183,6 @@ theorem ae_tendsto_spectralMeasure_sampleCovariance_of_bounded_real
   simpa only [hL] using
     ae_tendsto_spectralMeasure_sampleCovariance_of_bounded hindY hmY hbY hmeanY hunitY hy hy₀
 
-/-- Almost-sure Marchenko–Pastur convergence for complex corners of an infinite i.i.d. array. -/
-private theorem marchenkoPastur_ae_complex {x : ℕ × ℕ → Ω → ℂ} {ν : Measure ℂ}
-    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
-    (hmean : ∫ z, z ∂ν = 0) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hy : 0 < y)
-    (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y)) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦
-      (sampleCovariance (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).spectralMeasure
-        (isHermitian_sampleCovariance _)) atTop (𝓝 (marchenkoPastur y).toProbabilityMeasure) := by
-  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
-  have : IsProbabilityMeasure ν := (hx (0, 0)).isProbabilityMeasure_iff.1 ‹_›
-  -- Work with the corners of size `p (m + 1) × (m + 1)`, which have a nonempty column type.
-  have hp' : Tendsto (fun m : ℕ ↦ (p (m + 1) : ℝ) / (m + 1)) atTop (𝓝 y) := by
-    simpa only [Nat.cast_add, Nat.cast_one] using (tendsto_add_atTop_iff_nat 1).2 hp
-  have hdim : ∀ᶠ m : ℕ in atTop, (y / 2 : ℝ) * m ≤ Fintype.card (Fin (p (m + 1))) := by
-    filter_upwards [hp'.eventually (lt_mem_nhds (half_lt_self (by exact_mod_cast hy)))] with m hm
-    rw [Fintype.card_fin]
-    have := (lt_div_iff₀ (by positivity)).1 hm
-    nlinarith [NNReal.coe_nonneg y]
-  have hind (m : ℕ) : iIndepFun (fun ij : Fin (p (m + 1)) × Fin (m + 1) ↦
-      fun ω ↦ x (ij.1, ij.2) ω) P :=
-    hindep.precomp (Fin.val_injective.prodMap Fin.val_injective)
-  have h := ae_tendsto_spectralMeasure_sampleCovariance_of_bounded_entries
-    (X := fun m ω ↦ Matrix.of fun (i : Fin (p (m + 1))) (j : Fin (m + 1)) ↦ x (i, j) ω)
-    (μ := (marchenkoPastur y).toProbabilityMeasure) hind (fun _ _ _ ↦ hx _) hmean hvar
-    (by positivity) hdim ?_
-  · filter_upwards [h] with ω hω
-    exact (tendsto_add_atTop_iff_nat 1).1 hω
-  intro Y hY ρ hYind hYlaw ⟨B, hB⟩ hρmean hρunit
-  apply tendsto_expectedCovarianceSpectralMeasure_of_ae_tendsto hY
-  refine ae_tendsto_spectralMeasure_sampleCovariance_of_bounded hYind hY (b := B.toNNReal)
-    (fun m i j ↦ ?_) (fun m i j ↦ (hYlaw m i j).integral_eq.trans hρmean)
-    (fun m i j ↦ ((hYlaw m i j).integral_comp (by fun_prop)).trans hρunit)
-    (NNReal.tendsto_coe.1 (by simpa using hp')) hy.ne'
-  exact ((hYlaw m i j).ae_iff (p := fun x ↦ ‖x‖ ≤ B.toNNReal)
-    (measurableSet_setOfPred.1 (measurableSet_le measurable_norm measurable_const))).2
-    (hB.mono fun _ h ↦ h.trans (Real.le_coe_toNNReal B))
-
 /-- **Marchenko–Pastur law, almost surely.** Let `x` be an array, indexed by `ℕ × ℕ`, of independent
 real or complex entries with common law `ν` of mean zero and unit second absolute moment, let
 `p(n) ≥ 1` with `p(n) / n → y > 0`, and let `Xₙ` be the top-left `p(n) × n` corner of the array.
@@ -231,28 +196,13 @@ theorem marchenkoPastur_ae {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [
     ∀ᵐ ω ∂P, Tendsto (fun n ↦
       (sampleCovariance (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).spectralMeasure
         (isHermitian_sampleCovariance _)) atTop (𝓝 (marchenkoPastur y).toProbabilityMeasure) := by
-  let f := toComplexStarAlgHom 𝕜
-  have hiso : Isometry f := isometry_toComplexStarAlgHom 𝕜
-  have hf : Measurable f := hiso.continuous.measurable
-  let e := f.toAlgHom.toLinearMap.toLinearIsometry hiso
-  have he (z : 𝕜) : e z = f z := rfl
-  have hmean' : ∫ z, z ∂ν.map f = 0 := by
-    rw [integral_map hf.aemeasurable (f := fun z : ℂ ↦ z) aestronglyMeasurable_id]
-    simp_rw [← he]
-    rw [e.integral_comp_comm (fun z ↦ z), hmean, map_zero]
-  have hvar' : ∫ z, ‖z‖ ^ 2 ∂ν.map f = 1 := by
-    rw [integral_map hf.aemeasurable (by fun_prop)]
-    simpa only [← he, e.norm_map] using hvar
-  have h := marchenkoPastur_ae_complex (fun ij ↦ (hasLaw_map hf.aemeasurable).fun_comp (hx ij))
-    (hindep.comp (fun _ ↦ f) (fun _ ↦ hf)) hmean' hvar' hy hp
-  filter_upwards [h] with ω hω
-  let X (n : ℕ) : Matrix (Fin (p n)) (Fin n) 𝕜 := Matrix.of fun i j ↦ x (i, j) ω
-  have hs (n : ℕ) :
-      (sampleCovariance ((X n).map f)).spectralMeasure (isHermitian_sampleCovariance _) =
-        (sampleCovariance (X n)).spectralMeasure (isHermitian_sampleCovariance _) := by
-    simp only [sampleCovariance_map, spectralMeasure_map]
-  -- The complex corner is the entrywise image of the original corner.
-  exact Tendsto.congr hs hω
+  have hone : Tendsto (fun n ↦ ((1 : Matrix (Fin (p n)) (Fin (p n)) 𝕜) * 1ᴴ).spectralMeasure
+      (isHermitian_mul_conjTranspose_self _)) atTop
+        (𝓝 (Measure.dirac (1 : ℝ)).toProbabilityMeasure) := by
+    simp only [conjTranspose_one, Matrix.mul_one, spectralMeasure_one, tendsto_const_nhds_iff]
+  simpa only [Matrix.one_mul, Measure.coe_toProbabilityMeasure,
+    generalizedMarchenkoPastur_dirac_one hy.ne'] using
+    ae_tendsto_spectralMeasure_sampleCovariance_mul hx hindep hmean hvar hone hp hy.ne'
 
 /-- For i.i.d. complex entries with positive finite variance `v` and arbitrary mean, the
 empirical spectral measures of the entrywise centered sample covariances converge weakly

@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.FreeMulConv
-import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
-import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.MeasureTheory.Integral.OneAddOfRealMul
+import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.WeakConvergence
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Atoms
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
 import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The generalized Marchenko–Pastur law
@@ -31,7 +32,8 @@ matrices `T^{1/2} X Xᴴ T^{1/2} / n` when the population covariances `T` have l
 moment assumptions, and proves that it depends continuously on `ν` and `y`.
 
 The equation is used in the form `y ∫ (1 + t s)⁻¹ dν(t) = y - 1 - z s`. For `Im s ≥ 0` the two forms
-are equivalent, and a point `s` of the closed half-plane which satisfies the second one is
+are equivalent (`TauCeti.Probability.isSilversteinSolution_iff_mul_integral_inv_one_add`), and a
+point `s` of the closed half-plane which satisfies the second one is
 automatically in the open half-plane. For `t ≥ 0` the kernel `(1 + t s)⁻¹` is bounded by
 `|z| / Im z` on the closed region `0 ≤ Im (z s)`, which contains all solutions, and there its
 integral is jointly continuous in `s` and `ν`. So cluster points of approximate solutions are
@@ -51,8 +53,6 @@ are tight, and their limit is the law of `ν`.
 
 ## Main results
 
-* `TauCeti.Probability.isSilversteinSolution_iff_mul_integral_inv_one_add`: the equivalent form
-  of Silverstein's equation, for `Im s ≥ 0`.
 * `TauCeti.Probability.IsSilversteinSolution.tendsto_of_tendsto_zero`: stability of the solution
   under weak convergence of `ν`, convergence of `y` and vanishing errors.
 * `TauCeti.Probability.existsUnique_isSilversteinSolution_of_ae_nonneg`: existence and uniqueness
@@ -84,186 +84,6 @@ open scoped NNReal Topology BoundedContinuousFunction
 namespace TauCeti.Probability
 
 variable {ν : Measure ℝ} {y : ℝ≥0} {z s : ℂ}
-
-/-! ### An equivalent form of the equation -/
-
-/-- For `Im s > 0`, `(1 + t s)⁻¹` integrates to `1 - s ∫ t / (1 + t s) dν` against a probability
-measure `ν`. -/
-private lemma integral_inv_one_add_eq [IsProbabilityMeasure ν] (hs : 0 < s.im) :
-    ∫ t, (1 + (t : ℂ) * s)⁻¹ ∂ν = 1 - s * ∫ t, (t : ℂ) / (1 + t * s) ∂ν := by
-  have h (t : ℝ) : (1 + (t : ℂ) * s)⁻¹ = 1 - s * ((t : ℂ) / (1 + t * s)) := by
-    have := slitPlane_ne_zero (TauCeti.one_add_ofReal_mul_mem_slitPlane hs.ne' t)
-    field_simp
-    ring
-  simp_rw [h]
-  rw [integral_sub (integrable_const _)
-    ((integrable_ofReal_div_one_add_ofReal_mul hs.ne').const_mul _), integral_const_mul]
-  simp
-
-/-- On the closed upper half-plane, Silverstein's equation is equivalent to
-`y ∫ (1 + t s)⁻¹ dν(t) = y - 1 - z s`. In particular this equation has no real solutions `s` when
-`Im z ≠ 0`. -/
-theorem isSilversteinSolution_iff_mul_integral_inv_one_add [IsProbabilityMeasure ν]
-    (hz : 0 < z.im) (hs : 0 ≤ s.im) :
-    IsSilversteinSolution ν y z s ↔ (y : ℂ) * ∫ t, (1 + (t : ℂ) * s)⁻¹ ∂ν = y - 1 - z * s := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [integral_inv_one_add_eq h.im_pos]
-    linear_combination s * h.eq_neg_inv_add_mul_integral - mul_inv_cancel₀ h.ne_zero
-  · have hs' : 0 < s.im := by
-      refine hs.lt_of_ne' fun hs0 ↦ ?_
-      -- For real `s` the left side is real, so `Im (z s) = 0`, hence `s = 0` and `y = y - 1`.
-      obtain ⟨r, rfl⟩ : ∃ r : ℝ, (r : ℂ) = s := ⟨s.re, Complex.ext rfl (by simp [hs0])⟩
-      have hreal : ∫ t, (1 + (t : ℂ) * r)⁻¹ ∂ν = ((∫ t, (1 + t * r)⁻¹ ∂ν : ℝ) : ℂ) := by
-        rw [← integral_complex_ofReal]
-        simp
-      rw [hreal] at h
-      have him := congrArg Complex.im h
-      have hr : r = 0 := by simpa [hz.ne'] using him
-      simp [hr, eq_sub_iff_add_eq] at h
-    refine ⟨hs', ?_⟩
-    have hs0 : s ≠ 0 := fun h0 ↦ by simp [h0] at hs'
-    rw [integral_inv_one_add_eq hs'] at h
-    apply mul_left_cancel₀ hs0
-    linear_combination h + mul_inv_cancel₀ hs0
-
-/-- If `ν` lives on `[0, ∞)`, then every solution `s` of Silverstein's equation at `z` satisfies
-`0 ≤ Im (z s)`. -/
-theorem IsSilversteinSolution.im_mul_nonneg [IsProbabilityMeasure ν]
-    (h : IsSilversteinSolution ν y z s) (hν : ∀ᵐ t ∂ν, 0 ≤ t) : 0 ≤ (z * s).im := by
-  have hint := integrable_ofReal_div_one_add_ofReal_mul (ν := ν) h.im_pos.ne'
-  have hzs : z * s = -1 + y * ∫ t, s * ((t : ℂ) / (1 + t * s)) ∂ν := by
-    rw [integral_const_mul]
-    linear_combination s * h.eq_neg_inv_add_mul_integral - mul_inv_cancel₀ h.ne_zero
-  have him := integral_im (hint.const_mul s)
-  simp only [RCLike.im_eq_complex_im] at him
-  rw [hzs, add_im, neg_im, one_im, neg_zero, zero_add, im_ofReal_mul, ← him]
-  refine mul_nonneg y.coe_nonneg (integral_nonneg_of_ae ?_)
-  filter_upwards [hν] with t ht
-  -- `s t / (1 + t s) = 1 - (1 + t s)⁻¹` has imaginary part `t Im s / |1 + t s|²`.
-  have hne := slitPlane_ne_zero (TauCeti.one_add_ofReal_mul_mem_slitPlane h.im_pos.ne' t)
-  have he : s * ((t : ℂ) / (1 + t * s)) = 1 - (1 + (t : ℂ) * s)⁻¹ := by
-    rw [mul_div_assoc', div_eq_iff hne, sub_mul, inv_mul_cancel₀ hne]
-    ring
-  rw [he]
-  simp only [Pi.zero_apply, sub_im, one_im, inv_im, zero_sub, add_im, im_ofReal_mul, zero_add,
-    neg_div, neg_neg]
-  exact div_nonneg (mul_nonneg ht h.im_pos.le) (normSq_nonneg _)
-
-/-! ### Joint continuity of the kernel integral -/
-
-section Kernel
-
-variable {ι : Type*} {l : Filter ι}
-
-/-- A weak limit of probability measures on `[0, ∞)` lives on `[0, ∞)`. -/
-private lemma ae_nonneg_of_tendsto [l.NeBot] {νs : ι → ProbabilityMeasure ℝ}
-    {ν : ProbabilityMeasure ℝ} (hν : Tendsto νs l (𝓝 ν))
-    (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t) : ∀ᵐ t ∂(ν : Measure ℝ), 0 ≤ t :=
-  ProbabilityMeasure.measure_compl_eq_zero_of_tendsto (K := Ici 0) isClosed_Ici hνs₀ hν
-
-/-- For `0 ≤ Im (z s)` with `Im z > 0`, the integral of `(1 + t s)⁻¹` is weakly continuous on the
-probability measures supported on `[0, ∞)`. -/
-theorem tendsto_integral_inv_one_add_ofReal_mul_const {νs : ι → ProbabilityMeasure ℝ}
-    {ν : ProbabilityMeasure ℝ} (hν : Tendsto νs l (𝓝 ν)) (hz : 0 < z.im)
-    (hs : 0 ≤ (z * s).im) (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t) :
-    Tendsto (fun i ↦ ∫ t, (1 + (t : ℂ) * s)⁻¹ ∂(νs i : Measure ℝ)) l
-      (𝓝 (∫ t, (1 + (t : ℂ) * s)⁻¹ ∂(ν : Measure ℝ))) := by
-  rcases l.eq_or_neBot with rfl | hl
-  · exact tendsto_bot
-  have hν₀ := ae_nonneg_of_tendsto hν hνs₀
-  -- The kernel agrees on `[0, ∞)` with a bounded continuous function on `ℝ`.
-  let f : ℝ →ᵇ ℂ := BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun t ↦ (1 + ((max t 0 : ℝ) : ℂ) * s)⁻¹)
-    (Continuous.inv₀ (by fun_prop) fun t ↦
-      one_add_ofReal_mul_ne_zero hz hs (le_max_right t 0)) (‖z‖ / z.im)
-    fun t ↦ norm_inv_one_add_ofReal_mul_le hz hs (le_max_right t 0)
-  have hf {ρ : ProbabilityMeasure ℝ} (hρ : ∀ᵐ t ∂(ρ : Measure ℝ), 0 ≤ t) :
-      ∫ t, f t ∂(ρ : Measure ℝ) = ∫ t, (1 + (t : ℂ) * s)⁻¹ ∂(ρ : Measure ℝ) :=
-    integral_congr_ae (hρ.mono fun t ht ↦ by simp [f, max_eq_left ht])
-  have h := (ProbabilityMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hν f
-  rw [hf hν₀] at h
-  exact h.congr' (hνs₀.mono fun i hi ↦ hf hi)
-
-/-- The function `min 1 (δ t⁺)` as a bounded continuous function. -/
-private def cutoff (δ : ℝ≥0) : ℝ →ᵇ ℝ :=
-  BoundedContinuousFunction.ofNormedAddCommGroup (fun t ↦ min 1 (δ * max t 0)) (by fun_prop) 1
-    fun t ↦ by
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact min_le_left _ _
-
-private lemma cutoff_apply (δ : ℝ≥0) (t : ℝ) : cutoff δ t = min 1 (δ * max t 0) := (rfl)
-
-/-- The integral of `min 1 (δ t⁺)` against a probability measure tends to zero as `δ → 0`. -/
-private lemma tendsto_integral_cutoff (ν : ProbabilityMeasure ℝ) :
-    Tendsto (fun k : ℕ ↦ ∫ t, cutoff (k + 1 : ℝ≥0)⁻¹ t ∂(ν : Measure ℝ)) atTop (𝓝 0) := by
-  rw [← integral_zero ℝ ℝ (μ := (ν : Measure ℝ))]
-  refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1)
-    (fun k ↦ (cutoff _).continuous.aestronglyMeasurable) (integrable_const _)
-    (fun k ↦ .of_forall fun t ↦ ?_) (.of_forall fun t ↦ ?_)
-  · rw [cutoff_apply, Real.norm_of_nonneg (by positivity)]
-    exact min_le_left _ _
-  · simp only [cutoff_apply]
-    have h : Tendsto (fun k : ℕ ↦ min 1 (((k + 1 : ℝ≥0)⁻¹ : ℝ≥0) * max t 0)) atTop
-        (𝓝 (min 1 (0 * max t 0))) := by
-      refine tendsto_const_nhds.min (Tendsto.mul_const _ ?_)
-      simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-    simpa using h
-
-/-- **Joint continuity of the kernel integral.** Let `Im z > 0`. If `νᵢ → ν` weakly, all measures
-being supported on `[0, ∞)`, and `sᵢ → s` within the region `0 ≤ Im (z s)`, then
-`∫ (1 + t sᵢ)⁻¹ dνᵢ → ∫ (1 + t s)⁻¹ dν`. -/
-theorem tendsto_integral_inv_one_add_ofReal_mul {νs : ι → ProbabilityMeasure ℝ}
-    {ν : ProbabilityMeasure ℝ} {ss : ι → ℂ} (hν : Tendsto νs l (𝓝 ν)) (hs : Tendsto ss l (𝓝 s))
-    (hz : 0 < z.im) (hss₀ : ∀ᶠ i in l, 0 ≤ (z * ss i).im)
-    (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t) :
-    Tendsto (fun i ↦ ∫ t, (1 + (t : ℂ) * ss i)⁻¹ ∂(νs i : Measure ℝ)) l
-      (𝓝 (∫ t, (1 + (t : ℂ) * s)⁻¹ ∂(ν : Measure ℝ))) := by
-  rcases l.eq_or_neBot with rfl | hl
-  · exact tendsto_bot
-  have hs₀ : 0 ≤ (z * s).im :=
-    ge_of_tendsto (((continuous_im.comp (continuous_const_mul z)).tendsto s).comp hs) hss₀
-  set c := ‖z‖ / z.im
-  have hc : 0 ≤ c := by positivity
-  have hint {w : ℂ} (hw : 0 ≤ (z * w).im) {ρ : ProbabilityMeasure ℝ}
-      (hρ : ∀ᵐ t ∂(ρ : Measure ℝ), 0 ≤ t) :
-      Integrable (fun t : ℝ ↦ (1 + (t : ℂ) * w)⁻¹) (ρ : Measure ℝ) :=
-    .of_bound (by fun_prop : Measurable fun t : ℝ ↦ (1 + (t : ℂ) * w)⁻¹).aestronglyMeasurable c
-      (hρ.mono fun t ht ↦ norm_inv_one_add_ofReal_mul_le hz hw ht)
-  -- It suffices to change `sᵢ` into `s` in the integral against `νᵢ`.
-  refine (tendsto_integral_inv_one_add_ofReal_mul_const hν hz hs₀ hνs₀).congr_dist ?_
-  -- The difference is at most `(2 c + c²) min 1 (δ t)` as soon as `|sᵢ - s| ≤ δ`.
-  have hbound (δ : ℝ≥0) (hδ : 0 < δ) : ∀ᶠ i in l,
-      dist (∫ t, (1 + (t : ℂ) * s)⁻¹ ∂(νs i : Measure ℝ))
-        (∫ t, (1 + (t : ℂ) * ss i)⁻¹ ∂(νs i : Measure ℝ)) ≤
-          (2 * c + c ^ 2) * ∫ t, cutoff δ t ∂(νs i : Measure ℝ) := by
-    filter_upwards [hss₀, hνs₀, Metric.tendsto_nhds.1 hs δ hδ] with i hi hνi hδi
-    rw [dist_eq_norm, ← integral_sub (hint hs₀ hνi) (hint hi hνi), ← integral_const_mul]
-    refine norm_integral_le_of_norm_le (((cutoff δ).integrable _).const_mul _) ?_
-    filter_upwards [hνi] with t ht
-    rw [cutoff_apply, max_eq_left ht, mul_min_of_nonneg _ _ (by positivity)]
-    refine le_min ?_ ?_
-    · have := norm_sub_le (1 + (t : ℂ) * s)⁻¹ (1 + (t : ℂ) * ss i)⁻¹
-      have h₁ := norm_inv_one_add_ofReal_mul_le hz hs₀ ht
-      have h₂ := norm_inv_one_add_ofReal_mul_le hz hi ht
-      nlinarith [sq_nonneg c]
-    · refine (norm_inv_one_add_ofReal_mul_sub_le hz hs₀ hi ht).trans ?_
-      have hd : t * ‖s - ss i‖ ≤ δ * t := by
-        rw [mul_comm, norm_sub_rev, ← dist_eq_norm]
-        gcongr
-      nlinarith [mul_le_mul_of_nonneg_left hd (sq_nonneg c),
-        mul_nonneg hc (mul_nonneg δ.coe_nonneg ht)]
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  have hlim : Tendsto (fun k : ℕ ↦ (2 * c + c ^ 2) *
-      ∫ t, cutoff (k + 1 : ℝ≥0)⁻¹ t ∂(ν : Measure ℝ)) atTop (𝓝 0) := by
-    simpa using (tendsto_integral_cutoff ν).const_mul (2 * c + c ^ 2)
-  obtain ⟨k, hk⟩ := (hlim.eventually_lt_const hε).exists
-  have hk' := ((ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hν
-    (cutoff (k + 1 : ℝ≥0)⁻¹)).const_mul (2 * c + c ^ 2)).eventually_lt_const hk
-  filter_upwards [hbound (k + 1 : ℝ≥0)⁻¹ (by positivity), hk'] with i h₁ h₂
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg dist_nonneg]
-  exact h₁.trans_lt h₂
-
-end Kernel
 
 /-! ### Stability and existence of solutions -/
 
@@ -370,17 +190,12 @@ private lemma ae_nonneg_clampLaw (ν : ProbabilityMeasure ℝ) (k : ℕ) :
 
 private lemma tendsto_clampLaw {ν : ProbabilityMeasure ℝ} (hν : ∀ᵐ t ∂(ν : Measure ℝ), 0 ≤ t) :
     Tendsto (clampLaw ν) atTop (𝓝 ν) := by
-  have hid : (Measure.map id (ν : Measure ℝ)).toProbabilityMeasure = ν :=
-    ProbabilityMeasure.toMeasure_injective (by simp)
-  have h := (tendstoInDistribution_of_ae_tendsto (l := atTop) (Z := id)
-    (X := fun (k : ℕ) t ↦ max (k + 1 : ℝ)⁻¹ (min t (k + 1))) (fun k ↦ by fun_prop)
-    aemeasurable_id (hν.mono fun t ht ↦ ?_)).tendsto
-  · rwa [hid] at h
+  refine ν.tendsto_map_of_ae_tendsto_id (fun k ↦ by fun_prop) (hν.mono fun t ht ↦ ?_)
   have h₁ : Tendsto (fun k : ℕ ↦ (k + 1 : ℝ)⁻¹) atTop (𝓝 0) := by
     simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
   have h₂ : Tendsto (fun k : ℕ ↦ min t (k + 1 : ℝ)) atTop (𝓝 t) :=
-    tendsto_const_nhds.congr' <| (eventually_ge_atTop ⌈t⌉₊).mono fun k hk ↦
-      (min_eq_left ((Nat.ceil_le.1 hk).trans (by linarith))).symm
+    tendsto_const_nhds.min_atTop
+      (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop)
   simpa [max_eq_right ht] using h₁.max h₂
 
 private lemma isCompact_support_clampLaw (ν : ProbabilityMeasure ℝ) (k : ℕ) :
@@ -474,7 +289,8 @@ private lemma tendsto_mul_I_mul_of_isSilversteinSolution (hν : ∀ᵐ t ∂ν, 
   have hsol := hS (T * I) (by rwa [hIm])
   have h := (isSilversteinSolution_iff_mul_integral_inv_one_add (by rwa [hIm])
     hsol.im_pos.le).1 hsol
-  rw [show (ρ : Measure ℝ) = ν from rfl, h, sub_sub_cancel]
+  have hρ : (ρ : Measure ℝ) = ν := ProbabilityMeasure.coe_mk _ _
+  rw [hρ, h, sub_sub_cancel]
 
 /-- The laws `MP_y ⊠ νₖ` of the approximations `νₖ` of `ν` converge to a probability measure on
 `[0, ∞)` whose companion transform solves Silverstein's equation for `ν`. -/
@@ -491,6 +307,8 @@ private lemma exists_isSilversteinSolution_companion (hν : ∀ᵐ t ∂ν, 0 �
       (ae_nonneg_marchenkoPastur y) (isCompact_support_clampLaw ρ k)
   let μs (k : ℕ) : ProbabilityMeasure ℝ :=
     ⟨(marchenkoPastur y).freeMulConv (clampLaw ρ k), hprob k⟩
+  have hμs (k : ℕ) : (μs k : Measure ℝ) = (marchenkoPastur y).freeMulConv (clampLaw ρ k) :=
+    ProbabilityMeasure.coe_mk _ _
   -- The transforms of the approximating laws converge.
   let g (z : ℂ) : ℂ := (y : ℂ)⁻¹ * (S z + (1 - (y : ℝ)) * z⁻¹)
   have hconv {z : ℂ} (hz : 0 < z.im) :
@@ -500,8 +318,7 @@ private lemma exists_isSilversteinSolution_companion (hν : ∀ᵐ t ∂ν, 0 �
         isSilversteinSolution_marchenkoPastur_freeMulConv (y := y)
           (isCompact_support_clampLaw ρ k) (integral_clampLaw_ne_zero ρ k) hz)
     refine ((h.add_const ((1 - (y : ℝ)) * z⁻¹)).const_mul ((y : ℂ)⁻¹)).congr fun k ↦ ?_
-    rw [sub_add_cancel, inv_mul_cancel_left₀ hy']
-    rfl
+    rw [sub_add_cancel, inv_mul_cancel_left₀ hy', hμs]
   have hg : Tendsto (fun T : ℝ ↦ T * I * g (T * I)) atTop (𝓝 (-1)) := by
     have h := ((tendsto_mul_I_mul_of_isSilversteinSolution hν hS).add_const
       (1 - ((y : ℝ) : ℂ))).const_mul ((y : ℂ)⁻¹)
@@ -596,18 +413,17 @@ theorem generalizedMarchenkoPastur_dirac_zero (hy : y ≠ 0) :
   rw [neg_im, inv_im, neg_div, neg_neg]
   exact div_pos hz (normSq_pos.2 hz0)
 
-/-- **Continuity of the generalized Marchenko–Pastur law.** If `νᵢ → ν` weakly, all of them
-probability measures on `[0, ∞)`, and `yᵢ → y ≠ 0`, then the generalized Marchenko–Pastur laws
-converge weakly. -/
-theorem tendsto_generalizedMarchenkoPastur {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
-    {νs : ι → ProbabilityMeasure ℝ} {ν : ProbabilityMeasure ℝ} {ys : ι → ℝ≥0}
-    (hν : Tendsto νs l (𝓝 ν)) (hy : Tendsto ys l (𝓝 y)) (hy₀ : y ≠ 0)
+/-- Continuity of the generalized Marchenko–Pastur law along a countably generated filter. -/
+private lemma tendsto_generalizedMarchenkoPastur_of_isCountablyGenerated {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {νs : ι → ProbabilityMeasure ℝ} {ν : ProbabilityMeasure ℝ}
+    {ys : ι → ℝ≥0} (hν : Tendsto νs l (𝓝 ν)) (hy : Tendsto ys l (𝓝 y)) (hy₀ : y ≠ 0)
     (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t) :
     Tendsto (fun i ↦ generalizedMarchenkoPastur (ys i) (νs i)) l
       (𝓝 (generalizedMarchenkoPastur y ν)) := by
   rcases l.eq_or_neBot with rfl | hl
   · exact tendsto_bot
-  have hν₀ := ae_nonneg_of_tendsto hν hνs₀
+  have hν₀ : ∀ᵐ t ∂(ν : Measure ℝ), 0 ≤ t :=
+    ProbabilityMeasure.measure_compl_eq_zero_of_tendsto (K := Ici 0) isClosed_Ici hνs₀ hν
   refine ProbabilityMeasure.tendsto_iff_tendsto_resolventTransform.2 fun z hz ↦ ?_
   have hys₀ : ∀ᶠ i in l, ys i ≠ 0 := hy.eventually_ne hy₀
   have h := (isSilversteinSolution_generalizedMarchenkoPastur hν₀ hy₀ hz).tendsto hz hν hy hνs₀
@@ -619,6 +435,23 @@ theorem tendsto_generalizedMarchenkoPastur {ι : Type*} {l : Filter ι} [l.IsCou
   rw [sub_add_cancel, inv_mul_cancel_left₀ hy'] at h'
   refine h'.congr' (hys₀.mono fun i hi ↦ ?_)
   rw [sub_add_cancel, inv_mul_cancel_left₀ (by simpa using hi)]
+
+/-- **Continuity of the generalized Marchenko–Pastur law.** If `νᵢ → ν` weakly, all of them
+probability measures on `[0, ∞)`, and `yᵢ → y ≠ 0`, then the generalized Marchenko–Pastur laws
+converge weakly. -/
+theorem tendsto_generalizedMarchenkoPastur {ι : Type*} {l : Filter ι}
+    {νs : ι → ProbabilityMeasure ℝ} {ν : ProbabilityMeasure ℝ} {ys : ι → ℝ≥0}
+    (hν : Tendsto νs l (𝓝 ν)) (hy : Tendsto ys l (𝓝 y)) (hy₀ : y ≠ 0)
+    (hνs₀ : ∀ᶠ i in l, ∀ᵐ t ∂(νs i : Measure ℝ), 0 ≤ t) :
+    Tendsto (fun i ↦ generalizedMarchenkoPastur (ys i) (νs i)) l
+      (𝓝 (generalizedMarchenkoPastur y ν)) := by
+  -- The neighborhoods of `(y, ν)` within the laws on `[0, ∞)` form a countably generated filter.
+  let L : Filter (ℝ≥0 × ProbabilityMeasure ℝ) := 𝓝[{q | ∀ᵐ t ∂(q.2 : Measure ℝ), 0 ≤ t}] (y, ν)
+  have hL : L ≤ 𝓝 (y, ν) := nhdsWithin_le_nhds
+  exact (tendsto_generalizedMarchenkoPastur_of_isCountablyGenerated (l := L)
+    ((continuous_snd.tendsto (y, ν)).mono_left hL) ((continuous_fst.tendsto (y, ν)).mono_left hL)
+      hy₀ eventually_mem_nhdsWithin).comp
+        (tendsto_nhdsWithin_iff.2 ⟨hy.prodMk_nhds hν, hνs₀⟩)
 
 /-! ### The atom at zero -/
 

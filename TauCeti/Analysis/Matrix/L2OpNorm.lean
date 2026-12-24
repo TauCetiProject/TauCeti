@@ -88,7 +88,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   exactly when `∑ᵢ |(A a)ᵢ|² ≤ C ∑ⱼ |aⱼ|²` for every `a`. So `‖A‖` is the least nonnegative
   constant `c` with `∑ᵢ |(A a)ᵢ|² ≤ c² ∑ⱼ |aⱼ|²` for all `a`.
   `Matrix.mulVec_dotProduct_mulVec_self_le` is the dot-product form of the first for real
-  matrices.
+  matrices, and `Matrix.sum_sum_norm_sq_mul_le` is its form for a matrix product:
+  `‖A X‖_F² ≤ ‖A‖² ‖X‖_F²`, with the Frobenius norms written as square sums.
 * `Matrix.l2_opNorm_blockDiagonal`: a block-diagonal matrix with rectangular blocks has operator
   norm the largest operator norm of its blocks.
 * `Matrix.IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le`: a uniform absolute bound on the
@@ -512,6 +513,14 @@ theorem sum_norm_sq_mulVec_le {m : Type*} [Fintype m] (A : Matrix m n 𝕜) (a :
   have h := pow_le_pow_left₀ (norm_nonneg _) (A.l2_opNorm_mulVec (WithLp.toLp 2 a)) 2
   rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h
   simpa using h
+
+/-- Multiplication by `A` on the left increases the sum of the squared entries of a matrix by at
+most the factor `‖A‖²`. -/
+theorem sum_sum_norm_sq_mul_le {m l : Type*} [Fintype m] [Fintype l] (A : Matrix m n 𝕜)
+    (X : Matrix n l 𝕜) :
+    ∑ i, ∑ j, ‖(A * X) i j‖ ^ 2 ≤ ‖A‖ ^ 2 * ∑ i, ∑ j, ‖X i j‖ ^ 2 := by
+  rw [Finset.sum_comm, Finset.sum_comm (f := fun i j ↦ ‖X i j‖ ^ 2), Finset.mul_sum]
+  exact Finset.sum_le_sum fun j _ ↦ sum_norm_sq_mulVec_le A (X.col j)
 
 /-- The dot-product form of `Matrix.sum_norm_sq_mulVec_le` for real matrices:
 `(A *ᵥ x) ⬝ᵥ (A *ᵥ x) ≤ ‖A‖² (x ⬝ᵥ x)`. -/
