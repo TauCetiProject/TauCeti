@@ -261,8 +261,10 @@ theorem isIso_nashModificationToBase_of_eq_top (hU : U = ⊤) :
   exact IsZariskiLocalAtTarget.of_iSup_eq_top (fun _ : Unit ↦ (⊤ : X.Opens)) (by simp)
     fun _ ↦ (MorphismProperty.isomorphisms.iff _).mpr inferInstance
 
-/-- The part of the Nash modification over a reduced open `U` is dense in it. -/
-theorem dense_preimage_nashModificationToBase [IsReduced U] :
+/-- The part of the Nash modification over `U` is dense in it if `U ⟶ N(X, F, r, U)` is dominant,
+for instance if `U` is reduced or its inclusion into `X` is quasi-compact. -/
+theorem dense_preimage_nashModificationToBase
+    [IsDominant (toNashModification F r U hF hr)] :
     Dense (nashModificationToBase F r U hF hr ⁻¹ᵁ U : Set (nashModification F r U hF hr)) := by
   refine (toNashModification F r U hF hr).denseRange.mono ?_
   rintro _ ⟨x, rfl⟩
@@ -270,17 +272,20 @@ theorem dense_preimage_nashModificationToBase [IsReduced U] :
     toNashModification_nashModificationToBase]
   exact x.property
 
-/-- If the open `U` is dense and reduced, it is a modification witness for the projection of the
-Nash modification: `U` and its preimage are dense, and the projection is an isomorphism over
-`U`. -/
-theorem witness_nashModificationToBase [IsReduced U] (hU : Dense (U : Set X)) :
+/-- If the open `U` is dense, and reduced or quasi-compact in `X`, it is a modification witness for
+the projection of the Nash modification: `U` and its preimage are dense, and the projection is an
+isomorphism over `U`. -/
+theorem witness_nashModificationToBase [IsDominant (toNashModification F r U hF hr)]
+    (hU : Dense (U : Set X)) :
     IsModification.Witness (nashModificationToBase F r U hF hr) U :=
   ⟨hU, dense_preimage_nashModificationToBase F r U hF hr, inferInstance⟩
 
 /-- **The Nash modification is a modification.** For a quasi-coherent sheaf of finite type and a
-dense reduced open `U`, the projection of the Nash modification along `U` is a modification. -/
-theorem isModification_nashModificationToBase [F.IsFiniteType] [IsReduced U]
-    (hU : Dense (U : Set X)) : IsModification (nashModificationToBase F r U hF hr) :=
+dense open `U`, reduced or quasi-compact in `X`, the projection of the Nash modification along `U`
+is a modification. -/
+theorem isModification_nashModificationToBase [F.IsFiniteType]
+    [IsDominant (toNashModification F r U hF hr)] (hU : Dense (U : Set X)) :
+    IsModification (nashModificationToBase F r U hF hr) :=
   .of_witness _ (witness_nashModificationToBase F r U hF hr hU)
 
 /-- The Nash modification along the empty open is empty. -/
