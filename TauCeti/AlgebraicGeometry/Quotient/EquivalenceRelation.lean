@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.Sites.KernelPair
 public import TauCeti.RingTheory.Invariant.EquivalenceRelation.Quotient
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # The quotient of an affine scheme by a finite locally free equivalence relation
@@ -61,6 +63,11 @@ given by morphisms of affine schemes which are not presented as spectra of ring 
   `AlgebraicGeometry.Scheme.Hom.isColimitAffineCoequalizerCofork` and
   `AlgebraicGeometry.Scheme.Hom.isColimitFppfYonedaAffineCoequalizerCofork`: the quotient of an
   affine scheme by a finite locally free equivalence relation of schemes.
+* `AlgebraicGeometry.Scheme.Hom.affineCoequalizerDesc`: for arbitrary `p₁ p₂ : R ⟶ X`, the
+  morphism from the affine coequalizer to an affine scheme `T` induced by a morphism `X ⟶ T` that
+  agrees on `p₁` and `p₂`. It is the unique factorization through the projection
+  (`AlgebraicGeometry.Scheme.Hom.affineCoequalizerπ_affineCoequalizerDesc`,
+  `AlgebraicGeometry.Scheme.Hom.affineCoequalizer_hom_ext`).
 
 ## References
 
@@ -191,6 +198,56 @@ theorem affineCoequalizer_condition :
   congr 2
   ext a
   exact a.property
+
+/-- On global sections, the projection to the affine coequalizer of `p₁ p₂ : R ⟶ X` is the
+inclusion of the ring `{a ∈ Γ(X, ⊤) : p₁^* a = p₂^* a}` into `Γ(X, ⊤)`. -/
+theorem affineCoequalizerπ_appTop_eq :
+    (Scheme.ΓSpecIso _).inv ≫ (p₁.affineCoequalizerπ p₂).appTop =
+      CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype :=
+  (Scheme.toSpecΓ_SpecMap_eq_iff.mp (affineCoequalizerπ_def p₁ p₂).symm).symm
+
+variable {p₁ p₂}
+
+/-- Two morphisms from the affine coequalizer to a separated scheme are equal if they agree after
+composition with the projection. No hypothesis is placed on `p₁` and `p₂`. -/
+theorem affineCoequalizer_hom_ext {T : Scheme.{u}} [T.IsSeparated]
+    {k l : p₁.affineCoequalizer p₂ ⟶ T}
+    (h : p₁.affineCoequalizerπ p₂ ≫ k = p₁.affineCoequalizerπ p₂ ≫ l) : k = l := by
+  -- on global sections the projection is the inclusion of an equalizer, so it is a monomorphism
+  have : Mono (CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype) :=
+    mono_of_isLimit_fork (CommRingCat.equalizerForkIsLimit p₁.appTop p₂.appTop)
+  have : Mono (p₁.affineCoequalizerπ p₂).appTop := by
+    rw [(Iso.inv_comp_eq _).mp (p₁.affineCoequalizerπ_appTop_eq p₂)]
+    infer_instance
+  have : IsSchemeTheoreticallyDominant (p₁.affineCoequalizerπ p₂) :=
+    (isSchemeTheoreticallyDominant_iff_appTop_injective _).mpr
+      ((ConcreteCategory.mono_iff_injective_of_preservesPullback _).mp this)
+  exact TauCeti.ext_of_isSchemeTheoreticallyDominant (p₁.affineCoequalizerπ p₂) (terminal.from T)
+    (terminal.hom_ext _ _) h
+
+/-- **Descent to the affine coequalizer.** The morphism from the affine coequalizer of
+`p₁ p₂ : R ⟶ X` to an affine scheme `T` induced by a morphism `t : X ⟶ T` that agrees on `p₁` and
+`p₂`. No hypothesis is placed on `p₁` and `p₂`. It is characterized by
+`affineCoequalizerπ_affineCoequalizerDesc`. -/
+noncomputable def affineCoequalizerDesc {T : Scheme.{u}} [IsAffine T] (t : X ⟶ T)
+    (ht : p₁ ≫ t = p₂ ≫ t) : p₁.affineCoequalizer p₂ ⟶ T :=
+  Spec.map (Fork.IsLimit.lift (CommRingCat.equalizerForkIsLimit p₁.appTop p₂.appTop) t.appTop
+    (by rw [← comp_appTop, ← comp_appTop, ht])) ≫ T.isoSpec.inv
+
+/-- The morphism induced on the affine coequalizer by `t` factors `t` through the projection. -/
+@[reassoc (attr := simp)]
+theorem affineCoequalizerπ_affineCoequalizerDesc {T : Scheme.{u}} [IsAffine T] (t : X ⟶ T)
+    (ht : p₁ ≫ t = p₂ ≫ t) :
+    p₁.affineCoequalizerπ p₂ ≫ affineCoequalizerDesc t ht = t := by
+  -- the inclusion of `affineCoequalizerπ_def` is the map of Mathlib's limiting fork by definition
+  have h : Spec.map (CommRingCat.ofHom (p₁.appTop.hom.eqLocus p₂.appTop.hom).subtype) ≫
+      Spec.map (Fork.IsLimit.lift (CommRingCat.equalizerForkIsLimit p₁.appTop p₂.appTop) t.appTop
+        (by rw [← comp_appTop, ← comp_appTop, ht])) = Spec.map t.appTop :=
+    (Spec.map_comp _ _).symm.trans (congrArg Spec.map (Fork.IsLimit.lift_ι' _ _ _))
+  rw [affineCoequalizerDesc, affineCoequalizerπ_def, Category.assoc, reassoc_of% h,
+    Scheme.toSpecΓ_SpecMap_appTop_isoSpec_inv]
+
+variable (p₁ p₂)
 
 section Points
 

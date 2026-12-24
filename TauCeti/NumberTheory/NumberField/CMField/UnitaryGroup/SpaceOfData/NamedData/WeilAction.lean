@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.GeneralLinearGroup
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn.Box
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place.PiIntegralAdeles
 
 /-!
@@ -44,6 +45,8 @@ determinant.
 * `TauCeti.WeilData.dataWeilRep_schrodingerOp`: `ω_V(g)(Ψ·f) = (Ψ ∘ g_f⁻¹)·u`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_schrodingerOp`: the law for `g ∈ G_f` equal to `1`
   outside `S ∪ conj S`.
+* `TauCeti.WeilData.dataWeilRep_schrodingerOp_of_mem_integralOn`: for `g_f` integral at the places
+  of `S`, `ω_V(g)(Ψ·f) = (Ψ ∘ g_f⁻¹)·ω_V(g) f`.
 
 ## Attribution
 
@@ -53,6 +56,10 @@ Ported from `New.Space.omega_schrodingerOp` and
 community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
+`TauCeti.WeilData.dataWeilRep_schrodingerOp_of_mem_integralOn` is adapted from
+`New.Space.omega_schrodingerOp_of_mem` in `grh/src/Lib/Weil/DualPair/FiniteAction.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead102f`, Apache 2.0, Copyright 2026 Anthropic,
+PBC).
 
 ## References
 
@@ -311,5 +318,34 @@ theorem dataWeilRep_ofFinite_schrodingerOp
   rw [W.dataWeilRep_schrodingerOp h₄ h₇ hc hΨ, ← hv, hω, hproj, smul_smul, hmult, map_smul,
     schrodingerOp_projOn]
   simp only [adelicUnitaryGroup.finitePart_ofFinite]
+
+/-- **Integral elements on named data.** Let `S` be disjoint from its conjugate, `Ψ`
+Schwartz–Bruhat above `S`, and `g ∈ G(s)` with `g_w ∈ GL_n(𝒪_w)` at every place `w ∈ S`. Then
+`ω_V(g)(Ψ·f) = (Ψ ∘ g_f⁻¹)·ω_V(g) f`. -/
+theorem dataWeilRep_schrodingerOp_of_mem_integralOn
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    {Ψ : (n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ) {g : adelicUnitaryGroup E s}
+    (hg : adelicUnitaryGroup.finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n S)
+    (f : W.spaceOfData s) :
+    W.dataWeilRep s h₄ h₇ g (W.schrodingerOp s hc ⟨Ψ, W.mem_range_schrodingerCombination hc hΨ⟩ f) =
+      W.schrodingerOp s hc
+        ⟨fun x ↦ Ψ ((adelicUnitaryGroup.finitePart E s g)⁻¹ • x),
+          W.mem_range_schrodingerCombination hc (hΨ.comp_smul _)⟩
+        (W.dataWeilRep s h₄ h₇ g f) := by
+  classical
+  have hB : IsSchwartzBruhatAbove S
+      ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ (1 : ℂ)) := by
+    simpa only [OpenAddSubgroup.coe_toAddSubgroup] using isSchwartzBruhatAbove_integralBox S
+  -- `g_f` preserves the box `B_S`, whose indicator names `P^S`, and `ω_V(g)` commutes with `P^S`.
+  have hbox : ∀ h, W.schrodingerOp s hc ⟨fun x ↦ (integralBox (K := E) (ι := n) S :
+      Set (n → 𝔸ᶠ[E])).indicator (fun _ ↦ 1) (adelicUnitaryGroup.finitePart E s g • x), h⟩ =
+        W.projOn s S := fun h ↦ by
+    rw [← W.schrodingerOp_indicator hc (W.mem_range_schrodingerCombination hc hB)]
+    congr 2
+    funext x
+    simp only [Set.indicator_apply, SetLike.mem_coe,
+      finiteAdelicUnitaryGroup.smul_mem_integralBox_iff_of_mem_integralOn hg]
+  rw [W.dataWeilRep_schrodingerOp h₄ h₇ hc hΨ, hbox, W.dataWeilRep_projOn h₄ h₇ hg,
+    schrodingerOp_projOn]
 
 end TauCeti.WeilData
