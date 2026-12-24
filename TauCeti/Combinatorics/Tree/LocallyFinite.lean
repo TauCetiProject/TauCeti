@@ -638,6 +638,11 @@ theorem vertexCount_eq_one_add_sum :
     ← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
   simp_rw [generationSize_succ, Nat.cast_sum]
 
+/-- A tree has at least one vertex, its root. -/
+theorem one_le_vertexCount : 1 ≤ T.vertexCount := by
+  rw [vertexCount_eq_one_add_sum]
+  exact le_self_add
+
 /-! ### Complete `b`-ary trees -/
 
 /-- The subtrees of the children of the root of the complete `b`-ary tree `prune fun _ ↦ b` are
