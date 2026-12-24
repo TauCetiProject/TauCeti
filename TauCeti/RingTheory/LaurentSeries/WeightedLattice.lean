@@ -152,14 +152,20 @@ theorem isCompleteFiltration_weightedLattice {A : Type*} [Ring A] [Module A V]
     · simp [L, ha, ha.trans_le h]
     · simp [L, ha]
   let f : HahnSeries ℤ V →ₗ[A] (ℤ → V) := LinearMap.pi fun k ↦ coeff.linearMap k
-  have hf : Function.Injective f := HahnSeries.coeff_injective
+  have hcoeff : ⇑f = HahnSeries.coeff := by
+    funext x k
+    simp [f]
+  have hf : Function.Injective f := by
+    rw [hcoeff]
+    exact HahnSeries.coeff_injective
   have hr : Submodule.pi Set.univ (fun k ↦ L k 0) ≤ LinearMap.range f := by
     intro g hg
     have hb : BddBelow (Function.support g) := by
       refine ⟨⌈c - w i⌉, fun k hk ↦ le_of_not_gt fun h ↦ hk ?_⟩
       have hh := Submodule.mem_pi.mp hg k trivial
       simpa [L, lt_sub_iff_add_lt.mp (Int.lt_ceil.mp h)] using hh
-    exact ⟨HahnSeries.ofSuppBddBelow g hb, coeff_ofSuppBddBelow (hf := hb)⟩
+    refine ⟨HahnSeries.ofSuppBddBelow g hb, ?_⟩
+    rw [hcoeff, coeff_ofSuppBddBelow]
   convert (TauCeti.IsCompleteFiltration.pi hL).comap f hf hr using 1
   funext n
   ext x
